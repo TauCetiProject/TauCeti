@@ -35,8 +35,8 @@ cost of a pair is `∫ s in t..T, L (y s) (α s) + g (y T)`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.apply_initial`: a trajectory starts at its initial
   state, and `TauCeti.ControlProblem.IsAdmissiblePair.cost_terminal`: from the terminal time every
   admissible pair costs `g x`.
-* `TauCeti.ControlProblem.IsAdmissiblePair.congr_control`: changing a control outside `(t, T]`,
-  keeping it measurable with values in `U`, does not affect admissibility.
+* `TauCeti.ControlProblem.IsAdmissiblePair.congr_control`: changing a control outside `(t, T]`
+  or on a null set, keeping it measurable with values in `U`, does not affect admissibility.
 * `TauCeti.ControlProblem.IsAdmissiblePair.restrict`: an admissible pair from `(t, x)` is
   admissible from `(τ, y τ)` for every `τ ≥ t`, and
   `TauCeti.ControlProblem.IsAdmissiblePair.cost_eq_integral_add_cost` splits its cost at `τ`.
@@ -158,23 +158,24 @@ theorem restrict (h : P.IsAdmissiblePair t x α y) (htτ : t ≤ τ) :
         (h.intervalIntegrable_f ⟨le_rfl, hτ.1.trans hτ.2⟩ hτ) (h.intervalIntegrable_f hτ hs')]
 
 /-- An admissible pair stays admissible when its control is replaced by a measurable control with
-values in `U` that agrees with it on `(t, T]`. -/
+values in `U` that agrees with it almost everywhere on `(t, T]`. -/
 theorem congr_control (h : P.IsAdmissiblePair t x α y) (hβ : Measurable β) (hβU : ∀ s, β s ∈ P.U)
-    (hαβ : EqOn α β (Ioc t P.T)) : P.IsAdmissiblePair t x β y where
+    (hαβ : α =ᵐ[volume.restrict (Ioc t P.T)] β) : P.IsAdmissiblePair t x β y where
   measurable := hβ
   mem := hβU
   continuousOn := h.continuousOn
   integrableOn_f := (integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).2 <|
-    ((integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).1 h.integrableOn_f).congr_fun
-      (fun s hs ↦ by simp only [hαβ hs]) measurableSet_Ioc
+    ((integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).1 h.integrableOn_f).congr
+      (hαβ.mono fun s hs ↦ by simp only [hs])
   integrableOn_L := (integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).2 <|
-    ((integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).1 h.integrableOn_L).congr_fun
-      (fun s hs ↦ by simp only [hαβ hs]) measurableSet_Ioc
+    ((integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).1 h.integrableOn_L).congr
+      (hαβ.mono fun s hs ↦ by simp only [hs])
   eq_integral s hs := by
     rw [h.eq_integral s hs]
-    refine congrArg _ (intervalIntegral.integral_congr_ae (ae_of_all _ fun r hr ↦ ?_))
-    rw [uIoc_of_le hs.1] at hr
-    rw [hαβ ⟨hr.1, hr.2.trans hs.2⟩]
+    refine congrArg _ (intervalIntegral.integral_congr_ae_restrict ?_)
+    rw [uIoc_of_le hs.1]
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hs.2) hαβ]
+      with r hr using by rw [hr]
 
 /-- The cost of an admissible pair from `t` is its running cost on `[t, τ]` plus its cost from
 `τ`. -/

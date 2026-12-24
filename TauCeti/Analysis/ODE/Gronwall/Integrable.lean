@@ -36,7 +36,7 @@ Energy estimates for evolution equations produce such a recurrence with a consta
 takes the closed form `φ t ≤ c exp (K (t - a))` (`TauCeti.le_mul_exp_of_le_add_mul_integral`).
 This corollary asks `φ` itself to be integrable. The forward form needs only `K φ` integrable,
 which is weaker when `K = 0`. For a curve `e r = e a + ∫ₐʳ g` in a normed space with
-`‖g‖ ≤ c + K ‖e‖`, it gives `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))`
+`‖g‖ ≤ c + K ‖e‖` almost everywhere, it gives `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))`
 (`TauCeti.norm_le_add_mul_mul_exp_of_eq_add_integral`); this bounds the error of a linearization
 along a solution of an integral equation.
 
@@ -178,13 +178,13 @@ theorem le_mul_exp_of_le_add_mul_integral {φ : ℝ → ℝ} {a b c K t : ℝ}
   rwa [intervalIntegral.integral_const, smul_eq_mul, mul_comm (t - a)] at hgr
 
 /-- **Grönwall's inequality for an integral equation.** Let `e` be continuous on `[a, b]` with
-`e r = e a + ∫ q in a..r, g q` there, where `‖g r‖ ≤ c + K ‖e r‖` for every `r ∈ (a, b]`, and
-`0 ≤ c`, `0 ≤ K`. Then `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))` for every `s ∈ [a, b]`. No
+`e r = e a + ∫ q in a..r, g q` there, where `‖g r‖ ≤ c + K ‖e r‖` for almost every `r ∈ (a, b]`,
+and `0 ≤ c`, `0 ≤ K`. Then `‖e s‖ ≤ (‖e a‖ + c (s - a)) exp (K (s - a))` for every `s ∈ [a, b]`. No
 integrability of `g` is assumed. -/
 theorem norm_le_add_mul_mul_exp_of_eq_add_integral {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {e g : ℝ → E} {a b c K s : ℝ} (hc : 0 ≤ c) (hK : 0 ≤ K)
     (he : ContinuousOn e (Icc a b)) (heq : ∀ r ∈ Icc a b, e r = e a + ∫ q in a..r, g q)
-    (hgb : ∀ r ∈ Ioc a b, ‖g r‖ ≤ c + K * ‖e r‖) (hs : s ∈ Icc a b) :
+    (hgb : ∀ᵐ r ∂volume.restrict (Ioc a b), ‖g r‖ ≤ c + K * ‖e r‖) (hs : s ∈ Icc a b) :
     ‖e s‖ ≤ (‖e a‖ + c * (s - a)) * exp (K * (s - a)) := by
   have hsub : Icc a s ⊆ Icc a b := Icc_subset_Icc_right hs.2
   have hφ : IntegrableOn (fun r ↦ ‖e r‖) (Icc a s) :=
@@ -197,7 +197,8 @@ theorem norm_le_add_mul_mul_exp_of_eq_add_integral {E : Type*} [NormedAddCommGro
         (hφ.mono_set (Icc_subset_Icc_right hr.2))
     have hint : ‖∫ q in a..r, g q‖ ≤ ∫ q in a..r, (c + K * ‖e q‖) :=
       intervalIntegral.norm_integral_le_of_norm_le hr.1
-        (ae_of_all _ fun q hq ↦ hgb q ⟨hq.1, hq.2.trans hr'.2⟩)
+        ((ae_restrict_iff' measurableSet_Ioc).1
+          (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hr'.2) hgb))
         (intervalIntegrable_const.add (hφr.const_mul K))
     rw [intervalIntegral.integral_add intervalIntegrable_const (hφr.const_mul K),
       intervalIntegral.integral_const, intervalIntegral.integral_const_mul, smul_eq_mul] at hint

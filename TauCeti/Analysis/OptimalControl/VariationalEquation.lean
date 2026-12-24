@@ -123,7 +123,8 @@ private theorem norm_sub_sub_le (hU : IsCompact P.U)
   have he := fun {r : ℝ} (hr : r ∈ Icc t P.T) ↦ sub_sub_eq_add_integral hU hD h hyO hz hξc hξ hr
   have key := norm_le_add_mul_mul_exp_of_eq_add_integral (e := fun r ↦ z r - y r - ξ r) hc
     K.coe_nonneg ((hz.continuousOn.sub h.continuousOn).sub hξc)
-    (fun r hr ↦ by rw [he hr, he ht, intervalIntegral.integral_same, add_zero]) hg hs
+    (fun r hr ↦ by rw [he hr, he ht, intervalIntegral.integral_same, add_zero])
+    (ae_restrict_of_forall_mem measurableSet_Ioc hg) hs
   rwa [he ht, intervalIntegral.integral_same, add_zero] at key
 
 /-- **Trajectories are differentiable in their initial state.** Let `U` be compact, let `f(·, u)`

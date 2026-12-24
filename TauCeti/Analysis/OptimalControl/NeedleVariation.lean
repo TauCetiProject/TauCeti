@@ -134,7 +134,7 @@ private theorem norm_integral_sub_smul_le (hK : ∀ u ∈ P.U, LipschitzWith K (
         change z q - w = z (s - ε) - w + _
         rw [hz₀, hz.eq_integral q (hsub hq)]
         abel)
-      (fun q hq ↦ by
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun q hq ↦ by
         change ‖P.f (z q) (needle α s ε u q)‖ ≤ _ + K * ‖z q - w‖
         rw [needle_apply_of_mem hq]
         exact (norm_le_norm_add_norm_sub' _ (P.f w u)).trans
@@ -178,8 +178,9 @@ private theorem exists_pos_norm_sub_sub_smul_le_of_eq
   have hse : t ≤ s - ε := by linarith
   -- Before the needle the two trajectories agree.
   have hagree : y (s - ε) = z (s - ε) :=
-    eqOn_of_isAdmissiblePair_of_eqOn hK h hz (by linarith) (fun r hr ↦
-      (needle_apply_of_le hr.2).symm) ⟨hse, le_rfl⟩
+    eqOn_of_isAdmissiblePair_of_ae_eq hK h hz (by linarith)
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun r hr ↦ (needle_apply_of_le hr.2).symm)
+      ⟨hse, le_rfl⟩
   have hzs := (hz.restrict hse).eq_integral s ⟨by linarith, hsT⟩
   have hI := norm_integral_sub_smul_le hK hu hε0.le hsT (w := y s) (hz.restrict hse)
   -- `y` is differentiable from the left at `s`.
@@ -256,7 +257,7 @@ theorem exists_pos_norm_sub_sub_smul_le (hU : IsCompact P.U)
   have hlt : ‖z s - y s‖ < δ₁ :=
     hwn.trans_lt (by rw [lt_div_iff₀ (by positivity)] at hεδ; linarith [hεδ.2])
   have hz' : P.IsAdmissiblePair s (z s) α z := (hz.restrict hts.le).congr_control h.measurable
-    h.mem fun r hr ↦ needle_apply_of_lt hr.1
+    h.mem (ae_restrict_of_forall_mem measurableSet_Ioc fun r hr ↦ needle_apply_of_lt hr.1)
   have hξε : ∀ τ ∈ Icc s P.T,
       (ε • ξ) τ = ε • v + ∫ r in s..τ, D (y r) (α r) ((ε • ξ) r) := fun τ hτ ↦ by
     simp only [Pi.smul_apply, map_smul, intervalIntegral.integral_smul, hξ τ hτ, smul_add]
