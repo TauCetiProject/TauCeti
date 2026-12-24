@@ -61,8 +61,9 @@ monic quadratic factors, in the domain itself.
 * `Polynomial.Monic.exists_monic_mul_eq_irreducible_map`: a monic polynomial of positive degree
   over an integrally closed domain has a monic factor, with monic cofactor, that is irreducible
   over the fraction field.
-* `Polynomial.Monic.isPrimePow_map_fraction_map_iff`: a prime power over the fraction field
-  descends to a positive power of a monic irreducible over the integrally closed domain.
+* `Polynomial.Monic.isPrimePow_map_fraction_map_iff`: a monic polynomial over an integrally
+  closed domain is a prime power over the fraction field iff it is a positive power of a
+  monic irreducible over the domain.
 -/
 
 public section
@@ -321,12 +322,11 @@ theorem exists_monic_mul_eq_irreducible_map {f : R[X]} (hf : f.Monic) (hdeg : f.
   obtain ⟨q, rfl⟩ := hf.dvd_of_fraction_map_dvd_fraction_map hgm (hg ▸ hGdvd)
   exact ⟨g, q, hgm, hgm.of_mul_monic_left hf, rfl, hg ▸ hGirr⟩
 
-/-- A monic polynomial over an integrally closed domain is a prime power over the fraction
-field exactly when it is a positive power of a monic irreducible over the domain.
-
-The monic divisor lift follows `Polynomial.Monic.exists_monic_mul_eq_irreducible_map` in
+/- The monic divisor lift follows `Polynomial.Monic.exists_monic_mul_eq_irreducible_map` in
 `TauCeti.RingTheory.Polynomial.Monic.Irreducible` at commit
 `dd52af8c45f683a861d0755dbbd31cd765edca17`. -/
+/-- A monic polynomial over an integrally closed domain is a prime power over the fraction
+field exactly when it is a positive power of a monic irreducible over the domain. -/
 theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
     (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]} (hP : P.Monic) :
     IsPrimePow (P.map (algebraMap R K)) ↔
@@ -341,8 +341,7 @@ theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyCl
       (hpow ▸ dvd_pow_self (normalize f) hn.ne')
     rw [hm.leadingCoeff, C_1, mul_one] at hg
     have hinj := IsFractionRing.injective R K
-    have hgm : g.Monic :=
-      hinj <| by rw [← leadingCoeff_map_of_injective hinj, hg, hm.leadingCoeff, map_one]
+    have hgm : g.Monic := Polynomial.monic_of_injective hinj (by rw [hg]; exact hm)
     refine ⟨g, n, hgm, (hgm.irreducible_iff_irreducible_map_fraction_map (K := K)).mpr ?_,
       hn, map_injective _ hinj ?_⟩
     · rw [hg, irreducible_normalize_iff]

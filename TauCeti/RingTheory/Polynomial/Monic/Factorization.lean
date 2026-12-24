@@ -33,7 +33,8 @@ monic, also over `ℚ` by Gauss's lemma.
 * `Polynomial.Monic.monic_of_mem_normalizedFactors`: a normalized irreducible factor of a monic
   polynomial is monic.
 * `Polynomial.Monic.normalizedFactors_map_fraction_map`: over an integrally closed domain,
-  passing to the fraction field preserves the normalized factors with multiplicities.
+  passing to the fraction field preserves the normalized factors of a monic polynomial
+  with their multiplicities.
 * `Polynomial.Monic.prod_toFinset_normalizedFactors_of_squarefree`: a squarefree monic
   polynomial is the product of its distinct normalized irreducible factors.
 * `Polynomial.Monic.exists_finset_prod_eq_of_squarefree`: a squarefree monic polynomial is the
@@ -73,13 +74,13 @@ section FractionField
 variable [IsIntegrallyClosed R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]}
 
-/-- The monic irreducible factors over the fraction field are exactly the images of the
-normalized factors over the integrally closed domain, including multiplicities.
-
-The proof adapts `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv` from
+/- The proof adapts `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv` from
 `TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors` at commit
 `ace39dcd22ec4338d336f87187ccb7ba22c67cd4`. Gauss's lemma supplies preservation of
 irreducibility in place of a multiplicative equivalence. -/
+/-- For a monic polynomial over an integrally closed domain, the monic irreducible factors
+over the fraction field are exactly the images of its normalized factors over the domain,
+including multiplicities. -/
 theorem normalizedFactors_map_fraction_map [DecidableEq K] (hP : P.Monic) :
     normalizedFactors (P.map (algebraMap R K)) =
       (normalizedFactors P).map (Polynomial.map (algebraMap R K)) := by
