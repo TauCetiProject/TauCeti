@@ -12,7 +12,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Analysis.Real.Sqrt
 -- Private: the derivative of a function along a line is used only inside a proof.
 import TauCeti.Analysis.Calculus.LineDeriv.Basic

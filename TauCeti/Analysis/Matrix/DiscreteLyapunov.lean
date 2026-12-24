@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Algebra.InfiniteSum.Real
