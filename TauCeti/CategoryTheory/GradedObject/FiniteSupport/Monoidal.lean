@@ -228,6 +228,7 @@ theorem ι_associator_inv_rfl (i₁ i₂ i₃ n : I) (h : i₁ + (i₂ + i₃) =
 variable {X Y Z} in
 /-- Morphisms from a component of `X ⊗ (Y ⊗ Z)` are determined by their restrictions to the summands
 `X i₁ ⊗ (Y i₂ ⊗ Z i₃)`. -/
+@[ext (iff := false)]
 theorem hom_ext₃ {A : C} {n : I} {f g : (X ⊗ (Y ⊗ Z)).obj n ⟶ A}
     (h : ∀ (i₁ i₂ i₃ : I) (hi : i₁ + (i₂ + i₃) = n),
       X.obj i₁ ◁ ι Y Z i₂ i₃ _ rfl ≫ ι X (Y ⊗ Z) i₁ (i₂ + i₃) n hi ≫ f =
@@ -239,6 +240,7 @@ theorem hom_ext₃ {A : C} {n : I} {f g : (X ⊗ (Y ⊗ Z)).obj n ⟶ A}
 variable {X Y Z} in
 /-- Morphisms from a component of `(X ⊗ Y) ⊗ Z` are determined by their restrictions to the summands
 `(X i₁ ⊗ Y i₂) ⊗ Z i₃`. -/
+@[ext (iff := false)]
 theorem hom_ext₃' {A : C} {n : I} {f g : ((X ⊗ Y) ⊗ Z).obj n ⟶ A}
     (h : ∀ (i₁ i₂ i₃ : I) (hi : i₁ + i₂ + i₃ = n),
       ι X Y i₁ i₂ _ rfl ▷ Z.obj i₃ ≫ ι (X ⊗ Y) Z (i₁ + i₂) i₃ n hi ≫ f =
