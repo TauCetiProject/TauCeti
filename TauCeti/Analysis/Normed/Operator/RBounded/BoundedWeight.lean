@@ -41,8 +41,7 @@ signs or phases (R-bounds) or standard Gaussians (γ-bounds).
   `p`. For Banach spaces the orbit map `X → L¹(μ; Y)` is bounded by the closed graph theorem, and
   its norm is an admissible `C` (`TauCeti.RBounded.familyBound_le_mul_eNorm_orbitLpCLM`).
 
-The measure `μ` is arbitrary: the finitely many orbits in a test vanish outside a set on which
-`μ` is σ-finite. On that set Minkowski's integral inequality for random sums
+The measure `μ` is arbitrary. Minkowski's integral inequality for random sums
 (`MeasureTheory.Measure.lawNorm_integral_le_lintegral_lawNorm`) and the contraction principle
 (`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`) bound the random sum of the means by
 the integral of the random sums of the values `A(t) xᵢ`. Under a norm majorant, each of these is
@@ -67,37 +66,21 @@ variable {Ω 𝕜 X Y : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [RCLike �
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedSpace ℝ Y] [IsScalarTower ℝ 𝕜 Y]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {p q : ℝ≥0∞} {T : Set (X →L[𝕜] Y)}
 
-/-- One finite test for integral means against weights of modulus at most one: on a set carrying
-the finitely many orbits, on which `μ` is σ-finite, the random norm of the means is at most the
-integral of the random norms of the values of the orbits. -/
-private theorem exists_lawNorm_integral_smul_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
+/-- One finite test for integral means against weights of modulus at most one: the random
+norm of the means is at most the integral of the random norms of the values of the orbits. -/
+private theorem lawNorm_integral_smul_le (hν : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
     (A : Ω → X →L[𝕜] Y) {k : ℕ} (x : Fin k → X)
     (hA : ∀ i, Integrable (fun t ↦ A t (x i)) μ) (φ : Fin k → Ω → 𝕜)
     (hφm : ∀ i, AEStronglyMeasurable (φ i) μ) (hφ : ∀ i, ∀ᵐ t ∂μ, ‖φ i t‖ ≤ 1) :
-    ∃ s,
-      lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ) ≤
-        ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
-  -- The finitely many integrable orbits vanish outside a set on which `μ` is σ-finite.
-  have hg : MemLp (fun t i ↦ A t (x i)) 1 μ :=
-    memLp_pi_iff.2 fun i ↦ memLp_one_iff_integrable.2 (hA i)
-  obtain ⟨s, hs, hzero, hσ⟩ :=
-    (hg.aefinStronglyMeasurable ENNReal.one_ne_top).exists_set_sigmaFinite
-  have h0 (i : Fin k) : ∀ᵐ t ∂μ, t ∉ s → φ i t • A t (x i) = 0 := by
-    filter_upwards [(ae_restrict_iff' hs.compl).1 hzero] with t ht hts
-    simp [congrFun (ht hts) i]
-  have hint (i : Fin k) : Integrable (fun t ↦ φ i t • A t (x i)) μ :=
-    (hA i).bdd_smul 1 (hφm i) (hφ i)
-  have := hσ
-  refine ⟨s, ?_⟩
+    lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ) ≤
+      ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
   calc lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ)
-      = lawNorm ν p (fun i ↦ ∫ t in s, φ i t • A t (x i) ∂μ) := by
-        simp only [setIntegral_eq_integral_of_ae_compl_eq_zero (h0 _)]
-    _ ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ φ i t • A t (x i)) ∂μ :=
-        lawNorm_integral_le_lintegral_lawNorm hp fun i ↦ (hint i).restrict
-    _ ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
+      ≤ ∫⁻ t, lawNorm ν p (fun i ↦ φ i t • A t (x i)) ∂μ :=
+        lawNorm_integral_le_lintegral_lawNorm hp fun i ↦ (hA i).bdd_smul 1 (hφm i) (hφ i)
+    _ ≤ ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := by
         -- The contraction principle removes the weights at almost every point.
         refine lintegral_mono_ae ?_
-        filter_upwards [ae_restrict_of_ae (ae_all_iff.2 hφ)] with t ht
+        filter_upwards [ae_all_iff.2 hφ] with t ht
         exact (lawNorm_smul_le_of_forall_norm_le hν hp (M := 1) ht (fun i ↦ A t (x i))).trans
           (by rw [ENNReal.coe_one, one_mul])
 
@@ -124,13 +107,13 @@ theorem familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul (hν : Symmetr
       _ < ∞ := ENNReal.mul_lt_top h.lt_top eNorm_lt_top
   refine familyBound_le_of_forall_of_ne_top fun k F hF x hx ↦ ?_
   choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
-  obtain ⟨s, hle⟩ :=
-    exists_lawNorm_integral_smul_le hν hp A x (fun i ↦ hint (x i)) φ hφm hφ
+  have hle :=
+    lawNorm_integral_smul_le hν hp A x (fun i ↦ hint (x i)) φ hφm hφ
   simp only [hFφ]
   calc lawNorm ν p (fun i ↦ ∫ t, φ i t • A t (x i) ∂μ)
-      ≤ ∫⁻ t in s, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := hle
+      ≤ ∫⁻ t, lawNorm ν p (fun i ↦ A t (x i)) ∂μ := hle
     _ ≤ ∫⁻ t, ‖A t‖ₑ * lawNorm ν p x ∂μ := by
-        refine (setLIntegral_le_lintegral _ _).trans (lintegral_mono fun t ↦ ?_)
+        refine lintegral_mono fun t ↦ ?_
         have h := (A t).toLinearMap.lawNorm_comp_le (ν := ν) (s := p) (A t).le_opNorm x
         rw [ofReal_norm] at h
         exact h
@@ -157,8 +140,8 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
   refine (familyBound_mono_exponent le_rfl hq).trans
     (familyBound_le_of_forall fun k F hF x ↦ ?_)
   choose φ hφm hφ hFφ using fun i ↦ hT (F i) (hF i)
-  obtain ⟨s, hle⟩ :=
-    exists_lawNorm_integral_smul_le hν le_rfl A x (fun i ↦ hint (x i)) φ hφm hφ
+  have hle :=
+    lawNorm_integral_smul_le hν le_rfl A x (fun i ↦ hint (x i)) φ hφm hφ
   simp only [hFφ]
   refine hle.trans ?_
   let J := orbitLp A (fun v ↦ memLp_one_iff_integrable.2 (hint v))
@@ -166,9 +149,8 @@ theorem familyBound_one_le_of_forall_eq_integral_smul (hν : SymmetricLaw 𝕜 i
     rw [orbitLp_apply, Lp.norm_toLp, eLpNorm_one_eq_lintegral_eNorm (hA v)]
     simpa only [ENNReal.toReal_mul, toReal_eNorm] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top hCtop eNorm_ne_top) (hC v)
-  calc ∫⁻ t in s, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ
-      ≤ ∫⁻ t, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ := setLIntegral_le_lintegral _ _
-    _ = lawNorm ν 1 (fun i ↦ J (x i)) := by
+  calc ∫⁻ t, lawNorm ν 1 (fun i ↦ A t (x i)) ∂μ
+      = lawNorm ν 1 (fun i ↦ J (x i)) := by
         rw [lawNorm_Lp_eq_eLpNorm_lawNorm ENNReal.one_ne_top,
           eLpNorm_one_eq_lintegral_eNorm (measurable_lawNorm_apply
             (fun i ↦ Lp.stronglyMeasurable (J (x i)))).aestronglyMeasurable]
