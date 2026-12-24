@@ -12,9 +12,11 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
 An open partial homeomorphism `Φ : Z ⇀ T` between `T₁` spaces with `Φ z = x` identifies the local
 homology of `Z` at `z` with that of `T` at `x`
-(`OpenPartialHomeomorph.localHomologyIso`): by excision, both are the local homology of the source
-of `Φ` at `z`. A continuous map `j : W → T` that factors through `Φ` as `j = Φ ∘ i` induces on local
-homology the map induced by `i` followed by this isomorphism
+(`OpenPartialHomeomorph.localHomologyIso`); this is the chart isomorphism
+`TauCeti.singularHomologyComplSingletonIsoOfChart`, read at a base point `x` equal to `Φ z`. By
+excision, both are the local homology of the source of `Φ` at `z`. A continuous map `j : W → T`
+that factors through `Φ` as `j = Φ ∘ i` induces on local homology the map induced by `i` followed
+by this isomorphism
 (`OpenPartialHomeomorph.localHomologyMap_comp_localHomologyIso_hom`), and this property for the
 inclusion `i` of one open neighbourhood of `z` characterizes the isomorphism.
 
@@ -45,26 +47,12 @@ variable {𝒞 : Type u} [Category.{v} 𝒞] [HasCoproducts.{w} 𝒞] [Abelian �
   {Z T : Type w} [TopologicalSpace Z] [TopologicalSpace T] [T1Space Z] [T1Space T]
   (Φ : OpenPartialHomeomorph Z T) {z : Z} {x : T}
 
-/-- An open partial homeomorphism as a continuous map on its source. -/
-private abbrev sourceMap : C(Φ.source, T) :=
-  ⟨Φ.source.domRestrict Φ, Φ.isOpenEmbedding_restrict.continuous⟩
-
-omit [T1Space Z] [T1Space T] in
-private lemma sourceMap_preimage_subset (hz : z ∈ Φ.source) (hx : Φ z = x) :
-    Φ.sourceMap ⁻¹' {x} ⊆ {⟨z, hz⟩} := fun _ hw ↦
-  Φ.isOpenEmbedding_restrict.injective ((mem_singleton_iff.1 hw).trans hx.symm)
-
 /-- **Local homology along an open partial homeomorphism.** An open partial homeomorphism
-`Φ : Z ⇀ T` with `Φ z = x` identifies `Hₖ(Z, Z ∖ {z})` with `Hₖ(T, T ∖ {x})`: excision into the
-source of `Φ`, followed by the map induced by the open embedding of the source into `T`. -/
+`Φ : Z ⇀ T` with `Φ z = x` identifies `Hₖ(Z, Z ∖ {z})` with `Hₖ(T, T ∖ {x})`: the chart isomorphism
+`TauCeti.singularHomologyComplSingletonIsoOfChart` at `z`, read at the point `x = Φ z`. -/
 def localHomologyIso (hz : z ∈ Φ.source) (hx : Φ z = x) (k : ℕ) :
     localHomology R ({z} : Set Z) k ≅ localHomology R ({x} : Set T) k :=
-  (localHomologyIsoOfIsOpenEmbedding R Φ.open_source.isOpenEmbedding_subtypeVal
-      (⟨z, hz⟩ : Φ.source) k).symm ≪≫
-    have := isIso_localHomologyMap_singleton_of_isOpenEmbedding R Φ.sourceMap
-      Φ.isOpenEmbedding_restrict (a := (⟨z, hz⟩ : Φ.source)) hx
-      (Φ.sourceMap_preimage_subset hz hx) k
-    asIso (localHomologyMap R Φ.sourceMap (Φ.sourceMap_preimage_subset hz hx) k)
+  singularHomologyComplSingletonIsoOfChart R Φ hz k ≪≫ eqToIso (by rw [hx])
 
 /-- **Maps factoring through an open partial homeomorphism.** If `j = Φ ∘ i` for a map `i` into the
 source of `Φ`, then `j` induces on local homology the map induced by `i` followed by the
@@ -75,17 +63,19 @@ theorem localHomologyMap_comp_localHomologyIso_hom {W : Type w} [TopologicalSpac
     (hij : ∀ w, Φ (i w) = j w) {S : Set W} (hiS : i ⁻¹' {z} ⊆ S) (hjS : j ⁻¹' {x} ⊆ S) (k : ℕ) :
     localHomologyMap R i hiS k ≫ (Φ.localHomologyIso R hz hx k).hom =
       localHomologyMap R j hjS k := by
+  subst hx
   -- The corestriction of `i` to the source of `Φ`.
   let i' : C(W, Φ.source) := ⟨fun w ↦ ⟨i w, hi w⟩, i.continuous.subtype_mk _⟩
-  have hi' : i' ⁻¹' {⟨z, hz⟩} ⊆ S := fun w hw ↦ hiS (congrArg Subtype.val (mem_singleton_iff.1 hw))
+  have hi' : i' ⁻¹' (ContinuousMap.subtypeVal Φ.source ⁻¹' {z}) ⊆ S := hiS
   have h₁ : localHomologyMap R i hiS k = localHomologyMap R i' hi' k ≫
-      (localHomologyIsoOfIsOpenEmbedding R Φ.open_source.isOpenEmbedding_subtypeVal
-        (⟨z, hz⟩ : Φ.source) k).hom := by
-    rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp]
+        localHomologyMap R (ContinuousMap.subtypeVal Φ.source) (T := {z}) subset_rfl k := by
+    rw [localHomologyMap_comp]
     exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ k
-  rw [h₁, localHomologyIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc,
-    asIso_hom, localHomologyMap_comp]
-  exact localHomologyMap_congr R (ContinuousMap.ext hij) _ k
+  rw [h₁, localHomologyIso, Iso.trans_hom, eqToIso_refl, Iso.refl_hom, Category.comp_id,
+    Category.assoc, localHomologyMap_subtypeVal_comp_singularHomologyComplSingletonIsoOfChart_hom
+      R Φ hz (Φ.sourceRestrict_preimage hz), localHomologyMap_comp]
+  exact localHomologyMap_congr R
+    (ContinuousMap.ext fun w ↦ (Φ.sourceRestrict_apply (i' w)).trans (hij w)) _ k
 
 /-- **Naturality up to homotopy.** Let `Φ : Z ⇀ T` and `Φ' : Z' ⇀ T'` be open partial
 homeomorphisms with `Φ z = x` and `Φ' z' = x'`, and let `f : T → T'` and `p : Z → Z'` have no

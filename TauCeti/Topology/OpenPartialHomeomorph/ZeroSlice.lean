@@ -86,6 +86,21 @@ theorem mem_zeroSliceProdChart_source {w : V × C} :
     w ∈ (e.zeroSliceProdChart hC).source ↔ (w.2 : T) ∈ e.source ∧ (w.1, (e w.2).2) ∈ e.target := by
   simp [zeroSliceProdChart]
 
+/-- The target of the chart `(v, c) ↦ e⁻¹(v, (e c).2)` is the set of points `y` of the source of `e`
+with `(0, (e y).2)` in the target of `e`. -/
+@[simp]
+theorem zeroSliceProdChart_target :
+    (e.zeroSliceProdChart hC).target = e.source ∩ {y | ((0 : V), (e y).2) ∈ e.target} := by
+  ext y
+  simp [zeroSliceProdChart]
+
+/-- The inverse of the chart `(v, c) ↦ e⁻¹(v, (e c).2)` is `y ↦ ((e y).1, e⁻¹(0, (e y).2))`, with
+the second coordinate read through the chart of the slice. -/
+@[simp]
+theorem zeroSliceProdChart_symm_apply (y : T) :
+    (e.zeroSliceProdChart hC).symm y = ((e y).1, (e.zeroSliceChart hC).symm (e y).2) := by
+  simp [zeroSliceProdChart]
+
 include hC in
 omit [Nonempty C] in
 /-- On the slice, the first coordinate of `e` is `0`. -/
