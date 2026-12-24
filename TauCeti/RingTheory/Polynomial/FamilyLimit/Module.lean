@@ -106,6 +106,8 @@ divisibility, the kernels of the single projections already form such a basis, a
   neighborhoods of `x`.
 * `TauCeti.PolyFamilyLimitModule.denseRange_of`: for a directed family, the image of `N` is dense.
 * `TauCeti.PolyFamilyLimitModule.proj_smul`: the polynomial-family limit acts coordinatewise.
+  Likewise for the residues modulo a divisor of a member of the family
+  (`TauCeti.PolyFamilyLimitModule.projOfDvd_smul`).
 * `TauCeti.PolyFamilyLimitModule.fromPoly_smul`: its action extends that of `R[X]`.
 * `LinearEquiv.polyFamilyLimitModuleEquiv_fromPoly`, `LinearEquiv.proj_polyFamilyLimitModuleEquiv`,
   `LinearEquiv.proj_polyFamilyLimitModuleEquiv_symm`: the identification induced by `e` sends the
@@ -131,6 +133,8 @@ divisibility, the kernels of the single projections already form such a basis, a
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
   `TauCeti.PolyFamilyLimitModule.map_id`, `TauCeti.PolyFamilyLimitModule.map_comp`: the coordinates
   of the induced map, its compatibility with `TauCeti.PolyFamilyLimitModule.of`, and functoriality.
+  `TauCeti.PolyFamilyLimitModule.projOfDvd_map` gives its residues modulo a divisor of a member of
+  the family.
 * `TauCeti.PolyFamilyLimitModule.continuous_map`: the induced map is continuous.
 * `TauCeti.PolyFamilyLimitModule.map_zero`, `TauCeti.PolyFamilyLimitModule.map_add`,
   `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
@@ -319,6 +323,13 @@ noncomputable def projOfDvd {p : R[X]} (hp : ∃ i, p ∣ g i) :
   (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hp.choose_spec ⊤)).comp
     (proj hp.choose)
 
+/-- `projOfDvd` reduces the coordinate at the chosen index, for any family. -/
+theorem projOfDvd_def {p : R[X]} (hp : ∃ i, p ∣ g i) :
+    projOfDvd (N := N) hp =
+      (Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hp.choose_spec ⊤)).comp
+        (proj hp.choose) :=
+  (rfl)
+
 /-- `projOfDvd` reduces the coordinate at any `i` with `p ∣ g i`. -/
 theorem projOfDvd_eq (hg : Directed (· ∣ ·) g) {p : R[X]} {i : ι} (hi : p ∣ g i) :
     projOfDvd (N := N) ⟨i, hi⟩ =
@@ -343,7 +354,7 @@ theorem projOfDvd_self (i : ι) : projOfDvd (N := N) ⟨i, dvd_refl (g i)⟩ = p
 @[simp]
 theorem projOfDvd_of {p : R[X]} (hp : ∃ i, p ∣ g i) (n : N) :
     projOfDvd hp (of g N n) = Submodule.Quotient.mk (p := Ideal.span {p} • ⊤) n := by
-  rw [projOfDvd, LinearMap.comp_apply, proj_of, ← Submodule.mkQ_apply, Submodule.factor_mk,
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_of, ← Submodule.mkQ_apply, Submodule.factor_mk,
     Submodule.mkQ_apply]
 
 /-- Reducing `projOfDvd` further modulo `p' ∣ p` is `projOfDvd` for `p'`. -/
@@ -546,6 +557,15 @@ noncomputable instance : SMul (PolyFamilyLimit g) (PolyFamilyLimitModule g N) wh
 theorem proj_smul (i : ι) (a : PolyFamilyLimit g) (x : PolyFamilyLimitModule g N) :
     proj i (a • x) = PolyFamilyLimit.proj i a • proj i x :=
   (rfl)
+
+/-- The residue of `a • x` modulo a divisor `p` of a member of the family is the product of the
+residues of `a` and `x`. -/
+@[simp]
+theorem projOfDvd_smul {p : R[X]} (hp : ∃ i, p ∣ g i) (a : PolyFamilyLimit g)
+    (x : PolyFamilyLimitModule g N) :
+    projOfDvd hp (a • x) = PolyFamilyLimit.projOfDvd hp a • projOfDvd hp x := by
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_smul, AdjoinRoot.factor_smul,
+    PolyFamilyLimit.projOfDvd_def, AlgHom.comp_apply, LinearMap.comp_apply]
 
 noncomputable instance : Module (PolyFamilyLimit g) (PolyFamilyLimitModule g N) where
   one_smul x := ext fun i ↦ by simp only [proj_smul, map_one, one_smul]
@@ -769,6 +789,17 @@ theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g 
       Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (proj i x) := by
   simp [map]
 
+/-- The residue of `map g φ x` modulo a divisor `p` of a member of the family is the image of that
+of `x` under the map `N/(p)N → N'/(p)N'` induced by `φ`. -/
+@[simp]
+theorem projOfDvd_map (φ : N →ₗ[R[X]] N') {p : R[X]} (hp : ∃ i, p ∣ g i)
+    (x : PolyFamilyLimitModule g N) :
+    projOfDvd hp (map g φ x) =
+      Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (projOfDvd hp x) := by
+  rw [projOfDvd_def, projOfDvd_def, LinearMap.comp_apply, LinearMap.comp_apply, proj_map]
+  induction proj hp.choose x using Submodule.Quotient.induction_on with
+  | H n => simp only [Submodule.mapQ_apply, LinearMap.id_apply]
+
 /-- The induced map extends `φ`. -/
 @[simp]
 theorem map_of (φ : N →ₗ[R[X]] N') (n : N) : map g φ (of g N n) = of g N' (φ n) :=
@@ -917,7 +948,7 @@ theorem projOfDvd_polyFamilyLimitModuleEquiv {p : R[X]} (hp : ∃ i, p ∣ g i)
     (a : PolyFamilyLimit g) :
     projOfDvd hp (e.polyFamilyLimitModuleEquiv a) =
       e.quotientSMulTopEquiv p (PolyFamilyLimit.projOfDvd hp a) := by
-  rw [projOfDvd, LinearMap.comp_apply, proj_polyFamilyLimitModuleEquiv,
+  rw [projOfDvd_def, LinearMap.comp_apply, proj_polyFamilyLimitModuleEquiv,
     factor_quotientSMulTopEquiv, PolyFamilyLimit.projOfDvd_def, AlgHom.comp_apply]
 
 /-- The coordinate at `i` of the inverse image of `x` is the inverse image of the coordinate of `x`
