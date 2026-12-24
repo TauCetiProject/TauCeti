@@ -120,7 +120,8 @@ private theorem isSmoothSectionMap_oneFormPullback :
 spaces of one-forms built from any finite bundle atlases `B` of `N × F` and `A` of `M × F`. -/
 def compDiffeomorphOneFormL :
     SobolevSection B.tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k :=
-  sectionMapL A.tangentHom B.tangentHom (isSmoothSectionMap_oneFormPullback φ) μ p k
+  sectionMapL A.tangentHom B.tangentHom φ.isLocalDiffeomorph φ.surjective
+    (isSmoothSectionMap_oneFormPullback φ) μ p k
 
 variable {A B φ μ p k}
 

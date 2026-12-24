@@ -103,14 +103,15 @@ theorem normalIncidenceSign_of_comp_eq (hf : IsPseudoholomorphic (ofComplexManif
     g.normalIncidenceSign_eq J hn hdim hJg hg x B (p := 4) (by norm_num) (by norm_num)
       (SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num))]
   refine IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv A hφ _ _ _ _ B
-    (contMDiff_normalCompEquiv G hn hdim hJ hJg h) (fun ν hν y v ↦ ?_) _ _ _ _ x
+    (contMDiff_normalCompEquiv G hn hn hdim hJ hJg h (m := ∞) (by simp) (by simp))
+    (fun ν hν y v ↦ ?_) _ _ _ _ x
   -- The normal operator of `g` is that of `f` pulled back along `φ`, under the normal maps.
   refine ((JN).fiberEquiv (φ y)).injective
-    ((fiberEquiv_normalCompEquiv hn hdim hJ hJg h y _).trans ?_)
+    ((fiberEquiv_normalCompEquiv hn hn hdim hJ hJg h y _).trans ?_)
   exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn h (by simp) (by simp)
     hdim (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt) hJ hJg
     ((ν.contMDiff (φ y)).mdifferentiableAt one_ne_zero) ((hν y).mdifferentiableAt one_ne_zero)
     (.of_forall fun z ↦
-      normalMap_fiberEquiv_normalCompEquiv_symm hn hdim hJ hJg h z (ν (φ z))) v
+      normalMap_fiberEquiv_normalCompEquiv_symm hn hn hdim hJ hJg h z (ν (φ z))) v
 
 end TauCeti.SmoothEmbedding

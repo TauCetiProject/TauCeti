@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Diffeomorph
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
@@ -179,27 +178,6 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ N] [T2Space N] [
 
 section Factorization
 
-/-- **Smooth coefficients for a spanning family.** If finitely many smooth sections `t j` span every
-fibre of a finite rank bundle `V` over a σ-compact manifold, then there is a smooth bundle map `d`
-from `V` to the trivial bundle with fibre `ℝᵐ` with `∑ j, d y v j • t j y = v` for every `v : V y`.
--/
-private theorem exists_contMDiff_coeff_of_span [SigmaCompactSpace N] {m : ℕ}
-    {t : Fin m → ∀ y, V y}
-    (ht : ∀ j, ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ fun y ↦ TotalSpace.mk' F y (t j y))
-    (hspan : ∀ y v, ∃ a : Fin m → ℝ, ∑ j, a j • t j y = v) :
-    ∃ d : ∀ y, V y →L[ℝ] Trivial N (Fin m → ℝ) y,
-      ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F →L[ℝ] (Fin m → ℝ))) ∞ (fun y ↦
-        TotalSpace.mk' (F →L[ℝ] (Fin m → ℝ))
-          (E := fun y ↦ V y →L[ℝ] Trivial N (Fin m → ℝ) y) y (d y)) ∧
-      ∀ y v, ∑ j, d y v j • t j y = v := by
-  have hT2 (y : N) : T2Space (V y) := FiberBundle.t2Space F V y
-  have := VectorBundle.finiteDimensional ℝ F V
-  obtain ⟨d, hd, hdR⟩ := ContMDiff.exists_contMDiff_clm_bundle_rightInverse (n := ⊤)
-    (contMDiff_hom_sum_smulRight ht) fun y ↦ .of_surjective_of_finiteDimensional fun v ↦ by
-      obtain ⟨a, ha⟩ := hspan y v
-      exact ⟨a, by simpa using ha⟩
-  exact ⟨d, hd, fun y v ↦ by simpa using DFunLike.congr_fun (hdR y) v⟩
-
 variable {φ : M → N} {T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x}
 
 /-- **Factorization of a smooth map of sections.** A smooth map of sections covering `φ` is a smooth
@@ -218,7 +196,7 @@ theorem IsSmoothSectionMap.exists_factorization [CompactSpace N]
       ∀ s x, T s x = r x (c (φ x) (s (φ x))) := by
   obtain ⟨m, e, he⟩ :=
     exists_fin_spanning_contMDiffSection (I := 𝓘(ℝ, E)) (n := ∞) (F := F) (V := V)
-  obtain ⟨c, hc, hcπ⟩ := exists_contMDiff_coeff_of_span (t := fun j ↦ e j)
+  obtain ⟨c, hc, hcπ⟩ := exists_contMDiff_coeff_of_span (k := ⊤) (t := fun j ↦ e j)
     (fun j ↦ (e j).contMDiff) fun y v ↦
       (Submodule.mem_span_range_iff_exists_fun ℝ).1 ((he y).ge (Submodule.mem_top (x := v)))
   refine ⟨m, c, _, hc, contMDiff_hom_sum_smulRight fun j ↦ hT.contMDiff_apply (e j), fun s x ↦ ?_⟩
@@ -294,7 +272,7 @@ theorem IsSmoothSectionMap.symm [CompactSpace N] {T : (∀ y, V y) ≃ₗ[ℝ] �
       have hw := congrFun (congrArg (⇑T) hexp) x
       rw [LinearEquiv.apply_symm_apply, hTsum, Pi.single_eq_same] at hw
       exact hw.symm
-    obtain ⟨d, hd, hdR⟩ := exists_contMDiff_coeff_of_span (t := fun j ↦ T (e j))
+    obtain ⟨d, hd, hdR⟩ := exists_contMDiff_coeff_of_span (k := ⊤) (t := fun j ↦ T (e j))
       (fun j ↦ hT.contMDiff_apply (e j)) hsurj
     -- Expand `t` through `d`, and apply `T⁻¹` termwise.
     have hexp : T.symm t = ∑ j, (fun y ↦ d (φ.symm y) (t (φ.symm y)) j) • ⇑(e j) := by
