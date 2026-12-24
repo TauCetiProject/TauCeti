@@ -75,6 +75,9 @@ radius `1 / 2`, which is homotopic in `X ∖ K` to the meridian on the boundary 
   `(μ, λ)`-coordinates `(p, q)` goes to `p + n q`.
 * `TauCeti.IsSolidTorusNeighborhood.complementHomologyEquiv_boundaryHomologyMap_preferred`: a
   class goes to its meridian coordinate in the preferred framing.
+* `TauCeti.IsSolidTorusNeighborhood.value_preferredFramedBoundaryTorus_meridian` and
+  `TauCeti.IsSolidTorusNeighborhood.value_preferredFramedBoundaryTorus_longitude`: the original
+  framing's meridian and longitude have preferred slope values `∞` and the framing number.
 * `TauCeti.IsSolidTorusNeighborhood.boundaryHomologyMap_preferredFramedBoundaryTorus_basis_one`:
   the preferred longitude is null-homologous in the knot complement.
 * `TauCeti.IsSolidTorusNeighborhood.ker_boundaryHomologyMap`: the preferred longitude generates the
@@ -91,6 +94,8 @@ radius `1 / 2`, which is homotopic in `X ∖ K` to the meridian on the boundary 
 public section
 
 noncomputable section
+
+open scoped OnePoint
 
 open ContinuousMap (singularHomologyMap singularHomologyMap_comp singularHomologyMap_eq_of_homotopic
   singularHomologyMap_torusClass)
@@ -574,8 +579,15 @@ theorem preferredFramedBoundaryTorus_basis_one (h : IsSolidTorusNeighborhood f �
       h.framedBoundaryTorus.basis 1 - h.framingNumber h₁ h₂ • h.framedBoundaryTorus.basis 0 := by
   rw [FramedBoundaryTorus.shiftLongitudeBasis_one, neg_zsmul, sub_eq_add_neg]
 
-/-- The neighbourhood longitude has coefficient equal to the framing number in the preferred
-framing. This evaluates the coefficient independently of any chosen Dehn filling. -/
+/-- The original meridian has slope value `∞` in the preferred framing. -/
+@[simp]
+theorem value_preferredFramedBoundaryTorus_meridian (h : IsSolidTorusNeighborhood f Φ) :
+    (h.preferredFramedBoundaryTorus h₁ h₂).value h.framedBoundaryTorus.meridian = ∞ := by
+  simp only [FramedBoundaryTorus.value_shiftLongitude, FramedBoundaryTorus.value_meridian,
+    OnePoint.map_infty]
+
+/-- The original longitude has slope value equal to the framing number in the preferred
+framing. -/
 @[simp]
 theorem value_preferredFramedBoundaryTorus_longitude (h : IsSolidTorusNeighborhood f Φ) :
     (h.preferredFramedBoundaryTorus h₁ h₂).value h.framedBoundaryTorus.longitude =
