@@ -710,7 +710,6 @@ theorem MulAction.coe_orbitRelQuotientSMulHomeomorph (g : G)
 
 /-- As a map, the inverse of `orbitRelQuotientSMulHomeomorph` is the inverse of
 `orbitRelQuotientSMulEquiv`. -/
-@[simp]
 theorem MulAction.coe_orbitRelQuotientSMulHomeomorph_symm (g : G)
     (hHK : ConjAct.toConjAct g • H = K) :
     ⇑(MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).symm =
@@ -744,26 +743,27 @@ theorem MulAction.orbitRelQuotientSMulHomeomorph_one (hH : ConjAct.toConjAct (1 
       (MulAction.orbitRelQuotientSMulEquiv_one hH)
 
 /-- The inverse of the homeomorphism given by translation by `g` is translation by `g⁻¹`. -/
+@[simp]
 theorem MulAction.orbitRelQuotientSMulHomeomorph_symm (g : G)
-    (hHK : ConjAct.toConjAct g • H = K) (hKH : ConjAct.toConjAct g⁻¹ • K = H) :
+    (hHK : ConjAct.toConjAct g • H = K) :
     (MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).symm =
-      MulAction.orbitRelQuotientSMulHomeomorph g⁻¹ hKH :=
+      MulAction.orbitRelQuotientSMulHomeomorph g⁻¹ (by rw [← hHK, map_inv, inv_smul_smul]) :=
   DFunLike.coe_injective <| by
     rw [MulAction.coe_orbitRelQuotientSMulHomeomorph_symm,
-      MulAction.orbitRelQuotientSMulEquiv_symm g hHK hKH,
+      MulAction.orbitRelQuotientSMulEquiv_symm g hHK (by rw [← hHK, map_inv, inv_smul_smul]),
       MulAction.coe_orbitRelQuotientSMulHomeomorph]
 
 /-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as
 homeomorphisms between orbit spaces of the subgroups `H`, `gHg⁻¹` and `kgHg⁻¹k⁻¹`. -/
+@[simp]
 theorem MulAction.orbitRelQuotientSMulHomeomorph_trans (g k : G) {L : Subgroup G}
-    (hHK : ConjAct.toConjAct g • H = K) (hKL : ConjAct.toConjAct k • K = L)
-    (hHL : ConjAct.toConjAct (k * g) • H = L) :
+    (hHK : ConjAct.toConjAct g • H = K) (hKL : ConjAct.toConjAct k • K = L) :
     (MulAction.orbitRelQuotientSMulHomeomorph (X := X) g hHK).trans
         (MulAction.orbitRelQuotientSMulHomeomorph k hKL) =
-      MulAction.orbitRelQuotientSMulHomeomorph (k * g) hHL :=
+      MulAction.orbitRelQuotientSMulHomeomorph (k * g) (by rw [map_mul, mul_smul, hHK, hKL]) :=
   Homeomorph.ext fun q ↦ by
     simp only [Homeomorph.trans_apply, MulAction.coe_orbitRelQuotientSMulHomeomorph,
-      ← MulAction.orbitRelQuotientSMulEquiv_trans g k hHK hKL hHL, Equiv.trans_apply]
+      ← MulAction.orbitRelQuotientSMulEquiv_trans g k hHK hKL _, Equiv.trans_apply]
 
 end SMulHomeomorph
 

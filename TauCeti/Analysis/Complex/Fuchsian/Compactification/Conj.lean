@@ -121,8 +121,7 @@ theorem compactifiedQuotientConj_comp {Γ'' : Subgroup PSL(2, ℝ)} {g' : PSL(2,
   | ofQuotient p =>
       simp only [comp_apply, compactifiedQuotientConj_ofQuotient]
       rw [← Homeomorph.trans_apply,
-        TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_trans g g' h h'
-          (by rw [map_mul, mul_smul, h, h'])]
+        TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_trans g g' h h']
   | ofCusp C =>
       simp only [comp_apply, compactifiedQuotientConj_ofCusp]
       rw [← Equiv.trans_apply, cuspOrbitConjEquiv_trans]

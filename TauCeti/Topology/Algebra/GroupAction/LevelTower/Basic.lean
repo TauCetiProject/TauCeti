@@ -121,8 +121,8 @@ hypothesis so that `K` may be any expression for the conjugate levels. At each l
 is the homeomorphism `MulAction.orbitRelQuotientSMulHomeomorph`. -/
 noncomputable def levelTowerConjIso (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
     (hmono : Monotone H) :
-    levelTower X hmono ≅ levelTower X (H := K) fun i j hij ↦
-      hHK i ▸ hHK j ▸ Subgroup.pointwise_smul_le_pointwise_smul_iff.2 (hmono hij) :=
+    levelTower X hmono ≅
+      levelTower X (H := K) (funext hHK ▸ (smul_mono_right (ConjAct.toConjAct g)).comp hmono) :=
   NatIso.ofComponents
     (fun i ↦ TopCat.isoOfHomeo (MulAction.orbitRelQuotientSMulHomeomorph g (hHK i))) fun f ↦ by
       -- `map_of_le_orbitRelQuotientSMulEquiv` is about the subgroups `g (H i) g⁻¹` themselves.
@@ -169,11 +169,10 @@ theorem levelTowerConjIso_inv_app_apply (g : G) (hHK : ∀ i, ConjAct.toConjAct 
 the levels carry `levelTowerConjIso X g` to translation by `g` on `X`. -/
 @[reassoc]
 theorem levelTowerCone_π_app_comp_levelTowerConjIso_hom_app (g : G)
-    (hHK : ∀ i, ConjAct.toConjAct g • H i = K i) (hmono : Monotone H) (hmono' : Monotone K)
-    (i : ι) :
+    (hHK : ∀ i, ConjAct.toConjAct g • H i = K i) (hmono : Monotone H) (i : ι) :
     (levelTowerCone X hmono).π.app i ≫ (levelTowerConjIso X g hHK hmono).hom.app i =
       (TopCat.ofHom ⟨fun x : X ↦ g • x, continuous_const_smul g⟩ : TopCat.of X ⟶ TopCat.of X) ≫
-        (levelTowerCone X hmono').π.app i := by
+        (levelTowerCone X _).π.app i := by
   ext x
   -- The point of the cone, the levels and the projections are by definition `X`, the orbit spaces
   -- and `Quotient.mk` (`levelTowerCone_pt`, `levelTower_obj`, `levelTowerCone_π_app`).
@@ -191,30 +190,31 @@ theorem levelTowerConjIso_one (hH : ∀ i, ConjAct.toConjAct (1 : G) • H i = H
   rw [levelTowerConjIso_hom_app_apply, MulAction.orbitRelQuotientSMulEquiv_one, Equiv.refl_apply]
 
 /-- The inverse of translation by `g`, as an isomorphism of towers, is translation by `g⁻¹`. -/
+@[simp]
 theorem levelTowerConjIso_symm (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
-    (hKH : ∀ i, ConjAct.toConjAct g⁻¹ • K i = H i) (hmono : Monotone H) (hmono' : Monotone K) :
-    (levelTowerConjIso X g hHK hmono).symm = levelTowerConjIso X g⁻¹ hKH hmono' := by
+    (hmono : Monotone H) :
+    (levelTowerConjIso X g hHK hmono).symm =
+      levelTowerConjIso X g⁻¹ (fun i ↦ by rw [← hHK, map_inv, inv_smul_smul]) _ := by
   ext i q
   -- The points of the level `i` are orbits, by `levelTower_obj`.
   change MulAction.orbitRel.Quotient (K i) X at q
   rw [Iso.symm_hom, levelTowerConjIso_inv_app_apply, levelTowerConjIso_hom_app_apply,
-    MulAction.orbitRelQuotientSMulEquiv_symm g (hHK i) (hKH i)]
+    MulAction.orbitRelQuotientSMulEquiv_symm]
 
 /-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as
 isomorphisms between the towers of the levels `H i`, `g (H i) g⁻¹` and `k g (H i) g⁻¹ k⁻¹`. -/
+@[simp]
 theorem levelTowerConjIso_trans (g k : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
-    (hKL : ∀ i, ConjAct.toConjAct k • K i = L i)
-    (hHL : ∀ i, ConjAct.toConjAct (k * g) • H i = L i) (hmono : Monotone H)
-    (hmono' : Monotone K) :
+    (hKL : ∀ i, ConjAct.toConjAct k • K i = L i) (hmono : Monotone H) (hmono' : Monotone K) :
     levelTowerConjIso X g hHK hmono ≪≫ levelTowerConjIso X k hKL hmono' =
-      levelTowerConjIso X (k * g) hHL hmono := by
+      levelTowerConjIso X (k * g) (fun i ↦ by rw [map_mul, mul_smul, hHK, hKL]) hmono := by
   ext i q
   rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
   -- The points of the level `i` are orbits, by `levelTower_obj`.
   change MulAction.orbitRel.Quotient (H i) X at q
   rw [levelTowerConjIso_hom_app_apply, levelTowerConjIso_hom_app_apply,
     levelTowerConjIso_hom_app_apply, ← Equiv.trans_apply,
-    MulAction.orbitRelQuotientSMulEquiv_trans g k (hHK i) (hKL i) (hHL i)]
+    MulAction.orbitRelQuotientSMulEquiv_trans g k (hHK i) (hKL i)]
 
 end Conj
 

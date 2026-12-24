@@ -79,8 +79,7 @@ theorem mdifferentiable_orbitRelQuotientSMulHomeomorph_symm [ProperlyDiscontinuo
       (TauCeti.MulAction.orbitRelQuotientSMulHomeomorph (X := ℍ) g h).symm := by
   have := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ) h
       (continuous_const_smul g⁻¹)
-  rw [TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm g h
-    (by rw [← h, map_inv, inv_smul_smul])]
+  rw [TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm]
   exact mdifferentiable_orbitRelQuotientSMulHomeomorph _
 
 end Subgroup
