@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 /-!
@@ -23,8 +25,8 @@ finite ideles. In rank one it pulls characters of `U(1)(𝔸_f)` back to charact
 ideles of `E`.
 
 On the local ideles at a split place `w` it is the scalar homomorphism `u ↦ ι_w(u)`, and on the
-principal ideles it is the embedding of the rational scalar `x / star x`, whose archimedean
-components have determinants `Φ_τ(x / star x)⁻¹` after conjugation.
+principal ideles it is the embedding of the rational scalar `x / star x`; in rank one, its
+archimedean components have determinants `Φ_τ(x / star x)⁻¹` after conjugation.
 
 ## Main definitions
 
@@ -139,23 +141,13 @@ theorem det_unitaryAt_scalarRationalDivConj (Φ : CMType E) (τ : InfinitePlace 
       (Φ.unitaryAt τ 1 ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
         (scalarRationalDivConj (Fin 1) x)) : GL (Fin 1) ℂ))) : ℂ) =
       (Φ.embedding τ ((x : E) / star (x : E)))⁻¹ := by
-  have hγ : ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
-      (scalarRationalDivConj (Fin 1) x) : GL (Fin 1) (InfiniteAdeleRing E)) =
-      GeneralLinearGroup.map (algebraMap E _) (GeneralLinearGroup.scalar (Fin 1) (x / star x)) := by
-    rw [FramedHermitianSpace.coe_infiniteRationalEmbedding, FramedHermitianSpace.frame_standard,
-      coe_scalarRationalDivConj, Prod.fst_one, inv_one, one_mul, mul_one]
-  have hc : ((x / star x : Eˣ) : E) = (x : E) / star (x : E) := by
-    rw [Units.val_div_eq_div_val, Units.coe_star]
-  generalize x / star x = c at hγ hc
-  rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_one]
-  simp only [GeneralLinearGroup.map_apply, CMType.coe_unitaryAt, hγ]
-  simp only [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_scalar, scalar_apply,
-    map_zero, diagonal_map, Fin.isValue, map_apply, diagonal_apply_eq,
-    CMType.infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
-    CMType.completionEmbedding_coe, IsCMField.star_eq_complexConj, map_div₀,
-    IsCMField.complexEmbedding_complexConj, inv_div]
-  rw [hc, map_div₀, map_div₀]
-  congr 1
-  rw [IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj, Complex.conj_conj]
+  rw [GeneralLinearGroup.val_det_map, GeneralLinearGroup.val_det_apply, CMType.coe_unitaryAt,
+    ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← GeneralLinearGroup.val_det_apply,
+    FramedHermitianSpace.coe_infiniteRationalEmbedding, FramedHermitianSpace.frame_standard,
+    coe_scalarRationalDivConj, Prod.fst_one, inv_one, one_mul, mul_one,
+    GeneralLinearGroup.val_det_map, GeneralLinearGroup.det_scalar_of_unique,
+    Φ.infiniteAdeleToComplex_algebraMap, Units.val_div_eq_div_val, Units.coe_star, map_div₀,
+    map_div₀, inv_div, IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj,
+    Complex.conj_conj]
 
 end TauCeti.CMType

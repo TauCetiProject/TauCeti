@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.RankOne.Eigenform
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.Weight
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DivConj
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DivConj.HeckeCharacter
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.DeterminantCharacter
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
@@ -123,16 +124,12 @@ theorem isHeckeOfType_comp_scalarFiniteIdeleDivConj {η : finiteAdelicUnitaryGro
     (η.comp (scalarFiniteIdeleDivConj E (Fin 1))).IsHeckeOfType
       fun w ↦ 2 * Φ.weightToDefault e w where
   isOpen_ker := by
-    obtain ⟨U, hU⟩ :=
-      ((FramedHermitianSpace.standard E (Fin 1)).mem_algebraicModularForms_iff _).1 hf
-    have hηU : ∀ u ∈ U, η u = 1 := fun u hu ↦ character_eq_one_of_apply_eq_self hf0 (hη u)
-      (Subtype.ext (funext fun x ↦ by rw [coe_coind_apply]; exact hU u hu x))
-    have hopen : IsOpen
-        (((U : Subgroup _).comap (scalarFiniteIdeleDivConj E (Fin 1)) : Subgroup _) :
-        Set (FiniteAdeleRing (𝓞 E) E)ˣ) := U.isOpen.preimage continuous_scalarFiniteIdeleDivConj
-    refine Subgroup.isOpen_mono ?_ hopen
-    intro y hy
-    exact hηU _ hy
+    rw [FramedHermitianSpace.algebraicModularForms_def, mem_smoothVectors_iff] at hf
+    refine Subgroup.isOpen_mono (H₁ := ((coindRep Φ e).stabilizer f).comap
+      (scalarFiniteIdeleDivConj E (Fin 1))) (fun y hy ↦ MonoidHom.mem_ker.2 ?_)
+      (hf.preimage continuous_scalarFiniteIdeleDivConj)
+    exact character_eq_one_of_apply_eq_self (g := scalarFiniteIdeleDivConj E (Fin 1) y) hf0 (hη _)
+      (Representation.mem_stabilizer.1 (Subgroup.mem_comap.1 hy))
   map_unitEmbedding_mul_prod_eq_one x := by
     rw [MonoidHom.comp_apply, scalarFiniteIdeleDivConj_unitEmbedding,
       character_finiteRationalEmbedding_eq_prod hf0 hη]
@@ -143,21 +140,6 @@ theorem isHeckeOfType_comp_scalarFiniteIdeleDivConj {η : finiteAdelicUnitaryGro
     have hne : Φ.embedding τ ((x : E) / star (x : E)) ≠ 0 :=
       (map_ne_zero _).2 (div_ne_zero x.ne_zero (star_ne_zero.2 x.ne_zero))
     rw [_root_.inv_zpow', ← zpow_add₀ hne, neg_add_cancel, zpow_zero]
-
-/-- The Hecke character of `η ∘ scalarFiniteIdeleDivConj` is unramified at a split place `w`
-where `η` is trivial on the unit scalars. -/
-theorem conductorExponent_toHeckeCharacter_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {η : finiteAdelicUnitaryGroup E ι →* ℂˣ} {n : InfinitePlace E → ℤ}
-    (hT : (η.comp (scalarFiniteIdeleDivConj E ι)).IsHeckeOfType n)
-    {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
-    (h1 : ∀ ξ : (w.adicCompletion E)ˣ, Valued.v (ξ : w.adicCompletion E) = 1 →
-      η (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι ξ)) = 1) :
-    hT.toHeckeCharacter.conductorExponent w = 0 := by
-  refine (hT.toHeckeCharacter.conductorExponent_eq_zero_iff w).2 fun ξ hξ ↦ ?_
-  rw [HeightOneSpectrum.mem_unitFiltration_zero_adicCompletion_iff] at hξ
-  rw [hT.finiteComponent_toHeckeCharacter_apply, MonoidHom.comp_apply,
-    scalarFiniteIdeleDivConj_unitsOfAdicCompletion hw]
-  exact h1 ξ hξ
 
 section HeckeCharacter
 
@@ -222,16 +204,12 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
       (Φ.columnWeightRep 1 0 e)).toSubmodule := ⟨f, hf⟩
   have hφ : ∀ g, R g φ = (η g : ℂ) • φ := fun g ↦ Subtype.ext (hη g)
   -- at split places away from `v`
-  have hsub : ∀ u, u ≠ v → u.conjPlace ≠ v →
-      supportedOn E (Fin 1) {u, u.conjPlace} ≤ supportedOn E (Fin 1) ({v} : Set _)ᶜ :=
-    fun u huv hucv ↦ supportedOn_mono (by rintro p (rfl | rfl); exacts [huv, hucv])
   have h1 : ∀ u (hu : u.conjPlace ≠ u), u ≠ v → u.conjPlace ≠ v →
       ∀ ξ : (u.adicCompletion E)ˣ, Valued.v (ξ : u.adicCompletion E) = 1 →
         η (ofSplitPlace E (Fin 1) u hu (Matrix.GeneralLinearGroup.scalar (Fin 1) ξ)) = 1 :=
     fun u hu huv hucv ξ hξ ↦ Representation.character_ofSplitPlace_scalar_eq_one hf0 hη
-      (fun g hg ↦ by
-        rw [sphericalSubgroup_eq hu, Subgroup.mem_inf] at hg
-        exact (isSphericalOff_iff.1 hS).2.1 g ⟨hg.1, hsub u huv hucv hg.2⟩) hξ
+      ((mem_splitSphericalVectors_iff hu).1
+        (hS.hasSplitHeckePolynomialAt hu huv hucv).mem_splitSphericalVectors) hξ
   have hpoly : ∀ u (hu : u.conjPlace ≠ u), u ≠ v → u.conjPlace ≠ v →
       ∀ ϖ : (u.adicCompletion E)ˣ, Valued.v (ϖ : u.adicCompletion E) = WithZero.exp (-1) →
         R.HasSplitHeckePolynomialAt u hu φ (X - C (θ₁.finiteComponent u ϖ : ℂ)) :=
@@ -251,7 +229,9 @@ theorem exists_isSplitHeckeEigenform_heckeCharacter (e : InfinitePlace E → ℤ
     infinityType_toHeckeCharacter hT,
     conductorExponent_toHeckeCharacter_eq_zero hT hw (h1 w hw (Ne.symm hvw) (Ne.symm hvcw)),
     hpoly w hw (Ne.symm hvw) (Ne.symm hvcw), ?_⟩
-  · exact fun g hg ↦ hfix g ⟨hg.1, hsub w (Ne.symm hvw) (Ne.symm hvcw) hg.2⟩
+  · exact fun g hg ↦ (mem_splitSphericalVectors_iff hw).1
+      (hS'.hasSplitHeckePolynomialAt hw (Ne.symm hvw) (Ne.symm hvcw)).mem_splitSphericalVectors g
+      (by rwa [sphericalSubgroup_eq hw])
   · filter_upwards [GaloisRep.eventually_mostFrobenii θ₁.eventually_conductorExponent_eq_zero]
       with y hy ϖ hϖ
     simp only [P']

@@ -23,9 +23,6 @@ coset times the value of the character on the appropriate power of the uniformiz
 In particular the polynomial for a fixed vector has the geometric progression of roots
 `1, q, …, q^(n-1)` for residue cardinality `q`.
 
-A character by which `G_f` acts on a nonzero vector fixed by `K_w` is trivial on the unit
-scalars at `w` (`Representation.character_ofSplitPlace_scalar_eq_one`).
-
 In rank one every invertible matrix is the scalar of its determinant, so a vector on which
 `U(1)(𝔸_f)` acts by a character `χ`, trivial on the unit scalars at `w`, has Hecke polynomial
 `X - χ(ι_w ϖ)` at `w` for any `ϖ` of valuation `exp (-1)`
@@ -133,26 +130,6 @@ theorem hasSplitHeckePolynomialAt_of_fixed
     (fun _ ↦ by simp) (fun g ↦ by simpa using hv g) hϖ hπ
 
 end Polynomial
-
-section Scalar
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {B M : Type*} [CommRing B] [IsDomain B]
-  [AddCommGroup M] [Module B M] [Module.IsTorsionFree B M]
-  {τ : Representation B (finiteAdelicUnitaryGroup E ι) M}
-  {χ : finiteAdelicUnitaryGroup E ι →* Bˣ} {m : M}
-
-/-- A character `χ` by which `G_f` acts on a nonzero vector fixed by `K_w` is trivial on the unit
-scalars at the split place `w`. -/
-theorem character_ofSplitPlace_scalar_eq_one (hm : m ≠ 0) (hχ : ∀ g, τ g m = (χ g : B) • m)
-    (hK : ∀ x ∈ sphericalSubgroup E ι w hw, τ x m = m) {ξ : (w.adicCompletion E)ˣ}
-    (hξ : Valued.v (ξ : w.adicCompletion E) = 1) :
-    χ (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι ξ)) = 1 :=
-  character_eq_one_of_apply_eq_self hm (hχ _) <| hK _ <| by
-    rw [sphericalSubgroup_eq hw]
-    exact ⟨ofSplitPlace_scalar_mem_integralAdelicUnitaryGroup hw hξ,
-      ofSplitPlace_mem_supportedOn hw _⟩
-
-end Scalar
 
 section RankOne
 
