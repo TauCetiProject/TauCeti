@@ -967,8 +967,12 @@ private theorem isCompact_preimage_of_mem_stablySheafyAffinoidOpens
   have : SpectralSpace W := spectralSpace_of_isAffinoid
     ((mem_propOpens_iff _).mp (stablySheafyAffinoidOpens_subset_affinoidOpens hW))
   -- 1. Charts of `f` over rational localisations of `CS` at the points of `f⁻¹(CS)`.
-  choose CS₁ CX β hβ hCS₁ hxCX hsq using fun x : f.hom.base ⁻¹' Set.range CS.hom.base ↦
-    hf'.exists_chart_of_mem_preimage_range CS x.prop
+  choose TA sA hTA _ CX β hβ c₀ hc₀ hsq using fun x : f.hom.base ⁻¹' Set.range CS.hom.base ↦
+    hf'.exists_openImmersion_over_rationalLocalization CS x x.prop.choose_spec
+  set CS₁ := fun x ↦ CS.rationalLocalization (TA x) (sA x) (hTA x)
+  have hCS₁ x : Set.range (CS₁ x).hom.base ⊆ Set.range CS.hom.base :=
+    CS.range_rationalLocalization_hom_base_subset _ _ _
+  have hxCX x : x.val ∈ Set.range (CX x).hom.base := ⟨c₀ x, hc₀ x⟩
   -- 2. Finitely many of these charts cover the quasi-compact preimage `f⁻¹(CS)`.
   obtain ⟨t, htcov⟩ :=
     (hf.isCompact_preimage (U := ⟨_, hVo⟩) CS.isCompact_range_hom_base).elim_finite_subcover

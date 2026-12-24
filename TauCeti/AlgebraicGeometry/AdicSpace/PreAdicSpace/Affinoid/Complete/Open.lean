@@ -480,6 +480,15 @@ noncomputable abbrev rationalLocalizationHom {X : PreAdicSpace.{u}}
     Pair.Hom C.pair (C.rationalLocalization T s hT).pair :=
   toRationalLocalizationHom C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT
 
+/-- The rational localisation `C.rationalLocalization T s hT` is a complete affinoid open contained
+in `C`. -/
+theorem range_rationalLocalization_hom_base_subset {X : PreAdicSpace.{u}}
+    (C : CompleteAffinoidOpen X) (T : Finset C.Ring) (s : C.Ring)
+    (hT : IsOpen (Ideal.span (T : Set C.Ring) : Set C.Ring)) :
+    Set.range (C.rationalLocalization T s hT).hom.base ⊆ Set.range C.hom.base := by
+  rw [range_ofRationalLocalization_hom_base]
+  exact Set.image_subset_range _ _
+
 /-- `CY.pairComap` along `CY.rationalLocalizationHom TA sA hTA` is
 `toRationalLocalizationComap`. -/
 @[simp] theorem pairComap_rationalLocalizationHom {X : PreAdicSpace.{u}}
