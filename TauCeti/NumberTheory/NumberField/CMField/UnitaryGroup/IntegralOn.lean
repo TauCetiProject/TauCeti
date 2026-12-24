@@ -381,6 +381,25 @@ theorem inv_mul_cosetRep_mk_cosetRep_mem_of_subset {B : Set (HeightOneSpectrum (
   inv_mul_cosetRep_mem (supportedOn_mono
     (Set.union_subset_union hBA (Set.preimage_mono hBA)) (cosetRep_mem_supportedOn q))
 
+/-- **Summability over a subset of places.** For `B ⊆ A`, if `c` is right invariant under
+`K₀ ∩ G_f^A` on `G_f^A` and `‖c(r(q))‖` is summable over `G_f / K_A`, then it is summable over
+`G_f / K_B`. -/
+theorem summable_norm_cosetRep_of_subset {c : finiteAdelicUnitaryGroup E ι → ℂ}
+    {B : Set (HeightOneSpectrum (𝓞 E))} (hBA : B ⊆ A)
+    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
+    (hc : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖c (cosetRep q)‖) :
+    Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦ ‖c (cosetRep q)‖ := by
+  refine (hc.comp_injective (injective_mk_cosetRep_of_subset hBA)).congr fun q ↦ ?_
+  have hu : cosetRep q ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+    supportedOn_mono (Set.union_subset_union hBA (Set.preimage_mono hBA))
+      (cosetRep_mem_supportedOn q)
+  have hk := inv_mul_cosetRep_mk_cosetRep_mem_of_subset hBA q
+  have h_eq : c (cosetRep ((cosetRep q : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) = c (cosetRep q) := by
+    rw [← mul_inv_cancel_left (cosetRep q) (cosetRep _), hc_right _ hk _ hu]
+  simp only [Function.comp_apply, h_eq]
+
 /-- Every coset `q ∈ G_f / K_A` is represented by the coset representative of its image modulo
 `K_{A ∩ S}` for all sufficiently large finite sets `S` of places. -/
 theorem exists_finset_mk_cosetRep_inter_eq

@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Algebra.InfiniteSum.Group
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn.RankOne
 
 /-!
 # The vacuum sum over the places, its Euler product, and its rank-one local factors
