@@ -573,15 +573,30 @@ multiplication by `r` on DG Morse homology with coefficients in the chains on th
 `r` the degree of `φ`, this is the conclusion `φ_* φ_! = r · Id` of
 `homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq` over any
 ring, and of its corollary for the mod 2 degree in the namespace `IsMorseSmaleMap`. Suppose also
-that the chains of `T'` satisfy the condition `hε` on augmentations at the critical points of index
-`0` of `-f₀`, under which direct maps are maps of total spaces. Then the Umkehr map
-`H_j(Z') → H_j(Z)` followed by `k_* : H_j(Z) → H_j(Z')` is multiplication by `r`. -/
+that the continuation cocycle of the direct map of `-f₀` and `-f₁` preserves the augmentations of
+the comparisons of `M₀` and `M₁` at the critical points of index `0` of `-f₀` (`hε`), the condition
+under which direct maps are maps of total spaces; for Morse Brown models it follows from a condition
+on the chains of `T'`
+(`augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq`). Then the
+Umkehr map `H_j(Z') → H_j(Z)` followed by `k_* : H_j(Z) → H_j(Z')` is multiplication by `r`. -/
 theorem fibrationUmkehrMap_comp_homologyMap_eq_smul
     (hn : Module.finrank ℝ E = Module.finrank ℝ E')
-    (hε : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x = 0 →
+    (hε : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), (manifoldMorseIndex 𝓘(ℝ, E) (-f₀) x : ℤ) = 0 →
       cubicalChainModuleAugmentation (MoorePathFrom Y₀ x₀) K R (M₀.comparison x) =
-        ∑ w, NormalizedCubicalChain.augment _ R (T'.chain x w 0) *
-          cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R (M₁.comparison w))
+        cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+          (Finsupp.linearCombination (loopChainAlgebra Y y₀ R) M₁.comparison
+            (((hX₀.neg hf₀).rowFiniteMorseDirectCocycle φ (hX₁.neg hf₁) (h₀.neg hf₀) (h₁.neg hf₁)
+              hf₀.neg hf₁.neg (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+              (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+              (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+                (Set.equivOfEq criticalPoints_neg x) y :
+                Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+              (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+                (Set.equivOfEq criticalPoints_neg x) y :
+                Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+              (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+              (fun x ↦ (hθφ (Set.equivOfEq criticalPoints_neg x) : θ (φ x) = y₀))
+              (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀)) g hg H Tm' T').ν x)))
     (r : R)
     (hr : homologyMap (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
         hθφ hθ g hg H Tm T (fibrationLocalSystem R p' y₀) ≫
@@ -608,20 +623,12 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul
     (by rw [hn, sub_self]) ((hX₀.negDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
       hθφ hθ g hg H Tm' T').directMap (fibrationLocalSystem R p' y₀))
     (BrownModel.homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq hM₀ hM₁
-      _ (fun x hx ↦ ?_) k hsq j) r ?_
-  · -- The entries of the direct cocycle have the augmentations of the chains of `T'`.
-    rw [hε x (by exact_mod_cast hx), Finsupp.linearCombination_apply,
-      Finsupp.sum_fintype _ _ (by simp), map_sum]
-    refine Finset.sum_congr rfl fun w _ ↦ ?_
-    rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def]
-    exact congrArg (· * _) (((congrArg _ (rowFiniteMorseDirectCocycle_ν ..)).trans
-      ((loopChainAugmentation_morseDirectCocycle_ν ..).trans
-        (loopChainAugmentation_morseContinuationCocycle_ν ..))).symm)
-  · -- Conjugate `hr` by the identification with the row-finite twisted complex.
-    rw [rowFiniteMorseUmkehrHom_def]
-    exact CochainComplex.homologyMap_conj_comp_eq_smul_of_shiftFunctorZero' _ _ _ _ _ _ ((hX₀.neg
-      hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ (hX₁.neg hf₁) _ _ _ _ _
-        _ _ _ _ _ _ g hg H Tm' T' (fibrationLocalSystem R p' y₀)) r (-j) hr
+      _ hε k hsq j) r ?_
+  -- Conjugate `hr` by the identification with the row-finite twisted complex.
+  rw [rowFiniteMorseUmkehrHom_def]
+  exact CochainComplex.homologyMap_conj_comp_eq_smul_of_shiftFunctorZero' _ _ _ _ _ _ ((hX₀.neg
+    hf₀).dgMorseComplexDirectHom_twistedCochainComplexIsoToRowFinite_hom φ (hX₁.neg hf₁) _ _ _ _ _
+      _ _ _ _ _ _ g hg H Tm' T' (fibrationLocalSystem R p' y₀)) r (-j) hr
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 /-- **The transfer law from the chains at the points of index `0`, over any ring.** For manifolds of
@@ -741,17 +748,13 @@ theorem fibrationUmkehrMap_comp_homologyMap_eq_smul_of_augment_eq
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀)) (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)
     ((hX₀.neg hf₀).morseBrokenTrajectorySpaceComp_assoc
       (neg_apply_ne_of_forall_criticalPoints_ne hc₀))
-  refine hX₀.fibrationUmkehrMap_comp_homologyMap_eq_smul φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-    hθ₀ hθφ hθ g hg H Tm T Tm' T' _ _ hk j hn (fun x hx ↦ ?_) r
-    (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq hX₀ φ
+  -- The direct cocycle preserves the augmentations of the evaluated Latour cells at the minima.
+  exact hX₀.fibrationUmkehrMap_comp_homologyMap_eq_smul φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+    hθ₀ hθφ hθ g hg H Tm T Tm' T' _ _ hk j hn
+    (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq
+      (h₀.neg hf₀) (h₁.neg hf₁) hf₀.neg hf₁.neg _ _ _ _ _ _ _ g hg H Tm' T' K Γ₀ Γ₁ hε₀ hε₁ hnorm)
+    r (homologyMap_dgMorseComplexUmkehrHom_comp_dgMorseComplexDirectHom_eq_smul_of_augment_eq hX₀ φ
       hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T Tm' T' K Γ₁ hε₁ hn r hr _ _)
-  -- The evaluated Latour cells have the augmentations of the chains of `Γ₀` and `Γ₁`. The points
-  -- are those of `f₀` and `f₁` read through `Set.equivOfEq`, so the equations are chained as terms.
-  refine ((congrArg _ (congrFun (morseBrownModel_comparison ..) x)).trans
-    (CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain ..)).trans ((hnorm x hx).trans
-      (Finset.sum_congr rfl fun w _ ↦ congrArg (_ * ·) ?_))
-  exact ((congrArg _ (congrFun (morseBrownModel_comparison ..) w)).trans
-    (CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain ..)).symm
 
 end Transfer
 

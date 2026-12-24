@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Augmentation
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Pullback
 public import TauCeti.CategoryTheory.Shift.ShiftMap
 
