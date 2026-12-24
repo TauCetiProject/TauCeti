@@ -53,6 +53,15 @@ variable {S : LinearSystem n N} {F u : ℝ → EuclideanSpace ℝ (Fin n) → Fi
   {a : ι → ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
   {b : ι → ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} {g : ι → ℕ → State n N}
 
+/-- The average of two vectors within `δ` of `w` is within `δ` of `w`, by convexity of the
+ball. -/
+private theorem norm_half_smul_add_sub_lt {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {d d' w : E} {δ : ℝ} (hd : ‖d - w‖ < δ) (hd' : ‖d' - w‖ < δ) :
+    ‖(1 / 2 : ℝ) • (d + d') - w‖ < δ := by
+  have := convex_ball w δ (mem_ball_iff_norm.2 hd) (mem_ball_iff_norm.2 hd')
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  rwa [← smul_add, mem_ball_iff_norm] at this
+
 /-- The estimate of the bracket from the estimates of its terms. -/
 private theorem norm_bracket_sub_lt {μ ε : ℝ} (hμ : 0 < μ) {d d' w : Fin n → Fin N → ℝ}
     {A A' : Fin n → Matrix (Fin N) (Fin N) ℝ} {B B' : Matrix (Fin N) (Fin N) ℝ}
@@ -124,6 +133,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     continuousOn_of_tendstoUniformlyOn_timeInterp hU
   have hw (i : Fin n) : ContinuousOn (uncurry (w i)) (Icc 0 T ×ˢ univ) :=
     continuousOn_of_tendstoUniformlyOn_timeInterp (hW i)
+  -- Node values: `V` and its difference quotients at `j` and `j − eᵢ` approximate `u` and `wᵢ`.
   have eU := eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM hU hJ
   have eW (i : Fin n) :=
     eventually_forall_norm_apply_sub_lt_of_tendstoUniformlyOn_timeInterp hh' hk hM (hW i) hJ
@@ -132,19 +142,15 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
       (tendsto_gridPoint_interpIndex_sub_single hh' hh0 x i)
   set ε' := ε / (μ⁻¹ + n + 3)
   have hε' : 0 < ε' := by positivity
+  -- Coefficient terms: the sampled `Aⁱ`, `B`, `F` applied to these values approximate the limits.
   have eA (i : Fin n) := eventually_forall_norm_sub_lt_of_continuousOn
     (φ := fun s y ζ ↦ S.A i s y *ᵥ ζ) (ContinuousOn.matrix_mulVec
       (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.A i p.1.1 p.1.2)
       ((hA i).comp continuousOn_fst fun p hp ↦ hp.1) continuousOn_snd) hJ (hcont (hw i))
     (ζ := fun c m ↦ (1 / 2 : ℝ) • (fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x)
       + fwdQuotFun (h c) (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1)))
-    (fun δ hδ ↦ (((eW i) δ hδ).and ((eW' i) δ hδ)).mono fun c hc m hm ↦ by
-      have := norm_add_le ((1 / 2 : ℝ) • (fwdQuotFun (h c) (Pi.single i 1) (V c m)
-        (interpIndex (h c) x) - w i (m * (μ * h c)) x)) ((1 / 2 : ℝ) • (fwdQuotFun (h c)
-          (Pi.single i 1) (V c m) (interpIndex (h c) x - Pi.single i 1) - w i (m * (μ * h c)) x))
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg (by norm_num)] at this
-      calc _ = _ := by congr 1; module
-        _ < δ := this.trans_lt (by linarith [(hc.1 m hm), (hc.2 m hm)])) hε'
+    (fun δ hδ ↦ (((eW i) δ hδ).and ((eW' i) δ hδ)).mono fun c hc m hm ↦
+      norm_half_smul_add_sub_lt (hc.1 m hm) (hc.2 m hm)) hε'
   have eB := eventually_forall_norm_sub_lt_of_continuousOn (φ := fun s y ζ ↦ S.B s y *ᵥ ζ)
     (ContinuousOn.matrix_mulVec
       (A := fun p : (ℝ × EuclideanSpace ℝ (Fin n)) × (Fin N → ℝ) ↦ S.B p.1.1 p.1.2)
@@ -153,6 +159,7 @@ private theorem eventually_norm_bracket_sub_lt (hμ : 0 < μ) (hh : ∀ᶠ c in 
     (φ := fun s y (_ : Fin N → ℝ) ↦ F s y) (k := fun c ↦ μ * h c)
     (hF.comp continuousOn_fst fun p hp ↦ hp.1) hJ (ζ := fun _ _ ↦ 0) (ζ₀ := fun _ ↦ 0)
     continuousOn_const (fun δ hδ ↦ by simp [hδ]) hε'
+  -- Combination: the bracket estimate with `ε' = ε / (μ⁻¹ + n + 3)` for every term.
   filter_upwards [eventually_all.2 eA, eB, eF, eventually_all.2 fun i ↦ eW i ε' hε',
     eventually_all.2 fun i ↦ eW' i ε' hε'] with c hAc hBc hFc hWc hW'c m hm
   simp only [ha, hb, hg]
