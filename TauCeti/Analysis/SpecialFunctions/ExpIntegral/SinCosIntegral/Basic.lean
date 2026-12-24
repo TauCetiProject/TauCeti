@@ -82,7 +82,8 @@ inequality, which gives DLMF 6.2.11 as an improper integral. In the right half-p
 * `TauCeti.coshIntegral_eq_cosIntegral_I_mul`: `Chi(z) = Ci(iz) − πi/2` for `z ≠ 0` with
   `ph z ≤ π/2` (DLMF 6.5.4).
 * `TauCeti.sinIntegral_eq_expIntegralE`, `TauCeti.cosIntegral_eq_expIntegralE`: DLMF 6.5.5–6.5.6,
-  `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` and `Ci(z) = −(E₁(iz) + E₁(−iz))/2` for `Re z > 0`.
+  `Si(z) = (i/2)(E₁(−iz) − E₁(iz)) + π/2` and `Ci(z) = −(E₁(iz) + E₁(−iz))/2` for `Re z > 0`;
+  on all of `slitPlane`, `Chi(z) − Shi(z) = −E₁(z)` (`TauCeti.coshIntegral_sub_sinhIntegral`).
 
 ## References
 
@@ -751,7 +752,7 @@ theorem coshIntegral_eq_cosIntegral_I_mul {z : ℂ} (hz : z ≠ 0) (harg : arg z
   rw [coshIntegral_eq_cosIntegralCin, cosIntegral_def, hlog]
   ring
 
-/-! ### The exponential integral forms in the right half-plane, and `Ci(x) → 0` -/
+/-! ### The exponential integral forms on the right half-plane and `slitPlane`; `Ci(x) → 0` -/
 
 /-- DLMF 6.2.4 at `iz` for `Re z > 0`: `E₁(iz) = Ein(iz) − ln z − πi/2 − γ`. -/
 private theorem expIntegralE_one_I_mul {z : ℂ} (hz : 0 < z.re) :
@@ -786,6 +787,13 @@ theorem cosIntegral_eq_expIntegralE {z : ℂ} (hz : 0 < z.re) :
     cosIntegral z = -(expIntegralE 1 (I * z) + expIntegralE 1 (-I * z)) / 2 := by
   rw [expIntegralE_one_I_mul hz, expIntegralE_one_neg_I_mul hz, cosIntegral_def,
     cosIntegralCin_eq_expIntegralEin]
+  ring
+
+/-- `Chi(z) − Shi(z) = −E₁(z)` on `slitPlane`. -/
+theorem coshIntegral_sub_sinhIntegral {z : ℂ} (hz : z ∈ slitPlane) :
+    coshIntegral z - sinhIntegral z = -expIntegralE 1 z := by
+  rw [coshIntegral_eq_cosIntegralCin, cosIntegralCin_eq_expIntegralEin,
+    sinhIntegral_eq_expIntegralEin, expIntegralE_one hz, neg_mul, I_mul_I_mul, neg_neg]
   ring
 
 /-- `‖E₁(±iw)‖ ≤ e^{|Im w|}/Re w` for `Re w > 0`. -/
