@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Linearizing
 public import TauCeti.Analysis.Complex.RootsOfUnity.TwistedDescent
 public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import TauCeti.Analysis.Complex.UpperHalfPlane.EllipticWeightGauge
+import TauCeti.Analysis.Complex.UpperHalfPlane.Elliptic.WeightGauge
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -429,10 +429,10 @@ theorem automorphyUntwist_smul_coordinate
   have h₁ : c₀ ^ k = (c₀ ^ (-2 : ℤ)) ^ r :=
     (zpow_neg_two_pow_eq_zpow₀ (hk g hgΓ' hgz)).symm
   have hgauge := ellipticWeightGauge_discCoordinate_smul g hgz (τ : ℍ) f
-    (ContinuousLinearMap.id ℂ ℂ) (by simpa [smul_eq_mul] using hf g hgΓ' hgz)
+    (LinearMap.id : ℂ →ₗ[ℂ] ℂ) (by simpa [smul_eq_mul] using hf g hgΓ' hgz)
   rw [hζ, automorphyUntwist_coordinate, automorphyUntwist_coordinate,
     coe_smul_stabilizerBall_of_coe_eq q hgq]
-  simp only [ellipticWeightGauge_discCoordinate, ContinuousLinearMap.id_apply, smul_eq_mul]
+  simp only [ellipticWeightGauge_discCoordinate, LinearMap.id_apply, smul_eq_mul]
     at hgauge
   rw [hgauge, ← hq, coe_stabilizerRotation_eq_denom_zpow q hgq, ← h₁, smul_eq_mul]
 

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 import Mathlib.Analysis.Normed.Group.Pointwise
-import Mathlib.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Branches through a power substitution and their `Lᵖ` margin

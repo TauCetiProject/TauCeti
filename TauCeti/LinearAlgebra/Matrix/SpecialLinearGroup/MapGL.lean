@@ -26,4 +26,10 @@ theorem mapGL_map_algebraMap (g : SpecialLinearGroup n R) :
   ext i j
   simp [mapGL_coe_matrix]
 
+/-- The scalar extension of a special linear matrix over the same ring is its general linear image. -/
+theorem mapGL_self_eq_toGL {A : Type*} [CommRing A] (g : SpecialLinearGroup n A) :
+    Matrix.SpecialLinearGroup.mapGL A g = Matrix.SpecialLinearGroup.toGL g := by
+  ext i j
+  simp [Matrix.SpecialLinearGroup.mapGL_coe_matrix]
+
 end Matrix.SpecialLinearGroup
