@@ -15,9 +15,10 @@ import TauCeti.Algebra.Category.Grp.Preadditive
 # Constant functions on closed loci
 
 Let `ι : C ⥤ CommRingCat` and let `I` be a family of ideals for `ι`. Write `LC` for the functor of
-locally constant `ZMod n`-valued functions on the spectra of the rings `ι c`, `LC_{I=0}` for its
-quotient `I.zerosCoeff LC` by the sections that die on every object where `I` is zero, and `O` for
-the locus `I.topLocus` where `I` is the unit ideal. We construct the morphism
+locally constant `ZMod n`-valued functions on the spectra of the rings `ι c` (with `ZMod n` lifted
+to an arbitrary universe, so that the values need not live in the universe of the rings),
+`LC_{I=0}` for its quotient `I.zerosCoeff LC` by the sections that die on every object where `I` is
+zero, and `O` for the locus `I.topLocus` where `I` is the unit ideal. We construct the morphism
 `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}` sending the generator to the constant function `1`, and prove
 that, under a hypothesis on `I` relating the objects where `I` is zero to the maximal ideals
 containing `I` (see below), after restriction along any functor it is an `Ext`-equivalence for
@@ -59,11 +60,11 @@ public section
 
 open CategoryTheory Limits
 
-universe t w v u v' u'
+universe t w r v u v' u'
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{w}} (n : ℕ)
+variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{r}} (n : ℕ)
 
 namespace IdealFamily
 
@@ -71,11 +72,12 @@ variable (I : IdealFamily ι)
 
 /-- The morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`, where `O = I.topLocus` is the locus where `I` is
 the unit ideal and `LC_{I=0} = I.zerosCoeff LC` is the quotient of the locally constant
-`ZMod n`-valued functions by the sections that die where `I` is zero, sending the generator to the
-constant function `1`. -/
+`ZMod n`-valued functions (with `ZMod n` lifted to the universe `w`) by the sections that die where
+`I` is zero, sending the generator to the constant function `1`. -/
 noncomputable def constToZeros :
-    cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ⟶
-      I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n)) :=
+    cokernel (n • 𝟙 (cokernel
+        (Functor.whiskerRight (I.topLocus.{max r w}).ι AddCommGrpCat.free))) ⟶
+      I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n))) :=
   cokernel.desc _ (cokernel.desc _ (ι.oneLocallyConstant n ≫ I.toZerosCoeff _)
     (AddCommGrpCat.free_natTrans_ext fun c x ↦ by
       simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
@@ -89,7 +91,7 @@ noncomputable def constToZeros :
     ext c x
     simp only [NatTrans.app_nsmul, AddCommGrpCat.hom_nsmul, smul_apply,
       NatTrans.app_zero, AddCommGrpCat.hom_zero, zero_apply]
-    have hn (s : LocallyConstant (PrimeSpectrum (ι.obj c)) (ZMod n)) : n • s = 0 :=
+    have hn (s : LocallyConstant (PrimeSpectrum (ι.obj c)) (ULift.{w} (ZMod n))) : n • s = 0 :=
       LocallyConstant.ext fun P ↦ by simp
     exact I.nsmul_zerosCoeff_eq_zero _ n c hn _
 
@@ -98,8 +100,9 @@ its composite with the two cokernel projections is
 `ι.oneLocallyConstant n ≫ I.toZerosCoeff _`. -/
 @[reassoc (attr := simp)]
 theorem π_π_constToZeros :
-    cokernel.π (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free) ≫
-      cokernel.π (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ≫
+    cokernel.π (Functor.whiskerRight (I.topLocus.{max r w}).ι AddCommGrpCat.free) ≫
+      cokernel.π (n • 𝟙 (cokernel
+          (Functor.whiskerRight (I.topLocus.{max r w}).ι AddCommGrpCat.free))) ≫
         I.constToZeros n = ι.oneLocallyConstant n ≫ I.toZerosCoeff _ := by
   simp only [constToZeros, cokernel.π_desc]
 
@@ -114,7 +117,7 @@ private noncomputable def gen (c : C) (k : ℤ) :
 /-- Every section of `(ℤ[pt] / ℤ[O]) / n` is the class of a multiple of the generator. -/
 private lemma exists_gen {c : C}
     (x : (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι
-      AddCommGrpCat.free)))).obj c) : ∃ k : ℤ, I.gen n c k = x := by
+      AddCommGrpCat.free)))).obj c) : ∃ k : ℤ, I.gen.{w} n c k = x := by
   obtain ⟨y, rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((cokernel.π (n • 𝟙 (cokernel
     (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free)))).app c)).1 inferInstance x
   obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective ((cokernel.π
@@ -130,7 +133,7 @@ private lemma exists_gen {c : C}
 generator. -/
 private lemma map_gen {c d : C} (f : c ⟶ d) (k : ℤ) :
     (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι
-      AddCommGrpCat.free)))).map f (I.gen n c k) = I.gen n d k := by
+      AddCommGrpCat.free)))).map f (I.gen.{w} n c k) = I.gen n d k := by
   simp only [gen, map_zsmul]
   rw [← NatTrans.naturality_apply, I.topLocus.cokernel_map_cokernel_π_freeMk]
   -- the sides differ only by `((Functor.const C).obj PUnit).map f PUnit.unit`, which is
@@ -138,14 +141,15 @@ private lemma map_gen {c d : C} (f : c ⟶ d) (k : ℤ) :
   rfl
 
 /-- The class of `k` times the generator vanishes on an object where `I` is the unit ideal. -/
-private lemma gen_eq_zero_of_eq_top {d : C} (hd : I.ideal d = ⊤) (k : ℤ) : I.gen n d k = 0 := by
+private lemma gen_eq_zero_of_eq_top {d : C} (hd : I.ideal d = ⊤) (k : ℤ) :
+    I.gen.{w} n d k = 0 := by
   rw [gen, map_zsmul,
     I.topLocus.cokernel_π_free_app_freeMk_of_mem (y := PUnit.unit) ((I.mem_topLocus_iff _).2 hd),
     zsmul_zero, map_zero]
 
 /-- The class of `k` times the generator vanishes when `n` divides `k`. -/
 private lemma gen_eq_zero_of_intCast_eq_zero {d : C} {k : ℤ} (hk : (k : ZMod n) = 0) :
-    I.gen n d k = 0 := by
+    I.gen.{w} n d k = 0 := by
   obtain ⟨r, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd k n).1 hk
   rw [gen, mul_smul, natCast_zsmul, map_nsmul]
   simpa [NatTrans.app_nsmul] using NatTrans.app_apply_eq_zero_of_comp_eq_zero
@@ -155,15 +159,16 @@ private lemma gen_eq_zero_of_intCast_eq_zero {d : C} {k : ℤ} (hk : (k : ZMod n
 /-- `I.constToZeros n` sends the class of `k` times the generator to the class of the constant
 function `k`. -/
 private lemma constToZeros_app_gen (c : C) (k : ℤ) :
-    (I.constToZeros n).app c (I.gen n c k) =
-      (I.toZerosCoeff _).app c (LocallyConstant.const (PrimeSpectrum (ι.obj c)) (k : ZMod n)) := by
+    (constToZeros.{w} n I).app c (I.gen n c k) =
+      (I.toZerosCoeff _).app c
+        (LocallyConstant.const (PrimeSpectrum (ι.obj c)) (k : ULift.{w} (ZMod n))) := by
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app (I.π_π_constToZeros n) c)
     (k • AddCommGrpCat.freeMk PUnit.unit)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
   rw [gen, h, map_zsmul, Functor.oneLocallyConstant_app_freeMk]
   congr 1
   -- `simp` does not evaluate `k • f` pointwise here (no `IsSMulApply ℤ` instance is found for
-  -- `LocallyConstant _ (ZMod n)`); the action is pointwise by definition
+  -- `LocallyConstant _ (ULift (ZMod n))`); the action is pointwise by definition
   exact LocallyConstant.ext fun _ ↦ zsmul_one k
 
 /-- The kernel of `I.constToZeros n` is Zariski-locally zero. A section is the class of `k` times
@@ -174,11 +179,11 @@ private lemma exists_map_eq_zero_of_constToZeros_app_eq_zero
     (hI : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal → I.ideal c ≤ m →
       (∀ (d : C) (_ : c ⟶ d), I.ideal d = ⊥ → Subsingleton (ι.obj d)) →
       ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → I.ideal d = ⊤)
-    {c : C} (x : (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι
-      AddCommGrpCat.free)))).obj c) (hx : (I.constToZeros n).app c x = 0)
+    {c : C} (x : (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{max r w}).ι
+      AddCommGrpCat.free)))).obj c) (hx : (constToZeros.{w} n I).app c x = 0)
     (m : Ideal (ι.obj c)) (hm : m.IsMaximal) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
-      (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι
+      (cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{max r w}).ι
         AddCommGrpCat.free)))).map f x = 0 := by
   obtain ⟨k, rfl⟩ := I.exists_gen n x
   rw [constToZeros_app_gen, toZerosCoeff_app_eq_zero_iff] at hx
@@ -187,7 +192,8 @@ private lemma exists_map_eq_zero_of_constToZeros_app_eq_zero
     rw [map_gen, I.gen_eq_zero_of_intCast_eq_zero n hk]
   have hsub (d : C) (f : c ⟶ d) (hd : I.ideal d = ⊥) : Subsingleton (ι.obj d) :=
     PrimeSpectrum.isEmpty_iff_subsingleton.1 ⟨fun P ↦ hk <| by
-      simpa using congrArg (fun s : LocallyConstant (PrimeSpectrum (ι.obj d)) (ZMod n) ↦ s P)
+      simpa using congrArg
+        (fun s : LocallyConstant (PrimeSpectrum (ι.obj d)) (ULift.{w} (ZMod n)) ↦ (s P).down)
         (hx d f hd)⟩
   obtain ⟨a, ha, h⟩ := I.exists_notMem_map_eq_zero_or_eq_top _ (x := I.gen n c k) m fun hIm ↦ by
     obtain ⟨a, ha, h⟩ := hI c m hm hIm hsub
@@ -198,15 +204,16 @@ private lemma exists_map_eq_zero_of_constToZeros_app_eq_zero
 /-- The cokernel of `I.constToZeros n` is Zariski-locally zero: a locally constant function is
 constant near every prime, and the class of a constant function lies in the range. -/
 private lemma exists_map_mem_range_constToZeros_app {c : C}
-    (y : (I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n))).obj c)
+    (y : (I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n)))).obj c)
     (m : Ideal (ι.obj c)) (hm : m.IsMaximal) :
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) →
       (I.zerosCoeff _).map f y ∈ Set.range ((I.constToZeros n).app d) := by
   obtain ⟨s, rfl⟩ := I.toZerosCoeff_app_surjective _ c y
-  let s' : LocallyConstant (PrimeSpectrum (ι.obj c)) (ZMod n) := s
+  let s' : LocallyConstant (PrimeSpectrum (ι.obj c)) (ULift.{w} (ZMod n)) := s
   obtain ⟨_, ⟨a, rfl⟩, haP, hsub⟩ := PrimeSpectrum.isTopologicalBasis_basic_opens.isOpen_iff.1
     (s'.isLocallyConstant {s' ⟨m, hm.isPrime⟩}) ⟨m, hm.isPrime⟩ rfl
-  obtain ⟨k, hk⟩ := ZMod.intCast_surjective (s' ⟨m, hm.isPrime⟩)
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, (k : ULift.{w} (ZMod n)) = s' ⟨m, hm.isPrime⟩ :=
+    (ZMod.intCast_surjective (s' ⟨m, hm.isPrime⟩).down).imp fun _ h ↦ ULift.ext h
   refine ⟨a, haP, fun d f hf ↦ ⟨I.gen n d k, ?_⟩⟩
   rw [constToZeros_app_gen, ← NatTrans.naturality_apply]
   congr 1
@@ -220,7 +227,7 @@ end IdealFamily
 section Equivalence
 
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
-  {ι : C ⥤ CommRingCat.{max u' v' w}} (I : IdealFamily ι) (n : ℕ)
+  {ι : C ⥤ CommRingCat.{r}} (I : IdealFamily ι) (n : ℕ)
 
 /-- **Closed loci.** Let `I` be a family of ideals for `ι : C ⥤ CommRingCat` such that, for every
 maximal ideal `m ⊇ I.ideal c`, if every morphism from `c` to an object where `I` is zero lands in a
@@ -228,15 +235,16 @@ zero ring, then `I` becomes the unit ideal along every morphism inverting some `
 every functor `φ : C' ⥤ C` and every coefficient functor `F` on `C'` with Zariski descent for the
 rings `ι (φ c')`, the restriction along `φ` of the morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`
 sending the generator to the constant function `1` induces bijections on `Ext(-, F)` in every
-degree. -/
+degree. The universe `r` of the rings is independent of the sizes of `C` and `C'`, so the theorem
+applies to `φ = 𝟭 _` on a large category of algebras over a ring. -/
 theorem IdealFamily.isExtEquivFor_whiskerLeft_constToZeros
     (hI : ∀ (c : C) (m : Ideal (ι.obj c)), m.IsMaximal → I.ideal c ≤ m →
       (∀ (d : C) (_ : c ⟶ d), I.ideal d = ⊥ → Subsingleton (ι.obj d)) →
       ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → I.ideal d = ⊤)
-    (φ : C' ⥤ C) [HasExt.{t} (C' ⥤ AddCommGrpCat.{max u' v' w})]
-    {F : C' ⥤ AddCommGrpCat.{max u' v' w}} (hF : HasZariskiDescent.{t} (φ ⋙ ι) F) :
-    IsExtEquivFor.{t} F (Functor.whiskerLeft φ (I.constToZeros n)) :=
-  isExtEquivFor_of_isZariskiLocallyZero (φ ⋙ ι) hF _
+    (φ : C' ⥤ C) [HasExt.{t} (C' ⥤ AddCommGrpCat.{max r u' v' w})]
+    {F : C' ⥤ AddCommGrpCat.{max r u' v' w}} (hF : HasZariskiDescent.{t} (φ ⋙ ι) F) :
+    IsExtEquivFor.{t} F (Functor.whiskerLeft φ (constToZeros.{max u' v' w} n I)) :=
+  isExtEquivFor_of_isZariskiLocallyZero.{t, max r w} (φ ⋙ ι) hF _
     (isZariskiLocallyZero_kernel_of_app_eq_zero _ _ fun c x hx m hm ↦ by
       obtain ⟨a, ha, h⟩ :=
         I.exists_map_eq_zero_of_constToZeros_app_eq_zero n hI (c := φ.obj c) x hx m hm

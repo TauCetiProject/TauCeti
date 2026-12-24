@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.Grp.TateSection
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
-import TauCeti.Algebra.Category.Grp.Preadditive
 
 /-!
 # Tensoring torsion coefficients with a cyclotomic Tate section is an `Ext`-equivalence

@@ -40,8 +40,10 @@ Two properties of this functor are read off the topology of the spectra:
   types is `PrimeSpectrum.locallyConstantFunctor Λ` (`CommRingCat.locallyConstantSpec_comp_forget`).
 * `CategoryTheory.Functor.oneLocallyConstant`: for `ι : C ⥤ CommRingCat`, the morphism
   `ι.oneLocallyConstant n` from the constant functor `ℤ` to
-  `ι ⋙ CommRingCat.locallyConstantSpec (ZMod n)` sending the generator to the constant function `1`
-  (`CategoryTheory.Functor.oneLocallyConstant_app_freeMk`).
+  `ι ⋙ CommRingCat.locallyConstantSpec (ULift (ZMod n))` sending the generator to the constant
+  function `1` (`CategoryTheory.Functor.oneLocallyConstant_app_freeMk`). The coefficients `ZMod n`
+  are lifted to an arbitrary universe, so that the values can live in a larger universe than the
+  rings.
 
 ## Main results
 
@@ -146,20 +148,21 @@ namespace CategoryTheory.Functor
 variable {C : Type u'} [Category.{v'} C] (ι : C ⥤ CommRingCat.{u}) (n : ℕ)
 
 /-- The morphism from the constant functor `ℤ`, the free abelian group on the one-point functor, to
-the locally constant `ZMod n`-valued functions on the spectra of the rings `ι c`, sending the
-generator to the constant function `1`. -/
+the locally constant functions on the spectra of the rings `ι c` with values in `ZMod n` (lifted to
+the universe `w`), sending the generator to the constant function `1`. -/
 noncomputable def oneLocallyConstant :
-    (const C).obj PUnit.{u + 1} ⋙ AddCommGrpCat.free ⟶
-      ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n) where
+    (const C).obj PUnit.{max u w + 1} ⋙ AddCommGrpCat.free ⟶
+      ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n)) where
   app c := AddCommGrpCat.freeDesc fun _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1
   naturality _ _ f :=
-    AddCommGrpCat.freeDesc_naturality (F := (const C).obj PUnit.{u + 1})
-      (H := ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n))
-      (fun c _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) (1 : ZMod n)) f fun _ ↦ rfl
+    AddCommGrpCat.freeDesc_naturality (F := (const C).obj PUnit.{max u w + 1})
+      (H := ι ⋙ CommRingCat.locallyConstantSpec (ULift.{w} (ZMod n)))
+      (fun c _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) (1 : ULift.{w} (ZMod n))) f
+      fun _ ↦ rfl
 
 /-- `ι.oneLocallyConstant n` sends the generator to the constant function `1`. -/
 theorem oneLocallyConstant_app_freeMk (c : C) :
-    (ι.oneLocallyConstant n).app c (AddCommGrpCat.freeMk PUnit.unit) =
+    (oneLocallyConstant.{w} ι n).app c (AddCommGrpCat.freeMk PUnit.unit) =
       LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1 :=
   AddCommGrpCat.freeDesc_apply _ _
 
