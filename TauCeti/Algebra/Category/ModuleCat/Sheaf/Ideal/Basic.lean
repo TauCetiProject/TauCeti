@@ -84,9 +84,11 @@ lemma mem_sections {N : (SheafOfModules.unit (ringCatSheaf R)).Submodule} {U : C
   Iff.rfl
 
 /-- The restriction maps of the sheaf of modules of an ideal sheaf `N ⊆ R` are those of `R`. -/
+@[simp]
 lemma val_toSheafOfModules_map (N : (SheafOfModules.unit (ringCatSheaf R)).Submodule) {U V : Cᵒᵖ}
     (f : U ⟶ V) (m : N.toSheafOfModules.val.obj U) :
-    (N.toSheafOfModules.val.map f m).val = R.obj.map f m.val :=
+    -- `dsimp%` unfolds `ringCatSheaf R` in the implicit arguments, as `simp` does in a goal
+    dsimp% (N.toSheafOfModules.val.map f m).val = R.obj.map f m.val :=
   -- the structure sheaf, as a module over itself, restricts as the sheaf of rings `R`
   (rfl)
 
@@ -101,9 +103,10 @@ lemma val_toSheafOfModules_smul (N : (SheafOfModules.unit (ringCatSheaf R)).Subm
 
 /-- A multiple of a restriction in the sheaf of modules of an ideal sheaf `N ⊆ R` is the
 corresponding product in `R`. -/
+@[simp]
 lemma val_toSheafOfModules_smul_map (N : (SheafOfModules.unit (ringCatSheaf R)).Submodule)
     {U V : Cᵒᵖ} (f : U ⟶ V) (r : R.obj.obj V) (m : N.toSheafOfModules.val.obj U) :
-    (r • N.toSheafOfModules.val.map f m).val = r * R.obj.map f m.val :=
+    dsimp% (r • N.toSheafOfModules.val.map f m).val = r * R.obj.map f m.val :=
   (N.val_toSheafOfModules_smul r _).trans (congrArg (r * ·) (N.val_toSheafOfModules_map f m))
 
 /-- Ideal sheaves are ordered by their ideals of sections. -/
