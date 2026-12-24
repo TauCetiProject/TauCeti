@@ -8,15 +8,14 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Basic
+public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Orthogonal complements for the Fischer pairing in bounded degree
 
-The polynomials of total degree at most `j` form a submodule `MvPolynomial.polyDegreeLE K j`,
-indexed by an integer `j` so that degree bounds can be lowered without truncation; for `j : ℕ` it
-is Mathlib's `MvPolynomial.restrictTotalDegree σ K j`, and for `j < 0` it is `⊥`.
-
+Let `MvPolynomial.polyDegreeLE K j` be the polynomials of total degree at most the integer `j`.
 Over `K = ℝ` or `ℂ`, for a submodule `G` of polynomials, `MvPolynomial.orthogonalDegreeLE j G`
 is the space of polynomials of degree at most `j` that are orthogonal, for the real Fischer
 pairing `MvPolynomial.fischerRe`, to the elements of `G` of degree at most `j`. It meets `G` only
@@ -31,13 +30,10 @@ operators:
 
 ## Main definitions
 
-* `MvPolynomial.polyDegreeLE K j`: the polynomials of total degree at most `j : ℤ`.
 * `MvPolynomial.orthogonalDegreeLE j G`: the orthogonal complement of `G` in degree at most `j`.
 
 ## Main results
 
-* `MvPolynomial.polyDegreeLE_natCast`, `MvPolynomial.mem_polyDegreeLE_natCast`: the comparison
-  with `restrictTotalDegree` and `totalDegree`.
 * `MvPolynomial.orthogonalDegreeLE_ne_bot`: for finitely many variables, if `G` misses a
   polynomial of degree at most `j`, the orthogonal complement in degree at most `j` is not zero.
 * `MvPolynomial.eq_zero_of_mem_orthogonalDegreeLE`: the complement meets `G` only in `0`.
@@ -53,7 +49,7 @@ operators:
 
 ## Attribution
 
-Adapted from `New.Fischer.polyDegreeLE`, `New.Fischer.perpInDegree`,
+Adapted from `New.Fischer.perpInDegree`,
 `New.Fischer.eq_zero_of_mem_perpInDegree` and `New.Fischer.mapsTo_perpInDegree` in
 `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, and `New.Fischer.perpInDegree_ne_bot` in
 `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`, of
@@ -71,92 +67,7 @@ namespace MvPolynomial
 
 open Finset
 
-variable {σ K : Type*}
-
-/-! ### Polynomials of bounded degree -/
-
-section CommSemiring
-
-variable [CommSemiring K]
-
-variable (K) in
-/-- The polynomials of total degree at most `j`, for an integer `j`. -/
-def polyDegreeLE (j : ℤ) : Submodule K (MvPolynomial σ K) :=
-  restrictSupport K {d : σ →₀ ℕ | (d.degree : ℤ) ≤ j}
-
-theorem mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K} :
-    P ∈ polyDegreeLE K j ↔ ∀ d ∈ P.support, (d.degree : ℤ) ≤ j := by
-  simp [polyDegreeLE, mem_restrictSupport_iff, Set.subset_def]
-
-/-- For a natural number `n`, `polyDegreeLE K n` is `restrictTotalDegree σ K n`. -/
-theorem polyDegreeLE_natCast (n : ℕ) :
-    polyDegreeLE (σ := σ) K n = restrictTotalDegree σ K n := by
-  ext P
-  rw [mem_polyDegreeLE, mem_restrictTotalDegree, totalDegree, Finset.sup_le_iff]
-  refine forall₂_congr fun d _ ↦ ?_
-  rw [Finsupp.sum, ← Finsupp.degree_apply, Nat.cast_le]
-
-@[simp]
-theorem mem_polyDegreeLE_natCast {n : ℕ} {P : MvPolynomial σ K} :
-    P ∈ polyDegreeLE K n ↔ P.totalDegree ≤ n := by
-  rw [polyDegreeLE_natCast, mem_restrictTotalDegree]
-
-/-- Every polynomial has degree at most its total degree. -/
-theorem mem_polyDegreeLE_totalDegree (P : MvPolynomial σ K) :
-    P ∈ polyDegreeLE K P.totalDegree :=
-  mem_polyDegreeLE_natCast.2 le_rfl
-
-theorem polyDegreeLE_mono {j k : ℤ} (h : j ≤ k) :
-    polyDegreeLE (σ := σ) K j ≤ polyDegreeLE K k :=
-  restrictSupport_mono K fun _ (hd : _ ≤ j) ↦ hd.trans h
-
-/-- There are no nonzero polynomials of negative degree. -/
-theorem polyDegreeLE_eq_bot {j : ℤ} (hj : j < 0) : polyDegreeLE (σ := σ) K j = ⊥ := by
-  refine eq_bot_iff.2 fun P hP ↦ (Submodule.mem_bot K).2 ?_
-  ext d
-  by_contra hd
-  have := mem_polyDegreeLE.1 hP d (mem_support_iff.2 (Ne.symm hd ∘ Eq.symm))
-  omega
-
-instance [Finite σ] {j : ℤ} : Module.Finite K (polyDegreeLE (σ := σ) K j) := by
-  rcases lt_or_ge j 0 with hj | hj
-  · rw [polyDegreeLE_eq_bot hj]
-    infer_instance
-  · lift j to ℕ using hj
-    rw [polyDegreeLE_natCast]
-    infer_instance
-
-/-- Multiplication by a variable raises the bound on the degree by one. -/
-theorem X_mul_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K}
-    (hP : P ∈ polyDegreeLE K j) (i : σ) : X i * P ∈ polyDegreeLE K (j + 1) := by
-  rw [mem_polyDegreeLE] at hP ⊢
-  intro d hd
-  obtain ⟨e, he, rfl⟩ : ∃ e ∈ P.support, d = Finsupp.single i 1 + e := by
-    have := support_X_mul (R := K) i P ▸ hd
-    simpa [Finset.mem_map, eq_comm, add_comm] using this
-  have := hP e he
-  simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one]
-  omega
-
-/-- A partial derivative lowers the bound on the degree by one. -/
-theorem pderiv_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial σ K}
-    (hP : P ∈ polyDegreeLE K j) (i : σ) : pderiv i P ∈ polyDegreeLE K (j - 1) := by
-  rw [mem_polyDegreeLE] at hP ⊢
-  intro d hd
-  have hd' : d + Finsupp.single i 1 ∈ P.support := by
-    rw [mem_support_iff, coeff_pderiv] at hd
-    rw [mem_support_iff]
-    intro h
-    exact hd (by simp [h])
-  have := hP _ hd'
-  simp only [map_add, Finsupp.degree_single, Nat.cast_add, Nat.cast_one] at this
-  omega
-
-end CommSemiring
-
-/-! ### Orthogonal complements in bounded degree -/
-
-variable [RCLike K]
+variable {σ K : Type*} [RCLike K]
 
 /-- The polynomials of degree at most `j` that are orthogonal, for the Fischer pairing, to the
 elements of `G` of degree at most `j`. -/
@@ -193,13 +104,9 @@ theorem orthogonalDegreeLE_ne_bot [Finite σ] {j : ℤ} {G : Submodule K (MvPoly
   set W : Submodule ℝ V := (G.restrictScalars ℝ).comap V.subtype
   have hrefl : B.IsRefl := fun P Q h ↦ by
     simpa [B, fischerRe_comm (P : MvPolynomial σ K)] using h
-  have hrefl' : (B.restrict W).IsRefl := fun P Q h ↦ hrefl _ _ h
-  have hsep (P : W) (hP : ∀ Q : W, B.restrict W P Q = 0) : P = 0 := by
-    have h := hP P
-    simp only [B, LinearMap.BilinForm.restrict_apply] at h
-    exact Subtype.ext (Subtype.ext (fischerRe_self_eq_zero.1 h))
-  have hnd : (B.restrict W).Nondegenerate :=
-    ⟨hsep, fun P hP ↦ hsep P fun Q ↦ hrefl' _ _ (hP Q)⟩
+  have hnd : (B.restrict W).Nondegenerate := LinearMap.BilinForm.nondegenerate_of_anisotropic _
+    ((LinearMap.BilinForm.anisotropic_toQuadraticMap_iff _).2 fun P h ↦
+      Subtype.ext (Subtype.ext (fischerRe_self_eq_zero.1 h)))
   have horth : B.orthogonal W = ⊥ := by
     refine eq_bot_iff.2 fun P hP ↦ ?_
     have hmem : (P : MvPolynomial σ K) ∈ orthogonalDegreeLE j G :=

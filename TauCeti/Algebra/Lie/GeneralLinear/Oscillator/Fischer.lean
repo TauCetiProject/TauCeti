@@ -26,9 +26,9 @@ the operators of the dual pair to degrees and to the real Fischer pairing
   multiplication by the raising polynomial `fockRowRaise b a`. So it kills every polynomial `P` of
   degree at most `j` orthogonal to a space `G` that contains the polynomials of lower degree and
   is stable under `E b a` at `fockRowLower a b P`.
-* The compact matrix units act on the Laplacians as on matrix units,
-  `[E x z, Δ a b] = δ z a Δ x b - δ b x Δ a z`, so the Laplacians of a `K`-highest vector vanish if
-  none of them is a nonzero `K`-highest vector of the shifted weight.
+* Since the compact matrix units act on the Laplacians as on matrix units
+  (`TauCeti.fockRowHom_single_mul_fockRowLower_sub`), the Laplacians of a `K`-highest vector
+  vanish if none of them is a nonzero `K`-highest vector of the shifted weight.
 
 The same holds for the columns.
 
@@ -44,8 +44,6 @@ The same holds for the columns.
 * `TauCeti.mapsTo_fockRowHom_single_orthogonalDegreeLE`,
   `TauCeti.isKHighest_of_mem_orthogonalDegreeLE`: orthogonal complements and `K`-highest
   vectors.
-* `TauCeti.fockRowLower_eq_neg_sum`, `TauCeti.fockRowHom_single_mul_fockRowLower_sub`: the
-  Laplacians as sums of oscillator operators, and their commutators with compact matrix units.
 * `TauCeti.fockRowLower_eq_zero_of_isKHighest`: the Laplacians of a `K`-highest vector vanish if
   none of them is a nonzero `K`-highest vector of the shifted weight.
 * `TauCeti.fockColLower_eq_zero_of_mem_orthogonalDegreeLE`,
@@ -57,8 +55,7 @@ The same holds for the columns.
 
 ## Attribution
 
-Adapted from `New.FockDualPair.oscRowsUnit_fockLaplacian_commutator`,
-`New.Fischer.fockLaplacian_eq_zero`, `New.Fischer.isLaplaceHarmonic_of_isKHighest` and
+Adapted from `New.Fischer.fockLaplacian_eq_zero`, `New.Fischer.isLaplaceHarmonic_of_isKHighest` and
 `New.Fischer.mapsTo_perpInDegree` in `src/Lib/DiscreteSeries/Theta/FockDualPair.lean`, and the
 private `isKHighest_of_mem_perpInDegree` and `isLaplaceHarmonic_of_mem_perpInDegree` in
 `src/Lib/DiscreteSeries/Theta/LocalCorrespondence.lean`, of
@@ -72,8 +69,6 @@ noncomputable section
 namespace TauCeti
 
 open MvPolynomial Finset Matrix
-
-attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {K : Type*} {σ : Type*} {p : σ → Prop} [DecidablePred p]
 
@@ -151,21 +146,6 @@ theorem fockColRaise_mul_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial (I × I') 
   have h := X_mul_mem_polyDegreeLE (X_mul_mem_polyDegreeLE hP (a, d)) (a, c)
   rwa [← mul_assoc, add_assoc, one_add_one_eq_two] at h
 
-omit [Fintype I] [DecidableEq I] [DecidableEq I'] in
-/-- For `ε a ≠ ε b`, the Laplacian of the rows is `-∑ R (a, c) L (b, c)` over the columns `c`
-with `ε a ≠ ε' c`. -/
-theorem fockRowLower_eq_neg_sum {a b : I} (hab : ε a ≠ ε b) :
-    fockRowLower K ε ε' a b = -∑ c with ε a ≠ ε' c,
-      oscRaise K (IsEvenPair ε ε') (a, c) * oscLower K (IsEvenPair ε ε') (b, c) := by
-  refine LinearMap.ext fun P ↦ ?_
-  rw [fockRowLower_apply, LinearMap.neg_apply, LinearMap.sum_apply, ← sum_neg_distrib]
-  refine sum_congr rfl fun c hc ↦ ?_
-  have ha : ¬IsEvenPair ε ε' (a, c) := by
-    rw [isEvenPair_iff]
-    exact (mem_filter.1 hc).2
-  have hb : IsEvenPair ε ε' (b, c) := (not_iff.1 (not_isEvenPair_iff_of_ne hab c)).1 ha
-  simp [ha, hb]
-
 end CommRing
 
 /-! ### The compact matrix units -/
@@ -198,50 +178,6 @@ theorem fockColHom_single_mem_polyDegreeLE {j : ℤ} {P : MvPolynomial (I × I')
   split_ifs
   · exact Submodule.smul_mem _ _ hP
   · exact zero_mem _
-
-/-- The scalar part of a diagonal matrix unit drops out of commutators: `⁅E x z, L⁆` is the sum
-of the commutators `⁅R (x, c) L (z, c), L⁆`. -/
-private theorem lie_fockRowHom_single (x z : I) (L : Module.End K (MvPolynomial (I × I') K)) :
-    ⁅fockRowHom K ε ε' (single x z 1), L⁆ =
-      ∑ c', ⁅oscRaise K (IsEvenPair ε ε') (x, c') * oscLower K (IsEvenPair ε ε') (z, c'), L⁆ := by
-  rw [fockRowHom_single, add_lie, ← sum_lie]
-  split_ifs
-  · rw [Ring.lie_def (_ • 1), smul_mul_assoc, one_mul, mul_smul_comm, mul_one, sub_self,
-      add_zero]
-  · rw [zero_lie, add_zero]
-
-/-- **The compact matrix units act on the Laplacians as on matrix units.** For `ε x = ε z` and
-`ε a ≠ ε b`, `[E x z, fockRowLower a b] = δ z a fockRowLower x b - δ b x fockRowLower a z`. -/
-theorem fockRowHom_single_mul_fockRowLower_sub {x z a b : I} (hxz : ε x = ε z)
-    (hab : ε a ≠ ε b) :
-    fockRowHom K ε ε' (single x z 1) * fockRowLower K ε ε' a b -
-        fockRowLower K ε ε' a b * fockRowHom K ε ε' (single x z 1) =
-      (if z = a then fockRowLower K ε ε' x b else 0) -
-        if b = x then fockRowLower K ε ε' a z else 0 := by
-  rw [← Ring.lie_def, lie_fockRowHom_single, fockRowLower_eq_neg_sum hab]
-  simp only [lie_neg, lie_sum, sum_neg_distrib]
-  rw [sum_comm]
-  simp only [Ring.lie_def, oscRaise_mul_oscLower_commutator, Prod.mk.injEq]
-  have hsum (c : I') : ∑ c' : I',
-      ((if z = a ∧ c' = c then oscRaise K (IsEvenPair ε ε') (x, c') *
-        oscLower K (IsEvenPair ε ε') (b, c) else 0) -
-      if x = b ∧ c' = c then oscRaise K (IsEvenPair ε ε') (a, c) *
-        oscLower K (IsEvenPair ε ε') (z, c') else 0) =
-      (if z = a then oscRaise K (IsEvenPair ε ε') (x, c) *
-        oscLower K (IsEvenPair ε ε') (b, c) else 0) -
-      if x = b then oscRaise K (IsEvenPair ε ε') (a, c) *
-        oscLower K (IsEvenPair ε ε') (z, c) else 0 := by
-    by_cases hza : z = a <;> by_cases hxb : x = b <;> simp [hza, hxb]
-  simp only [hsum]
-  by_cases hza : z = a <;> by_cases hbx : b = x
-  · exact absurd (by rw [← hza, hbx]; exact hxz.symm) hab
-  · subst hza
-    rw [fockRowLower_eq_neg_sum (hxz ▸ hab : ε x ≠ ε b)]
-    simp [hbx, Ne.symm hbx, hxz]
-  · subst hbx
-    rw [fockRowLower_eq_neg_sum (hxz ▸ hab : ε a ≠ ε z)]
-    simp [hza]
-  · simp [hza, hbx, Ne.symm hbx]
 
 /-- Let `P` be `K`-highest of weight `ν` for the rows. If no nonzero Laplacian
 `fockRowLower a b P` (`ε a ≠ ε b`) is `K`-highest of weight `ν + e a - e b`, then all of them
