@@ -38,6 +38,10 @@ stack in groupoids for the fpqc and fppf topologies on schemes over `B`; nothing
   automorphism group of a point over `T` is then the group of global units of `T ×_B X`
   (`TauCeti.AlgebraicGeometry.vectorBundleStack.unitsMulEquivAut`).
 
+The fibre equivalence and its pullback comparisons follow those of the Picard pseudofunctor in
+`TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor`, by Axel Delaval, Jie Xu and
+Shitan Xu.
+
 ## References
 
 * Jochen Heinloth, *Uniformization of 𝒢-bundles*, Math. Ann. 347 (2010), 499–528, for `Bun_𝒢` on a
