@@ -22,7 +22,8 @@ Let `E` be an entire function and `K` its de Branges kernel. On the real line wr
 
 (`TauCeti.hasDerivAt_phase`), and the quotient `θ = E# / E`, `E#(z) = conj (E (conj z))`, satisfies
 `θ(x) = e^{2iψ(x)}` and `θ'(x) / θ(x) = 2i ψ'(x)`
-(`TauCeti.conj_comp_conj_div_eq_exp_of_eq_norm_mul_exp`, `TauCeti.logDeriv_conj_div_ofReal`).
+(`TauCeti.conj_comp_conj_div_eq_exp_of_eq_norm_mul_exp`,
+`TauCeti.logDeriv_conj_comp_conj_div_ofReal`).
 
 If `E` is a Hermite–Biehler function, then `K(x, x) > 0`, so `ψ'(x) > 0`
 (`TauCeti.IsHermiteBiehler.deriv_phase_pos`).
@@ -53,7 +54,7 @@ theorem neg_im_deriv_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
 
 /-- The derivative of the quotient `E# / E` on the real line:
 `θ'(x) / θ(x) = 2i · π K(x, x) / |E(x)|²`. -/
-theorem logDeriv_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
+theorem logDeriv_conj_comp_conj_div_ofReal (hE : Differentiable ℂ E) (x : ℝ) :
     logDeriv (fun z ↦ conj (E (conj z)) / E z) x =
       (2 * (π * (deBrangesKernel E x x).re / ‖E x‖ ^ 2) : ℝ) * I := by
   by_cases hx : E x = 0
