@@ -99,7 +99,8 @@ theorem charpoly_restrict_eq_mul_prod_charpoly_gradedPiece_map (hF : Monotone F)
 /-- The characteristic polynomials of the endomorphisms induced on finitely many graded pieces of an
 increasing filtration have product dividing the characteristic polynomial of `φ`. -/
 theorem prod_charpoly_gradedPiece_map_dvd_charpoly [Module.Free R V] [Module.Finite R V]
-    [∀ p, Module.Free R (V ⧸ F p)] (hF : Monotone F) (hφ : ∀ p, F p ≤ (F p).comap φ) (s : Finset ℤ) :
+    [∀ p, Module.Free R (V ⧸ F p)] (hF : Monotone F) (hφ : ∀ p, F p ≤ (F p).comap φ)
+    (s : Finset ℤ) :
     ∏ p ∈ s, (GradedPiece.map φ hφ p).charpoly ∣ φ.charpoly := by
   obtain ⟨a, ha⟩ := s.bddBelow
   obtain ⟨b, hb⟩ := s.bddAbove

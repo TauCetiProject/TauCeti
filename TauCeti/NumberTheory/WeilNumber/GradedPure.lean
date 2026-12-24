@@ -202,7 +202,8 @@ theorem IsGradedPure.isPure_iff_eq_zero (h : IsGradedPure q w F φ)
   · -- Only `gr_c` is nonzero, so the filtration jumps from `⊥` to `⊤` at `c`; and `N` lowers it.
     obtain ⟨hbot, htop⟩ := hF.eq_bot_and_eq_top_of_le fun p hp ↦
       Submodule.Subquotient.subsingleton_iff.1 <| finrank_zero_iff.1 <| by
-        rw [← hgr, hφ.weightMultiset_eq, Multiset.count_replicate, ite_eq_right (by simpa using hp.symm)]
+        rw [← hgr, hφ.weightMultiset_eq, Multiset.count_replicate,
+          ite_eq_right (by simpa using hp.symm)]
     rw [← LinearMap.range_eq_bot, LinearMap.range_eq_map, ← htop, eq_bot_iff, ← hbot]
     exact (hF.map_le c).trans (hF.monotone (by omega))
   · rintro rfl
