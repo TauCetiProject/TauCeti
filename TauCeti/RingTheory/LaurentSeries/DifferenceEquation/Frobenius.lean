@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquation
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # Difference equations for coefficient Frobenius on Laurent series

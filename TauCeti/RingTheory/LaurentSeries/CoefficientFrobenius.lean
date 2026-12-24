@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Coefficient Frobenius on Laurent series
@@ -20,9 +18,8 @@ scalar twist for equal-characteristic isocrystals and their difference equations
 (`TauCeti.LaurentSeries.valuation_coefficientFrobenius`,
 `TauCeti.LaurentSeries.valuation_coefficientFrobenius_symm`).
 
-It restricts to `k⟦X⟧`, a complete discrete valuation ring whose residue field is `k`. The
-restriction lifts the `p^f`-power map of the residue field
-(`PowerSeries.residue_map_iterateFrobenius`).
+It restricts to `k⟦X⟧` (`TauCeti.LaurentSeries.coefficientFrobenius_algebraMap`), where it lifts the
+`p^f`-power map of the residue field (`PowerSeries.residue_map_iterateFrobenius`).
 -/
 
 public section
@@ -200,31 +197,3 @@ theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
   simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
 
 end TauCeti.LaurentSeries
-
-/-! ### The residue field of `k⟦X⟧` -/
-
-namespace PowerSeries
-
-open IsLocalRing
-
-variable {k : Type*} [Field k]
-
-/-- The residue field of `k⟦X⟧` has the characteristic of `k`. -/
-instance charP_residueField (p : ℕ) [CharP k p] : CharP (ResidueField k⟦X⟧) p :=
-  charP_of_injective_ringHom
-    (f := ((residueFieldOfPowerSeries (k := k)).symm : k →+* ResidueField k⟦X⟧))
-    (residueFieldOfPowerSeries (k := k)).symm.injective p
-
-/-- The residue field of `k⟦X⟧` is algebraically closed if `k` is. -/
-instance isAlgClosed_residueField [IsAlgClosed k] : IsAlgClosed (ResidueField k⟦X⟧) :=
-  .of_ringEquiv k _ residueFieldOfPowerSeries.symm
-
-/-- Raising the coefficients of a power series to the power `p ^ f` raises its residue class to
-the power `p ^ f`. -/
-theorem residue_map_iterateFrobenius (p : ℕ) [ExpChar k p] (f : ℕ) (x : k⟦X⟧) :
-    residue k⟦X⟧ (map (iterateFrobenius k p f) x) = residue k⟦X⟧ x ^ p ^ f := by
-  rw [← map_pow, ← sub_eq_zero, ← map_sub, residue_eq_zero_iff, ← ker_coeff_eq_max_ideal,
-    RingHom.mem_ker]
-  simp [iterateFrobenius_def]
-
-end PowerSeries

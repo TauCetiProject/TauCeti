@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
 public import TauCeti.RingTheory.LaurentSeries.CoefficientFrobenius
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # The Dieudonné–Manin classification over `k((X))`

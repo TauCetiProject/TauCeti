@@ -17,6 +17,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Matrix.Frobenius
+import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # Equal-characteristic isocrystals

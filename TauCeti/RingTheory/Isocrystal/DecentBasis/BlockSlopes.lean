@@ -128,8 +128,9 @@ theorem HasBlockSlopes.exists_linearEquiv_iff_hasBlockSlopes (hΨ : Ψ.HasBlockS
 theorem HasBlockSlopes.finrank_eq (h : Φ.HasBlockSlopes π S) :
     finrank L V = (S.map Rat.den).sum := by
   obtain ⟨e, -⟩ := h
-  rw [finrank_eq_card_basis e, Fintype.card_sigma, ← Multiset.map_univ S]
-  simp [Finset.sum]
+  rw [finrank_eq_card_basis e, Fintype.card_sigma, ← Multiset.map_univ S,
+    ← Finset.sum_eq_multiset_sum]
+  simp only [Fintype.card_fin]
 
 /-- **Blocks indexed by a finite type.** For a finite family of coprime pairs `(s i, r i)` with
 `r i > 0`, the map `Φ` has block slopes `s i / r i` exactly when the space has a basis of cycles of
@@ -142,15 +143,19 @@ theorem hasBlockSlopes_map_div_iff {I : Type*} [Fintype I] {s : I → ℤ} {r : 
   set S : Multiset ℚ := univ.val.map fun i => (s i : ℚ) / r i with hS
   -- `ε` matches the elements of `S` with the blocks, and `E` the vectors of the two bases
   obtain ⟨ε, hε⟩ := exists_equiv_of_map_univ_eq ((Multiset.map_univ_coe S).trans hS)
-  have hq (q : S) : ((s (ε q) : ℤ) : ℚ) / ((r (ε q) : ℤ) : ℚ) = q := congrFun hε q
+  have hq (q : S) : ((s (ε q) : ℤ) : ℚ) / ((r (ε q) : ℤ) : ℚ) = q := by
+    simpa only [Function.comp_apply, Int.cast_natCast] using congrFun hε q
   have hpos (q : S) : (0 : ℤ) < r (ε q) := by exact_mod_cast hr _
+  have hcop (q : S) : (s (ε q)).natAbs.Coprime (r (ε q) : ℤ).natAbs := by
+    simpa only [Int.natAbs_natCast] using hsr (ε q)
   have hden (q : S) : (q : ℚ).den = r (ε q) := by
-    exact_mod_cast hq q ▸ Rat.den_div_eq_of_coprime (hpos q) (hsr _)
+    exact_mod_cast hq q ▸ Rat.den_div_eq_of_coprime (hpos q) (hcop q)
   have hnum (q : S) : (q : ℚ).num = s (ε q) :=
-    hq q ▸ Rat.num_div_eq_of_coprime (hpos q) (hsr _)
+    hq q ▸ Rat.num_div_eq_of_coprime (hpos q) (hcop q)
   let E : (Σ q : S, Fin (q : ℚ).den) ≃ Σ i, Fin (r i) :=
     Equiv.sigmaCongr ε fun q => finCongr (hden q)
-  have hE (q : S) (j) : E ⟨q, j⟩ = ⟨ε q, finCongr (hden q) j⟩ := rfl
+  have hE (q : S) (j) : E ⟨q, j⟩ = ⟨ε q, finCongr (hden q) j⟩ := by
+    simp [E, Equiv.sigmaCongr]
   have key (F : (Σ i, Fin (r i)) → V) :
       (∀ q j, Φ (F (E ⟨q, j⟩)) =
         (if (j : ℕ) + 1 = (q : ℚ).den then π ^ (q : ℚ).num else 1) • F (E ⟨q, finRotate _ j⟩)) ↔
@@ -178,13 +183,13 @@ private theorem iterate_apply_of_cyclic {n : ℕ} {c : L} (hc : σ c = c) {v : F
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
   have h0 (k : ℕ) (hk : k < n + 1) : Φ^[k] (v 0) = v ⟨k, hk⟩ := by
     induction k with
-    | zero => rfl
+    | zero => rw [iterate_zero_apply, Fin.mk_zero]
     | succ k ih =>
       rw [iterate_succ_apply', ih (by omega), hv, ite_eq_right (by simpa using hk.ne), one_smul,
         Fin.finRotate_mk hk]
   have hn : Φ^[n + 1] (v 0) = c • v 0 := by
-    rw [iterate_succ_apply', h0 n n.lt_succ_self, hv, ite_eq_left rfl, Fin.finRotate_mk_of_eq rfl]
-    rfl
+    rw [iterate_succ_apply', h0 n n.lt_succ_self, hv, ite_eq_left rfl, Fin.finRotate_mk_of_eq rfl,
+      Fin.mk_zero]
   have hj := h0 j j.isLt
   rw [Fin.eta] at hj
   rw [← hj, ← iterate_add_apply, add_comm, iterate_add_apply, hn, _root_.TauCeti.iterate_map_smulₛₗ,
@@ -201,31 +206,25 @@ theorem HasBlockSlopes.hasNewtonSlopes (hσπ : σ π = π) (h : Φ.HasBlockSlop
       (he q) j
   simpa only [Rat.num_div_den] using this
 
-/-- A family with `a.den` entries equal to `a` for each element `a` of `S` takes the value `q`
-exactly `q.den * S.count q` times. -/
-private theorem card_filter_coe_fst_eq (S : Multiset ℚ) (q : ℚ) :
-    #{x : Σ a : S, Fin (a : ℚ).den | (x.1 : ℚ) = q} = q.den * S.count q := by
-  have hS : #{a : S | (a : ℚ) = q} = S.count q := by
-    rw [← occCount_eq_card_filter, occCount_eq_count_map_univ, Multiset.map_univ_coe]
-  rw [card_filter, Fintype.sum_sigma, ← hS, card_filter, mul_sum]
-  exact sum_congr rfl fun a _ => by split_ifs with h <;> simp [h]
-
 /-- **Newton slopes and block slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
 `v π ≠ 1`. If `Φ` has block slopes `S`, then the multiplicity of `q` in any tuple of Newton slopes
 of `Φ` is `q.den` times its multiplicity in `S`. -/
 theorem HasBlockSlopes.card_filter_eq {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (h : Φ.HasBlockSlopes π S) {κ : Type*} [Fintype κ] {t : κ → ℚ} (ht : Φ.HasNewtonSlopes π t)
-    (q : ℚ) : #{j | t j = q} = q.den * S.count q :=
-  (ht.card_filter_eq hv hπ hvπ hσπ (h.hasNewtonSlopes hσπ) q).trans (card_filter_coe_fst_eq S q)
+    (q : ℚ) : #{j | t j = q} = q.den * S.count q := by
+  rw [ht.card_filter_eq hv hπ hvπ hσπ (h.hasNewtonSlopes hσπ), ← occCount_eq_card_filter,
+    occCount_sigma_fst (f := fun a : S => (a : ℚ)) fun a ha => by rw [Nat.card_fin, ha],
+    occCount_multiset_coe]
 
 /-- **Uniqueness of the block slopes.** If `σ` fixes `π ≠ 0` and preserves a valuation `v` with
 `v π ≠ 1`, the multiset of block slopes is determined by `Φ`. -/
 theorem HasBlockSlopes.unique {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
     {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π)
     (hS : Φ.HasBlockSlopes π S) (hT : Φ.HasBlockSlopes π T) : S = T :=
-  Multiset.ext.2 fun q => Nat.eq_of_mul_eq_mul_left q.den_pos <| by
-    rw [← hS.card_filter_eq hv hπ hvπ hσπ (hT.hasNewtonSlopes hσπ), card_filter_coe_fst_eq]
+  Multiset.ext.2 fun q => Nat.eq_of_mul_eq_mul_left q.den_pos <|
+    (hS.card_filter_eq hv hπ hvπ hσπ (hT.hasNewtonSlopes hσπ) q).symm.trans
+      (hT.card_filter_eq hv hπ hvπ hσπ (hT.hasNewtonSlopes hσπ) q)
 
 /-- **Direct sums of blocks are classified by their slopes.** If `σ` fixes `π ≠ 0` and preserves a
 valuation `v` with `v π ≠ 1`, two maps with block slopes `S` and `T` are isomorphic exactly when
@@ -259,7 +258,8 @@ theorem HasNewtonSlopes.hasBlockSlopes {ι : Type*} [Fintype ι] (hπ : π ≠ 0
   obtain ⟨Ψ, hΨ⟩ := exists_hasBlockSlopes σ π S
   obtain ⟨ε, hε⟩ := exists_equiv_of_occCount_eq (u := s)
     (v := fun x : Σ q : S, Fin (q : ℚ).den => (x.1 : ℚ)) fun q => by
-      rw [occCount_eq_card_filter, occCount_eq_card_filter, hS, card_filter_coe_fst_eq]
+      rw [occCount_eq_card_filter, hS, occCount_sigma_fst (f := fun a : S => (a : ℚ))
+        fun a ha => by rw [Nat.card_fin, ha], occCount_multiset_coe]
   exact hΨ.exists_linearEquiv_iff_hasBlockSlopes.1
     (h.exists_linearEquiv hπ hσπ hσ (hε ▸ (hΨ.hasNewtonSlopes hσπ).comp_equiv ε))
 
