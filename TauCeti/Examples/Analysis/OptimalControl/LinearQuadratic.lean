@@ -33,9 +33,9 @@ The control set is unbounded and the costs are unbounded above, so the standing 
 
 The function `x² / (2 (1 + T - t))` blows up at `t = 1 + T`, while the verification theorem asks
 for a `C¹` function on the whole of space-time. We therefore replace the denominator `1 + (T - s)`
-by the smooth positive function `TauCeti.LinearQuadraticExample.denom T`, which agrees with it for
-`s ≤ T`; the resulting function `TauCeti.LinearQuadraticExample.value T` is `C¹` on `ℝ × ℝ` and
-has the same values and derivatives on `(-∞, T) × ℝ`.
+by a smooth positive extension of it from `s ≤ T`; the resulting function
+`TauCeti.LinearQuadraticExample.value T` is `C¹` on `ℝ × ℝ` and has the same values and
+derivatives on `(-∞, T) × ℝ`.
 
 The costs of constant controls are computed directly as well
 (`TauCeti.LinearQuadraticExample.cost_const`), and with `T = 3 / 2` the values from `(0, 1)`,
@@ -45,7 +45,8 @@ The costs of constant controls are computed directly as well
 
 * D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,
   Princeton University Press, 2012, §5.1.4 (the verification theorem) and §6.1 (the
-  linear-quadratic regulator, of which this is the scalar case with unit weights).
+  linear-quadratic regulator, of which this is the scalar case `A = 0`, `B = 1`, with zero
+  running state weight and equal control and terminal weights `1/2`).
 -/
 
 public section
@@ -82,18 +83,17 @@ variable {T t s : ℝ}
 
 /-! ### A smooth denominator -/
 
-/-- A smooth function of time, positive everywhere (`TauCeti.LinearQuadraticExample.denom_pos`),
-equal to `1 + (T - s)` for `s ≤ T` (`TauCeti.LinearQuadraticExample.denom_of_le`). Unlike
-`1 + (T - s)`, it does not vanish at `s = 1 + T`. -/
-def denom (T s : ℝ) : ℝ :=
+/-- A smooth function of time, positive everywhere (`denom_pos`), equal to `1 + (T - s)` for
+`s ≤ T` (`denom_of_le`). Unlike `1 + (T - s)`, it does not vanish at `s = 1 + T`. -/
+private def denom (T s : ℝ) : ℝ :=
   1 + (T - s) + 2 * (s - T) * Real.smoothTransition (s - T)
 
 /-- Before the horizon, the denominator is `1 + (T - s)`. -/
-theorem denom_of_le (h : s ≤ T) : denom T s = 1 + (T - s) := by
+private theorem denom_of_le (h : s ≤ T) : denom T s = 1 + (T - s) := by
   simp [denom, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 h)]
 
 /-- The denominator is positive everywhere. -/
-theorem denom_pos (T s : ℝ) : 0 < denom T s := by
+private theorem denom_pos (T s : ℝ) : 0 < denom T s := by
   unfold denom
   rcases le_or_gt (s - T) 0 with h | h
   · rw [Real.smoothTransition.zero_of_nonpos h]
@@ -104,7 +104,7 @@ theorem denom_pos (T s : ℝ) : 0 < denom T s := by
   · nlinarith [mul_nonneg h.le (Real.smoothTransition.nonneg (s - T))]
 
 /-- The denominator is smooth. -/
-theorem contDiff_denom {n : ℕ∞} : ContDiff ℝ n (denom T) :=
+private theorem contDiff_denom {n : ℕ∞} : ContDiff ℝ n (denom T) :=
   (contDiff_const.add (contDiff_const.sub contDiff_id)).add
     ((contDiff_const.mul (contDiff_id.sub contDiff_const)).mul
       (Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)))
@@ -125,8 +125,8 @@ private theorem hasDerivAt_inv_denom (hs : s < T) :
 /-! ### The value function, extended to space-time -/
 
 /-- The value `x² / (2 (1 + T - t))` of the problem from `(t, x)`, with the denominator
-`1 + (T - t)` replaced by `TauCeti.LinearQuadraticExample.denom T t` so that the function is `C¹`
-on all of space-time. -/
+`1 + (T - t)` replaced by a smooth positive extension of it from `t ≤ T` so that the function is
+`C¹` on all of space-time. -/
 def value (T : ℝ) (z : ℝ × EuclideanSpace ℝ (Fin 1)) : ℝ :=
   z.2 0 ^ 2 / (2 * denom T z.1)
 
@@ -136,7 +136,7 @@ theorem value_of_le (x : EuclideanSpace ℝ (Fin 1)) (ht : t ≤ T) :
   rw [value, denom_of_le ht]
 
 /-- At the horizon, the value is the terminal cost `x² / 2`. -/
-theorem value_terminal (x : EuclideanSpace ℝ (Fin 1)) : value T (T, x) = x 0 ^ 2 / 2 := by
+@[simp] theorem value_terminal (x : EuclideanSpace ℝ (Fin 1)) : value T (T, x) = x 0 ^ 2 / 2 := by
   rw [value_of_le x le_rfl]
   ring
 
@@ -228,7 +228,7 @@ theorem isLeast_costs (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin 1)) :
   have hD : 1 + (T - t) ≠ 0 := by linarith
   rw [← value_of_le x ht]
   refine (ControlProblem.isLeast_costs_of_hjb (contDiff_value (n := 1))
-    (fun x ↦ by simp [value_terminal]) ht (fun s hs x' u _ ↦ ?_)
+    (fun x ↦ by simp) ht (fun s hs x' u _ ↦ ?_)
     (isAdmissiblePair_const t x (-x 0 / (1 + (T - t)))) (ae_of_all _ fun s hs ↦ ?_)).2
   · rw [problem_T] at hs
     rw [timeFDeriv_add_spatialFDeriv_add_L hs.2]
