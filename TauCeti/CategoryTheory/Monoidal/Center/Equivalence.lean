@@ -44,7 +44,9 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
   functoriality of the transport in the equivalence, up to isomorphisms with identity components;
   both rest on `CategoryTheory.HalfBraiding.β_hom_eq_of_essSurj`;
 * `CategoryTheory.Center.mapEquivalenceIsoOfIso`: monoidally isomorphic equivalences give
-  isomorphic transports.
+  isomorphic transports;
+* `CategoryTheory.Center.ofBraidedCompMapEquivalenceIso`: for a braided equivalence, the transport
+  of the lift `Center.ofBraided` is the lift of the target.
 -/
 
 @[expose] public section
@@ -595,6 +597,40 @@ instance (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] :
       simp)
 
 end IsoOfIso
+
+section Braided
+
+variable {C D : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
+  [Category D] [MonoidalCategory D] [BraidedCategory D]
+variable (e : C ≌ D) [e.functor.Braided] [e.inverse.Monoidal] [e.IsMonoidal]
+
+/-- For a braided equivalence, transporting the lift of a braided category to its centre is the
+lift of the target. -/
+def ofBraidedCompMapEquivalenceIso :
+    ofBraided C ⋙ mapEquivalence e ≅ e.functor ⋙ ofBraided D :=
+  NatIso.ofComponents (fun X ↦ mkIso (Iso.refl _) fun V ↦
+    HalfBraiding.comm_of_essSurj _ _ _ e.functor (fun U ↦ by
+      have h := (mapEquivalence_obj_snd_β_hom ((ofBraided C).obj X) (e.functor.obj U)).trans
+        (transport_β_hom_functor_obj e ((ofBraided C).obj X).2 U)
+      have hb : (β_ (e.functor.obj X) (e.functor.obj U)).hom =
+          μ e.functor X U ≫ e.functor.map (β_ X U).hom ≫ δ e.functor U X := by
+        simp
+      exact (congrArg (· ≫ _) (id_whiskerRight _ _)).trans <| (Category.id_comp _).trans <|
+        hb.trans <| h.symm.trans <| (Category.comp_id _).symm.trans
+          (congrArg (_ ≫ ·) (MonoidalCategory.whiskerLeft_id _ _).symm)) V)
+    (fun g ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- `ofBraidedCompMapEquivalenceIso e` is monoidal. -/
+instance : NatTrans.IsMonoidal (ofBraidedCompMapEquivalenceIso e).hom where
+  unit := by
+    ext
+    exact (show ((𝟙 _ ≫ ε e.functor) ≫ e.functor.map (𝟙 _)) ≫ 𝟙 _ = 𝟙 _ ≫ ε e.functor by simp)
+  tensor X Y := by
+    ext
+    exact (show ((𝟙 _ ≫ μ e.functor X Y) ≫ e.functor.map (𝟙 _)) ≫ 𝟙 _ =
+      (𝟙 _ ⊗ₘ 𝟙 _) ≫ 𝟙 _ ≫ μ e.functor X Y by simp)
+
+end Braided
 
 end CategoryTheory.Center
 
