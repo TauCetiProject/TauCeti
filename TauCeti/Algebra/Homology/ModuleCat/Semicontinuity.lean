@@ -137,6 +137,14 @@ theorem fiberHomologyRank_def (i : ι) (p : PrimeSpectrum R) :
           c).obj K).homology i) := by
   rw [fiberHomologyRank]
 
+/-- In a finite term, the cardinal fibre homology rank is the natural-number dimension. -/
+theorem fiberHomologyRank_eq_finrank (i : ι) (p : PrimeSpectrum R) [Module.Finite R (K.X i)] :
+    K.fiberHomologyRank i p = (finrank p.asIdeal.ResidueField
+      ((((ModuleCat.extendScalars (algebraMap R p.asIdeal.ResidueField)).mapHomologicalComplex
+        c).obj K).homology i) : Cardinal) := by
+  have := K.finite_homology_extendScalars (algebraMap R p.asIdeal.ResidueField) i
+  rw [K.fiberHomologyRank_def, Module.finrank_eq_rank]
+
 /-- The homology of a fibre vanishes exactly when its cardinal rank is zero. -/
 theorem fiberHomologyRank_eq_zero_iff (i : ι) (p : PrimeSpectrum R) :
     K.fiberHomologyRank i p = 0 ↔

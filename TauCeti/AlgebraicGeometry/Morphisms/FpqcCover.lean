@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
+import TauCeti.AlgebraicGeometry.Cover.Open
 
 /-!
 # Fpqc covers by a single morphism
@@ -147,12 +148,9 @@ theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f :
   refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
     ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
   -- Over an affine open of `Y`, compose with a surjective, flat, quasi-compact restriction.
-  rw [Y.affineCover.isOpenCover_opensRange.isOpen_iff_inter]
-  intro i
+  refine Y.affineCover.isOpen_iff_preimage.mpr fun i ↦ ?_
   let g := pullback.fst (Y.affineCover.f i) f
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
-  rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
-  refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
   -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
   have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) := by
     ext x

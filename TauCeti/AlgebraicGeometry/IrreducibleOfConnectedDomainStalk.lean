@@ -5,13 +5,13 @@ Authors: daouid
 -/
 module
 
-
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.Topology.Irreducible
 
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
 
@@ -148,14 +148,9 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
     [IsLocallyNoetherian Z] (hStalks : ∀ x : Z.carrier, Unique (minimalPrimes (Z.presheaf.stalk x)))
     {c : Set Z.carrier} (hc : c ∈ irreducibleComponents Z.carrier) : IsOpen c := by
   lift c to irreducibleComponents Z.carrier using hc
-  rw [isOpen_iff_of_cover (fun j ↦ (Z.affineCover.f j).isOpenEmbedding.isOpen_range)
-    Z.affineCover.iUnion_range]
-  intro j
-  rw [inter_comm]
+  refine Z.affineCover.isOpen_iff_preimage.mpr fun j ↦ ?_
   let f := Z.affineCover.f j
   have hf : IsOpenEmbedding f.toLRSHom'.base := f.isOpenEmbedding
-  rw [← image_preimage_eq_inter_range]
-  apply hf.isOpenMap
   let Y := Z.affineCover.X j
   have hStalksY : ∀ y : Y.carrier, Unique (minimalPrimes (Y.presheaf.stalk y)) := by
     intro y

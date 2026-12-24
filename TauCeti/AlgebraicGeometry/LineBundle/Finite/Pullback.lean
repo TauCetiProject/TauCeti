@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
+import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Twist
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.QuasiAffine
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
@@ -46,11 +45,8 @@ theorem isFinite_of_isAmple_pullback {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper 
   refine (IsFinite.iff_isProper_and_locallyQuasiFinite f).mpr ⟨inferInstance, ?_⟩
   apply LocallyQuasiFinite.of_fiberToSpecResidueField
   intro y
-  have htriv : LineBundleClass.pullback (Y.fromSpecResidueField y) L = 1 :=
-    Subsingleton.elim _ _
   have hAmple := hL.pullback (f.fiberι y)
-  rw [LineBundleClass.pullback_comp, f.fiber_fac y, ← LineBundleClass.pullback_comp,
-    htriv, LineBundleClass.pullback_one] at hAmple
+  rw [LineBundleClass.pullback_fiberι_pullback] at hAmple
   have : (f.fiber y).IsQuasiAffine := LineBundleClass.isAmple_one_iff.mp hAmple
   have := IsAffineHom.of_universallyClosed_of_isQuasiAffine (f.fiberToSpecResidueField y)
   have : IsFinite (f.fiberToSpecResidueField y) :=
