@@ -194,17 +194,25 @@ lemma baseChangeFst_app_mem_algPointsOver {B : CommAlgCat.{u} S.right}
 
 /-- The projection `Y_S ⟶ Y`, from the points of `Y_S` whose structure map is the algebra map to
 the points of `Y` over `R` with values in `S`-algebras. -/
-@[expose] noncomputable def baseChangeAlgPointsHom :
+noncomputable def baseChangeAlgPointsHom :
     (((Y.baseChange s).obj (op S)).algPoints (Y.baseChangeSnd s (op S))).toFunctor ⟶
       (Y.algPointsOver s S).toFunctor :=
   Subfunctor.lift (Subfunctor.ι _ ≫ Functor.whiskerLeft _ (Y.baseChangeFst s (op S)))
     (by rintro B _ ⟨z, rfl⟩; exact Y.baseChangeFst_app_mem_algPointsOver s S z)
 
+/-- `baseChangeAlgPointsHom` followed by the inclusion into `Y` is the projection `Y_S ⟶ Y`. -/
+@[reassoc (attr := simp)]
+lemma baseChangeAlgPointsHom_ι :
+    Y.baseChangeAlgPointsHom s S ≫ (Y.algPointsOver s S).ι =
+      (((Y.baseChange s).obj (op S)).algPoints (Y.baseChangeSnd s (op S))).ι ≫
+        Functor.whiskerLeft _ (Y.baseChangeFst s (op S)) :=
+  (rfl)
+
 /-- `baseChangeAlgPointsHom` is the projection `Y_S ⟶ Y` on underlying points. -/
 lemma baseChangeAlgPointsHom_app_apply_val {B : CommAlgCat.{u} S.right}
     (z : (((Y.baseChange s).obj (op S)).algPoints (Y.baseChangeSnd s (op S))).obj B) :
     ((Y.baseChangeAlgPointsHom s S).app B z).val = (Y.baseChangeFst s (op S)).app _ z.val :=
-  rfl
+  (rfl)
 
 instance : IsIso (Y.baseChangeAlgPointsHom s S) := by
   have (B : CommAlgCat.{u} S.right) : IsIso ((Y.baseChangeAlgPointsHom s S).app B) := by
@@ -228,6 +236,29 @@ noncomputable def baseChangeAlgPointsIso :
       (Y.algPointsOver s S).toFunctor :=
   asIso (Y.baseChangeAlgPointsHom s S)
 
+/-- The isomorphism `baseChangeAlgPointsIso` is given by the projection `Y_S ⟶ Y`. -/
+@[simp]
+lemma baseChangeAlgPointsIso_hom :
+    (Y.baseChangeAlgPointsIso s S).hom = Y.baseChangeAlgPointsHom s S :=
+  (rfl)
+
+/-- The inverse of `baseChangeAlgPointsIso` followed by the projection `Y_S ⟶ Y` is the inclusion
+into `Y`. -/
+@[reassoc (attr := simp)]
+lemma baseChangeAlgPointsIso_inv_ι_baseChangeFst :
+    (Y.baseChangeAlgPointsIso s S).inv ≫
+        (((Y.baseChange s).obj (op S)).algPoints (Y.baseChangeSnd s (op S))).ι ≫
+          Functor.whiskerLeft _ (Y.baseChangeFst s (op S)) =
+      (Y.algPointsOver s S).ι := by
+  rw [Iso.inv_comp_eq, baseChangeAlgPointsIso_hom, baseChangeAlgPointsHom_ι]
+
+/-- The point of `Y_S` corresponding to a point `y` of `Y` over `R` projects to `y`. -/
+lemma baseChangeFst_app_baseChangeAlgPointsIso_inv_app_val {B : CommAlgCat.{u} S.right}
+    (y : (Y.algPointsOver s S).obj B) :
+    (Y.baseChangeFst s (op S)).app _ ((Y.baseChangeAlgPointsIso s S).inv.app B y).val = y.val :=
+  ConcreteCategory.congr_hom
+    (NatTrans.congr_app (Y.baseChangeAlgPointsIso_inv_ι_baseChangeFst s S) B) y
+
 end BaseChange
 
 section BaseChangeComparison
@@ -244,6 +275,21 @@ noncomputable abbrev algPointsOverTestι :
         (ObjectProperty.ι CommRingCat.isTestRing.{u} ⋙ (Y.baseChange s).obj (op S)) :=
   Functor.whiskerLeft (ObjectProperty.ι _) (Y.baseChangeAlgPointsIso s S).inv ≫
     ((Y.baseChange s).obj (op S)).algPointsTestι (Y.baseChangeSnd s (op S))
+
+/-- The point of `Y_S` that `algPointsOverTestι` assigns to a point `y` of `Y` over `R` with values
+in a test `S`-algebra projects to `y`. -/
+lemma baseChangeFst_app_algPointsOverTestι_app (B : TestRingOver.{u} S.right)
+    (y : (Y.algPointsOver s S).obj B.obj) :
+    (Y.baseChangeFst s (op S)).app _ ((Y.algPointsOverTestι s S).app B y) = y.val :=
+  Y.baseChangeFst_app_baseChangeAlgPointsIso_inv_app_val s S y
+
+/-- The point of `Y_S` that `algPointsOverTestι` assigns to a point of `Y` over `R` with values in
+a test `S`-algebra `B` has the algebra map `S ⟶ B` as its structure map. -/
+lemma baseChangeSnd_app_algPointsOverTestι_app_down (B : TestRingOver.{u} S.right)
+    (y : (Y.algPointsOver s S).obj B.obj) :
+    ((Y.baseChangeSnd s (op S)).app _ ((Y.algPointsOverTestι s S).app B y)).down =
+      CommRingCat.ofHom (algebraMap S.right B.obj) :=
+  (mem_algPoints_obj_iff _ _ _).1 ((Y.baseChangeAlgPointsIso s S).inv.app B.obj y).property
 
 variable [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max w (u + 1)})]
   [HasExt.{t'} (TestRingOver.{u} S.right ⥤ AddCommGrpCat.{max w (u + 1)})]
