@@ -28,47 +28,46 @@ open MeasureTheory ProbabilityTheory Real Set
 
 namespace TauCeti.Probability
 
-variable {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι] [Nonempty ι]
-  {P : Measure Ω} {X : ι → Ω → ℝ} {r : ℝ}
+variable {Ω ι : Type*} [MeasurableSpace Ω]
+  {P : Measure Ω} {X : ι → Ω → ℝ} {r : ℝ} {s : Finset ι}
 
 /-- Clipping exponential variables at any nonnegative threshold bounds their expected maximum.
 Only the marginal laws are prescribed; the variables may be dependent. -/
-theorem integral_sup'_le_of_hasLaw_expMeasure (hr : 0 < r)
-    (hX : ∀ i, HasLaw (X i) (expMeasure r) P) {s : ℝ} (hs : 0 ≤ s) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P ≤
-      s + Fintype.card ι * (exp (-(r * s)) / r) := by
+theorem integral_sup'_le_of_hasLaw_expMeasure (hr : 0 < r) (hs : s.Nonempty)
+    (hX : ∀ i ∈ s, HasLaw (X i) (expMeasure r) P) {t : ℝ} (ht : 0 ≤ t) :
+    ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P ≤
+      t + s.card * (exp (-(r * t)) / r) := by
   have := isProbabilityMeasure_expMeasure hr
-  have := (hX (Classical.arbitrary ι)).isProbabilityMeasure
-  have hI (i : ι) : Integrable (X i) P := by
-    simpa using (hX i).integrable_pow_expMeasure 1
-  have hclip (i : ι) : Integrable (fun ω ↦ max (X i ω - s) 0) P :=
-    ((hI i).sub (integrable_const s)).sup (integrable_const 0)
-  have hmean (i : ι) : ∫ ω, max (X i ω - s) 0 ∂P = exp (-(r * s)) / r := by
-    rw [← Function.comp_def (f := fun x : ℝ ↦ max (x - s) 0),
-      (hX i).integral_comp (by fun_prop), integral_max_sub_zero_expMeasure hr hs]
+  obtain ⟨i, hi⟩ := hs
+  have := (hX i hi).isProbabilityMeasure
+  have hI (i : ι) (hi : i ∈ s) : Integrable (X i) P := by
+    simpa using (hX i hi).integrable_pow_expMeasure 1
+  have hclip (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ max (X i ω - t) 0) P :=
+    ((hI i hi).sub (integrable_const t)).sup (integrable_const 0)
+  have hmean (i : ι) (hi : i ∈ s) : ∫ ω, max (X i ω - t) 0 ∂P = exp (-(r * t)) / r := by
+    rw [← Function.comp_def (f := fun x : ℝ ↦ max (x - t) 0),
+      (hX i hi).integral_comp (by fun_prop), integral_max_sub_zero_expMeasure hr ht]
   calc
-    _ ≤ ∫ ω, s + ∑ i, max (X i ω - s) 0 ∂P := by
-      refine integral_mono (integrable_finset_sup' _ fun i _ ↦ hI i)
-        ((integrable_const s).add (integrable_finsetSum Finset.univ fun i _ ↦ hclip i)) fun ω ↦ ?_
-      refine Finset.sup'_le _ _ fun i _ ↦ ?_
-      have hsum := Finset.single_le_sum (f := fun j ↦ max (X j ω - s) 0)
-        (fun j _ ↦ le_max_right _ _) (Finset.mem_univ i)
-      linarith [le_max_left (X i ω - s) 0]
+    _ ≤ ∫ ω, t + ∑ i ∈ s, max (X i ω - t) 0 ∂P := by
+      refine integral_mono (integrable_finset_sup' _ hI)
+        ((integrable_const t).add (integrable_finsetSum s hclip)) fun ω ↦ ?_
+      refine Finset.sup'_le _ _ fun i hi ↦ ?_
+      have hsum := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
+        (fun j _ ↦ le_max_right _ _) hi
+      linarith [le_max_left (X i ω - t) 0]
     _ = _ := by
-      rw [integral_add (integrable_const s) (integrable_finsetSum Finset.univ fun i _ ↦ hclip i),
-        integral_const, probReal_univ, smul_eq_mul, one_mul,
-        integral_finsetSum _ fun i _ ↦ hclip i]
-      simp only [hmean, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      rw [integral_add (integrable_const t) (integrable_finsetSum s hclip),
+        integral_const, probReal_univ, smul_eq_mul, one_mul, integral_finsetSum _ hclip]
+      rw [Finset.sum_congr rfl hmean, Finset.sum_const, nsmul_eq_mul]
 
 /-- The expected maximum of `N ≥ 1` exponential variables with rate `r > 0` is at most
 `(log N + 1) / r`, without any independence assumption. -/
 theorem integral_sup'_le_log_card_add_one_div_of_hasLaw_expMeasure (hr : 0 < r)
-    (hX : ∀ i, HasLaw (X i) (expMeasure r) P) :
-    ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ X i ω) ∂P ≤
-      (log (Fintype.card ι) + 1) / r := by
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
-  have hlog : 0 ≤ log (Fintype.card ι) := log_nonneg (by exact_mod_cast Fintype.card_pos)
-  have h := integral_sup'_le_of_hasLaw_expMeasure hr hX (div_nonneg hlog hr.le)
+    (hs : s.Nonempty) (hX : ∀ i ∈ s, HasLaw (X i) (expMeasure r) P) :
+    ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P ≤ (log s.card + 1) / r := by
+  have hN : (0 : ℝ) < s.card := Nat.cast_pos.mpr hs.card_pos
+  have hlog : 0 ≤ log s.card := log_nonneg (by exact_mod_cast hs.card_pos)
+  have h := integral_sup'_le_of_hasLaw_expMeasure hr hs hX (div_nonneg hlog hr.le)
   rw [mul_div_cancel₀ _ hr.ne', exp_neg, exp_log hN] at h
   convert h using 1
   field_simp
