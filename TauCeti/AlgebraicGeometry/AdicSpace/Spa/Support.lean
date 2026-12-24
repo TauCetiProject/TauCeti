@@ -39,12 +39,10 @@ spectrum, is read off from it in
 ## Comparison with the open-prime approach
 
 `TauCeti.ValuationSpectrum.exists_mem_spa_supp_eq` produces a point with prescribed support from an
-*open* prime ideal, using the trivial valuation there, and the derived
-`isUnit_of_forall_not_vle_zero` and `span_eq_top_of_forall_mem_spa_exists_not_vle_zero` inherit an
-openness hypothesis on the maximal ideals of `A`. That hypothesis is **unsatisfiable over a nonzero
-Tate ring**, where an ideal is open exactly when it is `⊤`
-(`TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`), so those statements are vacuous on the affinoid
-rings Wedhorn's §8 is about. The quotient-spectrum approach instead uses the following facts:
+*open* prime ideal, using the trivial valuation there. It says nothing about the maximal ideals of a
+**nonzero Tate ring**, where an ideal is open exactly when it is `⊤`
+(`TauCeti.Huber.IsTateRing.isOpen_iff_eq_top`), so it does not reach the affinoid rings Wedhorn's §8
+is about. The quotient-spectrum approach instead uses the following facts:
 
 * the quotient Huber pair `(A/J, (A/J)⁺)` is again a Huber pair (`TauCeti.Huber.Pair.quotient`),
   and its spectrum is empty exactly when `1` lies in the closure of zero
@@ -57,10 +55,9 @@ rings Wedhorn's §8 is about. The quotient-spectrum approach instead uses the fo
 Conversely the support of a continuous valuation is closed
 (`TauCeti.ValuationSpectrum.IsContinuous.isClosed_supp`), so it contains the closure of every
 ideal it contains. Over a henselian Huber ring the unit group is open
-(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Henselianity
-replaces openness of the maximal ideals. Wedhorn carries the stronger hypothesis of completeness;
-Kedlaya–Liu, Lemma 2.2.2, observe that henselianity suffices. Closedness of the maximal ideal is
-all the argument uses.
+(`TauCeti.Huber.isOpen_setOf_isUnit`), so the closure of a proper ideal is proper. Closedness of
+the maximal ideals is all the argument uses, and henselianity supplies it. Wedhorn carries the
+stronger hypothesis of completeness; Kedlaya–Liu, Lemma 2.2.2, observe that henselianity suffices.
 
 ## Main results
 
@@ -70,6 +67,10 @@ all the argument uses.
   ideal is the support of a point exactly when it is closed.
 * `TauCeti.ValuationSpectrum.closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp` : over a
   Huber pair, a set generates a dense ideal exactly when no point of the spectrum kills all of it.
+* `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed` and
+  `TauCeti.ValuationSpectrum.isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed` : over a Huber pair
+  whose maximal ideals are closed, a set generates the unit ideal exactly when no point of the
+  spectrum kills all of it, and an element is a unit exactly when no point vanishes on it.
 * `TauCeti.ValuationSpectrum.exists_mem_spa_le_supp_of_ne_top` : **Wedhorn Proposition 7.51** — a
   proper ideal of a henselian Huber pair is contained in the support of a point, with
   `TauCeti.ValuationSpectrum.ne_top_iff_exists_mem_spa_le_supp` the resulting criterion.
@@ -163,6 +164,31 @@ theorem closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subri
   push Not
   simp only [Ideal.span_le, Set.subset_def, SetLike.mem_coe]
 
+/-- If every maximal ideal of a Huber pair is closed, for instance because it is open or because
+the pair is henselian, a subset generates the unit ideal exactly when no point of `Spa (A, A⁺)`
+kills all of it. -/
+theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed (Aplus : Subring A)
+    (hplus : IsRingOfIntegralElements Aplus)
+    (hmax : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → IsClosed (𝔪 : Set A)) {T : Set A} :
+    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v := by
+  rw [← closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
+  refine ⟨fun h ↦ by rw [h]; exact Ideal.closure_eq_of_isClosed ⊤ isClosed_univ, fun h ↦ ?_⟩
+  by_contra hne
+  obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
+  refine h𝔪.ne_top (top_le_iff.mp ?_)
+  rw [← h, ← SetLike.coe_subset_coe, Ideal.coe_closure]
+  exact closure_minimal hle (hmax 𝔪 h𝔪)
+
+/-- If every maximal ideal of a Huber pair is closed, an element is a unit exactly when no point of
+`Spa (A, A⁺)` vanishes on it. -/
+theorem isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed (Aplus : Subring A)
+    (hplus : IsRingOfIntegralElements Aplus)
+    (hmax : ∀ 𝔪 : Ideal A, 𝔪.IsMaximal → IsClosed (𝔪 : Set A)) (f : A) :
+    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v := by
+  rw [← Ideal.span_singleton_eq_top,
+    span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed Aplus hplus hmax]
+  simp
+
 end HuberPair
 
 section Henselian
@@ -199,20 +225,17 @@ theorem exists_mem_spa_supp_eq_of_isMaximal (Aplus : Subring A)
 `Spa (A, A⁺)` kills all of it. -/
 theorem span_eq_top_iff_forall_mem_spa_exists_notMem_supp (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {T : Set A} :
-    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v := by
-  rw [← closure_span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
-  refine ⟨fun h ↦ by rw [h]; exact Ideal.closure_eq_of_isClosed ⊤ isClosed_univ, fun h ↦ ?_⟩
-  by_contra hne
-  exact Ideal.closure_ne_top_of_isOpen_isUnit isOpen_setOf_isUnit hne h
+    Ideal.span T = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, t ∉ supp v :=
+  span_eq_top_iff_forall_mem_spa_exists_notMem_supp_of_isClosed Aplus hplus
+    fun 𝔪 _ ↦ isClosed_of_isMaximal 𝔪
 
 /-- **Wedhorn Proposition 7.52(2).** An element of a henselian Huber pair, for instance of a
 complete Hausdorff one, is a unit exactly when no point of `Spa (A, A⁺)` vanishes on it. -/
 theorem isUnit_iff_forall_mem_spa_notMem_supp (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) (f : A) :
-    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v := by
-  rw [← Ideal.span_singleton_eq_top,
-    span_eq_top_iff_forall_mem_spa_exists_notMem_supp Aplus hplus]
-  simp
+    IsUnit f ↔ ∀ v ∈ spa Aplus, f ∉ supp v :=
+  isUnit_iff_forall_mem_spa_notMem_supp_of_isClosed Aplus hplus
+    (fun 𝔪 _ ↦ isClosed_of_isMaximal 𝔪) f
 
 /-- **Faithful flatness is detected on the adic spectrum.** Over a henselian Huber pair
 `(A, A⁺)`, a ring map `φ : A → B` is faithfully flat exactly when it is flat and the support of

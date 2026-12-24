@@ -18,10 +18,10 @@ the geometric series (Proposition 5.38), contradicting properness. Consequently,
 topologically nilpotent locus is open — as it is for a Huber ring — every maximal ideal is open,
 being a neighborhood of each of its points.
 
-These are the openness inputs of Wedhorn's Propositions 7.51 and 7.52 (see
-`TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points`), stated here beside the completeness input
-`IsTopologicallyNilpotent.isUnit_one_sub` they consume, since neither mentions a valuation
-spectrum.
+For such rings this is the openness input of the trivial-valuation proof of Wedhorn's Proposition
+7.51 (see `TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points`), stated here beside the completeness
+input `IsTopologicallyNilpotent.isUnit_one_sub` it consumes, since neither mentions a valuation
+spectrum. They do not apply to a nonzero Tate ring, which has no open maximal ideal.
 
 ## Main results
 
@@ -38,8 +38,8 @@ that file's, with the openness proof rerouted through `AddSubgroup.isOpen_of_mem
 
 ## References
 
-* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Propositions 5.38, 7.51,
-  7.52.
+* [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Propositions 5.38 and
+  7.51.
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `37bbdaeb`, `projects/AdicSpaces/Adic spaces/AdicSpectrum.lean`.
 -/
