@@ -78,6 +78,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   if and only if `x` is regular.
 * `IsLocalization.Away.eq_mul_invSelf_pow_iff`: clearing `(1/x)ⁿ`, `f = g · (1/x)ⁿ` exactly when
   `f · xⁿ = g`.
+* `IsLocalization.Away.map_mem_subsemiring`: a ring homomorphism out of a localization away from `x`
+  takes values in any subsemiring containing the images of the original ring and of `1/x`.
 * `IsLocalization.Away.exists_mk'_pow_eq`: every element of a localization away from `x` is a
   fraction `a / x ^ m`.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
@@ -160,6 +162,11 @@ recovers the unit the inverse is taken at. The proof is written here directly fr
 `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
+`IsLocalization.Away.map_mem_subsemiring` generalizes the step of the fixed-ratio argument in
+`src/Lib/PadicHodge/Crystalline/FixedRatios.lean` of the community Riemann Hypothesis repository at
+`bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC) that places the `p`-adic scalars in the
+chart ring. The proof here is direct from `IsLocalization.Away.eq_mul_invSelf_pow_iff`.
+
 ## References
 
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
@@ -178,26 +185,6 @@ theorem Subalgebra.isSMulRegular_natCast_localizationAway (p : ℕ) {A : Type*} 
     rw [← Subalgebra.val_apply, map_natCast]
     simpa only [map_natCast] using
       IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A)) (p : A)
-
-namespace IsLocalization.Away
-
-/-- The image of a localization at one element lies in a subsemiring if the subsemiring
-contains the images of the original ring and the inverse of the localized element. -/
-theorem map_mem_subsemiring {R S P : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring P]
-    [Algebra R S] (x : R) [IsLocalization.Away x S] (g : S →+* P)
-    (hx : IsUnit (g (algebraMap R S x))) (T : Subsemiring P)
-    (hT : ∀ a, g (algebraMap R S a) ∈ T) (hinv : (↑hx.unit⁻¹ : P) ∈ T) (z : S) :
-    g z ∈ T := by
-  obtain ⟨n, a, ha⟩ := IsLocalization.Away.surj x z
-  have he : g z * g (algebraMap R S x) ^ n = g (algebraMap R S a) := by
-    simpa only [map_mul, map_pow] using congrArg g ha
-  have hz : g z = g (algebraMap R S a) * (↑hx.unit⁻¹ : P) ^ n := by
-    apply (hx.pow n).mul_right_cancel
-    rw [he, mul_assoc, ← mul_pow, mul_comm (↑hx.unit⁻¹ : P), hx.mul_val_inv, one_pow, mul_one]
-  rw [hz]
-  exact T.mul_mem (hT a) (T.pow_mem hinv n)
-
-end IsLocalization.Away
 
 namespace TauCeti.Localization
 
@@ -592,6 +579,15 @@ theorem eq_mul_invSelf_pow_iff {R S : Type*} [CommSemiring R] [CommSemiring S] [
   constructor <;> rintro rfl
   · rw [mul_assoc, ← mul_pow, mul_comm (invSelf x), mul_invSelf, one_pow, mul_one]
   · rw [mul_assoc, ← mul_pow, mul_invSelf, one_pow, mul_one]
+
+/-- A ring homomorphism out of a localization away from `x` takes values in a subsemiring as soon
+as that subsemiring contains the images of the original ring and of `1/x`. -/
+theorem map_mem_subsemiring {R S P : Type*} [CommSemiring R] [CommSemiring S] [NonAssocSemiring P]
+    [Algebra R S] (x : R) [IsLocalization.Away x S] (g : S →+* P) (T : Subsemiring P)
+    (hT : ∀ a, g (algebraMap R S a) ∈ T) (hinv : g (invSelf x) ∈ T) (z : S) : g z ∈ T := by
+  obtain ⟨n, a, ha⟩ := surj x z
+  rw [← Subsemiring.mem_comap, eq_mul_invSelf_pow_iff.mpr ha]
+  exact mul_mem (Subsemiring.mem_comap.mpr (hT a)) (pow_mem (Subsemiring.mem_comap.mpr hinv) n)
 
 /-- Every element of a localization away from `x` is a fraction `a / x ^ m`. -/
 theorem exists_mk'_pow_eq {A S : Type*} [CommSemiring A] [CommSemiring S] [Algebra A S]
