@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Ring.Ultra
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
+public import TauCeti.Topology.Algebra.ApproximatingMonoid
 
 /-!
 # Coefficient pairs of Hecke polynomials in approximating monoids
@@ -17,8 +18,13 @@ normed field) that does not increase sup norms and has `f` and the `y k` as eige
 `TauCeti.exists_isApproximating_of_mem_closure_span`. If one such operator acts on `f` and the
 `y k` by `b * j (t i)` and `b * j (t' k i)`, for a ring homomorphism `j : R →+* K`, then `N`
 contains the pair of `b` times the images under `j` of the coefficients of degree `n - i` of the
-Hecke polynomials `TauCeti.glnHeckePolynomial` of `t` and of the `t' k`: the operator is rescaled
-by `(-1) ^ i q ^ (i choose 2)`, of norm at most `1`.
+Hecke polynomials `TauCeti.glnHeckePolynomial n q` of `t` and of the `t' k`, for every natural
+number `q`.
+
+Such pairs are what is needed to pass from Galois representations of the eigenforms `y k` to one of
+their limit `f`. For `b = -1` they are the pairs of negated coefficients that
+`TauCeti.ContinuousRep.exists_isAttached_of_isApproximating` requires in `N` to attach a Galois
+representation to the Hecke polynomials of `f`.
 
 ## Main results
 
@@ -45,11 +51,12 @@ namespace TauCeti
 variable {K : Type*} [NormedField K] [IsUltrametricDist K] {R : Type*} [Ring R]
   {Z I : Type*} {n : ℕ}
 
-/-- **Coefficient pairs of Hecke polynomials.** Let `N` contain the eigenvalue pairs of every
-operator that does not increase sup norms and has `f` and the `y k` as eigenvectors. If an
-operator `T₀` that does not increase sup norms acts on `f` and on the `y k` by `b * j (t i)` and
-`b * j (t' k i)`, then `N` contains the pair of `b` times the images under `j` of the coefficients
-of degree `n - i` of the Hecke polynomials of `t` and of the `t' k`. -/
+/-- **Coefficient pairs of Hecke polynomials.** Let `K` be an ultrametric normed field and let `N`
+contain the eigenvalue pairs of every operator on functions `Z → K` that does not increase sup
+norms and has `f` and the `y k` as eigenvectors. If an operator `T₀` that does not increase sup
+norms acts on `f` and on the `y k` by `b * j (t i)` and `b * j (t' k i)`, then for every natural
+number `q` the set `N` contains the pair of `b` times the images under `j` of the coefficients of
+degree `n - i` of the Hecke polynomials `glnHeckePolynomial n q` of `t` and of the `t' k`. -/
 theorem coeff_glnHeckePolynomial_pair_mem (j : R →+* K) {f : Z → K} {y : I → Z → K}
     {N : Set (K × (I → K))}
     (hN : ∀ (T : (Z → K) →ₗ[K] Z → K) (t : K) (φ : I → K),
@@ -67,13 +74,7 @@ theorem coeff_glnHeckePolynomial_pair_mem (j : R →+* K) {f : Z → K} {y : I �
     exact pow_le_one₀ (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one K q)
   have hj (s : R) : j ((-1) ^ (i : ℕ) * (q : R) ^ (i : ℕ).choose 2 * s) = c * j s := by
     simp [hc]
-  simp only [coeff_glnHeckePolynomial, hj]
-  refine hN (c • T₀) _ _ (fun h C hC x ↦ ?_) ?_ fun k ↦ ?_
-  · rw [LinearMap.smul_apply, Pi.smul_apply, smul_eq_mul, norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) hc_le).trans (hT₀ h C hC x)
-  · rw [LinearMap.smul_apply, hf, smul_smul]
-    ring_nf
-  · rw [LinearMap.smul_apply, hy k, smul_smul]
-    ring_nf
+  simpa only [coeff_glnHeckePolynomial, hj, Prod.smul_mk, Pi.smul_def, smul_eq_mul,
+    mul_left_comm c b] using smul_pair_mem_of_norm_le_one hN hT₀ hf hy hc_le
 
 end TauCeti
