@@ -121,7 +121,9 @@ theorem _root_.Filter.Tendsto.inverseLaplace_sub_eq_fourier {Q F : ℂ → ℂ} 
     (hQF : Integrable fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) :
     q t - f t = (2 * π : ℂ)⁻¹ * Real.exp (c * t) *
       𝓕 (fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) ((2 * π)⁻¹ • -t) := by
-  rw [hF.sub_eq_integral_of_tendsto_inverseLaplace hQF hq hf, integral_bromwich_eq_fourier,
+  have h := integral_bromwich_eq_fourier (c := c) (fun y : ℝ ↦ Q (c + y * I) - F (c + y * I)) t
+  simp only [smul_eq_mul] at h
+  rw [hF.sub_eq_integral_of_tendsto_inverseLaplace hQF hq hf, h,
     ← mul_assoc, ofReal_exp, ofReal_mul, smul_eq_mul, mul_neg]
 
 /-- If `y ↦ G(c + iy)` is not locally integrable, then, for every `t`, the truncated Bromwich
