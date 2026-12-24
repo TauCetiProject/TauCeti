@@ -161,7 +161,7 @@ noncomputable def toSchemeHopfIdealLocus :
 
 /-- `CategoryTheory.Over.toSchemeHopfIdealLocus`, followed by the inclusion of the Hopf-ideal
 locus, is the projection to `G(k, Γ(π_* 𝒪_G, U))` followed by the isomorphism of Grassmannians. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toSchemeHopfIdealLocus_subschemeι :
     G.toSchemeHopfIdealLocus k U ≫ subschemeι _ = pullback.snd _ _ ≫
       (schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)).hom :=
@@ -187,7 +187,7 @@ noncomputable def toComapGrassmannianUniversalIdeal :
 
 /-- `CategoryTheory.Over.toComapGrassmannianUniversalIdeal` lifts
 `CategoryTheory.Over.grassmannianHopfIdealLocusFamilyι`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toComapGrassmannianUniversalIdeal_subschemeMap :
     G.toComapGrassmannianUniversalIdeal k U ≫ subschemeMap _ _ (pullback.fst _ _)
         (le_map_comap _ _) =
@@ -196,7 +196,7 @@ theorem toComapGrassmannianUniversalIdeal_subschemeMap :
 
 /-- `CategoryTheory.Over.toComapGrassmannianUniversalIdeal` lies over the projection of `L_U` to
 `G(k, Γ(π_* 𝒪_G, U))`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toComapGrassmannianUniversalIdeal_subschemeι_snd :
     G.toComapGrassmannianUniversalIdeal k U ≫ subschemeι _ ≫ pullback.snd _ _ =
       pullback.snd _ _ ≫ pullback.snd _ _ :=
@@ -233,7 +233,7 @@ noncomputable def toSchemeHopfIdealLocusFamily :
 `CategoryTheory.Over.toComapGrassmannianUniversalIdeal` and
 `Module.Grassmannian.schemeHopfIdealLocusFamilyι` into the universal quotient closed subschemes,
 through the chart map `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackChartHom`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyι :
     G.toSchemeHopfIdealLocusFamily k U ≫ schemeHopfIdealLocusFamilyι _ _ k =
       G.toComapGrassmannianUniversalIdeal k U ≫
@@ -249,7 +249,7 @@ theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyι :
 
 /-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamily` lies over
 `CategoryTheory.Over.toSchemeHopfIdealLocus`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyHom :
     G.toSchemeHopfIdealLocusFamily k U ≫ schemeHopfIdealLocusFamilyHom _ _ k =
       pullback.snd _ _ ≫ G.toSchemeHopfIdealLocus k U :=
