@@ -56,14 +56,12 @@ public section
 open Filter MeasureTheory ProbabilityTheory Set TauCeti
 open scoped ContDiff Topology
 
-namespace StrongConvexOn
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {κ : ℝ} {V : E → ℝ}
 
 /-- For a differentiable `f` whose derivative is bounded by `L` and varies by less than `η` at
 distance less than `δ`, and for small `t`, the increment `t (f x - f y)` is at most a term of order
 `t²` in the derivative at the midpoint, up to `κ / 4 ‖x - y‖²`. -/
-private theorem mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf : Differentiable ℝ f)
+private theorem Differentiable.mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf : Differentiable ℝ f)
     {L η δ κ t : ℝ} (hκ : 0 < κ) (ht : 0 ≤ t)
     (hL : ∀ x, ‖fderiv ℝ f x‖ ≤ L)
     (hδ : ∀ x y, dist x y < δ → dist (fderiv ℝ f x) (fderiv ℝ f y) < η)
@@ -107,7 +105,11 @@ private theorem mul_sub_le_of_dist_fderiv_lt {f : E → ℝ} (hf : Differentiabl
     have h₃ : 0 ≤ t ^ 2 * ((‖fderiv ℝ f m‖ + η) ^ 2 / κ) := by positivity
     linarith
 
-variable [MeasurableSpace E] [BorelSpace E]
+namespace StrongConvexOn
+
+section OpensMeasurableSpace
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E]
 
 /-- The Poincaré inequality for a smooth function with compact support, with `‖∇f‖` enlarged by a
 positive constant `η`. -/
@@ -144,7 +146,7 @@ private theorem variance_le_integral_norm_fderiv_add_sq {ν : Measure E}
     have hhalf : (1 - 1 / 2 : ℝ) = 1 / 2 := by norm_num
     have hPL := hV.integral_exp_rpow_mul_integral_exp_rpow_le hν (by norm_num) (by norm_num) hs
       (u := fun x ↦ t * f x) (v := fun x ↦ -t * f x) (hexpint hGc hGB (t ^ 2)) fun x _ y _ ↦ by
-        have hxy := mul_sub_le_of_dist_fderiv_lt (hf.differentiable (by simp)) hκ
+        have hxy := (hf.differentiable (by simp)).mul_sub_le_of_dist_fderiv_lt hκ
           (mem_Ioi.1 ht₀).le hL (fun x y ↦ @hδ x y) ht.le x y
         have hmid : (1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y = midpoint ℝ x y := by
           rw [midpoint_eq_smul_add, smul_add, invOf_eq_inv, one_div]
@@ -200,12 +202,14 @@ theorem poincareInequality_tilted {ν : Measure E} (hV : StrongConvexOn s κ V) 
   filter_upwards [self_mem_nhdsWithin] with η hη
     using variance_le_integral_norm_fderiv_add_sq hV hκ hν hs hf hc hη
 
+end OpensMeasurableSpace
+
 /-- **The Poincaré inequality for a strongly convex potential on a convex set.** If `V` is
 `κ`-strongly convex on `s` with `κ > 0`, then the probability measure on `s` with density
 proportional to `exp (-V)` satisfies the Poincaré inequality with constant `κ⁻¹`. When `s` is null
 this measure is zero. -/
-theorem poincareInequality_tilted_restrict (hV : StrongConvexOn s κ V) (hκ : 0 < κ)
-    (ρ : Measure E) [ρ.IsAddHaarMeasure] :
+theorem poincareInequality_tilted_restrict [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (hV : StrongConvexOn s κ V) (hκ : 0 < κ) (ρ : Measure E) [ρ.IsAddHaarMeasure] :
     ((ρ.restrict s).tilted fun x ↦ -V x).PoincareInequality κ⁻¹ := by
   -- A convex set differs from its interior by a null set.
   have hs : (interior s : Set E) =ᵐ[ρ] s :=
