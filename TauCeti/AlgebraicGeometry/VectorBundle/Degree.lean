@@ -18,7 +18,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FreeSubsheaf
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.VectorBundle
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
 import TauCeti.AlgebraicGeometry.VectorBundle.DimensionOne
-import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.DimensionOne
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
@@ -807,7 +809,10 @@ theorem eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis
     eulerCharBelow k X (E.obj.obj ⊗ M) 2 =
       m * vectorBundleDegree k E + r * eulerCharBelow k X M 2 := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  obtain ⟨G, _, ψ₁, ψ₂, h⟩ := M.exists_roof_free_of_basis hD b
+  have hroof := M.exists_roof_free_of_basis hD b
+  rw [show SheafOfModules.free (R := X.ringCatSheaf) (ULift.{u} (Fin m)) = (free X m).obj.obj by
+    rw [free_obj, FiniteLocallyFreeSheaf.free_obj]] at hroof
+  obtain ⟨G, _, ψ₁, ψ₂, h⟩ := hroof
   -- `χ(E ⊗ M) - r · χ(M) = χ(E ⊗ 𝒪_X^m) - r · χ(𝒪_X^m)`, both being `χ(E ⊗ G) - r · χ(G)`.
   have e₁ := eulerCharBelow_tensor_sub_mul_eq_of_finite k E ψ₁
     (hfin.subset fun x hx hxD ↦ hx (h x hxD).1) 0
