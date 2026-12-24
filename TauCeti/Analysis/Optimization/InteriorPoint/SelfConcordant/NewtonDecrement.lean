@@ -166,6 +166,7 @@ variable {f : E → ℝ} {x : E}
 
 /-- If the Hessian is nonnegative on the diagonal, the square of the dual local norm is
 `s[D²f(x)⁻¹ s]`. -/
+@[simp]
 theorem sq_dualLocalNorm (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
     dualLocalNorm f x s ^ 2 = s ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
   rw [dualLocalNorm_def, Real.sq_sqrt]
@@ -210,7 +211,7 @@ theorem dualLocalNorm_eq_zero_iff (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fder
 theorem abs_apply_le_dualLocalNorm_mul_localNorm
     (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (hsymm : IsSymmSndFDerivAt ℝ f x)
     (s : E →L[ℝ] ℝ) (v : E) : |s v| ≤ dualLocalNorm f x s * localNorm f x v := by
-  have hnn := fderiv_fderiv_self_nonneg_of_pos hpd
+  have hnn := ContinuousLinearMap.apply_self_nonneg_of_pos hpd
   set w := (fderiv ℝ (fderiv ℝ f) x).inverse s
   have hsv : s v = fderiv ℝ (fderiv ℝ f) x w v := by
     rw [(ContinuousLinearMap.isInvertible_of_pos hpd).self_apply_inverse]
@@ -236,8 +237,9 @@ theorem isGreatest_dualLocalNorm (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderi
     refine ⟨(dualLocalNorm f x s)⁻¹ • (fderiv ℝ (fderiv ℝ f) x).inverse s, ?_, ?_⟩
     · rw [Set.mem_ofPred_eq, localNorm_smul, ← dualLocalNorm_eq_localNorm,
         abs_of_pos (inv_pos.2 hd), inv_mul_cancel₀ hd.ne']
-    · rw [map_smul, smul_eq_mul, ← sq_dualLocalNorm (fderiv_fderiv_self_nonneg_of_pos hpd), sq,
-        ← mul_assoc, inv_mul_cancel₀ hd.ne', one_mul]
+    · rw [map_smul, smul_eq_mul,
+        ← sq_dualLocalNorm (ContinuousLinearMap.apply_self_nonneg_of_pos hpd), sq, ← mul_assoc,
+        inv_mul_cancel₀ hd.ne', one_mul]
   · rintro _ ⟨v, hv, rfl⟩
     calc s v ≤ |s v| := le_abs_self _
       _ ≤ dualLocalNorm f x s * localNorm f x v :=

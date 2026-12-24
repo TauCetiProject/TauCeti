@@ -75,6 +75,8 @@ use.
   continuous family of bilinear forms at a point holds on a neighbourhood of the point.
 * `ContinuousLinearMap.isInvertible_of_pos`: in finite dimensions, a map into the dual that is
   positive on nonzero diagonal vectors is invertible.
+* `ContinuousLinearMap.apply_self_nonneg_of_pos`: such a map is nonnegative on the whole
+  diagonal.
 * `ContinuousLinearMap.surjective_of_pullback_pos`: a continuous linear map between real
   spaces of equal finite dimension is surjective if the pulled-back form has strictly positive
   diagonal values on all nonzero vectors.
@@ -394,6 +396,16 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_pos
   ContinuousLinearMap.isInvertible_of_separatingLeft fun v hv ↦ by
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
+
+/-- A continuous linear map into the dual that is positive on nonzero diagonal vectors is
+nonnegative on the whole diagonal. -/
+theorem _root_.ContinuousLinearMap.apply_self_nonneg_of_pos
+    {𝕜 E : Type*} [NormedField 𝕜] [Preorder 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [Module 𝕜 E] {L : E →L[𝕜] E →L[𝕜] 𝕜} (hpos : ∀ v, v ≠ 0 → 0 < L v v) (v : E) :
+    0 ≤ L v v := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  · exact (hpos v hv).le
 
 /-- A positive quadratic lower bound makes a continuous bilinear form invertible
 as a map into the dual of a finite-dimensional real normed space. -/
