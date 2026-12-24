@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.RingTheory.MvPolynomial.Jacobian.Basic
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.LinearAlgebra.Matrix.ConfluentVandermonde
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 
 /-!
@@ -75,42 +76,29 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The Jacobian matrix of `e_1, …, e_n` is the lower unitriangular matrix `(e_{k-r})_{k,r}`
-times the transposed Vandermonde matrix of `-X`. -/
-private theorem pderiv_esymm_succ_matrix_eq_mul (n : ℕ) :
-    (Matrix.of fun k i : Fin n ↦ pderiv i (esymm (Fin n) R (k + 1))) =
-      (Matrix.of fun k r : Fin n ↦ if r ≤ k then esymm (Fin n) R (k - r) else 0) *
-        (Matrix.vandermonde fun i ↦ -X i).transpose := by
-  ext k i : 1
-  rw [Matrix.of_apply, pderiv_esymm_succ_eq_sum, Matrix.mul_apply]
-  simp only [Matrix.of_apply, Matrix.transpose_apply, Matrix.vandermonde_apply, ite_mul,
-    zero_mul, Fin.le_def]
-  rw [Fin.sum_univ_eq_sum_range
-    (fun r ↦ if r ≤ (k : ℕ) then esymm (Fin n) R (k - r) * (-X i) ^ r else 0) n,
-    ← sum_filter]
-  have hfilter : (range n).filter (· ≤ (k : ℕ)) = range (k + 1) := by
-    ext r
-    simp only [mem_filter, mem_range]
-    omega
-  rw [hfilter]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [neg_pow]
-  ring
-
 /-- **The Jacobian of the elementary symmetric polynomials**: the Jacobian determinant
 `det (∂e_{k+1}/∂X_i)_{k,i}` of `e_1, …, e_n` in `n` variables is the Vandermonde product
 `∏_{i < j} (X_i - X_j)`. -/
 @[simp]
 theorem jacobian_esymm_succ (n : ℕ) :
     jacobian (fun k : Fin n ↦ esymm (Fin n) R (k + 1)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
-  have hL : (Matrix.of fun k r : Fin n ↦
-      if r ≤ k then esymm (Fin n) R (k - r) else 0).IsLowerTriangular := by
-    intro k r hkr
-    simp [not_le.mpr (OrderDual.toDual_lt_toDual.mp hkr)]
-  rw [jacobian_eq_det, pderiv_esymm_succ_matrix_eq_mul, Matrix.det_mul, Matrix.det_transpose,
-    Matrix.det_vandermonde, Matrix.det_of_isLowerTriangular _ hL]
-  simp only [Matrix.of_apply, le_refl, ite_true, Nat.sub_self, esymm_zero, prod_const_one, one_mul,
-    neg_sub_neg]
+  set p : Fin n → Polynomial (MvPolynomial (Fin n) R) := fun k ↦
+    ∑ r ∈ range (k + 1), Polynomial.C (esymm (Fin n) R (k - r)) * Polynomial.X ^ r
+  have hdeg (k : Fin n) : (p k).natDegree ≤ k :=
+    Polynomial.natDegree_sum_le_of_forall_le _ _ fun r hr ↦
+      (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.mp (mem_range.mp hr))
+  have hJ : (Matrix.of fun k i : Fin n ↦ pderiv i (esymm (Fin n) R (k + 1))) =
+      (Matrix.of fun i k : Fin n ↦ (p k).eval (-X i)).transpose := by
+    ext k i : 1
+    rw [Matrix.transpose_apply, Matrix.of_apply, Matrix.of_apply, pderiv_esymm_succ_eq_sum]
+    simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_pow, Polynomial.eval_X]
+    exact sum_congr rfl fun r _ ↦ by ring
+  rw [jacobian_eq_det, hJ, Matrix.det_transpose,
+    Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde_mul_prod_coeff _ p hdeg,
+    Matrix.det_vandermonde]
+  simp only [neg_sub_neg]
+  simp [p]
 
 /-- **The Jacobian determinant of the elementary symmetric functions at a point**: at
 `x : Fin n → R`, the determinant of the Jacobian matrix `(∂e_{k+1}/∂X_i (x))_{k,i}` of
@@ -142,12 +130,12 @@ theorem mulVec_bijective_jacobiMatrixAt_esymm_succ_iff {x : Fin n → R} :
     (jacobiMatrixAt (fun k : Fin n ↦ esymm (Fin n) R (k + 1)) x)
   rw [Matrix.toLin_eq_toLin', Matrix.toLin'_apply', Matrix.coe_mulVecLin] at h
   rw [h, det_jacobiMatrixAt_esymm_succ]
-  simp only [IsUnit.prod_iff, mem_univ, mem_Ioi, true_implies]
-  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ h hij.ne⟩
-  rcases lt_or_gt_of_ne hij with hlt | hlt
-  · exact h i j hlt
-  · rw [← neg_sub, IsUnit.neg_iff]
-    exact h j i hlt
+  have hv : ∏ i : Fin n, ∏ j ∈ Ioi i, (x i - x j) =
+      (Matrix.confluentVandermonde (fun i ↦ -x i) fun _ ↦ 1).det := by
+    simp only [Matrix.det_confluentVandermonde_one, neg_sub_neg]
+  rw [hv, Matrix.isUnit_det_confluentVandermonde_iff]
+  simp only [ne_eq, one_ne_zero, not_false_eq_true, forall_const, neg_sub_neg, Pairwise]
+  exact forall₂_congr fun _ _ ↦ imp_congr_right fun _ ↦ IsUnit.sub_iff
 
 /-- **Regular points of `(e_1, …, e_n)`**: over a field, the differential of `(e_1, …, e_n)` at `x`
 is bijective exactly when the coordinates of `x` are pairwise distinct. -/
