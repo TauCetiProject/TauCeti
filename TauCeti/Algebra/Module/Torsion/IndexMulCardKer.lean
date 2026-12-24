@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.IndexNSmul
 public import TauCeti.Algebra.Module.Torsion.TateModule.PadicQuotient
 public import TauCeti.GroupTheory.Index.IndexMulCardKer
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Int
 
 /-!
@@ -48,8 +47,8 @@ theorem indexMulCardKer_nsmul (M D : Type*) [AddCommGroup M] [Module.Free ℤ M]
 
 /-- **`Q` of multiplication by a prime `p`** on a free finite `ℤ`-module `M` and on
 `(ℚ_p ⧸ ℤ_p) ^ ι` is `p ^ (rank M + #ι)`. -/
-theorem indexMulCardKer_nsmul_padicQuotient (p : ℕ) [Fact p.Prime] (M ι : Type*) [AddCommGroup M]
-    [Module.Free ℤ M] [Module.Finite ℤ M] [Finite ι] :
+theorem indexMulCardKer_nsmul_padicQuotient (M ι : Type*) [AddCommGroup M] [Module.Free ℤ M]
+    [Module.Finite ℤ M] [Finite ι] (p : ℕ) [Fact p.Prime] :
     (nsmulAddMonoidHom (α := M) p).indexMulCardKer
       (nsmulAddMonoidHom (α := ι → ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) p) =
       p ^ (Module.finrank ℤ M + Nat.card ι) := by
