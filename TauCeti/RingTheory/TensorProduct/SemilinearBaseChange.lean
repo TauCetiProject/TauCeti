@@ -20,6 +20,10 @@ It is Mathlib's `IsBaseChange` for the algebra structure on `S` given by `σ`. S
 homomorphism allows `S = R` with `σ` an endomorphism, such as the Frobenius, where the algebra
 structure given by `σ` must not compete with the standard one.
 
+For bundled modules in a common universe, `ModuleCat.extendScalarsHomEquivSemilinearMap` linearizes
+semilinear maps through the extension-restriction adjunction. Here the modules are unbundled, lie in
+arbitrary universes, and `N` is any module satisfying the universal property.
+
 ## Main definitions
 
 * `LinearMap.IsSemilinearBaseChange`: the linearization of `f` is an isomorphism.
