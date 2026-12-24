@@ -15,6 +15,9 @@ For a finite exponent, multiplying a function by a measurable scalar coefficient
 is equivalent in Lᵖ seminorm to weighting the measure by the coefficient's extended norm
 to that exponent. This permits approximation in weighted spaces without dividing
 by a coefficient, including on its zero set.
+
+For `p = 1`, the seminorm for the image by a map `g` of a measure with density `w` is the integral
+`∫⁻ x, w x * ‖f (g x)‖ₑ ∂μ` (`MeasureTheory.eLpNorm_one_map_withDensity`).
 -/
 
 public section
@@ -46,5 +49,14 @@ theorem eLpNorm_smul_eq_eLpNorm_withDensity {w : α → 𝕜} {f : α → ε}
   apply lintegral_congr
   intro x
   simp [eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg]
+
+/-- The `L¹` seminorm of `f` for the image by `g` of the measure with density `w` is the integral of
+`w * ‖f ∘ g‖ₑ`. -/
+theorem eLpNorm_one_map_withDensity {β : Type*} [MeasurableSpace β] {w : α → ℝ≥0∞} {g : α → β}
+    {f : β → ε} (hw : AEMeasurable w μ) (hg : AEMeasurable g (μ.withDensity w))
+    (hf : AEStronglyMeasurable f ((μ.withDensity w).map g)) :
+    eLpNorm f 1 ((μ.withDensity w).map g) = ∫⁻ x, w x * ‖f (g x)‖ₑ ∂μ := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf, lintegral_map' hf.eNorm hg]
+  exact lintegral_withDensity_eq_lintegral_mul₀' hw (hf.comp_aemeasurable hg).eNorm
 
 end MeasureTheory
