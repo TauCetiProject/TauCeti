@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.Basic
 public import Mathlib.Combinatorics.Quiver.Cast
-public import Mathlib.Combinatorics.Quiver.ReflQuiver
+import Mathlib.Combinatorics.Quiver.ReflQuiver
 
 /-!
 # Strict double categories
