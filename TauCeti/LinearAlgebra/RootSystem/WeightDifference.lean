@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Roots which are differences of two weights

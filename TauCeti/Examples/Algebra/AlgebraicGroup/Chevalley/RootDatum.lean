@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Character
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.DirectSum
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Standard
+public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.Basic
 public import TauCeti.Examples.Algebra.Lie.Kostant.GeneralLinearTwo
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 import TauCeti.Data.Fin.DistinctPairs.Two
@@ -140,43 +141,35 @@ section TypeAOne
 noncomputable def typeAOneRoots : Fin 2 ≃ Fin (1 * (1 + 1)) :=
   finTwoDistinctPairsEquiv.trans (typeAIndexEquiv 1)
 
-/-- The fundamental weight `ϖ` of type `A₁` and its negative. -/
-@[expose] def typeAOneWeight : Fin 2 → Fin 1 → ℤ := ![1, -1]
-
 theorem typeAOne_root_apply (k : Fin 1) :
     (typeASimplyConnectedRootDatum 1).root (typeAOneRoots 0) k = 2 := by
   rw [Subsingleton.elim k 0]
   exact (root_typeAIndexEquiv _ _).trans (by simp)
 
 theorem typeAOne_root : (typeASimplyConnectedRootDatum 1).root (typeAOneRoots 0) =
-    typeAOneWeight 0 - typeAOneWeight 1 := by
+    SlStd.weight 1 0 - SlStd.weight 1 1 := by
   ext k
-  rw [typeAOne_root_apply]
-  simp [typeAOneWeight]
+  rw [typeAOne_root_apply, Subsingleton.elim k 0]
+  simp
 
-theorem typeAOne_coroot : (typeASimplyConnectedRootDatum 1).toLinearMap (typeAOneWeight 0)
+theorem typeAOne_coroot : (typeASimplyConnectedRootDatum 1).toLinearMap (SlStd.weight 1 0)
     ((typeASimplyConnectedRootDatum 1).coroot (typeAOneRoots 0)) = 1 := by
   have h : (typeASimplyConnectedRootDatum 1).coroot (typeAOneRoots 0) 0 = 1 :=
     (coroot_typeAIndexEquiv _ _).trans (by simp)
-  simp [h, typeAOneWeight, dotProduct]
+  simp [h, dotProduct]
 
 variable (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants)
 
-/-- The standard module `ℚ²` of the simply connected datum of type `A₁`, with the lattice `ℤ²`. -/
+/-- The standard module `ℚ²` of the simply connected datum of type `A₁`, with the lattice `ℤ²`. Its
+weights are the fundamental weight and its negative. -/
 noncomputable abbrev typeAOneStandard : Realization c (Pi.basisFun ℤ (Fin 1)) :=
-  c.standardRealization typeAOneRoots typeAOneWeight typeAOne_root typeAOne_coroot _
+  c.standardRealization typeAOneRoots (SlStd.weight 1) typeAOne_root typeAOne_coroot _
 
 /-- The weights of the standard module generate the character lattice of the simply connected datum
 of type `A₁`. -/
 theorem weightLattice_typeAOneStandard : (typeAOneStandard c).weightLattice = ⊤ := by
-  rw [weightLattice_standardRealization, eq_top_iff]
-  rintro x -
-  have hx : x = x 0 • typeAOneWeight 0 := by
-    ext k
-    fin_cases k
-    simp [typeAOneWeight]
-  rw [hx]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
+  rw [weightLattice_standardRealization]
+  exact SlStd.span_range_weight_eq_top 1
 
 -- `t * x_α(u) * t⁻¹ = x_α(t² u)`.
 example (A : Type) [CommRing A] (t : Fin 1 → Aˣ) (u : A) :

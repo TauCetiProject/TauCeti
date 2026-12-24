@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Coordinates
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Realizations of a root datum on a lattice with a weight basis
@@ -183,10 +184,8 @@ variable {D}
 
 /-- If the weights generate `X`, then they span `ℚ ⊗ X`. -/
 theorem span_tmul_weight_eq_top (hD : D.weightLattice = ⊤) :
-    Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤ := by
-  have h := Submodule.baseChange_span (R := ℤ) ℚ (Set.range D.weight)
-  rw [← weightLattice_def, hD, Submodule.baseChange_top, ← Set.range_comp] at h
-  exact h.symm
+    Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤ :=
+  TauCeti.span_one_tmul_eq_top (D.weightLattice_def.symm.trans hD)
 
 /-- If the weights span `ℚ ⊗ X`, then every nonzero cocharacter has a nonzero pairing with one of
 them. -/

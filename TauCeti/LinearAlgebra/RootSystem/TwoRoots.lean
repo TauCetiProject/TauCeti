@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Defs
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Root pairings with exactly two roots
@@ -24,6 +23,8 @@ All results assume that `R` is a domain with `2 ≠ 0`.
 
 * `RootPairing.root_one_of_equiv_fin_two`, `RootPairing.coroot_one_of_equiv_fin_two`: the second
   root and coroot are the negatives of the first.
+* `RootPairing.eq_or_eq_reflectionPerm_of_equiv_fin_two`: every root is a given root or its
+  opposite.
 * `RootPairing.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two`: every
   root is one of the two, and pairs with the first coroot to `2` or to `-2`.
 * `RootPairing.root_ne_root_add_root_of_equiv_fin_two`: no root is a sum of two roots, if `3 ≠ 0`.
@@ -46,6 +47,15 @@ theorem root_one_of_equiv_fin_two : P.root (s 1) = -P.root (s 0) := by
 negative of the first. -/
 theorem coroot_one_of_equiv_fin_two : P.coroot (s 1) = -P.coroot (s 0) :=
   P.flip.root_one_of_equiv_fin_two s
+
+include s in
+/-- Over a domain with `2 ≠ 0`, if there are exactly two roots, then every root is a given root `i`
+or the opposite of `i`. -/
+theorem eq_or_eq_reflectionPerm_of_equiv_fin_two (i j : ι) : j = i ∨ j = P.reflectionPerm i i := by
+  have : Finite ι := .of_equiv _ s
+  let _ := P.indexNeg
+  exact Finite.eq_or_eq_of_card_le_two (by rw [Nat.card_congr s.symm, Nat.card_fin])
+    (P.ne_neg i) j
 
 /-- Over a domain with `2 ≠ 0`, if there are exactly two roots, then every root is the first, which
 pairs with its coroot to `2`, or the second, which pairs with the coroot of the first to `-2`. -/

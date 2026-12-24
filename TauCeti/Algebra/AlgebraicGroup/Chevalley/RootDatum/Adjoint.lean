@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.OfBasis
 import TauCeti.Algebra.Lie.RestrictScalars
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
-import TauCeti.LinearAlgebra.RootSystem.Basic
 import TauCeti.LinearAlgebra.RootSystem.TwoRoots
 
 /-!
@@ -113,18 +112,7 @@ private theorem exists_root_lie_root_lie (i : ι) (x : ChevalleyLieAlgebra c)
       (2 : ℤ) • n • ChevalleyLieAlgebra.root c i := by
   obtain ⟨y, rfl⟩ | ⟨j, rfl⟩ := hx
   · exact ⟨0, by simp⟩
-  · have hj : j = i ∨ j = P.reflectionPerm i i := by
-      have h0 := P.eq_reflectionPerm_self_of_equiv_fin_two s
-      obtain ⟨a, rfl⟩ := s.surjective i
-      obtain ⟨b, rfl⟩ := s.surjective j
-      fin_cases a <;> fin_cases b
-      · exact .inl rfl
-      · exact .inr (P.root.injective
-          (by rw [P.root_reflectionPerm, P.reflection_apply_self]
-              exact P.root_one_of_equiv_fin_two s))
-      · exact .inr h0
-      · exact .inl rfl
-    rcases hj with rfl | rfl
+  · rcases P.eq_or_eq_reflectionPerm_of_equiv_fin_two s i j with rfl | rfl
     · exact ⟨0, by rw [lie_self, lie_zero, zero_smul, smul_zero]⟩
     · refine ⟨-1, ?_⟩
       rw [ChevalleyLieAlgebra.root_lie_root_reflectionPerm, ChevalleyLieAlgebra.root_lie_cartan,
@@ -178,17 +166,20 @@ theorem adjointRealization_representation_ι (x : ChevalleyLieAlgebra c) :
 
 /-- The basis of the adjoint module consists of the Cartan vectors of `bY` and the two root
 vectors. -/
+@[simp]
 theorem coe_adjointRealization_basis (a : Fin (r + 2)) :
     ((c.adjointRealization s bY).basis a : (c.adjointRealization s bY).carrier) =
       c.adjointBasis s bY a :=
   Realization.coe_ofBasis_basis ..
 
 /-- The weights of the adjoint module are zero on the Cartan vectors, and the two roots. -/
+@[simp]
 theorem weight_adjointRealization (a : Fin (r + 2)) :
     (c.adjointRealization s bY).weight a = Fin.append (0 : Fin r → X) (P.root ∘ s) a :=
   Realization.ofBasis_weight ..
 
 /-- The weight lattice of the adjoint module is the root lattice. -/
+@[simp]
 theorem weightLattice_adjointRealization :
     (c.adjointRealization s bY).weightLattice = Submodule.span ℤ (Set.range P.root) := by
   refine (Realization.weightLattice_ofBasis ..).trans ?_
