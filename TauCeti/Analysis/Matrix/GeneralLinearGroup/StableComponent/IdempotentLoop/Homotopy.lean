@@ -12,7 +12,7 @@ import TauCeti.Analysis.Fourier.AddCircle.VectorValued
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Circle
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.FiniteDimensional
-import TauCeti.LinearAlgebra.Matrix.CompanionPencil
+import TauCeti.LinearAlgebra.Matrix.Companion.Pencil
 import TauCeti.Topology.Algebra.Ring.Idempotent
 
 /-!
