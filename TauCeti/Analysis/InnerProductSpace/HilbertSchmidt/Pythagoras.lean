@@ -25,6 +25,10 @@ For an operator of finite energy, the splitting by an orthogonal projection `p` 
 Pythagoras for the norm, `‖T‖_HS² = ‖p T‖_HS² + ‖(1 - p) T‖_HS²`. Applied to `p` and to the
 pieces `(1 - p) T` and `p (1 - q) T` of `(1 - p q) T`, it bounds the energy removed by `p q`:
 `‖(1 - p q) T‖_HS² ≤ ‖(1 - p) T‖_HS² + ‖(1 - q) T‖_HS²` for every operator `q` on the target.
+On the source side, composing with the projection onto the line through a vector `s` leaves
+Hilbert–Schmidt norm `‖T s‖ / ‖s‖`, so discarding that line lowers the squared norm by
+`(‖T s‖ / ‖s‖)²` (`sq_hilbertSchmidtNorm_comp_starProjection_orthogonal_singleton`); this is the
+Frobenius-norm identity behind the superlinear convergence of Broyden's method.
 
 Applying `sq_hilbertSchmidtNorm_eq_comp_add_one_sub_comp` to a commutator with an orthogonal
 projection gives `sq_hilbertSchmidtNorm_commutator_eq_add`, the splitting into its off-diagonal
@@ -108,6 +112,36 @@ theorem hilbertSchmidtEnergy_comp_starProjection_add_orthogonal (T : E →L[𝕜
   simpa only [← star_eq_adjoint, (isSelfAdjoint_starProjection U).star_eq,
     (isSelfAdjoint_starProjection Uᗮ).star_eq] using
     hilbertSchmidtEnergy_starProjection_comp_add_orthogonal (adjoint T) c U
+
+omit [CompleteSpace F] in
+/-- Restricting an operator `T` to the line through `s`, by composing with the orthogonal projection
+onto `𝕜 ∙ s`, leaves an operator of Hilbert–Schmidt norm `‖T s‖ / ‖s‖`. Both sides are `0` for
+`s = 0`. -/
+theorem hilbertSchmidtNorm_comp_starProjection_singleton (T : E →L[𝕜] F) (s : E) :
+    (T ∘L (𝕜 ∙ s).starProjection).hilbertSchmidtNorm = ‖T s‖ / ‖s‖ := by
+  -- `T ∘ pr_s` is the rank-one operator `⟪s, ·⟫ T s` divided by `‖s‖²`.
+  have h : T ∘L (𝕜 ∙ s).starProjection =
+      ((‖s‖ : 𝕜) ^ 2)⁻¹ • InnerProductSpace.rankOne 𝕜 (T s) s := by
+    ext v
+    simp [Submodule.starProjection_singleton, smul_smul, div_eq_inv_mul]
+  rw [h, hilbertSchmidtNorm_smul, hilbertSchmidtNorm_rankOne, norm_inv, norm_pow,
+    RCLike.norm_ofReal, abs_norm]
+  rcases eq_or_ne ‖s‖ 0 with hs | hs
+  · simp [hs]
+  · field_simp
+
+/-- **Pythagoras across a line in the source.** For an operator `T` of finite energy and any
+vector `s`, discarding the line through `s`, by composing with the orthogonal projection onto
+`(𝕜 ∙ s)ᗮ`, lowers the squared Hilbert–Schmidt norm by exactly `(‖T s‖ / ‖s‖)²`. -/
+theorem sq_hilbertSchmidtNorm_comp_starProjection_orthogonal_singleton (T : E →L[𝕜] F)
+    (s : E) (b : HilbertBasis ι 𝕜 E) (h : T.hilbertSchmidtEnergy b ≠ ∞) :
+    (T ∘L (𝕜 ∙ s)ᗮ.starProjection).hilbertSchmidtNorm ^ 2 =
+      T.hilbertSchmidtNorm ^ 2 - (‖T s‖ / ‖s‖) ^ 2 := by
+  have hsum := hilbertSchmidtEnergy_comp_starProjection_add_orthogonal T b (𝕜 ∙ s)
+  rw [← hsum, ENNReal.add_ne_top] at h
+  rw [← hilbertSchmidtNorm_comp_starProjection_singleton, sq_hilbertSchmidtNorm _ b,
+    sq_hilbertSchmidtNorm _ b, sq_hilbertSchmidtNorm _ b, ← hsum, ENNReal.toReal_add h.1 h.2,
+    add_sub_cancel_left]
 
 /-- **Pythagoras for the Hilbert–Schmidt norm.** For an orthogonal projection `p` of the target
 and an operator `T` of finite energy, `‖T‖_HS² = ‖p T‖_HS² + ‖(1 - p) T‖_HS²`. On a
