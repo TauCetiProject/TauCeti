@@ -55,7 +55,7 @@ nontrivial automorphism `σ`, the quotient sheaf of the pre-relation `(𝟙, σ)
 `h_{Spec K}`. -/
 noncomputable def quotientSheafIso (hL : Module.finrank K L = 2) {σ : Gal(L/K)} (hσ : σ ≠ 1) :
     Spaces.quotientSheaf (𝟙 (Spec (.of L))) (specComap L Gal(L/K) σ) ≅
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.obj (Spec (.of K)) :=
+      Scheme.fppfTopology.uliftYoneda.{0}.obj (Spec (.of K)) :=
   Spaces.quotientSheaf.torsorIso σ (eq_one_or_eq hL hσ)
 
 /-- The quotient sheaf of `(𝟙, σ)` has a section over `Spec K` lying over the identity of
@@ -75,12 +75,12 @@ sheaf: otherwise it would be its sheafification, the quotient sheaf, which is `h
 theorem not_isSheaf (hL : Module.finrank K L = 2) {σ : Gal(L/K)} (hσ : σ ≠ 1) :
     ¬ Presheaf.IsSheaf Scheme.fppfTopology
       (quotientPresheaf (𝟙 (Spec (.of L))) (specComap L Gal(L/K) σ) ⋙
-        uliftFunctor.{u + 1}) := by
+        uliftFunctor.{0}) := by
   intro hP
   have := (quotientSheafIso hL hσ).isIso_hom
   rw [quotientSheafIso, Spaces.quotientSheaf.torsorIso_hom] at this
   exact QuotientSheafFieldExtensionExample.not_exists_comp_eq_id (K := K)
     (by rw [← Module.finrank_eq_rank, hL]; norm_num)
-    (quotientSheaf.exists_comp_eq_id_of_isSheaf.{u + 1} (by simp) hP)
+    (quotientSheaf.exists_comp_eq_id_of_isSheaf.{0} (by simp) hP)
 
 end TauCeti.QuotientSheafQuadraticGaloisExample

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
@@ -103,6 +104,11 @@ function by a function of temperate growth multiplies the function pointwise
   an `L¹` function `v` agrees almost everywhere with `𝓕⁻ v`.
 * `MeasureTheory.Lp.eq_fourierInv_of_ae_eq`: every continuous representative of such a function
   is `𝓕⁻ v`.
+* `MeasureTheory.Lp.toTemperedDistribution_eq_fourierInv`: conversely, the tempered distribution of
+  an `Lᵖ` function that agrees almost everywhere with `𝓕⁻ h`, `h` integrable, is the inverse
+  Fourier transform of that of `h`.
+* `MeasureTheory.Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv`: a Fourier multiplier with
+  symbol `σ`, applied to such a function, pairs with `φ` as `∫ (σ * 𝓕⁻ φ) • h`.
 * `MeasureTheory.Lp.smulLeftCLM_toTemperedDistribution_apply`: the product of the tempered
   distribution of an `Lᵖ` function `u` with a function `g` of temperate growth pairs with `φ` as
   `∫ φ • (g • u)`.
@@ -543,6 +549,33 @@ theorem eq_fourierInv_of_ae_eq {p : ENNReal} [Fact (1 ≤ p)]
     g = 𝓕⁻ (v : E → F) :=
   (hg.ae_eq_iff_eq volume (L1.integrable_coeFn v).continuous_fourierInv).1
     (hug.symm.trans (ae_eq_fourierInv_of_fourier_eq h))
+
+/-- **The converse of `ae_eq_fourierInv_of_fourier_eq`.** If `u ∈ Lᵖ` agrees almost everywhere with
+the inverse Fourier transform `𝓕⁻ h` of an integrable function `h`, then the tempered distribution
+of `u` is the inverse Fourier transform of that of `h`. -/
+theorem toTemperedDistribution_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h) :
+    (u : 𝓢'(E, F)) = 𝓕⁻ (((memLp_one_iff_integrable.2 hh).toLp h :
+      Lp F 1 (volume : Measure E)) : 𝓢'(E, F)) := by
+  ext φ
+  rw [fourierInv_toTemperedDistribution_apply _ hh (MemLp.coeFn_toLp _),
+    Lp.toTemperedDistribution_apply]
+  exact integral_congr_ae (hu.mono fun x hx ↦ by simp only [hx])
+
+/-- **Fourier multipliers on inverse Fourier transforms of integrable functions.** If `u ∈ Lᵖ`
+agrees almost everywhere with `𝓕⁻ h` for an integrable function `h`, the Fourier multiplier with
+symbol `σ` of temperate growth, applied to `u`, pairs with a Schwartz function `φ` as
+`∫ (σ * 𝓕⁻ φ) • h`. -/
+theorem fourierMultiplierCLM_apply_of_ae_eq_fourierInv {p : ENNReal} [Fact (1 ≤ p)]
+    {u : Lp F p (volume : Measure E)} {h : E → F} (hh : Integrable h) (hu : u =ᵐ[volume] 𝓕⁻ h)
+    {σ : E → ℂ} (hσ : σ.HasTemperateGrowth) (φ : 𝓢(E, ℂ)) :
+    TemperedDistribution.fourierMultiplierCLM F σ (u : 𝓢'(E, F)) φ =
+      ∫ ξ, (σ ξ * 𝓕⁻ φ ξ) • h ξ := by
+  rw [TemperedDistribution.fourierMultiplierCLM_apply, toTemperedDistribution_eq_fourierInv hh hu,
+    FourierTransform.fourier_fourierInv_eq, TemperedDistribution.fourierInv_apply,
+    smulLeftCLM_toTemperedDistribution_apply hσ]
+  refine integral_congr_ae ((memLp_one_iff_integrable.2 hh).coeFn_toLp.mono fun ξ hξ ↦ ?_)
+  simp only [hξ, smul_smul, mul_comm]
 
 end InnerProductSpace
 
