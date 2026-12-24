@@ -123,7 +123,8 @@ theorem coeFn_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : Continuous c) 
       ((x : Lp (F × F × F) 2 stripMeasure) z).2.1 +
         Complex.I • ((x : Lp (F × F × F) 2 stripMeasure) z).2.2 -
           c z.1 • ((x : Lp (F × F × F) 2 stripMeasure) z).1 := by
-  filter_upwards [coeFn_jetOperator (p := 2) (memLp_top_firstOrderJetCoeff_neg_smul _ hc hca)
+  filter_upwards [coeFn_jetOperator (p := 2)
+    (memLp_top_firstOrderJetCoeff_neg_smul _ hc.measurable hca)
     (x : Lp (F × F × F) 2 stripMeasure)] with z hz
   rw [scalarCauchyRiemannOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     hz, firstOrderJetCoeff_apply]

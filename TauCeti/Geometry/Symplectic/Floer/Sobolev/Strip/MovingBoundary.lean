@@ -17,8 +17,9 @@ families of subspaces `ℓ₀, ℓ₁ : ℝ → Submodule ℝ V`, this file defi
 `ξ (s, 1) ∈ ℓ₁ s` to `L²`, `TauCeti.StripSobolev.movingCauchyRiemann`: the operator
 `TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with these boundary values. When `ℓ₀ s`
 and `ℓ₁ s` are the tangent spaces of two submanifolds at the boundary values of a `J`-holomorphic
-strip in `V`, this is the linearization of the Cauchy–Riemann equation at that strip. Its
-characteristic lemmas are those of `TauCeti.StripSobolev.cauchyRiemannOn`, such as
+strip in `V`, this is the linearization of the Cauchy–Riemann equation at that strip. Through
+`TauCeti.StripSobolev.movingCauchyRiemann_def`, its characteristic lemmas are those of
+`TauCeti.StripSobolev.cauchyRiemannOn`, such as
 `TauCeti.StripSobolev.cauchyRiemannOn_jetLp_ae_eq`: on the jet of a test section `ξ` it is
 `∂s ξ + J ∂t ξ`. For constant families it is the operator `TauCeti.StripSobolev.cauchyRiemann`
 (`TauCeti.StripSobolev.movingCauchyRiemann_const_apply`).
@@ -47,9 +48,15 @@ variable (J ℓ₀ ℓ₁) in
 boundary values in `ℓ₀ s` along `t = 0` and in `ℓ₁ s` along `t = 1`, with values in `L²`:
 the operator `TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with these boundary
 values. -/
-@[expose] def movingCauchyRiemann :
+def movingCauchyRiemann :
     jetClosure 2 (movingTestSection ℓ₀ ℓ₁) →L[ℝ] Lp V 2 stripMeasure :=
   cauchyRiemannOn J (movingTestSection ℓ₀ ℓ₁)
+
+variable (J ℓ₀ ℓ₁) in
+/-- The operator `TauCeti.StripSobolev.movingCauchyRiemann` is
+`TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with moving boundary values. -/
+theorem movingCauchyRiemann_def :
+    movingCauchyRiemann J ℓ₀ ℓ₁ = cauchyRiemannOn J (movingTestSection ℓ₀ ℓ₁) := (rfl)
 
 /-- For constant boundary conditions, the operator is the Cauchy–Riemann operator
 `TauCeti.StripSobolev.cauchyRiemann`. -/
@@ -57,6 +64,6 @@ theorem movingCauchyRiemann_const_apply (F₀ F₁ : Submodule ℝ V)
     (x : jetClosure 2 (movingTestSection (fun _ ↦ F₀) fun _ ↦ F₁)) :
     movingCauchyRiemann J (fun _ ↦ F₀) (fun _ ↦ F₁) x =
       cauchyRiemann J F₀ F₁ ⟨x, by simpa using x.property⟩ := by
-  rw [movingCauchyRiemann, cauchyRiemannOn_apply, cauchyRiemann_apply]
+  rw [movingCauchyRiemann_def, cauchyRiemannOn_apply, cauchyRiemann_apply]
 
 end TauCeti.StripSobolev

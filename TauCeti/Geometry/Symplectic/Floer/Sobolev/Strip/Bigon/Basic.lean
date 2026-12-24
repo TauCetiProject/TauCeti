@@ -320,12 +320,13 @@ private theorem exists_equiv_movingCauchyRiemann_comp_eq :
     hΨΦ hΦΨ, Lp.operatorMultiplication 2 (hΦm.toLp _),
     Lp.isInvertible_operatorMultiplication_of_comp_eq_id hΦm hΨm (ae_of_all _ hΨΦ)
     (ae_of_all _ hΦΨ), ?_, fun x ↦ ?_⟩
-  · rw [coe_frameEquiv, movingCauchyRiemann, cauchyRiemannOn_def,
+  · rw [coe_frameEquiv, movingCauchyRiemann_def, cauchyRiemannOn_def,
       jetOperator_comp_subtypeL_comp_frameL (contDiff_mulFrame hg) hST hΦB hΦ'B
         (memLp_top_const _), jetOperator_congr_ae
         (hCR.mono fun z hz ↦ cauchyRiemannJetCoeff_comp_frameJetCoeff_mulFrame hh hw2 hw hz),
       jetOperator_comp_eq_operatorMultiplication_comp hΦm
-        (memLp_top_firstOrderJetCoeff_neg_smul _ hlam hK), ContinuousLinearMap.comp_assoc]
+        (memLp_top_firstOrderJetCoeff_neg_smul _ hlam.measurable hK),
+      ContinuousLinearMap.comp_assoc]
   · filter_upwards [coeFn_jetOperator (memLp_frameJetCoeff ((contDiff_mulFrame hg).of_le
       one_le_two) hΦB hΦ'B) (x : Lp (ℂ × ℂ × ℂ) 2 stripMeasure), coeFn_valueL x] with z h₁ h₂
     rw [coe_frameEquiv_apply, h₁, h₂, frameJetCoeff_apply, mulFrame_apply]

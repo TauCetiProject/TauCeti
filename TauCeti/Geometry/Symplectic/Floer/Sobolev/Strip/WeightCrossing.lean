@@ -171,7 +171,7 @@ private theorem exists_sliceLpEquiv_comp_jetOperator_neg_smul {lam : ℝ → ℝ
   have hA := (memLp_top_of_bound (μ := μ₀) hlam.aestronglyMeasurable M
     (.of_forall hM)).const_sub_smul_const (asymptoticOperator J L₀ L₁) (PathSobolev.valueL L₀ L₁)
   exact ⟨_, hA.coeFn_toLp, sliceLpEquiv_comp_jetOperator_comp_subtypeL
-    (memLp_top_firstOrderJetCoeff_neg_smul _ hlam hM)
+    (memLp_top_firstOrderJetCoeff_neg_smul _ hlam.measurable hM)
     (.of_forall fun s ↦ ae_firstOrderJetCoeff_neg_smul_apply J (lam s))
     (hA.coeFn_toLp.trans (.of_forall fun s ↦ asymptoticOperator_sub_smul_eq (lam s)))⟩
 

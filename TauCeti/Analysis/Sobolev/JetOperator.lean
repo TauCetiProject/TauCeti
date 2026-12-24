@@ -73,7 +73,7 @@ fields rotated by maps `P` built from the leading coefficient,
 `TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff`), and which depends
 continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an essentially
 bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
-(`TauCeti.memLp_top_firstOrderJetCoeff`; for `C(s, t) = -λ(s)` with `λ` bounded and continuous,
+(`TauCeti.memLp_top_firstOrderJetCoeff`; for `C(s, t) = -λ(s)` with `λ` bounded and measurable,
 `TauCeti.memLp_top_firstOrderJetCoeff_neg_smul`). The field `(J, J'(·) b + G)` of a linearized
 operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
 Composed with bounded coefficients, continuous on a set
@@ -680,13 +680,13 @@ theorem memLp_top_firstOrderJetCoeff {α : Type*} [MeasurableSpace α] {μ : Mea
   exact hB.of_le hm (.of_forall fun z ↦
     (norm_firstOrderJetCoeff_le (A z) (C z)).trans (Real.le_norm_self _))
 
-/-- For a bounded continuous function `λ` of `s`, the coefficient field of `∂s + A ∂t - λ(s)` on
+/-- For a bounded measurable function `λ` of `s`, the coefficient field of `∂s + A ∂t - λ(s)` on
 jets is essentially bounded. -/
 theorem memLp_top_firstOrderJetCoeff_neg_smul {μ : Measure (ℝ × ℝ)} (A : V →L[ℝ] V)
-    {lam : ℝ → ℝ} (hlam : Continuous lam) {M : ℝ} (hM : ∀ s, ‖lam s‖ ≤ M) :
+    {lam : ℝ → ℝ} (hlam : Measurable lam) {M : ℝ} (hM : ∀ s, ‖lam s‖ ≤ M) :
     MemLp (fun z : ℝ × ℝ ↦ firstOrderJetCoeff A (-lam z.1 • ContinuousLinearMap.id ℝ V)) ∞ μ :=
   memLp_top_firstOrderJetCoeff (memLp_top_const A) <| memLp_top_of_bound
-    ((hlam.comp continuous_fst).neg.smul continuous_const).aestronglyMeasurable
+    ((hlam.comp measurable_fst).neg.aestronglyMeasurable.smul_const _)
     (M * ‖ContinuousLinearMap.id ℝ V‖) (.of_forall fun z ↦ by
       rw [norm_smul, norm_neg]
       gcongr
