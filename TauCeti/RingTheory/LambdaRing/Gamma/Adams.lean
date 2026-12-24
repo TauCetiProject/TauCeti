@@ -54,9 +54,9 @@ functions, whose homogeneous components are torsion-free
   `ψᵏ (sₘ x) ≡ kᵐ sₘ x`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I`.
-* `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its universal
-  form, `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight at least
-  `i + 1`.
+* `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its
+  universal form, `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight
+  at least `i + 1`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ x ≡ kⁿ x` modulo `Fⁿ⁺¹` for `x ∈ Fⁿ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_mem_gammaFiltration`: `ψᵏ` preserves `Fⁿ`.
@@ -206,11 +206,12 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : �
 /-! ### The γ-filtration -/
 
 /-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, the polynomial in
-the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at least `i + 1`. Here
-`TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`
+the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at least `i + 1`.
+Here `TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`
 (`TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`), so the polynomial is the
 preimage under it, with `eⱼ` for `γʲ e₁`, and the weight is the degree. -/
-theorem _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero
+theorem
+    _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero
     {k : ℕ} (hk : k ≠ 0) {i j : ℕ} (hj : j ≤ i) :
     (gammaEquiv ℤ).symm ((symmetricFunction (binomial ℤ)).adams k
         ((symmetricFunction (binomial ℤ)).gamma.lambda i (DirectSum.of _ 1 (stableEsymm ℤ 1))) -
