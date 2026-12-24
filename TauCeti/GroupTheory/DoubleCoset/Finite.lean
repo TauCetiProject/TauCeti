@@ -178,15 +178,10 @@ inclusion `J ≤ K` is not needed. -/
 theorem finite_doubleCosetQuotient_of_isFiniteRelIndex (Γ J K : Subgroup G)
     [J.IsFiniteRelIndex K] [Finite (DoubleCoset.Quotient (Γ : Set G) K)] :
     Finite (DoubleCoset.Quotient (Γ : Set G) J) := by
-  have : (J ⊓ K).IsFiniteRelIndex K :=
-    ⟨by rw [Subgroup.inf_relIndex_right]; exact Subgroup.relIndex_ne_zero⟩
-  -- pass to the orbits of `J ⊓ K` and `K` on `G ⧸ Γ`
   have : Finite (orbitRel.Quotient K (G ⧸ Γ)) :=
     .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ K)
-  have := finite_orbitRelQuotient_of_le (X := G ⧸ Γ) (inf_le_right : J ⊓ K ≤ K)
-  have := Finite.of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ (J ⊓ K)).symm
-  exact .of_surjective _
-    (DoubleCoset.quotientMapOfLERight_surjective Γ (inf_le_left : J ⊓ K ≤ J))
+  have := finite_orbitRelQuotient_of_isFiniteRelIndex (X := G ⧸ Γ) J K
+  exact .of_equiv _ (doubleCosetQuotientEquivOrbitRelQuotient Γ J).symm
 
 end TauCeti
 
@@ -210,13 +205,11 @@ theorem natCard_doubleCosetQuotient_le_mul_relIndex_of_finite (Γ J K : Subgroup
     [J.IsFiniteRelIndex K] [Finite (DoubleCoset.Quotient (Γ : Set G) K)] :
     Nat.card (DoubleCoset.Quotient (Γ : Set G) J) ≤
       Nat.card (DoubleCoset.Quotient (Γ : Set G) K) * J.relIndex K := by
-  have : (J ⊓ K).IsFiniteRelIndex K :=
-    ⟨by rw [inf_relIndex_right]; exact relIndex_ne_zero⟩
-  have := TauCeti.finite_doubleCosetQuotient_of_isFiniteRelIndex Γ (J ⊓ K) K
-  refine (Nat.card_le_card_of_surjective _ (DoubleCoset.quotientMapOfLERight_surjective Γ
-    (inf_le_left : J ⊓ K ≤ J))).trans ?_
-  rw [← inf_relIndex_right J K]
-  exact natCard_doubleCosetQuotient_le_mul_relIndex Γ inf_le_right
+  have : Finite (orbitRel.Quotient K (G ⧸ Γ)) :=
+    .of_equiv _ (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)
+  rw [Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ J),
+    Nat.card_congr (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)]
+  exact TauCeti.natCard_orbitRelQuotient_le_mul_relIndex_of_finite (X := G ⧸ Γ) J K
 
 /-- **The double cosets partition the group**: the sizes of the double cosets `HgK` add up to the
 order of `G`. If `H` or `K` is infinite, every double coset is infinite and `G` is infinite, so

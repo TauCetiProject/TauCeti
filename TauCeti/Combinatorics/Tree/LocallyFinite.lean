@@ -45,6 +45,11 @@ vertices that are actually reached, is a random locally finite tree.
   when `u` is one and `1 ≤ j ≤ d u` (`TauCeti.isAddress_append_singleton`).
 * `TauCeti.isAddress_prune` and `TauCeti.prune_eq_self`: `prune` preserves addresses and is the
   identity on canonical degree functions.
+* `TauCeti.LocallyFiniteTree.val_foldl_child_apply` and
+  `TauCeti.LocallyFiniteTree.isVertex_append_iff_foldl_child`: the degrees and the vertices of the
+  subtree `u.foldl child T` at the address `u`.
+* `TauCeti.LocallyFiniteTree.val_eq_of_forall_prefix_val_eq`: the degree at an address is
+  determined by the degrees at the vertices among its prefixes.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
 * `TauCeti.LocallyFiniteTree.generationSize_succ`: the generation sizes satisfy the branching
   recursion over the children of the root.
@@ -60,7 +65,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.measurable_prune`: for the σ-algebras induced by the product σ-algebra on
   `List ℕ → ℕ`, pruning is measurable, since whether `u` is an address of `d` depends only on the
   values of `d` at the strict prefixes of `u` (`TauCeti.measurableSet_setOf_isAddress`); the
-  number of children of the root is measurable (`TauCeti.LocallyFiniteTree.measurable_rootDegree`).
+  number of children of the root and the subtrees at the children of the root are measurable
+  (`TauCeti.LocallyFiniteTree.measurable_rootDegree`, `TauCeti.LocallyFiniteTree.measurable_child`).
 
 ## References
 
@@ -307,6 +313,13 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
 
+/-- The subtree at a fixed child `[j]` of the root is a measurable function of the tree: its
+degree at `u` is the degree of the tree at `j :: u`. -/
+@[fun_prop]
+theorem measurable_child (j : ℕ) : Measurable fun T : LocallyFiniteTree ↦ T.child j := by
+  refine Measurable.subtype_mk (f := fun T : LocallyFiniteTree ↦ fun u ↦ T.val (j :: u)) ?_
+  exact Measurable.of_eval fun u ↦ (measurable_pi_apply (j :: u)).comp measurable_subtypeVal
+
 /-- The root is a vertex. -/
 @[simp] theorem isVertex_nil : T.IsVertex [] := by
   simp [isVertex_iff]
@@ -370,6 +383,69 @@ theorem child_prune {d : List ℕ → ℕ} {j : ℕ} (hj : 1 ≤ j ∧ j ≤ d [
     (prune d).child j = prune fun v ↦ d (j :: v) := by
   ext u
   simp [hj]
+
+/-! ### Subtrees at an address
+
+The subtree of `T` rooted at the address `u` is obtained by descending from the root along the
+letters of `u`: it is `u.foldl child T`. -/
+
+/-- The degree function of the subtree at `u` is that of the tree on the words beginning with
+`u`. -/
+@[simp] theorem val_foldl_child_apply (T : LocallyFiniteTree) (u v : List ℕ) :
+    (u.foldl child T).val v = T.val (u ++ v) := by
+  induction u generalizing T with
+  | nil => simp
+  | cons j u ih => simp [ih]
+
+/-- `u ++ v` is a vertex of `T` exactly when `u` is a vertex of `T` and `v` is a vertex of the
+subtree at `u`. -/
+theorem isVertex_append_iff_foldl_child {u v : List ℕ} :
+    T.IsVertex (u ++ v) ↔ T.IsVertex u ∧ (u.foldl child T).IsVertex v := by
+  have h : (u.foldl child T).val = fun w ↦ T.val (u ++ w) := funext (val_foldl_child_apply T u)
+  rw [isVertex_iff, isVertex_iff, isVertex_iff, isAddress_append, h]
+
+/-- The subtree of `prune d` at an address `u` of `d` is the pruning of the degree function of the
+subtree of `d` at `u`. -/
+theorem foldl_child_prune {d : List ℕ → ℕ} {u : List ℕ} (hu : IsAddress d u) :
+    u.foldl child (prune d) = prune fun v ↦ d (u ++ v) := by
+  refine Subtype.ext (funext fun v ↦ ?_)
+  simp [isAddress_append, hu]
+
+/-- The subtree at a fixed address is a measurable function of the tree. -/
+@[fun_prop]
+theorem _root_.List.measurable_foldl_child (u : List ℕ) :
+    Measurable fun T : LocallyFiniteTree ↦ u.foldl child T := by
+  have h : Measurable fun T : LocallyFiniteTree ↦ (u.foldl child T).val := by
+    refine measurable_pi_iff.2 fun v ↦ ?_
+    simp only [val_foldl_child_apply]
+    exact (measurable_pi_apply (u ++ v)).comp measurable_subtypeVal
+  exact h.subtype_mk
+
+/-! ### Trees with the same degrees along an address -/
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a proper prefix of `u`, then `u` is
+a vertex of both trees or of neither. -/
+theorem isVertex_iff_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → v ≠ u → T.IsVertex v → S.val v = T.val v) :
+    S.IsVertex u ↔ T.IsVertex u := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    have hu : u <+: u ++ [j] := List.prefix_append u [j]
+    rw [isVertex_append_singleton, isVertex_append_singleton,
+      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
+    by_cases hT : T.IsVertex u
+    · rw [h u hu (by simp) hT]
+    · simp [hT]
+
+/-- If `S` has the degree of `T` at every vertex of `T` that is a prefix of `u`, then `S` and `T`
+have the same degree at `u`, whether or not `u` is a vertex. -/
+theorem val_eq_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
+    (h : ∀ v, v <+: u → T.IsVertex v → S.val v = T.val v) : S.val u = T.val u := by
+  by_cases hT : T.IsVertex u
+  · exact h u List.prefix_rfl hT
+  · rw [val_eq_zero_of_not_isVertex hT, val_eq_zero_of_not_isVertex
+      (mt (isVertex_iff_of_forall_prefix_val_eq fun v hv _ ↦ h v hv).1 hT)]
 
 /-! ### Generations -/
 
@@ -493,6 +569,18 @@ theorem generationSize_eq_zero_of_le {m n : ℕ} (hmn : m ≤ n) (hm : T.generat
   intro u hu hlen
   refine hm (u.take m) (IsVertex.of_append (v := u.drop m) ?_) (by simp [hlen, hmn])
   rwa [List.take_append_drop]
+
+/-- Generation `m + n` of a tree is empty exactly when generation `n` is empty in the subtree at
+every vertex of depth `m`. -/
+theorem generationSize_add_eq_zero_iff {m n : ℕ} :
+    T.generationSize (m + n) = 0 ↔
+      ∀ u, T.IsVertex u → u.length = m → (u.foldl child T).generationSize n = 0 := by
+  simp only [generationSize_eq_zero_iff]
+  refine ⟨fun h u hu hum v hv hvn ↦
+    h (u ++ v) (isVertex_append_iff_foldl_child.2 ⟨hu, hv⟩) (by simp [hum, hvn]),
+    fun h w hw hwl ↦ ?_⟩
+  rw [← List.take_append_drop m w, isVertex_append_iff_foldl_child] at hw
+  exact h _ hw.1 (by simp [hwl]) _ hw.2 (by simp [hwl])
 
 /-- If generation `n` is empty, every vertex lies in one of the generations before it. -/
 private theorem setOf_isVertex_eq_biUnion {n : ℕ} (hn : T.generationSize n = 0) :

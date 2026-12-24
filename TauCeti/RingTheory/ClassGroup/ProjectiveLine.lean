@@ -253,7 +253,7 @@ theorem finite_orbitRel_quotient_of_relIndex_range_map_ne_zero [Finite (ClassGro
   -- `Γ ⊓ G` has finitely many orbits as a finite-index subgroup of `G`, and each of its orbits
   -- lies in a `Γ`-orbit.
   have : (Γ ⊓ G).IsFiniteRelIndex G := ⟨by rwa [Subgroup.inf_relIndex_right]⟩
-  have := TauCeti.finite_orbitRelQuotient_of_le (X := ℙ K (Fin 2 → K)) (inf_le_right : Γ ⊓ G ≤ G)
+  have := TauCeti.finite_orbitRelQuotient_of_isFiniteRelIndex (X := ℙ K (Fin 2 → K)) (Γ ⊓ G) G
   exact .of_surjective _ (Setoid.map_of_le_surjective
     (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := ℙ K (Fin 2 → K)) (inf_le_left : Γ ⊓ G ≤ Γ)))
 

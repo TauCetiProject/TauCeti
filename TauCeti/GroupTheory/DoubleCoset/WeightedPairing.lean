@@ -450,7 +450,7 @@ theorem stabilizerWeightedPairing_levelTrace {V U : Subgroup G} (hle : V ≤ U)
       stabilizerWeightedPairing (f ∘ Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le hle))
         h := by
   classical
-  have := finite_orbitRelQuotient_of_le (X := α) hle
+  have := finite_orbitRelQuotient_of_isFiniteRelIndex (X := α) V U
   have := Fintype.ofFinite (orbitRel.Quotient U α)
   have := Fintype.ofFinite (orbitRel.Quotient V α)
   -- regroup the sum over `V`-orbits by the `U`-orbit below, then use the trace at each `U`-orbit
