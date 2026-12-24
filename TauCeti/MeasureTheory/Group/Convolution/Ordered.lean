@@ -39,8 +39,7 @@ in ascending and in descending order of the indices.
 * `TauCeti.descConv_succ'`: a descending convolution gains its next term `σ (a + i)` on the left,
   if `σ (a + i)` is s-finite.
 * `TauCeti.lintegral_descConv_succ_mul`: the integral of `x ↦ f (x * g)` against
-  `descConv σ a (i + 1)` as an iterated integral with `σ a` outside, and
-  `TauCeti.measurable_lintegral_mul_right`, the measurability of the inner integral.
+  `descConv σ a (i + 1)` as an iterated integral with `σ a` outside.
 * `TauCeti.descConv_ne_zero`: a descending convolution of nonzero s-finite measures is nonzero.
 * `TauCeti.ae_mem_descConv`: concentration on a measurable submonoid.
 * `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
@@ -57,8 +56,8 @@ These statements follow the Lean project grh-lean
 `New.Floors.ae_descConv_mem`). There the measures live on a unitary group and the sets `C l` are
 its floor groups; here `M` is any measurable monoid and `C` any sequence of sets that
 decreases from the index `a` on and whose term `C a` is a measurable submonoid.
-`TauCeti.lintegral_descConv_succ_mul` and `TauCeti.measurable_lintegral_mul_right` are the
-integral steps of the stopping-time cut in `TauCeti.MeasureTheory.Group.Convolution.StoppingCut`.
+`TauCeti.lintegral_descConv_succ_mul` is the integral step of the stopping-time cut in
+`TauCeti.MeasureTheory.Group.Convolution.StoppingCut`.
 -/
 
 public section
@@ -180,12 +179,6 @@ s-finite. -/
 theorem descConv_succ' (σ : ℕ → Measure M) (a i : ℕ) [SFinite (σ (a + i))] :
     descConv σ a (i + 1) = σ (a + i) ∗ₘ descConv σ a i := by
   rw [descConv_add, descConv_one]
-
-open scoped ENNReal in
-/-- Measurability of `x ↦ ∫⁻ τ, f (τ * x) ∂ν` for measurable `f` and s-finite `ν`. -/
-theorem measurable_lintegral_mul_right {ν : Measure M} [SFinite ν] {f : M → ℝ≥0∞}
-    (hf : Measurable f) : Measurable fun x : M ↦ ∫⁻ τ : M, f (τ * x) ∂ν :=
-  Measurable.lintegral_prod_right' (hf.comp (measurable_snd.mul measurable_fst))
 
 open scoped ENNReal in
 /-- Splitting the first step `σ a` out of a descending convolution integral of `x ↦ f (x * g)`,
