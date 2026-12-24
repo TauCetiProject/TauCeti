@@ -100,7 +100,7 @@ theorem continuous_horizontalLift_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ
   exact continuous_iff_continuousAt.2 fun _ ↦
     IsConnectionForm.continuousAt_horizontalLift_of_continuousAt
       (fun A ↦ mem_connectionForms_iff.1 A.property)
-      (fun _ ↦ (SmoothForm.continuous_apply_weakWhitney.comp
+      (fun _ ↦ (SmoothForm.continuous_eval_weakWhitney.comp
         (continuous_subtypeVal.prodMap continuous_id)).continuousAt) hγ hp t
 
 /-- **Holonomy along a `C³` loop is continuous on the space of connections**, for the weak Whitney
@@ -113,7 +113,7 @@ theorem continuous_holonomy_connectionForms (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3
   exact continuous_iff_continuousAt.2 fun _ ↦
     IsConnectionForm.continuousAt_holonomy_of_continuousAt
       (fun A ↦ mem_connectionForms_iff.1 A.property)
-      (fun _ ↦ (SmoothForm.continuous_apply_weakWhitney.comp
+      (fun _ ↦ (SmoothForm.continuous_eval_weakWhitney.comp
         (continuous_subtypeVal.prodMap continuous_id)).continuousAt) hγ hp hts
 
 end Path

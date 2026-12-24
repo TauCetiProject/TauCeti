@@ -24,7 +24,7 @@ fibres, this is uniform convergence on compact subsets of `M` of all derivatives
 of the forms, the `C^∞` topology.
 
 For a finite-dimensional `M` the value `α v` is jointly continuous in `α` and `v`
-(`TauCeti.SmoothForm.continuous_apply_weakWhitney`), and pullback along a smooth map is continuous
+(`TauCeti.SmoothForm.continuous_eval_weakWhitney`), and pullback along a smooth map is continuous
 (`TauCeti.SmoothForm.continuous_mpullback_weakWhitney`), because it is composition with the tangent
 map.
 
@@ -41,7 +41,7 @@ after `open scoped TauCeti.ManifoldWeakWhitney`.
 
 * `TauCeti.SmoothForm.isEmbedding_tangentBundleMap`: one-forms are a subspace of the smooth
   functions on the tangent bundle.
-* `TauCeti.SmoothForm.continuous_apply_weakWhitney`: joint continuity of evaluation.
+* `TauCeti.SmoothForm.continuous_eval_weakWhitney`: joint continuity of evaluation.
 * `TauCeti.SmoothForm.continuous_mpullback_weakWhitney`: pullback is continuous.
 
 ## References
@@ -116,7 +116,7 @@ scoped[TauCeti.ManifoldWeakWhitney] attribute [instance]
   TauCeti.SmoothForm.t2Space_weakWhitney
 
 /-- **Evaluation of one-forms is jointly continuous** in the form and the tangent vector. -/
-theorem continuous_apply_weakWhitney [LocallyCompactSpace E] :
+theorem continuous_eval_weakWhitney [LocallyCompactSpace E] :
     Continuous fun q : SmoothForm I M F 1 × TangentBundle I M ↦ q.1.val q.2.proj ![q.2.snd] :=
   ContMDiffMap.continuous_eval_manifoldWeakWhitney.comp
     (isEmbedding_tangentBundleMap.continuous.prodMap continuous_id)
