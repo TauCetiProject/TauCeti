@@ -96,7 +96,7 @@ noncomputable instance : HasFilteredColimits (TestRingOver.{v} A) where
   HasColimitsOfShape _ _ _ := inferInstance
 
 /-- The forgetful functor `TestRingOver A ⥤ TestRingCat`, forgetting the `A`-algebra structure. -/
-def toTestRingCat (A : Type u) [CommRing A] : TestRingOver.{v} A ⥤ TestRingCat.{v} :=
+@[expose] def toTestRingCat (A : Type u) [CommRing A] : TestRingOver.{v} A ⥤ TestRingCat.{v} :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ forget₂ (CommAlgCat.{v} A) CommRingCat.{v})
     fun B ↦ (CommRingCat.isTestRing_iff _).mpr ((CommAlgCat.isTestRing_iff A B.obj).mp B.property)
 
