@@ -56,7 +56,8 @@ theorem exists_isOpenEmbedding_isLocalDiffeomorph_isOrientationPreservingAt
     (oE : Manifold.Orientation 𝓘(ℝ, E) E ι) (oM : Manifold.Orientation 𝓘(ℝ, E) M ι) (x : M) :
     ∃ e : E → M, e 0 = x ∧ IsOpenEmbedding e ∧ IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e ∧
       ∀ v, oE.IsOrientationPreservingAt oM e v := by
-  obtain ⟨e, he0, he, de⟩ := exists_isOpenEmbedding_isLocalDiffeomorph (F := E) (n := ⊤) x
+  obtain ⟨e, he0, he, de, -⟩ := exists_isOpenEmbedding_isLocalDiffeomorph (F := E) (n := ⊤) x
+    Filter.univ_mem
   have hdf : ∀ v, (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e v).IsInvertible := de.isInvertible_mfderiv (by simp)
   have hce : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 e := de.contMDiff.of_le (by simp)
   rcases oE.eq_or_eq_neg (oM.pullback hce hdf oM.card_eq) with h | h

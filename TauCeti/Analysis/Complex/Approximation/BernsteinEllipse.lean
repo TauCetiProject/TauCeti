@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -40,6 +41,8 @@ to at most `2` are exactly the real points of `[-1, 1]`
 is the union of the ellipses of smaller parameters `s > 1` (`exists_lt_mem_bernsteinEllipse`).
 As the parameter decreases to `1` the closed ellipses shrink to `[-1, 1]`, so every open set
 containing `[-1, 1]` contains one of them (`exists_closure_bernsteinEllipse_subset`).
+A function complex differentiable on an ellipse of parameter `ρ > 1` is continuous on `[-1, 1]`
+(`continuousOn_ofReal_of_differentiableOn_bernsteinEllipse`).
 
 ## References
 
@@ -112,6 +115,15 @@ theorem ofReal_mem_bernsteinEllipse_of_mem_Icc {ρ x : ℝ} (hρ : 1 < ρ)
     abs_of_nonneg (by linarith only [hx.1] : 0 ≤ x + 1)]
   rw [inv_one] at hbound
   linarith only [hbound]
+
+/-- A function complex differentiable on the Bernstein ellipse of parameter `ρ > 1` is continuous
+on `[-1, 1]`. -/
+theorem continuousOn_ofReal_of_differentiableOn_bernsteinEllipse {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E} {ρ : ℝ} (hρ : 1 < ρ)
+    (hf : DifferentiableOn ℂ f (bernsteinEllipse ρ)) :
+    ContinuousOn (fun x : ℝ ↦ f x) (Set.Icc (-1) 1) :=
+  hf.continuousOn.comp Complex.continuous_ofReal.continuousOn
+    fun _ hx ↦ ofReal_mem_bernsteinEllipse_of_mem_Icc hρ hx
 
 /-- For `1 ≤ ρ` and `1 ≤ ‖w‖`, the Joukowski image of `w` is in the Bernstein ellipse
 exactly when `‖w‖ < ρ`. -/

@@ -29,10 +29,13 @@ whose components away from `w` and `conj w` are trivial. Since `κ ↦ (κ_wᵀ)
   `GU` trivial at `w` commutes with the image of `ι_w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_dualOfSplitPlace_of_mem_ker_inf`: an element of `GU`
   in the kernel of the retraction `κ ↦ (κ_wᵀ)⁻¹` of `j_w` commutes with the image of `j_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.commute_inv_mul_dualOfSplitPlace`: for `κ ∈ GU`, the factor
+  `j_w((κ_wᵀ)⁻¹)⁻¹ κ` commutes with the image of `j_w`.
 
 ## Attribution
 
-Adapted from `New.Variety.conj_conjAtSplit` and `New.Variety.commute_conjAtSplit` in
+Adapted from `New.Variety.conj_conjAtSplit`, `New.Variety.commute_conjAtSplit` and
+`New.Variety.conjAtSplit_dualComponent` in
 `src/Lib/Shimura/HeckeTower/Model.lean` of the Riemann Hypothesis project of the Lean community
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
 which descends from grh-lean (https://github.com/lsernau/grh-lean).
@@ -95,5 +98,17 @@ theorem commute_dualOfSplitPlace_of_mem_ker_inf {κ : GL ι 𝔸ᶠ[E]}
     MulEquiv.map_eq_one_iff] at hκw
   rw [dualOfSplitPlace_apply]
   exact (commute_ofSplitPlace_of_mem_unitarySimilitudes hw hκ hκw _).symm
+
+/-- **The factor of `κ ∈ GU` that remains after its local part at `w` is removed commutes with the
+image of `j_w`**: `j_w((κ_wᵀ)⁻¹)⁻¹ κ` commutes with `j_w(h)` for every `h ∈ GL_n(E_w)`. -/
+theorem commute_inv_mul_dualOfSplitPlace {κ : GL ι 𝔸ᶠ[E]} (hκ : κ ∈ unitarySimilitudes E ι)
+    (h : GL ι (w.adicCompletion E)) :
+    Commute ((dualOfSplitPlace E ι w hw (GeneralLinearGroup.inverseTranspose
+      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ)) :
+        GL ι 𝔸ᶠ[E])⁻¹ * κ) (dualOfSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) := by
+  refine (commute_dualOfSplitPlace_of_mem_ker_inf hw (Subgroup.mem_inf.2 ⟨?_, mul_mem
+    (inv_mem (finiteAdelicUnitaryGroup_le_unitarySimilitudes (SetLike.coe_mem _))) hκ⟩) h).symm
+  rw [MonoidHom.mem_ker, map_mul, map_inv, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom, inverseTranspose_map_proj_dualOfSplitPlace, inv_mul_cancel]
 
 end TauCeti.finiteAdelicUnitaryGroup
