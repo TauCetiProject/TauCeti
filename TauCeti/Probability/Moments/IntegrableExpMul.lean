@@ -58,6 +58,8 @@ moments are dominated by those of a measure for which it is finite.
   infinite natural moment has exponential-integrability domain `Set.Iic 0`.
 * `TauCeti.lintegral_ofReal_cosh_mul_eq_tsum` — the `cosh` series integrated termwise against any
   measure on `ℝ`.
+* `TauCeti.integrable_exp_mul_abs_of_lintegral_cosh_ne_top` — `e^{a|x|}` is integrable as soon as
+  `∫⁻ cosh (a x)` is finite, since `e^{a|x|} ≤ 2 cosh (a x)`.
 * `TauCeti.integrable_exp_mul_abs_of_integral_pow_le` — a measure on `ℝ` whose even moments are
   finite and dominated by those of a measure with a finite exponential moment `∫ e^{a|x|}` has
   that exponential moment too. This is how the method of moments transfers exponential moments
@@ -213,6 +215,27 @@ theorem lintegral_ofReal_cosh_mul_eq_tsum (ρ : Measure ℝ) (a : ℝ) :
         lintegral_tsum fun n ↦ by fun_prop
     _ = _ := tsum_congr fun n ↦ lintegral_const_mul _ (by fun_prop)
 
+/-- **Exponential moments from the `cosh` integral.** For every measure `ν` on `ℝ` and every
+rate `a`, the function `e^{a|x|}` is integrable as soon as `∫⁻ cosh (a x) dν` is finite, because
+`e^{a|x|} ≤ e^{|a x|} ≤ 2 cosh (a x)`. -/
+theorem integrable_exp_mul_abs_of_lintegral_cosh_ne_top {ν : Measure ℝ} {a : ℝ}
+    (h : ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ν ≠ ⊤) :
+    Integrable (fun x ↦ Real.exp (a * |x|)) ν := by
+  have hexp (x : ℝ) : Real.exp (a * |x|) ≤ 2 * Real.cosh (a * x) := by
+    rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero]
+    refine (Real.exp_le_exp.2 ?_).trans (Real.exp_abs_le _)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_right (le_abs_self a) (abs_nonneg x)
+  refine ⟨by fun_prop, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ν
+      ≤ ∫⁻ x, 2 * ENNReal.ofReal (Real.cosh (a * x)) ∂ν := by
+        refine lintegral_mono fun x ↦ ?_
+        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
+        exact ENNReal.ofReal_le_ofReal (hexp x)
+    _ = 2 * ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ν := lintegral_const_mul _ (by fun_prop)
+    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofNat_lt_top h.lt_top
+
 /-- **Exponential moments from dominated even moments.** If `e^{a|x|}` is integrable against `μ`,
 it is integrable against every measure `ν` whose even moments are finite and at most those of
 `μ`. -/
@@ -234,26 +257,13 @@ theorem integrable_exp_mul_abs_of_integral_pow_le {μ ν : Measure ℝ} {a : ℝ
       (ae_of_all _ fun x ↦ (even_two_mul n).pow_nonneg x)]
     exact (ENNReal.ofReal_le_ofReal (hle n)).trans
       TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
-  -- `e^{a|x|} ≤ 2 cosh (a x)` and `cosh (a x) ≤ e^{a|x|}`, since `a |x| = |a x|`.
-  have habs (x : ℝ) : a * |x| = |a * x| := by rw [abs_mul, abs_of_pos ha]
-  have hexp (x : ℝ) : Real.exp (a * |x|) ≤ 2 * Real.cosh (a * x) := by
-    rw [Real.cosh_eq, mul_div_cancel₀ _ two_ne_zero, habs]
-    exact Real.exp_abs_le _
+  -- `cosh (a x) ≤ e^{a|x|}` for `a > 0`, since `a |x| = |a x|`.
   have hcosh_le (x : ℝ) : Real.cosh (a * x) ≤ Real.exp (a * |x|) := by
-    simpa only [zero_add, Real.cosh_zero, mul_one, ← habs x] using
+    simpa only [zero_add, Real.cosh_zero, mul_one, abs_mul, abs_of_pos ha] using
       Real.cosh_add_le_exp_abs_mul_cosh 0 (a * x)
-  refine ⟨by fun_prop, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
-  calc ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂ν
-      ≤ ∫⁻ x, 2 * ENNReal.ofReal (Real.cosh (a * x)) ∂ν := by
-        refine lintegral_mono fun x ↦ ?_
-        rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two]
-        exact ENNReal.ofReal_le_ofReal (hexp x)
-    _ = 2 * ∫⁻ x, ENNReal.ofReal (Real.cosh (a * x)) ∂ν := lintegral_const_mul _ (by fun_prop)
-    _ ≤ 2 * ∫⁻ x, ENNReal.ofReal (Real.exp (a * |x|)) ∂μ := by
-        gcongr 2 * ?_
-        exact hcosh.trans (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hcosh_le x))
-    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofNat_lt_top hμ.lintegral_lt_top
+  refine integrable_exp_mul_abs_of_lintegral_cosh_ne_top ((hcosh.trans ?_).trans_lt
+    hμ.lintegral_lt_top).ne
+  exact lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hcosh_le x)
 
 end TauCeti
 
