@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.One
+public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 import TauCeti.CategoryTheory.Yoneda
@@ -21,8 +21,8 @@ scheme of two level-three bases on that curve to its base. If three is invertibl
 level-one cyclic structure has a classifying map to it
 (`ModuliProblem.toGammaZeroOneAffineQuotient`), and it is universal among natural maps from
 level-one cyclic structures to affine schemes: such a map factors through the morphism
-`ModuliProblem.gammaZeroOneAffineQuotientDesc`
-(`ModuliProblem.toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc`), and only through it
+`ModuliProblem.RelRepData.doubleQuotientDesc`
+(`ModuliProblem.toGammaZeroOneAffineQuotient_doubleQuotientDesc`), and only through it
 (`ModuliProblem.gammaZeroOneAffineQuotient_hom_ext`).
 
 This is the universal property of the quotient of Katz and Mazur in level one, but only among affine
@@ -70,35 +70,7 @@ noncomputable abbrev gammaZeroOneAffineQuotient : Scheme.{u} :=
   (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotient
     (gammaZeroOneLevelThreeRepresentableBy B)
 
-variable {B}
-
-/-- The morphism from the level-one rigidifier quotient to an affine scheme induced by a natural
-invariant of level-one cyclic structures. Its composite with the projection is computed by
-`doubleQuotientπ_gammaZeroOneAffineQuotientDesc`. Where three is invertible, it is characterized by
-`toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc`, and is unique by
-`gammaZeroOneAffineQuotient_hom_ext`. -/
-noncomputable def gammaZeroOneAffineQuotientDesc {T : Scheme.{u}} [IsAffine T]
-    (t : ∀ X : EllObj B, (gammaZero B 1).obj (op X) → (X.base ⟶ T))
-    (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : (gammaZero B 1).obj (op X)),
-      f.base ≫ t X a = t W ((gammaZero B 1).map f.op a)) :
-    gammaZeroOneAffineQuotient B ⟶ T :=
-  (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotientDesc
-    (gammaZeroOneLevelThreeRepresentableBy B) t ht
-
-/-- The projection to the level-one rigidifier quotient followed by the morphism induced by a
-natural invariant is the invariant of the level-one cyclic structure on the universal level-three
-curve. -/
-@[reassoc (attr := simp)]
-theorem doubleQuotientπ_gammaZeroOneAffineQuotientDesc {T : Scheme.{u}} [IsAffine T]
-    (t : ∀ X : EllObj B, (gammaZero B 1).obj (op X) → (X.base ⟶ T))
-    (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : (gammaZero B 1).obj (op X)),
-      f.base ≫ t X a = t W ((gammaZero B 1).map f.op a)) :
-    (gammaNaiveRelRepData (B := B) (N := 3)).doubleQuotientπ
-        (gammaZeroOneLevelThreeRepresentableBy B) ≫ gammaZeroOneAffineQuotientDesc t ht =
-      t _ ((gammaZeroOneLevelThreeRepresentableBy B).homEquiv (𝟙 _)).1 :=
-  RelRepData.doubleQuotientπ_doubleQuotientDesc _ _ t ht
-
-variable (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
+variable {B} (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
 
 /-- The orbit of any local level-three rigidification defines the classifying map of a family. -/
 noncomputable def toGammaZeroOneAffineQuotient {X : EllObj B} (a : (gammaZero B 1).obj (op X)) :
@@ -130,12 +102,12 @@ theorem toGammaZeroOneAffineQuotient_universalLevelThree
 level-one cyclic structures with values in an affine scheme is the classifying map followed by the
 morphism that the invariant induces on the quotient. -/
 @[reassoc (attr := simp)]
-theorem toGammaZeroOneAffineQuotient_gammaZeroOneAffineQuotientDesc {T : Scheme.{u}} [IsAffine T]
+theorem toGammaZeroOneAffineQuotient_doubleQuotientDesc {T : Scheme.{u}} [IsAffine T]
     (t : ∀ X : EllObj B, (gammaZero B 1).obj (op X) → (X.base ⟶ T))
     (ht : ∀ {W X : EllObj B} (f : W ⟶ X) (a : (gammaZero B 1).obj (op X)),
       f.base ≫ t X a = t W ((gammaZero B 1).map f.op a))
     {X : EllObj B} (a : (gammaZero B 1).obj (op X)) :
-    toGammaZeroOneAffineQuotient h₃ a ≫ gammaZeroOneAffineQuotientDesc t ht = t X a :=
+    toGammaZeroOneAffineQuotient h₃ a ≫ RelRepData.doubleQuotientDesc _ _ t ht = t X a :=
   RelRepData.toDoubleQuotient_doubleQuotientDesc _ _ _ _ _ t ht a
 
 /-- Two morphisms from the level-one rigidifier quotient to an affine scheme are equal if they agree

@@ -29,6 +29,10 @@ construction commutes with base change. It is therefore a morphism of moduli pro
 Multiplying `P` by a unit modulo `N` leaves the generated subgroup unchanged, so this morphism
 is invariant under the diamond operators on `[Γ₁(N)]`.
 
+For `N = 1` the only cyclic subgroup of order one is the zero section
+(`EllipticCurveGeom.isCyclicSubgroup_one_iff`), so `[Γ₀(1)]` is the trivial moduli problem
+(`ModuliProblem.gammaZeroOneIso`).
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZero B N`: the moduli problem `[Γ₀(N)]` over
@@ -38,6 +42,8 @@ is invariant under the diamond operators on `[Γ₁(N)]`.
   `N`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneToGammaZero`: the morphism `[Γ₁(N)] ⟶ [Γ₀(N)]`
   sending a point of exact order `N` to the cyclic subgroup it generates.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroOneIso`: `[Γ₀(1)]` is the trivial moduli
+  problem.
 
 ## Main results
 
@@ -176,6 +182,16 @@ theorem gammaOneDiamondHom_app_gammaOneToGammaZero_app (a : (ZMod N)ˣ) (Y : (El
     (gammaOneDiamondHom a).app Y ≫ (gammaOneToGammaZero B N).app Y =
       (gammaOneToGammaZero B N).app Y := by
   rw [← NatTrans.comp_app, gammaOneDiamondHom_gammaOneToGammaZero]
+
+/-- An elliptic curve over a base scheme has exactly one level-one cyclic subgroup. -/
+noncomputable instance (X : (EllObj B)ᵒᵖ) : Unique ((gammaZero B 1).obj X) where
+  default := (gammaZeroEquiv X.unop).symm ⟨_, EllipticCurveGeom.isCyclicSubgroup_one_iff.mpr rfl⟩
+  uniq α := (gammaZeroEquiv X.unop).injective <| Subtype.ext <| by
+    simpa using EllipticCurveGeom.isCyclicSubgroup_one_iff.mp (gammaZeroEquiv X.unop α).property
+
+/-- The moduli problem of a cyclic subgroup of order one is the trivial moduli problem. -/
+noncomputable def gammaZeroOneIso (B : Scheme.{u}) : gammaZero B 1 ≅ 𝟙_ (ModuliProblem B) :=
+  isoTensorUnitOfUnique _
 
 end ModuliProblem
 
