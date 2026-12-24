@@ -32,6 +32,8 @@ the Heisenberg group `N_a`, the vector `(w_a(c)⁻¹ n)⁻¹ e_a` is `n⁻¹ (c 
 
 * `TauCeti.HermitianPlace.map_frameOrbitPoint_lowerFloorMeasure`: the image of `θ_a`, `a < ϱ`.
 * `TauCeti.PlaceData.map_frameOrbitPoint_floorMeasure`: the image of `θ_b`, `b ≤ ϱ`.
+* `TauCeti.PlaceData.floorMeasure_ne_zero`: the floor measures are nonzero.
+* `TauCeti.PlaceData.topFloorMeasure_ne_zero`: the measure `θ_top` is nonzero.
 
 ## Attribution
 
@@ -39,7 +41,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/New/Spanning/Frames/Levels.lean`, declarations
 `New.Floors.PlaceData.inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec` and
-`New.Floors.PlaceData.measurePreserving_orbitPoint`.
+`New.Floors.PlaceData.measurePreserving_orbitPoint`. `TauCeti.PlaceData.floorMeasure_ne_zero` is
+adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended
+from grh-lean), same file, `New.Floors.PlaceData.floorMeasure_ne_zero`; there `μ_H` is a
+probability measure, here it is nonzero by the field `neZero_measureH` of the place datum.
 -/
 
 public section
@@ -152,5 +157,34 @@ theorem PlaceData.map_frameOrbitPoint_floorMeasure {A : Type*} [CommRing A] [Sta
     obtain ⟨u, hu, h_mod⟩ := F.exists_det_eq
     rw [P.frameSkew_castSucc, Fin.val_castSucc, F.floorMeasure_of_lt a.isLt]
     exact P.map_frameOrbitPoint_lowerFloorMeasure hT a F.toHyperbolicBasis hu h_mod
+
+/-- The floor measure `θ_l` of a place datum is nonzero for every index `l`. -/
+@[simp]
+theorem PlaceData.floorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+    {P : HermitianPlace A} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {m : ℕ} [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (F : PlaceData P ϱ hT ι m) (l : ℕ) : F.floorMeasure l ≠ 0 := by
+  obtain hl | rfl | hl := lt_trichotomy l (ϱ + 1)
+  · intro h
+    have h_map := F.map_frameOrbitPoint_floorMeasure ⟨l, hl⟩
+    rw [Fin.val_mk, h, Measure.map_zero] at h_map
+    exact F.toHyperbolicBasis.floorQuadricMeasure_ne_zero P ϱ l _ h_map.symm
+  · rw [F.floorMeasure_succ_top]
+    exact F.measureH_ne_zero
+  · rw [F.floorMeasure_of_gt hl]
+    exact Measure.dirac_ne_zero
+
+/-- The measure `θ_top` of a place datum is nonzero. -/
+@[simp]
+theorem PlaceData.topFloorMeasure_ne_zero {A : Type*} [CommRing A] [StarRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
+    {P : HermitianPlace A} {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {hT : T.IsHermitian} {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {m : ℕ} [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (F : PlaceData P ϱ hT ι m) : F.topFloorMeasure ≠ 0 := by
+  rw [← F.floorMeasure_top]
+  exact F.floorMeasure_ne_zero ϱ
 
 end TauCeti

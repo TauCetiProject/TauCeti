@@ -37,6 +37,8 @@ of `∑ᵢ Xⁱ ⊗ bᵢ` form a Cauchy sequence without a limit in the tensor p
 * `TauCeti.CurrentAlgebra.hasBasis_nhds_zero`: the order submodules form a basis of
   neighbourhoods of zero.
 * `TauCeti.CurrentAlgebra.tendsto_nhds_iff`: convergence of currents in terms of orders.
+* `TauCeti.CurrentAlgebra.continuous_linearMap`: maps of currents linear over the Laurent series are
+  continuous when the source has finitely generated coefficients.
 * `TauCeti.CurrentAlgebra.continuous_lie`: the bracket of formal currents is continuous.
 * `TauCeti.CurrentAlgebra.instT2Space`, `TauCeti.CurrentAlgebra.instCompleteSpace`: the topology is
   Hausdorff over a free coefficient module, and complete over a finitely generated one.
@@ -158,6 +160,16 @@ instance : ContinuousConstSMul R⸨X⸩ (currentAlgebra R L) where
 /-- Multiplication by a fixed coefficient is continuous on formal currents. -/
 instance : ContinuousConstSMul R (currentAlgebra R L) :=
   IsScalarTower.continuousConstSMul R R⸨X⸩ _
+
+variable {R L} in
+/-- An `R⸨X⸩`-linear map between formal currents is continuous if the coefficient module of its
+source is finitely generated. -/
+theorem continuous_linearMap [Module.Finite R L] {L' : Type*} [AddCommGroup L'] [Module R L']
+    (F : currentAlgebra R L →ₗ[R⸨X⸩] currentAlgebra R L') : Continuous F := by
+  obtain ⟨M, hM⟩ := exists_forall_map_mem_orderSubmodule F
+  refine continuous_of_continuousAt_zero F ?_
+  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero R L')]
+  exact fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ by simpa using hM _ u hu⟩
 
 /-- The order topology is Hausdorff over a free coefficient module. -/
 instance instT2Space [Module.Free R L] : T2Space (currentAlgebra R L) := by

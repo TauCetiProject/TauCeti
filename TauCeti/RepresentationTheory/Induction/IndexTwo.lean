@@ -7,10 +7,13 @@ module
 
 public import TauCeti.GroupTheory.Index.Two
 public import TauCeti.RepresentationTheory.Induction.LinearCharacter
+public import TauCeti.RepresentationTheory.Induction.Restriction
 import Mathlib.GroupTheory.IndexNormal
+import TauCeti.RepresentationTheory.FDRep.Prod
+import TauCeti.RepresentationTheory.FiniteIndex
 
 /-!
-# Inducing a linear character from an inverted subgroup of index two
+# Inducing from a subgroup of index two
 
 Let `N` be a subgroup of index two in a group `G` -- so `N` is normal -- and suppose a
 single element `s` outside `N` conjugates `N` by inversion, `s * x * s⁻¹ = x⁻¹`.  That hypothesis
@@ -25,6 +28,12 @@ On `N` the division-free two-coset formula `TauCeti.character_indFDRep_eq_add_of
 one to use.  A linear character takes its values in the commutative group `kˣ`, and conjugating by
 an element outside `N` inverts it, so the two coset terms are `ψ` and `ψ⁻¹`.
 
+The same two cosets give the representation itself, not just its character: if conjugation
+by some `s ∉ N` sends a linear character `ψ` of `N` to a character `φ`, evaluation at `1` and
+`s` identifies the restriction to `N` of the representation induced from `ψ` with `ψ ⊞ φ`,
+over every field. This includes both an inverted character, with `φ = ψ⁻¹`, and an
+`s`-stable character, with `φ = ψ`.
+
 ## Main statements
 
 * `TauCeti.character_indFDRep_eq_add_of_index_two`: the division-free two-coset formula
@@ -33,6 +42,9 @@ an element outside `N` inverts it, so the two coset terms are `ψ` and `ψ⁻¹`
   induced character vanishes.**
 * `TauCeti.character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv`: **on the
   subgroup, the character induced from a linear character is `ψ + ψ⁻¹`**.
+* `TauCeti.nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two`: **if conjugation by an
+  element outside `N` sends `ψ` to `φ`, the restriction to `N` of the representation induced
+  from `ψ` is `ψ ⊞ φ`**.
 
 ## References
 
@@ -45,7 +57,11 @@ namespace TauCeti
 
 universe u v
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G}
+variable {k : Type u} {G : Type v} [Group G] {N : Subgroup G}
+
+section Character
+
+variable [Field k]
 
 /-- For a subgroup of index two, the induced character has just two summands: those
 at the identity representative and at any representative outside the subgroup.
@@ -103,5 +119,169 @@ theorem character_indFDRep_ofLinearCharacter_eq_add_inv_of_mem_of_conj_eq_inv
     Function.indTerm_apply, dite_eq_left (by simpa using hg), dite_eq_left hconj,
     FDRep.char_ofLinearCharacter, FDRep.char_ofLinearCharacter, hsplit, map_inv]
   simp
+
+end Character
+
+section Coind
+
+open CategoryTheory CategoryTheory.Limits
+
+variable [CommSemiring k]
+
+-- The native quotient chart evaluates at arbitrary `q.out`. Here the representatives
+-- `1` and `s` make the second constituent explicitly the conjugate character.
+private noncomputable def indexTwoCoindProdInvFun (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    (ψ : N →* kˣ) (x : k × k) : G → k := by
+  classical
+  exact fun g ↦ if hg : g ∈ N then (ψ ⟨g, hg⟩ : k) * x.1
+    else (ψ ⟨g * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hg⟩ : k) * x.2
+
+private theorem indexTwoCoindProdInvFun_apply_of_mem (hindex : N.index = 2) {s : G}
+    (hs : s ∉ N) (ψ : N →* kˣ) (x : k × k) {g : G} (hg : g ∈ N) :
+    indexTwoCoindProdInvFun hindex hs ψ x g = (ψ ⟨g, hg⟩ : k) * x.1 := by
+  classical
+  simp [indexTwoCoindProdInvFun, hg]
+
+private theorem indexTwoCoindProdInvFun_apply_of_notMem (hindex : N.index = 2) {s : G}
+    (hs : s ∉ N) (ψ : N →* kˣ) (x : k × k) {g : G} (hg : g ∉ N) :
+    indexTwoCoindProdInvFun hindex hs ψ x g =
+      (ψ ⟨g * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hg⟩ : k) * x.2 := by
+  classical
+  simp [indexTwoCoindProdInvFun, hg]
+
+private noncomputable def indexTwoCoindProdInv (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    (ψ : N →* kˣ) (x : k × k) :
+    Representation.coindV N.subtype (Representation.ofLinearCharacter ψ) :=
+  ⟨indexTwoCoindProdInvFun hindex hs ψ x, fun n g ↦ by
+    have hm : N.subtype n * g ∈ N ↔ g ∈ N := N.mul_mem_cancel_left n.property
+    by_cases hg : g ∈ N
+    · rw [indexTwoCoindProdInvFun_apply_of_mem hindex hs ψ x (hm.mpr hg),
+        indexTwoCoindProdInvFun_apply_of_mem hindex hs ψ x hg]
+      simp only [Representation.ofLinearCharacter_apply]
+      have he : (⟨N.subtype n * g, hm.mpr hg⟩ : N) = n * ⟨g, hg⟩ := rfl
+      rw [he, map_mul, Units.val_mul, mul_assoc]
+    · have hmul : N.subtype n * g ∉ N := mt hm.mp hg
+      rw [indexTwoCoindProdInvFun_apply_of_notMem hindex hs ψ x hmul,
+        indexTwoCoindProdInvFun_apply_of_notMem hindex hs ψ x hg]
+      simp only [Representation.ofLinearCharacter_apply]
+      have he :
+          (⟨N.subtype n * g * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hmul⟩ : N) =
+            n * ⟨g * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hg⟩ :=
+        Subtype.ext (mul_assoc _ _ _)
+      rw [he, map_mul, Units.val_mul, mul_assoc]⟩
+
+private theorem indexTwoCoindProdInv_val (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    (ψ : N →* kˣ) (x : k × k) :
+    (indexTwoCoindProdInv hindex hs ψ x).val = indexTwoCoindProdInvFun hindex hs ψ x := (rfl)
+
+/-- Evaluation at the representatives `1` and `s` of the two cosets. -/
+private noncomputable def indexTwoCoindEquivProd (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    (ψ : N →* kˣ) :
+    Representation.coindV N.subtype (Representation.ofLinearCharacter ψ) ≃ₗ[k] k × k where
+  toFun f := (f 1, f s)
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun := indexTwoCoindProdInv hindex hs ψ
+  left_inv f := by
+    apply Subtype.ext
+    funext g
+    simp only [indexTwoCoindProdInv_val]
+    by_cases hg : g ∈ N
+    · rw [indexTwoCoindProdInvFun_apply_of_mem hindex hs ψ _ hg]
+      simpa [Representation.ofLinearCharacter_apply] using (f.property ⟨g, hg⟩ 1).symm
+    · rw [indexTwoCoindProdInvFun_apply_of_notMem hindex hs ψ _ hg]
+      simpa [Representation.ofLinearCharacter_apply, mul_assoc] using
+        (f.property ⟨g * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hg⟩ s).symm
+  right_inv x := by
+    simp only [indexTwoCoindProdInv_val]
+    rw [indexTwoCoindProdInvFun_apply_of_mem hindex hs ψ x N.one_mem,
+      indexTwoCoindProdInvFun_apply_of_notMem hindex hs ψ x hs]
+    have h1 : (⟨1, N.one_mem⟩ : N) = 1 := rfl
+    have hs1 : (⟨s * s⁻¹, mul_inv_mem_of_notMem_of_index_two hindex hs hs⟩ : N) = 1 :=
+      Subtype.ext (mul_inv_cancel s)
+    rw [h1, hs1, map_one, Units.val_one, one_mul, one_mul]
+
+private theorem indexTwoCoindEquivProd_apply (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    (ψ : N →* kˣ) (f : Representation.coindV N.subtype (Representation.ofLinearCharacter ψ)) :
+    indexTwoCoindEquivProd hindex hs ψ f = (f 1, f s) := (rfl)
+
+/-- When conjugation by `s` sends `ψ` to `φ`, evaluation at `1` and `s` intertwines the
+restricted coinduced representation with `ψ ⊕ φ`. -/
+private theorem indexTwoCoindEquivProd_intertwines (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    {ψ φ : N →* kˣ} (hφ : ∀ x y : N, (y : G) = s * x * s⁻¹ → ψ y = φ x) (g : N)
+    (f : Representation.coindV N.subtype (Representation.ofLinearCharacter ψ)) :
+    indexTwoCoindEquivProd hindex hs ψ
+        (Representation.coind N.subtype (Representation.ofLinearCharacter ψ) g f) =
+      (Representation.ofLinearCharacter ψ).prod (Representation.ofLinearCharacter φ) g
+        (indexTwoCoindEquivProd hindex hs ψ f) := by
+  simp only [indexTwoCoindEquivProd_apply, Representation.prod_apply_apply]
+  apply Prod.ext
+  · simpa [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply] using
+      f.property g 1
+  · -- Move the representative `s` to the right and use its conjugate character.
+    have hconj : s * (g : G) * s⁻¹ ∈ N :=
+      (Subgroup.normal_of_index_eq_two hindex).conj_mem g g.property s
+    have hmul : s * (g : G) = N.subtype ⟨s * g * s⁻¹, hconj⟩ * s := by
+      simp [mul_assoc]
+    simp only [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply]
+    rw [hmul]
+    have h := f.property ⟨s * g * s⁻¹, hconj⟩ s
+    rw [Representation.ofLinearCharacter_apply, hφ g _ rfl] at h
+    exact h
+
+end Coind
+
+section Transport
+
+open CategoryTheory CategoryTheory.Limits
+
+variable [Field k]
+
+private noncomputable def resIndEquivOfIndexTwo (hindex : N.index = 2) {s : G} (hs : s ∉ N)
+    {ψ φ : N →* kˣ} (hφ : ∀ x y : N, (y : G) = s * x * s⁻¹ → ψ y = φ x) :
+    letI : N.FiniteIndex := ⟨by simp [hindex]⟩
+    Representation.Equiv
+      (N.resFDRep (indFDRep (FDRep.of (Representation.ofLinearCharacter ψ)))).ρ
+      (FDRep.ofShrink ((Representation.ofLinearCharacter ψ).prod
+        (Representation.ofLinearCharacter φ))).ρ := by
+  let : N.FiniteIndex := ⟨by simp [hindex]⟩
+  classical
+  let A := FDRep.of (Representation.ofLinearCharacter ψ)
+  let σ := Representation.ofLinearCharacter ψ
+  let τ := Representation.ofLinearCharacter φ
+  let eA : Representation.Equiv ((forget₂ (FDRep k N) (Rep k N)).obj A).ρ σ :=
+    .ofEq ((FDRep.forget₂_ρ A).trans (FDRep.of_ρ' σ))
+  let e₀ := ((indFDRepForgetEquiv A).trans (eA.ind N.subtype)).res N.subtype
+  let e₁ := (Representation.indCoindEquiv σ).res N.subtype
+  let e₂ : Representation.Equiv ((Representation.coind N.subtype σ).comp N.subtype)
+      (σ.prod τ) :=
+    .mk (indexTwoCoindEquivProd hindex hs ψ)
+      (fun g ↦ LinearMap.ext (indexTwoCoindEquivProd_intertwines hindex hs hφ g))
+  -- Restriction of induction → coinduction → k × k → the native shrunk biproduct.
+  -- Native reflexive equivalences align the carrier-preserving action equalities.
+  let eX : Representation.Equiv (N.resFDRep (indFDRep A)).ρ
+      ((((forget₂ (FDRep k G) (Rep k G)).obj (indFDRep A)).ρ).comp N.subtype) :=
+    .ofEq ((N.resFDRep_ρ (indFDRep A)).trans
+      (congrArg (fun ρ ↦ ρ.comp N.subtype) (FDRep.forget₂_ρ (indFDRep A)).symm))
+  exact eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
+
+/-- **If conjugation by an element outside a subgroup `N` of index two sends a linear
+character `ψ` of `N` to `φ`, then restricting to `N` the representation induced from `ψ`
+gives `ψ ⊞ φ`**, over every field. This asserts only that an isomorphism exists.
+Inversion and stability are the special cases `φ = ψ⁻¹` and `φ = ψ`. -/
+theorem nonempty_iso_resFDRep_indFDRep_ofLinearCharacter_of_index_two (hindex : N.index = 2)
+    {s : G} (hs : s ∉ N) {ψ φ : N →* kˣ}
+    (hφ : ∀ x y : N, (y : G) = s * x * s⁻¹ → ψ y = φ x) :
+    letI : N.FiniteIndex := ⟨by simp [hindex]⟩
+    Nonempty (N.resFDRep (indFDRep (FDRep.ofLinearCharacter ψ)) ≅
+      FDRep.ofLinearCharacter ψ ⊞ FDRep.ofLinearCharacter φ) := by
+  let : N.FiniteIndex := ⟨by simp [hindex]⟩
+  rw [FDRep.ofLinearCharacter_def, FDRep.ofLinearCharacter_def]
+  let σ := Representation.ofLinearCharacter ψ
+  let τ := Representation.ofLinearCharacter φ
+  exact ⟨(resIndEquivOfIndexTwo hindex hs hφ).toFDRepIso ≪≫ FDRep.ofShrinkProdIso σ τ ≪≫
+    biprod.mapIso (FDRep.ofShrinkEquiv σ).toFDRepIso (FDRep.ofShrinkEquiv τ).toFDRepIso⟩
+
+end Transport
 
 end TauCeti
