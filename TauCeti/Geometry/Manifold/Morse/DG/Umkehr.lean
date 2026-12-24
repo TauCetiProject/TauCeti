@@ -61,6 +61,9 @@ The Umkehr map inherits the properties of the cochain pullback:
   Morse homology, read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
   (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`).
 
+Its versions for pairs `(M, {f₀ ≤ a}) → (M', {f₁ ≤ b})` are constructed in
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative`.
+
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form
 in which the chain-level Poincaré duality is stated.
