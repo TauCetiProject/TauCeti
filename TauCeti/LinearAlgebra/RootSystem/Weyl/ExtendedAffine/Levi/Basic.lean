@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
-import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # The extended affine Weyl group of a standard Levi subgroup
@@ -164,7 +163,7 @@ theorem conj_mem_leviExtendedAffineWeylGroup_iff {δ : b.basedAut} :
     obtain ⟨x, hx, w, hw, rfl⟩ := mem_leviExtendedAffineWeylGroup_iff.1 hf
     refine mem_leviExtendedAffineWeylGroup_iff.2
       ⟨_, (δ : P.Aut).coweightEquiv_symm_apply_mem_coweightLattice hx, b.conjWeylGroup δ w, ?_, ?_⟩
-    · rwa [conjWeylGroup_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
+    · rwa [conjWeylGroup_mem_parabolic_image_iff]
     · rw [coe_conjWeylGroup_apply, map_mul, map_mul, map_inv, ← linear_coweightAffineHom,
         ← AffineEquiv.mul_constVAdd_mul_inv]
       group

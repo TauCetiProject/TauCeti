@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # Based automorphisms as diagram automorphisms of the Weyl group
@@ -25,6 +26,8 @@ parabolic subgroups, therefore apply to `RootPairing.Base.conjWeylGroup`.
   the Coxeter matrix.
 * `TauCeti.conjWeylGroup_eq_diagramAut`: conjugation by a based automorphism is the diagram
   automorphism of the Weyl group given by the permutation of the simple roots.
+* `TauCeti.conjWeylGroup_mem_parabolic_image_iff`: conjugation by a based automorphism `δ` carries
+  the standard parabolic subgroup `W_J` to `W_{δ J}`.
 -/
 
 public section
@@ -55,5 +58,15 @@ theorem conjWeylGroup_eq_diagramAut (δ : b.basedAut) :
       (coxeterMatrixOfBase_supportPerm P b _) :=
   MulEquiv.toMonoidHom_injective <|
     (weylCoxeterSystem P b).eq_diagramAut_of_forall_apply_simple_eq _ _ _ fun i ↦ by simp
+
+/-- **Conjugation by a based automorphism `δ` carries the standard parabolic subgroup `W_J` to
+`W_{δ J}`.** -/
+@[simp]
+theorem conjWeylGroup_mem_parabolic_image_iff {δ : b.basedAut} {J : Set b.support}
+    {w : P.weylGroup} :
+    b.conjWeylGroup δ w ∈ (weylCoxeterSystem P b).parabolic
+        (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 δ.property) '' J) ↔
+      w ∈ (weylCoxeterSystem P b).parabolic J := by
+  rw [conjWeylGroup_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
 
 end TauCeti

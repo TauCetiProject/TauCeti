@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.RootLevel
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
-import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # P-alcove elements of the extended affine Weyl group
@@ -152,7 +151,7 @@ theorem isParabolicAlcove_mul_right_iff {u : P.weylGroup}
       P.coweightAffineHom w ∈ b.leviExtendedAffineWeylGroup J :=
     coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff.2 hw
   have hσu : b.conjWeylGroup σ u ∈ (weylCoxeterSystem P b).parabolic J := by
-    rwa [← hJ, conjWeylGroup_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
+    rwa [← hJ, conjWeylGroup_mem_parabolic_image_iff]
   rw [isParabolicAlcove_iff, isParabolicAlcove_iff, hconj,
     Subgroup.mul_mem_cancel_right _ (hmem hσu),
     Subgroup.mul_mem_cancel_left _ (inv_mem (hmem hu))]
@@ -289,9 +288,8 @@ theorem isParabolicAlcove_iff_of_mem_dominantChamber (hlam : lam ∈ P.coweightL
   have hneg := (forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff hlam).2
     ⟨hdom, hy⟩
   rw [isParabolicAlcove_coweightAffineHom_mul_iff fun i hi ↦ hneg i (mem_unipotentRoots.1 hi).1,
-    and_iff_right (neg_mem hlam), ← hσ, conjWeylGroup_eq_diagramAut σ]
-  conv_lhs => rw [← hJ]
-  exact CoxeterSystem.diagramAut_mem_parabolic_image_iff _ _ _
+    and_iff_right (neg_mem hlam), ← hσ]
+  simpa only [hJ] using conjWeylGroup_mem_parabolic_image_iff (δ := σ) (J := J)
 
 end Field
 
