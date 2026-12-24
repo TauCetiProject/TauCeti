@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import TauCeti.Analysis.PDE.Regularity.ContDiffForcing
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ContDiffForcing
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 import TauCeti.Analysis.PDE.Regularity.Smooth
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -57,9 +57,9 @@ transfers Euclidean interior regularity to `H¹(M)` for linear elliptic equation
 
 Local continuous or smooth representatives constructed in charts are glued to a global one by
 `TauCeti.exists_contMDiff_ae_eq_of_locally`, since the Riemannian volume charges every nonempty
-open set (`TauCeti.isOpenPosMeasure_riemannianVolume`). A smooth representative solves the equation
-classically: by Green's identity, `Δ⁺u - f` is continuous and orthogonal to every smooth function,
-hence zero (`ae_eq_zero_of_integral_contMDiff_smul_eq_zero`).
+open set (`TauCeti.isOpenPosMeasure_riemannianVolume`). A `C²` representative solves the equation
+classically: by Green's identity, the continuous functions `Δ⁺u` and `f` have the same integral
+against every smooth function, so they are equal (`ae_eq_of_integral_contMDiff_smul_eq`).
 
 Interior `H²` regularity and its a priori estimate live in
 `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.H2`, and the semilinear `C^∞` bootstrap
@@ -211,34 +211,22 @@ theorem neg_laplaceBeltrami_eq_of_dirichletForm_eq
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) (x : M) :
     -laplaceBeltrami I u x = f x := by
-  refine sub_eq_zero.1 ?_
   have hΔ_cont : Continuous (-laplaceBeltrami I u) := (continuous_laplaceBeltrami hu).neg
-  have hdiff_cont : Continuous fun y ↦ -laplaceBeltrami I u y - f y := hΔ_cont.sub hf
-  -- Green's identity turns the weak equation into orthogonality of `-Δu - f` to every smooth `φ`.
-  have horth (φ : C^∞⟮I, M; ℝ⟯) :
-      ∫ y, φ y • (-laplaceBeltrami I u y - f y) ∂riemannianVolume I M = 0 := by
-    have h1 := hw φ
-    rw [dirichletForm_ofSmooth_right] at h1
-    have h2 : ∫ y, toLp w y * -laplaceBeltrami I φ y ∂riemannianVolume I M =
-        ∫ y, φ y * -laplaceBeltrami I u y ∂riemannianVolume I M := by
-      rw [integral_congr_ae (hwu.mono fun y hy ↦ congrArg (· * -laplaceBeltrami I φ y) hy)]
-      simp only [mul_neg, integral_neg]
-      rw [integral_mul_laplaceBeltrami_right_eq_left hu (HasCompactSupport.of_compactSpace _)
-        (φ.contMDiff.of_le (by simp))]
-      simp_rw [mul_comm]
-    have hint1 : Integrable (fun y ↦ φ y * -laplaceBeltrami I u y) (riemannianVolume I M) :=
-      ((map_continuous φ).mul hΔ_cont).integrable_of_compactSpace
-    have hint2 : Integrable (fun y ↦ φ y * f y) (riemannianVolume I M) :=
-      ((map_continuous φ).mul hf).integrable_of_compactSpace
-    simp_rw [smul_eq_mul, mul_sub]
-    rw [integral_sub hint1 hint2, ← h2, h1, sub_eq_zero]
-    simp_rw [mul_comm]
-  -- A continuous function orthogonal to every smooth function vanishes almost everywhere, hence
-  -- everywhere since the Riemannian volume charges every nonempty open set.
-  have hzero : (fun y ↦ -laplaceBeltrami I u y - f y) =ᵐ[riemannianVolume I M] 0 :=
-    ae_eq_zero_of_integral_contMDiff_smul_eq_zero I hdiff_cont.locallyIntegrable
-      fun φ hφ _ ↦ horth ⟨φ, hφ⟩
-  exact congrFun (Measure.eq_of_ae_eq hzero hdiff_cont continuous_zero) x
+  -- By Green's identity, `-Δu` and `f` have the same integral against every smooth `φ`.
+  have hint (φ : C^∞⟮I, M; ℝ⟯) : ∫ y, φ y • (-laplaceBeltrami I u) y ∂riemannianVolume I M =
+      ∫ y, φ y • f y ∂riemannianVolume I M := by
+    have h := hw φ
+    rw [dirichletForm_ofSmooth_right,
+      integral_congr_ae (hwu.mono fun y hy ↦ congrArg (· * -laplaceBeltrami I φ y) hy)] at h
+    simp only [mul_neg, integral_neg] at h
+    rw [integral_mul_laplaceBeltrami_right_eq_left hu (HasCompactSupport.of_compactSpace _)
+      (φ.contMDiff.of_le (by simp))] at h
+    simpa only [smul_eq_mul, Pi.neg_apply, mul_comm (φ _), neg_mul, integral_neg] using h
+  -- So they agree almost everywhere, hence everywhere, since both are continuous and the Riemannian
+  -- volume charges every nonempty open set.
+  have hae := ae_eq_of_integral_contMDiff_smul_eq I hΔ_cont.locallyIntegrable hf.locallyIntegrable
+    fun φ hφ _ ↦ hint ⟨φ, hφ⟩
+  exact congrFun (Measure.eq_of_ae_eq hae hΔ_cont hf) x
 
 /-- If `w ∈ H¹(M)` agrees almost everywhere with a smooth function `u` and solves `D(w, φ) = ∫ f φ`
 for a continuous function `f`, then `w = ofSmooth u` and `-laplaceBeltrami I u x = f x` holds

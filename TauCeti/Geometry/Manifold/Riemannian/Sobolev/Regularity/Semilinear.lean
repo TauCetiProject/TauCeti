@@ -18,8 +18,8 @@ over `f` in every dimension (`TauCeti.Manifold.SobolevH1.contMDiff_succ_of_diric
 smooth.
 
 Continuity is needed to start. It is not automatic, since for `w ∈ H¹(M)` the nonlinearity need not
-even be integrable. In dimension at most three it follows from square integrability of the
-nonlinearity by De Giorgi's theorem.
+even be integrable. If the nonlinearity lies in `Lʳ(M)` for some `r ≥ 2` with `r > dim M / 2`,
+continuity follows by De Giorgi's theorem. In dimension at most three, `r = 2` is enough.
 
 ## Main results
 
@@ -28,8 +28,8 @@ nonlinearity by De Giorgi's theorem.
 * `TauCeti.Manifold.SobolevH1.contMDiff_of_dirichletForm_eq_semilinear`: the case
   `Δ⁺u = A Φ(u) + C` with `A`, `C` and `Φ` smooth, in every dimension.
 * `SobolevH1.exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear`:
-  a weak solution of `Δ⁺w = A Φ(w) + C` in dimension at most three with `L²` right-hand side is a
-  smooth classical solution.
+  a weak solution of `Δ⁺w = A Φ(w) + C` with right-hand side in `Lʳ(M)`, where `r ≥ 2` and
+  `r > dim M / 2`, is a smooth classical solution.
 
 ## References
 
@@ -107,25 +107,23 @@ theorem contMDiff_of_dirichletForm_eq_semilinear
     have hk' : (k : ℕ∞ω) ≤ (⊤ : ℕ∞) := by exact_mod_cast le_top
     ((hA.of_le hk').mul ((hΦ.of_le hk').contMDiff.comp hk)).add (hC.of_le hk')
 
-/-- **Semilinear weak solutions in dimension `< 4` are smooth.** Let `M` be a closed smooth
-Riemannian manifold of dimension `< 4`, let `A, C : M → ℝ` and `Φ : ℝ → ℝ` be smooth, and let
-`w ∈ H¹(M)` satisfy `D(w, ψ) = ∫ (A Φ(w) + C) ψ dV` for every smooth function `ψ`, with
-`A Φ(w) + C ∈ L²(M)`. Then `w` is a smooth function `u` solving `-laplaceBeltrami I u x =
-A x * Φ (u x) + C x` everywhere on `M`. -/
+/-- **Semilinear weak solutions with `Lʳ` right-hand side are smooth.** Let `M` be a closed smooth
+Riemannian manifold and let `r ≥ 2` with `r > dim M / 2`. Let `A, C : M → ℝ` and `Φ : ℝ → ℝ` be
+smooth, and let `w ∈ H¹(M)` satisfy `D(w, ψ) = ∫ (A Φ(w) + C) ψ dV` for every smooth function `ψ`,
+with `A Φ(w) + C ∈ Lʳ(M)`. Then `w` is a smooth function `u` solving `-laplaceBeltrami I u x =
+A x * Φ (u x) + C x` everywhere on `M`. In dimension at most three the exponent `r = 2` is
+allowed. -/
 theorem exists_eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq_semilinear
-    (hE : finrank ℝ E < 4)
+    {r : ℝ≥0} (hr : 2 ≤ r) (hrn : (finrank ℝ E : ℝ) < 2 * r)
     {A C : M → ℝ} (hA : ContMDiff I 𝓘(ℝ) ∞ A) (hC : ContMDiff I 𝓘(ℝ) ∞ C)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {w : SobolevH1 I M}
-    (hf : MemLp (fun x ↦ A x * Φ (toLp w x) + C x) 2 (riemannianVolume I M))
+    (hf : MemLp (fun x ↦ A x * Φ (toLp w x) + C x) r (riemannianVolume I M))
     (hw : ∀ ψ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth ψ) =
         ∫ x, (A x * Φ (toLp w x) + C x) * ψ x ∂riemannianVolume I M) :
     ∃ u : C^∞⟮I, M; ℝ⟯,
       w = ofSmooth u ∧ ∀ x, -laplaceBeltrami I u x = A x * Φ (u x) + C x := by
-  have hE2 : (finrank ℝ E : ℝ) < 2 * ((2 : ℝ≥0) : ℝ) := by
-    exact_mod_cast (by omega : finrank ℝ E < 2 * 2)
-  obtain ⟨u, hu_cont, hwu⟩ :=
-    exists_continuous_ae_eq_of_dirichletForm_eq (r := 2) le_rfl hE2 hf hw
+  obtain ⟨u, hu_cont, hwu⟩ := exists_continuous_ae_eq_of_dirichletForm_eq hr hrn hf hw
   have hw' : ∀ ψ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth ψ) =
         ∫ x, (A x * Φ (u x) + C x) * ψ x ∂riemannianVolume I M := fun ψ ↦ by

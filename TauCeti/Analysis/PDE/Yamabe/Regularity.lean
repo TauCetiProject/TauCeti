@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.Compactness
-import TauCeti.Geometry.Manifold.ContMDiff.RPow
 import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.BrezisKato
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
@@ -14,6 +13,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.AbsRpow
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Regularity of weak solutions of the Yamabe equation, and Theorem A
@@ -298,10 +298,10 @@ theorem exists_eq_ofSmooth_pos_conformalLaplacian_eq_of_energyForm_eq [Preconnec
     ∃ u : C^∞⟮I, M; ℝ⟯, w = SobolevH1.ofSmooth u ∧ (∀ x, 0 < u x) ∧
       ∀ x, conformalLaplacian I u x = μ₀ * u x ^ (q - 1) := by
   obtain ⟨u, hu, hwu⟩ := hw_cont
-  have hu_nonneg (x : M) : 0 ≤ u x := by
-    have h : u = fun x ↦ |u x| := Measure.eq_of_ae_eq (μ := riemannianVolume I M)
-      (by filter_upwards [hwu, hw_nonneg] with x h₁ h₂; rw [← h₁, abs_of_nonneg h₂]) hu hu.abs
-    exact congrFun h x ▸ abs_nonneg _
+  have hu_nonneg : ∀ x, 0 ≤ u x :=
+    (Continuous.ae_le_iff_le (riemannianVolume I M) continuous_zero hu).1 <| by
+      filter_upwards [hwu, hw_nonneg] with x h₁ h₂
+      rwa [← h₁]
   obtain ⟨p, hp⟩ : ∃ p, u p ≠ 0 := by
     by_contra! h
     exact hw₀ (((SobolevH1.toLp_ae_eq_iff_eq_ofSmooth (u := 0)).1

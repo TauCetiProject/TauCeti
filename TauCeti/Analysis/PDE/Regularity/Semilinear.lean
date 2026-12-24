@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-import TauCeti.Analysis.PDE.Regularity.ContDiffForcing
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.ContDiffForcing
 import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
 
 /-!
@@ -30,10 +30,11 @@ Some a priori control of `u` is needed: for `u ∈ H¹(Ω)` the function `Φ(u)`
 locally integrable, and the weak form only makes sense once it is. Continuity is the form in which
 the first regularity step, which estimates the nonlinearity for the particular `Φ` at hand,
 provides this control.
-In dimension at most three, local square integrability of `A Φ(u) + C` gives continuity by De
-Giorgi's theorem, hence a smooth representative
-(`UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTestFunctionₗ_eq`). This is
-useful for exponential nonlinearities once exponential integrability has been established.
+If `A Φ(u) + C` is locally in `Lʳ` for some `r ≥ 2` with `r > n / 2`, then De Giorgi's theorem gives
+continuity, hence a smooth representative
+(`UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTestFunctionₗ_eq`). In
+dimension at most three, `r = 2` is enough. This is useful for exponential nonlinearities once
+exponential integrability has been established.
 The model case is Taubes's reduced vortex equation
 `Δw = h (exp (2w) - 1) / 8 + k` in the plane, the Euler–Lagrange equation of
 `TauCeti.Vortex.taubesFunctional`, whose weak solutions are continuous because Trudinger's
@@ -58,9 +59,9 @@ as `w`, and is stated in this form in
   smooth functions, is smooth.
 * `TauCeti.PDE.UniformlyEllipticOn.contDiffOn_of_energyFormH1_eq`: the same regularity from the
   equation tested against `H¹₀(Ω)`.
-* `UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTestFunctionₗ_eq`: in
-  dimension at most three, local square integrability of the forcing gives a smooth representative
-  of a semilinear weak solution, without assuming continuity.
+* `UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTestFunctionₗ_eq`: a
+  semilinear weak solution whose forcing is locally in `Lʳ`, with `r ≥ 2` and `r > n / 2`, has a
+  smooth representative, without assuming continuity.
 
 ## References
 
@@ -75,7 +76,7 @@ as `w`, and is stated in this form in
 public section
 
 open MeasureTheory TopologicalSpace
-open scoped ContDiff Distributions
+open scoped ContDiff Distributions NNReal
 
 namespace TauCeti
 
@@ -148,20 +149,21 @@ theorem UniformlyEllipticOn.contDiffOn_of_energyFormH1_eq [DecidableEq ι]
     simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := 0)
       (fun v ↦ by simpa using hu v) φ
 
-/-- **Smooth representatives of semilinear weak solutions.** In dimension at most three,
-let `a` be uniformly elliptic with smooth entries, and let `A`, `C` and `Φ` be smooth. If
-`u ∈ H¹(Ω)` solves `-div(a ∇u) = A Φ(u) + C` against compactly supported smooth functions and
-the nonlinear forcing is square integrable on every compact subset of `Ω`, then `u` has a
-smooth representative on `Ω`. Continuity or boundedness of `u` is not assumed. -/
+/-- **Smooth representatives of semilinear weak solutions.** Let `Ω ⊆ ℝⁿ` be open and let `r ≥ 2`
+with `r > n / 2`. Let `a` be uniformly elliptic with smooth entries, and let `A`, `C` and `Φ` be
+smooth. If `u ∈ H¹(Ω)` solves `-div(a ∇u) = A Φ(u) + C` against compactly supported smooth functions
+and the nonlinear forcing lies in `Lʳ` on every compact subset of `Ω`, then `u` has a smooth
+representative on `Ω`. Continuity or boundedness of `u` is not assumed. In dimension at most three
+the exponent `r = 2` is allowed. -/
 theorem UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTestFunctionₗ_eq
-    [DecidableEq ι] (hι : Fintype.card ι < 4)
+    [DecidableEq ι] {r : ℝ≥0} (hr : 2 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (hsmooth : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ a x i j) Omega)
     {A C : EuclideanSpace ℝ ι → ℝ} (hA : ContDiffOn ℝ ∞ A Omega) (hC : ContDiffOn ℝ ∞ C Omega)
     {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ ∞ Φ) {u : W1p volume Omega 2}
     (hf : ∀ K, IsCompact K → K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
-      MemLp (fun x ↦ A x * Φ (W1p.value u x) + C x) 2 (volume.restrict K))
+      MemLp (fun x ↦ A x * Φ (W1p.value u x) + C x) r (volume.restrict K))
     (hu : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Omega 2 φ) =
       ∫ x in Omega, (A x * Φ (W1p.value u x) + C x) * φ x) :
     ∃ w : EuclideanSpace ℝ ι → ℝ, ContDiffOn ℝ ∞ w Omega ∧
@@ -179,8 +181,8 @@ theorem UniformlyEllipticOn.exists_contDiffOn_ae_eq_of_forall_energyFormH1_ofTes
     have hmeas : AEStronglyMeasurable a (volume.restrict Omega) :=
       (continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ (hsmooth i j).continuousOn)
         |>.aestronglyMeasurable Omega.isOpen.measurableSet
-    have hw : ContinuousOn w Omega := continuousOn_preciseRepresentative_of_forall_memLp
-      (r := 2) le_rfl (by exact_mod_cast hι) ha hmeas hf hu
+    have hw : ContinuousOn w Omega :=
+      continuousOn_preciseRepresentative_of_forall_memLp hr hrn ha hmeas hf hu
     have huw : (W1p.value u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict (Omega : Set _)] w :=
       W1p.ae_eq_preciseRepresentative u
     refine ⟨w, ha.contDiffOn_of_forall_energyFormH1_ofTestFunctionₗ_eq hsmooth hA hC hΦ

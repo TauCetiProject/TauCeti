@@ -512,13 +512,8 @@ theorem ContMDiffHolderAt.add (hu : ContMDiffHolderAt I 𝓘(ℝ, F) k α u x)
 theorem ContMDiffHolderAt.sum {ι : Type*} {t : Finset ι} {w : ι → M → F}
     (hw : ∀ i ∈ t, ContMDiffHolderAt I 𝓘(ℝ, F) k α (w i) x) :
     ContMDiffHolderAt I 𝓘(ℝ, F) k α (fun y ↦ ∑ i ∈ t, w i y) x := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simpa using contMDiffHolder_const (0 : F) x
-  | insert i t hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact (hw i (Finset.mem_insert_self i t)).add
-      (ih fun j hj ↦ hw j (Finset.mem_insert_of_mem hj))
+  simpa only [Finset.sum_fn] using Finset.sum_induction w
+    (fun f ↦ ContMDiffHolderAt I 𝓘(ℝ, F) k α f x) (fun _ _ ↦ .add) (contMDiffHolder_const 0 x) hw
 
 /-- Composing a map into a normed space that is `C^{k,α}` at `x` with a continuous linear map of
 the values gives a map that is `C^{k,α}` at `x`. -/

@@ -13,7 +13,6 @@ import TauCeti.Analysis.Holder.OpenSet.ContMDiffHolderOn
 import TauCeti.Analysis.PDE.EnergyForm.Reindex
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
-import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.PDE.Regularity.Hessian.DivergenceForm
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.PositiveOrder

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import TauCeti.Analysis.Holder.CompLinear
 import TauCeti.Analysis.Holder.Directional
 import TauCeti.Geometry.Manifold.ContMDiff.Holder.ChartRange
 
