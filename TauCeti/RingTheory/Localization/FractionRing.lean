@@ -114,8 +114,9 @@ theorem surjective_smul_quotient_one {K : Type*} [Field K] [Algebra R K] [IsFrac
   dsimp only
   rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, ← mul_assoc, mul_inv_cancel₀ ha', one_mul]
 
-/-- **`K ⧸ R` satisfies the condition on `Q`.** Let `R` be a principal ideal domain with fraction
-field `K`. If every scalar that kills `q : K ⧸ R` also kills `q'`, then `q' ∈ R ∙ q`. -/
+/-- **Cyclic submodules of `K ⧸ R` are determined by annihilators.**
+Let `R` be a principal ideal domain with fraction field `K`. If every scalar that kills
+`q : K ⧸ R` also kills `q'`, then `q' ∈ R ∙ q`. -/
 theorem mem_span_singleton_of_forall_smul_eq_zero {R K : Type*} [CommRing R] [IsDomain R]
     [IsPrincipalIdealRing R] [Field K] [Algebra R K] [IsFractionRing R K]
     {q q' : K ⧸ (1 : Submodule R K)}
