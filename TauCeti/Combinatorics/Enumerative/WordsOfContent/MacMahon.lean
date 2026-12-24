@@ -22,18 +22,13 @@ on the words with content `M`, given by the Gaussian multinomial coefficient:
 
 For the inversions this is the generating function over the rearrangements `s ∘ σ` of a word `s`,
 indexed by all permutations `σ` (`TauCeti.sum_pow_card_inversions_comp`), in which every word is
-counted `∏ a, m_a!` times. For the major index it follows from Foata's map, which is a bijection of
-the words with content `M` and turns the major index into the number of inversions.
-
-## Main definitions
-
-* `Tuple.foata w`: the image of the word `w : Fin n → α` under Foata's map, whose list of letters is
-  `List.foata (List.ofFn w)`.
+counted `∏ a, m_a!` times. For the major index it follows from Foata's map `Tuple.foata`, which is a
+bijection of the words with content `M` and turns the major index into the number of inversions
+(`Tuple.card_univ_inversions_foata`).
 
 ## Main results
 
 * `Tuple.bijOn_foata_wordsOfContent`: Foata's map is a bijection of the words with content `M`.
-* `Tuple.card_univ_inversions_foata`: `inv(φ(w)) = maj(w)`.
 * `TauCeti.sum_wordsOfContent_pow_card_inversions`,
   `TauCeti.sum_wordsOfContent_pow_maj_descentSet`: the generating functions of the inversions and
   of the major index over the words with content `M` are the Gaussian multinomial coefficient of the
@@ -55,31 +50,11 @@ public section
 
 open Finset TauCeti
 
-/-! ### Foata's map on words of fixed length -/
+/-! ### Foata's map on the words with given letters -/
 
 namespace Tuple
 
 variable {α : Type*} [LinearOrder α] {n : ℕ}
-
-/-- The **Foata map** on words `w : Fin n → α`: the word whose list of letters is the image of the
-list of letters of `w` under `List.foata`. -/
-def foata (w : Fin n → α) : Fin n → α :=
-  fun i ↦ (List.ofFn w).foata[i]'(by simp)
-
-/-- The letters of `Tuple.foata w` are those of `List.foata (List.ofFn w)`. -/
-theorem foata_apply (w : Fin n → α) (i : Fin n) :
-    foata w i = (List.ofFn w).foata[i]'(by simp) :=
-  (rfl)
-
-/-- The list of letters of `Tuple.foata w` is the image of the list of letters of `w` under
-`List.foata`. -/
-@[simp]
-theorem ofFn_foata (w : Fin n → α) : List.ofFn (foata w) = (List.ofFn w).foata :=
-  List.ext_getElem (by simp) fun i _ _ ↦ by simp [foata_apply]
-
-/-- The Foata map on words of length `n` is injective. -/
-theorem foata_injective : Function.Injective (foata : (Fin n → α) → Fin n → α) := fun w w' h ↦
-  List.ofFn_injective <| List.foata_injective <| by rw [← ofFn_foata, h, ofFn_foata]
 
 /-- The Foata map rearranges the letters of a word. -/
 theorem foata_mem_wordsOfContent {w : Fin n → α} {M : Multiset α} :
@@ -93,32 +68,13 @@ theorem bijOn_foata_wordsOfContent (n : ℕ) (M : Multiset α) :
   ((wordsOfContent n M).finite_toSet.injOn_iff_bijOn_of_mapsTo fun _ hw ↦
     mem_coe.2 (foata_mem_wordsOfContent.2 (mem_coe.1 hw))).1 foata_injective.injOn
 
-/-- The Foata map is a bijection of the words of length `n`. -/
-theorem foata_bijective : Function.Bijective (foata : (Fin n → α) → Fin n → α) :=
-  ⟨foata_injective, fun w ↦
-    let ⟨v, _, hv⟩ := (bijOn_foata_wordsOfContent n _).surjOn
-      (mem_coe.2 (mem_wordsOfContent.2 (rfl : univ.val.map w = _)))
-    ⟨v, hv⟩⟩
-
-/-- **Foata's theorem** for words of length `n`: the number of inversions of the image of a word
-under the Foata map is the major index of the word. -/
-@[simp]
-theorem card_univ_inversions_foata (w : Fin n → α) :
-    #(univ.inversions (foata w)) = maj (descentSet w) := by
-  -- A word and the list of its letters have the same statistics.
-  have h (F : (Σ m, Fin m → α) → ℕ) (u : Fin n → α) :
-      F ⟨_, (List.ofFn u).get⟩ = F ⟨n, u⟩ :=
-    congrArg F (List.equivSigmaTuple.right_inv ⟨n, u⟩)
-  rw [← h (fun u ↦ #(univ.inversions u.2)), ← h (fun u ↦ maj (descentSet u.2)), ofFn_foata,
-    List.card_univ_inversions_get_foata]
-
 end Tuple
 
 /-! ### The generating functions -/
 
 namespace TauCeti
 
-variable {α R : Type*} [LinearOrder α] [CommSemiring R] {n : ℕ} {M : Multiset α}
+variable {α R : Type*} [LinearOrder α] [Semiring R] {n : ℕ} {M : Multiset α}
 
 /-- **MacMahon's theorem on inversions**: over the words with content `M`, the generating function
 of the number of inversions is the Gaussian multinomial coefficient of the multiplicities of the
@@ -129,7 +85,7 @@ theorem sum_wordsOfContent_pow_card_inversions (q : R) (hM : M.card = n) :
   -- specializes to `q`.
   suffices h : ∑ w ∈ wordsOfContent n M, (Polynomial.X : Polynomial ℕ) ^ #(univ.inversions w) =
       M.toFinsupp.qMultinomial Polynomial.X by
-    simpa using congrArg (Polynomial.eval₂RingHom (Nat.castRingHom R) q) h
+    simpa using congrArg (Polynomial.aeval q) h
   obtain ⟨s, rfl⟩ := Multiset.exists_map_univ_eq (X := Fin n) M (by simpa using hM)
   have hcount (a : α) : #{i | s i = a} = (univ.val.map s).toFinsupp a := by
     rw [Multiset.toFinsupp_apply, ← Function.occCount_eq_count_map_univ,
