@@ -11,6 +11,7 @@ public import Mathlib.Topology.Category.TopCat.EpiMono
 public import Mathlib.Topology.Category.TopPair
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.Vanishing
 public import TauCeti.AlgebraicTopology.SimplicialSet.Restrict
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.AlgebraicTopology.Singular.Basic
@@ -834,14 +835,16 @@ lemma singularHomology_exact_relative (n m : ℕ) (h : m + 1 = n := by lia) :
 /-- If `Hₙ₊₁(X, A)` vanishes, the inclusion of the subspace induces a monomorphism
 `Hₙ(A) ⟶ Hₙ(X)`. -/
 lemma mono_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R (n + 1))) :
-    Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R n) :=
-  (P.singularHomology_exact_subspace R (n + 1) n).mono_g (h.eq_of_src _ _)
+    Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R n) := by
+  rw [← toSSetPair_obj_hom]
+  exact (((toSSetPair.obj P).isZero_homology_iff R (n + 1)).1 h).2 n rfl
 
 /-- If `Hₙ(X, A)` vanishes, the inclusion of the subspace induces an epimorphism
 `Hₙ(A) ⟶ Hₙ(X)`. -/
 lemma epi_homologyMap_map_of_isZero {n : ℕ} (h : IsZero (P.singularHomology R n)) :
-    Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n) :=
-  (P.singularHomology_exact_space R n).epi_f (h.eq_of_tgt _ _)
+    Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n) := by
+  rw [← toSSetPair_obj_hom]
+  exact (((toSSetPair.obj P).isZero_homology_iff R n).1 h).1
 
 /-- If `Hₙ₊₁(X, A)` and `Hₙ(X, A)` vanish, the inclusion of the subspace induces an isomorphism
 `Hₙ(A) ≅ Hₙ(X)`. -/
@@ -864,18 +867,18 @@ lemma isZero_singularHomology_fst_of_isZero {n : ℕ}
 lemma isZero_singularHomology_of_epi_of_mono {n m : ℕ} (h : m + 1 = n)
     (he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R n))
     (hm : Mono (SSet.homologyMap (TopCat.toSSet.map P.map) R m)) :
-    IsZero (P.singularHomology R n) :=
-  (P.singularHomology_exact_relative R n m h).isZero_X₂
-    ((P.singularHomology_exact_space R n).epi_f_iff.1 he)
-    ((P.singularHomology_exact_subspace R n m h).mono_g_iff.1 hm)
+    IsZero (P.singularHomology R n) := by
+  rw [← toSSetPair_obj_hom] at he hm
+  exact ((toSSetPair.obj P).isZero_homology_iff R n).2
+    ⟨he, fun k hk ↦ by rwa [Nat.add_right_cancel (hk.trans h.symm)]⟩
 
 /-- If the inclusion of the subspace induces an epimorphism `H₀(A) ⟶ H₀(X)`, then `H₀(X, A)`
 vanishes. -/
 lemma isZero_singularHomology_zero_of_epi
     (he : Epi (SSet.homologyMap (TopCat.toSSet.map P.map) R 0)) :
-    IsZero (P.singularHomology R 0) :=
-  IsZero.of_epi_eq_zero (P.singularHomologyπ R 0)
-    ((P.singularHomology_exact_space R 0).epi_f_iff.1 he)
+    IsZero (P.singularHomology R 0) := by
+  rw [← toSSetPair_obj_hom] at he
+  exact ((toSSetPair.obj P).isZero_homology_iff R 0).2 ⟨he, fun m hm ↦ absurd hm m.succ_ne_zero⟩
 
 /-- A map of pairs `f : (X, A) ⟶ (X', A')` such that `Hₙ` of both pairs and `Hₙ₊₁(X', A')` vanish
 induces an isomorphism `Hₙ(X) ≅ Hₙ(X')` if it induces one on `Hₙ(A) ≅ Hₙ(A')`. -/
