@@ -91,8 +91,10 @@ theorem trace_adjugate_eq_sign_charpoly_coeff (M : Matrix n n R) :
   rw [← coeff_zero_eq_eval_zero, coeff_derivative, eval_finsetSum] at h
   simp only [eval_charpoly_submatrix_ne, map_zero, zero_sub, ← neg_one_smul R M,
     adjugate_smul, Matrix.smul_apply, smul_eq_mul, ← mul_sum] at h
-  rw [show M.charpoly.coeff 1 = _ by simpa using h, ← mul_assoc, ← mul_pow]
-  simp [trace]
+  have hc : M.charpoly.coeff 1 = (-1) ^ (Fintype.card n - 1) * M.adjugate.trace := by
+    simpa [trace] using h
+  rw [hc, ← mul_assoc, ← mul_pow]
+  simp
 
 /-- If a matrix over an integral domain has determinant `0` and its characteristic polynomial
 splits, the trace of its adjugate is the product of its characteristic roots, counted with
@@ -110,8 +112,10 @@ theorem trace_adjugate_eq_prod_roots_charpoly_of_splits [IsDomain R] [DecidableE
   have h := hM.eval_root_derivative M.charpoly_monic hmem
   rw [← coeff_zero_eq_eval_zero, coeff_derivative] at h
   simp only [zero_sub, Multiset.prod_map_neg, hcard] at h
-  rw [trace_adjugate_eq_sign_charpoly_coeff, show M.charpoly.coeff 1 = _ by simpa using h,
-    ← mul_assoc, ← mul_pow]
+  have hc : M.charpoly.coeff 1 =
+      (-1) ^ (Fintype.card n - 1) * (M.charpoly.roots.erase 0).prod := by
+    simpa using h
+  rw [trace_adjugate_eq_sign_charpoly_coeff, hc, ← mul_assoc, ← mul_pow]
   simp
 
 end Matrix
