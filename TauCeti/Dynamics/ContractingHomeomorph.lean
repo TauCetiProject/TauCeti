@@ -45,6 +45,9 @@ without the chain condition.
 
 ## Main results
 
+Here `γ` is contracting to its fixed points and `X` is a taut locally spectral space; some of the
+results need less.
+
 * `Homeomorph.IsContractingToFixedPoints.isClosed_fixedPoints`: the fixed locus is closed.
 * `Homeomorph.IsContractingToFixedPoints.zpow_apply_eq_self_iff`: no nontrivial power of `γ` fixes a
   point outside the fixed locus.
@@ -103,7 +106,8 @@ theorem nonempty_fixedPoints [Nonempty X] : (fixedPoints γ).Nonempty := by
 
 /-! ### Freeness -/
 
-/-- The periodic points of a homeomorphism that is contracting to its fixed points are fixed. -/
+/-- The periodic points of a homeomorphism of a prespectral space that is contracting to its fixed
+points are fixed. -/
 theorem periodicPts_eq_fixedPoints [PrespectralSpace X] : periodicPts γ = fixedPoints γ := by
   refine Subset.antisymm (fun x ⟨n, hn, hx⟩ ↦ ?_) fun x hx ↦ ⟨1, one_pos, hx.isPeriodicPt 1⟩
   by_contra hxf
@@ -115,8 +119,8 @@ theorem periodicPts_eq_fixedPoints [PrespectralSpace X] : periodicPts γ = fixed
     (hx.mul_const k).to_leftInverse (LeftInverse.iterate γ.symm_apply_apply _)
   exact hk (hx'.eq.symm ▸ hxU)
 
-/-- A nontrivial power of a homeomorphism that is contracting to its fixed points fixes no other
-point. -/
+/-- A nontrivial power of a homeomorphism of a prespectral space that is contracting to its fixed
+points fixes no point outside the fixed locus. -/
 theorem zpow_apply_eq_self_iff [PrespectralSpace X] (hx : x ∉ fixedPoints γ) {n : ℤ} :
     (γ ^ n) x = x ↔ n = 0 := by
   have h := MulAction.zpow_smul_eq_iff_minimalPeriod_dvd (a := γ) (b := x) (n := n)
@@ -126,8 +130,8 @@ theorem zpow_apply_eq_self_iff [PrespectralSpace X] (hx : x ∉ fixedPoints γ) 
 
 /-! ### Trapping regions -/
 
-/-- A homeomorphism that is contracting to its fixed points has a **trapping region**: its fixed
-locus has a quasi-compact open neighbourhood that it maps into itself. -/
+/-- A homeomorphism of a prespectral space that is contracting to its fixed points has a **trapping
+region**: its fixed locus has a quasi-compact open neighbourhood that it maps into itself. -/
 theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
     ∃ W, IsOpen W ∧ IsCompact W ∧ fixedPoints γ ⊆ W ∧ MapsTo γ W W := by
   obtain ⟨U, hfU, hUc⟩ := hγ.isCompact_fixedPoints.exists_isCompact_open_superset
@@ -158,8 +162,8 @@ theorem exists_isOpen_isCompact_mapsTo [PrespectralSpace X] :
       congr 1
       lia
 
-/-- If `W` is a trapping region of `γ`, some iterate of `γ` maps a given quasi-compact set into
-`W`. -/
+/-- If `γ` is contracting to its fixed points and `W` is a trapping region of `γ`, some iterate of
+`γ` maps a given quasi-compact set into `W`. -/
 theorem exists_mapsTo_iterate (hWo : IsOpen W) (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W)
     (hK : IsCompact K) : ∃ a : ℕ, MapsTo γ^[a] K W := by
   have hmono : Monotone fun n ↦ γ^[n] ⁻¹' W := monotone_nat_of_le_succ fun n x hx ↦ by
@@ -169,8 +173,9 @@ theorem exists_mapsTo_iterate (hWo : IsOpen W) (hfW : fixedPoints γ ⊆ W) (hW 
     (fun n ↦ hWo.preimage (γ.continuous.iterate n))
     (fun x _ ↦ mem_iUnion.2 (hγ.eventually_iterate_mem x hWo hfW).exists) hmono.directed_le
 
-/-- If `W` is a trapping region of `γ` in a taut space, every quasi-compact set of moved points is
-disjoint from the closed set `γᵇ(closure W)` for some `b`. -/
+/-- If a homeomorphism `γ` of a taut space is contracting to its fixed points and `W` is a trapping
+region of `γ`, every quasi-compact set of moved points is disjoint from the closed set
+`γᵇ(closure W)` for some `b`. -/
 theorem exists_disjoint_image_closure [TautSpace X] (hWo : IsOpen W) (hWc : IsCompact W)
     (hfW : fixedPoints γ ⊆ W) (hW : MapsTo γ W W) (hK : IsCompact K)
     (hKf : Disjoint K (fixedPoints γ)) :
@@ -217,8 +222,8 @@ theorem spectralSpace_fixedPoints [TautSpace X] (hX : IsLocallySpectralSpace X) 
 
 /-! ### Proper discontinuity -/
 
-/-- Large iterates of a homeomorphism that is contracting to its fixed points move a quasi-compact
-set off any quasi-compact set of moved points. -/
+/-- Large iterates of a homeomorphism of a taut prespectral space that is contracting to its fixed
+points move a quasi-compact set off any quasi-compact set of moved points. -/
 theorem eventually_disjoint_image_iterate [PrespectralSpace X] [TautSpace X] (hK : IsCompact K)
     (hL : IsCompact L) (hLf : Disjoint L (fixedPoints γ)) :
     ∀ᶠ n in atTop, Disjoint (γ^[n] '' K) L := by
@@ -231,8 +236,9 @@ theorem eventually_disjoint_image_iterate [PrespectralSpace X] [TautSpace X] (hK
     ⟨γ^[j] (γ^[a] x), subset_closure (hW.iterate j (ha hx)), ?_⟩)
   rw [← iterate_add_apply, ← iterate_add_apply, add_right_comm]
 
-/-- Every moved point has a quasi-compact open neighbourhood `K` that is disjoint from its images
-under all large iterates of a homeomorphism that is contracting to its fixed points. -/
+/-- In a taut prespectral space, every point moved by a homeomorphism that is contracting to its
+fixed points has a quasi-compact open neighbourhood `K` that is disjoint from its images under all
+large iterates of the homeomorphism. -/
 theorem exists_isOpen_isCompact_eventually_disjoint [PrespectralSpace X] [TautSpace X]
     (hx : x ∉ fixedPoints γ) :
     ∃ K, IsOpen K ∧ IsCompact K ∧ x ∈ K ∧ ∀ᶠ n in atTop, Disjoint (γ^[n] '' K) K := by
