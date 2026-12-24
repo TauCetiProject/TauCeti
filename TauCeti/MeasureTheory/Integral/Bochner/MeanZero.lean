@@ -27,9 +27,9 @@ integrals over a set `s`. The space in which `ψ` takes its values is assumed co
   is integrable with `∫ g = 0`.
 * `ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero`: `∫ (f - L ψ) = ∫ f` for every `f` and
   every continuous linear map `L`. It gives the forms below and those for other bilinear pairings.
-* `MeasureTheory.Integrable.lintegral_enorm_integral_le_of_integral_eq_zero`: for s-finite measures,
+* `MeasureTheory.Integrable.lintegral_eNorm_integral_le_of_integral_eq_zero`: for s-finite measures,
   `∫ ‖∫ K x y (ψ y) dy‖ dx ≤ ∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy` for an operator-valued kernel `K`.
-* `MeasureTheory.Integrable.lintegral_enorm_integral_le_mul_of_integral_eq_zero`: the bound
+* `MeasureTheory.Integrable.lintegral_eNorm_integral_le_mul_of_integral_eq_zero`: the bound
   `B ∫ ‖ψ y‖ dy` if also `∫ ‖K x y - L x‖ dx ≤ B` for almost every `y` with `ψ y ≠ 0`.
   `TauCeti.setLIntegral_compl_closedBall_enorm_le_of_hormander` is an application.
 * `MeasureTheory.integral_smul_sub_const_of_integral_eq_zero`: `∫ ψ • (f - c) = ∫ ψ • f`.
@@ -76,7 +76,7 @@ theorem _root_.ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero {E F : 
 and an operator-valued kernel `K` the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most
 `∫ (∫ ‖K x y - L x‖ dx) ‖ψ y‖ dy`, for every `L` such that `K x y - L x` is almost everywhere
 strongly measurable in `(x, y)`. -/
-theorem Integrable.lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Type*}
+theorem Integrable.lintegral_eNorm_integral_le_of_integral_eq_zero {β E F : Type*}
     [MeasurableSpace β] {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ψ : α → E}
     (hψ : Integrable ψ μ) (h0 : ∫ y, ψ y ∂μ = 0) {K : β → α → E →L[ℝ] F} {L : β → E →L[ℝ] F}
@@ -95,14 +95,14 @@ theorem Integrable.lintegral_enorm_integral_le_of_integral_eq_zero {β E F : Typ
 and an operator-valued kernel `K` the `L¹` norm of `x ↦ ∫ K x y (ψ y) dy` is at most `B ∫ ‖ψ‖`, as
 soon as there is an `L` such that `K x y - L x` is almost everywhere strongly measurable in `(x, y)`
 and `∫ ‖K x y - L x‖ dx ≤ B` for almost every `y` with `ψ y ≠ 0`. -/
-theorem Integrable.lintegral_enorm_integral_le_mul_of_integral_eq_zero {β E F : Type*}
+theorem Integrable.lintegral_eNorm_integral_le_mul_of_integral_eq_zero {β E F : Type*}
     [MeasurableSpace β] {ν : Measure β} [SFinite ν] [SFinite μ] [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ψ : α → E}
     (hψ : Integrable ψ μ) (h0 : ∫ y, ψ y ∂μ = 0) {K : β → α → E →L[ℝ] F} {L : β → E →L[ℝ] F}
     (hK : AEStronglyMeasurable (fun p ↦ K p.1 p.2 - L p.1) (ν.prod μ)) {B : ℝ≥0∞}
     (hB : ∀ᵐ y ∂μ, ψ y ≠ 0 → ∫⁻ x, ‖K x y - L x‖ₑ ∂ν ≤ B) :
     ∫⁻ x, ‖∫ y, K x y (ψ y) ∂μ‖ₑ ∂ν ≤ B * ∫⁻ y, ‖ψ y‖ₑ ∂μ := by
-  refine (hψ.lintegral_enorm_integral_le_of_integral_eq_zero h0 hK).trans ?_
+  refine (hψ.lintegral_eNorm_integral_le_of_integral_eq_zero h0 hK).trans ?_
   rw [← lintegral_const_mul'' _ hψ.1.eNorm]
   refine lintegral_mono_ae <| hB.mono fun y hy ↦ ?_
   by_cases h : ψ y = 0

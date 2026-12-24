@@ -115,7 +115,7 @@ theorem setLIntegral_compl_closedBall_enorm_le_of_hormander {K : X → X → E �
     _ ≤ B * ∫⁻ y, ‖b y‖ₑ ∂μ := by
         -- For `y` in the ball, the complement of the doubled ball lies in the region of
         -- Hörmander's condition; off the ball, `b y = 0`.
-        refine hb.lintegral_enorm_integral_le_mul_of_integral_eq_zero hmean (L := (K · y₀))
+        refine hb.lintegral_eNorm_integral_le_mul_of_integral_eq_zero hmean (L := (K · y₀))
           hKd.aestronglyMeasurable (hsupp.mono fun y hy hby ↦ ?_)
         refine (lintegral_mono_set fun x hx ↦ ?_).trans (hB y y₀)
         have hyr : y ∈ closedBall y₀ r := of_not_not (mt hy hby)
