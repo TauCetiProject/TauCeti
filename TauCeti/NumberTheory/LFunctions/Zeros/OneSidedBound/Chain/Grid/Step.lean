@@ -20,7 +20,8 @@ the two nodes correspond, and the characters of the step have the weights of the
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.five_hundred_mul_card_gridIndex_add_pow_three_le`: the gap
-  `500 (N + N') ^ 3` of two nodes of rank `N`, `N'` is at most twice the half-gap `(3 ^ D.e') ^ 8`.
+  `500 (N + N') ^ 3` of two nodes with all indices at most `2 ^ D.e`, of rank `N`, `N'`, is at
+  most twice the half-gap `(3 ^ D.e') ^ 8`.
 * `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_neg_gridParam_succ_left`: for
   `i < 2 ^ D.e` and `j ≤ 2 ^ D.e`, the negated parameters of `(i, j)` and `(i + 1, j)` correspond
   (`TauCeti.ParamsCorrespond`) for the weights `D.gridWeight z i` of the two ranks.
