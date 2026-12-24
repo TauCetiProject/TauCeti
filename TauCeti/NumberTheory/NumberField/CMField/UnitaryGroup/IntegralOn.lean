@@ -53,6 +53,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl`: an element supported on `T`
   lies in `K_{Tᶜ}`.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers`:
+  `g ∈ K_A` exactly when the entries of `g` are integral at every place of `A ∪ conj A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
   the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
@@ -96,6 +98,11 @@ are adapted from `New.SiegelWeil.vacuumCoeff_cosetRep_mk` and
 `New.SiegelWeil.eventually_mem_range_cosetRep_inter` in
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` of leanprover-community/riemann-hypothesis
 at bc0e48a9c6, which descends from grh-lean.
+
+`mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers` is adapted from
+`New.SiegelWeil.mem_localLevel_of_inv` in `src/Lib/SiegelWeil/RallisInner/DualDatum.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis) at `bc0e48a9c6`.
 -/
 
 public section
@@ -181,6 +188,30 @@ theorem integralOn_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
 theorem integralOn_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
     integralOn E ι (A ∪ conjPlace ⁻¹' A) = integralOn E ι A := by
   rw [integralOn_union, integralOn_preimage_conjPlace, inf_idem]
+
+/-- `g` lies in the level at `A` exactly when every entry of `g` is integral at every place of
+`A ∪ conj A`. -/
+theorem mem_integralOn_iff_forall_entry_mem_adicCompletionIntegers
+    {A : Set (HeightOneSpectrum (𝓞 E))} {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ integralOn E ι A ↔ ∀ w ∈ A ∪ conjPlace ⁻¹' A, ∀ i j,
+      ((g : GL ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) :
+        Matrix ι ι (IsDedekindDomain.FiniteAdeleRing (𝓞 E) E)) i j w ∈
+          w.adicCompletionIntegers E := by
+  refine ⟨fun hg w hw ↦ entry_mem_adicCompletionIntegers_of_mem_integralOn
+    (by rwa [integralOn_union_preimage_conjPlace]) hw, fun h ↦ ?_⟩
+  -- The entries of `g⁻¹ = g*` at `w` are conjugates of entries of `g` at `conj w`.
+  refine mem_integralOn_iff.2 fun w hw ↦ (GeneralLinearGroup.mem_range_map_subtype_iff
+    (w.adicCompletionIntegers E).toSubring).2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · rw [ValuationSubring.mem_toSubring, proj_apply]
+    exact h w (Or.inl hw) i j
+  · have hw' : w.conjPlace ∈ A ∪ conjPlace ⁻¹' A :=
+      Or.inr (by rwa [Set.mem_preimage, conjPlace_conjPlace])
+    have h_conj := h _ hw' j i
+    rw [mem_adicCompletionIntegers] at h_conj
+    rw [ValuationSubring.mem_toSubring, ← map_inv, proj_apply, InvMemClass.coe_inv,
+      coe_inv_eq_star_of_mem_unitarySubgroup g.property, Matrix.star_apply,
+      mem_adicCompletionIntegers, FiniteAdeleRing.valued_star_apply]
+    exact h_conj
 
 /-- Integrality of `g ∈ G_f` on `{w, w.conjPlace}` is equivalent to integrality of
 `proj E ι w g`. -/
