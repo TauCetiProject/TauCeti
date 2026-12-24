@@ -17,6 +17,7 @@ import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Compactness.Normed
@@ -574,8 +575,8 @@ theorem hasDerivAt_integral_smul_of_analyticAt {f : ℂ × Y → E} {p : ℂ} (h
   refine (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).hasDerivAt.congr_deriv ?_
   rw [integral_smul_fderiv_comp_inl_apply hK hφ hφK hf hg]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
-  exact congrArg (g a • ·) ((hf _ (hφK a)).differentiableAt.hasFDerivAt.comp p
-    (hasFDerivAt_prodMk_left p (φ a))).hasDerivAt.deriv.symm
+  dsimp only
+  rw [(hf _ (hφK a)).differentiableAt.fderiv_apply_mk_zero, fderiv_apply_one_eq_deriv]
 
 /-- **Differentiation under the integral sign over a segment for a jointly analytic integrand.**
 If `f` is jointly analytic at every point of `{p} × [x₀, x₁]`, the segment taken in `ℝ ⊆ ℂ`, then

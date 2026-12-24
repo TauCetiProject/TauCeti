@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.RightLineDeriv.Basic
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # Right derivatives under the integral sign
@@ -61,19 +59,6 @@ theorem rightLineDeriv_integral_smul (X : A) (hK : IsCompact K)
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   dsimp only
   rw [rightLineDeriv_def, (hf _ (hφK a)).differentiableAt.fderiv_apply_mk_zero]
-
-/-- The right derivative in the parameter of a jointly analytic integrand is jointly analytic. -/
-theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] (X : A) {y : Y}
-    (hf : AnalyticAt ℂ f (p, y)) :
-    AnalyticAt ℂ (fun x : A × Y ↦ rightLineDeriv ℂ X (fun q ↦ f (q, x.2)) x.1) (p, y) := by
-  have h : (fun x : A × Y ↦ fderiv ℂ f x (x.1 * X, 0)) =ᶠ[𝓝 (p, y)]
-      fun x : A × Y ↦ rightLineDeriv ℂ X (fun q ↦ f (q, x.2)) x.1 := by
-    filter_upwards [hf.eventually_analyticAt] with x hx
-    exact (hx.differentiableAt.fderiv_apply_mk_zero _).trans (rightLineDeriv_def ℂ X _ _).symm
-  refine AnalyticAt.congr ?_ h
-  have hu : AnalyticAt ℂ (fun x : A × Y ↦ ((x.1 * X, 0) : A × Y)) (p, y) :=
-    (analyticAt_fst.mul analyticAt_const).prod analyticAt_const
-  exact hf.fderiv.clm_apply hu
 
 /-- **Second right derivatives under the integral sign.** Under the hypotheses of
 `TauCeti.rightLineDeriv_integral_smul`,

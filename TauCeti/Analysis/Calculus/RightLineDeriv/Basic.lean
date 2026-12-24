@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # Right derivatives on a normed algebra
@@ -23,6 +24,8 @@ in `E` like Mathlib's `lineDeriv`. On a matrix group these are the left-invarian
 * `TauCeti.rightLineDeriv_add_left` and its siblings: `T_X F p` is linear in `X`;
   `TauCeti.rightLineDeriv_add`, `TauCeti.rightLineDeriv_sub`, `TauCeti.rightLineDeriv_const_smul`
   and `TauCeti.rightLineDeriv_const`: `T_X` is linear in the function and kills constants.
+* `TauCeti.analyticAt_rightLineDeriv`, `TauCeti.analyticAt_rightLineDeriv_fst`: `T_X F` is analytic
+  wherever `F` is, also for the right derivative in the first variable of `f : A × Y → E`.
 * `TauCeti.rightLineDeriv_rightLineDeriv`: `T_X T_Y F p = D²F(p)(p X, p Y) + DF(p)(p X Y)` when
   `DF` is differentiable at `p`, hence the commutator relation `T_X T_Y - T_Y T_X = T_{XY - YX}`
   for `F` of class `C²` at `p` (`TauCeti.rightLineDeriv_rightLineDeriv_sub`).
@@ -69,6 +72,17 @@ theorem analyticAt_rightLineDeriv [CompleteSpace E] (X : A) {F : A → E} {p : A
     (hF : AnalyticAt 𝕜 F p) : AnalyticAt 𝕜 (rightLineDeriv 𝕜 X F) p := by
   rw [rightLineDeriv_eq]
   exact hF.fderiv.clm_apply (analyticAt_id.mul analyticAt_const)
+
+/-- The right derivative in the first variable of `f : A × Y → E` is jointly analytic wherever `f`
+is. -/
+theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace 𝕜 Y] (X : A) {f : A × Y → E} {p : A} {y : Y} (hf : AnalyticAt 𝕜 f (p, y)) :
+    AnalyticAt 𝕜 (fun x : A × Y ↦ rightLineDeriv 𝕜 X (fun q ↦ f (q, x.2)) x.1) (p, y) := by
+  have h : (fun x : A × Y ↦ fderiv 𝕜 f x (x.1 * X, 0)) =ᶠ[𝓝 (p, y)]
+      fun x : A × Y ↦ rightLineDeriv 𝕜 X (fun q ↦ f (q, x.2)) x.1 := by
+    filter_upwards [hf.eventually_analyticAt] with x hx
+    exact (hx.differentiableAt.fderiv_apply_mk_zero _).trans (rightLineDeriv_def 𝕜 X _ _).symm
+  exact (hf.fderiv.clm_apply ((analyticAt_fst.mul analyticAt_const).prod analyticAt_const)).congr h
 
 /-- `T_X F` is differentiable wherever `F` is `C²`. -/
 theorem differentiableAt_rightLineDeriv (X : A) {F : A → E} {p : A} (hF : ContDiffAt 𝕜 2 F p) :
