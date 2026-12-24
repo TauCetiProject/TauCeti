@@ -20,11 +20,13 @@ applies both to continuous densities and to mass functions with respect to count
 The posterior is specified by its integrals against the feature marginal, not by conditioning
 on individual features.
 
-Some positivity is needed. A sigmoid takes values strictly between `0` and `1`, so a sigmoid
-posterior with an interior prior makes the two class measures mutually
-absolutely continuous (`absolutelyContinuous_false_of_isRegressionFunction_sigmoid` and
-`absolutelyContinuous_true_of_isRegressionFunction_sigmoid`), and a prior of `0` or `1` admits no
-sigmoid posterior at all.
+Some positivity is needed. With an interior prior, a posterior that avoids the values `0` and `1`,
+as every sigmoid does, makes the two class measures mutually absolutely continuous
+(`absolutelyContinuous_false_of_isRegressionFunction_ne_one` and
+`absolutelyContinuous_true_of_isRegressionFunction_ne_zero`). A prior of `1` with a nonzero `true`
+class admits no posterior avoiding `1`, and a prior of `0` with a nonzero `false` class admits none
+avoiding `0` (`not_isRegressionFunction_classModel_one_of_ne_one` and
+`not_isRegressionFunction_classModel_zero_of_ne_zero`), so neither admits a sigmoid posterior.
 
 ## References
 
@@ -88,13 +90,13 @@ theorem isRegressionFunction_sigmoid_log_sub_log {p : unitInterval} (hp₀ : 0 <
   field_simp
   ring
 
-/-- If a sigmoid of a score is a posterior probability of `true` and the prior on `true` is
-positive, the `true` class is absolutely continuous with respect to the `false` class. So no
-sigmoid posterior exists when some set is charged by the `true` class but not by the `false`
-class. -/
-theorem absolutelyContinuous_false_of_isRegressionFunction_sigmoid {p : unitInterval}
-    (hp₀ : 0 < (p : ℝ)) {Q : Bool → Measure X} [IsFiniteMeasure (classModel p Q)] {s : X → ℝ}
-    (h : IsRegressionFunction (classModel p Q) (fun x ↦ sigmoid (s x))) :
+/-- If a posterior probability of `true` never takes the value `1` and the prior on `true` is
+positive, the `true` class is absolutely continuous with respect to the `false` class. So no such
+posterior, in particular no sigmoid of a score, exists when some set is charged by the `true`
+class but not by the `false` class. -/
+theorem absolutelyContinuous_false_of_isRegressionFunction_ne_one {p : unitInterval}
+    (hp₀ : 0 < (p : ℝ)) {Q : Bool → Measure X} [IsFiniteMeasure (classModel p Q)] {η : X → ℝ}
+    (h : IsRegressionFunction (classModel p Q) η) (hη : ∀ x, η x ≠ 1) :
     Q true ≪ Q false := by
   refine Measure.AbsolutelyContinuous.mk fun A hA hfalse ↦ ?_
   by_contra htrue
@@ -103,15 +105,15 @@ theorem absolutelyContinuous_false_of_isRegressionFunction_sigmoid {p : unitInte
   obtain ⟨x, -, hx⟩ := h.exists_mem_eq_one hA
     (by rw [classModel_prod_true]; exact mul_ne_zero hp htrue)
     (by rw [classModel_prod_false, hfalse, mul_zero])
-  exact (sigmoid_lt_one (s x)).ne hx
+  exact hη x hx
 
-/-- If a sigmoid of a score is a posterior probability of `true` and the prior on `false` is
-positive, the `false` class is absolutely continuous with respect to the `true` class. So no
-sigmoid posterior exists when some set is charged by the `false` class but not by the `true`
-class. -/
-theorem absolutelyContinuous_true_of_isRegressionFunction_sigmoid {p : unitInterval}
-    (hp₁ : (p : ℝ) < 1) {Q : Bool → Measure X} [IsFiniteMeasure (classModel p Q)] {s : X → ℝ}
-    (h : IsRegressionFunction (classModel p Q) (fun x ↦ sigmoid (s x))) :
+/-- If a posterior probability of `true` never takes the value `0` and the prior on `false` is
+positive, the `false` class is absolutely continuous with respect to the `true` class. So no such
+posterior, in particular no sigmoid of a score, exists when some set is charged by the `false`
+class but not by the `true` class. -/
+theorem absolutelyContinuous_true_of_isRegressionFunction_ne_zero {p : unitInterval}
+    (hp₁ : (p : ℝ) < 1) {Q : Bool → Measure X} [IsFiniteMeasure (classModel p Q)] {η : X → ℝ}
+    (h : IsRegressionFunction (classModel p Q) η) (hη : ∀ x, η x ≠ 0) :
     Q false ≪ Q true := by
   refine Measure.AbsolutelyContinuous.mk fun A hA htrue ↦ ?_
   by_contra hfalse
@@ -120,24 +122,26 @@ theorem absolutelyContinuous_true_of_isRegressionFunction_sigmoid {p : unitInter
   obtain ⟨x, -, hx⟩ := h.exists_mem_eq_zero hA
     (by rw [classModel_prod_false]; exact mul_ne_zero hp hfalse)
     (by rw [classModel_prod_true, htrue, mul_zero])
-  exact (sigmoid_pos (s x)).ne' hx
+  exact hη x hx
 
 /-- With prior `1` on a nonzero `true` class, the posterior probability of `true` is `1` almost
-everywhere, so no sigmoid of a score is a posterior. -/
-theorem not_isRegressionFunction_sigmoid_classModel_one {Q : Bool → Measure X}
-    [IsFiniteMeasure (classModel 1 Q)] (hQ : Q true ≠ 0) (s : X → ℝ) :
-    ¬ IsRegressionFunction (classModel 1 Q) (fun x ↦ sigmoid (s x)) := by
+everywhere, so no function avoiding the value `1`, such as a sigmoid of a score, is a
+posterior. -/
+theorem not_isRegressionFunction_classModel_one_of_ne_one {Q : Bool → Measure X}
+    [IsFiniteMeasure (classModel 1 Q)] (hQ : Q true ≠ 0) {η : X → ℝ} (hη : ∀ x, η x ≠ 1) :
+    ¬ IsRegressionFunction (classModel 1 Q) η := by
   intro h
   obtain ⟨x, -, hx⟩ := h.exists_mem_eq_one MeasurableSet.univ (by simpa using hQ) (by simp)
-  exact (sigmoid_lt_one (s x)).ne hx
+  exact hη x hx
 
 /-- With prior `0` on `true` and a nonzero `false` class, the posterior probability of `true` is
-`0` almost everywhere, so no sigmoid of a score is a posterior. -/
-theorem not_isRegressionFunction_sigmoid_classModel_zero {Q : Bool → Measure X}
-    [IsFiniteMeasure (classModel 0 Q)] (hQ : Q false ≠ 0) (s : X → ℝ) :
-    ¬ IsRegressionFunction (classModel 0 Q) (fun x ↦ sigmoid (s x)) := by
+`0` almost everywhere, so no function avoiding the value `0`, such as a sigmoid of a score, is a
+posterior. -/
+theorem not_isRegressionFunction_classModel_zero_of_ne_zero {Q : Bool → Measure X}
+    [IsFiniteMeasure (classModel 0 Q)] (hQ : Q false ≠ 0) {η : X → ℝ} (hη : ∀ x, η x ≠ 0) :
+    ¬ IsRegressionFunction (classModel 0 Q) η := by
   intro h
   obtain ⟨x, -, hx⟩ := h.exists_mem_eq_zero MeasurableSet.univ (by simpa using hQ) (by simp)
-  exact (sigmoid_pos (s x)).ne' hx
+  exact hη x hx
 
 end TauCeti.Statistics.DiscriminantAnalysis

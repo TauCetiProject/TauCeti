@@ -17,8 +17,9 @@ posterior with explicit weights and intercept. It allows any finite type of coor
 including the empty type, when the posterior is just the prior.
 
 No feature parameter can be `0` or `1` in one class alone:
-`eq_zero_iff_and_eq_one_iff_of_isRegressionFunction_sigmoid_naiveBayes` shows that a sigmoid
-posterior forces a feature parameter to be `0`, or `1`, in both classes as soon as it is in one.
+`eq_zero_iff_and_eq_one_iff_of_isRegressionFunction_naiveBayes` shows that, for an interior prior,
+a posterior avoiding the values `0` and `1`, such as a sigmoid, forces a feature parameter to be
+`0`, or `1`, in both classes as soon as it is in one.
 
 The proof uses the product point masses
 `TauCeti.Probability.measureReal_pi_bernoulliMeasure_singleton` as densities against counting
@@ -101,23 +102,23 @@ theorem isRegressionFunction_sigmoid_naiveBayes (p : unitInterval) (hp₀ : 0 < 
     (measurable_of_finite (f false)) (measurable_of_finite (f true))
     (.of_forall (hf false)) (.of_forall (hf true)) (hQ false) (hQ true)
 
-/-- **Deterministic features in binary naive Bayes.** If a sigmoid of a score is a posterior
-probability of `true` for conditionally independent Boolean features and an interior prior,
-then for each feature, its parameter is `0` in one class exactly when it is `0` in the other, and
-likewise for `1`. So no sigmoid of a score is a posterior when a feature is almost surely constant
-in one class but not in the other. -/
-theorem eq_zero_iff_and_eq_one_iff_of_isRegressionFunction_sigmoid_naiveBayes
+/-- **Deterministic features in binary naive Bayes.** If a posterior probability of `true` for
+conditionally independent Boolean features and an interior prior never takes the values `0` and
+`1`, then for each feature, its parameter is `0` in one class exactly when it is `0` in the other,
+and likewise for `1`. So no sigmoid of a score is a posterior when a feature is almost surely
+constant in one class but not in the other. -/
+theorem eq_zero_iff_and_eq_one_iff_of_isRegressionFunction_naiveBayes
     {p : unitInterval} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {θ : Bool → ι → unitInterval}
-    {s : (ι → Bool) → ℝ}
+    {η : (ι → Bool) → ℝ}
     (h : IsRegressionFunction
-      (classModel p fun b ↦ Measure.pi fun j ↦ bernoulliMeasure true false (θ b j))
-      (fun x ↦ sigmoid (s x))) (j : ι) :
+      (classModel p fun b ↦ Measure.pi fun j ↦ bernoulliMeasure true false (θ b j)) η)
+    (h₀ : ∀ x, η x ≠ 0) (h₁ : ∀ x, η x ≠ 1) (j : ι) :
     (θ true j = 0 ↔ θ false j = 0) ∧ (θ true j = 1 ↔ θ false j = 1) := by
   let Q (b : Bool) : Measure (ι → Bool) :=
     Measure.pi fun j ↦ bernoulliMeasure true false (θ b j)
   have hnull {A : Set (ι → Bool)} : Q true A = 0 ↔ Q false A = 0 :=
-    ⟨fun hA ↦ absolutelyContinuous_true_of_isRegressionFunction_sigmoid hp₁ h hA,
-      fun hA ↦ absolutelyContinuous_false_of_isRegressionFunction_sigmoid hp₀ h hA⟩
+    ⟨fun hA ↦ absolutelyContinuous_true_of_isRegressionFunction_ne_zero hp₁ h h₀ hA,
+      fun hA ↦ absolutelyContinuous_false_of_isRegressionFunction_ne_one hp₀ h h₁ hA⟩
   -- the features with coordinate `j` true carry the mass `θ b j` under class `b`
   have hA : MeasurableSet {x : ι → Bool | x j = true} :=
     measurableSet_eq_fun (measurable_pi_apply j) measurable_const

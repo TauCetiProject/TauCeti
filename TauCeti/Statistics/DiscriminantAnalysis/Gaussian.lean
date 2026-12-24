@@ -22,9 +22,9 @@ gives the resulting logistic model with the inverse-covariance weighted differen
 as its weight vector.
 
 Neither covariance can be degenerate on its own:
-`posDef_iff_posDef_of_isRegressionFunction_sigmoid` shows that a sigmoid posterior forces both
-covariances to be positive definite as soon as one is, since a degenerate Gaussian law is
-singular with respect to Lebesgue measure.
+`posDef_iff_posDef_of_isRegressionFunction` shows that, for an interior prior, a posterior avoiding
+the values `0` and `1`, such as a sigmoid, forces both covariances to be positive definite as soon
+as one is, since a degenerate Gaussian law is singular with respect to Lebesgue measure.
 
 ## References
 
@@ -112,22 +112,22 @@ theorem isRegressionFunction_sigmoid_linear (p : unitInterval) (hp₀ : 0 < (p :
   simpa only [Bool.cond_self, qdaScore_eq_inner_add p μ₀ μ₁ hS.isHermitian] using
     isRegressionFunction_sigmoid_qdaScore p hp₀ hp₁ μ₀ μ₁ hS hS
 
-/-- **Degenerate Gaussian classes.** If a sigmoid of a score is a posterior probability of `true`
-for two Gaussian classes and an interior prior, the two covariances are positive definite
-together. So when exactly one covariance is degenerate, for instance zero, which makes its class a
-point mass, no sigmoid of a score, quadratic or not, is a posterior. -/
-theorem posDef_iff_posDef_of_isRegressionFunction_sigmoid {p : unitInterval}
+/-- **Degenerate Gaussian classes.** If a posterior probability of `true` for two Gaussian
+classes and an interior prior never takes the values `0` and `1`, the two covariances are positive
+definite together. So when exactly one covariance is degenerate, for instance zero, which makes its
+class a point mass, no sigmoid of a score, quadratic or not, is a posterior. -/
+theorem posDef_iff_posDef_of_isRegressionFunction {p : unitInterval}
     (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) {μ₀ μ₁ : EuclideanSpace ℝ ι} {S₀ S₁ : Matrix ι ι ℝ}
-    {s : EuclideanSpace ℝ ι → ℝ}
+    {η : EuclideanSpace ℝ ι → ℝ}
     (h : IsRegressionFunction
-      (classModel p fun b ↦ multivariateGaussian (cond b μ₁ μ₀) (cond b S₁ S₀))
-      (fun x ↦ sigmoid (s x))) :
+      (classModel p fun b ↦ multivariateGaussian (cond b μ₁ μ₀) (cond b S₁ S₀)) η)
+    (h₀ : ∀ x, η x ≠ 0) (h₁ : ∀ x, η x ≠ 1) :
     S₀.PosDef ↔ S₁.PosDef :=
   ⟨fun hS₀ ↦ multivariateGaussian_absolutelyContinuous_volume_iff.mp
-      ((absolutelyContinuous_false_of_isRegressionFunction_sigmoid hp₀ h).trans
+      ((absolutelyContinuous_false_of_isRegressionFunction_ne_one hp₀ h h₁).trans
         (multivariateGaussian_absolutelyContinuous hS₀ μ₀)),
     fun hS₁ ↦ multivariateGaussian_absolutelyContinuous_volume_iff.mp
-      ((absolutelyContinuous_true_of_isRegressionFunction_sigmoid hp₁ h).trans
+      ((absolutelyContinuous_true_of_isRegressionFunction_ne_zero hp₁ h h₀).trans
         (multivariateGaussian_absolutelyContinuous hS₁ μ₁))⟩
 
 end TauCeti.Statistics.DiscriminantAnalysis
