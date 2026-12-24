@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
 public import TauCeti.MeasureTheory.Measure.Support
 
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
@@ -233,11 +234,6 @@ theorem tendstoMeasuredGHOnSupports_diracProba {X : ℕ → Type u} [∀ n, Metr
     [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSingletonClass (X n)] {Y : Type u} [MetricSpace Y]
     [MeasurableSpace Y] [MeasurableSingletonClass Y] (x : ∀ n, X n) (y : Y) :
     TendstoMeasuredGHOnSupports (fun n ↦ diracProba (x n)) (diracProba y) := by
-  have hsupp {Z : Type u} [MetricSpace Z] [MeasurableSpace Z] [MeasurableSingletonClass Z] (z : Z) :
-      (Measure.dirac z).support = {z} := by
-    refine (Measure.support_subset_of_isClosed isClosed_singleton (by simp [ae_dirac_eq])).antisymm
-      (singleton_subset_iff.2 <| (Measure.mem_support_iff_forall z).2 fun U hU ↦ ?_)
-    simp [Measure.dirac_apply_of_mem (mem_of_mem_nhds hU)]
   -- Place all the spaces in one normed space, with all the atoms at the origin.
   obtain ⟨E, _, _, f, hf, hf0⟩ := exists_isometry_forall_apply_eq_zero x
   let φ (n : ℕ) : X n → E × (Y →ᵇ ℝ) := LinearIsometry.inl ℝ E (Y →ᵇ ℝ) ∘ f n
@@ -248,7 +244,7 @@ theorem tendstoMeasuredGHOnSupports_diracProba {X : ℕ → Type u} [∀ n, Metr
   refine tendstoMeasuredGHOnSupports_iff.2 ⟨E × (Y →ᵇ ℝ), inferInstance, inferInstance,
     inferInstance, φ, ψ, fun n ↦ (LinearIsometry.inl ℝ E _).isometry.comp (hf n),
     (LinearIsometry.inr ℝ E _).isometry.comp (isometry_kuratowskiEmbedding y), ?_,
-    by simp [hsupp, hφ, hψ]⟩
+    by simp [Measure.support_dirac_of_measurableSingletonClass, hφ, hψ]⟩
   refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
     (fun _ ↦ by simp [aemeasurable_dirac]) (by simp [aemeasurable_dirac])).2 fun g ↦ ?_
   simp [hφ, hψ]
