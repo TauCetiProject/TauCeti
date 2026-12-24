@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import Mathlib.AlgebraicGeometry.Noetherian
-import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
 public import TauCeti.AlgebraicGeometry.RationalPoint.Over
