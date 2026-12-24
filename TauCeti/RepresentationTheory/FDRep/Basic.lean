@@ -358,17 +358,11 @@ theorem tensorUnit_ρ {R : Type u} {G : Type v} [CommRing R] [Monoid G] (g : G) 
     (𝟙_ (FDRep R G)).ρ g = LinearMap.id := (rfl)
 
 open MonoidalCategory in
-/-- **The tensor unit of `FDRep R G` carries the trivial representation**: its action is
-`Representation.trivial R G R`, since both actions are the identity, by `FDRep.tensorUnit_ρ`.
-This is the object-level `FDRep` counterpart of Mathlib's pointwise `Rep.tensorUnit_ρ`. -/
+/-- **The tensor unit of `FDRep R G` carries the trivial representation**: the `FDRep` counterpart
+of Mathlib's `Rep.tensorUnit_ρ`. The operator of a single group element is `FDRep.tensorUnit_ρ`. -/
 theorem tensorUnit_ρ_eq_trivial {R : Type u} {G : Type v} [CommRing R] [Monoid G] :
-    (𝟙_ (FDRep R G)).ρ = Representation.trivial R G R := by
-  apply MonoidHom.ext
-  intro g
-  apply LinearMap.ext
-  intro v
-  rw [tensorUnit_ρ, LinearMap.id_apply]
-  exact (Representation.trivial_apply (k := R) g v).symm
+    (𝟙_ (FDRep R G)).ρ = Representation.trivial R G R :=
+  (rfl)
 
 open MonoidalCategory in
 /-- **`G` acts diagonally on a tensor product in `FDRep R G`**, read on the underlying linear
