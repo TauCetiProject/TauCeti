@@ -199,8 +199,8 @@ theorem tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (κ : Kerne
   exact ENNReal.toReal_mono (κ ^ t).bound_ne_top ((κ ^ t).measure_le_bound z univ)
 
 /-- For a finite kernel, each pair of point starts is bounded by the worst-case distance between
-starts on any state space: the distances of the rows are bounded by twice the bound of the
-kernel. -/
+starts on any state space: the distances between rows of `κ ^ t` are at most twice the bound of
+`κ ^ t`. -/
 theorem tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (κ : Kernel α α)
     [IsFiniteKernel κ] (x y : α) :
     tvDist ((κ ^ t) x) ((κ ^ t) y) / 2 ≤ κ.tvBetweenStarts t := by

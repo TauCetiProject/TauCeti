@@ -18,9 +18,10 @@ supremum that is zero for unbounded row distances.
 `Kernel.tvBetweenStarts_one_eq_zero_iff` characterizes finite kernels with identical rows.
 Explicit values: with measurable singletons, a deterministic kernel that separates two states has
 coefficient `1` (`Kernel.dobrushinCoeff_deterministic_eq_one_of_ne`); and on a space with
-measurable singletons and at least two states, a kernel whose row at `x` is `a • δ_x + b • ρ`, such
-as the lazy kernel `(1 - ε) δ_x + ε ρ`, has coefficient `a`
-(`Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul`).
+measurable singletons and at least two states, a kernel whose row at `x` is `a • δ_x + b • ρ`, for
+finite `ρ` and `b`, has coefficient `a.toReal`
+(`Kernel.dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul`); an example is the lazy kernel
+`(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`.
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
 one minus the sum of the common singleton masses on a finite state space, and
 `Kernel.dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul` shows that the lazy
@@ -69,9 +70,10 @@ theorem dobrushinCoeff_deterministic_eq_one_of_ne [MeasurableSingletonClass α] 
   norm_num
 
 /-- With measurable singletons and at least two states, a kernel that stays put with weight `a`
-and otherwise moves to the finite law `ρ` with weight `b`, that is whose row at `x` is
-`a • δ_x + b • ρ`, has Dobrushin coefficient `a`: two distinct rows differ by
-`a • (δ_x - δ_y)`. For `a = 1 - ε` and `b = ε` with `0 ≤ ε ≤ 1` and a probability measure `ρ`,
+and otherwise moves to the finite law `ρ` with finite weight `b`, that is whose row at `x` is
+`a • δ_x + b • ρ`, has Dobrushin coefficient `a.toReal`. For finite `a`, the rows at `x ≠ y` differ
+by `a • (δ_x - δ_y)`; for `a = ∞` the coefficient is `0`, because the rows are infinite measures.
+For `a = 1 - ε` and `b = ε` with `0 ≤ ε ≤ 1` and a probability measure `ρ`,
 this is the lazy kernel `(1 - ε) δ_x + ε ρ`, with coefficient `1 - ε`. -/
 theorem dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul [MeasurableSingletonClass α]
     [Nontrivial α] {κ : Kernel α α} {a b : ℝ≥0∞} {ρ : Measure α} [IsFiniteMeasure ρ]
