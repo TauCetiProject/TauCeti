@@ -145,8 +145,9 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
 /-- The Haar correlation of a measurable real generator is measurable. -/
 @[fun_prop]
 theorem measurable_shiftCorrelation {k : ℝ → ℝ} (hk : Measurable k) :
-    Measurable (shiftCorrelation k) :=
-  ((measurable_haarStep.comp measurable_snd).smul (hk.comp
+    Measurable (shiftCorrelation k) := by
+  rw [funext (shiftCorrelation_def k)]
+  exact ((measurable_haarStep.comp measurable_snd).smul (hk.comp
     (measurable_fst.add measurable_snd))).stronglyMeasurable.integral_prod_right'.measurable
 
 /-- Haar correlation preserves a uniform pointwise norm bound. -/
