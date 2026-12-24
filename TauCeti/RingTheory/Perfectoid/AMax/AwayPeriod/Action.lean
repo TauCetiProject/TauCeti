@@ -44,7 +44,7 @@ cyclotomic character, so the condition holds
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_mapMonoidHom`: the action commutes with Frobenius.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_pow_comp_mapMonoidHom_comp`: composing a group action
   followed by a Frobenius power with another such map multiplies the group elements and adds the
-  Frobenius exponents. This supplies the scalar composition law on potential periods.
+  Frobenius exponents.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_periodUnit_zpow`: if `g` multiplies `t` by
   `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.zpow_smul_mapMonoidHom_periodUnit_zpow_neg`: in that case
