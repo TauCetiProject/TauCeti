@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -28,7 +29,10 @@ which `π` is a nonzerodivisor, together with a surjective `O`-algebra map `ρ :
 The ring `W_π(A)` of ramified Witt vectors is a strict lift of `A` through the zeroth Witt
 coordinate (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`). Indeed
 `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`, so a Witt vector is divisible by `π ^ n` exactly when
-its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`).
+its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`). These
+statements and the proof that `W_π(A)` is `π`-adically complete adapt the `p`-typical ones of
+J. Jiang in `Mathlib.RingTheory.WittVector.Complete`, among them
+`WittVector.mem_span_p_pow_iff_le_coeff_eq_zero` and `WittVector.isAdicCompleteIdealSpanP`.
 
 Strict lifts are unique: if `ρ : S → A` is one, there is exactly one `O`-algebra isomorphism
 `W_π(A) ≃ S` from the ramified Witt vectors which carries the zeroth Witt coordinate to `ρ`
@@ -66,6 +70,8 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
   Astérisque 406 (2018), §1.2.1.
 * J.-P. Serre, *Local Fields*, Graduate Texts in Mathematics 67, Springer (1979), Chapter II, §5,
   for strict `p`-rings.
+* J. Jiang, `Mathlib.RingTheory.WittVector.Complete`, for the `p`-adic filtration and completeness
+  of `p`-typical Witt vectors.
 -/
 
 public section
@@ -118,7 +124,8 @@ theorem algebraMap_pow_dvd_iff [PerfectRing A (Nat.card (ResidueField O))]
           zero_pow Nat.card_pos.ne']
     · -- `x = π y` for the vector `y` of `q`-th roots of the shifted coordinates of `x`.
       let y : W A := mk fun i ↦ (powMulEquiv A q).symm (x.coeff (i + 1))
-      have hy (i : ℕ) : y.coeff i ^ q = x.coeff (i + 1) := (powMulEquiv A q).apply_symm_apply _
+      have hy (i : ℕ) : y.coeff i ^ q = x.coeff (i + 1) := by
+        rw [coeff_mk, powMulEquiv_symm_pow_p]
       have hx : x = algebraMap O (W A) π * y := by
         ext i
         cases i with
@@ -144,15 +151,12 @@ theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField 
   isAdicComplete := {
     haus' x hx := by
       ext n
-      have := hx (n + 1)
-      rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
-        Ideal.mem_span_singleton, algebraMap_pow_dvd_iff hπ] at this
-      rw [this n n.lt_succ_self, zero_coeff]
+      exact (sModEq_span_singleton_pow_iff .. |>.trans (algebraMap_pow_dvd_sub_iff hπ)).1
+        (hx (n + 1)) n n.lt_succ_self
     prec' f hf := by
       have h {x y : W A} {n : ℕ} : x ≡ y [SMOD (Ideal.span {algebraMap O (W A) π} ^ n • ⊤ :
-          Submodule (W A) (W A))] ↔ ∀ i < n, x.coeff i = y.coeff i := by
-        rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
-          Ideal.mem_span_singleton, algebraMap_pow_dvd_sub_iff hπ]
+          Submodule (W A) (W A))] ↔ ∀ i < n, x.coeff i = y.coeff i :=
+        (sModEq_span_singleton_pow_iff ..).trans (algebraMap_pow_dvd_sub_iff hπ)
       refine ⟨mk fun i ↦ (f (i + 1)).coeff i, fun n ↦ h.2 fun i hi ↦ ?_⟩
       exact (h.1 (hf hi) i i.lt_succ_self).symm }
   mem_nonZeroDivisors := by

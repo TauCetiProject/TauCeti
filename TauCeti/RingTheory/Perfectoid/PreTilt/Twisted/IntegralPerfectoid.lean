@@ -203,13 +203,6 @@ local notation "θ" => fontaineTheta (π := π) (R := R) (p := p) (f := f) (Q :=
 local notation "kerθ" => RingHom.ker (fontaineTheta (π := π) (R := R) (p := p) (f := f) (Q := Q) :
   RamifiedWittVector π T →+* R)
 
-/-- The zeroth Witt coordinate of an element of `ker θ_Q` lies in the Jacobson radical of the
-twisted pretilt. -/
-theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : RamifiedWittVector π T}
-    (hξ : θ ξ = 0) : ξ.coeff 0 ∈ Ring.jacobson T :=
-  mem_jacobson_of_coeffResidue_eq_zero (n := 0) <| by
-    rw [coeffResidue_apply, ← mk_fontaineTheta, hξ, map_zero]
-
 /-- If `ξ` is a distinguished element of `ker θ_Q`, then `(ξ_0)♯` is a unit multiple of `π`. -/
 theorem associated_teichmuller₀_coeff_zero_of_isDistinguished {ξ : RamifiedWittVector π T}
     (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) :
@@ -233,14 +226,14 @@ theorem surjective_fontaineTheta_of_isIntegralPerfectoid : Function.Surjective �
   rw [frobenius_def, ← map_pow, eq_comm, Ideal.Quotient.eq, Ideal.mem_span_singleton]
   exact (Ideal.dvd_natCast_of_charP_quotient_span_singleton p).trans hy
 
-/-- If `a♯ v = π` with `v` a unit and `θ_Q(y) = -v`, then `π + [a] y` is a distinguished element of
-`ker θ_Q`. -/
+/-- `ker θ_Q` contains a distinguished element. -/
 private theorem exists_mem_ker_isDistinguished :
     ∃ ξ, θ ξ = 0 ∧ ξ.IsDistinguished := by
   obtain ⟨a, u, hu⟩ := exists_associated_teichmuller₀ (O := O) (π := π) (R := R) (p := p) (f := f)
     (P := Q.map (algebraMap O R))
   obtain ⟨y, hy⟩ := surjective_fontaineTheta_of_isIntegralPerfectoid (O := O) (π := π) (R := R)
     (p := p) (f := f) (Q := Q) (-u)
+  -- As `a♯ u = π` and `θ_Q(y) = -u`, the element `π + [a] y` lies in `ker θ_Q`.
   refine ⟨algebraMap O _ π + teichmuller a * y, ?_,
     isDistinguished_algebraMap_add_teichmuller_mul ?_ y⟩
   · rw [map_add, map_mul, AlgHom.commutes, fontaineTheta_teichmuller, hy]
@@ -337,6 +330,13 @@ theorem quotientSpanEquiv_mk {ξ : RamifiedWittVector π T} (hξ : θ ξ = 0)
     (hd : ξ.IsDistinguished) (x : RamifiedWittVector π T) :
     quotientSpanEquiv hξ hd (Ideal.Quotient.mk _ x) = θ x :=
   TauCeti.Ideal.quotientAlgEquivOfKerEq_mk ..
+
+/-- The inverse of `quotientSpanEquiv` sends `θ_Q(x)` to the class of `x`. -/
+@[simp]
+theorem quotientSpanEquiv_symm_apply {ξ : RamifiedWittVector π T} (hξ : θ ξ = 0)
+    (hd : ξ.IsDistinguished) (x : RamifiedWittVector π T) :
+    (quotientSpanEquiv hξ hd).symm (θ x) = Ideal.Quotient.mk _ x :=
+  TauCeti.Ideal.quotientAlgEquivOfKerEq_symm_apply ..
 
 section Map
 

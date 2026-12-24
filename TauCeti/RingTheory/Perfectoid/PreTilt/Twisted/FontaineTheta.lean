@@ -52,6 +52,8 @@ The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case
 
 * `TauCeti.RamifiedWittVector.mk_pow_fontaineTheta`: `θ_Q(x) ≡ ∑_{i ≤ n} πⁱ yᵢ⁽ⁱ⁾` modulo
   `π ^ (n + 1)`, for the twisted coordinates `y` of `x`.
+* `TauCeti.RamifiedWittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta`: the zeroth Witt
+  coordinate of an element of `ker θ_Q` lies in the Jacobson radical of `R^(♭,Q)`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`: `θ_Q([a]_Q) = a⁽⁰⁾` if
   `Q(0) = 0`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_teichmuller`: `θ_Q([a])` is the multiplicative
@@ -233,6 +235,13 @@ theorem mk_fontaineTheta (x : RamifiedWittVector π T) :
   rw [zero_add, pow_one, Finset.sum_range_one, pow_zero, one_mul,
     ← coeff_ramifiedEquiv_zero (ramifiedEquiv.symm x), AlgEquiv.apply_symm_apply] at h
   exact Ideal.Quotient.eq.2 h
+
+/-- The zeroth Witt coordinate of an element of `ker θ_Q` lies in the Jacobson radical of the
+twisted pretilt. -/
+theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : RamifiedWittVector π T}
+    (hξ : fontaineTheta ξ = 0) : ξ.coeff 0 ∈ Ring.jacobson T :=
+  mem_jacobson_of_coeffResidue_eq_zero (n := 0) <| by
+    rw [coeffResidue_apply, ← mk_fontaineTheta, hξ, map_zero]
 
 /-- **`θ_Q` on `Q`-Teichmüller representatives.** If `Q(0) = 0`, the `Q`-Teichmüller
 representative `[a]_Q`, whose twisted coordinates are `(a, 0, 0, …)`, is sent to the zeroth

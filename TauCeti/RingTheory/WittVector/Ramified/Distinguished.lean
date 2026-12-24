@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Uniformizer
 
+import TauCeti.RingTheory.Jacobson.Basic
+
 /-!
 # Distinguished elements of ramified Witt vectors
 
@@ -39,7 +41,7 @@ be an `𝔽_q`-algebra.
 
 The `p`-typical case `O = ℤ_p`, `π = p` is `WittVector.IsDistinguished` in
 `TauCeti.RingTheory.WittVector.Primitive.Basic`, which this file generalizes. The naming is that of
-the `p`-typical file, and so are the proofs of the Teichmüller form and of the product criterion.
+the `p`-typical file, and the proofs of the Teichmüller form and of the product criterion follow it.
 
 ## Main definitions
 
@@ -53,7 +55,7 @@ the `p`-typical file, and so are the proofs of the Teichmüller form and of the 
 * `TauCeti.RamifiedWittVector.isDistinguished_mul_iff_of_coeff_zero_mem_jacobson`: the product
   criterion.
 * `TauCeti.RamifiedWittVector.IsDistinguished.mem_nonZeroDivisors`: distinguished elements are
-  nonzerodivisors if `A` is reduced.
+  nonzerodivisors if `A` is reduced and `π` vanishes in it.
 
 ## References
 
@@ -148,7 +150,9 @@ theorem isDistinguished_algebraMap : (algebraMap O (W A) π).IsDistinguished := 
 theorem isDistinguished_algebraMap_add_teichmuller_mul {ϖ : A} (hϖ : ϖ ∈ Ring.jacobson A)
     (α : W A) : (algebraMap O (W A) π + teichmuller ϖ * α).IsDistinguished := by
   have : IsLocalHom (Ideal.Quotient.mkₐ O (Ideal.span {ϖ})) :=
-    ⟨(isLocalHom_of_le_jacobson ((Ideal.span_singleton_le_iff_mem _).2 hϖ)).map_nonunit⟩
+    have := isLocalHom_of_le_jacobson ((Ideal.span_singleton_le_iff_mem _).2 hϖ)
+    ⟨fun a ha ↦ isUnit_of_map_unit (Ideal.Quotient.mk (Ideal.span {ϖ})) a (by
+      rwa [Ideal.Quotient.mkₐ_eq_mk] at ha)⟩
   have h₀ : Ideal.Quotient.mk (Ideal.span {ϖ}) ϖ = 0 := Ideal.Quotient.mk_singleton_self ϖ
   rw [← isDistinguished_map_iff (Ideal.Quotient.mkₐ O (Ideal.span {ϖ}))]
   simp [map_teichmuller, h₀]
@@ -178,12 +182,10 @@ is perfect, `y_0` is a unit exactly when `y` is (`isStrictLift_ghostComponent_ze
 theorem isDistinguished_mul_iff_of_coeff_zero_mem_jacobson {ξ : W A}
     (hξ : ξ.coeff 0 ∈ Ring.jacobson A) (y : W A) :
     (y * ξ).IsDistinguished ↔ IsUnit (y.coeff 0) ∧ ξ.IsDistinguished := by
-  have := isLocalHom_of_le_jacobson (le_refl (Ring.jacobson A))
-  have h₀ : Ideal.Quotient.mk (Ring.jacobson A) (ξ.coeff 0) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr hξ
-  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, hπ,
-    ← isUnit_map_iff (Ideal.Quotient.mk (Ring.jacobson A))]
-  simp [h₀, Nat.card_pos.ne', IsUnit.mul_iff]
+  have h : y.coeff 1 * ξ.coeff 0 ^ q ∈ Ring.jacobson A :=
+    Ideal.mul_mem_left _ _ (Ideal.pow_mem_of_mem _ hξ _ Nat.card_pos)
+  rw [isDistinguished_iff, isDistinguished_iff, mul_coeff_one, hπ, zero_mul, add_zero,
+    Ring.isUnit_add_iff_of_mem_jacobson h, IsUnit.mul_iff, isUnit_pow_iff Nat.card_pos.ne']
 
 /-- An element killed by a distinguished element has nilpotent, hence zero, zeroth coordinate. -/
 private theorem IsDistinguished.coeff_zero_eq_zero_of_mul_eq_zero [IsReduced A] {ξ x : W A}
