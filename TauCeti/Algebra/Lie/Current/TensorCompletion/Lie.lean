@@ -34,8 +34,6 @@ public section
 
 noncomputable section
 
-open Topology
-
 namespace TauCeti.CurrentAlgebra
 
 -- Use the coefficientwise scalar action, as in the tensor-current comparison.
@@ -128,29 +126,6 @@ theorem toOrderCompletion_eq_comp :
   funext u
   simp
 
-/-- The Lie homomorphism to the completion induces the order topology on tensor currents. -/
-theorem isInducing_toOrderCompletion : IsInducing (toOrderCompletion R L) := by
-  rw [coe_toOrderCompletion]
-  exact isInducing_toLimQuotients R L
-
-/-- The tensor-current map into the inverse limit is a uniform embedding for free coefficients. -/
-theorem isUniformEmbedding_toOrderCompletion [Module.Free R L] :
-    IsUniformEmbedding (toOrderCompletion R L) := by
-  rw [coe_toOrderCompletion]
-  exact isUniformEmbedding_toLimQuotients R L
-
-/-- For free coefficients the tensor-current Lie homomorphism fills the completion
-exactly in finite rank. -/
-theorem toOrderCompletion_surjective_iff [Module.Free R L] :
-    Function.Surjective (toOrderCompletion R L) ↔ Module.Finite R L := by
-  rw [coe_toOrderCompletion]
-  exact toLimQuotients_surjective_iff R L
-
-/-- Tensor currents are dense in the inverse limit. -/
-theorem denseRange_toOrderCompletion : DenseRange (toOrderCompletion R L) := by
-  rw [coe_toOrderCompletion]
-  exact ModuleTower.denseRange_toLimQuotients _ _
-
 /-- Agreement on tensor currents determines the continuous bracket on the completion.
 No bilinearity assumption on the candidate operation is needed. -/
 theorem eq_lie_orderCompletion
@@ -159,7 +134,9 @@ theorem eq_lie_orderCompletion
     (h : ∀ u v : currentAlgebra R L,
       b (toOrderCompletion R L u, toOrderCompletion R L v) = toOrderCompletion R L ⁅u, v⁆) :
     b = fun p ↦ ⁅p.1, p.2⁆ := by
-  have hd := denseRange_toOrderCompletion R L
+  have hd : DenseRange (toOrderCompletion R L) := by
+    rw [coe_toOrderCompletion]
+    exact ModuleTower.denseRange_toLimQuotients _ _
   apply (hd.prodMap hd).equalizer hb (continuous_lie_orderCompletion R L)
   funext ⟨u, v⟩
   exact (h u v).trans ((toOrderCompletion R L).map_lie u v)
