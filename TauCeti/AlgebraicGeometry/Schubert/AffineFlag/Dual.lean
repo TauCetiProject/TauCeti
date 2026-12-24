@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 public import TauCeti.AlgebraicGeometry.Grassmannian.Dual
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import all TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.RingTheory.Grassmannian.Annihilator
 
@@ -121,30 +122,25 @@ theorem comap_flagIncidence_dualIso :
     (g := fun i ↦ ⨆ (_ : j.rev < i), I j.rev i) fun i ↦ ?_
   simp only [Fin.revPerm_apply, Fin.rev_lt_rev]
 
-private theorem ker_flagSchemeι_comp_dualIso :
-    ((flagSchemeι R M q).left ≫ (flagGrassmannianProductDualIso h).hom.left).ker =
-      (flagSchemeι R (Module.Dual R M) r).left.ker := by
-  let e := (flagGrassmannianProductDualIso h).hom.left
-  have : IsIso e := (Over.forget _).map_isIso (flagGrassmannianProductDualIso h).hom
-  rw [Scheme.Hom.ker_comp, ker_flagSchemeι, ker_flagSchemeι, ← comap_flagIncidence_dualIso h]
-  exact Scheme.IdealSheafData.map_comap_of_support_subset_range _ e
-    (by rw [Set.range_eq_univ.mpr e.surjective]; exact Set.subset_univ _)
-
 /-- The annihilator isomorphism of flag schemes over `Spec R`. -/
 noncomputable def flagSchemeDualIso :
     flagScheme R M q ≅ flagScheme R (Module.Dual R M) r := by
-  let i := (flagSchemeι R (Module.Dual R M) r).left
-  let j := (flagSchemeι R M q).left ≫ (flagGrassmannianProductDualIso h).hom.left
-  haveI : IsIso (flagGrassmannianProductDualIso h).hom.left :=
-    (Over.forget _).map_isIso (flagGrassmannianProductDualIso h).hom
-  haveI : IsClosedImmersion j := inferInstanceAs (IsClosedImmersion
-    ((flagSchemeι R M q).left ≫ (flagGrassmannianProductDualIso h).hom.left))
-  have hj : i.ker = j.ker := (ker_flagSchemeι_comp_dualIso h).symm
-  haveI := IsClosedImmersion.isIso_lift i j hj
-  refine Over.isoMk (asIso (IsClosedImmersion.lift i j hj.le)) ?_
-  rw [asIso_hom, ← Over.w (flagSchemeι R (Module.Dual R M) r), ← Category.assoc,
-    IsClosedImmersion.lift_fac]
-  simp [j]
+  let e := (flagGrassmannianProductDualIso h).hom.left
+  let I := flagIncidence R M q
+  let J := flagIncidence R (Module.Dual R M) r
+  have : IsIso e := (Over.forget _).map_isIso (flagGrassmannianProductDualIso h).hom
+  have hle : J ≤ I.map e := Scheme.IdealSheafData.le_map_iff_comap_le.mpr
+    (comap_flagIncidence_dualIso h).le
+  have : IsIso (I.subschemeMap J e hle) :=
+    J.isIso_subschemeMap_of_comap_eq e (comap_flagIncidence_dualIso h)
+      (by rw [Set.range_eq_univ.mpr e.surjective]; exact Set.subset_univ _)
+  -- The flag schemes have the incidence subschemes as their underlying schemes.
+  let iso : I.subscheme ≅ J.subscheme := asIso (I.subschemeMap J e hle)
+  refine Over.isoMk iso ?_
+  exact (congrArg (iso.hom ≫ ·) (Over.w (flagSchemeι R (Module.Dual R M) r)).symm).trans <|
+    (I.subschemeMap_subschemeι_assoc J e hle _).trans <|
+    (congrArg (I.subschemeι ≫ ·) (Over.w (flagGrassmannianProductDualIso h).hom)).trans
+      (Over.w (flagSchemeι R M q))
 
 /-- Annihilator duality restricts the product duality to the flag incidence subschemes. -/
 @[reassoc (attr := simp)]
@@ -152,7 +148,9 @@ theorem flagSchemeDualIso_hom_flagSchemeι :
     (flagSchemeDualIso h).hom ≫ flagSchemeι R (Module.Dual R M) r =
       flagSchemeι R M q ≫ (flagGrassmannianProductDualIso h).hom := by
   apply Over.OverMorphism.ext
-  exact IsClosedImmersion.lift_fac _ _ _
+  exact (flagIncidence R M q).subschemeMap_subschemeι (flagIncidence R (Module.Dual R M) r)
+    (flagGrassmannianProductDualIso h).hom.left
+    (Scheme.IdealSheafData.le_map_iff_comap_le.mpr (comap_flagIncidence_dualIso h).le)
 
 /-- The projections from the dual flag classify the annihilators of the reversed flag steps. -/
 @[reassoc (attr := simp)]
