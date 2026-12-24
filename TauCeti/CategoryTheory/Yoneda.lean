@@ -100,6 +100,9 @@ corepresented by its algebra.
   two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_inv_comp`: precomposition with
   the inverse comparison identifies the two corepresentations.
+* `CategoryTheory.Functor.CorepresentableBy.uliftCoyoneda`: the corepresentation of the
+  universe-lifted coyoneda functor, with `uliftCoyoneda_homEquiv_apply`,
+  `uliftCoyoneda_homEquiv_symm_apply` and `uliftCoyoneda_map_app_homEquiv`.
 * `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
   the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
@@ -439,16 +442,32 @@ theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ 
       (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
 
+/-- An object corepresents its coyoneda functor after lifting the universe of its values. -/
+def uliftCoyoneda (X : C) :
+    (CategoryTheory.uliftCoyoneda.{w}.obj (Opposite.op X)).CorepresentableBy X :=
+  Functor.corepresentableByUliftFunctorEquiv.symm
+    (Functor.CorepresentableBy.coyoneda (Opposite.op X))
+
+/-- The class of a morphism in the lifted coyoneda corepresentation is its universe lift. -/
+-- Simplify the value before the functor's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftCoyoneda_homEquiv_apply {X T : C} (f : X ⟶ T) :
+    (uliftCoyoneda.{w} X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
+
+/-- The morphism classified by a point of the lifted coyoneda functor is its universe descent. -/
+@[simp↓]
+theorem uliftCoyoneda_homEquiv_symm_apply {X T : C}
+    (x : (CategoryTheory.uliftCoyoneda.{w}.obj (Opposite.op X)).obj T) :
+    (uliftCoyoneda.{w} X).homEquiv.symm x = x.down :=
+  (rfl)
+
 /-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
 `uliftCoyoneda`. -/
-theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
-    (g : X ⟶ A) :
-    (uliftCoyoneda.{w}.map φ.op).app A
-        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-          (Functor.CorepresentableBy.coyoneda (Opposite.op X))).homEquiv g) =
-      (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
-        (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
-  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+theorem uliftCoyoneda_map_app_homEquiv {B X A : C} (φ : B ⟶ X) (g : X ⟶ A) :
+    (CategoryTheory.uliftCoyoneda.{w}.map φ.op).app A ((uliftCoyoneda.{w} X).homEquiv g) =
+      (uliftCoyoneda.{w} B).homEquiv (φ ≫ g) := by
+  simp
 
 /-- A corepresentation of a functor `Y : C ⥤ Type w` by `A` is a representation by `op A` of the
 presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/
