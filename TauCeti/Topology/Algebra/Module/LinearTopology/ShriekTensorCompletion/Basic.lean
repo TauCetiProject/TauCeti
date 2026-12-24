@@ -10,8 +10,8 @@ public import Mathlib.Topology.Algebra.LinearTopology
 public import TauCeti.Topology.Algebra.IsUniformGroup.Bilinear
 public import TauCeti.Topology.Algebra.LinearMapCompletion
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The completed tensor product `V ⊗^! W` of linearly topologized modules
