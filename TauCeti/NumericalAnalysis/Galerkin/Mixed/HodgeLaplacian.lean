@@ -35,12 +35,13 @@ noncomputable section
 
 open scoped InnerProductSpace
 
-namespace TauCeti
-
 variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [NormedAddCommGroup G] [InnerProductSpace ℝ G]
 
-open ContinuousLinearMap in
+variable {d₀ : E →L[ℝ] F} {d₁ : F →L[ℝ] G} {X : Submodule ℝ E} {Y : Submodule ℝ F}
+
+namespace ContinuousLinearMap
+
 /-- The mixed Hodge Laplacian form in graph inner products, with the constraint tested
 against the negative of the harmonic test variable. -/
 def mixedHodgeForm (d₀ : E →L[ℝ] F) (d₁ : F →L[ℝ] G) :
@@ -55,14 +56,14 @@ def mixedHodgeForm (d₀ : E →L[ℝ] F) (d₁ : F →L[ℝ] G) :
     (innerSL ℝ).bilinearComp du du + (innerSL ℝ).bilinearComp p u -
     (innerSL ℝ).bilinearComp u p
 
-variable {d₀ : E →L[ℝ] F} {d₁ : F →L[ℝ] G} {X : Submodule ℝ E} {Y : Submodule ℝ F}
-
 /-- The three test equations pair with the flux, field and harmonic multiplier, respectively. -/
 @[simp] theorem mixedHodgeForm_apply (x y : E × F × F) :
-    mixedHodgeForm d₀ d₁ x y =
+    d₀.mixedHodgeForm d₁ x y =
       ⟪x.1, y.1⟫_ℝ - ⟪d₀ x.1, d₀ y.1⟫_ℝ - ⟪x.2.1, d₀ y.1⟫_ℝ +
       ⟪d₀ x.1, y.2.1⟫_ℝ + ⟪d₁ x.2.1, d₁ y.2.1⟫_ℝ +
-      ⟪x.2.2, y.2.1⟫_ℝ - ⟪x.2.1, y.2.2⟫_ℝ := (rfl)
+      ⟪x.2.2, y.2.1⟫_ℝ - ⟪x.2.1, y.2.2⟫_ℝ := by
+  simp only [mixedHodgeForm, sub_apply, add_apply, bilinearComp_apply, innerSL_apply_apply,
+    comp_apply, coe_fst', coe_snd']
 
 /-- Trial and test triples for the mixed Hodge Laplacian on the subcomplex `X → Y`.
 The multiplier belongs to the discrete harmonic space. -/
@@ -72,15 +73,21 @@ def mixedHodgeSpace (d₀ : E →L[ℝ] F) (d₁ : F →L[ℝ] G) (X : Submodule
 
 /-- The mixed space is the product of the two discrete spaces and the harmonic subspace. -/
 theorem mixedHodgeSpace_def :
-    mixedHodgeSpace d₀ d₁ X Y =
+    d₀.mixedHodgeSpace d₁ X Y =
       X.prod (Y.prod ((LinearMap.ker d₁.toLinearMap ⊓ Y) ⊓ (X.map d₀.toLinearMap)ᗮ)) := (rfl)
 
 /-- Membership in the discrete mixed space, including both harmonicity conditions. -/
 @[simp] theorem mem_mixedHodgeSpace_iff {x : E × F × F} :
-    x ∈ mixedHodgeSpace d₀ d₁ X Y ↔ x.1 ∈ X ∧ x.2.1 ∈ Y ∧
+    x ∈ d₀.mixedHodgeSpace d₁ X Y ↔ x.1 ∈ X ∧ x.2.1 ∈ Y ∧
       (d₁ x.2.2 = 0 ∧ x.2.2 ∈ Y) ∧ x.2.2 ∈ (X.map d₀.toLinearMap)ᗮ := by
   simp only [mixedHodgeSpace_def, Submodule.mem_prod, Submodule.mem_inf, LinearMap.mem_ker,
     ContinuousLinearMap.coe_coe]
+
+end ContinuousLinearMap
+
+namespace TauCeti
+
+open ContinuousLinearMap (mixedHodgeForm_apply mem_mixedHodgeSpace_iff)
 
 variable {C : ℝ}
 
@@ -126,7 +133,7 @@ private theorem mixedHodgeForm_test {σ w τ : E} {u p h : F}
     (hτ : ∀ τ ∈ X, d₁ (d₀ τ) = 0 ∧ ⟪p, d₀ τ⟫_ℝ = 0)
     (hσ : σ ∈ X) (hw : w ∈ X) (hp : d₁ p = 0) (K : ℝ)
     (hτdef : τ = K • σ - (2 : ℝ) • w) :
-    mixedHodgeForm d₀ d₁ (σ, u, p) (τ, K • u + d₀ τ + p, K • p - h) =
+    d₀.mixedHodgeForm d₁ (σ, u, p) (τ, K • u + d₀ τ + p, K • p - h) =
       K * ‖σ‖ ^ 2 - 2 * ⟪σ, w⟫_ℝ + 2 * ⟪u, d₀ w⟫_ℝ + K * ‖d₁ u‖ ^ 2 +
       ‖p‖ ^ 2 + ⟪u, h⟫_ℝ := by
   subst τ
@@ -163,9 +170,9 @@ private theorem exists_mixedHodge_test
     (hd₀ : ∀ τ ∈ X, ‖d₀ τ‖ ≤ ‖τ‖)
     (hlift : ∀ b ∈ X.map d₀.toLinearMap, ∃ w ∈ X, d₀ w = b ∧ ‖w‖ ≤ C * ‖b‖)
     (hP : ∀ v ∈ Y, v ∈ (LinearMap.ker d₁.toLinearMap ⊓ Y)ᗮ → ‖v‖ ≤ C * ‖d₁ v‖)
-    {x : E × F × F} (hx : x ∈ mixedHodgeSpace d₀ d₁ X Y) :
-    ∃ y ∈ mixedHodgeSpace d₀ d₁ X Y, ‖y‖ ≤ (3 * (1 + C ^ 2) + 1) * ‖x‖ ∧
-      ‖x‖ ^ 2 ≤ mixedHodgeForm d₀ d₁ x y := by
+    {x : E × F × F} (hx : x ∈ d₀.mixedHodgeSpace d₁ X Y) :
+    ∃ y ∈ d₀.mixedHodgeSpace d₁ X Y, ‖y‖ ≤ (3 * (1 + C ^ 2) + 1) * ‖x‖ ∧
+      ‖x‖ ^ 2 ≤ d₀.mixedHodgeForm d₁ x y := by
   obtain ⟨σ, u, p⟩ := x
   obtain ⟨hσ, hu, ⟨hdp, hp⟩, hpB⟩ := mem_mixedHodgeSpace_iff.mp hx
   obtain ⟨b, hb, h, hh, hbu, hhu, henergy⟩ := exists_boundary_harmonic hd hP hu
@@ -216,12 +223,12 @@ theorem infSup_restrict_mixedHodgeForm
     (hd₀ : ∀ τ ∈ X, ‖d₀ τ‖ ≤ ‖τ‖)
     (hlift : ∀ b ∈ X.map d₀.toLinearMap, ∃ w ∈ X, d₀ w = b ∧ ‖w‖ ≤ C * ‖b‖)
     (hP : ∀ v ∈ Y, v ∈ (LinearMap.ker d₁.toLinearMap ⊓ Y)ᗮ → ‖v‖ ≤ C * ‖d₁ v‖)
-    (x : mixedHodgeSpace d₀ d₁ X Y) :
+    (x : d₀.mixedHodgeSpace d₁ X Y) :
     (3 * (1 + C ^ 2) + 1)⁻¹ * ‖x‖ ≤
-      ‖(mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL‖ := by
+      ‖(d₀.mixedHodgeForm d₁ x).comp (d₀.mixedHodgeSpace d₁ X Y).subtypeL‖ := by
   obtain ⟨y, hy, hnorm, htest⟩ := exists_mixedHodge_test hd hd₀ hlift hP x.property
   rw [Submodule.norm_coe] at htest hnorm
-  let L := (mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL
+  let L := (d₀.mixedHodgeForm d₁ x).comp (d₀.mixedHodgeSpace d₁ X Y).subtypeL
   let D := 3 * (1 + C ^ 2) + 1
   rw [inv_mul_le_iff₀ (by positivity)]
   rcases (norm_nonneg x).eq_or_lt' with hx | hx
@@ -258,9 +265,9 @@ theorem infSup_restrict_mixedHodgeForm_of_cochainProjection
     (hfix₁ : ∀ b ∈ X.map d₀.toLinearMap, π₁ b = b)
     (hfix₂ : ∀ b ∈ Y.map d₁.toLinearMap, π₂ b = b)
     (hcomm₀ : ∀ v, d₀ (π₀ v) = π₁ (d₀ v)) (hcomm₁ : ∀ v, d₁ (π₁ v) = π₂ (d₁ v))
-    (hC₀ : c₀ * ‖π₀‖ ≤ C) (hC₁ : c₁ * ‖π₁‖ ≤ C) (x : mixedHodgeSpace d₀ d₁ X Y) :
+    (hC₀ : c₀ * ‖π₀‖ ≤ C) (hC₁ : c₁ * ‖π₁‖ ≤ C) (x : d₀.mixedHodgeSpace d₁ X Y) :
     (3 * (1 + C ^ 2) + 1)⁻¹ * ‖x‖ ≤
-      ‖(mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL‖ := by
+      ‖(d₀.mixedHodgeForm d₁ x).comp (d₀.mixedHodgeSpace d₁ X Y).subtypeL‖ := by
   refine infSup_restrict_mixedHodgeForm hd hd₀ ?_ ?_ x
   · intro b hb
     obtain ⟨w, hw, hdw, hle⟩ := exists_mem_apply_eq_and_norm_le_of_cochainProjection
