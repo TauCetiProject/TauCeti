@@ -80,8 +80,10 @@ split, as all short exact sequences of finitely generated projective modules do.
   `TauCeti.RelativeK0.of_symm` (`(Q, α⁻¹, P) = -(P, α, Q)`), `TauCeti.RelativeK0.of_mapIso`
   (`(P, T γ, Q) = 0` for every isomorphism `γ : P ≅ Q`), `TauCeti.RelativeK0.of_conjugate`
   (`(Q, σ β σ⁻¹, Q) = (P, β, P)` for every isomorphism `σ : T P ≅ T Q`) and
-  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`). The first
-  relation is also stated with the direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
+  `TauCeti.RelativeK0.of_biprod_refl` (`(P ⊞ S, α ⊞ id, Q ⊞ S) = (P, α, Q)`), also after
+  composing with the image of an isomorphism of `C`
+  (`TauCeti.RelativeK0.of_biprod_refl_trans_mapIso`). The first relation is also stated with the
+  direct sum written out, as `TauCeti.RelativeK0.of_biprod_mk`.
 * `TauCeti.RelativeK0.exists_eq_of`: every element of `K₀(T)` is the class of a single triple.
 * `TauCeti.RelativeK0.of_trans_commutatorElement_trans`: commutators of automorphisms have
   trivial class.
@@ -91,6 +93,10 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.lift`: the universal property.
 * `TauCeti.RelativeK0.splitK0Map_comp_toSplitK0_eq_zero`: the composite `K₀(T) → K₀(C) → K₀(D)`
   vanishes.
+* `TauCeti.RelativeK0.exists_eq_of_of_toSplitK0_eq_zero`: an element of the kernel of the
+  difference map is the class of an automorphism triple `(P, β, P)`.
+* `TauCeti.RelativeK0.toSplitK0_injective_of_section`: the difference map is injective when `T`
+  has a section.
 * `TauCeti.RelativeK0.subsingleton_of_fullyFaithful`: `K₀(T) = 0` for a fully faithful `T`; in
   particular `K₀(𝟭 C) = 0`.
 * `TauCeti.RelativeK0.toSplitK0_comp_map`: the difference maps are natural in commuting squares.
@@ -584,6 +590,16 @@ theorem of_biprod_refl {P Q : C} (α : T.obj P ≅ T.obj Q) (S : C) :
       (T.mapBiprod Q S).symm⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
   rw [of_biprod_mk, of_refl, add_zero]
 
+/-- Adding the identity triple `(S, id, S)` to a triple `(P, α, Q)` and then composing with the
+image of an isomorphism `g : Q ⊞ S ≅ R` of `C` does not change the class:
+`(P ⊞ S, T g ∘ (α ⊞ id), R) = (P, α, Q)`. -/
+theorem of_biprod_refl_trans_mapIso {P Q R : C} (α : T.obj P ≅ T.obj Q) (S : C) (g : Q ⊞ S ≅ R) :
+    (of ⟨P ⊞ S, R, T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫
+      (T.mapBiprod Q S).symm ≪≫ T.mapIso g⟩ : RelativeK0 T) = of ⟨P, Q, α⟩ := by
+  have h := of_trans (T.mapBiprod P S ≪≫ biprod.mapIso α (Iso.refl _) ≪≫ (T.mapBiprod Q S).symm)
+    (T.mapIso g)
+  rwa [of_mapIso, add_zero, of_biprod_refl, Iso.trans_assoc, Iso.trans_assoc] at h
+
 /-- The classes of triples generate the relative group. -/
 theorem closure_range_of : AddSubgroup.closure (Set.range (of : T ⊡ T → RelativeK0 T)) = ⊤ :=
   PresentedK0.closure_range_of
@@ -708,6 +724,31 @@ theorem splitK0Map_comp_toSplitK0_eq_zero [HasBinaryBiproducts D] [EssentiallySm
 lemma splitK0Map_toSplitK0_eq_zero [HasBinaryBiproducts D] [EssentiallySmall.{w'} D]
     (z : RelativeK0 T) : SplitK0.map T (toSplitK0 T z) = 0 :=
   DFunLike.congr_fun splitK0Map_comp_toSplitK0_eq_zero z
+
+/-- An element of `K₀(T)` whose difference in `K₀(C)` vanishes is the class of an automorphism
+triple `(P, β, P)`. Summand-density of `T` is not needed. -/
+theorem exists_eq_of_of_toSplitK0_eq_zero [HasZeroObject C] {z : RelativeK0.{w} T}
+    (hz : toSplitK0 T z = 0) : ∃ (P : C) (β : T.obj P ≅ T.obj P), z = of ⟨P, P, β⟩ := by
+  obtain ⟨⟨P, Q, α⟩, rfl⟩ := exists_eq_of z
+  simp only [toSplitK0_of, sub_eq_zero] at hz
+  obtain ⟨S, ⟨g⟩⟩ := SplitK0.of_eq_of_iff.1 hz
+  -- After adding `(S, 1, S)` and composing with `T g⁻¹`, the triple is an automorphism triple.
+  exact ⟨P ⊞ S, _, (of_biprod_refl_trans_mapIso α S g.symm).symm⟩
+
+/-- If `T` has a section `S`, a functor with `S ⋙ T` isomorphic to the identity, then the
+difference map `K₀(T) → K₀(C)` is injective: every automorphism of `T P` is conjugate to the image
+under `T` of an automorphism, so automorphism triples have class zero. -/
+theorem toSplitK0_injective_of_section [HasZeroObject C] (S : D ⥤ C) (e : S ⋙ T ≅ 𝟭 D) :
+    Function.Injective (toSplitK0.{w} T) := by
+  refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
+  obtain ⟨P, β, rfl⟩ := exists_eq_of_of_toSplitK0_eq_zero hz
+  have h : (e.app (T.obj P)).symm.symm ≪≫ β ≪≫ (e.app (T.obj P)).symm =
+      T.mapIso (S.mapIso β) := by
+    ext
+    simpa using (e.hom.naturality_assoc β.hom (e.inv.app (T.obj P))).symm
+  exact (of_conjugate.{w} (T := T) (P := P) (Q := S.obj (T.obj P))
+    (e.app (T.obj P)).symm β).symm.trans <|
+      (congrArg (fun γ ↦ (of ⟨_, _, γ⟩ : RelativeK0.{w} T)) h).trans (of_mapIso _)
 
 end Difference
 
