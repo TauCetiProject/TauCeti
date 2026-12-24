@@ -10,7 +10,6 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.CubeRoot
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Checks for iterative differentiation
@@ -29,7 +28,8 @@ on the ball of radius `2 D`, `ν₁, ν₂, η₁, η₂` are the Lipschitz cons
 `c₁ = (η₂ + η₁ L_Φ / (1 - q)) D`, `c₂ = (ν₂ + ν₁ L_Φ / (1 - q)) L_E D`, `c₃ = L_E L_Φ / (1 - q)`.
 
 The iterates are written `fun l ↦ (fun w ↦ Φ (l, w))^[t] 0` throughout. This file works out
-four families on the line, three with explicit errors and one where the contraction fails.
+four families: two contracting ones on the line, for which both error bounds are proved, and two
+(one on the line, one on `ℝ × ℝ`) where no slice is a contraction.
 
 * **A quadratic inner problem.** The gradient step `w ↦ w - α (a w - l)` of `a w² / 2 - l w`, with
   `E (l, w) = (w - 1/2)² / 2 + l² / 2`. Here `ν₁ = ν₂ = 0` and `c₂ = 0`. The error of the
@@ -39,16 +39,21 @@ four families on the line, three with explicit errors and one where the contract
   `TauCeti.Examples.IterativeDifferentiation.norm_fderiv_quadObjective_iterate_sub_le`).
 * **A family that is not affine in the weights.** `Φ (l, w) = l + w / (2 (1 + w²))` at `l = 3/4`,
   whose fixed point is `1`, with `E (l, w) = (w - 2)² / 2 + l w`. Here `q = 1/2`, `ν₁ = 1`, and
-  `c₂ ≠ 0`; both bounds hold for every `t`
-  (`TauCeti.Examples.IterativeDifferentiation.norm_fderiv_iterate_ratStep_sub_le`,
-  `TauCeti.Examples.IterativeDifferentiation.norm_fderiv_ratObjective_iterate_sub_le`).
+  `c₂ ≠ 0`; both bounds hold for every `t`, by
+  `TauCeti.Examples.IterativeDifferentiation.norm_fderiv_iterate_ratStep_three_fourths_sub_le` and
+  `TauCeti.Examples.IterativeDifferentiation.norm_fderiv_ratObjective_iterate_three_fourths_sub_le`.
 * **The contraction cannot be dropped.** The gradient step `w ↦ w - (w³ - l) / 2` of
   `w⁴ / 4 - l w` has no contracting slice. At `l = 0` the derivatives of its iterates are `t / 2`,
-  which diverge, while its fixed points form the cube root, whose Fréchet derivative at `0` is the
-  junk value `0` (`TauCeti.Examples.IterativeDifferentiation.tendsto_deriv_iterate_cubicStep`).
-* **Non-unique inner minimizers.** The gradient step of `(w₁ + w₂ - l)² / 2` on `ℝ × ℝ` has a
-  line of minimizers and no contracting slice. Its iterates from `0` still converge, to the
-  minimizer of least norm, and their derivatives converge to `(1/2, 1/2)`
+  which diverge (`TauCeti.Examples.IterativeDifferentiation.tendsto_deriv_iterate_cubicStep_zero`),
+  while every map of its fixed points is the cube root, which is not differentiable at `0`, so its
+  Fréchet derivative there is the junk value `0`
+  (`TauCeti.Examples.IterativeDifferentiation.eq_cubeRoot_of_forall_cubicStep_eq_self`,
+  `TauCeti.Examples.IterativeDifferentiation.not_differentiableAt_zero_of_forall_cubicStep_eq_self`,
+  `TauCeti.Examples.IterativeDifferentiation.fderiv_zero_of_forall_cubicStep_eq_self`).
+* **Non-unique inner minimizers.** The gradient step with step size `α` of `(w₁ + w₂ - l)² / 2`
+  on `ℝ × ℝ` has a line of minimizers and no contracting slice. For `0 < α < 1` its iterates
+  from `0` still converge, to the minimizer of least norm, and their derivatives converge to
+  `(1/2, 1/2)`
   (`TauCeti.Examples.IterativeDifferentiation.tendsto_iterate_sumStep`).
 -/
 
@@ -305,7 +310,7 @@ theorem ratObjective_apply (l w : ℝ) : ratObjective (l, w) = (w - 2) ^ 2 / 2 +
   (rfl)
 
 /-- The weight-dependent part `w / (2 (1 + w²))` of `ratStep` has derivative `ratSlope w`. -/
-theorem hasDerivAt_div_two_mul_one_add_sq (w : ℝ) :
+private theorem hasDerivAt_div_two_mul_one_add_sq (w : ℝ) :
     HasDerivAt (fun v : ℝ ↦ v / (2 * (1 + v ^ 2))) (ratSlope w) w := by
   have hd : (2 * (1 + w ^ 2)) ≠ 0 := by positivity
   have := (hasDerivAt_id' w).fun_div ((((hasDerivAt_id' w).fun_pow 2).const_add 1).const_mul 2) hd
@@ -357,7 +362,7 @@ theorem lipschitzWith_ratSlope : LipschitzWith 1 ratSlope := by
 
 /-- Since `∂_w Φ` vanishes at the fixed point `1` and is `1`-Lipschitz,
 `|∂_w Φ (l, w)| ≤ |w - 1|`. -/
-theorem abs_ratSlope_le_abs_sub_one (w : ℝ) : |ratSlope w| ≤ |w - 1| := by
+private theorem abs_ratSlope_le_abs_sub_one (w : ℝ) : |ratSlope w| ≤ |w - 1| := by
   have h := lipschitzWith_ratSlope.dist_le_mul w 1
   rw [Real.dist_eq, Real.dist_eq, NNReal.coe_one, one_mul] at h
   simpa using h
@@ -370,7 +375,7 @@ theorem fixedPointMap_ratStep_three_fourths {q : ℝ≥0}
   norm_num
 
 /-- At `l = 3/4` the fixed point has derivative `1`: there `∂_w Φ = 0` and `∂_l Φ = 1`. -/
-theorem hasDerivAt_fixedPointMap_ratStep {q : ℝ≥0}
+theorem hasDerivAt_fixedPointMap_ratStep_three_fourths {q : ℝ≥0}
     (hc : ∀ l, ContractingWith q fun w ↦ ratStep (l, w)) :
     HasDerivAt (fixedPointMap ratStep hc) 1 (3 / 4) := by
   have hΦ : DifferentiableAt ℝ ratStep (3 / 4, fixedPointMap ratStep hc (3 / 4)) := by
@@ -402,15 +407,14 @@ theorem hasDerivAt_iterate_ratStep_succ {t : ℕ} {l d : ℝ}
   exact (hasDerivAt_id' l).fun_add ((hasDerivAt_div_two_mul_one_add_sq _).comp l h)
 
 /-- Every iterate of `ratStep (l, ·)` from `0` is differentiable in `l`. -/
-theorem hasDerivAt_iterate_ratStep (t : ℕ) (l : ℝ) :
-    HasDerivAt (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0)
-      (deriv (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) l) l := by
+theorem differentiableAt_iterate_ratStep (t : ℕ) (l : ℝ) :
+    DifferentiableAt ℝ (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) l := by
   induction t with
-  | zero => simpa using hasDerivAt_const l (0 : ℝ)
-  | succ t ih => exact (hasDerivAt_iterate_ratStep_succ ih).differentiableAt.hasDerivAt
+  | zero => simp
+  | succ t ih => exact (hasDerivAt_iterate_ratStep_succ ih.hasDerivAt).differentiableAt
 
 /-- The iterates at `l = 3/4` approach the fixed point `1` geometrically. -/
-theorem abs_iterate_ratStep_sub_one_le (t : ℕ) :
+theorem abs_iterate_ratStep_three_fourths_sub_one_le (t : ℕ) :
     |(fun w ↦ ratStep (3 / 4, w))^[t] 0 - 1| ≤ (1 / 2) ^ t := by
   have h := ((contractingWith_ratStep (3 / 4)).2.iterate t).dist_le_mul 0 1
   rw [Function.iterate_fixed (f := fun w ↦ ratStep (3 / 4, w)) (x := 1) (by norm_num) t,
@@ -419,18 +423,19 @@ theorem abs_iterate_ratStep_sub_one_le (t : ℕ) :
 
 /-- The derivatives `d_t` of the iterates at `l = 3/4` satisfy `|d_t| ≤ 2` and
 `|d_t - 1| ≤ 4 (1/2) ^ t`. -/
-theorem abs_deriv_iterate_ratStep_le (t : ℕ) :
+private theorem abs_deriv_iterate_ratStep_three_fourths_le (t : ℕ) :
     |deriv (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) (3 / 4)| ≤ 2 ∧
       |deriv (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) (3 / 4) - 1| ≤ 4 * (1 / 2) ^ t := by
   induction t with
   | zero => norm_num
   | succ t ih =>
-    rw [(hasDerivAt_iterate_ratStep_succ (hasDerivAt_iterate_ratStep t (3 / 4))).deriv]
+    rw [(hasDerivAt_iterate_ratStep_succ
+      (differentiableAt_iterate_ratStep t (3 / 4)).hasDerivAt).deriv]
     set d := deriv (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) (3 / 4)
     set m := ratSlope ((fun w ↦ ratStep (3 / 4, w))^[t] 0)
     have hm : |m| ≤ 1 / 2 := abs_ratSlope_le _
     have hm' : |m| ≤ (1 / 2) ^ t :=
-      (abs_ratSlope_le_abs_sub_one _).trans (abs_iterate_ratStep_sub_one_le t)
+      (abs_ratSlope_le_abs_sub_one _).trans (abs_iterate_ratStep_three_fourths_sub_one_le t)
     constructor
     · calc |1 + m * d| ≤ |1| + |m| * |d| := by rw [← abs_mul]; exact abs_add_le _ _
         _ ≤ 1 + 1 / 2 * 2 := by
@@ -447,28 +452,28 @@ theorem abs_deriv_iterate_ratStep_le (t : ℕ) :
 (`lipschitzWith_ratSlope`), `ν₂ = 0` and `L_Φ = 1` (`∂_l Φ = 1`), and `D = 1` (the fixed point
 is `1`). The error of the derivative of the `t`-th iterate is at most
 `(ν₂ + ν₁ L_Φ / (1 - q)) D t q ^ (t - 1) + L_Φ q ^ t / (1 - q)` for every `t`. -/
-theorem norm_fderiv_iterate_ratStep_sub_le {q : ℝ≥0}
+theorem norm_fderiv_iterate_ratStep_three_fourths_sub_le {q : ℝ≥0}
     (hc : ∀ l, ContractingWith q fun w ↦ ratStep (l, w)) (t : ℕ) :
     ‖fderiv ℝ (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) (3 / 4) -
         fderiv ℝ (fixedPointMap ratStep hc) (3 / 4)‖ ≤
       (0 + 1 * 1 / (1 - 1 / 2)) * 1 * t * (1 / 2) ^ (t - 1) + 1 * (1 / 2) ^ t / (1 - 1 / 2) := by
-  have hi := hasDerivAt_iterate_ratStep t (3 / 4)
-  have hw := hasDerivAt_fixedPointMap_ratStep hc
+  have hi := (differentiableAt_iterate_ratStep t (3 / 4)).hasDerivAt
+  have hw := hasDerivAt_fixedPointMap_ratStep_three_fourths hc
   rw [← fderiv_sub hi.differentiableAt hw.differentiableAt,
     ← norm_deriv_eq_norm_fderiv, (hi.sub hw).deriv, Real.norm_eq_abs]
   rcases t with _ | t
   · norm_num
-  · refine (abs_deriv_iterate_ratStep_le (t + 1)).2.trans ?_
+  · refine (abs_deriv_iterate_ratStep_three_fourths_le (t + 1)).2.trans ?_
     simp only [Nat.add_sub_cancel, pow_succ, Nat.cast_add, Nat.cast_one]
     have : (0 : ℝ) ≤ (1 / 2) ^ t * t := by positivity
     norm_num
     nlinarith [pow_pos (by norm_num : (0 : ℝ) < 1 / 2) t]
 
 /-- The hypergradient of `ratObjective` along the fixed point at `l = 3/4` is `3/4`. -/
-theorem hasDerivAt_ratObjective_fixedPointMap {q : ℝ≥0}
+theorem hasDerivAt_ratObjective_fixedPointMap_three_fourths {q : ℝ≥0}
     (hc : ∀ l, ContractingWith q fun w ↦ ratStep (l, w)) :
     HasDerivAt (fun x ↦ ratObjective (x, fixedPointMap ratStep hc x)) (3 / 4) (3 / 4) := by
-  have hw := hasDerivAt_fixedPointMap_ratStep hc
+  have hw := hasDerivAt_fixedPointMap_ratStep_three_fourths hc
   have := (((hw.sub_const 2).pow 2).div_const 2).add ((hasDerivAt_id' (3 / 4 : ℝ)).mul hw)
   simp only [ratObjective_apply]
   convert this using 1
@@ -478,16 +483,16 @@ theorem hasDerivAt_ratObjective_fixedPointMap {q : ℝ≥0}
 /-- **The hypergradient bound of iterative differentiation, non-affine case.** For
 `E (l, w) = (w - 2)² / 2 + l w` the constants are `η₁ = η₂ = 1` (`∂_w E = w - 2 + l` and
 `∂_l E = w`) and `L_E = 13/4` (the bound of `|v - 5/4|` for `|v| ≤ 2`), so with the constants of
-`norm_fderiv_iterate_ratStep_sub_le`, `c₁ = 3`, `c₂ = 13/2` and `c₃ = 13/2`. The error of the
-hypergradient computed from the `t`-th iterate is at most `(c₁ + c₃) q ^ t + c₂ t q ^ (t - 1)` for
-every `t`. -/
-theorem norm_fderiv_ratObjective_iterate_sub_le {q : ℝ≥0}
+`norm_fderiv_iterate_ratStep_three_fourths_sub_le`, `c₁ = 3`, `c₂ = 13/2` and `c₃ = 13/2`. The
+error of the hypergradient computed from the `t`-th iterate is at most
+`(c₁ + c₃) q ^ t + c₂ t q ^ (t - 1)` for every `t`. -/
+theorem norm_fderiv_ratObjective_iterate_three_fourths_sub_le {q : ℝ≥0}
     (hc : ∀ l, ContractingWith q fun w ↦ ratStep (l, w)) (t : ℕ) :
     ‖fderiv ℝ (fun x ↦ ratObjective (x, (fun w ↦ ratStep (x, w))^[t] 0)) (3 / 4) -
         fderiv ℝ (fun x ↦ ratObjective (x, fixedPointMap ratStep hc x)) (3 / 4)‖ ≤
       ((1 + 1 * 1 / (1 - 1 / 2)) * 1 + 13 / 4 * 1 / (1 - 1 / 2)) * (1 / 2) ^ t +
         (0 + 1 * 1 / (1 - 1 / 2)) * (13 / 4) * 1 * t * (1 / 2) ^ (t - 1) := by
-  have hd := hasDerivAt_iterate_ratStep t (3 / 4)
+  have hd := (differentiableAt_iterate_ratStep t (3 / 4)).hasDerivAt
   set d := deriv (fun x ↦ (fun w ↦ ratStep (x, w))^[t] 0) (3 / 4)
   set u := (fun w ↦ ratStep (3 / 4, w))^[t] 0
   have hF : HasDerivAt (fun x ↦ ratObjective (x, (fun w ↦ ratStep (x, w))^[t] 0))
@@ -497,11 +502,11 @@ theorem norm_fderiv_ratObjective_iterate_sub_le {q : ℝ≥0}
     convert this using 1
     simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, u]
     ring
-  have hG := hasDerivAt_ratObjective_fixedPointMap hc
+  have hG := hasDerivAt_ratObjective_fixedPointMap_three_fourths hc
   rw [← fderiv_sub hF.differentiableAt hG.differentiableAt,
     ← norm_deriv_eq_norm_fderiv, (hF.sub hG).deriv, Real.norm_eq_abs]
-  have hu : |u - 1| ≤ (1 / 2) ^ t := abs_iterate_ratStep_sub_one_le t
-  obtain ⟨hd2, hd1⟩ := abs_deriv_iterate_ratStep_le t
+  have hu : |u - 1| ≤ (1 / 2) ^ t := abs_iterate_ratStep_three_fourths_sub_one_le t
+  obtain ⟨hd2, hd1⟩ := abs_deriv_iterate_ratStep_three_fourths_le t
   have he : |d - 1| ≤ 3 := (abs_sub _ _).trans (by rw [abs_one]; linarith)
   have hc₂ : (0 : ℝ) ≤ (0 + 1 * 1 / (1 - 1 / 2)) * (13 / 4) * 1 * t * (1 / 2) ^ (t - 1) := by
     positivity
@@ -527,7 +532,7 @@ example :
   have h0 : HasDerivAt (fun x ↦ (fun w ↦ ratStep (x, w))^[0] 0) 0 (3 / 4) := by
     simpa using hasDerivAt_const (3 / 4 : ℝ) (0 : ℝ)
   have hi := hasDerivAt_iterate_ratStep_succ (hasDerivAt_iterate_ratStep_succ h0)
-  have hw := hasDerivAt_fixedPointMap_ratStep contractingWith_ratStep
+  have hw := hasDerivAt_fixedPointMap_ratStep_three_fourths contractingWith_ratStep
   rw [← fderiv_sub hi.differentiableAt hw.differentiableAt,
     ← norm_deriv_eq_norm_fderiv, (hi.sub hw).deriv, Real.norm_eq_abs]
   norm_num
@@ -566,20 +571,25 @@ theorem eq_cubeRoot_of_forall_cubicStep_eq_self {w : ℝ → ℝ}
     (hw : ∀ l, cubicStep (l, w l) = w l) : w = cubeRoot :=
   funext fun l ↦ cubicStep_eq_self_iff.1 (hw l)
 
-/-- A map of fixed points of `cubicStep` is not differentiable at `0`, so its Fréchet derivative
-there is the junk value `0`. -/
-theorem fderiv_eq_zero_of_forall_cubicStep_eq_self {w : ℝ → ℝ}
-    (hw : ∀ l, cubicStep (l, w l) = w l) : ¬DifferentiableAt ℝ w 0 ∧ fderiv ℝ w 0 = 0 := by
+/-- A map of fixed points of `cubicStep` is not differentiable at `0`. -/
+theorem not_differentiableAt_zero_of_forall_cubicStep_eq_self {w : ℝ → ℝ}
+    (hw : ∀ l, cubicStep (l, w l) = w l) : ¬DifferentiableAt ℝ w 0 := by
   rw [eq_cubeRoot_of_forall_cubicStep_eq_self hw]
-  exact ⟨not_differentiableAt_cubeRoot_zero,
-    fderiv_zero_of_not_differentiableAt not_differentiableAt_cubeRoot_zero⟩
+  exact not_differentiableAt_cubeRoot_zero
+
+/-- The Fréchet derivative at `0` of a map of fixed points of `cubicStep` is the junk value `0`,
+since the map is not differentiable there
+(`not_differentiableAt_zero_of_forall_cubicStep_eq_self`). -/
+theorem fderiv_zero_of_forall_cubicStep_eq_self {w : ℝ → ℝ}
+    (hw : ∀ l, cubicStep (l, w l) = w l) : fderiv ℝ w 0 = 0 :=
+  fderiv_zero_of_not_differentiableAt (not_differentiableAt_zero_of_forall_cubicStep_eq_self hw)
 
 /-- At `l = 0` the iterates of `cubicStep (l, ·)` from `0` stay at `0`. -/
 theorem iterate_cubicStep_zero (t : ℕ) : (fun w ↦ cubicStep (0, w))^[t] 0 = 0 :=
   Function.iterate_fixed (by norm_num) t
 
 /-- At `l = 0` the `t`-th iterate of `cubicStep (l, ·)` from `0` has derivative `t / 2`. -/
-theorem hasDerivAt_iterate_cubicStep (t : ℕ) :
+theorem hasDerivAt_iterate_cubicStep_zero (t : ℕ) :
     HasDerivAt (fun x ↦ (fun w ↦ cubicStep (x, w))^[t] 0) (t / 2) 0 := by
   induction t with
   | zero => simpa using hasDerivAt_const (0 : ℝ) (0 : ℝ)
@@ -595,11 +605,12 @@ theorem hasDerivAt_iterate_cubicStep (t : ℕ) :
     ring
 
 /-- **The contraction cannot be dropped.** For `cubicStep`, the derivatives at `l = 0` of the
-iterates from `0` are `t / 2`, which tend to infinity, while every map of fixed points is the cube
-root, whose Fréchet derivative at `0` is the junk value `0`. -/
-theorem tendsto_deriv_iterate_cubicStep :
+iterates from `0` are `t / 2`, which tend to infinity. By contrast every map of fixed points is the
+cube root (`eq_cubeRoot_of_forall_cubicStep_eq_self`), whose Fréchet derivative at `0` is the junk
+value `0` (`fderiv_zero_of_forall_cubicStep_eq_self`). -/
+theorem tendsto_deriv_iterate_cubicStep_zero :
     Tendsto (fun t : ℕ ↦ deriv (fun x ↦ (fun w ↦ cubicStep (x, w))^[t] 0) 0) atTop atTop := by
-  simp_rw [fun t ↦ (hasDerivAt_iterate_cubicStep t).deriv]
+  simp_rw [fun t ↦ (hasDerivAt_iterate_cubicStep_zero t).deriv]
   exact tendsto_natCast_atTop_atTop.atTop_div_const (by norm_num)
 
 /-! ### Non-unique inner minimizers -/
