@@ -23,8 +23,8 @@ an algebra structure over the Witt vectors `W(κ)`, such that `W(κ)` surjects o
 of `O`. Then `κ` is perfect, which holds for any integrally closed local domain `O`, and `O` is a
 finite free module over `W(κ)`, of rank the ramification index. For the ring of integers `𝒪_E` of a
 finite extension `E` of `ℚ_p` with residue field `𝔽_q`, this applies to the map `W(𝔽_q) → 𝒪_E` over
-`𝔽_q` (`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`), whose image is the ring of integers of the maximal
-unramified subextension. Completeness of `O` is not needed.
+`𝔽_q` (`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`), whose image is the ring of
+integers of the maximal unramified subextension. Completeness of `O` is not needed.
 
 ## Main definitions
 

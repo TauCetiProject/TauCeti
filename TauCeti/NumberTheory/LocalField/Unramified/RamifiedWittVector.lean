@@ -33,8 +33,8 @@ If `E` has characteristic zero, this applies to `S = 𝒪_E ⊗ W(k)`, the tenso
 `Breve E = (𝒪_E ⊗ W(k))[1/π]`, in which the arithmetic Frobenius is `id ⊗ φ ^ f` for `q = p ^ f`.
 The two maps out of `W(𝔽_q)` used here are the maps `W(𝔽_q) → 𝒪_E`
 (`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`) and `W(𝔽_q) → W(k)` (`WittVector.map`)
-lifting the identity of `𝔽_q` and the inclusion `𝔽_q → k`. They enter as algebra structures, characterized by their
-constant coefficients.
+lifting the identity of `𝔽_q` and the inclusion `𝔽_q → k`. They enter as algebra
+structures, characterized by their constant coefficients.
 
 ## Main definitions
 

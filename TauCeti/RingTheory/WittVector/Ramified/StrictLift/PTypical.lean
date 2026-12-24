@@ -123,7 +123,8 @@ include hp hres
 
 /-- If the residue field of `O₀` has `q = p ^ f` elements, then `id ⊗ φ ^ f` lifts `a ↦ a ^ q` to
 `O ⊗[O₀] W(k)`, where `φ` is the Frobenius of `W(k)`. -/
-theorem tensorReduction_tensorFrobenius {f : ℕ} (hf : Nat.card (ResidueField O₀) = p ^ f) (t : O ⊗[O₀] 𝕎 k) :
+theorem tensorReduction_tensorFrobenius {f : ℕ} (hf : Nat.card (ResidueField O₀) = p ^ f)
+    (t : O ⊗[O₀] 𝕎 k) :
     tensorReduction hk (tensorFrobenius k O hp hf t) =
       tensorReduction hk t ^ Nat.card (ResidueField O) := by
   have := finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero hf
