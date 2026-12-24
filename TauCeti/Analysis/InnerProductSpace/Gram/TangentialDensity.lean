@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import TauCeti.Analysis.InnerProductSpace.Gram.Compression
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.Normed.Operator.LinearIsometry
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Metric tangential area density
@@ -24,7 +22,7 @@ planes of a fixed dimension, this factor differs from one by at most a constant 
 public noncomputable section
 
 open ContinuousLinearMap Module
-open scoped InnerProductSpace Topology
+open scoped InnerProductSpace Matrix.Norms.L2Operator
 
 namespace TauCeti
 
@@ -39,18 +37,8 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
             |√(LinearMap.BilinForm.detRatio (innerₗ S)
               (LinearMap.BilinForm.comp (innerₗ E) S.subtype (A.toLinearMap.comp S.subtype))) - 1| ≤
                 C * ‖A - 1‖ := by
-  let F := EuclideanSpace ℝ (Fin r)
-  have hdet₁ : (1 : F →L[ℝ] F).det = 1 := det_one
-  have hdiff : ContDiffAt ℝ 1 (fun L : F →L[ℝ] F ↦ √L.det) 1 :=
-    (Real.contDiffAt_sqrt (hdet₁.trans_ne one_ne_zero)).comp _ contDiff_det.contDiffAt
-  obtain ⟨C, hC, hbig⟩ := (hdiff.differentiableAt one_ne_zero).isBigO_sub.exists_pos
-  obtain ⟨ρ, hρ, hbound⟩ := Metric.eventually_nhds_iff.mp (Asymptotics.isBigOWith_iff.mp hbig)
-  refine ⟨ρ / 2, C, half_pos hρ, hC, fun E _ _ S _ hr A hA ↦ ?_⟩
-  let e : S ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin r) :=
-    ((stdOrthonormalBasis ℝ S).reindex (finCongr hr)).repr
+  refine ⟨1, r * 2 ^ (r - 1) + 1, one_pos, by positivity, fun E _ _ S _ hr A hA ↦ ?_⟩
   let B := LinearMap.toContinuousLinearMap (S.orthogonalCompression A.toLinearMap)
-  let eL := e.toContinuousLinearEquiv
-  let L := (eL : S →L[ℝ] F) ∘L B ∘L (eL.symm : F →L[ℝ] S)
   have hB : ‖B - 1‖ ≤ ‖A - 1‖ := by
     have heval : B - 1 = S.orthogonalProjectionOnto ∘L (A - 1) ∘L S.subtypeL := by
       ext z : 1
@@ -58,19 +46,31 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
       simp [B, sub_apply, map_sub, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
     rw [heval]
     exact S.norm_orthogonalCompression_le (A - 1)
-  have hL : ‖L - 1‖ ≤ ‖A - 1‖ := by
-    have heq : ‖L - 1‖ = ‖B - 1‖ := by
-      simpa only [L, eL, ContinuousLinearMap.one_def,
-        ← LinearIsometryEquiv.toContinuousLinearEquiv_symm] using e.norm_comp_comp_symm_sub_id B
-    exact heq.le.trans hB
-  have hdet : L.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) := by
-    exact det_conj B eL
-  have hdist : dist L 1 < ρ := by
-    rw [dist_eq_norm]
-    exact (hL.trans hA).trans_lt (half_lt_self hρ)
-  have h : |√L.det - 1| ≤ C * ‖L - 1‖ := by
-    simpa only [hdet₁, Real.sqrt_one, Real.norm_eq_abs] using hbound hdist
-  rw [hdet, ← S.detRatio_innerₗ_comp_eq_det_orthogonalCompression A.toLinearMap] at h
-  exact h.trans (mul_le_mul_of_nonneg_left hL hC.le)
+  -- In an orthonormal basis of the plane, compare the matrix of the compression with `1`.
+  let b := (stdOrthonormalBasis ℝ S).reindex (finCongr hr)
+  let M := LinearMap.toMatrix b.toBasis b.toBasis (B : S →ₗ[ℝ] S)
+  have hone : LinearMap.toMatrix b.toBasis b.toBasis ((1 : S →L[ℝ] S) : S →ₗ[ℝ] S) = 1 :=
+    LinearMap.toMatrix_one b.toBasis
+  have hone_le : ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ≤ 1 := by
+    rw [← hone, l2_opNorm_toMatrix]
+    exact norm_id_le
+  have hsub : ‖M - 1‖ ≤ ‖A - 1‖ := by
+    rw [← hone, ← map_sub, ← ContinuousLinearMap.toLinearMap_sub, l2_opNorm_toMatrix]
+    exact hB
+  have hM : ‖M‖ ≤ 2 := by
+    linarith [norm_le_norm_sub_add M 1]
+  have hdet : M.det = LinearMap.det (S.orthogonalCompression A.toLinearMap) :=
+    LinearMap.det_toMatrix b.toBasis _
+  rw [S.detRatio_innerₗ_comp_eq_det_orthogonalCompression A.toLinearMap, ← hdet]
+  have hpow : max ‖M‖ ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ^ (r - 1) ≤ 2 ^ (r - 1) :=
+    pow_le_pow_left₀ (by positivity) (max_le hM (hone_le.trans one_le_two)) _
+  have hbound := Matrix.norm_det_sub_le_l2_opNorm M 1
+  rw [Matrix.det_one, Real.norm_eq_abs, Fintype.card_fin] at hbound
+  calc |√M.det - 1| ≤ |M.det - 1| := Real.abs_sqrt_sub_one_le_abs_sub_one _
+    _ ≤ r * max ‖M‖ ‖(1 : Matrix (Fin r) (Fin r) ℝ)‖ ^ (r - 1) * ‖M - 1‖ := hbound
+    _ ≤ (r * 2 ^ (r - 1) + 1) * ‖A - 1‖ := by
+        gcongr
+        exact (mul_le_mul_of_nonneg_left hpow r.cast_nonneg).trans
+          (le_add_of_nonneg_right zero_le_one)
 
 end TauCeti
