@@ -53,8 +53,11 @@ theorem lift_mul_eq_zero_of_mem_halfRadical {a κ : I → A} {c : I → I → R}
     obtain ⟨r, z, h⟩ := h
     rw [h x hν, ha x hx, mul_zero, smul_zero]
   let w := ν.toMultiset.toList
-  have hw : (w.map fun i => Finsupp.single i (1 : ℕ)).sum = ν :=
-    ν.sum_map_single_one_toList_toMultiset
+  have hw : (w.map fun i => Finsupp.single i (1 : ℕ)).sum = ν := by
+    ext i
+    rw [List.sum_map_single_one_apply, ← Multiset.coe_count, Multiset.coe_toList,
+      Finsupp.count_toMultiset]
+    rfl
   refine ⟨w.pairProd c, (w.map κ).prod, fun y hy => ?_⟩
   induction hy using wordSpan_induction with
   | word u hu =>
