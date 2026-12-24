@@ -56,7 +56,8 @@ theorem hasProjectiveDimensionLT_of_hasFiniteFlag_standardObjects (h : IsPrestan
     (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M)
     {d : ℕ} (hb : ∀ {n : ℕ} (c : Fin (n + 1) → I), StrictMono c → c 0 ∈ s → n < d) :
     HasProjectiveDimensionLT M d := by
-  refine (hasProjectiveDimensionLT_standardQuotient_iff D.P s d).mp ?_ M hM
+  refine (forall_hasProjectiveDimensionLT_standardQuotient_iff_forall_of_hasFiniteFlag
+    D.P s d).mp ?_ M hM
   intro j hj
   exact h.hasProjectiveDimensionLT_standardQuotient (fun c hc h₀ ↦ hb c hc (h₀.symm ▸ hj))
 

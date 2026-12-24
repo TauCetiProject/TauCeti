@@ -28,7 +28,8 @@ variable {R : Type u} [Ring R] {I : Type w}
 
 /-- Any uniform projective dimension bound on a family of standards is equivalent
 to the same bound on objects filtered by that family. -/
-theorem hasProjectiveDimensionLT_standardQuotient_iff [LE I] (P : I → ModuleCat.{v} R)
+theorem forall_hasProjectiveDimensionLT_standardQuotient_iff_forall_of_hasFiniteFlag
+    [LE I] (P : I → ModuleCat.{v} R)
     (s : Set I) (d : ℕ) :
     (∀ i ∈ s, HasProjectiveDimensionLT (standardQuotient P i) d) ↔
       ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M →

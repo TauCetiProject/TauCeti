@@ -56,7 +56,7 @@ theorem isLeftStronglyPrestandardlyStratified_iff_hasProjectiveDimensionLE_of_ha
   rw [IsLeftStronglyPrestandardlyStratified]
   apply and_congr_right'
   simpa only [Set.mem_univ, forall_const] using
-    hasProjectiveDimensionLT_standardQuotient_iff D.P Set.univ 2
+    forall_hasProjectiveDimensionLT_standardQuotient_iff_forall_of_hasFiniteFlag D.P Set.univ 2
 
 /-- In a prestandard stratification, the left strong condition is equivalent to
 projectivity of all the standard kernels. -/
