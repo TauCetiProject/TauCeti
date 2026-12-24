@@ -17,8 +17,8 @@ import TauCeti.Data.ZMod.FinEquiv
 
 A family of square matrices `C_i`, `i ∈ Fin r`, with the same index type `m`, regarded as linear
 maps `V_{i+1} → V_i` between free modules with basis `m`, with the indices read cyclically, is one
-square matrix on `⨁ i, V_i`. It has weight one (`Matrix.weightSubmodule`) for the degree with values in `ℤ/r` for which `V_i` has
-degree `-i`.
+square matrix on `⨁ i, V_i`. It has weight one (`Matrix.weightSubmodule`) for the degree with
+values in `ℤ/r` for which `V_i` has degree `-i`.
 
 ## Main definitions
 
