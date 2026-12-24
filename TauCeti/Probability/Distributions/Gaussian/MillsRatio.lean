@@ -84,6 +84,14 @@ theorem millsRatio_def (x : ℝ) :
 theorem gaussianHazard_def (x : ℝ) :
     gaussianHazard x = gaussianPDFReal 0 1 x / (1 - cdf (gaussianReal 0 1) x) := (rfl)
 
+/-- Conversion from the standard normal Mills ratio to the error-function normalization. -/
+theorem millsRatio_eq_mul_erfc (x : ℝ) :
+    millsRatio x = √(2 * π) / 2 * exp ((x / √2) ^ 2) * TauCeti.Real.erfc (x / √2) := by
+  rw [millsRatio_def, one_sub_cdf_gaussianReal_eq_erfc, gaussianPDFReal_zero_one,
+    Real.div_sqrt_sq zero_le_two]
+  simp only [div_mul_eq_div_mul_one_div, Real.exp_neg, div_inv_eq_mul, one_mul]
+  ring
+
 /-- The hazard rate is the reciprocal of the Mills ratio. -/
 @[simp] theorem inv_millsRatio (x : ℝ) : (millsRatio x)⁻¹ = gaussianHazard x := by
   rw [millsRatio_def, gaussianHazard_def, inv_div]
