@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.Algebra.Module.Submodule.ISupRange
@@ -251,6 +252,11 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
     quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
+/-- A vector killed by `xᵃ` is killed by the divided powers `x^(b)`, `b ≥ a`. -/
+theorem quantumDividedPower_smul_eq_zero_of_le {x : QuantizedEnvelopingAlgebra D q} {m : M}
+    {a b : ℕ} (hab : a ≤ b) (hx : x ^ a • m = 0) (d : K) : quantumDividedPower d x b • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_smul_eq_zero_of_le hab hx, smul_zero]
 
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
 theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)
