@@ -124,10 +124,13 @@ theorem finrank_charEigenspace_units (χ : (L ≃ₐ[K] L) →* Rˣ) (hχ : χ �
   have hE : (Units.map (algebraMap R E : R →* E)).comp χ ≠ 1 :=
     (MonoidHom.comp_eq_one_iff
       (Units.map_injective (FaithfulSMul.algebraMap_injective R E))).not.2 hχ
-  rw [← finrank_charEigenspace_baseChange_tower (B := E),
-    ← finrank_charEigenspace_baseChange (A := E) (ofMulAction R _ _),
-    (unitsLogCharEquiv _ hE).finrank_eq,
-    ((baseChangeOfMulActionEquiv R E _ _).charEigenspaceEquiv _).finrank_eq]
+  -- the rank for the infinite places does not change from `R` to `E`
+  have hplaces := finrank_charEigenspace_baseChange (A := E)
+    (ofMulAction R (L ≃ₐ[K] L) (InfinitePlace L)) χ
+  rw [((baseChangeOfMulActionEquiv R E _ _).charEigenspaceEquiv _).finrank_eq] at hplaces
+  -- nor does the rank for the units, and over `E` the logarithmic map compares the two
+  rw [← finrank_charEigenspace_baseChange_tower (B := E), (unitsLogCharEquiv _ hE).finrank_eq,
+    hplaces]
 
 variable {F : Type*} [Field F] [NumberField F]
   [Algebra F L]

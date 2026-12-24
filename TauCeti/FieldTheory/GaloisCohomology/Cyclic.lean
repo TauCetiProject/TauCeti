@@ -100,7 +100,7 @@ theorem exists_unitsMap_eq_of_smul_eq [IsGalois K L] {x : Lˣ} (hx : g • x = x
   Algebra.IsInvariant.exists_unitsMap_eq (G := L ≃ₐ[K] L) fun σ ↦ by
     obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.1 (hg σ)
     have h : (g ^ k) • x = x := (MulAction.stabilizer _ x).zpow_mem hx k
-    exact congr(((($h : Lˣ)) : L))
+    simpa [AlgEquiv.smul_units_def] using congrArg Units.val h
 
 section Periodic
 

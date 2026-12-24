@@ -38,6 +38,7 @@ generator, on which `G` acts through its action on `ζ`, that is, through the cy
 public section
 
 open NumberField NumberField.Units Representation TensorProduct
+open scoped Pointwise
 
 namespace TauCeti.NumberField.Units
 
@@ -92,8 +93,11 @@ theorem exists_span_eq_top_and_mem_charEigenspace_torsion_units [Fact p.Prime] {
   let t₀ : T.toSubmodule := ⟨Additive.ofMul μ, mem_torsionSubrepresentation_units.2 hμt⟩
   refine ⟨1 ⊗ₜ t₀, fun h0 ↦ ?_, eq_top_iff.2 fun x _ ↦ ?_, ?_⟩
   · -- the class of `μ` is already nonzero in the units modulo `p`-th powers
-    refine one_tmul_mk_ne_zero_of_zpowers_eq_torsion (k := k) hζ hμ ?_
-    simpa using congrArg ((Submodule.mkQ _ ∘ₗ T.toSubmodule.subtype).lTensor k) h0
+    have h := congrArg (((p : ℤ) • ⊤ : Submodule ℤ (Additive (𝓞 L)ˣ)).mkQ ∘ₗ
+      T.toSubmodule.subtype |>.lTensor k) h0
+    rw [LinearMap.lTensor_tmul, LinearMap.comp_apply, Submodule.subtype_apply, Submodule.mkQ_apply,
+      map_zero] at h
+    exact one_tmul_mk_ne_zero_of_zpowers_eq_torsion hζ hμ h
   · induction x with
     | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
     | tmul a t =>
@@ -113,7 +117,7 @@ theorem exists_span_eq_top_and_mem_charEigenspace_torsion_units [Fact p.Prime] {
     have hg : T.toRepresentation g t₀ = n • t₀ := Subtype.ext <| by
       rw [Subrepresentation.coe_toRepresentation_apply, ofMulDistribMulAction_apply_apply,
         toMul_ofMul, ← hn, ofMul_pow, AddSubmonoidClass.coe_nsmul]
-    simp [hg, coe_autToPow_eq_natCast_of_smul_eq_pow hζ hμ hn.symm, TensorProduct.tmul_smul,
+    simp [hg, hζ.coe_autToPow_eq_natCast_of_smul_eq_pow hμ hn.symm, TensorProduct.tmul_smul,
       Nat.cast_smul_eq_nsmul]
 
 end TauCeti.NumberField.Units

@@ -36,7 +36,6 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
 ## Main results
 
 * `IsCyclotomicExtension.card_aut_eq_totient`: `#Gal(L / K) = φ n` when `Φ_n` is irreducible.
-* `IsCyclotomicExtension.finrank_dvd_totient`: `[L : K]` divides `φ n` over any base.
 * `IsCyclotomicExtension.isCyclic_aut`: the group is cyclic when `(ZMod n)ˣ` is.
 * `IsCyclotomicExtension.autEquivPow_symm_inv_unitOfCoprime_apply`: the inverse of the
   arithmetic Frobenius `x ↦ x ^ ℓ` raises `n`-th roots of unity to the power `(ℓ⁻¹ : ZMod n).val`.
@@ -116,18 +115,6 @@ theorem card_aut_eq_totient (h : Irreducible (cyclotomic n K)) :
   have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
   rw [Nat.card_congr (autEquivPow L h).toEquiv, Nat.card_eq_fintype_card,
     ZMod.card_units_eq_totient]
-
-/-- **The degree of a cyclotomic extension divides `φ n`**, over any base field, since its Galois
-group embeds in `(ZMod n)ˣ`. -/
-theorem finrank_dvd_totient (L : Type*) [Field L] [Algebra K L] [IsCyclotomicExtension {n} K L] :
-    Module.finrank K L ∣ n.totient := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · exact dvd_zero _
-  have : NeZero n := ⟨hn⟩
-  have : IsGalois K L := isGalois {n} K L
-  have : FiniteDimensional K L := finiteDimensional {n} K L
-  rw [← IsGalois.card_aut_eq_finrank, ← ZMod.card_units_eq_totient, ← Nat.card_eq_fintype_card]
-  exact Subgroup.card_dvd_of_injective _ ((zeta_spec n K L).autToPow_injective K)
 
 /-- The inverse of the arithmetic Frobenius `σ_ℓ : x ↦ x ^ ℓ`, the image of
 `(ZMod.unitOfCoprime ℓ hcop)⁻¹` under `(autEquivPow L h).symm`, raises `n`-th roots of

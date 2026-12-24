@@ -190,12 +190,17 @@ theorem finrank_charEigenspace_baseChange_eq_add [Module.Finite R V] [Module.Fre
   have hinj : Function.Injective (f.baseChange k) := by
     simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
       LinearMap.lTensor_injective_of_exact_of_flat g.toLinearMap hg f.toLinearMap hf h k
+  -- the free quotient `W` has the same multiplicity over `k` as `V` has over `O`
+  have hW : finrank k ((σ.baseChange k).charEigenspace
+        ((Units.map (algebraMap O k : O →* k)).comp χ)) =
+      finrank O ((ρ.baseChange O).charEigenspace χ) := by
+    rw [finrank_charEigenspace_baseChange_eq_of_isTorsion hg h hT,
+      ← finrank_charEigenspace_baseChange_of_isUnit (A := k) hG,
+      ((baseChangeTowerEquiv (B := k) (A := O) σ).charEigenspaceEquiv _).finrank_eq]
+  -- over `k` the multiplicity is additive in the exact sequence, as `#G` is invertible
   rw [IntertwiningMap.finrank_charEigenspace_eq_add _ (by simpa using hG.map (algebraMap O k))
       hinj (IntertwiningMap.baseChange_surjective hg k)
-      (IntertwiningMap.baseChange_exact h hg k),
-    add_comm, finrank_charEigenspace_baseChange_eq_of_isTorsion hg h hT,
-    ← finrank_charEigenspace_baseChange_of_isUnit (A := k) hG,
-    ((baseChangeTowerEquiv (B := k) (A := O) σ).charEigenspaceEquiv _).finrank_eq]
+      (IntertwiningMap.baseChange_exact h hg k), hW, add_comm]
 
 /-- **Reduction of multiplicities for a finitely generated module over a principal ideal domain.**
 Let `ρ` be a representation of a finite group `G` on a finitely generated module `V` over a

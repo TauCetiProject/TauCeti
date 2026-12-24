@@ -85,14 +85,22 @@ private theorem finrank_charEigenspace_units_eq_add_torsion (hp : p.Prime)
     refine WittVector.isUnit_of_coeff_zero_ne_zero _ fun h ↦ hG ?_
     rwa [← CharP.cast_eq_zero_iff E p, ← map_natCast (WittVector.constantCoeff (p := p) (R := E)),
       WittVector.constantCoeff_apply]
-  rw [← finrank_charEigenspace_baseChange_tower (B := E) _ χ,
-    ← finrank_charEigenspace_baseChange_tower (B := E) (ofMulDistribMulAction (L ≃ₐ[K] L)
-      (𝓞 L)ˣ).torsionSubrepresentation.toRepresentation χ,
-    ← finrank_charEigenspace_baseChange (A := E) (ofMulAction k _ _), ← hψ,
-    finrank_charEigenspace_baseChange_eq_add_torsion _ hunit, finrank_charEigenspace_units ψ hψ1,
-    ← finrank_charEigenspace_baseChange_of_isUnit (A := E) hunit,
-    ((baseChangeOfMulActionEquiv k E _ _).charEigenspaceEquiv _).finrank_eq,
-    ((baseChangeOfMulActionEquiv (WittVector p E) E _ _).charEigenspaceEquiv _).finrank_eq]
+  -- the infinite places give the same multiplicity for `ψ` as for `χ`: compare both over `E`
+  have hplaces : finrank (WittVector p E)
+        ((ofMulAction (WittVector p E) (L ≃ₐ[K] L) (InfinitePlace L)).charEigenspace ψ) =
+      finrank k ((ofMulAction k (L ≃ₐ[K] L) (InfinitePlace L)).charEigenspace χ) := by
+    rw [← finrank_charEigenspace_baseChange_of_isUnit (A := E) hunit, hψ,
+      ← finrank_charEigenspace_baseChange (A := E) (ofMulAction k _ _),
+      ((baseChangeOfMulActionEquiv k E _ _).charEigenspaceEquiv _).finrank_eq,
+      ((baseChangeOfMulActionEquiv (WittVector p E) E _ _).charEigenspaceEquiv _).finrank_eq]
+  -- the multiplicities of `χ` in the units and in the torsion units do not change from `k` to `E`
+  have hunits := finrank_charEigenspace_baseChange_tower (B := E)
+    (ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ) χ
+  have htorsion := finrank_charEigenspace_baseChange_tower (B := E)
+    (ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ).torsionSubrepresentation.toRepresentation χ
+  -- over `E`, reduce from the Witt vectors, where the units and the infinite places agree
+  rw [← hunits, ← htorsion, ← hψ, finrank_charEigenspace_baseChange_eq_add_torsion _ hunit,
+    finrank_charEigenspace_units ψ hψ1, hplaces]
 
 /-- **The multiplicity of a character in the units modulo `p`, with `p`-th roots of unity.** Let `L`
 be a number field containing a primitive `p`-th root of unity `ζ`, and let `k` be a field of

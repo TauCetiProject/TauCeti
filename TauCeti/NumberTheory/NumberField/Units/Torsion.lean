@@ -59,7 +59,7 @@ for an imaginary quadratic field, it is the index of `{±1}` in the units.
   unit is a `p`-th power in `(𝓞 K)ˣ` iff `K` contains no primitive `p`-th root of unity.
 * `TauCeti.NumberField.Units.one_tmul_mk_ne_zero_of_zpowers_eq_torsion`: when `K` contains a
   primitive `p`-th root of unity, a generator of the torsion units has a nonzero class modulo `p`.
-* `TauCeti.NumberField.Units.coe_autToPow_eq_natCast_of_smul_eq_pow`: the cyclotomic character of an
+* `IsPrimitiveRoot.coe_autToPow_eq_natCast_of_smul_eq_pow`: the cyclotomic character of an
   automorphism of `K`, read off from its action on a generator of the torsion units.
 * `units_map_mapRingEquiv_mul_inv_pow_mem_range_powMonoidHom_of_mem_torsion` (in the same
   namespace): when `K` contains `n` distinct `n`-th roots of unity, a ring automorphism of `K` acts
@@ -187,8 +187,8 @@ theorem one_tmul_mk_ne_zero_of_zpowers_eq_torsion {k : Type*} [Ring k] [Nontrivi
 omit [NumberField K] in
 /-- An automorphism of `K` that raises a generator of the torsion units to the power `n` has
 cyclotomic character `n` modulo `p`. -/
-theorem coe_autToPow_eq_natCast_of_smul_eq_pow {F : Type*} [Field F] [Algebra F K] {p : ℕ}
-    [NeZero p] {ζ : K} (hζ : IsPrimitiveRoot ζ p) {μ : (𝓞 K)ˣ}
+theorem _root_.IsPrimitiveRoot.coe_autToPow_eq_natCast_of_smul_eq_pow {F : Type*} [Field F]
+    [Algebra F K] {p : ℕ} [NeZero p] {ζ : K} (hζ : IsPrimitiveRoot ζ p) {μ : (𝓞 K)ˣ}
     (hμ : Subgroup.zpowers μ = torsion K) {g : K ≃ₐ[F] K} {n : ℕ} (hn : g • μ = μ ^ n) : (hζ.autToPow F g : ZMod p) = n := by
   rw [hζ.coe_autToPow_eq_natCast_iff]
   let z : (𝓞 K)ˣ := (hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne p)).unit

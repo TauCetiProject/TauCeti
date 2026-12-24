@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.Invariant.Defs
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The invariant units of an invariant extension
@@ -56,9 +57,7 @@ theorem exists_unitsMap_eq {u : Bˣ} (hu : ∀ g : G, g • (u : B) = u) :
     refine u.isUnit.mul_left_cancel ?_
     nth_rw 1 [← hu g]
     rw [← smul_mul', Units.mul_inv, smul_one]
-  have hab : a * b = 1 := FaithfulSMul.algebraMap_injective A B <| by
-    rw [map_mul, ha, hb, Units.mul_inv, map_one]
-  exact ⟨Units.mkOfMulEqOne a b hab, Units.ext (by simpa using ha)⟩
+  exact exists_units_map_eq_of_mem_range (FaithfulSMul.algebraMap_injective A B) ⟨a, ha⟩ ⟨b, hb⟩
 
 attribute [local instance] Units.mulDistribMulActionRight
 

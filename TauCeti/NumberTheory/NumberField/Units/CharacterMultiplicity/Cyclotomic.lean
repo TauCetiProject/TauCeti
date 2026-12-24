@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.Units.CharacterMultiplicity.Reduction
 public import TauCeti.RingTheory.Henselian.Teichmuller.Character
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -112,12 +113,11 @@ theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
         Gal(L/F) →* kˣ) := fun a b h ↦ by
     rw [inv_apply, inv_apply, inv_inj] at h
     exact hmap.comp (hζ.autToPow_injective F) h
-  -- the degree divides `p - 1`, so it is prime to `p`
-  have hdeg : ¬ p ∣ finrank F L := fun h ↦ (Fact.out : p.Prime).one_lt.not_ge <| by
-    have hdvd := h.trans (IsCyclotomicExtension.finrank_dvd_totient (n := p) F L)
-    rw [Nat.totient_prime Fact.out] at hdvd
-    have := Nat.eq_zero_of_dvd_of_lt hdvd (Nat.sub_lt (NeZero.pos p) one_pos)
-    omega
+  have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {p} F L
+  -- the degree is at most `p - 1`, so it is prime to `p`
+  have hdeg : ¬ p ∣ finrank F L := Nat.not_dvd_of_pos_of_lt finrank_pos <|
+    (IsCyclotomicExtension.finrank_le_totient (n := p) F L).trans_lt
+      (Nat.totient_lt p (Fact.out : p.Prime).one_lt)
   rw [finrank_charEigenspace_units_eq_nrComplexPlaces_add hζ hdeg
     (fun h ↦ not_subsingleton Gal(L/F) ⟨fun _ _ ↦ hinj (by simp [h])⟩)
     fun w ↦ not_stabilizer_le_ker_of_injective hinj (IsTotallyComplex.isComplex w)]

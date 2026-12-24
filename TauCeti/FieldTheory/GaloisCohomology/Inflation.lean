@@ -268,7 +268,7 @@ private theorem range_unitsInflationHom :
       AlgEquiv.one_apply]
   · intro hv
     set u : Mˣ := Additive.toMul (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ) v)
-    have hfix (τ : Gal(M/L)) : τ • (u : M) = u :=
+    have hfix (τ : Gal(M/L)) : τ • (u : M) = u := (AlgEquiv.smul_def τ _).trans <|
       congrArg (fun w => ((Additive.toMul (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ) w) : Mˣ) : M))
         (hv ⟨τ.restrictScalars K,
           AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K L M ▸ ⟨τ, rfl⟩⟩)
