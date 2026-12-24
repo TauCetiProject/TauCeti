@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Enriques.Coordinates
-public import TauCeti.LinearAlgebra.BilinearForm.PositiveIsometryGroup
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Positive
 
 /-!
 # Positive isometries of the lattice of an isotropic 10-sequence
