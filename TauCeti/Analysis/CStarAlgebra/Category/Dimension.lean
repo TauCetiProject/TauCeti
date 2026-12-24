@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Standard
-public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
-public import TauCeti.Analysis.CStarAlgebra.Category.MonoidalBiproduct
+public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Basic
+public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal.Biproduct
 public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Biproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
