@@ -19,6 +19,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
@@ -128,7 +129,9 @@ Borel measurable structure on the scalar field.
   `𝕜ⁿ` with `𝕜ⁿ⁻ᵏ × 𝕜ᵏ`.
 * `EuclideanSpace.take`: the first `m` coordinates of a point of `𝕜ⁿ`, a left inverse of the
   zero extension `LinearIsometry.piLpExtendByZero` along `Fin.castLEEmb`, and its adjoint
-  (`EuclideanSpace.adjoint_piLpExtendByZero_castLEEmb_apply`).
+  (`EuclideanSpace.adjoint_piLpExtendByZero_castLEEmb_apply`). When the coordinates of `y ∈ 𝕜ⁿ⁺¹`
+  beyond `i` vanish, `‖y‖²` is the squared norm of its first `i` coordinates plus `‖yᵢ‖²`
+  (`EuclideanSpace.norm_take_sq_add_sq`).
 * `EuclideanSpace.finCastLEEquiv`: the first `m` coordinates of `𝕜ⁿ`, indexed by `Fin m`, as the
   first factor of the splitting along `j < m`.
 * `OrthonormalBasis.singleton_repr_symm`: the inverse coordinate equivalence of
@@ -462,12 +465,21 @@ theorem take_apply (hm : m ≤ n) (x : EuclideanSpace 𝕜 (Fin n)) (i : Fin m) 
     take hm x i = x (Fin.castLE hm i) :=
   (rfl)
 
-variable [RCLike 𝕜]
-
-theorem continuous_take (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
+theorem continuous_take [TopologicalSpace 𝕜] (hm : m ≤ n) : Continuous (take (𝕜 := 𝕜) hm) := by
   refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ ?_)
   simp only [Fin.take_apply]
   fun_prop
+
+/-- For a vector whose coordinates beyond `i` vanish, the squared norm splits into that of its
+first `i` coordinates and the squared norm of coordinate `i`. -/
+theorem norm_take_sq_add_sq [SeminormedAddCommGroup 𝕜] {i : Fin (n + 1)}
+    {y : EuclideanSpace 𝕜 (Fin (n + 1))} (hy : ∀ j : Fin (n + 1), i < j → y j = 0) :
+    ‖take i.is_lt.le y‖ ^ 2 + ‖y i‖ ^ 2 = ‖y‖ ^ 2 := by
+  rw [PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2,
+    Fin.sum_univ_eq_sum_castLE_add i _ fun j hj => by simp [hy j hj]]
+  simp
+
+variable [RCLike 𝕜]
 
 /-- The zero extension of `w : 𝕜ᵐ` to `𝕜ⁿ` along `Fin.castLE` keeps the first `m` coordinates. -/
 theorem piLpExtendByZero_castLEEmb_apply_castLE (hm : m ≤ n) (w : EuclideanSpace 𝕜 (Fin m))

@@ -177,7 +177,7 @@ private theorem mem_iSup_of_ortho_eq_zero {S : Submodule K (n → K)}
   have hmul : σ c = c := by
     simpa [inv_mul_cancel_right₀ ((map_ne_zero σ).mpr hc)] using (congrArg (· * σ c) hdet1).symm
   obtain ⟨h, hh, hhe, hhf, hhw⟩ :=
-    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ hε ⟨d, hd, hdε⟩
+    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ ⟨d, hd, hdε⟩
       he hf hef hc hmul
   exact specialIsometryGroup_ext (eq_of_mulVec_eq_of_comp_dotProduct_mulVec_eq_zero hε he hf hef
     hfe (hge.trans hhe.symm) (by rw [hgf, hmul, hhf])
@@ -427,7 +427,7 @@ private theorem exists_mem_iSup_fixes_totally_isotropic {S : Submodule K (n → 
     exists_hyperbolic_partner_of_totally_isotropic hσ hQ hε hW_nd hW_iso hx0 hxU
   have hxx := hW_iso x hxU; have hyy := hW_iso y hyU
   obtain ⟨h₁, hh₁, hh₁e, hh₁f, hh₁w⟩ :=
-    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ hε ⟨d, hd, hdε⟩
+    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ ⟨d, hd, hdε⟩
       he hf hef hc (hσ_id c)
   let g₀ := h₁⁻¹ * g
   have hg₀U (u : n → K) (hu : u ∈ extSet e f S) : (g₀ : Matrix n n K) *ᵥ u = u := by
@@ -441,7 +441,7 @@ private theorem exists_mem_iSup_fixes_totally_isotropic {S : Submodule K (n → 
     hxy hxU hyU fun u hu ↦ by rw [← hg₀U u hu,
       comp_mulVec_dotProduct_mulVec_mulVec (mem_specialIsometryGroup_iff.mp g₀.property), hxU u hu]
   obtain ⟨h₂, hh₂, hh₂x, -, hh₂w⟩ :=
-    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ hε ⟨d, hd, hdε⟩
+    exists_mem_elementaryUnitaryGroup_mulVec_eq_smul_and_inv_smul_and_eq_self hσ hQ ⟨d, hd, hdε⟩
       hxx hyy hxy hc₂ (hσ_id c₂)
   let g₂ := h₂⁻¹ * (t₂ * g₀)
   have hg₂U (u : n → K) (hu : u ∈ extSet e f S) : (g₂ : Matrix n n K) *ᵥ u = u := by

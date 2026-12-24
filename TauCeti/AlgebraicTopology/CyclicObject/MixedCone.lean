@@ -1,0 +1,489 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Homology.Embedding.DownNatDownInt
+public import TauCeti.Algebra.Homology.MixedComplex.Cofiber
+public import TauCeti.AlgebraicTopology.CyclicObject.Precyclic
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
+public import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
+
+/-!
+# The mixed cone of a precyclic object
+
+Let `X` be a precyclic object of a preadditive category, with Hochschild boundary `b`, bar boundary
+`b'`, signed cyclic operator `T = (-1)ⁿ t` and norm `N = 1 + T + ⋯ + Tⁿ` in degree `n`. Its mixed
+cone is the mixed complex with term `Xₙ ⊕ Xₙ₋₁` in degree `n` and operators
+
+```text
+b = [[b, 1 - T], [0, -b']],    B = [[0, 0], [N, 0]],
+```
+
+that is, the mapping cone of `1 - T : (X, b') ⟶ (X, b)` with the operator `B` given by
+`N : (X, b) ⟶ (X, b')`. It uses the faces and the cyclic operators only, so it is functorial for
+maps which do not respect any degeneracies, such as those induced by a homomorphism of algebras
+which does not preserve the unit.
+
+For a cyclic object, the degeneracies give the usual mixed complex, on the alternating face map
+complex `(X, b)` with Connes' operator `B = (1 - T) s N`, and the map
+`(x, y) ↦ x + (1 - T) s y` from the mixed cone to it is a quasi-isomorphism.
+
+Everything is graded by `ℤ`, with zero terms in negative degrees.
+
+## Main definitions
+
+* `TauCeti.PrecyclicObject.mixedCone`: the mixed cone.
+* `TauCeti.PrecyclicObject.mixedConeFunctor`: the mixed cone as a functor.
+* `TauCeti.PrecyclicObject.inHochschild`, `TauCeti.PrecyclicObject.inBar`: the inclusions of `Xₙ`
+  in the terms of degrees `n` and `n + 1`.
+* `TauCeti.PrecyclicObject.mixedConeXSuccIso`: the term of degree `n + 1` is `Xₙ₊₁ ⊞ Xₙ`.
+* `TauCeti.CyclicObject.mixedComplex`, `TauCeti.CyclicObject.mixedComplexFunctor`: the mixed
+  complex `(X, b, B)` of a cyclic object, as an object and as a functor.
+* `TauCeti.CyclicObject.mixedConeComparison`: the comparison between the two.
+* `TauCeti.CyclicObject.mixedConeHomologyIso`: the homology of the mixed cone of a cyclic object is
+  that of its Hochschild complex.
+
+## Main results
+
+* `TauCeti.CyclicObject.quasiIso_mixedConeComparison`: the comparison is a quasi-isomorphism.
+* `TauCeti.CyclicObject.mixedConeComparison_naturality`: it is natural.
+
+## References
+
+* B. Keller, *Invariance and localization for cyclic homology of DG algebras*, J. Pure Appl.
+  Algebra 123 (1998), 223-273, §2.1.
+* J.-L. Loday, *Cyclic Homology*, 2nd ed., Springer, 1998, §2.1.
+-/
+
+public section
+
+open CategoryTheory Limits Simplicial HomologicalComplex homotopyCofiber
+open ComplexShape (embeddingDownNatDownInt_f)
+
+namespace TauCeti
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+
+local notation "e" => ComplexShape.embeddingDownNatDownInt
+
+namespace PrecyclicObject
+
+section MixedCone
+
+variable (X : PrecyclicObject C) {Y Z : PrecyclicObject C} (n : ℕ)
+
+lemma extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom :
+    extendMap X.oneSubCyclicOperatorHom e ≫ extendMap X.cyclicNormHom e = 0 := by
+  rw [← extendMap_comp, oneSubCyclicOperatorHom_comp_cyclicNormHom, extendMap_zero]
+
+lemma extendMap_cyclicNormHom_comp_extendMap_oneSubCyclicOperatorHom :
+    extendMap X.cyclicNormHom e ≫ extendMap X.oneSubCyclicOperatorHom e = 0 := by
+  rw [← extendMap_comp, cyclicNormHom_comp_oneSubCyclicOperatorHom, extendMap_zero]
+
+variable [HasBinaryBiproducts C]
+
+/-- The mixed cone of a precyclic object `X`: the mapping cone of `1 - T : (X, b') ⟶ (X, b)`,
+extended by zero to negative degrees, with the operator `B` given by the norm `N`. -/
+@[implicit_reducible]
+noncomputable def mixedCone : MixedComplex C :=
+  .cofiber (extendMap X.oneSubCyclicOperatorHom e) (extendMap X.cyclicNormHom e)
+    X.extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom
+    X.extendMap_cyclicNormHom_comp_extendMap_oneSubCyclicOperatorHom
+
+/-- The inclusion of `Xₙ` in the term `Xₙ ⊕ Xₙ₋₁` of degree `n` of the mixed cone. -/
+noncomputable def inHochschild : X.obj n ⟶ X.mixedCone.complex.X n :=
+  (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv ≫
+    inrX (extendMap X.oneSubCyclicOperatorHom e) n
+
+/-- The inclusion of `Xₙ` in the term `Xₙ₊₁ ⊕ Xₙ` of degree `n + 1` of the mixed cone. -/
+noncomputable def inBar : X.obj n ⟶ X.mixedCone.complex.X (n + 1 : ℕ) :=
+  (X.barComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv ≫
+    inlX (extendMap X.oneSubCyclicOperatorHom e) n (n + 1 : ℕ) (Nat.cast_succ n).symm
+
+/-! ### The block formulas
+
+In each proof `h` is the formula for the mapping cone of `1 - T`. It is a statement about the mixed
+cone because `mixedCone` is by definition built on that mapping cone. -/
+
+/-- On `Xₙ₊₁`, the differential of the mixed cone is `b`. -/
+@[reassoc (attr := simp)]
+lemma inHochschild_d :
+    X.inHochschild (n + 1) ≫ X.mixedCone.complex.d (n + 1) n =
+      X.hochschildBoundary n ≫ X.inHochschild n := by
+  have h : inrX (extendMap X.oneSubCyclicOperatorHom e) (n + 1 : ℕ) ≫
+      X.mixedCone.complex.d (n + 1) n =
+        (X.hochschildComplex.extend e).d (n + 1 : ℕ) n ≫ inrX _ _ := inrX_d ..
+  rw [inHochschild, inHochschild, Category.assoc, h,
+    extend_d_eq _ e (embeddingDownNatDownInt_f (n + 1)) (embeddingDownNatDownInt_f n),
+    hochschildComplex_d, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- On `X₀` in degree `1`, the differential of the mixed cone is `1 - T`. -/
+@[reassoc (attr := simp)]
+lemma inBar_zero_d :
+    X.inBar 0 ≫ X.mixedCone.complex.d 1 0 =
+      (1 - X.cyclicOperator 0).asHom ≫ X.inHochschild 0 := by
+  have h₀ : (X.barComplex.extend e).d (0 : ℕ) (-1) = 0 :=
+    (isZero_extend_embeddingDownNatDownInt_X _ (by lia)).eq_of_tgt _ _
+  have h : inlX (extendMap X.oneSubCyclicOperatorHom e) (0 : ℕ) (0 + 1 : ℕ) _ ≫
+      X.mixedCone.complex.d 1 0 = _ :=
+    inlX_d (extendMap X.oneSubCyclicOperatorHom e) (0 + 1 : ℕ) (0 : ℕ) (-1) rfl (by simp)
+  rw [inBar, inHochschild, Category.assoc, h, h₀, zero_comp, neg_zero, zero_add,
+    extendMap_f _ e (embeddingDownNatDownInt_f 0), oneSubCyclicOperatorHom_f, Category.assoc,
+    Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- On `Xₙ₊₁` in degree `n + 2`, the differential of the mixed cone is `(1 - T, -b')`. -/
+@[reassoc (attr := simp)]
+lemma inBar_succ_d :
+    X.inBar (n + 1) ≫ X.mixedCone.complex.d (n + 1 + 1) (n + 1) =
+      (1 - X.cyclicOperator (n + 1)).asHom ≫ X.inHochschild (n + 1) -
+        X.barBoundary n ≫ X.inBar n := by
+  have h : inlX (extendMap X.oneSubCyclicOperatorHom e) (n + 1 : ℕ) (n + 1 + 1 : ℕ) _ ≫
+      X.mixedCone.complex.d (n + 1 + 1) (n + 1) = _ :=
+    inlX_d (extendMap X.oneSubCyclicOperatorHom e) (n + 1 + 1 : ℕ) (n + 1 : ℕ) n rfl rfl
+  rw [inBar, inBar, inHochschild, Category.assoc, h,
+    extendMap_f _ e (embeddingDownNatDownInt_f (n + 1)), oneSubCyclicOperatorHom_f,
+    extend_d_eq _ e (embeddingDownNatDownInt_f (n + 1)) (embeddingDownNatDownInt_f n),
+    barComplex_d, neg_add_eq_sub, Preadditive.comp_sub]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- On `Xₙ` in degree `n`, the operator `B` of the mixed cone is the norm `N`. -/
+@[reassoc (attr := simp)]
+lemma inHochschild_B :
+    X.inHochschild n ≫ X.mixedCone.B n (n + 1) = (X.cyclicNorm n).asHom ≫ X.inBar n := by
+  have h : inrX _ _ ≫ X.mixedCone.B n (n + 1) = _ :=
+    MixedComplex.inrX_cofiber_B _ _ _ _ (Nat.cast_succ n).symm
+  rw [inBar, inHochschild, Category.assoc, h, extendMap_f _ e (embeddingDownNatDownInt_f n),
+    cyclicNormHom_f, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
+
+/-- On `Xₙ` in degree `n + 1`, the operator `B` of the mixed cone vanishes. -/
+@[reassoc (attr := simp)]
+lemma inBar_B (k : ℤ) : X.inBar n ≫ X.mixedCone.B (n + 1) k = 0 := by
+  have h : inlX (extendMap X.oneSubCyclicOperatorHom e) n (n + 1 : ℕ) _ ≫
+      X.mixedCone.B (n + 1) k = 0 :=
+    MixedComplex.inlX_cofiber_B _ _ _ _ (Nat.cast_succ n).symm k
+  rw [inBar, Category.assoc, h, comp_zero]
+
+/-! ### The terms of the mixed cone -/
+
+/-- The mixed cone vanishes in negative degrees. -/
+lemma isZero_mixedCone_X {i : ℤ} (hi : i < 0) : IsZero (X.mixedCone.complex.X i) := by
+  refine isZero_X (extendMap X.oneSubCyclicOperatorHom e) i
+    (isZero_extend_embeddingDownNatDownInt_X _ hi) fun j hj ↦
+      isZero_extend_embeddingDownNatDownInt_X _ ?_
+  rw [ComplexShape.down_Rel] at hj
+  lia
+
+/-- The term of degree `0` of the mixed cone is `X₀`. -/
+noncomputable def mixedConeXZeroIso : X.mixedCone.complex.X (0 : ℕ) ≅ X.obj 0 where
+  hom := sndX (extendMap X.oneSubCyclicOperatorHom e) (0 : ℕ) ≫
+    (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f 0)).hom
+  inv := X.inHochschild 0
+  hom_inv_id := ext_from_X (extendMap X.oneSubCyclicOperatorHom e) (-1) (0 : ℕ) (by simp)
+    ((isZero_extend_embeddingDownNatDownInt_X _ (by lia)).eq_of_src _ _)
+    (by simp only [inHochschild, Category.assoc, Iso.hom_inv_id_assoc, inrX_sndX_assoc]
+        -- The identity is that of `X.mixedCone.complex.X 0`, by definition the term of the cone.
+        exact (Category.comp_id _).symm)
+  inv_hom_id := by
+    rw [inHochschild, Category.assoc, inrX_sndX_assoc, Iso.inv_hom_id]
+
+@[simp]
+lemma mixedConeXZeroIso_inv : X.mixedConeXZeroIso.inv = X.inHochschild 0 := (rfl)
+
+@[reassoc (attr := simp)]
+lemma inHochschild_zero_mixedConeXZeroIso_hom :
+    X.inHochschild 0 ≫ X.mixedConeXZeroIso.hom = 𝟙 _ :=
+  X.mixedConeXZeroIso.inv_hom_id
+
+/-- The term of degree `n + 1` of the mixed cone is `Xₙ₊₁ ⊞ Xₙ`. -/
+noncomputable def mixedConeXSuccIso :
+    X.mixedCone.complex.X (n + 1 : ℕ) ≅ X.obj (n + 1) ⊞ X.obj n :=
+  XIsoBiprod (extendMap X.oneSubCyclicOperatorHom e) (n + 1 : ℕ) n (Nat.cast_succ n).symm ≪≫
+    biprod.braiding _ _ ≪≫
+    biprod.mapIso (X.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1)))
+      (X.barComplex.extendXIso e (embeddingDownNatDownInt_f n))
+
+@[reassoc (attr := simp)]
+lemma inHochschild_mixedConeXSuccIso_hom :
+    X.inHochschild (n + 1) ≫ (X.mixedConeXSuccIso n).hom = biprod.inl := by
+  rw [inHochschild, mixedConeXSuccIso, Iso.trans_hom, Iso.trans_hom, Category.assoc,
+    inrX_XIsoBiprod_hom_assoc]
+  ext <;> simp
+
+@[reassoc (attr := simp)]
+lemma inBar_mixedConeXSuccIso_hom :
+    X.inBar n ≫ (X.mixedConeXSuccIso n).hom = biprod.inr := by
+  rw [inBar, mixedConeXSuccIso, Iso.trans_hom, Iso.trans_hom, Category.assoc,
+    inlX_XIsoBiprod_hom_assoc]
+  ext <;> simp
+
+@[reassoc (attr := simp)]
+lemma inl_mixedConeXSuccIso_inv :
+    biprod.inl ≫ (X.mixedConeXSuccIso n).inv = X.inHochschild (n + 1) := by
+  rw [Iso.comp_inv_eq, inHochschild_mixedConeXSuccIso_hom]
+
+@[reassoc (attr := simp)]
+lemma inr_mixedConeXSuccIso_inv :
+    biprod.inr ≫ (X.mixedConeXSuccIso n).inv = X.inBar n := by
+  rw [Iso.comp_inv_eq, inBar_mixedConeXSuccIso_hom]
+
+/-- Morphisms out of the term of degree `n + 1` of the mixed cone agree if they agree on `Xₙ₊₁` and
+on `Xₙ`. -/
+lemma mixedCone_X_succ_hom_ext {A : C} {f g : X.mixedCone.complex.X (n + 1 : ℕ) ⟶ A}
+    (h₁ : X.inHochschild (n + 1) ≫ f = X.inHochschild (n + 1) ≫ g)
+    (h₂ : X.inBar n ≫ f = X.inBar n ≫ g) : f = g := by
+  rw [← cancel_epi (X.mixedConeXSuccIso n).inv]
+  ext <;> simpa
+
+/-- Morphisms out of the term of degree `0` of the mixed cone agree if they agree on `X₀`. -/
+lemma mixedCone_X_zero_hom_ext {A : C} {f g : X.mixedCone.complex.X (0 : ℕ) ⟶ A}
+    (h : X.inHochschild 0 ≫ f = X.inHochschild 0 ≫ g) : f = g := by
+  rwa [← cancel_epi X.mixedConeXZeroIso.inv]
+
+variable {X} in
+/-- Morphisms out of the mixed cone agree if they agree on the two summands of every term. -/
+lemma mixedCone_hom_ext {M : MixedComplex C} {f g : X.mixedCone ⟶ M}
+    (h₁ : ∀ n : ℕ, X.inHochschild n ≫ f.hom.f n = X.inHochschild n ≫ g.hom.f n)
+    (h₂ : ∀ n : ℕ, X.inBar n ≫ f.hom.f (n + 1 : ℕ) = X.inBar n ≫ g.hom.f (n + 1 : ℕ)) :
+    f = g := by
+  ext i : 2
+  obtain ⟨_ | n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
+  · exact X.mixedCone_X_zero_hom_ext (h₁ 0)
+  · exact X.mixedCone_X_succ_hom_ext n (h₁ (n + 1)) (h₂ n)
+  · exact (X.isZero_mixedCone_X hi).eq_of_src _ _
+
+/-- The mixed cone of a precyclic object with zero terms has zero terms. -/
+lemma isZero_mixedCone_X_of_isZero (h : ∀ n, IsZero (X.obj n)) (i : ℤ) :
+    IsZero (X.mixedCone.complex.X i) := by
+  obtain ⟨_ | n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
+  · exact (h 0).of_iso X.mixedConeXZeroIso
+  · exact ((biprod_isZero_iff _ _).2 ⟨h _, h _⟩).of_iso (X.mixedConeXSuccIso n)
+  · exact X.isZero_mixedCone_X hi
+
+/-! ### Functoriality -/
+
+variable {X}
+
+/-- The map of mixed cones induced by a morphism of precyclic objects. -/
+noncomputable def mixedConeMap (f : X ⟶ Y) : X.mixedCone ⟶ Y.mixedCone :=
+  MixedComplex.cofiberMap _ _ _ _ (extendMap (barComplexMap f) e)
+    (extendMap (hochschildComplexMap f) e)
+    (by rw [← extendMap_comp, ← extendMap_comp, barComplexMap_comp_oneSubCyclicOperatorHom])
+    (by rw [← extendMap_comp, ← extendMap_comp, hochschildComplexMap_comp_cyclicNormHom])
+
+@[simp]
+lemma mixedConeMap_id : mixedConeMap (𝟙 X) = 𝟙 _ := by
+  simp [mixedConeMap, mixedCone]
+
+@[reassoc]
+lemma mixedConeMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
+    mixedConeMap (f ≫ g) = mixedConeMap f ≫ mixedConeMap g := by
+  simp only [mixedConeMap, barComplexMap_comp, hochschildComplexMap_comp, extendMap_comp]
+  exact MixedComplex.cofiberMap_comp ..
+
+@[reassoc (attr := simp)]
+lemma inHochschild_mixedConeMap (f : X ⟶ Y) :
+    X.inHochschild n ≫ (mixedConeMap f).hom.f n = f.app n ≫ Y.inHochschild n := by
+  simp [inHochschild, mixedConeMap, extendMap_f _ e (embeddingDownNatDownInt_f n)]
+
+@[reassoc (attr := simp)]
+lemma inBar_mixedConeMap (f : X ⟶ Y) :
+    X.inBar n ≫ (mixedConeMap f).hom.f (n + 1) = f.app n ≫ Y.inBar n := by
+  simp [inBar, mixedConeMap, extendMap_f _ e (embeddingDownNatDownInt_f n)]
+
+variable (C) in
+/-- The mixed cone as a functor from precyclic objects to mixed complexes. -/
+@[expose, simps]
+noncomputable def mixedConeFunctor : PrecyclicObject C ⥤ MixedComplex C where
+  obj X := X.mixedCone
+  map f := mixedConeMap f
+  map_comp := mixedConeMap_comp
+
+end MixedCone
+
+end PrecyclicObject
+
+namespace CyclicObject
+
+variable (X : CyclicObject C) (n : ℕ)
+
+/-- The contraction of the bar complex of a cyclic object, extended by zero to negative degrees. -/
+noncomputable def extendBarContraction : Homotopy (𝟙 (X.toPrecyclic.barComplex.extend e)) 0 :=
+  (Homotopy.ofEq (extendMap_id _ _).symm).trans ((X.barContraction.extend e).trans
+    (.ofEq (extendMap_zero _ _ _)))
+
+/-- In natural degrees, `extendBarContraction` is the extra degeneracy. -/
+lemma extendBarContraction_hom :
+    X.extendBarContraction.hom n (n + 1 : ℕ) =
+      (X.toPrecyclic.barComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
+        X.extraDegeneracy n ≫
+          (X.toPrecyclic.barComplex.extendXIso e (embeddingDownNatDownInt_f (n + 1))).inv := by
+  simp only [extendBarContraction, Homotopy.trans_hom, Homotopy.ofEq_hom,
+    Pi.zero_apply, zero_add, add_zero]
+  rw [Homotopy.extend_hom_eq _ e (embeddingDownNatDownInt_f n) (embeddingDownNatDownInt_f (n + 1)),
+    barContraction_hom]
+
+/-- The mixed complex of a cyclic object `X`: the alternating face map complex `(X, b)` of `X`,
+extended by zero to negative degrees, with Connes' operator `B = (1 - T) s N`. -/
+-- The body is exposed so that the underlying complex is the extension of `(X, b)`.
+@[expose, implicit_reducible]
+noncomputable def mixedComplex : MixedComplex C :=
+  .ofContraction (extendMap X.toPrecyclic.oneSubCyclicOperatorHom e)
+    (extendMap X.toPrecyclic.cyclicNormHom e)
+    X.toPrecyclic.extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom
+    X.toPrecyclic.extendMap_cyclicNormHom_comp_extendMap_oneSubCyclicOperatorHom
+    X.extendBarContraction
+
+/-- The complex underlying the mixed complex of a cyclic object is its alternating face map
+complex. -/
+lemma mixedComplex_complex :
+    X.mixedComplex.complex =
+      ((AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial).extend e := by
+  rw [← toPrecyclic_hochschildComplex, mixedComplex, MixedComplex.ofContraction_complex]
+
+/-- In natural degrees, the operator `B` of the mixed complex of a cyclic object is Connes' operator
+`(1 - T) s N`. -/
+lemma mixedComplex_B :
+    X.mixedComplex.B n (n + 1 : ℕ) =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
+        ((X.toPrecyclic.cyclicNorm n).asHom ≫ X.extraDegeneracy n ≫
+          (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom) ≫
+          (X.toPrecyclic.hochschildComplex.extendXIso e
+            (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- `mixedComplex` is by definition an `ofContraction`.
+  have h : X.mixedComplex.B n (n + 1 : ℕ) = _ := MixedComplex.ofContraction_B ..
+  rw [h, extendBarContraction_hom,
+    extendMap_f _ e (embeddingDownNatDownInt_f n),
+    extendMap_f _ e (embeddingDownNatDownInt_f (n + 1))]
+  simp [-Nat.cast_add]
+
+variable {X} in
+/-- A morphism of cyclic objects commutes with the contractions of their extended bar complexes. -/
+lemma extendMap_barComplexMap_comp_extendBarContraction {Y : CyclicObject C}
+    (f : X ⟶ Y) (i j : ℤ) :
+    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e).f i ≫
+        Y.extendBarContraction.hom i j =
+      X.extendBarContraction.hom i j ≫
+        (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e).f j := by
+  by_cases hij : (ComplexShape.down ℤ).Rel j i
+  · obtain ⟨n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
+    · obtain rfl : j = (n + 1 : ℕ) := hij.symm
+      rw [extendBarContraction_hom, extendBarContraction_hom,
+        extendMap_f _ e (embeddingDownNatDownInt_f n),
+        extendMap_f _ e (embeddingDownNatDownInt_f (n + 1)), PrecyclicObject.barComplexMap_f,
+        PrecyclicObject.barComplexMap_f, toPrecyclicMap_app, toPrecyclicMap_app]
+      simp only [Category.assoc, Iso.inv_hom_id_assoc]
+      rw [extraDegeneracy_naturality_assoc]
+    · exact (isZero_extend_embeddingDownNatDownInt_X _ hi).eq_of_src _ _
+  · rw [Homotopy.zero _ _ _ hij, Homotopy.zero _ _ _ hij, zero_comp, comp_zero]
+
+variable {X} in
+/-- The map of mixed complexes induced by a morphism of cyclic objects. -/
+noncomputable def mixedComplexMap {Y : CyclicObject C} (f : X ⟶ Y) :
+    X.mixedComplex ⟶ Y.mixedComplex :=
+  MixedComplex.ofContractionMap _ _ _ _ _ _ _
+    (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e)
+    (extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e)
+    (by rw [← extendMap_comp, ← extendMap_comp,
+      PrecyclicObject.barComplexMap_comp_oneSubCyclicOperatorHom])
+    (by rw [← extendMap_comp, ← extendMap_comp,
+      PrecyclicObject.hochschildComplexMap_comp_cyclicNormHom])
+    (extendMap_barComplexMap_comp_extendBarContraction f)
+
+/-- The chain map underlying `mixedComplexMap` is the extension by zero of the induced map of
+Hochschild complexes. -/
+@[simp]
+lemma mixedComplexMap_hom {X Y : CyclicObject C} (f : X ⟶ Y) :
+    (mixedComplexMap f).hom =
+      extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e :=
+  MixedComplex.ofContractionMap_hom ..
+
+@[simp]
+lemma mixedComplexMap_id : mixedComplexMap (𝟙 X) = 𝟙 X.mixedComplex :=
+  MixedComplex.hom_ext (by simp [mixedComplex])
+
+@[reassoc]
+lemma mixedComplexMap_comp {X Y Z : CyclicObject C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    mixedComplexMap (f ≫ g) = mixedComplexMap f ≫ mixedComplexMap g :=
+  MixedComplex.hom_ext (by
+    simp only [mixedComplexMap_hom, MixedComplex.comp_hom, toPrecyclicMap_comp,
+      PrecyclicObject.hochschildComplexMap_comp, extendMap_comp])
+
+variable (C) in
+/-- The mixed complex `(X, b, B)` as a functor from cyclic objects to mixed complexes. -/
+@[expose, simps]
+noncomputable def mixedComplexFunctor : CyclicObject C ⥤ MixedComplex C where
+  obj X := X.mixedComplex
+  map f := mixedComplexMap f
+  map_comp := mixedComplexMap_comp
+
+variable [HasBinaryBiproducts C]
+
+/-- The comparison from the mixed cone of a cyclic object to its mixed complex,
+`(x, y) ↦ x + (1 - T) s y`. -/
+noncomputable def mixedConeComparison : X.toPrecyclic.mixedCone ⟶ X.mixedComplex :=
+  MixedComplex.cofiberToOfContraction ..
+
+/-- On `Xₙ` in degree `n`, the comparison is the identity. -/
+@[reassoc (attr := simp)]
+lemma inHochschild_mixedConeComparison :
+    X.toPrecyclic.inHochschild n ≫ X.mixedConeComparison.hom.f n =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv := by
+  rw [PrecyclicObject.inHochschild, mixedConeComparison, Category.assoc,
+    MixedComplex.inrX_cofiberToOfContraction_hom_f]
+  -- The identity is that of `X.mixedComplex.complex.X n`, by definition a term of `(X, b)`.
+  exact Category.comp_id _
+
+/-- On `Xₙ` in degree `n + 1`, the comparison is `(1 - T) s`. -/
+@[reassoc (attr := simp)]
+lemma inBar_mixedConeComparison :
+    X.toPrecyclic.inBar n ≫ X.mixedConeComparison.hom.f (n + 1) =
+      X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫
+        (X.toPrecyclic.hochschildComplex.extendXIso e
+          (embeddingDownNatDownInt_f (n + 1))).inv := by
+  -- `mixedConeComparison` is by definition a `cofiberToOfContraction`.
+  have h : inlX (extendMap X.toPrecyclic.oneSubCyclicOperatorHom e) n (n + 1 : ℕ) _ ≫
+      X.mixedConeComparison.hom.f (n + 1) = _ :=
+    MixedComplex.inlX_cofiberToOfContraction_hom_f _ _ _ _ X.extendBarContraction _ _
+      (Nat.cast_succ n).symm
+  rw [PrecyclicObject.inBar, Category.assoc, h, extendBarContraction_hom,
+    extendMap_f _ e (embeddingDownNatDownInt_f (n + 1))]
+  simp [-Nat.cast_add]
+
+/-- The comparison from the mixed cone of a cyclic object to its mixed complex is a
+quasi-isomorphism. -/
+lemma quasiIso_mixedConeComparison [CategoryWithHomology C] :
+    MixedComplex.quasiIso C X.mixedConeComparison :=
+  MixedComplex.quasiIso_cofiberToOfContraction ..
+
+/-- In natural degrees, the homology of the mixed cone of a cyclic object is that of its Hochschild
+complex `(X, b)`. -/
+noncomputable def mixedConeHomologyIso [CategoryWithHomology C] :
+    X.toPrecyclic.mixedCone.complex.homology n ≅ X.toPrecyclic.hochschildComplex.homology n :=
+  haveI : QuasiIso X.mixedConeComparison.hom := X.quasiIso_mixedConeComparison
+  asIso (homologyMap X.mixedConeComparison.hom n) ≪≫
+    X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)
+
+/-- `mixedConeHomologyIso` is induced by the comparison from the mixed cone to the mixed
+complex. -/
+lemma mixedConeHomologyIso_hom [CategoryWithHomology C] :
+    (X.mixedConeHomologyIso n).hom = homologyMap X.mixedConeComparison.hom n ≫
+      (X.toPrecyclic.hochschildComplex.extendHomologyIso e (embeddingDownNatDownInt_f n)).hom :=
+  (rfl)
+
+variable {X} in
+/-- The comparison from the mixed cone to the mixed complex is natural for morphisms of cyclic
+objects. -/
+@[reassoc]
+lemma mixedConeComparison_naturality {Y : CyclicObject C} (f : X ⟶ Y) :
+    PrecyclicObject.mixedConeMap (toPrecyclicMap f) ≫ Y.mixedConeComparison =
+      X.mixedConeComparison ≫ mixedComplexMap f :=
+  MixedComplex.cofiberMap_comp_cofiberToOfContraction ..
+
+end CyclicObject
+
+end TauCeti
