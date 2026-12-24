@@ -373,11 +373,23 @@ theorem coeffMap_mulCastHom_eq_zero (n k : ℕ) {m : ℕ} [NeZero n] (h : n * k 
         (fun g a ↦ smul_comm k g a) := by
     have hval (a : ℤ) : ZMod.mulCastHom k h (a : ZMod n) = k • (a : ZMod m) := by
       rw [ZMod.mulCastHom_intCast, nsmul_eq_mul, mul_comm]
-    -- Both sides are morphisms of `TopRep`, compared at `a : ULift ℤ`. The step relies on these
-    -- equalities by definition: `(f ≫ g).hom a` is `g.hom (f.hom a)`; `ofDiscreteModuleMap` and
-    -- `toIntLinearMap` apply the underlying function; `r` sends `ULift.up b` to
-    -- `ULift.up (b : ZMod m)`; and `k • ULift.up x` is `ULift.up (k • x)`.
-    exact TopRep.hom_ext (DFunLike.ext _ _ fun (a : ULift.{u} ℤ) ↦ congrArg ULift.up (hval a.down))
+    have hr (a : ULift.{u} ℤ) : r.hom a = ULift.up (a.down : ZMod m) :=
+      ofDiscreteModuleMap_hom_apply _ _ a
+    refine TopRep.hom_ext (DFunLike.ext _ _ fun (a : ULift.{u} ℤ) ↦ ?_)
+    have hl : (zmodCoeffMap G (ZMod.mulCastHom k h)).hom
+        ((ofDiscreteModuleMap (integralBocksteinShortExact G n).proj.toIntLinearMap
+          (integralBocksteinShortExact G n).proj_equivariant).hom a) =
+        ULift.up (k • (a.down : ZMod m)) :=
+      (congrArg (zmodCoeffMap G (ZMod.mulCastHom k h)).hom
+          ((ofDiscreteModuleMap_hom_apply _ _ a).trans
+            (integralBocksteinShortExact_proj_apply G n a))).trans <|
+        (zmodCoeffMap_hom_apply G _ _).trans (congrArg ULift.up (hval a.down))
+    have hright : (ofDiscreteModuleMap
+          (nsmulAddMonoidHom k : ULift.{u} (ZMod m) →+ ULift.{u} (ZMod m)).toIntLinearMap
+          (fun g a ↦ smul_comm k g a)).hom (r.hom a) = ULift.up (k • (a.down : ZMod m)) := by
+      rw [hr]
+      exact ofDiscreteModuleMap_hom_apply _ _ _
+    exact hl.trans hright.symm
   have hmap := congrArg (continuousCohomologyFunctor ℤ G i).map hfac
   rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp] at hmap
   apply ConcreteCategory.hom_ext
