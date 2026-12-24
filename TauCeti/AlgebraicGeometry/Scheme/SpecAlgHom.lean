@@ -37,6 +37,8 @@ A map to an affine scheme is determined by the induced map to global sections.
   obtained from the algebra map is pullback from the base spectrum.
 * `AlgebraicGeometry.Spec.map_appTop_surjective_iff`: `(Spec.map f).appTop` is surjective if and
   only if `f` is.
+* `AlgebraicGeometry.Spec.map_toLRSHom`: as a morphism of locally ringed spaces, `Spec.map f` is
+  `Spec.locallyRingedSpaceMap f`.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
   morphism `Spec A ⟶ Spec R` is the structure morphism `Spec B ⟶ Spec R`, for any `f` in a type of
   `R`-algebra homomorphisms (such as `A →ₐ[R] B` or `A ≃ₐ[R] B`).
@@ -81,6 +83,11 @@ theorem map_appTop_surjective_iff :
     (EquivLike.surjective_comp (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv _)
 
 end appTop
+
+/-- As a morphism of locally ringed spaces, `Spec.map f` is `Spec.locallyRingedSpaceMap f`. -/
+theorem map_toLRSHom {R S : CommRingCat.{u}} (f : R ⟶ S) :
+    (Spec.map f).toLRSHom = Spec.locallyRingedSpaceMap f :=
+  rfl
 
 /-- An `R`-algebra map `f : A → B` gives a morphism `Spec f : Spec B ⟶ Spec A` over `Spec R`. In
 particular, every `σ ∈ Gal(Ω/K)` gives an automorphism `Spec σ` of the geometric point

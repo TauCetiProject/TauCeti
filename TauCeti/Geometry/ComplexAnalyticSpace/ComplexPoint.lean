@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
@@ -268,14 +269,11 @@ attribute [local instance] ULift.algebra'
 
 /-- The structure morphism of `Spec (ℂ[X] ⧸ I)` given by the algebra structure over `ULift ℂ` is the
 one in `Ideal.toSpecQuotient`. -/
-private theorem specAlgebraMap_toLRSHom :
+theorem specAlgebraMap_toLRSHom :
     (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
       Spec.locallyRingedSpaceMap
         (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
-  rw [Spec.algebraMap, ULift.algebraMap_ulift]
-  -- `Spec.map g` is by definition the morphism of schemes with underlying morphism
-  -- `Spec.locallyRingedSpaceMap g`.
-  rfl
+  rw [Spec.algebraMap, ULift.algebraMap_ulift, Spec.map_toLRSHom]
 
 /-- The comparison of the affine analytic model of `I` with `Spec (ℂ[X] ⧸ I)`, with the structure
 morphism of the target written through the algebra structure over `ULift ℂ`. -/

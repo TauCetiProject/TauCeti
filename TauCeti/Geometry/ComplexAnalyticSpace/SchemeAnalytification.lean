@@ -79,12 +79,6 @@ namespace ComplexAnalyticSpace
 
 attribute [local instance] ULift.algebra'
 
-/-- `Spec.map f`, as a morphism of locally ringed spaces, is `Spec.locallyRingedSpaceMap f`. This
-bridges `Ideal.rightAdjointObjIsDefined_specQuotient`, which is stated with the latter. -/
-private theorem spec_map_toLRSHom {R S : CommRingCat.{u}} (f : R ⟶ S) :
-    (Spec.map f).toLRSHom = Spec.locallyRingedSpaceMap f :=
-  rfl
-
 /-- **The spectrum of a finitely generated `ℂ`-algebra has an analytification.** For a finitely
 generated algebra `A` over `ℂ`, lifted to universe `u`, the functor `T ↦ Hom_ℂ(T, Spec A)` on
 complex analytic spaces is representable. -/
@@ -97,15 +91,14 @@ private theorem rightAdjointObjIsDefined_spec_of_finiteType (A : Type u) [CommRi
   -- `Spec A` is isomorphic over `Spec ℂ` to `Spec (ℂ[X] ⧸ I)`, which has an analytification.
   let ψ : ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) →+* A := e
   have hS := Ideal.rightAdjointObjIsDefined_specQuotient I
-  rw [← spec_map_toLRSHom] at hS
+  rw [← specAlgebraMap_toLRSHom I] at hS
   have hw : (Spec.map (CommRingCat.ofHom ψ)).toLRSHom ≫
-      (Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)).toLRSHom =
+      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
       (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom := by
-    rw [← Scheme.Hom.comp_toLRSHom, ← ULift.algebraMap_ulift,
-      Spec.map_algHom_comp_map_algebraMap e]
+    rw [← Scheme.Hom.comp_toLRSHom, Spec.map_algHom_comp_map_algebraMap e]
   have : IsIso (CommRingCat.ofHom ψ) := (ConcreteCategory.isIso_iff_bijective _).mpr e.bijective
   let j : Over.mk (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom ⟶ Over.mk
-      (Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift)).toLRSHom :=
+      (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
     Over.homMk _ hw
   -- `j.left` is `(Spec.map ψ).toLRSHom` (`Over.homMk_left`), which is
   -- `Scheme.forgetToLocallyRingedSpace.map (Spec.map ψ)` (`Scheme.forgetToLocallyRingedSpace_map`);
@@ -140,20 +133,33 @@ open ComplexAnalyticSpace
 structure morphism is locally of finite type. This is the domain of the analytification functor
 `TauCeti.complexSchemeAnalytification`. -/
 abbrev LocallyOfFiniteTypeComplexScheme : Type (u + 1) :=
-  ObjectProperty.FullSubcategory fun X : Over (Spec (.of (ULift.{u} ℂ))) ↦ LocallyOfFiniteType X.hom
+  (MorphismProperty.overObj @LocallyOfFiniteType (X := Spec (.of (ULift.{u} ℂ)))).FullSubcategory
 
 instance (X : LocallyOfFiniteTypeComplexScheme.{u}) : LocallyOfFiniteType X.obj.hom :=
   X.property
 
 /-- The forgetful functor from complex schemes locally of finite type to locally ringed spaces over
-`ℂ`. -/
-@[expose, simps]
+`ℂ`: the inclusion into schemes over `Spec ℂ`, followed by `Over.post` of
+`Scheme.forgetToLocallyRingedSpace`. -/
+@[expose]
 def LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace :
     LocallyOfFiniteTypeComplexScheme.{u} ⥤
-      Over (Spec (.of (ULift.{u} ℂ))).toLocallyRingedSpace where
-  obj X := Over.mk X.obj.hom.toLRSHom
-  map f := Over.homMk f.hom.left.toLRSHom
-    ((Scheme.Hom.comp_toLRSHom _ _).symm.trans (congrArg Scheme.Hom.toLRSHom (Over.w f.hom)))
+      Over (Spec (.of (ULift.{u} ℂ))).toLocallyRingedSpace :=
+  ObjectProperty.ι _ ⋙ Over.post Scheme.forgetToLocallyRingedSpace
+
+/-- The forgetful functor sends `X` to its structure morphism as a morphism of locally ringed
+spaces. This is not a `simp` lemma: it would rewrite the types of the statements below. -/
+theorem LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_obj
+    (X : LocallyOfFiniteTypeComplexScheme.{u}) :
+    forgetToLocallyRingedSpace.obj X = Over.mk X.obj.hom.toLRSHom :=
+  rfl
+
+/-- The forgetful functor sends `f` to its underlying morphism of locally ringed spaces. -/
+@[simp]
+theorem LocallyOfFiniteTypeComplexScheme.forgetToLocallyRingedSpace_map_left
+    {X Y : LocallyOfFiniteTypeComplexScheme.{u}} (f : X ⟶ Y) :
+    (forgetToLocallyRingedSpace.map f).left = f.hom.left.toLRSHom :=
+  rfl
 
 /-- A complex scheme locally of finite type, as an object of the domain of the partial right adjoint
 of the inclusion of complex analytic spaces into locally ringed spaces over `ℂ`. -/
@@ -278,22 +284,36 @@ theorem comparisonNatTrans_app (X : LocallyOfFiniteTypeComplexScheme.{u}) :
     comparisonNatTrans.app X = comparison X :=
   (rfl)
 
+variable (X) in
+/-- The comparison is the morphism attached to the identity of `X^an` by Mathlib's chosen
+representation of `T ↦ Hom_ℂ(T, X)`. This holds by unfolding `Functor.partialRightAdjointHomEquiv`,
+which is this representation's `homEquiv`, and bridges to the results of
+`TauCeti.Geometry.ComplexAnalyticSpace.Analytification` and `ComplexPoint` stated for a
+representation. -/
+private theorem comparison_eq_representableBy_homEquiv :
+    comparison X = (IsComplexAnalyticSpace.ι.op ⋙
+      yoneda.obj (toPartialRightAdjointSource.obj X).obj).representableBy.homEquiv (𝟙 _) :=
+  rfl
+
 /-- Composition with the comparison is bijective on morphisms from every complex analytic space.
 This is the hypothesis of the results of `TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint`. -/
 theorem bijective_comp_comparison (A : ComplexAnalyticSpace.{u}) :
-    Function.Bijective fun l : A ⟶ complexSchemeAnalytification.obj X ↦ l.hom ≫ comparison X :=
-  bijective_comp_homEquiv_of_representableBy
-    (IsComplexAnalyticSpace.ι.op ⋙
-      yoneda.obj (toPartialRightAdjointSource.obj X).obj).representableBy
-    A
+    Function.Bijective fun l : A ⟶ complexSchemeAnalytification.obj X ↦ l.hom ≫ comparison X := by
+  rw [comparison_eq_representableBy_homEquiv]
+  exact bijective_comp_homEquiv_of_representableBy _ A
 
 /-- The comparison exhibits `X^an` as the analytification of `X`. -/
-theorem isAnalytificationOn_comparison : IsAnalytificationOn (comparison X) ⊤ :=
-  isAnalytificationOn_top_of_representableBy
-    (IsComplexAnalyticSpace.ι.op ⋙
-      yoneda.obj (toPartialRightAdjointSource.obj X).obj).representableBy
+theorem isAnalytificationOn_comparison : IsAnalytificationOn (comparison X) ⊤ := by
+  rw [comparison_eq_representableBy_homEquiv]
+  exact isAnalytificationOn_top_of_representableBy _
 
-/-! ### Points of the analytification -/
+/-! ### Points of the analytification
+
+The results of `TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint` are stated for a structure
+morphism `f` with target `Over.mk f.toLRSHom`. They are applied with `f := X.obj.hom` given
+explicitly: `forgetToLocallyRingedSpace.obj X` unfolds to `Over.mk` of
+`Scheme.forgetToLocallyRingedSpace.map X.obj.hom`, which unification would otherwise match with an
+eta-expanded scheme morphism carrying no instances. -/
 
 /-- The comparison is injective on points. -/
 theorem comparison_base_injective : Function.Injective (comparison X).left.base :=
@@ -303,7 +323,7 @@ theorem comparison_base_injective : Function.Injective (comparison X).left.base 
 of closed points of `X`. -/
 theorem range_comparison_base :
     Set.range (comparison X).left.base = (closedPoints X.obj.left : Set X.obj.left) :=
-  range_base_eq_closedPoints _ bijective_comp_comparison
+  range_base_eq_closedPoints (f := X.obj.hom) _ bijective_comp_comparison
 
 /-- **The underlying space of `X^an` is `X(ℂ)` with its classical topology.** Each point of `X^an`
 gives a complex point of `X`, a section of the structure morphism, and this is a homeomorphism onto
@@ -311,17 +331,18 @@ the complex points of `X` with their classical topology. -/
 def complexPointHomeomorph (X : LocallyOfFiniteTypeComplexScheme.{u}) :
     (complexSchemeAnalytification.obj X).obj.left ≃ₜ
       SchemePointTopology.Points (R := ULift.{u} ℂ) X.obj.hom :=
-  ComplexAnalyticSpace.complexPointHomeomorph _ bijective_comp_comparison
+  ComplexAnalyticSpace.complexPointHomeomorph (f := X.obj.hom) _ bijective_comp_comparison
 
 /-- The homeomorphism with the complex points sends a point to the complex point of `X` under it. -/
 @[simp]
 theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).obj.left) :
-    complexSchemeAnalytification.complexPointHomeomorph X x = complexPoint (comparison X) x :=
-  ComplexAnalyticSpace.complexPointHomeomorph_apply _ bijective_comp_comparison x
+    complexSchemeAnalytification.complexPointHomeomorph X x =
+      complexPoint (f := X.obj.hom) (comparison X) x :=
+  ComplexAnalyticSpace.complexPointHomeomorph_apply (f := X.obj.hom) _ bijective_comp_comparison x
 
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=
-  t2Space_of_isSeparated _ bijective_comp_comparison
+  t2Space_of_isSeparated (f := X.obj.hom) _ bijective_comp_comparison
 
 end complexSchemeAnalytification
 
