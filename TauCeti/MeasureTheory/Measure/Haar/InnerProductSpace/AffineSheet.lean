@@ -6,7 +6,6 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.InnerProductSpace.Projection.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -14,13 +13,13 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 /-!
 # Horizontal Haar marginals and one-sheet rigidity for plane-invariant measures
 
-A measure invariant under translations along a plane has Haar horizontal marginal
-on each compact normal strip. If the normal projection of a point lies in the
-interior of the strip, and arbitrarily small positive-radius balls about that point have mass
-at least the volume of a ball of the same radius in the plane, the marginal
-dominates the volume of the plane. Two separated strips would force global growth
-at least twice that of the plane. The argument applies to any locally finite measure with horizontal
-translation invariance and the two ball mass estimates.
+A measure invariant under translations along a finite-dimensional plane has Haar horizontal
+marginal on each normal strip where that marginal is finite on compact sets, in particular on
+each bounded strip if the measure is finite on balls. If the normal projection of a point lies
+in the interior of the strip, and arbitrarily small positive-radius balls about that point have
+mass at least the volume of a ball of the same radius in the plane, the marginal dominates the
+volume of the plane. Two separated strips would force global growth at least twice that of the
+plane. The ambient space may be infinite-dimensional.
 -/
 
 public noncomputable section
@@ -30,58 +29,65 @@ open scoped ENNReal NNReal Topology
 
 namespace Submodule
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-/-- The horizontal marginal of a measure restricted to a compact normal strip is a multiple of
-horizontal volume if the original measure is invariant under horizontal translations. -/
+/-- The horizontal marginal of a measure restricted to a bounded normal strip is finite on compact
+sets if the measure is finite on balls. -/
+theorem isFiniteMeasureOnCompacts_map_restrict_preimage_orthogonalProjectionOnto_orthogonal
+    (S : Submodule ℝ V) [S.HasOrthogonalProjection] (μ : Measure V)
+    (hμ : ∀ R, μ (ball (0 : V) R) ≠ ∞) {D : Set Sᗮ} (hD : Bornology.IsBounded D) :
+    IsFiniteMeasureOnCompacts
+      ((μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto) := by
+  refine ⟨fun K hK ↦ ?_⟩
+  have hp := S.orthogonalProjectionOnto.continuous.measurable
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_ball 0
+  obtain ⟨B, hB⟩ := hD.subset_closedBall 0
+  rw [Measure.map_apply hp hK.measurableSet, Measure.restrict_apply (hp hK.measurableSet)]
+  exact (measure_mono ((inter_subset_inter_left _ (preimage_mono hR)).trans
+    (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hB))).trans_lt
+      (hμ (R + B)).lt_top
+
+/-- The horizontal marginal of a measure restricted to a normal strip is a multiple of horizontal
+volume if the measure is invariant under horizontal translations and the marginal is finite on
+compact sets. -/
 theorem exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul_volume
-    (S : Submodule ℝ V) (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D) :
+    (S : Submodule ℝ V) [FiniteDimensional ℝ S] (μ : Measure V)
+    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) (D : Set Sᗮ)
+    [IsFiniteMeasureOnCompacts
+      ((μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto)] :
     ∃ c : ℝ≥0,
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto =
         c • (volume : Measure S) := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
-  let μ' := μ.restrict (q ⁻¹' D)
-  let ν := μ'.map p
+  let ν := (μ.restrict (q ⁻¹' D)).map p
   have hp : Measurable p := p.continuous.measurable
-  have hD' : MeasurableSet (q ⁻¹' D) := q.continuous.measurable hD.measurableSet
-  have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
-    dsimp only [ν]
-    rw [Measure.map_apply hp hK.measurableSet, Measure.restrict_apply (hp hK.measurableSet)]
-    have he : p ⁻¹' K ∩ q ⁻¹' D = S.orthogonalDecomposition ⁻¹'
-        (WithLp.ofLp ⁻¹' (K ×ˢ D)) := by ext x; simp [p, q]
-    rw [he]
-    apply IsCompact.measure_lt_top
-    exact S.orthogonalDecomposition.toHomeomorph.isCompact_preimage.mpr
-      ((WithLp.homeomorphProd 2 S Sᗮ).isCompact_preimage.mpr (hK.prod hD))⟩
-  have hrestrict (v : S) : μ'.map ((v : V) + ·) = μ' := by
-    have hv : Measurable ((v : V) + ·) := by fun_prop
-    have he : ((v : V) + ·) ⁻¹' (q ⁻¹' D) = q ⁻¹' D := by
+  have hν {K : Set S} (hK : MeasurableSet K) : ν K = μ (p ⁻¹' K ∩ q ⁻¹' D) := by
+    rw [Measure.map_apply hp hK, Measure.restrict_apply (hp hK)]
+  have : ν.IsAddLeftInvariant := ⟨fun v ↦ Measure.ext fun K hK ↦ by
+    have hv : Measurable (v + ·) := measurable_const_add v
+    have he : p ⁻¹' ((v + ·) ⁻¹' K) ∩ q ⁻¹' D =
+        MeasurableEquiv.addLeft (v : V) ⁻¹' (p ⁻¹' K ∩ q ⁻¹' D) := by
       ext x
-      simp only [mem_preimage]
-      rw [map_add, S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add]
-    dsimp only [μ']
-    conv_lhs => rw [← he, ← Measure.restrict_map hv hD', hμ v]
-  have : ν.IsAddLeftInvariant := ⟨fun v ↦ by
-    have hv : Measurable ((v : V) + ·) := by fun_prop
-    have hv' : Measurable (v + ·) := by fun_prop
-    have he : (v + ·) ∘ p = p ∘ ((v : V) + ·) := by
-      funext x
-      dsimp only [Function.comp_apply]
-      rw [map_add, S.orthogonalProjectionOnto_mem_subspace_eq_self]
-    dsimp only [ν]
-    rw [Measure.map_map hv' hp, he, ← Measure.map_map hp hv, hrestrict]⟩
+      have hpv : p (v + x) = v + p x := by
+        rw [map_add, S.orthogonalProjectionOnto_mem_subspace_eq_self]
+      have hqv : q (v + x) = q x := by
+        rw [map_add, S.orthogonalProjectionOnto_orthogonal_apply_eq_zero v.property, zero_add]
+      simp only [mem_inter_iff, mem_preimage, MeasurableEquiv.coe_addLeft, hpv, hqv]
+    rw [Measure.map_apply hv hK, hν (hv hK), hν hK, he, ← MeasurableEquiv.map_apply,
+      MeasurableEquiv.coe_addLeft, hμ v]⟩
   exact ⟨ν.addHaarScalarFactor volume, ν.isAddLeftInvariant_eq_smul volume⟩
 
-/-- If the normal projection of `x` lies in the interior of a compact normal strip, and
-`μ (ball x ε)` is at least the plane volume of a radius-`ε` ball for arbitrarily small
-`ε > 0`, then the horizontal marginal on that strip dominates the volume of the plane. -/
+/-- If the normal projection of `x` lies in the interior of a normal strip on which the horizontal
+marginal is finite on compact sets, and `μ (ball x ε)` is at least the plane volume of a
+radius-`ε` ball for arbitrarily small `ε > 0`, then that marginal dominates the volume of the
+plane. -/
 theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_frequently_le
-    (S : Submodule ℝ V)
-    (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D)
+    (S : Submodule ℝ V) [FiniteDimensional ℝ S] (μ : Measure V)
+    (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ}
+    [IsFiniteMeasureOnCompacts
+      ((μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto)]
     {x : V} (hx : Sᗮ.orthogonalProjectionOnto x ∈ interior D)
     (hlower : ∃ᶠ ε in 𝓝[>] 0, (volume : Measure S) (ball (0 : S) ε) ≤ μ (ball x ε)) :
     (volume : Measure S) ≤ (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map
@@ -89,11 +95,11 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
   obtain ⟨c, hc⟩ :=
-    exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul_volume S μ hμ hD
+    exists_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_eq_smul_volume S μ hμ D
   obtain ⟨δ, hδ, hδD⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   obtain ⟨ε, hlower, hε, hεδ⟩ := (hlower.and_eventually (Ioo_mem_nhdsGT hδ)).exists
   have hεD : ball (q x) ε ⊆ D := (ball_subset_ball hεδ.le).trans hδD
-  have hproj (T : Submodule ℝ V) (z : V) :
+  have hproj (T : Submodule ℝ V) [T.HasOrthogonalProjection] (z : V) :
       dist (T.orthogonalProjectionOnto z) (T.orthogonalProjectionOnto x) ≤ dist z x := by
     simpa only [NNReal.coe_one, one_mul] using
       T.lipschitzWith_orthogonalProjectionOnto.dist_le_mul z x
@@ -123,8 +129,8 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
     volume A = 1 * volume A := (one_mul _).symm
     _ ≤ (c : ℝ≥0∞) * volume A := by gcongr
 
-private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : Measure V)
-    {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B : ℝ} {m : ℝ≥0}
+private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) [FiniteDimensional ℝ S]
+    (μ : Measure V) {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B : ℝ} {m : ℝ≥0}
     (hDB : D ⊆ closedBall 0 B) (hEB : E ⊆ closedBall 0 B)
     (hlowD : (volume : Measure S) ≤
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto)
@@ -164,28 +170,36 @@ positive radii about each of two points, their normal projections coincide if, a
 large radii, the mass of the ball about the origin is bounded by a fixed coefficient below two
 times the plane ball volume. -/
 theorem orthogonalProjectionOnto_orthogonal_eq_of_growth_lt_two_of_frequently_le_measure_ball
-    (S : Submodule ℝ V)
-    (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
+    (S : Submodule ℝ V) [FiniteDimensional ℝ S] (μ : Measure V)
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ≥0} (hm : m < 2)
     (hupper : ∃ᶠ R in atTop, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R))
     {x y : V} (hx : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball x ε))
     (hy : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball y ε)) :
     Sᗮ.orthogonalProjectionOnto x = Sᗮ.orthogonalProjectionOnto y := by
   by_contra hxy
-  -- Separate the two normal projections by disjoint compact balls.
+  -- The growth bound makes the measure finite on balls.
+  have hfin (R : ℝ) : μ (ball (0 : V) R) ≠ ∞ := by
+    obtain ⟨R', hR', hle⟩ := (hupper.and_eventually (eventually_ge_atTop R)).exists
+    exact ((measure_mono (ball_subset_ball hle)).trans_lt (hR'.trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top))).ne
+  -- Separate the two normal projections by disjoint closed balls.
   let q := Sᗮ.orthogonalProjectionOnto
   let ε := dist (q x) (q y) / 3
   have hε : 0 < ε := div_pos (dist_pos.mpr hxy) (by norm_num)
   let D := closedBall (q x) ε
   let E := closedBall (q y) ε
-  have hD : IsCompact D := isCompact_closedBall _ _
-  have hE : IsCompact E := isCompact_closedBall _ _
+  have :=
+    S.isFiniteMeasureOnCompacts_map_restrict_preimage_orthogonalProjectionOnto_orthogonal μ hfin
+      (isBounded_closedBall : Bornology.IsBounded D)
+  have :=
+    S.isFiniteMeasureOnCompacts_map_restrict_preimage_orthogonalProjectionOnto_orthogonal μ hfin
+      (isBounded_closedBall : Bornology.IsBounded E)
   have hdis : Disjoint D E := closedBall_disjoint_closedBall (by
     have hp : 0 < dist (q x) (q y) := dist_pos.mpr hxy
     dsimp only [ε]
     linarith)
   let B := max ‖q x‖ ‖q y‖ + ε
-  -- Both compact normal strips fit in one bounded normal ball.
+  -- Both normal strips fit in one bounded normal ball.
   have hfit (z : Sᗮ) (hz : ‖z‖ ≤ max ‖q x‖ ‖q y‖) : closedBall z ε ⊆ closedBall 0 B :=
     closedBall_subset_closedBall' (by
       simpa only [B, dist_zero_right, add_comm] using add_le_add_right hz ε)
@@ -194,11 +208,11 @@ theorem orthogonalProjectionOnto_orthogonal_eq_of_growth_lt_two_of_frequently_le
   have hyE : q y ∈ interior E := ball_subset_interior_closedBall (mem_ball_self hε)
   have hlowD :=
     S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_frequently_le
-      μ hμ hD hxD hx
+      μ hμ hxD hx
   have hlowE :=
     S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_frequently_le
-      μ hμ hE hyE hy
-  exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis
+      μ hμ hyE hy
+  exact not_disjoint_of_ball_growth_lt_two S μ measurableSet_closedBall hdis
     (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm hupper
 
 end Submodule
