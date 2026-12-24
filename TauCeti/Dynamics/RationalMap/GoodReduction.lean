@@ -547,6 +547,14 @@ theorem HasGoodReduction.reduction_eq_mk {f : RationalMap K} (h : HasGoodReducti
   h.choose_spec.choose.mk_specialFiber_eq_of_mk_genericFiber_eq F
     h.choose_spec.choose_spec.2 hu (h.choose_spec.choose_spec.1.trans hF.symm)
 
+/-- The reduction of a map presented by a normalized integral lift is the class of its
+special fiber. This simp rule fires before simplification of the generic fiber of a composite. -/
+@[simp↓]
+theorem HasGoodReduction.reduction_mk {d : ℕ} (F : NormalizedLift R d)
+    (h : HasGoodReduction R (mk (F.genericFiber K))) :
+    h.reduction = mk (F.specialFiber ((hasGoodReduction_mk_iff F).mp h)) :=
+  h.reduction_eq_mk F rfl ((hasGoodReduction_mk_iff F).mp h)
+
 omit [IsLocalRing R] in
 /-- A polynomial with integral coefficients has good reduction exactly when its leading
 coefficient is a unit or its degree is zero. -/
