@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.Algebra.Module.GradedModule.Generated
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
+import TauCeti.Algebra.Module.GradedModule.Span
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 
 /-!
@@ -291,6 +292,33 @@ theorem isGeneratedInDegree_iff_piece_le_positive_smul_top_of_moduleFinite [Modu
         (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k M) := by
   obtain ⟨b, hb⟩ := exists_piece_eq_bot_of_lt_of_moduleFinite 𝒜 h𝒜 (G := G)
   exact isGeneratedInDegree_iff_piece_le_positive_smul_top 𝒜 h𝒜 b hb d
+
+end TauCeti.InternalGrading
+
+namespace TauCeti.InternalGrading
+
+/-- Homogeneous lifts of generators modulo the irrelevant ideal generate a bounded-below
+module over a naturally graded algebra. No finite-generation hypothesis is needed. -/
+theorem span_eq_top_of_span_quotient_irrelevant {k A M ι : Type*} [CommSemiring k]
+    [Ring A] [Algebra k A] [AddCommGroup M] [Module k M] [Module A M]
+    [IsScalarTower k A M] (G : InternalGrading k M ℤ)
+    (𝒜 : ℕ → Submodule k A) [GradedAlgebra 𝒜]
+    [SetLike.GradedSMul (Graded.extendByZero 𝒜) G.piece] (x : ι → M)
+    (hx : ∀ i, ∃ d, x i ∈ G.piece d) (b : ℤ) (hbelow : ∀ p < b, G.piece p = ⊥)
+    (hspan : Submodule.span A (Set.range fun i =>
+      ((HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M)).mkQ (x i)) = ⊤) :
+    Submodule.span A (Set.range x) = ⊤ := by
+  let := Graded.gradedAlgebraExtendByZero 𝒜
+  have hsup : (HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M) ⊔
+      Submodule.span A (Set.range x) = ⊤ := by
+    rwa [← Submodule.map_mkQ_eq_top, Submodule.map_span, ← Set.range_comp]
+  refine eq_top_of_piece_le_sup_positive_smul_top (Graded.extendByZero 𝒜) _
+    (isHomogeneous_span_of_gradedSMul (Graded.extendByZero 𝒜) _
+      (Set.forall_mem_range.mpr hx)) b hbelow ?_
+  intro p
+  rw [← Graded.restrictScalars_irrelevant_smul_top 𝒜, ← Submodule.restrictScalars_sup,
+    sup_comm, hsup, Submodule.restrictScalars_top]
+  exact le_top
 
 end TauCeti.InternalGrading
 
