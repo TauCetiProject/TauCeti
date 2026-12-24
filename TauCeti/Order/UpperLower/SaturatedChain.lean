@@ -49,36 +49,49 @@ private theorem or_exists_lt_succ {n : ℕ} (a : Fin n → α) (p : Prop) (k : F
       x = a k ∨ p ∨ ∃ i : Fin n, (i : ℕ) < k ∧ a i = x := by
   rw [Fin.exists_val_lt_add_one_iff, ← or_assoc, or_comm, eq_comm]
 
+/-- The lower set `I ∪ {w 0, …, w (k - 1)}` given by a linear extension `w` of `J \ I`. -/
+private def prefixLowerSet (w : Fin ((J : Set α) \ I).ncard ≃ ↥((J : Set α) \ I))
+    (hw : StrictMono w.symm) (k : ℕ) : LowerSet α where
+  carrier := {x | x ∈ I ∨ ∃ i : Fin ((J : Set α) \ I).ncard, (i : ℕ) < k ∧ (w i : α) = x}
+  lower' := by
+    rintro x y hyx (hx | ⟨i, hi, rfl⟩)
+    · exact Or.inl (I.lower hyx hx)
+    · by_cases hy : y ∈ I
+      · exact Or.inl hy
+      · let z : ↥((J : Set α) \ I) := ⟨y, J.lower hyx (w i).property.1, hy⟩
+        have hz : w.symm z ≤ i := by
+          simpa using hw.monotone (a := z) (b := w i) (Subtype.coe_le_coe.1 hyx)
+        exact Or.inr ⟨w.symm z, lt_of_le_of_lt hz hi, by simp [z]⟩
+
+private theorem mem_prefixLowerSet {w : Fin ((J : Set α) \ I).ncard ≃ ↥((J : Set α) \ I)}
+    (hw : StrictMono w.symm) (k : ℕ) {x : α} :
+    x ∈ prefixLowerSet w hw k ↔
+      x ∈ I ∨ ∃ i : Fin ((J : Set α) \ I).ncard, (i : ℕ) < k ∧ (w i : α) = x :=
+  Iff.rfl
+
 /-- The saturated chain of lower sets `I ∪ {w 0, …, w (k - 1)}` given by a linear extension `w` of
 `J \ I`. -/
 private noncomputable def saturatedChain (w : Fin ((J : Set α) \ I).ncard ≃ ↥((J : Set α) \ I))
     (hw : StrictMono w.symm) : RelSeries {(A, B) : LowerSet α × LowerSet α | A ⋖ B} where
   length := ((J : Set α) \ I).ncard
-  toFun k :=
-    { carrier := {x | x ∈ I ∨ ∃ i : Fin ((J : Set α) \ I).ncard, (i : ℕ) < k ∧ (w i : α) = x}
-      lower' := by
-        rintro x y hyx (hx | ⟨i, hi, rfl⟩)
-        · exact Or.inl (I.lower hyx hx)
-        · by_cases hy : y ∈ I
-          · exact Or.inl hy
-          · let z : ↥((J : Set α) \ I) := ⟨y, J.lower hyx (w i).property.1, hy⟩
-            have hz : w.symm z ≤ i := by
-              simpa using hw.monotone (a := z) (b := w i) (Subtype.coe_le_coe.1 hyx)
-            exact Or.inr ⟨w.symm z, lt_of_le_of_lt hz hi, by simp [z]⟩ }
+  toFun k := prefixLowerSet w hw k
   step i := by
     refine covBy_iff_exists_insert.2 ⟨w i, ?_, ?_⟩
-    · rintro (h | ⟨j, hj, h⟩)
+    · rw [mem_prefixLowerSet]
+      rintro (h | ⟨j, hj, h⟩)
       · exact (w i).property.2 h
       · rw [w.injective (Subtype.ext h)] at hj
         exact lt_irrefl _ hj
     · ext x
+      rw [Set.mem_insert_iff, SetLike.mem_coe, SetLike.mem_coe, mem_prefixLowerSet,
+        mem_prefixLowerSet, Fin.val_succ, Fin.val_castSucc]
       exact (or_exists_lt_succ (fun j => (w j : α)) _ i x).symm
 
 private theorem mem_saturatedChain {w : Fin ((J : Set α) \ I).ncard ≃ ↥((J : Set α) \ I)}
     (hw : StrictMono w.symm) (k : Fin ((saturatedChain w hw).length + 1)) {x : α} :
     x ∈ saturatedChain w hw k ↔
       x ∈ I ∨ ∃ i : Fin ((J : Set α) \ I).ncard, (i : ℕ) < k ∧ (w i : α) = x :=
-  Iff.rfl
+  mem_prefixLowerSet hw k
 
 /-- The elements added along a saturated chain of lower sets: a member of the chain consists of the
 elements of the first member and the elements added before it. -/
@@ -212,8 +225,12 @@ theorem insert_linearExtensionEquivSaturatedChain
     (i : Fin (linearExtensionEquivSaturatedChain hIJ w).val.length) :
     insert (w.val (i.cast (length_linearExtensionEquivSaturatedChain hIJ w)) : α)
       ((linearExtensionEquivSaturatedChain hIJ w).val i.castSucc : Set α) =
-        (linearExtensionEquivSaturatedChain hIJ w).val i.succ :=
-  Set.ext fun x => (or_exists_lt_succ (fun j => (w.val j : α)) _ i x).symm
+        (linearExtensionEquivSaturatedChain hIJ w).val i.succ := by
+  ext x
+  rw [Set.mem_insert_iff, SetLike.mem_coe, SetLike.mem_coe, mem_linearExtensionEquivSaturatedChain,
+    mem_linearExtensionEquivSaturatedChain, Fin.val_succ, Fin.val_castSucc]
+  exact (or_exists_lt_succ (fun j => (w.val j : α)) _
+    (i.cast (length_linearExtensionEquivSaturatedChain hIJ w)) x).symm
 
 end Interval
 
@@ -279,8 +296,11 @@ theorem insert_linearExtensionEquivMaximalChain
     (i : Fin (linearExtensionEquivMaximalChain w).val.length) :
     insert (w.val (i.cast (length_linearExtensionEquivMaximalChain w)))
       ((linearExtensionEquivMaximalChain w).val i.castSucc : Set α) =
-        (linearExtensionEquivMaximalChain w).val i.succ :=
-  insert_linearExtensionEquivSaturatedChain bot_le (listingEquiv w) i
+        (linearExtensionEquivMaximalChain w).val i.succ := by
+  ext x
+  rw [Set.mem_insert_iff, SetLike.mem_coe, SetLike.mem_coe, mem_linearExtensionEquivMaximalChain,
+    mem_linearExtensionEquivMaximalChain, Fin.val_succ, Fin.val_castSucc, Nat.lt_succ_iff_lt_or_eq,
+    or_comm, ← Equiv.symm_apply_eq, Fin.ext_iff, Fin.val_cast]
 
 end Maximal
 
