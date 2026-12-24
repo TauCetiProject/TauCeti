@@ -58,6 +58,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
 ## Main definitions
 
 * `Polynomial.companion`: the companion matrix of a polynomial.
+* `Matrix.charpolyCompanion`: the companion matrix of the characteristic polynomial of an `n × n`
+  matrix, as an `n × n` matrix.
 
 ## Main results
 
@@ -76,6 +78,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
 * `Polynomial.rank_reindex_companion_mul_inv_companion_sub_one_eq_one`: the ratio of the companion
   matrices of distinct monic polynomials of equal degree, minus the identity, has rank one when
   the denominator companion matrix is invertible over a domain.
+* `Matrix.vecMul_charpolyCompanion_of_isRoot`: the powers of a characteristic root of `Z` form a
+  left eigenvector of `Z.charpolyCompanion`.
 * `LinearMap.toMatrix_eq_companion_of_basis_shift`: an endomorphism that shifts each basis vector
   to the next has the companion matrix of its characteristic polynomial in that basis.
 * `Matrix.exists_mul_mul_inv_eq_reindex_companion`: over a field, a matrix with a cyclic vector is
@@ -373,6 +377,53 @@ end LinearMap
 namespace Matrix
 
 open Module Polynomial
+
+section CharpolyCompanion
+
+variable {R : Type*} [CommRing R] [Nontrivial R] {n : ℕ}
+
+/-- The companion matrix of the characteristic polynomial of an `n × n` matrix `Z`, reindexed from
+`Fin Z.charpoly.natDegree` to `Fin n`. -/
+noncomputable def charpolyCompanion (Z : Matrix (Fin n) (Fin n) R) : Matrix (Fin n) (Fin n) R :=
+  Z.charpoly.companion.reindex (finCongr (by simp [charpoly_natDegree_eq_dim]))
+    (finCongr (by simp [charpoly_natDegree_eq_dim]))
+
+/-- The defining formula of `Matrix.charpolyCompanion`, for any proof `h` that the characteristic
+polynomial has degree `n`. -/
+theorem charpolyCompanion_def (Z : Matrix (Fin n) (Fin n) R) (h : Z.charpoly.natDegree = n) :
+    Z.charpolyCompanion = Z.charpoly.companion.reindex (finCongr h) (finCongr h) :=
+  (rfl)
+
+/-- The entries of the companion matrix, in terms of the characteristic polynomial. -/
+@[simp]
+theorem charpolyCompanion_apply (Z : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
+    Z.charpolyCompanion i j =
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -Z.charpoly.coeff i else 0 := by
+  simp [charpolyCompanion, charpoly_natDegree_eq_dim]
+
+/-- `Matrix.charpolyCompanion` depends only on the characteristic polynomial. -/
+theorem charpolyCompanion_congr {Z W : Matrix (Fin n) (Fin n) R} (h : Z.charpoly = W.charpoly) :
+    Z.charpolyCompanion = W.charpolyCompanion :=
+  reindex_companion_eq (by simp [charpoly_natDegree_eq_dim])
+    (by simp [charpoly_natDegree_eq_dim]) h
+
+/-- `Matrix.charpolyCompanion` has the characteristic polynomial of the original matrix. -/
+@[simp]
+theorem charpoly_charpolyCompanion (Z : Matrix (Fin n) (Fin n) R) :
+    Z.charpolyCompanion.charpoly = Z.charpoly :=
+  (charpoly_reindex _ _).trans (charpoly_companion Z.charpoly_monic)
+
+/-- The powers of a characteristic root of `Z` form a left eigenvector of
+`Matrix.charpolyCompanion Z`. -/
+theorem vecMul_charpolyCompanion_of_isRoot {Z : Matrix (Fin n) (Fin n) R} {z : R}
+    (hz : Z.charpoly.IsRoot z) :
+    (fun i : Fin n ↦ z ^ (i : ℕ)) ᵥ* Z.charpolyCompanion = z • fun i : Fin n ↦ z ^ (i : ℕ) := by
+  have hn : Z.charpoly.natDegree = n := by simp [charpoly_natDegree_eq_dim]
+  have h := congrArg (· ∘ (finCongr hn).symm) (vecMul_companion_of_isRoot Z.charpoly_monic hz)
+  simpa only [charpolyCompanion_def Z hn, reindex_apply, submatrix_vecMul_equiv, Function.comp_def,
+    Equiv.symm_symm, finCongr_symm, finCongr_apply, Fin.val_cast, Pi.smul_def] using h
+
+end CharpolyCompanion
 
 variable {K : Type*} [Field K] {n : Type*} [Fintype n] [DecidableEq n]
 
