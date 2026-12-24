@@ -191,19 +191,11 @@ theorem HasColocalWeakMFDeriv.ae_eq_on_eq [SecondCountableTopology N]
     ext w
     have hw := congrArg (fun A : TangentSpace I x →L[ℝ] E' ↦ A w) h
     simp only [ContinuousLinearMap.comp_apply] at hw ⊢
-    -- Move to general points `u x = a` and `v x = b`, so that `a = b` can be substituted.
-    generalize Du x w = ξ at hw ⊢
-    generalize Dv x w = η at hw ⊢
-    revert ξ η
-    revert hxL
-    generalize u x = a at huv ⊢
-    generalize v x = b at huv ⊢
-    subst huv
-    intro hxL ξ η hw
-    have hΦa : mvfderiv J Φ a = mvfderiv J (extChartAt J c) a := (hΦe a hxL).mvfderiv_eq
-    rw [hΦa] at hw
-    exact (tangentSpaceCast_self ξ).trans
-      ((isInvertible_mvfderiv_extChartAt (hLs c hxL)).injective hw)
+    -- Move the equation to the base point `v x`, where `Φ` agrees with the chart at `c`.
+    have hvL : v x ∈ L c := huv ▸ hxL
+    have hΦv : mvfderiv J Φ (v x) = mvfderiv J (extChartAt J c) (v x) := (hΦe _ hvL).mvfderiv_eq
+    rw [apply_eq_of_tangentSpaceCast (fun y ↦ mvfderiv J Φ y) huv rfl, hΦv] at hw
+    exact (isInvertible_mvfderiv_extChartAt (hLs c hvL)).injective hw
   filter_upwards [(eventually_countable_ball hs).2 hae] with x hx
   obtain ⟨c, hc, hxc⟩ := hsL (u x)
   exact hx c hc hxc
@@ -213,7 +205,8 @@ omit [I.Boundaryless] in
 theorem HasColocalWeakMFDeriv.ae_eq [SecondCountableTopology N]
     (h : HasColocalWeakMFDeriv I J u Du) (h' : HasColocalWeakMFDeriv I J u Du') :
     ∀ᶠ x in Manifold.ae I M, Du x = Du' x :=
-  (h.ae_eq_on_eq h').mono fun _ hx ↦ ContinuousLinearMap.ext fun w ↦ congr($(hx rfl) w)
+  (h.ae_eq_on_eq h').mono fun x hx ↦ ContinuousLinearMap.ext fun w ↦
+    (tangentSpaceCast_self (Du x w)).symm.trans (DFunLike.congr_fun (hx rfl) w)
 
 /-! ### Chart measurability and local integrability -/
 
@@ -334,10 +327,7 @@ theorem HasColocalWeakMFDeriv.congr_ae (h : HasColocalWeakMFDeriv I J u Du)
     ((h.2.2 φ hφ hφc).congr_ae (hae.fun_comp φ)).congr_ae_deriv
       (hae.mono fun x hx ↦ ContinuousLinearMap.ext fun w ↦ ?_)⟩
   simp only [ContinuousLinearMap.comp_apply]
-  generalize Du x w = ξ
-  revert ξ
-  rw [hx]
-  exact fun ξ ↦ (congrArg _ (tangentSpaceCast_self ξ)).symm
+  exact apply_eq_of_tangentSpaceCast (fun y ↦ mvfderiv J φ y) hx rfl
 
 /-! ### Existence -/
 
@@ -397,18 +387,6 @@ theorem isColocallyWeaklyDifferentiable_iff_exists_hasColocalWeakMFDeriv
   ⟨fun hu ↦ hu.exists_hasColocalWeakMFDeriv, fun ⟨_, h⟩ ↦ h.isColocallyWeaklyDifferentiable⟩
 
 /-! ### Agreement with the weak differential of a continuous map -/
-
-omit [MeasureSpace E] [MeasurableSpace N] [FiniteDimensional ℝ E] [BorelSpace E]
-  [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless] [IsManifold I 1 M]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [IsManifold J 1 N] [T2Space N] [BorelSpace N] in
-/-- For a real function `φ`, composition with `mfderiv` is composition with `mvfderiv`, the tangent
-spaces of `ℝ` being identified with `ℝ`. -/
-private theorem mfderiv_comp_eq_mvfderiv_comp (φ : N → ℝ) {x : M} {y : N}
-    (A : TangentSpace I x →L[ℝ] TangentSpace J y) :
-    (mfderiv J 𝓘(ℝ, ℝ) φ y).comp A = (mvfderiv J φ y).comp A :=
-  ContinuousLinearMap.ext fun w ↦
-    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply φ y (A w)).trans
-      (NormedSpace.fromTangentSpace_apply (𝕜 := ℝ) (E := ℝ) (φ y) _)).symm
 
 omit [FiniteDimensional ℝ E'] [T2Space N] in
 /-- **The weak differential of a continuous map is a colocal weak differential.** -/
