@@ -155,8 +155,8 @@ theorem cliffordRestriction_quadraticTwoForm_apply_self
 include hQ in
 variable {ρ} in
 /-- **Schur's lemma for the positive half-spinors.** If `W⁺` has complex dimension two, an
-endomorphism of `W⁺` commuting with the Clifford action `C(iα)` of every two-form is a homothety:
-the operators `C(i q(ψ)) = ψψ* - (‖ψ‖² / 2) Id` force every `ψ` to be an eigenvector. -/
+endomorphism of `W⁺` commuting with the Clifford action `C(iα)` of every two-form is a
+homothety. -/
 theorem exists_eq_smul_one_of_forall_commute_cliffordRestriction
     (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -164,6 +164,7 @@ theorem exists_eq_smul_one_of_forall_commute_cliffordRestriction
     (hT : ∀ x, Commute T (cliffordRestriction o ρ x : Module.End ℂ (positiveHalfSpinors o ρ))) :
     ∃ c : ℂ, T = c • 1 := by
   have hkl : 2 + 2 = finrank ℝ V := (Fact.out : finrank ℝ V = 4).symm
+  -- The operators `C(i q(ψ)) = ψψ* - (‖ψ‖² / 2) Id` force every `ψ` to be an eigenvector of `T`.
   refine LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent fun ψ hlin ↦ ?_
   -- `T` commutes with `C(i q(ψ)) = Q₀(ψ)`, and `Q₀(ψ) ψ = (‖ψ‖² / 2) ψ`, so
   -- `⟪ψ, T ψ⟫ ψ = ‖ψ‖² T ψ`.

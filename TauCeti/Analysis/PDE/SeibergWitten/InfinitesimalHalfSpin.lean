@@ -24,9 +24,10 @@ let `e : spinᶜ(4) ≃ o(4) × u(1)` be the differential at the identity of `[s
 (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`), the isomorphism
 through which the `Spinᶜ` connection form of a metric connection and a determinant connection is
 defined (`TauCeti.SpinCStructure.connectionForm`). This file computes the action of the spin Lie
-algebra on the half-spinors: an element `ξ ∈ o(4)`, with infinitesimal rotation `A` of `V`
-(`OrthonormalBasis.orthogonalLieAlgebraEnd`), acts on `S^ε` through `e⁻¹(ξ, 0)` by the Clifford
-action of the spin lift of `A`,
+algebra on the half-spinors: when the positive half-spinors `W⁺` have complex dimension two, an
+element `ξ ∈ o(4)`, with infinitesimal rotation `A` of `V`
+(`OrthonormalBasis.orthogonalLieAlgebraEnd`), acts on `S^ε`, for every `ε`, through `e⁻¹(ξ, 0)`
+by the Clifford action of the spin lift of `A`,
 
 `e⁻¹(ξ, 0) ψ = ¼ ∑ₖ c(bₖ) c(A bₖ) ψ`
 
@@ -54,8 +55,8 @@ differential is the second component of `e` and so vanishes on `e⁻¹(ξ, 0)`. 
 * `Orientation.HalfSpinModel.fundamentalLinearMap_cliffordMul`: the infinitesimal Clifford
   equivariance of the model half-spinors.
 * `Orientation.HalfSpinModel.`
-  `fundamentalLinearMap_realToOrthogonalProdDetGroupLieAlgebraEquiv_symm_prod_zero`: `e⁻¹(ξ, 0)`
-  acts on the model half-spinors by `¼ ∑ₖ c(bₖ) c(A bₖ)`.
+  `fundamentalLinearMap_realToOrthogonalProdDetGroupLieAlgebraEquiv_symm_prod_zero`: when `W⁺`
+  has complex dimension two, `e⁻¹(ξ, 0)` acts on the model half-spinors by `¼ ∑ₖ c(bₖ) c(A bₖ)`.
 
 ## References
 
@@ -100,54 +101,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 half-spinors `S⁺` are built. -/
 local notation "SPos" => Module.End.eigenspace (ρ (chirality Q o)) 1
 
-omit [Fact (finrank ℝ V = 4)] in
-private theorem repr_toVector_smul (g : SpinC) (v : VectorModel hQ b) :
-    b.repr (VectorModel.toVector (g • v)) =
-      (rot g : E4 →L[ℝ] E4) (b.repr (VectorModel.toVector v)) := by
-  rw [VectorModel.toVector_smul, ← b.repr.symm_apply_apply (VectorModel.toVector v),
-    vectorRepresentation_apply_repr_symm, LinearIsometryEquiv.apply_symm_apply,
-    LinearIsometryEquiv.apply_symm_apply]
-
-/-- `Spinᶜ(4)` acts smoothly on the model vectors, through its rotation part. -/
-private local instance : ContMDiffSMul IC 𝓘(ℝ, VectorModel hQ b) 1 SpinC (VectorModel hQ b) where
-  contMDiff_smul := by
-    let L : VectorModel hQ b ≃L[ℝ] E4 :=
-      ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
-    have hrot : ContMDiff IC 𝓘(ℝ, E4 →L[ℝ] E4) 1 fun g : SpinC ↦ (rot g : E4 →L[ℝ] E4) :=
-      (Unitary.contMDiff_val.comp
-        (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
-          hpos)).of_le (by simp)
-    have h := (L.symm : E4 →L[ℝ] VectorModel hQ b).contMDiff.comp
-      ((hrot.comp contMDiff_fst).clm_apply ((L : VectorModel hQ b →L[ℝ] E4).contMDiff.comp
-        contMDiff_snd))
-    refine h.congr fun p ↦ ?_
-    apply L.injective
-    simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.apply_symm_apply]
-    exact repr_toVector_smul p.1 p.2
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- An element `ξ` of `spinᶜ(4)` acts on the model vectors by the infinitesimal rotation of the
-first component of `e(ξ) ∈ o(4) × u(1)`, read through the orthonormal basis `b`. -/
-private theorem repr_toVector_fundamentalLinearMap (ξ : GroupLieAlgebra IC SpinC)
-    (v : VectorModel hQ b) :
-    b.repr (VectorModel.toVector (fundamentalLinearMap IC SpinC (VectorModel hQ b) ξ v)) =
-      (Unitary.lieAlgebraEquiv (E4 →L[ℝ] E4) (eO ξ).1 : E4 →L[ℝ] E4)
-        (b.repr (VectorModel.toVector v)) := by
-  let L : VectorModel hQ b →L[ℝ] E4 :=
-    ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).toContinuousLinearEquiv
-  have hrot : MDifferentiableAt IC IO (rot : SpinC → EuclideanOrthogonal) 1 :=
-    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange 4
-      hpos).mdifferentiableAt (by simp)
-  have h := MonoidHom.map_fundamentalLinearMap_groupLieAlgebraMap rot hrot L
-    (fun g v ↦ by
-      simp only [L, ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
-        LinearIsometryEquiv.trans_apply, repr_toVector_smul]
-      rfl) ξ v
-  rw [groupLieAlgebraMap_realCliffordSpecialOrthogonalToOrthogonal_comp,
-    fundamentalLinearMap_unitary_apply] at h
-  exact h
-
 /-- **The infinitesimal Clifford equivariance of the model half-spinors.** An element `ξ` of
 `spinᶜ(4)` acts on Clifford products by the Leibniz rule
 `ξ (c(v) ψ) = c(A v) ψ + c(v) (ξ ψ)`, where `A` is the infinitesimal rotation of `V` given by the
@@ -161,25 +114,8 @@ theorem fundamentalLinearMap_cliffordMul (hε : ε' = -ε) (ξ : GroupLieAlgebra
   have h := ContinuousLinearMap.fundamentalLinearMap_apply_apply_eq_add
     (cliffordMulL o hQ b ρ hρ hε) (cliffordMulL_smul_smul hε) ξ
     ((VectorModel.toVector (hQ := hQ) (b := b)).symm v) ψ
-  have hv : VectorModel.toVector
-      (fundamentalLinearMap IC SpinC (VectorModel hQ b) ξ (VectorModel.toVector.symm v)) =
-        b.orthogonalLieAlgebraEnd (eO ξ).1 v := by
-    apply b.repr.injective
-    rw [repr_toVector_fundamentalLinearMap, LinearIsometryEquiv.apply_symm_apply]
-    exact ((congrArg b.repr (b.orthogonalLieAlgebraEnd_apply _ v)).trans
-      (b.repr.apply_symm_apply _)).symm
-  rwa [cliffordMulL_apply_apply, cliffordMulL_apply_apply, cliffordMulL_apply_apply, hv,
-    LinearIsometryEquiv.apply_symm_apply] at h
-
-/-- The determinant character `Spinᶜ(4) → U(1)` is differentiable at the identity. -/
-private theorem mdifferentiableAt_det :
-    MDifferentiableAt IC (𝓡 1) (spinCGroup.det (realCliffordForm 4 0) hpos) 1 := by
-  have h : (spinCGroup.det (realCliffordForm 4 0) hpos : SpinC → Circle) =
-      Prod.snd ∘ realToOrthogonalProdDetSmooth 4 hpos :=
-    funext fun g ↦ (congrArg Prod.snd (realToOrthogonalProdDetSmooth_apply 4 hpos g)).symm
-  rw [h]
-  exact (contMDiff_snd.comp
-    (realToOrthogonalProdDetSmooth 4 hpos).contMDiff_toFun).mdifferentiableAt (by simp)
+  rwa [cliffordMulL_apply_apply, cliffordMulL_apply_apply, cliffordMulL_apply_apply,
+    VectorModel.toVector_fundamentalLinearMap, LinearIsometryEquiv.apply_symm_apply] at h
 
 /-- **Jacobi's formula for the half-spin representation.** The infinitesimal action on `W⁺` of an
 element `X` of `spinᶜ(4)` whose determinant component in `o(4) × u(1)` vanishes is trace free: the
@@ -213,8 +149,13 @@ private theorem trace_mvfderiv_realSpinCHalfSpinSmoothHom
   have hd : mfderiv IC (𝓡 1) (spinCGroup.det (realCliffordForm 4 0) hpos) 1 X = 0 := by
     have h := congrArg (fun L ↦ L X) (groupLieAlgebraMap_det 4 hpos)
     simp only [MonoidHom.groupLieAlgebraMap_apply] at h
+    -- `h` reads the determinant component as `(ContinuousLinearMap.snd ∘L e) X`, where `snd` acts
+    -- on the product of the model spaces rather than on the Lie algebra of the product group;
+    -- `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.coe_snd'` do not rewrite across
+    -- this type wrapper, so it is identified with `(e X).2` by unfolding.
     exact h.trans hX
-  rw [hcomp, mvfderiv_comp_apply 1 hcoe mdifferentiableAt_det X, hd, map_zero,
+  rw [hcomp, mvfderiv_comp_apply 1 hcoe ((contMDiff_realDet 4 hpos).mdifferentiableAt (by simp)) X,
+    hd, map_zero,
     ContinuousLinearMap.coe_restrictScalars', TauCeti.traceCLM_apply] at h₁
   exact h₁.symm
 
@@ -379,10 +320,7 @@ private theorem coe_apply_restrict_bivectorExterior (ξ : GroupLieAlgebra IO Euc
     (z : ⋀[ℝ]^2 V) (φ : SPos) :
     (T ⟨ρ (bivectorExterior Q z) φ, mapsTo_bivectorExterior o ρ z φ φ.property⟩ : W) =
       ρ (bivectorExterior Q z) (T φ) := by
-  have hz : z ∈ Submodule.span ℝ (Set.range (exteriorPower.ιMulti ℝ 2 (M := V))) := by
-    rw [exteriorPower.ιMulti_span]
-    trivial
-  induction hz using Submodule.span_induction generalizing φ with
+  induction exteriorPower.mem_span_ιMulti z using Submodule.span_induction generalizing φ with
   | mem z hz =>
     -- On `a ∧ c`, the Clifford action is `(c(a) c(c) - c(c) c(a)) / 2`.
     obtain ⟨v, rfl⟩ := hz
@@ -437,7 +375,8 @@ private theorem defect_eq_zero_of_eq_one (h₂ : finrank ℂ (positiveHalfSpinor
       (ρ (bivectorExterior Q x)).restrict (mapsTo_bivectorExterior o ρ x)
   have hT (ψ : o.HalfSpinModel hQ b ρ hρ 1) : (T (toEigenspace ψ) : W) = defect ξ ψ := by
     rw [defect_def, toEigenspace_fundamentalLinearMap, spinLift_eq_bivectorExterior hQ]
-    rfl
+    simp only [T, x, LinearMap.sub_apply, Submodule.coe_sub, ContinuousLinearMap.coe_coe,
+      LinearMap.restrict_apply]
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_forall_commute hQ hρ h₂ T fun z hz ↦
     LinearMap.ext fun φ ↦ Subtype.ext (coe_apply_restrict_bivectorExterior ξ hT z φ)
   have htrace : LinearMap.trace ℂ _ T = 0 := by
@@ -490,9 +429,10 @@ private theorem defect_eq_zero (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 
 
 /-- **The infinitesimal half-spin representation.** Let `ξ ∈ o(4)`, with infinitesimal rotation
 `A` of `V` read through the orthonormal basis `b` (`OrthonormalBasis.orthogonalLieAlgebraEnd`).
-The element `e⁻¹(ξ, 0)` of `spinᶜ(4)`, the lift of `ξ` through the isomorphism
-`e : spinᶜ(4) ≃ o(4) × u(1)` with no determinant component, acts on every model half-spinor
-space `S^ε` by the Clifford action of the spin lift of `A`:
+When the positive half-spinors `W⁺` have complex dimension two, the element `e⁻¹(ξ, 0)` of
+`spinᶜ(4)`, the lift of `ξ` through the isomorphism `e : spinᶜ(4) ≃ o(4) × u(1)` with no
+determinant component, acts on the model half-spinor space `S^ε`, for every `ε`, by the Clifford
+action of the spin lift of `A`:
 
 `e⁻¹(ξ, 0) ψ = ¼ ∑ₖ c(bₖ) c(A bₖ) ψ`.
 
