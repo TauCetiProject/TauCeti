@@ -102,6 +102,8 @@ Borel measurable structure on the scalar field.
   standard basis vectors has norm `√2`.
 * `EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff`: a vector is orthogonal to the constant
   vector `1` exactly when its coordinates sum to zero.
+* `EuclideanSpace.vanishingOn`: the subspace of the vectors whose coordinates in a given set
+  vanish; for a finset `s` it has dimension `card ι - #s` (`EuclideanSpace.finrank_vanishingOn`).
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
@@ -451,6 +453,58 @@ to zero. -/
 theorem mem_orthogonal_singleton_toLp_one_iff [RCLike 𝕜] {x : EuclideanSpace 𝕜 ι} :
     x ∈ (𝕜 ∙ WithLp.toLp 2 (1 : ι → 𝕜))ᗮ ↔ ∑ i, x i = 0 := by
   simp [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_eq_star_dotProduct, dotProduct]
+
+omit [Fintype ι] in
+variable (𝕜) in
+/-- The subspace of the vectors of `EuclideanSpace 𝕜 ι` whose coordinates in `s` vanish:
+Mathlib's `Submodule.pi s ⊥`, read in Euclidean space. -/
+def vanishingOn [RCLike 𝕜] (s : Set ι) : Submodule 𝕜 (EuclideanSpace 𝕜 ι) :=
+  (Submodule.pi s fun _ ↦ ⊥).comap (WithLp.linearEquiv 2 𝕜 (ι → 𝕜)).toLinearMap
+
+omit [Fintype ι] in
+@[simp]
+theorem mem_vanishingOn [RCLike 𝕜] {s : Set ι} {x : EuclideanSpace 𝕜 ι} :
+    x ∈ vanishingOn 𝕜 s ↔ ∀ i ∈ s, x i = 0 := by simp [vanishingOn, Submodule.mem_pi]
+
+omit [Fintype ι] in
+/-- Vectors vanishing on a set of coordinates vanish on its subsets. -/
+theorem vanishingOn_anti [RCLike 𝕜] : Antitone (vanishingOn 𝕜 : Set ι → Submodule 𝕜 _) :=
+  fun _ _ hst _ hx ↦ mem_vanishingOn.2 fun i hi ↦ mem_vanishingOn.1 hx i (hst hi)
+
+omit [Fintype ι] in
+/-- Every vector vanishes on the empty set of coordinates. -/
+@[simp] theorem vanishingOn_empty [RCLike 𝕜] : vanishingOn 𝕜 (∅ : Set ι) = ⊤ := by ext; simp
+
+omit [Fintype ι] in
+/-- A vector vanishes on `s ∪ t` exactly when it vanishes on `s` and on `t`. -/
+theorem vanishingOn_union [RCLike 𝕜] (s t : Set ι) :
+    vanishingOn 𝕜 (s ∪ t) = vanishingOn 𝕜 s ⊓ vanishingOn 𝕜 t := by ext; simp [or_imp, forall_and]
+
+/-- The orthogonal complement of the vectors vanishing on `s` is `vanishingOn 𝕜 sᶜ`. -/
+theorem orthogonal_vanishingOn [RCLike 𝕜] (s : Set ι) : (vanishingOn 𝕜 s)ᗮ = vanishingOn 𝕜 sᶜ := by
+  classical
+  ext x
+  simp only [Submodule.mem_orthogonal, mem_vanishingOn, Set.mem_compl_iff]
+  refine ⟨fun h i hi ↦ ?_, fun h y hy ↦ ?_⟩
+  · simpa [inner_single_left] using h (single i 1) fun j hj ↦ by simp [ne_of_mem_of_not_mem hj hi]
+  · rw [PiLp.inner_apply]
+    exact Finset.sum_eq_zero fun i _ ↦ by by_cases hi : i ∈ s <;> simp [*]
+
+/-- The vectors of `EuclideanSpace 𝕜 ι` vanishing on a finset `s` of coordinates form a subspace
+of dimension `card ι - #s`. -/
+theorem finrank_vanishingOn [RCLike 𝕜] (s : Finset ι) :
+    Module.finrank 𝕜 (vanishingOn 𝕜 (s : Set ι)) = Fintype.card ι - s.card := by
+  classical
+  -- The vectors vanishing on `s` are the kernel of the surjective restriction to `s`.
+  let f : EuclideanSpace 𝕜 ι →ₗ[𝕜] (s → 𝕜) :=
+    LinearMap.pi fun i ↦ (proj (i : ι) : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).toLinearMap
+  have hker : LinearMap.ker f = vanishingOn 𝕜 (s : Set ι) := by ext x; simp [f, funext_iff]
+  have hrange : LinearMap.range f = ⊤ := LinearMap.range_eq_top.2 fun a ↦
+    ⟨WithLp.toLp 2 fun j ↦ if h : j ∈ s then a ⟨j, h⟩ else 0, by ext i; simp [f]⟩
+  have := LinearMap.finrank_range_add_finrank_ker f
+  rw [hker, hrange, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe,
+    finrank_euclideanSpace] at this
+  omega
 
 section take
 
