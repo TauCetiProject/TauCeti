@@ -46,12 +46,9 @@ variable {G} {s : Set V}
 noncomputable def lineGraphInduceIso (h : G.support ⊆ s) :
     (G.induce s).lineGraph ≃g G.lineGraph := by
   refine RelIso.ofSurjective (Copy.induce G s).toLineGraphEmbedding ?_
-  rintro ⟨⟨u, v⟩, huv⟩
-  have ha := G.mem_edgeSet.mp huv
-  let x : s := ⟨u, h ha.mem_support_left⟩
-  let y : s := ⟨v, h ha.mem_support_right⟩
-  refine ⟨⟨s(x, y), (G.induce s).mem_edgeSet.mpr (induce_adj.mpr ha)⟩, ?_⟩
-  rfl
+  have he := congrArg SimpleGraph.edgeSet (spanningCoe_induce_eq_self.mpr h)
+  rw [spanningCoe, edgeSet_map, Set.image_eq_iff_surjOn_mapsTo] at he
+  exact he.2.restrict_surjective_iff.mpr he.1
 
 /-- The isomorphism forgetting isolated vertices sends edges along the vertex inclusion. -/
 @[simp]
