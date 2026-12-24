@@ -30,14 +30,17 @@ theorem IsPrimitiveRoot.isTotallyComplex {E : Type*} [Field E] [NumberField E] {
     (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : IsTotallyComplex E :=
   nrRealPlaces_eq_zero_iff.1 (hζ.nrRealPlaces_eq_zero_of_two_lt hn)
 
-/-- For `n > 1`, a number field containing a primitive `n`-th root of unity is totally complex if
-some field of characteristic zero, for instance a subfield, has no primitive `n`-th root of unity:
-then `n ≠ 2`, because `-1` is a primitive square root of unity. -/
+/-- A number field containing a primitive `n`-th root of unity is totally complex if some field of
+characteristic zero, for instance a subfield, has no primitive `n`-th root of unity: then `n > 2`,
+because `0`, `1` and `-1` are primitive `n`-th roots of unity for `n = 0`, `1` and `2`. -/
 theorem IsPrimitiveRoot.isTotallyComplex_of_not_exists_isPrimitiveRoot {F E : Type*} [Field F]
-    [CharZero F] [Field E] [NumberField E] {n : ℕ} {ζ : E} (hζ : IsPrimitiveRoot ζ n) (hn : 1 < n)
-    (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) : IsTotallyComplex E :=
-  hζ.isTotallyComplex <|
-    lt_of_le_of_ne hn (TauCeti.ne_two_of_not_exists_isPrimitiveRoot two_ne_zero hF).symm
+    [CharZero F] [Field E] [NumberField E] {n : ℕ} {ζ : E} (hζ : IsPrimitiveRoot ζ n)
+    (hF : ¬ ∃ x : F, IsPrimitiveRoot x n) : IsTotallyComplex E := by
+  refine hζ.isTotallyComplex ?_
+  have h0 : n ≠ 0 := fun h ↦ hF ⟨0, h ▸ IsPrimitiveRoot.zero⟩
+  have h1 : n ≠ 1 := fun h ↦ hF ⟨1, h ▸ IsPrimitiveRoot.one⟩
+  have h2 := TauCeti.ne_two_of_not_exists_isPrimitiveRoot two_ne_zero hF
+  omega
 
 /-- If `ζ` is a primitive `n`-th root of unity with `n > 2` in a number field `E`, its
 number of infinite places is `(φ(n) / 2) * [E : ℚ(ζ)]`. -/

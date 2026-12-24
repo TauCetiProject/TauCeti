@@ -62,9 +62,10 @@ primitive `n`-th root of unity is conjugate over `F` to its inverse.
   character of any normal extension of `K` containing a primitive `n`-th root of unity is
   surjective.
 * `IsPrimitiveRoot.nontrivial_aut_of_not_exists_isPrimitiveRoot`: a Galois extension that acquires
-  a primitive `n`-th root of unity has a nontrivial Galois group;
-  `IsPrimitiveRoot.nontrivial_aut_iff_not_exists_isPrimitiveRoot` is the equivalence for `n`-th
-  cyclotomic extensions.
+  a primitive `n`-th root of unity has a nontrivial Galois group.
+* `IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot`: an `n`-th cyclotomic
+  extension has a nontrivial Galois group exactly when the base has no primitive `n`-th root of
+  unity.
 * `IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`: for an `n`-th cyclotomic extension whose base has
   no primitive `n`-th root of unity, with `(ZMod n)ˣ` cyclic, the cyclotomic character is its own
   inverse exactly when the extension is quadratic.
@@ -398,11 +399,21 @@ theorem nontrivial_aut_of_not_exists_isPrimitiveRoot [IsGalois F E] (hζ : IsPri
     rw [Subsingleton.elim σ 1, AlgEquiv.one_apply]
   exact ⟨x, .of_map_of_injective (hx ▸ hζ) (algebraMap F E).injective⟩
 
+variable (n F E) in
 /-- An `n`-th cyclotomic extension has a nontrivial Galois group exactly when the base has no
 primitive `n`-th root of unity. -/
-theorem nontrivial_aut_iff_not_exists_isPrimitiveRoot [NeZero n] [IsCyclotomicExtension {n} F E]
-    (hζ : IsPrimitiveRoot ζ n) : Nontrivial Gal(E/F) ↔ ¬ ∃ x : F, IsPrimitiveRoot x n := by
+theorem _root_.IsCyclotomicExtension.nontrivial_aut_iff_not_exists_isPrimitiveRoot
+    [IsCyclotomicExtension {n} F E] : Nontrivial Gal(E/F) ↔ ¬ ∃ x : F, IsPrimitiveRoot x n := by
   have : IsGalois F E := IsCyclotomicExtension.isGalois {n} F E
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- a `0`-th cyclotomic extension is trivial, and `0` is a primitive `0`-th root of unity
+    refine iff_of_false (not_nontrivial_iff_subsingleton.2 ⟨fun f g ↦ AlgEquiv.ext fun x ↦ ?_⟩)
+      (not_not_intro ⟨0, .zero⟩)
+    obtain ⟨y, rfl⟩ : x ∈ (⊥ : Subalgebra F E) := by
+      simpa using IsCyclotomicExtension.adjoin_roots (S := {0}) (A := F) x
+    exact (f.commutes y).trans (g.commutes y).symm
+  have : NeZero n := ⟨hn⟩
+  have hζ := IsCyclotomicExtension.zeta_spec n F E
   refine ⟨fun h ⟨x, hx⟩ ↦ not_subsingleton Gal(E/F) ?_,
     hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot⟩
   obtain ⟨i, -, hi⟩ := (hx.map_of_injective (algebraMap F E).injective).eq_pow_of_pow_eq_one
