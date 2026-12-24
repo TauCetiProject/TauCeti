@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.NumberTheory.Primorial
 public import TauCeti.NumberTheory.Bernoulli.Basic
 public import TauCeti.RingTheory.PowerSeries.CharacteristicSeries
+import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.NumberTheory.Chebyshev
 
 /-!
@@ -48,6 +49,8 @@ polylogarithms.
   `∑_{j ≤ n} C(n, j) 2ʲ Bⱼ = 2ⁿ Bₙ(1/2)`.
 * `Polynomial.bernoulli_two`: `B₂ = X² - X + 1/6`.
 * `Polynomial.natDegree_bernoulli`: `Bₙ` has degree `n`.
+* `Polynomial.exists_comp_X_add_C_sub_eq_X_pow`: a rescaled Bernoulli polynomial is an
+  antidifference for `X ^ m` with any nonzero step in a field of characteristic zero.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
@@ -126,6 +129,30 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
     (bernoulli n).comp (1 + p) = (bernoulli n).comp p + n • p ^ (n - 1) := by
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
+
+/-- For a nonzero step `w` in a field of characteristic zero, `X ^ m` is the difference
+`P.comp (X + C w) - P` for a rescaled Bernoulli polynomial `P` of degree at most `m + 1`. -/
+theorem exists_comp_X_add_C_sub_eq_X_pow {K : Type*} [Field K] [CharZero K] {w : K}
+    (hw : w ≠ 0) (m : ℕ) : ∃ P : K[X], P.natDegree ≤ m + 1 ∧
+      P.comp (X + C w) - P = X ^ m := by
+  let B : K[X] := (bernoulli (m + 1)).map (algebraMap ℚ K)
+  let P : K[X] := C (w ^ m / (m + 1)) * B.comp (C w⁻¹ * X)
+  have hB : B.natDegree ≤ m + 1 := natDegree_map_le.trans (natDegree_bernoulli _).le
+  have hBt (t : K) : B.eval (1 + t) = B.eval t + (m + 1) * t ^ m := by
+    have h := congrArg (fun p : ℚ[X] ↦ (p.map (algebraMap ℚ K)).eval t)
+      (bernoulli_comp_one_add_X (m + 1))
+    simpa [B, map_comp, eval_comp] using h
+  refine ⟨P, ?_, Polynomial.funext fun z ↦ ?_⟩
+  · calc P.natDegree ≤ (B.comp (C w⁻¹ * X)).natDegree := natDegree_C_mul_le _ _
+      _ ≤ B.natDegree * (C w⁻¹ * X).natDegree := natDegree_comp_le
+      _ = B.natDegree := by rw [natDegree_C_mul_X _ (inv_ne_zero hw), mul_one]
+      _ ≤ m + 1 := hB
+  · have hz : w⁻¹ * (z + w) = 1 + w⁻¹ * z := by field_simp; ring
+    simp only [eval_sub, eval_comp, eval_add, eval_C, eval_X, eval_pow,
+      P, eval_mul, hz, hBt, mul_pow, inv_pow]
+    have hm : (m : K) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero m
+    field_simp
+    ring
 
 end Polynomial
 
