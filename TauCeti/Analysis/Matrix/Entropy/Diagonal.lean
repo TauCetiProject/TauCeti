@@ -7,7 +7,6 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.Matrix.Entropy
-import TauCeti.Analysis.Matrix.Entropy.DataProcessing
 import TauCeti.InformationTheory.KullbackLeibler.Finite
 import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 
@@ -15,20 +14,18 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Kernel
 # The relative entropy of diagonal matrices
 
 This file identifies the relative entropy of diagonal matrices with the Kullback–Leibler divergence
-of finite measures, and compares the relative entropy of two positive semidefinite matrices with
-that of their diagonals.
+of finite measures.
 
 The diagonal of a density matrix is the distribution of the outcome of a measurement in the
-standard basis. The two results together bound the divergence of the outcome distributions of two
-states by the relative entropy of the states.
+standard basis. Together with `Matrix.PosSemidef.relativeEntropy_diagonal_diag_le`, the result
+bounds the divergence of the outcome distributions of two states by the relative entropy of the
+states.
 
 ## Main results
 
-* `Matrix.relativeEntropy_diagonal_measureReal`: for finite measures `μ` and `ν` on a finite type,
-  the relative entropy of the diagonal matrices of their point masses is `klDiv μ ν`, plus the
-  difference of the total masses.
-* `Matrix.PosSemidef.relativeEntropy_diagonal_diag_le`: for positive semidefinite complex matrices
-  `ρ` and `σ`, passing to the diagonals does not increase the relative entropy.
+* `MeasureTheory.Measure.relativeEntropy_diagonal_measureReal`: for finite measures `μ` and `ν` on
+  a finite type with measurable singletons, the relative entropy of the diagonal matrices of their
+  point masses is `klDiv μ ν`, plus the difference of the total masses.
 
 ## References
 
@@ -38,10 +35,10 @@ states by the relative entropy of the states.
 
 public section
 
-open MeasureTheory InformationTheory
+open InformationTheory Matrix
 open scoped ComplexOrder
 
-namespace Matrix
+namespace MeasureTheory.Measure
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
@@ -72,18 +69,4 @@ theorem relativeEntropy_diagonal_measureReal {𝕜 : Type*} [RCLike 𝕜] [Measu
     refine fun hk ↦ h (TauCeti.absolutelyContinuous_of_forall_singleton_eq_zero fun i hi ↦ ?_)
     simpa [measureReal_eq_zero_iff] using hk i (by simp [measureReal_def, hi]) i
 
-/-- **Measurement in the standard basis does not increase the relative entropy.** For positive
-semidefinite complex matrices `ρ` and `σ`, the relative entropy of the diagonal parts of `ρ` and
-`σ` is at most that of `ρ` and `σ`. Either side may be `⊤`. -/
-theorem PosSemidef.relativeEntropy_diagonal_diag_le {ρ σ : Matrix n n ℂ} (hρ : ρ.PosSemidef)
-    (hσ : σ.PosSemidef) :
-    relativeEntropy (diagonal ρ.diag) (diagonal σ.diag) ≤ relativeEntropy ρ σ := by
-  have hdiag (τ : Matrix n n ℂ) :
-      ∑ j, single j j 1 * τ * (single j j 1)ᴴ = diagonal τ.diag := by
-    simp only [conjTranspose_single, star_one, single_mul_mul_single, one_mul, mul_one]
-    exact sum_single_eq_diagonal τ.diag
-  rw [← hdiag ρ, ← hdiag σ]
-  exact hρ.relativeEntropy_sum_mul_mul_conjTranspose_le
-    (by simp [conjTranspose_single, sum_single_one]) hσ
-
-end Matrix
+end MeasureTheory.Measure
