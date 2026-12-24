@@ -50,8 +50,9 @@ theorem detWeight_standardComodule_top (n : ℕ) :
         (⊤ : Submodule k (Fin n → k)) = SplitTorus.weightCharacter fun _ ↦ 1 := by
   rw [detWeight_eq_prod ((Pi.basisFun k (Fin n)).map Submodule.topEquiv.symm)
     (x := fun i ↦ Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) fun i ↦ by
-      simpa using single_mem_weightSpace_diagonalTorus i]
-  exact prod_ofAdd_single_eq_weightCharacter n
+      simpa using single_mem_weightSpace_diagonalTorus i,
+    ← SplitTorus.prod_ofAdd_single_eq_weightCharacter]
+  exact Fintype.prod_equiv Equiv.ulift.symm _ _ fun _ ↦ rfl
 
 /-- The line of the first basis vector of the standard representation of `GL₂` has the determinant
 weight `(1, 0)`. -/
