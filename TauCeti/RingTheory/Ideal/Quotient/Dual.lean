@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.Dual.Annihilator
 
 /-!
 # Linear functionals vanishing on an ideal
@@ -15,7 +15,9 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 Let `A` be a commutative algebra over `R` and `J` an ideal of `A`. The `R`-linear functionals on
 `A` vanishing on `J` are the functionals on the quotient `A ⧸ J`. If this quotient is a
 projective `R`-module, as it is over a field, its functionals separate its elements, so the
-elements of `A` killed by all the functionals vanishing on `J` are exactly those of `J`.
+elements of `A` killed by all the functionals vanishing on `J` are exactly those of `J`. This is
+`Submodule.dualAnnihilator_dualCoannihilator_eq_of_projective_quotient` for `J` regarded as an
+`R`-submodule of `A`.
 
 Applied to the powers of `J`: a functional vanishing on `J ^ (n + 1)` is a distribution of order
 at most `n` supported at `J`, and `A ⧸ J ^ (n + 1)` is the algebra of jets of order `n`. If these
@@ -42,11 +44,12 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 ground ring exactly when every linear functional vanishing on the ideal kills it. -/
 theorem forall_dual_apply_eq_zero_iff_mem (J : Ideal A) [Module.Projective R (A ⧸ J)] {a : A} :
     (∀ φ : Module.Dual R A, (∀ x ∈ J, φ x = 0) → φ a = 0) ↔ a ∈ J := by
-  refine ⟨fun h ↦ ?_, fun ha φ hφ ↦ hφ a ha⟩
-  rw [← Ideal.Quotient.eq_zero_iff_mem, ← Module.forall_dual_apply_eq_zero_iff R]
-  refine fun ψ ↦ h (ψ ∘ₗ (Ideal.Quotient.mkₐ R J).toLinearMap) fun x hx ↦ ?_
-  rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem.2 hx, map_zero]
+  have : Module.Projective R (A ⧸ J.restrictScalars R) :=
+    .of_equiv (Submodule.Quotient.restrictScalarsEquiv R J).symm
+  rw [← Submodule.restrictScalars_mem R J,
+    ← (J.restrictScalars R).dualAnnihilator_dualCoannihilator_eq_of_projective_quotient]
+  simp only [Submodule.mem_dualCoannihilator, Submodule.mem_dualAnnihilator,
+    Submodule.restrictScalars_mem]
 
 /-- An element of an algebra is killed by every linear functional vanishing on some power of an
 ideal `J` exactly when it lies in every power of `J`, provided the algebras of jets
