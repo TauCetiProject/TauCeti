@@ -96,6 +96,22 @@ theorem modify_trans (h : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
   apply Iso.ext
   rw [WithRationalHom.fiberIso_hom, fiberMap_modifyIso_hom]
 
+/-- Transport by the generic fiber of a rational horizontal isomorphism recovers
+its target connection. -/
+@[simp] theorem modify_fiberIso {E F' : RationalDifferenceConnection σ}
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F') :
+    E.modify (WithRationalHom.fiberIso e) = F' := by
+  rw [modify]
+  conv_rhs => rw [← mk_bundle_connectionIso F']
+  apply congrArg (mk F'.bundle)
+  apply Iso.ext
+  apply (cancel_epi (WithRationalHom.fiberIso e).hom).mp
+  rw [Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc, Iso.trans_hom]
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackGenericIso_hom_hom,
+    WithRationalHom.fiberIso_hom]
+  exact WithRationalHom.comm e.hom
+
 /-- The comparison of modifications has the expected generic isomorphism. -/
 theorem fiberIso_modifyIso_symm_trans
     (h : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj H) :
