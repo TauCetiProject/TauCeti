@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.LinearAlgebra.FreeAlgebra.TotalDegree
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -41,6 +42,8 @@ in the letters `x_0, ..., x_{d-1}`, the sum over all permutations `σ` of `Fin d
   `x_{σ 0} ... x_{σ (d-1)}` in `multilinearPolynomial α` is `α(σ)`, so the multilinear polynomial
   is injective in `α` (`TauCeti.multilinearPolynomial_injective`,
   `TauCeti.multilinearPolynomial_eq_zero_iff`).
+* `TauCeti.totalDegree_multilinearPolynomial`: a nonzero multilinear polynomial in `d` letters has
+  total degree `d`.
 
 ## References
 
@@ -124,6 +127,20 @@ theorem multilinearPolynomial_injective :
 theorem multilinearPolynomial_eq_zero_iff {α : Perm (Fin d) → R} :
     multilinearPolynomial α = 0 ↔ α = 0 :=
   multilinearPolynomial_injective.eq_iff' multilinearPolynomial_zero
+
+/-- A nonzero multilinear polynomial in `d` letters has total degree `d`. -/
+theorem totalDegree_multilinearPolynomial {α : Perm (Fin d) → R} (hα : α ≠ 0) :
+    (multilinearPolynomial α).totalDegree = d := by
+  obtain ⟨σ, hσ⟩ := Function.ne_iff.mp hα
+  refine le_antisymm ?_ ?_
+  · rw [multilinearPolynomial_def]
+    refine totalDegree_finsetSum_le fun τ _ => ?_
+    by_cases hτ : α τ = 0
+    · simp [hτ]
+    · simpa [List.map_ofFn, Function.comp_def] using
+        (totalDegree_smul_prod_map_ι hτ (List.ofFn τ)).le
+  · rw [← basisFreeMonoid_repr_multilinearPolynomial α σ] at hσ
+    simpa using le_totalDegree hσ
 
 variable {A : Type*} [Semiring A] [Algebra R A]
 

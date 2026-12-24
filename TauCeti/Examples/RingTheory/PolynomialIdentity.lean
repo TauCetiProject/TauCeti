@@ -8,6 +8,7 @@ module
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Matrix.CharP
 import TauCeti.LinearAlgebra.FreeAlgebra.TotalDegree
+import TauCeti.RingTheory.PolynomialIdentity.Multilinearization
 import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 
 /-!
@@ -18,6 +19,9 @@ their signs can destroy an identity. The coefficient ring also matters. Doubling
 letter over the integers gives a polynomial of degree one that vanishes on `2 × 2` matrices
 over the field of two elements. Over that field the polynomial itself vanishes,
 whereas `x² - x` is a nonzero identity of the field.
+
+Multilinearization turns `x² - x` into the multilinear identity `y₀ y₁ + y₁ y₀` of the same
+degree, and it fixes the polynomials that are already multilinear.
 -/
 
 open Equiv FreeAlgebra TauCeti
@@ -69,3 +73,25 @@ example : (2 : ℕ) • (ι (ZMod 2) x * ι (ZMod 2) y) + ι (ZMod 2) z = ι (ZM
     ((2 : ℕ) • (ι (ZMod 2) x * ι (ZMod 2) y) + ι (ZMod 2) z).totalDegree = 1 := by
   rw [CharTwo.two_nsmul]
   simp
+
+-- Multilinearizing `x² - x` along the word `x x` gives `y₀ y₁ + y₁ y₀`.
+example : (multilinearPolynomial fun _ : Perm (Fin 2) => (1 : ZMod 2)).IsPolynomialIdentity
+    (ZMod 2) := by
+  have hf : (ι (ZMod 2) () ^ 2 - ι (ZMod 2) ()).IsPolynomialIdentity (ZMod 2) :=
+    isPolynomialIdentity_iff.mpr fun a => by
+      rw [map_sub, map_pow, lift_ι_apply, ZMod.pow_card, sub_self]
+  have hdeg : (ι (ZMod 2) () ^ 2 - ι (ZMod 2) ()).totalDegree ≤ 2 :=
+    (totalDegree_sub_le _ _).trans (by simp)
+  have hsq : ι (ZMod 2) () ^ 2 = basisFreeMonoid (ZMod 2) Unit (FreeMonoid.ofList [(), ()]) := by
+    simp [pow_two]
+  have hι : ι (ZMod 2) () = basisFreeMonoid (ZMod 2) Unit (FreeMonoid.ofList [()]) := by simp
+  convert hf.multilinearPolynomial_repr hdeg fun _ => () using 3 with π
+  rw [hsq, hι, map_sub, Module.Basis.repr_self, Module.Basis.repr_self]
+  simp [Function.comp_def]
+
+-- A multilinear polynomial, such as `x₀ x₁ - x₁ x₀`, is its own multilinearization.
+example (R : Type*) [CommRing R] (d : ℕ) (α : Perm (Fin d) → R) :
+    (multilinearPolynomial fun π : Perm (Fin d) => (basisFreeMonoid R (Fin d)).repr
+      (multilinearPolynomial α) (FreeMonoid.ofList (List.ofFn (id ∘ π)))) =
+      multilinearPolynomial α := by
+  simp only [Function.id_comp, basisFreeMonoid_repr_multilinearPolynomial]
