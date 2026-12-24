@@ -39,8 +39,9 @@ its diagonal entries (`Matrix.det_eq_prod_diag_of_forall_ne_zero_le`).
 For positivity, one term of the expansion is positive. If the knot `u` is inserted, a coarse
 B-spline positive at a site to the left of `u` has its left refined B-spline positive there with a
 positive weight, and one positive at a site to the right of `u` has its right refined B-spline
-positive there with a positive weight (at the site `u` itself, the left one when `u` lies strictly
-inside its knots and the right one otherwise). Choosing the left refined B-spline at the sites left
+positive there with a positive weight (at the site `u` itself, the left one when `u` lies to the
+left of the penultimate knot `t (i + k)` of the coarse B-spline `N_{i, k}`, and the right one
+otherwise). Choosing the left refined B-spline at the sites left
 of `u` and the right one at the sites right of `u` keeps the indices strictly increasing and the
 diagonal positive. Conversely, a vanishing diagonal entry `N_{ν r, k}(τ r) = 0` means that `τ r`
 lies at or to the right of the last knot of `N_{ν r, k}`, or at or to the left of its first knot and
@@ -224,8 +225,8 @@ private def MinorsPos (t : ℕ → ℝ) (k : ℕ) (τ : Fin p → ℝ) : Prop :=
     0 < (Matrix.of fun r j : Fin p ↦ bSpline t k (ν j) (τ r)).det
 
 /-- Inserting `u ∈ [t l, t (l + 1))`: if the B-spline `i` is positive at a point `x` to the left
-of `u`, or at `u` when `u` lies strictly inside its knots, then so is the refined B-spline `i`,
-and its weight in Boehm's formula is positive. -/
+of `u`, or at `u` when `u < t (i + k)` (equivalently `l < i + k`), then so is the refined
+B-spline `i`, and its weight in Boehm's formula is positive. -/
 private theorem boehm_left_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
     (hu : u ∈ Ico (t l) (t (l + 1))) {i : ℕ} {x : ℝ} (hx : 0 < bSpline t k i x)
     (hxu : x < u ∨ x = u ∧ l < i + k) :
@@ -255,7 +256,7 @@ private theorem boehm_left_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
     · rwa [insertKnot_of_le t u hil']
 
 /-- Inserting `u ∈ [t l, t (l + 1))`: if the B-spline `i` is positive at a point `x` to the right
-of `u`, or at `u` when `u` is not strictly inside its knots, then so is the refined B-spline
+of `u`, or at `u` when `t (i + k) ≤ u` (equivalently `i + k ≤ l`), then so is the refined B-spline
 `i + 1`, and its weight `1 - ω_{i+1}` in Boehm's formula is positive. -/
 private theorem boehm_right_pos (ht : Monotone t) {l : ℕ} {u : ℝ}
     (hu : u ∈ Ico (t l) (t (l + 1))) {i : ℕ} {x : ℝ} (hx : 0 < bSpline t k i x)
