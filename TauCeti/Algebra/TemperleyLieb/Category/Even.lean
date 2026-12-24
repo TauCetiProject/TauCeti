@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.Sign
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
-import TauCeti.CategoryTheory.Linear.FullSubcategoryLift
+import TauCeti.CategoryTheory.Linear.ObjectProperty
 import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
