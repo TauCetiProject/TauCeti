@@ -100,7 +100,7 @@ theorem _root_.IsLocalDiffeomorph.mfderiv_apply_eq_of_interior_eq {f : M → M�
   hσ₂.mfderiv_apply_eq_of_interior_eq (hf.isInvertible_mfderiv (by simp) x).surjective
     (by rw [← hσ, SmoothForm.coe_mpullback]) (congrFun hα x) (congrFun hZ x) (congrFun hZ₂ (f x))
 
-variable [T2Space M₂] [BoundarylessManifold I₂ M₂]
+variable [T2Space M₂]
 
 /-- **Symplectomorphisms preserving a primitive commute with the Liouville flow.** Let `ψ : M → M₂`
 be a diffeomorphism with `ψ^*σ₂ = σ` and `ψ^*α₂ = α`, where `σ₂` is nondegenerate, and let

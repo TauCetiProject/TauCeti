@@ -154,6 +154,8 @@ Each of the following results also has an additive counterpart in the `AddSubgro
 * `TauCeti.torusDilation`: for `a ≠ 0` with `a Λ' = Λ`, multiplication by `a` induces a
   diffeomorphism of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ`; `TauCeti.torusDilationLatticeEquiv` is the induced
   isomorphism of lattices `Λ' ≃+ Λ`.
+* `TauCeti.mfderiv_add_torusDilation_apply`: the differential of the affine map `x ↦ b + a x` of
+  tori is multiplication by `a`.
 
 ### Discrete submodules
 
@@ -482,6 +484,27 @@ theorem torusDilation_mk (z : ℂ) : torusDilation Λ Λ' ha h z = ((a * z : ℂ
 theorem torusDilation_symm_mk (z : ℂ) :
     (torusDilation Λ Λ' ha h).symm z = ((a⁻¹ * z : ℂ) : ℂ ⧸ Λ') :=
   AddSubgroup.quotientDiffeomorph_symm_mk _ _ _ _ _ _ z
+
+variable (ha h) in
+/-- The differential of the affine map `x ↦ b + a x` of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ` is multiplication by
+`a`, the tangent spaces of both tori being read as `ℂ`. -/
+theorem mfderiv_add_torusDilation_apply (b : ℂ ⧸ Λ) (x : ℂ ⧸ Λ') (v : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun y ↦ b + torusDilation Λ Λ' ha h y) x v = a * v := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  obtain ⟨b, rfl⟩ := QuotientAddGroup.mk_surjective b
+  have h₁ : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun w : ℂ ↦ b + a * w) z
+      (ContinuousLinearMap.mul ℝ ℂ a) :=
+    ((ContinuousLinearMap.mul ℝ ℂ a).hasFDerivAt.const_add b).hasMFDerivAt
+  have h₂ := (Λ.hasMFDerivAt_quotientMk (𝕜 := ℝ) (b + a * z)).comp z h₁
+  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ)
+      (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) (z : ℂ ⧸ Λ') :=
+    ((contMDiff_const.add (torusDilation Λ Λ' ha h).contMDiff).mdifferentiable (by simp)) _
+  have h₃ := hd.hasMFDerivAt.comp z (Λ'.hasMFDerivAt_quotientMk (𝕜 := ℝ) z)
+  have hc : (fun y ↦ (b : ℂ ⧸ Λ) + torusDilation Λ Λ' ha h y) ∘ QuotientAddGroup.mk =
+      (QuotientAddGroup.mk : ℂ → ℂ ⧸ Λ) ∘ fun w : ℂ ↦ b + a * w :=
+    funext fun w ↦ by simp
+  rw [hc] at h₃
+  exact congr($(hasMFDerivAt_unique h₃ h₂) v)
 
 end TauCeti
 

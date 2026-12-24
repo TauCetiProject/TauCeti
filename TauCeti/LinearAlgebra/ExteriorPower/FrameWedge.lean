@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.LinearAlgebra.Pi
 
@@ -29,7 +30,7 @@ of the columns in the original basis.
 
 public section
 
-open Set Module Matrix
+open Set Set.powersetCard Module Matrix
 
 open TauCeti
 
@@ -90,7 +91,8 @@ theorem Function.Injective.mem_range_iff_ι_mul_frameWedge_eq_zero
     v ∈ LinearMap.range B ↔
       ExteriorAlgebra.ι 𝕜 v * (frameWedge B : ExteriorAlgebra 𝕜 R) = 0 := by
   have hi := B.injective_iff_linearIndependent_single.mp hb
-  conv_lhs => rw [B.eq_fintypeLinearCombination_single, Fintype.range_linearCombination]
+  rw [(Pi.basisFun 𝕜 (Fin k)).range_eq_span_comp B]
+  simp only [Function.comp_def, Pi.basisFun_apply]
   rw [TauCeti.exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hi, frameWedge_def]
 
 /-- Two proportional frame wedges give the same range if the first frame is injective. -/
@@ -98,8 +100,8 @@ theorem Function.Injective.range_eq_of_frameWedge_eq_smul {D : (Fin k → 𝕜) 
     (hb : Function.Injective B) (he : frameWedge B = c • frameWedge D) :
     LinearMap.range B = LinearMap.range D := by
   have hi := B.injective_iff_linearIndependent_single.mp hb
-  rw [B.eq_fintypeLinearCombination_single, D.eq_fintypeLinearCombination_single,
-    Fintype.range_linearCombination, Fintype.range_linearCombination]
+  rw [(Pi.basisFun 𝕜 (Fin k)).range_eq_span_comp B, (Pi.basisFun 𝕜 (Fin k)).range_eq_span_comp D]
+  simp only [Function.comp_def, Pi.basisFun_apply]
   exact TauCeti.exteriorPower.span_range_eq_of_ιMulti_eq_smul hi he
 
 /-- An exterior product of independent columns determines their span. -/
@@ -125,6 +127,17 @@ theorem equivFun_frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
   rw [Module.Basis.equivFun_apply, frameWedge_def, exteriorPower.basis_repr_apply,
     exteriorPower.ιMultiDual_apply_ιMulti, plucker_apply]
   simp only [Module.Basis.coord_apply, Module.Basis.equivFun_apply]
+
+/-- The minor of the rows indexed by `s` is the determinant of the frame followed by
+projection onto the corresponding basis coordinates. -/
+theorem plucker_eq_det_pi_coord_comp (B : (Fin k → 𝕜) →ₗ[𝕜] R) (s : powersetCard ι k) :
+    plucker (fun i ↦ b.equivFun (B (Pi.single i 1))) s =
+      LinearMap.det ((LinearMap.pi fun i ↦ b.coord (ofFinEmbEquiv.symm s i)).comp B) := by
+  rw [plucker_apply, ← LinearMap.det_toMatrix', ← Matrix.det_transpose]
+  apply congrArg Matrix.det
+  ext i j
+  rw [Matrix.transpose_apply, Matrix.of_apply, LinearMap.toMatrix'_apply,
+    LinearMap.comp_apply, LinearMap.pi_apply, Module.Basis.coord_apply, Module.Basis.equivFun_apply]
 
 /-- The Plücker coordinates of the columns detect injectivity of a frame. -/
 theorem plucker_ne_zero_iff [IsDomain 𝕜] :
