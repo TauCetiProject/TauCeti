@@ -352,6 +352,6 @@ end Submodule
 
 open scoped Pointwise in
 /-- The image of a submodule under scalar multiplication is its pointwise scalar multiple. -/
-theorem TauCeti.map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+theorem Submodule.map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
     (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
   rw [Submodule.pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]

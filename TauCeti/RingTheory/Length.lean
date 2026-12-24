@@ -47,7 +47,7 @@ bound on the module.
 
 Multiplication by a ring element `a` on a module `M` is written throughout as
 `LinearMap.range (LinearMap.lsmul A M a)`, which is the submodule `aM`. Mathlib spells the same
-submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `TauCeti.map_lsmul_eq_smul`
+submodule pointwise, as `a • ⊤`, and quotients by it in `QuotSMulTop`. `Submodule.map_lsmul_eq_smul`
 is the single bridge between the two readings: `TauCeti.range_lsmul_eq_smul_top` and hence
 `TauCeti.length_quotient_lsmul_congr` are derived from it, so that Mathlib's `QuotSMulTop` API
 applies to the quotients appearing here without any further appeal to defeq.
@@ -105,7 +105,7 @@ applies to the quotients appearing here without any further appeal to defeq.
   `f(N) ⧸ (f(N) ⊓ f(P))`.
 * `TauCeti.length_quotient_comap_subtype_eq_add`: for `P ≤ Q ≤ N`, `N ⧸ P` is filtered by `Q ⧸ P`
   and `N ⧸ Q`.
-* `TauCeti.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
+* `Submodule.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
   pointwise `a • N` and `a • ⊤`.
 * `TauCeti.comap_subtype_map_lsmul`: `aN` computed inside `N` agrees with `aN` computed in the
   ambient module.
@@ -569,7 +569,7 @@ variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
 `a • ⊤` that Mathlib's `QuotSMulTop` quotients by. -/
 theorem range_lsmul_eq_smul_top (a : A) :
     LinearMap.range (LinearMap.lsmul A M a) = a • (⊤ : Submodule A M) := by
-  rw [← map_lsmul_eq_smul, Submodule.map_top]
+  rw [← Submodule.map_lsmul_eq_smul, Submodule.map_top]
 
 /-- For a submodule `N`, the elements of `N` lying in `aN` computed in the ambient module are
 exactly the elements of `aN` computed in `N`. -/
