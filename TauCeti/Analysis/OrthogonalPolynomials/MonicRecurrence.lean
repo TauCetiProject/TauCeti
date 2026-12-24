@@ -23,8 +23,8 @@ The second form of the recurrence (`X_mul_eq_recurrence`) of the monic system ha
 `b_n = α_n` and `c_n = β_n`. That `monic μ` is the sequence of monic recurrence polynomials
 `Polynomial.monicThreeTerm (alpha μ) (beta μ)`, with `β_n > 0` for `n ≥ 1`, is proved in
 `TauCeti.Analysis.OrthogonalPolynomials.FiniteSupport` for every measure with finite moments, up to
-the size of its support. For an arbitrary orthogonal system of an orthogonality measure, the
-monic polynomials `p_n / k_n` are recurrence polynomials as well. Telescoping
+the size of its support. For an arbitrary orthogonal system of such a measure, the monic
+polynomials `p_n / k_n` are recurrence polynomials as well, up to the same degree. Telescoping
 `β_n = h_n / h_{n-1}` gives `h_n = h_0 β_1 ⋯ β_n`.
 
 The orthonormal polynomials `q_n = h_n^{-1/2} p_n` have the second-form coefficients `√β_{n+1}`,
@@ -49,7 +49,8 @@ Gram–Schmidt vector of the classes of the monomials, and the class of `orthono
   `1`, `α_n` and `β_n`.
 * `IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm`: for any orthogonal system `p` with leading
   coefficients `k_n` and recurrence coefficients `a_n`, `b_n`, `c_n`, `p_n / k_n` is the
-  recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`.
+  recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`, for `n` at most
+  the size of the support.
 * `normSq_monic_eq_mul_prod`: `h_n = h_0 β_1 ⋯ β_n`.
 * `recA_orthonormal`, `recB_orthonormal`, `recC_orthonormal`: the second-form coefficients of the
   orthonormal system are `√β_{n+1}`, `α_n` and `√β_n`.
@@ -132,11 +133,12 @@ theorem beta_succ (μ : Measure ℝ) (n : ℕ) :
 /-! ## The monic recurrence -/
 
 /-- **The monic form of the recurrence of an orthogonal system.** For an orthogonal system `p` of
-an orthogonality measure, with leading coefficients `k_n` and recurrence coefficients `a_n`,
-`b_n`, `c_n`, the monic polynomial `p_n / k_n` is the recurrence polynomial with coefficients
-`α_k = b_k` and `β_k = a_{k-1} c_k`. -/
+a measure with finite moments whose support has at least `n` points, with leading coefficients
+`k_n` and recurrence coefficients `a_n`, `b_n`, `c_n`, the monic polynomial `p_n / k_n` is the
+recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`. -/
 theorem IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm {p : ℕ → ℝ[X]}
-    (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
     p n = C (p n).leadingCoeff *
       monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k) n := by
   have hk (m : ℕ) : (p m).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero m)
@@ -147,13 +149,20 @@ theorem IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm {p : ℕ → ℝ[X]}
   induction n using Nat.twoStepInduction with
   | zero => rw [monicThreeTerm_zero, mul_one, ← hp.eq_C_leadingCoeff_zero]
   | one =>
-    have h := (X_mul_eq_recurrence hμ hp 0).1
+    have h : X * p 0 = C (recA p 0) * p 1 + C (recB μ p 0) * p 0 := by
+      simpa using hp.X_mul_eq_of_lt_encard hint (n := 0) ((Nat.cast_lt.2 zero_lt_one).trans_le hn)
     rw [hp.eq_C_leadingCoeff_zero] at h
     refine mul_left_cancel₀ (C_ne_zero.2 (ha 0)) ?_
     rw [monicThreeTerm_one, ← mul_assoc, hak 0]
     linear_combination -h
   | more n ih₀ ih₁ =>
-    have h := (X_mul_eq_recurrence hμ hp n).2
+    have hlt : ((n + 1 : ℕ) : ℕ∞) < μ.support.encard :=
+      (Nat.cast_lt.2 (n + 1).lt_succ_self).trans_le hn
+    have h : X * p (n + 1) = C (recA p (n + 1)) * p (n + 2) +
+        C (recB μ p (n + 1)) * p (n + 1) + C (recC μ p (n + 1)) * p n :=
+      hp.X_mul_eq_of_lt_encard hint hlt
+    have ih₁ := ih₁ hlt.le
+    have ih₀ := ih₀ ((Nat.cast_le.2 n.le_succ).trans hlt.le)
     refine mul_left_cancel₀ (C_ne_zero.2 (ha (n + 1))) ?_
     rw [monicThreeTerm_add_two, Nat.add_sub_cancel, C_mul]
     set Q := monicThreeTerm (recB μ p) (fun k ↦ recA p (k - 1) * recC μ p k)

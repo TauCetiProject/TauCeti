@@ -35,13 +35,15 @@ enumeration `Matrix.IsHermitian.eigenvalues₀`, read backwards, is `zeros μ n`
 
 ## Main results
 
-* `IsOrthogonal.eq_C_leadingCoeff_mul_charpoly_jacobiMatrix`: `p_n = k_n · charpoly (J_n)`.
+* `IsOrthogonal.eq_C_leadingCoeff_mul_charpoly_jacobiMatrix`: `p_n = k_n · charpoly (J_n)`, for a
+  measure with finite moments whose support has at least `n` points.
 * `IsOrthogonal.jacobiMatrix_mulVec_eval`: the truncated eigenvector relation
   `J_n v(x) = x v(x) - a_{n-1} p_n(x) e_{n-1}`.
 * `IsOrthogonal.hasEigenvector_jacobiMatrix`: at a zero `x` of `p_n`, `v(x)` is an eigenvector of
   `J_n` with eigenvalue `x`.
 * `charpoly_jacobiMatrix_one_alpha_beta`: `monic μ n` is the characteristic polynomial of the
-  monic Jacobi matrix, with `1` above the diagonal, `α_k` on it and `β_k` below it.
+  monic Jacobi matrix, with `1` above the diagonal, `α_k` on it and `β_k` below it, again when the
+  support has at least `n` points.
 * `jacobiMatrix_orthonormal`: the Jacobi matrix of the orthonormal system is
   `orthonormalJacobiMatrix μ n`.
 * `charpoly_orthonormalJacobiMatrix_of_le_encard`: for a measure with finite moments whose
@@ -77,14 +79,16 @@ variable {μ : Measure ℝ} {p : ℕ → ℝ[X]}
 namespace IsOrthogonal
 
 /-- **An orthogonal system from the characteristic polynomials of its Jacobi matrices**
-(Ismail, Theorem 2.2.4, for the monic case). For an orthogonal system `p` of an orthogonality
-measure, `p_n = k_n · charpoly (J_n)`, where `k_n` is the leading coefficient of `p_n` and
-`J_n = jacobiMatrix a b c n` is the Jacobi matrix of the recurrence coefficients of `p`. -/
-theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix (hμ : IsOrthogonalityMeasure μ)
-    (hp : IsOrthogonal μ p) (n : ℕ) :
+(Ismail, Theorem 2.2.4, for the monic case). For an orthogonal system `p` of a measure with
+finite moments whose support has at least `n` points, `p_n = k_n · charpoly (J_n)`, where `k_n` is
+the leading coefficient of `p_n` and `J_n = jacobiMatrix a b c n` is the Jacobi matrix of the
+recurrence coefficients of `p`. -/
+theorem eq_C_leadingCoeff_mul_charpoly_jacobiMatrix
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) :
     p n = C (p n).leadingCoeff * (jacobiMatrix (recA p) (recB μ p) (recC μ p) n).charpoly := by
   rw [charpoly_jacobiMatrix]
-  exact hp.eq_C_leadingCoeff_mul_monicThreeTerm hμ n
+  exact hp.eq_C_leadingCoeff_mul_monicThreeTerm hint hn
 
 /-- **The truncated eigenvector relation** (Gautschi, (1.3.18)). For an orthogonal system `p` of
 an orthogonality measure, its Jacobi matrix `J_{n+1} = jacobiMatrix a b c (n + 1)` and every real
@@ -116,12 +120,13 @@ theorem hasEigenvector_jacobiMatrix (hμ : IsOrthogonalityMeasure μ) (hp : IsOr
 
 end IsOrthogonal
 
-/-- **The monic Jacobi matrix.** For an orthogonality measure, `monic μ n` is the characteristic
-polynomial of the Jacobi matrix with `1` above the diagonal, `α_0, …, α_{n-1}` on it and
-`β_1, …, β_{n-1}` below it. -/
-theorem charpoly_jacobiMatrix_one_alpha_beta (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **The monic Jacobi matrix.** For a measure with finite moments whose support has at least `n`
+points, `monic μ n` is the characteristic polynomial of the Jacobi matrix with `1` above the
+diagonal, `α_0, …, α_{n-1}` on it and `β_1, …, β_{n-1}` below it. -/
+theorem charpoly_jacobiMatrix_one_alpha_beta (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
     (jacobiMatrix 1 (alpha μ) (beta μ) n).charpoly = monic μ n := by
-  rw [charpoly_jacobiMatrix, monic_eq_monicThreeTerm hμ]
+  rw [charpoly_jacobiMatrix, monic_eq_monicThreeTerm_of_le_encard hint hn]
   simp only [Pi.one_apply, one_mul]
 
 /-! ## The symmetric Jacobi matrix of a measure -/

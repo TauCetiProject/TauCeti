@@ -134,20 +134,13 @@ theorem monic_succ_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard
 
 /-- **The monic orthogonal polynomials of a finite support are recurrence polynomials.** For a
 measure with finite moments whose support has at least `n` points,
-`monic μ n = monicThreeTerm (alpha μ) (beta μ) n`. -/
+`monic μ n = monicThreeTerm (alpha μ) (beta μ) n`. This is the monic case of
+`IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm`. -/
 theorem monic_eq_monicThreeTerm_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
     monic μ n = monicThreeTerm (alpha μ) (beta μ) n := by
-  induction n using Nat.twoStepInduction with
-  | zero => rw [monic_zero, monicThreeTerm_zero]
-  | one =>
-    have h0 : ((0 : ℕ) : ℕ∞) < μ.support.encard := (Nat.cast_lt.2 zero_lt_one).trans_le hn
-    rw [monic_succ_of_lt_encard hint h0, beta_zero, monic_zero, monicThreeTerm_one]
-    simp
-  | more n ih₀ ih₁ =>
-    have hlt : ((n + 1 : ℕ) : ℕ∞) < μ.support.encard :=
-      (Nat.cast_lt.2 (n + 1).lt_succ_self).trans_le hn
-    rw [monic_succ_of_lt_encard hint hlt, Nat.add_sub_cancel, monicThreeTerm_add_two,
-      ih₁ hlt.le, ih₀ ((Nat.cast_le.2 n.le_succ).trans hlt.le)]
+  have h := (isOrthogonal_monic hint).eq_C_leadingCoeff_mul_monicThreeTerm hint hn
+  rw [(monic_monic μ n).leadingCoeff, C_1, one_mul] at h
+  simpa [funext (recB_monic μ)] using h
 
 /-- For a measure with finite moments, the orthonormal polynomial of degree `1` is
 `q_1 = (x - α_0) / √(h_0 β_1)`. If the support has at most one point, both sides are `0`. -/
