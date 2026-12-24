@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Topology.Homotopy.Equiv
 public import Mathlib.Topology.LocalAtTarget
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
@@ -55,8 +54,6 @@ ending inside `A`, and keeping `A` inside `A` at all times; the inclusion of `A`
 equivalence (`ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction`). Unlike a strong
 deformation retraction, the deformation need not fix `A`, which allows straight-line deformations
 that slide points of `A` within `A`.
-Consequently `A` is simply connected if and only if `B` is
-(`ContinuousMap.HomotopyEquiv.isSimplyConnected_iff_of_weakDeformationRetraction`).
 
 Deformations of an open piece extend by the identity. Let `j : Y → X` be an open embedding. A
 continuous family of self-maps of `Y` which fixes the points of `j ⁻¹' V`, for an open
@@ -348,15 +345,6 @@ theorem coe_ofWeakDeformationRetraction_symm_apply (hAB : A ⊆ B) (H : I × B �
     (hHA : ∀ t (x : B), (x : X) ∈ A → H (t, x) ∈ A) (x : B) :
     ((ofWeakDeformationRetraction hAB H hH hHB h₀ h₁ hHA).symm x : X) = H (1, x) :=
   (rfl)
-
-/-- **Simple connectivity is invariant under a weak deformation retraction.** Let `A ⊆ B`, and
-let `H : I × B → X` be a deformation of `B` within `B` which starts at the identity, ends inside
-`A`, and keeps `A` inside `A` at all times. Then `A` is simply connected if and only if `B` is. -/
-theorem isSimplyConnected_iff_of_weakDeformationRetraction (hAB : A ⊆ B) {H : I × B → X}
-    (hH : Continuous H) (hHB : ∀ p, H p ∈ B) (h₀ : ∀ x, H (0, x) = x)
-    (h₁ : ∀ x, H (1, x) ∈ A) (hHA : ∀ t (x : B), (x : X) ∈ A → H (t, x) ∈ A) :
-    IsSimplyConnected A ↔ IsSimplyConnected B :=
-  (ofWeakDeformationRetraction hAB H hH hHB h₀ h₁ hHA).simplyConnectedSpace_iff
 
 end ContinuousMap.HomotopyEquiv
 

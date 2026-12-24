@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Compact exhaustions with preconnected interiors
@@ -176,3 +177,20 @@ theorem exists_isOpen_isPreconnected_exhaustion (p : X) :
     exact iUnion_mono' fun n ↦ ⟨n + 1, L.subset_interior_succ n⟩
 
 end TauCeti
+
+namespace CompactExhaustion
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- If every stage interior `interior (K n)` of a compact exhaustion `K` is preconnected, the
+ambient space is preconnected: the interiors form a monotone cover. -/
+theorem preconnectedSpace_of_isPreconnected_interior (K : CompactExhaustion X)
+    (hInt : ∀ n, IsPreconnected (interior (K n))) : PreconnectedSpace X := by
+  refine TauCeti.preconnectedSpace_of_monotone_iUnion (fun m n hmn => ?_) hInt ?_
+  · exact interior_mono (K.subset hmn)
+  · apply Set.eq_univ_of_univ_subset
+    intro x _
+    obtain ⟨n, hn⟩ := K.exists_mem_nhds x
+    exact Set.mem_iUnion.mpr ⟨n, mem_interior_iff_mem_nhds.mpr hn⟩
+
+end CompactExhaustion

@@ -19,14 +19,21 @@ The pieces are glued with `ContinuousMap.liftCoherent` on the cover indexed by `
 `none` member is `L` with the identity map. The ambient space carries the topology coherent with
 this cover by `Topology.IsCoherentWith.of_locallyFinite_closed_cover`.
 
+## Relation to the surface exhaustion theorem
+
+In the surface exhaustion theorem of Anghel–Stan (Theorem 12; see
+`TauCeti.Topology.Homotopy.SimplyConnectedExhaustion`), this is the gluing step that produces a
+retraction of the ambient space onto a compact closed stage from retractions on the pieces of a
+locally finite closed cover. The cover and the piece maps are supplied by the cut-open and
+filled-hull constructions of the companion PRs (for example
+`TauCeti.CutOpenData.exists_retraction`), and the assembled stage retractions feed
+`TauCeti.RetractionExhaustion`; the construction of the cover is not part of this file.
+
 ## Main results
 
 * `IsClosed.exists_retraction_of_locallyFinite_closed_cover`: assembly from a locally finite closed
   cover by compatible continuous maps into `L`, each fixing `Z i ∩ L` pointwise; the resulting
   retraction restricts to the given map on each `Z i`.
-* `IsClosed.exists_retraction_of_locallyFinite_closed_cover_of_inter_subset`: the variant in which
-  distinct pieces meet inside `L`, so compatibility of the maps follows from their fixing
-  `Z i ∩ L` pointwise; the resulting retraction again restricts to the given maps.
 -/
 
 public section
@@ -82,26 +89,3 @@ theorem IsClosed.exists_retraction_of_locallyFinite_closed_cover {X : Type*}
     exact ContinuousMap.id_apply x
   · exact ContinuousMap.liftCoherent_coe (S := S) (φ := φ) (hφ := hφ) (hS := hcoh)
       (hSX := hcoverS) (i := some i) (x := x)
-
-/-- A variant of `IsClosed.exists_retraction_of_locallyFinite_closed_cover` in which agreement of
-the piece maps on overlaps is derived from the distinct closed pieces meeting inside `L`, each
-piece carrying a continuous map into `L` fixing `Z i ∩ L` pointwise. The assembled retraction
-agrees with each piece map on its piece. -/
-theorem IsClosed.exists_retraction_of_locallyFinite_closed_cover_of_inter_subset
-    {X : Type*} [TopologicalSpace X] {ι : Type*} {L : Set X}
-    (hL : IsClosed L) (Z : ι → Set X) (hZclosed : ∀ i, IsClosed (Z i))
-    (hfin : LocallyFinite Z) (hcover : ∀ x : X, x ∈ L ∨ ∃ i, x ∈ Z i)
-    (hinter : ∀ i j, i ≠ j → Z i ∩ Z j ⊆ L)
-    (r : ∀ i, C(Z i, L))
-    (hr : ∀ i (x : Z i), (x : X) ∈ L → (r i x : X) = x) :
-    ∃ ρ : C(X, L), (∀ x : L, ρ x = x) ∧ ∀ i (x : Z i), ρ x = r i x := by
-  have hcompat : ∀ i j (x : X) (hxi : x ∈ Z i) (hxj : x ∈ Z j),
-      r i ⟨x, hxi⟩ = r j ⟨x, hxj⟩ := by
-    intro i j x hxi hxj
-    by_cases hij : i = j
-    · subst hij
-      rfl
-    · have hxL : x ∈ L := hinter i j hij ⟨hxi, hxj⟩
-      apply Subtype.ext
-      rw [hr i ⟨x, hxi⟩ hxL, hr j ⟨x, hxj⟩ hxL]
-  exact hL.exists_retraction_of_locallyFinite_closed_cover Z hZclosed hfin hcover r hcompat hr

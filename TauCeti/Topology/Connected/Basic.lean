@@ -19,6 +19,9 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A monotone sequence of preconnected sets covering the space makes the space preconnected
+(`TauCeti.preconnectedSpace_of_monotone_iUnion`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -96,6 +99,13 @@ Original copyright (c) 2026 Mei contributors; original author: Codex.
 public section
 
 open Filter Function Set Topology
+
+/-- If a monotone sequence of preconnected sets covers a space, the space is preconnected. -/
+theorem TauCeti.preconnectedSpace_of_monotone_iUnion {X : Type*} [TopologicalSpace X]
+    {s : ℕ → Set X} (hmono : Monotone s) (hs : ∀ n, IsPreconnected (s n))
+    (hcover : ⋃ n, s n = univ) : PreconnectedSpace X := by
+  rw [preconnectedSpace_iff_univ, ← hcover, ← Set.sUnion_range]
+  exact IsPreconnected.sUnion_directed hmono.directedOn_le_range (forall_mem_range.mpr hs)
 
 variable {α ι : Type*} [TopologicalSpace α]
 
