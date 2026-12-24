@@ -21,6 +21,9 @@ a block-diagonal matrix of Kronecker blocks on the index type `Σ e, m e × n e`
 * `Matrix.blockDiagonal_kronecker_mulVec`: over any nonunital commutative semiring, the slice of
   `(blockDiagonal u ⊗ₖ A) *ᵥ ψ` at `x = (h', k)` is
   `A *ᵥ ∑ h, u k h' h • (fun l ↦ ψ ((h, k), l))`.
+* `Matrix.blockDiagonal'_scalar_kronecker_scalar`: over any semiring, when `∀ e, x e * y e = z`, the
+  block-diagonal matrix of the Kronecker products of the scalar matrices `x e` and `y e` is the
+  scalar matrix `z`. This lemma is original to Tau Ceti.
 * `Matrix.blockDiagonal_kronecker_mul_blockDiagonal_kronecker_of_mul_eq_one`: when
   `∀ k, u k * u' k = 1`, `(blockDiagonal u ⊗ₖ A) * (blockDiagonal u' ⊗ₖ A')` cancels the
   block-diagonal factors and simplifies to `1 ⊗ₖ (A * A')`.
@@ -31,8 +34,6 @@ a block-diagonal matrix of Kronecker blocks on the index type `Σ e, m e × n e`
 * `Matrix.sum_blockDiagonal'_kronecker_smul`: the block-diagonal matrix of Kronecker blocks
   `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to a family of vectors indexed by
   `Σ e, m e × n e`, only involves the block of the row's label `e`.
-* `Matrix.blockDiagonal'_scalar_kronecker_scalar`: when `∀ e, x e * y e = z`, the block-diagonal
-  matrix of the Kronecker products of the scalar matrices `x e` and `y e` is the scalar matrix `z`.
 
 ## Provenance
 
@@ -42,9 +43,8 @@ Copyright 2026 Anthropic, PBC),
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
 `CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
 matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
-`E`, `E'`. `Matrix.sum_blockDiagonal'_kronecker_smul` and
-`Matrix.blockDiagonal'_scalar_kronecker_scalar` are original to Tau Ceti and are not adapted from
-`grh-lean`.
+`E`, `E'`. `Matrix.sum_blockDiagonal'_kronecker_smul` is original to Tau Ceti and is not adapted
+from `grh-lean`.
 -/
 
 public section
@@ -68,6 +68,21 @@ theorem blockDiagonal_kronecker_mulVec {m m' n n' : Type*} [Fintype m'] [Fintype
     Finset.sum_comm (γ := n'), mul_left_comm, mul_assoc]
 
 end NonUnitalCommSemiring
+
+section Semiring
+
+variable {R o : Type*} [Semiring R] [DecidableEq o]
+
+/-- If `x e * y e` does not depend on `e`, the block-diagonal matrix of the Kronecker products of
+the scalar matrices `x e` and `y e` is a scalar matrix. -/
+theorem blockDiagonal'_scalar_kronecker_scalar [Fintype o] {m n : o → Type*} [∀ e, Fintype (m e)]
+    [∀ e, DecidableEq (m e)] [∀ e, Fintype (n e)] [∀ e, DecidableEq (n e)] {x y : o → R} {z : R}
+    (h : ∀ e, x e * y e = z) :
+    blockDiagonal' (fun e ↦ scalar (m e) (x e) ⊗ₖ scalar (n e) (y e)) =
+      scalar (Σ e, m e × n e) z := by
+  simp only [scalar_apply, diagonal_kronecker_diagonal, blockDiagonal'_diagonal, h]
+
+end Semiring
 
 section CommSemiring
 
@@ -118,15 +133,6 @@ theorem sum_blockDiagonal'_kronecker_smul [Fintype o] {M : Type*} [AddCommMonoid
   simp only [blockDiagonal'_apply_eq, kroneckerMap_apply, Fintype.sum_prod_type]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
-
-/-- If `x e * y e` does not depend on `e`, the block-diagonal matrix of the Kronecker products of
-the scalar matrices `x e` and `y e` is a scalar matrix. -/
-theorem blockDiagonal'_scalar_kronecker_scalar [Fintype o] {m n : o → Type*} [∀ e, Fintype (m e)]
-    [∀ e, DecidableEq (m e)] [∀ e, Fintype (n e)] [∀ e, DecidableEq (n e)] {x y : o → R} {z : R}
-    (h : ∀ e, x e * y e = z) :
-    blockDiagonal' (fun e ↦ scalar (m e) (x e) ⊗ₖ scalar (n e) (y e)) =
-      scalar (Σ e, m e × n e) z := by
-  simp only [scalar_apply, diagonal_kronecker_diagonal, blockDiagonal'_diagonal, h]
 
 end CommSemiring
 
