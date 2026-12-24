@@ -62,9 +62,18 @@ instance ContinuousLinearMap.instIsBoundedSMul {𝕜 𝕜₂ R E F : Type*}
     [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
-    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] [SeminormedRing R] [Module R F]
-    [IsBoundedSMul R F] [SMulCommClass 𝕜₂ R F] : IsBoundedSMul R (E →SL[σ] F) :=
-  .of_norm_smul_le ContinuousLinearMap.opNorm_smul_le
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] [Zero R] [PseudoMetricSpace R] [DistribSMul R F]
+    [IsBoundedSMul R F] [SMulCommClass 𝕜₂ R F] : IsBoundedSMul R (E →SL[σ] F) where
+  dist_smul_pair' r f g := by
+    rw [dist_eq_norm, dist_eq_norm f g]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_smul_pair, dist_eq_norm (f x), ← sub_apply, (f - g).le_opNorm]
+  dist_pair_smul' r s f := by
+    rw [dist_eq_norm, dist_zero_right]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
+    rw [sub_apply, smul_apply, smul_apply, ← dist_eq_norm, mul_assoc]
+    grw [dist_pair_smul, dist_zero_right, f.le_opNorm]
 
 /-- The action of bounded operators on a seminormed space by evaluation is bounded:
 `‖f v‖ ≤ ‖f‖ * ‖v‖`. In particular it is jointly continuous, and so are the actions of the units
