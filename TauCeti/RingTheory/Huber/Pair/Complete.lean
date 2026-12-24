@@ -21,11 +21,11 @@ when `p` is topologically nilpotent, since some power of that element is divisib
 pseudouniformiser. These facts allow integral constructions to be made on an arbitrary plus
 ring, not only on `A°`.
 
-Inverting the pseudouniformiser recovers the ambient ring by
-`Subring.isLocalizationAway_of_isOpen`; this requires only openness, not uniformity or
-completeness. If the topology of `A` is not indiscrete, for instance if `A` is nonzero and
-Hausdorff, no topologically nilpotent element can be a unit of `A⁺`. In particular, a topologically nilpotent prime satisfies the nonunit
-hypothesis used in the integral tilt and Fontaine's map.
+Inverting the pseudouniformiser recovers the ambient ring by `Subring.isLocalizationAway_of_isOpen`;
+this requires only openness, not uniformity or completeness. If the topology of `A` is not
+indiscrete, for instance if `A` is nonzero and Hausdorff, no topologically nilpotent element can be
+a unit of `A⁺`. In particular, a topologically nilpotent prime satisfies the nonunit hypothesis used
+in the integral tilt and Fontaine's map.
 
 ## Main results
 
