@@ -132,6 +132,17 @@ private theorem contentCrossingPolynomialFamilyMap_apply
           contentPolynomialFamilyMap P ν (f w) := by
   simp [contentCrossingPolynomialFamilyMap, LinearMap.sum_apply]
 
+private theorem contentCrossingPolynomialFamilyMap_single_single_monomial
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (w : Equiv.Perm (Fin ν.degree)) (j : Seq ν) (a : Fin ν.degree →₀ ℕ) :
+    contentCrossingPolynomialFamilyMap (P := P) ω
+        (Pi.single w (Pi.single j (MvPolynomial.monomial a 1))) =
+      contentNormalForm (P := P) ν (ω w) a (Seq.equivSubtypeContent j) := by
+  rw [contentCrossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
+  refine Subtype.ext ?_
+  simp [contentPolynomialFamilyMap_single, val_contentNormalForm, mul_assoc,
+    ((isMulCentral_contentIdempotent ν).comm _).left_comm]
+
 private theorem contentCrossingPolynomialFamilyMap_bijective
     (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
     (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
@@ -153,10 +164,8 @@ private theorem contentCrossingPolynomialFamilyMap_bijective
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, contentBasisOfReducedWords_apply,
       LinearMap.restrictScalars_apply]
     simp only [b, Pi.basis_apply]
-    rw [contentCrossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
-    refine Subtype.ext ?_
-    simp [e, contentPolynomialFamilyMap_single, val_contentNormalForm, mul_assoc,
-      ((isMulCentral_contentIdempotent ν).comm _).left_comm]
+    simpa [e] using
+      contentCrossingPolynomialFamilyMap_single_single_monomial ω x.1 x.2.1 x.2.2
   rw [← LinearMap.coe_restrictScalars k, h]
   exact (b.equiv (contentBasisOfReducedWords P ν.degree ν ω hω hprod) e).bijective
 
@@ -189,6 +198,22 @@ theorem contentCrossingPolynomialFamilyEquiv_apply
         (isMulCentral_contentIdempotent ν) ((ω w).map psi).prod *
           contentPolynomialFamilyMap P ν (f w) :=
   contentCrossingPolynomialFamilyMap_apply ω f
+
+/-- The family consisting of one dot monomial `y ^ a` on one sequence `j`, at one permutation
+`w`, corresponds to the normal form `ψ_(ω w) y ^ a e(j)`, a vector of the fixed-content quiver
+Hecke basis. -/
+@[simp high]
+theorem contentCrossingPolynomialFamilyEquiv_single_single_monomial
+    (ω : Equiv.Perm (Fin ν.degree) → List (Fin (ν.degree - 1)))
+    (hω : ∀ w, (permCoxeterSystem ν.degree).IsReduced (ω w))
+    (hprod : ∀ w, (permCoxeterSystem ν.degree).wordProd (ω w) = w)
+    (w : Equiv.Perm (Fin ν.degree)) (j : Seq ν) (a : Fin ν.degree →₀ ℕ) :
+    contentCrossingPolynomialFamilyEquiv P ω hω hprod
+        (Pi.single w (Pi.single j (MvPolynomial.monomial a 1))) =
+      contentBasisOfReducedWords P ν.degree ν ω hω hprod (w, a, Seq.equivSubtypeContent j) := by
+  rw [contentCrossingPolynomialFamilyEquiv, LinearEquiv.ofBijective_apply,
+    contentBasisOfReducedWords_apply]
+  exact contentCrossingPolynomialFamilyMap_single_single_monomial ω w j a
 
 end QuiverHeckeAlgebra
 
