@@ -294,15 +294,14 @@ private def baseTrajectory [Nonempty ι] : ℕ → ι × ℝ := fun _ ↦ (Class
 /-- The Exp3 policy with learning rate `η`: it plays the arm `a` with probability
 `exp3Prob η t ω a` in round `t`. -/
 def exp3Policy [Nonempty ι] (η : ℝ) : Policy ι where
-  first := Measure.sum fun a ↦ ENNReal.ofReal (exp3Prob η 0 baseTrajectory a) • Measure.dirac a
+  first := uniformOn Set.univ
   next n :=
     { toFun h := Measure.sum fun a ↦ ENNReal.ofReal
         (exp3Prob η (n + 1) (Function.updateFinset baseTrajectory (Iic n) h) a) • Measure.dirac a
       measurable' := TauCeti.MeasureTheory.measurable_sum_smul_dirac fun a ↦
         ENNReal.measurable_ofReal.comp (((measurable_pi_apply a).comp
           (measurable_exp3Prob η (n + 1))).comp measurable_updateFinset) }
-  isProbabilityMeasure_first := HasSum.isProbabilityMeasure_sum_dirac (fun _ ↦ exp3Prob_pos.le)
-    (sum_exp3Prob (ι := ι) ▸ hasSum_fintype _)
+  isProbabilityMeasure_first := inferInstance
   isMarkovKernel_next _ := ⟨fun _ ↦ HasSum.isProbabilityMeasure_sum_dirac
     (fun _ ↦ exp3Prob_pos.le) (sum_exp3Prob (ι := ι) ▸ hasSum_fintype _)⟩
 
@@ -310,8 +309,7 @@ def exp3Policy [Nonempty ι] (η : ℝ) : Policy ι where
 @[simp]
 theorem isExp3_exp3Policy [Nonempty ι] (η : ℝ) : IsExp3 η (exp3Policy (ι := ι) η) := by
   refine ⟨fun a ↦ ?_, fun n ω a ↦ ?_⟩
-  · simp only [exp3Policy, Measure.sum_smul_dirac_singleton, exp3Prob_zero]
-    rw [ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast]
+  · simp [exp3Policy, uniformOn_univ, one_div]
   · have h : exp3Prob η (n + 1) (Function.updateFinset baseTrajectory (Iic n) (frestrictLe n ω)) =
         exp3Prob η (n + 1) ω := dependsOn_exp3Prob η (n + 1) fun i hi ↦ by
       have hi' : i ≤ n := Nat.le_of_lt_succ hi
@@ -455,8 +453,8 @@ theorem IsExp3.integrable_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {
 /-- **Unbiasedness of importance weighting.** Under the Exp3 policy, the Bochner integral of `f`
 of the reward of round `t`, on the event that round `t` plays the arm `a` and divided by the
 probability of that arm, equals `∫ x, f x ∂ρ t a`. When `f` is integrable for `ρ t a`, so that the
-left side is integrable (`TauCeti.Bandit.IsExp3.integrable_ite_arm_smul`), this says that this
-importance-weighted quantity has the expectation `∫ x, f x ∂ρ t a`. -/
+left side is integrable (`TauCeti.Bandit.IsExp3.integrable_ite_arm_smul`), and `E` is complete,
+this says that this importance-weighted quantity has the expectation `∫ x, f x ∂ρ t a`. -/
 theorem IsExp3.integral_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {f : ℝ → E}
     (hf : AEStronglyMeasurable f (ρ t a)) :
     ∫ ω, (if (ω t).1 = a then (exp3Prob η t ω a)⁻¹ • f (ω t).2 else 0) ∂envLaw ρ π =
