@@ -1014,22 +1014,12 @@ spectrum of a completed tensor product, which is quasi-compact. -/
 theorem QuasiCompact.of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
     (hs : IsPullback p q f g) (hf : QuasiCompact f) (hf' : LocallyOfWeaklyFiniteType f)
     (hg : IsAdic g) (hY : Y.IsLocallyStablySheafy) : QuasiCompact q := by
-  -- test on the basis of stably sheafy affinoid opens mapped into complete affinoid opens of `S`
-  refine (quasiCompact_iff_isSpectralMap q).mpr <| isSpectralMap_of_isTopologicalBasis
-    (B := {W | ∃ W' ∈ Y.obj.stablySheafyAffinoidOpens, (W' : Set Y.obj) = W ∧
-      ∃ CS : CompleteAffinoidOpen S.obj, W ⊆ g.hom.base ⁻¹' Set.range CS.hom.base})
-    (isTopologicalBasis_of_isOpen_of_nhds ?_ fun y O hyO hO ↦ ?_) q.hom.base.hom.continuous ?_
-  · rintro _ ⟨W, -, rfl, -⟩
-    exact W.isOpen
-  · obtain ⟨CS, hCS⟩ := exists_mem_range_hom_base S.property.isLocallyAffinoid
-      S.property.isSheafy (g.hom.base y)
-    obtain ⟨W, hW, hyW, hWO⟩ := Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens
-      (U := ⟨O ∩ g.hom.base ⁻¹' Set.range CS.hom.base,
-        hO.inter (CS.hom.isOpenEmbedding.isOpen_range.preimage g.hom.base.hom.continuous)⟩)
-      ⟨hyO, hCS⟩
-    exact ⟨W, ⟨W, hW, rfl, CS, fun _ hy ↦ (hWO hy).2⟩, hyW, fun _ hy ↦ (hWO hy).1⟩
-  · rintro _ ⟨W, hW, rfl, CS, hWV⟩
-    exact isCompact_preimage_of_mem_stablySheafyAffinoidOpens hs hf hf' hg hY CS hW hWV
+  -- test on stably sheafy affinoid opens mapped into a complete affinoid open of `S`
+  refine quasiCompact_of_isBasis_of_forall_exists hY.isBasis_stablySheafyAffinoidOpens fun y ↦ ?_
+  obtain ⟨CS, hCS⟩ := exists_mem_range_hom_base S.property.isLocallyAffinoid
+    S.property.isSheafy (g.hom.base y)
+  exact ⟨⟨_, CS.hom.isOpenEmbedding.isOpen_range.preimage g.hom.base.hom.continuous⟩, hCS,
+    fun W hW hWV ↦ isCompact_preimage_of_mem_stablySheafyAffinoidOpens hs hf hf' hg hY CS hW hWV⟩
 
 /-- Symmetric form of `QuasiCompact.of_isPullback`: if `g : Y ⟶ S` is quasi-compact and locally of
 weakly finite type, `f : X ⟶ S` is adic, and `X` is locally stably sheafy, then `p : Z ⟶ X` is
