@@ -222,7 +222,7 @@ theorem isSymmetricChainDecomposition_iff {P : Finpartition (univ : Finset α)} 
         · exact le_rfl
       · exact hyz
     have := grade_mono (𝕆 := ℕ) hyz
-    exact covBy_iff_lt_covBy_grade.2 ⟨hxy, Nat.covBy_iff_add_one_eq.2 (by omega)⟩
+    exact hxy.le.covBy_iff_grade_eq_add_one.2 (by omega)
   · -- Symmetry: the least and greatest elements have the extreme grades `r` and `R - r`.
     intro c hc x y hx hy
     obtain ⟨-, r, hr⟩ := h c hc

@@ -130,20 +130,18 @@ theorem card_grade_mul (h : IsBinomialPoset P B) {s t : P} (hst : s ≤ t) {i : 
   · rw [mul_assoc, key, mul_one, card_univ, ← Nat.card_eq_fintype_card, h.card_flag s t hst]
   · obtain ⟨hu', rfl⟩ := mem_filter.1 hu
     rw [mem_Icc] at hu'
-    have := grade_mono (𝕆 := ℕ) hu'.1
-    rw [show grade ℕ t - grade ℕ s - (grade ℕ u - grade ℕ s) = grade ℕ t - grade ℕ u by omega,
+    rw [tsub_tsub_tsub_cancel_right (grade_mono (𝕆 := ℕ) hu'.1),
       ← h.card_flag s u hu'.1, ← h.card_flag u t hu'.2, ← Flag.natCard_subtype_mem_Icc ⟨u, hu'⟩,
       Nat.card_eq_fintype_card, Fintype.card_subtype]
     simp [bipartiteAbove, hu']
   · obtain ⟨u, ⟨huF, hu⟩, huniq⟩ := F.existsUnique_mem_Icc_grade_eq hst
-      (Nat.le_add_right _ i) (by have := grade_mono (𝕆 := ℕ) hst; omega)
+      (Nat.le_add_right _ i) ((Nat.le_sub_iff_add_le' (grade_mono hst)).1 hi)
     refine card_eq_one_iff_existsUnique.2 ⟨u, ?_, fun v hv ↦ ?_⟩
-    · exact mem_filter.2 ⟨mem_filter.2 ⟨mem_Icc.2 u.property, by omega⟩, u.property, huF⟩
+    · exact mem_filter.2 ⟨mem_filter.2 ⟨mem_Icc.2 u.property,
+        (Nat.sub_eq_iff_eq_add' (grade_mono u.property.1)).2 hu⟩, u.property, huF⟩
     · obtain ⟨hv, hv', hvF⟩ := mem_filter.1 hv
-      have hvs := grade_mono (𝕆 := ℕ) hv'.1
-      have hvi : grade ℕ v = grade ℕ s + i := by
-        rw [← (mem_filter.1 hv).2, Nat.add_sub_cancel' hvs]
-      exact congrArg Subtype.val (huniq ⟨v, hv'⟩ ⟨hvF, hvi⟩)
+      exact congrArg Subtype.val (huniq ⟨v, hv'⟩
+        ⟨hvF, (Nat.sub_eq_iff_eq_add' (grade_mono hv'.1)).1 (mem_filter.1 hv).2⟩)
 
 /-- An interval `[s, t]` of length `n` in a binomial poset has `B n / (B i * B (n - i))` elements of
 rank `i` above `s`, for `i ≤ n`. -/
@@ -160,10 +158,10 @@ theorem card_atoms_eq_div (h : IsBinomialPoset P B) {s t : P} [DecidablePred (s 
     (hst : s < t) :
     #{u ∈ Icc s t | s ⋖ u} = B (grade ℕ t - grade ℕ s) / B (grade ℕ t - grade ℕ s - 1) := by
   have hcov (u) (hu : u ∈ Icc s t) : s ⋖ u ↔ grade ℕ u - grade ℕ s = 1 := by
-    rw [(mem_Icc.1 hu).1.covBy_iff_grade_eq_add_one]
-    omega
-  have := grade_strictMono (𝕆 := ℕ) hst
-  rw [filter_congr hcov, h.card_grade_eq_div hst.le (by omega), h.factorial_one, one_mul]
+    have hsu := (mem_Icc.1 hu).1
+    rw [hsu.covBy_iff_grade_eq_add_one, Nat.sub_eq_iff_eq_add' (grade_mono hsu)]
+  rw [filter_congr hcov, h.card_grade_eq_div hst.le (Nat.sub_pos_of_lt (grade_strictMono hst)),
+    h.factorial_one, one_mul]
 
 /-- For the factorial function `B` of a binomial poset, `B i * B j` divides `B (i + j)`: the
 quotient is the number of elements of rank `i` in an interval of length `i + j`. -/

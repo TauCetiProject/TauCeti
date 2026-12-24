@@ -33,8 +33,9 @@ pairs of a flag of `[a, u]` and a flag of `[u, b]`.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.18.
-* The restriction and concatenation of flags are adapted from `AxiomMath/EnumerativeCombinatorics`
-  (Colin Defant, Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`:
+* The restriction and concatenation of flags, and the count of flags of `[a, b]` for `a ⩿ b`, are
+  adapted from `AxiomMath/EnumerativeCombinatorics` (Colin Defant, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`:
   `isMaxChain_preimage_of_le_or_le`, `eq_image_union_image_of_mem`, `preimage_inclusion_left_union`,
   `preimage_inclusion_right_union` and `numMaxChains_eq_one_of_isChain_univ` in
   `EnumerativeCombinatorics/Poset/MaximalChain.lean`, and `isMaxChain_image_inclusion_union` and
@@ -73,13 +74,10 @@ def restrict (F : Flag α) (s : Set α) (h : ∀ x ∈ s, ∀ b ∈ F, b ∉ s �
   ofIsChain (Subtype.val ⁻¹' F) ((isChain_preimage_subtypeVal s F).2
     (F.chain_le.mono inter_subset_right)) fun x hx ↦ by
     -- `F` is maximal and `F ∪ {x}` is a chain.
-    have hF : (F : Set α) = insert ↑x ↑F := by
-      refine F.maxChain.2 (F.chain_le.insert fun b hb _ ↦ ?_) (subset_insert _ _)
-      by_cases hbs : b ∈ s
-      · exact hx ⟨b, hbs⟩ hb
-      · exact h x x.property b hb hbs
-    rw [mem_preimage, hF]
-    exact mem_insert _ _
+    refine F.maxChain.maximal_isChain.mem_of_prop_insert (F.chain_le.insert fun b hb _ ↦ ?_)
+    by_cases hbs : b ∈ s
+    · exact hx ⟨b, hbs⟩ hb
+    · exact h x x.property b hb hbs
 
 @[simp, norm_cast]
 theorem coe_restrict (F : Flag α) (s : Set α) (h) :
