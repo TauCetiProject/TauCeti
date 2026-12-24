@@ -12,6 +12,7 @@ import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Relative different and discriminant of CM extensions
@@ -166,12 +167,10 @@ theorem differentIdeal_eq_top_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPri
     differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
   -- `i` is a unit with `conj i = -i`, and the Gauss period `β = -(η + η² + η⁴)` of a primitive
   -- seventh root of unity `η` has `β + conj β = 1`.
-  have hi : h₄.toInteger ^ 2 = -1 :=
-    (h₄.toInteger_isPrimitiveRoot.pow (by norm_num)
-      (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
   exact differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
     (h₄.toInteger_isPrimitiveRoot.isUnit (by norm_num))
-    (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one hi)
+    (ringOfIntegersComplexConj_eq_neg_of_sq_eq_neg_one
+      h₄.toInteger_isPrimitiveRoot.sq_eq_neg_one)
     (add_eq_one_and_mul_eq_two_of_isPrimitiveRoot_seven h₇.toInteger_isPrimitiveRoot).1
 
 /-- For a CM field containing primitive fourth and seventh roots of unity,
