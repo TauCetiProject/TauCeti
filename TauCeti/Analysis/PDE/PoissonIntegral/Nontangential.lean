@@ -66,7 +66,6 @@ theorem eNorm_integral_euclideanPoissonKernel_smul_le_mul_maximalFunction_of_dis
       (ae_of_all _ fun z => (euclideanPoissonKernel_pos ht (y - z)).ne')).1 hi]
     simp
   -- `P_t` is the radial profile `ρ`, which is nonincreasing on `[0, ∞)`.
-  have _hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
   set ρ : ℝ → ℝ≥0∞ := fun s => ENNReal.ofReal (Real.Gamma (((n : ℝ) + 1) / 2) /
     Real.pi ^ (((n : ℝ) + 1) / 2) * t / (t ^ 2 + s ^ 2) ^ (((n : ℝ) + 1) / 2))
   have hρ : AntitoneOn ρ (Ici 0) := fun a (ha : 0 ≤ a) b _ hab => by
