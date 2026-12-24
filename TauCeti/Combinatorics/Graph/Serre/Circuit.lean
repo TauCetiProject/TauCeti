@@ -11,6 +11,7 @@ public import Mathlib.Data.Set.Card
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.GroupTheory.Perm.Cycle.Basic
 import TauCeti.Combinatorics.Enumerative.PerfectMatching
+import TauCeti.Data.Finite.CardTwo
 
 /-!
 # Circuits through the components of 2-regular Serre graphs
@@ -131,22 +132,20 @@ the subgraph of the darts of the component. -/
 variable (hΓ : ∀ e : Γ.E, Nat.card {f : Γ.E // Γ.src f = Γ.src e} = 2)
 include hΓ
 
-private theorem existsUnique_ne (e : Γ.E) :
-    ∃! f : {f : Γ.E // Γ.src f = Γ.src e}, f ≠ ⟨e, rfl⟩ :=
-  (Nat.card_eq_two_iff' _).1 (hΓ e)
-
-private noncomputable def other (e : Γ.E) : Γ.E := (existsUnique_ne hΓ e).exists.choose.val
+private noncomputable def other (e : Γ.E) : Γ.E :=
+  (CardTwo.partner (hΓ e) ⟨e, rfl⟩).val
 
 private theorem src_other (e : Γ.E) : Γ.src (other hΓ e) = Γ.src e :=
-  (existsUnique_ne hΓ e).exists.choose.property
+  (CardTwo.partner (hΓ e) ⟨e, rfl⟩).property
 
 private theorem other_ne (e : Γ.E) : other hΓ e ≠ e := fun h =>
-  (existsUnique_ne hΓ e).exists.choose_spec (Subtype.ext h)
+  CardTwo.partner_ne (hΓ e) ⟨e, rfl⟩ (Subtype.ext h)
 
 private theorem eq_other_of_ne {e f : Γ.E} (hf : Γ.src f = Γ.src e) (hne : f ≠ e) :
-    f = other hΓ e :=
-  congrArg Subtype.val <| (existsUnique_ne hΓ e).unique (y₁ := ⟨f, hf⟩)
-    (fun h => hne (congrArg Subtype.val h)) (existsUnique_ne hΓ e).exists.choose_spec
+    f = other hΓ e := by
+  have he : CardTwo.partner (hΓ e) ⟨e, rfl⟩ = ⟨f, hf⟩ :=
+    (CardTwo.partner_eq_iff (hΓ e)).mpr (fun h => hne (congrArg Subtype.val h))
+  exact congrArg Subtype.val he.symm
 
 private theorem other_involutive : Function.Involutive (other hΓ) := fun e =>
   (eq_other_of_ne hΓ (src_other hΓ e).symm (other_ne hΓ e).symm).symm

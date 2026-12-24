@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finite.CardTwo
 public import TauCeti.Data.Finite.Incidence
 public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Paths
 
@@ -26,7 +27,7 @@ namespace TauCeti.PathAlgebra.Gentle
 
 universe u v w
 
-open List Incidence
+open List Incidence CardTwo
 
 variable {Q : Type u} [Quiver.{v} Q] [Finite Q] {k : Type w}
 
@@ -37,43 +38,31 @@ variable (I) (i : Q)
 
 /-- A non-final cut of a maximal path at vertex `i`, indexed by the next arrow. -/
 abbrev Before :=
-  Σ b : Σ j : Q, i ⟶ j, {p : List (Quiver.Total Q) × List (Quiver.Total Q) //
+  Σ b : Σ j : Q, i ⟶ j, {p : List (Σ x y : Q, x ⟶ y) × List (Σ x y : Q, x ⟶ y) //
     IsMaximalPath I (p.1 ++ ⟨i, b.1, b.2⟩ :: p.2)}
 
 /-- A final cut at `i`, indexed by the last arrow. -/
 abbrev Ending :=
-  Σ a : Σ j : Q, j ⟶ i, {l : List (Quiver.Total Q) // IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩])}
+  Σ a : Σ j : Q, j ⟶ i, {l : List (Σ x y : Q, x ⟶ y) // IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩])}
 
 /-- All visits to `i` on maximal paths of positive length, including both endpoints. -/
 abbrev Occurrence := Before I i ⊕ Ending I i
-
-/-- The local continuation test at `i`. -/
-def Continues (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) : Prop :=
-  ofArrow b.2 * ofArrow a.2 ∉ I
 
 variable {I i}
 
 /-- The two half-edges of each quiver vertex, with formal trivial paths filling the gaps. -/
 abbrev HalfEdge (I : Ideal (pathAlgebra k Q)) := Σ i : Q, Padded (Occurrence I i)
 
-theorem continues_iff {a : Σ j : Q, j ⟶ i} {b : Σ j : Q, i ⟶ j} :
-    Continues I i a b ↔ ofArrow b.2 * ofArrow a.2 ∉ I := Iff.rfl
-
-theorem Continues.of_notMem {a : Σ j : Q, j ⟶ i} {b : Σ j : Q, i ⟶ j}
-    (h : ofArrow b.2 * ofArrow a.2 ∉ I) : Continues I i a b := h
-
-theorem Continues.notMem {a : Σ j : Q, j ⟶ i} {b : Σ j : Q, i ⟶ j}
-    (h : Continues I i a b) : ofArrow b.2 * ofArrow a.2 ∉ I := h
-
 /-- An incoming arrow is terminal exactly when no total arrow can follow it. -/
 theorem terminal_iff {a : Σ j : Q, j ⟶ i} :
-    (∀ b, ¬ Continues I i a b) ↔ ∀ b, ¬ Permitted I ⟨a.1, i, a.2⟩ b := by
+    (∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) ↔
+      ∀ b, ¬ Permitted I ⟨a.1, i, a.2⟩ b := by
   constructor
   · rintro h ⟨j, t, b⟩ hab
     obtain ⟨he, hb⟩ := (permitted_iff I).mp hab
     obtain rfl : i = j := he
-    exact h ⟨t, b⟩ hb
-  · exact fun h b hb => h ⟨i, b.1, b.2⟩ (Permitted.mk I rfl hb)
+    exact h ⟨t, b⟩ (Permitted.mk I rfl hb)
+  · exact fun h b => h ⟨i, b.1, b.2⟩
 
 end
 
@@ -87,7 +76,7 @@ include h hb hc
 
 /-- An incoming arrow ends a unique maximal path if it has no permitted successor. -/
 theorem existsUnique_ending
-    {a : Σ j : Q, j ⟶ i} (ha : ∀ b, ¬ Continues I i a b) :
+    {a : Σ j : Q, j ⟶ i} (ha : ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) :
     ∃! l, IsMaximalPath I (l ++ [⟨a.1, i, a.2⟩]) := by
   obtain ⟨⟨l, r⟩, hp, hu⟩ := existsUnique_maximalPath h hb hc ⟨a.1, i, a.2⟩
   cases r with
@@ -115,7 +104,8 @@ theorem beforeEquiv_apply (x : Before I i) :
 
 /-- Final cuts identify with the incoming arrows that have no successor. -/
 noncomputable def endingEquiv (i : Q) :
-    Ending I i ≃ {a // ∀ b, ¬ Continues I i a b} := by
+    Ending I i ≃ {a : Σ j : Q, j ⟶ i //
+      ∀ b : Σ j : Q, i ⟶ j, ¬ Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩} := by
   refine Equiv.ofBijective (fun p => ⟨p.1, terminal_iff.mpr (maximal_end
     ((isMaximalPath_iff h).mp p.2.property))⟩) ?_
   constructor
@@ -136,7 +126,8 @@ theorem endingEquiv_apply_val (x : Ending I i) :
 /-- A vertex lies on no maximal path precisely when it is isolated. -/
 theorem isEmpty_occurrence_iff (i : Q) :
     IsEmpty (Occurrence I i) ↔ IsEmpty (Σ j : Q, j ⟶ i) ∧ IsEmpty (Σ j : Q, i ⟶ j) := by
-  rw [← isEmpty_incidence_iff (Continues I i)]
+  rw [← isEmpty_incidence_iff (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
+    Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩)]
   exact (Equiv.sumCongr (beforeEquiv h hb hc i) (endingEquiv h hb hc i)).isEmpty_congr
 
 end
@@ -161,17 +152,18 @@ theorem card_occurrence_le_two (h : IsGentlePresentation I) (i : Q) :
   have hn := h.isSpecialBiserialPresentation.isAdmissibleIdeal.exists_ofPath_mem
   have hc := h.isSpecialBiserialPresentation.hasUniqueContinuation
   rw [ENat.card_congr (Equiv.sumCongr (beforeEquiv hq hn hc i) (endingEquiv hq hn hc i))]
-  apply card_incidence_le_two (Continues I i) (hb.incoming i) (hb.outgoing i)
+  apply card_incidence_le_two (fun (a : Σ j : Q, j ⟶ i) (b : Σ j : Q, i ⟶ j) =>
+    Permitted I ⟨a.1, i, a.2⟩ ⟨i, b.1, b.2⟩) (hb.incoming i) (hb.outgoing i)
   · intro a
-    simp only [Continues, not_not]
+    simp [permitted_iff]
     exact h.forbiddenSuccessor a.2
   · intro b
-    simp only [Continues, not_not]
+    simp [permitted_iff]
     exact h.forbiddenPredecessor b.2
 
 /-- Pair the two half-edges over each vertex of the quiver. -/
 noncomputable def flip (h : IsGentlePresentation I) (x : HalfEdge I) : HalfEdge I :=
-  ⟨x.1, partner (card_occurrence_le_two h x.1) x.2⟩
+  ⟨x.1, partner (card_padded (card_occurrence_le_two h x.1)) x.2⟩
 
 @[simp]
 theorem flip_fst (h : IsGentlePresentation I) (x : HalfEdge I) : (flip h x).1 = x.1 := (rfl)
@@ -180,13 +172,13 @@ theorem flip_fst (h : IsGentlePresentation I) (x : HalfEdge I) : (flip h x).1 = 
 @[simp]
 theorem flip_involutive (h : IsGentlePresentation I) : Function.Involutive (flip h) := by
   rintro ⟨i, x⟩
-  exact congrArg (Sigma.mk i) (partner_involutive (card_occurrence_le_two h i) x)
+  exact congrArg (Sigma.mk i) (partner_involutive (card_padded (card_occurrence_le_two h i)) x)
 
 /-- Even the two ends of a loop give distinct half-edges. -/
 @[simp]
 theorem flip_ne (h : IsGentlePresentation I) (x : HalfEdge I) : flip h x ≠ x := by
   rintro he
-  exact partner_ne (card_occurrence_le_two h x.1) x.2 (eq_of_heq (Sigma.mk.inj he).2)
+  exact partner_ne (card_padded (card_occurrence_le_two h x.1)) x.2 (eq_of_heq (Sigma.mk.inj he).2)
 
 @[simp]
 theorem flip_flip (h : IsGentlePresentation I) (x : HalfEdge I) : flip h (flip h x) = x :=

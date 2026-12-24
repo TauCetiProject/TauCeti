@@ -158,6 +158,11 @@ theorem arrows_cons {s t x : V} (p : ArrowWalk Q s t) (e : Q t x) :
     (p.cons e).arrows = p.arrows ++ [⟨_, _, e⟩] :=
   (rfl)
 
+@[simp]
+theorem arrows_toPath {s t : V} (e : Q s t) :
+    arrows (Q := Q) (@Quiver.Hom.toPath V ⟨Q⟩ s t e) = [⟨s, t, e⟩] := by
+  simp [Quiver.Hom.toPath]
+
 /-- The ordered list of arrows determines a walk with given endpoints. -/
 theorem arrows_injective {s t : V} :
     Function.Injective (arrows : ArrowWalk Q s t → List (Σ x y, Q x y)) := by
@@ -174,6 +179,28 @@ theorem arrows_injective {s t : V} :
       obtain ⟨rfl, he⟩ := Sigma.mk.inj_iff.1 h.1
       obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq he)).2
       rw [ih h.2]
+
+/-- With the source fixed, the arrows determine both the target and the walk. -/
+theorem arrows_sigma_injective (s : V) :
+    Function.Injective (fun p : Σ t, ArrowWalk Q s t => p.2.arrows) := by
+  rintro ⟨t, p⟩ ⟨u, q⟩ h
+  change p.arrows = q.arrows at h
+  have ht : t = u := by
+    cases p with
+    | nil =>
+      cases q with
+      | nil => rfl
+      | cons => simp at h
+    | cons p e =>
+      cases q with
+      | nil => simp at h
+      | cons q f =>
+        have he := congrArg List.reverse h
+        simp only [arrows_cons, List.reverse_append, List.reverse_singleton,
+          List.singleton_append, List.cons.injEq] at he
+        exact congrArg (fun a : Σ x y, Q x y => a.2.1) he.1
+  subst u
+  exact congrArg (Sigma.mk t) (arrows_injective h)
 
 @[simp]
 theorem arrows_inj {s t : V} {p q : ArrowWalk Q s t} : p.arrows = q.arrows ↔ p = q :=

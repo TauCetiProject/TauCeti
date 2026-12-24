@@ -36,7 +36,7 @@ theorem permitted_right_unique (h : HasUniqueSuccessor I) :
   obtain ⟨hf, hc⟩ := (permitted_iff I).mp hac
   obtain rfl : j = m := he
   obtain rfl : j = s := hf
-  exact congrArg (fun x : Σ t : Q, j ⟶ t => (⟨j, x.1, x.2⟩ : Quiver.Total Q))
+  exact congrArg (fun x : Σ t : Q, j ⟶ t => (⟨j, x.1, x.2⟩ : Σ x y : Q, x ⟶ y))
     (congrArg Subtype.val ((h a).elim ⟨⟨n, b⟩, hb⟩ ⟨⟨t, c⟩, hc⟩))
 
 /-- Unique continuation backwards determines the preceding letter. -/
@@ -47,7 +47,7 @@ theorem permitted_left_unique (h : HasUniquePredecessor I) :
   obtain ⟨hf, hc⟩ := (permitted_iff I).mp hac
   obtain rfl : n = i := he
   obtain rfl : t = n := hf
-  exact congrArg (fun x : Σ u : Q, u ⟶ t => (⟨x.1, t, x.2⟩ : Quiver.Total Q))
+  exact congrArg (fun x : Σ u : Q, u ⟶ t => (⟨x.1, t, x.2⟩ : Σ x y : Q, x ⟶ y))
     (congrArg Subtype.val ((h a).elim ⟨⟨m, b⟩, hb⟩ ⟨⟨s, c⟩, hc⟩))
 
 end
@@ -59,8 +59,9 @@ variable [Ring k] {I : Ideal (pathAlgebra k Q)}
 the split specify the position, so even repetition on a single path is excluded. -/
 theorem existsUnique_maximalPath [Nontrivial k] (h : IsQuadraticMonomial I)
     (hb : ∃ n, ∀ p : Quiver.TotalPath Q, n ≤ p.2.2.length → (ofPath p : pathAlgebra k Q) ∈ I)
-    (hc : HasUniqueContinuation I) (a : Quiver.Total Q) :
-    ∃! p : List (Quiver.Total Q) × List (Quiver.Total Q), IsMaximalPath I (p.1 ++ a :: p.2) := by
+    (hc : HasUniqueContinuation I) (a : Σ x y : Q, x ⟶ y) :
+    ∃! p : List (Σ x y : Q, x ⟶ y) × List (Σ x y : Q, x ⟶ y),
+      IsMaximalPath I (p.1 ++ a :: p.2) := by
   simp only [isMaximalPath_iff h]
   exact existsUnique_split (chain_bounded h hb) (permitted_right_unique hc.successor)
     (permitted_left_unique hc.predecessor) a
