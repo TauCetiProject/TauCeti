@@ -251,12 +251,14 @@ noncomputable def projModelZeroPoint : CodimensionOnePoint W.projModel :=
   ⟨W.projModelZero (IsLocalRing.closedPoint K), Scheme.IsCurveOver.coheight_section_eq_one K
     (by rw [over_projModel, projModelZero_projModelOver])⟩
 
+omit [W.IsElliptic] in
 /-- The point `O` is the image of the zero section. -/
 @[simp]
 theorem coe_projModelZeroPoint :
     (W.projModelZeroPoint : W.projModel) = W.projModelZero (IsLocalRing.closedPoint K) :=
   (rfl)
 
+omit [W.IsElliptic] in
 /-- The origin `projModelZeroPoint` has residue degree one over the base field. -/
 theorem residueDegree_projModelZeroPoint :
     (W.projModel ↘ Spec (.of K)).residueDegree W.projModelZeroPoint = 1 := by
