@@ -8,9 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Boundary.TranslatedChart
 import TauCeti.Geometry.Manifold.Immersion.Interior
 import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Boundary
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -53,57 +53,6 @@ variable {m : ℕ} {k : ℕ∞ω} {E' G : Type*} [NormedAddCommGroup E'] [Normed
   [TopologicalSpace G] {J : ModelWithCorners ℝ E' G}
   {M P Q : Type*} [TopologicalSpace M] [TopologicalSpace P] [TopologicalSpace Q]
 
-/-- The translation of the half-space by a vector `w` parallel to its boundary. -/
-private def halfSpaceTranslation (k : ℕ∞ω) (w : EuclideanSpace ℝ (Fin (m + 1))) (hw : w 0 = 0) :
-    PartialDiffeomorph (𝓡∂ (m + 1)) (𝓡∂ (m + 1)) (EuclideanHalfSpace (m + 1))
-      (EuclideanHalfSpace (m + 1)) k :=
-  TauCeti.PartialDiffeomorph.ofOpenPartialHomeomorphOfMemRangeIff
-    (Homeomorph.addRight w).toOpenPartialHomeomorph
-    (by
-      simp only [Homeomorph.toOpenPartialHomeomorph_apply, Homeomorph.coe_addRight]
-      fun_prop)
-    (by
-      simp only [Homeomorph.toOpenPartialHomeomorph_symm_apply, Homeomorph.addRight_symm,
-        Homeomorph.coe_addRight]
-      fun_prop)
-    fun z _ ↦ by simp [range_modelWithCornersEuclideanHalfSpace, hw]
-
-private theorem halfSpaceTranslation_val (w : EuclideanSpace ℝ (Fin (m + 1))) (hw : w 0 = 0)
-    (z : EuclideanHalfSpace (m + 1)) :
-    (𝓡∂ (m + 1)) (halfSpaceTranslation k w hw z) = (𝓡∂ (m + 1)) z + w := by
-  have hz : 0 ≤ (𝓡∂ (m + 1)) z 0 := z.property
-  rw [halfSpaceTranslation, TauCeti.PartialDiffeomorph.coe_ofOpenPartialHomeomorphOfMemRangeIff,
-    comp_apply, comp_apply, (𝓡∂ (m + 1)).right_inv]
-  · simp
-  · simpa [range_modelWithCornersEuclideanHalfSpace, hw] using hz
-
-/-- A chart at a point `x` of a manifold with boundary of dimension at least two can be translated
-along the boundary of the half-space, so that it does not send `x` to `0`. -/
-private theorem exists_translated_chart [ChartedSpace (EuclideanHalfSpace (m + 1)) M]
-    [IsManifold (𝓡∂ (m + 1)) k M] (hm : m ≠ 0)
-    {σ : OpenPartialHomeomorph M (EuclideanHalfSpace (m + 1))}
-    (hσ : σ ∈ IsManifold.maximalAtlas (𝓡∂ (m + 1)) k M) (x : M) :
-    ∃ σ' ∈ IsManifold.maximalAtlas (𝓡∂ (m + 1)) k M, ∃ w, σ'.source = σ.source ∧
-      (∀ y, (𝓡∂ (m + 1)) (σ' y) = (𝓡∂ (m + 1)) (σ y) + w) ∧ (𝓡∂ (m + 1)) (σ' x) ≠ 0 := by
-  let i : Fin (m + 1) := ⟨1, by lia⟩
-  have hi : (0 : Fin (m + 1)) ≠ i := by simp [i, Fin.ext_iff]
-  let w : EuclideanSpace ℝ (Fin (m + 1)) := EuclideanSpace.single i (1 - ((𝓡∂ (m + 1)) (σ x)) i)
-  have hw : w 0 = 0 := by simp [w, hi]
-  let T := halfSpaceTranslation k w hw
-  have hT (z) : (𝓡∂ (m + 1)) (T z) = (𝓡∂ (m + 1)) z + w := halfSpaceTranslation_val w hw z
-  have hTs (z) : z ∈ T.source := by simp [T, halfSpaceTranslation]
-  refine ⟨σ.trans T.toOpenPartialHomeomorph,
-    OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn _ ?_ ?_, w,
-    Subset.antisymm (fun _ hy ↦ hy.1) fun _ hy ↦ ⟨hy, hTs _⟩, fun y ↦ hT (σ y), fun h0 ↦ ?_⟩
-  · exact T.contMDiffOn.comp ((contMDiffOn_of_mem_maximalAtlas hσ).mono fun _ hy ↦ hy.1)
-      fun _ _ ↦ hTs _
-  · exact (contMDiffOn_symm_of_mem_maximalAtlas hσ).comp
-      (T.symm.contMDiffOn.mono fun _ hy ↦ hy.1) fun _ hy ↦ hy.2
-  · have h1 : ((𝓡∂ (m + 1)) (σ x) + w) i = 0 := by
-      rw [← hT]
-      exact congrArg (fun v : EuclideanSpace ℝ (Fin (m + 1)) ↦ v i) h0
-    simp [w] at h1
-
 variable [ChartedSpace (EuclideanHalfSpace (m + 1)) M] [ChartedSpace E' P] [ChartedSpace G Q]
   [IsManifold (𝓡∂ (m + 1)) k M] [IsManifold J k Q]
 
@@ -119,8 +68,9 @@ theorem isImmersionAt_isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g :
     IsImmersionAt (𝓡∂ (m + 1)) J k (j ∘ g) x := by
   obtain ⟨Φ, hxΦ, -, hΦ⟩ := hj.exists_partialDiffeomorph_eqOn Filter.univ_mem
   have h := hg.isImmersionAtOfComplement_complement
-  obtain ⟨σ, hσ, w, hσs, hσw, hσx⟩ :=
-    exists_translated_chart hm h.domChart_mem_maximalAtlas x
+  obtain ⟨σ, hσ, w, -, hσs, hσw, hσx⟩ :=
+    OpenPartialHomeomorph.exists_mem_maximalAtlas_translate_apply_ne_zero hm
+      h.domChart_mem_maximalAtlas x
   -- Recentre the normal form of `g`, with values in the interior of the range of `J`.
   obtain ⟨ρ, hρ, L, O₁, hO₁, hxO₁, hO₁σ, hO₁g⟩ := h.exists_codChart_of_translate_domChart hσs
     (fun y _ ↦ hσw y) hσx isOpen_interior J.nonempty_interior

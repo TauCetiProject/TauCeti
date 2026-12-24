@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Sets.Closeds
 public import TauCeti.Geometry.Manifold.Boundary.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Retaining a part of the boundary
@@ -107,7 +109,7 @@ theorem mem_retainBoundary_or_mem_retainBoundary_compl (x : M) :
   by_contra! h
   simp only [mem_retainBoundary_iff, not_forall] at h
   obtain ⟨⟨_, hC⟩, ⟨_, hC'⟩⟩ := h
-  exact hC' hC
+  exact hC' (Clopens.mem_compl_toOpens_iff.2 (mt Clopens.mem_toOpens_iff.2 hC))
 
 variable {C}
 
@@ -116,12 +118,13 @@ theorem mem_interior_of_mem_retainBoundary_of_mem_retainBoundary_compl {x : M}
     (hx : x ∈ retainBoundary C.toOpens) (hx' : x ∈ retainBoundary Cᶜ.toOpens) :
     x ∈ (𝓡∂ (n + 1)).interior M := by
   rw [← (𝓡∂ (n + 1)).compl_boundary]
-  exact fun h ↦ mem_retainBoundary_iff.1 hx' h (mem_retainBoundary_iff.1 hx h)
+  exact fun h ↦ Clopens.mem_compl_toOpens_iff.1 (mem_retainBoundary_iff.1 hx' h)
+    (Clopens.mem_toOpens_iff.1 (mem_retainBoundary_iff.1 hx h))
 
 /-- The points of `C` are not retained with the complement of `C`. -/
 theorem coe_notMem_retainBoundary_compl {x : (𝓡∂ (n + 1)).boundary M} (hx : x ∈ C) :
     (x : M) ∉ retainBoundary Cᶜ.toOpens :=
-  fun h ↦ coe_mem_retainBoundary_iff.1 h hx
+  fun h ↦ Clopens.mem_compl_toOpens_iff.1 (coe_mem_retainBoundary_iff.1 h) hx
 
 end Clopens
 

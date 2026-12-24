@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.ComponentPushout
-public import TauCeti.Geometry.Manifold.Boundary.Components
+public import TauCeti.Geometry.Manifold.Boundary.Retain
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Basic
 import TauCeti.Geometry.Manifold.Gluing.Basic
 import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
@@ -17,6 +17,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.ModelTransport.HalfSpace
+import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Smooth gluing along some components of the boundary
@@ -151,16 +152,6 @@ private theorem seamMap_inr (y : retainBoundary B.toOpens) :
       (seamInr (retainedDiffeomorph e).toHomeomorph) y) = inr e.toHomeomorph y :=
   IsPushout.continuousMapDesc_inr ..
 
-private theorem seamMap_ind {P : BoundaryPushout (retainedDiffeomorph e).toHomeomorph → Prop}
-    (hl : ∀ x, P (pushout.inl (seamInl (retainBoundary A.toOpens))
-      (seamInr (retainedDiffeomorph e).toHomeomorph) x))
-    (hr : ∀ y, P (pushout.inr (seamInl (retainBoundary A.toOpens))
-      (seamInr (retainedDiffeomorph e).toHomeomorph) y)) (z) : P z := by
-  obtain ⟨x, rfl⟩ | ⟨y, rfl⟩ :=
-    (BoundaryPushout.range_inl_union_range_inr (retainedDiffeomorph e).toHomeomorph).symm ▸
-      mem_univ z
-  exacts [hl x, hr y]
-
 /-- Points of the two pieces near the seam which agree in `M ∪_e N` agree near the seam. -/
 private theorem inl_eq_inr_of_inl_eq_inr {x : retainBoundary A.toOpens}
     {y : retainBoundary B.toOpens} (h : inl e.toHomeomorph (x : M) = inr e.toHomeomorph (y : N)) :
@@ -181,9 +172,9 @@ private theorem inl_eq_inr_of_inl_eq_inr {x : retainBoundary A.toOpens}
 
 private theorem injective_seamMap : Function.Injective (seamMap e) := by
   intro p q h
-  induction p using seamMap_ind with
+  induction p using BoundaryPushout.ind with
   | hl x =>
-    induction q using seamMap_ind with
+    induction q using BoundaryPushout.ind with
     | hl x' =>
       rw [seamMap_inl, seamMap_inl] at h
       rw [Subtype.ext ((isClosedEmbedding_inl _).injective h)]
@@ -191,7 +182,7 @@ private theorem injective_seamMap : Function.Injective (seamMap e) := by
       rw [seamMap_inl, seamMap_inr] at h
       exact inl_eq_inr_of_inl_eq_inr e h
   | hr y =>
-    induction q using seamMap_ind with
+    induction q using BoundaryPushout.ind with
     | hl x =>
       rw [seamMap_inl, seamMap_inr] at h
       exact (inl_eq_inr_of_inl_eq_inr e h.symm).symm
@@ -202,7 +193,7 @@ private theorem injective_seamMap : Function.Injective (seamMap e) := by
 /-- A point of `M` in the image of the neighbourhood of the seam is retained with `A`. -/
 private theorem mem_retainBoundary_of_seamMap_eq_inl {p} {x : M}
     (h : seamMap e p = inl e.toHomeomorph x) : x ∈ retainBoundary A.toOpens := by
-  induction p using seamMap_ind with
+  induction p using BoundaryPushout.ind with
   | hl x' =>
     rw [seamMap_inl] at h
     exact (isClosedEmbedding_inl _).injective h ▸ x'.property
@@ -214,7 +205,7 @@ private theorem mem_retainBoundary_of_seamMap_eq_inl {p} {x : M}
 /-- A point of `N` in the image of the neighbourhood of the seam is retained with `B`. -/
 private theorem mem_retainBoundary_of_seamMap_eq_inr {p} {y : N}
     (h : seamMap e p = inr e.toHomeomorph y) : y ∈ retainBoundary B.toOpens := by
-  induction p using seamMap_ind with
+  induction p using BoundaryPushout.ind with
   | hl x =>
     rw [seamMap_inl] at h
     obtain ⟨a, -, rfl⟩ := (inl_eq_inr_iff _).1 h
@@ -614,16 +605,17 @@ theorem exists_eq_or_exists_seamCollar_eq (z : ComponentPushout e.toHomeomorph) 
   | hl x =>
     by_cases hx : x ∈ retainBoundary Aᶜ.toOpens
     · exact .inl ⟨⟨x, hx⟩, rfl⟩
-    · simp only [mem_retainBoundary_iff, not_forall] at hx
+    · simp only [mem_retainBoundary_iff, Clopens.mem_compl_toOpens_iff, not_forall, not_not] at hx
       obtain ⟨h, hx⟩ := hx
-      exact .inr <| .inr ⟨_, seamCollar_depthOfNormal_zero c d e ⟨⟨x, h⟩, not_not.1 hx⟩⟩
+      exact .inr <| .inr ⟨_, seamCollar_depthOfNormal_zero c d e
+        ⟨⟨x, h⟩, Clopens.mem_toOpens_iff.2 hx⟩⟩
   | hr y =>
     by_cases hy : y ∈ retainBoundary Bᶜ.toOpens
     · exact .inr <| .inl ⟨⟨y, hy⟩, rfl⟩
-    · simp only [mem_retainBoundary_iff, not_forall] at hy
+    · simp only [mem_retainBoundary_iff, Clopens.mem_compl_toOpens_iff, not_forall, not_not] at hy
       obtain ⟨h, hy⟩ := hy
       refine .inr <| .inr ⟨_, (seamCollar_depthOfNormal_zero c d e
-        (e.symm ⟨⟨y, h⟩, not_not.1 hy⟩)).trans ?_⟩
+        (e.symm ⟨⟨y, h⟩, Clopens.mem_toOpens_iff.2 hy⟩)).trans ?_⟩
       refine (inl_eq_inr _ _).trans ?_
       rw [Diffeomorph.coe_toHomeomorph, Diffeomorph.apply_symm_apply]
 
@@ -757,13 +749,15 @@ private theorem mem_boundary_iff_of_comp_eq
       ∃ h : x ∈ (𝓡∂ (n + 1)).boundary X, ⟨x, h⟩ ∉ C := by
   let := chartedSpace c d e
   obtain hx | hx := mem_retainBoundary_or_mem_retainBoundary_compl C x
-  · refine iff_of_false ?_ fun ⟨hb, hb'⟩ ↦ hb' (mem_retainBoundary_iff.1 hx hb)
+  · refine iff_of_false ?_ fun ⟨hb, hb'⟩ ↦
+      hb' (Clopens.mem_toOpens_iff.1 (mem_retainBoundary_iff.1 hx hb))
     have hφx : φ x = seamMap e (ι ⟨x, hx⟩) := congrFun h ⟨x, hx⟩
     rw [hφx]
     exact seamMap_notMem_boundary c d e _
   · have hb := (hφ ⟨x, hx⟩).mem_boundary_iff
     rw [ModelWithCorners.boundary_open] at hb
-    exact hb.trans ⟨fun hb ↦ ⟨hb, mem_retainBoundary_iff.1 hx hb⟩, fun ⟨hb, _⟩ ↦ hb⟩
+    exact hb.trans ⟨fun hb ↦ ⟨hb, Clopens.mem_compl_toOpens_iff.1 (mem_retainBoundary_iff.1 hx hb)⟩,
+      fun ⟨hb, _⟩ ↦ hb⟩
 
 end OneSide
 
@@ -936,10 +930,12 @@ private theorem bijective_boundaryMap :
     induction z with
     | hl x =>
       obtain ⟨h, hx⟩ := (inl_mem_boundary_iff c d e).1 hz
-      exact ⟨.inl ⟨⟨x, h⟩, hx⟩, Subtype.ext (coe_boundaryMap_inl c d e _)⟩
+      exact ⟨.inl ⟨⟨x, h⟩, Clopens.mem_compl_toOpens_iff.2 hx⟩,
+        Subtype.ext (coe_boundaryMap_inl c d e _)⟩
     | hr y =>
       obtain ⟨h, hy⟩ := (inr_mem_boundary_iff c d e).1 hz
-      exact ⟨.inr ⟨⟨y, h⟩, hy⟩, Subtype.ext (coe_boundaryMap_inr c d e _)⟩
+      exact ⟨.inr ⟨⟨y, h⟩, Clopens.mem_compl_toOpens_iff.2 hy⟩,
+        Subtype.ext (coe_boundaryMap_inr c d e _)⟩
 
 /-- **The boundary of `M ∪_e N` is the disjoint union of the unglued components**: the inclusions of
 `M` and `N` give a `C^k` diffeomorphism from `(∂M ∖ A) ⊔ (∂N ∖ B)` onto the boundary of

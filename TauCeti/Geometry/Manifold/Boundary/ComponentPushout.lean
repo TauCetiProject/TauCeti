@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sets.Closeds
-public import TauCeti.Geometry.Manifold.Boundary.Components
+public import TauCeti.Geometry.Manifold.Boundary.Retain
 public import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 import TauCeti.Topology.Category.TopCat.DisjointOpens
 import TauCeti.Topology.Category.TopCat.OpenEmbedding
+import TauCeti.Topology.Sets.Clopens
 
 /-!
 # Gluing two manifolds along unions of boundary components
@@ -98,10 +99,11 @@ private theorem compl_range_attachInl :
     (range (attachInl A))ᶜ = (retainBoundary Aᶜ.toOpens : Set M) := by
   ext x
   constructor
-  · exact fun hx ↦ mem_retainBoundary_iff.2 fun h hA ↦ hx ⟨⟨⟨x, h⟩, hA⟩, attachInl_apply _⟩
+  · exact fun hx ↦ mem_retainBoundary_iff.2 fun h ↦ Clopens.mem_compl_toOpens_iff.2 fun hA ↦
+      hx ⟨⟨⟨x, h⟩, Clopens.mem_toOpens_iff.2 hA⟩, attachInl_apply _⟩
   · rintro hx ⟨a, rfl⟩
     rw [attachInl_apply] at hx
-    exact coe_notMem_retainBoundary_compl a.property hx
+    exact coe_notMem_retainBoundary_compl (Clopens.mem_toOpens_iff.1 a.property) hx
 
 private theorem compl_range_attachInr (e : A.toOpens ≃ₜ B.toOpens) :
     (range (attachInr e))ᶜ = (retainBoundary Bᶜ.toOpens : Set N) := by
@@ -183,14 +185,14 @@ theorem inl_ne_inr_of_mem_retainBoundary_compl {x : M} (hx : x ∈ retainBoundar
     (y : N) : inl e x ≠ inr e y := by
   intro h
   obtain ⟨a, rfl, -⟩ := (inl_eq_inr_iff e).1 h
-  exact coe_notMem_retainBoundary_compl a.property hx
+  exact coe_notMem_retainBoundary_compl (Clopens.mem_toOpens_iff.1 a.property) hx
 
 /-- A point of `N` retained with the complement of `B` is not a point of `M` in `M ∪_e N`. -/
 theorem inr_ne_inl_of_mem_retainBoundary_compl {y : N} (hy : y ∈ retainBoundary Bᶜ.toOpens)
     (x : M) : inr e y ≠ inl e x := by
   intro h
   obtain ⟨a, -, rfl⟩ := (inl_eq_inr_iff e).1 h.symm
-  exact coe_notMem_retainBoundary_compl (e a).property hy
+  exact coe_notMem_retainBoundary_compl (Clopens.mem_toOpens_iff.1 (e a).property) hy
 
 /-- Away from `A`, the manifold `M` is an open subspace of `M ∪_e N`. -/
 theorem isOpenEmbedding_inl_retainBoundary_compl :
