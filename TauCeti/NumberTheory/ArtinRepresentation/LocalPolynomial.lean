@@ -215,10 +215,10 @@ theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOn
     (hz.resolve_left (pow_ne_zero _ hz0))).exists_pow_eq_one
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
 
-/-- The Artin local polynomial has no zero in the open unit disc. -/
+/-- The Artin local polynomial has no zero off the unit circle. -/
 theorem eval_localPolynomial_ne_zero (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) {z : ℂ}
-    (hz : ‖z‖ < 1) : (ρ.localPolynomial v).eval z ≠ 0 := fun h ↦
-  hz.ne (ρ.isOfFinOrder_of_isRoot_localPolynomial v h).norm_eq_one
+    (hz : ‖z‖ ≠ 1) : (ρ.localPolynomial v).eval z ≠ 0 := fun h ↦
+  hz (ρ.isOfFinOrder_of_isRoot_localPolynomial v h).norm_eq_one
 
 /-- The degree of the Artin local polynomial is the dimension of inertia invariants at any
 prime above the given finite place. -/
@@ -267,8 +267,8 @@ theorem exists_localPolynomial_eq_prod (ρ : ArtinRep F V) (v : HeightOneSpectru
         (Finset.mem_univ_val i)))).exists_pow_eq_one
     exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
   refine (hs.eq_prod_roots_of_coeff_zero_eq_one (ρ.localPolynomial_coeff_zero v)).trans ?_
-  rw [← hβ, Multiset.map_map]
-  rfl
+  rw [← hβ, Multiset.map_map, Finset.prod_eq_multiset_prod]
+  simp only [Function.comp_def]
 
 /-! ### Isomorphisms, direct sums and lines -/
 

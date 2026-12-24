@@ -100,7 +100,7 @@ zeta function. -/
 theorem eulerFactor_ne_zero (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) {s : ℂ}
     (hs : 0 < s.re) : ρ.eulerFactor v s ≠ 0 :=
   inv_ne_zero <| ρ.eval_localPolynomial_ne_zero v <|
-    (v.norm_absNorm_cpow_neg s).trans_lt (v.absNorm_rpow_neg_lt_one hs)
+    ((v.norm_absNorm_cpow_neg s).trans_lt (v.absNorm_rpow_neg_lt_one hs)).ne
 
 /-- The Euler factor is holomorphic on `Re s > 0`. -/
 theorem differentiableAt_eulerFactor (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) {s : ℂ}
@@ -244,8 +244,8 @@ theorem norm_LSeries_le (ρ : ArtinRep F V) {s : ℂ} (hs : 1 < s.re) :
   have h1 := v.absNorm_rpow_neg_lt_one (zero_lt_one.trans hs)
   have h2 : (1 - (Ideal.absNorm v.asIdeal : ℂ) ^ (-(s.re : ℂ))) =
       ((1 - (Ideal.absNorm v.asIdeal : ℝ) ^ (-s.re) : ℝ) : ℂ) := by
-    push_cast [Complex.ofReal_cpow (Nat.cast_nonneg _)]
-    rfl
+    rw [Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_cpow (Nat.cast_nonneg _),
+      Complex.ofReal_natCast, Complex.ofReal_neg]
   rw [h2, norm_inv, Complex.norm_real, Real.norm_of_nonneg (sub_pos.mpr h1).le]
 
 end TauCeti.ArtinRep
