@@ -88,23 +88,18 @@ of classes. -/
 noncomputable instance instGradeMinOrderNat : GradeMinOrder ℕ (Setoid α) := by
   classical
   letI := Fintype.ofFinite α
-  have h (r : Setoid α) : Nat.card α - Nat.card (Quotient r) =
-      grade ℕ (Finpartition.equivSetoid.symm r) := by
-    rw [Finpartition.grade_eq, Finpartition.equivSetoid_symm_apply, card_parts_blocks, card_univ,
-      Nat.card_eq_fintype_card]
-  exact
-    { grade := fun r => Nat.card α - Nat.card (Quotient r)
-      grade_strictMono := fun r t hrt => by
-        simpa only [h] using grade_strictMono (Finpartition.equivSetoid.symm.strictMono hrt)
-      covBy_grade := fun r t hrt => by
-        simpa only [h] using ((apply_covBy_apply_iff Finpartition.equivSetoid.symm).2 hrt).grade ℕ
-      isMin_grade := fun r hr => by
-        simpa only [h, hr.eq_bot, map_bot] using (isMin_bot (α := Finpartition univ)).grade ℕ }
+  exact GradeMinOrder.liftRight Finpartition.equivSetoid.symm (OrderIso.strictMono _)
+    (fun _ _ => (apply_covBy_apply_iff _).2) fun _ => (OrderIso.isMin_apply _).2
 
 /-- The grade of an equivalence relation on a finite type is the number of points minus the number
 of classes. -/
 theorem grade_eq (r : Setoid α) : grade ℕ r = Nat.card α - Nat.card (Quotient r) := by
-  rfl
+  classical
+  let := Fintype.ofFinite α
+  -- The grading is lifted from partitions, so this holds by the definition of the instance.
+  have h : grade ℕ r = grade ℕ (Finpartition.equivSetoid.symm r) := rfl
+  rw [h, Finpartition.grade_eq, Finpartition.equivSetoid_symm_apply, card_parts_blocks, card_univ,
+    ← Nat.card_eq_fintype_card]
 
 /-- The grade of an equivalence relation on a finite type and its number of classes add up to the
 number of points. -/

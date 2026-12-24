@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Interval.Set.OrderIso
-public import TauCeti.Data.Setoid.Basic
 public import TauCeti.Order.Partition.Setoid
+
+import TauCeti.Data.Setoid.Basic
+import TauCeti.Data.Setoid.Comap
 
 /-!
 # Lower and upper intervals of the partition lattice
@@ -94,21 +95,6 @@ private theorem comap_ker_refinementParent {P Q : Finpartition s} (h : P ≤ Q) 
     ← part_eq_refinementParent h _ (P.mem_partOf a.property),
     ← part_eq_refinementParent h _ (P.mem_partOf b.property)]
 
-/-- Every part of `P` is the part through a point of `s`. -/
-private theorem partOf_subtype_surjective (P : Finpartition s) :
-    Function.Surjective fun a : s => P.partOf a.property := by
-  have h : Set.MapsTo P.part s P.parts := fun _ ha => P.part_mem.2 ha
-  have heq : (fun a : s => P.partOf a.property) = h.restrict P.part s P.parts :=
-    funext fun a => Subtype.ext (P.coe_partOf a.property)
-  exact heq ▸ h.restrict_surjective_iff.2 P.part_surjOn
-
-/-- Equivalence relations on the parts of `P` are compared on the parts through the points of
-`s`. -/
-private theorem comap_partOf_le_comap_partOf_iff (P : Finpartition s) {r t : Setoid P.parts} :
-    r.comap (fun a : s => P.partOf a.property) ≤ t.comap (fun a : s => P.partOf a.property) ↔
-      r ≤ t :=
-  (giMapOnFun P.partOf_subtype_surjective).u_le_u_iff (a := ⇑r) (b := ⇑t)
-
 /-- `P` refines the partition of `s` that relates two points when `r` relates their parts in
 `P`. -/
 private theorem le_equivSetoidCoe_symm_comap_partOf (P : Finpartition s) (r : Setoid P.parts) :
@@ -135,7 +121,8 @@ noncomputable def iciOrderIso (P : Finpartition s) :
     apply Setoid.comap_injective _ P.partOf_subtype_surjective
     rw [comap_ker_refinementParent, OrderIso.apply_symm_apply]
   map_rel_iff' {Q Q'} := by
-    rw [Equiv.coe_fn_mk, OrderIso.le_iff_le, ← comap_partOf_le_comap_partOf_iff,
+    rw [Equiv.coe_fn_mk, OrderIso.le_iff_le,
+      ← Setoid.comap_le_comap_iff_of_surjective P.partOf_subtype_surjective,
       comap_ker_refinementParent, comap_ker_refinementParent, OrderIso.le_iff_le,
       Subtype.coe_le_coe]
 
@@ -149,8 +136,10 @@ private theorem coe_iciOrderIso_symm_apply (P : Finpartition s)
       (equivSetoidCoe s).symm ((equivSetoid R).comap fun a => P.partOf a.property) :=
   rfl
 
+-- The next three lemmas simplify `iciOrderIso` before `Finset.univ_eq_attach` rewrites its type.
 /-- The partition of the parts of `P` attached to a partition `Q` that `P` refines puts two parts of
 `P` together exactly when one part of `Q` contains both. -/
+@[simp↓]
 theorem mem_part_iciOrderIso_iff {P : Finpartition s} {Q : Set.Ici P} {b c : P.parts} :
     c ∈ (P.iciOrderIso Q).part b ↔ ∃ d ∈ Q.val.parts, b.val ⊆ d ∧ c.val ⊆ d := by
   rw [← equivSetoid_rel, iciOrderIso_apply, OrderIso.apply_symm_apply, Setoid.ker_def,
@@ -161,6 +150,7 @@ theorem mem_part_iciOrderIso_iff {P : Finpartition s} {Q : Set.Ici P} {b c : P.p
 
 /-- The partition of `s` attached to a partition `R` of the parts of `P` puts two points of `s`
 together exactly when `R` puts the parts of `P` through them together. -/
+@[simp↓]
 theorem mem_part_iciOrderIso_symm_iff {P : Finpartition s}
     {R : Finpartition (univ : Finset P.parts)} {a b : α} :
     b ∈ (P.iciOrderIso.symm R).val.part a ↔
@@ -170,6 +160,7 @@ theorem mem_part_iciOrderIso_symm_iff {P : Finpartition s}
 
 /-- The partition of the parts of `P` attached to a partition `Q` that `P` refines has as many parts
 as `Q`. -/
+@[simp↓]
 theorem card_parts_iciOrderIso (P : Finpartition s) (Q : Set.Ici P) :
     #(P.iciOrderIso Q).parts = #Q.val.parts := by
   rw [iciOrderIso_apply, equivSetoid_symm_apply, Setoid.card_parts_blocks,

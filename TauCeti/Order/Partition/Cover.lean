@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fintype.Pigeonhole
 public import TauCeti.Order.Partition.Finpartition
 
 /-!
@@ -23,7 +22,6 @@ set are graded by the number of its points minus the number of parts.
 
 * `Finpartition.mergeParts`: the partition obtained by merging two parts.
 * `Finpartition.mergeParts_le_iff`: which partitions it refines.
-* `Finpartition.card_parts_strictAnti`: a strictly coarser partition has fewer parts.
 * `Finpartition.covBy_iff`: the covers of `P` are obtained by merging two distinct parts of `P`.
 * `Finpartition.covBy_iff_le_and_card`: they are the coarser partitions with one part fewer.
 
@@ -38,14 +36,8 @@ open Finset
 
 namespace Finpartition
 
-variable {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α] {a b c : α}
+variable {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α] [DecidableEq α] {a b c : α}
   {P Q : Finpartition a}
-
-/-- A strictly coarser finite partition has strictly fewer parts. -/
-theorem card_parts_strictAnti : StrictAnti fun P : Finpartition a => #P.parts :=
-  fun _ _ h => lt_of_not_ge fun hc => h.ne (eq_of_le_of_card_parts_le h.le hc)
-
-variable [DecidableEq α]
 
 /-- The finite partition obtained from `P` by merging its parts `b` and `c` into `b ⊔ c`. -/
 def mergeParts (P : Finpartition a) (hb : b ∈ P.parts) (hc : c ∈ P.parts) : Finpartition a :=
@@ -91,15 +83,6 @@ theorem card_parts_mergeParts_add_one (hb : b ∈ P.parts) (hc : c ∈ P.parts) 
     #(P.mergeParts hb hc).parts + 1 = #P.parts := by
   rw [mergeParts, card_extend, ofSubset_parts, card_erase_add_one (mem_erase.2 ⟨hbc.symm, hc⟩),
     card_erase_add_one hb]
-
-omit [DecidableEq α] in
-/-- If `P` strictly refines `Q`, some part of `Q` lies above two distinct parts of `P`. -/
-theorem exists_ne_le_of_lt (h : P < Q) :
-    ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c ∧ ∃ d ∈ Q.parts, b ≤ d ∧ c ≤ d := by
-  obtain ⟨b, c, hne, hbc⟩ := Fintype.exists_ne_map_eq_of_card_lt (refinementParent h.le)
-    (by simpa using card_parts_strictAnti h)
-  exact ⟨b, b.property, c, c.property, Subtype.coe_ne_coe.2 hne, _,
-    (refinementParent h.le b).property, le_refinementParent _ _, hbc ▸ le_refinementParent _ _⟩
 
 /-- Every cover of `P` in the refinement order merges two distinct parts of `P`. -/
 private theorem exists_mergeParts_eq_of_covBy (h : P ⋖ Q) :

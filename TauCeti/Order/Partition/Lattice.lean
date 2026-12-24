@@ -60,16 +60,15 @@ theorem part_sup_eq_part_sup_iff (P Q : Finpartition s) {a b : α} :
     · -- The classes of the relation on the right form a partition that both `P` and `Q` refine.
       have : Std.Symm fun x y => P.part x = P.part y ∨ Q.part x = Q.part y :=
         ⟨fun _ _ => Or.imp Eq.symm Eq.symm⟩
-      let r : Setoid α :=
-        { r := Relation.ReflTransGen fun x y => P.part x = P.part y ∨ Q.part x = Q.part y
-          iseqv := ⟨fun _ => .refl, Std.Symm.symm _ _, .trans⟩ }
+      let r := Relation.EqvGen.setoid fun x y => P.part x = P.part y ∨ Q.part x = Q.part y
       have key (R : Finpartition s) (hR : ∀ x y, R.part x = R.part y → r x y) :
           R ≤ ofSetSetoid r s := le_iff_forall_part_subset.2 fun x y hy => by
         have hx : x ∈ s := R.part_nonempty.1 ⟨y, hy⟩
         exact (mem_part_ofSetSetoid_iff_rel s).2 ⟨hx, R.part_subset x hy,
           hR x y (R.part_eq_of_mem (R.part_mem.2 hx) hy).symm⟩
       have hle : P ⊔ Q ≤ ofSetSetoid r s :=
-        sup_le (key P fun _ _ h => .single (.inl h)) (key Q fun _ _ h => .single (.inr h))
+        sup_le (key P fun _ _ h => .rel _ _ (.inl h)) (key Q fun _ _ h => .rel _ _ (.inr h))
+      rw [← Relation.eqvGen_eq_reflTransGen]
       exact ((mem_part_ofSetSetoid_iff_rel s).1
         (part_mono hle a ((P ⊔ Q).mem_part_of_part_eq_part ha h))).2.2
     · have hb : b ∉ s := (P ⊔ Q).part_eq_empty.1 (h ▸ (P ⊔ Q).part_eq_empty.2 ha)

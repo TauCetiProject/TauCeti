@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Range
 
@@ -33,7 +34,8 @@ the order hierarchy:
   `Finpartition.bind`; the reconstruction of each coarse part as the supremum of the fine parts
   below it (`Finpartition.sup_filter_le_eq_of_le`, `Finpartition.sup_filter_refinementParent_eq`);
   and the fact that a refinement with no more parts than the coarser partition equals it
-  (`Finpartition.eq_of_le_of_card_parts_le`).
+  (`Finpartition.eq_of_le_of_card_parts_le`), so that a strictly coarser partition has strictly
+  fewer parts (`Finpartition.card_parts_strictAnti`).
 * **Distributive lattices and generalized Boolean algebras:** cardinality bounds for common
   refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
   `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
@@ -214,6 +216,18 @@ theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
   refine le_antisymm h (le_def.2 fun A hA => ?_)
   obtain ⟨B, hB⟩ := hsurj ⟨A, hA⟩
   exact ⟨B.val, B.property, by rw [key B, hB]⟩
+
+/-- A strictly coarser finite partition has strictly fewer parts. -/
+theorem card_parts_strictAnti : StrictAnti fun P : Finpartition a => #P.parts :=
+  fun _ _ h => lt_of_not_ge fun hc => h.ne (eq_of_le_of_card_parts_le h.le hc)
+
+/-- If `P` strictly refines `Q`, some part of `Q` lies above two distinct parts of `P`. -/
+theorem exists_ne_le_of_lt {P Q : Finpartition a} (h : P < Q) :
+    ∃ b ∈ P.parts, ∃ c ∈ P.parts, b ≠ c ∧ ∃ d ∈ Q.parts, b ≤ d ∧ c ≤ d := by
+  obtain ⟨b, c, hne, hbc⟩ := Fintype.exists_ne_map_eq_of_card_lt (refinementParent h.le)
+    (by simpa using card_parts_strictAnti h)
+  exact ⟨b, b.property, c, c.property, Subtype.coe_ne_coe.2 hne, _,
+    (refinementParent h.le b).property, le_refinementParent _ _, hbc ▸ le_refinementParent _ _⟩
 
 /-- Juxtaposing finite partitions of the parts of `P` refines `P`. -/
 theorem bind_le [DecidableEq α] (P : Finpartition a) (Q : ∀ i ∈ P.parts, Finpartition i) :
@@ -613,6 +627,12 @@ theorem coe_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) :
 theorem mem_partOf (P : Finpartition s) {x : α} (hx : x ∈ s) : x ∈ (P.partOf hx : Finset α) :=
   P.coe_partOf hx ▸ P.mem_part hx
 
+/-- Every part of a finite partition of `s` is the part through a point of `s`. -/
+theorem partOf_subtype_surjective (P : Finpartition s) :
+    Function.Surjective fun x : s => P.partOf x.property := fun B => by
+  obtain ⟨x, hx, hB⟩ := P.part_surjOn B.property
+  exact ⟨⟨x, hx⟩, Subtype.ext ((P.coe_partOf hx).trans hB)⟩
+
 /-- The part of `P` through `x` is `B` exactly when `x` lies in `B`. -/
 theorem partOf_eq_iff {x : α} (hx : x ∈ s) {B : P.parts} : P.partOf hx = B ↔ x ∈ B.val := by
   rw [Subtype.ext_iff, coe_partOf, P.part_eq_iff_mem B.property]
@@ -690,7 +710,7 @@ theorem part_eq_sdiff_part {a b : α} (hab : P.part a ∪ P.part b = s)
 
 /-- The parts of a finite partition of `s` are the parts through the points of `s`. -/
 theorem image_part (P : Finpartition s) : P.part '' s = P.parts :=
-  Set.Subset.antisymm (Set.image_subset_iff.2 fun _ ha => P.part_mem.2 ha) P.part_surjOn
+  P.part_surjOn.image_eq_of_mapsTo fun _ ha => P.part_mem.2 ha
 
 /-- A finite partition of a finset is determined by the part containing each point. -/
 theorem part_injective : Function.Injective (part : Finpartition s → α → Finset α) := by
