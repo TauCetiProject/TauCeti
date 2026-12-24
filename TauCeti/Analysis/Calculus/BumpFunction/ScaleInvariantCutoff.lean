@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Calculus.BumpFunction.LogCutoffProfile
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Norm
-import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
 
 /-!
 # Cutoffs with small scale-invariant gradient
