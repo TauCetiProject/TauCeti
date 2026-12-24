@@ -200,16 +200,15 @@ theorem isHigmanProjective_of_sum_eq_one {Y A : Type*} [MulAction Δ Y] [AddComm
     { toFun := fun f y ↦ a y • f y
       map_zero' := funext fun _ ↦ smul_zero _
       map_add' := fun _ _ ↦ funext fun _ ↦ smul_add _ _ _ }
+  -- `m` multiplies the value at `y` by `a y`, by its definition
+  have hm (f : Y → A) (y : Y) : m f y = a y • f y := rfl
   refine (isHigmanProjective_iff R Δ P).2
     ⟨e.symm.toAddMonoidHom.comp (m.comp e.toAddMonoidHom), fun p ↦ e.injective ?_⟩
   funext y
   have hterm (g : Δ) :
       e (MonoidAlgebra.of R Δ g • e.symm (m (e (MonoidAlgebra.of R Δ g⁻¹ • p)))) y =
         a (g⁻¹ • y) • e p y := by
-    rw [he, AddEquiv.apply_symm_apply]
-    -- `m` multiplies the value at `g⁻¹ • y` by `a (g⁻¹ • y)`
-    change MonoidAlgebra.of R Δ g • (a (g⁻¹ • y) • e (MonoidAlgebra.of R Δ g⁻¹ • p) (g⁻¹ • y)) = _
-    rw [he, inv_inv, smul_inv_smul,
+    rw [he, AddEquiv.apply_symm_apply, hm, he, inv_inv, smul_inv_smul,
       ← DistribSMul.toAddMonoidHom_apply (A := A) (MonoidAlgebra.of R Δ g), ZMod.map_smul,
       DistribSMul.toAddMonoidHom_apply, ← mul_smul, ← map_mul, mul_inv_cancel, map_one,
       one_smul]

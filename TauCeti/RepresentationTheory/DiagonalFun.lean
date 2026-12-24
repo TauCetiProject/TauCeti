@@ -125,12 +125,14 @@ theorem smul_sub_injective {ℓ : ℕ} (hℓ : ℓ.Prime) (hkill : ∀ w : W, �
     convert hinj using 1
     exact funext fun w ↦ by rw [LinearMap.sub_apply, one_apply_eq_self, hTw]
   have hTj := Module.End.injective_pow_char_pow_sub_one hT j
-  -- the map is additive, so it suffices that its kernel is trivial
+  -- the map is additive, so it suffices that its kernel is trivial; `refine` identifies
+  -- `f ↦ z • f - f` with the coercion of `DistribSMul.toAddMonoidHom _ z - AddMonoidHom.id _`
   refine (injective_iff_map_eq_zero
     ((DistribSMul.toAddMonoidHom (DiagonalFun Y W) z) - AddMonoidHom.id _)).2 fun f hf ↦ ?_
-  have hfix : z • f = f := sub_eq_zero.1 hf
-  -- membership in `MulAction.stabilizer G f` is `z • f = f` by definition
-  have hfixj : z ^ ℓ ^ j • f = f := pow_mem (show z ∈ MulAction.stabilizer G f from hfix) _
+  rw [_root_.sub_apply, DistribSMul.toAddMonoidHom_apply, AddMonoidHom.id_apply,
+    sub_eq_zero] at hf
+  have hfixj : z ^ ℓ ^ j • f = f :=
+    MulAction.mem_stabilizer_iff.1 (pow_mem (MulAction.mem_stabilizer_iff.2 hf) _)
   ext y
   refine hTj ?_
   have hy := congrFun (congrArg equiv hfixj) y
