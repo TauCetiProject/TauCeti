@@ -39,6 +39,8 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight`: the linear map `t ↦ t ⊗ e` on sections.
 * `AlgebraicGeometry.Scheme.Modules.tensorWithSection`: tensoring by a global section.
 * `AlgebraicGeometry.Scheme.Modules.tensorPowSection`: the tensor powers `eⁿ ∈ Γ(Lⁿ, U)`.
+* `AlgebraicGeometry.Scheme.Modules.tensorPowProdSection`: the product `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a
+  family of `m` sections, a section of the tensor power `Lᵐ`.
 
 ## Main results
 
@@ -415,6 +417,33 @@ theorem tensorPowSection_zero {U : X.Opens} (e : Γ(L, U)) :
 theorem tensorPowSection_succ {U : X.Opens} (e : Γ(L, U)) (n : ℕ) :
     tensorPowSection e (n + 1) = tmulRight L (tensorPowSection e n) e :=
   (rfl)
+
+/-- The product `e 0 ⊗ (e 1 ⊗ (⋯ ⊗ 1))` of a family of `m` sections of `L` over `U`, a section of
+the tensor power `Lᵐ`, nested to the right as `tensorPowSection`. -/
+noncomputable def tensorPowProdSection {U : X.Opens} : {m : ℕ} → (Fin m → Γ(L, U)) →
+    Γ(tensorPow L m, U)
+  | 0, _ => (1 : Γ(X, U))
+  | _ + 1, e => tmulRight L (tensorPowProdSection (Fin.tail e)) (e 0)
+
+/-- The product of the empty family of sections is the unit section `1` of `𝒪_X`. -/
+@[simp]
+theorem tensorPowProdSection_zero {U : X.Opens} (e : Fin 0 → Γ(L, U)) :
+    tensorPowProdSection e = (1 : Γ(X, U)) :=
+  (rfl)
+
+/-- The product of `m + 1` sections is `e 0 ⊗ (e 1 ⊗ ⋯)`. -/
+theorem tensorPowProdSection_succ {U : X.Opens} {m : ℕ} (e : Fin (m + 1) → Γ(L, U)) :
+    tensorPowProdSection e = tmulRight L (tensorPowProdSection (Fin.tail e)) (e 0) :=
+  (rfl)
+
+/-- The product of a constant family of `m` sections is the `m`-th tensor power of the section. -/
+@[simp]
+theorem tensorPowProdSection_const {U : X.Opens} (e : Γ(L, U)) (m : ℕ) :
+    tensorPowProdSection (fun _ : Fin m ↦ e) = tensorPowSection e m := by
+  induction m with
+  | zero => rw [tensorPowSection_zero, tensorPowProdSection_zero]
+  | succ m ih =>
+    rw [tensorPowSection_succ, ← ih, tensorPowProdSection_succ, Fin.tail_def]
 
 /-- The tensor powers of `r • e` are `(r • e)ⁿ = rⁿ • eⁿ`. -/
 theorem tensorPowSection_smul {U : X.Opens} (r : Γ(X, U)) (e : Γ(L, U)) (n : ℕ) :

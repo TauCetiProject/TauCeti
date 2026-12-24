@@ -56,10 +56,11 @@ theorem exists_matrix_of_mapsTo (Y : PolarizedPeriodMap D g ℓ V)
       exact AddSubgroup.zero_mem _
     obtain ⟨y'', -, hy''⟩ := mem_latticeOver.1 (hF _ hmem)
     refine ⟨(k : E)⁻¹ • y'', smul_right_injective V' (Nat.cast_ne_zero.2 hk0 : (k : ℝ) ≠ 0) ?_⟩
-    dsimp only
-    rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, ← map_nsmul, ← map_nsmul, ← map_nsmul,
-      ← hy'', ← Nat.cast_smul_eq_nsmul E, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hk0),
-      one_smul]
+    -- cancel `k` against `k⁻¹` in `Eⁿ`, then compare the multiples by `k`
+    have hy : Y'.periodPoint (k • ((k : E)⁻¹ • y'')) = F (Y.periodPoint (k • y)) := by
+      rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.2 hk0), hy'']
+    simp only [Nat.cast_smul_eq_nsmul, map_nsmul] at hy ⊢
+    exact hy.symm
   choose f hf using hrat
   have hf_add (a b : n → E) : f (a + b) = f a + f b := Y'.periodPoint_injective <| by
     rw [← hf, map_add, map_add, map_add, hf, hf]

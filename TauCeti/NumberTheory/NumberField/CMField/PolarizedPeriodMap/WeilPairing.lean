@@ -11,9 +11,9 @@ import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 /-!
 # The Weil pairing of a polarized period map, through the adelic character
 
-For a polarized period map `Y` for `g`, with `g* β_Y g = ε·1`, the phase
+For a polarized period map `Y` for `g`, there is a unit `ε` of `Ô_ℚ` such that the phase
 `exp (2πi m E_B (Q z, Q y))` of the Riemann form on period points is
-`ψ_f (-ε m ξ (g⁻¹ z)ᴴ (g⁻¹ y))`
+`ψ_f (-ε m ξ (g⁻¹ z)ᴴ (g⁻¹ y))` for all `m`, `y` and `z`
 (`TauCeti.PolarizedPeriodMap.exists_circleExp_riemannForm_periodPoint`). This computes the Weil
 pairing of the full level structure of a model on `Y`. On the period lattice `Λ_0`, the phase
 `exp (πi E_B (β₁ l, l))` of the rescaled element `β₁` of `D` agrees with that of `β`
@@ -49,8 +49,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   {ℓ : Matrix n n ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   (Y : PolarizedPeriodMap D g ℓ V)
 
-/-- **The Riemann form on period points, through `ψ_f`.** For a unit `ε` of `Ô_ℚ` with
-`g* β_Y g = ε·1`, the value `exp (2πi m E_B (Q z, Q y))` is `ψ_f (-ε m ξ (g⁻¹ z)ᴴ (g⁻¹ y))`. -/
+/-- **The Riemann form on period points, through `ψ_f`.** There is a unit `ε` of `Ô_ℚ` such that
+`exp (2πi m E_B (Q z, Q y)) = ψ_f (-ε m ξ (g⁻¹ z)ᴴ (g⁻¹ y))` for all `m`, `y` and `z`. -/
 theorem exists_circleExp_riemannForm_periodPoint :
     ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (m : ℕ) (y z : n → E),
       Circle.exp (2 * π * (m * Y.form.riemannForm (Y.periodPoint z) (Y.periodPoint y))) =

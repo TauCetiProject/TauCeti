@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.Torsion
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Extension
+import TauCeti.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Ring maps to `ℂ` act on the values of `ψ_f` through a unit of `Ô_ℚ`
@@ -27,8 +27,6 @@ This file shows that this action is multiplication by one unit `ε` of the integ
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.exists_pow_eq_map_of_pow_eq_one`: on the `N`-th roots of unity, `κ`
-  is a power map, undone by another power map.
 * `TauCeti.GlobalNumberFields.exists_zhatUnit_forall_exists_finiteAdeleAddChar`: the unit `ε`.
 
 ## References
@@ -41,7 +39,7 @@ This file shows that this action is multiplication by one unit `ε` of the integ
 
 public section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Polynomial
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 
 open scoped NumberField.AdeleRing
 
@@ -49,42 +47,7 @@ namespace TauCeti.GlobalNumberFields
 
 variable {O : Type*} [CommRing O] [IsDomain O] [Algebra O ℂ]
 
-/-- A ring map `κ : O → ℂ` acts on the `N`-th roots of unity of `O` as a power map, undone by
-another power map: if `ζ` lifts the roots of unity of `ℂ` to `O` and `O → ℂ` is injective, there
-are `k` and `l` with `κ c = c ^ k` and `(c ^ k) ^ l = c` in `ℂ` for every `c` with `c ^ N = 1`. -/
-theorem exists_pow_eq_map_of_pow_eq_one (κ : O →+* ℂ) {ζ : ℂ → O}
-    (hζ : ∀ z : ℂ, IsOfFinOrder z → algebraMap O ℂ (ζ z) = z)
-    (h_inj : Function.Injective (algebraMap O ℂ)) {N : ℕ} (hN : N ≠ 0) :
-    ∃ k l : ℕ, ∀ c : O, c ^ N = 1 →
-      κ c = algebraMap O ℂ c ^ k ∧ (algebraMap O ℂ c ^ k) ^ l = algebraMap O ℂ c := by
-  have : NeZero N := ⟨hN⟩
-  have hω : IsPrimitiveRoot (Complex.exp (2 * Real.pi * Complex.I / N)) N :=
-    Complex.isPrimitiveRoot_exp N hN
-  set ω := Complex.exp (2 * Real.pi * Complex.I / N)
-  have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
-  have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
-  -- `κ (ζ ω)` is a root of the cyclotomic polynomial, so it and `ω` are powers of each other
-  have hκω : IsPrimitiveRoot (κ (ζ ω)) N := by
-    rw [← isRoot_cyclotomic_iff, ← map_cyclotomic N κ]
-    exact Polynomial.IsRoot.map (f := κ) (hζω.isRoot_cyclotomic (Nat.pos_of_ne_zero hN))
-  obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hκω.pow_eq_one
-  obtain ⟨l, -, hl⟩ := hκω.eq_pow_of_pow_eq_one hω.pow_eq_one
-  refine ⟨k, l, fun c hc ↦ ?_⟩
-  -- `c` is a power of `ζ ω`
-  obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one hc
-  have h_pow : ω ^ a = algebraMap O ℂ c := by rw [← hω_alg, ← map_pow, ha]
-  constructor
-  · rw [← h_pow, ← ha, map_pow, ← hk, pow_right_comm]
-  · rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
-
 variable (E : Type*) [Field E] [NumberField E]
-
-variable {E} in
-/-- The values of `ψ_f` are roots of unity. -/
-private theorem isOfFinOrder_coe_finiteAdeleAddChar (t : 𝔸ᶠ[E]) :
-    IsOfFinOrder (finiteAdeleAddChar E t : ℂ) := by
-  obtain ⟨m, hm, h⟩ := (isOfFinOrder_finiteAdeleAddChar t).exists_pow_eq_one
-  exact isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm, by rw [← Circle.coe_pow, h, Circle.coe_one]⟩
 
 /-- For finitely many finite adeles `t`, the powers `k`, `l` by which `κ` acts on the roots of
 unity `ψ_f (t)` and is undone give `κ (ζ (ψ_f t)) = ψ_f (k t)` and `ψ_f (k l t) = ψ_f t`. -/
@@ -101,7 +64,7 @@ private theorem exists_forall_mem_finset (κ : O →+* ℂ) {ζ : ℂ → O}
   obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one κ hζ h_inj hN
   refine ⟨k, l, fun t ht ↦ ?_⟩
   have ht_alg : algebraMap O ℂ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E t :=
-    hζ _ (isOfFinOrder_coe_finiteAdeleAddChar t)
+    hζ _ (Circle.coeHom.isOfFinOrder (isOfFinOrder_finiteAdeleAddChar t))
   have ht_pow : ζ (finiteAdeleAddChar E t) ^ N = 1 := by
     apply h_inj
     rw [map_pow, ht_alg, map_one, ← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul,
@@ -160,12 +123,13 @@ theorem exists_zhatUnit_forall_exists_finiteAdeleAddChar (κ : O →+* ℂ) :
   rw [Set.mem_iInter] at h_mem
   -- `ψ_f` separates finite adeles, so `ε ε' = 1`
   have h_unit : ε * ε' = 1 := by
-    refine finiteAdeleExtension_int_rat_injective E ?_
+    refine IsDedekindDomain.finiteAdeleExtension_injective ℤ ℚ (𝓞 E) E ?_
     rw [map_one, ← sub_eq_zero]
     refine eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ ?_
     rw [mul_sub, mul_one, AddChar.map_sub_eq_div, mul_comm, (h_mem _).2, div_self']
   refine ⟨.mkOfMulEqOne ⟨ε, hε⟩ ⟨ε', hε'⟩ (Subtype.ext h_unit), fun t ↦
-    ⟨ζ (finiteAdeleAddChar E t), hζ _ (isOfFinOrder_coe_finiteAdeleAddChar t),
+    ⟨ζ (finiteAdeleAddChar E t),
+      hζ _ (Circle.coeHom.isOfFinOrder (isOfFinOrder_finiteAdeleAddChar t)),
       (h_mem t).1.trans (by rw [coe_zhatUnitsMap, Units.val_mkOfMulEqOne])⟩⟩
 
 end TauCeti.GlobalNumberFields

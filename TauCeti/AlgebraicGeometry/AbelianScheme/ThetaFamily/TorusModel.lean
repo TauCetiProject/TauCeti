@@ -15,7 +15,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates.TensorPow
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
-import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.WeilPairing
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.CyclotomicCharacter
 
@@ -105,7 +104,9 @@ homomorphism to `ℂ` (a valuative arc in the applications) on a polarized perio
 lattice `Λ_0`, such that the structure map `𝓞_E → O → ℂ` is `φ₀`, `e` carries multiplication by
 `c ∈ 𝓞_E` on `V` to the action of `c`, the level point of each class `l` is `e` of the point `a_l`
 of `Y` over `l`, and the line bundle has theta coordinates along `e` of type `(B, χ)` for the form
-`B` of `Y` and some semicharacter `χ`. -/
+`B` of `Y` and some semicharacter `χ`. Two models with the same `e` and `(B, χ)` are equal:
+the theta coordinates are only determined up to a nonzero scalar, so they are not data. -/
+@[ext]
 structure TorusModel (x : X.Object (Spec (.of O))) {g : GL n 𝔸ᶠ[E]} {ℓ : Matrix n n ℂ}
     {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] (Y : PolarizedPeriodMap D g ℓ V) where
   /-- The structure map `𝓞_E → O → ℂ` is `φ₀`. -/
@@ -127,19 +128,10 @@ structure TorusModel (x : X.Object (Spec (.of O))) {g : GL n 𝔸ᶠ[E]} {ℓ : 
   appellHumbertData : AppellHumbertData Y.periodLattice
   /-- The form of the datum is the form `B` of `Y`. -/
   appellHumbertData_form : appellHumbertData.form = Y.form
-  /-- The theta coordinates. -/
-  theta : V → D.dualTorsion → ℂ
-  /-- Along `e`, the coordinates of the line bundle have theta coordinates `theta` of type
-  `(B, χ)`. -/
-  hasThetaCoordinates : HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate
-    (complexPointFamily x expMap) appellHumbertData theta
-
-omit [DecidableEq n] [Algebra O ℂ] in
-/-- The abelian scheme of an object over a reduced ring is reduced, as it is smooth over it. -/
-theorem isReduced_left [IsReduced O] (x : X.Object (Spec (.of O))) :
-    IsReduced x.datum.toOver.left := by
-  have := x.datum.toAbelianScheme.smooth
-  exact x.datum.toOver.hom.isReduced_of_smooth
+  /-- Along `e`, the coordinates of the line bundle have theta coordinates of type `(B, χ)`. -/
+  exists_hasThetaCoordinates : ∃ theta : V → D.dualTorsion → ℂ,
+    HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate (complexPointFamily x expMap)
+      appellHumbertData theta
 
 end TauCeti.PELData.ThetaFamily.Object
 
@@ -153,6 +145,18 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ�
   {O : Type} [CommRing O] [Algebra O ℂ] {x : X.Object (Spec (.of O))} {g : GL n 𝔸ᶠ[E]}
   {ℓ : Matrix n n ℂ} {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {Y : PolarizedPeriodMap D g ℓ V} (m : x.TorusModel Y)
+
+/-- Theta coordinates of a model along `e`, a choice among those of
+`TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_hasThetaCoordinates`, which differ by
+nonzero scalars. -/
+noncomputable def theta : V → D.dualTorsion → ℂ :=
+  m.exists_hasThetaCoordinates.choose
+
+/-- Along `e`, the coordinates of the line bundle have theta coordinates `m.theta` of type
+`(B, χ)`. -/
+theorem hasThetaCoordinates : HasThetaCoordinates x.datum.lineBundle.obj x.datum.coordinate
+    (complexPointFamily x m.expMap) m.appellHumbertData m.theta :=
+  m.exists_hasThetaCoordinates.choose_spec
 
 include m in
 /-- The uniformization of a model vanishes exactly on the period lattice. -/
@@ -244,7 +248,7 @@ theorem dense_range [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
 /-- **The Weil pairing of a model, on roots of unity.** For `κ : O →+* ℂ` there is a unit `ε` of
 `Ô_ℚ` such that for classes `[y]`, `[z]` killed by `k` some `c : O` has image in `ℂ` the phase
 `exp (2πi k E_B (a_[z], a_[y]))` and `κ c = ψ_f (ε k ξ zᴴ y)`. -/
-theorem exists_zhatUnit_forall_exists [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
+theorem exists_zhatUnit_forall_exists [IsDomain O] [IsIntegrallyClosed O] [IsFractionRing O ℂ]
     (κ : O →+* ℂ) :
     ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (k : ℕ) (y z : n → 𝔸ᶠ[E]), k • adelicClass y = 0 →
       k • adelicClass z = 0 → ∃ c : O,
@@ -252,7 +256,6 @@ theorem exists_zhatUnit_forall_exists [IsDomain O] [ValuationRing O] [IsFraction
           (Y.liftPoint (adelicClass z)) (Y.liftPoint (adelicClass y))) ∧
         (κ c : ℂ) = GlobalNumberFields.finiteAdeleAddChar E (zhatUnitsMap E ε *
           (k * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y)))) := by
-  have : IsIntegrallyClosed O := (ValuationRing.integers O ℂ).isIntegrallyClosed
   obtain ⟨εf, hεf⟩ := Y.exists_circleExp_riemannForm_periodPoint
   obtain ⟨εκ, hεκ⟩ := GlobalNumberFields.exists_zhatUnit_forall_exists_finiteAdeleAddChar E κ
   refine ⟨-(εκ * εf), fun k y z hy hz ↦ ?_⟩
@@ -268,8 +271,10 @@ theorem exists_zhatUnit_forall_exists [IsDomain O] [ValuationRing O] [IsFraction
   -- `g⁻¹ y'` and `g⁻¹ z'` differ from `y` and `z` by integral vectors
   have hu : -((zhatUnitsMap E εκ : 𝔸ᶠ[E]) * zhatUnitsMap E εf) ∈ integralAdeles (𝓞 E) E :=
     neg_mem (mul_mem (zhatUnitsMap_mem_integralAdeles εκ) (zhatUnitsMap_mem_integralAdeles εf))
-  have key := D.finiteAdeleAddChar_mul_xi_dotProduct_add hu k (nsmul_adelicClass_eq_zero_iff.1 hy)
-    (nsmul_adelicClass_eq_zero_iff.1 hz) ((g.torsionClass_eq_adelicClass_iff _ _).1 hy')
+  have key := D.finiteAdeleAddChar_mul_xi_dotProduct_add hu k
+    (fun i ↦ by simpa only [nsmul_eq_mul] using nsmul_mk_comp_eq_zero_iff.1 hy i)
+    (fun i ↦ by simpa only [nsmul_eq_mul] using nsmul_mk_comp_eq_zero_iff.1 hz i)
+    ((g.torsionClass_eq_adelicClass_iff _ _).1 hy')
     ((g.torsionClass_eq_adelicClass_iff _ _).1 hz')
   rw [add_sub_cancel, add_sub_cancel] at key
   have e1 : (zhatUnitsMap E εκ : 𝔸ᶠ[E]) * -(zhatUnitsMap E εf * ((k : 𝔸ᶠ[E]) *
@@ -300,7 +305,8 @@ theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply [IsDomain O] [Valua
     (i : Fin k → D.dualTorsion) :
     Φ' (Ψ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) =
       c • Ψ' (Φ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) := by
-  have := x.isReduced_left
+  have := x.datum.toAbelianScheme.smooth
+  have := x.datum.toOver.hom.isReduced_of_smooth
   have := Y.finiteDimensional
   have := Y.discreteTopology_latticeOver (S := ⊥) bot_le
   have := Y.isZLattice_latticeOver (S := ⊥) bot_le
@@ -335,11 +341,18 @@ noncomputable def fullStructure [IsDomain O] [ValuationRing O] [IsFractionRing O
     rw [torsionSectionHom_left]
     exact (m.levelPoint_left l).symm
   weilPairing κ := by
+    have := (ValuationRing.integers O ℂ).isIntegrallyClosed
     obtain ⟨ε, h⟩ := m.exists_zhatUnit_forall_exists κ
     refine ⟨ε, fun k y z hy hz ↦ ?_⟩
     obtain ⟨c, hc, hκc⟩ := h k y z hy hz
     exact ⟨c, hκc, fun Φ' Ψ' hΦ' hΨ' i ↦
       m.apply_apply_tensorPowProdSection_eq_smul_apply_apply hc hΦ' hΨ' i⟩
+
+/-- The sections of the full level structure of a model are those of the model, `e (a_t)` at
+the class `t`. -/
+theorem fullStructure_torsionPoint [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ] :
+    m.fullStructure.torsionPoint = m.torsionSectionHom :=
+  (rfl)
 
 /-- The full level structure of a model sends the class `[y]_g` of `y ∈ Eⁿ` to the section with
 underlying morphism `e (Q y)`. -/

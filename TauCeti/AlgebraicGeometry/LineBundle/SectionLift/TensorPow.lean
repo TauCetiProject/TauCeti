@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.TensorPowProdSection
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 
 /-!
 # Lifts of morphisms to tensor powers
@@ -20,8 +20,6 @@ sections (`Scheme.Modules.tensorPowProdSection`) to the product of their images 
 
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_tensorPow`: lifts to tensor
   powers.
-* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.of_eq`: a lift of a morphism is a lift of every
-  morphism equal to it.
 
 ## References
 
@@ -41,11 +39,6 @@ namespace AlgebraicGeometry.Scheme.Hom.IsSectionLift
 
 variable {X X' : Scheme.{u}} {f : X' ⟶ X} {M : X.Modules} {M' : X'.Modules}
   {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
-
-/-- A lift of a morphism is a lift of every morphism equal to it. -/
-theorem of_eq {f' : X' ⟶ X} (hΦ : f.IsSectionLift M M' Φ) (h : f = f') :
-    f'.IsSectionLift M M' Φ :=
-  h ▸ hΦ
 
 /-- **Lifts to tensor powers.** A lift `Φ` of `f` from `M` to `M'` induces a lift of `f` from `Mᵐ`
 to `M'ᵐ` sending each product of `m` sections `e i` to the product of the `Φ (e i)`. -/

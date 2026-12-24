@@ -65,9 +65,8 @@ theorem baseChange (h : D.HasClassLaws ρ c) (s : S' ⟶ S) :
     -- of `A.baseChange s`, which `simp` does not identify with points of the pullback
     have := (parallelogramLaw_iff _).1 h.parallelogramLaw _ (e.symm x') (e.symm y')
     rw [← Over.mapPullbackAdj_homEquiv_symm_mul, ← hd,
-      ← Over.mapPullbackAdj_homEquiv_symm_one s (T := T), ← pullback_left_pullback_fst,
-      ← pullback_left_pullback_fst, ← pullback_left_pullback_fst, ← pullback_left_pullback_fst,
-      ← pullback_left_pullback_fst] at this
+      ← Over.mapPullbackAdj_homEquiv_symm_one s (T := T)] at this
+    simp only [e, ← pullback_left_pullback_fst] at this
     exact this
   pairing_beta {T} x y := by
     have h1 := pairing_pullback_fst s c

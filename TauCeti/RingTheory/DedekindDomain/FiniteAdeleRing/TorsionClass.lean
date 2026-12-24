@@ -58,9 +58,8 @@ it contains `d Rⁿ` and is contained in `d⁻¹ Rⁿ`.
   containing `Ôⁿ` is the preimage of a subgroup of `(𝔸_f/Ô)ⁿ`.
 * `IsDedekindDomain.FiniteAdeleRing.nsmul_mk_comp_eq_zero_iff`: the class of a vector `z` of
   `𝔸_fⁿ` is killed by `r` exactly when `r z` is integral.
-* `IsDedekindDomain.FiniteAdeleRing.nsmul_adelicClass_eq_zero_iff`,
-  `Matrix.GeneralLinearGroup.torsionClass_eq_adelicClass_iff`: the same for the class map
-  `IsDedekindDomain.FiniteAdeleRing.adelicClass`, and `[y']_g = [y]` exactly when `g⁻¹ y' - y` is
+* `Matrix.GeneralLinearGroup.torsionClass_eq_adelicClass_iff`: for the class map
+  `IsDedekindDomain.FiniteAdeleRing.adelicClass`, `[y']_g = [y]` exactly when `g⁻¹ y' - y` is
   integral.
 * `Matrix.GeneralLinearGroup.torsionClass_surjective`: every class in `T_n` is a torsion class.
 * `Matrix.GeneralLinearGroup.mem_of_forall_torsionClass_mem`: a closed condition on `𝔸_fⁿ` that
@@ -150,12 +149,6 @@ theorem nsmul_mk_comp_eq_zero_iff {n : Type*} {r : ℕ} {z : n → FiniteAdeleRi
 /-- The class `[y] ∈ (𝔸_f/Ô)ⁿ` of a vector `y` of finite adeles. -/
 abbrev adelicClass {n : Type*} (y : n → FiniteAdeleRing R K) : n → AdeleQuotient R K :=
   Submodule.Quotient.mk ∘ y
-
-/-- The class of `y` is killed by `r` exactly when `r • y` is integral. -/
-theorem nsmul_adelicClass_eq_zero_iff {n : Type*} {r : ℕ} {y : n → FiniteAdeleRing R K} :
-    r • adelicClass y = 0 ↔ ∀ i, r • y i ∈ integralAdeles R K := by
-  simp only [nsmul_eq_mul]
-  exact nsmul_mk_comp_eq_zero_iff
 
 /-- The `R`-linear map `K → 𝔸_f/Ô`, `y ↦ [h y]`, of a finite adele `h`. -/
 private def mulMkQ (h : FiniteAdeleRing R K) : K →ₗ[R] AdeleQuotient R K :=

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.ClassLawsRigidity
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.UnramifiedKernel
+import TauCeti.AlgebraicGeometry.LineBundle.Theta.TranslationKernel
 
 /-!
 # Rigidity of objects of theta families
@@ -73,28 +74,32 @@ def IsRigid {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) : Prop :=
   ∀ ⦃B : Type u⦄ [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
     (b : Spec (.of B) ⟶ Spec (.of R)), HasSpanningCoords (X := X) (b ≫ x)
 
+/-- An object is rigid exactly when its pull-backs to all Noetherian local rings have spanning
+coordinates. -/
+theorem isRigid_iff {R : Type u} [CommRing R] {x : X.Object (Spec (.of R))} :
+    x.IsRigid ↔ ∀ ⦃B : Type u⦄ [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
+      (b : Spec (.of B) ⟶ Spec (.of R)), HasSpanningCoords (X := X) (b ≫ x) :=
+  Iff.rfl
+
 /-- The pull-back of a rigid object to a Noetherian local ring has spanning coordinates. -/
 theorem IsRigid.hasSpanningCoords {R : Type u} [CommRing R] {x : X.Object (Spec (.of R))}
     (hx : x.IsRigid) {B : Type u} [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
     (b : Spec (.of B) ⟶ Spec (.of R)) : HasSpanningCoords (X := X) (b ≫ x) :=
   hx b
 
-/-- The projective map of the coordinates of an object over `Spec B` is a monomorphism, for any
-theta structure. -/
-theorem mono_projectiveMap {B : Type u} [CommRing B] (x : X.Object (Spec (.of B)))
-    {c : D.dualTorsion → AddChar D.dualTorsion B}
-    (hc : IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion) x.datum.dualLevelPoint
-      x.datum.lineBundle x.datum.coordinate c) :
+/-- The projective map of the coordinates of an object over `Spec B` is a monomorphism, as the
+coordinates separate points. -/
+theorem mono_projectiveMap {B : Type u} [CommRing B] (x : X.Object (Spec (.of B))) :
     Mono (x.datum.lineBundle.projectiveMap x.datum.coordinate
       (Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left)
-      hc.iSup_nonvanishingLocus_eq_top) := by
+      x.separatesPointsOver.iSup_nonvanishingLocus_eq_top) := by
   have hB : ((Scheme.ΓSpecIso (.of B)).inv ≫ x.datum.toOver.hom.appTop).hom =
       Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left :=
     (congrArg CommRingCat.Hom.hom
       (Scheme.Modules.ofHom_baseRingToGlobalSections B x.datum.toOver.left)).symm
   rw [← hB]
   exact (InvertibleSheaf.separatesPointsOver_iff_mono_projectiveMap
-    hc.iSup_nonvanishingLocus_eq_top).1 x.separatesPointsOver
+    x.separatesPointsOver.iSup_nonvanishingLocus_eq_top).1 x.separatesPointsOver
 
 /-- **Sections in the pairing kernel are trivial**. Let `x` be an object over a local
 ring `B` with spanning coordinates, and `p` a prime that is not invertible in `B`. A section `y` of
@@ -109,7 +114,7 @@ theorem HasSpanningCoords.eq_one_of_mem_pairingKernel {B : Type u} [CommRing B] 
     [Nonempty W.left] (q : W ⟶ 𝟙_ (Over (Spec (.of B)))) (hq : (q ≫ y) ^ p ^ k = 1) : y = 1 := by
   obtain ⟨c, hc⟩ := x.exists_isThetaStructure
   -- the projective map of the coordinates is a monomorphism, an instance argument below
-  have := x.mono_projectiveMap hc
+  have := x.mono_projectiveMap
   exact hc.eq_one_of_mem_pairingKernel_of_comp_prime_pow_eq_one hx.span_eq_top hx.surjective
     (fun s ↦ mul_comm _ _) hy hp hpB q hq
 
@@ -172,37 +177,10 @@ theorem HasSpanningCoords.eq_id_of_hom {B : Type u} [CommRing B] [IsLocalRing B]
   obtain ⟨e, a, ha, he⟩ := x.hasClassLaws.exists_pullback_iso_of_pairing_eq x.hasClassLaws hc hc
     hx.span_eq_top hx.surjective D.odd_natCard_dualTorsion j hj (fun s ↦ by
       rw [ThetaDatum.dualLevelPoint_apply]; exact hz _) hpair
-  have hmono := x.mono_projectiveMap hc
-  -- `j` lies over `Spec B`, so it does not change the coefficient map
-  have hcoeff : j.left.appTop.hom.comp
-      (Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left) =
-      Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left := by
-    rw [← CommRingCat.hom_ofHom (Scheme.Modules.baseRingToGlobalSections B _),
-      Scheme.Modules.ofHom_baseRingToGlobalSections, ← CommRingCat.hom_comp, Category.assoc,
-      ← Scheme.Hom.comp_appTop]
-    exact congrArg (fun g ↦ ((Scheme.ΓSpecIso (.of B)).inv ≫ g.appTop).hom) (Over.w j)
-  -- the isomorphism `j^* L ≅ L` followed by division by the unit `a`
-  let e' := e ≪≫ asIso (x.datum.lineBundle.obj.globalSectionsSmul
-    ((ha.unit⁻¹ : Γ(x.datum.toOver.left, ⊤)ˣ) : Γ(x.datum.toOver.left, ⊤)))
-  have he' (s : D.dualTorsion) : e'.hom.app ⊤ (j.left.pullbackSectionsLE _ ⊤ ⊤
-      j.left.preimage_top.ge (x.datum.coordinate s)) = x.datum.coordinate s := by
-    simp only [e', Iso.trans_hom, asIso_hom, Scheme.Modules.Hom.comp_app,
-      ConcreteCategory.comp_apply, he, Scheme.Modules.globalSectionsSmul_app_top_apply,
-      Scheme.Modules.base_smul_globalSections, smul_smul]
-    rw [ha.val_inv_mul, one_smul]
-  have key := x.datum.lineBundle.comp_projectiveMap x.datum.coordinate
-    (Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left)
-    hc.iSup_nonvanishingLocus_eq_top j.left
-  have key2 := InvertibleSheaf.projectiveMap_eq_of_iso
-    (L := (InvertibleSheaf.pullback j.left).obj x.datum.lineBundle)
-    (s := fun i ↦ j.left.pullbackSectionsLE x.datum.lineBundle.obj ⊤ ⊤ j.left.preimage_top.ge
-      (x.datum.coordinate i))
-    (j.left.appTop.hom.comp (Scheme.Modules.baseRingToGlobalSections B x.datum.toOver.left))
-    (x.datum.lineBundle.iSup_nonvanishingLocus_pullbackSectionsLE_eq_top x.datum.coordinate
-      hc.iSup_nonvanishingLocus_eq_top j.left)
-    hc.iSup_nonvanishingLocus_eq_top e' he'
-  rw [key2] at key
-  simp only [hcoeff] at key
+  have := x.mono_projectiveMap
+  -- `j` preserves the coordinates up to the unit `a`, so it preserves their projective map
+  have key := x.datum.lineBundle.comp_projectiveMap_eq_of_pullback_iso
+    x.separatesPointsOver.iSup_nonvanishingLocus_eq_top j e ha he
   exact Over.OverMorphism.ext ((cancel_mono _).1 (key.trans (Category.id_comp _).symm))
 
 end TauCeti.PELData.ThetaFamily.Object

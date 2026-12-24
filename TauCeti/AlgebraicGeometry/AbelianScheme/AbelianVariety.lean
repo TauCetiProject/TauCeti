@@ -297,10 +297,8 @@ theorem bijective_baseRingToGlobalSections (A : AbelianScheme (Spec (.of K))) :
     inferInstanceAs (GeometricallyReduced A.toOver.hom)
   have : GeometricallyConnected (A.toOver.left ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyConnected A.toOver.hom)
-  rw [← CommRingCat.hom_ofHom (Scheme.Modules.baseRingToGlobalSections K _),
-    Scheme.Modules.ofHom_baseRingToGlobalSections, CommRingCat.hom_comp]
-  exact (Scheme.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected _ K).comp
-    (ConcreteCategory.bijective_of_isIso _)
+  exact Scheme.baseRingToGlobalSections_bijective_of_geometricallyReduced_of_geometricallyConnected
+    _ K
 
 end AbelianScheme
 

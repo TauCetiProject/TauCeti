@@ -44,6 +44,8 @@ bundle along such a morphism is
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_id`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.comp`: the identity map is a lift of the identity
   morphism, and lifts compose.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.of_eq`: a lift of a morphism is a lift of every
+  morphism equal to it.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`: a lift of a composite
   `g ≫ f` is a lift of `f` followed by a lift of `g`, for any given lift of `f`.
 * `AlgebraicGeometry.Scheme.Hom.isSectionLift_appTop`: pull-back of global functions is a lift
@@ -152,6 +154,11 @@ theorem isSectionLift_appTop (f : X' ⟶ X) :
 namespace IsSectionLift
 
 variable {f : X' ⟶ X} {M : X.Modules} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
+
+/-- A lift of a morphism is a lift of every morphism equal to it. -/
+theorem of_eq {f' : X' ⟶ X} (hΦ : f.IsSectionLift M M' Φ) (h : f = f') :
+    f'.IsSectionLift M M' Φ :=
+  h ▸ hΦ
 
 /-- **Lifts compose.** A lift of `f` followed by a lift of `g` is a lift of `g ≫ f`. -/
 theorem comp {g : X'' ⟶ X'} {M'' : X''.Modules} {Ψ : Γ(M', ⊤) → Γ(M'', ⊤)}

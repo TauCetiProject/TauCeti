@@ -40,6 +40,10 @@ class has the class laws of `D`, and over a local ring its coordinates form a th
 * `TauCeti.PELData.ThetaFamily`: theta families.
 * `TauCeti.PELData.ThetaFamily.Object`, `TauCeti.PELData.ThetaFamily.Object.datum`: objects of a
   theta family and their theta data.
+* `TauCeti.PELData.ThetaFamily.Object.baseHom`: the structure map `𝓞_E → R` of an object over
+  `Spec R`.
+* `TauCeti.PELData.ThetaFamily.Object.pullSection`: pull-back of sections of the abelian scheme of
+  an object `x` along `b : T' ⟶ T`, to sections of that of `b ≫ x`.
 
 ## Main results
 
@@ -313,6 +317,88 @@ theorem isLevelCoordinates_of_isHomogeneousCoordinates {B : CommRingCat.{u}}
     X.toThetaDatum.IsLevelCoordinates x l v := by
   rw [ThetaDatum.IsLevelCoordinates, ← levelPoint_left_fst]
   exact Scheme.Hom.IsHomogeneousCoordinates.of_isSectionLift x.isSectionLift_fst hv
+
+variable {T' : Scheme.{u}}
+
+/-- The *structure map* `𝓞_E → R` of an object over `Spec R`: the ring map of `x ≫ τ`. -/
+noncomputable def baseHom {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) : 𝓞 E →+* R :=
+  (Spec.preimage (x ≫ τ)).hom
+
+/-- The structure map of an object over `Spec R` is the ring map of `x ≫ τ`. -/
+theorem baseHom_apply {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) (c : 𝓞 E) :
+    x.baseHom c = (Spec.preimage (x ≫ τ)).hom c :=
+  (rfl)
+
+/-- **Pull-back of sections of objects.** A section of the abelian scheme of an object `x` over
+`T` pulls back along `b : T' ⟶ T` to a section of the abelian scheme of the object `b ≫ x`. -/
+noncomputable def pullSection (x : X.Object T) (b : T' ⟶ T) :
+    (𝟙_ (Over T) ⟶ x.datum.toOver) →* (𝟙_ (Over T') ⟶ (Object.datum (X := X) (b ≫ x)).toOver) :=
+  let G := Grp.mk X.toThetaDatum.toOver
+  (GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G).symm.toMonoidHom.comp
+    (((yonedaMonObj G.X).map (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op).hom.comp
+      (GroupScheme.baseChangeSectionMulEquiv x G).toMonoidHom)
+
+/-- The pull-back of a section of `x` along `b`, followed by the projection to the abelian scheme of
+the family, is `b` followed by the section and the projection. -/
+@[simp, reassoc]
+theorem pullSection_left_fst (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver) :
+    (x.pullSection b p).left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom (b ≫ x) =
+      b ≫ p.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x := by
+  let G := Grp.mk X.toThetaDatum.toOver
+  have h1 := GroupScheme.baseChangeSectionMulEquiv_apply_left (b ≫ x) G (x.pullSection b p)
+  have h2 : GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G (x.pullSection b p) =
+      (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫ GroupScheme.baseChangeSectionMulEquiv x G p :=
+    (GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G).apply_symm_apply _
+  refine h1.symm.trans ?_
+  rw [h2, Over.comp_left]
+  exact congrArg (b ≫ ·) (GroupScheme.baseChangeSectionMulEquiv_apply_left x G p)
+
+/-- Morphisms to the abelian scheme of an object are determined by their projections to the
+abelian scheme of the family. -/
+theorem hom_ext_fst (x : X.Object T) {W : Over T} {f g : W ⟶ x.datum.toOver}
+    (h : f.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
+      g.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x) : f = g :=
+  Over.OverMorphism.ext (Limits.pullback.hom_ext h ((Over.w f).trans (Over.w g).symm))
+
+/-- The action on an object, followed by the projection to the family, is the projection followed
+by the action on the family. -/
+@[reassoc]
+theorem action_left_fst (x : X.Object T) (a : 𝓞 E) :
+    (x.datum.action a).asHom.hom.hom.hom.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
+      Limits.pullback.fst X.toThetaDatum.toOver.hom x ≫
+        (X.toThetaDatum.action a).asHom.hom.hom.hom.left := by
+  rw [show x.datum.action a = X.toThetaDatum.toAbelianScheme.endBaseChange x
+      (X.toThetaDatum.action a) from RingHom.congr_fun (ThetaDatum.baseChange_action _ x) a,
+    AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
+  simp only [Over.pullback_map_left]
+  exact Limits.pullback.lift_fst _ _ _
+
+/-- Pull-back of sections commutes with the action. -/
+theorem pullSection_comp_action (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver)
+    (a : 𝓞 E) :
+    x.pullSection b (p ≫ (x.datum.action a).asHom.hom.hom.hom) =
+      x.pullSection b p ≫ ((Object.datum (X := X) (b ≫ x)).action a).asHom.hom.hom.hom := by
+  refine hom_ext_fst (X := X) (b ≫ x) ?_
+  calc _ = b ≫ (p ≫ (x.datum.action a).asHom.hom.hom.hom).left ≫
+        Limits.pullback.fst X.toThetaDatum.toOver.hom x := pullSection_left_fst x b _
+    _ = b ≫ p.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x ≫
+        (X.toThetaDatum.action a).asHom.hom.hom.hom.left :=
+      congrArg (b ≫ ·) ((Category.assoc _ _ _).trans
+        (congrArg (p.left ≫ ·) (action_left_fst x a)))
+    _ = (x.pullSection b p).left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom (b ≫ x) ≫
+        (X.toThetaDatum.action a).asHom.hom.hom.hom.left :=
+      (pullSection_left_fst_assoc x b p _).symm
+    _ = _ := (congrArg ((x.pullSection b p).left ≫ ·)
+        (action_left_fst (X := X) (b ≫ x) a).symm).trans (Category.assoc _ _ _).symm
+
+/-- Pull-back of sections carries the level points to the level points. -/
+@[simp]
+theorem pullSection_levelPoint (x : X.Object T) (b : T' ⟶ T) (l : D.levelTorsion) :
+    x.pullSection b (x.datum.levelPoint l).toMul =
+      ((Object.datum (X := X) (b ≫ x)).levelPoint l).toMul := by
+  refine hom_ext_fst (X := X) (b ≫ x) ?_
+  rw [pullSection_left_fst, levelPoint_left_fst, levelPoint_left_fst (X := X) (b ≫ x),
+    Category.assoc]
 
 end Object
 

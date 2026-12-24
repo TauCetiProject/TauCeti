@@ -440,17 +440,17 @@ theorem finiteAdeleAddChar_mul_xi_dotProduct_add {u : 𝔸ᶠ[E]} (hu : u ∈ in
         algebraMap E 𝔸ᶠ[E] D.xi * (star (m • z) ⬝ᵥ u • p) +
         algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ u • (m • y)) +
         algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ (m • u) • p) := by
-    rw [star_nsmul, smul_dotProduct, dotProduct_smul, dotProduct_smul, dotProduct_smul,
-      dotProduct_smul, star_add, add_dotProduct, dotProduct_add, dotProduct_add]
-    simp only [nsmul_eq_mul, smul_eq_mul]
+    simp only [star_add, star_nsmul, add_dotProduct, dotProduct_add, smul_dotProduct,
+      dotProduct_smul, smul_eq_mul]
+    simp only [nsmul_eq_mul]
     ring
   have hint {u' : 𝔸ᶠ[E]} (hu' : u' ∈ integralAdeles (𝓞 E) E) {w v : n → 𝔸ᶠ[E]}
       (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
       finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ u' • v)) = 1 :=
     D.finiteAdeleAddChar_xi_mul_dotProduct_eq_one hw fun k ↦ mul_mem hu' (hv k)
-  rw [key, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,
-    hint hu (w := m • z) hz hp, hint hu (v := m • y) hq hy, hint (nsmul_mem hu m) hq hp,
-    mul_one, mul_one, mul_one]
+  rw [key]
+  simp only [AddChar.map_add_eq_mul, hint hu (w := m • z) hz hp, hint hu (v := m • y) hq hy,
+    hint (nsmul_mem hu m) hq hp, mul_one]
 
 /-! ### Good ideals -/
 
