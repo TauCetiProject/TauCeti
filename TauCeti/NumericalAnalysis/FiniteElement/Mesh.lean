@@ -17,6 +17,9 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Conforming simplicial meshes
@@ -398,6 +401,30 @@ theorem restrict_domainOpens :
     exact fun h => hx.2 (interior_mono (M.closedInterior_subset_domain i) h)
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
+
+omit [NeZero d] in
+/-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding
+statements on all closed cells. -/
+theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
+    (∀ᵐ x ∂volume.restrict M.domainOpens, s x) ↔
+      ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
+  rw [M.restrict_domainOpens, M.domain_eq_iUnion]
+  exact ae_restrict_iUnion_iff _ _
+
+open scoped RealInnerProductSpace in
+/-- Compute an L² pairing using any representatives on the individual cells. -/
+theorem inner_eq_sum_setIntegral_mul
+    {f g : Lp ℝ 2 (volume.restrict M.domainOpens)}
+    {u v : Fin M.numCells → EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : ∀ i, ⇑f =ᵐ[volume.restrict (M.cell i).closedInterior] u i)
+    (hg : ∀ i, ⇑g =ᵐ[volume.restrict (M.cell i).closedInterior] v i) :
+    ⟪f, g⟫ = ∑ i, ∫ x in (M.cell i).closedInterior, u i x * v i x := by
+  have hint : Integrable (fun x ↦ f x * g x) (volume.restrict M.domainOpens) :=
+    (Lp.memLp f).integrable_mul (Lp.memLp g)
+  rw [L2.inner_eq_integral_mul (Filter.EventuallyEq.refl _ _)]
+  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
+  rw [integral_sum_measure hint, tsum_fintype]
+  exact Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ((hf i).mul (hg i))
 
 /-- In positive dimension, integrating a nonnegative function on the mesh region amounts to
 summing its integrals on the closed cells, with shared faces counted only up to null sets. -/

@@ -111,6 +111,8 @@ inequality of arithmetic and geometric means.
   `ℓᵖ` expression of `f` by `c` times that of `g`.
 * `Real.Lp_const_of_nonneg`: the finite `ℓᵖ` expression of a constant `t ≥ 0` over `s` is
   `#s ^ (1 / p) * t`.
+* `Real.sum_add_const_rpow_le`: Minkowski's inequality against a constant,
+  `∑ i ∈ s, (b i + ε) ^ p ≤ ((∑ i ∈ s, b i ^ p) ^ (1 / p) + #s ^ (1 / p) * ε) ^ p`.
 * `Real.inner_le_weight_mul_sq_mul_Lp_of_nonneg`: Hölder's inequality with the three exponents
   `p / (p - 1)`, `2 p` and `2 p`, bounding `∑ w f` by the first and second moments of the weight
   `w` and the `2 p`-th moment of `f`.
@@ -663,6 +665,20 @@ theorem Lp_const_of_nonneg {ι : Type*} (s : Finset ι) {t p : ℝ} (ht : 0 ≤ 
     (∑ _i ∈ s, t ^ p) ^ (1 / p) = (s.card : ℝ) ^ (1 / p) * t := by
   rw [Finset.sum_const, nsmul_eq_mul, mul_rpow s.card.cast_nonneg (rpow_nonneg ht p), one_div,
     rpow_rpow_inv ht hp]
+
+/-- **Minkowski's inequality against a constant.** For `p ≥ 1`, a nonnegative family `b` and
+`ε ≥ 0`, `∑ i ∈ s, (b i + ε) ^ p ≤ ((∑ i ∈ s, b i ^ p) ^ (1 / p) + #s ^ (1 / p) * ε) ^ p`. -/
+theorem sum_add_const_rpow_le {ι : Type*} (s : Finset ι) {b : ι → ℝ} {p ε : ℝ} (hp : 1 ≤ p)
+    (hb : ∀ i ∈ s, 0 ≤ b i) (hε : 0 ≤ ε) :
+    ∑ i ∈ s, (b i + ε) ^ p ≤
+      ((∑ i ∈ s, b i ^ p) ^ (1 / p) + (s.card : ℝ) ^ (1 / p) * ε) ^ p := by
+  have h := Lp_add_le_of_nonneg s (g := fun _ ↦ ε) hp hb fun _ _ ↦ hε
+  rw [Lp_const_of_nonneg s hε (by linarith)] at h
+  have hS : 0 ≤ ∑ i ∈ s, (b i + ε) ^ p :=
+    Finset.sum_nonneg fun i hi ↦ rpow_nonneg (by linarith [hb i hi]) _
+  have hB : 0 ≤ ∑ i ∈ s, b i ^ p := Finset.sum_nonneg fun i hi ↦ rpow_nonneg (hb i hi) _
+  rw [one_div] at h ⊢
+  exact (rpow_inv_le_iff_of_pos hS (by positivity) (by linarith)).1 h
 
 /-- **Hölder's inequality with three factors.** For nonnegative `w`, `f` and `p ≥ 1`,
 `∑ w f ≤ (∑ w) ^ (1 - 1 / p) * (∑ w ^ 2) ^ (1 / (2 p)) * (∑ f ^ (2 p)) ^ (1 / (2 p))`: the

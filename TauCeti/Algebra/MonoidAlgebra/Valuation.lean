@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Degrees
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Valuation.ExtendToLocalization
 public import TauCeti.Algebra.MonoidAlgebra.Grading
@@ -21,6 +23,9 @@ least weights of its numerator and denominator. If a ring homomorphism multiplie
 `r z^a` by `H ^ k a`, where `H` has value `γ`, then the value of the image of `f` is at least the
 value of `f` for the shifted weight `w + γ • k`
 (`AddMonoidAlgebra.weightValuation_le_fractionWeightValuation_of_map_single`).
+
+For multivariate polynomials and the weight `-degree` on exponents, the valuation is minus the total
+degree (`MvPolynomial.neg_le_weightValuation_iff_totalDegree_le`).
 -/
 
 public section
@@ -140,3 +145,17 @@ theorem weightValuation_le_fractionWeightValuation_of_map_single (k : M →+ ℤ
 end FractionRing
 
 end AddMonoidAlgebra
+
+/-- For the weight `-degree` on exponents, the weight valuation of a multivariate polynomial `p` is
+at least `-n` exactly when `p` has total degree at most `n`. -/
+theorem MvPolynomial.neg_le_weightValuation_iff_totalDegree_le {σ R : Type*} [CommRing R]
+    [IsDomain (MvPolynomial σ R)] {w : (σ →₀ ℕ) →+ ℤ} (hw : ∀ s, w s = -(s.degree : ℤ))
+    {p : MvPolynomial σ R} {n : ℕ} :
+    ((-n : ℤ) : WithTop ℤ) ≤ AddMonoidAlgebra.weightValuation w p ↔ p.totalDegree ≤ n := by
+  -- both sides are bounds on the exponents in the support
+  simp only [AddMonoidAlgebra.weightValuation_apply, AddMonoidAlgebra.infDegree,
+    finsupp_support_eq_support, Finset.le_inf_iff, totalDegree, Finset.sup_le_iff]
+  refine forall₂_congr fun s _ ↦ ?_
+  rw [hw, Finsupp.sum, ← Finsupp.degree_apply]
+  norm_cast
+  lia

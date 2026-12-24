@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Tensor
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Product
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # Left derived tensor bifunctors from K-flat derivability structures

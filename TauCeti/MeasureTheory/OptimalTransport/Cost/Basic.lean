@@ -36,11 +36,13 @@ large on every plan; the two are separated by
 * `TauCeti.transportCost_le_lintegral` and `TauCeti.le_transportCost` — the two halves of the
   universal property of the infimum, with `TauCeti.transportCost_lt_iff` its order-theoretic
   restatement;
-* `TauCeti.transportCost_mono`, `TauCeti.transportCost_congr`, `TauCeti.transportCost_const`,
-  `TauCeti.transportCost_const_mul` and `TauCeti.transportCost_add_split` — monotonicity in the
-  cost, invariance under a change of cost that is a.e. invisible to every feasible plan, the
-  value of a constant cost, positive scaling, and the effect of adding integrable terms
-  depending on one variable each;
+* `TauCeti.transportCost_mono`, `TauCeti.transportCost_mono_of_ae_mem`,
+  `TauCeti.transportCost_congr`, `TauCeti.transportCost_const`,
+  `TauCeti.transportCost_le_mul_of_ae_mem`, `TauCeti.transportCost_const_mul` and
+  `TauCeti.transportCost_add_split` — monotonicity in the cost, everywhere or on sets carrying
+  the marginals, invariance under a change of cost that is a.e. invisible to every feasible plan,
+  the value of a constant cost and the bound by a constant on carrying sets, positive scaling,
+  and the effect of adding integrable terms depending on one variable each;
 * `TauCeti.transportCost_ne_top_of_bddAbove` — an upper bound on a real cost ensures finite
   transport value for a feasible pair of finite measures;
 * `TauCeti.transportCost_comp_swap`, `TauCeti.transportCost_comm` and
@@ -169,6 +171,21 @@ theorem isProbabilityMeasure_left_of_transportCost_ne_top [IsProbabilityMeasure 
 theorem transportCost_mono (h : c ≤ c') : transportCost c μ ν ≤ transportCost c' μ ν :=
   iInf₂_mono fun _ _ ↦ lintegral_mono h
 
+/-- The transport cost is monotone in the cost function on a product of sets carrying the two
+marginals: if `μ` is carried by `A`, `ν` by `B`, and `c ≤ c'` on `A ×ˢ B`, then the transport cost
+for `c` is at most the one for `c'`. No measurability of `A`, `B` or the costs is needed.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/MeasureTheory/Measure/TransportCostConcentration.lean`
+(`MeasureTheory.transportCost_mono_of_ae_mem`). -/
+theorem transportCost_mono_of_ae_mem {A : Set X} {B : Set Y} (hA : ∀ᵐ x ∂μ, x ∈ A)
+    (hB : ∀ᵐ y ∂ν, y ∈ B) (h : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ c' (x, y)) :
+    transportCost c μ ν ≤ transportCost c' μ ν := by
+  refine le_transportCost fun π hπ ↦ (transportCost_le_lintegral hπ _).trans (lintegral_mono_ae ?_)
+  filter_upwards [hπ.measurePreserving_fst.quasiMeasurePreserving.ae hA,
+    hπ.measurePreserving_snd.quasiMeasurePreserving.ae hB] with z h1 h2 using h _ h1 _ h2
+
 /-- Two costs that agree almost everywhere for every feasible plan have the same transport cost.
 Agreeing `μ.prod ν`-almost everywhere is *not* enough: a coupling may be singular with respect
 to the product measure. -/
@@ -188,6 +205,19 @@ theorem transportCost_const (h : ∃ π, IsCoupling π μ ν) (a : ℝ≥0∞) :
   · calc transportCost (fun _ ↦ a) μ ν ≤ ∫⁻ _, a ∂π₀ := transportCost_le_lintegral hπ₀ _
       _ = a * μ univ := by rw [lintegral_const, hπ₀.measure_univ_left]
   · rw [lintegral_const, hπ.measure_univ_left]
+
+/-- **Transport between carrying sets.** Two measures that admit a coupling and are carried by
+sets `A` and `B` on whose product the cost is at most `η` have transport cost at most `η` times
+their mass. The sets need not be measurable.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/MeasureTheory/Measure/TransportCostConcentration.lean`
+(`MeasureTheory.transportCost_le_of_ae_mem`), which is the case of probability measures. -/
+theorem transportCost_le_mul_of_ae_mem {A : Set X} {B : Set Y} {η : ℝ≥0∞}
+    (hc : ∀ x ∈ A, ∀ y ∈ B, c (x, y) ≤ η) (hA : ∀ᵐ x ∂μ, x ∈ A) (hB : ∀ᵐ y ∂ν, y ∈ B)
+    (h : ∃ π, IsCoupling π μ ν) : transportCost c μ ν ≤ η * μ univ :=
+  (transportCost_mono_of_ae_mem (c' := fun _ ↦ η) hA hB hc).trans_eq (transportCost_const h η)
 
 /-- For a feasible pair of measures with finite first marginal, a real cost bounded above
 has finite transport value after applying `ENNReal.ofReal`. -/

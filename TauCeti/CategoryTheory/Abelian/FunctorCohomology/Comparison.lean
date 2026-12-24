@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
@@ -80,6 +81,7 @@ For bounded-degree and `Type`-valued functor comparisons, this file also provide
   (`CategoryTheory.Functor.bijectiveUpTo_extComparison_X₃_of_shortExact`);
 * the free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]`
   (`CategoryTheory.Functor.freeComparisonMap`,
+  `CategoryTheory.Functor.freeComparisonMap_app_freeMk`,
   `CategoryTheory.Functor.whiskerRight_comp_freeComparisonMap`); and
 * bijectivity of Ext comparisons along indexed coproducts
   (`CategoryTheory.Functor.isExtComparisonBijective_of_coproduct`).
@@ -725,6 +727,14 @@ abbrev freeComparisonMap {C : Type u} [Category.{v} C] {C' : Type u'} [Category.
     (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y) :
     Y' ⋙ AddCommGrpCat.free ⟶ φ ⋙ (Y ⋙ AddCommGrpCat.free) :=
   Functor.whiskerRight u AddCommGrpCat.free ≫ (Functor.associator φ Y AddCommGrpCat.free).hom
+
+/-- `freeComparisonMap φ u` sends the generator of `x` to the generator of `u x`. -/
+theorem freeComparisonMap_app_freeMk {C : Type u} [Category.{v} C] {C' : Type u'}
+    [Category.{v'} C'] (φ : C' ⥤ C) {Y : C ⥤ Type w} {Y' : C' ⥤ Type w} (u : Y' ⟶ φ ⋙ Y)
+    (D : C') (x : Y'.obj D) :
+    (freeComparisonMap φ u).app D (AddCommGrpCat.freeMk x) = AddCommGrpCat.freeMk (u.app D x) := by
+  rw [NatTrans.comp_app, Functor.associator_hom_app, Category.comp_id, Functor.whiskerRight_app,
+    AddCommGrpCat.free_map_apply]
 
 /-- Naturality of `freeComparisonMap`: a commuting square `f' ≫ u = v ≫ φ.whiskerLeft f` of
 `Type`-valued functors induces a commuting square on free abelian functors. -/
