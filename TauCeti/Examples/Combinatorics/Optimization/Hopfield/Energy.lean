@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.Combinatorics.Optimization.Hopfield.Energy
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 
@@ -58,7 +59,7 @@ theorem hopfieldEnergy_fin_one (w : ℝ) (θ : Fin 1 → ℝ) (x : Fin 1 → Boo
 /-- With one unit, flipping it changes the energy by `2 θ₀ s₀`, whatever its weight. -/
 theorem hopfieldEnergy_bitFlip_sub_fin_one (w : ℝ) (θ : Fin 1 → ℝ) (x : Fin 1 → Bool) :
     hopfieldEnergy !![w] θ (bitFlip 0 x) - hopfieldEnergy !![w] θ x = 2 * θ 0 * spin x 0 := by
-  rw [IsSymm.hopfieldEnergy_bitFlip_sub (by ext i j; fin_cases i; fin_cases j; rfl)]
+  rw [IsSymm.hopfieldEnergy_bitFlip_sub (isDiag_of_subsingleton _).isSymm]
   simp only [localField_def, mulVec, dotProduct, Fin.sum_univ_one, of_apply, cons_val',
     cons_val_fin_one]
   linear_combination 2 * w * spin_mul_spin x 0
@@ -79,7 +80,7 @@ theorem not_forall_isSymm_hopfieldEnergy_asyncUpdate_lt :
       W.IsSymm → W.asyncUpdate θ i x ≠ x →
         W.hopfieldEnergy θ (W.asyncUpdate θ i x) < W.hopfieldEnergy θ x := by
   intro h
-  have hlt := h !![-1] 0 0 ![false] (by ext i j; fin_cases i; fin_cases j; rfl) <| by
+  have hlt := h !![-1] 0 0 ![false] (isDiag_of_subsingleton _).isSymm <| by
     rw [asyncUpdate_neg_one_fin_one]
     exact fun hx ↦ by simpa using congrFun hx 0
   rw [hopfieldEnergy_fin_one, hopfieldEnergy_fin_one] at hlt
