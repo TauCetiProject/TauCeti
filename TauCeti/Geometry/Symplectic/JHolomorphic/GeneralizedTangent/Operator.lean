@@ -127,30 +127,6 @@ section Operator
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin 2 → ℝ) = 2 * finrank ℂ G)]
 
-/-- A section of `(T_u, J)` that is `C¹` at `x` is `C¹` at `x` as a section of `u*TN`. -/
-private theorem contMDiffAt_section_generalizedTangent
-    {ξ : letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-      Π x, (generalizedTangentComplexStructure hJu hne).Fiber x} {x : S}
-    (hξ : letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
-      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
-      ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1 (fun y ↦ TotalSpace.mk' G y (ξ y)) x) :
-    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1 (fun y ↦ TotalSpace.mk' E (E := V) y
-      ((J.pullbackComplexStructure u).fiberEquiv y (generalizedTangentInclusion hJu hne y (ξ y))))
-      x := by
-  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
-  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
-  let := hT.fiberBundle
-  let := hT.vectorBundle
-  have h := (T).contMDiffWithinAt_section_fiberEquiv G (s := univ)
-    ((contMDiff_generalizedTangentComplexStructure hJu hne x).of_le
-      (mod_cast le_top)).contMDiffWithinAt (σ := ξ) hξ.contMDiffWithinAt
-  refine ((hT.contMDiff_totalSpace_inclusion.of_le (mod_cast le_top)).contMDiffAt.comp x
-    (contMDiffWithinAt_univ.1 h)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
-  exact congrArg (TotalSpace.mk y) (fiberEquiv_generalizedTangentInclusion hJu hne y (ξ y))
-
 /-- **`D_u` preserves the generalized tangent bundle.** If `ξ` is a section of `(T_u, J)` that is
 `C¹` near `x`, then `D_u ξ x` takes values in `T_u(x)`, also at critical points of `u`. -/
 theorem linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion
@@ -167,7 +143,8 @@ theorem linearizedCauchyRiemannOperator_mem_range_generalizedTangentInclusion
       range (generalizedTangentInclusion hJu hne x) := by
   rw [mem_range_generalizedTangentInclusion, fiberEquiv_linearizedCauchyRiemannOperator_apply]
   exact normalizedManifoldCauchyRiemannLinearization_apply_mem_generalizedTangentSpace u J hJu hne
-    (hξ.mono fun y hy ↦ contMDiffAt_section_generalizedTangent hJu hne hy)
+    (hξ.mono fun y hy ↦
+      contMDiffAt_fiberEquiv_generalizedTangentInclusion hJu hne (mod_cast le_top) hy)
     (.of_forall fun y ↦ (mem_range_generalizedTangentInclusion hJu hne).1 (mem_range_self _)) v
 
 /-- **The tangential operator is the restriction of `D_u`.** For a section `ξ` of `(T_u, J)` that
@@ -246,7 +223,8 @@ private theorem generalizedTangentCauchyRiemannOperator_complex_I_smul
     hξ.mono fun y hy ↦ ContMDiffAt.smul_totalSpace (a := fun _ ↦ Complex.I) contMDiffAt_const hy
   -- `D_u` commutes with `J` on the sections of `u*TN` with values in `T_u`.
   have hJ := normalizedManifoldCauchyRiemannLinearization_commutes_on_generalizedTangentSpace u J
-    hJu hne (hξ.mono fun y hy ↦ contMDiffAt_section_generalizedTangent hJu hne hy)
+    hJu hne (hξ.mono fun y hy ↦
+      contMDiffAt_fiberEquiv_generalizedTangentInclusion hJu hne (mod_cast le_top) hy)
     (.of_forall fun y ↦ (mem_range_generalizedTangentInclusion hJu hne).1 (mem_range_self _))
   simp only [fiberEquiv_generalizedTangentInclusion] at hJ
   have hsec : (fun y ↦ ((T).fiberEquiv y ((Complex.I • ξ) y) : V y)) =

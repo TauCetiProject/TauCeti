@@ -36,6 +36,8 @@ Chern number of the complex line bundle `(T_u, J)`: `c₁(T_u, J)[S] = χ(S) + Z
   is smooth, and so is the complex line bundle `(T_u, J)`, viewed as a real vector bundle.
 * `TauCeti.mem_range_generalizedTangentInclusion`, `TauCeti.contMDiff_generalizedTangentInclusion`:
   the image of the inclusion `(T_u, J) → u^*(TN, J)` is `T_u`, and the inclusion is smooth.
+* `TauCeti.contMDiffAt_fiberEquiv_generalizedTangentInclusion`: a `C^n` section of `(T_u, J)` is
+  `C^n` as a section of `u*TN`.
 * `TauCeti.orientation_generalizedTangentComplexStructure`: the complex orientation of `(T_u, J)`
   is the orientation `TauCeti.generalizedTangentOrientation`.
 * `TauCeti.evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure`: the first
@@ -206,6 +208,33 @@ theorem mem_range_generalizedTangentInclusion {x : S}
   · intro hw
     refine ⟨((T).fiberEquiv x).symm ⟨(P).fiberEquiv x w, hw⟩, ((P).fiberEquiv x).injective ?_⟩
     rw [fiberEquiv_generalizedTangentInclusion, ContinuousLinearEquiv.apply_symm_apply]
+
+variable {G} in
+/-- A section of `(T_u, J)` that is `C^n` at `x`, `n ≤ ∞`, is `C^n` at `x` as a section of
+`u*TN`. -/
+theorem contMDiffAt_fiberEquiv_generalizedTangentInclusion {n : WithTop ℕ∞} (hn : n ≤ ∞)
+    {ξ : letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+      Π x, (generalizedTangentComplexStructure hJu hne).Fiber x} {x : S}
+    (hξ : letI := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).fiberBundle
+      letI := (hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne).vectorBundle
+      ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) n (fun y ↦ TotalSpace.mk' G y (ξ y)) x) :
+    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) n (fun y ↦
+      TotalSpace.mk' E (E := (u : S → N) *ᵖ (TangentSpace I)) y
+      ((J.pullbackComplexStructure u).fiberEquiv y (generalizedTangentInclusion hJu hne y (ξ y))))
+      x := by
+  let := subbundleTopology E (F' := Fin 2 → ℝ) (generalizedTangentSubbundle I u)
+  have hT := hasLocalContMDiffSubbundleFrames_generalizedTangentSpace u hJu hne
+  let := hT.fiberBundle
+  let := hT.vectorBundle
+  have h := (T).contMDiffWithinAt_section_fiberEquiv G (s := univ)
+    ((contMDiff_generalizedTangentComplexStructure hJu hne x).of_le
+      hn).contMDiffWithinAt (σ := ξ) hξ.contMDiffWithinAt
+  refine ((hT.contMDiff_totalSpace_inclusion.of_le hn).contMDiffAt.comp x
+    (contMDiffWithinAt_univ.1 h)).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
+  exact congrArg (TotalSpace.mk y) (fiberEquiv_generalizedTangentInclusion hJu hne y (ξ y))
 
 variable (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
   [Fact (finrank ℝ E = 2 * finrank ℂ G')]

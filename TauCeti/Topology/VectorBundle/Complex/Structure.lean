@@ -468,6 +468,13 @@ theorem fiberEquivOfIntertwines_apply (b : B) (v : J.Fiber b) :
     J.fiberEquivOfIntertwines K e he b v = (K.fiberEquiv (f b)).symm (e b (J.fiberEquiv b v)) :=
   (rfl)
 
+/-- The complex linear map underlying `fiberEquivOfIntertwines` is `fiberMapOfIntertwines`. -/
+@[simp]
+theorem coe_fiberEquivOfIntertwines (b : B) :
+    (J.fiberEquivOfIntertwines K e he b : J.Fiber b →L[ℂ] K.Fiber (f b)) =
+      J.fiberMapOfIntertwines K (fun b ↦ (e b : V b →L[ℝ] W (f b))) he b :=
+  (rfl)
+
 @[simp]
 theorem fiberEquiv_fiberEquivOfIntertwines (b : B) (v : J.Fiber b) :
     K.fiberEquiv (f b) (J.fiberEquivOfIntertwines K e he b v) = e b (J.fiberEquiv b v) :=
