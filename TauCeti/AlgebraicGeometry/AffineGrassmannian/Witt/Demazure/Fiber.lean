@@ -289,9 +289,10 @@ end Fiber
 /-- **The fibres of the first step.** Let `Q` be a `W(R)`-module and `S` a perfect `R`-algebra of
 characteristic `p`. The fibre of `Dem_μ(Q) → G(#{j | 0 < μ j}, Q)` over a point `g` over `S` is
 `Dem_{μ - 1}(K)`, where `K` is the kernel of `W(S) ⊗ Q → (S ⊗ Q) ⧸ g`. If `Q` is finite, then so is
-the `W(S)`-module `K`. The inclusion `j` of the fibre shifts the steps by one: over a perfect `S`-algebra
-`T`, the step `N (i + 1)` of the filtration attached to `G` is the image of `G.N i` under the map
-`u : W(T) ⊗ K → W(T) ⊗ Q` which sends `b ⊗ k` to `b` times the image of `k ∈ W(S) ⊗ Q`. -/
+the `W(S)`-module `K`. The inclusion `j` of the fibre shifts the steps by one: over a perfect
+`S`-algebra `T`, the step `N (i + 1)` of the filtration attached to `G` is the image of `G.N i`
+under the map `u : W(T) ⊗ K → W(T) ⊗ Q` which sends `b ⊗ k` to `b` times the image of
+`k ∈ W(S) ⊗ Q`. -/
 theorem exists_isFiber_wittDemazureToGrassmannian (S : PerfectFpAlgCat.{u} p R)
     (g : ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars WittVector.constantCoeff ⋙
       Grassmannian.functor (R := 𝕎 R) (M := Q) #{j | 0 < μ j}).obj S) :
