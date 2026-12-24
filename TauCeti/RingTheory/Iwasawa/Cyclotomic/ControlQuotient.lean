@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.SignedControl.Reciprocal
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
+import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.QuotSMulTop.Free
 
 /-!
@@ -66,26 +67,17 @@ local notation "ω⁻[" A ", " q ", " m "]" =>
 
 section Involution
 
-/-- The image of `f(1 + X)` in `O⟦X⟧` is `f`, with coefficients mapped into `O⟦X⟧`, evaluated at
-`γ = 1 + X`. -/
-private theorem coe_comp_X_add_one_eq_eval_map (f : O[X]) :
-    ((f.comp (X + 1) : O[X]) : O⟦X⟧) = (f.map PowerSeries.C).eval (1 + PowerSeries.X) := by
-  rw [eval_map, ← coeToPowerSeries.ringHom_apply, comp, hom_eval₂]
-  congr 1
-  · ext; simp
-  · simp [add_comm]
-
 /-- The image of `ω_n⁺(1 + X)` in `O⟦X⟧` is the plus control polynomial over `O⟦X⟧` evaluated at
 `γ = 1 + X`. -/
 theorem coe_signedControlPlus_comp_X_add_one (n : ℕ) :
     ω⁺[O, p, n] = (signedControlPlus O⟦X⟧ p n).eval (1 + PowerSeries.X) := by
-  rw [coe_comp_X_add_one_eq_eval_map, map_signedControlPlus]
+  rw [coe_comp, map_signedControlPlus, coe_add, coe_X, coe_one, add_comm]
 
 /-- The image of `ω_n⁻(1 + X)` in `O⟦X⟧` is the minus control polynomial over `O⟦X⟧` evaluated at
 `γ = 1 + X`. -/
 theorem coe_signedControlMinus_comp_X_add_one (n : ℕ) :
     ω⁻[O, p, n] = (signedControlMinus O⟦X⟧ p n).eval (1 + PowerSeries.X) := by
-  rw [coe_comp_X_add_one_eq_eval_map, map_signedControlMinus]
+  rw [coe_comp, map_signedControlMinus, coe_add, coe_X, coe_one, add_comm]
 
 variable (hp : p ≠ 1) {σ : O⟦X⟧ →+* O⟦X⟧} (hσ : σ (1 + PowerSeries.X) * (1 + PowerSeries.X) = 1)
 include hp hσ
