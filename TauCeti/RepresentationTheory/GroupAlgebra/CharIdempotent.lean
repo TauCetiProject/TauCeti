@@ -69,6 +69,8 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 * `TauCeti.charIdempotent_mul`: `e_χ e_ψ = δ_{χψ} e_χ`.
 * `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity, the
   character idempotents sum to `1`.
+* `TauCeti.sum_range_charIdempotent_pow`: for an injective character `χ` over a domain, the
+  idempotents of the powers `χ ^ i`, `i < #H`, sum to `1`.
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
 * `TauCeti.mem_charIdempotent_smul_top_iff`: the eigencharacter criterion for the isotypic
   component `e_χ M`.
@@ -241,6 +243,34 @@ theorem charIdempotent_one [Invertible (Fintype.card H : O)] :
   rw [charIdempotent_eq_sum, GroupAlgebra.average, Nat.card_eq_fintype_card,
     Ring.inverse_invertible]
   simp
+
+/-- **The powers of a faithful character give a complete family of idempotents**: if
+`χ : H →* Oˣ` is injective, `O` is a domain and `#H` is a unit of `O`, then
+`∑_{i < #H} e_{χ^i} = 1`. The values of `χ` are `#H`-th roots of unity, and the geometric sum of
+each value other than `1` vanishes. -/
+theorem sum_range_charIdempotent_pow [IsDomain O] {χ : H →* Oˣ} (hχ : Function.Injective χ)
+    (hH : IsUnit (Nat.card H : O)) :
+    ∑ i ∈ Finset.range (Nat.card H), charIdempotent (χ ^ i) = 1 := by
+  classical
+  -- The `a`-th column of the powers sums to `#H` at `a = 1` and to `0` elsewhere.
+  have hcol (a : H) : ∑ i ∈ Finset.range (Nat.card H), ((((χ ^ i) a)⁻¹ : Oˣ) : O) =
+      if a = 1 then (Nat.card H : O) else 0 := by
+    have hpow (i : ℕ) : ((((χ ^ i) a)⁻¹ : Oˣ) : O) = (((χ a)⁻¹ : Oˣ) : O) ^ i := by simp
+    simp_rw [hpow]
+    split_ifs with ha
+    · simp [ha]
+    · have hne : (((χ a)⁻¹ : Oˣ) : O) ≠ 1 := fun h ↦ ha <| hχ <| by
+        rw [map_one, ← inv_eq_one]
+        exact Units.ext h
+      have hroot : (((χ a)⁻¹ : Oˣ) : O) ^ Nat.card H = 1 := by
+        rw [← Units.val_pow_eq_pow_val, ← map_inv, ← map_pow, pow_card_eq_one', map_one,
+          Units.val_one]
+      exact (mul_eq_zero.1 (by rw [geom_sum_mul, hroot, sub_self])).resolve_right
+        (sub_ne_zero.2 hne)
+  simp_rw [charIdempotent_eq_sum, ← Finset.smul_sum]
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_smul, hcol, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true, smul_smul, Ring.inverse_mul_cancel _ hH, one_smul, of_apply, one_def]
 
 section Module
 

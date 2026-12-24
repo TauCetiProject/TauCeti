@@ -53,6 +53,15 @@ theorem exponent_range_eq_orderOf {A B : Type*} [Group A] [CommGroup B]
     (f : A →* B) : Monoid.exponent f.range = orderOf f :=
   f.exponent_mrange_eq_orderOf
 
+/-- An injective homomorphism into a commutative monoid has order the exponent of its source: its
+`n`-th power is trivial exactly when every element of the source has trivial `n`-th power. -/
+@[to_additive /-- An injective homomorphism into an additive commutative monoid has additive order
+the exponent of its source. -/]
+theorem orderOf_eq_exponent_of_injective {A B : Type*} [Monoid A] [CommMonoid B] {f : A →* B}
+    (hf : Function.Injective f) : orderOf f = Monoid.exponent A := by
+  rw [← f.exponent_mrange_eq_orderOf, Monoid.exponent_eq_of_mulEquiv (MulEquiv.ofBijective
+    f.mrangeRestrict ⟨fun _ _ h ↦ hf (congrArg Subtype.val h), f.mrangeRestrict_surjective⟩).symm]
+
 end MonoidHom
 
 namespace Subgroup
