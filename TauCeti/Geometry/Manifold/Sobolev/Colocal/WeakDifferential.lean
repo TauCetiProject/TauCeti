@@ -26,11 +26,12 @@ import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Opens
 
 Let `u : M → N` be a colocally weakly differentiable map
 (`TauCeti.IsColocallyWeaklyDifferentiable`) between boundaryless `C¹` manifolds, with `M`
-finite-dimensional and `N` finite-dimensional, Hausdorff and second countable. A chart measurable
-family `Du x : T_xM →L[ℝ] T_{u x}N` is a *colocal weak differential* of `u`,
+finite-dimensional and `N` finite-dimensional and Hausdorff. A chart measurable family
+`Du x : T_xM →L[ℝ] T_{u x}N` is a *colocal weak differential* of `u`,
 `TauCeti.HasColocalWeakMFDeriv I J u Du`, when for every compactly supported `C¹` function
 `φ : N → ℝ` the function `φ ∘ u`, which need not be continuous, has the weak differential
-`x ↦ dφ_{u x} ∘ Du x`.
+`x ↦ dφ_{u x} ∘ Du x`. Uniqueness, existence and the chain rule for a discontinuous `u` assume in
+addition that `N` is second countable, so that countably many compact chart regions cover it.
 
 ## Main results
 
@@ -65,7 +66,8 @@ family `Du x : T_xM →L[ℝ] T_{u x}N` is a *colocal weak differential* of `u`,
 
 Every point of `N` has a compact neighbourhood `L` in a chart `ψ` on which `ψ` agrees with a
 compactly supported `C¹` map `Φ : N → E'`, and on which every `C¹` function `φ` is a compactly
-supported `C¹` function `g` of `ψ`; countably many of these `L` cover `N`. The map `Φ ∘ u` has a
+supported `C¹` function `g` of `ψ`; countably many of these `L` cover `N` when it is second
+countable. The map `Φ ∘ u` has a
 weak differential, which determines `Du` on `u⁻¹(L)` through the invertible map `dψ`. The set
 `u⁻¹(L)` is measurable but not open, so the relation between `φ ∘ u` and `g ∘ Φ ∘ u` there is
 differentiated with the locality of weak derivatives on equality sets
@@ -170,6 +172,28 @@ variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaa
 /-! ### Locality and uniqueness -/
 
 omit [I.Boundaryless] in
+/-- Locality on equality sets, on the part of `M` that `u` maps into a compact subset `L` of the
+source of a chart of `N`. -/
+private theorem ae_eq_on_eq_of_isCompact
+    (hu : HasColocalWeakMFDeriv I J u Du) (hv : HasColocalWeakMFDeriv I J v Dv) {c : N} {L : Set N}
+    (hL : IsCompact L) (hLs : L ⊆ (extChartAt J c).source) :
+    ∀ᶠ x in Manifold.ae I M, u x ∈ L → u x = v x →
+      (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) = Dv x := by
+  obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
+    (n := 1) (by simp) hL hLs contDiff_id
+  filter_upwards [(hu.hasWeakMFDerivFun_comp hΦ hΦc).ae_eq_on_eq
+    (hv.hasWeakMFDerivFun_comp hΦ hΦc)] with x hx hxL huv
+  have h := hx (congrArg Φ huv)
+  ext w
+  have hw := congrArg (fun A : TangentSpace I x →L[ℝ] E' ↦ A w) h
+  simp only [ContinuousLinearMap.comp_apply] at hw ⊢
+  -- Move the equation to the base point `v x`, where `Φ` agrees with the chart at `c`.
+  have hvL : v x ∈ L := huv ▸ hxL
+  have hΦv : mvfderiv J Φ (v x) = mvfderiv J (extChartAt J c) (v x) := (hΦe _ hvL).mvfderiv_eq
+  rw [apply_eq_of_tangentSpaceCast (fun y ↦ mvfderiv J Φ y) huv rfl, hΦv] at hw
+  exact (isInvertible_mvfderiv_extChartAt (hLs hvL)).injective hw
+
+omit [I.Boundaryless] in
 /-- **Locality on equality sets.** Colocal weak differentials of two maps agree almost everywhere on
 the set where the maps agree. The tangent spaces `T_{u x}N` and `T_{v x}N`, equal at such points,
 are identified by `tangentSpaceCast`. -/
@@ -180,23 +204,8 @@ theorem HasColocalWeakMFDeriv.ae_eq_on_eq [SecondCountableTopology N]
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
   obtain ⟨L, s, hs, hLc, hLs, hsL⟩ :=
     J.exists_countable_cover_isCompact_subset_extChartAt_source (M := N)
-  have hae : ∀ c ∈ s, ∀ᶠ x in Manifold.ae I M, u x ∈ L c → u x = v x →
-      (tangentSpaceCast J (u x) (v x)).toContinuousLinearMap.comp (Du x) = Dv x := by
-    intro c _
-    obtain ⟨Φ, hΦ, hΦc, -, hΦe⟩ := Manifold.exists_contMDiff_eventuallyEq_comp_extChartAt
-      (n := 1) (by simp) (hLc c) (hLs c) contDiff_id
-    filter_upwards [(hu.hasWeakMFDerivFun_comp hΦ hΦc).ae_eq_on_eq
-      (hv.hasWeakMFDerivFun_comp hΦ hΦc)] with x hx hxL huv
-    have h := hx (congrArg Φ huv)
-    ext w
-    have hw := congrArg (fun A : TangentSpace I x →L[ℝ] E' ↦ A w) h
-    simp only [ContinuousLinearMap.comp_apply] at hw ⊢
-    -- Move the equation to the base point `v x`, where `Φ` agrees with the chart at `c`.
-    have hvL : v x ∈ L c := huv ▸ hxL
-    have hΦv : mvfderiv J Φ (v x) = mvfderiv J (extChartAt J c) (v x) := (hΦe _ hvL).mvfderiv_eq
-    rw [apply_eq_of_tangentSpaceCast (fun y ↦ mvfderiv J Φ y) huv rfl, hΦv] at hw
-    exact (isInvertible_mvfderiv_extChartAt (hLs c hvL)).injective hw
-  filter_upwards [(eventually_countable_ball hs).2 hae] with x hx
+  filter_upwards [(eventually_countable_ball hs).2 fun c _ ↦
+    ae_eq_on_eq_of_isCompact hu hv (hLc c) (hLs c)] with x hx
   obtain ⟨c, hc, hxc⟩ := hsL (u x)
   exact hx c hc hxc
 
@@ -258,35 +267,34 @@ theorem HasColocalWeakMFDeriv.integrableOn_chartTangentHom (h : HasColocalWeakMF
 omit [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M] in
 /-- **Chart measurability is automatic.** For a chart almost-everywhere measurable map, the
 condition on test functions alone characterizes colocal weak differentials. -/
-theorem hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun [SecondCountableTopology N] :
+theorem hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun :
     HasColocalWeakMFDeriv I J u Du ↔ IsChartAEMeasurableMap I u ∧
       ∀ φ : N → ℝ, ContMDiff J 𝓘(ℝ, ℝ) 1 φ → HasCompactSupport φ →
         HasWeakMFDerivFun I (φ ∘ u) fun x ↦ (mvfderiv J φ (u x)).comp (Du x) := by
   refine ⟨fun h ↦ ⟨h.1.isChartAEMeasurableMap, h.2.2⟩, fun ⟨hu, h⟩ ↦
     ⟨isColocallyWeaklyDifferentiable_iff.2 ⟨hu, fun φ hφ hφc ↦ (h φ hφ hφc).memW1pLocM_one⟩,
       isChartMeasurableMFDeriv_iff.2 fun x₀ y₀ ↦ ?_, h⟩⟩
-  -- Cover the source of the target chart by countably many compact sets.
+  -- The source of the target chart is second countable; cover it by countably many compact sets.
   have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
-  have hL (y : N) : ∃ L : Set N, y ∈ (extChartAt J y₀).source →
-      IsCompact L ∧ L ⊆ (extChartAt J y₀).source ∧ L ∈ 𝓝 y := by
-    by_cases hy : y ∈ (extChartAt J y₀).source
-    · obtain ⟨L, hL, hLs, hLc⟩ := local_compact_nhds
-        ((isOpen_extChartAt_source (I := J) y₀).mem_nhds hy)
-      exact ⟨L, fun _ ↦ ⟨hLc, hLs, hL⟩⟩
-    · exact ⟨∅, fun h ↦ absurd h hy⟩
-  choose L hL using hL
-  obtain ⟨t, hts, ht, htU⟩ := countable_cover_nhdsWithin (f := L)
-    fun y hy ↦ mem_nhdsWithin_of_mem_nhds (hL y hy).2.2
+  have := J.secondCountableTopology
+  have := (chartAt H' y₀).secondCountableTopology_source
+  have hlin : IsLindelof (extChartAt J y₀).source := by
+    rw [extChartAt_source]
+    exact .of_coe
+  choose! L hL hLs hLc using fun y (hy : y ∈ (extChartAt J y₀).source) ↦
+    local_compact_nhds ((isOpen_extChartAt_source (I := J) y₀).mem_nhds hy)
+  obtain ⟨t, ht, hts, htU⟩ := hlin.elim_nhds_subcover L hL
   have : Countable t := ht.to_subtype
   -- On the part of the source chart mapped into each of them, use the locally integrable function.
   have hpiece (y : t) : AEStronglyMeasurable
       (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) u Du) (volume.restrict
         ((extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' (u ⁻¹' L y))) := by
-    obtain ⟨hLc, hLs, -⟩ := hL y (hts y.property)
-    obtain ⟨G, hG, hGe⟩ := exists_locallyIntegrableOn_eq_chartTangentHom h x₀ hLc hLs
+    have hys := hts y y.property
+    obtain ⟨G, hG, hGe⟩ :=
+      exists_locallyIntegrableOn_eq_chartTangentHom h x₀ (hLc y hys) (hLs y hys)
     refine (hG.aestronglyMeasurable.mono_set inter_subset_left).congr ?_
     exact (ae_restrict_iff'₀ (hu.nullMeasurableSet_extChartAt_target_inter_preimage x₀
-      hLc.measurableSet)).2 (.of_forall fun z hz ↦ (hGe z hz.2).symm)
+      (hLc y hys).measurableSet)).2 (.of_forall fun z hz ↦ (hGe z hz.2).symm)
   refine (aestronglyMeasurable_iUnion_iff.2 hpiece).mono_set fun z hz ↦ ?_
   rw [mem_chartPreimageDomain] at hz
   obtain ⟨y, hyt, hy⟩ := mem_iUnion₂.1 (htU hz.2)
@@ -295,8 +303,8 @@ theorem hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun [SecondCountableTopol
 /-- **Sheaf property.** For open sets `U i` covering `M`, the family `Du` is a colocal weak
 differential of `u` exactly when its restriction to each `U i` is a colocal weak differential of the
 restriction of `u`. -/
-theorem hasColocalWeakMFDeriv_iff_of_iSup_eq_top [SecondCountableTopology N] {ι : Sort*}
-    {U : ι → Opens M} (hU : iSup U = ⊤) :
+theorem hasColocalWeakMFDeriv_iff_of_iSup_eq_top {ι : Sort*} {U : ι → Opens M}
+    (hU : iSup U = ⊤) :
     HasColocalWeakMFDeriv I J u Du ↔ ∀ i, HasColocalWeakMFDeriv I J (u ∘ ((↑) : U i → M))
       fun x : U i ↦ (Du x).comp (mfderiv I I ((↑) : U i → M) x) := by
   refine ⟨fun h i ↦ h.comp_subtypeVal (U i), fun h ↦
@@ -402,16 +410,23 @@ theorem HasWeakMFDerivMap.hasColocalWeakMFDeriv [CompleteSpace E']
 
 /-- For a continuous map, a colocal weak differential agrees almost everywhere with every weak
 differential defined in charts. -/
-theorem HasColocalWeakMFDeriv.ae_eq_of_hasWeakMFDerivMap [SecondCountableTopology N]
+theorem HasColocalWeakMFDeriv.ae_eq_of_hasWeakMFDerivMap
     (h : HasColocalWeakMFDeriv I J u Du) (h' : HasWeakMFDerivMap I J u Du') (hu : Continuous u) :
-    ∀ᶠ x in Manifold.ae I M, Du x = Du' x :=
+    ∀ᶠ x in Manifold.ae I M, Du x = Du' x := by
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  h.ae_eq (h'.hasColocalWeakMFDeriv hu)
+  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
+  -- Nullity is local, and `u` maps a neighbourhood of each point into a compact chart region.
+  refine Manifold.ae_iff.2 (isNullSet_iff_forall_exists_nhds.2 fun x _ ↦ ?_)
+  obtain ⟨L, hL, hLs, hLc⟩ := local_compact_nhds (extChartAt_source_mem_nhds (I := J) (u x))
+  refine ⟨u ⁻¹' L, hu.continuousAt hL, (Manifold.ae_iff.1
+    (ae_eq_on_eq_of_isCompact h (h'.hasColocalWeakMFDeriv hu) hLc hLs)).mono fun y hy hyL ↦ ?_⟩
+  exact hy.1 (ContinuousLinearMap.ext fun w ↦
+    (tangentSpaceCast_self (Du y w)).symm.trans (DFunLike.congr_fun (hyL hy.2 rfl) w))
 
 /-- For a continuous Sobolev map, the colocal weak differentials are the weak differentials defined
 in charts. -/
-theorem IsSobolevMap.hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap [SecondCountableTopology N]
-    {p : ℝ≥0∞} (hu : IsSobolevMap I J p u) :
+theorem IsSobolevMap.hasColocalWeakMFDeriv_iff_hasWeakMFDerivMap {p : ℝ≥0∞}
+    (hu : IsSobolevMap I J p u) :
     HasColocalWeakMFDeriv I J u Du ↔ HasWeakMFDerivMap I J u Du := by
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
   refine ⟨fun h ↦ hasWeakMFDerivMap_of_forall_exists_opens hu.continuous fun x ↦
@@ -469,14 +484,13 @@ theorem hasColocalWeakMFDeriv_const (c : N) :
 /-! ### The chain rule -/
 
 variable [BorelSpace P] [FiniteDimensional ℝ E''] [K.Boundaryless] [IsManifold K 1 P] [T2Space P]
-  [SecondCountableTopology N] [SecondCountableTopology P]
 
 omit [BorelSpace N] in
 /-- The chain rule on a second countable source, where the weak differentials of the functions
 `φ ∘ g ∘ u` exist. -/
 private theorem HasColocalWeakMFDeriv.contMDiff_comp_of_secondCountable
-    [SecondCountableTopology M] (h : HasColocalWeakMFDeriv I J u Du) {g : N → P}
-    (hg : ContMDiff J K 1 g) (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u)) :
+    [SecondCountableTopology M] [SecondCountableTopology N] (h : HasColocalWeakMFDeriv I J u Du)
+    {g : N → P} (hg : ContMDiff J K 1 g) (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u)) :
     HasColocalWeakMFDeriv I K (g ∘ u) fun x ↦ (mfderiv J K g (u x)).comp (Du x) := by
   refine hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun.2
     ⟨hgu.isChartAEMeasurableMap, fun φ hφ hφc ↦ ?_⟩
@@ -506,8 +520,9 @@ omit [BorelSpace N] in
 /-- **Chain rule.** Let `u` have the colocal weak differential `Du` and let `g : N → P` be `C¹`. If
 `g ∘ u` is colocally weakly differentiable, then its colocal weak differential is
 `x ↦ dg_{u x} ∘ Du x`. The hypothesis on `g ∘ u` cannot be omitted. -/
-theorem HasColocalWeakMFDeriv.contMDiff_comp (h : HasColocalWeakMFDeriv I J u Du) {g : N → P}
-    (hg : ContMDiff J K 1 g) (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u)) :
+theorem HasColocalWeakMFDeriv.contMDiff_comp [SecondCountableTopology N]
+    (h : HasColocalWeakMFDeriv I J u Du) {g : N → P} (hg : ContMDiff J K 1 g)
+    (hgu : IsColocallyWeaklyDifferentiable I K (g ∘ u)) :
     HasColocalWeakMFDeriv I K (g ∘ u) fun x ↦ (mfderiv J K g (u x)).comp (Du x) := by
   -- Test on the sources of the charts of `M`, which are second countable.
   have hU : ⨆ x : M, chartSource (H := H) x = ⊤ :=
@@ -518,12 +533,21 @@ theorem HasColocalWeakMFDeriv.contMDiff_comp (h : HasColocalWeakMFDeriv I J u Du
     (chartAt H x).secondCountableTopology_source
   exact (h.comp_subtypeVal _).contMDiff_comp_of_secondCountable hg (hgu.comp_subtypeVal _)
 
+omit [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M] [FiniteDimensional ℝ E']
+  [J.Boundaryless] [IsManifold J 1 N] in
 /-- **Chain rule for proper maps.** If `u` has the colocal weak differential `Du` and `g : N → P` is
 `C¹` and proper, then `g ∘ u` has the colocal weak differential `x ↦ dg_{u x} ∘ Du x`. -/
 theorem HasColocalWeakMFDeriv.contMDiff_comp_of_isProperMap (h : HasColocalWeakMFDeriv I J u Du)
     {g : N → P} (hg : ContMDiff J K 1 g) (hgp : IsProperMap g) :
     HasColocalWeakMFDeriv I K (g ∘ u) fun x ↦ (mfderiv J K g (u x)).comp (Du x) :=
-  h.contMDiff_comp hg (h.1.contMDiff_comp_of_isProperMap hg hgp)
+  -- For every test function `φ` on `P`, the function `φ ∘ g` is a test function on `N`.
+  hasColocalWeakMFDeriv_iff_forall_hasWeakMFDerivFun.2
+    ⟨(h.1.contMDiff_comp_of_isProperMap hg hgp).isChartAEMeasurableMap, fun φ hφ hφc ↦
+      (h.2.2 (φ ∘ g) (hφ.comp hg) (.intro (hgp.isCompact_preimage hφc.isCompact) fun _ hy ↦
+        image_eq_zero_of_notMem_tsupport (f := φ) hy)).congr_deriv fun x ↦ by
+          rw [mvfderiv_comp (u x) (hφ.mdifferentiableAt one_ne_zero)
+            (hg.mdifferentiableAt one_ne_zero)]
+          exact ContinuousLinearMap.comp_assoc _ _ _⟩
 
 end Haar
 
