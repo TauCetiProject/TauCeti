@@ -137,7 +137,7 @@ section Parameter
 variable (hJ : Antitone J)
 
 /-- A multiple of `hⁱ` has vanishing `n`-th coordinate for `n ≤ i`. -/
-theorem limπ_supPow_pow_smul (hc : ∀ a, Commute h a) {n i : ℕ} (hni : n ≤ i)
+theorem limπ_supPow_pow_smul_eq_zero (hc : ∀ a, Commute h a) {n i : ℕ} (hni : n ≤ i)
     (x : (quotients _ (supPow_antitone h hJ)).lim) :
     (quotients _ (supPow_antitone h hJ)).limπ n (h ^ i • x) = 0 := by
   obtain ⟨b, hb⟩ := quotientsπ_surjective _ (supPow_antitone h hJ) n (limπ _ n x)
@@ -150,7 +150,7 @@ theorem eq_zero_of_forall_exists_pow_smul_eq (hc : ∀ a, Commute h a)
     {x : (quotients _ (supPow_antitone h hJ)).lim} (hx : ∀ n, ∃ y, h ^ n • y = x) : x = 0 :=
   lim_ext _ fun n ↦ by
     obtain ⟨y, rfl⟩ := hx n
-    rw [limπ_supPow_pow_smul hJ hc le_rfl, map_zero]
+    rw [limπ_supPow_pow_smul_eq_zero hJ hc le_rfl, map_zero]
 
 /-- **The completion is `h`-adically complete**: every power series in `h` with coefficients in the
 completion is summable. -/
@@ -159,7 +159,7 @@ theorem summable_supPow_pow_smul (hc : ∀ a, Commute h a)
   refine (summable_iff_forall_eventually_limπ_eq_zero _ _).2 fun n ↦ ?_
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [Filter.eventually_ge_atTop n] with i hi
-  exact limπ_supPow_pow_smul hJ hc hi (g i)
+  exact limπ_supPow_pow_smul_eq_zero hJ hc hi (g i)
 
 /-- If `h x ∈ Jₙ₊₁` implies `x ∈ Jₙ` in `A`, the `n`-th coordinate of a point `x` of the completion
 vanishes as soon as the coordinate of `h x` of index `n + 1` does. -/
@@ -220,7 +220,7 @@ theorem exists_supPow_le_comap (n : ℕ) :
   ⟨n + 1, (supPow_succ_le_comap hσJ n).trans (Submodule.comap_mono (hJ' n.le_succ))⟩
 
 /-- The specialization kills the multiples of the parameter. -/
-theorem limQuotientsMap_supPow_smul (hc : ∀ a, Commute h a)
+theorem limQuotientsMap_supPow_smul_eq_zero (hc : ∀ a, Commute h a)
     (x : (quotients _ (supPow_antitone h hJ)).lim) :
     limQuotientsMap (supPow_antitone h hJ) hJ' σ.toSemilinearMap
       (exists_supPow_le_comap hJ' hσJ) (h • x) = 0 := by
@@ -317,7 +317,7 @@ theorem limQuotientsMap_supPow_eq_zero_iff (hc : ∀ a, Commute h a)
     · rw [map_smul, limπ_apply, ← map_smul, smul_eq_mul]
       exact quotientsπ_eq_limπ_of_le n.le_succ (hb n)
   · rintro ⟨y, rfl⟩
-    exact limQuotientsMap_supPow_smul hJ hJ' (fun n ↦ (hσJ n).ge) hc y
+    exact limQuotientsMap_supPow_smul_eq_zero hJ hJ' (fun n ↦ (hσJ n).ge) hc y
 
 /-- **The specialization is an open quotient map**: the topology of `lim B ⧸ J'ₙ` is the quotient
 topology of that of the completion of `A`. -/
