@@ -35,8 +35,8 @@ marginals.
   `llr π γ = llr π R - llr γ R`, `γ`-almost everywhere.
 * `TauCeti.integrable_llr_iff_of_klDiv_ne_top`: if `γ ≪ π` and `klDiv γ R` is finite, then
   `llr π γ` is `γ`-integrable exactly when `llr π R` is.
-* `TauCeti.integrable_llr_of_le_smul`: if `γ ≪ π`, `γ ≤ c • R` for a finite measure `R`, and
-  `llr π R` is `R`-integrable, then `llr π γ` is `γ`-integrable.
+* `TauCeti.integrable_llr_of_le_smul_of_integrable_llr`: if `γ ≪ π`, `γ ≤ c • R` for a finite
+  measure `R`, and `llr π R` is `R`-integrable, then `llr π γ` is `γ`-integrable.
 * `TauCeti.klDiv_eq_klDiv_add_klDiv`: the Pythagorean identity.
 
 ## References
@@ -96,8 +96,9 @@ theorem integrable_llr_iff_of_klDiv_ne_top [SigmaFinite γ] [SigmaFinite π] [Si
 /-- **Integrability of a reversed log-likelihood ratio under domination.** Let `R` be a finite
 measure with `llr π R` integrable under `R`, and let `γ ≪ π` with `γ ≤ c • R`. Then `llr π γ` is
 integrable under `γ`. -/
-theorem integrable_llr_of_le_smul [SigmaFinite π] [IsFiniteMeasure R] {c : ℝ≥0} (hγπ : γ ≪ π)
-    (hγR : γ ≤ c • R) (hint : Integrable (llr π R) R) : Integrable (llr π γ) γ :=
+theorem integrable_llr_of_le_smul_of_integrable_llr [SigmaFinite π] [IsFiniteMeasure R] {c : ℝ≥0}
+    (hγπ : γ ≪ π) (hγR : γ ≤ c • R) (hint : Integrable (llr π R) R) :
+    Integrable (llr π γ) γ :=
   have : IsFiniteMeasure γ := isFiniteMeasure_of_le (c • R) hγR
   (integrable_llr_iff_of_klDiv_ne_top hγπ (klDiv_ne_top_of_le_smul hγR)).2
     (hint.smul_measure_nnreal.mono_measure hγR)
