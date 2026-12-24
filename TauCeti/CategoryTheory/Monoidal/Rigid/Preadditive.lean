@@ -107,16 +107,21 @@ open ExactPairing
 
 variable {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
 
+-- `⟨X'⟩` and `⟨Y'⟩` make the given pairings the ambient ones, for which
+-- `rightAdjointMate_eq_rightMate` identifies `rightAdjointMate` with `rightMate`.
+
 /-- The right adjoint mate of the zero morphism with respect to given exact pairings is zero. -/
 @[simp]
-theorem _root_.CategoryTheory.ExactPairing.rightMate_zero : rightMate pX pY 0 = 0 :=
-  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+theorem _root_.CategoryTheory.ExactPairing.rightMate_zero : rightMate pX pY 0 = 0 := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_zero C _ _ _ _ X Y ⟨X'⟩ ⟨Y'⟩
 
 /-- The right adjoint mate with respect to given exact pairings is additive. -/
 @[simp]
 theorem _root_.CategoryTheory.ExactPairing.rightMate_add (f g : X ⟶ Y) :
-    rightMate pX pY (f + g) = rightMate pX pY f + rightMate pX pY g :=
-  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+    rightMate pX pY (f + g) = rightMate pX pY f + rightMate pX pY g := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_add C _ _ _ _ X Y ⟨X'⟩ ⟨Y'⟩ f g
 
 /-- The right adjoint mate with respect to given exact pairings commutes with subtraction. -/
 @[simp]
@@ -129,8 +134,9 @@ monoidal category. -/
 @[simp]
 theorem _root_.CategoryTheory.ExactPairing.rightMate_smul {R : Type*} [Semiring R] [Linear R C]
     [MonoidalLinear R C] (r : R) (f : X ⟶ Y) :
-    rightMate pX pY (r • f) = r • rightMate pX pY f :=
-  rightHom_ext (X := X) (by simp [rightMate_comp_evaluation])
+    rightMate pX pY (r • f) = r • rightMate pX pY f := by
+  simpa only [rightAdjointMate_eq_rightMate] using
+    @rightAdjointMate_smul C _ _ _ _ X Y ⟨X'⟩ ⟨Y'⟩ R _ _ _ r f
 
 end RightMate
 
