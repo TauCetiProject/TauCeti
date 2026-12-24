@@ -256,6 +256,7 @@ theorem IsSolutionMap.isCompactOperator {P : CompactFormPair ℝ V H} {S₀ : H 
   rw [h₀.eq_formSolutionMap hB]
   exact InnerProductSpace.isCompactOperator_formSolutionMap P.form hB P.isCompactOperator
 
+omit [CompleteSpace H] in
 /-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
 coercive, the solution map on `V` has dense range in `V`. -/
 theorem IsSolutionMap.denseRange {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
