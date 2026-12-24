@@ -148,6 +148,6 @@ theorem measureReal_exists_margin_lt_le {Ω ι : Type*} [MeasurableSpace Ω] (μ
   calc μ _ ≤ μ (⋃ k, E k) := measure_mono hsub
     _ ≤ ∑' k, μ (E k) := measure_iUnion_le E
     _ ≤ ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) := tsum_le_tsum hEk
-    _ ≤ ENNReal.ofReal δ := TauCeti.tsum_ofReal_div_two_mul_natCast_add_one_sq_le hδ.le
+    _ ≤ ENNReal.ofReal δ := TauCeti.tsum_ofReal_div_two_mul_natCast_add_one_sq_le δ
 
 end MeasureTheory.Measure

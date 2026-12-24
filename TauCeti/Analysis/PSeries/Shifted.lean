@@ -198,8 +198,13 @@ theorem tsum_inv_natCast_add_pow_le (N : ℕ) {k : ℕ} (hk : 1 ≤ k) :
 
 /-- **A confidence schedule for countable union bounds.** The confidences `δ / (2 (k + 1)²)`,
 `k : ℕ`, add up to at most `δ`, since `∑ 1 / (k + 1)² ≤ 2` (Mathlib's `sum_Ioo_inv_sq_le`). -/
-theorem tsum_ofReal_div_two_mul_natCast_add_one_sq_le {δ : ℝ} (hδ : 0 ≤ δ) :
+theorem tsum_ofReal_div_two_mul_natCast_add_one_sq_le (δ : ℝ) :
     ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) ≤ ENNReal.ofReal δ := by
+  rcases le_total δ 0 with hδ | hδ
+  · -- For `δ ≤ 0` every term is `0`.
+    have h0 (k : ℕ) : ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) = 0 :=
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hδ (by positivity))
+    simp [h0]
   refine ENNReal.tsum_le_of_sum_range_le fun m ↦ ?_
   rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by positivity]
   refine ENNReal.ofReal_le_ofReal ?_
