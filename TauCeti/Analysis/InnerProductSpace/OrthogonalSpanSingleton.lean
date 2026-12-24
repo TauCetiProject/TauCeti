@@ -62,6 +62,9 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
 * `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
+* `TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add`: Pythagoras for
+  the projections onto the hyperplane `(𝕜 ∙ w)ᗮ` and onto the line `𝕜 ∙ w`,
+  `‖v‖² = ‖P v‖² + ‖⟪w, v⟫‖² / ‖w‖²`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
@@ -253,6 +256,20 @@ multiple `r • x`. -/
 @[simp]
 theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
   Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+
+/-- **Pythagoras along a line.** The squared norm of `v` is the squared norm of its projection
+onto the hyperplane `(𝕜 ∙ w)ᗮ` plus `‖⟪w, v⟫‖² / ‖w‖²`, the squared norm of its projection onto
+the line `𝕜 ∙ w`. For `w = 0` both sides are `‖v‖²`. -/
+theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w v : E) :
+    ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
+  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), add_comm, ← Submodule.norm_coe
+    ((𝕜 ∙ w).orthogonalProjectionOnto v), ← Submodule.starProjection_apply,
+    Submodule.starProjection_singleton]
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  have hw' : ‖w‖ ≠ 0 := norm_ne_zero_iff.mpr hw
+  rw [norm_smul, norm_div, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+  field_simp
 
 variable (𝕜)
 
