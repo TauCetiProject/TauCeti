@@ -18,9 +18,9 @@ is an `H`-torsor. This file proves that `S ↦ Isom(S, B)` is an equivalence fro
 `G`-torsors to the groupoid of `H`-torsors, that its inverse is the twist by the same bitorsor with
 the two groups exchanged, and that it sends `B` itself to the trivial `H`-torsor.
 
-The sheaf `Isom(S, B)` is the contracted product `S ×^G B`
-(`CategoryTheory.Sheaf.Torsor.isomSheafIsoContractedProduct`), so both the twist and its inverse
-are contracted products with `B`.
+The sheaf `Isom(S, B)` is by definition the contracted product `S ×^G B`
+(`CategoryTheory.Sheaf.Torsor.isomSheaf`), so both the twist and its inverse are contracted products
+with `B`.
 
 ## Conventions
 
@@ -91,8 +91,10 @@ lemma iso_hom_iso_inv_apply {U : Cᵒᵖ} (q : B.right.sheaf.obj.obj U) :
   congrArg (fun k ↦ k.hom.app U q) B.iso.inv_hom_id
 
 /-- The bitorsor under `H` and `G` obtained from a bitorsor under `G` and `H` by exchanging the
-roles of the two groups. Its body is exposed so that `B.swap.swap` is `B` by definition. -/
-@[expose, simps]
+roles of the two groups. Its body is exposed so that `B.swap.swap` is `B` by definition, and it
+is implicitly reducible so that `rw` and `simp` can use that the sheaves of `B.swap` are those of
+`B`. -/
+@[expose, implicit_reducible, simps]
 def swap : Bitorsor H G where
   left := B.right
   right := B.left
@@ -101,6 +103,11 @@ def swap : Bitorsor H G where
     have := B.iso_hom_smul_iso_inv_smul U g h (B.iso.hom.hom.app U p)
     apply_fun B.iso.inv.hom.app U at this
     simpa using this.symm
+
+/-- Exchanging the two groups twice gives back `B`. -/
+@[simp]
+lemma swap_swap : B.swap.swap = B :=
+  rfl
 
 /-- The action of `H`, transported to the sheaf of `B.left`, is `G`-equivariant. -/
 lemma iso_inv_smul_iso_hom_smul {U : Cᵒᵖ} (g : G.obj.obj U) (h : H.obj.obj U)
@@ -120,19 +127,24 @@ variable (S : Torsor G)
 /-- The action of `H` on `Isom(S, B)` as a morphism of sheaves. -/
 private def twistAct :
     (sheafCompose J (forget GrpCat.{w})).obj H ⊗ isomSheaf S B.left ⟶ isomSheaf S B.left :=
+  -- Sections of `H` and of its underlying sheaf of sets agree by definition: `show` and the type of
+  -- `h` select the action of `H`, and `change` states the goals on sections.
   isomSheafLift (ObjectProperty.homMk
     { app U := ↾fun a : S.sheaf.obj.obj U × (H.obj.obj U × (isomSheaf S B.left).obj.obj U) ↦
         B.iso.inv.hom.app U ((show H.obj.obj U from a.2.1) •
           B.iso.hom.hom.app U (isomApply a.2.2 a.1))
       naturality U V f := by
-        ext ⟨s, h, x⟩
-        refine Eq.trans ?_ (NatTrans.naturality_apply B.iso.inv.hom f _)
-        refine congrArg (B.iso.inv.hom.app V) (Eq.trans ?_ (B.right.map_smul f _ _).symm)
-        refine congrArg _ (Eq.trans ?_ (NatTrans.naturality_apply B.iso.hom.hom f _))
-        exact congrArg (B.iso.hom.hom.app V) (map_isomApply f _ _).symm })
-    fun U g s a ↦ (congrArg (fun p ↦ B.iso.inv.hom.app U ((show H.obj.obj U from a.1) •
-        B.iso.hom.hom.app U p))
-      (isomApply_smul a.2 g s)).trans (B.iso_inv_smul_iso_hom_smul g a.1 _)
+        ext ⟨s, (h : H.obj.obj U), x⟩
+        change B.iso.inv.hom.app V (H.obj.map f h • B.iso.hom.hom.app V
+          (isomApply ((isomSheaf S B.left).obj.map f x) (S.sheaf.obj.map f s))) =
+            B.left.sheaf.obj.map f (B.iso.inv.hom.app U (h • B.iso.hom.hom.app U (isomApply x s)))
+        rw [← map_isomApply, NatTrans.naturality_apply, ← B.right.map_smul,
+          NatTrans.naturality_apply] })
+    fun U g s ↦ by
+      rintro ⟨(h : H.obj.obj U), x⟩
+      change B.iso.inv.hom.app U (h • B.iso.hom.hom.app U (isomApply x (g • s))) =
+        g • B.iso.inv.hom.app U (h • B.iso.hom.hom.app U (isomApply x s))
+      rw [isomApply_smul, iso_inv_smul_iso_hom_smul]
 
 /-- The action of a section `h` of `H` on a section `x` of `Isom(S, B)`: the composite of `x` with
 the action of `h` on `B`. The type of `x` does not determine this action, so it is an instance only
@@ -175,8 +187,9 @@ private lemma bijective_twistSMul (U : Cᵒᵖ) :
       exact Prod.ext (B.right.smul_left_injective _ e₃) rfl
     · refine ⟨(B.right.sdiv (B.iso.hom.hom.app (op V) (isomApply y s))
         (B.iso.hom.hom.app (op V) (isomApply x s)), x), Prod.ext ?_ rfl⟩
-      refine (isomApply_eq_iff (p := s) (q := isomApply y s)).1 ?_ |>.trans (isomMk_isomApply y s)
-      exact (B.isomApply_twistSMul S _ x s).trans (by simp)
+      change B.twistSMul S _ x = y
+      rw [← isomMk_isomApply y s, ← isomApply_eq_iff, isomApply_twistSMul]
+      simp
   exact (isIso_iff_bijective (φ.hom.app U)).1 inferInstance
 
 /-- **The twist of a `G`-torsor `S` by the bitorsor `B`**: the sheaf `Isom(S, B)` of isomorphisms
@@ -184,8 +197,9 @@ of `G`-torsors from `S` to `B`, on which `H` acts by post-composition with its a
 an `H`-torsor.
 
 The body is exposed because its sheaf is `isomSheaf S B.left` by definition: sections of it are
-evaluated by `isomApply`. Use `isomApply_twist_smul` rather than unfolding the action. -/
-@[expose] def twist : Torsor H where
+evaluated by `isomApply`. It is implicitly reducible so that `rw` and `simp` can use this. Use
+`twist_smul` and `isomApply_twist_smul` rather than unfolding the action. -/
+@[expose, implicit_reducible] def twist : Torsor H where
   sheaf := isomSheaf S B.left
   mulAction U :=
     { smul := B.twistSMul S
@@ -202,11 +216,17 @@ evaluated by `isomApply`. Use `isomApply_twist_smul` rather than unfolding the a
       rintro W a ⟨⟨⟨V, ⟨s⟩⟩, ⟨b⟩⟩, ⟨⟨V', ⟨p⟩⟩, ⟨b'⟩⟩⟩
       exact ⟨⟨W, ⟨isomMk (S.sheaf.obj.map b.op s) (B.left.sheaf.obj.map b'.op p)⟩⟩, ⟨𝟙 W⟩⟩)
     (J.intersection_covering (S.coversTop X) (B.left.coversTop X))
+  -- `by exact` keeps the private lemma out of the exposed body.
   bijective := by exact B.bijective_twistSMul S
 
 /-- The underlying sheaf of the twist of `S` is `Isom(S, B)`. -/
 @[simp]
 lemma twist_sheaf : (B.twist S).sheaf = isomSheaf S B.left :=
+  rfl
+
+/-- The action of `H` on the twist of `S` is `twistSMul`. -/
+lemma twist_smul {U : Cᵒᵖ} (h : H.obj.obj U) (x : (B.twist S).sheaf.obj.obj U) :
+    h • x = B.twistSMul S h x :=
   rfl
 
 /-- The value of `h • x` at `s` is the image under `h` of the value of `x` at `s`. -/
@@ -232,7 +252,7 @@ private lemma isomSheafMap_twistSMul (φ : S ⟶ S') {U : Cᵒᵖ} (h : H.obj.ob
 precomposition `x ↦ x ∘ φ⁻¹`, see `isomApply_twistMap`. -/
 def twistMap (φ : S ⟶ S') : B.twist S ⟶ B.twist S' where
   hom := isomSheafMap φ (𝟙 B.left)
-  map_smul _ h x := by exact B.isomSheafMap_twistSMul φ h x
+  map_smul _ h x := B.isomSheafMap_twistSMul φ h x
 
 /-- The morphism of sheaves underlying `twistMap φ` is `isomSheafMap φ (𝟙 B.left)`. -/
 @[simp]
@@ -256,14 +276,13 @@ lemma twistMap_hom_hom_app_isomMk (φ : S ⟶ S') {U : Cᵒᵖ} (s : S.sheaf.obj
 
 /-- The twist `S ↦ Isom(S, B)` by the bitorsor `B`, as a functor from `G`-torsors to
 `H`-torsors. -/
-@[expose, simps]
+@[expose, implicit_reducible, simps]
 def twistFunctor : Torsor G ⥤ Torsor H where
   obj S := B.twist S
   map φ := B.twistMap φ
-  map_id S := Torsor.hom_ext (by exact isomSheafMap_id)
-  map_comp φ φ' := Torsor.hom_ext (by
-    exact (congrArg (isomSheafMap _) (Category.comp_id _).symm).trans
-      (isomSheafMap_comp φ φ' (𝟙 B.left) (𝟙 B.left)))
+  map_id S := Torsor.hom_ext <| by simp
+  map_comp φ φ' := Torsor.hom_ext <| by
+    rw [comp_hom, twistMap_hom, twistMap_hom, twistMap_hom, ← isomSheafMap_comp, Category.comp_id]
 
 end Twist
 
@@ -278,40 +297,36 @@ private def evalSheafHom : S.sheaf ⟶ (B.swap.twist (B.twist S)).sheaf :=
     { app U := ↾fun a : (isomSheaf S B.left).obj.obj U × S.sheaf.obj.obj U ↦
         B.iso.hom.hom.app U (isomApply a.1 a.2)
       naturality U V f := by
-        ext a
-        exact (congrArg (B.iso.hom.hom.app V) (map_isomApply f a.1 a.2).symm).trans
-          (NatTrans.naturality_apply B.iso.hom.hom f _) })
-    fun U h x s ↦ (congrArg (B.iso.hom.hom.app U) (B.isomApply_twist_smul S h x s)).trans
-      (B.iso_hom_iso_inv_apply _)
+        ext ⟨x, s⟩
+        change B.iso.hom.hom.app V (isomApply ((isomSheaf S B.left).obj.map f x)
+          (S.sheaf.obj.map f s)) = B.right.sheaf.obj.map f (B.iso.hom.hom.app U (isomApply x s))
+        rw [← map_isomApply, NatTrans.naturality_apply] })
+    fun U h x s ↦ by
+      change B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) (h • x) s) =
+        h • B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) x s)
+      rw [isomApply_twist_smul, iso_hom_iso_inv_apply]
 
 private lemma isomApply_evalSheafHom {U : Cᵒᵖ} (s : S.sheaf.obj.obj U)
     (x : (B.twist S).sheaf.obj.obj U) :
-    isomApply (P := B.twist S) (Q := B.right) ((B.evalSheafHom S).hom.app U s) x =
+    isomApply (P := B.twist S) (Q := B.swap.left) ((B.evalSheafHom S).hom.app U s) x =
       B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) x s) :=
-  isomApply_isomSheafLift (P := B.twist S) (Q := B.right) _ _ s x
+  isomApply_isomSheafLift (P := B.twist S) (Q := B.swap.left) _ _ s x
 
 /-- Evaluation is `G`-equivariant, because sections of `Isom(S, B)` are. -/
 private lemma evalSheafHom_smul {U : Cᵒᵖ} (g : G.obj.obj U) (s : S.sheaf.obj.obj U) :
     (B.evalSheafHom S).hom.app U (g • s) =
       B.swap.twistSMul (B.twist S) g ((B.evalSheafHom S).hom.app U s) :=
-  isom_ext (P := B.twist S) (Q := B.right) fun V f x ↦ by
-    have key (t : S.sheaf.obj.obj U) := (NatTrans.naturality_apply (B.evalSheafHom S).hom f t).symm
-    refine (congrArg (isomApply (P := B.twist S) (Q := B.right) · x) ((key (g • s)).trans
-      (congrArg _ (S.map_smul f g s)))).trans ((B.isomApply_evalSheafHom S _ x).trans ?_)
-    refine Eq.trans ?_ (congrArg (isomApply (P := B.twist S) (Q := B.right) · x)
-      ((B.swap.map_twistSMul (B.twist S) f g _).trans (congrArg _ (key s)))).symm
-    refine Eq.trans ?_ (B.swap.isomApply_twistSMul (B.twist S) _ _ x).symm
-    refine Eq.trans ?_ (congrArg (fun z ↦ B.iso.hom.hom.app V (G.obj.map f g •
-      B.iso.inv.hom.app V z)) (B.isomApply_evalSheafHom S _ x)).symm
-    exact congrArg (B.iso.hom.hom.app V) ((isomApply_smul (P := S) (Q := B.left) x _ _).trans
-      (by simp))
+  isom_ext (P := B.twist S) (Q := B.swap.left) fun V f x ↦ by
+    rw [map_twistSMul, isomApply_twistSMul, ← NatTrans.naturality_apply,
+      ← NatTrans.naturality_apply, S.map_smul, isomApply_evalSheafHom, isomApply_evalSheafHom]
+    simp
 
 /-- The evaluation morphism from a `G`-torsor `S` to its double twist, the `G`-torsor of
 isomorphisms of `H`-torsors from `Isom(S, B)` to `B`: a section `s` goes to `x ↦ x s`. Like every
 morphism of torsors, it is an isomorphism. -/
 def evalTwist : S ⟶ B.swap.twist (B.twist S) where
   hom := B.evalSheafHom S
-  map_smul _ g s := by exact B.evalSheafHom_smul S g s
+  map_smul _ g s := B.evalSheafHom_smul S g s
 
 /-- The image of `s` in the double twist has value `x s` at a section `x` of `Isom(S, B)`. -/
 lemma isomApply_evalTwist {U : Cᵒᵖ} (s : S.sheaf.obj.obj U)
@@ -326,22 +341,41 @@ def twistUnitIso : 𝟭 (Torsor G) ≅ B.twistFunctor ⋙ B.swap.twistFunctor :=
     fun {S S'} φ ↦ Torsor.hom_ext <|
     hom_isomSheaf_ext (P := B.twist S') (Q := B.right) fun U s x ↦ by
       obtain ⟨x, rfl⟩ := ((isIso_iff_bijective ((B.twistMap φ).hom.hom.app U)).1 inferInstance).2 x
-      refine (B.isomApply_evalTwist S' _ _).trans (Eq.trans ?_
-        (isomApply_isomSheafMap (P := B.twist S) (P' := B.twist S') (Q := B.right) (Q' := B.right)
-          (B.twistMap φ) (𝟙 _) _ x).symm)
-      exact congrArg (B.iso.hom.hom.app U) (B.isomApply_twistMap φ x s)
-        |>.trans (B.isomApply_evalTwist S s x).symm
-
-/-- **Twisting by a bitorsor is an equivalence of groupoids.** A bitorsor `B` under `G` and `H`
-induces the equivalence `S ↦ Isom(S, B)` from `G`-torsors to `H`-torsors. Its inverse is the twist
-by `B` with the two groups exchanged. -/
-@[expose] def twistEquivalence : Torsor G ≌ Torsor H :=
-  Equivalence.mk B.twistFunctor B.swap.twistFunctor B.twistUnitIso B.swap.twistUnitIso.symm
+      calc
+        _ = B.iso.hom.hom.app U (isomApply (P := S') (Q := B.left)
+              ((B.twistMap φ).hom.hom.app U x) (φ.hom.hom.app U s)) := B.isomApply_evalTwist S' _ _
+        _ = B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) x s) := by
+          rw [B.isomApply_twistMap φ x s]
+        _ = isomApply (P := B.twist S) (Q := B.right) ((B.evalTwist S).hom.hom.app U s) x :=
+          (B.isomApply_evalTwist S s x).symm
+        _ = _ := (B.swap.isomApply_twistMap (B.twistMap φ) _ x).symm
 
 /-- The components of `twistUnitIso` are the evaluation morphisms. -/
 @[simp]
 lemma twistUnitIso_hom_app (S : Torsor G) : B.twistUnitIso.hom.app S = B.evalTwist S :=
   (rfl)
+
+/-- The two evaluations are compatible: under the twist, the evaluation of `S` becomes the
+evaluation of the `H`-torsor `B.twist S`. -/
+lemma twistMap_evalTwist (S : Torsor G) :
+    B.twistMap (B.evalTwist S) = B.swap.evalTwist (B.twist S) :=
+  Torsor.hom_ext <| isomSheaf_hom_ext S B.left fun U s p ↦ by
+    refine (B.twistMap_hom_hom_app_isomMk (B.evalTwist S) s p).trans (isomApply_eq_iff.1 ?_).symm
+    exact (B.swap.isomApply_evalTwist (B.twist S) _ _).trans <| by
+      rw [B.isomApply_evalTwist S s, isomApply_isomMk, swap_iso, Iso.symm_hom, iso_inv_iso_hom_apply]
+
+/-- **Twisting by a bitorsor is an equivalence of groupoids.** A bitorsor `B` under `G` and `H`
+induces the equivalence `S ↦ Isom(S, B)` from `G`-torsors to `H`-torsors. Its inverse is the twist
+by `B` with the two groups exchanged. The body is exposed because the types of the components of its
+unit and counit, in the lemmas below, rely on its functor and inverse. -/
+@[expose] def twistEquivalence : Torsor G ≌ Torsor H :=
+  { functor := B.twistFunctor
+    inverse := B.swap.twistFunctor
+    unitIso := B.twistUnitIso
+    counitIso := B.swap.twistUnitIso.symm
+    functor_unitIso_comp S := by
+      rw [twistFunctor_map, twistUnitIso_hom_app, twistMap_evalTwist, ← twistUnitIso_hom_app]
+      exact B.swap.twistUnitIso.hom_inv_id_app (B.twist S) }
 
 /-- The functor of `twistEquivalence` is the twist by `B`. -/
 @[simp]
@@ -352,6 +386,12 @@ lemma twistEquivalence_functor : B.twistEquivalence.functor = B.twistFunctor :=
 @[simp]
 lemma twistEquivalence_inverse : B.twistEquivalence.inverse = B.swap.twistFunctor :=
   rfl
+
+/-- The unit of `twistEquivalence` is the evaluation of `G`-torsors. -/
+@[simp]
+lemma twistEquivalence_unitIso_hom_app (S : Torsor G) :
+    B.twistEquivalence.unitIso.hom.app S = B.evalTwist S :=
+  (rfl)
 
 /-- The inverse of the counit of `twistEquivalence` is the evaluation of `H`-torsors. -/
 @[simp]
@@ -365,15 +405,15 @@ def trivialIsoTwistLeft : trivial H ≅ B.twist B.left :=
   asIso ((trivialHomEquiv _).symm
     ⟨fun U ↦ isomOfHom (𝟙 B.left) U, fun f ↦ map_isomOfHom (𝟙 B.left) f⟩)
 
+-- This is not `@[simp]`: `simp` rewrites the types of the sections with `twist_sheaf`, so the
+-- left-hand side is not in simp normal form.
 /-- The trivialization of the twist of `B` sends a section `h` of `H` to its action on `B`. -/
 lemma isomApply_trivialIsoTwistLeft {U : Cᵒᵖ} (h : H.obj.obj U) (p : B.left.sheaf.obj.obj U) :
     isomApply (P := B.left) (Q := B.left) (B.trivialIsoTwistLeft.hom.hom.hom.app U h) p =
       B.iso.inv.hom.app U (h • B.iso.hom.hom.app U p) := by
-  refine (congrArg (isomApply (P := B.left) (Q := B.left) · p)
-    (trivialHomEquiv_symm_apply_hom_app (B.twist B.left) _ U h)).trans
-      ((B.isomApply_twist_smul B.left h _ p).trans ?_)
-  exact congrArg (fun q ↦ B.iso.inv.hom.app U (h • B.iso.hom.hom.app U q))
-    (isomApply_isomOfHom (𝟙 B.left) p)
+  rw [trivialIsoTwistLeft, asIso_hom, trivialHomEquiv_symm_apply_hom_app, isomApply_twist_smul,
+    isomApply_isomOfHom, id_hom]
+  simp
 
 /-- A bitorsor `B` under `G` and `H` induces the bijection `[S] ↦ [Isom(S, B)]` from isomorphism
 classes of `G`-torsors to isomorphism classes of `H`-torsors. It sends the class of `B` to the class

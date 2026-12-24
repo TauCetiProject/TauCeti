@@ -40,7 +40,7 @@ public noncomputable section
 
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 
-universe w v u
+universe w v v' u u'
 
 namespace CategoryTheory.Sheaf.Torsor
 
@@ -77,12 +77,14 @@ lemma isomApply_one (p : P.sheaf.obj.obj U) :
   isomApply_isomOfHom (𝟙 P) p
 
 /-- The product of the automorphisms `q ↦ r` and `p ↦ q` is the automorphism `p ↦ r`. -/
+@[simp]
 lemma isomMk_mul_isomMk (p q r : P.sheaf.obj.obj U) :
     (isomMk q r * isomMk p q : (isomSheaf P P).obj.obj U) = isomMk p r :=
   isomSheafComp_hom_app_isomMk p q r
 
 /-- The inverse of an automorphism `x` sends `x p` to `p`. -/
-private lemma isomApply_inv_isomApply (x : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
+@[simp]
+lemma isomApply_inv_isomApply (x : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
     isomApply x⁻¹ (isomApply x p) = p :=
   isomApply_isomSheafSymm x p
 
@@ -97,7 +99,15 @@ lemma map_isom_one (f : U ⟶ V) : (isomSheaf P P).obj.map f 1 = 1 :=
   map_isomOfHom (𝟙 P) f
 
 omit [J.WEqualsLocallyBijective (Type w)] in
-private lemma map_isom_inv (f : U ⟶ V) (x : (isomSheaf P P).obj.obj U) :
+/-- The inverse of the automorphism `p ↦ q` is the automorphism `q ↦ p`. -/
+@[simp]
+lemma isomMk_inv (p q : P.sheaf.obj.obj U) :
+    (isomMk p q : (isomSheaf P P).obj.obj U)⁻¹ = isomMk q p :=
+  isomSheafSymm_hom_app_isomMk p q
+
+omit [J.WEqualsLocallyBijective (Type w)] in
+/-- The inverse of automorphisms commutes with restriction. -/
+lemma map_isom_inv (f : U ⟶ V) (x : (isomSheaf P P).obj.obj U) :
     (isomSheaf P P).obj.map f x⁻¹ = ((isomSheaf P P).obj.map f x)⁻¹ :=
   (NatTrans.naturality_apply (isomSheafSymm P P).hom f x).symm
 
@@ -107,14 +117,14 @@ instance : Group ((isomSheaf P P).obj.obj U) where
   one_mul x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
   mul_one x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
   inv_mul_cancel x := isom_ext fun V f p ↦ by
-    simp [map_isom_mul, map_isom_inv, map_isom_one, isomApply_inv_isomApply]
+    simp [map_isom_mul, map_isom_inv, map_isom_one]
 
 end Group
 
 /-- The sheaf of groups `Aut(P)` of `G`-equivariant automorphisms of the `G`-torsor `P`, with
 composition as product. The body is exposed because its sections are those of `isomSheaf P P` by
 definition, and are evaluated by `isomApply`. -/
-@[expose] def autSheaf : Sheaf J GrpCat.{w} where
+@[expose, implicit_reducible] def autSheaf : Sheaf J GrpCat.{w} where
   obj :=
     { obj U := GrpCat.of ((isomSheaf P P).obj.obj U)
       map f := GrpCat.ofHom
@@ -131,7 +141,7 @@ definition, and are evaluated by `isomApply`. -/
 
 /-- The sheaf underlying the `G`-torsor `P`, as a torsor under the sheaf of groups `Aut(P)`, which
 acts on it by evaluation. The body is exposed because its sheaf is that of `P` by definition. -/
-@[expose] def autTorsor : Torsor P.autSheaf where
+@[expose, implicit_reducible] def autTorsor : Torsor P.autSheaf where
   sheaf := P.sheaf
   mulAction U :=
     { smul (x : (isomSheaf P P).obj.obj U) p := isomApply x p
@@ -161,13 +171,8 @@ def autSheafEquivAut (U : C) :
     ext1
     exact Iso.ext ((isomSheafEquivHom U).apply_symm_apply _)
   map_mul' x y := by
-    ext V p
-    refine (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) (x * y) V p).trans ?_
-    refine (congrArg (isomApply (P := P) (Q := P) (U := op V.unop.left) · p)
-      (map_isom_mul V.unop.hom.op x y)).trans ((isomApply_mul _ _ _).trans ?_)
-    refine Eq.trans ?_ (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) x V _).symm
-    exact congrArg (isomApply (P := P) (Q := P) (U := op V.unop.left) _)
-      (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) y V p).symm
+    ext1
+    exact Iso.ext (isomSheafEquivHom_isomSheafComp x y)
 
 /-- The morphism underlying the automorphism `P.autSheafEquivAut U x` is `isomSheafEquivHom U x`. -/
 @[simp]
@@ -208,9 +213,10 @@ and its unit section, this identifies `G` with the automorphisms of the trivial 
 def isoAutSheafOfSection : G ≅ P.autSheaf :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso <| NatIso.ofComponents
     (fun U ↦ (P.mulEquivOfSection U (s.val U)).toGrpIso) fun {U V} f ↦ by
-      ext g
-      exact (congrArg₂ isomMk ((congrArg _ (s.property f).symm).trans (P.map_smul f g _).symm)
-        (s.property f).symm).trans (map_isomMk f _ _).symm
+      ext (g : G.obj.obj U)
+      change isomMk (G.obj.map f g • s.val V) (s.val V) =
+        (isomSheaf P P).obj.map f (isomMk (g • s.val U) (s.val U))
+      rw [map_isomMk, P.map_smul, s.property f]
 
 /-- The automorphism of `P` given by a section `g` of `G` sends `g • s` to `s`. -/
 @[simp]
@@ -218,6 +224,45 @@ lemma isoAutSheafOfSection_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
     (P.isoAutSheafOfSection s).hom.hom.app U g = isomMk (P := P) (Q := P) (g • s.val U) (s.val U) :=
   (rfl)
 
+/-- The section of `G` given by an automorphism `x` of `P` takes the value of `x` at `s` to `s`. -/
+@[simp]
+lemma isoAutSheafOfSection_inv_app {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) :
+    (P.isoAutSheafOfSection s).inv.hom.app U x =
+      P.sdiv (s.val U) (isomApply (P := P) (Q := P) x (s.val U)) :=
+  (P.mulEquivOfSection U (s.val U)).symm_apply_eq.2 <| isomApply_eq_iff.1 <| by
+    rw [isomApply_smul, sdiv_smul]
+
 end OfSection
+
+section Restrict
+
+variable {D : Type u'} [Category.{v'} D] (K : GrothendieckTopology D) (F : D ⥤ C)
+  [F.IsContinuous K J] [F.IsCocontinuous K J] [HasWeakSheafify K (Type w)]
+  [K.WEqualsLocallyBijective (Type w)]
+
+/-- The restriction of the sheaf of groups `Aut(P)` along a continuous and cocontinuous functor `F`
+is the sheaf of automorphisms of the restriction of `P`. -/
+def autSheafRestrictIso :
+    (F.sheafPushforwardContinuous GrpCat.{w} K J).obj P.autSheaf ≅ (P.restrict K F).autSheaf :=
+  -- The product of `Aut(P)` is `isomSheafComp` by definition, so the compatibility of
+  -- `isomSheafRestrictIso` with composition is its multiplicativity.
+  (fullyFaithfulSheafToPresheaf K _).preimageIso <| NatIso.ofComponents
+    (fun U ↦ (MulEquiv.mk' (M := (isomSheaf P P).obj.obj (F.op.obj U))
+      (N := (isomSheaf (P.restrict K F) (P.restrict K F)).obj.obj U)
+      (((sheafToPresheaf K _).mapIso (isomSheafRestrictIso P P K F)).app U).toEquiv
+      (isomSheafRestrictIso_hom_hom_app_isomSheafComp K F)).toGrpIso)
+    fun f ↦ by
+      ext x
+      exact NatTrans.naturality_apply (isomSheafRestrictIso P P K F).hom.hom f x
+
+/-- The comparison `autSheafRestrictIso` keeps the values of automorphisms. -/
+@[simp]
+lemma isomApply_autSheafRestrictIso_hom {U : Dᵒᵖ}
+    (x : P.autSheaf.obj.obj (F.op.obj U)) (p : P.sheaf.obj.obj (F.op.obj U)) :
+    isomApply (P := P.restrict K F) (Q := P.restrict K F)
+      ((autSheafRestrictIso P K F).hom.hom.app U x) p = isomApply (P := P) (Q := P) x p :=
+  isomApply_isomSheafRestrictIso_hom K F x p
+
+end Restrict
 
 end CategoryTheory.Sheaf.Torsor

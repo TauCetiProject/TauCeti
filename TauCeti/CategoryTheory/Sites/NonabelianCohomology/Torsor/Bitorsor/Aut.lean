@@ -77,25 +77,18 @@ private def ofIsoToTwist (S : Torsor G) :
   hom := ObjectProperty.homMk
     { app U := ↾fun t : S.sheaf.obj.obj U ↦ isomMk t (s.val U)
       naturality U V f := by
-        ext t
-        exact (congrArg (isomMk _) (s.property f).symm).trans (map_isomMk f _ _).symm }
-  map_smul U x t := by
-    obtain ⟨g, rfl⟩ : ∃ g, (P.isoAutSheafOfSection s).hom.hom.app U g = x :=
-      ⟨(P.isoAutSheafOfSection s).inv.hom.app U x,
-        congrArg (fun k ↦ k.hom.app U x) (P.isoAutSheafOfSection s).inv_hom_id⟩
-    have h₁ : (P.isoAutSheafOfSection s).inv.hom.app U
-        ((P.isoAutSheafOfSection s).hom.hom.app U g) • (show S.sheaf.obj.obj U from t) =
-          g • (show S.sheaf.obj.obj U from t) :=
-      congrArg (fun k : G ⟶ G ↦ k.hom.app U g • (show S.sheaf.obj.obj U from t))
-        (P.isoAutSheafOfSection s).hom_inv_id
-    refine (congrArg (isomMk (P := S) (Q := P) · (s.val U)) h₁).trans
-      (isomApply_eq_iff (P := S) (Q := P).1 ?_).symm
-    exact (P.isomApply_autBitorsor_twist_smul S _ _ _).trans <|
-      (congrArg (isomApply (P := P) (Q := P) · _) (P.isoAutSheafOfSection_hom_app s g)).trans <|
-      (congrArg (isomApply (P := P) (Q := P) (isomMk (g • s.val U) (s.val U)))
-        ((isomApply_smul (P := S) (Q := P) _ g t).trans
-          (congrArg (g • ·) (isomApply_isomMk (P := S) (Q := P) t (s.val U))))).trans
-        (isomApply_isomMk _ _)
+        ext (t : S.sheaf.obj.obj U)
+        change isomMk (P := S) (Q := P) (S.sheaf.obj.map f t) (s.val V) =
+          (isomSheaf S P).obj.map f (isomMk t (s.val U))
+        rw [map_isomMk, s.property f] }
+  map_smul U x (t : S.sheaf.obj.obj U) := by
+    let y : (P.autBitorsor.twist S).sheaf.obj.obj U := isomMk (P := S) (Q := P) t (s.val U)
+    -- By `ofIso_smul`, a section `x` of `Aut(P)` acts on `t` through its preimage in `G`.
+    change isomMk (P := S) (Q := P) ((P.isoAutSheafOfSection s).inv.hom.app U x • t) (s.val U) =
+      x • y
+    refine (isomApply_eq_iff (P := S) (Q := P).1 ?_).symm
+    rw [isomApply_autBitorsor_twist_smul, isomApply_smul, isomApply_isomMk, isomApply_smul,
+      isoAutSheafOfSection_inv_app, sdiv_smul]
 
 /-- **Twisting by a torsor with a global section is a change of group.** For a global section `s` of
 `P`, the twist `S ↦ Isom(S, P)` is isomorphic to the functor that keeps `S` and lets `Aut(P)` act
@@ -109,8 +102,9 @@ def ofIsoFunctorIsoTwistFunctor :
       ext U (t : S.sheaf.obj.obj U)
       exact (P.autBitorsor.twistMap_hom_hom_app_isomMk φ t (s.val U)).symm
 
+-- This is not `@[simp]`: `simp` rewrites the types of the sections with `twist_sheaf`, so the
+-- left-hand side is not in simp normal form.
 /-- The comparison `ofIsoFunctorIsoTwistFunctor` sends `t` to the isomorphism `t ↦ s`. -/
-@[simp]
 lemma ofIsoFunctorIsoTwistFunctor_hom_app {S : Torsor G} {U : Cᵒᵖ} (t : S.sheaf.obj.obj U) :
     ((P.ofIsoFunctorIsoTwistFunctor s).hom.app S).hom.hom.app U t =
       isomMk (P := S) (Q := P) t (s.val U) :=

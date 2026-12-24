@@ -13,9 +13,10 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 
 Let `G` be a sheaf of groups on a site `(C, J)`, and let `P` and `Q` be `G`-torsors. This file
 constructs the sheaf of sets `Isom(P, Q)` of `G`-equivariant morphisms from `P` to `Q`, all of which
-are isomorphisms. It is the contracted product `P ×^G Q`, the sheafification of the quotient of
-`P × Q` by the diagonal action of `G`: the class of a pair `(p, q)` is the unique equivariant
-morphism that sends `p` to `q`. This construction stays in the universe of the sections of `P` and
+are isomorphisms. It is by definition the contracted product `P ×^G Q`, the sheafification of the
+quotient of `P × Q` by the diagonal action of `G`: the class of a pair `(p, q)`
+(`CategoryTheory.Sheaf.Torsor.contractedProductMk`) is the unique equivariant morphism that sends
+`p` to `q`. This construction stays in the universe of the sections of `P` and
 `Q`, whereas the morphisms between the restrictions of `P` and `Q` to a slice site live in a larger
 universe.
 
@@ -28,7 +29,6 @@ in `P`.
 
 * `CategoryTheory.Sheaf.Torsor.isomSheaf P Q`: the sheaf `Isom(P, Q)`.
 * `CategoryTheory.Sheaf.Torsor.isomMk p q`: the section of `Isom(P, Q)` that sends `p` to `q`.
-* `CategoryTheory.Sheaf.Torsor.isomSheafIsoContractedProduct`: the identification with `P ×^G Q`.
 * `CategoryTheory.Sheaf.Torsor.isomApply x p`: the value of a section `x` of `Isom(P, Q)` at `p`.
 * `CategoryTheory.Sheaf.Torsor.isom_ext`: sections with the same values are equal.
 * `CategoryTheory.Sheaf.Torsor.isomSheafLift` and `CategoryTheory.Sheaf.Torsor.isomSheafDesc`:
@@ -39,6 +39,8 @@ in `P`.
   composition and the inverse.
 * `CategoryTheory.Sheaf.Torsor.isomSheafEquivHom`: the sections of `Isom(P, Q)` over `U` are the
   morphisms from `P` to `Q` over the slice site of `U`.
+* `CategoryTheory.Sheaf.Torsor.isomSheafRestrictIso`: the restriction of `Isom(P, Q)` along a
+  continuous and cocontinuous functor is the sheaf of isomorphisms between the restrictions.
 
 ## References
 
@@ -50,7 +52,7 @@ public noncomputable section
 
 open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
 
-universe w v u
+universe w v v' u u'
 
 namespace CategoryTheory.Sheaf.Torsor
 
@@ -85,21 +87,6 @@ lemma map_isomMk {U V : Cᵒᵖ} (f : U ⟶ V) (p : P.sheaf.obj.obj U) (q : Q.sh
   contractedProduct_map_contractedProductMk (X := { sheaf := Q.sheaf, map_smul := Q.map_smul })
     f p q
 
-variable (P Q) in
-/-- The sheaf `Isom(P, Q)` is the contracted product `P ×^G Q`. -/
-def isomSheafIsoContractedProduct :
-    isomSheaf P Q ≅ P.contractedProduct { sheaf := Q.sheaf, map_smul := Q.map_smul } :=
-  Iso.refl _
-
-/-- The isomorphism that sends `p` to `q` corresponds to the class of the pair `(p, q)` in the
-contracted product. -/
-@[simp]
-lemma isomSheafIsoContractedProduct_hom_hom_app_isomMk {U : Cᵒᵖ} (p : P.sheaf.obj.obj U)
-    (q : Q.sheaf.obj.obj U) :
-    (isomSheafIsoContractedProduct P Q).hom.hom.app U (isomMk p q) =
-      contractedProductMk (X := { sheaf := Q.sheaf, map_smul := Q.map_smul }) p q :=
-  (rfl)
-
 section Desc
 
 variable {Y : Sheaf J (Type w)} (u : P.sheaf ⊗ Q.sheaf ⟶ Y)
@@ -126,8 +113,10 @@ lemma isomSheaf_hom_ext {f f' : isomSheaf P Q ⟶ Y}
   contractedProduct_hom_ext (by
     ext U a
     have key := toContractedProduct_hom_app P { sheaf := Q.sheaf, map_smul := Q.map_smul } a
-    exact (congrArg (f.hom.app U) key).trans
-      ((h U a.1 a.2).trans (congrArg (f'.hom.app U) key).symm))
+    change f.hom.app U ((toContractedProduct P _).hom.app U a) =
+      f'.hom.app U ((toContractedProduct P _).hom.app U a)
+    rw [key]
+    exact h U a.1 a.2)
 
 end Desc
 
@@ -140,11 +129,11 @@ def isomSheafMap (φ : P ⟶ P') (ψ : Q ⟶ Q') : isomSheaf P Q ⟶ isomSheaf P
     { app U := ↾fun a : P.sheaf.obj.obj U × Q.sheaf.obj.obj U ↦
         isomMk (φ.hom.hom.app U a.1) (ψ.hom.hom.app U a.2)
       naturality U V f := by
-        ext a
-        exact (congrArg₂ isomMk (NatTrans.naturality_apply φ.hom.hom f a.1)
-          (NatTrans.naturality_apply ψ.hom.hom f a.2)).trans (map_isomMk f _ _).symm })
-    fun U g p q ↦ (congrArg₂ isomMk (φ.map_smul U g p) (ψ.map_smul U g q)).trans
-      (isomMk_smul_smul g _ _)
+        ext ⟨p, q⟩
+        change isomMk (φ.hom.hom.app V (P.sheaf.obj.map f p)) (ψ.hom.hom.app V (Q.sheaf.obj.map f q)) =
+          (isomSheaf P' Q').obj.map f (isomMk (φ.hom.hom.app U p) (ψ.hom.hom.app U q))
+        simp })
+    fun U g p q ↦ by simp [φ.map_smul, ψ.map_smul]
 
 /-- The morphism induced by `φ` and `ψ` sends the isomorphism `p ↦ q` to `φ p ↦ ψ q`. -/
 @[simp]
@@ -237,10 +226,7 @@ lemma hom_isomSheaf_ext {X : Sheaf J (Type w)} {f f' : X ⟶ isomSheaf P Q}
       isomApply (f.hom.app U x) p = isomApply (f'.hom.app U x) p) : f = f' := by
   ext U x
   refine isom_ext fun V a p ↦ ?_
-  have key (k : X ⟶ isomSheaf P Q) : (isomSheaf P Q).obj.map a (k.hom.app U x) =
-      k.hom.app V (X.obj.map a x) := (NatTrans.naturality_apply k.hom a x).symm
-  exact (congrArg (isomApply · p) (key f)).trans
-    ((h V _ p).trans (congrArg (isomApply · p) (key f')).symm)
+  simpa only [NatTrans.naturality_apply, TypeCat.Fun.toFun_apply] using h V (X.obj.map a x) p
 
 /-- Two sections of `Isom(P, Q)` over `U` are equal if, over every object over `U`, they have the
 same values at the sections in the image of a morphism of torsors `φ : P' ⟶ P`. -/
@@ -265,10 +251,11 @@ def isomSheafLift : X ⟶ isomSheaf P Q :=
   P.descOfSMulInvariant (ObjectProperty.homMk
     { app U := ↾fun a : P.sheaf.obj.obj U × X.obj.obj U ↦ isomMk a.1 (u.hom.app U a)
       naturality U V f := by
-        ext a
-        exact (congrArg (isomMk _) (NatTrans.naturality_apply u.hom f a)).trans
-          (map_isomMk f _ _).symm })
-    fun U g p x ↦ (congrArg (isomMk _) (hu U g p x)).trans (isomMk_smul_smul g _ _)
+        ext ⟨p, x⟩
+        change isomMk (P.sheaf.obj.map f p) (u.hom.app V ((P.sheaf ⊗ X).obj.map f (p, x))) =
+          (isomSheaf P Q).obj.map f (isomMk p (u.hom.app U (p, x)))
+        rw [NatTrans.naturality_apply, map_isomMk] })
+    fun U g p x ↦ by simp [hu]
 
 /-- The morphism `X ⟶ Isom(P, Q)` induced by `u : P × X ⟶ Q` sends `x` to `p ↦ u (p, x)`. -/
 @[simp]
@@ -295,11 +282,15 @@ def isomSheafComp : isomSheaf Q R ⊗ isomSheaf P Q ⟶ isomSheaf P R :=
           ((isomSheaf Q R).obj.obj U × (isomSheaf P Q).obj.obj U) ↦
         isomApply a.2.1 (isomApply a.2.2 a.1)
       naturality U V f := by
-        ext a
-        exact ((map_isomApply f _ _).trans (congrArg _ (map_isomApply f _ _))).symm })
-    fun U g p a ↦ (congrArg (isomApply a.1) (isomApply_smul a.2 g p)).trans
-      (isomApply_smul a.1 g _)
+        ext ⟨p, y, x⟩
+        change isomApply ((isomSheaf Q R).obj.map f y)
+          (isomApply ((isomSheaf P Q).obj.map f x) (P.sheaf.obj.map f p)) =
+            R.sheaf.obj.map f (isomApply y (isomApply x p))
+        rw [map_isomApply, map_isomApply] })
+    fun U g p a ↦ by simp
 
+-- This lemma and the next one are not `@[simp]`: `simp` rewrites the type of the pair `(y, x)` of
+-- sections of a tensor product, so their left-hand sides are not in simp normal form.
 /-- The value of a composite is the composite of the values. -/
 lemma isomApply_isomSheafComp {U : Cᵒᵖ} (y : (isomSheaf Q R).obj.obj U)
     (x : (isomSheaf P Q).obj.obj U) (p : P.sheaf.obj.obj U) :
@@ -357,6 +348,11 @@ section Over
 
 variable {U : C}
 
+-- By definition, a section over `V` of the restriction of a sheaf or of a torsor along `F` is a
+-- section over `F.op.obj V`. Unfolding these two definitions in implicit arguments lets `rw` and
+-- `simp` use this, here and in the section on `isomSheafRestrictIso`.
+attribute [local implicit_reducible] Functor.sheafPushforwardContinuous restrict
+
 /-- The morphism between the restrictions of `P` and `Q` to the slice site over `U` given by a
 section of `Isom(P, Q)` over `U`. -/
 private def isomOverHom (x : (isomSheaf P Q).obj.obj (op U)) :
@@ -400,6 +396,8 @@ def isomSheafEquivHom (U : C) : (isomSheaf P Q).obj.obj (op U) ≃
     (P.restrict (J.over U) (Over.forget U) ⟶ Q.restrict (J.over U) (Over.forget U)) :=
   Equiv.ofBijective isomOverHom bijective_isomOverHom
 
+-- This is not `@[simp]`: `simp` rewrites the types of the sections with `restrict_sheaf`, so the
+-- left-hand side is not in simp normal form.
 /-- The morphism over the slice site of `U` given by a section `x` of `Isom(P, Q)` over `U` sends a
 section `p` over `V ⟶ U` to the value at `p` of the restriction of `x` to `V`. -/
 lemma isomSheafEquivHom_apply_hom_hom_app (x : (isomSheaf P Q).obj.obj (op U)) (V : (Over U)ᵒᵖ)
@@ -408,6 +406,132 @@ lemma isomSheafEquivHom_apply_hom_hom_app (x : (isomSheaf P Q).obj.obj (op U)) (
       isomApply ((isomSheaf P Q).obj.map V.unop.hom.op x) p :=
   (rfl)
 
+/-- The morphism over the slice site given by a composite is the composite of the morphisms. -/
+lemma isomSheafEquivHom_isomSheafComp (y : (isomSheaf Q R).obj.obj (op U))
+    (x : (isomSheaf P Q).obj.obj (op U)) :
+    isomSheafEquivHom U ((isomSheafComp P Q R).hom.app (op U) (y, x)) =
+      isomSheafEquivHom U x ≫ isomSheafEquivHom U y := by
+  ext V p
+  simp only [TypeCat.Fun.toFun_apply, comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, ConcreteCategory.comp_apply, isomSheafEquivHom_apply_hom_hom_app,
+    map_isomSheafComp, isomApply_isomSheafComp]
+
 end Over
+
+section Restrict
+
+/-! ### Restriction along a functor of sites -/
+
+variable {D : Type u'} [Category.{v'} D] (K : GrothendieckTopology D) (F : D ⥤ C)
+  [F.IsContinuous K J] [F.IsCocontinuous K J] [HasWeakSheafify K (Type w)]
+  [K.WEqualsLocallyBijective (Type w)]
+
+attribute [local implicit_reducible] Functor.sheafPushforwardContinuous restrict
+
+variable (P Q) in
+/-- The morphism from the restriction of `Isom(P, Q)` to the sheaf of isomorphisms between the
+restrictions that keeps the values. -/
+private def isomSheafRestrictHom :
+    (F.sheafPushforwardContinuous (Type w) K J).obj (isomSheaf P Q) ⟶
+      isomSheaf (P.restrict K F) (Q.restrict K F) :=
+  isomSheafLift (P := P.restrict K F) (Q := Q.restrict K F) (ObjectProperty.homMk
+    { app U := ↾fun a : P.sheaf.obj.obj (F.op.obj U) × (isomSheaf P Q).obj.obj (F.op.obj U) ↦
+        isomApply (P := P) (Q := Q) (U := F.op.obj U) a.2 a.1
+      naturality U V f := by
+        ext a
+        exact (map_isomApply (F.op.map f) a.2 a.1).symm })
+    fun U g p x ↦ isomApply_smul (P := P) (Q := Q) (U := F.op.obj U) x g p
+
+private lemma isomApply_isomSheafRestrictHom {U : Dᵒᵖ}
+    (x : (isomSheaf P Q).obj.obj (F.op.obj U)) (p : P.sheaf.obj.obj (F.op.obj U)) :
+    isomApply (P := P.restrict K F) (Q := Q.restrict K F)
+      ((isomSheafRestrictHom P Q K F).hom.app U x) p = isomApply x p :=
+  isomApply_isomSheafLift (P := P.restrict K F) (Q := Q.restrict K F)
+    (X := (F.sheafPushforwardContinuous (Type w) K J).obj (isomSheaf P Q)) _ _ x p
+
+private lemma isomSheafRestrictHom_hom_app_isomMk {U : Dᵒᵖ} (p : P.sheaf.obj.obj (F.op.obj U))
+    (q : Q.sheaf.obj.obj (F.op.obj U)) :
+    (isomSheafRestrictHom P Q K F).hom.app U (isomMk p q) =
+      isomMk (P := P.restrict K F) (Q := Q.restrict K F) p q :=
+  isomApply_eq_iff.1 ((isomApply_isomSheafRestrictHom K F _ p).trans (isomApply_isomMk p q))
+
+private instance : IsIso (isomSheafRestrictHom P Q K F) :=
+  (P.restrict K F).isIso_of_bijective_app _ fun V ⟨p⟩ ↦ by
+    refine ⟨fun x y h ↦ ?_, fun y ↦ ⟨isomMk (P := P) (Q := Q) (U := op (F.obj V)) p
+        (isomApply (P := P.restrict K F) (Q := Q.restrict K F) y p), ?_⟩⟩
+    · rw [← isomMk_isomApply (P := P) (Q := Q) (U := op (F.obj V)) x p,
+        ← isomMk_isomApply (P := P) (Q := Q) (U := op (F.obj V)) y p]
+      have := congrArg (isomApply (P := P.restrict K F) (Q := Q.restrict K F) · p) h
+      simp only [isomApply_isomSheafRestrictHom] at this
+      rw [this]
+    · rw [isomSheafRestrictHom_hom_app_isomMk]
+      simp
+
+variable (P Q) in
+/-- The restriction of the sheaf `Isom(P, Q)` along a continuous and cocontinuous functor `F` is the
+sheaf of isomorphisms between the restrictions of `P` and `Q`. -/
+def isomSheafRestrictIso :
+    (F.sheafPushforwardContinuous (Type w) K J).obj (isomSheaf P Q) ≅
+      isomSheaf (P.restrict K F) (Q.restrict K F) :=
+  asIso (isomSheafRestrictHom P Q K F)
+
+/-- The comparison `isomSheafRestrictIso` keeps the values of isomorphisms of torsors. -/
+@[simp]
+lemma isomApply_isomSheafRestrictIso_hom {U : Dᵒᵖ}
+    (x : (isomSheaf P Q).obj.obj (F.op.obj U)) (p : P.sheaf.obj.obj (F.op.obj U)) :
+    isomApply (P := P.restrict K F) (Q := Q.restrict K F)
+      ((isomSheafRestrictIso P Q K F).hom.hom.app U x) p = isomApply x p :=
+  isomApply_isomSheafRestrictHom K F x p
+
+/-- The comparison `isomSheafRestrictIso` sends the isomorphism `p ↦ q` to `p ↦ q`. -/
+@[simp]
+lemma isomSheafRestrictIso_hom_hom_app_isomMk {U : Dᵒᵖ} (p : P.sheaf.obj.obj (F.op.obj U))
+    (q : Q.sheaf.obj.obj (F.op.obj U)) :
+    (isomSheafRestrictIso P Q K F).hom.hom.app U (isomMk p q) =
+      isomMk (P := P.restrict K F) (Q := Q.restrict K F) p q :=
+  isomSheafRestrictHom_hom_app_isomMk K F p q
+
+/-- The inverse of `isomSheafRestrictIso` sends the isomorphism `p ↦ q` to `p ↦ q`. -/
+@[simp]
+lemma isomSheafRestrictIso_inv_hom_app_isomMk {U : Dᵒᵖ} (p : P.sheaf.obj.obj (F.op.obj U))
+    (q : Q.sheaf.obj.obj (F.op.obj U)) :
+    (isomSheafRestrictIso P Q K F).inv.hom.app U
+      (isomMk (P := P.restrict K F) (Q := Q.restrict K F) p q) = isomMk p q := by
+  rw [← isomSheafRestrictIso_hom_hom_app_isomMk]
+  exact congrArg (fun k ↦ k.hom.app U (isomMk p q)) (isomSheafRestrictIso P Q K F).hom_inv_id
+
+/-- The comparison `isomSheafRestrictIso` commutes with restriction to smaller objects. -/
+lemma map_isomSheafRestrictIso_hom {U V : Dᵒᵖ} (f : U ⟶ V)
+    (x : (isomSheaf P Q).obj.obj (F.op.obj U)) :
+    (isomSheaf (P.restrict K F) (Q.restrict K F)).obj.map f
+        ((isomSheafRestrictIso P Q K F).hom.hom.app U x) =
+      (isomSheafRestrictIso P Q K F).hom.hom.app V ((isomSheaf P Q).obj.map (F.op.map f) x) :=
+  (NatTrans.naturality_apply (isomSheafRestrictIso P Q K F).hom.hom f x).symm
+
+/-- The comparison `isomSheafRestrictIso` is natural in both torsors. -/
+@[reassoc]
+lemma isomSheafRestrictIso_hom_naturality (φ : P ⟶ P') (ψ : Q ⟶ Q') :
+    (F.sheafPushforwardContinuous (Type w) K J).map (isomSheafMap φ ψ) ≫
+        (isomSheafRestrictIso P' Q' K F).hom =
+      (isomSheafRestrictIso P Q K F).hom ≫ isomSheafMap (restrictMap K F φ) (restrictMap K F ψ) := by
+  rw [← Iso.inv_comp_eq]
+  refine isomSheaf_hom_ext _ _ fun U p q ↦ ?_
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    isomSheafRestrictIso_inv_hom_app_isomMk, isomSheafMap_hom_app_isomMk, restrictMap_hom,
+    Functor.sheafPushforwardContinuous_map_hom_app]
+  rw [isomSheafMap_hom_app_isomMk]
+  exact isomSheafRestrictIso_hom_hom_app_isomMk ..
+
+/-- The comparison `isomSheafRestrictIso` commutes with composition. -/
+lemma isomSheafRestrictIso_hom_hom_app_isomSheafComp {U : Dᵒᵖ}
+    (y : (isomSheaf Q R).obj.obj (F.op.obj U)) (x : (isomSheaf P Q).obj.obj (F.op.obj U)) :
+    (isomSheafRestrictIso P R K F).hom.hom.app U ((isomSheafComp P Q R).hom.app _ (y, x)) =
+      (isomSheafComp _ _ _).hom.app U ((isomSheafRestrictIso Q R K F).hom.hom.app U y,
+        (isomSheafRestrictIso P Q K F).hom.hom.app U x) :=
+  isom_ext fun V f p ↦ by
+    simp only [map_isomSheafRestrictIso_hom, map_isomSheafComp, isomApply_isomSheafRestrictIso_hom,
+      isomApply_isomSheafComp]
+
+end Restrict
 
 end CategoryTheory.Sheaf.Torsor
