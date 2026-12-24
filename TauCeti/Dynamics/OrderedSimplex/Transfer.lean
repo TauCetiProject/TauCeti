@@ -22,7 +22,7 @@ import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 For a complex parameter `s` the transfer operator of the accelerated branches is
 `L_s f (w) = ∑_a q_a (w)^{-s} f (F_a w)`, the sum running over the countable alphabet of letters
 `a = (A, j) : ℕ × Fin d`, with the weights `q_a^{-s} = exp (-s τ_a)` of
-`TauCeti.branchWeight`. On the ordered simplex `Δ` every weight has norm at most
+`TauCeti.branchWeight`. On the ordered simplex `Δ`, for `Re s ≥ 0` every weight has norm at most
 `((A + 3) / 2)^{-Re s}`, so for `Re s > 1` the series converges absolutely and uniformly on `Δ`
 for every function bounded on `Δ`, with the majorant `2^{Re s} d ∑_{A ≥ 0} (A + 3)^{-Re s} ‖f‖_∞`.
 The operator then preserves continuity on `Δ` and defines a bounded complex-linear operator on
@@ -169,8 +169,8 @@ theorem transferOp_ofReal (σ : ℝ) (g : (Fin d → ℝ) → ℝ) (x : Fin d �
   rw [branchWeight_ofReal, Complex.ofReal_mul]
 
 /-- **Domination by the real operator.** At every parameter `s` and every point,
-`‖L_s f (w)‖ ≤ L_{Re s} ‖f‖ (w)`, where the right side is real. No summability is needed: in `ℂ`
-a series converges exactly when it converges absolutely, and otherwise both sides are `0`. -/
+`‖L_s f (w)‖ ≤ L_{Re s} ‖f‖ (w)`, where the right side is real. The bound holds with no
+hypotheses: when the terms are not `Summable`, both sides are `0`. -/
 theorem norm_transferOp_le (s : ℂ) (f : (Fin d → ℝ) → ℂ) (x : Fin d → ℝ) :
     ‖transferOp d s f x‖ ≤ (transferOp d s.re (fun y => (‖f y‖ : ℂ)) x).re := by
   have hre : (transferOp d s.re (fun y => (‖f y‖ : ℂ)) x).re =
