@@ -68,6 +68,8 @@ is not proved here.
   writhe-normalized Kauffman bracket, over every commutative ring.
 * `TauCeti.OrientedPDCode.ReidemeisterEquiv.componentCount_eq`: they have the same number of
   components.
+* `TauCeti.OrientedPDCode.reidemeisterEquiv_of_halfEdge_eq_oppositeCrossingSlot`: reading any set
+  of crossings from the opposite slot gives a Reidemeister equivalent code.
 * `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_unknot` and
   `TauCeti.OrientedPDCode.not_reidemeisterEquiv_rightHandedTrefoilPDCode_mirror`: the right-handed
   trefoil is neither Reidemeister equivalent to the unknot nor to its mirror image.
@@ -247,6 +249,60 @@ theorem reidemeisterEquiv_adjoinTwoCircleClasp (D : OrientedPDCode n) (o₁ o₂
 theorem reidemeisterEquiv_reidemeisterThree (D : OrientedPDCode n) (c : Fin 3 ↪ Fin n)
     (h : D.HasReidemeisterThreeTriangle c) : ReidemeisterEquiv D (D.reidemeisterThree c) :=
   (IsReidemeisterMove.reidemeisterThree D c h).reidemeisterEquiv
+
+/-- **Reading crossings from the opposite slot gives a Reidemeister equivalent code.** Let `F`
+agree with `E` in its arcs, over-strands, directions and crossing-free circles, and read every
+crossing in `S` from the slot opposite to the one `E` starts from. Then `E` and `F` are Reidemeister
+equivalent: reading a crossing from the opposite slot is two crossing-slot rotations. -/
+theorem reidemeisterEquiv_of_halfEdge_eq_oppositeCrossingSlot {E F : OrientedPDCode n}
+    (S : Finset (Fin n))
+    (hhalf : ∀ c s, F.halfEdge (PDCode.crossingSlotEquiv n (c, s)) =
+      E.halfEdge (PDCode.crossingSlotEquiv n
+        (c, if c ∈ S then PDCode.oppositeCrossingSlot s else s)))
+    (hedge : F.edgePair = E.edgePair) (hover : F.overPair = E.overPair)
+    (horient : F.orientation = E.orientation)
+    (hcircles : F.crossinglessComponents = E.crossinglessComponents) :
+    ReidemeisterEquiv E F := by
+  classical
+  induction S using Finset.induction_on generalizing F with
+  | empty =>
+    have hFE : F = E := by
+      apply OrientedPDCode.ext
+      · apply PDCode.ext
+        · refine Equiv.ext fun x ↦ ?_
+          obtain ⟨⟨c, s⟩, rfl⟩ := (PDCode.crossingSlotEquiv n).surjective x
+          simpa using hhalf c s
+        · exact hedge
+        · rw [← F.card_crossinglessComponents, ← E.card_crossinglessComponents, hcircles]
+        · exact hover
+      · exact horient
+      · exact hcircles
+    rw [hFE]
+  | insert i S hi ih =>
+    -- Rotating the crossing `i` of `F` twice reads it from the slot `E` starts from again.
+    let G := (fun E' : OrientedPDCode n ↦ E'.rotateCrossing i)^[2] F
+    have hG : ReidemeisterEquiv E G := by
+      refine ih (fun c s ↦ ?_) ?_ ?_ ?_ ?_
+      · change ((fun E' : OrientedPDCode n ↦ E'.rotateCrossing i)^[2] F).toPDCode.halfEdge _ = _
+        rw [toPDCode_iterate_rotateCrossing]
+        by_cases hc : c = i
+        · subst hc
+          rw [PDCode.iterate_rotateCrossing_crossing_self, hhalf]
+          simp only [Finset.mem_insert_self, hi, ↓reduceIte, PDCode.oppositeCrossingSlot_apply]
+          congr 3
+          revert s
+          decide
+        · rw [PDCode.iterate_rotateCrossing_crossing_of_ne _ _ _ hc, hhalf]
+          simp [hc]
+      · simpa [G] using hedge
+      · funext c
+        by_cases hc : c = i
+        · subst hc
+          simpa [G] using congrFun hover c
+        · simpa [G, hc] using congrFun hover c
+      · simpa [G] using horient
+      · simpa [G] using hcircles
+    exact hG.trans (reidemeisterEquiv_iterate_rotateCrossing F i 2).symm
 
 /-- Every generating move keeps the Jones polynomial. -/
 theorem IsReidemeisterMove.jonesPolynomial_eq {x y : Σ n, OrientedPDCode n}
