@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Subgroup.Centralizer
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.InvariantCosets
 
 /-!
@@ -50,7 +50,7 @@ The proof identifies `fixedConjClass G δ` with the `G`-invariant cosets of the 
 * `TauCeti.fixedConjClass`: the elements fixed by `G` of the conjugacy class of `δ`, with the
   action of `Bᴳ` by conjugation.
 * `TauCeti.NonabelianH1.conjInvariant`: the invariant `inv(δ, δ') ∈ H¹(G, A)`.
-* `TauCeti.NonabelianH1.conjClassesEquiv`: the bijection from the `Bᴳ`-orbits on
+* `TauCeti.NonabelianH1.fixedConjClassQuotientEquivKerMap`: the bijection from the `Bᴳ`-orbits on
   `fixedConjClass G δ` onto the kernel of `H¹(G, A) → H¹(G, B)`.
 
 ## Main results
@@ -88,18 +88,19 @@ variable (G : Type*) {B : Type*} [Monoid G] [Group B] [MulDistribMulAction G B]
 are conjugate to `δ` in `B`. For a Galois group acting on the points of an algebraic group over a
 separable closure, these are the rational points of the geometric conjugacy class of `δ`. -/
 def fixedConjClass (δ : B) : Set B :=
-  {δ' | IsConj δ δ' ∧ ∀ g : G, g • δ' = δ'}
+  conjugatesOf δ ∩ MulAction.fixedPoints G B
 
 variable {G}
 
 /-- Membership in the `G`-fixed points of the conjugacy class of `δ`. -/
+@[simp]
 theorem mem_fixedConjClass_iff {δ δ' : B} :
     δ' ∈ fixedConjClass G δ ↔ IsConj δ δ' ∧ ∀ g : G, g • δ' = δ' :=
   Iff.rfl
 
 /-- An element fixed by `G` lies in the `G`-fixed points of its conjugacy class. -/
 theorem self_mem_fixedConjClass {δ : B} (hδ : ∀ g : G, g • δ = δ) : δ ∈ fixedConjClass G δ :=
-  ⟨IsConj.refl δ, hδ⟩
+  ⟨mem_conjugatesOf_self, hδ⟩
 
 /-- The fixed points of `G` in `B` act on the `G`-fixed points of a conjugacy class by
 conjugation, `t • δ' = t * δ' * t⁻¹`. -/
@@ -126,25 +127,22 @@ private theorem exists_conj_eq {δ : B} (δ' : fixedConjClass G δ) : ∃ b : B,
   isConj_iff.mp (mem_fixedConjClass_iff.mp δ'.property).1
 
 /-- An element of `fixedConjClass G δ` is fixed by `G`. -/
-private theorem smul_coe_fixedConjClass {δ : B} (δ' : fixedConjClass G δ) (g : G) :
+@[simp]
+theorem smul_coe_fixedConjClass {δ : B} (δ' : fixedConjClass G δ) (g : G) :
     g • (δ' : B) = δ' :=
   (mem_fixedConjClass_iff.mp δ'.property).2 g
 
-omit [MulDistribMulAction G B] in
-/-- `b⁻¹ * c` commutes with `δ` exactly when `b` and `c` conjugate `δ` to the same element. -/
-private theorem commute_inv_mul_iff {δ b c : B} :
-    Commute (b⁻¹ * c) δ ↔ c * δ * c⁻¹ = b * δ * b⁻¹ := by
-  have e : b⁻¹ * c * δ * (b⁻¹ * c)⁻¹ = b⁻¹ * (c * δ * c⁻¹) * b := by group
-  rw [Commute, SemiconjBy, ← mul_inv_eq_iff_eq_mul, e]
-  refine ⟨fun H ↦ ?_, fun H ↦ by rw [H]; group⟩
-  calc c * δ * c⁻¹ = b * (b⁻¹ * (c * δ * c⁻¹) * b) * b⁻¹ := by group
-    _ = b * δ * b⁻¹ := by rw [H]
+/-- An element of `fixedConjClass G δ` is conjugate to `δ`. -/
+theorem isConj_coe_fixedConjClass {δ : B} (δ' : fixedConjClass G δ) : IsConj δ (δ' : B) :=
+  (mem_fixedConjClass_iff.mp δ'.property).1
 
-/-- For `δ` fixed by `G`, the element `b⁻¹ * g • b` commutes with `δ` exactly when `g` fixes
+/-- For `δ` fixed by `G`, the element `b⁻¹ * g • b` centralizes `δ` exactly when `g` fixes
 `b * δ * b⁻¹`. -/
-private theorem commute_inv_mul_smul_iff {δ : B} (hδ : ∀ g : G, g • δ = δ) (b : B) (g : G) :
-    Commute (b⁻¹ * g • b) δ ↔ g • (b * δ * b⁻¹) = b * δ * b⁻¹ := by
-  rw [commute_inv_mul_iff, smul_mul', smul_mul', smul_inv', hδ g]
+theorem inv_mul_smul_mem_centralizer_singleton_iff {δ : B} (hδ : ∀ g : G, g • δ = δ) (b : B)
+    (g : G) :
+    b⁻¹ * g • b ∈ Subgroup.centralizer {δ} ↔ g • (b * δ * b⁻¹) = b * δ * b⁻¹ := by
+  rw [Subgroup.mul_mem_centralizer_singleton_iff, inv_inv, smul_mul', smul_mul', smul_inv', hδ g,
+    eq_comm]
 
 end FixedConjClass
 
@@ -155,36 +153,39 @@ variable {G A B : Type*} [Group G] [Group A] [TopologicalSpace A] [Group B] [Top
   (hrange : (i : A →* B).range = Subgroup.centralizer {δ})
 
 include hrange in
-/-- An element of `B` is in the range of `i` exactly when it commutes with `δ`. -/
-private theorem mem_range_iff_commute {b : B} : b ∈ Set.range i ↔ Commute b δ := by
-  rw [Set.mem_range, ← Subgroup.mem_centralizer_singleton_iff, ← hrange, MonoidHom.mem_range,
-    MonoidHom.coe_ofClass]
+/-- An element of `B` is in the range of `i` exactly when it centralizes `δ`. -/
+private theorem mem_range_iff_mem_centralizer {b : B} :
+    b ∈ Set.range i ↔ b ∈ Subgroup.centralizer {δ} := by
+  rw [Set.mem_range, ← hrange, MonoidHom.mem_range, MonoidHom.coe_ofClass]
 
 include hδ hrange in
 /-- If `G` fixes `b * δ * b⁻¹`, then `g ↦ b⁻¹ * g • b` takes values in the range of `i`. -/
 theorem inv_mul_smul_mem_range_of_smul_eq {b : B} (hb : ∀ g : G, g • (b * δ * b⁻¹) = b * δ * b⁻¹)
     (g : G) : b⁻¹ * g • b ∈ Set.range i :=
-  (mem_range_iff_commute hrange).mpr ((commute_inv_mul_smul_iff hδ b g).mpr (hb g))
+  (mem_range_iff_mem_centralizer hrange).mpr
+    ((inv_mul_smul_mem_centralizer_singleton_iff hδ b g).mpr (hb g))
 
 include hδ hrange in
 /-- If `g ↦ b⁻¹ * g • b` takes values in the range of `i`, then `G` fixes `b * δ * b⁻¹`. -/
 theorem smul_eq_of_inv_mul_smul_mem_range {b : B} (hb : ∀ g : G, b⁻¹ * g • b ∈ Set.range i)
     (g : G) : g • (b * δ * b⁻¹) = b * δ * b⁻¹ :=
-  (commute_inv_mul_smul_iff hδ b g).mp ((mem_range_iff_commute hrange).mp (hb g))
+  (inv_mul_smul_mem_centralizer_singleton_iff hδ b g).mp
+    ((mem_range_iff_mem_centralizer hrange).mp (hb g))
 
 include hrange in
 /-- Two elements conjugating `δ` to the same element differ by an element of the range of `i`. -/
 private theorem exists_eq_mul_of_conj_eq {b b' : B} (hbb' : b * δ * b⁻¹ = b' * δ * b'⁻¹) :
     ∃ a : A, b' = b * i a := by
-  obtain ⟨a, ha⟩ := (mem_range_iff_commute hrange (b := b⁻¹ * b')).mpr
-    (commute_inv_mul_iff.mpr hbb'.symm)
+  obtain ⟨a, ha⟩ := (mem_range_iff_mem_centralizer hrange (b := b⁻¹ * b')).mpr
+    (Subgroup.mul_mem_centralizer_singleton_iff.mpr (by rw [inv_inv, hbb']))
   exact ⟨a, by rw [ha, mul_inv_cancel_left]⟩
 
 include hrange in
 /-- Multiplying a conjugating element on the right by an element of the range of `i` does not
 change the conjugate of `δ`. -/
 private theorem mul_conj_eq (b : B) (a : A) : b * i a * δ * (b * i a)⁻¹ = b * δ * b⁻¹ := by
-  have hc := (mem_range_iff_commute hrange).mp ⟨a, rfl⟩
+  have hc := Subgroup.mem_centralizer_singleton_iff.mp
+    ((mem_range_iff_mem_centralizer hrange).mp ⟨a, rfl⟩)
   calc b * i a * δ * (b * i a)⁻¹ = b * (i a * δ) * (i a)⁻¹ * b⁻¹ := by group
     _ = b * δ * b⁻¹ := by rw [hc.eq]; group
 
@@ -267,7 +268,7 @@ theorem map_eq_one_iff_mem_range_conjInvariant {x : NonabelianH1 G A} :
 /-- **Rational classes inside a geometric conjugacy class**: the invariant induces a bijection from
 the `Bᴳ`-conjugacy classes of elements fixed by `G` and conjugate to `δ` onto the kernel of
 `H¹(G, A) → H¹(G, B)`. -/
-noncomputable def conjClassesEquiv :
+noncomputable def fixedConjClassQuotientEquivKerMap :
     MulAction.orbitRel.Quotient (FixedPoints.subgroup G B) (fixedConjClass G δ) ≃
       {x : NonabelianH1 G A // map (ContinuousMonoidHom.id G) i h x = 1} :=
   Equiv.ofBijective
@@ -285,8 +286,8 @@ noncomputable def conjClassesEquiv :
 
 /-- The class of `δ'` goes to its invariant `inv(δ, δ')`. -/
 @[simp]
-theorem coe_conjClassesEquiv_mk (δ' : fixedConjClass G δ) :
-    (conjClassesEquiv hδ hrange h hi (Quotient.mk _ δ') : NonabelianH1 G A) =
+theorem coe_fixedConjClassQuotientEquivKerMap_mk (δ' : fixedConjClass G δ) :
+    (fixedConjClassQuotientEquivKerMap hδ hrange h hi (Quotient.mk _ δ') : NonabelianH1 G A) =
       conjInvariant hδ hrange h hi δ' :=
   (rfl)
 
