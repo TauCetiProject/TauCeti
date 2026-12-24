@@ -35,8 +35,6 @@ of `D` is nondegenerate.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.eval_sum_smul_of_isHomogeneousCoordinates`: the evaluation of a
-  complex combination of sections at a complex point with homogeneous coordinates `θ`.
 * `TauCeti.AlgebraicGeometry.nonvanishingLocus_sum_smul_eq_bot_of_dense`,
   `TauCeti.AlgebraicGeometry.sum_mul_eq_zero_of_dense`: a linear relation among homogeneous
   coordinates at a dense family of points makes the combination of the sections have empty
@@ -81,23 +79,6 @@ section Dense
 
 variable {P : Type*} {M : X.Modules} [SheafOfModules.isInvertible X M] {s : I → Γ(M, ⊤)}
 
-omit [SheafOfModules.isInvertible X M] in
-/-- **Evaluation of a complex combination of sections.** If a complex point `y` of a scheme over
-`Spec ℂ` has homogeneous coordinates `θ` for the sections `s i`, the evaluation at `y` of
-`∑ i, μ i • s i` is `∑ i, μ i * θ i`. -/
-theorem eval_sum_smul_of_isHomogeneousCoordinates {y : Spec (.of ℂ) ⟶ X} (hy : y ≫ p = 𝟙 _)
-    {θ : I → ℂ} (hv : y.IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (θ i))
-    (μ : I → ℂ) :
-    hv.eval (∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i) =
-      (Scheme.ΓSpecIso (.of ℂ)).inv (∑ i, μ i * θ i) := by
-  have hc : y.appTop.hom.comp ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom =
-      (Scheme.ΓSpecIso (.of ℂ)).inv.hom := by
-    rw [← CommRingCat.hom_comp, Category.assoc, ← Scheme.Hom.comp_appTop, hy,
-      Scheme.Hom.id_appTop, Category.comp_id]
-  change AddMonoidHom.mk' hv.eval hv.eval_add _ = _
-  simp only [map_sum, map_mul, AddMonoidHom.mk'_apply, hv.eval_smul, hv.eval_section]
-  exact Finset.sum_congr rfl fun i _ ↦ congrArg (· * _) (RingHom.congr_fun hc (μ i))
-
 variable {φ : P → (Spec (.of ℂ) ⟶ X)} (hφ : ∀ w, φ w ≫ p = 𝟙 _) {θ : P → I → ℂ}
   (hv : ∀ w, (φ w).IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (θ w i))
 include hφ hv
@@ -114,7 +95,7 @@ theorem nonvanishingLocus_sum_smul_eq_bot_of_dense {J : Type*} {x : J → P}
     (fun j ↦ by
       have := (hv (x j)).isHomogeneousCoordinates_eval
         (fun _ : Unit ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t)
-      simpa only [eval_sum_smul_of_isHomogeneousCoordinates (hφ (x j)) (hv (x j)), hμ,
+      simpa only [(hv (x j)).eval_sum_smul (hφ (x j)), hμ,
         map_zero] using this)
     hd ()
 
@@ -127,7 +108,7 @@ theorem sum_mul_eq_zero_of_dense {J : Type*} {x : J → P} (hd : Dense (⋃ j, S
   by_contra hne
   have hw := (hv w).isHomogeneousCoordinates_eval
     (fun _ : Unit ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ t) • s t)
-  simp only [eval_sum_smul_of_isHomogeneousCoordinates (hφ w) (hv w)] at hw
+  simp only [(hv w).eval_sum_smul (hφ w)] at hw
   have := (hw.preimage_nonvanishingLocus_eq_top_iff (v := fun _ ↦ ∑ t, μ t * θ w t) ()).2 hne
   rw [nonvanishingLocus_sum_smul_eq_bot_of_dense hφ hv hd μ hμ, Scheme.Hom.preimage_bot] at this
   exact bot_ne_top this
@@ -230,7 +211,7 @@ theorem sum_mul_mul_eq_of_dense [Add P] {b : P} {T : X ⟶ X} (hT : ∀ w, φ w 
   -- at `φ w`, the products `σ a ⊗ T^* s a'` have the coordinates `θ_σ w a * θ (w + b) a'`
   have hA (w : P) := (hv w).isHomogeneousCoordinates_eval
     fun a ↦ ∑ t, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a t) • s t
-  simp only [eval_sum_smul_of_isHomogeneousCoordinates (hφ _) (hv _)] at hA
+  simp only [(hv _).eval_sum_smul (hφ _)] at hA
   have hΨ := Scheme.Hom.isSectionLift_of_iso T (Iso.refl ((Scheme.Modules.pullback T).obj M))
   have := SheafOfModules.isInvertible_pullback T M
   have hP (w : P) := (hA w).tensorObj

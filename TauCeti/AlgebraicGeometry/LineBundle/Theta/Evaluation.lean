@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Theta evaluation of sections
@@ -300,15 +299,7 @@ theorem thetaEval_sum_smul (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, �
     (μ : ι → ℂ) (w : V) :
     h.thetaEval (∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i) w =
       ∑ i, μ i * θ w i := by
-  let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
-  have hφ' (z : V) : φ z ≫ X ↘ Spec (.of ℂ) = Spec.algebraMap ℂ ℂ := by
-    rw [Spec.algebraMap_self]
-    exact hφ z
-  have e (i : ι) : ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i = μ i • s i := by
-    rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.baseRingToGlobalSections_apply]
-    rfl
-  simp_rw [e, ← h.thetaEvalLinearMap_apply hφ', map_sum, map_smul, Finset.sum_apply,
-    Pi.smul_apply, h.thetaEvalLinearMap_apply, h.thetaEval_section, smul_eq_mul]
+  rw [thetaEval_def, (h.isHomogeneousCoordinates w).eval_sum_smul (hφ w), Iso.inv_hom_id_apply]
 
 /-- **Theta coordinates of complex linear combinations of sections.** If `θ` are theta coordinates
 of type `D` for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`,
