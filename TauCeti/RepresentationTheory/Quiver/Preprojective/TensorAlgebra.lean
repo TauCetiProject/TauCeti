@@ -204,11 +204,12 @@ private theorem encode_relator : encode k Q (preprojectiveRelator k Q) = 0 := by
 private def toTensor : Π →ₐ[k] T := preprojectiveLift (encode k Q) (encode_relator k Q)
 
 private theorem toTensor_base (s : P) : toTensor k Q (j₀ s) = b₀ s := by
-  have h : j₀ = (π).comp (mapAlgHom k Symmetrify.of symmetrify_of_obj_bijective) := by
-    apply PathAlgebra.algHom_ext
-    intro x
-    rw [pathAlgebraToPreprojective_ofPath, AlgHom.comp_apply, mapAlgHom_ofPath]
-  rw [h, AlgHom.comp_apply, toTensor, preprojectiveLift_preprojectiveMk, encode_original]
+  -- The inclusion has a hidden body, so evaluate the composite on basis paths.
+  suffices (toTensor k Q).comp j₀ = b₀ from AlgHom.congr_fun this s
+  refine PathAlgebra.algHom_ext k fun x ↦ ?_
+  rw [AlgHom.comp_apply, pathAlgebraToPreprojective_ofPath, toTensor,
+    preprojectiveLift_preprojectiveMk]
+  simpa only [mapAlgHom_ofPath] using encode_original k Q (ofPath x)
 
 private theorem toTensor_gen (x : V) : toTensor k Q x.val = gen x := by
   obtain ⟨y, hy, h⟩ := (mem_preprojectiveReverseArrowGrade_iff k Q).mp x.property
@@ -285,13 +286,11 @@ theorem map_preprojectiveReverseArrowGrade_preprojectiveEquivRelativeTensorAlgeb
       LinearMap.range (b₀).toLinearMap * LinearMap.range gen ^ n := by
   have h : (V).map (eT).toAlgHom.toLinearMap = LinearMap.range gen := by
     rw [← LinearMap.range_domRestrict]
-    exact congrArg LinearMap.range
-      (LinearMap.ext (preprojectiveEquivRelativeTensorAlgebra_apply_coe k Q))
+    exact congrArg LinearMap.range (LinearMap.ext fun x ↦ by simp)
   induction n with
   | zero =>
     rw [pow_zero, mul_one, preprojectiveReverseArrowGrade_zero_eq_range, ← LinearMap.range_comp]
-    exact congrArg LinearMap.range
-      (LinearMap.ext (preprojectiveEquivRelativeTensorAlgebra_pathAlgebraToPreprojective k Q))
+    exact congrArg LinearMap.range (LinearMap.ext fun x ↦ by simp)
   | succ n ih =>
     rw [← preprojectiveReverseArrowGrade_mul k Q n 1, Submodule.map_mul, ih, h, pow_succ,
       mul_assoc]
