@@ -15,9 +15,9 @@ import TauCeti.LinearAlgebra.Pi.Finsum
 # Seeley extension in fixed local frames
 
 To extend a time-dependent section across time zero we can work in each fibre separately.
-Rescale Seeley's reflection so its cutoff samples only times in `[0,T]`. At each negative
-time the sum is finite, locally uniformly in time. Thus even on fibres without a chosen norm
-the extension commutes with every time-independent linear change of frame.
+For every parameter `T`, the extension commutes with every fixed linear map, even on
+fibres without a chosen norm. For `T > 0`, the rescaled cutoff restricts nonzero terms
+to samples in `[0,T]`, and the reflection sum is locally finite at negative times.
 
 The smoothness argument compares with `seeleyExtension` on a half-space after spatial
 localization. This gives joint regularity through time zero in each chart.
@@ -79,7 +79,8 @@ private theorem slabSupport_subset (hT : 0 < T) {N : ℕ} (hN : T ≤ -2 ^ N * t
   have hNk : N ≤ k := by simpa using h
   exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
 
-/-- For a positive slab length the reflected values have finite support at negative times. -/
+/-- For `T > 0` and `t < 0`, the extension is the cutoff-weighted sum of the values
+of `f` at the reflected times `-2 ^ k * t`. -/
 @[simp] theorem seeleySlabExtension_of_neg (f : ℝ → V) (hT : 0 < T) (ht : t < 0) :
     seeleySlabExtension T f t = ∑ᶠ k : ℕ, seeleyCoeff k •
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
@@ -133,8 +134,8 @@ theorem seeleySlabExtension_congr {f g : ℝ → V} (hT : 0 < T) (h : EqOn f g (
   · rw [h ⟨mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr (by positivity)) ht₀.le, hk⟩]
   rw [slabCutoff_eq_zero hT (le_of_not_ge hk) le_rfl, zero_smul, zero_smul]
 
-/-- Compatibility on a frame overlap. The linear map may be chosen separately at each
-spatial point and the coordinate representatives need agree only on the original slab. -/
+/-- If `L ∘ f` and `g` agree on `[0,T]`, applying `L` to the extension of `f` gives
+the extension of `g` at every time up to `T` for `T > 0`. -/
 theorem _root_.LinearMap.map_seeleySlabExtension_of_eqOn
     (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
     (hT : 0 < T) (h : EqOn (L ∘ f) g (Icc 0 T)) (ht : t ≤ T) :
@@ -166,14 +167,12 @@ theorem seeleySlabExtension_eq_seeleyExtension (f : ℝ × E → F) (hT : 0 < T)
   obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul T ht
   have hcut := hN.le
   rw [seeleySlabExtension_eq_sum _ hT hcut, seeleyExtension_of_neg _ h,
-    tsum_eq_sum (s := Finset.range N)]
+    tsum_eq_sum' (s := Finset.range N)]
   · refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [timeScale_apply]
     have he : T * (-2 ^ k * (2 * z.1 / T)) / 2 = -2 ^ k * z.1 := by field_simp
     rw [he]
-  intro k hk
-  have hNk : N ≤ k := by simpa using hk
-  simp only [slabCutoff_eq_zero hT hcut hNk, zero_smul, smul_zero]
+  exact slabSupport_subset hT hcut _
 
 variable [CompleteSpace F] {n : ℕ∞}
 

@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.Basic
 import Mathlib.Algebra.Module.LinearMap.Basic
 import Mathlib.Algebra.Module.Submodule.LinearMap
 import Mathlib.Tactic.Nontriviality
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Weighted sums of coordinate projections
@@ -32,15 +33,14 @@ theorem finsum_smul_proj_apply {ι α R V : Type*} [CommSemiring R] [IsDomain R]
     (∑ᶠ k, a k • (proj (b k) : (α → V) →ₗ[R] V)) f =
       if h : (Function.support a).Finite then ∑ k ∈ h.toFinset, a k • f (b k) else 0 := by
   nontriviality V
+  split_ifs with h
+  · rw [TauCeti.finsum_smul_eq_sum h, LinearMap.sum_apply]
+    simp
   have hs : Function.support (fun k ↦ a k • (proj (b k) : (α → V) →ₗ[R] V)) =
       Function.support a := by
     refine (Function.support_smul a (fun k ↦ (proj (b k) : (α → V) →ₗ[R] V))).trans ?_
     rw [Function.support_eq_univ (f := fun k ↦ (proj (b k) : (α → V) →ₗ[R] V))
       (fun k ↦ ne_zero_of_surjective (proj_surjective (b k))), Set.inter_univ]
-  split_ifs with h
-  · rw [finsum_eq_sum_of_support_subset _ (s := h.toFinset), LinearMap.sum_apply]
-    · simp
-    rw [hs, Set.Finite.coe_toFinset]
   rw [finsum_of_infinite_support, LinearMap.zero_apply]
   rwa [hs]
 
