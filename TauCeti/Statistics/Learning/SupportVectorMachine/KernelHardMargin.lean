@@ -19,11 +19,12 @@ labels `y : ι → ℝ`. Taking for the points of the hard-margin problem the ke
 `1 ≤ yᵢ (f(tᵢ) + b)` for every `i`, and the problem minimizes `‖f‖` among such pairs.
 
 The support-vector theorem and its converse then say that the solutions are the feasible pairs
-whose function is a kernel expansion `f = ∑ᵢ αᵢ yᵢ K(·, tᵢ)` over the sample points, with
-nonnegative coefficients `α` supported on the margin and `∑ᵢ αᵢ yᵢ = 0`. Every condition involved
-is a condition on function values, so for a candidate kernel expansion it is a condition on the
-Gram matrix `(K(tᵢ, tⱼ))` alone, and so is the squared norm `‖f‖² = ∑ᵢ ∑ⱼ αᵢ yᵢ αⱼ yⱼ K(tᵢ, tⱼ)`
-of its function (`RKHS.norm_sum_smul_kerFun_one_sq`).
+whose function is a kernel expansion `f = ∑ᵢ αᵢ yᵢ K(·, tᵢ)` over the sample points, where the
+multipliers `α` are nonnegative, supported on the margin and satisfy `∑ᵢ αᵢ yᵢ = 0`; the
+coefficient of `K(·, tᵢ)` is `αᵢ yᵢ`. Every condition involved is a condition on function values,
+so for fixed `α`, `b` and labels the conditions on a candidate kernel expansion depend on the
+sample points only through the Gram matrix `(K(tᵢ, tⱼ))`, and so does the squared norm
+`‖f‖² = ∑ᵢ ∑ⱼ αᵢ yᵢ αⱼ yⱼ K(tᵢ, tⱼ)` of its function (`RKHS.norm_sum_smul_kerFun_one_sq_real`).
 
 ## Main results
 
@@ -31,9 +32,9 @@ of its function (`RKHS.norm_sum_smul_kerFun_one_sq`).
   of function values and the kernel.
 * `TauCeti.isHardMarginSolution_kerFun_iff`: **the support-vector theorem in an RKHS**; a
   feasible pair solves the kernel hard-margin problem exactly when its function is a kernel
-  expansion with a multiplier vector as coefficients.
+  expansion `∑ᵢ αᵢ yᵢ K(·, tᵢ)` for a multiplier vector `α`.
 * `TauCeti.isHardMarginSolution_sum_smul_kerFun`: a Gram-matrix certificate; conditions on
-  `α`, `b` and the Gram matrix alone that make the pair `(∑ⱼ αⱼ yⱼ K(·, tⱼ), b)` a solution.
+  `α`, `b`, the labels and the Gram matrix that make the pair `(∑ⱼ αⱼ yⱼ K(·, tⱼ), b)` a solution.
 
 ## References
 
@@ -60,8 +61,8 @@ theorem isMarginMultiplier_kerFun_iff {α : ι → ℝ} :
     IsMarginMultiplier (fun i ↦ RKHS.kerFun H (t i) 1) y p α ↔
       (∀ i, 0 ≤ α i) ∧ (∀ i, α i ≠ 0 → y i * (p.1 (t i) + p.2) = 1) ∧ ∑ i, α i * y i = 0 ∧
         ∀ s, p.1 s = ∑ i, α i * y i * RKHS.kernel H s (t i) 1 := by
-  simp only [isMarginMultiplier_iff, mem_marginSet, RKHS.inner_kerFun_one, conj_trivial,
-    DFunLike.ext_iff, RKHS.sum_smul_kerFun_one_apply]
+  simp only [isMarginMultiplier_iff, mem_marginSet, RKHS.inner_kerFun, RCLike.inner_apply, one_mul,
+    conj_trivial, DFunLike.ext_iff, RKHS.sum_smul_kerFun_one_apply]
 
 /-- **The support-vector theorem and its converse in a reproducing kernel Hilbert space.** Let
 `p = (f, b)` satisfy the constraints `1 ≤ yᵢ (f(tᵢ) + b)` of the kernel hard-margin problem, whose
@@ -73,7 +74,8 @@ theorem isHardMarginSolution_kerFun_iff (hp : ∀ i, 1 ≤ y i * (p.1 (t i) + p.
       ∃ α : ι → ℝ, (∀ i, 0 ≤ α i) ∧ (∀ i, α i ≠ 0 → y i * (p.1 (t i) + p.2) = 1) ∧
         ∑ i, α i * y i = 0 ∧ ∀ s, p.1 s = ∑ i, α i * y i * RKHS.kernel H s (t i) 1 := by
   have hfeas : p ∈ hardFeasible (fun i ↦ RKHS.kerFun H (t i) 1) y := by
-    simpa only [mem_hardFeasible, RKHS.inner_kerFun_one, conj_trivial] using hp
+    simpa only [mem_hardFeasible, RKHS.inner_kerFun, RCLike.inner_apply, one_mul, conj_trivial]
+      using hp
   simp only [isHardMarginSolution_iff_exists_isMarginMultiplier _ _ hfeas,
     isMarginMultiplier_kerFun_iff]
 

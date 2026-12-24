@@ -8,16 +8,17 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
 
 Pairing with the kernel vector `RKHS.kerFun H x 1` of a real or complex RKHS evaluates at `x`
-(`RKHS.kerFun_one_inner`; in the other order it gives the conjugate value, `RKHS.inner_kerFun_one`).
-A finite combination `∑ᵢ cᵢ K_{xᵢ}` of kernel vectors takes the value `∑ᵢ cᵢ K(s, xᵢ)` at `s`
-(`RKHS.sum_smul_kerFun_one_apply`), and in a real RKHS its squared norm is the quadratic form
-`∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)` of the Gram matrix (`RKHS.norm_sum_smul_kerFun_one_sq`).
+(`RKHS.kerFun_one_inner`). A finite combination `∑ᵢ cᵢ K_{xᵢ}` of kernel vectors takes the value
+`∑ᵢ cᵢ K(s, xᵢ)` at `s` (`RKHS.sum_smul_kerFun_one_apply`), and its squared norm is the Hermitian
+form `∑ᵢ ∑ⱼ conj(cᵢ) cⱼ K(xᵢ, xⱼ)` of the Gram matrix (`RKHS.norm_sum_smul_kerFun_one_sq`), which
+in a real RKHS reads `∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)` (`RKHS.norm_sum_smul_kerFun_one_sq_real`).
 
 The scalar reproducing kernel `RKHS.kernel H x y 1` is conjugate symmetric
 (`RKHS.kernel_one_eq_conj`), and its diagonal value at `x` is the squared norm of the kernel vector
@@ -56,10 +57,6 @@ variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSp
 theorem kerFun_one_inner (x : X) (h : H) : ⟪kerFun H x 1, h⟫_𝕜 = h x := by
   rw [kerFun_inner, RCLike.inner_apply, map_one, mul_one]
 
-/-- Pairing a function with the kernel vector at `x` gives the conjugate of its value at `x`. -/
-theorem inner_kerFun_one (x : X) (h : H) : ⟪h, kerFun H x 1⟫_𝕜 = conj (h x) := by
-  rw [inner_kerFun, RCLike.inner_apply, one_mul]
-
 /-- The value at `s` of a finite combination of kernel vectors:
 `(∑ᵢ cᵢ K_{xᵢ})(s) = ∑ᵢ cᵢ K(s, xᵢ)`. -/
 theorem sum_smul_kerFun_one_apply {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → 𝕜) (s : X) :
@@ -71,6 +68,14 @@ theorem sum_smul_kerFun_one_apply {ι : Type*} [Fintype ι] (x : ι → X) (c : 
 theorem inner_kerFun_one_kerFun_one (x y : X) :
     ⟪kerFun H x 1, kerFun H y 1⟫_𝕜 = kernel H x y 1 := by
   simp only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, mul_one]
+
+/-- The squared norm of a finite combination of kernel vectors is the Hermitian form of the Gram
+matrix: `‖∑ᵢ cᵢ K_{xᵢ}‖² = ∑ᵢ ∑ⱼ conj(cᵢ) cⱼ K(xᵢ, xⱼ)`. -/
+theorem norm_sum_smul_kerFun_one_sq {ι : Type*} [Fintype ι] (x : ι → X) (c : ι → 𝕜) :
+    (‖∑ i, c i • kerFun H (x i) 1‖ : 𝕜) ^ 2 =
+      ∑ i, ∑ j, conj (c i) * c j * kernel H (x i) (x j) 1 := by
+  rw [← inner_self_eq_norm_sq_to_K, TauCeti.inner_sum_smul_sum_smul]
+  simp only [inner_kerFun_one_kerFun_one, RCLike.star_def]
 
 /-- **Conjugate symmetry of a scalar reproducing kernel**: `K(x, y) = conj K(y, x)`. -/
 theorem kernel_one_eq_conj (x y : X) : kernel H x y 1 = conj (kernel H y x 1) := by
@@ -199,12 +204,12 @@ variable {H X ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Comp
   [RKHS ℝ H X ℝ] [Fintype ι]
 
 /-- The squared norm of a finite combination of kernel vectors of a real RKHS is the quadratic
-form of the Gram matrix: `‖∑ᵢ cᵢ K_{xᵢ}‖² = ∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)`. -/
-theorem norm_sum_smul_kerFun_one_sq (x : ι → X) (c : ι → ℝ) :
+form of the Gram matrix: `‖∑ᵢ cᵢ K_{xᵢ}‖² = ∑ᵢ ∑ⱼ cᵢ cⱼ K(xᵢ, xⱼ)`. This is the real case of
+`RKHS.norm_sum_smul_kerFun_one_sq`. -/
+theorem norm_sum_smul_kerFun_one_sq_real (x : ι → X) (c : ι → ℝ) :
     ‖∑ i, c i • kerFun H (x i) 1‖ ^ 2 = ∑ i, ∑ j, c i * c j * kernel H (x i) (x j) 1 := by
-  rw [← real_inner_self_eq_norm_sq, sum_inner]
-  simp only [real_inner_smul_left, inner_sum, real_inner_smul_right, inner_kerFun_one_kerFun_one]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  simpa only [RCLike.ofReal_real_eq_id, id, conj_trivial] using
+    norm_sum_smul_kerFun_one_sq (𝕜 := ℝ) (H := H) x c
 
 end Real
 
