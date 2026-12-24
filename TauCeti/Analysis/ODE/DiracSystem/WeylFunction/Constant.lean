@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import TauCeti.Analysis.ODE.DiracSystem.WeylFunction
 import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.DiracSystem.Constant
@@ -39,10 +40,6 @@ private theorem diracFundamentalMatrix_ofReal_const_mulVec {c : ℝ} {κ : ℂ} 
   have hzz : z / (c + κ) * z = c - κ := by
     rw [div_mul_eq_mul_div, div_eq_iff hcκ]
     linear_combination hκ2
-  have hentry (M : Matrix (Fin 2) (Fin 2) ℂ) (w : ℂ) :
-      M *ᵥ ![w, 1] = ![M 0 0 * w + M 0 1, M 1 0 * w + M 1 1] := by
-    ext i
-    fin_cases i <;> simp [Matrix.mulVec, dotProduct]
   have h0 : (cosh (s * κ) + sinh (s * κ) / κ * c) * (z / (c + κ)) + -(sinh (s * κ) / κ * z) =
       z / (c + κ) * (cosh (s * κ) - sinh (s * κ)) := by
     field_simp
@@ -54,7 +51,9 @@ private theorem diracFundamentalMatrix_ofReal_const_mulVec {c : ℝ} {κ : ℂ} 
       rw [hzz]
       field_simp
       ring
-  rw [hentry, diracFundamentalMatrix_ofReal_const_apply_zero_zero hκ0 hκ2,
+  rw [Matrix.mulVec_fin_two]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mul_one]
+  rw [diracFundamentalMatrix_ofReal_const_apply_zero_zero hκ0 hκ2,
     diracFundamentalMatrix_ofReal_const_apply_zero_one hκ0 hκ2,
     diracFundamentalMatrix_ofReal_const_apply_one_zero hκ0 hκ2,
     diracFundamentalMatrix_ofReal_const_apply_one_one hκ0 hκ2, h0, h1, cosh_sub_sinh]
