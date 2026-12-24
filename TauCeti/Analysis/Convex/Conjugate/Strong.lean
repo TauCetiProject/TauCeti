@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.Convex.ClosedProperConvex
 import TauCeti.Analysis.Convex.Cocoercive
-import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
 import TauCeti.Analysis.Convex.Subdifferential.Strong.ConvexMinimizer
+import TauCeti.Analysis.InnerProductSpace.Young
 
 /-!
 # Strong convexity and smoothness of the conjugate
@@ -22,10 +22,11 @@ semicontinuous function `f : H → EReal` with convex real epigraph that never t
 the following are equivalent:
 
 * `f` is `μ`-strongly convex, in the sense that `f - μ/2 ‖·‖²` has a convex real epigraph;
-* the conjugate `f⋆` is finite everywhere and differentiable, with `μ⁻¹`-Lipschitz gradient.
+* the conjugate `f⋆` never takes the value `⊤`, and its real representative is differentiable
+  with `μ⁻¹`-Lipschitz gradient.
 
-In that case, if `f` is finite somewhere, `∇f⋆` is the inverse of the subdifferential of `f`:
-`∇f⋆ y = x` exactly when `y ∈ ∂f(x)`.
+In that case, if `f` is finite somewhere, `f⋆` is finite everywhere and `∇f⋆` is the inverse of
+the subdifferential of `f`: `∇f⋆ y = x` exactly when `y ∈ ∂f(x)`.
 
 Dually, a lower semicontinuous convex function `g : H → ℝ` has an `L`-Lipschitz gradient, `L > 0`,
 exactly when `g⋆ - L⁻¹/2 ‖·‖²` has a convex real epigraph. That a Lipschitz gradient makes the
@@ -153,6 +154,43 @@ private theorem lipschitzWith_of_forall_mem_subdifferential (hμ : 0 < μ) {T : 
   rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal _ (inv_nonneg.2 hμ.le), ← div_eq_inv_mul]
   exact strongConvex_norm_sub_le_of_mem_subdifferential hconv hμ (hT y₁) (hT y₂)
 
+include hconv in
+/-- If `f` is `μ`-strongly convex, `μ > 0`, and `y ∈ ∂f(x)`, then `f⋆` has gradient `x` at `y`. The
+subgradient already makes `f` proper, and `f` need not be lower semicontinuous. -/
+theorem strongConvex_hasGradientAt_fenchelConjugate (hμ : 0 < μ) {x y : H}
+    (hy : y ∈ subdifferential (innerₗ H) f x) :
+    HasGradientAt (fun z ↦ (fenchelConjugate (innerₗ H) f z).toReal) x y := by
+  have hx := mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ H) hy
+  have hyx := toReal_add_toReal_fenchelConjugate_eq_of_mem_subdifferential (innerₗ H) hy
+  rw [innerₗ_apply_apply] at hyx
+  -- The paraboloid supporting `f` at `x` gives a paraboloid of curvature `μ⁻¹` above `f⋆` at `y`.
+  have hup (z : H) : fenchelConjugate (innerₗ H) f z ≤
+      (((fenchelConjugate (innerₗ H) f y).toReal + ⟪x, z - y⟫ + μ⁻¹ / 2 * ‖z - y‖ ^ 2 : ℝ) :
+        EReal) := by
+    refine fenchelConjugate_le _ fun x' ↦ (EReal.sub_le_sub le_rfl
+      (strongConvex_add_inner_add_le_of_mem_subdifferential hconv hy x')).trans ?_
+    rw [← EReal.coe_toReal (ne_top_of_mem_subdifferential _ hy)
+      (ne_bot_of_mem_subdifferential _ hy), innerₗ_apply_apply, ← EReal.coe_add,
+      ← EReal.coe_sub, EReal.coe_le_coe_iff]
+    have hyoung := two_mul_re_inner_le_add_mul_norm_sq (𝕜 := ℝ) (x' - x) (z - y) hμ
+    rw [RCLike.re_to_real] at hyoung
+    have hexp : ⟪x', z⟫ = ⟪x, y⟫ + ⟪x, z - y⟫ + ⟪x' - x, y⟫ + ⟪x' - x, z - y⟫ := by
+      simp only [inner_sub_left, inner_sub_right]
+      ring
+    linarith
+  -- The subgradient `x` of `f⋆` at `y` bounds `f⋆` below by its tangent, so the error is `O(‖·‖²)`.
+  rw [hasGradientAt_iff_isLittleO]
+  refine (Asymptotics.IsBigO.of_bound (μ⁻¹ / 2) (.of_forall fun z ↦ ?_)).trans_isLittleO
+    (Asymptotics.isLittleO_pow_sub_sub y one_lt_two)
+  have hz := ne_top_of_le_ne_top (EReal.coe_ne_top _) (hup z)
+  have h₁ := toReal_add_le_toReal_of_mem_subdifferential _ hx hz
+  have h₂ := EReal.toReal_le_toReal (hup z) (apply_ne_bot_of_mem_subdifferential _ hx z)
+    (EReal.coe_ne_top _)
+  rw [LinearMap.flip_apply, innerₗ_apply_apply] at h₁
+  rw [EReal.toReal_coe] at h₂
+  rw [Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg (by positivity)]
+  linarith
+
 variable (hbot : ∀ x, f x ≠ ⊥) (hdom : ∃ x, f x ≠ ⊤) (hlsc : LowerSemicontinuous f) (hμ : 0 < μ)
 include hconv hbot hdom hlsc hμ
 
@@ -162,26 +200,12 @@ theorem strongConvex_fenchelConjugate_ne_top (y : H) : fenchelConjugate (inner�
   obtain ⟨x, hx, -⟩ := strongConvex_existsUnique_mem_subdifferential hconv hbot hdom hlsc hμ y
   exact fenchelConjugate_ne_top_of_mem_subdifferential _ hx
 
-/-- If `f` is proper, lower semicontinuous and `μ`-strongly convex, `μ > 0`, and `y ∈ ∂f(x)`, then
-`f⋆` has gradient `x` at `y`. -/
-theorem strongConvex_hasGradientAt_fenchelConjugate {x y : H}
-    (hy : y ∈ subdifferential (innerₗ H) f x) :
-    HasGradientAt (fun z ↦ (fenchelConjugate (innerₗ H) f z).toReal) x y := by
-  -- The inverse `T` of the subdifferential is a Lipschitz selection of subgradients of `f⋆`.
-  choose T hT hTu using strongConvex_existsUnique_mem_subdifferential hconv hbot hdom hlsc hμ
-  have hlip := lipschitzWith_of_forall_mem_subdifferential hconv hμ hT
-  rw [hTu y x hy]
-  refine hasGradientAt_toReal_of_continuousAt_subgradient hlip.continuous.continuousAt
-    (.of_forall fun z ↦ ?_)
-  have h := mem_subdifferential_fenchelConjugate_of_mem_subdifferential (innerₗ H) (hT z)
-  rwa [flip_innerₗ] at h
-
 /-- The conjugate of a proper lower semicontinuous `μ`-strongly convex function, `μ > 0`, is
 differentiable. -/
 theorem strongConvex_differentiable_fenchelConjugate :
     Differentiable ℝ fun y ↦ (fenchelConjugate (innerₗ H) f y).toReal := fun y ↦ by
   obtain ⟨x, hx, -⟩ := strongConvex_existsUnique_mem_subdifferential hconv hbot hdom hlsc hμ y
-  exact (strongConvex_hasGradientAt_fenchelConjugate hconv hbot hdom hlsc hμ hx).differentiableAt
+  exact (strongConvex_hasGradientAt_fenchelConjugate hconv hμ hx).differentiableAt
 
 /-- **The gradient of the conjugate of a strongly convex function inverts the subdifferential**:
 if `f` is proper, lower semicontinuous and `μ`-strongly convex, `μ > 0`, then `∇f⋆ y = x` exactly
@@ -189,11 +213,10 @@ when `y ∈ ∂f(x)`. -/
 theorem strongConvex_gradient_fenchelConjugate_eq_iff {x y : H} :
     gradient (fun z ↦ (fenchelConjugate (innerₗ H) f z).toReal) y = x ↔
       y ∈ subdifferential (innerₗ H) f x := by
-  refine ⟨?_, fun hy ↦ (strongConvex_hasGradientAt_fenchelConjugate hconv hbot hdom hlsc hμ
-    hy).gradient⟩
+  refine ⟨?_, fun hy ↦ (strongConvex_hasGradientAt_fenchelConjugate hconv hμ hy).gradient⟩
   rintro rfl
   obtain ⟨x, hx, -⟩ := strongConvex_existsUnique_mem_subdifferential hconv hbot hdom hlsc hμ y
-  rwa [(strongConvex_hasGradientAt_fenchelConjugate hconv hbot hdom hlsc hμ hx).gradient]
+  rwa [(strongConvex_hasGradientAt_fenchelConjugate hconv hμ hx).gradient]
 
 /-- The conjugate of a proper lower semicontinuous `μ`-strongly convex function, `μ > 0`, has a
 `μ⁻¹`-Lipschitz gradient. -/

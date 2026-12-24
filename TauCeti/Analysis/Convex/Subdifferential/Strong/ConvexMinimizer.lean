@@ -36,7 +36,9 @@ facts about real strongly convex functions transfer to `f`:
   the bottom. If moreover `f` is proper, then every `y` is a subgradient of `f` at exactly one
   point.
 
-Of these, only the strong convexity of the real representative takes `f ≠ ⊥` as a hypothesis: a
+Of these, only the strong convexity of the real representative and the existence of a point with a
+given subgradient take `f ≠ ⊥` as a hypothesis; the latter needs `f` to be proper, since a function
+that takes the value `⊥`, or is `⊤` everywhere, has no subgradients. In the other results a
 subgradient, or a minimizer at which `f ≠ ⊥`, forces `f` to avoid `⊥` everywhere, and a point where
 `f = ⊥` is a minimizer. Uniqueness of the minimizer needs `f` to be proper, since the constants `⊥`
 and `⊤` are minimized everywhere.
