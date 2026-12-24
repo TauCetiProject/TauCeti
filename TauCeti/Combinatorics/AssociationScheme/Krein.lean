@@ -127,6 +127,22 @@ theorem hadamard_eq_sum_kreinParam (h : IsAssocScheme rel) (hE : IsPrimitiveIdem
   congr 1
   field_simp [hE.trace_ne_zero k]
 
+/-- The dual spectral identity `Q_li Q_lj = ∑_k q^k_ij Q_lk`, the counterpart of
+`eigenmatrix_apply_mul_eigenmatrix_apply` for the entrywise product. -/
+theorem dualEigenmatrix_apply_mul_dualEigenmatrix_apply (h : IsAssocScheme rel)
+    (hE : IsPrimitiveIdempotents rel E) (l i j : Fin (d + 1)) :
+    dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      ∑ k, kreinParam rel E i j k * dualEigenmatrix rel E l k := by
+  obtain ⟨x, y, rfl⟩ := h.exists_rel_eq l
+  have he := congrArg (fun M : Matrix X X ℝ ↦ M x y) (hadamard_eq_sum_kreinParam h hE i j)
+  simp only [hadamard_apply, Matrix.smul_apply, Matrix.sum_apply, smul_eq_mul,
+    hE.apply_eq_dualEigenmatrix h] at he
+  simp_rw [mul_left_comm (kreinParam rel E i j _) (Fintype.card X : ℝ)⁻¹,
+    ← Finset.mul_sum] at he
+  rw [mul_mul_mul_comm, mul_assoc] at he
+  have hn := inv_ne_zero h.natCast_card_ne_zero
+  exact mul_left_cancel₀ hn (mul_left_cancel₀ hn he)
+
 /-- The entrywise product `E_i ⊙ E_j` acts on the column space of `E_k` as multiplication by
 `|X|⁻¹ q^k_ij`. -/
 theorem hadamard_mul_eq_kreinParam_smul (h : IsAssocScheme rel)
