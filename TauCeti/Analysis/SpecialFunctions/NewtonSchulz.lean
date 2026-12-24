@@ -29,11 +29,12 @@ stays in an explicit band around it.
 * The **cubic** Newton–Schulz map `g(t) = (3t - t³)/2`, with coefficients `cubicCoeffs`. Its
   defect from `1` factors as `1 - g(t) = (1 - t)² (2 + t) / 2`. Every orbit starting in
   `(0, √3)` converges to `1`; on `(0, 1]` the orbit is nondecreasing, `(1, √3)` is mapped
-  into `(0, 1)` and `[1, √3]` into `[0, 1]`. Writing `eₖ = 1 - g^[k] s`, the error satisfies
-  `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so the convergence is quadratic: the errors satisfy
-  `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and they tend to `0` for `s ∈ (0, 1]`; the orbit
-  from `0` stays at `0`. The endpoint `√3` is mapped to `0`, which is fixed. For `t ∈ [1, √3]`
-  the error after at least one step is at most `((2 + √3) / 8) (t² - 1)²`.
+  into `(0, 1)`, `(0, √3)` into `(0, 1]` and `[0, √3]` into `[0, 1]`. Writing
+  `eₖ = 1 - g^[k] s`, the error satisfies `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so the convergence is
+  quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and they tend to `0`
+  for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint `√3` is mapped to `0`, which
+  is fixed. For `t ∈ [1, √3]` the error after at least one step is at most
+  `((2 + √3) / 8) (t² - 1)²`.
 * The **quintic** Newton–Schulz map `q(t) = (15t - 10t³ + 3t⁵)/8`, with coefficients
   `quinticCoeffs`. Here `1 - q(t) = (1 - t)³ (3t² + 9t + 8) / 8` and
   `q'(t) = 15 (1 - t²)² / 8`, so `q` is tangent to `1` to second order at `1`. Every orbit
@@ -166,12 +167,21 @@ theorem le_oddScalar_cubicCoeffs {t : ℝ} (ht : t ∈ Icc 0 1) : t ≤ oddScala
   rw [oddScalar_cubicCoeffs]
   nlinarith [mul_nonneg ht.1 (mul_nonneg (sub_nonneg.2 ht.2) (by linarith [ht.1] : 0 ≤ 1 + t))]
 
+/-- The cubic Newton–Schulz map sends `[0, √3]` into `[0, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three :
+    MapsTo (oddScalar cubicCoeffs) (Icc 0 √3) (Icc 0 1) := fun t ht ↦ by
+  have h3 : t ^ 2 ≤ 3 := (Real.le_sqrt ht.1 (by norm_num)).1 ht.2
+  have h1 := one_sub_oddScalar_cubicCoeffs t
+  rw [oddScalar_cubicCoeffs] at h1 ⊢
+  constructor
+  · nlinarith [mul_nonneg ht.1 (by linarith : (0 : ℝ) ≤ 3 - t ^ 2)]
+  · nlinarith [mul_nonneg (sq_nonneg (1 - t)) (by linarith [ht.1] : (0 : ℝ) ≤ 2 + t)]
+
 /-- The cubic Newton–Schulz map preserves `[0, 1]`. -/
 theorem mapsTo_oddScalar_cubicCoeffs_Icc :
-    MapsTo (oddScalar cubicCoeffs) (Icc 0 1) (Icc 0 1) := fun t ht ↦ by
-  refine ⟨ht.1.trans (le_oddScalar_cubicCoeffs ht), ?_⟩
-  have := one_sub_oddScalar_cubicCoeffs t
-  nlinarith [mul_nonneg (sq_nonneg (1 - t)) (by linarith [ht.1] : 0 ≤ 2 + t)]
+    MapsTo (oddScalar cubicCoeffs) (Icc 0 1) (Icc 0 1) :=
+  mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three.mono_left
+    (Icc_subset_Icc_right (Real.one_le_sqrt.2 (by norm_num)))
 
 /-- The cubic Newton–Schulz map sends `(1, √3)` into `(0, 1)`. -/
 theorem mapsTo_oddScalar_cubicCoeffs_Ioo :
@@ -183,6 +193,14 @@ theorem mapsTo_oddScalar_cubicCoeffs_Ioo :
   · nlinarith [mul_pos (by linarith [ht.1] : (0 : ℝ) < t) (by linarith : (0 : ℝ) < 3 - t ^ 2)]
   · nlinarith [mul_pos (pow_pos (by linarith [ht.1] : (0 : ℝ) < t - 1) 2)
       (by linarith [ht.1] : (0 : ℝ) < 2 + t)]
+
+/-- The cubic Newton–Schulz map sends `(0, √3)` into `(0, 1]`. -/
+theorem mapsTo_oddScalar_cubicCoeffs_Ioo_sqrt_three :
+    MapsTo (oddScalar cubicCoeffs) (Ioo 0 √3) (Ioc 0 1) := fun t ht ↦ by
+  rcases le_or_gt t 1 with h | h
+  · exact ⟨ht.1.trans_le (le_oddScalar_cubicCoeffs ⟨ht.1.le, h⟩),
+      (mapsTo_oddScalar_cubicCoeffs_Icc ⟨ht.1.le, h⟩).2⟩
+  · exact Ioo_subset_Ioc_self (mapsTo_oddScalar_cubicCoeffs_Ioo ⟨h, ht.2⟩)
 
 /-- The cubic Newton–Schulz map sends `√3` to `0`. -/
 theorem oddScalar_cubicCoeffs_sqrt_three : oddScalar cubicCoeffs √3 = 0 := by
@@ -247,45 +265,19 @@ theorem tendsto_cubic_iterate {s : ℝ} (hs : s ∈ Ioo 0 √3) :
     simpa only [Function.iterate_succ_apply] using
       tendsto_cubic_iterate_of_mem_Ioc ⟨hmem.1, hmem.2.le⟩
 
-/-- The cubic Newton–Schulz map sends `[1, √3]` into `[0, 1]`. -/
-theorem mapsTo_oddScalar_cubicCoeffs_Icc_one_sqrt_three :
-    MapsTo (oddScalar cubicCoeffs) (Icc 1 √3) (Icc 0 1) := fun t ht ↦ by
-  have h3 : t ^ 2 ≤ 3 := (Real.le_sqrt (by linarith [ht.1]) (by norm_num)).1 ht.2
-  have h1 := one_sub_oddScalar_cubicCoeffs t
-  rw [oddScalar_cubicCoeffs] at h1 ⊢
-  constructor
-  · nlinarith [mul_nonneg (by linarith [ht.1] : (0 : ℝ) ≤ t) (by linarith : (0 : ℝ) ≤ 3 - t ^ 2)]
-  · nlinarith [mul_nonneg (sq_nonneg (1 - t)) (by linarith [ht.1] : (0 : ℝ) ≤ 2 + t)]
-
-/-- The cubic Newton–Schulz map sends `[1, √3)` into `(0, 1]`. -/
-theorem mapsTo_oddScalar_cubicCoeffs_Ico :
-    MapsTo (oddScalar cubicCoeffs) (Ico 1 √3) (Ioc 0 1) := fun t ht ↦ by
-  refine ⟨?_, (mapsTo_oddScalar_cubicCoeffs_Icc_one_sqrt_three ⟨ht.1, ht.2.le⟩).2⟩
-  have h3 : t ^ 2 < 3 := (Real.lt_sqrt (by linarith [ht.1])).1 ht.2
-  rw [oddScalar_cubicCoeffs]
-  nlinarith [mul_pos (by linarith [ht.1] : (0 : ℝ) < t) (by linarith : (0 : ℝ) < 3 - t ^ 2)]
-
-/-- The cubic Newton–Schulz map preserves `(0, 1]`. -/
-theorem mapsTo_oddScalar_cubicCoeffs_Ioc :
-    MapsTo (oddScalar cubicCoeffs) (Ioc 0 1) (Ioc 0 1) := fun _ ht ↦
-  ⟨ht.1.trans_le (le_oddScalar_cubicCoeffs ⟨ht.1.le, ht.2⟩),
-    (mapsTo_oddScalar_cubicCoeffs_Icc ⟨ht.1.le, ht.2⟩).2⟩
-
-/-- The cubic orbit of every point of `[1, √3)` stays positive. -/
-theorem cubic_iterate_pos {t : ℝ} (ht : t ∈ Ico 1 √3) (k : ℕ) :
+/-- The cubic orbit of every point of `(0, √3)` stays positive. -/
+theorem cubic_iterate_pos {t : ℝ} (ht : t ∈ Ioo 0 √3) (k : ℕ) :
     0 < (oddScalar cubicCoeffs)^[k] t := by
-  cases k with
-  | zero => exact one_pos.trans_le ht.1
-  | succ k =>
-    rw [Function.iterate_succ_apply]
-    exact (mapsTo_oddScalar_cubicCoeffs_Ioc.iterate k (mapsTo_oddScalar_cubicCoeffs_Ico ht)).1
+  have h1 : (1 : ℝ) < √3 := Real.lt_sqrt_of_sq_lt (by norm_num)
+  exact ((mapsTo_oddScalar_cubicCoeffs_Ioo_sqrt_three.mono_right
+    (Ioc_subset_Ioo_right h1)).iterate k ht).1
 
-/-- After at least one step, the cubic orbit of a point `t ∈ [1, √3]` lies between the first
+/-- After at least one step, the cubic orbit of a point `t ∈ [0, √3]` lies between the first
 iterate `g(t)` and `1`. -/
-theorem cubic_iterate_mem_Icc {t : ℝ} (ht : t ∈ Icc 1 √3) {k : ℕ} (hk : k ≠ 0) :
+theorem cubic_iterate_mem_Icc {t : ℝ} (ht : t ∈ Icc 0 √3) {k : ℕ} (hk : k ≠ 0) :
     (oddScalar cubicCoeffs)^[k] t ∈ Icc (oddScalar cubicCoeffs t) 1 := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  have hs := mapsTo_oddScalar_cubicCoeffs_Icc_one_sqrt_three ht
+  have hs := mapsTo_oddScalar_cubicCoeffs_Icc_sqrt_three ht
   rw [Function.iterate_succ_apply]
   exact ⟨monotone_cubic_iterate hs (Nat.zero_le j),
     (mapsTo_oddScalar_cubicCoeffs_Icc.iterate j hs).2⟩
@@ -307,7 +299,7 @@ theorem one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq {t : ℝ} (ht : 1 ≤
 `((2 + √3) / 8) (t² - 1)²` of `1`. -/
 theorem abs_cubic_iterate_sub_one_le {t : ℝ} (ht : t ∈ Icc 1 √3) {k : ℕ} (hk : k ≠ 0) :
     |(oddScalar cubicCoeffs)^[k] t - 1| ≤ (2 + √3) / 8 * (t ^ 2 - 1) ^ 2 := by
-  have hk' := cubic_iterate_mem_Icc ht hk
+  have hk' := cubic_iterate_mem_Icc ⟨zero_le_one.trans ht.1, ht.2⟩ hk
   rw [abs_of_nonpos (by linarith [hk'.2]), neg_sub]
   exact (sub_le_sub_left hk'.1 1).trans (one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq ht.1)
 
