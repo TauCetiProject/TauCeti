@@ -54,7 +54,9 @@ The finiteness statements of `TauCeti.IsComassBounded` then give, on the compact
   (`TauCeti.SmoothTwoForm.Tames.finite_image_mapDomain_embeddedCurveClass`).
 
 The area `|⟨[σ], [S]⟩|` is the restriction to these classes of an additive functional on `H₂(X; ℤ)`
-(`TauCeti.SmoothTwoForm.Tames.exists_addMonoidHom_eq_abs`), as the abstract counts require.
+(`TauCeti.SmoothTwoForm.Tames.`
+`exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod`), as the abstract counts
+require.
 
 Finiteness of the configurations themselves needs a further input, because a class can contain
 infinitely many embedded images, for instance a family of square-zero tori. For a set `s` of
@@ -247,7 +249,8 @@ private theorem mapDomain_mem_setOf_sum_smul_eq {A : secondHomology X} {l : Set 
 /-- **The area of embedded curves is additive.** On a compact boundaryless manifold, let the closed
 two-form `σ` tame `J`. There is an additive functional on `H₂(X; ℤ)` whose value on the class of
 every embedded pseudoholomorphic image `S` is its area `|⟨[σ], [S]⟩|`, which is positive. -/
-theorem exists_addMonoidHom_eq_abs (hσ : SmoothTwoForm.Tames σ.val J) :
+theorem exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod
+    (hσ : SmoothTwoForm.Tames σ.val J) :
     ∃ area : secondHomology X →+ ℝ, ∀ S, IsEmbeddedPseudoholomorphicImage J S →
       area (embeddedCurveClass J S) = |closedFormHomologyPeriod σ
         ((uliftIntHomologyIso (TopCat.of X) 2).hom.hom (embeddedCurveClass J S))| ∧
@@ -361,7 +364,7 @@ theorem finite_compatibleConfigurations_embeddedCurveClass (hσ : SmoothTwoForm.
     (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
     (hfin : ∀ B, {S ∈ s | embeddedCurveClass J S = B}.Finite) (A : secondHomology X) :
     (compatibleConfigurations r (embeddedCurveClass J) s A).Finite := by
-  obtain ⟨area, harea⟩ := exists_addMonoidHom_eq_abs hσ
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod hσ
   refine finite_compatibleConfigurations (fun S hS ↦ (harea S (hs S hS)).2) ?_
   refine (finite_sep_abs_closedFormHomologyPeriod_embeddedCurveClass_le hσ hs hfin
     (area A)).subset fun S ⟨hS, hSA⟩ ↦ ⟨hS, ?_⟩

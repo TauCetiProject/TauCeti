@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Sard.Meagre
+import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Exceptional
 import TauCeti.Topology.Baire.Pi
 
 /-!
@@ -168,49 +169,6 @@ theorem eventually_residual_injective_and_forall_notMem_exceptionalImages [Count
 
 /-! ### Good cycles through generic points -/
 
-omit [I.Boundaryless] in
-/-- **Configurations in a good class through points off the exceptional images are good cycles.** On
-a closed oriented four-manifold with an almost complex structure `J` and a class `κ` with
-`κ · [S] = -1` for every exceptional image `S`, let `x` be a finite family of points off the
-exceptional images, as generic points are (`TauCeti.`
-`eventually_residual_injective_and_forall_notMem_exceptionalImages`). Suppose that every candidate
-`S` of nonnegative square contains at most `d(S) / 2` of the points, where
-`d(S) = [S] · [S] - κ · [S]`, and that every candidate of negative square is exceptional. If `A` is
-good and the number of points is `d(A) / 2`, the components of a configuration of pairwise disjoint
-candidates in class `A` through the points form a good cycle. This is
-`TauCeti.HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass` with its
-bound on the number of points discharged for the candidates of negative square. -/
-theorem HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem
-    {P : Type*} [Fintype P] (o : HomologicalOrientation X E 4) (hE : finrank ℝ E = 4) {x : P → X}
-    (hx : ∀ S ∈ exceptionalImages J (o.intersectionForm hE rfl), ∀ p, x p ∉ S)
-    {pts : Set X → Finset P} (hpts : ∀ S p, p ∈ pts S → x p ∈ S) {s : Set (Set X)}
-    {A κ : secondHomology X} {l : Set X →₀ ℕ}
-    (hκ : ∀ S ∈ exceptionalImages J (o.intersectionForm hE rfl),
-      o.intersectionForm hE rfl κ (embeddedCurveClass J S) = -1)
-    (hind : ∀ S ∈ s,
-      0 ≤ o.intersectionForm hE rfl (embeddedCurveClass J S) (embeddedCurveClass J S) →
-        2 * ((pts S).card : ℤ) ≤
-          o.intersectionForm hE rfl (embeddedCurveClass J S) (embeddedCurveClass J S) -
-            o.intersectionForm hE rfl κ (embeddedCurveClass J S))
-    (hexc : ∀ S ∈ s,
-      o.intersectionForm hE rfl (embeddedCurveClass J S) (embeddedCurveClass J S) < 0 →
-        S ∈ exceptionalImages J (o.intersectionForm hE rfl))
-    (hA : IsGoodClass J (o.intersectionForm hE rfl) A)
-    (hl : l ∈ pointConfigurations Disjoint (embeddedCurveClass J) pts s A)
-    (hdim : o.intersectionForm hE rfl A A - o.intersectionForm hE rfl κ A = 2 * Fintype.card P) :
-    IsGoodCycle (o.intersectionForm hE rfl) κ A (fun S : l.support ↦ embeddedCurveClass J S)
-      (fun S ↦ l S) 0 (fun S ↦ pts S) := by
-  refine o.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass hE rfl (fun S hS ↦ ?_) hexc hA hl
-    hdim
-  rcases le_or_gt 0 (o.intersectionForm hE rfl (embeddedCurveClass J S) (embeddedCurveClass J S))
-    with h | h
-  · exact hind S hS h
-  · -- An exceptional image has index zero and contains none of the points.
-    have hSe := hexc S hS h
-    have : pts S = ∅ := Finset.eq_empty_of_forall_notMem fun p hp ↦ hx S hSe p (hpts S p hp)
-    rw [this, hκ S hSe, apply_self_eq_neg_one_of_mem_exceptionalImages hSe]
-    simp
-
 /-- **Configurations in a good class through generic points are good cycles.** Let `X` be a closed
 almost complex four-manifold, oriented by its almost complex structure `J`, with canonical class
 `κ`, the class with `κ · y = -⟨c₁(TX, J), y⟩` for all `y`. A generic finite family `x` of points
@@ -241,8 +199,8 @@ theorem eventually_residual_injective_and_forall_isGoodCycle (G' : Type) [Normed
   filter_upwards [eventually_residual_injective_and_forall_notMem_exceptionalImages J hE]
     with x ⟨hx, hxS⟩
   refine ⟨hx, fun pts s A l hpts hind hexc hA hl hdim ↦
-    HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem _ hE hxS hpts
-      (fun S hS ↦ ?_) hind hexc hA hl hdim⟩
+    HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem _ hE rfl hxS
+      hpts (fun S hS ↦ ?_) hind hexc hA hl hdim⟩
   rw [hκ, singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages G' hS]
 
 end TauCeti

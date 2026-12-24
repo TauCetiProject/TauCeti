@@ -44,9 +44,7 @@ consequences for the embedded curves of `X`.
   (`TauCeti.mem_negativeCurveImages_iff_intersectionForm_self_neg`), so all of the above applies to
   the exceptional images (`TauCeti.exceptionalImages`), the embedded spheres of square `-1`: they
   are determined by their classes, and there are countably many of them
-  (`TauCeti.countable_exceptionalImages`). The adjunction formula gives `⟨c₁(TX, J), [S]⟩ = 1` for
-  each of them
-  (`TauCeti.singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages`).
+  (`TauCeti.countable_exceptionalImages`).
 
 ## Main definitions
 
@@ -78,17 +76,6 @@ namespace EmbeddedPseudoholomorphicCurve
 
 variable {C D : EmbeddedPseudoholomorphicCurve J}
 
-/-- **The normal Chern number of an embedded curve depends only on its image.** -/
-theorem normalChernNumber_eq_of_range_eq (h : range C.toFun = range D.toFun) :
-    C.normalChernNumber hE = D.normalChernNumber hE := by
-  have : Fact (finrank ℝ E = 2 * finrank ℂ (ℂ × ℂ)) := ⟨by simp [hE]⟩
-  -- By the adjunction identity it is determined by the class and the genus.
-  have hC := C.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
-  have hD := D.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
-  rw [homologyClass_eq_of_range_eq C D h,
-    (reparam C D h).toHomeomorph.toHomotopyEquiv.genus_eq] at hC
-  linarith
-
 /-- **An embedded curve of negative square is separated from the other embedded curves.** Let `C`
 be an embedded pseudoholomorphic curve with negative normal Chern number in a closed almost complex
 four-manifold. Some additive functional on `H₂(X; ℤ)`, the intersection number with `[C]` up to
@@ -105,8 +92,9 @@ theorem exists_addMonoidHom_homologyClass_neg (hC : C.normalChernNumber hE < 0) 
   -- The intersection form is bilinear for the `ℤ`-module structure `AddCommGroup.toIntModule`
   -- rather than for the `ModuleCat` one, so `toAddMonoidHom` needs this structure.
   let := AddCommGroup.toIntModule (secondHomology X)
-  refine ⟨(ε • o.intersectionForm hE rfl C.homologyClass).toAddMonoidHom, ?_, fun D h ↦ ?_⟩
-  · simp only [LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply, smul_eq_mul, hself]
+  refine ⟨(ε • o.intersectionForm hE rfl C.homologyClass).toAddMonoidHom, ?_, fun D h ↦ ?_⟩ <;>
+    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.smul_apply, smul_eq_mul]
+  · rw [hself]
     rcases hε with rfl | rfl <;> simpa using hC
   · exact (Nat.cast_nonneg _).trans (hD D h.symm)
 
@@ -199,10 +187,14 @@ variable (J hE) in
 /-- **A closed almost complex four-manifold has only countably many embedded curves of negative
 square**, since they are determined by their classes and `H₂(X; ℤ)` is finitely generated. -/
 theorem countable_negativeCurveImages : (negativeCurveImages J hE).Countable := by
-  -- `H₂(X; ℤ)` with coefficients `ULift ℤ` is isomorphic to the one with coefficients `ℤ`.
-  have : Countable (secondHomology X) :=
-    @Function.Injective.countable _ _ (countable_singularHomology_of_isManifold I (X := X) 2) _
-      (uliftIntHomologyIso (TopCat.of X) 2).toLinearEquiv.injective
+  -- `H₂(X; ℤ)` with coefficients `ULift ℤ` is isomorphic to the one with coefficients `ℤ`. The
+  -- ends of `uliftIntHomologyIso` are these values of `singularHomologyFunctor` only up to
+  -- unfolding, so the type of the equivalence is ascribed.
+  let e : secondHomology X ≃ₗ[ℤ] ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ)
+      2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X) :=
+    (uliftIntHomologyIso (TopCat.of X) 2).toLinearEquiv
+  have := countable_singularHomology_of_isManifold I (X := X) 2
+  have : Countable (secondHomology X) := e.injective.countable
   exact countable_of_injective_of_countable_image
     (injOn_embeddedCurveClass_negativeCurveImages J hE) (to_countable _)
 
@@ -238,7 +230,7 @@ theorem compatibleConfigurations_nsmul_eq_singleton_of_mem_negativeCurveImages
     (hs : ∀ T ∈ s, IsEmbeddedPseudoholomorphicImage J T) (hSs : S ∈ s) (k : ℕ) :
     compatibleConfigurations r (embeddedCurveClass J) s (k • embeddedCurveClass J S) =
       {Finsupp.single S k} := by
-  obtain ⟨area, harea⟩ := exists_addMonoidHom_eq_abs hσ
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod hσ
   obtain ⟨f, hfS, hf⟩ := exists_addMonoidHom_embeddedCurveClass_neg hS
   exact compatibleConfigurations_nsmul_eq_singleton (fun T hT ↦ (harea T (hs T hT)).2) hSs hfS
     (fun T hT hTS ↦ hf T (hs T hT) hTS) k
@@ -251,7 +243,7 @@ theorem configurationCount_nsmul_eq_of_mem_negativeCurveImages {R : Type*} [Comm
     {w : Set X → ℕ → R} (hσ : SmoothTwoForm.Tames σ.val J) (hS : S ∈ negativeCurveImages J hE)
     (hs : ∀ T ∈ s, IsEmbeddedPseudoholomorphicImage J T) (hSs : S ∈ s) {k : ℕ} (hk : k ≠ 0) :
     configurationCount r (embeddedCurveClass J) w s (k • embeddedCurveClass J S) = w S k := by
-  obtain ⟨area, harea⟩ := exists_addMonoidHom_eq_abs hσ
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_embeddedCurveClass_eq_abs_closedFormHomologyPeriod hσ
   obtain ⟨f, hfS, hf⟩ := exists_addMonoidHom_embeddedCurveClass_neg hS
   exact configurationCount_nsmul_eq (fun T hT ↦ (harea T (hs T hT)).2) hSs hfS
     (fun T hT hTS ↦ hf T (hs T hT) hTS) hk
@@ -297,27 +289,6 @@ theorem countable_exceptionalImages :
     (exceptionalImages J
       (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)).Countable :=
   (countable_negativeCurveImages J hE).mono (exceptionalImages_subset_negativeCurveImages J hE)
-
-/-- **The adjunction formula for exceptional images.** On a closed almost complex four-manifold,
-oriented by its almost complex structure, every exceptional image `S` has `⟨c₁(TX, J), [S]⟩ = 1`,
-that is `κ · [S] = -1` for the canonical class `κ = -c₁(TX, J)`. This is the hypothesis on the
-exceptional images in
-`TauCeti.HomologicalOrientation.configurationCount_eq_zero_of_not_isGoodClass` and the results
-around it, which hold for every orientation. -/
-theorem singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages (G' : Type)
-    [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
-    [Fact (finrank ℝ E = 2 * finrank ℂ G')]
-    (hS : S ∈ exceptionalImages J
-      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl)) :
-    (((TopCat.of X).singularKronecker ℤ 2
-      (firstChernClass G' (J.toContMDiff ⊤).toContinuousComplexStructure.Fiber)).hom
-        (embeddedCurveClass J S)).down = 1 := by
-  obtain ⟨⟨C, rfl, ⟨e⟩⟩, hsq⟩ := mem_exceptionalImages.1 hS
-  have h := C.two_mul_genus_sub_two_eq G' hE
-  rw [embeddedCurveClass_range] at hsq ⊢
-  rw [hsq, e.toHomotopyEquiv.genus_eq_zero] at h
-  push_cast at h
-  linarith
 
 end Orientation
 
