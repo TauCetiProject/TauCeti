@@ -10,8 +10,10 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Examples of Lyapunov stability and instability
@@ -67,12 +69,12 @@ theorem isLyapunovStable_harmonicOscillator :
 /-- Where `1 - a t ≠ 0`, the curve `t ↦ a / (1 - a t)` solves `x′ = x ^ 2`. -/
 private theorem hasDerivAt_div_one_sub_mul {a t : ℝ} (ht : 1 - a * t ≠ 0) :
     HasDerivAt (fun s ↦ a / (1 - a * s)) ((a / (1 - a * t)) ^ 2) t := by
-  have h : HasDerivAt (fun s ↦ 1 - a * s) (-a) t := by
-    simpa using ((hasDerivAt_id' t).const_mul a).const_sub 1
-  convert (h.inv ht).const_mul a using 1
+  convert hasDerivAt_mul_add_div_mul_add (k := 0) (l := a) (m := -a) (n := 1) (z := t)
+    (by rwa [neg_mul, neg_add_eq_sub]) using 1
   · ext s
-    simp [div_eq_mul_inv]
-  · field_simp
+    ring
+  · rw [div_pow]
+    ring
 
 /-- For `a ≤ 0`, the curve `t ↦ a / (1 - a t)` is a forward solution of `x′ = x ^ 2` from `a`. -/
 theorem div_one_sub_mul_mem_forwardSolutions_sq {a : ℝ} (ha : a ≤ 0) :
@@ -98,9 +100,8 @@ theorem mem_Icc_of_mem_forwardSolutions_sq {a : ℝ} {γ : ℝ → ℝ} (ha : a 
   refine ⟨(le_div_iff₀ (by linarith)).mpr (by nlinarith), div_nonpos_of_nonpos_of_nonneg ha
     (by linarith)⟩
 
-/-- For `a > 0` there is no forward solution of `x′ = x ^ 2` from `a`: on `[0, 1 / a)` a solution
-would be `t ↦ a / (1 - a t)`, which tends to `+∞` as `t` increases to `1 / a`, while a forward
-solution is continuous at `1 / a`. -/
+/-- For `a > 0` there is no forward solution of `x′ = x ^ 2` from `a`: solutions blow up in finite
+time, at `1 / a`. -/
 theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     forwardSolutions (fun x : ℝ ↦ x ^ 2) a = ∅ := by
   refine eq_empty_iff_forall_notMem.mpr fun γ hγ ↦ ?_
@@ -116,15 +117,11 @@ theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
       isPreconnected_Ico (fun _ _ ↦ contDiffAt_id.pow 2) (left_mem_Ico.mpr (inv_pos.mpr ha))
       (by simp [hγ₀])
   -- That curve tends to `+∞` as `t` increases to `1 / a` ...
-  have hlim : Tendsto (fun t ↦ 1 - a * t) (𝓝[<] a⁻¹) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, eventually_nhdsWithin_of_forall fun t ht ↦ hpos t ht⟩
-    have hc : Continuous fun t : ℝ ↦ 1 - a * t := by fun_prop
-    have h := (hc.tendsto a⁻¹).mono_left (nhdsWithin_le_nhds (s := Iio a⁻¹))
-    simpa [mul_inv_cancel₀ ha.ne'] using h
   have htop : Tendsto γ (𝓝[<] a⁻¹) atTop := by
-    refine ((tendsto_inv_nhdsGT_zero.comp hlim).const_mul_atTop ha).congr' ?_
+    refine ((tendsto_inv_pow_sub_nhdsLT_iff (a := a⁻¹) (k := 1)).2 one_ne_zero).congr' ?_
     filter_upwards [Ioo_mem_nhdsLT (inv_pos.mpr ha)] with t ht
-    simp [heq ⟨ht.1.le, ht.2⟩, div_eq_mul_inv]
+    rw [heq ⟨ht.1.le, ht.2⟩, pow_one]
+    field_simp
   -- ... while `γ` is continuous at `1 / a`.
   have hcont : Tendsto γ (𝓝[<] a⁻¹) (𝓝 (γ a⁻¹)) :=
     ((hγc a⁻¹ (inv_pos.mpr ha).le).hasDerivAt (Ici_mem_nhds (inv_pos.mpr ha))).continuousAt
