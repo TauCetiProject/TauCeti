@@ -114,12 +114,13 @@ theorem twistIndex_comp_addMonoidHomCongrLeft (e : Λ ≃+ Λ') (s : (Λ' →+ Z
 /-- **The twist index of a torus.** On a lattice of rank two, if `ι` is a nonzero sign character
 and `χ` is neither `0` nor `ι`, the three nonzero sign characters are `ι`, `χ` and `χ + ι`, so
 the twist index counts the negative signs among `s ι`, `s χ` and `s (χ + ι)`. -/
-theorem twistIndex_eq_of_finrank_eq_two [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+theorem twistIndex_eq_of_finrank_eq_two [Module.Free ℤ Λ]
     (h : finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ₀ : χ ≠ 0) (hχι : χ ≠ ι)
     (s : (Λ →+ ZMod 2) → SignType) :
     twistIndex s = (if s ι = -1 then 1 else 0) + (if s χ = -1 then 1 else 0) +
       (if s (χ + ι) = -1 then 1 else 0) := by
   classical
+  have : Module.Finite ℤ Λ := finite_of_finrank_eq_succ h
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
   have := nodup_addMonoidHom_zmod_two hι hχ₀ hχι
   rw [twistIndex_def, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter,

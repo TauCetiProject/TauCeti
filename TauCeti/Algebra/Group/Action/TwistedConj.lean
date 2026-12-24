@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Action.Prod
 public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.GroupAction.Hom
 
 /-!
 # Twisted conjugation
@@ -18,7 +19,8 @@ A group endomorphism `F` defines a left action by `y • δ = y * δ * (F y)⁻�
 This is the pullback of the commuting actions by left and right multiplication.
 Acting by the inverse gives `MonoidHom.twistedConjugate`, with formula `y⁻¹ * δ * F y`.
 Its interaction with multiplication of the conjugating element on either side, and with
-homomorphisms intertwining two endomorphisms, is recorded here.
+homomorphisms intertwining two endomorphisms, is recorded here. Such a homomorphism is an
+equivariant map for the two twisted conjugation actions (`MonoidHom.twistedConjActionHom`).
 -/
 
 public section
@@ -75,5 +77,22 @@ theorem map_twistedConjugate {G' : Type*} [Group G'] {σ : G →* G} {τ : G' �
     (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (b g : G) :
     κ (σ.twistedConjugate b g) = τ.twistedConjugate (κ b) (κ g) := by
   simp only [twistedConjugate_apply, map_mul, map_inv, ← MonoidHom.comp_apply, hκ]
+
+/-- A homomorphism `κ` intertwining `σ` with `τ`, as a map from `G` with the `σ`-twisted
+conjugation action to `G'` with the `τ`-twisted one that is equivariant along `κ`. -/
+def twistedConjActionHom {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) :
+    @MulActionHom G G' κ G σ.twistedConjAction.toSMul G' τ.twistedConjAction.toSMul :=
+  @MulActionHom.mk G G' κ G σ.twistedConjAction.toSMul G' τ.twistedConjAction.toSMul κ
+    fun x g ↦ by
+      have h : κ (σ x) = τ (κ x) := DFunLike.congr_fun hκ x
+      simp only [twistedConjAction_smul, map_mul, map_inv, h]
+
+/-- The equivariant map of an intertwining homomorphism `κ` sends `g` to `κ g`. -/
+@[simp]
+theorem twistedConjActionHom_apply {G' : Type*} [Group G'] {σ : G →* G} {τ : G' →* G'}
+    (κ : G →* G') (hκ : κ.comp σ = τ.comp κ) (g : G) :
+    twistedConjActionHom κ hκ g = κ g :=
+  (rfl)
 
 end MonoidHom
