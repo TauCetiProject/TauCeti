@@ -17,7 +17,7 @@ his maximum principle for systems, on the corresponding statement for the reacti
 `R' = Q(R)` on algebraic curvature tensors. On the operator side `Q(R) = 2 (R² + R#)`, and both
 summands are nonnegative when `R` is: `R²` because `R` is symmetric, and the sharp product `R#` by
 its expression in an eigenbasis of `R`
-(`TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`).
+(`FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`).
 So `Q` maps the cone of nonnegative curvature operators into itself, which puts `Q(r)` in the
 positive tangent cone at every point `r` of the cone, in every dimension.
 

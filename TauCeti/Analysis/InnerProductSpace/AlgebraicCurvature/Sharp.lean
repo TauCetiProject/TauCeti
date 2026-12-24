@@ -74,7 +74,7 @@ for the two smallest eigenvalues of a 2-nonnegative operator.
 * `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg` and
   `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg`:
   the same inequalities for the reaction tensor `Q(r)`.
-* `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`:
+* `FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`:
   `Q(R) ≥ 0` when `R ≥ 0`, with no choice of eigenbasis.
 
 ## References
