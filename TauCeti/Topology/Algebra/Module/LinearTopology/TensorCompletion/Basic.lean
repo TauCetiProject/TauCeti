@@ -38,7 +38,8 @@ every open submodule `P` of `M` there must be open submodules `U` and `T` with `
 multiplication of Laurent series, need not extend.
 
 The topology on `V ⊗[R] W` and the structure deduced from it are instances scoped to the namespace
-`TauCeti.TensorCompletion`, since other topologies on tensor products are in use.
+`TauCeti.TensorCompletion`, since other topologies on tensor products are in use. The structure of a
+linearly topologized module on the completed tensor product is available without this scope.
 
 ## Main definitions
 
@@ -54,8 +55,8 @@ The topology on `V ⊗[R] W` and the structure deduced from it are instances sco
 
 * `TauCeti.TensorCompletion.hasBasis_nhds_zero_tensorProduct`,
   `TauCeti.TensorCompletion.isOpen_tensorProduct_iff`,
-  `TauCeti.TensorCompletion.continuous_tensorProduct_iff`: neighbourhoods of zero, open submodules and
-  continuous linear maps for the topology of `V ⊗[R] W`.
+  `TauCeti.TensorCompletion.continuous_tensorProduct_iff`: neighbourhoods of zero, open submodules
+  and continuous linear maps for the topology of `V ⊗[R] W`.
 * `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map defined by
   a bilinear map is continuous exactly when the bilinear map is uniformly continuous.
 * `TauCeti.TensorCompletion.continuousLinearMap_ext`: a continuous linear map from the completed
