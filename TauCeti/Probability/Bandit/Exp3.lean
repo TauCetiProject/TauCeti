@@ -7,15 +7,17 @@ module
 
 public import TauCeti.Probability.Bandit.Policy
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # The importance-weighted estimator and the Exp3 policy
 
 For a vector `p : ι → ℝ` of sampling probabilities, the loss-based importance-weighted estimate of
 the reward of the arm `a`, after the arm `b` was played and gave the reward `x`, is
-`1 - [b = a] (1 - x) / p a` (`TauCeti.Bandit.importanceWeightedEstimate`). Its average over
-`b ~ p` is the reward of `a`, whatever the rewards of the other arms
-(`TauCeti.Bandit.sum_mul_importanceWeightedEstimate`), and it is at most `1` when `x ≤ 1`.
+`1 - [b = a] (1 - x) / p a` (`TauCeti.Bandit.importanceWeightedEstimate`). When `p` is a
+probability vector with `p a ≠ 0`, its average over `b ~ p` is the reward of `a`, whatever the
+rewards of the other arms (`TauCeti.Bandit.sum_mul_importanceWeightedEstimate`), and it is at most
+`1` when `x ≤ 1` and `0 ≤ p a`.
 
 Exp3 with learning rate `η` keeps the sums `TauCeti.Bandit.exp3Est η t ω a` of these estimates over
 the rounds before `t` and samples the arm of round `t` from their softmax
@@ -32,10 +34,10 @@ every `η` there is exactly one such policy (`TauCeti.Bandit.isExp3_iff_eq_exp3P
 * `TauCeti.Bandit.IsExp3.lintegral_envLaw`: under the Exp3 policy and any environment, the arm of
   round `t` is drawn from `exp3Prob η t ω` given the earlier rounds.
 * `TauCeti.Bandit.IsExp3.integral_exp3Est_succ_sub`, `TauCeti.Bandit.IsExp3.integral_exp3Est`:
-  unbiasedness. The expected increment of the estimate of the arm `a` in round `t` is the mean of
-  the reward law of `a` in round `t`, so `E (exp3Est η n ω a)` is the sum of these means over the
-  rounds `t < n`. For an oblivious adversary, whose reward laws are the point masses at a reward
-  table `x t a`, this is `∑ t < n, x t a`.
+  unbiasedness. If the reward law of the arm `a` in round `t` has a finite mean, the expected
+  increment of the estimate of `a` in round `t` is that mean, so, when these means are finite for
+  all rounds `t < n`, `E (exp3Est η n ω a)` is their sum. For an oblivious adversary, whose reward
+  laws are the point masses at a reward table `x t a`, this is `∑ t < n, x t a`.
 
 ## References
 
@@ -106,27 +108,20 @@ variable [Fintype ι]
 played arm `b` is `y a`. -/
 theorem sum_mul_importanceWeightedEstimate (hp : p a ≠ 0) (hsum : ∑ b, p b = 1) (y : ι → ℝ) :
     ∑ b, p b * importanceWeightedEstimate p a b (y b) = y a := by
-  simp_rw [importanceWeightedEstimate_def, mul_sub, mul_one, mul_ite, mul_zero, sum_sub_distrib,
-    hsum, sum_ite_eq', mem_univ, ite_true, mul_div_cancel₀ _ hp]
-  ring
+  simp [importanceWeightedEstimate_def, mul_sub, sum_sub_distrib, hsum, mul_div_cancel₀ _ hp]
 
 /-- The `p`-weighted sum over the arms of `1` minus the estimates, after the arm `b` gave the
 reward `x`, is `1 - x` when `p b ≠ 0`. -/
 theorem sum_mul_one_sub_importanceWeightedEstimate (hp : p b ≠ 0) (x : ℝ) :
     ∑ a, p a * (1 - importanceWeightedEstimate p a b x) = 1 - x := by
-  simp_rw [importanceWeightedEstimate_def, sub_sub_cancel, mul_ite, mul_zero, sum_ite_eq,
-    mem_univ, ite_true, mul_div_cancel₀ _ hp]
+  simp [importanceWeightedEstimate_def, mul_div_cancel₀ _ hp]
 
-/-- If `p` is a probability vector with no zero coordinate, the average over `b ~ p` of the sum
-over the arms of `1` minus the estimates, after the reward `y b` of the played arm `b`, is
+/-- If `p` has no zero coordinate, the `p`-weighted sum over the played arms `b` of the sum over
+the arms of `1` minus the estimates, after the reward `y b` of the played arm `b`, is
 `∑ a, (1 - y a)`. -/
-theorem sum_mul_sum_one_sub_importanceWeightedEstimate (hp : ∀ a, p a ≠ 0) (hsum : ∑ b, p b = 1)
-    (y : ι → ℝ) :
-    ∑ b, p b * ∑ a, (1 - importanceWeightedEstimate p a b (y b)) = ∑ a, (1 - y a) := by
-  simp_rw [mul_sum, mul_sub, mul_one]
-  rw [sum_comm]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [sum_sub_distrib, hsum, sum_mul_importanceWeightedEstimate (hp a) hsum]
+theorem sum_mul_sum_one_sub_importanceWeightedEstimate (hp : ∀ a, p a ≠ 0) (y : ι → ℝ) :
+    ∑ b, p b * ∑ a, (1 - importanceWeightedEstimate p a b (y b)) = ∑ a, (1 - y a) :=
+  sum_congr rfl fun b _ ↦ by simp [importanceWeightedEstimate_def, mul_div_cancel₀ _ (hp b)]
 
 end Estimate
 
@@ -190,7 +185,8 @@ theorem exp3Prob_pos : 0 < exp3Prob η t ω a := by
 
 /-- The sampling probabilities of Exp3 sum to one. -/
 @[simp]
-theorem sum_exp3Prob [Nonempty ι] : ∑ a, exp3Prob η t ω a = 1 := by
+theorem sum_exp3Prob : ∑ a, exp3Prob η t ω a = 1 := by
+  have : Nonempty ι := ⟨(ω 0).1⟩
   rw [exp3Prob_def, sum_softmax]
 
 /-- In round `0`, Exp3 samples every arm with probability `1 / K`. -/
@@ -254,33 +250,6 @@ end Exp3
 
 /-! ### The Exp3 policy -/
 
-section Weights
-
-variable [Fintype ι] [MeasurableSpace ι]
-
-/-- The measure on the arms giving the mass `ENNReal.ofReal (p a)` to every arm `a`. -/
-private def weightMeasure (p : ι → ℝ) : Measure ι :=
-  ∑ a, ENNReal.ofReal (p a) • Measure.dirac a
-
-private theorem weightMeasure_singleton [MeasurableSingletonClass ι] (p : ι → ℝ) (a : ι) :
-    weightMeasure p {a} = ENNReal.ofReal (p a) := by
-  classical
-  simp [weightMeasure, Set.indicator_apply]
-
-private theorem isProbabilityMeasure_weightMeasure {p : ι → ℝ} (hp : ∀ a, 0 ≤ p a)
-    (hsum : ∑ a, p a = 1) : IsProbabilityMeasure (weightMeasure p) := by
-  refine ⟨?_⟩
-  simp only [weightMeasure, _root_.sum_apply, smul_apply, measure_univ, smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun a _ ↦ hp a, hsum, ENNReal.ofReal_one]
-
-private theorem measurable_weightMeasure {α : Type*} [MeasurableSpace α] {p : α → ι → ℝ}
-    (hp : ∀ a, Measurable fun x ↦ p x a) : Measurable fun x ↦ weightMeasure (p x) := by
-  refine Measure.measurable_of_measurable_coe _ fun s _ ↦ ?_
-  simp only [weightMeasure, _root_.sum_apply, smul_apply, smul_eq_mul]
-  exact Finset.measurable_sum _ fun a _ ↦ (ENNReal.measurable_ofReal.comp (hp a)).mul_const _
-
-end Weights
-
 section Policy
 
 variable [DecidableEq ι] [Fintype ι] [MeasurableSpace ι]
@@ -325,27 +294,42 @@ private def baseTrajectory [Nonempty ι] : ℕ → ι × ℝ := fun _ ↦ (Class
 /-- The Exp3 policy with learning rate `η`: it plays the arm `a` with probability
 `exp3Prob η t ω a` in round `t`. -/
 def exp3Policy [Nonempty ι] (η : ℝ) : Policy ι where
-  first := weightMeasure (exp3Prob η 0 baseTrajectory)
+  first := Measure.sum fun a ↦ ENNReal.ofReal (exp3Prob η 0 baseTrajectory a) • Measure.dirac a
   next n :=
-    { toFun h := weightMeasure (exp3Prob η (n + 1) (Function.updateFinset baseTrajectory (Iic n) h))
-      measurable' := measurable_weightMeasure fun a ↦
-        ((measurable_pi_apply a).comp (measurable_exp3Prob η (n + 1))).comp
-          measurable_updateFinset }
-  isProbabilityMeasure_first :=
-    isProbabilityMeasure_weightMeasure (fun _ ↦ exp3Prob_pos.le) sum_exp3Prob
-  isMarkovKernel_next _ :=
-    ⟨fun _ ↦ isProbabilityMeasure_weightMeasure (fun _ ↦ exp3Prob_pos.le) sum_exp3Prob⟩
+    { toFun h := Measure.sum fun a ↦ ENNReal.ofReal
+        (exp3Prob η (n + 1) (Function.updateFinset baseTrajectory (Iic n) h) a) • Measure.dirac a
+      measurable' := TauCeti.MeasureTheory.measurable_sum_smul_dirac fun a ↦
+        ENNReal.measurable_ofReal.comp (((measurable_pi_apply a).comp
+          (measurable_exp3Prob η (n + 1))).comp measurable_updateFinset) }
+  isProbabilityMeasure_first := HasSum.isProbabilityMeasure_sum_dirac (fun _ ↦ exp3Prob_pos.le)
+    (sum_exp3Prob (ι := ι) ▸ hasSum_fintype _)
+  isMarkovKernel_next _ := ⟨fun _ ↦ HasSum.isProbabilityMeasure_sum_dirac
+    (fun _ ↦ exp3Prob_pos.le) (sum_exp3Prob (ι := ι) ▸ hasSum_fintype _)⟩
 
 /-- `TauCeti.Bandit.exp3Policy η` is the Exp3 policy with learning rate `η`. -/
+@[simp]
 theorem isExp3_exp3Policy [Nonempty ι] (η : ℝ) : IsExp3 η (exp3Policy (ι := ι) η) := by
   refine ⟨fun a ↦ ?_, fun n ω a ↦ ?_⟩
-  · simp only [exp3Policy, weightMeasure_singleton, exp3Prob_zero]
+  · simp only [exp3Policy, Measure.sum_smul_dirac_singleton, exp3Prob_zero]
     rw [ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast]
   · have h : exp3Prob η (n + 1) (Function.updateFinset baseTrajectory (Iic n) (frestrictLe n ω)) =
         exp3Prob η (n + 1) ω := dependsOn_exp3Prob η (n + 1) fun i hi ↦ by
       have hi' : i ≤ n := Nat.le_of_lt_succ hi
       simp [Function.updateFinset, hi']
-    simp only [exp3Policy, Kernel.coe_mk, weightMeasure_singleton, h]
+    simp only [exp3Policy, Kernel.coe_mk, Measure.sum_smul_dirac_singleton, h]
+
+/-- In round `0`, the Exp3 policy plays every arm with probability `1 / K`. -/
+@[simp]
+theorem exp3Policy_first_singleton [Nonempty ι] (η : ℝ) (a : ι) :
+    (exp3Policy η).first {a} = (Fintype.card ι : ℝ≥0∞)⁻¹ :=
+  (isExp3_exp3Policy η).1 a
+
+/-- After the history through round `n` of `ω`, the Exp3 policy plays the arm `a` with probability
+`exp3Prob η (n + 1) ω a`. -/
+@[simp]
+theorem exp3Policy_next_singleton [Nonempty ι] (η : ℝ) (n : ℕ) (ω : ℕ → ι × ℝ) (a : ι) :
+    (exp3Policy η).next n (frestrictLe n ω) {a} = ENNReal.ofReal (exp3Prob η (n + 1) ω a) :=
+  (isExp3_exp3Policy η).2 n ω a
 
 /-- For every learning rate there is exactly one Exp3 policy. -/
 theorem isExp3_iff_eq_exp3Policy [Nonempty ι] : IsExp3 η π ↔ π = exp3Policy η :=
@@ -380,6 +364,8 @@ theorem IsExp3.lintegral_envLaw (hπ : IsExp3 η π) (t : ℕ) {f : (ℕ → ι 
     simp_rw [hπ.first_singleton ω₀, mul_comm]
   | succ n =>
     -- Complete each history through round `n` by `ω₀`; predictability makes this irrelevant.
+    -- This history-completion argument follows the proof of
+    -- `TauCeti.Bandit.lintegral_envLaw_reward`.
     let F : ((_ : Iic n) → ι × ℝ) → ι × ℝ → ℝ≥0∞ := fun h p ↦
       f (Function.updateFinset ω₀ (Iic n) h) p
     have hF : Measurable (Function.uncurry F) :=
@@ -435,13 +421,12 @@ private theorem measurable_importanceWeight (η : ℝ) (t : ℕ) (a : ι) :
 `a` in round `t` makes the reward of round `t` have the law `ρ t a`. -/
 private theorem IsExp3.map_withDensity_envLaw (hπ : IsExp3 η π) (t : ℕ) (a : ι) :
     ((envLaw ρ π).withDensity (importanceWeight η t a)).map (fun ω ↦ (ω t).2) = ρ t a := by
-  ext s hs
   have hX : Measurable fun ω : ℕ → ι × ℝ ↦ (ω t).2 := measurable_snd.comp (measurable_pi_apply t)
-  rw [Measure.map_apply hX hs, withDensity_apply _ (hX hs), ← lintegral_indicator (hX hs),
-    ← lintegral_indicator_one hs, ← hπ.lintegral_ite_arm_mul ρ t a (measurable_one.indicator hs)]
-  refine lintegral_congr fun ω ↦ ?_
-  by_cases h : (ω t).1 = a <;> by_cases hω : (ω t).2 ∈ s <;>
-    simp [importanceWeight, Set.indicator, h, hω]
+  refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
+  rw [lintegral_map hφ hX, lintegral_withDensity_eq_lintegral_mul _
+    (measurable_importanceWeight η t a) (g := fun ω ↦ φ (ω t).2) (hφ.comp hX),
+    ← hπ.lintegral_ite_arm_mul ρ t a hφ]
+  simp only [importanceWeight, Pi.mul_apply, ite_zero_mul]
 
 omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [∀ t, IsMarkovKernel (ρ t)] in
 private theorem toReal_importanceWeight_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -467,9 +452,11 @@ theorem IsExp3.integrable_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {
     (ae_of_all _ fun ω ↦ by unfold importanceWeight; split_ifs <;> simp)] at h
   simpa only [Function.comp_apply, toReal_importanceWeight_smul] using h
 
-/-- **Unbiasedness of importance weighting.** Under the Exp3 policy, `f` of the reward of round
-`t`, on the event that round `t` plays the arm `a` and divided by the probability of that arm, has
-the expectation `∫ x, f x ∂ρ t a`. -/
+/-- **Unbiasedness of importance weighting.** Under the Exp3 policy, the Bochner integral of `f`
+of the reward of round `t`, on the event that round `t` plays the arm `a` and divided by the
+probability of that arm, equals `∫ x, f x ∂ρ t a`. When `f` is integrable for `ρ t a`, so that the
+left side is integrable (`TauCeti.Bandit.IsExp3.integrable_ite_arm_smul`), this says that this
+importance-weighted quantity has the expectation `∫ x, f x ∂ρ t a`. -/
 theorem IsExp3.integral_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {f : ℝ → E}
     (hf : AEStronglyMeasurable f (ρ t a)) :
     ∫ ω, (if (ω t).1 = a then (exp3Prob η t ω a)⁻¹ • f (ω t).2 else 0) ∂envLaw ρ π =
