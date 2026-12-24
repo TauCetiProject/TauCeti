@@ -10,46 +10,55 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.BasicOpen
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
 # Global sections of the twisting sheaves on projective space
 
-Let `M` be a free `R`-module with a basis indexed by a type `κ` with at least two elements, and let
+Let `M` be a free `R`-module with a basis indexed by a nonempty type `κ`, and let
 `A = Sym M ≅ R[Xᵢ | i ∈ κ]`, graded by degree, so that `Proj A` is projective space over `R` with
 the basis vectors as homogeneous coordinates. This file computes the global sections of the
 twisting sheaves `𝒪(n)` on `Proj A`, over any commutative ring `R`:
 
 * for `n ≥ 0`, the map `A_n → Γ(Proj A, 𝒪(n))`, `r ↦ r / 1`, is an `R`-linear bijection, so the
   global sections of `𝒪(n)` are the forms of degree `n`;
-* for `n < 0`, `𝒪(n)` has no nonzero global sections;
+* for `n < 0`, `𝒪(n)` has no nonzero global sections if `κ` has at least two elements;
 * for `m, n ≥ 0`, the global sections of `𝒪(m) ⊗ 𝒪(n)` are sums of products `s ⊗ t` of global
   sections of `𝒪(m)` and `𝒪(n)`, since every form of degree `m + n` is a sum of products of forms
   of degrees `m` and `n`.
 
-This is Hartshorne, Proposition II.5.13, the degreewise form of Theorem III.5.1(a). The
+This is Hartshorne, Proposition II.5.13, the degreewise form of Theorem III.5.1(a). For `n < 0` the
 hypothesis that `κ` has two elements cannot be dropped: for a single coordinate, `Proj A` is
-`Spec R` and every `𝒪(n)` is trivial, with global sections `R` also for `n < 0`.
+`Spec R` and every `𝒪(n)` is trivial, with global sections `R` also for `n < 0`. For empty `κ`,
+`Proj A` is empty and `A = R`, so the map `A_n → Γ(Proj A, 𝒪(n))` is bijective for `n > 0`, and for
+`n = 0` only if `R = 0`.
 
 On the standard open `D₊(Xᵢ)`, a global section `s` is a fraction `rᵢ / Xᵢ ^ kᵢ`
 (`AlgebraicGeometry.Proj.twistingSheaf.exists_eq_const_basicOpen`). Since the coordinates are
 nonzerodivisors in `A`, these fractions agreeing on the overlaps `D₊(Xᵢ Xⱼ)` amounts to
 `Xⱼ ^ kⱼ * rᵢ = Xᵢ ^ kᵢ * rⱼ` in `A`. For two distinct coordinates `X₀ = Xᵢ` and `X₁ = Xⱼ` this
 gives `X₀ ^ k₀ ∣ X₁ ^ k₁ * r₀`, hence `X₀ ^ k₀ ∣ r₀`
-(`SymmetricAlgebra.ι_basis_pow_dvd_ι_basis_pow_mul_iff`). Writing `r₀ = X₀ ^ k₀ * q`, every `rᵢ` is
-`Xᵢ ^ kᵢ * q`, so `s` is the function `q / 1` on the cover by the `D₊(Xᵢ)`. Comparing homogeneous
-components, `q` is a form of degree `n` when `n ≥ 0`, and `q = 0` when `n < 0`.
+(`SymmetricAlgebra.ι_basis_pow_dvd_ι_basis_pow_mul_iff`). For a single coordinate and `n ≥ 0`,
+`X₀ ^ k₀` divides `r₀` because `r₀` is a form of degree `k₀ + n`
+(`SymmetricAlgebra.ι_pow_dvd_of_mem_homogeneousSubmodule`). Writing `r₀ = X₀ ^ k₀ * q`, every
+`rᵢ` is `Xᵢ ^ kᵢ * q`, so `s` is the function `q / 1` on the cover by the `D₊(Xᵢ)`. Comparing
+homogeneous components, `q` is a form of degree `n` when `n ≥ 0`, and `q = 0` when `n < 0`.
 
 ## Main results
 
 * `TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_top`: for `j : ℕ`, the map
   `A_j → Γ(Proj A, 𝒪(j))` is bijective.
+* `TauCeti.SymmetricAlgebra.bijective_toTwistingSheaf_iff_of_subsingleton`: for `M = 0`, the map in
+  degree `j` is bijective exactly when `j ≠ 0` or `R` is trivial.
+* `Module.Basis.bijective_toTwistingSheaf_top_iff`: the two cases together, for a basis
+  indexed by any type `κ`.
 * `TauCeti.SymmetricAlgebra.homogeneousSubmoduleLinearEquivTwistingSheafTop`: the resulting
   `R`-linear isomorphism `A_j ≃ₗ[R] Γ(Proj A, 𝒪(j))`; the base ring acts on global sections
   through the constants `c / 1` (`TauCeti.SymmetricAlgebra.val_baseRingToGlobalSections_apply`).
 * `TauCeti.SymmetricAlgebra.twistingSheaf_top_eq_zero_of_neg`: for `n < 0`, every global section
-  of `𝒪(n)` vanishes.
+  of `𝒪(n)` vanishes, if `κ` has at least two elements.
 * `TauCeti.SymmetricAlgebra.surjective_sectionsFunctor_μ_twistingSheaf`: for `m, n : ℕ`, the
   tensor map `Γ(Proj A, 𝒪(m)) ⊗ Γ(Proj A, 𝒪(n)) → Γ(Proj A, 𝒪(m) ⊗ 𝒪(n))` is surjective.
 
@@ -68,7 +77,8 @@ public section
 noncomputable section
 
 open CategoryTheory AlgebraicGeometry
-open _root_.SymmetricAlgebra (ι isRegular_ι_basis ι_basis_pow_dvd_ι_basis_pow_mul_iff)
+open _root_.SymmetricAlgebra (ι isRegular_ι_basis ι_basis_pow_dvd_ι_basis_pow_mul_iff
+  ι_pow_dvd_of_mem_homogeneousSubmodule)
 
 namespace TauCeti.SymmetricAlgebra
 
@@ -110,11 +120,11 @@ private theorem mul_eq_mul_of_restrict_eq (b : Module.Basis κ R M) {n : ℤ} {i
   exact sub_eq_zero.mp ((((isRegular_ι_basis b i).mul (isRegular_ι_basis b j)).pow N
     ).left.mul_left_eq_zero_iff.mp hN)
 
-/-- **Every global section of `𝒪(n)` is a function `q / 1`.** For a coordinate `Xᵢ` there are a
-`k` and an element `q` of `A` such that `Xᵢ ^ k * q` is a form of degree `k + n` and the section
-takes the value `q / 1` at every point. -/
-private theorem exists_forall_apply_eq (b : Module.Basis κ R M) [Nontrivial κ] {n : ℤ}
-    (i : κ) (s : Γ(Proj.twistingSheaf 𝒜 n, ⊤)) :
+/-- **Every global section of `𝒪(n)` is a function `q / 1`**, if `n ≥ 0` or there are two
+coordinates. For a coordinate `Xᵢ` there are a `k` and an element `q` of `A` such that `Xᵢ ^ k * q`
+is a form of degree `k + n` and the section takes the value `q / 1` at every point. -/
+private theorem exists_forall_apply_eq (b : Module.Basis κ R M) {n : ℤ}
+    (hn : Subsingleton κ → 0 ≤ n) (i : κ) (s : Γ(Proj.twistingSheaf 𝒜 n, ⊤)) :
     ∃ (k j : ℕ) (_ : (j : ℤ) = k + n) (q : _root_.SymmetricAlgebra R M),
       ι R M (b i) ^ k * q ∈ 𝒜 j ∧ ∀ y : (⊤ : (Proj 𝒜).Opens), s.val y = Localization.mk q 1 := by
   -- on each chart `D₊(Xₗ)`, the section is a fraction `r l / Xₗ ^ k l`
@@ -123,9 +133,17 @@ private theorem exists_forall_apply_eq (b : Module.Basis κ R M) [Nontrivial κ]
     ((Proj.twistingSheaf 𝒜 n).presheaf.map (homOfLE le_top).op s)
   have hrel (l l' : κ) : ι R M (b l') ^ k l' * r l = ι R M (b l) ^ k l * r l' :=
     mul_eq_mul_of_restrict_eq b (h l) (h l') (hr l) (hr l') _ _ _ _ s (H l) (H l')
-  -- a second coordinate shows that `Xᵢ ^ k i` divides `r i`
-  obtain ⟨i', hi'⟩ := exists_ne i
-  obtain ⟨q, hq⟩ := (ι_basis_pow_dvd_ι_basis_pow_mul_iff b hi'.symm).mp ⟨r i', hrel i i'⟩
+  obtain ⟨q, hq⟩ : ι R M (b i) ^ k i ∣ r i := by
+    rcases subsingleton_or_nontrivial κ with hκ | _
+    · -- with a single coordinate, `r i` is a form of degree `j i ≥ k i`
+      have hkj : k i ≤ j i := by have := h i; have := hn hκ; omega
+      have := uniqueOfSubsingleton i
+      have hspan : Submodule.span R {b i} = ⊤ := by
+        rw [← b.span_eq, Set.range_unique, Subsingleton.elim i default]
+      exact ι_pow_dvd_of_mem_homogeneousSubmodule (b i) hspan hkj (hr i)
+    · -- a second coordinate shows that `Xᵢ ^ k i` divides `r i`
+      obtain ⟨i', hi'⟩ := exists_ne i
+      exact (ι_basis_pow_dvd_ι_basis_pow_mul_iff b hi'.symm).mp ⟨r i', hrel i i'⟩
   -- then every numerator is `r l = Xₗ ^ k l * q`
   have hrq (l : κ) : r l = ι R M (b l) ^ k l * q :=
     ((isRegular_ι_basis b i).pow (k i)).left <| by
@@ -150,7 +168,8 @@ vanishes. -/
 theorem twistingSheaf_top_eq_zero_of_neg {n : ℤ} (hn : n < 0) (b : Module.Basis κ R M)
     [Nontrivial κ] (s : Γ(Proj.twistingSheaf 𝒜 n, ⊤)) : s = 0 := by
   obtain ⟨i⟩ := (inferInstance : Nonempty κ)
-  obtain ⟨k, j, hj, q, hq, hs⟩ := exists_forall_apply_eq b i s
+  obtain ⟨k, j, hj, q, hq, hs⟩ :=
+    exists_forall_apply_eq b (fun h ↦ (not_subsingleton κ h).elim) i s
   -- `Xᵢ ^ k * q` is a form of degree `j < k`, so it vanishes
   have hpow : ι R M (b i) ^ k ∈ 𝒜 k := by
     simpa using SetLike.pow_mem_graded k (ι_mem_homogeneousSubmodule R M (b i))
@@ -161,11 +180,11 @@ theorem twistingSheaf_top_eq_zero_of_neg {n : ℤ} (hn : n < 0) (b : Module.Basi
   simp [hs, ((isRegular_ι_basis b i).pow k).left.mul_left_eq_zero_iff.mp hq0, Localization.mk_zero]
 
 /-- **The global sections of `𝒪(j)` on projective space are the forms of degree `j`**: for
-`M` free of rank at least two, the map `r ↦ r / 1` from the homogeneous elements of degree `j` of
+`M` free with a nonempty basis, the map `r ↦ r / 1` from the homogeneous elements of degree `j` of
 `Sym M` to `Γ(Proj (Sym M), 𝒪(j))` is bijective. -/
-theorem bijective_toTwistingSheaf_top (j : ℕ) (b : Module.Basis κ R M) [Nontrivial κ] :
+theorem bijective_toTwistingSheaf_top (j : ℕ) (b : Module.Basis κ R M) [Nonempty κ] :
     Function.Bijective (Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤) := by
-  obtain ⟨i⟩ := (inferInstance : Nonempty κ)
+  obtain ⟨i⟩ := ‹Nonempty κ›
   have hpow (k : ℕ) : ι R M (b i) ^ k ∈ 𝒜 k := by
     simpa using SetLike.pow_mem_graded k (ι_mem_homogeneousSubmodule R M (b i))
   refine ⟨(injective_iff_map_eq_zero _).mpr fun r hr ↦ ?_, fun s ↦ ?_⟩
@@ -177,7 +196,7 @@ theorem bijective_toTwistingSheaf_top (j : ℕ) (b : Module.Basis κ R M) [Nontr
         (ι_mem_homogeneousSubmodule R M (b i)))] at e
     obtain ⟨N, hN⟩ := e
     exact Subtype.ext (((isRegular_ι_basis b i).pow N).left.mul_left_eq_zero_iff.mp hN)
-  · obtain ⟨k, j', hj', q, hq, hs⟩ := exists_forall_apply_eq b i s
+  · obtain ⟨k, j', hj', q, hq, hs⟩ := exists_forall_apply_eq b (fun _ ↦ Int.natCast_nonneg j) i s
     -- comparing components of degree `k + j`, the element `q` is a form of degree `j`
     have hqj : q = DirectSum.decompose 𝒜 q j := by
       refine ((isRegular_ι_basis b i).pow k).left ?_
@@ -187,6 +206,37 @@ theorem bijective_toTwistingSheaf_top (j : ℕ) (b : Module.Basis κ R M) [Nontr
         show j' - k = j by omega]
     refine ⟨⟨q, hqj ▸ (DirectSum.decompose 𝒜 q j).property⟩, Proj.twistingSheaf.ext fun y ↦ ?_⟩
     exact (Proj.toTwistingSheaf_apply_apply ..).trans (hs y).symm
+
+/-- For `M = 0`, the map `r ↦ r / 1` from the homogeneous elements of degree `j` of `Sym M = R` to
+the sections of `𝒪(j)` over an open of the empty scheme `Proj (Sym M)` is bijective exactly when
+`j ≠ 0` or `R` is trivial. -/
+theorem bijective_toTwistingSheaf_iff_of_subsingleton [Subsingleton M] {n : ℤ} {j : ℕ}
+    (h : (j : ℤ) = n) (U : (Proj 𝒜).Opens) :
+    Function.Bijective (Proj.toTwistingSheaf 𝒜 h U) ↔ (j = 0 → Subsingleton R) := by
+  have : IsEmpty U := ⟨fun x ↦ isEmptyElim x.val⟩
+  have : Subsingleton Γ(Proj.twistingSheaf 𝒜 n, U) := ⟨Scheme.Modules.section_ext_of_isEmpty⟩
+  have hbij : Function.Bijective (Proj.toTwistingSheaf 𝒜 h U) ↔ Subsingleton (𝒜 j) :=
+    ⟨fun H ↦ H.1.subsingleton, fun _ ↦ Function.bijective_of_subsingleton' _⟩
+  rw [hbij]
+  obtain rfl | hj := eq_or_ne j 0
+  · simpa using (homogeneousSubmoduleZeroEquiv R M).toEquiv.subsingleton_congr
+  · have h𝒜 : 𝒜 j = ⊥ := by
+      rw [homogeneousSubmodule, Subsingleton.elim (ι R M) 0, LinearMap.range_zero,
+        Submodule.bot_pow hj]
+    exact iff_of_true (Submodule.subsingleton_iff_eq_bot.mpr h𝒜) (absurd · hj)
+
+/-- For `M` free with a basis indexed by `κ`, the map `r ↦ r / 1` from the homogeneous elements of
+degree `j` of `Sym M` to `Γ(Proj (Sym M), 𝒪(j))` is bijective, except when `j = 0`, `κ` is empty and
+`R` is nontrivial. -/
+theorem _root_.Module.Basis.bijective_toTwistingSheaf_top_iff (b : Module.Basis κ R M)
+    {n : ℤ} {j : ℕ} (h : (j : ℤ) = n) :
+    Function.Bijective (Proj.toTwistingSheaf 𝒜 h ⊤) ↔ (j = 0 → Nonempty κ ∨ Subsingleton R) := by
+  obtain hκ | hκ := isEmpty_or_nonempty κ
+  · have := b.repr.toEquiv.subsingleton
+    simpa only [not_nonempty_iff.mpr hκ, false_or] using
+      bijective_toTwistingSheaf_iff_of_subsingleton h ⊤
+  · subst h
+    exact iff_of_true (bijective_toTwistingSheaf_top j b) fun _ ↦ .inl hκ
 
 /-- The base ring acts on the global functions on `Proj (Sym M)` as constants: the image of `c`
 takes the value `c / 1` in the localization at every point. -/
@@ -206,9 +256,9 @@ theorem toTwistingSheaf_top_smul {n : ℤ} {j : ℕ} (h : (j : ℤ) = n) (c : R)
 
 /-- **The global sections of `𝒪(j)` on projective space are the forms of degree `j`**, as an
 `R`-linear isomorphism `A_j ≃ₗ[R] Γ(Proj A, 𝒪(j))` sending `r` to `r / 1`, for `A = Sym M` and `M`
-free of rank at least two. -/
+free with a nonempty basis. -/
 def homogeneousSubmoduleLinearEquivTwistingSheafTop (j : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] : 𝒜 j ≃ₗ[R] Γ(Proj.twistingSheaf 𝒜 j, ⊤) :=
+    [Nonempty κ] : 𝒜 j ≃ₗ[R] Γ(Proj.twistingSheaf 𝒜 j, ⊤) :=
   LinearEquiv.ofBijective
     { toFun := Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤
       map_add' := map_add _
@@ -217,21 +267,27 @@ def homogeneousSubmoduleLinearEquivTwistingSheafTop (j : ℕ) (b : Module.Basis 
 
 @[simp]
 theorem homogeneousSubmoduleLinearEquivTwistingSheafTop_apply (j : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] (r : 𝒜 j) :
+    [Nonempty κ] (r : 𝒜 j) :
     homogeneousSubmoduleLinearEquivTwistingSheafTop j b r =
       Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r :=
   (rfl)
 
 open Functor.LaxMonoidal in
-/-- **Products of global sections of twisting sheaves.** For `M` free of rank at least two and
-`m, n : ℕ`, every global section of `𝒪(m) ⊗ 𝒪(n)` on `Proj (Sym M)` is a sum of tensor products
-`s ⊗ t` of global sections of `𝒪(m)` and `𝒪(n)`: the tensor map of the sections functor is
-surjective. Under `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` it is multiplication of forms, and every form of
-degree `m + n` is a sum of products of forms of degrees `m` and `n`. -/
-theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basis κ R M)
-    [Nontrivial κ] :
+/-- **Products of global sections of twisting sheaves.** For `M` free and `m, n : ℕ`, every
+global section of `𝒪(m) ⊗ 𝒪(n)` on `Proj (Sym M)` is a sum of tensor products `s ⊗ t` of global
+sections of `𝒪(m)` and `𝒪(n)`: the tensor map of the sections functor is surjective. If the basis
+is nonempty, this map is multiplication of forms under `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`, and every form of
+degree `m + n` is a sum of products of forms of degrees `m` and `n`. If the basis is empty, then
+`Proj (Sym M)` is empty, so the target vanishes and surjectivity is trivial. -/
+theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basis κ R M) :
     Function.Surjective
       (μ (Scheme.Modules.sectionsFunctor ⊤) (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)) := by
+  obtain _ | _ := isEmpty_or_nonempty κ
+  · -- without coordinates, `Proj (Sym M)` is empty and the target is zero
+    have := b.repr.toEquiv.subsingleton
+    have : IsEmpty (⊤ : (Proj 𝒜).Opens) := ⟨fun x ↦ isEmptyElim x.val⟩
+    exact fun _ ↦ ⟨0, Scheme.Modules.section_ext_of_isEmpty (U := ⊤)
+      (M := MonoidalCategory.tensorObj (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)) _ _⟩
   let e := Proj.twistingSheaf.tensorObjIso (ι R M) (ι_mem_homogeneousSubmodule R M)
     (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n
   let t := μ (Scheme.Modules.sectionsFunctor ⊤) (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)
