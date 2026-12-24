@@ -169,8 +169,7 @@ theorem equivalent_of_hilbertSchmidtEnergy_ne_top {μ ν : Measure H} [IsGaussia
   have hcov (κ : Measure H) [IsGaussian κ] (h : H) :
       covarianceBilin κ h h = ‖cfc Real.sqrt (centeredCovariance κ id) h‖ ^ 2 := by
     rw [(isPositive_centeredCovariance κ id).sq_norm_cfc_sqrt_apply,
-      inner_centeredCovariance_eq_covarianceBilin κ aemeasurable_id, Measure.map_id,
-      RCLike.re_to_real]
+      RCLike.re_to_real, inner_centeredCovariance_id_eq_covarianceBilin]
   have hR₁HS : (cfc Real.sqrt (centeredCovariance μ id)).hilbertSchmidtEnergy b ≠ ∞ := by
     rw [hC₁.hilbertSchmidtEnergy_cfc_sqrt, nuclearENorm_centeredCovariance μ aemeasurable_id]
     exact ENNReal.ofReal_ne_top

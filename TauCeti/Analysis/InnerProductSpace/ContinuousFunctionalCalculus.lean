@@ -78,6 +78,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
 * `ContinuousLinearMap.IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply`,
   `ContinuousLinearMap.IsPositive.sq_norm_cfc_sqrt_apply`: `⟪C^{1/2} x, C^{1/2} y⟫ = ⟪C x, y⟫` and
   `‖C^{1/2} x‖² = ⟪C x, x⟫` for a positive operator `C`.
+* `ContinuousLinearMap.IsPositive.ker_cfc_sqrt`: `C^{1/2}` and `C` have the same kernel for a
+  positive operator `C`.
 * `LinearIsometryEquiv.cfcₙ_conjStarAlgEquiv`, `LinearIsometryEquiv.posPart_conjStarAlgEquiv`,
   `LinearIsometryEquiv.negPart_conjStarAlgEquiv`: isometric conjugation commutes with the
   non-unital continuous functional calculus and with positive and negative parts.
@@ -302,6 +304,11 @@ theorem IsPositive.inner_cfc_sqrt_apply_cfc_sqrt_apply {C : E →L[𝕜] E} (hC 
 theorem IsPositive.sq_norm_cfc_sqrt_apply {C : E →L[𝕜] E} (hC : C.IsPositive) (x : E) :
     ‖cfc Real.sqrt C x‖ ^ 2 = RCLike.re ⟪C x, x⟫_𝕜 := by
   rw [← hC.inner_cfc_sqrt_apply_cfc_sqrt_apply, inner_self_eq_norm_sq]
+
+/-- A positive operator `C` and its square root `C^{1/2} = cfc Real.sqrt C` have the same kernel. -/
+theorem IsPositive.ker_cfc_sqrt {C : E →L[𝕜] E} (hC : C.IsPositive) :
+    (cfc Real.sqrt C).ker = C.ker := by
+  rw [← ker_adjoint_comp_self, hC.adjoint_comp_cfc_sqrt]
 
 end RCLike
 

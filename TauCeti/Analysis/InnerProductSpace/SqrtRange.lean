@@ -27,8 +27,10 @@ contains `y` exactly when `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some `K` and e
 
 ## Main results
 
-* `ContinuousLinearMap.sqrtRange_le_orthogonal_ker`: the range of `C^{1/2}` is orthogonal to its
-  kernel.
+* `ContinuousLinearMap.topologicalClosure_sqrtRange`: the closure of the range of `C^{1/2}` is the
+  orthogonal complement of its kernel.
+* `ContinuousLinearMap.IsPositive.range_le_sqrtRange`: the range of `C^{1/2}` contains the range of
+  `C`.
 * `ContinuousLinearMap.IsPositive.mem_sqrtRange_iff_exists_sq_norm_inner_le`: membership in
   `sqrtRange C` as a bound by the quadratic form of `C`.
 * `ContinuousLinearMap.IsPositive.sqrtRange_le_sqrtRange_iff`: inclusion of two such ranges as a
@@ -71,11 +73,16 @@ theorem cfc_sqrt_apply_mem_sqrtRange (C : E →L[𝕜] E) (x : E) :
     cfc Real.sqrt C x ∈ C.sqrtRange :=
   mem_sqrtRange_iff.2 ⟨x, rfl⟩
 
-/-- The range of `C^{1/2}` is orthogonal to its kernel, since `C^{1/2}` is self-adjoint. -/
-theorem sqrtRange_le_orthogonal_ker (C : E →L[𝕜] E) :
-    C.sqrtRange ≤ (cfc Real.sqrt C).kerᗮ := by
+/-- The closure of the range of `C^{1/2}` is the orthogonal complement of its kernel, since
+`C^{1/2}` is self-adjoint. -/
+theorem topologicalClosure_sqrtRange (C : E →L[𝕜] E) :
+    C.sqrtRange.topologicalClosure = (cfc Real.sqrt C).kerᗮ := by
   rw [sqrtRange_def, orthogonal_ker, IsSelfAdjoint.cfc.adjoint_eq]
-  exact Submodule.le_topologicalClosure _
+
+/-- The range of `C^{1/2}` is orthogonal to its kernel. -/
+theorem sqrtRange_le_orthogonal_ker (C : E →L[𝕜] E) :
+    C.sqrtRange ≤ (cfc Real.sqrt C).kerᗮ :=
+  C.sqrtRange.le_topologicalClosure.trans_eq C.topologicalClosure_sqrtRange
 
 /-- The square root of the operator `0` has range `0`. -/
 @[simp]
@@ -86,6 +93,17 @@ theorem sqrtRange_zero : (0 : E →L[𝕜] E).sqrtRange = ⊥ := by
 namespace IsPositive
 
 variable {C C₁ C₂ : E →L[𝕜] E}
+
+/-- The values of a positive operator `C = C^{1/2} C^{1/2}` lie in the range of `C^{1/2}`. -/
+theorem apply_mem_sqrtRange (hC : C.IsPositive) (x : E) : C x ∈ C.sqrtRange := by
+  have h := DFunLike.congr_fun hC.adjoint_comp_cfc_sqrt x
+  rw [IsSelfAdjoint.cfc.adjoint_eq] at h
+  exact mem_sqrtRange_iff.2 ⟨_, h⟩
+
+/-- The range of a positive operator `C` is contained in the range of `C^{1/2}`. -/
+theorem range_le_sqrtRange (hC : C.IsPositive) : C.range ≤ C.sqrtRange := by
+  rintro _ ⟨x, rfl⟩
+  exact hC.apply_mem_sqrtRange x
 
 /-- For a positive operator `C`, a vector `y` lies in the range of `C^{1/2}` exactly when the
 functional `⟪y, ·⟫` is bounded by the quadratic form of `C`: `|⟪y, x⟫|² ≤ K ⟪C x, x⟫` for some

@@ -66,11 +66,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 
 /-! ### Affinities of marginals -/
 
-/-- The covariance form of a Gaussian measure is the form of its centered covariance operator. -/
-private theorem covarianceBilin_eq (μ : Measure H) [IsGaussian μ] (x y : H) :
-    covarianceBilin μ x y = ⟪centeredCovariance μ id x, y⟫ := by
-  rw [inner_centeredCovariance_eq_covarianceBilin μ aemeasurable_id, Measure.map_id]
-
 /-- The affinity of two Gaussian measures is at most the product of the affinities of their
 marginals along finitely many vectors that are orthogonal for both covariances. -/
 private theorem hellingerAffinity_le_prod (μ ν : Measure H) [IsGaussian μ] [IsGaussian ν]
@@ -109,8 +104,9 @@ theorem sqrtRange_le_sqrtRange_of_not_mutuallySingular (h : ¬ μ ⟂ₘ ν) :
   have := variance_le_mul_of_le_hellingerAffinity_gaussianReal (hellingerAffinity_pos_iff.2 h)
     (hellingerAffinity_le_marginal x)
   rwa [Real.coe_toNNReal _ (covarianceBilin_self_nonneg x),
-    Real.coe_toNNReal _ (covarianceBilin_self_nonneg x), covarianceBilin_eq,
-    covarianceBilin_eq] at this
+    Real.coe_toNNReal _ (covarianceBilin_self_nonneg x),
+    ← inner_centeredCovariance_id_eq_covarianceBilin,
+    ← inner_centeredCovariance_id_eq_covarianceBilin] at this
 
 /-- If two Gaussian measures are not mutually singular, the difference of their means lies in the
 range of the square root of the covariance. -/
@@ -127,8 +123,9 @@ theorem integral_sub_integral_mem_sqrtRange_of_not_mutuallySingular (h : ¬ μ �
   have h2 := variance_le_mul_of_le_hellingerAffinity_gaussianReal hα
     ((hellingerAffinity_comm _ _).trans_ge hx)
   rw [Real.coe_toNNReal _ (covarianceBilin_self_nonneg x),
-    Real.coe_toNNReal _ (covarianceBilin_self_nonneg x), covarianceBilin_eq,
-    covarianceBilin_eq] at h1 h2
+    Real.coe_toNNReal _ (covarianceBilin_self_nonneg x),
+    ← inner_centeredCovariance_id_eq_covarianceBilin,
+    ← inner_centeredCovariance_id_eq_covarianceBilin] at h1 h2
   rw [← inner_sub_right, real_inner_comm] at h1
   rw [Real.norm_eq_abs, sq_abs, RCLike.re_to_real]
   refine h1.trans ?_
@@ -165,9 +162,11 @@ private theorem sum_sq_norm_inner_le {μ ν : Measure H} [IsGaussian μ] [IsGaus
   set T := S ∘L adjoint S - R₁.kerᗮ.starProjection
   choose a ha using show ∀ k, ∃ x, R₁ x = u k from fun k ↦ mem_sqrtRange_iff.1 (huR k)
   have hμ (k l : Fin n) : covarianceBilin μ (a k) (a l) = ⟪u k, u l⟫ := by
-    rw [covarianceBilin_eq, ← hC₁.inner_cfc_sqrt_apply_cfc_sqrt_apply, ha, ha]
+    rw [← inner_centeredCovariance_id_eq_covarianceBilin,
+      ← hC₁.inner_cfc_sqrt_apply_cfc_sqrt_apply, ha, ha]
   have hν (k l : Fin n) : covarianceBilin ν (a k) (a l) = ⟪u k, u l⟫ + ⟪T (u k), u l⟫ := by
-    rw [covarianceBilin_eq, ← hC₂.inner_cfc_sqrt_apply_cfc_sqrt_apply]
+    rw [← inner_centeredCovariance_id_eq_covarianceBilin,
+      ← hC₂.inner_cfc_sqrt_apply_cfc_sqrt_apply]
     simpa only [hR₁, hR₂, ha] using inner_adjoint_apply_adjoint_apply_of_eq_comp hS (a k) (a l)
   have hprod := hellingerAffinity_le_prod μ ν (h := a)
     (fun k l hkl ↦ (hμ k l).trans (hu.2 hkl))
@@ -223,23 +222,17 @@ theorem hilbertSchmidtEnergy_ne_top_of_not_mutuallySingular {μ ν : Measure H} 
   have he (i : s) : C (e i) = lam i • e i := by
     rw [hes]
     exact Module.End.mem_eigenspace_iff.1 (he i).1
-  have hRR (x : H) : R (R x) = C x := by
-    have hR : adjoint R = R := IsSelfAdjoint.cfc.adjoint_eq
-    have := DFunLike.congr_fun hC.adjoint_comp_cfc_sqrt x
-    rwa [hR] at this
-  have hrange (i : s) (hi : lam i ≠ 0) : e i ∈ C.sqrtRange :=
-    mem_sqrtRange_iff.2 ⟨R ((lam i)⁻¹ • e i), by
-      rw [hRR, map_smul, he, smul_smul, inv_mul_cancel₀ hi, one_smul]⟩
+  have hrange (i : s) (hi : lam i ≠ 0) : e i ∈ C.sqrtRange := by
+    rw [← inv_smul_smul₀ hi (e i), ← he]
+    exact C.sqrtRange.smul_mem _ (hC.apply_mem_sqrtRange _)
   have hker (i : s) (hi : lam i = 0) : T (e i) = 0 := by
-    have hRe : R (e i) = 0 := by
-      have := hC.sq_norm_cfc_sqrt_apply (e i)
-      rw [he, hi, zero_smul, inner_zero_left, map_zero] at this
-      exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
+    have hRe : e i ∈ R.ker := by
+      rw [hC.ker_cfc_sqrt, LinearMap.mem_ker, coe_coe, he, hi, zero_smul]
     have hSe : adjoint S (e i) = 0 := ext_inner_right ℝ fun y ↦ by
       rw [adjoint_inner_left, inner_zero_left]
       exact Submodule.inner_right_of_mem_orthogonal (K := R.ker) hRe (hSker y)
     rw [sub_apply, comp_apply, hSe, map_zero, zero_sub, neg_eq_zero]
-    exact Submodule.starProjection_orthogonal_apply_eq_zero (LinearMap.mem_ker.2 hRe)
+    exact Submodule.starProjection_orthogonal_apply_eq_zero hRe
   rw [T.hilbertSchmidtEnergy_indep b e]
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top <|
     hT.hilbertSchmidtEnergy_le_of_forall_sum_sq_norm_inner_le hK e fun i ↦
