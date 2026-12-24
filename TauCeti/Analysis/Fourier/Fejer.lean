@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Order.Ring.Cast
 public import TauCeti.Analysis.Fourier.Monomial
-public import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -15,9 +13,11 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.Ring.Cast
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SineRatio
+import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 
 /-!
 # Fejér kernels and positive Fourier approximation on the circle
