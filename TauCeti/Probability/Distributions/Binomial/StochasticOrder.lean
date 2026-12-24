@@ -23,7 +23,8 @@ are included.
 
 The success-probability comparison uses the same independent uniform trials at both
 thresholds. The trial-count comparison adds independent Bernoulli trials, using the native
-binomial convolution identity. The resulting joint comparison allows both parameters to vary.
+binomial convolution identity; in the same way, adding trials increases the integral of every
+monotone function. The resulting joint comparison allows both parameters to vary.
 
 `TauCeti.likelihoodRatioLE_map_cast_binomial` gives the stronger likelihood ratio comparison
 when both parameters increase.
@@ -85,6 +86,17 @@ theorem cdf_map_cast_binomial_le_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I
     hasLaw_map (by fun_prop)
   apply ((hcast n).comp hfst).cdf_le_of_ae_le ((hcast (n + k)).comp hsum) _ x
   exact ae_of_all _ fun z ↦ Nat.cast_le.mpr (Nat.le_add_right z.1 z.2)
+
+/-- Adding trials increases the integral of a monotone function against a binomial law while
+keeping the success probability fixed. -/
+theorem lintegral_binomial_le_of_le_trials {n m : ℕ} (hnm : n ≤ m) (p : I)
+    {f : ℕ → ENNReal} (hf : Monotone f) :
+    ∫⁻ k, f k ∂Bin(n, p) ≤ ∫⁻ k, f k ∂Bin(m, p) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+  rw [← binomial_conv_binomial n k p, Measure.lintegral_conv .of_discrete]
+  refine lintegral_mono fun x ↦ ?_
+  calc f x = ∫⁻ _, f x ∂Bin(k, p) := by simp
+    _ ≤ ∫⁻ y, f (x + y) ∂Bin(k, p) := lintegral_mono fun y ↦ hf (Nat.le_add_right x y)
 
 /-- Increasing both binomial parameters decreases the cdf, including the zero-trial and
 deterministic-probability boundaries. -/
