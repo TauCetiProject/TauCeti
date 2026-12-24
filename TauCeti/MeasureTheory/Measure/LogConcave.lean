@@ -135,6 +135,14 @@ theorem HasLogConcaveDensity.conv (hμ : μ.HasLogConcaveDensity ρ)
     hfc.lconvolution hgc hf hg (fun _ ha hb ↦ hasPrekopaLeindler_of_isAddHaarMeasure ρ ha hb),
     conv_withDensity_eq_lconvolution hf hg⟩
 
+/-- A measure with a log-concave Haar density has the Prékopa–Leindler property at every
+weight in `[0, 1]`. This makes the consequences of Prékopa–Leindler, such as Borell's lemma,
+available for log-concave measures. -/
+theorem HasLogConcaveDensity.hasPrekopaLeindler (hμ : μ.HasLogConcaveDensity ρ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) : μ.HasPrekopaLeindler θ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  exact (hasPrekopaLeindler_of_isAddHaarMeasure ρ hθ₀ hθ₁).withDensity hθ₀ hθ₁ hf hfc
+
 /-- A linear equivalence sends a measure with a log-concave Haar density to a measure
 with a log-concave density relative to any Haar measure on the target. -/
 theorem HasLogConcaveDensity.map_linearEquiv (hμ : μ.HasLogConcaveDensity ρ)
