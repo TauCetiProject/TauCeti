@@ -51,6 +51,8 @@ exactly when `K → Kʰ` is an isomorphism.
 * `ValuationSubring.isAlgebraic_henselizationField`: `Kʰ` is algebraic over `K`.
 * `ValuationSubring.henselizationLift`, `ValuationSubring.existsUnique_henselizationLift`: the
   universal property of `Kʰ` among henselian valued fields.
+* `ValuationSubring.henselizationLiftAlgHom`: the same map for a `K`-algebra, as a `K`-algebra
+  map.
 * `ValuationSubring.henselizationMap`: the extension of valued fields `Kʰ → Lʰ` induced by an
   extension `(K, V) → (L, W)`, compatible with identities and composition.
 * `ValuationSubring.henselianLocalRing_iff_bijective_algebraMap`: `V` is henselian exactly when
@@ -305,6 +307,32 @@ theorem existsUnique_henselizationLift :
     comap_henselizationLift f hf⟩, fun g ⟨hg, hgW⟩ ↦ eq_henselizationLift f hf g hg hgW.ge⟩
 
 end Lift
+
+section LiftAlgHom
+
+variable {V} {M : Type*} [Field M] [Algebra K M] {W : ValuationSubring M} [HenselianLocalRing W]
+  (hf : W.comap (algebraMap K M) = V)
+
+/-- `ValuationSubring.henselizationLift` for the structure map of a `K`-algebra `M`, as a
+`K`-algebra map `Kʰ → M`. -/
+@[expose] noncomputable def henselizationLiftAlgHom : V.HenselizationField →ₐ[K] M :=
+  { henselizationLift (algebraMap K M) hf with
+    commutes' := henselizationLift_algebraMap _ hf }
+
+/-- The underlying ring map of `henselizationLiftAlgHom hf` is `henselizationLift`. -/
+@[simp]
+theorem toRingHom_henselizationLiftAlgHom :
+    (henselizationLiftAlgHom hf : V.HenselizationField →+* M) =
+      henselizationLift (algebraMap K M) hf :=
+  rfl
+
+/-- `henselizationLiftAlgHom hf` is `henselizationLift` pointwise. -/
+@[simp]
+theorem henselizationLiftAlgHom_apply (x : V.HenselizationField) :
+    henselizationLiftAlgHom hf x = henselizationLift (algebraMap K M) hf x :=
+  rfl
+
+end LiftAlgHom
 
 section Map
 

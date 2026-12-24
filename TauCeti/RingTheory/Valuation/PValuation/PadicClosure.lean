@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Valuation.PValuation.PadicallyClosed
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RingTheory.Valuation.PValuation.Henselization
 import TauCeti.RingTheory.Valuation.PValuation.SameRank
-import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 
 /-!
 # Existence and uniqueness of p-adic closures
@@ -43,8 +42,10 @@ applied over `Kʰ` makes it an isomorphism. So every p-adic closure is `Kʰ`, by
 isomorphism.
 
 If the value group of `V` is not a `ℤ`-group, some `y ∈ K` has image in the coarse value group,
-that of `V[1/p]`, which is not an `ℓ`-th power, for a prime `ℓ`. Then neither is the image of
-`π y`, for `π` an element with the largest value below `1`, as `π` is a unit of `V[1/p]`.
+that of `V[1/p]`, which is not an `ℓ`-th power, for a prime `ℓ`
+(`TauCeti.IsPValuation.exists_prime_forall_valuation_away_pow_ne`). Then neither is the image of
+`π y`, for `π` an element with the largest value below `1`, as `π` is a unit of `V[1/p]`
+(`TauCeti.IsPValuation.valuation_away_eq_one`).
 Adjoining an `ℓ`-th root of either keeps the p-rank
 (`TauCeti.IsPValuation.of_comap_eq_of_pow_eq`), so there are p-adic closures `M₁` containing an
 `ℓ`-th root of `y` and `M₂` containing one of `π y`. A `K`-algebra map `M₁ → M₂` would put an
@@ -59,12 +60,15 @@ stays the largest value below `1` in an extension of the same p-rank
   with a p-valuation prolonging `V` that is p-adically closed of p-rank `d`.
 * `TauCeti.IsPValuation.isPadicallyClosed_henselization`: if the value group of `V` is a
   `ℤ`-group, the henselization `Vʰ` is p-adically closed of p-rank `d`.
-* `TauCeti.IsPValuation.bijective_henselizationLift`,
+* `TauCeti.IsPValuation.henselizationLift_bijective`,
   `TauCeti.IsPValuation.existsUnique_algEquiv_henselization`: if the value group of `V` is a
   `ℤ`-group, every henselian algebraic extension of `(K, V)` of the same p-rank, in particular
   every p-adic closure, is `(Kʰ, Vʰ)`, by a unique isomorphism of valued fields over `K`.
 * `TauCeti.IsPValuation.exists_algEquiv_comap_eq_of_isPresburgerGroup`: then any two of them are
   isomorphic as valued fields over `K`.
+* `TauCeti.IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq`: for a prime `ℓ` and `x ∈ K`
+  whose image in the coarse value group is not an `ℓ`-th power, some p-adic closure of `(K, V)`
+  inside `Ω` contains any given `ℓ`-th root of `x`.
 * `TauCeti.IsPValuation.exists_isPadicallyClosed_isEmpty_algHom`: if the value group of `V` is not
   a `ℤ`-group, there are two p-adic closures of `(K, V)` with no `K`-algebra map between them.
 * `TauCeti.IsPValuation.isPresburgerGroup_iff_forall_exists_algEquiv_comap_eq`: **uniqueness of
@@ -309,7 +313,7 @@ variable {M : Type*} [Field M] [Algebra K M] [Algebra.IsAlgebraic K M] {W : Valu
 /-- Let `V` be a p-valuation of p-rank `d` whose value group is a `ℤ`-group. Then for a henselian
 algebraic extension `(M, W)` of `(K, V)` of the same p-rank, the extension `Kʰ → M` of valued
 fields given by the universal property of the henselization is an isomorphism. -/
-theorem IsPValuation.bijective_henselizationLift (hV : IsPValuation p d V)
+theorem IsPValuation.henselizationLift_bijective (hV : IsPValuation p d V)
     (hΓ : IsPresburgerGroup V.ValueGroupˣ) [HenselianLocalRing W] (hW : IsPValuation p d W)
     (hWV : W.comap (algebraMap K M) = V) :
     Function.Bijective (ValuationSubring.henselizationLift (algebraMap K M) hWV) := by
@@ -332,10 +336,8 @@ theorem IsPValuation.existsUnique_algEquiv_henselization (hV : IsPValuation p d 
     (hWV : W.comap (algebraMap K M) = V) :
     ∃! e : V.HenselizationField ≃ₐ[K] M,
       W.comap (e : V.HenselizationField →+* M) = V.henselization := by
-  let f : V.HenselizationField →ₐ[K] M :=
-    { ValuationSubring.henselizationLift (algebraMap K M) hWV with
-      commutes' := ValuationSubring.henselizationLift_algebraMap _ hWV }
-  refine ⟨AlgEquiv.ofBijective f (hV.bijective_henselizationLift hΓ hW hWV),
+  refine ⟨AlgEquiv.ofBijective (ValuationSubring.henselizationLiftAlgHom hWV)
+    (hV.henselizationLift_bijective hΓ hW hWV),
     ValuationSubring.comap_henselizationLift _ hWV, fun e he ↦ AlgEquiv.ext fun x ↦ ?_⟩
   exact DFunLike.congr_fun (ValuationSubring.eq_henselizationLift _ hWV (e : _ →+* M)
     (RingHom.ext e.commutes) he.ge) x
@@ -353,10 +355,8 @@ theorem IsPValuation.exists_algEquiv_comap_eq_of_isPresburgerGroup (hV : IsPValu
   obtain ⟨e, he, -⟩ := hV.existsUnique_algEquiv_henselization hΓ hW hWV
   obtain ⟨e', he', -⟩ := hV.existsUnique_algEquiv_henselization hΓ hW' hW'V
   refine ⟨e.symm.trans e', ?_⟩
-  have h : (e.symm.trans e' : M →+* M') = (e' : V.HenselizationField →+* M').comp
-      (e.symm : M →+* V.HenselizationField) :=
-    RingHom.ext fun _ ↦ rfl
-  rw [h, ← ValuationSubring.comap_comap, he', ← he, ValuationSubring.comap_comap]
+  rw [AlgEquiv.toRingHom_trans, ← ValuationSubring.comap_comap, he', ← he,
+    ValuationSubring.comap_comap]
   convert W.comap_id
   exact RingHom.ext e.apply_symm_apply
 
@@ -371,7 +371,7 @@ open Module Polynomial
 /-- Let `ℓ` be a prime, `x ∈ K` an element whose image in the coarse value group of `V` is not an
 `ℓ`-th power, and `β ∈ Ω` an `ℓ`-th root of `x`. Then some p-adic closure of `(K, V)` inside `Ω`
 contains `β`: the field `K(β)` carries a p-valuation of the same p-rank prolonging `V`. -/
-private theorem IsPValuation.exists_isPadicallyClosed_mem (hV : IsPValuation p d V)
+theorem IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq (hV : IsPValuation p d V)
     [IsAlgClosed Ω] {ℓ : ℕ} (hℓ : ℓ.Prime) {x : K}
     (hx : ∀ c : K, (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation x) {β : Ω}
     (hβ : β ^ ℓ = algebraMap K Ω x) :
@@ -400,50 +400,6 @@ private theorem IsPValuation.exists_isPadicallyClosed_mem (hV : IsPValuation p d
       = (W.comap (algebraMap K⟮β⟯ M)).comap (algebraMap K K⟮β⟯) := rfl
     _ = V := by rw [hWM, hWF]
 
-/-- If the value group of `V` is not a `ℤ`-group, some element of `K` has image in the coarse
-value group of `V` that is not an `ℓ`-th power, for some prime `ℓ`. -/
-private theorem IsPValuation.exists_prime_forall_valuation_away_pow_ne (hV : IsPValuation p d V)
-    (hΓ : ¬ IsPresburgerGroup V.ValueGroupˣ) :
-    ∃ ℓ : ℕ, ℓ.Prime ∧ ∃ y : K, ∀ c : K, (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation y := by
-  by_contra! h
-  refine hΓ (hV.isPresburgerGroup_iff_forall_surjective_pow.mpr fun n hn ↦ ?_)
-  induction n using Nat.recOnMul with
-  | zero => exact absurd rfl hn
-  | one => exact fun γ ↦ ⟨γ, pow_one γ⟩
-  | mul a b ha hb =>
-    obtain ⟨ha0, hb0⟩ := mul_ne_zero_iff.mp hn
-    simpa [Function.comp_def, pow_mul] using (hb hb0).comp (ha ha0)
-  | prime ℓ hℓ =>
-    intro γ
-    obtain ⟨y, hy⟩ := (V.away p).valuation_surjective γ
-    obtain ⟨c, hc⟩ := h ℓ hℓ y
-    obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
-    exact ⟨u, hu.symm⟩
-
-/-- A p-valuation has a nonzero element `π` whose value is the largest value below `1`, and every
-such element is a unit of the coarse valuation ring `V[1/p]`. -/
-private theorem IsPValuation.exists_valuation_away_eq_one (hV : IsPValuation p d V) :
-    ∃ π : K, π ≠ 0 ∧ V.valuation π < 1 ∧
-      (∀ a : K, V.valuation a < 1 → V.valuation a ≤ V.valuation π) ∧
-      (V.away p).valuation π = 1 := by
-  have hV' : IsPValuation p d V.valuation.valuationSubring := by
-    rwa [ValuationSubring.valuationSubring_valuation]
-  obtain ⟨π, hπp, hπ⟩ := hV'.exists_prime_span_eq_maximalIdeal
-  have hπ0 : (π : K) ≠ 0 := by exact_mod_cast hπp.ne_zero
-  have hπ1 : V.valuation π < 1 := V.valuation.map_lt_one_of_maximalIdeal_eq_span hπ.symm
-  refine ⟨π, hπ0, hπ1, fun a ha ↦ V.valuation.map_le_of_maximalIdeal_eq_span hπ.symm ha, ?_⟩
-  -- `p = a π` with `a ∈ V`, so `π⁻¹ = a / p` lies in `V[1/p]`.
-  obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp (hπ ▸ hV'.natCast_mem_maximalIdeal)
-  have hπV : (π : K) ∈ V := (V.valuation_le_one_iff _).mp hπ1.le
-  have hπinv : (π : K)⁻¹ ∈ V.away p := V.mem_away_iff.mpr ⟨1, by
-    have ha' : (a : K) * π = p := by exact_mod_cast congrArg Subtype.val ha
-    have haV : (a : K) ∈ V := (V.valuation_le_one_iff _).mp a.property
-    simpa [← ha', mul_inv_cancel_right₀ hπ0] using haV⟩
-  refine le_antisymm (((V.away p).valuation_le_one_iff _).mpr (V.le_away _ hπV)) ?_
-  have h := ((V.away p).valuation_le_one_iff _).mpr hπinv
-  rw [map_inv₀] at h
-  exact (inv_le_one₀ ((Valuation.pos_iff _).mpr hπ0)).mp h
-
 /-- **Non-isomorphic p-adic closures** (Prestel–Roquette, Theorem 3.2). Let `V` be a p-valuation of
 p-rank `d` whose value group is not a `ℤ`-group, and `Ω` an algebraically closed field containing
 `K`. Then `(K, V)` has two p-adic closures `M₁` and `M₂` inside `Ω` with no `K`-algebra map
@@ -459,15 +415,16 @@ theorem IsPValuation.exists_isPadicallyClosed_isEmpty_algHom (hV : IsPValuation 
   -- `ℓ`, and so has `π y`, since `π` is a unit of `V[1/p]`.
   obtain ⟨ℓ, hℓ, y, hy⟩ := hV.exists_prime_forall_valuation_away_pow_ne hΓ
   have hy0 : y ≠ 0 := fun h ↦ hy 0 (by simp [h, hℓ.ne_zero])
-  obtain ⟨π, hπ0, hπ1, hπmax, hπaway⟩ := hV.exists_valuation_away_eq_one
+  obtain ⟨π, hπ0, hπ1, hπmax⟩ := hV.exists_valuation_lt_one_forall_le
+  have hπaway := hV.valuation_away_eq_one hπ1.le hπmax
   have hπy (c : K) : (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation (π * y) := by
     rw [map_mul, hπaway, one_mul]
     exact hy c
   -- `M₁` contains an `ℓ`-th root `β₁` of `y`, and `M₂` one `β₂` of `π y`.
   obtain ⟨β₁, hβ₁⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω y) hℓ.pos
   obtain ⟨β₂, hβ₂⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω (π * y)) hℓ.pos
-  obtain ⟨M₁, W₁, h₁alg, h₁V, h₁, hβ₁M⟩ := hV.exists_isPadicallyClosed_mem hℓ hy hβ₁
-  obtain ⟨M₂, W₂, h₂alg, h₂V, h₂, hβ₂M⟩ := hV.exists_isPadicallyClosed_mem hℓ hπy hβ₂
+  obtain ⟨M₁, W₁, h₁alg, h₁V, h₁, hβ₁M⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ hy hβ₁
+  obtain ⟨M₂, W₂, h₂alg, h₂V, h₂, hβ₂M⟩ := hV.exists_isPadicallyClosed_mem_of_pow_eq hℓ hπy hβ₂
   refine ⟨M₁, M₂, W₁, W₂, h₁alg, h₁V, h₁, h₂alg, h₂V, h₂, ⟨fun φ ↦ ?_⟩⟩
   -- Then `z = β₂ / φ β₁ ∈ M₂` is an `ℓ`-th root of `π`.
   have hφβ₁ : φ ⟨β₁, hβ₁M⟩ ^ ℓ = algebraMap K M₂ y := by
