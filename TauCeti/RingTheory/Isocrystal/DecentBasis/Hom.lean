@@ -21,9 +21,9 @@ The result uses decent bases of the two spaces, with their periods replaced by a
 multiple. The elementary maps between these bases form a decent basis of the internal Hom.
 No classification theorem or valuation hypothesis is needed for this computation.
 
-For the dual `V →ₗ[L] L`, with Frobenius `ℓ ↦ σ ∘ ℓ ∘ Φ⁻¹`, the slopes are the negatives of the
-slopes of `Φ` (`LinearMap.HasNewtonSlopes.dual`). Here one decent basis is enough, so `σ` need not
-fix `π`.
+For the dual `V →ₗ[L] L` of a finite-dimensional `V`, with Frobenius `ℓ ↦ σ ∘ ℓ ∘ Φ⁻¹`, the slopes
+are the negatives of the slopes of `Φ` (`LinearMap.HasNewtonSlopes.dual`). Here one decent basis is
+enough, so `σ` need not fix `π`.
 
 ## References
 
@@ -65,9 +65,9 @@ theorem HasNewtonSlopes.hom {ι κ : Type*} [Finite ι] [Finite κ] {π : L}
     ring
   · exact iterate_basis_linearMap hπ hH e f (he q) (by simpa [Nat.mul_comm q r] using hf r) p
 
-/-- **Newton slopes of a dual.** Let `π ≠ 0`. If `Φ` has slopes `s`, then any semilinear map `H`
-on the dual with `H ℓ (Φ x) = σ (ℓ x)` has slopes `-s i`. For bijective `Φ` this is the usual
-Frobenius `ℓ ↦ σ ∘ ℓ ∘ Φ⁻¹`. -/
+/-- **Newton slopes of a dual.** Let `π ≠ 0`. If `Φ` has finitely many slopes `s`, then any
+semilinear map `H` on the dual with `H ℓ (Φ x) = σ (ℓ x)` has slopes `-s i`. For bijective `Φ` this
+is the usual Frobenius `ℓ ↦ σ ∘ ℓ ∘ Φ⁻¹`. -/
 theorem HasNewtonSlopes.dual {ι : Type*} [Finite ι] {π : L} {s : ι → ℚ}
     {H : Dual L V →ₛₗ[σ] Dual L V} (hs : Φ.HasNewtonSlopes π s) (hπ : π ≠ 0)
     (hH : ∀ ℓ x, H ℓ (Φ x) = σ (ℓ x)) : H.HasNewtonSlopes π (fun i => -s i) := by

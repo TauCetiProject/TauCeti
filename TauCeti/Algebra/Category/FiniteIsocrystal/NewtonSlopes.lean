@@ -17,9 +17,11 @@ This file computes the Newton slopes of a tensor product and of a dual of finite
 the slopes of the parts. If `D` has slopes `s i` and `D'` has slopes `t j`, then `D ⊗ D'` has the
 slopes `s i + t j` and the dual of `D` has the slopes `-s i`, with multiplicity.
 
-The hypothesis is that the slopes exist, that is, that `D` and `D'` have decent bases. By the
-Dieudonné–Manin classification this holds for every isocrystal over the completion of the maximal
-unramified extension of a local field. The classification is not used here.
+The slopes are taken with respect to an element `π ≠ 0` of `L`, and the hypothesis is that they
+exist, that is, that `D` and `D'` have decent bases. The tensor formula also requires `σ π = π`; the
+dual formula does not. By the Dieudonné–Manin classification the slopes exist for every isocrystal
+over the completion of the maximal unramified extension of a local field. The classification is not
+used here.
 
 ## Main results
 

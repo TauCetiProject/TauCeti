@@ -38,9 +38,9 @@ structure is what lets the tensor automorphisms of `ω_r`, on the category gener
 isocrystals of the representations of a reductive group, form the crystalline group `H_cris,r`
 of Chen.
 
-If `Φ` and `Φ'` have Newton slopes `s i` and `t j`, then `Φ ⊗ Φ'` has the Newton slopes `s i + t j`,
-with multiplicity. The two decent bases can have different periods, which are replaced by a common
-multiple. No classification theorem or valuation is needed.
+Let `σ` fix `π ≠ 0`. If `Φ` and `Φ'` have Newton slopes `s i` and `t j`, then `Φ ⊗ Φ'` has the
+Newton slopes `s i + t j`, with multiplicity. The two decent bases can have different periods, which
+are replaced by a common multiple. No classification theorem or valuation is needed.
 
 ## Main definitions
 
@@ -66,7 +66,8 @@ multiple. No classification theorem or valuation is needed.
   object `(L, σ)` is the image of `K`; if moreover `K → L` is injective,
   `LinearMap.decentFiberUnitMap_bijective`: the unit comparison map `K → ω_r(L)` is an isomorphism.
 
-* `LinearMap.HasNewtonSlopes.tensorProduct`: the Newton slopes of `Φ ⊗ Φ'` are the pairwise sums.
+* `LinearMap.HasNewtonSlopes.tensorProduct`: if `σ` fixes `π ≠ 0`, the Newton slopes of `Φ ⊗ Φ'`
+  are the pairwise sums.
 
 ## References
 
