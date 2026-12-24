@@ -204,10 +204,8 @@ theorem prod_map_heckeLeftMul_apply_single_one {ω : List B} (hω : cs.IsReduced
   | nil => simp
   | cons i ω ih =>
     have hω' : cs.IsReduced ω := by simpa using hω.drop 1
-    have hi : ¬cs.IsLeftDescent (π ω) i := by
-      rw [cs.not_isLeftDescent_iff, ← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
     rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih hω',
-      heckeLeftMul_single_of_not_isLeftDescent hi, cs.wordProd_cons]
+      heckeLeftMul_single_of_not_isLeftDescent hω.not_isLeftDescent_wordProd, cs.wordProd_cons]
 
 /-- **The braid relations** for the left operators: the two braid words at `(i, i')` give the
 same operator. -/

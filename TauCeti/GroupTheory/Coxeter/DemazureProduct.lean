@@ -130,8 +130,7 @@ theorem demazureProd_eq_wordProd_of_isReduced {ω : List B} (hω : cs.IsReduced 
   | nil => simp
   | cons i ω ih =>
     have hω' : cs.IsReduced ω := by simpa using hω.drop 1
-    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := by
-      rw [ih hω', cs.not_isLeftDescent_iff, ← cs.wordProd_cons, hω.eq, hω'.eq, List.length_cons]
+    have h : ¬cs.IsLeftDescent (cs.demazureProd ω) i := ih hω' ▸ hω.not_isLeftDescent_wordProd
     rw [cs.demazureProd_cons_of_not_isLeftDescent h, ih hω', cs.wordProd_cons]
 
 /-- **The Demazure product is spelled by a reduced subword.** -/

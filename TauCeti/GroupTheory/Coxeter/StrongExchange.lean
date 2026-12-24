@@ -31,15 +31,18 @@ two lists agree.
 The **exchange condition** (the case of a simple reflection) and the **deletion condition** (a word
 that is not reduced can be shortened by deleting two of its letters) follow.
 
-Two elementary facts about reduced words are recorded first, both read off the length equation that
-reducedness is: a reduced word repeats no letter adjacently, and prefixing a reduced word for
-`s_i * w` by a left descent `i` of `w` gives a reduced word for `w`.
+Some elementary facts about reduced words are recorded first, all read off the length equation that
+reducedness is: a reduced word repeats no letter adjacently; its first letter is a left descent of
+the element it spells, but not of the element that the rest of the word spells; and prefixing a
+reduced word for `s_i * w` by a left descent `i` of `w` gives a reduced word for `w`.
 
 ## Main results
 
 * `CoxeterSystem.IsReduced.isChain_ne`: **a reduced word has no two adjacent equal letters.**
 * `CoxeterSystem.IsReduced.isLeftDescent_wordProd_cons`: the first letter of a reduced word is a
   left descent of the element it spells.
+* `CoxeterSystem.IsReduced.not_isLeftDescent_wordProd`: it is not a left descent of the element that
+  the rest of the word spells.
 * `CoxeterSystem.isReduced_cons_of_isLeftDescent`: a left descent `i` of `w` turns a reduced word
   for `s_i * w` into a reduced word for `w`.
 * `CoxeterSystem.isReduced_cons_of_not_isLeftDescent`: if `i` is not a left descent of `w`, then
@@ -124,6 +127,13 @@ theorem IsReduced.isLeftDescent_wordProd_cons {a : B} {ω : List B} (hω : cs.Is
   have hω' : cs.IsReduced ω := by simpa using hω.drop 1
   rw [cs.isLeftDescent_iff, cs.wordProd_cons, cs.simple_mul_simple_cancel_left, hω'.eq,
     ← cs.wordProd_cons, hω.eq, List.length_cons]
+
+/-- The first letter of a reduced word is not a left descent of the element that the rest of the
+word spells. -/
+theorem IsReduced.not_isLeftDescent_wordProd {a : B} {ω : List B} (hω : cs.IsReduced (a :: ω)) :
+    ¬cs.IsLeftDescent (π ω) a := by
+  simpa [cs.wordProd_cons] using
+    cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hω.isLeftDescent_wordProd_cons
 
 end Reduced
 

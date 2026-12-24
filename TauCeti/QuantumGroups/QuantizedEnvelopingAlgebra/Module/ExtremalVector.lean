@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
@@ -98,14 +99,6 @@ theorem IsIntegrable.weightSpace_weightAction_ne_bot_iff (hM : IsIntegrable D q 
 
 /-! ### Extremal vectors -/
 
-/-- If the word `i ω` is reduced, then `sᵢ w > w` for the product `w` of `ω`. -/
-private theorem not_isLeftDescent_wordProd_of_isReduced_cons {i : ι} {ω : List ι}
-    (hω : D.weylCoxeterSystem.IsReduced (i :: ω)) :
-    ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i := by
-  have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
-  rw [D.weylCoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons, hω.eq, hω'.eq,
-    List.length_cons]
-
 section Extremal
 
 variable (hM : IsIntegrable D q M) (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -179,7 +172,7 @@ private theorem IsIntegrable.extremalMonomial_aux {ω : List ι}
   | cons i ω ih =>
     have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
     obtain ⟨hy, hy0⟩ := ih hω'
-    have hd := not_isLeftDescent_wordProd_of_isReduced_cons hω
+    have hd := hω.not_isLeftDescent_wordProd
     have he := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hd hy
     rw [extremalMonomial_cons, mul_smul, CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
       D.weightAction_weylCoxeterSystem_simple]
@@ -242,7 +235,7 @@ theorem IsIntegrable.weightSpace_weightAction_eq_span (hspan : weightSpace D q M
   | nil => simp [hspan]
   | cons i ω ih =>
     have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
-    have hd := not_isLeftDescent_wordProd_of_isReduced_cons hω
+    have hd := hω.not_isLeftDescent_wordProd
     intro y hy
     rw [CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
       D.weightAction_weylCoxeterSystem_simple] at hy
