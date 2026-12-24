@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
+import Mathlib.Analysis.Calculus.Darboux
 
 /-!
 # Injectivity from a half-plane constraint on the derivative
@@ -20,8 +20,8 @@ between two points, the real part of the rotated difference quotient is strictly
 The criterion is commonly called the Noshiro--Warschawski criterion. Here the derivative
 condition itself implies differentiability, so the domain need not be open.
 
-For a real function on an order-connected set, a nowhere vanishing derivative already gives
-injectivity, by Rolle's theorem.
+For a real function continuous on an interval, a derivative that never vanishes in its
+interior already gives injectivity, by Darboux's theorem and the mean value theorem.
 -/
 
 public section
@@ -57,18 +57,21 @@ theorem Convex.injOn_of_re_mul_deriv_pos {U : Set 𝕜} (hU : Convex ℝ U) {f :
       (fun t ht => hf (p t) (hp t (interior_subset ht)))
   exact (hmono (by simp) (by simp) zero_lt_one).ne (by simp [g, p, hxy])
 
+/-- A continuous real function on an interval is injective if its derivative never vanishes
+in the interior. No derivative at either endpoint is required. -/
+theorem Convex.injOn_of_hasDerivWithinAt_ne_zero {s : Set ℝ} (hs : Convex ℝ s) {f f' : ℝ → ℝ}
+    (hf : ContinuousOn f s) (hd : ∀ x ∈ interior s, HasDerivWithinAt f (f' x) (interior s) x)
+    (hne : ∀ x ∈ interior s, f' x ≠ 0) : InjOn f s := by
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hs.interior hd hne with hn | hp
+  · exact (strictAntiOn_of_hasDerivWithinAt_neg hs hf hd hn).injOn
+  · exact (strictMonoOn_of_hasDerivWithinAt_pos hs hf hd hp).injOn
+
 /-- A real function whose derivative vanishes nowhere on an order-connected set is injective on
 that set. -/
 theorem Set.OrdConnected.injOn_of_deriv_ne_zero {s : Set ℝ} (hs : s.OrdConnected) {f : ℝ → ℝ}
     (hf : ∀ x ∈ s, deriv f x ≠ 0) : InjOn f s := by
-  have hne {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) (hxy : x < y) : f x ≠ f y := by
-    intro heq
-    have hsub : Icc x y ⊆ s := hs.out hx hy
-    obtain ⟨t, ht, ht0⟩ := exists_deriv_eq_zero hxy (fun z hz =>
-      (differentiableAt_of_deriv_ne_zero (hf z (hsub hz))).continuousAt.continuousWithinAt) heq
-    exact hf t (hsub (Ioo_subset_Icc_self ht)) ht0
-  intro x hx y hy hxy
-  rcases lt_trichotomy x y with h | h | h
-  · exact (hne hx hy h hxy).elim
-  · exact h
-  · exact (hne hy hx h hxy.symm).elim
+  have hd (x : ℝ) (hx : x ∈ s) := differentiableAt_of_deriv_ne_zero (hf x hx)
+  exact hs.convex.injOn_of_hasDerivWithinAt_ne_zero
+    (fun x hx ↦ (hd x hx).continuousAt.continuousWithinAt)
+    (fun x hx ↦ (hd x (interior_subset hx)).hasDerivAt.hasDerivWithinAt)
+    (fun x hx ↦ hf x (interior_subset hx))
