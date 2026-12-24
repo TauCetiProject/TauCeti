@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.MeasureTheory.Integral.Lebesgue.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The cycle lemma for product measures
