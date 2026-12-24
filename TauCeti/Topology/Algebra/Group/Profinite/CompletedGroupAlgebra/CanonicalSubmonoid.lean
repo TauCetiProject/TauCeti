@@ -243,16 +243,9 @@ theorem mem_rightCanonicalSubmonoid {φ : K →* Γ} {hφ : Continuous φ}
   rw [mem_rightCanonicalSubmonoid_iff_op_mem, TauCeti.mem_canonicalSubmonoid]
   -- `x ↦ op x` identifies `R[[Γ]] ⧸ f R[[Γ]]` with `R[[Γ]]ᵐᵒᵖ ⧸ R[[Γ]]ᵐᵒᵖ (op f)`, compatibly with
   -- the actions of `R[[K]]ᵐᵒᵖ`.
-  let e := (AlgEquiv.opOp R (completedGroupAlgebra R Γ)).quotSpanSingletonOpEquiv f
-  refine (Module.Finite.equiv_iff (e.toAddEquiv.toLinearEquiv fun c q ↦ ?_)).symm
-  induction q using Submodule.Quotient.induction_on with
-  | H x =>
-    have he (y : completedGroupAlgebra R Γ) :
-        e (Submodule.Quotient.mk y) = Submodule.Quotient.mk (MulOpposite.op y) :=
-      AlgEquiv.quotSpanSingletonOpEquiv_mk _ _ y
-    rw [← Submodule.Quotient.mk_smul, LinearEquiv.coe_toAddEquiv]
-    exact (he _).trans <| (Submodule.Quotient.mk_smul _ c (MulOpposite.op x)).trans <|
-      congrArg (c • ·) (he x).symm
+  refine (Module.Finite.equiv_iff (LinearEquiv.restrictScalars (completedGroupAlgebra R K)ᵐᵒᵖ
+    (Submodule.Quotient.equiv _ _ (MulOpposite.opLinearEquiv (completedGroupAlgebra R Γ)ᵐᵒᵖ)
+      (by rw [Submodule.map_span, Set.image_singleton]; rfl)))).symm
 
 /-- **The antipode exchanges the right and left canonical submonoids**: `f` is right canonical
 relative to `φ` exactly when its antipode is canonical relative to `φ`. -/
@@ -607,7 +600,9 @@ theorem mem_canonicalSubmonoid_iff_isRightRegular [TotallyDisconnectedSpace G]
 The antipode `R[[G]] ≃ R[[G]]ᵐᵒᵖ` commutes with `ψ_J` and exchanges cyclic left and right modules,
 so the criteria above transfer to the right canonical submonoid. When `G ⧸ H ≅ ℤ_p`, left and
 right regularity agree in `k[[G ⧸ J]]`, and the right canonical submonoid is the canonical
-submonoid. -/
+submonoid. Since `R` is compact and totally disconnected, the kernel of `φ` is closed once it
+lies in the Jacobson radical (`RingHom.isClosed_ker_of_surjective_of_le_jacobson`), so
+these criteria do not assume it. -/
 
 omit [Fact p.Prime] [CharP k p] [IsTopologicalGroup G] [CompactSpace G] in
 /-- Passing to `G ⧸ J` commutes with the antipode. -/
@@ -635,15 +630,16 @@ as a right `R[[H]]`-module exactly when the cyclic right module `k[[G ⧸ J]] �
 finite. For `R = ℤ_p` and `k = 𝔽_p` this is the corresponding right-handed criterion of
 Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
 theorem mem_rightCanonicalSubmonoid_iff_finite_quotient (hφ : Function.Surjective φ)
-    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) (hφc : IsClosed (RingHom.ker φ : Set R))
-    {H : Subgroup G} (hH : IsClosed (H : Set G)) (hJH : J ≤ H)
-    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) {H : Subgroup G} (hH : IsClosed (H : Set G))
+    (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J)
+    (f : completedGroupAlgebra R G) :
     f ∈ rightCanonicalSubmonoid R H.subtype continuous_subtypeVal ↔
       Finite (completedGroupAlgebra k (G ⧸ J) ⧸
         Submodule.span (completedGroupAlgebra k (G ⧸ J))ᵐᵒᵖ
           {mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)}) := by
   refine mem_rightCanonicalSubmonoid_iff_unop_antipode_mem.trans ?_
-  rw [mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
+  rw [mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ
+    (φ.isClosed_ker_of_surjective_of_le_jacobson hφ hφJ) hH hJH hJ hJp,
     mapRingHom_map_unop_antipode]
   exact ((antipode k (G ⧸ J)).quotSpanSingletonOpEquiv _).toEquiv.finite_iff.symm
 
@@ -654,15 +650,16 @@ as a right `R[[H]]`-module exactly when `R[[G ⧸ J]] ⧸ φ_J(f) R[[G ⧸ J]]` 
 over `R`. The surjection `φ` onto a field is only used in the proof. For `R = ℤ_p` this is the
 corresponding right-handed criterion of Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
 theorem mem_rightCanonicalSubmonoid_iff_module_finite_quotient (hφ : Function.Surjective φ)
-    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) (hφc : IsClosed (RingHom.ker φ : Set R))
-    {H : Subgroup G} (hH : IsClosed (H : Set G)) (hJH : J ≤ H)
-    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) {H : Subgroup G} (hH : IsClosed (H : Set G))
+    (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J)
+    (f : completedGroupAlgebra R G) :
     f ∈ rightCanonicalSubmonoid R H.subtype continuous_subtypeVal ↔
       Module.Finite R (completedGroupAlgebra R (G ⧸ J) ⧸
         Submodule.span (completedGroupAlgebra R (G ⧸ J))ᵐᵒᵖ
           {map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f}) := by
   refine mem_rightCanonicalSubmonoid_iff_unop_antipode_mem.trans ?_
-  rw [mem_canonicalSubmonoid_iff_module_finite_quotient φ hφ hφJ hφc hH hJH hJ hJp,
+  rw [mem_canonicalSubmonoid_iff_module_finite_quotient φ hφ hφJ
+    (φ.isClosed_ker_of_surjective_of_le_jacobson hφ hφJ) hH hJH hJ hJp,
     map_mk_unop_antipode]
   exact (Module.Finite.equiv_iff ((antipode R (G ⧸ J)).quotSpanSingletonOpEquiv _)).symm
 
@@ -674,17 +671,17 @@ generated as a left `R[[H]]`-module. For `R = ℤ_p` this is the statement of
 Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2 that the canonical Ore set `S` is the same whether
 defined with left or with right modules. -/
 theorem rightCanonicalSubmonoid_eq_canonicalSubmonoid [TotallyDisconnectedSpace G]
-    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R)
-    (hφc : IsClosed (RingHom.ker φ : Set R)) {H : Subgroup G} [H.Normal]
-    (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H))
-    (hJp : IsProP p J) :
+    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R) {H : Subgroup G}
+    [H.Normal] (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H)
+    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) :
     rightCanonicalSubmonoid R H.subtype continuous_subtypeVal =
       canonicalSubmonoid R H.subtype continuous_subtypeVal := by
   have : T2Space (G ⧸ H) := e.toHomeomorph.isEmbedding.t2Space
   have hH : IsClosed (H : Set G) := QuotientGroup.t1Space_iff.mp inferInstance
+  have hφc := φ.isClosed_ker_of_surjective_of_le_jacobson hφ hφJ
   have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
   ext f
-  rw [mem_rightCanonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
+  rw [mem_rightCanonicalSubmonoid_iff_finite_quotient hφ hφJ hH hJH hJ hJp,
     ← isLeftRegular_iff_finite_quotient_span_op_quotient e hJH hJ,
     isLeftRegular_iff_isRightRegular_quotient (O := k) (by simp) e hJH hJ,
     mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp]
@@ -694,14 +691,14 @@ theorem rightCanonicalSubmonoid_eq_canonicalSubmonoid [TotallyDisconnectedSpace 
 `H` exactly when left multiplication by `ψ_J(f)` on `k[[G ⧸ J]]` is injective. For `R = ℤ_p` and
 `k = 𝔽_p` this is the last criterion of Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
 theorem mem_canonicalSubmonoid_iff_isLeftRegular [TotallyDisconnectedSpace G]
-    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R)
-    (hφc : IsClosed (RingHom.ker φ : Set R)) {H : Subgroup G} [H.Normal]
-    (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H))
-    (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R) {H : Subgroup G}
+    [H.Normal] (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H)
+    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
     f ∈ canonicalSubmonoid R H.subtype continuous_subtypeVal ↔
       IsLeftRegular
         (mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)) := by
-  rw [mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp,
+  rw [mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ
+      (φ.isClosed_ker_of_surjective_of_le_jacobson hφ hφJ) e hJH hJ hJp,
     isLeftRegular_iff_isRightRegular_quotient (O := k) (by simp) e hJH hJ]
 
 end MembershipCriteria

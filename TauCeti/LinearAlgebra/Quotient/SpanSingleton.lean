@@ -306,12 +306,7 @@ noncomputable def quotSpanSingletonOpEquiv (e : A ≃ₐ[R] Bᵐᵒᵖ) (y : A) 
   haveI := RingHomInvPair.of_ringEquiv_symm (opComm e).toRingEquiv
   -- `x ↦ e(x)` is semilinear from `A` over `Aᵐᵒᵖ` to `B` over `B`, along `Aᵐᵒᵖ ≃ B`.
   let E : A ≃ₛₗ[((opComm e).toRingEquiv : Aᵐᵒᵖ →+* B)] B :=
-    { toFun x := (e x).unop
-      invFun z := e.symm (MulOpposite.op z)
-      left_inv x := by simp
-      right_inv z := by simp
-      map_add' x z := by simp
-      map_smul' c x := by simp [MulOpposite.smul_eq_mul_unop] }
+    (MulOpposite.opLinearEquiv Aᵐᵒᵖ (M := A)).trans (opComm e).toRingEquiv.toSemilinearEquiv
   let Q := Submodule.Quotient.equiv _ _ E (by rw [Submodule.map_span, Set.image_singleton]; rfl)
   Q.toAddEquiv.toLinearEquiv fun r q ↦ by
     induction q using Submodule.Quotient.induction_on with

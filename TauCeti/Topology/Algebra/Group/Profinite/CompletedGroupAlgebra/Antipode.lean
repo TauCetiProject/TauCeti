@@ -53,35 +53,36 @@ universe u v w
 
 variable (R : Type u) [CommRing R] (Γ : Type v) [Group Γ] [TopologicalSpace Γ]
 
-/-- The levelwise antipode of `R[[Γ]]`, as a function. -/
-private noncomputable def antipodeFun (x : completedGroupAlgebra R Γ) :
-    completedGroupAlgebra R Γ :=
-  mk R Γ (fun U ↦ HopfAlgebra.antipode R (proj R Γ U x)) fun U V hUV ↦ by
-    rw [← MonoidAlgebra.antipode_mapDomain, mapDomain_mapOfLE_proj]
+/-- The antipode of `R[[Γ]]` read on the opposite ring: the lift of the levelwise antipodes of the
+group algebras `R[Γ ⧸ U]`, which are compatible because the antipode commutes with
+`MonoidAlgebra.mapDomain`. -/
+private noncomputable def antipodeOp :
+    (completedGroupAlgebra R Γ)ᵐᵒᵖ →ₐ[R] completedGroupAlgebra R Γ :=
+  lift R Γ (fun U ↦ AlgHom.opComm ((HopfAlgebra.antipodeAlgHomOp R _).comp (proj R Γ U)))
+    fun U V hUV x ↦ by
+      simp only [AlgHom.opComm_apply_apply, AlgHom.comp_apply,
+        HopfAlgebra.antipodeAlgHomOp_apply, unop_op]
+      rw [← MonoidAlgebra.antipode_mapDomain, mapDomain_mapOfLE_proj]
 
-private theorem proj_antipodeFun (U : OpenNormalSubgroup Γ) (x : completedGroupAlgebra R Γ) :
-    proj R Γ U (antipodeFun R Γ x) = HopfAlgebra.antipode R (proj R Γ U x) :=
-  proj_mk R Γ _ _ U
+/-- At each level `U`, `antipodeOp` is the antipode of `R[Γ ⧸ U]`. -/
+private theorem proj_antipodeOp (U : OpenNormalSubgroup Γ) (x : (completedGroupAlgebra R Γ)ᵐᵒᵖ) :
+    proj R Γ U (antipodeOp R Γ x) = HopfAlgebra.antipode R (proj R Γ U x.unop) := by
+  simp only [antipodeOp, proj_lift, AlgHom.opComm_apply_apply, AlgHom.comp_apply,
+    HopfAlgebra.antipodeAlgHomOp_apply, unop_op]
 
-private theorem antipodeFun_antipodeFun (x : completedGroupAlgebra R Γ) :
-    antipodeFun R Γ (antipodeFun R Γ x) = x :=
-  ext fun U ↦ by rw [proj_antipodeFun, proj_antipodeFun, MonoidAlgebra.antipode_antipode]
+/-- `antipodeOp` is involutive. -/
+private theorem antipodeOp_op_antipodeOp (x : (completedGroupAlgebra R Γ)ᵐᵒᵖ) :
+    antipodeOp R Γ (op (antipodeOp R Γ x)) = x.unop :=
+  ext fun U ↦ by rw [proj_antipodeOp, unop_op, proj_antipodeOp, MonoidAlgebra.antipode_antipode]
 
 /-- **The antipode of a completed group algebra**: the `R`-algebra isomorphism
 `R[[Γ]] ≃ₐ[R] R[[Γ]]ᵐᵒᵖ` induced by inversion, sending each group element `γ` to `γ⁻¹`
 (`antipode_of`). At each level `U` it is the antipode of the group algebra `R[Γ ⧸ U]`
 (`proj_unop_antipode`). -/
-noncomputable def antipode : completedGroupAlgebra R Γ ≃ₐ[R] (completedGroupAlgebra R Γ)ᵐᵒᵖ where
-  toFun x := op (antipodeFun R Γ x)
-  invFun y := antipodeFun R Γ y.unop
-  left_inv x := antipodeFun_antipodeFun R Γ x
-  right_inv y := by simp only [antipodeFun_antipodeFun, op_unop]
-  map_mul' x y := unop_injective <| ext fun U ↦ by
-    simp only [unop_op, unop_mul, proj_antipodeFun, map_mul, HopfAlgebra.antipode_mul_antidistrib]
-  map_add' x y := unop_injective <| ext fun U ↦ by
-    simp only [unop_op, unop_add, proj_antipodeFun, map_add]
-  map_smul' r x := unop_injective <| ext fun U ↦ by
-    simp only [unop_op, unop_smul, proj_antipodeFun, map_smul]
+noncomputable def antipode : completedGroupAlgebra R Γ ≃ₐ[R] (completedGroupAlgebra R Γ)ᵐᵒᵖ :=
+  AlgEquiv.ofAlgHom (AlgHom.opComm.symm (antipodeOp R Γ)) (antipodeOp R Γ)
+    (AlgHom.ext fun x ↦ unop_injective (antipodeOp_op_antipodeOp R Γ x))
+    (AlgHom.ext fun x ↦ antipodeOp_op_antipodeOp R Γ (op x))
 
 variable {R Γ}
 
@@ -90,7 +91,7 @@ variable {R Γ}
 @[simp]
 theorem proj_unop_antipode (U : OpenNormalSubgroup Γ) (x : completedGroupAlgebra R Γ) :
     proj R Γ U (antipode R Γ x).unop = HopfAlgebra.antipode R (proj R Γ U x) :=
-  proj_antipodeFun R Γ U x
+  proj_antipodeOp R Γ U (op x)
 
 /-- The antipode sends the group element `γ` to `γ⁻¹`. -/
 @[simp]
@@ -102,7 +103,7 @@ theorem antipode_of (γ : Γ) : antipode R Γ (of R Γ γ) = op (of R Γ γ⁻¹
 @[simp]
 theorem antipode_unop_antipode (x : completedGroupAlgebra R Γ) :
     antipode R Γ (antipode R Γ x).unop = op x :=
-  unop_injective (antipodeFun_antipodeFun R Γ x)
+  unop_injective (antipodeOp_op_antipodeOp R Γ (op x))
 
 /-- The inverse of the antipode is the antipode, read through `unop`. -/
 @[simp]
