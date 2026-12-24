@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Category.Basic
 public import Mathlib.Combinatorics.Quiver.Cast
+public import Mathlib.Combinatorics.Quiver.ReflQuiver
 
 /-!
 # Strict double categories
@@ -110,12 +111,11 @@ theorem _root_.CategoryTheory.Category.edgeCast_edgeCast {O : Type u} (C : Categ
   @Quiver.Hom.cast_cast O C.toCategoryStruct.toQuiver a b a' b' a'' b'' f ha hb ha' hb'
 
 /-- Changing both endpoints of an identity morphism along one equality gives the identity
-morphism. -/
+morphism: `ReflQuiver.homOfEq_id` for an explicitly supplied category structure `C`. -/
 @[simp]
 theorem _root_.CategoryTheory.Category.edgeCast_edgeId {O : Type u} (C : Category.{h} O)
-    {a a' : O} (ha : a = a') : C.edgeCast ha ha (edgeId C a) = edgeId C a' := by
-  subst ha
-  rfl
+    {a a' : O} (ha : a = a') : C.edgeCast ha ha (edgeId C a) = edgeId C a' :=
+  @ReflQuiver.homOfEq_id O (@catToReflQuiver O C) a a' ha
 
 /-- Changing the endpoints of a composite changes the endpoints of both factors, for any equality
 at the middle object. -/

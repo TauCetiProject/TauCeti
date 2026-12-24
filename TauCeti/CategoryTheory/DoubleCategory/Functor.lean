@@ -120,36 +120,6 @@ theorem map_cast (F : StrictDoubleFunctor D₁ D₂) {a b c d : O₁} {p p' : Ed
   subst hp hq hl hr
   rfl
 
-/-- The map on horizontal edges commutes with change of endpoints. -/
-@[simp]
-theorem hMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
-    (hb : b = b') (f : Edge H₁ a b) :
-    F.hMap (H₁.edgeCast ha hb f) =
-      H₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.hMap f) := by
-  subst ha hb
-  rfl
-
-/-- The map on vertical edges commutes with change of endpoints. -/
-@[simp]
-theorem vMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
-    (hb : b = b') (f : Edge V₁ a b) :
-    F.vMap (V₁.edgeCast ha hb f) =
-      V₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.vMap f) := by
-  subst ha hb
-  rfl
-
-/-- The map on cells commutes with transport along equalities of corner objects. -/
-@[simp]
-theorem map_castObj (F : StrictDoubleFunctor D₁ D₂) {a b c d a' b' c' d' : O₁} (ha : a = a')
-    (hb : b = b') (hc : c = c') (hd : d = d') {p : Edge H₁ a b} {q : Edge H₁ c d}
-    {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
-    F.map (α.castObj ha hb hc hd) =
-      ((F.map α).castObj (congrArg F.obj ha) (congrArg F.obj hb) (congrArg F.obj hc)
-        (congrArg F.obj hd)).cast (F.hMap_edgeCast ha hb p).symm (F.hMap_edgeCast hc hd q).symm
-        (F.vMap_edgeCast ha hc l).symm (F.vMap_edgeCast hb hd r).symm := by
-  subst ha hb hc hd
-  rfl
-
 /-- Mapping cells respects identification of their endpoints, boundaries and values. -/
 theorem map_congr_heq
     (F : StrictDoubleFunctor D₁ D₂)
@@ -194,6 +164,38 @@ theorem vFunctor_obj (F : StrictDoubleFunctor D₁ D₂) (a : O₁) : F.vFunctor
 @[simp]
 theorem vFunctor_map (F : StrictDoubleFunctor D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
     F.vFunctor.map f = F.vMap f :=
+  rfl
+
+/-- The map on horizontal edges commutes with change of endpoints: `Prefunctor.homOfEq_map` for
+the functor of horizontal edges. -/
+@[simp]
+theorem hMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
+    (hb : b = b') (f : Edge H₁ a b) :
+    F.hMap (H₁.edgeCast ha hb f) =
+      H₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.hMap f) :=
+  @Prefunctor.homOfEq_map O₁ O₂ H₁.toCategoryStruct.toQuiver H₂.toCategoryStruct.toQuiver
+    F.hFunctor.toPrefunctor a b f a' b' ha hb
+
+/-- The map on vertical edges commutes with change of endpoints: `Prefunctor.homOfEq_map` for
+the functor of vertical edges. -/
+@[simp]
+theorem vMap_edgeCast (F : StrictDoubleFunctor D₁ D₂) {a b a' b' : O₁} (ha : a = a')
+    (hb : b = b') (f : Edge V₁ a b) :
+    F.vMap (V₁.edgeCast ha hb f) =
+      V₂.edgeCast (congrArg F.obj ha) (congrArg F.obj hb) (F.vMap f) :=
+  @Prefunctor.homOfEq_map O₁ O₂ V₁.toCategoryStruct.toQuiver V₂.toCategoryStruct.toQuiver
+    F.vFunctor.toPrefunctor a b f a' b' ha hb
+
+/-- The map on cells commutes with transport along equalities of corner objects. -/
+@[simp]
+theorem map_castObj (F : StrictDoubleFunctor D₁ D₂) {a b c d a' b' c' d' : O₁} (ha : a = a')
+    (hb : b = b') (hc : c = c') (hd : d = d') {p : Edge H₁ a b} {q : Edge H₁ c d}
+    {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
+    F.map (α.castObj ha hb hc hd) =
+      ((F.map α).castObj (congrArg F.obj ha) (congrArg F.obj hb) (congrArg F.obj hc)
+        (congrArg F.obj hd)).cast (F.hMap_edgeCast ha hb p).symm (F.hMap_edgeCast hc hd q).symm
+        (F.vMap_edgeCast ha hc l).symm (F.vMap_edgeCast hb hd r).symm := by
+  subst ha hb hc hd
   rfl
 
 /-- Two strict double functors are equal when they agree on objects and, up to the resulting
