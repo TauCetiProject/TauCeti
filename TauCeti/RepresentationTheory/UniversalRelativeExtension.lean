@@ -59,7 +59,7 @@ of the representations, where `H₁(G, H; M)` is again a `k`-module of that univ
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §7.1, equations (7.5)–(7.8) and Lemma 7.4.
+  230 (2022), 225–319, §7.1, equations (7.5)–(7.8) and Lemma 7.4.
 -/
 
 public noncomputable section

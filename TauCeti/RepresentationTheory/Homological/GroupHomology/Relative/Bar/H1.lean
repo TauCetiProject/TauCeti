@@ -39,7 +39,7 @@ with the homology of that complex, and with `TauCeti.relativeGroupHomology`, is 
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §7.1, equations (7.5)–(7.8).
+  230 (2022), 225–319, §7.1, equations (7.5)–(7.8).
 -/
 
 public noncomputable section

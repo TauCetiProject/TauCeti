@@ -49,7 +49,7 @@ commutative squares of groups and coefficients, and its connecting map is natura
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §7.1, equations (7.5)–(7.8).
+  230 (2022), 225–319, §7.1, equations (7.5)–(7.8).
 -/
 
 public section
@@ -162,6 +162,8 @@ private def leftQuotientShortComplexIso : leftQuotientShortComplex f φ ≅ quot
     (leftQuotientπ_comp_leftQuotientChainsIso_hom f φ).symm
 
 variable {f} in
+/-- If `f` and `φ` are injective, the sequence `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` of
+complexes of left-action chains is short exact. -/
 theorem leftQuotientShortComplex_shortExact (hf : Function.Injective f) [Mono φ] :
     (leftQuotientShortComplex f φ).ShortExact :=
   ShortComplex.shortExact_of_iso (leftQuotientShortComplexIso f φ).symm
@@ -225,7 +227,7 @@ lemma leftQuotientHomologyIso_hom (hf : Function.Injective f) [Mono φ] (n : ℕ
 variable {f} in
 /-- Under `leftQuotientHomologyIso`, the projection of the left-action chains induces the map
 `H_n(H; B) ⟶ H_n(H, G; B, A)` of relative group homology. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem homologyMap_leftQuotientπ_comp_leftQuotientHomologyIso_hom (hf : Function.Injective f)
     [Mono φ] (n : ℕ) :
     homologyMap (leftQuotientπ f φ) n ≫ (leftQuotientHomologyIso φ hf n).hom =
@@ -237,7 +239,7 @@ theorem homologyMap_leftQuotientπ_comp_leftQuotientHomologyIso_hom (hf : Functi
 variable {f} in
 /-- Under `leftQuotientHomologyIso`, the connecting map of the left-action chains is the negative
 of the connecting map `TauCeti.relativeGroupHomology.δ` of the mapping cone. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem leftQuotientHomologyIso_hom_comp_δ (hf : Function.Injective f) [Mono φ] (n : ℕ) :
     (leftQuotientHomologyIso φ hf (n + 1)).hom ≫ δ f φ n =
       -(leftQuotientδ φ hf n ≫ (homologyLeftInhomogeneousChainsIso A n).hom) := by

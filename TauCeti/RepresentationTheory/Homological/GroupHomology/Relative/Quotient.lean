@@ -94,6 +94,8 @@ def quotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
   zero := chainsMap_comp_quotientπ f φ
 
 variable {f} in
+/-- If `f` and `φ` are injective, `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` is a short exact
+sequence of complexes. -/
 theorem quotientShortComplex_shortExact (hf : Function.Injective f) [Mono φ] :
     (quotientShortComplex f φ).ShortExact where
   exact := ShortComplex.exact_of_g_is_cokernel _ (quotientπIsCokernel f φ)
@@ -184,9 +186,9 @@ theorem quotientHomologyIso_hom_comp_δ (hf : Function.Injective f) [Mono φ] (n
 /-- The quotient complex vanishes in every degree in which `C_n(G; A) ⟶ C_n(H; B)` is onto. -/
 lemma isZero_quotientChains_X (n : ℕ) [Epi ((chainsMap f φ).f n)] :
     IsZero ((quotientChains f φ).X n) := by
-  refine IsZero.of_epi_eq_zero ((quotientπ f φ).f n) ?_
-  rw [← cancel_epi ((chainsMap f φ).f n), ← comp_f, chainsMap_comp_quotientπ]
-  simp
+  have : Epi ((eval _ _ n).map (chainsMap f φ)) := by rwa [eval_map]
+  exact CokernelCofork.IsColimit.isZero_of_epi
+    (CokernelCofork.mapIsColimit _ (quotientπIsCokernel f φ) (eval _ _ n))
 
 /-- If `φ` is onto, the quotient complex vanishes in degree zero. -/
 lemma isZero_quotientChains_X_zero_of_surjective (hφ : Function.Surjective φ.hom) :

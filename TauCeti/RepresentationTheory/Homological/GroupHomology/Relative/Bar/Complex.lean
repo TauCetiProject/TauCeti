@@ -45,7 +45,7 @@ file proves that identification, and with it that `RelativeBarH1 H M` is the rel
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §7.1, equations (7.5)–(7.8).
+  230 (2022), 225–319, §7.1, equations (7.5)–(7.8).
 -/
 
 public section
@@ -143,6 +143,7 @@ lemma lsingle_comp_classOfChain (g : G) :
 
 variable {H M}
 
+/-- The **cocycle relation** `[g g'] ⊗ m = [g] ⊗ g' • m + [g'] ⊗ m` in the first homology. -/
 lemma homologyOneMk_mul_apply (g g' : G) (m : M.V) :
     homologyOneMk H M (g * g') m = homologyOneMk H M g (M.ρ g' m) + homologyOneMk H M g' m := by
   have h := congr($(d_comp_classOfChain H M).hom (single ![g, g'] m))
@@ -153,6 +154,7 @@ lemma homologyOneMk_mul_apply (g g' : G) (m : M.V) :
   rw [eq_comm, ← sub_eq_zero, ← sub_add_eq_add_sub]
   exact h
 
+/-- The classes `[h] ⊗ m` in the first homology vanish for `h ∈ H`. -/
 lemma homologyOneMk_eq_zero_of_mem {h : G} (hh : h ∈ H) : homologyOneMk H M h = 0 := by
   ext m
   have := congr($(leftChainsMap_comp_classOfChain H M).hom (single ![(⟨h, hh⟩ : H)] m))
@@ -350,11 +352,10 @@ lemma leftQuotientπ_comp_map (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶
   leftQuotientπ_comp_leftQuotientMap ..
 
 @[simp]
-lemma map_id : map (.id G) H.comap_id.ge (𝟙 M) = 𝟙 (relativeBarChains H M) := by
-  rw [← cancel_epi (leftQuotientπ H.subtype (𝟙 (Rep.res H.subtype M))), Category.comp_id]
-  exact (leftQuotientπ_comp_map (H' := H) (M' := M) (.id G) H.comap_id.ge (𝟙 M)).trans
-    (by rw [leftChainsMap_id, Category.id_comp])
+lemma map_id : map (.id G) H.comap_id.ge (𝟙 M) = 𝟙 (relativeBarChains H M) :=
+  leftQuotientMap_id
 
+/-- The chain maps induced by maps of pairs compose. -/
 @[reassoc]
 lemma map_comp_map {G'' : Type u} [Group G''] {H'' : Subgroup G''} {M'' : Rep.{u} k G''}
     (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M')
@@ -362,11 +363,10 @@ lemma map_comp_map {G'' : Type u} [Group G''] {H'' : Subgroup G''} {M'' : Rep.{u
     map f hf u ≫ map f' hf' u' =
       map (H' := H'') (f'.comp f)
         (by rw [← Subgroup.comap_comap]; exact hf.trans (Subgroup.comap_mono hf'))
-        (u ≫ (Rep.resFunctor f).map u') := by
-  rw [← cancel_epi (leftQuotientπ H.subtype (𝟙 (Rep.res H.subtype M))),
-    leftQuotientπ_comp_map_assoc, leftQuotientπ_comp_map, leftQuotientπ_comp_map,
-    leftChainsMap_comp, Category.assoc]
+        (u ≫ (Rep.resFunctor f).map u') :=
+  leftQuotientMap_comp_leftQuotientMap ..
 
+/-- `classOfChain` is natural in the pair. -/
 @[reassoc]
 lemma classOfChain_comp_homologyMap (f : G →* G') (hf : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :
     classOfChain H M ≫ homologyMap (map f hf u) 1 =

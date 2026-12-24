@@ -64,7 +64,7 @@ available on the same chains.
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  (2023), §7.1, equations (7.5)–(7.8).
+  230 (2022), 225–319, §7.1, equations (7.5)–(7.8).
 * K. S. Brown, *Cohomology of Groups*, GTM 87, Springer, 1982, Chapter II.3.
 -/
 
