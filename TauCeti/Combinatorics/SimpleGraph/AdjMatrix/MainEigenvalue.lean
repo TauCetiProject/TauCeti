@@ -192,26 +192,20 @@ theorem adjEigenspaceProjection_apply (θ : ℝ) (x y : V) :
       ∑ i with (G.isHermitian_adjMatrix ℝ).eigenvalues i = θ,
         (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i x *
           (G.isHermitian_adjMatrix ℝ).eigenvectorBasis i y := by
-  simp [adjEigenspaceProjection, IsHermitian.eigenspaceProjection_def, Matrix.sum_apply,
-    vecMulVec_apply]
+  simp only [adjEigenspaceProjection_def, IsHermitian.eigenspaceProjection_apply, star_trivial]
 
 /-- **The eigenspace projection.** `adjEigenspaceProjection θ` is the matrix of the orthogonal
 projection onto `adjEigenspace θ`, a map that involves no choice of eigenvector basis. -/
 theorem toEuclideanLin_adjEigenspaceProjection (θ : ℝ) :
     toEuclideanLin (G.adjEigenspaceProjection θ) =
-      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) := by
-  rw [adjEigenspaceProjection, IsHermitian.eigenspaceProjection_def, adjEigenspace_def]
-  simpa only [star_trivial, RCLike.ofReal_real_eq_id, id_eq] using
-    (G.isHermitian_adjMatrix ℝ).toEuclideanLin_sum_vecMulVec_eigenvectorBasis θ
+      ((G.adjEigenspace θ).starProjection : EuclideanSpace ℝ V →ₗ[ℝ] EuclideanSpace ℝ V) :=
+  (G.isHermitian_adjMatrix ℝ).toEuclideanLin_eigenspaceProjection θ
 
 /-- The matrix `adjEigenspaceProjection θ` is zero when `θ` is not an adjacency eigenvalue. -/
 theorem adjEigenspaceProjection_eq_zero_of_notMem_adjSpectrum {θ : ℝ} (hθ : θ ∉ G.adjSpectrum) :
-    G.adjEigenspaceProjection θ = 0 := by
-  refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  rw [toEuclideanLin_adjEigenspaceProjection, ContinuousLinearMap.coe_coe, map_zero,
-    LinearMap.zero_apply]
-  exact (Submodule.eq_bot_iff _).mp (not_not.mp (mt G.adjEigenspace_ne_bot_iff.mp hθ)) _
-    ((G.adjEigenspace θ).starProjection_apply_mem v)
+    G.adjEigenspaceProjection θ = 0 :=
+  (G.isHermitian_adjMatrix ℝ).eigenspaceProjection_eq_zero_of_notMem_spectrum
+    (mt G.mem_adjSpectrum_iff.mpr hθ)
 
 /-- The columns of `adjEigenspaceProjection θ` are `θ`-eigenvectors: `A P_θ = θ P_θ`. -/
 theorem adjMatrix_mul_adjEigenspaceProjection (θ : ℝ) :

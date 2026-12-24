@@ -102,14 +102,34 @@ theorem eigenspaceProjection_def (hA : A.IsHermitian) (μ : ℝ) :
     hA.eigenspaceProjection μ = ∑ i with hA.eigenvalues i = μ,
       vecMulVec ⇑(hA.eigenvectorBasis i) (star ⇑(hA.eigenvectorBasis i)) := (rfl)
 
+/-- Each entry of the spectral projection is a sum over the eigenvectors for `μ`. -/
+theorem eigenspaceProjection_apply (hA : A.IsHermitian) (μ : ℝ) (x y : ι) :
+    hA.eigenspaceProjection μ x y =
+      ∑ i with hA.eigenvalues i = μ,
+        hA.eigenvectorBasis i x * star (hA.eigenvectorBasis i y) := by
+  simp only [eigenspaceProjection_def, Matrix.sum_apply, vecMulVec_apply, Pi.star_apply]
+
+/-- The spectral projection represents the orthogonal projection onto the `μ`-eigenspace. -/
+theorem toEuclideanLin_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
+    toEuclideanLin (hA.eigenspaceProjection μ) =
+      ((eigenspace (toEuclideanLin A) (μ : 𝕜)).starProjection :
+        EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι) :=
+  hA.toEuclideanLin_sum_vecMulVec_eigenvectorBasis μ
+
+/-- The spectral projection vanishes outside the real spectrum. -/
+theorem eigenspaceProjection_eq_zero_of_notMem_spectrum (hA : A.IsHermitian) {μ : ℝ}
+    (hμ : μ ∉ spectrum ℝ A) : hA.eigenspaceProjection μ = 0 := by
+  rw [hA.spectrum_real_eq_range_eigenvalues] at hμ
+  have h : ∀ i, hA.eigenvalues i ≠ μ := fun i hi ↦ hμ ⟨i, hi⟩
+  simp [eigenspaceProjection_def, h]
+
 /-- A Hermitian matrix acts by `μ` on the range of its spectral projection at `μ`. -/
 @[simp]
 theorem mul_eigenspaceProjection (hA : A.IsHermitian) (μ : ℝ) :
     A * hA.eigenspaceProjection μ = (μ : 𝕜) • hA.eigenspaceProjection μ := by
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
   rw [toLpLin_mul_same, map_smul, LinearMap.comp_apply, LinearMap.smul_apply,
-    eigenspaceProjection, hA.toEuclideanLin_sum_vecMulVec_eigenvectorBasis,
-    ContinuousLinearMap.coe_coe]
+    hA.toEuclideanLin_eigenspaceProjection, ContinuousLinearMap.coe_coe]
   exact mem_eigenspace_iff.mp (Submodule.starProjection_apply_mem _ v)
 
 /-- The spectral projections sum to the identity over any finite set containing every
@@ -118,9 +138,8 @@ theorem sum_eigenspaceProjection (hA : A.IsHermitian) {s : Finset ℝ}
     (hs : ∀ i, hA.eigenvalues i ∈ s) :
     ∑ μ ∈ s, hA.eigenspaceProjection μ = 1 := by
   refine toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)
-  simp_rw [map_sum, LinearMap.sum_apply, eigenspaceProjection,
-    hA.toEuclideanLin_sum_vecMulVec_eigenvectorBasis, ContinuousLinearMap.coe_coe,
-    toLpLin_one, LinearMap.id_apply]
+  simp_rw [map_sum, LinearMap.sum_apply, hA.toEuclideanLin_eigenspaceProjection,
+    ContinuousLinearMap.coe_coe, toLpLin_one, LinearMap.id_apply]
   exact hA.sum_starProjection_eigenspace_toEuclideanLin_apply hs v
 
 /-- The weighted sum of spectral projections is a right inverse of `t I - A`. -/
