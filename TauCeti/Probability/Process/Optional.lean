@@ -109,11 +109,24 @@ protected theorem inv [Inv E] [ContinuousInv E] (hX : IsStronglyOptional F X) :
     IsStronglyOptional F (fun t ω ↦ (X t ω)⁻¹) :=
   StronglyMeasurable.inv hX
 
+/-- The pointwise inverse of an optional process with values in a metrizable group with zero, such
+as `ℝ` or `ℂ`, is optional. The process may vanish, and its inverse is then `0`. -/
+protected theorem inv₀ [GroupWithZero E] [ContinuousInv₀ E] [MetrizableSpace E]
+    (hX : IsStronglyOptional F X) : IsStronglyOptional F (fun t ω ↦ (X t ω)⁻¹) :=
+  StronglyMeasurable.inv₀ hX
+
 /-- The pointwise quotient of two optional processes is optional. -/
 @[to_additive sub /-- The pointwise difference of two optional processes is optional. -/]
 protected theorem div' [Div E] [ContinuousDiv E] (hX : IsStronglyOptional F X)
     (hY : IsStronglyOptional F Y) : IsStronglyOptional F (fun t ω ↦ X t ω / Y t ω) :=
   StronglyMeasurable.div' hX hY
+
+/-- The pointwise quotient of two optional processes with values in a metrizable group with zero,
+such as `ℝ` or `ℂ`, is optional. The denominator may vanish, and the quotient is then `0`. -/
+protected theorem div [GroupWithZero E] [ContinuousMul E] [ContinuousInv₀ E] [MetrizableSpace E]
+    (hX : IsStronglyOptional F X) (hY : IsStronglyOptional F Y) :
+    IsStronglyOptional F (fun t ω ↦ X t ω / Y t ω) :=
+  StronglyMeasurable.div hX hY
 
 /-- Scalar multiplication by a constant preserves optionality. -/
 protected theorem const_smul {𝕜 : Type*} [SMul 𝕜 E] [ContinuousConstSMul 𝕜 E]
