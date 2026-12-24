@@ -8,7 +8,9 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.End.Log
 import Mathlib.Tactic.LinearCombination
@@ -45,6 +47,12 @@ with a Frobenius element are special cases.
 * `Representation.HasExpMonodromy.unique`: uniqueness of the monodromy.
 * `Representation.HasExpMonodromy.mul_eq_smul_mul`: the conjugation relation with a Frobenius
   element.
+* `Representation.hasExpMonodromy_comp_iff`: exponential monodromy can be tested on an open
+  subgroup, or along a continuous open homomorphism.
+* `Representation.HasExpMonodromy.eq_zero_iff_isOpen_ker`: the monodromy is zero exactly when the
+  kernel of the representation is open.
+* `Representation.HasExpMonodromy.continuous_apply`: a representation with exponential monodromy for
+  a continuous `τ` is continuous in each vector.
 
 ## References
 
@@ -108,6 +116,42 @@ theorem unique {N' : Module.End E V} (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasE
   have h1 := h.comp_eq_comp h' (f := .id) (fun _ ↦ rfl) hτ
   rwa [LinearMap.id_comp, LinearMap.comp_id] at h1
 
+/-- Exponential monodromy depends only on the restriction of `τ` to an open subgroup. -/
+theorem congr {σ : W → E} (h : ρ.HasExpMonodromy τ N) {U : Subgroup W} (hU : IsOpen (U : Set W))
+    (hσ : ∀ w ∈ U, σ w = τ w) : ρ.HasExpMonodromy σ N := by
+  obtain ⟨U', hU', hρ⟩ := h.exists_isOpen
+  exact ⟨h.isNilpotent, U ⊓ U', hU.inter hU', fun w hw ↦ by rw [hρ w hw.2, hσ w hw.1]⟩
+
+/-- The monodromy is zero exactly when the representation is trivial on an open subgroup, if `τ`
+takes a unit as value on each open subgroup. -/
+theorem eq_zero_iff_isOpen_ker [SeparatelyContinuousMul W] (h : ρ.HasExpMonodromy τ N)
+    (hτ : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, IsUnit (τ w)) :
+    N = 0 ↔ IsOpen (ρ.ker : Set W) := by
+  refine ⟨fun hN ↦ ?_, fun hρ ↦ h.unique ⟨.zero, ρ.ker, hρ, fun w hw ↦ ?_⟩ hτ⟩
+  · obtain ⟨U, hU, hρ⟩ := h.exists_isOpen
+    exact Subgroup.isOpen_mono (H₁ := U) (fun w hw ↦ by simp [MonoidHom.mem_ker, hρ w hw, hN]) hU
+  · rw [MonoidHom.mem_ker.1 hw, smul_zero, exp_zero]
+
+/-- A representation with exponential monodromy for a continuous function `τ` is continuous in each
+vector, for the module topology. -/
+theorem continuous_apply [SeparatelyContinuousMul W] [TopologicalSpace E] [TopologicalSpace V]
+    [IsModuleTopology E V] (h : ρ.HasExpMonodromy τ N) (hτ : Continuous τ) (v : V) :
+    Continuous (ρ · v) := by
+  have := IsModuleTopology.toContinuousSMul E V
+  have := IsModuleTopology.toContinuousAdd E V
+  obtain ⟨U, hU, hρ⟩ := h.exists_isOpen
+  have h1 : ContinuousAt (ρ · v) 1 :=
+    ((h.isNilpotent.continuous_exp_smul_apply v).comp hτ).continuousAt.congr <|
+      Filter.eventually_of_mem (hU.mem_nhds U.one_mem) fun w hw ↦ by simp [hρ w hw]
+  -- Translate by `w`: `ρ x v = ρ w (ρ (w⁻¹ * x) v)`, and `ρ w` is continuous.
+  refine continuous_iff_continuousAt.2 fun w ↦ ?_
+  have h2 : (ρ · v) = ρ w ∘ (ρ · v) ∘ (w⁻¹ * ·) := funext fun x ↦ by
+    simp [← mul_apply_eq_comp, ← map_mul]
+  rw [h2]
+  refine (IsModuleTopology.continuous_of_linearMap (ρ w)).continuousAt.comp
+    (ContinuousAt.comp ?_ (continuous_const_mul w⁻¹).continuousAt)
+  rwa [inv_mul_cancel]
+
 section Conjugation
 
 variable {K W V : Type*} [Field K] [Group W] [TopologicalSpace W] [SeparatelyContinuousMul W]
@@ -137,6 +181,16 @@ theorem mul_eq_smul_mul (h : ρ.HasExpMonodromy τ N)
 end Conjugation
 
 end HasExpMonodromy
+
+/-- Exponential monodromy can be tested along a continuous open homomorphism, for example on an open
+subgroup. -/
+theorem hasExpMonodromy_comp_iff {ρ : Representation E W V} {τ : W → E} {N : Module.End E V}
+    {φ : W' →* W} (hφ : Continuous φ) (hφo : IsOpenMap φ) :
+    HasExpMonodromy (ρ.comp φ) (τ ∘ φ) N ↔ ρ.HasExpMonodromy τ N := by
+  refine ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN, U.map φ, by simpa using hφo _ hU, ?_⟩,
+    fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN, U.comap φ, hU.preimage hφ, fun w hw ↦ hρ (φ w) hw⟩⟩
+  rintro _ ⟨w, hw, rfl⟩
+  exact hρ w hw
 
 /-- On a finite-dimensional vector space `V`, a representation `ρ` has exponential monodromy `N` for
 `τ`, with `N` nilpotent, if and only if `ρ w = ∑_{i < dim V} (τ w) ^ i / i! • N ^ i` on an open
