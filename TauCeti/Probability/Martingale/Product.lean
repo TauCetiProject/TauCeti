@@ -76,9 +76,10 @@ probability measure. -/
 theorem martingale_prod_range (hX : ∀ s, StronglyMeasurable[ℱ (s + 1)] (X s))
     (hind : ∀ s, Indep (.comap (X s) inferInstance) (ℱ s) μ) (hmean : ∀ s, μ[X s] = 1) :
     Martingale (fun t ω ↦ ∏ s ∈ range t, X s ω) ℱ μ := by
-  have hint (s : ℕ) : Integrable (X s) μ := .of_integral_ne_zero (by simp [hmean s])
+  have hint (s : ℕ) : Integrable (X s) μ := integrable_of_integral_eq_one (hmean s)
   have : IsProbabilityMeasure μ := (hint 0).isProbabilityMeasure_of_indepFun _ _
-    (fun h ↦ by simpa [integral_congr_ae h] using hmean 0) (indepFun_prod_range hX hind 0).symm
+    (fun h ↦ (hmean 0).trans_ne one_ne_zero (integral_eq_zero_of_ae h))
+    (indepFun_prod_range hX hind 0).symm
   have hadp := stronglyAdapted_prod_range hX
   refine martingale_nat hadp (integrable_prod_range hX hind hint) fun t ↦ ?_
   have hsucc : (fun ω ↦ ∏ s ∈ range (t + 1), X s ω) = (fun ω ↦ ∏ s ∈ range t, X s ω) * X t := by
