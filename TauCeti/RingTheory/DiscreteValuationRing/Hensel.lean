@@ -10,10 +10,9 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Topology.Instances.ENat
 public import TauCeti.RingTheory.Henselian.Basic
+public import TauCeti.RingTheory.Polynomial.NewtonStep
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.FieldDivision
-import TauCeti.Algebra.Polynomial.Identities
-import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Henselian.Newton
 
 /-!
@@ -52,7 +51,10 @@ order at least `r ≥ d` from `x`, with `v(F'(x)) ≥ d`, forces `v(F(x)) ≥ r 
   `v(F(y₀)) = v(F'(y₀)) + v(z − y₀)`.
 * `Polynomial.existsUnique_isRoot_addVal_lt`: that root is the unique root of `F` in the ball
   `v(z − y₀) > v(F'(y₀))`.
-* `Polynomial.newtonStep` divides exactly and preserves `d = v(F'(y₀))` if `2 d < v(F(y₀))`.
+* `Polynomial.addVal_derivative_eval_iterate_newtonStep` and
+  `Polynomial.derivative_eval_iterate_newtonStep_dvd_eval` show that if `2 d < v(F(y₀))`
+  with `d = v(F'(y₀))`, the derivative has order `d` and divides the value at every iterate
+  of the imported `Polynomial.newtonStep`.
 * `Polynomial.le_addVal_sub_iterate_newtonStep` bounds the error order below by `d + 2 ^ n * e`
   after `n` steps for any root `z` with `v(z − y₀) > d` and `d + e ≤ v(z − y₀)` over any
   discrete valuation ring.
@@ -195,61 +197,6 @@ theorem le_addVal_eval_of_isRoot {F : A[X]} {x z : A} {d r : ℕ∞}
       _ ≤ addVal A k + (addVal A (z - x) + addVal A (z - x)) := le_add_self
   · rw [addVal_mul, add_comm r]
     exact add_le_add hd hball
-
-omit [IsDomain A] [IsDiscreteValuationRing A] in
-section
-variable (F : A[X]) {x : A}
-
-/-- One Newton step using `IsDiscreteValuationRing.quotient`. Unlike `Polynomial.newtonMap`,
-this can divide by a nonunit. It fixes `x` if the derivative vanishes or does not divide
-the value. Otherwise it subtracts a quotient, unique over a domain. -/
-noncomputable def newtonStep (x : A) : A := x - quotient (F.eval x) (F.derivative.eval x)
-
-/-- A Newton step subtracts the quotient of the value by the derivative. -/
-theorem newtonStep_apply (x : A) :
-    F.newtonStep x = x - quotient (F.eval x) (F.derivative.eval x) := (rfl)
-
-/-- A Newton step fixes a point where the derivative vanishes. -/
-@[simp] theorem newtonStep_apply_of_derivative_eval_eq_zero (h : F.derivative.eval x = 0) :
-    F.newtonStep x = x := by simp [newtonStep_apply, quotient, h]
-
-/-- A Newton step fixes a point where the derivative does not divide the value. -/
-@[simp] theorem newtonStep_apply_of_not_dvd (h : ¬ F.derivative.eval x ∣ F.eval x) :
-    F.newtonStep x = x := by simp [newtonStep_apply, quotient, h]
-
-/-- If the derivative divides the value, the Newton step solves the linearized equation. -/
-theorem eval_eq_derivative_eval_mul_sub_newtonStep (h : F.derivative.eval x ∣ F.eval x) :
-    F.eval x = F.derivative.eval x * (x - F.newtonStep x) := by
-  simpa only [newtonStep_apply, sub_sub_cancel] using h.eq_mul_quotient
-
-/-- Over a ring without zero divisors, a nonzero derivative determines the exact correction. -/
-theorem newtonStep_eq_sub_of_eval_eq_mul [NoZeroDivisors A] (hd : F.derivative.eval x ≠ 0)
-    {c : A} (h : F.eval x = F.derivative.eval x * c) : F.newtonStep x = x - c := by
-  have he := F.eval_eq_derivative_eval_mul_sub_newtonStep (x := x) ⟨c, h⟩
-  rw [mul_left_cancel₀ hd (h.symm.trans he), sub_sub_cancel]
-
-/-- A Newton step fixes every root over a ring without zero divisors. -/
-@[simp] theorem newtonStep_apply_of_eval_eq_zero [NoZeroDivisors A] (h : F.eval x = 0) :
-    F.newtonStep x = x := by
-  by_cases hd : F.derivative.eval x = 0
-  · exact F.newtonStep_apply_of_derivative_eval_eq_zero hd
-  rw [F.newtonStep_eq_sub_of_eval_eq_mul hd (c := 0) (by rwa [mul_zero]), sub_zero]
-
-/-- Over a ring without zero divisors, if the derivative divides the value at `x`, then
-the Newton step fixes `x` exactly when `x` is a root. -/
-@[simp] theorem newtonStep_eq_self_iff [NoZeroDivisors A] (h : F.derivative.eval x ∣ F.eval x) :
-    F.newtonStep x = x ↔ F.eval x = 0 := by
-  refine ⟨fun hx ↦ ?_, F.newtonStep_apply_of_eval_eq_zero⟩
-  simpa only [hx, sub_self, mul_zero] using F.eval_eq_derivative_eval_mul_sub_newtonStep h
-
-/-- For an exact Newton step, the linearization at `x` agrees with `F` modulo `(z - x) ^ 2`. -/
-theorem sub_sq_dvd_eval_sub_mul_sub_newtonStep (h : F.derivative.eval x ∣ F.eval x) (z : A) :
-    (z - x) ^ 2 ∣ F.eval z - F.derivative.eval x * (z - F.newtonStep x) := by
-  rw [← sub_add_sub_cancel z x (F.newtonStep x), mul_add,
-    ← F.eval_eq_derivative_eval_mul_sub_newtonStep h, sq, add_comm, ← sub_sub]
-  exact F.mul_dvd_eval_sub_eval_sub_mul (by simp) dvd_rfl dvd_rfl
-
-end
 
 section
 variable (F : A[X]) {a : A}
