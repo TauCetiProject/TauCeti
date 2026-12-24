@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Topology.Instances.Matrix.MulVec
 
 /-!
 # The energy identity for linear symmetric hyperbolic systems
@@ -29,7 +30,8 @@ quadratic forms `⟪A⁰u, u⟫` and `⟪Aʲu, u⟫` satisfy the pointwise ident
 
 where `L u` is the differential expression `LinearSystem.apply` and `⟪v, w⟫ = v ⬝ᵥ w`.
 
-* `LinearSystem.energyMatrix S t x` is the matrix `K`;
+* `LinearSystem.energyMatrix S t x` is the matrix `K`, jointly continuous when `A⁰`, `Aʲ` are
+  `C¹` and `B` is continuous (`LinearSystem.continuous_energyMatrix`);
 * `LinearSystem.energy_identity` is the identity at a point where `A⁰` is differentiable in
   `t`, `Aʲ` is differentiable in `x`, the unknown is differentiable in `t` and in `x`, and
   `A⁰`, `Aʲ` are symmetric;
@@ -78,6 +80,17 @@ theorem LinearSystem.energyMatrix_def (S : LinearSystem n N) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) :
     S.energyMatrix t x = matDt S.A0 t x + ∑ j, matDx (S.A j) j t x - S.B t x - (S.B t x)ᵀ := by
   rw [LinearSystem.energyMatrix]
+
+/-- The energy matrix is jointly continuous when `A⁰` and the `Aʲ` are jointly `C¹` and `B` is
+jointly continuous. -/
+theorem LinearSystem.continuous_energyMatrix (S : LinearSystem n N)
+    (hA0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
+    (hA : ∀ j, ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A j p.1 p.2))
+    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
+    Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.energyMatrix p.1 p.2 := by
+  simp only [LinearSystem.energyMatrix_def]
+  exact (((continuous_matDt hA0).add (continuous_finsetSum _ fun j _ ↦
+    continuous_matDx (hA j) j)).sub hB).sub hB.matrix_transpose
 
 /-- **The energy identity** at a point:
 `∂ₜ⟪A⁰u, u⟫ + Σⱼ ∂ⱼ⟪Aʲu, u⟫ = ⟪K u, u⟫ + 2⟪L u, u⟫`, where `L u = S.apply u` and
@@ -133,6 +146,32 @@ theorem LinearSystem.IsClassicalSolution.energy_identity {S : LinearSystem n N}
   rw [S.energy_identity (differentiableAt_entry_fst hA0)
     (fun j ↦ differentiableAt_entry_snd (hA j))
     (hu.differentiableAt_time ht x) (hu.differentiableAt_space ht x) hS0 hS, hu.apply_eq ht x]
+
+/-- The source of a classical solution agrees on the open slab with a function continuous on the
+closed slab, when the coefficients are jointly continuous: there `F = S.apply u`, and the first
+derivatives of `u` extend continuously to the closed slab. -/
+theorem LinearSystem.IsClassicalSolution.exists_continuousOn_eq_source {S : LinearSystem n N}
+    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T : ℝ} (hu : S.IsClassicalSolution F T u)
+    (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A0 p.1 p.2)
+    (hA : ∀ j, Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.A j p.1 p.2)
+    (hB : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ S.B p.1 p.2) :
+    ∃ G : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ),
+      ContinuousOn (uncurry G) (Icc 0 T ×ˢ univ) ∧ ∀ t ∈ Ioo 0 T, G t = F t := by
+  rcases le_or_gt T 0 with hT | hT
+  · exact ⟨0, continuousOn_const, fun t ht ↦ absurd (ht.1.trans ht.2) hT.not_gt⟩
+  let D := fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ)
+  have hD (v) : ContinuousOn (fun p ↦ D p v) (Icc 0 T ×ˢ univ) :=
+    (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
+      le_rfl).clm_apply continuousOn_const
+  refine ⟨fun t x ↦ S.A0 t x *ᵥ D (t, x) (1, 0) +
+      (∑ j, S.A j t x *ᵥ D (t, x) (0, EuclideanSpace.single j 1)) + S.B t x *ᵥ u t x,
+    ((hA0.continuousOn.matrix_mulVec (hD _)).add (continuousOn_finsetSum _ fun j _ ↦
+      (hA j).continuousOn.matrix_mulVec (hD _))).add
+      (hB.continuousOn.matrix_mulVec hu.contDiffOn.continuousOn),
+    fun t ht ↦ funext fun x ↦ ?_⟩
+  rw [← hu.apply_eq ht x, S.apply_eq_fderiv_uncurry (hu.differentiableAt_uncurry ht x)]
+  simp only [D, fderivWithin_of_mem_nhds
+    (prod_mem_nhds (Icc_mem_nhds ht.1 ht.2) Filter.univ_mem)]
 
 /-! ### The integrated energy identity -/
 

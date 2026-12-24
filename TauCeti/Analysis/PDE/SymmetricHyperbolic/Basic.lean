@@ -116,6 +116,15 @@ theorem matDx_eq_fderiv_apply
   rw [matDx_apply, h.fderiv]
   simp
 
+/-- The entrywise spatial derivatives of a jointly `C¹` matrix coefficient are jointly
+continuous. -/
+theorem continuous_matDx
+    {M : ℝ → EuclideanSpace ℝ (Fin n) → Matrix (Fin N) (Fin N) ℝ}
+    (hM : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (M p.1 p.2)) (j : Fin n) :
+    Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ matDx M j p.1 p.2 := by
+  simp only [matDx_eq_fderiv_apply (hM.differentiable one_ne_zero _)]
+  exact (hM.continuous_fderiv one_ne_zero).clm_apply continuous_const
+
 /-- The time derivative of a constant matrix coefficient vanishes. -/
 @[simp] theorem matDt_const (M : Matrix (Fin N) (Fin N) ℝ) (t : ℝ)
     (x : EuclideanSpace ℝ (Fin n)) : matDt (fun _ _ ↦ M) t x = 0 := by
@@ -192,6 +201,12 @@ theorem LinearSystem.IsSymmetricHyperbolic.posDef_A0 {S : LinearSystem n N}
   simpa only [sub_add_cancel] using Matrix.PosDef.posSemidef_add (hS.posSemidef_sub t x)
     (Matrix.PosDef.one.smul ((S.isSymmetricHyperbolic_iff lowerBound).mp hS).1)
 
+/-- Under symmetric hyperbolicity the quadratic form of the time coefficient is nonnegative. -/
+theorem LinearSystem.IsSymmetricHyperbolic.dotProduct_A0_nonneg {S : LinearSystem n N}
+    {lowerBound : ℝ} (hS : S.IsSymmetricHyperbolic lowerBound) (t : ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) (ξ : Fin N → ℝ) : 0 ≤ ξ ⬝ᵥ (S.A0 t x *ᵥ ξ) := by
+  simpa only [star_trivial] using (hS.posDef_A0 t x).posSemidef.dotProduct_mulVec_nonneg ξ
+
 /-- The bound of the spatial principal symbol by the time coefficient with constant `c`. -/
 def LinearSystem.IsPropagationSpeed (S : LinearSystem n N) (c : ℝ) : Prop :=
   0 ≤ c ∧ ∀ t x (direction : EuclideanSpace ℝ (Fin n)), ‖direction‖ ≤ 1 →
@@ -206,6 +221,11 @@ theorem LinearSystem.isPropagationSpeed_iff (S : LinearSystem n N) (c : ℝ) :
           |ξ ⬝ᵥ ((∑ j : Fin n, direction j • S.A j t x) *ᵥ ξ)| ≤
             c * (ξ ⬝ᵥ (S.A0 t x *ᵥ ξ)) :=
   Iff.rfl
+
+/-- A propagation speed is nonnegative. -/
+theorem LinearSystem.IsPropagationSpeed.nonneg {S : LinearSystem n N} {c : ℝ}
+    (hc : S.IsPropagationSpeed c) : 0 ≤ c :=
+  ((S.isPropagationSpeed_iff c).1 hc).1
 
 /-- A speed `c` bounds the spatial part of the symbol from below:
 `0 ≤ c ⟪A⁰ξ, ξ⟫ + Σⱼ wⱼ ⟪Aʲξ, ξ⟫` for every direction `‖w‖ ≤ 1`. -/
