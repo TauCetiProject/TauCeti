@@ -147,7 +147,6 @@ theorem _root_.IsLocalDiffeomorphAt.immersionSecondFundamentalFormAt_comp
 
 /-- **The second fundamental form is local**: restricting `f` to an open subset `U` does not
 change it. -/
-@[simp]
 theorem immersionSecondFundamentalFormAt_comp_subtypeVal (U : TopologicalSpace.Opens M) {x : U}
     (v w : TangentSpace I x) :
     immersionSecondFundamentalFormAt cov (f ∘ Subtype.val) x v w =
