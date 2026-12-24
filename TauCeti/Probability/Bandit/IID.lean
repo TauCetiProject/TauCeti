@@ -67,7 +67,7 @@ def iid (μ : Measure ι) [IsProbabilityMeasure μ] : Policy ι where
   isProbabilityMeasure_first := inferInstance
   isMarkovKernel_next _ := inferInstance
 
-variable (μ : Measure ι) [IsProbabilityMeasure μ]
+variable {μ : Measure ι} [IsProbabilityMeasure μ]
 
 /-- The arm of round `0` of `Policy.iid μ` has law `μ`. -/
 @[simp]
@@ -104,6 +104,7 @@ section Count
 variable [MeasurableSingletonClass ι]
 
 /-- Under the policy `Policy.iid μ`, round `t` plays the arm `a` with probability `μ {a}`. -/
+@[simp]
 theorem measureReal_preimage_arm_envLaw_iid (t : ℕ) (a : ι) :
     (envLaw ρ (Policy.iid μ)).real ((fun ω ↦ (ω t).1) ⁻¹' {a}) = μ.real {a} := by
   rw [measureReal_def, measure_preimage_arm_envLaw_iid ρ μ t (measurableSet_singleton a),
@@ -120,7 +121,7 @@ end Count
 
 section Bandit
 
-variable [MeasurableSingletonClass ι] [Fintype ι] {ν : ι → ProbabilityMeasure ℝ}
+variable [MeasurableSingletonClass ι] [Fintype ι] {ν : ι → ProbabilityMeasure ℝ} {μ}
 
 /-- If every arm has a finite mean, the expected reward of every round under the policy
 `Policy.iid μ` is the `μ`-average of the means. -/
@@ -169,14 +170,14 @@ theorem integral_reward_banditLaw_iid_uniformOn
     (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (t : ℕ) :
     ∫ ω, (ω t).2 ∂banditLaw ν (Policy.iid (uniformOn Set.univ)) =
       (∑ a, mean ν a) / Fintype.card ι := by
-  simp_rw [integral_reward_banditLaw_iid _ hν, uniformOn_univ_real_singleton, ← mul_sum,
+  simp_rw [integral_reward_banditLaw_iid hν, uniformOn_univ_real_singleton, ← mul_sum,
     inv_mul_eq_div]
 
 /-- If every arm has a finite mean, the regret of the uniform policy after `n` rounds is `n / K`
 times the sum of the gaps, `K` the number of arms. -/
 theorem regret_iid_uniformOn (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (n : ℕ) :
     regret ν (Policy.iid (uniformOn Set.univ)) n = n / Fintype.card ι * ∑ a, gap ν a := by
-  simp_rw [regret_iid _ hν, uniformOn_univ_real_singleton, ← mul_sum, ← mul_assoc,
+  simp_rw [regret_iid hν, uniformOn_univ_real_singleton, ← mul_sum, ← mul_assoc,
     div_eq_mul_inv]
 
 end Uniform
