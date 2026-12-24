@@ -16,6 +16,8 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Complex.Finrank
+import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
@@ -93,6 +95,7 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `TauCeti.PolarizedPeriodMap.dualSubmodule_latticeOver`: the dual of `Λ_S` is `Λ_{S'}`.
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_periodLattice`: the dual of `Λ_0` is `Λ_T`.
 * `TauCeti.PolarizedPeriodMap.dualSubmodule_latticeOver_lagrangian`: `Λ_Λ` is its own dual.
+* `TauCeti.PolarizedPeriodMap.finrank_eq`: `dim_ℂ V = n·f`, for `f` the number of embeddings in `Φ`.
 * `TauCeti.PolarizedPeriodMap.discreteTopology_latticeOver`,
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
@@ -378,6 +381,14 @@ theory of theta functions for the lattices `Λ_S` applies. -/
 theorem finiteDimensional : FiniteDimensional ℂ V :=
   haveI := x.periodMap.finiteDimensional
   Module.Finite.of_restrictScalars_finite ℝ ℂ V
+
+variable (x) in
+include x in
+/-- The complex dimension of `V` is `n·f`, where `f` is the number of embeddings in the CM type,
+as `Q` identifies `V` with `(ℂⁿ)^Φ` over `ℝ`. -/
+theorem finrank_eq : Module.finrank ℂ V = Nat.card Φ * Fintype.card n := by
+  rw [← x.periodMap.finrank_complex_eq, Module.finrank_fun_eq_nat_card_mul,
+    Module.finrank_fintype_fun_eq_card]
 
 /-- For `S ⊆ T` the lattice `Λ_S` is discrete: it lies in the dual of the period lattice, which is
 discrete as the period lattice spans `V` and the Riemann form of `B` is nondegenerate. -/

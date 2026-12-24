@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
-public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
+public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 public import TauCeti.RingTheory.CotangentComplex.Model
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -36,6 +36,8 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
+  when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
   `Algebra.CotangentComplex.modelToKaehler_D`: the identification of `H⁰` sends the class of
   `1 ⊗ dx` to `d(ε x)`, for `ε : A[B] → B` the evaluation, so it preserves the universal derivation.
@@ -320,6 +322,12 @@ def toKaehler : CotangentComplex A B ⟶
 lemma toKaehler_def : toKaehler A B = DerivedCategory.Q.map (modelToKaehler A B) ≫
     (DerivedCategory.singleFunctorIsoCompQ _ 0).inv.app _ := (rfl)
 
+/-- The cotangent complex is `Ω_(B/A)` in degree zero, by the morphism `toKaehler`, exactly when the
+differential model is a resolution of `Ω_(B/A)`. -/
+theorem isIso_toKaehler_iff_quasiIso : IsIso (toKaehler A B) ↔ QuasiIso (modelToKaehler A B) := by
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso, toKaehler_def]
+  exact isIso_comp_right_iff _ _
+
 /-- The morphism `toKaehler` induces an isomorphism on cohomology in degree zero. -/
 instance isIso_homologyFunctor_map_toKaehler :
     IsIso ((DerivedCategory.homologyFunctor (ModuleCat.{u} B) 0).map (toKaehler A B)) := by
@@ -392,10 +400,11 @@ lemma map_def : map a b h = DerivedCategory.Q.map (modelMap a b h) ≫
 lemma map_id (h : (RingHom.id B).comp (algebraMap A B) =
       (algebraMap A B).comp (RingHom.id A)) :
     map (RingHom.id A) (RingHom.id B) h ≫
-      (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsId B).hom).app _ ≫
-        (Functor.mapDerivedCategoryIdIso _).hom.app _ = 𝟙 (CotangentComplex A B) :=
-  Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
-    (modelMap_id h)
+      (TauCeti.restrictScalarsIdMapDerivedCategoryIso B).hom.app _ = 𝟙 (CotangentComplex A B) := by
+  simpa only [map_def, TauCeti.restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, CotangentComplex] using
+    Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
+      (modelMap_id h)
 
 /-- A composite of commutative squares induces the composite of the morphisms of cotangent
 complexes. -/

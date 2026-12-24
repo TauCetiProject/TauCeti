@@ -156,6 +156,8 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
+* `Representation.IntertwiningMap.equivProdKer`: a retract splits off with complement the kernel
+  of the retraction.
 * `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
   has a stable complement, if the other basis vectors span a stable subspace.
 * `Subrepresentation.apply_eq_self_of_disjoint`
@@ -677,6 +679,54 @@ end Res
 end Subrepresentation
 
 namespace Representation
+
+section Retract
+
+variable {A G U W : Type*} [Semiring A] [Monoid G] [AddCommGroup U] [Module A U]
+  [AddCommGroup W] [Module A W] {υ : Representation A G U} {σ : Representation A G W}
+
+namespace IntertwiningMap
+
+/-- **A retract splits off.** If `g ∘ f = 1` for intertwining maps `f : υ → σ` and `g : σ → υ`,
+then `σ ≅ υ ⊕ ker g`, by `w ↦ (g w, w - f (g w))`. -/
+noncomputable def equivProdKer (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) : σ.Equiv (υ.prod g.ker.toRepresentation) :=
+  have hgf (u : U) : g (f u) = u := by simpa using congr($h u)
+  have hker (w : W) : w - f (g w) ∈ g.ker.toSubmodule := by
+    simp [hgf]
+  .mk
+    { toFun w := (g w, ⟨w - f (g w), hker w⟩)
+      invFun p := f p.1 + p.2
+      map_add' w w' := by ext <;> simp; abel
+      map_smul' c w := by ext <;> simp [smul_sub]
+      left_inv w := by simp
+      right_inv p := by
+        have hp : g p.2 = 0 := p.2.property
+        ext <;> simp [hgf, hp] }
+    fun γ => LinearMap.ext fun w => by
+      ext
+      · simp [g.isIntertwining]
+      · simp [g.isIntertwining, f.isIntertwining, Subrepresentation.coe_toRepresentation_apply]
+
+@[simp]
+theorem equivProdKer_apply_fst (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : (equivProdKer f g h w).1 = g w :=
+  (rfl)
+
+@[simp]
+theorem coe_equivProdKer_apply_snd (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : ((equivProdKer f g h w).2 : W) = w - f (g w) :=
+  (rfl)
+
+@[simp]
+theorem equivProdKer_symm_apply (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (p : U × g.ker.toSubmodule) :
+    (equivProdKer f g h).symm p = f p.1 + p.2 :=
+  (rfl)
+
+end IntertwiningMap
+
+end Retract
 
 section Invariant
 

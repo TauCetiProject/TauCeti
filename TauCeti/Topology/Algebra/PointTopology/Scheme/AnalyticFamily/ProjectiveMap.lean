@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Polynomial
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SectionValue
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subscheme
 
@@ -15,10 +14,13 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subsc
 # Analytic families of points from analytic homogeneous coordinates
 
 Let `L` be an invertible sheaf on a scheme `X` over `k`, with global sections `s i` without common
-zero whose projective map is an immersion. A family `φ` of points of `X` with values in a
-nontrivially normed `k`-algebra `𝕜` is analytic at `w` as soon as it has homogeneous coordinates
-`v z` that depend analytically on `z`. This is the converse of
-`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_div_of_isHomogeneousCoordinates`.
+zero whose projective map is an immersion, and `𝕜` a nontrivially normed field with a `k`-algebra
+structure. A family `φ` of `𝕜`-points of `X` is analytic at `w` as soon as it has homogeneous
+coordinates `v z` that depend analytically on `z`. This complements
+`TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_div_of_isHomogeneousCoordinates`, by
+which the ratios of the homogeneous coordinates of an analytic family are analytic. The values of
+the functions on a chart at points with given coordinates are computed in
+`TauCeti/AlgebraicGeometry/LineBundle/ProjectiveMap/SectionValue.lean`.
 
 ## Main results
 
@@ -35,7 +37,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 
 public section
 
-open CategoryTheory AlgebraicGeometry IsLocalRing MvPolynomial
+open CategoryTheory AlgebraicGeometry IsLocalRing MvPolynomial TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -49,59 +51,7 @@ variable {k 𝕜 : Type u} [CommRing k] [NontriviallyNormedField 𝕜]
   {L : TauCeti.AlgebraicGeometry.InvertibleSheaf X} {I : Type u} {s : I → Γ(L.obj, ⊤)}
   {v : P → I → 𝕜}
 
-/-- At a point whose `i`-th homogeneous coordinate does not vanish, the value of the ratio of the
-`j`-th and `i`-th sections is the ratio of the coordinates. -/
-theorem sectionValue_sectionRatio_of_isHomogeneousCoordinates {x : Spec (.of 𝕜) ⟶ X}
-    {v : I → 𝕜}
-    (hv : x.IsHomogeneousCoordinates L.obj s fun i ↦ (Scheme.ΓSpecIso (.of 𝕜)).inv (v i))
-    {i : I} (hi : v i ≠ 0) (j : I) : x.sectionValue (L.sectionRatio s i j) = v j / v i := by
-  have hx := (hv.preimage_nonvanishingLocus_eq_top_iff i).2 hi
-  have hr := L.sectionRatio_smul s i j
-  rw [L.sectionOnNonvanishing_def, L.sectionOnNonvanishing_def] at hr
-  have h := congrArg (Scheme.ΓSpecIso (.of 𝕜)).hom (hv.apply_eq_appLE_mul hx.ge hr.symm)
-  rw [eq_div_iff hi, Scheme.Hom.sectionValue_of_preimage_eq_top _ hx]
-  simpa using h.symm
-
 variable (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
-
-/-- **Values of the functions on a standard chart.** Let `x` be a point of `X` over `k` with
-homogeneous coordinates `v` such that `v i ≠ 0`. At the image of `x` under the projective map, the
-function of `D₊(Xᵢ)` given by a polynomial `p` in the ratios `Xⱼ / Xᵢ` takes the value of `p` at
-the ratios `v j / v i`. -/
-theorem sectionValue_projectiveMap_awayToSection_aeval {x : Spec (.of 𝕜) ⟶ X}
-    (hxf : x ≫ f = Spec.algebraMap k 𝕜) {v : I → 𝕜}
-    (hv : x.IsHomogeneousCoordinates L.obj s fun i ↦ (Scheme.ΓSpecIso (.of 𝕜)).inv (v i))
-    {i : I} (hi : v i ≠ 0) (p : MvPolynomial I k) :
-    (x ≫ L.projectiveMap s ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs).sectionValue
-        (Proj.awayToSection (homogeneousSubmodule I k) (MvPolynomial.X i)
-          (aeval (TauCeti.MvPolynomial.awayXRatio i) p)) =
-      aeval (fun j ↦ v j / v i) p := by
-  set g := L.projectiveMap s ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs
-  have hx := (hv.preimage_nonvanishingLocus_eq_top_iff i).2 hi
-  have hpre := L.projectiveMap_preimage_basicOpen s
-    ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs i
-  have hy : (x ≫ g) ⁻¹ᵁ Proj.basicOpen (homogeneousSubmodule I k) (MvPolynomial.X i) = ⊤ := by
-    rw [Scheme.Hom.comp_preimage, hpre, hx]
-  -- the values at `x ≫ g` of the functions on the chart form a `k`-algebra homomorphism
-  let ρ : HomogeneousLocalization.Away (homogeneousSubmodule I k) (MvPolynomial.X i) →ₐ[k] 𝕜 :=
-    { toRingHom := (Proj.awayToSection _ (MvPolynomial.X i) ≫ (x ≫ g).appLE _ ⊤ hy.ge ≫
-        (Scheme.ΓSpecIso (.of 𝕜)).hom).hom
-      commutes' r := by
-        have h := Scheme.Hom.sectionValue_appLE (x ≫ g) (Proj.toSpecCoeff _) le_top hy
-          ((Scheme.ΓSpecIso (.of k)).inv r)
-        rw [Proj.toSpecCoeff_appLE_basicOpen _ (MvPolynomial.X_mem_homogeneousSubmodule i)
-          one_pos, Scheme.Hom.sectionValue_of_preimage_eq_top _ hy, Category.assoc,
-          L.projectiveMap_appTop_toSpecCoeff s hs f, hxf, Scheme.Hom.sectionValue_specMap,
-          Iso.inv_hom_id_apply] at h
-        exact h }
-  have hρ (a) : (x ≫ g).sectionValue (Proj.awayToSection _ (MvPolynomial.X i) a) = ρ a := by
-    rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hy]
-    rfl
-  have hratio (j : I) : ρ (TauCeti.MvPolynomial.awayXRatio i j) = v j / v i := by
-    rw [← hρ, ← Scheme.Hom.sectionValue_appLE x g (hpre.ge) hx,
-      L.projectiveMap_appLE_awayXRatio,
-      sectionValue_sectionRatio_of_isHomogeneousCoordinates hv hi]
-  rw [hρ, ← funext hratio, ← AlgHom.comp_apply, comp_aeval]
 
 /-- **Analytic homogeneous coordinates give an analytic family.** Let `L` be an invertible sheaf
 on `X` over `k` with global sections `s i` without common zero, whose projective map is an

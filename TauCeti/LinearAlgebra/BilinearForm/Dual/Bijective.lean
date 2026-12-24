@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
-public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Basic.Real.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
@@ -22,7 +21,7 @@ is the dual map of the pulled-back form.
 
 ## Main results
 
-* `LinearMap.BilinForm.bijective_of_dualSubmodule_le`: the bijectivity of `F`.
+* `LinearMap.BilinForm.Nondegenerate.bijective_of_dualSubmodule_le`: the bijectivity of `F`.
 
 ## References
 
@@ -46,7 +45,7 @@ variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
 subgroup of `W` that spans it over `ℝ`, and `F : V → W` a linear map such that the pulled-back
 form `B (F ·) (F ·)` is nondegenerate. If every vector that pairs integrally (on the left) with
 the image `F L` of a subgroup `L` of `V` also pairs integrally with `L'`, then `F` is bijective. -/
-theorem bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : B.Nondegenerate)
+theorem Nondegenerate.bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : B.Nondegenerate)
     {L' : Submodule ℤ W} (hL' : Submodule.span ℝ (L' : Set W) = ⊤) {F : V →ₗ[ℝ] W}
     (hBF : (B.compl₁₂ F F).Nondegenerate) {L : Submodule ℤ V}
     (h : B.dualSubmodule (L.map (F.restrictScalars ℤ)) ≤ B.dualSubmodule L') :

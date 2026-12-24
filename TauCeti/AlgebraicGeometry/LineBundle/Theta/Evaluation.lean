@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Theta evaluation of sections
@@ -44,6 +45,9 @@ section with the translate of the theta evaluation.
   coordinate section `s i` is `θ_i`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mul_apply`: the theta evaluation is the
   quotient by the coordinate sections, times `θ`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_sum_smul`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.matrix_sum`: theta evaluation and theta
+  coordinates of complex linear combinations of the sections, over `Spec ℂ`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mem_thetaSpace`: the theta evaluation
   of a section in the span of the coordinate sections over the base ring is a theta function of
   type `D`.
@@ -218,9 +222,9 @@ theorem nonvanishingLocus_eq_of_thetaEval_eq (h : HasThetaCoordinates M s φ D �
   -- `u = u' + (u - u')` lies in that of `u'`
   have key {u u' : Γ(M, ⊤)} (huu' : h.thetaEval u = h.thetaEval u') :
       M.nonvanishingLocus u ≤ M.nonvanishingLocus u' := by
-    have h0 := h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ
-      ((map_sub h.thetaEvalHom u u').trans (sub_eq_zero.2 huu'))
-    simpa [h0] using M.nonvanishingLocus_add_le u' (u - u')
+    have hsub : h.thetaEval (u - u') = 0 := by simpa [huu'] using map_sub h.thetaEvalHom u u'
+    simpa [h.nonvanishingLocus_eq_bot_of_thetaEval_eq_zero hφ hsub] using
+      M.nonvanishingLocus_add_le u' (u - u')
   exact (key htt').antisymm (key htt'.symm)
 
 /-- **The theta evaluation is injective.** On a reduced scheme `X`, let `φ` be a family of complex
@@ -284,5 +288,51 @@ theorem thetaEval_mem_thetaSpace (h : HasThetaCoordinates M s φ D θ)
   exact hle ht
 
 end Base
+
+section Complex
+
+variable [Fintype ι] {p : X ⟶ Spec (.of ℂ)}
+
+/-- **Theta evaluation of a complex combination of the sections.** If `θ` are theta coordinates
+for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`, the theta
+evaluation of `∑ i, μ i • s i` is `∑ i, μ i * θ w i`. -/
+theorem thetaEval_sum_smul (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _)
+    (μ : ι → ℂ) (w : V) :
+    h.thetaEval (∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i) w =
+      ∑ i, μ i * θ w i := by
+  let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
+  have hφ' (z : V) : φ z ≫ X ↘ Spec (.of ℂ) = Spec.algebraMap ℂ ℂ := by
+    rw [Spec.algebraMap_self]
+    exact hφ z
+  have e (i : ι) : ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (μ i) • s i = μ i • s i := by
+    rw [Scheme.Modules.base_smul_globalSections, Scheme.Modules.baseRingToGlobalSections_apply]
+    rfl
+  simp_rw [e, ← h.thetaEvalLinearMap_apply hφ', map_sum, map_smul, Finset.sum_apply,
+    Pi.smul_apply, h.thetaEvalLinearMap_apply, h.thetaEval_section, smul_eq_mul]
+
+/-- **Theta coordinates of complex linear combinations of sections.** If `θ` are theta coordinates
+of type `D` for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`,
+then `∑ i, C a i * θ i` are theta coordinates of type `D` for the sections `∑ i, C a i • s i`, for
+any complex matrix `C` with columns indexed by `ι`. -/
+theorem matrix_sum (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _) {κ : Type*}
+    (C : Matrix κ ι ℂ) :
+    HasThetaCoordinates M
+      (fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) φ D
+      fun w a ↦ ∑ i, C a i * θ w i := by
+  let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
+  have hφ' (z : V) : φ z ≫ X ↘ Spec (.of ℂ) = Spec.algebraMap ℂ ℂ := by
+    rw [Spec.algebraMap_self]
+    exact hφ z
+  have := h.hasThetaCoordinates_thetaEval
+    (t := fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) fun a ↦
+      h.thetaEval_mem_thetaSpace hφ' (Submodule.sum_mem _ fun i _ ↦ by
+        have e : ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i = C a i • s i := by
+          rw [Scheme.Modules.base_smul_globalSections,
+            Scheme.Modules.baseRingToGlobalSections_apply]
+          rfl
+        exact e ▸ Submodule.smul_mem _ (C a i) (Submodule.subset_span ⟨i, rfl⟩))
+  simpa only [h.thetaEval_sum_smul hφ] using this
+
+end Complex
 
 end TauCeti.AlgebraicGeometry.HasThetaCoordinates
