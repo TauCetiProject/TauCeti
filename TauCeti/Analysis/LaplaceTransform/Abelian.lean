@@ -10,11 +10,9 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Complex
-import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The Abelian theorem for the Laplace transform at the origin
@@ -84,22 +82,42 @@ theorem integrableOn_cexp_neg_mul_smul_of_tendsto_cpow_neg_smul {f : ℝ → E} 
     (ho.trans (isLittleO_rpow_exp_pos_mul_atTop ν.re (half_pos hs)).isBigO)
     (half_lt_self hs)).mono_set Ioi_subset_Ici_self
 
-/-- The error estimate behind the Abelian theorem: if `‖r(t)‖ ≤ ε t^{Re ν}` for `t > T ≥ 0`, then
+omit [NormedSpace ℂ E] in
+/-- A bound `‖r(t)‖ ≤ ε t^{Re ν}` for all `t > T` forces `ε ≥ 0`. -/
+private theorem nonneg_of_forall_norm_le_mul_rpow {r : ℝ → E} {ν : ℂ} {T ε : ℝ}
+    (hbound : ∀ t ∈ Ioi T, ‖r t‖ ≤ ε * t ^ ν.re) : 0 ≤ ε :=
+  nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans (hbound _ ((le_max_left T 0).trans_lt (lt_add_one _))))
+    (Real.rpow_pos_of_pos (add_pos_of_nonneg_of_pos (le_max_right T 0) one_pos) _)
+
+/-- The error estimate behind the Abelian theorem: if `‖r(t)‖ ≤ ε t^{Re ν}` for `t > T`, then
 for `Re s > 0` the Laplace integral of `r` is at most
 `∫₀^T ‖r‖ + ε Γ(Re ν + 1) (Re s)^{-(Re ν + 1)}`. -/
 private theorem norm_setIntegral_cexp_neg_mul_smul_le {r : ℝ → E} {ν s : ℂ} {T ε : ℝ}
-    (hν : -1 < ν.re) (hT : 0 ≤ T) (hε : 0 ≤ ε) (hr : LocallyIntegrableOn r (Ici 0))
-    (hbound : ∀ t ∈ Ioi T, ‖r t‖ ≤ ε * t ^ ν.re) (hs : 0 < s.re) :
+    (hν : -1 < ν.re) (hbound : ∀ t ∈ Ioi T, ‖r t‖ ≤ ε * t ^ ν.re) (hs : 0 < s.re) :
     ‖∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • r t‖ ≤
       (∫ t in Ioc 0 T, ‖r t‖) + ε * (Real.Gamma (ν.re + 1) * (1 / s.re) ^ (ν.re + 1)) := by
+  -- For `T < 0` the bound holds on `(0, ∞)` and `(0, T]` is empty, so take `T = 0`.
+  wlog hT : 0 ≤ T generalizing T
+  · have h := this (T := 0) (fun t ht ↦ hbound t ((not_le.mp hT).trans ht)) le_rfl
+    rw [Ioc_self] at h
+    rwa [Ioc_eq_empty (not_lt.mpr (not_le.mp hT).le)]
+  have hε := nonneg_of_forall_norm_le_mul_rpow hbound
+  -- A non-integrable integrand has integral `0`; an integrable one makes `r` locally integrable.
+  by_cases hint : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • r t) (Ioi 0)
+  swap
+  · rw [integral_undef hint, norm_zero]
+    exact add_nonneg (setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ norm_nonneg _)
+      (mul_nonneg hε (mul_nonneg (Real.Gamma_pos_of_pos (by linarith)).le (by positivity)))
+  have hr : LocallyIntegrableOn r (Ici 0) :=
+    (((integrableOn_Ici_iff_integrableOn_Ioi eNorm_ne_top).mpr hint).locallyIntegrableOn
+        |>.continuousOn_smul isClosed_Ici.isLocallyClosed
+        (by fun_prop : ContinuousOn (fun t : ℝ ↦ Complex.exp (s * t)) (Ici 0))).congr
+      (ae_of_all _ fun t ↦ by simp [smul_smul, ← Complex.exp_add])
   have hr_Ioc : IntegrableOn r (Ioc 0 T) :=
     (hr.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
-  have hcont : Continuous fun t : ℝ ↦ Complex.exp (-s * t) := by fun_prop
   have hexp_le : ∀ t ∈ Ioc (0 : ℝ) T, ‖Complex.exp (-s * t)‖ ≤ 1 := fun t ht ↦
     Complex.norm_exp_neg_mul_ofReal_le_one hs.le ht.1.le
-  have h1_int : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • r t) (Ioc 0 T) :=
-    hr_Ioc.bdd_smul 1 hcont.aestronglyMeasurable
-      (ae_restrict_of_forall_mem measurableSet_Ioc hexp_le)
   -- The dominating function `ε t^{Re ν} e^{-(Re s) t}`, integrable on `(0, ∞)`.
   have hdom : IntegrableOn (fun t : ℝ ↦ ε * (t ^ ν.re * Real.exp (-(s.re * t)))) (Ioi 0) := by
     refine ((integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hν one_pos hs).congr_fun
@@ -112,11 +130,8 @@ private theorem norm_setIntegral_cexp_neg_mul_smul_le {r : ℝ → E} {ν s : �
     calc Real.exp (-(s.re * t)) * ‖r t‖ ≤ Real.exp (-(s.re * t)) * (ε * t ^ ν.re) := by
           gcongr; exact hbound t ht
       _ = ε * (t ^ ν.re * Real.exp (-(s.re * t))) := by ring
-  have h2_int : IntegrableOn (fun t : ℝ ↦ Complex.exp (-s * t) • r t) (Ioi T) :=
-    (hdom.mono_set (Ioi_subset_Ioi hT)).mono'
-      (hcont.aestronglyMeasurable.smul (hr.aestronglyMeasurable.mono_set (Ioi_subset_Ici hT))) h2_ae
   rw [← Ioc_union_Ioi_eq_Ioi hT, setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-    h1_int h2_int]
+    (hint.mono_set Ioc_subset_Ioi_self) (hint.mono_set (Ioi_subset_Ioi hT))]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine norm_integral_le_of_norm_le hr_Ioc.norm
       (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ ?_)
@@ -136,15 +151,23 @@ private theorem norm_setIntegral_cexp_neg_mul_smul_le {r : ℝ → E} {ν s : �
 sector `δ |s| ≤ Re s`: the part from `(0, T]` is `O(|s|^{Re ν + 1})`, and the rest is `O(ε)`
 uniformly in the sector. -/
 private theorem norm_cpow_smul_setIntegral_cexp_neg_mul_smul_le {r : ℝ → E} {ν s : ℂ}
-    {T ε δ : ℝ} (hν : -1 < ν.re) (hT : 0 ≤ T) (hε : 0 ≤ ε) (hr : LocallyIntegrableOn r (Ici 0))
-    (hbound : ∀ t ∈ Ioi T, ‖r t‖ ≤ ε * t ^ ν.re) (hδ : 0 < δ) (hs0 : s ≠ 0)
+    {T ε δ : ℝ} (hν : -1 < ν.re) (hbound : ∀ t ∈ Ioi T, ‖r t‖ ≤ ε * t ^ ν.re) (hδ : 0 < δ)
     (hsδ : δ * ‖s‖ ≤ s.re) :
     ‖s ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • r t‖ ≤
       Real.exp (Real.pi * |ν.im|) * (∫ t in Ioc 0 T, ‖r t‖) * ‖s‖ ^ (ν.re + 1) +
         ε * (Real.exp (Real.pi * |ν.im|) * Real.Gamma (ν.re + 1) * (1 / δ) ^ (ν.re + 1)) := by
   have ha : 0 ≤ ν.re + 1 := by linarith
+  have hε := nonneg_of_forall_norm_le_mul_rpow hbound
+  -- At `s = 0` the left side is `0`.
+  rcases eq_or_ne s 0 with rfl | hs0
+  · have hν' : 0 < (ν + 1).re := by simp; linarith
+    rw [Complex.zero_cpow fun h ↦ by simp [h] at hν', zero_smul, norm_zero]
+    exact add_nonneg (mul_nonneg (mul_nonneg (Real.exp_pos _).le
+      (setIntegral_nonneg measurableSet_Ioc fun _ _ ↦ norm_nonneg _)) (by positivity))
+      (mul_nonneg hε (mul_nonneg (mul_nonneg (Real.exp_pos _).le
+        (Real.Gamma_pos_of_pos (by linarith)).le) (by positivity)))
   have hsre : 0 < s.re := (mul_pos hδ (norm_pos_iff.mpr hs0)).trans_le hsδ
-  have hI := norm_setIntegral_cexp_neg_mul_smul_le hν hT hε hr hbound hsre
+  have hI := norm_setIntegral_cexp_neg_mul_smul_le hν hbound hsre
   have hpow : ‖s ^ (ν + 1)‖ ≤ ‖s‖ ^ (ν.re + 1) * Real.exp (Real.pi * |ν.im|) := by
     simpa using Complex.norm_cpow_le_mul_exp s (ν + 1)
   -- In the sector, `|s| / Re s ≤ 1 / δ`.
@@ -166,7 +189,7 @@ private theorem norm_cpow_smul_setIntegral_cexp_neg_mul_smul_le {r : ℝ → E} 
 /-- The Abelian theorem at the origin when the limit is `0`: if `t^{-ν} r(t) → 0` as `t → ∞`, then
 `s^{ν + 1} ∫₀^∞ e^{-st} r(t) dt → 0` as `s → 0` in the sector `δ |s| ≤ Re s`. -/
 private theorem tendsto_cpow_smul_setIntegral_of_tendsto_zero {r : ℝ → E} {ν : ℂ}
-    (hr : LocallyIntegrableOn r (Ici 0)) (hν : -1 < ν.re)
+    (hν : -1 < ν.re)
     (h0 : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • r t) atTop (𝓝 0)) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun s : ℂ ↦ s ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • r t)
       (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0) (𝓝 0) := by
@@ -193,11 +216,10 @@ private theorem tendsto_cpow_smul_setIntegral_of_tendsto_zero {r : ℝ → E} {�
     have h := ((continuous_norm.tendsto (0 : ℂ)).rpow_const (Or.inr ha.le)).const_mul (M * K)
     simpa [Real.zero_rpow ha.ne'] using h
   filter_upwards [nhdsWithin_le_nhds (hlim.eventually (gt_mem_nhds (half_pos hη))),
-    self_mem_nhdsWithin] with s hsK ⟨hs0, hsδ⟩
+    self_mem_nhdsWithin] with s hsK ⟨_, hsδ⟩
   rw [dist_zero_right]
   calc _ ≤ M * K * ‖s‖ ^ (ν.re + 1) + ε * C :=
-        norm_cpow_smul_setIntegral_cexp_neg_mul_smul_le hν (le_max_right T₀ 0) hε0.le hr hbound
-          hδ hs0 hsδ
+        norm_cpow_smul_setIntegral_cexp_neg_mul_smul_le hν hbound hδ hsδ
     _ < η / 2 + η / 2 := by linarith
     _ = η := add_halves η
 
@@ -232,21 +254,13 @@ theorem tendsto_cpow_smul_setIntegral_cexp_neg_mul_smul_nhdsZero [CompleteSpace 
     (hA : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • f t) atTop (𝓝 A)) {δ : ℝ} (hδ : 0 < δ) :
     Tendsto (fun s : ℂ ↦ s ^ (ν + 1) • ∫ t in Ioi (0 : ℝ), Complex.exp (-s * t) • f t)
       (𝓝[{s : ℂ | s ≠ 0 ∧ δ * ‖s‖ ≤ s.re}] 0) (𝓝 (Complex.Gamma (ν + 1) • A)) := by
-  -- The power `t^ν A` is locally integrable on `[0, ∞)`, as `t^ν e^{-t}` is integrable there.
-  have hpow : IntegrableOn (fun t : ℝ ↦ Real.exp (-(1 * t)) • (t : ℂ) ^ ν) (Ioi 0) := by
-    refine (Complex.integrableOn_cpow_mul_exp_neg_mul_Ioi (s := ν + 1) (w := 1)
-      (by simp; linarith) (by simp)).congr_fun (fun t _ ↦ ?_) measurableSet_Ioi
-    simp [Complex.real_smul, mul_comm]
   -- The remainder `r(t) = f(t) - t^ν A` has `t^{-ν} r(t) → 0`.
-  have hr_loc : LocallyIntegrableOn (fun t : ℝ ↦ f t - (t : ℂ) ^ ν • A) (Ici 0) :=
-    hf.sub ((locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul hpow).smul_continuousOn
-      isClosed_Ici.isLocallyClosed continuousOn_const)
   have hr0 : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ (-ν) • (f t - (t : ℂ) ^ ν • A)) atTop (𝓝 0) := by
     refine (tendsto_sub_nhds_zero_iff.mpr hA).congr' ?_
     filter_upwards [eventually_gt_atTop 0] with t ht
     rw [smul_sub, smul_smul, ← Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr ht.ne'),
       neg_add_cancel, Complex.cpow_zero, one_smul]
-  have hlim := (tendsto_cpow_smul_setIntegral_of_tendsto_zero hr_loc hν hr0 hδ).const_add
+  have hlim := (tendsto_cpow_smul_setIntegral_of_tendsto_zero hν hr0 hδ).const_add
     (Complex.Gamma (ν + 1) • A)
   rw [add_zero] at hlim
   refine hlim.congr' ?_
