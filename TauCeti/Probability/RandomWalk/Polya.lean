@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.RandomWalk.Lattice
 import TauCeti.Analysis.SpecificLimits.CentralBinomial
-import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.Probability.RandomWalk.Return
 
 /-!
