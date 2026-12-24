@@ -12,7 +12,7 @@ import Mathlib.Analysis.Convex.Mul
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Analysis.Convex.Function.Basic
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # Diagonal quadratics on Euclidean space as objective functions
@@ -99,14 +99,12 @@ theorem lipschitzWith_gradientStep_euclideanDiagonalQuadratic_iff {d : ι → �
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic d) η) ↔
       ∀ i, |1 - η * d i| ≤ c := by
   classical
-  refine ⟨fun h i ↦ ?_, fun h ↦ lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_⟩
-  · have hle := (PiLp.norm_apply_le _ i).trans
-      (h.norm_sub_le (EuclideanSpace.single i (1 : ℝ)) 0)
-    simpa [gradientStep_euclideanDiagonalQuadratic] using hle
-  · rw [gradientStep_euclideanDiagonalQuadratic, gradientStep_euclideanDiagonalQuadratic]
-    refine PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦ ?_
-    simp only [PiLp.sub_apply, ← mul_sub, norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right (h i) (abs_nonneg _)
+  have h : gradientStep (euclideanDiagonalQuadratic d) η =
+      fun x ↦ WithLp.toLp 2 ((Matrix.diagonal fun i ↦ 1 - η * d i).mulVec x.ofLp) := by
+    funext x
+    ext i
+    simp [gradientStep_euclideanDiagonalQuadratic, Matrix.mulVec_diagonal]
+  simp only [h, Matrix.lipschitzWith_diagonal_mulVec_iff, Real.norm_eq_abs]
 
 /-- The iterates of gradient descent with step size `η` on `euclideanDiagonalQuadratic d`. -/
 theorem gradientDescent_euclideanDiagonalQuadratic (d : ι → ℝ) (η : ℝ) (x₀ : EuclideanSpace ℝ ι)
@@ -142,12 +140,15 @@ theorem strongConvexOn_euclideanDiagonalQuadratic {d : ι → ℝ} {μ : ℝ} (h
 `K`-smooth. -/
 theorem lipschitzSmoothWith_euclideanDiagonalQuadratic {d : ι → ℝ} {K : ℝ≥0}
     (hd : ∀ i, |d i| ≤ K) : LipschitzSmoothWith ℝ K (euclideanDiagonalQuadratic d) := by
+  classical
+  have h : ∇ (euclideanDiagonalQuadratic d) =
+      fun x ↦ WithLp.toLp 2 ((Matrix.diagonal d).mulVec x.ofLp) := by
+    funext x
+    ext i
+    simp [Matrix.mulVec_diagonal]
   refine .of_lipschitzWith_gradient
-    (fun x ↦ (hasGradientAt_euclideanDiagonalQuadratic d x).differentiableAt)
-    (lipschitzWith_iff_norm_sub_le.2 fun x y ↦ ?_)
-  rw [gradient_euclideanDiagonalQuadratic, gradient_euclideanDiagonalQuadratic]
-  refine PiLp.norm_le_mul_of_forall_norm_le_mul fun i ↦ ?_
-  simp only [PiLp.sub_apply, ← mul_sub, norm_mul]
-  exact mul_le_mul_of_nonneg_right (hd i) (norm_nonneg _)
+    (fun x ↦ (hasGradientAt_euclideanDiagonalQuadratic d x).differentiableAt) ?_
+  rw [h, Matrix.lipschitzWith_diagonal_mulVec_iff]
+  simpa only [Real.norm_eq_abs] using hd
 
 end TauCeti

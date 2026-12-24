@@ -12,19 +12,22 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Dynamics.FixedPoints.Topology
 
 /-!
 # Examples: the contraction constant of the gradient step
 
 Let `f` be `μ`-strongly convex and `K`-smooth on a real Hilbert space, with `0 < μ ≤ K`, and let
 `0 < α` with `α * K < 2`. Then the gradient step `x ↦ x - α • ∇ f x` is a contraction with constant
-`max |1 - α * μ| |1 - α * K|` (Grazzi, Franceschi, Pontil and Salzo 2020, Appendix B). This file
-checks that this constant is sharp and that neither `α * K < 2` nor `μ ≤ K` can be dropped.
+`max |1 - α * μ| |1 - α * K|`. Grazzi, Franceschi, Pontil and Salzo 2020, Appendix B, state this
+without proof for `C²` functions on `ℝᵈ`. This file checks that this constant is sharp and that
+neither `α * K < 2` nor `μ ≤ K` can be dropped.
 
 * On the quadratic `(x₀ ^ 2 + 4 * x₁ ^ 2) / 2`, which is `1`-strongly convex and `4`-smooth, the
   gradient step of size `α` is `c`-Lipschitz exactly when `max |1 - α| |1 - 4 * α| ≤ c`, for every
-  `α` (`lipschitzWith_gradientStep_one_four_iff`). So the constant of the contraction theorem is
-  the exact Lipschitz constant: `7 / 8, 3 / 4, 3 / 5, 4 / 5` for `α = 1 / 8, 1 / 4, 2 / 5, 9 / 20`.
+  `α` (`lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff`). So the constant of
+  the contraction theorem is the exact Lipschitz constant: `7 / 8, 3 / 4, 3 / 5, 4 / 5` for
+  `α = 1 / 8, 1 / 4, 2 / 5, 9 / 20`.
   The last step size lies outside the range `α * (μ + K) ≤ 2` of
   `StrongConvexOn.lipschitzWith_gradientStep`.
 * At `α = 1 / 2 = 2 / K` the exact Lipschitz constant is `1`, so the step is not a contraction.
@@ -60,7 +63,7 @@ namespace TauCeti.Examples.GradientStepContraction
 (`TauCeti.strongConvexOn_euclideanDiagonalQuadratic`) and `4`-smooth
 (`TauCeti.lipschitzSmoothWith_euclideanDiagonalQuadratic`), so the constant
 `max |1 - α * μ| |1 - α * K|` is the exact Lipschitz constant of the step, for every `α`. -/
-theorem lipschitzWith_gradientStep_one_four_iff {α : ℝ} {c : ℝ≥0} :
+theorem lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff {α : ℝ} {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) α) ↔
       max |1 - α * 1| |1 - α * 4| ≤ c := by
   rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_iff, Fin.forall_fin_two, max_le_iff]
@@ -70,35 +73,36 @@ theorem lipschitzWith_gradientStep_one_four_iff {α : ℝ} {c : ℝ≥0} :
 example {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (1 / 8)) ↔
       7 / 8 ≤ (c : ℝ) := by
-  rw [lipschitzWith_gradientStep_one_four_iff]
+  rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff]
   norm_num [abs_of_pos]
 
 /-- At `α = 1 / 4` the exact Lipschitz constant is `max (3 / 4) 0 = 3 / 4`. -/
 example {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (1 / 4)) ↔
       3 / 4 ≤ (c : ℝ) := by
-  rw [lipschitzWith_gradientStep_one_four_iff]
+  rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff]
   norm_num [abs_of_pos]
 
 /-- At `α = 2 / 5 = 2 / (μ + K)` the exact Lipschitz constant is `max (3 / 5) (3 / 5) = 3 / 5`. -/
 example {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (2 / 5)) ↔
       3 / 5 ≤ (c : ℝ) := by
-  rw [lipschitzWith_gradientStep_one_four_iff]
+  rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff]
   norm_num [abs_of_pos, abs_of_neg]
 
 /-- At `α = 9 / 20` the exact Lipschitz constant is `max (11 / 20) (4 / 5) = 4 / 5`. -/
 example {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (9 / 20)) ↔
       4 / 5 ≤ (c : ℝ) := by
-  rw [lipschitzWith_gradientStep_one_four_iff]
+  rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff]
   norm_num [abs_of_pos, abs_of_neg]
 
 /-- The step size `9 / 20` violates the hypothesis `α * (μ + K) ≤ 2` of
 `StrongConvexOn.lipschitzWith_gradientStep`, yet the step is a contraction with constant `4 / 5`. -/
 example : 2 < (9 / 20 : ℝ) * (1 + 4) ∧
     ContractingWith (4 / 5) (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (9 / 20)) := by
-  refine ⟨by norm_num, by norm_num, lipschitzWith_gradientStep_one_four_iff.2 ?_⟩
+  refine ⟨by norm_num, by norm_num,
+    lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff.2 ?_⟩
   norm_num [abs_of_pos, abs_of_neg]
 
 /-! ### The step `α = 2 / K = 1 / 2` -/
@@ -107,14 +111,14 @@ example : 2 < (9 / 20 : ℝ) * (1 + 4) ∧
 example {c : ℝ≥0} :
     LipschitzWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (1 / 2)) ↔
       1 ≤ (c : ℝ) := by
-  rw [lipschitzWith_gradientStep_one_four_iff]
+  rw [lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff]
   norm_num [abs_of_pos, abs_of_neg]
 
 /-- At `α = 1 / 2 = 2 / K` the gradient step is not a contraction, for any constant. -/
 example (c : ℝ≥0) :
     ¬ ContractingWith c (gradientStep (euclideanDiagonalQuadratic ![1, 4]) (1 / 2)) := by
   rintro ⟨hc, hL⟩
-  have h := lipschitzWith_gradientStep_one_four_iff.1 hL
+  have h := lipschitzWith_gradientStep_euclideanDiagonalQuadratic_one_four_iff.1 hL
   norm_num [abs_of_pos, abs_of_neg] at h
   exact absurd hc (not_lt.2 (by exact_mod_cast h))
 
@@ -164,6 +168,19 @@ theorem tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (h₀ : 0 < 
     tendsto_pow_atTop_nhds_zero_iff.2 (abs_lt.2 ⟨by linarith, by linarith⟩)
   simpa using h.const_sub 1
 
+/-- A real geometric sequence `r ^ t` with `r ≠ 1` and `1 ≤ |r|` has no limit: a limit `M` would
+be a fixed point of `(r * ·)`, so `M = 0`, while `1 ≤ |r ^ t|`. -/
+private theorem not_tendsto_pow_of_one_le_abs {r : ℝ} (hr : r ≠ 1) (h : 1 ≤ |r|) (M : ℝ) :
+    ¬ Tendsto (fun t : ℕ ↦ r ^ t) atTop (𝓝 M) := by
+  intro hM
+  have hfix : r * M = M := isFixedPt_of_tendsto_iterate (f := (r * ·)) (x := 1)
+    (by simpa only [mul_left_iterate_apply_one] using hM) (by fun_prop)
+  have hM0 : M = 0 :=
+    (mul_eq_zero.1 (by linear_combination hfix : (r - 1) * M = 0)).resolve_left
+      (sub_ne_zero.2 hr)
+  rw [hM0, tendsto_pow_atTop_nhds_zero_iff] at hM
+  exact absurd h (not_le.2 hM)
+
 /-- If `α ≠ 0` and `1 ≤ |1 - α|`, which holds for every `α ≥ 2`, the derivatives in `l` of the
 iterates of gradient descent from `0` on `w ↦ w ^ 2 / 2 - l * w` do not converge. -/
 theorem not_tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (hα : α ≠ 0)
@@ -171,19 +188,8 @@ theorem not_tendsto_deriv_gradientDescent_sq_div_two_sub_mul {α : ℝ} (hα : �
     ¬ Tendsto (fun t ↦ deriv (fun l' ↦ gradientDescent (fun v : ℝ ↦ v ^ 2 / 2 - l' * v) α 0 t) l)
       atTop (𝓝 L) := by
   simp_rw [(hasDerivAt_gradientDescent_sq_div_two_sub_mul α l _).deriv]
-  intro hL
-  have hpow : Tendsto (fun t : ℕ ↦ (1 - α) ^ t) atTop (𝓝 (1 - L)) := by
-    simpa using hL.const_sub 1
-  -- the limit `M` of `(1 - α) ^ t` satisfies `M = (1 - α) * M`, so `M = 0`
-  have hsucc : Tendsto (fun t : ℕ ↦ (1 - α) ^ (t + 1)) atTop (𝓝 ((1 - α) * (1 - L))) := by
-    simpa [pow_succ'] using hpow.const_mul (1 - α)
-  have hM : 1 - L = (1 - α) * (1 - L) :=
-    tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).2 hpow) hsucc
-  have hM0 : 1 - L = 0 := by
-    have : α * (1 - L) = 0 := by linarith
-    exact (mul_eq_zero.1 this).resolve_left hα
-  rw [hM0, tendsto_pow_atTop_nhds_zero_iff] at hpow
-  exact absurd h (not_le.2 hpow)
+  exact fun hL ↦ not_tendsto_pow_of_one_le_abs (by simpa using hα) h (1 - L)
+    (by simpa using hL.const_sub 1)
 
 /-- For `α = 2` the derivatives in `l` of the first four iterates are `2, 0, 2, 0`. -/
 example (l : ℝ) : (List.range 4).map (fun t ↦
