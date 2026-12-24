@@ -41,7 +41,10 @@ any scalar semiring;
 and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-algebra
 homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
-multiplication by a scalar power series preserves membership of coefficients in a submodule.
+multiplication by a scalar power series preserves membership of coefficients in a submodule, and
+`MvPowerSeries.coeff_mul_mem_of_degree_lt` that the coefficient of `f * g` at `n` lies in a
+subsemiring if `f` has no constant term and the coefficients of `f` up to `n` and those of `g` in
+degrees less than the degree of `n` do.
 The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
 characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
@@ -196,6 +199,25 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   refine E.sum_mem fun uv _ ↦ ?_
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
+
+/-- If `f` has no constant term and coefficients in a subsemiring `s` up to `n`, and the
+coefficients of `g` in degrees less than that of `n` lie in `s`, then so does the coefficient of
+`f * g` at `n`.
+This is the step of an induction on the degree for an equation `g = c + f * g`. -/
+theorem coeff_mul_mem_of_degree_lt {σ S : Type*} [SetLike S R] [SubsemiringClass S R] {s : S}
+    {f g : MvPowerSeries σ R} {n : σ →₀ ℕ} (hf0 : constantCoeff f = 0)
+    (hf : ∀ m ≤ n, coeff m f ∈ s) (hg : ∀ m, m.degree < n.degree → coeff m g ∈ s) :
+    coeff n (f * g) ∈ s := by
+  classical
+  rw [coeff_mul]
+  refine sum_mem fun p hp ↦ ?_
+  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+  by_cases h0 : p.1 = 0
+  · simp [h0, hf0]
+  · refine mul_mem (hf _ (hp ▸ le_self_add)) (hg _ ?_)
+    have : p.1.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff _).1 h0
+    rw [← hp, map_add]
+    omega
 
 section ConstantCoeff
 

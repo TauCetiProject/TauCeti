@@ -57,7 +57,7 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
 * `IsPrimitiveRoot.gaussianBinomial_eq_zero`: `[n k]_ζ = 0` for `0 < k < n` at a primitive `n`-th
-  root of unity `ζ`.
+  root of unity `ζ` in a commutative ring without zero divisors.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
