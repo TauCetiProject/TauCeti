@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.Cyclotomic.Exceptional
 import Mathlib.FieldTheory.AbelRuffini
+import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.FieldTheory.PowerDescent
 import TauCeti.NumberTheory.Chebotarev.Density.ResidueDegree
 import TauCeti.NumberTheory.Cyclotomic.Aut
@@ -177,13 +178,6 @@ theorem exists_pow_eq_of_forall_adicCompletion {n : ℕ} (hn : n ≠ 0)
     obtain ⟨t, rfl, -⟩ := (pow_eq_pow_iff_of_coprime hab).1 (hy.trans hz.symm)
     exact ⟨t, by rw [mul_comm a b, pow_mul, hy]⟩
 
-/-- A unit is an `n`-th power of a unit exactly when it is an `n`-th power. -/
-private theorem mem_range_powMonoidHom_iff {F : Type*} [Field F] {n : ℕ} {u : Fˣ} :
-    u ∈ (powMonoidHom n : Fˣ →* Fˣ).range ↔ ∃ c : F, c ^ n = u := by
-  simp only [MonoidHom.mem_range, powMonoidHom_apply]
-  exact (exists_congr fun _ ↦ eq_comm).trans
-    (exists_unit_eq_pow_iff.trans (exists_congr fun _ ↦ eq_comm))
-
 /-- **A non-`p`-th power in `Kˣ` fails to be a local `p`-th power at a degree-one prime outside
 any finite set.** Let `p` be prime, `T` a finite set of finite places of a number field `K`, and
 `x ∈ Kˣ` not a `p`-th power in `Kˣ`. Then there is a finite place `w ∉ T` of prime absolute norm
@@ -195,12 +189,13 @@ theorem exists_notMem_range_powMonoidHom_adicCompletion_of_notMem_range_powMonoi
     ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
       Units.map (algebraMap K (w.adicCompletion K)).toMonoidHom x ∉
         (powMonoidHom p : (w.adicCompletion K)ˣ →* (w.adicCompletion K)ˣ).range := by
-  rw [mem_range_powMonoidHom_iff] at hx
+  rw [← QuotientGroup.eq_one_iff, TauCeti.powMonoidHom_range_mk_eq_one_iff_exists_pow] at hx
   by_contra! h
   have h8 : ¬ 8 ∣ p := fun h8 ↦ by
     have : 2 = p := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 (by lia)
     lia
   exact hx <| exists_pow_eq_of_forall_adicCompletion hp.ne_zero (.inl h8) hT
-    fun w hw hw' ↦ mem_range_powMonoidHom_iff.1 (h w hw hw')
+    fun w hw hw' ↦ ((QuotientGroup.eq_one_iff _).symm.trans
+      (TauCeti.powMonoidHom_range_mk_eq_one_iff_exists_pow p _)).1 (h w hw hw')
 
 end NumberField.Chebotarev
