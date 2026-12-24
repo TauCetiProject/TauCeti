@@ -130,29 +130,41 @@ lemma le_inverseImage_iff_of_wfs {L R : MorphismProperty C} {L' R' : MorphismPro
     rw [← llp_eq_of_wfs L R, ← llp_eq_of_wfs L' R', ← strictMap_le_iff_le_inverseImage]
     exact adj.strictMap_llp_le_llp hG
 
-variable [ModelCategory C] [ModelCategory D]
+variable [CategoryWithCofibrations C] [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+  [CategoryWithCofibrations D] [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
 
-/-- For an adjunction `adj : F ⊣ G` between model categories, preservation of cofibrations by `F`
-is equivalent to preservation of trivial fibrations by `G`. -/
-lemma cofibrations_le_inverseImage_iff_trivialFibrations_le_inverseImage :
+/-- For an adjunction `adj : F ⊣ G` between categories in which cofibrations and trivial
+fibrations form a weak factorization system, preservation of cofibrations by `F` is equivalent
+to preservation of trivial fibrations by `G`. -/
+lemma cofibrations_le_inverseImage_iff_trivialFibrations_le_inverseImage
+    [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)]
+    [IsWeakFactorizationSystem (cofibrations D) (trivialFibrations D)] :
     cofibrations C ≤ (cofibrations D).inverseImage F ↔
       trivialFibrations D ≤ (trivialFibrations C).inverseImage G :=
   adj.le_inverseImage_iff_of_wfs
     (L := cofibrations C) (R := trivialFibrations C)
     (L' := cofibrations D) (R' := trivialFibrations D)
 
-/-- For an adjunction `adj : F ⊣ G` between model categories, preservation of trivial
-cofibrations by `F` is equivalent to preservation of fibrations by `G`. -/
-lemma trivialCofibrations_le_inverseImage_iff_fibrations_le_inverseImage :
+/-- For an adjunction `adj : F ⊣ G` between categories in which trivial cofibrations and
+fibrations form a weak factorization system, preservation of trivial cofibrations by `F` is
+equivalent to preservation of fibrations by `G`. -/
+lemma trivialCofibrations_le_inverseImage_iff_fibrations_le_inverseImage
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)]
+    [IsWeakFactorizationSystem (trivialCofibrations D) (fibrations D)] :
     trivialCofibrations C ≤ (trivialCofibrations D).inverseImage F ↔
       fibrations D ≤ (fibrations C).inverseImage G :=
   adj.le_inverseImage_iff_of_wfs
     (L := trivialCofibrations C) (R := fibrations C)
     (L' := trivialCofibrations D) (R' := fibrations D)
 
-/-- In an adjunction `adj : F ⊣ G` between model categories, `F` is left Quillen exactly when `G`
-is right Quillen. -/
-theorem isLeftQuillen_iff_isRightQuillen :
+/-- In an adjunction `adj : F ⊣ G` between categories in which cofibrations and trivial
+fibrations, as well as trivial cofibrations and fibrations, form weak factorization systems
+(for example model categories), `F` is left Quillen exactly when `G` is right Quillen. -/
+theorem isLeftQuillen_iff_isRightQuillen
+    [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)]
+    [IsWeakFactorizationSystem (cofibrations D) (trivialFibrations D)]
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)]
+    [IsWeakFactorizationSystem (trivialCofibrations D) (fibrations D)] :
     F.IsLeftQuillen ↔ G.IsRightQuillen := by
   constructor
   · rintro ⟨hc, htc⟩
@@ -243,22 +255,22 @@ instance comp [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
     (inferInstance : IsLeftQuillen H).trivialCofibrations_le _
       ((inferInstance : IsLeftQuillen F).trivialCofibrations_le _ hf)
 
-/-- If `G : D ⥤ C` is right Quillen, then `G.op : Dᵒᵖ ⥤ Cᵒᵖ` is left Quillen. -/
-instance op [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
-    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
-    {G : D ⥤ C} [IsRightQuillen G] : IsLeftQuillen G.op where
-  cofibrations_le := by
+/-- If `F : C ⥤ D` is left Quillen, then `F.op : Cᵒᵖ ⥤ Dᵒᵖ` is right Quillen. -/
+instance op [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
+    {F : C ⥤ D} [IsLeftQuillen F] : IsRightQuillen F.op where
+  fibrations_le := by
     intro X Y f hf
-    simp only [cofibrations_op, MorphismProperty.op] at hf
-    simp only [MorphismProperty.inverseImage_iff, cofibrations_op, MorphismProperty.op,
+    simp only [fibrations_op, MorphismProperty.op] at hf
+    simp only [MorphismProperty.inverseImage_iff, fibrations_op, MorphismProperty.op,
       Functor.op_map]
-    exact (inferInstance : IsRightQuillen G).fibrations_le _ hf
-  trivialCofibrations_le := by
+    exact (inferInstance : IsLeftQuillen F).cofibrations_le _ hf
+  trivialFibrations_le := by
     intro X Y f hf
-    simp only [trivialCofibrations_op, MorphismProperty.op] at hf
-    simp only [MorphismProperty.inverseImage_iff, trivialCofibrations_op, MorphismProperty.op,
+    simp only [trivialFibrations_op, MorphismProperty.op] at hf
+    simp only [MorphismProperty.inverseImage_iff, trivialFibrations_op, MorphismProperty.op,
       Functor.op_map]
-    exact (inferInstance : IsRightQuillen G).trivialFibrations_le _ hf
+    exact (inferInstance : IsLeftQuillen F).trivialCofibrations_le _ hf
 
 end IsLeftQuillen
 
@@ -285,22 +297,22 @@ instance comp [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
     (inferInstance : IsRightQuillen G).trivialFibrations_le _
       ((inferInstance : IsRightQuillen F).trivialFibrations_le _ hf)
 
-/-- If `F : C ⥤ D` is left Quillen, then `F.op : Cᵒᵖ ⥤ Dᵒᵖ` is right Quillen. -/
-instance op [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
-    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
-    {F : C ⥤ D} [IsLeftQuillen F] : IsRightQuillen F.op where
-  fibrations_le := by
+/-- If `G : D ⥤ C` is right Quillen, then `G.op : Dᵒᵖ ⥤ Cᵒᵖ` is left Quillen. -/
+instance op [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
+    {G : D ⥤ C} [IsRightQuillen G] : IsLeftQuillen G.op where
+  cofibrations_le := by
     intro X Y f hf
-    simp only [fibrations_op, MorphismProperty.op] at hf
-    simp only [MorphismProperty.inverseImage_iff, fibrations_op, MorphismProperty.op,
+    simp only [cofibrations_op, MorphismProperty.op] at hf
+    simp only [MorphismProperty.inverseImage_iff, cofibrations_op, MorphismProperty.op,
       Functor.op_map]
-    exact (inferInstance : IsLeftQuillen F).cofibrations_le _ hf
-  trivialFibrations_le := by
+    exact (inferInstance : IsRightQuillen G).fibrations_le _ hf
+  trivialCofibrations_le := by
     intro X Y f hf
-    simp only [trivialFibrations_op, MorphismProperty.op] at hf
-    simp only [MorphismProperty.inverseImage_iff, trivialFibrations_op, MorphismProperty.op,
+    simp only [trivialCofibrations_op, MorphismProperty.op] at hf
+    simp only [MorphismProperty.inverseImage_iff, trivialCofibrations_op, MorphismProperty.op,
       Functor.op_map]
-    exact (inferInstance : IsLeftQuillen F).trivialCofibrations_le _ hf
+    exact (inferInstance : IsRightQuillen G).trivialFibrations_le _ hf
 
 end IsRightQuillen
 
