@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteComponents
 import TauCeti.Topology.Algebra.PointTopology.RealComponents
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
