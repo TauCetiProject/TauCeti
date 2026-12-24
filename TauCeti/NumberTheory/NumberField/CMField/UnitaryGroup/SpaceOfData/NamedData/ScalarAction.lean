@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
 
 /-!
-# A scalar above a modulus on named point masses, and the data of characters
+# A scalar above a modulus on named point masses
 
 Let `E` be a CM field with Weil data `W`, `𝔪` a conjugation-free modulus with support `S`, and `t`
 a finite idele with `t Ô = 𝔪_f Ô`. Let `g ∈ G_f` be a scalar `z`, supported
@@ -23,16 +23,10 @@ point mass at the residue of `w ∈ Ôⁱ` to `conj χ_𝔸(det g_S)` times the 
 `ϱ(finVec(-e_S (t⁻¹ w))) P^S f` (`TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp_single`),
 where `g_S` is the cut of `g` along `S`.
 
-In the other direction, the datum modulo `𝔪` of the character `x ↦ ψ_𝔪(x · (u mod 𝔪))` of
-`u ∈ Ôⁱ` and of a Fock vector `v` is `v ⊗ ϱ(finVec(y^*)) vac`, where `y` is the part above `S` of
-`t⁻¹ u` (`TauCeti.WeilData.modDatum_completedIdealAddChar_dotProduct`).
-
 ## Main results
 
 * `TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp_single`: a scalar above `𝔪` on the datum
   named by a point mass.
-* `TauCeti.WeilData.modDatum_completedIdealAddChar_dotProduct`: the datum modulo `𝔪` of a
-  character.
 * `TauCeti.WeilData.norm_sq_adelicChar_finitePart_det_cutGL_mul_card`: the constant of a scalar
   above `𝔪` has `|χ_𝔸(det g_S)|² · #(R_𝔪^ι) = 1`.
 
@@ -100,23 +94,6 @@ theorem integralBoxResidueLift_single_inv_smul_eq_schrodingerAct
   funext x
   rw [integralBoxResidueLift_single_eq_indicator 𝔪.finitePart_ne_bot ht
     (fun v hv ↦ Finset.mem_coe.2 ((𝔪.mem_support_iff v).2 hv)) w (hsmul x), sub_eq_add_neg]
-
-include ht in
-/-- **The datum modulo `𝔪` of a character.** For `u ∈ Ôⁱ`, the datum modulo `𝔪` of
-`x ↦ ψ_𝔪(x · (u mod 𝔪))` and `v` is `v ⊗ ϱ(finVec(y^*)) vac`, where `y` is the part above the
-support of `𝔪` of `t⁻¹ u`. -/
-theorem modDatum_completedIdealAddChar_dotProduct [DecidableEq (InfinitePlace E)]
-    (u : ι → integralAdeles (𝓞 E) E)
-    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
-    W.modDatum (ε := ε) h𝔪 (fun x ↦ (completedIdealAddChar W.selfDualAddChar
-        W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht
-        (x ⬝ᵥ (Ideal.Quotient.mk _ ∘ u)) : ℂ)) v =
-      W.realIntegrated ε v (W.dataHeisenbergRep ε
-        (W.finVec (star (projectPlaces (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-          fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u i : 𝔸ᶠ[E])))) (W.dataVacuum ε)) := by
-  rw [modDatum_eq_realIntegrated,
-    W.schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct
-      h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot ht u, projOn_dataVacuum]
 
 end TauCeti.WeilData
 

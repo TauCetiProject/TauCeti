@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.Flip
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 
@@ -255,7 +256,7 @@ theorem exists_modKernel_single_eq_mul_modKernel_pairFlip
     W.pairWeilRep_ofFinite_scalar_modDatum_single h𝔪 ht a b h₄ h₇ hσ hz1 hzt w,
     pairTheta_smul, ← h_flip, CoordChange.map_realIntegrated, pairFlip_realMap_polyVector,
     W.pairFlip_map_dataHeisenbergRep_neg_projectPlaces hc,
-    ← W.modDatum_completedIdealAddChar_dotProduct _ h𝔪 ht, ← modKernel_apply, hκ a]
+    ← W.modDatum_completedIdealAddChar_dotProduct h𝔪 ht, ← modKernel_apply, hκ a]
   ring
 
 include hc ht in
