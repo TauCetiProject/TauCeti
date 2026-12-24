@@ -19,9 +19,9 @@ inside `B`: there are `s, s', t, t' : B` with `s' s = 1`, `t' t = 1` and
 
 In particular, if an endomorphism `φ` of a ring `R` is the direct sum of the identity and of `φ`
 itself, then `φ_*(x) = x φ_*(x)` for every class `x`, and so `K₁(R)` is trivial
-(`TauCeti.AlgebraicK1.subsingleton_of_eq_add`). Such an endomorphism is a sum of infinitely many
-copies of the identity; the bounded operators on an infinite-dimensional Hilbert space are the
-example to keep in mind. This is the counterpart for `K₁` of
+(`TauCeti.AlgebraicK1.subsingleton_of_eq_add`). The motivating example is the countable
+amplification of the bounded operators on an infinite-dimensional Hilbert space, a sum of infinitely
+many copies of the identity from which one copy is split off. This is the counterpart for `K₁` of
 `TauCeti.ProjectionKZero.subsingleton_of_isometries`.
 
 ## References

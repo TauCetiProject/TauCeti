@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
-public import TauCeti.Analysis.InnerProductSpace.Polar.Bounded
 public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 
 /-!
@@ -21,8 +20,7 @@ depends on the class of an operator modulo compact operators.
 On an infinite-dimensional space the Calkin algebra is nontrivial, so a compact operator, whose
 class is `0`, is never Fredholm. On a complex Hilbert space the Calkin algebra is a C⋆-algebra,
 and the class of a Fredholm isometry, such as a unilateral shift, is a unitary: the isometry `S`
-satisfies `S† S = 1` exactly, and `S S† = 1` holds modulo compact operators. The polar factor of a
-Fredholm operator between Hilbert spaces is Fredholm, so for an endomorphism its class is a unit.
+satisfies `S† S = 1` exactly, and `S S† = 1` holds modulo compact operators.
 
 ## Main results
 
@@ -31,8 +29,6 @@ Fredholm operator between Hilbert spaces is Fredholm, so for an endomorphism its
   is not Fredholm.
 * `TauCeti.CalkinAlgebra.mk_mem_unitary_of_isometry`: the Calkin class of a Fredholm isometry of
   a complex Hilbert space is unitary.
-* `ContinuousLinearMap.IsFredholm.polarFactor`: the polar factor of a Fredholm operator is
-  Fredholm.
 
 ## References
 
@@ -82,16 +78,6 @@ theorem mk_mem_unitary_of_isometry {S : H →L[ℂ] H} (hS : S.IsFredholm) (hi :
   refine (isUnit_mk_iff.mpr hS).mem_unitary_of_star_mul_self ?_
   rw [← mk_adjoint, ← mk_comp, (ContinuousLinearMap.isometry_iff_adjoint_comp_self S).mp hi,
     map_one]
-
-/-- The polar factor of a Fredholm operator between Hilbert spaces is Fredholm: it has the same
-kernel and, since the range of a Fredholm operator is closed, the same range. -/
-theorem _root_.ContinuousLinearMap.IsFredholm.polarFactor {𝕜 E F : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
-    {T : E →L[𝕜] F} (hT : T.IsFredholm) : T.polarFactor.IsFredholm := by
-  rw [isFredholm_iff_finite_ker_coker, T.ker_polarFactor, T.range_polarFactor,
-    hT.isClosed_range.submodule_topologicalClosure_eq]
-  exact ⟨hT.finite_ker, hT.finite_coker⟩
 
 end Hilbert
 
