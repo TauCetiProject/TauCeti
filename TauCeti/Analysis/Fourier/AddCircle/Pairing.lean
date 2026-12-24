@@ -17,6 +17,9 @@ The frequencies of the pairing are then the sums `φ m + n` (`LinearMap.apply_su
 and `ContinuousLinearMap.apply_sum_fourier_smul` for continuous pairings). For a bilinear pairing
 `φ` is the identity; for a sesquilinear pairing, such as an inner product, `σ` is complex
 conjugation and `φ` is negation.
+
+In the same way, a finite product of Fourier monomials is the monomial at the sum of their
+frequencies (`TauCeti.prod_fourier_apply`), which expands products of trigonometric polynomials.
 -/
 
 public section
@@ -60,3 +63,15 @@ theorem apply_sum_fourier_smul {φ : ℤ → ℤ}
   B.toLinearMap₁₂.apply_sum_fourier_smul hφ s t a b x
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A finite product of Fourier monomials at a point is the monomial at the sum of their
+frequencies. -/
+theorem prod_fourier_apply {ι : Type*} (s : Finset ι) (n : ι → ℤ) (x : AddCircle T) :
+    ∏ i ∈ s, AddCircle.fourier (n i) x = AddCircle.fourier (∑ i ∈ s, n i) x := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [Finset.prod_cons, Finset.sum_cons, AddCircle.fourier_add, ih]
+
+end TauCeti
