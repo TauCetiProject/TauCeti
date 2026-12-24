@@ -60,7 +60,8 @@ monodromy, the q-expansion, the differential equation and the Wronskian of this 
 
 The Wronskian and minimality results need only finite-order regularity at the evaluation point;
 for `k = 0` they need no regularity. Component annihilation needs only continuity at that point,
-and includes the zeros of `h`. Holomorphy suffices for the meromorphic coefficients. Linear
+and includes the zeros of `h`. The coefficient regularity results assume meromorphy on the upper
+half-plane or analyticity only on the nonzero domain, respectively. Linear
 independence and the dimension formula require only continuity and `h ≠ 0`; the local basis assumes
 nonvanishing on its connected open domain. The transformation law and translate-span inclusion
 use `SlashInvariantFormClass`; the span equality uses `ModularFormClass` and `[Γ.FiniteIndex]`.
@@ -696,27 +697,25 @@ private theorem positiveWeightOperatorCoefficient_eq (n r : ℕ) (h : ℍ → �
   funext z
   rw [positiveWeightOperatorCoefficient_def, iteratedDeriv_eq_iterate]
 
-/-- For holomorphic `h`, the coefficients of the operator are meromorphic on the upper
-half-plane. -/
-theorem meromorphicOn_positiveWeightOperatorCoefficient (n r : ℕ) {h : ℍ → ℂ} (hh : MDiff h) :
+/-- If the complex-coordinate lift of `h` is meromorphic on the upper half-plane,
+the coefficients of the operator are meromorphic there too. -/
+theorem meromorphicOn_positiveWeightOperatorCoefficient (n r : ℕ) {h : ℍ → ℂ}
+    (hh : MeromorphicOn (↑ₕh) upperHalfPlaneSet) :
     MeromorphicOn (positiveWeightOperatorCoefficient n r h) upperHalfPlaneSet := by
-  have ha : AnalyticOnNhd ℂ (↑ₕh) upperHalfPlaneSet := fun _ hz ↦
-    TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh hz
   rw [positiveWeightOperatorCoefficient_eq]
-  generalize (↑ₕh) = H at ha ⊢
+  generalize (↑ₕh) = H at hh ⊢
   fun_prop
 
-/-- For holomorphic `h`, the coefficients of the operator are holomorphic away from the zeros
-of `h`. -/
-theorem analyticOnNhd_positiveWeightOperatorCoefficient (n r : ℕ) {h : ℍ → ℂ} (hh : MDiff h) :
+/-- If the complex-coordinate lift of `h` is analytic away from its zeros in the upper
+half-plane, the operator coefficients are analytic on that same domain. -/
+theorem analyticOnNhd_positiveWeightOperatorCoefficient (n r : ℕ) {h : ℍ → ℂ}
+    (hh : AnalyticOnNhd ℂ (↑ₕh) (upperHalfPlaneSet ∩ {z | (↑ₕh) z ≠ 0})) :
     AnalyticOnNhd ℂ (positiveWeightOperatorCoefficient n r h)
       (upperHalfPlaneSet ∩ {z | (↑ₕh) z ≠ 0}) := by
-  have ha : AnalyticOnNhd ℂ (↑ₕh) (upperHalfPlaneSet ∩ {z | (↑ₕh) z ≠ 0}) := fun _ hz ↦
-    TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex hh hz.1
   have hi : AnalyticOnNhd ℂ (fun z ↦ ((↑ₕh) z)⁻¹)
-      (upperHalfPlaneSet ∩ {z | (↑ₕh) z ≠ 0}) := ha.inv fun z hz ↦ hz.2
+      (upperHalfPlaneSet ∩ {z | (↑ₕh) z ≠ 0}) := hh.inv fun z hz ↦ hz.2
   rw [positiveWeightOperatorCoefficient_eq]
-  generalize (↑ₕh) = H at ha hi ⊢
+  generalize (↑ₕh) = H at hh hi ⊢
   fun_prop
 
 /-- If the complex-coordinate lift of `h` is continuous at `τ`, every component
