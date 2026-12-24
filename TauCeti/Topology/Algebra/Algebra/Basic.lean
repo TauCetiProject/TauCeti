@@ -29,7 +29,7 @@ namespace ContinuousAlgHom
 
 /-- Coercing a continuous algebra homomorphism to a ring homomorphism through its
 underlying algebra homomorphism agrees with the direct coercion. -/
-@[simp]
+@[simp, norm_cast]
 theorem toAlgHom_toRingHom {R A B : Type*} [CommSemiring R] [Semiring A] [TopologicalSpace A]
     [Semiring B] [TopologicalSpace B] [Algebra R A] [Algebra R B] (f : A →A[R] B) :
     ((f : A →ₐ[R] B) : A →+* B) = (f : A →+* B) := by

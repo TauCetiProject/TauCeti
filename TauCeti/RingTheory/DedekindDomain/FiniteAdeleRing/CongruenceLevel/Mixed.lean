@@ -70,6 +70,18 @@ theorem mixedLevelFactor_eq_GL2K0 (hv : v ∉ T) :
   classical
   rw [mixedLevelFactor_def, ite_eq_right hv]
 
+/-- At a place in `T`, the image of the integral factor is the local K₁ level. -/
+theorem map_mixedLevelFactor_eq_localLevel1 (hv : v ∈ T) :
+    (mixedLevelFactor K n T v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) =
+      localLevel1 K v (n v) := by
+  rw [mixedLevelFactor_eq_GL2K1 K hv, localLevel1_def]
+
+/-- Outside `T`, the image of the integral factor is the local K₀ level. -/
+theorem map_mixedLevelFactor_eq_localLevel0 (hv : v ∉ T) :
+    (mixedLevelFactor K n T v).map (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) =
+      localLevel0 K v (n v) := by
+  rw [mixedLevelFactor_eq_GL2K0 K hv, localLevel0_def]
+
 /-- A depth of zero imposes no congruence, for either choice of level. -/
 @[simp]
 theorem mixedLevelFactor_of_depth_zero (hv : n v = 0) :
@@ -99,6 +111,7 @@ theorem mem_mixedLevel_iff_forall_map {g : GL (Fin 2) 𝔸ᶠ[R, K]} :
 
 /-- An integral matrix lies in the mixed level exactly when its integral projections
 belong to the prescribed factors. -/
+@[simp]
 theorem integralGL_mem_mixedLevel_iff {g : GL (Fin 2) (integralAdeles R K)} :
     integralGL K (Fin 2) g ∈ mixedLevel K n T ↔
       ∀ v, GeneralLinearGroup.map (integralProj K v) g ∈ mixedLevelFactor K n T v := by
