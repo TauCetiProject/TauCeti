@@ -28,6 +28,8 @@ the value `∞` is allowed on both sides.
 
 * `TauCeti.lowerSemicontinuous_lintegral_finiteMeasure` and
   `TauCeti.lowerSemicontinuous_lintegral_probabilityMeasure`: the pairing is lower semicontinuous.
+* `TauCeti.lowerSemicontinuous_lintegral_prodMk_finiteMeasure`: the pairing is jointly lower
+  semicontinuous in a parameter of the integrand and the finite measure.
 * `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` and
   `TauCeti.le_liminf_lintegral_of_tendsto_finiteMeasure`: the `liminf` form along a weakly
   convergent family.
@@ -88,17 +90,56 @@ theorem lintegral_eq_iSup_lintegral_lscApprox (hf : LowerSemicontinuous f) (μ :
     ∫⁻ x, f x ∂μ = ⨆ n : ℕ, ∫⁻ x, (lscApprox f n x : ℝ≥0∞) ∂μ := by
   simpa using lintegral_comp_eq_iSup_lintegral_lscApprox hf continuous_id μ
 
+/-- Integration of a lower semicontinuous integrand is jointly lower semicontinuous in a
+parameter of the integrand and the finite measure, for the topology of weak convergence. -/
+theorem lowerSemicontinuous_lintegral_prodMk_finiteMeasure {X : Type*} [PseudoMetricSpace X]
+    {F : X × Ω → ℝ≥0∞} (hF : LowerSemicontinuous F) :
+    LowerSemicontinuous fun p : X × FiniteMeasure Ω ↦
+      ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω) := by
+  have h : (fun p : X × FiniteMeasure Ω ↦ ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω)) =
+      fun p : X × FiniteMeasure Ω ↦
+        ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (p.1, y) : ℝ≥0∞) ∂(p.2 : Measure Ω) :=
+    funext fun p ↦ lintegral_comp_eq_iSup_lintegral_lscApprox hF
+      (continuous_const.prodMk continuous_id) _
+  rw [h]
+  refine lowerSemicontinuous_iSup fun n ↦
+    (continuous_iff_continuousAt.2 fun p ↦ ?_).lowerSemicontinuous
+  let g : X → (Ω →ᵇ ℝ) := fun z ↦ ((lscApprox F n).compContinuous
+    ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
+      ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
+  have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := by
+    simp [g, BoundedContinuousFunction.comp_apply,
+      BoundedContinuousFunction.compContinuous_apply]
+  have hgL : LipschitzWith (n : ℝ≥0) g := by
+    refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
+    refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
+    rw [hg, hg, Real.dist_eq, ← NNReal.dist_eq]
+    simpa using (lipschitzWith_lscApprox F n).dist_le_mul (z, y) (w, y)
+  have hglim : Tendsto (fun q : X × FiniteMeasure Ω ↦ g q.1) (𝓝 p) (𝓝 (g p.1)) :=
+    (hgL.continuous.tendsto p.1).comp continuous_fst.continuousAt
+  have hreal := FiniteMeasure.tendsto_integral_of_tendstoUniformly continuous_snd.continuousAt
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hglim)
+    (.of_forall fun q : X × FiniteMeasure Ω ↦ (g q.1).continuous.aestronglyMeasurable)
+  have h_ofReal (z : X) (ρ : FiniteMeasure Ω) :
+      ENNReal.ofReal (∫ y, g z y ∂(ρ : Measure Ω)) =
+        ∫⁻ y, (lscApprox F n (z, y) : ℝ≥0∞) ∂(ρ : Measure Ω) := by
+    simp only [hg]
+    exact (lintegral_coe_eq_integral (fun y ↦ lscApprox F n (z, y))
+      (by simpa only [hg] using (show Integrable (fun y ↦ g z y) (ρ : Measure Ω) from
+        (g z).integrable _))).symm
+  have henn := (ENNReal.continuous_ofReal.tendsto _).comp hreal
+  simpa only [ContinuousAt, Function.comp_def, h_ofReal] using henn
+
 /-- Integration of a lower semicontinuous `f : Ω → ℝ≥0∞` is lower semicontinuous in the finite
 measure, for the topology of weak convergence. -/
 theorem lowerSemicontinuous_lintegral_finiteMeasure (hf : LowerSemicontinuous f) :
     LowerSemicontinuous fun μ : FiniteMeasure Ω ↦ ∫⁻ x, f x ∂(μ : Measure Ω) := by
-  have h : (fun μ : FiniteMeasure Ω ↦ ∫⁻ x, f x ∂(μ : Measure Ω)) =
-      fun μ : FiniteMeasure Ω ↦ ⨆ n : ℕ, ∫⁻ x, (lscApprox f n x : ℝ≥0∞) ∂(μ : Measure Ω) :=
-    funext fun μ ↦ lintegral_eq_iSup_lintegral_lscApprox hf _
-  rw [h]
-  exact lowerSemicontinuous_iSup fun n ↦
-    (FiniteMeasure.continuous_lintegral_boundedContinuousFunction
-      (lscApprox f n)).lowerSemicontinuous
+  let F : PUnit.{1} × Ω → ℝ≥0∞ := fun p ↦ f p.2
+  have hF : LowerSemicontinuous F := hf.comp continuous_snd
+  have hcont : Continuous (fun μ : FiniteMeasure Ω ↦ (PUnit.unit, μ)) :=
+    continuous_const.prodMk continuous_id
+  simpa [F, Function.comp_def] using
+    (lowerSemicontinuous_lintegral_prodMk_finiteMeasure hF).comp hcont
 
 /-- Integration of a lower semicontinuous `f : Ω → ℝ≥0∞` is lower semicontinuous in the
 probability measure, for the topology of weak convergence. -/
@@ -140,45 +181,9 @@ theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
     {xs : ι → X} {x : X} (hx : Tendsto xs l (𝓝 x)) :
     ∫⁻ y, F (x, y) ∂(ν : Measure Ω) ≤
       liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂(νs i : Measure Ω)) l := by
-  by_cases hl : l.NeBot
-  swap
-  · rw [not_neBot.1 hl, liminf_bot]
-    exact le_top
-  let _ := hl
-  rw [lintegral_comp_eq_iSup_lintegral_lscApprox hF
-    (g := fun y : Ω ↦ (x, y)) (continuous_const.prodMk continuous_id)]
-  refine iSup_le fun n ↦ ?_
-  let g : X → (Ω →ᵇ ℝ) := fun z ↦ ((lscApprox F n).compContinuous
-    ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
-      ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
-  have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := by
-    simp [g, BoundedContinuousFunction.comp_apply,
-      BoundedContinuousFunction.compContinuous_apply]
-  have hgL : LipschitzWith (n : ℝ≥0) g := by
-    refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
-    refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
-    rw [hg, hg, Real.dist_eq, ← NNReal.dist_eq]
-    simpa using (lipschitzWith_lscApprox F n).dist_le_mul (z, y) (w, y)
-  have hglim : Tendsto (fun i ↦ g (xs i)) l (𝓝 (g x)) := (hgL.continuous.tendsto x).comp hx
-  have hreal := FiniteMeasure.tendsto_integral_of_tendstoUniformly hν
-    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hglim)
-    (.of_forall fun i ↦ (g (xs i)).continuous.aestronglyMeasurable)
-  have h_ofReal (z : X) (ρ : FiniteMeasure Ω) :
-      ENNReal.ofReal (∫ y, g z y ∂(ρ : Measure Ω)) =
-        ∫⁻ y, (lscApprox F n (z, y) : ℝ≥0∞) ∂(ρ : Measure Ω) := by
-    simp only [hg]
-    exact (lintegral_coe_eq_integral (fun y ↦ lscApprox F n (z, y))
-      (by simpa only [hg] using (show Integrable (fun y ↦ g z y) (ρ : Measure Ω) from
-        (g z).integrable _))).symm
-  have henn := (ENNReal.continuous_ofReal.tendsto _).comp hreal
-  simp only [Function.comp_def, h_ofReal] at henn
-  calc
-    ∫⁻ y, (lscApprox F n (x, y) : ℝ≥0∞) ∂(ν : Measure Ω)
-        = liminf (fun i ↦ ∫⁻ y, (lscApprox F n (xs i, y) : ℝ≥0∞) ∂(νs i : Measure Ω)) l :=
-      henn.liminf_eq.symm
-    _ ≤ liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂(νs i : Measure Ω)) l := by
-      refine liminf_le_liminf (.of_forall fun i ↦ lintegral_mono fun y ↦ ?_)
-      simpa only [coe_lscApprox_apply] using ofReal_lscApproxAux_le F n (xs i, y)
+  refine ((lowerSemicontinuous_lintegral_prodMk_finiteMeasure hF).le_liminf (x, ν)).trans ?_
+  simpa [Function.comp_def] using (hx.prodMk_nhds hν).liminf_le_liminf_comp
+    (u := fun p : X × FiniteMeasure Ω ↦ ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω))
 
 /-- Sublevel sets of the finite-measure pairing against a lower semicontinuous integrand are
 weakly closed. -/
