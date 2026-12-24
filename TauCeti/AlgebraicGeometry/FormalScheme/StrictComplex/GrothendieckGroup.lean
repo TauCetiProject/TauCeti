@@ -141,8 +141,7 @@ theorem strictK0Enlarge_of_double_self_eq_zero
   have hE := ((strictComplexes_double_iff φ hij).mp hφ).1.1
   have hsingle (n : ℤ) :
       (⊥ : X.IdealSheafData).strictComplexes ((single X.Modules (.up ℤ) n).obj E) :=
-    strictComplexes_bot_iff.mpr ⟨CochainComplex.bounded_single n E,
-      termsIn_iff.mp (termsIn_single_iff.mpr hE)⟩
+    strictComplexes_single_iff.mpr ⟨hE, by simp⟩
   rw [strictK0Enlarge_of]
   exact QuasiIsoK0.of_double_self_eq_zero φ hij (ComplexShape.ne_of_up_rel hij) _
     (strictComplexes_double_of_isIso (𝟙 E) hij hE) (hsingle j) (hsingle i)

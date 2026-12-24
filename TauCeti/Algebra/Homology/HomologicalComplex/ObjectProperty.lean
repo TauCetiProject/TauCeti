@@ -94,6 +94,14 @@ instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : (termsIn P c).Contains
     exact ⟨_, Limits.isZero_zero _, fun i ↦
       P.prop_of_isZero ((eval C c i).map_isZero (Limits.isZero_zero _))⟩
 
+/-- Complexes with terms in a class closed under limits of shape `J`, for instance under binary
+products, are closed under limits of shape `J` if these are computed degreewise. -/
+instance {J : Type*} [Category* J] [P.IsClosedUnderLimitsOfShape J]
+    [∀ i, PreservesLimitsOfShape J (eval C c i)] :
+    (termsIn P c).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le _ := fun ⟨h⟩ i ↦
+    (P.inverseImage (eval C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
+
 variable {P}
 
 /-- A complex concentrated in degree `n` has terms in `P` exactly when its degree-`n` term does. -/
@@ -132,12 +140,6 @@ theorem termsIn_X₂_of_splitting [P.IsClosedUnderBinaryProducts]
     {S : ShortComplex (HomologicalComplex C c)} (σ : ∀ i, (S.map (eval C c i)).Splitting)
     (h₁ : termsIn P c S.X₁) (h₃ : termsIn P c S.X₃) : termsIn P c S.X₂ :=
   fun i ↦ P.prop_of_isLimit_binaryFan (σ i).isLimitBinaryFan (h₁ i) (h₃ i)
-
-/-- Complexes with terms in a class closed under binary products are closed under binary
-products. -/
-instance [P.IsClosedUnderBinaryProducts] : (termsIn P c).IsClosedUnderBinaryProducts where
-  limitsOfShape_le _ := fun ⟨h⟩ i ↦
-    (P.inverseImage (eval C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
 
 instance : (termsIn P (.up ℤ)).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun K hK i ↦ by
@@ -214,6 +216,14 @@ instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : (homologyIn P c).Conta
     exact ⟨_, Limits.isZero_zero _, fun i ↦
       P.prop_of_isZero ((homologyFunctor C c i).map_isZero (Limits.isZero_zero _))⟩
 
+/-- Complexes with homology in a class closed under limits of shape `J`, for instance under binary
+products, are closed under limits of shape `J` if homology commutes with these. -/
+instance {J : Type*} [Category* J] [P.IsClosedUnderLimitsOfShape J]
+    [∀ i, PreservesLimitsOfShape J (homologyFunctor C c i)] :
+    (homologyIn P c).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le _ := fun ⟨h⟩ i ↦
+    (P.inverseImage (homologyFunctor C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
+
 variable {P}
 
 /-- A complex concentrated in degree `n` has homology in `P` exactly when its degree-`n` term
@@ -228,17 +238,28 @@ theorem homologyIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero
     exact P.prop_of_iso ((homologyFunctorSingleIso C c i).app X).symm h
   · exact P.prop_of_isZero (isZero_single_obj_homology c n X i hi)
 
+/-- A two-term complex `X₀ ⟶ X₁` has homology in `P` exactly when its kernel and its cokernel
+satisfy `P`. -/
+theorem homologyIn_double_iff [HasZeroObject C] [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
+    {X₀ X₁ : C} (g : X₀ ⟶ X₁) [HasKernel g] [HasCokernel g] {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁)
+    (h : i₀ ≠ i₁) :
+    homologyIn P c (double g hi₀₁) ↔ P (kernel g) ∧ P (cokernel g) := by
+  let e₀ := doubleHomologyIso₀ (hi₀₁ := hi₀₁) h (kernelIsKernel g)
+  let e₁ := doubleHomologyIso₁ (hi₀₁ := hi₀₁) h (cokernelIsCokernel g)
+  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ k ↦ ?_⟩
+  by_cases hk₀ : k = i₀
+  · subst hk₀
+    exact P.prop_of_iso e₀.symm h₀
+  by_cases hk₁ : k = i₁
+  · subst hk₁
+    exact P.prop_of_iso e₁.symm h₁
+  exact P.prop_of_isZero (isZero_double_homology g hi₀₁ k hk₀ hk₁)
+
 end Homology
 
 section HomologyPreadditive
 
 variable [Preadditive C] [CategoryWithHomology C] (P : ObjectProperty C)
-
-/-- Complexes with homology in a class closed under binary products are closed under binary
-products. -/
-instance [P.IsClosedUnderBinaryProducts] : (homologyIn P c).IsClosedUnderBinaryProducts where
-  limitsOfShape_le _ := fun ⟨h⟩ i ↦
-    (P.inverseImage (homologyFunctor C c i)).prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j i
 
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P (.up ℤ)).IsStableUnderShift ℤ where
   isStableUnderShiftBy n := ⟨fun K hK i ↦
@@ -286,24 +307,6 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
   prop_mappingCone f hK hL := (homologyIn P _).prop_X₂_of_shortExact
     (CochainComplex.mappingCone.shortExact_triangleRotateShortComplex f) hL
     ((homologyIn P _).le_shift 1 _ hK)
-
-variable {P}
-
-/-- A two-term complex `X₀ ⟶ X₁` has homology in `P` exactly when its kernel and its cokernel
-satisfy `P`. -/
-theorem homologyIn_double_iff [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
-    {X₀ X₁ : C} (g : X₀ ⟶ X₁) {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) :
-    homologyIn P c (double g hi₀₁) ↔ P (kernel g) ∧ P (cokernel g) := by
-  let e₀ := doubleHomologyIso₀ (hi₀₁ := hi₀₁) h (kernelIsKernel g)
-  let e₁ := doubleHomologyIso₁ (hi₀₁ := hi₀₁) h (cokernelIsCokernel g)
-  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ k ↦ ?_⟩
-  by_cases hk₀ : k = i₀
-  · subst hk₀
-    exact P.prop_of_iso e₀.symm h₀
-  by_cases hk₁ : k = i₁
-  · subst hk₁
-    exact P.prop_of_iso e₁.symm h₁
-  exact P.prop_of_isZero (isZero_double_homology g hi₀₁ k hk₀ hk₁)
 
 end HomologyAbelian
 

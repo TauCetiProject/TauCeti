@@ -143,6 +143,7 @@ theorem of_congr {K L : HomologicalComplex A c} (e : K ≅ L) (hK : P K) (hL : P
   of_eq_of_quasiIso e.hom hK hL
 
 /-- A zero complex has class zero. -/
+@[simp]
 theorem of_eq_zero_of_isZero {K : HomologicalComplex A c} (hK : P K) (h : IsZero K) :
     (of ⟨K, hK⟩ : QuasiIsoK0 P) = 0 := by
   have hS : (ShortComplex.mk (0 : K ⟶ K) (𝟙 K) zero_comp).ShortExact :=

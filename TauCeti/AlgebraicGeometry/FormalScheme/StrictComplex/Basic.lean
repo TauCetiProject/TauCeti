@@ -32,6 +32,8 @@ Complexes are graded cohomologically, by `ℤ`, so a chain complex `E` has `E_i`
   the closure properties.
 * `strictComplexes_anti`, `strictComplexes_pow`, `strictComplexes_bot_iff`,
   `strictComplexes_top_iff`: the dependence on `𝒥`.
+* `strictComplexes_single_iff`: a module in one degree is strict with support in `Y` exactly when it
+  is finite locally free and formally supported on `Y`.
 * `strictComplexes_double_iff`: a two-term complex `E ⟶ F` of finite locally free modules is
   strict with support in `Y` exactly when its kernel and cokernel are formally supported on `Y`.
 * `strictComplexes_double_unitHomEquiv_symm`: the complex `𝒪_X ⟶ 𝒪_X` given by multiplication by a
@@ -119,6 +121,7 @@ theorem strictComplexes_pow (𝒥 : X.IdealSheafData) {n : ℕ} (hn : n ≠ 0) :
 
 /-- The strict complexes with full support are the bounded complexes of finite locally free
 modules. -/
+@[simp]
 theorem strictComplexes_bot_iff {E : CochainComplex X.Modules ℤ} :
     (⊥ : X.IdealSheafData).strictComplexes E ↔ CochainComplex.bounded X.Modules E ∧
       ∀ i, SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (E.X i) := by
@@ -126,6 +129,7 @@ theorem strictComplexes_bot_iff {E : CochainComplex X.Modules ℤ} :
 
 /-- The strict complexes with empty support are the acyclic bounded complexes of finite locally free
 modules. -/
+@[simp]
 theorem strictComplexes_top_iff {E : CochainComplex X.Modules ℤ} :
     (⊤ : X.IdealSheafData).strictComplexes E ↔ CochainComplex.bounded X.Modules E ∧
       (∀ i, SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (E.X i)) ∧ E.Acyclic := by
@@ -138,9 +142,18 @@ theorem strictComplexes_of_acyclic {E : CochainComplex X.Modules ℤ}
     𝒥.strictComplexes E :=
   strictComplexes_iff.mpr ⟨hb, hE, homologyIn_iff.mp (homologyIn_of_acyclic h)⟩
 
-/-! ### Two-term complexes -/
+/-! ### Complexes with one or two terms -/
 
 variable {E F : X.Modules} {i j : ℤ}
+
+/-- A module `E`, placed in degree `n`, is a strict complex with support in `V(𝒥)` exactly when it
+is finite locally free and formally supported on `V(𝒥)`. -/
+@[simp]
+theorem strictComplexes_single_iff {n : ℤ} :
+    𝒥.strictComplexes ((single X.Modules (.up ℤ) n).obj E) ↔
+      SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E ∧ 𝒥.formallySupported E :=
+  (and_iff_right (CochainComplex.bounded_single n E)).trans
+    (and_congr termsIn_single_iff homologyIn_single_iff)
 
 /-- A two-term complex `E ⟶ F` is strict with support in `V(𝒥)` exactly when `E` and `F` are finite
 locally free and the kernel and the cokernel are formally supported on `V(𝒥)`. -/
