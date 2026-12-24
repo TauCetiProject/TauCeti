@@ -282,12 +282,10 @@ theorem filteredBy_apply {σ : I} (hσ : σ ∈ s) : filteredBy L s (L σ) :=
 `L σ` with `σ ∈ s` if and only if it contains these `L σ`. -/
 theorem filteredBy_le_iff {Q : ObjectProperty A} [Q.ContainsZero] [Q.IsClosedUnderExtensions] :
     filteredBy L s ≤ Q ↔ ∀ σ ∈ s, Q (L σ) := by
-  refine ⟨fun h σ hσ => h _ (filteredBy_apply hσ), fun h => ?_⟩
   have hQ : (abelian A).IsExtensionClosed Q := (isExtensionClosed_abelian_iff Q).mpr inferInstance
   have := hQ.isClosedUnderIsomorphisms
-  refine hasFiniteFlag_le hQ fun X hX => ?_
-  obtain ⟨σ, hσ, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff L).mp hX
-  exact Q.prop_of_iso e.symm (h σ hσ)
+  rw [hasFiniteFlag_le_iff hQ, ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff,
+    Subtype.forall]
 
 /-- A simple object that is filtered by the `L σ` with `σ ∈ s` is isomorphic to one of them. -/
 theorem exists_iso_of_filteredBy {X : A} [Simple X] (h : filteredBy L s X) :
