@@ -45,8 +45,8 @@ power equation, its uniqueness, continuity for the Krull topology, its open kern
 subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
 divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
 On the units of `AlgebraicClosure K` written additively, `σ` multiplies the `N`-torsion by
-`χ_N(σ)` (`smul_eq_val_localModularCyclotomicCharacter_nsmul`), so conjugate elements act alike on
-it (`conj_smul_eq_smul_of_nsmul_eq_zero`).
+`χ_N(σ)` (`smul_eq_val_localModularCyclotomicCharacter_nsmul`), and conjugate elements have the same
+character (`localModularCyclotomicCharacter_conj`).
 For `N = p ^ k` it is the reduction of `localCyclotomicCharacter p K` modulo `p ^ k`
 (`toZModPow_localCyclotomicCharacter`, and on units
 `unitsToZModPow_comp_localCyclotomicCharacter`).
@@ -207,19 +207,18 @@ theorem smul_eq_val_localModularCyclotomicCharacter_nsmul (σ : Gal(AlgebraicClo
   apply Additive.toMul.injective
   apply Units.ext
   rw [toMul_nsmul, Units.val_pow_eq_pow_val, AlgEquiv.coe_toMul_smul]
+  -- the value of `σ` as an algebra automorphism is that of `σ.toRingEquiv`, by definition
   exact localModularCyclotomicCharacter_spec K N σ hmem
 
-variable {K N} in
-/-- Conjugate elements of the Galois group act alike on the `N`-torsion of the units of
-`AlgebraicClosure K`, written additively. -/
-theorem conj_smul_eq_smul_of_nsmul_eq_zero (σ τ : Gal(AlgebraicClosure K/K))
-    {u : Additive (AlgebraicClosure K)ˣ} (hu : N • u = 0) : (τ * σ * τ⁻¹) • u = σ • u := by
+/-- The mod `N` cyclotomic character takes the same value at conjugate elements. -/
+theorem localModularCyclotomicCharacter_conj (σ τ : Gal(AlgebraicClosure K/K)) :
+    localModularCyclotomicCharacter K N (τ * σ * τ⁻¹ : Gal(AlgebraicClosure K/K)) =
+      localModularCyclotomicCharacter K N σ := by
   have h (σ τ : Field.absoluteGaloisGroup K) : localModularCyclotomicCharacter K N (τ * σ * τ⁻¹) =
       localModularCyclotomicCharacter K N σ := by
     rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
-  rw [smul_eq_val_localModularCyclotomicCharacter_nsmul σ hu,
-    smul_eq_val_localModularCyclotomicCharacter_nsmul (τ * σ * τ⁻¹) hu]
-  exact congrArg (fun a : (ZMod N)ˣ ↦ (a : ZMod N).val • u) (h σ τ)
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` only by unfolding its definition
+  exact h σ τ
 
 /-- If `σ ζ = ζ ^ c` for every `N`-th root of unity `ζ`, then `c = χ_N(σ)`. -/
 theorem localModularCyclotomicCharacter_unique (σ : Field.absoluteGaloisGroup K) {c : ZMod N}

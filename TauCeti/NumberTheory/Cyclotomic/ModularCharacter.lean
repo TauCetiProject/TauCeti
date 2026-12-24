@@ -8,6 +8,8 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.Data.ZMod.Units
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.Algebra.GroupAction.TypeTags
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
@@ -18,6 +20,9 @@ The action on roots of unity is compatible with reduction of the exponent modulo
 of the level. On a Galois group, each finite cyclotomic character is continuous for the Krull
 topology. Together these facts allow the finite characters to be assembled into a continuous
 character with values in the units of the profinite integers.
+
+As the character has commutative target, conjugate automorphisms of a domain act alike on its
+`n`-th roots of unity (`AlgEquiv.conj_smul_eq_smul_of_nsmul_eq_zero`).
 
 The finite characters and their characterizing power equations are Mathlib's
 `modularCyclotomicCharacter` and `IsPrimitiveRoot.autToPow`.
@@ -64,3 +69,19 @@ theorem continuous {K L : Type*} [Field K] [Field L] [Algebra K L] {n : ℕ} [Ne
   exact (hζ.autToPow K).continuous_of_isOpen_ker hζ.isOpen_ker_autToPow
 
 end modularCyclotomicCharacter
+
+/-- **Conjugate automorphisms act alike on roots of unity.** For automorphisms `σ` and `τ` of an
+algebra `L` that is a domain, `τ σ τ⁻¹` and `σ` agree on the `n`-torsion of `Lˣ`, written
+additively, for `n ≠ 0`. -/
+theorem AlgEquiv.conj_smul_eq_smul_of_nsmul_eq_zero {R L : Type*} [CommSemiring R] [CommRing L]
+    [IsDomain L] [Algebra R L] {n : ℕ} [NeZero n] (σ τ : L ≃ₐ[R] L) {u : Additive Lˣ}
+    (hu : n • u = 0) : (τ * σ * τ⁻¹) • u = σ • u := by
+  have hmem : u.toMul ∈ rootsOfUnity n L := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  let χ := (modularCyclotomicCharacter' L n).comp (MulSemiringAction.toRingAut (L ≃ₐ[R] L) L)
+  have spec (g : L ≃ₐ[R] L) : ((g • u).toMul : L) = (u.toMul : L) ^ (χ g).val.val := by
+    rw [AlgEquiv.coe_toMul_smul]
+    simpa [χ] using modularCyclotomicCharacter'.spec' L n (MulSemiringAction.toRingAut _ L g) hmem
+  have h_conj : χ (τ * σ * τ⁻¹) = χ σ := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  exact Additive.toMul.injective (Units.ext (by rw [spec, spec, h_conj]))

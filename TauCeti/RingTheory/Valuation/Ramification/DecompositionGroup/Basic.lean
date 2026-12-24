@@ -47,7 +47,9 @@ and `ValuationSubring.comap_inertiaGroup_le`. A Frobenius element for `q` raises
 root of unity to its `q`-th power when `N` is a unit at `A`
 (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
 (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`); it also fixes every unit `y` of
-`A` whose `N`-th power it fixes (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`).
+`A` whose `N`-th power it fixes (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`),
+and the `(m a)`-th roots of unity if it fixes the `m`-th ones and `a` is a unit at `A`
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one`).
 At a place above a prime `q` the decomposition group fixes the roots of unity of order dividing
 `q - 1` (`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`).
 Closedness of these groups for a topological `Γ` is in
@@ -366,6 +368,15 @@ theorem smul_eq_of_mem_inertiaGroup_of_smul_pow_eq {σ : Γ} (h : σ ∈ A.inert
     simpa using h1
   have := A.valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one hζN hN hζ1
   rwa [div_eq_one_iff_eq hy0] at this
+
+/-- **Inertia and roots of unity of composite order.** Let `σ` lie in the inertia group of `A` and
+fix the `m`-th roots of unity, and let `a` be a unit at `A`. Then `σ` fixes the `(m a)`-th roots of
+unity. -/
+theorem smul_eq_of_mem_inertiaGroup_of_pow_mul_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {m a : ℕ}
+    (hma : m * a ≠ 0) (ha : A.valuation a = 1) (hm : ∀ ζ : Ω, ζ ^ m = 1 → σ • ζ = ζ) {ζ : Ω}
+    (hζ : ζ ^ (m * a) = 1) : σ • ζ = ζ :=
+  smul_eq_of_mem_inertiaGroup_of_smul_pow_eq Γ A h ha
+    (A.valuation.map_eq_one_of_pow_eq_one hma hζ) (hm _ (by rw [← pow_mul, mul_comm, hζ]))
 
 /-- **The decomposition group fixes the roots of unity of order dividing `q - 1`.** If the prime
 `q` lies in the maximal ideal of `A` and `N ∣ q - 1`, every element of the decomposition group of

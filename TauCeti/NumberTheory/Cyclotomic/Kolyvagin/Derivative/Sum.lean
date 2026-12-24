@@ -80,6 +80,7 @@ noncomputable def kolyvaginDerivativeSum : (AddCircle (1 : ℚ) → ZMod k) →�
           ((L q u).toAdd - d q))
 
 /-- With no primes, the derivative sum is the twisted character sum `∑_a aᵉ ψ(a) G (a / K)`. -/
+@[simp]
 theorem kolyvaginDerivativeSum_empty :
     kolyvaginDerivativeSum K e ψ L ∅ d G = ∑ a : (ZMod K)ˣ,
       (((a : ZMod K).val ^ e : ℕ) * G (ZMod.toRatAddCircle K a)) • (ψ (a : ZMod K).val) := by
@@ -87,6 +88,7 @@ theorem kolyvaginDerivativeSum_empty :
 
 /-- Adding a prime `q ∉ S` to the derivative sum over `S` replaces `G` by
 `x ↦ ∑_u (L q u - d q) G (x + u / q)`, with `u` running over the units mod `q`. -/
+@[simp]
 theorem kolyvaginDerivativeSum_insert {q : Nat.Primes} (hq : q ∉ S) :
     kolyvaginDerivativeSum K e ψ L (insert q S) d G =
       kolyvaginDerivativeSum K e ψ L S d fun x ↦
