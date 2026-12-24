@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.Data.Nat.Log
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -92,26 +93,6 @@ theorem _root_.Monotone.le_sqrt_two_mul_rpow_of_map_mul_le_mul {f : ℕ → ℝ�
         ENNReal.ofReal_rpow_of_pos (by positivity), ← ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
     _ ≤ _ := ENNReal.ofReal_le_ofReal (rounded_power_bound (by positivity) (by positivity)
       (by positivity) (by positivity) hδ hmri (by exact_mod_cast hiNr.le))
-
-/-- A power bound on a sequence bounds its weighted dyadic sum by a geometric series.
-The constant may be infinite, and no convergence assumption is required. -/
-theorem tsum_dyadic_rpow_le_of_le_mul_rpow {f : ℕ → ℝ≥0∞} {C : ℝ≥0∞} {a c b : ℝ}
-    (hb : 0 ≤ b) (h : ∀ k : ℕ, f (2 ^ k) ≤ C * ((2 : ℝ≥0∞) ^ k) ^ c) :
-    (∑' k : ℕ, (((2 : ℝ≥0∞) ^ k) ^ a * f (2 ^ k)) ^ b) ≤
-      C ^ b * (1 - (2 : ℝ≥0∞) ^ ((a + c) * b))⁻¹ := by
-  calc
-    _ ≤ ∑' k : ℕ, C ^ b * ((2 : ℝ≥0∞) ^ ((a + c) * b)) ^ k := by
-      apply tsum_le_tsum
-      intro k
-      calc
-        _ ≤ (((2 : ℝ≥0∞) ^ k) ^ a * (C * ((2 : ℝ≥0∞) ^ k) ^ c)) ^ b := by
-          exact ENNReal.rpow_le_rpow (mul_le_mul' le_rfl (h k)) hb
-        _ = (C * ((2 : ℝ≥0∞) ^ k) ^ (a + c)) ^ b := by
-          rw [ENNReal.rpow_add _ _ (by positivity) (by finiteness)]
-          ac_rfl
-        _ = _ := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hb, ← ENNReal.rpow_mul, ENNReal.pow_rpow_comm]
-    _ = _ := by rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
 
 private theorem saving_dyadic_majorant {f : ℕ → ℝ≥0∞}
     (hf : Monotone f) (hs : ∀ i j, f (i * j) ≤ f i * f j)
