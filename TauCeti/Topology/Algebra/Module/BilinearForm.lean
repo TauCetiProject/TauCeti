@@ -393,12 +393,16 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_mul_norm_sq_le
   ContinuousLinearMap.isInvertible_of_pos fun v hv ↦
     (mul_pos ha (sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hv))).trans_le (hB v)
 
-/-- A positive quadratic lower bound controls the norm of the inverse map from the dual. -/
+/-- A positive quadratic lower bound controls the norm of the inverse map from the dual. No
+dimension or completeness assumption is needed: if `B` is not invertible, then `B.inverse = 0`. -/
 theorem _root_.ContinuousLinearMap.norm_inverse_le_of_mul_norm_sq_le
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {B : E →L[ℝ] E →L[ℝ] ℝ} {a : ℝ} (ha : 0 < a)
     (hB : ∀ v, a * ‖v‖ ^ 2 ≤ B v v) : ‖B.inverse‖ ≤ a⁻¹ := by
-  have hInv := ContinuousLinearMap.isInvertible_of_mul_norm_sq_le ha hB
+  by_cases hInv : B.IsInvertible
+  swap
+  · rw [ContinuousLinearMap.inverse_of_not_isInvertible hInv, ContinuousLinearMap.opNorm_zero]
+    exact inv_nonneg.mpr ha.le
   apply ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr ha.le)
   intro ξ
   let r := ‖B.inverse ξ‖

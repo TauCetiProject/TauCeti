@@ -61,6 +61,7 @@ constructions.
   that the variational theory applies to `⟪u, v⟫_V = κ ⟪J u, J v⟫`.
 * `IsCoercive.solutionOfInner`, `IsCoercive.solutionOfFunctional`: real Lax--Milgram solution
   maps and uniqueness theorems.
+* `IsCoercive.isInvertible`: a coercive form is invertible as a map into the dual space.
 * `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive` and
   `InnerProductSpace.mul_norm_le_norm_continuousLinearMapOfBilin`: coercivity yields invertibility
   and a lower norm bound for `continuousLinearMapOfBilin B`.
@@ -171,6 +172,13 @@ theorem existsUnique_forall_eq_inner (hB : IsCoercive B) (F : V) :
     ∃! u : V, ∀ v : V, B u v = ⟪F, v⟫_ℝ :=
   ⟨solutionOfInner hB F, apply_solutionOfInner_eq_inner hB F,
     fun _ hu => eq_solutionOfInner hB hu⟩
+
+/-- **Lax--Milgram as invertibility.** A coercive continuous bilinear form on a real Hilbert space
+is invertible as a continuous linear map `V →L[ℝ] StrongDual ℝ V`: it is the Lax--Milgram
+equivalence followed by the Fréchet--Riesz isomorphism. -/
+theorem isInvertible (hB : IsCoercive B) : B.IsInvertible :=
+  ⟨hB.continuousLinearEquivOfBilin.trans (InnerProductSpace.toDual ℝ V).toContinuousLinearEquiv,
+    by ext u v; simp [hB.continuousLinearEquivOfBilin_apply]⟩
 
 /-- Lax--Milgram as an existence theorem for represented functionals. -/
 theorem exists_forall_eq_inner (hB : IsCoercive B) (F : V) :

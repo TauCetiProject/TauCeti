@@ -159,8 +159,6 @@ theorem norm_iteratedFDeriv_christoffelSecondKind_apply_le [CompleteSpace E]
         (by positivity)
     _ = _ := by ring
 
-variable [FiniteDimensional ℝ E]
-
 /-- If the metric value of a first jet satisfies `a ‖v‖² ≤ g(v, v)` with `a > 0`, the Christoffel
 formula is bounded by `‖Γ‖ ≤ 3 / (2 a) ‖Dg‖`. -/
 theorem norm_christoffelSecondKindOfJet_le_of_mul_norm_sq_le
@@ -174,11 +172,11 @@ theorem norm_christoffelSecondKindOfJet_le_of_mul_norm_sq_le
         exact norm_inverse_le_of_mul_norm_sq_le ha hj
     _ = 3 / (2 * a) * ‖j.2‖ := by field_simp
 
-/-- If the metric value of a first jet on a finite-dimensional inner product space is within
+/-- If the metric value of a first jet on a real inner product space is within
 `c < 1` of the inner product, the Christoffel formula is bounded by
 `‖Γ‖ ≤ 3 / (2 (1 - c)) ‖Dg‖`. -/
 theorem norm_christoffelSecondKindOfJet_le_of_dist_innerSL_le {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     {j : (F →L[ℝ] F →L[ℝ] ℝ) × (F →L[ℝ] F →L[ℝ] F →L[ℝ] ℝ)} {c : ℝ}
     (hj : dist j.1 (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ) ≤ c) (hc : c < 1) :
     ‖christoffelSecondKindOfJet j‖ ≤ 3 / (2 * (1 - c)) * ‖j.2‖ := by
@@ -194,6 +192,8 @@ theorem norm_christoffelSecondKindOfJet_le_of_dist_innerSL_le {F : Type*}
         gcongr
   rw [real_inner_self_eq_norm_sq] at h
   linarith [neg_abs_le (j.1 v v - ‖v‖ ^ 2)]
+
+variable [FiniteDimensional ℝ E]
 
 /-- With a uniform ellipticity constant and bounds on the metric jets through order
 `q + 1`, the same constant bounds every Christoffel derivative through order `q`. -/
