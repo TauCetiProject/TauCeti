@@ -21,7 +21,7 @@ these fields, independent over `p`, is therefore a centred Gaussian field of cov
 it has the law of the energy field of `TauCeti.SherringtonKirkpatrick.disorderLaw`.
 
 Talagrand's Sherrington–Kirkpatrick Hamiltonian is instead the pair field
-`(β / √N) Σ_{i<j} g_{ij} σ_i σ_j`, with one coupling for each unordered pair `{i, j}` of distinct
+`(β / √N) Σ_{{i, j}} g_{ij} σ_i σ_j`, with one coupling for each unordered pair `{i, j}` of distinct
 sites (indexed by `{e : Sym2 ι // ¬ e.IsDiag}`, so that no order on the sites is needed). Its
 covariance `(β² / 2) (N R² - 1)` misses the diagonal terms `i = j` of `N ξ(R) = (β² / 2) N R²`, a
 constant `β² / 2`; adding an independent centred Gaussian of that variance, the same for every
@@ -34,14 +34,11 @@ configuration, gives the energy field of `Mixture.sherringtonKirkpatrick β`.
   powers of the spin vectors (`Matrix.dotProduct_pow`).
 * `TauCeti.SherringtonKirkpatrick.map_couplingMatrix_stdGaussian`: the coupling field has the law
   `multivariateGaussian 0 (energyCovariance ξ ι)`.
-* `TauCeti.SherringtonKirkpatrick.sum_pairField_mul_pairField`: the covariance
+* `TauCeti.SherringtonKirkpatrick.pairFieldMatrix_mul_transpose`: the covariance
   `(β² / 2) (N R² - 1)` of the pair field, from `Finset.sq_sum_eq_sum_sq_add_two_mul_sum_sym2`.
-* `TauCeti.SherringtonKirkpatrick.map_pairField_stdGaussian`: the law of the pair field.
-* `TauCeti.SherringtonKirkpatrick.map_fromCols_pairField_stdGaussian`: the pair field plus an
+* `TauCeti.SherringtonKirkpatrick.map_pairFieldMatrix_stdGaussian`: the law of the pair field.
+* `TauCeti.SherringtonKirkpatrick.map_fromCols_pairFieldMatrix_stdGaussian`: the pair field plus an
   independent constant has the law of the energy field of the Sherrington–Kirkpatrick mixture.
-* `TauCeti.SherringtonKirkpatrick.gibbsLaw_add_const` and
-  `TauCeti.SherringtonKirkpatrick.partitionFunction_add_const`: adding a constant to all energies
-  does not change the Gibbs law and multiplies the partition function by its exponential.
 
 ## References
 
@@ -73,17 +70,14 @@ theorem couplingMatrix_apply (ξ : Mixture) (s : Finset ℕ) (x : ι → Bool)
       ξ.coeff c.1 / √(Fintype.card ι) ^ ((c.1 : ℕ) - 1) * ∏ k, spin x (c.2 k) :=
   (rfl)
 
-/-- **The covariance of the coupling field.** If `β_p = 0` outside `s`, the coupling matrix times
-its transpose is `N ξ(R)`. -/
-theorem couplingMatrix_mul_transpose (ξ : Mixture) {s : Finset ℕ}
-    (hs : ∀ p ∉ s, ξ.coeff p = 0) :
-    couplingMatrix ξ s ι * (couplingMatrix ξ s ι).transpose = energyCovariance ξ ι := by
-  ext x y
-  rw [Matrix.mul_apply, energyCovariance_apply, Mixture.covarianceFunction_def,
-    tsum_eq_sum (s := s) fun p hp ↦ by simp [hs p hp], Finset.mul_sum, ← Finset.sum_coe_sort s,
-    Fintype.sum_sigma]
-  refine Finset.sum_congr rfl fun ⟨p, hp⟩ _ ↦ ?_
-  simp only [couplingMatrix_apply, transpose_apply]
+/-- The covariance of the pure `p`-spin part of the coupling field: summed over the `p`-tuples of
+sites, the products of the entries of the coupling matrix at `x` and `y` give `N β_p² R(x, y)^p`. -/
+theorem sum_couplingMatrix_mul_couplingMatrix (ξ : Mixture) {s : Finset ℕ} (p : s)
+    (x y : ι → Bool) :
+    ∑ i : Fin p → ι, couplingMatrix ξ s ι x ⟨p, i⟩ * couplingMatrix ξ s ι y ⟨p, i⟩ =
+      Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ (p : ℕ)) := by
+  obtain ⟨p, hp⟩ := p
+  simp only [couplingMatrix_apply]
   rcases Nat.eq_zero_or_pos p with rfl | hp0
   · simp [ξ.coeff_zero]
   rcases isEmpty_or_nonempty ι with hι | hι
@@ -93,42 +87,52 @@ theorem couplingMatrix_mul_transpose (ξ : Mixture) {s : Finset ℕ}
   have hgram : ∑ i : Fin p → ι, (∏ k, spin x (i k)) * ∏ k, spin y (i k) =
       (Fintype.card ι * spinOverlap x y) ^ p := by
     rw [spinOverlap_def, mul_div_cancel₀ _ hN, dotProduct_pow, dotProduct]
-  have hterm : ∀ i : Fin p → ι,
-      ξ.coeff p / √(Fintype.card ι) ^ (p - 1) * (∏ k, spin x (i k)) *
-          (ξ.coeff p / √(Fintype.card ι) ^ (p - 1) * ∏ k, spin y (i k)) =
-        ξ.coeff p ^ 2 / (Fintype.card ι : ℝ) ^ (p - 1) *
-          ((∏ k, spin x (i k)) * ∏ k, spin y (i k)) := fun i ↦ by
-    have hsq : (√(Fintype.card ι) ^ (p - 1)) ^ 2 = (Fintype.card ι : ℝ) ^ (p - 1) := by
-      rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (Nat.cast_nonneg _)]
-    rw [← hsq]
-    ring
-  have hNp : (Fintype.card ι : ℝ) ^ p = (Fintype.card ι : ℝ) ^ (p - 1) * Fintype.card ι := by
-    rw [← pow_succ, Nat.sub_add_cancel hp0]
-  simp only [hterm, ← Finset.mul_sum, hgram]
-  field_simp
-  rw [mul_pow, hNp]
-  ring
+  have hsq : (√(Fintype.card ι) ^ (p - 1)) ^ 2 = (Fintype.card ι : ℝ) ^ (p - 1) := by
+    rw [pow_right_comm, Real.sq_sqrt (Nat.cast_nonneg _)]
+  have hNp : (Fintype.card ι : ℝ) ^ p = (Fintype.card ι : ℝ) ^ (p - 1) * Fintype.card ι :=
+    (pow_sub_one_mul hp0.ne' _).symm
+  calc ∑ i : Fin p → ι, ξ.coeff p / √(Fintype.card ι) ^ (p - 1) * (∏ k, spin x (i k)) *
+          (ξ.coeff p / √(Fintype.card ι) ^ (p - 1) * ∏ k, spin y (i k))
+      = ∑ i : Fin p → ι, ξ.coeff p ^ 2 / (Fintype.card ι : ℝ) ^ (p - 1) *
+          ((∏ k, spin x (i k)) * ∏ k, spin y (i k)) :=
+        Finset.sum_congr rfl fun i _ ↦ by rw [← hsq]; ring
+    _ = ξ.coeff p ^ 2 / (Fintype.card ι : ℝ) ^ (p - 1) *
+          (Fintype.card ι * spinOverlap x y) ^ p := by rw [← Finset.mul_sum, hgram]
+    _ = Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ p) := by
+        rw [mul_pow, hNp]
+        field_simp
 
-/-- Adding a constant `c` to the energy of every configuration adds `c` to the exponent of the
-Gibbs weight. -/
-theorem exponent_add_const (ω : Disorder ι) (c : ℝ) (x : ι → Bool) :
-    exponent (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) x = exponent ω x + c := by
-  simp only [exponent_def]
-  ring
+/-- **The covariance of the coupling field.** If `β_p = 0` outside `s`, the coupling matrix times
+its transpose is `N ξ(R)`. -/
+theorem couplingMatrix_mul_transpose (ξ : Mixture) {s : Finset ℕ}
+    (hs : ∀ p ∉ s, ξ.coeff p = 0) :
+    couplingMatrix ξ s ι * (couplingMatrix ξ s ι).transpose = energyCovariance ξ ι := by
+  have hξ (t : ℝ) : ξ.covarianceFunction t = ∑ p ∈ s, ξ.coeff p ^ 2 * t ^ p := by
+    rw [Mixture.covarianceFunction_def]
+    exact tsum_eq_sum fun p hp ↦ by simp [hs p hp]
+  ext x y
+  calc (couplingMatrix ξ s ι * (couplingMatrix ξ s ι).transpose) x y
+      = ∑ p : s, ∑ i : Fin p → ι,
+          couplingMatrix ξ s ι x ⟨p, i⟩ * couplingMatrix ξ s ι y ⟨p, i⟩ := by
+        simp only [Matrix.mul_apply, transpose_apply, Fintype.sum_sigma]
+    _ = ∑ p : s, Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ (p : ℕ)) :=
+        Finset.sum_congr rfl fun p _ ↦ sum_couplingMatrix_mul_couplingMatrix ξ p x y
+    _ = ∑ p ∈ s, Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ p) :=
+        Finset.sum_coe_sort s fun p ↦ Fintype.card ι * (ξ.coeff p ^ 2 * spinOverlap x y ^ p)
+    _ = energyCovariance ξ ι x y := by rw [energyCovariance_apply, hξ, Finset.mul_sum]
 
-/-- Adding a constant `c` to the energy of every configuration leaves the Gibbs law unchanged. -/
-theorem gibbsLaw_add_const (ω : Disorder ι) (c : ℝ) :
-    gibbsLaw (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) = gibbsLaw ω := by
-  simp only [gibbsLaw_def, exponent_add_const, neg_add, gibbs_add_const]
+/-- The matrix of the pair field: the configuration `x` and the unordered pair `{i, j}` of distinct
+sites give `(β / √N) σ_i(x) σ_j(x)`. -/
+def pairFieldMatrix (β : ℝ) (ι : Type*) [Fintype ι] :
+    Matrix (ι → Bool) {e : Sym2 ι // ¬ e.IsDiag} ℝ :=
+  Matrix.of fun x e ↦ β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin x))
+
+@[simp]
+theorem pairFieldMatrix_apply (β : ℝ) (x : ι → Bool) (e : {e : Sym2 ι // ¬ e.IsDiag}) :
+    pairFieldMatrix β ι x e = β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin x)) :=
+  (rfl)
 
 variable [DecidableEq ι]
-
-/-- Adding a constant `c` to the energy of every configuration multiplies the partition function
-by `exp c`. -/
-theorem partitionFunction_add_const (ω : Disorder ι) (c : ℝ) :
-    partitionFunction (WithLp.toLp 2 fun y ↦ ω.1 y + c, ω.2) =
-      partitionFunction ω * Real.exp c := by
-  simp only [partitionFunction_def, exponent_add_const, Real.exp_add, Finset.sum_mul]
 
 /-- **Independent couplings give the energy field.** If `β_p = 0` outside `s`, the coupling field
 of independent standard Gaussian couplings has the law of the energy field: the centred Gaussian
@@ -140,14 +144,14 @@ theorem map_couplingMatrix_stdGaussian (ξ : Mixture) {s : Finset ℕ}
       multivariateGaussian 0 (energyCovariance ξ ι) := by
   rw [Matrix.map_toEuclideanLin_stdGaussian, couplingMatrix_mul_transpose ξ hs]
 
-/-- **The covariance of the pair field.** For the field `(β / √N) Σ_{i<j} g_{ij} σ_i σ_j` of
+/-- **The covariance of the pair field.** For the field `(β / √N) Σ_{{i, j}} g_{ij} σ_i σ_j` of
 independent standard Gaussian couplings, one for each unordered pair `{i, j}` of distinct sites, the
 covariance of the values at `x` and `y` is `(β² / 2) (N R(x, y)² - 1)`. -/
-theorem sum_pairField_mul_pairField [Nonempty ι] (β : ℝ) (x y : ι → Bool) :
-    ∑ e : {e : Sym2 ι // ¬ e.IsDiag},
-        β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin x)) *
-          (β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin y))) =
-      β ^ 2 / 2 * (Fintype.card ι * spinOverlap x y ^ 2 - 1) := by
+theorem pairFieldMatrix_mul_transpose [Nonempty ι] (β : ℝ) :
+    pairFieldMatrix β ι * (pairFieldMatrix β ι).transpose =
+      Matrix.of fun x y ↦ β ^ 2 / 2 * (Fintype.card ι * spinOverlap x y ^ 2 - 1) := by
+  ext x y
+  simp only [Matrix.mul_apply, transpose_apply, pairFieldMatrix_apply, Matrix.of_apply]
   have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   set a : ι → ℝ := fun i ↦ spin x i * spin y i
   have hmem : ∀ z : Sym2 ι, z ∈ {e ∈ (Finset.univ : Finset ι).sym2 | ¬ e.IsDiag} ↔ ¬ z.IsDiag := by
@@ -162,48 +166,44 @@ theorem sum_pairField_mul_pairField [Nonempty ι] (β : ℝ) (x y : ι → Bool)
     simp [sq, mul_mul_mul_comm, spin_mul_spin]
   have hc : (β / √(Fintype.card ι)) ^ 2 = β ^ 2 / Fintype.card ι := by
     rw [div_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-  calc _ = (β / √(Fintype.card ι)) ^ 2 *
-        ∑ z : {z : Sym2 ι // ¬ z.IsDiag}, Sym2.mul (z.val.map a) := by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun z _ ↦ by rw [← hpair]; ring
-    _ = _ := by
-        rw [hc, show ∑ z : {z : Sym2 ι // ¬ z.IsDiag}, Sym2.mul (z.val.map a) =
-          ((spin x ⬝ᵥ spin y) ^ 2 - Fintype.card ι) / 2 by linarith, spinOverlap_def]
+  have hsum : ∑ z : {z : Sym2 ι // ¬ z.IsDiag}, Sym2.mul (z.val.map a) =
+      ((spin x ⬝ᵥ spin y) ^ 2 - Fintype.card ι) / 2 := by linarith
+  calc ∑ z : {z : Sym2 ι // ¬ z.IsDiag}, β / √(Fintype.card ι) * Sym2.mul (z.val.map (spin x)) *
+          (β / √(Fintype.card ι) * Sym2.mul (z.val.map (spin y)))
+      = ∑ z : {z : Sym2 ι // ¬ z.IsDiag},
+          (β / √(Fintype.card ι)) ^ 2 * Sym2.mul (z.val.map a) :=
+        Finset.sum_congr rfl fun z _ ↦ by rw [← hpair]; ring
+    _ = β ^ 2 / Fintype.card ι * (((spin x ⬝ᵥ spin y) ^ 2 - Fintype.card ι) / 2) := by
+        rw [← Finset.mul_sum, hc, hsum]
+    _ = β ^ 2 / 2 * (Fintype.card ι * spinOverlap x y ^ 2 - 1) := by
+        rw [spinOverlap_def]
         field_simp
 
-/-- **The law of the pair field.** The field `(β / √N) Σ_{i<j} g_{ij} σ_i σ_j` of independent
+/-- **The law of the pair field.** The field `(β / √N) Σ_{{i, j}} g_{ij} σ_i σ_j` of independent
 standard Gaussian couplings, one for each unordered pair `{i, j}` of distinct sites, is the centred
 Gaussian field of covariance `(β² / 2) (N R(x, y)² - 1)`. -/
-theorem map_pairField_stdGaussian [Nonempty ι] (β : ℝ) :
+theorem map_pairFieldMatrix_stdGaussian [Nonempty ι] (β : ℝ) :
     (stdGaussian (EuclideanSpace ℝ {e : Sym2 ι // ¬ e.IsDiag})).map
-        (Matrix.of fun x (e : {e : Sym2 ι // ¬ e.IsDiag}) ↦
-          β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin x))).toEuclideanLin =
+        (pairFieldMatrix β ι).toEuclideanLin =
       multivariateGaussian 0
         (Matrix.of fun x y ↦ β ^ 2 / 2 * (Fintype.card ι * spinOverlap x y ^ 2 - 1)) := by
-  rw [Matrix.map_toEuclideanLin_stdGaussian]
-  congr 1
-  ext x y
-  simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.transpose_apply]
-  exact sum_pairField_mul_pairField β x y
+  rw [Matrix.map_toEuclideanLin_stdGaussian, pairFieldMatrix_mul_transpose]
 
 /-- **The pair field and the energy field of the Sherrington–Kirkpatrick mixture.** The pair field
 plus an independent centred Gaussian of variance `β² / 2`, the same for every configuration, has the
 law of the energy field of `Mixture.sherringtonKirkpatrick β`, of covariance `N β² R(x, y)² / 2`. By
 `gibbsLaw_add_const`, the constant does not change the Gibbs law. -/
-theorem map_fromCols_pairField_stdGaussian [Nonempty ι] (β : ℝ) :
+theorem map_fromCols_pairFieldMatrix_stdGaussian [Nonempty ι] (β : ℝ) :
     (stdGaussian (EuclideanSpace ℝ ({e : Sym2 ι // ¬ e.IsDiag} ⊕ Unit))).map
-        (Matrix.fromCols
-          (Matrix.of fun x (e : {e : Sym2 ι // ¬ e.IsDiag}) ↦
-            β / √(Fintype.card ι) * Sym2.mul (e.val.map (spin x)))
-          (Matrix.of fun _ _ ↦ β / √2)).toEuclideanLin =
+        (Matrix.fromCols (pairFieldMatrix β ι) (Matrix.of fun _ _ ↦ β / √2)).toEuclideanLin =
       multivariateGaussian 0 (energyCovariance (Mixture.sherringtonKirkpatrick β) ι) := by
   rw [Matrix.map_toEuclideanLin_stdGaussian, Matrix.transpose_fromCols,
-    Matrix.fromCols_mul_fromRows]
+    Matrix.fromCols_mul_fromRows, pairFieldMatrix_mul_transpose]
   congr 1
   ext x y
   simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.of_apply, Matrix.transpose_apply,
     energyCovariance_apply, Mixture.covarianceFunction_sherringtonKirkpatrick,
-    Fintype.univ_unit, Finset.sum_singleton, sum_pairField_mul_pairField, div_mul_div_comm,
+    Fintype.univ_unit, Finset.sum_singleton, div_mul_div_comm,
     Real.mul_self_sqrt zero_le_two]
   ring
 
