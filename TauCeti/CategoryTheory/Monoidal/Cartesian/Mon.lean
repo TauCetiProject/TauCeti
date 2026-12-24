@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Yoneda
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Monoid homomorphisms detected on points
@@ -25,6 +26,8 @@ homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T
 
 A natural transformation of represented monoid presheaves induces a homomorphism of the
 representing objects with their monoid structures transported by `MonObj.ofRepresentableBy`.
+Finite products of points commute with precomposition and with postcomposition by a monoid
+homomorphism.
 
 ## Main declarations
 
@@ -39,6 +42,8 @@ representing objects with their monoid structures transported by `MonObj.ofRepre
   those of `F.obj M`, as a monoid homomorphism.
 * `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
   objects induced by a natural transformation preserves the transported monoid structures.
+* `CategoryTheory.MonObj.comp_prod` and `CategoryTheory.MonObj.prod_comp`: composition laws for
+  finite products of points.
 -/
 
 public section
@@ -190,5 +195,19 @@ theorem Functor.RepresentableBy.isMonHom_homOfNatTrans {P Q : C}
         rw [eG.homEquiv'_comp, MonObj.ofRepresentableBy_mul, Equiv.apply_symm_apply, map_mul]
         simp only [← eG.homEquiv'_comp, tensorHom_fst, tensorHom_snd]
         rw [hcomp (fst P P), hcomp (snd P P)]
+
+/-- Precomposition distributes over a finite product of points of a commutative monoid object. -/
+theorem MonObj.comp_prod {X Y M : C} [MonObj M] [BraidedCategory C] [IsCommMonObj M]
+    {I : Type*} (f : X ⟶ Y) (s : Finset I) (a : I → (Y ⟶ M)) :
+    f ≫ (∏ i ∈ s, a i) = ∏ i ∈ s, f ≫ a i := by
+  let m : (Y ⟶ M) →* (X ⟶ M) := ((yonedaMonObj M).map f.op).hom
+  -- The Yoneda monoid map evaluates by precomposition.
+  exact map_prod m a s
+
+/-- Postcomposition with a monoid homomorphism distributes over a finite product of points. -/
+theorem MonObj.prod_comp {X M N : C} [MonObj M] [MonObj N] [BraidedCategory C]
+    [IsCommMonObj M] [IsCommMonObj N] {I : Type*} (s : Finset I) (a : I → (X ⟶ M))
+    (g : M ⟶ N) [IsMonHom g] : (∏ i ∈ s, a i) ≫ g = ∏ i ∈ s, a i ≫ g :=
+  map_prod (IsMonHom.monoidHom g X) a s
 
 end CategoryTheory

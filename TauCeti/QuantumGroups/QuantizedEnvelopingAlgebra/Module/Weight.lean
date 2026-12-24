@@ -66,6 +66,8 @@ direct sums, and under submodules.
   preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
   submodules on which the `K_y` act by the characters of the weights are the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
+  `[Kᵢ; 0 choose n + 1]` kills `M_λ` when `⟨λ, hᵢ⟩ = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_mem_weightSpace`,
@@ -81,6 +83,8 @@ direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.submodule`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.submodule`: closure under submodules.
+* `TauCeti.QuantizedEnvelopingAlgebra.finite_range_weightSpace`: a finite-dimensional module has
+  finitely many type-1 weight spaces, counted as subspaces, for every `q`.
 
 ## References
 
@@ -270,6 +274,18 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
 
+/-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `M_λ`. -/
+theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) {i : ι} (hi : D.coweight lam i = 0) (n : ℕ) :
+    simpleToralBinomial D q i (n + 1) • m = 0 := by
+  have hk : k D q (D.simpleTorus i) • m = ((1 : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, ← D.coweight_def, hi, smul_zero,
+      zpow_zero, Units.val_one]
+  -- The value of `[Kᵢ; 0 choose n + 1]` at `Kᵢ = 1` has the factor `qᵢ^0 - qᵢ^0`.
+  rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D q hk,
+    laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
+  simp
+
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
     (u : K) (y : Y) (c : ℤ) (n : ℕ) :
@@ -315,6 +331,21 @@ theorem weightSpace_eq_iInf_eigenspace (lam : X) :
   ext m
   simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff, DistribSMul.toLinearMap_apply,
     mem_weightSpace]
+
+/-- A finite-dimensional module has only finitely many type-1 weight spaces, counted as subspaces,
+for every `q`. -/
+theorem finite_range_weightSpace [Module.Finite K M] : (Set.range (weightSpace D q M)).Finite := by
+  have h : {χ : Y → K | ⨅ y, Module.End.eigenspace
+      (DistribSMul.toLinearMap K M (k D q y)) (χ y) ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep
+      (iSupIndep_iInf_eigenspace fun y => DistribSMul.toLinearMap K M (k D q y))
+  refine ((h.image fun χ => ⨅ y, Module.End.eigenspace
+    (DistribSMul.toLinearMap K M (k D q y)) (χ y)).insert ⊥).subset ?_
+  rintro _ ⟨lam, rfl⟩
+  rcases eq_or_ne (weightSpace D q M lam) ⊥ with h0 | h0
+  · exact Or.inl h0
+  · rw [weightSpace_eq_iInf_eigenspace] at h0
+    exact Or.inr ⟨_, h0, (weightSpace_eq_iInf_eigenspace lam).symm⟩
 
 /-- For a generic parameter `q`, the type-1 weight spaces are independent: the sum
 `⨆ λ, M_λ` is direct. -/
