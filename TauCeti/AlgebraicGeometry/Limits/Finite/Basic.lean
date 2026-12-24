@@ -16,6 +16,8 @@ public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 
 import Mathlib.CategoryTheory.Presentable.Directed
+import TauCeti.AlgebraicGeometry.Limits.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -26,7 +28,11 @@ becomes finite over an affine-transition inverse limit becomes finite at
 a finite stage. The proof descends affineness, then finitely many integral
 generators on an affine cover of the target. This formalizes the finite-morphism
 inheritance clause of the Stacks Project, Tag 01ZO. Cofinal restriction gives the
-corresponding theorem for arbitrary small cofiltered diagrams.
+corresponding theorem for arbitrary small cofiltered diagrams
+(`CategoryTheory.Limits.IsLimit.exists_isFinite_baseChange`). For a single quasi-compact,
+quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, the same
+says that if the base change `Y ×_{Dᵢ} S ⟶ S` is finite, then so is `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some
+`j ⟶ i` (`CategoryTheory.Limits.IsLimit.exists_isFinite_pullback_snd`).
 -/
 
 
@@ -252,6 +258,19 @@ theorem exists_isFinite_baseChange
   refine ⟨F.obj (Opposite.op j), b ≫ a, ?_⟩
   rw [D.map_comp]
   exact (MorphismProperty.overPullbackMap_comp_iff @IsFinite (D.map b) (D.map a) f₀).mp hstage
+
+/-- A quasi-compact, quasi-separated, locally finite type morphism `q : Y ⟶ Dᵢ` to a
+quasi-compact member, whose base change `Y ×_{Dᵢ} S ⟶ S` to a cofiltered limit with affine
+transition maps is finite, has finite base change `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`. -/
+theorem exists_isFinite_pullback_snd
+    {I : Type u} [SmallCategory I] [IsCofiltered I]
+    {D : I ⥤ Scheme.{u}} [∀ {i j : I} (a : i ⟶ j), IsAffineHom (D.map a)]
+    {c : Cone D} (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)] {Y : Scheme.{u}}
+    (q : Y ⟶ D.obj i) [QuasiCompact q] [QuasiSeparated q] [LocallyOfFiniteType q]
+    (hq : IsFinite (pullback.snd q (c.π.app i))) :
+    ∃ (j : I) (a : j ⟶ i), IsFinite (pullback.snd q (D.map a)) :=
+  hc.exists_pullback_snd_of_overPullbackMap @IsFinite
+    (fun _ _ _ hd _ _ _ v _ _ _ _ _ hv ↦ hd.exists_isFinite_baseChange v hv) q hq
 
 end CategoryTheory.Limits.IsLimit
 end

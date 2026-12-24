@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.Torus
-public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
@@ -86,9 +86,8 @@ namespace IsMaximalTorus
 theorem exists_isBorelOverAlgClosed_le [IsAlgClosed k]
     {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H}
     (hI : IsMaximalTorus k H.obj I) :
-    ∃ J : HopfIdeal k H, J ≤ I ∧ IsBorelOverAlgClosed k H J := by
-  apply exists_isBorelOverAlgClosed_le_of_torus H
-  exact (isMaximalTorus_iff k H.obj I).mp hI |>.1
+    ∃ J : HopfIdeal k H, J ≤ I ∧ IsBorelOverAlgClosed k H J :=
+  exists_isBorelOverAlgClosed_le_of_torus H hI.torus
 
 end IsMaximalTorus
 

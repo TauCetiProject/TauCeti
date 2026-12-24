@@ -117,6 +117,22 @@ theorem prod_gaussianPDFReal_zero_one (x : ι → ℝ) :
   rw [Finset.prod_congr rfl fun i (_ : i ∈ Finset.univ) => gaussianPDFReal_zero_one (x i),
     Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, ← Real.exp_sum, hconst, hexp]
 
+/-- Completing the square in the exponent shifts the joint standard Gaussian density to
+mean `a` and multiplies its unnormalised mass by `exp ((∑ i, a i ^ 2) / 2)`. -/
+theorem exp_neg_sum_sq_div_two_add_sum_mul_eq (a z : ι → ℝ) :
+    exp (-(∑ i, z i ^ 2) / 2 + ∑ i, z i * a i) =
+      (2 * π) ^ ((Fintype.card ι : ℝ) / 2) * exp ((∑ i, a i ^ 2) / 2) *
+        ∏ i, gaussianPDFReal (a i) 1 (z i) := by
+  have hd := prod_gaussianPDFReal_zero_one ι (fun i ↦ z i - a i)
+  simp only [gaussianPDFReal_sub, zero_add] at hd
+  -- Cancel the Gaussian normalisation before comparing the two quadratic exponents.
+  rw [hd, mul_mul_mul_comm, ← Real.rpow_add (by positivity)]
+  simp only [neg_div, add_neg_cancel, Real.rpow_zero, one_mul]
+  rw [← exp_add]
+  congr 1
+  simp only [sub_sq, mul_assoc, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  ring
+
 /-- The joint standard Gaussian density on `ℝ^ι` is measurable. -/
 theorem measurable_prod_gaussianPDFReal :
     Measurable fun x : ι → ℝ => ∏ i, gaussianPDFReal 0 1 (x i) :=

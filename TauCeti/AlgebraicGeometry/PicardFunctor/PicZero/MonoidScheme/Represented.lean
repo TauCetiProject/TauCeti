@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullback
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Representable
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Representable.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon

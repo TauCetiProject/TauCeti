@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Monoidal
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pushforward
@@ -93,6 +94,19 @@ lemma moduleSpecΓPullback_app (M : (Spec R).Modules) :
         (moduleSpecΓFunctor (R := S)).map
           ((pullback (Spec.map φ)).map ((tilde.adjunction (R := R)).counit.app M)) := by
   simp [moduleSpecΓPullback]
+  -- Composition of functors acts by the two successive maps on the counit.
+  rfl
+
+/-- The comparison is the mate of the tilde pullback isomorphism. -/
+lemma moduleSpecΓPullback_eq_mate :
+    φ.moduleSpecΓPullback =
+      mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
+        (tildeFunctorCompPullbackIso φ).inv := by
+  refine NatTrans.ext (funext fun M ↦ ?_)
+  rw [moduleSpecΓPullback_app]
+  simp [mateEquiv_apply]
+  -- The mate has the same counit component, written using the composite functor.
+  rfl
 
 private lemma moduleSpecΓPullback_app_aux (M : (Spec R).Modules) :
     (tilde.adjunction (R := R)).unit.app (moduleSpecΓFunctor.obj M) ≫
@@ -177,6 +191,27 @@ def moduleSpecΓPullbackIso (M : (Spec R).Modules) [M.IsQuasicoherent] :
 lemma moduleSpecΓPullbackIso_hom (M : (Spec R).Modules) [M.IsQuasicoherent] :
     (moduleSpecΓPullbackIso φ M).hom = (moduleSpecΓPullback φ).app M :=
   (rfl)
+
+/-- `tilde.toTildeΓNatIso` intertwines `extendScalars φ` with `tildeFunctorCompPullbackIso φ` and
+`moduleSpecΓPullback φ`. -/
+lemma extendScalars_toTildeΓNatIso_comp_moduleSpecΓPullback (M : ModuleCat.{u} R) :
+    (ModuleCat.extendScalars φ.hom).map ((tilde.toTildeΓNatIso (R := R)).hom.app M) ≫
+        φ.moduleSpecΓPullback.app ((tilde.functor R).obj M) =
+      (tilde.toTildeΓNatIso (R := S)).hom.app ((ModuleCat.extendScalars φ.hom).obj M) ≫
+        moduleSpecΓFunctor.map ((tildeFunctorCompPullbackIso φ).inv.app M) := by
+  rw [moduleSpecΓPullback_eq_mate]
+  exact unit_mateEquiv (tilde.adjunction (R := R)) (tilde.adjunction (R := S))
+    (tildeFunctorCompPullbackIso φ).inv M
+
+/-- The base-change isomorphism sends an elementary tensor with coefficient one to pullback. -/
+lemma moduleSpecΓPullbackIso_hom_one_tmul {A B : CommRingCat.{u}} (φ : A ⟶ B)
+    (M : (Spec A).Modules) [M.IsQuasicoherent] (m : moduleSpecΓFunctor.obj M) :
+    (φ.moduleSpecΓPullbackIso M).hom ((1 : B) ⊗ₜ[A, φ.hom] m) =
+      (Spec.map φ).pullbackSections M ⊤ m := by
+  rw [CommRingCat.Hom.moduleSpecΓPullbackIso_hom]
+  exact (φ.moduleSpecΓPullback_app_one_tmul M m).trans
+    ((AlgebraicGeometry.moduleSpecΓFunctor_map_apply _ _).trans
+      (Scheme.Hom.pullbackSections_apply (Spec.map φ) M ⊤ m).symm)
 
 /-- A morphism `e : φ^* N ⟶ N'` of modules on `Spec S`, read on global sections as an `R`-linear
 map `Γ(N) ⟶ Γ(N')`: the map adjoint to the base change `S ⊗_R Γ(N) ⟶ Γ(φ^* N)` followed by

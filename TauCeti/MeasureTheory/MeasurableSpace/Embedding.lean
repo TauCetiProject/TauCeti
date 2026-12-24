@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -17,7 +18,11 @@ also has measurable singletons, measurability is automatic, so measurable embedd
 injective maps (`TauCeti.measurableEmbedding_iff_injective`).
 
 The two inclusions into a disjoint union are measurable embeddings, so pushing a measure forward
-along them preserves the measure of every set, measurable or not. A product of measurable
+along them preserves the measure of every set, measurable or not. A measurable embedding restricts
+to a measurable embedding between subtypes whose domain is a measurable set
+(`MeasurableEmbedding.subtype_map`). A map whose restriction to a set `s` is a measurable embedding
+sends measurable subsets of `s` to measurable sets
+(`MeasurableEmbedding.measurableSet_image_of_domRestrict`). A product of measurable
 embeddings, all but countably many of which are surjective, is likewise a measurable embedding
 (`MeasurableEmbedding.piMap`), because coordinatewise pullbacks generate the product σ-algebra
 and the product of the factor ranges then constrains only countably many coordinates.
@@ -29,12 +34,15 @@ coordinate `i`, and the coordinate relabelling
 `MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl β)` with precomposition by `σ`.
 `MeasurableEquiv.boolArrowEquivProd` lifts `Equiv.boolArrowEquivProd` to `(Bool → α) ≃ᵐ α × α`.
 Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` and its inverse.
+Integer powers of a measurable automorphism are measurable.
 
 ## Main declarations
 
 * `TauCeti.measurableEmbedding_iff_measurable_injective` and
   `TauCeti.measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
+* `MeasurableEmbedding.subtype_map`
+* `MeasurableEmbedding.measurableSet_image_of_domRestrict`
 * `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
 * `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
 * `MeasurableEquiv.coe_piCongrRight` and `MeasurableEquiv.coe_piCongrRight_symm`
@@ -42,6 +50,8 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 * `MeasurableEquiv.boolArrowEquivProd`
 * `MeasurableEquiv.arrowProdEquivProdArrow_apply` and
   `MeasurableEquiv.arrowProdEquivProdArrow_symm_apply`
+* `MeasurableEquiv.measurable_toEquiv_zpow`
+* `MeasurableEquiv.subtypePerm`: the restriction of a measurable automorphism to an invariant set
 -/
 
 public section
@@ -117,6 +127,28 @@ theorem MeasurableEmbedding.inr {α β : Type*} [MeasurableSpace α] [Measurable
   injective := Sum.inr_injective
   measurable := measurable_inr
   measurableSet_image' _ hs := hs.inr_image
+
+/-- The restriction of a measurable embedding to subtypes, the domain being a measurable set, is
+a measurable embedding: the image of a measurable set of the domain subtype is the trace on the
+codomain subtype of its image under `f`. -/
+theorem MeasurableEmbedding.subtype_map {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {f : α → β} (hf : MeasurableEmbedding f) {p : α → Prop} {q : β → Prop}
+    (hp : MeasurableSet {x | p x}) (hpq : ∀ x, p x → q (f x)) :
+    MeasurableEmbedding (Subtype.map f hpq) where
+  injective := Subtype.map_injective _ hf.injective
+  measurable := hf.measurable.subtype_map _
+  measurableSet_image' s hs := by
+    convert measurable_subtypeVal (hf.measurableSet_image.2 (hp.subtype_image hs)) using 1
+    ext ⟨y, hy⟩
+    simp [Subtype.map, Subtype.ext_iff]
+
+/-- If the restriction of `f` to `s` is a measurable embedding, then `f` maps measurable subsets of
+`s` to measurable sets. The set `s` need not be measurable. -/
+theorem MeasurableEmbedding.measurableSet_image_of_domRestrict {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β} {s t : Set α} (hf : MeasurableEmbedding (s.domRestrict f))
+    (ht : MeasurableSet t) (hts : t ⊆ s) : MeasurableSet (f '' t) := by
+  rw [← Set.inter_eq_left.2 hts, ← Set.image_domRestrict]
+  exact hf.measurableSet_image' (ht.preimage measurable_subtypeVal)
 
 namespace MeasurableEquiv
 
@@ -200,3 +232,35 @@ theorem arrowProdEquivProdArrow_symm_apply {α β γ : Type*} [MeasurableSpace �
   (rfl)
 
 end MeasurableEquiv
+
+/-- Integer powers of a measurable automorphism, as a permutation, are measurable. -/
+@[fun_prop]
+theorem MeasurableEquiv.measurable_toEquiv_zpow {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    (n : ℤ) : Measurable ⇑(e.toEquiv ^ n) := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ Measurable ⇑σ) ?_ (fun σ hσ ↦ ?_)
+    (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact measurable_id
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp e.measurable
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp e.symm.measurable
+
+/-- The restriction of a measurable automorphism to an invariant set, which need not be measurable.
+This is `Equiv.Perm.subtypePerm` for measurable equivalences. -/
+def MeasurableEquiv.subtypePerm {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α) {s : Set α}
+    (hs : ∀ x, e x ∈ s ↔ x ∈ s) : s ≃ᵐ s where
+  toEquiv := Equiv.Perm.subtypePerm (p := (· ∈ s)) e.toEquiv hs
+  measurable_toFun := (e.measurable.comp measurable_subtypeVal).subtype_mk
+  measurable_invFun := (e.symm.measurable.comp measurable_subtypeVal).subtype_mk
+
+@[simp]
+theorem MeasurableEquiv.coe_subtypePerm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) : (e.subtypePerm hs x : α) = e x :=
+  (rfl)
+
+@[simp]
+theorem MeasurableEquiv.coe_subtypePerm_symm_apply {α : Type*} [MeasurableSpace α] (e : α ≃ᵐ α)
+    {s : Set α} (hs : ∀ x, e x ∈ s ↔ x ∈ s) (x : s) :
+    ((e.subtypePerm hs).symm x : α) = e.symm x :=
+  (rfl)

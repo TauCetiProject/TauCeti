@@ -165,8 +165,7 @@ theorem nonempty_homotopy_directMap (M : BrownModel B b H R P ind)
     Nonempty (Homotopy (ν₀.directMap 𝓕) (ν₁.directMap 𝓕)) := by
   obtain ⟨η⟩ := M.nonempty_rowFiniteParametrizedCocycle_of_map_homotopy N ν₀ ν₁ hk₀_mem hk₀
     hk₁_mem hk₁
-  -- The direct maps are the continuation maps of `ν₀` and `ν₁` after a common isomorphism.
-  exact ⟨((η.homotopy 𝓕.isDGRightModule).compLeft _).symm⟩
+  exact η.nonempty_homotopy_directMap 𝓕
 
 /-- **The direct map in homology does not depend on the lift.** For two lifts of a based map `φ`
 between Brown models, the direct maps `φ_* : H(B; φ^* 𝓕) → H(B'; 𝓕)` agree in every degree. -/

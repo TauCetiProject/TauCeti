@@ -54,6 +54,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   `n ↪ m` of index types.
 * `Matrix.upperBlockGL`, `Matrix.lowerBlockGL`: the block unipotent matrices
   `fromBlocks 1 X 0 1` and `fromBlocks 1 0 Y 1`.
+* `Matrix.upperBlockGLHom`: the homomorphism `X ↦ fromBlocks 1 X 0 1` from the additive group of
+  `m × k` matrices, written multiplicatively, to `GL (m ⊕ k) A`.
 * `Matrix.GeneralLinearGroup.toBlocks₁₁GL`: the invertible upper-left block of a block matrix in
   `GL (m ⊕ k) A` whose lower-left block is `0` and lower-right block is `1`.
 
@@ -230,6 +232,14 @@ theorem commutatorElement_diagGL_mulSingle_transvectionUnit (hij : i ≠ j) (a :
     Pi.mulSingle_eq_of_ne hij.symm, inv_one, Units.val_one, mul_one, transvectionUnit_inv,
     ← transvectionUnit_add, sub_one_mul, sub_eq_add_neg]
 
+/-- If `a - 1` is a unit `u` for a unit `a` of `A`, then `eᵢⱼ(c)` is the commutator of the diagonal
+matrix with `i`-th entry `a` and all others `1` with `eᵢⱼ(u⁻¹ c)`. -/
+theorem transvectionUnit_eq_commutatorElement_diagGL_mulSingle (hij : i ≠ j) {a u : Aˣ}
+    (hu : (u : A) = a - 1) (c : A) :
+    transvectionUnit hij c =
+      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
+  rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
+
 /-- If some unit `a` of `A` has `a - 1` invertible, the elementary subgroup lies in the
 commutator subgroup of `GL n A`, in every size: `eᵢⱼ((a - 1) b)` is the commutator of the
 diagonal matrix with `i`-th entry `a` and all others `1` with `eᵢⱼ(b)`. -/
@@ -237,10 +247,7 @@ theorem elementarySubgroup_le_commutator_of_isUnit_sub_one (a : Aˣ) (ha : IsUni
     elementarySubgroup n A ≤ commutator (GL n A) := by
   obtain ⟨u, hu⟩ := ha
   refine elementarySubgroup_le_iff.2 fun i j hij c ↦ ?_
-  have hc : transvectionUnit hij c =
-      ⁅GeneralLinearGroup.diagonal (Pi.mulSingle i a), transvectionUnit hij (↑u⁻¹ * c)⁆ := by
-    rw [commutatorElement_diagGL_mulSingle_transvectionUnit, ← hu, Units.mul_inv_cancel_left]
-  rw [hc, commutator_def]
+  rw [transvectionUnit_eq_commutatorElement_diagGL_mulSingle hij hu, commutator_def]
   exact Subgroup.commutator_mem_commutator (Subgroup.mem_top _) (Subgroup.mem_top _)
 
 /-! ## The centralizer of the elementary subgroup -/
@@ -544,6 +551,18 @@ theorem extendGL_inr_apply (u : GL p A) :
   refine extendGL_apply_eq_iff.2 ⟨fun i j ↦ by simp, fun i j h ↦ ?_⟩
   rcases i with i | i <;> rcases j with j | j <;> simp_all [Matrix.one_apply]
 
+omit [Fintype p] in
+/-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` followed by an equivalence
+`e : m ⊕ p ≃ q` is the block diagonal matrix `u ⊕ 1`, reindexed along `e`. -/
+theorem coe_extendGL_inl_trans_toEmbedding {q : Type*} [DecidableEq q] [Fintype q]
+    (e : m ⊕ p ≃ q) (u : GL m A) :
+    (((inl : m ↪ m ⊕ p).trans e.toEmbedding).extendGL A u : Matrix q q A) =
+      (fromBlocks (u : Matrix m m A) 0 0 1).submatrix e.symm e.symm := by
+  have : Finite p := Finite.of_injective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
+  have := Fintype.ofFinite p
+  rw [extendGL_trans, MonoidHom.comp_apply, extendGL_inl_apply, extendGL_toEmbedding]
+  simp
+
 variable (A) in
 /-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` is the upper left corner
 embedding `u ↦ u ⊕ 1`. -/
@@ -608,6 +627,24 @@ theorem lowerBlockGL_zero : lowerBlockGL (0 : Matrix k m A) = 1 :=
 theorem upperBlockGL_add (X Y : Matrix m k A) :
     upperBlockGL (X + Y) = upperBlockGL X * upperBlockGL Y :=
   Units.ext (by simp [fromBlocks_multiply, add_comm])
+
+/-- The upper block unipotent matrices `fromBlocks 1 X 0 1` as a homomorphism from the additive
+group of `m × k` matrices, written multiplicatively, to `GL (m ⊕ k) A`. -/
+def upperBlockGLHom : Multiplicative (Matrix m k A) →* GL (m ⊕ k) A where
+  toFun X := upperBlockGL X.toAdd
+  map_one' := upperBlockGL_zero
+  map_mul' X Y := upperBlockGL_add X.toAdd Y.toAdd
+
+@[simp]
+theorem upperBlockGLHom_apply (X : Multiplicative (Matrix m k A)) :
+    upperBlockGLHom X = upperBlockGL X.toAdd :=
+  (rfl)
+
+/-- The upper block unipotent matrix `fromBlocks 1 X 0 1` determines `X`. -/
+theorem upperBlockGLHom_injective :
+    Function.Injective (upperBlockGLHom : Multiplicative (Matrix m k A) →* GL (m ⊕ k) A) :=
+  fun X Y h ↦ by
+    simpa using congrArg (fun g : GL (m ⊕ k) A ↦ (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂) h
 
 /-- Lower block unipotent matrices multiply by adding their blocks. -/
 @[simp]

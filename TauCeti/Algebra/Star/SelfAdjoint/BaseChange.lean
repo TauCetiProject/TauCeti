@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Star.SelfAdjoint.SkewUnit
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
@@ -64,30 +65,19 @@ section CommRing
 variable {F E : Type*} [CommRing F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
   [Algebra F E] {t : Eˣ}
 
+omit [StarMul F] [TrivialStar F] in
 variable [Invertible (2 : F)] in
-/-- Splitting off the self-adjoint part with the help of a skew-adjoint unit `t`: every element
-is `re x + t • re (t⁻¹ • x)`, where `re` is the self-adjoint part `(x + star x) / 2`. -/
-theorem selfAdjointPart_add_smul_selfAdjointPart_inv_smul {A : Type*} [AddCommGroup A]
-    [Module F A] [Module E A] [IsScalarTower F E A] [StarAddMonoid A] [StarModule F A]
-    [StarModule E A] (ht : (t : E) ∈ skewAdjoint E) (x : A) :
-    (selfAdjointPart F x : A) + (t : E) • (selfAdjointPart F (((t⁻¹ : Eˣ) : E) • x) : A) = x := by
-  have hinv := skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint ht)
-  simp only [selfAdjointPart_apply_coe, star_smul, hinv, smul_add, neg_smul,
-    smul_comm (t : E) (⅟2 : F), ← mul_smul, Units.mul_inv, one_smul, ← smul_neg]
-  rw [add_add_add_comm, smul_neg, add_neg_cancel, add_zero, invOf_two_smul_add_invOf_two_smul]
-
-variable [StarModule F E] [Invertible (2 : F)] in
 /-- If `F` is the fixed ring of the involution of `E` and `t` is a skew-adjoint unit, every
 element of `E` is `a + b t` with `a b : F`. -/
 theorem exists_algebraMap_add_algebraMap_mul_eq
     (hfix : ∀ c : E, IsSelfAdjoint c → c ∈ Set.range (algebraMap F E))
     (ht : (t : E) ∈ skewAdjoint E) (c : E) :
     ∃ a b : F, algebraMap F E a + algebraMap F E b * t = c := by
-  obtain ⟨a, ha⟩ := hfix _ (selfAdjointPart F c).property
-  obtain ⟨b, hb⟩ := hfix _ (selfAdjointPart F (((t⁻¹ : Eˣ) : E) • c)).property
+  obtain ⟨a, ha⟩ := hfix _ (selfAdjointPartAddHom F c).property
+  obtain ⟨b, hb⟩ := hfix _ (selfAdjointPartAddHom F (((t⁻¹ : Eˣ) : E) • c)).property
   refine ⟨a, b, ?_⟩
   rw [ha, hb, mul_comm, ← smul_eq_mul]
-  exact selfAdjointPart_add_smul_selfAdjointPart_inv_smul ht c
+  exact selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul F ht c
 
 
 variable {A : Type*} [AddCommGroup A] [Module F A] [Module E A] [IsScalarTower F E A]
@@ -122,8 +112,9 @@ end CommRing
 section Field
 
 variable {F E : Type*} [Field F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
-  [Algebra F E] [StarModule F E] [Invertible (2 : F)] {t : Eˣ}
+  [Algebra F E] [Invertible (2 : F)] {t : Eˣ}
 
+variable [StarModule F E] in
 /-- If `F` is the fixed ring of the involution of `E` and `t` is a skew-adjoint unit, then `E` is
 a quadratic algebra over `F`, with basis `1, t`. -/
 theorem isQuadraticExtension_of_mem_skewAdjoint [Nontrivial E]
@@ -147,6 +138,7 @@ theorem isQuadraticExtension_of_mem_skewAdjoint [Nontrivial E]
   exact { toFree := .of_basis B
           finrank_eq_two' := by rw [Module.finrank_eq_card_basis B, Fintype.card_fin] }
 
+variable [StarModule F E] in
 /-- A quadratic algebra over a field, as in `isQuadraticExtension_of_mem_skewAdjoint`, is
 artinian. -/
 theorem isArtinianRing_of_mem_skewAdjoint [Nontrivial E]
@@ -157,6 +149,7 @@ theorem isArtinianRing_of_mem_skewAdjoint [Nontrivial E]
     Module.finite_of_finrank_eq_succ (Algebra.IsQuadraticExtension.finrank_eq_two F E)
   exact IsArtinianRing.of_finite F E
 
+variable [StarModule F E] in
 /-- **The norm of a quadratic algebra with involution** is `N c = star c * c`, when `F` is the
 fixed ring of the involution and there is a skew-adjoint unit. -/
 theorem algebraMap_norm_eq_star_mul_self
@@ -208,15 +201,14 @@ private theorem liftBaseChange_subtype_selfAdjoint_injective
   rw [show p = 0 from Subtype.ext hp, show q = 0 from Subtype.ext hq, TensorProduct.tmul_zero,
     TensorProduct.tmul_zero, add_zero]
 
-omit [StarModule F E] in
 /-- `c ⊗ₜ x ↦ c • x` is surjective onto `A`, by
-`TauCeti.selfAdjointPart_add_smul_selfAdjointPart_inv_smul`. -/
+`TauCeti.selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul`. -/
 private theorem liftBaseChange_subtype_selfAdjoint_surjective (ht : (t : E) ∈ skewAdjoint E) :
     Function.Surjective ((selfAdjoint.submodule F A).subtype.liftBaseChange E) := fun x ↦
-  ⟨(1 : E) ⊗ₜ ⟨_, (selfAdjointPart F x).property⟩ +
-      (t : E) ⊗ₜ ⟨_, (selfAdjointPart F (((t⁻¹ : Eˣ) : E) • x)).property⟩, by
+  ⟨(1 : E) ⊗ₜ ⟨_, (selfAdjointPartAddHom F x).property⟩ +
+      (t : E) ⊗ₜ ⟨_, (selfAdjointPartAddHom F (((t⁻¹ : Eˣ) : E) • x)).property⟩, by
     simp only [map_add, LinearMap.liftBaseChange_tmul, one_smul, Submodule.subtype_apply]
-    exact selfAdjointPart_add_smul_selfAdjointPart_inv_smul ht x⟩
+    exact selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul F ht x⟩
 
 variable (A) in
 /-- **The self-adjoint elements form an `F`-structure**: if `F` is the fixed ring of the

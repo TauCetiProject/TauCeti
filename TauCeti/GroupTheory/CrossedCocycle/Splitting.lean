@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.TransferInstance
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import TauCeti.GroupTheory.GroupExtension.Splitting
@@ -35,9 +36,14 @@ cocycle with values in the dual group `H^∨`.
   equivalence they define.
 * `TauCeti.CrossedCocycle.ofKer`: for a split surjection, the extension of an equivariant
   homomorphism from the kernel to the crossed cocycle that is trivial on the chosen section.
+* `TauCeti.CrossedCocycle.instMulActionSemidirectLift`: conjugation on lifts by elements of `H`.
 
 ## Main results
 
+* `TauCeti.CrossedCocycle.semidirectHomEquiv_smul` and
+  `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: equivariance in both directions.
+* `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
+* `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
 * `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
@@ -156,6 +162,46 @@ theorem toSemidirectHom_inj {c c' : CrossedCocycle (β.comp η)} :
 theorem toSemidirectHom_smul (h : H) (c : CrossedCocycle (β.comp η)) (γ : Γ) :
     (h • c).toSemidirectHom γ = inl h * c.toSemidirectHom γ * (inl h)⁻¹ := by
   ext <;> simp [mul_assoc]
+
+/-- The lift construction commutes with equivariant change of coefficient groups. In particular,
+this applies to a homomorphism of groups of points induced by a change of value algebra. -/
+theorem toSemidirectHom_map {H' Q' : Type*} [Group H'] [Group Q'] {β' : Q' →* MulAut H'}
+    (f : H →* H') (g : Q →* Q') (hf : ∀ q h, f (β q h) = β' (g q) (f h))
+    (c : CrossedCocycle (β.comp η)) :
+    (c.map (α' := β'.comp (g.comp η)) f (fun γ h ↦ hf (η γ) h)).toSemidirectHom =
+      (SemidirectProduct.map f g
+        (fun q ↦ MonoidHom.ext (hf q))).comp c.toSemidirectHom := by
+  ext γ <;> simp
+
+/-- Conjugation by `H` on homomorphisms lifting the fixed projection, transported from the
+crossed-cocycle action. -/
+instance instMulActionSemidirectLift :
+    MulAction H {s : Γ →* H ⋊[β] Q // rightHom.comp s = η} :=
+  (semidirectHomEquiv (β := β) (η := η)).symm.mulAction H
+
+/-- The gauge action on crossed cocycles is equivariant for the action on lifts. -/
+@[simp]
+theorem semidirectHomEquiv_smul (h : H) (c : CrossedCocycle (β.comp η)) :
+    semidirectHomEquiv (h • c) = h • semidirectHomEquiv c := by
+  simp [Equiv.smul_def]
+
+/-- The inverse correspondence intertwines conjugation on lifts and the gauge action. -/
+-- Transport the action before semidirectHomEquiv_symm_apply expands the inverse.
+@[simp↓]
+theorem semidirectHomEquiv_symm_smul (h : H)
+    (s : {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}) :
+    semidirectHomEquiv.symm (h • s) = h • semidirectHomEquiv.symm s := by
+  apply semidirectHomEquiv.injective
+  rw [Equiv.apply_symm_apply, semidirectHomEquiv_smul, Equiv.apply_symm_apply]
+
+/-- The action on a lift by a point of `H` is conjugation by its left inclusion. -/
+@[simp]
+theorem semidirectLift_smul_apply (h : H)
+    (s : {s : Γ →* H ⋊[β] Q // rightHom.comp s = η}) (γ : Γ) :
+    (h • s).val γ = inl h * s.val γ * (inl h)⁻¹ := by
+  obtain ⟨c, rfl⟩ := semidirectHomEquiv.surjective s
+  rw [← semidirectHomEquiv_smul]
+  simpa only [coe_semidirectHomEquiv_apply] using toSemidirectHom_smul h c γ
 
 end SemidirectHom
 

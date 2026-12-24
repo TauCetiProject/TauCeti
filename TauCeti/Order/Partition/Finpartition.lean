@@ -60,7 +60,13 @@ the order hierarchy:
 * **Special finset partitions:** `Finpartition.pairPartition`, pointwise parts of
   `Finpartition.splitPartition`, `Finpartition.atomise` refinements, pullback `Finpartition.comap`
   and pushforward `Finpartition.pushforward`, and the partition of `α × β` into fibres of
-  `Prod.fst` (`Finpartition.ofSetoid_ker_fst_parts`).
+  `Prod.fst` (`Finpartition.ofSetoid_ker_fst_parts`). Pullback along an injective map preserves
+  part sizes (`Finpartition.map_card_parts_comap`), so a sum or product over the partitions of a
+  finset of a function of the part sizes depends only on its size
+  (`Finset.sum_finpartition_eq_of_card_eq`, `Finset.prod_finpartition_eq_of_card_eq`). Such a sum
+  or product can be grouped by the number of parts
+  (`Finset.sum_finpartition_eq_sum_range_card_parts`,
+  `Finset.prod_finpartition_eq_prod_range_card_parts`).
 -/
 
 public section
@@ -536,6 +542,12 @@ theorem sum_card_subtype {R : Type*} [AddCommMonoidWithOne R] (P : Finpartition 
     ∑ A : P.parts, (#A.val : R) = #s := by
   rw [Finset.sum_coe_sort P.parts fun A => (#A : R)]
   rw [← Nat.cast_sum, P.sum_card_parts]
+
+/-- The parts of a finite partition of `s` are nonempty, so their sizes less one add up to the size
+of `s` less the number of parts. -/
+theorem sum_card_sub_one (P : Finpartition s) : ∑ A ∈ P.parts, (#A - 1) = #s - #P.parts := by
+  rw [Finset.sum_tsub_distrib _ fun A hA => (P.nonempty_of_mem_parts hA).card_pos,
+    P.sum_card_parts, ← P.parts.card_eq_sum_ones]
 
 /-- The weights `|A||B| / |s|²` of the ordered pairs of parts sum to at most one.
 No compatibility between the preorder and arithmetic is needed beyond `0 ≤ 1`. -/
@@ -1303,6 +1315,51 @@ partitions of `f '' s` onto those of `s`. -/
 theorem comap_bijective_of_injOn (hf : Set.InjOn f s) :
     Function.Bijective (comap f : Finpartition (s.image f) → Finpartition s) :=
   ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_eq_bot_iff.2 hf).trans_le bot_le)⟩
+
+/-- Pulling back along a map `f` that is injective on `s` preserves the multiset of part sizes. -/
+theorem map_card_parts_comap (hf : Set.InjOn f s) (P : Finpartition (s.image f)) :
+    (P.comap f).parts.val.map card = P.parts.val.map card := by
+  rw [parts_comap, image_val_of_injOn P.filter_mem_injOn_parts, Multiset.map_map]
+  refine Multiset.map_congr rfl fun C hC => ?_
+  rw [Function.comp_apply, ← card_image_of_injOn (hf.mono (coe_subset.2 (filter_subset _ s))),
+    image_filter_mem_of_mem_parts (mem_def.2 hC)]
+
+/-- A product over the finite partitions of `s` of a function of the multiset of part sizes is
+the same product over the partitions of `Fin #s`: pull partitions back along an enumeration of
+`s`. -/
+@[to_additive /-- A sum over the finite partitions of `s` of a function of the multiset of part
+sizes is the same sum over the partitions of `Fin #s`: pull partitions back along an enumeration of
+`s`. -/]
+private theorem prod_finpartition_eq_prod_finpartition_fin {M : Type*} [CommMonoid M]
+    (s : Finset α) (φ : Multiset ℕ → M) :
+    ∏ P : Finpartition s, φ (P.parts.val.map card) =
+      ∏ P : Finpartition (univ : Finset (Fin #s)), φ (P.parts.val.map card) := by
+  obtain ⟨g, hg, hgs⟩ : ∃ g : Fin #s → α, Function.Injective g ∧ univ.image g = s :=
+    ⟨_, Subtype.val_injective.comp s.equivFin.symm.injective, by
+      rw [← image_image, image_univ_equiv, univ_eq_attach, attach_image_val]⟩
+  conv_lhs => rw [← hgs]
+  exact Fintype.prod_bijective _ (comap_bijective_of_injOn hg.injOn) _ _ fun P => by
+    rw [map_card_parts_comap hg.injOn]
+
+/-- **Relabelling partitions.** A product over the finite partitions of `s` of a function of the
+multiset of part sizes depends only on `#s`. -/
+@[to_additive /-- **Relabelling partitions.** A sum over the finite partitions of `s` of a function
+of the multiset of part sizes depends only on `#s`. -/]
+theorem _root_.Finset.prod_finpartition_eq_of_card_eq {M : Type*} [CommMonoid M]
+    {t : Finset β} (h : #s = #t) (φ : Multiset ℕ → M) :
+    ∏ P : Finpartition s, φ (P.parts.val.map card) =
+      ∏ P : Finpartition t, φ (P.parts.val.map card) := by
+  rw [prod_finpartition_eq_prod_finpartition_fin s, prod_finpartition_eq_prod_finpartition_fin t, h]
+
+/-- A product over the finite partitions of `s`, grouped by the number of parts, which is at most
+`#s`. -/
+@[to_additive /-- A sum over the finite partitions of `s`, grouped by the number of parts, which is
+at most `#s`. -/]
+theorem _root_.Finset.prod_finpartition_eq_prod_range_card_parts {M : Type*} [CommMonoid M]
+    (s : Finset α) (F : Finpartition s → M) :
+    ∏ P, F P = ∏ k ∈ range (#s + 1), ∏ P with #P.parts = k, F P :=
+  (prod_fiberwise_of_maps_to
+    (fun P _ => mem_range.2 (Nat.lt_succ_of_le P.card_parts_le_card)) F).symm
 
 end Comap
 

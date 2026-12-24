@@ -352,15 +352,12 @@ private theorem two_le_polarTrace_and_eq_center (v : ball (0 : EuclideanSpace �
     norm_num
   -- The determinant–trace inequality and its equality case, with `n = 2` and `det P = 1`.
   have hle := hP.card_mul_re_det_rpow_le_re_trace
-  have heq := hP.card_mul_re_det_rpow_eq_re_trace_iff
-  simp only [RCLike.re_to_real, hdet, Real.one_rpow, mul_one, hcard] at hle heq
+  simp only [RCLike.re_to_real, hdet, Real.one_rpow, mul_one, hcard] at hle
   refine ⟨hle, fun h ↦ ?_⟩
-  obtain ⟨c, hc⟩ := heq.1 h.symm
-  have hc₁ : c = 1 := by
-    rw [hc, trace_smul, trace_one, smul_eq_mul, hcard] at h
-    linarith
   have hA : A = 1 := Subtype.ext <| Units.ext <| by
-    rw [hc, hc₁, one_smul, OneMemClass.coe_one, Units.val_one]
+    rw [OneMemClass.coe_one, Units.val_one]
+    exact hP.eq_one_of_re_det_eq_one_of_re_trace_le_card (by rw [RCLike.re_to_real, hdet])
+      (by rw [RCLike.re_to_real, h, hcard])
   have := congrArg (fun B ↦ (polarDiscHomeomorph ι B).1) hA
   simpa [A] using this
 

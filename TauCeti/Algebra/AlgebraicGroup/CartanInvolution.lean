@@ -55,6 +55,8 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
   conjugate automorphisms.
 * `TauCeti.isCartanInvolution_conj_iff`: Cartan involutions transport across coordinate
   isomorphisms using `AlgEquiv.pointComapHomeomorph`.
+* `TauCeti.IsCartanInvolution.of_forall_exists_comp_eq`: Cartan involutions pass to quotients on
+  which twisted real points lift.
 * `TauCeti.isCartanInvolution_refl_iff`: the identity is a Cartan involution exactly when the real
   points are compact.
 * `TauCeti.one_mem_twistedRealPoints`: the identity point is twisted-real for every automorphism.
@@ -168,6 +170,32 @@ theorem isCartanInvolution_conj_iff (e : H ≅ K) {θ : H ≅ H} :
   simpa only [AlgEquiv.coe_pointComapHomeomorph] using
     ((CommHopfAlgCat.ofIso e).toAlgEquiv.pointComapHomeomorph (R := ℂ)).isCompact_preimage
       (s := twistedRealPoints θ)
+
+/-- **Cartan involutions pass to quotients on which twisted real points lift.** Let `f` represent a
+homomorphism from the group of `K` to that of `H` which intertwines an involution `θ` of the target
+with a Cartan involution `ψ` of the source. If every twisted real point of `θ` is the image of a
+twisted real point of `ψ`, then `θ` is a Cartan involution. -/
+theorem IsCartanInvolution.of_forall_exists_comp_eq {θ : H ≅ H} {ψ : K ≅ K}
+    (hψ : IsCartanInvolution ψ) (f : H ⟶ K) (hcomm : θ.hom ≫ f = f ≫ ψ.hom)
+    (hθ : θ.hom ≫ θ.hom = 𝟙 H)
+    (hlift : ∀ p ∈ twistedRealPoints θ, ∃ q ∈ twistedRealPoints ψ, q.comp f.hom.toAlgHom = p) :
+    IsCartanInvolution θ where
+  hom_comp_self := hθ
+  isCompact := by
+    have h : (fun p : H →ₐ[ℝ] ℂ ↦ (p : H → ℂ)) '' twistedRealPoints θ =
+        (fun φ : K → ℂ ↦ φ ∘ f.hom) '' ((fun q : K →ₐ[ℝ] ℂ ↦ (q : K → ℂ)) ''
+          twistedRealPoints ψ) := by
+      rw [Set.image_image]
+      refine Set.Subset.antisymm ?_ ?_
+      · rintro _ ⟨p, hp, rfl⟩
+        obtain ⟨q, hq, rfl⟩ := hlift p hp
+        exact ⟨q, hq, rfl⟩
+      · rintro _ ⟨q, hq, rfl⟩
+        refine ⟨q.comp f.hom.toAlgHom, fun x ↦ ?_, rfl⟩
+        exact (hq (f.hom x)).trans
+          (congrArg (fun y ↦ star (q y)) (ConcreteCategory.congr_hom hcomm x).symm)
+    rw [h]
+    exact hψ.isCompact.image (continuous_pi fun x ↦ continuous_apply (f.hom x))
 
 /-- **The twisted real points of the identity are the real points**, embedded in the complex
 points. -/

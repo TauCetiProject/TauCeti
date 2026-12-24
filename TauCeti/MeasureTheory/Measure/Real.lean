@@ -44,6 +44,9 @@ determines the measure outright.
   has positive weighted squared norm under a finite measure charging every point;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
+* `MeasureTheory.isFiniteMeasure_of_measureReal_univ_ne_zero`,
+  `MeasureTheory.eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero` — a measure is finite
+  when its real total mass is nonzero, and `0` or infinite when it is `0`;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
   interval keeps its full length;
 * `TauCeti.ae_measureReal_preimage_ne_zero` — for a finite measure, almost every point lies in a
@@ -292,6 +295,20 @@ theorem measureReal_iUnion {ι : Type*} [Countable ι] {f : ι → Set Ω}
     μ.real (⋃ i, f i) = ∑' i, μ.real (f i) := by
   simp only [measureReal_def]
   rw [measure_iUnion hn hm, ENNReal.tsum_toReal_eq h]
+
+omit [Fintype A] in
+/-- A measure whose total mass is nonzero as a real number is finite. -/
+theorem isFiniteMeasure_of_measureReal_univ_ne_zero (h : μ.real univ ≠ 0) : IsFiniteMeasure μ :=
+  ⟨(ENNReal.toReal_ne_zero.1 h).2.lt_top⟩
+
+omit [Fintype A] in
+/-- A measure whose total mass is `0` as a real number is `0` or infinite. -/
+theorem eq_zero_or_not_isFiniteMeasure_of_measureReal_univ_eq_zero (h : μ.real univ = 0) :
+    μ = 0 ∨ ¬IsFiniteMeasure μ := by
+  by_cases hfin : IsFiniteMeasure μ
+  · rw [measureReal_eq_zero_iff, Measure.measure_univ_eq_zero] at h
+    exact .inl h
+  · exact .inr hfin
 
 end MeasureTheory
 

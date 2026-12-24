@@ -20,7 +20,8 @@ sheafification because this functor is both continuous and cocontinuous.
 
 The comparison respects the canonical maps from degree-zero Picard classes. Under the inclusions
 into the full Picard fppf sheaf it agrees with `relativePicardFppfSheafBaseChangeIso`.
-If an `S`-scheme
+Its underlying comparison of presheaves of types is
+`relativePicardDegreeZeroFppfSheafTypeBaseChangeIso`. If an `S`-scheme
 represents the degree-zero Picard fppf sheaf, its base change represents the sheaf of the
 base-changed family. This does not assume a section of the family or construct a representing
 scheme.
@@ -98,6 +99,32 @@ def relativePicardDegreeZeroFppfSheafBaseChangeIso :
       (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).mapIso
         (eqToIso (relativePicardDegreeZeroFppfSheaf_eq f).symm)
 
+/-- The base change isomorphism of the degree-zero Picard sheaf on underlying presheaves
+of types. -/
+def relativePicardDegreeZeroFppfSheafTypeBaseChangeIso :
+    (relativePicardDegreeZeroFppfSheaf (pullback.fst g f)).obj ⋙ forget AddCommGrpCat ≅
+      (((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
+        (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).obj
+          (relativePicardDegreeZeroFppfSheaf f)).obj ⋙ forget AddCommGrpCat :=
+  Functor.isoWhiskerRight ((sheafToPresheaf _ _).mapIso
+    (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)) (forget AddCommGrpCat)
+
+/-- On sections, the type-valued comparison is the underlying sheaf comparison. -/
+@[simp]
+lemma relativePicardDegreeZeroFppfSheafTypeBaseChangeIso_hom_app (T : (Over S')ᵒᵖ) :
+    (relativePicardDegreeZeroFppfSheafTypeBaseChangeIso f g).hom.app T =
+      (forget AddCommGrpCat).map
+        ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).hom.hom.app T) :=
+  (rfl)
+
+/-- On sections, the inverse type-valued comparison is the inverse sheaf comparison. -/
+@[simp]
+lemma relativePicardDegreeZeroFppfSheafTypeBaseChangeIso_inv_app (T : (Over S')ᵒᵖ) :
+    (relativePicardDegreeZeroFppfSheafTypeBaseChangeIso f g).inv.app T =
+      (forget AddCommGrpCat).map
+        ((relativePicardDegreeZeroFppfSheafBaseChangeIso f g).inv.hom.app T) :=
+  (rfl)
+
 /-- After identifying the source with its sheafification, the comparison is the sheafified
 presheaf comparison followed by the pushforward comparison and the target identification. -/
 private theorem relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_eq :
@@ -154,9 +181,7 @@ def relativePicardDegreeZeroFppfSheafBaseChangeRepresentableBy {P : Over S}
       forget AddCommGrpCat).RepresentableBy ((Over.pullback g).obj P) :=
   ((Over.mapPullbackAdj g).representableByComp e).ofIso
     ((Functor.associator _ _ _).symm ≪≫
-      Functor.isoWhiskerRight
-        ((sheafToPresheaf (Scheme.fppfTopology.over S') AddCommGrpCat.{u + 1}).mapIso
-          (relativePicardDegreeZeroFppfSheafBaseChangeIso f g)).symm _)
+      (relativePicardDegreeZeroFppfSheafTypeBaseChangeIso f g).symm)
 
 /-- The base-changed representation is obtained from the original representation by the
 `Over.map`–`Over.pullback` adjunction and the canonical Picard sheaf comparison. -/

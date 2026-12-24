@@ -66,6 +66,10 @@ coefficient one, so it splits off as `fₙ`.
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Int.sum_range_neg_one_pow_mul_choose_sub`: the partial alternating sum read from its last term,
+  `∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`.
+* `Nat.sum_range_choose_right`: the hockey-stick identity over an initial segment,
+  `∑ j ∈ range n, j.choose k = n.choose (k + 1)`.
 * `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
   `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
@@ -150,6 +154,14 @@ theorem sum_range_add_one_eq_choose_two (n : ℕ) :
     ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
   rw [choose_two_right, ← sum_range_id, sum_range_succ']
   simp
+
+/-- **The hockey-stick identity over an initial segment**: `∑_{j < n} C(j, k) = C(n, k + 1)`.
+Mathlib's `Nat.sum_Icc_choose` sums over `k ≤ j ≤ n` instead. -/
+theorem sum_range_choose_right (n k : ℕ) :
+    ∑ j ∈ range n, j.choose k = n.choose (k + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, ih, choose_succ_succ', add_comm]
 
 /-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,
 `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)`. -/
@@ -368,3 +380,24 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
   field_simp
 
 end Nat
+
+namespace Int
+
+/-- **Partial alternating sums of binomial coefficients, read from the last term**:
+`∑_{i < k} (-1)ⁱ (n choose k - i - 1) = (n - 1 choose k - 1)` for `n, k ≥ 1`. This is Mathlib's
+`Int.alternating_sum_range_choose_eq_choose` with the order of summation reversed. -/
+theorem sum_range_neg_one_pow_mul_choose_sub {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
+    ∑ i ∈ range k, (-1 : ℤ) ^ i * n.choose (k - (i + 1)) = (n - 1).choose (k - 1) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
+  have h := congrArg ((-1 : ℤ) ^ k * ·)
+    (Int.alternating_sum_range_choose_eq_choose (n := n) (m := k))
+  simp only [mul_sum, ← mul_assoc, ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul] at h
+  rw [Nat.add_sub_cancel, Nat.add_sub_cancel, ← h, ← sum_range_reflect]
+  refine sum_congr rfl fun i hi ↦ ?_
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (mem_range.1 hi))
+  rw [show i + j + 1 - 1 - i = j by omega, show i + j + 1 - (j + 1) = i by omega,
+    show i + j + i = 2 * i + j by ring, pow_add, pow_mul]
+  simp
+
+end Int

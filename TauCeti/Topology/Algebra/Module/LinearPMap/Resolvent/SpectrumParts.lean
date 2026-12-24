@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
+public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Point, continuous and residual spectrum of a partial linear map
@@ -31,7 +33,9 @@ The three parts are pairwise disjoint (`LinearPMap.disjoint_pointSpectrum_contin
 lies in the spectrum. The continuous spectrum consists of the `z` whose shift is injective with
 dense range that is not closed (`LinearPMap.mem_continuousSpectrum_iff_not_isClosed_range`). For an
 everywhere defined linear map the point spectrum is the set of eigenvalues of Mathlib's
-`Module.End.HasEigenvalue` (`LinearMap.mem_pointSpectrum_toPMap_top_iff`).
+`Module.End.HasEigenvalue` (`LinearMap.mem_pointSpectrum_toPMap_top_iff`). If `A` is closed and
+approximate eigenvectors for `z` converge to a nonzero vector, then `z` is an eigenvalue
+(`LinearPMap.IsClosed.mem_pointSpectrum_of_tendsto`).
 
 For a closed operator on a Banach space the three parts cover the spectrum; see
 `TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts`.
@@ -162,6 +166,12 @@ theorem mem_pointSpectrum_iff_exists :
   simp only [not_forall, exists_prop, smulSub_apply, sub_eq_zero, ne_eq, Submodule.coe_eq_zero]
   exact exists_congr fun x ↦ ⟨fun h ↦ ⟨h.2, h.1.symm⟩, fun h ↦ ⟨h.2.symm, h.1⟩⟩
 
+/-- A scalar is in the point spectrum exactly when the kernel of the shift `z • I - A` is
+nontrivial. -/
+theorem mem_pointSpectrum_iff_ker_smulSub_ne_bot :
+    z ∈ A.pointSpectrum ↔ LinearMap.ker (A.smulSub z) ≠ ⊥ := by
+  rw [mem_pointSpectrum_iff, ← funext (A.smulSub_apply z), ne_eq, LinearMap.ker_eq_bot]
+
 /-- For an everywhere defined linear map, the point spectrum is the set of eigenvalues in the sense
 of Mathlib's `Module.End.HasEigenvalue`. -/
 @[simp]
@@ -180,6 +190,16 @@ theorem eq_zero_of_mem_pointSpectrum_of_ker_eq_top [IsCancelMulZero 𝕜]
   obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
   rw [coe_mem_ker_iff.1 (hker ▸ Submodule.mem_top), eq_comm, smul_eq_zero] at hx
   exact hx.resolve_right hx0
+
+open Filter Topology in
+/-- If `A` is closed and approximate eigenvectors for `z` converge to a nonzero vector, then `z` is
+an eigenvalue. -/
+theorem IsClosed.mem_pointSpectrum_of_tendsto [TopologicalSpace X] [ContinuousAdd X]
+    [ContinuousConstSMul 𝕜 X] (hA : A.IsClosed) {ι : Type*} {l : Filter ι} [l.NeBot]
+    {x : ι → A.domain} {y : X} (hy : y ≠ 0) (hx : Tendsto (fun i ↦ (x i : X)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : X)) l (𝓝 0)) : z ∈ A.pointSpectrum := by
+  obtain ⟨hyA, hAy⟩ := hA.apply_eq_smul_of_tendsto hx hlim
+  exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyA⟩, hy, hAy⟩
 
 end CommRing
 

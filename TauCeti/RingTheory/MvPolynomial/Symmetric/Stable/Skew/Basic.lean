@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 
 /-!
 # The adjoint of multiplication on the symmetric functions
@@ -69,9 +70,16 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `f^⊥ g = 0` when `m < n`, and `f^⊥ g` is its component in degree `m - n`.
 * `TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`: `f^⊥ g = 0` for every `f` of large
   enough degree.
+* `TauCeti.SymmetricFunction.skew_psumOrZero_of_eq_zero_of_lt`,
+  `TauCeti.SymmetricFunction.exists_forall_skew_psumOrZero_eq_zero`: `p_r^⊥ f = 0` for `f` of degree
+  less than `r`, and every symmetric function is killed by `p_r^⊥` for all large `r`.
 * `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
-  `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: the coefficient of `s_μ ⊗ ·` in `Δ x` is
-  `s_μ^⊥ x`, so `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+  `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: for a basis `(bᵢ)` of `Λ_R` and a family
+  `(b'ᵢ)` with `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, the coefficient of `bᵢ ⊗ ·` in `Δ x` is `b'ᵢ^⊥ x`, so
+  `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`. For the Schur basis, which is its own dual, this is
+  `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+* `TauCeti.SymmetricFunction.comul_of_eq_sum_stableSchur_tmul_skew`: for `g` of degree `n`,
+  `Δ g = ∑_μ s_μ ⊗ s_μ^⊥ g` over the partitions `μ` of size at most `n`.
 * `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`,
   `TauCeti.SymmetricFunction.comul_skew_apply_eq_lTensor`: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)` and
   `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`.
@@ -79,7 +87,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
-  a positive power sum `p_n`, is a derivation.
+  a positive power sum `p_n`, is a derivation; `TauCeti.SymmetricFunction.skew_psumOrZero_apply_mul`
+  is the case of a power sum `p_r` with `r = 0` allowed.
 * `TauCeti.SymmetricFunction.skew_apply_of_isPrimitiveElem`: `f^⊥ p = ε(f) p + ⟨f, p⟩` for a
   primitive `p`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
@@ -195,6 +204,12 @@ theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (f : stableSymmetricSubmodule R n)
     (g : stableSymmetricSubmodule R m) (h : m < n) : skew R (of _ n f) (of _ m g) = 0 :=
   DirectSum.ext fun _ => skew_of_of_apply_eq_zero f g (by omega)
 
+/-- **Skewing a homogeneous function by a power sum of larger degree gives zero**: `p_r^⊥ f = 0`
+for `f` of degree `n < r`. -/
+theorem skew_psumOrZero_of_eq_zero_of_lt {n r : ℕ} (f : stableSymmetricSubmodule R n)
+    (h : n < r) : skew R (psumOrZero R r) (of _ n f) = 0 := by
+  rw [psumOrZero_of_ne_zero R (Nat.ne_zero_of_lt h), skew_of_of_eq_zero_of_lt _ _ h]
+
 /-- **Skewing a homogeneous function gives its component of degree `m - n`**: for `f` of degree
 `n` and `g` of degree `m`, the component of `f^⊥ g` in degree `m - n`, placed back in `Λ_R`, is
 `f^⊥ g`. -/
@@ -223,6 +238,16 @@ theorem exists_forall_skew_of_eq_zero (g : SymmetricFunction R) :
     exact ⟨max N N', fun n hn f => by
       rw [map_add, hN n (le_of_max_le_left hn), hN' n (le_of_max_le_right hn), add_zero]⟩
 
+/-- **Skewing by power sums of large degree vanishes**: every symmetric function `x` has an `N`
+such that `p_r^⊥ x = 0` for every `r ≥ N`. -/
+theorem exists_forall_skew_psumOrZero_eq_zero (x : SymmetricFunction R) :
+    ∃ N, ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0 := by
+  obtain ⟨N, hN⟩ := exists_forall_skew_of_eq_zero x
+  refine ⟨N, fun r hr => ?_⟩
+  obtain rfl | hr0 := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr0, hN r hr]
+
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
 of `n`. -/
@@ -239,28 +264,52 @@ theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
     simp [Finsupp.single_apply]
   · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
 
-/-- **The Schur coordinates of the coproduct**: the coefficient of `s_μ ⊗ ·` in `Δ x` is
-`s_μ^⊥ x`, since the `μ`-th coordinate functional of the Schur basis is `⟨s_μ, ·⟩`. -/
-theorem equivFinsuppOfBasisLeft_comul (x : SymmetricFunction R) (μ : Σ n : ℕ, n.Partition) :
-    equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x) μ = skew R (schurBasis R μ) x := by
-  have hcoord : (schurBasis R).coord μ = hallInner R (schurBasis R μ) := LinearMap.ext fun y => by
-    rw [Module.Basis.coord_apply, hallInner_def, Module.Basis.toDual_apply_right]
+section DualBasis
+
+variable {ι : Type*} [DecidableEq ι] {b : Module.Basis ι R (SymmetricFunction R)}
+  {b' : ι → SymmetricFunction R}
+
+/-- **The coordinates of the coproduct in a basis of the first factor**: if `(b'ᵢ)` is dual to the
+basis `(bᵢ)`, that is `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, then the coefficient of `bᵢ ⊗ ·` in `Δ x` is
+`b'ᵢ^⊥ x`. -/
+theorem equivFinsuppOfBasisLeft_comul
+    (hb : ∀ i j, hallInner R (b i) (b' j) = if i = j then 1 else 0) (x : SymmetricFunction R)
+    (i : ι) :
+    equivFinsuppOfBasisLeft b (Coalgebra.comul x) i = skew R (b' i) x := by
+  have hcoord : b.coord i = hallInner R (b' i) := LinearMap.ext fun y => by
+    rw [Module.Basis.coord_apply, b.repr_apply_eq_apply_of_dual hb, hallInner_comm]
   rw [equivFinsuppOfBasisLeft_apply, hcoord, ← skew_apply]
 
-/-- **The coproduct in Schur coordinates of the first factor**: `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`, the sum
-running over any finite set `S` of partitions outside of which `s_μ^⊥ x` vanishes. This is the
-coproduct formula `Δ s_λ = ∑_μ s_μ ⊗ s_(λ/μ)` of Macdonald, Chapter I, (5.10), for `x = s_λ`. -/
-theorem comul_eq_sum_tmul_skew (x : SymmetricFunction R) {S : Finset (Σ n : ℕ, n.Partition)}
-    (hS : ∀ μ ∉ S, skew R (schurBasis R μ) x = 0) :
-    Coalgebra.comul x = ∑ μ ∈ S, schurBasis R μ ⊗ₜ[R] skew R (schurBasis R μ) x := by
-  classical
-  have hsupp : (equivFinsuppOfBasisLeft (schurBasis R) (Coalgebra.comul x)).support ⊆ S :=
-    fun μ hμ => by_contra fun h => Finsupp.mem_support_iff.1 hμ <| by
-      rw [equivFinsuppOfBasisLeft_comul, hS μ h]
-  rw [← (equivFinsuppOfBasisLeft (schurBasis R)).symm_apply_apply (Coalgebra.comul x),
+/-- **The coproduct in a pair of dual families**: if `(b'ᵢ)` is dual to the basis `(bᵢ)`, that is
+`⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, then `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`, the sum running over any finite set `S` of
+indices outside of which `b'ᵢ^⊥ x` vanishes. For the Schur basis, dual to itself
+(`TauCeti.SymmetricFunction.hallInner_schurBasis`), and `x = s_λ` this is the coproduct formula
+`Δ s_λ = ∑_μ s_μ ⊗ s_(λ/μ)` of Macdonald, Chapter I, Section 5. -/
+theorem comul_eq_sum_tmul_skew
+    (hb : ∀ i j, hallInner R (b i) (b' j) = if i = j then 1 else 0) (x : SymmetricFunction R)
+    {S : Finset ι} (hS : ∀ i ∉ S, skew R (b' i) x = 0) :
+    Coalgebra.comul x = ∑ i ∈ S, b i ⊗ₜ[R] skew R (b' i) x := by
+  have hsupp : (equivFinsuppOfBasisLeft b (Coalgebra.comul x)).support ⊆ S :=
+    fun i hi => by_contra fun h => Finsupp.mem_support_iff.1 hi <| by
+      rw [equivFinsuppOfBasisLeft_comul hb, hS i h]
+  rw [← (equivFinsuppOfBasisLeft b).symm_apply_apply (Coalgebra.comul x),
     equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_of_support_subset _ hsupp _
       fun _ _ => tmul_zero _ _]
-  simp only [equivFinsuppOfBasisLeft_comul]
+  simp only [equivFinsuppOfBasisLeft_comul hb]
+
+end DualBasis
+
+/-- **The coproduct of a homogeneous symmetric function in the Schur functions**: for `g` of degree
+`n`, `Δ g = ∑_(|μ| ≤ n) s_μ ⊗ s_μ^⊥ g`, the sum running over the partitions `μ` of size at most
+`n`. -/
+theorem comul_of_eq_sum_stableSchur_tmul_skew {n : ℕ} (g : stableSymmetricSubmodule R n) :
+    Coalgebra.comul (R := R) (of _ n g : SymmetricFunction R) =
+      ∑ k ∈ Finset.range (n + 1), ∑ μ : k.Partition,
+        of _ k (stableSchur R μ) ⊗ₜ[R] skew R (of _ k (stableSchur R μ)) (of _ n g) := by
+  rw [comul_eq_sum_tmul_skew hallInner_schurBasis _
+    (S := (Finset.range (n + 1)).sigma fun _ => Finset.univ) fun μ hμ => ?_, Finset.sum_sigma]
+  · simp only [schurBasis_apply]
+  · rw [schurBasis_apply, skew_of_of_eq_zero_of_lt _ g (by simpa using hμ)]
 
 /-- The skewing operator `f^⊥` is the matrix coefficient map of `⟨f, ·⟩` for the regular comodule
 `Λ_R` over itself, whose coaction is `Δ`. -/
@@ -336,6 +385,15 @@ theorem skew_of_stablePsum_apply_mul {n : ℕ} (hn : n ≠ 0) (g h : SymmetricFu
     skew R (of _ n (stablePsum R hn)) (g * h) =
       skew R (of _ n (stablePsum R hn)) g * h + g * skew R (of _ n (stablePsum R hn)) h :=
   skew_apply_mul_of_isPrimitiveElem (isPrimitiveElem_of_stablePsum R hn) g h
+
+/-- **Skewing by a power sum is a derivation**: `p_r^⊥ (x y) = (p_r^⊥ x) y + x (p_r^⊥ y)`. This is
+`TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul` with `r = 0` allowed. -/
+theorem skew_psumOrZero_apply_mul (r : ℕ) (x y : SymmetricFunction R) :
+    skew R (psumOrZero R r) (x * y) =
+      skew R (psumOrZero R r) x * y + x * skew R (psumOrZero R r) y := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_apply_mul]
 
 /-- **Skewing a primitive element**: if `p` is primitive, then `f^⊥ p = ε(f) p + ⟨f, p⟩`, since
 `⟨p, f k⟩ = ⟨f ⊗ k, 1 ⊗ p + p ⊗ 1⟩ = ε(f) ⟨k, p⟩ + ⟨f, p⟩ ε(k)`. -/

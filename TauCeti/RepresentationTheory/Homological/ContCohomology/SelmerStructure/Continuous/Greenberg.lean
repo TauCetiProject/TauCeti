@@ -74,7 +74,7 @@ local condition of Greenberg's Selmer groups. -/
 def greenbergCondition (I : Subgroup G) (X : TopRep.{max v w} R G) (F : Submodule R X.V)
     (hF : ∀ g x, x ∈ F → X.ρ g x ∈ F) : Submodule R (continuousCohomology 1 X) :=
   (unramifiedCondition I (TopRep.quotient X F hF)).comap
-    (coeffMap (TopRep.quotientπ X F hF) 1).hom.toLinearMap
+    ((continuousCohomologyFunctor _ _ 1).map (TopRep.quotientπ X F hF)).hom.toLinearMap
 
 variable (I : Subgroup G) (X : TopRep.{max v w} R G) {F : Submodule R X.V}
   (hF : ∀ g x, x ∈ F → X.ρ g x ∈ F)
@@ -84,7 +84,7 @@ coefficient map of the projection `X ⟶ X ⧸ F`. -/
 theorem greenbergCondition_def :
     greenbergCondition I X F hF =
       (unramifiedCondition I (TopRep.quotient X F hF)).comap
-        (coeffMap (TopRep.quotientπ X F hF) 1).hom.toLinearMap :=
+        ((continuousCohomologyFunctor _ _ 1).map (TopRep.quotientπ X F hF)).hom.toLinearMap :=
   (rfl)
 
 variable {X} in
@@ -93,7 +93,8 @@ to zero on `I`. -/
 @[simp]
 theorem mem_greenbergCondition_iff {c : continuousCohomology 1 X} :
     c ∈ greenbergCondition I X F hF ↔
-      res I (TopRep.quotient X F hF) 1 (coeffMap (TopRep.quotientπ X F hF) 1 c) = 0 :=
+      res I (TopRep.quotient X F hF) 1
+        ((continuousCohomologyFunctor _ _ 1).map (TopRep.quotientπ X F hF) c) = 0 :=
   mem_unramifiedCondition_iff I
 
 /-- **Unramified classes satisfy Greenberg's condition.** -/
@@ -106,7 +107,7 @@ into a `G`-stable submodule `F'` of `Y` carries the Greenberg classes for `F` in
 through the induced map `X ⧸ F ⟶ Y ⧸ F'`. -/
 theorem map_greenbergCondition_le {Y : TopRep.{max v w} R G} {F' : Submodule R Y.V}
     (hF' : ∀ g y, y ∈ F' → Y.ρ g y ∈ F') (f : X ⟶ Y) (hf : ∀ x ∈ F, f.hom x ∈ F') :
-    (greenbergCondition I X F hF).map (coeffMap f 1).hom.toLinearMap ≤
+    (greenbergCondition I X F hF).map ((continuousCohomologyFunctor _ _ 1).map f).hom.toLinearMap ≤
       greenbergCondition I Y F' hF' := by
   rintro _ ⟨c, hc, rfl⟩
   have hq : ∀ x ∈ F, (f ≫ TopRep.quotientπ Y F' hF').hom x = 0 := fun x hx ↦ by
@@ -116,8 +117,10 @@ theorem map_greenbergCondition_le {Y : TopRep.{max v w} R G} {F' : Submodule R Y
   rw [ContinuousLinearMap.coe_coe, mem_greenbergCondition_iff, ← mem_unramifiedCondition_iff]
   have := coeffMap_mem_unramifiedCondition I
     (TopRep.quotientDesc X F hF (f ≫ TopRep.quotientπ Y F' hF') hq) hc
-  rwa [← ConcreteCategory.comp_apply, ← coeffMap_comp, TopRep.quotientπ_comp_quotientDesc,
-    coeffMap_comp, ConcreteCategory.comp_apply] at this
+  rwa
+    [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
+      TopRep.quotientπ_comp_quotientDesc,
+    CategoryTheory.Functor.map_comp, ConcreteCategory.comp_apply] at this
 
 /-- **Greenberg's condition is monotone in the submodule**: enlarging `F` to `F'` enlarges the
 condition. -/
@@ -126,7 +129,7 @@ theorem greenbergCondition_mono {F' : Submodule R X.V} (hF' : ∀ g x, x ∈ F' 
   intro c hc
   have := map_greenbergCondition_le I X hF hF' (𝟙 X) (fun x hx ↦ h hx)
     (Submodule.mem_map_of_mem hc)
-  rwa [coeffMap_id] at this
+  rwa [CategoryTheory.Functor.map_id] at this
 
 /-- **For `F = X` Greenberg's condition is the relaxed condition**: `H¹(I, X ⧸ X) = 0`. -/
 @[simp]
@@ -150,11 +153,15 @@ theorem greenbergCondition_bot :
   have hid : ∀ x ∈ (⊥ : Submodule R X.V), (𝟙 X : X ⟶ X).hom x = 0 := fun x hx ↦ by
     rw [(Submodule.mem_bot R).mp hx, _root_.map_zero]
   -- The retraction `X ⧸ 0 ⟶ X` of the projection exhibits `c` as a coefficient image of the
-  -- class `coeffMap π c`, which is unramified on `X ⧸ 0`.
-  have hc' : c = coeffMap (TopRep.quotientDesc X ⊥ (TopRep.bot_stable X) (𝟙 X) hid) 1
-      (coeffMap (TopRep.quotientπ X ⊥ (TopRep.bot_stable X)) 1 c) := by
-    rw [← ConcreteCategory.comp_apply, ← coeffMap_comp, TopRep.quotientπ_comp_quotientDesc,
-      coeffMap_id, ConcreteCategory.id_apply]
+  -- class `(continuousCohomologyFunctor _ _ 1).map π c`, which is unramified on `X ⧸ 0`.
+  have hc' : c =
+    (continuousCohomologyFunctor _ _ 1).map
+      (TopRep.quotientDesc X ⊥ (TopRep.bot_stable X) (𝟙 X) hid)
+      ((continuousCohomologyFunctor _ _ 1).map (TopRep.quotientπ X ⊥ (TopRep.bot_stable X)) c) := by
+    rw
+      [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
+        TopRep.quotientπ_comp_quotientDesc,
+      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
   rw [mem_greenbergCondition_iff, ← mem_unramifiedCondition_iff] at hc
   rw [hc']
   exact coeffMap_mem_unramifiedCondition I _ hc

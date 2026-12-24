@@ -32,6 +32,8 @@ finite vacuum.
 * `TauCeti.WeilData.adelicVacuum`: the adelic vacuum, read on `E_∞^n × 𝔸_f^n`.
 * `TauCeti.WeilData.adelicOrthogonalSum`: the adelic datum as the orthogonal sum of the Fock
   datum and the finite datum along the real and finite coordinates.
+* `TauCeti.WeilData.adelicVacuum_ne_zero_iff`: the adelic vacuum is supported on the vectors whose
+  finite part lies in `α Ô^n`.
 * `TauCeti.WeilData.isVacuum_adelicVacuum`: the adelic vacuum is a vacuum for `β_s` and `μ`.
 * `TauCeti.WeilData.spaceOfData`: the space of data `𝒮(V)`.
 * `TauCeti.WeilData.dataVacuum`, `TauCeti.WeilData.dataHeisenbergRep`: the vacuum vector and the
@@ -49,6 +51,8 @@ finite vacuum.
   unitary.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_eq_smul_swap`:
   `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, for the self-dual character `ψ₀` of `𝔸_f`.
+* `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_ne_zero`: if `ϱ_f(y)` fixes `f` and `u` and
+  `⟨ϱ_f(e) f, u⟩ ≠ 0`, then `ψ₀(e* y) = 1`.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_dataVacuum`: `⟨ϱ_f(y) vac, vac⟩` is the indicator of
   `Ôⁿ` at `y`, and `ϱ_f(y) vac = vac` for `y ∈ Ôⁿ` (`TauCeti.WeilData.finHeisenbergOp_dataVacuum`).
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`: `ϱ_f(x) ϱ_f(y)` is a scalar multiple of
@@ -93,6 +97,9 @@ span of the translates of the vacuum by representatives are ported from
 `New.Space.Splitting.IsAdapted.omega_projReal_of_isMixedLaw` and
 `New.Space.Splitting.IsAdapted.map_apply_omega_projReal_eq_integral` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of the community repository at `bc0e48a9c6`.
+`selfDualAddChar_eq_one_of_innerSL_ne_zero` is adapted from
+`New.SiegelWeil.selfDualAddChar_eq_one_of_dataInner_ne_zero` in
+`src/Lib/SiegelWeil/RallisInner/DualDatum.lean` of the community repository at `bc0e48a9c6`.
 
 ## References
 
@@ -135,6 +142,15 @@ theorem adelicVacuum_coordEquiv (y : InfinitePlace E × n → ℂ) (z : n → �
   split_ifs with h
   · rw [W.finiteVacuum_of_mem (mem_piIntegralAdeles.2 h)]
   · rw [W.finiteVacuum_of_notMem (fun hz ↦ h (mem_piIntegralAdeles.1 hz)), mul_zero]
+
+omit [DecidableEq n] in
+/-- The adelic vacuum is not zero at `x` exactly when the finite part of `x` lies in `α Ô^n`. -/
+theorem adelicVacuum_ne_zero_iff (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
+    W.adelicVacuum n x ≠ 0 ↔ W.α⁻¹ • x.2 ∈ piIntegralAdeles (𝓞 E) E n := by
+  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [W.adelicVacuum_coordEquiv, W.inv_smul_coordEquiv_snd, mul_ne_zero_iff,
+    W.finiteVacuum_ne_zero_iff]
+  exact and_iff_right (Fock.gaussian_ne_zero _)
 
 /-! ### The adelic datum as an orthogonal sum -/
 
@@ -392,6 +408,21 @@ theorem finHeisenbergOp_finHeisenbergOp_eq_smul_swap (s : n → ℤˣ) (x y : n 
         (W.finiteDatum n x y * W.finiteDatum n y x) := by rw [hswap, mul_one]; ring
     _ = _ := by ring
 
+/-- **Heisenberg characters at a nonzero inner product**: if `ϱ_f(y)` fixes `f` and `u`, and
+`⟨ϱ_f(e) f, u⟩ ≠ 0`, then `ψ₀(e* y) = 1`. -/
+theorem selfDualAddChar_eq_one_of_innerSL_ne_zero {s : n → ℤˣ} {e y : n → 𝔸ᶠ[E]}
+    {f u : W.spaceOfData s} (hf : W.finHeisenbergOp s y f = f)
+    (hu : W.finHeisenbergOp s y u = u)
+    (h_ne : ReproducingModel.innerSL (W.finHeisenbergOp s e f) u ≠ 0) :
+    W.selfDualAddChar (star e ⬝ᵥ y) = 1 := by
+  -- `ϱ_f(y)` multiplies `ϱ_f(e) f` by `ψ₀(e* y)` and preserves the inner product
+  have h := W.innerSL_finHeisenbergOp s y (W.finHeisenbergOp s e f) u
+  rw [finHeisenbergOp_finHeisenbergOp_eq_smul_swap, hf, hu, map_smulₛₗ,
+    smul_apply, smul_eq_mul] at h
+  have h_conj := (mul_eq_right₀ h_ne).1 h
+  ext
+  simpa using congrArg (starRingEnd ℂ) h_conj
+
 open scoped Classical in
 /-- **The vacuum coefficient**: `⟨ϱ_f(y) vac, vac⟩` is `1` if `y ∈ Ôⁿ` and `0` otherwise. -/
 theorem innerSL_finHeisenbergOp_dataVacuum (s : n → ℤˣ) (y : n → 𝔸ᶠ[E]) :
@@ -470,6 +501,25 @@ theorem innerSL_finHeisenbergOp_dataVacuum_eq_zero (s : n → ℤˣ) {y y' : n �
   have h0 := W.innerSL_finHeisenbergOp_dataVacuum s (y - y')
   rw [ite_eq_right h] at h0
   simp only [map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, h0, smul_zero]
+
+open scoped Classical in
+/-- **Coefficients of translates of the vacuum**: for finite vectors `Y`, `y`,
+`⟨ϱ(finVec Y) vac, ϱ_f(y) ϱ(finVec Y) vac⟩` is `ψ₀(Y* y)` if `y ∈ Ôⁿ` and `0` otherwise. -/
+theorem innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp (s : n → ℤˣ) (Y y : n → 𝔸ᶠ[E]) :
+    ReproducingModel.innerSL (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))
+        (W.finHeisenbergOp s y (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))) =
+      if y ∈ piIntegralAdeles (𝓞 E) E n then (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) else 0 := by
+  -- Move `ϱ_f(y)` past `ϱ_f(Y)`, cancel `ϱ_f(Y)` and read off the vacuum coefficient.
+  have key : ReproducingModel.innerSL (W.finHeisenbergOp s Y (W.dataVacuum s))
+      (W.finHeisenbergOp s y (W.finHeisenbergOp s Y (W.dataVacuum s))) =
+        (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) *
+          if y ∈ piIntegralAdeles (𝓞 E) E n then 1 else 0 := by
+    rw [finHeisenbergOp_finHeisenbergOp_eq_smul_swap, map_smul, innerSL_finHeisenbergOp,
+      ← ReproducingModel.conj_innerSL, innerSL_finHeisenbergOp_dataVacuum]
+    split_ifs <;> simp
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+  simp only [map_smulₛₗ, _root_.smul_apply, smul_eq_mul, RingHom.id_apply, key, ← mul_assoc]
+  split_ifs <;> simp
 
 open scoped Classical in
 /-- **The translates of the vacuum by representatives are orthonormal**: if `r` picks a
@@ -693,6 +743,17 @@ theorem projReal_dataVacuum (s : n → ℤˣ) : W.projReal s (W.dataVacuum s) = 
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
   rw [projReal_apply_coordEquiv, dataVacuum_apply, dataVacuum_apply, finVec_eq_coordEquiv,
     adelicVacuum_coordEquiv, adelicVacuum_coordEquiv, Fock.gaussian_zero, one_mul]
+
+/-- On the zero space the real insertion `v ⊗ ·` of a Fock vector `v` is multiplication by
+`v 0`. -/
+@[simp]
+theorem realIntegrated_of_isEmpty [IsEmpty n] [DecidableEq (InfinitePlace E)] {s : n → ℤˣ}
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    W.realIntegrated s v f = v 0 • f := by
+  have hf : W.realIntegrated s ReproducingModel.vacuum f = f := by
+    rw [← projReal_apply, ReproducingModel.eq_apply_zero_smul_vacuum f, map_smul, ← dataVacuum_eq,
+      projReal_dataVacuum]
+  conv_lhs => rw [ReproducingModel.eq_apply_zero_smul_vacuum v, map_smul, _root_.smul_apply, hf]
 
 /-- The real projection is idempotent: `pr_∞ (pr_∞ f) = pr_∞ f`. -/
 @[simp]

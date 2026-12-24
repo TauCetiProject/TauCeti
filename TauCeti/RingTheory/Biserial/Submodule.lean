@@ -73,7 +73,7 @@ end Map
 /-- Over a ring with semisimple radical quotient, test the biserial radical of `U` by
 decomposing `J • U` into branches of the ambient module. -/
 theorem hasBiserialRadical_iff {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] (U : Submodule R M) :
+    [TauCeti.IsSemilocalRing R] (U : Submodule R M) :
     TauCeti.HasBiserialRadical R U ↔ (Ring.jacobson R • U).IsBiserial := by
   rw [TauCeti.hasBiserialRadical_def, ← map_subtype_jacobson_eq_jacobson_smul,
     isBiserial_map_subtype_iff]

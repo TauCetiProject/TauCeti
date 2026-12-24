@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Circle.Degree.BoundaryExtension
 public import TauCeti.Topology.VectorBundle.Complex.TorusClutching
-import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.FiberBundle.SquareQuotient
 import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -44,8 +44,11 @@ that its normal Cauchy–Riemann operator can be written on the trivial line ove
 
 **Lines over a torus.** If `X` itself is a torus glued from the square by `u`, that is, `u` is a
 quotient map identifying exactly the points whose coordinates differ by integers (for instance
-`Module.Basis.cubeToQuotient` for a lattice torus `E ⧸ Λ`), such a frame descends to `X`: a complex
-line over the torus `X` with torus clutching number `0` has a continuous nowhere vanishing section
+`Module.Basis.cubeToQuotient` for a lattice torus `E ⧸ Λ`), every section of `E` along `u` that
+is continuous on the square and takes the same values on opposite edges descends to a continuous
+section over `X` (`TauCeti.exists_continuous_section_comp_eq_of_square_edges`). In particular such a
+frame descends to `X`: a complex line over the torus `X` with torus clutching number `0` has a
+continuous nowhere vanishing section
 (`TauCeti.exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero`). Conversely, a
 continuous nowhere vanishing section over any `X` frames the line along every map of the square, so
 the torus clutching number vanishes along every map of the torus
@@ -116,12 +119,8 @@ theorem exists_continuous_frame_eqOn_of_relativeClutchingNumber_eq_zero
       ((g y).toLinearEquiv : F →ₗ[ℂ] F)
     simp only [c, ha, LinearMap.det_smul, LinearMap.det_id, hF, pow_one, mul_one]
     simpa using LinearMap.congr_fun ha v
-  have hgcont : ContinuousOn (fun y ↦ (g y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    have hval : Continuous fun q : Cube.boundary (Fin 2) × F ↦ ((q.1 : Fin 2 → I), q.2) :=
-      (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
-    exact continuous_trans_symm_of_continuous_frame (f := fun y : Cube.boundary (Fin 2) ↦ u y)
-      (hτ.comp_continuous hval fun q ↦ ⟨q.1.property, mem_univ _⟩) (hφ.comp hval)
+  have hgcont : ContinuousOn (fun y ↦ (g y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) :=
+    continuousOn_trans_symm_of_continuousOn_frame hτ hφ.continuousOn
   have hcc : ContinuousOn c (Cube.boundary (Fin 2)) :=
     ContinuousLinearMap.continuous_det.comp_continuousOn hgcont
   -- The direction `c / |c|` has degree `0`, so it lifts through `Circle.exp` over the square.
@@ -233,41 +232,15 @@ theorem exists_continuous_forall_ne_zero_of_torusClutchingNumber_eq_zero (hF : f
   obtain ⟨Ψ, hΨc, hΨR, hΨT⟩ := exists_continuous_frame_of_torusClutchingNumber_eq_zero hF hR hT h₀
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
   obtain ⟨v, hv⟩ := exists_ne (0 : F)
-  -- The frame applied to `v`, as a continuous map of the square to the total space.
-  set g : (Fin 2 → I) → TotalSpace F E := fun y ↦ TotalSpace.mk' F (u y) (Ψ y v)
-  have hg : Continuous g := hΨc.comp (continuous_id.prodMk continuous_const)
-  -- It is constant on the fibres of `u`, which glue only opposite edges.
-  have hgR (s s' t : I) (hs : ∃ n : ℤ, (s' : ℝ) - s = n) : g ![s, t] = g ![s', t] := by
-    obtain ⟨n, hn⟩ := hs
-    rcases unitInterval.eq_or_of_sub_eq_intCast hn with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    · exact (hΨR t v).symm
-    · exact hΨR t v
-  have hgT (s t t' : I) (ht : ∃ n : ℤ, (t' : ℝ) - t = n) : g ![s, t] = g ![s, t'] := by
-    obtain ⟨n, hn⟩ := ht
-    rcases unitInterval.eq_or_of_sub_eq_intCast hn with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rfl
-    · exact (hΨT s v).symm
-    · exact hΨT s v
-  have hgu (y y' : Fin 2 → I) (h : u y = u y') : g y = g y' := by
-    have hy := (hfib y y').1 h
-    have hη (z : Fin 2 → I) : z = ![z 0, z 1] := by ext i; fin_cases i <;> rfl
-    rw [hη y, hη y', hgR _ _ _ (hy 0), hgT _ _ _ (hy 1)]
-  -- So it descends to a continuous section over `X`, read at a chosen preimage of each point.
-  have hsurj := hu.surjective
-  have hGu : (fun x ↦ g (Function.surjInv hsurj x)) ∘ u = g :=
-    funext fun y ↦ hgu _ _ (Function.surjInv_eq hsurj (u y))
-  have hcast {a a' : X} (h : a = a') (w : E a) (hw : cast (congrArg E h) w = 0) : w = 0 := by
-    subst h
-    exact hw
-  refine ⟨fun x ↦ cast (congrArg E (Function.surjInv_eq hsurj x)) (Ψ (Function.surjInv hsurj x) v),
-    ?_, fun x hx ↦ hv ((Ψ _).map_eq_zero_iff.1 (hcast (Function.surjInv_eq hsurj x) _ hx))⟩
-  have hs : (fun x ↦ TotalSpace.mk' F x
-      (cast (congrArg E (Function.surjInv_eq hsurj x)) (Ψ (Function.surjInv hsurj x) v))) =
-      fun x ↦ g (Function.surjInv hsurj x) :=
-    funext fun x ↦ TotalSpace.mk_cast (Function.surjInv_eq hsurj x) _
-  rw [hs, hu.continuous_iff, hGu]
-  exact hg
+  -- The frame applied to `v` descends to a section over `X`.
+  obtain ⟨s, hs, hsu⟩ := exists_continuous_section_comp_eq_of_square_edges hu
+    (fun y y' ↦ (hfib y y').1)
+    (ψ := fun y ↦ Ψ y v)
+    (hΨc.comp (continuous_id.prodMk continuous_const)) (fun t ↦ hΨR t v) fun s ↦ hΨT s v
+  refine ⟨s, hs, fun x hx ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hu.surjective x
+  rw [hsu] at hx
+  exact hv ((Ψ y).map_eq_zero_iff.1 hx)
 
 /-- **A nowhere vanishing section forces clutching number zero.** If a complex line bundle `E`,
 `dim_ℂ F = 1`, has a continuous nowhere vanishing section over `X`, then its torus clutching number

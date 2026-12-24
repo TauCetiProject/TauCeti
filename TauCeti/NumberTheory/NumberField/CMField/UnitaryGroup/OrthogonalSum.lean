@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
 # Orthogonal sums and reindexing of hermitian spaces with an adelic frame
@@ -49,11 +50,16 @@ such sums.
 
 ## Main results
 
+* `TauCeti.infiniteAdelicUnitaryGroup.reindexGL_mem_iff`: reindexing an invertible matrix along
+  `e` with `s ∘ e.symm = t` carries `G_∞(s)` onto `G_∞(t)`.
+* `TauCeti.adelicUnitaryGroup.mem_sumElim_iff`: the components of the elements of `G(Sum.elim s s′)`
+  are the unitary matrices of the block-diagonal forms.
 * `TauCeti.adelicUnitaryGroup.fromBlocksGL_mem_iff`: `(diag(g_∞, g′_∞), diag(g_f, g′_f))` lies in
   `G(Sum.elim s s′)` exactly when `g ∈ G(s)` and `g′ ∈ G(s′)`, and
   `TauCeti.adelicUnitaryGroup.reindexGL_mem_iff`: the reindexing of `g` lies in `G(s ∘ e.symm)`
   exactly when `g ∈ G(s)`.
-* `TauCeti.adelicUnitaryGroup.sumHom_injective`: the block-diagonal embedding is injective.
+* `TauCeti.adelicUnitaryGroup.sumHom_injective`, `TauCeti.adelicUnitaryGroup.continuous_sumHom`:
+  the block-diagonal embedding is injective and continuous.
 * `TauCeti.FramedHermitianSpace.sum_smul`, `TauCeti.FramedHermitianSpace.reindex_smul`: sums and
   reindexing commute with moving spaces.
 * `TauCeti.FramedHermitianSpace.mem_lattice_sum_iff`: `Λ_{V ⊕ V′} = Λ_V × Λ_{V′}`, and
@@ -90,12 +96,39 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti
 
+/-- **Reindexed elements of `G_∞(t)`.** Reindexing an invertible matrix along `e : ι ≃ κ` gives a
+point of `G_∞(t)` exactly when the matrix lies in `G_∞(s)`, for signs with `s ∘ e.symm = t`. -/
+theorem infiniteAdelicUnitaryGroup.reindexGL_mem_iff {E : Type*} [Field E] [CharZero E]
+    [Algebra.IsIntegral ℚ E] [IsCMField E] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
+    [DecidableEq κ] (e : ι ≃ κ) {s : ι → ℤˣ} {t : κ → ℤˣ} (h : s ∘ e.symm = t)
+    {g : GL ι (InfiniteAdeleRing E)} :
+    e.reindexGL _ g ∈ infiniteAdelicUnitaryGroup E t ↔ g ∈ infiniteAdelicUnitaryGroup E s := by
+  subst h
+  -- the sign matrix of `s ∘ e.symm` is the reindexed sign matrix of `s`
+  have hs : (diagonal fun i ↦ (((s ∘ e.symm) i : ℤ) : InfiniteAdeleRing E)) =
+      reindex e e (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
+    simp only [reindex_apply, submatrix_diagonal_equiv, Function.comp_def]
+  rw [infiniteAdelicUnitaryGroup, infiniteAdelicUnitaryGroup, hs,
+    Equiv.reindexGL_mem_unitaryGroupOf_iff]
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 /-! ### Block-diagonal and reindexed elements of the adelic unitary groups -/
 
 namespace adelicUnitaryGroup
+
+/-- The two components of an element of `G(Sum.elim s s′)` are unitary for the block-diagonal forms
+`diag(s_∞, s′_∞)` and `diag(1, 1)`, and conversely. -/
+theorem mem_sumElim_iff {s : ι → ℤˣ} {s' : κ → ℤˣ}
+    {k : GL (ι ⊕ κ) (InfiniteAdeleRing E) × GL (ι ⊕ κ) 𝔸ᶠ[E]} :
+    k ∈ adelicUnitaryGroup E (Sum.elim s s') ↔
+      k.1 ∈ unitaryGroupOf (fromBlocks (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) 0 0
+          (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E))) ∧
+        k.2 ∈ unitaryGroupOf (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix κ κ 𝔸ᶠ[E])) := by
+  simp only [Subgroup.mem_prod, infiniteAdelicUnitaryGroup,
+    diagonal_comp_sumElim (fun u : ℤˣ ↦ ((u : ℤ) : InfiniteAdeleRing E)),
+    finiteAdelicUnitaryGroup, ← unitaryGroupOf_one, ← fromBlocks_one]
 
 /-- **Block-diagonal elements of `G(Sum.elim s s′)`.** A pair of block-diagonal invertible matrices
 `(diag(g_∞, g′_∞), diag(g_f, g′_f))` lies in `G(Sum.elim s s′)` exactly when `(g_∞, g_f) ∈ G(s)`
@@ -105,10 +138,9 @@ theorem fromBlocksGL_mem_iff {s : ι → ℤˣ} {s' : κ → ℤˣ}
     {g' : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]} :
     (fromBlocksGL (g.1, g'.1), fromBlocksGL (g.2, g'.2)) ∈ adelicUnitaryGroup E (Sum.elim s s') ↔
       g ∈ adelicUnitaryGroup E s ∧ g' ∈ adelicUnitaryGroup E s' := by
-  simp only [Subgroup.mem_prod, infiniteAdelicUnitaryGroup,
-    diagonal_comp_sumElim (fun u : ℤˣ ↦ ((u : ℤ) : InfiniteAdeleRing E)),
-    fromBlocksGL_mem_unitaryGroupOf_iff, finiteAdelicUnitaryGroup, ← unitaryGroupOf_one,
-    ← fromBlocks_one]
+  rw [mem_sumElim_iff]
+  simp only [fromBlocksGL_mem_unitaryGroupOf_iff, Subgroup.mem_prod, infiniteAdelicUnitaryGroup,
+    finiteAdelicUnitaryGroup, ← unitaryGroupOf_one]
   exact and_and_and_comm
 
 variable (E) in
@@ -135,18 +167,6 @@ theorem coe_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
           (g.2 : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]).2)) :=
   (rfl)
 
-/-- The infinite component of a block-diagonal pair depends only on the infinite components of
-its summands. -/
-theorem infinitePart_sumHom_congr {g g' : adelicUnitaryGroup E s}
-    {h h' : adelicUnitaryGroup E s'} (hg : infinitePart E s g = infinitePart E s g')
-    (hh : infinitePart E s' h = infinitePart E s' h') :
-    infinitePart E _ (sumHom E s s' (g, h)) = infinitePart E _ (sumHom E s s' (g', h')) := by
-  apply Subtype.ext
-  have hg' := congrArg Subtype.val hg
-  have hh' := congrArg Subtype.val hh
-  rw [coe_infinitePart, coe_infinitePart] at hg' hh'
-  simp only [coe_infinitePart, coe_sumHom, hg', hh']
-
 /-- The block-diagonal embedding `G(s) × G(s′) →* G(Sum.elim s s′)` is injective. -/
 theorem sumHom_injective : Function.Injective (sumHom E s s') := by
   intro g h hgh
@@ -155,17 +175,23 @@ theorem sumHom_injective : Function.Injective (sumHom E s s') := by
   obtain ⟨h₁₂, h₂₂⟩ := Prod.mk.inj (fromBlocksGL_injective hgh.2)
   exact Prod.ext (Subtype.ext (Prod.ext h₁₁ h₁₂)) (Subtype.ext (Prod.ext h₂₁ h₂₂))
 
+/-- The block-diagonal embedding `G(s) × G(s′) →* G(Sum.elim s s′)` is continuous. -/
+@[fun_prop]
+theorem continuous_sumHom : Continuous (sumHom E s s') := by
+  have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.1 : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
+  have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.2 : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
+  exact continuous_induced_rng.2 (((continuous_fromBlocksGL.comp (h₁.fst.prodMk h₂.fst)).prodMk
+    (continuous_fromBlocksGL.comp (h₁.snd.prodMk h₂.snd))).congr fun p ↦ (coe_sumHom p).symm)
+
 /-- **Reindexed elements of `G(s ∘ e.symm)`.** Reindexing a pair of invertible matrices along
 `e : ι ≃ κ` gives an element of `G(s ∘ e.symm)` exactly when the pair lies in `G(s)`. -/
 theorem reindexGL_mem_iff (e : ι ≃ κ) {g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]} :
     (e.reindexGL _ g.1, e.reindexGL _ g.2) ∈ adelicUnitaryGroup E (s ∘ e.symm) ↔
       g ∈ adelicUnitaryGroup E s := by
-  -- the sign matrix of `s ∘ e.symm` is the reindexed sign matrix of `s`
-  have hs : (diagonal fun i ↦ (((s ∘ e.symm) i : ℤ) : InfiniteAdeleRing E)) =
-      reindex e e (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) := by
-    simp only [reindex_apply, submatrix_diagonal_equiv, Function.comp_def]
-  rw [Subgroup.mem_prod, Subgroup.mem_prod, infiniteAdelicUnitaryGroup, hs,
-    Equiv.reindexGL_mem_unitaryGroupOf_iff, finiteAdelicUnitaryGroup,
+  rw [Subgroup.mem_prod, Subgroup.mem_prod, infiniteAdelicUnitaryGroup.reindexGL_mem_iff e rfl,
+    finiteAdelicUnitaryGroup,
     ← Equiv.map_reindexGL_unitarySubgroup e, Equiv.mem_map_reindexGL_iff,
     Equiv.reindexGL_symm_apply_reindexGL]
 

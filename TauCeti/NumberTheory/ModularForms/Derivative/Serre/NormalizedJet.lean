@@ -16,7 +16,9 @@ The ordinary-to-covariant matrix has diagonal `(2πi)⁻ʲ`. Rescaling its colum
 `(2πi)ʲ` gives a unit triangular coordinate change that sends normalized derivative
 jets to changing-weight Serre jets. For an analytic family, its modular Wronskian
 equals the determinant of its normalized derivative jets and is `(2πi)⁻ᵉ` times
-its ordinary Wronskian, where `e = s(s - 1) / 2`.
+its ordinary Wronskian, where `e = s(s - 1) / 2`. By the Wronskian criterion on `ℍ`, the
+modular Wronskian of a holomorphic family is therefore not identically zero exactly when the
+family is linearly independent over `ℂ`; it may still vanish at individual points.
 
 The normalization and determinant convention match Terry Gannon, The theory of
 vector-valued modular forms for the modular group, arXiv:1310.4458v1, printed p.7,
@@ -125,5 +127,22 @@ theorem modularWronskian_eq_scaled_derivWronskian (k : ℤ) (s : ℕ) (F : Fin s
         derivWronskian (fun i ↦ F i ∘ ofComplex) (τ : ℂ) := by
   rw [modularWronskian_eq_det_iterate_normalizedDerivOfComplex k s F τ hF]
   exact det_iterate_normalizedDerivOfComplex F τ
+
+/-- **Wronskian criterion for the modular Wronskian.** A finite family of holomorphic functions
+on `ℍ` is linearly independent over `ℂ` if and only if its modular Wronskian, in any weight `k`,
+is not identically zero. -/
+theorem linearIndependent_iff_modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ}
+    (hF : ∀ i, MDiff (F i)) (k : ℤ) :
+    LinearIndependent ℂ F ↔ modularWronskian k F ≠ 0 := by
+  rw [linearIndependent_iff_det_iterate_normalizedDerivOfComplex_ne_zero hF,
+    funext fun τ ↦ modularWronskian_eq_det_iterate_normalizedDerivOfComplex k s F τ
+      fun j ↦ (UpperHalfPlane.mdifferentiable_iff.mp (hF j)).analyticAt
+        (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)]
+
+/-- The modular Wronskian of a linearly independent holomorphic family is not identically zero.
+It may still vanish at individual points of `ℍ`. -/
+theorem modularWronskian_ne_zero {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
+    (hli : LinearIndependent ℂ F) (k : ℤ) : modularWronskian k F ≠ 0 :=
+  (linearIndependent_iff_modularWronskian_ne_zero hF k).mp hli
 
 end TauCeti

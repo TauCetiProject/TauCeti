@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Analysis.Polynomial.UpperRootCount
+import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.LinearIndependent.Triple
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -24,7 +26,8 @@ of a scalar linear differential operator with constant coefficients written with
 operator is *properly elliptic* when, for all such `ξ` and `ζ`, exactly half of these `k` roots lie
 in the upper half-plane. The number of roots in the upper half-plane is the number of boundary
 conditions an elliptic boundary problem for the operator takes, which is why it must not depend on
-the pair `(ξ, ζ)`.
+the pair `(ξ, ζ)`. Both half-plane counts are locally constant at each independent pair
+(`TauCeti.eventually_upperRootCount_eq_and_lowerRootCount_eq_aeval_C_add_C_mul_X`).
 
 This file proves that proper ellipticity is automatic in two cases.
 
@@ -87,6 +90,43 @@ theorem eval_ne_zero_of_linearIndependent {P : MvPolynomial σ ℂ}
     {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
     MvPolynomial.eval (fun i ↦ (ζ i : ℂ)) P ≠ 0 :=
   hell ζ (by simpa using hξζ.ne_zero 1)
+
+open Filter Metric in
+/-- For a homogeneous elliptic symbol `P`, both half-plane root counts of `τ ↦ P(ξ + τζ)` are
+locally constant at every linearly independent pair `(ξ, ζ)`, even in dimension two. -/
+theorem eventually_upperRootCount_eq_and_lowerRootCount_eq_aeval_C_add_C_mul_X [Finite σ]
+    {k : ℕ} {P : MvPolynomial σ ℂ} (hP : P.IsHomogeneous k)
+    (hell : ∀ ξ : σ → ℝ, ξ ≠ 0 → MvPolynomial.eval (fun i ↦ (ξ i : ℂ)) P ≠ 0)
+    {ξ ζ : σ → ℝ} (hξζ : LinearIndependent ℝ ![ξ, ζ]) :
+    ∀ᶠ p in 𝓝 (ξ, ζ),
+      (MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X) P).upperRootCount =
+        (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).upperRootCount ∧
+      (MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X) P).lowerRootCount =
+        (MvPolynomial.aeval (fun i ↦ C (ξ i : ℂ) + C (ζ i : ℂ) * X) P).lowerRootCount := by
+  let := Fintype.ofFinite σ
+  let F (p : (σ → ℝ) × (σ → ℝ)) :=
+    MvPolynomial.aeval (fun i ↦ C (p.1 i : ℂ) + C (p.2 i : ℂ) * X) P
+  have hpair : Continuous (fun p : (σ → ℝ) × (σ → ℝ) ↦ ![p.1, p.2]) := by fun_prop
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp
+    ((hpair.tendsto (ξ, ζ)).eventually hξζ.eventually)
+  have hdeg (p) (hp : p ∈ ball (ξ, ζ) r) : (F p).degree = (k : WithBot ℕ) := by
+    have hne := eval_ne_zero_of_linearIndependent hell (hball hp)
+    rw [degree_eq_natDegree (MvPolynomial.aeval_C_add_C_mul_X_ne_zero_of_isHomogeneous hP _ hne),
+      MvPolynomial.natDegree_aeval_C_add_C_mul_X_of_isHomogeneous hP _ hne]
+  have hreal (p) (hp : p ∈ ball (ξ, ζ) r) (τ : ℝ) : (F p).eval (τ : ℂ) ≠ 0 :=
+    eval_aeval_C_add_C_mul_X_ne_zero hell (hball hp) τ
+  filter_upwards [ball_mem_nhds (ξ, ζ) hr] with p hp
+  have h₀ := mem_ball_self (x := (ξ, ζ)) hr
+  have hu := upperRootCount_eq_of_isPreconnected (F := F) (n := k) isPreconnected_ball
+    (fun _ _ i _ ↦ ((P.continuous_coeff_aeval_C_add_C_mul_X i).comp
+      (f := fun p : (σ → ℝ) × (σ → ℝ) ↦ ((fun j ↦ (p.1 j : ℂ)), fun j ↦ (p.2 j : ℂ)))
+      (by fun_prop)).continuousAt)
+    (fun _ hx ↦ eventually_of_mem (isOpen_ball.mem_nhds hx) (fun y hy ↦ hdeg y hy))
+    hreal hp h₀
+  have heq := natDegree_eq_of_degree_eq ((hdeg p hp).trans (hdeg _ h₀).symm)
+  rw [← upperRootCount_add_lowerRootCount (hreal p hp),
+    ← upperRootCount_add_lowerRootCount (hreal _ h₀), hu] at heq
+  exact ⟨hu, Nat.add_left_cancel heq⟩
 
 /-- **Real coefficients.** If the elliptic symbol `P`, homogeneous of degree `k`, has real
 coefficients, then for linearly independent `ξ, ζ` exactly `k / 2` roots of `τ ↦ P(ξ + τζ)` lie in

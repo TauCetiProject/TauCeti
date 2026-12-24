@@ -527,13 +527,13 @@ end Transvection
 
 /-! ## Infinite isometry groups -/
 
-/-- If `L` has rank at least three and `u` is not in the radical of the form, then some even
-lattice vector orthogonal to `u` is not a rational multiple of `u`. -/
-theorem exists_mem_evenOrthogonal_notMem_span (hrank : 3 ≤ Module.finrank ℤ L) {u : L}
-    (hu₀ : L.form u ≠ 0) : ∃ w ∈ L.evenOrthogonal u, (w : V) ∉ ℚ ∙ (u : V) := by
+/-- If `L` has rank at least three, then for every lattice vector `u` some even lattice vector
+orthogonal to `u` is not a rational multiple of `u`. -/
+theorem exists_mem_evenOrthogonal_notMem_span (hrank : 3 ≤ Module.finrank ℤ L) (u : L) :
+    ∃ w ∈ L.evenOrthogonal u, (w : V) ∉ ℚ ∙ (u : V) := by
   have := L.finiteDimensional
-  obtain ⟨v, huv, hv⟩ := exists_polar_eq_zero_not_mem_span_of_finrank_ge_three L.halfNorm
-    (L.polarBilin_halfNorm ▸ hu₀) (L.finrank_carrier ▸ hrank)
+  obtain ⟨v, huv, hv⟩ := exists_polar_eq_zero_not_mem_span_of_finrank_ge_three L.halfNorm (u : V)
+    (L.finrank_carrier ▸ hrank)
   rw [polar_halfNorm] at huv
   obtain ⟨s, hs, hsv⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ L.carrier
     Submodule.IsFullLattice.span_eq_top v
@@ -570,7 +570,7 @@ theorem infinite_specialOrthogonalGroup_of_not_anisotropic [L.IsNondegenerate]
     apply Int.cast_injective (α := ℚ)
     rw [integralNorm_apply, integralForm_cast, Int.cast_zero, ← norm_apply, ← hsv',
       QuadraticMap.map_smul, hv, smul_zero]
-  obtain ⟨w, hw, hwu⟩ := exists_mem_evenOrthogonal_notMem_span hrank hu₀
+  obtain ⟨w, hw, hwu⟩ := exists_mem_evenOrthogonal_notMem_span hrank u
   refine not_finite_iff_infinite.mp fun hfin ↦
     not_isOfFinOrder_eichlerTransvection hu hu₀ (w := ⟨w, hw⟩) hwu ?_
   exact (specialOrthogonalGroup L).subtype.isOfFinOrder (isOfFinOrder_of_finite

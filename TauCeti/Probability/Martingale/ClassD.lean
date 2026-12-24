@@ -12,7 +12,9 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
 import TauCeti.MeasureTheory.Function.UniformIntegrable
-import TauCeti.Probability.Martingale.ContinuousStopping
+import TauCeti.Probability.Martingale.CountableStopping
+import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppingApproximation
 
 /-!
 # Processes of class D and class DL
@@ -44,10 +46,10 @@ stopping times on `[0, ∞)`.
   `TauCeti.IsClassD.uniformIntegrable`, `TauCeti.IsClassDL.uniformIntegrable` and
   `TauCeti.IsClassDL.integrable_stoppedValue`.
 * `TauCeti.IsClassD.isClassDL`: class D implies class DL.
-* `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a strongly progressive martingale
-  indexed by `ℝ≥0` with almost surely right-continuous paths is of class DL.
-* `TauCeti.isClassD_of_ae_eq_condExp`: a strongly progressive process with almost surely
-  right-continuous paths of the form `M_t = E[ξ | ℱ_t]` for an integrable `ξ` is of class D.
+* `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a martingale indexed by a
+  second-countable linear order, with almost surely right-continuous paths, is of class DL.
+* `TauCeti.isClassD_of_ae_eq_condExp`: a process with almost surely right-continuous paths of the
+  form `M_t = E[ξ | ℱ_t]` almost surely, for an integrable `ξ`, is of class D.
 
 ## References
 
@@ -58,11 +60,11 @@ stopping times on `[0, ∞)`.
 public section
 
 open Filter
-open scoped NNReal ENNReal
+open scoped Topology
 
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} [Preorder ι] [Nonempty ι]
   [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {μ : Measure Ω}
@@ -182,51 +184,70 @@ theorem IsClassD.isClassDL (h : IsClassD X ℱ μ) : IsClassDL X ℱ μ := fun _
 
 end TauCeti
 
-namespace MeasureTheory.Martingale
-
-open TauCeti
-
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E}
-
-/-- A strongly progressive martingale with almost surely right-continuous paths is of class DL:
-at a stopping time `τ ≤ T` its value is the conditional expectation of `M_T` given `ℱ_τ`. -/
-theorem isClassDL_of_ae_isRightContinuous (hM : Martingale M ℱ μ)
-    (hprog : IsStronglyProgressive ℱ M)
-    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) : IsClassDL M ℱ μ := by
-  intro T
-  exact ((memLp_one_iff_integrable.2 (hM.integrable T)).uniformIntegrable_condExp le_rfl
-    ENNReal.one_ne_top (fun τ ↦ τ.property.1.measurableSpace_le)).ae_eq fun τ ↦
-      (hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous hprog hcont τ.property.1
-        τ.property.2).symm
-
-end MeasureTheory.Martingale
-
 namespace TauCeti
 
-open MeasureTheory
+open _root_.MeasureTheory
 
-variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  {ℱ : Filtration ℝ≥0 mΩ} {M : ℝ≥0 → Ω → E}
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
 
-/-- A strongly progressive process with almost surely right-continuous paths that is the
-conditional expectation `M_t = E[ξ | ℱ_t]` of one integrable variable `ξ` is of class D. -/
-theorem isClassD_of_ae_eq_condExp (hprog : IsStronglyProgressive ℱ M)
+/-- The value of an almost surely right-continuous process at a stopping time bounded by `T` is the
+almost sure limit of its values at countable-range stopping times bounded by `T`. -/
+private theorem BoundedStoppingTime.exists_seq_countable_range_ae_tendsto
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {T : ι} (τ : BoundedStoppingTime ℱ T) :
+    ∃ ρ : ℕ → BoundedStoppingTime ℱ T, (∀ n, (Set.range (ρ n).val).Countable) ∧
+      ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue M (ρ n).val ω) atTop
+        (𝓝 (stoppedValue M τ.val ω)) := by
+  obtain ⟨ρ, hρ, hfin, -, hle, hρT, hlim⟩ :=
+    τ.property.1.exists_seq_antitone_finite_range_tendsto_of_le_const τ.property.2
+  exact ⟨fun n ↦ ⟨ρ n, hρ n, hρT n⟩, fun n ↦ (hfin n).countable,
+    ae_tendsto_stoppedValue_of_tendsto_of_le
+      (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (τ.property.2 ω))
+      (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont⟩
+
+variable [IsFiniteMeasure μ] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- A martingale with almost surely right-continuous paths is of class DL: at countable-range
+stopping times bounded by `T` its values are conditional expectations of `M_T`, and its values at
+the other stopping times bounded by `T` are almost sure limits of these. -/
+theorem _root_.MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) : IsClassDL M ℱ μ := by
+  intro T
+  have hui := hM.uniformIntegrable_stoppedValue_of_countable_range
+    (ρ := fun ρ : {ρ : BoundedStoppingTime ℱ T // (Set.range ρ.val).Countable} ↦ ρ.val.val)
+    (fun ρ ↦ ρ.val.property.1) (fun ρ ↦ ρ.property) (fun ρ ↦ ρ.val.property.2) le_rfl
+    ENNReal.one_ne_top (memLp_one_iff_integrable.2 (hM.integrable T))
+  choose ρ hc hlim using fun τ : BoundedStoppingTime ℱ T ↦
+    τ.exists_seq_countable_range_ae_tendsto hcont
+  exact (hui.uniformIntegrable_of_ae_tendsto atTop).comp fun τ : BoundedStoppingTime ℱ T ↦
+    ⟨stoppedValue M τ.val, fun n ↦ ⟨ρ τ n, hc τ n⟩, hlim τ⟩
+
+/-- A process with almost surely right-continuous paths that is, at each time, almost surely the
+conditional expectation `M_t = E[ξ | ℱ_t]` of one integrable variable `ξ` is of class D. The process
+itself need not be adapted. -/
+theorem isClassD_of_ae_eq_condExp
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (fun t ↦ M t ω)) {ξ : Ω → E}
     (hξ : Integrable ξ μ) (hMξ : ∀ t, M t =ᵐ[μ] μ[ξ | ℱ t]) : IsClassD M ℱ μ := by
-  have hM : Martingale M ℱ μ := by
-    refine ⟨hprog.stronglyAdapted, fun {s t} hst ↦ ?_⟩
-    exact (condExp_congr_ae (hMξ t)).trans
-      ((condExp_condExp_of_le (ℱ.mono hst) (ℱ.le t)).trans (hMξ s).symm)
-  refine ((memLp_one_iff_integrable.2 hξ).uniformIntegrable_condExp le_rfl ENNReal.one_ne_top
-    (fun τ ↦ τ.property.1.measurableSpace_le)).ae_eq fun τ ↦ ?_
-  obtain ⟨T, hT⟩ := τ.property.2
-  refine (condExp_condExp_of_le (τ.property.1.measurableSpace_le_of_le_const hT)
-      (ℱ.le T)).symm.trans ?_
-  exact (condExp_congr_ae (hMξ T)).symm.trans
-    (hM.stoppedValue_ae_eq_condExp_of_le_const_of_ae_isRightContinuous hprog hcont τ.property.1
-        hT).symm
+  have hui : UniformIntegrable (fun ρ : {ρ : FiniteHorizonStoppingTime ℱ //
+      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ := by
+    refine ((memLp_one_iff_integrable.2 hξ).uniformIntegrable_condExp le_rfl ENNReal.one_ne_top
+      (fun ρ ↦ ρ.val.property.1.measurableSpace_le)).ae_eq fun ρ ↦ ?_
+    obtain ⟨T, hT⟩ := ρ.val.property.2
+    -- At a countable-range time, `M` takes the value of the martingale `t ↦ E[ξ | ℱ_t]`.
+    exact ((stoppedValue_ae_eq_of_countable_range hMξ ρ.property).trans
+      (((martingale_condExp ξ ℱ μ).stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
+        ρ.val.property.1 hT ρ.property).trans
+      (condExp_condExp_of_le (ρ.val.property.1.measurableSpace_le_of_le_const hT)
+        (ℱ.le T)))).symm
+  have hlim (τ : FiniteHorizonStoppingTime ℱ) : ∃ ρ : ℕ → {ρ : FiniteHorizonStoppingTime ℱ //
+      (Set.range ρ.val).Countable}, ∀ᵐ ω ∂μ, Tendsto (fun n ↦ stoppedValue M (ρ n).val.val ω) atTop
+        (𝓝 (stoppedValue M τ.val ω)) := by
+    obtain ⟨T, hT⟩ := τ.property.2
+    obtain ⟨ρ, hc, hlim⟩ := BoundedStoppingTime.exists_seq_countable_range_ae_tendsto hcont
+      ⟨τ.val, τ.property.1, hT⟩
+    exact ⟨fun n ↦ ⟨(ρ n).toFiniteHorizonStoppingTime, hc n⟩, hlim⟩
+  exact (hui.uniformIntegrable_of_ae_tendsto atTop).comp fun τ : FiniteHorizonStoppingTime ℱ ↦
+    ⟨stoppedValue M τ.val, hlim τ⟩
 
 end TauCeti

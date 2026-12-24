@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Adjunction.Unique
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Basic
 public import TauCeti.Algebra.Homology.InternalHomComplex.Adjunction
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 
 /-!
 # The derived tensor–internal Hom adjunction
@@ -55,6 +55,8 @@ separating family is used (`TauCeti.quasiIso_internalHomComplexPrecomp`).
 
 ## Main results
 
+* `TauCeti.isLeftAdjoint_derivedTensor_obj`: the functor `L ⊗^L -` is a left adjoint, without the
+  separating family.
 * `TauCeti.exists_derivedTensorInternalHomAdj_eq`: `TauCeti.derivedTensorInternalHomAdj` is
   `TauCeti.derivedTensorInternalHomAdjOfQuasiIso` for some K-flat model.
 * `TauCeti.derivedInternalHomSingleUnitIso_hom_app` and
@@ -147,7 +149,20 @@ lemma derivedTensorInternalHomAdjOfIsKFlat_homEquiv (P : CochainComplex C ℤ) [
     Functor.FullyFaithful.map_preimage]
   simp [Adjunction.homEquiv_unit]
 
+/-- For every left derived bifunctor `T` of the tensor product of complexes and every `L` in `D(C)`,
+the functor `K ↦ T(L, K)` is a left adjoint. Unlike `derivedTensorInternalHomAdj`, this needs no
+separating family. -/
+lemma isLeftAdjoint_obj_of_isLeftDerivedFunctor₂_tensor (L : DerivedCategory C) :
+    (T.obj L).IsLeftAdjoint := by
+  obtain ⟨P, _, ⟨e⟩⟩ := L.exists_isKFlat_Q_obj_iso
+  exact ((derivedTensorInternalHomAdjOfIsKFlat T α P).ofNatIsoLeft (T.mapIso e)).isLeftAdjoint
+
 end KFlatModel
+
+/-- The derived tensor product `K ↦ L ⊗^L K` with a fixed left factor is a left adjoint. -/
+instance isLeftAdjoint_derivedTensor_obj (L : DerivedCategory C) :
+    ((derivedTensor C).obj L).IsLeftAdjoint :=
+  isLeftAdjoint_obj_of_isLeftDerivedFunctor₂_tensor _ (derivedTensorCounit C) L
 
 section Separating
 

@@ -27,6 +27,8 @@ metric space, the one from which Bridgeland builds the topology on stability con
 * `TauCeti.Slicing.edist_eq_iSup`: Bridgeland's Lemma 6.1. The same supremum, taken over all
   objects of `C`.
 * `TauCeti.Slicing.instEMetricSpace`: the extended metric space of slicings.
+* `TauCeti.Slicing.lipschitzWith_phiPlus`, `TauCeti.Slicing.lipschitzWith_phiMinus`: at every
+  object, the extreme phases are `1`-Lipschitz functions of the slicing.
 * `TauCeti.Slicing.interval_le_interval_of_edist_le`: within distance `ε`, an interval subcategory
   of `t` lies in the interval subcategory of `s` widened by `ε`.
 * `TauCeti.Slicing.lipschitzWith_shift`, `TauCeti.Slicing.edist_shift_cancel_right`:
@@ -207,6 +209,14 @@ noncomputable instance instEMetricSpace : EMetricSpace (Slicing C) where
     have hst := forall_P_le_interval_Icc_symm t s hts
     simp only [NNReal.coe_zero, sub_zero, add_zero, Icc_self, interval_singleton] at hts hst
     exact Slicing.ext (funext fun φ ↦ le_antisymm (hst φ) (hts φ))
+
+/-- At every object `E`, `s ↦ φ⁺_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiPlus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiPlus E :=
+  .of_edist_le fun s t ↦ s.edist_phiPlus_le_edist t
+
+/-- At every object `E`, `s ↦ φ⁻_s(E)` is `1`-Lipschitz for the distance between slicings. -/
+theorem lipschitzWith_phiMinus (E : C) : LipschitzWith 1 fun s : Slicing C ↦ s.phiMinus E :=
+  .of_edist_le fun s t ↦ s.edist_phiMinus_le_edist t
 
 /-- At a nonzero object, the extreme phases for `s.shift a` and for `s.shift b` are `edist a b`
 apart. -/

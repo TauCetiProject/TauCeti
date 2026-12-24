@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 
+import Mathlib.AlgebraicGeometry.Sites.Fpqc
+
 /-!
 # Factorization of scheme morphisms after flat base change
 
@@ -15,15 +17,33 @@ A morphism out of the source of an effective epimorphism of schemes descends uni
 if it factors through the new base after a flat surjective base change. The base-changed
 factorization gives the compatibility for effective descent because flat surjections
 are epimorphisms.
+
+The base change of a surjective, flat, quasi-compact morphism is an effective epimorphism
+(`AlgebraicGeometry.Scheme.effectiveEpi_of_isPullback_of_flat`), by Mathlib's fpqc
+effective-epimorphism instance in `Mathlib.AlgebraicGeometry.Sites.Fpqc`.
 -/
 
 public section
 
 open CategoryTheory Limits
 
-namespace AlgebraicGeometry.Scheme.Hom
-
 universe u
+
+namespace AlgebraicGeometry.Scheme
+
+/-- The base change `π : P ⟶ X` of a surjective, flat, quasi-compact morphism `q : U ⟶ M` is an
+effective epimorphism. -/
+theorem effectiveEpi_of_isPullback_of_flat {U M X P : Scheme.{u}} {q : U ⟶ M} {f : X ⟶ M}
+    {π : P ⟶ X} {s : P ⟶ U} [Flat q] [Surjective q] [QuasiCompact q]
+    (hP : IsPullback π s f q) : EffectiveEpi π := by
+  have : Flat π := MorphismProperty.of_isPullback hP.flip ‹_›
+  have : Surjective π := MorphismProperty.of_isPullback hP.flip ‹_›
+  have : QuasiCompact π := MorphismProperty.of_isPullback hP.flip ‹_›
+  infer_instance
+
+end AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 /-- A morphism factors uniquely through an effective epimorphism if its pullback along a
 flat surjection factors through the new base. -/
