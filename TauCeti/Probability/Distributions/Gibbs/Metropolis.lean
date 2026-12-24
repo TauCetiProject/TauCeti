@@ -157,19 +157,10 @@ proposal of any state `y`. -/
 theorem mul_one_sub_exp_neg_le_metropolisMatrix_apply_self {q : S → S → ℝ} (U : S → ℝ) {β : ℝ}
     {x : S} (hq₀ : ∀ y, 0 ≤ q x y) (hq₁ : ∑ y, q x y ≤ 1) (hβ : 0 ≤ β) (y : S) :
     q x y * (1 - exp (-(β * (U y - U x)))) ≤ metropolisMatrix q U β x x := by
-  rcases eq_or_ne y x with rfl | hy
-  · simpa using metropolisMatrix_nonneg U hq₀ hq₁ hβ y
-  have hterm := single_le_sum (f := fun w ↦ q x w * (1 - exp (-(β * max (U w - U x) 0))))
-    (fun w _ ↦ mul_nonneg (hq₀ w) (sub_nonneg.mpr (exp_neg_mul_max_le_one hβ _)))
-    (mem_erase.mpr ⟨hy, mem_univ y⟩)
-  have hmax : q x y * (1 - exp (-(β * (U y - U x)))) ≤
-      q x y * (1 - exp (-(β * max (U y - U x) 0))) := by
-    gcongr
-    exacts [hq₀ y, le_max_left _ _]
-  have hrow := add_sum_erase univ (q x) (mem_univ x)
-  rw [metropolisMatrix_apply_self]
-  simp only [mul_sub, mul_one, sum_sub_distrib] at hterm hmax ⊢
-  linarith [hq₀ x]
+  refine le_trans ?_ <| mul_one_sub_le_acceptRejectMatrix_apply_self hq₀ hq₁ (exp_pos _).le
+    (fun _ ↦ exp_neg_mul_max_le_one hβ _) y
+  gcongr
+  exacts [hq₀ y, le_max_left _ _]
 
 /-- For a step `x ≠ y` with `q x y ≥ 0`, `0 ≤ β` and an energy increase `U y - U x ≤ L` with
 `0 ≤ L`, the Metropolis transition probability from `x` to `y` is at least

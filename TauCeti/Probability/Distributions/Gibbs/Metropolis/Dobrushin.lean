@@ -13,10 +13,11 @@ import TauCeti.Probability.Kernel.Composition.ListProd
 /-!
 # The Dobrushin coefficient of a block of Metropolis kernels
 
-Let `q` be a symmetric proposal on a finite set `S`, `U` an energy, and `z`, `y₀` two states with
-`U z ≤ U y₀`. Let `a ≥ 0` bound the positive entries of `q` from below, let `L` bound the
-increase `U y - U x` of the energy along a proposal (`q x y > 0`), and let the eccentricity of `z`
-in the proposal graph `SimpleGraph.fromRel fun x y ↦ 0 < q x y` be at most `r`. For inverse
+Let `q` be a proposal on a finite set `S` with symmetric support (`q y x > 0` whenever
+`q x y > 0`), for instance a symmetric one, `U` an energy, and `z`, `y₀` two states with
+`U z ≤ U y₀`. Let `a ≥ 0` bound the positive off-diagonal entries of `q` from below, let `L` bound
+the increase `U y - U x` of the energy along a proposal (`q x y > 0`), and let the eccentricity of
+`z` in the proposal graph `SimpleGraph.fromRel fun x y ↦ 0 < q x y` be at most `r`. For inverse
 temperatures `0 ≤ β_lo ≤ β_1, …, β_r ≤ β_hi`, every entry in column `z` of the product of the
 Metropolis kernels `TauCeti.metropolis q U β_i` is at least `m ^ r * exp (-(β_hi * (r * L)))`,
 where `m = min a (q z y₀ * (1 - exp (-(β_lo * (U y₀ - U z)))))`
@@ -66,17 +67,18 @@ theorem isMarkovKernel_list_prod_metropolis {q : S → S → ℝ} (U : S → ℝ
     exact Kernel.mem_markovSubmonoid.mpr (isMarkovKernel_metropolis U hq₀ hq₁ (hβs β hβ))
 
 /-- **The column of a block of Metropolis kernels at a centre**
-(Mitra–Romeo–Sangiovanni-Vincentelli, (5.1)–(5.8)). Let `q` be a nonnegative symmetric proposal
-with rows summing to at most `1`, `a ≥ 0` a lower bound for its positive entries, `L` a bound
-for the increase of `U` along a proposal, and `z`, `y₀` states with `U z ≤ U y₀`. If the
-eccentricity of `z` in the proposal graph is at most the length `r` of a list `βs` of inverse
-temperatures in `[β_lo, β_hi]` with `0 ≤ β_lo`, then the product of the Metropolis kernels at these
-temperatures moves every state to `z` with probability at least
+(Mitra–Romeo–Sangiovanni-Vincentelli, (5.1)–(5.8)). Let `q` be a nonnegative proposal with
+symmetric support and rows summing to at most `1`, `a ≥ 0` a lower bound for its positive
+off-diagonal entries, `L` a bound for the increase of `U` along a proposal, and `z`, `y₀` states
+with `U z ≤ U y₀`. If the eccentricity of `z` in the proposal graph is at most the length `r` of a
+list `βs` of inverse temperatures in `[β_lo, β_hi]` with `0 ≤ β_lo`, then the product of the
+Metropolis kernels at these temperatures moves every state to `z` with probability at least
 `m ^ r * exp (-(β_hi * (r * L)))`, where
 `m = min a (q z y₀ * (1 - exp (-(β_lo * (U y₀ - U z)))))`. -/
 theorem le_list_prod_metropolis_real_singleton {q : S → S → ℝ} {U : S → ℝ} {z y₀ : S}
     {a L βlo βhi : ℝ} {βs : List ℝ} (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
-    (hqs : ∀ x y, q x y = q y x) (ha₀ : 0 ≤ a) (ha : ∀ x y, 0 < q x y → a ≤ q x y)
+    (hqs : ∀ x y, 0 < q x y → 0 < q y x) (ha₀ : 0 ≤ a)
+    (ha : ∀ x y, x ≠ y → 0 < q x y → a ≤ q x y)
     (hU : U z ≤ U y₀) (hL : ∀ x y, 0 < q x y → U y - U x ≤ L)
     (hr : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).eccent z ≤ βs.length) (hβlo : 0 ≤ βlo)
     (hβs : ∀ β ∈ βs, βlo ≤ β ∧ β ≤ βhi) (x : S) :
@@ -89,7 +91,7 @@ theorem le_list_prod_metropolis_real_singleton {q : S → S → ℝ} {U : S → 
     sub_nonneg.mpr <| exp_le_one_iff.mpr <| neg_nonpos.mpr (mul_nonneg hβlo (sub_nonneg.mpr hU))
   have hc₀ : 0 ≤ c := mul_nonneg hm₀ (exp_pos _).le
   have hβ₀ {β : ℝ} (hβ : β ∈ βs) : 0 ≤ β := hβlo.trans (hβs β hβ).1
-  have hL₀ {x y : S} (h : 0 < q x y) : 0 ≤ L := by linarith [hL x y h, hL y x (hqs x y ▸ h)]
+  have hL₀ {x y : S} (h : 0 < q x y) : 0 ≤ L := by linarith [hL x y h, hL y x (hqs x y h)]
   -- The one-step bounds, at the level of measures.
   have hmeas {β : ℝ} {x y : S} (h : c ≤ metropolisMatrix q U β x y) :
       ENNReal.ofReal c ≤ metropolis q U β x {y} := by
@@ -114,12 +116,12 @@ theorem le_list_prod_metropolis_real_singleton {q : S → S → ℝ} {U : S → 
       (SimpleGraph.fromRel fun x y ↦ 0 < q x y).Adj x y → ENNReal.ofReal c ≤ κ x {y} := by
     simp only [List.mem_map, forall_exists_index, and_imp]
     rintro _ β hβ rfl x y ⟨hxy, hpos⟩
-    have hpos : 0 < q x y := hpos.elim id fun h ↦ hqs x y ▸ h
+    have hpos : 0 < q x y := hpos.elim id (hqs y x)
     refine hmeas ?_
     have hexp : exp (-(βhi * L)) ≤ exp (-(β * L)) :=
       exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right (hβs β hβ).2 (hL₀ hpos)))
     calc c ≤ q x y * exp (-(β * L)) :=
-          mul_le_mul ((min_le_left _ _).trans (ha x y hpos)) hexp (exp_pos _).le hpos.le
+          mul_le_mul ((min_le_left _ _).trans (ha x y hxy hpos)) hexp (exp_pos _).le hpos.le
       _ ≤ metropolisMatrix q U β x y :=
           mul_exp_neg_le_metropolisMatrix hxy hpos.le (hβ₀ hβ) (hL₀ hpos) (hL x y hpos)
   have hx : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).edist x z ≤
@@ -142,7 +144,8 @@ Metropolis kernels at the inverse temperatures `βs` is at most
 `m = min a (q z y₀ * (1 - exp (-(β_lo * (U y₀ - U z)))))`. -/
 theorem dobrushinCoeff_list_prod_metropolis_le {q : S → S → ℝ} {U : S → ℝ} {z y₀ : S}
     {a L βlo βhi : ℝ} {βs : List ℝ} (hq₀ : ∀ x y, 0 ≤ q x y) (hq₁ : ∀ x, ∑ y, q x y ≤ 1)
-    (hqs : ∀ x y, q x y = q y x) (ha₀ : 0 ≤ a) (ha : ∀ x y, 0 < q x y → a ≤ q x y)
+    (hqs : ∀ x y, 0 < q x y → 0 < q y x) (ha₀ : 0 ≤ a)
+    (ha : ∀ x y, x ≠ y → 0 < q x y → a ≤ q x y)
     (hU : U z ≤ U y₀) (hL : ∀ x y, 0 < q x y → U y - U x ≤ L)
     (hr : (SimpleGraph.fromRel fun x y ↦ 0 < q x y).eccent z ≤ βs.length) (hβlo : 0 ≤ βlo)
     (hβs : ∀ β ∈ βs, βlo ≤ β ∧ β ≤ βhi) :
