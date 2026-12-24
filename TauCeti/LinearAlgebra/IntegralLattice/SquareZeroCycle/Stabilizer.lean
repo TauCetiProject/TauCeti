@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Restriction
+import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isometry
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
 /-!
@@ -133,37 +134,33 @@ def mkRotation (g : Isometry L L) (k : ZMod n)
     (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
     (C.mkRotation g k hk).val = g := (rfl)
 
-@[simp] theorem toAdd_rotationHom_mkRotation (g : Isometry L L) (k : ZMod n)
+@[simp] theorem rotationHom_mkRotation (g : Isometry L L) (k : ZMod n)
     (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
-    (C.rotationHom (C.mkRotation g k hk)).toAdd = k := by
-  rw [(C.rotationHom_eq_ofAdd_iff _ k).mpr hk, toAdd_ofAdd]
+    C.rotationHom (C.mkRotation g k hk) = .ofAdd k :=
+  (C.rotationHom_eq_ofAdd_iff _ k).mpr hk
+
+/-- A rotation preserves the component span and hence its orthogonal complement. -/
+theorem rotationStabilizer_le_latticeIsometryStabilizer :
+    C.rotationStabilizer ≤ Submodule.latticeIsometryStabilizer C.cycleOrthogonal := by
+  intro g hg
+  rw [Submodule.mem_latticeIsometryStabilizer_iff, C.cycleOrthogonal_def, g.map_orthogonal,
+    C.spanSubmodule_def, Submodule.map_span, ← Set.range_comp]
+  obtain ⟨k, hk⟩ := (C.mem_rotationStabilizer_iff _).mp hg
+  have he : g.carrierEquiv.toLinearMap ∘ C.comp = C.comp ∘ Equiv.addRight k := funext hk
+  rw [he, (Equiv.addRight k).surjective.range_comp]
 
 /-- An isometry rotating the components preserves their orthogonal complement. -/
 theorem carrierEquiv_mem_cycleOrthogonal (g : C.rotationStabilizer) {x : L}
-    (hx : x ∈ C.cycleOrthogonal) : g.val.carrierEquiv x ∈ C.cycleOrthogonal := by
-  rw [C.mem_cycleOrthogonal_iff] at hx ⊢
-  intro i
-  have hi := C.carrierEquiv_comp_eq_comp_add_rotationHom g (i - (C.rotationHom g).toAdd)
-  rw [sub_add_cancel] at hi
-  rw [← hi, Isometry.carrierEquiv_map_integralForm, hx]
-
-theorem rotationStabilizer_le_submoduleStabilizer :
-    C.rotationStabilizer ≤ Isometry.submoduleStabilizer C.cycleOrthogonal := by
-  intro g hg
-  rw [Isometry.mem_submoduleStabilizer_iff]
-  apply le_antisymm
-  · rintro _ ⟨x, hx, rfl⟩
-    exact C.carrierEquiv_mem_cycleOrthogonal ⟨g, hg⟩ hx
-  · intro x hx
-    exact ⟨_, C.carrierEquiv_mem_cycleOrthogonal (⟨g, hg⟩ : C.rotationStabilizer)⁻¹ hx, by
-      simp [Isometry.carrierEquiv_inv]⟩
+    (hx : x ∈ C.cycleOrthogonal) : g.val.carrierEquiv x ∈ C.cycleOrthogonal :=
+  ((Submodule.mem_latticeIsometryStabilizer_iff _ _).mp
+    (C.rotationStabilizer_le_latticeIsometryStabilizer g.property)).le (Submodule.mem_map_of_mem hx)
 
 /-- Restriction of a cycle-preserving isometry to the orthogonal complement of the components. -/
 noncomputable def cycleOrthogonalRestrictHom :
     C.rotationStabilizer →* Isometry (L.restrict C.cycleOrthogonal)
       (L.restrict C.cycleOrthogonal) :=
-  (Isometry.restrictHom C.cycleOrthogonal).comp
-    (Subgroup.inclusion C.rotationStabilizer_le_submoduleStabilizer)
+  (Submodule.latticeIsometryRestrictHom C.cycleOrthogonal).comp
+    (Subgroup.inclusion C.rotationStabilizer_le_latticeIsometryStabilizer)
 
 /-- On the integral carrier the action is the restriction of the ambient isometry. -/
 @[simp]
@@ -171,14 +168,15 @@ theorem cycleOrthogonalRestrictHom_apply (g : C.rotationStabilizer) (x : C.cycle
     (C.cycleOrthogonalRestrictHom g).carrierEquiv (L.restrictCarrierEquiv C.cycleOrthogonal x) =
       L.restrictCarrierEquiv C.cycleOrthogonal
         ⟨g.val.carrierEquiv x, C.carrierEquiv_mem_cycleOrthogonal g x.property⟩ := by
-  simp only [cycleOrthogonalRestrictHom, MonoidHom.comp_apply, Isometry.restrictHom_apply,
+  simp only [cycleOrthogonalRestrictHom, MonoidHom.comp_apply,
+    Submodule.latticeIsometryRestrictHom_apply,
     Subgroup.coe_inclusion]
 
 /-- The kernel consists of the isometries fixing the orthogonal complement pointwise. -/
 theorem mem_ker_cycleOrthogonalRestrictHom_iff (g : C.rotationStabilizer) :
     g ∈ C.cycleOrthogonalRestrictHom.ker ↔ ∀ x ∈ C.cycleOrthogonal, g.val.carrierEquiv x = x := by
   rw [MonoidHom.mem_ker, cycleOrthogonalRestrictHom, MonoidHom.comp_apply,
-    ← MonoidHom.mem_ker, Isometry.mem_ker_restrictHom_iff, Subgroup.coe_inclusion]
+    ← MonoidHom.mem_ker, Submodule.mem_ker_latticeIsometryRestrictHom_iff, Subgroup.coe_inclusion]
 
 variable [L.IsNondegenerate]
 

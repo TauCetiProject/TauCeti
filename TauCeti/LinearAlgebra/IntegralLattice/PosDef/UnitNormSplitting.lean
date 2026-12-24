@@ -10,6 +10,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Finite
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.RepresentationNumber
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
+public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Restriction
+import all TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
 /-!
 # Splitting off the vectors of norm one
@@ -108,28 +110,27 @@ theorem two_le_finrank_unitNormSubmodule {x y : L} (hx : L.integralForm x x = 1)
 rational span. -/
 noncomputable def unitNormComplement :
     IntegralLattice (ℚ ⊗[ℤ] L.integralForm.orthogonal L.unitNormSubmodule) :=
-  ofIntegralForm (L.integralForm.restrict (L.integralForm.orthogonal L.unitNormSubmodule))
-    (L.isSymm_integralForm.restrict _)
+  L.restrict (L.integralForm.orthogonal L.unitNormSubmodule)
 
 /-- The canonical identification of the orthogonal complement of the unit-norm sublattice with
 the carrier of `unitNormComplement`. -/
 noncomputable def unitNormComplementEquiv :
     L.integralForm.orthogonal L.unitNormSubmodule ≃ₗ[ℤ] L.unitNormComplement :=
-  ofIntegralForm.carrierEquiv _ _
+  L.restrictCarrierEquiv _
 
 /-- The identification `unitNormComplementEquiv` sends `x` to the pure tensor `1 ⊗ x`. -/
 @[simp]
 theorem coe_unitNormComplementEquiv_apply (x : L.integralForm.orthogonal L.unitNormSubmodule) :
     (L.unitNormComplementEquiv x : ℚ ⊗[ℤ] L.integralForm.orthogonal L.unitNormSubmodule) =
       1 ⊗ₜ[ℤ] x :=
-  ofIntegralForm.coe_carrierEquiv_apply _ _ x
+  L.coe_restrictCarrierEquiv_apply _ x
 
 /-- The identification `unitNormComplementEquiv` preserves the integral forms. -/
 @[simp]
 theorem integralForm_unitNormComplementEquiv (x y : L.integralForm.orthogonal L.unitNormSubmodule) :
     L.unitNormComplement.integralForm (L.unitNormComplementEquiv x)
       (L.unitNormComplementEquiv y) = L.integralForm x y :=
-  ofIntegralForm.integralForm_carrierEquiv _ _ x y
+  L.integralForm_restrictCarrierEquiv _ x y
 
 /-- **The complement of the unit-norm sublattice has no vector of norm one.** -/
 @[simp]
@@ -461,12 +462,7 @@ theorem map_orthogonal_unitNormSubmodule (e : Isometry L M) :
 /-- **Isometric lattices have isometric complements of their unit-norm sublattices.** -/
 noncomputable def unitNormComplement (e : Isometry L M) :
     Isometry L.unitNormComplement M.unitNormComplement :=
-  ofCarrierEquiv (L.unitNormComplementEquiv.symm ≪≫ₗ
-      e.carrierEquiv.ofSubmodules _ _ e.map_orthogonal_unitNormSubmodule ≪≫ₗ
-      M.unitNormComplementEquiv) fun x y ↦ by
-    obtain ⟨x, rfl⟩ := L.unitNormComplementEquiv.surjective x
-    obtain ⟨y, rfl⟩ := L.unitNormComplementEquiv.surjective y
-    simp [LinearEquiv.ofSubmodules_apply]
+  e.restrictOfMapEq _ _ e.map_orthogonal_unitNormSubmodule
 
 /-- The isometry `Isometry.unitNormComplement` acts on the orthogonal complement of the unit-norm
 sublattice as the carrier equivalence of the original isometry. -/
@@ -476,7 +472,9 @@ theorem coe_unitNormComplementEquiv_symm_unitNormComplement_apply (e : Isometry 
     (M.unitNormComplementEquiv.symm
         (e.unitNormComplement.carrierEquiv (L.unitNormComplementEquiv t)) : M) =
       e.carrierEquiv t := by
-  simp [unitNormComplement, LinearEquiv.ofSubmodules_apply]
+  have h := e.restrictOfMapEq_apply _ _ e.map_orthogonal_unitNormSubmodule t
+  -- The restricted carriers are definitionally the two unit-norm complements.
+  erw [unitNormComplement, h, LinearEquiv.symm_apply_apply]
 
 end Isometry
 

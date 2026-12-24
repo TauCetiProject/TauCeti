@@ -345,21 +345,14 @@ theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
     C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
   apply le_antisymm
   · rintro x ⟨hx, hx'⟩
-    have hxP := C.cycleOrthogonal_le_nullOrthogonal hx
-    rw [C.nullOrthogonal_def] at hxP
-    let w := L.isotropicQuotientMap C.nullClass ⟨x, hxP⟩
-    have hw : w ∈ C.isotropicQuotientOrthogonal := by
-      rw [C.isotropicQuotientOrthogonal_eq_map]
-      exact ⟨⟨x, hxP⟩, hx, rfl⟩
     rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule] at hx'
-    have hw' : w ∈ C.isotropicQuotientSaturation := by
-      rw [C.isotropicQuotientSaturation_eq_map]
-      exact ⟨⟨x, hxP⟩, hx', rfl⟩
-    rw [C.isotropicQuotientSaturation_eq_orthogonal_isotropicQuotientOrthogonal] at hw'
-    apply (L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass ⟨x, hxP⟩).mp
-    exact disjoint_def.mp (disjoint_orthogonal_of_restrict_isNondegenerate
-      (L.isotropicQuotient C.nullClass)
-      C.isotropicQuotientOrthogonal) w hw hw'
+    refine C.ker_toSaturatedCycleQuotient.le (show (⟨x, hx'⟩ : C.saturationSubmodule) ∈
+      LinearMap.ker C.toSaturatedCycleQuotient from ?_)
+    rw [LinearMap.mem_ker, toSaturatedCycleQuotient,
+      restrictRadicalQuotientMap_eq_zero_iff_forall]
+    intro y
+    have hy := C.orthogonal_cycleOrthogonal_eq_saturationSubmodule.ge y.property
+    exact LinearMap.BilinForm.mem_orthogonal_iff.mp hy x hx
   · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
     rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
     exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
