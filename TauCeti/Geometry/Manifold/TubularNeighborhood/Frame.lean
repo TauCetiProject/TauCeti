@@ -192,17 +192,7 @@ theorem injective_mfderiv_tube_frame (f : SmoothEmbedding 𝓘(ℝ, F) I ∞ S X
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   intro Ψ hΨ hfib
-  -- An injective derivative is not the junk value `0` unless `W` is trivial, where `φ` is
-  -- constant; either way `φ` is differentiable at `0`.
-  have hφd : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, F) φ 0 := by
-    rcases subsingleton_or_nontrivial W with hW | hW
-    · have hc : (φ : W → S) = fun _ ↦ φ 0 := funext fun w ↦ congrArg φ (Subsingleton.elim w 0)
-      rw [hc]
-      exact mdifferentiableAt_const
-    by_contra h
-    rw [mfderiv_zero_of_not_mdifferentiableAt h] at hφ
-    obtain ⟨a, b, hab⟩ := exists_pair_ne W
-    exact hab (hφ rfl)
+  have hφd : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, F) φ 0 := mdifferentiableAt_of_mfderiv_injective hφ
   obtain ⟨r, hr, hd₁, hd₂, hsum⟩ := f.exists_mfderiv_tube_frame hdim φ hφd σ Ψ hΨ hfib
   set τ := (f.tube hdim).comp ⟨_, hΨ⟩
   refine (injective_iff_map_eq_zero _).2 fun (v : W × P) hv₀ ↦ ?_
