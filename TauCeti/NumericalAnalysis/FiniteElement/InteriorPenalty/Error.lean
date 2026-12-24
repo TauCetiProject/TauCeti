@@ -9,6 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.InteriorPenalty.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
+import TauCeti.NumericalAnalysis.Galerkin.Strang
 
 /-!
 # Energy error of the symmetric interior penalty method
@@ -50,9 +52,7 @@ jump, including zero boundary trace. -/
 def sipgErrorSq (g : 𝔼 → 𝔼) (v : Fin M.numCells → 𝒫) : ℝ :=
   (∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
     (g x l - polynomialEvalₗ (Fin d) (pderiv l (v i)) x) ^ 2) +
-    ∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam⁻¹ *
-      ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-        polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1]
+    M.jumpSq v
 
 /-- The facet part of the augmented error, comparing outward normal fluxes `φ` to the
 averages of the discrete normal derivatives with weight equal to the facet diameter. -/
@@ -77,7 +77,8 @@ theorem sipgErrorSq_def (g : 𝔼 → 𝔼) (v : Fin M.numCells → 𝒫) :
         (g x l - polynomialEvalₗ (Fin d) (pderiv l (v i)) x) ^ 2) +
       ∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam⁻¹ *
         ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-          polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1] := (rfl)
+          polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1] := by
+  rw [sipgErrorSq, jumpSq_def]
 
 theorem sipgFluxErrorSq_def (φ : Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ)
     (v : Fin M.numCells → 𝒫) :
@@ -97,15 +98,13 @@ theorem sipgAction_def (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1) 
 @[simp]
 theorem sipgErrorSq_zero_left (v : Fin M.numCells → 𝒫) :
     M.sipgErrorSq 0 v = M.sipgNormSq v := by
-  simp [sipgErrorSq, sipgNormSq_def]
+  simp [sipgErrorSq, sipgNormSq_eq_gradSq_add_jumpSq, gradSq_def]
 
 theorem sipgErrorSq_nonneg (g : 𝔼 → 𝔼) (v : Fin M.numCells → 𝒫) :
     0 ≤ M.sipgErrorSq g v := by
   rw [sipgErrorSq]
   exact add_nonneg (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦
-    Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (Finset.sum_nonneg fun i _ ↦
-      Finset.sum_nonneg fun a _ ↦ mul_nonneg (mul_nonneg (M.faceWeight_pos i a).le
-        (inv_nonneg.mpr (Affine.Simplex.cellDiam_nonneg _))) (integral_nonneg fun _ ↦ sq_nonneg _))
+    Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (M.jumpSq_nonneg v)
 
 theorem sipgFluxErrorSq_nonneg (φ : Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ)
     (v : Fin M.numCells → 𝒫) : 0 ≤ M.sipgFluxErrorSq φ v :=
@@ -115,6 +114,45 @@ theorem sipgFluxErrorSq_nonneg (φ : Fin M.numCells → Fin (d + 1) → 𝔼 →
 
 variable {g : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
   {φ : Fin M.numCells → Fin (d + 1) → EuclideanSpace ℝ (Fin d) → ℝ}
+
+/-- The energy error depends only on the volume-a.e. class of the gradient on each cell. -/
+theorem sipgErrorSq_congr_ae {g' : 𝔼 → 𝔼}
+    (hg : ∀ i, g =ᵐ[volume.restrict (M.cell i).closedInterior] g') (v : Fin M.numCells → 𝒫) :
+    M.sipgErrorSq g v = M.sipgErrorSq g' v := by
+  rw [sipgErrorSq, sipgErrorSq]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
+  filter_upwards [hg i] with x hx
+  rw [hx]
+
+/-- Changing a normal flux on a Hausdorff-null subset of each facet preserves the flux error. -/
+theorem sipgFluxErrorSq_congr_ae {φ' : Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ}
+    (hφ : ∀ i a, φ i a =ᵐ[μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior] φ' i a)
+    (v : Fin M.numCells → 𝒫) :
+    M.sipgFluxErrorSq φ v = M.sipgFluxErrorSq φ' v := by
+  rw [sipgFluxErrorSq, sipgFluxErrorSq]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [hφ i a] with x hx
+  rw [hx]
+
+/-- The action is independent of the representatives of the cell gradients and facet fluxes. -/
+theorem sipgAction_congr_ae {g' : 𝔼 → 𝔼} {φ' : Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ}
+    (hg : ∀ i, g =ᵐ[volume.restrict (M.cell i).closedInterior] g')
+    (hφ : ∀ i a, φ i a =ᵐ[μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior] φ' i a)
+    (z : Fin M.numCells → 𝒫) :
+    M.sipgAction g φ z = M.sipgAction g' φ' z := by
+  rw [sipgAction, sipgAction]
+  congr 1
+  · refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
+    filter_upwards [hg i] with x hx
+    rw [hx]
+  · refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+    congr 1
+    refine integral_congr_ae ?_
+    filter_upwards [hφ i a] with x hx
+    rw [hx]
 
 /-- The action is homogeneous in the test polynomial. -/
 theorem sipgAction_smul (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ)
@@ -128,13 +166,6 @@ theorem sipgAction_zero (g : 𝔼 → 𝔼) (φ : Fin M.numCells → Fin (d + 1)
     M.sipgAction g φ 0 = 0 := by
   simpa only [zero_smul, zero_mul] using M.sipgAction_smul g φ 0 0
 
-private theorem integrableOn_flux_mul (i : Fin M.numCells) (a : Fin (d + 1)) {f : 𝔼 → ℝ}
-    (hf : IntegrableOn f ((M.cell i).faceOpposite a).closedInterior μHE[d - 1]) (p : 𝒫) :
-    IntegrableOn (fun x ↦ f x * polynomialEvalₗ (Fin d) p x)
-      ((M.cell i).faceOpposite a).closedInterior μHE[d - 1] :=
-  hf.mul_continuousOn (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-    ((M.cell i).faceOpposite a).isCompact_closedInterior
-
 /-- Integrable gradient components and normal fluxes give additivity in the test polynomial. -/
 theorem sipgAction_add
     (hg : ∀ i l, IntegrableOn (fun x ↦ g x l) (M.cell i).closedInterior)
@@ -146,14 +177,12 @@ theorem sipgAction_add
   · rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hI (p : 𝒫) := integrable_finsetSum Finset.univ fun l _ ↦
-      (hg i l).mul_continuousOn
-        ((pderiv l p).contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn
-        (M.cell i).isCompact_closedInterior
+      Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hg i l) (pderiv l p)
     simp only [Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib,
       integral_add (hI _) (hI _)]
   · simp only [← Finset.sum_add_distrib, ← mul_add]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    have hI := M.integrableOn_flux_mul i a (hφ i a)
+    have hI := Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hφ i a)
     rw [jumpPoly_add, map_add, ← integral_add (hI _) (hI _)]
     simp only [Pi.add_apply, mul_add]
 
@@ -178,7 +207,7 @@ theorem sipgErrorSq_le_add
     (hg : ∀ i l, MemLp (fun x ↦ g x l) 2 (volume.restrict (M.cell i).closedInterior))
     (u v : Fin M.numCells → 𝒫) :
     M.sipgErrorSq g u ≤ 2 * M.sipgErrorSq g v + 2 * M.sipgNormSq (u - v) := by
-  rw [sipgErrorSq, sipgErrorSq, sipgNormSq_def, mul_add, mul_add, add_add_add_comm]
+  rw [sipgErrorSq_def, sipgErrorSq_def, sipgNormSq_def, mul_add, mul_add, add_add_add_comm]
   apply add_le_add
   · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun i _ ↦ ?_
@@ -305,33 +334,12 @@ theorem mul_sipgAction_sub_sipgForm_le (hd : 2 ≤ d) {k : ℕ} {c : ℝ}
         (hφ i a) (hA v i a) (hA z i a) (memLp_jump (M := M) v i a) (memLp_jump (M := M) z i a)
   simp only [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_sub_distrib,
     Finset.sum_neg_distrib] at hcell hface
-  rw [sipgAction, sipgForm_def, sipgErrorSq, sipgFluxErrorSq, sipgNormSq_def]
-  exact combine_bounds hcell hface (htr.sum_avgNormalDeriv_sq_le hz) (by positivity)
-    (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-    (Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun a _ ↦ mul_nonneg
-      (mul_nonneg (M.faceWeight_pos i a).le (inv_nonneg.mpr (Affine.Simplex.cellDiam_nonneg _)))
-      (integral_nonneg fun _ ↦ sq_nonneg _))
-
--- Choose the test scaling so the three quadratic test contributions (volume and facets,
--- the discrete trace, and the consistency residual) use half the coercivity bound.
-private theorem discrete_error_bound {α β N A B L E R : ℝ} (hα : 0 < α) (hβ : 0 ≤ β)
-    (hN : 0 ≤ N) (hstab : α * N ≤ A - B) (hres : A - L ≤ R * √N)
-    (hcont : ∀ t : ℝ, 2 * t * (L - B) ≤ E + t ^ 2 * (2 + β) * N) :
-    N ≤ (3 + β) / α ^ 2 * (E + R ^ 2) := by
-  let t := α / (3 + β)
-  have ht : 0 < t := by unfold t; positivity
-  have hscale : t * (3 + β) = α := div_mul_cancel₀ _ (by positivity)
-  have hR : 2 * t * (A - L) ≤ R ^ 2 + t ^ 2 * N := by
-    have hsq := two_mul_le_add_sq R (t * √N)
-    rw [mul_pow, Real.sq_sqrt hN] at hsq
-    linarith only [hsq, mul_le_mul_of_nonneg_left hres ht.le]
-  have h : t * α * N ≤ E + R ^ 2 := by
-    linarith only [hR, hcont t, mul_le_mul_of_nonneg_left hstab ht.le,
-      congrArg (fun x ↦ t * x * N) hscale]
-  calc N = (3 + β) / α ^ 2 * (t * α * N) := by
-        unfold t
-        field_simp
-    _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
+  rw [sipgAction, sipgForm_def, sipgErrorSq_def, sipgFluxErrorSq, sipgNormSq_def]
+  refine combine_bounds hcell hface (htr.sum_avgNormalDeriv_sq_le hz) (by positivity) ?_ ?_
+  · rw [← gradSq_def]
+    exact M.gradSq_nonneg z
+  · rw [← jumpSq_def]
+    exact M.jumpSq_nonneg z
 
 /-- **Strang estimate for the symmetric interior penalty method.** Suppose `R` bounds the
 residual of the discrete equations against the action of a volume gradient `g` and normal
@@ -362,8 +370,10 @@ theorem sipgErrorSq_le (hd : 2 ≤ d) {k : ℕ} {c η R : ℝ}
       M.sipgForm η u (u - v) - M.sipgForm η v (u - v) := by
     rw [eq_sub_iff_add_eq, ← sipgForm_add_left, sub_add_cancel]
   rw [hsub] at hstab
-  have h := discrete_error_bound hα hβ (M.sipgNormSq_nonneg _) hstab (hres _ he)
+  have h := discrete_error_sq_le_strang (C := 2 + β) hα (by positivity)
+    (M.sipgNormSq_nonneg _) hstab (hres _ he)
     (fun t ↦ mul_sipgAction_sub_sipgForm_le hd htr hg hφ η t v he)
+  norm_num only [← add_assoc 1 2 β] at h
   exact (sipgErrorSq_le_add hg u v).trans (by gcongr)
 
 /-- Assembly of the consistency term. If the normal fluxes on each shared facet are opposite
@@ -396,7 +406,7 @@ theorem sipgAction_eq_sum
   | some q =>
     obtain ⟨j, b⟩ := q
     have hij := M.neighbor_eq_some_of_neighborFacet_eq_some hn
-    have hI := M.integrableOn_flux_mul i a (hφ i a)
+    have hI := Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hφ i a)
     have hT : T (j, b) = -(∫ x in ((M.cell i).faceOpposite a).closedInterior,
         φ i a x * polynomialEvalₗ (Fin d) (z j) x ∂μHE[d - 1]) := by
       simp only [T, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn]

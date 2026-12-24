@@ -230,14 +230,20 @@ def sipgForm (η₀ : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
           polynomialEvalₗ (Fin d) (M.jumpPoly u i a) x *
             polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x) ∂μHE[d - 1]
 
+/-- Squared broken gradient seminorm, integrated over the cells. -/
+def gradSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
+  ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l, polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2
+
+/-- Squared jump seminorm, weighted by inverse facet diameter and counting each facet once. -/
+def jumpSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
+  ∑ i, ∑ a, M.faceWeight i a * (((M.cell i).faceOpposite a).cellDiam)⁻¹ *
+    ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+      polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1]
+
 /-- The square `∑_K ‖∇v‖²_K + ∑_F h_F⁻¹ ‖[v]‖²_F` of the discrete energy norm of a broken
 polynomial, with the facets weighted as in `TauCeti.SimplicialMesh.sipgForm`. -/
 def sipgNormSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
-  (∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
-      polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2) +
-    ∑ i, ∑ a, M.faceWeight i a * (((M.cell i).faceOpposite a).cellDiam)⁻¹ *
-      ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-        polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1]
+  M.gradSq v + M.jumpSq v
 
 /-- The discrete trace inequality for gradients of polynomials of degree at most `k` on every
 facet of every cell of the mesh, with constant `c`: `h_F ‖∇q · n‖²_F ≤ c² ‖∇q‖²_K`. -/
@@ -260,6 +266,22 @@ theorem sipgForm_def (η₀ : ℝ) (u v : Fin M.numCells → MvPolynomial (Fin d
             polynomialEvalₗ (Fin d) (M.jumpPoly u i a) x *
               polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x) ∂μHE[d - 1] :=
   (rfl)
+
+omit [NeZero d] in
+theorem gradSq_def (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.gradSq v =
+      ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
+        polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 := (rfl)
+
+theorem jumpSq_def (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.jumpSq v =
+      ∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam⁻¹ *
+        ∫ x in ((M.cell i).faceOpposite a).closedInterior,
+          polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1] := (rfl)
+
+/-- The discrete energy splits into the broken gradient and the weighted jump terms. -/
+theorem sipgNormSq_eq_gradSq_add_jumpSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
+    M.sipgNormSq v = M.gradSq v + M.jumpSq v := (rfl)
 
 /-- The square of the discrete energy norm, unfolded. -/
 theorem sipgNormSq_def (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
@@ -357,14 +379,20 @@ theorem sipgForm_smul_right (η₀ r : ℝ) (u v : Fin M.numCells → MvPolynomi
     M.sipgForm η₀ u (r • v) = r * M.sipgForm η₀ u v := by
   rw [sipgForm_comm, sipgForm_smul_left, sipgForm_comm]
 
+omit [NeZero d] in
+theorem gradSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : 0 ≤ M.gradSq v :=
+  Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
+theorem jumpSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : 0 ≤ M.jumpSq v :=
+  Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun a _ ↦
+    mul_nonneg (mul_nonneg (M.faceWeight_pos i a).le
+      (inv_nonneg.mpr (Affine.Simplex.cellDiam_nonneg _))) (integral_nonneg fun _ ↦ sq_nonneg _)
+
 /-- The square of the discrete energy norm is nonnegative. -/
 theorem sipgNormSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
     0 ≤ M.sipgNormSq v := by
-  refine add_nonneg (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun x ↦
-    Finset.sum_nonneg fun l _ ↦ sq_nonneg _) (Finset.sum_nonneg fun i _ ↦
-      Finset.sum_nonneg fun a _ ↦ mul_nonneg (mul_nonneg (M.faceWeight_pos i a).le
-        (inv_nonneg.2 (Affine.Simplex.cellDiam_nonneg _)))
-        (integral_nonneg fun x ↦ sq_nonneg _))
+  rw [sipgNormSq_eq_gradSq_add_jumpSq]
+  exact add_nonneg (M.gradSq_nonneg v) (M.jumpSq_nonneg v)
 
 /-! ### Coercivity -/
 
@@ -458,36 +486,17 @@ private theorem faceWeight_mul_integral_avgNormalDeriv_sq_le
     rw [hT, gradTraceTerm]
     nlinarith [mul_le_mul_of_nonneg_left hle hh]
 
--- The three parts `∑_K ‖∇v‖²_K`, `∑_F h_F⁻¹ ‖[v]‖²_F` and `∑_F h_F ‖{∇v·n}‖²_F` of the
--- coercivity argument, with the facets weighted as in the form.
-private def gradSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
-  ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l, polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2
-
-private def jumpSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
-  ∑ i, ∑ a, M.faceWeight i a * (((M.cell i).faceOpposite a).cellDiam)⁻¹ *
-    ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-      polynomialEvalₗ (Fin d) (M.jumpPoly v i a) x ^ 2 ∂μHE[d - 1]
-
 private def avgSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) : ℝ :=
   ∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam *
     ∫ x in ((M.cell i).faceOpposite a).closedInterior, M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1]
 
-private theorem sipgNormSq_eq_gradSq_add_jumpSq (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
-    M.sipgNormSq v = gradSq v + jumpSq v := by
-  rw [sipgNormSq, gradSq, jumpSq]
-
-omit [NeZero d] in
-private theorem gradSq_nonneg (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
-    0 ≤ gradSq (M := M) v :=
-  Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-
 -- Young's inequality on each facet bounds the consistency terms.
 private theorem le_sipgForm_self (hd : 2 ≤ d) (η₀ : ℝ) {ε : ℝ} (hε : 0 < ε)
     (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
-    gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * jumpSq v ≤ M.sipgForm η₀ v v := by
+    M.gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * M.jumpSq v ≤ M.sipgForm η₀ v v := by
   have : NeZero (d - 1) := ⟨by omega⟩
-  calc gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * jumpSq v =
-      gradSq v + ∑ i, ∑ a,
+  calc M.gradSq v - ε * avgSq v + (η₀ - ε⁻¹) * M.jumpSq v =
+      M.gradSq v + ∑ i, ∑ a,
         (-ε * (M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam *
           ∫ x in ((M.cell i).faceOpposite a).closedInterior,
             M.avgNormalDeriv v i a x ^ 2 ∂μHE[d - 1]) +
@@ -537,7 +546,7 @@ theorem HasGradTrace.sum_avgNormalDeriv_sq_le {k : ℕ} {c : ℝ} (htr : M.HasGr
     _ ≤ ∑ i, ∑ _a : Fin (d + 1), c ^ 2 * ∫ x in (M.cell i).closedInterior, ∑ l,
         polynomialEvalₗ (Fin d) (pderiv l (v i)) x ^ 2 :=
         Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ htrace i a
-    _ = (d + 1) * c ^ 2 * gradSq v := by
+    _ = (d + 1) * c ^ 2 * M.gradSq v := by
         simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, gradSq,
           Finset.mul_sum]
         push_cast
@@ -581,13 +590,13 @@ theorem sipgForm_coercive (hd : 2 ≤ d) {k : ℕ} {c η₀ : ℝ} (htr : M.HasG
     (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * M.sipgNormSq v ≤ M.sipgForm η₀ v v := by
   have hβ : 0 ≤ ((d : ℝ) + 1) * c ^ 2 := by positivity
   have hη0 : 0 < η₀ := hβ.trans_lt hη
-  have hX : avgSq v ≤ (d + 1) * c ^ 2 * gradSq v := by
+  have hX : avgSq v ≤ (d + 1) * c ^ 2 * M.gradSq v := by
     rw [avgSq, gradSq]
     exact htr.sum_avgNormalDeriv_sq_le hv
   calc (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * M.sipgNormSq v =
-        (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * (gradSq v + jumpSq v) := by
+        (η₀ - (d + 1) * c ^ 2) / (1 + η₀) * (M.gradSq v + M.jumpSq v) := by
         rw [sipgNormSq_eq_gradSq_add_jumpSq]
-    _ ≤ _ := coercivity_const_le hβ hη (gradSq_nonneg v) hX
+    _ ≤ _ := coercivity_const_le hβ hη (M.gradSq_nonneg v) hX
     _ ≤ M.sipgForm η₀ v v := le_sipgForm_self hd η₀ (by positivity) v
 
 end Coercivity
