@@ -186,9 +186,8 @@ theorem map_proj_centralScalar_self [IsCMField K₀] {w : HeightOneSpectrum (�
     (hu : (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀)) (π : (w.adicCompletion E)ˣ) :
     Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
       (centralScalar E K₀ n w π) = 1 :=
-  map_proj_centralScalar_of_under_ne (by
-    rwa [(HeightOneSpectrum.under_eq_iff_liesOver (v := (w.under (𝓞 K₀)).conjPlace)).2
-      inferInstance]) π
+  map_proj_centralScalar_of_under_ne
+    (by rwa [HeightOneSpectrum.under_conjPlace_eq_conjPlace_under]) π
 
 /-- **`c_w` is a unitary similitude** for an imaginary quadratic field `K₀ ⊆ E`. -/
 theorem centralScalar_mem_unitarySimilitudes [IsCMField K₀]

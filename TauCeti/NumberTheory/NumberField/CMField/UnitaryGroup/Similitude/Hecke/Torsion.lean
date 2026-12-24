@@ -13,6 +13,7 @@ import TauCeti.NumberTheory.NumberField.CMField.QuadraticNorm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.CentralScalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Multiplier
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.MulVec
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # The Hecke elements at a split place on the classes of `(𝔸_f/Ô)ⁿ`
@@ -108,12 +109,9 @@ theorem map_proj_inv_heckeElement_of_ne [IsCMField K₀] (hw : w.conjPlace ≠ w
     (γ : GL ι (w.adicCompletion E)) :
     GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
       (heckeElement K₀ hw π j γ)⁻¹ = 1 := by
-  have hconj (v : HeightOneSpectrum (𝓞 E)) :
-      v.conjPlace.under (𝓞 K₀) = (v.under (𝓞 K₀)).conjPlace :=
-    under_eq_iff_liesOver.2 inferInstance
   have h₁ : u.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
-    hu' (by rw [← h, hconj, conjPlace_conjPlace])
-  have h₂ : u ≠ w.conjPlace := fun h ↦ hu' (by rw [h, hconj])
+    hu' (by rw [← h, under_conjPlace_eq_conjPlace_under, conjPlace_conjPlace])
+  have h₂ : u ≠ w.conjPlace := fun h ↦ hu' (by rw [h, under_conjPlace_eq_conjPlace_under])
   rw [inv_heckeElement, map_mul, map_pow, map_proj_centralScalar_of_under_ne h₁, one_pow, mul_one,
     ← proj_eq_map, proj_ofSplitPlace_of_ne hw hu h₂]
 
@@ -170,14 +168,14 @@ private theorem valued_mul_le_one_of_forall_mulVec_le
     (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ) {y : ι → w.adicCompletion E}
     (hy : ∀ i, Valued.v (((γ : Matrix ι ι _) *ᵥ y) i) ≤ 1) (i : ι) :
     Valued.v ((π : w.adicCompletion E) * y i) ≤ 1 := by
-  have hB : B.map (algebraMap _ (w.adicCompletion E)) =
-      (π : w.adicCompletion E) • (↑γ⁻¹ : Matrix ι ι _) := by
-    have h := Matrix.map_mul_eq_smul_one (algebraMap _ (w.adicCompletion E)) hAB
-    rw [hγ, hπ] at h
-    rw [← Units.inv_mul_cancel_left γ (B.map _), h, Matrix.mul_smul, Matrix.mul_one]
+  have hϖ₀ : ϖ ∈ nonZeroDivisors (w.adicCompletionIntegers E) :=
+    mem_nonZeroDivisors_of_ne_zero fun h ↦ π.ne_zero (by rw [← hπ, h, map_zero])
+  have hBA := Matrix.map_mul_eq_smul_one (algebraMap _ (w.adicCompletion E))
+    ((Matrix.mul_eq_smul_one_comm hϖ₀).1 hAB)
+  rw [hγ, hπ] at hBA
   have h₁ : (π : w.adicCompletion E) • y =
       B.map (algebraMap _ (w.adicCompletion E)) *ᵥ ((γ : Matrix ι ι _) *ᵥ y) := by
-    rw [hB, mulVec_mulVec, Matrix.smul_mul, Units.inv_mul, smul_mulVec, one_mulVec]
+    rw [mulVec_mulVec, hBA, smul_mulVec, one_mulVec]
   have h := congrFun h₁ i
   rw [Pi.smul_apply, smul_eq_mul] at h
   rw [h, ← HeightOneSpectrum.mem_adicCompletionIntegers]
@@ -246,13 +244,11 @@ theorem pow_smul_conj_pow_smul_eq_zero {M : Type*} [AddCommGroup M] [Module (�
       algebraMap (𝓞 K₀) (𝓞 E) (ringOfIntegersComplexConj K₀ x) := by
     rw [← map_mul, ← RingOfIntegers.intCast_norm_eq_mul_complexConj, map_intCast]
   -- the norm lies in `w ∩ ℤ = l ℤ`
-  obtain ⟨m, hm⟩ : (l : ℤ) ∣ Algebra.norm ℤ x := by
-    by_contra h
-    have hcop : IsCoprime (l : ℤ) (Algebra.norm ℤ x) :=
-      (Nat.prime_iff_prime_int.1 hl).coprime_iff_not_dvd.2 h
-    refine w.isPrime.notMem_of_isCoprime_of_mem (hcop.map (Int.castRingHom (𝓞 E))) (by simpa) ?_
-    rw [eq_intCast, hnorm]
-    exact w.asIdeal.mul_mem_right _ hx
+  have : w.asIdeal.LiesOver (Ideal.span {(l : ℤ)}) :=
+    (Ideal.liesOver_span_iff w.isPrime.ne_top (Nat.prime_iff_prime_int.1 hl)).2 (by simpa using hlw)
+  obtain ⟨m, hm⟩ : (l : ℤ) ∣ Algebra.norm ℤ x :=
+    (Ideal.algebraMap_mem_iff_dvd_of_liesOver w.asIdeal _).1
+      (by rw [eq_intCast, hnorm]; exact w.asIdeal.mul_mem_right _ hx)
   rw [← mul_smul, ← mul_pow, ← hnorm, hm, Int.cast_mul, mul_pow, mul_comm, mul_smul,
     Int.cast_natCast, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, hs, smul_zero]
 

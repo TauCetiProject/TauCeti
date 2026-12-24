@@ -26,19 +26,15 @@ components of `M` and `z` at the finite places.
   vanish to classes that vanish.
 * `IsDedekindDomain.FiniteAdeleRing.mk_comp_mulVec_eq_self`: `[M z] = [z]` when at every place `M`
   is trivial or `z` is integral.
-* `IsDedekindDomain.FiniteAdeleRing.forall_mk_comp_mulVec_eq_iff`: matrices `M`, `M'` with
-  `[M z] = [M' z]` for all `z` are equal.
 
 ## Attribution
 
 Adapted from `New.Variety.smul_torsionClass_eq_zero_iff` and
 `New.Variety.torsionClass_inv_mulVec_eq_of_mem_levelTorsion` in
-`src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean`, and
-`New.Variety.eq_of_forall_torsionClass_mulVec_eq` in
-`src/Lib/Shimura/IntegralModel/BallImmersion.lean`, of the Riemann Hypothesis project of the Lean
-community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
-`bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean). Stated here over
-any Dedekind domain.
+`src/Lib/Shimura/CongruenceRelation/HeckeNeighbours.lean` of the Riemann Hypothesis project of the
+Lean community (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit
+`bc0e48a9c6`), which descends from grh-lean (https://github.com/lsernau/grh-lean). Stated here
+over any Dedekind domain.
 -/
 
 public section
@@ -107,22 +103,5 @@ theorem mk_comp_mulVec_eq_self [DecidableEq n] {M : Matrix n n (FiniteAdeleRing 
     exact zero_mem _
   · exact sub_mem (sum_mem fun j _ ↦ mul_mem
       (by simpa using mem_integralAdeles.1 (hM i j) u) (h j)) (h i)
-
-/-- **A matrix over the finite adeles is determined by its action on classes**: matrices `M` and
-`M'` are equal exactly when `M z` and `M' z` have the same class in `(𝔸_f/Ô)ᵐ` for every
-`z ∈ 𝔸_fⁿ`. -/
-theorem forall_mk_comp_mulVec_eq_iff {M M' : Matrix m n (FiniteAdeleRing R K)} :
-    (∀ z : n → FiniteAdeleRing R K,
-      Submodule.Quotient.mk (p := Subalgebra.toSubmodule (integralAdeles R K)) ∘ (M *ᵥ z) =
-        Submodule.Quotient.mk ∘ (M' *ᵥ z)) ↔ M = M' := by
-  classical
-  refine ⟨fun h ↦ Matrix.ext fun i j ↦ sub_eq_zero.1 <|
-    eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_, fun h _ ↦ by rw [h]⟩
-  -- evaluate at the vector with `j`-th coordinate `x` and the other coordinates `0`
-  have h₁ := congrFun (h (Pi.single j (algebraMap K (FiniteAdeleRing R K) x))) i
-  rw [Function.comp_apply, Function.comp_apply, Submodule.Quotient.eq,
-    Subalgebra.mem_toSubmodule] at h₁
-  rw [mul_comm, sub_mul]
-  simpa only [mulVec_single, Pi.smul_apply, col_apply, op_smul_eq_mul] using h₁
 
 end IsDedekindDomain.FiniteAdeleRing
