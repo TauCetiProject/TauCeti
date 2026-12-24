@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.LinearEquiv.Basic
 public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # Invariants of the dual representation
@@ -67,6 +68,9 @@ the tensor product of the duals is the dual of the tensor product, through
   pointwise, then `ρ.dual g` moves every linear form by a multiple of `ℓ`; by
   `Representation.forall_sub_dual_apply_mem_span_singleton_iff`, this characterizes the elements
   fixing `ker ℓ` pointwise.
+* `Representation.finrank_intertwiningMap_dual_linHom`: if the `k`-module `Hom_k(V, W)` is
+  reflexive, for instance finitely generated and projective, the intertwiners `ρ → σ` have the same
+  rank as the intertwiners from the dual of `Hom_k(ρ, σ)` to the trivial representation on `k`.
 * `Representation.dual_comp`: restricting along a group homomorphism commutes with taking duals.
 * `Representation.dual_apply_eq_one_iff`: over a field, `g` acts trivially on the dual exactly
   when it acts trivially on the space, so `Representation.dual_injective_iff`: the dual is
@@ -383,6 +387,18 @@ end Representation
 /-! ### Intertwiners in both directions -/
 
 namespace Representation
+
+/-- If the `k`-module `Hom_k(V, W)` is reflexive (for instance, finitely generated and projective),
+then the intertwining maps from `ρ` to `σ` and those from the dual of `Hom_k(ρ, σ)` to the trivial
+representation on `k` have the same rank: both spaces are the invariants of `Hom_k(ρ, σ)`. -/
+theorem finrank_intertwiningMap_dual_linHom {k G V W : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+    [Module.IsReflexive k (V →ₗ[k] W)] (ρ : Representation k G V) (σ : Representation k G W) :
+    Module.finrank k (IntertwiningMap (linHom ρ σ).dual (trivial k G k)) =
+      Module.finrank k (IntertwiningMap ρ σ) := by
+  rw [← (invariantsEquivIntertwiningMap _ _).finrank_eq,
+    ← (invariantsEquivIntertwiningMap ρ σ).finrank_eq, linHom_trivial_eq_dual,
+    ← (dualDualEquiv (linHom ρ σ)).invariantsLinearEquiv.finrank_eq]
 
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] [FiniteDimensional k V] [FiniteDimensional k W]

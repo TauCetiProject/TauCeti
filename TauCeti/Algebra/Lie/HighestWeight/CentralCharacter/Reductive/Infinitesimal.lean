@@ -10,14 +10,17 @@ public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Reductive.Point
 /-!
 # Infinitesimal weights for reductive Lie algebras
 
-Use the ordinary Weyl group action for infinitesimal parameters. The
-Verma weight is the infinitesimal weight minus the Weyl vector on the
-derived Lie algebra. The central functional is unchanged.
+A module `M` has infinitesimal weight `(ζ, μ)` for a base `b` when the centre of its universal
+enveloping algebra acts through the character with Verma parameter `(ζ, μ - ρ)`. Here `ρ` is the
+Weyl vector on the derived Lie algebra. This shift turns dot orbits into ordinary Weyl orbits.
 
-For AutomorphicFormsOnReductiveGroups §§2.2 and 5.1 one must test the
-shifted parameter for L-algebraicity. In particular this convention
-does not identify the infinitesimal weight of the trivial module with
-the zero highest weight.
+For L-algebraicity the lattice test uses `(ζ, μ)` itself. For C-algebraicity it uses
+`(ζ, μ - ρ)`. For example, the trivial module has infinitesimal weight `(0, ρ)`.
+
+* `TauCeti.HasInfinitesimalWeight.smul` gives Weyl invariance.
+* `TauCeti.HasInfinitesimalWeight.iff_exists_smul_eq` describes all infinitesimal weights of
+  a nonzero module over an algebraically closed field once one weight is known.
+* `TauCeti.exists_hasInfinitesimalWeight_iff` gives existence from an infinitesimal character.
 -/
 
 public section
@@ -33,69 +36,90 @@ variable {k L : Type*} [Field k] [CharZero k] [LieRing L] [LieAlgebra k L]
   (b : (IsKilling.rootSystem H).Base)
   (M : Type*) [AddCommGroup M] [Module k M] [LieRingModule L M] [LieModule k L M]
 
-/-- The ordinary infinitesimal weight of a module for a reductive Lie algebra.
-The central part is `ζ` and the semisimple part is `μ`. -/
-@[expose]
+/-- The centre of `U(L)` acts on `M` through the character with Verma parameter
+`(ζ, μ - ρ)`. Thus a Verma weight `λ` on the derived Lie algebra corresponds to `μ = λ + ρ`. -/
 def HasInfinitesimalWeight (ζ : Module.Dual k (center k L)) (μ : Module.Dual k H) : Prop :=
   HasInfinitesimalCharacter k L M
     (reductiveCentralCharacter b ζ (μ - weylVector (IsKilling.rootSystem H) b))
+
+theorem hasInfinitesimalWeight_iff (ζ : Module.Dual k (center k L)) (μ : Module.Dual k H) :
+    HasInfinitesimalWeight b M ζ μ ↔ HasInfinitesimalCharacter k L M
+      (reductiveCentralCharacter b ζ (μ - weylVector (IsKilling.rootSystem H) b)) :=
+  Iff.rfl
+
+/-- Shifting a Verma weight by the Weyl vector gives the ordinary infinitesimal weight. -/
+theorem hasInfinitesimalWeight_add_weylVector_iff (ζ : Module.Dual k (center k L))
+    (lam : Module.Dual k H) :
+    HasInfinitesimalWeight b M ζ (lam + weylVector (IsKilling.rootSystem H) b) ↔
+      HasInfinitesimalCharacter k L M (reductiveCentralCharacter b ζ lam) := by
+  rw [hasInfinitesimalWeight_iff, add_sub_cancel_right]
 
 variable {b M} {ζ : Module.Dual k (center k L)} {μ : Module.Dual k H}
 
 namespace HasInfinitesimalWeight
 
-/-- Every representative of the Weyl orbit works. -/
+/-- If `M` has infinitesimal weight `(ζ, μ)`, it has infinitesimal weight `(ζ, w • μ)` for every
+element `w` of the Weyl group acting by the ordinary action. -/
 theorem smul (h : HasInfinitesimalWeight b M ζ μ)
     (w : (IsKilling.rootSystem H).weylGroup) :
     HasInfinitesimalWeight b M ζ (w • μ) := by
   let ρ := weylVector (IsKilling.rootSystem H) b
   have hshift : w • μ - ρ = dotAction (IsKilling.rootSystem H) b w (μ - ρ) := by
     rw [eq_comm, dotAction_eq_iff, sub_add_cancel, sub_add_cancel]
-  have hw : reductiveCentralCharacter b ζ (w • μ - ρ) =
-      reductiveCentralCharacter b ζ (μ - ρ) := by
-    apply (AlgHom.cancel_right (f := (reductiveCenterEquiv k L).symm.toAlgHom)
-      (reductiveCenterEquiv k L).symm.surjective).mp
-    apply Algebra.TensorProduct.ext'
-    intro a c
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hshift,
-      reductiveCentralCharacter_reductiveCenterEquiv_symm_tmul, vermaCentralCharacter_dotAction]
-  rwa [HasInfinitesimalWeight, hw]
+  rw [hasInfinitesimalWeight_iff, hshift, reductiveCentralCharacter_dotAction]
+  exact (hasInfinitesimalWeight_iff b M ζ μ).mp h
+
+@[simp]
+theorem smul_iff (w : (IsKilling.rootSystem H).weylGroup) :
+    HasInfinitesimalWeight b M ζ (w • μ) ↔ HasInfinitesimalWeight b M ζ μ :=
+  ⟨fun h ↦ by simpa only [inv_smul_smul] using h.smul w⁻¹, fun h ↦ h.smul w⟩
+
+/-- Over an algebraically closed field, all infinitesimal weights of a nonzero module
+have the same central part and form one ordinary Weyl orbit. -/
+theorem iff_exists_smul_eq [IsAlgClosed k] [Nontrivial M] (h : HasInfinitesimalWeight b M ζ μ)
+    {ζ' : Module.Dual k (center k L)} {μ' : Module.Dual k H} :
+    HasInfinitesimalWeight b M ζ' μ' ↔
+      ζ = ζ' ∧ ∃ w : (IsKilling.rootSystem H).weylGroup, w • μ = μ' := by
+  rw [hasInfinitesimalWeight_iff] at h ⊢
+  rw [h.reductiveCentralCharacter_iff]
+  simp only [dotAction_eq_iff, sub_add_cancel]
+
+end HasInfinitesimalWeight
 
 variable {N : Type*} [AddCommGroup N] [Module k N] [LieRingModule L N] [LieModule k L N]
 
 /-- The infinitesimal weight does not depend on the realization of the module. -/
-theorem congr (e : M ≃ₗ⁅k,L⁆ N) :
+theorem _root_.LieModuleEquiv.hasInfinitesimalWeight_iff (e : M ≃ₗ⁅k,L⁆ N) :
     HasInfinitesimalWeight b M ζ μ ↔ HasInfinitesimalWeight b N ζ μ := by
-  unfold HasInfinitesimalWeight
+  simp only [TauCeti.hasInfinitesimalWeight_iff]
   exact ⟨fun h ↦ h.of_surjective e.toLieModuleHom e.surjective,
     fun h ↦ h.of_injective e.toLieModuleHom e.injective⟩
 
-end HasInfinitesimalWeight
-
 variable (b M) in
-/-- Over an algebraically closed field the existence of an infinitesimal weight
-is equivalent to the existence of an algebra character acting by scalars. -/
+/-- Over an algebraically closed field a module has an infinitesimal weight if and only if
+it has an infinitesimal character. -/
 theorem exists_hasInfinitesimalWeight_iff [IsAlgClosed k] :
     (∃ ζ μ, HasInfinitesimalWeight b M ζ μ) ↔
       ∃ χ, HasInfinitesimalCharacter k L M χ := by
   constructor
   · rintro ⟨ζ, μ, h⟩
-    exact ⟨_, h⟩
+    exact ⟨_, (hasInfinitesimalWeight_iff b M ζ μ).mp h⟩
   · rintro ⟨χ, h⟩
     obtain ⟨ζ, lam, hlam⟩ := h.exists_reductiveCentralCharacter b
-    exact ⟨ζ, lam + weylVector (IsKilling.rootSystem H) b, by
-      simpa only [HasInfinitesimalWeight, add_sub_cancel_right] using hlam⟩
+    exact ⟨ζ, _, (hasInfinitesimalWeight_add_weylVector_iff b M ζ lam).mpr hlam⟩
+
+namespace UniversalEnvelopingAlgebra.HasInfinitesimalCharacter
 
 variable (b) in
-/-- For a nonzero module with infinitesimal character, the ordinary weights
-form a single nonempty Weyl orbit, with the central functional fixed. -/
-theorem UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.exists_weight_orbit
+/-- Over an algebraically closed field the infinitesimal weights of a nonzero module with
+infinitesimal character form a single nonempty Weyl orbit, with the central functional fixed. -/
+theorem exists_forall_hasInfinitesimalWeight_iff
     [IsAlgClosed k] [Nontrivial M] {χ} (h : HasInfinitesimalCharacter k L M χ) :
     ∃ ζ μ, ∀ ζ' μ', HasInfinitesimalWeight b M ζ' μ' ↔
       ζ = ζ' ∧ ∃ w : (IsKilling.rootSystem H).weylGroup, w • μ = μ' := by
-  obtain ⟨ζ, lam, hlam⟩ := h.exists_reductiveCentralCharacter b
-  refine ⟨ζ, lam + weylVector (IsKilling.rootSystem H) b, fun ζ' μ' ↦ ?_⟩
-  rw [HasInfinitesimalWeight, hlam.reductiveCentralCharacter_iff]
-  simp only [dotAction_eq_iff, sub_add_cancel]
+  obtain ⟨ζ, μ, hμ⟩ := (exists_hasInfinitesimalWeight_iff b M).mpr ⟨χ, h⟩
+  exact ⟨ζ, μ, fun _ _ ↦ hμ.iff_exists_smul_eq⟩
+
+end UniversalEnvelopingAlgebra.HasInfinitesimalCharacter
 
 end TauCeti
