@@ -73,7 +73,6 @@ theorem conjugate_diagonalTorusDefiningIdeal_eq_self_iff
     (diagonalTorusDefiningIdeal r k).conjugate g = diagonalTorusDefiningIdeal r k ↔
       Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := k) (A := k) (r + 1) g) ∈
         monomialGL k (r + 1) := by
-  have := isReduced_quotient_diagonalTorusDefiningIdeal r k
   -- Over an algebraic closure the determinant-one diagonal matrices separate coordinates.
   have hsep : Matrix.SpecialLinearGroup.DiagonalTorusSeparatesCoordinates (AlgebraicClosure k)
       (r + 1) := by

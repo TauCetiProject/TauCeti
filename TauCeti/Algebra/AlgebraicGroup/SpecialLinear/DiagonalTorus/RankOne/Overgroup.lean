@@ -149,7 +149,6 @@ private theorem le_diagonalTorusDefiningIdeal_iff_geometricPoints
       geometricPoints I = geometricPoints (Borel.definingHopfIdeal k) ∨
       geometricPoints I = geometricPoints ((Borel.definingHopfIdeal k).conjugate (weylPoint k)) ∨
       geometricPoints I = geometricPoints ⊥ := by
-  have := isReduced_quotient_diagonalTorusDefiningIdeal 1 k
   rw [← geometricPoints_le_iff, geometricPoints_diagonalTorus, geometricPoints_normalizer,
     geometricPoints_borel, geometricPoints_conjugate_borel, geometricPoints_bot]
   exact SpecialLinearGroup.diagonalTorus_two_le_iff IsAlgClosed.isSquare
@@ -166,7 +165,6 @@ theorem isReduced_and_le_diagonalTorusDefiningIdeal_one_iff
       I = diagonalTorusDefiningIdeal 1 k ∨ I = (diagonalTorusDefiningIdeal 1 k).normalizer ∨
         I = Borel.definingHopfIdeal k ∨ I = (Borel.definingHopfIdeal k).conjugate (weylPoint k) ∨
         I = ⊥ := by
-  have hT := isReduced_quotient_diagonalTorusDefiningIdeal 1 k
   have hN := isReduced_of_smoothCommHopfAlgProperty
     (smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k)
   have hB : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)

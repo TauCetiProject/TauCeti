@@ -41,7 +41,7 @@ an arbitrary field descends from an algebraic closure.
   this means that the two off-diagonal entries vanish.
 * `TauCeti.SpecialLinear.map_quotientPointsSubgroup_diagonalTorusDefiningIdeal`: over every value
   algebra `A`, the points of the diagonal torus are the diagonal torus of `SL_{r+1}(A)`.
-* `TauCeti.SpecialLinear.isReduced_quotient_diagonalTorusDefiningIdeal`: the diagonal torus is
+* `TauCeti.SpecialLinear.instIsReducedQuotientDiagonalTorusDefiningIdeal`: the diagonal torus is
   reduced over every reduced ring.
 * `TauCeti.SpecialLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over an algebraically
   closed field, no larger reduced commutative closed subgroup contains the diagonal torus.
@@ -127,7 +127,7 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff {A : Type 
     Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff]
 
 /-- The coordinate ring of the diagonal torus of `SL_{r+1}` over a reduced ring is reduced. -/
-theorem isReduced_quotient_diagonalTorusDefiningIdeal [IsReduced R] :
+instance instIsReducedQuotientDiagonalTorusDefiningIdeal [IsReduced R] :
     IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra R (r + 1))
       (diagonalTorusDefiningIdeal r R)) := by
   have := SplitTorus.algebraSmooth_coordinateRing R (ULift.{u} (Fin r))
@@ -197,8 +197,6 @@ theorem eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm
   rw [SlStd.range_weightTorusPoints_eq_diagonalPoints] at hP
   have hpoints : GI = GD :=
     le_antisymm (fun g hg ↦ (hmem g).mpr (hP ▸ Subgroup.mem_map_of_mem φ hg)) hDG
-  let _ : IsReduced (CommHopfAlgCat.quotient H D) :=
-    isReduced_quotient_diagonalTorusDefiningIdeal r k
   exact HopfIdeal.eq_of_quotientPointsSubgroup_eq hpoints
 
 /-- The diagonal torus of `SL_{r+1}` is a maximal torus over an algebraically closed field. -/
