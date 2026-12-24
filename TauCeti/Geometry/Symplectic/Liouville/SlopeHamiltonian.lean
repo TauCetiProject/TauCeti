@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 public import TauCeti.Geometry.Symplectic.Liouville.OrbitAction
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Radial Hamiltonians of a given slope on a Liouville completion
