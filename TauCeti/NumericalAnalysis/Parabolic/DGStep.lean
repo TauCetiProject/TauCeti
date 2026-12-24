@@ -37,12 +37,13 @@ operator is symmetric positive semidefinite, the step length is nonnegative and 
 bound is positive.
 
 A local polynomial that solves the equation pointwise is a DG step
-(`isDGStep_of_forall_dgPolyDeriv_add_eq`), a continuous linear map intertwining the spatial
-operators maps steps to steps (`IsDGStep.map`), a step with integrable load is also a step in the
-completion of the trial space (`IsDGStep.completion`), and a step may be tested with any
-vector-valued polynomial of the same degree bound (`IsDGStep.integral_inner_dgPoly`). On `[0, 1]`
-a local polynomial and its derivative are bounded by the integral norm of the polynomial, with a
-constant that depends only on the degree bound (`exists_norm_dgPoly_le_mul_integral_norm`).
+(`isDGStep_of_forall_dgPolyDeriv_add_eq`), a continuous linear map from a complete trial space
+that intertwines the spatial operators maps steps to steps (`IsDGStep.map`), a step with
+integrable load is also a step in the completion of the trial space (`IsDGStep.completion`), and
+a step may be tested with any vector-valued polynomial of the same degree bound
+(`IsDGStep.integral_inner_dgPoly`). On `[0, 1]` a local polynomial and its derivative are bounded
+by the integral norm of the polynomial, with a constant that depends only on the degree bound
+(`exists_norm_dgPoly_le_mul_integral_norm`).
 
 ## References
 
@@ -482,8 +483,9 @@ theorem IsDGStep.congr_load (hc : IsDGStep A k g U₀ c) {g' : ℝ → S}
   · exact (hg l ψ).congr fun τ hτ ↦ h' l ψ (Set.uIoc_subset_uIcc hτ)
   · rw [heq l ψ, intervalIntegral.integral_congr (h' l ψ)]
 
-/-- A local polynomial that solves `u' + A u = g` on the rescaled time interval, with `g` the
-load of the step, is a DG step from its own initial value. -/
+/-- A local polynomial that solves `u' + k A u = k g` on the rescaled time interval `[0, 1]` is a
+DG step with load `g` from its own initial value, if the degree bound is positive and the tested
+moments of `g` are integrable. -/
 theorem isDGStep_of_forall_dgPolyDeriv_add_eq (hq : 0 < q)
     (hg : ∀ (l : Fin q) (ψ : S), IntervalIntegrable (fun τ ↦ ⟪g τ, ψ⟫_ℝ * τ ^ (l : ℕ)) volume 0 1)
     (h : ∀ τ ∈ Set.Icc (0 : ℝ) 1, dgPolyDeriv c τ + k • A (dgPoly c τ) = k • g τ) :
@@ -494,7 +496,8 @@ theorem isDGStep_of_forall_dgPolyDeriv_add_eq (hq : 0 < q)
   rw [Set.uIcc_of_le zero_le_one] at hτ
   simp only [← real_inner_smul_left, ← inner_add_left, h τ hτ, ← mul_assoc]
 
-/-- A continuous linear map that intertwines the spatial operators maps DG steps to DG steps. -/
+/-- A continuous linear map from a complete trial space that intertwines the spatial operators
+maps DG steps to DG steps. -/
 theorem IsDGStep.map [CompleteSpace S] {S' : Type*} [NormedAddCommGroup S']
     [InnerProductSpace ℝ S'] {A' : S' →L[ℝ] S'} (hc : IsDGStep A k g U₀ c)
     (B : S →L[ℝ] S') (hB : ∀ x, B (A x) = A' (B x)) :
