@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -25,6 +26,8 @@ one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
 coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
 singletons. `Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
+On any measurable space, `Kernel.dobrushinCoeff_le_one_sub_of_le_measureReal_singleton` bounds the
+coefficient by `1 - η` when every row gives mass at least `η` to one common state.
 
 **Doeblin's bound** `Kernel.tvToStationary_le_of_minorization`: on a finite state space, if every
 row of `κ ^ N` dominates `ε π` for an invariant probability measure `π`, then the distance to
@@ -102,6 +105,30 @@ theorem dobrushinCoeff_le_one_sub_sum_iInf [Fintype α] [MeasurableSingletonClas
   · rcases isEmpty_or_nonempty α with h | ⟨⟨x⟩⟩
     · simp
     · exact sub_nonneg.mpr ((Finset.sum_le_sum fun z _ ↦ hmin z x).trans (hsum x))
+
+/-- If every row of `κ` gives mass at least `η` to one common state `z`, and each row has mass at
+most one, then the Dobrushin coefficient of `κ` is at most `1 - η`. The state space is an arbitrary
+measurable space. -/
+theorem dobrushinCoeff_le_one_sub_of_le_measureReal_singleton (κ : Kernel α α)
+    (hκ : ∀ x, κ x Set.univ ≤ 1) {z : α} {η : ℝ} (hη : ∀ x, η ≤ (κ x).real {z}) :
+    κ.dobrushinCoeff ≤ 1 - η := by
+  have (x : α) : IsFiniteMeasure (κ x) := ⟨(hκ x).trans_lt ENNReal.one_lt_top⟩
+  have : Nonempty α := ⟨z⟩
+  rw [dobrushinCoeff_eq_iSup]
+  refine ciSup_le fun ⟨x, y⟩ ↦ ?_
+  -- On each side of a Hahn decomposition only one row exceeds the other, and `z` lies on one side.
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition (κ x) (κ y)
+  have hmass (w : α) : (κ w).real s + (κ w).real sᶜ ≤ 1 := by
+    rw [measureReal_add_measureReal_compl hs.measurableSet]
+    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hκ w)
+  have hz {t : Set α} (ht : z ∈ t) (w : α) : η ≤ (κ w).real t :=
+    (hη w).trans (measureReal_mono (Set.singleton_subset_iff.2 ht))
+  rw [hs.tvDist_eq]
+  by_cases h : z ∈ s
+  · linarith [hmass x, hmass y, hz h x, hz h y,
+      measureReal_nonneg (μ := κ x) (s := sᶜ), measureReal_nonneg (μ := κ y) (s := sᶜ)]
+  · linarith [hmass x, hmass y, hz (Set.mem_compl h) x, hz (Set.mem_compl h) y,
+      measureReal_nonneg (μ := κ x) (s := s), measureReal_nonneg (μ := κ y) (s := s)]
 
 /-- On a finite state space with measurable singletons, the Dobrushin coefficient of the
 product of a list of Markov kernels is at most the product of their coefficients.
