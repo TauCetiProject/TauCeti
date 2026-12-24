@@ -49,6 +49,11 @@ the map `Φ^L` of the source's §2.3, attached to a rank-one local system `L`.
 
 ## Main results
 
+* `TauCeti.NormalizedCubicalChain.twist_map_crossProduct`: the twist by multiplicative weights is
+  compatible with push-forwards of cross products; `TauCeti.NormalizedCubicalChain.twist_mul` is
+  its case for the Pontryagin product.
+* `TauCeti.zeroEquiv_cubicalChainSumTwist_apply_zero`: the twist multiplies the coefficient of a
+  point in a `0`-chain by its weight.
 * `TauCeti.cubicalChainDifferential_cubicalChainSumTwist`: the twist by a path-constant weight is
   a chain map.
 * `TauCeti.cubicalChainSumMap_cubicalChainSumTwist`: the twist is natural in the space.
@@ -169,6 +174,28 @@ theorem twist_boundary (hw : ∀ ⦃x y : G⦄, Joined x y → w x = w y) (n : �
     simp only [LinearMap.comp_apply, boundary_ofCube, twist_ofCube, map_smul, map_sum, map_sub,
       hface, Finset.smul_sum, smul_sub, smul_comm (w (c 0))]
 
+/-- **The twist by multiplicative weights is compatible with the push-forward of cross products**:
+if `w (f (x, y)) = u x * v y`, the twist by `w` of `f_* (a × b)` is the push-forward of the cross
+product of the twists of `a` by `u` and of `b` by `v`, since the origin of a product cube is the
+pair of the origins. -/
+theorem twist_map_crossProduct {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] (f : C(X × Y, Z)) {w : Z → R} {u : X → R} {v : Y → R}
+    (h : ∀ x y, w (f (x, y)) = u x * v y) {p q : ℕ} (a : NormalizedCubicalChain X R p)
+    (b : NormalizedCubicalChain Y R q) :
+    twist w (p + q) (map R f (p + q) (crossProduct X Y R p q a b)) =
+      map R f (p + q) (crossProduct X Y R p q (twist u p a) (twist v q b)) := by
+  have key : (crossProduct X Y R p q).compr₂ (twist w (p + q) ∘ₗ map R f (p + q)) =
+      ((crossProduct X Y R p q).compl₁₂ (twist u p) (twist v q)).compr₂ (map R f (p + q)) :=
+    linearMap_ext fun c ↦ linearMap_ext fun d ↦ by
+      have h0 : f (SingularCube.crossProduct c d 0) = f (c 0, d 0) := by
+        rw [SingularCube.crossProduct_apply]
+        rfl
+      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
+        crossProduct_ofCube, map_ofCube, twist_ofCube, map_smul, LinearMap.smul_apply,
+        ContinuousMap.comp_apply, h0, h, smul_smul]
+      rw [mul_comm (u (c 0))]
+  exact LinearMap.congr_fun (LinearMap.congr_fun key a) b
+
 end NormalizedCubicalChain
 
 /-! ### The twist on the direct sum of chains -/
@@ -197,6 +224,24 @@ theorem cubicalChainSumTwist_lof (w : X → R) {n : ℕ} (c : NormalizedCubicalC
 theorem cubicalChainSumTwist_apply (w : X → R) (a : normalizedCubicalChainAlgebra X R) (n : ℕ) :
     cubicalChainSumTwist w a n = NormalizedCubicalChain.twist w n (a n) :=
   DirectSum.lmap_apply _ a n
+
+/-- **The `0`-chains of a twist**: the coefficient of a point `x` is multiplied by its weight. -/
+theorem zeroEquiv_cubicalChainSumTwist_apply_zero (w : X → R)
+    (a : normalizedCubicalChainAlgebra X R) (x : X) :
+    zeroEquiv X R (cubicalChainSumTwist w a 0) x = w x * zeroEquiv X R (a 0) x := by
+  rw [cubicalChainSumTwist_apply]
+  generalize a 0 = c
+  obtain ⟨g, rfl⟩ := (zeroEquiv X R).symm.surjective c
+  induction g using Finsupp.induction_linear with
+  | zero => simp
+  | add g g' hg hg' => simp only [map_add, add_apply, hg, hg', _root_.mul_add]
+  | single y r =>
+    rw [zeroEquiv_symm_single, map_smul, twist_ofCube, SingularCube.point_apply, map_smul,
+      map_smul, zeroEquiv_ofCube_point]
+    by_cases h : y = x
+    · subst h
+      simp [mul_comm]
+    · simp [Finsupp.single_eq_of_ne' h]
 
 /-- The twist by the constant weight `1` is the identity. -/
 @[simp]
@@ -269,16 +314,8 @@ theorem twist_one_chain : twist χ 0 (one G R) = one G R := by
 theorem twist_mul {p q : ℕ} (a : NormalizedCubicalChain G R p)
     (b : NormalizedCubicalChain G R q) :
     twist χ (p + q) (mul G R p q a b) = mul G R p q (twist χ p a) (twist χ q b) := by
-  have key : (mul G R p q).compr₂ (twist χ (p + q)) =
-      (mul G R p q).compl₁₂ (twist χ p) (twist χ q) :=
-    linearMap_ext fun c ↦ linearMap_ext fun d ↦ by
-      have h0 : ((mulMap G).comp (SingularCube.crossProduct c d)) 0 = c 0 * d 0 := by
-        rw [ContinuousMap.comp_apply, SingularCube.crossProduct_apply, mulMap_apply]
-        rfl
-      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, twist_ofCube, map_smul,
-        LinearMap.smul_apply, mul_ofCube, h0, _root_.map_mul, smul_smul]
-      rw [mul_comm (χ (c 0))]
-  exact LinearMap.congr_fun (LinearMap.congr_fun key a) b
+  rw [mul_def, mul_def]
+  exact twist_map_crossProduct (mulMap G) (fun x y ↦ by rw [mulMap_apply, _root_.map_mul]) a b
 
 end NormalizedCubicalChain
 

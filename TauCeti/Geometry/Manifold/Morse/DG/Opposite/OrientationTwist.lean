@@ -137,33 +137,18 @@ theorem zeroEquiv_negMorseRankOneTwist_chain
 
 end NegTwist
 
-/-! ### The signs of the trajectories of `-X` -/
+/-! ### Compatible orientations of the unstable manifolds of `-X` -/
 
-section Orientation
+section OrientationExists
 
-variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
-  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
-  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {hX : IsAdaptedPseudoGradient f X} (hf : IsMorse 𝓘(ℝ, E) f)
   {θ : C(M, M)} (K : (ContinuousMap.id M).Homotopy θ) {x₀ : M}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = x₀)
-  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (𝔬 : MorseOrientation f X)
-  (o' : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
-    Orientation ℝ ({i // ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg
-      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
-      (Fin (manifoldMorseIndex 𝓘(ℝ, E) (-f) p)))
-  {o : Orientation ℝ (TangentSpace 𝓘(ℝ, E) x₀) (Fin (Module.finrank ℝ E))}
-  (ho : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
-    VectorBundleOrientationCover.orientationTransport (TangentSpace 𝓘(ℝ, E) : M → Type _)
-      (Fintype.card_fin _) ((K.evalAt (p : M)).cast (ContinuousMap.id_apply (p : M)).symm
-        (hθ (Set.equivOfEq criticalPoints_neg p)).symm)
-      (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg p)) hf
-        (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-          (Set.equivOfEq criticalPoints_neg p).property)
-        (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) (o' p)) = o)
 
 /-- **Compatible orientations of the unstable manifolds of `-X` exist.** For any orientation `o` of
 `T_{x₀} M`, the unstable manifolds of `-X` can be oriented so that at every critical point `p` the
@@ -204,6 +189,36 @@ theorem exists_forall_orientationTransport_criticalOrientation_eq
       ((VectorBundleOrientationCover.orientationTransport_neg _ _ _).trans
         ((congrArg _ he).trans (neg_neg o)))⟩
   simp
+
+end OrientationExists
+
+/-! ### The signs of the trajectories of `-X` -/
+
+section Orientation
+
+variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
+  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+  (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+  {θ : C(M, M)} (K : (ContinuousMap.id M).Homotopy θ) {x₀ : M}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = x₀)
+  (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+  (𝔬 : MorseOrientation f X)
+  (o' : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
+    Orientation ℝ ({i // ((𝔬.chart (Set.equivOfEq criticalPoints_neg p)).neg
+      (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+        (Set.equivOfEq criticalPoints_neg p).property)).weight i < 0} → ℝ)
+      (Fin (manifoldMorseIndex 𝓘(ℝ, E) (-f) p)))
+  {o : Orientation ℝ (TangentSpace 𝓘(ℝ, E) x₀) (Fin (Module.finrank ℝ E))}
+  (ho : ∀ p : criticalPoints 𝓘(ℝ, E) (-f),
+    VectorBundleOrientationCover.orientationTransport (TangentSpace 𝓘(ℝ, E) : M → Type _)
+      (Fintype.card_fin _) ((K.evalAt (p : M)).cast (ContinuousMap.id_apply (p : M)).symm
+        (hθ (Set.equivOfEq criticalPoints_neg p)).symm)
+      (hX.criticalOrientation (𝔬.coord_mfderiv_chart (Set.equivOfEq criticalPoints_neg p)) hf
+        (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+          (Set.equivOfEq criticalPoints_neg p).property)
+        (𝔬.orientation (Set.equivOfEq criticalPoints_neg p)) (o' p)) = o)
 
 /-- The arithmetic of the signs in `zeroEquiv_negMorseRankOneTwist_orientation_chain`: a sign is
 its own inverse, and `(-1) ^ (k + 1) * (-1) ^ k = -1`. -/
@@ -262,7 +277,6 @@ variable [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘
   {q p : criticalPoints 𝓘(ℝ, E) (-f)}
   (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
     manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
-  (hqp : manifoldMorseIndex 𝓘(ℝ, E) (-f) q = manifoldMorseIndex 𝓘(ℝ, E) (-f) p + 1)
   {w : hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg p)
     (Set.equivOfEq criticalPoints_neg q)}
   (hS : NormalizedCubicalChain.zeroEquiv _ R (S.chain (Set.equivOfEq criticalPoints_neg p)
@@ -287,7 +301,12 @@ theorem zeroEquiv_negMorseRankOneTwist_orientation_chain :
           (Set.equivOfEq criticalPoints_neg q) w) =
       (((-1) ^ (manifoldMorseIndex 𝓘(ℝ, E) f p + 1) *
         (hX.neg hf).trajectorySign ((𝔬.neg hf o').chart q) ((𝔬.neg hf o').chart p)
-          ((𝔬.neg hf o').orientation q) ((𝔬.neg hf o').orientation p) hqp
+          ((𝔬.neg hf o').orientation q) ((𝔬.neg hf o').orientation p)
+          (IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one
+            (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+              (Set.equivOfEq criticalPoints_neg p).property)
+            (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+              (Set.equivOfEq criticalPoints_neg q).property) hpq)
           (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense _ _) hpq w) : ℤ) : R) := by
   classical
   have hy := hX.morseTrajectorySlice_subset _ _
@@ -324,7 +343,12 @@ theorem zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain :
         (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c (Set.equivOfEq criticalPoints_neg p)
           (Set.equivOfEq criticalPoints_neg q) w) =
       ((hX.neg hf).trajectorySign ((𝔬.neg hf o').chart q) ((𝔬.neg hf o').chart p)
-        ((𝔬.neg hf o').orientation q) ((𝔬.neg hf o').orientation p) hqp
+        ((𝔬.neg hf o').orientation q) ((𝔬.neg hf o').orientation p)
+          (IsManifoldNondegenerateCriticalPoint.manifoldMorseIndex_neg_eq_add_one_of_eq_add_one
+            (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+              (Set.equivOfEq criticalPoints_neg p).property)
+            (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+              (Set.equivOfEq criticalPoints_neg q).property) hpq)
         (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense _ _) hpq w) : R) := by
   -- The units of the gauge at `q` and `p` multiply to `(-1) ^ (ind_f p + 1)`.
   have hu : ((((-1 : Rˣ) ^ ((manifoldMorseIndex 𝓘(ℝ, E) f q + 1).choose 2 +
@@ -341,7 +365,7 @@ theorem zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain :
   rw [TwistingChainSystem.gauge_chain]
   refine (zeroEquiv_smul_apply_zero _ _ _).trans ?_
   refine (congrArg (_ * ·) (zeroEquiv_negMorseRankOneTwist_orientation_chain h hf hdense K hθ hc 𝔬
-    o' ho hd hpq hqp hS)).trans ?_
+    o' ho hd hpq hS)).trans ?_
   rw [Int.cast_mul, ← mul_assoc]
   refine (congrArg (· * _) ?_).trans (one_mul _)
   exact_mod_cast hu

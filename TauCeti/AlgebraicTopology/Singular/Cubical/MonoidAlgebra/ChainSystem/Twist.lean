@@ -77,19 +77,6 @@ theorem cubicalChainSumTwist_cubicalChainSumPairing (f : C(X × Y, Z)) {w : Z �
     (b : normalizedCubicalChainAlgebra Y R) :
     cubicalChainSumTwist w (cubicalChainSumPairing R f a b) =
       cubicalChainSumPairing R f (cubicalChainSumTwist u a) (cubicalChainSumTwist v b) := by
-  -- On chains of dimensions `p` and `q`: the origin of a product cube is the pair of the origins.
-  have key (p q : ℕ) : (crossProduct X Y R p q).compr₂
-      (NormalizedCubicalChain.twist w (p + q) ∘ₗ map R f (p + q)) =
-        ((crossProduct X Y R p q).compl₁₂ (NormalizedCubicalChain.twist u p)
-          (NormalizedCubicalChain.twist v q)).compr₂ (map R f (p + q)) :=
-    linearMap_ext fun c ↦ linearMap_ext fun d ↦ by
-      have h0 : f (SingularCube.crossProduct c d 0) = f (c 0, d 0) := by
-        rw [SingularCube.crossProduct_apply]
-        rfl
-      simp only [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, LinearMap.comp_apply,
-        crossProduct_ofCube, map_ofCube, twist_ofCube, map_smul, LinearMap.smul_apply,
-        ContinuousMap.comp_apply, h0, h, smul_smul]
-      rw [mul_comm (u (c 0))]
   induction a using DirectSum.induction_on with
   | zero => simp
   | add a a' ha ha' => simp only [map_add, LinearMap.add_apply, ha, ha']
@@ -101,7 +88,7 @@ theorem cubicalChainSumTwist_cubicalChainSumPairing (f : C(X × Y, Z)) {w : Z �
       rw [← DirectSum.lof_eq_of R, ← DirectSum.lof_eq_of R, cubicalChainSumPairing_lof_lof,
         cubicalChainSumTwist_lof, cubicalChainSumTwist_lof, cubicalChainSumTwist_lof,
         cubicalChainSumPairing_lof_lof]
-      exact congrArg _ (LinearMap.congr_fun (LinearMap.congr_fun (key p q) c) d)
+      exact congrArg _ (twist_map_crossProduct f h c d)
 
 end PairingTwist
 
@@ -141,20 +128,8 @@ theorem twist_chain (x y : P) :
 weight. -/
 theorem zeroEquiv_twist_chain (x y : P) (u : M x y) :
     zeroEquiv (M x y) R ((S.twist w hw hwι).chain x y 0) u =
-      w x y u * zeroEquiv (M x y) R (S.chain x y 0) u := by
-  rw [twist_chain, cubicalChainSumTwist_apply]
-  generalize S.chain x y 0 = c
-  obtain ⟨g, rfl⟩ := (zeroEquiv (M x y) R).symm.surjective c
-  induction g using Finsupp.induction_linear with
-  | zero => simp
-  | add g g' hg hg' => simp only [map_add, add_apply, hg, hg', _root_.mul_add]
-  | single v r =>
-    rw [zeroEquiv_symm_single, map_smul, twist_ofCube, SingularCube.point_apply, map_smul,
-      map_smul, zeroEquiv_ofCube_point]
-    by_cases h : v = u
-    · subst h
-      simp [mul_comm]
-    · simp [Finsupp.single_eq_of_ne' h]
+      w x y u * zeroEquiv (M x y) R (S.chain x y 0) u :=
+  zeroEquiv_cubicalChainSumTwist_apply_zero (w x y) (S.chain x y) u
 
 /-- The twist by the constant weights `1` is the identity. -/
 @[simp]

@@ -217,21 +217,21 @@ theorem dgMorseComplexTensorIso_hom_naturality {𝓕 𝓖 : DGLocalSystem.{uM} Y
         (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓖).hom =
       (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕).hom ≫
         (hX.dgMorseComplexFunctor hf hdense hθ hc
-          (hX.rankOneTwist hf hdense hθ hc L S)).map ψ :=
-  TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ by
-    have h₁ := hX.twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply hf hdense hθ hc
-      S L 𝓖 n ((((hX.dgMorseComplexFunctor hf hdense hθ hc S).map (L.tensor.map ψ)).f n).hom a)
-    have h₂ := (hX.barraudCorneaCocycle hf hdense hθ hc
-      S).twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _ (L.tensor.map ψ) n a
-    have h₃ := (hX.barraudCorneaCocycle hf hdense hθ hc (hX.rankOneTwist hf hdense hθ hc L
-      S)).twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _ ψ n
-        (((hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕).hom.f n).hom a)
-    have h₄ := hX.twistedCochainComplexXEquiv_dgMorseComplexTensorIso_hom_f_apply hf hdense hθ hc
-      S L 𝓕 n a
-    -- The two sides apply the two factors of each composite in turn.
-    refine h₁.trans (Eq.trans ?_ ((congrArg (ψ ∘ ·) h₄).symm.trans h₃.symm))
-    funext x
-    exact (congrArg _ (congrFun h₂ x)).trans (DGRightModuleCat.restrictScalars_map_apply _ ψ _)
+          (hX.rankOneTwist hf hdense hθ hc L S)).map ψ := by
+  have hA := (hX.barraudCorneaCocycle hf hdense hθ hc
+    S).twistedCochainComplexRestrictScalarsObjIso_hom_naturality L.twist ψ
+  have hE := eqToHom_naturality
+    (fun m : TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+        (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+        (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPoints 𝓘(ℝ, E) f)
+        (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) ↦
+      m.twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ)
+    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm
+  -- `dgMorseComplexTensorIso` is the restricted-coefficients isomorphism followed by the
+  -- identification of two equal cocycles, so the naturality square is that of the former, `hA`,
+  -- pasted with that of the latter, `hE`.
+  exact ((Category.assoc _ _ _).symm.trans (eq_whisker hA _)).trans
+    ((Category.assoc _ _ _).trans ((whisker_eq _ hE).trans (Category.assoc _ _ _).symm))
 
 /-- The form of `dgMorseComplexTensorIso_hom_naturality` for the inverses. -/
 @[reassoc]

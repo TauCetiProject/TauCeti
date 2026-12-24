@@ -27,14 +27,18 @@ The Umkehr map `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexUmkehrHom` is defi
 complexes of `-f₀` and `-f₁` for the chain systems of `f₀` and `f₁` read backwards
 (`TauCeti.IsAdaptedPseudoGradient.negMorseTwistingChainSystem`). On a nonorientable manifold these
 do not give the trajectories of `-f` their signs: the sign also records whether the trajectory
-preserves the orientation of the manifold. When the collapse map is homotopic to the identity,
-the chain system with the right signs is the backward chain system twisted by the orientation
-local system
-(`TauCeti.IsAdaptedPseudoGradient.negMorseRankOneTwist`, and
-`TauCeti.IsAdaptedPseudoGradient.zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain` for the
-comparison of the signs). Moving the twist from the chain system to the coefficients
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTensorIso`) reduces the twisted Umkehr map to the
-untwisted one with coefficients in `𝓕 ⊗ o_{M'}`:
+preserves the orientation of the manifold. The backward chain system twisted by the orientation
+local system (`TauCeti.IsAdaptedPseudoGradient.negMorseRankOneTwist`) corrects this, in the
+following sense. Let the collapse map be homotopic to the identity, and the `0`-chains of the
+chain system of `f` count the trajectories of the pseudo-gradient with their signs. Then, up to a
+gauge transformation by signs depending only on the index, the `0`-chains of the twisted backward
+chain system in index difference one count the trajectories for `-f` with their signs, for
+suitably chosen orientations of the unstable manifolds of `-f`
+(`TauCeti.IsAdaptedPseudoGradient.zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain`), and
+the gauge transformation gives an isomorphism of DG Morse complexes
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfGauge`). Moving the twist from the chain
+system to the coefficients (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexTensorIso`) reduces the
+twisted Umkehr map to the untwisted one with coefficients in `𝓕 ⊗ o_{M'}`:
 
 `C(-f₁, S₁⁻ ⊗ o_{M'}; 𝓕) ≅ C(-f₁, S₁⁻; 𝓕 ⊗ o_{M'}) ⟶ C(-f₀, S₀⁻; g^*(𝓕 ⊗ o_{M'}))⟦n' - n⟧`
 `  ≅ C(-f₀, S₀⁻ ⊗ o_M; g^* 𝓕 ⊗ o_M ⊗ g^* o_{M'})⟦n' - n⟧`,
@@ -503,10 +507,13 @@ the results about that map apply to it.
 The local systems are read through the collapse maps `θ₀` and `θ`, which send the critical points
 to the base points `x₀` and `y₀`: the twists act by the holonomies of `o_M` and `o_{M'}` along
 `θ₀ ∘ γ` and `θ ∘ γ`, so they are the twists by the pullbacks `θ₀^* o_M` and `θ^* o_{M'}`. These are
-the orientation local systems when `θ₀` and `θ` are homotopic to the identity, the hypothesis
-under which the twisted backward chain systems give the trajectories of `-f₀` and `-f₁` their
-signs (`zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain`); for other collapse maps, for
-instance constant ones, the twists may be trivial. -/
+the orientation local systems when `θ₀` and `θ` are homotopic to the identity. Under this
+hypothesis, and when the `0`-chains of `S₀` and `S₁` count the trajectories of `X₀` and `X₁` with
+their signs, the twisted backward chain systems give the trajectories of `-f₀` and `-f₁` their
+signs in index difference one, up to a gauge transformation by signs depending only on the index
+and for suitably chosen orientations of the unstable manifolds
+(`zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain`). For other collapse maps, for instance
+constant ones, the twists may be trivial. -/
 noncomputable abbrev dgMorseComplexOrientationUmkehrHom (𝓕 : DGLocalSystem M' y₀ R) :=
   hX₀.dgMorseComplexTwistedUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
     Tm T (L₀ := RankOneLocalSystem.orientation R hd x₀)

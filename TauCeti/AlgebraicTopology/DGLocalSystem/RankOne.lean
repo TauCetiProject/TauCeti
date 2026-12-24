@@ -445,6 +445,7 @@ theorem monodromy_fromPath_mk_toPath (γ : MooreLoopSpace B b) :
   simpa using L.monodromy_fundamentalGroupHom_inv γ
 
 /-- **A reversed loop acts by the inverse unit.** -/
+@[simp]
 theorem ρ_symm (γ : MooreLoopSpace B b) : L.ρ γ.symm = (L.ρ γ)⁻¹ := by
   rw [← monodromy_fundamentalGroupHom_inv, MooreLoopSpace.fundamentalGroupHom_symm, inv_inv,
     monodromy_fundamentalGroupHom]
@@ -664,6 +665,20 @@ theorem restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply (f : C(B, B')) (
   exact (DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply
     (loopChainMap_comp_twist_pullback f hf L).symm _ _ _).trans
       (DGRightModuleCat.restrictScalarsCompApp_inv_apply _ _ _ _)
+
+/-- The inverse of `tensorPullbackMulIso` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_tensorPullbackMulIso_inv_app_apply (f : C(B, B')) (hf : f b = b')
+    {L : RankOneLocalSystem B' b' R} {N L' : RankOneLocalSystem B b R}
+    (h : N * L' = pullback f hf L) (𝓕 : DGLocalSystem.{uM} B' b' R)
+    (y : L'.tensor.obj (N.tensor.obj ((DGLocalSystem.pullback R f hf).obj 𝓕))) :
+    DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _
+          ((tensorPullbackMulIso f hf h).inv.app 𝓕 y)) =
+      DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) 𝓕
+        (DGRightModuleCat.restrictScalarsEquiv N.twist _
+          (DGRightModuleCat.restrictScalarsEquiv L'.twist _ y)) := by
+  rw [← restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply f hf h 𝓕,
+    ← DGRightModuleCat.comp_apply, Iso.inv_hom_id_app, DGRightModuleCat.id_apply]
 
 end Pullback
 
