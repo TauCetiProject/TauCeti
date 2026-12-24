@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Realization
 public import TauCeti.Algebra.Lie.BaseChange.Hom
-import TauCeti.LinearAlgebra.Eigenspace.Binomial
 
 /-!
 # Realizations of a root datum from a basis of weight vectors
@@ -61,11 +60,9 @@ on the rank. -/
       (fun i k w hw ↦ ?_) (fun j k w hw ↦ ?_) u hu hm
     · rw [Associative.map_dividedPower, _root_.UniversalEnvelopingAlgebra.lift_ι_apply,
         LieHom.liftBaseChange_tmul, one_smul]
-      induction hw using Submodule.span_induction with
-      | mem w hw => obtain ⟨a, rfl⟩ := hw; exact hroot i k a
-      | zero => rw [map_zero]; exact zero_mem _
-      | add w w' _ _ hw hw' => rw [map_add]; exact add_mem hw hw'
-      | smul z w _ hw => rw [map_zsmul]; exact zsmul_mem hw z
+      exact (Submodule.image_span_subset ((Associative.dividedPower k
+        (φ (ChevalleyLieAlgebra.root c i))).restrictScalars ℤ) _ _).2
+          (Set.forall_mem_range.2 (hroot i k)) ⟨w, hw, rfl⟩
     · rw [Ring.map_choose, _root_.UniversalEnvelopingAlgebra.lift_ι_apply,
         LieHom.liftBaseChange_tmul, one_smul]
       exact ringChoose_end_apply_mem_span_of_apply_eq_intCast_smul

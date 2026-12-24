@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Schem
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Points
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Tangent
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Torus
+import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Primitive
-import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.Primitive
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Relations
 
 /-!
@@ -29,9 +29,11 @@ over `ℤ` between `X` and `Y`, with a table of Chevalley constants and a basis 
 It is flat over `ℤ`. The torus acts on the root subgroup of `i` through the root:
 `t * x i u * t⁻¹ = x i (χ i t * u)` for the character `χ i t = ∏ j, t j ^ ⟨P.root i, bY j⟩`.
 
-If the weights of `D` generate `X`, then the torus and all the root subgroups are closed subgroup
-schemes. For the root subgroups this uses that the operator of a root vector has a primitive vector
-of the lattice in its image, which also makes the root coordinates unique over every ring.
+If the weights of `D` generate `X`, then the torus is a closed subgroup scheme. The root subgroup of
+a root is a closed subgroup scheme if the coroot has a nonzero pairing with some weight; for all
+roots it is enough that the weights span `ℚ ⊗ X`. This uses that the operator of the root vector has
+a primitive vector of the lattice in its image, which also makes the root coordinate unique over
+every ring.
 
 If `P` has no roots and the weights generate `X`, then the group scheme is the torus.
 
@@ -48,15 +50,17 @@ If `P` has no roots and the weights generate `X`, then the group scheme is the t
 * `RootPairing.ChevalleyConstants.Realization.torusPoints_conj_rootSubgroupPoints` and
   `RootPairing.ChevalleyConstants.Realization.torus_conj_rootSubgroup`: the torus acts on the root
   subgroup of a root through the root, on matrix points and on scheme points.
+* `RootPairing.ChevalleyConstants.Realization.isClosedImmersion_torus`: if the weights generate `X`,
+  then the torus is a closed subgroup scheme.
 * `RootPairing.ChevalleyConstants.Realization.exists_isPrimitive_kostantRootOperator`: if the
-  weights generate `X`, then the operator of every root has a primitive vector in its image.
-* `RootPairing.ChevalleyConstants.Realization.isClosedImmersion_torus` and
-  `RootPairing.ChevalleyConstants.Realization.isClosedImmersion_rootSubgroup`: if the weights
-  generate `X`, then the torus and the root subgroups are closed subgroup schemes.
+  coroot of a root has a nonzero pairing with some weight, then the operator of the root has a
+  primitive vector in its image.
+* `RootPairing.ChevalleyConstants.Realization.isClosedImmersion_rootSubgroup`: the root subgroup is
+  then a closed subgroup scheme.
 * `RootPairing.ChevalleyConstants.Realization.kostantToralRootVector_ne_zero`: the tangent
-  vector of a root subgroup is then nonzero over every nontrivial ring.
+  vector of the root subgroup is then nonzero over every nontrivial ring.
 * `RootPairing.ChevalleyConstants.Realization.isIso_torus_of_isEmpty`: without roots the torus is
-  the whole group scheme.
+  the whole group scheme, if the weights generate `X`.
 
 ## References
 
@@ -167,6 +171,16 @@ theorem points_def (A : Type v) [CommRing A] :
       D.representation_mem_lattice D.isNilpotent_representation_root D.basis wtD A :=
   (rfl)
 
+/-- Membership in the points of the group scheme of a realization is vanishing on its defining Hopf
+ideal. -/
+@[simp]
+theorem mem_points_iff (A : Type v) [CommRing A] (g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
+    g ∈ D.points A ↔
+      ∀ x ∈ kostantToralDefiningIdeal E H D.representation D.lattice D.representation_mem_lattice
+          D.isNilpotent_representation_root D.basis wtD,
+        ((GeneralLinear.pointsMulEquiv (R := ℤ) D.dim).symm g).ofConv x = 0 :=
+  mem_kostantToralPointsSubgroup_iff _ _ _ _ _ _ _ _ A g
+
 /-- The root subgroup of a root on the points with values in a commutative ring `A`. -/
 noncomputable def rootSubgroupPoints (i : I) (A : Type v) [CommRing A] :
     Multiplicative A →* D.points A :=
@@ -215,7 +229,8 @@ theorem torusPoints_conj_rootSubgroupPoints (i : I) (A : Type v) [CommRing A] (t
         (.ofAdd (((∏ j, t j ^ P.toLinearMap (P.root i) (bY j) : Aˣ) : A) * u)) := by
   have h := kostantToralWeightTorusPoints_conj_rootSubgroupPoints E H D.representation D.lattice
     D.representation_mem_lattice D.isNilpotent_representation_root D.basis wtD
-    D.isCartanWeightVector_basis (cartan_basis_lie_root bY i) A t (.ofAdd u)
+    D.isCartanWeightVector_basis (ChevalleyLieAlgebra.tmul_cartan_basis_lie_tmul_root c bY i) A t
+    (.ofAdd u)
   have hχ : torusCharacter t (P.toLinearMap.basisCoordinates bY (P.root i)) =
       ∏ j, t j ^ P.toLinearMap (P.root i) (bY j) := by
     simp only [torusCharacter_def, LinearMap.basisCoordinates_apply]
@@ -242,7 +257,8 @@ theorem torus_conj_rootSubgroup (i : I) (A : Type) [CommRing A]
             P.toLinearMap (P.root i) (bY j) : Aˣ) : A) * u)) ≫ (D.rootSubgroup i).hom.hom := by
   have h := kostantWeightTorusToToral_conj_kostantRootSubgroupToToralParam E H D.representation
     D.lattice D.representation_mem_lattice D.basis wtD D.isCartanWeightVector_basis
-    D.isNilpotent_representation_root A (cartan_basis_lie_root bY i) t u
+    D.isNilpotent_representation_root A
+    (ChevalleyLieAlgebra.tmul_cartan_basis_lie_tmul_root c bY i) t u
   have hχ : torusCharacter (SplitTorus.schemePointsMulEquiv (R := ℤ) (A := A) t)
       (P.toLinearMap.basisCoordinates bY (P.root i)) =
       ∏ j, SplitTorus.schemePointsMulEquiv (R := ℤ) (A := A) t j ^
@@ -271,77 +287,58 @@ theorem isClosedImmersion_torus (hD : D.weightLattice = ⊤) :
 
 end Finite
 
-/-- **The operator of a root has a primitive image** if the weights generate `X`: some vector of the
-lattice is sent to a primitive vector of the lattice. -/
-theorem exists_isPrimitive_kostantRootOperator (hD : D.weightLattice = ⊤) (i : I) :
+/-- **The operator of a root has a primitive image** if its coroot has a nonzero pairing with some
+weight: some vector of the lattice is sent to a primitive vector of the lattice. -/
+theorem exists_isPrimitive_kostantRootOperator {i : I}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     ∃ m : D.lattice, IsPrimitive (kostantRootOperator E H D.representation D.lattice
       D.representation_mem_lattice i m) :=
   exists_isPrimitive_kostantRootOperator_of_isSl2Triple E H D.representation D.lattice
-    D.representation_mem_lattice D.basis (isSl2Triple_representation_root hD i)
+    D.representation_mem_lattice D.basis (isSl2Triple_representation_root hi)
     (wt := fun a ↦ P.toLinearMap (D.weight a) (P.coroot i))
     (fun a ↦ by rw [D.representation_cartan_basis, Int.cast_smul_eq_zsmul])
-    (exists_toLinearMap_weight_ne_zero hD (P.flip.ne_zero i))
-    (Set.finite_range _).bddBelow (Set.finite_range _).bddAbove
+    hi (Set.finite_range _).bddBelow (Set.finite_range _).bddAbove
 
 variable [Finite J]
 
-/-- The coordinate map of a root subgroup is surjective if the weights generate `X`. -/
-theorem kostantRootSubgroupToralCoordinateMap_surjective (hD : D.weightLattice = ⊤) (i : I) :
+/-- The coordinate map of a root subgroup is surjective if the coroot has a nonzero pairing with
+some weight. -/
+theorem kostantRootSubgroupToralCoordinateMap_surjective {i : I}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     Function.Surjective (kostantRootSubgroupToralCoordinateMap E H D.representation D.lattice
       D.representation_mem_lattice D.isNilpotent_representation_root D.basis wtD i).hom := by
-  obtain ⟨m, hm⟩ := exists_isPrimitive_kostantRootOperator hD i
+  obtain ⟨m, hm⟩ := exists_isPrimitive_kostantRootOperator hi
   exact kostantRootSubgroupToralCoordinateMap_surjective_of_surjective _ _ _ _ _ _ _ _ i
     (kostantRootSubgroupCoordinateMap_surjective_of_isPrimitive_of_isCartanWeightVector _ _ _ _ _ i
-      _ _ D.isCartanWeightVector_basis (cartan_basis_lie_root bY i)
+      _ _ D.isCartanWeightVector_basis (ChevalleyLieAlgebra.tmul_cartan_basis_lie_tmul_root c bY i)
       ((LinearEquiv.map_ne_zero_iff _).2 (P.ne_zero i)) m hm)
 
-/-- **Every root subgroup is a closed subgroup scheme** over `ℤ` if the weights generate `X`. -/
-theorem isClosedImmersion_rootSubgroup (hD : D.weightLattice = ⊤) (i : I) :
+/-- **A root subgroup is a closed subgroup scheme** over `ℤ` if the coroot has a nonzero pairing
+with some weight. By `exists_toLinearMap_weight_coroot_ne_zero` this holds for every root if the
+weights span `ℚ ⊗ X`, in particular if they generate `X`. -/
+theorem isClosedImmersion_rootSubgroup {i : I}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     IsClosedImmersion (D.rootSubgroup i).hom.hom.left :=
   isClosedImmersion_kostantRootSubgroupToToral_of_surjective _ _ _ _ _ _ _ _ i
-    (kostantRootSubgroupToralCoordinateMap_surjective hD i)
+    (kostantRootSubgroupToralCoordinateMap_surjective hi)
 
-/-- **The tangent vector of every root subgroup is nonzero** over every nontrivial commutative ring
-if the weights generate `X`. -/
-theorem kostantToralRootVector_ne_zero (hD : D.weightLattice = ⊤) (i : I) (B : Type*) [CommRing B]
+/-- **The tangent vector of a root subgroup is nonzero** over every nontrivial commutative ring if
+the coroot has a nonzero pairing with some weight. -/
+theorem kostantToralRootVector_ne_zero {i : I}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) (B : Type*) [CommRing B]
     [Nontrivial B] :
     kostantToralRootVector E H D.representation D.lattice D.representation_mem_lattice
       D.isNilpotent_representation_root D.basis wtD (B := B) i ≠ 0 :=
   TauCeti.UniversalEnvelopingAlgebra.kostantToralRootVector_ne_zero _ _ _ _ _ _ _ _ i
-    (kostantRootSubgroupToralCoordinateMap_surjective hD i)
+    (kostantRootSubgroupToralCoordinateMap_surjective hi)
 
 end Closed
 
 /-- **Without roots the torus is the whole group scheme** if the weights generate `X`. -/
 theorem isIso_torus_of_isEmpty {I X Y : Type*} {J : Type} [IsEmpty I] [Finite J] [AddCommGroup X]
     [AddCommGroup Y] {P : RootPairing I ℤ X Y} {c : P.ChevalleyConstants} {bY : Basis J ℤ Y}
-    {D : Realization c bY} (hD : D.weightLattice = ⊤) : IsIso D.torus := by
-  let wt := fun a ↦ P.toLinearMap.basisCoordinates bY (D.weight a)
-  have hsurj := GeneralLinear.weightTorusCoordinateMap_surjective (R := ℤ) wt
+    {D : Realization c bY} (hD : D.weightLattice = ⊤) : IsIso D.torus :=
+  isIso_kostantWeightTorusToToral_of_isEmpty _ _ _ _ _ _ _ _
     (D.span_range_basisCoordinates_weight_eq_top_iff.2 hD)
-  let I₀ := kostantToralDefiningIdeal _ _ D.representation D.lattice D.representation_mem_lattice
-    D.isNilpotent_representation_root D.basis wt
-  let f := kostantWeightTorusToralCoordinateMap _ _ D.representation D.lattice
-    D.representation_mem_lattice D.isNilpotent_representation_root D.basis wt
-  let q := CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra ℤ D.dim) I₀
-  have hqf : q ≫ f = GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt :=
-    mkQuotient_comp_kostantWeightTorusToralCoordinateMap _ _ _ _ _ _ _ _
-  replace hqf (x) : f.hom (q.hom x) = (GeneralLinear.weightTorusCoordinateMap (R := ℤ) wt).hom x :=
-    hqf ▸ rfl
-  -- There is no condition from the roots, so the kernel of the torus coordinate map is contained
-  -- in the defining ideal.
-  have hle : HopfIdeal.kerOfSurjective _ hsurj ≤ I₀ :=
-    (le_kostantToralDefiningIdeal_iff _ _ _ _ _ _ _ _ _).2
-      ⟨isEmptyElim, (HopfIdeal.kerOfSurjective_toIdeal _ hsurj).le⟩
-  have hf : IsIso f := by
-    refine (ConcreteCategory.isIso_iff_bijective f).2 ⟨?_, fun y ↦ ?_⟩
-    · refine (injective_iff_map_eq_zero f.hom).2 fun x hx ↦ ?_
-      obtain ⟨x, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective _ _ x
-      exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).2
-        (hle ((HopfIdeal.mem_kerOfSurjective _ hsurj).2 ((hqf x).symm.trans hx)))
-    · obtain ⟨x, rfl⟩ := hsurj y
-      exact ⟨q.hom x, hqf x⟩
-  rw [torus_def, kostantWeightTorusToToral_def]
-  infer_instance
 
 end RootPairing.ChevalleyConstants.Realization

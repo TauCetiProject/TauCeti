@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Realization
-public import TauCeti.LinearAlgebra.Basis.AddSubgroupProd
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Product
+import TauCeti.LinearAlgebra.LinearIndependent.Fin
 
 /-!
 # The direct sum of two realizations of a root datum
@@ -54,8 +55,9 @@ on the rank. -/
   representation := (LinearMap.prodMapAlgHom ℚ D.carrier D'.carrier).comp
     (D.representation.prod D'.representation)
   lattice := D.lattice.prod D'.lattice
-  representation_mem_lattice u hu m hm :=
-    ⟨D.representation_mem_lattice u hu m.1 hm.1, D'.representation_mem_lattice u hu m.2 hm.2⟩
+  representation_mem_lattice u hu :=
+    u.kostantForm_apply_mem_prod _ _ D.representation D'.representation D.lattice D'.lattice
+      D.representation_mem_lattice D'.representation_mem_lattice hu
   span_lattice_eq_top := by
     rw [AddSubgroup.coe_prod,
       Submodule.span_prod_eq (R := ℚ) D.lattice.zero_mem D'.lattice.zero_mem,
@@ -115,17 +117,8 @@ theorem prod_weight_natAdd (a : Fin D'.dim) :
 /-- **The weight lattice of a direct sum** is the sum of the weight lattices. -/
 @[simp]
 theorem weightLattice_prod : (D.prod D').weightLattice = D.weightLattice ⊔ D'.weightLattice := by
-  rw [weightLattice_def, weightLattice_def, weightLattice_def, ← Submodule.span_union]
-  congr 1
-  ext x
-  constructor
-  · rintro ⟨a, rfl⟩
-    refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) a
-    · exact Or.inl ⟨a, (prod_weight_castAdd D D' a).symm⟩
-    · exact Or.inr ⟨a, (prod_weight_natAdd D D' a).symm⟩
-  · rintro (⟨a, rfl⟩ | ⟨a, rfl⟩)
-    · exact ⟨Fin.castAdd _ a, prod_weight_castAdd D D' a⟩
-    · exact ⟨Fin.natAdd _ a, prod_weight_natAdd D D' a⟩
+  rw [weightLattice_def, weightLattice_def, weightLattice_def]
+  exact Submodule.span_range_fin_append D.weight D'.weight
 
 /-- **The weights of a direct sum generate `X`** exactly when the weights of both realizations
 together do. -/

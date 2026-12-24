@@ -5,403 +5,83 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Adjoint
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Character
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.DirectSum
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.GroupScheme
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.OfBasis
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.RootDatum.Standard
+public import TauCeti.Examples.Algebra.Lie.Kostant.GeneralLinearTwo
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
-import TauCeti.Algebra.Lie.Chevalley.Transport
-import TauCeti.Algebra.Lie.RestrictScalars
-import TauCeti.LinearAlgebra.RootSystem.Basic
+import TauCeti.Data.Fin.DistinctPairs
 import TauCeti.LinearAlgebra.RootSystem.TwoRoots
 
 /-!
 # Realizations of root data with at most two roots
 
-The realizations of this file are defined for an arbitrary table of Chevalley constants.
+The realizations of this file are defined for an arbitrary table of Chevalley constants. They
+specialize the realization of a character, the standard module and the adjoint module.
 
-* A character `χ` which vanishes on all coroots gives a realization on `ℚ`, on which the root
-  vectors act by zero. If there are no roots and `χ` generates the character lattice, then its group
-  scheme is the split torus of rank one. For the determinant character of `GL₂` the weights do not
-  generate the character lattice.
-* For a datum with two roots `±α` and two characters `μ₀`, `μ₁` with `μ₀ - μ₁ = α` and
-  `⟨μ₀, α^∨⟩ = 1`, the standard module `ℚ²` with the lattice `ℤ²` is a realization with the weights
-  `μ₀` and `μ₁`. The root vectors act by the matrix units `E₀₁` and `E₁₀`, and the root subgroup of
-  `α` consists of the upper unitriangular matrices. For the datum of `GL₂` and for the simply
-  connected datum of type `A₁` the weights generate the character lattice. The torus acts on the
-  root subgroup through `t₀ t₁⁻¹` in the first case and through `t²` in the second.
-* For a datum with two roots `±α` the adjoint module is a realization whose weights are `0` and
-  `±α`. For the simply connected datum of type `A₁` they generate the even characters only.
+* For the datum without roots on `ℤ`, the character `1` generates the character lattice, and the
+  group scheme of its realization is the split torus of rank one, the multiplicative group.
+* The standard module of `GL₂` and that of the simply connected datum of type `A₁` have weights
+  which generate the character lattice. The torus acts on the root subgroup of the first root
+  through `t₀ t₁⁻¹` in the first case and through `t²` in the second.
+* The determinant of `GL₂` has a weight which does not generate the character lattice, and both root
+  vectors act by zero on it.
+* The weights of the adjoint module of the simply connected datum of type `A₁` generate the even
+  characters only, but its root subgroups are still closed subgroup schemes.
 -/
 
 public section
 
-open CategoryTheory Module RootPairing TauCeti.UniversalEnvelopingAlgebra
-open RootPairing.ChevalleyLieAlgebra (cartan)
-open RootPairing.ChevalleyConstants (Realization)
-open TauCeti.DynkinType (TypeAIndex root_typeAIndexEquiv coroot_typeAIndexEquiv typeAIndexEquiv
+open CategoryTheory AlgebraicGeometry Module RootPairing
+open RootPairing.ChevalleyConstants
+open TauCeti.DynkinType (root_typeAIndexEquiv coroot_typeAIndexEquiv typeAIndexEquiv
   typeASimplyConnectedRootDatum toLinearMap_typeASimplyConnectedRootDatum)
-open scoped TensorProduct Matrix
+open scoped TensorProduct
 
 namespace TauCeti.Examples.ChevalleyRootDatum
 
-attribute [local instance 100] LieRing.ofAssociativeRing
+/-! ### The multiplicative group -/
 
-/-! ### Characters -/
-
-section Character
-
-variable {ι X Y J : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
-  {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) (bY : Basis J ℤ Y) (χ : X)
-  (hχ : ∀ i, P.toLinearMap χ (P.coroot i) = 0)
-
-/-- The representation of the Chevalley Lie algebra on `ℚ` through a character which vanishes on
-all coroots. -/
-noncomputable def characterLieHom : ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ ℚ :=
-  ChevalleyLieAlgebra.liftLieHom c
-    ((LinearMap.toSpanSingleton ℤ (Module.End ℚ ℚ) 1).comp (P.toLinearMap χ)) 0
-    (fun y z ↦ by
-      rw [LieRing.of_associative_ring_bracket, sub_eq_zero]
-      ext
-      simp [mul_comm])
-    (fun y i ↦ by
-      rw [Pi.zero_apply, smul_zero, LieRing.of_associative_ring_bracket, mul_zero, zero_mul,
-        sub_zero])
-    (fun {i j} _ ↦ by simp [hχ])
-    (fun {i j k} _ ↦ by simp)
-    (fun {i j} _ _ ↦ by simp)
-
-@[simp]
-theorem characterLieHom_cartan (y : Y) :
-    characterLieHom c χ hχ (cartan c y) = P.toLinearMap χ y • 1 := by
-  simp [characterLieHom]
-
-@[simp]
-theorem characterLieHom_root (i : ι) :
-    characterLieHom c χ hχ (ChevalleyLieAlgebra.root c i) = 0 := by
-  simp [characterLieHom]
-
-/-- The realization on `ℚ`, with the lattice `ℤ`, of a character which vanishes on all coroots. -/
-noncomputable def characterRealization : Realization c bY :=
-  .ofBasis bY (characterLieHom c χ hχ) (Basis.singleton (Fin 1) ℚ) (fun _ ↦ χ)
-    (fun y a ↦ by simp)
-    (fun i k a ↦ by
-      rw [characterLieHom_root]
-      rcases eq_or_ne k 0 with rfl | hk
-      · simp
-      · simp [Associative.dividedPower_eval_zero hk])
-
-/-- The root vectors act by zero on a character. -/
-theorem characterRealization_root (i : ι) :
-    (characterRealization c bY χ hχ).representation (_root_.UniversalEnvelopingAlgebra.ι ℚ
-      ((1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i)) = 0 :=
-  (Realization.ofBasis_representation_ι ..).trans (characterLieHom_root c χ hχ i)
-
-/-- The weight lattice of a character is generated by the character. -/
-theorem weightLattice_characterRealization :
-    (characterRealization c bY χ hχ).weightLattice = ℤ ∙ χ :=
-  (Realization.weightLattice_ofBasis ..).trans (by rw [Set.range_const])
-
-end Character
-
-/-- **Without roots, a generator of the character lattice gives the multiplicative group**: the
-torus is the whole group scheme. -/
-theorem isIso_torus_characterRealization {ι X Y : Type*} {J : Type} [IsEmpty ι] [Finite J]
-    [AddCommGroup X] [AddCommGroup Y] (P : RootPairing ι ℤ X Y) (bY : Basis J ℤ Y) (χ : X)
-    (hχ : ℤ ∙ χ = ⊤) :
-    IsIso (characterRealization (ChevalleyConstants.ofIsEmpty P) bY χ isEmptyElim).torus :=
-  Realization.isIso_torus_of_isEmpty ((weightLattice_characterRealization ..).trans hχ)
-
--- The datum without roots on `ℤ`, with the generator `1`.
+-- The datum without roots on `ℤ`, with the generator `1` of the character lattice.
 example (P : RootPairing Empty ℤ ℤ ℤ) :
-    IsIso (characterRealization (ChevalleyConstants.ofIsEmpty P) (Basis.singleton (Fin 1) ℤ) 1
-      isEmptyElim).torus :=
-  isIso_torus_characterRealization P _ 1 (Ideal.span_singleton_one)
-
-/-! ### The standard module of a datum with two roots -/
-
-section Standard
-
-variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
-  {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) (s : Fin 2 ≃ ι) (μ : Fin 2 → X)
-  (hroot : P.root (s 0) = μ 0 - μ 1) (hcoroot : P.toLinearMap (μ 0) (P.coroot (s 0)) = 1)
-
-section Roots
-
-variable (P)
-
-omit [Finite ι] in
-include hroot hcoroot in
-private theorem toLinearMap_one_coroot : P.toLinearMap (μ 1) (P.coroot (s 0)) = -1 := by
-  have h := P.root_coroot_two (s 0)
-  rw [hroot, map_sub, LinearMap.sub_apply, hcoroot] at h
-  linarith
-
-end Roots
-
-/-- The matrix units `E₀₁` and `E₁₀`, for the roots `α` and `-α`. -/
-private def rootMatrix : Fin 2 → Matrix (Fin 2) (Fin 2) ℚ :=
-  ![Matrix.single 0 1 1, Matrix.single 1 0 1]
-
-/-- The diagonal matrix of the pairings of the two weights with a cocharacter. -/
-private noncomputable def cartanMatrix : Y →ₗ[ℤ] Matrix (Fin 2) (Fin 2) ℚ where
-  toFun y := Matrix.diagonal fun a ↦ (P.toLinearMap (μ a) y : ℚ)
-  map_add' y z := by ext a b; fin_cases a <;> fin_cases b <;> simp
-  map_smul' n y := by ext a b; fin_cases a <;> fin_cases b <;> simp
-
-omit [Finite ι] in
-include hroot in
-private theorem lie_cartanMatrix_rootMatrix (y : Y) (i : ι) :
-    ⁅cartanMatrix (P := P) μ y, rootMatrix (s.symm i)⁆ =
-      P.toLinearMap (P.root i) y • rootMatrix (s.symm i) := by
-  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> ext a b <;>
-    fin_cases a <;> fin_cases b <;>
-    simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket,
-      P.root_one_of_equiv_fin_two s, hroot]
-
-omit [Finite ι] in
-include hroot hcoroot in
-private theorem lie_rootMatrix_of_add_eq_zero {i j : ι} (h : P.root i + P.root j = 0) :
-    ⁅rootMatrix (s.symm i), rootMatrix (s.symm j)⁆ = cartanMatrix (P := P) μ (P.coroot i) := by
-  have h' := congrArg (P.coroot' (s 0)) h
-  simp only [map_add, map_zero, root_coroot'_eq_pairing] at h'
-  have h1 := toLinearMap_one_coroot P s μ hroot hcoroot
-  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s j with ⟨rfl, _⟩ | ⟨rfl, _⟩
-  · omega
-  · ext a b
-    fin_cases a <;> fin_cases b <;>
-      simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket, hcoroot, h1]
-  · ext a b
-    fin_cases a <;> fin_cases b <;>
-      simp [cartanMatrix, rootMatrix, LieRing.of_associative_ring_bracket, hcoroot, h1,
-        P.coroot_one_of_equiv_fin_two s]
-  · omega
-
-omit [Finite ι] in
-private theorem lie_rootMatrix_of_add_ne_zero {i j : ι} (h : P.root i + P.root j ≠ 0) :
-    ⁅rootMatrix (s.symm i), rootMatrix (s.symm j)⁆ = 0 := by
-  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s j with ⟨rfl, -⟩ | ⟨rfl, -⟩
-  · exact lie_self _
-  · exact absurd (by rw [P.root_one_of_equiv_fin_two s, add_neg_cancel]) h
-  · exact absurd (by rw [P.root_one_of_equiv_fin_two s, neg_add_cancel]) h
-  · exact lie_self _
-
-/-- The standard representation, by matrices. -/
-private noncomputable def standardMatrixLieHom :
-    ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Matrix (Fin 2) (Fin 2) ℚ :=
-  ChevalleyLieAlgebra.liftLieHom c (cartanMatrix (P := P) μ) (fun i ↦ rootMatrix (s.symm i))
-    (fun y z ↦ by
-      ext a b
-      fin_cases a <;> fin_cases b <;>
-        simp [cartanMatrix, LieRing.of_associative_ring_bracket, mul_comm])
-    (lie_cartanMatrix_rootMatrix s μ hroot)
-    (lie_rootMatrix_of_add_eq_zero s μ hroot hcoroot)
-    (fun h ↦ absurd h (P.root_ne_root_add_root_of_equiv_fin_two s _ _ _))
-    (fun _ h ↦ lie_rootMatrix_of_add_ne_zero s h)
-
-private theorem single_mulVecLin_basisFun (i j a : Fin 2) :
-    (Matrix.single i j (1 : ℚ)).mulVecLin (Pi.basisFun ℚ (Fin 2) a) =
-      if a = j then Pi.basisFun ℚ (Fin 2) i else 0 := by
-  rw [Matrix.mulVecLin_apply, Pi.basisFun_apply, Matrix.mulVec_single_one]
-  ext b
-  rcases eq_or_ne a j with rfl | h
-  · simp [Matrix.single_apply, Pi.single_apply, eq_comm]
-  · simp [h, h.symm]
-
-/-- The standard representation of the Chevalley Lie algebra on `ℚ²`. -/
-noncomputable def standardLieHom : ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ (Fin 2 → ℚ) :=
-  ((Matrix.toLinAlgEquiv' (R := ℚ) (n := Fin 2)).toAlgHom.restrictScalars ℤ).toLieHom.comp
-    (standardMatrixLieHom c s μ hroot hcoroot)
-
-/-- The standard representation is given by the matrices of `standardMatrixLieHom`. -/
-private theorem standardLieHom_apply (x : ChevalleyLieAlgebra c) :
-    standardLieHom c s μ hroot hcoroot x =
-      (standardMatrixLieHom c s μ hroot hcoroot x).mulVecLin :=
-  LinearMap.ext fun v ↦ Matrix.toLinAlgEquiv'_apply _ v
-
-/-- The Cartan vectors act on the standard module by the diagonal matrices of the weights. -/
-theorem standardLieHom_cartan (y : Y) :
-    standardLieHom c s μ hroot hcoroot (cartan c y) =
-      (Matrix.diagonal fun a ↦ (P.toLinearMap (μ a) y : ℚ)).mulVecLin := by
-  rw [standardLieHom_apply]
-  simp [standardMatrixLieHom, cartanMatrix]
-
-/-- The root vector of the first root acts on the standard module by `E₀₁`. -/
-theorem standardLieHom_root_zero :
-    standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c (s 0)) =
-      (Matrix.single 0 1 1).mulVecLin := by
-  rw [standardLieHom_apply]
-  simp [standardMatrixLieHom, rootMatrix]
-
-/-- The root vector of the second root acts on the standard module by `E₁₀`. -/
-theorem standardLieHom_root_one :
-    standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c (s 1)) =
-      (Matrix.single 1 0 1).mulVecLin := by
-  rw [standardLieHom_apply]
-  simp [standardMatrixLieHom, rootMatrix]
-
-/-- The divided powers of the root operators preserve the standard lattice. -/
-theorem dividedPower_standardLieHom_mem (i : ι) (k : ℕ) (a : Fin 2) :
-    Associative.dividedPower k (standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c i))
-      (Pi.basisFun ℚ (Fin 2) a) ∈ Submodule.span ℤ (Set.range (Pi.basisFun ℚ (Fin 2))) := by
-  have hmem (a : Fin 2) : Pi.basisFun ℚ (Fin 2) a ∈
-      Submodule.span ℤ (Set.range (Pi.basisFun ℚ (Fin 2))) :=
-    Submodule.subset_span (Set.mem_range_self a)
-  have hsq : standardLieHom c s μ hroot hcoroot (ChevalleyLieAlgebra.root c i) ^ 2 = 0 := by
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · rw [standardLieHom_root_zero, pow_two]
-      exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
-    · rw [standardLieHom_root_one, pow_two]
-      exact (Matrix.mulVecLin_mul _ _).symm.trans (by simp)
-  refine Associative.dividedPower_apply_mem_of_pow_two_eq_zero _
-    (Submodule.span ℤ (Set.range (Pi.basisFun ℚ (Fin 2)))) hsq (fun {v} hv ↦ ?_) k (hmem a)
-  induction hv using Submodule.span_induction with
-  | mem v hv =>
-    obtain ⟨a, rfl⟩ := hv
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨rfl, -⟩ | ⟨rfl, -⟩
-    · rw [standardLieHom_root_zero, single_mulVecLin_basisFun]
-      split_ifs
-      exacts [hmem 0, zero_mem _]
-    · rw [standardLieHom_root_one, single_mulVecLin_basisFun]
-      split_ifs
-      exacts [hmem 1, zero_mem _]
-  | zero => rw [map_zero]; exact zero_mem _
-  | add v w _ _ hv hw => rw [map_add]; exact add_mem hv hw
-  | smul n v _ hv => rw [map_zsmul]; exact zsmul_mem hv n
-
-variable {J : Type*} (bY : Basis J ℤ Y)
-
-/-- **The standard module** `ℚ²`, with the lattice `ℤ²` and the weights `μ₀` and `μ₁`, as a
-realization of a datum with two roots `±α`, where `μ₀ - μ₁ = α` and `⟨μ₀, α^∨⟩ = 1`. -/
-@[expose] noncomputable def standardRealization : Realization c bY :=
-  .ofBasis bY (standardLieHom c s μ hroot hcoroot) (Pi.basisFun ℚ (Fin 2)) μ
-    (fun y a ↦ by
-      rw [standardLieHom_cartan]
-      ext b
-      fin_cases a <;> fin_cases b <;> simp)
-    (dividedPower_standardLieHom_mem c s μ hroot hcoroot)
-
-/-- The root vector of the first root acts on the standard module by `E₀₁`. -/
-theorem standardRealization_root_zero :
-    (standardRealization c s μ hroot hcoroot bY).representation
-      (_root_.UniversalEnvelopingAlgebra.ι ℚ
-        ((1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (s 0))) =
-      (Matrix.single 0 1 1).mulVecLin :=
-  (Realization.ofBasis_representation_ι ..).trans (standardLieHom_root_zero ..)
-
-/-- The root vector of the second root acts on the standard module by `E₁₀`. -/
-theorem standardRealization_root_one :
-    (standardRealization c s μ hroot hcoroot bY).representation
-      (_root_.UniversalEnvelopingAlgebra.ι ℚ
-        ((1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c (s 1))) =
-      (Matrix.single 1 0 1).mulVecLin :=
-  (Realization.ofBasis_representation_ι ..).trans (standardLieHom_root_one ..)
-
-/-- The basis of the standard module is the standard basis of `ℤ²`. -/
-theorem coe_standardRealization_basis (a : Fin 2) :
-    ((standardRealization c s μ hroot hcoroot bY).basis a :
-      (standardRealization c s μ hroot hcoroot bY).carrier) = Pi.basisFun ℚ (Fin 2) a :=
-  Realization.coe_ofBasis_basis ..
-
-/-- The weights of the standard module are `μ₀` and `μ₁`. -/
-theorem weight_standardRealization (a : Fin 2) :
-    (standardRealization c s μ hroot hcoroot bY).weight a = μ a :=
-  Realization.ofBasis_weight ..
-
-/-- The weight lattice of the standard module is generated by the two weights. -/
-theorem weightLattice_standardRealization :
-    (standardRealization c s μ hroot hcoroot bY).weightLattice =
-      Submodule.span ℤ (Set.range μ) :=
-  Realization.weightLattice_ofBasis ..
-
-/-- **The root subgroup of the first root on the standard module** consists of the upper
-unitriangular matrices. -/
-theorem coe_rootSubgroupPoints_standardRealization {J : Type} [Finite J] (bY : Basis J ℤ Y)
-    (A : Type*) [CommRing A] (u : A) :
-    ((standardRealization c s μ hroot hcoroot bY).rootSubgroupPoints (s 0) A
-      (.ofAdd u)).val.val = !![1, u; 0, 1] := by
-  rw [Realization.coe_rootSubgroupPoints]
-  refine (congrArg Units.val
-    (kostantRootSubgroupMatrix_eq_transvectionUnit_of_action _ _ _ _ _ _ _ _
-      (1 : Fin 2) 0 (by decide) (fun a ↦ ?_) _)).trans ?_
-  · have hb := coe_standardRealization_basis c s μ hroot hcoroot bY
-    refine (LinearMap.congr_fun (standardRealization_root_zero c s μ hroot hcoroot bY) _).trans ?_
-    exact (congrArg (Matrix.single 0 1 1).mulVecLin (hb a)).trans
-      ((single_mulVecLin_basisFun 0 1 a).trans (if_congr Iff.rfl (hb 0).symm rfl))
-  · ext a b
-    fin_cases a <;> fin_cases b <;> simp [Matrix.transvection]
-
-/-- **A point of the torus acts on the standard module** by the diagonal matrix of the values of the
-weights `μ₀` and `μ₁`. -/
-theorem coe_torusPoints_standardRealization {J : Type} [Fintype J] (bY : Basis J ℤ Y)
-    (A : Type*) [CommRing A] (t : J → Aˣ) :
-    ((standardRealization c s μ hroot hcoroot bY).torusPoints A t).val.val =
-      Matrix.diagonal fun a ↦ ((∏ j, t j ^ P.toLinearMap (μ a) (bY j) : Aˣ) : A) := by
-  rw [Realization.coe_torusPoints, Matrix.GeneralLinearGroup.coe_diagonal_apply]
-  exact congrArg Matrix.diagonal (funext fun a ↦
-    congrArg (fun x ↦ ((∏ j, t j ^ P.toLinearMap x (bY j) : Aˣ) : A))
-      (weight_standardRealization c s μ hroot hcoroot bY a))
-
-end Standard
+    IsIso ((ofIsEmpty P).characterRealization (Basis.singleton (Fin 1) ℤ) 1 isEmptyElim).torus :=
+  isIso_torus_characterRealization _ 1 _ Ideal.span_singleton_one
 
 /-! ### The standard module of `GL₂` -/
 
 section GeneralLinearTwo
 
-/-- The two roots of `GL₂`: first `e₀ - e₁`, then `e₁ - e₀`. -/
-@[expose] def glTwoRoots : Fin 2 ≃ GeneralLinear.DiagonalRootIndex.{0} 2 where
-  toFun i := if i = 0 then ⟨(ULift.up (0 : Fin 2), ULift.up (1 : Fin 2)), by simp⟩
-    else ⟨(ULift.up (1 : Fin 2), ULift.up (0 : Fin 2)), by simp⟩
-  invFun p := p.val.1.down
-  left_inv i := by fin_cases i <;> simp
-  right_inv p := by
-    obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, hp⟩ := p
-    fin_cases i <;> fin_cases j
-    · exact (hp rfl).elim
-    · simp
-    · simp
-    · exact (hp rfl).elim
-
 /-- The two coordinate characters of the diagonal torus of `GL₂`. -/
 @[expose] noncomputable def glTwoWeight (a : Fin 2) : ULift.{0} (Fin 2) →₀ ℤ :=
   Finsupp.single (ULift.up a) 1
 
-/-- The two coordinate cocharacters of the diagonal torus of `GL₂`. -/
-@[expose] noncomputable def glTwoCocharacters : Basis (Fin 2) ℤ (ULift.{0} (Fin 2) → ℤ) :=
-  (Pi.basisFun ℤ (ULift (Fin 2))).reindex Equiv.ulift
-
 theorem glTwo_root : (GeneralLinear.diagonalRootDatum 2).root (glTwoRoots 0) =
     glTwoWeight 0 - glTwoWeight 1 := by
   ext ⟨a⟩
-  fin_cases a <;> simp [glTwoRoots, glTwoWeight]
+  fin_cases a <;> simp [glTwoWeight]
 
 theorem glTwo_toLinearMap (a b : Fin 2) :
     (GeneralLinear.diagonalRootDatum 2).toLinearMap (glTwoWeight a) (glTwoCocharacters b) =
       if a = b then 1 else 0 := by
-  fin_cases a <;> fin_cases b <;> simp [glTwoWeight, glTwoCocharacters]
+  fin_cases a <;> fin_cases b <;> simp [glTwoWeight]
 
 theorem glTwo_coroot : (GeneralLinear.diagonalRootDatum 2).toLinearMap (glTwoWeight 0)
     ((GeneralLinear.diagonalRootDatum 2).coroot (glTwoRoots 0)) = 1 := by
-  simp [glTwoRoots, glTwoWeight]
+  simp [glTwoWeight]
 
 variable (c : (GeneralLinear.diagonalRootDatum.{0} 2).ChevalleyConstants)
 
 /-- The standard module `ℚ²` of `GL₂`, with the lattice `ℤ²`. -/
 noncomputable abbrev glTwoStandard : Realization c glTwoCocharacters :=
-  standardRealization c glTwoRoots glTwoWeight glTwo_root glTwo_coroot glTwoCocharacters
+  c.standardRealization glTwoRoots glTwoWeight glTwo_root glTwo_coroot glTwoCocharacters
 
 /-- The weights of the standard module of `GL₂` generate the character lattice. -/
 theorem weightLattice_glTwoStandard : (glTwoStandard c).weightLattice = ⊤ := by
-  rw [weightLattice_standardRealization, eq_top_iff]
-  rintro x -
-  induction x using Finsupp.induction_linear with
-  | zero => exact zero_mem _
-  | add x y hx hy => exact add_mem hx hy
-  | single a n =>
-    rw [← Finsupp.smul_single_one]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a.down, rfl⟩)
+  have h : glTwoWeight = Finsupp.basisSingleOne ∘ Equiv.ulift.symm := by
+    ext1 a
+    simp [glTwoWeight]
+  rw [weightLattice_standardRealization, h, EquivLike.range_comp, Basis.span_eq]
 
 -- `t * x_α(u) * t⁻¹ = x_α(t₀ t₁⁻¹ u)`.
 example (A : Type) [CommRing A] (t : Fin 2 → Aˣ) (u : A) :
@@ -424,11 +104,11 @@ theorem glTwoDet_coroot (i : GeneralLinear.DiagonalRootIndex.{0} 2) :
     (GeneralLinear.diagonalRootDatum 2).toLinearMap glTwoDet
       ((GeneralLinear.diagonalRootDatum 2).coroot i) = 0 := by
   obtain ⟨a, rfl⟩ := glTwoRoots.surjective i
-  fin_cases a <;> simp [glTwoRoots, glTwoDet, glTwoWeight]
+  fin_cases a <;> simp [glTwoDet, glTwoWeight]
 
 /-- The determinant of `GL₂` as a realization. -/
 noncomputable abbrev glTwoDeterminant : Realization c glTwoCocharacters :=
-  characterRealization c glTwoCocharacters glTwoDet glTwoDet_coroot
+  c.characterRealization glTwoCocharacters glTwoDet glTwoDet_coroot
 
 -- Both root vectors act by zero on the determinant.
 example (a : Fin 2) :
@@ -452,20 +132,13 @@ example : ((glTwoDeterminant c).prod (glTwoStandard c)).weightLattice = ⊤ := b
 
 end GeneralLinearTwo
 
-/-! ### The standard module of the simply connected datum of type `A₁` -/
+/-! ### The simply connected datum of type `A₁` -/
 
 section TypeAOne
 
 /-- The two roots of type `A₁`: first `α`, then `-α`. -/
 noncomputable def typeAOneRoots : Fin 2 ≃ Fin (1 * (1 + 1)) :=
-  (show Fin 2 ≃ TypeAIndex 1 from
-    { toFun i := ⟨(i, i + 1), by fin_cases i <;> simp⟩
-      invFun p := p.val.1
-      left_inv i := rfl
-      right_inv p := by
-        obtain ⟨⟨i, j⟩, hp⟩ := p
-        fin_cases i <;> fin_cases j
-        exacts [(hp rfl).elim, by simp, by simp, (hp rfl).elim] }).trans (typeAIndexEquiv 1)
+  finTwoDistinctPairsEquiv.trans (typeAIndexEquiv 1)
 
 /-- The fundamental weight `ϖ` of type `A₁` and its negative. -/
 @[expose] def typeAOneWeight : Fin 2 → Fin 1 → ℤ := ![1, -1]
@@ -491,7 +164,7 @@ variable (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants)
 
 /-- The standard module `ℚ²` of the simply connected datum of type `A₁`, with the lattice `ℤ²`. -/
 noncomputable abbrev typeAOneStandard : Realization c (Pi.basisFun ℤ (Fin 1)) :=
-  standardRealization c typeAOneRoots typeAOneWeight typeAOne_root typeAOne_coroot _
+  c.standardRealization typeAOneRoots typeAOneWeight typeAOne_root typeAOne_coroot _
 
 /-- The weights of the standard module generate the character lattice of the simply connected datum
 of type `A₁`. -/
@@ -519,141 +192,11 @@ example (A : Type) [CommRing A] (t : Fin 1 → Aˣ) (u : A) :
       dotProduct_single_one, typeAOne_root_apply, zpow_ofNat]
   rw [Realization.torusPoints_conj_rootSubgroupPoints, h]
 
-end TypeAOne
-
-/-! ### The adjoint module of a datum with two roots -/
-
-section Adjoint
-
-variable {ι Y : Type} {X : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y]
-  {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants)
-
-/-- The adjoint representation of the integral Chevalley Lie algebra on its rational extension. -/
-noncomputable def adjointLieHom :
-    ChevalleyLieAlgebra c →ₗ⁅ℤ⁆ Module.End ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) :=
-  ((LieAlgebra.ad ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) : _ →ₗ⁅ℚ⁆ _).restrictScalars ℤ).comp
-    (TauCeti.LieAlgebra.includeRight ℤ (ChevalleyLieAlgebra c) ℚ)
-
-theorem adjointLieHom_apply_tmul (x y : ChevalleyLieAlgebra c) :
-    adjointLieHom c x (1 ⊗ₜ y) = 1 ⊗ₜ ⁅x, y⁆ := by
-  rw [adjointLieHom]
-  simp
-
-variable (s : Fin 2 ≃ ι) {r : ℕ} (bY : Basis (Fin r) ℤ Y)
-
-/-- The basis of the rational Chevalley Lie algebra by the Cartan vectors of `bY` and the two root
-vectors. -/
-noncomputable def adjointBasis : Basis (Fin (r + 2)) ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c) :=
-  ((ChevalleyLieAlgebra.basis c bY).baseChange ℚ).reindex
-    ((Equiv.sumCongr (Equiv.refl _) s.symm).trans finSumFinEquiv)
-
-/-- The weights of the adjoint module: zero on the Cartan vectors, and the two roots. -/
-noncomputable def adjointWeight (P : RootPairing ι ℤ X Y) (s : Fin 2 ≃ ι) (r : ℕ) :
-    Fin (r + 2) → X :=
-  Fin.append 0 fun a ↦ P.root (s a)
-
-/-- Every index of the adjoint basis belongs to a Cartan vector or to a root vector. -/
-private theorem adjoint_cases (a : Fin (r + 2)) :
-    (∃ y, adjointBasis c s bY a = 1 ⊗ₜ cartan c y ∧ adjointWeight P s r a = 0) ∨
-      ∃ i, adjointBasis c s bY a = 1 ⊗ₜ ChevalleyLieAlgebra.root c i ∧
-        adjointWeight P s r a = P.root i := by
-  refine Fin.addCases (fun a ↦ .inl ⟨bY a, ?_, ?_⟩) (fun a ↦ .inr ⟨s a, ?_, ?_⟩) a <;>
-    simp [adjointBasis, adjointWeight]
-
-private theorem tmul_mem_span_adjointBasis (x : ChevalleyLieAlgebra c) :
-    (1 : ℚ) ⊗ₜ[ℤ] x ∈ Submodule.span ℤ (Set.range (adjointBasis c s bY)) := by
-  induction (ChevalleyLieAlgebra.basis c bY).mem_span x using Submodule.span_induction with
-  | zero => rw [TensorProduct.tmul_zero]; exact zero_mem _
-  | mem x hx =>
-    obtain ⟨a, rfl⟩ := hx
-    refine Submodule.subset_span ⟨(Equiv.sumCongr (Equiv.refl _) s.symm).trans finSumFinEquiv a, ?_⟩
-    rw [adjointBasis, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.baseChange_apply]
-  | add x y _ _ hx hy => rw [TensorProduct.tmul_add]; exact add_mem hx hy
-  | smul n x _ hx => rw [TensorProduct.tmul_smul]; exact Submodule.smul_mem _ _ hx
-
-include s in
-/-- For a Cartan vector or a root vector `x`, the double bracket `⁅e i, ⁅e i, x⁆⁆` with the root
-vector `e i` is twice an integral multiple of `e i`. -/
-private theorem exists_root_lie_root_lie (i : ι) (x : ChevalleyLieAlgebra c)
-    (hx : (∃ y, x = cartan c y) ∨ ∃ j, x = ChevalleyLieAlgebra.root c j) :
-    ∃ n : ℤ, ⁅ChevalleyLieAlgebra.root c i, ⁅ChevalleyLieAlgebra.root c i, x⁆⁆ =
-      (2 : ℤ) • n • ChevalleyLieAlgebra.root c i := by
-  obtain ⟨y, rfl⟩ | ⟨j, rfl⟩ := hx
-  · exact ⟨0, by simp⟩
-  · have hj : j = i ∨ j = P.reflectionPerm i i := by
-      have h0 := P.eq_reflectionPerm_self_of_equiv_fin_two s
-      obtain ⟨a, rfl⟩ := s.surjective i
-      obtain ⟨b, rfl⟩ := s.surjective j
-      fin_cases a <;> fin_cases b
-      · exact .inl rfl
-      · exact .inr (P.root.injective
-          (by rw [P.root_reflectionPerm, P.reflection_apply_self]
-              exact P.root_one_of_equiv_fin_two s))
-      · exact .inr h0
-      · exact .inl rfl
-    rcases hj with rfl | rfl
-    · exact ⟨0, by rw [lie_self, lie_zero, zero_smul, smul_zero]⟩
-    · refine ⟨-1, ?_⟩
-      rw [ChevalleyLieAlgebra.root_lie_root_reflectionPerm, ChevalleyLieAlgebra.root_lie_cartan,
-        P.root_coroot_two]
-      simp
-
-/-- The divided powers of the root operators preserve the integral Chevalley Lie algebra. -/
-private theorem dividedPower_adjointLieHom_mem (i : ι) (k : ℕ) (a : Fin (r + 2)) :
-    Associative.dividedPower k (adjointLieHom c (ChevalleyLieAlgebra.root c i))
-      (adjointBasis c s bY a) ∈ Submodule.span ℤ (Set.range (adjointBasis c s bY)) := by
-  obtain ⟨x, hx, hx'⟩ : ∃ x, adjointBasis c s bY a = 1 ⊗ₜ x ∧
-      ((∃ y, x = cartan c y) ∨ ∃ j, x = ChevalleyLieAlgebra.root c j) := by
-    obtain ⟨z, h, -⟩ | ⟨i, h, -⟩ := adjoint_cases c s bY a
-    exacts [⟨_, h, .inl ⟨z, rfl⟩⟩, ⟨_, h, .inr ⟨i, rfl⟩⟩]
-  obtain ⟨n, hn⟩ := exists_root_lie_root_lie c s i x hx'
-  have h2 : (adjointLieHom c (ChevalleyLieAlgebra.root c i) ^ 2) (1 ⊗ₜ x) =
-      (2 : ℚ) • ((1 : ℚ) ⊗ₜ[ℤ] (n • ChevalleyLieAlgebra.root c i)) := by
-    rw [pow_two, _root_.mul_apply_eq_comp, adjointLieHom_apply_tmul, adjointLieHom_apply_tmul, hn,
-      TensorProduct.tmul_smul, ← Int.cast_smul_eq_zsmul ℚ]
-    norm_num
-  rw [hx]
-  match k with
-  | 0 => simpa using tmul_mem_span_adjointBasis c s bY x
-  | 1 =>
-    rw [Associative.dividedPower_one, adjointLieHom_apply_tmul]
-    exact tmul_mem_span_adjointBasis c s bY _
-  | 2 =>
-    rw [Associative.dividedPower_def, LinearMap.smul_apply, h2, smul_smul]
-    simpa using tmul_mem_span_adjointBasis c s bY (n • ChevalleyLieAlgebra.root c i)
-  | k + 3 =>
-    rw [Associative.dividedPower_def, LinearMap.smul_apply, show k + 3 = k + 1 + 2 from rfl,
-      pow_add, pow_succ, _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp, h2, map_smul,
-      adjointLieHom_apply_tmul, lie_smul, lie_self]
-    simp
-
-/-- **The adjoint module** of a datum with two roots `±α`, with the integral Chevalley Lie algebra
-as its lattice, as a realization. -/
-noncomputable def adjointRealization : Realization c bY :=
-  .ofBasis bY (adjointLieHom c) (adjointBasis c s bY) (adjointWeight P s r)
-    (fun y a ↦ by
-      obtain ⟨z, h, h'⟩ | ⟨i, h, h'⟩ := adjoint_cases c s bY a
-      · rw [h, h', adjointLieHom_apply_tmul]; simp
-      · rw [h, h', adjointLieHom_apply_tmul]; simp)
-    (dividedPower_adjointLieHom_mem c s bY)
-
-/-- The weight lattice of the adjoint module is the root lattice. -/
-theorem weightLattice_adjointRealization :
-    (adjointRealization c s bY).weightLattice = Submodule.span ℤ (Set.range P.root) := by
-  refine (Realization.weightLattice_ofBasis ..).trans (le_antisymm ?_ ?_) <;>
-    rw [Submodule.span_le]
-  · rintro _ ⟨a, rfl⟩
-    obtain ⟨-, -, h⟩ | ⟨i, -, h⟩ := adjoint_cases c s bY a <;> rw [h]
-    exacts [zero_mem _, Submodule.subset_span ⟨i, rfl⟩]
-  · rintro _ ⟨i, rfl⟩
-    refine Submodule.subset_span ⟨Fin.natAdd r (s.symm i), ?_⟩
-    simp [adjointWeight]
-
 /-- **The weights of the adjoint module of the simply connected datum of type `A₁`** generate the
 even multiples of the fundamental weight only. -/
 theorem mem_weightLattice_adjointRealization_typeAOne
     (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants) (x : Fin 1 → ℤ) :
-    x ∈ (adjointRealization c typeAOneRoots (Pi.basisFun ℤ (Fin 1))).weightLattice ↔
+    x ∈ (c.adjointRealization typeAOneRoots (Pi.basisFun ℤ (Fin 1))).weightLattice ↔
       Even (x 0) := by
   rw [weightLattice_adjointRealization]
   constructor
@@ -680,6 +223,14 @@ theorem mem_weightLattice_adjointRealization_typeAOne
     rw [hx]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
 
-end Adjoint
+-- The root subgroups on the adjoint module are closed although its weights do not generate the
+-- character lattice.
+example (c : (typeASimplyConnectedRootDatum 1).ChevalleyConstants) (i : Fin (1 * (1 + 1))) :
+    IsClosedImmersion ((c.adjointRealization typeAOneRoots
+      (Pi.basisFun ℤ (Fin 1))).rootSubgroup i).hom.hom.left :=
+  Realization.isClosedImmersion_rootSubgroup
+    (exists_toLinearMap_weight_adjointRealization_ne_zero ..)
+
+end TypeAOne
 
 end TauCeti.Examples.ChevalleyRootDatum

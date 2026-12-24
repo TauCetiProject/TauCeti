@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Chevalley.Reductive
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Basis
 public import TauCeti.LinearAlgebra.PerfectPairing.Coordinates
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
+import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -29,8 +30,9 @@ Chevalley construction of a split reductive group scheme over `ℤ` with the roo
 `TauCeti.DynkinType.ChevalleyDatum` is the analogous structure for the Lie algebra of one Dynkin
 type, which is semisimple, and for the Kostant form of its simple root generators.
 
-A realization need not be faithful. Its **weight lattice** is the subgroup of `X` which its weights
-generate, and a realization whose weight lattice is all of `X` is faithful.
+A realization need not be faithful. It is faithful if its weights span `ℚ ⊗ X`. Its **weight
+lattice** is the subgroup of `X` which its weights generate. If this is all of `X`, then the weights
+span `ℚ ⊗ X`; the converse fails for the adjoint module of type `A₁`.
 
 ## Main definitions
 
@@ -43,12 +45,15 @@ generate, and a realization whose weight lattice is all of `X` is faithful.
 
 * `RootPairing.ChevalleyConstants.Realization.isNilpotent_representation_root`: every root vector
   acts nilpotently.
-* `RootPairing.ChevalleyConstants.Realization.representation_root_ne_zero`: if the weights generate
-  `X`, then every root vector acts by a nonzero operator.
-* `RootPairing.ChevalleyConstants.Realization.representation_ι_injective`: if the weights generate
-  `X`, then the Lie algebra acts faithfully.
+* `RootPairing.ChevalleyConstants.Realization.representation_root_ne_zero`: if the coroot of a root
+  has a nonzero pairing with some weight, then the root vector acts by a nonzero operator.
 * `RootPairing.ChevalleyConstants.Realization.isSl2Triple_representation_root`: the operators of a
   root vector and of the opposite root vector then belong to an `sl₂` triple.
+* `RootPairing.ChevalleyConstants.Realization.representation_ι_injective`: if the weights span
+  `ℚ ⊗ X`, then the Lie algebra acts faithfully.
+* `RootPairing.ChevalleyConstants.Realization.span_tmul_weight_eq_top` and
+  `RootPairing.ChevalleyConstants.Realization.exists_toLinearMap_weight_coroot_ne_zero`: both
+  conditions hold, the second for every root, if the weights generate `X`.
 
 ## References
 
@@ -123,12 +128,6 @@ theorem isCartanWeightVector_basis (a : Fin D.dim) :
   (isCartanWeightVector_iff _ _).2 fun j ↦ by
     rw [D.representation_cartan_basis, LinearMap.basisCoordinates_apply, Int.cast_smul_eq_zsmul]
 
-variable (bY) in
-/-- The Cartan vectors of `bY` act on the root vector of a root by the coordinates of the root. -/
-theorem cartan_basis_lie_root (i : ι) (j : J) :
-    ⁅H j, E i⁆ = (P.toLinearMap.basisCoordinates bY (P.root i) j : ℚ) • E i := by
-  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
-
 /-- The weight basis of the lattice spans the representation space over `ℚ`. -/
 theorem span_range_basis_eq_top :
     Submodule.span ℚ (Set.range fun a ↦ (D.basis a : D.carrier)) = ⊤ := by
@@ -142,7 +141,7 @@ theorem span_range_basis_eq_top :
 the representation space is spanned by finitely many weight vectors. -/
 theorem isNilpotent_representation_root (i : ι) : IsNilpotent (D.representation (ιU (E i))) :=
   isNilpotent_of_isCartanWeightVector _ D.representation D.isCartanWeightVector_basis
-    D.span_range_basis_eq_top (cartan_basis_lie_root bY i)
+    D.span_range_basis_eq_top (ChevalleyLieAlgebra.tmul_cartan_basis_lie_tmul_root c bY i)
     ((LinearEquiv.map_ne_zero_iff _).2 (P.ne_zero i))
 
 /-- The **weight lattice** of a realization: the subgroup of `X` which its weights generate. The
@@ -182,40 +181,42 @@ theorem representation_baseChange_cartan_basis (z : ℚ ⊗[ℤ] Y) (a : Fin D.d
 
 variable {D}
 
-/-- If the weights generate `X`, then an element of `ℚ ⊗ Y` which pairs to zero with every weight
-is zero. -/
-theorem eq_zero_of_forall_baseChange_weight_eq_zero (hD : D.weightLattice = ⊤) {z : ℚ ⊗[ℤ] Y}
-    (hz : ∀ a, Module.Dual.baseChange ℚ (P.toLinearMap (D.weight a)) z = 0) : z = 0 := by
-  have h (x : X) : Module.Dual.baseChange ℚ (P.toLinearMap x) z = 0 := by
-    have hx : x ∈ D.weightLattice := hD ▸ Submodule.mem_top
-    rw [weightLattice_def] at hx
-    induction hx using Submodule.span_induction with
-    | mem x hx => obtain ⟨a, rfl⟩ := hx; exact hz a
-    | zero => simp
-    | add x y _ _ hx hy => simp [hx, hy]
-    | smul n x _ hx => simp [hx]
-  refine (bY.baseChange ℚ).ext_elem fun j ↦ ?_
-  -- The coordinate at `j` is the pairing with the element of `X` dual to `bY j`.
-  have hcoord : bY.coord j =
-      P.toLinearMap ((P.toLinearMap.basisCoordinates bY).symm fun k ↦ bY.coord j (bY k)) :=
-    bY.ext fun k ↦ by rw [LinearMap.apply_basisCoordinates_symm]
-  have hrepr (w : ℚ ⊗[ℤ] Y) :
-      (bY.baseChange ℚ).repr w j = Module.Dual.baseChange ℚ (bY.coord j) w := by
-    induction w using TensorProduct.inductionOn with
-    | tmul q y => simp [Basis.baseChange_repr_tmul]
-    | add w w' hw hw' => simp [hw, hw']
-  rw [hrepr, hcoord, h, map_zero, zero_apply]
+/-- If the weights generate `X`, then they span `ℚ ⊗ X`. -/
+theorem span_tmul_weight_eq_top (hD : D.weightLattice = ⊤) :
+    Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤ := by
+  have h := Submodule.baseChange_span (R := ℤ) ℚ (Set.range D.weight)
+  rw [← weightLattice_def, hD, Submodule.baseChange_top, ← Set.range_comp] at h
+  exact h.symm
 
-/-- If the weights generate `X`, then every nonzero cocharacter has a nonzero pairing with one of
+/-- If the weights span `ℚ ⊗ X`, then every nonzero cocharacter has a nonzero pairing with one of
 them. -/
-theorem exists_toLinearMap_weight_ne_zero (hD : D.weightLattice = ⊤) {y : Y} (hy : y ≠ 0) :
-    ∃ a, P.toLinearMap (D.weight a) y ≠ 0 := by
+theorem exists_toLinearMap_weight_ne_zero
+    (hD : Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤) {y : Y}
+    (hy : y ≠ 0) : ∃ a, P.toLinearMap (D.weight a) y ≠ 0 := by
   by_contra! h
   refine hy ((LinearMap.IsPerfPair.bijective_right P.toLinearMap).injective ?_)
-  have hle : D.weightLattice ≤ LinearMap.ker (P.toLinearMap.flip y) :=
-    Submodule.span_le.2 (Set.range_subset_iff.2 h)
-  rw [map_zero, ← LinearMap.ker_eq_top, ← top_le_iff, ← hD]
-  exact hle
+  have h0 : Module.Dual.baseChange ℚ (P.toLinearMap.flip y) = 0 :=
+    LinearMap.ext_on_range hD fun a ↦ by simp [h a]
+  ext x
+  simpa using congr($h0 ((1 : ℚ) ⊗ₜ[ℤ] x))
+
+/-- If the weights span `ℚ ⊗ X`, then every coroot has a nonzero pairing with one of them. This is
+the condition under which the operators of a root and its root subgroup are nondegenerate. -/
+theorem exists_toLinearMap_weight_coroot_ne_zero
+    (hD : Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤) (i : ι) :
+    ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0 :=
+  exists_toLinearMap_weight_ne_zero hD (P.flip.ne_zero i)
+
+/-- If the weights span `ℚ ⊗ X`, then an element of `ℚ ⊗ Y` which pairs to zero with every weight
+is zero. -/
+theorem eq_zero_of_forall_baseChange_weight_eq_zero
+    (hD : Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤) {z : ℚ ⊗[ℤ] Y}
+    (hz : ∀ a, Module.Dual.baseChange ℚ (P.toLinearMap (D.weight a)) z = 0) : z = 0 := by
+  refine TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero
+    (Φ := Set.range fun a ↦ P.toLinearMap (D.weight a)) (fun y hy ↦ ?_) (Set.forall_mem_range.2 hz)
+  by_contra hy0
+  obtain ⟨a, ha⟩ := exists_toLinearMap_weight_ne_zero hD hy0
+  exact ha (hy _ ⟨a, rfl⟩)
 
 /-! ## Faithfulness -/
 
@@ -229,28 +230,31 @@ theorem lie_representation_root_reflectionPerm (i : ι) :
       D.representation (ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i))) := by
   rw [lie_map_ι, ChevalleyLieAlgebra.tmul_root_lie_tmul_root_reflectionPerm]
 
-/-- If the weights generate `X`, then every coroot acts by a nonzero operator. -/
-theorem representation_cartan_coroot_ne_zero (hD : D.weightLattice = ⊤) (i : ι) :
+/-- If a coroot has a nonzero pairing with some weight, then it acts by a nonzero operator. -/
+theorem representation_cartan_coroot_ne_zero {i : ι}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     D.representation (ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i))) ≠ 0 := by
   intro h
-  have hi : P.coroot i ≠ 0 := P.flip.ne_zero i
-  obtain ⟨a, ha⟩ := exists_toLinearMap_weight_ne_zero hD hi
+  obtain ⟨a, ha⟩ := hi
   refine smul_ne_zero (Int.cast_ne_zero.2 ha : (_ : ℚ) ≠ 0)
     (fun h0 ↦ D.basis.ne_zero a (Subtype.ext h0)) ?_
   rw [Int.cast_smul_eq_zsmul, ← D.representation_cartan_basis, h, LinearMap.zero_apply]
 
-/-- **The root vectors act by nonzero operators** if the weights generate `X`. -/
-theorem representation_root_ne_zero (hD : D.weightLattice = ⊤) (i : ι) :
+/-- **A root vector acts by a nonzero operator** if its coroot has a nonzero pairing with some
+weight. -/
+theorem representation_root_ne_zero {i : ι}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     D.representation (ιU (E i)) ≠ 0 := fun h ↦
-  representation_cartan_coroot_ne_zero hD i <| by
+  representation_cartan_coroot_ne_zero hi <| by
     rw [← lie_representation_root_reflectionPerm, h, zero_lie]
 
-/-- **The `sl₂` triple of a root.** If the weights generate `X`, then the operators of the coroot,
-of the root vector and of the opposite root vector form an `sl₂` triple. -/
-theorem isSl2Triple_representation_root (hD : D.weightLattice = ⊤) (i : ι) :
+/-- **The `sl₂` triple of a root.** If the coroot has a nonzero pairing with some weight, then the
+operators of the coroot, of the root vector and of the opposite root vector form an `sl₂` triple. -/
+theorem isSl2Triple_representation_root {i : ι}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
     IsSl2Triple (D.representation (ιU ((1 : ℚ) ⊗ₜ[ℤ] cartan c (P.coroot i))))
       (D.representation (ιU (E i))) (D.representation (ιU (E (P.reflectionPerm i i)))) where
-  h_ne_zero := representation_cartan_coroot_ne_zero hD i
+  h_ne_zero := representation_cartan_coroot_ne_zero hi
   lie_e_f := lie_representation_root_reflectionPerm i
   lie_h_e_nsmul := by
     rw [lie_map_ι, ChevalleyLieAlgebra.tmul_cartan_coroot_lie_tmul_root, map_nsmul, map_nsmul]
@@ -288,7 +292,7 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
     rcases o with _ | i
     · simpa [w, ν] using (D.isCartanWeightVector_basis a).smul _
     · have hi := (D.isCartanWeightVector_basis a).pow_rootVector E
-        (cartan_basis_lie_root bY i) 1
+        (ChevalleyLieAlgebra.tmul_cartan_basis_lie_tmul_root c bY i) 1
       rw [pow_one, one_smul, ← map_add] at hi
       exact hi.smul _
   have hsum : ∑ o, w o = 0 := by
@@ -303,9 +307,11 @@ private theorem parts_apply_eq_zero {z : ℚ ⊗[ℤ] Y} {f : ι →₀ ℚ}
     (fun o _ ↦ hw o) hsum
   exact ⟨hzero none (Finset.mem_univ _), fun i ↦ hzero (some i) (Finset.mem_univ _)⟩
 
-/-- **A realization whose weights generate `X` is faithful** on the Chevalley Lie algebra over `ℚ`,
-with its full Cartan subalgebra `ℚ ⊗ Y`. -/
-theorem representation_ι_injective (hD : D.weightLattice = ⊤) :
+/-- **A realization whose weights span `ℚ ⊗ X` is faithful** on the Chevalley Lie algebra over `ℚ`,
+with its full Cartan subalgebra `ℚ ⊗ Y`. By `span_tmul_weight_eq_top` this applies if the weights
+generate `X`. -/
+theorem representation_ι_injective
+    (hD : Submodule.span ℚ (Set.range fun a ↦ (1 : ℚ) ⊗ₜ[ℤ] D.weight a) = ⊤) :
     Function.Injective fun x : ℚ ⊗[ℤ] ChevalleyLieAlgebra c ↦ D.representation (ιU x) := by
   intro x y hxy
   obtain ⟨⟨z, f⟩, hzf⟩ := (ChevalleyLieAlgebra.baseChangeEquiv c ℚ).symm.surjective (x - y)
@@ -316,7 +322,7 @@ theorem representation_ι_injective (hD : D.weightLattice = ⊤) :
   have hf : f = 0 := by
     ext i
     refine (smul_eq_zero.1 (?_ : f i • D.representation (ιU (E i)) = 0)).resolve_right
-      (representation_root_ne_zero hD i)
+      (representation_root_ne_zero (exists_toLinearMap_weight_coroot_ne_zero hD i))
     exact LinearMap.ext_on_range D.span_range_basis_eq_top fun a ↦ (h a).2 i
   rw [← sub_eq_zero, ← hzf, hz, hf, Prod.mk_zero_zero, map_zero]
 

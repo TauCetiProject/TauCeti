@@ -15,7 +15,8 @@ infima and suprema, and `H₁.prod H₂ = K₁.prod K₂` holds componentwise. M
 inclusions `MonoidHom.inl` and `MonoidHom.inr` produces `H.prod ⊥` and `⊥.prod K`, while pulling
 back along the inclusions or pushing forward along `MonoidHom.fst` and `MonoidHom.snd` recovers
 the factors. The ranges of the factor inclusions are `⊤.prod ⊥` and `⊥.prod ⊤`, the kernels of the
-opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair.
+opposite projections. The components of `Subgroup.prodEquiv` are the components of the pair,
+and its inverse sends a pair to the pair of the underlying elements.
 The kernel of the first coordinate of a product equivalence is equivalent to the second factor.
 All statements carry `@[to_additive]` for additive subgroups.
 -/
@@ -121,6 +122,13 @@ theorem prodEquiv_apply_fst (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
 theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
     (H.prodEquiv K p).2 = ⟨(p : G × G').2, (mem_prod.mp p.property).2⟩ :=
   -- By definition, as in `prodEquiv_apply_fst`.
+  (rfl)
+
+/-- The inverse of `Subgroup.prodEquiv` sends a pair to the pair of the underlying elements. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.prodEquiv` sends a pair to the pair of
+the underlying elements. -/]
+theorem coe_prodEquiv_symm_apply {H : Subgroup G} {K : Subgroup G'} (p : H × K) :
+    (((H.prodEquiv K).symm p : H.prod K) : G × G') = (↑p.1, ↑p.2) :=
   (rfl)
 
 end Subgroup

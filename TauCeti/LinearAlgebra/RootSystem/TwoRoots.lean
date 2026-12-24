@@ -13,16 +13,19 @@ import TauCeti.LinearAlgebra.RootSystem.Basic
 /-!
 # Root pairings with exactly two roots
 
-Let `P` be a root pairing with exactly two roots, enumerated by `s : Fin 2 ≃ ι`. The two roots are
-opposite (`RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`). This file records the consequences
-for the roots, the coroots and their pairings. These are the root data of semisimple rank one.
+Let `P` be a root pairing over a domain `R` with `2 ≠ 0`, with exactly two roots, enumerated by
+`s : Fin 2 ≃ ι`. The two roots are opposite
+(`RootPairing.eq_reflectionPerm_self_of_equiv_fin_two`). This file records the consequences for the
+roots, the coroots and their pairings. These are the root data of semisimple rank one.
 
 ## Main results
 
+All results assume that `R` is a domain with `2 ≠ 0`.
+
 * `RootPairing.root_one_of_equiv_fin_two`, `RootPairing.coroot_one_of_equiv_fin_two`: the second
   root and coroot are the negatives of the first.
-* `RootPairing.eq_and_pairing_eq_of_equiv_fin_two`: every root is one of the two, and pairs with the
-  first coroot to `2` or to `-2`.
+* `RootPairing.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two`: every
+  root is one of the two, and pairs with the first coroot to `2` or to `-2`.
 * `RootPairing.root_ne_root_add_root_of_equiv_fin_two`: no root is a sum of two roots, if `3 ≠ 0`.
 -/
 
@@ -33,18 +36,20 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [IsDomain R] [NeZero (2 : R)] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) (s : Fin 2 ≃ ι)
 
-/-- If there are exactly two roots, the second is the negative of the first. -/
+/-- Over a domain with `2 ≠ 0`, if there are exactly two roots, then the second is the negative of
+the first. -/
 theorem root_one_of_equiv_fin_two : P.root (s 1) = -P.root (s 0) := by
   rw [P.eq_reflectionPerm_self_of_equiv_fin_two s, P.root_reflectionPerm, P.reflection_apply_self,
     neg_neg]
 
-/-- If there are exactly two roots, the second coroot is the negative of the first. -/
+/-- Over a domain with `2 ≠ 0`, if there are exactly two roots, then the second coroot is the
+negative of the first. -/
 theorem coroot_one_of_equiv_fin_two : P.coroot (s 1) = -P.coroot (s 0) :=
   P.flip.root_one_of_equiv_fin_two s
 
-/-- If there are exactly two roots, then every root is the first, which pairs with its coroot to
-`2`, or the second, which pairs with the coroot of the first to `-2`. -/
-theorem eq_and_pairing_eq_of_equiv_fin_two (i : ι) :
+/-- Over a domain with `2 ≠ 0`, if there are exactly two roots, then every root is the first, which
+pairs with its coroot to `2`, or the second, which pairs with the coroot of the first to `-2`. -/
+theorem eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two (i : ι) :
     (i = s 0 ∧ P.pairing i (s 0) = 2) ∨ (i = s 1 ∧ P.pairing i (s 0) = -2) := by
   obtain ⟨a, rfl⟩ := s.surjective i
   fin_cases a
@@ -54,8 +59,8 @@ theorem eq_and_pairing_eq_of_equiv_fin_two (i : ι) :
       LinearMap.neg_apply, P.root_coroot_two]
 
 include s in
-/-- If there are exactly two roots, then no root is a sum of two roots, provided `3 ≠ 0`. In
-characteristic three, `-α = α + α`. -/
+/-- Over a domain with `2 ≠ 0` and `3 ≠ 0`, if there are exactly two roots, then no root is a sum of
+two roots. In characteristic three, `-α = α + α`. -/
 theorem root_ne_root_add_root_of_equiv_fin_two [NeZero (3 : R)] (i j k : ι) :
     P.root k ≠ P.root i + P.root j := by
   intro h
@@ -63,9 +68,9 @@ theorem root_ne_root_add_root_of_equiv_fin_two [NeZero (3 : R)] (i j k : ι) :
   have h6 : (2 : R) * 3 ≠ 0 := mul_ne_zero h2 three_ne_zero
   have h' := congrArg (P.coroot' (s 0)) h
   simp only [map_add, root_coroot'_eq_pairing] at h'
-  rcases P.eq_and_pairing_eq_of_equiv_fin_two s i with ⟨-, hi⟩ | ⟨-, hi⟩ <;>
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s j with ⟨-, hj⟩ | ⟨-, hj⟩ <;>
-    rcases P.eq_and_pairing_eq_of_equiv_fin_two s k with ⟨-, hk⟩ | ⟨-, hk⟩ <;>
+  rcases P.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two s i with ⟨-, hi⟩ | ⟨-, hi⟩ <;>
+    rcases P.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two s j with ⟨-, hj⟩ | ⟨-, hj⟩ <;>
+    rcases P.eq_and_pairing_eq_or_eq_and_pairing_eq_of_equiv_fin_two s k with ⟨-, hk⟩ | ⟨-, hk⟩ <;>
     rw [hi, hj, hk] at h' <;>
     first
     | exact h2 (by linear_combination h')

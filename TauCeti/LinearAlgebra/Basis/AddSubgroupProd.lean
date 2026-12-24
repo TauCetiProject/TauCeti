@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.Basis.Prod
+import TauCeti.Algebra.Group.Subgroup.Prod
 
 /-!
 # Bases of a product of additive subgroups
@@ -21,21 +21,11 @@ lattices.
 
 ## Main results
 
-* `Subgroup.coe_prodEquiv_symm_apply` and `AddSubgroup.coe_prodEquiv_symm_apply`: the inverse of
-  the equivalence `A.prod B ≃ A × B` on underlying elements.
 * `Module.Basis.coe_addSubgroupProd_inl`, `Module.Basis.coe_addSubgroupProd_inr`: its vectors, in
   `V × W`.
 -/
 
 public section
-
-/-- The inverse of `Subgroup.prodEquiv` sends a pair to the pair of the underlying elements. -/
-@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.prodEquiv` sends a pair to the pair of
-the underlying elements. -/]
-theorem Subgroup.coe_prodEquiv_symm_apply {G N : Type*} [Group G] [Group N] {H : Subgroup G}
-    {K : Subgroup N} (p : H × K) :
-    (((H.prodEquiv K).symm p : H.prod K) : G × N) = (↑p.1, ↑p.2) :=
-  rfl
 
 namespace Module.Basis
 

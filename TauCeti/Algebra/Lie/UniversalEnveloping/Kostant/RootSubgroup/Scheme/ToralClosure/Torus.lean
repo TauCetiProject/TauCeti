@@ -33,6 +33,9 @@ subgroup are not treated here.
 * `TauCeti.UniversalEnvelopingAlgebra.kostantWeightTorusInToral`: the corresponding closed
   subgroup scheme of the Kostant toral closure.
 
+* `TauCeti.UniversalEnvelopingAlgebra.isIso_kostantWeightTorusToToral_of_isEmpty`: without root
+  vectors, spanning weights make the factored weight torus an isomorphism.
+
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, II.1.
@@ -157,5 +160,28 @@ theorem coe_kostantWeightTorusInToral
   have _ := isClosedImmersion_kostantWeightTorusToToral e h ρ M hM hnil b wt hwt
   rw [kostantWeightTorusInToral]
   exact ClosedSubgroupScheme.coe_mk _
+
+/-- **Without root subgroups the toral closure is the torus**: if there are no root vectors and the
+weights span the character lattice, then the factored weight torus is an isomorphism. -/
+theorem isIso_kostantWeightTorusToToral_of_isEmpty [IsEmpty I]
+    (hwt : Submodule.span ℤ (Set.range wt) = ⊤) :
+    IsIso (kostantWeightTorusToToral e h ρ M hM hnil b wt) := by
+  have hsurj := GeneralLinear.weightTorusCoordinateMap_surjective (R := ℤ) wt hwt
+  -- There is no condition from the roots, so the defining ideal is the kernel of the torus
+  -- coordinate map.
+  have hker : HopfIdeal.kerOfSurjective _ hsurj =
+      kostantToralDefiningIdeal e h ρ M hM hnil b wt := by
+    refine le_antisymm ((le_kostantToralDefiningIdeal_iff e h ρ M hM hnil b wt _).2
+      ⟨isEmptyElim, (HopfIdeal.kerOfSurjective_toIdeal _ hsurj).le⟩)
+      (HopfIdeal.toIdeal_le_toIdeal.1 ?_)
+    rw [HopfIdeal.kerOfSurjective_toIdeal]
+    exact kostantToralDefiningIdeal_toIdeal_le_torus_ker e h ρ M hM hnil b wt
+  have hiso : kostantWeightTorusToralCoordinateMap e h ρ M hM hnil b wt =
+      (CommHopfAlgCat.Hom.quotientIsoOfKerOfSurjectiveEq _ hsurj hker).hom :=
+    CommHopfAlgCat.mkQuotient_hom_ext (by
+      rw [mkQuotient_comp_kostantWeightTorusToralCoordinateMap,
+        CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoOfKerOfSurjectiveEq_hom])
+  rw [kostantWeightTorusToToral_def, hiso]
+  infer_instance
 
 end TauCeti.UniversalEnvelopingAlgebra
