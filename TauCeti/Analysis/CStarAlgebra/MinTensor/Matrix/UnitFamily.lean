@@ -93,8 +93,9 @@ theorem tensorHom_injective (he : IsStarMatrixUnits e) (h0 : ∀ i, e i i ≠ 0)
       (smul_eq_zero.1 hc).resolve_right (h0 (v i))).comp
         CStarMatrix.ofMatrixStarAlgEquiv.symm.injective)
   have h₂ : Function.Injective
-      (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
-    Function.LeftInverse.injective (commHom_commHom _ minCStarTensorNorm_comm)
+      (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) := by
+    rw [← funext (comm_apply _)]
+    exact (comm _).injective
   exact h₁.comp (h₂.comp (cstarMatrixEquiv n A).symm.injective)
 
 /-- Enlarging the finite index set enlarges the range of `M_n(A) → A ⊗min K`. -/
@@ -166,10 +167,10 @@ theorem tensorHom_matrixUnit_bijective [Fintype n] {A : Type*} [NonUnitalCStarAl
         (.trans ?_ (eq_sum_smul_ofMatrix_single_one M).symm)
       simp only [Function.Embedding.refl_apply, ofMatrix_symm_apply, ← ofMatrix_symm_matrixUnit,
         Equiv.apply_symm_apply]
-  have h' : Function.Bijective (commHom
-      (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) :=
-    Function.bijective_iff_has_inverse.2 ⟨commHom minCStarTensorNorm_comm,
-      commHom_commHom _ _, commHom_commHom _ _⟩
+  have h' : Function.Bijective
+      (commHom (minCStarTensorNorm_comm (A := CStarMatrix n n ℂ) (B := A))) := by
+    rw [← funext (comm_apply _)]
+    exact (comm _).bijective
   rw [IsStarMatrixUnits.tensorHom, h, MinTensorProduct.map_id]
   exact h'.comp (cstarMatrixEquiv n A).symm.bijective
 

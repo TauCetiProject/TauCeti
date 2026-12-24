@@ -15,7 +15,8 @@ public import TauCeti.Algebra.Algebra.Unitization
 /-!
 # Matrix stability of the operator `K₀`-group
 
-The comparison of split extensions (`TauCeti.UnitizationKZero.map_bijective_of_comp_eq_id`, in
+The comparison of split extensions
+(`TauCeti.UnitizationKZero.map_bijective_of_bijective_of_injective_of_split_exact`, in
 `TauCeti.Analysis.CStarAlgebra.Projection.KZero.Split`), applied to the unitization extensions
 `0 → A → A⁺ → ℂ → 0` and `0 → M_n(A) → M_n(A⁺) → M_n(ℂ) → 0`, carries the matrix stability of the
 projection `K₀`-group of a unital algebra (`TauCeti.ProjectionKZero.cornerEquiv`) over to nonunital
@@ -102,7 +103,8 @@ theorem map_singleNonUnitalStarAlgHom_bijective (i : n) :
     (CStarMatrix.map_injective hι).comp CStarMatrix.ofMatrixStarAlgEquiv.injective
   have hβ := map_cornerHom_bijective (Unitization ℂ A) i
   have hγ := (map_cornerHom_bijective ℂ i).1
-  exact map_bijective_of_comp_eq_id (ι := ι) (π := ε) (s := s) (ι' := ιₙ) (π' := εₙ) (s' := sₙ)
+  exact map_bijective_of_bijective_of_injective_of_split_exact
+    (ι := ι) (π := ε) (s := s) (ι' := ιₙ) (π' := εₙ) (s' := sₙ)
     hι hex hε hιₙ' hex' hsₙ' h₁ h₂ hβ hγ
 
 /-- **Matrix stability of `K₀`.** For a C⋆-algebra `A`, unital or not, and an index `i`, the

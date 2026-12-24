@@ -30,7 +30,7 @@ For a complex Hilbert space `H`, the ideal `K(H)` is a C⋆-algebra, and the res
 are stated for such `H`. The star exchanges the two vectors (`TauCeti.star_compactRankOne`), and the
 rank-one operators `vᵢ ⊗ vⱼ*` of an orthonormal family are a family of matrix units
 (`Orthonormal.isStarMatrixUnits_compactRankOne`). The projections of rank one in `K(H)` are the
-operators `x ⊗ x*` for the unit vectors `x` (`TauCeti.exists_eq_compactRankOne`,
+operators `x ⊗ x*` for the unit vectors `x` (`IsStarProjection.exists_eq_compactRankOne`,
 `TauCeti.isStarProjection_compactRankOne_self`).
 -/
 
@@ -116,8 +116,8 @@ theorem _root_.Orthonormal.isStarMatrixUnits_compactRankOne {κ : Type*} {v : κ
 
 /-- Rank-one projections in the algebra of compact operators are the operators `x ⊗ x*` for unit
 vectors `x`. -/
-theorem exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H} (hp : IsStarProjection p)
-    (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
+theorem _root_.IsStarProjection.exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H}
+    (hp : IsStarProjection p) (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
     ∃ x : H, ‖x‖ = 1 ∧ p = compactRankOne ℂ x x := by
   have hp' : IsStarProjection (p : H →L[ℂ] H) :=
     TwoSidedIdeal.starAlgHom_apply _ p ▸ hp.map (compactOperatorIdeal ℂ H).starAlgHom

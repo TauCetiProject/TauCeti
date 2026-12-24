@@ -28,11 +28,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 the one of a projection of rank one. -/
 theorem map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
-    UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne_self_add hx hy hxy)) =
-      2 • UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne_self hx)) := by
+    UnitizationKZero.map ((isStarProjection_compactRankOne_self_add hx hy hxy).smulProjection ℂ) =
+      2 • UnitizationKZero.map ((isStarProjection_compactRankOne_self hx).smulProjection ℂ) := by
   rw [UnitizationKZero.map_eq_add_of_orthogonal
-    (φ := smulProjection ℂ (isStarProjection_compactRankOne_self hx))
-    (ψ := smulProjection ℂ (isStarProjection_compactRankOne_self hy)) (by simp)
+    (φ := (isStarProjection_compactRankOne_self hx).smulProjection ℂ)
+    (ψ := (isStarProjection_compactRankOne_self hy).smulProjection ℂ) (by simp)
     (by simp [smul_mul_smul_comm, hxy]), two_nsmul,
     UnitizationKZero.map_smulProjection_compact_eq (isStarProjection_compactRankOne_self hy)
       (isStarProjection_compactRankOne_self hx) (finrank_range_compactRankOne_self ℂ hy)
@@ -51,7 +51,7 @@ theorem projectionClass_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖
 theorem not_surjective_map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
     ¬ Function.Surjective (UnitizationKZero.map
-      (smulProjection ℂ (isStarProjection_compactRankOne_self_add hx hy hxy))) := by
+      ((isStarProjection_compactRankOne_self_add hx hy hxy).smulProjection ℂ)) := by
   intro h
   let e := compactKZeroEquiv (isStarProjection_compactRankOne_self hx)
     (finrank_range_compactRankOne_self ℂ hx)

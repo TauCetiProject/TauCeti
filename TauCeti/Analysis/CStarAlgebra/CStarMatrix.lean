@@ -14,6 +14,7 @@ import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Data.Matrix.Composition
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Algebra.Exact.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.LinearAlgebra.Matrix.PartialIsometry
 
@@ -315,12 +316,9 @@ lemma ofMatrix_symm_mapₙₐ {B : Type*} [Fintype n] [Semiring R]
 maps `M ↦ M.map f` and `M ↦ M.map g`. -/
 theorem exact_map {m B C : Type*} [Zero C] {f : A → B} {g : B → C} (h : Function.Exact f g) :
     Function.Exact (fun M : CStarMatrix m n A ↦ M.map f)
-      (fun M : CStarMatrix m n B ↦ M.map g) := by
-  refine Function.Exact.of_comp_of_mem_range (funext fun M ↦ CStarMatrix.ext fun i j ↦ ?_)
-    fun M hM ↦ ?_
-  · simp [map_apply, h.apply_apply_eq_zero]
-  · choose N hN using fun i j ↦ (h (M i j)).1 (by simpa [map_apply] using congr_fun₂ hM i j)
-    exact ⟨ofMatrix (.of N), CStarMatrix.ext fun i j ↦ by simp [map_apply, hN]⟩
+      (fun M : CStarMatrix m n B ↦ M.map g) :=
+  -- A `CStarMatrix` is a function of two indices, on which `CStarMatrix.map` is `Pi.map` twice.
+  Function.Exact.piMap fun _ ↦ Function.Exact.piMap fun _ ↦ h
 
 /-- Applying star homomorphisms entrywise preserves exactness: if `φ` and `ψ` are exact, so are
 `CStarMatrix.mapₙₐ φ` and `CStarMatrix.mapₙₐ ψ`. -/

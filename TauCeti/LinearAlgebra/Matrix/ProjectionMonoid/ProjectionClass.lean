@@ -84,7 +84,7 @@ theorem map_projectionClass (φ : K →⋆ₙₐ[R] L) (hp : IsStarProjection p)
 
 /-- The homomorphism `z ↦ z • p` sends the class `[1]` of `K₀(R)` to the class of `p`. -/
 theorem map_smulProjection_one (hp : IsStarProjection p) :
-    map (smulProjection R hp) (ofProjectionKZero R R (GrothendieckAddGroup.of
+    map (hp.smulProjection R) (ofProjectionKZero R R (GrothendieckAddGroup.of
       (ProjectionMonoid.mk (1 : Matrix (Fin 1) (Fin 1) R) (.one _)))) = projectionClass R hp := by
   rw [← projectionClass_one, map_projectionClass]
   congr 1

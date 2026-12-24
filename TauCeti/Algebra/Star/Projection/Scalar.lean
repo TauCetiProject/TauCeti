@@ -12,7 +12,7 @@ public import Mathlib.Algebra.Star.StarProjection
 # Scalar multiples of a star projection
 
 For a star projection `p` of a star algebra `B` over a commutative star semiring `R`, the map
-`R → B`, `z ↦ z • p` is a star homomorphism (`TauCeti.smulProjection`).
+`R → B`, `z ↦ z • p` is a star homomorphism (`IsStarProjection.smulProjection`).
 -/
 
 public section
@@ -24,7 +24,7 @@ variable {R B : Type*} [CommSemiring R] [StarRing R] [NonUnitalSemiring B] [Star
 
 variable (R) in
 /-- The star homomorphism `R → B`, `z ↦ z • p`, of a star projection `p`. -/
-def smulProjection (hp : IsStarProjection p) : R →⋆ₙₐ[R] B where
+def _root_.IsStarProjection.smulProjection (hp : IsStarProjection p) : R →⋆ₙₐ[R] B where
   toFun z := z • p
   map_smul' := by simp [smul_smul]
   map_zero' := zero_smul ..
@@ -33,8 +33,8 @@ def smulProjection (hp : IsStarProjection p) : R →⋆ₙₐ[R] B where
   map_star' z := by rw [star_smul, hp.isSelfAdjoint.star_eq]
 
 @[simp]
-theorem smulProjection_apply (hp : IsStarProjection p) (z : R) :
-    smulProjection R hp z = z • p :=
+theorem _root_.IsStarProjection.smulProjection_apply (hp : IsStarProjection p) (z : R) :
+    hp.smulProjection R z = z • p :=
   (rfl)
 
 end TauCeti

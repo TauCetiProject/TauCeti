@@ -76,7 +76,7 @@ private theorem exists_isStarMatrixUnits_eq (hp : IsStarProjection p)
       (∀ j, e j j ≠ 0) ∧
         Dense (Submodule.span ℂ (Set.range (Function.uncurry e)) : Set (compactOperatorIdeal ℂ H)) ∧
         e i i = p := by
-  obtain ⟨x, hx, rfl⟩ := exists_eq_compactRankOne hp h1
+  obtain ⟨x, hx, rfl⟩ := hp.exists_eq_compactRankOne h1
   obtain ⟨w, b, i, rfl⟩ := exists_hilbertBasis_apply_eq ℂ hx
   exact ⟨w, _, b.orthonormal.isStarMatrixUnits_compactRankOne, i,
     fun j ↦ compactRankOne_self_eq_zero_iff.not.2 (b.orthonormal.ne_zero j),
@@ -131,8 +131,8 @@ private theorem exists_path_tmulProjection (hp : IsStarProjection p) (hq : IsSta
     (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
     ∃ φ : unitInterval → A →⋆ₙₐ[ℂ] MinTensorProduct A (compactOperatorIdeal ℂ H),
       (∀ a, Continuous fun t ↦ φ t a) ∧ φ 0 = tmulProjection hp ∧ φ 1 = tmulProjection hq := by
-  obtain ⟨x, hx, rfl⟩ := exists_eq_compactRankOne hp hp1
-  obtain ⟨y, hy, rfl⟩ := exists_eq_compactRankOne hq hq1
+  obtain ⟨x, hx, rfl⟩ := hp.exists_eq_compactRankOne hp1
+  obtain ⟨y, hy, rfl⟩ := hq.exists_eq_compactRankOne hq1
   have : Nontrivial H := ⟨x, 0, norm_ne_zero_iff.1 (hx.trans_ne one_ne_zero)⟩
   have hrank : 1 < Module.rank ℝ H := by
     rw [rank_real_of_complex]
@@ -192,8 +192,7 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
   finrank_range_compactRankOne_self ℂ ((EuclideanSpace.basisFun n ℂ).orthonormal.1 i)
 
 /-- The cancellation step of the two theorems below: if the homomorphisms `c` and `c'` become the
-same bijection after composition with `F`, and `c` is bijective, then `F` is injective and
-`c = c'`. -/
+same bijection after composition with `F`, and `c` is bijective, then `c = c'`. -/
 @[to_additive /-- The additive version of
 `monoidHom_eq_of_comp_eq_of_bijective`, for `K₀`. -/]
 private theorem monoidHom_eq_of_comp_eq_of_bijective {X Y Z : Type*} [MulOneClass X]
@@ -238,7 +237,7 @@ end Matrix
 `K₀(ℂ) → K₀(K(H))`. -/
 theorem UnitizationKZero.map_smulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    Function.Bijective (map (smulProjection ℂ hp)) := by
+    Function.Bijective (map (hp.smulProjection ℂ)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h
@@ -248,7 +247,7 @@ projections `p`. -/
 theorem UnitizationKZero.map_smulProjection_compact_eq (hp : IsStarProjection p)
     (hq : IsStarProjection q) (hp1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
-    map (smulProjection ℂ hp) = map (smulProjection ℂ hq) := by
+    map (hp.smulProjection ℂ) = map (hq.smulProjection ℂ) := by
   have h := map_tmulProjection_compact_eq (A := ℂ) hp hq hp1 hq1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, ← lidStarAlgEquiv_symm_comp_smulProjection,
     map_comp, map_comp] at h
@@ -267,7 +266,7 @@ theorem UnitizationKZero.projectionClass_compact_eq (hp : IsStarProjection p)
 `K₁(ℂ) → K₁(K(H))`. -/
 theorem UnitizationKOne.map_smulProjection_compact_bijective (hp : IsStarProjection p)
     (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1) :
-    Function.Bijective (map (smulProjection ℂ hp)) := by
+    Function.Bijective (map (hp.smulProjection ℂ)) := by
   have h := map_tmulProjection_compact_bijective (A := ℂ) hp h1
   rw [← lidStarAlgEquiv_symm_comp_smulProjection, map_comp] at h
   exact (Function.Bijective.of_comp_iff' (map_starAlgEquiv_bijective _) _).1 h

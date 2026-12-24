@@ -116,7 +116,7 @@ theorem norm_ridCLM_apply (u : MinTensorProduct A ℂ) : ‖ridCLM A u‖ = ‖u
 theorem norm_ridCLM_le : ‖ridCLM A‖ ≤ 1 :=
   (ridCLM A).opNorm_le_bound zero_le_one fun u ↦ by rw [norm_ridCLM_apply, one_mul]
 
-/-- The map `b ↦ 1 ⊗ b` is a right inverse of `TauCeti.MinTensorProduct.lidCLM`. -/
+/-- The map `b ↦ 1 ⊗ b` is a left inverse of `TauCeti.MinTensorProduct.lidCLM`. -/
 private theorem projectionTmul_one_lidCLM (u : MinTensorProduct ℂ B) :
     projectionTmul (B := B) (.one ℂ) (lidCLM B u) = u :=
   (AddMonoidHomClass.isometry_of_norm (lidCLM B) norm_lidCLM_apply).injective (by simp)
@@ -141,15 +141,15 @@ theorem lidStarAlgEquiv_symm_apply (b : B) :
 
 /-- Under `ℂ ⊗min B ≃ B`, the corner embedding `z ↦ z ⊗ p` of a projection `p` is `z ↦ z p`. -/
 theorem lidStarAlgEquiv_symm_comp_smulProjection {p : B} (hp : IsStarProjection p) :
-    (lidStarAlgEquiv B).symm.toNonUnitalStarAlgHom.comp (smulProjection ℂ hp) =
+    (lidStarAlgEquiv B).symm.toNonUnitalStarAlgHom.comp (hp.smulProjection ℂ) =
       tmulProjection hp := by
   refine NonUnitalStarAlgHom.ext fun z ↦ ?_
-  rw [NonUnitalStarAlgHom.comp_apply, smulProjection_apply]
+  rw [NonUnitalStarAlgHom.comp_apply, IsStarProjection.smulProjection_apply]
   refine (lidStarAlgEquiv_symm_apply (z • p)).trans ?_
   rw [tmulProjection_apply, TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul,
     mul_one]
 
-/-- The map `a ↦ a ⊗ 1` is a right inverse of `TauCeti.MinTensorProduct.ridCLM`. -/
+/-- The map `a ↦ a ⊗ 1` is a left inverse of `TauCeti.MinTensorProduct.ridCLM`. -/
 private theorem tmulProjection_one_ridCLM (u : MinTensorProduct A ℂ) :
     tmulProjection (A := A) (.one ℂ) (ridCLM A u) = u :=
   (AddMonoidHomClass.isometry_of_norm (ridCLM A) norm_ridCLM_apply).injective (by simp)
@@ -174,10 +174,10 @@ theorem ridStarAlgEquiv_symm_apply (a : A) :
 
 /-- Under `A ⊗min ℂ ≃ A`, the corner embedding `z ↦ p ⊗ z` of a projection `p` is `z ↦ z p`. -/
 theorem ridStarAlgEquiv_symm_comp_smulProjection {p : A} (hp : IsStarProjection p) :
-    (ridStarAlgEquiv A).symm.toNonUnitalStarAlgHom.comp (smulProjection ℂ hp) =
+    (ridStarAlgEquiv A).symm.toNonUnitalStarAlgHom.comp (hp.smulProjection ℂ) =
       projectionTmul hp := by
   refine NonUnitalStarAlgHom.ext fun z ↦ ?_
-  rw [NonUnitalStarAlgHom.comp_apply, smulProjection_apply]
+  rw [NonUnitalStarAlgHom.comp_apply, IsStarProjection.smulProjection_apply]
   refine (ridStarAlgEquiv_symm_apply (z • p)).trans ?_
   rw [projectionTmul_apply, TensorProduct.smul_tmul, smul_eq_mul, mul_one]
 
