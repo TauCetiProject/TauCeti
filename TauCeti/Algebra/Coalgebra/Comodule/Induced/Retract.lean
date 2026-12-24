@@ -115,6 +115,14 @@ private theorem injective_corestrictHom_subtype_induced :
   simp only [corestrictHom_apply] at h
   exact Subcomodule.subtype_injective (induced f M) h
 
+omit [Module.Flat R C] in
+/-- Auxiliary. The formula for `lTensorCoactHom`. -/
+private theorem lTensorCoactHom_apply (m : M) :
+    letI := Corestrict (M := M ⊗[R] C) f
+    lTensorCoactHom hr m = j.lTensor M (coact (R := R) (C := D) m) :=
+  -- `lTensorCoactHom` is built from this linear map.
+  rfl
+
 include hl in
 /-- Auxiliary. The map `m ↦ ∑ m₀ ⊗ j m₁` takes its values in the image of that inclusion. -/
 private theorem lTensorCoactHom_mem_range (m : M) :
@@ -125,7 +133,8 @@ private theorem lTensorCoactHom_mem_range (m : M) :
   letI := Corestrict (M := induced f M) f
   letI := Corestrict (M := M ⊗[R] C) f
   ⟨⟨_, lTensor_coact_mem_induced hl m⟩,
-    (corestrictHom_apply ..).trans (Subcomodule.subtype_apply ..)⟩
+    ((corestrictHom_apply ..).trans (Subcomodule.subtype_apply ..)).trans
+      (lTensorCoactHom_apply hr m).symm⟩
 
 /-- **The section of evaluation.** Let `j : D → C` be a linear map that commutes with the left and
 the right coaction of `D` and with the counits. Then `m ↦ ∑ m₀ ⊗ j m₁` is a morphism of
@@ -149,11 +158,8 @@ theorem coe_inducedSection_apply (m : M) :
   let _ := Corestrict (M := M ⊗[R] C) f
   have : Module.Flat R D :=
     .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
-  exact (Subcomodule.subtype_apply _ _).symm.trans <|
-    (corestrictHom_apply ..).symm.trans <|
-    (lTensorCoactHom hr).codRestrictOfInjective_comp_apply
-      (corestrictHom f (Subcomodule.subtype (induced f M)))
-      injective_corestrictHom_subtype_induced (lTensorCoactHom_mem_range hl hr) m
+  rw [inducedSection, ← Subcomodule.subtype_apply, ← corestrictHom_apply f,
+    Hom.codRestrictOfInjective_comp_apply, lTensorCoactHom_apply]
 
 /-- **Naturality of the section in the coefficient comodule.** For a morphism of `D`-comodules
 `h : M → M'`, the section of `M` followed by `Ind_f h` is `h` followed by the section of `M'`. -/

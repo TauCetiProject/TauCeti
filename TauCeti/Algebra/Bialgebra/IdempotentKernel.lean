@@ -167,9 +167,11 @@ variable [HopfAlgebra R D] (f : C →ₐc[R] D) (hf : Function.Surjective f)
 theorem rTensor_comp_comul_comp_extendByZero :
     (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ AlgHom.extendByZero (R := R) f hf he hker =
       (AlgHom.extendByZero (R := R) f hf he hker).lTensor D ∘ₗ Coalgebra.comul := by
-  -- The linear map of this algebra map is `rTensor` of `f`.
-  refine comp_comul_comp_extendByZero f hf he hker
-    (Algebra.TensorProduct.map (f : C →ₐ[R] D) (.id R C)) _ fun a b ↦ ?_
+  have hA : (Algebra.TensorProduct.map (f : C →ₐ[R] D) (.id R C)).toLinearMap =
+      (f : C →ₗ[R] D).rTensor C :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  rw [← hA]
+  refine comp_comul_comp_extendByZero f hf he hker _ _ fun a b ↦ ?_
   rw [map_comul_eq_one_tmul_of_ker_eq_span hf he hker]
   simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     AlgHom.id_apply, LinearMap.lTensor_tmul, BialgHom.coe_toAlgHom,
@@ -179,9 +181,11 @@ theorem rTensor_comp_comul_comp_extendByZero :
 theorem lTensor_comp_comul_comp_extendByZero :
     (f : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ AlgHom.extendByZero (R := R) f hf he hker =
       (AlgHom.extendByZero (R := R) f hf he hker).rTensor D ∘ₗ Coalgebra.comul := by
-  -- The linear map of this algebra map is `lTensor` of `f`.
-  refine comp_comul_comp_extendByZero f hf he hker
-    (Algebra.TensorProduct.map (.id R C) (f : C →ₐ[R] D)) _ fun a b ↦ ?_
+  have hA : (Algebra.TensorProduct.map (.id R C) (f : C →ₐ[R] D)).toLinearMap =
+      (f : C →ₗ[R] D).lTensor C :=
+    TensorProduct.ext' fun _ _ ↦ by simp
+  rw [← hA]
+  refine comp_comul_comp_extendByZero f hf he hker _ _ fun a b ↦ ?_
   rw [map_comul_eq_tmul_one_of_ker_eq_span hf he hker]
   simp only [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
     AlgHom.id_apply, LinearMap.rTensor_tmul, BialgHom.coe_toAlgHom,
