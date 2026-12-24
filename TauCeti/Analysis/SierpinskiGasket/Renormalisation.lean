@@ -88,20 +88,14 @@ theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
       IFS.wordMap_cons, sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
     ring
 
-/-- The level-`m` energy of `g` is `(5/3)^m` times the sum of the level-`0` energies of its
-restrictions to the cells of level `m`. -/
-private theorem energy_eq_sum_energy_zero (m : ℕ) (g : Plane → ℝ) :
-    energy m g = (5 / 3 : ℝ) ^ m *
-      ∑ w : Fin m → Fin 3, energy 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
-  simpa using energy_add_eq_sum_comp_wordMap m 0 g
-
 /-- The defect `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the cells of level `m` of the
 defects `E₁ - E₀` of the restrictions of `g`. -/
 private theorem energy_succ_sub_energy (m : ℕ) (g : Plane → ℝ) :
     energy (m + 1) g - energy m g = (5 / 3 : ℝ) ^ m *
       ∑ w : Fin m → Fin 3, (energy 1 (g ∘ sierpinskiIFS.wordMap (List.ofFn w)) -
         energy 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w))) := by
-  rw [energy_add_eq_sum_comp_wordMap m 1, energy_eq_sum_energy_zero m, sum_sub_distrib, mul_sub]
+  rw [energy_add_eq_sum_comp_wordMap m 1, show energy m g = _ from
+    energy_add_eq_sum_comp_wordMap m 0 g, sum_sub_distrib, mul_sub]
 
 /-- On one cell, the level-`1` energy is at least the level-`0` energy. -/
 private theorem energy_zero_le_energy_one (g : Plane → ℝ) : energy 0 g ≤ energy 1 g := by
@@ -164,13 +158,11 @@ private theorem midpoint_corner_ne_corner (i j : Fin 3) :
   intro h
   have h₀ := congrArg (· 0) h
   have h₁ := congrArg (· 1) h
-  have hs : 0 < Real.sqrt 3 := by positivity
+  have hs : (0 : ℝ) < Real.sqrt 3 / 2 := by positivity
   simp only [midpoint_corner_apply_zero, corner_apply_zero, midpoint_corner_apply_one,
     corner_apply_one] at h₀ h₁
   revert h₀ h₁
-  fin_cases i <;> fin_cases j <;> norm_num
-  intro h
-  linarith
+  fin_cases i <;> fin_cases j <;> norm_num [hs.ne]
 
 /-- The midpoints of the three sides of the triangle are different. -/
 private theorem midpoint_corner_injective :
@@ -246,13 +238,18 @@ def ruleExtension (m : ℕ) (f : Plane → ℝ) : Plane → ℝ :=
       1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2)))
     f
 
+/-- The rule extension agrees with `f` at every point that is not the image `F_w(qᵢ)` of the
+midpoint of a side under a word `w` of length `m`. -/
+theorem ruleExtension_apply_of_forall_ne {m : ℕ} (f : Plane → ℝ) {x : Plane}
+    (hx : ∀ (w : Fin m → Fin 3) (i : Fin 3),
+      sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ≠ x) :
+    ruleExtension m f x = f x :=
+  Function.extend_apply' _ _ _ fun ⟨⟨w, i⟩, h⟩ ↦ hx w i h
+
 /-- The rule extension agrees with `f` on the vertices of level `m`. -/
 theorem eqOn_ruleExtension (m : ℕ) (f : Plane → ℝ) :
-    Set.EqOn (ruleExtension m f) f (vertices m) := by
-  intro x hx
-  refine Function.extend_apply' _ _ _ ?_
-  rintro ⟨⟨w, i⟩, rfl⟩
-  exact wordMap_midpoint_notMem_vertices w i hx
+    Set.EqOn (ruleExtension m f) f (vertices m) := fun _ hx ↦
+  ruleExtension_apply_of_forall_ne f fun w i h ↦ wordMap_midpoint_notMem_vertices w i (h ▸ hx)
 
 /-- The value of the rule extension at the image `F_w(qᵢ)` of the midpoint of the side opposite
 the corner `pᵢ`. -/
@@ -266,6 +263,7 @@ theorem ruleExtension_wordMap_midpoint {m : ℕ} (f : Plane → ℝ) (w : Fin m 
   (wordMap_midpoint_injective m).extend_apply _ f (w, i)
 
 /-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
+@[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
     energy (m + 1) (ruleExtension m f) = energy m f := by
   have hc (w : Fin m → Fin 3) (j : Fin 3) :=
