@@ -24,7 +24,9 @@ A graph homomorphism maps the support of a component into the support of its ima
 injective one takes components with infinite support to components with infinite support.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
-lies in the same component. On a finite vertex type these images are also given as finsets.
+lies in the same component. If no edge joins `s` to the rest of a larger set `t`, the components
+of the subgraph induced on `t` that meet `s` are those of the subgraph induced on `s`. On a finite
+vertex type these images are also given as finsets.
 When there are at least two components, each misses some vertex of `s`.
 In a preconnected graph, every set of vertices other than the empty set and the whole vertex set
 has an edge leaving it.
@@ -86,6 +88,9 @@ every edge contains every vertex.
   a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.mem_of_mem_image_val_supp_of_adj`: every edge of `G` leaving
   a connected component of `G − U` ends in `U`.
+* `SimpleGraph.ConnectedComponent.image_val_supp_connectedComponentMk_induce_inclusion`: if no
+  edge of `G` joins `s ⊆ t` to the rest of `t`, the component in `G[t]` of a vertex of `s` has the
+  vertices of its component in `G[s]`.
 * `SimpleGraph.ConnectedComponent.vertsFinset`: the vertices of a component of a graph on a
   subset `s` of a finite vertex type, as a finset of vertices of the ambient type, and
   `SimpleGraph.ConnectedComponent.not_adj_of_mem_vertsFinset`: for the subgraph induced on `s`,
@@ -168,6 +173,19 @@ theorem nontrivial_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
   obtain ⟨w, hw⟩ := (G.connectedComponentMk v).exists_adj_toSimpleGraph ⟨v, rfl⟩
   exact ⟨w, (ConnectedComponent.toSimpleGraph_adj _ rfl w.property).mp hw⟩
 
+/-- A function that is constant along the edges of a graph is constant along reachability. -/
+theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
+    (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => rfl
+  | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
+theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
+
 /-! ### Supports of components under graph homomorphisms -/
 
 /-- A graph homomorphism maps the support of a connected component into the support of the
@@ -228,6 +246,37 @@ theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : Sim
     simpa using hx'H
   exact hy (ConnectedComponent.mem_coe_supp_of_adj hx (by simpa using hyU)
     (by simpa [hxU, hyU] using hxy))
+
+/-- Let `s ⊆ t` be sets of vertices such that every `G`-neighbour in `t` of a vertex of `s` lies in
+`s`. Then a vertex of `s` reaches in `G[t]` exactly the vertices of `s` it reaches in `G[s]`. -/
+theorem reachable_induce_inclusion_iff {V : Type*} {G : SimpleGraph V} {s t : Set V}
+    (hst : s ⊆ t) (h : ∀ ⦃x y⦄, x ∈ s → y ∈ t → G.Adj x y → y ∈ s) {v : s} {w : t} :
+    (G.induce t).Reachable (Set.inclusion hst v) w ↔
+      ∃ hw : (w : V) ∈ s, (G.induce s).Reachable v ⟨w, hw⟩ := by
+  refine ⟨fun hvw ↦ ?_, fun ⟨hw, hvw⟩ ↦ hvw.map (G.induceHomOfLE hst).toHom⟩
+  -- Reaching a vertex within `G[s]` propagates along the edges of `G[t]`.
+  exact hvw.imp_of_adj (p := fun b : t ↦ ∃ hb : (b : V) ∈ s, (G.induce s).Reachable v ⟨b, hb⟩)
+    (fun a b hab ⟨ha, hva⟩ ↦ ⟨h ha b.property hab,
+      hva.trans (Adj.reachable (G := G.induce s) (u := ⟨a, ha⟩) (v := ⟨b, _⟩) hab)⟩)
+    ⟨v.property, .rfl⟩
+
+/-- Let `s ⊆ t` be sets of vertices such that every `G`-neighbour in `t` of a vertex of `s` lies in
+`s`. Then the component in `G[t]` of a vertex of `s` has the same vertices as its component in
+`G[s]`. -/
+theorem ConnectedComponent.image_val_supp_connectedComponentMk_induce_inclusion {V : Type*}
+    {G : SimpleGraph V} {s t : Set V} (hst : s ⊆ t)
+    (h : ∀ ⦃x y⦄, x ∈ s → y ∈ t → G.Adj x y → y ∈ s) (v : s) :
+    Subtype.val '' ((G.induce t).connectedComponentMk (Set.inclusion hst v)).supp =
+      Subtype.val '' ((G.induce s).connectedComponentMk v).supp := by
+  ext x
+  simp only [mem_image_val_supp_iff, ConnectedComponent.eq]
+  constructor
+  · rintro ⟨hxt, hxv⟩
+    obtain ⟨hx, hvx⟩ := (reachable_induce_inclusion_iff hst h (w := ⟨x, hxt⟩)).mp hxv.symm
+    exact ⟨hx, hvx.symm⟩
+  · rintro ⟨hx, hxv⟩
+    exact ⟨hst hx, ((reachable_induce_inclusion_iff hst h (w := ⟨x, hst hx⟩)).mpr
+      ⟨hx, hxv.symm⟩).symm⟩
 
 /-- The vertices of a component `c` of a graph on a subset `s` of a finite vertex type, as a finset
 of vertices of `V`: the image in `V` of the support of `c`. -/
@@ -316,19 +365,6 @@ theorem ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one
     refine ⟨⟨(G.induce ({v}ᶜ : Set V)).connectedComponentMk x', ?_⟩⟩
     rw [ConnectedComponent.map_mk]
     exact hxC
-
-/-- A function that is constant along the edges of a graph is constant along reachability. -/
-theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → β}
-    (hf : ∀ ⦃i j : V⦄, G.Adj i j → f i = f j) {i j : V} (h : G.Reachable i j) : f i = f j := by
-  obtain ⟨p⟩ := h
-  induction p with
-  | nil => rfl
-  | cons hadj _ ih => exact (hf hadj).trans ih
-
-/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
-theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
-    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
-  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
 
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/
