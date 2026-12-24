@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.RingHom
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Teichmuller
 public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 
@@ -66,6 +67,8 @@ homomorphisms `𝕎 k →+* A` which agree modulo `I` agree on `[x] = [x ^ (1 / 
   A ⧸ I ^ (n + 1)`, for `p ∈ I`.
 * `TauCeti.WittVector.adicLift I φ`: the lift `𝕎 k →+* A` of `φ : k →+* A ⧸ I`.
 * `TauCeti.WittVector.adicLiftEquiv I hpI`: the bijection `(k →+* A ⧸ I) ≃ (𝕎 k →+* A)`.
+* `TauCeti.WittVector.ofResidueField p O`: the ring homomorphism `𝕎 κ →+* O` over `κ`, for a
+  complete local ring `O` with perfect residue field `κ` of characteristic `p`.
 
 ## Main results
 
@@ -79,6 +82,8 @@ homomorphisms `𝕎 k →+* A` which agree modulo `I` agree on `[x] = [x ^ (1 / 
   lift `𝕎 k →+* A` of a ring homomorphism `k →+* A ⧸ J`, for `J ⊇ I` with `x ^ p ∈ I` for `x ∈ J`.
 * `TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`: existence and uniqueness of a ring
   homomorphism `𝕎 k →+* A` over `k`, for `A` complete along the kernel of `π : A →+* k`.
+* `TauCeti.WittVector.eq_ofResidueField`: `ofResidueField p O` is the only ring homomorphism over
+  `κ`.
 
 ## References
 
@@ -416,5 +421,33 @@ theorem existsUnique_comp_eq_constantCoeff {π : A →+* k} (hπ : Function.Surj
     apply e.injective
     rw [RingHom.comp_apply, he, ← RingHom.comp_apply π, hf]
     simp
+
+section OfResidueField
+
+open IsLocalRing
+
+variable (p) (O : Type*) [CommRing O] [IsLocalRing O] [IsAdicComplete (maximalIdeal O) O]
+  [CharP (ResidueField O) p] [PerfectRing (ResidueField O) p]
+
+/-- **The Witt vectors of the residue field map to a complete local ring.** For a complete local
+ring `O` with perfect residue field `κ` of characteristic `p`, this is the only ring homomorphism
+`𝕎 κ →+* O` which lifts the identity of `κ` (`residue_ofResidueField`, `eq_ofResidueField`). -/
+def ofResidueField : 𝕎 (ResidueField O) →+* O :=
+  adicLift (maximalIdeal O) (RingHom.id (ResidueField O))
+
+variable {p O}
+
+/-- The map `𝕎 κ →+* O` lifts the identity of the residue field `κ`. -/
+@[simp]
+theorem residue_ofResidueField (x : 𝕎 (ResidueField O)) :
+    residue O (ofResidueField p O x) = x.coeff 0 :=
+  mk_adicLift (RingHom.id (ResidueField O)) x
+
+/-- `ofResidueField p O` is the only ring homomorphism `𝕎 κ →+* O` lifting the identity of `κ`. -/
+theorem eq_ofResidueField {f : 𝕎 (ResidueField O) →+* O}
+    (hf : ∀ x, residue O (f x) = x.coeff 0) : f = ofResidueField p O :=
+  eq_adicLift (RingHom.id (ResidueField O)) (RingHom.ext hf)
+
+end OfResidueField
 
 end TauCeti.WittVector

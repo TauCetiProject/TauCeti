@@ -47,6 +47,7 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
 * `TauCeti.IsStrictLift.eq_wittEquiv`: uniqueness of the isomorphism with the Witt vectors.
 * `TauCeti.IsStrictLift.pow_dvd_wittEquiv_sub_sum`: the isomorphism in Teichmüller expansions.
 * `TauCeti.IsStrictLift.wittEquiv_frobenius`: the isomorphism intertwines the Frobenius lifts.
+* `TauCeti.IsStrictLift.algEquiv_frobenius`: so does the isomorphism between two strict lifts.
 * `TauCeti.IsStrictLift.eq_lift`: uniqueness of the lift of a map `A → R ⧸ π`.
 * `TauCeti.IsStrictLift.existsUnique_comp_eq`: an `O`-algebra map `A → B` lifts to exactly one
   `O`-algebra map from a strict lift of `A` to a complete lift of `B`.
@@ -344,6 +345,13 @@ theorem apply_algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') (
     ρ' (hρ.algEquiv hρ' s) = ρ s := by
   simp [algEquiv]
 
+/-- The isomorphism between two strict lifts of the same algebra is compatible with their
+isomorphisms with the ramified Witt vectors. -/
+@[simp]
+theorem algEquiv_wittEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') (x : W A) :
+    hρ.algEquiv hρ' (hρ.wittEquiv x) = hρ'.wittEquiv x := by
+  simp [algEquiv]
+
 /-- `algEquiv` is the only `O`-algebra map between two strict lifts of the same algebra which is
 compatible with the reductions. -/
 theorem eq_algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') {g : S →ₐ[O] S'}
@@ -355,6 +363,14 @@ theorem eq_algEquiv (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') {g :
 theorem algEquiv_symm (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') :
     (hρ.algEquiv hρ').symm = hρ'.algEquiv hρ :=
   (rfl)
+
+/-- **Frobenius under the uniqueness of strict lifts.** The isomorphism between two strict lifts of
+the same algebra intertwines any two endomorphisms which lift `a ↦ a ^ q`. -/
+theorem algEquiv_frobenius (hρ : IsStrictLift π ρ) (hρ' : IsStrictLift π ρ') {σ : S →ₐ[O] S}
+    {σ' : S' →ₐ[O] S'} (hσ : ∀ s, ρ (σ s) = ρ s ^ q) (hσ' : ∀ s, ρ' (σ' s) = ρ' s ^ q) (s : S) :
+    hρ.algEquiv hρ' (σ s) = σ' (hρ.algEquiv hρ' s) := by
+  obtain ⟨x, rfl⟩ := hρ.wittEquiv.surjective s
+  simp [← hρ.wittEquiv_frobenius hσ, hρ'.wittEquiv_frobenius hσ']
 
 end AlgEquiv
 
