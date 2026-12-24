@@ -65,7 +65,6 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
   closed unit ball determines the closed balls of all nonnegative radii.
 * `TauCeti.IsOrderUnitNorm.of_closedBall_eq_Icc`: if the closed unit ball is `Icc (-e) e`
   with `e ≠ 0`, the norm is the order-unit norm of `e`.
-
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_le_iff`: the interval formula.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_eq_zero_iff`: definiteness.
 * `TauCeti.IsOrderUnit.orderUnitSeminorm_self`: `‖e‖ = 1` for `e ≠ 0`.
@@ -580,6 +579,5 @@ theorem IsOrderUnitNorm.of_closedBall_eq_Icc
   have heGe := (hu.orderUnitSeminorm_self he₀).symm.trans_le
     (hu.orderUnitSeminorm_le (norm_nonneg e) h.1 h.2)
   exact ⟨le_antisymm heLe heGe, hnorm⟩
-
 
 end TauCeti
