@@ -58,9 +58,8 @@ the quotient of a section by `s i`, times `v i`.
   vectors of homogeneous coordinates are exactly the unit multiples of one of them.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus`: the preimage
   of the nonvanishing locus of `s i` is the basic open of the coordinate `v i`.
-* `TauCeti.AlgebraicGeometry.nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero`,
-  `TauCeti.AlgebraicGeometry.eq_zero_of_dense_of_isHomogeneousCoordinates_zero`: sections with
-  zero coordinates at a dense family of points vanish nowhere, and on a reduced scheme are zero.
+* `TauCeti.AlgebraicGeometry.nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero`:
+  sections with zero coordinates at a dense family of points have empty nonvanishing locus.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eq_top_iff`:
   a point with values in a field maps into the nonvanishing locus of `s i` exactly when its
   coordinate `v i` is not zero.
@@ -452,9 +451,9 @@ open _root_.AlgebraicGeometry
 variable {X : Scheme.{u}} {M : X.Modules} [SheafOfModules.isInvertible X M] {ι : Type*}
   {t : ι → Γ(M, ⊤)} {J : Type*} {T : J → Scheme.{u}} {x : ∀ j, T j ⟶ X}
 
-/-- **A section that vanishes on a dense family of points vanishes nowhere.** A family of sections
-`t` of an invertible sheaf with the zero vector as homogeneous coordinates at each point `x j` of
-a family with dense image has empty nonvanishing loci. -/
+/-- **A section that vanishes on a dense family of points vanishes in every fibre.** A family of
+sections `t` of an invertible sheaf with the zero vector as homogeneous coordinates at each point
+`x j` of a family with dense image has empty nonvanishing loci. -/
 theorem nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero
     (hx : ∀ j, (x j).IsHomogeneousCoordinates M t fun _ ↦ 0)
     (hd : Dense (⋃ j, Set.range (x j))) (i : ι) : M.nonvanishingLocus (t i) = ⊥ := by
@@ -464,14 +463,5 @@ theorem nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero
   have hy : y ∈ x j ⁻¹ᵁ M.nonvanishingLocus (t i) := hU
   rw [(hx j).preimage_nonvanishingLocus i, Scheme.basicOpen_zero] at hy
   exact hy
-
-/-- **A section that vanishes on a dense family of points is zero.** On a reduced scheme, a
-family of sections `t` of an invertible sheaf with the zero vector as homogeneous coordinates at
-each point `x j` of a family with dense image is zero. -/
-theorem eq_zero_of_dense_of_isHomogeneousCoordinates_zero [IsReduced X]
-    (hx : ∀ j, (x j).IsHomogeneousCoordinates M t fun _ ↦ 0)
-    (hd : Dense (⋃ j, Set.range (x j))) (i : ι) : t i = 0 :=
-  (M.nonvanishingLocus_eq_bot_iff _).1
-    (nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero hx hd i)
 
 end TauCeti.AlgebraicGeometry

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Analytic.Polynomial
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SectionValue
-public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.HomogeneousCoordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subscheme
 
 /-!
@@ -15,8 +14,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subsc
 
 Let `L` be an invertible sheaf on a scheme `X` over `k`, with global sections `s i` without common
 zero whose projective map is an immersion, and `𝕜` a nontrivially normed field with a `k`-algebra
-structure. A family `φ` of `𝕜`-points of `X` is analytic at `w` as soon as it has homogeneous
-coordinates `v z` that depend analytically on `z`. This complements
+structure. A family `φ` of `𝕜`-points of `X` is analytic at `w` as soon as it has, near `w`,
+homogeneous coordinates `v z` that depend analytically on `z`. This complements
 `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.analyticAt_div_of_isHomogeneousCoordinates`, by
 which the ratios of the homogeneous coordinates of an analytic family are analytic. The values of
 the functions on a chart at points with given coordinates are computed in
@@ -38,6 +37,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 public section
 
 open CategoryTheory AlgebraicGeometry IsLocalRing MvPolynomial TauCeti.AlgebraicGeometry
+open Filter Topology
 
 universe u
 
@@ -55,11 +55,11 @@ variable (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 
 /-- **Analytic homogeneous coordinates give an analytic family.** Let `L` be an invertible sheaf
 on `X` over `k` with global sections `s i` without common zero, whose projective map is an
-immersion. A family `φ` of points of `X` with homogeneous coordinates `v z` that are analytic at
-`w` is analytic at `w`. -/
+immersion. A family `φ` of points of `X` with homogeneous coordinates `v z` for `z` near `w`, that
+are analytic at `w`, is analytic at `w`. -/
 theorem isAnalyticFamilyAt_of_isHomogeneousCoordinates
     [IsImmersion (L.projectiveMap s ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs)]
-    (hv : ∀ z, (φ z).val.IsHomogeneousCoordinates L.obj s fun i ↦
+    (hv : ∀ᶠ z in 𝓝 w, (φ z).val.IsHomogeneousCoordinates L.obj s fun i ↦
       (Scheme.ΓSpecIso (.of 𝕜)).inv (v z i))
     (hva : ∀ i, AnalyticAt 𝕜 (fun z ↦ v z i) w) : IsAnalyticFamilyAt φ w := by
   set g := L.projectiveMap s ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs
@@ -67,7 +67,7 @@ theorem isAnalyticFamilyAt_of_isHomogeneousCoordinates
   -- a chart `D₊(Xᵢ)` containing the image of `φ w`
   obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.1
     (hs.ge (TopologicalSpace.Opens.mem_top ((φ w).val (closedPoint 𝕜))))
-  have hwi : v w i ≠ 0 := ((hv w).preimage_nonvanishingLocus_eq_top_iff i).1
+  have hwi : v w i ≠ 0 := (hv.self_of_nhds.preimage_nonvanishingLocus_eq_top_iff i).1
     (Scheme.preimage_eq_top_of_closedPoint_mem _ hi)
   have hpre := L.projectiveMap_preimage_basicOpen s
     ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs i
@@ -86,8 +86,8 @@ theorem isAnalyticFamilyAt_of_isHomogeneousCoordinates
     trivial
   obtain ⟨p, rfl⟩ := ha
   refine (AnalyticAt.aeval_mvPolynomial (fun j ↦ (hva j).div (hva i) hwi) p).congr ?_
-  filter_upwards [(hva i).continuousAt.eventually_ne hwi] with z hz
+  filter_upwards [hv, (hva i).continuousAt.eventually_ne hwi] with z hvz hz
   simpa only [map_val, Pi.div_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-    (sectionValue_projectiveMap_awayToSection_aeval hs (φ z).property (hv z) hz p).symm
+    (sectionValue_projectiveMap_awayToSection_aeval hs (φ z).property hvz hz p).symm
 
 end TauCeti.SchemePointTopology

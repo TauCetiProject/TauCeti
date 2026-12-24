@@ -26,6 +26,7 @@ an enumeration `α ≃ Fin |α|`.
   `binom(|α| - 1, k - 1)` for `k ≥ 1`.
 * `TauCeti.indepNum_kneserGraph`: for `2k ≤ |α|`, the independence number of `KG(α, k)` is
   `binom(|α| - 1, k - 1)`.
+* `TauCeti.indepNum_petersenGraph`: the Petersen graph `KG(5, 2)` has independence number `4`.
 * `TauCeti.kneserStar_injective`: for `1 ≤ k < |α|`, distinct points have distinct stars.
 * `TauCeti.exists_subset_kneserStar_two`: a coclique of `KG(α, 2)` with at least four members
   lies in a star.
@@ -201,5 +202,11 @@ theorem indepNum_kneserGraph (hv : 2 * k ≤ Fintype.card α) :
   obtain ⟨a⟩ : Nonempty α := Fintype.card_pos_iff.mp (by omega)
   classical
   exact card_kneserStar hk a ▸ (isIndepSet_kneserStar a).card_le_indepNum
+
+/-- The Petersen graph `KG(5, 2)` has independence number `binom(4, 1) = 4`. -/
+@[simp]
+theorem indepNum_petersenGraph : petersenGraph.indepNum = 4 := by
+  rw [indepNum_kneserGraph (by simp)]
+  simp
 
 end TauCeti

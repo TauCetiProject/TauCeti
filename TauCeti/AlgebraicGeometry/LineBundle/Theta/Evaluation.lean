@@ -318,20 +318,15 @@ theorem matrix_sum (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ 
     (C : Matrix κ ι ℂ) :
     HasThetaCoordinates M
       (fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) φ D
-      fun w a ↦ ∑ i, C a i * θ w i := by
-  let _ : X.Over (Spec (.of ℂ)) := ⟨p⟩
-  have hφ' (z : V) : φ z ≫ X ↘ Spec (.of ℂ) = Spec.algebraMap ℂ ℂ := by
-    rw [Spec.algebraMap_self]
-    exact hφ z
-  have := h.hasThetaCoordinates_thetaEval
-    (t := fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) fun a ↦
-      h.thetaEval_mem_thetaSpace hφ' (Submodule.sum_mem _ fun i _ ↦ by
-        have e : ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i = C a i • s i := by
-          rw [Scheme.Modules.base_smul_globalSections,
-            Scheme.Modules.baseRingToGlobalSections_apply]
-          rfl
-        exact e ▸ Submodule.smul_mem _ (C a i) (Submodule.subset_span ⟨i, rfl⟩))
-  simpa only [h.thetaEval_sum_smul hφ] using this
+      fun w a ↦ ∑ i, C a i * θ w i where
+  mem_thetaSpace a := by
+    have e : (fun w ↦ ∑ i, C a i * θ w i) = ∑ i, C a i • fun w ↦ θ w i := by
+      ext w
+      simp
+    exact e ▸ Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (h.mem_thetaSpace i)
+  isHomogeneousCoordinates w := by
+    simpa only [h.thetaEval_sum_smul hφ] using h.isHomogeneousCoordinates_thetaEval w
+      fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i
 
 end Complex
 
