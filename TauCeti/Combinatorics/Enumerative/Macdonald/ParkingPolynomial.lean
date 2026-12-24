@@ -248,12 +248,6 @@ theorem mem_columnSet {e : Fin n × Fin n} :
     e ∈ columnSet a ↔ e.2.val = e.1.val + 1 ∧ (a e.2).val = (a e.1).val + 1 := by
   simp [columnSet]
 
-/-- Reading the rows by increasing area, and from the bottom up within one area, gives distinct
-rows distinct positions. -/
-theorem toLex_area_row_injective :
-    Function.Injective fun i : Fin n ↦ toLex (a i, i) := fun _ _ h ↦
-  congrArg Prod.snd (toLex.injective h)
-
 /-- The attacks of an area sequence are interval-closed when the rows are read by increasing area,
 and from the bottom up within one area. -/
 theorem isAttackSet_attackSet : IsAttackSet (fun i ↦ toLex (a i, i)) (attackSet a) where
@@ -324,7 +318,8 @@ the pairs of successive rows in the same column. -/
 theorem attackCharacteristic_attackSet_isSymmetric {R : Type*} [CommRing R]
     (wt : Fin n × Fin n → R) (r : R) :
     (attackCharacteristic m (attackSet a) (columnSet a) wt r).IsSymmetric :=
-  attackCharacteristic_isSymmetric (isAttackSet_attackSet a) (toLex_area_row_injective a)
+  attackCharacteristic_isSymmetric (isAttackSet_attackSet a)
+    (fun _ _ h ↦ congrArg Prod.snd (toLex.injective h))
     (fun _ ↦ isAttackSet_insert_attackSet a) (disjoint_columnSet_attackSet a) wt r
 
 end AttackSet

@@ -125,11 +125,11 @@ theorem attackCharacteristic_zero (E K : Finset (ι × ι)) (q : R) :
       ∑ w : ι → Fin m with ∀ c ∈ K, w c.2 < w c.1, C (q ^ attackInv E w) * ∏ i, X (w i) := by
   rw [attackCharacteristic, sum_filter]
   refine sum_congr rfl fun w _ ↦ ?_
-  split_ifs with h
-  · rw [filter_false_of_mem fun c hc ↦ not_le.mpr (h c hc), prod_empty, mul_one]
-  · push Not at h
-    obtain ⟨c, hc, hw⟩ := h
-    rw [prod_eq_zero (mem_filter.mpr ⟨hc, hw⟩) (Pi.zero_apply c), mul_zero, C_0, zero_mul]
+  have hc (c : ι × ι) : (if w c.1 ≤ w c.2 then (0 : ι × ι → R) c else 1) =
+      if w c.2 < w c.1 then 1 else 0 := by
+    simp only [← not_lt, ite_not, Pi.zero_apply]
+  simp only [prod_filter, hc, prod_boole]
+  split_ifs <;> simp
 
 /-- A corner of weight one can be removed. -/
 theorem attackCharacteristic_insert_of_eq_one (E K : Finset (ι × ι)) {wt : ι × ι → R} {c : ι × ι}
@@ -320,16 +320,12 @@ theorem twoLetterSum_eq_erase_add [CommRing R] (hE : IsAttackSet p E) (hab : (a,
         twoLetterSum (E.erase (a, b)) (s \ {a, b}) q x y := by
   have hne : a ≠ b := fun h ↦ (hE.lt hab).ne (congrArg p h)
   rw [← sub_eq_iff_eq_add', twoLetterSum, twoLetterSum, ← sum_sub_distrib,
-    ← sum_filter_add_sum_filter_not _ (fun A ↦ a ∈ A ∧ b ∉ A)]
-  have hzero : ∀ A ∈ s.powerset.filter (fun A ↦ ¬ (a ∈ A ∧ b ∉ A)),
-      q ^ #{e ∈ E | e.1 ∈ A ∧ e.2 ∈ s \ A} * (x ^ #(s \ A) * y ^ #A) -
-        q ^ #{e ∈ E.erase (a, b) | e.1 ∈ A ∧ e.2 ∈ s \ A} * (x ^ #(s \ A) * y ^ #A) = 0 := by
-    intro A hA
-    have hA := (mem_filter.mp hA).2
+    ← sum_filter_of_ne (p := fun A ↦ a ∈ A ∧ b ∉ A), twoLetterSum, mul_sum]
+  swap
+  · refine fun A _ ↦ Not.imp_symm fun hA ↦ ?_
     have hnot : (a, b) ∉ {e ∈ E | e.1 ∈ A ∧ e.2 ∈ s \ A} := fun h ↦
       hA (by simpa [hb] using (mem_filter.mp h).2)
     rw [filter_erase, erase_eq_of_notMem hnot, sub_self]
-  rw [sum_eq_zero hzero, add_zero, twoLetterSum, mul_sum]
   symm
   have hsub : ∀ A ∈ (s \ {a, b}).powerset, a ∉ A ∧ b ∉ A := fun A hA ↦
     ⟨fun h ↦ by simpa using mem_powerset.mp hA h, fun h ↦ by simpa using mem_powerset.mp hA h⟩
@@ -364,13 +360,9 @@ theorem twoLetterSum_comm [CommRing R] (hE : IsAttackSet p E) (hp : Function.Inj
   induction hn : #E generalizing E s with
   | zero =>
     obtain rfl := card_eq_zero.mp hn
-    refine sum_nbij' (s \ ·) (s \ ·) ?_ ?_ ?_ ?_ ?_ <;> intro A hA <;>
-      have hA := mem_powerset.mp hA
-    · simp
-    · simp
-    · exact Finset.sdiff_sdiff_eq_self hA
-    · exact Finset.sdiff_sdiff_eq_self hA
-    · simp [Finset.sdiff_sdiff_eq_self hA, mul_comm, -sdiff_sdiff_right_self]
+    have hpow (u v : R) : twoLetterSum ∅ s q u v = (v + u) ^ #s := by
+      simpa [twoLetterSum, mul_comm] using (prod_add (fun _ ↦ v) (fun _ ↦ u) s).symm
+    rw [hpow, hpow, add_comm]
   | succ n ih =>
     obtain ⟨a, b, hab, hmax⟩ := hp.exists_maximal_pair (card_pos.mp (by omega : 0 < #E))
     have hcard : #(E.erase (a, b)) = n := by rw [card_erase_of_mem hab, hn, Nat.add_sub_cancel]
