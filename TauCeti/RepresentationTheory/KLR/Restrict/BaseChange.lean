@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Restrict.Basic
-public import TauCeti.RepresentationTheory.KLR.Parameters.Restrict
 
 /-!
 # Colour restriction and change of coefficients for quiver Hecke algebras
