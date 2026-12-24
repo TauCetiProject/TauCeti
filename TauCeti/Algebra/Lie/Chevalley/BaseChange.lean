@@ -12,9 +12,9 @@ import TauCeti.Algebra.Lie.Chevalley.Reductive
 /-!
 # Rationalized Chevalley brackets and the full Cartan lattice
 
-Scalar extension to ℚ preserves the commuting Cartan vectors and the opposite-root
-`sl₂` relations. Every rationalized Cartan vector remains in the integer span of
-any integral basis of the full cocharacter lattice. These facts allow integral
+Scalar extension to ℚ preserves the commuting Cartan vectors, the integral weights of the root
+vectors and the opposite-root `sl₂` relations. Every rationalized Cartan vector remains in the
+integer span of any integral basis of the full cocharacter lattice. These facts allow integral
 straightening to use the actual coroot without choosing a central/coroot splitting.
 
 For every root `i` the vectors `(H_{αᵢ∨}, eᵢ, e_{-i})` form an `sl₂` triple, the root vector `eᵢ`
@@ -70,8 +70,7 @@ theorem tmul_cartan_coroot_lie_tmul_root_reflectionPerm (i : ι) :
 theorem tmul_cartan_lie_tmul_root (y : Y) (i : ι) :
     ⁅(1 : ℚ) ⊗ₜ[ℤ] cartan c y, (1 : ℚ) ⊗ₜ[ℤ] root c i⁆ =
       (P.toLinearMap (P.root i) y : ℚ) • ((1 : ℚ) ⊗ₜ[ℤ] root c i) := by
-  rw [Int.cast_smul_eq_zsmul]
-  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
+  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
 
 /-- A rationalized Cartan vector acts on the opposite root vector by the opposite weight. -/
 theorem tmul_cartan_lie_tmul_root_reflectionPerm (y : Y) (i : ι) :
