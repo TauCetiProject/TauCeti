@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import Mathlib.Geometry.Manifold.HasGroupoid
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
 
 /-!
 # Local homology along local homeomorphisms
@@ -81,54 +82,25 @@ section LocalHomeomorph
 variable {M N W : Type w} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace W]
   [T1Space M] [T1Space N] {π : M → N}
 
-/-- The isomorphism `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})` read through an open set `S ∋ x` on
-which `π` is an open embedding: excision into `S`, followed by the map induced by `π` on `S`. -/
-private def isoOfOpen {S : Set M} (hS : IsOpen S)
-    (hπS : IsOpenEmbedding (π ∘ (Subtype.val : S → M))) {x : M} (hx : x ∈ S) (k : ℕ) :
-    localHomology R {x} k ≅ localHomology R {π x} k :=
-  (localHomologyIsoOfIsOpenEmbedding R hS.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).symm ≪≫
-    localHomologyIsoOfIsOpenEmbedding R hπS ⟨x, hx⟩ k
-
-/-- Through the open set `j⁻¹(S)`, which `j` embeds into `S`, the isomorphism of local homology of
-an open embedding `ρ ∘ j` factors through the isomorphism of `ρ` on `S`. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans [T1Space W] {X : Type w}
-    [TopologicalSpace X] [T1Space X] {ρ : M → X} {S : Set M}
-    (hρS : IsOpenEmbedding (ρ ∘ (Subtype.val : S → M))) {j : W → M}
-    (hρj : IsOpenEmbedding (ρ ∘ j)) (hi : IsOpenEmbedding (Subtype.val : j ⁻¹' S → W))
-    (hj' : IsOpenEmbedding fun z : j ⁻¹' S ↦ (⟨j z, z.property⟩ : S)) {w : W} (hw : j w ∈ S)
-    (k : ℕ) :
-    localHomologyIsoOfIsOpenEmbedding R hρj w k =
-      (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).symm ≪≫
-        localHomologyIsoOfIsOpenEmbedding R hj' ⟨w, hw⟩ k ≪≫
-          localHomologyIsoOfIsOpenEmbedding R hρS ⟨j w, hw⟩ k := by
-  -- Both sides are the isomorphism of `ρ ∘ j` restricted to `j⁻¹(S)`, as a map `j⁻¹(S) → X`.
-  ext : 1
-  rw [Iso.trans_hom, Iso.symm_hom, Iso.eq_inv_comp, ← Iso.trans_hom,
-    localHomologyIsoOfIsOpenEmbedding_trans, localHomologyIsoOfIsOpenEmbedding_trans]
-
-/-- Read through an open set `S` on which `π` is an open embedding, the isomorphism of local
-homology induced by `π` restricts along every open embedding `j` with `π ∘ j` an open embedding:
-the isomorphism of `j` followed by it is the isomorphism of `π ∘ j`. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_trans_isoOfOpen {S : Set M} (hS : IsOpen S)
-    (hπS : IsOpenEmbedding (π ∘ (Subtype.val : S → M))) {j : W → M} (hj : IsOpenEmbedding j)
-    (hπj : IsOpenEmbedding (π ∘ j)) {w : W} (hw : j w ∈ S) (k : ℕ) :
-    localHomologyIsoOfIsOpenEmbedding R hj w k ≪≫ isoOfOpen R hS hπS hw k =
+/-- The isomorphism of a chart `Φ` of `π` restricts along every open embedding `j` with `π ∘ j` an
+open embedding: the isomorphism of `j` followed by it is the isomorphism of `π ∘ j`. -/
+private theorem localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIso
+    (Φ : OpenPartialHomeomorph M N) (hΦ : π = Φ) {j : W → M} (hj : IsOpenEmbedding j)
+    (hπj : IsOpenEmbedding (π ∘ j)) {w : W} (hw : j w ∈ Φ.source) (k : ℕ) :
+    localHomologyIsoOfIsOpenEmbedding R hj w k ≪≫
+        Φ.localHomologyIso R hw (congrFun hΦ.symm (j w)) k =
       localHomologyIsoOfIsOpenEmbedding R hπj w k := by
   have := hj.isEmbedding.t1Space
-  -- Compare on the open set `j⁻¹(S)`, which `j` embeds into `S`.
-  have hi : IsOpenEmbedding (Subtype.val : j ⁻¹' S → W) :=
-    (hS.preimage hj.continuous).isOpenEmbedding_subtypeVal
-  have hj' : IsOpenEmbedding fun z : j ⁻¹' S ↦ (⟨j z, z.property⟩ : S) :=
-    (IsOpenEmbedding.of_comp_iff _ hS.isOpenEmbedding_subtypeVal).1 (hj.comp hi)
-  -- Through `j⁻¹(S)`, the isomorphisms of `j = id ∘ j` and of `π ∘ j` factor through `S`.
-  have e₁ : localHomologyIsoOfIsOpenEmbedding R hj w k =
-      (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).symm ≪≫
-        localHomologyIsoOfIsOpenEmbedding R hj' ⟨w, hw⟩ k ≪≫
-          localHomologyIsoOfIsOpenEmbedding R hS.isOpenEmbedding_subtypeVal ⟨j w, hw⟩ k :=
-    localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans R (ρ := id)
-      hS.isOpenEmbedding_subtypeVal hj hi hj' hw k
-  rw [e₁, localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans R hπS hπj hi hj' hw k, isoOfOpen]
-  simp only [Iso.trans_assoc, Iso.self_symm_id_assoc]
+  -- Compare on the open set `j⁻¹(Φ.source)`, which `j` maps into the source of `Φ`.
+  have hi : IsOpenEmbedding (Subtype.val : j ⁻¹' Φ.source → W) :=
+    (Φ.open_source.preimage hj.continuous).isOpenEmbedding_subtypeVal
+  ext : 1
+  rw [← cancel_epi (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).hom, Iso.trans_hom,
+    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp, ← Category.assoc,
+    localHomologyMap_comp]
+  exact Φ.localHomologyMap_comp_localHomologyIso_hom R hw _ (fun z : j ⁻¹' Φ.source ↦ z.property)
+    (fun z ↦ (congrFun hΦ (j z)).symm) _ _ k
 
 /-- **The local homology isomorphism of a local homeomorphism.** A local homeomorphism
 `π : M → N` between `T₁` spaces identifies the local homology of `M` at `x` with that of `N` at
@@ -139,7 +111,7 @@ def localHomologyIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (x : M) (k 
     localHomology R {x} k ≅ localHomology R {π x} k :=
   let e : OpenPartialHomeomorph M N := Classical.choose (hπ x)
   have he : x ∈ e.source ∧ π = e := Classical.choose_spec (hπ x)
-  isoOfOpen R e.open_source (by rw [he.2]; exact e.isOpenEmbedding_restrict) he.1 k
+  e.localHomologyIso R he.1 (congrFun he.2.symm x) k
 
 /-- **The local homology isomorphism of a local homeomorphism, along an open embedding.** For an
 open embedding `j : W → M` such that `π ∘ j` is an open embedding, the isomorphism of local
@@ -153,7 +125,8 @@ theorem localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomo
         localHomologyIsoOfIsLocalHomeomorph R hπ (j w) k =
       localHomologyIsoOfIsOpenEmbedding R hπj w k := by
   rw [localHomologyIsoOfIsLocalHomeomorph]
-  exact localHomologyIsoOfIsOpenEmbedding_trans_isoOfOpen R _ _ hj hπj _ k
+  exact localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIso R _
+    (Classical.choose_spec (hπ (j w))).2 hj hπj _ k
 
 /-- On an open set `S` on which `π` is an open embedding, the local homology isomorphism of `π`
 is excision into `S` followed by the map induced by `π` on `S`. -/
