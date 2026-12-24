@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.HermiteBiehler
+import TauCeti.Examples.Analysis.Complex.BoundaryFunctionChecks
 
 /-!
 # Checks for inner functions of the upper half-plane
@@ -47,25 +48,13 @@ theorem not_isUpperHalfPlaneInner_cexp_neg_I_mul :
   rw [h]
   norm_num
 
-/-- `|e^{-i/z}| = e^{-Im z / |z|²}`. -/
-theorem norm_cexp_neg_I_div (z : ℂ) : ‖cexp (-I / z)‖ = Real.exp (-(z.im / normSq z)) := by
-  rw [norm_exp, div_re]
-  simp [neg_div]
-
 /-- The function `e^{-i/z}` is inner. -/
 theorem isUpperHalfPlaneInner_cexp_neg_I_div : IsUpperHalfPlaneInner fun z ↦ cexp (-I / z) := by
-  have hd (z : ℂ) (hz : z ≠ 0) : DifferentiableAt ℂ (fun z ↦ cexp (-I / z)) z := by
-    fun_prop (disch := exact hz)
-  refine DifferentiableOn.isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1) (fun z hz ↦ ?_)
-    (fun z hz ↦ ?_) ?_
-  · refine (hd z ?_).differentiableWithinAt
-    rintro rfl
-    simp at hz
-  · rw [norm_cexp_neg_I_div, Real.exp_le_one_iff, neg_nonpos]
-    exact div_nonneg (le_of_lt hz) (normSq_nonneg z)
-  · filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ)] with x hx
-    exact ⟨(hd x (by exact_mod_cast hx)).continuousAt.continuousWithinAt,
-      by simp [norm_cexp_neg_I_div]⟩
+  refine BoundaryFunction.differentiableOn_exp_neg_I_div
+    |>.isUpperHalfPlaneInner_of_ae_continuousWithinAt (S := 1)
+      (fun _ hz ↦ BoundaryFunction.norm_exp_neg_I_div_le_one hz) ?_
+  filter_upwards [MeasureTheory.Measure.ae_ne MeasureTheory.volume (0 : ℝ)] with x hx
+  exact ⟨by fun_prop (disch := exact_mod_cast hx), by simp [BoundaryFunction.norm_exp_neg_I_div]⟩
 
 /-- The function `e^{-i/z}` is not meromorphic inner: it has an essential singularity at `0`. -/
 theorem not_isMeromorphicInner_cexp_neg_I_div :
@@ -84,7 +73,7 @@ theorem not_isMeromorphicInner_cexp_neg_I_div :
   have hz : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 0) := by
     refine (Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_inv_nhdsGT_zero).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
-    rw [← hθΘ (x := (y : ℂ) * I) (by simpa using hy), norm_cexp_neg_I_div]
+    rw [← hθΘ (x := (y : ℂ) * I) (by simpa using hy), BoundaryFunction.norm_exp_neg_I_div]
     simp
   exact one_ne_zero (tendsto_nhds_unique hc hz)
 
