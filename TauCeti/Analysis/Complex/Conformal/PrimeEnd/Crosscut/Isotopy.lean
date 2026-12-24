@@ -90,6 +90,32 @@ private theorem exists_homeomorph_filledHull_range_union_range
       id_eq] at hz'
     simpa only [inclusion_mk] using hz'
 
+/-- Two equivalences carrying every point of the parametrized source intersection to the
+corresponding point of the target intersection preserve and reflect equality across the pieces. -/
+private theorem coe_eq_iff_equiv_apply_coe_eq_of_inter_eq_range {X Y T : Type*}
+    {A₁ A₂ : Set X} {B₁ B₂ : Set Y} {α : T → X} {β : T → Y}
+    (hA : A₁ ∩ A₂ = range α) (hB : B₁ ∩ B₂ = range β)
+    (e₁ : A₁ ≃ B₁) (e₂ : A₂ ≃ B₂)
+    (he₁ : ∀ t, (e₁ ⟨α t, (hA.symm.subset (mem_range_self t)).1⟩ : Y) = β t)
+    (he₂ : ∀ t, (e₂ ⟨α t, (hA.symm.subset (mem_range_self t)).2⟩ : Y) = β t)
+    (u : A₁) (v : A₂) : (u : X) = (v : X) ↔ (e₁ u : Y) = (e₂ v : Y) := by
+  constructor
+  · intro h
+    have hu : (u : X) ∈ range α := hA.subset ⟨u.property, h.symm ▸ v.property⟩
+    obtain ⟨t, ht⟩ := hu
+    have hu' : u = ⟨α t, (hA.symm.subset (mem_range_self t)).1⟩ := Subtype.ext ht.symm
+    have hv' : v = ⟨α t, (hA.symm.subset (mem_range_self t)).2⟩ :=
+      Subtype.ext (ht.trans h).symm
+    rw [hu', hv', he₁, he₂]
+  · intro h
+    have hu : (e₁ u : Y) ∈ range β := hB.subset ⟨(e₁ u).property, h.symm ▸ (e₂ v).property⟩
+    obtain ⟨t, ht⟩ := hu
+    have hu' : u = ⟨α t, (hA.symm.subset (mem_range_self t)).1⟩ :=
+      e₁.injective (Subtype.ext (ht.symm.trans (he₁ t).symm))
+    have hv' : v = ⟨α t, (hA.symm.subset (mem_range_self t)).2⟩ :=
+      e₂.injective (Subtype.ext ((ht.trans h).symm.trans (he₂ t).symm))
+    rw [hu', hv']
+
 /-- Glue the corresponding pairs of closed halves to match the crosscuts in the whole disc. -/
 private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : Path x y}
     (hα : α.IsCrosscut (ball (0 : ℂ) 1)) (hβ : β.IsCrosscut (ball (0 : ℂ) 1)) :
@@ -110,29 +136,10 @@ private theorem exists_homeomorph_closedBall_of_crosscuts {x y : ℂ} {α β : P
     exists_homeomorph_filledHull_range_union_range hα hβ isOpen_ball (hfr.symm ▸ hδ₁S) hJα₁
   obtain ⟨e₂, he₂α, he₂δ⟩ :=
     exists_homeomorph_filledHull_range_union_range hα hβ isOpen_ball (hfr.symm ▸ hδ₂S) hJα₂
-  -- The two maps identify exactly the same pairs of points along the common crosscut.
-  have hglue (u : filledHull (range α ∪ range δ₁)) (v : filledHull (range α ∪ range δ₂)) :
-      (u : ℂ) = (v : ℂ) ↔ (e₁ u : ℂ) = (e₂ v : ℂ) := by
-    constructor
-    · intro h
-      have hu : (u : ℂ) ∈ range α := hIα.subset ⟨u.property, h.symm ▸ v.property⟩
-      obtain ⟨t, ht⟩ := hu
-      have hu' : u = ⟨α t, subset_filledHull (Or.inl (mem_range_self t))⟩ := Subtype.ext ht.symm
-      have hv' : v = ⟨α t, subset_filledHull (Or.inl (mem_range_self t))⟩ :=
-        Subtype.ext (ht.trans h).symm
-      rw [hu', hv', he₁α, he₂α]
-    · intro h
-      have hu : (e₁ u : ℂ) ∈ range β :=
-        hIβ.subset ⟨(e₁ u).property, h.symm ▸ (e₂ v).property⟩
-      obtain ⟨t, ht⟩ := hu
-      have hu' : u = ⟨α t, subset_filledHull (Or.inl (mem_range_self t))⟩ :=
-        e₁.injective (Subtype.ext (ht.symm.trans (he₁α t).symm))
-      have hv' : v = ⟨α t, subset_filledHull (Or.inl (mem_range_self t))⟩ :=
-        e₂.injective (Subtype.ext ((ht.trans h).symm.trans (he₂α t).symm))
-      rw [hu', hv']
   let e := Homeomorph.unionOfIsClosed
     hJα₁.isClosed.isClosed_filledHull hJα₂.isClosed.isClosed_filledHull
-    hJβ₁.isClosed.isClosed_filledHull hJβ₂.isClosed.isClosed_filledHull e₁ e₂ hglue
+    hJβ₁.isClosed.isClosed_filledHull hJβ₂.isClosed.isClosed_filledHull e₁ e₂
+    (coe_eq_iff_equiv_apply_coe_eq_of_inter_eq_range hIα hIβ e₁.toEquiv e₂.toEquiv he₁α he₂α)
   let f : closedBall (0 : ℂ) 1 ≃ₜ closedBall (0 : ℂ) 1 :=
     ((Homeomorph.setCongr hUα).symm.trans e).trans (Homeomorph.setCongr hUβ)
   have hf (z : ↥(filledHull (range α ∪ range δ₁) ∪ filledHull (range α ∪ range δ₂))) :

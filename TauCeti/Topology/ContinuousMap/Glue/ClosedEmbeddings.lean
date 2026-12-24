@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.UnionLift
 public import Mathlib.Topology.ContinuousMap.Defs
 public import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Data.Set.Inclusion
 
 /-!
 # Gluing continuous maps along two closed embeddings
@@ -195,12 +196,6 @@ theorem ofIsClosedEmbeddings_symm_apply_right (p : X₂) :
 
 section Union
 
-private theorem range_inclusion_union {X : Type*} (S T : Set X) :
-    range (inclusion (subset_union_left : S ⊆ S ∪ T)) ∪
-      range (inclusion (subset_union_right : T ⊆ S ∪ T)) = univ := by
-  rw [range_inclusion, range_inclusion]
-  exact eq_univ_of_forall fun z ↦ z.property
-
 variable {X Z : Type*} [TopologicalSpace X] [TopologicalSpace Z]
   {A₁ A₂ : Set X} {B₁ B₂ : Set Z}
 
@@ -218,9 +213,9 @@ def unionOfIsClosed (hA₁ : IsClosed A₁) (hA₂ : IsClosed A₂) (hB₁ : IsC
     (IsClosedEmbedding.inclusion _ (hB₁.preimage continuous_subtypeVal)).comp e₁.isClosedEmbedding
   have hj₂ : IsClosedEmbedding (inclusion (subset_union_right : B₂ ⊆ B₁ ∪ B₂) ∘ e₂) :=
     (IsClosedEmbedding.inclusion _ (hB₂.preimage continuous_subtypeVal)).comp e₂.isClosedEmbedding
-  refine ofIsClosedEmbeddings hi₁ hi₂ (range_inclusion_union A₁ A₂) hj₁ hj₂ ?_ ?_
+  refine ofIsClosedEmbeddings hi₁ hi₂ (range_inclusion_union_range_inclusion A₁ A₂) hj₁ hj₂ ?_ ?_
   · rw [e₁.surjective.range_comp, e₂.surjective.range_comp]
-    exact range_inclusion_union B₁ B₂
+    exact range_inclusion_union_range_inclusion B₁ B₂
   · intro u v
     simpa only [Subtype.ext_iff, Function.comp_apply, coe_inclusion] using h u v
 
@@ -247,18 +242,14 @@ theorem unionOfIsClosed_apply_right (v : A₂) :
 theorem unionOfIsClosed_symm_apply_left (u : B₁) :
     (unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h).symm (inclusion subset_union_left u) =
       inclusion subset_union_left (e₁.symm u) := by
-  obtain ⟨x, rfl⟩ := e₁.surjective u
-  rw [← @Function.comp_apply _ _ _ (inclusion subset_union_left) e₁ x, e₁.symm_apply_apply,
-    unionOfIsClosed, ofIsClosedEmbeddings_symm_apply_left]
+  rw [Homeomorph.symm_apply_eq, unionOfIsClosed_apply_left, e₁.apply_symm_apply]
 
 /-- The inverse of the glued homeomorphism restricts to `e₂.symm` on the right piece. -/
 @[simp]
 theorem unionOfIsClosed_symm_apply_right (v : B₂) :
     (unionOfIsClosed hA₁ hA₂ hB₁ hB₂ e₁ e₂ h).symm (inclusion subset_union_right v) =
       inclusion subset_union_right (e₂.symm v) := by
-  obtain ⟨x, rfl⟩ := e₂.surjective v
-  rw [← @Function.comp_apply _ _ _ (inclusion subset_union_right) e₂ x, e₂.symm_apply_apply,
-    unionOfIsClosed, ofIsClosedEmbeddings_symm_apply_right]
+  rw [Homeomorph.symm_apply_eq, unionOfIsClosed_apply_right, e₂.apply_symm_apply]
 
 end Union
 
