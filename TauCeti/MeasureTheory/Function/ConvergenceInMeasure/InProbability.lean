@@ -36,8 +36,9 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
   for finite measures, sums and constant scalar multiples preserve boundedness in probability.
-* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_of_norm_le`: check convergence
-  on each event `‖X i‖ ≤ C` when `X` is bounded in probability and the measures are finite.
+* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_of_tendsto_measure_norm_le`:
+  check convergence on each event `‖X i‖ ≤ C` when `X` is bounded in probability and the measures
+  are finite.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
@@ -251,7 +252,7 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
 
 /-- If `X` is bounded in probability, convergence of `Y` to `c` in probability can be checked
 on the events `‖X i‖ ≤ C` for each fixed `C > 0`. -/
-theorem IsBoundedInProbabilityAlong.tendstoInProbability_of_norm_le {E F : Type*}
+theorem IsBoundedInProbabilityAlong.tendstoInProbability_of_tendsto_measure_norm_le {E F : Type*}
     [SeminormedAddCommGroup E] [PseudoMetricSpace F] [∀ i, IsFiniteMeasure (μ i)]
     {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} {c : F} (hX : IsBoundedInProbabilityAlong μ X l)
     (h : ∀ ε > 0, ∀ C > 0,
@@ -282,7 +283,7 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
     {X : ∀ i, Ω i → 𝕜} {Y : ∀ i, Ω i → E} (hX : IsBoundedInProbabilityAlong μ X l)
     (hY : TendstoInProbability μ Y l 0) :
     TendstoInProbability μ (fun i ω ↦ X i ω • Y i ω) l 0 := by
-  refine hX.tendstoInProbability_of_norm_le fun ε hε C hC ↦ ?_
+  refine hX.tendstoInProbability_of_tendsto_measure_norm_le fun ε hε C hC ↦ ?_
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (tendstoInProbability_iff_dist.1 hY (ε / C) (div_pos hε hC)) (fun _ ↦ bot_le)
     fun i ↦ measure_mono fun ω hω ↦ ?_
@@ -316,7 +317,7 @@ theorem IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing
     (hXY : ∀ s t, s < t → Tendsto (fun i ↦ μ i {ω | X i ω ≤ s ∧ t ≤ Y i ω}) l (𝓝 0))
     (hYX : ∀ s t, s < t → Tendsto (fun i ↦ μ i {ω | Y i ω ≤ s ∧ t ≤ X i ω}) l (𝓝 0)) :
     TendstoInProbability μ (fun i ω ↦ X i ω - Y i ω) l 0 := by
-  refine hY.tendstoInProbability_of_norm_le fun ε hε C _ ↦ ?_
+  refine hY.tendstoInProbability_of_tendsto_measure_norm_le fun ε hε C _ ↦ ?_
   have hη : 0 < ε / 2 := half_pos hε
   -- Cover `[-C, C]` by finitely many intervals of length `ε / 2`.
   let s := Finset.range (⌊2 * C / (ε / 2)⌋₊ + 1)

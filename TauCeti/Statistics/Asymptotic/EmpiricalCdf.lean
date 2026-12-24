@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Statistics.Samples.EmpiricalCdf
-import TauCeti.Analysis.Convex.FiniteMean.Sqrt
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.CentralLimitTheorem.Multivariate
 import TauCeti.Probability.Moments.Variance
@@ -97,40 +97,26 @@ theorem tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf {κ : Type*} [Fintyp
     TendstoInDistribution (fun (n : ℕ) (x : Fin n → ℝ) ↦
         WithLp.toLp 2 fun i ↦ √n * (c i * (empiricalCdf x (t i) - cdf P (t i)))) atTop Z
       (fun n ↦ Measure.pi fun _ : Fin n ↦ P) μ' := by
-  -- The statistic of one observation, whose normalized sums these are.
-  let s : ℝ → EuclideanSpace ℝ κ := fun x ↦
-    WithLp.toLp 2 fun i ↦ c i * (Iic (t i)).indicator 1 x
-  have hs_apply (x : ℝ) (i : κ) : s x i = c i * (Iic (t i)).indicator 1 x :=
-    PiLp.toLp_apply 2 (fun _ : κ ↦ ℝ) _ i
-  have hcoord (i : κ) : Measurable fun x ↦ c i * (Iic (t i)).indicator (1 : ℝ → ℝ) x :=
-    (measurable_one.indicator measurableSet_Iic).const_mul _
-  have hsm : Measurable s :=
-    (PiLp.continuous_toLp 2 _).measurable.comp (Measurable.of_eval hcoord)
-  have hmem (i : κ) : MemLp ((Iic (t i)).indicator (1 : ℝ → ℝ)) 2 P :=
-    (memLp_const (1 : ℝ)).indicator measurableSet_Iic.nullMeasurableSet
-  have hs : MemLp s 2 P := .of_eval_piLp fun i ↦ by
-    simp only [hs_apply]
-    exact (hmem i).const_mul _
-  have hcov : covMatrix (P.map s) = .of fun i j ↦
+  let f (i : κ) (x : ℝ) := c i * (Iic (t i)).indicator (1 : ℝ → ℝ) x
+  have hf (i : κ) : MemLp (f i) 2 P :=
+    ((memLp_const (1 : ℝ)).indicator measurableSet_Iic.nullMeasurableSet).const_mul _
+  have hcov : Matrix.of (fun i j ↦ cov[f i, f j; P]) = .of fun i j ↦
       c i * c j * (cdf P (min (t i) (t j)) - cdf P (t i) * cdf P (t j)) := by
     ext i j
-    rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop) hsm.aemeasurable]
-    simp only [hs_apply, Matrix.of_apply]
-    rw [covariance_const_mul_left, covariance_const_mul_right, covariance_eq_sub (hmem i) (hmem j),
-      ← Set.inter_indicator_one, Iic_inter_Iic]
-    simp only [Measure.integral_indicator_Iic_one_eq_cdf, mul_assoc]
-  have hmean (i : κ) : (∫ a, s a ∂P) i = c i * cdf P (t i) := by
-    rw [eval_integral_piLp fun i ↦ (hs.eval_piLp i).integrable one_le_two]
-    simp only [hs_apply]
-    rw [integral_const_mul, Measure.integral_indicator_Iic_one_eq_cdf]
-  have hclt := tendstoInDistribution_inv_sqrt_smul_sum_sub_pi s hs (hcov ▸ hZ)
-  convert hclt using 3 with n x
+    simp only [Matrix.of_apply, f]
+    rw [covariance_const_mul_left, covariance_const_mul_right,
+      covariance_indicator_one measurableSet_Iic.nullMeasurableSet
+        measurableSet_Iic.nullMeasurableSet, Iic_inter_Iic]
+    simp only [cdf_eq_real, mul_assoc]
+  rw [← hcov] at hZ
+  convert tendstoInDistribution_inv_sqrt_smul_sum_sub_pi_of_memLp f hf hZ using 3 with n x
   ext i
-  simp only [PiLp.smul_apply, PiLp.sub_apply, WithLp.ofLp_sum, Finset.sum_apply, hmean,
-    empiricalCdf_eq_finiteMean, smul_eq_mul, hs_apply]
-  have h := sqrt_mul_finiteMean_sub (cdf P (t i)) (fun j ↦ (Iic (t i)).indicator 1 (x j))
-  rw [Fintype.card_fin] at h
-  rw [mul_left_comm (√n) (c i), h, mul_left_comm (c i) (√n)⁻¹, Finset.mul_sum]
+  -- The projections of WithLp.toLp reduce definitionally.
+  simp only [PiLp.smul_apply, PiLp.sub_apply, WithLp.ofLp_sum,
+    Finset.sum_apply, empiricalCdf_eq_finiteMean, finiteMean_eq_inv_smul_sum, Fintype.card_fin,
+    smul_eq_mul, f, integral_const_mul, Measure.integral_indicator_Iic_one_eq_cdf]
+  rw [mul_left_comm (√n) (c i), Real.sqrt_mul_inv_mul_sum_sub,
+    mul_left_comm (c i) (√n)⁻¹, Finset.mul_sum]
   simp only [mul_sub]
 
 end TauCeti
