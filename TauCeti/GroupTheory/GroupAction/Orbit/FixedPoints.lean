@@ -23,7 +23,7 @@ points and the condition of the connecting map of nonabelian cohomology for the 
 
 For the action of `B` on itself by conjugation, the points are the `G`-fixed conjugates of an
 element `δ`, and the stabilizer is the centralizer of `δ`
-(`ConjAct.toConjAct_smul_eq_iff_mem_centralizer`).
+(`ConjAct.toConjAct_smul_eq_self_iff_mem_centralizer`).
 
 ## Main definitions
 

@@ -54,7 +54,7 @@ subgroups carries `L` into `L'`.
   range of an equivariant homomorphism. The subgroup need not be normal.
 * `QuotientGroup.smul_id_smul`: this action is compatible with left multiplication:
   `m • (b • x) = (m • b) • (m • x)` for `x : B ⧸ H`.
-* `MonoidHom.id_smul_mk_one_eq_iff_mem_range`: the stabilizer of the base coset `[1]` of
+* `MonoidHom.id_smul_mk_one_eq_self_iff_mem_range`: the stabilizer of the base coset `[1]` of
   `B ⧸ f.range` under left multiplication is the range of `f`.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
@@ -151,7 +151,7 @@ theorem QuotientGroup.smul_id_smul {H : Subgroup B} [MulAction.QuotientAction M 
 /-- The stabilizer of the base coset `[1]` of `B ⧸ f.range` under left multiplication is the range
 of `f`. Left multiplication is written as the action through `MonoidHom.id B`, as in
 `QuotientGroup.smul_id_smul`. -/
-theorem MonoidHom.id_smul_mk_one_eq_iff_mem_range {A : Type*} [Group A] (f : A →* B) (b : B) :
+theorem MonoidHom.id_smul_mk_one_eq_self_iff_mem_range {A : Type*} [Group A] (f : A →* B) (b : B) :
     MonoidHom.id B b • ((1 : B) : B ⧸ f.range) = (1 : B) ↔ b ∈ Set.range f := by
   rw [MonoidHom.id_apply, ← MulAction.mem_stabilizer_iff, MulAction.stabilizer_quotient,
     MonoidHom.mem_range, Set.mem_range]
