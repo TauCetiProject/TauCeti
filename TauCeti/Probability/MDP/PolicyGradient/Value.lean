@@ -40,6 +40,8 @@ This gives the identities used to study policy gradients.
 * `MDP.policyValue_eq_meanReward_add`: the evaluation equation `V^π = r^π + γ P^π V^π`,
   `MDP.hasSum_policyValue`: its Neumann series `V^π = ∑ₖ γ ^ k (P^π) ^ k r^π`, and
   `MDP.sum_mul_advantage_eq_zero`: the advantage has `π`-mean zero at every state.
+* `MDP.div_le_policyValue`, `MDP.policyValue_le_div`: rewards in `[lo, hi]` give values in
+  `[lo / (1 - γ), hi / (1 - γ)]`.
 * `MDP.visitation_nonneg`, `MDP.sum_visitation`, `MDP.smul_le_visitation`: for `μ ≥ 0` the
   visitation vector is nonnegative, has total mass `∑ s, μ s` (for every `μ`), and dominates
   `(1 - γ) μ`.
@@ -211,6 +213,42 @@ theorem hasSum_policyValue (hγ : γ < 1) (hπ : IsChannel π) :
     simp only [Function.comp_apply, mulVec.addMonoidHomLeft_apply, smul_pow, smul_mulVec]
   · ext s
     simp only [mulVec.addMonoidHomLeft_apply]
+
+/-- At a policy and for `γ < 1`, if every reward is at least `r`, then every value is at least
+`r / (1 - γ)`. -/
+theorem div_le_policyValue (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
+    (hr : ∀ s a, r ≤ M.reward s a) (s : S) : r / (1 - γ) ≤ M.policyValue γ π s := by
+  have hP := transMatrix_mem_rowStochastic (M := M) hπ
+  have hγ' : (γ : ℝ) < 1 := by exact_mod_cast hγ
+  -- The resolvent maps the nonnegative vector `r^π - r` to `V^π - r / (1 - γ)`.
+  have hb : 0 ≤ M.meanReward π - r • 1 := fun s ↦ by
+    have h : (M.meanReward π - r • 1) s = ∑ a, π s a * (M.reward s a - r) := by
+      simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, meanReward_apply,
+        mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hπ.sum_eq_one, one_mul]
+    rw [Pi.zero_apply, h]
+    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hπ.nonneg s a) (sub_nonneg.2 (hr s a))
+  have h := ringInverse_one_sub_smul_mulVec_nonneg hP γ.coe_nonneg hγ' hb s
+  rw [mulVec_sub, mulVec_smul, ringInverse_one_sub_smul_mulVec_one hP γ.coe_nonneg hγ',
+    ← policyValue_def] at h
+  simpa [div_eq_mul_inv] using h
+
+/-- At a policy and for `γ < 1`, if every reward is at most `r`, then every value is at most
+`r / (1 - γ)`. -/
+theorem policyValue_le_div (hγ : γ < 1) (hπ : IsChannel π) {r : ℝ}
+    (hr : ∀ s a, M.reward s a ≤ r) (s : S) : M.policyValue γ π s ≤ r / (1 - γ) := by
+  have hP := transMatrix_mem_rowStochastic (M := M) hπ
+  have hγ' : (γ : ℝ) < 1 := by exact_mod_cast hγ
+  -- The resolvent maps the nonnegative vector `r - r^π` to `r / (1 - γ) - V^π`.
+  have hb : 0 ≤ r • 1 - M.meanReward π := fun s ↦ by
+    have h : (r • 1 - M.meanReward π) s = ∑ a, π s a * (r - M.reward s a) := by
+      simp only [Pi.sub_apply, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, meanReward_apply,
+        mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hπ.sum_eq_one, one_mul]
+    rw [Pi.zero_apply, h]
+    exact Finset.sum_nonneg fun a _ ↦ mul_nonneg (hπ.nonneg s a) (sub_nonneg.2 (hr s a))
+  have h := ringInverse_one_sub_smul_mulVec_nonneg hP γ.coe_nonneg hγ' hb s
+  rw [mulVec_sub, mulVec_smul, ringInverse_one_sub_smul_mulVec_one hP γ.coe_nonneg hγ',
+    ← policyValue_def] at h
+  simpa [div_eq_mul_inv] using h
 
 /-- At a policy and for `γ < 1`, the `π`-mean of the Q-function is the value. -/
 theorem sum_mul_policyQ_eq_policyValue (hγ : γ < 1) (hπ : IsChannel π) (s : S) :
