@@ -167,10 +167,11 @@ private theorem IsUnimodularList.exists_apply_eq (φ : M →ₗ[R] N) (h : M →
     · simp [hv]
     · simp [hf _ (List.mem_map_of_mem hx), hg x hx]
 
-/-- **Splitting off a vector from a unimodular list.** Suppose that `h : M → R`, `φ : M → N` and
-`ι : N → M` exhibit `M` as `R v ⊕ N`: `h v = 1`, `φ v = 0`, and every `x` is `h x • v + ι (φ x)`.
-Then `v, l` is unimodular in `M` exactly when the image of `l` in `N` is. For `N = M` and `ι = id`
-this says that `l` may be changed by multiples of `v`. -/
+/-- **Splitting off a vector from a unimodular list.** Let `h : M → R`, `φ : M → N` and `ι : N → M`
+satisfy `h v = 1`, `φ v = 0` and `x = h x • v + ι (φ x)` for every `x`, so that `M` is the direct sum
+of `R v` and `ι (φ M)`. Then `v, l` is unimodular in `M` exactly when the image of `l` in `N` is.
+The main example is a decomposition `M = R v ⊕ N` with its projections and inclusion. For `N = M`
+and `ι = id` this says that `l` may be changed by multiples of `v`. -/
 theorem isUnimodularList_cons_iff_map {v : M} (h : M →ₗ[R] R) (φ : M →ₗ[R] N) (ι : N →ₗ[R] M)
     (hv : h v = 1) (hφ : φ v = 0) (hι : ∀ x, h x • v + ι (φ x) = x) {l : List M} :
     IsUnimodularList R (v :: l) ↔ IsUnimodularList R (l.map φ) := by

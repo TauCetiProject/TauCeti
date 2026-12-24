@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.LinearAlgebra.Unimodular.List.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -162,7 +163,8 @@ theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
     have hA : A = of fun r ↦ vecCons (A r 0) (A.submatrix id Fin.succ r) := by
       ext r c
       cases c using Fin.cases <;> simp
-    rw [List.ofFn_succ, isUnimodularList_cons, hA, of_vecCons_mem_unimodularFrames_iff, ← hA,
+    have hA₀ : (fun r ↦ A r 0) = A.col 0 := (A.col_apply' 0).symm
+    rw [List.ofFn_succ, isUnimodularList_cons, hA, of_vecCons_mem_unimodularFrames_iff, ← hA, hA₀,
       and_comm]
     refine and_congr (ih (A := A.submatrix id Fin.succ))
       ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩
@@ -170,27 +172,29 @@ theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
       have hfb (v : n → R) : (fun i ↦ (f (Pi.single i 1)).unop) ⬝ᵥ v = (f v).unop := by
         simpa [dotProduct] using (LinearMap.apply_eq_sum_apply_single_one_mul (LinearMap.pi
           fun _ : Unit ↦ (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap ∘ₗ f) v ()).symm
-      refine ⟨_, funext fun j ↦ (hfb (A.col j.succ)).trans ?_, (hfb (A.col 0)).trans ?_⟩
-      · rw [hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩), MulOpposite.unop_zero, Pi.zero_apply]
-      · rw [hf, MulOpposite.unop_one]
-    · refine ⟨(MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap ∘ₗ dotProductBilin ℕ Rᵐᵒᵖ b,
-        congrArg MulOpposite.op hb, fun x hx ↦ ?_⟩
+      refine ⟨_, funext fun j ↦ ?_, (hfb (A.col 0)).trans (by rw [hf, MulOpposite.unop_one])⟩
+      rw [vecMul_apply, col_submatrix_eq_comp, Function.comp_id, hfb,
+        hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩), MulOpposite.unop_zero, Pi.zero_apply]
+    · have hg (x : n → R) : ((MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap ∘ₗ
+          dotProductBilin ℕ Rᵐᵒᵖ b) x = MulOpposite.op (b ⬝ᵥ x) := by simp
+      refine ⟨_, (hg _).trans (by rw [hb, MulOpposite.op_one]), fun x hx ↦ ?_⟩
       obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
-      exact congrArg MulOpposite.op (congrFun hb' j)
+      have := congrFun hb' j
+      rw [vecMul_apply, col_submatrix_eq_comp, Function.comp_id, Pi.zero_apply] at this
+      rw [hg, this, MulOpposite.op_zero]
 
 omit [DecidableEq n] in
 /-- Row frames are the column frames over the opposite ring: a matrix over `Rᵐᵒᵖ` is a unimodular
 frame exactly when the transposed matrix over `R` has a right inverse. -/
 theorem mem_unimodularFrames_mulOpposite_iff {A : Matrix n k Rᵐᵒᵖ} :
     A ∈ unimodularFrames Rᵐᵒᵖ n k ↔ ∃ B : Matrix n k R, (A.map MulOpposite.unop)ᵀ * B = 1 := by
-  refine ⟨fun ⟨B, hB⟩ ↦ ⟨(B.map MulOpposite.unop)ᵀ, ?_⟩, fun ⟨B, hB⟩ ↦
-    ⟨(B.map MulOpposite.op)ᵀ, ?_⟩⟩
-  · ext i j
-    simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite MulOpposite.unop, eq_comm (a := i)] using
-      congrArg MulOpposite.unop (congrFun₂ hB j i)
-  · ext i j
-    simpa [Matrix.mul_apply, Matrix.one_apply, apply_ite MulOpposite.op, eq_comm (a := i)] using
-      congrArg MulOpposite.op (congrFun₂ hB j i)
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨Bᵀ.map MulOpposite.unop, ?_⟩, fun ⟨B, hB⟩ ↦
+    ⟨Bᵀ.map MulOpposite.op, ?_⟩⟩
+  · rw [← transpose_map, ← transpose_mul_map_unop, hB]
+    simp
+  · have h := transpose_mul_map_op (A.map MulOpposite.unop)ᵀ B
+    rw [hB] at h
+    simpa [Function.comp_def] using h.symm
 
 end Ring
 

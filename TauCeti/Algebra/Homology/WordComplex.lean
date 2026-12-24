@@ -217,9 +217,6 @@ open scoped Classical in
 /-- The part of a word from its first letter outside `X` on. -/
 private abbrev tail (X : Set V) (l : List V) : List V := l.dropWhile (· ∈ X)
 
-private theorem length_tail_le (X : Set V) (l : List V) : (tail X l).length ≤ l.length :=
-  (List.dropWhile_sublist _).length_le
-
 private theorem tail_append {x : List V} (hx : ∀ a ∈ x, a ∈ X) (w : List V) :
     tail X (x ++ w) = tail X w := by
   classical
@@ -236,7 +233,7 @@ private theorem length_tail_append_eraseIdx_le {x : List V} (hx : ∀ a ∈ x, a
     {t : List V} {i : ℕ} (hi : i < (v :: t).length) :
     (tail X (x ++ (v :: t).eraseIdx i)).length ≤ t.length := by
   rw [tail_append hx]
-  refine (length_tail_le X _).trans ?_
+  refine (List.length_dropWhile_le _ _).trans ?_
   rw [List.length_eraseIdx_of_lt hi, List.length_cons, Nat.add_sub_cancel]
 
 /-- Splitting off from a chain `z` its part `x w` on the words with a given tail `w`. -/
@@ -277,7 +274,8 @@ private theorem tail_eraseIdx_ne {l w : List V} (hle : (tail X l).length ≤ w.l
     exact hne ((List.dropWhile_idempotent _ _).symm.trans h)
   · rw [List.eraseIdx_append_of_length_le hiq, tail_append hq] at h
     rw [List.length_append] at hi
-    have := length_tail_le X ((tail X l).eraseIdx (i - q.length))
+    have : (tail X ((tail X l).eraseIdx (i - q.length))).length ≤ _ :=
+      List.length_dropWhile_le _ _
     rw [h, List.length_eraseIdx_of_lt (by omega)] at this
     omega
 
@@ -421,7 +419,7 @@ theorem exists_sub_wordBoundary_mem_supported
   suffices h : ∀ m, ∀ z ∈ supported k k {l | l ∈ F ∧ l.length = p ∧ (tail X l).length ≤ m},
       wordBoundary k V z = 0 → ∃ y ∈ supported k k {l ∈ F | l.length = p + 1},
         z - wordBoundary k V y ∈ supported k k {l ∈ {l ∈ F | ∀ a ∈ l, a ∈ X} | l.length = p} from
-    h p z (supported_mono (by exact fun l hl ↦ ⟨hl.1, hl.2, hl.2 ▸ length_tail_le X l⟩) hz) hdz
+    h p z (supported_mono (by exact fun l hl ↦ ⟨hl.1, hl.2, hl.2 ▸ List.length_dropWhile_le _ l⟩) hz) hdz
   clear! z
   intro m
   induction m with
