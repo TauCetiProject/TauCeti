@@ -15,13 +15,14 @@ import Mathlib.MeasureTheory.Covering.Vitali
 Let `X` be a pseudometric space. As in `TauCeti.MeasureTheory.Measure.Carleson.Basic`, the ambient
 space for the upper half-space `X × (0, ∞)` is `X × ℝ`. The **tent** over a set `O ⊆ X` is
 `T(O) = {(y, t) | 0 < t ∧ B(y, t) ⊆ O}` (`Set.tent`): the points of the upper half-space whose
-ball lies in `O`. The set `O` is arbitrary; it need not be open.
+ball lies in `O`. The set `O` is arbitrary; it need not be open. The two bounds on the measure of a
+tent assume that open subsets of `X` are measurable (`OpensMeasurableSpace X`).
 
-Tents are the regions in **Carleson's tent bound**: if `μ` is doubling with constant `D` and a
-measure `ν` on `X × ℝ` is at most `C * μ B` on the Carleson box over every ball `B`, then
-`ν (T(O)) ≤ D² * C * μ O` for every `O`. They also enter Carleson's embedding, through the inclusion
-`{|F| > s} ⊆ T({N F > s})`, where `N F` is the nontangential maximal function of `F`, and they are
-the regions on which the atoms of tent spaces are supported.
+Tents are the regions in **Carleson's tent bound**: if open subsets of `X` are measurable, `μ` is
+doubling with constant `D`, and a measure `ν` on `X × ℝ` is at most `C * μ B` on the Carleson box
+over every ball `B`, then `ν (T(O)) ≤ D² * C * μ O` for every `O`. They also enter Carleson's
+embedding, through the inclusion `{|F| > s} ⊆ T({N F > s})`, where `N F` is the nontangential
+maximal function of `F`, and they are the regions on which the atoms of tent spaces are supported.
 
 ## Main results
 
@@ -32,9 +33,11 @@ the regions on which the atoms of tent spaces are supported.
 * `TauCeti.Carleson.carlesonBox_subset_tent_ball`: the Carleson box over `B(x, r)` lies in the tent
   over `B(x, 2 * r)`.
 * `TauCeti.IsDoubling.measure_tent_le_of_forall_measure_carlesonBox_le`: the tent bound, from a
-  bound on all Carleson boxes, for every doubling measure `μ`.
+  bound on all Carleson boxes, for every doubling measure `μ` on a space whose open sets are
+  measurable.
 * `TauCeti.IsDoubling.measure_tent_le_carlesonNorm_mul`: the tent bound with the Carleson norm of
-  `ν`, for a locally finite doubling measure `μ` that is positive on nonempty open sets.
+  `ν`, for a locally finite doubling measure `μ` that is positive on nonempty open sets, on a space
+  whose open sets are measurable.
 
 ## References
 
@@ -190,8 +193,8 @@ private lemma measure_tent_le_of_measure_carlesonBox_four_mul_le {ν : Measure (
     _ ≤ ∑' q : u, μ (ball q.val.1 q.val.2) := tsum_le_tsum fun q => hbox _ _ (hu q).1
     _ ≤ μ O := hsum
 
-/-- **Carleson's tent bound**, from a bound on Carleson boxes. Let `μ` be a doubling measure with
-constant `D`, and let `ν` be a measure on `X × ℝ` whose value on the Carleson box over each ball
+/-- **Carleson's tent bound**, from a bound on Carleson boxes. Let open subsets of `X` be
+measurable, let `μ` be a doubling measure with constant `D`, and let `ν` be a measure on `X × ℝ` whose value on the Carleson box over each ball
 `B(x, r)`, `r > 0`, is at most `C * μ (B(x, r))`. Then `ν (T(O)) ≤ D² * C * μ O` for every set
 `O ⊆ X`, open or not. The measure `μ` may be zero, and it may be infinite on balls. -/
 theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
@@ -231,8 +234,8 @@ theorem measure_tent_le_of_forall_measure_carlesonBox_le (hD : IsDoubling μ D)
   exact measure_mono_null (carlesonBox_mono hR)
     (nonpos_iff_eq_zero.1 ((hbox x hr k).trans_eq (by rw [h0, mul_zero])))
 
-/-- **Carleson's tent bound.** Let `μ` be a locally finite doubling measure with constant `D` that
-is positive on nonempty open sets. Then `ν (T(O)) ≤ D² ‖ν‖_C μ(O)` for every measure `ν` on `X × ℝ`
+/-- **Carleson's tent bound.** Let open subsets of `X` be measurable, and let `μ` be a locally finite
+doubling measure with constant `D` that is positive on nonempty open sets. Then `ν (T(O)) ≤ D² ‖ν‖_C μ(O)` for every measure `ν` on `X × ℝ`
 and every set `O ⊆ X`, where `‖ν‖_C` is the Carleson norm of `ν` with respect to `μ`. -/
 theorem measure_tent_le_carlesonNorm_mul [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
     (hD : IsDoubling μ D) (ν : Measure (X × ℝ)) (O : Set X) :
