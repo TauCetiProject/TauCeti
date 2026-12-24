@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
-public import TauCeti.Topology.Homotopy.SerreFibration.MappingSpace
+public import TauCeti.AlgebraicTopology.TopologicalSimplex
+public import TauCeti.Topology.MappingSpace.Lifts
 
 /-!
 # The simplicial space of lifts of singular simplices

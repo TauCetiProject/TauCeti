@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SerreLocalSystem
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SimplexLifts
+import TauCeti.Topology.Homotopy.SerreFibration.MappingSpace
 
 /-!
 # The cohomology of the simplicial space of lifts of a Serre fibration
@@ -119,7 +120,7 @@ def initialVertexRestriction {n : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.ob
 /-- Restriction along evaluation at the initial vertex is the map induced on cohomology by
 evaluation of lifts, after the identification of the value of the local system with the cohomology
 of the fibre. -/
-lemma initialVertexRestriction_eq {n : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj B).obj n) :
+lemma initialVertexRestriction_def {n : SimplexCategoryᵒᵖ} (σ : (TopCat.toSSet.obj B).obj n) :
     initialVertexRestriction hp R k M q σ =
       (serreFiberCohomologyLocalSystemObjIso hp R k M q (initialVertex σ)).hom ≫
         _root_.TopCat.singularCohomologyMap (p.liftEval (simplexMap σ) rfl) q :=
@@ -129,7 +130,7 @@ instance isIso_initialVertexRestriction {n : SimplexCategoryᵒᵖ}
     (σ : (TopCat.toSSet.obj B).obj n) : IsIso (initialVertexRestriction hp R k M q σ) := by
   have := isIso_singularCohomologyMap_liftEval hp R k M q (simplexMap σ)
     (v := SimplexCategory.toTopInitialVertex n.unop) rfl
-  rw [initialVertexRestriction_eq]
+  rw [initialVertexRestriction_def]
   infer_instance
 
 /-- **Restriction to the lifts of a simplex is compatible with reindexing.** For a reindexing `α` of
@@ -168,16 +169,15 @@ theorem map_inv_vertexTransport_comp_initialVertexRestriction {m n : SimplexCate
 
 /-! ### The cohomology of the simplicial space of lifts -/
 
+-- `rw` has to see that the terms of the composite functor `simplexLiftsCohomology` below are
+-- singular cohomology modules, the source of the restrictions to the lifts of a simplex.
+attribute [local implicit_reducible] singularCohomologyFunctor
+
 variable (p) in
 /-- The cohomology in degree `q` of the simplicial space of lifts of singular simplices along
 `p : E ⟶ B`, as a cosimplicial module. -/
-abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{u} k) where
-  obj n := (p.simplexLifts.obj (op n)).singularCohomology R k M q
-  map α := _root_.TopCat.singularCohomologyMap (p.simplexLifts.map α.op) q
-  map_id n := by
-    rw [op_id, CategoryTheory.Functor.map_id, _root_.TopCat.singularCohomologyMap_id]
-  map_comp α β := by
-    rw [op_comp, CategoryTheory.Functor.map_comp, _root_.TopCat.singularCohomologyMap_comp]
+abbrev simplexLiftsCohomology : CosimplicialObject (ModuleCat.{u} k) :=
+  p.simplexLifts.rightOp ⋙ singularCohomologyFunctor R k M q
 
 variable (p) in
 /-- In each degree, the cohomology of the simplicial space of lifts is the product, over the
@@ -234,7 +234,8 @@ def cochainsToSimplexLiftsCohomology :
           (serreFiberCohomologyLocalSystem hp R k M q).map (inv (vertexTransport α.op σ)) := by
       ext c
       exact cochains_map_eval _ α c σ
-    rw [Category.assoc, Category.assoc, ← _root_.TopCat.singularCohomologyMap_comp,
+    rw [Category.assoc, Category.assoc, Functor.comp_map, Functor.rightOp_map,
+      singularCohomologyFunctor_map, Quiver.Hom.unop_op, ← _root_.TopCat.singularCohomologyMap_comp,
       p.simplexLiftsι_comp_map, _root_.TopCat.singularCohomologyMap_comp,
       cochainsToSimplexLiftsCohomologyApp_comp, cochainsToSimplexLiftsCohomologyApp_comp_assoc,
       reassoc_of% h₁, map_inv_vertexTransport_comp_initialVertexRestriction]
