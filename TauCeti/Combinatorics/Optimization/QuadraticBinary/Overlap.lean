@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 
@@ -26,6 +27,10 @@ of a configuration with the patterns determine its weight.
   it is `1` on the diagonal when there is at least one site.
 * `TauCeti.posSemidef_spinOverlap`: the overlap matrix is positive semidefinite, being `1/N` times
   the Gram matrix of the spin vectors.
+* `TauCeti.spin_dotProduct_spin`: the unnormalized overlap `Σ_i σ_i(x) σ_i(y)` is
+  `N - 2 d(x, y)`, with `d` the Hamming distance, and
+  `TauCeti.abs_spin_dotProduct_sub_spin_dotProduct_le`: the unnormalized overlap with a fixed
+  configuration changes by at most `2 d(x, y)` between `x` and `y`.
 -/
 
 noncomputable section
@@ -69,5 +74,30 @@ theorem posSemidef_spinOverlap :
     simp [A, spinOverlap_def, dotProduct, Matrix.mul_apply, div_eq_inv_mul]
   rw [h]
   exact (posSemidef_conjTranspose_mul_self A).smul (by positivity)
+
+/-- The dot product of two spin vectors is the number of sites minus twice the Hamming distance
+of the configurations: agreeing sites contribute `1` and disagreeing sites `-1`. -/
+theorem spin_dotProduct_spin (x y : ι → Bool) :
+    spin x ⬝ᵥ spin y = Fintype.card ι - 2 * hammingDist x y := by
+  have h : spin x ⬝ᵥ spin y = ∑ i, spin (fun j ↦ xor (x j) (y j)) i := by
+    simp [dotProduct]
+  rw [h, sum_spin_eq_card_sub_two_mul_card, hammingDist]
+  simp
+
+/-- The dot product of the spins of `z` with those of `x` and with those of `y` differ by at
+most twice the Hamming distance of `x` and `y`: only the sites where `x` and `y` disagree
+contribute, each by `±2`. -/
+theorem abs_spin_dotProduct_sub_spin_dotProduct_le (z x y : ι → Bool) :
+    |spin z ⬝ᵥ spin x - spin z ⬝ᵥ spin y| ≤ 2 * hammingDist x y := by
+  rw [← dotProduct_sub, dotProduct]
+  calc |∑ i, spin z i * (spin x - spin y) i|
+      ≤ ∑ i, |spin z i * (spin x - spin y) i| := Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ i, if x i ≠ y i then (2 : ℝ) else 0 := by
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [Pi.sub_apply, abs_mul, abs_spin, one_mul]
+      cases hx : x i <;> cases hy : y i <;> norm_num [spin_def, hx, hy]
+    _ = 2 * hammingDist x y := by
+      rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
+        hammingDist, mul_comm]
 
 end TauCeti
