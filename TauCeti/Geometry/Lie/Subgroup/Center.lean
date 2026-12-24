@@ -84,6 +84,8 @@ nontrivial monodromy.
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
 * `TauCeti.Lie.finite_range_adjointContinuousLinearMap_apply_of_mem_center`: for `G` with finitely
   many components, for instance compact, the adjoint orbit of a central vector is finite.
+* `TauCeti.Lie.mem_center_iff_of_eq_lie`: the centre in terms of the bracket as a continuous
+  bilinear map on the model space.
 * `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
   vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
 * `TauCeti.Lie.invariants_adjointRepresentation_le_center`: conversely, for any `G`, a vector
@@ -504,6 +506,17 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
   have hγ : ρ γ ∈ Subgroup.connectedComponentOfOne G := by simp
   rw [MonoidHom.comp_apply, adjointRepresentation_apply]
   exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
+
+omit [T2Space G] in
+/-- Let `β` be the Lie bracket as a continuous bilinear map on the model space. A vector `y` is
+central in the Lie algebra exactly when `β y z = 0` for every `z`. -/
+theorem mem_center_iff_of_eq_lie {β : E →L[ℝ] E →L[ℝ] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) {y : E} :
+    (y : GroupLieAlgebra I G) ∈ center ℝ (GroupLieAlgebra I G) ↔ ∀ z, β y z = 0 := by
+  refine (LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra I G) (GroupLieAlgebra I G) y).trans
+    (forall_congr' fun z ↦ ?_)
+  rw [← hβ z y, skew_of_eq_lie hβ z y]
+  exact neg_eq_zero
 
 /-- **Vectors fixed by the adjoint action are central**, for any Lie group, connected or not: if
 `Ad_g Y = Y` for every `g ∈ G`, then differentiating `Ad_(exp (s X)) Y = Y` at `s = 0` gives

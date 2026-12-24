@@ -78,6 +78,8 @@ form `A`, a tensorial two-form with central values.
   exactly when `η` has values in the derived algebra.
 * `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`: `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` when
   `ξ` has central values.
+* `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left_eq_zero`: `κ(p_𝔷 η ∧ ξ)_B = 0` when
+  `ξ` has values in the derived algebra.
 * `TauCeti.PrincipalBundle.adCenterProjection_baseFormSMul`: the central part commutes with
   products `(π^* c) ξ` by real forms on the base.
 * `TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`: `d^𝔷 = d` on central
@@ -237,6 +239,26 @@ theorem adPairing_adCenterProjection_left (η : adTensorialForms G P IB IG k) {l
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l)) ?_
   ext X Y
   exact hp X Y
+
+/-- **The central part of a form is orthogonal to the forms with values in the derived algebra**: if
+`p_𝔷 ξ = 0`, then `κ(p_𝔷 η ∧ ξ)_B = 0` for every tensorial form `η` and every symmetric invariant
+`κ`. -/
+theorem adPairing_adCenterProjection_left_eq_zero (hκs : ∀ u v, κ u v = κ v u)
+    (η : adTensorialForms G P IB IG k) {l : ℕ} {ξ : adTensorialForms G P IB IG l}
+    (hξ : adCenterProjection G P IB IG l ξ = 0) :
+    adPairing κ hκ (adCenterProjection G P IB IG k η) ξ = 0 := by
+  -- `κ(p_𝔷 X, Y) = κ(Y, p_𝔷 X) = κ(p_𝔷 Y, p_𝔷 X)`, and the central part of `Y` vanishes.
+  have hp (X Y : GroupLieAlgebra IG G) (hY : Lie.centerProjection IG G Y = 0) :
+      κ (Lie.centerProjection IG G X) Y = 0 := by
+    refine (hκs _ _).trans ((Lie.apply_centerProjection_left_of_mem_center hκ Y
+      (Lie.centerProjection_apply_mem_center X)).symm.trans ?_)
+    rw [hY]
+    exact congrArg (fun f : EG →L[ℝ] ℝ ↦ f (Lie.centerProjection IG G X)) (map_zero κ)
+  refine (eq_adPairing_iff.2 (SmoothBundleForm.ext fun x v ↦ ?_)).symm
+  rw [map_zero, SmoothForm.wedgeWith_apply]
+  refine (smul_eq_zero_of_right _ (Finset.sum_eq_zero fun σ _ ↦ smul_eq_zero_of_right _ ?_)).symm
+  rw [adCenterProjection_val_apply]
+  exact hp _ _ (Lie.centerProjection_apply_eq_zero_iff.2 (adCenterProjection_eq_zero_iff.1 hξ x _))
 
 end Pairing
 
