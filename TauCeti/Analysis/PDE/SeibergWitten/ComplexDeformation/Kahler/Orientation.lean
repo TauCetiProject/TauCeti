@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.HomologyOrientation
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Kahler.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Cons
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -37,7 +38,10 @@ calibration fixes the sign and ordering conventions in the definition of `h_can`
   frames `(a₀, J₁ a₀, …)` and `(u₀, J′ u₀, …)` of these spaces are positive for the complex
   orientation (`TauCeti.SeibergWitten.exists_map_complexDetLineOrientation_eq_rayOfNeZero`).
 * **The Kähler form.** Since `J′ (1, 0) = (0, ω / √2)`, the frame of `H⁰ ⊕ H⁺` can be taken to start
-  with the constant function `1` followed by any positive multiple of `ω`.
+  with the constant function `1` followed by any positive multiple of `ω`. This is the Kähler
+  calibration
+  `TauCeti.SeibergWitten.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`,
+  applied to `δ₀`.
 
 For `b₁ = 2` and `b₀ + b₂⁺ = 2` this says that `h_can` is given by the frames `([a], [J₁ a])` of
 `H¹(M)`, for any nonzero harmonic one-form `a`, and `(1, ω)` of `H⁰(M) × H⁺`
@@ -98,10 +102,59 @@ local notation "H⁺" => Submodule.comap (Submodule.subtype (SmoothForm.selfDual
 given by the Hodge decomposition. -/
 local notation "H⁰⁺" => Submodule.prod (harmonicForms (k := 0) (l := 2 + 2) o rfl) H⁺
 
+/-- `J₁` restricted to the kernel `H¹` of `δ₀`, which it preserves on a Kähler surface. -/
+local notation "J₁ᴴ" => AlmostComplexStructure.restrict
+  (SmoothAlmostComplexStructure.covectorComplexStructure J) (ker (asdDeformationOperator o))
+  fun _ hx ↦ IsComplexLinearMap.apply_apply_eq_zero_of_apply_eq_zero
+    (isComplexLinearMap_asdDeformationOperator hJo hω hN) hx
+
+/-- `J′` restricted to `H⁰ ⊕ H⁺`, which it preserves on a Kähler surface. -/
+local notation "J′ᴴ" => AlmostComplexStructure.restrict (deformationTargetComplexStructure o J hJo)
+  H⁰⁺ fun _ hp ↦ deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp
+
 attribute [local instance] finiteDimensional_ker_asdDeformationOperator
   finiteDimensional_quotient_range_asdDeformationOperator
 
 /-! ### The complex orientation of `δ₀` in harmonic frames -/
+
+/-- The complex orientation of `δ₀` read in de Rham cohomology: if the element of the determinant
+line of `δ₀` corresponding to `([a₀] ∧ [J₁ a₀] ∧ ⋯) ⊗ φ` is complex positive, then the complex
+orientation is its ray. -/
+private theorem exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_isComplexPositiveDetLine
+    {k : ℕ} (hk : finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) = 2 * k)
+    {a : Fin k → ker (asdDeformationOperator o)}
+    (ha : LinearIndependent ℝ ((J₁ᴴ).complexRealFrame a))
+    {φ : Dual ℝ (detLine ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺))} (hφ : φ ≠ 0)
+    (hz : (isComplexLinearMap_asdDeformationOperator hJo hω hN).IsComplexPositiveDetLine
+      ((detLineEquivOfIsCompl (isCompl_range_asdDeformationOperator_prod_harmonicForms o)).symm
+        (ιMulti ℝ _ ((J₁ᴴ).complexRealFrame a ∘
+          Fin.cast ((asdDeformationKerEquiv o).finrank_eq.trans hk)) ⊗ₜ[ℝ]
+            (φ ∘ₗ (harmonicDeformationTargetEquiv o).detLineCongr.toLinearMap)))) :
+    ∃ h : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J₁ᴴ).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ]
+        φ ≠ 0,
+      Module.Ray.map (asdDeformationDeRhamDetLineEquiv o)
+          (isComplexLinearMap_asdDeformationOperator hJo hω hN).complexDetLineOrientation =
+        rayOfNeZero ℝ _ h := by
+  have := finiteDimensional_harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)
+  have := finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
+  have hw := asdDeformationDeRhamDetLineEquiv_detLineEquivOfIsCompl_symm_tmul o
+    (ιMulti ℝ _ ((J₁ᴴ).complexRealFrame a ∘
+      Fin.cast ((asdDeformationKerEquiv o).finrank_eq.trans hk)))
+    (φ ∘ₗ (harmonicDeformationTargetEquiv o).detLineCongr.toLinearMap)
+  rw [LinearEquiv.detLineCongr_ιMulti, comp_assoc, ← LinearEquiv.coe_trans,
+    LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap, comp_id] at hw
+  have hne : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J₁ᴴ).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ]
+      φ ≠ 0 := by
+    have h1 := (asdDeformationKerEquiv o).toLinearMap.linearIndependent_iff
+      (LinearEquiv.ker _) |>.2 ha
+    have h2 := (ιMulti_ne_zero_iff _).2 (h1.comp _ (Fin.cast_injective hk))
+    exact tmul_ne_zero h2 hφ
+  refine ⟨hne, ?_⟩
+  rw [IsComplexLinearMap.complexDetLineOrientation_eq _ hz
+    (fun h ↦ hne (hw.symm.trans (h ▸ LinearEquiv.map_zero _))), Module.Ray.map_apply]
+  -- The image of the element is `([a₀] ∧ [J₁ a₀] ∧ ⋯) ⊗ φ` by `hw`, after merging the casts.
+  simp only [hw]
+  simp only [Function.comp_def, Fin.cast_cast]
 
 /-- **The complex orientation of `δ₀` in harmonic frames.** On a closed Kähler surface let the
 first Betti number be `2 k` and let `H⁰(M) × H⁺` have dimension `2 c`. Let `a` be a family of `k`
@@ -113,64 +166,28 @@ theorem exists_map_complexDetLineOrientation_eq_rayOfNeZero {k c : ℕ}
     (hk : finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) = 2 * k)
     (hc : finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) = 2 * c)
     {a : Fin k → ker (asdDeformationOperator o)}
-    (ha : LinearIndependent ℝ ((J.covectorComplexStructure.restrict _ fun _ hx ↦
-      (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-        hx).complexRealFrame a))
+    (ha : LinearIndependent ℝ ((J₁ᴴ).complexRealFrame a))
     {u : Fin c → H⁰⁺}
     {φ : Dual ℝ (detLine ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺))}
-    (hφ : 0 < φ (ιMulti ℝ _ (harmonicDeformationTargetEquiv o ∘
-      ((deformationTargetComplexStructure o J hJo).restrict H⁰⁺ fun _ hp ↦
-        deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp).complexRealFrame u ∘
-          Fin.cast hc))) :
-    ∃ h : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J.covectorComplexStructure.restrict _ fun _ hx ↦
-        (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-          hx).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ] φ ≠ 0,
+    (hφ : 0 < φ (ιMulti ℝ _ (harmonicDeformationTargetEquiv o ∘ (J′ᴴ).complexRealFrame u ∘
+      Fin.cast hc))) :
+    ∃ h : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J₁ᴴ).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ]
+        φ ≠ 0,
       Module.Ray.map (asdDeformationDeRhamDetLineEquiv o)
           (isComplexLinearMap_asdDeformationOperator hJo hω hN).complexDetLineOrientation =
         rayOfNeZero ℝ _ h := by
   have := finiteDimensional_harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)
   have := finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
   have : FiniteDimensional ℝ H⁰⁺ := (Submodule.prodEquiv _ _).symm.finiteDimensional
-  set eK := asdDeformationKerEquiv o
-  set eH := harmonicDeformationTargetEquiv o
-  have hK := eK.finrank_eq.trans hk
-  have hH := eH.finrank_eq.trans hc
   -- The functional `φ`, read on `det (H⁰ ⊕ H⁺)`, is positive on the frame of `u`.
-  have hz := (isComplexLinearMap_asdDeformationOperator hJo hω hN
-    ).isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul
-      (isCompl_range_asdDeformationOperator_prod_harmonicForms o)
-      (fun _ hp ↦ deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp) hK hH ha
-      (u := u) (φ := φ ∘ₗ eH.detLineCongr.toLinearMap)
-      (by simpa [LinearEquiv.detLineCongr_ιMulti, Function.comp_def] using hφ)
-  have hw := asdDeformationDeRhamDetLineEquiv_detLineEquivOfIsCompl_symm_tmul o
-    (ιMulti ℝ _ ((J.covectorComplexStructure.restrict _ fun _ hx ↦
-      (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-        hx).complexRealFrame a ∘ Fin.cast hK)) (φ ∘ₗ eH.detLineCongr.toLinearMap)
-  rw [LinearEquiv.detLineCongr_ιMulti, comp_assoc, ← LinearEquiv.coe_trans,
-    LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap, comp_id] at hw
-  have hne : ιMulti ℝ _ (eK ∘ (J.covectorComplexStructure.restrict _ fun _ hx ↦
-        (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-          hx).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ] φ ≠ 0 := by
-    have h1 := (asdDeformationKerEquiv o).toLinearMap.linearIndependent_iff
-      (LinearEquiv.ker _) |>.2 ha
-    have h2 := (ιMulti_ne_zero_iff _).2 (h1.comp _ (Fin.cast_injective hk))
-    exact tmul_ne_zero h2 fun h ↦ by simp [h] at hφ
-  refine ⟨hne, ?_⟩
-  rw [IsComplexLinearMap.complexDetLineOrientation_eq _ hz
-    (fun h ↦ hne (hw.symm.trans (h ▸ LinearEquiv.map_zero _))), Module.Ray.map_apply]
-  congr 1
-
-/-- Scaling the second vector of a family by `r` scales its exterior product by `r`. -/
-private theorem ιMulti_cons_cons_smul_comp_cast {V : Type*} [AddCommGroup V] [Module ℝ V] {d m : ℕ}
-    (h : d = m + 1 + 1) (r : ℝ) (x y : V) (w : Fin m → V) :
-    ιMulti ℝ d ((Fin.cons x (Fin.cons (r • y) w) : Fin (m + 1 + 1) → V) ∘ Fin.cast h) =
-      r • ιMulti ℝ d ((Fin.cons x (Fin.cons y w) : Fin (m + 1 + 1) → V) ∘ Fin.cast h) := by
-  subst h
-  have hu (z : V) : (Fin.cons x (Fin.cons z w) : Fin (m + 1 + 1) → V) =
-      Function.update (Fin.cons x (Fin.cons y w)) (Fin.succ 0) z := by
-    rw [← Fin.cons_update, Fin.update_cons_zero]
-  simp only [Fin.cast_refl, Function.comp_id]
-  rw [hu (r • y), AlternatingMap.map_update_smul, ← hu]
+  exact exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_isComplexPositiveDetLine hJo hω hN
+    hk ha (fun h ↦ by simp [h] at hφ)
+    ((isComplexLinearMap_asdDeformationOperator hJo hω hN
+      ).isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul
+        (isCompl_range_asdDeformationOperator_prod_harmonicForms o)
+        (fun _ hp ↦ deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp) _
+        ((harmonicDeformationTargetEquiv o).finrank_eq.trans hc) ha (u := u)
+        (by simpa [LinearEquiv.detLineCongr_ιMulti, Function.comp_def] using hφ))
 
 /-- **The Kähler calibration of the complex orientation of `δ₀`.** On a closed Kähler surface let
 the first Betti number be `2 k` and let `H⁰(M) × H⁺` have dimension `2 c + 2`. Let `a` be a family
@@ -179,44 +196,38 @@ independent, let `η` be a positive multiple of the Kähler form, `u` a family o
 `H⁰ ⊕ H⁺`, and `φ` a functional positive on `([1], 0) ∧ (0, η) ∧ [u₀] ∧ [J′ u₀] ∧ ⋯`. Then the
 complex orientation of the determinant line of `δ₀`, read in de Rham cohomology, is the ray of
 `([a₀] ∧ [J₁ a₀] ∧ ⋯) ⊗ φ`. The frame of `H⁰(M) × H⁺` starts with `(1, η)` because
-`J′ (1, 0) = (0, ω / √2)`. -/
+`J′ (1, 0) = (0, ω / √2)`: this is
+`TauCeti.SeibergWitten.isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem`
+for `T = δ₀`, read in de Rham cohomology. -/
 theorem exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_eq_smul_kahlerTwoForm {k c : ℕ}
     (hk : finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) = 2 * k)
     (hc : finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) = 2 * c + 2)
     {a : Fin k → ker (asdDeformationOperator o)}
-    (ha : LinearIndependent ℝ ((J.covectorComplexStructure.restrict _ fun _ hx ↦
-      (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-        hx).complexRealFrame a))
+    (ha : LinearIndependent ℝ ((J₁ᴴ).complexRealFrame a))
     {η : H⁺} {r : ℝ} (hr : 0 < r)
     (hη : ((η : SmoothForm.selfDualForms o) : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2) =
       r • J.kahlerTwoForm hJo.inner_apply_apply)
     {u : Fin c → H⁰⁺}
     {φ : Dual ℝ (detLine ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺))}
     (hφ : 0 < φ (ιMulti ℝ _ ((Fin.cons (deRhamCohomology.const _ M 1, 0) (Fin.cons (0, η)
-      (harmonicDeformationTargetEquiv o ∘
-        ((deformationTargetComplexStructure o J hJo).restrict H⁰⁺ fun _ hp ↦
-          deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp).complexRealFrame
-            u)) : Fin (2 * c + 1 + 1) → deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) ∘
+      (harmonicDeformationTargetEquiv o ∘ (J′ᴴ).complexRealFrame u)) :
+        Fin (2 * c + 1 + 1) → deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) ∘
           Fin.cast hc))) :
-    ∃ h : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J.covectorComplexStructure.restrict _ fun _ hx ↦
-        (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero
-          hx).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ] φ ≠ 0,
+    ∃ h : ιMulti ℝ _ (asdDeformationKerEquiv o ∘ (J₁ᴴ).complexRealFrame a ∘ Fin.cast hk) ⊗ₜ[ℝ]
+        φ ≠ 0,
       Module.Ray.map (asdDeformationDeRhamDetLineEquiv o)
           (isComplexLinearMap_asdDeformationOperator hJo hω hN).complexDetLineOrientation =
         rayOfNeZero ℝ _ h := by
-  -- The constant function `1` and the pair `(1, 0)` of `H⁰ ⊕ H⁺`.
+  have := finiteDimensional_harmonicForms o (show 0 + (2 + 2) = 2 + 2 from rfl)
+  have := finiteDimensional_comap_subtype_selfDualForms_harmonicForms (k := 1) o
+  have : FiniteDimensional ℝ H⁰⁺ := (Submodule.prodEquiv _ _).symm.finiteDimensional
+  set eH := harmonicDeformationTargetEquiv o
+  -- The constant function `g₁ = 1`, so that `(g₁, 0) ∈ H⁰ ⊕ H⁺`.
   set g₁ := (closedFormsZeroEquiv 𝓘(ℝ, CoordinateSpace n) M).symm (LocallyConstant.const M 1)
   have hg : g₁.val ∈ harmonicForms (k := 0) (l := 2 + 2) o rfl :=
     (mem_harmonicForms_zero_iff o _ _).2
       ((mem_closedForms_iff_mextDerivₗ_eq_zero _ _).1 g₁.property)
-  set x : H⁰⁺ := ⟨(g₁.val, 0), hg, zero_mem _⟩
-  set JH := (deformationTargetComplexStructure o J hJo).restrict H⁰⁺ fun _ hp ↦
-    deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp
-  have hx : harmonicDeformationTargetEquiv o x = (deRhamCohomology.const _ M 1, 0) := by
-    rw [harmonicDeformationTargetEquiv_apply, harmonicForms.toDeRhamCohomology_apply,
-      deRhamCohomology.const_eq_mk]
-    rfl
-  -- `J′ (1, 0) = (0, (√2 / 2) ω)`.
+  -- `J′ (g₁, 0) = (0, η')` for the positive multiple `η' = (√2 / 2 / r) η` of `η`.
   have hη' : (((√2 / 2 / r) • (η : SmoothForm.selfDualForms o) : SmoothForm.selfDualForms o) :
       SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 2) =
         (√2 / 2 : ℝ) • SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g₁.val := by
@@ -225,27 +236,29 @@ theorem exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_eq_smul_kahlerTwo
       rw [SmoothForm.wedge_zero_right_apply_eq_smul]
       simp [g₁]
     rw [hw, Submodule.coe_smul, hη, smul_smul, div_mul_cancel₀ _ hr.ne']
-  have hJx : harmonicDeformationTargetEquiv o (JH x) = (√2 / 2 / r) • (0, η) := by
-    have h : (JH x : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0 × SmoothForm.selfDualForms o) =
-        (0, (√2 / 2 / r) • (η : SmoothForm.selfDualForms o)) :=
-      (AlmostComplexStructure.coe_restrict_apply _ _ _ x).trans
-        (deformationTargetComplexStructure_mk_zero_eq o J hJo hη')
-    have h₁ : (⟨(JH x).val.1, (JH x).property.1⟩ : harmonicForms (k := 0) (l := 2 + 2) o rfl) = 0 :=
-      Subtype.ext (congrArg Prod.fst h)
-    rw [harmonicDeformationTargetEquiv_apply]
-    refine Prod.ext ?_ (Subtype.ext (congrArg Prod.snd h))
-    rw [h₁, LinearMap.map_zero, Prod.smul_fst, smul_zero]
-  refine exists_map_complexDetLineOrientation_eq_rayOfNeZero hJo hω hN hk
-    (c := c + 1) (hc.trans (by ring)) ha (u := Fin.cons x u) ?_
-  have hframe : harmonicDeformationTargetEquiv o ∘ JH.complexRealFrame (Fin.cons x u) ∘
-      Fin.cast (hc.trans (by ring)) =
-      (Fin.cons (deRhamCohomology.const _ M 1, 0) (Fin.cons ((√2 / 2 / r) • (0, η))
-        (harmonicDeformationTargetEquiv o ∘ JH.complexRealFrame u)) : Fin (2 * c + 1 + 1) →
-          deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) ∘ Fin.cast hc := by
-    rw [AlmostComplexStructure.complexRealFrame_cons, ← hx, ← hJx, ← Fin.comp_cons,
-      ← Fin.comp_cons]
-    rfl
-  rw [hframe, ιMulti_cons_cons_smul_comp_cast, map_smul, smul_eq_mul]
+  have hH := eH.finrank_eq.trans hc
+  refine exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_isComplexPositiveDetLine hJo hω hN
+    hk ha (fun h ↦ by simp [h] at hφ)
+    (isComplexPositiveDetLine_detLineEquivOfIsCompl_symm_tmul_of_mk_zero_mem o J hJo
+      (isComplexLinearMap_asdDeformationOperator hJo hω hN)
+      (isCompl_range_asdDeformationOperator_prod_harmonicForms o)
+      (fun _ hp ↦ deformationTargetComplexStructure_mem_prod_harmonicForms hJo hω hN hp) _ hH ha
+      (g := g₁.val) ⟨hg, zero_mem _⟩ hη' (u := u) ?_)
+  -- Under `eH` the frame `(g₁, 0), (0, η'), u₀, J′ u₀, …` is `([1], 0), (√2 / 2 / r) (0, η), …`.
+  have hx : eH ⟨(g₁.val, 0), hg, zero_mem _⟩ = (deRhamCohomology.const _ M 1, 0) := by
+    rw [harmonicDeformationTargetEquiv_apply, harmonicForms.toDeRhamCohomology_apply,
+      deRhamCohomology.const_eq_mk]
+    exact congrArg₂ Prod.mk (congrArg _ (Subtype.ext rfl)) (Subtype.ext rfl)
+  have hy : eH ⟨(0, (√2 / 2 / r) • (η : SmoothForm.selfDualForms o)),
+      zero_mem _, Submodule.smul_mem _ _ η.property⟩ = (√2 / 2 / r) • (0, η) := by
+    rw [harmonicDeformationTargetEquiv_apply, Prod.smul_mk, smul_zero]
+    exact congrArg₂ Prod.mk (by simp) (Subtype.ext rfl)
+  have hcast : Fin.cast hH ∘ Fin.cast eH.finrank_eq.symm = Fin.cast hc :=
+    funext fun _ ↦ Fin.cast_cast _ _
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.detLineCongr_ιMulti]
+  simp only [← Function.comp_assoc]
+  rw [Fin.comp_cons, Fin.comp_cons, hx, hy, Function.comp_assoc, hcast,
+    ιMulti_cons_cons_smul_comp_cast, map_smul, smul_eq_mul]
   positivity
 
 /-! ### The canonical orientation of a Kähler surface is the complex orientation of `δ₀` -/
@@ -359,8 +372,7 @@ theorem exists_canonicalHomologyOrientation_eq_rayOfNeZero_of_finrank_eq_two
   have hker (x : harmonicForms (k := 1) (l := 3) o rfl) :
       x.val ∈ ker (asdDeformationOperator o) :=
     (ker_asdDeformationOperator_eq_harmonicForms o).symm ▸ x.property
-  set JK := J.covectorComplexStructure.restrict (ker (asdDeformationOperator o)) fun _ hx ↦
-    (isComplexLinearMap_asdDeformationOperator hJo hω hN).apply_apply_eq_zero_of_apply_eq_zero hx
+  set JK := J₁ᴴ
   have hJ : JK ⟨a, hker a⟩ = ⟨a', hker a'⟩ :=
     Subtype.ext ((AlmostComplexStructure.coe_restrict_apply _ _ _ _).trans ha'.symm)
   have hframe : JK.complexRealFrame ![⟨a, hker a⟩] = ![⟨a, hker a⟩, ⟨a', hker a'⟩] := by
@@ -372,11 +384,15 @@ theorem exists_canonicalHomologyOrientation_eq_rayOfNeZero_of_finrank_eq_two
     rw [hframe, ← hJ]
     exact JK.linearIndependent_pair fun h ↦ ha (Subtype.ext (Subtype.ext_iff.1 h :
       (a : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) = 0))
+  -- With `c = 0` the frame `([1], 0), (0, η), …` of `H⁰(M) × H⁺` is the pair `![([1], 0), (0, η)]`.
+  have hcons : (Fin.cons (deRhamCohomology.const _ M 1, 0) (Fin.cons (0, η)
+      (harmonicDeformationTargetEquiv o ∘ (J′ᴴ).complexRealFrame ![])) :
+        Fin (2 * 0 + 1 + 1) → deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0 × H⁺) =
+      ![(deRhamCohomology.const _ M 1, 0), (0, η)] := by
+    funext i
+    fin_cases i <;> simp
   have key := exists_map_complexDetLineOrientation_eq_rayOfNeZero_of_eq_smul_kahlerTwoForm hJo hω
-    hN (k := 1) (c := 0) hb₁ hb₂ hind hr hη (u := ![]) (φ := θ) (by
-      convert hθ using 5
-      funext i
-      fin_cases i <;> rfl)
+    hN (k := 1) (c := 0) hb₁ hb₂ hind hr hη (u := ![]) (φ := θ) (by rw [hcons]; exact hθ)
   rw [canonicalHomologyOrientation_eq_map_complexDetLineOrientation hJo hω hN]
   have hclass : asdDeformationKerEquiv o ∘ JK.complexRealFrame ![⟨a, hker a⟩] ∘ Fin.cast hb₁ =
       ![harmonicForms.toDeRhamCohomology o _ a, harmonicForms.toDeRhamCohomology o _ a'] ∘
