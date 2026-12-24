@@ -45,15 +45,6 @@ theorem haarPiece_eq_sub_indicator (a l : ℝ) (f : ℝ → E) :
   split_ifs <;> simp_all only [sub_zero, zero_sub, sub_self]
   grind
 
-/-- Every Haar piece is integrable, regardless of integrability of its input. -/
-theorem integrable_haarPiece (a l : ℝ) (f : ℝ → E) : Integrable (haarPiece a l f) := by
-  rw [haarPiece_eq_sub_indicator]
-  apply Integrable.sub
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
-  · apply (integrable_indicator_iff measurableSet_Ico).mpr
-    exact integrableOn_const (by simp)
-
 /-- A Haar piece belongs to every Bochner Lᵖ space: it is a bounded step function
 supported on a finite interval, even when its input is not integrable. -/
 theorem memLp_haarPiece (p : ℝ≥0∞) (a l : ℝ) (f : ℝ → E) :
@@ -61,6 +52,10 @@ theorem memLp_haarPiece (p : ℝ≥0∞) (a l : ℝ) (f : ℝ → E) :
   rw [haarPiece_eq_sub_indicator]
   exact (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp))).sub
     (memLp_indicator_const p measurableSet_Ico.nullMeasurableSet _ (Or.inr (by simp)))
+
+/-- Every Haar piece is integrable, regardless of integrability of its input. -/
+theorem integrable_haarPiece (a l : ℝ) (f : ℝ → E) : Integrable (haarPiece a l f) := by
+  exact memLp_one_iff_integrable.mp (memLp_haarPiece 1 a l f)
 
 /-- Almost everywhere equal inputs have identical Haar pieces at every point. -/
 theorem haarPiece_congr_ae {f g : ℝ → E} (hfg : f =ᵐ[volume] g) (a l : ℝ) :

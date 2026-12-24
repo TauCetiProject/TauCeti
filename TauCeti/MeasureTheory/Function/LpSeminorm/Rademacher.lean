@@ -201,6 +201,24 @@ theorem eLpNorm_sum_units_smul_units_smul {V F : Type*} [AddCommGroup V]
         (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • v i)) (uniformOn Set.univ))
       ((Equiv.mulRight δ).measurePreserving_uniformOn_univ .of_discrete) (p := p))
 
+/-- Restricting independent signs along a finite coordinate embedding preserves the
+Lᵖ seminorm of any observable of their signed sum. -/
+theorem eLpNorm_sum_units_smul_comp_embedding {κ V F : Type*} [Finite κ] [AddCommGroup V]
+    [TopologicalSpace F] [ContinuousENorm F] (e : ι ↪ κ) (g : V → F) (v : ι → V) :
+    eLpNorm (fun ε : κ → ℤˣ ↦ g (∑ i, ε (e i) • v i)) p (uniformOn Set.univ) =
+      eLpNorm (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • v i)) p (uniformOn Set.univ) := by
+  classical
+  let := Fintype.ofFinite κ
+  have hproj : MeasurePreserving (fun ε : κ → ℤˣ ↦ ε ∘ e)
+      (uniformOn Set.univ) (uniformOn Set.univ) := by
+    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
+    exact measurePreserving_pi_comp_embedding
+      (fun _ : κ ↦ uniformOn (Set.univ : Set ℤˣ)) e
+  simpa only [Function.comp_def] using
+    (eLpNorm_comp_measurePreserving
+      (.of_discrete : AEStronglyMeasurable
+        (fun ε : ι → ℤˣ ↦ g (∑ i, ε i • v i)) (uniformOn Set.univ)) hproj (p := p))
+
 /-- Deterministic real sign changes leave the randomized Lᵖ seminorm unchanged. -/
 @[simp]
 theorem rademacherELpNorm_units_smul (δ : ι → ℤˣ) :
@@ -253,21 +271,13 @@ seminorm, at every extended exponent. -/
 @[simp]
 theorem rademacherELpNorm_extend_zero {κ : Type*} [Fintype κ] (e : ι ↪ κ) :
     rademacherELpNorm (Function.extend e d 0) p μ = rademacherELpNorm d p μ := by
-  have hproj : MeasurePreserving (fun ε : κ → ℤˣ ↦ ε ∘ e)
-      (uniformOn Set.univ) (uniformOn Set.univ) := by
-    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
-    exact measurePreserving_pi_comp_embedding
-      (fun _ : κ ↦ uniformOn (Set.univ : Set ℤˣ)) e
   have hsum (ε : κ → ℤˣ) (ω : Ω) :
       ∑ i, ε (e i) • d i ω = ∑ j, ε j • Function.extend e d 0 j ω := by
     refine Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
     · simp [Function.extend_apply' _ _ _ hj]
     · rw [e.injective.extend_apply]
-  simpa only [rademacherELpNorm_def, Function.comp_def, hsum] using
-    (eLpNorm_comp_measurePreserving
-      (.of_discrete : AEStronglyMeasurable
-        (fun ε : ι → ℤˣ ↦ eLpNorm (fun ω ↦ ∑ i, ε i • d i ω) p μ)
-        (uniformOn Set.univ)) hproj (p := p))
+  simpa only [rademacherELpNorm_def, Finset.sum_fn, Pi.smul_apply, hsum] using
+    eLpNorm_sum_units_smul_comp_embedding p e (fun f : Ω → E ↦ eLpNorm f p μ) d
 
 /-- Adding a zero as the first member of a finite family leaves its randomized seminorm
 unchanged, at every extended exponent. -/
@@ -402,14 +412,6 @@ theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
   let S := Function.support y
   let e : S ↪ ι := Function.Embedding.subtype _
   let f : S ↪ κ := ⟨fun i ↦ φ i, fun i j h ↦ Subtype.ext (hφ i.property j.property h)⟩
-  have hm₁ : MeasurePreserving (fun ε : ι → ℤˣ ↦ ε ∘ e)
-      (uniformOn Set.univ) (uniformOn Set.univ) := by
-    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
-    exact measurePreserving_pi_comp_embedding (fun _ : ι ↦ uniformOn (Set.univ : Set ℤˣ)) e
-  have hm₂ : MeasurePreserving (fun ε : κ → ℤˣ ↦ ε ∘ f)
-      (uniformOn Set.univ) (uniformOn Set.univ) := by
-    rw [Probability.uniformOn_univ_pi, Probability.uniformOn_univ_pi]
-    exact measurePreserving_pi_comp_embedding (fun _ : κ ↦ uniformOn (Set.univ : Set ℤˣ)) f
   have hs (a : ι → ℤˣ) : ∑ i : S, a i • y i = ∑ i, a i • y i := by
     apply Fintype.sum_of_injective Subtype.val Subtype.val_injective
     · intro i hi
@@ -419,10 +421,8 @@ theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
       simp [hy]
     · intro i
       rfl
-  have h₁ := eLpNorm_comp_measurePreserving
-    (g := fun ε : S → ℤˣ ↦ ∑ i, ε i • y i) (.of_discrete) hm₁ (p := p)
-  have h₂ := eLpNorm_comp_measurePreserving
-    (g := fun ε : S → ℤˣ ↦ ∑ i, ε i • y i) (.of_discrete) hm₂ (p := p)
+  have h₁ := eLpNorm_sum_units_smul_comp_embedding p e id (fun i : S ↦ y i)
+  have h₂ := eLpNorm_sum_units_smul_comp_embedding p f id (fun i : S ↦ y i)
   have hsum₁ (ε : ι → ℤˣ) : (∑ i : S, (ε ∘ e) i • y i) = ∑ i, ε i • y i := hs ε
   have hsum₂ (ε : κ → ℤˣ) : (∑ i : S, (ε ∘ f) i • y i) =
       ∑ i, ε (φ i) • y i := hs (ε ∘ φ)
