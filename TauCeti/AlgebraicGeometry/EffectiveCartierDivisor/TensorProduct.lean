@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
-import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.Algebra.BigOperators.Group.Finset.Attach
 
@@ -307,21 +306,3 @@ theorem mk_toInvertibleSheaf_prod {ι : Type*} (s : Finset ι) {I : ι → X.Ide
       Finset.prod_attach_insert hi]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
-
-namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
-open _root_.AlgebraicGeometry MonoidalCategory
-variable {X : Scheme.{u}}
-
-/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
-theorem nonempty_tensor_sheaf_iso_unit (I : X.IdealSheafData)
-    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
-    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
-  obtain ⟨e⟩ := hL
-  let i : I.sheaf ≅ L.obj.dual :=
-    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
-  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
-  exact ⟨t⟩
-
-end TauCeti.AlgebraicGeometry.InvertibleSheaf

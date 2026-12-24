@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresenta
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 
 /-!
@@ -156,6 +157,18 @@ theorem exists_imageIdealSheaf_twistedToUnit_eq_of_iso (A B : InvertibleSheaf X)
       _ = e.hom ≫ I.sheafιUnit := by rw [hq]; simp [q]
   exact ⟨ψ, by rw [heq, Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e,
     Scheme.IdealSheafData.sheafιUnit_def, Scheme.IdealSheafData.imageIdealSheaf_sheafι]⟩
+
+/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
+theorem nonempty_tensor_sheaf_iso_unit (I : X.IdealSheafData)
+    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
+    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
+  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
+  obtain ⟨e⟩ := hL
+  let i : I.sheaf ≅ L.obj.dual :=
+    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
+  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
+  exact ⟨t⟩
 
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
