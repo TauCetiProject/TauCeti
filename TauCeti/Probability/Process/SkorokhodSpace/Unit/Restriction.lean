@@ -41,6 +41,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 ## Main declarations
 
 * `TauCeti.Cadlag.restrictUnit`, `TauCeti.Cadlag.extendUnit`: the two maps.
+* `TauCeti.Cadlag.jumpSize_restrictUnit`, `TauCeti.Cadlag.jumpSize_extendUnit`: the jumps of a
+  rescaled restriction, and those of an extension at times of `[0, 1]`.
 * `TauCeti.Cadlag.continuousAt_restrictUnit`: continuity of the rescaled restriction.
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
@@ -153,6 +155,34 @@ theorem timeChange_extendUnit_restrictUnit {t : ℝ≥0} (ht : 0 < t) (x : Cadla
   simp
 
 end Defs
+
+section Jumps
+
+variable [PseudoMetricSpace E]
+
+/-- The jump of the rescaled restriction to `[0, T]` at `s` is the jump of the path at `T s`. -/
+@[simp] theorem jumpSize_restrictUnit (x : Cadlag E) (T : ℝ≥0) (s : I) :
+    (restrictUnit T x).jumpSize s = x.jumpSize (T * unitInterval.toNNReal s) := by
+  rcases eq_zero_or_pos T with rfl | hT
+  · simp
+  rcases eq_or_ne s 0 with rfl | hs
+  · simp
+  have hs : 0 < s := unitInterval.pos_iff_ne_zero.2 hs
+  have hφ : Tendsto (fun u ↦ T * unitInterval.toNNReal u) (𝓝[<] s)
+      (𝓝[<] (T * unitInterval.toNNReal s)) :=
+    ((continuous_const.mul unitInterval.toNNReal_continuous).continuousWithinAt).tendsto_nhdsWithin
+      fun u hu ↦ mul_lt_mul_of_pos_left (unitInterval.strictMono_toNNReal hu) hT
+  have hlim : Tendsto (restrictUnit T x) (𝓝[<] s)
+      (𝓝 (Function.leftLim x (T * unitInterval.toNNReal s))) :=
+    ((x.isCadlag.tendsto_nhdsLT_leftLim _).comp hφ).congr fun u ↦ (restrictUnit_apply T x u).symm
+  rw [CadlagUnit.jumpSize_eq_dist_of_tendsto hs hlim, jumpSize_eq_dist, restrictUnit_apply]
+
+/-- The jumps of the extension at times of `[0, 1]` are those of the path. -/
+@[simp] theorem jumpSize_extendUnit (f : CadlagUnit E) (t : I) :
+    (extendUnit f).jumpSize (unitInterval.toNNReal t) = f.jumpSize t := by
+  simpa using ((extendUnit f).jumpSize_restrictUnit 1 t).symm
+
+end Jumps
 
 variable [PseudoEMetricSpace E]
 
