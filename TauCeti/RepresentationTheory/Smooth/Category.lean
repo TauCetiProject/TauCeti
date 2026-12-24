@@ -32,6 +32,8 @@ smooth representation `V` gives the morphism `A[G] ⟶ V`, `x ↦ x • v`.
 
 * `TauCeti.SmoothRep.isSmoothProperty A G`: the property "smooth" on `Rep A G`.
 * `TauCeti.SmoothRep A G`: the full subcategory of `Rep A G` on the smooth representations.
+* `TauCeti.FiniteSmoothRep A G`: the full subcategory of `SmoothRep A G` on the representations
+  whose underlying module is finite.
 * `TauCeti.SmoothRep.ι`: the fully faithful inclusion `SmoothRep A G ⥤ Rep A G`.
 * `TauCeti.SmoothRep.of ρ`: a smooth representation `ρ`, bundled as an object of `SmoothRep A G`.
 * `TauCeti.SmoothRep.mkIso e he`: the isomorphism of smooth representations given by an
@@ -79,6 +81,12 @@ subcategory of `Rep A G` on the representations in which every vector has an ope
 Its morphisms are all intertwining maps. -/
 abbrev SmoothRep : Type _ :=
   (SmoothRep.isSmoothProperty.{w} A G).FullSubcategory
+
+/-- The category of finite smooth representations of `G` over `A`: the smooth representations whose
+underlying module is a finite set. These are the finite `A`-modules with a continuous linear
+action of `G`, for the discrete topology on the module. -/
+abbrev FiniteSmoothRep : Type _ :=
+  ObjectProperty.FullSubcategory fun V : SmoothRep.{w} A G ↦ Finite V.obj.V
 
 namespace SmoothRep
 

@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Closed.Cartesian
 public import TauCeti.CategoryTheory.Monoidal.Closed.Curry
 public import TauCeti.CategoryTheory.Monoidal.Closed.InternalCurrying
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Simplices of internal homs and functors over a base
@@ -58,6 +59,8 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
   over `f`.
 * `SSet.ihomOver.obj₀Equiv`: the vertices of `Fun_B(K, E)` are the maps `K ⟶ E` over `f`.
+* `SSet.coherentSections.map_map_edge_obj₀Equiv`: a section of `p` carries each edge of the base
+  to an edge over it.
 * `SSet.ihomOver.quasicategory`, `SSet.ihomOver.kanComplex`: `Fun_B(K, E)` is a quasicategory
   when `p` is an inner fibration, and a Kan complex when `p` is a Kan fibration.
 * `SSet.ihomOver.isTerminalId`: over the identity of `B`, `Fun_B(K, B)` is terminal.
@@ -195,6 +198,17 @@ restriction of the uncurried form of `b` to `X ⊗ {y}`. -/
 lemma ihomObj₀Equiv_app {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z) (y : Y _⦋0⦌) :
     ihomObj₀Equiv X Z (b.app _ y) = lift (𝟙 X) (const y) ≫ uncurry b := by
   rw [ihomObj₀Equiv_apply, uncurry_eq, lift_whiskerLeft_assoc, const_comp]
+
+/-- Evaluating a family of maps at two vertices agrees with evaluating its
+uncurried map at the corresponding pair of vertices. -/
+@[simp]
+lemma ihomObj₀Equiv_app_vertex {Y : SSet.{u}} (b : Y ⟶ (ihom X).obj Z)
+    (y : Y _⦋0⦌) (x : X _⦋0⦌) :
+    (ihomObj₀Equiv X Z (b.app _ y)).app _ x = (uncurry b).app _ (x, y) := by
+  rw [ihomObj₀Equiv_app, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  -- The cartesian pairing evaluates componentwise on vertices.
+  change (uncurry b).app _ (x, (const y : X ⟶ Y).app _ x) = _
+  simp
 
 /-- The internal currying isomorphism `Fun(K ⊗ C, E) ≅ Fun(C, Fun(K, E))` sends the vertex given by
 a map `g : K ⊗ C ⟶ E` to the vertex given by its curried form. -/
@@ -642,5 +656,11 @@ lemma fstIso_inv_ι (C : SSet.{u}) :
 end ihomOver
 
 end ihomOver
+
+/-- A section of `p` carries an edge `e` of `B` to an edge lying over `e`. -/
+lemma coherentSections.map_map_edge_obj₀Equiv {E B : SSet.{u}} {p : E ⟶ B}
+    (s : (coherentSections p : SSet) _⦋0⦌) {x y : B _⦋0⦌} (e : Edge x y) :
+    ((e.map (ihomOver.obj₀Equiv s).val).map p).edge = e.edge :=
+  (e.map_map_edge_of_comp_eq (ihomOver.obj₀Equiv s).property).trans (Edge.map_edge _ _)
 
 end SSet

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -44,10 +45,14 @@ is controllable.
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state
   whose free output vanishes at every time being zero.
+* `RingHom.isObservable_map_iff`: extending scalars from a field to a nontrivial commutative
+  algebra preserves and reflects observability, even for infinite output families.
 * `Matrix.isObservable_iff_injective`: over a commutative ring, `(A, C)` is observable if and only
   if the first `Fintype.card n` free outputs determine the initial state.
 * `Matrix.isObservable_iff_isControllable_transpose`: over a field, `(A, C)` is observable if and
   only if `(Aᵀ, Cᵀ)` is controllable.
+* `RingHom.isControllable_map_iff`: extending scalars from a field to a nontrivial commutative
+  algebra preserves and reflects controllability.
 * `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
   controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
 * `Matrix.IsControllable.isObservable_transpose`: controllability implies observability of the
@@ -202,6 +207,44 @@ theorem IsControllable.isObservable_transpose {m : Type*} [Fintype m] {B : Matri
 
 end CommSemiring
 
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+observability, even with infinitely many outputs. -/
+theorem _root_.RingHom.isObservable_map_iff [Field K] {L : Type*}
+    [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {A : Matrix n n K} {C : Matrix p n K} :
+    IsObservable (A.map f) (C.map f) ↔ IsObservable A C := by
+  rw [isObservable_iff_free_outputs_eq_zero, isObservable_iff_free_outputs_eq_zero]
+  simp only [← Matrix.map_pow, ← Matrix.map_mul]
+  constructor
+  · intro h x hx
+    have hz : f ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      rw [← RingHom.map_mulVec, hx]
+      exact map_zero f
+    funext j
+    exact f.injective ((congrFun hz j).trans (map_zero f).symm)
+  · intro h x hx
+    -- Via f, L is a K-vector space. To infer projectivity for dual separation, we need
+    -- its additive group: keep the semiring addition and take -x = (-1 : K) • x.
+    let _ := f.toAlgebra
+    let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+    funext j
+    -- Linear functionals separate points of L and recover the free outputs over K.
+    apply (Module.forall_dual_apply_eq_zero_iff K (x j)).mp
+    intro φ
+    have hmul (a : K) (b : L) : φ (f a * b) = a * φ b := by
+      simpa only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.id_apply] using
+        φ.map_smul a b
+    have hz : φ ∘ x = 0 := by
+      apply h
+      intro k
+      funext i
+      simpa only [mulVec, dotProduct, Matrix.map_apply, Function.comp_apply, map_sum, hmul,
+        Pi.zero_apply, map_zero] using congrArg φ (congrFun (hx k) i)
+    exact congrFun hz j
+
 section CommRing
 
 variable [CommRing R] (A : Matrix n n R) (C : Matrix p n R)
@@ -262,6 +305,25 @@ theorem isObservable_iff_isControllable_transpose :
     LinearMap.ker_eq_bot, isControllable_iff_rank_ctrbMatrix, ← rank_transpose (ctrbMatrix Aᵀ Cᵀ),
     rank_eq_card_iff_mulVec_injective]
   rfl
+
+/-- Extending scalars from a field to a nontrivial commutative algebra preserves and reflects
+controllability. Reflection is `RingHom.isObservable_map_iff` for the dual pair; preservation
+maps a right inverse of the controllability matrix. -/
+@[simp]
+theorem _root_.RingHom.isControllable_map_iff {L : Type*} [CommSemiring L] [Nontrivial L]
+    (f : K →+* L) {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K} :
+    IsControllable (A.map f) (B.map f) ↔ IsControllable A B := by
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have ho := h.isObservable_transpose
+    rwa [← transpose_map, ← transpose_map, f.isObservable_map_iff,
+      isObservable_iff_isControllable_transpose, transpose_transpose, transpose_transpose] at ho
+  · rw [isControllable_iff_rank_ctrbMatrix, ← mulVec_surjective_iff_rank_eq_card] at h
+    obtain ⟨X, hX⟩ := mulVec_surjective_iff_exists_right_inverse.mp h
+    refine (isControllable_iff _ _).mpr (eq_top_iff.mpr fun y _ =>
+      range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace (Fintype.card n)
+        ⟨X.map f *ᵥ y, ?_⟩)
+    rw [mulVecLin_apply, extendedCtrbMatrix_card, mulVec_mulVec, ← ctrbMatrix_map,
+      (ctrbMatrix A B).map_mul_map_eq_one f hX, one_mulVec]
 
 /-- `(A, B)` is controllable if and only if the only row vector annihilating every `A ^ k * B` is
 zero; this is observability of the dual pair `(Aᵀ, Bᵀ)`. -/

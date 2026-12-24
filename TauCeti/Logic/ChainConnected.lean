@@ -41,6 +41,13 @@ structure IsChainConnectedOn (S : Set α) : Prop where
 
 variable {r}
 
+/-- A chain of `r`-steps between members of `S` that starts in `S` stays in `S`. -/
+theorem ReflTransGen.mem_of_mem {S : Set α} {a b : α}
+    (h : ReflTransGen (fun x y ↦ x ∈ S ∧ y ∈ S ∧ r x y) a b) (ha : a ∈ S) : b ∈ S := by
+  induction h with
+  | refl => exact ha
+  | tail _ hbc _ => exact hbc.2.1
+
 theorem isChainConnectedOn_iff {S : Set α} :
     IsChainConnectedOn r S ↔
       S.Nonempty ∧ ∀ a ∈ S, ∀ b ∈ S, ReflTransGen (fun x y ↦ x ∈ S ∧ y ∈ S ∧ r x y) a b :=

@@ -24,6 +24,7 @@ scalars `q^(-⟨αⱼ, y⟩)` by which `K_y` conjugates the lowering generators.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_simpleTorus_eq`: `q^⟨x, dᵢhᵢ⟩ = qᵢ^⟨x, hᵢ⟩`.
 * `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_simpleTorus`: `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.torusScale_add`: for `q ≠ 0`, the scalings form an action
   of `Y`.
@@ -52,10 +53,16 @@ theorem zpow_symmetrizer_cartan_comm (i j : ι) :
     (q ^ D.symmetrizer i) ^ D.cartan i j = (q ^ D.symmetrizer j) ^ D.cartan j i := by
   simp only [← zpow_natCast, ← zpow_mul, D.symmetrizer_mul_cartan]
 
+/-- The toral direction `Kᵢ = K_(dᵢhᵢ)` acts on a vector of weight `x` by
+`q^⟨x, dᵢhᵢ⟩ = qᵢ^⟨x, hᵢ⟩`. -/
+theorem zpow_pairing_simpleTorus_eq (x : X) (i : ι) :
+    q ^ D.pairing x (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.pairing x (D.coroot i) := by
+  rw [D.simpleTorus_def, map_nsmul, nsmul_eq_mul, zpow_mul, zpow_natCast]
+
 /-- The toral direction `Kᵢ = K_(dᵢhᵢ)` scales `Eⱼ` by `q^⟨αⱼ, dᵢhᵢ⟩ = qᵢ^(aᵢⱼ)`. -/
 theorem zpow_pairing_simpleTorus (i j : ι) :
     q ^ D.pairing (D.root j) (D.simpleTorus i) = (q ^ D.symmetrizer i) ^ D.cartan i j := by
-  rw [D.pairing_root_simpleTorus, ← D.symmetrizer_mul_cartan, ← zpow_natCast, ← zpow_mul]
+  rw [zpow_pairing_simpleTorus_eq, D.pairing_root_coroot]
 
 end QuantizedEnvelopingAlgebra
 
@@ -84,6 +91,12 @@ theorem cartanBraiding_symm (D : CartanDatum ι X Y) (q : K) (i j : ι) :
 theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
     cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
   simp
+
+/-- For `q ≠ 0`, the bicharacter at `q⁻¹` is the pointwise inverse of the bicharacter at `q`. -/
+theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) (i j : ι) :
+    cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
+  rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
+  exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
 
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   {D : CartanDatum ι X Y} {D' : CartanDatum ι X' Y'}

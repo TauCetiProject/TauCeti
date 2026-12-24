@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.ExternalProductBlock
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Kernel
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.EvenToOdd
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
@@ -61,6 +62,17 @@ expand to
 
 `[ker A ⊠ ker B] + [ker A† ⊠ ker B†] - [ker A† ⊠ ker B] - [ker A ⊠ ker B†]`.
 
+The same index is carried by the external product block
+`K = [[A ⊗ 1, -(1 ⊗ B†)], [1 ⊗ B, A† ⊗ 1]]` (`HilbertBasis.externalProductBlock`), the operator from
+the even part `(V₀ ⊗̂ W₀) ⊕ (V₁ ⊗̂ W₁)` to the odd part `(V₁ ⊗̂ W₀) ⊕ (V₀ ⊗̂ W₁)` whose Hermitian
+dilation is `D` read through the splitting into these parts, and by its transports `U' K U⁻¹`
+along unitaries `U`, `U'` carrying the external tensor product representations to others, such as
+the `L²` sections of external tensor products. These commute with the actions
+(`HilbertBasis.isEquivariant_arrowCongr_externalProductBlock`) and have the equivariant index of
+`D⁺`
+(`HilbertBasis.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock`), by
+`LinearPMap.equivariantIndex_graphSndIntertwiningMap_eq_evenToOddEquivariantIndex`.
+
 ## Main statements
 
 * `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation_externalTensor_prod_apply`,
@@ -68,6 +80,10 @@ expand to
   identifications of the even and odd parts of `ker D` are equivariant for `G × H`.
 * `HilbertBasis.equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDilation`:
   `ind_{G × H} D⁺ = ind_G A ⊠ ind_H B`.
+* `HilbertBasis.isEquivariant_arrowCongr_externalProductBlock`: the external product block and its
+  unitary transports are equivariant.
+* `HilbertBasis.equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock`:
+  they have the equivariant index of `D⁺`.
 
 ## References
 
@@ -245,11 +261,105 @@ theorem equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDi
     equivariantIndex_graphSndIntertwiningMap hAπ hA hAd hπ₀u hπ₁u hFA hπ₀ hπ₁,
     equivariantIndex_graphSndIntertwiningMap hBρ hB hBd hρ₀u hρ₁u hFB hρ₀ hρ₁,
     contRepRing_of_prod, contRepRing_of_prod]
-  simp only [_root_.map_sub, AddMonoidHom.sub_apply]
+  simp only [_root_.map_sub, _root_.sub_apply]
   rw [contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB,
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB',
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA' hkB,
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA' hkB']
   abel
+
+/-! ### The external product block -/
+
+section ArrowCongr
+
+variable {X₀ X₁ : Type*} [NormedAddCommGroup X₀] [InnerProductSpace 𝕜 X₀] [CompleteSpace X₀]
+  [NormedAddCommGroup X₁] [InnerProductSpace 𝕜 X₁] [CompleteSpace X₁]
+  {σ : ContRepresentation 𝕜 (G × H) X₀} {τ : ContRepresentation 𝕜 (G × H) X₁}
+  (U : WithLp 2 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁)) ≃ₗᵢ[𝕜] X₀)
+  (U' : WithLp 2 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁)) ≃ₗᵢ[𝕜] X₁)
+  (hU : ∀ g x, U (((π₀.externalTensorCompletion ρ₀).withLpProd 2
+    (π₁.externalTensorCompletion ρ₁)) g x) = σ g (U x))
+  (hU' : ∀ g y, U' (((π₁.externalTensorCompletion ρ₀).withLpProd 2
+    (π₀.externalTensorCompletion ρ₁)) g y) = τ g (U' y))
+
+omit [FiniteDimensional 𝕜 A.hermitianDilation.ker] [FiniteDimensional 𝕜 B.hermitianDilation.ker]
+  [CompleteSpace X₀] [CompleteSpace X₁] in
+include hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u hU hU' in
+/-- **The external product block is equivariant.** For closed densely defined `A` and `B` commuting
+with unitary representations of `G` and `H`, the external product block
+`K = [[A ⊗ 1, -(1 ⊗ B†)], [1 ⊗ B, A† ⊗ 1]]` of `D_A ⊗ 1 + Γ ⊗ D_B`
+(`HilbertBasis.externalProductBlock`) commutes with the external tensor products
+`(π₀ ⊠̂ ρ₀) ⊕ (π₁ ⊠̂ ρ₁)` and `(π₁ ⊠̂ ρ₀) ⊕ (π₀ ⊠̂ ρ₁)`. So does its transport `U' K U⁻¹` along
+unitaries carrying these representations to `σ` and `τ`. -/
+theorem isEquivariant_arrowCongr_externalProductBlock :
+    ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+      U'.toContinuousLinearEquiv.toLinearEquiv).IsEquivariant σ τ :=
+  IsEquivariant.of_forall_mem_graph_iff
+    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_apply
+      (ContRepresentation.evenOddIsometryCompletion_externalTensorCompletion_withLpProd_apply
+        π₀ π₁ ρ₀ ρ₁) U U' hU hU')
+    (mem_graph_arrowCongr_externalProductBlock_iff U U'
+      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
+      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+    (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
+      hρ₀u hρ₁u)
+
+omit [FiniteDimensional 𝕜 A.hermitianDilation.ker] [FiniteDimensional 𝕜 B.hermitianDilation.ker] in
+include hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u hU hU' in
+/-- **The external product block has the equivariant index of the even-to-odd part.** Under the
+hypotheses of `HilbertBasis.isEquivariant_arrowCongr_externalProductBlock`, let the graded tensor
+sum `D = D_A ⊗ 1 + Γ ⊗ D_B` be Fredholm on its graph space, and the representations be strongly
+continuous. Then an operator `K` equal to the transport `U' K₀ U⁻¹` of the external product block
+`K₀`, as an intertwining map on its graph space, has the equivariant index of the even-to-odd part
+`D⁺` of `D` (`LinearPMap.evenToOddEquivariantIndex`), which is `ind_G A ⊠ ind_H B` by
+`HilbertBasis.equivariantIndex_evenToOddIntertwiningMap_gradedTensorSum_of_hermitianDilation`. The
+equivariance `hK` and the Fredholm property `hKF` of `K` are taken as hypotheses, so that a caller
+on a concrete model passes its own proofs, such as
+`HilbertBasis.isEquivariant_arrowCongr_externalProductBlock` and
+`HilbertBasis.isFredholm_graphSnd_arrowCongr_externalProductBlock` read through `hKeq`; any proofs
+give the same index. -/
+theorem equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock
+    [TopologicalSpace G] [TopologicalSpace H] {K : X₀ →ₗ.[𝕜] X₁}
+    (hKeq : K = (b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+      U'.toContinuousLinearEquiv.toLinearEquiv)
+    (hF : (b.gradedTensorSum c lam mu ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+      (-ContinuousLinearMap.id 𝕜 V₁))).graphSnd.IsFredholm)
+    (hπ₀ : ∀ v, Continuous fun g ↦ π₀ g v) (hπ₁ : ∀ v, Continuous fun g ↦ π₁ g v)
+    (hρ₀ : ∀ w, Continuous fun h ↦ ρ₀ h w) (hρ₁ : ∀ w, Continuous fun h ↦ ρ₁ h w)
+    (hσ : ∀ v, Continuous fun g ↦ σ g v) (hτ : ∀ v, Continuous fun g ↦ τ g v)
+    (hK : K.IsEquivariant σ τ)
+    (hKF : (graphSndIntertwiningMap hK).toContinuousLinearMap.IsFredholm) :
+    (graphSndIntertwiningMap hK).equivariantIndex hKF
+        (continuous_graphSpaceRepresentation_apply hK hσ hτ) hτ =
+      evenToOddEquivariantIndex
+        (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc)
+        (isEquivariant_gradedTensorSum_of_hermitianDilation hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u
+          hρ₀u hρ₁u)
+        (commute_mapLCompletion_withLpProdMap_id_neg_externalTensorCompletion π₀ π₁ ρ₀ ρ₁)
+        (ContinuousLinearMap.involutive_of_mul_self_eq_one (mapLCompletion_mul_self_eq_one
+          ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+          ContinuousLinearMap.withLpProdMap_id_neg_mul_self)) hF
+        (continuous_externalTensorCompletion_withLpProd_apply hπ₀ hπ₁ hρ₀ hρ₁ hπ₀u hπ₁u hρ₀u
+          hρ₁u) := by
+  subst hKeq
+  exact equivariantIndex_graphSndIntertwiningMap_eq_evenToOddEquivariantIndex
+    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_apply
+      (ContRepresentation.evenOddIsometryCompletion_externalTensorCompletion_withLpProd_apply
+        π₀ π₁ ρ₀ ρ₁) U U' hU hU')
+    (mem_graph_arrowCongr_externalProductBlock_iff U U'
+      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
+      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hBd hc))
+    (LinearIsometryEquiv.trans_withLpProdCongr_apply_eq_toLp_neg
+      evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg U U')
+    (fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum_of_hermitianDilation hAd hBd hb hc) _ _ _
+    (isSelfAdjoint_gradedTensorSum ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+      ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+      (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)) hF _ hσ hτ
+    (((hπ₀u.externalTensorCompletion hρ₀u).withLpProd
+      (hπ₁u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U hU)
+    (((hπ₁u.externalTensorCompletion hρ₀u).withLpProd
+      (hπ₀u.externalTensorCompletion hρ₁u)).of_linearIsometryEquiv_apply_eq U' hU')
+
+end ArrowCongr
 
 end HilbertBasis

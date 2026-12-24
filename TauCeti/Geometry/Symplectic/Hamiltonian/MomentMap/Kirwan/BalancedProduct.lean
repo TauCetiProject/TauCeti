@@ -122,14 +122,14 @@ point `p` of the open Weyl chamber, the action map `[g, y] ↦ g • y` is injec
 (`TauCeti.IsRootPlaneDecomposition.inv_mul_mem_torus_of_smul_eq_smul`), so `[g, y] = [g', y']`. -/
 theorem injOn_liftRightTranslation_crossSection :
     letI := hD.crossSectionMulAction hB hsep ht (ne_zero_of_forall_apply_ne_zero hX) hμ U hU
-    InjOn (liftRightTranslation (hD.crossSectionSubtypeVal hB hsep ht
+    InjOn (liftRightTranslation (hD.crossSectionSubtype hB hsep ht
         (ne_zero_of_forall_apply_ne_zero hX) hμ U hU))
       {q | ∃ g, ∃ z ∈ {z : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} |
         ∃ p ∈ openChamber α X, μ z = B p},
           q = BalancedProduct.mk T (T.toRightTranslation g) z} := by
   let _ := hD.crossSectionMulAction hB hsep ht (ne_zero_of_forall_apply_ne_zero hX) hμ U hU
   rintro _ ⟨g, z, ⟨p, hp, hz⟩, rfl⟩ _ ⟨g', z', ⟨p', hp', hz'⟩, rfl⟩ heq
-  simp only [liftRightTranslation_mk, coe_crossSectionSubtypeVal] at heq
+  simp only [liftRightTranslation_mk, coe_crossSectionSubtype] at heq
   have hk := hD.inv_mul_mem_torus_of_smul_eq_smul hT hB hsep hF ht hX hμ hp hp' hz hz' heq
   rw [mk_toRightTranslation_eq_mk_toRightTranslation_iff]
   refine ⟨⟨g'⁻¹ * g, hk⟩⁻¹, by simp, Subtype.ext ?_⟩
@@ -264,7 +264,7 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
     letI := rightTranslationChartedSpace T {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}
       I 𝓘(ℝ, Fin n → ℝ) ET
     IsLocalDiffeomorph 𝓘(ℝ, ProperSMul.QuotientModelSpace ET (E × (Fin n → ℝ))) I' ∞
-      (liftRightTranslation (hD.crossSectionSubtypeVal hB hsep ht
+      (liftRightTranslation (hD.crossSectionSubtype hB hsep ht
         (ne_zero_of_forall_apply_ne_zero hX) h.apply_smul U hU)) := by
   have hα := ne_zero_of_forall_apply_ne_zero hX
   have hreg := hD.forall_surjective_dualRestrict_comp_differential_of_chamberMap h hT hB hsep hF
@@ -287,7 +287,7 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
   exact h.isLocalDiffeomorph_liftRightTranslation_crossSection hσn hreg hn
     (hD.contMDiffSMul_crossSection h hB hsep ht hα U hU hreg hn
       (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (I' := 𝓘(ℝ, ET)) (n := ∞) T))
-    _ (coe_crossSectionSubtypeVal ..) (fun z ↦ hS z z.property.1 z.property.2) hdim
+    _ (coe_crossSectionSubtype ..) (fun z ↦ hS z z.property.1 z.property.2) hdim
 
 include hσn in
 /-- **The principal cross-section: `G ×_T Y₊ ≅ G • Y₊`.** Let `U` be a `T`-invariant open set on
@@ -330,7 +330,7 @@ theorem exists_partialDiffeomorph_liftRightTranslation_crossSection
     ∃ Φ : PartialDiffeomorph 𝓘(ℝ, ProperSMul.QuotientModelSpace ET (E × (Fin n → ℝ))) I'
         (BalancedProduct T T.RightTranslation
           {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) M ∞,
-      ⇑Φ = liftRightTranslation (hD.crossSectionSubtypeVal hB hsep ht
+      ⇑Φ = liftRightTranslation (hD.crossSectionSubtype hB hsep ht
         (ne_zero_of_forall_apply_ne_zero hX) h.apply_smul U hU) ∧
       Φ.source = {q | ∃ g, ∃ z ∈ {z : {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} |
         ∃ p ∈ openChamber α X, μ z = B p},
@@ -357,7 +357,7 @@ theorem exists_partialDiffeomorph_liftRightTranslation_crossSection
     (hD.injOn_liftRightTranslation_crossSection hT hB hsep hF ht hX h.apply_smul U hU)
     ((hD.isLocalDiffeomorph_liftRightTranslation_crossSection h hT hB hsep hF ht hX hσn U hU hUc
       hn hTF).isLocalDiffeomorphOn _)
-  simp only [coe_crossSectionSubtypeVal] at hΦ
+  simp only [coe_crossSectionSubtype] at hΦ
   exact hΦ
 
 end ActionMap

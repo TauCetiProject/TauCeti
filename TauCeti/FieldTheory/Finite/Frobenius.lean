@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
 import Mathlib.Algebra.Algebra.ZMod
 import TauCeti.Algebra.CharP.Frobenius.Fixed
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.PowAddSelf
@@ -49,15 +50,24 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
 * `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
   `(x - y) ^ q = x ^ q - y ^ q`.
-* `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation.
+* `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
+  `K`-algebra.
 * `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
   `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
+  divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
   equation `a ^ q ^ n = a`.
 * `TauCeti.FiniteField.finite_frobeniusFixedSubalgebra`: in a domain, a positive iterate fixes
   only finitely many elements.
 * `TauCeti.FiniteField.isPurelyInseparable_fieldRange_frobeniusAlgHom`: `L` is purely
   inseparable over the field range of `FiniteField.frobeniusAlgHom K L`.
+* `TauCeti.FiniteField.map_zpow_apply_of_forall_apply_eq_pow`: a multiplicative map intertwines
+  the integer powers of automorphisms acting as `x ↦ x ^ q`.
+* `TauCeti.FiniteField.eq_of_forall_zpow_apply_eq`: for `1 < q`, the exponent of an integer
+  power of an automorphism acting as `x ↦ x ^ q` is determined by its values on an infinite domain.
+* `TauCeti.FiniteField.frobeniusAlgEquivFieldRange`: the automorphism `x ↦ x ^ q` of a perfect
+  field over an extension `κ` of a field with `q` elements.
 * `TauCeti.FiniteField.involutive_of_natCard_eq_sq_of_eq_pow`: on a field of order `q ^ 2`, any
   zero-preserving map acting as `x ↦ x ^ q` is an involution.
 * `TauCeti.FiniteField.exists_ne_zero_add_eq_zero_of_natCard_eq_sq_of_eq_pow`: on a field of
@@ -92,6 +102,10 @@ same `q`-power map.
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], II.2.
+
+`pow_natCard_sq_eq_self_of_sq_eq_algebraMap` generalizes `pow_prime_sq_eq_self_of_sq_eq` from
+B. Braams, `lean-POLY`, `POLY/FactorizationAlgorithms/Zassenhaus.lean`
+(<https://github.com/bjbraams/lean-POLY>), from `ZMod p` to any finite field.
 -/
 
 public section
@@ -109,13 +123,14 @@ theorem sub_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra
     map_sub (_root_.FiniteField.frobeniusAlgHom K A) x y
 
 /-- **Raising to the order of a finite base field commutes with negation**: in a `K`-algebra,
-`(-x) ^ q = -x ^ q` for `q` the number of elements of `K`. -/
+not necessarily commutative, `(-x) ^ q = -x ^ q` for `q` the number of elements of `K`, since
+`(-1) ^ q = -1` in `K`. -/
 -- Not `@[simp]`, for the same reason as `sub_pow_natCard`.
-theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra K A] (x : A) :
+theorem neg_pow_natCard (K A : Type*) [Field K] [Finite K] [Ring A] [Algebra K A] (x : A) :
     (-x) ^ Nat.card K = -x ^ Nat.card K := by
   let _ := Fintype.ofFinite K
-  simpa only [_root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card] using
-    map_neg (_root_.FiniteField.frobeniusAlgHom K A) x
+  rw [neg_pow, ← map_one (algebraMap K A), ← map_neg, ← map_pow, Nat.card_eq_fintype_card,
+    _root_.FiniteField.pow_card, map_neg, map_one, neg_one_mul]
 
 /-- In a commutative algebra `L` over a finite field `K` of cardinality `q`, raising
 `algebraMap K L m + algebraMap K L n * e` to the `q`-th power fixes `m` and `n`. -/
@@ -127,6 +142,90 @@ theorem add_mul_pow_natCard {K L : Type*} [Field K] [Finite K] [CommRing L] [Alg
   simpa only [map_mul, _root_.FiniteField.coe_frobeniusAlgHom, Nat.card_eq_fintype_card,
     AlgHom.commutes] using
     map_add (_root_.FiniteField.frobeniusAlgHom K L) (algebraMap K L m) (algebraMap K L n * e)
+
+/-- In a ring `L` without zero divisors over a finite field `K` of cardinality `q`, a square root
+of an element of `K` is fixed by the `q ^ 2`-power map: `r ^ q = r` or `r ^ q = -r`. -/
+theorem pow_natCard_sq_eq_self_of_sq_eq_algebraMap {K L : Type*} [Field K] [Finite K]
+    [Ring L] [NoZeroDivisors L] [Algebra K L] {r : L} {c : K} (hr : r ^ 2 = algebraMap K L c) :
+    r ^ Nat.card K ^ 2 = r := by
+  let _ := Fintype.ofFinite K
+  have hK (a : K) : a ^ Nat.card K = a := by
+    rw [Nat.card_eq_fintype_card, _root_.FiniteField.pow_card]
+  have hrq : (r ^ Nat.card K) ^ 2 = r ^ 2 := by
+    rw [← pow_mul, mul_comm, pow_mul, hr, ← map_pow, hK]
+  rw [sq, pow_mul]
+  rcases ((Commute.refl r).pow_left _).sq_eq_sq_iff_eq_or_eq_neg.mp hrq with h | h
+  · rw [h, h]
+  · rw [h, neg_pow_natCard, h, neg_neg]
+
+section IntegerPowers
+
+/-- Let `φ` and `ψ` be automorphisms acting as `x ↦ x ^ q`, for instance the Frobenius automorphisms
+of two perfect algebras over a field with `q` elements. Every multiplicative map between the
+algebras intertwines the integer powers of `φ` and `ψ`. -/
+theorem map_zpow_apply_of_forall_apply_eq_pow {R S A B G : Type*} [CommSemiring R]
+    [CommSemiring S] [Semiring A] [Semiring B] [Algebra R A] [Algebra S B] [FunLike G A B]
+    [MonoidHomClass G A B] {φ : A ≃ₐ[R] A} {ψ : B ≃ₐ[S] B} {q : ℕ} (hφ : ∀ x, φ x = x ^ q)
+    (hψ : ∀ x, ψ x = x ^ q) (f : G) (n : ℤ) (x : A) : f ((φ ^ n) x) = (ψ ^ n) (f x) :=
+  apply_zpow_smul (f := f) (a := φ) (b := ψ)
+    (fun x ↦ by rw [AlgEquiv.smul_def, AlgEquiv.smul_def, hφ, hψ, map_pow]) n x
+
+/-- Let `φ` be an automorphism acting as `x ↦ x ^ q` with `1 < q`. If the integer powers `φ ^ a` and
+`φ ^ b` agree on the image of an infinite domain under an injective ring homomorphism, then
+`a = b`. -/
+theorem eq_of_forall_zpow_apply_eq {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [CommRing B] [IsDomain B] [Infinite B] {f : B →+* A} (hf : Function.Injective f)
+    {φ : A ≃ₐ[R] A} {q : ℕ} (hφ : ∀ x, φ x = x ^ q) (hq : 1 < q) {a b : ℤ}
+    (h : ∀ x, (φ ^ a) (f x) = (φ ^ b) (f x)) : a = b := by
+  by_contra hab
+  have hm : (a - b).natAbs ≠ 0 := Int.natAbs_ne_zero.2 (sub_ne_zero.2 hab)
+  refine Polynomial.X_pow_sub_X_ne_zero (R := B) (Nat.one_lt_pow hm hq)
+    (Polynomial.eq_zero_of_infinite_isRoot _ (Set.infinite_univ.mono fun x _ ↦ ?_))
+  -- The power `φ ^ (a - b)` fixes `f x`, and hence so does `φ ^ (a - b).natAbs`.
+  have hx : φ ^ (a - b) • f x = f x := by
+    rw [sub_eq_neg_add, zpow_add, zpow_neg, mul_smul, inv_smul_eq_iff]
+    simpa only [AlgEquiv.smul_def] using h x
+  replace hx := MulAction.pow_smul_eq_iff_minimalPeriod_dvd.2
+    (Int.natCast_dvd.1 (MulAction.zpow_smul_eq_iff_minimalPeriod_dvd.1 hx))
+  replace hx : f (x ^ q ^ (a - b).natAbs) = f x := by
+    simpa only [AlgEquiv.smul_def, AlgEquiv.coe_pow, funext hφ, pow_iterate, map_pow] using hx
+  simpa [sub_eq_zero] using hf hx
+
+end IntegerPowers
+
+section FieldRange
+
+variable (k κ R : Type*) [Field k] [Fintype k] [Field κ] [Algebra k κ] [Field R] [PerfectField R]
+  [Algebra κ R]
+
+/-- **The Frobenius over the image of a finite field `k` in an extension `κ`**: the automorphism
+`x ↦ x ^ q` of a perfect field `R` over `κ`, for `q` the number of elements of `k`. It is
+`FiniteField.frobeniusAlgEquiv`, but it needs no `k`-algebra structure on `R`. -/
+noncomputable def frobeniusAlgEquivFieldRange : R ≃ₐ[(algebraMap k κ).fieldRange] R :=
+  let _ : Algebra k R := Algebra.compHom R (algebraMap k κ)
+  .ofCommutes (FiniteField.frobeniusAlgEquiv k R (ringExpChar R)).toRingEquiv <| by
+    rintro ⟨_, a, rfl⟩
+    rw [AlgEquiv.coe_toRingEquiv, FiniteField.frobeniusAlgEquiv_apply, ← map_pow]
+    refine congr_arg _ (Subtype.ext ?_)
+    rw [SubmonoidClass.coe_pow, ← map_pow, FiniteField.pow_card]
+
+@[simp]
+theorem frobeniusAlgEquivFieldRange_apply (x : R) :
+    frobeniusAlgEquivFieldRange k κ R x = x ^ Fintype.card k := by
+  let _ : Algebra k R := Algebra.compHom R (algebraMap k κ)
+  rw [frobeniusAlgEquivFieldRange, AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv,
+    FiniteField.frobeniusAlgEquiv_apply]
+
+/-- For every `k`-algebra structure on `R`, the integer powers of the Frobenius over the image of
+`k` in `κ` are those of the Frobenius over `k`. -/
+theorem frobeniusAlgEquivFieldRange_zpow_apply [Algebra k R] (n : ℤ) (x : R) :
+    (frobeniusAlgEquivFieldRange k κ R ^ n) x =
+      (FiniteField.frobeniusAlgEquiv k R (ringExpChar R) ^ n) x := by
+  simpa only [RingHom.id_apply] using
+    map_zpow_apply_of_forall_apply_eq_pow (frobeniusAlgEquivFieldRange_apply k κ R)
+      (FiniteField.frobeniusAlgEquiv_apply k R (ringExpChar R)) (RingHom.id R) n x
+
+end FieldRange
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 

@@ -36,8 +36,12 @@ When `s = a ≫ σ` for a section `σ` of `π`, `pullbackSection π a s hs` is t
   `pullback.mapSnd` preserves identities and composition.
 * `CategoryTheory.Limits.pullback.isKernelPair_mapSnd`: base change of the second factor along
   a kernel pair of `p : T ⟶ S` is a kernel pair of `pullback.fst π p : Y ×_S T ⟶ Y`.
+* `CategoryTheory.IsKernelPair.of_isPullback`: the kernel pair of a base change is the base change
+  of the kernel pair, for arbitrary pullback squares.
 * `CategoryTheory.Limits.pullbackSection_comp_mapSnd`: `pullbackSection` is natural across
   `pullback.mapSnd`.
+* `CategoryTheory.IsPullback.comp_slice_eq_comp_slice`: in a product `X ×_S B` with sections `x₀`
+  and `b₀` of the factors, the slices through `b₀` and through `x₀` meet at `(x₀, b₀)`.
 
 ## Provenance
 
@@ -64,6 +68,14 @@ namely `pullback.map` with identities on `Y` and `S`. -/
 noncomputable def pullback.mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S) (k : T' ⟶ T)
     (hk : k ≫ a = a') [HasPullback π a] [HasPullback π a'] : pullback π a' ⟶ pullback π a :=
   pullback.map π a' π a (𝟙 Y) k (𝟙 S) (by simp) (by simp [hk])
+
+/-- Changing the second factor is the general pullback map with identities on the first factor
+and on the base. -/
+theorem pullback.mapSnd_def (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S) (k : T' ⟶ T)
+    (hk : k ≫ a = a') [HasPullback π a] [HasPullback π a'] :
+    pullback.mapSnd π a a' k hk =
+      pullback.map π a' π a (𝟙 Y) k (𝟙 S) (by simp) (by simp [hk]) :=
+  (rfl)
 
 /-- Base change of the second factor is the identity on the first factor `Y`: it commutes with
 the first projections. -/
@@ -107,6 +119,19 @@ theorem pullback.isKernelPair_mapSnd (π : Y ⟶ S) {p : T ⟶ S} {a₁ a₂ : T
       (pullback.mapSnd π p _ a₂ h.w.symm) :=
   h.pullback π
 
+/-- **The kernel pair of a base change is the base change of the kernel pair.** Let `p' : X' ⟶ Y'`
+be the base change of `p : X ⟶ Y` along `v : Y' ⟶ Y`, with projection `u : X' ⟶ X`, and let `(a, b)`
+be a kernel pair of `p`. Let `a' b' : R' ⟶ X'` lie over `a` and `b` along `ρ : R' ⟶ R` and be
+equalized by `p'`. If `R'` is the pullback of `a` and `u`, then `(a', b')` is a kernel pair of `p'`.
+Mathlib's `IsKernelPair.pullback` is the case of the chosen pullbacks. -/
+theorem _root_.CategoryTheory.IsKernelPair.of_isPullback {X Y X' Y' R R' : C} {p : X ⟶ Y}
+    {p' : X' ⟶ Y'} {u : X' ⟶ X} {v : Y' ⟶ Y} {a b : R ⟶ X} {a' b' : R' ⟶ X'} {ρ : R' ⟶ R}
+    (hk : IsKernelPair p a b) (hp : IsPullback u p' p v) (ha : IsPullback ρ a' a u)
+    (hb : b' ≫ u = ρ ≫ b) (w : a' ≫ p' = b' ≫ p') : IsKernelPair p' a' b' := by
+  refine (IsPullback.of_right ?_ w.symm hp).flip
+  rw [hb, ← hp.w]
+  exact ha.paste_horiz hk.flip
+
 /-- The section of `pullback.snd π a` induced by a lift `s` of `a` through `π`: its first
 projection is `s` and its second projection is the identity of `T`. -/
 noncomputable def pullbackSection (π : Y ⟶ S) (a : T ⟶ S) (s : T ⟶ Y) (hs : s ≫ π = a)
@@ -135,3 +160,19 @@ theorem pullbackSection_comp_mapSnd (π : Y ⟶ S) (a : T ⟶ S) (a' : T' ⟶ S)
   ext <;> simp
 
 end CategoryTheory.Limits
+
+namespace CategoryTheory.IsPullback
+
+variable {C : Type*} [Category C] {X B P S : C} {pX : P ⟶ X} {π : P ⟶ B} {f : X ⟶ S}
+  {b : B ⟶ S}
+
+/-- In a product `P = X ×_S B` with sections `x₀` of `X` and `b₀` of `B`, the slices
+`sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)` pass through the same base point `(x₀, b₀)`. -/
+theorem comp_slice_eq_comp_slice (H : IsPullback pX π f b) {sX : X ⟶ P} (hsX : sX ≫ pX = 𝟙 X)
+    {b₀ : S ⟶ B} (hsXb : sX ≫ π = f ≫ b₀) {sB : B ⟶ P} (hsB : sB ≫ π = 𝟙 B) {x₀ : S ⟶ X}
+    (hsBx : sB ≫ pX = b ≫ x₀) (hx₀ : x₀ ≫ f = 𝟙 _) (hb₀ : b₀ ≫ b = 𝟙 _) :
+    x₀ ≫ sX = b₀ ≫ sB := H.hom_ext
+  (by rw [Category.assoc, Category.assoc, hsX, hsBx, reassoc_of% hb₀, Category.comp_id])
+  (by rw [Category.assoc, Category.assoc, hsXb, hsB, reassoc_of% hx₀, Category.comp_id])
+
+end CategoryTheory.IsPullback

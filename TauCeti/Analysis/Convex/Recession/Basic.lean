@@ -5,14 +5,19 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import Mathlib.Topology.Algebra.Module.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import Mathlib.Analysis.Convex.Combination
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Linarith
+import TauCeti.Topology.Frontier
 
 /-!
 # Recession cones of sets
@@ -36,6 +41,8 @@ the empty set is the whole space by its universal definition.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
+* `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
+  hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
 
 Adapted from `Mei/Geometry/Convex/Recession.lean` at Mei commit
@@ -76,6 +83,20 @@ def recessionCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R]
 @[simp]
 theorem mem_recessionCone {P : Set V} {v : V} :
     v ∈ recessionCone R P ↔ ∀ x ∈ P, ∀ t : R, 0 ≤ t → x + t • v ∈ P := (Iff.rfl)
+
+/-- The recession cone of a preimage under a surjective linear map is the preimage
+of the recession cone. -/
+theorem recessionCone_preimage {W : Type*} [AddCommMonoid W] [Module R W]
+    {f : V →ₗ[R] W} (hf : Function.Surjective f) (P : Set W) :
+    recessionCone R (f ⁻¹' P) = (recessionCone R P).comap f := by
+  ext v
+  rw [PointedCone.mem_comap, mem_recessionCone, mem_recessionCone]
+  simp only [mem_preimage, map_add, map_smul]
+  constructor
+  · intro h y
+    obtain ⟨x, rfl⟩ := hf y
+    exact h x
+  · exact fun h x ↦ h (f x)
 
 /-- The recession cone of the empty set is the whole space, by vacuity. -/
 @[simp]
@@ -139,17 +160,11 @@ theorem mem_recessionCone_setOf_forall_iff {g : ι → (V →ᵃ[R] R)}
     let t := (1 - g i x) / (g i).linear v
     have ht : 0 ≤ t := div_nonneg (by linarith [hx i]) hpos.le
     have hle := (hv x hx t ht) i
-    have heval := (g i).map_vadd x (t • v)
-    simp only [vadd_eq_add, map_smul, smul_eq_mul] at heval
-    rw [add_comm x, heval] at hle
-    dsimp [t] at hle
-    rw [div_mul_cancel₀ _ hpos.ne'] at hle
+    rw [(g i).map_add_smul, smul_eq_mul, div_mul_cancel₀ _ hpos.ne'] at hle
     linarith
   · intro hv x hx t ht i
-    have heval := (g i).map_vadd x (t • v)
-    simp only [vadd_eq_add, map_smul, smul_eq_mul] at heval
-    rw [add_comm x, heval]
-    exact add_nonpos (mul_nonpos_of_nonneg_of_nonpos ht (hv i)) (hx i)
+    rw [(g i).map_add_smul, smul_eq_mul]
+    exact add_nonpos (hx i) (mul_nonpos_of_nonneg_of_nonpos ht (hv i))
 
 /-- The exact recession carrier of a nonempty affine-inequality presentation. -/
 theorem recessionCone_setOf_forall_eq (g : ι → (V →ᵃ[R] R))
@@ -183,10 +198,19 @@ end Topology
 
 section Asymptotic
 
-open Filter
+open Filter Topology
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
+
+/-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
+theorem _root_.TauCeti.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+    (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
+  rw [mem_asymptoticCone_iff]
+  refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
+    |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
+  filter_upwards [eventually_ge_atTop 0] with t ht
+  simpa [vadd_eq_add, add_comm] using h t ht
 
 /-- For a nonempty closed convex set, recession and asymptotic directions coincide. -/
 theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
@@ -196,16 +220,59 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
   constructor
   · intro hv
     obtain ⟨p, hp⟩ := hne
-    rw [mem_asymptoticCone_iff]
-    refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
-      |>.asymptoticNhds_vadd_const p |>.frequently (Eventually.frequently ?_)
-    filter_upwards [eventually_ge_atTop 0] with t ht
-    simpa [vadd_eq_add, add_comm] using (mem_recessionCone.mp hv) p hp t ht
+    exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
   · intro hv
     rw [SetLike.mem_coe, mem_recessionCone]
     intro p hp t ht
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
+
+/-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
+convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/
+theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
+    (hso : IsOpen s) : IsOpen (s ∩ convexHull ℝ (frontier s)) := by
+  classical
+  -- Write `x` in the intersection as a convex combination of frontier points `ξ j`, the weight of
+  -- `ξ i` being positive, and suppose that some `z ∈ s` near `x` is outside the hull.
+  refine isOpen_iff_mem_nhds.2 fun x ⟨hx, hxP⟩ => ?_
+  obtain ⟨ι, _, w, ξ, hw, hw1, hξ, rfl⟩ := mem_convexHull_iff_exists_fintype.1 hxP
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw1.trans_ne one_ne_zero)
+  replace hi := (hw i).lt_of_ne' hi
+  set x := ∑ i, w i • ξ i
+  have hcont : Tendsto (fun z => z + (w i)⁻¹ • (x - z)) (𝓝 x) (𝓝 x) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  filter_upwards [hso.mem_nhds hx, hcont (hso.mem_nhds hx)] with z hz hy
+  refine ⟨hz, by_contra fun hzP => ?_⟩
+  -- The ray from `z` away from `ξ j` never leaves `s`, since otherwise `z` would lie between two
+  -- frontier points; so `z - ξ j` is a recession direction of `s`.
+  have hrec (j : ι) : z - ξ j ∈ recessionCone ℝ s := by
+    have hray (t : ℝ) (ht : 0 ≤ t) : z + t • (z - ξ j) ∈ s := by
+      by_contra hout
+      obtain ⟨η, hη, hηf⟩ := (convex_segment (𝕜 := ℝ) z (z + t • (z - ξ j))).isPreconnected
+        |>.inter_frontier_nonempty ⟨z, left_mem_segment ℝ _ _, hz⟩
+          ⟨_, right_mem_segment ℝ _ _, hout⟩
+      rw [segment_eq_image'] at hη
+      obtain ⟨r, hr, rfl⟩ := hη
+      have hr0 : 0 ≤ r * t := mul_nonneg hr.1 ht
+      refine hzP ((convex_convexHull ℝ (frontier s)).segment_subset
+        (subset_convexHull ℝ _ (hξ j)) (subset_convexHull ℝ _ hηf)
+        ⟨r * t / (1 + r * t), 1 / (1 + r * t), by positivity, by positivity,
+          by field_simp; ring, ?_⟩)
+      simp only [add_sub_cancel_left]
+      match_scalars <;> field_simp
+      ring
+    refine mem_recessionCone.2 fun p hp t ht => ?_
+    simpa [vadd_eq_add, add_comm] using hs.smul_vadd_mem_of_mem_nhds_of_mem_asymptoticCone ht
+      (hso.mem_nhds hp) (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem hray)
+  -- Then `ξ i` is the sum of a point of `s` near `x` and of a recession direction, so it is in `s`.
+  have hsum : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) ∈ recessionCone ℝ s :=
+    _root_.sum_mem fun j _ => (recessionCone ℝ s).smul_mem (hw j) (hrec j)
+  have hsum_eq : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) = z - x - w i • (z - ξ i) := by
+    rw [Finset.sum_erase_eq_sub (Finset.mem_univ i)]
+    simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hw1, one_smul, x]
+  have h := mem_recessionCone.1 hsum _ hy (w i)⁻¹ (inv_nonneg.2 hi.le)
+  rw [hsum_eq, smul_sub _ (z - x), inv_smul_smul₀ hi.ne'] at h
+  exact (hso.frontier_eq ▸ hξ i).2 (by convert h using 1; module)
 
 end Asymptotic
 
@@ -221,8 +288,8 @@ variable {R V W : Type*} [Ring R] [PartialOrder R] [IsOrderedRing R]
 No convexity, closedness or nonemptiness assumption is needed. -/
 theorem linear_mem_recessionCone_image (e : V ≃ᵃ[R] W) (P : Set V) (v : V) :
     e.linear v ∈ Set.recessionCone R (e '' P) ↔ v ∈ Set.recessionCone R P := by
-  have he (x : V) (t : R) : e (x + t • v) = e x + t • e.linear v := by
-    simpa only [vadd_eq_add, map_smul, add_comm] using e.map_vadd x (t • v)
+  have he (x : V) (t : R) : e (x + t • v) = e x + t • e.linear v :=
+    e.toAffineMap.map_add_smul x t v
   constructor
   · intro hv x hx t ht
     apply e.injective.mem_set_image.mp

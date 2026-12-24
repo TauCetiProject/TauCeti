@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.Linear
+public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.Algebra.Homology.LinearHomComplex.ChainDual
 public import TauCeti.Algebra.Module.Involution.FormDual
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 
 /-!
 # The dual complex with coefficients in a module with involution
@@ -56,6 +58,8 @@ chosen projective model of a complex.
 
 ## Main results
 
+* `TauCeti.ModuleWithInvolution.exactAt_formDualComplex_iff`: `DC` is exact in degree `p` if and
+  only if the complex `Hom(C, M)` is exact in degree `-p`.
 * `TauCeti.ModuleWithInvolution.formDualComplexEval_naturality` and
   `TauCeti.ModuleWithInvolution.formDualComplexEval_comp_formDualComplexMap_formDualComplexEval`:
   naturality and the triangle identity of the bidual map.
@@ -136,6 +140,35 @@ theorem isZero_formDualComplex_X {p : ℤ} (h : IsZero (K.X (-p))) :
   rw [ModuleCat.isZero_iff_subsingleton] at h ⊢
   refine ⟨fun f g ↦ FormDual.ext (J := J) fun x ↦ ?_⟩
   rw [Subsingleton.elim x 0, map_zero, map_zero]
+
+variable (J K) in
+/-- The dual complex `DK` is exact in degree `p` if and only if `Hom(K, M)` is exact in degree `-p`.
+The two complexes have the same terms up to regrading, and differentials equal up to sign. -/
+theorem exactAt_formDualComplex_iff (p : ℤ) :
+    (J.formDualComplex K).ExactAt p ↔
+      (K.linearYonedaObj ℤ (ModuleCat.of R M)).ExactAt (-p) := by
+  rw [exactAt_iff' _ (p + 1) p (p - 1) ((down ℤ).prev_eq' rfl) ((down ℤ).next_eq' (by simp)),
+    exactAt_iff' _ (-(p + 1)) (-p) (-(p - 1)) ((up ℤ).prev_eq' (by simp))
+      ((up ℤ).next_eq' (by simp; ring)),
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact,
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
+  -- In degree `q`, a morphism `K_(-q) ⟶ M` is sent to its linear map, a coefficient functional.
+  let e (q : ℤ) : (K.X (-q) ⟶ ModuleCat.of R M) ≃+ J.FormDual (K.X (-q)) :=
+    ModuleCat.homAddEquiv.trans (FormDual.ofLinearMap J)
+  have he (q : ℤ) (f : K.X (-q) ⟶ ModuleCat.of R M) (x : K.X (-q)) : e q f x = f.hom x := by
+    rw [AddEquiv.trans_apply, FormDual.ofLinearMap_apply, ModuleCat.homAddEquiv_apply]
+  -- The outer terms absorb the signs of the two differentials.
+  refine Function.Exact.iff_of_ladder_addEquiv
+    (f₁₂ := ((K.linearYonedaObj ℤ (ModuleCat.of R M)).d (-(p + 1)) (-p)).hom.toAddMonoidHom)
+    (f₂₃ := ((K.linearYonedaObj ℤ (ModuleCat.of R M)).d (-p) (-(p - 1))).hom.toAddMonoidHom)
+    (g₁₂ := ((J.formDualComplex K).d (p + 1) p).hom.toAddMonoidHom)
+    (g₂₃ := ((J.formDualComplex K).d p (p - 1)).hom.toAddMonoidHom)
+    ((e (p + 1)).trans (DistribMulAction.toAddEquiv _ (p + 1 + 1).negOnePow)) (e p)
+    ((e (p - 1)).trans (DistribMulAction.toAddEquiv _ (p + 1).negOnePow))
+    (AddMonoidHom.ext fun f ↦ FormDual.ext (J := J) fun x ↦ ?_)
+    (AddMonoidHom.ext fun f ↦ FormDual.ext (J := J) fun x ↦ ?_)
+  · simp [he, Units.smul_def, smul_smul]
+  · simp [he, Units.smul_def]
 
 variable (J) in
 /-- The dual `DL ⟶ DK` of a morphism of chain complexes `φ : K ⟶ L`, precomposing functionals

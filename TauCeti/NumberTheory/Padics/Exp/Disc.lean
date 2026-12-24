@@ -8,14 +8,17 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.AddChar
+public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Polynomial.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.UltrametricSubst
@@ -80,7 +83,9 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_exp_sub_one_of_norm_lt`: `‖exp x - 1‖ = ‖x‖`.
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
-  series.
+  series, with the coefficient form `TauCeti.norm_coeff_log_mul_pow_le` over a field, and
+  `PowerSeries.isRestricted_log_iff`: the logarithm series `log (1 + X)` is restricted at a
+  radius `ρ ≥ 0` exactly when `ρ < 1`.
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
 * `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt`: the exponential and the
   logarithm are inverse.
@@ -90,11 +95,23 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.injOn_exp_ball`: the exponential is injective on the disc.
 * `TauCeti.log_mul_of_commute_of_norm_sub_one_lt`, `TauCeti.log_mul_of_norm_sub_one_lt`:
   `log (y * w) = log y + log w` for commuting `y` and `w`.
+* `TauCeti.exp_mul_log_mul_of_norm_sub_one_lt`: in a commutative algebra, for exponents `s` with
+  `‖s‖ ‖a - 1‖, ‖s‖ ‖b - 1‖ < r₀`, `exp (s log (a b)) = exp (s log a) exp (s log b)`.
 * `TauCeti.addChar_of_value_at_one_eq_exp_smul_log`: `(1 + t) ^ x = exp (x log (1 + t))`.
 * `TauCeti.norm_addChar_of_value_at_one_sub_one`: `‖(1 + t) ^ x - 1‖ = ‖x‖ ‖t‖`.
+* `TauCeti.norm_log_div_natCast_lt`, `TauCeti.exp_log_div_natCast_pow`: for `p ∤ q` and
+  `‖y - 1‖ < r₀`, `log y / q` lies in the disc of radius `r₀` and `exp (log y / q)` is a `q`-th
+  root of `y`.
 * `TauCeti.norm_sum_intCast_mul_log_lt`, `Finset.exp_sum_intCast_mul_log`: for units `αⱼ` in
   the disc about `1` and integers `nⱼ`, `∑ⱼ nⱼ log αⱼ` lies in the disc and
-  `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ`.
+  `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ`; by `TauCeti.norm_mul_sum_intCast_mul_log_lt`, so does
+  `x ∑ⱼ nⱼ log αⱼ` for `‖x‖ ≤ 1`.
+* `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_mul`,
+  `TauCeti.exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod`: in a complete normed field over
+  `ℚ_[p]`, for `p ∤ q` and `αⱼ` in the disc `‖αⱼ - 1‖ < r₀`, the value of
+  `exp ((s / q) ∑ⱼ lⱼ log αⱼ)` splits along `lⱼ = q (lⱼ / q) + lⱼ % q`, as
+  `exp ((s / q) ∑ⱼ (lⱼ % q) log αⱼ) exp (s ∑ⱼ (lⱼ / q) log αⱼ)` and as
+  `∏ⱼ (αⱼ ^ s) ^ (lⱼ / q) ∏ⱼ (γⱼ ^ s) ^ (lⱼ % q)` with the `q`-th roots `γⱼ = exp (log αⱼ / q)`.
 
 ## References
 
@@ -154,6 +171,50 @@ private theorem norm_coeff_log_mul_le (n : ℕ) :
   have hf := amiceRadius_zero_pow_sub_one_le_norm_natCast (p := p) (L := ℚ_[p]) hn
   rw [PowerSeries.coeff_log_eq_neg_one_pow_div]
   simpa [div_eq_inv_mul] using div_le_one_of_le₀ hf (norm_nonneg _)
+
+section NormedField
+
+variable {K : Type*} [NormedField K] [CharZero K] [NormedAlgebra ℚ_[p] K]
+
+/-- The weighted coefficients of the logarithm series `log (1 + X)` over a normed field over
+`ℚ_[p]` at a radius `ρ ≥ 0` satisfy `‖[Xⁿ] log‖ ρⁿ ≤ ρ (ρ / r₀) ^ (n - 1)`. -/
+theorem norm_coeff_log_mul_pow_le {ρ : ℝ} (hρ : 0 ≤ ρ) (n : ℕ) :
+    ‖PowerSeries.coeff n (PowerSeries.log K)‖ * ρ ^ n ≤
+      ρ * (ρ / amiceRadius p 0) ^ (n - 1) := by
+  obtain _ | n := n
+  · simpa using hρ
+  have hf := amiceRadius_zero_pow_sub_one_le_norm_natCast (p := p) (L := K) n.succ_ne_zero
+  simp only [Nat.succ_sub_one] at hf ⊢
+  rw [PowerSeries.coeff_log_eq_neg_one_pow_div, norm_div, norm_pow, norm_neg, norm_one, one_pow,
+    div_pow, pow_succ', one_div_mul_eq_div, mul_div_assoc]
+  gcongr
+  exact pow_pos (amiceRadius_pos 0) n
+
+include p in
+/-- **The logarithm series is restricted exactly on the open unit disc.** Over a normed field
+over `ℚ_[p]`, `log (1 + X)` is restricted at a radius `ρ ≥ 0` if and only if `ρ < 1`: its
+coefficients `(-1) ^ (n + 1) / n` have norm `‖1 / n‖`, which is at least `1` for `n ≥ 1`. The
+reverse implication is `PowerSeries.onOpenDisc_log`. -/
+theorem _root_.PowerSeries.isRestricted_log_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    (PowerSeries.log K).IsRestricted ρ ↔ ρ < 1 := by
+  have hc (n : ℕ) : ‖PowerSeries.coeff n (PowerSeries.log K)‖ = ‖(n : K)⁻¹‖ := by
+    rw [PowerSeries.coeff_log_eq_neg_one_pow_div]
+    simp [norm_div]
+  simp_rw [PowerSeries.isRestricted_iff', hc]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- For `ρ ≥ 1` every weighted coefficient of positive degree has norm at least `1`.
+    by_contra! h1
+    obtain ⟨n, hn, hn1⟩ :=
+      ((h.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop 1)).exists
+    have hpos : 0 < ‖(n : ℚ_[p])‖ := norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (by omega))
+    have hle : 1 ≤ ‖(n : K)⁻¹‖ := by
+      rw [norm_inv, norm_natCast_eq_norm_padic (p := p)]
+      exact one_le_inv₀ hpos |>.mpr (by simpa using Padic.norm_int_le_one (p := p) n)
+    exact hn.not_ge (one_le_mul_of_one_le_of_one_le hle (one_le_pow₀ h1))
+  · simpa only [PowerSeries.isRestricted_iff', hc] using
+      (PowerSeries.onOpenDisc_log (K := K)).isRestricted (r := ρ) (by rwa [abs_of_nonneg hρ])
+
+end NormedField
 
 section NormedRing
 
@@ -384,6 +445,14 @@ theorem norm_sum_intCast_mul_log_lt {ι : Type*} {s : Finset ι} {α : ι → A}
   rw [norm_log_of_norm_sub_one_lt ((hα j hj).trans_le hr₀)]
   exact hα j hj
 
+/-- Multiplying an integer combination of logarithms by an element of norm at most one keeps it
+in the disc: if `0 < r ≤ r₀`, `‖x‖ ≤ 1` and `‖αⱼ - 1‖ < r` for every `j ∈ s`, then
+`‖x ∑ⱼ nⱼ log αⱼ‖ < r` for all integers `nⱼ`. -/
+theorem norm_mul_sum_intCast_mul_log_lt {ι : Type*} {s : Finset ι} {α : ι → A} {r : ℝ} {x : A}
+    (hx : ‖x‖ ≤ 1) (hr : 0 < r) (hr₀ : r ≤ amiceRadius p 0) (hα : ∀ j ∈ s, ‖α j - 1‖ < r)
+    (n : ι → ℤ) : ‖x * ∑ j ∈ s, (n j : A) * log (α j)‖ < r :=
+  (norm_mul_le_of_norm_le_one_left hx _).trans_lt (norm_sum_intCast_mul_log_lt hr hr₀ hα n)
+
 /-- **The `p`-adic exponential is injective on its disc** `‖x‖ < r₀`: the logarithm is a left
 inverse there. -/
 theorem injOn_exp_ball : Set.InjOn (exp : A → A) (Metric.ball 0 (amiceRadius p 0)) :=
@@ -497,6 +566,17 @@ theorem log_mul_of_norm_sub_one_lt {y w : A} (hy : ‖y - 1‖ < amiceRadius p 0
     (hw : ‖w - 1‖ < amiceRadius p 0) : log (y * w) = log y + log w :=
   log_mul_of_commute_of_norm_sub_one_lt (Commute.all y w) hy hw
 
+/-- **The power `exp (s log ·)` is multiplicative** on the disc of radius `r₀` about `1`, for
+exponents `s` with `‖s‖ ‖a - 1‖ < r₀` and `‖s‖ ‖b - 1‖ < r₀`:
+`exp (s log (a b)) = exp (s log a) exp (s log b)`. -/
+theorem exp_mul_log_mul_of_norm_sub_one_lt {s a b : A} (ha : ‖a - 1‖ < amiceRadius p 0)
+    (hb : ‖b - 1‖ < amiceRadius p 0) (hsa : ‖s‖ * ‖a - 1‖ < amiceRadius p 0)
+    (hsb : ‖s‖ * ‖b - 1‖ < amiceRadius p 0) :
+    exp (s * log (a * b)) = exp (s * log a) * exp (s * log b) := by
+  rw [log_mul_of_norm_sub_one_lt ha hb, mul_add, exp_add_of_norm_lt
+    ((norm_mul_le _ _).trans_lt (by rwa [norm_log_of_norm_sub_one_lt ha]))
+    ((norm_mul_le _ _).trans_lt (by rwa [norm_log_of_norm_sub_one_lt hb]))]
+
 end NormedCommRing
 
 /-- For `‖x‖ < r₀` and every integer `n`, `exp (n • x) = exp x ^ n`, in every complete normed
@@ -508,6 +588,26 @@ theorem exp_zsmul_of_norm_lt {L : Type*} [NormedDivisionRing L] [NormedAlgebra �
   · rw [neg_smul, natCast_zsmul, exp_neg_of_mem_ball ℚ_[p]
       (mem_eball_radius_expSeries (norm_nsmul_lt_amiceRadius hx n)),
       exp_nsmul_of_norm_lt n hx, zpow_neg, zpow_natCast]
+
+/-- For `q` not divisible by `p` and `‖y - 1‖ < r₀`, the point `log y / q` lies in the disc of
+radius `r₀`, in every complete normed division ring over `ℚ_[p]`. -/
+theorem norm_log_div_natCast_lt {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L]
+    [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
+    ‖log y / q‖ < amiceRadius p 0 := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  rwa [norm_div, norm_natCast_eq_one_of_not_dvd hq, div_one, norm_log_of_norm_sub_one_lt hy]
+
+/-- **`q`-th roots near `1`.** For `q` not divisible by `p` and `‖y - 1‖ < r₀`, `exp (log y / q)`
+is a `q`-th root of `y`, in every complete normed division ring over `ℚ_[p]`. -/
+theorem exp_log_div_natCast_pow {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L]
+    [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
+    exp (log y / q) ^ q = y := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  have hq0 : (q : L) ≠ 0 := norm_ne_zero_iff.1 (by
+    rw [norm_natCast_eq_one_of_not_dvd hq]
+    exact one_ne_zero)
+  rw [← exp_nsmul_of_norm_lt q (norm_log_div_natCast_lt hq hy), nsmul_eq_mul, mul_div_assoc',
+    Nat.cast_comm, mul_div_cancel_right₀ _ hq0, exp_log_of_norm_sub_one_lt hy]
 
 /-- **Integer combinations of logarithms of units near `1`.** If `‖αⱼ - 1‖ < r₀` for every
 `j ∈ s`, then `exp (∑ⱼ nⱼ log αⱼ) = ∏ⱼ αⱼ ^ nⱼ` for all integers `nⱼ`. -/
@@ -523,5 +623,72 @@ theorem _root_.Finset.exp_sum_intCast_mul_log {L : Type*} [NormedField L] [Norme
     (IsUltrametricDist.norm_zsmul_le _ _).trans_lt (hlog j hj)]
   refine Finset.prod_congr rfl fun j hj ↦ ?_
   rw [exp_zsmul_of_norm_lt _ (hlog j hj), exp_log_of_norm_sub_one_lt (hα j hj)]
+
+section DivNatCast
+
+variable {L : Type*} [NormedField L] [NormedAlgebra ℚ_[p] L] [CompleteSpace L] {q : ℕ}
+  {ι : Type*} {t : Finset ι} {α : ι → L}
+
+/-- **Splitting the exponents at `s / q`.** For `q` not divisible by `p` and `αⱼ` in the disc
+about `1`, the exponential `exp ((s / q) ∑ⱼ lⱼ log αⱼ)` of integer exponents `lⱼ` is the product
+of the exponential of the residues `lⱼ % q` at `s / q` and that of the quotients `lⱼ / q` at
+`s`. -/
+theorem exp_div_mul_sum_intCast_mul_log_eq_mul (hq : ¬ p ∣ q)
+    (hα : ∀ j ∈ t, ‖α j - 1‖ < amiceRadius p 0) (s : ℕ) (l : ι → ℤ) :
+    exp ((s / q : L) * ∑ j ∈ t, (l j : L) * log (α j)) =
+      exp ((s / q : L) * ∑ j ∈ t, ((l j % q : ℤ) : L) * log (α j)) *
+        exp ((s : L) * ∑ j ∈ t, ((l j / q : ℤ) : L) * log (α j)) := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  have hq0 : (q : L) ≠ 0 := norm_ne_zero_iff.1 (by
+    rw [norm_natCast_eq_one_of_not_dvd hq]
+    exact one_ne_zero)
+  have hr := amiceRadius_pos (p := p) 0
+  rw [← exp_add_of_norm_lt
+    (norm_mul_sum_intCast_mul_log_lt (norm_natCast_div_natCast_le_one_of_not_dvd hq s) hr le_rfl
+      hα _)
+    (norm_mul_sum_intCast_mul_log_lt (IsUltrametricDist.norm_natCast_le_one L s) hr le_rfl hα _)]
+  congr 1
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hl : (l j : L) = q * ((l j / q : ℤ) : L) + ((l j % q : ℤ) : L) := by
+    simpa using congrArg (Int.cast : ℤ → L) (Int.mul_ediv_add_emod (l j) q).symm
+  rw [hl]
+  field_simp
+  ring
+
+/-- **The exponential at `s / q` through `q`-th roots.** For `q` not divisible by `p` and `αⱼ` in
+the disc about `1`, let `γⱼ = exp (log αⱼ / q)` be the `q`-th roots of the `αⱼ`. Then
+`exp ((s / q) ∑ⱼ lⱼ log αⱼ) = ∏ⱼ (αⱼ ^ s) ^ (lⱼ / q) ∏ⱼ (γⱼ ^ s) ^ (lⱼ % q)` for all integers
+`lⱼ`. -/
+theorem exp_div_mul_sum_intCast_mul_log_eq_prod_mul_prod (hq : ¬ p ∣ q)
+    (hα : ∀ j ∈ t, ‖α j - 1‖ < amiceRadius p 0) (s : ℕ) (l : ι → ℤ) :
+    exp ((s / q : L) * ∑ j ∈ t, (l j : L) * log (α j)) =
+      (∏ j ∈ t, (α j ^ s) ^ (l j / q)) *
+        ∏ j ∈ t, (exp (log (α j) / q) ^ s) ^ (l j % q).toNat := by
+  have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
+  have hx (j : ι) (hj : j ∈ t) := norm_log_div_natCast_lt hq (hα j hj)
+  have hsum : (s / q : L) * ∑ j ∈ t, (l j : L) * log (α j) =
+      ∑ j ∈ t, ((s : ℤ) * l j) • (log (α j) / q) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [zsmul_eq_mul]
+    push_cast
+    ring
+  rw [hsum, exp_sum_of_norm_lt t fun j hj ↦
+    (IsUltrametricDist.norm_zsmul_le _ _).trans_lt (hx j hj), ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j hj ↦ ?_
+  set γ := exp (log (α j) / q)
+  have hγq : γ ^ q = α j := exp_log_div_natCast_pow hq (hα j hj)
+  have hγ0 : γ ^ s ≠ 0 := pow_ne_zero _ <|
+    norm_ne_zero_iff.1 (by rw [norm_exp_of_norm_lt (hx j hj)]; exact one_ne_zero)
+  have hr : 0 ≤ l j % q := Int.emod_nonneg _ (Nat.cast_ne_zero.2 fun h ↦ hq (h ▸ dvd_zero p))
+  calc exp (((s : ℤ) * l j) • (log (α j) / q)) = (γ ^ s) ^ l j := by
+        rw [exp_zsmul_of_norm_lt _ (hx j hj), zpow_mul, zpow_natCast]
+    _ = ((γ ^ s) ^ q) ^ (l j / q) * (γ ^ s) ^ (l j % q) := by
+        rw [← zpow_natCast (γ ^ s) q, ← zpow_mul, ← zpow_add₀ hγ0, Int.mul_ediv_add_emod]
+    _ = (α j ^ s) ^ (l j / q) * (γ ^ s) ^ (l j % q).toNat := by
+        rw [pow_right_comm γ s q, hγq, ← zpow_natCast (γ ^ s), Int.toNat_of_nonneg hr]
+
+end DivNatCast
 
 end TauCeti
