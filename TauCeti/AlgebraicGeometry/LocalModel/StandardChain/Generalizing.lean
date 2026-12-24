@@ -264,35 +264,40 @@ variable {O : Type u} [CommRing O] (π : O) {a : Fin r → Fin h}
 /-- **Lifting columns.** Columns over a field `k` that satisfy the equations of the chain lift to
 columns over a local domain with the prescribed kernel `𝔮`. -/
 private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing A] [Field k]
-    [Algebra O A] [Algebra A k] {𝔮 : Ideal A} [𝔮.IsPrime] (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k))
+    [Algebra O A] [Algebra A k] [Algebra O k] [IsScalarTower O A k] {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h𝔮 : 𝔮 ≤ RingHom.ker (algebraMap A k))
     {U : Fin r → Fin h → Fin q → k} (hU : ∀ i, Submodule.span k (Set.range (U i)) = ⊤)
     (hc : ∀ i, ∃ C : Matrix (Fin q) (Fin q) k, ∀ j,
-      algebraMap A k (algebraMap O A (standardChainDiag π a i j)) • U i j =
-        C *ᵥ U (finRotate r i) j) :
+      algebraMap O k (standardChainDiag π a i j) • U i j = C *ᵥ U (finRotate r i) j) :
     ∃ (R : Type u) (_ : CommRing R) (_ : IsDomain R) (_ : IsLocalRing R) (_ : Algebra A R)
-      (f : R →ₐ[A] k) (V : Fin r → Fin h → Fin q → R), Function.Surjective f ∧
+      (_ : Algebra O R) (_ : IsScalarTower O A R) (f : R →ₐ[A] k)
+      (V : Fin r → Fin h → Fin q → R), Function.Surjective f ∧
       RingHom.ker (algebraMap A R) = 𝔮 ∧ (∀ i j x, f (V i j x) = U i j x) ∧
       ∀ i, ∃ C : Matrix (Fin q) (Fin q) R, ∀ j,
-        algebraMap A R (algebraMap O A (standardChainDiag π a i j)) • V i j =
-          C *ᵥ V (finRotate r i) j := by
+        algebraMap O R (standardChainDiag π a i j) • V i j = C *ᵥ V (finRotate r i) j := by
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there are no equations, and any local domain with the given kernel works
     obtain ⟨R, _, _, _, _, f, hf, hker⟩ := Ideal.exists_isLocalRing_ker_algebraMap_eq h𝔮
-    exact ⟨R, _, inferInstance, inferInstance, _, f, nofun, hf, hker, nofun, nofun⟩
+    let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
+    exact ⟨R, _, inferInstance, inferInstance, _, _, .of_algebraMap_eq' rfl, f, nofun,
+      hf, hker, nofun, nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
-  let : Algebra O k := ((algebraMap A k).comp (algebraMap O A)).toAlgebra
   choose s hs using existsUnique_mem_standardChainStep ha
   have hs' (i k) : k ∈ standardChainStep a i ↔ i = s k :=
     ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩
   choose C hC using hc
   obtain ⟨R, _, _, _, _, f, T, hf, hker, hT, hTr, hfT⟩ :=
     exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := algebraMap O A π) h𝔮
-      card_chainDegree_fiber (cyclicMatrix_mem C) (cyclicMatrix_pow π hs' hC hU)
+      card_chainDegree_fiber (cyclicMatrix_mem C) (by
+        rw [← IsScalarTower.algebraMap_apply]
+        exact cyclicMatrix_pow π hs' hC hU)
   let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
+  have : IsScalarTower O A R := .of_algebraMap_eq' rfl
+  rw [← IsScalarTower.algebraMap_apply] at hTr
   -- lift the columns at the steps that rescale them, and transport them by the powers of `T`
   let y (j : Fin h) (p : Fin r × Fin q) : R := Function.surjInv hf (U p.1 j p.2)
-  refine ⟨R, _, inferInstance, inferInstance, _, f, chainColumn T s y, hf, hker, fun i j x ↦ ?_,
-    fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
+  refine ⟨R, _, inferInstance, inferInstance, _, _, inferInstance, f, chainColumn T s y,
+    hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
   have hy : f ∘ y j = fun p ↦ U p.1 j p.2 := funext fun p ↦ Function.surjInv_eq hf _
   rw [← chainColumn_cyclicMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
     ← AlgHom.mapMatrix_apply, ← map_pow, AlgHom.mapMatrix_apply]
@@ -320,12 +325,12 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
   let : Algebra O A := α.hom.toAlgebra
   let : Algebra A k := κ.hom.toAlgebra
   let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
+  have : IsScalarTower O A k := .of_algebraMap_eq' rfl
   obtain ⟨U, hU, hc, hUg⟩ := exists_standardChainSchemeHomOfColumns_eq π (A := k)
     (Over.homMk (V := standardChainScheme O π q a) g (by
       simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
         CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]))
-  obtain ⟨R, _, _, _, _, f, V, hf, hker, hfV, hV⟩ := exists_lift_columns π ha h𝔮 hU hc
-  let : Algebra O R := ((algebraMap A R).comp α.hom).toAlgebra
+  obtain ⟨R, _, _, _, _, _, _, f, V, hf, hker, hfV, hV⟩ := exists_lift_columns π ha h𝔮 hU hc
   have : IsLocalHom (f : R →+* k) := .of_surjective _ hf
   have hspan (i : Fin r) : Submodule.span R (Set.range (V i)) = ⊤ :=
     RingHom.span_range_eq_top_of_span_range_comp_eq_top (f : R →+* k) hf <| by
@@ -333,12 +338,14 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
       congr 2
       ext j x
       exact hfV i j x
-  let f' : R →ₐ[O] k := { (f : R →+* k) with commutes' := fun x ↦ f.commutes (α.hom x) }
   refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f,
     (standardChainSchemeHomOfColumns π V hspan hV).left, hker,
     CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
-  · exact (SpecMap_comp_standardChainSchemeHomOfColumns_left π f' hfV).trans congr(($hUg).left)
-  · exact (Over.w _).trans (Spec.map_comp α (CommRingCat.ofHom (algebraMap A R)))
+  · exact (SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O)
+      hfV).trans congr(($hUg).left)
+  · rw [← Spec.map_comp, ← CommRingCat.ofHom_hom α, ← CommRingCat.ofHom_comp,
+      ← RingHom.algebraMap_toAlgebra α.hom, ← IsScalarTower.algebraMap_eq O A R]
+    exact Over.w _
 
 /-- **The incidence scheme is universally generalizing.** For a strictly increasing lattice chain
 and every quotient rank, all base changes of the incidence scheme are generalizing over the base,

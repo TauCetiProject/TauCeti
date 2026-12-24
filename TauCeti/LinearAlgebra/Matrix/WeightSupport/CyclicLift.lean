@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import TauCeti.Algebra.Group.Indicator
@@ -15,7 +16,6 @@ import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
-import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.WeightedShift
 import TauCeti.RingTheory.LocalRing.Localization
 

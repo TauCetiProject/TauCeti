@@ -278,7 +278,9 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
   have hUc (i : Fin r) : ∃ c : A, ∀ k,
       algebraMap O A (standardChainDiag π a i k) * U i k = c * U (finRotate r i) k := by
     obtain ⟨C, hC⟩ := hUc' i
-    exact ⟨C 0 0, fun k ↦ by simpa [Matrix.mulVec, dotProduct] using congr_fun (hC k) 0⟩
+    refine ⟨C 0 0, fun k ↦ ?_⟩
+    have h := congr_fun (hC k) 0
+    rwa [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one] at h
   -- the coordinates of the given point, and an invertible entry in each of its rows
   have ⟨c, hc⟩ := Classical.skolem.1 hUc
   obtain ⟨hprod, hrow⟩ := prod_eq_and_eq_standardChainRow π hs' hc (hU 0)
@@ -296,9 +298,8 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       (fun i ↦ ⟨Matrix.of fun _ _ ↦ e (coordinate K π i), fun k ↦ funext fun _ ↦ ?_⟩), f,
     flat_chartRing K π s κ, fun _ ↦ inferInstance,
     SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O) fun i k x ↦ ?_⟩
-  · simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.of_apply,
-      Finset.univ_unique, Finset.sum_singleton]
-    rw [← e.commutes, ← map_mul, ← map_mul]
+  · rw [Pi.smul_apply, smul_eq_mul, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one, Matrix.of_apply,
+      ← e.commutes, ← map_mul, ← map_mul]
     exact congrArg e
       (algebraMap_standardChainDiag_mul_standardChainRow π hs' (prod_coordinate K π) _ i k)
   · rw [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom', hf, ← hrow, Subsingleton.elim x 0]
