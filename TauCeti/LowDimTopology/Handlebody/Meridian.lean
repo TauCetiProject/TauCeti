@@ -80,7 +80,7 @@ longitudes vanishing in `H`, hence zero.
 * `TauCeti.singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian` and
   `TauCeti.singularHomologyMap_handlebodyMeridianAngle_handlebodyMeridian_eq_zero_of_ne`: the
   meridional angle about a hole winds once along its meridian and not at all along the others.
-* `TauCeti.injective_handlebodyMeridian`, `TauCeti.pairwise_disjoint_range_handlebodyMeridian`: the
+* `TauCeti.handlebodyMeridian_injective`, `TauCeti.pairwise_disjoint_range_handlebodyMeridian`: the
   meridians are simple closed curves, and those of distinct holes are disjoint.
 * `TauCeti.linearIndependent_handlebodyMeridian`: the classes of the meridians are linearly
   independent, and so are those of their images under a homeomorphism of the boundary surface
@@ -382,7 +382,7 @@ theorem handlebodyMeridianAngle_handlebodyMeridian (k : Fin g) (θ : AddCircle (
   coe_arg_meridianWeight_meridianPoint k θ
 
 /-- The meridian of a hole is a simple closed curve. -/
-theorem injective_handlebodyMeridian (k : Fin g) : Function.Injective (handlebodyMeridian g k) :=
+theorem handlebodyMeridian_injective (k : Fin g) : Function.Injective (handlebodyMeridian g k) :=
   Function.LeftInverse.injective (handlebodyMeridianAngle_handlebodyMeridian k)
 
 /-- The meridians of distinct holes are disjoint: they lie in distinct vertical half-planes. -/

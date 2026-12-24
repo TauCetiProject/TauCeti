@@ -132,14 +132,14 @@ theorem coe_rightAttachingCurve_apply (k : Fin s.genus) (θ : AddCircle (2 * π)
   (rfl)
 
 /-- The `α` curves are simple closed curves. -/
-theorem injective_leftAttachingCurve (k : Fin s.genus) :
+theorem leftAttachingCurve_injective (k : Fin s.genus) :
     Function.Injective (s.leftAttachingCurve hE φ k) :=
-  (Homeomorph.injective _).comp (injective_handlebodyMeridian k)
+  (Homeomorph.injective _).comp (handlebodyMeridian_injective k)
 
 /-- The `β` curves are simple closed curves. -/
-theorem injective_rightAttachingCurve (k : Fin s.genus) :
+theorem rightAttachingCurve_injective (k : Fin s.genus) :
     Function.Injective (s.rightAttachingCurve hE ψ k) :=
-  (Homeomorph.injective _).comp (injective_handlebodyMeridian k)
+  (Homeomorph.injective _).comp (handlebodyMeridian_injective k)
 
 /-- Distinct `α` curves are disjoint. -/
 theorem pairwise_disjoint_range_leftAttachingCurve :
@@ -219,7 +219,7 @@ theorem ker_singularHomologyMap_inclusion_inter_right_eq_span :
 
 /-- The attaching curves of the first handlebody vanish in its first homology. -/
 @[simp]
-theorem singularHomologyMap_inclusion_leftAttachingClass (k : Fin s.genus) :
+theorem singularHomologyMap_inclusion_leftAttachingClass_eq_zero (k : Fin s.genus) :
     singularHomologyMap ℤ 1 (inclusion (inter_subset_left (s := s.left)))
       (s.leftAttachingClass hE φ k) = 0 := by
   rw [← LinearMap.mem_ker, s.ker_singularHomologyMap_inclusion_inter_left_eq_span hE φ]
@@ -227,7 +227,7 @@ theorem singularHomologyMap_inclusion_leftAttachingClass (k : Fin s.genus) :
 
 /-- The attaching curves of the second handlebody vanish in its first homology. -/
 @[simp]
-theorem singularHomologyMap_inclusion_rightAttachingClass (k : Fin s.genus) :
+theorem singularHomologyMap_inclusion_rightAttachingClass_eq_zero (k : Fin s.genus) :
     singularHomologyMap ℤ 1 (inclusion (inter_subset_right (s := s.left)))
       (s.rightAttachingClass hE ψ k) = 0 := by
   rw [← LinearMap.mem_ker, s.ker_singularHomologyMap_inclusion_inter_right_eq_span hE ψ]
