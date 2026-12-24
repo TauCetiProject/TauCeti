@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
-import Mathlib.Topology.Sheaves.LocallySurjective
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Module structures on scheme-module stalks
@@ -261,11 +261,10 @@ theorem Hom.stalkₗ_comp (φ : M ⟶ N) (ψ : N ⟶ P) (x : X) :
 /-- An epimorphism of `𝒪_X`-modules is surjective on every stalk. -/
 theorem Hom.stalkₗ_surjective_of_epi (φ : M ⟶ N) [Epi φ] (x : X) :
     Function.Surjective (φ.stalkₗ x) := by
-  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ)).mpr inferInstance
-  rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at h
-  rw [Hom.coe_stalkₗ]
-  exact (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp h x
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- By definition, `X.Modules` is the category of sheaves of modules over `X.ringCatSheaf`.
+  have : Epi (C := SheafOfModules X.ringCatSheaf) φ := ‹Epi φ›
+  exact SheafOfModules.stalkMapCommRing_surjective_of_epi φ x
 
 end Hom
 

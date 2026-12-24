@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Small
@@ -180,6 +181,14 @@ theorem hom_smul {M N : HopfModuleCat k H} (c : k) (f : M ⟶ N) : (c • f).hom
 /-- Forget the `H`-action by native restriction of scalars to `k`. -/
 abbrev forgetToModule : HopfModuleCat k H ⥤ ModuleCat.{u} k :=
   ModuleCat.restrictScalars (algebraMap k H)
+
+instance : CategoryTheory.Limits.PreservesFiniteLimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteLimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
+
+instance : CategoryTheory.Limits.PreservesFiniteColimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteColimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
 
 /-- The forgetful functor keeps the underlying function of a morphism. -/
 @[simp]

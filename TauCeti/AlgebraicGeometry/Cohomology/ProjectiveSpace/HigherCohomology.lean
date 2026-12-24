@@ -478,11 +478,11 @@ private lemma chartCover_apply (i : κ) : chartCover b i = Proj.basicOpen 𝒜 (
 
 private lemma isAffineOpen_inf_chartCover (s : Finset κ) (hs : s.Nonempty) :
     IsAffineOpen (s.inf (chartCover b)) := by
-  have : s.inf (chartCover b) = Proj.basicOpen 𝒜 (coordProd b s) := by
-    rw [basicOpen_coordProd]
-    exact Finset.inf_congr rfl fun i _ ↦ chartCover_apply b i
-  rw [this]
-  exact Proj.isAffineOpen_basicOpen 𝒜 _ (coordProd_mem b s) (Finset.card_pos.2 hs)
+  have hchart : s.inf (chartCover b) =
+      s.inf (fun i ↦ Proj.basicOpen 𝒜 (ι R M (b i))) :=
+    Finset.inf_congr rfl fun i _ ↦ chartCover_apply b i
+  rw [hchart]
+  exact isAffineOpen_finset_inf_basicOpen_ι R M b s hs
 
 private lemma iSup_chartCover : ⨆ i, chartCover b i = ⊤ := by
   simp_rw [chartCover_apply]
@@ -530,7 +530,8 @@ open scoped Classical in
 /-- Reindexing the Čech complex from the open cover `chartCover b` to finite sets of
 coordinates. -/
 private abbrev cechCompIso :=
-  cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R := R) (M := M) m)
+  CategoryTheory.Functor.cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R
+    := R) (M := M) m)
     fun _ ↦ isIso_piComparison_chartFunctor b
 
 variable [Fintype κ] [DecidableEq κ]
@@ -634,7 +635,8 @@ private lemma cohomologyIsoHomologyLaurentCech_naturality {m' : ℤ}
         HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
           (Functor.whiskerLeft (chartFunctor b).op
             ((SheafOfModules.toSheaf _).map φ).hom)) q := by
-    rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
+    rw [← HomologicalComplex.homologyMap_comp,
+      CategoryTheory.Functor.cechComplexFunctor_map_comp_cechComplexCompIso_hom,
       HomologicalComplex.homologyMap_comp]
   have h₃ : HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
         (Functor.whiskerLeft (chartFunctor b).op

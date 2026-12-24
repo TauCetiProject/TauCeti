@@ -13,7 +13,9 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 For two families of the same finite size, one inclusion of spans suffices for equality
 if the smaller span comes from an independent family. For families in a submodule we
-also transport membership in a selected span to the ambient module.
+also transport membership in a selected span to the ambient module. A semilinear map whose range
+spans its target vanishes only when the target is zero
+(`LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top`).
 -/
 
 public section
@@ -47,3 +49,13 @@ theorem Submodule.coe_mem_span_image_of_sub_smul_mem_span_image
     (x : M) ∈ span R ((fun j ↦ (u j : M)) '' s) := by
   have hx := (sub_mem_iff_left _ (smul_mem _ r (subset_span (Set.mem_image_of_mem u hi)))).mp h
   simpa only [Set.image_image, subtype_apply] using apply_mem_span_image_of_mem_span W.subtype hx
+
+/-- A semilinear map whose range spans its target vanishes exactly when the target is zero. -/
+theorem LinearMap.eq_zero_iff_subsingleton_of_span_range_eq_top {R R₂ M M₂ : Type*} [Semiring R]
+    [Semiring R₂] {σ : R →+* R₂} [AddCommMonoid M] [AddCommMonoid M₂] [Module R M]
+    [Module R₂ M₂] (f : M →ₛₗ[σ] M₂) (h : span R₂ (Set.range f) = ⊤) :
+    f = 0 ↔ Subsingleton M₂ := by
+  refine ⟨fun hf ↦ ?_, fun _ ↦ LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+  have hbot : span R₂ (Set.range f) = ⊥ :=
+    span_eq_bot.mpr fun _ ⟨m, hm⟩ ↦ hm ▸ congrArg (· m) hf
+  exact (Submodule.subsingleton_iff R₂).mp (subsingleton_iff_bot_eq_top.mp (hbot.symm.trans h))

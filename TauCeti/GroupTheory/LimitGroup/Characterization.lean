@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAlgGeom.Linear
 public import TauCeti.GroupTheory.LimitGroup.MarkedGroup
 public import TauCeti.GroupTheory.LimitGroup.ResiduallyFree
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Limit groups are the finitely generated fully residually free groups
@@ -120,9 +121,7 @@ theorem IsFullyResiduallyFree.ofMarking_mem_closure_freeMarkings (h : IsFullyRes
   rw [tendsto_nhds_iff]
   intro w
   filter_upwards [eventually_ge_atTop {w}] with W hW
-  have hlift : FreeGroup.lift (φ W ∘ S) = (φ W).comp (FreeGroup.lift S) :=
-    FreeGroup.ext_hom _ _ fun i => by simp
-  simp only [mem_ofMarking_ker, hlift, MonoidHom.comp_apply]
+  simp only [mem_ofMarking_ker, ← FreeGroup.comp_lift, MonoidHom.comp_apply]
   by_cases hw : FreeGroup.lift S w = 1
   · simp [hw]
   · exact iff_of_false (hφ W _ (Finset.mem_filter.2

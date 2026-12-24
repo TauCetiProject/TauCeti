@@ -25,11 +25,29 @@ target, and intermediate binary products exist. The same holds for the composite
 with the diagonal of `g` whenever `f` and the diagonal of `f ≫ g` have the property.
 The arrow comparisons also identify successive base changes and base-changed diagonals.
 
+The file also states Mathlib's `MorphismProperty.IsStableUnderCobaseChangeAgainst` and
+`MorphismProperty.IsStableUnderBaseChangeAgainst` on pushout and pullback squares, and shows that
+passing to opposite categories exchanges the two and that both pass to inverse images under
+functors preserving the relevant pushouts or pullbacks.
+
 ## Main results
 
+* `CategoryTheory.MorphismProperty.isStableUnderCobaseChangeAgainst_iff`,
+  `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_iff`: stability under cobase
+  change (base change) against `P'`, stated on pushout (pullback) squares.
+* `CategoryTheory.MorphismProperty.isStableUnderCobaseChangeAgainst_op_iff`,
+  `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_op_iff`: `P.op` is stable under
+  cobase change against `P'.op` exactly when `P` is stable under base change against `P'`, and
+  dually; the corresponding `op` and `unop` instances follow.
+* `CategoryTheory.MorphismProperty.IsStableUnderCobaseChangeAgainst.inverseImage`,
+  `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
+  images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
+  with legs in `P` and `P'` inherit stability under cobase change (base change).
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
+* `CategoryTheory.MorphismProperty.pullback_fst_comp`: `P (pullback.fst k f)` implies
+  `P (pullback.fst (e ≫ k) f)`, the same with the factors of the pullback swapped.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_comp`: the base change of `f` along
   `Y ×_S T ⟶ Y` passes its property to the base change along `Y ×_S T' ⟶ Y` for any `T' ⟶ T`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd`: `P (pullback.snd f k)` implies
@@ -38,6 +56,9 @@ The arrow comparisons also identify successive base changes and base-changed dia
   under isomorphism passes from an iterated pullback to the pullback along the composite.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
   property holds for successive base changes exactly when it holds for the composite.
+* `CategoryTheory.MorphismProperty.overPullbackMap_homMk_iff`: the base change along `t` of
+  `q : X ⟶ Y`, viewed as a morphism `Over.mk q ⟶ Over.mk (𝟙 Y)`, has an isomorphism-invariant
+  property exactly when `pullback.snd q t` does.
 * `CategoryTheory.MorphismProperty.exists_overPullback_comp_iff`: existence of a morphism
   satisfying the property is equivalent for composite and successive base changes.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp`: base change of an over-category
@@ -46,6 +67,9 @@ The arrow comparisons also identify successive base changes and base-changed dia
   has the property exactly when the diagonal of the base-changed morphism does.
 * `CategoryTheory.MorphismProperty.pullbackMap_iff_overPullbackMap`: the two presentations
   of a base-changed morphism satisfy the same isomorphism-invariant properties.
+* `CategoryTheory.MorphismProperty.exists_overPullbackMap_of_pullbackMap`: for a property
+  invariant under isomorphism, inheritance from a cone leg to a transition map transfers from
+  base-first pullbacks to the over category.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_left`: if `P` is moreover stable under
   composition, `P e` and `P (pullback.snd f k)` imply `P (pullback.snd (e ≫ f) k)`.
 * `CategoryTheory.MorphismProperty.prod_map_left`: if `P` is moreover stable under composition,
@@ -72,6 +96,30 @@ theorem pullbackMap_iff_overPullbackMap (P : MorphismProperty C) [P.RespectsIso]
     P (pullback.map t X.hom t Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp)) ↔
       P ((Over.pullback t).map f).left :=
   P.arrow_mk_iso_iff (Over.pullbackMapIso t f)
+
+/-- Let `c` be a cone over `D` in a category with pullbacks. Suppose that for maps from
+`p` to `q` over `D.obj j`, an isomorphism-invariant property `P` of the base change along
+the cone leg at `j` passes to the base change along some transition into `j`. If this holds
+with the base as the first pullback factor, it also holds for `Over.pullback` applied to
+any `v : A ⟶ B` with `A ≅ Over.mk p` and `B ≅ Over.mk q`. -/
+theorem exists_overPullbackMap_of_pullbackMap [HasPullbacks C]
+    {I : Type*} [Category* I] {D : I ⥤ C} {c : Cone D} {j : I}
+    {A B : Over (D.obj j)} {X Y : C} {p : X ⟶ D.obj j} {q : Y ⟶ D.obj j}
+    (P : MorphismProperty C) [P.RespectsIso] (eX : A ≅ Over.mk p) (eY : B ≅ Over.mk q)
+    (hP : ∀ (g : X ⟶ Y) (hg : g ≫ q = p),
+      P (pullback.map (c.π.app j) p (c.π.app j) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])) →
+        ∃ (k : I) (t : k ⟶ j),
+          P (pullback.map (D.map t) p (D.map t) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])))
+    (v : A ⟶ B)
+    (hv : P ((Over.pullback (c.π.app j)).map v).left) :
+    ∃ (k : I) (t : k ⟶ j), P ((Over.pullback (D.map t)).map v).left := by
+  let w := eX.homCongr eY v
+  have hw := Over.w w
+  have h {T : C} (t : T ⟶ D.obj j) := P.pullbackMap_iff_overPullbackMap t w
+  simp only [w, Iso.homCongr_apply, Over.mk_hom, Functor.map_comp, Over.comp_left,
+    P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso] at h hw
+  obtain ⟨k, t, ht⟩ := hP _ hw ((h (c.π.app j)).mpr hv)
+  exact ⟨k, t, (h (D.map t)).mp ht⟩
 
 /-- A property invariant under isomorphism passes from an iterated pullback to the pullback
 along the composite. -/
@@ -132,6 +180,99 @@ theorem overPullbackMap_comp_iff {S T U : C} (P : MorphismProperty C) [P.Respect
       P ((Over.pullback (a ≫ b)).map f).left :=
   P.overPullbackMap_comp_eq_iff f rfl
 
+/-- Viewing `q : X ⟶ Y` as a morphism `Over.mk q ⟶ Over.mk (𝟙 Y)` over `Y`, its base change along
+`t` satisfies an isomorphism-invariant property exactly when the second projection
+`pullback.snd q t` does. -/
+theorem overPullbackMap_homMk_iff (P : MorphismProperty C) [P.RespectsIso] {T : C} (q : X ⟶ Y)
+    (t : T ⟶ Y) [HasPullbacksAlong t] :
+    P ((Over.pullback t).map (Over.homMk q : Over.mk q ⟶ Over.mk (𝟙 Y))).left ↔
+      P (pullback.snd q t) := by
+  rw [← P.cancel_right_of_respectsIso _ (pullback.snd (𝟙 Y) t)]
+  congr!
+  simp
+
+section Against
+
+variable (P P' : MorphismProperty C)
+
+/-- `P` is stable under cobase change against `P'` exactly when, in every pushout square
+`IsPushout t l r b` whose map `l` satisfies `P'` and whose map `t` satisfies `P`, the map `b`
+parallel to `t` satisfies `P`. -/
+lemma isStableUnderCobaseChangeAgainst_iff :
+    P.IsStableUnderCobaseChangeAgainst P' ↔
+      ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+        IsPushout t l r b → P' l → P t → P b :=
+  ⟨fun H _ _ _ _ _ l _ _ h hl ht ↦ (H.isStableUnderCobaseChangeAlong l hl).of_isPushout h.flip ht,
+    fun H ↦ ⟨fun _ _ _ hl ↦ ⟨fun h ht ↦ H h.flip hl ht⟩⟩⟩
+
+/-- `P` is stable under base change against `P'` exactly when, in every pullback square
+`IsPullback t l r b` whose map `r` satisfies `P'` and whose map `b` satisfies `P`, the map `t`
+parallel to `b` satisfies `P`. -/
+lemma isStableUnderBaseChangeAgainst_iff :
+    P.IsStableUnderBaseChangeAgainst P' ↔
+      ∀ ⦃A B X Y : C⦄ ⦃t : A ⟶ B⦄ ⦃l : A ⟶ X⦄ ⦃r : B ⟶ Y⦄ ⦃b : X ⟶ Y⦄,
+        IsPullback t l r b → P' r → P b → P t :=
+  ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
+    fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
+
+/-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
+`P` is stable under base change against `P'`. -/
+lemma isStableUnderCobaseChangeAgainst_op_iff :
+    P.op.IsStableUnderCobaseChangeAgainst P'.op ↔ P.IsStableUnderBaseChangeAgainst P' := by
+  rw [isStableUnderCobaseChangeAgainst_iff, isStableUnderBaseChangeAgainst_iff]
+  exact ⟨fun H _ _ _ _ _ _ _ _ h ↦ H h.op, fun H _ _ _ _ _ _ _ _ h ↦ H h.unop⟩
+
+/-- The opposite of `P` is stable under base change against the opposite of `P'` exactly when
+`P` is stable under cobase change against `P'`. -/
+lemma isStableUnderBaseChangeAgainst_op_iff :
+    P.op.IsStableUnderBaseChangeAgainst P'.op ↔ P.IsStableUnderCobaseChangeAgainst P' := by
+  rw [isStableUnderCobaseChangeAgainst_iff, isStableUnderBaseChangeAgainst_iff]
+  exact ⟨fun H _ _ _ _ _ _ _ _ h ↦ H h.op, fun H _ _ _ _ _ _ _ _ h ↦ H h.unop⟩
+
+instance IsStableUnderBaseChangeAgainst.op [P.IsStableUnderBaseChangeAgainst P'] :
+    P.op.IsStableUnderCobaseChangeAgainst P'.op :=
+  (isStableUnderCobaseChangeAgainst_op_iff P P').2 ‹_›
+
+instance IsStableUnderCobaseChangeAgainst.op [P.IsStableUnderCobaseChangeAgainst P'] :
+    P.op.IsStableUnderBaseChangeAgainst P'.op :=
+  (isStableUnderBaseChangeAgainst_op_iff P P').2 ‹_›
+
+instance IsStableUnderBaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
+    [P.IsStableUnderBaseChangeAgainst P'] : P.unop.IsStableUnderCobaseChangeAgainst P'.unop :=
+  (isStableUnderBaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+instance IsStableUnderCobaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
+    [P.IsStableUnderCobaseChangeAgainst P'] : P.unop.IsStableUnderBaseChangeAgainst P'.unop :=
+  (isStableUnderCobaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+variable {D : Type*} [Category* D] (F : C ⥤ D)
+
+/-- If `P` is stable under cobase change against `P'`, then so is the inverse image of `P` under
+a functor `F` against the inverse image of `P'`, provided that `F` preserves the pushout of every
+span whose legs `F` sends to morphisms satisfying `P` and `P'`. -/
+lemma IsStableUnderCobaseChangeAgainst.inverseImage {P P' : MorphismProperty D}
+    [P.IsStableUnderCobaseChangeAgainst P']
+    (hF : ∀ ⦃A B X : C⦄ (t : A ⟶ B) (l : A ⟶ X), P (F.map t) → P' (F.map l) →
+      PreservesColimit (span t l) F) :
+    (P.inverseImage F).IsStableUnderCobaseChangeAgainst (P'.inverseImage F) :=
+  (isStableUnderCobaseChangeAgainst_iff _ _).2 fun _ _ _ _ t l _ _ h hl ht ↦
+    have := hF t l ht hl
+    (isStableUnderCobaseChangeAgainst_iff P P').1 ‹_› (h.map F) hl ht
+
+/-- If `P` is stable under base change against `P'`, then so is the inverse image of `P` under a
+functor `F` against the inverse image of `P'`, provided that `F` preserves the pullback of every
+cospan whose legs `F` sends to morphisms satisfying `P` and `P'`. -/
+lemma IsStableUnderBaseChangeAgainst.inverseImage {P P' : MorphismProperty D}
+    [P.IsStableUnderBaseChangeAgainst P']
+    (hF : ∀ ⦃B X Y : C⦄ (b : X ⟶ Y) (r : B ⟶ Y), P (F.map b) → P' (F.map r) →
+      PreservesLimit (cospan r b) F) :
+    (P.inverseImage F).IsStableUnderBaseChangeAgainst (P'.inverseImage F) :=
+  (isStableUnderBaseChangeAgainst_iff _ _).2 fun _ _ _ _ _ _ r b h hr hb ↦
+    have := hF b r hb hr
+    (isStableUnderBaseChangeAgainst_iff P P').1 ‹_› (h.map F) hr hb
+
+end Against
+
 variable [P.IsStableUnderBaseChange]
 
 /-- A stable property of a morphism pulled back along `b` persists after further pullback
@@ -168,6 +309,15 @@ inherits every property stable under base change. -/
 theorem pullback_snd_comp (f : X ⟶ Y) (k : W ⟶ Y) (e : W' ⟶ W) [HasPullback f k]
     [HasPullback f (e ≫ k)] (h : P (pullback.snd f k)) : P (pullback.snd f (e ≫ k)) :=
   P.of_isPullback ((IsPullback.of_hasPullback f (e ≫ k)).of_right' (.of_hasPullback f k)) h
+
+/-- A base change of `pullback.fst k f` along `e` is the base change of `f` along `e ≫ k`, so it
+inherits every property stable under base change. This is `pullback_snd_comp` with the factors of
+the pullback swapped: for a point `k` of the base, the fibre of `f` over `e ≫ k` inherits the
+properties of the fibre over `k`. -/
+theorem pullback_fst_comp (f : X ⟶ Y) (k : W ⟶ Y) (e : W' ⟶ W) [HasPullback k f]
+    [HasPullback (e ≫ k) f] (h : P (pullback.fst k f)) : P (pullback.fst (e ≫ k) f) :=
+  P.of_isPullback ((IsPullback.of_hasPullback (e ≫ k) f).flip.of_right'
+    (IsPullback.of_hasPullback k f).flip) h
 
 /-- A form of `pullback_snd_comp` for a morphism `a` known to factor as `e ≫ k`. Its conclusion
 does not mention the composite, so it can be applied where rewriting with the factorisation inside

@@ -78,8 +78,7 @@ inverse vertex relabelling. -/
   simp only [unitDivergence_eq_sum, oneCochainsRelabel_apply]
   refine Fintype.sum_equiv (e.mapNeighborSet v) _ _ ?_
   intro w
-  rw [← e.mapDart_dartOfNeighborSet v w, ← Hom.mapDart_comp, e.symm_toHom_comp_toHom,
-    Hom.mapDart_id]
+  rw [← e.mapDart_dartOfNeighborSet v w, e.symm_mapDart_mapDart]
 
 /-- On a finite simple graph, the unit divergence of the tail-minus-head coboundary of `f`
 is the Laplacian applied to `f`. The tail-minus-head cochain is the inverse of

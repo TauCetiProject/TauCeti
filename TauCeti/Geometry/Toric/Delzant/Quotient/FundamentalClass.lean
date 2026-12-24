@@ -198,11 +198,7 @@ theorem span_facetMonomial_eq_top_iff_isUnit_localEval
   have := compactSpace_delzantQuotient (c := c) hΔ.isBounded
   -- `l` lists the `n` facets through the smooth vertex `v`, so `M_Δ` has dimension `2 · #l`.
   have hlen : l.length = finrank ℝ V := by
-    rw [← hi.finrank_eq, ← (hΔ.isSmoothVertex v hv).ncard_activeSet,
-      ← List.toFinset_card_of_nodup hnd, ← ncard_coe_finset]
-    congr 1
-    ext j
-    simp [hl]
+    rw [(hΔ.isSmoothVertex v hv).length_eq_finrank hl hnd, hi.finrank_eq]
   have hn : finrank ℝ 𝐄 = 2 * l.length := by
     rw [hΔ.finrank_delzantQuotientModelSpace hi, hlen]
   rw [hΔ.span_singleton_eq_top_iff_isUnit_evalFundamentalClass hi o hn, ← hr,

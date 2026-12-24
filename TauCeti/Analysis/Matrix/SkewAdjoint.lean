@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
+public import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 public import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -21,6 +22,9 @@ reflecting them with negative star.
 
 Square matrices of a fixed finite size over a locally compact Hausdorff star module form a
 locally compact space of skew-adjoint matrices, as a closed subset of all matrices.
+
+Reindexing the rows and columns of skew-adjoint matrices along an equivalence of index types is
+continuous (`Matrix.continuous_reindexSkewAdjoint`).
 -/
 
 public section
@@ -82,6 +86,14 @@ theorem skewAdjointOfStrictUpper_mem (x : FinStrictUpper n → E) :
 end TauCeti
 
 namespace Matrix
+
+/-- Reindexing skew-Hermitian matrices is continuous. -/
+@[fun_prop]
+theorem continuous_reindexSkewAdjoint {R α n m : Type*} [Semiring R] [StarMul R] [TrivialStar R]
+    [AddCommGroup α] [StarAddMonoid α] [Module R α] [StarModule R α] [TopologicalSpace α]
+    (e : n ≃ m) : Continuous (reindexSkewAdjoint R (α := α) e) :=
+  continuous_induced_rng.2 <| (continuous_subtypeVal.matrix_submatrix e.symm e.symm).congr
+    fun S ↦ (coe_reindexSkewAdjoint_apply R e S).symm
 
 variable {m R E : Type*} [Finite m] [Semiring R] [StarMul R] [TrivialStar R] [AddCommGroup E]
   [Module R E] [StarAddMonoid E] [StarModule R E] [TopologicalSpace E] [ContinuousNeg E]
