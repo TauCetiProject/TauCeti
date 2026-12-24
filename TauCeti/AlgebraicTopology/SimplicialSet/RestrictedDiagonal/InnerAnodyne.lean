@@ -47,10 +47,18 @@ public def diagonalToNerve (n : ℕ) :
       nerve (ULift.{u} {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2}) :=
   restrictedDiagonalMap _ ≫ (restrictedDiagonalCompactificationBisimplexIso n).hom
 
-public lemma diagonalToNerve_eq (n : ℕ) :
+public lemma diagonalToNerve_def (n : ℕ) :
     diagonalToNerve.{u} n = restrictedDiagonalMap _ ≫
       (restrictedDiagonalCompactificationBisimplexIso n).hom :=
   (rfl)
+
+private lemma diagonalToNerve_app_apply
+    (τ : bisimplex.{u}.obj ⦋m⦌ ⟶ compactificationBisimplex.obj ⦋n⦌) :
+    (diagonalToNerve n).app (op ⦋m⦌) τ =
+      (restrictedDiagonalCompactificationBisimplexIso n).hom.app (op ⦋m⦌)
+        (compactificationBisimplexToBisimplex.app ⦋m⦌ ≫ τ) := by
+  rw [diagonalToNerve_def, NatTrans.comp_app, types_comp_apply]
+  rw [restrictedDiagonalMap_app_apply]
 
 /-- The two coordinates of the chain are the two maps of the diagonal bisimplex. -/
 @[simp]
@@ -69,10 +77,10 @@ public lemma diagonalToNerve_app_obj (τ : bisimplex.{u}.obj ⦋m⦌ ⟶ compact
   have hv := bisimplex.objEquiv_compactificationBisimplexToBisimplex_app_app v
   simp only [φ, NatTrans.comp_app, types_comp_apply, bisimplexHomEquiv_symm_apply_app,
     hv, v, Equiv.apply_symm_apply] at h₁ h₂
-  erw [objEquiv_map_coe] at h₁ h₂
+  rw [objEquiv_map_coe] at h₁ h₂
   simp only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply] at h₁ h₂
-  erw [Equiv.apply_symm_apply, diagonalToNerve_eq, NatTrans.comp_app, types_comp_apply,
-    restrictedDiagonalCompactificationBisimplexIso_hom_app_obj, restrictedDiagonalMap_app_apply]
+  rw [Equiv.apply_symm_apply, diagonalToNerve_app_apply,
+    restrictedDiagonalCompactificationBisimplexIso_hom_app_obj]
   exact Prod.ext h₁ h₂
 
 public instance (n : ℕ) : Mono (diagonalToNerve.{u} n) := by
@@ -229,9 +237,12 @@ private lemma exists_delete (hs : pivot s ∈ vertices s) :
     have hy : Set.range y.obj = vertices s \ {pivot s} := by
       have he : y.obj = x.obj ∘ i.succAbove := funext (nerve.δ_obj i x)
       have hinj := (PartialOrder.mem_nerve_nonDegenerate_iff_injective x).mp hx
-      erw [he, Set.range_comp, Fin.range_succAbove, Set.image_compl_eq_range_sdiff_image hinj,
-        Set.image_singleton, hi]
-      rfl
+      have hr : Set.range (x.obj ∘ i.succAbove) = Set.range x.obj \ {x.obj i} := by
+        rw [Set.range_comp, Fin.range_succAbove, Set.image_compl_eq_range_sdiff_image hinj,
+          Set.image_singleton]
+      simp only [Subcomplex.N.mk_simplex] at hi
+      rw [hi] at hr
+      exact (congrArg Set.range he).trans hr
     have hy' : y ∉ (image n).obj _ := by
       apply notMem_of_gap y _ _ (gap s)
       · rw [hy]
@@ -269,7 +280,8 @@ private lemma δ_upperSimplex :
     (nerve (Interval.{u} n)).δ (cut x.val).castSucc (upperSimplex x) = x.val.simplex := by
   apply nerve.ext_of_isThin
   funext i
-  erw [nerve.δ_obj, upperSimplex_obj]
+  refine (nerve.δ_obj _ (upperSimplex x) i).trans ?_
+  rw [upperSimplex_obj]
   exact Fin.insertNth_apply_succAbove _ _ _ _
 
 private lemma upperSimplex_nonDegenerate :
@@ -363,11 +375,10 @@ If it had the same pivot, it would have to be a face of the lower member itself.
 private def weakRank (n : ℕ) : (pairingCore.{u} n).WeakRankFunction (Interval.{u} n)ᵒᵈ where
   rank x := OrderDual.toDual (pivot x.val)
   lt {x y} h hd := by
-    have hxy := h.2.le
-    erw [type₂_eq] at hxy
+    have hxy : x.val ≤ upper y := (type₂_eq x).symm.le.trans h.2.le
     have hv : vertices x.val ⊆ vertices (upper y) := vertices.monotone hxy
-    have hp : pivot (upper y) ≤ pivot x.val := pivot_le (hv ⟨0, rfl⟩) (hv ⟨cut x.val, rfl⟩)
-    erw [pivot_upper] at hp
+    have hp : pivot y.val ≤ pivot x.val :=
+      (pivot_upper y).symm.le.trans (pivot_le (hv ⟨0, rfl⟩) (hv ⟨cut x.val, rfl⟩))
     refine lt_of_le_of_ne hp fun he => ?_
     have hlt := lt_of_le_of_ne (le_of_le_upper hxy he) (mt Subtype.ext h.1)
     exact (SSet.N.dim_lt_of_lt hlt).ne hd
@@ -380,7 +391,7 @@ public theorem strongInnerAnodyneExtensions_restrictedDiagonalMap (n : ℕ) :
   rw [← strongInnerAnodyneExtensions.cancel_right_of_respectsIso _
     (restrictedDiagonalCompactificationBisimplexIso n).hom]
   have := (weakRank.{u} n).isRegular
-  rw [← diagonalToNerve_eq, ← Subfunctor.toRange_ι (diagonalToNerve.{u} n),
+  rw [← diagonalToNerve_def, ← Subfunctor.toRange_ι (diagonalToNerve.{u} n),
     strongInnerAnodyneExtensions.cancel_left_of_respectsIso]
   exact (pairingCore.{u} n).pairing.strongInnerAnodyneExtensions
 
