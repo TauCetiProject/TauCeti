@@ -276,18 +276,14 @@ section Field
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
 variable (l : H →ₐc[k] LaurentPolynomial k)
 
-/-- The coordinate map of the dynamic big cell is formally étale over a field. -/
-theorem formallyEtale_tripleBigCellCoordinateMap :
-    @Algebra.FormallyEtale H l.TripleBigCellRing _ _
-      l.tripleBigCellCoordinateMap.toRingHom.toAlgebra := by
+/-- The coordinate map of the dynamic big cell is étale over a field. -/
+theorem etale_tripleBigCellCoordinateMap :
+    @RingHom.Etale H l.TripleBigCellRing _ _ l.tripleBigCellCoordinateMap.toRingHom := by
   have := l.isOpenImmersion_specMap_tripleBigCellCoordinateMap
   have h : Etale (Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
       l.tripleBigCellCoordinateMap.toRingHom)) :=
     inferInstance
-  have he : @RingHom.Etale H l.TripleBigCellRing _ _ l.tripleBigCellCoordinateMap.toRingHom := by
-    simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
-  exact @Algebra.Etale.formallyEtale H l.TripleBigCellRing _
-    Algebra.TensorProduct.instCommRing _ he.toAlgebra
+  simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
 
 end Field
 

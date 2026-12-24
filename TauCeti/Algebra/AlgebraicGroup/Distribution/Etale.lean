@@ -63,9 +63,7 @@ private theorem distributionLinearMap_bijOn (n : ℕ) :
   refine ⟨?_, ?_, ?_⟩
   · intro μ hμ
     dsimp only [Set.mem_ofPred_eq]
-    have hm : (f.distributionLinearMap hε μ).val = toConv (μ.val.ofConv ∘ₗ f.toLinearMap) :=
-      ofConv_injective (LinearMap.ext (f.ofConv_distributionLinearMap_apply hε μ))
-    exact hm.symm ▸ f.toConv_comp_mem_distributions hε hμ
+    exact f.distributionLinearMap_mem_distributions hε hμ
   · intro μ hμ ν hν he
     have he' : f.distributionsEquiv hε hf n ⟨μ.val, hμ⟩ =
         f.distributionsEquiv hε hf n ⟨ν.val, hν⟩ := by
@@ -113,6 +111,12 @@ noncomputable def distributionLinearEquiv :
 theorem distributionLinearEquiv_apply (μ : distributionAlgebra R B) :
     f.distributionLinearEquiv hε hf μ = f.distributionLinearMap hε μ :=
   LinearEquiv.ofBijective_apply _ _
+
+/-- Étale push-forward evaluates by precomposition with the coordinate map. -/
+@[simp]
+theorem ofConv_distributionLinearEquiv_apply (μ : distributionAlgebra R B) (a : A) :
+    (f.distributionLinearEquiv hε hf μ).val.ofConv a = μ.val.ofConv (f a) := by
+  rw [distributionLinearEquiv_apply, ofConv_distributionLinearMap_apply]
 
 /-- The inverse of étale push-forward cancels the push-forward map. -/
 @[simp]
