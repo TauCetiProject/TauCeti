@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Prod
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Symplectic.Liouville.SlopeHamiltonian
@@ -22,8 +23,9 @@ Let `(M, ω = dα)` and `(N, τ = dβ)` be Liouville manifolds, the completions 
 domains `W ⊆ M` and `V ⊆ N` (`TauCeti.IsLiouvilleCompletion`), with Liouville fields `X` and `Y`.
 Then `M × N`, with the product form `ω ⊕ τ = pr₁*ω + pr₂*τ` and its primitive `pr₁*α + pr₂*β`, is
 a Liouville manifold (`TauCeti.IsLiouvilleCompletion.exists_prod`). Its Liouville field is the
-product field `(X, Y)`, whose flow is the product of the Liouville flows, and its skeleton is the
-product of the skeleta (`TauCeti.liouvilleSkeleton_prodVectorField`).
+product field `(X, Y)` (`TauCeti.SmoothTwoForm.interior_prodVectorField_prod`), whose flow is the
+product of the Liouville flows, and its skeleton is the product of the skeleta
+(`TauCeti.liouvilleSkeleton_prodVectorField`).
 
 The product `W × V` of the two domains is not a Liouville domain in the sense of
 `TauCeti.IsLiouvilleDomain` when both have nonempty boundary: it has corners along `∂W × ∂V`. To
@@ -32,8 +34,8 @@ and that the Liouville field `X` increases wherever `f` is positive, and a funct
 kind on `N`; suitable functions of the radial coordinates serve
 (`TauCeti.IsLiouvilleCompletion.exists_contMDiff_isCompact_setOf_le`). Then `(X, Y)` increases
 `f(x) + g(y)` wherever it is positive, so for every `c > 0` the sublevel set `{f(x) + g(y) ≤ c}` is
-a Liouville domain containing `W × V` in its interior
-(`TauCeti.IsLiouvilleCompletion.prod_setOf_add_le`).
+a Liouville domain with completion `M × N` (`TauCeti.IsLiouvilleCompletion.prod_setOf_add_le`). The
+domain obtained in `TauCeti.IsLiouvilleCompletion.exists_prod` contains `W × V` in its interior.
 
 The skeleton formula holds for arbitrary `C¹` vector fields, complete or not, since a trajectory
 that stays in a compact set is defined for all forward time. For the product with a symplectic
@@ -43,10 +45,6 @@ skeleton of the stabilization of `M` is `𝔠 × {0}`, where `𝔠` is the skele
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.mextDeriv_mpullback_fst_add_mpullback_snd`: `pr₁*α + pr₂*β` is a primitive
-  of `ω ⊕ τ`.
-* `TauCeti.SmoothTwoForm.interior_prodVectorField_prod`: the Liouville field of `pr₁*α + pr₂*β` is
-  the product of the Liouville fields.
 * `TauCeti.IsLiouvilleCompletion.prod_setOf_add_le`: a sublevel set `{f(x) + g(y) ≤ c}`, `c > 0`,
   of the sum of two such functions is a Liouville domain whose completion is `M × N`.
 * `TauCeti.IsLiouvilleCompletion.exists_prod`: the product of two completions is the completion of
@@ -130,43 +128,11 @@ theorem liouvilleSkeleton_prodVectorField_dilation [CompleteSpace F]
 
 end Skeleton
 
-/-! ### The primitive and the Liouville field of a product form -/
+/-! ### The product of two completions -/
 
 variable [IsManifold I (⊤ : ℕ∞) M] [IsManifold J (⊤ : ℕ∞) N]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {τ : SmoothTwoForm J N}
   {β : SmoothForm J N ℝ 1}
-
-namespace SmoothTwoForm
-
-/-- **Primitives of a product form.** If `dα = ω` and `dβ = τ`, then `pr₁*α + pr₂*β` is a primitive
-of the product form `pr₁*ω + pr₂*τ`. -/
-theorem mextDeriv_mpullback_fst_add_mpullback_snd (hα : mextDeriv α.val = ω.val)
-    (hβ : mextDeriv β.val = τ.val) :
-    mextDeriv (SmoothForm.mpullback Prod.fst contMDiff_fst α +
-      SmoothForm.mpullback Prod.snd contMDiff_snd β).val = (ω.prod τ).val := by
-  have hα' : mextDerivₗ I 1 α = ω := Subtype.ext (by rw [mextDerivₗ_apply, hα])
-  have hβ' : mextDerivₗ J 1 β = τ := Subtype.ext (by rw [mextDerivₗ_apply, hβ])
-  rw [← mextDerivₗ_apply, map_add, SmoothForm.mextDerivₗ_mpullback,
-    SmoothForm.mextDerivₗ_mpullback, hα', hβ', prod_def]
-
-/-- **The Liouville field of a product.** If `ι_X ω = α` and `ι_Y τ = β`, then the product field
-`(X, Y)` satisfies `ι_(X, Y) (pr₁*ω + pr₂*τ) = pr₁*α + pr₂*β`. -/
-theorem interior_prodVectorField_prod (hX : RoughForm.interior X ω.val = α.val)
-    (hY : RoughForm.interior Y τ.val = β.val) :
-    RoughForm.interior (Manifold.prodVectorField X Y) (ω.prod τ).val =
-      (SmoothForm.mpullback Prod.fst contMDiff_fst α +
-        SmoothForm.mpullback Prod.snd contMDiff_snd β).val := by
-  rw [prod_def, SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm, RoughForm.interior_add,
-    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
-    SmoothForm.coe_mpullback, ← hX, ← hY,
-    mpullback_interior Prod.fst (Manifold.prodVectorField X Y) X ω.val fun p ↦ by
-      rw [mfderiv_fst]; exact Manifold.prodVectorField_fst X Y p,
-    mpullback_interior Prod.snd (Manifold.prodVectorField X Y) Y τ.val fun p ↦ by
-      rw [mfderiv_snd]; exact Manifold.prodVectorField_snd X Y p]
-
-end SmoothTwoForm
-
-/-! ### The product of two completions -/
 
 namespace IsLiouvilleCompletion
 
@@ -214,11 +180,11 @@ theorem prod_setOf_add_le (h : IsLiouvilleCompletion ω α W) (h' : IsLiouvilleC
       have hsum : 0 < f p.1 + g p.2 := hc.trans_eq (Eq.symm hp)
       rcases (hf₀ p.1).eq_or_lt with hfp | hfp <;> rcases (hg₀ p.2).eq_or_lt with hgp | hgp
       · simp [← hfp, ← hgp] at hsum
-      · rw [mem_criticalPoints.1 (IsLocalMin.mem_criticalPoints (I := I)
-          (.of_forall fun x ↦ hfp.symm.trans_le (hf₀ x)) (BoundarylessManifold.isInteriorPoint))]
+      · rw [mvfderiv_eq_zero_iff.2 (mfderiv_eq_zero_of_nonneg_of_eq_zero hf₀ hfp.symm
+          BoundarylessManifold.isInteriorPoint)]
         simpa using hgY _ hgp
-      · rw [mem_criticalPoints.1 (IsLocalMin.mem_criticalPoints (I := J)
-          (.of_forall fun y ↦ hgp.symm.trans_le (hg₀ y)) (BoundarylessManifold.isInteriorPoint))]
+      · rw [mvfderiv_eq_zero_iff.2 (mfderiv_eq_zero_of_nonneg_of_eq_zero hg₀ hgp.symm
+          BoundarylessManifold.isInteriorPoint)]
         simpa using hfX _ hfp
       · exact add_pos (hfX _ hfp) (hgY _ hgp)
     exists_isCompleteVectorField := by

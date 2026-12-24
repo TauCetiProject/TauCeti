@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.Manifold.Volume
 public import TauCeti.Geometry.Symplectic.Prod.Basic
@@ -47,6 +49,10 @@ Neither nondegeneracy nor finite dimensionality is needed.
   nondegenerate product, whose tangent-space forms are the linear direct sums.
 * `TauCeti.SmoothTwoForm.isClosed_prod`, `TauCeti.SmoothTwoForm.IsSymplectic.prod`: closed,
   respectively symplectic, factors give a closed, respectively symplectic, product.
+* `TauCeti.SmoothTwoForm.mextDeriv_mpullback_fst_add_mpullback_snd`: primitives `α` of `σ` and `β`
+  of `τ` give the primitive `pr₁*α + pr₂*β` of the product form.
+* `TauCeti.SmoothTwoForm.interior_prodVectorField_prod`: the interior product of the product form
+  with a product vector field `(X, Y)` is `pr₁*(ι_X σ) + pr₂*(ι_Y τ)`.
 * `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
   product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
@@ -246,6 +252,33 @@ theorem IsNondegenerate.symplecticFormAt_prod (hσ : σ.IsNondegenerate) (hτ : 
 /-- Closed factors give a closed product form. -/
 theorem isClosed_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) : (prod σ τ).IsClosed :=
   (hσ.mpullback Prod.fst contMDiff_fst).add (hτ.mpullback Prod.snd contMDiff_snd)
+
+/-- **Primitives of a product form.** If `dα = σ` and `dβ = τ`, then `pr₁*α + pr₂*β` is a primitive
+of the product form `pr₁*σ + pr₂*τ`. -/
+theorem mextDeriv_mpullback_fst_add_mpullback_snd {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
+    (hα : mextDeriv α.val = σ.val) (hβ : mextDeriv β.val = τ.val) :
+    mextDeriv (SmoothForm.mpullback Prod.fst contMDiff_fst α +
+      SmoothForm.mpullback Prod.snd contMDiff_snd β).val = (prod σ τ).val := by
+  have hα' : mextDerivₗ I 1 α = σ := Subtype.ext (by rw [mextDerivₗ_apply, hα])
+  have hβ' : mextDerivₗ J 1 β = τ := Subtype.ext (by rw [mextDerivₗ_apply, hβ])
+  rw [← mextDerivₗ_apply, map_add, SmoothForm.mextDerivₗ_mpullback,
+    SmoothForm.mextDerivₗ_mpullback, hα', hβ', prod_def]
+
+/-- **The interior product of a product form with a product field.** If `ι_X σ = α` and
+`ι_Y τ = β`, then `ι_(X, Y) (pr₁*σ + pr₂*τ) = pr₁*α + pr₂*β`. -/
+theorem interior_prodVectorField_prod {X : (x : M) → TangentSpace I x}
+    {Y : (y : N) → TangentSpace J y} {α : SmoothForm I M ℝ 1} {β : SmoothForm J N ℝ 1}
+    (hX : RoughForm.interior X σ.val = α.val) (hY : RoughForm.interior Y τ.val = β.val) :
+    RoughForm.interior (Manifold.prodVectorField X Y) (prod σ τ).val =
+      (SmoothForm.mpullback Prod.fst contMDiff_fst α +
+        SmoothForm.mpullback Prod.snd contMDiff_snd β).val := by
+  rw [prod_def, SmoothForm.add_toRoughForm, SmoothForm.add_toRoughForm, RoughForm.interior_add,
+    SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
+    SmoothForm.coe_mpullback, ← hX, ← hY,
+    mpullback_interior Prod.fst (Manifold.prodVectorField X Y) X σ.val fun p ↦ by
+      rw [mfderiv_fst]; exact Manifold.prodVectorField_fst X Y p,
+    mpullback_interior Prod.snd (Manifold.prodVectorField X Y) Y τ.val fun p ↦ by
+      rw [mfderiv_snd]; exact Manifold.prodVectorField_snd X Y p]
 
 /-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
 two-form on a manifold of dimension at most two is closed, being of top degree. -/

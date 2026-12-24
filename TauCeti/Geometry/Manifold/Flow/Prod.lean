@@ -53,6 +53,7 @@ namespace Manifold
 
 /-- On a product of nonempty manifolds, a product field is complete exactly when both factors
 are. -/
+@[simp]
 theorem isCompleteVectorField_prodVectorField_iff [Nonempty M] [Nonempty N] :
     IsCompleteVectorField (prodVectorField X Y) ↔
       IsCompleteVectorField X ∧ IsCompleteVectorField Y := by
