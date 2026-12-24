@@ -786,6 +786,41 @@ instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U 
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
+/-- The inverse image is the whole source exactly when the range lies in the open. -/
+lemma Scheme.Hom.preimage_eq_top_iff_range_subset (U : Y.Opens) :
+    f ⁻¹ᵁ U = ⊤ ↔ Set.range f ⊆ U := by
+  rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_top,
+    Set.preimage_eq_univ_iff]
+
+/-- The inverse image is empty exactly when the range misses the open. -/
+lemma Scheme.Hom.preimage_eq_bot_iff_disjoint_range (U : Y.Opens) :
+    f ⁻¹ᵁ U = ⊥ ↔ Disjoint (Set.range f) (U : Set Y) := by
+  rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_bot,
+    Set.preimage_eq_empty_iff, disjoint_comm]
+
+/-- An open with quasi-compact inclusion is closed if it contains or misses each member
+of a closed cover. In fact, the cover makes the open stable under specialization. -/
+lemma Scheme.Opens.isClosed_of_preimage_eq_bot_or_top {ι : Type*} {Z : ι → Scheme.{u}}
+    (g : ∀ i, Z i ⟶ Y)
+    (hc : ∀ i, IsClosed (Set.range (g i)))
+    (hcover : ∀ y : Y, ∃ i, y ∈ Set.range (g i))
+    (U : Y.Opens) [QuasiCompact U.ι] (hU : ∀ i, g i ⁻¹ᵁ U = ⊥ ∨ g i ⁻¹ᵁ U = ⊤) :
+    IsClosed (U : Set Y) := by
+  rw [← U.range_ι]
+  apply IsClosedMap.isClosed_range
+  rw [isClosedMap_iff_specializingMap]
+  intro x y hxy
+  obtain ⟨i, hi⟩ := hcover (U.ι x)
+  have hx : U.ι x ∈ (U : Set Y) := x.property
+  rcases hU i with h | h
+  · exact (Set.disjoint_left.mp ((Scheme.Hom.preimage_eq_bot_iff_disjoint_range _ _).mp h)
+      hi hx).elim
+  have hy := ((Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp h)
+    ((hc i).stableUnderSpecialization hxy hi)
+  rw [← U.range_ι] at hy
+  obtain ⟨z, rfl⟩ := hy
+  exact ⟨z, U.ι.isOpenEmbedding.isInducing.specializes_iff.mp hxy, rfl⟩
+
 /-- The maps on sections induced by `f` and its section `s` compose to the identity
 on any pair of opens on which both maps restrict. -/
 lemma Scheme.Hom.appLE_comp_appLE_eq_id_of_comp_eq_id {S : Scheme.{u}} (s : S ⟶ X)
