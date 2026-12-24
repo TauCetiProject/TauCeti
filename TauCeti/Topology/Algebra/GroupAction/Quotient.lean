@@ -93,8 +93,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `M ⧸ K → M ⧸ G` of orbit spaces as a continuous map.
 * `Subgroup.orbitRelQuotientHomeomorphMap`: for `f : G →* K` compatible with actions on `M`, the
   homeomorphism `M ⧸ Γ ≃ₜ M ⧸ Γ.map f` of orbit spaces of a subgroup `Γ` and its image.
-* `Subgroup.orbitRelQuotientHomeomorph`: for a normal subgroup `N` of `G`, the homeomorphism
-  `(M ⧸ N) ⧸ (G ⧸ N) ≃ₜ M ⧸ G` of orbit spaces.
+* `Subgroup.orbitRelQuotientHomeomorph` (and `AddSubgroup.orbitRelQuotientHomeomorph`): for a
+  normal subgroup `N` of `G`, the homeomorphism `(M ⧸ N) ⧸ (G ⧸ N) ≃ₜ M ⧸ G` of orbit spaces.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_of_isCompact`: if a compact set meets every
   orbit, the orbit space is compact.
 * `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact`: for an action by
@@ -839,6 +839,9 @@ theorem orbitRelQuotientHomeomorphMap_symm_mk (Γ : Subgroup G) {f : G →* K}
 /-- **Orbit spaces in stages, topologically.** For a normal subgroup `N` of `G`, the orbit space of
 the residual action of `G ⧸ N` on `M ⧸ N` is homeomorphic to `M ⧸ G`. The underlying bijection is
 `Subgroup.orbitRelQuotientEquiv`. -/
+@[to_additive /-- **Orbit spaces in stages, topologically.** For a normal additive subgroup `N` of
+`G`, the orbit space of the residual action of `G ⧸ N` on `M ⧸ N` is homeomorphic to `M ⧸ G`. The
+underlying bijection is `AddSubgroup.orbitRelQuotientEquiv`. -/]
 def orbitRelQuotientHomeomorph (N : Subgroup G) [N.Normal] :
     MulAction.orbitRel.Quotient (G ⧸ N) (MulAction.orbitRel.Quotient N M) ≃ₜ
       MulAction.orbitRel.Quotient G M where
@@ -852,14 +855,16 @@ def orbitRelQuotientHomeomorph (N : Subgroup G) [N.Normal] :
 
 /-- The underlying equivalence of `Subgroup.orbitRelQuotientHomeomorph` is
 `Subgroup.orbitRelQuotientEquiv`. -/
-@[simp]
+@[to_additive (attr := simp) /-- The underlying equivalence of
+`AddSubgroup.orbitRelQuotientHomeomorph` is `AddSubgroup.orbitRelQuotientEquiv`. -/]
 theorem orbitRelQuotientHomeomorph_toEquiv (N : Subgroup G) [N.Normal] :
     (N.orbitRelQuotientHomeomorph (M := M)).toEquiv = N.orbitRelQuotientEquiv :=
   (rfl)
 
 /-- `Subgroup.orbitRelQuotientHomeomorph` sends the class of the `N`-orbit of `x` to the `G`-orbit
 of `x`. -/
-@[simp]
+@[to_additive (attr := simp) /-- `AddSubgroup.orbitRelQuotientHomeomorph` sends the class of the
+`N`-orbit of `x` to the `G`-orbit of `x`. -/]
 theorem orbitRelQuotientHomeomorph_mk (N : Subgroup G) [N.Normal] (x : M) :
     N.orbitRelQuotientHomeomorph
         (Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N M)) =
@@ -868,7 +873,8 @@ theorem orbitRelQuotientHomeomorph_mk (N : Subgroup G) [N.Normal] (x : M) :
 
 /-- The inverse of `Subgroup.orbitRelQuotientHomeomorph` sends the `G`-orbit of `x` to the class of
 its `N`-orbit. -/
-@[simp]
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.orbitRelQuotientHomeomorph` sends the
+`G`-orbit of `x` to the class of its `N`-orbit. -/]
 theorem orbitRelQuotientHomeomorph_symm_mk (N : Subgroup G) [N.Normal] (x : M) :
     N.orbitRelQuotientHomeomorph.symm (Quotient.mk'' x : MulAction.orbitRel.Quotient G M) =
       Quotient.mk'' (Quotient.mk'' x : MulAction.orbitRel.Quotient N M) :=

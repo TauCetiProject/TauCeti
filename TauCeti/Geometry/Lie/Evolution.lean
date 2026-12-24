@@ -311,39 +311,6 @@ section SmallCoefficient
 
 variable [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G]
 
-/-- A smooth function `f` of compact support on `G` varies at most at the rate `C ‖v‖` in the
-direction of the right-invariant field `v^R`, with one constant `C` for all `v` and all points. -/
-private theorem exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le {f : G → ℝ}
-    (hf : ContMDiff I 𝓘(ℝ, ℝ) ∞ f) (hfc : HasCompactSupport f) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (g : G) (v : E),
-      ‖mvfderiv I f g (mulRightInvariantVectorField (I := I) v g)‖ ≤ C * ‖v‖ := by
-  -- The derivative is jointly continuous in the direction and the point.
-  have hcont : Continuous fun p : E × G ↦
-      mvfderiv I f p.2 (mulRightInvariantVectorField (I := I) p.1 p.2) :=
-    ((hf.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
-      (contMDiff_mulRightInvariantVectorField_modelSpace (n := ∞) (by simp))).continuous
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall (0 : E) 1).prod hfc).exists_bound_of_continuousOn
-    hcont.continuousOn
-  refine ⟨max C 0, le_max_right _ _, fun g v ↦ ?_⟩
-  by_cases hg : g ∈ tsupport f
-  · -- Over the support, scale the bound for the unit vectors.
-    have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
-    let L : E →L[ℝ] ℝ := (mvfderiv I f g).comp
-      (mulRightInvariantVectorFieldEquiv I g : GroupLieAlgebra I G →L[ℝ] TangentSpace I g)
-    have hL (w : E) : L w = mvfderiv I f g (mulRightInvariantVectorField (I := I) w g) :=
-      congrArg (mvfderiv I f g) (mulRightInvariantVectorFieldEquiv_apply g w)
-    rw [← hL]
-    refine L.le_of_opNorm_le (ContinuousLinearMap.opNorm_le_of_unit_norm (le_max_right _ _)
-      fun w hw ↦ ?_) v
-    rw [hL]
-    exact (hC (w, g) ⟨by simp [hw], hg⟩).trans (le_max_left _ _)
-  · have h0 : mvfderiv I f g = 0 := by
-      have : f =ᶠ[𝓝 g] fun _ ↦ 0 := notMem_tsupport_iff_eventuallyEq.1 hg
-      rw [this.mvfderiv_eq]
-      exact mvfderiv_const (0 : ℝ)
-    rw [h0]
-    simpa using by positivity
-
 /-- **The right evolution of a small coefficient stays near `1`.** For every neighbourhood `U` of
 `1` in a finite-dimensional Lie group there is `δ > 0` such that the solution of the group equation
 `g' = dR_g (a t)`, `g s = 1`, is in `U` at time `t` as soon as the integral of `‖a‖` between `s`
