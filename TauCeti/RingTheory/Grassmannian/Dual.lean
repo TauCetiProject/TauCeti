@@ -59,7 +59,8 @@ functors underlying the isomorphism of Grassmannian schemes `G(k, M) ≅ G(l, M^
 ## Main results
 
 * `Module.Grassmannian.eq_orthogonal_iff`: for a perfect pairing, a point of `G(l, P'; A)` is the
-  orthogonal of `N` exactly when it is orthogonal to `N`.
+  orthogonal of `N` exactly when it is orthogonal to `N`, and then
+  (`Module.Grassmannian.toSubmodule_orthogonal_le_iff`) exactly when it contains the orthogonal.
 * `Module.Grassmannian.le_orthogonal_iff_eq`: for a perfect bilinear form on a module of rank
   `k + k`, an isotropic point of `G(k, P; A)` is its own orthogonal.
 * `Module.Grassmannian.mem_baseChangeDualEquiv_iff` and
@@ -176,6 +177,16 @@ theorem eq_orthogonal_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
   · rintro rfl x hx y hy
     exact (mem_toSubmodule_orthogonal h ω N).1 hy x hx
   · exact (mem_toSubmodule_orthogonal h ω N).2 fun x hx ↦ H x hx y hy
+
+/-- For a perfect pairing `ω : P × P' → A` with `P` of constant rank `k + l`, a point `N'` of
+`G(l, P'; A)` contains the orthogonal of a point `N` of `G(k, P; A)` exactly when it is orthogonal
+to `N`. -/
+theorem toSubmodule_orthogonal_le_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
+    (ω : P →ₗ[A] P' →ₗ[A] A) [ω.IsPerfPair] (N : G(k, P; A)) (N' : G(l, P'; A)) :
+    (N.orthogonal h ω).toSubmodule ≤ N'.toSubmodule ↔
+      ∀ x ∈ N.toSubmodule, ∀ y ∈ N'.toSubmodule, ω x y = 0 := by
+  rw [← eq_orthogonal_iff h]
+  exact ⟨fun H ↦ (eq_of_le H).symm, fun H ↦ H ▸ le_rfl⟩
 
 /-- **Isotropic points of half the rank are Lagrangian.** For a perfect bilinear form `ω` on a
 module of constant rank `k + k`, a point of `G(k, P; A)` is contained in its orthogonal exactly

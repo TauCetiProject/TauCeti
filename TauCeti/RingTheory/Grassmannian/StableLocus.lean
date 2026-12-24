@@ -50,6 +50,7 @@ cutting out the lattice charts of the loop Grassmannian of `GL_n` (Zhu, §1.1).
 * `Module.Grassmannian.stableLocus_map`: the formation of `stableLocus` commutes with base change.
 * `Module.Grassmannian.stableLocus_le_ker_iff`: the base change of `N` along `f` is stable exactly
   when `f` kills `N.stableLocus t`.
+* `Module.Grassmannian.mem_invtSubmodule_map`: base change preserves stable points.
 * `Module.Grassmannian.stableLocus_baseChangeEquiv`: the ideal is unchanged by base change of the
   module and of the endomorphism.
 * `Module.Grassmannian.stableLocus_fg`: for `M` finite over `R`, the ideal is finitely generated.
@@ -150,6 +151,13 @@ theorem stableLocus_le_ker_iff (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (t 
 theorem stableLocus_map_eq_bot {N : G(k, A ⊗[R] M; A)} {t : Module.End R M}
     (hN : N.stableLocus t = ⊥) (f : A →ₐ[R] B) : (map f N).stableLocus t = ⊥ := by
   rw [stableLocus_map, hN, Ideal.map_bot]
+
+/-- The base change of a point stable under `t` is stable under `t`, stated with invariant
+submodules. -/
+theorem mem_invtSubmodule_map {N : G(k, A ⊗[R] M; A)} {t : Module.End R M}
+    (hN : N.toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A)) (f : A →ₐ[R] B) :
+    (map f N).toSubmodule ∈ Module.End.invtSubmodule (t.baseChange B) :=
+  (stableLocus_eq_bot_iff _ t).1 <| stableLocus_map_eq_bot ((stableLocus_eq_bot_iff N t).2 hN) f
 
 /-- For `M` finite over `R`, the ideal `N.stableLocus t` is finitely generated: stability is cut
 out by finitely many equations. -/
