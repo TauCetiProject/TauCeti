@@ -13,15 +13,15 @@ public import TauCeti.Combinatorics.Enumerative.RiordanArray.Basic
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Lah
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
-import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Exponential Riordan arrays
 
-Let `A` be a commutative `ℚ`-algebra. For power series `g` and `f` over `A`, the *exponential
+Let `A` be a `ℚ`-algebra. For power series `g` and `f` over `A`, the *exponential
 Riordan array* `[g, f]` is the matrix with entries `n!/k! [tⁿ] g fᵏ`, so that column `k` has
-exponential generating function `g fᵏ / k!`. When `f(0) = 0` the array is lower triangular, it acts
-on exponential generating functions by `A ↦ g · A(f)`, and two such arrays multiply by the law
+exponential generating function `g fᵏ / k!`. When `f(0) = 0` the array is lower triangular. If
+`A` is also a commutative ring, the array acts on exponential generating functions by
+`B ↦ g · B(f)`, and two such arrays multiply by the law
 `[g, f] [e, l] = [g · e(f), l(f)]`.
 
 The standard examples are Pascal's triangle `[eᵗ, t]`, the Stirling array of the second kind
@@ -66,9 +66,9 @@ namespace TauCeti
 open Finset PowerSeries
 open scoped Nat
 
-section CommSemiring
+section Semiring
 
-variable {A : Type*} [CommSemiring A] [Algebra ℚ A]
+variable {A : Type*} [Semiring A] [Algebra ℚ A]
 
 /-- The exponential Riordan array `[g, f]`, with entries `n!/k! [tⁿ] g fᵏ` (Shapiro et al.,
 (6.1.1), p. 124). -/
@@ -140,7 +140,7 @@ theorem expRiordanArray_eq_of_factorial_smul_egf_eq {g f : A⟦X⟧} {k : ℕ} {
   refine expRiordanArray_eq_of_factorial_smul_egf_eq (c := fun n ↦ (Nat.lah n k : A)) ?_ n
   rw [one_mul, egf_lah]
 
-end CommSemiring
+end Semiring
 
 section CommRing
 
@@ -152,9 +152,9 @@ theorem sum_expRiordanArray_mul (g : A⟦X⟧) {f : A⟦X⟧} (hf : constantCoef
     (n : ℕ) :
     ∑ k ∈ range (n + 1), expRiordanArray g f n k * a k =
       n ! * coeff n (g * (egf a).subst f) := by
-  rw [coeff_mul_subst_eq_sum_range g (egf a) hf n, mul_sum]
+  rw [← sum_riordanArray_mul_coeff g (egf a) hf n, mul_sum]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [coeff_egf, expRiordanArray_apply, smul_eq_mul, div_eq_mul_one_div (n ! : ℚ), map_mul,
+  rw [coeff_egf, expRiordanArray_apply, riordanArray_apply, div_eq_mul_one_div (n ! : ℚ), map_mul,
     map_natCast]
   ring
 
@@ -164,15 +164,21 @@ theorem sum_expRiordanArray_mul_expRiordanArray (g e l : A⟦X⟧) {f : A⟦X⟧
     (hf : constantCoeff f = 0) (n k : ℕ) :
     ∑ j ∈ range (n + 1), expRiordanArray g f n j * expRiordanArray e l j k =
       expRiordanArray (g * e.subst f) (l.subst f) n k := by
-  have hs : HasSubst f := .of_constantCoeff_zero' hf
-  rw [expRiordanArray_apply, ← subst_pow hs, mul_assoc, ← subst_mul hs,
-    coeff_mul_subst_eq_sum_range g _ hf n, mul_sum]
+  rw [expRiordanArray_apply, ← riordanArray_apply, ← sum_riordanArray_mul_riordanArray g e l hf,
+    mul_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   have hfac : algebraMap ℚ A ((n ! : ℚ) / k !) =
       algebraMap ℚ A ((n ! : ℚ) / j !) * algebraMap ℚ A ((j ! : ℚ) / k !) := by
     rw [← map_mul, div_mul_div_cancel₀ (by positivity)]
-  rw [expRiordanArray_apply, expRiordanArray_apply, hfac, smul_eq_mul]
+  rw [expRiordanArray_apply, expRiordanArray_apply, riordanArray_apply, riordanArray_apply,
+    hfac]
   ring
+
+end CommRing
+
+section Ring
+
+variable {A : Type*} [Ring A] [Algebra ℚ A]
 
 /-- **Pascal's triangle** (Shapiro et al., Example 6.1, p. 125): `[eᵗ, t]` has entries
 `(n choose k)`. -/
@@ -194,6 +200,6 @@ has entries `S(n, k)`. -/
   rw [one_mul, ← factorial_smul_egf_stirlingSecond, Nat.cast_smul_eq_nsmul,
     Nat.cast_smul_eq_nsmul]
 
-end CommRing
+end Ring
 
 end TauCeti
