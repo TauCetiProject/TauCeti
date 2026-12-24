@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.LocallyFlat.Bicollar
 public import Mathlib.Topology.Connected.Basic
-import Mathlib.Topology.Order.OrderClosed
 
 /-!
 # Frontier bicollars
@@ -32,8 +31,9 @@ hypotheses it needs:
 * `TauCeti.FrontierBicollar.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier`: for
   closed `D` and preconnected domain `N`, if a point of the image lies in the frontier of a
   complementary component `Z` of `D`, then the whole negative side of the bicollar lies in `Z`;
-* `TauCeti.FrontierBicollar.range_subset_frontier_of_mem_frontier`: for closed `D` and preconnected
-  domain `N`, if one point of the image lies in `frontier Z`, then the whole image lies there.
+* `TauCeti.FrontierBicollar.range_subset_frontier_connectedComponentIn_compl_of_mem_frontier`: for
+  closed `D` and preconnected domain `N`, if one point of the image lies in `frontier Z`, then the
+  whole image lies there.
 
 ## Main results
 
@@ -43,8 +43,9 @@ hypotheses it needs:
 * `TauCeti.FrontierBicollar.image_Iio_subset_connectedComponentIn_compl_of_mem_frontier`: for
   closed `D` and preconnected domain `N`, the negative side lies in the complementary component
   whose frontier meets the image.
-* `TauCeti.FrontierBicollar.range_subset_frontier_of_mem_frontier`: for closed `D` and preconnected
-  domain `N`, an image meeting `frontier Z` lies wholly in `frontier Z`.
+* `TauCeti.FrontierBicollar.range_subset_frontier_connectedComponentIn_compl_of_mem_frontier`: for
+  closed `D` and preconnected domain `N`, an image meeting `frontier Z` lies wholly in
+  `frontier Z`.
 -/
 
 public section
@@ -179,7 +180,7 @@ theorem image_Iio_subset_connectedComponentIn_compl_of_mem_frontier [Preconnecte
 
 /-- If one point of a frontier bicollar lies in the frontier of a complementary component `Z`,
 then, for closed `D` and preconnected domain `N`, the whole image lies in `frontier Z`. -/
-theorem range_subset_frontier_of_mem_frontier [PreconnectedSpace N]
+theorem range_subset_frontier_connectedComponentIn_compl_of_mem_frontier [PreconnectedSpace N]
     (c : FrontierBicollar M N D) (hDclosed : IsClosed D) {z₀ : M} {y : N}
     (hy : c.f y ∈ frontier (connectedComponentIn Dᶜ z₀)) :
     range c.f ⊆ frontier (connectedComponentIn Dᶜ z₀) := by

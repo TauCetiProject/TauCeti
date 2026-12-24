@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.ConnectedExhaustion
-public import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Geometry.Manifold.Topology
 public import TauCeti.Topology.FilledIn.Exhaustion
 import TauCeti.Topology.Compactness.Compact
 
@@ -23,8 +23,8 @@ finite-dimensional smooth manifold without boundary with a base point `p`, it pr
 * a second compact exhaustion `L` whose stages are the filled hulls `L n = fillIn univ (K n)` of
   the first one, so `L` is a compact exhaustion by connected filled hulls; and
 * the structural properties of the filled hulls: each `L n` is connected, contains `p` in its
-  interior, has frontier contained in `K n`, and every component of `M \ L n` has noncompact
-  closure.
+  interior, has frontier contained in `frontier (K n)`, and every component of `M \ L n` has
+  noncompact closure.
 
 ## Main results
 
@@ -55,15 +55,15 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 sigma-compact smooth manifold without boundary and a base point `p` admit a compact exhaustion `K`
 by connected regular zero sublevels with connected interiors containing `p`, and a compact
 exhaustion `L` by their filled hulls. Each filled hull is connected, contains `p` in its interior
-and has frontier in the corresponding original stage, and every complementary component of a
-filled hull has noncompact closure. -/
+and has frontier in the frontier of the corresponding original stage, and every complementary
+component of a filled hull has noncompact closure. -/
 theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimensional ℝ E]
     [T2Space M] [SigmaCompactSpace M] [PreconnectedSpace M] [NoncompactSpace M] (p : M) :
     ∃ (K L : CompactExhaustion M) (g : ℕ → C^∞⟮I, M; 𝓘(ℝ), ℝ⟯),
       (∀ n, IsRegularValue I 𝓘(ℝ) (g n) 0 ∧ K n = {x | g n x ≤ 0} ∧
         p ∈ interior (K n) ∧ IsConnected (K n) ∧ IsConnected (interior (K n))) ∧
       (∀ n, L n = fillIn univ (K n)) ∧
-      (∀ n, IsConnected (L n) ∧ p ∈ interior (L n) ∧ frontier (L n) ⊆ K n) ∧
+      (∀ n, IsConnected (L n) ∧ p ∈ interior (L n) ∧ frontier (L n) ⊆ frontier (K n)) ∧
       (∀ n, ∀ x, x ∉ L n → ¬IsCompact (closure (connectedComponentIn (L n)ᶜ x))) := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
   have := Manifold.locallyCompact_of_finiteDimensional I (M := M)
@@ -73,28 +73,18 @@ theorem exists_compactExhaustion_fillIn_univ_scalarRegularSublevel [FiniteDimens
   have hp : ∀ n, p ∈ interior (K n) := fun n => (hK n).2.2.1
   have hX : ∀ x : M, ¬IsCompact (connectedComponent x) := not_isCompact_connectedComponent
   have hKclosed : ∀ n, IsClosed (K n) := fun n => (K.isCompact n).isClosed
-  have hLcompact : ∀ n, IsCompact (fillIn univ (K n)) := fun n =>
-    isCompact_fillIn_univ hX (K.isCompact n)
+  have hLapply : ∀ n, K.fillIn hX n = fillIn univ (K n) := fun n =>
+    CompactExhaustion.fillIn_apply K hX n
   have hLconn : ∀ n, IsConnected (fillIn univ (K n)) := fun n =>
-    (hKclosed n).isConnected_fillIn_univ (hKpre n) (hKne n)
-  have hLsub : ∀ n, fillIn univ (K n) ⊆ interior (fillIn univ (K (n + 1))) := fun n =>
-    (hKclosed n).fillIn_univ_subset_interior (K.subset_interior_succ n)
+    (hKclosed n).isConnected_fillIn isOpen_univ (hKpre n) (hKne n)
   have hpint : ∀ n, p ∈ interior (fillIn univ (K n)) := fun n =>
     interior_mono ((fillIn univ).le_closure (K n)) (hp n)
-  have hfront : ∀ n, frontier (fillIn univ (K n)) ⊆ K n := fun n =>
-    (hKclosed n).frontier_fillIn_subset isOpen_univ
-  have hUnion : ⋃ n, fillIn univ (K n) = univ := by
-    refine subset_antisymm (subset_univ _) ?_
-    calc univ = ⋃ n, K n := K.iUnion_eq.symm
-      _ ⊆ ⋃ n, fillIn univ (K n) := iUnion_mono fun n => (fillIn univ).le_closure (K n)
-  let L : CompactExhaustion M :=
-    { toFun := fun n => fillIn univ (K n)
-      isCompact' := hLcompact
-      subset_interior_succ' := hLsub
-      iUnion_eq' := hUnion }
-  exact ⟨K, L, g, hK, fun _ => rfl,
-    fun n => ⟨hLconn n, hpint n, hfront n⟩,
-    fun _ x hx =>
-      not_isCompact_closure_connectedComponentIn_compl_fillIn_univ hx⟩
+  have hfront : ∀ n, frontier (fillIn univ (K n)) ⊆ frontier (K n) := fun n =>
+    (hKclosed n).frontier_fillIn_subset_frontier isOpen_univ
+  refine ⟨K, K.fillIn hX, g, hK, hLapply, fun n => ?_, fun n x hx => ?_⟩
+  · rw [hLapply n]
+    exact ⟨hLconn n, hpint n, hfront n⟩
+  · rw [hLapply n] at hx ⊢
+    exact not_isCompact_closure_connectedComponentIn_compl_fillIn_univ hx
 
 end TauCeti

@@ -13,29 +13,35 @@ import TauCeti.Topology.Frontier
 /-!
 # Filled hulls under the relatively compact bornology
 
-This file studies `TauCeti.fillIn univ K` in the whole space: filling `K` adds the connected
-components of `Kᶜ` whose closures are compact. The basic API of `fillIn` lives in
+This file studies `TauCeti.fillIn Ω K` for open sets `Ω`, in particular the filled hull
+`TauCeti.fillIn univ K` in the whole space: filling `K` adds the connected components of `Kᶜ`
+whose closures are compact. The basic API of `fillIn` lives in
 `TauCeti/Topology/FilledIn/Basic.lean`: membership (`TauCeti.mem_fillIn_univ_iff`), closedness
-(`IsClosed.fillIn`), openness of `fillIn Ω K \ K` (`IsClosed.isOpen_fillIn_sdiff`), frontier
-containment (`IsClosed.frontier_fillIn_subset`), the bridge
-`Set.fillIn_univ_eq_filledHull_relativelyCompact` to `TauCeti.filledHull` for the bornology of
-relatively compact sets, and the hole-filling property
+(`IsClosed.fillIn`), openness of `fillIn Ω K \ K` (`IsOpen.isOpen_fillIn_sdiff`), frontier
+containment (`IsClosed.frontier_fillIn_subset` and `IsClosed.frontier_fillIn_subset_frontier`), the
+bridge `Set.fillIn_univ_eq_filledHull_relativelyCompact` to `TauCeti.filledHull` for the bornology
+of relatively compact sets, and the hole-filling property
 `TauCeti.not_isCompact_closure_connectedComponentIn_compl_fillIn_univ`. This file records the
-structural facts about filled hulls needed for hole-filling exhaustions:
+structural facts about filled hulls in open sets needed for hole-filling exhaustions:
 
-* in a locally connected space, if `K` is closed and `K ⊆ interior K'`, then
-  `fillIn univ K ⊆ interior (fillIn univ K')` (strict nesting of filled hulls);
-* in a preconnected, locally connected space, the filled hull of a preconnected closed set is
-  preconnected (`IsClosed.isPreconnected_fillIn_univ`), and that of a nonempty preconnected closed
-  set is connected (`IsClosed.isConnected_fillIn_univ`);
+* in a locally connected space, for open `Ω`, if `K` is closed and `K ⊆ interior K'`, then
+  `fillIn Ω K ⊆ interior (fillIn Ω K')` (strict nesting of filled hulls);
+* in a preconnected, locally connected space, for open `Ω`, the filling of a preconnected closed
+  set is preconnected (`IsClosed.isPreconnected_fillIn`), and that of a nonempty preconnected
+  closed set is connected (`IsClosed.isConnected_fillIn`);
 * in a locally compact, locally connected Hausdorff space with no compact connected component,
-  the filled hull of a compact set is compact (`TauCeti.isCompact_fillIn_univ`).
+  the filling of a compact set in an open set is compact (`TauCeti.isCompact_fillIn`);
+* the stages `fillIn univ (K n)` of a compact exhaustion `K` form a compact exhaustion
+  (`CompactExhaustion.fillIn`).
 
 ## Main results
 
-* `IsClosed.fillIn_univ_subset_interior`: strict nesting under `K ⊆ interior K'` for closed `K`.
-* `IsClosed.isPreconnected_fillIn_univ`, `IsClosed.isConnected_fillIn_univ` and
-  `TauCeti.isCompact_fillIn_univ`: connectedness and compactness of filled hulls.
+* `IsClosed.fillIn_subset_interior`: strict nesting under `K ⊆ interior K'` for closed `K` in an
+  open set `Ω`.
+* `IsClosed.isPreconnected_fillIn`, `IsClosed.isConnected_fillIn` and `TauCeti.isCompact_fillIn`:
+  connectedness and compactness of fillings in an open set.
+* `CompactExhaustion.fillIn` and `CompactExhaustion.fillIn_apply`: filling every stage of a
+  compact exhaustion in the whole space.
 -/
 
 public section
@@ -46,76 +52,116 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- **Strict nesting of filled hulls.** If `K` is closed and `K` lies in the interior of `K'`,
-then the filled hull of `K` lies in the interior of the filled hull of `K'`. Only `K` is required
-to be closed. -/
-theorem _root_.IsClosed.fillIn_univ_subset_interior [LocallyConnectedSpace X] {K K' : Set X}
-    (hK : IsClosed K) (hsub : K ⊆ interior K') :
-    fillIn univ K ⊆ interior (fillIn univ K') := by
-  have hle : fillIn univ K ⊆ fillIn univ K' :=
-    (fillIn univ).monotone (hsub.trans interior_subset)
+/-- **Strict nesting of filled hulls.** In a locally connected space, for an open set `Ω`, if `K`
+is closed and lies in the interior of `K'`, then `fillIn Ω K` lies in the interior of
+`fillIn Ω K'`. Only `K` is required to be closed. -/
+theorem _root_.IsClosed.fillIn_subset_interior [LocallyConnectedSpace X] {K K' Ω : Set X}
+    (hK : IsClosed K) (hΩ : IsOpen Ω) (hsub : K ⊆ interior K') :
+    fillIn Ω K ⊆ interior (fillIn Ω K') := by
+  have hle : fillIn Ω K ⊆ fillIn Ω K' :=
+    (fillIn Ω).monotone (hsub.trans interior_subset)
   refine subset_closure.trans (closure_subset_interior_of_subset_of_disjoint_frontier hle ?_)
   rw [Set.disjoint_left]
   intro x hxfr hxfr'
-  have hxK : x ∈ K := hK.frontier_fillIn_subset isOpen_univ hxfr
-  have hxint : x ∈ interior (fillIn univ K') :=
-    interior_mono ((fillIn univ).le_closure K') (hsub hxK)
+  have hxK : x ∈ K := hK.frontier_fillIn_subset hΩ hxfr
+  have hxint : x ∈ interior (fillIn Ω K') :=
+    interior_mono ((fillIn Ω).le_closure K') (hsub hxK)
   exact Set.disjoint_left.mp disjoint_interior_frontier hxint hxfr'
 
-/-- **The filled hull of a preconnected closed set is preconnected.** In a preconnected, locally
+/-- **The filling of a preconnected closed set is preconnected.** In a preconnected, locally
 connected space, filling in the relatively compact complementary components of a preconnected
-closed set `K` produces a preconnected set. -/
-theorem _root_.IsClosed.isPreconnected_fillIn_univ [LocallyConnectedSpace X] [PreconnectedSpace X]
-    {K : Set X} (hK : IsClosed K) (hKpre : IsPreconnected K) :
-    IsPreconnected (fillIn univ K) := by
+closed set `K` in an open set `Ω` produces a preconnected set. -/
+theorem _root_.IsClosed.isPreconnected_fillIn [LocallyConnectedSpace X] [PreconnectedSpace X]
+    {K Ω : Set X} (hK : IsClosed K) (hΩ : IsOpen Ω) (hKpre : IsPreconnected K) :
+    IsPreconnected (fillIn Ω K) := by
   by_cases hKne : K.Nonempty
   · obtain ⟨k, hkK⟩ := hKne
     refine isPreconnected_of_forall k fun y hyS => ?_
     by_cases hyK : y ∈ K
-    · exact ⟨K, (fillIn univ).le_closure K, hkK, hyK, hKpre⟩
+    · exact ⟨K, (fillIn Ω).le_closure K, hkK, hyK, hKpre⟩
     · have hyKc : y ∈ Kᶜ := hyK
       set U := connectedComponentIn Kᶜ y
       have hyU : y ∈ U := mem_connectedComponentIn hyKc
-      have hUsubS : U ⊆ fillIn univ K := by
+      rcases mem_fillIn_iff.mp hyS with hyK' | ⟨hyΩK, -, hsub⟩
+      · exact absurd hyK' hyK
+      have hCeqU : connectedComponentIn (Ω \ K) y = U :=
+        connectedComponentIn_sdiff_eq_of_closure_subset (hΩ.sdiff hK) hyΩK hsub
+      have hUsubS : U ⊆ fillIn Ω K := by
         intro z hz
-        rw [mem_fillIn_univ_iff]
-        rw [mem_fillIn_univ_iff] at hyS
-        rwa [← connectedComponentIn_eq hz]
+        have hzC : z ∈ connectedComponentIn (Ω \ K) y := by rwa [hCeqU]
+        exact (mem_fillIn_iff_of_mem_connectedComponentIn hzC).mpr hyS
       have hUpre : IsPreconnected U := isPreconnected_connectedComponentIn
       -- The closure of `U` meets `K` at a frontier point of `K`.
-      obtain ⟨a, haCl, haFront⟩ :=
-        exists_mem_closure_connectedComponentIn_compl_inter_frontier ⟨k, hkK⟩ hyKc
+      obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl ⟨k, hkK⟩ hyKc
+      have haCl : a ∈ closure U := frontier_subset_closure ha
+      have haFront : a ∈ frontier K :=
+        (frontier_connectedComponentIn_compl_subset_frontier (A := K) y) ha
       have haK : a ∈ K := hK.frontier_subset haFront
       have hpre : IsPreconnected (K ∪ U) :=
-        hKpre.union_of_mem_of_mem_closure hUpre haK (by simpa [U] using haCl)
-      exact ⟨K ∪ U, union_subset ((fillIn univ).le_closure K) hUsubS, Or.inl hkK,
+        hKpre.union_of_mem_of_mem_closure hUpre haK haCl
+      exact ⟨K ∪ U, union_subset ((fillIn Ω).le_closure K) hUsubS, Or.inl hkK,
         Or.inr hyU, hpre⟩
   · have hKempty : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
     subst K
-    rcases fillIn_univ_empty_eq_empty_or_univ (X := X) with hS | hS
+    rcases fillIn_empty_eq_empty_or_univ hΩ with hS | hS
     · rw [hS]
       exact isPreconnected_empty
     · rw [hS]
       exact isPreconnected_univ
 
-/-- The filled hull of a compact set is compact, in a locally compact, locally connected Hausdorff
-space without compact connected components. -/
-theorem isCompact_fillIn_univ [T2Space X] [LocallyConnectedSpace X] [WeaklyLocallyCompactSpace X]
-    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) {K : Set X} (hK : IsCompact K) :
-    IsCompact (fillIn univ K) := by
-  let : Bornology X := .relativelyCompact X
-  rw [Set.fillIn_univ_eq_filledHull_relativelyCompact]
-  have hset : {x | IsCompact (closure (connectedComponentIn Kᶜ x))} = filledHull K := by
-    ext x
-    rw [mem_filledHull_iff, Bornology.relativelyCompact.isBounded_iff]
-    simp only [Set.mem_ofPred_eq]
-  rw [← hset]
+/-- The filled hull of a compact set in the whole space is compact, in a locally compact, locally
+connected Hausdorff space without compact connected components. -/
+private theorem isCompact_fillIn_univ [T2Space X] [LocallyConnectedSpace X]
+    [WeaklyLocallyCompactSpace X] (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) {K : Set X}
+    (hK : IsCompact K) : IsCompact (fillIn univ K) := by
+  have h : fillIn univ K = {x | IsCompact (closure (connectedComponentIn Kᶜ x))} :=
+    Set.ext fun _ => mem_fillIn_univ_iff
+  rw [h]
   exact hK.isCompact_setOf_isCompact_closure_connectedComponentIn_compl hX
 
-/-- The filled hull of a nonempty preconnected closed set is connected. -/
-theorem _root_.IsClosed.isConnected_fillIn_univ [LocallyConnectedSpace X] [PreconnectedSpace X]
-    {K : Set X} (hK : IsClosed K) (hKpre : IsPreconnected K) (hKne : K.Nonempty) :
-    IsConnected (fillIn univ K) :=
-  ⟨hKne.mono ((fillIn univ).le_closure K), hK.isPreconnected_fillIn_univ hKpre⟩
+/-- The filling of a compact set in an open set is compact, in a locally compact, locally connected
+Hausdorff space without compact connected components. -/
+theorem isCompact_fillIn [T2Space X] [LocallyConnectedSpace X] [WeaklyLocallyCompactSpace X]
+    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) {K Ω : Set X} (hK : IsCompact K)
+    (hΩ : IsOpen Ω) : IsCompact (fillIn Ω K) :=
+  (isCompact_fillIn_univ hX hK).of_isClosed_subset (hK.isClosed.fillIn hΩ)
+    (fillIn_subset_fillIn_univ hK.isClosed hΩ)
+
+/-- In a preconnected, locally connected space, for an open set `Ω`, the filling of a nonempty
+preconnected closed set is connected. -/
+theorem _root_.IsClosed.isConnected_fillIn [LocallyConnectedSpace X] [PreconnectedSpace X]
+    {K Ω : Set X} (hK : IsClosed K) (hΩ : IsOpen Ω) (hKpre : IsPreconnected K)
+    (hKne : K.Nonempty) : IsConnected (fillIn Ω K) :=
+  ⟨hKne.mono ((fillIn Ω).le_closure K), hK.isPreconnected_fillIn hΩ hKpre⟩
 
 end TauCeti
+
+namespace CompactExhaustion
+
+variable {X : Type*} [TopologicalSpace X] [T2Space X] [LocallyConnectedSpace X]
+  [WeaklyLocallyCompactSpace X]
+
+/-- Fill every stage of a compact exhaustion in the whole space. The resulting stages are
+`TauCeti.fillIn univ (K n)`, which are compact by `TauCeti.isCompact_fillIn`, strictly nested by
+`IsClosed.fillIn_subset_interior`, and still cover the space. -/
+noncomputable def fillIn (K : CompactExhaustion X)
+    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) : CompactExhaustion X where
+  toFun n := TauCeti.fillIn univ (K n)
+  isCompact' n := TauCeti.isCompact_fillIn hX (K.isCompact n) isOpen_univ
+  subset_interior_succ' n :=
+    (K.isCompact n).isClosed.fillIn_subset_interior isOpen_univ (K.subset_interior_succ n)
+  iUnion_eq' := by
+    refine subset_antisymm (subset_univ _) ?_
+    calc univ = ⋃ n, K n := K.iUnion_eq.symm
+      _ ⊆ ⋃ n, TauCeti.fillIn univ (K n) :=
+        iUnion_mono fun n => (TauCeti.fillIn univ).le_closure (K n)
+
+/-- The `n`-th stage of `K.fillIn hX` is `TauCeti.fillIn univ (K n)`. -/
+@[simp]
+theorem fillIn_apply (K : CompactExhaustion X)
+    (hX : ∀ x : X, ¬IsCompact (connectedComponent x)) (n : ℕ) :
+    K.fillIn hX n = TauCeti.fillIn univ (K n) := by
+  change (K.fillIn hX).toFun n = TauCeti.fillIn univ (K n)
+  rfl
+
+end CompactExhaustion

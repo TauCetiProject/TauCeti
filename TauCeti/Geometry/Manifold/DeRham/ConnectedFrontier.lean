@@ -7,16 +7,16 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Separation
 public import TauCeti.Geometry.Manifold.LocallyFlat.FrontierBicollar
-public import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.ConnectedComponents
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Connected frontiers of complementary components
 
-Let `M` be a preconnected manifold with `H¹_dR(M) = 0`, `D ⊆ M` a closed set whose interior is
-preconnected, and `Z` a component of `M \ D`. This file describes how frontier bicollars of `D` can
-meet the frontier of `Z`. If the frontier of a complementary component is covered by frontier
-bicollars with closed images and preconnected domains, then that frontier is preconnected
+Let `M` be a manifold with `H¹_dR(M) = 0`, `D ⊆ M` a closed set whose interior is preconnected,
+and `Z` a component of `M \ D`. This file describes how frontier bicollars of `D` can meet the
+frontier of `Z`. If the frontier of a complementary component is covered by frontier bicollars with
+closed images and preconnected domains, then that frontier is preconnected
 (`TauCeti.isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRhamCohomology`).
 It is connected when moreover `M` is preconnected, `Z` is chosen through a point of `Dᶜ` and
 `interior D` is connected (in particular nonempty)
@@ -25,11 +25,12 @@ It is connected when moreover `M` is preconnected, `Z` is chosen through a point
 Compactness of the domains of the bicollars is not required: closedness of the images of their maps
 suffices in all three results below.
 
-The key topological input is that a frontier bicollar with closed image cannot meet the frontier of
-`Z` away from the closure of `interior D`:
+The key topological input is that if a frontier bicollar with closed image and preconnected domain
+meets the frontier of `Z`, then the part of that frontier in `closure (interior D)` lies in the
+image of the bicollar:
 `TauCeti.frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_of_subsingleton_deRhamCohomology`
-states `frontier Z ∩ closure (interior D) ⊆ range c.f`. The covering results follow because the
-image of every frontier bicollar lies in `closure (interior D)`.
+states `frontier Z ∩ closure (interior D) ⊆ range c.f` for such a bicollar. The covering results
+follow because the image of every frontier bicollar lies in `closure (interior D)`.
 
 The results are stated for an explicit `TauCeti.FrontierBicollar M N D`, defined in
 `TauCeti/Geometry/Manifold/LocallyFlat/FrontierBicollar.lean`, which packages a map `f : N → M`
@@ -53,9 +54,11 @@ a chosen base point `z₀ ∈ Dᶜ` and connectedness of `interior D` (in partic
 ## References
 
 * C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
-  arXiv:2008.12189v2, §6 (Theorem 12). This file formalizes the step in their exhaustion proof
-  where each complementary component of a stage has a single boundary circle: when `M` is simply
-  connected (`H¹_dR(M) = 0`), its frontier is met by a single frontier bicollar.
+  arXiv:2008.12189v2, §6 (Theorem 12). This file formalizes the connectedness part of the step in
+  their exhaustion proof where each complementary component of a stage has a single boundary
+  component, conditional on a given cover of its frontier by frontier bicollars with closed images
+  and preconnected domains. The cohomology hypothesis `H¹_dR(M) = 0` is implied by simple
+  connectivity, not equivalent to it.
 -/
 
 public section
@@ -115,17 +118,10 @@ theorem frontier_connectedComponentIn_compl_inter_closure_interior_subset_range_
   intro x hx
   have hxA : x ∈ closure A := closure_mono hIntDsubA hx.2
   have hxB : x ∈ closure B := closure_mono hZsubB hx.1.1
-  have hxnotA : x ∉ A := by
-    intro hxA'
-    obtain ⟨w, hwA, hwB⟩ := mem_closure_iff.mp hxB A hAopen hxA'
-    exact Set.disjoint_left.mp hABdisj hwA hwB
-  have hfrA : x ∈ frontier A := by
-    rw [frontier_eq_closure_inter_closure]
-    exact ⟨hxA, subset_closure hxnotA⟩
-  have hfrA_sub : frontier A ⊆ range c.f :=
-    (frontier_connectedComponentIn_compl_subset_frontier (A := range c.f)
-      (c.b (y, (1 : ℝ)))).trans hclosed.frontier_subset
-  exact hfrA_sub hfrA
+  have hclA : closure A = A ∪ range c.f :=
+    c.isBicollar.closure_connectedComponentIn_compl_range_apply y one_ne_zero
+  exact (hclA.subset hxA).resolve_left
+    (disjoint_right.mp (hABdisj.closure_right hAopen) hxB)
 
 /-- **Preconnected frontier of a complementary component.** Let `M` be a manifold with
 `H¹_dR(M) = 0`, `D` a closed set with preconnected interior, and `Z` the component of `M \ D`
@@ -148,7 +144,7 @@ theorem isPreconnected_frontier_connectedComponentIn_compl_of_subsingleton_deRha
     obtain ⟨y₁, hy₁⟩ := hpi
     have hy₁fr : (c i).f y₁ ∈ frontier Z := by rwa [hy₁]
     have hi_sub : range (c i).f ⊆ frontier Z :=
-      (c i).range_subset_frontier_of_mem_frontier hDclosed hy₁fr
+      (c i).range_subset_frontier_connectedComponentIn_compl_of_mem_frontier hDclosed hy₁fr
     have hfron_sub : frontier Z ⊆ range (c i).f := by
       intro q hq
       obtain ⟨j, hqj⟩ := mem_iUnion.mp (hcover hq)

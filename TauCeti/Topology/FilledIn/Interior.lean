@@ -12,9 +12,9 @@ import TauCeti.Topology.ConnectedComponents
 /-!
 # Preconnectedness of the interior of a filled hull
 
-Let `K ⊆ X` be a set in a preconnected, locally connected space, and let `L = fillIn univ K` be its
-filled hull. This file proves that the open set `interior L` is preconnected under an explicit
-local regularity interface on `K`:
+Let `K ⊆ X` be a set in a preconnected, locally connected space and let `Ω ⊆ X` be open. Write
+`L = fillIn Ω K` for the filling of `K` in `Ω`. This file proves that the open set `interior L` is
+preconnected under an explicit local regularity interface on `K`:
 
 * `IsPreconnected (interior K)` (no nonemptiness is required: empty `K` is handled separately);
 * `closure (interior K) = K` (`K` is regular closed);
@@ -22,10 +22,10 @@ local regularity interface on `K`:
   preconnected (local preconnectedness of the complement: no other complementary component
   accumulates at the frontier point).
 
-Under these hypotheses, every complementary component `C` of `K` with compact closure attaches to
-`K` along frontier points `a ∈ closure C ∩ frontier K`, which become interior points of `L`; the
-union `interior K ∪ (frontier K ∩ interior L) ∪ ⋃ C` is then preconnected. The empty case uses
-`TauCeti.fillIn_univ_empty_eq_empty_or_univ`.
+Under these hypotheses, every complementary component `C` of `K` with compact closure contained in
+`Ω` attaches to `K` along frontier points `a ∈ closure C ∩ frontier K`, which become interior points
+of `L`; the union `interior K ∪ (frontier K ∩ interior L) ∪ ⋃ C` is then preconnected. The empty
+case uses `TauCeti.fillIn_empty_eq_empty_or_univ`.
 
 A caller of `IsRegularForFillIn` must supply preconnectedness of `interior K`, regular closedness of
 `K`, and local preconnectedness of the complement at every frontier point. This file does not
@@ -35,8 +35,8 @@ construct witnesses for particular classes of sets.
 
 * `TauCeti.IsRegularForFillIn`: the explicit local regularity interface on `K`, with the derived
   lemmas `TauCeti.IsRegularForFillIn.isClosed` and `TauCeti.IsRegularForFillIn.nonempty_iff`.
-* `TauCeti.isPreconnected_interior_fillIn_univ`: the interior of the filled hull is preconnected
-  under `IsRegularForFillIn K`.
+* `TauCeti.isPreconnected_interior_fillIn`: the interior of the filling in an open set is
+  preconnected under `IsRegularForFillIn K`.
 -/
 
 public section
@@ -72,40 +72,30 @@ theorem isClosed (hK : IsRegularForFillIn K) : IsClosed K := by
 
 /-- A set satisfying `IsRegularForFillIn` is nonempty exactly when its interior is nonempty. -/
 theorem nonempty_iff (hK : IsRegularForFillIn K) : K.Nonempty ↔ (interior K).Nonempty := by
-  constructor
-  · intro h
-    by_contra h'
-    rw [Set.not_nonempty_iff_eq_empty] at h'
-    obtain ⟨x, hx⟩ := h
-    rw [← hK.closure_interior_eq, h', closure_empty] at hx
-    exact hx
-  · exact fun h => h.mono interior_subset
+  rw [← closure_nonempty_iff (s := interior K), hK.closure_interior_eq]
 
 end IsRegularForFillIn
 
 variable [LocallyConnectedSpace X] [PreconnectedSpace X]
 
 /-- A set satisfying `IsRegularForFillIn` has the local attachment property: every complementary
-component of `K` with compact closure touching `K` does so at a frontier point which is an interior
-point of the filled hull. -/
-private theorem attachment_mem_interior_fillIn_univ
-    {K : Set X} (hK : IsRegularForFillIn K) (hKne : K.Nonempty) {y : X} (hy : y ∈ Kᶜ)
-    (hcomp : IsCompact (closure (connectedComponentIn Kᶜ y))) :
+component of `K` with compact closure touching `K` in an open set `Ω` does so at a frontier point
+which is an interior point of `fillIn Ω K`. -/
+private theorem attachment_mem_interior_fillIn
+    {K Ω : Set X} (hK : IsRegularForFillIn K) (hΩ : IsOpen Ω) (hKne : K.Nonempty) {y : X}
+    (hy : y ∈ Kᶜ) (hyF : y ∈ fillIn Ω K) :
     ∃ a : X, a ∈ closure (connectedComponentIn Kᶜ y) ∩ frontier K ∧
-      a ∈ interior (fillIn univ K) := by
+      a ∈ interior (fillIn Ω K) := by
   set U := connectedComponentIn Kᶜ y
-  have hyH : y ∈ fillIn univ K := mem_fillIn_univ_iff.mpr (by simpa [U] using hcomp)
-  have hUL : U ⊆ fillIn univ K := by
-    intro z hz
-    rw [mem_fillIn_univ_iff]
-    rw [mem_fillIn_univ_iff] at hyH
-    rwa [← connectedComponentIn_eq hz]
+  have hUL : U ⊆ fillIn Ω K := connectedComponentIn_compl_subset_fillIn hK.isClosed hΩ hyF
   -- The component's closure meets `K` at a frontier point of `K`.
-  obtain ⟨a, ha_clU, ha_front⟩ :=
-    exists_mem_closure_connectedComponentIn_compl_inter_frontier hKne hy
+  obtain ⟨a, ha⟩ := nonempty_frontier_connectedComponentIn_compl hKne hy
+  have ha_clU : a ∈ closure U := frontier_subset_closure ha
+  have ha_front : a ∈ frontier K :=
+    (frontier_connectedComponentIn_compl_subset_frontier (A := K) y) ha
   -- Local preconnectedness of the complement: a neighbourhood of `a` is contained in `K ∪ U`.
   obtain ⟨V, hVopen, haV, hVpre⟩ := hK.exists_isOpen_isPreconnected_inter_compl a ha_front
-  obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp (by simpa [U] using ha_clU) V hVopen haV
+  obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp ha_clU V hVopen haV
   have hzKc : z ∈ Kᶜ := connectedComponentIn_subset Kᶜ y hzU
   have hzVKc : z ∈ V ∩ Kᶜ := ⟨hzV, hzKc⟩
   have hVcomp : V ∩ Kᶜ ⊆ U := by
@@ -118,21 +108,21 @@ private theorem attachment_mem_interior_fillIn_univ
     by_cases hwK : w ∈ K
     · exact Or.inl hwK
     · exact Or.inr (hVcomp ⟨hwV, hwK⟩)
-  have hVsubS : V ⊆ interior (fillIn univ K) := by
+  have hVsubS : V ⊆ interior (fillIn Ω K) := by
     refine interior_maximal ?_ hVopen
     intro w hwV
     rcases hVsubKL hwV with hwK | hwU
-    · exact (fillIn univ).le_closure K hwK
+    · exact (fillIn Ω).le_closure K hwK
     · exact hUL hwU
   exact ⟨a, ⟨by simpa [U] using ha_clU, ha_front⟩, hVsubS haV⟩
 
-/-- The nonempty case of preconnectedness of the interior of a filled hull. -/
-private theorem isPreconnected_interior_fillIn_univ_of_nonempty {K : Set X}
-    (hK : IsRegularForFillIn K) (hKne : K.Nonempty) :
-    IsPreconnected (interior (fillIn univ K)) := by
-  set S := interior (fillIn univ K)
+/-- The nonempty case of preconnectedness of the interior of a filled hull in an open set. -/
+private theorem isPreconnected_interior_fillIn_of_nonempty {K Ω : Set X}
+    (hK : IsRegularForFillIn K) (hΩ : IsOpen Ω) (hKne : K.Nonempty) :
+    IsPreconnected (interior (fillIn Ω K)) := by
+  set S := interior (fillIn Ω K)
   obtain ⟨x0, hx0⟩ := hK.nonempty_iff.mp hKne
-  have hKsubL : K ⊆ fillIn univ K := (fillIn univ).le_closure K
+  have hKsubL : K ⊆ fillIn Ω K := (fillIn Ω).le_closure K
   have hIntKsubS : interior K ⊆ S := interior_mono hKsubL
   refine isPreconnected_of_forall x0 fun y hyS => ?_
   by_cases hyK : y ∈ K
@@ -144,25 +134,19 @@ private theorem isPreconnected_interior_fillIn_univ_of_nonempty {K : Set X}
     · rintro z (rfl | hz)
       · exact hyS
       · exact hIntKsubS hz
-  · -- `y` lies in a complementary component `U` of `K` with compact closure, which attaches to
-    -- `K` at a frontier point `a ∈ S`.
+  · -- `y` lies in a complementary component `U` of `K` attaching to `K` at a frontier point
+    -- `a ∈ S`.
     have hyKc : y ∈ Kᶜ := hyK
     set U := connectedComponentIn Kᶜ y
     have hyU : y ∈ U := mem_connectedComponentIn hyKc
-    have hcomp : IsCompact (closure U) := by
-      have := mem_fillIn_univ_iff.mp (interior_subset hyS)
-      simpa [U] using this
+    have hyF : y ∈ fillIn Ω K := interior_subset hyS
     obtain ⟨a, ⟨ha_cl, ha_front⟩, haS⟩ :=
-      attachment_mem_interior_fillIn_univ hK hKne hyKc hcomp
+      attachment_mem_interior_fillIn hK hΩ hKne hyKc hyF
     have haK : a ∈ K := hK.isClosed.frontier_subset ha_front
     have hUpre : IsPreconnected U := isPreconnected_connectedComponentIn
-    have hyF : y ∈ fillIn univ K := interior_subset hyS
-    rw [mem_fillIn_univ_iff] at hyF
-    have hUsubS : U ⊆ S := by
-      refine interior_maximal ?_ hK.isClosed.isOpen_compl.connectedComponentIn
-      intro z hz
-      rw [mem_fillIn_univ_iff]
-      rwa [← connectedComponentIn_eq hz]
+    have hUsubS : U ⊆ S :=
+      interior_maximal (connectedComponentIn_compl_subset_fillIn hK.isClosed hΩ hyF)
+        hK.isClosed.isOpen_compl.connectedComponentIn
     have hA : IsPreconnected (insert a (interior K)) :=
       hK.isPreconnected_interior.subset_closure (subset_insert a (interior K))
         (insert_subset (by rwa [hK.closure_interior_eq]) subset_closure)
@@ -180,16 +164,16 @@ private theorem isPreconnected_interior_fillIn_univ_of_nonempty {K : Set X}
     · exact Or.inr hyU
 
 /-- **Preconnectedness of the interior of a filled hull.** Let `X` be a preconnected, locally
-connected space and let `K ⊆ X` satisfy the explicit `IsRegularForFillIn` interface. Then the
-interior of the filled hull `fillIn univ K` is preconnected. -/
-theorem isPreconnected_interior_fillIn_univ
-    {K : Set X} (hK : IsRegularForFillIn K) :
-    IsPreconnected (interior (fillIn univ K)) := by
+connected space, let `Ω` be open, and let `K ⊆ X` satisfy the explicit `IsRegularForFillIn`
+interface. Then the interior of `fillIn Ω K` is preconnected. -/
+theorem isPreconnected_interior_fillIn
+    {K Ω : Set X} (hK : IsRegularForFillIn K) (hΩ : IsOpen Ω) :
+    IsPreconnected (interior (fillIn Ω K)) := by
   by_cases hKne : K.Nonempty
-  · exact isPreconnected_interior_fillIn_univ_of_nonempty hK hKne
+  · exact isPreconnected_interior_fillIn_of_nonempty hK hΩ hKne
   · have hKempty : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hKne
     subst K
-    rcases fillIn_univ_empty_eq_empty_or_univ (X := X) with hS | hS
+    rcases fillIn_empty_eq_empty_or_univ hΩ with hS | hS
     · rw [hS]
       simpa using isPreconnected_empty
     · rw [hS]
