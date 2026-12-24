@@ -697,6 +697,13 @@ theorem mem_levelParabolicSet_twoBlockPartition {k : Fin (m - 1)} :
     val_strandSucc]
   omega
 
+/-- The two-block partition and the indicator of its second block have the same level indices. -/
+theorem levelParabolicSet_twoBlockPartition :
+    levelParabolicSet (twoBlockPartition m p) = levelParabolicSet fun x => p ≤ (x : ℕ) := by
+  ext i
+  rw [mem_levelParabolicSet, twoBlockPartition_eq_twoBlockPartition_iff, mem_levelParabolicSet]
+  simp only [eq_iff_iff, ← not_lt, not_iff_not]
+
 /-- **The pairs of letters in different blocks.** Exactly `p * (m - p)` pairs `(x, y)` of letters
 of `Fin m` have `x` in the first block of `TauCeti.twoBlockPartition m p` and `y` in the
 second. -/

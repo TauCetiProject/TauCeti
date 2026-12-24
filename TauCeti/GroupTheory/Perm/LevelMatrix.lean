@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 public import TauCeti.Data.Fin.Tuple.Standardize
+public import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.Order.Extension.Linear
@@ -90,6 +92,17 @@ theorem levelMatrix_inv (f : X → ι) (g : X → κ) (w : Equiv.Perm X) :
   rw [Matrix.transpose_apply, levelMatrix_apply, levelMatrix_apply]
   exact card_equiv w⁻¹ fun y => by simp [and_comm]
 
+/-- Permuting within the source and target fibers preserves the level matrix. -/
+theorem levelMatrix_mul_mul_of_mem_fiberSubgroup (f : X → ι) (g : X → κ)
+    (w : Equiv.Perm X) {p q : Equiv.Perm X} (hp : p ∈ fiberSubgroup g)
+    (hq : q ∈ fiberSubgroup f) :
+    levelMatrix f g (p * w * q) = levelMatrix f g w := by
+  ext i j
+  rw [levelMatrix_apply, levelMatrix_apply]
+  refine card_equiv q fun x => ?_
+  simp only [mem_filter, mem_univ, true_and, Equiv.Perm.mul_apply,
+    mem_fiberSubgroup.mp hp, mem_fiberSubgroup.mp hq]
+
 /-- **The row sums of the matrix of a permutation** are the sizes of the level sets of `f`. -/
 @[simp]
 theorem sum_levelMatrix_right [Fintype κ] (f : X → ι) (g : X → κ) (w : Equiv.Perm X) (i : ι) :
@@ -114,11 +127,9 @@ theorem levelMatrix_permCongr {Y : Type*} [Fintype Y] (e : Y ≃ X) (f : X → �
 
 end Matrix
 
-section Equiv
+section Unique
 
 variable {X ι κ : Type*} [LinearOrder X]
-
-section Unique
 
 variable [Fintype X] [PartialOrder ι] [DecidableEq ι] [PartialOrder κ] [DecidableEq κ]
   {f : X → ι} {g : X → κ}
@@ -152,6 +163,47 @@ theorem eq_of_levelMatrix_eq (hf : Monotone f) (hg : Monotone g) {w w' : Equiv.P
     congrArg (fun q => (ofLex q).2) (congrFun hlex x)
 
 end Unique
+
+/-- The level matrix classifies double cosets of the parabolics of two monotone labellings. -/
+theorem mem_doubleCoset_parabolic_iff_levelMatrix_eq {n : ℕ}
+    {ι κ : Type*} [PartialOrder ι] [DecidableEq ι] [PartialOrder κ] [DecidableEq κ]
+    {f : Fin n → ι} {g : Fin n → κ} (hf : Monotone f) (hg : Monotone g)
+    {u v : Equiv.Perm (Fin n)} :
+    u ∈ DoubleCoset.doubleCoset v ((permCoxeterSystem n).parabolic (levelParabolicSet g))
+      ((permCoxeterSystem n).parabolic (levelParabolicSet f)) ↔
+    levelMatrix f g u = levelMatrix f g v := by
+  let J := levelParabolicSet g
+  let K := levelParabolicSet f
+  have hJ : (permCoxeterSystem n).parabolic J = fiberSubgroup g :=
+    parabolic_levelParabolicSet_eq_fiberSubgroup hg
+  have hK : (permCoxeterSystem n).parabolic K = fiberSubgroup f :=
+    parabolic_levelParabolicSet_eq_fiberSubgroup hf
+  have invariant (w : Equiv.Perm (Fin n)) {p q : Equiv.Perm (Fin n)}
+      (hp : p ∈ (permCoxeterSystem n).parabolic J)
+      (hq : q ∈ (permCoxeterSystem n).parabolic K) :
+      levelMatrix f g (p * w * q) = levelMatrix f g w :=
+    levelMatrix_mul_mul_of_mem_fiberSubgroup f g w (hJ ▸ hp) (hK ▸ hq)
+  rw [DoubleCoset.mem_doubleCoset]
+  constructor
+  · rintro ⟨p, hp, q, hq, rfl⟩
+    exact invariant v hp hq
+  · intro h
+    obtain ⟨p, d, q, hp, hq, hd', hd, rfl, -⟩ :=
+      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K u
+    obtain ⟨p', d', q', hp', hq', hd₁', hd₁, rfl, -⟩ :=
+      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K v
+    rw [invariant d hp hq, invariant d' hp' hq'] at h
+    obtain rfl := eq_of_levelMatrix_eq hf hg
+      ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd)
+      ((isMinimalCosetRep_levelParabolicSet_iff hg).mp hd')
+      ((isMinimalCosetRep_levelParabolicSet_iff hf).mp hd₁)
+      ((isMinimalCosetRep_levelParabolicSet_iff hg).mp hd₁') h
+    refine ⟨p * p'⁻¹, mul_mem hp (inv_mem hp'), q'⁻¹ * q, mul_mem (inv_mem hq') hq, ?_⟩
+    group
+
+section Equiv
+
+variable {X ι κ : Type*} [LinearOrder X]
 
 /-- Every matrix of natural numbers whose row sums are the sizes of the level sets of a monotone `f`
 and whose column sums are the sizes of the level sets of a monotone `g` is the matrix of a

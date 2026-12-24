@@ -131,9 +131,9 @@ theorem natCard_isMinimalCosetRep_inv_typeA {p : ℕ} (hp : p ≤ n + 1) :
   have hcount := Nat.card_congr ((permCoxeterSystem (n + 1)).minimalCosetRepProdParabolicEquiv
     (levelParabolicSet (twoBlockPartition (n + 1) p)))
   have h₀ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 0} = p :=
-    (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_zero hp)
+    by simpa only [Nat.min_eq_right hp] using card_twoBlockPartition_zero (n + 1) p
   have h₁ : #{a : Fin (n + 1) | twoBlockPartition (n + 1) p a = 1} = n + 1 - p :=
-    (Fintype.card_subtype _).symm.trans (card_twoBlockPartition_one hp)
+    by simpa only [Nat.min_eq_right hp] using card_twoBlockPartition_one (n + 1) p
   rw [Nat.card_prod, parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_twoBlockPartition p),
     natCard_fiberSubgroup, Fin.prod_univ_two, h₀, h₁, Nat.card_perm,
     Nat.card_eq_fintype_card (α := Fin (n + 1)), Fintype.card_fin,

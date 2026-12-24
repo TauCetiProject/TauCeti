@@ -469,8 +469,8 @@ theorem LiftsTo.mul (hF : LiftsTo Z F F') (hG : LiftsTo Z G G') :
     have hd := DescendsTo.indClassFun_parabolic (twoBlockPartition m r)
       (fun a ↦ apply_conj_of_mem_span_character (hΦ r a))
       (by first | exact hΦk r | exact hΦk' r) σ hσ s γ hs hγ
-    simpa [Fin.prod_univ_two, card_twoBlockPartition_zero hrm,
-      card_twoBlockPartition_one hrm] using hd
+    simpa [Fin.prod_univ_two, Fintype.card_subtype, card_twoBlockPartition_zero,
+      card_twoBlockPartition_one, Nat.min_eq_right hrm] using hd
 
 variable [Finite k]
 

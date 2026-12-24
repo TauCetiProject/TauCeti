@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Group.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # Basic results about finite ordinal types
@@ -840,17 +841,18 @@ theorem twoBlockPartition_apply (m r : ℕ) (i : Fin m) :
     twoBlockPartition m r i = if i.val < r then 0 else 1 := by
   rfl
 
-/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
-theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
-    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
-  simp [twoBlockPartition_apply, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+open scoped Finset
 
-/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
-theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
-    Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
-  have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
-    fun i ↦ by simp only [twoBlockPartition_apply]; split_ifs <;> simp
-  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
+/-- The first block of `twoBlockPartition m r` has cardinality `min m r`. -/
+theorem card_twoBlockPartition_zero (m r : ℕ) :
+    #{i : Fin m | twoBlockPartition m r i = 0} = min m r := by
+  simpa [twoBlockPartition_apply] using (Fin.card_filter_val_lt (n := m) (m := r))
+
+/-- The second block of `twoBlockPartition m r` contains the remaining indices. -/
+theorem card_twoBlockPartition_one (m r : ℕ) :
+    #{i : Fin m | twoBlockPartition m r i = 1} = m - min m r := by
+  simpa [twoBlockPartition_apply] using
+    (Fin.card_filter_le_val m r).trans (Nat.sub_eq_sub_min m r)
 
 end TauCeti
 

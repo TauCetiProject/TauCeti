@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
 public import TauCeti.GroupTheory.Perm.LevelMatrix
-public import TauCeti.GroupTheory.Perm.Parabolic
-import TauCeti.Data.Fintype.Fin
 
 /-!
 # Strand counts for two parabolic blocks
@@ -76,6 +73,17 @@ private theorem strandCount_le_mul_swap {w : Perm (Fin n)} {i j : Fin n}
       exact (Fin.lt_def.mp hw).trans hx.2
     simpa only [Equiv.swap_apply_of_ne_of_ne hxi hxj] using hx.2
 
+private theorem apply_lt_apply_of_length_lt_mul_swap {u : Perm (Fin n)} {a b : Fin n}
+    (hab : a < b)
+    (hlen : (permCoxeterSystem n).length u < (permCoxeterSystem n).length (u * Equiv.swap a b)) :
+    u a < u b := by
+  refine (notMem_inversions_iff u.injective (mem_univ a) (mem_univ b) hab).mp fun hinv => ?_
+  have hshort := card_inversions_comp_swap_lt hinv
+  rw [permCoxeterSystem_length_eq_card_inversion, permCoxeterSystem_length_eq_card_inversion,
+    coe_mul] at hlen
+  simp only [Finset.inversions_univ] at hshort
+  exact hshort.not_gt hlen
+
 /-- The strand count is weakly increasing along a Bruhat edge. -/
 private theorem strandCount_le_of_bruhatStep {u v : Perm (Fin n)}
     (h : (permCoxeterSystem n).BruhatStep u v) (source target : ℕ) :
@@ -86,22 +94,12 @@ private theorem strandCount_le_of_bruhatStep {u v : Perm (Fin n)}
   let i := u⁻¹ (w (BraidGroup.strand r))
   let j := u⁻¹ (w (BraidGroup.strandSucc r))
   have hne : i ≠ j := (u⁻¹).injective.ne (w.injective.ne (BraidGroup.strand_ne_strandSucc r))
-  have hcount (a b : Fin n) (hab : a < b)
-      (hlen : (permCoxeterSystem n).length u < (permCoxeterSystem n).length (u * Equiv.swap a b)) :
-      u.strandCount source target ≤ (u * Equiv.swap a b).strandCount source target := by
-    refine strandCount_le_mul_swap hab (lt_of_not_ge fun hrev ↦ ?_) source target
-    have hlt : u b < u a := lt_of_le_of_ne hrev (u.injective.ne hab.ne.symm)
-    have hinv : (a, b) ∈ (univ : Finset (Fin n)).inversions u :=
-      mem_inversions.mpr ⟨mem_univ _, mem_univ _, hab, hlt⟩
-    have hshort := card_inversions_comp_swap_lt hinv
-    rw [permCoxeterSystem_length_eq_card_inversion, permCoxeterSystem_length_eq_card_inversion,
-      coe_mul] at hlen
-    simp only [Finset.inversions_univ] at hshort
-    exact hshort.not_gt hlen
   rcases hne.lt_or_gt with hij | hji
-  · exact hcount i j hij hlength
+  · exact strandCount_le_mul_swap hij (apply_lt_apply_of_length_lt_mul_swap hij hlength)
+      source target
   · rw [Equiv.swap_comm i j] at hlength ⊢
-    exact hcount j i hji hlength
+    exact strandCount_le_mul_swap hji (apply_lt_apply_of_length_lt_mul_swap hji hlength)
+      source target
 
 /-- Moving upwards in Bruhat order can only increase a final-to-initial strand count. -/
 theorem strandCount_le_of_bruhatLE {u v : Perm (Fin n)}
@@ -114,25 +112,26 @@ theorem strandCount_le_of_bruhatLE {u v : Perm (Fin n)}
 
 /-! ## Invariance under permutations within the source and target blocks -/
 
-private theorem monotone_blockCut (cut : ℕ) :
-    Monotone (fun x : Fin n => cut ≤ (x : ℕ)) :=
-  fun _ _ h hx => hx.trans (Fin.le_iff_val_le_val.mp h)
+/-- The final-to-initial strand count is the `(1, 0)` entry of the two-block level matrix. -/
+theorem levelMatrix_twoBlockPartition_apply_one_zero (w : Perm (Fin n))
+    (source target : ℕ) :
+    levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w 1 0 =
+      w.strandCount source target := by
+  rw [levelMatrix_apply, strandCount_def]
+  simp [twoBlockPartition_apply]
 
 /-- Permuting inside the source and target blocks preserves the final-to-initial strand count. -/
-theorem strandCount_mul_of_mem_parabolic (w : Perm (Fin n)) {source target : ℕ}
+theorem strandCount_mul_mul_of_mem_parabolic (w : Perm (Fin n)) {source target : ℕ}
     {p q : Perm (Fin n)}
     (hp : p ∈ (permCoxeterSystem n).parabolic (levelParabolicSet fun x => target ≤ (x : ℕ)))
     (hq : q ∈ (permCoxeterSystem n).parabolic (levelParabolicSet fun x => source ≤ (x : ℕ))) :
     (p * w * q).strandCount source target = w.strandCount source target := by
-  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_blockCut target)] at hp
-  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_blockCut source)] at hq
-  simp only [strandCount_def]
-  refine card_equiv q fun x => ?_
-  have hp' := not_congr (Iff.of_eq (mem_fiberSubgroup.mp hp (w (q x))))
-  simp only [not_le] at hp'
-  have hq' : (source ≤ (q x : ℕ)) = (source ≤ (x : ℕ)) := mem_fiberSubgroup.mp hq x
-  simp only [mem_filter, mem_univ, true_and]
-  rw [mul_apply, mul_apply, hp', hq']
+  rw [← levelParabolicSet_twoBlockPartition] at hp hq
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_twoBlockPartition target)] at hp
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_twoBlockPartition source)] at hq
+  simpa only [levelMatrix_twoBlockPartition_apply_one_zero] using
+    congrArg (fun M : Matrix (Fin 2) (Fin 2) ℕ => M 1 0)
+      (levelMatrix_mul_mul_of_mem_fiberSubgroup _ _ w hp hq)
 
 /-- Deleting letters of a reduced expression for a permutation in a two-block double coset
 can only leave the strand count unchanged or decrease it. The bound uses any representative
@@ -146,65 +145,42 @@ theorem strandCount_wordProd_le_of_sublist {source target : ℕ} {w p q : Perm (
       w.strandCount source target := by
   have h := strandCount_le_of_bruhatLE
     ((permCoxeterSystem n).bruhatLE_wordProd_of_sublist hω hsub) source target
-  rwa [hprod, strandCount_mul_of_mem_parabolic w hp hq] at h
+  rwa [hprod, strandCount_mul_mul_of_mem_parabolic w hp hq] at h
 
 /-! ## Classification of the two-block double cosets -/
 
-private theorem levelParabolicSet_twoBlockPartition (cut : ℕ) :
-    levelParabolicSet (twoBlockPartition n cut) = levelParabolicSet fun x => cut ≤ (x : ℕ) := by
-  ext i
-  rw [mem_levelParabolicSet, twoBlockPartition_eq_twoBlockPartition_iff, mem_levelParabolicSet]
-  simp only [eq_iff_iff, ← not_lt, not_iff_not]
-
-private theorem levelMatrix_twoBlockPartition_apply_one_zero (w : Perm (Fin n))
-    (source target : ℕ) :
-    levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) w 1 0 =
-      w.strandCount source target := by
-  rw [levelMatrix_apply, strandCount_def]
-  simp [twoBlockPartition_apply]
-
-private theorem eq_of_strandCount_eq_of_minimal {source target : ℕ} {u v : Perm (Fin n)}
-    (hu : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet fun x => source ≤ (x : ℕ)) u)
-    (hu' : (permCoxeterSystem n).IsMinimalCosetRep
-      (levelParabolicSet fun x => target ≤ (x : ℕ)) u⁻¹)
-    (hv : (permCoxeterSystem n).IsMinimalCosetRep (levelParabolicSet fun x => source ≤ (x : ℕ)) v)
-    (hv' : (permCoxeterSystem n).IsMinimalCosetRep
-      (levelParabolicSet fun x => target ≤ (x : ℕ)) v⁻¹)
-    (h : u.strandCount source target = v.strandCount source target) : u = v := by
-  have increasing (cut : ℕ) (w : Perm (Fin n))
-      (hw : (permCoxeterSystem n).IsMinimalCosetRep
-        (levelParabolicSet fun x => cut ≤ (x : ℕ)) w)
-      {a b : Fin n} (hab : a < b)
-      (he : twoBlockPartition n cut a = twoBlockPartition n cut b) : w a < w b :=
-    (isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition cut)).mp
-      ((levelParabolicSet_twoBlockPartition cut).symm ▸ hw) hab he
-  refine eq_of_levelMatrix_eq (monotone_twoBlockPartition source)
-    (monotone_twoBlockPartition target)
-    (fun _ _ => increasing source u hu) (fun _ _ => increasing target u⁻¹ hu')
-    (fun _ _ => increasing source v hv) (fun _ _ => increasing target v⁻¹ hv') ?_
-  let U := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) u
-  let V := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) v
-  have h10 : U 1 0 = V 1 0 := by
-    simpa only [U, V, levelMatrix_twoBlockPartition_apply_one_zero] using h
-  have hrow (i : Fin 2) : U i 0 + U i 1 = V i 0 + V i 1 := by
-    simpa only [Fin.sum_univ_two, U, V] using
-      (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) u i).trans
-        (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) v i).symm
-  have hcol (j : Fin 2) : U 0 j + U 1 j = V 0 j + V 1 j := by
-    simpa only [Fin.sum_univ_two, U, V] using
-      (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) u j).trans
-        (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) v j).symm
-  have h00 : U 0 0 = V 0 0 := by
-    have := hcol 0
-    omega
-  have h11 : U 1 1 = V 1 1 := by
-    have := hrow 1
-    omega
-  have h01 : U 0 1 = V 0 1 := by
-    have := hrow 0
-    omega
-  refine Matrix.ext fun i j => ?_
-  fin_cases i <;> fin_cases j <;> first | exact h00 | exact h01 | exact h10 | exact h11
+private theorem levelMatrix_twoBlockPartition_eq_iff {source target : ℕ} {u v : Perm (Fin n)} :
+    levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) u =
+      levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) v ↔
+    u.strandCount source target = v.strandCount source target := by
+  constructor
+  · intro h
+    simpa only [levelMatrix_twoBlockPartition_apply_one_zero] using
+      congrArg (fun M : Matrix (Fin 2) (Fin 2) ℕ => M 1 0) h
+  · intro h
+    let U := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) u
+    let V := levelMatrix (twoBlockPartition n source) (twoBlockPartition n target) v
+    have h10 : U 1 0 = V 1 0 := by
+      simpa only [U, V, levelMatrix_twoBlockPartition_apply_one_zero] using h
+    have hrow (i : Fin 2) : U i 0 + U i 1 = V i 0 + V i 1 := by
+      simpa only [Fin.sum_univ_two, U, V] using
+        (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) u i).trans
+          (sum_levelMatrix_right (twoBlockPartition n source) (twoBlockPartition n target) v i).symm
+    have hcol (j : Fin 2) : U 0 j + U 1 j = V 0 j + V 1 j := by
+      simpa only [Fin.sum_univ_two, U, V] using
+        (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) u j).trans
+          (sum_levelMatrix_left (twoBlockPartition n source) (twoBlockPartition n target) v j).symm
+    have h00 : U 0 0 = V 0 0 := by
+      have := hcol 0
+      omega
+    have h11 : U 1 1 = V 1 1 := by
+      have := hrow 1
+      omega
+    have h01 : U 0 1 = V 0 1 := by
+      have := hrow 0
+      omega
+    refine Matrix.ext fun i j => ?_
+    fin_cases i <;> fin_cases j <;> first | exact h00 | exact h01 | exact h10 | exact h11
 
 /-- The final-to-initial strand count classifies double cosets of two-block parabolics. -/
 theorem mem_doubleCoset_parabolic_iff_strandCount_eq {u v : Perm (Fin n)} (source target : ℕ) :
@@ -212,30 +188,9 @@ theorem mem_doubleCoset_parabolic_iff_strandCount_eq {u v : Perm (Fin n)} (sourc
       ((permCoxeterSystem n).parabolic (levelParabolicSet fun x => target ≤ (x : ℕ)))
       ((permCoxeterSystem n).parabolic (levelParabolicSet fun x => source ≤ (x : ℕ))) ↔
     u.strandCount source target = v.strandCount source target := by
-  rw [DoubleCoset.mem_doubleCoset]
-  constructor
-  · rintro ⟨p, hp, q, hq, rfl⟩
-    exact strandCount_mul_of_mem_parabolic v hp hq
-  · intro h
-    let J := levelParabolicSet fun x : Fin n => target ≤ (x : ℕ)
-    let K := levelParabolicSet fun x : Fin n => source ≤ (x : ℕ)
-    obtain ⟨p, d, q, hp, hq, hd', hd, rfl, -⟩ :=
-      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K u
-    obtain ⟨p', d', q', hp', hq', hd'', hd₂, rfl, -⟩ :=
-      (permCoxeterSystem n).exists_length_additive_parabolic_double_factorization J K v
-    rw [strandCount_mul_of_mem_parabolic d hp hq, strandCount_mul_of_mem_parabolic d' hp' hq'] at h
-    obtain rfl := eq_of_strandCount_eq_of_minimal hd hd' hd₂ hd'' h
-    refine ⟨p * p'⁻¹, mul_mem hp (inv_mem hp'), q'⁻¹ * q, mul_mem (inv_mem hq') hq, ?_⟩
-    group
-
-private theorem card_twoBlockPartition_zero (cut : ℕ) :
-    #{x : Fin n | twoBlockPartition n cut x = 0} = min n cut := by
-  simpa [twoBlockPartition_apply] using (Fin.card_filter_val_lt (n := n) (m := cut))
-
-private theorem card_twoBlockPartition_one (cut : ℕ) :
-    #{x : Fin n | twoBlockPartition n cut x = 1} = n - min n cut := by
-  simpa [twoBlockPartition_apply] using
-    (Fin.card_filter_le_val n cut).trans (Nat.sub_eq_sub_min n cut)
+  rw [← levelParabolicSet_twoBlockPartition, ← levelParabolicSet_twoBlockPartition,
+    mem_doubleCoset_parabolic_iff_levelMatrix_eq (monotone_twoBlockPartition source)
+      (monotone_twoBlockPartition target), levelMatrix_twoBlockPartition_eq_iff]
 
 /-- The count lies between the excess of target initial positions over source initial
 positions and the smaller of the source final and target initial block sizes. -/
@@ -298,6 +253,11 @@ theorem existsUnique_isMinimalCosetRep_strandCount (source target c : ℕ)
   rw [levelParabolicSet_twoBlockPartition] at h₁ h₂
   refine ⟨w, ⟨h₁, h₂, hs⟩, ?_⟩
   rintro v ⟨hv, hv', hvcount⟩
-  exact eq_of_strandCount_eq_of_minimal hv hv' h₁ h₂ (hvcount.trans hs.symm)
+  rw [← levelParabolicSet_twoBlockPartition] at hv hv'
+  exact eq_of_levelMatrix_eq (monotone_twoBlockPartition source)
+    (monotone_twoBlockPartition target)
+    ((isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition source)).mp hv)
+    ((isMinimalCosetRep_levelParabolicSet_iff (monotone_twoBlockPartition target)).mp hv') hw hw'
+    (levelMatrix_twoBlockPartition_eq_iff.mpr (hvcount.trans hs.symm))
 
 end Equiv.Perm
