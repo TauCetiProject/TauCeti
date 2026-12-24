@@ -160,7 +160,7 @@ lemma semistableSlice_shift_one_iff (ψ : ℝ) (X : C) :
 /-- The shift axiom of a slicing as an equality of properties: the objects `X` such that `X⟦a⟧` lies
 in the slice of phase `ψ` are those of the slice of phase `ψ - a`. -/
 @[simp]
-lemma semistableSlice_shift (ψ : ℝ) (a : ℤ) :
+lemma shift_semistableSlice (ψ : ℝ) (a : ℤ) :
     (t.semistableSlice P φ ψ).shift a = t.semistableSlice P φ (ψ - a) := by
   ext X
   rw [prop_shift_iff, ← t.semistableSlice_shift_iff P φ (ψ - a) a, sub_add_cancel]
