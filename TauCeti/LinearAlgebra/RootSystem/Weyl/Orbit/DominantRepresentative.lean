@@ -10,7 +10,10 @@ public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.ConvexHull
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -43,6 +46,9 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
+* `RootPairing.isGreatest_toLinearMap_image_orbit`: for a dominant weight `x`, the value
+  `⟨x, y'⟩` at the dominant representative `y'` of a coweight `y` is the largest value of `y` on the
+  Weyl orbit of `x`.
 * `RootPairing.dominantRepresentative_baseChange_tmul`: for a root datum over `ℤ`, taking the
   dominant representative commutes with extension of scalars to `ℚ`.
 
@@ -185,6 +191,35 @@ theorem dominantRepresentative_neg [CharZero R] (x : M) :
     P.dominantRepresentative b (-x) = oppositionAut P b • P.dominantRepresentative b x := by
   rw [← dominantRepresentative_smul_of_mem_basedAut P b (oppositionAut_mem_basedAut P b),
     oppositionAut_smul, ← smul_neg, dominantRepresentative_weylGroup_smul]
+
+section Pairing
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] [Finite ι] (P : RootPairing ι R M N)
+  [P.IsCrystallographic] [P.flip.IsReduced] (b : P.Base)
+
+/-- **The pairing with a dominant representative is a maximum over the Weyl orbit**: for a dominant
+weight `x` and any coweight `y` with dominant representative `y'`, the largest value of `⟨-, y⟩` on
+the Weyl orbit of `x` is `⟨x, y'⟩`. -/
+theorem isGreatest_toLinearMap_image_orbit {x : M} (hx : x ∈ dominantChamber P b) (y : N) :
+    IsGreatest ((P.toLinearMap · y) '' orbit P.weylGroup x)
+      (P.toLinearMap x (P.flip.dominantRepresentative b.flip y)) := by
+  have := b.isReduced
+  obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip y
+  obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
+  -- `y' = w y`, and the pairing is invariant.
+  have key (z : M) : P.toLinearMap (w • z) (P.flip.dominantRepresentative b.flip y) =
+      P.toLinearMap z y :=
+    hu ▸ P.toLinearMap_smul_weylGroupFlipEquiv_smul w z y
+  refine ⟨⟨w⁻¹ • x, mem_orbit _ _, (key _).symm.trans (by rw [smul_inv_smul])⟩, ?_⟩
+  rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+  refine (key _).ge.trans ?_
+  rw [← mul_smul]
+  exact P.toLinearMap_le_of_mem_orbit_weylGroup b hx
+    (P.flip.dominantRepresentative_mem_dominantChamber b.flip y) (P.flip.rootConeLE_refl b.flip _)
+    (mem_orbit x _)
+
+end Pairing
 
 section BaseChange
 

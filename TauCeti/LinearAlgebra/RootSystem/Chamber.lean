@@ -245,6 +245,12 @@ def openDominantChamber : Set M := {x | ∀ i ∈ b.support, 0 < P.coroot' i x}
 lemma mem_dominantChamber (x : M) :
     x ∈ dominantChamber P b ↔ ∀ i ∈ b.support, 0 ≤ P.coroot' i x := Iff.rfl
 
+/-- A coweight is dominant if and only if it is nonnegative on the simple roots. -/
+lemma mem_dominantChamber_flip_iff (y : N) :
+    y ∈ dominantChamber P.flip b.flip ↔ ∀ i ∈ b.support, 0 ≤ P.root' i y := by
+  simp only [mem_dominantChamber, Base.flip_support, coroot', root', flip_toLinearMap,
+    LinearMap.flip_flip, flip_coroot]
+
 /-- Membership in the closed dominant chamber, with the simple roots indexed through an
 equivalence `e : κ ≃ b.support`, such as a fixed numbering of the nodes of the Dynkin diagram. -/
 lemma mem_dominantChamber_iff_forall_equiv {κ : Type*} (e : κ ≃ b.support) (x : M) :
