@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CanonicalSubmonoid.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Antipode
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.BaseChange
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.CosetBasis
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Regular
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Jacobson
 import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Algebra.Ring.Compact
@@ -47,10 +49,25 @@ lemma over `R[[K]]` (`Submodule.eq_top_of_dense_sup_smul_of_le_jacobson`): the r
 contains `a - 1` for `a ∈ K` and the kernel of `φ`, so the kernel of `ψ_J` lies in the closure of
 the radical times `R[[G]]`.
 
+The right canonical submonoid `TauCeti.completedGroupAlgebra.rightCanonicalSubmonoid R φ` consists
+of the `f` for which the cyclic right module `R[[Γ]] ⧸ f R[[Γ]]` is finitely generated over
+`R[[K]]`. The antipode `R[[Γ]] ≃ R[[Γ]]ᵐᵒᵖ` induced by inversion exchanges it with the canonical
+submonoid (`mem_rightCanonicalSubmonoid_iff_unop_antipode_mem`), so the criteria above have
+right-handed forms: `f` is right canonical relative to `H` exactly when
+`R[[G ⧸ J]] ⧸ φ_J(f) R[[G ⧸ J]]` is finitely generated over `R`, exactly when
+`k[[G ⧸ J]] ⧸ ψ_J(f) k[[G ⧸ J]]` is finite. When `G ⧸ H ≅ ℤ_p`, left and right regularity agree
+in `k[[G ⧸ J]]`, so the right canonical submonoid is the canonical submonoid
+(`rightCanonicalSubmonoid_eq_canonicalSubmonoid`) and `f` is canonical exactly when left
+multiplication by `ψ_J(f)` on `k[[G ⧸ J]]` is injective
+(`mem_canonicalSubmonoid_iff_isLeftRegular`). This is Lemma 2.2 of
+Coates–Fukaya–Kato–Sujatha–Venjakob.
+
 ## Main definitions
 
 * `TauCeti.completedGroupAlgebra.canonicalSubmonoid R φ hφ`: the canonical submonoid of `R[[Γ]]`
   relative to `R[[K]]`.
+* `TauCeti.completedGroupAlgebra.rightCanonicalSubmonoid R φ hφ`: the right canonical submonoid,
+  defined with cyclic right modules.
 
 ## Main results
 
@@ -69,11 +86,20 @@ the radical times `R[[G]]`.
   `TauCeti.completedGroupAlgebra.mem_canonicalSubmonoid_iff_finite_quotient`,
   `TauCeti.completedGroupAlgebra.mem_canonicalSubmonoid_iff_isRightRegular`: the criteria of
   CFKSV's Lemma 2.1 for membership in the canonical submonoid relative to `H`.
+* `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid_iff_unop_antipode_mem`: the antipode
+  exchanges the right and left canonical submonoids.
+* `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid_iff_module_finite_quotient`,
+  `TauCeti.completedGroupAlgebra.mem_rightCanonicalSubmonoid_iff_finite_quotient`: the
+  right-handed finiteness criteria.
+* `TauCeti.completedGroupAlgebra.rightCanonicalSubmonoid_eq_canonicalSubmonoid`,
+  `TauCeti.completedGroupAlgebra.mem_canonicalSubmonoid_iff_isLeftRegular`: CFKSV's Lemma 2.2,
+  the canonical submonoid is the same when defined with right modules, and the left-regularity
+  criterion.
 
 ## References
 
 * J. Coates, T. Fukaya, K. Kato, R. Sujatha, O. Venjakob, *The `GL₂` main conjecture for elliptic
-  curves without complex multiplication*, Publ. Math. IHÉS 101 (2005), §2, Lemma 2.1.
+  curves without complex multiplication*, Publ. Math. IHÉS 101 (2005), §2, Lemmas 2.1–2.2.
 -/
 
 public section
@@ -155,6 +181,83 @@ theorem canonicalSubmonoid_subtype_eq_top_of_isOpen [SeparatelyContinuousMul Γ]
   let _ := (map R H.subtype continuous_subtypeVal).toRingHom.toModule
   have := isScalarTower_map R H.subtype continuous_subtypeVal
   TauCeti.canonicalSubmonoid_eq_top_iff.mpr (finite_of_isOpen R hH)
+
+section Right
+
+/-! ### The right canonical submonoid
+
+Through `(map R φ hφ).op`, the opposite ring `R[[Γ]]ᵐᵒᵖ` is a left module over `R[[K]]ᵐᵒᵖ`, that is
+`R[[Γ]]` is a right module over `R[[K]]`. The right canonical submonoid consists of the `f` for
+which the cyclic right module `R[[Γ]] ⧸ f R[[Γ]]` is finitely generated over `R[[K]]`; in terms of
+opposite rings, `op f` is canonical in `R[[Γ]]ᵐᵒᵖ` relative to `R[[K]]ᵐᵒᵖ`. The antipode
+exchanges it with the canonical submonoid. -/
+
+/-- Left multiplication on `R[[Γ]]ᵐᵒᵖ` is compatible with the action of `R[[K]]ᵐᵒᵖ` through
+`(map R φ hφ).op`: this is the compatibility of the right actions on `R[[Γ]]`. -/
+theorem isScalarTower_map_op (φ : K →* Γ) (hφ : Continuous φ) :
+    letI := (map R φ hφ).toRingHom.op.toModule
+    IsScalarTower (completedGroupAlgebra R K)ᵐᵒᵖ (completedGroupAlgebra R Γ)ᵐᵒᵖ
+      (completedGroupAlgebra R Γ)ᵐᵒᵖ :=
+  letI := (map R φ hφ).toRingHom.op.toModule
+  ⟨fun _ _ _ ↦ by simp only [RingHom.toModule_smul, smul_eq_mul, mul_assoc]⟩
+
+/-- The **right canonical submonoid** of `R[[Γ]]` relative to a continuous homomorphism
+`φ : K →* Γ`: the `f` such that the cyclic right module `R[[Γ]] ⧸ f R[[Γ]]` is finitely generated
+as a right `R[[K]]`-module, `R[[K]]` acting through `map R φ`. In terms of opposite rings, `op f`
+lies in the canonical submonoid of `R[[Γ]]ᵐᵒᵖ` relative to `R[[K]]ᵐᵒᵖ`
+(`mem_rightCanonicalSubmonoid`). For the canonical Ore set of a compact `p`-adic Lie group it
+agrees with `canonicalSubmonoid` (`rightCanonicalSubmonoid_eq_canonicalSubmonoid`). -/
+noncomputable def rightCanonicalSubmonoid (φ : K →* Γ) (hφ : Continuous φ) :
+    Submonoid (completedGroupAlgebra R Γ) :=
+  letI := (map R φ hφ).toRingHom.op.toModule
+  haveI := isScalarTower_map_op R φ hφ
+  (TauCeti.canonicalSubmonoid (completedGroupAlgebra R K)ᵐᵒᵖ
+    (completedGroupAlgebra R Γ)ᵐᵒᵖ).unop
+
+variable {R}
+
+/-- An element `f` is right canonical relative to `φ` exactly when
+`R[[Γ]]ᵐᵒᵖ ⧸ R[[Γ]]ᵐᵒᵖ (op f)`, that is `R[[Γ]] ⧸ f R[[Γ]]`, is finite over `R[[K]]ᵐᵒᵖ`, acting
+through `(map R φ).op`. -/
+theorem mem_rightCanonicalSubmonoid {φ : K →* Γ} {hφ : Continuous φ}
+    {f : completedGroupAlgebra R Γ} :
+    letI := (map R φ hφ).toRingHom.op.toModule
+    haveI := isScalarTower_map_op R φ hφ
+    f ∈ rightCanonicalSubmonoid R φ hφ ↔ Module.Finite (completedGroupAlgebra R K)ᵐᵒᵖ
+      ((completedGroupAlgebra R Γ)ᵐᵒᵖ ⧸
+        Submodule.span (completedGroupAlgebra R Γ)ᵐᵒᵖ {MulOpposite.op f}) :=
+  letI := (map R φ hφ).toRingHom.op.toModule
+  haveI := isScalarTower_map_op R φ hφ
+  Submonoid.mem_unop.trans TauCeti.mem_canonicalSubmonoid
+
+/-- **The antipode exchanges the right and left canonical submonoids**: `f` is right canonical
+relative to `φ` exactly when its antipode is canonical relative to `φ`. -/
+theorem mem_rightCanonicalSubmonoid_iff_unop_antipode_mem {φ : K →* Γ} {hφ : Continuous φ}
+    {f : completedGroupAlgebra R Γ} :
+    f ∈ rightCanonicalSubmonoid R φ hφ ↔ (antipode R Γ f).unop ∈ canonicalSubmonoid R φ hφ := by
+  let := (map R φ hφ).toRingHom.toModule
+  let := (map R φ hφ).toRingHom.op.toModule
+  have := isScalarTower_map R φ hφ
+  have := isScalarTower_map_op R φ hφ
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · -- Transport along `(antipode R Γ).symm : R[[Γ]]ᵐᵒᵖ ≃ R[[Γ]]`.
+    have := RingHom.map_mem_canonicalSubmonoid
+      ((antipode R Γ).symm : (completedGroupAlgebra R Γ)ᵐᵒᵖ →+* completedGroupAlgebra R Γ)
+      (antipode R Γ).symm.surjective (antipode R K).symm (fun b x ↦ ?_) (Submonoid.mem_unop.mp hf)
+    · simp only [RingHom.coe_coe, antipode_symm_apply, MulOpposite.unop_op] at this
+      exact this
+    simp only [RingHom.toModule_smul, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, map_mul, antipode_symm_apply, MulOpposite.unop_op, antipode_map]
+  · -- Transport along `antipode R Γ : R[[Γ]] ≃ R[[Γ]]ᵐᵒᵖ`.
+    have := RingHom.map_mem_canonicalSubmonoid
+      ((antipode R Γ) : completedGroupAlgebra R Γ →+* (completedGroupAlgebra R Γ)ᵐᵒᵖ)
+      (antipode R Γ).surjective (antipode R K) (fun b x ↦ ?_) hf
+    · simp only [RingHom.coe_coe, antipode_unop_antipode] at this
+      exact Submonoid.mem_unop.mpr this
+    simp only [RingHom.toModule_smul, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe, map_mul, antipode_map]
+
+end Right
 
 section MembershipCriteria
 
@@ -469,6 +572,119 @@ theorem mem_canonicalSubmonoid_iff_isRightRegular [TotallyDisconnectedSpace G]
   have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
   rw [mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
     isRightRegular_iff_finite_quotient_span_quotient e hJH hJ]
+
+/-! ### The right-handed criteria
+
+The antipode `R[[G]] ≃ R[[G]]ᵐᵒᵖ` commutes with `ψ_J` and exchanges cyclic left and right modules,
+so the criteria above transfer to the right canonical submonoid. When `G ⧸ H ≅ ℤ_p`, left and
+right regularity agree in `k[[G ⧸ J]]`, and the right canonical submonoid is the canonical
+submonoid. -/
+
+omit [Fact p.Prime] [CharP k p] [IsTopologicalGroup G] [CompactSpace G] in
+/-- Passing to `G ⧸ J` commutes with the antipode. -/
+private theorem map_mk_unop_antipode {S : Type*} [CommRing S] (f : completedGroupAlgebra S G) :
+    map S (QuotientGroup.mk' J) QuotientGroup.continuous_mk (antipode S G f).unop =
+      (antipode S (G ⧸ J) (map S (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)).unop :=
+  -- `rw [antipode_map]` fails here: the motive mentions `QuotientGroup.continuous_mk`, whose type
+  -- matches `Continuous (QuotientGroup.mk' J)` only up to unfolding. `unop (op x)` is `x`.
+  (congrArg MulOpposite.unop
+    (antipode_map (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)).symm
+
+omit [Fact p.Prime] [TopologicalSpace R] [CharP k p] [IsTopologicalGroup G] [IsTopologicalRing R]
+  [CompactSpace R] [T2Space R] [CompactSpace G] [TotallyDisconnectedSpace R] in
+/-- Passing to `G ⧸ J` and reducing the coefficients commutes with the antipode. -/
+private theorem mapRingHom_map_unop_antipode (f : completedGroupAlgebra R G) :
+    mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk
+      (antipode R G f).unop) =
+      (antipode k (G ⧸ J) (mapRingHom (G ⧸ J) φ
+        (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f))).unop := by
+  rw [map_mk_unop_antipode, antipode_mapRingHom, MulOpposite.unop_op]
+
+/-- **Criteria for membership in the right canonical submonoid**, finiteness at level `J`. In the
+setting of `mem_canonicalSubmonoid_iff_finite_quotient`, `R[[G]] ⧸ f R[[G]]` is finitely generated
+as a right `R[[H]]`-module exactly when the cyclic right module `k[[G ⧸ J]] ⧸ ψ_J(f) k[[G ⧸ J]]` is
+finite. For `R = ℤ_p` and `k = 𝔽_p` this is the corresponding right-handed criterion of
+Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
+theorem mem_rightCanonicalSubmonoid_iff_finite_quotient (hφ : Function.Surjective φ)
+    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) (hφc : IsClosed (RingHom.ker φ : Set R))
+    {H : Subgroup G} (hH : IsClosed (H : Set G)) (hJH : J ≤ H)
+    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    f ∈ rightCanonicalSubmonoid R H.subtype continuous_subtypeVal ↔
+      Finite (completedGroupAlgebra k (G ⧸ J) ⧸
+        Submodule.span (completedGroupAlgebra k (G ⧸ J))ᵐᵒᵖ
+          {mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)}) := by
+  refine mem_rightCanonicalSubmonoid_iff_unop_antipode_mem.trans ?_
+  rw [mem_canonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
+    mapRingHom_map_unop_antipode]
+  exact ((antipode k (G ⧸ J)).quotSpanSingletonOpEquiv _).toEquiv.finite_iff.symm
+
+variable (φ) in
+/-- **Criteria for membership in the right canonical submonoid**, finiteness over `R`. In the
+setting of `mem_canonicalSubmonoid_iff_finite_quotient`, `R[[G]] ⧸ f R[[G]]` is finitely generated
+as a right `R[[H]]`-module exactly when `R[[G ⧸ J]] ⧸ φ_J(f) R[[G ⧸ J]]` is finitely generated
+over `R`. The surjection `φ` onto a field is only used in the proof. For `R = ℤ_p` this is the
+corresponding right-handed criterion of Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
+theorem mem_rightCanonicalSubmonoid_iff_module_finite_quotient (hφ : Function.Surjective φ)
+    (hφJ : RingHom.ker φ ≤ Ring.jacobson R) (hφc : IsClosed (RingHom.ker φ : Set R))
+    {H : Subgroup G} (hH : IsClosed (H : Set G)) (hJH : J ≤ H)
+    (hJ : IsOpen (J.subgroupOf H : Set H)) (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    f ∈ rightCanonicalSubmonoid R H.subtype continuous_subtypeVal ↔
+      Module.Finite R (completedGroupAlgebra R (G ⧸ J) ⧸
+        Submodule.span (completedGroupAlgebra R (G ⧸ J))ᵐᵒᵖ
+          {map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f}) := by
+  refine mem_rightCanonicalSubmonoid_iff_unop_antipode_mem.trans ?_
+  rw [mem_canonicalSubmonoid_iff_module_finite_quotient φ hφ hφJ hφc hH hJH hJ hJp,
+    map_mk_unop_antipode]
+  exact (Module.Finite.equiv_iff ((antipode R (G ⧸ J)).quotSpanSingletonOpEquiv _)).symm
+
+omit [TopologicalSpace R] [IsTopologicalRing R] [CompactSpace R] [T2Space R]
+  [TotallyDisconnectedSpace R] in
+/-- Over the field `k`, left and right regularity agree in `k[[G ⧸ J]]` when `G ⧸ H ≅ ℤ_p`. -/
+private theorem isLeftRegular_iff_isRightRegular_residue [TotallyDisconnectedSpace G]
+    {H : Subgroup G} [H.Normal] (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H)
+    (hJ : IsOpen (J.subgroupOf H : Set H)) (x : completedGroupAlgebra k (G ⧸ J)) :
+    IsLeftRegular x ↔ IsRightRegular x :=
+  have : IsAdicComplete (IsLocalRing.maximalIdeal k) k :=
+    IsLocalRing.maximalIdeal_eq_bot (R := k) ▸ IsAdicComplete.bot k
+  isLeftRegular_iff_isRightRegular_quotient (by simp) e hJH hJ x
+
+/-- **The canonical submonoid is two-sided.** Let `H` be a normal subgroup of the profinite group
+`G` with `G ⧸ H ≅ ℤ_p`, and `J ≤ H` a pro-`p` subgroup, open in `H` and normal in `G`. With
+`φ : R → k` as in `mem_canonicalSubmonoid_iff_finite_quotient_of_isProP`, `R[[G]] ⧸ f R[[G]]` is
+finitely generated as a right `R[[H]]`-module exactly when `R[[G]] ⧸ R[[G]] f` is finitely
+generated as a left `R[[H]]`-module. For `R = ℤ_p` this is the statement of
+Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2 that the canonical Ore set `S` is the same whether
+defined with left or with right modules. -/
+theorem rightCanonicalSubmonoid_eq_canonicalSubmonoid [TotallyDisconnectedSpace G]
+    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R)
+    (hφc : IsClosed (RingHom.ker φ : Set R)) {H : Subgroup G} [H.Normal]
+    (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H))
+    (hJp : IsProP p J) :
+    rightCanonicalSubmonoid R H.subtype continuous_subtypeVal =
+      canonicalSubmonoid R H.subtype continuous_subtypeVal := by
+  have : T2Space (G ⧸ H) := e.toHomeomorph.isEmbedding.t2Space
+  have hH : IsClosed (H : Set G) := QuotientGroup.t1Space_iff.mp inferInstance
+  have := φ.finite_codomain_of_surjective_of_isClosed_ker hφ hφc
+  ext f
+  rw [mem_rightCanonicalSubmonoid_iff_finite_quotient hφ hφJ hφc hH hJH hJ hJp,
+    ← isLeftRegular_iff_finite_quotient_span_op_quotient e hJH hJ,
+    isLeftRegular_iff_isRightRegular_residue e hJH hJ,
+    mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp]
+
+/-- **Criteria for membership in the canonical submonoid**, left regularity. In the setting of
+`mem_canonicalSubmonoid_iff_isRightRegular`, an element `f` of `R[[G]]` is canonical relative to
+`H` exactly when left multiplication by `ψ_J(f)` on `k[[G ⧸ J]]` is injective. For `R = ℤ_p` and
+`k = 𝔽_p` this is the last criterion of Coates–Fukaya–Kato–Sujatha–Venjakob's Lemma 2.2. -/
+theorem mem_canonicalSubmonoid_iff_isLeftRegular [TotallyDisconnectedSpace G]
+    (hφ : Function.Surjective φ) (hφJ : RingHom.ker φ ≤ Ring.jacobson R)
+    (hφc : IsClosed (RingHom.ker φ : Set R)) {H : Subgroup G} [H.Normal]
+    (e : G ⧸ H ≃ₜ* Multiplicative ℤ_[p]) (hJH : J ≤ H) (hJ : IsOpen (J.subgroupOf H : Set H))
+    (hJp : IsProP p J) (f : completedGroupAlgebra R G) :
+    f ∈ canonicalSubmonoid R H.subtype continuous_subtypeVal ↔
+      IsLeftRegular
+        (mapRingHom (G ⧸ J) φ (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f)) := by
+  rw [mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp,
+    isLeftRegular_iff_isRightRegular_residue e hJH hJ]
 
 end MembershipCriteria
 
