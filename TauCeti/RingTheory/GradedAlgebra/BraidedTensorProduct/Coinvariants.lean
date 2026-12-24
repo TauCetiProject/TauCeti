@@ -19,11 +19,14 @@ and let `ρ : H → H ⊗_χ B` be a graded algebra homomorphism, for instance t
 of a homomorphism `π : H → B` of braided bialgebras. The elements `x` with `ρ x = x ⊗ 1` form a
 subalgebra of `H`, the coinvariants.
 
-Suppose that `B` is a braided coalgebra, that `ρ` is coassociative and counital, and that a graded
-algebra homomorphism `γ : B → H` is a homomorphism of comodules, `ρ γ = (γ ⊗ id) Δ`. If `B` is
-flat over the base ring and the degrees of `B` have a height in `ℕ` for which every piece of
-height zero consists of scalars, then multiplication `x ⊗ b ↦ x * γ b` is a bijection from the
-tensor product of the coinvariants with `B` onto `H`. No antipode is assumed.
+Let the base be a commutative ring. Let `Δ : B → B ⊗_χ B` be a graded algebra homomorphism, and let
+`ε : B → R` be an algebra homomorphism that vanishes on every piece of nonzero degree and is a left
+counit of `Δ`. Suppose that `ρ` is coassociative with respect to `Δ` and that `ε` is a right counit
+of `ρ`. Let `γ : B → H` be a graded algebra homomorphism that is a homomorphism of comodules,
+`ρ γ = (γ ⊗ id) Δ`. If `B` is flat over the base ring and there is an additive height `G → ℕ` such
+that every piece of `B` of height zero consists of scalars, then multiplication `x ⊗ b ↦ x * γ b` is
+a bijection from the tensor product of the coinvariants with `B` onto `H`. No antipode is assumed,
+and `Δ` need not be coassociative.
 
 If `ρ y = y ⊗ 1 + 1 ⊗ e` with `e` homogeneous, then the braided commutator of `y` with a
 homogeneous coinvariant is again a coinvariant.
@@ -35,7 +38,7 @@ homogeneous coinvariant is again a coinvariant.
 
 ## Main results
 
-* `GradedAlgHom.coinvariantsMul_bijective`: this map is bijective.
+* `GradedAlgHom.coinvariantsMul_bijective`: this map is bijective, under the hypotheses above.
 * `GradedAlgHom.sub_smul_mem_coinvariants`: stability of the coinvariants under
   braided commutators.
 
@@ -43,8 +46,9 @@ homogeneous coinvariant is again a coinvariant.
 
 * J. W. Milnor and J. C. Moore, *On the structure of Hopf algebras*, Ann. of Math. 81 (1965), §4,
   for connected graded Hopf algebras.
-* S. D. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups over arbitrary roots of
-  unity*, arXiv:1406.0865, §6, for the sequence of quantum groups to which this applies.
+* S. D. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of
+  unity*, Commun. Contemp. Math. 18 (2016), arXiv:1406.0865, §6, for the sequence of
+  quantum groups to which this applies.
 -/
 
 public section
@@ -78,7 +82,7 @@ end Coinvariants
 
 section Commutator
 
-variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
+variable {R G H B : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
   [Ring H] [Algebra R H] [Semiring B] [Algebra R B]
   {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
   {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ)
@@ -121,10 +125,10 @@ theorem coinvariantsMul_tmul (x : ρ.coinvariants) (b : B) :
 
 end Mul
 
-section Section
+section Height
 
-variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
-  [Ring H] [Algebra R H] [Ring B] [Algebra R B]
+variable {R G H B : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
+  [Semiring H] [Algebra R H] [Semiring B] [Algebra R B]
   {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
   {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ) (γ : ℬ →ₐᵍ[R] ℋ)
 
@@ -139,7 +143,8 @@ variable {ε : B →ₐ[R] R} (hε : ∀ ⦃g b⦄, g ≠ 0 → b ∈ ℬ g → 
   (hconn : ∀ g, ht g = 0 → ∀ b ∈ ℬ g, b ∈ (1 : Submodule R B))
 
 include hΔ hconn in
-/-- For `b` of height at most `n`, the part of `Δ b` of height `n` in the second factor is
+/-- Let `ε` be a left counit of `Δ`, and let the pieces of `B` of height zero consist of scalars.
+For `b` of height at most `n`, the part of `Δ b` of height `n` in the second factor is
 `1 ⊗ b_n`. -/
 private theorem lTensor_heightProj_comul {m n : ℕ} (hmn : m ≤ n) (b : B) :
     (heightProj n).lTensor B (Δ (heightProj m b)).toTensorProduct =
@@ -191,7 +196,9 @@ private theorem coact_apply (x : H) : coact ρ x = (ρ x).toTensorProduct := by
 variable (hγ : ρ.comp γ = (mapGraded χ γ (.id R ℬ)).comp Δ)
 
 include hγ hΔ hconn in
-/-- For `b` of height at most `n`, the part of `ρ (x * γ b)` of height `n` is `x ⊗ b_n`. -/
+/-- Let `ε` be a left counit of `Δ`, let the pieces of `B` of height zero consist of scalars, and
+let `ρ γ = (γ ⊗ id) Δ`. For `x` a coinvariant and `b` of height at most `n`, the part of
+`ρ (x * γ b)` of height `n` is `x ⊗ b_n`. -/
 private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : ρ.coinvariants ⊗[R] B) :
     (heightProj n).lTensor H (coact ρ (ρ.coinvariantsMul γ ((heightProj m).lTensor _ t))) =
       ρ.coinvariants.val.toLinearMap.rTensor B
@@ -223,9 +230,44 @@ private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : ρ.c
       _ = ρ.coinvariants.val.toLinearMap.rTensor B
             ((heightProj n).lTensor _ ((heightProj m).lTensor _ (x ⊗ₜ[R] b))) := by simp
 
+end Height
+
+/-- Tensoring with a flat module preserves equalizers: if the image of `i` is the equalizer of `f`
+and `g`, then every tensor on which `f ⊗ id` and `g ⊗ id` agree is in the image of `i ⊗ id`. -/
+private theorem exists_rTensor_eq_of_rTensor_eq {R K M N P : Type*} [CommRing R]
+    [AddCommGroup K] [Module R K] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup P] [Module R P] [Module.Flat R P] {i : K →ₗ[R] M} {f g : M →ₗ[R] N}
+    (hi : ∀ y, f y = g y ↔ y ∈ Set.range i) {t : M ⊗[R] P} (h : f.rTensor P t = g.rTensor P t) :
+    ∃ s : K ⊗[R] P, i.rTensor P s = t := by
+  have hexact : Function.Exact i (f - g) := fun y ↦ by
+    rw [LinearMap.sub_apply, sub_eq_zero, hi]
+  exact (Module.Flat.rTensor_exact P hexact t).mp
+    (by rw [LinearMap.rTensor_sub, LinearMap.sub_apply, h, sub_self])
+
+section Bijective
+
+variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
+  [Semiring H] [Algebra R H] [Semiring B] [Algebra R B]
+  {ℋ : G → Submodule R H} [GradedAlgebra ℋ] {ℬ : G → Submodule R B} [GradedAlgebra ℬ]
+  {χ : AddChar G (AddChar G R)} (ρ : ℋ →ₐᵍ[R] grading ℋ ℬ χ) (γ : ℬ →ₐᵍ[R] ℋ)
+
+variable (ht : G →+ ℕ)
+
+/-- The projection of `B` to the sum of its pieces of height `n`. -/
+local notation "heightProj" => homogeneousComponent (coarsenGrading ℬ ht)
+
+variable {ε : B →ₐ[R] R} (hε : ∀ ⦃g b⦄, g ≠ 0 → b ∈ ℬ g → ε b = 0)
+  {Δ : ℬ →ₐᵍ[R] grading ℬ ℬ χ}
+  (hΔ : (augmentLeft ℬ ℬ χ ε hε).comp Δ.toAlgHom = AlgHom.id R B)
+  (hconn : ∀ g, ht g = 0 → ∀ b ∈ ℬ g, b ∈ (1 : Submodule R B))
+  (hγ : ρ.comp γ = (mapGraded χ γ (.id R ℬ)).comp Δ)
+
 include hγ hΔ hconn in
 private theorem coinvariantsMul_injective [Module.Flat R B] :
     Function.Injective (ρ.coinvariantsMul γ) := by
+  -- Algebras over a ring have negatives.
+  let : Ring H := Algebra.semiringToRing R
+  let : Ring B := Algebra.semiringToRing R
   have hinj : Function.Injective (ρ.coinvariants.val.toLinearMap.rTensor B) :=
     Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
   rw [injective_iff_map_eq_zero]
@@ -255,22 +297,22 @@ variable (hρ : ((assocGraded ℋ ℬ ℬ χ).comp (mapGraded χ ρ (.id R ℬ))
     (mapGraded χ (.id R ℋ) Δ).comp ρ)
 
 include hρ hΔ hconn in
-/-- If the parts of `ρ x` of height greater than `N` vanish, its part of height `N` is a tensor of
-coinvariants. -/
+/-- Let `B` be flat, let `ε` be a left counit of `Δ`, let the pieces of `B` of height zero consist
+of scalars, and let `ρ` be coassociative with respect to `Δ`. If the parts of `ρ x` of height
+greater than `N` vanish, then its part of height `N` lies in the image of the tensor product of the
+coinvariants with `B`. -/
 private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ} {x : H}
     (hx : ∀ n ≥ N + 1, (heightProj n).lTensor H (coact ρ x) = 0) :
     ∃ t : ρ.coinvariants ⊗[R] B, ρ.coinvariants.val.toLinearMap.rTensor B t =
       (heightProj N).lTensor H (coact ρ x) := by
-  let D : H →ₗ[R] H ⊗[R] B := coact ρ - (TensorProduct.mk R H B).flip 1
-  have hexact : Function.Exact ρ.coinvariants.val.toLinearMap D := by
-    intro y
-    have : D y = 0 ↔ y ∈ ρ.coinvariants := by
-      rw [mem_coinvariants_iff, BraidedTensorProduct.ext_iff, toTensorProduct_tmul,
-        ← coact_apply]
-      simp [D, sub_eq_zero]
-    rw [this]
-    simp
-  refine (Module.Flat.rTensor_exact B hexact _).mp ?_
+  let : Ring H := Algebra.semiringToRing R
+  let : Ring B := Algebra.semiringToRing R
+  have hmem (y : H) : coact ρ y = (TensorProduct.mk R H B).flip 1 y ↔
+      y ∈ Set.range ρ.coinvariants.val.toLinearMap := by
+    have : y ∈ ρ.coinvariants ↔ coact ρ y = y ⊗ₜ 1 := by
+      rw [mem_coinvariants_iff, BraidedTensorProduct.ext_iff, toTensorProduct_tmul, coact_apply]
+    simpa using this.symm
+  refine exists_rTensor_eq_of_rTensor_eq hmem ?_
   -- Coassociativity compares `ρ ⊗ id` with `id ⊗ Δ` on the part of height `N`.
   have h1 (t : H ⊗[R] B) : TensorProduct.assoc R H B B
       ((coact ρ).rTensor B ((heightProj N).lTensor H t)) =
@@ -294,7 +336,6 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
     rw [eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hx]
     simp only [map_sum]
     exact Finset.sum_congr rfl fun m hm ↦ h2 (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)) _
-  rw [LinearMap.rTensor_sub, LinearMap.sub_apply, sub_eq_zero]
   refine (TensorProduct.assoc R H B B).injective ?_
   rw [h1, ← h3, coact_apply]
   -- `coact` abbreviates the linear maps in the coassociativity theorem.
@@ -305,6 +346,7 @@ variable (hρε : (augmentRight ℋ ℬ χ ε hε).comp ρ.toAlgHom = AlgHom.id 
 include hρ hρε hγ hΔ hconn in
 private theorem coinvariantsMul_surjective [Module.Flat R B] :
     Function.Surjective (ρ.coinvariantsMul γ) := by
+  let : Ring H := Algebra.semiringToRing R
   intro x
   obtain ⟨N, hN⟩ := exists_eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) (coact ρ x)
   have hN' : ∀ n ≥ N, (heightProj n).lTensor H (coact ρ x) = 0 := fun n hn ↦ (hN n hn).1
@@ -345,17 +387,19 @@ private theorem coinvariantsMul_surjective [Module.Flat R B] :
     exact ⟨s + (heightProj N).lTensor _ t, by rw [map_add, hs, sub_add_cancel]⟩
 
 include hρ hρε hγ hΔ hconn in
-/-- Let `ρ : H → H ⊗_χ B` be a coassociative and counital graded algebra homomorphism, for a
-graded coproduct `Δ` of `B` with left counit `ε`, and let the graded algebra homomorphism
-`γ : B → H` satisfy `ρ γ = (γ ⊗ id) Δ`. Suppose that `B` is flat over `R`, and that `ht` is an
-additive function from the degrees to `ℕ` such that every piece of `B` of height zero consists of
-scalars. Then `x ⊗ b ↦ x * γ b` is a bijection from the tensor product of the coinvariants of `ρ`
-with `B` onto `H`. -/
+/-- Let `H` and `B` be graded algebras over a commutative ring `R`. Let `Δ : B → B ⊗_χ B` be a
+graded algebra homomorphism, and let `ε : B → R` be an algebra homomorphism that vanishes on every
+piece of nonzero degree and is a left counit of `Δ`, that is `(ε ⊗ id) Δ = id`. Let
+`ρ : H → H ⊗_χ B` be a graded algebra homomorphism with `(ρ ⊗ id) ρ = (id ⊗ Δ) ρ` and
+`(id ⊗ ε) ρ = id`, and let `γ : B → H` be a graded algebra homomorphism with `ρ γ = (γ ⊗ id) Δ`.
+Suppose that `B` is flat over `R`, and that `ht` is an additive function from the degrees to `ℕ`
+such that every piece of `B` of height zero consists of scalars. Then `x ⊗ b ↦ x * γ b` is a
+bijection from the tensor product of the coinvariants of `ρ` with `B` onto `H`. -/
 theorem coinvariantsMul_bijective [Module.Flat R B] :
     Function.Bijective (ρ.coinvariantsMul γ) :=
   ⟨coinvariantsMul_injective ρ γ ht hε hΔ hconn hγ,
     coinvariantsMul_surjective ρ γ ht hε hΔ hconn hγ hρ hρε⟩
 
-end Section
+end Bijective
 
 end GradedAlgHom
