@@ -61,35 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
 
-/-- Any two times in the maximal interval lie in a common open subinterval on which the maximal
-curve is an integral curve. -/
-private theorem exists_common_Ioo_maximalIntegralCurveInterval
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (ht : t ∈ maximalIntegralCurveInterval v x)
-    (hs : s ∈ maximalIntegralCurveInterval v x) :
-    ∃ a b : ℝ, (0 : ℝ) ∈ Ioo a b ∧ t ∈ Ioo a b ∧ s ∈ Ioo a b ∧
-      IsMIntegralCurveOn (maximalIntegralCurve v x) v (Ioo a b) := by
-  obtain ⟨γ, a₁, b₁, hγ, hγx, hγ0, ht, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
-  obtain ⟨δ, a₂, b₂, hδ, hδx, hδ0, hs, -⟩ :=
-    exists_isMIntegralCurveOn_maximalIntegralCurve_eq hs
-  refine ⟨min a₁ a₂, max b₁ b₂,
-    ⟨(min_le_left _ _).trans_lt hγ0.1, hγ0.2.trans_le (le_max_left _ _)⟩,
-    ⟨lt_of_le_of_lt (min_le_left _ _) ht.1, ht.2.trans_le (le_max_left _ _)⟩,
-    ⟨lt_of_le_of_lt (min_le_right _ _) hs.1, hs.2.trans_le (le_max_right _ _)⟩, ?_⟩
-  refine (isMIntegralCurveOn_maximalIntegralCurve hv).mono fun r hr ↦ ?_
-  rcases lt_or_ge r 0 with hr0 | hr0
-  · rcases min_choice a₁ a₂ with hmin | hmin
-    · exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx
-        ⟨hmin ▸ hr.1, hr0.trans hγ0.2⟩
-    · exact hδ.subset_maximalIntegralCurveInterval hδ0 hδx
-        ⟨hmin ▸ hr.1, hr0.trans hδ0.2⟩
-  · rcases max_choice b₁ b₂ with hmax | hmax
-    · exact hγ.subset_maximalIntegralCurveInterval hγ0 hγx
-        ⟨hγ0.1.trans_le hr0, hmax ▸ hr.2⟩
-    · exact hδ.subset_maximalIntegralCurveInterval hδ0 hδx
-        ⟨hδ0.1.trans_le hr0, hmax ▸ hr.2⟩
-
 /-- If `s` and `t` belong to the maximal interval through `x`, then `s - t` belongs to the
 maximal interval through the point reached at time `t`. This is the domain half of restarting an
 autonomous integral curve at time `t`. -/
@@ -98,16 +69,9 @@ private theorem sub_mem_maximalIntegralCurveInterval
     (ht : t ∈ maximalIntegralCurveInterval v x)
     (hs : s ∈ maximalIntegralCurveInterval v x) :
     s - t ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
-  obtain ⟨a, b, _, ht', hs', hγ⟩ :=
-    exists_common_Ioo_maximalIntegralCurveInterval hv ht hs
-  have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
-      (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  exact hshift.subset_maximalIntegralCurveInterval
-    ⟨by linarith [ht'.1], by linarith [ht'.2]⟩ (by simp)
-    ⟨by linarith [hs'.1], by linarith [hs'.2]⟩
+  apply (isMIntegralCurveOn_maximalIntegralCurve hv).sub_mem_maximalIntegralCurveInterval
+  rw [isOpen_maximalIntegralCurveInterval.interior_eq]
+  exact ordConnected_maximalIntegralCurveInterval.uIcc_subset ht hs
 
 /-- **The flow law for the maximal integral curve.** If both `t` and `t + s` lie in the maximal
 interval through `x`, restarting the curve at time `t` and running it for time `s` gives its value
@@ -118,20 +82,19 @@ theorem maximalIntegralCurve_add
     (hts : t + s ∈ maximalIntegralCurveInterval v x) :
     maximalIntegralCurve v x (t + s) =
       maximalIntegralCurve v (maximalIntegralCurve v x t) s := by
-  obtain ⟨a, b, _, ht', hst', hγ⟩ :=
-    exists_common_Ioo_maximalIntegralCurveInterval hv ht hts
-  have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
-      (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  have h0shift : (0 : ℝ) ∈ Ioo (a - t) (b - t) :=
-    ⟨by linarith [ht'.1], by linarith [ht'.2]⟩
-  have hsshift : s ∈ Ioo (a - t) (b - t) :=
-    ⟨by linarith [hst'.1], by linarith [hst'.2]⟩
-  symm
-  simpa only [comp_apply, add_comm] using
-    hshift.eqOn_maximalIntegralCurve hv h0shift (by simp) hsshift
+  have hs : s ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
+    simpa only [add_sub_cancel_left] using sub_mem_maximalIntegralCurveInterval hv ht hts
+  -- Compare the translated and restarted solutions only on the segment from `0` to `s`.
+  have hseg : uIcc 0 s ⊆ (· + t) ⁻¹' maximalIntegralCurveInterval v x := by
+    rw [← image_subset_iff, image_add_const_uIcc, zero_add, add_comm s]
+    exact ordConnected_maximalIntegralCurveInterval.uIcc_subset ht hts
+  have hseg' := ordConnected_maximalIntegralCurveInterval.uIcc_subset
+    (zero_mem_maximalIntegralCurveInterval_of_mem hs) hs
+  have hshift := ((isMIntegralCurveOn_maximalIntegralCurve hv).comp_add t).mono hseg
+  have heq := hshift.eqOn_of_isPreconnected
+    ((isMIntegralCurveOn_maximalIntegralCurve hv).mono hseg') isPreconnected_uIcc left_mem_uIcc
+    (fun _ _ ↦ hv _) (by simp)
+  simpa only [comp_apply, add_comm s] using heq right_mem_uIcc
 
 /-- Following the maximal integral curve for time `t` and then for time `-t` returns to
 its starting point. -/

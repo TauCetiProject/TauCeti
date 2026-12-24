@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.RingTheory.BlochGroup.PreBloch
+import Mathlib.Data.Fin.Tuple.Embedding
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
@@ -29,7 +30,8 @@ five-term relation of the pre-Bloch group:
 So every five-term element `preBlochFiveTerm x y` with `x`, `y` nonzero and distinct is the face
 sum of the configuration `(0, ∞, 1, x, y)`, and the face sum of any five pairwise distinct points
 vanishes in `P(F)`, which is how the pre-Bloch group receives the symbols of configurations of
-points.
+points. For an admissible pair `(x, y)` the five points `(0, ∞, 1, x, y)` are pairwise distinct, and
+`TauCeti.IsFiveTermAdmissible.zeroInftyOneEmbedding` is the resulting embedding of `Fin 5`.
 
 ## References
 
@@ -45,6 +47,31 @@ open scoped LinearAlgebra.Projectivization
 namespace TauCeti
 
 variable {F : Type*} [Field F]
+
+/-- The ordered quintuple `(0, ∞, 1, x, y)` of the projective line in column coordinates, for an
+admissible pair `(x, y)`: the quadruple `Projectivization.zeroInftyOneEmbedding` at `x`, followed by
+the point `y`. -/
+def IsFiveTermAdmissible.zeroInftyOneEmbedding {x y : F} (h : IsFiveTermAdmissible x y) :
+    Fin 5 ↪ ℙ F (Fin 2 → F) :=
+  Fin.Embedding.snoc
+    (Projectivization.zeroInftyOneEmbedding ⟨x, exceptionalUnits_eq_compl (K := F) ▸ h.left_mem⟩)
+    (a := Projectivization.mk F ![1, y] (by simp)) (by
+      obtain ⟨-, -, hy0, hy1, hxy⟩ := isFiveTermAdmissible_iff_ne.1 h
+      simp [Fin.forall_fin_succ, hy0.symm, hy1.symm, hxy])
+
+/-- The entries of the quintuple `(0, ∞, 1, x, y)`. -/
+@[simp]
+theorem IsFiveTermAdmissible.zeroInftyOneEmbedding_apply {x y : F} (h : IsFiveTermAdmissible x y)
+    (i : Fin 5) :
+    h.zeroInftyOneEmbedding i = ![Projectivization.mk F ![1, 0] (by simp),
+      Projectivization.mk F ![0, 1] (by simp), Projectivization.mk F ![1, 1] (by simp),
+      Projectivization.mk F ![1, x] (by simp), Projectivization.mk F ![1, y] (by simp)] i := by
+  rw [zeroInftyOneEmbedding]
+  induction i using Fin.lastCases with
+  | last => exact Fin.Embedding.snoc_last
+  | cast i =>
+    rw [Fin.Embedding.snoc_castSucc, Projectivization.zeroInftyOneEmbedding_apply]
+    fin_cases i <;> rfl
 
 /-- **The five-term element as an alternating sum of face cross-ratios.** On the configuration
 `(0, ∞, 1, x, y)` of the projective line in column coordinates, the alternating sum of the raw

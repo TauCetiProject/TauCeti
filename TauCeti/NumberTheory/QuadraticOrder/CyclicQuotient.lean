@@ -64,6 +64,9 @@ but residue ring `𝔽₂[i]/(i + 1)²`, whose additive group is `(ℤ/2)²`.
 * `QuadraticAlgebra.mem_span_natCast_omega_sub_iff`: `x ∈ (N, ω - r) ↔ N ∣ x.re + x.im r`.
 * `QuadraticAlgebra.card_quotient_span_natCast_omega_sub`: the norm of `(N, ω - r)` is `N`.
 * `QuadraticAlgebra.span_natCast_omega_sub_eq_iff`: `(N, ω - s) = (N, ω - r) ↔ s ≡ r (mod N)`.
+* `QuadraticAlgebra.exists_nonempty_quotient_ringEquiv_zmod_iff_exists_im_eq_one`: the residue ring
+  of an ideal is `ZMod N` for some `N` if and only if the ideal contains an element with second
+  coordinate `1`.
 * `QuadraticAlgebra.nonempty_quotient_ringEquiv_zmod_iff`: the ideals with residue ring `ZMod N`
   are the ideals `(N, ω - r)` with `N ∣ r² - b r - a`.
 * `QuadraticAlgebra.exists_nonempty_quotient_ringEquiv_zmod_iff`: such an ideal exists if and
@@ -212,6 +215,26 @@ theorem nonempty_quotient_ringEquiv_zmod_iff {I : Ideal (QuadraticAlgebra ℤ a 
   rw [← ker_lift_eq_span hu hr, hf]
   exact Ideal.ext fun x ↦ by
     rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.toIntAlgHom_apply]
+
+/-- **Ideals with cyclic residue ring.** The residue ring of an ideal `I` of `ℤ[ω]` is `ℤ/N` for
+some `N` exactly when `I` contains an element with second coordinate `1`. -/
+theorem exists_nonempty_quotient_ringEquiv_zmod_iff_exists_im_eq_one
+    {I : Ideal (QuadraticAlgebra ℤ a b)} :
+    (∃ N : ℕ, Nonempty (QuadraticAlgebra ℤ a b ⧸ I ≃+* ZMod N)) ↔ ∃ y ∈ I, y.im = 1 := by
+  refine ⟨fun ⟨N, h⟩ ↦ ?_, fun ⟨y, hy, hy1⟩ ↦ ?_⟩
+  · obtain ⟨r, -, rfl⟩ := nonempty_quotient_ringEquiv_zmod_iff.mp h
+    exact ⟨ω - (r : QuadraticAlgebra ℤ a b), Ideal.subset_span (by simp), by simp⟩
+  · -- modulo `y` the generator `ω` is an integer, so every residue class contains an integer
+    have hf : Function.Surjective (Int.castRingHom (QuadraticAlgebra ℤ a b ⧸ I)) := fun q ↦ by
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
+      refine ⟨x.re - x.im * y.re, ?_⟩
+      have hx : ((x.re - x.im * y.re : ℤ) : QuadraticAlgebra ℤ a b) - x = -(x.im * y) := by
+        ext <;> simp [hy1]
+      rw [eq_intCast, ← map_intCast (Ideal.Quotient.mk I), Ideal.Quotient.eq, hx]
+      exact neg_mem (I.mul_mem_left _ hy)
+    exact ⟨_, ⟨(RingHom.quotientKerEquivOfSurjective hf).symm.trans <|
+      (Ideal.quotEquivOfEq (Ideal.span_singleton_generator _).symm).trans <|
+        Int.quotientSpanEquivZMod _⟩⟩
 
 /-- **The ideals with residue ring `ℤ/N` are the roots modulo `N`**: `u ↦ ker (ω ↦ u)` is a
 bijection from the roots of `X² - b X - a` in `ZMod N` onto the ideals of `ℤ[ω]` with residue ring

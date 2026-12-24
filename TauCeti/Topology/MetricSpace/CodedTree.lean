@@ -455,6 +455,11 @@ theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
 theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=
   dist_eq_zero.symm.trans (by rw [dist_proj])
 
+/-- The tree coded by `0` is a point. -/
+instance : Subsingleton (CodedTree (0 : C(I, ℝ))) :=
+  ⟨(surjective_proj 0).forall₂.2 fun s t ↦
+    (proj_eq_proj_iff 0 s t).2 (by simpa using codingDist_smul le_rfl (0 : C(I, ℝ)) s t)⟩
+
 /-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
 `d_g(s, t) = 0`. -/
 def lift (g : C(I, ℝ)) {α : Type*} (f : I → α) (hf : ∀ s t, codingDist g s t = 0 → f s = f t) :

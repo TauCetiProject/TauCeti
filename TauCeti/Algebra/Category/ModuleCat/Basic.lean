@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Module.ULift
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -89,6 +90,22 @@ theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
     Function.Surjective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Surjective g := by
   subst h h'
   simp
+
+/-- Transporting an element of a submodule along `eqToHom` between the module objects of two equal
+submodules does not change the underlying element. -/
+theorem coe_eqToHom_submodule {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
+    {P Q : Submodule R M} (h : P = Q) (x : P) :
+    (eqToHom (congrArg (fun P : Submodule R M ↦ ModuleCat.of R P) h) x : M) = (x : M) := by
+  subst Q
+  rw [eqToHom_refl, ModuleCat.id_apply]
+
+universe w in
+/-- Lowering an element through `eqToHom` onto a universe-lifted module, lifting it back with
+`ULift.up` and transporting it back along `eqToHom` recovers the element. -/
+theorem eqToHom_symm_up_down_eqToHom {R : Type u} [Ring R] {N : Type v} [AddCommGroup N]
+    [Module R N] {X : ModuleCat.{max v w} R} (e : X = ModuleCat.of R (ULift.{w} N)) (x : X) :
+    eqToHom e.symm (ULift.up (eqToHom e x).down) = x := by
+  simpa only [ULift.up_down, eqToIso.hom, eqToIso.inv] using ModuleCat.inv_hom_apply (eqToIso e) x
 
 end ModuleCat
 
