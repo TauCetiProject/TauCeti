@@ -118,18 +118,12 @@ theorem IsUnipotentPoint.isNilpotent_endOfPoint_sub_one {g : WithConv (H →ₐ[
   let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
   let : Comodule k H (Shrink.{u} M) := Comodule.Transport e
   have : Module.Finite k (Shrink.{u} M) := .equiv e
-  obtain ⟨n, hn⟩ := (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
+  have hn := (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
     (FGComoduleCat.of (R := k) (C := H) (Shrink.{u} M))
-  let f : Comodule.Hom k H M (Shrink.{u} M) := Comodule.transportToHom e
-  refine ⟨n, LinearMap.ext fun z ↦ ?_⟩
-  have hf : Function.Injective (f.toLinearMap.baseChange K) := by
-    rw [Comodule.transportToHom_toLinearMap]
-    exact (e.baseChange k K M (Shrink.{u} M)).injective
-  refine hf ?_
-  rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange K)
-    (fun x ↦ LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint f g.ofConv) x) n z,
-    LinearMap.zero_apply, map_zero]
-  exact LinearMap.congr_fun hn _
+  refine Comodule.isNilpotent_endOfPoint_sub_one_of_injective (Comodule.transportToHom e)
+    g.ofConv ?_ hn
+  rw [Comodule.transportToHom_toLinearMap]
+  exact (e.baseChange k K M (Shrink.{u} M)).injective
 
 open scoped TensorProduct in
 /-- A unipotent point of a Hopf algebra that is projective as a module acts locally unipotently

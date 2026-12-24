@@ -45,6 +45,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.pointsAction_corestrict`: compatibility of point actions with
   corestriction and precomposition, also provided for bundled finite comodules by
   `TauCeti.Comodule.pointsAction_corestrict_obj`.
+* `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
+  back along a comodule morphism with injective scalar extension.
 * `TauCeti.Comodule.basePointsRepresentation` and
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
@@ -109,6 +111,20 @@ lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
     ((pointsRepresentation V).asGroupHom g) : A ⊗[R] V →ₗ[A] A ⊗[R] V) = _
   rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
     Representation.asGroupHom_apply, pointsRepresentation_apply]
+
+/-- Nilpotence of a point action after subtracting the identity restricts along a comodule
+morphism whose scalar extension to the value algebra is injective. -/
+theorem isNilpotent_endOfPoint_sub_one_of_injective {B : Type*} [CommRing B] [Algebra R B]
+    {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R H W] (f : Hom R H V W)
+    (g : H →ₐ[R] B) (hf : Function.Injective (f.toLinearMap.baseChange B))
+    (hg : IsNilpotent (endOfPoint W g - 1)) :
+    IsNilpotent (endOfPoint V g - 1) := by
+  obtain ⟨n, hn⟩ := hg
+  refine ⟨n, LinearMap.ext fun z ↦ hf ?_⟩
+  rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange B)
+    (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x) n z,
+    LinearMap.zero_apply, map_zero]
+  exact LinearMap.congr_fun hn _
 
 section BasePointsRepresentation
 
@@ -262,15 +278,11 @@ unipotently on `M`. -/
 theorem isNilpotent_endOfPoint_sub_one_iff (g : WithConv (H →ₐ[R] R)) :
     IsNilpotent (endOfPoint M g.ofConv - 1) ↔
       IsNilpotent (basePointsRepresentation (H := H) M g - 1) := by
-  have h : ∀ (n : ℕ) (z : R ⊗[R] M),
-      TensorProduct.lid R M (((endOfPoint M g.ofConv - 1) ^ n) z) =
-        ((basePointsRepresentation (H := H) M g - 1) ^ n) (TensorProduct.lid R M z) :=
-    Module.End.map_pow_sub_one_apply (TensorProduct.lid R M) (lid_endOfPoint (M := M) g)
-  refine ⟨fun ⟨n, hn⟩ ↦ ⟨n, LinearMap.ext fun m ↦ ?_⟩, fun ⟨n, hn⟩ ↦ ⟨n, LinearMap.ext fun z ↦ ?_⟩⟩
-  · obtain ⟨z, rfl⟩ := (TensorProduct.lid R M).surjective m
-    rw [← h, hn, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
-  · apply (TensorProduct.lid R M).injective
-    rw [h, hn, LinearMap.zero_apply, LinearMap.zero_apply, map_zero]
+  let e := (TensorProduct.lid R M).conjRingEquiv
+  have h : basePointsRepresentation (H := H) M g = e (endOfPoint M g.ofConv) :=
+    LinearMap.ext fun m ↦ by
+      rw [LinearEquiv.conjRingEquiv_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
+  rw [h, ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
 
 end BasePointsUnipotent
 

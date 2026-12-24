@@ -18,7 +18,8 @@ be a `k`-valued point of `G`. The point is unipotent (`TauCeti.HopfAlgebra.IsUni
 it acts unipotently on every finitely generated comodule. It is locally unipotent when every
 function on `G` is killed by a power of `ρ_g - 1`, where `ρ_g` is right translation by `g`. This
 file proves that the two conditions are equivalent when `H` is a projective `k`-module, in
-particular over a field. So, for such `H`, the logarithm
+particular over a field. So, when `H` is moreover a
+`ℚ`-algebra, the logarithm
 `TauCeti.HopfAlgebra.logPoint`, which is defined for locally unipotent points, is defined for every
 unipotent point.
 

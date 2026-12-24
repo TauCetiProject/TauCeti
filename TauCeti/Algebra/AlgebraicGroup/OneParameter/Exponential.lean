@@ -15,7 +15,8 @@ import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
 /-!
 # Exponential homomorphisms from the additive group
 
-Let `G` be an affine monoid over a commutative ring `R` with coordinate bialgebra `H`. A
+Let `G` be an affine monoid over a commutative ring `R` with coordinate bialgebra `H`, where `H`
+is a `ℚ`-algebra throughout. A
 homomorphism `𝔾ₐ → G` is a bialgebra homomorphism `φ : H →ₐc[R] SymmetricAlgebra R R` in the
 opposite direction. Its value at a parameter `t` is the image under `BialgHom.mapDomain φ` of the
 point `t` of `𝔾ₐ`, that is, of `AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd t)`.
@@ -23,8 +24,8 @@ point `t` of `𝔾ₐ`, that is, of `AdditiveGroup.gaPointsMulEquiv.symm (.ofAdd
 The polynomial exponential curve `TauCeti.Bialgebra.expPointAt` of a tangent vector `d` with
 locally nilpotent invariant vector field is such a homomorphism. This file constructs it. A
 homomorphism from `𝔾ₐ` is determined by its value at `1` when `R` has no additive torsion
-(`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`). So a homomorphism
-from `𝔾ₐ` through a locally unipotent point `u` is the exponential homomorphism
+(`BialgHom.eq_of_mapDomain_gaPointsMulEquiv_symm_one_eq`). So, when `G` is an affine group, a
+homomorphism from `𝔾ₐ` through a locally unipotent point `u` is the exponential homomorphism
 of `log u`, and its derivative at `0` is `log u`.
 
 ## Main declarations
