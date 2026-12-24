@@ -16,6 +16,9 @@ In a linear preadditive category, Mathlib's cohomology-class equivalences show t
 additive Hom complex and `CochainComplex.linearHomComplex` are exact in the same degrees,
 and hence are acyclic together. No abelian hypothesis on the category is needed.
 
+`CochainComplex.HomComplex.homologyLinearEquiv_homologyπ` computes the cohomology class
+corresponding to a cycle in the linear Hom complex.
+
 The `n`-th cohomology of `CochainComplex.linearHomComplex R K L` is the `R`-module of morphisms
 `K ⟶ L⟦n⟧` in the homotopy category (`TauCeti.linearHomComplexHomologyLinearEquiv`). This
 identification is natural: the maps induced on cohomology by postcomposition and precomposition
@@ -61,7 +64,7 @@ theorem homologyLinearEquiv_homologyMap_symm_mk {K L K' L' : CochainComplex C �
   exact (congrArg γ.φH.hom he).trans (hπ.trans (congrArg _ hK))
 
 /-- The homology class of a cycle corresponds to the cohomology class of its cocycle. -/
-private theorem homologyLinearEquiv_homologyπ {K L : CochainComplex C ℤ} {m : ℤ}
+theorem homologyLinearEquiv_homologyπ {K L : CochainComplex C ℤ} {m : ℤ}
     (x : (linearHomComplex R K L).cycles m) (z : Cocycle K L m)
     (hz : (linearHomComplex R K L).iCycles m x = (z : Cochain K L m)) :
     homologyLinearEquiv R K L m ((linearHomComplex R K L).homologyπ m x) =
