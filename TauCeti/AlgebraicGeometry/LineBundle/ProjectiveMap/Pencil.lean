@@ -35,7 +35,7 @@ include hz in
 theorem iSup_nonvanishingLocus_pair_eq_top :
     ⨆ j : ULift.{u} (Fin 2), L.obj.nonvanishingLocus (![u, z] j.down) = ⊤ := by
   rw [iSup_ulift, TauCeti.iSup_fin_succ, iSup_unique]
-  exact hz
+  simpa using hz
 
 variable {R : Type u} [CommRing R]
 
@@ -46,5 +46,21 @@ variable {R : Type u} [CommRing R]
     (Proj.coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
       (L.projectiveMap s c hc) = L.zeroIdealSheaf (s ⟨0⟩) := by
   rw [Proj.ker_coordinatePoint_one, comap_zeroIdealSheaf_projectiveMap_coordinate]
+
+/-- A base-point-free pair gives a pencil over the base whose fibre at `[0:1]` is the
+zero scheme of its first section. -/
+theorem exists_projectiveMap_of_sup_nonvanishingLocus_eq_top
+    {I : X.IdealSheafData} (hu : L.zeroIdealSheaf u = I)
+    (h : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤)
+    (f : X ⟶ Spec (.of R)) :
+    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
+      (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
+      L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
+        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
+      (Proj.coordinatePoint (R := R) (ULift.up 1 : ULift.{u} (Fin 2))).ker.comap
+        (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
+  refine ⟨fun j ↦ ![u, z] j.down, L.iSup_nonvanishingLocus_pair_eq_top h,
+    L.projectiveMap_appTop_toSpecCoeff _ _ f, ?_⟩
+  rw [L.comap_ker_coordinatePoint_one_projectiveMap_pair, Matrix.cons_val_zero, hu]
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

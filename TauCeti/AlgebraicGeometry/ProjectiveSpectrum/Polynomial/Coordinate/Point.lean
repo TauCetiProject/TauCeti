@@ -144,6 +144,7 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
 @[simp] theorem coordinatePoint_preimage_basicOpen_self (i : J) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) = ⊤ := by
   classical
+  -- By tensorUnit_obj the indicator in the structure sheaf is a section of the unit bundle.
   erw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
   exact (Scheme.nonvanishingLocus_indicator _ i i).trans (ite_eq_left rfl)
 
@@ -151,6 +152,7 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
 @[simp] theorem coordinatePoint_preimage_basicOpen_of_ne {i j : J} (hj : j ≠ i) :
     coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) = ⊥ := by
   classical
+  -- By tensorUnit_obj the indicator in the structure sheaf is a section of the unit bundle.
   erw [coordinatePoint_def, projectiveMap_preimage_basicOpen]
   exact (Scheme.nonvanishingLocus_indicator _ i j).trans (ite_eq_right hj)
 
@@ -159,11 +161,13 @@ instance (i : J) : IsClosedImmersion (coordinatePoint (R := R) i) :=
 theorem comap_zeroIdealSheaf_coordinatePoint_self (i : J) :
     (zeroIdealSheaf ⟨T, inferInstance⟩ (C i)).comap (coordinatePoint (R := R) i) = ⊤ := by
   classical
+  -- tensorUnit_obj identifies the coordinate sections with the structure-sheaf indicators.
   erw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate,
     ← Scheme.IdealSheafData.support_eq_bot_iff]
   apply bot_unique
   intro x hx
   exact ((notMem_support_zeroIdealSheaf_iff _ _ x).mpr
+    -- Use tensorUnit_obj again to read the section as the indicator of i.
     (by erw [Scheme.nonvanishingLocus_indicator, ite_eq_left rfl]; exact Set.mem_univ _) hx).elim
 
 /-- Every other coordinate vanishes at the coordinate point. -/
@@ -171,9 +175,9 @@ theorem comap_zeroIdealSheaf_coordinatePoint_self (i : J) :
 theorem comap_zeroIdealSheaf_coordinatePoint_of_ne {i j : J} (hj : j ≠ i) :
     (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap (coordinatePoint (R := R) i) = ⊥ := by
   classical
+  -- tensorUnit_obj identifies the coordinate sections with the structure-sheaf indicators.
   erw [coordinatePoint_def, comap_zeroIdealSheaf_projectiveMap_coordinate,
     zeroIdealSheaf_eq_bot_iff]
-  -- ObjectProperty.tensorUnit_obj identifies the underlying unit bundle with the structure sheaf.
   exact Pi.single_eq_of_ne hj _
 
 private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :

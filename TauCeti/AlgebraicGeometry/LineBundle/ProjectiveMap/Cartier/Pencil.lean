@@ -11,10 +11,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Pencil
 /-!
 # Pencils through an effective Cartier divisor
 
-If `H¹(X, 𝒪_X) = 0`, a section cutting out an effective Cartier divisor `D` extends
-to a base-point-free pair precisely when the normal bundle on `D` is trivial.
-The two sections then define a morphism to the projective line. The point `[0:1]` cut out
-by the first coordinate pulls back to `D` as a closed subscheme.
+If `H¹(X, 𝒪_X) = 0` and an effective Cartier divisor `D` has trivial normal bundle,
+there is a morphism to the projective line over the base with scheme-theoretic fibre
+`D` over `[0:1]`.
 -/
 
 public section
@@ -50,8 +49,6 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
         (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
-  exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hz, L.projectiveMap_appTop_toSpecCoeff _ _ f,
-    (L.comap_ker_coordinatePoint_one_projectiveMap_pair _ _
-      (L.iSup_nonvanishingLocus_pair_eq_top hz)).trans hu⟩
+  exact L.exists_projectiveMap_of_sup_nonvanishingLocus_eq_top hu hz f
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -67,9 +67,6 @@ theorem exists_comap_ker_eq_of_finrank_lt_of_cover
     rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι,
       ← Scheme.Hom.preimage_eq_top_iff_range_subset]
     exact ht
-  exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hsup,
-    L.projectiveMap_appTop_toSpecCoeff _ _ (X ↘ Spec (.of k)),
-    (L.comap_ker_coordinatePoint_one_projectiveMap_pair _ _
-      (L.iSup_nonvanishingLocus_pair_eq_top hsup)).trans hu⟩
+  exact L.exists_projectiveMap_of_sup_nonvanishingLocus_eq_top hu hsup (X ↘ Spec (.of k))
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

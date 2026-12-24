@@ -18,6 +18,9 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 Let D be an effective Cartier divisor and L = 𝒪_X(D). If h⁰(X, 𝒪_X) < h⁰(X, L),
 some section of L restricts nontrivially to D. This holds without any assumption on H¹.
 
+When H¹(X, 𝒪_X) = 0, the normal bundle is trivial if and only if a section cutting out D
+extends to a base-point-free pair of sections of L.
+
 For the dimension formulas suppose H¹(X, 𝒪_X) = 0 and H⁰(X, L) is finite-dimensional.
 Then h⁰(X, L) = h⁰(X, 𝒪_X) + h⁰(D, N), where N is the normal bundle of D in X.
 -/
