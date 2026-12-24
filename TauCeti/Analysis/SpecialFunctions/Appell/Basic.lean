@@ -443,7 +443,7 @@ theorem appellF1Coeff_recurrence_right (a b b' c : ℂ) (m n : ℕ) :
 
 /-- The mixed recurrence of the coefficients of `𝐅₁`, for all parameters:
 `(n + 1)(β + m) c_{m,n+1} = (m + 1)(β′ + n) c_{m+1,n}`. Unlike the recurrences in `m` and in `n`,
-it does not involve `α` and `γ`, and it holds where their prefactors vanish. -/
+it involves neither `α` nor `γ`. -/
 theorem appellF1Coeff_recurrence_mixed (a b b' c : ℂ) (m n : ℕ) :
     (n + 1) * (b + m) * appellF1Coeff a b b' c m (n + 1) =
       (m + 1) * (b' + n) * appellF1Coeff a b b' c (m + 1) n := by
