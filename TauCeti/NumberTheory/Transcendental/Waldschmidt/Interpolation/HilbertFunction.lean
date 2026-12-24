@@ -27,12 +27,16 @@ This file computes the Hilbert function of the coset ideals
 `J(u, a) = (L(z) - L(u) : L ∈ U^⊥) + (Y^N - a^N)` (`Submodule.waldschmidtCosetIdeal`) over a
 field `K`, and the degree and leading coefficient of the Hilbert–Samuel polynomial of their finite
 intersections (W00, Lemma 5.10 for one torus factor). When `K` is algebraically closed of
-characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing ideal of the coset `(u, a) · (U × μ_N)`
-and these intersections are the ideals of the finite unions `Σ + G*` of translates of the
-algebraic subgroup `G* = U × μ_N` (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal` and
+characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing ideal of its zero locus, and an
+intersection of such ideals is the vanishing ideal of the union of their zero loci
+(`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal` and
 `Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`, in
-`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal`); this geometric
-reading is not used here. With `e = dim U`,
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal`). For `N ≥ 1` the
+zero locus is the coset `(u, a) · (U × μ_N)`, so these intersections are the ideals of the finite
+unions `Σ + G*` of translates of the algebraic subgroup `G* = U × μ_N`; for `N = 0` it is
+`(u + U) × K`, larger than the coset `(u + U) × 𝔾ₘ` (as `K` is infinite, both have the same
+vanishing ideal, which is not proved here). This geometric reading is not used here. With
+`e = dim U`,
 
 `H(J(u, a); D) = (D₀ + e choose e) · M`, with `M = D₁ + 1` if `N = 0` and `M = min (D₁ + 1) N`
 otherwise

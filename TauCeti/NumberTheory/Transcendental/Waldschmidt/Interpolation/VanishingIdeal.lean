@@ -19,11 +19,14 @@ the coset ideal `J(u, a) = (L(z) - L(u) : L ∈ U^⊥) + (Y^N - a^N)` of the alg
 set of `(z, y)` with `z - u ∈ U` and `y^N = a^N` (`Submodule.zeroLocus_waldschmidtCosetIdeal`);
 for `a ≠ 0` and `N ≥ 1` this is the coset `(u, a) · (U × μ_N)`. This file proves that the coset
 ideal is the full vanishing ideal of its zero locus when `K` is algebraically closed and either
-`N ≤ 1`, or `N` is invertible in `K` and `a ≠ 0`. Hence the ideals `I(Σ + G*)` of finite unions
-of cosets, to which Wüstholz's lemma is applied in the zero estimate of Waldschmidt's rank argument
-(W00 §9.2.3, from Theorem 8.18), are the intersections of coset ideals whose Hilbert functions
-are computed in `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction`,
-and vanishing on such a union becomes membership in such an intersection.
+`N ≤ 1`, or `N` is invertible in `K` and `a ≠ 0`. Hence, for `N ≥ 1`, the ideals `I(Σ + G*)` of
+finite unions of cosets, to which Wüstholz's lemma is applied in the zero estimate of Waldschmidt's
+rank argument (W00 §9.2.3, from Theorem 8.18), are the intersections of coset ideals whose Hilbert
+functions are computed in
+`TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.HilbertFunction`, and vanishing on
+such a union becomes membership in such an intersection. For `N = 0` the results here concern the
+zero locus `(u + U) × K`, which is larger than the coset `(u + U) × 𝔾ₘ`; as `K` is infinite, both
+have the same vanishing ideal, but this is not proved here.
 
 By the affine change of coordinates `TauCeti.exists_waldschmidtCosetIdeal_eq_comap`, the coset
 ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` under a ring map, where
@@ -31,8 +34,8 @@ ideal is the preimage of the ideal `(Y^N - a^N)` of `K[x₁, …, xₑ, Y]` unde
 
 * for `N ≤ 1` the coset ideal is prime (`Submodule.isPrime_waldschmidtCosetIdeal`): `Y^0 - a^0 = 0`
   generates `⊥` in a domain, and `Y - a` is a prime element. For `a ≠ 0` and `K` algebraically
-  closed, these are the ideals of the cosets of the connected algebraic subgroups `U × 𝔾ₘ` and
-  `U × {1}`;
+  closed, for `N = 1` this is the ideal of the coset `(u, a) · (U × {1})` of the connected algebraic
+  subgroup `U × {1}`, and for `N = 0` it is the ideal of `(u + U) × K`;
 * if `N` is invertible in `K` and `a ≠ 0`, the coset ideal is radical
   (`Submodule.isRadical_waldschmidtCosetIdeal`): `X^N - a^N` is then a separable polynomial over
   `K[x₁, …, xₑ]`, hence squarefree in the unique factorization domain `K[x₁, …, xₑ, Y]`.
@@ -148,8 +151,10 @@ theorem vanishingIdeal_zeroLocus_waldschmidtCosetIdeal (h : N ≤ 1 ∨ (N : K) 
 /-- **The ideal of a union of cosets.** Over an algebraically closed field, if `N ≤ 1`, or `N` is
 invertible in `K` and every `a i` is nonzero, the intersection of the coset ideals `J(u i, a i)`
 of `U × μ_N` is the vanishing ideal of the union of their zero loci, which for `a i ≠ 0` and
-`N ≥ 1` are the cosets `(u i, a i) · (U × μ_N)`. For finitely many cosets, these are the ideals
-`I(Σ + G*)` of W00, Theorem 8.18. -/
+`N ≥ 1` are the cosets `(u i, a i) · (U × μ_N)`. For finitely many cosets and `N ≥ 1`, these are
+the ideals `I(Σ + G*)` of W00, Theorem 8.18. For `N = 0` the zero loci are `(u i + U) × K` rather
+than the cosets `(u i + U) × 𝔾ₘ`; as `K` is infinite they have the same vanishing ideals, but this
+is not proved here. -/
 theorem vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal {ι : Type*}
     {u : ι → Fin (n + 1) → K} {a : ι → K} (h : N ≤ 1 ∨ (N : K) ≠ 0 ∧ ∀ i, a i ≠ 0) :
     vanishingIdeal K (⋃ i, zeroLocus K (U.waldschmidtCosetIdeal N (u i) (a i))) =
@@ -161,9 +166,9 @@ theorem vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal {ι : Type*}
 
 /-- **Decomposition into cosets of the connected component.** Over an algebraically closed field
 in which `N` is invertible or `N = 0`, for `a ≠ 0` the coset ideal of `U × μ_N` at `(u, a)` is the
-intersection of the coset ideals of the connected component `U × {1}` at the points `(u, ζ a)`,
-`ζ^N = 1`. Geometrically, for `N ≥ 1` the coset `(u, a) · (U × μ_N)` is the union of the cosets
-`(u, ζ a) · (U × {1})`; for `N = 0` every `ζ` qualifies and both sides are the ideal of
+intersection of the coset ideals of `U × {1}` at the points `(u, ζ a)`, `ζ^N = 1`. Geometrically,
+for `N ≥ 1` the coset `(u, a) · (U × μ_N)` is the union of the cosets `(u, ζ a) · (U × {1})` of its
+connected component `U × {1}`; for `N = 0` every `ζ` qualifies and both sides are the ideal of
 `(u + U) × K`. -/
 theorem iInf_waldschmidtCosetIdeal_one_eq (hN : N = 0 ∨ (N : K) ≠ 0) (ha : a ≠ 0) :
     ⨅ ζ : {ζ : K // ζ ^ N = 1}, U.waldschmidtCosetIdeal 1 u (ζ * a) =
