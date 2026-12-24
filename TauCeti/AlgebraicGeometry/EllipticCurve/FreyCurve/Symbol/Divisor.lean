@@ -77,14 +77,14 @@ variable {F : Type*} [Field F] (u : F)
 abbrev curve : Affine F := (freyCurve (-1) (u ^ 2)).toAffine
 
 /-- The equation `y² = x (x + 1) (x + u²)`. -/
-theorem equation_iff (a b : F) :
+theorem equation_curve_iff (a b : F) :
     (curve u).Equation a b ↔ b ^ 2 = a * (a + 1) * (a + u ^ 2) := by
   rw [Affine.equation_iff]
   simp only [freyCurve_a₁, freyCurve_a₂, freyCurve_a₃, freyCurve_a₄, freyCurve_a₆]
   constructor <;> intro h <;> linear_combination h
 
 /-- The equation in the function field. -/
-theorem genericY_sq : (curve u).genericY ^ 2 =
+theorem genericY_sq_curve : (curve u).genericY ^ 2 =
     (curve u).genericX * ((curve u).genericX + 1) *
       ((curve u).genericX + algebraMap F _ u ^ 2) := by
   have h := (equation_baseChange_iff _ _ _).1
@@ -106,7 +106,7 @@ private theorem line_mul_line :
       ((curve u).genericX + algebraMap F _ u) *
       ((curve u).genericX + algebraMap F _ (-u))) := by
   rw [map_neg]
-  linear_combination -genericY_sq u
+  linear_combination -genericY_sq_curve u
 
 /-- The two lines `u (x + 1) ± y` are not zero. -/
 private theorem line_mul_line_ne_zero :
@@ -155,7 +155,7 @@ theorem coe_w_eq_div : (w u : (curve u).FunctionField) =
       genericY _ / (genericX _ + 1) := by
     rw [coe_v, map_pow]
     field_simp
-    linear_combination -genericY_sq u
+    linear_combination -genericY_sq_curve u
   rw [hxv, coe_w, sub_div' hx, add_div' _ _ _ hx, div_div_div_cancel_right₀ hx]
 
 /-- **The curve `y² = x (x + 1) (x + u²)` is elliptic** exactly when the characteristic is not `2`
@@ -180,7 +180,7 @@ variable [(curve u).IsElliptic]
 /-- A solution of `y² = x (x + 1) (x + u²)` is a nonsingular point of the elliptic curve. -/
 theorem nonsingular_of_sq_eq {a b : F} (h : b ^ 2 = a * (a + 1) * (a + u ^ 2)) :
     (curve u).Nonsingular a b :=
-  equation_iff_nonsingular.1 ((equation_iff u a b).2 h)
+  equation_iff_nonsingular.1 ((equation_curve_iff u a b).2 h)
 
 /-- The point `(0, 0)`, of order two. -/
 def pointZero : (curve u).Point := .some 0 0 (nonsingular_of_sq_eq u (by ring))
@@ -228,10 +228,6 @@ theorem neg_pointNegU_eq_some :
   rw [pointNegU, Point.neg_some, Point.some.injEq]
   simp [negY]
 
-/-- The divisor `(P)` of a rational point `P`. -/
-noncomputable abbrev pointDivisor (P : (curve u).Point) : Divisor F (curve u).FunctionField :=
-  WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace P).val
-
 /-- The parameter of an elliptic member of the family is not `0`, `1` or `-1`, and the
 characteristic is not `2`. -/
 theorem parameter_ne : (2 : F) ≠ 0 ∧ u ≠ 0 ∧ u ≠ 1 ∧ u ≠ -1 :=
@@ -240,24 +236,25 @@ theorem parameter_ne : (2 : F) ≠ 0 ∧ u ≠ 0 ∧ u ≠ 1 ∧ u ≠ -1 :=
 /-- The divisor of the vertical line `x + c` through `(a, b)`, for `c = -a`. -/
 private theorem principal_X_add (c : F) {a b : F} (hab : (curve u).Nonsingular a b) (hc : c = -a) :
     Divisor.principal (isFunctionField _) (.mk0 _ (X_add_ne_zero u c)) =
-      pointDivisor u (.some a b hab) + pointDivisor u (-.some a b hab) -
-        (2 : ℤ) • pointDivisor u 0 := by
-  rw [Point.zero_def, pointDivisor, pointDivisor, pointDivisor, coe_pointEquivDegreeOnePlace_zero]
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val +
+        WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-.some a b hab)).val -
+        (2 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
+  rw [Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   exact principal_eq_of_eq_genericX_sub_algebraMap _ hab (by simp [hc, sub_eq_add_neg])
 
 /-- The divisor of `y` is `((0, 0)) + ((-1, 0)) + ((-u², 0)) - 3(O)`. -/
 private theorem principal_Y :
     Divisor.principal (isFunctionField _) (.mk0 _ (genericY_ne_zero (curve u))) =
-      pointDivisor u (pointZero u) + pointDivisor u (pointNegOne u) +
-        pointDivisor u (pointNegSq u) - (3 : ℤ) • pointDivisor u 0 := by
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointZero u)).val +
+        WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
+        WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val -
+        (3 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   classical
   have hx : (0 : F) ≠ -1 := by simp
   have hadd : -(pointZero u + pointNegOne u) = pointNegSq u := by
     rw [pointZero, pointNegOne, pointNegSq, Point.add_of_X_ne hx, Point.neg_some, Point.some.injEq]
     constructor <;> simp [addX, addY, negAddY, negY]
-  rw [← hadd, pointZero, pointNegOne, Point.zero_def, pointDivisor, pointDivisor, pointDivisor,
-    pointDivisor,
-    coe_pointEquivDegreeOnePlace_zero]
+  rw [← hadd, pointZero, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   exact principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) (by simp)
 
 /-- The line `m (x + 1) + y = 0`, for `m = ± u`. -/
@@ -265,8 +262,10 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
     (hz : (z : (curve u).FunctionField) = algebraMap F _ m * (genericX _ + 1) + genericY _)
     (h₁ : (curve u).Nonsingular m (-(m ^ 2 + m))) (h₂ : (curve u).Nonsingular (-m) (m ^ 2 - m)) :
     Divisor.principal (isFunctionField _) z =
-      pointDivisor u (pointNegOne u) + pointDivisor u (.some _ _ h₁) +
-        pointDivisor u (.some _ _ h₂) - (3 : ℤ) • pointDivisor u 0 := by
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
+        WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (.some _ _ h₁)).val +
+        WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (.some _ _ h₂)).val -
+        (3 : ℤ) • WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   classical
   have hu := parameter_ne u
   have hx : -1 ≠ m := by grind
@@ -282,8 +281,7 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
       linear_combination hm
     · simp only [addX, addY, negAddY, negY, freyCurve_a₁, freyCurve_a₂, freyCurve_a₃]
       linear_combination -m * hm
-  rw [← hadd, pointNegOne, Point.zero_def, pointDivisor, pointDivisor, pointDivisor, pointDivisor,
-    coe_pointEquivDegreeOnePlace_zero]
+  rw [← hadd, pointNegOne, Point.zero_def, coe_pointEquivDegreeOnePlace_zero]
   refine principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hx h.1) ?_
   rw [hz, hs]
   simp only [map_neg, map_one, map_zero]
@@ -291,8 +289,10 @@ private theorem principal_line {m : F} (hm : m ^ 2 = u ^ 2) {z : (curve u).Funct
 
 /-- **The divisor of `v`** is `((-u², 0)) - ((0, 0)) - ((-1, 0)) + (O)`. -/
 theorem principal_v : Divisor.principal (isFunctionField _) (v u) =
-    pointDivisor u (pointNegSq u) - pointDivisor u (pointZero u) - pointDivisor u (pointNegOne u) +
-      pointDivisor u 0 := by
+    WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegSq u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointZero u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   have hneg : -pointNegSq u = pointNegSq u := by
     rw [pointNegSq, Point.neg_some, Point.some.injEq]
     simp [negY]
@@ -300,20 +300,25 @@ theorem principal_v : Divisor.principal (isFunctionField _) (v u) =
     (nonsingular_of_sq_eq u (a := -u ^ 2) (b := 0) (by ring)) (by ring), ← pointNegSq, hneg]
   module
 
-/-- **The divisor of `h`**. -/
+/-- **The divisor of `h`** is `((-1, 0)) + ((u, -(u² + u))) - ((-u, -(u² - u))) - (O)`. -/
 theorem principal_h : Divisor.principal (isFunctionField _) (h u) =
-    pointDivisor u (pointNegOne u) + pointDivisor u (-pointU u) - pointDivisor u (-pointNegU u) -
-      pointDivisor u 0 := by
+    WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegOne u)).val +
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-pointU u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-pointNegU u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace 0).val := by
   rw [h, Divisor.principal_div, principal_line u rfl rfl
     (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),
     principal_X_add u u (nonsingular_of_sq_eq u (a := -u) (b := u ^ 2 - u) (by ring)) (by ring),
     ← pointNegU, ← neg_pointU_eq_some]
   module
 
-/-- **The divisor of `w`**. -/
+/-- **The divisor of `w`** is
+`((u, u² + u)) + ((-u, -(u² - u))) - ((u, -(u² + u))) - ((-u, u² - u))`. -/
 theorem principal_w : Divisor.principal (isFunctionField _) (w u) =
-    pointDivisor u (pointU u) + pointDivisor u (-pointNegU u) - pointDivisor u (-pointU u) -
-      pointDivisor u (pointNegU u) := by
+    WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointU u)).val +
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-pointNegU u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (-pointU u)).val -
+      WeilDivisor.ofPoint ((curve u).pointEquivDegreeOnePlace (pointNegU u)).val := by
   rw [w, Divisor.principal_div, ← Divisor.principal_neg, principal_line u (m := -u) (neg_sq u)
     (by simp; ring) (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),
     principal_line u rfl rfl (nonsingular_of_sq_eq u (by ring)) (nonsingular_of_sq_eq u (by ring)),

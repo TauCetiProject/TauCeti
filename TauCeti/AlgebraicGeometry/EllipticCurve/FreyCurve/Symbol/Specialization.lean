@@ -72,7 +72,7 @@ private theorem milnorSpecialization_toK2_candidate {a : F} (hab : (curve u).Non
     exact valuation_h_sub_lt_one u hab ha'
   have hw₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 hw
   have hh₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hh
-  rw [coe_toK2_candidate, map_add, map_add, map_mul, map_mul, map_mul, map_mul,
+  rw [coe_toK2_candidate, map_add, map_mul, map_mul,
     P.milnorSpecialization_ofUnit ht hw₀, P.milnorSpecialization_ofUnit ht hh₀,
     P.milnorSpecialization_ofUnit ht (f := -1) (by simp [Place.ord_neg]),
     (P.residueUnit_eq_map_algebraMap_iff hw₀ 1).2 hw,
