@@ -5,6 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Abelian.Basic
+public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
@@ -140,5 +143,78 @@ theorem IsExactModule.enoughProjectives [EnoughProjectives C]
   presentation m := ⟨h.projectivePresentation (EnoughProjectives.presentation (𝟙_ C)).some m⟩
 
 end EnoughProjectives
+
+section QuasiFrobenius
+
+open Limits
+
+variable [Abelian M]
+
+/-- Over a right rigid monoidal category, the action of `P` on an abelian exact module category is
+injective whenever `Pᘁ` is projective. A monomorphism `f : A ⟶ B` becomes split after acting by
+`Pᘁ`: acting by `Pᘁ` is exact, and the cokernel `Pᘁ ⊙ₗ coker f` is projective. Maps into
+`P ⊙ₗ X` then extend along `f` through the adjunction of `Pᘁ ⊙ₗ -` and `P ⊙ₗ -`. -/
+theorem IsExactModule.injective_actionObj_of_projective_rightDual [RightRigidCategory C]
+    (h : IsExactModule C M) (P : C) [Projective Pᘁ] (X : M) : Injective (P ⊙ₗ X) where
+  factors {A B} g f _ := by
+    let adj := actionLeftAdjunction (M := M) P Pᘁ
+    have : (actionLeft M Pᘁ).IsLeftAdjoint := adj.isLeftAdjoint
+    have : (actionLeft M Pᘁ).IsRightAdjoint :=
+      (actionLeftAdjunction (M := M) Pᘁ Pᘁᘁ).isRightAdjoint
+    let S := ShortComplex.mk f (cokernel.π f) (cokernel.condition f)
+    have hS : S.ShortExact :=
+      { exact := S.exact_of_g_is_cokernel (cokernelIsCokernel f) }
+    have hS' := hS.map_of_exact (actionLeft M Pᘁ)
+    have : Projective (S.map (actionLeft M Pᘁ)).X₃ := h.projective_actionObj Pᘁ (cokernel f)
+    let r := hS'.splittingOfProjective.r
+    have hr : (actionLeft M Pᘁ).map f ≫ r = 𝟙 _ := hS'.splittingOfProjective.f_r
+    refine ⟨adj.homEquiv B X (r ≫ (adj.homEquiv A X).symm g),
+      (adj.homEquiv_naturality_left f _).symm.trans ?_⟩
+    rw [← Category.assoc, hr, Category.id_comp]
+    exact (adj.homEquiv A X).apply_symm_apply g
+
+variable [RigidCategory C] [EnoughProjectives C]
+
+/-- In an abelian exact module category over a rigid monoidal category with enough projectives,
+the action of a projective object on any object is injective. -/
+theorem IsExactModule.injective_actionObj (h : IsExactModule C M) (P : C) [Projective P]
+    (X : M) : Injective (P ⊙ₗ X) :=
+  haveI : Projective Pᘁ :=
+    (projective_rightDual_iff P).2 (RigidCategory.injective_of_projective P)
+  h.injective_actionObj_of_projective_rightDual P X
+
+/-- In an abelian exact module category over a rigid monoidal category with enough projectives,
+whose action preserves epimorphisms in the variable of `C`, projective objects are injective:
+a projective `X` is a retract of `P₀ ⊙ₗ X`. -/
+theorem IsExactModule.injective_of_projective (h : IsExactModule C M)
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms] (X : M) [Projective X] : Injective X :=
+  let π := (EnoughProjectives.presentation (𝟙_ C)).some
+  haveI : Injective (h.projectivePresentation π X).p := h.injective_actionObj π.p X
+  Retract.injective ⟨Projective.factorThru (𝟙 X) (h.projectivePresentation π X).f,
+    (h.projectivePresentation π X).f, Projective.factorThru_comp _ _⟩
+
+omit [Abelian M] in
+/-- In an exact module category over a rigid monoidal category with enough projectives, whose
+action preserves monomorphisms in the variable of `C`, injective objects are projective:
+an injective `X` is a retract of `Q ⊙ₗ X` for a monomorphism `𝟙_ C ⟶ Q` into a projective
+object. -/
+theorem IsExactModule.projective_of_injective (h : IsExactModule C M)
+    [∀ m : M, (actionRight C m).PreservesMonomorphisms] (X : M) [Injective X] : Projective X := by
+  obtain ⟨Q, i, _, _⟩ := RigidCategory.exists_mono_projective (𝟙_ C)
+  have : Mono (i ⊵ₗ X) := inferInstanceAs (Mono ((actionRight C X).map i))
+  have := h.projective_actionObj Q X
+  exact Retract.projective ⟨(λₗ X).inv ≫ i ⊵ₗ X,
+    Injective.factorThru (𝟙 X) ((λₗ X).inv ≫ i ⊵ₗ X), Injective.comp_factorThru _ _⟩
+
+/-- In an abelian exact module category over a rigid monoidal category with enough projectives,
+whose action is exact in the variable of `C`, an object is projective if and only if it is
+injective: the category is quasi-Frobenius. -/
+theorem IsExactModule.projective_iff_injective (h : IsExactModule C M)
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms]
+    [∀ m : M, (actionRight C m).PreservesMonomorphisms] (X : M) :
+    Projective X ↔ Injective X :=
+  ⟨fun _ ↦ h.injective_of_projective X, fun _ ↦ h.projective_of_injective X⟩
+
+end QuasiFrobenius
 
 end TauCeti
