@@ -21,28 +21,31 @@ import TauCeti.Topology.MetricSpace.Pseudo.Prod
 # Compactness of Floer trajectories off finitely many bubbling points
 
 Let `ω` be a nondegenerate two-form on a boundaryless Hausdorff manifold `M`, such as a closed
-symplectic manifold. When `M` is not compact, as for the completion of a Liouville domain, the
-trajectories considered here take their values in a fixed compact set `Q ⊆ M`. A Floer trajectory in
-`M` is a map `u : ℝ × ℝ → M` of period one in `t`, that is, a map on the cylinder `ℝ × S¹`, solving
-the Floer equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` for the cylindrical perturbation
-`K = H_t dt`. Its energy is the integral of the Floer energy density over the strip `ℝ × [0, 1)`.
-Floer cylinders are counted by the Floer differential, and they are the levels that break off along
-the ends of a pair of pants.
+symplectic manifold. A Floer trajectory in `M` is a map `u : ℝ × ℝ → M` of period one in `t`, that
+is, a map on the cylinder `ℝ × S¹`, solving the Floer equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`
+for the cylindrical perturbation `K = H_t dt`. Its energy is the integral of the Floer energy
+density over the strip `ℝ × [0, 1)`. Floer cylinders are counted by the Floer differential, and they
+are the levels that break off along the ends of a pair of pants.
 
 Compactness off finitely many bubbling points is known on one compact window of the domain at a
 time, with a threshold depending on the window
 (`exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_forall_mem_tames_of_mapsTo`
-in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). This file proves it on the whole
-cylinder with a single threshold `δ`, for data invariant under the translations of the domain by
-the integer points `(m, n)`, and for data of period one in `t` which are independent of `s` for
-`s ≤ a` and for `s ≥ b`, such as the data of continuation cylinders: there is a subsequence
-converging off the translates `Z + (0, n)` of a finite set `Z` in the strip with `#Z * δ ≤ E`. As
-there, sizes in `M` are measured through a differentiable map `e : M → F` into a normed space,
-injective on `Q`, such as the Whitney embedding of a closed manifold, with respect to which the
-structures are uniformly tame and the Hamiltonian vector fields are bounded; the solutions converge
-locally uniformly after applying `e`, and pointwise in `M`. This is the counterpart for manifolds of
+in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). This file proves it on the whole cylinder
+with a single threshold `δ`, for data invariant under the translations of the domain by the integer
+points `(m, n)`, and for data of period one in `t` which are independent of `s` for `s ≤ a` and for
+`s ≥ b`, such as the data of continuation cylinders: there is a subsequence converging off the
+translates `Z + (0, n)` of a finite set `Z` in the strip with `#Z * δ ≤ E`. As there, sizes in `M`
+are measured through a differentiable map `e : M → F` into a normed space, such as the Whitney
+embedding of a closed manifold, with respect to which the structures are uniformly tame and the
+Hamiltonian vector fields are bounded; the solutions converge locally uniformly after applying `e`,
+and pointwise in `M`. This is the counterpart for manifolds of
 `TauCeti.SymplecticForm.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_of_periodic`
 for a symplectic vector space.
+
+Except for the two `…_of_mapsTo` results listed below, `M` is assumed compact and `e` injective on
+`M`. When `M` is not compact, as for the completion of a Liouville domain, those two results apply
+to solutions with values in a fixed compact set `Q ⊆ M`, with `e` injective on `Q` and the
+structures tame at the points of `Q`.
 
 The translate `z ↦ u(z + (m, n))` of a solution solves the same equation
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right`) and has the
