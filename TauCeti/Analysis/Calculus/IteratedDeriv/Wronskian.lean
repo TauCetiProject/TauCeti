@@ -53,6 +53,8 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.linearIndependent_domRestrict_of_derivWronskian_ne_zero`,
   `TauCeti.linearIndependent_of_derivWronskian_ne_zero`: a nonzero Wronskian at `x` makes the
   family linearly independent on every neighborhood of `x`, and in particular on `𝕜`.
+* `TauCeti.eq_zero_of_derivWronskian_ne_zero`: the only coefficients annihilating every row
+  of a nonsingular Wronskian matrix are zero.
 * `TauCeti.derivWronskian_pow`: `W(1, x, …, x^k) = ∏ i!`.
 * `TauCeti.hasDerivAt_derivWronskian`: the derivative of the Wronskian.
 * `TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero`: Abel's identity
@@ -88,6 +90,16 @@ def derivWronskian (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) : 𝕜 :=
 theorem derivWronskian_apply (f : Fin n → 𝕜 → 𝕜) (x : 𝕜) :
     derivWronskian f x = (of fun i j : Fin n ↦ iteratedDeriv j (f i) x).det :=
   (rfl)
+
+/-- If the Wronskian is nonzero at `x`, an expression of order below the family size
+that annihilates every member at `x` has all coefficients zero. -/
+theorem eq_zero_of_derivWronskian_ne_zero {f : Fin n → 𝕜 → 𝕜} {x : 𝕜}
+    (hW : derivWronskian f x ≠ 0) {a : Fin n → 𝕜}
+    (ha : ∀ i, ∑ r : Fin n, a r * iteratedDeriv (r : ℕ) (f i) x = 0) : a = 0 := by
+  rw [derivWronskian_apply] at hW
+  apply Matrix.eq_zero_of_mulVec_eq_zero hW
+  funext i
+  simpa [Matrix.mulVec, dotProduct, mul_comm] using ha i
 
 /-- The Wronskian of the empty family is the constant `1`. -/
 @[simp]

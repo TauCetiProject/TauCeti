@@ -30,7 +30,7 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `h` be a modular form of weight `k > 0` for a finite-index subgroup `Γ` of `SL(2, ℤ)`. The
 functions `τ ↦ τ ^ i h(τ)`, `0 ≤ i ≤ k`, span the space of weight-zero automorphy translates
 `h ∣[0] γ`, `γ ∈ Γ`, and transform under `γ` by the matrix of `Symᵏ γ`. This file develops the
-monodromy, the differential equation and the Wronskian of this family:
+monodromy, the q-expansion, the differential equation and the Wronskian of this family:
 
 * Monodromy. The continuation of `-1` is the central sign `(-1) ^ k`, the translation `Tʷ` is
   unipotent with nilpotent part of exact index `k + 1` when `w ≠ 0`, and so is every cusp
@@ -40,29 +40,41 @@ monodromy, the differential equation and the Wronskian of this family:
   independent, so their span has dimension `k + 1`; for a modular form of weight `k` on a
   finite-index `Γ` it equals the span of the automorphy translates.
 * Differential equation. Read in the complex coordinate through Mathlib's extension
-  `↑ₕf = f ∘ ofComplex`, the components are annihilated by the monic operator
-  `y ↦ h · D^(k+1)(y / h)`, whose coefficients are meromorphic on the upper half-plane and
-  holomorphic away from the zeros of `h`. Their Wronskian is `(∏ i!) h ^ (k + 1)`, so no
+  `↑ₕf = f ∘ ofComplex`, the components are annihilated by the operator
+  `y ↦ h · D^(k+1)(y / h)`, which is monic where `h` does not vanish. Its coefficients are
+  meromorphic on the upper half-plane and holomorphic away from the zeros of `h`. Their
+  Wronskian is `(∏ i!) h ^ (k + 1)`, so no
   differential expression of order at most `k` annihilates them all at a point where `h ≠ 0`,
   and on every connected open set avoiding the zeros of `h` they form a basis of solutions.
-* Zeros of `h`. At a zero of `h` the Wronskian vanishes
+* Q-expansion. For a modular form with a positive strict period, multiply
+  `ModularForm.hasSum_qExpansion` by the component factor to obtain its convergent series.
+  Multiply `ModularForm.tendstoLocallyUniformly_qExpansionPartialSum` by that factor to obtain
+  locally uniform partial sums. The component terms converge normally on compact subsets.
+* Zeros of `h`. For nonzero holomorphic `h`, at a zero of `h` the Wronskian vanishes
   (`derivWronskian_continuationFunction_eq_zero_iff`) while every component stays holomorphic
   (`mdifferentiable_continuationFunction`); a punctured ball around the zero avoids the other
-  zeros (`TauCeti.UpperHalfPlane.exists_ball_ne_zero_of_ne_zero`), and on its connected open
+  zeros (apply `TauCeti.UpperHalfPlane.exists_isOpen_zeros_inter` to the singleton
+  and use `Metric.isOpen_iff`), and on its connected open
   subsets the components are a basis of solutions. This file does not show that the operator
   coefficients actually have a pole at the zero.
 
-Only holomorphy of `h` is used, except in the transformation law, which needs a modular form of
-weight `k`.
+Holomorphy suffices for the Wronskian and the meromorphic coefficient results. Linear
+independence and the dimension formula also require `h ≠ 0`; the local solution basis assumes
+nonvanishing on its connected open domain. The transformation law and translate-span inclusion
+use `SlashInvariantFormClass`; the span equality uses `ModularFormClass` and `[Γ.FiniteIndex]`.
+The q-expansion terms need only `FunLike`; convergence uses `ModularFormClass` at the GL subgroup
+and a positive width in `Γ.strictPeriods`, for any integer weight.
 
 ## Main results
 
 * `continuationMatrix_T_zpow_sub_one_pow_eq_zero`, `continuationMatrix_T_zpow_sub_one_pow_ne_zero`:
   the nilpotent part of translation monodromy has exact index `k + 1`.
-* `continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff`: signed cusp monodromy is
+* `continuationMatrix_neg_one_mul_conj_T_zpow_sub_one_pow_eq_zero_iff`: signed cusp monodromy is
   unipotent iff `(-1) ^ k = 1`.
 * `linearIndependent_continuationFunction`, `finrank_continuationSpace`.
 * `automorphyTranslateSpace_eq_continuationSpace`.
+* `continuationQExpansionTerm`, `summable_norm_continuationQExpansionTerm`: the component terms
+  and their normal convergence on compact subsets.
 * `positiveWeightOperator_continuationFunction`, `derivWronskian_continuationFunction`,
   `pointwiseDifferentialExpression_coefficients_eq_zero`.
 * `existsUnique_eqOn_sum_mul_continuationFunction_of_positiveWeightOperator_eq_zero`.
@@ -120,7 +132,7 @@ theorem continuationMatrix_T_zpow_apply (k : ℕ) (w : ℤ) (i j : Fin (k + 1)) 
   simp
 
 /-- The nilpotent part of translation monodromy is strictly lower triangular. -/
-theorem continuationMatrix_T_zpow_sub_one_isStrictlyLowerTriangular (k : ℕ) (w : ℤ) :
+theorem isStrictlyLowerTriangular_continuationMatrix_T_zpow_sub_one (k : ℕ) (w : ℤ) :
     (continuationMatrix k (ModularGroup.T ^ w) - 1).IsStrictlyLowerTriangular := by
   intro i j hij
   have hijNat : (i : ℕ) ≤ (j : ℕ) := by exact_mod_cast hij
@@ -138,7 +150,7 @@ theorem continuationMatrix_T_zpow_sub_one_pow_eq_zero (k : ℕ) (w : ℤ) :
     (continuationMatrix k (ModularGroup.T ^ w) - 1) ^ (k + 1) = 0 := by
   have hpow := Matrix.pow_card_eq_zero_of_apply_eq_zero_of_le
     (M := continuationMatrix k (ModularGroup.T ^ w) - 1) (b := OrderDual.toDual)
-    fun i j h ↦ continuationMatrix_T_zpow_sub_one_isStrictlyLowerTriangular k w h
+    fun i j h ↦ isStrictlyLowerTriangular_continuationMatrix_T_zpow_sub_one k w h
   rwa [Fintype.card_fin] at hpow
 
 /-- In positive degree, the `(1, 0)` entry of the nilpotent part of `Tʷ` is the width `w`. -/
@@ -252,60 +264,60 @@ private theorem continuationMatrix_conj_sub_one (k : ℕ) (g : SL(2, ℤ))
 
 /-- The continuation of a cusp conjugate `g Tʷ g⁻¹` is the conjugate of the continuation of
 `Tʷ`. -/
-theorem continuationMatrix_conjugate_T_zpow (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
+theorem continuationMatrix_conj_T_zpow (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) =
       continuationMatrix k g * continuationMatrix k (ModularGroup.T ^ w) *
         continuationMatrix k g⁻¹ := by
   rw [continuationMatrix_mul, continuationMatrix_mul]
 
 /-- The nilpotent part of the continuation of `g Tʷ g⁻¹` is the conjugate of that of `Tʷ`. -/
-theorem continuationMatrix_conjugate_T_zpow_sub_one (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
+theorem continuationMatrix_conj_T_zpow_sub_one (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) - 1 = continuationMatrix k g *
         (continuationMatrix k (ModularGroup.T ^ w) - 1) * continuationMatrix k g⁻¹ := by
-  rw [continuationMatrix_conjugate_T_zpow, continuationMatrix_conj_sub_one]
+  rw [continuationMatrix_conj_T_zpow, continuationMatrix_conj_sub_one]
 
 /-- The nilpotent part of the continuation of `g Tʷ g⁻¹` vanishes in power `k + 1`. -/
-theorem continuationMatrix_conjugate_T_zpow_sub_one_pow_eq_zero
+theorem continuationMatrix_conj_T_zpow_sub_one_pow_eq_zero
     (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     (continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) - 1) ^ (k + 1) = 0 := by
-  rw [continuationMatrix_conjugate_T_zpow_sub_one, continuationMatrix_conj_pow,
+  rw [continuationMatrix_conj_T_zpow_sub_one, continuationMatrix_conj_pow,
     continuationMatrix_T_zpow_sub_one_pow_eq_zero, mul_zero, zero_mul]
 
 /-- For nonzero width, the nilpotent part of the continuation of `g Tʷ g⁻¹` does not vanish in
 power `k`. -/
-theorem continuationMatrix_conjugate_T_zpow_sub_one_pow_ne_zero
+theorem continuationMatrix_conj_T_zpow_sub_one_pow_ne_zero
     (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) (hw : w ≠ 0) :
     (continuationMatrix k (g * ModularGroup.T ^ w * g⁻¹) - 1) ^ k ≠ 0 := by
-  rw [continuationMatrix_conjugate_T_zpow_sub_one, continuationMatrix_conj_pow, Ne,
+  rw [continuationMatrix_conj_T_zpow_sub_one, continuationMatrix_conj_pow, Ne,
     continuationMatrix_conj_eq_zero_iff]
   exact continuationMatrix_T_zpow_sub_one_pow_ne_zero k w hw
 
 /-- The continuation of the signed cusp element `-g Tʷ g⁻¹` is `(-1) ^ k` times the conjugate of
 the continuation of `Tʷ`. -/
-theorem continuationMatrix_neg_conjugate_T_zpow (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
+theorem continuationMatrix_neg_one_mul_conj_T_zpow (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) = ((-1 : ℂ) ^ k) •
         (continuationMatrix k g * continuationMatrix k (ModularGroup.T ^ w) *
           continuationMatrix k g⁻¹) := by
-  rw [continuationMatrix_mul, continuationMatrix_neg_one, continuationMatrix_conjugate_T_zpow,
+  rw [continuationMatrix_mul, continuationMatrix_neg_one, continuationMatrix_conj_T_zpow,
     Matrix.smul_mul, Matrix.one_mul]
 
 /-- The square of the continuation of `-g Tʷ g⁻¹` is the continuation of `g T^(2w) g⁻¹`. -/
-theorem continuationMatrix_neg_conjugate_T_zpow_sq (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
+theorem continuationMatrix_neg_one_mul_conj_T_zpow_sq (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) ^ 2 =
       continuationMatrix k (g * ModularGroup.T ^ (2 * w) * g⁻¹) := by
   have hsign : ((-1 : ℂ) ^ k) ^ 2 = 1 := by
     rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-  rw [continuationMatrix_neg_conjugate_T_zpow, smul_pow, hsign, one_smul,
-    continuationMatrix_conj_pow, continuationMatrix_T_zpow_pow, continuationMatrix_conjugate_T_zpow,
+  rw [continuationMatrix_neg_one_mul_conj_T_zpow, smul_pow, hsign, one_smul,
+    continuationMatrix_conj_pow, continuationMatrix_T_zpow_pow, continuationMatrix_conj_T_zpow,
     Nat.cast_ofNat, mul_comm w]
 
 /-- The square of every signed cusp monodromy is unipotent. -/
-theorem continuationMatrix_neg_conjugate_T_zpow_sq_sub_one_pow_eq_zero
+theorem continuationMatrix_neg_one_mul_conj_T_zpow_sq_sub_one_pow_eq_zero
     (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     (continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) ^ 2 - 1) ^
       (k + 1) = 0 := by
-  rw [continuationMatrix_neg_conjugate_T_zpow_sq]
-  exact continuationMatrix_conjugate_T_zpow_sub_one_pow_eq_zero k g (2 * w)
+  rw [continuationMatrix_neg_one_mul_conj_T_zpow_sq]
+  exact continuationMatrix_conj_T_zpow_sub_one_pow_eq_zero k g (2 * w)
 
 private theorem scalar_translation_eq_one_of_pow_sub_one_eq_zero
     (k : ℕ) (w : ℤ) (s : ℂ)
@@ -313,7 +325,7 @@ private theorem scalar_translation_eq_one_of_pow_sub_one_eq_zero
     s = 1 := by
   have htri : (s • continuationMatrix k (ModularGroup.T ^ w) - 1)ᵀ.IsUpperTriangular := by
     intro i j hij
-    have h0 := continuationMatrix_T_zpow_sub_one_isStrictlyLowerTriangular k w
+    have h0 := isStrictlyLowerTriangular_continuationMatrix_T_zpow_sub_one k w
       (OrderDual.toDual_le_toDual.mpr hij.le)
     have hne : (1 : Matrix (Fin (k + 1)) (Fin (k + 1)) ℂ) j i = 0 := Matrix.one_apply_ne hij.ne
     simp only [id_eq, Matrix.transpose_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
@@ -323,31 +335,31 @@ private theorem scalar_translation_eq_one_of_pow_sub_one_eq_zero
   simp only [Matrix.transpose_pow, Matrix.pow_apply_diag_of_isUpperTriangular htri] at hentry
   simpa [continuationMatrix_T_zpow_apply, sub_eq_zero] using hentry
 
-private theorem signedCuspMatrix_sub_one_eq_conjugate (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
+private theorem signedCuspMatrix_sub_one_eq_conj (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1 = continuationMatrix k g *
         (((-1 : ℂ) ^ k) • continuationMatrix k (ModularGroup.T ^ w) - 1) *
           continuationMatrix k g⁻¹ := by
-  rw [continuationMatrix_neg_conjugate_T_zpow, ← Matrix.smul_mul, ← Matrix.mul_smul,
+  rw [continuationMatrix_neg_one_mul_conj_T_zpow, ← Matrix.smul_mul, ← Matrix.mul_smul,
     continuationMatrix_conj_sub_one]
 
 /-- The signed cusp monodromy `-g Tʷ g⁻¹` is unipotent iff its central sign `(-1) ^ k` is
 trivial. -/
-theorem continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff
+theorem continuationMatrix_neg_one_mul_conj_T_zpow_sub_one_pow_eq_zero_iff
     (k : ℕ) (g : SL(2, ℤ)) (w : ℤ) :
     (continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1) ^
         (k + 1) = 0 ↔
       (-1 : ℂ) ^ k = 1 := by
-  rw [signedCuspMatrix_sub_one_eq_conjugate, continuationMatrix_conj_pow,
+  rw [signedCuspMatrix_sub_one_eq_conj, continuationMatrix_conj_pow,
     continuationMatrix_conj_eq_zero_iff]
   refine ⟨scalar_translation_eq_one_of_pow_sub_one_eq_zero k w _, fun hs ↦ ?_⟩
   rw [hs, one_smul, continuationMatrix_T_zpow_sub_one_pow_eq_zero]
 
 /-- At odd `k`, the signed cusp monodromy `-g Tʷ g⁻¹` is not unipotent. -/
-theorem continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_ne_zero_of_odd
+theorem continuationMatrix_neg_one_mul_conj_T_zpow_sub_one_pow_ne_zero_of_odd
     (k : ℕ) (hk : Odd k) (g : SL(2, ℤ)) (w : ℤ) :
     (continuationMatrix k (-1 * (g * ModularGroup.T ^ w * g⁻¹)) - 1) ^
         (k + 1) ≠ 0 := by
-  rw [Ne, continuationMatrix_neg_conjugate_T_zpow_sub_one_pow_eq_zero_iff, hk.neg_one_pow]
+  rw [Ne, continuationMatrix_neg_one_mul_conj_T_zpow_sub_one_pow_eq_zero_iff, hk.neg_one_pow]
   norm_num
 
 /-! ### The continuation space -/
@@ -372,58 +384,25 @@ end TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
 namespace ModularForm
 
-open TauCeti.ModularForm.PositiveWeightPolynomialContinuation
-
-/-- The component `τ ^ i h(τ)` is `τ ^ i` times the `q`-expansion of `h`. -/
-theorem hasSum_continuationFunction_qExpansion {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (h : _root_.ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
-    (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (τ : ℍ) :
-    HasSum
-      (fun n ↦ (τ : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ ^ n))
-      (continuationFunction h i τ) := by
-  have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
-  simpa [mul_assoc] using
-    (_root_.ModularForm.hasSum_qExpansion (f := h) hwidth hΓ τ).mul_left ((τ : ℂ) ^ i)
-
-/-- The products of `τ ^ i` with the partial sums of the `q`-expansion of `h` converge to the
-component `τ ^ i h(τ)` locally uniformly on the upper half-plane. -/
-theorem tendstoLocallyUniformly_continuationFunction_qExpansion {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (h : _root_.ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
-    (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) :
-    TendstoLocallyUniformly
-      (fun N (τ : ℍ) ↦ (τ : ℂ) ^ i * qExpansionPartialSum width h N τ)
-      (continuationFunction h i) Filter.atTop := by
-  have hpoly := TauCeti.tendstoLocallyUniformly_const (ι := ℕ) (l := Filter.atTop)
-    (fun τ : ℍ ↦ (τ : ℂ) ^ i)
-  have hsum : (fun N (τ : ℍ) ↦ (τ : ℂ) ^ i * qExpansionPartialSum width h N τ) =
-      (fun _ : ℕ ↦ fun τ : ℍ ↦ (τ : ℂ) ^ i) * qExpansionPartialSum width h := by
-    funext N τ
-    simp only [Pi.mul_apply]
-  have hlim : continuationFunction h i = (fun τ : ℍ ↦ (τ : ℂ) ^ i) * h := by
-    funext τ
-    simp only [continuationFunction_apply, Pi.mul_apply]
-  rw [hsum, hlim]
-  exact hpoly.mul₀ (tendstoLocallyUniformly_qExpansionPartialSum h hwidth hΓ) (by fun_prop)
-    (ModularFormClass.continuous h)
-
 /-- One term `τ ^ i aₙ q(τ) ^ n` of the `q`-expansion of the component `τ ^ i h(τ)`, restricted
 to a set `K` of the upper half-plane. -/
-def continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
-    (h : _root_.ModularForm Γ k) (i : ℕ) (K : Set ℍ) (n : ℕ) : C(K, ℂ) :=
+def continuationQExpansionTerm {F : Type*} [FunLike F ℍ ℂ] (width : ℝ)
+    (h : F) (i : ℕ) (K : Set ℍ) (n : ℕ) : C(K, ℂ) :=
   ⟨fun τ ↦ (τ.val : ℂ) ^ i * ((qExpansion width h).coeff n *
     Function.Periodic.qParam width τ.val ^ n), by fun_prop⟩
 
 /-- The defining formula of `continuationQExpansionTerm`. -/
-theorem continuationQExpansionTerm_apply {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (width : ℝ)
-    (h : _root_.ModularForm Γ k) (i : ℕ) (K : Set ℍ) (n : ℕ) (τ : K) :
+theorem continuationQExpansionTerm_apply {F : Type*} [FunLike F ℍ ℂ] (width : ℝ)
+    (h : F) (i : ℕ) (K : Set ℍ) (n : ℕ) (τ : K) :
     continuationQExpansionTerm width h i K n τ =
       (τ.val : ℂ) ^ i * ((qExpansion width h).coeff n * Function.Periodic.qParam width τ.val ^ n) :=
   (rfl)
 
 /-- The `q`-expansion of the component `τ ^ i h(τ)` converges normally on every compact subset
 `K` of the upper half-plane: the supremum norms of its terms on `K` are summable. -/
-theorem summable_norm_continuationQExpansionTerm {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (h : _root_.ModularForm Γ k) (width : ℝ) (hwidth : 0 < width)
+theorem summable_norm_continuationQExpansionTerm {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k]
+    (h : F) (width : ℝ) (hwidth : 0 < width)
     (hΓ : width ∈ Γ.strictPeriods) (i : ℕ) (K : Set ℍ) [CompactSpace K] :
     Summable (fun n ↦ ‖continuationQExpansionTerm width h i K n‖) := by
   have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hwidth hΓ⟩
@@ -531,9 +510,9 @@ open TauCeti.ModularForm.PositiveWeightPolynomialContinuation
 
 /-- For a modular form `h` of weight `k` on `Γ` and `γ ∈ Γ`, the components satisfy
 `τ ^ i h(τ) ∘ γ = ∑ⱼ M(γ)ᵢⱼ τ ^ j h(τ)`, where `M(γ)` is the continuation matrix. -/
-theorem continuationFunction_smul_eq_sum {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
-    (h : _root_.ModularForm Γ (k : ℤ)) {γ : SL(2, ℤ)} (hγ : γ ∈ Γ)
-    (i : Fin (k + 1)) (τ : ℍ) :
+theorem continuationFunction_smul_eq_sum {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup SL(2, ℤ)} (k : ℕ) [SlashInvariantFormClass F Γ (k : ℤ)] (h : F)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (i : Fin (k + 1)) (τ : ℍ) :
     continuationFunction h i (γ • τ) = ∑ j : Fin (k + 1),
         continuationMatrix k γ i j * continuationFunction h j τ := by
   rw [continuationFunction_apply, SlashInvariantForm.slash_action_eqn_SL'' h hγ τ, zpow_natCast]
@@ -542,8 +521,8 @@ theorem continuationFunction_smul_eq_sum {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
 
 /-- Every `Γ`-automorphy translate of a modular form `h` of weight `k` lies in the continuation
 space. -/
-theorem automorphyTranslateSpace_le_continuationSpace {Γ : Subgroup SL(2, ℤ)} (k : ℕ)
-    (h : _root_.ModularForm Γ (k : ℤ)) :
+theorem automorphyTranslateSpace_le_continuationSpace {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup SL(2, ℤ)} (k : ℕ) [SlashInvariantFormClass F Γ (k : ℤ)] (h : F) :
     automorphyTranslateSpace Γ h ≤ continuationSpace k h := by
   rw [automorphyTranslateSpace, Submodule.span_le]
   rintro _ ⟨γ, rfl⟩
@@ -585,8 +564,9 @@ private theorem det_affinePowerCoefficientMatrix_ne_zero (k : ℕ) {a : ℂ} (ha
     intro j _hj
     exact_mod_cast Nat.choose_ne_zero (Nat.lt_succ_iff.mp j.isLt)
 
-private theorem exists_linearIndependent_automorphyTranslate {Γ : Subgroup SL(2, ℤ)}
-    [Γ.FiniteIndex] (k : ℕ) (h : _root_.ModularForm Γ (k : ℤ)) (hh : h ≠ 0) :
+private theorem exists_linearIndependent_automorphyTranslate {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (k : ℕ)
+    [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)] (h : F) (hh : (h : ℍ → ℂ) ≠ 0) :
     ∃ γ : Fin (k + 1) → Γ,
       LinearIndependent ℂ (fun r ↦ (h : ℍ → ℂ) ∣[(0 : ℤ)] (γ r : SL(2, ℤ))) := by
   set P := ModularGroup.S * ModularGroup.T * ModularGroup.S⁻¹ with hP
@@ -624,22 +604,22 @@ private theorem exists_linearIndependent_automorphyTranslate {Γ : Subgroup SL(2
   have hinj : Function.Injective L := by
     simpa [hL] using
       (linearIndependent_continuationFunction_fin (ModularFormClass.holo h)
-        (fun h0 ↦ hh (DFunLike.ext _ _ (congrFun h0))) k).fintypeLinearCombination_injective
+        hh k).fintypeLinearCombination_injective
   have hrows : (fun r ↦ (h : ℍ → ℂ) ∣[(0 : ℤ)] (γ r : SL(2, ℤ))) = L ∘ A.row := funext ht
   rw [hrows]
   exact (Matrix.linearIndependent_rows_of_det_ne_zero hdet).map' L (LinearMap.ker_eq_bot.mpr hinj)
 
 /-- For a modular form `h` of weight `k` on a finite-index subgroup `Γ`, the automorphy
 translates of `h` span exactly the continuation space. -/
-theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
-    [Γ.FiniteIndex] (k : ℕ) (h : _root_.ModularForm Γ (k : ℤ)) :
+theorem automorphyTranslateSpace_eq_continuationSpace {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] (k : ℕ)
+    [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) (k : ℤ)] (h : F) :
     automorphyTranslateSpace Γ h = continuationSpace k h := by
   apply le_antisymm (automorphyTranslateSpace_le_continuationSpace k h)
-  by_cases hh : h = 0
-  · subst h
-    rw [continuationSpace, Submodule.span_le]
+  by_cases hh : (h : ℍ → ℂ) = 0
+  · rw [hh, continuationSpace, Submodule.span_le]
     rintro _ ⟨i, rfl⟩
-    simp [FunLike.coe_zero]
+    simp
   obtain ⟨γ, hγ⟩ := exists_linearIndependent_automorphyTranslate k h hh
   set W := Submodule.span ℂ (Set.range fun r ↦ (h : ℍ → ℂ) ∣[(0 : ℤ)] (γ r : SL(2, ℤ))) with hW
   have hW_le_translate : W ≤ automorphyTranslateSpace Γ h := by
@@ -652,7 +632,7 @@ theorem automorphyTranslateSpace_eq_continuationSpace {Γ : Subgroup SL(2, ℤ)}
     simpa [hW] using finrank_span_eq_card hγ
   have hW_eq : W = continuationSpace k h :=
     Submodule.eq_of_le_of_finrank_eq hW_le (hfinW.trans (finrank_continuationSpace k
-      (ModularFormClass.holo h) (fun h0 ↦ hh (DFunLike.ext _ _ (congrFun h0)))).symm)
+      (ModularFormClass.holo h) hh).symm)
   exact hW_eq ▸ hW_le_translate
 
 end ModularForm
@@ -663,8 +643,9 @@ open _root_.ModularForm
 
 /-! ### The differential equation -/
 
-/-- The monic order-`k + 1` ordinary differential operator `y ↦ h · D^(k+1)(y / h)`, read in the
-complex coordinate. -/
+/-- The order-`k + 1` ordinary differential operator `y ↦ h · D^(k+1)(y / h)`, read in the
+complex coordinate. It is monic where `h` does not vanish; see
+`positiveWeightOperatorCoefficient_self`. -/
 def positiveWeightOperator (k : ℕ) (h y : ℍ → ℂ) (z : ℂ) : ℂ :=
   (↑ₕh) z * iteratedDeriv (k + 1) (fun w ↦ (↑ₕy) w / (↑ₕh) w) z
 
@@ -783,28 +764,16 @@ theorem derivWronskian_continuationFunction_eq_zero_iff (k : ℕ) {h : ℍ → �
     Finset.prod_ne_zero_iff.mpr fun i _ ↦ by exact_mod_cast Nat.factorial_ne_zero (i : ℕ)
   simp [hfactorial]
 
-/-- The scalar differential expression `∑ᵣ aᵣ y⁽ʳ⁾(z)` with derivatives of order at most `k`. -/
-def pointwiseDifferentialExpression (k : ℕ) (a : Fin (k + 1) → ℂ) (y : ℂ → ℂ)
-    (z : ℂ) : ℂ := ∑ r : Fin (k + 1), a r * iteratedDeriv (r : ℕ) y z
-
-/-- The defining formula of `pointwiseDifferentialExpression`. -/
-theorem pointwiseDifferentialExpression_def (k : ℕ) (a : Fin (k + 1) → ℂ) (y : ℂ → ℂ) (z : ℂ) :
-    pointwiseDifferentialExpression k a y z = ∑ r : Fin (k + 1), a r * iteratedDeriv (r : ℕ) y z :=
-  (rfl)
-
 /-- For holomorphic `h` and a point `τ` with `h τ ≠ 0`, no nonzero scalar differential
 expression of order at most `k` annihilates all `k + 1` components at `τ`. Thus the order-`k + 1`
 operator `positiveWeightOperator` is minimal. -/
 theorem pointwiseDifferentialExpression_coefficients_eq_zero (k : ℕ) {h : ℍ → ℂ} (hh : MDiff h)
     (τ : ℍ) (a : Fin (k + 1) → ℂ) (hτ : h τ ≠ 0)
-    (ha : ∀ i : Fin (k + 1), pointwiseDifferentialExpression k a
-      (↑ₕ(continuationFunction h i)) (τ : ℂ) = 0) :
-    a = 0 := by
-  have hdet := (derivWronskian_continuationFunction_eq_zero_iff k hh τ).not.mpr hτ
-  rw [TauCeti.derivWronskian_apply] at hdet
-  apply Matrix.eq_zero_of_mulVec_eq_zero hdet
-  funext i
-  simpa [Matrix.mulVec, dotProduct, pointwiseDifferentialExpression_def, mul_comm] using ha i
+    (ha : ∀ i : Fin (k + 1), ∑ r : Fin (k + 1),
+      a r * iteratedDeriv (r : ℕ) (↑ₕ(continuationFunction h i)) (τ : ℂ) = 0) :
+    a = 0 :=
+  TauCeti.eq_zero_of_derivWronskian_ne_zero
+    ((derivWronskian_continuationFunction_eq_zero_iff k hh τ).not.mpr hτ) ha
 
 /-- On every connected open subset `s` of the upper half-plane avoiding the zeros of `h`, every
 solution `y` of `h · D^(k+1)(y / h) = 0` with `y / h` complex-differentiable on `s` is uniquely a

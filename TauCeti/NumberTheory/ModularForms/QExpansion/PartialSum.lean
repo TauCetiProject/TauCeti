@@ -10,9 +10,10 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 /-!
 # Partial sums of the `q`-expansion of a modular form
 
-For a modular form `f` of any integral weight on a subgroup `Γ` of `SL(2, ℤ)` and a positive
-strict period `h` of `Γ`, the partial sums `∑_{n < N} aₙ q_h(τ)^n` of its `q`-expansion, read
-back on the upper half-plane, converge to `f` locally uniformly.
+The partial-sum definition needs only a function-like carrier on the upper half-plane.
+For `f` in a `ModularFormClass` of any integral weight on a subgroup `Γ` of `GL (Fin 2) ℝ`
+and a positive strict period `h` of `Γ`, the partial sums `∑_{n < N} aₙ q_h(τ)^n` of its
+`q`-expansion, read back on the upper half-plane, converge to `f` locally uniformly.
 
 ## Main definitions
 
@@ -37,12 +38,12 @@ open UpperHalfPlane
 
 /-- The `N`-th partial sum of the `q`-expansion of `f` at `∞` with width `h`, evaluated back on
 the upper half-plane at `q_h(τ)`. -/
-def qExpansionPartialSum {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (h : ℝ) (f : ModularForm Γ k) (N : ℕ)
+def qExpansionPartialSum {F : Type*} [FunLike F ℍ ℂ] (h : ℝ) (f : F) (N : ℕ)
     (τ : ℍ) : ℂ :=
   (qExpansionFormalMultilinearSeries h f).partialSum N (Function.Periodic.qParam h τ)
 
 /-- The defining formula of `qExpansionPartialSum`. -/
-theorem qExpansionPartialSum_apply {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (h : ℝ) (f : ModularForm Γ k)
+theorem qExpansionPartialSum_apply {F : Type*} [FunLike F ℍ ℂ] (h : ℝ) (f : F)
     (N : ℕ) (τ : ℍ) :
     qExpansionPartialSum h f N τ =
       (qExpansionFormalMultilinearSeries h f).partialSum N (Function.Periodic.qParam h τ) :=
@@ -50,8 +51,9 @@ theorem qExpansionPartialSum_apply {Γ : Subgroup SL(2, ℤ)} {k : ℤ} (h : ℝ
 
 /-- The partial sums of the `q`-expansion of a modular form converge to it locally uniformly on
 the upper half-plane. -/
-theorem tendstoLocallyUniformly_qExpansionPartialSum {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (f : ModularForm Γ k) {h : ℝ} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) :
+theorem tendstoLocallyUniformly_qExpansionPartialSum {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k]
+    (f : F) {h : ℝ} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) :
     TendstoLocallyUniformly (qExpansionPartialSum h f) f Filter.atTop := by
   have : Fact (IsCusp OnePoint.infty Γ) := ⟨Γ.isCusp_of_mem_strictPeriods hh hΓ⟩
   have hsum : ∀ τ : ℍ, HasSum (fun n ↦ (qExpansion h f).coeff n •
