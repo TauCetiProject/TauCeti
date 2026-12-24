@@ -16,15 +16,19 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 /-!
 # The Galois action on `A_max` and `B⁺_max`: comparison with `A_cris` and the period
 
-Let `K` be a field between `ℚ_p` and `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)`, and let `ε`
-be a compatible system of primitive `p`-power roots of unity in `𝓞_ℂ_[p]`. The element `ξ` attached
-to `ε` generates the kernel of Fontaine's map, so `G_K` acts on `A_max` and `B⁺_max`
-(`TauCeti.Perfectoid.AMax.mulSemiringAction`, `TauCeti.Perfectoid.BMaxPlus.mulSemiringAction`).
+Let `G` be a monoid acting on a `p`-adically complete untilt `O`, and let `ε ∈ O♭` be such that the
+element `ξ` attached to `ε` generates the kernel of Fontaine's map. Then `G` acts on `A_max` and
+`B⁺_max` (`TauCeti.Perfectoid.AMax.mulSemiringAction`,
+`TauCeti.Perfectoid.BMaxPlus.mulSemiringAction`), and this file proves that the comparison maps
+`A_cris → A_max` and `B⁺_cris → B⁺_max` and the Frobenius factorizations `A_max → A_cris` and
+`B⁺_max → B⁺_cris` are equivariant for these actions and the actions `ACris.galoisAction` and
+`BCrisPlus.galoisAction`.
 
-This file proves that the comparison maps `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant
-for these actions and the Galois actions `ACris.galoisAction` and `BCrisPlus.galoisAction`. It
-deduces the action on the period `t = log[ε]`: every `σ ∈ G_K` multiplies `t` by `χ(σ)`, where `χ`
-is the `p`-adic cyclotomic character of `PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
+Let `K` be a field between `ℚ_p` and `PadicAlgCl p`, let `G_K = Gal(PadicAlgCl p / K)`, and let `ε`
+be a compatible system of primitive `p`-power roots of unity in `𝓞_ℂ_[p]`. Then `ξ` generates the
+kernel of Fontaine's map, and the file deduces the action of `G_K` on the period `t = log[ε]`:
+every `σ ∈ G_K` multiplies `t` by `χ(σ)`, where `χ` is the `p`-adic cyclotomic character of
+`PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
 the action of `G_K` preserves the multiples of `t` by units, which is what is needed to extend it to
 `B_max = B⁺_max[1/t]`: every `σ` carries `t` to a unit of `B_max`. Together with the Frobenius
 rule and the presentation `log[ε] = μ · unit`, this gives `x ∈ A_max`, a unit multiple of `p μ`,
@@ -42,7 +46,6 @@ with `φ(x) = p x` and `σ(x) = χ(σ) x` for every `σ ∈ G_K`
 * `TauCeti.PadicComplexInt.exists_aMax_period_cyclotomicCharacter`: there is `x ∈ A_max`, a unit
   multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
-* `TauCeti.PadicComplexInt.galoisAction_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_cris`.
 * `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: every `σ` carries `t` to a unit
   of `B_max`, so `G_K` acts on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`).
 
@@ -70,54 +73,55 @@ namespace TauCeti
 
 open Perfectoid
 
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {ε : PreTilt 𝓞_ℂ_[p] p}
-
 namespace Perfectoid
 
 section Comparison
 
-variable (hker : RingHom.ker (fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {xi p ε})
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
+  [IsAdicComplete (Ideal.span {(p : O)}) O] {ε : PreTilt O p} {G : Type*} [Monoid G]
+  [MulSemiringAction G O] (hker : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε})
 
-/-- On the image of `A_cris`, `σ ∈ Gal(PadicAlgCl p / K)` acts on `A_max` through the map of
-divided power envelopes induced by its action on `𝓞_ℂ_[p]`. -/
-theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
-    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : periodPDEnvelopeCompletion p (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (xi p ε)) :
-    mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) =
-      toAMax p ε (((WittVector.map (PreTilt.map p (PadicComplexInt.galoisEquiv σ).toRingHom)
+/-- On the image of `A_cris`, `g ∈ G` acts on `A_max` through the map of divided power envelopes
+induced by its action on `O`. -/
+theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt O p))] (g : G)
+    (x : periodPDEnvelopeCompletion p (WittVector p (PreTilt O p)) (xi p ε)) :
+    mapMonoidHom (smul_xi_mem_span_pair hker) g (toAMax p ε x) =
+      toAMax p ε (((WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G O g))
         ).mapPeriodPDEnvelope (ACris.dvd_map_generator p hker hker _)
         ).mapPeriodPDEnvelopeCompletion x) := by
+  -- `g` acts on `W(O♭)` by the Witt vector map of its action on the tilt.
+  have h : MulSemiringAction.toRingHom G (WittVector p (PreTilt O p)) g =
+      WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G O g)) := by
+    ext1 x
+    rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map]
   rw [mapMonoidHom_apply, toAMax_mapPeriodPDEnvelopeCompletion]
-  simp only [PadicComplexInt.toRingHom_wittVector_eq_map]
+  simp only [h]
 
-/-- The comparison map `A_cris → A_max` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+/-- The comparison map `A_cris → A_max` is equivariant. -/
 @[simp]
-theorem toAMax_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : ACris p (xi p ε)) :
-    toAMax p ε (ACris.galoisAction hker σ x) =
-      AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ (toAMax p ε x) := by
-  rw [AMax.mapMonoidHom_toAMax hker, ACris.galoisAction_apply,
-    PadicComplexInt.toRingHom_eq_galoisEquiv, ACris.map_def]
+theorem toAMax_galoisAction (g : G) (x : ACris p (xi p ε)) :
+    toAMax p ε (ACris.galoisAction hker g x) =
+      AMax.mapMonoidHom (smul_xi_mem_span_pair hker) g (toAMax p ε x) := by
+  rw [AMax.mapMonoidHom_toAMax hker, ACris.galoisAction_apply, ACris.map_def]
 
-/-- The comparison map `B⁺_cris → B⁺_max` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+/-- The comparison map `B⁺_cris → B⁺_max` is equivariant. -/
 @[simp]
-theorem toBMaxPlus_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : BCrisPlus p (xi p ε)) :
-    toBMaxPlus p ε (BCrisPlus.galoisAction hker σ x) =
-      BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ (toBMaxPlus p ε x) := by
+theorem toBMaxPlus_galoisAction (g : G) (x : BCrisPlus p (xi p ε)) :
+    toBMaxPlus p ε (BCrisPlus.galoisAction hker g x) =
+      BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g (toBMaxPlus p ε x) := by
   refine RingHom.congr_fun
-    (f := (toBMaxPlus p ε).comp (BCrisPlus.galoisAction hker σ : _ →+* BCrisPlus p (xi p ε)))
-    (g := (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ).comp (toBMaxPlus p ε)) ?_ x
+    (f := (toBMaxPlus p ε).comp (BCrisPlus.galoisAction hker g : _ →+* BCrisPlus p (xi p ε)))
+    (g := (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g).comp (toBMaxPlus p ε)) ?_ x
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p (xi p ε)))
     (RingHom.ext fun a ↦ by simp)
 
-/-- The Frobenius factorization `A_max → A_cris` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+/-- The Frobenius factorization `A_max → A_cris` is equivariant. -/
 @[simp]
-theorem frobeniusToACris_mapMonoidHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (y : AMax p ε) :
-    frobeniusToACris p ε (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ y) =
-      ACris.galoisAction hker σ (frobeniusToACris p ε y) := by
-  have h : (frobeniusToACris p ε).comp (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ) =
-      (ACris.galoisAction hker σ).toRingHom.comp (frobeniusToACris p ε) := by
+theorem frobeniusToACris_mapMonoidHom (g : G) (y : AMax p ε) :
+    frobeniusToACris p ε (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
+      ACris.galoisAction hker g (frobeniusToACris p ε y) := by
+  have h : (frobeniusToACris p ε).comp (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) g) =
+      (ACris.galoisAction hker g).toRingHom.comp (frobeniusToACris p ε) := by
     refine AMax.ringHom_ext_of_isSMulRegular (R := ACris p (xi p ε)) p ε
       (periodPDEnvelopeCompletion.isSMulRegular_natCast p _ _) fun a ↦ ?_
     simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
@@ -125,15 +129,14 @@ theorem frobeniusToACris_mapMonoidHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
       frobeniusToACris_toAMax, ACris.galoisAction_wittFrobenius]
   exact RingHom.congr_fun h y
 
-/-- The Frobenius factorization `B⁺_max → B⁺_cris` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+/-- The Frobenius factorization `B⁺_max → B⁺_cris` is equivariant. -/
 @[simp]
-theorem frobeniusToBCrisPlus_mapMonoidHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (y : BMaxPlus p ε) :
-    frobeniusToBCrisPlus p ε (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ y) =
-      BCrisPlus.galoisAction hker σ (frobeniusToBCrisPlus p ε y) := by
+theorem frobeniusToBCrisPlus_mapMonoidHom (g : G) (y : BMaxPlus p ε) :
+    frobeniusToBCrisPlus p ε (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g y) =
+      BCrisPlus.galoisAction hker g (frobeniusToBCrisPlus p ε y) := by
   refine RingHom.congr_fun
-    (f := (frobeniusToBCrisPlus p ε).comp (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ))
-    (g := (BCrisPlus.galoisAction hker σ : BCrisPlus p (xi p ε) →+* BCrisPlus p (xi p ε)).comp
+    (f := (frobeniusToBCrisPlus p ε).comp (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) g))
+    (g := (BCrisPlus.galoisAction hker g : BCrisPlus p (xi p ε) →+* BCrisPlus p (xi p ε)).comp
       (frobeniusToBCrisPlus p ε)) ?_ y
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε))
     (RingHom.ext fun a ↦ by simp [frobeniusToACris_mapMonoidHom hker])
@@ -144,6 +147,9 @@ end Perfectoid
 
 namespace PadicComplexInt
 
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {ε : PreTilt 𝓞_ℂ_[p] p}
+
 variable [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))] (hε : ε.IsPrimitiveRootSystem)
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `A_max` by the cyclotomic
@@ -153,7 +159,7 @@ theorem mapMonoidHom_toAMax_cyclotomicLogarithm (σ : PadicAlgCl p ≃ₐ[K] Pad
         (toAMax p ε (cyclotomicLogarithm p ε)) =
       algebraMap ℤ_[p] (AMax p ε) (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val *
         toAMax p ε (cyclotomicLogarithm p ε) := by
-  rw [AMax.mapMonoidHom_toAMax (ker_fontaineTheta_eq_span_xi hε),
+  rw [AMax.mapMonoidHom_toAMax (ker_fontaineTheta_eq_span_xi hε), toRingHom_eq_galoisEquiv,
     map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
     IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
       (periodPDEnvelopeCompletion p _ (xi p ε)), AlgHom.commutes,
@@ -194,22 +200,6 @@ theorem isUnit_algebraMap_mapMonoidHom_period (σ : PadicAlgCl p ≃ₐ[K] Padic
   rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
   exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
     (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
-
-end PadicComplexInt
-
-namespace PadicComplexInt
-
-variable (hε : ε.IsPrimitiveRootSystem)
-
-/-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `B⁺_cris` by the cyclotomic
-character `χ(σ)`. -/
-theorem galoisAction_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    BCrisPlus.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ (bCrisPlusPeriod p ε) =
-      algebraMap ℤ_[p] (BCrisPlus p (xi p ε))
-        (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val * bCrisPlusPeriod p ε := by
-  rw [bCrisPlusPeriod_def, BCrisPlus.galoisAction_algebraMap, ACris.galoisAction_apply,
-    toRingHom_eq_galoisEquiv, ACris.map_def, map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
-    ← IsScalarTower.algebraMap_apply]
 
 end PadicComplexInt
 

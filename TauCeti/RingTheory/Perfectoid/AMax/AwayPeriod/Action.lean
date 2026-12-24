@@ -36,6 +36,8 @@ cyclotomic character, so the condition holds
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_mk'_spec`: the action on a fraction `x / tⁿ`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulDistribClass`: the map `B⁺_max → B_max` is equivariant.
+* `TauCeti.Perfectoid.BMaxPlus.mapMonoidHom_algebraMap_padic`: the action on `B⁺_max` fixes
+  `ℚ_p`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padicInt`,
   `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padic`: the action is `ℤ_p`-linear and
   `ℚ_p`-linear.
@@ -63,6 +65,20 @@ Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/l
 public section
 
 open _root_.WittVector
+
+/-- The action on `B⁺_max` fixes the image of `ℚ_p`. -/
+@[simp]
+theorem TauCeti.Perfectoid.BMaxPlus.mapMonoidHom_algebraMap_padic {p : ℕ} [Fact p.Prime]
+    {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] [Algebra ℤ_[p] (WittVector p S)]
+    {G : Type*} [Monoid G] [MulSemiringAction G S] {ε : S}
+    (hG : ∀ g : G, g • xi p ε ∈ Ideal.span {(p : WittVector p S), xi p ε}) (g : G) (c : ℚ_[p]) :
+    BMaxPlus.mapMonoidHom hG g (algebraMap ℚ_[p] (BMaxPlus p ε) c) =
+      algebraMap ℚ_[p] (BMaxPlus p ε) c :=
+  -- A ring endomorphism fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := BMaxPlus.mapMonoidHom hG g,
+      commutes' := BMaxPlus.mapMonoidHom_algebraMap_padicInt hG g } :
+      BMaxPlus p ε →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
 
 namespace TauCeti.Perfectoid.BMaxAwayPeriod
 
@@ -164,12 +180,12 @@ theorem smulCommClass_padicInt :
 @[simp]
 theorem mapMonoidHom_algebraMap_padic (g : G) (c : ℚ_[p]) :
     mapMonoidHom hG ht g (algebraMap ℚ_[p] (BMaxAwayPeriod p ε) c) =
-      algebraMap ℚ_[p] (BMaxAwayPeriod p ε) c := by
-  refine RingHom.congr_fun (f := (mapMonoidHom hG ht g).comp (algebraMap ℚ_[p] _))
-    (g := algebraMap ℚ_[p] (BMaxAwayPeriod p ε))
-    (IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p])) (RingHom.ext fun a ↦ ?_)) c
-  simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply,
-    mapMonoidHom_algebraMap_padicInt]
+      algebraMap ℚ_[p] (BMaxAwayPeriod p ε) c :=
+  -- A ring endomorphism fixing `ℤ_p` fixes its localization `ℚ_p`.
+  (({ toRingHom := mapMonoidHom hG ht g,
+      commutes' := mapMonoidHom_algebraMap_padicInt hG ht g } :
+      BMaxAwayPeriod p ε →ₐ[ℤ_[p]] BMaxAwayPeriod p ε).extendScalarsOfIsLocalization ℚ_[p]
+    (Submonoid.powers (p : ℤ_[p]))).commutes c
 
 /-- The action on `B_max` is `ℚ_p`-linear. -/
 theorem smulCommClass_padic :
@@ -236,10 +252,11 @@ theorem smulCommClass_mulSemiringActionComp :
 theorem smulCommClass_mulSemiringActionComp_padic :
     letI := mulSemiringActionComp hG ht j
     SMulCommClass Γ ℚ_[p] (BMaxAwayPeriod p ε) :=
-  letI := mulSemiringAction hG ht
-  haveI := smulCommClass_padic hG ht
   letI := mulSemiringActionComp hG ht j
-  ⟨fun γ ↦ smul_comm (j γ)⟩
+  ⟨fun γ c x ↦ by
+    have h (y : BMaxAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
+    rw [mulSemiringActionComp_smul_def, mulSemiringActionComp_smul_def, h, h, map_mul,
+      mapMonoidHom_algebraMap_padic]⟩
 
 end Comp
 
