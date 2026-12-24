@@ -11,13 +11,14 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 /-!
 # The coordinate ring of the kernel of an affine homomorphism
 
-Let `f : G ⟶ H` be an affine homomorphism of group schemes over `Spec R`, for instance a finite
-one, or any homomorphism between affine group schemes. Its kernel is affine over `Spec R`
-(`TauCeti.GroupScheme.isAffineHom_kernel_hom`), hence affine, and its coordinate ring
-`Γ(ker f, ⊤)` represents the kernel of `f` on points with values in `R`-algebras: for every
-`R`-algebra `C`, the `R`-algebra homomorphisms `Γ(ker f, ⊤) →ₐ[R] C` are the points of `G` with
-values in `Spec C` killed by `f`, naturally in `C`. When `f` is finite, resp. flat, the coordinate
-ring is a finite, resp. flat, `R`-module: `(kernel f).X.hom.moduleFinite_appTop hf`, resp.
+Let `f : G ⟶ H` be a homomorphism of group schemes over `Spec R` whose kernel is affine. This
+holds when `f` is affine, for instance finite, or any homomorphism between affine group schemes:
+the kernel of an affine homomorphism over any affine base is affine
+(`TauCeti.GroupScheme.isAffine_kernel_left`). The coordinate ring `Γ(ker f, ⊤)` represents the
+kernel of `f` on points with values in `R`-algebras: for every `R`-algebra `C`, the `R`-algebra
+homomorphisms `Γ(ker f, ⊤) →ₐ[R] C` are the points of `G` with values in `Spec C` killed by `f`,
+naturally in `C`. When `f` is finite, resp. flat, the coordinate ring is a finite, resp. flat,
+`R`-module: `(kernel f).X.hom.moduleFinite_appTop hf`, resp.
 `(kernel f).X.hom.moduleFlat_appTop hf`.
 
 The `R`-algebra structure on `Γ(ker f, ⊤)` is an instance argument together with the hypothesis
@@ -52,19 +53,18 @@ namespace TauCeti.GroupScheme
 
 open _root_.AlgebraicGeometry Limits MonObj
 
-variable {R : Type u} [CommRing R] {G H : Grp (Over (Spec (.of R)))} (f : G ⟶ H)
-  [IsAffineHom f.hom.hom.left]
-
 /-- The kernel of an affine homomorphism of group schemes over an affine base is affine. -/
-instance isAffine_kernel_left : IsAffine (kernel f).X.left :=
+instance isAffine_kernel_left {S : Scheme.{u}} [IsAffine S] {G H : Grp (Over S)} (f : G ⟶ H)
+    [IsAffineHom f.hom.hom.left] : IsAffine (kernel f).X.left :=
   isAffine_of_isAffineHom (kernel f).X.hom
 
-variable [Algebra R Γ((kernel f).X.left, ⊤)]
+variable {R : Type u} [CommRing R] {G H : Grp (Over (Spec (.of R)))} (f : G ⟶ H)
+  [IsAffine (kernel f).X.left] [Algebra R Γ((kernel f).X.left, ⊤)]
   (hf : algebraMap R Γ((kernel f).X.left, ⊤) =
     ((Scheme.ΓSpecIso (.of R)).inv ≫ (kernel f).X.hom.appTop).hom)
 include hf
 
-/-- **The kernel of an affine homomorphism over `Spec R` represents the kernel on points.** For an
+/-- **An affine kernel over `Spec R` represents the kernel on points.** For an
 `R`-algebra `C`, the `R`-algebra homomorphisms from the coordinate ring of the kernel of `f` to
 `C` are the points of `G` with values in `Spec C` killed by `f`. -/
 noncomputable def kernelAlgHomEquiv (C : Type u) [CommRing C] [Algebra R C] :
