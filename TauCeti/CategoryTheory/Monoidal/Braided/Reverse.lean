@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
 # The reverse of a braided category
@@ -32,8 +32,9 @@ reversing twice gives back the braiding of `C`.
 * `TauCeti.ReverseBraided.map`: the lax braided, respectively braided, functor induced by a lax
   braided, respectively braided, functor, through
   `CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv`;
-* `TauCeti.ReverseBraided.toRevRev`: the braided identity functor
-  `C ⥤ ReverseBraided (ReverseBraided C)`.
+* `TauCeti.ReverseBraided.equiv`: the underlying category equivalence;
+* `TauCeti.ReverseBraided.braiding_toRevRev_hom` and its `inv` form: the braiding after
+  composing the two reverse functors.
 
 ## References
 
@@ -47,7 +48,7 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory BraidedCategory
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace TauCeti
 
@@ -78,7 +79,37 @@ lemma ofRev_obj (X : ReverseBraided C) : (ofRev C).obj X = X := rfl
 
 lemma ofRev_map {X Y : ReverseBraided C} (f : X ⟶ Y) : (ofRev C).map f = f := rfl
 
-variable (C) [MonoidalCategory C]
+@[simp] lemma ofRev_obj_toRev_obj (X : C) :
+    (ofRev C).obj ((toRev C).obj X) = X := rfl
+
+@[simp] lemma ofRev_map_toRev_map {X Y : C} (f : X ⟶ Y) :
+    (ofRev C).map ((toRev C).map f) = f := rfl
+
+@[simp] lemma toRev_obj_ofRev_obj (X : ReverseBraided C) :
+    (toRev C).obj ((ofRev C).obj X) = X := rfl
+
+@[simp] lemma toRev_map_ofRev_map {X Y : ReverseBraided C} (f : X ⟶ Y) :
+    (toRev C).map ((ofRev C).map f) = f := rfl
+
+variable (C)
+
+@[simp] lemma toRev_comp_ofRev : toRev C ⋙ ofRev C = 𝟭 C := rfl
+
+@[simp] lemma ofRev_comp_toRev : ofRev C ⋙ toRev C = 𝟭 (ReverseBraided C) := rfl
+
+/-- Reversing the braiding leaves the underlying category equivalent. -/
+def equiv : C ≌ ReverseBraided C :=
+  CategoryTheory.Equivalence.mk (toRev C) (ofRev C) (Iso.refl _) (Iso.refl _)
+
+@[simp] lemma equiv_functor : (equiv C).functor = toRev C := rfl
+
+@[simp] lemma equiv_inverse : (equiv C).inverse = ofRev C := rfl
+
+instance : (toRev C).IsEquivalence := (equiv C).isEquivalence_functor
+
+instance : (ofRev C).IsEquivalence := (equiv C).isEquivalence_inverse
+
+variable [MonoidalCategory C]
 
 instance : MonoidalCategory (ReverseBraided C) := inferInstanceAs (MonoidalCategory C)
 
@@ -143,17 +174,16 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [SymmetricCate
 
 /-- When `C` is symmetric, the identity functor `C ⥤ ReverseBraided C` is braided. -/
 instance : (toRev C).Braided where
-  braided X Y := by
-    simp only [toRev_μ, toRev_map, braiding_toRev_hom]
-    exact (Category.id_comp _).trans
-      ((SymmetricCategory.braiding_swap_eq_inv_braiding Y X).trans (Category.comp_id _).symm)
+  braided := (SymmetricCategory.equivReverseBraiding C).braided
 
 /-- When `C` is symmetric, the identity functor `ReverseBraided C ⥤ C` is braided. -/
 instance : (ofRev C).Braided where
   braided X Y := by
+    -- The identity tensorator has equal source and target since the synonym keeps the tensor.
     simp only [ofRev_μ, ofRev_map_braiding_hom]
-    exact (Category.id_comp _).trans
-      ((SymmetricCategory.braiding_swap_eq_inv_braiding _ _).symm.trans (Category.comp_id _).symm)
+    have h := (SymmetricCategory.braiding_swap_eq_inv_braiding
+      ((ofRev C).obj Y) ((ofRev C).obj X)).symm
+    exact (Category.id_comp _).trans (h.trans (Category.comp_id _).symm)
 
 end Symmetric
 
@@ -164,18 +194,32 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 /-- A functor `F : C ⥤ D`, as a functor between the reverse braided categories. -/
 def map (F : C ⥤ D) : ReverseBraided C ⥤ ReverseBraided D := F
 
+@[simp]
 lemma map_obj (F : C ⥤ D) (X : ReverseBraided C) :
     (map F).obj X = (toRev D).obj (F.obj ((ofRev C).obj X)) :=
   rfl
 
+@[simp]
 lemma map_map (F : C ⥤ D) {X Y : ReverseBraided C} (f : X ⟶ Y) :
     (map F).map f = (toRev D).map (F.map ((ofRev C).map f)) :=
   rfl
+
+@[simp] lemma map_id : map (𝟭 C) = 𝟭 (ReverseBraided C) := rfl
+
+@[simp] lemma map_comp {E : Type u₃} [Category.{v₃} E] (F : C ⥤ D) (G : D ⥤ E) :
+    map (F ⋙ G) = map F ⋙ map G := rfl
+
+@[simp] lemma toRev_comp_map (F : C ⥤ D) : toRev C ⋙ map F = F ⋙ toRev D := rfl
+
+@[simp] lemma map_comp_ofRev (F : C ⥤ D) : map F ⋙ ofRev D = ofRev C ⋙ F := rfl
 
 variable [MonoidalCategory C] [MonoidalCategory D]
 
 instance (F : C ⥤ D) [F.LaxMonoidal] : (map F).LaxMonoidal :=
   inferInstanceAs F.LaxMonoidal
+
+instance (F : C ⥤ D) [F.OplaxMonoidal] : (map F).OplaxMonoidal :=
+  inferInstanceAs F.OplaxMonoidal
 
 instance (F : C ⥤ D) [F.Monoidal] : (map F).Monoidal :=
   inferInstanceAs F.Monoidal
@@ -192,76 +236,59 @@ lemma map_ε (F : C ⥤ D) [F.LaxMonoidal] :
   rfl
 
 @[simp]
-lemma map_δ (F : C ⥤ D) [F.Monoidal] (X Y : ReverseBraided C) :
+lemma map_δ (F : C ⥤ D) [F.OplaxMonoidal] (X Y : ReverseBraided C) :
     Functor.OplaxMonoidal.δ (map F) X Y =
       (toRev D).map (Functor.OplaxMonoidal.δ F ((ofRev C).obj X) ((ofRev C).obj Y)) :=
   rfl
 
 @[simp]
-lemma map_η (F : C ⥤ D) [F.Monoidal] :
+lemma map_η (F : C ⥤ D) [F.OplaxMonoidal] :
     Functor.OplaxMonoidal.η (map F) = (toRev D).map (Functor.OplaxMonoidal.η F) :=
   rfl
 
 variable [BraidedCategory C] [BraidedCategory D]
 
-/-- A lax braided functor preserves the inverse braidings in the other order. -/
-@[reassoc]
-lemma _root_.CategoryTheory.Functor.LaxBraided.μ_comp_map_braiding_inv (F : C ⥤ D)
-    [F.LaxBraided] (X Y : C) :
-    Functor.LaxMonoidal.μ F X Y ≫ F.map (β_ Y X).inv =
-      (β_ (F.obj Y) (F.obj X)).inv ≫ Functor.LaxMonoidal.μ F Y X := by
-  rw [Iso.eq_inv_comp, ← Functor.LaxBraided.braided_assoc, ← F.map_comp, Iso.hom_inv_id,
-    F.map_id, Category.comp_id]
-
 instance (F : C ⥤ D) [F.LaxBraided] : (map F).LaxBraided where
   braided X Y := by
-    simp only [map_μ, map_map, map_obj, ofRev_map_braiding_hom, braiding_toRev_hom, toRev_map]
-    exact Functor.LaxBraided.μ_comp_map_braiding_inv F _ _
+    simp only [map_μ, map_map, map_obj, ofRev_map_braiding_hom, braiding_toRev_hom]
+    exact congrArg (toRev D).map (Functor.LaxBraided.μ_comp_map_braiding_inv F _ _)
 
 instance (F : C ⥤ D) [F.Braided] : (map F).Braided where
-  braided X Y := by
-    simp only [map_μ, map_map, map_obj, ofRev_map_braiding_hom, braiding_toRev_hom, toRev_map]
-    exact Functor.LaxBraided.μ_comp_map_braiding_inv F _ _
+  braided := Functor.LaxBraided.braided (F := map F)
 
 end Functoriality
 
 section Involutive
 
-variable (C : Type u₁) [Category.{v₁} C]
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C] [BraidedCategory C]
 
-/-- The identity functor from `C` to `ReverseBraided (ReverseBraided C)`. -/
-def toRevRev : C ⥤ ReverseBraided (ReverseBraided C) := 𝟭 C
-
-lemma toRevRev_obj (X : C) : (toRevRev C).obj X = X := rfl
-
-lemma toRevRev_map {X Y : C} (f : X ⟶ Y) : (toRevRev C).map f = f := rfl
-
-variable [MonoidalCategory C]
-
-instance : (toRevRev C).Monoidal := inferInstanceAs (𝟭 C).Monoidal
-
-@[simp] lemma toRevRev_ε : Functor.LaxMonoidal.ε (toRevRev C) = 𝟙 _ := rfl
-
-@[simp] lemma toRevRev_η : Functor.OplaxMonoidal.η (toRevRev C) = 𝟙 _ := rfl
-
-variable {C} in
-@[simp] lemma toRevRev_μ (X Y : C) : Functor.LaxMonoidal.μ (toRevRev C) X Y = 𝟙 _ := rfl
-
-variable {C} in
-@[simp] lemma toRevRev_δ (X Y : C) : Functor.OplaxMonoidal.δ (toRevRev C) X Y = 𝟙 _ := rfl
-
-variable {C} in
-/-- The braiding of `ReverseBraided (ReverseBraided C)` is the braiding of `C`. -/
-lemma braiding_toRevRev_hom [BraidedCategory C] (X Y : C) :
-    (β_ ((toRevRev C).obj X) ((toRevRev C).obj Y)).hom = (toRevRev C).map (β_ X Y).hom :=
+/-- The braiding after reversing twice is the image of the original braiding. -/
+@[simp]
+lemma braiding_toRevRev_hom (X Y : C) :
+    (β_ ((toRev C ⋙ toRev (ReverseBraided C)).obj X)
+      ((toRev C ⋙ toRev (ReverseBraided C)).obj Y)).hom =
+      (toRev C ⋙ toRev (ReverseBraided C)).map (β_ X Y).hom :=
   rfl
 
-variable [BraidedCategory C]
+/-- The inverse braiding after reversing twice is the image of the original inverse braiding. -/
+@[simp]
+lemma braiding_toRevRev_inv (X Y : C) :
+    (β_ ((toRev C ⋙ toRev (ReverseBraided C)).obj X)
+      ((toRev C ⋙ toRev (ReverseBraided C)).obj Y)).inv =
+      (toRev C ⋙ toRev (ReverseBraided C)).map (β_ X Y).inv :=
+  rfl
 
-/-- Reversing the braiding twice gives back the braiding: the identity functor
-`C ⥤ ReverseBraided (ReverseBraided C)` is braided. -/
-instance : (toRevRev C).Braided where
+variable (C) in
+/-- Two applications of the reverse functor preserve the original braiding. -/
+instance : (toRev C ⋙ toRev (ReverseBraided C)).Braided where
   braided X Y := by
+    have hμ (A B : C) : Functor.LaxMonoidal.μ (toRev C ⋙ toRev (ReverseBraided C)) A B =
+        𝟙 _ := by
+      rw [Functor.LaxMonoidal.comp_μ, toRev_μ, toRev_μ]
+      -- Both forward functors are identity on morphisms of the unchanged tensor category.
+      change 𝟙 _ ≫ 𝟙 _ = 𝟙 _
+      exact Category.id_comp _
+    rw [hμ, hμ, braiding_toRevRev_hom]
     exact (Category.id_comp _).trans (Category.comp_id _).symm
 
 end Involutive
