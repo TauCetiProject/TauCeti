@@ -68,34 +68,25 @@ private theorem comm_tensorPairAction_R_smul (h : H) (x : M ⊗[k] N) :
     TensorProduct.comm k M N (tensorPairAction k M N (r.R : H ⊗[k] H) (tensorAction k H M N h x)) =
       tensorAction k H N M h
         (TensorProduct.comm k M N (tensorPairAction k M N (r.R : H ⊗[k] H) x)) := by
-  have hc (y : H ⊗[k] H) :
-      Algebra.TensorProduct.comm k H H (Algebra.TensorProduct.comm k H H y) = y := by
-    induction y using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add y z hy hz => simp only [map_add, hy, hz]
-  rw [tensorAction_apply, ← mul_apply_eq_comp, ← map_mul, ← Bialgebra.comulAlgHom_apply,
-    ← r.comm_comul_mul, map_mul, mul_apply_eq_comp, comm_tensorPairAction, hc,
-    tensorAction_apply, Bialgebra.comulAlgHom_apply]
+  have e := congrArg (fun t => tensorPairAction k M N t x) (r.comm_comul_mul h)
+  simp only [map_mul, mul_apply_eq_comp, Bialgebra.comulAlgHom_apply] at e
+  rw [tensorAction_apply, tensorAction_apply, ← e, comm_tensorPairAction]
+  nth_rw 1 [← Algebra.TensorProduct.comm_symm]
+  rw [AlgEquiv.symm_apply_apply]
 
 /-- The braiding `M ⊗ N ≃ N ⊗ M` defined by an R-matrix `R = Σ aᵢ ⊗ bᵢ`:
 `m ⊗ n ↦ Σ bᵢ • n ⊗ aᵢ • m`, the flip after the action of `R`. Its inverse is the action of `R⁻¹`
 after the flip. -/
 def braiding : Tensor k H M N ≃ₗ[H] Tensor k H N M where
-  toFun x := (tensorEquiv k H N M).symm
-    (TensorProduct.comm k M N (tensorPairAction k M N (r.R : H ⊗[k] H) (tensorEquiv k H M N x)))
-  invFun y := (tensorEquiv k H M N).symm
-    (tensorPairAction k M N (↑r.R⁻¹ : H ⊗[k] H) (TensorProduct.comm k N M (tensorEquiv k H N M y)))
-  map_add' x y := by simp only [map_add]
+  __ := (tensorEquiv k H M N).trans <|
+    (LinearMap.GeneralLinearGroup.toLinearEquiv
+      (Units.map (tensorPairAction k M N).toMonoidHom r.R)).trans <|
+      (TensorProduct.comm k M N).trans (tensorEquiv k H N M).symm
   map_smul' h x := by
     apply (tensorEquiv k H N M).injective
-    simp only [RingHom.id_apply, LinearEquiv.apply_symm_apply, tensorEquiv_smul,
-      comm_tensorPairAction_R_smul]
-  left_inv x := by
-    simp only [LinearEquiv.apply_symm_apply, TensorProduct.comm_comm, ← mul_apply_eq_comp,
-      ← map_mul, Units.inv_mul, map_one, one_apply_eq_self, LinearEquiv.symm_apply_apply]
-  right_inv y := by
-    simp only [LinearEquiv.apply_symm_apply, ← mul_apply_eq_comp, ← map_mul, Units.mul_inv,
-      map_one, one_apply_eq_self, TensorProduct.comm_comm, LinearEquiv.symm_apply_apply]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, tensorEquiv_smul, RingHom.id_apply]
+    exact comm_tensorPairAction_R_smul r M N h _
 
 variable {M N}
 
@@ -144,120 +135,14 @@ section Hexagon
 /-! To check the hexagon identities, both sides are transported to the native threefold tensor
 products, where the coproduct actions become actions of elements of `H ⊗[k] (H ⊗[k] H)` or
 `(H ⊗[k] H) ⊗[k] H` on pure tensors. The identities `(id ⊗ Δ) R = R₁₃ R₁₂` and
-`(Δ ⊗ id) R = R₁₃ R₂₃` then reduce them to an identity bilinear in two copies of `R`, which is
-checked on pure tensors. -/
+`(Δ ⊗ id) R = R₁₃ R₂₃` then reduce them to the leg-action identities
+`assoc_comm_map_mul_map` and `assoc_symm_comm_map_mul_map`, which are bilinear in two copies of
+`R`. The transport uses `congr_tensorEquiv_assoc` and `congr_tensorEquiv_tensorMap_lTensor`. -/
 
-variable {M N P M' N' : Type*}
+variable {M N P : Type*}
   [AddCommMonoid M] [Module k M] [Module H M] [IsScalarTower k H M]
   [AddCommMonoid N] [Module k N] [Module H N] [IsScalarTower k H N]
   [AddCommMonoid P] [Module k P] [Module H P] [IsScalarTower k H P]
-  [AddCommMonoid M'] [Module k M'] [Module H M'] [IsScalarTower k H M']
-  [AddCommMonoid N'] [Module k N'] [Module H N'] [IsScalarTower k H N']
-
-
-/-- On native threefold tensor products, `assoc` is the native associativity equivalence. -/
-private theorem congr_tensorEquiv_assoc (x : Tensor k H (Tensor k H M N) P) :
-    TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P)
-        (tensorEquiv k H M (Tensor k H N P) (assoc k H M N P x)) =
-      TensorProduct.assoc k M N P
-        (TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P)
-          (tensorEquiv k H (Tensor k H M N) P x)) := by
-  induction x using Tensor.inductionOn with
-  | hadd x y hx hy => simp only [map_add, hx, hy]
-  | htmul y p =>
-    induction y using Tensor.inductionOn with
-    | hadd y z hy hz => simp only [add_tmul, map_add, hy, hz]
-    | htmul m n => simp
-
-/-- On native threefold tensor products, `assoc.symm` is the inverse native associativity
-equivalence. -/
-private theorem congr_tensorEquiv_assoc_symm (y : Tensor k H M (Tensor k H N P)) :
-    TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P)
-        (tensorEquiv k H (Tensor k H M N) P ((assoc k H M N P).symm y)) =
-      (TensorProduct.assoc k M N P).symm
-        (TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P)
-          (tensorEquiv k H M (Tensor k H N P) y)) := by
-  rw [LinearEquiv.eq_symm_apply, ← congr_tensorEquiv_assoc, LinearEquiv.apply_symm_apply]
-
-/-- On native threefold tensor products, tensoring an intertwiner `g` of the inner factor with
-the identity on the left is `LinearMap.lTensor` of its native form `G`. -/
-private theorem congr_tensorEquiv_tensorMap_lTensor (g : Tensor k H M N →ₗ[H] Tensor k H M' N')
-    (G : M ⊗[k] N →ₗ[k] M' ⊗[k] N')
-    (hg : ∀ y, tensorEquiv k H M' N' (g y) = G (tensorEquiv k H M N y))
-    (w : Tensor k H P (Tensor k H M N)) :
-    TensorProduct.congr (LinearEquiv.refl k P) (tensorEquiv k H M' N')
-        (tensorEquiv k H P _ (tensorMap k H LinearMap.id g w)) =
-      G.lTensor P (TensorProduct.congr (LinearEquiv.refl k P) (tensorEquiv k H M N)
-        (tensorEquiv k H P _ w)) := by
-  induction w using Tensor.inductionOn with
-  | hadd x y hx hy => simp only [map_add, hx, hy]
-  | htmul p y => simp [hg]
-
-/-- On native threefold tensor products, tensoring an intertwiner `g` of the inner factor with
-the identity on the right is `LinearMap.rTensor` of its native form `G`. -/
-private theorem congr_tensorEquiv_tensorMap_rTensor (g : Tensor k H M N →ₗ[H] Tensor k H M' N')
-    (G : M ⊗[k] N →ₗ[k] M' ⊗[k] N')
-    (hg : ∀ y, tensorEquiv k H M' N' (g y) = G (tensorEquiv k H M N y))
-    (w : Tensor k H (Tensor k H M N) P) :
-    TensorProduct.congr (tensorEquiv k H M' N') (LinearEquiv.refl k P)
-        (tensorEquiv k H _ P (tensorMap k H g LinearMap.id w)) =
-      G.rTensor P (TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P)
-        (tensorEquiv k H _ P w)) := by
-  induction w using Tensor.inductionOn with
-  | hadd x y hx hy => simp only [map_add, hx, hy]
-  | htmul y p => simp [hg]
-
-/-- The native form of the forward hexagon, for independent elements `u` and `v` in place of the
-two copies of `R`: the action of `u₁₃ v₁₂` on `m ⊗ (n ⊗ p)`, rotated, is the flip after `v` on
-`m ⊗ n` followed by the flip after `u` on the factors coming from `m` and `p`. -/
-private theorem assoc_comm_map_mul_map (u v : H ⊗[k] H) (m : M) (n : N) (p : P) :
-    TensorProduct.assoc k N P M (TensorProduct.comm k M (N ⊗[k] P)
-      (TensorProduct.map ((LinearMap.toSpanSingleton H M m).restrictScalars k)
-        (TensorProduct.map ((LinearMap.toSpanSingleton H N n).restrictScalars k)
-          ((LinearMap.toSpanSingleton H P p).restrictScalars k))
-        (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) u *
-          map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) v))) =
-      ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P u).lTensor N
-        (TensorProduct.assoc k N M P
-          (((TensorProduct.comm k M N).toLinearMap ∘ₗ tensorPairAction k M N v).rTensor P
-            ((m ⊗ₜ[k] n) ⊗ₜ[k] p))) := by
-  induction u using TensorProduct.inductionOn with
-  | add u u' hu hu' =>
-    simp only [map_add, add_mul, hu, hu', LinearMap.lTensor_add, LinearMap.comp_add,
-      LinearMap.add_apply]
-  | tmul a b =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' =>
-      simp only [map_add, mul_add, hv, hv', LinearMap.rTensor_add, LinearMap.comp_add,
-        LinearMap.add_apply]
-    | tmul c d => simp [mul_smul]
-
-/-- The native form of the reverse hexagon, for independent elements `u` and `v` in place of the
-two copies of `R`: the action of `u₁₃ v₂₃` on `(m ⊗ n) ⊗ p`, rotated, is the flip after `v` on
-`n ⊗ p` followed by the flip after `u` on the factors coming from `m` and `p`. -/
-private theorem assoc_symm_comm_map_mul_map (u v : H ⊗[k] H) (m : M) (n : N) (p : P) :
-    (TensorProduct.assoc k P M N).symm (TensorProduct.comm k (M ⊗[k] N) P
-      (TensorProduct.map
-        (TensorProduct.map ((LinearMap.toSpanSingleton H M m).restrictScalars k)
-          ((LinearMap.toSpanSingleton H N n).restrictScalars k))
-        ((LinearMap.toSpanSingleton H P p).restrictScalars k)
-        (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) u *
-          map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) v))) =
-      ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P u).rTensor N
-        ((TensorProduct.assoc k M P N).symm
-          (((TensorProduct.comm k N P).toLinearMap ∘ₗ tensorPairAction k N P v).lTensor M
-            (m ⊗ₜ[k] (n ⊗ₜ[k] p)))) := by
-  induction u using TensorProduct.inductionOn with
-  | add u u' hu hu' =>
-    simp only [map_add, add_mul, hu, hu', LinearMap.rTensor_add, LinearMap.comp_add,
-      LinearMap.add_apply]
-  | tmul a b =>
-    induction v using TensorProduct.inductionOn with
-    | add v v' hv hv' =>
-      simp only [map_add, mul_add, hv, hv', LinearMap.lTensor_add, LinearMap.comp_add,
-        LinearMap.add_apply]
-    | tmul c d => simp [mul_smul]
-
 
 /-- The forward hexagon identity
 `α_{N,P,M} ∘ c_{M,N⊗P} ∘ α_{M,N,P} = (id_N ⊗ c_{M,P}) ∘ α_{N,M,P} ∘ (c_{M,N} ⊗ id_P)`,
@@ -274,10 +159,10 @@ theorem braiding_hexagon_forward (x : Tensor k H (Tensor k H M N) P) :
     | htmul m n =>
       apply (tensorEquiv k H N (Tensor k H P M)).injective
       apply (TensorProduct.congr (LinearEquiv.refl k N) (tensorEquiv k H P M)).injective
-      rw [congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_lTensor _
+      rw [congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_lTensor k H _
           ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P (r.R : H ⊗[k] H))
           (tensorEquiv_braiding r),
-        congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_rTensor _
+        congr_tensorEquiv_assoc, congr_tensorEquiv_tensorMap_rTensor k H _
           ((TensorProduct.comm k M N).toLinearMap ∘ₗ tensorPairAction k M N (r.R : H ⊗[k] H))
           (tensorEquiv_braiding r),
         tensorEquiv_braiding, assoc_tmul, tensorEquiv_tmul]
@@ -285,15 +170,10 @@ theorem braiding_hexagon_forward (x : Tensor k H (Tensor k H M N) P) :
           TensorProduct.congr (tensorEquiv k H N P) (LinearEquiv.refl k M)
               (TensorProduct.comm k M (Tensor k H N P) z) =
             TensorProduct.comm k M (N ⊗[k] P)
-              (TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P) z) := by
-        induction z using TensorProduct.inductionOn with
-        | add s t hs ht => simp only [map_add, hs, ht]
-        | tmul a b => simp
+              (TensorProduct.congr (LinearEquiv.refl k M) (tensorEquiv k H N P) z) :=
+        TensorProduct.map_comm _ _ z
       have hΔ : (Coalgebra.comul (R := k) (A := H)).lTensor H (r.R : H ⊗[k] H) =
-          map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) r.R := by
-        induction (r.R : H ⊗[k] H) using TensorProduct.inductionOn with
-        | add s t hs ht => simp only [map_add, hs, ht]
-        | tmul a b => simp
+          map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) r.R := rfl
       rw [hc, tensorPairAction_right, hΔ, r.comul_right, assoc_comm_map_mul_map]
       simp
 
@@ -312,10 +192,10 @@ theorem braiding_hexagon_reverse (x : Tensor k H M (Tensor k H N P)) :
     | htmul n p =>
       apply (tensorEquiv k H (Tensor k H P M) N).injective
       apply (TensorProduct.congr (tensorEquiv k H P M) (LinearEquiv.refl k N)).injective
-      rw [congr_tensorEquiv_assoc_symm, congr_tensorEquiv_tensorMap_rTensor _
+      rw [congr_tensorEquiv_assoc_symm, congr_tensorEquiv_tensorMap_rTensor k H _
           ((TensorProduct.comm k M P).toLinearMap ∘ₗ tensorPairAction k M P (r.R : H ⊗[k] H))
           (tensorEquiv_braiding r),
-        congr_tensorEquiv_assoc_symm, congr_tensorEquiv_tensorMap_lTensor _
+        congr_tensorEquiv_assoc_symm, congr_tensorEquiv_tensorMap_lTensor k H _
           ((TensorProduct.comm k N P).toLinearMap ∘ₗ tensorPairAction k N P (r.R : H ⊗[k] H))
           (tensorEquiv_braiding r),
         tensorEquiv_braiding, assoc_symm_tmul, tensorEquiv_tmul]
@@ -323,15 +203,10 @@ theorem braiding_hexagon_reverse (x : Tensor k H M (Tensor k H N P)) :
           TensorProduct.congr (LinearEquiv.refl k P) (tensorEquiv k H M N)
               (TensorProduct.comm k (Tensor k H M N) P z) =
             TensorProduct.comm k (M ⊗[k] N) P
-              (TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P) z) := by
-        induction z using TensorProduct.inductionOn with
-        | add s t hs ht => simp only [map_add, hs, ht]
-        | tmul a b => simp
+              (TensorProduct.congr (tensorEquiv k H M N) (LinearEquiv.refl k P) z) :=
+        TensorProduct.map_comm _ _ z
       have hΔ : (Coalgebra.comul (R := k) (A := H)).rTensor H (r.R : H ⊗[k] H) =
-          map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) r.R := by
-        induction (r.R : H ⊗[k] H) using TensorProduct.inductionOn with
-        | add s t hs ht => simp only [map_add, hs, ht]
-        | tmul a b => simp
+          map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) r.R := rfl
       have hl := assoc_tensorPairAction_left k H M N P m n p (r.R : H ⊗[k] H)
       rw [← LinearEquiv.eq_symm_apply] at hl
       rw [hc, hl, TensorProduct.map_map_assoc, LinearEquiv.symm_apply_apply, hΔ, r.comul_left,
