@@ -27,7 +27,7 @@ integral homomorphisms embed into homomorphisms with rational coefficients.
 For `n` divisible by the characteristic `p` of `K` the tangent space gives no information, since
 multiplication by `p` acts on it as zero. That multiplication by `p` is an isogeny rests instead on
 an ample line bundle and the theorem of the cube (`AbelianVariety.isIsogeny_mulBy_of_isAmple`);
-over an algebraically closed field an ample class always exists
+an ample class always exists over the ground field
 (`AbelianVariety.exists_isAmple`).
 
 ## Main declarations
