@@ -128,6 +128,7 @@ theorem mk_X (j : J) : mk (X j) = of j :=
   (rfl)
 
 /-- The free generators are idempotent. -/
+@[simp]
 theorem of_mul_self (j : J) : of j * of j = of j := by
   rw [of, ← map_mul, ← sq]
   exact Ideal.Quotient.eq.mpr (Ideal.subset_span ⟨j, rfl⟩)
@@ -200,6 +201,10 @@ instance : Nontrivial (FreeBooleanRing J) :=
 theorem of_injective : Function.Injective (of : J → FreeBooleanRing J) := fun i j h ↦ by
   classical
   simpa using congr(lift (R := Bool) (fun k ↦ decide (k = j)) $h)
+
+@[simp]
+theorem of_inj {i j : J} : of i = of j ↔ i = j :=
+  of_injective.eq_iff
 
 /-- **The free generators are independent**: for disjoint finite sets `s` and `t` of indices, the
 product of the generators `x_i` for `i ∈ s` and of the complements `1 - x_j` for `j ∈ t` is
@@ -275,7 +280,7 @@ private theorem of_mul_cylinder {p : FinitePartialFunction fun _ : J ↦ Bool} {
   · left
     simp [literal, IsIdempotentElem.mul_one_sub_self (of_mul_self i)]
   · right
-    simp [literal, of_mul_self]
+    simp [literal]
 
 /-- Every element `b` depends on finitely many coordinates: a cylinder deciding them all lies
 below `b` or is disjoint from it. -/
