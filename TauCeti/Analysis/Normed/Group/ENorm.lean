@@ -13,6 +13,9 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # Extended norms: limits and suprema over tails
 
+An extended distance equals an extended norm exactly when the distance equals the norm
+(`TauCeti.edist_eq_eNorm_iff_dist_eq_norm`).
+
 In a seminormed additive commutative group the extended norm satisfies `‖u‖ₑ ≤ ‖v‖ₑ + ‖u - v‖ₑ`
 (`TauCeti.eNorm_le_eNorm_add_eNorm_sub'`), the extended-norm form of Mathlib's
 `norm_le_norm_add_norm_sub'`. For families `u v : ι → E` the suprema of the extended norms satisfy
@@ -34,6 +37,12 @@ open Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- The extended distance between two points is the extended norm of `z` exactly when their distance
+is the norm of `z`. -/
+theorem edist_eq_eNorm_iff_dist_eq_norm {X G : Type*} [PseudoMetricSpace X] [SeminormedAddGroup G]
+    {x y : X} {z : G} : edist x y = ‖z‖ₑ ↔ dist x y = ‖z‖ := by
+  rw [edist_dist, ← ofReal_norm, ENNReal.ofReal_eq_ofReal_iff dist_nonneg (norm_nonneg z)]
 
 variable {E ι : Type*} [SeminormedAddCommGroup E]
 

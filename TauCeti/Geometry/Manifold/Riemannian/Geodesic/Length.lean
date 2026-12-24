@@ -34,6 +34,10 @@ argument for geodesic completeness.
   `geodesicInterval`.
 * `TauCeti.Manifold.riemannianEDist_riemannianExp_smul_le`: the intrinsic distance along
   a radial geodesic is bounded by its speed times the elapsed time.
+* `TauCeti.Manifold.riemannianEDist_riemannianExp_le`: the intrinsic distance from `p` to `exp_p v`
+  is at most `‖v‖ₑ`.
+* `TauCeti.Manifold.mem_expDomain_of_enorm_le_riemannianEDist`: a vector `v` whose extended norm is
+  at most the intrinsic distance from `p` to `exp_p v` lies in the domain of `exp_p`.
 
 ## References
 
@@ -175,6 +179,25 @@ theorem riemannianEDist_riemannianExp_smul_le {s t : ℝ} (hst : s ≤ t)
     (h.contMDiffOn.mono (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
   exact (riemannianEDist_le_pathELength hsmooth rfl rfl hst).trans_eq
     (pathELength_riemannianExp_smul_of_mem_geodesicInterval hs ht)
+
+/-- The intrinsic distance from `p` to `exp_p v` is at most `‖v‖ₑ`, for every tangent vector `v`
+at `p`. -/
+theorem riemannianEDist_riemannianExp_le (p : M) (v : TangentSpace I p) :
+    riemannianEDist I p (riemannianExp I M p v) ≤ ‖v‖ₑ := by
+  by_cases hv : v ∈ expDomain I M p
+  · simpa using riemannianEDist_riemannianExp_smul_le zero_le_one zero_mem_geodesicInterval
+      (mem_expDomain_iff.1 hv)
+  · simp [hv, riemannianEDist_self]
+
+omit [T2Space M] in
+/-- A tangent vector `v` with `‖v‖ₑ ≤ riemannianEDist I p (exp_p v)` lies in the domain of `exp_p`:
+off the domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
+theorem mem_expDomain_of_enorm_le_riemannianEDist
+    (hmin : ‖v‖ₑ ≤ riemannianEDist I p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
+  by_contra hv
+  rw [riemannianExp_of_notMem_expDomain hv, riemannianEDist_self, nonpos_iff_eq_zero,
+    eNorm_eq_zero] at hmin
+  exact hv (hmin ▸ zero_mem_expDomain p)
 
 end TauCeti.Manifold
 

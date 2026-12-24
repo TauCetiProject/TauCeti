@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Geometry.Manifold.Riemannian.Restriction.Distance
 import Mathlib.Analysis.Normed.Module.Ray
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.MetricSpace.Length
 
@@ -52,6 +53,9 @@ In the namespace `TauCeti.Manifold`:
   `s, t ∈ [0, a]` along a minimizing vector `a • v`.
 * `dist_riemannianExp_smul_eq_norm` and `dist_riemannianExp_smul_eq_norm_of_le`: shorter
   radial segments in a minimizing direction are minimizing.
+* `riemannianEDist_riemannianExp_smul_eq_enorm_of_le` and
+  `edist_riemannianExp_smul_eq_enorm_of_le`: the same for the intrinsic distance, on any Riemannian
+  manifold, and for the extended distance of a Riemannian manifold.
 * `isClosed_setOf_dist_riemannianExp_eq_norm`: if `exp_p` is everywhere defined, the tangent
   vectors `v` at `p` with `dist p (exp_p v) = ‖v‖` form a closed set.
 * `exists_isGeodesicCurveOn_Icc_pathELength_eq_edist`: **a minimizing geodesic segment joins `p`
@@ -368,6 +372,55 @@ theorem dist_riemannianExp_smul_eq_norm_of_le {v : TangentSpace I p} {a b : ℝ}
   simpa [norm_smul, abs_of_nonneg hb] using
     dist_riemannianExp_smul_riemannianExp_smul_of_mem_Icc hmin
       (left_mem_Icc.2 (hb.trans hba)) ⟨hb, hba⟩
+
+section Intrinsic
+
+variable {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Shorter radial segments in a minimizing direction are minimizing, for the intrinsic
+distance.** If `riemannianEDist I p (exp_p (a • v)) = ‖a • v‖ₑ`, then
+`riemannianEDist I p (exp_p (b • v)) = ‖b • v‖ₑ` for every `b` with `0 ≤ b ≤ a`. -/
+theorem riemannianEDist_riemannianExp_smul_eq_enorm_of_le {p : M} {v : TangentSpace I p} {a b : ℝ}
+    (hmin : riemannianEDist I p (riemannianExp I M p (a • v)) = ‖a • v‖ₑ)
+    (hb : 0 ≤ b) (hba : b ≤ a) :
+    riemannianEDist I p (riemannianExp I M p (b • v)) = ‖b • v‖ₑ := by
+  have haJ : a ∈ geodesicInterval I M p v := mem_geodesicInterval_iff_smul_mem_expDomain.mpr
+    (mem_expDomain_of_enorm_le_riemannianEDist hmin.ge)
+  have hbJ := ordConnected_geodesicInterval.out zero_mem_geodesicInterval haJ ⟨hb, hba⟩
+  have hnorm {t : ℝ} (ht : 0 ≤ t) : ‖t • v‖ₑ = ENNReal.ofReal t * ‖v‖ₑ := by
+    rw [eNorm_smul, Real.eNorm_of_nonneg ht]
+  -- The rest of the segment is at most `(a - b) * ‖v‖ₑ` long, so by the triangle inequality the
+  -- segment up to time `b` cannot be shortened.
+  have htri := riemannianEDist_triangle (I := I) (x := p) (y := riemannianExp I M p (b • v))
+    (z := riemannianExp I M p (a • v))
+  rw [hmin, hnorm (hb.trans hba), ← ofReal_sub_add_ofReal hb hba, add_mul, add_comm,
+    ← hnorm hb] at htri
+  refine (riemannianEDist_riemannianExp_le p (b • v)).antisymm <|
+    ENNReal.le_of_add_le_add_right (by finiteness) (htri.trans (add_le_add_right ?_ _))
+  rw [mul_comm]
+  exact riemannianEDist_riemannianExp_smul_le hba hbJ haJ
+
+end Intrinsic
+
+section EMetric
+
+variable {M : Type*} [EMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- **Shorter radial segments in a minimizing direction are minimizing, for the extended
+distance.** If `edist p (exp_p (a • v)) = ‖a • v‖ₑ`, then `edist p (exp_p (b • v)) = ‖b • v‖ₑ` for
+every `b` with `0 ≤ b ≤ a`. -/
+theorem edist_riemannianExp_smul_eq_enorm_of_le {p : M} {v : TangentSpace I p} {a b : ℝ}
+    (hmin : edist p (riemannianExp I M p (a • v)) = ‖a • v‖ₑ) (hb : 0 ≤ b) (hba : b ≤ a) :
+    edist p (riemannianExp I M p (b • v)) = ‖b • v‖ₑ := by
+  rw [IsRiemannianManifold.out (I := I)] at hmin ⊢
+  exact riemannianEDist_riemannianExp_smul_eq_enorm_of_le hmin hb hba
+
+end EMetric
 
 /-- **An everywhere-defined exponential map yields minimizing geodesics.**  If the exponential map
 at `p` is defined on all of `T_p M`, then every point `q` is joined to `p` by a geodesic segment

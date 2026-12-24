@@ -57,8 +57,9 @@ defined for all time.
   `TauCeti.Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc`: `exp_p (t • v)` is the maximal
   geodesic at time `t`, on and off its natural interval (where both sides take the junk value), and
   therefore satisfies the geodesic equation on `geodesicInterval` and its closed subintervals.
-* `TauCeti.Manifold.mem_expDomain_of_norm_le_dist`: a vector with `‖v‖ ≤ dist p (exp_p v)` lies
-  in the domain, since off it `exp_p v` is the junk value `p`.
+* `TauCeti.Manifold.mem_expDomain_of_enorm_le_edist` and
+  `TauCeti.Manifold.mem_expDomain_of_norm_le_dist`: a vector with `‖v‖ₑ ≤ edist p (exp_p v)` or
+  `‖v‖ ≤ dist p (exp_p v)` lies in the domain, since off it `exp_p v` is the junk value `p`.
 * `TauCeti.Manifold.starConvex_expDomain`: the domain is star-shaped at `0`.
 * `TauCeti.Manifold.mem_expDomain_of_injective_mfderiv_riemannianExp`: an injective differential
   forces membership in the natural domain.
@@ -201,6 +202,22 @@ theorem expDomain_eq_expDomain_leviCivitaConnection (p : M) :
   rw [expDomain_eq_expDomain_leviCivitaConnection] at hv
   rw [riemannianExp_eq_exp_leviCivitaConnection]
   exact (leviCivitaConnection I M).exp_of_notMem hv
+
+section EMetric
+
+variable {M : Type*} [PseudoEMetricSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- A tangent vector `v` with `‖v‖ₑ ≤ edist p (exp_p v)` lies in the domain of `exp_p`: off the
+domain `exp_p v` is the junk value `p`, which forces `v = 0`. -/
+theorem mem_expDomain_of_enorm_le_edist {p : M} {v : TangentSpace I p}
+    (hmin : ‖v‖ₑ ≤ edist p (riemannianExp I M p v)) : v ∈ expDomain I M p := by
+  by_contra hv
+  rw [riemannianExp_of_notMem_expDomain hv, edist_self, nonpos_iff_eq_zero, eNorm_eq_zero] at hmin
+  exact hv (hmin ▸ zero_mem_expDomain p)
+
+end EMetric
 
 section Metric
 
