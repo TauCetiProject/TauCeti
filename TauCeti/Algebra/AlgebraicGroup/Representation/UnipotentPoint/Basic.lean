@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
+import Mathlib.RingTheory.Finiteness.Small
 
 /-!
 # Unipotent points of an affine group
@@ -39,6 +41,8 @@ bialgebra morphisms, and hence invariant under bialgebra isomorphisms.
   comodule.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one`: the equivalent
   nilpotence formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_endOfPoint_sub_one`: a unipotent point acts
+  unipotently on every finitely generated comodule, in every universe.
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`: over a
   projective Hopf algebra, a unipotent point acts locally unipotently on the scalar extension of
   every comodule.
@@ -104,18 +108,40 @@ theorem isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one
   rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff,
     Comodule.pointsAction_toLinearMap]
 
+/-- **A unipotent point acts unipotently on every finitely generated comodule**, also when the
+comodule is not in the universe of the base ring. -/
+theorem IsUnipotentPoint.isNilpotent_endOfPoint_sub_one {g : WithConv (H →ₐ[k] K)}
+    (hg : IsUnipotentPoint g) (M : Type w) [AddCommMonoid M] [Module k M] [Module.Finite k M]
+    [Comodule k H M] : _root_.IsNilpotent (Comodule.endOfPoint M g.ofConv - 1) := by
+  -- Transport the coaction to a copy of `M` in the universe of `k`.
+  have : Small.{u} M := Module.Finite.small k M
+  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
+  let : Comodule k H (Shrink.{u} M) := Comodule.Transport e
+  have : Module.Finite k (Shrink.{u} M) := .equiv e
+  obtain ⟨n, hn⟩ := (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
+    (FGComoduleCat.of (R := k) (C := H) (Shrink.{u} M))
+  let f : Comodule.Hom k H M (Shrink.{u} M) := Comodule.transportToHom e
+  refine ⟨n, LinearMap.ext fun z ↦ ?_⟩
+  have hf : Function.Injective (f.toLinearMap.baseChange K) := by
+    rw [Comodule.transportToHom_toLinearMap]
+    exact (e.baseChange k K M (Shrink.{u} M)).injective
+  refine hf ?_
+  rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange K)
+    (fun x ↦ LinearMap.congr_fun (Comodule.baseChange_comp_endOfPoint f g.ofConv) x) n z,
+    LinearMap.zero_apply, map_zero]
+  exact LinearMap.congr_fun hn _
+
 open scoped TensorProduct in
 /-- A unipotent point of a Hopf algebra that is projective as a module acts locally unipotently
 on the scalar extension of every comodule: the comodule is the union of its finitely generated
 subcomodules, on each of which the point acts unipotently. -/
 theorem IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero [Module.Projective k H]
-    {g : WithConv (H →ₐ[k] K)} (hg : IsUnipotentPoint g) (M : Type u) [AddCommMonoid M]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsUnipotentPoint g) (M : Type w) [AddCommMonoid M]
     [Module k M] [Comodule k H M] (z : K ⊗[k] M) :
     ∃ n : ℕ, ((Comodule.endOfPoint M g.ofConv - 1) ^ n) z = 0 :=
   Comodule.exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite g.ofConv (fun N _ ↦
     have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)) z
+    hg.isNilpotent_endOfPoint_sub_one N) z
 
 /-- Precomposing a unipotent point with a bialgebra morphism gives a unipotent point. -/
 theorem IsUnipotentPoint.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgebra k H']
@@ -217,7 +243,7 @@ theorem IsUnipotentPoint.isNilpotent_pointsRepresentation_sub_one {x : WithConv 
     (hx : IsUnipotentPoint x) (M : FGComoduleCat.{u, v, u} k H) :
     _root_.IsNilpotent (Comodule.pointsRepresentation (R := k) (H := H) (A := K) M x - 1) := by
   rw [Comodule.pointsRepresentation_apply]
-  exact (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one x).mp hx M
+  exact hx.isNilpotent_endOfPoint_sub_one M
 
 end HopfAlgebra
 

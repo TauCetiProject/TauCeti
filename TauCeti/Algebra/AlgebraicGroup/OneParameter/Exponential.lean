@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
+import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
@@ -88,17 +89,6 @@ variable {R H : Type*} [CommRing R] [CommRing H] [_root_.Bialgebra R H] [Algebra
   (d : Derivation R H (CounitAlgebra R H R))
   (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0)
 
-/-- At a primitive element `t` of a bialgebra, the comultiplication of the exponential curve is the
-convolution product of its images in the two tensor factors. -/
-theorem mapValue_comulAlgHom_expPointAt {A : Type*} [CommRing A] [_root_.Bialgebra R A] {t : A}
-    (ht : Coalgebra.comul (R := R) t = t ⊗ₜ[R] 1 + 1 ⊗ₜ[R] t) :
-    AlgHom.mapValue (_root_.Bialgebra.comulAlgHom R A) (expPointAt d hd t) =
-      AlgHom.mapValue (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] A) (expPointAt d hd t) *
-        AlgHom.mapValue (Algebra.TensorProduct.includeRight : A →ₐ[R] A ⊗[R] A)
-          (expPointAt d hd t) := by
-  simp only [mapValue_expPointAt, ← expPointAt_add, _root_.Bialgebra.comulAlgHom_apply, ht,
-    Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply]
-
 /-- **The exponential homomorphism `t ↦ exp (t d)` from the additive group** of a tangent vector
 `d` with locally nilpotent invariant vector field, as a homomorphism of coordinate bialgebras. -/
 noncomputable def expPointBialgHom : H →ₐc[R] SymmetricAlgebra R R :=
@@ -131,26 +121,21 @@ theorem mapDomain_expPointBialgHom {A : Type*} [CommRing A] [Algebra R A] (t : A
   simp only [BialgHom.mapDomain_apply_apply, expPointBialgHom_apply, expPointAt_apply,
     ← aeval_algHom_apply, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd]
 
-/-- The counit of the derivative of a polynomial in the coordinate of the additive group is its
-linear coefficient. -/
-private theorem counit_aeval_derivative (p : R[X]) :
-    Coalgebra.counit (R := R) (aeval (ι R R 1) (derivative p)) = p.coeff 1 := by
-  rw [← _root_.Bialgebra.counitAlgHom_apply R, ← aeval_algHom_apply,
-    _root_.Bialgebra.counitAlgHom_apply, SymmetricAlgebra.counit_ι, ← coeff_zero_eq_aeval_zero',
-    coeff_derivative]
-  simp
-
 /-- **The derivative at `0` of the exponential homomorphism of `d` is `d`**: its differential sends
 the unit tangent vector of the additive group to `d`. -/
 @[simp]
 theorem derivationComp_expPointBialgHom :
     derivationComp (expPointBialgHom d hd)
       ((gaTangentLinearEquiv (R := R) (B := R)).symm 1) = d := by
+  -- The counit takes the derivative of a polynomial to its linear coefficient.
+  have h (p : R[X]) :
+      Coalgebra.counit (R := R) (aeval (ι R R 1) (derivative p)) = p.coeff 1 := by
+    simp only [SymmetricAlgebra.counit_aeval_ι, coeff_derivative, Nat.cast_zero, zero_add, mul_one]
   ext x
   apply (CounitAlgebra.algEquivSelf R H R).injective
   rw [algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, expPointBialgHom_apply,
     Derivation.map_aeval, CounitAlgebra.algEquivSelf_smul, ← gaTangentLinearEquiv_apply,
-    LinearEquiv.apply_symm_apply, mul_one, counit_aeval_derivative, Algebra.algebraMap_self_apply,
+    LinearEquiv.apply_symm_apply, mul_one, h, Algebra.algebraMap_self_apply,
     coeff_one_expPointPolynomial]
 
 end TauCeti.Bialgebra

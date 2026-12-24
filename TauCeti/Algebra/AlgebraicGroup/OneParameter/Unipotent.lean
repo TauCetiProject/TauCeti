@@ -18,16 +18,17 @@ import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
 /-!
 # The one-parameter subgroup through a unipotent point
 
-Let `G` be an affine group over a field `k` of characteristic zero, with coordinate Hopf algebra
-`H`. For every unipotent point `u` of `G` there is exactly one homomorphism `c_u : 𝔾ₐ → G` with
-`c_u(1) = u`. The group need not be of finite type, and `k` need not be algebraically closed. The
-homomorphisms from `𝔾ₐ` are written as bialgebra homomorphisms `H →ₐc[k] SymmetricAlgebra k k`, in
-the opposite direction.
+Let `G` be an affine group over a commutative `ℚ`-algebra `k`, whose coordinate Hopf algebra `H` is
+a projective `k`-module; over a field of characteristic zero this is every affine group. For every
+unipotent point `u` of `G` there is exactly one homomorphism `c_u : 𝔾ₐ → G` with `c_u(1) = u`. The
+group need not be of finite type. The homomorphisms from `𝔾ₐ` are written as bialgebra homomorphisms
+`H →ₐc[k] SymmetricAlgebra k k`, in the opposite direction.
 
-On a finite-dimensional representation on which `u` acts by `U`, the point `c_u(t)` acts by the
-binomial power `U ^ t = ∑ j, (t choose j) • (U - 1) ^ j`. The value of `c_u` at a natural number `n`
-is `u ^ n`, by `BialgHom.mapDomain_gaPointsMulEquiv_symm_natCast`, and its derivative at `0` is the
-logarithm of `u`, by `BialgHom.derivationComp_eq_logPoint`.
+Over a field of characteristic zero, on a finite-dimensional representation on which `u` acts by
+`U`, the point `c_u(t)` acts by the binomial power `U ^ t = ∑ j, (t choose j) • (U - 1) ^ j`. The
+value of `c_u` at a natural number `n` is `u ^ n`, by
+`BialgHom.mapDomain_gaPointsMulEquiv_symm_natCast`, and its derivative at `0` is the logarithm of
+`u`, by `BialgHom.derivationComp_eq_logPoint`.
 
 ## Main declarations
 
@@ -52,13 +53,17 @@ namespace TauCeti
 
 universe u v w
 
-variable {k : Type u} {H : Type v} [Field k] [CharZero k] [CommRing H] [_root_.HopfAlgebra k H]
+variable {k : Type u} {H : Type v} [CommRing H]
 
 namespace HopfAlgebra
 
+section OneParameter
+
+variable [CommRing k] [Algebra ℚ k] [_root_.HopfAlgebra k H] [Module.Projective k H]
+
 /-- **The one-parameter subgroup through a unipotent point.** For a unipotent point `u` of an
-affine group over a field of characteristic zero, exactly one homomorphism from the additive group
-has the value `u` at `1`. -/
+affine group over a commutative `ℚ`-algebra, with projective coordinate algebra, exactly one
+homomorphism from the additive group has the value `u` at `1`. -/
 theorem IsUnipotentPoint.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq
     {u : WithConv (H →ₐ[k] k)} (hu : IsUnipotentPoint u) :
     ∃! φ : H →ₐc[k] SymmetricAlgebra k k,
@@ -74,8 +79,8 @@ theorem IsUnipotentPoint.existsUnique_mapDomain_gaPointsMulEquiv_symm_one_eq
     (Bialgebra.expPointAt_one _ _).trans (by rw [expPoint_logPoint, toConv_ofConv])
 
 /-- **Homomorphisms from the additive group correspond to unipotent points** of an affine group
-over a field of characteristic zero, by the value at `1`. The inverse sends a unipotent point `u`
-to the one-parameter subgroup `c_u` through `u`. -/
+over a commutative `ℚ`-algebra, with projective coordinate algebra, by the value at `1`. The inverse
+sends a unipotent point `u` to the one-parameter subgroup `c_u` through `u`. -/
 noncomputable def oneParameterEquiv :
     (H →ₐc[k] SymmetricAlgebra k k) ≃ {u : WithConv (H →ₐ[k] k) // IsUnipotentPoint u} :=
   .ofBijective
@@ -103,11 +108,14 @@ theorem mapDomain_oneParameterEquiv_symm
 homomorphism `f` in the opposite direction, carries the one-parameter subgroup through `u` to the
 one-parameter subgroup through the image of `u`. -/
 theorem oneParameterEquiv_symm_comp {H' : Type w} [CommRing H'] [_root_.HopfAlgebra k H']
-    (f : H' →ₐc[k] H) (u : {u : WithConv (H →ₐ[k] k) // IsUnipotentPoint u}) :
+    [Module.Projective k H'] (f : H' →ₐc[k] H)
+    (u : {u : WithConv (H →ₐ[k] k) // IsUnipotentPoint u}) :
     (oneParameterEquiv.symm u).comp f =
       oneParameterEquiv.symm ⟨BialgHom.mapDomain f u, u.property.mapDomain f⟩ := by
   simp only [Equiv.eq_symm_apply, Subtype.ext_iff, coe_oneParameterEquiv_apply,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_oneParameterEquiv_symm]
+
+end OneParameter
 
 end HopfAlgebra
 
@@ -115,9 +123,9 @@ end HopfAlgebra
 additive group to an affine group over a field of characteristic zero. If its value at `1` acts on a
 finite-dimensional representation by `U`, then its value at `t` acts by the binomial power
 `U ^ t = ∑ j, (t choose j) • (U - 1) ^ j`. -/
-theorem Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm
-    (φ : H →ₐc[k] SymmetricAlgebra k k) (M : Type w) [AddCommGroup M] [Module k M]
-    [Module.Finite k M] [Comodule k H M] (t : k) :
+theorem Comodule.basePointsRepresentation_mapDomain_gaPointsMulEquiv_symm [Field k] [CharZero k]
+    [_root_.HopfAlgebra k H] (φ : H →ₐc[k] SymmetricAlgebra k k)
+    (M : Type w) [AddCommGroup M] [Module k M] [Module.Finite k M] [Comodule k H M] (t : k) :
     basePointsRepresentation (H := H) M
         (BialgHom.mapDomain φ ((gaPointsMulEquiv (R := k)).symm (.ofAdd t))) =
       binomialPow (basePointsRepresentation (H := H) M
