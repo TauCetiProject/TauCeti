@@ -77,7 +77,7 @@ theorem continuousConstSMul (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
   continuous_const_smul r := continuous_iff_continuousAt.2 fun x ↦ by
     have h : Filter.Tendsto (fun y ↦ -x + y) (𝓝 x) (𝓝 0) := by
       simpa using (continuous_const_add (-x)).tendsto x
-    simpa [ContinuousAt] using (tendsto_smul_zero R (fun _ ↦ r) _ h).const_add (r • x)
+    simpa [ContinuousAt, smul_add] using (tendsto_smul_zero R (fun _ ↦ r) _ h).const_add (r • x)
 
 end IsLinearTopology
 

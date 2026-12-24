@@ -233,14 +233,17 @@ theorem denseRange_tensorPi : DenseRange (LinearMap.pi fun i ↦
     TensorProduct.map (.proj i : (∀ i, V i) →ₗ[R] V i) (.id : W →ₗ[R] W)) := by
   classical
   -- The range contains the families with only one nonzero component, whose span is dense.
-  have h := Submodule.closure_coe_iSup_map_single fun i ↦ (⊤ : Submodule R (V i ⊗[R] W))
-  simp only [Submodule.top_coe, closure_univ, Set.pi_univ] at h
-  refine (dense_iff_closure_eq.2 h).mono ?_
+  have hcl := Submodule.closure_coe_iSup_map_single fun i ↦ (⊤ : Submodule R (V i ⊗[R] W))
+  simp only [Submodule.top_coe, closure_univ, Set.pi_univ] at hcl
+  refine (dense_iff_closure_eq.2 hcl).mono ?_
   rw [← LinearMap.coe_range, SetLike.coe_subset_coe]
   refine iSup_le fun i ↦ Submodule.map_le_iff_le_comap.2 fun z _ ↦
     ⟨TensorProduct.map (.single R V i) .id z, funext fun j ↦ ?_⟩
   induction z with
-  | tmul v w => obtain rfl | h := eq_or_ne j i <;> simp [*]
+  | tmul v w =>
+    obtain rfl | hj := eq_or_ne j i
+    · simp
+    · simp [hj]
   | add a b ha hb => simp only [map_add, Pi.add_apply, ha trivial, hb trivial]
 
 /-- The map `(∏ i, V i) ⊗ W → ∏ i, V i ⊗ W` induces the topology of its source. -/
@@ -586,8 +589,8 @@ theorem continuous_tensorAssoc_symm : Continuous (TensorProduct.assoc R V W X).s
     | tmul v y =>
       induction y with
       | tmul w x => simp
-      | add a b ha hb => simp_all [tmul_add]
-    | add a b ha hb => simp_all
+      | add a b ha hb => rw [tmul_add, map_add, ha, hb]; simp
+    | add a b ha hb => rw [map_add, ha, hb]; simp
   rw [h]
   exact (continuous_tensorMap ⟨_, continuous_tensorComm R W V⟩ (.id R X)).comp <|
     (continuous_tensorComm R X (W ⊗[R] V)).comp <| (continuous_tensorAssoc R X W V).comp <|
@@ -633,7 +636,7 @@ theorem continuousLinearMap_ext_threefold {M : Type*} [AddCommMonoid M] [Module 
   | ih z =>
     induction z with
     | tmul v w => exact h v w x
-    | add a b ha hb => simp_all [Completion.coe_add, add_tmul]
+    | add a b ha hb => simp only [Completion.coe_add, add_tmul, map_add, ha, hb]
 
 /-- A continuous linear map from `V ⊗^! (W ⊗^! X)` to a Hausdorff module is determined by its values
 on threefold pure tensors. -/
