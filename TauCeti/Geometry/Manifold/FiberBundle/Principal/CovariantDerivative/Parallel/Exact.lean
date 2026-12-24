@@ -98,9 +98,10 @@ theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u v = κ v
       adPairing_val_eq_zero fun x hx ↦ .inl (by
         rw [Submodule.coe_neg, Submodule.coe_neg, Pi.neg_apply, coe_adCovariantDeriv,
           hpar (e' j) x (hx ▸ hb), neg_zero])
-    rw [← mextDerivₗ_apply]
-    exact ((congrFun (congrArg Subtype.val h) b).trans
-      ((congrArg (_ + ·) h0).trans (add_zero _))).symm
+    have h1 := congrFun (congrArg Subtype.val h) b
+    simp only [Submodule.coe_add, Pi.add_apply, h0, add_zero, mextDerivₗ_apply, Submodule.coe_zero,
+      Pi.zero_apply] at h1
+    exact h1.symm
   -- Local primitives `h_j` of the `α_j`.
   choose V hV ψ hψ hdψ using fun j ↦ exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top
     (α j).isSmoothForm (x := b₀) (Filter.mem_of_superset (hU.mem_nhds hbU) (hα j))

@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex.Commutative
 public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Reduced
-public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
+public import TauCeti.Geometry.Symplectic.AtiyahBott.PrincipalBundle
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Geometry.Manifold.DeRham.Components
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
 /-!
@@ -108,7 +108,7 @@ theorem mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero
 
 end Base
 
-/-! ### The Atiyah–Bott form on `H¹_A` -/
+/-! ### The Atiyah–Bott form of tensorial one-forms -/
 
 namespace PrincipalBundle
 
