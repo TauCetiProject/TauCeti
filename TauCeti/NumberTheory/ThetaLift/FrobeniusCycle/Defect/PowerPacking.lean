@@ -140,20 +140,19 @@ theorem coeff_powerPacking {n m : ℕ} {a : Fin k}
     (u : Fin k × ZMod N → Fin m) (β : Exponent N k n) :
     (powerPacking a n m F).coeff (m • β.val + residueExponent a u) = F u β := by
   classical
+  have hm_ne : m ≠ 0 := (u (a, 0)).pos.ne'
   have hclass (v : Fin k × ZMod N → Fin m) (δ : Exponent N k n)
       (heq : m • δ.val + residueExponent a v = m • β.val + residueExponent a u) : v = u := by
     ext x
     have hx := congrArg (fun f : Fin k × ZMod N →₀ ℕ ↦ f x % m) heq
     simpa only [add_apply, smul_apply, smul_eq_mul, Nat.mul_add_mod, residueExponent_mod] using hx
-  simp only [powerPacking_apply, expand_formToMvPolynomial, Finset.sum_mul, monomial_mul_monomial,
-    mul_one, coeff_sum, coeff_monomial]
-  rw [Finset.sum_eq_single u (fun v _ hv ↦
-    Finset.sum_eq_zero fun δ _ ↦ ite_eq_right fun heq ↦ hv (hclass v δ heq.symm))
-    (fun hu ↦ absurd (Finset.mem_univ u) hu)]
-  have hm_ne : m ≠ 0 := (u (a, 0)).pos.ne'
-  rw [Finset.sum_eq_single β (fun δ _ hδ ↦ ite_eq_right fun heq ↦ hδ <|
-      Subtype.ext (nsmul_right_injective hm_ne (add_right_cancel heq.symm)))
-    (fun hβ ↦ absurd (Finset.mem_univ β) hβ), ite_eq_left rfl]
+  rw [powerPacking_apply, coeff_sum, Finset.sum_eq_single_of_mem u (Finset.mem_univ u)]
+  · rw [coeff_mul_monomial, coeff_expand_smul _ hm_ne, coeff_formToMvPolynomial, mul_one]
+  · intro v _ hv
+    rw [expand_formToMvPolynomial, Finset.sum_mul, coeff_sum]
+    refine Finset.sum_eq_zero fun δ _ ↦ ?_
+    rw [monomial_mul_monomial, mul_one, coeff_monomial,
+      ite_eq_right fun heq ↦ absurd (hclass v δ heq.symm) hv]
 
 /-- `powerPacking` is injective. -/
 theorem powerPacking_injective (a : Fin k) (n m : ℕ) :
