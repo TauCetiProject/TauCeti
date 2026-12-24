@@ -56,7 +56,7 @@ A homomorphism of local rings that reaches every residue class of its target is 
 surjection onto a field, whose kernel can only be the maximal ideal.
 
 A surjective unit-reflecting map `R → S` detects whether a family of vectors spans `R^n`: this
-holds as soon as their images span `S^n` (`IsLocalHom.span_range_eq_top_of_span_range_comp_eq_top`).
+holds as soon as their images span `S^n` (`RingHom.span_range_eq_top_of_span_range_comp_eq_top`).
 
 A homomorphism from a domain to a local ring extends to a local domain that contains the domain, its
 localization at the preimage of the maximal ideal (`AlgHom.exists_isLocalRing_comp_eq`). Every prime
@@ -252,8 +252,8 @@ open Matrix in
 /-- Let `f : R → S` be a surjective homomorphism of commutative rings that reflects units, for
 instance a surjection between local rings. If the images of vectors `U i` of `R^κ`, for a finite
 type `κ`, span `S^κ`, then the `U i` span `R^κ`. -/
-theorem IsLocalHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
-    [CommRing S] [Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
+theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} [CommRing R]
+    [CommRing S] [_root_.Finite κ] (f : R →+* S) [IsLocalHom f] (hf : Function.Surjective f)
     {U : ι → κ → R} (h : Submodule.span S (Set.range fun i ↦ f ∘ U i) = ⊤) :
     Submodule.span R (Set.range U) = ⊤ := by
   classical

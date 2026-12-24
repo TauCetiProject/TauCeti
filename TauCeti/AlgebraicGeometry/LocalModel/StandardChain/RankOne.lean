@@ -260,12 +260,12 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
       (p : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap O B))) ⟶ standardChainScheme O π 1 a)
       (f : B →ₐ[K] A), Module.Flat K B ∧ (_root_.IsReduced K → _root_.IsReduced B) ∧
         Spec.map (CommRingCat.ofHom (f : B →+* A)) ≫ p.left = g.left := by
-  obtain ⟨U', hU', hUc', rfl⟩ := exists_standardChainSchemeOfColumns_eq π g
+  obtain ⟨U', hU', hUc', rfl⟩ := exists_standardChainSchemeHomOfColumns_eq π g
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- for the empty chain there is no condition, and `K` itself is a chart
-    exact ⟨K, _, _, _, inferInstance, standardChainSchemeOfColumns π nofun nofun nofun,
+    exact ⟨K, _, _, _, inferInstance, standardChainSchemeHomOfColumns π nofun nofun nofun,
       Algebra.ofId K A, inferInstance, id,
-      SpecMap_comp_standardChainSchemeOfColumns_left π ((Algebra.ofId K A).restrictScalars O)
+      SpecMap_comp_standardChainSchemeHomOfColumns_left π ((Algebra.ofId K A).restrictScalars O)
         nofun⟩
   have : NeZero r := ⟨hr.ne'⟩
   choose s hs using existsUnique_mem_standardChainStep ha
@@ -289,13 +289,13 @@ private theorem exists_chart (ha : StrictMono a) {A : Type u} [CommRing A] [IsLo
   obtain ⟨f, hf⟩ := exists_chartRing_algHom K π s hprod hκ
   let e : CoordinateRing K π h r →ₐ[O] ChartRing K π s κ := IsScalarTower.toAlgHom O _ _
   refine ⟨ChartRing K π s κ, _, _, _, inferInstance,
-    standardChainSchemeOfColumns π (fun i k _ ↦ e (universalRow K π s i k))
+    standardChainSchemeHomOfColumns π (fun i k _ ↦ e (universalRow K π s i k))
       (fun i ↦ Submodule.span_range_eq_top_iff_of_unique.2 <|
         Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨κ i, rfl⟩)
           (isUnit_algebraMap_universalRow K π s κ i))
       (fun i ↦ ⟨Matrix.of fun _ _ ↦ e (coordinate K π i), fun k ↦ funext fun _ ↦ ?_⟩), f,
     flat_chartRing K π s κ, fun _ ↦ inferInstance,
-    SpecMap_comp_standardChainSchemeOfColumns_left π (f.restrictScalars O) fun i k x ↦ ?_⟩
+    SpecMap_comp_standardChainSchemeHomOfColumns_left π (f.restrictScalars O) fun i k x ↦ ?_⟩
   · simp only [Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.of_apply,
       Finset.univ_unique, Finset.sum_singleton]
     rw [← e.commutes, ← map_mul, ← map_mul]

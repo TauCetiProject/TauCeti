@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # Basic facts about `ZMod`
@@ -124,12 +125,8 @@ theorem natCast_fin_val_injective {n : ℕ} : Function.Injective fun i : Fin n �
 /-- The residue of the cyclic successor of `i : Fin n` is the residue of `i` plus one. -/
 theorem natCast_finRotate {n : ℕ} (i : Fin n) :
     ((finRotate n i : ℕ) : ZMod n) = ((i : ℕ) : ZMod n) + 1 := by
-  cases n with
-  | zero => exact i.elim0
-  | succ n =>
-    rcases eq_or_ne i (Fin.last n) with rfl | hi
-    · rw [finRotate_last, Fin.val_zero, Nat.cast_zero, Fin.val_last, ← Nat.cast_add_one,
-        ZMod.natCast_self]
-    · rw [coe_finRotate_of_ne_last hi, Nat.cast_add_one]
+  have h := Fin.coe_finRotate_pow 1 i
+  rw [pow_one] at h
+  rw [h, natCast_mod, Nat.cast_add_one]
 
 end ZMod

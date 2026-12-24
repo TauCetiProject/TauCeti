@@ -207,7 +207,7 @@ private theorem cyclicMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a
       rw [← pow_succ', Grid.card_cIco_finRotate_self_add_one]
     rw [h3, ← mulVec_mulVec]
     exact (cyclicMatrix_mulVec_apply C _ _ _).trans h2.symm
-  rw [mulVec_mulVec, ← pow_add, add_comm, pow_add, ← mulVec_mulVec, ← key i k, chainColumn,
+  rw [mulVec_mulVec, pow_mul_comm, ← mulVec_mulVec, ← key i k, chainColumn,
     ← smul_eq_mul, ← Pi.smul_apply, ← mulVec_smul]
   refine mulVec_congr_of_mem_weightSubmodule
     (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) _) fun ⟨j, z⟩ hj ↦ ?_
@@ -315,7 +315,7 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
   let : Algebra O A := α.hom.toAlgebra
   let : Algebra A k := κ.hom.toAlgebra
   let : Algebra O k := (κ.hom.comp α.hom).toAlgebra
-  obtain ⟨U, hU, hc, hUg⟩ := exists_standardChainSchemeOfColumns_eq π (A := k)
+  obtain ⟨U, hU, hc, hUg⟩ := exists_standardChainSchemeHomOfColumns_eq π (A := k)
     (Over.homMk (V := standardChainScheme O π q a) g (by
       simp only [hg, Over.mk_hom, ← Spec.map_comp, RingHom.algebraMap_toAlgebra,
         CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]))
@@ -323,16 +323,16 @@ private theorem exists_lift (ha : StrictMono a) {A : CommRingCat.{u}} {k : Type 
   let : Algebra O R := ((algebraMap A R).comp α.hom).toAlgebra
   have : IsLocalHom (f : R →+* k) := .of_surjective _ hf
   have hspan (i : Fin r) : Submodule.span R (Set.range (V i)) = ⊤ :=
-    IsLocalHom.span_range_eq_top_of_span_range_comp_eq_top (f : R →+* k) hf <| by
+    RingHom.span_range_eq_top_of_span_range_comp_eq_top (f : R →+* k) hf <| by
       rw [← hU i]
       congr 2
       ext j x
       exact hfV i j x
   let f' : R →ₐ[O] k := { (f : R →+* k) with commutes' := fun x ↦ f.commutes (α.hom x) }
   refine ⟨.of R, inferInstance, CommRingCat.ofHom (algebraMap A R), CommRingCat.ofHom f,
-    (standardChainSchemeOfColumns π V hspan hV).left, hker,
+    (standardChainSchemeHomOfColumns π V hspan hV).left, hker,
     CommRingCat.hom_ext f.comp_algebraMap, ?_, ?_⟩
-  · exact (SpecMap_comp_standardChainSchemeOfColumns_left π f' hfV).trans congr(($hUg).left)
+  · exact (SpecMap_comp_standardChainSchemeHomOfColumns_left π f' hfV).trans congr(($hUg).left)
   · exact (Over.w _).trans (Spec.map_comp α (CommRingCat.ofHom (algebraMap A R)))
 
 /-- **The incidence scheme is universally generalizing.** For a strictly increasing lattice chain
@@ -393,7 +393,7 @@ theorem flat_standardChainScheme_hom_of_isReduced_specialFiber [IsDomain O]
     ((dense_preimage_genericPoint_standardChainScheme π ha).mono fun x hx h ↦
       IsDiscreteValuationRing.not_a_field O ?_)
   rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
-  exact congrArg PrimeSpectrum.asIdeal hx
+  simpa [IsLocalRing.closedPoint, PrimeSpectrum.asIdeal_bot] using congrArg PrimeSpectrum.asIdeal hx
 
 end Main
 

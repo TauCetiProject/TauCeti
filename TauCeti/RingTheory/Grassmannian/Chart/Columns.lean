@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Span.Pi
 public import TauCeti.RingTheory.Grassmannian.Chart.Basic
 import TauCeti.RingTheory.Grassmannian.Chart.Locus
 
@@ -18,7 +19,7 @@ surjection `A ⊗[R] R^ι → A^k` and hence a point `Module.Grassmannian.ofColu
 `G(k, A ⊗[R] R^ι; A)`. For `k = 1` these are homogeneous coordinates of a point of a projective
 space. Over a local ring every point has such coordinates, base change applies the ring map to the
 coordinates, and a linear map `α` carries one point into another exactly when the coordinates of the
-second, composed with `α`, are the images of those of the first under a square matrix. In
+second, composed with `α`, are the images of those of the first under a matrix. In
 particular, the coordinates of a point are unique up to an invertible matrix.
 
 ## Main definitions
@@ -31,7 +32,7 @@ particular, the coordinates of a point are unique up to an invertible matrix.
 * `Module.Grassmannian.map_ofColumns`: base change of a point given by columns.
 * `Module.Grassmannian.exists_ofColumns_eq`: over a local ring, every point is given by columns.
 * `Module.Grassmannian.map_toSubmodule_ofColumns_le_iff`: a linear map `α` carries the point with
-  columns `V` into the point with columns `U` exactly when `U ∘ α = c V` for a square matrix `c`.
+  columns `V` into the point with columns `U` exactly when `U ∘ α = c V` for a matrix `c`.
 * `Module.Grassmannian.ofColumns_eq_ofColumns_iff`: two families of columns give the same point
   exactly when they differ by an invertible matrix.
 -/
@@ -97,14 +98,16 @@ theorem toSubmodule_ofColumns (U : ι → Fin k → A) (hU : Submodule.span A (S
   toSubmodule_ofSurjective _ _ _
 
 /-- Base change of a point given by columns applies the algebra map to the coordinates. -/
-theorem map_ofColumns (f : A →ₐ[R] B) {U : ι → Fin k → A} {V : ι → Fin k → B}
-    (hU : Submodule.span A (Set.range U) = ⊤) (hV : Submodule.span B (Set.range V) = ⊤)
-    (hUV : ∀ i j, f (U i j) = V i j) : map f (ofColumns R U hU) = ofColumns R V hV := by
+@[simp]
+theorem map_ofColumns (f : A →ₐ[R] B) (U : ι → Fin k → A)
+    (hU : Submodule.span A (Set.range U) = ⊤) :
+    map f (ofColumns R U hU) =
+      ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_ringHom_comp_eq_top f hU) := by
   classical
   have h : f.toLinearMap.compLeft (Fin k) ∘ₗ Fintype.linearCombination R U =
-      Fintype.linearCombination R V := by
+      Fintype.linearCombination R (fun i ↦ f ∘ U i) := by
     refine (Pi.basisFun R ι).ext fun i ↦ funext fun j ↦ ?_
-    simp [Fintype.linearCombination_apply, Pi.single_apply, ite_smul, ite_apply, hUV]
+    simp [Fintype.linearCombination_apply, Pi.single_apply, ite_smul, ite_apply]
   refine (map_ofSurjective_liftBaseChange f (Fintype.linearCombination R U) _).trans ?_
   ext : 1
   rw [toSubmodule_ofSurjective, h, toSubmodule_ofColumns, columnMap]
@@ -128,7 +131,8 @@ theorem exists_ofColumns_eq [IsLocalRing A] (N : G(k, A ⊗[R] (ι → R); A)) :
     exact ker_chartEquiv_apply _ ⟨N, hy⟩
 
 /-- A linear map `α` carries the point with columns `V` into the point with columns `U` exactly when
-the columns of `U ∘ α` are the images of the columns of `V` under a square matrix `c`. -/
+the columns of `U ∘ α` are the images of the columns of `V` under a matrix `c`. The two points may have different quotient
+ranks `k` and `l`, and `c` has `k` rows and `l` columns. -/
 theorem map_toSubmodule_ofColumns_le_iff [DecidableEq κ] {l : ℕ}
     (α : A ⊗[R] (κ → R) →ₗ[A] A ⊗[R] (ι → R)) {U : ι → Fin k → A} {V : κ → Fin l → A}
     (hU : Submodule.span A (Set.range U) = ⊤) (hV : Submodule.span A (Set.range V) = ⊤) :

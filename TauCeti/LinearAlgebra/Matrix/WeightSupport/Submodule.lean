@@ -10,6 +10,7 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # The grading of matrices by weights
@@ -161,9 +162,6 @@ theorem inv_mem_weightSubmodule_zero {S : Type*} [CommRing S] [AddGroup X] [Fint
     M⁻¹ ∈ weightSubmodule S μ 0 := by
   classical
   refine mem_weightSubmodule.2 fun a b hab ↦ ?_
-  by_cases hu : IsUnit M.det
-  swap
-  · simp [nonsing_inv_apply_not_isUnit _ hu]
   -- `M` commutes with the projection `D` to the part of weight `μ a`, hence so does `M⁻¹`
   let D : Matrix n n S := diagonal fun x ↦ if μ x = μ a then 1 else 0
   have hD : M * D = D * M := by
@@ -172,11 +170,11 @@ theorem inv_mem_weightSubmodule_zero {S : Type*} [CommRing S] [AddGroup X] [Fint
     by_cases h : M x y = 0
     · simp [h]
     · rw [sub_eq_zero.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM x y) h), mul_comm]
-  have h : D * M⁻¹ = M⁻¹ * D := calc
-    D * M⁻¹ = M⁻¹ * (M * D) * M⁻¹ := by rw [nonsing_inv_mul_cancel_left _ _ hu]
-    _ = M⁻¹ * D := by rw [hD, ← Matrix.mul_assoc, mul_nonsing_inv_cancel_right _ _ hu]
+  have h : Commute D M⁻¹ := by
+    rw [nonsing_inv_eq_ringInverse]
+    exact Commute.ringInverse_right hD.symm
   have hb : μ b ≠ μ a := fun h ↦ hab (sub_eq_zero.2 h.symm)
-  simpa [D, diagonal_mul, mul_diagonal, hb] using congr_fun₂ h a b
+  simpa [D, diagonal_mul, mul_diagonal, hb] using congr_fun₂ h.eq a b
 
 /-- Let `p` be an additive map from the weights to `ℤ`. For `q ≠ 0`, conjugation by the diagonal
 matrix with entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`. -/

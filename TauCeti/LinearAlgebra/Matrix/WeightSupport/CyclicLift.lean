@@ -10,10 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Group.Indicator
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -178,10 +178,8 @@ private theorem exists_complement {ι : Type*} [Fintype ι] [DecidableEq ι] {d�
     rw [Matrix.mul_sub, ← Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
   have hQV : Q * V = 0 := by
     rw [Matrix.sub_mul, Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
-  have hQQ : IsIdempotentElem Q := by
-    rw [IsIdempotentElem]
-    nth_rw 1 [show Q = 1 - V * Ψ from rfl]
-    rw [Matrix.sub_mul, Matrix.mul_assoc, hΨQ, Matrix.mul_zero, Matrix.one_mul, sub_zero]
+  have hQQ : IsIdempotentElem Q := .one_sub <| by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc Ψ, hΨV, Matrix.one_mul]
   obtain ⟨κ, _, _, a, Φ, hUΦ, hΦU⟩ := exists_submatrix_mul_eq_of_isIdempotentElem hQQ
   have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
     rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
@@ -191,19 +189,6 @@ private theorem exists_complement {ι : Type*} [Fintype ι] [DecidableEq ι] {d�
   · rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
   · rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
   · rw [hUΦ, add_sub_cancel]
-
-omit [DecidableEq J] in
-/-- If `T` acts on the vectors `V` and on the dual linear forms `Ψ` by the matrix `W`, then in the
-coordinates given by the vectors `V`, `U` and the linear forms `Ψ`, `Φ` it is block diagonal. -/
-private theorem fromRows_mul_mul_fromCols {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-    {V : Matrix J ι k} {U : Matrix J κ k} {Ψ : Matrix ι J k} {Φ : Matrix κ J k} {W : Matrix ι ι k}
-    (hΨV : Ψ * V = 1) (hΨU : Ψ * U = 0) (hΦV : Φ * V = 0) (hTV : T * V = V * W)
-    (hΨT : Ψ * T = W * Ψ) : fromRows Ψ Φ * T * fromCols V U = fromBlocks W 0 0 (Φ * T * U) := by
-  have h1 : Ψ * T * U = 0 := by rw [hΨT, Matrix.mul_assoc, hΨU, Matrix.mul_zero]
-  have h2 : Φ * T * V = 0 := by
-    rw [Matrix.mul_assoc, hTV, ← Matrix.mul_assoc, hΦV, Matrix.zero_mul]
-  rw [fromRows_mul, fromRows_mul_fromCols, h1, h2, Matrix.mul_assoc Ψ, hTV, ← Matrix.mul_assoc,
-    hΨV, Matrix.one_mul]
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
 direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
@@ -238,7 +223,7 @@ private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
   -- the matrix of `T` in the new coordinates
   let S : Matrix κ κ k := Φ * T * U
   have hblock : C * T * B = fromBlocks (weightedShift r c) 0 0 S :=
-    fromRows_mul_mul_fromCols hΨV hΨU hΦV hTV hΨT
+    fromRows_mul_mul_fromCols_eq_fromBlocks hΨV hΨU hΦV hTV hΨT
   have hS : (fromBlocks (weightedShift r c) 0 0 S).reindex e e = P⁻¹ * T * P := by
     rw [inv_eq_right_inv hPi, ← hblock]
     simp only [P, reindex_apply]
@@ -256,9 +241,8 @@ private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
   · have h1 : fromBlocks (weightedShift r c) 0 0 S ^ r = c • 1 :=
       (reindexAlgEquiv k k e).injective <| by
         rw [map_smul, map_one, map_pow, coe_reindexAlgEquiv, hS]
-        nth_rw 2 [← nonsing_inv_nonsing_inv P hPu]
-        rw [Matrix.conj_pow (isUnit_nonsing_inv_det P hPu), hTr, Matrix.mul_smul, Matrix.mul_one,
-          Matrix.smul_mul, nonsing_inv_nonsing_inv P hPu, nonsing_inv_mul P hPu]
+        rw [Matrix.conj_pow' hPu, hTr, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
+          nonsing_inv_mul P hPu]
     rw [fromBlocks_diagonal_pow] at h1
     simpa [← fromBlocks_one, fromBlocks_smul] using congrArg toBlocks₂₂ h1
   · rw [hS, Matrix.mul_assoc P⁻¹, mul_nonsing_inv_cancel_left _ _ hPu,

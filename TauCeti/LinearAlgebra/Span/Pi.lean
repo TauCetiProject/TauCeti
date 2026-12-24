@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
+import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # Spanning by lifts of coordinate vectors
@@ -16,6 +17,9 @@ one-coordinate families to turn coordinatewise span membership into global span 
 
 For a singleton index type, a family of vectors spans the product exactly when its coordinates span
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
+
+A ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors that span `B ^ ι`
+(`Submodule.span_range_ringHom_comp_eq_top`).
 -/
 
 public section
@@ -48,3 +52,26 @@ theorem Submodule.span_range_eq_top_iff_of_unique {R M ι κ : Type*} [Semiring 
     span R (Set.range v) = ⊤ ↔ span R (Set.range fun k ↦ v k default) = ⊤ := by
   rw [← Submodule.map_eq_top_iff (e := LinearEquiv.funUnique ι R M), map_span, ← Set.range_comp]
   simp [Function.comp_def]
+
+/-- If vectors `v k` span `ι → A`, for a finite type `ι`, then their images under a ring
+homomorphism `f : A → B` span `ι → B`. -/
+theorem Submodule.span_range_ringHom_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Semiring B]
+    [FunLike F A B] [RingHomClass F A B] [Finite ι] (f : F) {v : κ → ι → A}
+    (hv : span A (Set.range v) = ⊤) : span B (Set.range fun k ↦ f ∘ v k) = ⊤ := by
+  classical
+  have := Fintype.ofFinite ι
+  let F : (ι → A) →ₛₗ[(f : A →+* B)] ι → B :=
+    { toFun w := f ∘ w
+      map_add' w w' := by ext; simp
+      map_smul' c w := by ext; simp }
+  have hF : ⊤ ≤ (span B (Set.range fun k ↦ f ∘ v k)).comap F := by
+    rw [← hv, span_le]
+    rintro _ ⟨k, rfl⟩
+    exact subset_span ⟨k, rfl⟩
+  -- the span contains the standard basis
+  rw [← top_le_iff, ← (Pi.basisFun B ι).span_eq, span_le]
+  rintro _ ⟨i, rfl⟩
+  have hi : F (Pi.single i 1) = Pi.basisFun B ι i := by
+    ext j
+    simp [F, Pi.single_apply, apply_ite f]
+  exact hi ▸ hF (mem_top (x := Pi.single i 1))

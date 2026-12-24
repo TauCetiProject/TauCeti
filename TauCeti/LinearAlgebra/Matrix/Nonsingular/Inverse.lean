@@ -52,7 +52,7 @@ When `det A` is a unit, multiplying a vector by `A` and by `A⁻¹`, in either o
 `A *ᵥ (z - A⁻¹ *ᵥ b) = -(b - A *ᵥ z)` (`Matrix.mulVec_sub_nonsing_inv_mulVec`).
 
 For invertible `P`, the powers of `P * A * P⁻¹` are the conjugates `P * A ^ m * P⁻¹`
-(`Matrix.conj_pow`).
+(`Matrix.conj_pow`), and likewise for `P⁻¹ * A * P` (`Matrix.conj_pow'`).
 
 If `G` is invertible, `S' * S = 1`, and `P * M * S' = M` for both `M = G` and `M = A`, then
 `G⁻¹ * A` commutes with `S` (`Matrix.commute_inv_mul_of_mul_mul_eq`).
@@ -282,6 +282,12 @@ theorem conj_pow {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : 
     (P * A * P⁻¹) ^ m = P * A ^ m * P⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
   rw [← coe_units_inv, Units.conj_pow]
+
+/-- The powers of a conjugate `P⁻¹ * A * P` are the conjugates of the powers of `A`. -/
+theorem conj_pow' {P : Matrix n n R} (hP : IsUnit P.det) (A : Matrix n n R) (m : ℕ) :
+    (P⁻¹ * A * P) ^ m = P⁻¹ * A ^ m * P := by
+  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det P).2 hP
+  rw [← coe_units_inv, Units.conj_pow']
 
 /-- Multiplying a vector by `A⁻¹` and then by `A` returns it, when `det A` is a unit. -/
 theorem mulVec_nonsing_inv_mulVec {A : Matrix n n R} (h : IsUnit A.det) (v : n → R) :
