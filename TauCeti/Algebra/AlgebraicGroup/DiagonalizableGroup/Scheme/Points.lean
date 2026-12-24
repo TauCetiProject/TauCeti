@@ -140,8 +140,8 @@ instance groupSchemeIsoSpec_isMonHom (G : FGCommGrpCat.{u}) :
     (hopfSpecIsoSpec (R := R) G).hom h₁ h₂
 
 /-- Scheme-valued points of `D(G)` are the convolution group of algebra maps out of its
-coordinate ring. This typed wrapper keeps the defining identification of `groupScheme`
-with `Spec R[G]` local to this module. -/
+coordinate ring. It is composition with the identification `groupSchemeIsoSpec` of `D(G)` with
+`Spec R[G]`, followed by the `Spec` comparison `AlgebraicGeometry.Spec.mapMulEquiv`. -/
 noncomputable def groupSchemePointsMulEquiv (G : FGCommGrpCat.{u}) :
     ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
       (groupScheme R G).X) ≃* WithConv (MonoidAlgebra R G →ₐ[R] A) :=
@@ -644,6 +644,10 @@ theorem groupSchemeMap_powMonoidHom (G : FGCommGrpCat.{u}) (n : ℕ) :
       𝟙 (groupScheme R G).X ^ n := by
   have h : (powMonoidHom n : G →* G) = MonoidHom.id G ^ n := MonoidHom.ext fun _ ↦ rfl
   rw [h, groupSchemeMap_pow]
+  -- `FGCommGrpCat.ofHom (MonoidHom.id G)` is `𝟙 G` up to unfolding `FGCommGrpCat.of G` to `G`
+  -- (`FGCommGrpCat.ofHom_hom_hom`), and `(𝟙 _).hom.hom` is `𝟙 _` (`Grp.id_hom_hom`). After
+  -- rewriting with the first, `rw [groupSchemeMap_id]` does not match, as the identity lives on
+  -- `FGCommGrpCat.of G` rather than `G`, so we use `groupSchemeMap_id` through `congrArg`
   exact congrArg (· ^ n) (congrArg (fun φ ↦ φ.hom.hom) (groupSchemeMap_id R G))
 
 /-- A group element `g : G`, viewed as a character of `D(G)`, gives the group-scheme

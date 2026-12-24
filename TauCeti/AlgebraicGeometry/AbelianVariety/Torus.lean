@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.RationalCurves
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.MultiplicativeType
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.LaurentTorus
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Power
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
@@ -35,8 +36,8 @@ The proof has four steps.
   (`TauCeti.GroupScheme.IsSplitTorus.eq_one`).
 * A torus over `K` splits over the residue field `L` of a point of a member of an fppf cover
   trivialising it.
-* The homomorphism is trivial after base change to `L`, hence trivial, since the projection
-  `T_L ⟶ T` is flat and surjective, so an epimorphism.
+* The homomorphism is trivial after base change to `L`, hence trivial, since pullback along the
+  flat, surjective and quasi-compact morphism `Spec L ⟶ Spec K` is faithful.
 
 ## Main results
 
@@ -141,29 +142,30 @@ theorem IsTorus.eq_one (hT : IsTorus T) {A : AbelianVariety K} (f : T.X ⟶ A.to
     rw [hq]
     exact ((h𝒰 i).baseChange _).of_iso
       ((Over.mapGrpPullbackComp ((𝒰.X i).fromSpecResidueField u) (𝒰.f i)).app T).symm
-  -- so the base change of `f` is trivial
+  -- so the base change of `f` is trivial. `IsSplitTorus.eq_one` needs a morphism to the abelian
+  -- variety `A.baseChange L`, but the base change of `f` lands in the pullback of `A` (they are
+  -- equal by `hA` below). Stating `key` for every `B` equal to the former lets `rintro B rfl`
+  -- transport along that equality without casting morphisms
   have key : ∀ (B : Grp (Over (Spec (.of L)))), Grp.mk (A.baseChange L).toOver = B →
       ∀ g : (Over.pullback q).mapGrp.obj T ⟶ B, g.hom.hom = 1 := by
     rintro B rfl g
     exact hsplit.eq_one g.hom.hom
+  -- `CommGrp.forget₂Grp` sends `CommGrp.mk X` to `Grp.mk X` and `mapCommGrp.obj` to `mapGrp.obj`,
+  -- both by definition, so this is the image of `commGrpMk_baseChange_toOver` under `forget₂Grp`
+  have hA : Grp.mk (A.baseChange L).toOver = (Over.pullback q).mapGrp.obj (Grp.mk A.toOver) :=
+    congrArg (CommGrp.forget₂Grp _).obj (AbelianVariety.commGrpMk_baseChange_toOver A L)
   have hL : (Over.pullback q).map f = (Over.pullback q).map 1 := by
-    have h := key _ (congrArg (CommGrp.forget₂Grp _).obj
-      (AbelianVariety.commGrpMk_baseChange_toOver A L))
-      ((Over.pullback q).mapGrp.map (Grp.ofHom f))
+    have h := key _ hA ((Over.pullback q).mapGrp.map (Grp.ofHom f))
     rw [Functor.mapGrp_map_hom_hom, Grp.ofHom_hom_hom] at h
     rw [h, Functor.map_one]
     -- the two units agree up to unfolding the group structure of `Functor.mapGrp`
     rfl
-  -- and the projection `T_L ⟶ T` is an epimorphism
+  -- and pullback along the flat surjective quasi-compact morphism `q` is faithful
   have : Flat q := inferInstanceAs (Flat (Spec.map (CommRingCat.ofHom (algebraMap K L))))
   have : Surjective q :=
     inferInstanceAs (Surjective (Spec.map (CommRingCat.ofHom (algebraMap K L))))
-  apply Over.OverMorphism.ext
-  rw [← cancel_epi (pullback.fst T.X.hom q)]
-  have hfst (g : T.X ⟶ A.toOver) :
-      ((Over.pullback q).map g).left ≫ pullback.fst A.toOver.hom q =
-        pullback.fst T.X.hom q ≫ g.left := by
-    simp
-  rw [← hfst, ← hfst, hL]
+  have : QuasiCompact q :=
+    inferInstanceAs (QuasiCompact (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+  exact (Over.pullback q).map_injective hL
 
 end TauCeti.GroupScheme

@@ -75,6 +75,11 @@ noncomputable def unitOver (k : Type u) [CommRing k] :
     𝟙_ (Over (Spec (.of k))) ⟶ torusOver k :=
   Over.homMk (scalingUnit k) (scalingUnit_over k)
 
+/-- The underlying scheme morphism of `unitOver` is the parameter section `t = 1`. -/
+@[simp]
+lemma unitOver_left (k : Type u) [CommRing k] : (unitOver k).left = scalingUnit k := by
+  simp [unitOver]
+
 /-- The torus chart as a morphism in the over category. -/
 private noncomputable def torusInclusionOver (k : Type u) [CommRing k] :
     torusOver k ⟶ toOver k :=

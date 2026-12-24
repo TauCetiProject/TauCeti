@@ -54,9 +54,6 @@ induced homomorphisms of diagonalizable group schemes. -/
 theorem diagonalizableMap_add (φ ψ : N →+ M) :
     (diagonalizableMap S (φ + ψ)).hom.hom =
       (diagonalizableMap S φ).hom.hom * (diagonalizableMap S ψ).hom.hom := by
-  have h : AddMonoidHom.toMultiplicative (φ + ψ) =
-      AddMonoidHom.toMultiplicative φ * AddMonoidHom.toMultiplicative ψ :=
-    MonoidHom.ext fun _ ↦ rfl
   have key : (Over.pullback (specULiftZIsTerminal.from S)).map
       (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ) (FGCommGrpCat.ofHom
         (AddMonoidHom.toMultiplicative φ * AddMonoidHom.toMultiplicative ψ))).hom.hom =
@@ -67,9 +64,9 @@ theorem diagonalizableMap_add (φ ψ : N →+ M) :
           (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ)
             (FGCommGrpCat.ofHom (AddMonoidHom.toMultiplicative ψ))).hom.hom := by
     rw [DiagonalizableGroup.groupSchemeMap_mul (G := FGCommGrpCat.of (Multiplicative N))
-      (H := FGCommGrpCat.of (Multiplicative M)), ← Functor.homMonoidHom_apply, map_mul,
-      Functor.homMonoidHom_apply, Functor.homMonoidHom_apply]
-  rw [diagonalizableMap_def, diagonalizableMap_def, diagonalizableMap_def, h,
+      (H := FGCommGrpCat.of (Multiplicative M)), Functor.map_mul]
+  rw [diagonalizableMap_def, diagonalizableMap_def, diagonalizableMap_def,
+    AddMonoidHom.toMultiplicative_add,
     Functor.mapGrp_map_hom_hom, Functor.mapGrp_map_hom_hom, Functor.mapGrp_map_hom_hom]
   -- `(diagonalizable S M).X` is the base change of `Spec ℤ[M]` by `Functor.mapGrp_obj_X`; `rw`
   -- cannot replace it, as both sides have types depending on it and `mapGrp` is not reducible
@@ -84,7 +81,7 @@ theorem diagonalizableMap_zero : (diagonalizableMap S (0 : N →+ M)).hom.hom = 
       (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ) (FGCommGrpCat.ofHom
         (1 : Multiplicative N →* Multiplicative M))).hom.hom = 1 := by
     rw [DiagonalizableGroup.groupSchemeMap_one (G := FGCommGrpCat.of (Multiplicative N))
-      (H := FGCommGrpCat.of (Multiplicative M)), ← Functor.homMonoidHom_apply, map_one]
+      (H := FGCommGrpCat.of (Multiplicative M)), Functor.map_one]
   rw [diagonalizableMap_def, h, Functor.mapGrp_map_hom_hom]
   -- as in `diagonalizableMap_add`, the two sides only agree after unfolding `mapGrp`
   exact key

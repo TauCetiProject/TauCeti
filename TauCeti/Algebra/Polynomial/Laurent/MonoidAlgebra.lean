@@ -91,6 +91,13 @@ theorem monoidAlgebraAlgEquivLaurentPolynomial_single (e : G ≃* Multiplicative
       C r * T (e g).toAdd :=
   monoidAlgebraRingEquivLaurentPolynomial_single R e g r
 
+/-- `T ^ n` comes from the group element `g` with `e g = ofAdd n`. -/
+@[simp]
+theorem monoidAlgebraAlgEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicative ℤ) (n : ℤ) :
+    (monoidAlgebraAlgEquivLaurentPolynomial R e).symm (T n) =
+      MonoidAlgebra.single (e.symm (.ofAdd n)) 1 :=
+  monoidAlgebraRingEquivLaurentPolynomial_symm_T R e n
+
 end CommSemiring
 
 variable (R : Type*) [CommRing R] {G : Type*} [Group G]
