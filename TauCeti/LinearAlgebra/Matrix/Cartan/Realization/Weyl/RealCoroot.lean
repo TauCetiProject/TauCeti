@@ -187,13 +187,12 @@ section RealCoroot
 variable [CharZero K]
 
 include hoff hzero in
-/-- **The coroot of a real root is well defined**: if `v(αᵢ) = u(αₖ)` then `v(hᵢ) = u(hₖ)`. The
-product of the two reflections `v sᵢ v⁻¹` and `u sₖ u⁻¹` is the transvection
-`λ ↦ λ + λ(u hₖ - v hᵢ) β`. Comparing it and its inverse on integral dominant coordinate
-functionals forces `u hₖ - v hᵢ` to be killed by every coordinate functional of a basis
-extending the simple coroots. -/
+/-- **The coroot of a real root is well defined**: if `v(αᵢ) = u(αₖ)` then `v(hᵢ) = u(hₖ)`. -/
 private theorem ambientAction_coroot_eq_of_smul_root_eq {v u : W} {i k : I}
     (h : v • R.root i = u • R.root k) : ι v (R.coroot i) = ι u (R.coroot k) := by
+  -- The product of the two reflections is the transvection λ ↦ λ + λ(u hₖ - v hᵢ) β.
+  -- Comparing it and its inverse on integral dominant coordinate functionals forces
+  -- u hₖ - v hᵢ to be killed by every coordinate of a basis extending the simple coroots.
   set β := v • R.root i
   set c₁ := ι v (R.coroot i)
   set c₂ := ι u (R.coroot k)
@@ -315,7 +314,7 @@ theorem realReflection_conj (w : W) {β : Dual K H} (hβ : β ∈ Φ) :
 
 include hoff hzero in
 /-- The reflection in `w(αᵢ)` is the conjugate `w sᵢ w⁻¹`. -/
-theorem realReflection_smul_root (w : W) (i : I) :
+theorem realReflection_eq_mul_weylSimple_mul_inv (w : W) (i : I) :
     R.realReflection ((R.smul_mem_realRoots_iff _ w).mpr (R.root_mem_realRoots _ i)) =
       w * s i * w⁻¹ := by
   rw [R.realReflection_conj hdiag hoff hzero w (R.root_mem_realRoots _ i),
@@ -330,9 +329,8 @@ variable [PartialOrder K] [IsOrderedRing K]
 attribute [local instance] IsOrderedRing.toCharZero
 
 include hoff hzero in
-/-- A dominant weight is not negative on the coroot of a positive real root. Otherwise the
-reflection in `β` would move `μ` up by a positive multiple of `β`. Over a linearly ordered field
-this is `TauCeti.CartanRealization.apply_realCoroot_nonneg`. -/
+/-- A dominant weight is not negative on the coroot of a positive real root. Over a linearly
+ordered field this is `TauCeti.CartanRealization.apply_realCoroot_nonneg`. -/
 theorem not_apply_realCoroot_lt_zero {μ : Dual K H} (hμ : R.IsDominant μ) {β : Dual K H}
     (hpos : β ∈ R.posRootCone) : ¬ μ (ν β) < 0 := by
   intro hneg
