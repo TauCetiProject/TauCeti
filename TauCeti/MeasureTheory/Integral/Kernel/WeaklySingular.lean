@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Integral.Kernel.ContinuousMap
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.DistRpow
+import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.MetricSpace.BallCutoff
 
@@ -237,14 +238,11 @@ theorem integrable_uncurry_of_weaklySingular_of_measure_closedBall_le
     Integrable (uncurry k) (μ.prod μ) := by
   have := isCompact_univ.isFiniteMeasure_of_measure_closedBall_le (μ := μ) (by simp)
     ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hμ x r hr
-  have hdiag : MeasurableSet {p : X × X | p.1 ≠ p.2} :=
-    (isOpen_ne_fun continuous_fst continuous_snd).measurableSet
-  -- The diagonal is a null set, so the kernel is measurable.
-  have hmeas : AEStronglyMeasurable (uncurry k) (μ.prod μ) := by
-    rw [← Measure.restrict_eq_self_of_ae_mem (μ := μ.prod μ) (s := {p | p.1 ≠ p.2})]
-    · exact hk.aestronglyMeasurable hdiag
-    · exact (Measure.ae_prod_iff_ae_ae hdiag).2 (.of_forall fun x ↦
-        (ae_norm_le_of_measure_closedBall_le hμ hd hM x).mono fun y hy ↦ hy.1.symm)
+  -- The growth bound leaves no atoms, so the diagonal is null and the kernel is measurable.
+  have : NullSingletonClass μ := ⟨fun x ↦ measure_singleton_eq_zero_of_measure_closedBall_le
+    ENNReal.coe_ne_top hd one_pos fun r hr _ ↦ hμ x r hr⟩
+  have hmeas : AEStronglyMeasurable (uncurry k) (μ.prod μ) :=
+    hk.aestronglyMeasurable_prod_of_fst_ne_snd
   -- The integral of `|k(x, ·)|` is the value at `x` of the operator of `|k|` on the constant `1`.
   obtain ⟨-, A, hA, -⟩ := exists_isCompactOperator_of_weaklySingular_of_measure_closedBall_le
     (k := fun x y ↦ ‖k x y‖) hμ hd hk.norm hα (by simpa using hM)
