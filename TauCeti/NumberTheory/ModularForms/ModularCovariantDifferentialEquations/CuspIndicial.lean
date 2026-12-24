@@ -10,7 +10,8 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 
 /-!
@@ -19,6 +20,9 @@ public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.E2.CuspFunction
 The changing-weight Serre iterates of one function with a convergent shifted
 cusp germ determine the later cusp germs. Their leading coefficients give the indicial polynomial
 of a monic Serre equation at the full-group cusp. Representations use the canonical cusp function.
+The monic Euler expansion on the slit disc has analytic lower coefficients at zero and an
+explicit next-to-leading coefficient, given by
+`HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion`.
 -/
 
 public section
@@ -374,6 +378,164 @@ theorem HasCuspCoefficientGerms.of_disc {s : ℕ} {b : Fin s → ℍ → ℂ}
   filter_upwards [self_mem_nhdsWithin,
     nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq₀ hq
   exact hrep j q (mem_ball_zero_iff.mp hq) hq₀
+
+
+private theorem analyticAt_serreEuler_cuspRep (l : ℂ) (F : ℍ → ℂ) (c : ℂ → ℂ)
+    (hF : MDiff F) (hc : AnalyticAt ℂ c 0)
+    (h : ∀ q ∈ Complex.slitPlane, ‖q‖ < 1 →
+      _root_.UpperHalfPlane.cuspFunction 1 F q = c q) :
+    AnalyticAt ℂ
+      (serreEuler l (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) c) 0 ∧
+      ∀ q ∈ Complex.slitPlane, ‖q‖ < 1 →
+        _root_.UpperHalfPlane.cuspFunction 1 (Derivative.serreDerivative l F) q =
+        serreEuler l (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) c q := by
+  constructor
+  · change AnalyticAt ℂ (fun q ↦ serreEuler l
+      (_root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2) c q) 0
+    simp only [serreEuler_apply, eulerDeriv_apply, smul_eq_mul]
+    exact (analyticAt_id.mul hc.deriv).sub
+      ((analyticAt_const.mul analyticAt_cuspFunction_E2_zero).mul hc)
+  · intro q hs hq
+    have heq : _root_.UpperHalfPlane.cuspFunction 1 F =ᶠ[𝓝 q] c := by
+      filter_upwards [Complex.isOpen_slitPlane.mem_nhds hs,
+        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq)] with z hz hz'
+      exact h z hz (mem_ball_zero_iff.mp hz')
+    rw [TauCeti.UpperHalfPlane.cuspFunction_serreDerivative l (hF _) hs hq]
+    simp only [serreEuler_apply, eulerDeriv_apply, heq.eq_of_nhds, heq.deriv_eq]
+
+open scoped Derivative in
+private theorem exists_analyticAt_cuspFunction_serreIterCoeff (k : ℤ) (j t : ℕ) :
+    ∃ c : ℂ → ℂ, AnalyticAt ℂ c 0 ∧
+      ∀ q ∈ Complex.slitPlane, ‖q‖ < 1 →
+        _root_.UpperHalfPlane.cuspFunction 1 (serreIterCoeff k j t) q = c q := by
+  induction j generalizing t with
+  | zero =>
+    cases t with
+    | zero =>
+      refine ⟨1, analyticAt_const, fun q hq _ => ?_⟩
+      rw [serreIterCoeff_zero_zero, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
+        (Complex.slitPlane_ne_zero hq)]
+      rfl
+    | succ t =>
+      refine ⟨0, analyticAt_const, fun q hq _ => ?_⟩
+      rw [serreIterCoeff_zero_succ, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
+        (Complex.slitPlane_ne_zero hq)]
+      rfl
+  | succ j ih =>
+    let l : ℂ := ((k + 2 * j : ℤ) : ℂ)
+    cases t with
+    | zero =>
+      obtain ⟨c, hc, heq⟩ := ih 0
+      rw [serreIterCoeff_succ_zero]
+      exact ⟨_, analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j 0) hc heq⟩
+    | succ t =>
+      obtain ⟨c, hc, heq⟩ := ih (t + 1)
+      obtain ⟨d, hd, heq'⟩ := ih t
+      obtain ⟨h₁, h₂⟩ := analyticAt_serreEuler_cuspRep l _ c (mdifferentiable_serreIterCoeff k j (t + 1)) hc heq
+      refine ⟨_, h₁.add hd, fun q hs hq => ?_⟩
+      have hq₀ := Complex.slitPlane_ne_zero hs
+      have h₃ := h₂ q hs hq
+      have h₄ := heq' q hs hq
+      simp only [serreIterCoeff_succ_succ,
+        TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, Pi.add_apply] at h₃ h₄ ⊢
+      rw [h₃, h₄]
+
+open scoped Derivative in
+private theorem cuspFunction_normalizedIterate_eq_euler {f : ℍ → ℂ}
+    (hf : MDiff f) (t : ℕ) (q : ℂ) (hs : q ∈ Complex.slitPlane) (hq : ‖q‖ < 1) :
+    _root_.UpperHalfPlane.cuspFunction 1 (D^[t] f) q =
+      eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q := by
+  induction t generalizing q with
+  | zero => rfl
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
+    have hD : ∀ i, MDiff (D^[i] f) := fun i =>
+      Function.Iterate.rec (fun g : ℍ → ℂ => MDiff g) hf
+        (fun _ => Derivative.normalizedDerivOfComplex_mdifferentiable) i
+    have heq : _root_.UpperHalfPlane.cuspFunction 1 (D^[t] f) =ᶠ[𝓝 q]
+        eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) := by
+      filter_upwards [Complex.isOpen_slitPlane.mem_nhds hs,
+        Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.mpr hq)] with z hz hz'
+      exact ih z hz (mem_ball_zero_iff.mp hz')
+    have hp := TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction (h := 1) one_pos.le
+      (fun _ => hD t _) hs hq
+    simp only [Complex.ofReal_one, one_mul] at hp
+    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero (Complex.slitPlane_ne_zero hs), ← hp]
+    simp only [eulerDeriv_apply, heq.deriv_eq]
+
+open scoped Derivative in
+/-- At the width-one cusp, a monic Serre operator of order `n + 1` with analytic lower
+coefficient germs has a monic Euler-derivative expansion on the slit disc near zero.
+All lower Euler coefficients are analytic at zero. The coefficient of the `n`-th Euler
+derivative is the final lower Serre coefficient minus `(n + 1) * (k + n) / 12` times
+the cusp function of `E₂`. -/
+theorem HasCuspCoefficientGerms.exists_monicSerreOperator_eulerExpansion
+    (k : ℤ) {n : ℕ} {b : Fin (n + 1) → ℍ → ℂ} {b₀ : Fin (n + 1) → ℂ}
+    {β : Fin (n + 1) → ℂ → ℂ} (hb : HasCuspCoefficientGerms b b₀ β) :
+    ∃ u : Fin (n + 1) → ℂ → ℂ, (∀ t, AnalyticAt ℂ (u t) 0) ∧
+      ∀ᶠ q in 𝓝[≠] (0 : ℂ), q ∈ Complex.slitPlane →
+        u (Fin.last n) q = β (Fin.last n) q -
+          (((n + 1 : ℕ) : ℂ) * ((k : ℂ) + (n : ℂ)) * 12⁻¹ *
+            _root_.UpperHalfPlane.cuspFunction 1 _root_.EisensteinSeries.E2 q) ∧
+        ∀ (f : ℍ → ℂ), MDiff f →
+          _root_.UpperHalfPlane.cuspFunction 1
+            (monicSerreOperator (n + 1) b (fun j ↦ serreIter k j f)) q =
+            eulerDeriv^[n + 1] (_root_.UpperHalfPlane.cuspFunction 1 f) q +
+              ∑ t : Fin (n + 1),
+                u t q * eulerDeriv^[t.val] (_root_.UpperHalfPlane.cuspFunction 1 f) q := by
+  obtain ⟨hβ, _, hbq⟩ := (hasCuspCoefficientGerms_iff b b₀ β).mp hb
+  choose c hc hrep using exists_analyticAt_cuspFunction_serreIterCoeff k
+  refine ⟨fun t ↦ c (n + 1) t + ∑ j : Fin (n + 1), β j * c j.val t,
+    fun t ↦ (hc (n + 1) t).add
+      (Finset.univ.analyticAt_sum fun j _ ↦ (hβ j).mul (hc j.val t)), ?_⟩
+  have hball : ∀ᶠ q : ℂ in 𝓝[≠] 0, ‖q‖ < 1 := by
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one)] with q hq
+    exact mem_ball_zero_iff.mp hq
+  filter_upwards [hball, Filter.eventually_all.mpr hbq] with q hq hβq hs
+  have hq₀ := Complex.slitPlane_ne_zero hs
+  let τ := _root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)
+  have hcq (j t : ℕ) : c j t q = serreIterCoeff k j t τ := by
+    rw [← hrep j t q hs hq, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀]
+  have hbτ (j : Fin (n + 1)) : b j τ = β j q := by
+    simpa only [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀] using hβq j
+  constructor
+  · simp only [Fin.val_last, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, hcq,
+      serreIterCoeff_succ_self, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀]
+    rw [Fin.sum_univ_castSucc]
+    have hzero (j : Fin n) : serreIterCoeff k j.val n τ = 0 := by
+      rw [serreIterCoeff_eq_zero_of_lt k j.isLt]
+      rfl
+    simp [hzero]
+    ring
+  · intro f hf
+    let v (t : ℕ) := eulerDeriv^[t] (_root_.UpperHalfPlane.cuspFunction 1 f) q
+    have hD (t : ℕ) : D^[t] f τ = v t := by
+      simpa only [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, v, τ] using
+        cuspFunction_normalizedIterate_eq_euler hf t q hs hq
+    have htop : serreIter k (n + 1) f τ =
+        v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t := by
+      rw [serreIter_eq_sum hf, Finset.sum_apply, Finset.sum_range_succ]
+      simp only [Pi.mul_apply, serreIterCoeff_self, Pi.one_apply, one_mul, hD, hcq]
+      exact add_comm _ _
+    have hlower (j : Fin (n + 1)) : serreIter k j.val f τ =
+        ∑ t ∈ Finset.range (n + 1), c j.val t q * v t := by
+      rw [serreIter_eq_sum hf, Finset.sum_apply]
+      simp only [Pi.mul_apply, hD, hcq]
+      apply Finset.sum_subset (Finset.range_mono (by omega))
+      intro t ht hnot
+      rw [serreIterCoeff_eq_zero_of_lt k (by simpa [Finset.mem_range, Nat.lt_succ_iff] using hnot),
+        Pi.zero_apply, zero_mul]
+    rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hq₀, monicSerreOperator_apply, htop]
+    rw [Fin.sum_univ_eq_sum_range (fun t : ℕ ↦
+      (c (n + 1) t + ∑ j : Fin (n + 1), β j * c j.val t) q * v t)]
+    change (v (n + 1) + ∑ t ∈ Finset.range (n + 1), c (n + 1) t q * v t) +
+        ∑ j : Fin (n + 1), b j τ * serreIter k j.val f τ =
+      v (n + 1) + ∑ t ∈ Finset.range (n + 1),
+        (c (n + 1) t + ∑ j : Fin (n + 1), β j * c j.val t) q * v t
+    simp only [hlower, hbτ, Pi.add_apply, Finset.sum_apply, Pi.mul_apply, add_mul,
+      Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+    rw [Finset.sum_comm (s := Finset.univ), add_assoc]
+    simp only [mul_assoc]
 
 /-- The monic equation becomes the punctured canonical cusp equation. -/
 private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
