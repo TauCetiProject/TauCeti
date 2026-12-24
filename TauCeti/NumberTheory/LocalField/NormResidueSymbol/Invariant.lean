@@ -263,6 +263,7 @@ theorem invMap_kummerBrauerClass_eq_iff (a b : Kˣ) (k : ℤ) :
   rw [invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hζ a b h', Int.cast_neg, neg_div,
     AddCircle.coe_neg, neg_neg]
 
+omit [HasEnoughRootsOfUnity K n] in
 /-- **The invariant of an unramified symbol.** Let `n` be prime to the residue characteristic, `u` a
 unit of `𝒪[K]` and `π` a uniformizer. The local invariant of the Brauer symbol `β_ζ{u, π}` is
 `k / n` exactly when `ζ ^ k` and `u ^ ((q - 1) / n)` have the same residue, where `q` is the
@@ -272,6 +273,7 @@ theorem invMap_kummerBrauerClass_uniformizer_eq_iff_residue_eq (hp : ¬ ringChar
     invMap K (kummerBrauerClass ζ hζ (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) π) =
         ((k / n : ℚ) : AddCircle (1 : ℚ)) ↔
       residue 𝒪[K] z ^ k = residue 𝒪[K] u ^ ((Nat.card 𝓀[K] - 1) / n) := by
+  have : HasEnoughRootsOfUnity K n := ⟨⟨ζ, hζ⟩, rootsOfUnity.isCyclic K n⟩
   have h := invMap_kummerBrauerClass_eq_iff hζ (Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u) π k
   rw [Int.cast_natCast] at h
   rw [h, zpow_natCast, ← map_pow,
