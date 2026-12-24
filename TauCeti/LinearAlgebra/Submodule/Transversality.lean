@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
-import TauCeti.LinearAlgebra.Quotient.Basic
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 
 /-!
 # Transversality of submodules and higher Hasse–Witt maps
@@ -19,18 +19,19 @@ For two submodules `F, G : Submodule R M`, consider the canonical composite
 (`Submodule.bijective_mkQ_comp_subtype_iff`).
 
 Moreover, given nested submodules `F' ≤ F` and `G ≤ G'` such that `IsCompl F G`, projecting
-`G'` onto `F` along `G` induces a canonical map
-`Submodule.higherTransversalityMap : G' ⧸ G.comap G'.subtype →ₗ[R] F ⧸ F'.comap F.subtype`,
+`G'` onto `F` along `G` induces a canonical map of subquotients
+`Submodule.subquotientProjection : G'.Subquotient G →ₗ[R] F.Subquotient F'`,
 which is bijective if and only if `IsCompl F' G'`
-(`Submodule.bijective_higherTransversalityMap_iff`).
+(`Submodule.bijective_subquotientProjection_iff`).
 
 These are the linear-algebraic criteria underlying Katz's classical and higher Hasse–Witt
 operations on de Rham cohomology (Katz, Proposition 2.3.4.1.5 and Proposition 2.3.4.2.2).
 
 ## Main definitions
 
-* `Submodule.higherTransversalityMap`: for `F' ≤ F`, `G ≤ G'`, and `IsCompl F G`, the induced
-  map `G' ⧸ G.comap G'.subtype →ₗ[R] F ⧸ F'.comap F.subtype`.
+* `Submodule.subquotientProjection`: for `IsCompl F G` and any `F'`, `G'`, the map
+  `G'.Subquotient G →ₗ[R] F.Subquotient F'` induced by the projection onto `F` along `G`. It is a
+  map `G' ⧸ G → F ⧸ F'` when `G ≤ G'` and `F' ≤ F`.
 
 ## Main results
 
@@ -39,8 +40,11 @@ operations on de Rham cohomology (Katz, Proposition 2.3.4.1.5 and Proposition 2.
 * `Submodule.injective_mkQ_comp_subtype_iff`, `Submodule.surjective_mkQ_comp_subtype_iff`,
   `Submodule.bijective_mkQ_comp_subtype_iff`: `G → M ⧸ F` is injective, surjective, or bijective
   iff `Disjoint F G`, `Codisjoint F G`, or `IsCompl F G`.
-* `Submodule.bijective_higherTransversalityMap_iff`: `higherTransversalityMap` is bijective iff
-  `IsCompl F' G'`.
+* `Submodule.injective_subquotientProjection_iff`,
+  `Submodule.surjective_subquotientProjection_iff`,
+  `Submodule.bijective_subquotientProjection_iff`: for `F' ≤ F` and `G ≤ G'`,
+  `subquotientProjection` is injective, surjective, or bijective iff `Disjoint F' G'`,
+  `Codisjoint F' G'`, or `IsCompl F' G'`.
 
 ## References
 
@@ -96,53 +100,68 @@ section Higher
 
 variable {F F' G G' : Submodule R M}
 
-/-- Given `F' ≤ F`, `G ≤ G'`, and a direct-sum decomposition `IsCompl F G`, the induced map
-`G' ⧸ G → F ⧸ F'` obtained by projecting `G'` onto `F` along `G` and passing to quotients. -/
-noncomputable def higherTransversalityMap (h : IsCompl F G) :
-    (G' ⧸ G.comap G'.subtype) →ₗ[R] (F ⧸ F'.comap F.subtype) :=
-  (G.comap G'.subtype).mapQ (F'.comap F.subtype) ((F.projectionOnto G h).domRestrict G')
-    fun x hx ↦ by
-      have hxG : (x : M) ∈ G := hx
-      rw [mem_comap, LinearMap.domRestrict_apply, projectionOnto_apply_of_mem_right h hxG]
-      exact zero_mem _
+/-- For a direct-sum decomposition `IsCompl F G` and any submodules `F'`, `G'`, the map from
+`G'` modulo its elements in `G` to `F` modulo its elements in `F'` induced by the projection onto
+`F` along `G`. For `G ≤ G'` and `F' ≤ F`, which the criteria below assume, it is a map
+`G' ⧸ G → F ⧸ F'`; this is the map in Katz's criterion for higher Hasse–Witt operations. -/
+noncomputable def subquotientProjection (h : IsCompl F G) :
+    G'.Subquotient G →ₗ[R] F.Subquotient F' :=
+  Subquotient.map (F.projection G h) (fun x _ ↦ projection_apply_mem h x) fun x hx ↦ by
+    rw [mem_comap, projection_apply_of_mem_right h hx]
+    exact zero_mem _
 
+/-- `subquotientProjection` sends the class of `x` to the class of its projection onto `F` along
+`G`. -/
 @[simp]
-theorem higherTransversalityMap_mk (h : IsCompl F G) (x : G') :
-    higherTransversalityMap (F' := F') (G' := G') h (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (F.projectionOnto G h x) :=
-  (rfl)
+theorem subquotientProjection_mk (h : IsCompl F G) (x : G') :
+    subquotientProjection (F' := F') (G' := G') h (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (F.projectionOnto G h x) := by
+  rw [subquotientProjection, Subquotient.map_mk]
+  exact congrArg _ (Subtype.ext (coe_projectionOnto_apply h _).symm)
 
-/-- `higherTransversalityMap` is injective if and only if `Disjoint F' G'`. -/
-theorem injective_higherTransversalityMap_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
-    Function.Injective (higherTransversalityMap (F' := F') (G' := G') h) ↔ Disjoint F' G' := by
-  rw [higherTransversalityMap, mapQ_injective_iff, disjoint_def]
+/-- If `G ≤ G'`, the projection along `G` maps `G'` into itself, since `x - π x ∈ G ≤ G'`. -/
+private theorem projection_mem_of_le (hG : G ≤ G') (h : IsCompl F G) {x : M} (hx : x ∈ G') :
+    F.projection G h x ∈ G' :=
+  (sub_mem_iff_right G' hx).mp (hG (sub_projection_mem h x))
+
+/-- For `F' ≤ F` and `G ≤ G'`, `subquotientProjection` is injective if and only if
+`Disjoint F' G'`. -/
+theorem injective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
+    Function.Injective (subquotientProjection (F' := F') (G' := G') h) ↔ Disjoint F' G' := by
+  rw [subquotientProjection, Subquotient.map_injective_iff, disjoint_def]
   refine ⟨fun H x hxF' hxG' ↦ ?_, fun H x hx ↦ ?_⟩
-  · refine disjoint_def.mp h.disjoint x (hF hxF') (H (x := ⟨x, hxG'⟩) ?_)
-    simpa [projectionOnto_apply_of_mem_left h (hF hxF')] using hxF'
-  · -- `x - π x ∈ G ≤ G'` puts the projection `π x ∈ F'` of `x` in `G'` as well.
-    have hsub := sub_projection_mem h (x : M)
-    have hmem : F.projection G h x ∈ G' := (sub_mem_iff_right G' x.property).mp (hG hsub)
-    have hzero : F.projection G h x = 0 := H _ hx hmem
-    rw [hzero, sub_zero] at hsub
-    exact hsub
+  · refine disjoint_def.mp h.disjoint x (hF hxF') (H ⟨hxG', ?_⟩)
+    rwa [mem_comap, projection_apply_of_mem_left h (hF hxF')]
+  · -- The projection of `x` lies in `F'` and in `G'`, so it vanishes and `x ∈ G`.
+    obtain ⟨hxG', hxF'⟩ := mem_inf.mp hx
+    have hzero : F.projection G h x = 0 :=
+      H _ (mem_comap.mp hxF') (projection_mem_of_le hG h hxG')
+    simpa [hzero] using sub_projection_mem h x
 
-/-- `higherTransversalityMap` is surjective if and only if `Codisjoint F' G'`. -/
-theorem surjective_higherTransversalityMap_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
-    Function.Surjective (higherTransversalityMap (F' := F') (G' := G') h) ↔ Codisjoint F' G' := by
-  have hF' : F'.comap F.subtype = F'.map (F.projectionOnto G h) := by
-    conv_rhs => rw [← inf_eq_right.mpr hF, ← map_comap_subtype, ← map_comp,
-      projectionOnto_comp_subtype, map_id]
-  rw [higherTransversalityMap, ← LinearMap.range_eq_top, range_mapQ, LinearMap.range_domRestrict,
-    map_mkQ_eq_top, hF', ← map_sup, LinearMap.map_eq_top_iff (range_projectionOnto h),
-    ker_projectionOnto, sup_assoc, sup_eq_left.mpr hG, codisjoint_iff]
+/-- For `F' ≤ F` and `G ≤ G'`, `subquotientProjection` is surjective if and only if
+`Codisjoint F' G'`. -/
+theorem surjective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
+    Function.Surjective (subquotientProjection (F' := F') (G' := G') h) ↔ Codisjoint F' G' := by
+  rw [subquotientProjection, Subquotient.map_surjective_iff]
+  refine ⟨fun H ↦ ?_, fun H y hy ↦ ?_⟩
+  · -- `F' ⊔ G'` contains `G`, and it contains `F` since the projection of `G'` lies in `G'`.
+    have hle : G'.map (F.projection G h) ≤ G' :=
+      map_le_iff_le_comap.mpr fun _ hx ↦ projection_mem_of_le hG h hx
+    have hF'G' : F ≤ F' ⊔ G' := H.trans (sup_le (hle.trans le_sup_right) le_sup_left)
+    exact codisjoint_iff_le_sup.mpr (h.sup_eq_top.ge.trans (sup_le hF'G' (hG.trans le_sup_right)))
+  · -- Write `y = a + b` with `a ∈ F'` and `b ∈ G'`, and project.
+    obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.mp (H.eq_top.ge (mem_top (x := y)))
+    rw [← projection_apply_of_mem_left h hy, map_add, projection_apply_of_mem_left h (hF ha),
+      add_comm]
+    exact add_mem_sup (mem_map_of_mem hb) ha
 
 /-- **Higher transversality criterion** (Katz, Proposition 2.3.4.2.2). For `F' ≤ F`, `G ≤ G'`,
 and `IsCompl F G`, the induced map `G' ⧸ G → F ⧸ F'` is bijective if and only if
 `IsCompl F' G'`. -/
-theorem bijective_higherTransversalityMap_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
-    Function.Bijective (higherTransversalityMap (F' := F') (G' := G') h) ↔ IsCompl F' G' := by
-  rw [Function.Bijective, injective_higherTransversalityMap_iff hF hG h,
-    surjective_higherTransversalityMap_iff hF hG h, isCompl_iff]
+theorem bijective_subquotientProjection_iff (hF : F' ≤ F) (hG : G ≤ G') (h : IsCompl F G) :
+    Function.Bijective (subquotientProjection (F' := F') (G' := G') h) ↔ IsCompl F' G' := by
+  rw [Function.Bijective, injective_subquotientProjection_iff hF hG h,
+    surjective_subquotientProjection_iff hF hG h, isCompl_iff]
 
 end Higher
 
