@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Analysis.SpecialFunctions.Exp.PowerScaling
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Integral.GrowingWindow
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
 # Analytic estimates for local limit theorems
@@ -48,6 +50,9 @@ is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` un
   `|v| < δ`, then `∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 T ηⁿ`.
 * `TauCeti.Probability.inv_two_pi_mul_sqrt_mul_sqrt_eq`: for `M = 2 / (π ε²)`, the Gaussian part
   `(2π)⁻¹ √n √(2π / (n M))` of these bounds is `ε / 2`.
+* `TauCeti.Probability.exists_forall_tendsto_sqrt_mul_integral_norm_charFun_pow`: if `χ` is the
+  characteristic function of a law with an infinite second moment, then
+  `√n ∫_{-T}^{T} ‖χ‖ⁿ → 0` for all small `T ≥ 0`.
 * `TauCeti.Probability.integrable_pow_comp_div_sqrt`: `χ(t / √n)ⁿ` is integrable for `n ≥ ν`
   when `‖χ‖ ≤ 1` and `‖χ‖^ν` is integrable.
 * `TauCeti.Probability.integrable_of_tendsto_pow_comp_div_sqrt`: the pointwise limit `g` of
@@ -219,6 +224,46 @@ theorem inv_two_pi_mul_sqrt_mul_sqrt_eq {ε : ℝ} (hε : 0 < ε) {n : ℕ} (hn 
       field_simp,
     Real.sqrt_sq (by positivity)]
   field_simp
+
+/-- **Decay of the powers of a characteristic function near `0`.** If a probability measure on `ℝ`
+has an infinite second moment and characteristic function `φ`, then there is `δ₀ > 0` such that
+`√n ∫_{-T}^{T} |φ(t)|ⁿ dt → 0` for every `T ∈ [0, δ₀)`. The law may be a lattice law; `δ₀` depends
+on it, since `|φ|` returns to `1` at nonzero frequencies for a lattice law. -/
+theorem exists_forall_tendsto_sqrt_mul_integral_norm_charFun_pow {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (hμ : ¬ MemLp id 2 μ) :
+    ∃ δ₀ > 0, ∀ T, 0 ≤ T → T < δ₀ →
+      Tendsto (fun n : ℕ ↦ √n * ∫ t in -T..T, ‖charFun μ t‖ ^ n) atTop (𝓝 0) := by
+  -- On `|t| < δ₀` we have `‖φ t‖ ^ 2 ≤ 1 - t ^ 2`.
+  obtain ⟨δ₀, hδ₀, hφ₀⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ 1
+  refine ⟨δ₀, hδ₀, fun T hT hTδ ↦ tendsto_order.2 ⟨fun c hc ↦ .of_forall fun n ↦ hc.trans_le ?_,
+    fun ε hε ↦ ?_⟩⟩
+  · exact mul_nonneg (Real.sqrt_nonneg _)
+      (intervalIntegral.integral_nonneg (neg_le_self hT) fun _ _ ↦ by positivity)
+  -- Near `0`, `‖φ t‖ ^ 2 ≤ 1 - M t ^ 2`, for `M` as large as we like.
+  set ε' := ε / (2 * Real.pi) with hε'
+  have hε'₀ : 0 < ε' := by positivity
+  obtain ⟨δ, hδ, hnear⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ (2 / (Real.pi * ε' ^ 2))
+  have hfar (t : ℝ) (h₁ : δ ≤ |t|) (h₂ : |t| ≤ T) : ‖charFun μ t‖ ≤ √(1 - δ ^ 2) := by
+    refine Real.le_sqrt_of_sq_le ?_
+    have h₃ := hφ₀ t (h₂.trans_lt hTδ)
+    have h₄ : δ ^ 2 ≤ t ^ 2 := by
+      rw [← sq_abs t]
+      gcongr
+    linarith
+  have hη : √(1 - δ ^ 2) < 1 := (Real.sqrt_lt' one_pos).2 (by linarith [pow_pos hδ 2])
+  have hpow := (tendsto_sqrt_mul_pow_of_lt_one (Real.sqrt_nonneg _) hη).const_mul (2 * T)
+  rw [mul_zero] at hpow
+  filter_upwards [eventually_ne_atTop 0, hpow.eventually (gt_mem_nhds (half_pos hε))] with n hn hηn
+  have hint := integral_norm_pow_le_sqrt_add measurable_charFun (by positivity) hT
+    (Real.sqrt_nonneg _) hnear hfar hn
+  have hgauss := inv_two_pi_mul_sqrt_mul_sqrt_eq hε'₀ hn
+  rw [inv_mul_eq_iff_eq_mul₀ (by positivity)] at hgauss
+  calc _ ≤ √n * (√(2 * Real.pi / (n * (2 / (Real.pi * ε' ^ 2)))) + 2 * T * √(1 - δ ^ 2) ^ n) := by
+        gcongr
+    _ = ε / 2 + 2 * T * (√n * √(1 - δ ^ 2) ^ n) := by
+        rw [mul_add, hgauss, hε']
+        field_simp
+    _ < ε := by linarith
 
 /-! ### Estimates on the whole line -/
 

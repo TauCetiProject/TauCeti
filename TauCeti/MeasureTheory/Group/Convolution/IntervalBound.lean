@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Group.IntegralConvolution
-import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 
 /-!
 # Measures on the real line with uniformly bounded interval masses
@@ -18,7 +19,9 @@ import Mathlib.MeasureTheory.Integral.Prod
 A measure `ν` on `ℝ` whose translates of a fixed interval `[a, b]` all have mass at most `B`
 integrates every translate of a function dominated by `C` times the indicator of `[a, b]` to at
 most `C * B`. Consequently, convolving such a measure with a finite measure gives a locally
-finite measure, even when neither factor is compactly supported.
+finite measure, even when neither factor is compactly supported. It also bounds the effect of a
+perturbation: convolving with a law `ρ` changes the mass of an interval by the masses near its two
+ends, plus at most `B` times the mass of `ρ` away from the origin.
 
 For a finite measure `μ` on `ℝ≥0` and a compactly supported continuous `f`, the function
 `ψ z = ∫ f (x + z) dμ(x)` need not be compactly supported, but it is integrable against every
@@ -33,6 +36,16 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   function dominated by `C` times the indicator of `[a, b]` is at most `C * B`.
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_conv_of_measure_Icc_le`: the convolution of a
   finite measure with a measure of uniformly bounded interval masses is locally finite.
+* `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc`,
+  `MeasureTheory.Measure.measureReal_Icc_mul_le_conv_real_Icc` and
+  `MeasureTheory.Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le`: the mass of an interval
+  under `μ ∗ ρ` against the masses under `μ` of the interval shortened or lengthened by `r`, up to
+  the mass of `ρ` outside `[-r, r]`; the last needs the uniform bound for `μ`.
+* `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if `ρ` is a probability measure
+  and the masses under `μ ∗ ρ` of the subintervals of `[y - r, y + d + r]` are close to `γ` times
+  their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
+  error for `μ ∗ ρ`, it has a term `C τ`, where `C` bounds the `μ`-masses of the intervals of length
+  `d` and `τ` the mass of `ρ` outside `[-r, r]`, and a term `2 r γ` from the widening by `r`.
 * `MeasureTheory.integral_map_coe_conv`: integrating `f` against `μ ∗ ν` is integrating
   `z ↦ ∫ f (x + z) dμ(x)` against `ν`.
 * `MeasureTheory.tendsto_integral_integral_comp_add`: convergence of the integrals of compactly
@@ -82,6 +95,94 @@ theorem isLocallyFiniteMeasure_conv_of_measure_Icc_le {ρ η : Measure ℝ} [IsF
     _ < ∞ := by
         rw [lintegral_const, one_mul]
         exact ENNReal.mul_lt_top hB.lt_top (measure_lt_top ρ _)
+
+/-- Widening `[a, b]` by `r` on both sides absorbs a perturbation of size at most `r`: if `ρ` is
+s-finite, the mass of `[a, b]` under `μ` times the mass of `[-r, r]` under `ρ` is at most the mass
+of `[a - r, b + r]` under `μ ∗ ρ`. -/
+theorem measure_Icc_mul_le_conv_Icc (μ ρ : Measure ℝ) [SFinite ρ] (a b r : ℝ) :
+    μ (Icc a b) * ρ (Icc (-r) r) ≤ (μ ∗ ρ) (Icc (a - r) (b + r)) := by
+  rw [sub_eq_add_neg]
+  exact (apply_mul_apply_le_conv μ ρ _ _).trans (measure_mono (Icc_add_Icc_subset a b (-r) r))
+
+/-- The bound `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc` for real-valued masses, when
+`ρ` is s-finite and `μ ∗ ρ` is locally finite. -/
+theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [SFinite ρ]
+    [IsLocallyFiniteMeasure (μ ∗ ρ)] (a b r : ℝ) :
+    μ.real (Icc a b) * ρ.real (Icc (-r) r) ≤ (μ ∗ ρ).real (Icc (a - r) (b + r)) := by
+  simp only [measureReal_def, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono isCompact_Icc.measure_ne_top (measure_Icc_mul_le_conv_Icc μ ρ a b r)
+
+/-- Let `μ` be locally finite, `ρ` finite, and let `C` bound the masses of all translates of
+`[a, b]` under `μ`. The mass of `[a, b]` under `μ ∗ ρ` is at most the mass of `[a - r, b + r]` under
+`μ` times the mass of `[-r, r]` under `ρ`, plus `C` times the mass of `ρ` outside `[-r, r]`. -/
+theorem conv_real_Icc_le_of_forall_measureReal_Icc_le {μ ρ : Measure ℝ} [IsLocallyFiniteMeasure μ]
+    [IsFiniteMeasure ρ] {a b C : ℝ} (hμ : ∀ c, μ.real (Icc (c + a) (c + b)) ≤ C) (r : ℝ) :
+    (μ ∗ ρ).real (Icc a b) ≤
+      μ.real (Icc (a - r) (b + r)) * ρ.real (Icc (-r) r) + C * ρ.real (Icc (-r) r)ᶜ := by
+  have hC : 0 ≤ C := measureReal_nonneg.trans (hμ 0)
+  have hslice (y : ℝ) : {x | x + y ∈ Icc a b} = Icc (-y + a) (-y + b) := by
+    simpa only [neg_add_eq_sub, preimage] using preimage_add_const_Icc y a b
+  have key : (μ ∗ ρ) (Icc a b) ≤
+      μ (Icc (a - r) (b + r)) * ρ (Icc (-r) r) + ENNReal.ofReal C * ρ (Icc (-r) r)ᶜ := by
+    rw [conv_apply_eq_lintegral measurableSet_Icc, ← lintegral_add_compl _ measurableSet_Icc,
+      ← setLIntegral_const, ← setLIntegral_const]
+    refine add_le_add (setLIntegral_mono measurable_const fun y hy ↦ ?_)
+      (lintegral_mono fun y ↦ ?_)
+    · rw [hslice]
+      exact measure_mono (Icc_subset_Icc (by linarith [hy.2]) (by linarith [hy.1]))
+    · rw [hslice, ← ofReal_measureReal]
+      exact ENNReal.ofReal_le_ofReal (hμ _)
+  refine (ENNReal.toReal_mono (by finiteness) key).trans_eq ?_
+  rw [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul, ENNReal.toReal_mul,
+    ENNReal.toReal_ofReal hC]
+  simp only [measureReal_def]
+
+/-- **Removing the smoothing.** Let `ρ` be a probability law with mass at most `τ` outside
+`[-r, r]`, and let `C` bound the `μ`-masses of the intervals of length `d`. If every subinterval
+`[u, v]` of `[y - r, y + d + r]` has mass within `κ (v - u)` of `(v - u) γ` under `μ ∗ ρ`, then
+`[y, y + d]` has mass within `C τ + 2 r γ + κ (d + 2 r)` of `d γ` under `μ`. The measure `μ` may
+be infinite, as long as `μ ∗ ρ` is locally finite. -/
+theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    [IsLocallyFiniteMeasure (μ ∗ ρ)] {r τ C κ γ d y : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+    (hρ : ρ.real (Icc (-r) r)ᶜ ≤ τ) (hC : ∀ c, μ.real (Icc c (c + d)) ≤ C)
+    (hconv : ∀ u v, u ≤ v → y - r ≤ u → v ≤ y + d + r →
+      |(μ ∗ ρ).real (Icc u v) - (v - u) * γ| ≤ κ * (v - u)) :
+    |μ.real (Icc y (y + d)) - d * γ| ≤ C * τ + 2 * r * γ + κ * (d + 2 * r) := by
+  have : IsLocallyFiniteMeasure μ :=
+    isLocallyFiniteMeasure_of_conv (nonempty_support (IsProbabilityMeasure.ne_zero ρ))
+  have hC₀ : 0 ≤ C := measureReal_nonneg.trans (hC 0)
+  have hτ : C * ρ.real (Icc (-r) r)ᶜ ≤ C * τ := by gcongr
+  have hτ₀ : 0 ≤ C * τ := (mul_nonneg hC₀ measureReal_nonneg).trans hτ
+  have hp := probReal_add_probReal_compl (μ := ρ) (measurableSet_Icc (a := -r) (b := r))
+  set M := μ.real (Icc y (y + d))
+  have hM₀ : 0 ≤ M := measureReal_nonneg
+  have hwide := abs_le.1 (hconv (y - r) (y + d + r) (by linarith) le_rfl le_rfl)
+  have hκ : 0 ≤ κ * (d + 2 * r) := by linarith [hwide.1.trans hwide.2]
+  refine abs_le.2 ⟨?_, ?_⟩
+  · -- Lower bound: shorten the interval by `r` on both sides, if it is long enough.
+    rcases lt_or_ge d (2 * r) with hdr | hdr
+    · have hnonneg : 0 ≤ (d + 2 * r) * (γ + κ) := by
+        linarith [hwide.2, measureReal_nonneg (μ := μ ∗ ρ) (s := Icc (y - r) (y + d + r))]
+      rcases le_total 0 γ with hγ | hγ
+      · linarith [mul_le_mul_of_nonneg_right hdr.le hγ]
+      · linarith [mul_nonneg hd (neg_nonneg.2 hγ)]
+    have h₁ := conv_real_Icc_le_of_forall_measureReal_Icc_le (μ := μ) (ρ := ρ)
+      (a := y + r) (b := y + d - r) (C := C)
+      (fun c ↦ (measureReal_mono (Icc_subset_Icc le_rfl (by linarith))).trans (hC (c + (y + r)))) r
+    rw [add_sub_cancel_right, sub_add_cancel] at h₁
+    have h₂ := (abs_le.1 (hconv (y + r) (y + d - r) (by linarith) (by linarith) (by linarith))).1
+    have h₃ : M * ρ.real (Icc (-r) r) ≤ M := mul_le_of_le_one_right hM₀ measureReal_le_one
+    have h₄ : 0 ≤ κ * r := by
+      rcases hr.eq_or_lt with rfl | hr
+      · simp
+      · exact mul_nonneg (nonneg_of_mul_nonneg_left hκ (by linarith)) hr.le
+    linarith
+  · -- Upper bound: lengthen the interval by `r` on both sides.
+    have h₁ := measureReal_Icc_mul_le_conv_real_Icc μ ρ y (y + d) r
+    have h₃ : M * ρ.real (Icc (-r) r)ᶜ ≤ C * ρ.real (Icc (-r) r)ᶜ := by gcongr; exact hC y
+    have h₄ : M = M * ρ.real (Icc (-r) r) + M * ρ.real (Icc (-r) r)ᶜ := by
+      rw [← mul_add, hp, mul_one]
+    linarith [hwide.2]
 
 end Measure
 
