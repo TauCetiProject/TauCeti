@@ -201,14 +201,8 @@ theorem mem_graftSet_iff_exists : S ∈ T.graftSet x ↔ ∃ S', T.graft x S' = 
 /-- At a vertex `x` of `T`, the grafts of the trees in `A` are the members of `T.graftSet x` whose
 subtree at `x` lies in `A`. -/
 theorem image_graft_eq (hx : T.IsVertex x) (A : Set LocallyFiniteTree) :
-    T.graft x '' A = {S | S ∈ T.graftSet x ∧ x.foldl child S ∈ A} := by
-  ext S
-  simp only [Set.mem_image, Set.mem_ofPred_eq, mem_graftSet_iff_exists]
-  constructor
-  · rintro ⟨S', hS', rfl⟩
-    exact ⟨⟨S', rfl⟩, by rwa [foldl_child_graft_self hx]⟩
-  · rintro ⟨⟨S', rfl⟩, hS'⟩
-    exact ⟨S', by rwa [foldl_child_graft_self hx] at hS', rfl⟩
+    T.graft x '' A = {S | S ∈ T.graftSet x ∧ x.foldl child S ∈ A} :=
+  Function.LeftInverse.image_eq (g := fun S ↦ x.foldl child S) (foldl_child_graft_self hx) A
 
 /-- The members of `T.graftSet x` are the trees that have the degrees of `T` at every address that
 does not extend `x`. When `x` is not a vertex, `T` is the only such tree. -/

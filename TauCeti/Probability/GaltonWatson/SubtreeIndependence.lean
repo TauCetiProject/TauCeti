@@ -29,11 +29,11 @@ probabilities, and their limits as `n → ∞` give the local limit of the BGW t
 survive for a long time. When survival has probability zero, conditioning on it gives the zero
 measure, and the formula still holds, with both sides equal to `0`.
 
-The branching property also holds at a single vertex `x` of a finite plane tree `t`. The set
-`𝕋(t, x)` (`TauCeti.LocallyFiniteTree.graftSet`) consists of the trees that agree with `t` except in
-the subtree at `x`. For the BGW tree, the event `𝕋(t, x)` prescribes the numbers of children of the
-vertices of `t` that do not extend `x`, and on this event the subtree at `x` is an independent BGW
-tree.
+The branching property also holds at a single vertex `x` of a locally finite plane tree `t`, which
+may be infinite. The set `𝕋(t, x)` (`TauCeti.LocallyFiniteTree.graftSet`) consists of the trees that
+agree with `t` except in the subtree at `x`. For the BGW tree, the event `𝕋(t, x)` prescribes the
+numbers of children of the vertices of `t` that do not extend `x`, and on this event the subtree at
+`x` is an independent BGW tree.
 
 ## Main statements
 
@@ -47,12 +47,12 @@ tree.
 * `MeasureTheory.Measure.bgwLaw_setOf_truncate_eq_and_generationSize_add_ne_zero` and
   `MeasureTheory.Measure.cond_generationSize_ne_zero_bgwLaw_truncate`: a truncation together with,
   and given, survival up to a later generation.
-* `MeasureTheory.Measure.bgwLaw_graftSet`: the BGW tree lies in `𝕋(t, x)` with probability
-  `∏ ν {k_u(t)}`, the product over the vertices `u` of `t` that do not extend `x`.
+* `MeasureTheory.Measure.bgwLaw_graftSet`: for a finite tree `t`, the BGW tree lies in `𝕋(t, x)`
+  with probability `∏ ν {k_u(t)}`, the product over the vertices `u` of `t` that do not extend `x`.
 * `MeasureTheory.Measure.bgwLaw_setOf_mem_graftSet_and_foldl_child_mem`: on the event `𝕋(t, x)`, the
   subtree of the BGW tree at `x` is an independent BGW tree.
 * `MeasureTheory.Measure.bgwLaw_singleton_graft`: the grafting formula
-  `P(T = t ⊛ₓ s) = P(T ∈ 𝕋(t, x)) P(T = s)`.
+  `P(T = t ⊛ₓ s) = P(T ∈ 𝕋(t, x)) P(T = s)` for finite trees `t` and `s`.
 
 ## References
 
@@ -263,39 +263,36 @@ theorem bgwLaw_graftSet (t : PlaneTree Unit) (x : List ℕ) :
   rw [bgwLaw_def, map_apply measurable_prune (measurableSet_graftSet _ x), hpre,
     infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _]
 
-variable {t : PlaneTree Unit} {x : List ℕ}
+variable {x : List ℕ}
 
 omit [IsProbabilityMeasure ν] in
-/-- The branching property at a vertex `x` of `t`, as an identity of measures: the inverse image of
-the BGW law under grafting on `t` at `x` is the BGW law times the probability of `𝕋(t, x)`. -/
-private theorem comap_graft_bgwLaw (hx : x ∈ t.vertices) :
-    (bgwLaw ν).comap (t.toLocallyFinite.graft x) =
-      bgwLaw ν (t.toLocallyFinite.graftSet x) • bgwLaw ν := by
+/-- The branching property at a vertex `x` of `T`, as an identity of measures: the inverse image of
+the BGW law under grafting on `T` at `x` is the BGW law times the probability of `𝕋(T, x)`. -/
+private theorem comap_graft_bgwLaw {T : LocallyFiniteTree} (hx : T.IsVertex x) :
+    (bgwLaw ν).comap (T.graft x) = bgwLaw ν (T.graftSet x) • bgwLaw ν := by
   by_cases hν : IsProbabilityMeasure ν
   swap
   · simp [bgwLaw_of_not_isProbabilityMeasure hν]
-  have hx' := PlaneTree.isVertex_toLocallyFinite.2 hx
-  have hemb := measurableEmbedding_graft hx'
+  have hemb := measurableEmbedding_graft hx
   ext A hA
-  let V := {u ∈ t.vertices.toFinset | ¬x <+: u}
-  -- `B` prescribes the field at the vertices in `V`.
-  let B : Set (V → ℕ) := {y | ∀ u, y u = t.degreeAt u}
-  have hB : MeasurableSet B := .of_discrete
-  have hgraft (d : List ℕ → ℕ) :
-      prune d ∈ t.toLocallyFinite.graftSet x ↔ (fun u : V ↦ d u) ∈ B := by
-    simp [prune_mem_graftSet_iff, B, V]
-  have hpre : prune ⁻¹' (t.toLocallyFinite.graft x '' A) =
+  let V := {u // T.IsVertex u ∧ ¬x <+: u}
+  -- `B` prescribes the field at the vertices in `V`, which may be infinite but is countable.
+  let B : Set (V → ℕ) := {fun u : V ↦ T.val u}
+  have hB : MeasurableSet B := measurableSet_singleton _
+  have hgraft (d : List ℕ → ℕ) : prune d ∈ T.graftSet x ↔ (fun u : V ↦ d u) ∈ B := by
+    simp [prune_mem_graftSet_iff, B, V, funext_iff]
+  have hpre : prune ⁻¹' (T.graft x '' A) =
       (fun d ↦ (fun u : V ↦ d u, fun v ↦ d (x ++ v))) ⁻¹' (B ×ˢ (prune ⁻¹' A)) := by
     ext d
-    simp only [image_graft_eq hx', Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, ← hgraft]
+    simp only [image_graft_eq hx, Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_prod, ← hgraft]
     exact and_congr_right fun hd ↦ by
-      rw [foldl_child_prune (isVertex_prune.1 ((isVertex_iff_of_mem_graftSet hd).2 hx'))]
+      rw [foldl_child_prune (isVertex_prune.1 ((isVertex_iff_of_mem_graftSet hd).2 hx))]
   -- The addresses in `V` do not extend `x`.
   have hdisj : Disjoint (Set.range (Subtype.val : V → List ℕ)) (Set.range (x ++ ·)) := by
     rw [Set.disjoint_left]
     rintro _ ⟨u, rfl⟩ ⟨v, hv⟩
-    exact (Finset.mem_filter.1 u.property).2 ⟨v, hv⟩
-  calc (bgwLaw ν).comap (t.toLocallyFinite.graft x) A
+    exact u.property.2 ⟨v, hv⟩
+  calc (bgwLaw ν).comap (T.graft x) A
     _ = (infinitePi fun _ : List ℕ ↦ ν).map (fun d ↦ (fun u : V ↦ d u, fun v ↦ d (x ++ v)))
           (B ×ˢ (prune ⁻¹' A)) := by
       rw [hemb.comap_apply, bgwLaw_def, map_apply measurable_prune (hemb.measurableSet_image' hA),
@@ -303,34 +300,33 @@ private theorem comap_graft_bgwLaw (hx : x ∈ t.vertices) :
     _ = (infinitePi fun _ : List ℕ ↦ ν).map (fun d (u : V) ↦ d u) B *
           (infinitePi fun _ : List ℕ ↦ ν) (prune ⁻¹' A) := by
       rw [infinitePi_map_pair_comp (fun _ ↦ ν) (List.append_right_injective x) hdisj, prod_prod]
-    _ = bgwLaw ν (t.toLocallyFinite.graftSet x) * bgwLaw ν A := by
+    _ = bgwLaw ν (T.graftSet x) * bgwLaw ν A := by
       rw [map_apply (by fun_prop) hB, bgwLaw_def, map_apply measurable_prune hA,
         map_apply measurable_prune (measurableSet_graftSet _ x)]
       congr 2
       exact (Set.ext hgraft).symm
 
 omit [IsProbabilityMeasure ν] in
-/-- **The branching property at a vertex.** Let `x` be a vertex of the finite plane tree `t`. The
-event that the BGW tree agrees with `t` off the subtree at `x` and the event that its subtree at `x`
-lies in `A` have as joint probability the probability of the first event times the probability that
-a BGW tree lies in `A`. The set `A` need not be measurable. -/
-theorem bgwLaw_setOf_mem_graftSet_and_foldl_child_mem (hx : x ∈ t.vertices)
+/-- **The branching property at a vertex.** Let `x` be a vertex of the locally finite plane tree
+`T`, which may be infinite. The event that the BGW tree agrees with `T` off the subtree at `x` and
+the event that its subtree at `x` lies in `A` have as joint probability the probability of the first
+event times the probability that a BGW tree lies in `A`. The set `A` need not be measurable. -/
+theorem bgwLaw_setOf_mem_graftSet_and_foldl_child_mem {T : LocallyFiniteTree} (hx : T.IsVertex x)
     (A : Set LocallyFiniteTree) :
-    bgwLaw ν {T | T ∈ t.toLocallyFinite.graftSet x ∧ x.foldl child T ∈ A} =
-      bgwLaw ν (t.toLocallyFinite.graftSet x) * bgwLaw ν A := by
-  have hx' := PlaneTree.isVertex_toLocallyFinite.2 hx
-  rw [← image_graft_eq hx', ← (measurableEmbedding_graft hx').comap_apply, comap_graft_bgwLaw ν hx,
+    bgwLaw ν {S | S ∈ T.graftSet x ∧ x.foldl child S ∈ A} =
+      bgwLaw ν (T.graftSet x) * bgwLaw ν A := by
+  rw [← image_graft_eq hx, ← (measurableEmbedding_graft hx).comap_apply, comap_graft_bgwLaw ν hx,
     smul_apply, smul_eq_mul]
 
 omit [IsProbabilityMeasure ν] in
 /-- **The grafting formula.** The BGW tree is the finite plane tree obtained from `t` by grafting
 `s` at the vertex `x` with probability `P(T ∈ 𝕋(t, x)) P(T = s)`. When `x` is a leaf of `t` and `s`
 is the one-vertex tree, this reads `P(T = t) = P(T ∈ 𝕋(t, x)) ν {0}`. -/
-theorem bgwLaw_singleton_graft (hx : x ∈ t.vertices) (s : PlaneTree Unit) :
+theorem bgwLaw_singleton_graft {t : PlaneTree Unit} (hx : x ∈ t.vertices) (s : PlaneTree Unit) :
     bgwLaw ν {(t.graft x s).toLocallyFinite} =
       bgwLaw ν (t.toLocallyFinite.graftSet x) * bgwLaw ν {s.toLocallyFinite} := by
-  rw [← bgwLaw_setOf_mem_graftSet_and_foldl_child_mem ν hx,
-    ← image_graft_eq (PlaneTree.isVertex_toLocallyFinite.2 hx), Set.image_singleton,
-    PlaneTree.toLocallyFinite_graft]
+  have hx' := PlaneTree.isVertex_toLocallyFinite.2 hx
+  rw [← bgwLaw_setOf_mem_graftSet_and_foldl_child_mem ν hx', ← image_graft_eq hx',
+    Set.image_singleton, PlaneTree.toLocallyFinite_graft]
 
 end MeasureTheory.Measure

@@ -357,8 +357,8 @@ theorem spinalLaw_setOf_forall_eq_and_spineAddress_eq [IsProbabilityMeasure ν]
       rw [Finset.prod_congr rfl hstep, Finset.prod_mul_distrib]
       simp [ENNReal.inv_pow]
     _ = (∏ u ∈ S, ν {d u}) / offspringMean ν ^ v.length := by
-      rw [mul_right_comm, List.prod_range_take_mul_prod_filter_not_prefix (fun u ↦ ν {d u}) hv hS,
-        div_eq_mul_inv]
+      rw [mul_right_comm, List.prod_range_take_mul_prod_filter_not_prefix (fun u ↦ ν {d u}) hv
+        fun h ↦ hS v h List.prefix_rfl, div_eq_mul_inv]
 
 /-- **Size biasing with the spine marked.** Let `v` be a vertex at depth `h` of a finite plane tree
 `t`. Kesten's tree has truncation `t` at height `h` and its spine passes through `v` with
