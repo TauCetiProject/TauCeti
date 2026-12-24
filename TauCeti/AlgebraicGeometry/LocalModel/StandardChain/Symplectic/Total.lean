@@ -187,20 +187,14 @@ theorem piBaseChange_standardSymplecticChain_eq_orthogonal (hinj : Function.Inje
       ((LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).baseChange A).orthogonal
         (piBaseChange (k := fun _ : Fin n ↦ m)
           fun i ↦ (pairingSchemeHomEquiv g).val (e i)).toSubmodule := by
-  have : (LinearMap.BilinForm.twistedPi (fun _ ↦ toBilin' (JAntidiag m R)) σ).IsPerfPair :=
-    LinearMap.BilinForm.isPerfPair_twistedPi _ (Finite.injective_iff_bijective.1 hinj)
-  -- the base change of the total lattice is free of rank `n (m + m)`
-  have hrank (p : PrimeSpectrum A) :
-      Module.rankAtStalk (R := A) (A ⊗[R] (Fin n → Fin (m + m) → R)) p =
-        ∑ _ : Fin n, m + ∑ _ : Fin n, m := by
-    have := p.nontrivial
-    have := (algebraMap R A).domain_nontrivial
-    rw [Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_finrank_of_free]
-    simp [Module.finrank_pi_fintype, mul_add]
-  refine (le_orthogonal_iff_eq hrank _ _).1 ((isotropicLocus_eq_bot_iff _ _).1 ?_)
-  rw [isotropicLocus_piBaseChange_twistedPi, iSup_eq_bot]
-  exact fun i ↦ (pairingLocus_eq_bot_iff _ _ _).2
-    ((pairingSchemeHomEquiv g).property.2 ⟨(e i, e (σ i)), hσ i⟩)
+  refine toSubmodule_piBaseChange_eq_orthogonal_twistedPi _ _
+    (Finite.injective_iff_bijective.1 hinj) (fun _ p ↦ ?_)
+    fun i ↦ (pairingLocus_eq_bot_iff _ _ _).2
+      ((pairingSchemeHomEquiv g).property.2 ⟨(e i, e (σ i)), hσ i⟩)
+  -- the base change of a lattice of the chain is free of rank `m + m`
+  have := p.nontrivial
+  have := (algebraMap R A).domain_nontrivial
+  simp [Module.rankAtStalk_eq_finrank_of_free]
 
 /-! ### The symmetric segments of a self-dual chain -/
 
