@@ -17,8 +17,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
 /-!
 # Strict right Kan extensions
 
-A right Kan extension of `F : A ⟶ C` along `i : A ⟶ B` is a map `G : B ⟶ C` with a homotopy from
-`i ≫ G` to `F`. Here `i` is a monomorphism and we look for a strict one, with `i ≫ G = F`. It exists
+Let `B` and `C` be quasicategories. A right Kan extension of `F : A ⟶ C` along `i : A ⟶ B` is a map
+`G : B ⟶ C` with a homotopy from `i ≫ G` to `F` that exhibits the values of `G` as limits over the
+comma diagrams. Here `i` is a monomorphism and we look for a strict one, with `i ≫ G = F`. It exists
 if the comma diagrams have limits and if moreover, for each vertex `a` of `A`, cones over the comma
 diagram at `i a` restrict to the identity vertex by a trivial fibration. Indeed the homotopy is then
 a natural equivalence, so it lifts along the restriction `Fun(B, C) ⟶ Fun(A, C)`, which is a
@@ -27,7 +28,8 @@ categorical fibration, and the pointwise cones of the resulting extension are st
 ## Main results
 
 * `SSet.IsRightKanExtension.isEquivalence_map_evalAt`: the homotopy of a right Kan extension is an
-  equivalence at `a`.
+  equivalence at `a`, if cones over the comma diagram at `i a` restrict to the identity vertex by a
+  trivial fibration.
 * `SSet.IsRightKanExtension.isLimit_pointwiseCone`: strictifying a right Kan extension along an
   equivalence.
 * `SSet.exists_forall_isLimit_pointwiseCone`: the existence of strict right Kan extensions.
@@ -52,9 +54,9 @@ namespace IsRightKanExtension
 
 variable {i : A ⟶ B} {F : A ⟶ C} {G : B ⟶ C} [Quasicategory C]
 
-/-- Let `α : i ≫ G ⟶ F` exhibit `G` as a right Kan extension of `F`. If restricting cones over the
-comma diagram at `i a` to the identity vertex is a trivial fibration, then the component of `α` at
-`a` is an equivalence. -/
+/-- Let `α : i ≫ G ⟶ F` exhibit `G` as a right Kan extension of a map `F` to a quasicategory. If
+restricting cones over the comma diagram at `i a` to the identity vertex is a trivial fibration,
+then the component of `α` at `a` is an equivalence. -/
 theorem isEquivalence_map_evalAt {α : Homotopy (i ≫ G) F} (hα : IsRightKanExtension i α)
     (a : A _⦋0⦌)
     (ha : (monomorphisms SSet.{u}).rlp (comma.restrictIdVertex i a F)) :
@@ -63,12 +65,8 @@ theorem isEquivalence_map_evalAt {α : Homotopy (i ≫ G) F} (hα : IsRightKanEx
   let v := comma.idVertex i a
   -- The path of the cylinder over the identity vertex.
   let e : (comma i (i.app _ a) ⊗ Δ[1]).Edge (ι₀.app _ v) (ι₁.app _ v) :=
-    Edge.mk (yonedaEquiv (lift (const v) (𝟙 _)))
-      (by rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift, comp_const, Category.comp_id,
-        stdSimplex.δ_one_eq_const, lift_const_zero_eq_comp_ι₀, const_comp, yonedaEquiv_const])
-      (by rw [← stdSimplex.yonedaEquiv_δ_comp, comp_lift, comp_const, Category.comp_id,
-        stdSimplex.δ_zero_eq_const, lift_const_one_eq_comp_ι₁, const_comp, yonedaEquiv_const])
-  have he : e.edge = yonedaEquiv (lift (const v) (𝟙 _)) := rfl
+    Edge.mk (verticalEdge v) (δ_one_verticalEdge v) (δ_zero_verticalEdge v)
+  have he : e.edge = yonedaEquiv (lift (const v) (𝟙 _)) := (yonedaEquiv_lift_const_id v).symm
   refine (Edge.isEquivalence_iff_of_edge_eq ?_).1
     (slice.isEquivalence_map_of_isEquivalence_edge c e ?_ ?_)
   · rw [Edge.map_edge, ihomEdgeEquiv_symm_map_evalAt_edge, he, ← yonedaEquiv_comp,
@@ -82,9 +80,9 @@ theorem isEquivalence_map_evalAt {α : Homotopy (i ≫ G) F} (hα : IsRightKanEx
     refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 hc'
     rw [slice.edge_map_app, NatTrans.id_app, ConcreteCategory.id_apply]
 
-/-- Let `α : i ≫ G ⟶ F` exhibit `G` as a right Kan extension of `F`, and let `β : G ⟶ G'` be a
-homotopy which restricts to `α` along `i`. Where the component of `β` is an equivalence, the
-pointwise cone of `G'` is a limit cone. -/
+/-- Let `α : i ≫ G ⟶ F` exhibit `G` as a right Kan extension of a map `F` to a quasicategory, and
+let `β : G ⟶ G'` be a homotopy which restricts to `α` along `i`. Where the component of `β` is an
+equivalence, the pointwise cone of `G'` is a limit cone. -/
 theorem isLimit_pointwiseCone {α : Homotopy (i ≫ G) F} (hα : IsRightKanExtension i α)
     {G' : B ⟶ C} (h : i ≫ G' = F) (β : Homotopy G G') (hβ : i ▷ Δ[1] ≫ β.h = α.h) (b : B _⦋0⦌)
     (hb : (((ihomEdgeEquiv _ _).symm β).map (evalAt b C)).IsEquivalence) :

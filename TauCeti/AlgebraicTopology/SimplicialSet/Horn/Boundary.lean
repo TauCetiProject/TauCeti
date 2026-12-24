@@ -19,6 +19,7 @@ meets this missing face in the boundary of the face, and together with it covers
 
 ## Main results
 
+* `SSet.horn_le_boundary`: a horn is contained in the boundary.
 * `SSet.preimage_horn_δ`: the preimage of a horn in its missing face is the boundary of the face.
 * `SSet.range_δ_sup_horn`: the union of a horn and its missing face is the boundary.
 -/
@@ -30,6 +31,11 @@ universe u
 open CategoryTheory Simplicial
 
 namespace SSet
+
+/-- The horn `Λ[n, i]` is contained in the boundary of `Δ[n]`. -/
+lemma horn_le_boundary {n : ℕ} (i : Fin (n + 1)) : (Λ[n, i] : Δ[n].Subcomplex) ≤ ∂Δ[n] := by
+  rw [horn_eq_iSup]
+  exact iSup_le fun j ↦ face_singleton_compl_le_boundary j.val
 
 /-- The preimage of the horn `Λ[n + 1, i]` in its missing face is the boundary of that face. -/
 lemma preimage_horn_δ {n : ℕ} (i : Fin (n + 2)) :
@@ -46,11 +52,8 @@ lemma preimage_horn_δ {n : ℕ} (i : Fin (n + 2)) :
 `Λ[n + 1, i]`. -/
 lemma range_δ_sup_horn {n : ℕ} (i : Fin (n + 2)) :
     Subcomplex.range (stdSimplex.{u}.δ i) ⊔ Λ[n + 1, i] = ∂Δ[n + 1] := by
-  have h : Λ[n + 1, i] ≤ ∂Δ[n + 1] := by
-    rw [horn_eq_iSup]
-    exact iSup_le fun j ↦ face_singleton_compl_le_boundary j.val
   rw [stdSimplex.range_δ]
-  refine le_antisymm (sup_le (face_singleton_compl_le_boundary i) h) ?_
+  refine le_antisymm (sup_le (face_singleton_compl_le_boundary i) (horn_le_boundary i)) ?_
   rw [boundary_eq_iSup]
   refine iSup_le fun j ↦ ?_
   obtain rfl | hj := eq_or_ne j i

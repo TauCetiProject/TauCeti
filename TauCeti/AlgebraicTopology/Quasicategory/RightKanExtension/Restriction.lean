@@ -201,8 +201,9 @@ end defs
 
 namespace rightKanExtensions
 
-/-- For an arbitrary subcomplex `S` of a quasicategory, the restriction of right Kan extensions to
-`S` lifts against the boundary inclusions of positive dimension. -/
+/-- For an arbitrary subcomplex `S` of a quasicategory, the restriction to `S` of right Kan
+extensions with values in a quasicategory lifts against the boundary inclusions of positive
+dimension. -/
 theorem hasLiftingProperty_boundary_restriction [Quasicategory B] [Quasicategory D]
     (S : B.Subcomplex) (n : ℕ) :
     HasLiftingProperty ∂Δ[n + 1].ι (restriction D S.ι) := by
@@ -244,14 +245,16 @@ private lemma hasLiftingProperty_toCoslice (b : B _⦋0⦌) (n : ℕ) :
 
 variable {P}
 
-/-- At a vertex of a full subcategory, the pointwise cone of every map is a limit cone. -/
+/-- At a vertex of a full subcategory of a quasicategory, the pointwise cone of every map to a
+quasicategory is a limit cone. -/
 theorem isLimit_pointwiseCone_fullEnhancedSubcategory_ι (G : B ⟶ D) {b : B _⦋0⦌} (hb : P b) :
     slice.IsLimit _ (comma.pointwiseCone (B.fullEnhancedSubcategory P).ι b G rfl) :=
   comma.isLimit_pointwiseCone_app (B.fullEnhancedSubcategory P).ι
     ⟨b, (mem_fullEnhancedSubcategory_obj_zero_iff _ _).2 hb⟩
       (fun n ↦ hasLiftingProperty_toCoslice P _ n) G
 
-/-- For a full subcategory, the pointwise condition only concerns the vertices outside it. -/
+/-- For a full subcategory of a quasicategory and maps to a quasicategory, the pointwise condition
+only concerns the vertices outside the full subcategory. -/
 lemma mem_rightKanExtensions_fullEnhancedSubcategory_iff {G : B ⟶ D} :
     (ihomObj₀Equiv B D).symm G ∈
         (rightKanExtensions D (B.fullEnhancedSubcategory P).ι).obj _ ↔
@@ -301,8 +304,9 @@ theorem rlp_restriction :
         ((restriction_app_coe _ _ _).trans (pre_app_app_ihomObj₀Equiv_symm _ G)))
   · exact hasLiftingProperty_boundary_restriction _ n
 
-/-- The right Kan extensions whose restriction to the full subcategory is equal to a given map form
-a contractible Kan complex: a right Kan extension is unique up to a contractible choice. -/
+/-- For quasicategories `B` and `D`, the right Kan extensions `B ⟶ D` whose restriction to the full
+subcategory is equal to a given map form a contractible Kan complex: a right Kan extension is unique
+up to a contractible choice. -/
 theorem kanComplex_and_isWeaklyContractible_fiber
     (F : (rightKanExtendable D (B.fullEnhancedSubcategory P).ι : SSet) _⦋0⦌) :
     KanComplex (fiber (restriction D (B.fullEnhancedSubcategory P).ι) F : SSet) ∧
@@ -317,20 +321,21 @@ section isIso
 
 variable (D) (i : A ⟶ B) [IsIso i]
 
-/-- Along an isomorphism, every pointwise cone is a limit cone. -/
+/-- Along an isomorphism of quasicategories, every pointwise cone in a quasicategory is a limit
+cone. -/
 private lemma isLimit_pointwiseCone_of_isIso (G : B ⟶ D) (b : B _⦋0⦌) :
     slice.IsLimit _ (comma.pointwiseCone i b G rfl) := by
   obtain ⟨a, rfl⟩ : ∃ a, i.app _ a = b := ⟨(inv i).app _ b, by simp⟩
   have : IsIso (comma.toCoslice i (i.app _ a)) := (comma.isPullback i _).isIso_snd_of_isIso
   exact comma.isLimit_pointwiseCone_app i a (fun _ ↦ inferInstance) G
 
-/-- Every map is a right Kan extension along an isomorphism. -/
+/-- Every map between quasicategories is a right Kan extension along an isomorphism. -/
 @[simp]
 lemma rightKanExtensions_eq_top_of_isIso : rightKanExtensions D i = ⊤ :=
   top_le_iff.1 ((le_fullEnhancedSubcategory_iff _ _).2 fun _ _ b ↦
     isLimit_pointwiseCone_of_isIso D i _ b)
 
-/-- Every map has a right Kan extension along an isomorphism. -/
+/-- Every map between quasicategories has a right Kan extension along an isomorphism. -/
 @[simp]
 lemma rightKanExtendable_eq_top_of_isIso : rightKanExtendable D i = ⊤ := by
   refine top_le_iff.1 ((le_fullEnhancedSubcategory_iff _ _).2 fun F _ b ↦ ?_)
@@ -338,8 +343,8 @@ lemma rightKanExtendable_eq_top_of_isIso : rightKanExtendable D i = ⊤ := by
   rw [← hG]
   exact ⟨_, isLimit_pointwiseCone_of_isIso D i G b⟩
 
-/-- Restriction along an isomorphism `i`, for instance the inclusion of the full subcategory on all
-vertices, is an isomorphism. -/
+/-- For maps between quasicategories, restriction along an isomorphism `i`, for instance the
+inclusion of the full subcategory on all vertices, is an isomorphism. -/
 instance rightKanExtensions.isIso_restriction : IsIso (restriction D i) := by
   have : IsIso (rightKanExtensions D i).ι := by
     rw [rightKanExtensions_eq_top_of_isIso]; infer_instance

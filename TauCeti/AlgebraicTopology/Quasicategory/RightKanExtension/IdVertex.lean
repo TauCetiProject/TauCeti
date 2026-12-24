@@ -14,20 +14,22 @@ import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Join
 /-!
 # Identity vertices of comma simplicial sets
 
-Let `i : A ⟶ B` be a map of simplicial sets and `a` a vertex of `A`. The comma simplicial set
-`A ×_B B_{i a/}` has a vertex given by `a` and the identity of `i a` (`SSet.comma.idVertex`). If
-the projection to the coslice lifts against boundary inclusions of positive dimension, for instance
-if `i` is the inclusion of a full subcategory, then this vertex is initial. In this case the
-pointwise cone at `i a` of every map out of `B` is a limit cone, and restricting cones over the
-comma diagram to the identity vertex (`SSet.comma.restrictIdVertex`) is a trivial fibration.
+Let `i : A ⟶ B` be a map from a simplicial set to a quasicategory and `a` a vertex of `A`. The comma
+simplicial set `A ×_B B_{i a/}` has a vertex given by `a` and the identity of `i a`
+(`SSet.comma.idVertex`). If the projection to the coslice lifts against boundary inclusions of
+positive dimension, for instance if `i` is the inclusion of a full subcategory, then this vertex is
+initial. In this case the pointwise cone at `i a` of every map from `B` to a quasicategory is a
+limit cone, and restricting cones in a quasicategory over the comma diagram to the identity vertex
+(`SSet.comma.restrictIdVertex`) is a trivial fibration.
 
 ## Main results
 
 * `SSet.comma.isInitialVertex_idVertex`, `SSet.comma.rlp_restrictIdVertex`,
   `SSet.comma.isLimit_pointwiseCone_app`: the identity vertex is initial, with the two consequences
   above.
-* `SSet.comma.rlp_map_toCoslice`: if the pointwise cone of `G` at `b` is a limit cone, then
-  restricting cones from the coslice under `b` to the comma simplicial set is a trivial fibration.
+* `SSet.comma.rlp_map_toCoslice`: for a monomorphism `i` and a map `G` from `B` to a quasicategory,
+  if the pointwise cone of `G` at `b` is a limit cone, then restricting cones from the coslice under
+  `b` to the comma simplicial set is a trivial fibration.
 
 ## References
 
@@ -55,8 +57,9 @@ lemma isEquivalence_edge_pointwiseCone_idVertex {F : A ⟶ C} (G : B ⟶ C) (h :
   rw [slice.edge_edge, objEquiv_pointwiseCone_coe, map_const_idVertex_coneMap_assoc, const_comp,
     comp_const, Edge.id_edge, σ_zero_eq_yonedaEquiv_const]
 
-/-- If the comparison from `A ×_B B_{i a/}` to the coslice lifts against boundary inclusions of
-positive dimension, then the identity vertex is initial. -/
+/-- Let `i : A ⟶ B` be a map to a quasicategory. If the comparison from `A ×_B B_{i a/}` to the
+coslice lifts against boundary inclusions of positive dimension, then the identity vertex is
+initial. -/
 lemma isInitialVertex_idVertex [Quasicategory B]
     (h : ∀ n : ℕ, HasLiftingProperty ∂Δ[n + 1].ι (toCoslice i (i.app _ a))) :
     (comma i (i.app _ a)).IsInitialVertex (idVertex i a) := by
@@ -67,17 +70,19 @@ lemma isInitialVertex_idVertex [Quasicategory B]
   have sq : CommSq σ ∂Δ[n + 1].ι (toCoslice i _) τ := ⟨hτ⟩
   exact ⟨sq.lift, sq.fac_left.symm⟩
 
-/-- If the comparison from `A ×_B B_{i a/}` to the coslice lifts against boundary inclusions of
-positive dimension, then restricting cones over the comma diagram at `i a` to the identity vertex is
-a trivial fibration. -/
+/-- Let `i : A ⟶ B` and `F : A ⟶ C` be maps to quasicategories. If the comparison from
+`A ×_B B_{i a/}` to the coslice lifts against boundary inclusions of positive dimension, then
+restricting cones over the comma diagram of `F` at `i a` to the identity vertex is a trivial
+fibration. -/
 lemma rlp_restrictIdVertex [Quasicategory B] [Quasicategory C]
     (h : ∀ n : ℕ, HasLiftingProperty ∂Δ[n + 1].ι (toCoslice i (i.app _ a))) (F : A ⟶ C) :
     (monomorphisms SSet.{u}).rlp (restrictIdVertex i a F) :=
   (slice.map_mem_iff _ _ _).2 (slice.rlp_map_of_leftAnodyneExtensions _
     (isInitialVertex_idVertex i a h).leftAnodyneExtensions_const)
 
-/-- If the comparison from `A ×_B B_{i a/}` to the coslice lifts against boundary inclusions of
-positive dimension, then the pointwise cone at `i a` of every map `G : B ⟶ C` is a limit cone. -/
+/-- Let `i : A ⟶ B` be a map to a quasicategory. If the comparison from `A ×_B B_{i a/}` to the
+coslice lifts against boundary inclusions of positive dimension, then the pointwise cone at `i a` of
+every map `G : B ⟶ C` to a quasicategory is a limit cone. -/
 lemma isLimit_pointwiseCone_app [Quasicategory B] [Quasicategory C]
     (h : ∀ n : ℕ, HasLiftingProperty ∂Δ[n + 1].ι (toCoslice i (i.app _ a))) (G : B ⟶ C) :
     slice.IsLimit _ (pointwiseCone i (i.app _ a) G rfl) := by
@@ -88,8 +93,9 @@ lemma isLimit_pointwiseCone_app [Quasicategory B] [Quasicategory C]
 
 variable {i}
 
-/-- If the pointwise cone of `G : B ⟶ C` at `b` along `i` is a limit cone, then restricting cones
-from the coslice `B_{b/}` to `A ×_B B_{b/}` is a trivial fibration. -/
+/-- Let `i : A ⟶ B` be a monomorphism to a quasicategory and `G : B ⟶ C` a map to a quasicategory.
+If the pointwise cone of `G` at `b` along `i` is a limit cone, then restricting cones from the
+coslice `B_{b/}` to `A ×_B B_{b/}` is a trivial fibration. -/
 lemma rlp_map_toCoslice [Quasicategory B] [Quasicategory C] [Mono i] {b : B _⦋0⦌} {G : B ⟶ C}
     (hG : slice.IsLimit _ (pointwiseCone i b G rfl)) :
     (monomorphisms SSet.{u}).rlp (slice.map (toCoslice i b) (𝟙 C)
