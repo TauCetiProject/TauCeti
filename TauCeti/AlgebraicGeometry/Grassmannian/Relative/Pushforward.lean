@@ -70,9 +70,6 @@ the gluing uses that `f` is affine.
 * `AlgebraicGeometry.Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal`: over an affine
   open `U` of `X`, the universal quotient closed subscheme is the one of the construction over the
   affine base `Spec Γ(X, U)`, through the chart map.
-* `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_grassmannianUniversalIdeal`: over an
-  affine open `U` of `X`, the part of the universal quotient closed subscheme over `U` is its base
-  change along `G(k, Γ(f_* 𝒪_Y, U)) ⟶ G(k, f_* 𝒪_Y)`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_subschemeMap_schemeUniversalIdeal`: the identification
   of `comap_pullbackFst_grassmannianUniversalIdeal`, as a cartesian square of closed subschemes.
 * `AlgebraicGeometry.Scheme.Hom.eq_grassmannianUniversalIdeal_iff`: an ideal sheaf is the
@@ -342,22 +339,6 @@ theorem comap_pullbackFst_grassmannianUniversalIdeal (U : X.affineOpens) :
       (schemeUniversalIdeal Γ(X, U.val) Γ(pullback f U.property.fromSpec, ⊤) k).comap
         (grassmannianPullbackChartHom f k U))
     (fun h ↦ comap_pullbackMap_comap_grassmannianPullbackChartHom f k (leOfHom h)) U
-
-/-- Over an affine open `U` of `X`, the part of the universal quotient closed subscheme over `U`
-is its base change along the part `G(k, Γ(f_* 𝒪_Y, U)) ⟶ G(k, f_* 𝒪_Y)` of the relative
-Grassmannian over `U`. -/
-theorem isPullback_subschemeMap_grassmannianUniversalIdeal (U : X.affineOpens) :
-    IsPullback
-      (subschemeMap ((grassmannianUniversalIdeal f k).comap
-          (pullback.fst (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
-            (grassmannianι f.pushforwardStructureAlgebra.X k U)))
-        (grassmannianUniversalIdeal f k) (pullback.fst _ _) (le_map_comap _ _))
-      (((grassmannianUniversalIdeal f k).comap
-          (pullback.fst (pullback.fst (grassmannianToBase f.pushforwardStructureAlgebra.X k) f)
-            (grassmannianι f.pushforwardStructureAlgebra.X k U))).subschemeι ≫ pullback.snd _ _)
-      ((grassmannianUniversalIdeal f k).subschemeι ≫ pullback.fst _ _)
-      (grassmannianι f.pushforwardStructureAlgebra.X k U) :=
-  (grassmannianUniversalIdeal f k).isPullback_subschemeMap_comap _ (IsPullback.of_hasPullback _ _)
 
 /-- Over an affine open `U` of `X`, the part of the universal quotient closed subscheme over `U`
 is the base change, along the isomorphism `G(k, Γ(f_* 𝒪_Y, U)) ≅ G(k, Γ(Y ×_X Spec Γ(X, U), ⊤))`

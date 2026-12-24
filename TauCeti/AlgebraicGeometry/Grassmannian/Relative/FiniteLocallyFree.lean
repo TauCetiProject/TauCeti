@@ -44,7 +44,7 @@ The proof is local on `L`. Over an affine open `U` of `X`, write `R = Γ(X, U)` 
 Pasting the resulting cartesian squares, the base change of `Z ⟶ L` to `L_U` is also the base
 change of the universal family `Module.Grassmannian.schemeHopfIdealLocusFamily R H k` along
 `CategoryTheory.Over.toSchemeHopfIdealLocus`, through the comparison morphism
-`CategoryTheory.Over.toSchemeHopfIdealLocusFamily`. Finiteness, flatness and finite
+`CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen`. Finiteness, flatness and finite
 presentation are stable under base change and local on the target, and so is the rank, so all four
 statements follow from the affine ones.
 
@@ -63,15 +63,15 @@ base change on `X`, are not treated here.
   from the part `L_U` of the Hopf-ideal locus over `U` to the Hopf-ideal locus of `G(k, H)`.
 * `CategoryTheory.Over.toComapGrassmannianUniversalIdeal G k U`: the inclusion of the family over
   `L_U` into the part of the universal quotient closed subscheme over `U`.
-* `CategoryTheory.Over.toSchemeHopfIdealLocusFamily G k U`: the comparison morphism from the family
-  over `L_U` to the universal family over the Hopf-ideal locus of `G(k, H)`.
+* `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen G k U`: the comparison morphism
+  from the family over `L_U` to the universal family over the Hopf-ideal locus of `G(k, H)`.
 
 ## Main results
 
 * `CategoryTheory.Over.isPullback_grassmannianHopfIdealLocusFamily`: the family is the base change
   of the universal quotient closed subscheme to the Hopf-ideal locus.
-* `CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamily`: over `L_U`, the family is the
-  base change of the universal family over the Hopf-ideal locus of `G(k, H)`.
+* `CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`: over `L_U`, the
+  family is the base change of the universal family over the Hopf-ideal locus of `G(k, H)`.
 * `CategoryTheory.Over.isFinite_grassmannianHopfIdealLocusFamilyHom`,
   `CategoryTheory.Over.flat_grassmannianHopfIdealLocusFamilyHom` and
   `CategoryTheory.Over.locallyOfFinitePresentation_grassmannianHopfIdealLocusFamilyHom`: the family
@@ -179,7 +179,8 @@ noncomputable def toComapGrassmannianUniversalIdeal :
         (pullback.fst (pullback.fst
             (Scheme.Modules.grassmannianToBase G.hom.pushforwardStructureAlgebra.X k) G.hom)
           (Scheme.Modules.grassmannianι G.hom.pushforwardStructureAlgebra.X k U))).subscheme :=
-  (G.hom.isPullback_subschemeMap_grassmannianUniversalIdeal k U).lift
+  ((G.hom.grassmannianUniversalIdeal k).isPullback_subschemeMap_comap _
+      (IsPullback.of_hasPullback _ _)).lift
     (pullback.fst _ _ ≫ G.grassmannianHopfIdealLocusFamilyι k)
     (pullback.snd _ _ ≫ pullback.snd _ _) <| by
       rw [Category.assoc, (G.isPullback_grassmannianHopfIdealLocusFamily k).w,
@@ -205,8 +206,9 @@ theorem toComapGrassmannianUniversalIdeal_subschemeι_snd :
 /-- The comparison morphism from the universal family over the part `L_U` of the Hopf-ideal locus
 over an affine open `U` of `X` to the universal family over the Hopf-ideal locus of the
 Grassmannian of the coordinate Hopf algebra `Γ(G ×_X Spec Γ(X, U), ⊤)`. It exhibits the former as
-a base change of the latter (`CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamily`). -/
-noncomputable def toSchemeHopfIdealLocusFamily :
+a base change of the latter
+(`CategoryTheory.Over.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen`). -/
+noncomputable def toSchemeHopfIdealLocusFamilyOfAffineOpen :
     Limits.pullback (G.grassmannianHopfIdealLocusFamilyHom k)
         (pullback.fst (G.grassmannianHopfIdealLocus k).subschemeι
           (Scheme.Modules.grassmannianι G.hom.pushforwardStructureAlgebra.X k U)) ⟶
@@ -225,13 +227,13 @@ noncomputable def toSchemeHopfIdealLocusFamily :
         Scheme.Hom.grassmannianPullbackChartHom_fst, toSchemeHopfIdealLocus_subschemeι]
       exact G.toComapGrassmannianUniversalIdeal_subschemeι_snd_assoc k U (G.chartIso k U).hom
 
-/-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamily` is compatible with the inclusions
-`CategoryTheory.Over.toComapGrassmannianUniversalIdeal` and
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen` is compatible with the
+inclusions `CategoryTheory.Over.toComapGrassmannianUniversalIdeal` and
 `Module.Grassmannian.schemeHopfIdealLocusFamilyι` into the universal quotient closed subschemes,
 through the chart map `AlgebraicGeometry.Scheme.Hom.grassmannianPullbackChartHom`. -/
 @[reassoc (attr := simp)]
-theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyι :
-    G.toSchemeHopfIdealLocusFamily k U ≫ schemeHopfIdealLocusFamilyι _ _ k =
+theorem toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyι :
+    G.toSchemeHopfIdealLocusFamilyOfAffineOpen k U ≫ schemeHopfIdealLocusFamilyι _ _ k =
       G.toComapGrassmannianUniversalIdeal k U ≫
         subschemeMap
           ((G.hom.grassmannianUniversalIdeal k).comap
@@ -243,11 +245,11 @@ theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyι :
           (Scheme.Hom.comap_pullbackFst_grassmannianUniversalIdeal G.hom k U ▸ le_map_comap _ _) :=
   IsPullback.lift_fst _ _ _ _
 
-/-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamily` lies over
+/-- `CategoryTheory.Over.toSchemeHopfIdealLocusFamilyOfAffineOpen` lies over
 `CategoryTheory.Over.toSchemeHopfIdealLocus`. -/
 @[reassoc (attr := simp)]
-theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyHom :
-    G.toSchemeHopfIdealLocusFamily k U ≫ schemeHopfIdealLocusFamilyHom _ _ k =
+theorem toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyHom :
+    G.toSchemeHopfIdealLocusFamilyOfAffineOpen k U ≫ schemeHopfIdealLocusFamilyHom _ _ k =
       pullback.snd _ _ ≫ G.toSchemeHopfIdealLocus k U :=
   IsPullback.lift_snd _ _ _ _
 
@@ -255,19 +257,22 @@ theorem toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyHom :
 part `L_U` of the Hopf-ideal locus over an affine open `U` of `X`, the universal family is the base
 change of the universal family over the Hopf-ideal locus of the Grassmannian of the coordinate Hopf
 algebra `Γ(G ×_X Spec Γ(X, U), ⊤)` along `CategoryTheory.Over.toSchemeHopfIdealLocus`. -/
-theorem isPullback_toSchemeHopfIdealLocusFamily :
-    IsPullback (G.toSchemeHopfIdealLocusFamily k U) (pullback.snd _ _)
+theorem isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen :
+    IsPullback (G.toSchemeHopfIdealLocusFamilyOfAffineOpen k U) (pullback.snd _ _)
       (schemeHopfIdealLocusFamilyHom _ _ k) (G.toSchemeHopfIdealLocus k U) := by
   have hc : IsPullback (G.toComapGrassmannianUniversalIdeal k U) (pullback.snd _ _)
       (subschemeι _ ≫ pullback.snd _ _) (pullback.snd _ _) := by
     refine IsPullback.of_right ?_ (G.toComapGrassmannianUniversalIdeal_subschemeι_snd k U)
-      (G.hom.isPullback_subschemeMap_grassmannianUniversalIdeal k U)
+      ((G.hom.grassmannianUniversalIdeal k).isPullback_subschemeMap_comap _
+        (IsPullback.of_hasPullback _ _))
     rw [toComapGrassmannianUniversalIdeal_subschemeMap, ← pullback.condition]
     exact (IsPullback.of_hasPullback _ _).paste_horiz
       (G.isPullback_grassmannianHopfIdealLocusFamily k)
-  refine IsPullback.of_right ?_ (G.toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyHom k U)
+  refine IsPullback.of_right ?_
+    (G.toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyHom k U)
     (isPullback_schemeHopfIdealLocusFamily _ _ k)
-  rw [toSchemeHopfIdealLocusFamily_schemeHopfIdealLocusFamilyι, toSchemeHopfIdealLocus_subschemeι]
+  rw [toSchemeHopfIdealLocusFamilyOfAffineOpen_schemeHopfIdealLocusFamilyι,
+    toSchemeHopfIdealLocus_subschemeι]
   exact hc.paste_horiz (G.hom.isPullback_subschemeMap_schemeUniversalIdeal k U)
 
 end AffineOpen
@@ -289,7 +294,8 @@ private theorem grassmannianHopfIdealLocusFamilyHom_of_forall {P : MorphismPrope
     P (G.grassmannianHopfIdealLocusFamilyHom k) :=
   (G.hopfIdealLocusOpenCover k).of_forall_isPullback P fun (U : X.affineOpens) ↦
     ⟨_, _, _, IsPullback.of_hasPullback _ _,
-      MorphismProperty.of_isPullback (G.isPullback_toSchemeHopfIdealLocusFamily k U) (hP U)⟩
+      MorphismProperty.of_isPullback
+        (G.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen k U) (hP U)⟩
 
 /-- The universal family over the Hopf-ideal locus is finite over the Hopf-ideal locus. -/
 instance isFinite_grassmannianHopfIdealLocusFamilyHom :
@@ -324,7 +330,8 @@ theorem finrank_grassmannianHopfIdealLocusFamilyHom
     (G.hopfIdealLocusOpenCover k).covers y
   rw [← hz]
   exact (Scheme.Hom.finrank_of_isPullback _ _ _ _ (IsPullback.of_hasPullback _ _) z).symm.trans
-    ((Scheme.Hom.finrank_of_isPullback _ _ _ _ (G.isPullback_toSchemeHopfIdealLocusFamily k U)
-      z).trans (finrank_schemeHopfIdealLocusFamilyHom _))
+    ((Scheme.Hom.finrank_of_isPullback _ _ _ _
+      (G.isPullback_toSchemeHopfIdealLocusFamilyOfAffineOpen k U) z).trans
+        (finrank_schemeHopfIdealLocusFamilyHom _))
 
 end CategoryTheory.Over
