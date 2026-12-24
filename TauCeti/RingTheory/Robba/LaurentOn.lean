@@ -15,8 +15,8 @@ coefficients in `R` that converge on the circle `|t| = ρ` for every positive `�
 convolution product. For `I = (r, s)` with `0 ≤ r < s ≤ ∞` it is the ring of analytic functions on
 the open annulus `r < |t| < s`. The radii `r` and `s` are arbitrary: they need not be absolute
 values of elements of `R`, so these annuli cannot in general be rescaled to have outer radius `1`.
-The annuli `max r 0 < |t| < 1` whose union defines the Robba ring are the case
-`TauCeti.annularCoeff_eq_laurentOnCoeff`.
+The rings of the annuli `max r 0 < |t| < 1` for `r < 1`, whose union is the Robba ring, are the case
+`I = (r, 1)` (`TauCeti.annularCoeff_eq_laurentOnCoeff`).
 
 The ring structure requires `R` to be a complete ultrametric normed ring, and `I` to contain some
 positive radius; the latter is recorded by a `Fact`. When `R` is commutative, `LaurentOn R I` is a
@@ -37,6 +37,9 @@ every series is its residue times `t⁻¹` plus a derivative.
 
 ## Main results
 
+* `TauCeti.LaurentOn.restrict_map`, `TauCeti.LaurentOn.restrict_rescale`,
+  `TauCeti.LaurentOn.rescale_restrict`, `TauCeti.LaurentOn.map_rescale`: restriction, extension of
+  coefficients and `t ↦ c t` commute with each other.
 * `TauCeti.LaurentOn.restrict_derivative`, `TauCeti.LaurentOn.map_derivative`,
   `TauCeti.LaurentOn.derivative_rescale`: compatibility of `d / dt` with these operations.
 * `TauCeti.LaurentOn.derivative_ne_monomial_neg_one`: `c dt / t` is not exact for `c ≠ 0`.
@@ -117,6 +120,10 @@ theorem laurentDerivative_mem_laurentOnCoeff [IsUltrametricDist R]
     (ha : a ∈ laurentOnCoeff R I) : laurentDerivative R a ∈ laurentOnCoeff R I :=
   fun ρ hρ h₀ ↦ (ha ρ hρ h₀).laurentDerivative h₀
 
+/-- Coefficient families in a ring without additive torsion have no additive torsion. -/
+instance [IsAddTorsionFree R] : IsAddTorsionFree (laurentOnCoeff R I) :=
+  inferInstanceAs (IsAddTorsionFree (laurentOnCoeff R I).toAddSubgroup)
+
 end Coeff
 
 /-- **The ring of Laurent series converging on a set of radii**: the series `∑_{n ∈ ℤ} aₙ tⁿ` with
@@ -188,6 +195,22 @@ theorem map_injective : Function.Injective (map (I := I) σ hσ) := fun _ _ h �
   IsConvolutionRing.ext fun n ↦ hσ.injective <| by
     simpa using congrArg (fun f : LaurentOn S I ↦ (f : ℤ → S) n) h
 
+/-- Extension of coefficients along `σ` is `σ`-semilinear. -/
+@[simp]
+protected theorem map_smul (c : R) (f : LaurentOn R I) :
+    map σ hσ (c • f) = σ c • map σ hσ f :=
+  IsConvolutionRing.ext fun _ ↦ by simp
+
+@[simp]
+theorem map_id : map (RingHom.id R) isometry_id = RingHom.id (LaurentOn R I) :=
+  (rfl)
+
+@[simp]
+theorem map_map {T : Type*} [NormedRing T] [IsUltrametricDist T] [CompleteSpace T] {τ : S →+* T}
+    (hτ : Isometry τ) (f : LaurentOn R I) :
+    map τ hτ (map σ hσ f) = map (τ.comp σ) (hτ.comp hσ) f :=
+  (rfl)
+
 /-- The residue commutes with extension of coefficients. -/
 @[simp]
 theorem residue_map (f : LaurentOn R I) :
@@ -231,6 +254,12 @@ theorem restrict_refl : restrict (R := R) (Set.Subset.refl I) = AlgHom.id R (Lau
 theorem restrict_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h : J ⊆ I) (h' : I' ⊆ J)
     (f : LaurentOn R I) : restrict h' (restrict h f) = restrict (h'.trans h) f :=
   (rfl)
+
+/-- Extension of coefficients along `σ` acts on the constants as `σ`. -/
+@[simp]
+theorem map_algebraMap {σ : R →+* S} (hσ : Isometry σ) (c : R) :
+    map σ hσ (algebraMap R (LaurentOn R I) c) = algebraMap S (LaurentOn S I) (σ c) := by
+  simp only [← IsConvolutionRing.monomial_zero_left, map_monomial]
 
 /-- Extension of coefficients commutes with restriction. -/
 theorem restrict_map {σ : R →+* S} (hσ : Isometry σ) (h : J ⊆ I) (f : LaurentOn R I) :
@@ -312,6 +341,42 @@ theorem rescale_monomial (n : ℤ) (a : K) :
     rescale c h (monomial n a) = monomial n ((c : K) ^ n * a) :=
   IsConvolutionRing.ext fun m ↦ by
     by_cases hm : m = n <;> simp [hm]
+
+/-- The substitution `t ↦ t` is restriction. -/
+@[simp]
+theorem rescale_one (h : ∀ ρ ∈ J, ‖((1 : Kˣ) : K)‖ * ρ ∈ I) :
+    rescale 1 h = restrict (R := K) (by simpa [Set.subset_def] using h : J ⊆ I) :=
+  AlgHom.ext fun _ ↦ IsConvolutionRing.ext fun _ ↦ by simp
+
+/-- Substituting `t ↦ c t` and then `t ↦ d t` is the substitution `t ↦ c d t`. -/
+@[simp]
+theorem rescale_rescale {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (d : Kˣ)
+    (h' : ∀ ρ ∈ I', ‖(d : K)‖ * ρ ∈ J) (f : LaurentOn K I) :
+    rescale d h' (rescale c h f) =
+      rescale (c * d) (fun ρ hρ ↦ by simpa [mul_assoc] using h _ (h' ρ hρ)) f :=
+  IsConvolutionRing.ext fun n ↦ by simp [mul_zpow, mul_left_comm, mul_assoc]
+
+/-- The substitution `t ↦ c t` commutes with restriction after it. -/
+@[simp]
+theorem restrict_rescale {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I' ⊆ J)
+    (f : LaurentOn K I) :
+    restrict h' (rescale c h f) = rescale c (fun ρ hρ ↦ h ρ (h' hρ)) f :=
+  (rfl)
+
+/-- The substitution `t ↦ c t` commutes with restriction before it. -/
+@[simp]
+theorem rescale_restrict {I' : Set ℝ} [Fact (I' ∩ Set.Ioi 0).Nonempty] (h' : I ⊆ I')
+    (f : LaurentOn K I') :
+    rescale c h (restrict h' f) = rescale c (fun ρ hρ ↦ h' (h ρ hρ)) f :=
+  (rfl)
+
+/-- Extension of coefficients carries the substitution `t ↦ c t` to `t ↦ σ(c) t`. -/
+theorem map_rescale {L : Type*} [NormedField L] [IsUltrametricDist L] [CompleteSpace L]
+    {σ : K →+* L} (hσ : Isometry σ) (f : LaurentOn K I) :
+    map σ hσ (rescale c h f) =
+      rescale (Units.map (σ : K →* L) c)
+        (fun ρ hρ ↦ by simpa [hσ.norm_map_of_map_zero (map_zero σ)] using h ρ hρ) (map σ hσ f) :=
+  IsConvolutionRing.ext fun n ↦ by simp
 
 /-- **The chain rule for `t ↦ c t`.** -/
 theorem derivative_rescale (f : LaurentOn K I) :

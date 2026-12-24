@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Derivation.PolynomialExtension
+public import TauCeti.RingTheory.Derivation.MapCoeffs
 public import TauCeti.RingTheory.Robba.LaurentOn
 
 /-!
@@ -25,6 +25,10 @@ Laurent series converging on `I` form a ring, and it must also be open for primi
 Their uniqueness, and the description of the primitives of an analytic differential, hold on any
 such `I` and over any complete ultrametric normed commutative ring without additive torsion, for
 instance `ℤ_p`.
+
+The derivation is the extension `Derivation.implicitDeriv` of `d / dt` to polynomials, and its
+kernel and the existence of primitives are instances of the general results on such extensions. The
+formal counterpart, over the Laurent series `R⸨X⸩`, is `TauCeti.logLaurentDerivation`.
 
 The derivation commutes with restriction to a smaller annulus and with isometric extension of the
 coefficients. For a change of coordinate `φ` on Laurent series, the logarithm is sent to a chosen
@@ -78,12 +82,12 @@ variable (R I) in
 coefficients the Laurent series converging on `I`: it extends `d / dt` on Laurent series, and
 sends the variable `L = X` to `t⁻¹`. -/
 noncomputable def derivativeAdjoinLog : Derivation R (LaurentOn R I)[X] (LaurentOn R I)[X] :=
-  (derivative R I).extendPolynomial (C (monomial (-1) 1))
+  (derivative R I).implicitDeriv (C (monomial (-1) 1))
 
 /-- `derivativeAdjoinLog` is the extension of `d / dt` to polynomials with `X ↦ t⁻¹`, so the general
-results on `Derivation.extendPolynomial` apply to it. -/
-theorem derivativeAdjoinLog_eq_extendPolynomial :
-    derivativeAdjoinLog R I = (derivative R I).extendPolynomial (C (monomial (-1) 1)) :=
+results on `Derivation.implicitDeriv` apply to it. -/
+theorem derivativeAdjoinLog_eq_implicitDeriv :
+    derivativeAdjoinLog R I = (derivative R I).implicitDeriv (C (monomial (-1) 1)) :=
   (rfl)
 
 /-- On Laurent series `derivativeAdjoinLog` is `d / dt`. -/
@@ -103,13 +107,14 @@ theorem coeff_derivativeAdjoinLog (F : (LaurentOn R I)[X]) (k : ℕ) :
     (derivativeAdjoinLog R I F).coeff k =
       derivative R I (F.coeff k) +
         ((k : LaurentOn R I) + 1) * F.coeff (k + 1) * monomial (-1) 1 := by
-  simp [derivativeAdjoinLog]
+  rw [derivativeAdjoinLog_eq_implicitDeriv, Derivation.coeff_implicitDeriv]
+  ring
 
 /-- `derivativeAdjoinLog` commutes with restriction to a smaller set of radii. -/
 theorem derivativeAdjoinLog_map_restrict (h : J ⊆ I) (F : (LaurentOn R I)[X]) :
     derivativeAdjoinLog R J (F.map (restrict (R := R) h : LaurentOn R I →+* LaurentOn R J)) =
       (derivativeAdjoinLog R I F).map (restrict (R := R) h : LaurentOn R I →+* LaurentOn R J) := by
-  simpa [derivativeAdjoinLog] using Derivation.extendPolynomial_map (D := derivative R I)
+  simpa [derivativeAdjoinLog] using Derivation.implicitDeriv_map (D := derivative R I)
     (v := C (monomial (-1) 1)) (E := derivative R J)
     (φ := (restrict (R := R) h : LaurentOn R I →+* LaurentOn R J))
     (fun f ↦ (restrict_derivative h f).symm) F
@@ -117,7 +122,7 @@ theorem derivativeAdjoinLog_map_restrict (h : J ⊆ I) (F : (LaurentOn R I)[X]) 
 /-- `derivativeAdjoinLog` commutes with isometric extension of coefficients. -/
 theorem derivativeAdjoinLog_map_map {σ : R →+* S} (hσ : Isometry σ) (F : (LaurentOn R I)[X]) :
     derivativeAdjoinLog S I (F.map (map σ hσ)) = (derivativeAdjoinLog R I F).map (map σ hσ) := by
-  simpa [derivativeAdjoinLog] using Derivation.extendPolynomial_map (D := derivative R I)
+  simpa [derivativeAdjoinLog] using Derivation.implicitDeriv_map (D := derivative R I)
     (v := C (monomial (-1) 1)) (E := derivative S I) (φ := map σ hσ)
     (fun f ↦ (map_derivative hσ f).symm) F
 
@@ -141,21 +146,34 @@ theorem derivativeAdjoinLog_eval₂ {φ : LaurentOn R I →+* LaurentOn S J}
 
 variable [IsAddTorsionFree R]
 
-/-- **The constants of the logarithmic ring**: over a complete ultrametric ring `R` without
-additive torsion, the polynomials in the logarithm with derivative zero are the constants of
-`R`. -/
-theorem derivativeAdjoinLog_eq_zero_iff {F : (LaurentOn R I)[X]} :
-    derivativeAdjoinLog R I F = 0 ↔ ∃ c : R, F = algebraMap R _ c :=
-  Derivation.extendPolynomial_C_eq_zero_iff
-    (fun f hf ↦ ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hf).symm⟩)
-    fun c hc f ↦ by simpa using derivative_ne_monomial_neg_one hc f
+/-- **The residue obstruction.** If `b' = 0` and `f' + b t⁻¹ = 0`, then `b = 0`: the series `b` is a
+constant `c`, and `-c dt / t` is exact only for `c = 0`. -/
+private theorem eq_zero_of_derivative_add_mul_monomial_neg_one (f b : LaurentOn R I)
+    (hb : derivative R I b = 0) (h : derivative R I f + b * monomial (-1) 1 = 0) : b = 0 := by
+  rw [(IsConvolutionRing.derivative_eq_zero_iff _).1 hb] at h ⊢
+  by_contra hc
+  exact derivative_ne_monomial_neg_one (neg_ne_zero.2 (ne_zero_of_map hc)) f
+    (by simpa using eq_neg_of_add_eq_zero_left h)
 
 /-- Two polynomials in the logarithm have the same derivative exactly when they differ by a
 constant of `R`. -/
 theorem derivativeAdjoinLog_eq_derivativeAdjoinLog_iff {F G : (LaurentOn R I)[X]} :
     derivativeAdjoinLog R I F = derivativeAdjoinLog R I G ↔ ∃ c : R, F = G + algebraMap R _ c := by
-  rw [← sub_eq_zero, ← map_sub, derivativeAdjoinLog_eq_zero_iff]
-  simp only [sub_eq_iff_eq_add']
+  rw [derivativeAdjoinLog_eq_implicitDeriv, Derivation.implicitDeriv_eq_implicitDeriv_iff
+    eq_zero_of_derivative_add_mul_monomial_neg_one]
+  constructor
+  · rintro ⟨b, hb, rfl⟩
+    exact ⟨(b : ℤ → R) 0, by
+      rw [Polynomial.algebraMap_apply, ← (IsConvolutionRing.derivative_eq_zero_iff _).1 hb]⟩
+  · rintro ⟨c, rfl⟩
+    exact ⟨algebraMap R _ c, by simp, by rw [Polynomial.algebraMap_apply]⟩
+
+/-- **The constants of the logarithmic ring**: over a complete ultrametric ring `R` without
+additive torsion, the polynomials in the logarithm with derivative zero are the constants of
+`R`. -/
+theorem derivativeAdjoinLog_eq_zero_iff {F : (LaurentOn R I)[X]} :
+    derivativeAdjoinLog R I F = 0 ↔ ∃ c : R, F = algebraMap R _ c := by
+  simpa using derivativeAdjoinLog_eq_derivativeAdjoinLog_iff (F := F) (G := 0)
 
 /-- **The primitives of an analytic differential.** The polynomials in the logarithm `L` with
 derivative the Laurent series `w` are the `f + Res(w dt) L`, for `f` a Laurent series with
@@ -165,27 +183,15 @@ theorem derivativeAdjoinLog_eq_C_iff {F : (LaurentOn R I)[X]} {w : LaurentOn R I
       ∃ f, derivative R I f = w - residue R I w • monomial (-1) 1 ∧
         F = C f + residue R I w • X := by
   constructor
-  · intro h
-    have hdeg : F.natDegree ≤ 1 :=
-      Derivation.natDegree_le_of_degree_extendPolynomial_C_lt
-        (fun f hf ↦ ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hf).symm⟩)
-        (fun c hc f ↦ by simpa using derivative_ne_monomial_neg_one hc f)
-        (h ▸ degree_C_le.trans_lt (by simp))
-    -- The coefficient of `L` has derivative zero, so it is a constant `a`.
-    have h₁ := congrArg (fun P ↦ P.coeff 1) h
-    simp only [coeff_derivativeAdjoinLog, coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le hdeg),
-      coeff_C_succ, mul_zero, zero_mul, add_zero] at h₁
-    obtain ⟨a, ha⟩ : ∃ a, algebraMap R _ a = F.coeff 1 :=
-      ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 h₁).symm⟩
-    have h₀ := congrArg (fun P ↦ P.coeff 0) h
-    simp only [coeff_derivativeAdjoinLog, coeff_C_zero, Nat.cast_zero, zero_add, one_mul, ← ha,
-      ← Algebra.smul_def] at h₀
-    -- Taking residues identifies `a`.
-    obtain rfl : a = residue R I w := by
-      simpa using congrArg (residue R I) h₀
-    refine ⟨F.coeff 0, eq_sub_of_add_eq h₀, ?_⟩
-    rw [eq_X_add_C_of_natDegree_le_one hdeg, ← ha, add_comm]
-    simp [Algebra.smul_def, Polynomial.algebraMap_apply]
+  · rw [derivativeAdjoinLog_eq_implicitDeriv, Derivation.implicitDeriv_eq_C_iff
+      eq_zero_of_derivative_add_mul_monomial_neg_one]
+    rintro ⟨f, b, hb, rfl, rfl⟩
+    -- The coefficient `b` of `L` is a constant `c`, which is the residue of `f' + b t⁻¹`.
+    obtain ⟨c, rfl⟩ : ∃ c, algebraMap R _ c = b :=
+      ⟨_, ((IsConvolutionRing.derivative_eq_zero_iff _).1 hb).symm⟩
+    have hc : residue R I (derivative R I f + algebraMap R _ c * monomial (-1) 1) = c := by simp
+    rw [hc]
+    exact ⟨f, by simp, by rw [Algebra.smul_def, Polynomial.algebraMap_apply]⟩
   · rintro ⟨f, hf, rfl⟩
     rw [map_add, Derivation.map_smul, derivativeAdjoinLog_C, derivativeAdjoinLog_X, hf,
       smul_C, ← C_add, sub_add_cancel]
@@ -224,9 +230,11 @@ variable [CharZero K]
 radii over a complete ultrametric field of characteristic zero, `d / dt` is surjective on
 polynomials in the logarithm. -/
 theorem derivativeAdjoinLog_surjective (hI : IsOpen I) :
-    Function.Surjective (derivativeAdjoinLog K I) :=
-  Derivation.extendPolynomial_C_surjective fun f ↦
-    ⟨residue K I f, exists_eq_residue_smul_add_derivative hI f⟩
+    Function.Surjective (derivativeAdjoinLog K I) := by
+  rw [derivativeAdjoinLog_eq_implicitDeriv]
+  refine Derivation.implicitDeriv_surjective fun w ↦ ?_
+  obtain ⟨f, hf⟩ := exists_eq_residue_smul_add_derivative hI w
+  exact ⟨f, algebraMap K _ (residue K I w), by simp, by rwa [← Algebra.smul_def, add_comm]⟩
 
 /-- **Every analytic differential on an annulus has a primitive with one logarithmic term**: on an
 open set of radii, `w dt` is the differential of `f + Res(w dt) L` for some Laurent series `f`. -/
