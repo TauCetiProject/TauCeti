@@ -44,9 +44,10 @@ Hyperbolic groups are finitely generated and finite groups are hyperbolic, both 
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, Definition 11.120 and Example 11.121.
 * Hang Lu Su and Katerina Hristova, *define hyperbolic groups*,
-  [mathlib4#44339](https://github.com/leanprover-community/mathlib4/pull/44339), for the class
-  `Group.IsHyperbolic`, its name and its two instances. The class there quantifies over families indexed by `Fin n`;
-  `Group.isHyperbolic_iff_exists_generators_fin` shows that the two definitions agree.
+  [mathlib4#44339](https://github.com/leanprover-community/mathlib4/pull/44339), for the
+  class `Group.IsHyperbolic`, its name and its two instances. The class there quantifies over
+  families indexed by `Fin n`; `Group.isHyperbolic_iff_exists_generators_fin` shows that the two
+  definitions agree.
 -/
 
 public section
