@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.LocalRing.Quotient
+import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 
@@ -57,7 +58,8 @@ at an object of `\hat{C}_Λ` through its truncations (Stacks, Section 90.7).
   maximal ideal, and `TauCeti.Deformation.CompleteLocalAlg.isLocalHom`: morphisms of `\hat{C}_Λ` are
   local homomorphisms.
 * `TauCeti.Deformation.CompleteLocalAlg.isLimitTruncationCone`: every object of `\hat{C}_Λ` is the
-  limit of its truncations.
+  limit of its truncations, and
+  `TauCeti.Deformation.CompleteLocalAlg.exists_forall_toTruncation_eq`: so is its underlying set.
 * `TauCeti.Deformation.CompleteLocalAlg.exists_toTruncation_comp_eq`: a morphism from an object
   of `\hat{C}_Λ` to an object of `C_Λ` factors through a truncation.
 
@@ -544,6 +546,27 @@ morphism to its truncations are equal. -/
 theorem hom_ext_of_toTruncation {f g : B ⟶ A}
     (h : ∀ n, f ≫ A.toTruncation n = g ≫ A.toTruncation n) : f = g :=
   (isLimitTruncationCone A).hom_ext fun n ↦ h n.unop
+
+variable (A) in
+/-- **Gluing elements.** A family of elements of the truncations `A ⧸ 𝔪_A ^ (n + 1)` compatible with
+the transition morphisms consists of the classes of an element of `A`. It is unique by
+`TauCeti.Deformation.CompleteLocalAlg.eq_of_forall_toTruncation_eq`. -/
+theorem exists_forall_toTruncation_eq (x : ∀ n, (A.truncation n).obj.left)
+    (hx : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (A.truncationMap h).hom.left.hom (x n) = x m) :
+    ∃ a : A.obj.left, ∀ n, (A.toTruncation n).hom.left.hom a = x n := by
+  -- Glue the evaluations at `x n` of polynomials, and evaluate the result at the variable.
+  let f (n : ℕ) := Polynomial.aeval (R := Λ)
+    (A := A.obj.left ⧸ maximalIdeal A.obj.left ^ (n + 1)) (x n)
+  have hf {m n : ℕ} (h : m ≤ n) :
+      (Ideal.Quotient.factorₐ Λ
+        (Ideal.pow_le_pow_right (I := maximalIdeal A.obj.left) (Nat.succ_le_succ h))).comp
+          (f n) = f m :=
+    Polynomial.algHom_ext <| (congrArg _ (Polynomial.aeval_X (x n))).trans <|
+      (DFunLike.congr_fun (ArtinLocalAlg.homMk'_hom_left_hom _ _) (x n)).symm.trans <|
+        (hx h).trans (Polynomial.aeval_X (x m)).symm
+  refine ⟨IsAdicComplete.liftAlgHomSucc (maximalIdeal A.obj.left) f hf Polynomial.X, fun n ↦ ?_⟩
+  rw [toTruncation_hom_left_hom_apply, IsAdicComplete.mk_liftAlgHomSucc]
+  exact Polynomial.aeval_X (x n)
 
 end Limit
 
