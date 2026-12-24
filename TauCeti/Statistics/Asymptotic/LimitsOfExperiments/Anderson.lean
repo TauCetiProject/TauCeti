@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
-import Mathlib.Analysis.Convex.Quasiconvex
-import Mathlib.MeasureTheory.Integral.Layercake
+import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Anderson
 import TauCeti.Probability.Distributions.Gaussian.PrekopaLeindler
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Anderson's lemma
@@ -19,11 +19,9 @@ sublevel sets are convex and symmetric about the origin. Anderson's lemma says t
 bowl-shaped loss, the risk under a centered Gaussian law is no larger than under its convolution
 with any probability law.
 
-The proof applies Anderson's inequality for sets,
-`TauCeti.Probability.multivariateGaussian_preimage_add_le`, to the strict sublevel sets of the
-loss, passes to the loss by the layer-cake formula, and integrates the shifted risk over the
-convolving law. The loss may be unbounded or take the value `∞`, and the covariance matrix may be
-degenerate.
+The proof applies Anderson's inequality for functions, `QuasiconvexOn.lintegral_le_lintegral_add`,
+to the Gaussian law, and integrates the shifted risk over the convolving law. The loss may be
+unbounded or take the value `∞`, and the covariance matrix may be degenerate.
 
 ## Main results
 
@@ -57,22 +55,10 @@ theorem lintegral_multivariateGaussian_le_lintegral_add (S : Matrix ι ι ℝ)
     (ℓ : EuclideanSpace ℝ ι → ℝ≥0∞) (hℓ : Measurable ℓ) (hsymm : ∀ x, ℓ (-x) = ℓ x)
     (hconv : ∀ c, Convex ℝ {x | ℓ x ≤ c}) (a : EuclideanSpace ℝ ι) :
     ∫⁻ x, ℓ x ∂(multivariateGaussian 0 S) ≤ ∫⁻ x, ℓ (a + x) ∂(multivariateGaussian 0 S) := by
-  have hℓa : Measurable fun x ↦ ℓ (a + x) := hℓ.comp (measurable_const_add a)
-  rw [lintegral_eq_lintegral_measure_ofReal_le _ hℓ.aemeasurable,
-    lintegral_eq_lintegral_measure_ofReal_le _ hℓa.aemeasurable]
-  refine lintegral_mono fun t ↦ ?_
-  -- The strict sublevel set below `t` is measurable, convex and symmetric.
-  set C := {x | ℓ x < ENNReal.ofReal t}
-  have hC : MeasurableSet C := measurableSet_lt hℓ measurable_const
-  have hCc : Convex ℝ C := by
-    simpa [C] using (convex_univ.quasiconvexOn_of_convex_le hconv).convex_lt (ENNReal.ofReal t)
-  have hCa : MeasurableSet ((a + ·) ⁻¹' C) := measurable_const_add a hC
-  have h := multivariateGaussian_preimage_add_le S hC hCc
-    (fun x hx ↦ by simpa [C, hsymm] using hx) a
-  have hcompl : multivariateGaussian 0 S Cᶜ ≤ multivariateGaussian 0 S ((a + ·) ⁻¹' C)ᶜ := by
-    rw [measure_compl hC (measure_ne_top _ _), measure_compl hCa (measure_ne_top _ _)]
-    exact tsub_le_tsub_left h _
-  simpa [C, Set.compl_ofPred, not_lt] using hcompl
+  have : (multivariateGaussian (0 : EuclideanSpace ℝ ι) S).IsNegInvariant :=
+    ⟨IsGaussian.map_neg_eq_self _ (by rw [integral_id_multivariateGaussian])⟩
+  exact (convex_univ.quasiconvexOn_of_convex_le hconv).lintegral_le_lintegral_add hℓ hsymm
+    (fun _ hθ₀ hθ₁ ↦ hasPrekopaLeindler_multivariateGaussian 0 S hθ₀ hθ₁) a
 
 /-- **Anderson's lemma.** For a measurable bowl-shaped loss `ℓ`, that is one whose sublevel sets
 are convex and symmetric about the origin, a matrix `S` and a probability measure `M`, the risk

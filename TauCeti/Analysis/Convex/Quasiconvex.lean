@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Convex.Quasiconvex
 
 /-!
@@ -15,6 +16,11 @@ of its values at the endpoints (`QuasiconvexOn.le_max_of_mem_segment`), and in a
 field likewise on each interval `[x, z]` with `x, z ∈ s` (`QuasiconvexOn.le_max_of_mem_Icc`).
 These are the quasiconvex counterparts of Mathlib's `ConvexOn.le_max_of_mem_segment` and
 `ConvexOn.le_max_of_mem_Icc`.
+
+An even quasiconvex function increases along rays from the origin
+(`QuasiconvexOn.apply_smul_le_apply_smul`), so it is smallest there (`QuasiconvexOn.apply_zero_le`).
+On a linearly ordered field, an even function that is nondecreasing on `[0, ∞)` is quasiconvex
+(`Function.Even.quasiconvexOn_univ`).
 -/
 
 public section
@@ -34,3 +40,52 @@ theorem QuasiconvexOn.le_max_of_mem_Icc {𝕜 β : Type*} [Field 𝕜] [LinearOr
     (hf : QuasiconvexOn 𝕜 s f) (hx : x ∈ s) (hz : z ∈ s) (hy : y ∈ Set.Icc x z) :
     f y ≤ max (f x) (f z) :=
   hf.le_max_of_mem_segment hx hz (Icc_subset_segment hy)
+
+/-- An even function on a linearly ordered field that is nondecreasing on `[0, ∞)` is
+quasiconvex. -/
+theorem Function.Even.quasiconvexOn_univ {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [LinearOrder β] {f : 𝕜 → β} (hf : f.Even)
+    (hmono : MonotoneOn f (Set.Ici 0)) : QuasiconvexOn 𝕜 Set.univ f := by
+  have habs (x : 𝕜) : f |x| = f x := by
+    rcases abs_choice x with h | h <;> rw [h]
+    exact hf x
+  refine quasiconvexOn_iff_le_max.2 ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+  rw [← habs x, ← habs y, ← hmono.map_max (abs_nonneg x) (abs_nonneg y), ← habs]
+  refine hmono (abs_nonneg _) ((abs_nonneg x).trans (le_max_left _ _)) ?_
+  calc |a • x + b • y| ≤ a * |x| + b * |y| := by
+        simpa only [smul_eq_mul, abs_mul, abs_of_nonneg ha, abs_of_nonneg hb] using
+          abs_add_le (a • x) (b • y)
+    _ ≤ a * max |x| |y| + b * max |x| |y| := by gcongr <;> simp
+    _ = max |x| |y| := by rw [← add_mul, hab, one_mul]
+
+/-- **An even quasiconvex function increases along rays from the origin.** Its value at `a • x` is
+at most its value at `b • x` when `|a| ≤ |b|`. -/
+@[to_dual (dont_translate := 𝕜)
+/-- **An even quasiconcave function decreases along rays from the origin.** Its value at `b • x` is
+at most its value at `a • x` when `|a| ≤ |b|`. -/]
+theorem QuasiconvexOn.apply_smul_le_apply_smul {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
+    (hf : QuasiconvexOn 𝕜 Set.univ f) (hfe : f.Even) {a b : 𝕜} (hab : |a| ≤ |b|) (x : E) :
+    f (a • x) ≤ f (b • x) := by
+  rcases eq_or_ne b 0 with rfl | hb
+  · rw [abs_zero, abs_nonpos_iff] at hab
+    rw [hab]
+  -- `a • x` lies on the segment between `b • x` and `-(b • x)`.
+  have hc : |a / b| ≤ 1 := by rwa [abs_div, div_le_one (abs_pos.2 hb)]
+  have h := (quasiconvexOn_iff_le_max.1 hf).2 (Set.mem_univ (b • x)) (Set.mem_univ (-(b • x)))
+    (by linarith [neg_le_of_abs_le hc] : 0 ≤ (1 + a / b) / 2)
+    (by linarith [le_of_abs_le hc] : 0 ≤ (1 - a / b) / 2) (by ring)
+  have hseg : ((1 + a / b) / 2) • b • x + ((1 - a / b) / 2) • -(b • x) = a • x := by
+    rw [smul_neg, smul_smul, smul_smul, ← sub_eq_add_neg, ← sub_smul]
+    congr 1
+    field_simp
+    ring
+  rwa [hfe, max_self, hseg] at h
+
+/-- An even quasiconvex function is smallest at the origin. -/
+@[to_dual (dont_translate := 𝕜) le_apply_zero
+/-- An even quasiconcave function is largest at the origin. -/]
+theorem QuasiconvexOn.apply_zero_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [LinearOrder β] {f : E → β}
+    (hf : QuasiconvexOn 𝕜 Set.univ f) (hfe : f.Even) (x : E) : f 0 ≤ f x := by
+  simpa using hf.apply_smul_le_apply_smul hfe (a := 0) (b := 1) (by simp) x

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 import TauCeti.Probability.Distributions.Gaussian.Density
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
@@ -28,6 +29,7 @@ least the Gaussian mass of each of its translates.
   Prékopa–Leindler property.
 * `TauCeti.Probability.hasPrekopaLeindler_multivariateGaussian`: every multivariate Gaussian
   measure has the Prékopa–Leindler property.
+* `TauCeti.Probability.hasPrekopaLeindler_gaussianReal`: so has every Gaussian measure on `ℝ`.
 * `TauCeti.Probability.multivariateGaussian_preimage_add_le`: Anderson's inequality for a
   centered multivariate Gaussian measure.
 
@@ -46,7 +48,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped MatrixOrder
+open scoped MatrixOrder NNReal
 
 namespace TauCeti.Probability
 
@@ -77,6 +79,21 @@ theorem hasPrekopaLeindler_multivariateGaussian {ι : Type*} [Fintype ι] [Decid
   refine (hasPrekopaLeindler_stdGaussian _ hθ₀ hθ₁).map (fun x ↦ μ + A x) hA fun x y ↦ ?_
   simp only [map_add, map_smul, smul_add]
   module
+
+/-- A Gaussian measure on `ℝ` has the Prékopa–Leindler property at every weight `0 ≤ θ ≤ 1`. The
+variance may be zero. -/
+theorem hasPrekopaLeindler_gaussianReal (m : ℝ) (v : ℝ≥0) {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) :
+    (gaussianReal m v).HasPrekopaLeindler θ := by
+  have hmap : MeasurePreserving (fun x ↦ m + √v * x) (stdGaussian ℝ) (gaussianReal m v) := by
+    refine ⟨by fun_prop, ?_⟩
+    rw [← Function.comp_def (m + ·) (√(v : ℝ) * ·),
+      ← Measure.map_map (by fun_prop) (by fun_prop), map_const_mul_stdGaussian_real,
+      gaussianReal_map_const_add, zero_add]
+    congr 1
+    exact NNReal.eq (by simp)
+  refine (hasPrekopaLeindler_stdGaussian ℝ hθ₀ hθ₁).map _ hmap fun x y ↦ ?_
+  simp only [smul_eq_mul]
+  ring
 
 /-- **Anderson's inequality** for a centered multivariate Gaussian measure: translating a
 measurable, convex set that is symmetric about the origin cannot increase its mass. The

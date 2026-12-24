@@ -64,7 +64,11 @@ follows from the inversion `Real.tanh_artanh` together with the addition formula
 * `Real.strictConvexOn_artanh` and `Real.strictMonoOn_artanh_div` — `Real.artanh` is strictly
   convex on `[0, 1)`, so its slope `artanh x / x` from the origin is strictly increasing on
   `(0, 1)`.
-* `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`.
+* `Real.tanh_le_self` — the inverse form `tanh x ≤ x` of the lower bound, for `0 ≤ x`; and
+  `Real.tanh_sq_lt_sq`, the strict form `tanh² x < x²` for `x ≠ 0`.
+* `Real.sq_div_one_add_sq_le_tanh_sq` — the lower bound `x² / (1 + x²) ≤ tanh² x`.
+* `Real.strictAntiOn_tanh_div` — the slope `tanh x / x` is strictly decreasing on `(0, ∞)`, and
+  `Real.tanh_mul_sq_lt` — so `tanh² (c x) < c² tanh² x` for `c > 1` and `x ≠ 0`.
 * `Real.one_sub_mul_exp_le_one_add_mul_exp_neg` — the same bound written with exponentials,
   `(1 - u) e^u ≤ (1 + u) e^{-u}` for `0 ≤ u`.
 * `Real.one_add_mul_exp_neg_le_exp_mul_one_sub_mul_exp` — a converse up to a cubic factor,
@@ -354,6 +358,48 @@ theorem _root_.Real.strictMonoOn_artanh_div :
 theorem _root_.Real.tanh_le_self {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
   simpa only [Real.artanh_tanh] using
     Real.self_le_artanh (Real.tanh_nonneg_iff.2 hx) (Real.tanh_lt_one x)
+
+/-- **The slope `tanh x / x` is strictly decreasing on `(0, ∞)`**: it is the inverse of the slope
+of `Real.artanh` at `tanh x`, which increases by `Real.strictMonoOn_artanh_div`. -/
+theorem _root_.Real.strictAntiOn_tanh_div :
+    StrictAntiOn (fun x ↦ Real.tanh x / x) (Ioi 0) := by
+  intro x hx y hy hxy
+  have hx₀ := Real.tanh_pos_iff.2 hx
+  have hy₀ := Real.tanh_pos_iff.2 hy
+  have h := Real.strictMonoOn_artanh_div ⟨hx₀, Real.tanh_lt_one x⟩ ⟨hy₀, Real.tanh_lt_one y⟩
+    (Real.tanh_strictMono hxy)
+  simp only [Real.artanh_tanh] at h
+  simpa only [inv_div] using inv_strictAnti₀ (div_pos hx hx₀) h
+
+/-- For `c > 1` and `x ≠ 0`, `tanh (c x)² < c² tanh² x`: this is `Real.strictAntiOn_tanh_div`
+at the points `|x| < c |x|`. -/
+theorem _root_.Real.tanh_mul_sq_lt {c x : ℝ} (hc : 1 < c) (hx : x ≠ 0) :
+    Real.tanh (c * x) ^ 2 < c ^ 2 * Real.tanh x ^ 2 := by
+  have hx' : 0 < |x| := abs_pos.2 hx
+  have hc₀ : 0 < c := one_pos.trans hc
+  have h := Real.strictAntiOn_tanh_div hx' (mul_pos hc₀ hx') (lt_mul_of_one_lt_left hx' hc)
+  rw [div_lt_div_iff₀ (mul_pos hc₀ hx') hx', ← mul_assoc, mul_lt_mul_iff_left₀ hx'] at h
+  rw [← sq_abs (Real.tanh _), Real.abs_tanh, abs_mul, abs_of_pos hc₀, ← sq_abs (Real.tanh x),
+    Real.abs_tanh, ← mul_pow, mul_comm c (Real.tanh _)]
+  exact pow_lt_pow_left₀ h (Real.tanh_nonneg_iff.2 (by positivity)) two_ne_zero
+
+/-- The strict bound `tanh² x < x²` for `x ≠ 0`. -/
+theorem _root_.Real.tanh_sq_lt_sq {x : ℝ} (hx : x ≠ 0) : Real.tanh x ^ 2 < x ^ 2 := by
+  have hx₀ := Real.tanh_pos_iff.2 (abs_pos.2 hx)
+  have h := Real.self_lt_artanh hx₀ (Real.tanh_lt_one _)
+  rw [Real.artanh_tanh] at h
+  rw [← sq_abs (Real.tanh x), Real.abs_tanh, ← sq_abs x]
+  exact pow_lt_pow_left₀ h hx₀.le two_ne_zero
+
+/-- The lower bound `x² / (1 + x²) ≤ tanh² x`, from `x² ≤ sinh² x`. -/
+theorem _root_.Real.sq_div_one_add_sq_le_tanh_sq (x : ℝ) :
+    x ^ 2 / (1 + x ^ 2) ≤ Real.tanh x ^ 2 := by
+  have h : x ^ 2 ≤ Real.sinh x ^ 2 := by
+    rw [← sq_abs x, ← sq_abs (Real.sinh x), Real.abs_sinh]
+    exact pow_le_pow_left₀ (abs_nonneg x) (Real.self_le_sinh_iff.2 (abs_nonneg x)) 2
+  rw [Real.tanh_eq_sinh_div_cosh, div_pow, Real.cosh_sq',
+    div_le_div_iff₀ (by positivity) (by positivity)]
+  linarith
 
 /-- For `0 ≤ u`, `(1 - u) e^u ≤ (1 + u) e^{-u}`: this is `sinh u ≤ u cosh u`, that is
 `Real.tanh_le_self`. -/
