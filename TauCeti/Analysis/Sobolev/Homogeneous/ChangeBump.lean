@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Homogeneous.Realized
-import Mathlib.Order.Filter.AtTopBot.Archimedean
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.LowPass
 import TauCeti.Analysis.Sobolev.Homogeneous.Besov
 
 /-!
@@ -23,11 +22,12 @@ in two cases.
 * **Equal spaces `𝓢'_h`**, for all `s` and `p`
   (`TauCeti.HomogeneousSobolevSpace.bumpEquivOfEq`). This applies to `φ' = φ (2^k ·)`, `k ∈ ℤ`.
 * **Low order, `p < ∞`.** If `s < n/p`, where `n/∞ = 0`, then the low-pass truncation `Sₐ u` of
-  `u ∈ \dot W^{s,p}` is a bounded function, with `‖Sₐ u‖_∞ ≤ C 2^{a (n/p - s)} ‖u‖`: it is the sum
-  of the blocks `Pⱼ u`, `j ≤ a`, which Bernstein's inequality bounds. So `Sₐ u → 0` uniformly as
-  `a → -∞`, and `u` lies in the space `𝓢'_h` of every bump function. So does `|D|^s u`, as an `Lᵖ`
-  function with `p < ∞`. Hence `\dot W^{s,p}` does not depend on the bump function
-  (`TauCeti.HomogeneousSobolevSpace.bumpEquiv`).
+  `u ∈ \dot W^{s,p}` is a bounded function, with `‖Sₐ u‖_∞ ≤ C 2^{a (n/p - s)} ‖u‖`, because this
+  holds in `\dot B^s_{p,∞} ⊇ \dot W^{s,p}`
+  (`TauCeti.HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and_norm_le`). So
+  `Sₐ u → 0` uniformly as `a → -∞`, and `u` lies in the space `𝓢'_h` of every bump function. So does
+  `|D|^s u`, as an `Lᵖ` function with `p < ∞`. Hence `\dot W^{s,p}` does not depend on the bump
+  function (`TauCeti.HomogeneousSobolevSpace.bumpEquiv`).
 
 ## Main declarations
 
@@ -79,67 +79,23 @@ theorem exists_fourierMultiplierCLM_toDistr_eq_and_norm_le (φ : ContDiffBump (0
           ‖w‖ ≤ C * 2 ^ ((finrank ℝ E * p.toReal⁻¹ - s) * a) * ‖u‖ := by
   obtain ⟨C₁, hC₁0, hC₁⟩ := exists_norm_toHomogeneousBesovSpace_le F φ s
   obtain ⟨C₂, hC₂0, hC₂⟩ :=
-    HomogeneousBesovSpace.exists_norm_inclusionOfExponentLE_le F φ (le_top : p ≤ ∞)
-  set θ : ℝ := finrank ℝ E * p.toReal⁻¹ - s
-  have hθ : 0 < θ := sub_pos.2 hs
-  have hr1 : (2 : ℝ) ^ (-θ) < 1 := Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (neg_lt_zero.2 hθ)
-  refine ⟨C₂ * C₁ * (1 - 2 ^ (-θ))⁻¹,
-    mul_nonneg (by positivity) (inv_nonneg.2 (sub_nonneg.2 hr1.le)), fun u a ↦ ?_⟩
-  -- The blocks of `u ∈ \dot B^{-θ}_{∞,∞}` of index `a - m` decay geometrically in `m`.
-  set v := HomogeneousBesovSpace.inclusionOfExponentLE F φ ∞ (le_top : p ≤ ∞)
-    (toHomogeneousBesovSpace F φ s p u)
-  have hv : v.toDistr = u.toDistr :=
-    (HomogeneousBesovSpace.toDistr_inclusionOfExponentLE _ _).trans
-      (toDistr_toHomogeneousBesovSpace u)
-  have hbound (m : ℕ) :
-      ‖v.block (a - m)‖ ≤ C₂ * C₁ * 2 ^ (θ * a) * ‖u‖ * (2 ^ (-θ)) ^ m := by
-    have h := (v.rpow_mul_norm_block_le (a - m)).trans ((hC₂ _).trans
-      (mul_le_mul_of_nonneg_left (hC₁ u) hC₂0))
-    rw [← le_div_iff₀' (by positivity), div_eq_mul_inv, ← Real.rpow_neg zero_le_two] at h
-    refine h.trans_eq ?_
-    rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, show
-      -((s - finrank ℝ E * (p.toReal⁻¹ - (∞ : ℝ≥0∞).toReal⁻¹)) * ((a - m : ℤ) : ℝ)) =
-        θ * a + -θ * m by simp [θ]; ring, Real.rpow_add two_pos]
-    ring
-  have hgeom := (hasSum_geometric_of_lt_one (by positivity) hr1).mul_left
-    (C₂ * C₁ * 2 ^ (θ * a) * ‖u‖)
-  have hsum : Summable fun m : ℕ ↦ v.block (a - m) := .of_norm_bounded hgeom.summable hbound
-  refine ⟨∑' m : ℕ, v.block (a - m), ?_, (tsum_of_norm_bounded hgeom hbound).trans_eq (by ring)⟩
-  -- The partial sums telescope to `Sₐ u - S_{a - N} u`, and `S_{a - N} u → 0`.
-  set S : ℤ → 𝓢'(E, F) := fun b ↦
-    fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ b)⁻¹ • ξ) : ℂ)) u.toDistr
-  have hblock (j : ℤ) : (v.block j : 𝓢'(E, F)) = S j - S (j - 1) := by
-    have h := congr($(sum_homogeneousLittlewoodPaleyBlock_Ioc (F := F) φ
-      (sub_one_lt j).le) u.toDistr)
-    have hIoc : Finset.Ioc (j - 1) j = {j} := by ext i; simp; omega
-    rwa [hIoc, Finset.sum_singleton, sub_apply, ← hv, ← v.coe_block, hv] at h
-  have hpartial (N : ℕ) : ((∑ m ∈ Finset.range N, v.block (a - m) : Lp F ∞ (volume : Measure E)) :
-      𝓢'(E, F)) = S a - S (a - N) := by
-    rw [Lp.toTemperedDistribution_sum, Finset.sum_congr rfl fun (m : ℕ) _ ↦ hblock (a - m)]
-    simpa [sub_sub] using Finset.sum_range_sub' (fun m : ℕ ↦ S (a - m)) N
-  have hbot : Tendsto (fun N : ℕ ↦ a - (N : ℤ)) atTop atBot :=
-    tendsto_atBot_add_const_left _ a (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
-  have h₁ : Tendsto (fun N : ℕ ↦ S a - S (a - N)) atTop (𝓝 (S a)) := by
-    simpa using tendsto_const_nhds.sub (((mem_vanishingAtLowFrequencies_iff φ).1
-      u.mem_vanishingAtLowFrequencies_toDistr).comp hbot)
-  have h₂ := ((Lp.toTemperedDistributionCLM F (volume : Measure E) ∞).continuous.tendsto _).comp
-    hsum.hasSum.tendsto_sum_nat
-  exact tendsto_nhds_unique h₁ (h₂.congr hpartial)
+    HomogeneousBesovSpace.exists_fourierMultiplierCLM_toDistr_eq_and_norm_le (F := F) φ hs
+  refine ⟨C₂ * C₁, by positivity, fun u a ↦ ?_⟩
+  obtain ⟨w, hw, hwn⟩ := hC₂ (toHomogeneousBesovSpace F φ s p u)
+    (by simpa only [toDistr_toHomogeneousBesovSpace] using
+      u.mem_vanishingAtLowFrequencies_toDistr) a
+  rw [toDistr_toHomogeneousBesovSpace] at hw
+  refine ⟨w, hw, hwn.trans ((mul_le_mul_of_nonneg_left (hC₁ u) (by positivity)).trans_eq ?_)⟩
+  ring
 
 /-- **Below the critical order, `u` vanishes at low frequencies for every bump function.** If
 `s < n/p`, where `n` is the dimension of `E` and `n/∞ = 0`, then every `u ∈ \dot W^{s,p}`, for the
 bump function `φ`, lies in the space `𝓢'_h` of every bump function `φ'`. -/
 theorem toDistr_mem_vanishingAtLowFrequencies_of_lt (hs : s < finrank ℝ E * p.toReal⁻¹)
     (φ' : ContDiffBump (0 : E)) (u : HomogeneousSobolevSpace F φ s p) :
-    u.toDistr ∈ vanishingAtLowFrequencies F φ' := by
-  obtain ⟨C, -, hC⟩ := exists_fourierMultiplierCLM_toDistr_eq_and_norm_le (F := F) φ hs
-  choose w hw hwn using hC u
-  refine mem_vanishingAtLowFrequencies_of_tendsto_Lp hw (squeeze_zero_norm hwn ?_) φ'
-  have h : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ ((finrank ℝ E * p.toReal⁻¹ - s) * a)) atBot (𝓝 0) :=
-    (tendsto_rpow_atBot_of_base_gt_one 2 one_lt_two).comp
-      (Tendsto.const_mul_atBot (sub_pos.2 hs)
-        (tendsto_intCast_atBot_iff.2 tendsto_id))
-  simpa using (h.const_mul C).mul_const ‖u‖
+    u.toDistr ∈ vanishingAtLowFrequencies F φ' :=
+  u.memHomogeneousBesov_toDistr.mem_vanishingAtLowFrequencies_of_lt hs
+    u.mem_vanishingAtLowFrequencies_toDistr φ'
 
 /-- **For `p < ∞`, the Riesz derivative vanishes at low frequencies for every bump function.** On a
 nontrivial space this holds for every `Lᵖ` function. -/
