@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumPlane.Basic
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.DirectSum.Internal
 
 import Mathlib.Data.Finset.NatAntidiagonal
+import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 
 /-!
 # The total-degree grading of the quantum plane
@@ -22,6 +24,7 @@ The finite indexing uses the native equivalence between the natural antidiagonal
 `Fin (n + 1)`. No invertibility or nontriviality assumption is needed for these constructions.
 
 `mem_homogeneousSubmodule_iff` characterizes a component by its monomial coefficients.
+`finrank_homogeneousSubmodule` gives the rank `n + 1` of the degree-`n` component.
 `decompose_basis` computes the direct-sum decomposition of a monomial; the two generators
 belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmodule`.
 -/
@@ -78,6 +81,15 @@ theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
   -- only changes its membership proof, leaving this pair unchanged.
   change basis q (j, n - j) = _
   exact basis_apply q (j : ℕ) (n - j)
+
+instance (n : ℕ) : Module.Finite R (homogeneousSubmodule q n) :=
+  .of_basis (homogeneousBasis q n)
+
+/-- The homogeneous component of degree `n` has rank `n + 1`. -/
+@[simp]
+theorem finrank_homogeneousSubmodule [StrongRankCondition R] (n : ℕ) :
+    Module.finrank R (homogeneousSubmodule q n) = n + 1 := by
+  simpa using Module.finrank_eq_card_basis (homogeneousBasis q n)
 
 /-- Multiplication of homogeneous elements adds their total degrees. -/
 theorem mul_mem_homogeneousSubmodule {n m : ℕ} {a b : QuantumPlane q}
