@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Category.Antilinear
 public import TauCeti.Analysis.InnerProductSpace.Category.Dimension
 public import TauCeti.Analysis.InnerProductSpace.Dual.InnerProduct
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Standard duality of finite-dimensional Hilbert spaces
@@ -26,16 +27,16 @@ mates commutes with the dagger.
 
 ## Main declarations
 
-* `TauCeti.FDHilbertCat.dual`: the dual Hilbert space as an object, with the Riesz isomorphism
-  `TauCeti.FDHilbertCat.riesz`.
+* `TauCeti.FDHilbertCat.dual`: the dual Hilbert space as an object.
 * `TauCeti.FDHilbertCat.exactPairing`, `TauCeti.FDHilbertCat.rigidCategory`: the duality of `X`
   and `X*`, and the rigid structure.
 * `OrthonormalBasis.coevaluation_hom_one_eq_sum`, `StrongDual.evaluation_hom_tmul`:
   the cup and the cap.
 * `TauCeti.FDHilbertCat.dagger_coevaluation_hom_tmul`,
   `OrthonormalBasis.dagger_evaluation_hom_one_eq_sum`: their daggers.
-* `TauCeti.FDHilbertCat.coevaluation_closure`, `TauCeti.FDHilbertCat.evaluation_closure`: the
-  closures of an endomorphism are its trace.
+* `TauCeti.FDHilbertCat.coevaluation_comp_whiskerRight_comp_dagger_coevaluation`,
+  `TauCeti.FDHilbertCat.dagger_evaluation_comp_whiskerLeft_comp_evaluation`: closing an endomorphism
+  on either side gives its trace.
 * `TauCeti.FDHilbertCat.isStandard_exactPairing`: the pairing is standard.
 * `TauCeti.FDHilbertCat.norm_coevaluation_sq`, `TauCeti.FDHilbertCat.norm_evaluation_sq`,
   `TauCeti.FDHilbertCat.intrinsicDimension_eq_finrank`: the dimension.
@@ -66,29 +67,13 @@ variable {𝕜 : Type u} [RCLike 𝕜]
 
 /-- The dual Hilbert space of a finite-dimensional Hilbert space, as an object of
 `FDHilbertCat 𝕜`. -/
-@[expose] def dual (X : FDHilbertCat.{u, u} 𝕜) : FDHilbertCat.{u, u} 𝕜 := of 𝕜 (StrongDual 𝕜 X)
-
-/-- The carrier of the dual object is the strong dual. -/
-@[simp] theorem dual_carrier (X : FDHilbertCat.{u, u} 𝕜) :
-    (dual X : Type u) = StrongDual 𝕜 X := (rfl)
-
-/-- The Riesz isomorphism `x ↦ ⟪x, ·⟫` of a finite-dimensional Hilbert space with its dual
-object. -/
-def riesz (X : FDHilbertCat.{u, u} 𝕜) : X ≃ₗᵢ⋆[𝕜] dual X := toDual 𝕜 X
-
-/-- The Riesz isomorphism sends `x` to the functional `⟪x, ·⟫`. -/
-@[simp] theorem riesz_apply (X : FDHilbertCat.{u, u} 𝕜) (x : X) : riesz X x = innerSL 𝕜 x := (rfl)
-
-/-- The inverse Riesz isomorphism represents a functional by a vector. -/
-@[simp] theorem inner_riesz_symm_left (X : FDHilbertCat.{u, u} 𝕜) (φ : StrongDual 𝕜 X) (x : X) :
-    inner 𝕜 ((riesz X).symm φ) x = φ x :=
-  toDual_symm_apply
+abbrev dual (X : FDHilbertCat.{u, u} 𝕜) : FDHilbertCat.{u, u} 𝕜 := of 𝕜 (StrongDual 𝕜 X)
 
 /-- The duality of a finite-dimensional Hilbert space `X` with its dual Hilbert space, given by the
 Riesz isomorphism: the coevaluation sends `1` to `∑ᵢ bᵢ ⊗ ⟪bᵢ, ·⟫`, and the evaluation sends
 `φ ⊗ x` to `φ x`. -/
 instance exactPairing (X : FDHilbertCat.{u, u} 𝕜) : ExactPairing X (dual X) :=
-  (riesz X).toLinearEquiv.exactPairingFDHilbertCat
+  LinearEquiv.exactPairingFDHilbertCat (Y := dual X) (toDual 𝕜 X).toLinearEquiv
 
 /-- The right dual of a finite-dimensional Hilbert space is its dual Hilbert space. -/
 instance rightDual (X : FDHilbertCat.{u, u} 𝕜) : HasRightDual X := ⟨dual X⟩
@@ -122,13 +107,14 @@ variable (X : FDHilbertCat.{u, u} 𝕜)
 
 /-- The coevaluation is the cup of the Riesz isomorphism. -/
 theorem coevaluation_eq_cup :
-    η_ X (dual X) = (riesz X : X →ₗ⋆[𝕜] dual X).cup :=
-  (riesz X).toLinearEquiv.exactPairingFDHilbertCat_coevaluation
+    η_ X (dual X) = LinearMap.cup (X := X) (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap :=
+  LinearEquiv.exactPairingFDHilbertCat_coevaluation (Y := dual X) (toDual 𝕜 X).toLinearEquiv
 
 /-- The evaluation is the dagger of the cup of the inverse Riesz isomorphism. -/
 theorem evaluation_eq_dagger_cup :
-    ε_ X (dual X) = dagger ((riesz X).symm : dual X →ₗ⋆[𝕜] X).cup :=
-  (riesz X).toLinearEquiv.exactPairingFDHilbertCat_evaluation
+    ε_ X (dual X) = dagger (LinearMap.cup (X := dual X) (Y := X)
+      (toDual 𝕜 X).symm.toLinearEquiv.toLinearMap) :=
+  LinearEquiv.exactPairingFDHilbertCat_evaluation (Y := dual X) (toDual 𝕜 X).toLinearEquiv
 
 variable {X}
 
@@ -138,21 +124,21 @@ theorem _root_.OrthonormalBasis.coevaluation_hom_one_eq_sum {ι : Type*} [Fintyp
     ((η_ X (dual X)).hom : 𝕜 →L[𝕜] X ⊗[𝕜] StrongDual 𝕜 X) 1 =
       ∑ i, b i ⊗ₜ[𝕜] innerSL 𝕜 (b i) := by
   rw [coevaluation_eq_cup]
-  exact b.cup_hom_one_eq_sum (riesz X : X →ₗ⋆[𝕜] dual X)
+  exact b.cup_hom_one_eq_sum (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap
 
 /-- The evaluation sends `φ ⊗ x` to `φ x`. -/
 @[simp↓] theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
     ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) = φ x := by
   rw [evaluation_eq_dagger_cup]
-  exact (LinearMap.dagger_cup_hom_tmul ((riesz X).symm : dual X →ₗ⋆[𝕜] X) φ x).trans
-    (inner_riesz_symm_left X φ x)
+  exact (LinearMap.dagger_cup_hom_tmul (X := dual X) (toDual 𝕜 X).symm.toLinearEquiv.toLinearMap
+    φ x).trans toDual_symm_apply
 
 /-- The dagger of the coevaluation is the flipped evaluation: it sends `x ⊗ φ` to `φ x`. -/
 @[simp↓] theorem dagger_coevaluation_hom_tmul (x : X) (φ : StrongDual 𝕜 X) :
     ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜) (x ⊗ₜ φ) = φ x := by
   rw [coevaluation_eq_cup]
-  exact (LinearMap.dagger_cup_hom_tmul (riesz X : X →ₗ⋆[𝕜] dual X) x φ).trans
-    (inner_innerSL_left x φ)
+  exact (LinearMap.dagger_cup_hom_tmul (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap
+    x φ).trans (inner_innerSL_left x φ)
 
 /-- The dagger of the evaluation is the flipped coevaluation: it sends `1` to
 `∑ᵢ ⟪bᵢ, ·⟫ ⊗ bᵢ`. -/
@@ -160,45 +146,46 @@ theorem _root_.OrthonormalBasis.dagger_evaluation_hom_one_eq_sum {ι : Type*} [F
     (b : OrthonormalBasis ι 𝕜 X) :
     ((dagger (ε_ X (dual X))).hom : 𝕜 →L[𝕜] StrongDual 𝕜 X ⊗[𝕜] X) 1 =
       ∑ i, innerSL 𝕜 (b i) ⊗ₜ[𝕜] b i := by
-  have h (i : ι) : (riesz X).symm (b.strongDual i) = b i :=
-    (riesz X).symm_apply_eq.2 (b.strongDual_apply i)
   rw [evaluation_eq_dagger_cup, dagger_dagger]
   refine (OrthonormalBasis.cup_hom_one_eq_sum (X := dual X) b.strongDual _).trans
     (Finset.sum_congr rfl fun i _ ↦ ?_)
-  exact congrArg₂ (· ⊗ₜ[𝕜] ·) (b.strongDual_apply i) (h i)
+  exact congrArg₂ (· ⊗ₜ[𝕜] ·) (b.strongDual_apply i)
+    ((congrArg _ (b.strongDual_apply i)).trans (toDual_symm_innerSL (b i)))
 
 /-! ### Closures, standardness and dimension -/
 
 /-- Closing an endomorphism with the coevaluation and its dagger gives its linear trace. -/
-theorem coevaluation_closure (f : X ⟶ X) :
+theorem coevaluation_comp_whiskerRight_comp_dagger_coevaluation (f : X ⟶ X) :
     η_ X (dual X) ≫ f ▷ dual X ≫ dagger (η_ X (dual X)) =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
   rw [coevaluation_eq_cup]
-  exact (riesz X).toLinearIsometry.cup_comp_whiskerRight_comp_dagger_cup f
+  exact LinearIsometry.cup_comp_whiskerRight_comp_dagger_cup (Y := dual X)
+    (toDual 𝕜 X).toLinearIsometry f
 
 /-- Closing an endomorphism with the evaluation and its dagger gives its linear trace. -/
-theorem evaluation_closure (f : X ⟶ X) :
+theorem dagger_evaluation_comp_whiskerLeft_comp_evaluation (f : X ⟶ X) :
     dagger (ε_ X (dual X)) ≫ dual X ◁ f ≫ ε_ X (dual X) =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
   rw [evaluation_eq_dagger_cup, dagger_dagger]
-  exact (riesz X).symm.cup_comp_whiskerLeft_comp_dagger_cup f
+  exact LinearIsometryEquiv.cup_comp_whiskerLeft_comp_dagger_cup (Y := dual X) (toDual 𝕜 X).symm f
 
 variable (X)
 
 /-- The duality of a finite-dimensional Hilbert space with its dual Hilbert space is a standard
 solution of the conjugate equations. -/
 theorem isStandard_exactPairing : (exactPairing X).IsStandard :=
-  (riesz X).isStandard_exactPairingFDHilbertCat
+  LinearIsometryEquiv.isStandard_exactPairingFDHilbertCat (Y := dual X) (toDual 𝕜 X)
 
 /-- The squared norm of the coevaluation is the Hilbert dimension. -/
 theorem norm_coevaluation_sq : ‖η_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
   rw [coevaluation_eq_cup]
-  exact (riesz X).toLinearIsometry.norm_cup_sq
+  exact LinearIsometry.norm_cup_sq (Y := dual X) (toDual 𝕜 X).toLinearIsometry
 
 /-- The squared norm of the evaluation is the Hilbert dimension. -/
 theorem norm_evaluation_sq : ‖ε_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
-  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup, LinearIsometryEquiv.norm_symm_cupVector]
-  exact (riesz X).toLinearIsometry.norm_cupVector_sq
+  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup]
+  exact congrArg (· ^ 2) (toDual 𝕜 X).norm_symm_cupVector |>.trans
+    (toDual 𝕜 X).toLinearIsometry.norm_cupVector_sq
 
 /-- The intrinsic dimension of a finite-dimensional complex Hilbert space, the infimum of the norm
 products of the solutions of its conjugate equations, is its Hilbert dimension. -/
@@ -213,28 +200,30 @@ products of the solutions of its conjugate equations, is its Hilbert dimension. 
 
 variable {X} {Y : FDHilbertCat.{u, u} 𝕜}
 
+/-- The dagger of the coevaluation is the evaluation precomposed with the flip. -/
+private theorem dagger_coevaluation_hom_tmul_eq (x : X) (φ : StrongDual 𝕜 X) :
+    ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜) (x ⊗ₜ φ) =
+      ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) :=
+  (dagger_coevaluation_hom_tmul x φ).trans (StrongDual.evaluation_hom_tmul φ x).symm
+
+/-- A map `g : Y* → X*` with `ε_X ∘ (g ⊗ 1) = ε_Y ∘ (1 ⊗ f)` is the transpose of `f`. -/
+private theorem eq_precomp_of_forall_evaluation {f : X →L[𝕜] Y}
+    {g : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X} (h : ∀ (φ : StrongDual 𝕜 Y) (x : X),
+      ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (g φ ⊗ₜ x) =
+        ((ε_ Y (dual Y)).hom : StrongDual 𝕜 Y ⊗[𝕜] Y →L[𝕜] 𝕜) (φ ⊗ₜ f x)) :
+    g = ContinuousLinearMap.precomp 𝕜 f :=
+  ContinuousLinearMap.ext fun φ ↦ ContinuousLinearMap.ext fun x ↦
+    (StrongDual.evaluation_hom_tmul (g φ) x).symm.trans
+      ((h φ x).trans (StrongDual.evaluation_hom_tmul φ (f x)))
+
 /-- The mate of `f` is its transpose `φ ↦ φ ∘ f`. -/
 @[simp] theorem rightAdjointMate_hom (f : X ⟶ Y) :
     (fᘁ).hom = ContinuousLinearMap.precomp 𝕜 (f.hom : X →L[𝕜] Y) := by
-  have h : ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜).comp
-      (((fᘁ).hom : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).rTensor X) =
-      ((ε_ Y (dual Y)).hom : StrongDual 𝕜 Y ⊗[𝕜] Y →L[𝕜] 𝕜).comp
-        ((f.hom : X →L[𝕜] Y).lTensor (StrongDual 𝕜 Y)) := by
-    have h := congrArg InducedCategory.Hom.hom (rightAdjointMate_comp_evaluation f)
-    simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerRight_hom,
-      whiskerLeft_hom] at h
-    exact h
-  refine ContinuousLinearMap.ext fun (φ : StrongDual 𝕜 Y) ↦ ContinuousLinearMap.ext fun x ↦ ?_
-  let g : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X := (fᘁ).hom
-  let f' : X →L[𝕜] Y := f.hom
-  calc g φ x = ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (g φ ⊗ₜ x) :=
-        (StrongDual.evaluation_hom_tmul (g φ) x).symm
-    _ = ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (g.rTensor X (φ ⊗ₜ x)) :=
-        congrArg _ (ContinuousLinearMap.rTensor_tmul g φ x).symm
-    _ = ((ε_ Y (dual Y)).hom : StrongDual 𝕜 Y ⊗[𝕜] Y →L[𝕜] 𝕜)
-          (f'.lTensor (StrongDual 𝕜 Y) (φ ⊗ₜ x)) := congr($h (φ ⊗ₜ x))
-    _ = φ (f' x) := (congrArg _ (ContinuousLinearMap.lTensor_tmul _ f' φ x)).trans
-        (StrongDual.evaluation_hom_tmul φ (f' x))
+  have h := congrArg InducedCategory.Hom.hom (rightAdjointMate_comp_evaluation f)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerRight_hom,
+    whiskerLeft_hom] at h
+  -- Both sides of `h` send `φ ⊗ₜ x` to the two evaluations, by `rTensor_tmul` and `lTensor_tmul`.
+  exact eq_precomp_of_forall_evaluation fun φ x ↦ congr($h (φ ⊗ₜ x))
 
 /-- The mate of `f` for the left duals is also its transpose `φ ↦ φ ∘ f`. -/
 theorem leftAdjointMate_hom (f : X ⟶ Y) :
@@ -245,27 +234,13 @@ theorem leftAdjointMate_hom (f : X ⟶ Y) :
     rw [← ExactPairing.dagger_evaluation (exactPairing X),
       ← ExactPairing.dagger_evaluation (exactPairing Y)]
     exact @leftAdjointMate_comp_evaluation _ _ _ X Y (leftDual X) (leftDual Y) f
-  have h : ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜).comp
-      (((@leftAdjointMate _ _ _ X Y (leftDual X) (leftDual Y) f).hom :
-        StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).lTensor X) =
-      ((dagger (η_ Y (dual Y))).hom : Y ⊗[𝕜] StrongDual 𝕜 Y →L[𝕜] 𝕜).comp
-        ((f.hom : X →L[𝕜] Y).rTensor (StrongDual 𝕜 Y)) := by
-    have h := congrArg InducedCategory.Hom.hom hf
-    simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerRight_hom,
-      whiskerLeft_hom] at h
-    exact h
-  refine ContinuousLinearMap.ext fun (φ : StrongDual 𝕜 Y) ↦ ContinuousLinearMap.ext fun x ↦ ?_
-  let g : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X :=
-    (@leftAdjointMate _ _ _ X Y (leftDual X) (leftDual Y) f).hom
-  let f' : X →L[𝕜] Y := f.hom
-  calc g φ x = ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜) (x ⊗ₜ g φ) :=
-        (dagger_coevaluation_hom_tmul x (g φ)).symm
-    _ = ((dagger (η_ X (dual X))).hom : X ⊗[𝕜] StrongDual 𝕜 X →L[𝕜] 𝕜) (g.lTensor X (x ⊗ₜ φ)) :=
-        congrArg _ (ContinuousLinearMap.lTensor_tmul _ g x φ).symm
-    _ = ((dagger (η_ Y (dual Y))).hom : Y ⊗[𝕜] StrongDual 𝕜 Y →L[𝕜] 𝕜)
-          (f'.rTensor (StrongDual 𝕜 Y) (x ⊗ₜ φ)) := congr($h (x ⊗ₜ φ))
-    _ = φ (f' x) := (congrArg _ (ContinuousLinearMap.rTensor_tmul f' x φ)).trans
-        (dagger_coevaluation_hom_tmul (f' x) φ)
+  have h := congrArg InducedCategory.Hom.hom hf
+  simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, whiskerRight_hom,
+    whiskerLeft_hom] at h
+  -- `h` compares the flipped evaluations at `x ⊗ₜ φ`, by `lTensor_tmul` and `rTensor_tmul`.
+  exact eq_precomp_of_forall_evaluation fun φ x ↦
+    (dagger_coevaluation_hom_tmul_eq x _).symm.trans
+      ((congr($h (x ⊗ₜ φ))).trans (dagger_coevaluation_hom_tmul_eq _ φ))
 
 /-- The mates of `f` for the left and for the right duals agree. -/
 @[simp] theorem leftAdjointMate_eq_rightAdjointMate (f : X ⟶ Y) :
@@ -287,8 +262,13 @@ theorem _root_.OrthonormalBasis.toMatrix_rightAdjointMate {ι κ : Type*} [Finty
     LinearMap.toMatrix c.strongDual.toBasis b.strongDual.toBasis
         ((fᘁ).hom : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).toLinearMap =
       (LinearMap.toMatrix b.toBasis c.toBasis (f.hom : X →L[𝕜] Y).toLinearMap).transpose := by
+  have h (T : X →L[𝕜] Y) (i : ι) (j : κ) :
+      LinearMap.toMatrix c.strongDual.toBasis b.strongDual.toBasis
+          (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X).toLinearMap i j =
+        LinearMap.toMatrix b.toBasis c.toBasis T.toLinearMap j i := by
+    simp [LinearMap.toMatrix_apply, OrthonormalBasis.repr_apply_apply]
   rw [rightAdjointMate_hom]
   ext i j
-  simp [LinearMap.toMatrix_apply, OrthonormalBasis.repr_apply_apply]
+  exact h _ i j
 
 end TauCeti.FDHilbertCat

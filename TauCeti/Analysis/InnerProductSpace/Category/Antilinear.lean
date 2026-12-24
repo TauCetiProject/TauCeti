@@ -45,8 +45,8 @@ for the other closure, and the pairing is standard.
 
 The cup and its contraction formula generalize `Matrix.cup` and
 `Matrix.whiskerLeft_cup_comp_dagger_cup` of `TauCeti.QuantumGroups.FreeOrthogonal.Cup` from square
-matrices to conjugate-linear maps: the cup of a matrix `F` is the cup of `x ↦ F (conj x)` on
-`EuclideanSpace 𝕜 n`.
+matrices to conjugate-linear maps. There, the cup of a matrix `F` is the cup of the map
+`x ↦ F (conj x)` on `EuclideanSpace 𝕜 n`.
 
 ## References
 
@@ -212,8 +212,8 @@ def exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) : ExactPairing X Y where
 theorem dagger_exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) :
     J.exactPairingFDHilbertCat.dagger = J.symm.exactPairingFDHilbertCat := by
   refine ExactPairing.ext_of_evaluation_eq _ _ ?_
-  rw [ExactPairing.dagger_evaluation]
-  rfl
+  rw [ExactPairing.dagger_evaluation, exactPairingFDHilbertCat_coevaluation,
+    exactPairingFDHilbertCat_evaluation, LinearEquiv.symm_symm]
 
 end LinearEquiv
 
@@ -224,9 +224,8 @@ linear trace. -/
 theorem cup_comp_whiskerRight_comp_dagger_cup (J : X →ₗᵢ⋆[𝕜] Y) (f : X ⟶ X) :
     J.toLinearMap.cup ≫ f ▷ Y ≫ dagger J.toLinearMap.cup =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
-  rw [LinearMap.cup_comp_comp_dagger_cup, whiskerRight_hom,
-    ← J.inner_cupVector_rTensor_cupVector]
-  rfl
+  rw [LinearMap.cup_comp_comp_dagger_cup, whiskerRight_hom, HilbertCat.hom_eq,
+    J.inner_cupVector_rTensor_cupVector]
 
 /-- The squared norm of the cup of a conjugate-linear isometry is the Hilbert dimension. -/
 theorem norm_cup_sq (J : X →ₗᵢ⋆[𝕜] Y) : ‖J.toLinearMap.cup‖ ^ 2 = finrank 𝕜 X := by
@@ -241,9 +240,8 @@ namespace LinearIsometryEquiv
 theorem cup_comp_whiskerLeft_comp_dagger_cup (K : Y ≃ₗᵢ⋆[𝕜] X) (f : X ⟶ X) :
     (K : Y →ₗ⋆[𝕜] X).cup ≫ Y ◁ f ≫ dagger (K : Y →ₗ⋆[𝕜] X).cup =
       LinearMap.trace 𝕜 X (f.hom : X →L[𝕜] X).toLinearMap • 𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
-  rw [LinearMap.cup_comp_comp_dagger_cup, whiskerLeft_hom,
-    ← K.inner_cupVector_lTensor_cupVector]
-  rfl
+  rw [LinearMap.cup_comp_comp_dagger_cup, whiskerLeft_hom, HilbertCat.hom_eq,
+    K.inner_cupVector_lTensor_cupVector]
 
 /-- The pairing of an antiunitary map is a standard solution of the conjugate equations. -/
 theorem isStandard_exactPairingFDHilbertCat (J : X ≃ₗᵢ⋆[𝕜] Y) :

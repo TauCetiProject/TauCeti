@@ -116,12 +116,14 @@ theorem inner_cupVector_lTensor_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) (T : F �
     ⟪(J : E →ₗ⋆[𝕜] F).cupVector, T.lTensor E (J : E →ₗ⋆[𝕜] F).cupVector⟫_𝕜 =
       LinearMap.trace 𝕜 F T.toLinearMap := by
   have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective (J : E →ₗ⋆[𝕜] F) J.surjective
-  have h := J.symm.toLinearIsometry.inner_cupVector_rTensor_cupVector T
-  rw [← h]
-  change _ = ⟪(J.symm : F →ₗ⋆[𝕜] E).cupVector,
-    T.rTensor E (J.symm : F →ₗ⋆[𝕜] E).cupVector⟫_𝕜
-  rw [← J.comm_cupVector, ← inner_comm_comm]
-  simp [LinearMap.lTensor, LinearMap.rTensor, TensorProduct.map_comm]
+  have hJ : J.symm.toLinearIsometry.toLinearMap = (J.symm : F →ₗ⋆[𝕜] E) :=
+    LinearMap.ext fun x ↦ congrFun J.symm.coe_toLinearIsometry x
+  have hT (t : E ⊗[𝕜] F) :
+      T.rTensor E (TensorProduct.comm 𝕜 E F t) = TensorProduct.comm 𝕜 E F (T.lTensor E t) := by
+    simpa only [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
+      commIsometry_apply] using congr($(ContinuousLinearMap.rTensor_comp_commIsometry E T) t)
+  rw [← J.symm.toLinearIsometry.inner_cupVector_rTensor_cupVector T, hJ, ← J.comm_cupVector, hT,
+    inner_comm_comm]
 
 /-- The vector of the inverse of an antiunitary map has the same norm. -/
 theorem norm_symm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
