@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
@@ -207,17 +208,10 @@ surjective Lie-module homomorphism is triangularizable. -/
 theorem _root_.LieModuleHom.isTriangularizable_of_surjective {M₂ : Type*} [AddCommGroup M₂]
     [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂] [IsTriangularizable R L M]
     (f : M →ₗ⁅R,L⁆ M₂) (hf : Function.Surjective f) : IsTriangularizable R L M₂ := by
-  refine ⟨fun x ↦ top_unique fun p _ ↦ ?_⟩
-  obtain ⟨n, rfl⟩ := hf p
-  have hn : n ∈ ⨆ φ, (toEnd R L M x).maxGenEigenspace φ := by
-    rw [IsTriangularizable.maxGenEigenspace_eq_top]; trivial
-  have hle : (⨆ φ, (toEnd R L M x).maxGenEigenspace φ).map f.toLinearMap ≤
-      ⨆ φ, (toEnd R L M₂ x).maxGenEigenspace φ := by
-    rw [Submodule.map_iSup]
-    refine iSup_mono fun φ ↦ ?_
-    exact Module.End.map_genEigenspace_le f.toLinearMap
-      (LinearMap.ext fun m ↦ (f.map_lie x m).symm) φ ⊤
-  exact hle (Submodule.mem_map_of_mem hn)
+  refine ⟨fun x ↦ ?_⟩
+  simpa using Module.End.biSup_maxGenEigenspace_eq_top_of_surjective_of_comp_eq (S := Set.univ)
+    (X := f.toLinearMap) hf (LinearMap.ext fun m ↦ (f.map_lie x m).symm)
+    (by simpa using IsTriangularizable.maxGenEigenspace_eq_top x)
 
 end Triangularizable
 

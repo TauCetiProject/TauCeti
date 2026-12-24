@@ -51,6 +51,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 
 ## Main results
 
+* `Matrix.toEuclideanLin_symm_apply` — the entries of the matrix of a linear map between Euclidean
+  spaces are its coordinates on the standard basis vectors;
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
 * `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
@@ -235,6 +237,15 @@ omit [Fintype κ] [DecidableEq κ] in
   simp [toEuclideanLin, toLpLin_apply]
   ring
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- The `(k, i)` entry of the matrix of a linear map between Euclidean spaces is the `k`-th
+coordinate of its value on the `i`-th standard basis vector. -/
+@[simp] theorem toEuclideanLin_symm_apply (f : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 κ)
+    (k : κ) (i : ι) :
+    toEuclideanLin.symm f k i = f (EuclideanSpace.single i 1) k := by
+  rw [← mul_one (toEuclideanLin.symm f k i), ← toEuclideanLin_apply_single_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- Pulling the quadratic form of `B` back along the linear map of `A` gives the quadratic form
 of the congruent matrix `Aᴴ * B * A`. -/
 theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix κ κ 𝕜)
@@ -401,6 +412,16 @@ theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
   refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
   · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
   · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- The linear map of a matrix between `ℓᵖ` and `ℓ^q` coordinate spaces is surjective exactly when
+its matrix-vector multiplication map is surjective. -/
+theorem surjective_toLpLin_iff {R : Type*} [CommRing R] (p q : ENNReal) (A : Matrix κ ι R) :
+    Function.Surjective (toLpLin p q A) ↔ Function.Surjective A.mulVec := by
+  have h : ⇑(toLpLin p q A) =
+      (WithLp.equiv q (κ → R)).symm ∘ A.mulVec ∘ WithLp.equiv p (ι → R) :=
+    funext fun v ↦ by simp [toLpLin_apply]
+  rw [h, Equiv.comp_surjective, Equiv.surjective_comp]
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean

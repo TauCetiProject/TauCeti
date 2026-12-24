@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RepresentationTheory.Rep.Iso
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # Free representations: retracts and group-algebra bases
@@ -25,11 +26,15 @@ representations then sends a basis vector to the vector whose coordinates are re
 representations (`Rep.asModuleBasisOfIsoFree_repr_toModuleMonoidAlgebra_map`). This is how a complex
 of free representations, such as the cellular chains of a regular cover, becomes a based complex
 over the group algebra.
+
+The free representation on every type is projective (`Rep.projective_free`). The coordinates of a
+morphism from the left regular representation to a free representation are right multiplications
+(`Rep.leftRegularHom_free_hom_apply`).
 -/
 
 public section
 
-universe u v
+universe u v w
 
 namespace Rep
 
@@ -55,6 +60,28 @@ noncomputable def retractFree (A : Rep.{max u v} k G) [Projective A] :
 theorem retractFree_r (A : Rep.{max u v} k G) [Projective A] :
     (retractFree A).r = freeLift k G A id := by
   rw [retractFree]
+
+/-- The free representation on `α` is projective. Mathlib's `Rep.free_projective` has `α` in a
+universe that contains the universe of `k`. -/
+instance projective_free (α : Type w) : Projective (free k G α) :=
+  equivalenceModuleMonoidAlgebra.toAdjunction.projective_of_map_projective _ <|
+    @ModuleCat.projective_of_free _ _
+      (ModuleCat.of (MonoidAlgebra k G) (Representation.free k G α).asModule)
+      _ (Representation.freeAsModuleBasis k G α)
+
+/-- The coordinates of a morphism from the left regular representation to a free representation are
+the right multiplications by the coordinates of the image of `1`. The universe of `k` contains that
+of the index type, so that both representations have the same universe. -/
+theorem leftRegularHom_free_hom_apply {k : Type (max u w)} {G : Type v} [CommRing k] [Monoid G]
+    {α : Type w} (y : free k G α) (x : MonoidAlgebra k G) (i : α) :
+    ((leftRegularHom (free k G α) y).hom x : α →₀ MonoidAlgebra k G) i =
+      x * (y : α →₀ MonoidAlgebra k G) i := by
+  have h := congrArg (Representation.free k G α).asModuleEquiv
+    ((Representation.finsuppLEquivFreeAsModule k G α).map_smul x y)
+  rw [Representation.asModuleEquiv_map_smul] at h
+  rw [leftRegularHom_hom_apply]
+  -- `finsuppLEquivFreeAsModule` is the identity on the vectors, by definition.
+  exact (DFunLike.congr_fun h i).symm
 
 section Basis
 

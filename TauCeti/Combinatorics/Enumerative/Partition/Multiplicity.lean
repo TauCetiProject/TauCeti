@@ -81,8 +81,7 @@ theorem prod_sigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : ℕ → 
     (sigmaPartitionEquivFinsupp μ).prod (fun r k => g (r + 1) ^ k) = (μ.2.parts.map g).prod := by
   obtain ⟨s, rfl⟩ := sigmaPartitionEquivFinsupp.symm.surjective μ
   rw [Equiv.apply_symm_apply, parts_sigmaPartitionEquivFinsupp_symm, Multiset.map_map,
-    Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact (Finsupp.prod_mapDomain_index (h := fun a k => a ^ k) (fun _ => pow_zero _)
-    fun _ _ _ => pow_add _ _ _).symm
+    Finsupp.prod_map_toMultiset]
+  simp only [Function.comp_apply]
 
 end TauCeti

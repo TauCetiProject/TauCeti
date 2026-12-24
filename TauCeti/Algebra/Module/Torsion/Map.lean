@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.Exact.Ladder
 
 /-!
@@ -38,6 +39,8 @@ annihilated by `I`. For a maximal ideal this gives maps on socles over the resid
 ## Main results
 
 * `TauCeti.injective_torsionByMap`, `TauCeti.exact_torsionByMap`: `M[r]` is left exact.
+* `TauCeti.bijective_torsionByMap_of_natCard_le`: an injective map is bijective on `r`-torsion
+  when the target's `r`-torsion is finite and no larger than the source's.
 * `TauCeti.injective_torsionByMap_of_injective_smul`: along an exact sequence `0 → M₁ → M₂ → M₃`,
   the map `M₂[r] → M₃[r]` is injective when multiplication by `r` is injective on `M₁`.
 * `TauCeti.surjective_torsionByMap_of_surjective_smul`: along an exact sequence
@@ -107,6 +110,14 @@ variable {r}
 theorem injective_torsionByMap {f : M →ₗ[R] N} (hf : Injective f) :
     Injective (torsionByMap r f) := fun _ _ h ↦
   Subtype.ext <| hf <| congrArg Subtype.val h
+
+/-- **An injection meets all torsion of at most the same size.** If `f` is injective and the
+`r`-torsion of the target is finite with at most as many elements as that of the source, then
+the restriction of `f` to the `r`-torsion is bijective. -/
+theorem bijective_torsionByMap_of_natCard_le {f : M →ₗ[R] N} (hf : Injective f)
+    [Finite (torsionBy R N r)] (h : Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r)) :
+    Bijective (torsionByMap r f) :=
+  (injective_torsionByMap hf).bijective_of_nat_card_le h
 
 /-- **Left exactness of `r`-torsion**: if `f` is injective and `f`, `g` are exact, then so are
 `M[r] → N[r] → P[r]`. Only the injectivity of `f` is used, not the surjectivity of `g`. -/

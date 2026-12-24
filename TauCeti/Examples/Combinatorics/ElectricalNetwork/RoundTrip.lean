@@ -46,7 +46,7 @@ theorem meanHittingTime_unitTriangle_zero_two :
     unitTriangle.walk.meanHittingTime (Measure.dirac 0) {2} = 2 := by
   rw [unitTriangle.meanHittingTime_walk_eq_sum unitTriangle_preconnected,
     ElectricalNetworkFlow.voltage_unitTriangle]
-  norm_num [weight_def, Fin.sum_univ_three, unitTriangle_cond]
+  norm_num [weight_eq_sum, Fin.sum_univ_three, unitTriangle_cond]
 
 /-- The mean time from `2` to `0` on the unit triangle is two steps. -/
 theorem meanHittingTime_unitTriangle_two_zero :
