@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Summable
 public import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Normed.Group.Int
@@ -98,14 +97,14 @@ theorem summable_exp_neg_mul_norm_add_sq {c : ℝ} (hc : 0 < c) (x : E) :
     |>.comp_tendsto htend)
   simpa [Function.comp_def, sub_neg_eq_add, add_comm] using key
 
-/-- On a discrete subgroup of a finite-dimensional real inner product space, the unit-scale
-Gaussian `exp (-π ‖v‖²)` weighted by the cosine `cos (2π ⟪v, u⟫)` is summable. -/
+/-- On a discrete subgroup of a finite-dimensional real inner product space, the Gaussian
+`exp (-c ‖v‖²)` of any scale `0 < c` weighted by the cosine `cos (2π ⟪v, u⟫)` is summable. -/
 theorem summable_exp_mul_cos {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] (M : Submodule ℤ F) [DiscreteTopology M] (u : F) :
+    [FiniteDimensional ℝ F] (M : Submodule ℤ F) [DiscreteTopology M] {c : ℝ} (hc : 0 < c) (u : F) :
     Summable fun x : M ↦
-      Real.exp (-Real.pi * ‖(x : F)‖ ^ 2) * Real.cos (2 * Real.pi * inner ℝ (x : F) u) := by
-  have hs : Summable fun x : M ↦ Real.exp (-Real.pi * ‖(x : F)‖ ^ 2) := by
-    simpa only [zero_add] using summable_exp_neg_mul_norm_add_sq M Real.pi_pos 0
+      Real.exp (-c * ‖(x : F)‖ ^ 2) * Real.cos (2 * Real.pi * inner ℝ (x : F) u) := by
+  have hs : Summable fun x : M ↦ Real.exp (-c * ‖(x : F)‖ ^ 2) := by
+    simpa only [zero_add] using summable_exp_neg_mul_norm_add_sq M hc 0
   refine hs.of_norm_bounded fun x ↦ ?_
   rw [norm_mul, Real.norm_of_nonneg (Real.exp_nonneg _)]
   exact mul_le_of_le_one_right (Real.exp_nonneg _) (Real.abs_cos_le_one _)

@@ -133,7 +133,8 @@ theorem one_sub_le_gaussianCharacteristic {r σ : ℝ} (hσ : 1 ≤ σ) (hr : 0 
       rw [Set.indicator_of_notMem (by simpa only [A, Set.mem_ofPred_eq, zero_add, not_le]),
         hu x x.property hx, mul_zero, mul_zero, Real.cos_zero]
       simp [g]
-  have hsum := (hg.sub ((hg.indicator A).mul_left 2)).tsum_le_tsum hpt (summable_exp_mul_cos L u)
+  have hsum := (hg.sub ((hg.indicator A).mul_left 2)).tsum_le_tsum hpt
+    (summable_exp_mul_cos L Real.pi_pos u)
   rw [hg.tsum_sub ((hg.indicator A).mul_left 2), tsum_mul_left, ← gaussianSum_one_zero] at hsum
   rw [gaussianCharacteristic_def, le_div_iff₀ hρ]
   nlinarith only [hsum, htail]
