@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -247,8 +248,7 @@ theorem det_vandermonde_const_mul {R : Type*} [CommRing R] {n : ℕ} (c : R) (v 
       of fun i j : Fin n ↦ c ^ (j : ℕ) * vandermonde v i j := by
     ext i j
     simp [vandermonde_apply, mul_pow]
-  rw [hV, det_mul_row, Fin.prod_univ_eq_prod_range (c ^ ·) n, prod_pow_eq_pow_sum,
-    sum_range_id, Nat.choose_two_right]
+  rw [hV, det_mul_row, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
 
 /-- A ring homomorphism maps the Vandermonde determinant of the nodes `v i` to the Vandermonde
 determinant of their images. -/

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.Matrix.DeterminantBound
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Norm bounds for alternant determinants
@@ -36,12 +37,10 @@ namespace Matrix
 most `n! * ‖v‖ ^ (n (n - 1) / 2)` in norm, where `‖v‖` is the largest norm of a node. -/
 theorem norm_det_vandermonde_le {R : Type*} [SeminormedCommRing R] [NormOneClass R] {n : ℕ}
     (v : Fin n → R) : ‖(vandermonde v).det‖ ≤ n ! * ‖v‖ ^ n.choose 2 := by
-  have hsum : ∑ j : Fin n, (j : ℕ) = n.choose 2 := by
-    rw [Fin.sum_univ_eq_sum_range fun j ↦ j, Finset.sum_range_id, Nat.choose_two_right]
   have h := norm_det_le_factorial_prod (vandermonde v)ᵀ (b := fun j ↦ ‖v‖ ^ (j : ℕ)) fun j i ↦ by
     rw [transpose_apply, vandermonde_apply]
     exact (norm_pow_le _ _).trans (pow_le_pow_left₀ (norm_nonneg _) (norm_le_pi_norm v i) _)
-  rwa [det_transpose, Fintype.card_fin, Finset.prod_pow_eq_pow_sum, hsum] at h
+  rwa [det_transpose, Fintype.card_fin, Finset.prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two] at h
 
 /-- **Norm bound for the exponential alternant.** The determinant of the matrix with entries
 `exp (a i * b j)` is at most `n! * exp ((∑ i, ‖a i‖) * ‖b‖)` in norm, where `n` is the size of the
