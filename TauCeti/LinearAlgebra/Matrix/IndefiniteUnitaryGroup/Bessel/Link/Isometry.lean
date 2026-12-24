@@ -30,26 +30,27 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
   (`TauCeti.finrank_splitLink`); for `diag(1_κ, -N)` with `N ≠ 0` this is `|κ| + 1`
   (`TauCeti.finrank_splitLink_middleGram`).
 * **The link isometry.** Write a pair as `(y₀ + λ' z_N, y₀' + λ z_N)` and let `z⁺` be a vector of
-  norm `N`. If the form `star y₀ ⬝ᵥ y₀ + star λ * N * λ` of `X₀ ⊥ E z⁺`
-  (`TauCeti.besselLinkForm`) is anisotropic, there is a unique isometry `Υ_γ` of `X₀ ⊥ E z⁺` with
+  norm `N`, so that the form of `X₀ ⊥ E z⁺` is that of `middleGram (-N) = diag(1_κ, N)`. If it is
+  anisotropic, there is a unique isometry `Υ_γ` of `X₀ ⊥ E z⁺` with
   `Υ_γ (y₀ + λ z⁺) = y₀' + λ' z⁺` exactly for the pairs of the link
   (`TauCeti.existsUnique_besselLinkIsometry`, `TauCeti.besselLinkIsometry`,
   `TauCeti.mem_splitLink_iff_besselLinkIsometry`). Exchanging `λ` and `λ'` turns the
-  indefinite middle form into the form `besselLinkForm` of `X₀ ⊥ E z⁺`.
+  indefinite middle form into the form of `X₀ ⊥ E z⁺`.
 * **The link is Lagrangian** for the doubled form `(p, q) ↦ T(p₁, q₁) - T(p₂, q₂)` of the middle
   block: it is isotropic (`TauCeti.toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink`), since on `A^⊥`
   the split form is the form of `T` on the classes, and for invertible `T` it is its own orthogonal
   (`TauCeti.mem_splitLink_iff_forall_toLinearMapₛₗ₂'_eq`), by
   `LinearMap.isometryLink_eq_orthogonalBilin_doubled`. Exchanging `λ` and `λ'`
-  (`TauCeti.besselLinkForm_sub_besselLinkForm`) gives the same statements for the difference of the
-  forms `besselLinkForm` of the sources and of the targets
-  (`TauCeti.besselLinkForm_besselLinkSource_eq`, and for `N ≠ 0`
-  `TauCeti.mem_splitLink_iff_forall_besselLinkForm_eq`).
+  (`TauCeti.toLinearMapₛₗ₂'_besselLinkSource_sub_besselLinkTarget`) gives the same statements for
+  the difference of the products in `X₀ ⊥ E z⁺` of the sources and of the targets
+  (`TauCeti.toLinearMapₛₗ₂'_besselLinkSource_eq_of_mem_splitLink`, and for `N ≠ 0`
+  `TauCeti.mem_splitLink_iff_forall_besselLinkSource_eq`).
 
 The dimension and the isometry come from the general statements `LinearMap.finrank_isometryLink`
 and `LinearMap.existsUnique_isometry_of_isometryLink` for the reduction of `A^⊥` to its middle
 coordinates `TauCeti.splitClass` (`TauCeti.mem_splitLink_iff_mem_isometryLink`), split as `(y₀, λ)`
-by `TauCeti.besselClass` (`TauCeti.mem_splitLink_iff_besselPairEquiv_mem_isometryLink`).
+by `TauCeti.besselClass` (`TauCeti.mem_splitLink_iff_besselPairEquiv_mem_isometryLink`); the
+isometry is carried back to functions on `κ ⊕ Unit` by `LinearMap.isometryGroupCongr`.
 
 ## References
 
@@ -145,23 +146,6 @@ def besselClass [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ 
       (κ → R) × R :=
   (LinearEquiv.sumUnitArrowEquivProd R κ R).toLinearMap.comp (splitClass T)
 
-variable (R κ) in
-/-- The form `((y₀, λ), (y₀', λ')) ↦ star y₀ ⬝ᵥ y₀' + star λ * N * λ'` of `X₀ ⊥ E z⁺`, where
-`X₀` has the orthonormal basis indexed by `κ` and `z⁺` has the norm `N`. -/
-def besselLinkForm [Fintype κ] [DecidableEq κ] (N : R) :
-    ((κ → R) × R) →ₛₗ[starRingEnd R] ((κ → R) × R) →ₗ[R] R :=
-  ((toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (1 : Matrix κ κ R)).comp
-    (LinearMap.fst R (κ → R) R)).compl₂
-      (LinearMap.fst R (κ → R) R) +
-    ((scalarSesqForm R N).comp (LinearMap.snd R (κ → R) R)).compl₂ (LinearMap.snd R (κ → R) R)
-
-@[simp]
-theorem besselLinkForm_apply [Fintype κ] [DecidableEq κ] (N : R) (x y : (κ → R) × R) :
-    besselLinkForm R κ N x y = star x.1 ⬝ᵥ y.1 + star x.2 * N * y.2 := by
-  simp only [besselLinkForm, LinearMap.add_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
-    LinearMap.fst_apply, LinearMap.snd_apply, toLinearMapₛₗ₂'_apply',
-    starRingEnd_comp_eq_star, scalarSesqForm_apply, one_mulVec]
-
 variable [Fintype κ] [DecidableEq κ]
 
 /-- The form of `diag(1_κ, -N)` in coordinates: `star y₀ ⬝ᵥ y₀' - star λ * N * λ'`. -/
@@ -236,82 +220,85 @@ omit [StarRing R] [Fintype κ] [DecidableEq κ]
 
 variable (R κ) in
 /-- The class `y₀ + λ z⁺` of the pair `p = (y₀ + λ' z_N, y₀' + λ z_N)`. -/
-def besselLinkSource : ((κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) →ₗ[R] (κ → R) × R :=
-  (LinearMap.funLeft R R fun j ↦ .inl (.inl j)).prod (LinearMap.proj (.inr (.inr ())))
+def besselLinkSource : ((κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) →ₗ[R] κ ⊕ Unit → R :=
+  LinearMap.funLeft R R (Sum.elim (fun j ↦ .inl (.inl j)) fun u ↦ .inr (.inr u))
 
 variable (R κ) in
 /-- The class `y₀' + λ' z⁺` of the pair `p = (y₀ + λ' z_N, y₀' + λ z_N)`. -/
-def besselLinkTarget : ((κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) →ₗ[R] (κ → R) × R :=
-  (LinearMap.funLeft R R fun j ↦ .inr (.inl j)).prod (LinearMap.proj (.inl (.inr ())))
+def besselLinkTarget : ((κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) →ₗ[R] κ ⊕ Unit → R :=
+  LinearMap.funLeft R R (Sum.elim (fun j ↦ .inr (.inl j)) fun u ↦ .inl (.inr u))
 
 @[simp]
-theorem besselLinkSource_fst (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    (besselLinkSource R κ p).1 = fun j ↦ p (.inl (.inl j)) :=
+theorem besselLinkSource_apply_inl (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) (j : κ) :
+    besselLinkSource R κ p (.inl j) = p (.inl (.inl j)) :=
   (rfl)
 
 @[simp]
-theorem besselLinkSource_snd (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    (besselLinkSource R κ p).2 = p (.inr (.inr ())) :=
+theorem besselLinkSource_apply_inr (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) (u : Unit) :
+    besselLinkSource R κ p (.inr u) = p (.inr (.inr u)) :=
   (rfl)
 
 @[simp]
-theorem besselLinkTarget_fst (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    (besselLinkTarget R κ p).1 = fun j ↦ p (.inr (.inl j)) :=
+theorem besselLinkTarget_apply_inl (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) (j : κ) :
+    besselLinkTarget R κ p (.inl j) = p (.inr (.inl j)) :=
   (rfl)
 
 @[simp]
-theorem besselLinkTarget_snd (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    (besselLinkTarget R κ p).2 = p (.inl (.inr ())) :=
+theorem besselLinkTarget_apply_inr (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) (u : Unit) :
+    besselLinkTarget R κ p (.inr u) = p (.inl (.inr u)) :=
   (rfl)
 
 /-- The source of a pair in terms of its two classes `((y₀, λ'), (y₀', λ))`: it is `(y₀, λ)`. -/
-theorem besselLinkSource_eq_besselPairEquiv (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    besselLinkSource R κ p = ((besselPairEquiv R κ p).1.1, (besselPairEquiv R κ p).2.2) := by
-  ext <;> simp
+theorem sumUnitArrowEquivProd_besselLinkSource (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
+    LinearEquiv.sumUnitArrowEquivProd R κ R (besselLinkSource R κ p) =
+      ((besselPairEquiv R κ p).1.1, (besselPairEquiv R κ p).2.2) := by
+  simp
 
 /-- The target of a pair in terms of its two classes `((y₀, λ'), (y₀', λ))`: it is `(y₀', λ')`. -/
-theorem besselLinkTarget_eq_besselPairEquiv (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    besselLinkTarget R κ p = ((besselPairEquiv R κ p).2.1, (besselPairEquiv R κ p).1.2) := by
-  ext <;> simp
+theorem sumUnitArrowEquivProd_besselLinkTarget (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
+    LinearEquiv.sumUnitArrowEquivProd R κ R (besselLinkTarget R κ p) =
+      ((besselPairEquiv R κ p).2.1, (besselPairEquiv R κ p).1.2) := by
+  simp
 
 variable (R κ) in
-/-- The pair `(y₀ + λ' z_N, y₀' + λ z_N)` with classes `a = (y₀, λ)` and `b = (y₀', λ')`. -/
-def besselLinkPair (a b : (κ → R) × R) : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R :=
-  Sum.elim (Sum.elim a.1 fun _ ↦ b.2) (Sum.elim b.1 fun _ ↦ a.2)
+/-- The pair `(y₀ + λ' z_N, y₀' + λ z_N)` with classes `a = y₀ + λ z⁺` and `b = y₀' + λ' z⁺`. -/
+def besselLinkPair (a b : κ ⊕ Unit → R) : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R :=
+  Sum.elim (Sum.elim (a ∘ Sum.inl) (b ∘ Sum.inr)) (Sum.elim (b ∘ Sum.inl) (a ∘ Sum.inr))
 
 @[simp]
-theorem besselLinkSource_besselLinkPair (a b : (κ → R) × R) :
-    besselLinkSource R κ (besselLinkPair R κ a b) = a :=
-  (rfl)
+theorem besselLinkSource_besselLinkPair (a b : κ ⊕ Unit → R) :
+    besselLinkSource R κ (besselLinkPair R κ a b) = a := by
+  ext (j | u) <;> simp [besselLinkPair]
 
 @[simp]
-theorem besselLinkTarget_besselLinkPair (a b : (κ → R) × R) :
-    besselLinkTarget R κ (besselLinkPair R κ a b) = b :=
-  (rfl)
+theorem besselLinkTarget_besselLinkPair (a b : κ ⊕ Unit → R) :
+    besselLinkTarget R κ (besselLinkPair R κ a b) = b := by
+  ext (j | u) <;> simp [besselLinkPair]
 
 @[simp]
 theorem besselLinkPair_besselLinkSource_besselLinkTarget (p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
     besselLinkPair R κ (besselLinkSource R κ p) (besselLinkTarget R κ p) = p := by
-  ext ((j | ⟨⟩) | (j | ⟨⟩)) <;> simp [besselLinkPair]
+  ext ((j | u) | (j | u)) <;> simp [besselLinkPair]
 
 @[simp]
 theorem besselLinkPair_zero : besselLinkPair R κ 0 0 = 0 := by
-  ext ((_ | ⟨⟩) | (_ | ⟨⟩)) <;> simp [besselLinkPair]
+  ext ((_ | _) | (_ | _)) <;> simp [besselLinkPair]
 
-/-- Exchanging `λ` and `λ'`: the difference of the `besselLinkForm` products of the sources and of
-the targets of two pairs is the difference of the products by `diag(1_κ, -N)` of their first and
-of their second halves. -/
-theorem besselLinkForm_sub_besselLinkForm [StarRing R] [Fintype κ] [DecidableEq κ] (N : R)
-    (p q : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
-    besselLinkForm R κ N (besselLinkSource R κ p) (besselLinkSource R κ q) -
-        besselLinkForm R κ N (besselLinkTarget R κ p) (besselLinkTarget R κ q) =
+/-- Exchanging `λ` and `λ'`: the difference of the products in `X₀ ⊥ E z⁺`, the form of
+`diag(1_κ, N)`, of the sources and of the targets of two pairs is the difference of the products by
+`diag(1_κ, -N)` of their first and of their second halves. -/
+theorem toLinearMapₛₗ₂'_besselLinkSource_sub_besselLinkTarget [StarRing R] [Fintype κ]
+    [DecidableEq κ] (N : R) (p q : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R) :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram (-N))
+          (besselLinkSource R κ p) (besselLinkSource R κ q) -
+        toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram (-N))
+          (besselLinkTarget R κ p) (besselLinkTarget R κ q) =
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram N) (p ∘ Sum.inl)
           (q ∘ Sum.inl) -
         toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram N) (p ∘ Sum.inr)
           (q ∘ Sum.inr) := by
-  rw [toLinearMapₛₗ₂'_middleGram_apply, toLinearMapₛₗ₂'_middleGram_apply]
-  simp only [besselLinkForm_apply, besselLinkSource_fst, besselLinkSource_snd,
-    besselLinkTarget_fst, besselLinkTarget_snd, Function.comp_def]
+  simp only [toLinearMapₛₗ₂'_middleGram_apply, Function.comp_def, besselLinkSource_apply_inl,
+    besselLinkSource_apply_inr, besselLinkTarget_apply_inl, besselLinkTarget_apply_inr]
   ring
 
 end Reduction
@@ -371,14 +358,17 @@ theorem mem_splitLink_iff_besselPairEquiv_mem_isometryLink
   simp only [besselClass_apply, besselPairEquiv_apply, splitClass_apply, Prod.mk.injEq,
     funext_iff, Function.comp_apply, Sum.forall, Unique.forall_iff, PUnit.default_eq_unit]
 
-/-- For pairs `p`, `q` in the link, the products of their sources and of their targets agree. -/
-theorem besselLinkForm_besselLinkSource_eq
+/-- For pairs `p`, `q` in the link, the products in `X₀ ⊥ E z⁺` of their sources and of their
+targets agree. -/
+theorem toLinearMapₛₗ₂'_besselLinkSource_eq_of_mem_splitLink
     (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
     {p q : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R} (hp : p ∈ splitLink (middleGram N) γ)
     (hq : q ∈ splitLink (middleGram N) γ) :
-    besselLinkForm R κ N (besselLinkSource R κ p) (besselLinkSource R κ q) =
-      besselLinkForm R κ N (besselLinkTarget R κ p) (besselLinkTarget R κ q) := by
-  rw [← sub_eq_zero, besselLinkForm_sub_besselLinkForm, sub_eq_zero]
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram (-N))
+        (besselLinkSource R κ p) (besselLinkSource R κ q) =
+      toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram (-N))
+        (besselLinkTarget R κ p) (besselLinkTarget R κ q) := by
+  rw [← sub_eq_zero, toLinearMapₛₗ₂'_besselLinkSource_sub_besselLinkTarget, sub_eq_zero]
   exact toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink hγ hp hq
 
 end Isotropy
@@ -446,61 +436,70 @@ theorem finrank_splitLink_middleGram (hN : N ≠ 0)
 /-- **The link is a Lagrangian.** If `N ≠ 0`, a pair `p` lies in the link if and only if it is
 orthogonal to the link for the form `(p, q) ↦ C(source p, source q) - C(target p, target q)`,
 where `C` is the form of `X₀ ⊥ E z⁺`. -/
-theorem mem_splitLink_iff_forall_besselLinkForm_eq (hN : N ≠ 0)
+theorem mem_splitLink_iff_forall_besselLinkSource_eq (hN : N ≠ 0)
     (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
     {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
     p ∈ splitLink (middleGram N) γ ↔
       ∀ q ∈ splitLink (middleGram N) γ,
-        besselLinkForm K κ N (besselLinkSource K κ q) (besselLinkSource K κ p) =
-          besselLinkForm K κ N (besselLinkTarget K κ q) (besselLinkTarget K κ p) := by
+        toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (middleGram (-N))
+            (besselLinkSource K κ q) (besselLinkSource K κ p) =
+          toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (middleGram (-N))
+            (besselLinkTarget K κ q) (besselLinkTarget K κ p) := by
   rw [mem_splitLink_iff_forall_toLinearMapₛₗ₂'_eq (isUnit_middleGram hN.isUnit) hγ]
   refine forall₂_congr fun q _ ↦ ?_
-  rw [← sub_eq_zero (a := besselLinkForm K κ N (besselLinkSource K κ q) _),
-    besselLinkForm_sub_besselLinkForm, sub_eq_zero]
+  rw [← sub_eq_zero (b := toLinearMapₛₗ₂' K _ _ _ (besselLinkTarget K κ q) _),
+    toLinearMapₛₗ₂'_besselLinkSource_sub_besselLinkTarget, sub_eq_zero]
 
-/-- **The link isometry.** Let `N` be such that the form `star y₀ ⬝ᵥ y₀ + star λ * N * λ` of
-`X₀ ⊥ E z⁺` is anisotropic, and let `γ` be an isometry of the split form of `diag(1_κ, -N)`.
+/-- **The link isometry.** Let `N` be such that the form of `diag(1_κ, N)`, that is of
+`X₀ ⊥ E z⁺`, is anisotropic, and let `γ` be an isometry of the split form of `diag(1_κ, -N)`.
 There is a unique isometry `Υ` of `X₀ ⊥ E z⁺` whose graph, read through `besselLinkSource` and
 `besselLinkTarget`, is the link of `γ`. -/
 theorem existsUnique_besselLinkIsometry
-    (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    ∃! u : (besselLinkForm K κ N).isometryGroup, ∀ p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K,
-      p ∈ splitLink (middleGram N) γ ↔
-        (u : ((κ → K) × K) ≃ₗ[K] ((κ → K) × K)) (besselLinkSource K κ p) =
-          besselLinkTarget K κ p := by
-  have hN₀ : IsUnit N := by
-    refine isUnit_iff_ne_zero.2 fun h ↦ ?_
-    simpa using congrArg Prod.snd (hN (0, 1) (by rw [besselLinkForm_apply]; simp [h]))
-  have hdef (x : (κ → K) × K)
-      (hx : toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (1 : Matrix κ κ K) x.1 x.1 +
-        scalarSesqForm K N x.2 x.2 = 0) : x = 0 := hN x <| by
-    simpa only [besselLinkForm_apply, toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star,
-      one_mulVec, scalarSesqForm_apply] using hx
-  -- `besselLinkForm K κ N` is by definition the form `C` of the general theorem, for the forms
-  -- `star y₀ ⬝ᵥ y₀'` and `star λ * N * λ'`.
-  obtain ⟨u, hu, huniq⟩ : ∃! u : (besselLinkForm K κ N).isometryGroup, ∀ x y : (κ → K) × K,
+    ∃! u : (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)
+        (middleGram (κ := κ) (-N))).isometryGroup,
+      ∀ p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K,
+        p ∈ splitLink (middleGram N) γ ↔
+          (u : (κ ⊕ Unit → K) ≃ₗ[K] (κ ⊕ Unit → K)) (besselLinkSource K κ p) =
+            besselLinkTarget K κ p := by
+  have hN₀ : IsUnit N := (isLeftRegular_of_anisotropic_middleGram_neg hpos).ne_zero.isUnit
+  let e := LinearEquiv.sumUnitArrowEquivProd K κ K
+  -- the form of `X₀ ⊥ E z⁺` on pairs `(y₀, λ)`: the sum of `star y₀ ⬝ᵥ y₀'` and `star λ * N * λ'`
+  let F := toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (1 : Matrix κ κ K)
+  let C : ((κ → K) × K) →ₛₗ[starRingEnd K] ((κ → K) × K) →ₗ[K] K :=
+    (F.comp (LinearMap.fst K _ _)).compl₂ (LinearMap.fst K _ _) +
+      ((scalarSesqForm K N).comp (LinearMap.snd K _ _)).compl₂ (LinearMap.snd K _ _)
+  have he (x y : κ ⊕ Unit → K) : C (e x) (e y) =
+      toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (middleGram (-N)) x y := by
+    simp only [C, F, e, LinearMap.add_apply, LinearMap.compl₂_apply, LinearMap.comp_apply,
+      LinearMap.fst_apply, LinearMap.snd_apply, LinearEquiv.sumUnitArrowEquivProd_apply]
+    rw [toLinearMapₛₗ₂'_middleGram_apply, toLinearMapₛₗ₂'_apply', one_mulVec, scalarSesqForm_apply,
+      starRingEnd_comp_eq_star, mul_neg, neg_mul, sub_neg_eq_add]
+    simp only [Function.comp_def]
+  have hdef (x : (κ → K) × K) (hx : C x x = 0) : x = 0 := by
+    obtain ⟨v, rfl⟩ := e.surjective x
+    rw [he, toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star] at hx
+    rw [hpos v hx, map_zero]
+  have hC : ∃! u : C.isometryGroup, ∀ x y : (κ → K) × K,
       (x, y) ∈ (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K)
           (splitGram ϱ (middleGram N))).isometryLink
             (splitIsotropicFrameSpan K ϱ (κ ⊕ Unit)) (besselClass K κ)
             (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val ↔
         u.val (x.1, y.2) = (y.1, x.2) :=
-    LinearMap.existsUnique_isometry_of_isometryLink (τ := starRingAut)
-      (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (splitGram ϱ (middleGram N)))
-      (besselClass K κ)
-      (unitaryGroupOf.equivIsometryGroup (splitGram ϱ (middleGram N)) ⟨γ⁻¹, inv_mem hγ⟩)
-      (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (1 : Matrix κ κ K)) (scalarSesqForm K N)
+    LinearMap.existsUnique_isometry_of_isometryLink (τ := starRingAut) _ (besselClass K κ)
+      (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩) F (scalarSesqForm K N)
       (separatingLeft_toLinearMapₛₗ₂'_splitGram (isUnit_middleGram hN₀))
       (splitIsotropicFrameSpan_le_orthogonalBilin _) (besselClass_surjective _)
-      (ker_besselClass _)
-      (toLinearMapₛₗ₂'_splitGram_middleGram_eq_sub N) hdef
-  refine ⟨u, fun p ↦ ?_, fun v hv ↦ huniq v fun x y ↦ ?_⟩
-  · rw [mem_splitLink_iff_besselPairEquiv_mem_isometryLink hγ, besselLinkSource_eq_besselPairEquiv,
-      besselLinkTarget_eq_besselPairEquiv]
-    exact hu _ _
-  · have := hv ((besselPairEquiv K κ).symm (x, y))
-    rwa [mem_splitLink_iff_besselPairEquiv_mem_isometryLink hγ, besselLinkSource_eq_besselPairEquiv,
-      besselLinkTarget_eq_besselPairEquiv, LinearEquiv.apply_symm_apply] at this
+      (ker_besselClass _) (toLinearMapₛₗ₂'_splitGram_middleGram_eq_sub N) hdef
+  refine ((LinearMap.isometryGroupCongr e he).toEquiv.existsUnique_congr fun u ↦ ?_).2 hC
+  rw [← Prod.forall', (besselPairEquiv K κ).surjective.forall]
+  refine forall_congr' fun p ↦ ?_
+  -- `e` carries the source and target of `p` to the exchanged classes of `p`
+  rw [mem_splitLink_iff_besselPairEquiv_mem_isometryLink hγ,
+    ← sumUnitArrowEquivProd_besselLinkSource, ← sumUnitArrowEquivProd_besselLinkTarget,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, LinearMap.coe_isometryGroupCongr_apply,
+    LinearEquiv.symm_apply_apply, e.injective.eq_iff]
 
 open Classical in
 /-- The link isometry `Υ_γ` of `X₀ ⊥ E z⁺`: for a pair `(y₀ + λ' z_N, y₀' + λ z_N)` in the link of
@@ -508,23 +507,20 @@ open Classical in
 the identity when the form of `X₀ ⊥ E z⁺` is isotropic. -/
 noncomputable def besselLinkIsometry (N : K)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
-    (besselLinkForm K κ N).isometryGroup :=
-  if hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0 then
-    (existsUnique_besselLinkIsometry hN γ.property).exists.choose
+    (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (middleGram (κ := κ) (-N))).isometryGroup :=
+  if hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0 then
+    (existsUnique_besselLinkIsometry hpos γ.property).exists.choose
   else 1
 
-/-- The link of `γ` is the graph of `Υ_γ`. -/
+/-- If the form of `X₀ ⊥ E z⁺` is anisotropic, the link of `γ` is the graph of `Υ_γ`. -/
 theorem mem_splitLink_iff_besselLinkIsometry
-    (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
     {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K} :
     p ∈ splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) ↔
-      ((besselLinkIsometry N γ : (besselLinkForm K κ N).isometryGroup) :
-        ((κ → K) × K) ≃ₗ[K] ((κ → K) × K)) (besselLinkSource K κ p) = besselLinkTarget K κ p := by
-  unfold besselLinkIsometry
-  split_ifs with h
-  · exact (existsUnique_besselLinkIsometry h γ.property).exists.choose_spec p
-  · exact absurd hN h
+      (besselLinkIsometry N γ).val (besselLinkSource K κ p) = besselLinkTarget K κ p := by
+  rw [besselLinkIsometry, dite_eq_left hpos]
+  exact (existsUnique_besselLinkIsometry hpos γ.property).exists.choose_spec p
 
 /-- Two isometries with the same link have the same link isometry. -/
 theorem besselLinkIsometry_eq_of_splitLink_eq
@@ -532,11 +528,11 @@ theorem besselLinkIsometry_eq_of_splitLink_eq
     (h : splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) =
       splitLink (middleGram N) (γ' : GL (BesselIndex ϱ κ) K)) :
     besselLinkIsometry N γ = besselLinkIsometry N γ' := by
-  by_cases hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0
-  · exact (existsUnique_besselLinkIsometry hN γ.property).unique
-      (fun _ ↦ mem_splitLink_iff_besselLinkIsometry hN γ)
-      (fun _ ↦ h ▸ mem_splitLink_iff_besselLinkIsometry hN γ')
-  · simp only [besselLinkIsometry, hN, ↓reduceDIte]
+  by_cases hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0
+  · exact (existsUnique_besselLinkIsometry hpos γ.property).unique
+      (fun _ ↦ mem_splitLink_iff_besselLinkIsometry hpos γ)
+      (fun _ ↦ h ▸ mem_splitLink_iff_besselLinkIsometry hpos γ')
+  · simp only [besselLinkIsometry, hpos, ↓reduceDIte]
 
 /-- **The link isometry is stable under `U`**: for `u`, `u'` in the unipotent Bessel group,
 `Υ_{u⁻¹ γ u'} = Υ_γ`. -/
@@ -546,33 +542,32 @@ theorem besselLinkIsometry_inv_mul_mul_of_mem_besselU
     besselLinkIsometry N (u⁻¹ * γ * u') = besselLinkIsometry N γ :=
   besselLinkIsometry_eq_of_splitLink_eq (splitLink_inv_mul_mul_of_mem_besselU hu hu')
 
-variable (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
+variable (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
   (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-include hN
+include hpos
 
-/-- Every class `a` of `X₀ ⊥ E z⁺` is `besselLinkSource p` for a pair `p` in the link. -/
-theorem besselLinkPair_mem_splitLink (a : (κ → K) × K) :
-    besselLinkPair K κ a
-        (((besselLinkIsometry N γ : (besselLinkForm K κ N).isometryGroup) :
-          ((κ → K) × K) ≃ₗ[K] ((κ → K) × K)) a) ∈
+/-- If the form of `X₀ ⊥ E z⁺` is anisotropic, every class `a` of `X₀ ⊥ E z⁺` is
+`besselLinkSource p` for a pair `p` in the link. -/
+theorem besselLinkPair_mem_splitLink (a : κ ⊕ Unit → K) :
+    besselLinkPair K κ a ((besselLinkIsometry N γ).val a) ∈
       splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) := by
-  rw [mem_splitLink_iff_besselLinkIsometry hN, besselLinkSource_besselLinkPair,
+  rw [mem_splitLink_iff_besselLinkIsometry hpos, besselLinkSource_besselLinkPair,
     besselLinkTarget_besselLinkPair]
 
-/-- A pair in the link with vanishing source vanishes. -/
+/-- If the form of `X₀ ⊥ E z⁺` is anisotropic, a pair in the link with vanishing source vanishes. -/
 theorem eq_zero_of_mem_splitLink_of_besselLinkSource_eq_zero {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K}
     (hp : p ∈ splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K))
     (h : besselLinkSource K κ p = 0) : p = 0 := by
-  have ht := (mem_splitLink_iff_besselLinkIsometry hN γ).1 hp
+  have ht := (mem_splitLink_iff_besselLinkIsometry hpos γ).1 hp
   rw [h, map_zero] at ht
   rw [← besselLinkPair_besselLinkSource_besselLinkTarget p, h, ← ht, besselLinkPair_zero]
 
-/-- A pair in the link with vanishing target vanishes. -/
+/-- If the form of `X₀ ⊥ E z⁺` is anisotropic, a pair in the link with vanishing target vanishes. -/
 theorem eq_zero_of_mem_splitLink_of_besselLinkTarget_eq_zero {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → K}
     (hp : p ∈ splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K))
     (h : besselLinkTarget K κ p = 0) : p = 0 := by
-  refine eq_zero_of_mem_splitLink_of_besselLinkSource_eq_zero hN γ hp ?_
-  have ht := (mem_splitLink_iff_besselLinkIsometry hN γ).1 hp
+  refine eq_zero_of_mem_splitLink_of_besselLinkSource_eq_zero hpos γ hp ?_
+  have ht := (mem_splitLink_iff_besselLinkIsometry hpos γ).1 hp
   rw [h, LinearEquiv.map_eq_zero_iff] at ht
   exact ht
 

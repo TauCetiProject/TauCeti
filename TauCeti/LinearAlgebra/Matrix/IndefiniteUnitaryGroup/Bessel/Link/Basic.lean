@@ -146,8 +146,8 @@ end Reduction
 /-- The *link* of an invertible `γ` for the split form of `T`: the pairs (class of `t`, class of
 `γ⁻¹ t`) in `(A^⊥ / A)²`, for `t` orthogonal to `A = ⟨e_0, …, e_{ϱ-1}⟩` with `γ⁻¹ t` orthogonal to
 `A`. It is the reduced relation `LinearMap.isometryLink` of `γ⁻¹` for the classes `splitClass T`,
-with a pair written as one function on `μ ⊕ μ`. The statements about it assume that `γ` is an
-isometry. -/
+with a pair written as one function on `μ ⊕ μ`. The membership criteria hold for any invertible `γ`;
+the isotropy, dimension and link isometry statements assume that `γ` is an isometry. -/
 noncomputable def splitLink (T : Matrix μ μ R) (γ : GL (SplitIndex ϱ μ) R) :
     Submodule R (μ ⊕ μ → R) :=
   ((toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)).isometryLink
@@ -178,7 +178,8 @@ theorem mem_splitLink_iff {T : Matrix μ μ R} {γ : GL (SplitIndex ϱ μ) R} {p
   rw [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff]
   constructor
   · rintro ⟨x, y, hxy, hp⟩
-    obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 hp
+    simp only [splitClass_apply, Prod.mk.injEq] at hp
+    obtain ⟨h₁, h₂⟩ := hp
     have hx := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 x.property
     have hy := mem_orthogonalBilin_splitIsotropicFrameSpan_iff.1 y.property
     refine ⟨fun a ↦ (y : SplitIndex ϱ μ → R) (.inl a), ?_⟩
@@ -199,8 +200,7 @@ theorem mem_splitLink_iff {T : Matrix μ μ R} {γ : GL (SplitIndex ϱ μ) R} {p
     have hw := mem_orthogonalBilin_splitIsotropicFrameSpan_iff (T := T).2 fun a ↦
       (congrFun hx (.inr a) : (g *ᵥ v) (.inr (.inr a)) = 0)
     refine ⟨⟨g *ᵥ v, hw⟩, ⟨v, hv⟩, by rw [he, mulVec_mulVec, hgg', one_mulVec], ?_⟩
-    ext m
-    · exact congrFun hx (.inl m)
-    · rfl
+    simp only [splitClass_apply, Prod.mk.injEq]
+    exact ⟨funext fun m ↦ congrFun hx (.inl m), rfl⟩
 
 end TauCeti

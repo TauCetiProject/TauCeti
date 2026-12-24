@@ -15,13 +15,14 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Unipoten
 Let `σ` be an isometry of the split form of `ϱ` hyperbolic pairs and a middle block `T` that fixes
 every hyperbolic pair (`σ ∈ H_ϱ`, `TauCeti.floorFixingSubgroup ϱ T ϱ`), and let `w_p` be the Weyl
 element exchanging each pair `(e_a, e*_a)` with weights `p_a` (`TauCeti.splitWeylElement`). The
-link of `w_p σ` is the graph of the middle block `σ₀` of `σ` (`TauCeti.splitMiddleBlock`), so it
-determines `σ`. The frame Gram matrix and the frame discriminant of `w_p σ` are
-`TauCeti.frameGram_splitWeylElement_mul` and `TauCeti.besselFrameDiscriminant_splitWeylElement_mul`.
+link of `w_p σ` is the graph of the middle block `σ₀` of `σ` (its entries at the middle indices,
+`σ.toBlocks₂₂.toBlocks₁₁`), so it determines `σ`. The frame Gram matrix and the frame discriminant
+of `w_p σ` are `TauCeti.frameGram_splitWeylElement_mul` and
+`TauCeti.besselFrameDiscriminant_splitWeylElement_mul`.
 
 ## Main results
 
-* `TauCeti.eq_iff_splitMiddleBlock_eq_of_mem_floorFixingSubgroup`: an element of `H_ϱ` is
+* `TauCeti.eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup`: an element of `H_ϱ` is
   determined by its middle block.
 * `TauCeti.mem_splitLink_splitWeylElement_mul_iff`: `(y, y')` is in the link of `w_p σ` exactly
   when `y = σ₀ y'`.
@@ -41,31 +42,16 @@ open Matrix
 
 namespace TauCeti
 
-section MiddleBlock
-
-variable {R : Type*} {ϱ : ℕ} {μ : Type*}
-
-/-- The middle block of a matrix on the split index: its entries at the middle indices. -/
-def splitMiddleBlock (g : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) : Matrix μ μ R :=
-  g.submatrix (fun i ↦ .inr (.inl i)) (fun i ↦ .inr (.inl i))
-
-@[simp]
-theorem splitMiddleBlock_apply (g : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (i j : μ) :
-    splitMiddleBlock g i j = g (.inr (.inl i)) (.inr (.inl j)) :=
-  (rfl)
-
-end MiddleBlock
-
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {σ τ : unitaryGroupOf (splitGram ϱ T)}
 
 /-- An element of `H_ϱ` is determined by its middle block: it is `diag(1, σ₀, 1)`. -/
-theorem eq_iff_splitMiddleBlock_eq_of_mem_floorFixingSubgroup
+theorem eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup
     (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (hτ : τ ∈ floorFixingSubgroup ϱ T ϱ) :
-    σ = τ ↔ splitMiddleBlock ((σ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      splitMiddleBlock ((τ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
+    σ = τ ↔ ((σ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ =
+      ((τ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ := by
   refine ⟨fun h ↦ h ▸ rfl, fun hmid ↦ Subtype.ext <| Units.ext ?_⟩
   ext i j
   rcases i with a | i | a
@@ -87,19 +73,20 @@ theorem mem_splitLink_splitWeylElement_mul_iff (hσ : σ ∈ floorFixingSubgroup
     (p : Fin ϱ → Rˣ) {v : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R} :
     v ∈ splitLink T ((splitWeylElement ϱ p T * σ : unitaryGroupOf (splitGram ϱ T)) :
         GL (BesselIndex ϱ κ) R) ↔
-      splitMiddleBlock ((σ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ (v ∘ Sum.inr) = v ∘ Sum.inl := by
+      ((σ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ *ᵥ (v ∘ Sum.inr) =
+        v ∘ Sum.inl := by
   -- `σ` acts on `(x, y', 0)` by `σ₀` on `y'` and fixes `x`.
   have hmid (x : Fin ϱ → R) (i : κ ⊕ Unit) :
       (((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
         Sum.elim x (Sum.elim (v ∘ Sum.inr) 0)) (.inr (.inl i)) =
-        (splitMiddleBlock ((σ : GL (BesselIndex ϱ κ) R) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ (v ∘ Sum.inr)) i := by
+        (((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ)
+          R).toBlocks₂₂.toBlocks₁₁ *ᵥ (v ∘ Sum.inr)) i := by
     simp only [mulVec, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr,
       Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero]
     rw [Finset.sum_eq_zero fun b _ ↦ by
       rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inl b) (by simp)]; simp, zero_add]
-    simp only [splitMiddleBlock_apply, Function.comp_apply]
+    simp only [toBlocks₁₁, toBlocks₂₂, of_apply, Function.comp_apply]
   have hW (y : BesselIndex ϱ κ → R) :
       (splitWeylMatrix ϱ ϱ p *ᵥ y) ∘ Sum.inr = Sum.elim (fun i ↦ y (.inr (.inl i)))
         (fun a ↦ (p a : R) * y (.inl a)) := by
@@ -129,10 +116,10 @@ theorem splitLink_splitWeylElement_mul_eq_iff (hσ : σ ∈ floorFixingSubgroup 
   constructor
   · intro h
     -- The pairs `(τ₀ b, b)` lie in both links, so `σ₀ = τ₀`.
-    refine (eq_iff_splitMiddleBlock_eq_of_mem_floorFixingSubgroup hσ hτ).2 <|
+    refine (eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup hσ hτ).2 <|
       ext_iff_mulVec.2 fun b ↦ ?_
-    have hmem : Sum.elim (splitMiddleBlock ((τ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ b) b ∈ splitLink T
+    have hmem : Sum.elim (((τ : GL (BesselIndex ϱ κ) R) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ *ᵥ b) b ∈ splitLink T
         ((splitWeylElement ϱ p T * σ : unitaryGroupOf (splitGram ϱ T)) :
           GL (BesselIndex ϱ κ) R) := by
       rw [h, mem_splitLink_splitWeylElement_mul_iff hτ, Sum.elim_comp_inr, Sum.elim_comp_inl]
