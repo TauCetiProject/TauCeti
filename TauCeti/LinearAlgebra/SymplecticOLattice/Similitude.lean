@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.LinearAlgebra.End.ScalarExtension.Automorphism
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.LinearAlgebra.BilinearForm.Similitude.BaseChange
 
@@ -300,18 +301,16 @@ theorem eq_similitudeMap_iff (φ : R →+* S) (p : L.similitudePoints R)
 
 @[simp]
 theorem similitudeMap_id : L.similitudeMap (RingHom.id R) = MonoidHom.id _ := by
-  have h : (RingHom.id R).toIntAlgHom = AlgHom.id ℤ R := AlgHom.ext fun _ ↦ by simp
   refine MonoidHom.ext fun p ↦ Subtype.ext (Prod.ext ?_ (Units.ext ?_))
-  · rw [coe_similitudeMap, h, Module.End.mapValueAut_id, MonoidHom.id_apply, MonoidHom.id_apply]
+  · rw [coe_similitudeMap, RingHom.toIntAlgHom_id, Module.End.mapValueAut_id, MonoidHom.id_apply,
+      MonoidHom.id_apply]
   · simp
 
 theorem similitudeMap_comp (ψ : S →+* T) (φ : R →+* S) :
     L.similitudeMap (ψ.comp φ) = (L.similitudeMap ψ).comp (L.similitudeMap φ) := by
-  have h : (ψ.comp φ).toIntAlgHom = ψ.toIntAlgHom.comp φ.toIntAlgHom :=
-    AlgHom.ext fun _ ↦ by simp
   refine MonoidHom.ext fun p ↦ Subtype.ext (Prod.ext ?_ (Units.ext ?_))
-  · rw [MonoidHom.comp_apply, coe_similitudeMap, coe_similitudeMap, coe_similitudeMap, h,
-      Module.End.mapValueAut_comp, MonoidHom.comp_apply]
+  · rw [MonoidHom.comp_apply, coe_similitudeMap, coe_similitudeMap, coe_similitudeMap,
+      RingHom.toIntAlgHom_comp, Module.End.mapValueAut_comp, MonoidHom.comp_apply]
   · simp
 
 /-- **Change of rings on isometries**: a ring homomorphism `R → S` sends an isometry to its

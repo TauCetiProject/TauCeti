@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.End.ScalarExtension
+import TauCeti.LinearAlgebra.End.ScalarExtension.Equiv
 
 /-!
 # Base change of linear automorphisms of a scalar extension
@@ -73,9 +74,8 @@ theorem eq_mapValueAut_iff {f : A →ₐ[R] B} {g : A ⊗[R] M ≃ₗ[A] A ⊗[R
     {g' : B ⊗[R] M ≃ₗ[B] B ⊗[R] M} :
     g' = mapValueAut f g ↔
       ∀ x, g' (f.toLinearMap.rTensor M x) = f.toLinearMap.rTensor M (g x) :=
-  ⟨fun h x ↦ h ▸ mapValueAut_rTensor f g x, fun h ↦ LinearEquiv.toLinearMap_injective <|
-    (eq_mapValue f g.toLinearMap g'.toLinearMap (LinearMap.ext h)).trans
-      (coe_mapValueAut f g).symm⟩
+  ⟨fun h x ↦ h ▸ mapValueAut_rTensor f g x,
+    fun h ↦ LinearEquiv.eq_of_forall_apply_rTensor h (mapValueAut_rTensor f g)⟩
 
 theorem mapValueAut_comp (f : A →ₐ[R] B) (f' : B →ₐ[R] C) :
     mapValueAut (M := M) (f'.comp f) = (mapValueAut f').comp (mapValueAut f) :=

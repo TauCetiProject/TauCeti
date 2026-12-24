@@ -78,8 +78,9 @@ private theorem toGL_mem_pointsSubgroup_iff
         EquivariantSimilitude.pointsSubgroup ℤ n (L.gramMatrix b) (L.actionMatrices b) R ↔
       p ∈ L.similitudePoints R := by
   have hform : (∀ x y, L.baseChange R (p.1 x) (p.1 y) = p.2 * L.baseChange R x y) ↔
-      (L.baseChange R).comp p.1.toLinearMap p.1.toLinearMap = (p.2 : R) • L.baseChange R :=
-    ⟨fun h ↦ LinearMap.ext₂ h, fun h x y ↦ LinearMap.congr_fun₂ h x y⟩
+      (L.baseChange R).comp p.1.toLinearMap p.1.toLinearMap = (p.2 : R) • L.baseChange R := by
+    simp only [LinearMap.ext_iff₂, LinearMap.BilinForm.comp_apply, LinearMap.smul_apply,
+      smul_eq_mul, LinearEquiv.coe_toLinearMap]
   rw [EquivariantSimilitude.mem_pointsSubgroup_iff, mem_similitudePoints_iff, and_comm, hform,
     ← (LinearMap.BilinForm.toMatrix (b.baseChange R)).injective.eq_iff,
     LinearMap.BilinForm.toMatrix_comp (b.baseChange R) (b.baseChange R), map_smul,
@@ -306,9 +307,9 @@ theorem coordinatePoints_coordinateIso {R : Type*} [CommRing R]
   have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R)
       ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b) : Matrix (Fin n) (Fin n) R) =
         (b.baseChange R).toMatrix (b'.baseChange R) := by
-    rw [Module.Basis.baseChange_toMatrix_baseChange]
-    ext i j
-    simp
+    rw [Module.Basis.baseChange_toMatrix_baseChange, Matrix.GeneralLinearGroup.val_map_apply,
+      LinearEquiv.coe_toMatrixGL, LinearEquiv.refl_toLinearMap,
+      LinearMap.toMatrix_id_eq_basis_toMatrix]
   rw [Units.val_mul, Units.val_mul, hP, Module.Basis.coe_toGL, Module.Basis.coe_toGL,
     linearMap_toMatrix_mul_basis_toMatrix, basis_toMatrix_mul_linearMap_toMatrix]
 

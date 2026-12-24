@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Ring.Action.ConjAct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Change of basis for equivariant similitude group schemes
@@ -55,11 +57,11 @@ private theorem conjEquiv_symm_mem_iff
     simp [conjEquiv, Prod.ext_iff, hQ]
   have hQP : (Q : Matrix (Fin n) (Fin n) A) =
       (P : Matrix (Fin n) (Fin n) R).map (algebraMap R A) :=
-    Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply (algebraMap R A) i j P
+    GeneralLinearGroup.val_map_apply _ _
   have hQP' : ((Q⁻¹ : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) =
       ((P⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R).map (algebraMap R A) := by
     rw [hQ, ← map_inv]
-    exact Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply (algebraMap R A) i j P⁻¹
+    exact GeneralLinearGroup.val_map_apply _ _
   -- Conjugation carries the matrix `s ∈ S'` to `P s P⁻¹ ∈ S`.
   have hconj (s : Matrix (Fin n) (Fin n) R) (g : GL (Fin n) A) :
       Commute (((P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R)).map (algebraMap R A))
@@ -104,65 +106,29 @@ theorem pointsSubgroupCongr_pointsSubgroupMap {B : Type*} [CommRing B] [Algebra 
     (φ : A →ₐ[R] B) (p : pointsSubgroup R n C S A) :
     pointsSubgroupCongr P B hC hS (pointsSubgroupMap R n C S φ p) =
       pointsSubgroupMap R n C' S' φ (pointsSubgroupCongr P A hC hS p) := by
-  have hP : GeneralLinearGroup.map (φ : A →+* B) (GeneralLinearGroup.map (algebraMap R A) P) =
-      GeneralLinearGroup.map (algebraMap R B) P := by
-    ext i j
-    simp
   apply Subtype.ext
-  simp only [coe_pointsSubgroupCongr, coe_pointsSubgroupMap, Prod.map_apply', map_mul, map_inv, hP]
+  simp only [coe_pointsSubgroupCongr, coe_pointsSubgroupMap, Prod.map_apply', map_mul, map_inv,
+    GeneralLinearGroup.map_algHom_map_algebraMap φ P]
 
 end Points
 
-/-- Change of basis on the points of the coordinate Hopf algebras, through their descriptions as
-equivariant similitudes. -/
-private noncomputable def pointsCongr (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
-    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
-    (A : CommAlgCat.{w} R) :
-    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A ≃*
-      HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C' S') A :=
-  ((pointsMulEquiv R n C S (A := A)).trans (pointsSubgroupCongr P A hC hS)).trans
-    (pointsMulEquiv R n C' S' (A := A)).symm
-
-private theorem pointsMulEquiv_pointsCongr (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
-    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
-    (A : CommAlgCat.{w} R)
-    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A) :
-    pointsMulEquiv R n C' S' (A := A) (pointsCongr P hC hS A f) =
-      pointsSubgroupCongr P A hC hS (pointsMulEquiv R n C S (A := A) f) := by
-  rw [pointsCongr, MulEquiv.trans_apply, MulEquiv.trans_apply]
-  exact (pointsMulEquiv R n C' S' (A := A)).apply_symm_apply _
-
-/-- Change of basis on points is natural in the value algebra. -/
-private theorem pointsCongr_mapValue (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
+/-- Points of the two coordinate Hopf algebras whose equivariant similitudes correspond under the
+change of basis still correspond after changing the value algebra. -/
+private theorem pointsSubgroupCongr_pointsMulEquiv_mapValue
+    (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
     (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
     {A : CommAlgCat.{w} R} {B : CommAlgCat.{v} R} (φ : A →ₐ[R] B)
-    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A) :
-    pointsCongr P hC hS B (AlgHom.mapValue (H := coordinateHopfAlgebra R n C S) φ f) =
-      AlgHom.mapValue (H := coordinateHopfAlgebra R n C' S') φ (pointsCongr P hC hS A f) := by
-  apply (pointsMulEquiv R n C' S' (A := B)).injective
-  rw [pointsMulEquiv_pointsCongr]
-  refine Eq.trans ?_ (pointsMulEquiv_mapValue R n C' S' φ (pointsCongr P hC hS A f)).symm
-  rw [pointsMulEquiv_pointsCongr, ← pointsSubgroupCongr_pointsSubgroupMap]
-  exact congrArg _ (pointsMulEquiv_mapValue R n C S φ f)
-
-/-- The identification of functors of points underlying `coordinateHopfAlgebraCongr`. -/
-private noncomputable def pointsIso (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
-    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
-    HopfAlgebra.pointsFunctor.{u, u, u} (R := R) (H := coordinateHopfAlgebra R n C S) ≅
-      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R n C' S') :=
-  NatIso.ofComponents (fun A ↦ (pointsCongr P hC hS A).toGrpIso) fun φ ↦ by
-    ext f
-    -- Both sides are values of `pointsCongr` and `AlgHom.mapValue`, up to unfolding the
-    -- morphisms of `GrpCat` which bundle them.
-    exact pointsCongr_mapValue P hC hS φ.hom f
-
-private theorem pointsIso_hom_app_apply (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
-    (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S)
-    (A : CommAlgCat.{u} R)
-    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A) :
-    (pointsIso P hC hS).hom.app A f = pointsCongr P hC hS A f :=
-  -- The component of `pointsIso` at `A` is `pointsCongr` bundled by `MulEquiv.toGrpIso`.
-  rfl
+    (x : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) A)
+    (y : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C' S') A)
+    (h : pointsSubgroupCongr P A hC hS (pointsMulEquiv R n C S (A := A) x) =
+      pointsMulEquiv R n C' S' (A := A) y) :
+    pointsSubgroupCongr P B hC hS (pointsMulEquiv R n C S (A := B)
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R n C S) φ x)) =
+      pointsMulEquiv R n C' S' (A := B)
+        (AlgHom.mapValue (H := coordinateHopfAlgebra R n C' S') φ y) := by
+  refine (congrArg _ (pointsMulEquiv_mapValue R n C S φ x)).trans <| Eq.trans ?_
+    (pointsMulEquiv_mapValue R n C' S' φ y).symm
+  rw [pointsSubgroupCongr_pointsSubgroupMap, h]
 
 /-- **Change of basis for the equivariant similitude group scheme**: if `C' = Pᵀ C P` and `S'`
 consists of the matrices `P⁻¹ s P` for `s ∈ S`, the coordinate Hopf algebras of the two group
@@ -170,13 +136,11 @@ schemes are isomorphic. On points the isomorphism is `(g, r) ↦ (P⁻¹ g P, r)
 (`pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr`). -/
 noncomputable def coordinateHopfAlgebraCongr (hC : (P : Matrix (Fin n) (Fin n) R)ᵀ * C * P = C')
     (hS : ∀ s, s ∈ S' ↔ (P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R) ∈ S) :
-    coordinateHopfAlgebra R n C' S' ≅ coordinateHopfAlgebra R n C S where
-  hom := CommHopfAlgCat.homOfPointsMap (pointsIso P hC hS).hom
-  inv := CommHopfAlgCat.homOfPointsMap (pointsIso P hC hS).inv
-  hom_inv_id := by
-    rw [← CommHopfAlgCat.homOfPointsMap_comp, Iso.inv_hom_id, CommHopfAlgCat.homOfPointsMap_id]
-  inv_hom_id := by
-    rw [← CommHopfAlgCat.homOfPointsMap_comp, Iso.hom_inv_id, CommHopfAlgCat.homOfPointsMap_id]
+    coordinateHopfAlgebra R n C' S' ≅ coordinateHopfAlgebra R n C S :=
+  CommHopfAlgCat.isoOfPoints (fun A ↦ pointsSubgroup R n C' S' A)
+    (fun A ↦ (pointsMulEquiv R n C S (A := A)).trans (pointsSubgroupCongr P A hC hS))
+    (fun A ↦ pointsMulEquiv R n C' S' (A := A))
+    fun φ ↦ pointsSubgroupCongr_pointsMulEquiv_mapValue P hC hS φ.hom
 
 /-- **On points the change of basis is `(g, r) ↦ (P⁻¹ g P, r)`.** -/
 theorem pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr
@@ -187,17 +151,13 @@ theorem pointsMulEquiv_mapPointsFunctor_coordinateHopfAlgebraCongr
     pointsMulEquiv R n C' S' (A := A)
         ((CommHopfAlgCat.Hom.mapPointsFunctor (coordinateHopfAlgebraCongr P hC hS).hom).app A f) =
       pointsSubgroupCongr P A hC hS (pointsMulEquiv R n C S (A := A) f) := by
-  -- The point `f` is the image under `f` of the universal point.
-  have hf : AlgHom.mapValue (H := coordinateHopfAlgebra R n C S) f.ofConv
-      (toConv (AlgHom.id R (coordinateHopfAlgebra R n C S))) = f := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
-  rw [← pointsMulEquiv_pointsCongr]
-  refine congrArg _ ((CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app
-    (pointsIso P hC hS).hom A f).trans ?_)
-  rw [pointsIso_hom_app_apply]
-  exact (pointsCongr_mapValue P hC hS
-    (A := CommAlgCat.of R (coordinateHopfAlgebra R n C S)) f.ofConv _).symm.trans
-      (congrArg (pointsCongr P hC hS A) hf)
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+  unfold coordinateHopfAlgebraCongr
+  exact CommHopfAlgCat.apply_comp_isoOfPoints_hom _ _ _
+    (fun φ ↦ pointsSubgroupCongr_pointsMulEquiv_mapValue P hC hS φ.hom)
+    (fun x ↦ pointsSubgroupCongr P A hC hS (pointsMulEquiv R n C S (A := A) x))
+    (pointsMulEquiv R n C' S' (A := A))
+    (fun _ φ ↦ pointsSubgroupCongr_pointsMulEquiv_mapValue P hC hS φ) f
 
 /-- **Change of basis preserves the multiplier.** -/
 @[reassoc (attr := simp)]

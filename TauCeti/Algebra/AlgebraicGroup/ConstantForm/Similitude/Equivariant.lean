@@ -45,6 +45,8 @@ their solutions form a group in every value algebra.
 * `TauCeti.EquivariantSimilitude.coordinateHopfAlgebra`, `TauCeti.EquivariantSimilitude.groupScheme`
   and `TauCeti.EquivariantSimilitude.inclusion`: the affine group scheme and its closed immersion
   into `GLₙ × 𝔾_m`.
+* `TauCeti.EquivariantSimilitude.coordinateMap`: the quotient coordinate morphism, in whose target
+  the defining equations hold (`coordinateMap_formRelation`, `coordinateMap_commRelation`).
 * `TauCeti.EquivariantSimilitude.pointsMulEquiv`: the points of the coordinate Hopf algebra are
   the pairs `(g, r)`, naturally in the value algebra (`pointsMulEquiv_mapValue`).
 * `TauCeti.EquivariantSimilitude.multiplier`: the character `(g, r) ↦ r`.
@@ -262,6 +264,23 @@ noncomputable def coordinateMap : ambientHopfAlgebra R n ⟶ coordinateHopfAlgeb
 theorem coordinateMap_def : coordinateMap R n C S =
     CommHopfAlgCat.mkQuotient (ambientHopfAlgebra R n) (definingHopfIdeal R n C S) :=
   (rfl)
+
+/-- The similitude relations vanish in the coordinate Hopf algebra: `Xᵀ C X = r C` holds there. -/
+@[simp]
+theorem coordinateMap_formRelation (i j : Fin n) :
+    (coordinateMap R n C S).hom (formRelation R n C i j) = 0 := by
+  rw [coordinateMap_def]
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr <| HopfIdeal.mem_toIdeal.mp <|
+    definingHopfIdeal_toIdeal R n C S ▸ Ideal.subset_span (.inl ⟨i, j, rfl⟩)
+
+/-- The commutation relations with the matrices in `S` vanish in the coordinate Hopf algebra:
+`s X = X s` holds there for `s ∈ S`. -/
+@[simp]
+theorem coordinateMap_commRelation {s : Matrix (Fin n) (Fin n) R} (hs : s ∈ S) (i j : Fin n) :
+    (coordinateMap R n C S).hom (commRelation R n s i j) = 0 := by
+  rw [coordinateMap_def]
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr <| HopfIdeal.mem_toIdeal.mp <|
+    definingHopfIdeal_toIdeal R n C S ▸ Ideal.subset_span (.inr ⟨s, hs, i, j, rfl⟩)
 
 /-- **The equivariant similitude group scheme**, a closed subgroup scheme of `GLₙ × 𝔾_m`. -/
 noncomputable abbrev groupScheme :=
