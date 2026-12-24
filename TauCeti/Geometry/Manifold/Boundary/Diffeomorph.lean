@@ -30,6 +30,8 @@ their boundaries, are transported along a diffeomorphism through this restrictio
 * `Diffeomorph.restrictBoundary_refl`, `Diffeomorph.restrictBoundary_symm` and
   `Diffeomorph.restrictBoundary_trans`: the restriction is compatible with identities, inverses
   and composites.
+* `Diffeomorph.restrictBoundary_eq_refl`: a diffeomorphism which fixes the boundary pointwise
+  restricts to the identity there.
 -/
 
 public section
@@ -87,5 +89,18 @@ theorem restrictBoundary_trans (Φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 
     (Φ.trans Ψ).restrictBoundary = Φ.restrictBoundary.trans Ψ.restrictBoundary := by
   ext x
   simp
+
+/-- A diffeomorphism which fixes the boundary pointwise restricts to the identity there. -/
+theorem restrictBoundary_apply_eq_self {Φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M}
+    (hΦ : ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ x = x) (x : (𝓡∂ (n + 1)).boundary M) :
+    Φ.restrictBoundary x = x :=
+  Subtype.ext ((Φ.coe_restrictBoundary_apply x).trans (hΦ x x.property))
+
+/-- The restriction to the boundary of a diffeomorphism which fixes the boundary pointwise is the
+identity diffeomorphism. -/
+theorem restrictBoundary_eq_refl {Φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M}
+    (hΦ : ∀ x ∈ (𝓡∂ (n + 1)).boundary M, Φ x = x) :
+    Φ.restrictBoundary = Diffeomorph.refl (𝓡 n) _ k :=
+  Diffeomorph.ext (restrictBoundary_apply_eq_self hΦ)
 
 end Diffeomorph

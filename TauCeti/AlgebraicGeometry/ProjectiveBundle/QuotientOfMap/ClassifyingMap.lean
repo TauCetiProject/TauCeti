@@ -236,4 +236,138 @@ theorem pullback_tautologicalLineInclusion_classifyingMap :
 
 end DualClassifyingMap
 
+open FiniteLocallyFreeSheaf
+
+/-- The classified dual source comparison is the composite pullback comparison followed
+by the internal-dual comparison on the test scheme. -/
+@[reassoc]
+theorem classifyingMapDualSourceIso_hom_eq_pullbackInternalDualComparison {S T : Scheme.{u}}
+    (F : FiniteLocallyFreeSheaf S) (b : T ⟶ S) (N : InvertibleSheaf T)
+    (a : ((QuasicoherentSheaf.pullback b).obj ((toQuasicoherent S).obj F)).obj ⟶ N.obj)
+    [Epi a] :
+    let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj F) N a
+    let π := projectiveBundle.projection S F.obj
+    (projectiveBundle.classifyingMapDualSourceIso F b N a).hom =
+      (Scheme.Modules.pullbackComp g π).hom.app (dual F).obj ≫
+      (Scheme.Modules.pullbackCongr (projectiveBundle.classifyingMap_projection b
+        ((toQuasicoherent S).obj F) N a)).hom.app (dual F).obj ≫
+      (Scheme.Modules.pullback b).map (eqToHom (dual_obj F)) ≫
+      b.pullbackInternalDualComparison F.obj := by
+  dsimp only
+  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj F) N a
+  let π := projectiveBundle.projection S F.obj
+  let hb : g ≫ π = b := projectiveBundle.classifyingMap_projection b
+    ((toQuasicoherent S).obj F) N a
+  let G := Scheme.Modules.pullback g
+  let P := Scheme.Modules.pullback π
+  let s := Scheme.Modules.pullbackComp g π ≪≫ Scheme.Modules.pullbackCongr hb
+  have hc : G.map (eqToHom (congrArg P.obj (dual_obj F))) ≫
+      s.hom.app ((ihom F.obj).obj (𝟙_ S.Modules)) =
+      s.hom.app (dual F).obj ≫ (Scheme.Modules.pullback b).map (eqToHom (dual_obj F)) := by
+    rw [← eqToHom_map]
+    exact s.hom.naturality (eqToHom (dual_obj F))
+  rw [projectiveBundle.classifyingMapDualSourceIso_hom, pullbackInternalDualIso_hom,
+    Functor.map_comp, Category.assoc]
+  -- Put the projection comparison in the sheaf category before applying coherence.
+  change G.map (eqToHom (congrArg P.obj (dual_obj F))) ≫
+    G.map (π.pullbackInternalDualComparison F.obj) ≫
+      g.pullbackInternalDualComparison (P.obj F.obj) ≫
+      (pre (s.inv.app F.obj)).app (𝟙_ T.Modules) = _
+  rw [Scheme.Hom.pullbackInternalDualComparison_comp_congr_assoc hb F.obj]
+  -- The two comparisons are the components of the composite pullback isomorphism.
+  change G.map (eqToHom (congrArg P.obj (dual_obj F))) ≫
+    s.hom.app ((ihom F.obj).obj (𝟙_ S.Modules)) ≫ b.pullbackInternalDualComparison F.obj ≫
+    (pre (s.hom.app F.obj)).app (𝟙_ T.Modules) ≫
+    (pre (s.inv.app F.obj)).app (𝟙_ T.Modules) = _
+  have hcancel : (pre (s.hom.app F.obj)).app (𝟙_ T.Modules) ≫
+      (pre (s.inv.app F.obj)).app (𝟙_ T.Modules) = 𝟙 _ := by
+    rw [← NatTrans.comp_app, ← pre_map, Iso.inv_hom_id_app, pre_id, NatTrans.id_app]
+  rw [hcancel, Category.comp_id, reassoc_of% hc]
+  simp only [s, g, π, Iso.trans_hom, NatTrans.comp_app, Category.assoc]
+
+/-- The bidual map of `E` pulled back along `π` and `g`, followed by the classified dual
+source comparison, agrees with the composite of the canonical identification
+`g^* π^* E ≅ b^* E`, the pullback along `b` of the bidual map of `E`, and the internal-dual
+comparison for `b` applied to the dual of `E`. -/
+@[reassoc]
+theorem map_evalIso_hom_comp_classifyingMapDualSourceIso_hom {S T : Scheme.{u}}
+    (E : FiniteLocallyFreeSheaf S) (b : T ⟶ S) (N : InvertibleSheaf T)
+    (a : ((QuasicoherentSheaf.pullback b).obj ((toQuasicoherent S).obj (dual E))).obj ⟶ N.obj)
+    [Epi a] :
+    let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N a
+    let π := projectiveBundle.projection S (dual E).obj
+    (Scheme.Modules.pullback g).map ((Scheme.Modules.pullback π).map (evalIso E).hom.hom) ≫
+        (projectiveBundle.classifyingMapDualSourceIso (dual E) b N a).hom =
+      (Scheme.Modules.pullbackComp g π).hom.app E.obj ≫
+      (Scheme.Modules.pullbackCongr (projectiveBundle.classifyingMap_projection b
+        ((toQuasicoherent S).obj (dual E)) N a)).hom.app E.obj ≫
+      (Scheme.Modules.pullback b).map ((evalIso E).hom.hom ≫
+          eqToHom (dual_obj (dual E))) ≫ b.pullbackInternalDualComparison (dual E).obj := by
+  dsimp only
+  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N a
+  let π := projectiveBundle.projection S (dual E).obj
+  let hb : g ≫ π = b := projectiveBundle.classifyingMap_projection b
+    ((toQuasicoherent S).obj (dual E)) N a
+  let G := Scheme.Modules.pullback g
+  let P := Scheme.Modules.pullback π
+  let s := Scheme.Modules.pullbackComp g π ≪≫ Scheme.Modules.pullbackCongr hb
+  have hn : G.map (P.map (evalIso E).hom.hom) ≫ s.hom.app (dual (dual E)).obj =
+      s.hom.app E.obj ≫ (Scheme.Modules.pullback b).map (evalIso E).hom.hom :=
+    s.hom.naturality (evalIso E).hom.hom
+  have hc := classifyingMapDualSourceIso_hom_eq_pullbackInternalDualComparison (dual E) b N a
+  let d := projectiveBundle.classifyingMapDualSourceIso (dual E) b N a
+  let k := (Scheme.Modules.pullback b).map (eqToHom (dual_obj (dual E))) ≫
+    b.pullbackInternalDualComparison (dual E).obj
+  -- Specialize the classified dual-source comparison to the bidual of E.
+  change d.hom = s.hom.app (dual (dual E)).obj ≫ k at hc
+  -- Work with the underlying morphism of the bidual isomorphism.
+  change G.map (P.map (evalIso E).hom.hom) ≫ d.hom =
+    s.hom.app E.obj ≫ (Scheme.Modules.pullback b).map ((evalIso E).hom.hom ≫
+      eqToHom (dual_obj (dual E))) ≫ b.pullbackInternalDualComparison (dual E).obj
+  rw [hc, reassoc_of% hn]
+  simp only [k, Functor.map_comp, Category.assoc]
+
+/-- Recover a section line from the dual of its classified quotient and the bidual comparison. -/
+@[reassoc]
+theorem pre_app_comp_classifyingMapDualSourceIso_inv_comp_map_evalIso_inv {S T : Scheme.{u}}
+    (E : FiniteLocallyFreeSheaf S) (b : T ⟶ S) (N : InvertibleSheaf T)
+    (a : ((QuasicoherentSheaf.pullback b).obj ((toQuasicoherent S).obj (dual E))).obj ⟶ N.obj)
+    [Epi a] {N' : InvertibleSheaf T} {l : N'.obj ⟶ (Scheme.Modules.pullback b).obj E.obj}
+    (h : N'.obj ≅ (ihom N.obj).obj (𝟙_ T.Modules))
+    (hl : h.hom ≫ (pre (C := T.Modules) (eqToHom (QuasicoherentSheaf.pullback_obj_obj b
+          ((toQuasicoherent S).obj (dual E))).symm ≫ a)).app (𝟙_ T.Modules) =
+        l ≫ (Scheme.Modules.pullback b).map ((evalIso E).hom.hom ≫
+          eqToHom (dual_obj (dual E))) ≫ b.pullbackInternalDualComparison (dual E).obj) :
+    let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N a
+    let π := projectiveBundle.projection S (dual E).obj
+    h.hom ≫ (pre (C := T.Modules) (eqToHom (QuasicoherentSheaf.pullback_obj_obj b
+          ((toQuasicoherent S).obj (dual E))).symm ≫ a)).app (𝟙_ T.Modules) ≫
+        (projectiveBundle.classifyingMapDualSourceIso (dual E) b N a).inv ≫
+        (Scheme.Modules.pullback g).map ((Scheme.Modules.pullback π).map (evalIso E).inv.hom) =
+      l ≫ (Scheme.Modules.pullbackCongr (projectiveBundle.classifyingMap_projection b
+        ((toQuasicoherent S).obj (dual E)) N a)).inv.app E.obj ≫
+      (Scheme.Modules.pullbackComp g π).inv.app E.obj := by
+  dsimp only
+  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N a
+  let π := projectiveBundle.projection S (dual E).obj
+  let hb : g ≫ π = b := projectiveBundle.classifyingMap_projection b
+    ((toQuasicoherent S).obj (dual E)) N a
+  let G := Scheme.Modules.pullback g
+  let P := Scheme.Modules.pullback π
+  let s := Scheme.Modules.pullbackComp g π ≪≫ Scheme.Modules.pullbackCongr hb
+  let d := projectiveBundle.classifyingMapDualSourceIso (dual E) b N a
+  let v : E.obj ≅ (dual (dual E)).obj := (ObjectProperty.ι _).mapIso (evalIso E)
+  let z := (G.mapIso (P.mapIso v)) ≪≫ d
+  have hz : z.hom = s.hom.app E.obj ≫
+      (Scheme.Modules.pullback b).map ((evalIso E).hom.hom ≫ eqToHom (dual_obj (dual E))) ≫
+        b.pullbackInternalDualComparison (dual E).obj := by
+    simpa only [z, v, G, P, d, s, Iso.trans_hom, NatTrans.comp_app, Functor.mapIso_hom,
+      ObjectProperty.ι_map, Category.assoc] using
+      map_evalIso_hom_comp_classifyingMapDualSourceIso_hom E b N a
+  -- The composite pullback comparison has inverse given by the named isomorphism z.
+  change h.hom ≫ _ ≫ z.inv = l ≫ s.inv.app E.obj
+  rw [← cancel_mono z.hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [hl, hz, Iso.inv_hom_id_app_assoc]
+
 end TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle
