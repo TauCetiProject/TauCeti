@@ -9,8 +9,11 @@ public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Sublevel
 public import TauCeti.Geometry.Manifold.Riemannian.InwardUnitNormal
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.SignedDistance
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Isometry
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
+import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
 
 /-!
 # The signed distance of the boundary of a regular domain
@@ -66,30 +69,6 @@ variable {E H M V G N : Type*}
 
 namespace IsNormalTube
 
-/-- If `f` decreases along the normal field `ν` of the hypersurface `f⁻¹(a)`, then `a - f` has the
-sign of the signed distance on the tube. -/
-theorem sign_sub_eq_sign_coordinate (h : IsNormalTube i ν ε c)
-    (hf : MDifferentiable J 𝓘(ℝ) f) (hi : range i = f ⁻¹' {a})
-    (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N} (hy : y ∈ c.target) :
-    SignType.sign (a - f y) = SignType.sign (coordinate c.toOpenPartialHomeomorph y) := by
-  obtain ⟨p, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
-  rw [h.sign_sub_of_neg hf hi hν hp, h.coordinate_riemannianExpAlong hp]
-
-/-- On the tube, `f ≤ a` exactly where the signed distance is nonnegative, if `f` decreases along
-the normal field `ν`. -/
-theorem coordinate_nonneg_iff (h : IsNormalTube i ν ε c) (hf : MDifferentiable J 𝓘(ℝ) f)
-    (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N}
-    (hy : y ∈ c.target) : 0 ≤ coordinate c.toOpenPartialHomeomorph y ↔ f y ≤ a := by
-  rw [← sign_nonneg_iff, ← h.sign_sub_eq_sign_coordinate hf hi hν hy, sign_nonneg_iff,
-    sub_nonneg]
-
-/-- On the tube, `f < a` exactly where the signed distance is positive, if `f` decreases along the
-normal field `ν`. -/
-theorem coordinate_pos_iff (h : IsNormalTube i ν ε c) (hf : MDifferentiable J 𝓘(ℝ) f)
-    (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N}
-    (hy : y ∈ c.target) : 0 < coordinate c.toOpenPartialHomeomorph y ↔ f y < a := by
-  rw [← sign_eq_one_iff, ← h.sign_sub_eq_sign_coordinate hf hi hν hy, sign_eq_one_iff, sub_pos]
-
 variable {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f) (hreg : IsRegularValue J 𝓘(ℝ) f a)
   (hn : finrank ℝ V = n + 1)
 
@@ -114,35 +93,37 @@ theorem iInf_riemannianEDist_boundary_le (h : IsNormalTube i ν ε c)
   obtain ⟨⟨x, r⟩, hp, hpy⟩ := h.exists_eq_riemannianExpAlong hy
   have hr : coordinate c.toOpenPartialHomeomorph y = r := hpy ▸ h.coordinate_riemannianExpAlong hp
   rw [hr] at hr0 ⊢
-  -- The normal segment `t ↦ E (x, t)`, `0 ≤ t ≤ r`, is a curve in `D`.
-  have hseg (t : ℝ) (ht : t ∈ Icc 0 r) : f (riemannianExpAlong J i ν (x, t)) ≤ a := by
-    have hpt : (x, t) ∈ c.source := by
-      rw [h.mem_source_iff] at hp ⊢
-      exact (abs_le_abs_of_nonneg ht.1 ht.2).trans_lt hp
-    rw [← h.coordinate_nonneg_iff hfd hi hν (h.riemannianExpAlong_mem_target hpt),
-      h.coordinate_riemannianExpAlong hpt]
-    exact ht.1
-  classical
-  let γ : ℝ → {x | f x ≤ a} := fun t ↦
-    if ht : f (riemannianExpAlong J i ν (x, t)) ≤ a then ⟨_, ht⟩ else y
-  have hγ : EqOn (Subtype.val ∘ γ) (fun t ↦ riemannianExp J N (i x) (t • ν x)) (Icc 0 r) :=
-    fun t ht ↦ (congrArg Subtype.val (dite_eq_left (hseg t ht))).trans
-      (riemannianExpAlong_def (x, t))
+  have hxa : f (i x) = a := hi.subset (mem_range_self x)
+  have hbdry := boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+  obtain rfl | hr0' := hr0.eq_or_lt
+  · have hq : y ∈ (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := by
+      rw [hbdry, mem_ofPred_eq, ← hpy, riemannianExpAlong_mk_zero, hxa]
+    exact (iInf_le _ ⟨y, hq⟩).trans (riemannianEDist_self.trans_le zero_le)
   have hrI : r ∈ geodesicInterval J N (i x) (ν x) :=
     mk_mem_riemannianExpAlongDomain_iff.1 (h.source_subset hp)
   have h0I : (0 : ℝ) ∈ geodesicInterval J N (i x) (ν x) := zero_mem_geodesicInterval
-  have hsmooth : ContMDiffOn 𝓘(ℝ) J 1 (fun t : ℝ ↦ riemannianExp J N (i x) (t • ν x)) (Icc 0 r) :=
-    ((isGeodesicCurveOnFrom_riemannianExp_smul (i x) (ν x)).isGeodesicCurveOn.contMDiffOn.mono
-      (ordConnected_geodesicInterval.out h0I hrI)).of_le (by norm_num)
-  have hγs : ContMDiffOn 𝓘(ℝ) (𝓡∂ (n + 1)) 1 γ (Icc 0 r) :=
-    (contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff hreg hn ENat.LEInfty.out hf
-      (by simp)).1 (hsmooth.congr hγ)
-  have hγ0 : (γ 0 : N) = i x := by simpa using hγ (left_mem_Icc.2 hr0)
+  -- The normal segment `t ↦ E (x, t)`, `0 ≤ t ≤ r`, stays in `D`, so it is a geodesic `γ` of `D`.
+  have hseg : MapsTo (fun t ↦ riemannianExp J N (i x) (t • ν x)) (Icc 0 r) {x | f x ≤ a} := by
+    intro t ht
+    have hpt : (x, t) ∈ c.source := by
+      rw [h.mem_source_iff] at hp ⊢
+      exact (abs_le_abs_of_nonneg ht.1 ht.2).trans_lt hp
+    have hft : f (riemannianExpAlong J i ν (x, t)) ≤ a := by
+      rw [← h.coordinate_nonneg_iff hfd hi hν (h.riemannianExpAlong_mem_target hpt),
+        h.coordinate_riemannianExpAlong hpt]
+      exact ht.1
+    rw [riemannianExpAlong_def] at hft
+    exact hft
+  obtain ⟨v, hv⟩ := (isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
+    (hf.of_le ENat.LEInfty.out) hreg hn ⟨i x, hxa.le⟩).surjective (ν x)
+  obtain ⟨γ, hγ, hγg⟩ := exists_isGeodesicCurveOnFrom_scalarRegularSublevel_of_mapsTo hf hreg hn
+    (p := ⟨i x, hxa.le⟩) (v := v) (hv ▸ (isGeodesicCurveOnFrom_riemannianExp_smul (i x) (ν x)).mono
+      (uniqueDiffOn_Icc hr0') (ordConnected_geodesicInterval.out h0I hrI) (left_mem_Icc.2 hr0)) hseg
+  have hγs := hγg.isGeodesicCurveOn.contMDiffOn.of_le one_le_two
   have hγr : γ r = y := Subtype.ext <| (hγ (right_mem_Icc.2 hr0)).trans <| by
     rw [← hpy, riemannianExpAlong_def]
   have hq : γ 0 ∈ (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := by
-    rw [boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf, mem_ofPred_eq, hγ0]
-    exact hi.subset (mem_range_self x)
+    rw [hbdry, mem_ofPred_eq, hγg.base_eq, hxa]
   refine (iInf_le _ ⟨γ 0, hq⟩).trans ?_
   rw [riemannianEDist_comm]
   refine (riemannianEDist_le_pathELength hγs rfl hγr hr0).trans_eq ?_
@@ -206,17 +187,14 @@ theorem isBoundaryDefiningFunctionOn_coordinate (h : IsNormalTube i ν ε c)
     exact (h.coordinate_pos_iff hfd hi hν hxc).2 hx
   · rw [boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf] at hx
     exact (h.coordinate_eq_zero_iff hxc).2 (hi.superset hx)
-  · -- The differential of the inclusion is onto, so `dr` would vanish at `x`, but `|grad r| = 1`.
+  · -- The differential of the inclusion is invertible, so `dr` would vanish at `x`, but
+    -- `|grad r| = 1`.
     have h1 := h.norm_mgradient_coordinate hxc
-    rw [mgradient_eq_zero_iff.2, norm_zero] at h1
-    · exact zero_ne_one h1
-    · ext w
-      obtain ⟨v, rfl⟩ := (isInvertible_mfderiv_subtypeVal_scalarRegularSublevel
-        (hf.of_le ENat.LEInfty.out) hreg hn x).surjective w
-      rw [← mvfderiv_comp_apply x
-        ((contMDiffAt_coordinate (c := c) hxc).mdifferentiableAt (by simp))
-        (hj.mdifferentiableAt (by simp)), h0]
-      simp
+    rw [mgradient_eq_zero_iff.2 ((mvfderiv_comp_eq_zero_iff_of_isInvertible
+      ((contMDiffAt_coordinate (c := c) hxc).mdifferentiableAt (by simp))
+      (isInvertible_mfderiv_subtypeVal_scalarRegularSublevel (hf.of_le ENat.LEInfty.out) hreg hn
+        x)).1 h0), norm_zero] at h1
+    exact zero_ne_one h1
 
 /-- The gradient on the regular domain `D = {f ≤ a}` of the signed distance of its boundary is, at
 the points of `∂D`, the inward unit normal of `D`. -/
@@ -241,14 +219,12 @@ theorem mgradient_coordinate_comp_subtypeVal_eq_inwardUnitNormal (h : IsNormalTu
   have hqc : (q.val : N) ∈ c.target := by
     obtain ⟨x, hx⟩ := hi.superset hq
     exact hx ▸ h.mem_target x
-  have hgrad := mfderiv_mgradient_comp_subtypeVal_scalarRegularSublevel hf hreg hn q.val
-    ((contMDiffAt_coordinate (c := c) hqc).mdifferentiableAt (by simp))
-  have hnorm := (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn).norm_mfderiv
-    q.val (mgradient (𝓡∂ (n + 1)) (coordinate c.toOpenPartialHomeomorph ∘ Subtype.val) q.val)
-  rw [hgrad, h.norm_mgradient_coordinate hqc] at hnorm
   rw [(h.isBoundaryDefiningFunctionOn_coordinate hf hreg hn hi
-    hν).mgradient_eq_norm_smul_inwardUnitNormal hqc, ← norm_mgradient_eq_norm_mvfderiv, ← hnorm,
-    one_smul]
+    hν).mgradient_eq_norm_smul_inwardUnitNormal hqc,
+    (isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg
+      hn).norm_mvfderiv_comp_eq_norm_mgradient
+      ((contMDiffAt_coordinate (c := c) hqc).mdifferentiableAt (by simp)),
+    h.norm_mgradient_coordinate hqc, one_smul]
 
 end IsNormalTube
 
@@ -278,8 +254,6 @@ theorem exists_isNormalTube_ofReal_coordinate_eq_iInf_riemannianEDist_boundary
       ∀ y : {y | f y ≤ a}, (y : N) ∈ W' → ENNReal.ofReal (coordinate c.toOpenPartialHomeomorph y) =
         ⨅ q : (𝓡∂ (n + 1)).boundary {x | f x ≤ a}, riemannianEDist (𝓡∂ (n + 1)) y q := by
   let := regularLevelChartedSpace (n := n) (fun x _ ↦ (hf x).of_le (by simp)) hreg (by simp [hn])
-  have : LocallyCompactSpace G := J.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   obtain ⟨ε, c, h, hcO⟩ := exists_isNormalTube_neg_normalize_mgradient hf hreg (n := n)
     (by simp [hn]) hO hfO
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)

@@ -18,18 +18,22 @@ pointing into `D`, with target `W` and signed distance `r : W → ℝ`
 defining function** `ρ` (`TauCeti.Manifold.IsNormalizedDefiningFunction`) extends it to all of `N`:
 it is smooth, equals `r` on a given set `W₁`, is `1` on `D ∖ W` and `-1` outside `D ∪ W`, and in the
 tube lies between `r` and `1` on `D` and between `r` and `-1` outside `D`. The definition allows any
-set `W₁`; in the existence statement it is an open neighbourhood of `∂D`.
+set `W₁ ⊆ W`; in the existence statement it is an open neighbourhood of `∂D`.
 
 * **Existence** (`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction`): for a
   continuous radius `0 < ε₁ < ε` whose closed tube `E '' {|r| ≤ ε₁}` is closed in `N` there is one
   with `W₁ = E '' {|r| < ε₁}`. Such a radius exists
-  (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`).
+  (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`). If `∂D` is compact, both radii can be
+  constant (`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction_of_compactSpace`).
 * A normalized defining function satisfies `D = {ρ ≥ 0}` and `N ∖ D = {ρ < 0}`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.nonneg_iff`,
   `TauCeti.Manifold.IsNormalizedDefiningFunction.neg_iff`). If `W₁` contains `∂D`, then
-  `∂D = {ρ = 0}` (`TauCeti.Manifold.IsNormalizedDefiningFunction.eq_zero_iff`), and if `W₁` is also
+  `∂D = {ρ = 0}` (`TauCeti.Manifold.IsNormalizedDefiningFunction.eq_zero_iff`) and
+  `{f < a} = {ρ > 0}` (`TauCeti.Manifold.IsNormalizedDefiningFunction.pos_iff`), and if `W₁` is also
   open, then `grad ρ` is the unit normal `ν` along `∂D`
-  (`TauCeti.Manifold.IsNormalizedDefiningFunction.mgradient_eq`).
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.mgradient_eq`) and `ρ` restricts to a global
+  boundary defining function of `D`
+  (`TauCeti.Manifold.IsNormalizedDefiningFunction.isBoundaryDefiningFunctionOn`).
 * For `δ < 1`, the points outside `D` with `ρ ≥ -δ` lie in the tube, with `r ≥ -δ`
   (`TauCeti.Manifold.IsNormalizedDefiningFunction.neg_le_coordinate`).
 
@@ -63,13 +67,15 @@ variable {E H M V G N : Type*}
   [TopologicalSpace N] [ChartedSpace G N]
 
 /-- A **normalized defining function** of the domain `D = {f ≤ a}` relative to a tube `c` around
-`∂D`, with target `W` and signed distance `r`, and to a set `W₁`: a smooth function `ρ` on the
+`∂D`, with target `W` and signed distance `r`, and to a set `W₁ ⊆ W`: a smooth function `ρ` on the
 ambient manifold which equals `r` on `W₁`, is `1` on `D ∖ W` and `-1` outside `D ∪ W`, and in the
 tube lies between `r` and `1` on `D`, and between `r` and `-1` outside `D`. -/
 structure IsNormalizedDefiningFunction (f : N → ℝ) (a : ℝ)
     (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞) (W₁ : Set N) (ρ : N → ℝ) : Prop where
   /-- A normalized defining function is smooth. -/
   contMDiff : ContMDiff J 𝓘(ℝ) ∞ ρ
+  /-- The set `W₁` lies in the tube, where the signed distance is defined. -/
+  subset_target : W₁ ⊆ c.target
   /-- A normalized defining function is the signed distance on `W₁`. -/
   eqOn : EqOn ρ (coordinate c.toOpenPartialHomeomorph) W₁
   /-- A normalized defining function is `1` at the points of the domain outside the tube. -/
@@ -154,6 +160,14 @@ theorem eq_zero_iff (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNo
     obtain ⟨x, rfl⟩ := hi.superset hy
     rw [hρ.eqOn (hW₁ (mem_range_self x)), h.coordinate_apply_eq_zero]
 
+/-- A normalized defining function is positive exactly where `f < a`, which is the interior of the
+domain when `a` is a regular value. -/
+theorem pos_iff (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNormalTube i ν ε c)
+    (hf : MDifferentiable J 𝓘(ℝ) f) (hi : range i = f ⁻¹' {a})
+    (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) (hW₁ : range i ⊆ W₁) {y : N} : 0 < ρ y ↔ f y < a := by
+  rw [lt_iff_le_and_ne', lt_iff_le_and_ne, hρ.nonneg_iff h hf hi hν, ne_eq, ne_eq,
+    hρ.eq_zero_iff h hf hi hν hW₁]
+
 /-- The gradient of a normalized defining function along the boundary of the domain is the unit
 normal `ν`. -/
 theorem mgradient_eq [BoundarylessManifold I M] (hρ : IsNormalizedDefiningFunction f a c W₁ ρ)
@@ -161,6 +175,35 @@ theorem mgradient_eq [BoundarylessManifold I M] (hρ : IsNormalizedDefiningFunct
     mgradient J ρ (i x) = ν x := by
   rw [(hρ.eqOn.eventuallyEq_of_mem (hW₁o.mem_nhds (hW₁ (mem_range_self x)))).mgradient_eq,
     h.mgradient_coordinate_apply]
+
+/-- **Normalized defining functions are boundary defining functions.** Let `D = {f ≤ a}` be a
+regular domain and `c` a normal tube of `f⁻¹(a)` for a normal pointing into `D`. A normalized
+defining function of `D`, which is the signed distance on an open neighbourhood `W₁` of `f⁻¹(a)`,
+restricts to a boundary defining function on all of `D`. -/
+theorem isBoundaryDefiningFunctionOn [BoundarylessManifold I M] {n : ℕ}
+    (hf : ContMDiff J 𝓘(ℝ) ∞ f) (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V = n + 1)
+    (hρ : IsNormalizedDefiningFunction f a c W₁ ρ) (h : IsNormalTube i ν ε c)
+    (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) (hW₁o : IsOpen W₁)
+    (hW₁ : range i ⊆ W₁) :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    IsBoundaryDefiningFunctionOn n (ρ ∘ (Subtype.val : {x | f x ≤ a} → N)) univ := by
+  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+  have hfd : MDifferentiable J 𝓘(ℝ) f := hf.mdifferentiable (by simp)
+  refine ⟨isOpen_univ, (hρ.contMDiff.comp
+    (contMDiff_subtypeVal_scalarRegularSublevel hreg hn ENat.LEInfty.out hf)).contMDiffOn,
+    fun x _ hx ↦ ?_, fun x _ hx ↦ ?_, fun x _ hx ↦ ?_⟩
+  · rw [interior_scalarRegularSublevel hreg hn ENat.LEInfty.out hf] at hx
+    exact (hρ.pos_iff h hfd hi hν hW₁).2 hx
+  · rw [boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf] at hx
+    exact (hρ.eq_zero_iff h hfd hi hν hW₁).2 hx
+  · -- Near the boundary, `ρ` is the signed distance.
+    have hxW : (x : N) ∈ W₁ :=
+      hW₁ (hi.superset ((boundary_scalarRegularSublevel hreg hn ENat.LEInfty.out hf).subset hx))
+    have heq := (hρ.eqOn.eventuallyEq_of_mem (hW₁o.mem_nhds hxW)).comp_tendsto
+      (continuous_subtypeVal (p := (· ∈ {x | f x ≤ a}))).continuousAt
+    rw [heq.mvfderiv_eq]
+    exact (h.isBoundaryDefiningFunctionOn_coordinate hf hreg hn hi hν).mvfderiv_ne_zero x
+      (hρ.subset_target hxW) hx
 
 end IsNormalizedDefiningFunction
 
@@ -216,23 +259,29 @@ theorem IsNormalTube.exists_isNormalizedDefiningFunction [SigmaCompactSpace N]
       exact left_mem_uIcc
     · exact hz hy ▸ hconv y
   exact ⟨fun y ↦ ψ y * r y + (1 - ψ y) * s y,
-    hψr.add ((contMDiff_const.sub hψ).mul hs), fun y hy ↦ hρ₁ hy,
+    hψr.add ((contMDiff_const.sub hψ).mul hs), hWK.trans hKc, fun y hy ↦ hρ₁ hy,
     fun y hy hya ↦ (hoff hy).trans (hs1 y (hoff₁ hy) hya),
     fun y hy hya ↦ (hoff hy).trans (hs0 y (hoff₁ hy) hya),
     fun y _ hya ↦ huIcc y 1 fun hy ↦ hs1 y hy hya,
     fun y _ hya ↦ huIcc y (-1) fun hy ↦ hs0 y hy hya⟩
 
-/-- **A constant radius for a compact boundary.** If the hypersurface is compact, the radius of
-`TauCeti.Manifold.IsNormalTube.exists_isNormalizedDefiningFunction` can be taken constant. -/
+/-- **Constant radii for a compact boundary.** If the hypersurface is compact, a normal tube `c` of
+it contains a normal tube `c'` of constant radius `δ`, and for every constant `0 < ε₁ < δ` the
+closed tube of radius `ε₁` is closed and there is a normalized defining function relative to `c'`
+which is the signed distance on the open tube of radius `ε₁`. -/
 theorem IsNormalTube.exists_isNormalizedDefiningFunction_of_compactSpace [SigmaCompactSpace N]
     [CompactSpace M] (h : IsNormalTube i ν ε c) (hf : Continuous f) (hi : range i = f ⁻¹' {a}) :
-    ∃ δ > 0, (∀ x, δ < ε x) ∧ IsClosed (riemannianExpAlong J i ν '' {p | |p.2| ≤ δ}) ∧
-      ∃ ρ : N → ℝ, IsNormalizedDefiningFunction f a c
-        (riemannianExpAlong J i ν '' {p | |p.2| < δ}) ρ := by
+    ∃ δ > 0, ∃ c' : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞,
+      IsNormalTube i ν (fun _ ↦ δ) c' ∧ c'.target ⊆ c.target ∧
+      ∀ ε₁ ∈ Ioo 0 δ, IsClosed (riemannianExpAlong J i ν '' {p | |p.2| ≤ ε₁}) ∧
+        ∃ ρ : N → ℝ, IsNormalizedDefiningFunction f a c'
+          (riemannianExpAlong J i ν '' {p | |p.2| < ε₁}) ρ := by
   obtain ⟨δ, hδ, hδε⟩ := h.exists_pos_forall_lt
-  have hcl := (h.isCompact_image (continuous_const (y := δ)) hδε).isClosed
-  exact ⟨δ, hδ, hδε, hcl,
-    h.exists_isNormalizedDefiningFunction hf hi continuous_const (fun _ ↦ hδ) hδε hcl⟩
+  have h' := h.restrOpen (continuous_const (y := δ)) (fun _ ↦ hδ) fun x ↦ (hδε x).le
+  refine ⟨δ, hδ, _, h', (c.restrOpen_target _).trans_subset inter_subset_left, fun ε₁ hε₁ ↦ ?_⟩
+  have hcl := (h'.isCompact_image (continuous_const (y := ε₁)) fun _ ↦ hε₁.2).isClosed
+  exact ⟨hcl, h'.exists_isNormalizedDefiningFunction hf hi continuous_const (fun _ ↦ hε₁.1)
+    (fun _ ↦ hε₁.2) hcl⟩
 
 /-- **The normalized defining function of a regular domain.** Let `D = {f ≤ a}` be a regular domain
 with nonempty boundary in a boundaryless second countable Riemannian manifold `N`. There are a
@@ -257,8 +306,6 @@ theorem exists_isNormalizedDefiningFunction_regularSublevel [SecondCountableTopo
   have : LocallyCompactSpace G := J.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   have hclosed : IsClosed {y | f y = a} := isClosed_eq hf.continuous continuous_const
-  have : SigmaCompactSpace {y : N // f y = a} :=
-    hclosed.isClosedEmbedding_subtypeVal.sigmaCompactSpace
   have hi : range (Subtype.val : {y : N // f y = a} → N) = f ⁻¹' {a} := by ext; simp
   obtain ⟨ε, c, h, -⟩ :=
     exists_isNormalTube_neg_normalize_mgradient hf hreg hn isOpen_univ (subset_univ _)

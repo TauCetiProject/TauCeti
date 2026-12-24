@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.LevelSet
 import TauCeti.Geometry.Manifold.ContMDiffMap.Radius
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.LevelSet
 
 /-!
@@ -27,6 +27,8 @@ the image of `i`.
   (`TauCeti.Manifold.exists_isNormalTube_neg_normalize_mgradient`).
 * **Sides**: if the image of `i` is `f⁻¹(a)` and `df(ν) < 0`, then `a - f (E (x, r))` has the sign
   of `r` on the tube (`TauCeti.Manifold.IsNormalTube.sign_sub_of_neg`).
+* **Smaller tubes**: a normal tube restricts to one of any smaller positive continuous radius
+  (`TauCeti.Manifold.IsNormalTube.restrOpen`).
 * **Closed tubes**: if the image of `i` is closed, there is a smooth radius `δ < ε` for which the
   closed tube `E '' {|r| ≤ δ x}` is closed in `N`
   (`TauCeti.Manifold.IsNormalTube.exists_isClosed_image`), and then the same holds for every smaller
@@ -110,6 +112,27 @@ theorem injOn (h : IsNormalTube i ν ε c) : InjOn (riemannianExpAlong J i ν) c
 theorem mk_zero_mem_source (h : IsNormalTube i ν ε c) (x : M) : (x, (0 : ℝ)) ∈ c.source := by
   simpa [h.mem_source_iff] using h.pos x
 
+/-- **Smaller tubes.** The restriction of a normal tube of radius `ε` to `{(x, r) | |r| < δ x}`, for
+a positive continuous radius `δ ≤ ε`, is a normal tube of radius `δ`. -/
+theorem restrOpen (h : IsNormalTube i ν ε c) {δ : M → ℝ} (hδ : Continuous δ) (hpos : ∀ x, 0 < δ x)
+    (hle : ∀ x, δ x ≤ ε x) :
+    IsNormalTube i ν δ
+      (c.restrOpen {p | |p.2| < δ p.1}
+        (isOpen_lt continuous_snd.abs (hδ.comp continuous_fst))) where
+  contMDiff := h.contMDiff
+  norm_eq_one := h.norm_eq_one
+  mem_orthogonalNormalSpace := h.mem_orthogonalNormalSpace
+  pos := hpos
+  source_eq := by
+    rw [PartialDiffeomorph.restrOpen_source, inter_eq_right]
+    exact fun p hp ↦ h.mem_source_iff.2 (lt_of_lt_of_le hp (hle p.1))
+  source_subset := by
+    rw [PartialDiffeomorph.restrOpen_source]
+    exact inter_subset_left.trans h.source_subset
+  eqOn := by
+    rw [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen]
+    exact h.eqOn.mono inter_subset_left
+
 /-- The image under the normal exponential of an open part of the source is open. -/
 theorem isOpen_image (h : IsNormalTube i ν ε c) {S : Set (M × ℝ)} (hS : IsOpen S)
     (hSc : S ⊆ c.source) : IsOpen (riemannianExpAlong J i ν '' S) := by
@@ -179,6 +202,15 @@ variable [J.Boundaryless] [T2Space N]
 theorem mem_target (h : IsNormalTube i ν ε c) (x : M) : i x ∈ c.target := by
   simpa using h.riemannianExpAlong_mem_target (h.mk_zero_mem_source x)
 
+/-- A map with a normal tube is a topological embedding: it is the zero section `x ↦ (x, 0)`
+followed by the tube. -/
+theorem isEmbedding (h : IsNormalTube i ν ε c) : Topology.IsEmbedding i := by
+  have hc := c.toOpenPartialHomeomorph.isOpenEmbedding_restrict.isEmbedding.comp
+    ((isEmbedding_prodMkLeft (0 : ℝ)).codRestrict c.source h.mk_zero_mem_source)
+  convert hc using 1
+  funext x
+  exact (riemannianExpAlong_mk_zero x).symm.trans (h.eqOn (h.mk_zero_mem_source x)).symm
+
 /-- **The sides of a normal tube.** Let the image of `i` be the level set `f⁻¹(a)` and let `f`
 increase along `ν`. Then `f (E (x, r)) - a` has the sign of `r` on the tube. -/
 theorem sign_sub (h : IsNormalTube i ν ε c) {f : N → ℝ} {a : ℝ} (hf : MDifferentiable J 𝓘(ℝ) f)
@@ -205,41 +237,34 @@ variable [J.Boundaryless] [T2Space N]
 /-- **Closed tubes.** Let `i` have closed image, for example a properly embedded hypersurface. For a
 normal tube of radius `ε` there is a positive smooth radius `δ < ε` for which the closed tube
 `E '' {(x, r) | |r| ≤ δ x}` is closed in `N`. -/
-theorem IsNormalTube.exists_isClosed_image [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
-    [SigmaCompactSpace M] [SigmaCompactSpace N] {i : M → N} {ν : (x : M) → TangentSpace J (i x)}
-    {ε : M → ℝ} {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞}
+theorem IsNormalTube.exists_isClosed_image [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    [SigmaCompactSpace N] {i : M → N} {ν : (x : M) → TangentSpace J (i x)} {ε : M → ℝ}
+    {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞}
     (h : IsNormalTube i ν ε c) (hi : IsClosed (range i)) :
     ∃ δ : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯, (∀ x, 0 < δ x) ∧ (∀ x, δ x < ε x) ∧
       IsClosed (riemannianExpAlong J i ν '' {p | |p.2| ≤ δ p.1}) := by
-  -- A smooth function `g` which is `1` on the hypersurface and `0` off the target of the tube.
-  obtain ⟨g, hg, -, hg0, hg1⟩ := exists_contMDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞)) J
-    c.open_target.isClosed_compl hi (disjoint_left.2 fun y hy hy' ↦ by
-      obtain ⟨x, rfl⟩ := hy'
-      exact hy (h.mem_target x))
-  -- The closed tube is taken inside `{1/2 < g}`, whose closure lies in the target.
+  have hemb : Topology.IsClosedEmbedding i := ⟨h.isEmbedding, hi⟩
+  have : T2Space M := hemb.t2Space
+  have : SigmaCompactSpace M := hemb.sigmaCompactSpace
+  have : LocallyCompactSpace G := J.locallyCompactSpace
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
+  -- The closed tube is taken inside an open set `O` whose closure lies in the target.
+  obtain ⟨O, hO, hiO, hOc⟩ :=
+    normal_exists_closure_subset hi c.open_target (range_subset_iff.2 h.mem_target)
   have hE (x : M) : ContinuousAt (riemannianExpAlong J i ν) (x, 0) :=
     (c.contMDiffOn_toFun.continuousOn.congr h.eqOn.symm).continuousAt
       (c.open_source.mem_nhds (h.mk_zero_mem_source x))
   obtain ⟨δ, hδ, -, hδU⟩ := exists_contMDiffMap_closedBall_subset (I := I) (v₀ := (0 : ℝ))
-    (U := c.source ∩ {p | 1 / 2 < g (riemannianExpAlong J i ν p)})
+    (U := c.source ∩ riemannianExpAlong J i ν ⁻¹' O)
     (fun x ↦ Filter.inter_mem (c.open_source.mem_nhds (h.mk_zero_mem_source x)) <|
-      (hg.continuous.continuousAt.comp (hE x)).eventually_const_lt <| by
-        rw [Function.comp_apply, riemannianExpAlong_mk_zero, (hg1 (i x)).1 (mem_range_self x)]
-        norm_num)
+      (hE x).preimage_mem_nhds <| hO.mem_nhds <| by simpa using hiO (mem_range_self x))
     (continuous_const (y := (1 : ℝ))).lowerSemicontinuous fun _ ↦ one_pos
   have hδε (x : M) : δ x < ε x := by
     simpa [abs_of_pos (hδ x)] using h.mem_source_iff.1 (hδU x (δ x) (by simp [abs_of_pos (hδ x)])).1
-  refine ⟨δ, hδ, hδε, h.isClosed_image_of_closure_subset δ.contMDiff.continuous hδε ?_⟩
-  have hcl : closure (riemannianExpAlong J i ν '' {p | |p.2| ≤ δ p.1}) ⊆ {y | 1 / 2 ≤ g y} := by
-    refine closure_minimal ?_ (isClosed_le continuous_const hg.continuous)
-    rintro _ ⟨p, hp, rfl⟩
-    have hgp : 1 / 2 < g (riemannianExpAlong J i ν p) :=
-      (hδU p.1 p.2 (mem_closedBall_zero_iff.2 hp)).2
-    exact hgp.le
-  refine fun y hy ↦ by_contra fun hyc ↦ ?_
-  have := hcl hy
-  rw [mem_ofPred_eq, (hg0 y).1 hyc] at this
-  norm_num at this
+  refine ⟨δ, hδ, hδε, h.isClosed_image_of_closure_subset δ.contMDiff.continuous hδε
+    ((closure_mono ?_).trans hOc)⟩
+  rintro _ ⟨p, hp, rfl⟩
+  exact (hδU p.1 p.2 (mem_closedBall_zero_iff.2 hp)).2
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [SecondCountableTopology N]
 

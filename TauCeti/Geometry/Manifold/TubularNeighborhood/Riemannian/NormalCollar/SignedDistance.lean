@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Sides
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Tube
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
-import TauCeti.Geometry.Manifold.Riemannian.Distance.UnitGradient
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
+import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!
 # The signed distance of a hypersurface
@@ -26,6 +25,8 @@ coordinate `r_Σ : W → ℝ` of the inverse of `c`, so that `r_Σ (E (x, r)) = 
   hypersurfaces. Hence `|grad r_Σ| = 1` on `W`
   (`TauCeti.Manifold.IsNormalTube.norm_mgradient_coordinate`) and `grad r_Σ = ν` on `Σ`
   (`TauCeti.Manifold.IsNormalTube.mgradient_coordinate_apply`).
+* If `Σ` is a level set `f⁻¹(a)` and `f` decreases along `ν`, then `r_Σ` has the sign of `a - f` on
+  `W` (`TauCeti.Manifold.IsNormalTube.sign_sub_eq_sign_coordinate`).
 * There is an open neighbourhood `W' ⊆ W` of `Σ` on which `|r_Σ|` is the Riemannian distance of `N`
   to `Σ` (`TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_coordinate_eq`, and
   `TauCeti.Manifold.IsNormalTube.exists_isOpen_ofReal_abs_coordinate_eq_infEDist` when the
@@ -63,30 +64,6 @@ variable {E H M V G N : Type*}
   [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [TopologicalSpace G] {J : ModelWithCorners ℝ V G}
   [TopologicalSpace N] [ChartedSpace G N]
-
-namespace NormalCollar
-
-/-- If `c` is given by `F` on its source, the differential of the collar coordinate at `F p` maps
-`dF (u, s)` to `s`. -/
-theorem mvfderiv_coordinate_mfderiv {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞}
-    {F : M × ℝ → N} (hF : EqOn c F c.source) {p : M × ℝ} (hp : p ∈ c.source)
-    (w : TangentSpace (I.prod 𝓘(ℝ, ℝ)) p) :
-    mvfderiv J (coordinate c.toOpenPartialHomeomorph) (F p)
-      (mfderiv (I.prod 𝓘(ℝ, ℝ)) J F p w) = w.2 := by
-  have hc : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ)) J F p :=
-    ((c.contMDiffOn_toFun.congr hF.symm).contMDiffAt
-      (c.open_source.mem_nhds hp)).mdifferentiableAt (by simp)
-  have hr := (contMDiffAt_coordinate (c := c) (hF hp ▸ c.map_source hp)).mdifferentiableAt (by simp)
-  have heq : coordinate c.toOpenPartialHomeomorph ∘ F =ᶠ[𝓝 p] Prod.snd :=
-    Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
-      (congrArg (coordinate c.toOpenPartialHomeomorph) (hF hq).symm).trans (coordinate_apply hq)
-  rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq]
-  -- `w` has type `TangentSpace _ p`, not a product type, so the formula for
-  -- `ContinuousLinearMap.snd` applies only after unfolding `TangentSpace`, which `rw` and `simp`
-  -- do not do.
-  exact (congrArg (· w) mfderiv_snd).trans (congrFun (ContinuousLinearMap.coe_snd' ..) w)
-
-end NormalCollar
 
 namespace Manifold
 
@@ -126,6 +103,38 @@ theorem coordinate_eq_zero_iff (h : IsNormalTube i ν ε c) {y : N} (hy : y ∈ 
   · rintro ⟨x, rfl⟩
     exact h.coordinate_apply_eq_zero x
 
+/-! ### The sign -/
+
+section Sign
+
+variable {f : N → ℝ} {a : ℝ}
+
+/-- If `f` decreases along the normal field `ν` of the hypersurface `f⁻¹(a)`, then `a - f` has the
+sign of the signed distance on the tube. -/
+theorem sign_sub_eq_sign_coordinate (h : IsNormalTube i ν ε c)
+    (hf : MDifferentiable J 𝓘(ℝ) f) (hi : range i = f ⁻¹' {a})
+    (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N} (hy : y ∈ c.target) :
+    SignType.sign (a - f y) = SignType.sign (coordinate c.toOpenPartialHomeomorph y) := by
+  obtain ⟨p, hp, rfl⟩ := h.exists_eq_riemannianExpAlong hy
+  rw [h.sign_sub_of_neg hf hi hν hp, h.coordinate_riemannianExpAlong hp]
+
+/-- On the tube, `f ≤ a` exactly where the signed distance is nonnegative, if `f` decreases along
+the normal field `ν`. -/
+theorem coordinate_nonneg_iff (h : IsNormalTube i ν ε c) (hf : MDifferentiable J 𝓘(ℝ) f)
+    (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N}
+    (hy : y ∈ c.target) : 0 ≤ coordinate c.toOpenPartialHomeomorph y ↔ f y ≤ a := by
+  rw [← sign_nonneg_iff, ← h.sign_sub_eq_sign_coordinate hf hi hν hy, sign_nonneg_iff,
+    sub_nonneg]
+
+/-- On the tube, `f < a` exactly where the signed distance is positive, if `f` decreases along the
+normal field `ν`. -/
+theorem coordinate_pos_iff (h : IsNormalTube i ν ε c) (hf : MDifferentiable J 𝓘(ℝ) f)
+    (hi : range i = f ⁻¹' {a}) (hν : ∀ x, mvfderiv J f (i x) (ν x) < 0) {y : N}
+    (hy : y ∈ c.target) : 0 < coordinate c.toOpenPartialHomeomorph y ↔ f y < a := by
+  rw [← sign_eq_one_iff, ← h.sign_sub_eq_sign_coordinate hf hi hν hy, sign_eq_one_iff, sub_pos]
+
+end Sign
+
 /-! ### The gradient -/
 
 section Gradient
@@ -144,7 +153,7 @@ theorem mgradient_coordinate (h : IsNormalTube i ν ε c) {p : M × ℝ} (hp : p
     ((c.isLocalDiffeomorphAt _ _ _ hp).congr_of_eventuallyEq
       (h.eqOn.symm.eventuallyEq_of_mem (c.open_source.mem_nhds hp))).isInvertible_mfderiv (by simp)
   obtain ⟨⟨u, s⟩, rfl⟩ := hinv.surjective w
-  have hdr := mvfderiv_coordinate_mfderiv h.eqOn hp (u, s)
+  have hdr := mvfderiv_coordinate_mfderiv (by simp) h.eqOn hp (u, s)
   rw [hdr]
   have hν1 : ContMDiff I J.tangent 1 fun x ↦ (⟨i x, ν x⟩ : TangentBundle J N) :=
     h.contMDiff.of_le (by simp)
@@ -181,17 +190,8 @@ theorem mgradient_coordinate_apply (h : IsNormalTube i ν ε c) (x : M) :
   rw [mfderiv_riemannianExpAlong_inr (h.contMDiff.of_le (by simp))
     (mk_zero_mem_riemannianExpAlongDomain x)] at hx
   -- Both sides are vectors at `E (x, 0) = i x`; compare them in the tangent bundle.
-  have h1 : (⟨riemannianExpAlong J i ν (x, 0),
-      mgradient J (coordinate c.toOpenPartialHomeomorph) (riemannianExpAlong J i ν (x, 0))⟩ :
-        TangentBundle J N) = ⟨i x, ν x⟩ := by
-    rw [hx]
-    have h2 (γ : ℝ → N) (hγ : γ = maximalGeodesic J N (i x) (ν x)) :
-        (⟨γ 0, curveVelocity J γ 0⟩ : TangentBundle J N) = ⟨i x, ν x⟩ := by
-      subst hγ
-      exact TotalSpace.ext (maximalGeodesic_zero _ _)
-        (heq_of_eq (curveVelocity_maximalGeodesic_zero _ _))
-    exact h2 _ (riemannianExpAlong_mk x)
-  rw [riemannianExpAlong_mk_zero] at h1
+  have h1 := totalSpaceMk_curveVelocity_riemannianExpAlong_zero (J := J) (ν := ν) x
+  rw [← hx, riemannianExpAlong_mk_zero] at h1
   rw [← inner_mgradient, ← eq_of_heq (TotalSpace.mk.inj h1).2]
 
 /-- The differential of the signed distance has norm at most one on the tube. -/
@@ -240,10 +240,12 @@ theorem ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) {y : N} (hy : y �
 /-- **The signed distance is the distance near the hypersurface.** There is an open neighbourhood
 `W'` of the hypersurface `Σ = range i`, inside the tube, with `|r_Σ y| = d_N(y, Σ)` for every
 `y ∈ W'`, where `d_N` is the Riemannian distance of `N`. -/
-theorem exists_isOpen_ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) [RegularSpace N] :
+theorem exists_isOpen_ofReal_abs_coordinate_eq (h : IsNormalTube i ν ε c) :
     ∃ W' : Set N, IsOpen W' ∧ range i ⊆ W' ∧ W' ⊆ c.target ∧
       ∀ y ∈ W', ENNReal.ofReal |coordinate c.toOpenPartialHomeomorph y| =
         ⨅ x, riemannianEDist J y (i x) := by
+  have : LocallyCompactSpace G := J.locallyCompactSpace
+  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace G N
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have : IsContinuousRiemannianBundle V (fun y : N ↦ TangentSpace J y) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := ∞)
