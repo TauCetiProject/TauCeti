@@ -398,20 +398,23 @@ variable {A : Type u} [Category.{v} A] [HasCoproducts.{w} A] [Abelian A]
   {E : Type w} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
 
 /-- Let `f` be continuous on a neighborhood `U` of `x` and differentiable at `x` with injective
-complex-linear derivative. If `x` is the only point of `U` sent to `f x`, then `f` induces the
-same local homology map as the translation `y ↦ f x + (y - x)`. -/
+complex-linear derivative. Given `z = f x`, if `x` is the only point of `U` sent to `f x`, then
+`f` induces the same local homology map into the complement of `z` as the translation
+`y ↦ f x + (y - x)`. -/
 theorem localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt (R : A) {f : E → E}
-    {f' : E →L[ℂ] E} {x : E} {U : Set E} (hU : U ∈ 𝓝 x) (hfU : ContinuousOn f U)
+    {f' : E →L[ℂ] E} {x z : E} {U : Set E} (hxz : f x = z)
+    (hU : U ∈ 𝓝 x) (hfU : ContinuousOn f U)
     (hf : HasFDerivAt f (f'.restrictScalars ℝ) x) (hf' : Function.Injective f')
     (hfx : ∀ y ∈ U, f y = f x → y = x) (k : ℕ) :
     localHomologyMap R (⟨U.domRestrict f, hfU.domRestrict⟩ : C(U, E))
-        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {f x}) (by
+        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {z}) (by
           rintro y hy
-          exact Subtype.ext (hfx y y.property hy)) k =
+          exact Subtype.ext (hfx y y.property (hy.trans hxz.symm))) k =
       localHomologyMap R (⟨fun y : U ↦ f x + (y - x), by fun_prop⟩ : C(U, E))
-        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {f x}) (by
+        (S := {⟨x, mem_of_mem_nhds hU⟩}) (T := {z}) (by
           rintro _ hy
-          exact Subtype.ext <| sub_eq_zero.1 (add_eq_left.1 hy)) k := by
+          exact Subtype.ext <| sub_eq_zero.1 (add_eq_left.1 (hy.trans hxz.symm))) k := by
+  cases hxz
   have hdet : 0 < (f'.restrictScalars ℝ).det :=
     LinearMap.det_restrictScalars_pos_iff_injective.2 hf'
   have h := localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R hU hfU hf
@@ -434,22 +437,20 @@ the only zero of `y ↦ (e (a, y)).2`, let `g : C(U, N)` satisfy `g y = (e (a, y
 `U ↪ N`. -/
 theorem localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal
     (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R : A)
-    {U : Set N} (hU : U ∈ 𝓝 0) (hUe : ∀ y ∈ U, (a, y) ∈ e.source)
+    {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, (0 : N)) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
     (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
     (he : DifferentiableAt ℂ e (a, 0))
     (hei : DifferentiableAt ℂ e.symm (e (a, 0)))
     (g : C(U, N)) (hg : ∀ y : U, g y = (e (a, y)).2) (k : ℕ) :
     TauCeti.localHomologyMap R g (S := {⟨0, mem_of_mem_nhds hU⟩})
-      (T := {(e (a, (0 : N))).2}) (by
+      (T := {(0 : N)}) (by
       intro y hy
-      exact Subtype.ext (hslice y y.property
-        (((hg y).symm.trans hy).trans ((mem_of_mem_nhds hplane).2 rfl)))) k =
+      exact Subtype.ext (hslice y y.property ((hg y).symm.trans hy))) k =
       TauCeti.localHomologyMap R (ContinuousMap.subtypeVal U)
-        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {(e (a, (0 : N))).2}) (by
+        (S := {⟨0, mem_of_mem_nhds hU⟩}) (T := {(0 : N)}) (by
           intro y hy
-          exact Subtype.ext (hy.trans ((mem_of_mem_nhds hplane).2 rfl))) k := by
-  have ha := hUe 0 (mem_of_mem_nhds hU)
+          exact Subtype.ext hy) k := by
   have hzero : (e (a, (0 : N))).2 = 0 := (mem_of_mem_nhds hplane).2 rfl
   have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hplane he hei
   have hf' : Function.Injective (e.normalFDerivEquiv ha hplane he hei).toContinuousLinearMap :=
@@ -460,9 +461,10 @@ theorem localHomologyMap_normalSlice_eq_localHomologyMap_subtypeVal
   have hfU : ContinuousOn (fun y : N ↦ (e (a, y)).2) U :=
     continuousOn_iff_continuous_domRestrict.mpr (hfun ▸ g.continuous)
   have h := TauCeti.localHomologyMap_domRestrict_eq_translate_of_hasFDerivAt R
-    hU hfU (hf.restrictScalars ℝ) hf'
+    hzero hU hfU (hf.restrictScalars ℝ) hf'
     (fun y hy h ↦ hslice y hy (h.trans hzero)) k
-  have hmap : (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
+  have hmap :
+      (⟨U.domRestrict (fun y : N ↦ (e (a, y)).2), hfU.domRestrict⟩ : C(U, N)) = g :=
     ContinuousMap.coe_injective hfun
   rw [TauCeti.localHomologyMap_congr R hmap] at h
   have hlin :
