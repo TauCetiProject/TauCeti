@@ -69,8 +69,8 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
   operator `L = lamePolynomialOperator ν k s c d` acts on coefficients by a three-term recurrence.
 * `TauCeti.coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator`: an eigenvector of `L` does
   not vanish at `0`.
-* `TauCeti.exists_eq_smul_of_hasEigenvector_lamePolynomialOperator`: two eigenvectors of `L` for
-  the same eigenvalue are proportional.
+* `TauCeti.exists_eq_smul_of_hasEigenvector_lamePolynomialOperator`: each eigenvector of `L` spans
+  its eigenspace.
 * `TauCeti.IsLamePolynomial.exists_eq_smul`: for `k² < 1`, the Lamé polynomial of a
   given order, type and eigenvalue is unique up to a factor.
 * `TauCeti.isLamePolynomial_one`: for each type, `sn^s cn^c dn^d` itself is a Lamé polynomial of
@@ -250,17 +250,17 @@ theorem coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator {ν k h : �
       zero_sub, neg_eq_zero] at h₂
     exact (mul_eq_zero.1 h₂).resolve_left (by positivity)
 
-/-- Two eigenvectors of the Lamé polynomial operator for the same eigenvalue are proportional.
-Their constant coefficients determine the factor, for arbitrary real order and modulus. -/
+/-- For any real order and modulus, each eigenvector of the Lamé polynomial operator spans its
+eigenspace. The ratio of constant coefficients gives the scalar multiplier. -/
 theorem exists_eq_smul_of_hasEigenvector_lamePolynomialOperator {ν k h : ℝ} {s c d : Bool}
     {P Q : ℝ[X]} (hv : Module.End.HasEigenvector (lamePolynomialOperator ν k s c d) h P)
-    (hv' : Module.End.HasEigenvector (lamePolynomialOperator ν k s c d) h Q) :
+    (hQ : Q ∈ Module.End.eigenspace (lamePolynomialOperator ν k s c d) h) :
     ∃ a : ℝ, Q = a • P := by
   have h₀ := coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator hv
   refine ⟨Q.coeff 0 / P.coeff 0, sub_eq_zero.1 (by_contra fun hne ↦ ?_)⟩
   refine coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator (ν := ν) (k := k) (h := h)
     (s := s) (c := c) (d := d) (Module.End.hasEigenvector_iff.2 ⟨?_, hne⟩) ?_
-  · exact Submodule.sub_mem _ hv'.1 (Submodule.smul_mem _ _ hv.1)
+  · exact Submodule.sub_mem _ hQ (Submodule.smul_mem _ _ hv.1)
   · simp [smul_eq_C_mul, h₀]
 
 /-! ### Lamé polynomials -/
@@ -818,7 +818,7 @@ theorem IsLamePolynomial.exists_eq_smul (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
     {P Q : ℝ[X]} (hP : IsLamePolynomial n k h s c d P) (hQ : IsLamePolynomial n k h s c d Q) :
     ∃ a : ℝ, Q = a • P := by
   exact exists_eq_smul_of_hasEigenvector_lamePolynomialOperator
-    ((isLamePolynomial_iff hk).1 hP).2 ((isLamePolynomial_iff hk).1 hQ).2
+    ((isLamePolynomial_iff hk).1 hP).2 ((isLamePolynomial_iff hk).1 hQ).2.1
 
 end Count
 
