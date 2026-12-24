@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Topology.MetricSpace.AsymptoticCone.Euclidean
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticCone.UnitSlice.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Distance

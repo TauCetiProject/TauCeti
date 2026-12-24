@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 import TauCeti.Algebra.Group.Conj
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 
 /-!

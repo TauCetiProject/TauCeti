@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Bisector.Basic
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Complex.UpperHalfPlane.Translation
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -134,9 +135,8 @@ variable [DiscreteTopology Γ]
 private theorem finite_setOf_scaling_smul_mem_rectangle (p : ℍ) {a b c d : ℝ} (hc : 0 < c) :
     {g : Γ | (D.scaling • g • p).re ∈ Icc a b ∧
       (D.scaling • g • p).im ∈ Icc c d}.Finite :=
-  (ProperlyDiscontinuousSMul.finite_disjoint_inter_image (K := {p}) isCompact_singleton
-    (D.isCompact_setOf_scaling_smul_mem_rectangle (a := a) (b := b) (d := d) hc)).subset
-    fun g hg ↦ ⟨g • p, ⟨p, mem_singleton p, rfl⟩, hg⟩
+  ProperlyDiscontinuousSMul.finite_setOf_smul_mem
+    (D.isCompact_setOf_scaling_smul_mem_rectangle hc) p
 
 /-- A single finite family of distance constraints defines the Dirichlet domain on every
 horodisc of height at least `(D.scaling • p).im + D.width / 2`. This holds for every centre,
