@@ -34,8 +34,8 @@ More precisely, every relatively globally generated power `aⁿ` is already a pu
 (`TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyGloballyGenerated.exists_eq_pullback`).
 
 Semiampleness cannot be dropped: on an elliptic curve `E` over a field `k`, the class of
-`𝒪(p - q)` for points `p ≠ q` of infinite order is numerically trivial, but no positive power of
-it is pulled back from the point `Spec k`.
+`𝒪(p - q)`, for points `p` and `q` such that `p - q` has infinite order in `Pic⁰(E)`, is
+numerically trivial, but no positive power of it is pulled back from the point `Spec k`.
 
 The proof uses rigidity of contractions. A relatively globally generated representative `L` of
 `aⁿ` defines a morphism `φ : X ⟶ P(f_* L)` over `Z` with `φ^* 𝒪(1) ≅ L`. The pushforward `f_* L`
@@ -79,7 +79,6 @@ theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Schem
     [IsIntegral C] (i : C ⟶ f.fiber z) [IsClosedImmersion i] (hC : topologicalKrullDim C = 1) :
     (Set.range (i ≫ f.fiberι z ≫ φ)).Subsingleton := by
   subst hφ
-  have : IsSeparated q := hb.isSeparated
   let κ := Z.residueField z
   -- The curve `C` and the fibre of `q` over `z` are schemes over `κ(z)`.
   let : C.Over (Spec (.of κ)) := ⟨i ≫ (φ ≫ q).fiberToSpecResidueField z⟩
@@ -87,8 +86,6 @@ theorem RelNumericallyTrivial.subsingleton_range_of_isRelativelyAmple {P : Schem
     inferInstanceAs (IsProper (i ≫ (φ ≫ q).fiberToSpecResidueField z))
   have : C.IsCurveOver κ := ⟨hC⟩
   let : (q.fiber z).Over (Spec (.of κ)) := ⟨q.fiberToSpecResidueField z⟩
-  have : IsSeparated (q.fiber z ↘ Spec (.of κ)) :=
-    MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹IsSeparated q›
   have : LocallyOfFiniteType (q.fiber z ↘ Spec (.of κ)) :=
     MorphismProperty.of_isPullback (.of_hasPullback _ _) ‹LocallyOfFiniteType q›
   -- The curve maps into the fibre of `q` over `z` through the induced map of fibres.

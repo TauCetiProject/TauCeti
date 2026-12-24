@@ -129,14 +129,16 @@ theorem IsAmple.intersectionNumber_pos {a : LineBundleClass X} (ha : a.IsAmple)
   exact (ha.pullback i).eulerDegree_pos k
 
 /-- **Ample classes are positive along nonconstant curves.** Let `i : C ⟶ Y` be a morphism over `k`
-from a proper curve to a separated `k`-scheme locally of finite type, whose scheme-theoretic image
-has more than one point. Then every ample class on `Y` has positive degree along `i`. The morphism
-`i` need not be affine: it is the image curve, mapped by a closed immersion, that is tested. -/
+from a proper curve to a `k`-scheme locally of finite type, whose scheme-theoretic image has more
+than one point. Then every ample class on `Y` has positive degree along `i`; `Y` is separated
+because it carries an ample class. The morphism `i` need not be affine: it is the image curve,
+mapped by a closed immersion, that is tested. -/
 theorem IsAmple.intersectionNumber_pos_of_not_subsingleton_image {C Y : Scheme.{u}}
     [C.Over (Spec (.of k))] [C.IsCurveOver k] [Y.Over (Spec (.of k))]
-    [IsSeparated (Y ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))]
     {a : LineBundleClass Y} (ha : a.IsAmple) (i : C ⟶ Y) [i.IsOver (Spec (.of k))]
     (hi : ¬ Subsingleton i.image) : 0 < intersectionNumber k i a := by
+  have := ha.isSeparated
   have : i.image.IsCurveOver k := i.isCurveOver_image_of_not_subsingleton hi
   rw [intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
   -- The image curve has the same dimension as `C`, so `C` maps onto it with positive degree.
