@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Functor
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The relative spectrum of a presheaf of subalgebras of sections
@@ -41,7 +43,12 @@ finite group (`CommMon.invariantSubalgebraPresheaf`).
   `CommMon.SubalgebraPresheaf.relativeSpecToBase_iff` for its local properties;
 * `CommMon.SubalgebraPresheaf.relativeSpecπ`, with
   `CommMon.SubalgebraPresheaf.isPullback_relativeSpecπ` and
-  `CommMon.SubalgebraPresheaf.relativeSpecMap_relativeSpecπ`;
+  `CommMon.SubalgebraPresheaf.relativeSpecMap_relativeSpecπ`, a scheme-theoretically dominant
+  morphism;
+* `CommMon.SubalgebraPresheaf.relativeSpecDesc`: the morphism `S.relativeSpec ⟶ B.relativeSpec`
+  over `X` induced by an algebra morphism `B ⟶ A` with values in the subalgebras of `S`, through
+  which the morphism `A.relativeSpec ⟶ B.relativeSpec` factors
+  (`CommMon.SubalgebraPresheaf.relativeSpecπ_relativeSpecDesc`);
 * the partial order on presheaves of subalgebras, and for `S ≤ T` the affine morphism
   `CommMon.SubalgebraPresheaf.relativeSpecMapOfLE : T.relativeSpec ⟶ S.relativeSpec` over `X`,
   which is `Spec` of the inclusion on affine charts, with its functoriality
@@ -171,6 +178,45 @@ lemma sectionsPresheafι_comp_sectionsPresheafMap {B : CommMon X.Modules} {f g :
   ext U x
   simp only [NatTrans.comp_app, sectionsPresheafMap_app, sectionsPresheafι_app]
   exact h _ _ x.property
+
+section Lift
+
+variable {B : CommMon X.Modules} (f : B ⟶ A)
+  (hf : ∀ (U : X.Opens) (x : Γ(B.X, U)), sectionsAlgHom f U x ∈ S.sections U)
+
+/-- The corestriction to `S.sectionsPresheaf` of an algebra morphism `f : B ⟶ A` with values in
+the subalgebras `S.sections U`. -/
+def sectionsPresheafLift : B.sectionsPresheaf ⟶ S.sectionsPresheaf where
+  app U := CommRingCat.ofHom ((sectionsAlgHom f U.unop).codRestrict _ (hf U.unop)).toRingHom
+  naturality _ _ i := by
+    ext x
+    exact Subtype.ext (sectionsAlgHom_restrictSections f i.unop x)
+
+@[simp]
+lemma sectionsPresheafLift_app (U : X.Opensᵒᵖ) :
+    (S.sectionsPresheafLift f hf).app U =
+      CommRingCat.ofHom ((sectionsAlgHom f U.unop).codRestrict _ (hf U.unop)).toRingHom :=
+  (rfl)
+
+/-- The corestriction followed by the inclusion is the original map on sections. -/
+@[reassoc (attr := simp)]
+lemma sectionsPresheafLift_comp_sectionsPresheafι :
+    S.sectionsPresheafLift f hf ≫ S.sectionsPresheafι = sectionsPresheafMap f := by
+  ext U x
+  simp only [NatTrans.comp_app, sectionsPresheafLift_app, sectionsPresheafι_app,
+    sectionsPresheafMap_app]
+  rfl
+
+/-- The corestriction is compatible with the structure maps from the structure presheaf. -/
+@[reassoc (attr := simp)]
+lemma toSectionsPresheaf_comp_sectionsPresheafLift :
+    B.toSectionsPresheaf ≫ S.sectionsPresheafLift f hf = S.toSectionsPresheaf := by
+  ext U r
+  simp only [NatTrans.comp_app, sectionsPresheafLift_app, toSectionsPresheaf_app,
+    CommMon.toSectionsPresheaf_app]
+  exact Subtype.ext ((sectionsAlgHom f U.unop).commutes r)
+
+end Lift
 
 /-- On the affine opens of `X`, the presheaf of rings `S.sectionsPresheaf` is coequifibered over
 the structure presheaf: its sections over basic opens are localizations. This is the condition
@@ -377,7 +423,101 @@ lemma relativeSpecπ_iff (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarg
   have h := (S.isPullback_relativeSpecπ U).flip
   exact h.isoPullback_inv_snd ▸ (P.cancel_left_of_respectsIso h.isoPullback.inv _).mpr (H U)
 
+/-- The morphism `A.relativeSpec ⟶ S.relativeSpec` is scheme-theoretically dominant, since `S`
+consists of subalgebras. -/
+instance isSchemeTheoreticallyDominant_relativeSpecπ :
+    IsSchemeTheoreticallyDominant S.relativeSpecπ := by
+  refine .of_openCover S.relativeSpecCover fun (U : X.AffineZariskiSite) ↦ ?_
+  have h := (S.isPullback_relativeSpecπ U).flip
+  have : IsSchemeTheoreticallyDominant (Spec.map (S.sectionsPresheafι.app (op U.val))) := by
+    rw [isSchemeTheoreticallyDominant_SpecMap_iff, sectionsPresheafι_app_eq_algebraMap]
+    exact Subtype.val_injective
+  -- The second projection of the pullback is the chart of `S.relativeSpecπ`, up to isomorphism.
+  have h' : IsSchemeTheoreticallyDominant
+      (h.isoPullback.inv ≫ Spec.map (S.sectionsPresheafι.app (op U.val))) := inferInstance
+  rw [h.isoPullback_inv_snd] at h'
+  exact h'
+
 end Quasicoherent
+
+/-! ### Morphisms out of the relative spectrum
+
+An algebra morphism `f : B ⟶ A` with values in the subalgebras `S.sections U` glues to a morphism
+`S.relativeSpec ⟶ B.relativeSpec` over `X` through which `relativeSpecMap f` factors. -/
+
+section Lift
+
+variable {B : CommMon X.Modules} (f : B ⟶ A)
+  (hf : ∀ (U : X.Opens) (x : Γ(B.X, U)), sectionsAlgHom f U x ∈ S.sections U)
+
+variable [B.X.IsQuasicoherent]
+
+/-- An algebra morphism `f : B ⟶ A` with values in the subalgebras `S.sections U` induces a
+morphism `S.relativeSpec ⟶ B.relativeSpec`, given on each affine chart by `Spec` of the
+corestriction of `f`. -/
+def relativeSpecDesc : S.relativeSpec ⟶ B.relativeSpec :=
+  colimMap (Functor.whiskerRight
+    (((toOpensFunctor X).op.whiskerLeft (S.sectionsPresheafLift f hf)).rightOp) Scheme.Spec)
+
+/-- On an affine chart, `S.relativeSpecDesc f hf` is `Spec` of the corestriction of `f`. -/
+@[reassoc (attr := simp)]
+lemma relativeSpecCover_f_relativeSpecDesc (U : X.AffineZariskiSite) :
+    S.relativeSpecCover.f U ≫ S.relativeSpecDesc f hf =
+      Spec.map ((S.sectionsPresheafLift f hf).app (op U.val)) ≫ B.relativeSpecCover.f U :=
+  ι_colimMap _ U
+
+/-- `S.relativeSpecDesc f hf` is a morphism over `X`. -/
+@[reassoc (attr := simp)]
+lemma relativeSpecDesc_relativeSpecToBase :
+    S.relativeSpecDesc f hf ≫ B.relativeSpecToBase = S.relativeSpecToBase := by
+  refine S.relativeSpec_hom_ext fun U ↦ ?_
+  -- Rebind the charts and the ring maps at their explicit sources and targets, as above.
+  let ιB : Spec (CommRingCat.of Γ(B.X, U.val)) ⟶ B.relativeSpec := B.relativeSpecCover.f U
+  let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
+  let eS : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of (S.sections U.val) :=
+    S.toSectionsPresheaf.app (op U.val)
+  let eB : CommRingCat.of Γ(X, U.val) ⟶ CommRingCat.of Γ(B.X, U.val) :=
+    B.toSectionsPresheaf.app (op U.val)
+  let lU : CommRingCat.of Γ(B.X, U.val) ⟶ CommRingCat.of (S.sections U.val) :=
+    (S.sectionsPresheafLift f hf).app (op U.val)
+  have hl : ιS ≫ S.relativeSpecDesc f hf = Spec.map lU ≫ ιB :=
+    S.relativeSpecCover_f_relativeSpecDesc f hf U
+  have hB : ιB ≫ B.relativeSpecToBase = Spec.map eB ≫ U.property.fromSpec :=
+    B.relativeSpecCover_f_relativeSpecToBase U
+  have hS : ιS ≫ S.relativeSpecToBase = Spec.map eS ≫ U.property.fromSpec :=
+    S.relativeSpecCover_f_relativeSpecToBase U
+  have hcomp : eB ≫ lU = eS :=
+    NatTrans.congr_app (S.toSectionsPresheaf_comp_sectionsPresheafLift f hf) (op U.val)
+  change ιS ≫ S.relativeSpecDesc f hf ≫ B.relativeSpecToBase = ιS ≫ S.relativeSpecToBase
+  rw [reassoc_of% hl, hB, ← Spec.map_comp_assoc, hcomp, hS]
+
+/-- The morphism `S.relativeSpecDesc f hf` factors the morphism of relative spectra induced by `f`
+through `S.relativeSpecπ`. -/
+@[reassoc (attr := simp)]
+lemma relativeSpecπ_relativeSpecDesc [A.X.IsQuasicoherent] :
+    S.relativeSpecπ ≫ S.relativeSpecDesc f hf = relativeSpecMap f := by
+  apply A.relativeSpec_hom_ext
+  intro U
+  -- Rebind the charts and the ring maps at their explicit sources and targets, as above.
+  let ιA : Spec (CommRingCat.of Γ(A.X, U.val)) ⟶ A.relativeSpec := A.relativeSpecCover.f U
+  let ιB : Spec (CommRingCat.of Γ(B.X, U.val)) ⟶ B.relativeSpec := B.relativeSpecCover.f U
+  let ιS : Spec (CommRingCat.of (S.sections U.val)) ⟶ S.relativeSpec := S.relativeSpecCover.f U
+  let iU : CommRingCat.of (S.sections U.val) ⟶ CommRingCat.of Γ(A.X, U.val) :=
+    S.sectionsPresheafι.app (op U.val)
+  let lU : CommRingCat.of Γ(B.X, U.val) ⟶ CommRingCat.of (S.sections U.val) :=
+    (S.sectionsPresheafLift f hf).app (op U.val)
+  have hπ : ιA ≫ S.relativeSpecπ = Spec.map iU ≫ ιS := S.relativeSpecCover_f_relativeSpecπ U
+  have hl : ιS ≫ S.relativeSpecDesc f hf = Spec.map lU ≫ ιB :=
+    S.relativeSpecCover_f_relativeSpecDesc f hf U
+  have hm : ιA ≫ relativeSpecMap f = Spec.map (lU ≫ iU) ≫ ιB := by
+    have h := NatTrans.congr_app (S.sectionsPresheafLift_comp_sectionsPresheafι f hf) (op U.val)
+    rw [NatTrans.comp_app, sectionsPresheafMap_app] at h
+    rw [show lU ≫ iU = _ from h]
+    exact relativeSpecCover_f_relativeSpecMap f U
+  change ιA ≫ S.relativeSpecπ ≫ S.relativeSpecDesc f hf = ιA ≫ relativeSpecMap f
+  rw [reassoc_of% hπ, hl, hm, Spec.map_comp, Category.assoc]
+
+end Lift
 
 /-! ### Inclusions of presheaves of subalgebras
 

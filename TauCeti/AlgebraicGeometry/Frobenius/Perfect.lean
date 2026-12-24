@@ -124,6 +124,22 @@ theorem isPerfect_iff_perfectRing_affineOpens :
 
 namespace IsPerfect
 
+/-- The iterates of the absolute Frobenius of a perfect scheme are isomorphisms. -/
+instance isIso_iterateFrobenius [IsPerfect X p] (hX : (p : Γ(X, ⊤)) = 0) (n : ℕ) :
+    IsIso (X.iterateFrobenius p hX n) := by
+  have : IsIso (X.frobenius p hX) := (isPerfect_iff_isIso hX).mp ‹_›
+  induction n with
+  | zero => rw [iterateFrobenius_zero]; infer_instance
+  | succ n ih => rw [iterateFrobenius_succ]; infer_instance
+
+/-- The `q`-power Frobenius of a perfect scheme over a field with `q` elements is an
+isomorphism. -/
+instance isIso_qPowerFrobenius [IsPerfect X p] {k : Type u} [Field k] [CharP k p]
+    (f : X ⟶ Spec (.of k)) {a : ℕ} (ha : Nat.card k = p ^ a) :
+    IsIso (qPowerFrobenius k f a ha) := by
+  rw [qPowerFrobenius_eq_iterated]
+  infer_instance
+
 /-- The ring of sections of a perfect scheme over every open is a perfect ring. -/
 instance perfectRing_sections [h : IsPerfect X p] (U : X.Opens) : PerfectRing Γ(X, U) p :=
   ⟨(isIso_frobenius_app_iff h.natCast_eq_zero U).1 inferInstance⟩
