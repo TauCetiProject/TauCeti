@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.LinearAlgebra.Eigenspace.Split.Complex
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Intertwiners acting on the coefficients of vector-valued forms
@@ -84,8 +85,8 @@ theorem forall_vadd_eq_mulVec_iff_periodic_exponentGauge (hh : h ≠ 0)
       ∀ j, Periodic (exponentGauge h (r j) (fun τ ↦ ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j) ∘
         ofComplex) h := by
   have hEM : (↑E⁻¹ : Matrix ι ι ℂ) * M =
-      (diagonal fun j ↦ exp (2 * π * I * r j)) * (↑E⁻¹ : Matrix ι ι ℂ) := by
-    rw [← hE, Matrix.mul_assoc _ (E : Matrix ι ι ℂ), E.mul_inv, Matrix.mul_one]
+      (diagonal fun j ↦ exp (2 * π * I * r j)) * (↑E⁻¹ : Matrix ι ι ℂ) :=
+    (Units.eq_mul_inv_iff_mul_eq E).2 hE
   have hinj : Injective ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ ·) :=
     mulVec_injective_of_isUnit E⁻¹.isUnit
   simp only [periodic_exponentGauge_comp_ofComplex_iff hh]
@@ -106,10 +107,9 @@ private theorem inv_mulVec_mulVec_eq_sum (E : GL ι ℂ) (E' : GL κ ℂ) (P : M
   funext τ
   have h : (↑E'⁻¹ : Matrix κ κ ℂ) *ᵥ P *ᵥ F τ =
       ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) *ᵥ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ := by
-    rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc _ (E : Matrix ι ι ℂ), E.mul_inv,
-      Matrix.mul_one]
-  rw [h]
-  simp [mulVec, dotProduct]
+    rw [← mulVec_mulVec, GeneralLinearGroup.mulVec_inv_mulVec, mulVec_mulVec]
+  rw [h, mulVec_apply_eq_sum, Finset.sum_apply]
+  simp
 
 /-- The gauged eigencomponents of `P F` are meromorphic at the cusp when those of `F` are. -/
 theorem meromorphicAt_cuspFunction_exponentGauge_mulVec
@@ -218,9 +218,8 @@ theorem eq_mulVec_iff_laurentQExpansion_coeff (hh : 0 < h)
       exp_mul_exponentGauge]
   -- Both sides are holomorphic, so they agree everywhere.
   have hPFhol (l : κ) : MDiff fun τ ↦ (P *ᵥ F τ) l := by
-    have hsum : (fun τ ↦ (P *ᵥ F τ) l) = ∑ j, P l j • fun τ ↦ F τ j := by
-      funext τ
-      simp [mulVec, dotProduct]
+    have hsum : (fun τ ↦ (P *ᵥ F τ) l) = ∑ j, P l j • fun τ ↦ F τ j :=
+      vecMul_eq_sum (P l) (Matrix.of fun j τ ↦ F τ j)
     exact hsum ▸ MDifferentiable.sum fun j _ ↦ (hFhol j).const_smul (P l j)
   intro τ
   funext l
