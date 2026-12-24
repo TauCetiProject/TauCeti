@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-public import TauCeti.RepresentationTheory.Coset
 public import TauCeti.RepresentationTheory.HeckeOperator.Label
 
 /-!

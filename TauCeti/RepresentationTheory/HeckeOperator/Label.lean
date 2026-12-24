@@ -18,8 +18,9 @@ import TauCeti.RepresentationTheory.Coset
 For a representation `ρ` of `G`, a homomorphism `red : G →* Γ` and a function `χ` on `Γ`, a vector
 `v` has label `χ` (`Representation.HasLabel`) if the kernel of `red` fixes `v` and, for some lift
 `ℓ : Γ → G` of `red`, the label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` (`Representation.labelSum`) is
-non-zero. The label sum does not depend on the lift (`Representation.labelSum_congr_lift`), so
-any lift may be used (`Representation.hasLabel_iff`, `Representation.hasLabel_iff_forall`). A
+non-zero. If `G` is a group and the kernel of `red` fixes `v`, the label sum does not depend on
+the lift (`Representation.labelSum_congr_lift`), so any lift may be used
+(`Representation.hasLabel_iff`, `Representation.hasLabel_iff_forall`). A
 vector with a label is non-zero (`Representation.HasLabel.ne_zero`), and labels pass along injective
 intertwiners (`Representation.HasLabel.map`), to scalar multiples by non-zero-divisors
 (`Representation.HasLabel.smul`) and along a surjective homomorphism `f : G' →* G`
@@ -46,7 +47,8 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). The source
 works with complex functions on `GL_n` of the residue field and uses `star (χ x)`; here the groups
 and the field are general and the convention is `χ(x⁻¹)`, that of
-`Representation.sum_character_inv_smul_eq_zero_iff`. For characters over `ℂ` the two agree.
+`Representation.sum_character_inv_smul_eq_zero_iff`. For the character of a finite-dimensional
+complex representation of a finite group they agree.
 -/
 
 public section
@@ -71,9 +73,10 @@ noncomputable def labelSum (ρ : Representation k G V) (χ : Γ → k) (ℓ : Γ
 /-- **A label of a vector.** For a representation `ρ` of `G`, a homomorphism `red : G →* Γ` (in the
 application, reduction of `GL_n(𝒪_w)` to `GL_n` of the residue field) and a function `χ` on `Γ`,
 the vector `v` has label `χ` if the kernel of `red` fixes `v` and, for some lift `ℓ` of `red`, the
-label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` is non-zero. By `Representation.hasLabel_iff`, any lift may
-then be used. The convention `χ(x⁻¹)` (instead of the complex conjugate `χ(x)` of the source) is
-that of `Representation.sum_character_inv_smul_eq_zero_iff`; for a character over `ℂ` they agree. -/
+label sum `∑ᶠ x, χ(x⁻¹) • ρ(ℓ x) v` is non-zero. If `G` is a group, any lift may then be used
+(`Representation.hasLabel_iff`). The convention `χ(x⁻¹)`, instead of `conj (χ x)`, is that of
+`Representation.sum_character_inv_smul_eq_zero_iff`; for the character of a finite-dimensional
+complex representation of a finite group they agree. -/
 def HasLabel (ρ : Representation k G V) (red : G →* Γ) (χ : Γ → k) (v : V) : Prop :=
   (∀ g, red g = 1 → ρ g v = v) ∧ ∃ ℓ : Γ → G, (∀ x, red (ℓ x) = x) ∧ ρ.labelSum χ ℓ v ≠ 0
 
