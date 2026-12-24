@@ -22,8 +22,9 @@ For `k ≤ l` and `k ≤ m` this file studies the extremal vector `∑_(b ≤ k)
 `p (k - 1 - b) b` with `b < k` are linearly independent, then every combination of the
 `p (k - b) b` with `b ≤ k` killed by `g` is a multiple of it, for the same `Q`.
 
-For the products `F^(a) x ⊗ F^(b) y` the extremal vectors are the highest weight vectors of the
-quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
+If `Q` is a generic parameter, that is, nonzero and not a root of unity, then for the products
+`F^(a) x ⊗ F^(b) y` the extremal vectors with `k ≤ l` and `k ≤ m` are the highest weight vectors of
+the quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 
 ## Main definitions
 

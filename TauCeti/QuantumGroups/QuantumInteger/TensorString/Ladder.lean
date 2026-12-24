@@ -30,17 +30,20 @@ if `Q` is a generic parameter, that is, nonzero and not a root of unity
 The definition is symmetric: the family that is `p (l - b) (m - a)` for `a ≤ m` and `b ≤ l`, and
 zero otherwise, is a tensor ladder for `E`, `F` and the lengths `m`, `l`. For `k ≤ l` and `k ≤ m`,
 if `[l]!`, `[m]!` and `[l + m - 2k]!` are nonzero, the last vector `F^(l+m-2k) w_k` of the string
-through `w_k` is a nonzero multiple of the extremal vector of that ladder.
+through `w_k` is `c` times the extremal vector of that family, with a scalar `c ≠ 0`.
 
 The formulas for the action on the strings need only those for `F` and `E`, not the independence of
-the vectors. That `F^(n) w_k` vanishes for `n > l + m - 2k` needs only the formula for `F` and that
-`p a b = 0` if `a > l` or `b > m`. It is proved first for tensor ladders. The general case follows,
-because the family is the image of a tensor ladder in the free vector space on the pairs `(a, b)`
-with `a ≤ l` and `b ≤ m`. The formula for `F` is the predicate `TauCeti.IsTensorStringRaising`, and
-that for `E` is `TauCeti.IsTensorStringLowering`.
+the vectors. The two statements on the end of the string, that `F^(n) w_k = 0` for `n > l + m - 2k`
+and that the last vector is a multiple of an extremal vector, need only the formula for `F` and that
+`p a b = 0` if `a > l` or `b > m`. They are proved first for tensor ladders. The general case
+follows, because the family is the image of a tensor ladder in the free vector space on the pairs
+`(a, b)` with `a ≤ l` and `b ≤ m`, under a linear map that commutes with `F`. The formula for
+`F` is the predicate `TauCeti.IsTensorStringRaising`, and that for `E` is
+`TauCeti.IsTensorStringLowering`.
 
-There are two applications. Lusztig's generators act on `F^(a) x ⊗ F^(b) y` as a tensor ladder with
-`Q = q`, and Kashiwara's generators act on `f^(b) x ⊗ f^(a) y` as a tensor ladder with `Q = q⁻¹`.
+There are two applications, for a generic parameter `q`. Lusztig's generators act on
+`F^(a) x ⊗ F^(b) y` as a tensor ladder with `Q = q`, and Kashiwara's generators act on
+`f^(b) x ⊗ f^(a) y` as a tensor ladder with `Q = q⁻¹`.
 
 ## Main definitions
 
@@ -60,8 +63,8 @@ There are two applications. Lusztig's generators act on `F^(a) x ⊗ F^(b) y` as
   extremal vectors.
 * `TauCeti.IsTensorStringRaising.dividedPower_E_dividedPower`: the divided powers of `E` on the
   last vector of such a string.
-* `TauCeti.IsTensorLadder.exists_eq_smul`: the last vector is a nonzero multiple of an extremal
-  vector of the flipped ladder.
+* `TauCeti.IsTensorStringRaising.exists_eq_smul`: the last vector is a multiple of an extremal
+  vector of the flipped family, by a nonzero scalar.
 
 ## References
 
@@ -133,8 +136,8 @@ structure IsTensorLadder (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) (F E : Modu
   eq_zero : ∀ a b, l < a ∨ m < b → p a b = 0
   linearIndepOn : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)
 
-/-- The action of the divided powers of the generator `F` on a tensor product of two strings,
-the second of length `m`. -/
+/-- The formula for operators `Φ n` that act like the divided powers `F^(n)` of the generator `F`,
+for a generic parameter `Q`, on a tensor product of two strings, the second of length `m`. -/
 def IsTensorStringAction (Q : K) (m : ℕ) (p : ℕ → ℕ → P) (Φ : ℕ → P →ₗ[K] P) : Prop :=
   ∀ n a b, Φ n (p a b) = ∑ s ∈ range (n + 1),
     (Q ^ ((s : ℤ) * (n - s : ℕ) - s * (m - 2 * b)) *
@@ -636,11 +639,9 @@ private theorem apply_dividedPower_eq_zero (h : IsTensorLadder Q l m p F E)
       (h.flip.linearIndepOn_antidiagonal fun b hb => by omega) hE
       (Nat.lt_succ_iff.1 (mem_range.1 hb)), zero_smul]
 
-/-- Let `k ≤ l` and `k ≤ m`, and let `[l]!`, `[m]!` and `[l + m - 2k]!` be nonzero. Then the last
-vector of the string through `w_k` is a nonzero multiple of the extremal vector of the flipped
-ladder. -/
-theorem exists_eq_smul (h : IsTensorLadder Q l m p F E) (hl : quantumFactorial Q l ≠ 0)
-    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
+/-- `IsTensorStringRaising.exists_eq_smul` for a tensor ladder. -/
+private theorem exists_eq_smul_of_isTensorLadder (h : IsTensorLadder Q l m p F E)
+    (hl : quantumFactorial Q l ≠ 0) (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
     (hN : quantumFactorial Q (m - k + (l - k)) ≠ 0) :
     ∃ c : K, c ≠ 0 ∧ quantumDividedPower Q F (m - k + (l - k)) (extremalVector Q l m k p) =
       c • extremalVector Q m l k (flipLadder l m p) := by
@@ -696,14 +697,17 @@ theorem exists_isTensorLadder (Q : K) (hp : ∀ a b, l < a ∨ m < b → p a b =
   rw [flipLadder_flipLadder hp] at hE'
   exact ⟨F, E, hF, hE', hp, hli⟩
 
-/-- Let `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, and let `p a b = 0` if `a > l` or `b > m`. Then
-`F^(n) w_k = 0` for `n > l + m - 2k`. -/
-theorem IsTensorStringRaising.dividedPower_extremalVector_eq_zero
-    (h : IsTensorStringRaising Q m p F) (hp : ∀ a b, l < a ∨ m < b → p a b = 0)
-    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) {n : ℕ}
-    (hn : l + m < n + 2 * k) : quantumDividedPower Q F n (extremalVector Q l m k p) = 0 := by
+namespace IsTensorStringRaising
+
+/-- A family with the action of `F` that is zero for `a > l` or `b > m` is the image of a tensor
+ladder `e`, in the free vector space on the pairs `(a, b)` with `a ≤ l` and `b ≤ m`, under a linear
+map `φ` that commutes with the divided powers. -/
+private theorem exists_isTensorLadder_map_eq (h : IsTensorStringRaising Q m p F)
+    (hp : ∀ a b, l < a ∨ m < b → p a b = 0) :
+    ∃ (e : ℕ → ℕ → (Set.Iic l ×ˢ Set.Iic m : Set (ℕ × ℕ)) →₀ K) (F₀ E₀ : Module.End K _)
+      (φ : _ →ₗ[K] P), IsTensorLadder Q l m e F₀ E₀ ∧ (∀ a b, φ (e a b) = p a b) ∧
+        ∀ n z, quantumDividedPower Q F n (φ z) = φ (quantumDividedPower Q F₀ n z) := by
   classical
-  -- The tensor ladder in the free vector space on the pairs `(a, b)`, and its map to the `p a b`.
   let s : Set (ℕ × ℕ) := Set.Iic l ×ˢ Set.Iic m
   let e (a b : ℕ) : s →₀ K := if hab : (a, b) ∈ s then Finsupp.single ⟨(a, b), hab⟩ 1 else 0
   have he (r : s) : e r.val.1 r.val.2 = Finsupp.single r 1 := dite_eq_left r.property
@@ -726,6 +730,18 @@ theorem IsTensorStringRaising.dividedPower_extremalVector_eq_zero
     refine Finsupp.lhom_ext' fun r => LinearMap.ext_ring ?_
     simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, ← he, hφ,
       isTensorStringRaising_iff.1 h, isTensorStringRaising_iff.1 h₀.raising, map_add, map_smul]
+  refine ⟨e, F₀, E₀, φ, h₀, hφ, fun n z => ?_⟩
+  rw [quantumDividedPower_def, quantumDividedPower_def, LinearMap.smul_apply, LinearMap.smul_apply,
+    map_smul, ← LinearMap.comp_apply, Module.End.commute_pow_left_of_commute hF,
+    LinearMap.comp_apply]
+
+/-- Let `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, and let `p a b = 0` if `a > l` or `b > m`. Then
+`F^(n) w_k = 0` for `n > l + m - 2k`. -/
+theorem dividedPower_extremalVector_eq_zero
+    (h : IsTensorStringRaising Q m p F) (hp : ∀ a b, l < a ∨ m < b → p a b = 0)
+    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) {n : ℕ}
+    (hn : l + m < n + 2 * k) : quantumDividedPower Q F n (extremalVector Q l m k p) = 0 := by
+  obtain ⟨e, F₀, E₀, φ, h₀, hφ, hF⟩ := h.exists_isTensorLadder_map_eq hp
   -- The first power after the end of the string kills the extremal vector of the free ladder.
   have hlast : quantumDividedPower Q F₀ (m - k + (l - k) + 1) (extremalVector Q l m k e) = 0 := by
     by_cases hN : quantumFactorial Q (m - k + (l - k) + 1) = 0
@@ -736,9 +752,31 @@ theorem IsTensorStringRaising.dividedPower_extremalVector_eq_zero
         (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hN)]
   have hw : extremalVector Q l m k p = φ (extremalVector Q l m k e) := by
     simp only [← LinearMap.extremalVector_map, hφ]
-  rw [hw, quantumDividedPower_def, LinearMap.smul_apply, ← LinearMap.comp_apply,
-    Module.End.commute_pow_left_of_commute hF, LinearMap.comp_apply, ← map_smul,
-    ← LinearMap.smul_apply, ← quantumDividedPower_def,
-    F₀.quantumDividedPower_apply_eq_zero_of_le (by omega) hlast, map_zero]
+  rw [hw, hF, F₀.quantumDividedPower_apply_eq_zero_of_le (by omega) hlast, map_zero]
+
+/-- Let `p a b = 0` if `a > l` or `b > m`, let `k ≤ l` and `k ≤ m`, and let `[l]!`, `[m]!` and
+`[l + m - 2k]!` be nonzero. Then the last vector `F^(l+m-2k) w_k` of the string through `w_k` is `c`
+times the extremal vector of the flipped family, with a scalar `c ≠ 0`. Both vectors can be zero if
+the `p a b` are dependent. -/
+theorem exists_eq_smul (h : IsTensorStringRaising Q m p F)
+    (hp : ∀ a b, l < a ∨ m < b → p a b = 0) (hl : quantumFactorial Q l ≠ 0)
+    (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
+    (hN : quantumFactorial Q (m - k + (l - k)) ≠ 0) :
+    ∃ c : K, c ≠ 0 ∧ quantumDividedPower Q F (m - k + (l - k)) (extremalVector Q l m k p) =
+      c • extremalVector Q m l k (flipLadder l m p) := by
+  obtain ⟨e, F₀, E₀, φ, h₀, hφ, hF⟩ := h.exists_isTensorLadder_map_eq hp
+  obtain ⟨c, hc, hw⟩ := h₀.exists_eq_smul_of_isTensorLadder hl hm hkl hkm hN
+  have hflip (a b : ℕ) : flipLadder l m p a b = φ (flipLadder l m e a b) := by
+    by_cases hab : a ≤ m ∧ b ≤ l
+    · rw [flipLadder_of_le hab.1 hab.2, flipLadder_of_le hab.1 hab.2, hφ]
+    · rw [flipLadder_eq_zero (by omega), flipLadder_eq_zero (by omega), map_zero]
+  have hw₁ : extremalVector Q l m k p = φ (extremalVector Q l m k e) := by
+    simp only [← LinearMap.extremalVector_map, hφ]
+  have hw₂ : extremalVector Q m l k (flipLadder l m p) =
+      φ (extremalVector Q m l k (flipLadder l m e)) := by
+    simp only [← LinearMap.extremalVector_map, ← hflip]
+  exact ⟨c, hc, by rw [hw₁, hF, hw, map_smul, hw₂]⟩
+
+end IsTensorStringRaising
 
 end TauCeti
