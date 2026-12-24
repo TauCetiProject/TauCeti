@@ -92,6 +92,7 @@ noncomputable def rootTangentBound (ω : b.support → X) (μ lam : Y) (α : ι)
 variable {L} {ω : b.support → X} {μ lam : Y} {S : Set X}
 
 /-- An integer is a gap if and only if it is the gap of some weight. -/
+@[simp]
 theorem mem_testGaps {z : ℤ} : z ∈ L.testGaps ω μ lam S ↔
     ∃ i ∈ L.testNodes, ∃ χ ∈ orbit P.weylGroup (ω i), χ ∈ S ∧
       P.toLinearMap (ω i) μ - P.toLinearMap χ lam = z := Iff.rfl
