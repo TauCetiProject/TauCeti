@@ -340,6 +340,7 @@ theorem occCount_eq_count_map_univ [Fintype X] [DecidableEq S] (f : X → S) (y 
 
 /-- The inclusion of the type of elements of a multiset `s` takes the value `y` as often as `y`
 occurs in `s`. -/
+@[simp]
 theorem occCount_multiset_coe [DecidableEq S] (s : Multiset S) (y : S) :
     occCount (fun x : s ↦ (x : S)) y = s.count y := by
   rw [occCount_eq_count_map_univ, Multiset.map_univ_coe]

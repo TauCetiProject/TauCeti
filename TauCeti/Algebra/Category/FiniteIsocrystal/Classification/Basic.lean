@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
-import TauCeti.Algebra.GroupWithZero.Pi
 
 /-!
 # The Dieudonné–Manin classification of finite isocrystals
@@ -23,7 +22,7 @@ slopes `S` (`LinearMap.HasBlockSlopes`). This translates the results of
 `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes` on semilinear maps into statements about the
 category of finite isocrystals. In particular, if `L` is the fraction field of a complete discrete
 valuation ring with algebraically closed residue field, `π` is a uniformizer, and `σ` fixes `π` and
-lifts a power of Frobenius, then every finite isocrystal is isomorphic to `standardBlockSum σ hπ S`
+lifts a positive power of Frobenius, then every finite isocrystal is isomorphic to `standardBlockSum σ hπ S`
 for exactly one multiset `S`.
 
 ## Main definitions
@@ -37,8 +36,9 @@ for exactly one multiset `S`.
   `TauCeti.FiniteIsocrystal.nonempty_iso_pi_standardBlock_iff`: an isocrystal is isomorphic to a
   direct sum of coprime blocks exactly when its Frobenius has the slopes of the blocks as block
   slopes.
-* `TauCeti.FiniteIsocrystal.nonempty_iso_iff_of_hasBlockSlopes`: isocrystals with block slopes `S`
-  and `T` are isomorphic exactly when `S = T`.
+* `TauCeti.FiniteIsocrystal.nonempty_iso_iff_of_hasBlockSlopes`: if `σ` fixes `π` and preserves a
+  valuation `v` with `v π ≠ 1`, isocrystals with block slopes `S` and `T` are isomorphic exactly when
+  `S = T`.
 * `TauCeti.FiniteIsocrystal.existsUnique_nonempty_iso_standardBlockSum`: the Dieudonné–Manin
   classification over a complete discrete valuation ring.
 
@@ -76,19 +76,11 @@ coprime, has block slopes `s i / r i`. -/
 theorem hasBlockSlopes_pi_standardBlock {I : Type} [Fintype I] {s : I → ℤ} {r : I → ℕ}
     (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i)) :
     (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius.HasBlockSlopes π
-      (Finset.univ.val.map fun i => (s i : ℚ) / r i) := by
-  classical
-  refine (LinearMap.hasBlockSlopes_map_div_iff hr hsr).2
-    ⟨Pi.basis fun i => Pi.basisFun L (Fin (r i)), fun i j => ?_⟩
-  have h (x) : (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius x =
-      fun i => standardBlockFrobenius σ.toRingEquiv π (s i) (r i) (x i) := by
-    ext1 i
-    rw [piFrobenius_apply, standardBlock_frobenius]
-  rw [Pi.basis_apply, Pi.basis_apply, Pi.basisFun_apply, Pi.basisFun_apply, h, ← Pi.single_smul]
-  ext1 k
-  rw [Pi.apply_single (fun i => standardBlockFrobenius σ.toRingEquiv π (s i) (r i))
-    fun i => map_zero _, standardBlockFrobenius_single, map_one, mul_one,
-    Pi.smul_single_one]
+      (Finset.univ.val.map fun i => (s i : ℚ) / r i) :=
+  LinearMap.hasBlockSlopes_of_standardBlockFrobenius (σ := σ.toRingEquiv)
+    (Ψ := (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius) hr hsr fun x i =>
+      (piFrobenius_apply (fun i => standardBlock σ hπ (s i) (r i)) x i).trans
+        (congrFun (standardBlock_frobenius σ hπ (s i) (r i)) (x i))
 
 /-- The Frobenius of `standardBlockSum σ hπ S` has block slopes `S`. -/
 theorem hasBlockSlopes_standardBlockSum :

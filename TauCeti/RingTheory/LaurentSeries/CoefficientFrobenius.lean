@@ -105,6 +105,12 @@ theorem coefficientFrobenius_coe (f : ℕ) (x : k⟦X⟧) :
     coefficientFrobenius p f (x : k⸨X⸩) = (PowerSeries.map (iterateFrobenius k p f) x : k⸨X⸩) := by
   rw [coe_coefficientFrobenius, mapRingHom_apply, map_ofPowerSeries]
 
+/-- Coefficient Frobenius restricts to coefficientwise Frobenius along `k⟦X⟧ → k((X))`. -/
+theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
+    coefficientFrobenius p f (algebraMap k⟦X⟧ k⸨X⸩ x) =
+      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+  simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
+
 /-- The zeroth coefficient Frobenius is the identity. -/
 @[simp]
 theorem coefficientFrobenius_zero :
@@ -189,11 +195,5 @@ theorem valuation_coefficientFrobenius_symm (f : ℕ) (x : k⸨X⸩) :
     Valued.v ((coefficientFrobenius p f).symm x) = Valued.v x := by
   rw [coe_coefficientFrobenius_symm]
   exact valuation_mapRingHom _ x
-
-/-- Coefficient Frobenius restricts to coefficientwise Frobenius along `k⟦X⟧ → k((X))`. -/
-theorem coefficientFrobenius_algebraMap (f : ℕ) (x : k⟦X⟧) :
-    coefficientFrobenius p f (algebraMap k⟦X⟧ k⸨X⸩ x) =
-      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
-  simpa only [LaurentSeries.coe_algebraMap] using coefficientFrobenius_coe p f x
 
 end TauCeti.LaurentSeries

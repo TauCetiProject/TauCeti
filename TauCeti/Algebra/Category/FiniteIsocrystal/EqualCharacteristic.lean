@@ -12,12 +12,10 @@ public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Tensor
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
 import Mathlib.LinearAlgebra.Matrix.Permutation
-import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.Data.Rat.NumDenDvd
+import TauCeti.RingTheory.Isocrystal.DecentBasis.LaurentSeries
 import TauCeti.RingTheory.LaurentSeries.Basic
-import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Matrix.Frobenius
-import TauCeti.RingTheory.PowerSeries.ResidueField
 
 /-!
 # Equal-characteristic isocrystals
@@ -116,14 +114,10 @@ theorem existsUnique_nonempty_iso_standardBlockSum_of_coefficientFrobenius
     (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f) (hf : 0 < f)
     {hX : (HahnSeries.single 1 1 : k⸨X⸩) ≠ 0} (D : FiniteIsocrystal σ) :
     ∃! S : Multiset ℚ, Nonempty (D ≅ standardBlockSum σ hX S) := by
-  have hσx (x : k⟦X⟧) : σ (algebraMap k⟦X⟧ k⸨X⸩ x) =
-      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
-    rw [← LaurentSeries.coefficientFrobenius_algebraMap, ← hσ, AlgEquiv.coe_toRingEquiv]
-  have hϖ : algebraMap k⟦X⟧ k⸨X⸩ PowerSeries.X = HahnSeries.single 1 1 := by
-    rw [LaurentSeries.coe_algebraMap, HahnSeries.ofPowerSeries_X]
-  simpa only [hϖ] using existsUnique_nonempty_iso_standardBlockSum hσx hf.ne'
-    (PowerSeries.residue_map_iterateFrobenius p f) PowerSeries.irreducible_X (PowerSeries.map_X _)
-    (hϖL := hϖ ▸ hX) D
+  simpa only [nonempty_iso_standardBlockSum_iff] using
+    LaurentSeries.existsUnique_hasBlockSlopes (p := p) hf.ne' (fun x => by
+      rw [← hσ, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv])
+      D.frobenius_injective
 
 /-! ### Simplicity of the standard blocks -/
 

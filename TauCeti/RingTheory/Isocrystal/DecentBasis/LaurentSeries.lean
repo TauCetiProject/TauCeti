@@ -35,21 +35,19 @@ open scoped LaurentSeries PowerSeries
 namespace TauCeti.LaurentSeries
 
 /-- **The Dieudonné–Manin classification over `k((X))`.** Let `k` be algebraically closed of
-characteristic `p`, and let `f ≠ 0`. Every injective endomorphism of a finite-dimensional
-`k((X))`-vector space which is semilinear for the `p ^ f`-power Frobenius on coefficients is a
-direct sum of blocks `D(s, r)` with `s` and `r` coprime, with respect to `X`, and the multiset of
+characteristic `p`, let `f ≠ 0`, and let `σ` be the `p ^ f`-power Frobenius on coefficients. Every
+injective `σ`-semilinear endomorphism of a finite-dimensional `k((X))`-vector space is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, with respect to `X`, and the multiset of
 the slopes `s / r` is unique. -/
 theorem existsUnique_hasBlockSlopes {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
     [IsAlgClosed k] {f : ℕ} (hf : f ≠ 0) {V : Type*} [AddCommGroup V] [Module k⸨X⸩ V]
-    [FiniteDimensional k⸨X⸩ V]
-    {Φ : V →ₛₗ[(coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩)] V} (hΦ : Injective Φ) :
+    [FiniteDimensional k⸨X⸩ V] {σ : k⸨X⸩ →+* k⸨X⸩}
+    (hσ : ∀ x, σ x = coefficientFrobenius p f x) {Φ : V →ₛₗ[σ] V} (hΦ : Injective Φ) :
     ∃! S : Multiset ℚ, Φ.HasBlockSlopes (HahnSeries.single 1 1) S := by
-  have hσ (x : k⟦X⟧) : (coefficientFrobenius (k := k) p f : k⸨X⸩ →+* k⸨X⸩)
-      (algebraMap k⟦X⟧ k⸨X⸩ x) =
-        algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) :=
-    coefficientFrobenius_algebraMap p f x
+  have hσ' (x : k⟦X⟧) : σ (algebraMap k⟦X⟧ k⸨X⸩ x) =
+      algebraMap k⟦X⟧ k⸨X⸩ (PowerSeries.map (iterateFrobenius k p f) x) := by
+    rw [hσ, coefficientFrobenius_algebraMap]
   simpa only [LaurentSeries.coe_algebraMap, HahnSeries.ofPowerSeries_X] using
-    LinearMap.existsUnique_hasBlockSlopes hσ hf (PowerSeries.residue_map_iterateFrobenius p f)
+    LinearMap.existsUnique_hasBlockSlopes hσ' hf (PowerSeries.residue_map_iterateFrobenius p f)
       PowerSeries.irreducible_X (PowerSeries.map_X _) hΦ
 
 end TauCeti.LaurentSeries

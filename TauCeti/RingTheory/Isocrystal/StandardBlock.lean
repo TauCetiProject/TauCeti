@@ -130,20 +130,15 @@ theorem standardBlockFrobenius_single (i : Fin r) (c : L) :
 @[simp]
 theorem standardBlockFrobenius_single_castSucc {n : ℕ} (i : Fin n) (c : L) :
     standardBlockFrobenius σ π s (n + 1) (Pi.single i.castSucc c) = Pi.single i.succ (σ c) := by
-  ext j
-  refine Fin.cases ?_ (fun j => ?_) j
-  · simp [Fin.castSucc_ne_last, (Fin.succ_ne_zero i).symm]
-  · simp [Pi.single_apply, Fin.castSucc_inj, Fin.succ_inj, apply_ite σ]
+  rw [standardBlockFrobenius_single, finRotate_apply, Fin.coeSucc_eq_succ,
+    ite_eq_right (by simpa using i.isLt.ne), one_mul]
 
 /-- The Frobenius of `D(s, r)` sends the last basis vector to `π ^ s` times the first one. -/
 @[simp]
 theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
     standardBlockFrobenius σ π s (n + 1) (Pi.single (Fin.last n) c) =
       Pi.single 0 (π ^ s * σ c) := by
-  ext j
-  refine Fin.cases ?_ (fun j => ?_) j
-  · simp
-  · simp [Fin.castSucc_ne_last, Fin.succ_ne_zero]
+  rw [standardBlockFrobenius_single, finRotate_last, Fin.val_last, ite_eq_left rfl]
 
 /-- The standard basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`:
 `Φ^i e_0 = e_i` for `i < r`. -/
