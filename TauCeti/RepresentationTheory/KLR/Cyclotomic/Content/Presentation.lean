@@ -65,7 +65,7 @@ theorem strandProjection_surjective :
 
 /-- Sequence idempotents of other contents vanish under the projection. -/
 @[simp]
-theorem strandProjection_e_of_ne (i : Fin ν.degree → ν.support)
+theorem strandProjection_e_eq_zero_of_content_ne (i : Fin ν.degree → ν.support)
     (hi : content i ≠ ν.subtypeDomain (· ∈ ν.support)) :
     strandProjection P Λ ν (e i) = 0 := by
   apply Subtype.ext
@@ -75,7 +75,7 @@ theorem strandProjection_e_of_ne (i : Fin ν.degree → ν.support)
 
 /-- The projected generators satisfy the cyclotomic relation on the first strand. -/
 @[simp]
-theorem strandProjection_y_pow_mul_e (r : Fin ν.degree) (hr : (r : ℕ) = 0)
+theorem strandProjection_y_pow_mul_strandProjection_e (r : Fin ν.degree) (hr : (r : ℕ) = 0)
     (i : Fin ν.degree → ν.support) :
     strandProjection P Λ ν (y r) ^ Λ (i r) * strandProjection P Λ ν (e i) = 0 := by
   rw [strandProjection, AlgHom.comp_apply, AlgHom.comp_apply, ← map_pow, ← map_mul,
@@ -105,7 +105,8 @@ def lift : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B := by
   exact Finset.sum_filter_of_ne fun i _ hne ↦ not_not.mp fun hi ↦ hne (hE i hi)
 
 /-- On strand-algebra representatives, the cyclotomic lift agrees with the ordinary
-quiver Hecke lift. -/
+quiver Hecke lift. Together with the ordinary lift simp rules, this also simplifies the
+images of projected sequence idempotents, dots and crossings. -/
 @[simp]
 theorem lift_strandProjection (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
@@ -113,24 +114,9 @@ theorem lift_strandProjection (x :
   rw [lift, strandProjection, AlgHom.comp_apply, IsIdempotentElem.restrictCorner_compressAlgHom,
     CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
 
-/-- The lift takes a projected sequence idempotent to its specified image. -/
-theorem lift_e (i : Fin ν.degree → ν.support) :
-    lift h hE hΛ (strandProjection P Λ ν (e i)) = E i := by
-  rw [lift_strandProjection, QuiverHeckeAlgebra.lift_e]
-
-/-- The lift takes a projected dot to its specified image. -/
-theorem lift_y (r : Fin ν.degree) :
-    lift h hE hΛ (strandProjection P Λ ν (y r)) = Y r := by
-  rw [lift_strandProjection, QuiverHeckeAlgebra.lift_y]
-
-/-- The lift takes a projected crossing to its specified image. -/
-theorem lift_psi (r : Fin (ν.degree - 1)) :
-    lift h hE hΛ (strandProjection P Λ ν (psi r)) = Ψ r := by
-  rw [lift_strandProjection, QuiverHeckeAlgebra.lift_psi]
-
 /-- Maps out of the fixed-content cyclotomic quotient agree if they agree on the projected
 idempotents of the chosen content, the projected dots and the projected crossings. -/
-@[ext]
+@[ext high]
 theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
     {f g : ContentCyclotomicQuiverHeckeAlgebra P Λ ν →ₐ[k] B}
     (he : ∀ i : Seq ν,
@@ -146,7 +132,7 @@ theorem hom_ext {B : Type*} [Semiring B] [Algebra k B]
     · by_cases hi : content i = ν.subtypeDomain (· ∈ ν.support)
       · simpa only [AlgHom.coe_toRingHom, AlgHom.comp_apply, Equiv.apply_symm_apply] using
           he ((Seq.supportSeqEquiv ν).symm ⟨i, hi⟩)
-      · simp [strandProjection_e_of_ne i hi]
+      · simp [strandProjection_e_eq_zero_of_content_ne i hi]
   exact (AlgHom.cancel_right strandProjection_surjective).mp hfg
 
 end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
