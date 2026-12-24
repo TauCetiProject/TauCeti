@@ -142,45 +142,15 @@ theorem exists_signedFrobenius_fiber_cycle (P : Parameters) {s p : ℕ}
       exact ⟨(j : ZMod (orderOf a)), by
         simpa only [pow_val_natCast ha, div_mul_cancel] using congrArg (· * τ) hj⟩
 
-/-- The infinite place of the inclusion of the host in `ℂ` is ramified over `ℚ`: it is complex,
-and the place of `ℚ` below it is real. -/
-theorem isRamified_mk_val_hostField (P : Parameters) (s : ℕ) :
-    (InfinitePlace.mk (P.hostField s).val.toRingHom).IsRamified ℚ :=
-  InfinitePlace.isRamified_iff.mpr ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
-
 /-- The conjugate `w.conjPlace` of a finite place of the host is its image under the complex
 conjugation at the inclusion of the host in `ℂ`. -/
 theorem asIdeal_conjPlace_eq_complexConjugationAt_smul (P : Parameters) {s : ℕ}
     (w : IsDedekindDomain.HeightOneSpectrum (𝓞 (P.hostField s))) :
     w.conjPlace.asIdeal =
-      complexConjugationAt ℚ _ (P.isRamified_mk_val_hostField s) • w.asIdeal := by
+      complexConjugationAt ℚ (InfinitePlace.mk (P.hostField s).val.toRingHom)
+        (InfinitePlace.isRamified_of_isTotallyComplex ℚ _) • w.asIdeal := by
   rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
     IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_restrictScalars_smul,
     IsDedekindDomain.HeightOneSpectrum.asIdeal_smul]
-
-/-- At an inert prime with even signed Frobenius order, no finite place of the host above `p`
-equals its complex conjugate.
-
-Provenance: adapted from `New.Data.IsExceptional.star_ne` in
-`grh/src/New/UpperBound/Divisibility/MarkedPrimes.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem conjPlace_ne_of_even_orderOf_placeOfInt (P : Parameters) {s p : ℕ}
-    (w : IsDedekindDomain.HeightOneSpectrum (𝓞 (P.hostField s)))
-    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})]
-    (hinert : legendreSym P.d p = -1) (heven : Even (orderOf (P.placeOfInt s (-(p : ℤ))))) :
-    w.conjPlace ≠ w := by
-  intro heq
-  have hsmul : (autEquivPow (P.hostField s)
-      (P.irreducible_cyclotomic_baseField s)).symm 1 • w.asIdeal =
-      complexConjugationAt ℚ _ (P.isRamified_mk_val_hostField s) ^ 1 • w.asIdeal := by
-    rw [map_one, one_smul, pow_one, ← P.asIdeal_conjPlace_eq_complexConjugationAt_smul, heq]
-  obtain ⟨j, hj_odd, hj_eq⟩ :=
-    (P.smul_eq_complexConjugationAt_pow_smul_iff w.asIdeal hinert _ _ 1 1).mp hsmul
-  have hdvd : 2 ∣ j :=
-    (even_iff_two_dvd.mp heven).trans (orderOf_dvd_of_pow_eq_one hj_eq.symm)
-  obtain ⟨k, rfl⟩ := hdvd
-  rw [Nat.ModEq] at hj_odd
-  omega
 
 end TauCeti.OneSidedBound.Parameters

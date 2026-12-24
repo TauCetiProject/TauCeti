@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Collisio
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 import TauCeti.GroupTheory.OrderOfElement.MarkedFibers
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ConjugateFixed
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SmallPrimeDisjointness
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.PrincipalLevel
 
@@ -41,8 +41,6 @@ it, and the scaled Hecke operators at the marked primes act on them.
   or its conjugate is not a b-place.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.cutoffWeight_eq`: at such a label the cutoff
   weight is `x * D.b / D.x₁`.
-* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.natCast_mem_asIdeal`: every prime of a marked set
-  at `p` contains `p`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.sphericalSubgroup_le_sourceLevel`: the spherical
   subgroup at any prime of a marked set lies in `D.sourceLevel`.
 
@@ -82,8 +80,8 @@ theorem exists_isFullMark (D : AdmissibleData P vacuumBound x) (ι : ℂ →+* F
         (by simpa [HeightOneSpectrum.conjPlace_conjPlace] using (mem_filter.mp hconj).2),
       fun l hl ↦ mem_image.mp (mem_filter.mp hl).1⟩
   · let w := P.hostPadicPrime (22 * D.e) p ι τ
-    have hne : w.conjPlace ≠ w := P.conjPlace_ne_of_even_orderOf_placeOfInt w
-      h.legendreSym_eq_neg_one (even_iff_two_dvd.mpr
+    have hne : w.conjPlace ≠ w := P.conjPlace_ne_of_even_orderOf_placeOfInt
+      (P.natCast_mem_hostPadicPrime (22 * D.e) ι τ) (even_iff_two_dvd.mpr
         ((dvd_pow_self 2 D.e_pos.ne').trans (h.two_pow_dvd_orderOf_placeOfInt Fact.out)))
     have hpartner_mem : τ * P.placeOfInt (22 * D.e) (-((p ^ P.o₀ p : ℕ) : ℤ)) ∈ D.aPlaces := by
       rw [mem_aPlaces, map_mul, D.mem_aPlaces.mp hτ, one_mul, Nat.cast_pow,
@@ -144,13 +142,6 @@ theorem IsMarked.cutoffWeight_eq (h : D.IsMarked p ι Λ) {σ : (ZMod (P.q₁ (2
       (P.hostPadicPrime (22 * D.e) p ι σ).conjPlace ∈ Λ) :
     D.cutoffWeight σ = x * D.b / D.x₁ := by
   rw [D.cutoffWeight_def, ite_eq_right (h.notMem_bPlaces hσ)]
-
-/-- Every prime of a marked set at `p` contains `p`. -/
-theorem IsMarked.natCast_mem_asIdeal (h : D.IsMarked p ι Λ)
-    {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
-    (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
-  obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
-  exact P.natCast_mem_hostPadicPrime (22 * D.e) ι τ
 
 /-- For a marked set `Λ` at `p`, the spherical subgroup at any `l ∈ Λ` lies in
 `D.sourceLevel`. -/

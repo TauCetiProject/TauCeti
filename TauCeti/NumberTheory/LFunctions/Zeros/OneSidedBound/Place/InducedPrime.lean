@@ -142,7 +142,9 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
     rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
     simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, RingOfIntegers.coe_eq_algebraMap,
       NumberField.algebraMap_smul_eq_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_div_cancel, e, E]
-  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp _ (P.isRamified_mk_val_hostField s) (τ / σ)
+  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp
+    (InfinitePlace.mk (P.hostField s).val.toRingHom)
+    (InfinitePlace.isRamified_of_isTotallyComplex ℚ _) (τ / σ)
   constructor
   · intro h
     have hmem : σ / τ ∈ Subgroup.zpowers (P.placeOfInt s (-(p : ℤ))) := by
