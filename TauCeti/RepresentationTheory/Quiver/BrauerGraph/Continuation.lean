@@ -29,6 +29,7 @@ variable {D : Type*} (G : BrauerGraph D) (k : Type*) [Ring k] [Finite D]
 
 /-- A mismatch at the intermediate edge gives a type III relation. -/
 theorem bisection_compatible : G.bisection.Compatible (G.relationIdeal k) := by
+  rw [Bisection.compatible_def]
   intro i j l a b hne
   apply Relation.mem
   apply Relation.forbidden a b
