@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Basic
-public import TauCeti.RingTheory.DennisStein.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.StarProduct
 
