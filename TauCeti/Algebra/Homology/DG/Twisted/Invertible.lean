@@ -77,6 +77,8 @@ continuation cocycle between two twisting cocycles that are equal, possibly only
 * `TauCeti.ContinuationCocycle.ofEquiv_comp_ofEquiv_symm`,
   `TauCeti.ContinuationCocycle.ofEquiv_symm_comp_ofEquiv`: the permutation-matrix cocycles of a
   bijection and of its inverse compose to the Kronecker cocycles.
+* `TauCeti.ContinuationCocycle.isIso_continuationHom_ofEq`: the Kronecker cocycle between equal
+  twisting cocycles induces an isomorphism of twisted complexes.
 * `TauCeti.ContinuationCocycle.isUnit_of_eq_one_of_le`: a unitriangular continuation cocycle is
   invertible.
 * `TauCeti.ContinuationCocycle.isUnit_of_nonpos`: over a nonpositively graded algebra, it suffices
@@ -407,6 +409,15 @@ theorem ofEq_ν [DecidableEq P] (hd : d 1 = 0) {m : TwistingCocycle 𝒜 d P ind
 theorem ofEq_rfl [DecidableEq P] (hd : d 1 = 0) (m : TwistingCocycle 𝒜 d P ind) :
     ofEq hd (rfl : m = m) = refl hd m :=
   ext fun x y ↦ by rw [ofEq_ν, refl_ν]
+
+/-- The continuation map of the Kronecker continuation cocycle between equal twisting cocycles is an
+isomorphism of twisted complexes. -/
+instance isIso_continuationHom_ofEq [DecidableEq P] {m : TwistingCocycle 𝒜 d P ind} (hm : mP = m)
+    (hM : IsDGRightModule h ℳ dM) :
+    IsIso ((ofEq h.map_one_eq_zero hm).continuationHom hM) := by
+  subst hm
+  rw [ofEq_rfl, continuationHom_refl]
+  infer_instance
 
 end ContinuationCocycle
 
