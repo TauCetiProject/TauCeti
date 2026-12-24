@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.CoefficientWitness
 public import TauCeti.NumberTheory.Padics.DerivativeGrowth
 import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.NumberTheory.Padics.Factorial
 
 /-!
 # A p-adic rate for products of rescaled copies
@@ -19,10 +20,21 @@ Suppose one linear form has coefficients of norm one and the scaled product admi
 integral inverse in `y`. For every `d` there exist multipliers given by integral series in
 the pulled-back parameters and multidegrees summing to `d` such that the product of
 coefficient norms of the `n + 1` multiplied copies is at least `p ^ (-γ * |d|) / ‖d!‖`.
+In powers of `p` this bound reads `p ^ (-(γ |d| - v_p(d!)))`
+(`MvPowerSeries.HasCoeffNormProductGE.rpow_of_rate`). A witness at that rate, together with
+witnesses of norm at least one in degree `0` on further copies, gives witnesses of product at
+least `p ^ (-(R - v_p(d!)))` on all copies whenever `γ |d| ≤ R`
+(`MvPowerSeries.HasCoeffNormProductGE.add_zero_of_mul_degree_le`).
 
 This combines the derivative argument of `New.CMLattice.katz_divisibility_limit` in
 [OneCurve][curve] and the pullback step of `New.CMLattice.leastValLE_of_unit_coefficients` in
 [LeastValuation][least], both from lsernau/grh-lean.
+
+`MvPowerSeries.HasCoeffNormProductGE.add_zero_of_mul_degree_le` is adapted from
+`New.Data.leastValLE_twelve_of_split` in `src/New/Derivatives/Sharpness/Cases.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from lsernau/grh-lean), where the copies are twelve theta products and least valuations
+replace norm products.
 
 [curve]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Derivatives/Sharpness/OneCurve.lean
 [least]: https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Derivatives/Sharpness/LeastValuation.lean
@@ -96,3 +108,44 @@ theorem hasCoeffNormProductGE_of_padic_rescale_coeff (θ y : PowerSeries K)
     (hr.trans (le_mul_of_one_le_right (y.maxDerivNorm_nonneg _) hprod)) (norm_nonneg _))
 
 end PowerSeries
+
+namespace MvPowerSeries
+
+variable {K σ : Type*} [SeminormedCommRing K] {Θ : MvPowerSeries σ K}
+  {T : Set (MvPowerSeries σ K)} {n : ℕ} {p : ℕ}
+
+/-- **The rate in powers of `p`.** If `‖ϖ‖ = p ^ (-ρ)`, a witness of product at least
+`(p ^ (-1 / (p - 1)) / ‖ϖ‖) ^ |d| / ‖d!‖`, the bound of
+`PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff`, is a witness of product at least
+`p ^ (-((1 / (p - 1) - ρ) |d| - v_p(d!)))`. -/
+theorem HasCoeffNormProductGE.rpow_of_rate [Fact p.Prime] [NormOneClass K] [NormedAlgebra ℚ_[p] K]
+    {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
+    (h : Θ.HasCoeffNormProductGE T n d ((((p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖) ^ d.degree /
+      ‖d.prod fun _ k ↦ (k ! : K)‖).toNNReal)) :
+    Θ.HasCoeffNormProductGE T n d ((p : ℝ) ^
+      (-((1 / (p - 1) - ρ) * d.degree - multiplicity p (d.prod fun _ k ↦ k !)))).toNNReal := by
+  have hp0 : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
+  convert h using 2
+  rw [hϖ, TauCeti.norm_prod_factorial_eq_rpow p d, ← Real.rpow_sub hp0,
+    ← Real.rpow_mul_natCast hp0.le _ d.degree, ← Real.rpow_sub hp0]
+  congr 1
+  ring
+
+/-- **Adding copies of norm at least one in degree zero.** If `n` copies of `Θ` have witnesses at
+`L` of product at least `p ^ (-(γ |L| - v_p(L!)))`, and `m` further copies have witnesses of
+norm at least one in degree `0`, then for every `R ≥ γ |L|` the `n + m` copies have witnesses at
+`L` of product at least `p ^ (-(R - v_p(L!)))`. With `γ = 0` (the rate with `ρ = 1 / (p - 1)`,
+as at a split prime) this holds for every `R ≥ 0`. -/
+theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le (hp : 1 ≤ p) {m : ℕ} {L : σ →₀ ℕ}
+    {γ R : ℝ} (h : Θ.HasCoeffNormProductGE T n L
+      ((p : ℝ) ^ (-(γ * L.degree - multiplicity p (L.prod fun _ k ↦ k !)))).toNNReal)
+    (h0 : Θ.HasCoeffNormProductGE T m 0 1) (hR : γ * L.degree ≤ R) :
+    Θ.HasCoeffNormProductGE T (n + m) L
+      ((p : ℝ) ^ (-(R - multiplicity p (L.prod fun _ k ↦ k !)))).toNNReal := by
+  have h' := h.add h0
+  rw [add_zero, mul_one] at h'
+  refine h'.mono (Real.toNNReal_le_toNNReal ?_)
+  refine Real.rpow_le_rpow_of_exponent_le (mod_cast hp) ?_
+  linarith
+
+end MvPowerSeries
