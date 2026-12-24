@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
 public import TauCeti.FieldTheory.GaloisCohomology.TateShafarevich
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
-import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.BaseChange
+import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TateShafarevich
 
@@ -16,9 +16,10 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.TateShafarevich
 # Vanishing of `Sha²(K, μₙ)` for a number field
 
 Let `K` be a number field and `n ≥ 1`. A class in `H²(G_K, μₙ)` whose localizations at all finite
-and all infinite places vanish is zero. Indeed `H²(G_K, μₙ)` embeds into `Br K` (`h2MuToBr`), this
-embedding commutes with localization (`brBaseChange_h2MuToBr_galRepOfModuleH2Equiv`), and a Brauer
-class that vanishes at all places is zero (`brLocalization_injective`).
+and all infinite places vanish is zero. Indeed `H²(G_K, μₙ)` embeds into `Br K` (`h2MuToBr`). If
+the class restricts to zero over a completion, then its image in `Br K` is split there
+(`brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero`), and a Brauer class that vanishes at all places
+is zero (`brLocalization_injective`).
 
 The kernels are Mathlib's `ContinuousCohomology.tateShafarevich`, for the family
 `TauCeti.GlobalNumberFields.Place.Completion` of the completions of `K` at all its places, finite
@@ -51,23 +52,6 @@ namespace TauCeti.ClassFieldTheory
 
 open ContCohomology
 open _root_.ContinuousCohomology (tateShafarevich)
-
-universe u v
-
-/-- Let `y` be a class of `H²(Gal(Kˢ/K), μₙ)` whose image in `H²(G_K, μₙ)` restricts to zero
-over an extension `L` of `K`. Then `L` splits the Brauer class of `y`. -/
-private theorem brBaseChange_h2MuToBr_eq_zero_of_resMap_eq_zero {K L : Type u} [Field K] [Field L]
-    [Algebra K L] {n : ℕ} {y : H2 (AbsoluteGaloisGroup K) (KummerCoeff K n)}
-    (hy : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K L))
-      (𝟙 _) 2).hom (galRepOfModuleH2Equiv ℤ K (KummerCoeff K n) y) = 0) :
-    brBaseChange K L (h2MuToBr n K (galRepOfModuleH2Equiv (ZMod n) K (KummerCoeff K n) y)) = 0 := by
-  obtain ⟨τ, hτ⟩ := exists_absoluteGaloisGroupMap_eq_map K L
-  have hlocal : explicitMap2 (AbsoluteGaloisGroup K) (KummerCoeff K n) (AbsoluteGaloisGroup L)
-      (KummerCoeff L n) (absoluteGaloisGroupMap τ) (kummerCoeffBaseChange n τ)
-      continuous_of_discreteTopology (kummerCoeffBaseChange_smul n τ) y = 0 :=
-    explicitMap2_eq_zero_of_resMap_eq_zero ℤ hτ (kummerCoeffBaseChange n τ).toIntLinearMap
-      (kummerCoeffBaseChange_smul n τ) hy
-  rw [brBaseChange_h2MuToBr_galRepOfModuleH2Equiv n τ, hlocal, map_zero, map_zero]
 
 variable (K : Type) [Field K] [NumberField K] {n : ℕ} [NeZero n]
 
