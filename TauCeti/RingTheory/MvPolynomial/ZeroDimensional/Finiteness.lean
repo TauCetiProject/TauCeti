@@ -11,7 +11,6 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
 import TauCeti.RingTheory.MvPolynomial.Quotient.Variables
-import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.InfinitelyManyVariables
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
@@ -27,7 +26,7 @@ The standard monomial criterion is `MonomialOrder.finite_quotient_iff_finite_sta
 The univariate relations express algebraicity of the variable classes by
 `Ideal.isAlgebraic_quotient_mk_X_iff`. Over a field this is integrality, so
 `Ideal.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_mem` follows
-from `TauCeti.finite_iff_forall_moduleFinite_quotient_of_isIntegral`.
+from `Ideal.moduleFinite_quotient_iff_forall_isIntegral`.
 
 For the geometric test, `Ideal.finite_zeroLocus` gives finiteness over any extension in the
 forward direction. Conversely, `Ideal.moduleFinite_quotient_of_finite_zeroLocus` uses
@@ -57,7 +56,7 @@ theorem Ideal.moduleFinite_quotient_of_forall_exists_ne_zero_and_toMvPolynomial_
     [Field k] [Finite σ] (I : Ideal (MvPolynomial σ k))
     (h : ∀ i, ∃ p : Polynomial k, p ≠ 0 ∧ p.toMvPolynomial i ∈ I) :
     Module.Finite k (MvPolynomial σ k ⧸ I) :=
-  TauCeti.finite_iff_forall_moduleFinite_quotient_of_isIntegral.mp ‹Finite σ› I fun i ↦
+  I.moduleFinite_quotient_iff_forall_isIntegral.mpr fun i ↦
     isAlgebraic_iff_isIntegral.mp ((I.isAlgebraic_quotient_mk_X_iff i).mpr (h i))
 
 /-- In finitely many variables, finitely many points over an algebraically closed extension
