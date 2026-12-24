@@ -39,6 +39,8 @@ functors is equivalent to heterogeneous equality of their underlying natural tra
 * `Cat.whiskerRight_comp_associator_hom_comp_whiskerLeft_eq_associator_hom_comp_whiskerLeft`:
   a componentwise compatibility criterion for whiskering a 2-morphism between composite
   1-morphisms across associators and left-whiskered 2-morphisms.
+* `Cat.map_id_map_comp_eqToHom` and `Cat.map_comp_map_comp_eqToHom`: the action on arrows of the
+  values of a functor into `Cat` at identities and composites, up to equalities of the endpoints.
 -/
 
 public section
@@ -240,5 +242,34 @@ lemma whiskerRight_comp_associator_hom_comp_whiskerLeft_eq_associator_hom_comp_w
       (α_ F₁ G₁ H).hom ≫ F₁ ◁ β₁ ≫ α₁ := by
   ext X
   simpa using h X
+
+section Functor
+
+universe v₁ u₁
+
+variable {A : Type u₁} [Category.{v₁} A] (Γ : A ⥤ Cat.{v, w})
+
+/-- The functor `Γ (𝟙 R)` fixes every arrow, up to the equalities of the endpoints. -/
+lemma map_id_map_comp_eqToHom {R : A} {p p' : Γ.obj R} (h : (Γ.map (𝟙 R)).toFunctor.obj p = p)
+    (h' : (Γ.map (𝟙 R)).toFunctor.obj p' = p') (g : p ⟶ p') :
+    (Γ.map (𝟙 R)).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g := by
+  simp [Functor.congr_hom (congrArg Hom.toFunctor (Γ.map_id R)) g]
+
+/-- If `Γ u` sends `g` to `g'` and `Γ v` sends `g'` to `g''`, up to equalities of the endpoints,
+then `Γ (u ≫ v)` sends `g` to `g''`. -/
+lemma map_comp_map_comp_eqToHom {R S T : A} (u : R ⟶ S) (v : S ⟶ T) {p p' : Γ.obj R}
+    {q q' : Γ.obj S} {r r' : Γ.obj T} {h : (Γ.map u).toFunctor.obj p = q}
+    {h' : (Γ.map u).toFunctor.obj p' = q'} {k : (Γ.map v).toFunctor.obj q = r}
+    {k' : (Γ.map v).toFunctor.obj q' = r'} {g : p ⟶ p'} {g' : q ⟶ q'} {g'' : r ⟶ r'}
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
+    (hg' : (Γ.map v).toFunctor.map g' ≫ eqToHom k' = eqToHom k ≫ g'') :
+    (Γ.map (u ≫ v)).toFunctor.map g ≫ eqToHom (by simp [h', k']) =
+      eqToHom (by simp [h, k]) ≫ g'' := by
+  subst h h' k k'
+  obtain rfl : _ = g' := by simpa using hg
+  obtain rfl : _ = g'' := by simpa using hg'
+  simp [Functor.congr_hom (congrArg Hom.toFunctor (Γ.map_comp u v)) g]
+
+end Functor
 
 end CategoryTheory.Cat

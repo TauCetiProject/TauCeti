@@ -42,6 +42,26 @@ open Bicategory
 
 variable {B₀ : Type*} [Bicategory B₀] [Strict B₀] {C : Type*} [Bicategory C] (F : B₀ ⥤ᵖ C)
 
+/-- The left unit law of the comparisons of a pseudofunctor from a strict bicategory, at a
+`1`-morphism `e` equal to an identity. -/
+@[reassoc]
+lemma mapComp'_hom_comp_mapId'_hom_whiskerRight {X Y : B₀} (e : X ⟶ X) (he : e = 𝟙 X)
+    (f : X ⟶ Y) :
+    (F.mapComp' e f f (by rw [he, Strict.id_comp])).hom ≫ (F.mapId' e he).hom ▷ F.map f =
+      (λ_ _).inv := by
+  subst he
+  simp [mapId'_eq_mapId, mapComp'_id_comp_hom]
+
+/-- The right unit law of the comparisons of a pseudofunctor from a strict bicategory, at a
+`1`-morphism `e` equal to an identity. -/
+@[reassoc]
+lemma mapComp'_hom_comp_whiskerLeft_mapId'_hom {X Y : B₀} (e : Y ⟶ Y) (he : e = 𝟙 Y)
+    (f : X ⟶ Y) :
+    (F.mapComp' f e f (by rw [he, Strict.comp_id])).hom ≫ F.map f ◁ (F.mapId' e he).hom =
+      (ρ_ _).inv := by
+  subst he
+  simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
+
 /-- For a commutative square whose top and bottom edges are identities, the square isomorphism
 `F t ≫ F u ≅ F u ≫ F b` is the composite of the unit comparisons of the top and bottom edges with
 the unitors. -/
