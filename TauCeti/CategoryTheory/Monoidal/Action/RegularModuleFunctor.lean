@@ -96,6 +96,13 @@ theorem μₗUnitIso_actionRightModuleFunctor_hom (m : M) (c : C) :
     (μₗUnitIso (actionRightModuleFunctor R C m).toFunctor c).hom = c ⊴ₗ (λₗ m).hom :=
   μₗUnitIso_actionRight_hom m c
 
+/-- For the module functor `c ↦ c ⊙ₗ m`, the inverse of `μₗUnitIso` is the action of `c` on the
+inverse unitor `m ≅ 𝟙 ⊙ₗ m`. -/
+@[simp]
+theorem μₗUnitIso_actionRightModuleFunctor_inv (m : M) (c : C) :
+    (μₗUnitIso (actionRightModuleFunctor R C m).toFunctor c).inv = c ⊴ₗ (λₗ m).inv :=
+  μₗUnitIso_actionRight_inv m c
+
 namespace ModuleFunctor
 
 variable (M) in

@@ -160,6 +160,17 @@ theorem μₗUnitIso_actionRight_hom (m : D) (c : C) :
   change (αₗ c (𝟙_ C) m).inv ≫ (ρ_ c).hom ⊵ₗ m = c ⊴ₗ (λₗ m).hom
   simp
 
+/-- For the functor `c ↦ c ⊙ₗ m` with the lineators `MonoidalLeftAction.actionRightLeftLinear`,
+the inverse of `μₗUnitIso` is the action of `c` on the inverse unitor `m ≅ 𝟙 ⊙ₗ m`. -/
+@[simp]
+theorem μₗUnitIso_actionRight_inv (m : D) (c : C) :
+    letI := actionRightLeftLinear (C := C) m
+    (μₗUnitIso (actionRight C m) c).inv = c ⊴ₗ (λₗ m).inv := by
+  let := actionRightLeftLinear (C := C) m
+  refine Iso.inv_ext ?_
+  rw [μₗUnitIso_actionRight_hom]
+  exact actionHomRight_hom_inv c (λₗ m)
+
 /-- For a morphism `f : m ⟶ m'`, the natural transformation `c ⊴ₗ f` from `c ↦ c ⊙ₗ m` to
 `c ↦ c ⊙ₗ m'` is left-linear, for the lineators `MonoidalLeftAction.actionRightLeftLinear`. -/
 theorem isLeftLinear_curriedAction_flip_map {m m' : D} (f : m ⟶ m') :
