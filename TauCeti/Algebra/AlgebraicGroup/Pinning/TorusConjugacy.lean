@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.PointConjugation
-import TauCeti.GroupTheory.Divisible.Extension
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PrescribedValues
 
 /-!
 # Conjugacy of pinnings by the points of the torus
@@ -46,9 +46,8 @@ the parametrized tori, which includes their coordinate maps and not only their d
 
 * `TauCeti.SplitMaximalTorus.simpleRootValues`: the values of the simple roots at the points of a
   split maximal torus, with `TauCeti.SplitMaximalTorus.mem_ker_simpleRootValues_iff`.
-* `TauCeti.SplitMaximalTorus.exists_charOfPoint_eq_of_isSimpleRoot`: there is a point of the torus
-  with prescribed values of the simple roots. Equivalently, `simpleRootValues` is surjective
-  (`TauCeti.SplitMaximalTorus.simpleRootValues_surjective`).
+* `TauCeti.SplitMaximalTorus.simpleRootValues_surjective`: if the unit group is divisible and the
+  simple roots are linearly independent, then the simple roots take all families of units as values.
 * `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq_rescale_iff`: a pinning is conjugate to
   its rescaling by a family of units, by a point of the torus, exactly when these units are the
   values of the simple roots at a point.
@@ -108,28 +107,13 @@ theorem mem_ker_simpleRootValues_iff
 
 variable {T B} [IsRootableBy Rˣ ℕ]
 
-/-- **A point of the torus with prescribed values of the simple roots.** Let the unit group of `R`
-be divisible and let the simple roots be linearly independent over `ℤ` in the character lattice.
-For every family `c` of units, indexed by the characters, there is a point `t` of the torus with
-`α(t) = c α` for every simple root `α`. -/
-theorem exists_charOfPoint_eq_of_isSimpleRoot
-    (h : LinearIndepOn ℤ id {α | T.IsSimpleRoot B α}) (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
-    ∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R),
-      ∀ α, T.IsSimpleRoot B α →
-        DiagonalizableGroup.charOfPoint t.ofConv (Multiplicative.ofAdd α) = c α := by
-  obtain ⟨ψ, hψ⟩ := LinearIndependent.exists_monoidHom_apply_eq h fun α ↦ c α.val
-  refine ⟨DiagonalizableGroup.pointsMulEquiv.symm ψ, fun α hα ↦ ?_⟩
-  rw [← DiagonalizableGroup.pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
-  exact hψ ⟨α, hα⟩
-
 /-- If the unit group of `R` is divisible and the simple roots are linearly independent over `ℤ`
 in the character lattice, then every family of units indexed by the simple roots is the family of
 their values at a point of the torus. -/
 theorem simpleRootValues_surjective (h : LinearIndepOn ℤ id {α | T.IsSimpleRoot B α}) :
-    Function.Surjective (T.simpleRootValues B) := fun c ↦ by
-  obtain ⟨t, ht⟩ := exists_charOfPoint_eq_of_isSimpleRoot h (Function.extend Subtype.val c 1)
-  exact ⟨t, funext fun α ↦ by
-    rw [simpleRootValues_apply, ht _ α.property, Subtype.val_injective.extend_apply]⟩
+    Function.Surjective (T.simpleRootValues B) := fun c ↦
+  (DiagonalizableGroup.exists_charOfPoint_eq_of_linearIndependent h c).imp fun t ht ↦
+    funext fun α ↦ (simpleRootValues_apply T B t α).trans (ht α)
 
 end SplitMaximalTorus
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.TorusConjugacy
 public import TauCeti.Examples.Algebra.AlgebraicGroup.Pinning.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ContravariantDual
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
@@ -21,11 +22,11 @@ torus, and the hypotheses of `TauCeti.SplitMaximalTorus.simpleRootValues_surject
 
 * Over an algebraically closed field, every pinning of `SL_{r+1}` with the diagonal torus and the
   upper triangular Borel subgroup is conjugate to the standard one by a point of the torus.
-* The units of the base ring must be divisible. Over any ring with connected spectrum, the pinning
-  of `SL₂` with the root vector `c E₁₂` is conjugate to the standard one by a point of the torus
-  exactly when the unit `c` is a square. So over `ℚ` no point of the torus carries the standard
-  pinning to the one with the root vector `2 E₁₂`, and the simple root takes neither the value `2`
-  nor the value `1/2`.
+* The divisibility of the units of the base ring cannot be omitted. Over any ring with connected
+  spectrum, the pinning of `SL₂` with the root vector `c E₁₂` is conjugate to the standard one by a
+  point of the torus exactly when the unit `c` is a square. So over `ℚ` no point of the torus
+  carries the standard pinning to the one with the root vector `2 E₁₂`, and the simple root takes
+  neither the value `2` nor the value `1/2`.
 * The tori must have the same coordinate map, and not only the same defining ideal. The transport
   of the standard pinning of `𝔾ₘ = GL₁` along the inversion has the same torus and the same Borel
   subgroup as closed subgroups, and there are no simple roots, but the two parametrizations of the
@@ -50,19 +51,6 @@ open SpecialLinear PinningPointConjugationExamples
 
 variable {R : Type u} [CommRing R] [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)]
 
-/-- The simple roots of the standard pinning of `SL_{r+1}` are linearly independent. -/
-theorem linearIndepOn_isSimpleRoot_standardPinning (r : ℕ) :
-    LinearIndepOn ℤ id
-      {α | (standardPinning R r).torus.IsSimpleRoot (standardPinning R r).borel α} := by
-  have h : {α | (standardPinning R r).torus.IsSimpleRoot (standardPinning R r).borel α} =
-      (diagonalRootDatum.{u} r).root '' (diagonalRootBase.{u} r).support := by
-    ext α
-    simp only [standardPinning_torus, standardPinning_borel, Set.mem_ofPred_eq,
-      isSimpleRoot_iff_exists_diagonalSimpleRoot, Set.mem_image, SetLike.mem_coe,
-      mem_diagonalRootBase_support, exists_exists_eq_and, eq_comm (a := α)]
-  rw [h]
-  exact (diagonalRootBase.{u} r).linearIndepOn_root.id_image
-
 /-- Over an algebraically closed field, every pinning of `SL_{r+1}` with the standard torus and
 Borel subgroup is conjugate to the standard pinning by a point of the torus. -/
 example (k : Type u) [Field k] [IsAlgClosed k] (r : ℕ)
@@ -73,7 +61,7 @@ example (k : Type u) [Field k] [IsAlgClosed k] (r : ℕ)
       (BialgHom.mapDomain (standardPinning k r).torus.coordinateMap.hom t)) = Q :=
   (standardPinning k r).forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
     (SplitMaximalTorus.simpleRootValues_surjective
-      (linearIndepOn_isSimpleRoot_standardPinning r)) Q htorus hborel
+      (linearIndepOn_isSimpleRoot_standardPinning k r)) Q htorus hborel
 
 omit [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)] in
 /-- The values of the simple root of `SL₂` at the points of the torus are the squares. -/
@@ -142,22 +130,9 @@ end SpecialLinear
 
 section MultiplicativeGroup
 
-open GeneralLinear PinningPointConjugationExamples
+open GeneralLinear
 
-variable (R : Type u) [CommRing R]
-
-/-- `GL₁` is commutative. -/
-theorem isCocomm_coordinateHopfAlgebra_one :
-    Coalgebra.IsCocomm R (GeneralLinear.coordinateHopfAlgebra R 1) := by
-  rw [← HopfAlgebra.commute_includeLeft_includeRight_iff_isCocomm, commute_iff_eq]
-  apply (GeneralLinear.pointsMulEquiv 1).injective
-  rw [map_mul, map_mul]
-  ext i j
-  fin_cases i
-  fin_cases j
-  simp [Matrix.mul_apply, mul_comm]
-
-variable [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)]
+variable (R : Type u) [CommRing R] [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)]
 
 /-- The pinning of `𝔾ₘ = GL₁` whose torus is parametrized by the inversion: the transport of the
 standard pinning along `g ↦ (g⁻¹)ᵀ`, which is the inversion on `GL₁`. -/
@@ -226,9 +201,8 @@ example (g : WithConv (GeneralLinear.coordinateHopfAlgebra R 1 →ₐ[R] R)) :
     (GeneralLinear.standardPinning R 0).comapOfIso
         ((GeneralLinear.coordinateHopfAlgebra R 1).innerConjugationIso g) ≠
       inversePinning R := fun h ↦ by
-  have := isCocomm_coordinateHopfAlgebra_one R
   refine inversePinning_torus_ne R ?_
-  rw [← h, innerConjugationIso_eq_refl, Pinning.comapOfIso_torus]
+  rw [← h, CommHopfAlgCat.innerConjugationIso_eq_refl, Pinning.comapOfIso_torus]
   ext1
   rw [SplitMaximalTorus.comapOfIso_coordinateMap, Iso.refl_hom, Category.id_comp]
 

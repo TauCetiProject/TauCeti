@@ -23,7 +23,8 @@ with no restriction on characteristic or reducedness. The weight characterizatio
 do not require connectedness of the base.
 
 The positive-root and simple-root characterizations identify the intrinsic definitions
-with the base of `SpecialLinear.diagonalRootDatum`. The construction uses
+with the base of `SpecialLinear.diagonalRootDatum`; in particular the simple roots are linearly
+independent (`SpecialLinear.linearIndepOn_isSimpleRoot_standardPinning`). The construction uses
 `SpecialLinear.rootSpaceEquiv`, `SpecialLinear.splitMaximalTorus`, and the existing
 upper-triangular tangent calculation. Indecomposability of the base is supplied by
 `TauCeti.mem_support_iff_isPos_and_forall_ne_add`.
@@ -191,6 +192,21 @@ theorem standardPinningSimpleRootEquiv_apply (i : Fin r) :
     (standardPinningSimpleRootEquiv (R := R) i).val =
       (diagonalRootDatum.{u} r).root (diagonalSimpleRootIndex r i) :=
   diagonalSimpleRootEquiv_apply i
+
+/-- The simple roots of the standard pinning of `SL_{r+1}` are linearly independent over `ℤ` in the
+character lattice of the diagonal torus. -/
+theorem linearIndepOn_isSimpleRoot_standardPinning (R : Type u) [CommRing R] [Nontrivial R]
+    [ConnectedSpace (PrimeSpectrum R)] (r : ℕ) :
+    LinearIndepOn ℤ id
+      {α | (standardPinning R r).torus.IsSimpleRoot (standardPinning R r).borel α} := by
+  have h : {α | (standardPinning R r).torus.IsSimpleRoot (standardPinning R r).borel α} =
+      (diagonalRootDatum.{u} r).root '' (diagonalRootBase.{u} r).support := by
+    ext α
+    simp only [standardPinning_torus, standardPinning_borel, Set.mem_ofPred_eq,
+      isSimpleRoot_iff_exists_diagonalSimpleRoot, Set.mem_image, SetLike.mem_coe,
+      mem_diagonalRootBase_support, exists_exists_eq_and, eq_comm (a := α)]
+  rw [h]
+  exact (diagonalRootBase.{u} r).linearIndepOn_root.id_image
 
 /-- The chosen simple-root trivialization uses the normalized consecutive matrix unit.
 This computation identifies the pinning's generators with the root-subgroup differentials. -/

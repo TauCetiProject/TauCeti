@@ -30,6 +30,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
   automorphism.
 * `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula, and
   `CommHopfAlgCat.innerConjugationIso_hom_hom`: its underlying bialgebra morphism.
+* `CommHopfAlgCat.innerConjugationIso_eq_refl`: inner automorphisms of a commutative group are
+  trivial.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
@@ -94,6 +96,16 @@ theorem innerConjugationIso_one :
   apply BialgHom.coe_toAlgHom_injective
   simp only [innerConjugationIso_hom_toAlgHom, HopfAlgebra.pointConjugationAlgHom_one,
     Iso.refl_hom, _root_.CommHopfAlgCat.hom_id]
+
+/-- Inner automorphisms of a commutative group, for example of a torus, are trivial. -/
+theorem innerConjugationIso_eq_refl [Coalgebra.IsCocomm R H]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    innerConjugationIso H g = Iso.refl H := by
+  apply Iso.ext
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply BialgHom.coe_toAlgHom_injective
+  rw [innerConjugationIso_hom_toAlgHom]
+  simpa using (BialgHom.id R H).comp_pointConjugationAlgHom_mapDomain_of_isCocomm g
 
 /-- Coordinate pullback reverses the pointwise composition order: the coordinate automorphism for
 conjugation by `g * h` is the composite for `g` followed by the one for `h`. -/
