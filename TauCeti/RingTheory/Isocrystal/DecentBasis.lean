@@ -297,7 +297,8 @@ theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π �
 /-- **Uniqueness of decreasing Newton slopes.** If `π ≠ 0` and `σ` preserves a valuation `v` with
 `v π ≠ 1`, then `Φ` has at most one decreasing tuple of Newton slopes. -/
 theorem HasNewtonSlopes.eq_of_antitone (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
-    {n : ℕ} {s t : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t) (hs' : Antitone s) (ht' : Antitone t) : s = t := by
+    {n : ℕ} {s t : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s) (ht : Φ.HasNewtonSlopes π t)
+    (hs' : Antitone s) (ht' : Antitone t) : s = t := by
   have hm : Multiset.map s univ.val = Multiset.map t univ.val := by
     ext q
     simp_rw [Multiset.count_map, eq_comm (a := q)]

@@ -174,6 +174,16 @@ theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Ir
   rw [Valuation.HasExtension.val_algebraMap] at h
   exact h.discreteNormalization_eq_exp_neg_one
 
+/-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
+theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) ≠ 1 := by
+  simp [discreteNormalization_algebraMap_of_irreducible hπ, ← WithZero.exp_zero]
+
+/-- A uniformizer of `E` is nonzero in `Breve E`. -/
+theorem algebraMap_ne_zero_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+    algebraMap E (Breve E) π ≠ 0 :=
+  (map_ne_zero _).2 (Subtype.coe_ne_coe.2 hπ.ne_zero)
+
 variable (E) in
 /-- The canonical map `E → E^{ur}` is a topological embedding. -/
 theorem isEmbedding_algebraMap_unramified :

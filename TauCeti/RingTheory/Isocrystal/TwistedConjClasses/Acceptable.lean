@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.NewtonSlopes
+import TauCeti.Algebra.BigOperators.Expect
 
 /-!
 # Acceptable classes in `GL_n`
@@ -174,10 +175,7 @@ theorem existsUnique_isBasic_mem_acceptableClasses {Γ₀ : Type*} [LinearOrdere
     refine HasNewtonSlopes.eq_of_hasNewtonSlopes hσπ hper hq ?_
     -- The slope `q` is determined by `n * q = ∑ i, μ i`.
     have hsum := ((mem_acceptableClasses_iff_majorizes hv hvπ hq).1 hcμ).sum
-    convert hb using 2 with i
-    have : Nonempty ι := ⟨i⟩
-    rw [Int.cast_sum, ← hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-      mul_div_cancel_left₀ _ (by simp)]
+    rwa [Int.cast_sum, ← hsum, sum_const_div_card] at hb
 
 /-- **A central cocharacter has one acceptable class**, that of the scalar matrix `ϖ ^ m`. -/
 theorem acceptableClasses_const {ϖ : Lˣ} (hσ : σ ϖ = ϖ)
@@ -190,11 +188,8 @@ theorem acceptableClasses_const {ϖ : Lˣ} (hσ : σ ϖ = ϖ)
   -- A tuple majorized by a constant one is a permutation of it, since the constant tuple with the
   -- same sum is majorized by every tuple.
   have h := majorizes_const_sum_div_card s
-  rw [hsm.sum] at h
-  obtain ⟨τ, rfl⟩ := majorizes_both_iff_exists_perm.1 ⟨hsm, by
-    convert h using 2 with i
-    have : Nonempty ι := ⟨i⟩
-    simp⟩
+  rw [hsm.sum, sum_const_div_card] at h
+  obtain ⟨τ, rfl⟩ := majorizes_both_iff_exists_perm.1 ⟨hsm, h⟩
   exact hs.eq_of_hasNewtonSlopes hσ hper (hasNewtonSlopes_mk_diagonal_zpow σ ϖ _)
 
 /-! ### Comparison with Newton vectors, and finiteness -/

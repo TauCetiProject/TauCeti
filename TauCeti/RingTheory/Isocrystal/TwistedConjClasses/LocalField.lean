@@ -34,8 +34,10 @@ Kottwitz invariant, the basic classes and the acceptable classes of `σ`-conjuga
 * `TauCeti.MaxUnramifiedCompletion.finite_acceptableClasses`: `B(GL_n, {μ})` is finite.
 * `TauCeti.MaxUnramifiedCompletion.existsUnique_isBasic_mem_acceptableClasses`: `B(GL_n, {μ})`
   contains exactly one basic class.
-* `TauCeti.MaxUnramifiedCompletion.acceptableClasses_eq_of_irreducible`: `B(GL_n, {μ})` does not
-  depend on the uniformizer.
+* `TauCeti.MaxUnramifiedCompletion.twistedConjClasses_hasNewtonSlopes_iff_of_irreducible`,
+  `TauCeti.MaxUnramifiedCompletion.isBasic_iff_of_irreducible` and
+  `TauCeti.MaxUnramifiedCompletion.acceptableClasses_eq_of_irreducible`: the Newton slopes of a
+  class, whether it is basic, and `B(GL_n, {μ})` do not depend on the uniformizer.
 
 ## References
 
@@ -86,14 +88,6 @@ theorem bijOn_kottwitzInvariant_isBasic [Nonempty ι] {π : 𝒪[E]} (hπ : Irre
     (discreteNormalization_algebraMap_of_irreducible hπ) (by simp)
     fun _ ↦ exists_minimalPeriod_frobenius_eq E
 
-/-- A uniformizer of `E` is nonzero in `Breve E` and does not have valuation `1`. -/
-private theorem algebraMap_ne_zero_and_ne_one {π : 𝒪[E]} (hπ : Irreducible π) :
-    algebraMap E (Breve E) π ≠ 0 ∧
-      (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) ≠ 1 := by
-  have h := discreteNormalization_algebraMap_of_irreducible hπ
-  exact ⟨(Valuation.ne_zero_iff _).1 (h ▸ WithZero.exp_ne_zero),
-    by simp [h, ← WithZero.exp_zero]⟩
-
 /-- A class is acceptable for `μ` exactly when its Newton vector is majorized by `μ`. -/
 theorem mem_acceptableClasses_iff_majorizes_newtonVectorEquiv {π : 𝒪[E]} (hπ : Irreducible π)
     {n : ℕ} {c : (GeneralLinearGroup.map (n := Fin n)
@@ -101,7 +95,8 @@ theorem mem_acceptableClasses_iff_majorizes_newtonVectorEquiv {π : 𝒪[E]} (h�
     c ∈ GeneralLinear.acceptableClasses _ (algebraMap E (Breve E) π) μ ↔
       Majorizes (newtonVectorEquiv hπ n c : Fin n → ℚ) fun i ↦ (μ i : ℚ) :=
   GeneralLinear.mem_acceptableClasses_iff_majorizes (discreteNormalization_frobenius E)
-    (algebraMap_ne_zero_and_ne_one hπ).2 (hasNewtonSlopes_newtonVectorEquiv hπ c)
+    (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
+    (hasNewtonSlopes_newtonVectorEquiv hπ c)
 
 /-- **Acceptable classes and Newton vectors.** For decreasing `μ` the Newton vector is a bijection
 from `B(GL_n, {μ})` to the set `TauCeti.admissibleNewtonVectors μ` of Newton vectors `ν ≼ μ`. -/
@@ -137,7 +132,8 @@ theorem existsUnique_isBasic_mem_acceptableClasses {π : 𝒪[E]} (hπ : Irreduc
       b ∈ GeneralLinear.acceptableClasses (frobenius E : Breve E →+* Breve E)
         (algebraMap E (Breve E) π) μ :=
   GeneralLinear.existsUnique_isBasic_mem_acceptableClasses (discreteNormalization_frobenius E)
-    (algebraMap_ne_zero_and_ne_one hπ).1 (algebraMap_ne_zero_and_ne_one hπ).2 (by simp)
+    (algebraMap_ne_zero_of_irreducible hπ)
+    (discreteNormalization_algebraMap_ne_one_of_irreducible hπ) (by simp)
     (fun _ ↦ exists_minimalPeriod_frobenius_eq E) μ
 
 /-- The Newton slopes of a class do not depend on the uniformizer of `E`. -/
@@ -148,6 +144,13 @@ theorem twistedConjClasses_hasNewtonSlopes_iff_of_irreducible {π ϖ : 𝒪[E]} 
       c.HasNewtonSlopes (algebraMap E (Breve E) ϖ) s := by
   obtain ⟨b, rfl⟩ := TwistedConjClasses.mk_surjective _ c
   simp only [TwistedConjClasses.hasNewtonSlopes_mk, hasNewtonSlopes_iff_of_irreducible hπ hϖ]
+
+/-- Whether a class is basic does not depend on the uniformizer of `E`. -/
+theorem isBasic_iff_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible π) (hϖ : Irreducible ϖ)
+    {c : (GeneralLinearGroup.map (n := ι) (frobenius E : Breve E →+* Breve E)).TwistedConjClasses} :
+    c.IsBasic (algebraMap E (Breve E) π) ↔ c.IsBasic (algebraMap E (Breve E) ϖ) := by
+  simp only [TwistedConjClasses.isBasic_iff,
+    twistedConjClasses_hasNewtonSlopes_iff_of_irreducible hπ hϖ]
 
 /-- `B(GL_n, {μ})` does not depend on the uniformizer of `E`. -/
 theorem acceptableClasses_eq_of_irreducible {π ϖ : 𝒪[E]} (hπ : Irreducible π)

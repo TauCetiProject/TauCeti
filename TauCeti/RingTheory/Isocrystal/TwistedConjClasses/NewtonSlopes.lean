@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.KottwitzInvariant
+import TauCeti.Algebra.BigOperators.Expect
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Classification
@@ -235,11 +236,7 @@ the empty tuple. -/
 theorem IsBasic.hasNewtonSlopes (hvπ : v π = WithZero.exp (-1)) (h : c.IsBasic π) :
     c.HasNewtonSlopes π fun _ : ι ↦ (kottwitzInvariant hv c : ℚ) / Fintype.card ι := by
   obtain ⟨q, hq⟩ := h
-  have hsum := hq.sum_eq_kottwitzInvariant hv hvπ
-  convert hq using 2 with i
-  have : Nonempty ι := ⟨i⟩
-  rw [← hsum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
-    mul_div_cancel_left₀ _ (by simp)]
+  rwa [← hq.sum_eq_kottwitzInvariant hv hvπ, TauCeti.sum_const_div_card]
 
 /-- A basic class is determined by its Kottwitz invariant. -/
 theorem IsBasic.eq_of_kottwitzInvariant_eq (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π)
@@ -265,8 +262,9 @@ theorem bijOn_kottwitzInvariant_isBasic [Nonempty ι] (hvπ : v π = WithZero.ex
   obtain ⟨c, hc⟩ := exists_hasNewtonSlopes_div_card (ι := ι)
     (v.ne_zero_iff.1 (hvπ ▸ WithZero.exp_ne_zero)) hσπ m
   refine ⟨c, ⟨_, hc⟩, ?_⟩
-  have h := hc.sum_eq_kottwitzInvariant hv hvπ
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_div_cancel₀ _ (by simp)] at h
-  exact_mod_cast h.symm
+  have h : (kottwitzInvariant hv c : ℚ) = m := by
+    rw [← hc.sum_eq_kottwitzInvariant hv hvπ]
+    simp [mul_div_cancel₀]
+  exact_mod_cast h
 
 end MonoidHom.TwistedConjClasses
