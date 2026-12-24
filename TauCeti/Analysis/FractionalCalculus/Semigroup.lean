@@ -153,15 +153,17 @@ private lemma kernel_convolution_kernel {μ ν T y : ℝ} (hμ : 0 < μ) (hν : 
     simp only [convolution_def, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply,
       ContinuousLinearMap.lsmul_apply, smul_eq_mul, mul_comm]
   -- `Γ(μ)⁻¹ (k_ν ⋆ k_μ)(y) = I^μ (t^(ν - 1))(y)`, a Beta integral
-  have h := fractionalIntegral_eq_smul_convolution (E := ℝ) μ (support_kernel_subset ν T) hy'
-  rw [fractionalIntegral_congr hy0.le (g₂ := fun t ↦ t ^ (ν - 1))
-      (fun t ht ↦ kernel_of_mem ⟨ht.1, ht.2.trans hy⟩),
-    fractionalIntegral_rpow hμ (by linarith) hy0, smul_eq_mul,
-    show ν - 1 + 1 = ν by ring, show ν - 1 + μ + 1 = μ + ν by ring,
-    show ν - 1 + μ = μ + ν - 1 by ring] at h
+  have hbeta : (Real.Gamma μ)⁻¹ * (kernel ν T ⋆[(lsmul ℝ ℝ).flip] kernel μ T) y =
+      Real.Gamma ν / Real.Gamma (μ + ν) * y ^ (μ + ν - 1) :=
+    calc (Real.Gamma μ)⁻¹ * (kernel ν T ⋆[(lsmul ℝ ℝ).flip] kernel μ T) y
+        = fractionalIntegral μ (kernel ν T) y :=
+          (fractionalIntegral_eq_smul_convolution μ (support_kernel_subset ν T) hy').symm
+      _ = fractionalIntegral μ (fun t ↦ t ^ (ν - 1)) y :=
+          fractionalIntegral_congr hy0.le fun t ht ↦ kernel_of_mem ⟨ht.1, ht.2.trans hy⟩
+      _ = Real.Gamma ν / Real.Gamma (μ + ν) * y ^ (μ + ν - 1) := by
+          convert fractionalIntegral_rpow hμ (by linarith : -1 < ν - 1) hy0 using 3 <;> ring_nf
   have hΓ : Real.Gamma μ ≠ 0 := (Real.Gamma_pos_of_pos hμ).ne'
-  rw [hconv, kernel_of_mem hy', ← mul_inv_cancel_left₀ hΓ
-    ((kernel ν T ⋆[(lsmul ℝ ℝ).flip] kernel μ T) y), ← h]
+  rw [hconv, kernel_of_mem hy', (inv_mul_eq_iff_eq_mul₀ hΓ).1 hbeta]
   ring
 
 /-! ### Integrability and the `L¹` bound -/
