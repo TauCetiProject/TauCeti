@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
-public import TauCeti.Probability.Distributions.Stable.LevyKhintchine
+public import TauCeti.Probability.Distributions.Stable.LevyMeasure.LevyKhintchine
 public import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Distributions.Affine
