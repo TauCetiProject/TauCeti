@@ -8,22 +8,26 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 import TauCeti.RepresentationTheory.Coinduced.Admissible
 
 /-!
-# Admissibility of definite algebraic modular forms
+# Admissibility of algebraic modular forms
 
-For a hermitian space `X` with an adelic frame of signs `(1, …, 1)`, the quotient of the finite
-adelic unitary group by the rational points of `X` is compact. The algebraic modular forms on `X`
-are the smooth vectors of a representation coinduced from the rational points, so for noetherian
-coefficients the right-translation representation on them is admissible: its invariants under
-every open subgroup are finitely generated.
+Let `X` be a hermitian space with an adelic frame for which the quotient of the finite adelic
+unitary group by the rational points of `X` is compact. The algebraic modular forms on `X` are the
+smooth vectors of a representation coinduced from the rational points, so for noetherian
+coefficients the right-translation representation on them is admissible: it is smooth, and its
+invariants under every compact open subgroup are finitely generated.
+
+The main application is to definite spaces, those of signs `(1, …, 1)`. There the compactness
+hypothesis is the instance `TauCeti.FramedHermitianSpace.compactSpace_quotient_finiteRationalPoints`
+of `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.isAdmissible_algebraicModularForms`: the representation on
-  definite algebraic modular forms with noetherian coefficients is admissible.
+* `TauCeti.FramedHermitianSpace.isAdmissible_algebraicModularForms`: when the finite adelic
+  quotient is compact, the representation on algebraic modular forms with noetherian coefficients
+  is admissible.
 
 ## References
 
@@ -42,11 +46,12 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι k V : Type*} [Field E] [NumberField E] [IsCMField E]
     [Fintype ι] [DecidableEq ι] [CommRing k] [AddCommGroup V] [Module k V]
 
-/-- The right-translation representation on the algebraic modular forms on a definite hermitian
-space, with noetherian coefficients, is admissible. -/
-instance isAdmissible_algebraicModularForms [IsNoetherian k V]
-    (X : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (R : Representation k (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) V) :
+/-- If the quotient of the finite adelic unitary group by the rational points of `X` is compact,
+then the right-translation representation on the algebraic modular forms on `X`, with noetherian
+coefficients, is admissible. This applies in particular to definite `X`. -/
+instance isAdmissible_algebraicModularForms {s : ι → ℤˣ} (X : FramedHermitianSpace E s)
+    [CompactSpace (finiteAdelicUnitaryGroup E ι ⧸ X.finiteRationalPoints)] [IsNoetherian k V]
+    (R : Representation k (infiniteAdelicUnitaryGroup E s) V) :
     IsAdmissible (V := (X.algebraicModularForms R).toSubmodule)
       (X.algebraicModularForms R).toRepresentation := by
   have : CompactSpace (finiteAdelicUnitaryGroup E ι ⧸ X.finiteRationalEmbedding.range) := by
