@@ -40,6 +40,10 @@ used to identify weak derivatives on an interval with ordinary primitives.
 * `TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo`: if `f` is
   integrable on the open interval `(a, b)`, its primitive based at a point of `[a, b]` is
   continuous on the closed interval `[a, b]`.
+* `TauCeti.intervalIntegral.tendsto_integral_right_nhds_zero`: for a measure without mass at `a`,
+  the integral of any function over `a..b` tends to `0` as `b → a`. No integrability is needed: if
+  `f` is not integrable over any interval on one side of `a`, then the integrals over these
+  intervals are `0` by convention.
 * `TauCeti.intervalIntegral.continuousOn_setIntegral_Ioo_add`: for a measure without atoms and
   `g` integrable on `(s, t)`, the window integral `a ↦ ∫ u in Ioo a (a + α), g u ∂μ` is
   continuous on `[s, t - α]`.
@@ -169,6 +173,35 @@ theorem continuousOn_primitive_interval_of_integrableOn_Ioo {μ : Measure ℝ}
   have hab : a ≤ b := ht₀.1.trans ht₀.2
   simpa [uIcc_of_le hab] using _root_.intervalIntegral.continuousOn_primitive_interval'
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hf) (uIcc_of_le hab ▸ ht₀)
+
+/-- For every function `f`, integrable or not, the integral of `f` over `a..b` tends to `0` as `b`
+tends to `a`, provided the measure has no mass at `a`. -/
+theorem tendsto_integral_right_nhds_zero {μ : Measure ℝ} (f : ℝ → E) (ha : μ {a} = 0) :
+    Tendsto (fun b ↦ ∫ x in a..b, f x ∂μ) (𝓝 a) (𝓝 0) := by
+  have key {s : Set ℝ} {b₁ b₂ : ℝ} (hs : 𝓝[s] a ≤ 𝓝[Icc b₁ b₂] a)
+      (h : IntervalIntegrable f μ (min a b₁) (max a b₂)) :
+      Tendsto (fun b ↦ ∫ x in a..b, f x ∂μ) (𝓝[s] a) (𝓝 0) := by
+    simpa using (_root_.intervalIntegral.continuousWithinAt_primitive ha h).tendsto.mono_left hs
+  rw [← nhdsLE_sup_nhdsGE a, tendsto_sup]
+  constructor
+  · by_cases h : ∃ b < a, IntervalIntegrable f μ a b
+    · obtain ⟨b, hb, h⟩ := h
+      exact key (nhdsWithin_le_of_mem (Icc_mem_nhdsLE hb))
+        (by simpa [min_eq_right hb.le] using h.symm)
+    · push Not at h
+      refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun b hb ↦ ?_)
+      rcases (mem_Iic.1 hb).eq_or_lt with rfl | hb
+      · simp
+      · exact (_root_.intervalIntegral.integral_undef (h b hb)).symm
+  · by_cases h : ∃ b > a, IntervalIntegrable f μ a b
+    · obtain ⟨b, hb, h⟩ := h
+      exact key (nhdsWithin_le_of_mem (Icc_mem_nhdsGE hb))
+        (by simpa [max_eq_right (le_of_lt hb)] using h)
+    · push Not at h
+      refine tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun b hb ↦ ?_)
+      rcases (mem_Ici.1 hb).eq_or_lt with rfl | hb
+      · simp
+      · exact (_root_.intervalIntegral.integral_undef (h b hb)).symm
 
 /-- The integral of a function integrable on `(s, t)` over the window `(a, a + α)` is continuous
 in the starting point `a ∈ [s, t - α]`, for a measure without atoms. -/

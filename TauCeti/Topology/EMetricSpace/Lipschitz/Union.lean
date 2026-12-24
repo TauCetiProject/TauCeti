@@ -17,12 +17,14 @@ point `b` lying between them, that is, with `d(x, b) + d(b, y) ≤ d(x, y)` for 
 (`LipschitzOnWith.union_of_edist_add_edist_le`). On the real line this applies when `b` is the
 greatest element of `s` and the least element of `u`
 (`LipschitzOnWith.union_of_isGreatest_of_isLeast`), for instance to two adjacent closed intervals.
+In the same situation a function that is locally Lipschitz on `s` and on `u` is locally Lipschitz on
+`s ∪ u` (`LocallyLipschitzOn.union_of_isGreatest_of_isLeast`).
 -/
 
 public section
 
 open Set
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace LipschitzOnWith
 
@@ -65,3 +67,30 @@ theorem union_of_isGreatest_of_isLeast {Y : Type*} [PseudoEMetricSpace Y] {f : �
     rw [edist_dist, edist_dist, edist_dist, ← ENNReal.ofReal_add dist_nonneg dist_nonneg, hdist]
 
 end LipschitzOnWith
+
+/-- A function that is locally Lipschitz on two sets of real numbers lying on either side of a
+common point is locally Lipschitz on the union. -/
+theorem LocallyLipschitzOn.union_of_isGreatest_of_isLeast {Y : Type*} [PseudoEMetricSpace Y]
+    {f : ℝ → Y} {s u : Set ℝ} {b : ℝ} (hs : LocallyLipschitzOn s f) (hu : LocallyLipschitzOn u f)
+    (hbs : IsGreatest s b) (hbu : IsLeast u b) : LocallyLipschitzOn (s ∪ u) f := by
+  intro t ht
+  rcases lt_trichotomy t b with h | rfl | h
+  · -- Before `b` the union agrees locally with `s`.
+    obtain ⟨K, v, hv, hK⟩ := hs (ht.resolve_right fun h' ↦ (hbu.2 h').not_gt h)
+    refine ⟨K, v, ?_, hK⟩
+    rw [nhdsWithin_union, Filter.mem_sup]
+    exact ⟨hv, mem_nhdsWithin.2 ⟨Iio b, isOpen_Iio, h, fun r hr ↦ ((hbu.2 hr.2).not_gt hr.1).elim⟩⟩
+  · obtain ⟨K, v, hv, hK⟩ := hs hbs.1
+    obtain ⟨L, w, hw, hL⟩ := hu hbu.1
+    refine ⟨max K L, v ∩ s ∪ w ∩ u, ?_,
+      (hK.mono inter_subset_left).union_of_isGreatest_of_isLeast (hL.mono inter_subset_left)
+        ⟨⟨mem_of_mem_nhdsWithin hbs.1 hv, hbs.1⟩, fun _ hr ↦ hbs.2 hr.2⟩
+        ⟨⟨mem_of_mem_nhdsWithin hbu.1 hw, hbu.1⟩, fun _ hr ↦ hbu.2 hr.2⟩⟩
+    rw [nhdsWithin_union]
+    exact Filter.union_mem_sup (Filter.inter_mem hv self_mem_nhdsWithin)
+      (Filter.inter_mem hw self_mem_nhdsWithin)
+  · -- After `b` the union agrees locally with `u`.
+    obtain ⟨K, v, hv, hK⟩ := hu (ht.resolve_left fun h' ↦ (hbs.2 h').not_gt h)
+    refine ⟨K, v, ?_, hK⟩
+    rw [nhdsWithin_union, Filter.mem_sup]
+    exact ⟨mem_nhdsWithin.2 ⟨Ioi b, isOpen_Ioi, h, fun r hr ↦ ((hbs.2 hr.2).not_gt hr.1).elim⟩, hv⟩
