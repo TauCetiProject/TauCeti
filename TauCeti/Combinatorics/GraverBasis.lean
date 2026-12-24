@@ -71,6 +71,8 @@ and starting point `g⁺` has no other feasible point than `g⁺` and `g⁻`.
 * `Matrix.circuits_finite`: an integer matrix has finitely many circuits.
 * `Matrix.IsTestSet.forall_dotProduct_le_iff`: a feasible point `u ≤ a` is optimal exactly when no
   move of a given test set improves it.
+* `Matrix.isTestSet_iff_graverBasis_subset`: a set is a test set exactly when it contains the
+  Graver basis.
 * `Matrix.isLeast_graverBasis`: the Graver basis is the least test set.
 
 ## References
@@ -506,6 +508,10 @@ theorem IsTestSet.graverBasis_subset (hT : A.IsTestSet T) : A.graverBasis ⊆ T 
     simp at hct
   rwa [← eq_of_isConformal_of_mem_graverBasis hg ht0 htA
     (isConformal_iff_toNat_le.2 fun j => by have := ht j; omega)]
+
+/-- A set of vectors is a test set exactly when it contains the Graver basis. -/
+theorem isTestSet_iff_graverBasis_subset : A.IsTestSet T ↔ A.graverBasis ⊆ T :=
+  ⟨IsTestSet.graverBasis_subset, A.isTestSet_graverBasis.mono⟩
 
 /-- **The Graver basis is the least test set** (Graver, Sturmfels). The Graver basis of an integer
 matrix is a test set, and it is contained in every test set. -/
