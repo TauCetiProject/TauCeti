@@ -50,6 +50,8 @@ for the rational function field are in `TauCeti.FieldTheory.FunctionField.Zeta.R
 
 * `TauCeti.effectiveDivisorCount_zero`: `A_0 = 1`, the zero divisor being the only effective
   divisor of degree zero; so `Z_F` has constant coefficient one.
+* `TauCeti.effectiveDivisorCount_one`: `A_1 = B_1`, the effective divisors of degree one being the
+  rational places.
 * `TauCeti.hasProd_zetaSeries`: the Euler product `Z_F(T) = ∏_P (1 - T ^ deg P)⁻¹`.
 * `TauCeti.hasProd_expand_invOneSubPow_zpow_placeCount`: the Euler product grouped by degree,
   `Z_F(T) = ∏_{d ≥ 1} (1 - T ^ d) ^ (-B_d)`.
@@ -129,7 +131,7 @@ end Defs
 
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
-/-! ### Degree zero -/
+/-! ### Degrees zero and one -/
 
 /-- The zero divisor is the only effective divisor of degree zero: `A_0 = 1`. -/
 @[simp]
@@ -146,6 +148,23 @@ theorem constantCoeff_zetaSeries (hF : IsFunctionField k F) :
     constantCoeff (zetaSeries k F) = 1 := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_zetaSeries, effectiveDivisorCount_zero hF,
     Nat.cast_one]
+
+/-- **The effective divisors of degree one are the rational places**: `A_1 = B_1`, since every
+place of a function field has positive degree. -/
+@[simp]
+theorem effectiveDivisorCount_one (hF : IsFunctionField k F) :
+    effectiveDivisorCount k F 1 = placeCount k F 1 := by
+  have h : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D = ((1 : ℕ) : ℤ)} =
+      WeilDivisor.ofPoint '' {P : Place k F | P.degree = 1} := by
+    ext D
+    refine ⟨fun hD ↦ ?_, ?_⟩
+    · obtain ⟨P, hP, rfl⟩ :=
+        Divisor.exists_eq_ofPoint_of_degree_eq_one hF hD.1 (by exact_mod_cast hD.2)
+      exact ⟨P, hP, rfl⟩
+    · rintro ⟨P, hP, rfl⟩
+      exact ⟨WeilDivisor.ofPoint_nonneg P, by rw [Divisor.degree_ofPoint, hP, Nat.cast_one]⟩
+  rw [effectiveDivisorCount_def, h, Set.ncard_image_of_injective _ WeilDivisor.ofPoint_injective,
+    placeCount_def]
 
 /-- A function field has no place of degree zero. -/
 @[simp]
