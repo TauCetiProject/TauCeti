@@ -41,8 +41,9 @@ there is no finiteness assumption on the Cartan datum.
   `(Tᵢ^S)⁻¹(x) = Kᵢ⁻¹ Tᵢ⁻¹(x) Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_apply_of_mem_gradedPiece`: the comparison
   on weight spaces.
-* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEquiv_negativeHalf`: the two
-  automorphisms give the same elements of the half algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEquiv_negativeHalf`: if
+  `Tᵢ(x⁻) = y⁻`, then `Tᵢ^S(Φ(x⁻)) = Φ(y⁻)`, where `Φ = kashiwaraEquiv D q` and
+  `x⁻ = negativeHalf D q x`.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_saitoBraidOperator_eq_iff`: two words in the `Tᵢ^S`
   agree if and only if the same words in the `Tᵢ` agree.
 
@@ -88,8 +89,8 @@ theorem saitoBraidOperator_symm_kashiwaraEquiv (i : ι) (x : QuantizedEnveloping
       kashiwaraEquiv D q ((braidOperator hgen i).symm x) := by
   rw [AlgEquiv.symm_apply_eq, saitoBraidOperator_kashiwaraEquiv, AlgEquiv.apply_symm_apply]
 
-/-- **Saito's and Lusztig's braid automorphisms give the same elements of the half algebra**: if
-`Tᵢ(x⁻) = y⁻`, then `Tᵢ^S(κ(x)) = κ(y)`, where `κ` is the embedding `θᵢ ↦ fᵢ`. -/
+/-- Let `Φ = kashiwaraEquiv D q`, and let `x⁻ = negativeHalf D q x` for `x` in the half algebra of
+the bicharacter `q^(αᵢ, αⱼ)`. If `Tᵢ(x⁻) = y⁻`, then `Tᵢ^S(Φ(x⁻)) = Φ(y⁻)`. -/
 theorem saitoBraidOperator_kashiwaraEquiv_negativeHalf {i : ι}
     {x y : Half (cartanBraiding D q) (cartanBraiding_symm D q)}
     (h : braidOperator hgen i (negativeHalf D q x) = negativeHalf D q y) :
