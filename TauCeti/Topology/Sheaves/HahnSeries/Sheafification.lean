@@ -36,6 +36,7 @@ variable {X : TopCat.{max u v}} (P : TopCat.Presheaf AddCommGrpCat.{max u v} X)
   (F : TopCat.Sheaf AddCommGrpCat.{max u v} X)
   (Γ : Type v) [PartialOrder Γ]
 
+-- The object must reduce to Hahn series in the statement of ordinaryPresheaf_map_coeff.
 /-- Ordinary Hahn series of sections, with one support condition on the whole open. -/
 @[expose] def ordinaryPresheaf : TopCat.Presheaf AddCommGrpCat.{max u v} X where
   obj U := AddCommGrpCat.of (HahnSeries Γ (P.obj U))
@@ -56,6 +57,11 @@ variable {X : TopCat.{max u v}} (P : TopCat.Presheaf AddCommGrpCat.{max u v} X)
     funext i
     simp
 
+@[simp]
+theorem ordinaryPresheaf_map_coeff {U V : (Opens X)ᵒᵖ} (f : U ⟶ V)
+    (s : HahnSeries Γ (P.obj U)) (i : Γ) :
+    ((ordinaryPresheaf P Γ).map f s).coeff i = P.map f (s.coeff i) := by rfl
+
 /-- View an ordinary series as a locally supported family. -/
 def inclusion : ordinaryPresheaf P Γ ⟶ presheaf P Γ where
   app U := AddCommGrpCat.ofHom
@@ -68,7 +74,10 @@ def inclusion : ordinaryPresheaf P Γ ⟶ presheaf P Γ where
     intro s
     apply Subtype.ext
     funext i
-    exact (restrict_apply P h.unop.le s.coeff i).symm
+    change ((ordinaryPresheaf P Γ).map h s).coeff i =
+      ((presheaf P Γ).map h ⟨s.coeff, _⟩).val i
+    erw [ordinaryPresheaf_map_coeff, presheaf_map_val, restrict_apply]
+    rfl
 
 @[simp]
 theorem inclusion_app_coeff (U : Opens X) (s : HahnSeries Γ (P.obj (op U))) (i : Γ) :
@@ -116,6 +125,7 @@ local instance {Y : TopCat.{u}} : GrothendieckTopology.PreservesSheafification
   GrothendieckTopology.instPreservesSheafification _ _
 
 /-- The ring presheaf of ordinary Hahn series. -/
+-- The map formula requires its source and target to reduce to ordinary series rings.
 @[expose] def ordinaryRingPresheaf : TopCat.Presheaf CommRingCat.{max u v} X where
   obj U := CommRingCat.of (HahnSeries Γ (S.obj U))
   map f := CommRingCat.ofHom (HahnSeries.mapRingHom (S.map f).hom)
@@ -129,6 +139,11 @@ local instance {Y : TopCat.{u}} : GrothendieckTopology.PreservesSheafification
     intro x
     ext i
     simp
+
+@[simp]
+theorem ordinaryRingPresheaf_map {U V : (Opens X)ᵒᵖ} (f : U ⟶ V) :
+    (ordinaryRingPresheaf Γ S).map f =
+      CommRingCat.ofHom (HahnSeries.mapRingHom (Γ := Γ) (S.map f).hom) := by rfl
 
 /-- Forgetting multiplication commutes with forming the ordinary series presheaf. -/
 private def ordinaryPresheafForgetIso : ordinaryPresheaf (S ⋙ forgetRing) Γ ≅
@@ -177,6 +192,8 @@ theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
     (s : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
     ((ringSheafAddIso Γ R).hom.hom.app (op U)
       ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s)).val i = s.coeff i :=
+  -- The forgetful comparison has identity components. Evaluating the unit equation
+  -- therefore gives the coefficient of the inclusion on its right-hand side.
   congrArg (fun z ↦ z.val i)
     (ConcreteCategory.congr_hom (NatTrans.congr_app (unit_comparison Γ R) (op U)) s)
 
@@ -282,10 +299,17 @@ def ordinaryRingPresheafMap {S T : TopCat.Presheaf CommRingCat.{max u v} X} (f :
     have e := congrArg (fun k ↦ CommRingCat.ofHom (HahnSeries.mapRingHom (Γ := Γ)
       (CommRingCat.Hom.hom k))) (f.naturality h)
     simp only [CommRingCat.hom_comp, HahnSeries.mapRingHom_comp] at e
-    simp only [ordinaryRingPresheaf]
-    rw [← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+    simp only [ordinaryRingPresheaf_map]
+    erw [← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
     exact e
 
+@[simp]
+theorem ordinaryRingPresheafMap_app {S T : TopCat.Presheaf CommRingCat.{max u v} X}
+    (f : S ⟶ T) (U : (Opens X)ᵒᵖ) :
+    (ordinaryRingPresheafMap Γ f).app U =
+      CommRingCat.ofHom (HahnSeries.mapRingHom (Γ := Γ) (f.app U).hom) := by rfl
+
+-- The functor objects must reduce to ringSheaf in the statement of ringFunctor_map.
 /-- Forming the commutative ring sheaf of Hahn series is functorial in the coefficients. -/
 @[expose] def ringFunctor : TopCat.Sheaf CommRingCat.{max u v} X ⥤
     TopCat.Sheaf CommRingCat.{max u v} X where
@@ -307,7 +331,8 @@ def ordinaryRingPresheafMap {S T : TopCat.Presheaf CommRingCat.{max u v} X} (f :
     apply congrArg ((presheafToSheaf J _).map)
     apply NatTrans.ext
     funext U
-    simp [ordinaryRingPresheafMap, ordinaryRingPresheaf, HahnSeries.mapRingHom_comp]
+    simp [HahnSeries.mapRingHom_comp]
+    rfl
 
 @[simp]
 theorem ringFunctor_obj (R : TopCat.Sheaf CommRingCat.{max u v} X) :
@@ -318,7 +343,7 @@ theorem ringFunctor_map (f : R ⟶ T) :
     (ringFunctor Γ).map f = (presheafToSheaf J _).map (ordinaryRingPresheafMap Γ f.hom) := by rfl
 
 /-- On a quasi-compact open the functor acts by the ordinary coefficient ring map. -/
-theorem ringFunctor_map_ringEquiv (f : R ⟶ T) (hU : IsCompact (U : Set X))
+theorem ringEquiv_map (f : R ⟶ T) (hU : IsCompact (U : Set X))
     (y : (ringSheaf Γ R).obj.obj (op U)) :
     ringEquiv T hU (((ringFunctor Γ).map f).hom.app (op U) y) =
       HahnSeries.mapRingHom (f.hom.app (op U)).hom (ringEquiv R hU y) := by
@@ -352,6 +377,8 @@ theorem ringSheafAddIso_naturality (f : R ⟶ T) :
   let g := ordinaryRingPresheafMap Γ f.hom
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app
     (toSheafify_naturality J g).symm (op U)) s
+  -- Whiskering by the forgetful functor leaves the underlying functions unchanged.
+  -- Thus the composite at s is the additive comparison applied to the two sides of h.
   refine (congrArg (fun y ↦ ((ringSheafAddIso Γ T).hom.hom.app (op U) y).val i) h).trans ?_
   refine (ringSheafAddIso_toSheafify_coeff Γ T U (g.app (op U) s) i).trans ?_
   refine (HahnSeries.coeff_mapRingHom (f.hom.app (op U)).hom s i).trans ?_

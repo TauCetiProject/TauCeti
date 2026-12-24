@@ -44,6 +44,7 @@ theorem restrict_refl (s : Γ → P.obj (op U)) : restrict P le_rfl s = s := by
   funext i
   simp [restrict]
 
+@[simp]
 theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) :
     restrict P k (restrict P h s) = restrict P (k.trans h) s := by
   funext i
@@ -51,6 +52,12 @@ theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) 
   rfl
 
 variable [PartialOrder Γ]
+
+private theorem isPWO_support_restrict (h : V ≤ U) (k : W ≤ V) {s : Γ → P.obj (op U)}
+    (hs : (Function.support (restrict P h s)).IsPWO) :
+    (Function.support (restrict P (k.trans h) s)).IsPWO := by
+  rw [← restrict_restrict P h k]
+  exact hs.mono (Function.support_comp_subset (map_zero _) _)
 
 variable (Γ) in
 /-- Series of sections that have partially well-ordered support near every point. -/
@@ -66,11 +73,8 @@ variable (Γ) in
     obtain ⟨V, hV, hv, hs⟩ := hs x hx
     obtain ⟨W, hW, hw, ht⟩ := ht x hx
     refine ⟨V ⊓ W, inf_le_left.trans hV, ⟨hv, hw⟩, ?_⟩
-    have h₁ : (Function.support (restrict P (inf_le_left (b := W)) (restrict P hV s))).IsPWO :=
-      hs.mono (Function.support_comp_subset (map_zero _) _)
-    have h₂ : (Function.support (restrict P (inf_le_right (a := V)) (restrict P hW t))).IsPWO :=
-      ht.mono (Function.support_comp_subset (map_zero _) _)
-    rw [restrict_restrict] at h₁ h₂
+    have h₁ := isPWO_support_restrict P hV (inf_le_left (b := W)) hs
+    have h₂ := isPWO_support_restrict P hW (inf_le_right (a := V)) ht
     have hadd : restrict P (inf_le_left.trans hV : V ⊓ W ≤ U) (s + t) =
         restrict P (inf_le_left.trans hV) s + restrict P (inf_le_right.trans hW) t := by
       funext i
@@ -92,13 +96,12 @@ theorem restrict_mem (h : V ≤ U) (s : sections P Γ U) :
   intro x hx
   obtain ⟨W, k, hw, hs⟩ := s.property x (h hx)
   refine ⟨V ⊓ W, inf_le_left, ⟨hx, hw⟩, ?_⟩
-  have he : (Function.support (restrict P (inf_le_right (a := V)) (restrict P k s.val))).IsPWO :=
-    hs.mono (Function.support_comp_subset (map_zero _) _)
-  rw [restrict_restrict] at he ⊢
-  exact he
+  rw [restrict_restrict]
+  exact isPWO_support_restrict P k (inf_le_right (a := V)) hs
 
 variable (Γ)
 
+-- The object must reduce to sections in the statement of presheaf_map_val.
 /-- The presheaf of coefficient families with locally partially well-ordered support. -/
 @[expose] def presheaf : TopCat.Presheaf AddCommGrpCat.{max u v w} X where
   obj U := AddCommGrpCat.of (sections P Γ U.unop)
@@ -122,6 +125,9 @@ variable (Γ)
     intro s
     exact Subtype.ext (restrict_restrict P f.unop.le g.unop.le s.val).symm
 
+@[simp]
+theorem presheaf_map_val {U V : (Opens X)ᵒᵖ} (f : U ⟶ V) (s : sections P Γ U.unop) :
+    ((presheaf P Γ).map f s).val = restrict P f.unop.le s.val := by rfl
 
 /-- Families with locally partially well-ordered support form a sheaf. -/
 theorem isSheaf_presheaf : (presheaf F.obj Γ).IsSheaf := by
@@ -150,9 +156,9 @@ abbrev sheaf : TopCat.Sheaf AddCommGrpCat.{max u v w} X :=
 
 variable {Γ}
 
-@[simp]
 theorem sheaf_map_val (h : V ≤ U) (s : sections F.obj Γ U) :
-    ((sheaf F Γ).obj.map (homOfLE h).op s).val = restrict F.obj h s.val := by rfl
+    ((sheaf F Γ).obj.map (homOfLE h).op s).val = restrict F.obj h s.val :=
+  presheaf_map_val F.obj Γ (homOfLE h).op s
 
 /-- On a quasi-compact open a section has partially well-ordered support. -/
 theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
@@ -249,6 +255,7 @@ theorem map_id : map (fun _ : Γ ↦ 𝟙 F) = 𝟙 (sheaf F Γ) := by rfl
 theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
     map (fun i ↦ f i ≫ g i) = map f ≫ map g := by rfl
 
+-- The functor objects must reduce to sheaves in the statement of functor_map.
 /-- Uniform coefficient maps give a functor on abelian sheaves. -/
 @[expose] def functor (Γ : Type v) [PartialOrder Γ] :
     TopCat.Sheaf AddCommGrpCat.{max u w} X ⥤ TopCat.Sheaf AddCommGrpCat.{max u v w} X where
