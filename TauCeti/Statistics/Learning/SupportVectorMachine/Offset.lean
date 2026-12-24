@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Data.Finset.Max
+import TauCeti.Order.Filter.Extr
 
 /-!
 # The kernel support vector machine with offset and its dual
@@ -277,9 +278,9 @@ theorem isMinOn_softObjective_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × 
       lam * ‖p.1‖ ^ 2 + (Fintype.card ι : ℝ)⁻¹ *
         ∑ i, max 0 (1 - labelSign (S i).2 * (p.1 (S i).1 + p.2)) =
         2 * lam * kernelDual H S α := fun p ↦
-    ⟨fun hp ↦ le_antisymm (hval ▸ hp (mem_univ (kernelExpansion H S α, b)))
-        (two_mul_kernelDual_le_softObjective hlam.le S p hα),
-      fun hp ↦ isMinOn_univ_iff.2 fun q ↦ hp ▸ two_mul_kernelDual_le_softObjective hlam.le S q hα⟩
+    isMaxOn_dual_iff.symm.trans ((isMaxOn_univ_iff_eq (M := OrderDual.toDual _)
+      (fun q ↦ two_mul_kernelDual_le_softObjective hlam.le S q hα) ⟨_, hval⟩).trans
+      OrderDual.toDual_inj)
   exact ⟨fun p ↦ (hiff p).trans (softObjective_eq_two_mul_kernelDual_iff hlam S p hα),
     ⟨b, (hiff _).2 hval⟩, fun p hp ↦ (hiff p).1 hp⟩
 
