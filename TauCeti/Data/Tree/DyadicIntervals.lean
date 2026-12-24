@@ -124,7 +124,7 @@ theorem existsUnique_leafIntervals_eq (h : L.IsDyadicSubdivision a b)
   | _ n ih =>
     have hpos := List.length_pos_iff.mpr (h.lt_iff_ne_nil.mp hab.lt)
     by_cases hlen : 1 < L.length
-    · obtain ⟨P, Q, rfl, hP, hQ⟩ := h.split_midpoint hab hlen
+    · obtain ⟨P, Q, rfl, hP, hQ⟩ := h.exists_eq_append_midpoint hab hlen
       rw [List.length_append] at hn
       have hp := List.length_pos_iff.mpr (hP.lt_iff_ne_nil.mp hab.halves.1.lt)
       have hq := List.length_pos_iff.mpr (hQ.lt_iff_ne_nil.mp hab.halves.2.lt)

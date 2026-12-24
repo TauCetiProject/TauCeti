@@ -16,8 +16,8 @@ A subdivision records the two endpoints of each interval, in order. Adjacent int
 meet at a common endpoint. The empty list subdivides a degenerate interval.
 
 The key to recovering a binary tree from a subdivision is
-`List.IsDyadicSubdivision.split_midpoint`. Unless the subdivision of a standard interval
-is trivial, the midpoint is a boundary between cells. The two sublists determined by
+`List.IsDyadicSubdivision.exists_eq_append_midpoint`. Unless the subdivision of a standard
+interval is trivial, the midpoint is a boundary between cells. The two sublists determined by
 this cut are unique by `List.IsDyadicSubdivision.append_inj`.
 -/
 
@@ -121,7 +121,7 @@ theorem append_inj {P Q : List (ℝ × ℝ)} (h : L.IsDyadicSubdivision a b)
       exact ⟨rfl, rfl⟩
 
 /-- A point outside all cell interiors cuts the subdivision into a prefix and a suffix. -/
-theorem split (h : L.IsDyadicSubdivision a b) (hx : x ∈ Icc a b)
+theorem exists_eq_append_of_forall_le_or_le (h : L.IsDyadicSubdivision a b) (hx : x ∈ Icc a b)
     (hcut : ∀ I ∈ L, I.2 ≤ x ∨ x ≤ I.1) :
     ∃ P Q, L = P ++ Q ∧ IsDyadicSubdivision P a x ∧ IsDyadicSubdivision Q x b := by
   induction L generalizing a with
@@ -138,8 +138,8 @@ theorem split (h : L.IsDyadicSubdivision a b) (hx : x ∈ Icc a b)
       exact ⟨[], _, rfl, isDyadicSubdivision_nil.mpr rfl, h⟩
 
 /-- In a subdivision with at least two cells, each is shorter than the whole interval. -/
-theorem sub_lt_of_mem (h : L.IsDyadicSubdivision a b) (hlen : 1 < L.length) (hI : I ∈ L) :
-    I.2 - I.1 < b - a := by
+theorem sub_lt_sub_of_one_lt_length_of_mem (h : L.IsDyadicSubdivision a b)
+    (hlen : 1 < L.length) (hI : I ∈ L) : I.2 - I.1 < b - a := by
   cases L with
   | nil => simp at hI
   | cons J L =>
@@ -151,12 +151,13 @@ theorem sub_lt_of_mem (h : L.IsDyadicSubdivision a b) (hlen : 1 < L.length) (hI 
       linarith [hJ.lt]
 
 /-- Every nontrivial subdivision of a standard dyadic interval splits at its midpoint. -/
-theorem split_midpoint (h : L.IsDyadicSubdivision a b) (hab : IsDyadicInterval a b)
-    (hlen : 1 < L.length) :
+theorem exists_eq_append_midpoint (h : L.IsDyadicSubdivision a b)
+    (hab : IsDyadicInterval a b) (hlen : 1 < L.length) :
     ∃ P Q, L = P ++ Q ∧ IsDyadicSubdivision P a ((a + b) / 2) ∧
       IsDyadicSubdivision Q ((a + b) / 2) b :=
-  h.split ⟨hab.halves.1.lt.le, hab.halves.2.lt.le⟩ fun _ hI =>
-    hab.le_midpoint_or_midpoint_le (h.isDyadicInterval hI) (h.sub_lt_of_mem hlen hI)
+  h.exists_eq_append_of_forall_le_or_le ⟨hab.halves.1.lt.le, hab.halves.2.lt.le⟩ fun _ hI =>
+    hab.le_midpoint_or_midpoint_le (h.isDyadicInterval hI)
+      (h.sub_lt_sub_of_one_lt_length_of_mem hlen hI)
 
 end IsDyadicSubdivision
 
