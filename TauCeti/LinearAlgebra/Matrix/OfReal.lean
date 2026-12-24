@@ -121,8 +121,7 @@ theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ �
 /-- The complex spectrum of a real diagonal matrix is the set of its diagonal entries. -/
 theorem spectrum_map_algebraMap_diagonal [Fintype n] [DecidableEq n] (d : n → ℝ) :
     spectrum ℂ ((diagonal d).map (algebraMap ℝ ℂ)) = Set.range fun i ↦ (d i : ℂ) := by
-  rw [diagonal_map (map_zero _), spectrum_diagonal]
-  rfl
+  rw [diagonal_map (map_zero _), spectrum_diagonal, Complex.coe_algebraMap]
 
 /-- Two real matrices are equal if their complex images are equal. -/
 theorem map_ofReal_injective :

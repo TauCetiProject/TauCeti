@@ -47,8 +47,10 @@ approximation.
 
 ## Main results
 
-* `Matrix.isPositivelyStable_fin_one_iff`: the `1 × 1` matrix `[a]` is positively stable exactly
-  when `a > 0`.
+* `Matrix.isPositivelyStable_diagonal_iff`, `Matrix.isHurwitz_diagonal_iff`: a real diagonal
+  matrix is positively stable exactly when its diagonal entries are positive, and Hurwitz exactly
+  when they are negative. `Matrix.isPositivelyStable_fin_one_iff` is the `1 × 1` case: `[a]` is
+  positively stable exactly when `a > 0`.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
   `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
@@ -92,10 +94,21 @@ theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
 
+/-- A real diagonal matrix is positively stable exactly when its diagonal entries are positive. -/
+theorem isPositivelyStable_diagonal_iff {d : n → ℝ} :
+    (diagonal d).IsPositivelyStable ↔ ∀ i, 0 < d i := by
+  rw [isPositivelyStable_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
+  simp only [Complex.ofReal_re]
+
+/-- A real diagonal matrix is Hurwitz exactly when its diagonal entries are negative. -/
+theorem isHurwitz_diagonal_iff {d : n → ℝ} : (diagonal d).IsHurwitz ↔ ∀ i, d i < 0 := by
+  rw [isHurwitz_iff, spectrum_map_algebraMap_diagonal, Set.forall_mem_range]
+  simp only [Complex.ofReal_re]
+
 /-- The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`. -/
 theorem isPositivelyStable_fin_one_iff {a : ℝ} :
     (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsPositivelyStable ↔ 0 < a := by
-  rw [isPositivelyStable_iff, ← diagonal_vec1, spectrum_map_algebraMap_diagonal, Set.range_unique]
+  rw [← diagonal_vec1, isPositivelyStable_diagonal_iff, Fin.forall_fin_one]
   simp
 
 /-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/

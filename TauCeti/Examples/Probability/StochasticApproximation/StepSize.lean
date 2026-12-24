@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.StochasticApproximation.StepSize
-import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
@@ -54,12 +53,11 @@ abbrev rotationDominated : Matrix (Fin 2) (Fin 2) ℝ := !![1, 4; -4, 1]
 /-- The complex eigenvalues of `!![1, 4; -4, 1]` are `1 ± 4 i`. -/
 theorem spectrum_rotationDominated :
     spectrum ℂ (rotationDominated.map (algebraMap ℝ ℂ)) = {1 + 4 * I, 1 - 4 * I} := by
+  have h : (1 + 4 * I) * (1 - 4 * I) = 17 := by linear_combination (-16) * I_sq
   refine spectrum_eq_pair_fin_two ?_ ?_
   · simp [trace_fin_two]
-  · simp [det_fin_two]
-    ring_nf
-    rw [I_sq]
-    norm_num
+  · rw [h]
+    norm_num [det_fin_two]
 
 /-- `!![1, 4; -4, 1]` is positively stable. -/
 theorem isPositivelyStable_rotationDominated : rotationDominated.IsPositivelyStable := by
@@ -136,14 +134,14 @@ theorem not_isAdmissibleStepSize_rotationGenerator_const (η : ℝ) :
 theorem isAdmissibleStepSize_const_diagonal_one_ten_iff {η : ℝ} :
     (diagonal ![1, 10] : Matrix (Fin 2) (Fin 2) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
       0 < η ∧ η < 1 / 5 := by
-  rw [isAdmissibleStepSize_const_iff, spectrum_map_algebraMap_diagonal]
-  refine and_congr_right fun hη ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h10 := h 10 (by simp)
-    rw [norm_one_sub_ofReal_mul_lt_one_iff hη] at h10
-    norm_num at h10
+  rw [isAdmissibleStepSize_const_diagonal_iff, Fin.forall_fin_two]
+  refine and_congr_right fun _ ↦ ?_
+  simp only [cons_val_zero, cons_val_one]
+  constructor
+  · rintro ⟨-, -, h⟩
     linarith
-  · rintro μ ⟨i, rfl⟩
-    fin_cases i <;> rw [norm_one_sub_ofReal_mul_lt_one_iff hη] <;> norm_num <;> linarith
+  · intro h
+    exact ⟨⟨one_pos, by linarith⟩, by norm_num, by linarith⟩
 
 /-- The constant step `1` is not admissible for `diag(1, 10)`, although `1 < 2 / min Re μ = 2`:
 the step matrix `1 - diag(1, 10)` has the eigenvalue `-9`. -/
@@ -156,7 +154,6 @@ theorem not_isAdmissibleStepSize_diagonal_one_ten_one :
 theorem not_isPositivelyStable_and_not_isHurwitz_diagonal_one_neg_one :
     ¬ (diagonal ![1, -1] : Matrix (Fin 2) (Fin 2) ℝ).IsPositivelyStable ∧
       ¬ (diagonal ![1, -1] : Matrix (Fin 2) (Fin 2) ℝ).IsHurwitz := by
-  rw [isPositivelyStable_iff, isHurwitz_iff, spectrum_map_algebraMap_diagonal]
-  simp
+  simp [isPositivelyStable_diagonal_iff, isHurwitz_diagonal_iff, Fin.forall_fin_two]
 
 end TauCeti.StochasticApproximation
