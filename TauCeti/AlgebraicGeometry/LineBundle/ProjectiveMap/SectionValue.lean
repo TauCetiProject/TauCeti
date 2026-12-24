@@ -63,26 +63,14 @@ theorem sectionValue_projectiveMap_awayToSection_aeval {x : Spec (.of 𝕜) ⟶ 
   have hx := (hv.preimage_nonvanishingLocus_eq_top_iff i).2 hi
   have hpre := L.projectiveMap_preimage_basicOpen s
     ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom hs i
-  have hy : (x ≫ g) ⁻¹ᵁ Proj.basicOpen (homogeneousSubmodule I k) (MvPolynomial.X i) = ⊤ := by
-    rw [Scheme.Hom.comp_preimage, hpre, hx]
-  -- the values at `x ≫ g` of the functions on the chart form a `k`-algebra homomorphism
-  let ρ : HomogeneousLocalization.Away (homogeneousSubmodule I k) (MvPolynomial.X i) →ₐ[k] 𝕜 :=
-    { toRingHom := (Proj.awayToSection _ (MvPolynomial.X i) ≫ (x ≫ g).appLE _ ⊤ hy.ge ≫
-        (Scheme.ΓSpecIso (.of 𝕜)).hom).hom
-      commutes' r := by
-        have h := Scheme.Hom.sectionValue_appLE (x ≫ g) (Proj.toSpecCoeff _) le_top hy
-          ((Scheme.ΓSpecIso (.of k)).inv r)
-        rw [Proj.toSpecCoeff_appLE_basicOpen _ (MvPolynomial.X_mem_homogeneousSubmodule i)
-          one_pos, Scheme.Hom.sectionValue_of_preimage_eq_top _ hy, Category.assoc,
-          L.projectiveMap_appTop_toSpecCoeff s hs f, hxf, Scheme.Hom.sectionValue_specMap,
-          Iso.inv_hom_id_apply] at h
-        exact h }
-  have hρ (a) : (x ≫ g).sectionValue (Proj.awayToSection _ (MvPolynomial.X i) a) = ρ a := by
-    rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hy]
-    rfl
-  have hratio (j : I) : ρ (TauCeti.MvPolynomial.awayXRatio i j) = v j / v i := by
-    rw [← hρ, ← Scheme.Hom.sectionValue_appLE x g (hpre.ge) hx,
-      L.projectiveMap_appLE_awayXRatio, L.sectionValue_sectionRatio s hv]
-  rw [hρ, ← funext hratio, ← AlgHom.comp_apply, comp_aeval]
+  -- on the chart, the pull-back along `g` is the chart map of `L`
+  have hlift := RingHom.congr_fun (RingHom.lift_comp_aeval_awayXRatio
+    (L.coordinateRingHom s ((Scheme.ΓSpecIso (.of k)).inv ≫ f.appTop).hom i) i
+    (L.coordinateRingHom_X_self s _ i)) p
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hlift
+  have hval := L.sectionValue_coordinateRingHom s f hv hi p
+  rw [Scheme.Hom.specHomRingHom_def, hxf, Spec.preimage_map] at hval
+  rw [← Scheme.Hom.sectionValue_appLE x g hpre.ge hx, L.projectiveMap_appLE_awayToSection, hlift,
+    hval, CommRingCat.hom_ofHom, eval_map, aeval_def]
 
 end TauCeti.AlgebraicGeometry

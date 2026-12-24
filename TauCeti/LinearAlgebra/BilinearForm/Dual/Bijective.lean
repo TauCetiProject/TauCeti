@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.Basic.Real.Basic
+import TauCeti.Algebra.CharZero.IntCast
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
@@ -71,9 +72,7 @@ theorem Nondegenerate.bijective_of_dualSubmodule_le {B : BilinForm ℝ W} (hB : 
   have hzero (l : W) (hl : l ∈ L') : B b l = 0 := by
     by_contra hne
     obtain ⟨k, hk⟩ := hint (1 / (2 * B b l)) l hl
-    have hk' : (k : ℝ) = 1 / 2 := by rw [← hk]; field_simp
-    have : (2 * k : ℝ) = 1 := by rw [hk']; norm_num
-    exact absurd (by exact_mod_cast this : (2 * k : ℤ) = 1) (by omega)
+    exact TauCeti.self_ne_two_mul_self_mul_intCast hne k (by rw [← hk]; field_simp)
   have hzero' : B b = 0 := LinearMap.ext_on hL' fun l hl ↦ by simpa using hzero l hl
   rw [← LinearMap.mem_ker, hB.ker_eq_bot] at hzero'
   exact hzero'

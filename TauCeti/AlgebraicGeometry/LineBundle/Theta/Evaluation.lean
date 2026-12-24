@@ -206,11 +206,12 @@ where it does not vanish is open. -/
 theorem nonvanishingLocus_eq_bot_of_thetaEval_eq_zero (h : HasThetaCoordinates M s φ D θ)
     (hφ : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ))) {t : Γ(M, ⊤)}
     (ht : h.thetaEval t = 0) : M.nonvanishingLocus t = ⊥ := by
-  by_contra hne
-  obtain ⟨_, hx, z, rfl⟩ := hφ.inter_open_nonempty _ (M.nonvanishingLocus t).isOpen
-    ((M.nonvanishingLocus t).ne_bot_iff_nonempty.1 hne)
-  exact (h.preimage_nonvanishingLocus_eq_top_iff_thetaEval t z).1
-    (Scheme.preimage_eq_top_of_closedPoint_mem _ hx) (congrFun ht z)
+  refine nonvanishingLocus_eq_bot_of_dense_of_isHomogeneousCoordinates_zero (x := φ)
+    (t := fun _ : Unit ↦ t) (fun z ↦ ?_) (hφ.mono ?_) ()
+  · simpa only [ht, Pi.zero_apply, map_zero] using
+      h.isHomogeneousCoordinates_thetaEval z fun _ : Unit ↦ t
+  · rintro _ ⟨z, rfl⟩
+    exact Set.mem_iUnion.2 ⟨z, Set.mem_range_self _⟩
 
 /-- Two sections of a line bundle with the same theta evaluation along a dense family of complex
 points have the same nonvanishing locus: their difference vanishes everywhere. -/
