@@ -153,7 +153,7 @@ theorem invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow (a b : Kˣ) {k : �
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
   obtain ⟨g, hg, hd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
   have hord : orderOf g = finrank K L :=
-    IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers hg
+    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   -- the Kummer character of `b` is `p / d` on `σ` restricting to `g ^ p`
   have hχ (σ : AbsoluteGaloisGroup K) (p : ℕ) (hp : p < finrank K L)
       (hpσ : L.val.restrictNormalHom σ = g ^ p) :

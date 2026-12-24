@@ -92,7 +92,7 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
   obtain ⟨c, hs, hca⟩ := exists_pow_finrank_eq_algebraMap hζ hroot hgen
   -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [E : K]`
   have hord : orderOf g = finrank K E :=
-    IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers hg
+    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   have hz : ∀ i j, i < orderOf g → j < orderOf g →
       (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
         if orderOf g ≤ i + j then Units.map (algebraMap K E : K →* E) b else 1 :=

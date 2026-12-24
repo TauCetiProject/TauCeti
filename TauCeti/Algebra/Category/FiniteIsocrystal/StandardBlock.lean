@@ -74,8 +74,6 @@ are not proved here.
   an endomorphism `f` is `σ^(-(r-1-i))` of coordinate `r-1-i` of `f e_(r-1)`.
 * `TauCeti.FiniteIsocrystal.finrank_end_standardBlock`: the endomorphism algebra has dimension
   `r * [E_r : E]` over `E`.
-* `TauCeti.FiniteIsocrystal.finiteDimensional_end_standardBlock`: the endomorphism algebra is
-  finite-dimensional over `E` if `E_r` is.
 
 ## Implementation notes
 
@@ -529,13 +527,6 @@ theorem finrank_end_standardBlock (hσπ : σ π = π) :
       r * Module.finrank E (fixedField (Subgroup.zpowers (σ ^ r))) := by
   rw [← (standardBlockShiftPowEquiv hσπ).finrank_eq]
   simp [Module.finrank]
-
-/-- The endomorphism algebra of `D(s, r)` is finite-dimensional over `E` if the field fixed by
-`σ ^ r` is: it is a free module of rank `r` over that field. -/
-theorem finiteDimensional_end_standardBlock
-    [FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r)))] (hσπ : σ π = π) :
-    FiniteDimensional E (End (standardBlock σ hπ s r)) :=
-  (standardBlockShiftPowEquiv hσπ).finiteDimensional
 
 end End
 

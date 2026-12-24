@@ -79,7 +79,7 @@ theorem relBrInfl_cyclicClass
         (E.isOpen_ker_comp_restrictNormalHom χ) (baseUnitsEquivInvariants K (.ofMul a))) := by
   set n := Module.finrank K E
   have horder : orderOf g = n :=
-    IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers hg
+    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   have hpow (i : ℕ) : χ (.ofMul (g ^ i)) = ((i / n : ℚ) : AddCircle (1 : ℚ)) := by
     rw [ofMul_pow, map_nsmul, hχ, ← AddCircle.coe_nsmul, nsmul_eq_mul, mul_one_div]
   set b : Eˣ := Units.map (algebraMap K E : K →* E) a

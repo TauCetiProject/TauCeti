@@ -91,6 +91,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient fixed points on the normal subgroup's fixed subgroup are the points fixed by the
   original group, elementwise and as the original fixed subgroup inside the group acted on.
 * `FixedPoints.subgroupQuotientEquiv`: the same identification as an isomorphism of groups.
+* `FixedPoints.subgroupRes`: the inclusion of the points fixed by `G` into the points fixed by a
+  subgroup `S` under the restricted action.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
@@ -507,6 +509,19 @@ theorem _root_.FixedPoints.coe_coe_subgroupQuotientEquiv_symm
     (x : FixedPoints.subgroup G α) :
     (((FixedPoints.subgroupQuotientEquiv (H := H)).symm x : FixedPoints.subgroup H α) : α) = x := by
   rw [← FixedPoints.coe_subgroupQuotientEquiv, MulEquiv.apply_symm_apply]
+
+/-- **Restriction of fixed points** to a subgroup `S` of `G`: the inclusion `α ^ G ≤ α ^ S` of the
+points fixed by `G` into the points fixed by `S` under the restricted action, as a homomorphism of
+groups. It does not move the underlying points of `α` (`FixedPoints.coe_subgroupRes_apply`). -/
+def _root_.FixedPoints.subgroupRes (S : Subgroup G) :
+    FixedPoints.subgroup G α →* FixedPoints.subgroup S α :=
+  Subgroup.inclusion fun a ha ↦ (FixedPoints.mem_subgroup S α a).2 fun s ↦
+    (FixedPoints.mem_subgroup G α a).1 ha s
+
+@[simp]
+theorem _root_.FixedPoints.coe_subgroupRes_apply (S : Subgroup G) (a : FixedPoints.subgroup G α) :
+    (FixedPoints.subgroupRes S a : α) = a :=
+  (rfl)
 
 omit [H.Normal] in
 /-- For any subgroup `H`, if `Nat.card α` and `Nat.card G` are coprime, then so are the `Nat.card`

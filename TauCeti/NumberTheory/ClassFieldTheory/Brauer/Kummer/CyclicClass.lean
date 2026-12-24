@@ -306,7 +306,7 @@ theorem kummerBrauerClass_eq_neg_relBrInfl_cyclicClass (a b : Kˣ) {s : L}
   have := Algebra.IsSeparable.of_algHom K (SeparableClosure K) ι
   have : IsGalois K L := ⟨⟩
   have hord : orderOf g = finrank K L :=
-    IsGalois.orderOf_eq_finrank_of_forall_mem_zpowers hg
+    AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hg
   -- the cyclic class is the class of the cyclic cocycle, whose inflation has carry values
   rw [← TwoCocycle.cohomologyClass_cyclic hg a, TwoCocycle.cohomologyClass_def, relBrInfl_H2π]
   refine kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ a b hs hd hgs ι _
