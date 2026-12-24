@@ -96,8 +96,10 @@ vanishing on the range is a dot product with such a `z`.
 * `Matrix.mem_span_col_iff`, `Matrix.mem_span_col_one_iff` and
   `Matrix.GeneralLinearGroup.mem_span_col_iff_mulVec_inv_mem`: membership in the `S`-span of the
   columns of a matrix, of the identity matrix, and of an invertible matrix `w`, where it means that
-  `w⁻¹ x` has entries in `S`, for a subalgebra `S`; so `w⁻¹ B` has entries in `S` when the columns
-  of `B` lie in that span (`Matrix.GeneralLinearGroup.inv_mul_mem_matrix_of_col_mem_span`).
+  `w⁻¹ x` has entries in `S`, for a subalgebra `S`.
+* `Matrix.forall_col_mem_span_iff_of_leftInverse`: a rectangular frame with a left inverse
+  gives the coordinates of each column in its span. Reconstruction and membership of the
+  coordinates in `S` characterize when all columns lie in the `S)-span.
 * `Matrix.coe_span_col_eq_image` and `Matrix.GeneralLinearGroup.coe_span_col_eq_preimage`: the
   `S`-span of the columns of `M` is the image of `Sⁿ` under `M`, and for invertible `w` it is the
   preimage of `Sⁿ` under `w⁻¹`.
@@ -320,14 +322,25 @@ theorem GeneralLinearGroup.coe_span_col_eq_preimage [Fintype o] [DecidableEq o] 
   ext x
   simp [mem_span_col_iff_mulVec_inv_mem]
 
-/-- If every column of `B` lies in the `S`-span of the columns of `w ∈ GL_n(A)`, then `w⁻¹ B` has
-entries in `S`. -/
-theorem GeneralLinearGroup.inv_mul_mem_matrix_of_col_mem_span [Fintype o] [DecidableEq o]
-    (w : GL o A) {B : Matrix o o A}
-    (hB : ∀ j, B.col j ∈ Submodule.span S (Set.range (w : Matrix o o A).col)) :
-    ((w⁻¹ : GL o A) : Matrix o o A) * B ∈ S.matrix := Subalgebra.mem_matrix.2 fun i j ↦ by
-  simpa [mulVec, dotProduct, Matrix.mul_apply] using
-    (mem_span_col_iff_mulVec_inv_mem w).1 (hB j) i
+/-- With `L B = 1`, each column of `C` belongs to the `S`-span of the columns of `B` exactly
+when `L C` has entries in `S` and its columns reconstruct those of `C` under `B`. In particular
+the test works even when `B` is rectangular and its columns do not span the ambient space. -/
+theorem forall_col_mem_span_iff_of_leftInverse [Fintype m] [Fintype o] [DecidableEq o]
+    {B : Matrix m o A} {L : Matrix o m A} {C : Matrix m κ A} (hL : L * B = 1) :
+    (∀ j, C.col j ∈ Submodule.span S (Set.range B.col)) ↔
+      B * (L * C) = C ∧ ∀ i j, (L * C) i j ∈ S := by
+  constructor
+  · intro h
+    obtain ⟨U, hU⟩ := exists_mul_map_eq_of_span_le (S := S)
+      (Submodule.span_le.2 (Set.range_subset_iff.2 h))
+    have hCoords : L * C = U.map (algebraMap S A) := by
+      rw [← hU, ← Matrix.mul_assoc, hL, Matrix.one_mul]
+    refine ⟨by rw [hCoords, hU], fun i j ↦ ?_⟩
+    rw [hCoords]
+    exact (U i j).property
+  · rintro ⟨hC, hS⟩ j
+    exact mem_span_col_iff.2 ⟨(L * C).col j, fun i ↦ hS i j, by
+      rw [← col_mul_eq_mulVec_col, hC]⟩
 
 /-- The `S`-span of the columns of the identity matrix is `Sⁿ`. -/
 @[simp]
