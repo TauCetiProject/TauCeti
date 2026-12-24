@@ -206,7 +206,8 @@ end OpenSubgroup
 
 /-- When left translations on the source and target are continuous, a homomorphism `ψ` out of a
 group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism `ι` that is an open
-embedding. -/
+embedding.
+The source of `ψ` must be a group: translation from a point to `1` uses inverses. -/
 @[to_additive /-- When left translations on the source and target are continuous, a homomorphism
 `ψ` out of an additive group is continuous if and only if `ψ ∘ ι` is continuous, for a homomorphism
 `ι` that is an open embedding. -/]
