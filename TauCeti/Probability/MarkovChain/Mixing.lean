@@ -271,8 +271,7 @@ variable [MeasurableSingletonClass α]
 @[simp] theorem tvBetweenStarts_zero [Nontrivial α] :
     κ.tvBetweenStarts 0 = 1 := by
   have hle (z : α × α) : tvDist ((κ ^ 0) z.1) ((κ ^ 0) z.2) / 2 ≤ 1 := by
-    simp only [pow_zero, one_apply, tvDist_dirac_left]
-    linarith [measureReal_nonneg (μ := Measure.dirac z.2) (s := {z.1})]
+    simpa only [pow_zero, one_apply] using tvDist_div_two_le_one
   obtain ⟨x, y, hxy⟩ := exists_pair_ne α
   rw [tvBetweenStarts_def]
   refine le_antisymm (Real.iSup_le hle zero_le_one)

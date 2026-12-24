@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Dobrushin
+public import TauCeti.Probability.MarkovChain.Examples.LazyCycle
 public import TauCeti.Probability.MarkovChain.Examples.TwoState
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -21,12 +21,12 @@ distance between two rows of a kernel.
 * A constant kernel has coefficient `0`, and so does every Markov kernel on one state, while the
   identity kernel on two states has coefficient `1`. Without the factor `1/2` in the coefficient
   the identity would get `2`, the total variation distance between two distinct point masses.
-* On `Fin 3`, the kernel whose row at `x` is uniform on the two states other than `x` has
-  coefficient `1/2`, computed by the row-overlap formula
-  `ProbabilityTheory.Kernel.dobrushinCoeff_eq_one_sub_iInf_sum_min`: two distinct rows share
-  exactly one state, with mass `1/2`. Every column has least entry `0`, so the column-minimum
-  bound `ProbabilityTheory.Kernel.dobrushinCoeff_le_one_sub_sum_iInf` only gives `1`: that bound
-  can be far from the coefficient.
+* On `ZMod 3`, the fair nearest-neighbour walk `TauCeti.Probability.cycleStep 3 half`, whose row
+  at `x` is uniform on the two states other than `x`, has coefficient `1/2`, computed by the
+  row-overlap formula `ProbabilityTheory.Kernel.dobrushinCoeff_eq_one_sub_iInf_sum_min`: two
+  distinct rows share exactly one state, with mass `1/2`. Every column has least entry `0`, so
+  the column-minimum bound `ProbabilityTheory.Kernel.dobrushinCoeff_le_one_sub_sum_iInf` only
+  gives `1`: that bound can be far from the coefficient.
 
 ## References
 
@@ -39,7 +39,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability
+open MeasureTheory ProbabilityTheory TauCeti.Probability unitInterval
 open scoped ENNReal
 
 namespace TauCeti.Examples.Dobrushin
@@ -75,45 +75,48 @@ example : (1 : Kernel Bool Bool).dobrushinCoeff = 1 :=
 example : tvDist ((1 : Kernel Bool Bool) false) ((1 : Kernel Bool Bool) true) = 2 := by
   simp
 
-/-! ### Moving to one of the two other states of `Fin 3` -/
+/-! ### The nearest-neighbour walk on three states -/
 
-/-- The kernel on `Fin 3` whose row at `x` is uniform on the two states other than `x`. -/
-def otherTwo : Kernel (Fin 3) (Fin 3) :=
-  Kernel.ofFunOfCountable fun x ↦ (2⁻¹ : ℝ≥0∞) • (Measure.dirac (x + 1) + Measure.dirac (x + 2))
+/-- The fair nearest-neighbour walk `cycleStep 3 half` on `ZMod 3` gives mass `0` to the current
+state and `1/2` to each of the two others. -/
+theorem cycleStep_three_half_real_singleton (x z : ZMod 3) :
+    (cycleStep 3 half x).real {z} = if z = x then 0 else 1 / 2 := by
+  have h₁ : x + 1 ≠ x - 1 := by revert x; decide
+  have h₂ : x + 1 ≠ x := by revert x; decide
+  have h₃ : x - 1 ≠ x := by revert x; decide
+  obtain rfl | rfl | rfl : z = x + 1 ∨ z = x - 1 ∨ x = z := by revert x z; decide
+  · simp [h₁, h₂, coe_half]
+  · simp [h₁, coe_half]
+    norm_num
+  · simp [h₂, h₃]
 
-/-- The row of `otherTwo` at `x` is the average of the point masses at `x + 1` and `x + 2`. -/
-theorem otherTwo_apply (x : Fin 3) :
-    otherTwo x = (2⁻¹ : ℝ≥0∞) • (Measure.dirac (x + 1) + Measure.dirac (x + 2)) :=
-  (rfl)
+/-- Two rows of `cycleStep 3 half` overlap with total mass `1` if they are equal and `1/2`
+otherwise. -/
+theorem sum_min_cycleStep_three_half (x y : ZMod 3) :
+    ∑ z, min ((cycleStep 3 half x).real {z}) ((cycleStep 3 half y).real {z}) =
+      if x = y then 1 else 1 / 2 := by
+  simp only [cycleStep_three_half_real_singleton]
+  rw [show (Finset.univ : Finset (ZMod 3)) = {0, 1, 2} by decide,
+    Finset.sum_insert (by decide), Finset.sum_pair (by decide)]
+  obtain rfl | rfl | rfl : x = 0 ∨ x = 1 ∨ x = 2 := by revert x; decide
+  all_goals obtain rfl | rfl | rfl : y = 0 ∨ y = 1 ∨ y = 2 := by revert y; decide
+  all_goals norm_num +decide
 
-/-- The row of `otherTwo` at `x` gives mass `0` to `x` and `1/2` to each other state. -/
-theorem otherTwo_real_singleton (x z : Fin 3) :
-    (otherTwo x).real {z} = if z = x then 0 else 1 / 2 := by
-  fin_cases x <;> fin_cases z <;> simp [otherTwo_apply, measureReal_def]
-
-instance : IsMarkovKernel otherTwo :=
-  ⟨fun x ↦ ⟨by simp [otherTwo_apply, ENNReal.inv_two_add_inv_two]⟩⟩
-
-/-- Two rows of `otherTwo` overlap with total mass `1` if they are equal and `1/2` otherwise. -/
-theorem sum_min_otherTwo (x y : Fin 3) :
-    ∑ z, min ((otherTwo x).real {z}) ((otherTwo y).real {z}) = if x = y then 1 else 1 / 2 := by
-  simp only [otherTwo_real_singleton, Fin.sum_univ_three]
-  fin_cases x <;> fin_cases y <;> norm_num
-
-/-- By the row-overlap formula, the coefficient of `otherTwo` is `1/2`. -/
-theorem dobrushinCoeff_otherTwo : otherTwo.dobrushinCoeff = 1 / 2 := by
+/-- By the row-overlap formula, the coefficient of `cycleStep 3 half` is `1/2`. -/
+theorem dobrushinCoeff_cycleStep_three_half : (cycleStep 3 half).dobrushinCoeff = 1 / 2 := by
   rw [Kernel.dobrushinCoeff_eq_one_sub_iInf_sum_min]
-  simp only [sum_min_otherTwo]
-  have hinf : (⨅ p : Fin 3 × Fin 3, if p.1 = p.2 then (1 : ℝ) else 1 / 2) = 1 / 2 := by
+  simp only [sum_min_cycleStep_three_half]
+  have hinf : (⨅ p : ZMod 3 × ZMod 3, if p.1 = p.2 then (1 : ℝ) else 1 / 2) = 1 / 2 := by
     refine le_antisymm ?_ (le_ciInf fun p ↦ by split_ifs <;> norm_num)
-    exact ciInf_le_of_le (Set.finite_range _).bddBelow (0, 1) (by norm_num)
+    exact ciInf_le_of_le (Set.finite_range _).bddBelow (0, 1) (by norm_num +decide)
   rw [hinf]
   norm_num
 
-/-- Every column of `otherTwo` has least entry `0`, so the column-minimum bound on its
-coefficient is `1`, twice the true value `dobrushinCoeff_otherTwo`. -/
-theorem sum_iInf_otherTwo : ∑ z, ⨅ x, (otherTwo x).real {z} = 0 := by
+/-- Every column of `cycleStep 3 half` has least entry `0`, so the column-minimum bound on its
+coefficient is `1`, twice the true value `dobrushinCoeff_cycleStep_three_half`. -/
+theorem sum_iInf_cycleStep_three_half : ∑ z, ⨅ x, (cycleStep 3 half x).real {z} = 0 := by
   refine Finset.sum_eq_zero fun z _ ↦ le_antisymm ?_ (le_ciInf fun x ↦ measureReal_nonneg)
-  exact ciInf_le_of_le (Set.finite_range _).bddBelow z (by simp [otherTwo_real_singleton])
+  exact ciInf_le_of_le (Set.finite_range _).bddBelow z
+    (by rw [cycleStep_three_half_real_singleton]; simp)
 
 end TauCeti.Examples.Dobrushin
