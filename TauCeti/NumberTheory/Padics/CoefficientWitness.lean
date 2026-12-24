@@ -119,11 +119,11 @@ variable {K σ : Type*} [SeminormedCommRing K] {Θ : MvPowerSeries σ K}
 `PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff`, is a witness of product at least
 `p ^ (-((1 / (p - 1) - ρ) |d| - v_p(d!)))`. -/
 theorem HasCoeffNormProductGE.rpow_of_rate [NormOneClass K] [NormedAlgebra ℚ_[p] K]
-    [Fintype σ] {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
+    {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
     (h : Θ.HasCoeffNormProductGE T n d ((((p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖) ^ d.degree /
       ‖d.prod fun _ k ↦ (k ! : K)‖).toNNReal)) :
     Θ.HasCoeffNormProductGE T n d ((p : ℝ) ^
-      (-((1 / (p - 1) - ρ) * d.degree - ∑ x, (multiplicity p (d x)! : ℝ)))).toNNReal := by
+      (-((1 / (p - 1) - ρ) * d.degree - multiplicity p (d.prod fun _ k ↦ k !)))).toNNReal := by
   have hp0 : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   convert h using 2
   rw [hϖ, TauCeti.norm_prod_factorial_eq_rpow p d, ← Real.rpow_sub hp0,
@@ -136,13 +136,12 @@ theorem HasCoeffNormProductGE.rpow_of_rate [NormOneClass K] [NormedAlgebra ℚ_[
 norm at least one in degree `0`, then for every `R ≥ γ |L|` the `n + m` copies have witnesses at
 `L` of product at least `p ^ (-(R - v_p(L!)))`. With `γ = 0` (the rate with `ρ = 1 / (p - 1)`,
 as at a split prime) this holds for every `R ≥ 0`. -/
-theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le [Fintype σ] {m : ℕ} {L : σ →₀ ℕ}
-    {γ R : ℝ}
+theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le {m : ℕ} {L : σ →₀ ℕ} {γ R : ℝ}
     (h : Θ.HasCoeffNormProductGE T n L
-      ((p : ℝ) ^ (-(γ * L.degree - ∑ x, (multiplicity p (L x)! : ℝ)))).toNNReal)
+      ((p : ℝ) ^ (-(γ * L.degree - multiplicity p (L.prod fun _ k ↦ k !)))).toNNReal)
     (h0 : Θ.HasCoeffNormProductGE T m 0 1) (hR : γ * L.degree ≤ R) :
     Θ.HasCoeffNormProductGE T (n + m) L
-      ((p : ℝ) ^ (-(R - ∑ x, (multiplicity p (L x)! : ℝ)))).toNNReal := by
+      ((p : ℝ) ^ (-(R - multiplicity p (L.prod fun _ k ↦ k !)))).toNNReal := by
   have h' := h.add h0
   rw [add_zero, mul_one] at h'
   refine h'.mono (Real.toNNReal_le_toNNReal ?_)

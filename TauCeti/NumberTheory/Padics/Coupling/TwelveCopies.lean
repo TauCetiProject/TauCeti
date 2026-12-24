@@ -15,8 +15,10 @@ Let `Θ` be a power series over a normed `ℚ_p`-algebra whose rescaling has the
 form `Θ(ϖ z) = W exp(ϖ ^ (p + 1) / p Ξ)` with `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)`. The
 coupling witnesses of `TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`
 on `n` copies of `Θ` combine with witnesses on `m` further copies into witnesses at a degree `L` on
-`n + m` copies of product at least `p ^ (-(R - v_p(L!)))`, that is `v_p(L!) + val_(n+m)(L) ≤ R`,
-whenever an arithmetic bound on `R` holds.
+`n + m` copies of product at least `p ^ (-(R - v_p(L!)))`, that is `v_p(L!) + val_(n+m)(L) ≤ R`
+in the least valuations `val_(n+m)` defined in the docstring of
+`TauCeti.NumberTheory.Padics.Coupling.Witness`, whenever an arithmetic bound on `R` holds. Here
+`v_p(L!)` is `multiplicity p (L.prod fun _ k ↦ k !)`.
 * `TauCeti.hasCoeffNormProductGE_add_of_bijective`: every place `τ` is coupled with exponent one
   to `pr 1 τ`, a bijection, and the further copies have witnesses of norm at least one in every
   degree. The arithmetic bound has the form of the output of
@@ -55,8 +57,9 @@ with `l 1 0` a unit, `‖ϖ‖ = p ^ (-ρ)` and `ρ (p + 1) = 1 / (p - 1)`. Let 
 rescalings `Θ(δ_c ϖ z)`, with `‖δ c‖ ≤ 1` and `‖δ c₀‖ = 1`, be integral, and let `m` copies of `Θ`
 have witnesses of norm at least one in every degree. Couple every place `τ` with `pr 1 τ`, a
 bijection, `j τ` times. If the couplings fit in the degree `L` at the slice `b` and
-`∑_x v_p(L x !) - ∑_τ j τ ≤ R`, then `n + m` copies of `Θ` have witnesses at `L` of product at
-least `p ^ (-(R - ∑_x v_p(L x !)))`: in valuations, `v_p(L!) + val_(n+m)(L) ≤ R`. -/
+`v_p(L!) - ∑_τ j τ ≤ R`, then `n + m` copies of `Θ` have witnesses at `L` of product at least
+`p ^ (-(R - v_p(L!)))`: in the least valuations of the module docstring,
+`v_p(L!) + val_(n+m)(L) ≤ R`. -/
 theorem hasCoeffNormProductGE_add_of_bijective (hp2 : p ≠ 2) {S : Set ℕ} (h1 : 1 ∈ S)
     (hS : 0 ∉ S) {pr : ℕ → Φ → Φ} (hbij : Bijective (pr 1))
     {l : ℕ → ℕ → Subring.unitClosedBall K} (hl : IsUnit (l 1 0))
@@ -72,9 +75,9 @@ theorem hasCoeffNormProductGE_add_of_bijective (hp2 : p ≠ 2) {S : Set ℕ} (h1
     (T : Set (MvPowerSeries (Φ × B) K)) (hT : 1 ∈ T)
     (h0 : ∀ η, Θ.HasCoeffNormProductGE T m η 1) (b : B) (j : Φ → ℕ) (L : Φ × B →₀ ℕ)
     (hfit : ∀ τ, p * j τ + j ((Equiv.ofBijective _ hbij).symm τ) ≤ L (τ, b)) {R : ℝ}
-    (hbudget : ∑ x, (multiplicity p (L x).factorial : ℝ) - ∑ τ, (j τ : ℝ) ≤ R) :
+    (hbudget : multiplicity p (L.prod fun _ k ↦ k.factorial) - ∑ τ, (j τ : ℝ) ≤ R) :
     Θ.HasCoeffNormProductGE T (n + m) L
-      ((p : ℝ) ^ (-(R - ∑ x, (multiplicity p (L x).factorial : ℝ)))).toNNReal := by
+      ((p : ℝ) ^ (-(R - multiplicity p (L.prod fun _ k ↦ k.factorial)))).toNNReal := by
   classical
   have hn := (IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq hp2 hS univ
     (IsCouplingFamily.of_injective h1 hS (hbij.injective.comp Subtype.val_injective)) b
@@ -135,22 +138,22 @@ theorem IsCouplingFamily.hasCoeffNormProductGE_add_of_rate (hp2 : p ≠ 2) {S : 
       U.map (Subring.unitClosedBall K).subtype)
     (T : Set (MvPowerSeries (Φ × B) K)) (hT : 1 ∈ T)
     (hrate : ∀ η : Φ × B →₀ ℕ, Θ.HasCoeffNormProductGE T m η ((p : ℝ) ^
-      (-((1 / (p - 1) - ρ) * η.degree - ∑ x, (multiplicity p (η x).factorial : ℝ)))).toNNReal)
+      (-((1 / (p - 1) - ρ) * η.degree - multiplicity p (η.prod fun _ k ↦ k.factorial)))).toNNReal)
     (L : Φ × B →₀ ℕ)
     (hfit : couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j +
       couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j ≤ L) {R : ℝ}
     (hbudget : ∀ η : Φ × B →₀ ℕ,
       couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j +
         couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j + η = L →
-      ∑ x, (multiplicity p (L x).factorial : ℝ) + (1 / (p - 1) - ρ) * L.degree -
+      (multiplicity p (L.prod fun _ k ↦ k.factorial) : ℝ) + (1 / (p - 1) - ρ) * L.degree -
         ((∑ i : s, j i : ℕ) : ℝ) -
-        ∑ x, (multiplicity p
-          (couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j x).factorial : ℝ) -
-        ∑ x, (multiplicity p
-          (couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j x).factorial : ℝ) -
-        ∑ x, (multiplicity p (η x).factorial : ℝ) ≤ R) :
+        multiplicity p ((couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j).prod
+          fun _ k ↦ k.factorial) -
+        multiplicity p ((couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j).prod
+          fun _ k ↦ k.factorial) -
+        multiplicity p (η.prod fun _ k ↦ k.factorial) ≤ R) :
     Θ.HasCoeffNormProductGE T (n + m) L
-      ((p : ℝ) ^ (-(R - ∑ x, (multiplicity p (L x).factorial : ℝ)))).toNNReal := by
+      ((p : ℝ) ^ (-(R - multiplicity p (L.prod fun _ k ↦ k.factorial)))).toNNReal := by
   have hn := (hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq hp2 hS s he b j hl W U hW Θ ϖ ρ
     hϖ hρ hΘ δ c₀ hδ₀ hδ hU T hT).2
   obtain ⟨η, hη⟩ := exists_add_of_le hfit

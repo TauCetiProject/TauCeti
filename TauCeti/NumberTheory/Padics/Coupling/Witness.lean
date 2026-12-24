@@ -28,6 +28,11 @@ Inside a normed `ℚ_p`-algebra, with `κ = ϖ ^ (p + 1) / p`, `‖ϖ‖ = p ^ (
 `val_n(ν) ≤ -|j|` and `v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|` with `γ = 1 / (p - 1) - ρ`
 (`TauCeti.IsCouplingFamily.hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq`).
 
+Here `v_p(ν!)` is `multiplicity p (ν.prod fun _ k ↦ k !)`, and `val_n(ν)` is the least valuation
+of `n` copies at `ν`: the infimum of the `c` such that `n` copies have a coefficient witness at
+`ν` (`MvPowerSeries.HasCoeffNormProductGE T n ν`) of product at least `p ^ (-c)`. So a witness of
+product at least `p ^ (-c)` says exactly `val_n(ν) ≤ c`, and the theorems state these witnesses.
+
 Adapted from `New.CMLattice.leastValLE_partnerDegree_of_isCouplingFamily`,
 `New.CMLattice.leastValLE_six_of_isCouplingFamily` and the private
 `leastValLE_of_norm_coeff_pairExponent_rescale` in `src/New/Derivatives/Sharpness/Couplings.lean`
@@ -111,8 +116,9 @@ variable [Fact p.Prime] [NormedAlgebra ℚ_[p] K]
 inert prime). Write `ν'`, `ν''` for
 the source and partner degrees, `ν = ν' + ν''` and `|j| = ∑ j i`. Then `n` copies of `Θ` have
 coefficients at exponents adding up to `ν` whose norms have product at least `p ^ |j|`, and also
-at least `p ^ (-(γ |ν| - |j| - v_p(ν'!) - v_p(ν''!)))` with `γ = 1 / (p - 1) - ρ`: in valuations,
-`val_n(ν) ≤ -|j|` and `v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|`. -/
+at least `p ^ (-(γ |ν| - |j| - v_p(ν'!) - v_p(ν''!)))` with `γ = 1 / (p - 1) - ρ`: in the
+valuations `val_n` of the module docstring, `val_n(ν) ≤ -|j|` and
+`v_p(ν'! ν''!) + val_n(ν) ≤ γ |ν| - |j|`. -/
 theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS : 0 ∉ S)
     (s : Finset Φ) {e : s → ℕ} (he : IsCouplingFamily S (fun k (i : s) ↦ pr k i) e) (b : B)
     (j : s → ℕ) (hl : ∀ i : s, j i ≠ 0 → IsUnit (l (e i) 0))
@@ -137,11 +143,10 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
             ((couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j +
               couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j).degree : ℝ) -
           ((∑ i : s, j i : ℕ) : ℝ) -
-          ∑ x, (multiplicity p
-            (couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j x).factorial : ℝ) -
-          ∑ x, (multiplicity p
-            (couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j x).factorial :
-              ℝ)))).toNNReal := by
+          multiplicity p ((couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j).prod
+            fun _ k ↦ k.factorial) -
+          multiplicity p ((couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j).prod
+            fun _ k ↦ k.factorial)))).toNNReal := by
   set ν' := couplingSourceDegree (fun i : s ↦ (i.val, b)) (fun i ↦ p ^ e i) j with hν'
   set ν'' := couplingPartnerDegree (fun i : s ↦ (pr (e i) i, b)) j with hν''
   set J : ℕ := ∑ i : s, j i with hJ
@@ -161,8 +166,8 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
     (by rw [TauCeti.norm_natCast_p (p := p)]; exact inv_lt_one_of_one_lt₀ hp1) hS s he b j hl _
     hκ1 W U hW Θ ϖ hΘ δ c₀ hδ₀ hδ hU T hT
   rw [← hν', ← hν'', ← hJ] at h
-  set v' : ℝ := ∑ x, (multiplicity p (ν' x).factorial : ℝ)
-  set v'' : ℝ := ∑ x, (multiplicity p (ν'' x).factorial : ℝ)
+  set v' : ℝ := (multiplicity p (ν'.prod fun _ k ↦ k.factorial) : ℝ)
+  set v'' : ℝ := (multiplicity p (ν''.prod fun _ k ↦ k.factorial) : ℝ)
   set N : ℕ := (ν' + ν'').degree with hNdef
   have hN : (N : ℝ) = ν'.degree + J := by
     rw [hNdef, map_add, hν'', degree_couplingPartnerDegree, Nat.cast_add]
@@ -179,7 +184,7 @@ theorem hasCoeffNormProductGE_couplingDegree_of_mul_succ_eq (hp2 : p ≠ 2) (hS 
     congr 1
     ring
   have hv'' : 0 ≤ v'' := by positivity
-  have hleg : v' ≤ (ν'.degree : ℝ) / (p - 1) := sum_multiplicity_factorial_le_degree_div p ν'
+  have hleg : v' ≤ (ν'.degree : ℝ) / (p - 1) := multiplicity_prod_factorial_le_degree_div p ν'
   rw [div_eq_mul_one_div, mul_comm] at hleg
   refine ⟨h.mono (Real.toNNReal_le_toNNReal ?_), h.mono (Real.toNNReal_le_toNNReal ?_)⟩
   · rw [hR]
