@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.ElectricalNetwork.SpanningTree
 public import TauCeti.Combinatorics.ElectricalNetwork.TransferCurrent
 public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
-import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -31,8 +30,8 @@ by `A`:
 The last fact rests on a bilinear form of the grounded Green function: for all vertices
 `z, x, y, a, b`, with `b_{xy}` the vector `δ_x - δ_y` with the coordinate `z` deleted,
 `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)`, the voltage drop from `x` to `y` of the unit
-current from `a` to `b`. For `x = a`, `y = b` this is the effective resistance `R(a ↔ b)`
-(`TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`).
+current from `a` to `b`
+(`TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub`).
 
 No connectivity is assumed anywhere: on a disconnected network `L_z` is singular, its inverse is
 Mathlib's junk value `0`, and every voltage and transfer current is `0`.
@@ -43,8 +42,6 @@ Mathlib's junk value `0`, and every voltage and transfer current is `0`.
 
 ## Main statements
 
-* `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub`: the bilinear
-  form of the grounded Green function is the voltage drop.
 * `TauCeti.ElectricalNetwork.groundedIncMatrix_mul_transpose`: `A Aᵀ = L_z`.
 * `TauCeti.ElectricalNetwork.plucker_groundedIncMatrix_sq`: the squared Plücker coordinates of `A`
   are the weights of the spanning trees, and `0` on the other sets of darts.
@@ -110,53 +107,6 @@ private theorem diagonal_sqrt_mul_transpose [Fintype O.carrier] :
 
 variable [Fintype V]
 
-/-! ### The bilinear form of the grounded Green function -/
-
-/-- The indicator of a vertex `x`, with the coordinate `z` deleted, paired through the inverse of
-the grounded Laplacian with the indicator of `a`, is the voltage at `x` of the unit current from
-`a` to `z`. -/
-private theorem single_dotProduct_inv_groundedLaplacian_mulVec_single (z x a : V) :
-    (Pi.single x 1 ∘ (Subtype.val : {t // t ≠ z} → V) : {t // t ≠ z} → ℝ) ⬝ᵥ
-        (N.groundedLaplacian z)⁻¹ *ᵥ (Pi.single a 1 ∘ Subtype.val) =
-      N.voltage a z x := by
-  -- Away from `z`, the indicator of a vertex `u ≠ z` is the indicator of `⟨u, _⟩`.
-  have hsingle (u : V) (hu : u ≠ z) :
-      (Pi.single u 1 ∘ (Subtype.val : {t // t ≠ z} → V) : {t // t ≠ z} → ℝ) =
-        Pi.single ⟨u, hu⟩ 1 := by
-    funext t
-    simp [Pi.single_apply, Subtype.ext_iff]
-  -- The indicator of `z` itself vanishes.
-  have hz : (Pi.single z 1 ∘ (Subtype.val : {t // t ≠ z} → V) : {t // t ≠ z} → ℝ) = 0 := by
-    funext t
-    simp [t.property]
-  rcases eq_or_ne a z with rfl | ha
-  · simp [hz]
-  rcases eq_or_ne x z with rfl | hx
-  · simp [hz]
-  rw [hsingle a ha, hsingle x hx, single_one_dotProduct, mulVec_single_one,
-    N.voltage_apply_of_ne ha hx, col_apply]
-
-/-- **Voltage drops through the grounded Green function.** For all vertices `z`, `x`, `y`, `a`,
-`b`, let `b_{xy}` be `δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded
-Laplacian at `z`. Then `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)`, the voltage drop from `x`
-to `y` of the unit current from `a` to `b`. The grounded vertex `z` is arbitrary. No connectivity
-is assumed: on a disconnected network both sides are `0`. -/
-theorem dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub (z x y a b : V) :
-    ((Pi.single x 1 - Pi.single y 1 : V → ℝ) ∘ (Subtype.val : {t // t ≠ z} → V)) ⬝ᵥ
-        (N.groundedLaplacian z)⁻¹ *ᵥ ((Pi.single a 1 - Pi.single b 1 : V → ℝ) ∘ Subtype.val) =
-      N.voltage a b x - N.voltage a b y := by
-  have hcomp (f g : V → ℝ) :
-      ((f - g) ∘ (Subtype.val : {t // t ≠ z} → V)) = f ∘ Subtype.val - g ∘ Subtype.val := rfl
-  rw [hcomp, hcomp, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub,
-    single_dotProduct_inv_groundedLaplacian_mulVec_single,
-    single_dotProduct_inv_groundedLaplacian_mulVec_single,
-    single_dotProduct_inv_groundedLaplacian_mulVec_single,
-    single_dotProduct_inv_groundedLaplacian_mulVec_single]
-  -- Superposition: `v_{az} - v_{bz}` and `v_{ab}` differ by the constant `v_{ab}(z)`.
-  have hx := N.voltage_add_voltage a b z x
-  have hy := N.voltage_add_voltage a b z y
-  linarith
-
 /-- **The grounded Laplacian factors through the weighted grounded incidence matrix**:
 `A Aᵀ = L_z`, for every orientation and every grounded vertex. -/
 theorem groundedIncMatrix_mul_transpose [Fintype O.carrier] :
@@ -199,16 +149,8 @@ theorem plucker_groundedIncMatrix_sq [DecidableRel N.graph.Adj] [LinearOrder O.c
     simp [mul_diagonal]
   -- The darts `c j` enumerate `s`.
   have himage : (univ.image fun i => (c i).val.edge) = s.val.image fun d => d.val.edge := by
-    ext x
-    simp only [mem_image, mem_univ, true_and]
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨c i, Set.powersetCard.mem_coe_iff.2
-        ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s _).1 ⟨i, rfl⟩), rfl⟩
-    · rintro ⟨d, hd, rfl⟩
-      obtain ⟨i, rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s d).2
-        (Set.powersetCard.mem_coe_iff.1 hd)
-      exact ⟨i, rfl⟩
+    rw [← Set.powersetCard.image_ofFinEmbEquiv_symm_univ s, image_image]
+    rfl
   -- The squared minor of the oriented incidence matrix detects the forests rooted at `{z}`.
   have hsq : ((N.graph.orientedIncMatrix O ℝ).submatrix (fun i => (r i).val) c).det ^ 2 =
       if (univ.image fun i => (c i).val.edge) ∈ N.graph.rootedForests {z} then 1 else 0 :=
@@ -227,7 +169,7 @@ theorem plucker_groundedIncMatrix_sq [DecidableRel N.graph.Adj] [LinearOrder O.c
 /-- **The projection in voltages.** The entry of `Aᵀ (L_z)⁻¹ A` at chosen darts `d` and `d'` is
 `√(c(d) c(d')) (v_{d'}(d⁻) - v_{d'}(d⁺))`, where `v_{d'}` is the voltage of the unit current along
 `d'`. -/
-theorem transpose_groundedIncMatrix_mul_inv_mul_apply (d d' : O.carrier) :
+theorem transpose_groundedIncMatrix_mul_inv_groundedLaplacian_mul_apply (d d' : O.carrier) :
     ((N.groundedIncMatrix O z)ᵀ * (N.groundedLaplacian z)⁻¹ * N.groundedIncMatrix O z) d d' =
       √(N.edgeCond d.val.edge) * √(N.edgeCond d'.val.edge) *
         (N.voltage d'.val.fst d'.val.snd d.val.fst -
@@ -254,8 +196,9 @@ theorem transpose_groundedIncMatrix_mul_inv_mul_eq [Fintype O.carrier] :
     Real.sqrt_pos.2 (N.edgeCond_pos_of_mem_edgeSet d'.val.edge_mem)
   have hc : N.edgeCond s(d'.val.fst, d'.val.snd) = √(N.edgeCond d'.val.edge) ^ 2 :=
     (Real.sq_sqrt (N.edgeCond_nonneg _)).symm
-  rw [groundedIncMatrix_mul_transpose, transpose_groundedIncMatrix_mul_inv_mul_apply, mul_diagonal,
-    diagonal_mul, of_apply, transferCurrent_eq_cond_mul_voltage_sub, ← N.edgeCond_mk, hc]
+  rw [groundedIncMatrix_mul_transpose,
+    transpose_groundedIncMatrix_mul_inv_groundedLaplacian_mul_apply, mul_diagonal, diagonal_mul,
+    of_apply, transferCurrent_eq_cond_mul_voltage_sub, ← N.edgeCond_mk, hc]
   field_simp
 
 /-- **Principal minors of the projection.** For every family `f` of chosen darts and every
@@ -285,8 +228,8 @@ theorem det_submatrix_transpose_groundedIncMatrix_mul_inv_mul_add_diagonal [Fint
       simp [g, mul_diagonal, diagonal_mul, hij]
       field_simp
     · simp [g, mul_diagonal, diagonal_mul, hij]
-  rw [hconj, det_mul, det_mul, det_diagonal, det_diagonal, mul_comm, ← mul_assoc,
-    ← prod_mul_distrib]
-  simp [hg]
+  rw [hconj]
+  exact det_conj_of_mul_eq_one (by simp [diagonal_mul_diagonal, hg])
+    (by simp [diagonal_mul_diagonal, hg])
 
 end TauCeti.ElectricalNetwork
