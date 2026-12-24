@@ -25,7 +25,8 @@ the subgroup is Mathlib's `Subgroup.square G`, by `TauCeti.square_eq_range_powMo
   `Gⁿ` (`TauCeti.ker_powerClassHom`), so it presents `G ⧸ Gⁿ` as the quotient of `G` by the `n`th
   powers. For `n = 1` the quotient is trivial.
 * `Units.powerClassHom_eq_one_iff_exists_pow` tests triviality of a unit's power class by taking
-  roots in the underlying monoid.
+  roots in the underlying monoid, and `Units.powerClassHom_eq_of_mul_pow_eq` compares the power
+  classes of two units of a commutative group with zero that agree up to `k`th powers.
 * `Subgroup.powerSubgroup_index_le`: a subgroup of index `m` contains `Gᵐ`.
 * `TauCeti.powerClassMap`: the map `G ⧸ Gⁿ → H ⧸ Hⁿ` induced by a homomorphism `G →* H`, which
   carries `n`th powers to `n`th powers. It is functorial (`TauCeti.powerClassMap_id`,
@@ -85,6 +86,23 @@ theorem _root_.Units.powerClassHom_eq_one_iff_exists_pow {M : Type*} [CommMonoid
     powerClassHom Mˣ k u = 1 ↔ ∃ z : M, z ^ k = u := by
   rw [← MonoidHom.mem_ker, ker_powerClassHom, powerSubgroup_eq_range_powMonoidHom,
     ← QuotientGroup.eq_one_iff, powMonoidHom_range_mk_eq_one_iff_exists_pow]
+
+/-- In a commutative group with zero, two units `u` and `v` with `u * c ^ k = v * d ^ k` for some
+`d ≠ 0` have the same `k`th power class. -/
+theorem _root_.Units.powerClassHom_eq_of_mul_pow_eq {M : Type*} [CommGroupWithZero M] {k : ℕ}
+    {u v : Mˣ} {c d : M} (hd : d ≠ 0) (h : u * c ^ k = v * d ^ k) :
+    powerClassHom Mˣ k u = powerClassHom Mˣ k v := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [pow_zero, pow_zero, mul_one, mul_one] at h
+    rw [Units.ext h]
+  have hc : c ≠ 0 := by
+    rintro rfl
+    rw [zero_pow hk, mul_zero, eq_comm] at h
+    exact mul_ne_zero v.ne_zero (pow_ne_zero k hd) h
+  rw [← div_eq_one, ← map_div, Units.powerClassHom_eq_one_iff_exists_pow]
+  refine ⟨d / c, ?_⟩
+  rw [Units.val_div_eq_div_val, div_pow, div_eq_div_iff (pow_ne_zero k hc) v.ne_zero, mul_comm, h,
+    mul_comm]
 
 /-- **`n` kills the power classes**: every element of `G ⧸ Gⁿ` has `n`th power `1`. -/
 @[simp]
