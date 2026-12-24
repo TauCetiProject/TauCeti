@@ -21,9 +21,10 @@ inside the component, either unmatched or paired with a vertex of `A`.
 
 Call these vertices of `D` the exceptions. Every component of `G[D]` is odd, so it needs an
 exception. The number of such components is the number of odd components of `G − A`
-(`SimpleGraph.numOddComponents_gallaiEdmondsA`). By Tutte–Berge equality at `A`,
-this lower bound already accounts for all unmatched vertices and all partners of vertices of
-`A`. Thus each component has just one exception and every partner of a vertex of `A` lies in `D`.
+(`SimpleGraph.numOddComponents_gallaiEdmondsA`), so there are at least `o(G − A)` exceptions.
+By Tutte–Berge equality at `A`, this number already accounts for all unmatched vertices and all
+partners of vertices of `A`. Thus each component has just one exception and every partner of a
+vertex of `A` lies in `D`.
 
 ## References
 
@@ -138,8 +139,7 @@ theorem IsMaximumMatching.gallaiEdmonds (hM : M.IsMaximumMatching) :
   · intro x hx
     have hxD := (mem_gallaiEdmondsC_iff.mp hx).1
     obtain ⟨y, hxy, -⟩ := hM.isMatching (hM.mem_verts_of_notMem_gallaiEdmondsD hxD)
-    refine ⟨y, mem_gallaiEdmondsC_iff.mpr ⟨fun hy ↦
-      not_adj_of_mem_gallaiEdmondsC_of_mem_gallaiEdmondsD hx hy hxy.adj_sub, fun hy ↦ ?_⟩, hxy⟩
+    refine ⟨y, mem_gallaiEdmondsC_of_adj hx hxy.adj_sub fun hy ↦ ?_, hxy⟩
     obtain ⟨d, hd, hyd⟩ := hA y hy
     exact hxD (hM.isMatching.eq_of_adj_left hyd hxy.symm ▸ hd)
   · intro c
