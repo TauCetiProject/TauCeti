@@ -29,8 +29,9 @@ Worked values for the first-passage word `TauCeti.firstPassageWord` and for the 
   this tree has two leaves and probability `⅛`.
 * Kemperman's formula for functions of the word needs their invariance under rotations: it fails for
   the function that tests whether the first letter is `0`.
-* Kemperman's formula needs `r ≤ n`: for `r = 1` and `n = 0` the truncated difference `0 - 1 = 0`
-  makes the right side `1`, while the left side is `0`.
+* Kemperman's formula with the truncated difference `n - r` needs `r ≤ n`: for `r = 1` and `n = 0`
+  the difference `0 - 1 = 0` makes the right side `1`, while the left side is `0`. The form with the
+  event `ξ_1 + ⋯ + ξ_n + r = n` holds for all `r` and `n`.
 
 ## References
 
@@ -163,8 +164,10 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] {r n : ℕ} (hn : n < r) :
   have := (firstPassageWord_eq_some_iff.1 hw).1.sum_add_eq_length
   omega
 
-/-- Kemperman's formula fails for `r = 1` and `n = 0`, where `n - r` is truncated to `0`: the left
-side is `0` and the right side is `1`. -/
+/-- The form of Kemperman's formula with the truncated difference `n - r` fails for `r = 1` and
+`n = 0`, where `n - r = 0`: the left side is `0` and the right side is `1`. The form
+`natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi`, with the event that the sum plus `r` is `n`, holds
+there: both sides are `0`. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     ((0 : ℕ) : ℝ≥0∞) * bgwForestLaw ν 1 {F | ∑ i, (F i).vertexCount = (0 : ℕ)} = 0 ∧
       ((1 : ℕ) : ℝ≥0∞) * ν.convolutionPower 0 {0 - 1} = 1 := by

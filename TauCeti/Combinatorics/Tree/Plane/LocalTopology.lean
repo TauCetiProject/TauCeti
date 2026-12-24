@@ -37,8 +37,6 @@ on finite plane trees.
   locally constant, hence measurable (`TauCeti.LocallyFiniteTree.measurable_generationSize`), and
   the finite trees form a measurable set
   (`TauCeti.LocallyFiniteTree.measurableSet_setOf_isFinite`).
-* `TauCeti.LocallyFiniteTree.measurable_vertexCount`: the number of vertices, possibly infinite, is
-  measurable.
 * `TauCeti.LocallyFiniteTree.isPiSystem_range_setOf_truncate_eq`: the full range of the
   truncation cylinders forms a π-system.
 * `TauCeti.LocallyFiniteTree.hasBasis_nhds_truncate`: the cylinders of trees whose truncations at
@@ -133,16 +131,6 @@ theorem measurable_generationSize (n : ℕ) :
 theorem measurableSet_setOf_isFinite : MeasurableSet {T : LocallyFiniteTree | T.IsFinite} := by
   simp only [isFinite_iff_exists_generationSize_eq_zero, Set.ofPred_exists]
   exact .iUnion fun n ↦ measurable_generationSize n (measurableSet_singleton 0)
-
-/-- The number of vertices, with value `⊤` at the infinite trees, is a measurable function of the
-tree. -/
-@[fun_prop]
-theorem measurable_vertexCount : Measurable vertexCount := by
-  -- The value is `⊤` except at the finite trees, and there are countably many of them.
-  refine measurable_const.measurable_of_countable_ne (f := fun _ ↦ ⊤) ?_
-  simp only [ne_comm (a := (⊤ : ℕ∞)), vertexCount_ne_top_iff]
-  rw [← PlaneTree.range_toLocallyFinite]
-  exact Set.countable_range _
 
 /-- Nonempty intersections of truncation cylinders are truncation cylinders at the larger cutoff.
 A tree in the intersection supplies the label at that cutoff. -/

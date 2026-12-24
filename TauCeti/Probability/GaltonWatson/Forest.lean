@@ -25,10 +25,10 @@ The same holds for `r` independent BGW trees and the first passage at `-r`.
 This turns statements on the sizes of BGW trees and forests into statements on the first passage of
 a random walk. The word of a forest of `r` trees with `n` vertices is distributed as `n` independent
 offspring numbers `ξ_1, …, ξ_n` on the event that they code such a forest. By the cycle lemma, `r`
-of the `n` rotations of `ξ_1, …, ξ_n` do so when these numbers add up to `n - r`, and none does
-otherwise. So expectations of a function `G` of the word that is invariant under rotations reduce to
+of the `n` rotations of `ξ_1, …, ξ_n` do so when `ξ_1 + ⋯ + ξ_n + r = n`, and none does otherwise.
+So expectations of a function `G` of the word that is invariant under rotations reduce to
 independent numbers with a prescribed sum:
-`n E[G(word of F_r); |F_r| = n] = r E[G(ξ_1, …, ξ_n); ξ_1 + ⋯ + ξ_n = n - r]`.
+`n E[G(word of F_r); |F_r| = n] = r E[G(ξ_1, …, ξ_n); ξ_1 + ⋯ + ξ_n + r = n]`.
 The function `G = 1` gives the law of the number of vertices, and the number of letters equal to `k`
 gives the mean number of vertices with `k` children.
 
@@ -67,7 +67,7 @@ A function `G` of the word of a forest is integrated in the form
 * `MeasureTheory.Measure.natCast_mul_bgwForestLaw_sum_vertexCount`: **Kemperman's formula**
   `n P(|F_r| = n) = r P(ξ_1 + ⋯ + ξ_n = n - r)` for a forest `F_r` of `r ≤ n` BGW trees.
   `MeasureTheory.Measure.natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi` is the form with the joint
-  law of `ξ_1, …, ξ_n`, for all `r` and `n`.
+  law of `ξ_1, …, ξ_n` and the event `ξ_1 + ⋯ + ξ_n + r = n`, for all `r` and `n`.
 * `MeasureTheory.Measure.setLIntegral_bgwForestLaw_count_degrees` and
   `MeasureTheory.Measure.setLIntegral_bgwLaw_count_degrees`: for `k + r ≤ n`, the mean number of
   vertices with `k` children in a forest of `r` BGW trees, on the event that it has `n` vertices, is
@@ -301,36 +301,36 @@ theorem setLIntegral_bgwForestLaw_degrees (r n : ℕ) (G : List ℕ → ℝ≥0�
         lintegral_indicator .of_discrete]
 
 /-- **Kemperman's formula for functions invariant under rotations.** Let `G` be a nonnegative
-function of words that is invariant under rotations of the words of length `n`. Then `n` times the
-integral of `G` at the depth-first word of `r` independent BGW trees, over the event that they have
-`n` vertices in total, is `r` times the integral of `G` at `n` independent offspring numbers, over
-the event that they add up to `n - r`. For `n = 0` both sides vanish, and for `n < r` neither event
-occurs. -/
+function of words that is invariant under rotations of the words of length `n` whose sum plus `r` is
+`n`. Then `n` times the integral of `G` at the depth-first word of `r` independent BGW trees, over
+the event that they have `n` vertices in total, is `r` times the integral of `G` at `n` independent
+offspring numbers, over the event that their sum plus `r` is `n`. For `n = 0` both sides vanish, and
+for `n < r` neither event occurs. -/
 theorem natCast_mul_setLIntegral_bgwForestLaw_degrees (r n : ℕ) {G : List ℕ → ℝ≥0∞}
-    (hG : ∀ w, w.length = n → ∀ i, G (w.rotate i) = G w) :
+    (hG : ∀ w, w.length = n → w.sum + r = n → ∀ i, G (w.rotate i) = G w) :
     (n : ℝ≥0∞) * ∫⁻ F in {F | ∑ i, (F i).vertexCount = n},
         (List.ofFn F).toPlaneForest?.elim 0 (fun f ↦ G f.degrees) ∂bgwForestLaw ν r =
       r * ∫⁻ x in {x : Fin n → ℕ | ∑ i, x i + r = n}, G (List.ofFn x) ∂Measure.pi fun _ ↦ ν := by
   rw [setLIntegral_bgwForestLaw_degrees, natCast_mul_setLIntegral_pi_isForestCode ν r n hG]
 
 /-- Kemperman's formula for a BGW tree and a nonnegative function `G` of words that is invariant
-under rotations of the words of length `n`: `n` times the integral of `G` at the depth-first word of
-the tree, over the event that it has `n` vertices, is the integral of `G` at `n` independent
-offspring numbers, over the event that they add up to `n - 1`. -/
+under rotations of the words of length `n` whose sum plus `1` is `n`: `n` times the integral of `G`
+at the depth-first word of the tree, over the event that it has `n` vertices, is the integral of `G`
+at `n` independent offspring numbers, over the event that their sum plus `1` is `n`. -/
 theorem natCast_mul_setLIntegral_bgwLaw_degrees (n : ℕ) {G : List ℕ → ℝ≥0∞}
-    (hG : ∀ w, w.length = n → ∀ i, G (w.rotate i) = G w) :
+    (hG : ∀ w, w.length = n → w.sum + 1 = n → ∀ i, G (w.rotate i) = G w) :
     (n : ℝ≥0∞) * ∫⁻ T in {T | T.vertexCount = n},
         T.toPlaneTree?.elim 0 (fun t ↦ G t.degrees) ∂bgwLaw ν =
       ∫⁻ x in {x : Fin n → ℕ | ∑ i, x i + 1 = n}, G (List.ofFn x) ∂Measure.pi fun _ ↦ ν := by
   rw [← setLIntegral_bgwForestLaw_one]
   simpa [Function.comp_def] using natCast_mul_setLIntegral_bgwForestLaw_degrees ν 1 n hG
 
-/-- Kemperman's formula for forests, with the event that `n` independent offspring numbers add up to
-`n - r` written under their joint law. It holds for all `r` and `n`. -/
+/-- Kemperman's formula for forests, with the event that the sum of `n` independent offspring
+numbers plus `r` is `n`, written under their joint law. It holds for all `r` and `n`. -/
 theorem natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi (r n : ℕ) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * Measure.pi (fun _ ↦ ν) {x : Fin n → ℕ | ∑ i, x i + r = n} := by
-  have h := natCast_mul_setLIntegral_bgwForestLaw_degrees ν r n (G := fun _ ↦ 1) fun _ _ _ ↦ rfl
+  have h := natCast_mul_setLIntegral_bgwForestLaw_degrees ν r n (G := fun _ ↦ 1) fun _ _ _ _ ↦ rfl
   rw [setLIntegral_one] at h
   rw [← h, ← setLIntegral_one]
   congr 1
@@ -344,21 +344,18 @@ numbers add up to `n - r`. -/
 theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * ν.convolutionPower n {n - r} := by
-  rw [natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi, ← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-    map_apply (by fun_prop) (measurableSet_singleton _)]
-  congr 2
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff]
-  omega
+  have h := pi_setOf_sum_mem (ι := Fin n) ν (measurableSet_singleton (n - r))
+  simp only [Set.mem_singleton_iff, eq_tsub_iff_add_eq_of_le hrn, Fintype.card_fin] at h
+  rw [natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi, h]
 
 /-- Let `r ≥ 1` and let `G` be a nonnegative function of words that is invariant under rotations of
-the words of length `n`. The integral of `G` at the depth-first word of `r` independent BGW trees
-conditioned to have `n` vertices in total is the integral of `G` at `n` independent offspring
-numbers conditioned on adding up to `n - r`. Both sides are `0` when the conditioning events have
-probability `0`. For `r = 0` and `n > 0` the left side is `0`, but the right side can be positive.
--/
+the words of length `n` whose sum plus `r` is `n`. The integral of `G` at the depth-first word of
+`r` independent BGW trees conditioned to have `n` vertices in total is the integral of `G` at `n`
+independent offspring numbers conditioned on the event that their sum plus `r` is `n`. Both sides
+are `0` when the conditioning events have probability `0`. For `r = 0` and `n > 0` the left side is
+`0`, but the right side can be positive. -/
 theorem lintegral_cond_bgwForestLaw_degrees {r : ℕ} (hr : r ≠ 0) (n : ℕ) {G : List ℕ → ℝ≥0∞}
-    (hG : ∀ w, w.length = n → ∀ i, G (w.rotate i) = G w) :
+    (hG : ∀ w, w.length = n → w.sum + r = n → ∀ i, G (w.rotate i) = G w) :
     ∫⁻ F, (List.ofFn F).toPlaneForest?.elim 0 (fun f ↦ G f.degrees)
         ∂(bgwForestLaw ν r)[|{F | ∑ i, (F i).vertexCount = n}] =
       ∫⁻ x, G (List.ofFn x) ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + r = n}] := by
@@ -376,11 +373,12 @@ theorem lintegral_cond_bgwForestLaw_degrees {r : ℕ} (hr : r ≠ 0) (n : ℕ) {
     ENNReal.mul_div_mul_left _ _ hr₀ (ENNReal.natCast_ne_top r)]
 
 /-- Let `G` be a nonnegative function of words that is invariant under rotations of the words of
-length `n`. The integral of `G` at the depth-first word of a BGW tree conditioned to have `n`
-vertices is the integral of `G` at `n` independent offspring numbers conditioned on adding up to `n
-- 1`. Both sides are `0` when the conditioning events have probability `0`. -/
+length `n` whose sum plus `1` is `n`. The integral of `G` at the depth-first word of a BGW tree
+conditioned to have `n` vertices is the integral of `G` at `n` independent offspring numbers
+conditioned on the event that their sum plus `1` is `n`. Both sides are `0` when the conditioning
+events have probability `0`. -/
 theorem lintegral_cond_bgwLaw_degrees (n : ℕ) {G : List ℕ → ℝ≥0∞}
-    (hG : ∀ w, w.length = n → ∀ i, G (w.rotate i) = G w) :
+    (hG : ∀ w, w.length = n → w.sum + 1 = n → ∀ i, G (w.rotate i) = G w) :
     ∫⁻ T, T.toPlaneTree?.elim 0 (fun t ↦ G t.degrees) ∂(bgwLaw ν)[|{T | T.vertexCount = n}] =
       ∫⁻ x, G (List.ofFn x) ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + 1 = n}] := by
   rw [← lintegral_cond_bgwForestLaw_degrees ν one_ne_zero n hG]
@@ -404,20 +402,20 @@ theorem setLIntegral_bgwForestLaw_count_degrees {r n k : ℕ} (h : k + r ≤ n) 
   -- Every offspring number is equal to `k` with the same probability on the event of the sum.
   have hset (i : Fin (n + 1)) : Measure.pi (fun _ : Fin (n + 1) ↦ ν)
       {x | x i = k ∧ ∑ j, x j + r = n + 1} = ν {k} * ν.convolutionPower n {n + 1 - r - k} := by
-    rw [← (hasLaw_sum_pi_convolutionPower ν n).map_eq,
-      map_apply (by fun_prop) (measurableSet_singleton _), ← prod_prod,
-      ← (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ν) i).measure_preimage_equiv]
-    congr 1
-    ext x
-    simp [Fin.sum_univ_succAbove x i, Fin.removeNth]
-    omega
+    have h' := pi_setOf_eq_and_sum_mem ν i k (measurableSet_singleton (n + 1 - r))
+    have hk : {s | k + s ∈ ({n + 1 - r} : Set ℕ)} = {n + 1 - r - k} := by
+      ext s
+      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+      omega
+    rw [hk, Fintype.card_fin, Nat.add_sub_cancel] at h'
+    simpa only [Set.mem_singleton_iff, eq_tsub_iff_add_eq_of_le (Nat.le_of_add_left_le h)] using h'
   have hcount (x : Fin (n + 1) → ℕ) : ((List.ofFn x).count k : ℝ≥0∞) =
       ∑ i, {x : Fin (n + 1) → ℕ | x i = k}.indicator 1 x := by
     rw [List.count_ofFn]
     simp [Set.indicator_apply]
   refine (ENNReal.mul_right_inj (a := ((n + 1 : ℕ) : ℝ≥0∞)) (by simp) (by simp)).1 ?_
   rw [natCast_mul_setLIntegral_bgwForestLaw_degrees ν r (n + 1) (G := fun w ↦ (w.count k : ℝ≥0∞))
-    fun w _ i ↦ by rw [(w.rotate_perm i).count_eq]]
+    fun w _ _ i ↦ by rw [(w.rotate_perm i).count_eq]]
   simp only [hcount]
   rw [lintegral_finsetSum _ fun _ _ ↦ .of_discrete]
   simp only [lintegral_indicator_one (.of_discrete : MeasurableSet _),
