@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.MeasureTheory.Measure.Interval
 public import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 
 /-!
 # Stieltjes measures, cumulative functions and measurable families
@@ -161,26 +162,10 @@ theorem continuous_setIntegral_Ioc {E : Type*} [NormedAddCommGroup E] [NormedSpa
 theorem measurable_restrict_measure_Ioc {f : Ω → StieltjesFunction R} {a b : R}
     (hf : ∀ t ∈ Icc a b, Measurable fun ω ↦ f ω t) :
     Measurable fun ω ↦ (f ω).measure.restrict (Ioc a b) := by
-  by_cases hab : a ≤ b
-  · let μ : Ω → Measure R := fun ω ↦ (f ω).measure.restrict (Ioc a b)
-    have : ∀ ω, IsFiniteMeasure (μ ω) := fun ω ↦ by
-      constructor
-      simp [μ, measure_Ioc]
-    refine Measurable.measure_of_isPiSystem
-      (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic R)) isPiSystem_Iic ?_ ?_
-    · rintro _ ⟨c, rfl⟩
-      simp only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic c),
-        Ioc_inter_Iic]
-      by_cases hac : a ≤ min b c
-      · simp only [measure_Ioc]
-        simpa only [Pi.sub_apply] using
-          ((hf _ ⟨hac, min_le_left _ _⟩).sub (hf a ⟨le_rfl, hab⟩)).ennreal_ofReal
-      · simp only [Ioc_eq_empty (not_lt.mpr (le_of_not_ge hac)), measure_empty]
-        exact measurable_const
-    · simpa only [μ, Measure.restrict_apply_univ, measure_Ioc, Pi.sub_apply] using
-        ((hf b ⟨hab, le_rfl⟩).sub (hf a ⟨le_rfl, hab⟩)).ennreal_ofReal
-  · simp only [Ioc_eq_empty (not_lt.mpr (le_of_not_ge hab)), Measure.restrict_empty]
-    exact measurable_const
+  simpa only [stieltjesMeasureOfMono_eq, toMeasure_eq_measure] using
+    TauCeti.measurable_restrict_stieltjesMeasureOfMono_Ioc (A := fun t ω ↦ f ω t)
+      (fun ω ↦ (f ω).mono)
+      (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.2 (f ω).right_continuous) hf
 
 /-- Measurable evaluations give a measurable family of locally finite Stieltjes measures.
 Unlike the probability-CDF criterion, this requires neither limits at infinity nor finite

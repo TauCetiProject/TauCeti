@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import TauCeti.MeasureTheory.Measure.Interval
 
@@ -45,6 +46,9 @@ not hold here, and the measure is described instead by its values on the interva
   `Ioi a` and of the whole index (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, and the behaviour under sums,
   positive multiples and constant shifts.
+* `TauCeti.measurable_restrict_stieltjesMeasureOfMono_Ioc`: for a family of monotone
+  right-continuous functions, the restriction to `(a, b]` of their Stieltjes measures is measurable
+  in the parameter if the evaluations at the points of `[a, b]` are.
 
 The name `StieltjesFunction.toMeasure` differs from Mathlib's `StieltjesFunction.measure`, which
 assumes `DenselyOrdered`, and the outer measure lemmas carry a prime where Mathlib's version of the
@@ -744,5 +748,27 @@ theorem stieltjesMeasureOfMono_sub_const (f : R → ℝ) (c : ℝ) :
   · rw [stieltjesMeasureOfMono_of_not hf, stieltjesMeasureOfMono_of_not]
     refine fun h ↦ hf ⟨fun a b hab ↦ by simpa using h.1 hab, ?_⟩
     simpa [Pi.add_def] using h.2.add (IsRightContinuous.const (c := c))
+
+/-- For a family `A` of monotone right-continuous functions, the restriction to `(a, b]` of their
+Stieltjes measures is a measurable family if the evaluations at the points of `[a, b]` are
+measurable. -/
+theorem measurable_restrict_stieltjesMeasureOfMono_Ioc [CompactIccSpace R] {Ω : Type*}
+    {mΩ : MeasurableSpace Ω} {A : R → Ω → ℝ} {a b : R} (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA : ∀ t ∈ Icc a b, Measurable (A t)) :
+    Measurable fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc a b) := by
+  have h_Ioc (c : R) (hc : c ≤ b) :
+      Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω) (Ioc a c) := by
+    rcases le_or_gt a c with hac | hca
+    · simp_rw [(hA_mono _).stieltjesMeasureOfMono_Ioc (hA_rc _)]
+      exact ((hA c ⟨hac, hc⟩).sub (hA a ⟨le_rfl, hac.trans hc⟩)).ennreal_ofReal
+    · simp [Ioc_eq_empty_of_le hca.le]
+  have (ω : Ω) : IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc a b)) :=
+    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+  refine Measurable.measure_of_isPiSystem
+    (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic R)) isPiSystem_Iic ?_ ?_
+  · rintro _ ⟨c, rfl⟩
+    simpa only [Measure.restrict_apply measurableSet_Iic, inter_comm (Iic c), Ioc_inter_Iic]
+      using h_Ioc _ (min_le_left b c)
+  · simpa only [Measure.restrict_apply_univ] using h_Ioc b le_rfl
 
 end TauCeti
