@@ -161,9 +161,8 @@ theorem integral_one_sub_exp_neg_mul_cos_mul_div (a b : ℝ) :
   have hconj : conj (expIntegralEin (a + b * I)) = expIntegralEin (a - b * I) := by
     rw [← expIntegralEin_conj, map_add, map_mul, Complex.conj_ofReal, Complex.conj_ofReal,
       Complex.conj_I, mul_neg, ← sub_eq_add_neg]
-  have hCin : ((cosIntegralCin b).re : ℂ) = cosIntegralCin b := by
-    rw [Complex.re_eq_add_conj, ← cosIntegralCin_conj, Complex.conj_ofReal]
-    ring
+  have hCin : ((cosIntegralCin b).re : ℂ) = cosIntegralCin b :=
+    Complex.ext (Complex.ofReal_re _) (by rw [Complex.ofReal_im, cosIntegralCin_ofReal_im])
   rw [← intervalIntegral.integral_ofReal, Complex.ofReal_sub, Complex.re_eq_add_conj, hconj, hCin,
     ← integral_one_sub_cexp_neg_mul_cos_mul_div]
   norm_cast

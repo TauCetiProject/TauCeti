@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Basic.Complex.Basic
 
@@ -120,9 +121,9 @@ theorem hasSum_sinhIntegral (z : ℂ) :
     HasSum (fun n : ℕ ↦ z ^ (2 * n + 1) / ((2 * n + 1) * (2 * n + 1)!)) (sinhIntegral z) := by
   rw [sinhIntegral_eq_neg_I_mul_sinIntegral]
   refine ((hasSum_sinIntegral (I * z)).mul_left (-I)).congr_fun fun n ↦ ?_
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   rw [mul_pow, pow_succ I, I_pow_two_mul]
-  linear_combination (((-1) ^ n) ^ 2 * I_sq - h1) * z ^ (2 * n + 1) / ((2 * n + 1) * (2 * n + 1)!)
+  linear_combination (((-1) ^ n) ^ 2 * I_sq - neg_one_pow_mul_neg_one_pow (α := ℂ) n) *
+    z ^ (2 * n + 1) / ((2 * n + 1) * (2 * n + 1)!)
 
 /-- The series `Chi(z) − (γ + ln z) = ∑_{n ≥ 1} z^{2n}/((2n) (2n)!)` for every `z`, written with
 `n = k + 1`; at `z = 0` both sides are `0`, as `Chi(0)` takes the junk value `γ`. -/
@@ -134,9 +135,9 @@ theorem hasSum_coshIntegral_sub_log (z : ℂ) :
   refine (hasSum_cosIntegralCin (I * z)).neg.congr_fun fun k ↦ ?_
   have hI : I ^ (2 * k + 2) = -(-1) ^ k := by
     rw [show 2 * k + 2 = 2 * (k + 1) by ring, I_pow_two_mul, pow_succ, mul_neg_one]
-  have h1 : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   rw [mul_pow, hI]
-  linear_combination -z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!) * h1
+  linear_combination
+    -z ^ (2 * k + 2) / ((2 * k + 2) * (2 * k + 2)!) * neg_one_pow_mul_neg_one_pow (α := ℂ) k
 
 /-- The series `Chi(z) = γ + ln z + ∑_{n ≥ 1} z^{2n}/((2n) (2n)!)` for every `z`, written with
 `n = k + 1`; at `z = 0` both sides take the junk value `γ`. -/
