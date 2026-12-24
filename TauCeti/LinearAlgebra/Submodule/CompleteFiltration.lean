@@ -303,8 +303,7 @@ filtration with `F 0 = ⊤`, then `1 + T` is invertible, its inverse being the c
 series `∑ₖ (-T)ᵏ` (`Module.End.ringInverse_one_add_apply_sub_sum_mem`). -/
 theorem isUnit_one_add : IsUnit (1 + T) := by
   have hneg (n : ℕ) : (F n).map (-T) ≤ F (n + 1) := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact (F (n + 1)).neg_mem (hT n ⟨_, hx, rfl⟩)
+    simpa only [Submodule.map_neg] using hT n
   simpa only [hF0, Submodule.top_coe, sub_neg_eq_add, Set.bijOn_univ, Module.End.isUnit_iff]
     using hF.bijOn_one_sub hneg
 

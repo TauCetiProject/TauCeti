@@ -11,8 +11,6 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.Matrix.Curry
 import TauCeti.LinearAlgebra.Monomial
 import TauCeti.Data.ZMod.IntCast
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
 import Mathlib.Tactic.Linarith
 
@@ -250,9 +248,7 @@ theorem bijOn_sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv (a b : ℤ)
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
   have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n z)
       (weightedLattice R (V := R) (cyclicWeight m n) z) :=
-    e.symm.toEquiv.bijOn fun X ↦ by
-      simp only [SetLike.mem_coe, LinearEquiv.coe_toEquiv, e, curryMatrixLinearEquiv_symm_apply,
-        mem_cyclicMatrixLattice_iff_uncurry]
+    e.symm.toEquiv.bijective.bijOn_preimage
   have ht := bijOn_one_sub_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
     (fun _ ↦ q) hne c
   rw [← transport_shift a b u v q]

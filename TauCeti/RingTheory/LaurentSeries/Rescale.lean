@@ -264,7 +264,7 @@ theorem zpowersRescaleAction_smul (q : Rˣ) (a : Multiplicative ℤ) (f : R⸨X�
 
 end TauCeti.LaurentSeries
 
-namespace TauCeti.LaurentSeries
+namespace Equiv.Perm
 
 open HahnSeries TauCeti TauCeti.LaurentSeries
 open scoped LaurentSeries
@@ -301,7 +301,6 @@ theorem monomialRescaleEquiv_apply (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : 
   obtain ⟨x, rfl⟩ := (monomialRescaleEquiv σ e a q).surjective y
   rw [LinearEquiv.symm_apply_apply, monomialRescaleEquiv_apply_apply, ← mul_assoc,
     single_mul_single, neg_add_cancel, Units.inv_mul, single_zero_one, one_mul,
-    ← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one]
-  rfl
+    map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
 
-end TauCeti.LaurentSeries
+end Equiv.Perm

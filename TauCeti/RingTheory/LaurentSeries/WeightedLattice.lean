@@ -8,8 +8,6 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import Mathlib.Data.Fintype.Order
 public import TauCeti.RingTheory.LaurentSeries.Rescale
-public import Mathlib.Algebra.Order.Floor.Ring
-public import TauCeti.Algebra.Order.Archimedean.Basic
 public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 
 /-!
@@ -35,7 +33,7 @@ open scoped LaurentSeries
 
 namespace TauCeti.LaurentSeries
 
-variable {Γ : Type*} [Ring Γ] [LinearOrder Γ] [IsStrictOrderedRing Γ] [FloorRing Γ]
+variable {Γ : Type*} [Ring Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ] [FloorRing Γ]
 variable (S : Type*) [Semiring S]
 variable {ι V : Type*} {d : Γ}
 
@@ -46,7 +44,7 @@ variable [AddCommMonoid V] [Module S V] (w : ι → Γ) (c : Γ)
 def weightedLattice : Submodule S (ι → HahnSeries ℤ V) :=
   Submodule.pi Set.univ (fun i ↦ lattice S V ⌈c - w i⌉)
 
-omit [IsStrictOrderedRing Γ] in
+omit [IsOrderedAddMonoid Γ] in
 /-- Each component belongs to the ordinary lattice at its shifted cutoff. -/
 theorem mem_weightedLattice_iff_forall_mem_lattice (x : ι → HahnSeries ℤ V) :
     x ∈ weightedLattice S w c ↔ ∀ i, x i ∈ lattice S V ⌈c - w i⌉ := by
@@ -135,23 +133,27 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
   intro i
   let L (k : ℤ) (n : ℕ) : Submodule A V := if (k : Γ) + w i < c + n * d then ⊥ else ⊤
   have hL (k : ℤ) : TauCeti.IsCompleteFiltration (L k) := by
-    obtain ⟨n, hn⟩ := TauCeti.exists_lt_add_natCast_mul hd c ((k : Γ) + w i)
+    obtain ⟨n, hn⟩ := exists_lt_nsmul hd ((k : Γ) + w i - c)
+    rw [nsmul_eq_mul, sub_lt_iff_lt_add'] at hn
     refine TauCeti.IsCompleteFiltration.of_eq_bot ?_ (N := n) (ite_eq_left hn)
     intro a b hab
     have h : c + a * d ≤ c + b * d :=
-      add_le_add_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hab) hd.le) _
+      by simpa only [nsmul_eq_mul] using add_le_add_right (nsmul_le_nsmul_left hd.le hab) c
     by_cases ha : (k : Γ) + w i < c + a * d
     · simp [L, ha, ha.trans_le h]
     · simp [L, ha]
   let f : HahnSeries ℤ V →ₗ[A] (ℤ → V) := LinearMap.pi fun k ↦ coeff.linearMap k
-  have hf : Function.Injective f := fun _ _ he ↦ HahnSeries.ext he
+  have hf_apply (x : HahnSeries ℤ V) : f x = x.coeff := by
+    funext k
+    simp [f]
+  have hf : Function.Injective f := fun _ _ he ↦ HahnSeries.ext (by simpa only [hf_apply] using he)
   have hr : Submodule.pi Set.univ (fun k ↦ L k 0) ≤ LinearMap.range f := by
     intro g hg
     have hb : BddBelow (Function.support g) := by
       refine ⟨⌈c - w i⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
       have hh := Submodule.mem_pi.mp hg k trivial
       simpa [L, lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)] using hh
-    exact ⟨HahnSeries.ofSuppBddBelow g hb, coeff_ofSuppBddBelow (hf := hb)⟩
+    exact ⟨HahnSeries.ofSuppBddBelow g hb, by rw [hf_apply, coeff_ofSuppBddBelow]⟩
   convert (TauCeti.IsCompleteFiltration.pi hL).comap f hf hr using 1
   funext n
   ext x
@@ -243,7 +245,7 @@ open Equiv.Perm
 
 omit [Archimedean Γ] in
 /-- Monomial rescaling and permutation shift the filtration by the common weight change. -/
-theorem bijOn_monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
+theorem _root_.Equiv.Perm.bijOn_monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
     (hw : ∀ i, (e i : Γ) + w (σ i) = w i + d) (c : Γ) :
     Set.BijOn (monomialRescaleEquiv σ e a q) (weightedLattice R (V := R) w c)
       (weightedLattice R (V := R) w (c + d)) := by
