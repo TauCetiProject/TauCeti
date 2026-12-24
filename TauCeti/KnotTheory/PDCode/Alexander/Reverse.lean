@@ -31,6 +31,13 @@ span by `σ` (`Submodule.minorsIdeal_span_range_ringEquiv`).
   under `LaurentPolynomial.invert`.
 * `TauCeti.OrientedPDCode.elementaryIdeal_reverse`: `E_k(D.reverse)` is the image of `E_k(D)`
   under `LaurentPolynomial.invert`.
+
+## References
+
+* G. de Rham, *Lectures on Introduction to Algebraic Topology*, notes by V. J. Lal, Tata Institute
+  of Fundamental Research Lectures on Mathematics 44 (1969), §7, p. 59: the elementary ideals of a
+  knot depend on the choice of a generator `x` of `G/G'`, and the other generator `x⁻¹` gives the
+  ideals transported by `x ↦ x⁻¹`.
 -/
 
 public section
