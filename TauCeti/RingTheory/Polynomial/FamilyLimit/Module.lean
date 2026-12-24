@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Pi.Telescope
+public import TauCeti.Order.Directed
 public import TauCeti.RingTheory.AdjoinRoot.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 -- Proof-only: summability in a complete nonarchimedean group.
@@ -42,6 +43,10 @@ identifies the limit ring with `lim_i N/(g i)N`, sending `a` to `a • of g N (e
 An `R[X]`-linear map `φ : N → N'` induces maps `N/(g i)N → N'/(g i)N'` that commute with the
 reductions, hence a map `lim_i N/(g i)N → lim_i N'/(g i)N'`. It is linear over the limit ring,
 sends identities to identities and composites to composites.
+
+A directed family and a family mutually cofinal with it for divisibility give isomorphic limits, by
+the topological isomorphism induced by the identity of `N`
+(`TauCeti.PolyFamilyLimitModule.cofinalEquiv`), as for the limits of rings.
 
 For an `R`-module `M`, Mathlib's polynomial module `M[q] = PolynomialModule R M` and the family of
 products of cyclotomic polynomials of orders in a set `S`, this is Habiro's completion `M[q]^S` of
@@ -77,6 +82,10 @@ divisibility, the kernels of the single projections already form such a basis, a
   over the projection `TauCeti.PolyFamilyLimit.proj i` of the limit ring.
 * `TauCeti.PolyFamilyLimitModule.map g φ`: the map of limits induced by an `R[X]`-linear map `φ`,
   linear over `TauCeti.PolyFamilyLimit g`.
+* `TauCeti.PolyFamilyLimitModule.reduce`: the map of limits induced by the identity of `N`, from a
+  directed family to a family that it dominates.
+* `TauCeti.PolyFamilyLimitModule.cofinalEquiv`: the topological isomorphism between the limits along
+  a directed family and a family mutually cofinal with it.
 
 ## Main results
 
@@ -131,6 +140,12 @@ divisibility, the kernels of the single projections already form such a basis, a
   `TauCeti.PolyFamilyLimitModule.map_sum`: the induced map is additive in the linear map.
 * `TauCeti.PolyFamilyLimitModule.map_surjective`: for a directed family with a countable cofinal
   subfamily, a surjective linear map induces a surjective map of limits.
+* `TauCeti.PolyFamilyLimitModule.proj_reduce`, `TauCeti.PolyFamilyLimitModule.reduce_of`,
+  `TauCeti.PolyFamilyLimitModule.reduce_smul`, `TauCeti.PolyFamilyLimitModule.reduce_map`: the
+  coordinates of the comparison map, its compatibility with `TauCeti.PolyFamilyLimitModule.of` and
+  with the actions of the limit rings, and its naturality in the module.
+* `TauCeti.PolyFamilyLimitModule.of_bijective_of_forall_smul_eq_zero`: for a directed family, a
+  module killed by a member of the family is its own limit.
 
 ## References
 
@@ -449,6 +464,149 @@ theorem denseRange_of (hg : Directed (· ∣ ·) g) : DenseRange (of g N) := by
   obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
   exact ⟨of g N n, ⟨n, rfl⟩, by rw [Set.mem_ofPred_eq, proj_of, hn]⟩
 
+/-! ### Comparison of cofinal families -/
+
+section Cofinal
+
+variable {κ l : Type*} {h : κ → R[X]} {k : l → R[X]}
+
+/-- For a directed family, the residue modulo `p` obtained by reducing the coordinate at an index
+`i` with `p ∣ g i` does not depend on `i`. -/
+theorem factor_proj_eq_factor_proj (hg : Directed (· ∣ ·) g) {p : R[X]} {i i' : ι}
+    (hi : p ∣ g i) (hi' : p ∣ g i') (x : PolyFamilyLimitModule g N) :
+    Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤) (proj i x) =
+      Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hi' ⊤) (proj i' x) := by
+  obtain ⟨j, hj, hj'⟩ := hg i i'
+  rw [← factor_proj hj x, ← factor_proj hj' x, Submodule.factor_comp_apply,
+    Submodule.factor_comp_apply]
+
+/-- For a directed family `g` dominating `h` (every `h j` divides some `g i`), the linear map
+`lim_i N/(g i)N → lim_j N/(h j)N` induced by the identity of `N`: its coordinate at `j` is the
+reduction of any coordinate `x i` with `h j ∣ g i`. It is the module version of
+`TauCeti.PolyFamilyLimit.reduce`. -/
+noncomputable def reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) :
+    PolyFamilyLimitModule g N →ₗ[R[X]] PolyFamilyLimitModule h N :=
+  liftCompatLinearMap
+    (fun j ↦ (Submodule.factor
+      (Submodule.ideal_span_singleton_smul_le_of_dvd (hhg j).choose_spec ⊤)).comp
+        (proj (hhg j).choose))
+    fun j j' hjj' ↦ LinearMap.ext fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+        Submodule.factor_comp_apply]
+      exact factor_proj_eq_factor_proj hg (hjj'.trans (hhg j').choose_spec) (hhg j).choose_spec x
+
+/-- The coordinate equation: the coordinate at `j` of the comparison map is the reduction of the
+coordinate at any `i` with `h j ∣ g i`. -/
+theorem proj_reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) {j : κ} {i : ι}
+    (hji : h j ∣ g i) (x : PolyFamilyLimitModule g N) :
+    proj j (reduce hg hhg x) =
+      Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hji ⊤) (proj i x) := by
+  rw [reduce, proj_liftCompatLinearMap, LinearMap.comp_apply]
+  exact factor_proj_eq_factor_proj hg (hhg j).choose_spec hji x
+
+/-- The comparison map extends the identity of `N`. -/
+@[simp]
+theorem reduce_of (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) (n : N) :
+    reduce hg hhg (of g N n) = of h N n :=
+  ext fun j ↦ by
+    obtain ⟨i, hi⟩ := hhg j
+    rw [proj_reduce hg hhg hi, proj_of, proj_of, ← Submodule.mkQ_apply, Submodule.factor_mk,
+      Submodule.mkQ_apply]
+
+/-- The comparison of a directed family with itself is the identity. -/
+@[simp]
+theorem reduce_eq_id (hg : Directed (· ∣ ·) g) :
+    reduce hg (fun i ↦ ⟨i, dvd_rfl⟩) = (LinearMap.id : PolyFamilyLimitModule g N →ₗ[R[X]] _) :=
+  LinearMap.ext fun x ↦ ext fun i ↦ by
+    rw [proj_reduce hg _ (dvd_refl (g i)), factor_proj (dvd_refl (g i)), LinearMap.id_apply]
+
+/-- Comparison maps compose. -/
+theorem reduce_reduce (hg : Directed (· ∣ ·) g) (hh : Directed (· ∣ ·) h)
+    (hhg : ∀ j, ∃ i, h j ∣ g i) (hkh : ∀ l, ∃ j, k l ∣ h j) (x : PolyFamilyLimitModule g N) :
+    reduce hh hkh (reduce hg hhg x) =
+      reduce hg (fun l ↦ (hkh l).elim fun j hlj ↦ (hhg j).imp fun _ ↦ hlj.trans) x :=
+  ext fun l ↦ by
+    obtain ⟨j, hlj⟩ := hkh l
+    obtain ⟨i, hji⟩ := hhg j
+    rw [proj_reduce hh hkh hlj, proj_reduce hg hhg hji, Submodule.factor_comp_apply,
+      proj_reduce hg _ (hlj.trans hji)]
+
+/-- The comparison map is continuous. -/
+@[fun_prop, continuity]
+theorem continuous_reduce (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) :
+    Continuous (reduce (N := N) hg hhg) :=
+  continuous_iff.2 fun j ↦ by
+    obtain ⟨i, hi⟩ := hhg j
+    simp only [Function.comp_def, proj_reduce hg hhg hi]
+    exact (isLocallyConstant_proj i).comp _
+
+/-- **Cofinal change of presentation.** A directed family of polynomials and a family mutually
+cofinal with it, which is then directed as well (`Directed.of_forall_exists`), give isomorphic
+limits of quotients of `N`, by the topological isomorphism induced by the identity of `N`. It is the
+module version of `TauCeti.PolyFamilyLimit.cofinalEquiv`. -/
+noncomputable def cofinalEquiv (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i)
+    (hgh : ∀ i, ∃ j, g i ∣ h j) :
+    PolyFamilyLimitModule g N ≃L[R[X]] PolyFamilyLimitModule h N where
+  toLinearEquiv := LinearEquiv.ofLinearMap (reduce hg hhg)
+    (reduce (hg.of_forall_exists hhg hgh) hgh)
+    (LinearMap.ext fun x ↦ by rw [LinearMap.comp_apply, reduce_reduce, reduce_eq_id])
+    (LinearMap.ext fun x ↦ by rw [LinearMap.comp_apply, reduce_reduce, reduce_eq_id])
+  continuous_toFun := continuous_reduce hg hhg
+  continuous_invFun := continuous_reduce _ hgh
+
+variable (hg : Directed (· ∣ ·) g) (hhg : ∀ j, ∃ i, h j ∣ g i) (hgh : ∀ i, ∃ j, g i ∣ h j)
+
+/-- A cofinal equivalence is given by the comparison map. -/
+theorem cofinalEquiv_apply (x : PolyFamilyLimitModule g N) :
+    cofinalEquiv hg hhg hgh x = reduce hg hhg x :=
+  (rfl)
+
+/-- The inverse of a cofinal equivalence is the cofinal equivalence in the other direction. -/
+@[simp]
+theorem cofinalEquiv_symm :
+    (cofinalEquiv (N := N) hg hhg hgh).symm =
+      cofinalEquiv (hg.of_forall_exists hhg hgh) hgh hhg :=
+  ContinuousLinearEquiv.ext <| funext fun x ↦ by
+    rw [ContinuousLinearEquiv.symm_apply_eq, cofinalEquiv_apply, cofinalEquiv_apply, reduce_reduce,
+      reduce_eq_id, LinearMap.id_apply]
+
+/-- The coordinate equation of a cofinal equivalence. -/
+theorem proj_cofinalEquiv {j : κ} {i : ι} (hji : h j ∣ g i) (x : PolyFamilyLimitModule g N) :
+    proj j (cofinalEquiv hg hhg hgh x) =
+      Submodule.factor (Submodule.ideal_span_singleton_smul_le_of_dvd hji ⊤) (proj i x) :=
+  proj_reduce hg hhg hji x
+
+/-- A cofinal equivalence extends the identity of `N`. -/
+@[simp]
+theorem cofinalEquiv_of (n : N) : cofinalEquiv hg hhg hgh (of g N n) = of h N n :=
+  reduce_of hg hhg n
+
+end Cofinal
+
+/-- For a directed family, a module killed by one `g i` is its own limit: the quotients
+`N/(g j)N` are constant once `g i ∣ g j`. -/
+theorem of_bijective_of_forall_smul_eq_zero (hg : Directed (· ∣ ·) g) {i : ι}
+    (hi : ∀ n : N, g i • n = 0) : Function.Bijective (of g N) := by
+  have hbot : (Ideal.span {g i} • ⊤ : Submodule R[X] N) ≤ ⊥ := Submodule.smul_le.2 fun r hr n _ ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hr
+    rw [mul_smul, hi, smul_zero]
+    exact zero_mem _
+  -- Two elements with the same residue modulo `g i` are equal.
+  have hinj {m n : N} (hmn : (Submodule.Quotient.mk m : N ⧸ (Ideal.span {g i} • ⊤ :
+      Submodule R[X] N)) = Submodule.Quotient.mk n) : m = n :=
+    sub_eq_zero.1 ((Submodule.mem_bot _).1 (hbot ((Submodule.Quotient.eq _).1 hmn)))
+  refine ⟨fun m n hmn ↦ hinj ?_, fun x ↦ ?_⟩
+  · rw [← proj_of, hmn, proj_of]
+  · obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+    refine ⟨n, ext fun j ↦ ?_⟩
+    obtain ⟨k, hik, hjk⟩ := hg i j
+    obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (proj k x)
+    have hmn : m = n := hinj <| by
+      rw [hn, ← factor_proj hik x, ← hm, ← Submodule.mkQ_apply, ← Submodule.mkQ_apply,
+        Submodule.factor_mk]
+    rw [proj_of, ← factor_proj hjk x, ← hm, hmn, ← Submodule.mkQ_apply, ← Submodule.mkQ_apply,
+      Submodule.factor_mk]
+
 end PolyFamilyLimitModule
 
 end Ring
@@ -501,6 +659,24 @@ theorem projSemilinearMap_apply (i : ι) (x : PolyFamilyLimitModule g N) :
 theorem fromPoly_smul (p : R[X]) (x : PolyFamilyLimitModule g N) :
     PolyFamilyLimit.fromPoly g p • x = p • x :=
   ext fun i ↦ by simp only [proj_smul, PolyFamilyLimit.proj_fromPoly, AdjoinRoot.mk_smul, map_smul]
+
+/-- A multiple of `g i` acts on the limit with values in the kernel of the projection to
+`N/(g i)N`. -/
+theorem proj_smul_eq_zero {p : R[X]} {i : ι} (hp : g i ∣ p) (x : PolyFamilyLimitModule g N) :
+    proj i (p • x) = 0 := by
+  rw [map_smul]
+  exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i x)
+    (a := ⟨p, Ideal.mem_span_singleton.2 hp⟩)
+
+/-- The comparison map of cofinal families is semilinear over the comparison map
+`TauCeti.PolyFamilyLimit.reduce` of the limit rings. -/
+theorem reduce_smul {κ : Type*} {h : κ → R[X]} (hg : Directed (· ∣ ·) g)
+    (hhg : ∀ j, ∃ i, h j ∣ g i) (a : PolyFamilyLimit g) (x : PolyFamilyLimitModule g N) :
+    reduce hg hhg (a • x) = PolyFamilyLimit.reduce hg hhg a • reduce hg hhg x :=
+  ext fun j ↦ by
+    obtain ⟨i, hi⟩ := hhg j
+    rw [proj_reduce hg hhg hi, proj_smul, proj_smul, AdjoinRoot.factor_smul hi,
+      PolyFamilyLimit.proj_reduce hg hhg hi, proj_reduce hg hhg hi]
 
 /-- A map between polynomial-family limits that is linear over the limit ring is linear over
 `R[X]`. -/
@@ -619,10 +795,8 @@ theorem injective_quotSMulTop_map_of (i : ι) :
     Function.Injective (QuotSMulTop.map (M' := PolyFamilyLimitModule g N) (g i) (of g N)) := by
   refine QuotSMulTop.map_injective_iff_comap_smul_top_le.2 fun n hn ↦ ?_
   obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hn
-  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy,
-    map_smul]
-  exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i y)
-    (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+  rw [← Submodule.ideal_span_singleton_smul, ← Submodule.Quotient.mk_eq_zero, ← proj_of, ← hy]
+  exact proj_smul_eq_zero dvd_rfl y
 
 /-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
 `g i` acts surjectively on the kernel of the map from `N` to the limit. -/
@@ -693,6 +867,13 @@ theorem proj_map (φ : N →ₗ[R[X]] N') (i : ι) (x : PolyFamilyLimitModule g 
     proj i (map g φ x) =
       Submodule.mapQ _ _ φ (Submodule.smul_top_le_comap_smul_top _ φ) (proj i x) := by
   simp [map]
+
+/-- The coordinate at `i` of the image of `x` is the class of `φ n`, for any representative `n` of
+the coordinate of `x`. -/
+theorem proj_map_of_proj_eq_mk (φ : N →ₗ[R[X]] N') {i : ι} {x : PolyFamilyLimitModule g N} {n : N}
+    (hn : proj i x = Submodule.Quotient.mk n) :
+    proj i (map g φ x) = Submodule.Quotient.mk (φ n) := by
+  rw [proj_map, hn, Submodule.mapQ_apply]
 
 /-- The induced map extends `φ`. -/
 @[simp]
@@ -783,6 +964,28 @@ theorem map_surjective (hg : Directed (· ∣ ·) g) {u : ℕ → ι} (hu : ∀ 
   obtain ⟨y, hy⟩ := hi (a := x - map g φ (of g N m)) (by
     rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub (proj i) x, map_of, proj_of, hn, sub_self])
   exact ⟨y + of g N m, by rw [map_add, hy, sub_add_cancel x]⟩
+
+/-- Multiplication by a polynomial `p` on `N` induces multiplication by `p` on the limit. -/
+@[simp]
+theorem map_lsmul (p : R[X]) (x : PolyFamilyLimitModule g N) :
+    map g (LinearMap.lsmul R[X] N p) x = p • x :=
+  ext fun i ↦ by
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+    rw [proj_map_of_proj_eq_mk _ hn.symm, map_smul, ← hn, LinearMap.lsmul_apply,
+      Submodule.Quotient.mk_smul]
+
+/-- The comparison maps of cofinal families are natural in the module. -/
+theorem reduce_map {κ : Type*} {h : κ → R[X]} (hg : Directed (· ∣ ·) g)
+    (hhg : ∀ j, ∃ i, h j ∣ g i) (φ : N →ₗ[R[X]] N') (x : PolyFamilyLimitModule g N) :
+    reduce hg hhg (map g φ x) = map h φ (reduce hg hhg x) :=
+  ext fun j ↦ by
+    obtain ⟨i, hi⟩ := hhg j
+    obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj i x)
+    have hj : proj j (reduce hg hhg x) = Submodule.Quotient.mk n := by
+      rw [proj_reduce hg hhg hi, ← hn, ← Submodule.mkQ_apply, Submodule.factor_mk,
+        Submodule.mkQ_apply]
+    rw [proj_reduce hg hhg hi, proj_map_of_proj_eq_mk _ hn.symm, proj_map_of_proj_eq_mk _ hj,
+      ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply]
 
 end Map
 
