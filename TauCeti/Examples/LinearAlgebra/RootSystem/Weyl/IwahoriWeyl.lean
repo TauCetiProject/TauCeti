@@ -70,13 +70,6 @@ section GL₂
 
 open TauCeti.GeneralLinear
 
-/-- The root `eᵢ - eⱼ` of `GL₂` takes the value `xᵢ - xⱼ` on the cocharacter `x`. -/
-theorem root'_diagonalRootDatum_two (p : DiagonalRootIndex.{0} 2) (x : ULift.{0} (Fin 2) → ℤ) :
-    (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 := by
-  rw [root', diagonalRootDatum_toLinearMap, diagonalRootDatum_root,
-    diagonalRoot_eq_coordinateRoot, SplitTorus.coordinateRoot_def, map_sub]
-  simp [SplitTorus.dotPairing_apply]
-
 section Length
 
 variable [DecidableEq (diagonalRootDatum.{0} 2).rationalRootSystem.Component]
@@ -87,7 +80,8 @@ theorem iwahoriWeylLength_diagonalRootBase_one_cocharacterTranslation (x : ULift
         ((diagonalRootDatum 2).cocharacterTranslation (.ofAdd x)) =
       (x (.up 0) - x (.up 1)).natAbs := by
   have hroot (p : DiagonalRootIndex.{0} 2) :
-      (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 := root'_diagonalRootDatum_two p x
+      (diagonalRootDatum 2).root' p x = x p.val.1 - x p.val.2 :=
+    diagonalRootDatum_root'_apply p x
   let p : DiagonalRootIndex.{0} 2 := ⟨(.up 0, .up 1), by simp⟩
   let q : DiagonalRootIndex.{0} 2 := ⟨(.up 1, .up 0), by simp⟩
   have huniv : (Finset.univ : Finset (DiagonalRootIndex.{0} 2)) = {p, q} := by
@@ -143,12 +137,12 @@ example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down)
     b.IsMinimalInFiniteCoset
         (P.cocharacterTranslation (.ofAdd μ) * P.weylGroupToExtendedAffine s) ∧
       (b.normalFormLeft f, b.normalFormCocharacter f, b.normalFormRight f) = (s, μ, s) ∧
-      b.iwahoriWeylLength f = 1 ∧ Base.finiteFactor (1 : b.basedAut) f = 1 := by
+      b.iwahoriWeylLength f = 1 ∧ b.finiteFactor 1 f = 1 := by
   intro P b s f
   have hsupp : p ∈ b.support :=
     (mem_diagonalRootBase_support 1 p).mpr ⟨0, by simp [hp, Subtype.ext_iff, Prod.ext_iff]⟩
   have hroot : P.root' p μ = 1 := by
-    rw [root'_diagonalRootDatum_two]
+    rw [diagonalRootDatum_root'_apply]
     simp [hp, hμ]
   have hinv : inversions P b s = {p} := inversions_ofIdx P b hsupp
   have hs : s⁻¹ = s := weylGroup.ofIdx_inv_eq P p

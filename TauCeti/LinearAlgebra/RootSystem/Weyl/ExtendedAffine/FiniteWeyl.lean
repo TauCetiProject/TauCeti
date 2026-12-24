@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 
 /-!
 # The finite Weyl group inside the extended affine Weyl group
@@ -15,9 +13,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Basic
 The Weyl group `W` of a root pairing `P` is defined by its action on the weights. It also acts on
 the coweight space `N`, by the contragredient action, and this embeds it in the extended affine Weyl
 group `W_ext` of affine automorphisms of `N` (`RootPairing.weylGroupToExtendedAffine`). The image is
-the stabilizer of the origin (`RootPairing.mem_range_weylGroupToExtendedAffine_iff`), and an
-automorphism of `P` preserving a base conjugates the image of `w` as it conjugates `w`
-(`RootPairing.coe_weylGroupToExtendedAffine_conjWeylGroup`).
+the stabilizer of the origin (`RootPairing.mem_range_weylGroupToExtendedAffine_iff`), and the
+embedding is equivariant for the conjugation actions of the automorphisms of `P` preserving a base
+(`RootPairing.weylGroupToExtendedAffine_conjWeylGroup`).
 
 For a root datum, a root pairing over `ℤ`, the extended affine Weyl group is `N ⋊ W`. Every element
 is uniquely a product `w tₓ` with `w ∈ W` and `tₓ` the translation by a cocharacter `x`
@@ -80,13 +78,14 @@ theorem mem_range_weylGroupToExtendedAffine_iff {f : P.extendedAffineWeylGroup} 
     rw [f.val.apply_eq_linear_add x, h, ← hwf]
     simp
 
-/-- The embedding is equivariant for the based automorphisms: the image of `δ w δ⁻¹` is the
-conjugate of the image of `w` by the action of `δ` on the coweight space. -/
-theorem coe_weylGroupToExtendedAffine_conjWeylGroup {b : P.Base} (δ : b.basedAut)
-    (w : P.weylGroup) :
-    (P.weylGroupToExtendedAffine (b.conjWeylGroup δ w) : N ≃ᵃ[R] N) =
-      P.coweightAffineHom δ * P.weylGroupToExtendedAffine w * (P.coweightAffineHom δ)⁻¹ := by
-  simp only [coe_weylGroupToExtendedAffine, Base.coe_conjWeylGroup_apply, map_mul, map_inv]
+/-- **The embedding is equivariant for the based automorphisms**, which act on both groups by
+conjugation. -/
+theorem weylGroupToExtendedAffine_conjWeylGroup {b : P.Base} (δ : b.basedAut) (w : P.weylGroup) :
+    P.weylGroupToExtendedAffine (b.conjWeylGroup δ w) =
+      P.conjExtendedAffineWeylGroup δ (P.weylGroupToExtendedAffine w) :=
+  Subtype.ext <| by
+    simp only [coe_weylGroupToExtendedAffine, coe_conjExtendedAffineWeylGroup_apply,
+      Base.coe_conjWeylGroup_apply, map_mul, map_inv]
 
 end
 

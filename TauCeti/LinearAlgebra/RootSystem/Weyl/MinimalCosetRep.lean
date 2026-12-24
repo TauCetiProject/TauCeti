@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
+import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
@@ -67,8 +67,6 @@ system of a maximal torus.
 * `TauCeti.inversions_eq_setOf_coroot'_neg_iff` and `TauCeti.inversions_eq_setOf_root'_neg_iff`:
   this element is characterized by carrying the weight, or coweight, into the dominant chamber
   without inverting a root orthogonal to it.
-* `TauCeti.inversions_weylGroupFlipEquiv`: an element of the Weyl group has the same inversions
-  on the roots and on the coroots.
 * `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_add_length_of_mem_openDominantChamber` and
   `TauCeti.ncard_setOf_isPos_and_mul_coroot'_smul_pos_of_neg_mem_openDominantChamber`: the index
   counts for `X` in the open dominant and antidominant chambers.
@@ -87,26 +85,6 @@ namespace TauCeti
 open RootPairing Set
 
 universe u v w x
-
-/-! ### Inversions on roots and on coroots -/
-
-section Flip
-
-variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
-  [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N] [Finite ι] (P : _root_.RootPairing ι R M N) [P.IsCrystallographic] [P.IsReduced]
-  (b : P.Base)
-
-/-- **The inversions of a Weyl-group element are the same for the roots and for the coroots.** -/
-@[simp]
-theorem inversions_weylGroupFlipEquiv (w : P.weylGroup) :
-    inversions P.flip b.flip (P.weylGroupFlipEquiv w) = inversions P b w := by
-  have := flip_isReduced P
-  ext i
-  simp only [mem_inversions, Base.isPos_flip_iff, weylGroupToPerm_apply,
-    coe_weylGroupFlipEquiv_apply, Equiv.indexEquiv_autFlip]
-
-end Flip
 
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]

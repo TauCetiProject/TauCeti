@@ -320,16 +320,6 @@ theorem iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs (x : N) :
   have hi : b.IsPos i := by simpa using hi
   simp [hi]
 
-omit [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] [DecidableEq ι]
-  [Fintype P.rationalRootSystem.Component] [DecidableEq P.rationalRootSystem.Component] in
-/-- The number of elements of a set of positive roots, as a sum over all positive roots. -/
-private lemma ncard_eq_sum_posRootsFinset {s : Set ι} (hs : s ⊆ posRoots P b)
-    [DecidablePred (· ∈ s)] : s.ncard = ∑ i ∈ posRootsFinset P b, if i ∈ s then 1 else 0 := by
-  rw [← Finset.card_filter, ← ncard_coe_finset]
-  congr 1
-  ext i
-  simpa using @hs i
-
 /-- **The length restricts to the length on the Weyl group**, the number of inversions. -/
 @[simp]
 theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
@@ -337,7 +327,7 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
   classical
   have h := b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation w 0
   rw [ofAdd_zero, map_one, mul_one] at h
-  rw [h, b.ncard_eq_sum_posRootsFinset (inversions_subset_posRoots P b w)]
+  rw [h, ncard_eq_sum_posRootsFinset P b (inversions_subset_posRoots P b w)]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : b.IsPos i := by simpa using hi
   simp only [mem_inversions, hi, map_zero]
@@ -361,8 +351,8 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_a
   -- By `TauCeti.ncard_inversions_mul_inv` both sides are sums over the positive roots.
   rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
-    ncard_inversions_mul_inv, b.ncard_eq_sum_posRootsFinset hsub,
-    b.ncard_eq_sum_posRootsFinset (inversions_subset_posRoots P b v), ← Finset.sum_add_distrib,
+    ncard_inversions_mul_inv, ncard_eq_sum_posRootsFinset P b hsub,
+    ncard_eq_sum_posRootsFinset P b (inversions_subset_posRoots P b v), ← Finset.sum_add_distrib,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : b.IsPos i := by simpa using hi
