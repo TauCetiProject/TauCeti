@@ -150,17 +150,9 @@ private theorem coreMap_eq_endMap {x : X} (hx : x ∈ hφ.core fun z hz ↦ hr z
     (hx' : x ∈ (hφ.endMap hr hR₀ hrR hRa).source) :
     hφ.coreMap hr hR₀ hrR hRa x = hφ.endMap hr hR₀ hrR hRa x := by
   obtain ⟨hxt, hz, hinv, hcap⟩ := hφ.of_mem_endMap_source hr hR₀ hrR hRa hx'
-  have hys : (⟨_, hcap⟩ : polydiscCap (hrR.trans hRa)) ∈
-      (hφ.capGlueMap hr hR₀ hrR hRa).source :=
-    (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
-      ⟨(areaPolydiscChart a).map_target hz, by rw [hinv]; exact hφ.mem_core.1 hx hxt⟩
-  rw [endMap_apply, capMap_apply _ _ _ _ _ hcap, coreMap_apply _ _ _ _ _ hx,
-    ← glueInl_apply_eq_glueInr (by rwa [PartialDiffeomorph.toOpenPartialHomeomorph_source])]
-  congr 1
-  refine Subtype.ext ?_
-  rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-    hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hys, hinv]
-  exact (φ.right_inv hxt).symm
+  rw [endMap_apply, capMap_apply _ _ _ _ _ hcap, coreMap_apply _ _ _ _ _ hx]
+  exact (hφ.glueInl_capGlueMap_eq_glueInr_iff hr hR₀ hrR hRa).2
+    ⟨(areaPolydiscChart a).map_target hz, by rw [hinv]; exact φ.right_inv hxt⟩
 
 open scoped Classical in
 /-- The inclusion of the core of `X` below radius `√(a / π)` into the capped manifold: the canonical
@@ -214,12 +206,8 @@ private theorem openInclusion_eq_capMap_iff {x : X}
   refine ⟨fun h ↦ ?_, ?_⟩
   · rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa hx with hc | he
     · rw [openInclusion_of_mem_core _ _ _ _ _ hc, coreMap_apply _ _ _ _ _ hc,
-        capMap_apply _ _ _ _ _ hy, glueInl_eq_glueInr_iff] at h
-      obtain ⟨hys, hyx⟩ := h
-      rw [PartialDiffeomorph.toOpenPartialHomeomorph_source] at hys
-      rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph] at hyx
-      refine ⟨((hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hys).1, ?_⟩
-      rw [← hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hys, hyx]
+        capMap_apply _ _ _ _ _ hy] at h
+      exact (hφ.glueInl_capGlueMap_eq_glueInr_iff hr hR₀ hrR hRa).1 h
     · obtain ⟨hxt, hz, hinv, hcap⟩ := hφ.of_mem_endMap_source hr hR₀ hrR hRa he
       rw [openInclusion_of_mem_end _ _ _ _ _ he, endMap_apply] at h
       obtain rfl := hφ.injOn_capMap hr hR₀ hrR hRa hcap hy h

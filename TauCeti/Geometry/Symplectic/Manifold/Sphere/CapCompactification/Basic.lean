@@ -88,6 +88,8 @@ seed the rulings by holomorphic spheres.
 * `TauCeti.IsStandardEnd.isClosed_image`: the part of the end beyond any radius is closed.
 * `TauCeti.IsStandardEnd.mem_capGlueMap_source`, `TauCeti.IsStandardEnd.coe_capGlueMap_apply`:
   the overlap is the annulus, and the gluing map is `φ` in polydisc coordinates.
+* `TauCeti.IsStandardEnd.glueInl_capGlueMap_eq_glueInr_iff`: the points of the core and of the cap
+  which are identified, in polydisc coordinates.
 * `TauCeti.IsStandardEnd.isClosed_graphOn_capGlueMap`: the gluing map has closed graph, so the
   capped manifold is Hausdorff.
 * `TauCeti.IsStandardEnd.exists_isCompact_union_eq_univ`: the capped manifold is covered by two
@@ -620,6 +622,25 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace (ModelProd ℂ ℂ) X] [T
 
 namespace IsStandardEnd
 
+/-- **The gluing relation in polydisc coordinates.** A point `x` of the core and a point `y` of the
+cap have the same image in the capped manifold exactly when `y` lies in the source of the polydisc
+chart and `x = φ z` for the polydisc coordinate `z` of `y`. -/
+theorem glueInl_capGlueMap_eq_glueInr_iff {x : hφ.core fun z hz ↦ hr z (hrR.trans_le hz)}
+    {y : polydiscCap (hrR.trans hRa)} :
+    (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl x =
+        (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr y ↔
+      (y : OnePoint ℂ × OnePoint ℂ) ∈ (areaPolydiscChart a).source ∧
+        φ (areaPolydiscChart a y) = x := by
+  rw [glueInl_eq_glueInr_iff, PartialDiffeomorph.toOpenPartialHomeomorph_source,
+    PartialDiffeomorph.toFun'_toOpenPartialHomeomorph]
+  refine ⟨fun ⟨hy, hyx⟩ ↦ ⟨((hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hy).1, ?_⟩,
+    fun ⟨hys, hyx⟩ ↦ ?_⟩
+  · rw [← hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hy, hyx]
+  · have hy : y ∈ (hφ.capGlueMap hr hR₀ hrR hRa).source :=
+      (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
+        ⟨hys, (hφ.apply_mem_core_iff (hr _ (y.property hys))).1 (hyx ▸ x.property)⟩
+    exact ⟨hy, Subtype.ext ((hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hy).trans hyx)⟩
+
 /-- A point `x = φ z` of the core with `‖z‖ > ρ`, for some `ρ > r`, is identified with the point of
 the cap with polydisc coordinate `z`, whose norm is at least `ρ`. -/
 private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
@@ -638,16 +659,9 @@ private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
     (areaPolydiscChart a).right_inv hzt
   let y : polydiscCap (hrR.trans hRa) :=
     ⟨(areaPolydiscChart a).symm (φ.symm x), fun _ ↦ by rw [hinv]; exact hrρ.trans hρz⟩
-  have hys : y ∈ (hφ.capGlueMap hr hR₀ hrR hRa).source :=
-    (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
-      ⟨(areaPolydiscChart a).map_target hzt, by rw [hinv]; exact hzR⟩
-  refine ⟨y, fun _ ↦ by rw [hinv]; exact hρz.le, ?_⟩
-  rw [← glueInl_apply_eq_glueInr (by rwa [PartialDiffeomorph.toOpenPartialHomeomorph_source])]
-  congr 1
-  refine Subtype.ext ?_
-  rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph,
-    hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hys, hinv]
-  exact φ.right_inv hxt
+  exact ⟨y, fun _ ↦ by rw [hinv]; exact hρz.le,
+    ((hφ.glueInl_capGlueMap_eq_glueInr_iff hr hR₀ hrR hRa).2
+      ⟨(areaPolydiscChart a).map_target hzt, by rw [hinv]; exact φ.right_inv hxt⟩).symm⟩
 
 /-- A point of the cap with polydisc coordinate `z`, `‖z‖ < ρ` for some `ρ < R`, is identified with
 the point `φ z` of the core. -/

@@ -15,9 +15,12 @@ Let `σ` be a two-form on a surface `M`, let `κ` be a two-form on a manifold `X
 partial diffeomorphism from `M × M` to `X`, defined on the strips `M × U` and `U × M` over an open
 set `U ⊆ M`, with `c^* κ = σ ⊕ σ` on the strips. Let `F : M × M → X` be a diffeomorphism with the
 same strip leaves as `c` (`TauCeti.SameStripLeaves`), and suppose that `F^* κ` is positive on both
-coordinate planes `T_z M × 0` and `0 × T_w M` at every point. This holds when `F` takes the
-horizontal and the vertical spheres of a product to two families of pseudoholomorphic spheres, for
-an almost complex structure tamed by `κ`.
+coordinate planes `T_z M × 0` and `0 × T_w M` at every point, for the orientation of `M` given by
+`σ`. When `M` is a sphere, this holds if `F` maps the horizontal and the vertical spheres of `M × M`
+diffeomorphically onto two families of embedded pseudoholomorphic spheres, for an almost complex
+structure tamed by `κ`, and each of these maps preserves orientation: the horizontal and the
+vertical spheres are oriented by `σ`, and the pseudoholomorphic spheres by the almost complex
+structure.
 
 The straightened map `F' = F ∘ G` of `TauCeti.SameStripLeaves.straighten` equals `c` on the
 strips over a set `D` collapsed by `ρ` to a point `x₀`, provided `F = c` on the two leaves through
