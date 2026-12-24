@@ -202,8 +202,10 @@ private theorem slide_mem_cyclicDistanceCut {n k : ℕ} {δ : Fin (n + 1) → �
   have hLip : LipschitzWith 1 (cyclicDistanceCutBrokenGeodesic hr hδ q).toMoorePath := by
     rw [cyclicDistanceCutBrokenGeodesic_apply]
     exact lipschitzWith_brokenGeodesicLoop hr _ _ _
-  exact MooreFreeLoopSpace.apply_mem_cyclicDistanceCut hLip (combo_mem_cyclicDistanceCutTimes
-    hvertex (mul_div_mem_cyclicDistanceCutTimes fun j ↦ hL.trans (hm j)) s)
+  have hcombo := combo_mem_cyclicDistanceCutTimes hvertex
+    (mul_div_mem_cyclicDistanceCutTimes fun j ↦ hL.trans (hm j)) s
+  simp only [← add_mul, sub_add_cancel, one_mul] at hcombo
+  exact MooreFreeLoopSpace.apply_mem_cyclicDistanceCut hLip hcombo
 
 /-- **Sliding the sampled vertices along the broken geodesics.** For cut-offs `δ i < r` with
 `δ (j - k) ≤ δ' j` and `∑ i, δ i ≤ (n + k + 1) * δ' j` for every `j`, the homotopy of maps from the
