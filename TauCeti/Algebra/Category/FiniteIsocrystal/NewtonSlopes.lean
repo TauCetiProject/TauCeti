@@ -19,9 +19,10 @@ slopes `s i + t j` and the dual of `D` has the slopes `-s i`, with multiplicity.
 
 The slopes are taken with respect to an element `π ≠ 0` of `L`, and the hypothesis is that they
 exist, that is, that `D` and `D'` have decent bases. The tensor formula also requires `σ π = π`; the
-dual formula does not. By the Dieudonné–Manin classification the slopes exist for every isocrystal
-over the completion of the maximal unramified extension of a local field. The classification is not
-used here.
+dual formula does not. If `L` is the completion of the maximal unramified extension of a local
+field, `σ` is its arithmetic Frobenius and `π` is a uniformizer of the local field, then the slopes
+exist for every isocrystal by the Dieudonné–Manin classification. The classification is not used
+here.
 
 ## Main results
 

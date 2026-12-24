@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Gap.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Dominant
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 

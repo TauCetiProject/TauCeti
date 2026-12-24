@@ -49,6 +49,8 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 
 * `TauCeti.FiniteIsocrystal.isIso_iff_bijective`: a morphism is an isomorphism iff its
   underlying linear map is bijective.
+* `TauCeti.FiniteIsocrystal.nonempty_iso_iff_exists_linearEquiv`: isocrystals are isomorphic iff a
+  linear equivalence intertwines their Frobenii.
 * `TauCeti.FiniteIsocrystal.isZero_iff_subsingleton`: the zero objects are the isocrystals on the
   zero space.
 * The category is `E`-linear and has finite biproducts, and the forgetful functor to
@@ -58,7 +60,7 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Definition 8.2.5.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 4.1.1.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Definition 4.1.1.
 -/
 
 public section
@@ -313,6 +315,12 @@ theorem isoEquivLinearEquiv_symm_apply
     (g : {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)}) :
     isoEquivLinearEquiv.symm g = isoMk g.val g.property :=
   (rfl)
+
+/-- Two finite isocrystals are isomorphic exactly when a linear equivalence intertwines their
+Frobenii. -/
+theorem nonempty_iso_iff_exists_linearEquiv : Nonempty (D ≅ D') ↔
+    ∃ g : D ≃ₗ[L] D', ∀ x, g (D.frobenius x) = D'.frobenius (g x) := by
+  rw [isoEquivLinearEquiv.nonempty_congr, nonempty_subtype]
 
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).ReflectsIsomorphisms where
   reflects f _ := by
