@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Phase
 import TauCeti.Analysis.Complex.Sqrt
@@ -32,8 +33,9 @@ nonvanishing factor, not to a quotient involving possible zeros of `f`.
 
 `cuspPhase` records the numerator `r` of the phase `r/4`. The expansion `hasSum_cuspTransform`
 has only exponents `n + r/4`, `n ≥ 0`, in the parameter of width `h`. For finite-index groups,
-`boundedAtCusps_iff_exists_hasSum_cuspTransform` characterizes the cusp bound by the existence
-of such expansions, assuming only holomorphy and the transformation law. Only cusps
+`boundedAtCusps_iff_exists_hasSum_cuspTransform` and `zeroAtCusps_iff_exists_hasSum_cuspTransform`
+characterize boundedness and vanishing by such expansions, assuming only holomorphy and the
+transformation law. Only cusps
 of phase zero contribute a constant-term condition to
 `isCuspForm_iff_qExpansion_coeff_zero_cuspTransform_eq_zero`.
 
@@ -157,6 +159,17 @@ private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 
     (fun w _ ↦ (Polynomial.mem_nthRootsFinset (by decide : 0 < 4) _).mpr (hU w))
     (Set.mem_univ z) (Set.mem_univ UpperHalfPlane.I)
 
+/-- On `Γ₀(4)` the principal-branch transform is the theta slash times a fourth root of
+unity independent of the function and the point. -/
+theorem exists_cuspTransform_eq_smul_thetaSlash (k : ℕ) {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 4) :
+    ∃ c : ℂ, c ^ 4 = 1 ∧ ∀ f : ℍ → ℂ, cuspTransform k γ f = c • thetaSlash k γ f := by
+  obtain ⟨u, hu, he⟩ := exists_cusp_multiplier 1 γ hγ
+  refine ⟨u ^ (2 * k + 1), by rw [pow_right_comm, hu, one_pow], fun f ↦ ?_⟩
+  funext z
+  have hz : thetaAutomorphy γ z / Complex.sqrt (denom γ z) = u := by simpa using he z
+  rw [Pi.smul_apply, smul_eq_mul, cuspTransform_apply, thetaSlash_apply, ← hz, div_pow]
+  field_simp [thetaAutomorphy_ne_zero]
+
 /-- For `γ ∈ Γ₀(4)`, left multiplication by `γ` scales the transform by a common fourth
 root of unity for all functions satisfying the transformation law at `γ`. -/
 theorem exists_cuspTransform_mul_left_eq_smul_of_apply_smul (k : ℕ) {γ : SL(2, ℤ)}
@@ -271,6 +284,21 @@ theorem cuspPhase_eq_iff (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) (r :
   exact div_ne_zero (pow_ne_zero _ (jacobiTheta_two_mul_ne_zero _))
     (pow_ne_zero _ (sqrt_eq_zero_iff.not.mpr (denom_ne_zero _ z)))
 
+/-- The phase numerator in weight `k + 1/2` is `2k+1` times the weight-`1/2` numerator
+modulo four. -/
+theorem val_cuspPhase_eq_mul_mod (k : ℕ) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ)) :
+    (cuspPhase k hΓ A : ℕ) = (2 * k + 1) * (cuspPhase 0 hΓ A : ℕ) % 4 := by
+  have hpow (z : ℍ) : cuspTransform k A (thetaPow k (Γ := Γ)) z =
+      cuspTransform 0 A (thetaPow 0 (Γ := Γ)) z ^ (2 * k + 1) := by
+    simp only [cuspTransform_apply, thetaPow_apply, mul_zero, zero_add, pow_one, div_pow]
+  have hζ := (isPrimitiveRoot_exp 4 (by decide)).pow_eq_one
+  norm_num only [Nat.cast_ofNat] at hζ
+  suffices cuspPhase k hΓ A =
+      ⟨(2 * k + 1) * (cuspPhase 0 hΓ A : ℕ) % 4, Nat.mod_lt _ (by decide)⟩ from
+    congrArg Fin.val this
+  rw [cuspPhase_eq_iff k hΓ _ _ UpperHalfPlane.I, hpow, hpow, cuspTransform_vadd _ hΓ,
+    mul_pow, Fin.val_mk, ← pow_eq_pow_mod _ hζ, Nat.mul_comm (2 * k + 1), pow_mul]
+
 /-- The phase is invariant under left multiplication by elements of `±Γ`. -/
 theorem cuspPhase_mul_left (k : ℕ) (hΓ : Γ ≤ Gamma0 4) {γ : SL(2, ℤ)}
     (hγ : γ ∈ Γ.adjoinNegOne) (A : SL(2, ℤ)) :
@@ -324,6 +352,31 @@ theorem boundedAtCusps_iff_exists_hasSum_cuspTransform [Γ.FiniteIndex] {f : ℍ
         (cuspTransform k A f z) := by
   rw [boundedAtCusps_iff_cuspTransform]
   exact forall_congr' fun A ↦ isBoundedAtImInfty_cuspTransform_iff_exists_hasSum hf hhol hΓ A
+    (Subgroup.signedWidth_pos A)
+
+/-- At a cusp of positive width, vanishing is equivalent to a shifted expansion with
+no constant term. Only phase zero requires a condition on the first coefficient. -/
+theorem isZeroAtImInfty_cuspTransform_iff_exists_hasSum {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hΓ : Γ ≤ Gamma0 4) (A : SL(2, ℤ))
+    (hA : 0 < Γ.signedWidth A) :
+    IsZeroAtImInfty (cuspTransform k A f) ↔ ∃ c : ℕ → ℂ, (cuspPhase k hΓ A = 0 → c 0 = 0) ∧
+      ∀ z : ℍ, HasSum (fun n ↦ c n * qParam (4 * Γ.signedWidth A) z ^ (4 * n + cuspPhase k hΓ A))
+        (cuspTransform k A f z) := by
+  simpa only [Nat.cast_ofNat, Fin.val_eq_zero_iff] using
+    UpperHalfPlane.isZeroAtImInfty_iff_exists_hasSum_of_vadd (Nat.cast_pos.mpr hA)
+      (cuspPhase k hΓ A).isLt (cuspTransform_vadd_of_apply_smul hf hΓ A) (hhol.cuspTransform A)
+
+/-- For a finite-index group the branch-free vanishing condition is equivalent to shifted
+expansions without constant terms at every cusp. -/
+theorem zeroAtCusps_iff_exists_hasSum_cuspTransform [Γ.FiniteIndex] {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, ∀ z : ℍ, f (γ • z) = thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (hΓ : Γ ≤ Gamma0 4) :
+    ZeroAtCusps k f ↔ ∀ A : SL(2, ℤ), ∃ c : ℕ → ℂ, (cuspPhase k hΓ A = 0 → c 0 = 0) ∧
+      ∀ z : ℍ, HasSum (fun n ↦ c n * qParam (4 * Γ.signedWidth A) z ^ (4 * n + cuspPhase k hΓ A))
+        (cuspTransform k A f z) := by
+  rw [zeroAtCusps_iff_cuspTransform]
+  exact forall_congr' fun A ↦ isZeroAtImInfty_cuspTransform_iff_exists_hasSum hf hhol hΓ A
     (Subgroup.signedWidth_pos A)
 
 /-- The expansion at `A ∞` has exponents `n + r/4` in the parameter of signed width `h`,
