@@ -108,8 +108,11 @@ private theorem restrictIso_hom_app (X : Cᵒᵖ) (z : (cosetSheaf.{w'} K i).obj
     (restrictIso.{w'} F J K e h).hom.hom.app X z =
       (map.{w'} J (i := Functor.whiskerLeft F.op i) e.hom fun X n hn ↦ (h X n).mpr hn).hom.app X
         ((whiskerIso.{w'} F J K i).hom.hom.app X z) := by
-  rw [restrictIso, Iso.trans_hom, mapIso_hom]
-  rfl
+  rw [restrictIso, Iso.trans_hom, mapIso_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app]
+  -- `rw` cannot apply `types_comp_apply`: the type of `z` is that of the sections over `X` of the
+  -- pushforward only after unfolding `sheafPushforwardContinuous`.
+  exact types_comp_apply _ _ z
 
 /-- The restriction isomorphism sends the class of a section `g` of `G` over `F(X)` to the class
 of the corresponding section of `G'` over `X`. -/
@@ -158,6 +161,10 @@ theorem restrictIso_inv_app_smul (X : Cᵒᵖ) (x : G'.obj X)
   refine hxz.symm.trans ((restrictIso_inv_app_π_app F J K e h Y _).trans ?_)
   rw [map_mul, hx]
   refine (smul_π_app K i (F.op.obj Y) _ _).symm.trans ?_
+  -- The goal has the restriction along `f` of the pushforward of `cosetSheaf K i`. By the
+  -- definition of `sheafPushforwardContinuous` as precomposition with `F.op`, this is the
+  -- restriction of `cosetSheaf K i` along `F.op.map f`, to which `map_smul` applies. The term
+  -- is composed with `trans` because `rw` does not unfold the pushforward to find the pattern.
   refine Eq.trans ?_ (map_smul K i (F.op.map f) (e.inv.app X x) _).symm
   exact congrArg (fun t : (cosetSheaf.{w'} K i).obj.obj (F.op.obj Y) ↦
     HSMul.hSMul (α := G.obj (F.op.obj Y)) (G.map (F.op.map f) (e.inv.app X x)) t)

@@ -77,12 +77,14 @@ variable {k : Type u} [CommRing k] (H₁ H₂ : CommHopfAlgCat.{v} k) (R : CommA
 theorem loopGroupFunctor_map_includeLeft_app_apply :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map (includeLeft H₁ H₂).op).app R g =
       (pointsMulEquiv g).1 :=
-  (congrArg Prod.fst (pointsMulEquiv_apply g)).symm
+  (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k (includeLeft H₁ H₂).op R g).trans
+    (congrArg Prod.fst (pointsMulEquiv_apply g)).symm
 
 /-- The projection `G₁ × G₂ ⟶ G₂` sends a loop to its second component. -/
 theorem loopGroupFunctor_map_includeRight_app_apply :
     ((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map (includeRight H₁ H₂).op).app R g =
       (pointsMulEquiv g).2 :=
-  (congrArg Prod.snd (pointsMulEquiv_apply g)).symm
+  (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k (includeRight H₁ H₂).op R g).trans
+    (congrArg Prod.snd (pointsMulEquiv_apply g)).symm
 
 end CommHopfAlgCat
