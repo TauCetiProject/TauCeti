@@ -23,7 +23,14 @@ subspace of the positive middle block.
 The frame is also given as the matrix `TauCeti.besselFrameMatrix`, whose columns are orthonormal
 (`TauCeti.besselFrameMatrix_conjTranspose_mul_self`). Multiplying by it on the right selects the
 frame columns (`TauCeti.mul_besselFrameMatrix`), and multiplying by its conjugate transpose on the
-left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`).
+left selects the frame rows (`TauCeti.besselFrameMatrix_conjTranspose_mul`). The complement matrix
+`F = TauCeti.besselComplementMatrix` has the coordinate columns `e_a` and `x_i`. For the split form
+`J` of `middleGram 1` and `E = TauCeti.besselFrameMatrix`, the columns of `J E` and of `F` are each
+orthonormal and mutually orthogonal
+(`TauCeti.conjTranspose_mul_self_splitGram_mul_besselFrameMatrix`,
+`TauCeti.besselComplementMatrix_conjTranspose_mul_self`,
+`TauCeti.conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix`), so the tuples
+`y` with `Eᴴ J y = Z` are the `J E Z + F p`.
 
 The frame comparison is from `New/Spanning/Unfolding/TermStructure.lean`
 (`New.Filling.disjoint_colSpan_frameImage`, `New.Filling.finrank_linkedX₀_add_one`) in
@@ -111,6 +118,70 @@ theorem mul_besselFrameMatrix {R : Type*} [NonAssocSemiring R] [Fintype κ] {p :
     M * besselFrameMatrix (ϱ := ϱ) (κ := κ) (K := R) = M.submatrix id besselFrame := by
   rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one, Equiv.refl_symm, Equiv.coe_refl,
     Function.id_comp]
+
+section ComplementMatrix
+
+variable {K : Type*} [Zero K] [One K]
+
+/-- The matrix whose columns are the coordinate vectors of the `e` and `X₀` coordinates (the `e_a`
+and the `x_i`): the tuples `y` with `Eᴴ J y = Z` are the `J E Z + F p`. -/
+def besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) K :=
+  (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id
+    (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i)))
+
+/-- The complement matrix is the identity matrix restricted to the `e` and `X₀` columns. -/
+theorem besselComplementMatrix_eq_submatrix :
+    besselComplementMatrix (ϱ := ϱ) (κ := κ) (K := K) =
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id
+        (Sum.elim Sum.inl fun i : κ ↦ Sum.inr (Sum.inl (Sum.inl i))) := by
+  rw [besselComplementMatrix]
+
+/-- Each column of the complement matrix is the coordinate vector at its `e` or `X₀` index. -/
+@[simp] theorem besselComplementMatrix_apply (i : BesselIndex ϱ κ) (j : Fin ϱ ⊕ κ) :
+    besselComplementMatrix (K := K) i j =
+      if i = Sum.elim Sum.inl (fun a : κ ↦ Sum.inr (Sum.inl (Sum.inl a))) j then 1 else 0 := by
+  simp [besselComplementMatrix, Matrix.one_apply]
+
+end ComplementMatrix
+
+section FrameComplement
+
+variable {R : Type*} [NonAssocSemiring R] [StarRing R] [Fintype κ]
+
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) R)
+
+/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
+orthonormal for the standard hermitian form. -/
+@[simp] theorem besselComplementMatrix_conjTranspose_mul_self : Fᴴ * F = 1 := by
+  rw [besselComplementMatrix_eq_submatrix, conjTranspose_submatrix, conjTranspose_one]
+  exact submatrix_one_mul_submatrix_one ⟨_, by rintro (a | a) (b | b) h <;> simp_all⟩
+
+end FrameComplement
+
+section FrameOrthonormal
+
+variable {R : Type*} [Ring R] [StarRing R] [Fintype κ]
+
+local notation "J" => splitGram ϱ (middleGram (κ := κ) (1 : R))
+local notation "𝔼" => (besselFrameMatrix : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) R)
+local notation "F" => (besselComplementMatrix : Matrix (BesselIndex ϱ κ) (Fin ϱ ⊕ κ) R)
+
+/-- For the split form `J` of `middleGram 1`, the columns of `J E` are orthonormal for the standard
+hermitian form. -/
+theorem conjTranspose_mul_self_splitGram_mul_besselFrameMatrix : (J * 𝔼)ᴴ * (J * 𝔼) = 1 := by
+  rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq, Matrix.mul_assoc,
+    ← Matrix.mul_assoc J, splitGram_middleGram_one_mul_self, Matrix.one_mul,
+    besselFrameMatrix_conjTranspose_mul_self]
+
+/-- The coordinate columns of the `e` and `X₀` coordinates (the `e_a` and the `x_i`) are
+orthogonal to the columns of `J E` for the standard hermitian form. -/
+theorem conjTranspose_splitGram_mul_besselFrameMatrix_mul_besselComplementMatrix :
+    (J * 𝔼)ᴴ * F = 0 := by
+  rw [conjTranspose_mul, isHermitian_splitGram_middleGram_one.eq]
+  ext i (j | j) <;> induction i using Fin.lastCases <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type]
+
+end FrameOrthonormal
 
 /-- Multiplying by the standard frame places the coefficients in the `e` and `z` coordinates
 and fills the remaining coordinates with zeros. -/
