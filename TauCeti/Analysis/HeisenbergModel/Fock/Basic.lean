@@ -328,10 +328,6 @@ theorem coe_indefiniteUnitaryGroupEquiv_symm (g : unitaryGroup ε) :
       (Equiv.sumCompl fun i ↦ ε i = 1).symm.reindexGL ℂ g :=
   Units.ext <| by simp [indefiniteUnitaryGroupEquiv]
 
-/-- `U(ε)` is locally compact, being a closed subset of the matrices. -/
-instance : LocallyCompactSpace (unitaryGroup ε) :=
-  (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).locallyCompactSpace
-
 /-- For the constant sign vector `1`, `U(1)` is the unitary subgroup of `GL ι ℂ`. -/
 theorem unitaryGroup_one : unitaryGroup (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
   rw [unitaryGroup, signMatrix_one, unitaryGroupOf_one]
