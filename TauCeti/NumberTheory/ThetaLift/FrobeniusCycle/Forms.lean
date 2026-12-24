@@ -442,10 +442,10 @@ theorem totalDegree_blockLetterRep_le [NeZero N] {σ : Type*} {D : ℕ} (n : ℕ
           ((polynomialAction (blockDiagonal M) (X x)).coeff η).totalDegree ≤ D := by
         rcases x with ⟨xb, xs⟩
         rw [polynomialAction_blockDiagonal_X, coeff_sum]
-        refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun yb _ ↦ ?_)
-        rw [coeff_C_mul, X, coeff_monomial]
+        refine totalDegree_finsetSum_le fun yb _ ↦ ?_
+        rw [C_mul_X_eq_monomial, coeff_monomial]
         split_ifs
-        · simpa only [mul_one] using hM xs yb xb
+        · exact hM xs yb xb
         · simp
       exact totalDegree_coeff_mul_le (totalDegree_coeff_pow_le hX e) ih δ
   have hsum : β.val.sum (fun _ e ↦ e) = N * n := by

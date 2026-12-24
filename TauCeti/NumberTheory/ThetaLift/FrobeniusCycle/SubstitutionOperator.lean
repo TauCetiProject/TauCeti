@@ -39,8 +39,11 @@ about a form to its translates by the two-block Levi subgroup.
 
 ## Main results
 
+* `TauCeti.FrobeniusCycle.substitutionLetterMatrix_one`,
+  `TauCeti.FrobeniusCycle.substitutionLetterMatrix_map`: identity and base-change properties of the
+  letter matrices.
 * `TauCeti.FrobeniusCycle.substitutionOperator_one`,
-  `TauCeti.FrobeniusCycle.substitutionOperator_map`: identity and base-change properties.
+  `TauCeti.FrobeniusCycle.substitutionOperator_map`: the same properties of the operator.
 * `TauCeti.FrobeniusCycle.substitutionOperator_conj`: for a ring homomorphism `f : R →+* S` and a
   two-block Levi element `h`, conjugating each factor `ψ s d` by the image of `h` under
   `f ∘ T.ι s` conjugates `T.substitutionOperator r ℓ n ψ` by `(T.letterRep n h).map f`.
@@ -94,6 +97,36 @@ theorem substitutionLetterMatrix_apply (r ℓ : ℕ) (ψ : ZMod N → ℕ → Ma
       (if T.isEven s then P else P.adjugateᵀ) b c :=
   (rfl)
 
+/-- If every factor is the identity matrix, each letter matrix is the identity matrix. -/
+@[simp]
+theorem substitutionLetterMatrix_one (r ℓ : ℕ) (s : ZMod N) :
+    T.substitutionLetterMatrix r ℓ (fun _ _ ↦ (1 : Matrix (Fin k) (Fin k) S)) s = 1 := by
+  ext b c
+  have hone (m : ℕ) : (((List.range m).map fun _ ↦ (1 : Matrix (Fin k) (Fin k) S)).reverse).prod =
+      1 := by
+    simp [List.prod_eq_one]
+  simp only [substitutionLetterMatrix_apply, hone]
+  split_ifs <;> simp [Matrix.adjugate_one, Matrix.one_apply, eq_comm]
+
+/-- Applying a ring homomorphism commutes with `substitutionLetterMatrix`. -/
+theorem substitutionLetterMatrix_map {S' : Type*} [CommRing S'] (f : S →+* S') (r ℓ : ℕ)
+    (ψ : ZMod N → ℕ → Matrix (Fin k) (Fin k) S) (s : ZMod N) :
+    (T.substitutionLetterMatrix r ℓ ψ s).map f =
+      T.substitutionLetterMatrix r ℓ (fun t d ↦ (ψ t d).map f) s := by
+  ext b c
+  have hprod (m : ℕ) :
+      (((List.range m).map (ψ s)).reverse.prod).map f =
+        ((List.range m).map fun d ↦ (ψ s d).map f).reverse.prod := by
+    rw [← RingHom.mapMatrix_apply, map_list_prod, List.map_reverse, List.map_map]
+    simp only [Function.comp_def, RingHom.mapMatrix_apply]
+  simp only [Matrix.map_apply, substitutionLetterMatrix_apply]
+  cases hs : T.isEven s
+  · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.transpose_apply]
+    rw [← Matrix.map_apply (f := f), ← RingHom.mapMatrix_apply, f.map_adjugate,
+      RingHom.mapMatrix_apply, hprod]
+  · simp only [↓reduceIte]
+    rw [← Matrix.map_apply (f := f), hprod]
+
 /-- The substitution operator `𝒯_{r,ℓ,n}(ψ)` on forms of degree `n` in each letter. -/
 def substitutionOperator (r ℓ n : ℕ) (ψ : ZMod N → ℕ → Matrix (Fin k) (Fin k) S) :
     Matrix (Exponent N k n) (Exponent N k n) S :=
@@ -111,15 +144,7 @@ theorem substitutionOperator_def (r ℓ n : ℕ) (ψ : ZMod N → ℕ → Matrix
 theorem substitutionOperator_one (r ℓ n : ℕ) :
     T.substitutionOperator r ℓ n (fun _ _ ↦ (1 : Matrix (Fin k) (Fin k) S)) = 1 := by
   let := T.neZero
-  have hletter (s : ZMod N) :
-      T.substitutionLetterMatrix (k := k) (S := S) r ℓ (fun _ _ ↦ 1) s = 1 := by
-    ext b c
-    have hone (m : ℕ) : (((List.range m).map fun _ ↦ (1 : Matrix (Fin k) (Fin k) S)).reverse).prod =
-        1 := by
-      simp [List.prod_eq_one]
-    simp only [substitutionLetterMatrix_apply, hone]
-    split_ifs <;> simp [Matrix.adjugate_one, Matrix.one_apply, eq_comm]
-  rw [substitutionOperator_def, funext hletter, blockLetterRep_one]
+  rw [substitutionOperator_def, funext (T.substitutionLetterMatrix_one r ℓ), blockLetterRep_one]
 
 /-- Applying a ring homomorphism commutes with `substitutionOperator`. -/
 theorem substitutionOperator_map {S' : Type*} [CommRing S'] (f : S →+* S') (r ℓ n : ℕ)
@@ -127,22 +152,7 @@ theorem substitutionOperator_map {S' : Type*} [CommRing S'] (f : S →+* S') (r 
     (T.substitutionOperator r ℓ n ψ).map f =
       T.substitutionOperator r ℓ n (fun s d ↦ (ψ s d).map f) := by
   let := T.neZero
-  rw [substitutionOperator_def, blockLetterRep_map, substitutionOperator_def]
-  congr 1
-  funext s
-  ext b c
-  have hprod (m : ℕ) :
-      (((List.range m).map (ψ s)).reverse.prod).map f =
-        ((List.range m).map fun d ↦ (ψ s d).map f).reverse.prod := by
-    rw [← RingHom.mapMatrix_apply, map_list_prod, List.map_reverse, List.map_map]
-    simp only [Function.comp_def, RingHom.mapMatrix_apply]
-  simp only [Matrix.map_apply, substitutionLetterMatrix_apply]
-  cases hs : T.isEven s
-  · simp only [Bool.false_eq_true, ↓reduceIte, Matrix.transpose_apply]
-    rw [← Matrix.map_apply (f := f), ← RingHom.mapMatrix_apply, f.map_adjugate,
-      RingHom.mapMatrix_apply, hprod]
-  · simp only [↓reduceIte]
-    rw [← Matrix.map_apply (f := f), hprod]
+  simp only [substitutionOperator_def, blockLetterRep_map, substitutionLetterMatrix_map]
 
 /-- Conjugating each factor `ψ s d` by a two-block Levi element `h` through `f ∘ T.ι s`
 intertwines `substitutionLetterMatrix` with `(T.letterMatrix s h).map f`. -/
@@ -269,14 +279,11 @@ theorem sum_le_of_coeff_substitutionOperator_frobGenericMatrix_ne_zero {r ℓ n 
     (j : ZMod N) :
     ∑ p : Fin k × Fin k, ν (j, p) ≤ N * n * k * (ℓ + 2) * T.P ^ ℓ := by
   let := T.neZero
-  have hle : ∑ p : Fin k × Fin k, ν (j, p) ≤ ν.sum (fun _ e ↦ e) := by
-    rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
-    have hprod : ∑ x : ZMod N × Fin k × Fin k, ν x = ∑ i : ZMod N, ∑ p : Fin k × Fin k, ν (i, p) :=
-      Fintype.sum_prod_type _
-    rw [hprod]
-    exact Finset.single_le_sum (f := fun i ↦ ∑ p : Fin k × Fin k, ν (i, p))
-      (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
-  have htd : ν.sum (fun _ e ↦ e) ≤
+  have hle : ∑ p : Fin k × Fin k, ν (j, p) ≤ ν.degree := by
+    simpa only [Finsupp.degree_eq_sum, Finsupp.comapDomain_apply] using
+      Finsupp.degree_comapDomain_le_of_canonicallyOrderedAdd (x := ν)
+        (Prod.mk_right_injective j).injOn
+  have htd : ν.degree ≤
       (T.substitutionOperator r ℓ n (T.frobGenericMatrix (k := k)) α β).totalDegree :=
     le_totalDegree (mem_support_iff.mpr hν)
   calc ∑ p : Fin k × Fin k, ν (j, p)
