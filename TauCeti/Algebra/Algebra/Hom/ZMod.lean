@@ -46,6 +46,12 @@ theorem RingHom.equivZModAlgHom_apply_apply (f : R →+* S) (x : R) :
     RingHom.equivZModAlgHom n R S f x = f x :=
   (rfl)
 
+/-- The `ZMod n`-algebra homomorphism of a ring homomorphism `f` coerces to `f`. -/
+@[simp]
+theorem RingHom.coe_equivZModAlgHom_apply (f : R →+* S) :
+    (RingHom.equivZModAlgHom n R S f : R →+* S) = f :=
+  (rfl)
+
 /-- The ring homomorphism of a `ZMod n`-algebra homomorphism is its coercion. -/
 @[simp]
 theorem RingHom.equivZModAlgHom_symm_apply (f : R →ₐ[ZMod n] S) :

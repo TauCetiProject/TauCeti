@@ -52,9 +52,9 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 * `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
   after inverting any one of finitely many elements generating the unit ideal.
-* `Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson`: a finite projective
-  module over a ring `B` over `R` becomes free, locally on `Spec R`, over any `B`-algebra that is
-  an extension of the localization of `R` by an ideal in the Jacobson radical.
+* `Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson`: for an
+  algebra `R` over a ring `B`, a finite projective `B`-module becomes free, locally on `Spec R`,
+  over `B`-algebras that surject onto the localizations of `R` with kernel in the Jacobson radical.
 * `Module.exists_forall_isUnit_nonempty_basis_tensorProduct`: around a field-valued point, a finite
   projective module is free of rank the dimension of its fibre there.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the

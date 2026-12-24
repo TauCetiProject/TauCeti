@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Localization.Tower
 import TauCeti.RingTheory.Localization.Away.Basic
 
@@ -81,29 +82,19 @@ variable {k A L S : Type*} [CommSemiring k] [CommRing A] [Algebra k A] (I : Idea
 the image of `f`, then the algebra maps out of `L` are the algebra maps `φ` out of `A` that kill `I`
 and send `f` to a unit. The target need not be commutative. -/
 noncomputable def IsLocalization.Away.quotientAlgHomEquiv :
-    (L →ₐ[k] S) ≃ {φ : A →ₐ[k] S // I ≤ RingHom.ker (φ : A →+* S) ∧ IsUnit (φ f)} where
-  toFun g := ⟨(g.comp (IsScalarTower.toAlgHom k (A ⧸ I) L)).comp (Ideal.Quotient.mkₐ k I),
-    fun x hx ↦ by
-      simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr hx],
-    (IsLocalization.Away.algebraMap_isUnit (S := L) (Ideal.Quotient.mk I f)).map g⟩
-  -- `IsLocalization.Away.liftAlgHom` asks for a commutative target.
-  invFun φ :=
-    { IsLocalization.Away.liftNoncomm (Ideal.Quotient.mk I f)
-        (Ideal.Quotient.lift I (φ.val : A →+* S) fun _ ha ↦ RingHom.mem_ker.mp (φ.property.1 ha))
-        (by simpa using φ.property.2) with
-      commutes' r := by
-        simp [IsScalarTower.algebraMap_apply k (A ⧸ I) L, ← Ideal.Quotient.mk_algebraMap] }
-  left_inv g := IsLocalization.algHom_ext (.powers (Ideal.Quotient.mk I f)) <|
-    Ideal.Quotient.algHom_ext k <| AlgHom.ext fun x ↦ by simp [Algebra.algHom]
-  right_inv φ := Subtype.ext <| AlgHom.ext fun x ↦ by simp
+    (L →ₐ[k] S) ≃ {φ : A →ₐ[k] S // I ≤ RingHom.ker (φ : A →+* S) ∧ IsUnit (φ f)} :=
+  (algHomEquiv (Ideal.Quotient.mk I f)).trans <|
+    ((Ideal.Quotient.liftₐEquiv k I).symm.subtypeEquiv fun φ ↦ by
+      rw [Ideal.Quotient.liftₐEquiv_symm_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]).trans <|
+    Equiv.subtypeSubtypeEquivSubtypeInter _ fun φ : A →ₐ[k] S ↦ IsUnit (φ f)
 
 variable {I f}
 
 /-- `IsLocalization.Away.quotientAlgHomEquiv` restricts an algebra map to `A`. -/
 @[simp]
 theorem IsLocalization.Away.coe_quotientAlgHomEquiv_apply (g : L →ₐ[k] S) (x : A) :
-    (quotientAlgHomEquiv I f g).val x = g (algebraMap (A ⧸ I) L (Ideal.Quotient.mk I x)) :=
-  (rfl)
+    (quotientAlgHomEquiv I f g).val x = g (algebraMap (A ⧸ I) L (Ideal.Quotient.mk I x)) := by
+  simp [quotientAlgHomEquiv]
 
 /-- The algebra map out of `L` attached to `φ` restricts to `φ` on `A`. -/
 @[simp]

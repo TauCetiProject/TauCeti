@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.Sites.Perfect
 public import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Orbit
+import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.RingTheory.WittVector.Defs
 
 /-!
@@ -137,8 +138,7 @@ instance isLocallySurjective_rigidifiedWittLatticeForget :
     obtain ⟨x, hx⟩ := hx f hf
     rw [Presheaf.imageSieve_apply]
     refine ⟨x, ?_⟩
-    rw [Functor.whiskerLeft_app, rigidifiedWittLatticeForget_app, hx, Functor.comp_map,
-      perfectWittLatticeFunctor_map_apply]
+    rw [Functor.whiskerLeft_app, rigidifiedWittLatticeForget_app, hx]
     simp
 
 /-- Every lattice of determinant `p ^ N` has a rigidification locally for the fpqc topology. -/
@@ -159,10 +159,9 @@ instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget :
         (rigidifiedWittLatticeForget p h n)).obj V.unop := by
       rw [Subfunctor.preimage_obj, Set.mem_preimage]
       exact hx ▸ (determinantWittLatticeSubfunctor p n N).map _ Λ.property
-    have hι := ConcreteCategory.congr_hom (NatTrans.congr_app (Subfunctor.fromPreimage_ι
-      (determinantWittLatticeSubfunctor p n N) (rigidifiedWittLatticeForget p h n)) V.unop) ⟨x, hxN⟩
     refine ⟨⟨x, hxN⟩, Subtype.ext ?_⟩
-    simpa using hι.trans hx
+    rw [Functor.whiskerLeft_app, Subfunctor.coe_fromPreimage_app_apply]
+    exact hx
 
 section Representable
 
