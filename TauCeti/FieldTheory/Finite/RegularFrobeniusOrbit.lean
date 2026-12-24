@@ -157,7 +157,7 @@ theorem IsFrobeniusRegular.of_mem_frobeniusOrbit {M : Type*} [Monoid M] {a b : M
     (hmem : b ∈ frobeniusOrbit (Nat.card k) (Module.finrank k L) a) :
     IsFrobeniusRegular k L b := by
   rw [isFrobeniusRegular_iff_card_frobeniusOrbit,
-    frobeniusOrbit_eq_of_mem Module.finrank_pos hfix hmem,
+    frobeniusOrbit_eq_of_mem hfix hmem,
     ← isFrobeniusRegular_iff_card_frobeniusOrbit]
   exact hreg
 

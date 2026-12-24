@@ -257,9 +257,7 @@ theorem CrossedProduct.exists_basis_pow_orderOf_eq_algebraMap (z : TwoCocycle K 
     calc inc z (g y) * basis z g = basis z g * inc z y := (basis_mul_inc g _).symm
       _ = inc z y * basis z g := by rw [← hx, ← pow_succ', pow_succ]
   -- `y` is fixed by the generator `g`, hence by the Galois group
-  obtain ⟨b, hb⟩ := exists_unitsMap_eq_of_forall_apply_eq (F := K) (x := y) fun σ ↦
-    MulAction.mem_stabilizer_iff.1 <| Subgroup.zpowers_le.2
-      (MulAction.mem_stabilizer_iff.2 ((AlgEquiv.smul_def g (y : L)).trans hy)) (hg σ)
+  obtain ⟨b, hb⟩ := exists_unitsMap_eq_of_smul_eq hg (x := y) (Units.ext hy)
   exact ⟨b, by rw [hx, ← hb, Units.coe_map, MonoidHom.coe_ofClass, AlgHom.commutes]⟩
 
 /-- **Every `2`-cocycle of a finite cyclic Galois extension is cohomologous to a cyclic cocycle.**

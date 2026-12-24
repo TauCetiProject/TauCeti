@@ -192,6 +192,14 @@ theorem tautologicalSplitting_tmul (a v : ℂ) :
     tautologicalSplitting (a ⊗ₜ[ℝ] v) = (a * v, a * starRingEnd ℂ v) := by
   simp [tautologicalSplitting, mul_comm]
 
+/-- The splitting `ℂ ⊗ ℂ ≃ ℂ × ℂ` is complex linear for the first factor. -/
+@[simp]
+theorem tautologicalSplitting_smul (c : ℂ) (v : ℂ ⊗[ℝ] ℂ) :
+    tautologicalSplitting (c • v) = c • tautologicalSplitting v := by
+  induction v using TensorProduct.inductionOn with
+  | add v v' hv hv' => simp only [smul_add, map_add, hv, hv']
+  | tmul a v => simp [TensorProduct.smul_tmul', mul_assoc]
+
 section Complex
 
 -- The real structure of `R` is the one induced from `ℂ`, as in
