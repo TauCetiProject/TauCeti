@@ -24,7 +24,10 @@ Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its
 Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
 with codimension-one generizations of its point, as needed to pass between local algebra
 and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
-is flat (`Scheme.flat_fromSpecStalk`).
+is flat (`Scheme.flat_fromSpecStalk`), so the base change of a reduced scheme along it is reduced
+(`Scheme.isReduced_pullback_fromSpecStalk`). A point of `X` with values in a local ring whose
+closed point specialises to `x` factors through `Spec 𝒪_{X,x}`
+(`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -104,6 +107,20 @@ instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) 
   Flat.of_stalkMap _ fun q ↦
     RingHom.Flat.of_bijective (ConcreteCategory.bijective_of_isIso ((X.fromSpecStalk x).stalkMap q))
 
+/-- The base change of a reduced scheme to the spectrum of a stalk of the base is reduced. -/
+theorem isReduced_pullback_fromSpecStalk {A S : Scheme.{u}} [IsReduced A] (z : A ⟶ S) (s : S) :
+    IsReduced (pullback z (S.fromSpecStalk s)) :=
+  (pullback.fst z (S.fromSpecStalk s)).isReduced_of_flat_of_surjectiveOnStalks
+
+/-- A point `f` of `S` with values in a local ring whose closed point specialises to `x` factors
+through the spectrum of the stalk at `x`. -/
+theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) {x : S}
+    (h : f (IsLocalRing.closedPoint R) ⤳ x) :
+    Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
+  rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
+    Spec_stalkClosedPointTo_fromSpecStalk]
+
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
 so it applies to nonreduced schemes supported over `y` as well. -/
@@ -155,8 +172,7 @@ theorem Hom.isIso_of_isIso_pullback_fromSpecStalk {X Y : Scheme.{u}} (p : X ⟶ 
     let a := pullback.fst p (Y.fromSpecStalk (p x))
     let b := pullback.snd p (Y.fromSpecStalk (p x))
     have : IsIso b := h _
-    have : IsIso (a.stalkMap z) := (ConcreteCategory.isIso_iff_bijective _).mpr
-      ⟨(a.faithfullyFlat_stalkMap z (Flat.stalkMap a z)).injective, a.stalkMap_surjective z⟩
+    have := a.isIso_stalkMap_of_flat_of_surjectiveOnStalks z
     have hc : IsIso ((a ≫ p).stalkMap z) := by
       rw [show a ≫ p = b ≫ Y.fromSpecStalk (p x) from pullback.condition, Hom.stalkMap_comp]
       have hb : IsIso (b.stalkMap z) := (isIso_iff_isIso_stalkMap b).mp inferInstance |>.2 z

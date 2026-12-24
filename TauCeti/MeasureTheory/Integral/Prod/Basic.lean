@@ -65,6 +65,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `TauCeti.integrable_prod_restrict_of_continuous`: a continuous function on `α × β` vanishing on
   `(α \ K) × D` for compact `K` and `D` is integrable for `μ × ν|_D`, the integrability needed to
   apply Fubini's theorem to a compactly supported integrand over a compact parameter set.
+* `TauCeti.integrable_prod_restrict_Ioi`: a function on `ℝ × ℝ` continuous on a closed half-plane
+  `a ≤ t` and vanishing off a compact set is integrable on the open half-plane `a < t`.
 * `TauCeti.integrable_uncurry_mul_of_norm_le`: a kernel `P x y` bounded on `s ×ˢ t`, with
   `μ s < ∞`, times a function `h y` integrable on `t` is integrable for `μ|_s × ν|_t`, the
   domination needed to apply Fubini's theorem to `∫_s ∫_t P x y * h y dy dx`.
@@ -618,6 +620,22 @@ theorem integrable_prod_restrict_of_continuous [TopologicalSpace α] [Topologica
   refine IntegrableOn.of_forall_sdiff_eq_zero (hG.continuousOn.integrableOn_compact (hK.prod hD))
     (MeasurableSet.univ.prod hD.measurableSet) fun q hq ↦ ?_
   exact hGK q.1 q.2 hq.1.2 fun h ↦ hq.2 ⟨h, hq.1.2⟩
+
+omit [NormedSpace ℝ E] in
+/-- A function on `ℝ × ℝ` that is continuous on the closed half-plane `a ≤ t` and vanishes off a
+compact set is integrable on the open half-plane `a < t`. -/
+theorem integrable_prod_restrict_Ioi {g : ℝ × ℝ → E} {K : Set (ℝ × ℝ)} {a : ℝ}
+    (hK : IsCompact K) (hg : ContinuousOn g {z | a ≤ z.1}) (hgK : ∀ z ∉ K, g z = 0) :
+    Integrable g ((volume.restrict (Ioi a)).prod volume) := by
+  have hH : IsClosed {z : ℝ × ℝ | a ≤ z.1} := isClosed_le continuous_const continuous_fst
+  have h : IntegrableOn g {z : ℝ × ℝ | a ≤ z.1} (volume.prod volume) :=
+    ((hg.mono inter_subset_right).integrableOn_compact (hK.inter_right hH)).of_forall_sdiff_eq_zero
+      hH.measurableSet fun z hz ↦ hgK z fun hzK ↦ hz.2 ⟨hzK, hz.1⟩
+  have hμ : (volume.restrict (Ioi a)).prod (volume : Measure ℝ) =
+      (volume.prod volume).restrict (Ioi a ×ˢ univ) := by
+    rw [← Measure.prod_restrict, Measure.restrict_univ]
+  rw [hμ]
+  exact h.mono_set fun z hz ↦ le_of_lt hz.1
 
 /-- If `P` is a.e.-strongly measurable and bounded in norm by `C` on `s ×ˢ t`, `μ s` is finite, and
 `h` is integrable on `t`, then `(x, y) ↦ P x y * h y` is integrable for `μ|_s × ν|_t`. This is the
