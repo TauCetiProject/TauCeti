@@ -54,9 +54,8 @@ local notation "𝒜" => halfGradedPiece (cartanBraiding D q) (cartanBraiding_sy
 lies in a subspace `T` as soon as `T` contains the products `y θᵢ^(max(⟨λ, hᵢ⟩, 0) + 1)` of degree
 `ν` with `y` homogeneous. Only the `i` with `νᵢ > max(⟨λ, hᵢ⟩, 0)` give such products.
 
-This generalizes `decompose_eq_zero_of_mem_integrableKernel`, whose proof it follows, from the
-vanishing of the component to its membership in an arbitrary subspace; that theorem is the case
-`T = ⊥`, in which there are no such products. -/
+The case `T = ⊥`, for a degree `ν` in which there are no such products, is
+`decompose_eq_zero_of_mem_integrableKernel`: the component vanishes. -/
 theorem decompose_mem_of_mem_integrableKernel {T : Submodule K H} {ν : ι →₀ ℕ}
     (h : ∀ (i : ι) (δ : ι →₀ ℕ), δ + Finsupp.single i ((D.coweight lam i).toNat + 1) = ν →
       ∀ y ∈ 𝒜 δ, y * halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q) i ^
