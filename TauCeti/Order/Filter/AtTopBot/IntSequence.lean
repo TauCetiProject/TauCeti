@@ -98,8 +98,9 @@ theorem iUnion_Ico_eq_univ_of_add_le_succ {α : Type*} [AddCommGroup α] [Linear
     [IsOrderedAddMonoid α] [Archimedean α] {s : ℤ → α} {δ : α} (hδ : 0 < δ)
     (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) : ⋃ n, Ico (s n) (s (n + 1)) = univ := by
   have : Nontrivial α := ⟨0, δ, hδ.ne⟩
-  exact (strictMono_of_add_le_succ hδ hs).monotone.iUnion_Ico_map_succ_eq_univ
-    (not_bddBelow_of_tendsto_atBot (tendsto_atBot_of_add_le_succ hδ hs))
-    (not_bddAbove_of_tendsto_atTop (tendsto_atTop_of_add_le_succ hδ hs))
+  simpa only [Order.succ_eq_add_one] using
+    (strictMono_of_add_le_succ hδ hs).monotone.iUnion_Ico_map_succ_eq_univ
+      (not_bddBelow_of_tendsto_atBot (tendsto_atBot_of_add_le_succ hδ hs))
+      (not_bddAbove_of_tendsto_atTop (tendsto_atTop_of_add_le_succ hδ hs))
 
 end TauCeti
