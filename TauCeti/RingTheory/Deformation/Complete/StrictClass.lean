@@ -429,6 +429,16 @@ theorem mem_fixedDet_continuousLiftSubfunctor_obj_iff (χ : G →* Λˣ)
 def continuousStrictClassSubfunctor : Subfunctor (continuousStrictClassFunctor Λ ρbar) :=
   D.continuousLiftSubfunctor.image (toContinuousStrictClass Λ ρbar)
 
+/-- If `ρ` represents the universal strict class, its base change along `f`
+represents the strict class classified by `f`. -/
+theorem mk_map_eq_homEquiv {R : CompleteLocalAlg Λ k}
+    (e : D.continuousStrictClassSubfunctor.toFunctor.CorepresentableBy R)
+    (ρ : ContinuousLift ρbar R) (hρ : ContinuousStrictClass.mk ρ = (e.homEquiv (𝟙 R)).val)
+    (f : R ⟶ A) :
+    ContinuousStrictClass.mk (ρ.map f) = (e.homEquiv f).val := by
+  rw [e.homEquiv_eq f, ← ContinuousStrictClass.map_mk, hρ]
+  exact (continuousStrictClassFunctor_map_apply Λ ρbar f _).symm
+
 /-- Every representative of a strict class satisfies the same deformation problems. -/
 @[simp]
 theorem mk_mem_continuousStrictClassSubfunctor_obj_iff {ρ : ContinuousLift ρbar A} :

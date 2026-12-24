@@ -46,12 +46,6 @@ variable {Λ : Type u} [CommRing Λ] {k : Type v} [Field k] [Algebra Λ k]
   (t₀ : T) (i₀ : n)
 
 include hρ in
-private theorem mk_map_eq_homEquiv (f : R ⟶ A) :
-    ContinuousStrictClass.mk (ρ.map f) = (e.homEquiv f).val := by
-  rw [e.homEquiv_eq f, ← ContinuousStrictClass.map_mk, hρ]
-  exact (continuousStrictClassFunctor_map_apply Λ ρbar f _).symm
-
-include hρ in
 private theorem withFrameCoordinates_mem (f : R ⟶ A)
     (x : FrameIndex t₀ i₀ → maximalIdeal A.obj.left) :
     (ρ.map f).withFrameCoordinates t₀ i₀ x ∈
@@ -110,6 +104,8 @@ noncomputable def continuousFramedStrictClassCorepresentableBy :
 
 /-- The class corresponding to a map from the framed ring is obtained by restricting
 the map to the unframed ring and using the variable images as frame coordinates. -/
+-- For both simp lemmas, rewrite before Subfunctor.toFunctor_obj changes the type of homEquiv.
+@[simp↓]
 theorem continuousFramedStrictClassCorepresentableBy_homEquiv_val
     (f : relativePowerSeries R (Shrink (FrameIndex t₀ i₀)) ⟶ A) :
     ((continuousFramedStrictClassCorepresentableBy
@@ -130,9 +126,24 @@ theorem continuousFramedStrictClassCorepresentableBy_homEquiv_forgetFraming
   rw [continuousFramedStrictClassCorepresentableBy_homEquiv_val,
     ContinuousLift.forgetFraming_withFrameCoordinates, D.mk_map_eq_homEquiv e ρ hρ]
 
+/-- The classifying map of a normalized framed class extends the unframed map
+and sends the variables to the corresponding frame coordinates. -/
+theorem continuousFramedStrictClassCorepresentableBy_homEquiv_symm
+    (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A)
+    {g : R ⟶ A} {x : FrameIndex t₀ i₀ → maximalIdeal A.obj.left}
+    (hc : c.val = (ρ.map g).withFrameCoordinates t₀ i₀ x) :
+    (continuousFramedStrictClassCorepresentableBy D hρbar e ρ hρ t₀ i₀).homEquiv.symm c =
+      relativePowerSeriesHomEquiv.symm (g, x ∘ (equivShrink _).symm) := by
+  rw [Equiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [hc, continuousFramedStrictClassCorepresentableBy_homEquiv_val,
+    relativePowerSeriesC_comp_relativePowerSeriesHomEquiv_symm, Equiv.apply_symm_apply,
+    Function.comp_assoc, Equiv.symm_comp_self, Function.comp_id]
+
 /-- On classifying maps, forgetting the frames is precomposition by the inclusion of
 the unframed ring. In particular this restriction is independent of the chosen
 representative of the universal unframed class. -/
+@[simp↓]
 theorem relativePowerSeriesC_comp_continuousFramedStrictClassCorepresentableBy_homEquiv_symm
     (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) :
     relativePowerSeriesC R (Shrink (FrameIndex t₀ i₀)) ≫
