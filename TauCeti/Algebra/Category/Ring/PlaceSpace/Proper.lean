@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.Ring.PlaceSpace.LocalPoint
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Proper
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.VonNeumannRegular
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
@@ -24,10 +25,10 @@ places of `α` that agrees with `ξ` over the product of the residue fields. If 
 `P` are algebraically closed, the space of places `placeSpace Z α z` is proper over `E` through
 `placeSpaceMap Z α z`.
 
-Such `P`, `ξ` and `z` exist with `placeSpaceMap Z α z` surjective on points over algebraically
-closed fields: `P` is the product of the algebraic closures of the residue fields of the ring `T`
-of a universal valuative point `a ∈ Z(T)`, `ξ` is the image of `a`, and at each residue place the
-point `z` comes from `a` by the valuative criterion.
+If `Z` is proper over `E`, such `P`, `ξ` and `z` exist with `placeSpaceMap Z α z` surjective on
+points over algebraically closed fields: `P` is the product of the algebraic closures of the residue
+fields of the ring `T` of a universal valuative point `a ∈ Z(T)`, `ξ` is the image of `a`, and at
+each residue place the point `z` comes from `a` by the valuative criterion.
 
 ## Main results
 
@@ -192,6 +193,8 @@ theorem map_mem_range_placeSpaceMap {ξ : Z.obj (CommRingCat.of P)} {α : E →+
   rw [placeSpaceMap_app_mk, Functor.map_comp_apply, hmap, ← Functor.map_comp_apply]
   refine congrArg (fun f ↦ Z.map f ξ) ?_
   ext t
+  -- both sides are `m` applied to the residue of `t` at `p`, unfolding `CommRingCat` composition,
+  -- `RingHom.pi` and `Pi.evalRingHom` at `j`
   exact RingHom.congr_fun hm t
 
 /-- If `z` agrees with `ξ` over the product of the residue fields and every point of `Z(L)` is the
@@ -206,15 +209,16 @@ theorem placeSpaceMap_app_surjective {ξ : Z.obj (CommRingCat.of P)} {α : E →
   obtain ⟨g, rfl⟩ := h y
   exact map_mem_range_placeSpaceMap hmap g
 
-/-- Let `Z` be proper over `E`. There are a ring `P` whose residue fields are algebraically closed
-and in which every `t` satisfies `y * t * t = t` for some `y`, a point `ξ ∈ Z(P)` and a point `z`
+/-- Let `Z` be proper over `E`. There are a von Neumann regular ring `P`
+(`TauCeti.IsVonNeumannRegularRing`) whose residue fields are algebraically closed, a point
+`ξ ∈ Z(P)` and a point `z`
 of `Z` over the product of the valuation rings of the residue places of the structure map of `ξ`,
 agreeing with `ξ` over the product of the residue fields, such that the space of places of `z`
 maps onto `Z(L)` for every algebraically closed field `L`. -/
 theorem exists_placeSpaceMap_app_surjective (hZ : Z.IsProperOver s) :
     ∃ (P : Type u) (_ : CommRing P) (_ : ∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField)
       (ξ : Z.obj (CommRingCat.of P)) (z : Z.obj (prodValuationRing (s.app _ ξ).down.hom)),
-      (∀ t : P, ∃ y, y * t * t = t) ∧
+      IsVonNeumannRegularRing P ∧
       Z.map (toFieldProd _) z =
         Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace (s.app _ ξ).down.hom ↦
           algebraMap P j.prime.asIdeal.ResidueField)) ξ ∧
@@ -250,13 +254,18 @@ theorem exists_placeSpaceMap_app_surjective (hZ : Z.IsProperOver s) :
     refine hZ.isSeparated.eq_of_forall_map_eq (fun j ↦ CommRingCat.ofHom (Pi.evalRingHom _ j))
       (eq_bot_iff.2 fun r hr ↦ Ideal.mem_bot.2 (funext fun j ↦
         RingHom.mem_ker.1 (Ideal.mem_iInf.1 hr j))) fun j ↦ ?_
+    -- `pr` followed by evaluation at `j` is the map to the residue field of `j`
+    have hpr : pr ≫ CommRingCat.ofHom (Pi.evalRingHom _ j) =
+        CommRingCat.ofHom (algebraMap P j.prime.asIdeal.ResidueField) := rfl
     simp only [z, ξ, ← Functor.map_comp_apply]
-    refine (congrArg (fun f ↦ Z.map f a) ?_).trans
-      ((hu j).trans (congrArg (fun f ↦ Z.map f a) rfl))
-    ext r
-    exact toFieldProd_apply _ _ _
+    refine (congrArg (fun f ↦ Z.map f a) ?_).trans ((hu j).trans ?_)
+    · ext r
+      exact toFieldProd_apply _ _ _
+    · rw [← hpr, Category.assoc]
   refine ⟨P, inferInstance, fun _ ↦ inferInstance, ξ, z,
-    fun t ↦ ⟨fun q ↦ (t q)⁻¹, funext fun q ↦ inv_mul_mul_self (t q)⟩, hmap, ?_⟩
+    ⟨fun t ↦ ⟨fun q ↦ (t q)⁻¹, funext fun q ↦ by
+      rw [Pi.mul_apply, Pi.mul_apply, mul_comm (t q)]
+      exact inv_mul_mul_self _⟩⟩, hmap, ?_⟩
   -- a point `y` over `L` comes from `a` by some `v : T ⟶ L`, which extends to `P`
   intro L _ _
   refine placeSpaceMap_app_surjective hmap fun y ↦ ?_
@@ -266,6 +275,7 @@ theorem exists_placeSpaceMap_app_surjective (hZ : Z.IsProperOver s) :
     ((⊤ : ValuationSubring L).subtype.comp v.hom)
   refine ⟨CommRingCat.ofHom g, ?_⟩
   simp only [ξ, ← Functor.map_comp_apply]
+  -- `hg` is the equation of the underlying ring maps of `ι ≫ ofHom g` and `v ≫ ofHom ⊤.subtype`
   exact congrArg (fun f ↦ Z.map f a) (CommRingCat.hom_ext hg)
 
 end TauCeti.ResiduePlace

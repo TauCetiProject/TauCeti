@@ -238,6 +238,7 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
         CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
           algebraMap P j.prime.asIdeal.ResidueField) ≫ G := by
       ext t
+      -- `hl₀` is this equation on underlying ring maps, with `φP` the composite on the right
       exact RingHom.congr_fun hl₀ t
     have h_finite (d : D) : algebraMap P q.asIdeal.ResidueField (α d) ∈ U.comap l.hom := by
       let r : prodValuationRing α := fun j ↦ ⟨algebraMap P j.prime.asIdeal.ResidueField (α d),
