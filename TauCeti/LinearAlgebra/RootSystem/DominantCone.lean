@@ -7,7 +7,6 @@ module
 
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Bounded
 public import TauCeti.LinearAlgebra.RootSystem.Positive
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # The weight cone below a weight is finite once it is stable under the simple reflections
