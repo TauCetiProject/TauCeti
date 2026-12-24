@@ -224,7 +224,7 @@ instance isIso_toHomologyZero (X : C) [t.IsLE X 0] [t.IsGE X 0] : IsIso (t.toHom
 /-- On the heart, the inverse of `heartιCompHomologyZeroIso` is the canonical morphism
 `X ⟶ H⁰ X`. -/
 @[simp]
-lemma heartιCompHomologyZeroIso_inv_app_hom (X : t.heart.FullSubcategory) [t.IsLE X.obj 0] :
+lemma heartιCompHomologyZeroIso_inv_app_hom (X : t.heart.FullSubcategory) :
     (t.heartιCompHomologyZeroIso.inv.app X).hom = t.toHomologyZero X.obj := by
   have := ((t.mem_heart_iff X.obj).1 X.property).2
   have h : inv ((t.truncLEι 0).app X.obj) ≫ (t.truncGEπ 0).app ((t.truncLE 0).obj X.obj) =
@@ -399,9 +399,11 @@ private lemma exact_homologyZero_of_isLE_of_isLE (T : Triangle C) (hT : T ∈ di
     (t.homologyZeroHomEquivOfIsLE T.obj₃ _).symm q
   have hr : S.g ≫ r = cokernel.π S.f := by
     refine (t.homologyZeroHomEquivOfIsLE T.obj₂ _).injective ?_
-    change t.toHomologyZero T.obj₂ ≫ (t.homologyZero.map T.mor₂).hom ≫ r.hom = p
+    simp only [homologyZeroHomEquivOfIsLE_apply, ObjectProperty.FullSubcategory.comp_hom, S,
+      ShortComplex.map_g, shortComplexOfDistTriangle_g]
     rw [← reassoc_of% t.toHomologyZero_naturality T.mor₂,
-      toHomologyZero_homologyZeroHomEquivOfIsLE_symm_apply_hom, hq]
+      toHomologyZero_homologyZeroHomEquivOfIsLE_symm_apply_hom]
+    exact hq.symm
   have : cokernel.desc S.f S.g S.zero ≫ r = 𝟙 _ := by
     refine coequalizer.hom_ext ?_
     simp [hr]

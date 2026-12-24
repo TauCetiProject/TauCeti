@@ -73,21 +73,22 @@ variable [T.CommShift ℤ] [T.IsTriangulated]
 characterised by `heartFunctorCompιIso_inv_app`. -/
 noncomputable def heartFunctorCompιIso [T.TExact t₁ t₂] :
     T.heartFunctor t₁ t₂ ⋙ t₂.heart.ι ≅ t₁.heart.ι ⋙ T :=
-  Iso.symm <| NatIso.ofComponents (F := t₁.heart.ι ⋙ T) (G := T.heartFunctor t₁ t₂ ⋙ t₂.heart.ι)
-    (fun X ↦
-    have := T.isLE_obj t₁ t₂ X.obj 0
-    have := T.isGE_obj t₁ t₂ X.obj 0
-    (asIso (t₂.toHomologyZero (T.obj X.obj)) :)) fun {X Y} f ↦
-      have := T.isLE_obj t₁ t₂ X.obj 0
-      have := T.isLE_obj t₁ t₂ Y.obj 0
-      t₂.toHomologyZero_naturality (T.map f.hom)
+  -- This is `heartιCompHomologyZeroIso` whiskered along the lift of `t₁.heart.ι ⋙ T` to the heart
+  -- of `t₂`: the lift followed by `t₂.heart.ι` unfolds to `t₁.heart.ι ⋙ T` by definition.
+  isoWhiskerRight (isoWhiskerLeft (t₂.heart.lift (t₁.heart.ι ⋙ T) fun X ↦
+    (t₂.mem_heart_iff _).2 ⟨T.isLE_obj t₁ t₂ X.obj 0, T.isGE_obj t₁ t₂ X.obj 0⟩)
+      t₂.heartιCompHomologyZeroIso) t₂.heart.ι
 
 /-- The inverse of `heartFunctorCompιIso` is the canonical morphism `T X ⟶ H⁰ (T X)`. -/
 @[simp]
 lemma heartFunctorCompιIso_inv_app [T.TExact t₁ t₂] (X : t₁.heart.FullSubcategory)
-    [t₂.IsLE (T.obj X.obj) 0] :
-    (T.heartFunctorCompιIso t₁ t₂).inv.app X = t₂.toHomologyZero (T.obj X.obj) :=
-  (rfl)
+ :
+    haveI := T.isLE_obj t₁ t₂ X.obj 0
+    (T.heartFunctorCompιIso t₁ t₂).inv.app X = t₂.toHomologyZero (T.obj X.obj) := by
+  have := T.isLE_obj t₁ t₂ X.obj 0
+  have := T.isGE_obj t₁ t₂ X.obj 0
+  exact t₂.heartιCompHomologyZeroIso_inv_app_hom
+    ⟨T.obj X.obj, (t₂.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
 
 section RightTExact
 
@@ -215,7 +216,8 @@ noncomputable def heartFunctorCompIsoOfRightTExact [T₁.RightTExact t₁ t₂] 
 /-- The comparison is `H⁰ ∘ T₂` applied to the canonical morphism `T₁ X ⟶ H⁰ (T₁ X)`. -/
 @[simp]
 lemma heartFunctorCompIsoOfRightTExact_hom_app [T₁.RightTExact t₁ t₂] [T₂.RightTExact t₂ t₃]
-    (X : t₁.heart.FullSubcategory) [t₂.IsLE (T₁.obj X.obj) 0] :
+    (X : t₁.heart.FullSubcategory) :
+    haveI := T₁.isLE_obj t₁ t₂ X.obj 0
     (T₁.heartFunctorCompIsoOfRightTExact T₂ t₁ t₂ t₃).hom.app X =
       t₃.homologyZero.map (T₂.map (t₂.toHomologyZero (T₁.obj X.obj))) :=
   (rfl)
@@ -233,7 +235,8 @@ noncomputable def heartFunctorCompIsoOfLeftTExact [T₁.LeftTExact t₁ t₂] [T
 /-- The comparison is `H⁰ ∘ T₂` applied to the canonical morphism `H⁰ (T₁ X) ⟶ T₁ X`. -/
 @[simp]
 lemma heartFunctorCompIsoOfLeftTExact_hom_app [T₁.LeftTExact t₁ t₂] [T₂.LeftTExact t₂ t₃]
-    (X : t₁.heart.FullSubcategory) [t₂.IsGE (T₁.obj X.obj) 0] :
+    (X : t₁.heart.FullSubcategory) :
+    haveI := T₁.isGE_obj t₁ t₂ X.obj 0
     (T₁.heartFunctorCompIsoOfLeftTExact T₂ t₁ t₂ t₃).hom.app X =
       t₃.homologyZero.map (T₂.map (t₂.fromHomologyZero (T₁.obj X.obj))) :=
   (rfl)
@@ -276,8 +279,10 @@ noncomputable def heartFunctor : L.heartFunctor t₁ t₂ ⊣ R.heartFunctor t�
 `L A ⟶ H⁰ (L A)` and `H⁰ (R B) ⟶ R B`. -/
 @[reassoc]
 lemma heartFunctor_homEquiv_hom_fromHomologyZero (A : t₁.heart.FullSubcategory)
-    (B : t₂.heart.FullSubcategory) [t₂.IsLE (L.obj A.obj) 0] [t₁.IsGE (R.obj B.obj) 0]
+    (B : t₂.heart.FullSubcategory)
     (g : (L.heartFunctor t₁ t₂).obj A ⟶ B) :
+    haveI := L.isLE_obj t₁ t₂ A.obj 0
+    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ B.obj 0
     ((adj.heartFunctor t₁ t₂).homEquiv A B g).hom ≫ t₁.fromHomologyZero (R.obj B.obj) =
       adj.homEquiv A.obj B.obj (t₂.toHomologyZero (L.obj A.obj) ≫ g.hom) := by
   simp [heartFunctor]
@@ -286,16 +291,19 @@ lemma heartFunctor_homEquiv_hom_fromHomologyZero (A : t₁.heart.FullSubcategory
 canonical morphisms `L A ⟶ H⁰ (L A)` and `H⁰ (R B) ⟶ R B`. -/
 @[reassoc]
 lemma toHomologyZero_heartFunctor_homEquiv_symm_hom (A : t₁.heart.FullSubcategory)
-    (B : t₂.heart.FullSubcategory) [t₂.IsLE (L.obj A.obj) 0] [t₁.IsGE (R.obj B.obj) 0]
+    (B : t₂.heart.FullSubcategory)
     (f : A ⟶ (R.heartFunctor t₂ t₁).obj B) :
+    haveI := L.isLE_obj t₁ t₂ A.obj 0
+    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ B.obj 0
     t₂.toHomologyZero (L.obj A.obj) ≫ (((adj.heartFunctor t₁ t₂).homEquiv A B).symm f).hom =
       (adj.homEquiv A.obj B.obj).symm (f.hom ≫ t₁.fromHomologyZero (R.obj B.obj)) := by
   simp [heartFunctor]
 
 /-- The unit of `pL ⊣ pR` is induced by the unit of `L ⊣ R`. -/
 @[reassoc]
-lemma heartFunctor_unit_app_hom_fromHomologyZero (A : t₁.heart.FullSubcategory)
-    [t₂.IsLE (L.obj A.obj) 0] [t₁.IsGE (R.obj (t₂.homologyZero.obj (L.obj A.obj)).obj) 0] :
+lemma heartFunctor_unit_app_hom_fromHomologyZero (A : t₁.heart.FullSubcategory) :
+    haveI := L.isLE_obj t₁ t₂ A.obj 0
+    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ (t₂.homologyZero.obj (L.obj A.obj)).obj 0
     ((adj.heartFunctor t₁ t₂).unit.app A).hom ≫
         t₁.fromHomologyZero (R.obj (t₂.homologyZero.obj (L.obj A.obj)).obj) =
       adj.unit.app A.obj ≫ R.map (t₂.toHomologyZero (L.obj A.obj)) := by
@@ -304,8 +312,9 @@ lemma heartFunctor_unit_app_hom_fromHomologyZero (A : t₁.heart.FullSubcategory
 
 /-- The counit of `pL ⊣ pR` is induced by the counit of `L ⊣ R`. -/
 @[reassoc]
-lemma toHomologyZero_heartFunctor_counit_app_hom (B : t₂.heart.FullSubcategory)
-    [t₁.IsGE (R.obj B.obj) 0] [t₂.IsLE (L.obj (t₁.homologyZero.obj (R.obj B.obj)).obj) 0] :
+lemma toHomologyZero_heartFunctor_counit_app_hom (B : t₂.heart.FullSubcategory) :
+    haveI := adj.isGE_obj_of_rightTExact t₁ t₂ B.obj 0
+    haveI := L.isLE_obj t₁ t₂ (t₁.homologyZero.obj (R.obj B.obj)).obj 0
     t₂.toHomologyZero (L.obj (t₁.homologyZero.obj (R.obj B.obj)).obj) ≫
         ((adj.heartFunctor t₁ t₂).counit.app B).hom =
       L.map (t₁.fromHomologyZero (R.obj B.obj)) ≫ adj.counit.app B.obj := by
