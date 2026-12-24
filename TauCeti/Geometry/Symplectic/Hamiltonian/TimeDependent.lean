@@ -38,6 +38,8 @@ the autonomous Hamiltonian vector field.
 * `TauCeti.SymplecticForm.timeDependentHamiltonianFlow`: its global two-time evolution.
 * `TauCeti.SymplecticForm.hasDerivAt_timeDependentHamiltonianFlow`: the evolution equation.
 * `TauCeti.SymplecticForm.eq_timeDependentHamiltonianFlow`: uniqueness of solutions.
+* `TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq`: two solutions
+  that agree at one time agree everywhere.
 * `TauCeti.SymplecticForm.hamiltonianVectorField_eq_inverse_spatialFDeriv`: the fixed-time
   Hamiltonian field in terms of the spatial Jacobian of `H`.
 * `TauCeti.SymplecticForm.contDiff_timeDependentHamiltonianSuspension`: smoothness of the
@@ -250,6 +252,16 @@ theorem eq_timeDependentHamiltonianFlow (omega : SymplecticForm V) (H : ℝ → 
     (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H t) (y t)) t) (s t : ℝ) :
     y t = omega.timeDependentHamiltonianFlow H hX s t (y s) :=
   eq_timeDependentFlow _ hX hy s t
+
+/-- Two solutions of `x' = X_{H_t}(x)` that agree at one time agree everywhere. -/
+theorem eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq (omega : SymplecticForm V)
+    (H : ℝ → V → ℝ) {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
+    {x y : ℝ → V} (hx : ∀ t, HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t)
+    (hy : ∀ t, HasDerivAt y (omega.hamiltonianVectorField (H t) (y t)) t) {s : ℝ}
+    (h : y s = x s) : y = x :=
+  funext fun t ↦ by
+    rw [omega.eq_timeDependentHamiltonianFlow H hX hy s t, h,
+      ← omega.eq_timeDependentHamiltonianFlow H hX hx s t]
 
 /-- Each evolution map of a jointly `C²` time-dependent Hamiltonian is differentiable. -/
 theorem differentiable_timeDependentHamiltonianFlow (omega : SymplecticForm V)

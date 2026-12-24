@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.SolutionSet
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SolutionSet.Ends
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.LocalUniqueness
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.InjectivityEstimate
 
@@ -39,8 +39,8 @@ In an infinite set of solutions a sequence of distinct ones converges in `C¹` o
 `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformly_floerCylinderSet`. Without breaking
 the limit `v` is a solution with the same ends, the convergence is uniform on the whole cylinder,
 and the differences are square integrable
-(`TauCeti.Geometry.Symplectic.Floer.Continuation.SolutionSet.Ends`). For compatible almost complex
-structures `D_v` has closed range, so injectivity is an estimate
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends`). For compatible
+almost complex structures `D_v` has closed range, so injectivity is an estimate
 `‖ξ‖²_{W^{1,2}} ≤ C ‖D_v ξ‖²_{L²}`
 (`TauCeti.SymplecticForm.`
 `exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_floerCylinderSet`), and a
@@ -96,7 +96,6 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   obtain ⟨C, hC⟩ := hreg
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
-  have hv' := mem_floerCylinderSet.1 hv
   -- The data factor through the compact rectangle `[-|R|, |R|] × [0, 1]`.
   set φ : ℝ × ℝ → ℝ × ℝ := fun z ↦
     (projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2)
@@ -120,21 +119,27 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
     (fun q _ ↦ (hJ.of_le (by simp)).contDiffAt) (fun q _ ↦ (hKs.of_le (by simp)).contDiffAt)
     (fun q _ ↦ (hKt.of_le (by simp)).contDiffAt) C (M * ‖stdComplexLineImag‖ + M')
   refine ⟨ε, hε, fun u hu huv hL2 ↦ ?_⟩
-  have hu' := mem_floerCylinderSet.1 hu
   have hJφ : (fun z ↦ fun y ↦ (J (φ z) y).toLinearMap.toContinuousLinearMap) =
       fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap := funext fun z ↦ by rw [(hdata z).1]
   have hKsφ : (fun z ↦ Ks (φ z)) = Ks := funext fun z ↦ (hdata z).2.1
   have hKtφ : (fun z ↦ Kt (φ z)) = Kt := funext fun z ↦ (hdata z).2.2
-  have key := h φ v (hv'.1.differentiable (by simp)) (fun z ↦ ⟨hφQ z, hv'.2.2.1 z⟩)
+  have key := h φ v ((contDiff_of_mem_floerCylinderSet (n := 1) hv).differentiable one_ne_zero)
+    (fun z ↦ ⟨hφQ z, mem_of_mem_floerCylinderSet hv z⟩)
     (fun z ↦ (norm_sub_le _ _).trans (add_le_add ((ContinuousLinearMap.le_opNorm _ _).trans
       (mul_le_mul_of_nonneg_right (hM v hv z) (norm_nonneg _)))
-      (hM' (φ z, v z) ⟨hφQ z, hv'.2.2.1 z⟩)))
+      (hM' (φ z, v z) ⟨hφQ z, mem_of_mem_floerCylinderSet hv z⟩)))
     (by rw [hJφ, hKsφ, hKtφ]
-        exact fun z ↦ (ω.floerOperator_eq_zero_iff J Ks Kt v z).2 (hv'.2.2.2.1 z))
-    (by rw [hJφ, hKsφ, hKtφ]; exact hC) (u - v) ((hu'.1.sub hv'.1).of_le (by simp))
-    (fun s t ↦ by simp only [Pi.sub_apply, hu'.2.1, hv'.2.1]) hL2 huv
+        exact fun z ↦ (ω.floerOperator_eq_zero_iff J Ks Kt v z).2
+          (isComplexLinearMap_of_mem_floerCylinderSet hv z))
+    (by rw [hJφ, hKsφ, hKtφ]; exact hC) (u - v)
+    ((contDiff_of_mem_floerCylinderSet hu).sub (contDiff_of_mem_floerCylinderSet hv))
+    (fun s t ↦ by
+      simp only [Pi.sub_apply, periodic_of_mem_floerCylinderSet hu,
+        periodic_of_mem_floerCylinderSet hv])
+    hL2 huv
     (by rw [hJφ, hKsφ, hKtφ, add_sub_cancel]
-        exact fun z ↦ (ω.floerOperator_eq_zero_iff J Ks Kt u z).2 (hu'.2.2.2.1 z))
+        exact fun z ↦ (ω.floerOperator_eq_zero_iff J Ks Kt u z).2
+          (isComplexLinearMap_of_mem_floerCylinderSet hu z))
   exact sub_eq_zero.1 key
 
 section Finite
@@ -159,15 +164,17 @@ variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
   (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
 include hcyl hKs hKt hJ hKsper hKtper hJper hB hJc hLm hLp hndm hndp hxm hxp
 
-omit hJper in
+omit hJper hndm hndp in
 /-- **An injective linearized operator satisfies the injectivity estimate.** Let the Floer data be
 smooth, of period one in `t` and cylindrical near the ends, with `J` compatible with `ω` on the
-compact set `B`, and let the one-periodic orbits of `H₋` and `H₊` in `B` be nondegenerate. Let `v`
-be a Floer cylinder with values in `B` and finite energy whose loops converge to the orbit `x₋` at
-`-∞` and to `x₊` at `+∞`. If `D_v : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` is injective, then
+compact set `B`, and let `x₋` and `x₊` be nondegenerate one-periodic orbits of `H₋` and `H₊`. Let
+`v` be a Floer cylinder with values in `B` and finite energy whose loops converge to `x₋` at `-∞`
+and to `x₊` at `+∞`. If `D_v : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` is injective, then
 `‖ξ‖²_{W^{1,2}} ≤ C ‖D_v ξ‖²_{L²}` for the `C²` maps `ξ` of period one in `t` that vanish outside a
 strip. -/
 theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_floerCylinderSet
+    (hndxm : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndxp : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
     (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
     (hvm : TendstoUniformly (fun s t ↦ v (s, t)) xm atBot)
     (hvp : TendstoUniformly (fun s t ↦ v (s, t)) xp atTop)
@@ -180,12 +187,7 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_f
           C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearization
             (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v ξ z‖ ^ 2 := by
   have hJt (z : ℝ × ℝ) (x : V) (hx : x ∈ B) : ω.Tames (J z x) := (hJc z x hx).tames
-  have hv' := mem_floerCylinderSet.1 hv
   have hv₁ := contDiff_of_mem_floerCylinderSet (n := 1) hv
-  have hndxm := hndm xm (periodic_of_tendsto_of_mem_floerCylinderSet hv hvm.tendsto_at) hxm
-    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at)
-  have hndxp := hndp xp (periodic_of_tendsto_of_mem_floerCylinderSet hv hvp.tendsto_at) hxp
-    (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at)
   have hxmB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at
   have hxpB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at
   obtain ⟨hJm, hHm⟩ := (hcyl v).contDiff_endData_neg (hJ.of_le (by simp) : ContDiff ℝ 1 _)
@@ -200,10 +202,10 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_f
     (ω.memLp_floerJetCoeff_of_cylindrical (hcyl v) hv₁ hHm hJm hvm.tendstoUniformlyOn hδm hHp hJp
       hvp.tendstoUniformlyOn hδp) hinj
     (ω.isClosed_range_floerSobolevOperator_of_cylindrical (hcyl v) hv₁
-      (fun z ↦ hJc z _ (hv'.2.2.1 z)) hLm hHm hxm hndxm hJm
-      (fun t ↦ (hcyl v).almostComplex_eq_of_le_neg (-R, t) le_rfl ▸ hJc _ _ (hxmB t))
+      (fun z ↦ hJc z _ (mem_of_mem_floerCylinderSet hv z)) hLm hHm hxm hndxm hJm
+      (fun t ↦ (hcyl v).compatible_almostComplex_neg hJc t _ (hxmB t))
       hvm.tendstoUniformlyOn hδm hLp hHp hxp hndxp hJp
-      (fun t ↦ (hcyl v).almostComplex_eq_of_le (R, t) le_rfl ▸ hJc _ _ (hxpB t))
+      (fun t ↦ (hcyl v).compatible_almostComplex_pos hJc t _ (hxpB t))
       hvp.tendstoUniformlyOn hδp)
 
 /-- **Finiteness of rigid continuation cylinders.** Let the Floer data be smooth, of period one in
@@ -255,9 +257,9 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
     exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
       hJper hB hJt hLp hndp hv
   obtain ⟨hAm, hAp⟩ := hbreak v hv ym yp hymper hym hypper hyp hvm hvp
-    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot hcyl hKs hKt hJ hKsper hKtper hJper
+    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot hcyl hKs hKt hJ hKsper hKtper
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxm hym hwm hvm)
-    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop hcyl hKs hKt hJ hKsper hKtper hJper
+    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop hcyl hKs hKt hJ hKsper hKtper
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxp hyp hwp hvp)
   obtain ⟨rfl, rfl, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
     hKsper hKtper hJper hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
@@ -266,12 +268,12 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
   obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_eq_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
     hJper hB hJt hv
     (exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_floerCylinderSet hcyl
-      hKs hKt hJ hKsper hKtper hB hJc hLm hLp hndm hndp hxm hxp hv hvm hvp
-      (hinj v hv (hvm.tendsto_at 0) (hvp.tendsto_at 0)))
+      hKs hKt hJ hKsper hKtper hB hJc hLm hLp hxm hxp (hndm ym hymper hxm hymB)
+      (hndp yp hypper hxp hypB) hv hvm hvp (hinj v hv (hvm.tendsto_at 0) (hvp.tendsto_at 0)))
   obtain ⟨N, hN⟩ := eventually_atTop.1 (Metric.tendstoUniformly_iff.1 hunif ε hε)
   have heq (n : ℕ) (hn : N ≤ n) : (f (φ n) : ℝ × ℝ → V) = v := hiso _ (hf (φ n)).1
     (fun z ↦ by rw [← dist_eq_norm, dist_comm]; exact (hN n hn z).le)
-    (integrableOn_norm_sub_sq_of_mem_floerCylinderSet hcyl hKt hJ hKtper hJper hB hJt hLm hLp
+    (integrableOn_norm_sub_sq_of_mem_floerCylinderSet hcyl hKt hJ hJper hB hJt hLm hLp
       hxm (hndm ym hymper hxm hymB) hxp (hndp yp hypper hxp hypB) (hf (φ n)).1 hv
       (hwm n) (hwp n) hvm hvp)
   exact (hφ N.lt_succ_self).ne (f.injective (Subtype.ext

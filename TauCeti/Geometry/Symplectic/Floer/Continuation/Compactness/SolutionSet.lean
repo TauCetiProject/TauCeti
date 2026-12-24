@@ -89,13 +89,41 @@ theorem mem_floerCylinderSet :
 /-- An element of the set of Floer cylinders of bounded energy is `C^n` for every `n ≤ ∞`. -/
 theorem contDiff_of_mem_floerCylinderSet {n : ℕ∞} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) :
     ContDiff ℝ n u :=
-  hu.1.of_le (WithTop.coe_le_coe.2 le_top)
+  (mem_floerCylinderSet.1 hu).1.of_le (WithTop.coe_le_coe.2 le_top)
+
+/-- An element of the set of Floer cylinders has period one in `t`. -/
+theorem periodic_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (s t : ℝ) :
+    u (s, t + 1) = u (s, t) :=
+  (mem_floerCylinderSet.1 hu).2.1 s t
+
+/-- An element of the set of Floer cylinders with values in `B` takes its values in `B`. -/
+theorem mem_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (z : ℝ × ℝ) :
+    u z ∈ B :=
+  (mem_floerCylinderSet.1 hu).2.2.1 z
+
+/-- An element of the set of Floer cylinders solves the Floer equation
+`(du - X_K)^{0,1} = 0` for the almost complex structures `J(z, u z)`. -/
+theorem isComplexLinearMap_of_mem_floerCylinderSet (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (z : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V) :=
+  (mem_floerCylinderSet.1 hu).2.2.2.1 z
+
+/-- An element of the set of Floer cylinders of energy at most `E` has energy at most `E` over the
+strip `ℝ × [0, 1]`. -/
+theorem setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) :
+    ∫⁻ z in univ ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤ ENNReal.ofReal E :=
+  (mem_floerCylinderSet.1 hu).2.2.2.2
 
 /-- The set of Floer cylinders is monotone in the target set `B` and the energy bound `E`. -/
 theorem floerCylinderSet_mono {B' : Set V} {E' : ℝ} (hB : B ⊆ B') (hE : E ≤ E') :
     ω.floerCylinderSet J Ks Kt B E ⊆ ω.floerCylinderSet J Ks Kt B' E' :=
-  fun _ hu ↦ ⟨hu.1, hu.2.1, fun z ↦ hB (hu.2.2.1 z), hu.2.2.2.1,
-    hu.2.2.2.2.trans (ENNReal.ofReal_le_ofReal hE)⟩
+  fun _ hu ↦ mem_floerCylinderSet.2 ⟨contDiff_of_mem_floerCylinderSet hu,
+    periodic_of_mem_floerCylinderSet hu, fun z ↦ hB (mem_of_mem_floerCylinderSet hu z),
+    isComplexLinearMap_of_mem_floerCylinderSet hu,
+    (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans
+      (ENNReal.ofReal_le_ofReal hE)⟩
 
 /-- The energy of a Floer cylinder of energy at most `E` over a set `S × (-1, 2)`, which lies in
 three periods, is at most `3 E`. -/
@@ -107,12 +135,13 @@ private theorem setLIntegral_floerEnergyDensity_le_three_mul
   have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) ((0 : ℝ), (1 : ℝ)) :=
     fun z ↦ congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
       (fun ⟨s, t⟩ ↦ by simpa using hKs s t) (fun ⟨s, t⟩ ↦ by simpa using hKt s t)
-      (fun ⟨s, t⟩ ↦ by simpa using hu.2.1 s t) z)
+      (fun ⟨s, t⟩ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s t) z)
   refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS (n := -1) (k := 3)
     fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩).trans ?_
   rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat, Nat.cast_ofNat]
   gcongr
-  exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans hu.2.2.2.2
+  exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
+    (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu)
 
 end NormedSpace
 
@@ -143,10 +172,12 @@ private theorem exists_forall_norm_fderiv_le_of_isCompact
   refine ⟨M, fun u hu ⟨s, t⟩ hz ↦ ?_⟩
   have hs : |s| ≤ r := (norm_fst_le (s, t)).trans (mem_closedBall_zero_iff.1 (hr hz))
   have hper : Periodic (fun t ↦ fderiv ℝ u (s, t)) 1 :=
-    fun t ↦ fderiv_add_snd_of_periodic_snd hu.2.1 s t
+    fun t ↦ fderiv_add_snd_of_periodic_snd (periodic_of_mem_floerCylinderSet hu) s t
   obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ one_pos t
   rw [heq]
-  exact hM hu.1.contDiffOn (fun z _ ↦ hu.2.2.1 z) (fun z _ ↦ hu.2.2.2.1 z)
+  exact hM (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+    (fun z _ ↦ mem_of_mem_floerCylinderSet hu z)
+    (fun z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet hu z)
     (setLIntegral_floerEnergyDensity_le_three_mul hKsper hKtper hu measurableSet_Ioo)
     (s, t') ⟨abs_le.1 hs, Ico_subset_Icc_self ht'⟩
 
@@ -201,9 +232,10 @@ private theorem exists_forall_norm_fderiv_le_of_eq_cylindrical {He : ℝ → V �
     rw [← htr, hpre]
     exact setLIntegral_congr_fun hUo.measurableSet fun z hz ↦ by
       simp only [floerEnergyDensity_def, hw z hz]
-  have h := hM (u := w) ((hu.1.comp (contDiff_id.add contDiff_const)).contDiffOn)
-    (fun z _ ↦ hu.2.2.1 _) (fun z hz ↦ by
-      have hF := hu.2.2.2.1 (z + (s₀, 0))
+  have h := hM (u := w)
+    (((contDiff_of_mem_floerCylinderSet hu).comp (contDiff_id.add contDiff_const)).contDiffOn)
+    (fun z _ ↦ mem_of_mem_floerCylinderSet hu _) (fun z hz ↦ by
+      have hF := isComplexLinearMap_of_mem_floerCylinderSet hu (z + (s₀, 0))
       rw [(hd z hz).1, Prod.snd_add, add_zero] at hF
       rwa [hw z hz]) hE (0, t) ⟨rfl, ht⟩
   simpa [w, fderiv_comp_add_right] using h
@@ -226,17 +258,15 @@ theorem exists_forall_norm_fderiv_le_of_mem_floerCylinderSet
   obtain ⟨hJp, hHp⟩ := hc.contDiff_endData_pos hJ hKt
   -- The bounds beyond `±(R + 1)` and on the core `[-(R + 1), R + 1] × [0, 1]`.
   obtain ⟨Mm, hMm⟩ := exists_forall_norm_fderiv_le_of_eq_cylindrical (J := J) hHm hJm hB
-    (fun t x hx ↦ by simpa [hc.almostComplex_eq_of_le_neg (-R, t) le_rfl] using hJt (-R, t) x hx)
-    hKsper hKtper E
+    (hc.tames_almostComplex_neg hJt) hKsper hKtper E
   obtain ⟨Mp, hMp⟩ := exists_forall_norm_fderiv_le_of_eq_cylindrical (J := J) hHp hJp hB
-    (fun t x hx ↦ by simpa [hc.almostComplex_eq_of_le (R, t) le_rfl] using hJt (R, t) x hx)
-    hKsper hKtper E
+    (hc.tames_almostComplex_pos hJt) hKsper hKtper E
   obtain ⟨Mc, hMc⟩ := exists_forall_norm_fderiv_le_of_isCompact hKs hKt hJ hKsper hKtper hB hJt E
     ((isCompact_Icc (a := -(R + 1)) (b := R + 1)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
   refine ⟨max Mc (max Mm Mp), fun u hu ⟨s, t⟩ ↦ ?_⟩
   -- Reduce to `t ∈ [0, 1)` by periodicity.
   have hper : Periodic (fun t ↦ fderiv ℝ u (s, t)) 1 :=
-    fun t ↦ fderiv_add_snd_of_periodic_snd hu.2.1 s t
+    fun t ↦ fderiv_add_snd_of_periodic_snd (periodic_of_mem_floerCylinderSet hu) s t
   obtain ⟨t', ht', heq⟩ := hper.exists_mem_Ico₀ one_pos t
   rw [heq]
   have ht₀ := Ico_subset_Icc_self ht'
@@ -278,14 +308,16 @@ theorem exists_subseq_tendstoLocallyUniformly_floerCylinderSet
   -- By Arzelà–Ascoli a subsequence converges to a map `v` with values in `B`.
   obtain ⟨φ, hφ, v, -, hv⟩ := exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn
     isOpen_univ (equicontinuousOn_of_forall_isCompact_norm_fderiv_le isOpen_univ
-      (fun n ↦ ((hu n).1.differentiable (by simp)).differentiableOn) hbd)
-    fun z _ ↦ ⟨B, hB, fun n ↦ (hu n).2.2.1 z⟩
+      (fun n ↦ ((contDiff_of_mem_floerCylinderSet (n := 1) (hu n)).differentiable
+        one_ne_zero).differentiableOn) hbd)
+    fun z _ ↦ ⟨B, hB, fun n ↦ mem_of_mem_floerCylinderSet (hu n) z⟩
   have hpt (z : ℝ × ℝ) : Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) := hv.tendsto_at (mem_univ z)
   -- The derivatives converge as well, and `v` solves the Floer equation.
   obtain ⟨hv₁, hdv, hvF⟩ := ω.tendstoLocallyUniformlyOn_fderiv_of_floer hW
     (hKs.of_le htop).contDiffOn (hKt.of_le htop).contDiffOn
     (hJ.of_le (WithTop.coe_le_coe.2 le_top)).contDiffOn isOpen_univ (fun z _ ↦ mem_univ _)
-    (fun n ↦ (hu (φ n)).1.contDiffOn) (fun n z _ ↦ (hu (φ n)).2.2.2.1 z)
+    (fun n ↦ (contDiff_of_mem_floerCylinderSet (hu (φ n))).contDiffOn)
+    (fun n z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet (hu (φ n)) z)
     (fun C hC hCU ↦ (hbd C hC hCU).imp fun M hM n ↦ hM (φ n)) fun z _ ↦ hpt z
   have hX := ω.contDiffOn_uncurry_hamiltonianOneForm (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) hW
     (by simpa using hKs.contDiffOn) (by simpa using hKt.contDiffOn)
@@ -296,17 +328,21 @@ theorem exists_subseq_tendstoLocallyUniformly_floerCylinderSet
       hJ.contDiffOn hX (fun _ _ ↦ mem_univ _) (fun z _ w ↦ AlmostComplexStructure.apply_apply _ w)
       hv₁ fun z hz ↦ (ω.isComplexLinearMap_perturbedFDeriv_iff_fderiv_stdComplexLineImag_sub).1
         (hvF z hz))
-  · exact tendsto_nhds_unique ((hpt (s, t + 1)).congr fun n ↦ (hu (φ n)).2.1 s t) (hpt (s, t))
-  · exact hB.isClosed.mem_of_tendsto (hpt z) (.of_forall fun n ↦ (hu (φ n)).2.2.1 z)
+  · exact tendsto_nhds_unique
+      ((hpt (s, t + 1)).congr fun n ↦ periodic_of_mem_floerCylinderSet (hu (φ n)) s t) (hpt (s, t))
+  · exact hB.isClosed.mem_of_tendsto (hpt z)
+      (.of_forall fun n ↦ mem_of_mem_floerCylinderSet (hu (φ n)) z)
   · -- The energy is lower semicontinuous.
     refine (ω.setLIntegral_floerEnergyDensity_le_liminf
       (MeasurableSet.univ.prod measurableSet_Icc) (fun z _ ↦ ?_) (fun n ↦ ?_) (fun z _ ↦ hpt z)
       fun z _ ↦ hdv.tendsto_at (mem_univ z)).trans
-        (liminf_le_of_frequently_le' (.of_forall fun n ↦ (hu (φ n)).2.2.2.2))
+        (liminf_le_of_frequently_le' (.of_forall fun n ↦
+          setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet (hu (φ n))))
     · exact (hX.continuousOn.continuousAt (hW.mem_nhds (mem_univ _))).comp
         (f := fun x ↦ (z, x)) (Continuous.prodMk_right z).continuousAt
     · exact ((continuousOn_univ.1 (ω.continuousOn_floerEnergyDensity isOpen_univ
-        ((hu (φ n)).1.of_le (by simp)).contDiffOn (hKs.of_le (by simp)).contDiffOn
+        (contDiff_of_mem_floerCylinderSet (n := 1) (hu (φ n))).contDiffOn
+        (hKs.of_le (by simp)).contDiffOn
         (hKt.of_le (by simp)).contDiffOn)).measurable.ennreal_ofReal).aemeasurable
 
 end InnerProductSpace
