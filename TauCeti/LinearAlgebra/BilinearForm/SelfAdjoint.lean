@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Self-adjoint endomorphisms of a symmetric bilinear form
@@ -69,16 +70,11 @@ theorem IsSymm.isSymm_compLeft_iff (hB : B.IsSymm) :
 form `(x, y) ↦ B(A x, y)` is alternating. -/
 theorem IsAlt.isSelfAdjoint_of_isAlt_compLeft (hB : B.IsAlt) (h : (B.compLeft A).IsAlt) :
     B.IsSelfAdjoint A := fun x y ↦ by
-  -- Polarising the two alternating forms, `B(A x, y)` and `B(x, A y)` are both additive inverses
-  -- of `B(A y, x)`.
-  have h₁ : B (A x) y + B (A y) x = 0 := by
-    have hx : B (A x) x = 0 := h.self_eq_zero x
-    have hy : B (A y) y = 0 := h.self_eq_zero y
-    simpa [hx, hy, add_assoc] using h.self_eq_zero (x + y)
-  have h₂ : B (A y) x + B x (A y) = 0 := by
-    simpa [hB.self_eq_zero x, hB.self_eq_zero (A y), add_assoc] using hB.self_eq_zero (A y + x)
-  calc B (A x) y = B (A x) y + (B (A y) x + B x (A y)) := by rw [h₂, add_zero]
-    _ = B x (A y) := by rw [← add_assoc, h₁, zero_add]
+  -- Both alternating forms are skew-symmetric, so `B(A x, y)` and `B(x, A y)` are both additive
+  -- inverses of `B(A y, x)`.
+  have h₁ : B (A x) y + B (A y) x = 0 := by simpa using congr($(h.add_flip_eq_zero) x y)
+  have h₂ : B (A y) x + B x (A y) = 0 := by simpa using congr($(hB.add_flip_eq_zero) (A y) x)
+  exact left_neg_eq_right_neg h₁ h₂
 
 /-- For an alternating bilinear form `B` over a commutative semiring in which `2` is left regular
 (for instance a ring without zero divisors in which `2 ≠ 0`), an endomorphism `A` is self-adjoint
@@ -86,9 +82,8 @@ exactly when the bilinear form `(x, y) ↦ B(A x, y)` is alternating. -/
 theorem IsAlt.isAlt_compLeft_iff (hB : B.IsAlt) (h2 : IsLeftRegular (2 : R)) :
     (B.compLeft A).IsAlt ↔ B.IsSelfAdjoint A := by
   refine ⟨hB.isSelfAdjoint_of_isAlt_compLeft, fun hA x ↦ ?_⟩
-  -- Polarising `B` and using self-adjointness, `2 * B(A x, x) = 0`.
-  have h : B (A x) x + B x (A x) = 0 := by
-    simpa [hB.self_eq_zero x, hB.self_eq_zero (A x), add_assoc] using hB.self_eq_zero (A x + x)
+  -- By skew-symmetry of `B` and self-adjointness, `2 * B(A x, x) = 0`.
+  have h : B (A x) x + B x (A x) = 0 := by simpa using congr($(hB.add_flip_eq_zero) (A x) x)
   rw [← hA x x, ← two_mul] at h
   rw [compLeft_apply]
   exact h2.mul_left_eq_zero_iff.mp h
