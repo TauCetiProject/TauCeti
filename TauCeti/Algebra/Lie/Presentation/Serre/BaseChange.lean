@@ -49,10 +49,8 @@ theorem one_tmul {L : Type*} [LieRing L] [LieAlgebra R L] {H E F : B → L}
     (hs : IsSerreSystem R CM H E F) (A : Type*) [CommRing A] [Algebra R A] :
     IsSerreSystem A CM (fun i ↦ (1 : A) ⊗ₜ[R] H i) (fun i ↦ (1 : A) ⊗ₜ[R] E i)
       (fun i ↦ (1 : A) ⊗ₜ[R] F i) := by
-  let ι : L →ₗ⁅R⁆ A ⊗[R] L :=
-    { TensorProduct.mk R A L 1 with
-      map_lie' := by simp [ExtendScalars.bracket_tmul] }
-  exact (hs.map ι).changeScalars
+  simpa only [Function.comp_def, TauCeti.LieAlgebra.includeRight_apply] using
+    (hs.map (TauCeti.LieAlgebra.includeRight R L A)).changeScalars (S := A)
 
 end IsSerreSystem
 

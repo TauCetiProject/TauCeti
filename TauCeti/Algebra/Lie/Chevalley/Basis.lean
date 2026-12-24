@@ -93,6 +93,38 @@ theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
     refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
     rw [coe_derivedCoroot, tmul_cartan_lie_tmul_cartan, LieSubmodule.coe_zero]
 
+/-- A Cartan vector acts on a root vector by the value of the root. This is the `simp` form of
+`RootPairing.ChevalleyConstants.lie_derivedCoroot_derivedRoot`, for every Cartan vector. -/
+@[simp]
+theorem tmul_cartan_lie_derivedRoot (y : Y) (j : ι) :
+    ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedRoot j⁆ =
+      P.toLinearMap (P.root j) y • c.derivedRoot j :=
+  Subtype.ext <| by
+    refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
+    rw [coe_derivedRoot, ExtendScalars.bracket_tmul, mul_one, cartan_lie_root, tmul_zsmul,
+      coe_zsmul_derivedRoot]
+
+/-- A root vector acts on a coroot by minus the pairing of the root and the coroot. This is the
+`simp` form of the bracket `⁅c.derivedRoot i, c.derivedCoroot j⁆`. -/
+@[simp]
+theorem tmul_root_lie_derivedCoroot (i j : ι) :
+    ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedCoroot j⁆ =
+      -(P.pairing i j • c.derivedRoot i) :=
+  Subtype.ext <| by
+    refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
+    rw [coe_derivedCoroot, ExtendScalars.bracket_tmul, mul_one, root_lie_cartan,
+      root_coroot_eq_pairing, tmul_neg, tmul_zsmul, LieSubmodule.coe_neg, coe_zsmul_derivedRoot]
+
+/-- The root vector of a root acts on the root vector of its negative by giving the coroot. This is
+the `simp` form of `RootPairing.ChevalleyConstants.lie_derivedRoot_reflectionPerm`. -/
+@[simp]
+theorem tmul_root_lie_derivedRoot_reflectionPerm (i : ι) :
+    ⁅(1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i : A₀), c.derivedRoot (P.reflectionPerm i i)⁆ =
+      c.derivedCoroot i :=
+  Subtype.ext <| by
+    refine (LieSubmodule.coe_bracket (derivedSeries ℚ A₀ 1) _ _).trans ?_
+    rw [coe_derivedRoot, coe_derivedCoroot, tmul_root_lie_tmul_root_reflectionPerm]
+
 /-- The coroots commute. -/
 theorem lie_derivedCoroot_derivedCoroot (i j : ι) : ⁅c.derivedCoroot i, c.derivedCoroot j⁆ = 0 :=
   Subtype.ext <| by

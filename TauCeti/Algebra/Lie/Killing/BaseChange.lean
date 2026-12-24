@@ -13,27 +13,40 @@ import Mathlib.Algebra.Ring.Hom.InjSurj
 /-!
 # The Killing property under base change
 
-`LieAlgebra.IsKilling R L` says that the Killing form of `L` is nonsingular. This file proves that
-for a free Lie algebra over an integral domain the property descends along any base change
-into a second integral domain, and that an injective base change loses nothing either:
+`LieAlgebra.IsKilling R L` says that the Killing form of `L` is nonsingular. This file proves two
+kinds of base change results for a Lie algebra `L` that is free as an `R`-module.
 
-```text
-IsKilling A (A ⊗[R] L) → IsKilling R L,  and  IsKilling A (A ⊗[R] L) ↔ IsKilling R L.
-```
+* Over arbitrary commutative rings, if `L` is finite and `A` is free as an `R`-module, the property
+  ascends:
 
-Both halves are useful. The descent direction transports the Killing property *down* from a
+  ```text
+  IsKilling R L → IsKilling A (A ⊗[R] L).
+  ```
+
+* If `R` and `A` are integral domains, the property descends along any structure map, and along an
+  injective one nothing is lost either:
+
+  ```text
+  IsKilling A (A ⊗[R] L) → IsKilling R L,  and  IsKilling A (A ⊗[R] L) ↔ IsKilling R L.
+  ```
+
+Both directions are useful. The descent direction transports the Killing property *down* from a
 large coefficient ring to a small one, which is what a construction over `ℚ` needs when the
 available theorem is stated over an algebraically closed field; it asks nothing of the structure
 map, so it also covers reduction `ℤ → 𝔽ₚ`. The ascent direction transports the property *up*,
 which is what a base-changed Lie algebra needs before Mathlib's `IsKilling` machinery applies to
-it, and there injectivity is genuinely needed.
+it. In the setting of integral domains ascent genuinely needs injectivity: the property can be lost
+under `ℤ → 𝔽ₚ`. For `A` free as an `R`-module no injectivity hypothesis is needed, over any
+commutative rings.
 
 The mathematical content is entirely in the Gram matrix. Mathlib's `LieModule.traceForm_baseChange`
-already says that the Killing form of `A ⊗[R] L` is the base change of the Killing form of `L`, and
+already says that the Killing form of `A ⊗[R] L` is the base change of the Killing form of `L`. In
+the free case `LinearMap.BilinForm.Nondegenerate.baseChange` says that the base change preserves
+nondegeneracy of a bilinear form. In the setting of integral domains
 `LinearMap.BilinForm.nondegenerate_of_nondegenerate_baseChange` and
-`LinearMap.BilinForm.nondegenerate_baseChange_iff` say how a base change of integral domains
-reflects and preserves nondegeneracy of a bilinear form on a finite free module. What remains is to
-read `IsKilling` as nondegeneracy of the Killing form in both directions, with
+`LinearMap.BilinForm.nondegenerate_baseChange_iff` say how a base change reflects and preserves
+nondegeneracy of a bilinear form on a finite free module. What remains is to read `IsKilling` as
+nondegeneracy of the Killing form in both directions, with
 `TauCeti.isKilling_iff_killingForm_nondegenerate`, whose reverse direction Mathlib does not already
 provide.
 
