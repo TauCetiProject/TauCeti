@@ -21,19 +21,19 @@ The coordinate calculation extends `Matrix.trace_mulLeft` for commutative coeffi
 
 public section
 
-open Module Algebra
+open Module
 
 namespace Matrix
 
 variable {R S n : Type*} [CommSemiring R] [Semiring S] [Algebra R S] [Module.Free R S]
-  [Module.Finite R S] [Fintype n] [DecidableEq n]
+  [Module.Finite R S] [Fintype n]
 
 /-- The regular trace of a matrix over a finite free algebra is its size times the regular
 trace of its matrix trace. -/
-@[simp↓]
+@[simp]
 theorem trace_lmul (A : Matrix n n S) :
-    LinearMap.trace R _ (lmul R _ A) =
-      Fintype.card n * LinearMap.trace R S (lmul R S A.trace) := by
+    LinearMap.trace R _ (LinearMap.mul R (Matrix n n S) A) =
+      Fintype.card n * LinearMap.trace R S (LinearMap.mul R S A.trace) := by
   classical
   let b := Module.Free.chooseBasis R S
   rw [LinearMap.trace_eq_matrix_trace R (b.matrix n n), Matrix.trace, Fintype.sum_prod_type]

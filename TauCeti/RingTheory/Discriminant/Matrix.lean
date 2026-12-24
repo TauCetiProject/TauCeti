@@ -49,7 +49,7 @@ theorem regularDiscr_matrix (n : Type*) [Fintype n] [DecidableEq n] (b : Basis �
       (Fintype.card n : R) • ((1 : Matrix (n × n) (n × n) R).submatrix σ _root_.id ⊗ₖ G) := by
     ext ⟨⟨i, j⟩, a⟩ ⟨⟨k, l⟩, c⟩
     simp only [e, Equiv.prodAssoc_apply, of_apply, Basis.matrix_apply, regularTraceForm_apply,
-      Matrix.trace_lmul, trace_single_mul]
+      coe_lmul_eq_mul, Matrix.trace_lmul, trace_single_mul]
     by_cases h : j = k ∧ i = l <;> simp [G, σ, Matrix.one_apply, eq_comm, h]
   rw [← regularDiscr_reindex (R := R) (b.matrix n n) e.symm, Equiv.symm_symm,
     regularDiscr_def, regularDiscr_def, Function.comp_def, hG]
