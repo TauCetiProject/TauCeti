@@ -61,6 +61,39 @@ open scoped ContDiff Topology
 
 namespace TauCeti
 
+section Summation
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [CompleteSpace F]
+
+/-- **The summation step of Borel's lemma.** If smooth compactly supported functions `f m` have
+derivatives of orders less than `m` bounded by `(1 / 2) ^ m`, then their sum is smooth and can be
+differentiated term by term to every order. -/
+private theorem contDiff_tsum_and_hasSum_iteratedFDeriv {f : ℕ → E → F}
+    (hf : ∀ m, ContDiff ℝ ∞ (f m)) (hs : ∀ m, HasCompactSupport (f m))
+    (hsmall : ∀ m, ∀ k < m, ∀ x, ‖iteratedFDeriv ℝ k (f m) x‖ ≤ (1 / 2 : ℝ) ^ m) :
+    ContDiff ℝ ∞ (fun x ↦ ∑' m, f m x) ∧
+      ∀ k x, HasSum (fun m ↦ iteratedFDeriv ℝ k (f m) x)
+        (iteratedFDeriv ℝ k (fun x ↦ ∑' m, f m x) x) := by
+  choose B _ hB using fun m k ↦ (hs m).exists_bound_iteratedFDeriv (hf m) k
+  -- Beyond the order `k`, the terms have `k`-th derivatives bounded by a geometric series.
+  let u : ℕ → ℕ → ℝ := fun k m ↦ if k < m then (1 / 2) ^ m else B m k
+  have hu (k : ℕ) : Summable (u k) := by
+    refine (summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
+      (by norm_num)).congr_cofinite ?_
+    rw [Nat.cofinite_eq_atTop]
+    filter_upwards [Filter.eventually_gt_atTop k] with m hm
+    simp [u, hm]
+  have hbound (k m : ℕ) (x : E) : ‖iteratedFDeriv ℝ k (f m) x‖ ≤ u k m := by
+    by_cases hk : k < m
+    · simpa only [u, ite_eq_left hk] using hsmall m k hk x
+    · simpa only [u, ite_eq_right hk] using hB m k k le_rfl x
+  refine ⟨contDiff_tsum hf (fun k _ ↦ hu k) fun k m x _ ↦ hbound k m x, fun k x ↦ ?_⟩
+  rw [iteratedFDeriv_tsum_apply hf (fun k _ ↦ hu k) (fun k m x _ ↦ hbound k m x) (by simp) x]
+  exact (Summable.of_norm_bounded (hu k) fun m ↦ hbound k m x).hasSum
+
+end Summation
+
 noncomputable section OneVariable
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -180,31 +213,11 @@ theorem exists_smooth_endpoint_jets (A : ℕ → E) :
   choose f hf hsupp _ hsmall hjet using fun k : ℕ ↦
     exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le k (A k) one_pos
       (ε := (1 / 2 : ℝ) ^ k) (by positivity)
-  have hgeom : Summable (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) :=
-    summable_geometric_of_lt_one (by norm_num) (by norm_num)
-  choose B _ hB using fun m k : ℕ ↦
-    (hsupp k).exists_bound_iteratedFDeriv (hf k) m
-  let C : ℕ → ℕ → ℝ := fun m k ↦ if m < k then (1 / 2 : ℝ) ^ k else B m k
-  have hCsummable (m : ℕ) : Summable (C m) := by
-    apply hgeom.congr_cofinite
-    rw [Nat.cofinite_eq_atTop]
-    filter_upwards [eventually_gt_atTop m] with k hk
-    simp only [C, ite_eq_left hk]
-  have hbound (m k : ℕ) (x : ℝ) : ‖iteratedFDeriv ℝ m (f k) x‖ ≤ C m k := by
-    by_cases h : m < k
-    · simpa only [C, ite_eq_left h] using hsmall k m h x
-    · simpa only [C, ite_eq_right h] using hB m k m le_rfl x
-  let g : ℝ → E := fun x ↦ ∑' k, f k x
-  have hg : ContDiff ℝ ∞ g :=
-    contDiff_tsum hf (fun m _ ↦ hCsummable m) (fun m k x _ ↦ hbound m k x)
-  refine ⟨g, hg, ?_⟩
-  intro m
-  have hd : iteratedFDeriv ℝ m g 0 = ∑' k, iteratedFDeriv ℝ m (f k) 0 :=
-    iteratedFDeriv_tsum_apply hf (fun j _ ↦ hCsummable j)
-      (fun j k x _ ↦ hbound j k x) (by simp) 0
-  have hj : iteratedDeriv m g 0 = ∑' k, iteratedDeriv m (f k) 0 := by
+  obtain ⟨hg, hsum⟩ := contDiff_tsum_and_hasSum_iteratedFDeriv hf hsupp hsmall
+  refine ⟨fun x ↦ ∑' k, f k x, hg, fun m ↦ ?_⟩
+  have hj : iteratedDeriv m (fun x ↦ ∑' k, f k x) 0 = ∑' k, iteratedDeriv m (f k) 0 := by
     simp only [iteratedDeriv_eq_equiv_comp, Function.comp_apply]
-    rw [hd]
+    rw [(hsum m 0).tsum_eq.symm]
     exact (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin m) E).symm.toContinuousLinearEquiv.map_tsum
   rw [hj]
   simp only [hjet]
@@ -275,23 +288,7 @@ theorem exists_contDiff_hasSum_iteratedFDeriv_smul [CompleteSpace F] {a : ℕ �
       rcases not_and_or.1 hp with h | h
       · rw [image_eq_zero_of_notMem_tsupport h, zero_smul]
       · rw [image_eq_zero_of_notMem_tsupport h, smul_zero]
-  choose B _ hB using fun m k ↦ (hterms m).exists_bound_iteratedFDeriv (hterm m) k
-  -- Beyond the order `k`, the terms have `k`-th derivatives bounded by a geometric series.
-  let u : ℕ → ℕ → ℝ := fun k m ↦ if k < m then (1 / 2) ^ m else B m k
-  have hu (k : ℕ) : Summable (u k) := by
-    refine (summable_geometric_of_lt_one (r := (1 / 2 : ℝ)) (by norm_num)
-      (by norm_num)).congr_cofinite ?_
-    rw [Nat.cofinite_eq_atTop]
-    filter_upwards [Filter.eventually_gt_atTop k] with m hm
-    simp [u, hm]
-  have hbound (k m : ℕ) (p : ℝ × E) :
-      ‖iteratedFDeriv ℝ k (fun p : ℝ × E ↦ c m p.1 • a m p.2) p‖ ≤ u k m := by
-    by_cases hk : k < m
-    · simpa only [u, ite_eq_left hk] using hcε m k hk p
-    · simpa only [u, ite_eq_right hk] using hB m k k le_rfl p
-  refine ⟨c, hc, hcδ, hcj, contDiff_tsum hterm (fun k _ ↦ hu k) fun k m p _ ↦ hbound k m p,
-    fun k p ↦ ?_⟩
-  rw [iteratedFDeriv_tsum_apply hterm (fun k _ ↦ hu k) (fun k m p _ ↦ hbound k m p) (by simp) p]
-  exact (Summable.of_norm_bounded (hu k) fun m ↦ hbound k m p).hasSum
+  obtain ⟨hg, hsum⟩ := contDiff_tsum_and_hasSum_iteratedFDeriv hterm hterms hcε
+  exact ⟨c, hc, hcδ, hcj, hg, hsum⟩
 
 end TauCeti

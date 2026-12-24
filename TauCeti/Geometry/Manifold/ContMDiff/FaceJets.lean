@@ -51,6 +51,8 @@ Banach space `F`, this necessary condition is sufficient.
   and adding such a function to a solution gives another solution.
 * `TauCeti.HasFaceJets.congr`, `TauCeti.FaceJetsCompatible.congr`: only the values of the data on
   the faces matter.
+* `TauCeti.hasFaceJets_insert_iff`, `TauCeti.faceJetsCompatible_insert_iff`: the conditions for
+  one more face, as used in induction on a finite set of faces.
 
 ## Implementation notes
 
@@ -147,6 +149,52 @@ theorem hasFaceJets_zero : HasFaceJets S (0 : ι × ℝ → ℕ → (ι → ℝ)
 theorem HasFaceJets.const_smul (h : HasFaceJets S a f) (c : ℝ) : HasFaceJets S (c • a) (c • f) :=
   fun φ hφ m t x ht ↦ (iteratedDeriv_const_smul_field c (fun s ↦ f (update t φ.1 s, x))).trans
     (congrArg (c • ·) (h φ hφ m t x ht))
+
+/-- The zero face jets are compatible. -/
+@[simp]
+theorem faceJetsCompatible_zero : FaceJetsCompatible S (0 : ι × ℝ → ℕ → (ι → ℝ) × M → F) :=
+  fun _ _ _ _ _ _ _ _ _ _ _ ↦ by simp
+
+/-- Multiples of compatible face jets are compatible. -/
+theorem FaceJetsCompatible.const_smul (h : FaceJetsCompatible S a) (c : ℝ) :
+    FaceJetsCompatible S (c • a) :=
+  fun φ hφ ψ hψ hne l m t x hφt hψt ↦
+    (iteratedDeriv_const_smul_field c (fun s ↦ a ψ m (update t φ.1 s, x))).trans <|
+      (congrArg (c • ·) (h φ hφ ψ hψ hne l m t x hφt hψt)).trans
+        (iteratedDeriv_const_smul_field c (fun s ↦ a φ l (update t ψ.1 s, x))).symm
+
+/-- Every function has the prescribed face jets along no faces. -/
+@[simp]
+theorem hasFaceJets_empty : HasFaceJets (∅ : Set (ι × ℝ)) a f :=
+  fun _ hφ ↦ hφ.elim
+
+/-- Face jets along no faces are compatible. -/
+@[simp]
+theorem faceJetsCompatible_empty : FaceJetsCompatible (∅ : Set (ι × ℝ)) a :=
+  fun _ hφ ↦ hφ.elim
+
+/-- A function has the prescribed face jets along `insert ψ S` exactly when it has them at `ψ` and
+along `S`. -/
+theorem hasFaceJets_insert_iff {ψ : ι × ℝ} : HasFaceJets (insert ψ S) a f ↔
+    (∀ (m : ℕ) (t : ι → ℝ) (x : M), t ψ.1 = ψ.2 →
+      iteratedDeriv m (fun s ↦ f (update t ψ.1 s, x)) ψ.2 = a ψ m (t, x)) ∧
+      HasFaceJets S a f :=
+  forall_mem_insert
+
+/-- Face jets along `insert ψ S` are compatible exactly when they are compatible along `S` and the
+jets at `ψ` are compatible with those at every face of `S` in a different direction. -/
+theorem faceJetsCompatible_insert_iff {ψ : ι × ℝ} : FaceJetsCompatible (insert ψ S) a ↔
+    (∀ φ ∈ S, φ.1 ≠ ψ.1 → ∀ (l m : ℕ) (t : ι → ℝ) (x : M), t φ.1 = φ.2 → t ψ.1 = ψ.2 →
+      iteratedDeriv l (fun s ↦ a ψ m (update t φ.1 s, x)) φ.2 =
+        iteratedDeriv m (fun s ↦ a φ l (update t ψ.1 s, x)) ψ.2) ∧
+      FaceJetsCompatible S a := by
+  refine ⟨fun h ↦ ⟨fun φ hφ ↦ h φ (.inr hφ) ψ (.inl rfl), h.mono (subset_insert ψ S)⟩,
+    fun ⟨hψ, hS⟩ φ hφ χ hχ hne l m t x hφt hχt ↦ ?_⟩
+  rcases hφ with rfl | hφ <;> rcases hχ with rfl | hχ
+  · exact absurd rfl hne
+  · exact (hψ χ hχ hne.symm m l t x hχt hφt).symm
+  · exact hψ φ hφ hne l m t x hφt hχt
+  · exact hS φ hφ χ hχ hne l m t x hφt hχt
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -308,7 +356,7 @@ theorem FaceJetsCompatible.exists_contMDiff_hasFaceJets (hS : S.Finite)
     (ha : ∀ φ ∈ S, ∀ m, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ (a φ m)) :
     ∃ f : (ι → ℝ) × M → F, ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) ∞ f ∧ HasFaceJets S a f := by
   induction S, hS using Set.Finite.induction_on with
-  | empty => exact ⟨0, contMDiff_const, fun φ hφ ↦ hφ.elim⟩
+  | empty => exact ⟨0, contMDiff_const, hasFaceJets_empty⟩
   | @insert ψ S hψ hS ih =>
     obtain ⟨f, hf, hfa⟩ := ih (h.mono (subset_insert ψ S)) fun φ hφ ↦ ha φ (.inr hφ)
     exact hfa.exists_insert hf hS hψ h (ha ψ (.inl rfl))
