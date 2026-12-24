@@ -57,8 +57,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   exactly when it and its inverse lie in the valuation subring.
 * `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
   a nonzero element.
-* `ValuationSubring.surjective_pow_valueGroup_of_forall_prime`: the units of the value group
-  are divisible once every value is an `ℓ`-th power of a value for every prime `ℓ`.
+* `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
+  is an `n`-th power once every value is an `ℓ`-th power of a value for every prime `ℓ ∣ n`.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
   `v.valuationSubring.valuation`.
 * `Valuation.mulArchimedean_valueGroup_units_valuationSubring`: `MulArchimedean` on `Γ₀ˣ` transfers
@@ -850,15 +850,16 @@ theorem forall_pow_eq_self_residueField_iff {K : Type*} [Field K] (A : Valuation
   simp only [residue_pow_eq_self_iff]
   exact ⟨fun h x hx ↦ h ⟨x, (A.valuation_le_one_iff x).1 hx⟩, fun h x ↦ h x (A.valuation_le_one x)⟩
 
-/-- **Divisibility of the value group from prime exponents.** If, for every prime `ℓ`, every value
-of `A` is the `ℓ`-th power of a value, then every unit of the value group of `A` is an `n`-th
-power, for every `n ≠ 0`. -/
-theorem surjective_pow_valueGroup_of_forall_prime {K : Type*} [Field K] (A : ValuationSubring K)
-    (h : ∀ ℓ : ℕ, ℓ.Prime → ∀ y : K, ∃ c : K, A.valuation c ^ ℓ = A.valuation y) {n : ℕ}
-    (hn : n ≠ 0) : Function.Surjective fun γ : A.ValueGroupˣ ↦ γ ^ n := by
-  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun ℓ hℓ _ γ ↦ ?_
+/-- **Divisibility of the value group from prime exponents.** Let `n ≠ 0`. If, for every prime
+`ℓ ∣ n`, every value of `A` is the `ℓ`-th power of a value, then every unit of the value group of
+`A` is an `n`-th power. -/
+theorem surjective_pow_valueGroup_of_forall_prime_dvd {K : Type*} [Field K]
+    (A : ValuationSubring K) {n : ℕ} (hn : n ≠ 0)
+    (h : ∀ ℓ : ℕ, ℓ.Prime → ℓ ∣ n → ∀ y : K, ∃ c : K, A.valuation c ^ ℓ = A.valuation y) :
+    Function.Surjective fun γ : A.ValueGroupˣ ↦ γ ^ n := by
+  refine TauCeti.surjective_pow_of_forall_prime_dvd hn fun ℓ hℓ hℓn γ ↦ ?_
   obtain ⟨y, hy⟩ := A.valuation_surjective γ
-  obtain ⟨c, hc⟩ := h ℓ hℓ y
+  obtain ⟨c, hc⟩ := h ℓ hℓ hℓn y
   obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := γ) (n := ℓ)).mpr ⟨_, (hc.trans hy).symm⟩
   exact ⟨u, hu.symm⟩
 

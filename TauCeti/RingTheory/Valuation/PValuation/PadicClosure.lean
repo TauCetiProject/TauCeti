@@ -45,7 +45,7 @@ If the value group of `V` is not a `ℤ`-group, some `y ∈ K` has image in the 
 that of `V[1/p]`, which is not an `ℓ`-th power, for a prime `ℓ`
 (`TauCeti.IsPValuation.exists_prime_forall_valuation_away_pow_ne`). Then neither is the image of
 `π y`, for `π` an element with the largest value below `1`, as `π` is a unit of `V[1/p]`
-(`TauCeti.IsPValuation.valuation_away_eq_one`).
+(`ValuationSubring.valuation_away_eq_one`).
 Adjoining an `ℓ`-th root of either keeps the p-rank
 (`TauCeti.IsPValuation.of_comap_eq_of_pow_eq`), so there are p-adic closures `M₁` containing an
 `ℓ`-th root of `y` and `M₂` containing one of `π y`. A `K`-algebra map `M₁ → M₂` would put an
@@ -383,10 +383,9 @@ theorem IsPValuation.exists_isPadicallyClosed_mem_of_pow_eq (hV : IsPValuation p
       W.comap (algebraMap K M) = V ∧ IsPadicallyClosed p d W ∧ β ∈ M := by
   have hint : IsIntegral K β := ⟨X ^ ℓ - C x, monic_X_pow_sub_C x hℓ.ne_zero, by simp [hβ]⟩
   have : FiniteDimensional K K⟮β⟯ := adjoin.finiteDimensional hint
-  have hF : finrank K K⟮β⟯ ≤ ℓ := by
-    rw [adjoin.finrank hint, ← natDegree_X_pow_sub_C (n := ℓ) (a := x)]
-    exact natDegree_le_natDegree (minpoly.degree_le_of_ne_zero K β
-      (X_pow_sub_C_ne_zero hℓ.pos x) (by simp [hβ]))
+  have hF : finrank K K⟮β⟯ ≤ ℓ :=
+    (TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree (X_pow_sub_C_ne_zero hℓ.pos x)
+      (by simp [hβ])).trans_eq (natDegree_X_pow_sub_C x)
   -- Prolong `V` to `K⟮β⟯ = K(β)`; the prolongation keeps the p-rank.
   obtain ⟨WF, hWF⟩ := V.exists_comap_eq (algebraMap K K⟮β⟯)
   have hβF : algebraMap K K⟮β⟯ x = ⟨β, mem_adjoin_simple_self K β⟩ ^ ℓ := Subtype.ext (by simp [hβ])
@@ -420,7 +419,10 @@ theorem IsPValuation.exists_isPadicallyClosed_isEmpty_algHom (hV : IsPValuation 
   obtain ⟨ℓ, hℓ, y, hy⟩ := hV.exists_prime_forall_valuation_away_pow_ne hΓ
   have hy0 : y ≠ 0 := fun h ↦ hy 0 (by simp [h, hℓ.ne_zero])
   obtain ⟨π, hπ0, hπ1, hπmax⟩ := hV.exists_valuation_lt_one_forall_le
-  have hπaway := hV.valuation_away_eq_one hπ1.le hπmax
+  have hπaway : (V.away p).valuation π = 1 := by
+    have := hV.charZero
+    exact V.valuation_away_eq_one (by exact_mod_cast hV.prime.ne_zero) hπ1.le
+      (by simpa using hπmax p hV.valuation_natCast_lt_one)
   have hπy (c : K) : (V.away p).valuation c ^ ℓ ≠ (V.away p).valuation (π * y) := by
     rw [map_mul, hπaway, one_mul]
     exact hy c

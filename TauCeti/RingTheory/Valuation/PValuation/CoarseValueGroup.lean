@@ -153,7 +153,7 @@ p-rank `d`, then every element of the value group of `V[1/p]` is an `n`-th power
 `n ≠ 0`. -/
 theorem IsPadicallyClosed.surjective_pow_valueGroup_away (h : IsPadicallyClosed p d V) {n : ℕ}
     (hn : n ≠ 0) : Function.Surjective fun γ : (V.away p).ValueGroupˣ ↦ γ ^ n := by
-  refine (V.away p).surjective_pow_valueGroup_of_forall_prime (fun ℓ hℓ y ↦ ?_) hn
+  refine (V.away p).surjective_pow_valueGroup_of_forall_prime_dvd hn fun ℓ hℓ _ y ↦ ?_
   -- Otherwise adjoin an `ℓ`-th root of `y`, whose value is not an `ℓ`-th power.
   by_contra! hx
   have hroot (b : K) : b ^ ℓ ≠ y := fun hb ↦ hx b (by rw [← map_pow, hb])
