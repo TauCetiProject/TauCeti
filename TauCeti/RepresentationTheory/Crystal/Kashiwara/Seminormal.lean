@@ -37,7 +37,7 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_iff`: the local characterization of seminormality.
-* `TauCeti.KashiwaraCrystal.isSeminormal_trivial`: the trivial crystal is seminormal.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.trivial`: the trivial crystal is seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
@@ -122,7 +122,7 @@ theorem IsSeminormal.transport {B' : Type*} {c : KashiwaraCrystal D B} (hc : c.I
   isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
 
 /-- The trivial crystal is seminormal. -/
-theorem isSeminormal_trivial : (trivial D).IsSeminormal :=
+theorem IsSeminormal.trivial : (trivial D).IsSeminormal :=
   isSeminormal_iff.2 (by simp)
 
 /-- The crystal `T_λ` is not seminormal (over a nonempty index set): its string functions are
@@ -142,15 +142,9 @@ theorem not_isSeminormal_elementary [DecidableEq ι] (i : ι) : ¬(elementary D 
 theorem not_isSeminormal_of_f_ne_none [Nonempty B] {c : KashiwaraCrystal D B} {i : ι}
     (hf : ∀ x, c.f i x ≠ none) : ¬c.IsSeminormal := by
   intro hc
-  have key (n : ℕ) (x : B) : Option.iterate (c.f i) n x ≠ none := by
-    induction n generalizing x with
-    | zero => simp
-    | succ n ih =>
-      obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 (hf x)
-      rw [Option.iterate_succ, hy, Option.bind_some]
-      exact ih y
   obtain ⟨n, hn⟩ := hc.exists_iterate_f_eq_none i (Classical.arbitrary B)
-  exact key n _ hn
+  exact Option.isSome_iff_ne_none.1
+    (Option.isSome_iterate (fun x => Option.isSome_iff_ne_none.2 (hf x)) n _) hn
 
 /-! ### Tensor products -/
 

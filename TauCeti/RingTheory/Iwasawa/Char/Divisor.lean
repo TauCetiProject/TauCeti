@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Data.Finsupp.Defs
 public import Mathlib.RingTheory.Length
+public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.RingTheory.Iwasawa.PseudoIsomorphism
 
 import Mathlib.Algebra.Module.LocalizedModule.Exact
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Localization.Finiteness
-import Mathlib.RingTheory.OrderOfVanishing.Basic
 import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Module.Torsion.Basic
@@ -20,6 +20,7 @@ import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.LocalRing.Localization
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -51,6 +52,10 @@ Indeed `F ⊗_A M = F ⊗_{A_𝔭} M_𝔭`, and over the local ring `A_𝔭` the
 specialization is at most the length. Repeated factors make the inequality strict: for a prime
 element `π`, `A ⧸ (π ^ 2)` has divisor `2 [(π)]` and specialization of dimension one at `(π)`.
 
+For a principal quotient `A ⧸ (f)`, the local lengths at height one are the orders of vanishing
+of `f`. Whenever these orders, read in `ℕ`, have finite support, they determine the divisor
+even without noetherianity.
+
 ## Main definitions
 
 * `TauCeti.Iwasawa.charDivisor A M`: the characteristic divisor of `M`, a finitely supported
@@ -71,6 +76,9 @@ element `π`, `A ⧸ (π ^ 2)` has divisor `2 [(π)]` and specialization of dime
 * `TauCeti.Iwasawa.charDivisor_eq_zero_iff`: `div_A(M) = 0` iff `M` is pseudo-null.
 * `TauCeti.Iwasawa.charDivisor_quotient_of_height_eq_one`: for a prime `𝔭` of height one,
   `div_A(A ⧸ 𝔭) = [𝔭]`.
+* `TauCeti.Iwasawa.charDivisor_quotient_span_singleton_eq_of_ord_eq`: a finitely supported
+  function giving the local orders of `f` at height one in `ℕ` and zero elsewhere is the
+  characteristic divisor of `A ⧸ (f)` over any commutative ring.
 * `TauCeti.Iwasawa.charDivisor_prod`: `div_A` is additive on products.
 * `TauCeti.Iwasawa.charDivisor_torsion_prod`, `TauCeti.Iwasawa.charDivisor_torsion_pi`: the
   divisor of the torsion submodule is additive on finite products of finitely generated modules.
@@ -140,6 +148,17 @@ private theorem charDivisor_eq_of_localLength_eq {d : PrimeSpectrum A →₀ ℕ
   rw [charDivisor, dite_eq_left (by rw [h, Finsupp.fun_support_eq]; exact Finset.finite_toSet _)]
   ext 𝔭
   simp [Finsupp.ofSupportFinite_coe, h]
+
+/-- A finitely supported function recording the orders of vanishing of `f` at height one
+and zero elsewhere gives the divisor of `A ⧸ (f)`. An infinite order contributes zero. -/
+theorem charDivisor_quotient_span_singleton_eq_of_ord_eq {f : A} {d : PrimeSpectrum A →₀ ℕ}
+    (h : ∀ 𝔭, (if 𝔭.asIdeal.height = 1 then
+      (Ring.ord (Localization.AtPrime 𝔭.asIdeal) (algebraMap A _ f)).toNat else 0) = d 𝔭) :
+    charDivisor A (A ⧸ Ideal.span {f}) = d := by
+  apply charDivisor_eq_of_localLength_eq
+  funext 𝔭
+  rw [localLength, ← h,
+    𝔭.asIdeal.primeCompl.ord_algebraMap_eq_length_localizedModule_quotient]
 
 /-- The characteristic divisor vanishes at primes whose height is not one. -/
 @[simp]

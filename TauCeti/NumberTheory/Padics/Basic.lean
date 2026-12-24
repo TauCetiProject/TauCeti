@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -48,7 +49,9 @@ by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bo
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
 is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
 map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
-`p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
+`p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`; for a product of nonzero natural numbers it
+is `p ^ (-∑ v_p)`, `TauCeti.norm_natCast_prod_eq_rpow_neg_sum`, and multiplying by a natural number
+`n` multiplies norms by `‖n‖_p`, `TauCeti.norm_natCast_mul`), so `p` itself has norm `p⁻¹`
 (`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`; the powers
 `p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
 of `K` is carried into the closed unit ball by some power of `p`
@@ -284,6 +287,20 @@ theorem norm_padicIntAlgebraMap_le_one (h : ‖(1 : K)‖ ≤ 1) (a : ℤ_[p]) :
 norm. -/
 theorem norm_natCast_eq_norm_padic [NormOneClass K] (m : ℕ) : ‖(m : K)‖ = ‖(m : ℚ_[p])‖ := by
   rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap']
+
+/-- Multiplying by a natural number `n` in a seminormed `ℚ_p`-algebra multiplies norms by the
+`p`-adic norm of `n`. -/
+theorem norm_natCast_mul (n : ℕ) (z : K) : ‖(n : K) * z‖ = ‖(n : ℚ_[p])‖ * ‖z‖ := by
+  rw [← map_natCast (algebraMap ℚ_[p] K), ← Algebra.smul_def, norm_smul]
+
+/-- The norm of a product of nonzero natural numbers in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1` is `p ^ (-∑ v_p)`. -/
+theorem norm_natCast_prod_eq_rpow_neg_sum [NormOneClass K] {ι : Type*} [Fintype ι] {L : ι → ℕ}
+    (hL : ∀ i, L i ≠ 0) :
+    ‖((∏ i, L i : ℕ) : K)‖ = (p : ℝ) ^ (-∑ i, (padicValNat p (L i) : ℝ)) := by
+  rw [norm_natCast_eq_norm_padic (p := p), Nat.cast_prod, norm_prod, ← Finset.sum_neg_distrib,
+    Real.rpow_sum_of_pos natCast_p_pos]
+  exact Finset.prod_congr rfl fun i _ ↦ Padic.norm_natCast_eq_rpow (hL i)
 
 /-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the prime `p` has norm `p⁻¹`. -/
 theorem norm_natCast_p [NormOneClass K] : ‖(p : K)‖ = (p : ℝ)⁻¹ := by
