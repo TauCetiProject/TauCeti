@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Self-adjoint endomorphisms of a symmetric bilinear form
@@ -16,6 +17,9 @@ for `B` exactly when the bilinear form `(x, y) ↦ B(A x, y)` is symmetric. When
 nondegenerate form on a finite-dimensional vector space, every bilinear form arises in this way
 from a unique endomorphism, so the self-adjoint endomorphisms correspond to the symmetric
 bilinear forms: on a space of dimension `n` they make up a space of dimension `n (n + 1) / 2`.
+Likewise, for an alternating form `B`, an endomorphism `A` is self-adjoint when the form
+`(x, y) ↦ B(A x, y)` is alternating; over a commutative semiring in which `2` is left regular
+the converse holds too.
 
 The file also records the self-adjoint endomorphisms built from vectors. For any bilinear form
 `B`, the endomorphism `x ↦ B(x, u) w` has the adjoint `x ↦ B(w, x) u`. So for symmetric `B` the
@@ -26,6 +30,11 @@ conjugates `x ↦ B(u, x) w` to `x ↦ B(e u, x) e w`.
 
 * `LinearMap.BilinForm.IsSymm.isSymm_compLeft_iff`: `A` is self-adjoint exactly when
   `(x, y) ↦ B(A x, y)` is symmetric.
+* `LinearMap.BilinForm.IsAlt.isSelfAdjoint_of_isAlt_compLeft`: for an alternating form `B`, `A`
+  is self-adjoint when `(x, y) ↦ B(A x, y)` is alternating.
+* `LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`: over a commutative semiring in which `2` is
+  left regular, `A` is self-adjoint for an alternating form `B` exactly when `(x, y) ↦ B(A x, y)` is
+  alternating.
 * `LinearMap.BilinForm.finrank_selfAdjointSubmodule`: for a nondegenerate symmetric form on a
   space of dimension `n`, the self-adjoint endomorphisms make up a space of dimension
   `n (n + 1) / 2`.
@@ -56,6 +65,28 @@ theorem IsSymm.isSymm_compLeft_iff (hB : B.IsSymm) :
   refine ⟨fun h x y ↦ ?_, fun h ↦ ⟨fun x y ↦ ?_⟩⟩
   · simpa only [compLeft_apply, hB.eq (A y) x] using h.eq x y
   · simpa only [compLeft_apply, hB.eq (A y) x] using h x y
+
+/-- For an alternating bilinear form `B`, an endomorphism `A` is self-adjoint when the bilinear
+form `(x, y) ↦ B(A x, y)` is alternating. -/
+theorem IsAlt.isSelfAdjoint_of_isAlt_compLeft (hB : B.IsAlt) (h : (B.compLeft A).IsAlt) :
+    B.IsSelfAdjoint A := fun x y ↦ by
+  -- Both alternating forms are skew-symmetric, so `B(A x, y)` and `B(x, A y)` are both additive
+  -- inverses of `B(A y, x)`.
+  have h₁ : B (A x) y + B (A y) x = 0 := by simpa using congr($(h.add_flip_eq_zero) x y)
+  have h₂ : B (A y) x + B x (A y) = 0 := by simpa using congr($(hB.add_flip_eq_zero) (A y) x)
+  exact left_neg_eq_right_neg h₁ h₂
+
+/-- For an alternating bilinear form `B` over a commutative semiring in which `2` is left regular
+(for instance a ring without zero divisors in which `2 ≠ 0`), an endomorphism `A` is self-adjoint
+exactly when the bilinear form `(x, y) ↦ B(A x, y)` is alternating. -/
+theorem IsAlt.isAlt_compLeft_iff (hB : B.IsAlt) (h2 : IsLeftRegular (2 : R)) :
+    (B.compLeft A).IsAlt ↔ B.IsSelfAdjoint A := by
+  refine ⟨hB.isSelfAdjoint_of_isAlt_compLeft, fun hA x ↦ ?_⟩
+  -- By skew-symmetry of `B` and self-adjointness, `2 * B(A x, x) = 0`.
+  have h : B (A x) x + B x (A x) = 0 := by simpa using congr($(hB.add_flip_eq_zero) (A x) x)
+  rw [← hA x x, ← two_mul] at h
+  rw [compLeft_apply]
+  exact h2.mul_left_eq_zero_iff.mp h
 
 variable (B) in
 /-- For a bilinear form `B`, the endomorphism `x ↦ B(x, u) w` has the adjoint
