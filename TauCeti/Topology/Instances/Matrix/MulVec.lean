@@ -22,15 +22,19 @@ public section
 open Matrix
 
 variable {X m n R : Type*} [TopologicalSpace X] [TopologicalSpace R] [Fintype n]
-  [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R] {s : Set X}
+  {s : Set X}
 
 /-- The dot product of two vector-valued functions continuous on a set is continuous there. -/
-protected theorem ContinuousOn.dotProduct {v w : X → n → R} (hv : ContinuousOn v s)
-    (hw : ContinuousOn w s) : ContinuousOn (fun x ↦ v x ⬝ᵥ w x) s :=
+@[fun_prop]
+protected theorem ContinuousOn.dotProduct [Mul R] [AddCommMonoid R] [ContinuousAdd R]
+    [ContinuousMul R] {v w : X → n → R} (hv : ContinuousOn v s) (hw : ContinuousOn w s) :
+    ContinuousOn (fun x ↦ v x ⬝ᵥ w x) s :=
   continuousOn_iff_continuous_domRestrict.2 (hv.domRestrict.dotProduct hw.domRestrict)
 
 /-- The product of a matrix-valued function and a vector-valued function continuous on a set is
 continuous there. -/
-theorem ContinuousOn.matrix_mulVec {A : X → Matrix m n R} {v : X → n → R}
+@[fun_prop]
+theorem ContinuousOn.matrix_mulVec [NonUnitalNonAssocSemiring R] [ContinuousAdd R]
+    [ContinuousMul R] {A : X → Matrix m n R} {v : X → n → R}
     (hA : ContinuousOn A s) (hv : ContinuousOn v s) : ContinuousOn (fun x ↦ A x *ᵥ v x) s :=
   continuousOn_iff_continuous_domRestrict.2 (hA.domRestrict.matrix_mulVec hv.domRestrict)

@@ -25,7 +25,7 @@ solution vanishes on the open cone `‖x − x₀‖ < R − c t` when its initi
   ordinary differential equation at each point.
 * **The cone must be open.** For `c = 0` and `R = 0` the closed cone is the line `x = x₀`, on which
   the hypotheses, stated on empty open sets, say nothing: the constant solution `1` of `∂ₜu = 0`
-  satisfies them and does not vanish at `x₀` (`Examples.not_eq_zero_on_closed_cone`).
+  satisfies them and does not vanish at `x₀` (`Examples.ne_zero_on_closed_cone`).
 -/
 
 public section
@@ -65,7 +65,7 @@ theorem eq_zero_of_isPropagationSpeed_zero_of_dist_lt {S : LinearSystem n N} {la
 function `1` is a classical solution with zero source which satisfies the hypotheses of finite
 propagation speed for `c = 0` and `R = 0`, and does not vanish on the closed cone
 `‖x − x₀‖ ≤ R − c t`, the line `x = x₀`. -/
-theorem not_eq_zero_on_closed_cone (T : ℝ) (x₀ : EuclideanSpace ℝ (Fin 1)) :
+theorem ne_zero_on_closed_cone (T : ℝ) (x₀ : EuclideanSpace ℝ (Fin 1)) :
     (transportSystem 0).IsPropagationSpeed 0 ∧
       (transportSystem 0).IsClassicalSolution 0 T 1 ∧
       (∀ x, dist x x₀ < 0 → (1 : ℝ → EuclideanSpace ℝ (Fin 1) → Fin 1 → ℝ) 0 x = 0) ∧

@@ -147,6 +147,15 @@ theorem LinearSystem.IsClassicalSolution.energy_identity {S : LinearSystem n N}
     (fun j ↦ differentiableAt_entry_snd (hA j))
     (hu.differentiableAt_time ht x) (hu.differentiableAt_space ht x) hS0 hS, hu.apply_eq ht x]
 
+/-- For a classical solution `u`, every directional derivative of `u` in `(t, x)`, taken within the
+closed slab, is continuous on the closed slab. -/
+private theorem continuousOn_fderivWithin_uncurry_apply {S : LinearSystem n N}
+    {F u : ℝ → EuclideanSpace ℝ (Fin n) → (Fin N → ℝ)} {T : ℝ} (hu : S.IsClassicalSolution F T u)
+    (hT : 0 < T) (v : ℝ × EuclideanSpace ℝ (Fin n)) :
+    ContinuousOn (fun p ↦ fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ) p v) (Icc 0 T ×ˢ univ) :=
+  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
+    le_rfl).clm_apply continuousOn_const
+
 /-- The source of a classical solution agrees on the open slab with a function continuous on the
 closed slab, when the coefficients are jointly continuous: there `F = S.apply u`, and the first
 derivatives of `u` extend continuously to the closed slab. -/
@@ -160,9 +169,7 @@ theorem LinearSystem.IsClassicalSolution.exists_continuousOn_eq_source {S : Line
   rcases le_or_gt T 0 with hT | hT
   · exact ⟨0, continuousOn_const, fun t ht ↦ absurd (ht.1.trans ht.2) hT.not_gt⟩
   let D := fderivWithin ℝ (uncurry u) (Icc 0 T ×ˢ univ)
-  have hD (v) : ContinuousOn (fun p ↦ D p v) (Icc 0 T ×ˢ univ) :=
-    (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
-      le_rfl).clm_apply continuousOn_const
+  have hD := continuousOn_fderivWithin_uncurry_apply hu hT
   refine ⟨fun t x ↦ S.A0 t x *ᵥ D (t, x) (1, 0) +
       (∑ j, S.A j t x *ᵥ D (t, x) (0, EuclideanSpace.single j 1)) + S.B t x *ᵥ u t x,
     ((hA0.continuousOn.matrix_mulVec (hD _)).add (continuousOn_finsetSum _ fun j _ ↦
@@ -198,8 +205,7 @@ private noncomputable def energyDensityDeriv (S : LinearSystem n N)
 private theorem continuousOn_timeDeriv (hu : S.IsClassicalSolution F T u) (hT : 0 < T) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ timeDeriv u T p.1 p.2)
       (Icc 0 T ×ˢ univ) :=
-  (hu.contDiffOn.continuousOn_fderivWithin ((uniqueDiffOn_Icc hT).prod uniqueDiffOn_univ)
-    le_rfl).clm_apply continuousOn_const
+  continuousOn_fderivWithin_uncurry_apply hu hT (1, 0)
 
 private theorem hasDerivAt_timeDeriv (hu : S.IsClassicalSolution F T u) {t : ℝ}
     (ht : t ∈ Ioo 0 T) (x : EuclideanSpace ℝ (Fin n)) :
@@ -212,18 +218,13 @@ private theorem continuousOn_energyDensityDeriv (hu : S.IsClassicalSolution F T 
     (hA0 : ContDiff ℝ 1 fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2)) :
     ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ energyDensityDeriv S u T p.1 p.2)
       (Icc 0 T ×ˢ univ) := by
-  have hdot : Continuous fun q : (Fin N → ℝ) × (Fin N → ℝ) ↦ q.1 ⬝ᵥ q.2 :=
-    continuous_fst.dotProduct continuous_snd
-  have hmv : Continuous fun q : Matrix (Fin N) (Fin N) ℝ × (Fin N → ℝ) ↦ q.1 *ᵥ q.2 :=
-    continuous_fst.matrix_mulVec continuous_snd
   have hv := continuousOn_timeDeriv hu hT
   have hw : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ u p.1 p.2) (Icc 0 T ×ˢ univ) :=
     hu.contDiffOn.continuousOn
   have hM := hA0.continuous.continuousOn (s := Icc 0 T ×ˢ univ)
   have hM' := (continuous_matDt hA0).continuousOn (s := Icc 0 T ×ˢ univ)
-  exact ((hdot.comp_continuousOn (hv.prodMk (hmv.comp_continuousOn (hM.prodMk hw)))).add
-    (hdot.comp_continuousOn (hw.prodMk (hmv.comp_continuousOn (hM'.prodMk hw))))).add
-    (hdot.comp_continuousOn (hw.prodMk (hmv.comp_continuousOn (hM.prodMk hv))))
+  exact ((hv.dotProduct (hM.matrix_mulVec hw)).add (hw.dotProduct (hM'.matrix_mulVec hw))).add
+    (hw.dotProduct (hM.matrix_mulVec hv))
 
 private theorem hasDerivAt_energyDensity (hu : S.IsClassicalSolution F T u) {t : ℝ}
     (ht : t ∈ Ioo 0 T)
@@ -296,13 +297,8 @@ theorem LinearSystem.continuousOn_integral_dotProduct_A0 (S : LinearSystem n N)
     (hA0 : Continuous fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ of.symm (S.A0 p.1 p.2))
     (hR : ∀ t ∈ Icc 0 T, ∀ x, R < ‖x‖ → u t x = 0) :
     ContinuousOn (fun t ↦ ∫ x, u t x ⬝ᵥ (S.A0 t x *ᵥ u t x)) (Icc 0 T) := by
-  have hdot : Continuous fun q : (Fin N → ℝ) × (Fin N → ℝ) ↦ q.1 ⬝ᵥ q.2 :=
-    continuous_fst.dotProduct continuous_snd
-  have hmv : Continuous fun q : Matrix (Fin N) (Fin N) ℝ × (Fin N → ℝ) ↦ q.1 *ᵥ q.2 :=
-    continuous_fst.matrix_mulVec continuous_snd
   refine continuousOn_integral_of_compact_support (isCompact_closedBall 0 R)
-    (hdot.comp_continuousOn (hu.prodMk
-      (hmv.comp_continuousOn (hA0.continuousOn.prodMk hu)))) fun t x ht hx ↦ ?_
+    (hu.dotProduct (hA0.continuousOn.matrix_mulVec hu)) fun t x ht hx ↦ ?_
   simp [hR t ht x (by simpa using hx)]
 
 /-- **Derivative of the energy.** For a classical solution `u` on `[0, T]` vanishing outside the
