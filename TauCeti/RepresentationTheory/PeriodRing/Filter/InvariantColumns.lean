@@ -38,11 +38,12 @@ variable {F R B L G V I : Type*} [CommRing F] [CommRing R] [CommRing B] [Field L
 /-- Surjective period comparison over `B` supplies an invertible matrix of invariant columns
 over a field `L` when `B → L` intertwines the actions and the images of coefficients in `L`
 are fixed along the filter. -/
-theorem exists_gl_of_periodComparisonFilter_surjective (ρ : Representation R G V)
-    (e : Basis I R V) (l : Filter G)
+theorem exists_gl_eventually_toMatrix_mul_map_smul_eq_of_periodComparisonFilter_surjective
+    {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+    (ρ : Representation R G V) (e : Basis I R V) (l : Filter G)
     (hB : ∀ (g : G) (b : B), algebraMap B L (g • b) = g • algebraMap B L b)
     (hR : ∀ r : R, ∀ᶠ g in l, g • algebraMap R L r = algebraMap R L r)
-    (h : Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B F l)) :
+    (h : Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B E l)) :
     ∃ U : GL I L, ∀ᶠ g in l,
       ((ρ g).toMatrix e e).map (algebraMap R L) *
         (U : Matrix I I L).map (g • ·) = U := by
@@ -76,14 +77,11 @@ theorem exists_gl_of_periodComparisonFilter_surjective (ρ : Representation R G 
     rw [σ.periodComparisonFilter_surjective_iff_span_eq_top] at h
     have hi : C (1 ⊗ₜ[F] e i) = Pi.basisFun L I i := by
       ext j
-      by_cases hj : j = i
-      · subst j
-        simp [C, c, Pi.basisFun_apply]
-      · simp [C, c, Pi.basisFun_apply, hj]
+      by_cases hj : j = i <;> simp [C, c, Pi.basisFun_apply, hj]
     rw [← hi]
     refine (Submodule.restrictScalars_mem B (Submodule.span L Z) _).1 ?_
     have hmap : (1 : B) ⊗ₜ[F] e i ∈ Submodule.span B
-        (σ.periodInvariantsFilter B F l : Set (B ⊗[F] V)) := h ▸ Submodule.mem_top
+        (σ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) := h ▸ Submodule.mem_top
     refine (C.map_span_le _ _).2 ?_ (Submodule.mem_map_of_mem hmap)
     intro x hx
     apply Submodule.subset_span (s := Z)
