@@ -51,14 +51,13 @@ lines, and that the inverse of a positive twist lift twists negatively.
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
 * `TauCeti.exists_div_pow_lt`: for `1 < r` and `0 < ε` there is `m` with `w / r ^ m < ε`.
+* `TauCeti.exists_lt_pow_mul`: for `1 < r` and `0 < u`, `r ^ n * u` is unbounded above.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
   with `1 / (N + 1) ≤ δ` and `2 * n / N ≤ δ`.
-* `TauCeti.exists_lt_neg_two_pow_mul`: dyadic multiples of the opposite of a negative element
-  are unbounded above.
 * `TauCeti.exists_four_mul_two_zpow_mul_le_and_lt`: for `ρ, n > 0` there is `k : ℤ` with
   `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`.
 * `TauCeti.le_of_forall_pow_two_pow_le`: if `a ^ (2 ^ j) ≤ m * R ^ (2 ^ j)` for every `j` and
@@ -134,13 +133,19 @@ theorem exists_div_pow_lt [ExistsAddOfLE K] (w : K) {r ε : K} (hr : 1 < r) (hε
   rw [div_lt_iff₀ (pow_pos (zero_lt_one.trans hr) m), ← div_lt_iff₀' hε]
   exact hm
 
+/-- A geometric sequence with positive initial value and ratio greater than one is unbounded. -/
+theorem exists_lt_pow_mul [ExistsAddOfLE K] {r u : K} (hr : 1 < r) (hu : 0 < u) (w : K) :
+    ∃ n : ℕ, w < r ^ n * u := by
+  obtain ⟨n, hn⟩ := exists_div_pow_lt w hr hu
+  exact ⟨n, (div_lt_iff₀' (pow_pos (zero_lt_one.trans hr) n)).mp hn⟩
+
 /-- A nonnegative `u` whose multiples `r ^ n * u` by the powers of some `r > 1` are bounded above
 is `0`. -/
 theorem eq_zero_of_forall_pow_mul_le [ExistsAddOfLE K] {r u δ : K} (hr : 1 < r) (hu : 0 ≤ u)
     (h : ∀ n : ℕ, r ^ n * u ≤ δ) : u = 0 := by
   by_contra hu'
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (δ / u) hr
-  exact (h n).not_gt ((div_lt_iff₀ (hu.lt_of_ne (Ne.symm hu'))).1 hn)
+  obtain ⟨n, hn⟩ := exists_lt_pow_mul hr (hu.lt_of_ne (Ne.symm hu')) δ
+  exact (h n).not_gt hn
 
 /-- For any `L` and `c > 0` there is a positive integer `n` with `L * n⁻¹ < c`. -/
 theorem exists_pos_nat_mul_inv_lt (L : K) {c : K} (hc : 0 < c) :
@@ -165,13 +170,6 @@ theorem exists_nat_ge_and_div_le {δ : K} (hδ : 0 < δ) (n₀ : ℕ) :
 section Field
 
 variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Archimedean L]
-
-/-- Dyadic multiples of the opposite of a negative element are unbounded above. -/
-theorem exists_lt_neg_two_pow_mul {t : L} (T : L) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
-  refine ⟨N, ?_⟩
-  rw [neg_mul, ← mul_neg]
-  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
 
 /-- A dyadic scale `2ᵏ` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`, for `ρ, n > 0`. -/
 theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0 < n) :

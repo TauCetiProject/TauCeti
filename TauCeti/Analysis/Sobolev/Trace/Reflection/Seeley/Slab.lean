@@ -67,8 +67,9 @@ of `f` at the reflected times `-2 ^ k * t`. -/
     seeleySlabExtension T f t = ∑ᶠ k : ℕ, seeleyCoeff k •
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
   obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul T ht
-  have hs := (Finset.range N).finite_toSet.subset (slabSupport_subset hT hN.le
-    (fun k ↦ (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)))
+  have hs := (Finset.range N).finite_toSet.subset
+    (support_seeleyCoeff_smul_smoothTransition_smul_subset hT hN.le
+      (fun k ↦ (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)))
   rw [seeleySlabExtension_eq_finsum_proj_of_neg f ht]
   simpa using (LinearMap.applyₗ (R := ℝ) (M₂ := V) f).toAddMonoidHom.map_finsum hs
 
@@ -80,7 +81,8 @@ theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
   have ht : t < 0 := neg_of_mul_pos_right (hT.trans_le hN) (by simp)
   rw [seeleySlabExtension_of_neg f hT ht]
-  exact finsum_eq_sum_of_support_subset _ (slabSupport_subset hT hN (fun k ↦ f (-2 ^ k * t)))
+  exact finsum_eq_sum_of_support_subset _
+    (support_seeleyCoeff_smul_smoothTransition_smul_subset hT hN (fun k ↦ f (-2 ^ k * t)))
 
 /-- On a neighbourhood of a negative time a single finite reflection formula works
 simultaneously for all input curves. -/
@@ -114,7 +116,8 @@ theorem seeleySlabExtension_congr {f g : ℝ → V} (hT : 0 < T) (h : EqOn f g (
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   by_cases hk : -2 ^ k * t ≤ T
   · rw [h ⟨mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr (by positivity)) ht₀.le, hk⟩]
-  rw [slabCutoff_eq_zero hT (le_of_not_ge hk) le_rfl, zero_smul, zero_smul]
+  rw [smoothTransition_two_add_two_pow_mul_eq_zero hT (le_of_not_ge hk) le_rfl,
+    zero_smul, zero_smul]
 
 /-- If `L ∘ f` and `g` agree on `[0,T]`, applying `L` to the extension of `f` gives
 the extension of `g` at every time up to `T` for `T > 0`. -/
@@ -154,7 +157,7 @@ theorem seeleySlabExtension_eq_seeleyExtension (f : ℝ × E → F) (hT : 0 < T)
     simp only [timeScale_apply]
     have he : T * (-2 ^ k * (2 * z.1 / T)) / 2 = -2 ^ k * z.1 := by field_simp
     rw [he]
-  exact slabSupport_subset hT hcut _
+  exact support_seeleyCoeff_smul_smoothTransition_smul_subset hT hcut _
 
 variable [CompleteSpace F] {n : ℕ∞}
 

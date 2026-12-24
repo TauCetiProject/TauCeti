@@ -507,8 +507,13 @@ section
 
 variable {T t : ℝ}
 
+/-- At a negative time, the reflected sample times eventually exceed any given endpoint. -/
+theorem exists_lt_neg_two_pow_mul (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
+  simpa only [neg_mul, mul_neg] using exists_lt_pow_mul one_lt_two (neg_pos.mpr ht) T
+
 /-- The rescaled cutoff vanishes once the reflected times reach the slab endpoint. -/
-theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
+theorem smoothTransition_two_add_two_pow_mul_eq_zero (hT : 0 < T)
+    {N k : ℕ} (hN : T ≤ -2 ^ N * t)
     (hk : N ≤ k) : Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) = 0 := by
   have ht : t ≤ 0 := (neg_of_mul_pos_right (hT.trans_le hN) (by simp)).le
   have hcut : T ≤ -2 ^ k * t := hN.trans
@@ -518,7 +523,8 @@ theorem slabCutoff_eq_zero (hT : 0 < T) {N k : ℕ} (hN : T ≤ -2 ^ N * t)
   linarith
 
 /-- Only indices below `N` can contribute once the `N`th reflected time reaches `T`. -/
-theorem slabSupport_subset {V : Type*} [Zero V] [SMulWithZero ℝ V]
+theorem support_seeleyCoeff_smul_smoothTransition_smul_subset
+    {V : Type*} [Zero V] [SMulWithZero ℝ V]
     (hT : 0 < T) {N : ℕ} (hN : T ≤ -2 ^ N * t)
     (u : ℕ → V) :
     Function.support (fun k : ℕ ↦ seeleyCoeff k •
@@ -526,7 +532,8 @@ theorem slabSupport_subset {V : Type*} [Zero V] [SMulWithZero ℝ V]
   intro k hk
   by_contra h
   have hNk : N ≤ k := by simpa using h
-  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
+  apply hk
+  simp only [smoothTransition_two_add_two_pow_mul_eq_zero hT hN hNk, zero_smul, smul_zero]
 
 end
 
@@ -538,7 +545,8 @@ private theorem summable_seeleyCoeff_smul_of_neg (f : ℝ × E → F) {z : ℝ �
   obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul 2 hz
   refine summable_of_hasFiniteSupport ((Finset.range N).finite_toSet.subset ?_)
   simpa only [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using
-    slabSupport_subset zero_lt_two hN.le (fun k ↦ f (timeScale (-2 ^ k) z))
+    support_seeleyCoeff_smul_smoothTransition_smul_subset zero_lt_two hN.le
+      (fun k ↦ f (timeScale (-2 ^ k) z))
 
 /-- The extension is additive. -/
 theorem seeleyExtension_add (f g : ℝ × E → F) :
