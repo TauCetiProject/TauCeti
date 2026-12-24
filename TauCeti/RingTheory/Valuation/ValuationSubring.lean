@@ -210,9 +210,8 @@ theorem one_sub_mem_nonunits_iff (A : ValuationSubring K) {x : K}
     (h : x * (1 - x) ∈ A.nonunits) : 1 - x ∈ A.nonunits ↔ x ∉ A.nonunits := by
   rw [mem_nonunits_iff, map_mul] at h
   rw [mem_nonunits_iff, mem_nonunits_iff]
-  refine ⟨fun h1 h2 ↦ ?_, fun h2 ↦ (le_mul_of_one_le_left zero_le (not_lt.1 h2)).trans_lt h⟩
-  have := (A.valuation.map_add x (1 - x)).trans_lt (max_lt h2 h1)
-  simp at this
+  exact ⟨fun h1 h2 ↦ (A.valuation.map_one_sub_of_lt h2).not_lt h1,
+    fun h2 ↦ (le_mul_of_one_le_left zero_le (not_lt.1 h2)).trans_lt h⟩
 
 /-- A nonzero element has valuation `1` exactly when it and its inverse both lie in the valuation
 subring. -/
