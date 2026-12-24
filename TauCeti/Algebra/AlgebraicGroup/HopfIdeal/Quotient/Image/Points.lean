@@ -126,9 +126,7 @@ theorem mapDomain_mem_quotientPointsSubgroup_comap_iff (f : H ⟶ K) (J : HopfId
       ((quotientPointsSubgroup K J _).mul_mem_cancel_right
         ((quotientPointsSubgroup K J _).inv_mem ht) |>.mp hd)
   · intro hg
-    rw [mem_quotientPointsSubgroup_iff] at hg ⊢
-    intro x hx
-    rw [BialgHom.mapDomain_apply_apply]
-    exact hg _ (HopfIdeal.mem_comap.mp hx)
+    exact mapDomain_mem_quotientPointsSubgroup_of_map_le f
+      (HopfIdeal.map_le_iff.mpr fun _ hx ↦ HopfIdeal.mem_comap.mp hx) _ hg
 
 end CommHopfAlgCat.Hom
