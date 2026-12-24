@@ -122,7 +122,8 @@ private theorem mul_log_b_mul_le_div_mul_b :
           D.b := by field_simp
     _ ≤ _ := by
         gcongr ?_ * (D.b : ℝ)
-        exact div_le_div₀ (by positivity) (by gcongr; exact D.length_mem.1) hK0 hK.2
+        exact div_le_div₀ (by positivity) (by gcongr; exact D.length_mem.1) hK0
+          (hK.2.trans (by gcongr; norm_num))
 
 /-- **The exponent budget of the rescaled vacuum.** With `f` the number of cyclotomic labels,
 `M = p₀ p₁`, `m = 2 ^ e`, `k = 3 ^ e' + 1 - 2 ^ e` and `n = ⌈6 b / k⌉`,
