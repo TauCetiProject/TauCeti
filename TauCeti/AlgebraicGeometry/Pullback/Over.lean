@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import TauCeti.CategoryTheory.Comma.Over.LeftPullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
@@ -47,6 +48,8 @@ relative smooth dimension, and geometric connectedness from `f`.
   separatedness to prove injectivity on morphisms.
 * `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
   on the underlying morphisms.
+* `CategoryTheory.Over.exists_preimage_leftPullback`: a pair of points of `V` and `Z` with the
+  same image in `Y` comes from a point of the fibre product `Over.leftPullback v g`.
 -/
 
 public section
@@ -144,6 +147,14 @@ theorem CategoryTheory.Over.pullback_map_injective_of_isSchemeTheoreticallyDomin
   intro f g h
   exact Over.OverMorphism.ext (TauCeti.ext_of_isSchemeTheoreticallyDominant (pullback.fst X.hom j)
     Y.hom ((Over.w f).trans (Over.w g).symm) ((Over.pullback_map_eq_map_iff j f g).mp h))
+
+/-- Every pair of points of `V` and `Z` with the same image in `Y` comes from a point of the
+fibre product `V ×_Y Z = Over.leftPullback v g` of morphisms of `S`-schemes. -/
+theorem CategoryTheory.Over.exists_preimage_leftPullback {S : Scheme.{u}} {V Y Z : Over S}
+    (v : V ⟶ Y) (g : Z ⟶ Y) {p : V.left} {z : Z.left} (h : v.left p = g.left z) :
+    ∃ w : (Over.leftPullback v g).left,
+      (Over.leftPullbackFst v g).left w = p ∧ (Over.leftPullbackSnd v g).left w = z :=
+  Scheme.Pullback.exists_preimage_pullback p z h
 
 namespace TauCeti
 

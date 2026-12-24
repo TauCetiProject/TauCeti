@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.MvPolynomial.Supported
 import Mathlib.RingTheory.MvPolynomial.Ideal
@@ -21,7 +22,13 @@ variables of `s`, so two linear maps agree on it once they agree on these monomi
 
 The partial derivatives of such a polynomial are again polynomials in the variables of `s`
 (`MvPolynomial.pderiv_mem_supported`), and those along the variables outside `s` vanish
-(`MvPolynomial.pderiv_eq_zero_of_mem_supported`).
+(`MvPolynomial.pderiv_eq_zero_of_mem_supported`), as do the second derivatives along a pair of
+variables not both in `s` (`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported`).
+
+The products of a polynomial in the variables of `s` and one in the variables of `t` span the
+polynomials in the variables of `s ∪ t` (`MvPolynomial.toSubmodule_supported_mul_supported`). For
+variables renamed along two maps whose ranges cover all variables, every polynomial is a finite sum
+of such products (`MvPolynomial.toSubmodule_range_rename_mul_range_rename`).
 
 The algebra endomorphism `MvPolynomial.restrictVars R s` keeps the variables of `s` and sends the
 other variables to zero. It keeps exactly the monomials all of whose variables lie in `s`
@@ -39,6 +46,16 @@ facet ring to the vertices of a polytope.
 
 * R. P. Stanley, *Combinatorics and Commutative Algebra*, second edition, Progress in Mathematics
   41, Birkhäuser, 1996, Chapter III (face rings of simplicial complexes).
+
+## Attribution
+
+`MvPolynomial.toSubmodule_range_rename_mul_range_rename` is adapted from `New.mem_rename_range_mul`
+in `src/Lib/General/Algebra/MultivariatePolynomials.lean` of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache
+2.0), which descends from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0).
+`MvPolynomial.pderiv_pderiv_eq_zero_of_mem_supported` is adapted from a step of
+`New.Rows.polyMatrixCoeff_eq_of_linSubst_eq_smul` in `src/Lib/SiegelWeil/Reproduction.lean` of the
+same repository at the same commit (Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -70,6 +87,33 @@ variables of `s`. -/
 theorem pderiv_mem_supported {s : Set σ} {p : MvPolynomial σ R} (hp : p ∈ supported R s) (i : σ) :
     pderiv i p ∈ supported R s :=
   mem_supported.2 ((Finset.coe_subset.2 (vars_pderiv_subset i p)).trans (mem_supported.1 hp))
+
+/-- The second partial derivatives of a polynomial in the variables of `s` along two variables
+that are not both in `s` vanish. -/
+theorem pderiv_pderiv_eq_zero_of_mem_supported {s : Set σ} {p : MvPolynomial σ R}
+    (hp : p ∈ supported R s) {i j : σ} (h : ¬(i ∈ s ∧ j ∈ s)) : pderiv i (pderiv j p) = 0 := by
+  by_cases hj : j ∈ s
+  · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hp j) fun hi ↦ h ⟨hi, hj⟩
+  · rw [pderiv_eq_zero_of_mem_supported hp hj, map_zero]
+
+/-! ### Products of polynomials in two sets of variables -/
+
+/-- The products of a polynomial in the variables of `s` and one in the variables of `t` span the
+polynomials in the variables of `s ∪ t`. -/
+theorem toSubmodule_supported_mul_supported (s t : Set σ) :
+    Subalgebra.toSubmodule (supported R s) * Subalgebra.toSubmodule (supported R t) =
+      Subalgebra.toSubmodule (supported R (s ∪ t)) := by
+  rw [supported_eq_adjoin_X, supported_eq_adjoin_X, supported_eq_adjoin_X, Set.image_union,
+    Algebra.adjoin_union_coe_submodule]
+
+/-- If the ranges of `p` and `q` cover the variables, every polynomial is a finite sum of products
+of a polynomial in the variables `p k` and one in the variables `q k`. -/
+theorem toSubmodule_range_rename_mul_range_rename {κ κ' : Type*} {p : κ → σ} {q : κ' → σ}
+    (h : Set.range p ∪ Set.range q = Set.univ) :
+    Subalgebra.toSubmodule (rename (R := R) p).range *
+      Subalgebra.toSubmodule (rename (R := R) q).range = ⊤ := by
+  simp only [rename_eq_aeval, aeval_range, ← Algebra.adjoin_union_coe_submodule, Set.range_comp,
+    ← Set.image_union, h, Set.image_univ, adjoin_range_X, Algebra.top_toSubmodule]
 
 /-! ### Keeping the variables of a set -/
 

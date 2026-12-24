@@ -26,8 +26,12 @@ The hypothesis that there are no zero divisors is needed: in `ZMod 8` the residu
 Applied to residues modulo a prime, this decides which `q ^ k + 1` the prime divides from the
 multiplicative order of `q`.
 
+The negative of an element of finite order in a monoid with distributive negation has finite
+order (`IsOfFinOrder.neg`), since `(-x) ^ (2 * n) = x ^ (2 * n)`.
+
 ## Main results
 
+* `IsOfFinOrder.neg`: the negative of an element of finite order has finite order.
 * `TauCeti.pow_eq_neg_one_of_orderOf_eq_two_mul`: if `orderOf u = 2 * m` and `m ≠ 0`, then
   `u ^ m = -1`.
 * `TauCeti.pow_eq_neg_one_iff_of_orderOf_eq_two_mul`: if `orderOf u = 2 * m` and `m ≠ 0`, then
@@ -35,6 +39,13 @@ multiplicative order of `q`.
 -/
 
 public section
+
+/-- The negative of an element of finite order has finite order. -/
+theorem IsOfFinOrder.neg {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
+    (hx : IsOfFinOrder x) : IsOfFinOrder (-x) := by
+  obtain ⟨n, hn, hxn⟩ := isOfFinOrder_iff_pow_eq_one.1 hx
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨2 * n, by omega, ?_⟩
+  rw [(even_two_mul n).neg_pow, pow_mul', hxn, one_pow]
 
 namespace TauCeti
 

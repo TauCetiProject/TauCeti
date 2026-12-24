@@ -33,10 +33,10 @@ not mention a norm, the second holds for one norm exactly when it holds for ever
 Summed over the Harder–Narasimhan factors, the norm form gives `‖L (1 ⊗ v[E])‖ ≤ K · σ.mass E` for
 every object `E` (`TauCeti.PreStabilityCondition.norm_map_le_mul_mass`). For `Λ` finitely generated
 and every `r`, only finitely many `x : Λ` have `‖L (1 ⊗ x)‖ ≤ r`, the torsion of `Λ` included, since
-`L` is injective (`LinearMap.finite_preimage_of_injective_liftBaseChange`). So the classes of the
-objects of mass at most `m` form a finite set, and with them the classes of the objects of the
-slices with `|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the
-central charges of the nonzero objects of the slices are bounded away from zero.
+`L` is injective (`LinearMap.finite_setOf_norm_one_tmul_le`). So the classes of the objects of mass
+at most `m` form a finite set, and with them the classes of the objects of the slices with
+`|Z(v[E])| ≤ m`, since the mass of such an object is `|Z(v[E])|`. In particular the central charges
+of the nonzero objects of the slices are bounded away from zero.
 
 ## Main definitions
 
@@ -141,24 +141,8 @@ theorem exists_supportProperty_iff_exists_norm_le [FiniteDimensional ℝ (ℝ �
     [NormedAddCommGroup V] [NormedSpace ℝ V] {L : ℝ ⊗[ℤ] Λ →ₗ[ℝ] V} (hL : Function.Injective L) :
     (∃ Q, σ.SupportProperty Q) ↔ ∃ K, 0 < K ∧ ∀ {φ : ℝ} {E : C}, σ.slicing.P φ E →
       ‖L ((1 : ℝ) ⊗ₜ v (TriangulatedK0.of E))‖ ≤ K * ‖σ.Z (v (TriangulatedK0.of E))‖ := by
-  -- Transport to the range of `L`, a finite-dimensional normed space.
-  let e := LinearEquiv.ofInjective L hL
-  let T := σ.realCharge ∘ₗ e.symm.toLinearMap
-  have he (x : ℝ ⊗[ℤ] Λ) : ‖e x‖ = ‖L x‖ := by simp [e]
-  have hT (x : ℝ ⊗[ℤ] Λ) : T (e x) = σ.realCharge x := by simp [T]
-  have hT₁ (x : Λ) : T (e ((1 : ℝ) ⊗ₜ x)) = σ.Z x := by simp [hT]
-  refine ⟨fun ⟨Q, hQ⟩ ↦ ?_, fun ⟨K, _, hK⟩ ↦ ?_⟩
-  · obtain ⟨hneg, hnonneg⟩ := supportProperty_iff.1 hQ
-    obtain ⟨K, hK, h⟩ := (Q.comp e.symm.toLinearMap).exists_norm_le_of_negDef_on_ker (T := T)
-      fun y hy hy₀ ↦ by
-        simpa using hneg (e.symm y) (by simpa [T] using hy) (by simpa using hy₀)
-    refine ⟨K, hK, fun hE ↦ ?_⟩
-    have := h (e ((1 : ℝ) ⊗ₜ _)) (by simpa using hnonneg hE)
-    rwa [he, hT₁] at this
-  · obtain ⟨Q, hQ, hQ'⟩ := T.exists_negDef_on_ker_nonneg_of_norm_le K
-    refine ⟨Q.comp e.toLinearMap, supportProperty_iff.2
-      ⟨fun x hx hx₀ ↦ by simpa using hQ (e x) (by rwa [hT]) (by simpa using hx₀), fun hE ↦ ?_⟩⟩
-    simpa using hQ' (e _) (by rw [he, hT₁]; exact hK hE)
+  simpa [supportProperty_iff] using σ.realCharge.exists_negDef_on_ker_and_nonneg_iff hL
+    {x | ∃ φ E, σ.slicing.P φ E ∧ (1 : ℝ) ⊗ₜ[ℤ] v (TriangulatedK0.of E) = x}
 
 /-- For a quadratic form `Q₀ ≥ 0` on `ℂ`, such as `z ↦ |z|²`, a pre-stability condition has the
 support property with respect to `Q₀ ∘ Z_ℝ`, for `Z_ℝ` the real-linear extension of its central
@@ -192,21 +176,16 @@ variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.
 theorem finite_image_setOf_mass_le (m : ℝ) :
     ((fun E : C ↦ v (TriangulatedK0.of E)) '' {E | σ.mass E ≤ m}).Finite := by
   have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
-  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)` extends to `e`.
+  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)`.
   let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
   let l := (LinearMap.liftBaseChangeEquiv ℝ).symm e.toLinearMap
-  have he : Function.Injective e.toLinearMap := by
-    rw [LinearEquiv.coe_toLinearMap]
-    exact e.injective
-  have hl : l.liftBaseChange ℝ = e.toLinearMap := by simp [l]
   obtain ⟨K, hK, h⟩ := (PreStabilityCondition.exists_supportProperty_iff_exists_norm_le
-    (σ := σ.toPreStabilityCondition) he).1 σ.exists_supportProperty
+    (σ := σ.toPreStabilityCondition) (L := e.toLinearMap) e.injective).1 σ.exists_supportProperty
   -- By the norm form, `‖l (v[E])‖ ≤ K · σ.mass E ≤ K m`.
-  refine (l.finite_preimage_of_injective_liftBaseChange (by rwa [hl])
-    (Metric.isBounded_closedBall (x := 0) (r := K * m))).subset ?_
+  refine (e.toLinearMap.finite_setOf_norm_one_tmul_le e.injective (K * m)).subset ?_
   rintro _ ⟨E, hE, rfl⟩
   have := σ.norm_map_le_mul_mass l.toAddMonoidHom (fun hA ↦ by simpa [l] using h hA) E
-  simpa using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
+  simpa [l] using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
 
 /-- **Finiteness of the classes of semistable objects.** For a stability condition `σ` with `Λ`
 finitely generated and every real `m`, the classes `v[E]` of the objects `E` of the slices with
