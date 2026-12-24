@@ -108,6 +108,13 @@ theorem mem_levelForms_restrictLevel_inverseAction_iff (hJ : J.toSubmonoid ≤ S
   · simpa [← Submonoid.one_def] using h γ hγ g 1
   · simpa using h 1 Γ.one_mem g u
 
+/-- For the restriction to `S` of a representation `π` of the whole group, the right action of
+`u ∈ J` obtained from the inverse action is `π(u⁻¹)`. -/
+theorem restrictLevel_inverseAction_comp_subtype_apply_op {π : Representation R G M}
+    (hJ : J.toSubmonoid ≤ S⁻¹) (u : J) :
+    restrictLevel (inverseAction (π.comp S.subtype)) hJ (op u) = π (u : G)⁻¹ := by
+  simp
+
 end InverseAction
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
