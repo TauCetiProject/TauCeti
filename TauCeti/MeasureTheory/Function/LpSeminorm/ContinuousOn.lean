@@ -48,9 +48,7 @@ every `Lᵖ`, so for a finite exponent `p ≠ 0` its `Lᵖ` seminorm is the inte
 for every continuous real `u` and `P ≥ 2`
 (`TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one`). On `ℝ`, a continuous function with
 limits at `±∞` is bounded, so it lies in `L^∞` for every measure
-(`Continuous.memLp_top_of_tendsto`). If a real function `λ` lies in `L^∞`, so does
-`x ↦ a - λ(x) • b` (`MeasureTheory.MemLp.const_sub_smul_const`), for instance a path of scalar
-shifts `s ↦ B - λ(s) ι` of operators.
+(`Continuous.memLp_top_of_tendsto`).
 
 In the other direction, for a measure that charges every nonempty open set
 (`MeasureTheory.Measure.IsOpenPosMeasure`), the `L^∞` seminorm bounds the value of `f` at every
@@ -212,14 +210,6 @@ theorem Continuous.memLp_top_of_tendsto {F : Type*} [NormedAddCommGroup F] {f : 
     (htop : Filter.Tendsto f Filter.atTop (nhds b)) (μ : Measure ℝ) : MemLp f ∞ μ :=
   have ⟨M, hM⟩ := hf.exists_forall_norm_le_of_tendsto hbot htop
   memLp_top_of_bound hf.aestronglyMeasurable M (.of_forall hM)
-
-/-- **The `L^∞` class of a scalar path through a vector.** If a real function `λ` is essentially
-bounded, so is `x ↦ a - λ(x) • b` for all vectors `a` and `b` of a real normed space. -/
-theorem MeasureTheory.MemLp.const_sub_smul_const {Y F : Type*} [MeasurableSpace Y]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure Y} {lam : Y → ℝ} (hlam : MemLp lam ∞ μ)
-    (a b : F) :
-    MemLp (fun x ↦ a - lam x • b) ∞ μ :=
-  (memLp_top_const a).sub (hlam.smul (memLp_top_const b))
 
 /-- **Minkowski's inequality along a partition of unity by squares.** On a compact space with a
 measure finite on compact sets, if continuous functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1` and `P ≥ 2`,

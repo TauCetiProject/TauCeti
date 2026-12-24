@@ -15,6 +15,7 @@ import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 import TauCeti.LinearAlgebra.Eigenspace.Det
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!

@@ -12,7 +12,7 @@ import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Shift.Transversality
 import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 import TauCeti.Geometry.Symplectic.Lagrangian.CompatibleMetric
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Transversality of `∂s + J ∂t - λ(s)` on the strip with Lagrangian boundary conditions

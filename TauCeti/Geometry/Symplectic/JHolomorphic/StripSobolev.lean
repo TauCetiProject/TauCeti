@@ -23,7 +23,9 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 The Cauchy--Riemann operator `∂s + J ∂t` (`TauCeti.StripSobolev.cauchyRiemann`) acts on the
 Sobolev space `W^{1,2}` of the strip with boundary values in `L₀` and `L₁`
 (`TauCeti.StripSobolev.H1`), with values in `L²`, as the first-order operator
-`TauCeti.jetOperator` of a constant coefficient. For disjoint isotropic `L₀` and
+`TauCeti.jetOperator` of a constant coefficient. It is the case of constant boundary conditions of
+the operator `TauCeti.StripSobolev.cauchyRiemannOn` on the completion of any space of sections with
+square integrable jets. For disjoint isotropic `L₀` and
 `L₁`, for instance a transverse pair of Lagrangian subspaces, the energy estimate
 `TauCeti.exists_integral_norm_sq_add_partialDeriv_sq_strip_le_mul` bounds the `W^{1,2}` norm of
 the jet of a test section by its Cauchy--Riemann image
@@ -116,13 +118,59 @@ theorem cauchyRiemannJetCoeff_jet (J : AlmostComplexStructure V) (ξ : ℝ × �
       fderiv ℝ ξ z stdComplexLineReal + J (fderiv ℝ ξ z stdComplexLineImag) := by
   rw [cauchyRiemannJetCoeff_apply, jet_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
 
+section General
+
+variable {S : Submodule ℝ (ℝ × ℝ → V)} [HasLpJets 2 S]
+
+variable (J S) in
+/-- The Cauchy--Riemann operator `∂s + J ∂t` on the `W^{1,2}` completion
+`TauCeti.StripSobolev.jetClosure 2 S` of a space `S` of sections of the strip with square integrable
+jets, with values in `L²(ℝ × [0, 1], V)`: the first-order operator `TauCeti.jetOperator` of the
+constant coefficient field `TauCeti.StripSobolev.cauchyRiemannJetCoeff J`, restricted to
+`jetClosure 2 S`. The space `S` encodes the boundary conditions. -/
+noncomputable def cauchyRiemannOn : jetClosure 2 S →L[ℝ] Lp V 2 stripMeasure :=
+  (jetOperator 2 stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp (jetClosure 2 S).subtypeL
+
+/-- The operator `∂s + J ∂t` on the completion of `S` is the restriction of the first-order operator
+of its constant coefficient field. -/
+theorem cauchyRiemannOn_def : cauchyRiemannOn J S =
+    (jetOperator 2 stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp (jetClosure 2 S).subtypeL :=
+  (rfl)
+
+/-- The operator `∂s + J ∂t` on the completion of `S` is the first-order operator of its constant
+coefficient field on `L²` jets. -/
+theorem cauchyRiemannOn_apply (x : jetClosure 2 S) :
+    cauchyRiemannOn J S x = jetOperator 2 stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J)
+      (x : Lp (V × V × V) 2 stripMeasure) :=
+  (rfl)
+
+/-- The operator `∂s + J ∂t` on the completion of `S` acts pointwise on `L²` jets:
+`(v, v_s, v_t) ↦ v_s + J v_t`. -/
+theorem coeFn_cauchyRiemannOn (x : jetClosure 2 S) :
+    cauchyRiemannOn J S x =ᵐ[stripMeasure]
+      fun z ↦ ((x : Lp (V × V × V) 2 stripMeasure) z).2.1 +
+        J ((x : Lp (V × V × V) 2 stripMeasure) z).2.2 := by
+  filter_upwards [coeFn_jetOperator (memLp_top_const (cauchyRiemannJetCoeff J))
+    (x : Lp (V × V × V) 2 stripMeasure)] with z hz
+  rw [cauchyRiemannOn_apply, hz, cauchyRiemannJetCoeff_apply]
+
+/-- On the jet of `ξ ∈ S`, the operator `∂s + J ∂t` on the completion of `S` is `∂s ξ + J ∂t ξ`. -/
+theorem cauchyRiemannOn_jetLp_ae_eq (ξ : S) :
+    cauchyRiemannOn J S ⟨jetLp 2 S ξ, jetLp_mem_jetClosure ξ⟩ =ᵐ[stripMeasure]
+      fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineReal +
+        J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag) := by
+  filter_upwards [coeFn_cauchyRiemannOn (J := J) ⟨jetLp 2 S ξ, jetLp_mem_jetClosure ξ⟩,
+    coeFn_jetLp 2 ξ] with z h₁ h₂
+  rw [h₁, h₂, ← cauchyRiemannJetCoeff_apply, cauchyRiemannJetCoeff_jet]
+
+end General
+
 variable (J L₀ L₁) in
 /-- The Cauchy--Riemann operator `∂s + J ∂t` from the Sobolev space `W^{1,2}` of the strip with
-boundary values in `L₀` and `L₁` (`TauCeti.StripSobolev.H1`) to `L²(ℝ × [0, 1], V)`: the
-first-order operator `TauCeti.jetOperator` of the constant coefficient field
-`TauCeti.StripSobolev.cauchyRiemannJetCoeff J`, restricted to `H1`. -/
+boundary values in `L₀` and `L₁` (`TauCeti.StripSobolev.H1`) to `L²(ℝ × [0, 1], V)`: the operator
+`TauCeti.StripSobolev.cauchyRiemannOn` for the test sections with these boundary values. -/
 noncomputable def cauchyRiemann : H1 L₀ L₁ →L[ℝ] Lp V 2 stripMeasure :=
-  (jetOperator 2 stripMeasure fun _ ↦ cauchyRiemannJetCoeff J).comp (H1 L₀ L₁).subtypeL
+  cauchyRiemannOn J (testSection L₀ L₁)
 
 /-- The Cauchy--Riemann operator is the first-order operator of its constant coefficient field on
 `L²` jets, restricted to `H1`. -/
@@ -130,25 +178,21 @@ theorem cauchyRiemann_apply (x : H1 L₀ L₁) :
     cauchyRiemann J L₀ L₁ x =
       jetOperator 2 stripMeasure (fun _ ↦ cauchyRiemannJetCoeff J)
         (x : Lp (V × V × V) 2 stripMeasure) :=
-  (rfl)
+  cauchyRiemannOn_apply x
 
 /-- The Cauchy--Riemann operator acts pointwise on `L²` jets: `(v, v_s, v_t) ↦ v_s + J v_t`. -/
 theorem coeFn_cauchyRiemann (x : H1 L₀ L₁) :
     cauchyRiemann J L₀ L₁ x =ᵐ[stripMeasure]
       fun z ↦ ((x : Lp (V × V × V) 2 stripMeasure) z).2.1 +
-        J ((x : Lp (V × V × V) 2 stripMeasure) z).2.2 := by
-  filter_upwards [coeFn_jetOperator (memLp_top_const (cauchyRiemannJetCoeff J))
-    (x : Lp (V × V × V) 2 stripMeasure)] with z hz
-  rw [cauchyRiemann_apply, hz, cauchyRiemannJetCoeff_apply]
+        J ((x : Lp (V × V × V) 2 stripMeasure) z).2.2 :=
+  coeFn_cauchyRiemannOn x
 
 /-- On the jet of a test section `ξ`, the Cauchy--Riemann operator is `∂s ξ + J ∂t ξ`. -/
 theorem cauchyRiemann_jetLp_ae_eq (ξ : testSection L₀ L₁) :
     cauchyRiemann J L₀ L₁ ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩ =ᵐ[stripMeasure]
       fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineReal +
-        J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag) := by
-  filter_upwards [coeFn_cauchyRiemann (J := J)
-    ⟨jetLp 2 (testSection L₀ L₁) ξ, jetLp_mem_jetClosure ξ⟩, coeFn_jetLp 2 ξ] with z h₁ h₂
-  rw [h₁, h₂, ← cauchyRiemannJetCoeff_apply, cauchyRiemannJetCoeff_jet]
+        J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag) :=
+  cauchyRiemannOn_jetLp_ae_eq ξ
 
 /-- The squared `L²` norm of the Cauchy--Riemann operator on the jet of a test section `ξ` is the
 integral of `‖∂s ξ + J ∂t ξ‖²` over the strip. -/
@@ -616,7 +660,7 @@ theorem isFredholm_and_index_eq_zero_jetOperator_cauchyRiemannAddJetCoeff
   -- At `τ = 0` the operator is the invertible Cauchy--Riemann operator.
   have h0 : (jetOperator 2 stripMeasure (M 0)).comp (H1 L₀ L₁).subtypeL =
       cauchyRiemann J L₀ L₁ := by
-    simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero, cauchyRiemann]
+    simp only [hM, zero_smul, cauchyRiemannAddJetCoeff_zero, cauchyRiemann, cauchyRiemannOn]
   obtain ⟨hF, hindex⟩ := isFredholm_and_index_eq_of_hasSemiFredholmEstimate (M := M)
     isPreconnected_Icc (fun τ _ ↦ hMm τ) hcont
     (fun τ _ ↦ (exists_hasSemiFredholmEstimate_cauchyRiemannAddJetCoeff hg hL₀.isIsotropic

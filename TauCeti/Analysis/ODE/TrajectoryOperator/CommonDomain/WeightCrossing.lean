@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Shift.Path
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # The index of the trajectory operator as a weight crosses an eigenvalue, on a common domain

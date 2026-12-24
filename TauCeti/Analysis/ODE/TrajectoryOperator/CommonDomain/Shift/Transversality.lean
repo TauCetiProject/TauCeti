@@ -144,10 +144,10 @@ private theorem inner_prev_ae_eq_zero (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = �
   have hcont : Continuous fun s ↦ lam s - c := by fun_prop
   suffices φ = 0 by rwa [this] at hae
   rcases hctop.lt_or_gt with h | h
-  · exact eq_zero_of_hasDerivAt_of_memLp_of_tendsto_atTop hcont hφ hφ2 (sub_pos.2 h)
-      (htop.sub_const c)
-  · exact eq_zero_of_hasDerivAt_of_memLp_of_tendsto_atBot hcont hφ hφ2
-      (sub_neg.2 (hle.trans_lt h)) (hbot.sub_const c)
+  · exact eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonneg_atTop hcont hφ hφ2
+      ((htop.eventually_const_lt h).mono fun _ hs ↦ (sub_pos.2 hs).le)
+  · exact eq_zero_of_hasDerivAt_of_memLp_of_eventually_nonpos_atBot hcont hφ hφ2
+      ((hbot.eventually_lt_const (hle.trans_lt h)).mono fun _ hs ↦ (sub_neg.2 hs).le)
 
 end Modes
 
