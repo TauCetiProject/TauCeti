@@ -55,7 +55,9 @@ theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
     exact M.nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k (hd i) t
   exact key _ (pullback_obj_obj (f i) L) _
 
-/-- A nontrivial line bundle of componentwise nonpositive degree has no nonzero sections. -/
+/-- Let a reduced preconnected scheme be covered by proper integral curves with closed,
+locally finite images. A nontrivial line bundle of nonpositive degree on each of these
+curves has no nonzero global sections. -/
 theorem subsingleton_of_eulerDegree_pullback_nonpos_of_ne_one
     [PreconnectedSpace X] [IsReduced X]
     (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))

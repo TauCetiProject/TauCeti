@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 
 /-!
 # Finite products of ideal sheaves
@@ -52,6 +52,26 @@ their supports. -/
 theorem coe_support_prod {X : Scheme} {ι : Type*} [Fintype ι] (I : ι → X.IdealSheafData) :
     ((∏ i, I i).support : Set X) = ⋃ i, (I i).support := by
   simp
+
+section
+variable {X : Scheme} {ι : Type*} [Fintype ι] (J : ι → X.IdealSheafData)
+
+/-- The factors cover the scheme cut out by their product. -/
+theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
+  let D := ∏ j, J j
+  have hx : D.subschemeι x ∈ (D.support : Set X) := by
+    rw [← range_subschemeι]
+    exact Set.mem_range_self x
+  rw [coe_support_prod] at hx
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
+  rw [← range_subschemeι] at hi
+  obtain ⟨y, hy⟩ := hi
+  refine ⟨i, y, D.subschemeι.isEmbedding.injective ?_⟩
+  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
+  exact hy
+
+end
 
 /-- The open complement of the support of a product of two ideal sheaves is the intersection of
 the open complements of their supports. -/

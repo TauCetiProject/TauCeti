@@ -11,10 +11,11 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.RestrictionEulerCharacteristic
 /-!
 # Dimension of the linear system of an effective Cartier divisor
 
-Suppose H¹(X, 𝒪_X) = 0. For a connected reduced divisor D with nonpositive normal
-degrees, h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial and h⁰(L) = h⁰(𝒪_X)
-otherwise. This includes anticanonical cycles of self-intersection zero
-whose components have zero intersection with the cycle.
+Let L = 𝒪_X(D) for a reduced preconnected effective Cartier divisor D. Suppose H¹(X, 𝒪_X)
+vanishes and H⁰(X, L) is finite-dimensional. Let D have a locally finite closed cover by
+proper integral curves on which L has nonpositive degree. Then h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D)
+if the normal bundle is trivial and h⁰(L) = h⁰(𝒪_X) otherwise. This includes
+anticanonical cycles of self-intersection zero meeting every component in degree zero.
 -/
 
 public section
@@ -28,8 +29,9 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
-/-- When first cohomology of the structure sheaf vanishes, the dimension of sections of
-the divisor bundle is the sum of those of the structure sheaf and the normal bundle. -/
+/-- Let L = 𝒪_X(D) for an effective Cartier divisor D. If H⁰(X, L) is finite-dimensional and
+H¹(X, 𝒪_X) vanishes, h⁰(L) is the sum of h⁰(𝒪_X) and the dimension of the space of
+sections of the normal bundle. -/
 theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafData)
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
@@ -40,18 +42,22 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafDa
   obtain ⟨t⟩ := nonempty_tensor_sheaf_iso_unit I L hI hL
   have ht := (subsingleton_cohomology_congr t 1).mpr hvan
   let E := (InvertibleSheaf.toFiniteLocallyFree X).obj L
+  have hE : E.obj = L.obj := ObjectProperty.ιOfLE_obj_obj _ L
   have hh := I.eulerCharBelow_sub_tensor_sheaf_of_subsingleton k E 1
     (fun j hj hj' ↦ by omega) (fun j hj ↦ by
       obtain rfl : j = 0 := by omega
-      exact (inferInstance : FiniteDimensional k (Cohomology L.obj 0))) ht
+      rw [hE]
+      infer_instance) (by rw [hE]; exact ht)
   simp only [eulerCharBelow_succ, eulerCharBelow_zero, pow_zero, one_mul, zero_add] at hh
   rw [← finrank_cohomology_congr k t 0]
-  rw [FiniteLocallyFreeSheaf.pullback_obj_obj] at hh
+  rw [FiniteLocallyFreeSheaf.pullback_obj_obj, hE] at hh
   exact_mod_cast sub_eq_iff_eq_add'.mp hh
 
 open Classical in
-/-- Suppose H¹(X, 𝒪_X) = 0 and D is reduced and connected with nonpositive normal
-degrees. Then h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial, and otherwise
+/-- Let L = 𝒪_X(D) for a reduced preconnected effective Cartier divisor D with a locally
+finite closed cover by proper integral curves on which L has nonpositive degree. Suppose
+H¹(X, 𝒪_X) = 0 and H⁰(X, L) is finite-dimensional. Then
+h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial, and otherwise
 h⁰(L) = h⁰(𝒪_X). The ground field need not be algebraically closed. -/
 theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheafData)
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)

@@ -54,26 +54,6 @@ theorem colon_eq_self_of_not_le (I J : X.IdealSheafData) [IsIntegral I.subscheme
   le_antisymm (((I.mul_le_iff_of_isIntegral _ _).mp (I.colon_mul_le J)).resolve_right h)
     (le_colon I J)
 
-section
-variable [Fintype ι] (J : ι → X.IdealSheafData)
-
-/-- The factors cover the scheme cut out by their product. -/
-theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
-    ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
-  let D := ∏ j, J j
-  have hx : D.subschemeι x ∈ (D.support : Set X) := by
-    rw [← range_subschemeι]
-    exact Set.mem_range_self x
-  rw [coe_support_prod] at hx
-  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
-  rw [← range_subschemeι] at hi
-  obtain ⟨y, hy⟩ := hi
-  refine ⟨i, y, D.subschemeι.isClosedEmbedding.injective ?_⟩
-  rw [← Scheme.Hom.comp_apply, inclusion_subschemeι]
-  exact hy
-
-end
-
 variable (J : ι → X.IdealSheafData) (s : Finset ι)
     (hJ : ∀ i ∈ s, IsIntegral (J i).subscheme)
     (hc : ∀ i ∈ s, ∀ x : X, ∃ U : X.affineOpens, x ∈ U.val ∧
@@ -97,8 +77,8 @@ theorem prod_eq_iInf_of_isIntegral :
       have := hJ j (hsub hj)
       exact colon_eq_self_of_not_le _ _
         (hn (Finset.mem_insert_self i s) (hsub hj) (by rintro rfl; contradiction))
-    rw [Finset.prod_insert hi, ih', Finset.iInf_insert, inf_comm,
-      inf_eq_colon_mul _ _ (hc i (Finset.mem_insert_self i s)), he, mul_comm]
+    rw [Finset.prod_insert hi, ih', Finset.iInf_insert, inf_comm (J i),
+      inf_eq_colon_mul _ _ (hc i (Finset.mem_insert_self i s)), he, mul_comm (J i)]
 
 include hJ hc hn in
 /-- A sum of integral locally principal closed subschemes with incomparable ideals is reduced. -/

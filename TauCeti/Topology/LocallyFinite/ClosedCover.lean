@@ -9,6 +9,10 @@ public import Mathlib.Topology.LocallyFinite
 
 /-!
 # Closed sets detected by a locally finite closed cover
+
+A set containing or missing each member of such a cover is closed. For instance, this
+applies to the nonvanishing locus of a section that vanishes everywhere or nowhere on
+each member of the cover.
 -/
 
 public section
