@@ -114,8 +114,8 @@ def typeLevel (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnit
 
 /-- The level is the residue level at `v` of the trivial subgroup, intersected with the inverse
 image of `H` under the cuts off `v` and `x`. -/
-theorem typeLevel_def (v x : HeightOneSpectrum (𝓞 E))
-    (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.typeLevel_def
+    (v x : HeightOneSpectrum (𝓞 E)) (H : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     typeLevel E ι v x H = residueLevel E ι (fun _ : Unit ↦ v) ⊥ ⊓
       (H.comap (cutComplPair E ι x)).comap (cutComplPair E ι v) :=
   (rfl)
