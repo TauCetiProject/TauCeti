@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.Analysis.Matrix.DesignCol
 
+import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Adjugate
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 
@@ -18,7 +20,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 For `u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)`, this file defines the `i`-th
 cofactor row `TauCeti.fderivCofactorRow u i x` of `TauCeti.derivMatrix u x` (column `i` of
 `Matrix.adjugate`). Laplace expansion along row `i` holds for every `u` and `x`, with no
-hypotheses. Only the pointwise Piola identity needs regularity: `u` differentiable in a
+hypotheses. Two results need regularity: the cofactor rows are `C^k` on an open set on which `u` is
+`C^m` with `k + 1 ≤ m`, and the pointwise Piola identity at `x` asks for `u` differentiable in a
 neighborhood of `x` and `fderiv ℝ u` differentiable at `x`.
 
 The Piola identity says each cofactor row is divergence free, so the Jacobian determinant is in
@@ -28,6 +31,8 @@ estimates for Jacobians possible.
 ## Main declarations
 
 * `TauCeti.fderivCofactorRow`: the `i`-th cofactor row of `derivMatrix u x`.
+* `ContDiffOn.fderivCofactorRow_of_isOpen`: if `u` is `C^m` on an open set and `k + 1 ≤ m`, then
+  each cofactor row is `C^k` on that set.
 * `TauCeti.det_fderiv_eq_inner_fderivCofactorRow_gradient`: Laplace expansion along row `i`.
 * `TauCeti.sum_fderiv_fderivCofactorRow_eq_zero`: the pointwise Piola identity for any row `i`.
 -/
@@ -56,6 +61,18 @@ theorem fderivCofactorRow_apply
     (i : Fin n) (x : EuclideanSpace ℝ (Fin n)) (j : Fin n) :
     fderivCofactorRow u i x j = (Matrix.of (derivMatrix u x)).adjugate j i :=
   Matrix.designCol_apply _ i j
+
+/-- If `u : ℝⁿ → ℝⁿ` is `C^m` on an open set and `k + 1 ≤ m`, then each cofactor row
+`fderivCofactorRow u i` is `C^k` on that set. -/
+theorem _root_.ContDiffOn.fderivCofactorRow_of_isOpen {k m : WithTop ℕ∞}
+    {u : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {s : Set (EuclideanSpace ℝ (Fin n))}
+    (hu : ContDiffOn ℝ m u s) (hs : IsOpen s) (hkm : k + 1 ≤ m) (i : Fin n) :
+    ContDiffOn ℝ k (fderivCofactorRow u i) s := by
+  refine contDiffOn_euclidean.2 fun j => ?_
+  simp only [fderivCofactorRow_apply]
+  refine ContDiffOn.matrix_adjugate (fun p q => ?_) j i
+  simp only [Matrix.of_apply, derivMatrix_apply]
+  exact contDiffOn_euclidean.1 (hu.fderiv_apply_of_isOpen hs hkm _) p
 
 /-- **Laplace expansion of the Jacobian determinant along row `i`.** For any map `u` and row `i`,
 `(fderiv ℝ u x).det = ⟪fderivCofactorRow u i x, ∇ (fun y => u y i) x⟫`. -/
