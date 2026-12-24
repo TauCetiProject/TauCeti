@@ -49,9 +49,10 @@ and second derivatives of the base and of the cutoff.
 * `TauCeti.contDiff_exp_mul_norm_sq`, `TauCeti.contDiff_exp_mul_norm_sq_sub_sq`: the functions
   `x ↦ exp (α ‖x‖ ^ 2)` and `x ↦ exp (α (‖x‖ ^ 2 - r) ^ 2)` are analytic; the derivative of the
   second is `TauCeti.hasFDerivAt_exp_mul_norm_sq_sub_sq`.
-* `TauCeti.contDiff_exp_two_mul_comp_norm_sq`: for a `C^k` function `φ : ℝ → ℝ`, the function
-  `x ↦ exp (2 φ (‖x‖ ^ 2))` is `C^k`; its derivative is
-  `TauCeti.hasFDerivAt_exp_two_mul_comp_norm_sq`.
+* `ContDiff.exp_two_mul_comp_norm_sq`: for a `C^k` function `φ : ℝ → ℝ`, the function
+  `x ↦ exp (2 φ (‖x‖ ^ 2))` is `C^k`.
+* `TauCeti.hasFDerivAt_exp_two_mul_comp_norm_sq`: the derivative of `x ↦ exp (2 φ (‖x‖ ^ 2))`
+  where `φ` is differentiable at `‖x‖ ^ 2`.
 * `TauCeti.hasFDerivAt_exp_neg_mul_norm_sub_sq`,
   `TauCeti.fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply`: the first and second derivatives of
   `x ↦ exp (-α ‖x - a‖ ^ 2)`.
@@ -155,7 +156,7 @@ theorem contDiff_exp_mul_norm_sq_sub_sq (α r : ℝ) :
   (contDiff_const.mul (((contDiff_norm_sq ℝ).sub contDiff_const).pow 2)).exp
 
 /-- For a `C^k` function `φ : ℝ → ℝ`, the conformal factor `x ↦ e^{2φ(|x|²)}` is `C^k`. -/
-theorem contDiff_exp_two_mul_comp_norm_sq {k : ℕ∞ω} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ) :
+theorem _root_.ContDiff.exp_two_mul_comp_norm_sq {k : ℕ∞ω} {φ : ℝ → ℝ} (hφ : ContDiff ℝ k φ) :
     ContDiff ℝ k fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2)) :=
   (contDiff_const.mul (hφ.comp (contDiff_norm_sq ℝ))).exp
 

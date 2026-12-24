@@ -63,7 +63,7 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨((closedBallEuclideanMetric.ofLE le_top).rescale
           ((fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq hφ).contMDiff.comp contMDiff_subtypeVal_closedBall)
+          (hφ.exp_two_mul_comp_norm_sq.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
@@ -73,7 +73,7 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
   have hq : ‖((q : closedBall (0 : E) 1) : E)‖ = 1 :=
     (isBoundaryPoint_closedBall_iff (n := n + 1)).mp q.property
   refine (boundarySecondFundamentalForm_closedBall_rescale hk
-    (contDiff_exp_two_mul_comp_norm_sq hφ) (fun _ _ ↦ Real.exp_pos _) q u w).trans ?_
+    hφ.exp_two_mul_comp_norm_sq (fun _ _ ↦ Real.exp_pos _) q u w).trans ?_
   have hs : √(Real.exp (2 * φ 1)) = Real.exp (φ 1) := by
     rw [show 2 * φ 1 = φ 1 + φ 1 by ring, Real.exp_add,
       Real.sqrt_mul_self (Real.exp_pos _).le]
@@ -92,7 +92,7 @@ theorem isStrictlyConvexAt_closedBall_rescale_exp_two_mul_comp_norm_sq_iff [NeZe
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨((closedBallEuclideanMetric.ofLE le_top).rescale
           ((fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq hφ).contMDiff.comp contMDiff_subtypeVal_closedBall)
+          (hφ.exp_two_mul_comp_norm_sq.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
@@ -112,7 +112,7 @@ theorem isStrictlyConcaveAt_closedBall_rescale_exp_two_mul_comp_norm_sq_iff [NeZ
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨((closedBallEuclideanMetric.ofLE le_top).rescale
           ((fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq hφ).contMDiff.comp contMDiff_subtypeVal_closedBall)
+          (hφ.exp_two_mul_comp_norm_sq.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
@@ -133,7 +133,7 @@ theorem boundarySecondFundamentalForm_closedBall_rescale_exp_two_mul_comp_norm_s
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨((closedBallEuclideanMetric.ofLE le_top).rescale
           ((fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq hφ).contMDiff.comp contMDiff_subtypeVal_closedBall)
+          (hφ.exp_two_mul_comp_norm_sq.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
@@ -152,7 +152,7 @@ theorem isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_comp_norm_sq_iff
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨((closedBallEuclideanMetric.ofLE le_top).rescale
           ((fun y : E ↦ Real.exp (2 * φ (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq hφ).contMDiff.comp contMDiff_subtypeVal_closedBall)
+          (hφ.exp_two_mul_comp_norm_sq.contMDiff.comp contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
       letI : IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
         (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
@@ -187,7 +187,7 @@ theorem isStrictlyConvexBoundary_closedBall_rescale_exp_two_mul_sq_sub_two_mul_c
     (letI : RiemannianBundle (fun x : closedBall (0 : E) 1 ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
         ⟨(closedBallEuclideanMetric.rescale
           ((fun y : E ↦ Real.exp (2 * (fun s : ℝ ↦ s ^ 2 - 2 * s) (‖y‖ ^ 2))) ∘ Subtype.val)
-          ((contDiff_exp_two_mul_comp_norm_sq (φ := fun s : ℝ ↦ s ^ 2 - 2 * s)
+          ((ContDiff.exp_two_mul_comp_norm_sq (φ := fun s : ℝ ↦ s ^ 2 - 2 * s)
             ((contDiff_id.pow 2).sub (contDiff_const.mul contDiff_id))).contMDiff.comp
               contMDiff_subtypeVal_closedBall)
           fun _ ↦ Real.exp_pos _).toRiemannianMetric⟩;
