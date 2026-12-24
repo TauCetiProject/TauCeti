@@ -145,10 +145,9 @@ conjugated transpose `D⁻¹ Qᵀ D` of the rates by the masses `p(T) = (5/12, 1
 first row summing to `-3/5`, the relative velocity `(p(T) ᵥ* Q) 0 / p(T) 0`. So it is not a rate
 matrix, unlike the reversed rates `reversedRate rates marginal horizon 0`. -/
 theorem sum_inv_diagonal_mul_transpose_mul_horizon_zero :
-    ∑ j, ((diagonal (marginal horizon))⁻¹ * (rates horizon)ᵀ *
+    ∑ j, (diagonal (marginal horizon)⁻¹ * (rates horizon)ᵀ *
       diagonal (marginal horizon)) 0 j = -3 / 5 := by
-  rw [sum_inv_diagonal_mul_transpose_mul_apply _ fun i ↦ (marginal_pos (by
-    rw [horizon]; positivity) i).ne', marginal_horizon]
+  rw [sum_inv_diagonal_mul_transpose_mul_apply, marginal_horizon]
   simp [rates, vecMul, dotProduct, Fin.sum_univ_three, uniformRate_apply_self,
     uniformRate_apply_of_ne]
   norm_num
