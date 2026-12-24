@@ -19,6 +19,7 @@ import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Dini
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 
 /-!
@@ -52,6 +53,7 @@ The Bromwich integrals are written with the path `z = σ + iy`, `dz = i dy`, as
   integrable on the line converges, to the integral over the whole line.
 * `TauCeti.tendsto_inverseLaplace_sub`: Bromwich integrals of a function tending to `0` at
   infinity in a half-plane do not depend on the line.
+* `Real.intervalIntegrable_bromwich_iff`: the Bromwich factor preserves interval integrability.
 * `TauCeti.exists_inverseLaplace_isBigO_of_one_lt`,
   `TauCeti.exists_inverseLaplace_isBigO_of_deriv`: a function with power decay of order greater
   than `1`, or of positive order together with its derivative, has a Bromwich integral
@@ -189,6 +191,20 @@ theorem tendsto_inverseLaplace_sub {R : ℂ → ℂ} {c d e : ℝ} (t : ℝ) (hd
   simp only [mul_zero, mul_sub] at h
   simp only [inv_two_pi_I_mul_intervalIntegral_mul_I]
   simpa only [mul_comm (R _)] using h
+
+/-- Multiplying `G y` by the Bromwich factor `e^{t(c+iy)} i` preserves interval integrability
+between `a` and `b`. -/
+@[simp] theorem _root_.Real.intervalIntegrable_bromwich_iff (t : ℝ) {c : ℝ} {G : ℝ → ℂ}
+    (a b : ℝ) :
+    IntervalIntegrable (fun y : ℝ ↦ cexp (t * (c + y * I)) * G y * I) volume a b ↔
+      IntervalIntegrable G volume a b := by
+  have he (y : ℝ) : cexp (t * (c + y * I)) * G y * I =
+      (cexp (t * c) * I) • (cexp (-(-(t * I)) * y) • G y) := by
+    rw [neg_neg, smul_eq_mul, smul_eq_mul, mul_add, Complex.exp_add]
+    rw [show (t : ℂ) * (y * I) = t * I * y by ring]
+    ring
+  simp only [he, intervalIntegrable_fun_smul_iff, intervalIntegrable_cexp_neg_mul_smul_iff,
+    mul_ne_zero (Complex.exp_ne_zero _) I_ne_zero, false_or]
 
 /-- **Absolutely convergent Bromwich integrals.** If the Bromwich integrand
 `y ↦ e^{t(σ+iy)} R(σ+iy)` is integrable on `ℝ`, then the symmetric truncations of
