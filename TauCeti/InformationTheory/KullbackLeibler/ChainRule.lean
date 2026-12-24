@@ -43,14 +43,15 @@ is finite, it equals that term exactly when the conditional laws agree almost ev
 entropic optimal transport this is the step that reduces an entropy minimization over laws of
 paths, or of triples, to one over their endpoint couplings.
 
-Against a reference measure `μ ⊗ₘ η` with `η` a Markov kernel, the chain rule needs no hypothesis
-on the measurable spaces: the relative entropy of a finite measure `ρ` on `α × β` is that of its
-first marginal against `μ` plus its relative entropy against `ρ.fst ⊗ₘ η`. The second term is the
-averaged relative entropy of the conditional laws of the second coordinate against `η`, written
-without a conditional kernel. For a constant kernel the reference measure is a product `μ.prod μ'`
-with `μ'` a probability measure. Such products arise, for instance, as a posterior law times
-independent copies of a proposal law in importance-weighted variational inference, on latent spaces
-that need not be standard Borel.
+Against a reference measure `μ ⊗ₘ η` with `η` a Markov kernel, the chain rule needs no hypothesis on
+the measurable spaces: the relative entropy of a finite measure `ρ` on `α × β` is that of its first
+marginal against `μ` plus its relative entropy against `ρ.fst ⊗ₘ η`. When `β` is countably generated
+(or `α` is countable) and `ρ = ρ.fst ⊗ₘ κ` for a finite kernel `κ`, the second term is the average
+`∫⁻ a, klDiv (κ a) (η a) ∂ρ.fst` by `TauCeti.klDiv_compProd_right`; in general it is left as a
+relative entropy on the product. For a constant kernel the reference measure is a product
+`μ.prod μ'` with `μ'` a probability measure. Such products arise, for instance, as a posterior law
+times independent copies of a proposal law in importance-weighted variational inference, on latent
+spaces that need not be standard Borel.
 
 Relative entropy also tensorizes: for finite measures with `μ₂ univ = ν₂ univ`,
 `klDiv (μ₁.prod μ₂) (ν₁.prod ν₂) = μ₂ univ * klDiv μ₁ ν₁ + μ₁ univ * klDiv μ₂ ν₂`.
