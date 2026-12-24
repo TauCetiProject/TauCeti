@@ -57,6 +57,9 @@ under conjugation (`TauCeti.GaloisRep.SplitPlaces.conj_mem`).
   `S`-units of `K` for `S` the primes dividing `N`.
 * `TauCeti.GaloisRep.mem_nUnits_of_pow_mem`: `m`-th roots of `N`-units are `N`-units.
 * `TauCeti.GaloisRep.fixedNUnits_anti`: the fixed `N`-units are antitone in the subgroup.
+* `TauCeti.GaloisRep.units_map_toRingHom_mem_nUnits_iff`,
+  `TauCeti.GaloisRep.units_map_toRingHom_mem_fixedNUnits_iff`: the `N`-units, and for `U` normal in
+  `G` the `N`-units fixed by `U`, are stable under `G`.
 * `TauCeti.GaloisRep.SplitPlaces.subset`, `TauCeti.GaloisRep.SplitPlaces.conj_mem`: `I ⊆ U`, and
   `I` is stable under conjugation.
 * `TauCeti.GaloisRep.SplitPlaces.FrobeniiDetectRoots.le_stabilizer`: if the Frobenius elements
@@ -126,7 +129,23 @@ theorem mem_nUnits_of_pow_mem {m : ℕ} (hm : m ≠ 0) {y : Ωˣ} (hy : y ^ m �
   simp only [nUnits, Subgroup.mem_iInf] at hy ⊢
   exact fun A hA ↦ (A.pow_mem_unitGroup_iff hm).1 (hy A hA)
 
-variable (Ω N) {G : Type*} [Group G] [MulSemiringAction G Ω]
+variable {G : Type*} [Group G] [MulSemiringAction G Ω]
+
+/-- **The `N`-units are stable under `G`.** For `g ∈ G`, the image `g • x` of `x ∈ Ωˣ` is an
+`N`-unit exactly when `x` is. -/
+theorem units_map_toRingHom_mem_nUnits_iff (g : G) {x : Ωˣ} :
+    Units.map (MulSemiringAction.toRingHom G Ω g : Ω →* Ω) x ∈ nUnits Ω N ↔ x ∈ nUnits Ω N := by
+  -- `g` permutes the places of `Ω` and fixes `N`
+  have hN (A : ValuationSubring Ω) :
+      (g • A).valuation (N : Ω) = 1 ↔ A.valuation (N : Ω) = 1 := by
+    have hg : g • (N : Ω) = N := map_natCast (MulSemiringAction.toRingHom G Ω g) N
+    rw [← ValuationSubring.valuation_pointwise_smul_smul_eq_one_iff (g := g) (A := A), hg]
+  simp only [mem_nUnits_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    MulSemiringAction.toRingHom_apply]
+  rw [(MulAction.surjective g).forall]
+  simp only [hN, ValuationSubring.valuation_pointwise_smul_smul_eq_one_iff]
+
+variable (Ω N)
 
 /-- **The `N`-units fixed by `U`.** The `N`-units of `Ω` fixed by every element of the subgroup
 `U` of `G`; for `G` the Galois group of `Ω` over a number field, these are the `N`-units of the
@@ -155,6 +174,17 @@ theorem fixedNUnits_anti {U O : Subgroup G} (h : U ≤ O) : fixedNUnits Ω N O �
   fun _ hx ↦ by
     rw [mem_fixedNUnits_iff] at hx ⊢
     exact ⟨hx.1, fun g hg ↦ hx.2 g (h hg)⟩
+
+/-- **The `N`-units fixed by a normal subgroup are stable under `G`.** For `U` normal in `G` and
+`g ∈ G`, the image `g • x` of `x ∈ Ωˣ` is an `N`-unit fixed by `U` exactly when `x` is. -/
+theorem units_map_toRingHom_mem_fixedNUnits_iff {U : Subgroup G} [U.Normal] (g : G) {x : Ωˣ} :
+    Units.map (MulSemiringAction.toRingHom G Ω g : Ω →* Ω) x ∈ fixedNUnits Ω N U ↔
+      x ∈ fixedNUnits Ω N U := by
+  rw [mem_fixedNUnits_iff, mem_fixedNUnits_iff, units_map_toRingHom_mem_nUnits_iff]
+  -- the points of `Ω` fixed by the normal subgroup `U` are stable under `G`
+  have h : (∀ u : U, u • g • (x : Ω) = g • (x : Ω)) ↔ ∀ u : U, u • (x : Ω) = x :=
+    (fixedPointsSubMulOfNormal (H := U) (α := Ω)).smul_mem_iff' g
+  exact and_congr_right' (by simpa [Subgroup.smul_def] using h)
 
 end NUnits
 
