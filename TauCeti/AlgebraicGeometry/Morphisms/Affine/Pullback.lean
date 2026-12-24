@@ -43,18 +43,7 @@ theorem isIso_of_forall_isIso_app_preimage {S X Y : Scheme.{u}} (f : X ⟶ Y) (g
   refine (IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := MorphismProperty.isomorphisms Scheme)
     (fun U : S.affineOpens ↦ g ⁻¹ᵁ U)
     (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S))).mpr fun U ↦ ?_
-  have hU : IsAffineOpen (g ⁻¹ᵁ U.val) := U.property.preimage g
-  have : IsAffine (g ⁻¹ᵁ U.val).toScheme := hU
-  have : IsAffine (f ⁻¹ᵁ g ⁻¹ᵁ U.val).toScheme := hU.preimage f
-  -- Over the affine open `g ⁻¹ᵁ U`, the morphism `f` is `Spec` of its map on global functions.
-  have : IsIso (f ∣_ g ⁻¹ᵁ U.val).appTop := by
-    have : IsIso (f.app ((g ⁻¹ᵁ U.val).ι ''ᵁ ⊤)) := by
-      rw [Scheme.Opens.ι_image_top]
-      exact h U
-    rw [Scheme.Hom.appTop, morphismRestrict_app]
-    exact IsIso.comp_isIso' this (Functor.map_isIso _ _)
-  exact ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
-    (arrowIsoSpecΓOfIsAffine _)).mpr (inferInstanceAs (IsIso (Spec.map _)))
+  exact (isIso_morphismRestrict_iff_isIso_app f (U.property.preimage g)).mpr (h U)
 
 end AlgebraicGeometry
 

@@ -63,7 +63,7 @@ namespace Equivariant
 variable {φ : S ⟶ S}
 
 /-- The endomorphism of an equivariant scheme lies over `φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem act_hom (T : Equivariant φ) : T.act ≫ T.cover.obj.hom = T.cover.obj.hom ≫ φ :=
   T.isPullback.w
 
@@ -95,6 +95,7 @@ theorem hom_ext {T T' : Equivariant φ} {f g : T ⟶ T'} (h : f.hom = g.hom) : f
 
 variable (φ) in
 /-- The functor forgetting the endomorphism of an equivariant finite étale scheme. -/
+-- Exposed, since the two sides of `forget_map` have the same type only by unfolding `forget`.
 @[expose, simps]
 def forget : Equivariant φ ⥤ FiniteEtaleScheme S where
   obj T := T.cover
@@ -105,7 +106,6 @@ instance : (forget φ).Faithful where
 
 /-- An isomorphism of finite étale schemes commuting with the endomorphisms is an isomorphism of
 equivariant schemes. -/
-@[expose, simps]
 def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
     (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : T ≅ T' where
   hom := ⟨e.hom, h⟩
@@ -122,6 +122,16 @@ def isoMk {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 
+@[simp]
+theorem isoMk_hom_hom {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
+    (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : (isoMk e h).hom.hom = e.hom :=
+  (rfl)
+
+@[simp]
+theorem isoMk_inv_hom {T T' : Equivariant φ} (e : T.cover ≅ T'.cover)
+    (h : T.act ≫ e.hom.hom.left = e.hom.hom.left ≫ T'.act) : (isoMk e h).inv.hom = e.inv :=
+  (rfl)
+
 instance : (forget φ).ReflectsIsomorphisms where
   reflects f hf := (isoMk (@asIso _ _ _ _ f.hom hf) f.comm).isIso_hom
 
@@ -132,7 +142,6 @@ section Pullback
 variable {φ : S ⟶ S} (p : S ⟶ X) (hp : φ ≫ p = p)
 
 /-- The endomorphism `id × φ` of the base change `Y ×_X S` along `p : S ⟶ X`, for `φ ≫ p = p`. -/
-@[expose]
 noncomputable def pullbackAct (Y : FiniteEtaleScheme X) :
     Limits.pullback Y.obj.hom p ⟶ Limits.pullback Y.obj.hom p :=
   pullback.lift (pullback.fst Y.obj.hom p) (pullback.snd Y.obj.hom p ≫ φ)
@@ -170,6 +179,8 @@ theorem pullbackAct_comp_map_left {Y Y' : FiniteEtaleScheme X} (f : Y ⟶ Y') :
 
 /-- **Base change to equivariant finite étale schemes.** For `p : S ⟶ X` with `φ ≫ p = p`, the base
 change `Y ×_X S` of a finite étale `X`-scheme `Y` is equivariant for `φ`, through `id × φ`. -/
+-- Exposed, since the two sides of `pullbackEquivariant_map_hom` have the same type only by unfolding
+-- `pullbackEquivariant`.
 @[expose, simps]
 noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ where
   obj Y :=
@@ -186,6 +197,11 @@ noncomputable def pullbackEquivariant : FiniteEtaleScheme X ⥤ Equivariant φ w
 theorem pullbackEquivariant_comp_forget :
     pullbackEquivariant p hp ⋙ Equivariant.forget φ = pullback p :=
   (rfl)
+
+/-- `pullbackEquivariant` is faithful if base change along `p` is. -/
+instance faithful_pullbackEquivariant [(pullback p).Faithful] :
+    (pullbackEquivariant p hp).Faithful :=
+  .of_comp_eq (pullbackEquivariant_comp_forget p hp)
 
 end Pullback
 

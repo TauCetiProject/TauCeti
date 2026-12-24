@@ -202,10 +202,10 @@ lemma sectionsPresheafLift_app (U : X.Opensᵒᵖ) :
 @[reassoc (attr := simp)]
 lemma sectionsPresheafLift_comp_sectionsPresheafι :
     S.sectionsPresheafLift f hf ≫ S.sectionsPresheafι = sectionsPresheafMap f := by
-  ext U x
-  simp only [NatTrans.comp_app, sectionsPresheafLift_app, sectionsPresheafι_app,
-    sectionsPresheafMap_app]
-  rfl
+  ext U : 2
+  rw [NatTrans.comp_app, sectionsPresheafLift_app, sectionsPresheafι_app, sectionsPresheafMap_app]
+  exact (CommRingCat.ofHom_comp _ _).symm.trans congr(CommRingCat.ofHom
+    (AlgHom.toRingHom $(AlgHom.val_comp_codRestrict _ _ (hf U.unop))))
 
 /-- The corestriction is compatible with the structure maps from the structure presheaf. -/
 @[reassoc (attr := simp)]

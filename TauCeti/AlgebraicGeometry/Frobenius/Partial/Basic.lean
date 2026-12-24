@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Partial Frobenius maps of a product over a finite field
@@ -25,6 +26,8 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
 
 * `AlgebraicGeometry.Scheme.isPullback_partialFrobenius`: the partial Frobenius is the base change
   of the `q`-power Frobenius of `Y` along the projection.
+* `AlgebraicGeometry.Scheme.app_comp_partialFrobenius_appLE`: the partial Frobenius fixes the
+  functions coming from `X`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
 
@@ -58,6 +61,14 @@ noncomputable def partialFrobenius : P ⟶ P :=
 theorem partialFrobenius_fst : partialFrobenius h ha ≫ fst = fst :=
   h.lift_fst _ _ _
 
+/-- The partial Frobenius in the second factor fixes the functions coming from the first factor. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem app_comp_partialFrobenius_appLE (U : X.Opens)
+    (e : fst ⁻¹ᵁ U ≤ partialFrobenius h ha ⁻¹ᵁ fst ⁻¹ᵁ U) :
+    fst.app U ≫ (partialFrobenius h ha).appLE _ _ e = fst.app U := by
+  rw [Hom.app_eq_appLE, Hom.appLE_comp_appLE]
+  exact Hom.congr_appLE _ (partialFrobenius_fst h ha) _ _ _ _
+
 /-- The partial Frobenius in the second factor is the `q`-power Frobenius on that factor. -/
 @[reassoc (attr := simp)]
 theorem partialFrobenius_snd :
@@ -72,7 +83,7 @@ theorem isPullback_partialFrobenius :
   rwa [partialFrobenius_fst, qPowerFrobenius_over]
 
 /-- The partial Frobenius in the second factor is an isomorphism if the `q`-power Frobenius of
-that factor is, for instance if `Y` is perfect. -/
+that factor is. -/
 instance isIso_partialFrobenius [IsIso (qPowerFrobenius k g a ha)] :
     IsIso (partialFrobenius h ha) :=
   (isPullback_partialFrobenius h ha).isIso_fst_of_isIso

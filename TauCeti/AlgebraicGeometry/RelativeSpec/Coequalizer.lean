@@ -28,6 +28,8 @@ quotient of `T` by the endomorphism.
 * `AlgebraicGeometry.Scheme.relativeCoequalizer`: the relative coequalizer, with its affine
   structure morphism `AlgebraicGeometry.Scheme.relativeCoequalizerToBase` and the projection
   `AlgebraicGeometry.Scheme.relativeCoequalizerπ` from `T`.
+* `AlgebraicGeometry.Scheme.relativeCoequalizerDesc`: the morphism from the relative coequalizer to
+  a scheme affine over `S` induced by a morphism from `T` equalizing `a` and `b`.
 
 ## Main results
 
@@ -37,6 +39,8 @@ quotient of `T` by the endomorphism.
   `AlgebraicGeometry.Scheme.mem_range_relativeCoequalizerπ_appLE`: over every open of `S`, the
   functions on the relative coequalizer are the functions on `T` with the same pullback along `a`
   and `b`.
+* `AlgebraicGeometry.Scheme.mem_range_relativeCoequalizerπ_id_appLE`: the functions on the quotient
+  of `T` by an endomorphism are the functions on `T` fixed by it.
 * `AlgebraicGeometry.Scheme.existsUnique_relativeCoequalizerπ_comp_eq`: the universal property for
   morphisms to schemes affine over `S`. Uniqueness holds for all schemes separated over `S`
   (`AlgebraicGeometry.Scheme.relativeCoequalizer_hom_ext`), since the projection is
@@ -77,18 +81,30 @@ def relativeCoequalizer : Scheme.{u} :=
   (relativeCoequalizerFunctions a b π h).relativeSpec
 
 /-- The structure morphism of the relative coequalizer. -/
-@[expose]
 def relativeCoequalizerToBase : relativeCoequalizer a b π h ⟶ S :=
   (relativeCoequalizerFunctions a b π h).relativeSpecToBase
+
+/-- The structure morphism of the relative coequalizer is that of the relative spectrum. -/
+theorem relativeCoequalizerToBase_eq :
+    relativeCoequalizerToBase a b π h =
+      (relativeCoequalizerFunctions a b π h).relativeSpecToBase :=
+  (rfl)
 
 instance isAffineHom_relativeCoequalizerToBase :
     IsAffineHom (relativeCoequalizerToBase a b π h) :=
   CommMon.SubalgebraPresheaf.isAffineHom_relativeSpecToBase _
 
 /-- The projection from `T` to the relative coequalizer of `a, b : Z ⟶ T`. -/
-@[expose]
 def relativeCoequalizerπ : T ⟶ relativeCoequalizer a b π h :=
   inv π.relativeSpecFunctionsToScheme ≫ (relativeCoequalizerFunctions a b π h).relativeSpecπ
+
+/-- Through the identification of `T` with the relative spectrum of its functions over `S`, the
+projection to the relative coequalizer is `CommMon.SubalgebraPresheaf.relativeSpecπ`. -/
+@[reassoc]
+theorem relativeSpecFunctionsToScheme_relativeCoequalizerπ :
+    π.relativeSpecFunctionsToScheme ≫ relativeCoequalizerπ a b π h =
+      (relativeCoequalizerFunctions a b π h).relativeSpecπ := by
+  rw [relativeCoequalizerπ, IsIso.hom_inv_id_assoc]
 
 /-- The projection to the relative coequalizer lies over the base. -/
 @[reassoc (attr := simp)]
@@ -193,6 +209,15 @@ private theorem exists_isIso_comp_eq_appLE {U : S.Opens} (hU : IsAffineOpen U) :
       (hU.preimage π).fromSpec_appLE_self hT.ge, Iso.inv_hom_id, Category.comp_id] at h₁
     rw [h₁, Category.assoc]
 
+/-- Pullback of functions from the base to `T` factors through the relative coequalizer. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem relativeCoequalizerToBase_app_comp_relativeCoequalizerπ_appLE (U : S.Opens)
+    (e : π ⁻¹ᵁ U ≤ relativeCoequalizerπ a b π h ⁻¹ᵁ relativeCoequalizerToBase a b π h ⁻¹ᵁ U) :
+    (relativeCoequalizerToBase a b π h).app U ≫ (relativeCoequalizerπ a b π h).appLE _ _ e =
+      π.app U := by
+  rw [Hom.app_eq_appLE, Hom.app_eq_appLE, Hom.appLE_comp_appLE]
+  exact Hom.congr_appLE _ (relativeCoequalizerπ_toBase a b π h) _ _ _ _
+
 /-- Over every open `U` of the base, functions on the relative coequalizer inject into the functions
 on `T`. -/
 theorem relativeCoequalizerπ_appLE_injective (U : S.Opens) :
@@ -223,15 +248,19 @@ private theorem mem_range_relativeCoequalizerπ_appLE_of_isAffineOpen {U : S.Ope
       Hom.sectionsAlgHom_pushforwardStructureAlgebraMap_apply,
       Hom.sectionsAlgHom_pushforwardStructureAlgebraMap_apply, RingEquiv.apply_symm_apply,
       EmbeddingLike.apply_eq_iff_eq]
+  let i := ((relativeCoequalizerFunctions a b π h).sections U).val.toRingHom
+  have hi : CommRingCat.ofHom i ≫ CommRingCat.ofHom e.toRingHom =
+      CommRingCat.ofHom (e.toRingHom.comp i) := (CommRingCat.ofHom_comp _ _).symm
+  have hk' (x) : (k ≫ CommRingCat.ofHom i ≫ CommRingCat.ofHom e.toRingHom) x = e (k x).val := by
+    rw [hi, CommRingCat.comp_apply, CommRingCat.ofHom_apply, RingHom.comp_apply]
+    simp [i]
   rw [hs, hq]
   refine ⟨?_, fun hx ↦ ?_⟩
   · rintro ⟨x, rfl⟩
-    have : e.symm (e (k x).val) = (k x).val := e.symm_apply_apply _
-    exact this ▸ (k x).property
+    rw [hk' x, RingEquiv.symm_apply_apply]
+    exact (k x).property
   · obtain ⟨x, hx'⟩ := (ConcreteCategory.bijective_of_isIso k).surjective ⟨e.symm s, hx⟩
-    refine ⟨x, ?_⟩
-    have : e (k x).val = s := by rw [hx', RingEquiv.apply_symm_apply]
-    exact this
+    exact ⟨x, by rw [hk' x, hx', RingEquiv.apply_symm_apply]⟩
 
 /-- Over every open `U` of the base, the functions on the relative coequalizer are the functions on
 `T` whose pullbacks along `a` and `b` agree. -/
@@ -282,6 +311,17 @@ theorem mem_range_relativeCoequalizerπ_appLE (U : S.Opens) {s : Γ(T, π ⁻¹�
     (by rw [← Hom.preimage_iSup]; exact Hom.preimage_mono π hcov) _ _ fun V ↦ ?_⟩
   exact ((hres V.property t).symm.trans congr(q.appLE _ _ (hqr _) $(ht V))).trans (hx V)
 
+/-- For an endomorphism `a` of `T` over `S`, the functions on the quotient of `T` by `a`, the relative
+coequalizer of `a` and the identity, are the functions on `T` fixed by `a`. -/
+theorem mem_range_relativeCoequalizerπ_id_appLE (a : T ⟶ T) (h : a ≫ π = 𝟙 T ≫ π) (U : S.Opens)
+    (e : π ⁻¹ᵁ U ≤ a ⁻¹ᵁ π ⁻¹ᵁ U) {s : Γ(T, π ⁻¹ᵁ U)} :
+    s ∈ Set.range ((relativeCoequalizerπ a (𝟙 T) π h).appLE
+        (relativeCoequalizerToBase a (𝟙 T) π h ⁻¹ᵁ U) (π ⁻¹ᵁ U)
+        (by rw [← Hom.comp_preimage, relativeCoequalizerπ_toBase])) ↔
+      a.appLE (π ⁻¹ᵁ U) (π ⁻¹ᵁ U) e s = s :=
+  (mem_range_relativeCoequalizerπ_appLE a (𝟙 T) π h U).trans
+    (Eq.congr_right congr($(Hom.appLE_eq_id_of_eq_id rfl (π ⁻¹ᵁ U) le_rfl) s))
+
 /-- Morphisms over `S` from the relative coequalizer to a scheme separated over `S` are determined
 by their composites with the projection. -/
 theorem relativeCoequalizer_hom_ext {W : Scheme.{u}} (z : W ⟶ S) [IsSeparated z]
@@ -291,32 +331,59 @@ theorem relativeCoequalizer_hom_ext {W : Scheme.{u}} (z : W ⟶ S) [IsSeparated 
   TauCeti.ext_of_isSchemeTheoreticallyDominant (relativeCoequalizerπ a b π h) z
     (hv.trans hv'.symm) H
 
+section Desc
+
+variable {W : Scheme.{u}} (z : W ⟶ S) [IsAffineHom z] (u : T ⟶ W) (hu : u ≫ z = π)
+  (hab : a ≫ u = b ≫ u)
+
+omit [IsAffineHom π] [IsAffineHom (b ≫ π)] [IsAffineHom z] in
+include hab in
+/-- Pullback of functions along a morphism `u` over `S` with `a ≫ u = b ≫ u` takes values in the
+functions equalized by `a` and `b`. -/
+private theorem sectionsAlgHom_mem_relativeCoequalizerFunctions (U : S.Opens)
+    (x : Γ(z.pushforwardStructureAlgebra.X, U)) :
+    CommMon.sectionsAlgHom (Hom.pushforwardStructureAlgebraMap u hu) U x ∈
+      (relativeCoequalizerFunctions a b π h).sections U := by
+  rw [CommMon.equalizerSubalgebraPresheaf_sections, CommMon.mem_equalizerSections,
+    ← AlgHom.comp_apply, ← AlgHom.comp_apply, ← CommMon.sectionsAlgHom_comp,
+    ← CommMon.sectionsAlgHom_comp, ← Hom.pushforwardStructureAlgebraMap_comp,
+    ← Hom.pushforwardStructureAlgebraMap_comp]
+  simp only [hab]
+
+/-- The morphism from the relative coequalizer of `a` and `b` to a scheme `W` affine over `S`
+induced by a morphism `u : T ⟶ W` over `S` with `a ≫ u = b ≫ u`. -/
+def relativeCoequalizerDesc : relativeCoequalizer a b π h ⟶ W :=
+  (relativeCoequalizerFunctions a b π h).relativeSpecDesc (Hom.pushforwardStructureAlgebraMap u hu)
+    (sectionsAlgHom_mem_relativeCoequalizerFunctions a b π h z u hu hab) ≫
+      z.relativeSpecFunctionsToScheme
+
+/-- The projection followed by the induced morphism is the given morphism. -/
+@[reassoc (attr := simp)]
+theorem relativeCoequalizerπ_desc :
+    relativeCoequalizerπ a b π h ≫ relativeCoequalizerDesc a b π h z u hu hab = u := by
+  rw [relativeCoequalizerπ, relativeCoequalizerDesc, Category.assoc,
+    CommMon.SubalgebraPresheaf.relativeSpecπ_relativeSpecDesc_assoc,
+    Hom.relativeSpecFunctionsToScheme_naturality, IsIso.inv_hom_id_assoc]
+
+/-- The induced morphism lies over the base. -/
+@[reassoc (attr := simp)]
+theorem relativeCoequalizerDesc_comp :
+    relativeCoequalizerDesc a b π h z u hu hab ≫ z = relativeCoequalizerToBase a b π h := by
+  rw [relativeCoequalizerDesc, relativeCoequalizerToBase_eq, Category.assoc,
+    Hom.relativeSpecFunctionsToScheme_comp,
+    CommMon.SubalgebraPresheaf.relativeSpecDesc_relativeSpecToBase]
+
+include hu hab in
 /-- **The universal property of the relative coequalizer.** A morphism `u : T ⟶ W` to a scheme `W`
 affine over `S`, lying over `S` and with `a ≫ u = b ≫ u`, factors uniquely over `S` through the
 relative coequalizer of `a` and `b`. -/
-theorem existsUnique_relativeCoequalizerπ_comp_eq {W : Scheme.{u}} (z : W ⟶ S) [IsAffineHom z]
-    (u : T ⟶ W) (hu : u ≫ z = π) (hab : a ≫ u = b ≫ u) :
+theorem existsUnique_relativeCoequalizerπ_comp_eq :
     ∃! v : relativeCoequalizer a b π h ⟶ W,
-      v ≫ z = relativeCoequalizerToBase a b π h ∧ relativeCoequalizerπ a b π h ≫ v = u := by
-  let E := relativeCoequalizerFunctions a b π h
-  let f := Hom.pushforwardStructureAlgebraMap u hu
-  -- Pullback of functions along `u` takes values in the functions equalized by `a` and `b`.
-  have hf (U : S.Opens) (x : Γ(z.pushforwardStructureAlgebra.X, U)) :
-      CommMon.sectionsAlgHom f U x ∈ E.sections U := by
-    rw [CommMon.equalizerSubalgebraPresheaf_sections, CommMon.mem_equalizerSections,
-      ← AlgHom.comp_apply, ← AlgHom.comp_apply, ← CommMon.sectionsAlgHom_comp,
-      ← CommMon.sectionsAlgHom_comp, ← Hom.pushforwardStructureAlgebraMap_comp,
-      ← Hom.pushforwardStructureAlgebraMap_comp]
-    simp only [hab]
-  have hq : relativeCoequalizerπ a b π h ≫ E.relativeSpecDesc f hf ≫
-      z.relativeSpecFunctionsToScheme = u := by
-    rw [relativeCoequalizerπ, Category.assoc, E.relativeSpecπ_relativeSpecDesc_assoc,
-      Hom.relativeSpecFunctionsToScheme_naturality, IsIso.inv_hom_id_assoc]
-  have hz : (E.relativeSpecDesc f hf ≫ z.relativeSpecFunctionsToScheme) ≫ z =
-      relativeCoequalizerToBase a b π h := by
-    rw [Category.assoc, Hom.relativeSpecFunctionsToScheme_comp]
-    exact E.relativeSpecDesc_relativeSpecToBase f hf
-  exact ⟨_, ⟨hz, hq⟩, fun v hv ↦ relativeCoequalizer_hom_ext a b π h z hv.1 hz (hv.2.trans hq.symm)⟩
+      v ≫ z = relativeCoequalizerToBase a b π h ∧ relativeCoequalizerπ a b π h ≫ v = u :=
+  ⟨relativeCoequalizerDesc a b π h z u hu hab, ⟨by simp, by simp⟩, fun _ hv ↦
+    relativeCoequalizer_hom_ext a b π h z hv.1 (by simp) (by simp [hv.2])⟩
+
+end Desc
 
 end
 

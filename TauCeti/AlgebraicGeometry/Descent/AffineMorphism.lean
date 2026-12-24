@@ -125,7 +125,7 @@ equalizer. -/
 theorem descended_hom :
     D.descended.hom = CommMon.SubalgebraPresheaf.relativeSpecToBase
       (CommMon.equalizerSubalgebraPresheaf D.actAlgebraMap (sndAlgebraMap p X)) :=
-  (rfl)
+  (Over.mk_hom _).trans (Scheme.relativeCoequalizerToBase_eq _ _ _ D.act_comp_hom_comp)
 
 /-- The descended scheme is affine over `S`. -/
 instance isAffineHom_descended_hom : IsAffineHom D.descended.hom := by
@@ -142,18 +142,19 @@ quotient map is the projection `CommMon.SubalgebraPresheaf.relativeSpecπ`. -/
 theorem relativeSpecFunctionsToScheme_toDescended :
     (X.hom ≫ p).relativeSpecFunctionsToScheme ≫ D.toDescended =
       (CommMon.equalizerSubalgebraPresheaf D.actAlgebraMap (sndAlgebraMap p X)).relativeSpecπ := by
-  rw [toDescended, Scheme.relativeCoequalizerπ, IsIso.hom_inv_id_assoc]
+  rw [toDescended, Scheme.relativeSpecFunctionsToScheme_relativeCoequalizerπ]
 
 /-- The quotient map lies over `S`. -/
 @[reassoc (attr := simp)]
-theorem toDescended_hom : D.toDescended ≫ D.descended.hom = X.hom ≫ p :=
-  Scheme.relativeCoequalizerπ_toBase _ _ _ D.act_comp_hom_comp
+theorem toDescended_hom : D.toDescended ≫ D.descended.hom = X.hom ≫ p := by
+  rw [toDescended]
+  exact Scheme.relativeCoequalizerπ_toBase _ _ _ D.act_comp_hom_comp
 
 /-- The quotient map is invariant under the descent datum: `s · x` and `x` have the same image. -/
 @[reassoc]
 theorem act_toDescended :
-    D.act ≫ D.toDescended = pullback.snd p (X.hom ≫ p) ≫ D.toDescended :=
-  Scheme.relativeCoequalizer_condition _ _ _ D.act_comp_hom_comp
+    D.act ≫ D.toDescended = pullback.snd p (X.hom ≫ p) ≫ D.toDescended := by
+  rw [toDescended, Scheme.relativeCoequalizer_condition]
 
 /-- The comparison morphism from `D` to the canonical descent datum on the base change
 `D.descended ×_S S'` of the descended scheme, `x ↦ (D.toDescended x, X.hom x)`. When it is an
@@ -336,7 +337,7 @@ private theorem toSpecΓ_comp_relativeSpecCover {U : S.Opens} (hU : IsAffineOpen
   -- The inclusion of `(X.hom ≫ p) ⁻¹ᵁ U` followed by the quotient map, on the chart over `U`.
   have hk : (hU.preimage (X.hom ≫ p)).fromSpec ≫ D.toDescended =
       Spec.map e.hom ≫ Spec.map iE ≫ cE := by
-    rw [← Spec.map_comp_assoc, show iE = _ from E.sectionsPresheafι_app (op U),
+    rw [toDescended, ← Spec.map_comp_assoc, show iE = _ from E.sectionsPresheafι_app (op U),
       RingEquiv.toCommRingCatIso_hom, ← RingEquiv.toRingHom_eq_coe]
     exact Scheme.fromSpec_relativeCoequalizerπ D.act _ _ D.act_comp_hom_comp hU
   have hj : (pullbackAlongObj (p := p) U.ι X).left.toSpecΓ ≫ Spec.map γ ≫
@@ -367,7 +368,7 @@ private theorem isPullback_restrict [Flat p] {U : S.Opens} (hU : IsAffineOpen U)
     (sndAlgebraMap p X)).isPullback_relativeSpecCover ⟨U, hU⟩
   rw [CommMon.SubalgebraPresheaf.toSectionsPresheaf_app] at hB
   have := (D.isPullback_spec_equalizerSections hU).paste_horiz hB.flip
-  rwa [D.toSpecΓ_comp_relativeSpecCover hU, pullback.condition] at this
+  rwa [D.toSpecΓ_comp_relativeSpecCover hU, pullback.condition, ← D.descended_hom] at this
 
 /-- **Effective descent for affine morphisms.** If `p : S' ⟶ S` is affine and flat, the comparison
 from a descent datum `D` on a scheme `X` affine over `S'` to the canonical descent datum on the

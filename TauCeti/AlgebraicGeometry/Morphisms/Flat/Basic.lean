@@ -85,6 +85,17 @@ instance surjective_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Alg
   ((flat_and_surjective_SpecMap_iff _).mpr
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
 
+open CategoryTheory in
+/-- The base change of a nonempty scheme over a one-point integral scheme, for instance over the
+spectrum of a field, is flat and surjective. -/
+theorem _root_.CategoryTheory.IsPullback.flat_and_surjective_fst_of_subsingleton
+    {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+    (h : IsPullback fst snd f g) [Subsingleton S] [IsIntegral S] [Nonempty Y] :
+    Flat fst ∧ Surjective fst :=
+  have : Surjective g := ⟨fun _ ↦ ⟨Nonempty.some ‹_›, Subsingleton.elim _ _⟩⟩
+  ⟨MorphismProperty.of_isPullback (P := @Flat) h.flip inferInstance,
+    MorphismProperty.of_isPullback (P := @Surjective) h.flip this⟩
+
 /-- A flat morphism between irreducible schemes sends the generic point to the generic point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y)
     [Flat f] [IrreducibleSpace X] [IrreducibleSpace Y] : f (genericPoint X) = genericPoint Y := by
