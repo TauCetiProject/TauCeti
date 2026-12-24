@@ -34,14 +34,6 @@ open scoped BigOperators
 
 namespace TauCeti.BarycentricSubdivision
 
-/-- Permuting the vertices of the standard simplex carries the subdivision cell of `π` to that of
-`τ * π`. -/
-theorem vertex_mul {n : ℕ} (τ π : Perm (Fin (n + 1))) (k : Fin (n + 1)) :
-    vertex (τ * π) k = (vertex π k).map τ := by
-  rw [vertex_def, vertex_def, ← Equiv.coe_toEmbedding τ, StdSimplex.map_subBarycenter]
-  congr 1
-  rw [Finset.map_map, Perm.mul_def, Equiv.trans_toEmbedding]
-
 /-- A tail-face barycenter has equal weights on its vertices and zero elsewhere. -/
 @[simp] theorem weights_vertex_apply {n : ℕ} (π : Perm (Fin (n + 1))) (k i : Fin (n + 1)) :
     (vertex π k).weights (π i) = if k ≤ i then ((n + 1 - k.val : ℕ) : ℝ)⁻¹ else 0 := by

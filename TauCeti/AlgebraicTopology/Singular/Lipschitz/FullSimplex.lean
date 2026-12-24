@@ -49,7 +49,7 @@ theorem isCompact_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj 
   have : CompactSpace (fullSimplex n) := isCompact_iff_compactSpace.1 (isCompact_fullSimplex n)
   exact isCompact_range (simplexOnFull σ).continuous
 
-/-- The image of a native simplex is connected. -/
+/-- The image of a native simplex is preconnected. -/
 theorem isPreconnected_range_simplexOnFull (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
     IsPreconnected (Set.range (simplexOnFull σ)) := by
   have : PreconnectedSpace (fullSimplex n) :=

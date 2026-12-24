@@ -15,10 +15,11 @@ import TauCeti.Data.Finsupp.Order
 /-!
 # Mass of the current of a Lipschitz chain
 
-The current `[α]` of an integral Lipschitz chain in a Riemannian manifold has mass at most the
-mass of the chain, `M([α]) ≤ mass(α)`, where the mass of a chain is the sum of the volumes with
-multiplicity of its simplices, weighted by the absolute values of the coefficients. The
-inequality can be strict, because sheets with opposite orientations cancel in the current.
+The current `[α]` of an integral Lipschitz chain in a smooth Riemannian manifold without boundary
+has mass at most the mass of the chain, `M([α]) ≤ mass(α)`, where the mass of a chain is the sum
+of the volumes with multiplicity of its simplices, weighted by the absolute values of the
+coefficients. The inequality can be strict, because sheets with opposite orientations cancel in
+the current.
 
 In a chart the bound is the area formula. A general simplex is subdivided until its pieces lie in
 charts; the volumes of the pieces of a barycentric subdivision add up to the volume of the
@@ -99,8 +100,8 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun q : M ↦ TangentSpace I q)] [IsRiemannianManifold I M]
   [IsContinuousRiemannianBundle E (fun q : M ↦ TangentSpace I q)] {n : ℕ}
 
-/-- The current of a Lipschitz simplex in a Riemannian manifold has mass at most the volume of the
-simplex counted with multiplicity. -/
+/-- The current of a Lipschitz simplex in a smooth Riemannian manifold without boundary has mass at
+most the volume of the simplex counted with multiplicity. -/
 theorem mass_lipschitzSimplexCurrent_le (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) :
     (lipschitzSimplexCurrent (I := I) σ).mass ≤ lipschitzSimplexVolume σ := by
   obtain ⟨q, hq⟩ :=
@@ -126,7 +127,8 @@ theorem mass_lipschitzSingularChainCurrent_le (c : (lipschitzSingularChainComple
   gcongr
   exact mass_lipschitzSimplexCurrent_le σ
 
-/-- The current of a Lipschitz chain in a Riemannian manifold has finite mass. -/
+/-- The current of a Lipschitz chain in a smooth Riemannian manifold without boundary has finite
+mass. -/
 theorem mass_lipschitzSingularChainCurrent_lt_top (c : (lipschitzSingularChainComplex M).X n) :
     (lipschitzSingularChainCurrent (I := I) n c).mass < ⊤ :=
   (mass_lipschitzSingularChainCurrent_le c).trans_lt (lipschitzSingularChainMass_lt_top c)

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Riemannian
+public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent
 
 /-!
 # Support of chart-local simplex currents

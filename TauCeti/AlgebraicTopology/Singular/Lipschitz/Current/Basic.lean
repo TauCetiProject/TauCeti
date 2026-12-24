@@ -8,16 +8,15 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Affine
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Riemannian
 import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Subdivision
-import TauCeti.AlgebraicTopology.Singular.Subdivision.Geometry
 import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Basic
 
 /-!
 # Currents of Lipschitz simplices and chains in a Riemannian manifold
 
 A Lipschitz simplex `σ` contained in a preferred chart has a current, computed in that chart
-(`TauCeti.TopCat.simplexChartCurrent`). For an arbitrary Lipschitz simplex of a Riemannian
-manifold, a sufficiently fine iterated barycentric subdivision has every piece in a preferred
-chart, and the signed sum of the currents of the pieces does not change under further
+(`TauCeti.TopCat.simplexChartCurrent`). For an arbitrary Lipschitz simplex of a smooth Riemannian
+manifold without boundary, a sufficiently fine iterated barycentric subdivision has every piece in
+a preferred chart, and the signed sum of the currents of the pieces does not change under further
 subdivision. Its eventual value is the current `[σ]` of the simplex. Extending linearly gives
 the current `[α] = ∑ₖ cₖ [σₖ]` of an integral Lipschitz chain `α = ∑ₖ cₖ σₖ`.
 
@@ -168,8 +167,9 @@ private theorem exists_eventually_affineChartCurrent_eq
 
 /-! ### The current of a simplex -/
 
-/-- The current `[σ]` of a Lipschitz simplex in a Riemannian manifold: the eventual value of the
-signed sums of the chart currents of the pieces of the iterated barycentric subdivisions of `σ`.
+/-- The current `[σ]` of a Lipschitz simplex in a smooth Riemannian manifold without boundary: the
+eventual value of the signed sums of the chart currents of the pieces of the iterated barycentric
+subdivisions of `σ`.
 By `TauCeti.TopCat.lipschitzSimplexCurrent_eq_sum_simplexChartCurrent` it is computed by any
 subdivision with all pieces in preferred charts, and any choice of these charts. -/
 def lipschitzSimplexCurrent (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)) : Current I M n :=
@@ -339,8 +339,8 @@ theorem lipschitzSimplexCurrent_eq_sum_simplexChartCurrent
 
 /-! ### The current of a chain -/
 
-/-- The current `[α] = ∑ₖ cₖ [σₖ]` of an integral Lipschitz chain `α = ∑ₖ cₖ σₖ` in a Riemannian
-manifold. -/
+/-- The current `[α] = ∑ₖ cₖ [σₖ]` of an integral Lipschitz chain `α = ∑ₖ cₖ σₖ` in a smooth
+Riemannian manifold without boundary. -/
 def lipschitzSingularChainCurrent (n : ℕ) :
     (lipschitzSingularChainComplex M).X n →ₗ[ℤ] Current I M n :=
   (linearCombination ℤ (lipschitzSimplexCurrent (I := I))).comp

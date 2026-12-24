@@ -12,9 +12,9 @@ import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Boundar
 /-!
 # Boundary of the current of a Lipschitz chain
 
-The current `[α]` of an integral Lipschitz chain in a Riemannian manifold satisfies
-`∂[α] = [∂α]`: evaluation in currents is a chain map from the Lipschitz singular chain complex to
-the complex of currents.
+The current `[α]` of an integral Lipschitz chain in a smooth Riemannian manifold without boundary
+satisfies `∂[α] = [∂α]`: evaluation in currents is a chain map from the Lipschitz singular chain
+complex to the complex of currents. The manifold is assumed to be Lindelöf throughout.
 
 For a simplex contained in a preferred chart this is the Euclidean face formula read in the
 chart. The general case follows because both sides are unchanged by barycentric subdivision,
@@ -107,8 +107,8 @@ theorem boundaryCLM_lipschitzAffineChainCurrent
     boundaryCLM_lipschitzAffineChainCurrent_of_range_subset σ _ (hq c), h.iterate_right q c,
     lipschitzAffineChainCurrent_subdivision_iterate]
 
-/-- The boundary of the current of a Lipschitz simplex in a Riemannian manifold is the
-alternating sum of the currents of its faces. -/
+/-- The boundary of the current of a Lipschitz simplex in a Lindelöf smooth Riemannian manifold
+without boundary is the alternating sum of the currents of its faces. -/
 theorem boundaryCLM_lipschitzSimplexCurrent
     (σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n + 1⦌)) :
     Current.boundaryCLM (lipschitzSimplexCurrent (I := I) σ) =

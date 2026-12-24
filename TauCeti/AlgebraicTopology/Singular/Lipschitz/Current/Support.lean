@@ -12,10 +12,10 @@ import TauCeti.AlgebraicTopology.Singular.Lipschitz.ManifoldChartCurrent.Support
 /-!
 # Support of the current of a Lipschitz chain
 
-The current of a Lipschitz simplex in a Riemannian manifold is supported in the image of the
-simplex, and the current of a Lipschitz chain in the union of the images of the simplices with
-nonzero coefficient. In particular both have compact support. The inclusion can be strict, since
-the currents of different simplices can cancel.
+The current of a Lipschitz simplex in a smooth Riemannian manifold without boundary is supported in
+the image of the simplex, and the current of a Lipschitz chain in the union of the images of the
+simplices with nonzero coefficient. In particular both have compact support. The inclusion can be
+strict, since the currents of different simplices can cancel.
 
 ## Main results
 

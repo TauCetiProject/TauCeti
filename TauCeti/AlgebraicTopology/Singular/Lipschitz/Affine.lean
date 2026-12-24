@@ -110,12 +110,11 @@ theorem δ_lipschitzSimplexCompAffine
     (lipschitzSingularSubcomplex Y).toSSet.δ i (lipschitzSimplexCompAffine σ v) =
       lipschitzSimplexCompAffine σ (v ∘ i.succAbove) := by
   apply Subtype.ext
+  rw [lipschitzSingularSubcomplex_δ_val]
   apply ((of Y).toSSetObjEquiv (.op ⦋m⦌)).injective
   rw [toSSetObjEquiv_lipschitzSimplexCompAffine]
   ext t
-  -- The face of a simplex of the subcomplex is its face in the ambient singular simplicial set.
-  refine (_root_.TopCat.toSSetObjEquiv_δ_apply (lipschitzSimplexCompAffine σ v).val i t).trans ?_
-  rw [toSSetObjEquiv_lipschitzSimplexCompAffine]
+  rw [_root_.TopCat.toSSetObjEquiv_δ_apply, toSSetObjEquiv_lipschitzSimplexCompAffine]
   simp [StdSimplex.affineMapMk_apply]
 
 /-- Barycentric subdivision and its prism restrict to the Lipschitz singular subcomplex. -/
