@@ -157,7 +157,7 @@ private theorem IsCylindricalComplexStructure.exists_eventually_bound
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   obtain ⟨Z, hZ, hZ0, hZs⟩ :=
-    VectorBundle.exists_isCompact_forall_smul_mem (F := E) (E := TangentSpace I) x₀
+    VectorBundle.exists_isCompact_forall_smul_mem ℝ (F := E) (E := TangentSpace I) x₀
   let P : TangentBundle I M → ℝ :=
     fun v ↦ (mextDerivₗ I 1 α).val v.proj ![v.snd, (J v.proj (0, v.snd)).2]
   let Q : TangentBundle I M → ℝ := fun v ↦ ω.val v.proj ![v.snd, (J v.proj (0, v.snd)).2]

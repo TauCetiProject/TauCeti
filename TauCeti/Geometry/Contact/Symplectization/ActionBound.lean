@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Contact.Symplectization.ExtDerivBound
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # Action bounds for holomorphic cylinders in `ℝ × V`
@@ -128,13 +129,9 @@ private theorem extDeriv_smul_mpullback {z : ℝ × ℝ} {Φ : ℝ → ℝ} (hΦ
   rw [← mpullback_mextDeriv_at hf hα, omegaEnergyDensity_cylinderDeriv,
     endEnergyDensity_cylinderDeriv, mextDerivₗ_apply]
   have hv (v : ℝ × ℝ) : mvfderiv 𝓘(ℝ, ℝ × ℝ) (fun z ↦ Φ (a z)) z v =
-      deriv Φ (a z) * fderiv ℝ a z v := by
-    rw [mvfderiv_eq_fderiv, hda.fderiv]
-    -- The left side is `(Φ'(a z) • da_z) v`, read through the identification
-    -- `NormedSpace.fromTangentSpace z` of `ℝ × ℝ` with its tangent space, which is the identity.
-    -- It is typed on the `TangentSpace` synonym of `ℝ × ℝ`, where `smul_apply` does not match, so
-    -- `(c • L) v = c * L v` holds here by `rfl`.
-    rfl
+      deriv Φ (a z) * fderiv ℝ a z v :=
+    (mvfderiv_eq_fderiv_apply _ z v).trans (by
+      rw [hda.fderiv, _root_.smul_apply, smul_eq_mul])
   rw [hv, hv]
   ring
 
@@ -193,15 +190,17 @@ theorem setIntegral_deriv_mul_endEnergyDensity_add (h : IsContDiffCylinderOn I a
       ∫ t in (0 : ℝ)..1, χ (s, t) (fun _ ↦ (0, 1)) = α.weightedAction a f Φ s := by
     rw [weightedAction_def]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    simp only [hχv, apply_curveVelocity_comp (φ := α.val) (g := fun t ↦ (s, t)) (hdiff s hs t)
-        (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id' t))]
+    rw [hχv, ← (hdiff s hs t).apply_curveVelocity_comp_of_hasDerivAt (φ := α.val)
+      (g := fun t ↦ (s, t)) (HasDerivAt.prodMk (hasDerivAt_const t s) (hasDerivAt_id' t))]
+    simp only [Function.comp_def]
   -- The horizontal edges agree by periodicity.
   have hh : ∫ s in s₀..s₁, χ (s, 1) (fun _ ↦ (1, 0)) = ∫ s in s₀..s₁, χ (s, 0) fun _ ↦ (1, 0) := by
     refine intervalIntegral.integral_congr_uIoo fun s hs' ↦ ?_
     rw [uIoo_of_le hs] at hs'
     have hsI := Ioo_subset_Icc_self hs'
-    have key (y : ℝ) := apply_curveVelocity_comp (φ := α.val) (g := fun s ↦ (s, y)) (hdiff s hsI y)
-      (HasDerivAt.prodMk (hasDerivAt_id' s) (hasDerivAt_const s y))
+    have key (y : ℝ) := (hdiff s hsI y).apply_curveVelocity_comp_of_hasDerivAt (φ := α.val)
+      (g := fun s ↦ (s, y)) (HasDerivAt.prodMk (hasDerivAt_id' s) (hasDerivAt_const s y))
+    simp only [Function.comp_def] at key
     have hloc : (fun s ↦ f (s, 1)) =ᶠ[𝓝 s] fun s ↦ f (s, 0) := by
       filter_upwards [isOpen_Ioo.mem_nhds hs'] with r hr
       simpa using h.periodic_snd r (Ioo_subset_Icc_self hr) 0
@@ -314,7 +313,9 @@ theorem IsStableHamiltonian.eNorm_pathIntegral_le (h : α.IsStableHamiltonian ω
         C * ω.omegaEnergy f (cylinderDeriv I a f)
           (volume.restrict (Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1)) := by
   obtain ⟨φ, hφ, h0, h1⟩ := exists_mem_endEnergyTestFunctions_separating hm
-  obtain ⟨hΦ, hΦ', hΦ1⟩ := contDiff_primitive_of_mem_endEnergyTestFunctions hφ
+  have hΦ := contDiff_integral_Iic_of_mem_endEnergyTestFunctions hφ
+  have hΦ' := deriv_integral_Iic_of_mem_endEnergyTestFunctions hφ
+  have hΦ1 := integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions hφ
   set Φ : ℝ → ℝ := fun r ↦ ∫ x in Iic r, φ x
   -- The weights `Φ` and `Φ - 1` are both primitives of `φ` with values in `[-1, 1]`.
   have key := eNorm_weightedAction_sub_le h hJ hC hu hs hΦ (hΦ' ▸ hφ) fun r ↦
@@ -354,7 +355,9 @@ theorem IsStableHamiltonian.endEnergy_le (h : α.IsStableHamiltonian ω)
   have hu' := hu.toIsContDiffCylinderOn
   rw [endEnergy_def]
   refine iSup₂_le fun φ hφ ↦ ?_
-  obtain ⟨hΦ, hΦ', hΦ1⟩ := contDiff_primitive_of_mem_endEnergyTestFunctions hφ
+  have hΦ := contDiff_integral_Iic_of_mem_endEnergyTestFunctions hφ
+  have hΦ' := deriv_integral_Iic_of_mem_endEnergyTestFunctions hφ
+  have hΦ1 := integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions hφ
   set Φ : ℝ → ℝ := fun r ↦ ∫ x in Iic r, φ x
   have hΦ1' (r : ℝ) : |Φ r| ≤ 1 := abs_le.2 ⟨by linarith [(hΦ1 r).1], (hΦ1 r).2⟩
   have hcpt : IsCompact (Icc s₀ s₁ ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
@@ -504,17 +507,8 @@ theorem IsStableHamiltonian.endEnergy_le_of_frequently (h : α.IsStableHamiltoni
           (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) := by
   rw [endEnergy_def]
   refine iSup₂_le fun φ hφ ↦ ?_
-  have hmono : Monotone fun n : ℕ ↦ Icc s₀ (s₀ + n) ×ˢ Icc (0 : ℝ) 1 := fun n n' hn ↦
-    prod_mono (Icc_subset_Icc_right (by gcongr)) subset_rfl
-  have hunion : Ici s₀ ×ˢ Icc (0 : ℝ) 1 = ⋃ n : ℕ, Icc s₀ (s₀ + n) ×ˢ Icc (0 : ℝ) 1 := by
-    rw [← iUnion_prod_const]
-    congr 1
-    ext s
-    simp only [mem_Ici, mem_iUnion, mem_Icc]
-    refine ⟨fun hs ↦ ?_, fun ⟨_, hs, _⟩ ↦ hs⟩
-    obtain ⟨n, hn⟩ := exists_nat_ge (s - s₀)
-    exact ⟨n, hs, by linarith⟩
-  rw [hunion, setLIntegral_iUnion_of_directed _ hmono.directed_le, ← hunion]
+  rw [← iUnion_Icc_add_prod, setLIntegral_iUnion_of_directed _
+    (monotone_Icc_add_prod s₀ (Icc (0 : ℝ) 1)).directed_le, iUnion_Icc_add_prod]
   refine iSup_le fun n ↦ ?_
   obtain ⟨s₁, h₁, h₂⟩ := (hK.and_eventually (eventually_ge_atTop (s₀ + n))).exists
   have hs₁ : s₀ ≤ s₁ := (le_add_of_nonneg_right n.cast_nonneg).trans h₂

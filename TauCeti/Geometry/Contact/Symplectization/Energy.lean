@@ -12,11 +12,12 @@ public import TauCeti.Geometry.Contact.Symplectization.Cylindrical
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
 /-!
 # The ω-energy and the end energy of maps into a cylinder `ℝ × V`
@@ -34,8 +35,10 @@ with coordinates `(s, t)`:
   (`TauCeti.SmoothForm.endEnergy`), the supremum over the smooth nonnegative compactly supported
   functions `φ : ℝ → ℝ` of integral `1` (`TauCeti.endEnergyTestFunctions`).
 
-The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function is `C¹` with values in `[0, 1]`
-(`TauCeti.contDiff_primitive_of_mem_endEnergyTestFunctions`), and for `m < m'` some test function
+The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function `φ` is `C¹` with derivative `φ` and
+values in `[0, 1]` (`TauCeti.contDiff_integral_Iic_of_mem_endEnergyTestFunctions`,
+`TauCeti.deriv_integral_Iic_of_mem_endEnergyTestFunctions`,
+`TauCeti.integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions`), and for `m < m'` some test function
 has a primitive that is `0` below `m` and `1` above `m'`
 (`TauCeti.exists_mem_endEnergyTestFunctions_separating`). These primitives serve as weights when
 the end energy is compared with boundary terms by Stokes' theorem.
@@ -123,28 +126,32 @@ theorem comp_add_const_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
   exact ⟨h₁.comp (contDiff_id.add contDiff_const), fun r ↦ h₂ _,
     h₃.comp_homeomorph (Homeomorph.addRight c), by rw [integral_add_right_eq_self φ c, h₄]⟩
 
-/-- The primitive `Φ(r) = ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy is `C¹`, has
-derivative `φ`, and takes values in `[0, 1]`. -/
-theorem contDiff_primitive_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
-    (hφ : φ ∈ endEnergyTestFunctions) :
-    ContDiff ℝ 1 (fun r ↦ ∫ x in Iic r, φ x) ∧ (deriv fun r ↦ ∫ x in Iic r, φ x) = φ ∧
-      ∀ r, (∫ x in Iic r, φ x) ∈ Icc (0 : ℝ) 1 := by
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy has derivative
+`φ`. -/
+theorem deriv_integral_Iic_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) : (deriv fun r ↦ ∫ x in Iic r, φ x) = φ := by
+  obtain ⟨hs, -, hc, -⟩ := mem_endEnergyTestFunctions.1 hφ
+  exact funext fun r ↦ ((hs.continuous.integrable_of_hasCompactSupport hc).integrableOn
+    |>.hasDerivAt_integral_Iic hs.continuous.continuousAt (lt_add_one r)).deriv
+
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy is `C¹`. -/
+theorem contDiff_integral_Iic_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) : ContDiff ℝ 1 fun r ↦ ∫ x in Iic r, φ x := by
+  obtain ⟨hs, -, hc, -⟩ := mem_endEnergyTestFunctions.1 hφ
+  refine contDiff_one_iff_deriv.2 ⟨fun r ↦
+    ((hs.continuous.integrable_of_hasCompactSupport hc).integrableOn.hasDerivAt_integral_Iic
+      hs.continuous.continuousAt (lt_add_one r)).differentiableAt, ?_⟩
+  rw [deriv_integral_Iic_of_mem_endEnergyTestFunctions hφ]
+  exact hs.continuous
+
+/-- The primitive `r ↦ ∫_{x ≤ r} φ(x) dx` of a test function `φ` of the end energy takes values in
+`[0, 1]`. -/
+theorem integral_Iic_mem_Icc_of_mem_endEnergyTestFunctions {φ : ℝ → ℝ}
+    (hφ : φ ∈ endEnergyTestFunctions) (r : ℝ) : ∫ x in Iic r, φ x ∈ Icc (0 : ℝ) 1 := by
   obtain ⟨hs, h0, hc, h1⟩ := mem_endEnergyTestFunctions.1 hφ
-  have hint : Integrable φ := hs.continuous.integrable_of_hasCompactSupport hc
-  have hd (r : ℝ) : HasDerivAt (fun r ↦ ∫ x in Iic r, φ x) (φ r) r := by
-    have h := (intervalIntegral.integral_hasDerivAt_right
-      (hint.intervalIntegrable (a := 0) (b := r))
-      (hs.continuous.stronglyMeasurableAtFilter _ _) hs.continuous.continuousAt).const_add
-        (∫ x in Iic (0 : ℝ), φ x)
-    refine h.congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-    simp only [← intervalIntegral.integral_Iic_sub_Iic hint.integrableOn hint.integrableOn,
-      add_sub_cancel]
-  have hderiv : (deriv fun r ↦ ∫ x in Iic r, φ x) = φ := funext fun r ↦ (hd r).deriv
-  refine ⟨contDiff_one_iff_deriv.2
-      ⟨fun r ↦ (hd r).differentiableAt, by rw [hderiv]; exact hs.continuous⟩, hderiv,
-    fun r ↦ ⟨integral_nonneg h0, ?_⟩⟩
+  refine ⟨integral_nonneg h0, ?_⟩
   rw [← h1]
-  exact setIntegral_le_integral hint (.of_forall h0)
+  exact setIntegral_le_integral (hs.continuous.integrable_of_hasCompactSupport hc) (.of_forall h0)
 
 /-- For `m < m'` there is a test function of the end energy whose primitive is `0` below `m` and `1`
 above `m'`. -/
@@ -344,22 +351,10 @@ theorem tendsto_omegaEnergy_tail {s₀ : ℝ}
     (hE : ω.omegaEnergy f du (volume.restrict (Ici s₀ ×ˢ Icc (0 : ℝ) 1)) ≠ ∞) :
     Tendsto (fun s ↦ ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)))
       atTop (𝓝 0) := by
-  have hm (s : ℝ) : MeasurableSet ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) :=
-    (measurableSet_Ici.inter measurableSet_Ici).prod measurableSet_Icc
-  let ν := volume.withDensity fun z ↦ ENNReal.ofReal (ω.omegaEnergyDensity f du z)
-  have hν (s : ℝ) : ω.omegaEnergy f du (volume.restrict ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1)) =
-      ν ((Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1) := by
-    rw [omegaEnergy_def, withDensity_apply _ (hm s)]
-  have hempty : ⋂ s : ℝ, (Ici s₀ ∩ Ici s) ×ˢ Icc (0 : ℝ) 1 = ∅ :=
-    eq_empty_of_forall_notMem fun z hz ↦ by
-      have := (mem_iInter.1 hz (z.1 + 1)).1.2
-      simp only [mem_Ici] at this
-      linarith
-  have h := tendsto_measure_iInter_atTop (μ := ν) (fun s ↦ (hm s).nullMeasurableSet)
-    (fun s s' hss' ↦ prod_mono (inter_subset_inter_right _ (Ici_subset_Ici.2 hss')) subset_rfl)
-    ⟨s₀, by rwa [← hν, inter_self]⟩
-  rw [hempty, measure_empty] at h
-  exact h.congr fun s ↦ (hν s).symm
+  simp only [omegaEnergy_def] at hE ⊢
+  refine tendsto_setLIntegral_of_eventually_subset hE fun R ↦ ?_
+  filter_upwards [eventually_ge_atTop R] with s hs z hz
+  exact ⟨⟨hz.1.1, hz.2⟩, hs.trans (hz.1.2.trans (le_abs_self _))⟩
 
 /-- The end energy is monotone in the domain measure. -/
 @[gcongr]

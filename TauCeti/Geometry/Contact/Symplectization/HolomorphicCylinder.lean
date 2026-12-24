@@ -187,10 +187,7 @@ theorem endEnergyDensity_cylinderDeriv (z : ℝ × ℝ) :
       fderiv ℝ a z (1, 0) * TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![(0, 1)] -
         fderiv ℝ a z (0, 1) * TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![(1, 0)] := by
   have h (v : ℝ × ℝ) : TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f α.val z ![v] =
-      α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] := by
-    refine (TauCeti.mpullback_apply f α.val z _).trans (congrArg (α.val (f z)) (funext fun i ↦ ?_))
-    fin_cases i
-    rfl
+      α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] := TauCeti.mpullback_apply_one f α.val z v
   rw [endEnergyDensity_def, h, h]
   simp only [stdComplexLineReal_eq, stdComplexLineImag_eq, cylinderDeriv_apply,
     degreeOneEquiv_coe_apply]
@@ -200,10 +197,9 @@ variable (ω a f) in
 theorem omegaEnergyDensity_cylinderDeriv (z : ℝ × ℝ) :
     ω.omegaEnergyDensity f (cylinderDeriv I a f) z =
       TauCeti.mpullback 𝓘(ℝ, ℝ × ℝ) I f ω.val z ![(1, 0), (0, 1)] := by
-  rw [omegaEnergyDensity_def, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
-  refine ((TauCeti.mpullback_apply f ω.val z _).trans
-    (congrArg (ω.val (f z)) (funext fun i ↦ ?_))).symm
-  fin_cases i <;> rfl
+  simp only [omegaEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
+    cylinderDeriv_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+  exact (TauCeti.mpullback_apply_pair f ω.val z (1, 0) (0, 1)).symm
 
 /-- The ω-energy density of `(a, f)` is continuous where `f` is `C¹`. -/
 theorem continuousAt_omegaEnergyDensity_cylinderDeriv {z : ℝ × ℝ}
