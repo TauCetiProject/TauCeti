@@ -24,8 +24,9 @@ coordinates arrive at `±1`. This file shows that, for `n = #ι`, it is homeomor
 
 in every finite dimension (`TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`). This is
 the cube truncated at all its faces of codimension at least two, also known as the permutohedron of
-type `B` (`TauCeti.Analysis.Convex.OmnitruncatedCube`). In the plane it is an octagon, and in three
-dimensions it has the combinatorial type of the truncated cuboctahedron. The faces are matched in
+type `B` (`TauCeti.Analysis.Convex.OmnitruncatedCube`). In the plane it is an octagon; in three
+dimensions it is classically known to have the combinatorial type of the truncated cuboctahedron,
+which is not formalized here. The faces are matched in
 `TauCeti.Analysis.Calculus.Morse.Quartic.OmnitruncatedCube.Faces`.
 
 **The map.** The truncation map (`TauCeti.quarticTruncationMap`) sends `(y, D)` to the point with
@@ -95,13 +96,6 @@ open Filter Finset Topology
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The bound of a nonempty set of coordinates in the omnitruncated cube is positive. -/
-private theorem card_mul_two_mul_card_sub_card_pos {S : Finset ι} (hS : S.Nonempty) :
-    (0 : ℝ) < #S * (2 * Fintype.card ι - #S) := by
-  have h₁ : (0 : ℝ) < #S := by exact_mod_cast hS.card_pos
-  have h₂ : (#S : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ S
-  exact mul_pos h₁ (by linarith)
 
 /-! ### The truncation map -/
 

@@ -24,9 +24,9 @@ faces `TauCeti.omnitruncatedCubeFace r` of the omnitruncated cube.
 Under the truncation map the face of `r` corresponds to the face
 `∑ i, r i * a i = k (2 n - k)` of the omnitruncated cube, where `k` is the number of nonzero
 coordinates of `r` and `n = #ι` (`TauCeti.quarticTruncationMap_mem_omnitruncatedCubeFace_iff`,
-`TauCeti.image_quarticTruncationMap_quarticCellFace`). In dimension three these are the six
-octagons, twelve quadrilaterals and eight hexagons of the omnitruncated cube, which has the
-combinatorial type of the truncated cuboctahedron.
+`TauCeti.image_quarticTruncationMap_quarticCellFace`). In dimension three these are classically
+the six octagons, twelve quadrilaterals and eight hexagons of the omnitruncated cube, which has the
+combinatorial type of the truncated cuboctahedron; these face shapes are not formalized here.
 
 ## Main results
 

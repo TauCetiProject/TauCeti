@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Data.SignType.Specializes
@@ -25,10 +26,10 @@ others truncate its faces of intermediate dimension; this is the cube truncated 
 codimension at least two, also known as the permutohedron of type `B`. In the plane it is an octagon
 (`TauCeti.mem_omnitruncatedCube_fin_two_iff`). In three dimensions it is the cube `|a i| ≤ 5`
 truncated at its vertices by `|a 0| + |a 1| + |a 2| ≤ 9` and at its edges by `|a i| + |a j| ≤ 8`
-(`TauCeti.mem_omnitruncatedCube_fin_three_iff`): it has the combinatorial type of the truncated
-cuboctahedron, with six octagons, twelve quadrilaterals and eight hexagons as faces, although its
-faces are not all regular. It is not the Archimedean truncated cube, which truncates only the
-vertices.
+(`TauCeti.mem_omnitruncatedCube_fin_three_iff`). Classically it has the combinatorial type of the
+truncated cuboctahedron, with six octagons, twelve quadrilaterals and eight hexagons as faces,
+although its faces are not all regular; this combinatorial type is not formalized here. It is not
+the Archimedean truncated cube, which truncates only the vertices.
 
 **The faces.** For a sign vector `r : ι → SignType` with `k` nonzero coordinates, the hyperplane
 `∑ i, r i * a i = k (2 n - k)` supports the omnitruncated cube
@@ -44,6 +45,8 @@ identified with the omnitruncated cube, face by face, in
 
 ## Main results
 
+* `TauCeti.convex_omnitruncatedCube`, `TauCeti.convex_omnitruncatedCubeFace`: the omnitruncated
+  cube and its faces are convex.
 * `TauCeti.isCompact_omnitruncatedCube`, `TauCeti.isCompact_omnitruncatedCubeFace`: the
   omnitruncated cube and its faces are compact.
 * `TauCeti.mem_omnitruncatedCube_fin_two_iff`, `TauCeti.mem_omnitruncatedCube_fin_three_iff`: the
@@ -68,14 +71,32 @@ variable (ι) in
 /-- The **omnitruncated cube** in `ι → ℝ`, for `n = #ι`: the points `a` with
 `∑ i ∈ S, |a i| ≤ #S (2 n - #S)` for every set `S` of coordinates. The sets `S` with one element cut
 out the cube `|a i| ≤ 2 n - 1`, and those with `k ≥ 2` elements truncate its faces of
-codimension `k`. In three dimensions it has the combinatorial type of the truncated cuboctahedron
-(its faces are not all regular). -/
+codimension `k`. -/
 def omnitruncatedCube : Set (ι → ℝ) :=
   {a | ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S)}
 
 theorem mem_omnitruncatedCube_iff {a : ι → ℝ} :
     a ∈ omnitruncatedCube ι ↔ ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S) :=
   Iff.rfl
+
+/-- The bound `#S (2 n - #S)` of a nonempty set `S` of coordinates in the omnitruncated cube is
+positive. -/
+theorem card_mul_two_mul_card_sub_card_pos {S : Finset ι} (hS : S.Nonempty) :
+    (0 : ℝ) < #S * (2 * Fintype.card ι - #S) := by
+  have h₁ : (0 : ℝ) < #S := by exact_mod_cast hS.card_pos
+  have h₂ : (#S : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ S
+  exact mul_pos h₁ (by linarith)
+
+variable (ι) in
+theorem convex_omnitruncatedCube : Convex ℝ (omnitruncatedCube ι) := by
+  intro a ha b hb s t hs ht hst S
+  calc ∑ i ∈ S, |(s • a + t • b) i|
+      ≤ ∑ i ∈ S, (s * |a i| + t * |b i|) := sum_le_sum fun i _ ↦ by
+        simpa [abs_mul, abs_of_nonneg hs, abs_of_nonneg ht] using abs_add_le (s * a i) (t * b i)
+    _ = s * ∑ i ∈ S, |a i| + t * ∑ i ∈ S, |b i| := by rw [sum_add_distrib, mul_sum, mul_sum]
+    _ ≤ s * (#S * (2 * Fintype.card ι - #S)) + t * (#S * (2 * Fintype.card ι - #S)) :=
+        add_le_add (mul_le_mul_of_nonneg_left (ha S) hs) (mul_le_mul_of_nonneg_left (hb S) ht)
+    _ = #S * (2 * Fintype.card ι - #S) := by rw [← add_mul, hst, one_mul]
 
 variable (ι) in
 theorem isClosed_omnitruncatedCube : IsClosed (omnitruncatedCube ι) := by
@@ -148,6 +169,10 @@ theorem omnitruncatedCubeFace_zero :
     omnitruncatedCubeFace (0 : ι → SignType) = omnitruncatedCube ι := by
   ext a
   simp [mem_omnitruncatedCubeFace_iff, signSupport_eq_empty.2 rfl]
+
+theorem convex_omnitruncatedCubeFace (r : ι → SignType) : Convex ℝ (omnitruncatedCubeFace r) :=
+  (convex_omnitruncatedCube ι).inter <| convex_hyperplane
+    ⟨fun a b ↦ by simp [mul_add, sum_add_distrib], fun c a ↦ by simp [mul_sum, mul_left_comm]⟩ _
 
 theorem isClosed_omnitruncatedCubeFace (r : ι → SignType) :
     IsClosed (omnitruncatedCubeFace r) :=
