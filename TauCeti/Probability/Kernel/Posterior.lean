@@ -8,6 +8,9 @@ module
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
+import Mathlib.Probability.Kernel.Composition.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Kernel.Disintegration.WithDensity
 
 /-!
 # Posterior kernels at atoms, from densities, and under invariance
@@ -31,9 +34,11 @@ observation `x` with the joint measure `μ.withDensity (ℓ · x)` normalized by
 evidence of `x`, and shows that this evidence is positive and finite for almost every `x`. This is
 the form in which variational inference uses the posterior: for a fixed observation, a finite
 measure on the parameters whose normalization is the posterior and whose mass is the evidence.
-The normalized joint measure is a finite kernel, though not a Markov one where the evidence
-vanishes or is infinite; the two joint laws of parameter and observation agree on rectangles by
-Tonelli's theorem, and Mathlib's `ae_eq_posterior_of_compProd_eq` concludes. When the prior has a
+The reversed joint law of observation and parameter has density `ℓ` with respect to
+`ν.prod μ`, so the posterior, its disintegration, normalizes the sections `ℓ · x` by the
+evidence (`Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod`); the marginal law
+`κ ∘ₘ μ` has the evidence as density with respect to `ν`
+(`Measure.bind_eq_withDensity_of_ae_eq`). When the prior has a
 density too, `ProbabilityTheory.ae_eq_posterior_of_mul_eq_mul` identifies the posterior with a
 Markov kernel whose density is proportional to prior times likelihood. Conjugate updates are
 instances of this.
@@ -124,56 +129,6 @@ section LikelihoodDensity
 
 variable {ν : Measure X} [SFinite ν] {ℓ : Ω → X → ℝ≥0∞}
 
-omit [StandardBorelSpace Ω] [Nonempty Ω] [IsFiniteKernel κ] in
-/-- If each likelihood `κ z` has density `ℓ z` with respect to `ν`, the marginal law of the
-observation has density the evidence `x ↦ ∫⁻ z, ℓ z x ∂μ` with respect to `ν`. -/
-private theorem comp_eq_withDensity_lintegral (hℓ : Measurable (Function.uncurry ℓ))
-    (hκ : ∀ z, κ z = ν.withDensity (ℓ z)) :
-    κ ∘ₘ μ = ν.withDensity fun x ↦ ∫⁻ z, ℓ z x ∂μ := by
-  rw [show (κ : Ω → Measure X) = fun z ↦ ν.withDensity (ℓ z) from funext hκ]
-  exact Measure.bind_withDensity μ ν hℓ.aemeasurable
-
-omit [StandardBorelSpace Ω] [Nonempty Ω] in
-/-- If each likelihood `κ z` has density `ℓ z` with respect to `ν`, the evidence
-`∫⁻ z, ℓ z x ∂μ` is finite for `ν`-almost every observation `x`. -/
-private theorem ae_lintegral_lt_top_of_eq_withDensity (hℓ : Measurable (Function.uncurry ℓ))
-    (hκ : ∀ z, κ z = ν.withDensity (ℓ z)) :
-    ∀ᵐ x ∂ν, ∫⁻ z, ℓ z x ∂μ < ∞ := by
-  refine ae_lt_top hℓ.lintegral_prod_left' ?_
-  rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← comp_eq_withDensity_lintegral hℓ hκ]
-  exact measure_ne_top _ _
-
-omit [StandardBorelSpace Ω] [Nonempty Ω] in
-/-- Bayes' formula on rectangles: a kernel that is, at every observation `x`, the joint measure
-`μ.withDensity (ℓ · x)` divided by the evidence of `x` composes with the marginal law of the
-observation to the reversed joint law of parameter and observation. -/
-private theorem compProd_eq_map_swap_of_eq_smul_withDensity
-    (hℓ : Measurable (Function.uncurry ℓ)) (hκ : ∀ z, κ z = ν.withDensity (ℓ z))
-    {η : Kernel X Ω} [IsFiniteKernel η]
-    (hη : ∀ x, η x = (∫⁻ z, ℓ z x ∂μ)⁻¹ • μ.withDensity (ℓ · x)) :
-    (κ ∘ₘ μ) ⊗ₘ η = (μ ⊗ₘ κ).map Prod.swap := by
-  refine Measure.ext_prod fun {B A} hB hA ↦ ?_
-  have hηA : Measurable fun x ↦ η x A := η.measurable_coe hA
-  have hm : Measurable fun x ↦ ∫⁻ z, ℓ z x ∂μ := hℓ.lintegral_prod_left'
-  rw [Measure.compProd_apply_prod hB hA, Measure.map_apply measurable_swap (hB.prod hA),
-    Set.preimage_swap_prod, Measure.compProd_apply_prod hA hB,
-    comp_eq_withDensity_lintegral hℓ hκ,
-    setLIntegral_withDensity_eq_setLIntegral_mul _ hm hηA hB]
-  simp_rw [hκ, withDensity_apply _ hB]
-  -- Where the evidence is finite, evidence times posterior mass is the joint mass of `A`; both
-  -- sides are then `∫⁻ x in B, ∫⁻ z in A, ℓ z x ∂μ ∂ν`, by Tonelli's theorem.
-  calc ∫⁻ x in B, (∫⁻ z, ℓ z x ∂μ) * η x A ∂ν = ∫⁻ x in B, ∫⁻ z in A, ℓ z x ∂μ ∂ν := by
-        refine lintegral_congr_ae <| ae_restrict_of_ae <|
-          (ae_lintegral_lt_top_of_eq_withDensity (μ := μ) hℓ hκ).mono fun x hx ↦ ?_
-        dsimp only
-        rw [hη, smul_apply, smul_eq_mul, withDensity_apply _ hA, ← mul_assoc]
-        rcases eq_or_ne (∫⁻ z, ℓ z x ∂μ) 0 with h0 | h0
-        · rw [h0, zero_mul, zero_mul, eq_comm, ← nonpos_iff_eq_zero, ← h0]
-          exact setLIntegral_le_lintegral A _
-        · rw [ENNReal.mul_inv_cancel h0 hx.ne, one_mul]
-    _ = ∫⁻ z in A, ∫⁻ x in B, ℓ z x ∂ν ∂μ :=
-        lintegral_lintegral_swap (hℓ.comp measurable_swap).aemeasurable
-
 /-- **Bayes' formula with a likelihood density.** Let each likelihood `κ z` have density `ℓ z`
 with respect to an s-finite measure `ν` on the observations, with `ℓ` jointly measurable. For
 `(κ ∘ₘ μ)`-almost every observation `x`, the prior weighted by the likelihood of `x`, the joint
@@ -193,35 +148,40 @@ theorem posterior_ae_eq_smul_withDensity (hℓ : Measurable (Function.uncurry �
   have hm : Measurable m := hℓ.lintegral_prod_left'
   have hmass (x : X) : μ.withDensity (ℓ · x) Set.univ = m x := by
     rw [withDensity_apply _ .univ, Measure.restrict_univ]
-  -- The joint measure normalized by the evidence is a kernel `η` of total mass at most `1`.
-  have hf : Measurable (Function.uncurry fun x z ↦ (m x)⁻¹ * ℓ z x) :=
-    (hm.comp measurable_fst).inv.mul (hℓ.comp measurable_swap)
-  let η : Kernel X Ω := Kernel.withDensity (Kernel.const X μ) fun x z ↦ (m x)⁻¹ * ℓ z x
-  have hℓx (x : X) : Measurable (ℓ · x) := hℓ.comp measurable_prodMk_right
-  have hη (x : X) : η x = (m x)⁻¹ • μ.withDensity (ℓ · x) := by
-    rw [← withDensity_smul _ (hℓx x)]
-    exact Kernel.withDensity_apply _ hf x
-  have : IsFiniteKernel η := ⟨⟨1, ENNReal.one_lt_top, fun x ↦ by
-    rw [hη, smul_apply, smul_eq_mul, hmass]
-    rcases eq_or_ne (m x) 0 with h0 | h0
-    · simp [h0]
-    rcases eq_or_ne (m x) ∞ with ht | ht
-    · simp [ht]
-    · rw [ENNReal.inv_mul_cancel h0 ht]⟩⟩
+  -- The reversed joint law has density `ℓ` with respect to `ν.prod μ`, so its disintegration
+  -- normalizes the sections `ℓ · x` by the evidence.
+  have hκk : κ = (Kernel.const Ω ν).withDensity ℓ := by
+    ext1 z
+    rw [hκ, Kernel.withDensity_apply _ hℓ, Kernel.const_apply]
+  have : IsSFiniteKernel ((Kernel.const Ω ν).withDensity ℓ) := hκk ▸ inferInstance
+  have hjoint : (μ ⊗ₘ κ).map Prod.swap = (ν.prod μ).withDensity fun p ↦ ℓ p.2 p.1 := by
+    have h : ((μ.prod ν).withDensity (Function.uncurry ℓ)).map Prod.swap =
+        ((μ.prod ν).map Prod.swap).withDensity fun p ↦ ℓ p.2 p.1 :=
+      MeasurableEquiv.prodComm.measurableEmbedding.map_withDensity_comp fun p ↦ ℓ p.2 p.1
+    rw [Measure.prod_swap] at h
+    rw [hκk, Measure.compProd_withDensity hℓ, Measure.compProd_const, ← h]
+    rfl
+  have hpost := Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod hjoint
+    (hℓ.comp measurable_swap).aemeasurable
+  rw [Measure.fst_map_swap, Measure.snd_compProd] at hpost
   -- The evidence is the density of `κ ∘ₘ μ` with respect to `ν`, so it is positive almost
   -- everywhere for `κ ∘ₘ μ`, and finite almost everywhere for `ν`, hence for `κ ∘ₘ μ`.
-  have hcomp := comp_eq_withDensity_lintegral (μ := μ) hℓ hκ
+  have hcomp : κ ∘ₘ μ = ν.withDensity m :=
+    Measure.bind_eq_withDensity_of_ae_eq μ ν hℓ.aemeasurable (ae_of_all μ hκ)
   have hpos : ∀ᵐ x ∂(κ ∘ₘ μ), 0 < m x := by
     rw [hcomp]
     exact (ae_withDensity_iff hm).2 (.of_forall fun x hx ↦ pos_iff_ne_zero.2 hx)
   have hfin : ∀ᵐ x ∂(κ ∘ₘ μ), m x < ∞ := by
+    have hν : ∫⁻ x, m x ∂ν ≠ ∞ := by
+      rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← hcomp]
+      exact measure_ne_top _ _
     rw [hcomp]
-    exact (withDensity_absolutelyContinuous ν m).ae_le
-      (ae_lintegral_lt_top_of_eq_withDensity hℓ hκ)
-  filter_upwards [ae_eq_posterior_of_compProd_eq
-    (compProd_eq_map_swap_of_eq_smul_withDensity hℓ hκ hη), hpos, hfin] with x hx hpx hfx
-  rw [hmass, ← hx, hη]
-  exact ⟨hpx, hfx, rfl⟩
+    exact (withDensity_absolutelyContinuous ν m).ae_le (ae_lt_top hm hν)
+  filter_upwards [hpost, hpos, hfin] with x hx hpx hfx
+  have hℓx : Measurable (ℓ · x) := hℓ.comp measurable_prodMk_right
+  rw [hmass, posterior, hx, ← withDensity_smul _ hℓx]
+  refine ⟨hpx, hfx, congrArg _ (funext fun z ↦ ?_)⟩
+  rw [Pi.smul_apply, smul_eq_mul, div_eq_mul_inv, mul_comm]
 
 end LikelihoodDensity
 
