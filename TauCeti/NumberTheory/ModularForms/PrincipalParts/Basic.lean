@@ -202,8 +202,12 @@ def cutoffCoordinates (N : ℕ) : cutoffParts ι N ≃ₗ[ℂ] (ι → Fin (N + 
     mem_cutoffParts_iff.mpr fun j n hn ↦ by
       simp only [_root_.sum_apply, Finsupp.single_apply]
       exact Finset.sum_eq_zero fun i _ ↦ by simp only [ite_eq_right_iff]; omega⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+  map_add' _ _ := by
+    funext j i
+    simp only [Submodule.coe_add, Pi.add_apply, FunLike.coe_add]
+  map_smul' _ _ := by
+    funext j i
+    simp only [Submodule.coe_smul, Pi.smul_apply, FunLike.coe_smul, RingHom.id_apply]
   left_inv p := by
     ext j n
     simp only [_root_.sum_apply, Finsupp.single_apply]
