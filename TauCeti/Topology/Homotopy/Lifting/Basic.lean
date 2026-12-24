@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Homotopy.Lifting
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # The homotopy lifting property
@@ -35,7 +36,8 @@ over the path component of `b` is joined to the fibre over `b`
 point, it has a section through the path component of every point of the fibre over that point
 (`TauCeti.HasHomotopyLiftingProperty.exists_section`). By uniqueness of lifts, a covering
 map also lifts a free homotopy of loops to a free homotopy of loops starting at any loop lifting the
-first loop (`IsCoveringMap.exists_lift_freeHomotopy`).
+first loop (`IsCoveringMap.exists_lift_freeHomotopy`). A local inverse chart through a point
+of a lifted path recovers the lift near that parameter.
 
 Serre fibrations, the maps with the homotopy lifting property with respect to every disk, are in
 `TauCeti.Topology.Homotopy.SerreFibration.Basic`.
@@ -304,3 +306,36 @@ theorem IsCoveringMap.exists_lift_freeHomotopy (hp : IsCoveringMap p) (H : C(I �
     (funext fun s ↦ (hG 0 s).trans ((hH s).trans (hG 1 s).symm)) 0 ?_⟩
   rw [hbot, hbot, hγ₁]
 
+
+namespace IsCoveringMap
+
+open Filter Function Topology unitInterval
+
+variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B]
+  {p : E → B} (hp : IsCoveringMap p)
+
+/-- Projecting the lifted path at a parameter recovers the original path there. -/
+theorem apply_liftPath (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
+    p (hp.liftPath γ e h t) = γ t :=
+  congrFun (hp.liftPath_lifts γ e h) t
+
+/-- An equality with a projected lift tests the value of the original path. -/
+@[simp]
+theorem apply_liftPath_eq_iff (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) (y : B) :
+    p (hp.liftPath γ e h t) = y ↔ γ t = y :=
+  Iff.of_eq (congrArg (· = y) (hp.apply_liftPath γ e h t))
+
+/-- Near a path parameter, the inverse chart through the lifted point recovers the lifted path. -/
+theorem localInverseAt_comp_path_eventuallyEq_liftPath
+    (γ : C(I, B)) (e : E) (h : γ 0 = p e) (t : I) :
+    (hp.isLocalHomeomorph.localInverseAt (hp.liftPath γ e h t)) ∘ γ =ᶠ[𝓝 t]
+      hp.liftPath γ e h := by
+  have hinv := hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq
+    (e := hp.liftPath γ e h t) continuousAt_id
+    hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl)
+  have hpath := hinv.comp_tendsto (hp.liftPath γ e h).continuous.continuousAt
+  filter_upwards [hpath] with u hu
+  simp only [Function.comp_apply, id_eq] at hu ⊢
+  rwa [← hp.apply_liftPath γ e h u]
+
+end IsCoveringMap
