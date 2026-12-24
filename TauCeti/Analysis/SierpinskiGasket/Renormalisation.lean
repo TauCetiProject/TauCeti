@@ -1,0 +1,285 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
+public import TauCeti.Analysis.SierpinskiGasket.Energy
+
+/-!
+# Renormalisation of the Sierpiński gasket energies and the `(2/5, 2/5, 1/5)` rule
+
+The edges of level `m + 1` are the disjoint images under the three cell maps `Fᵢ` of the edges of
+level `m`, so the level energies are self-similar: `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)`
+(`energy_succ`), and iterating, `E_(m+n)(f) = (5/3)^m ∑_w E_n(f ∘ F_w)` over the words `w` of
+length `m` (`energy_add_eq_sum_comp_wordMap`).
+
+Taking `n = 0` and `n = 1`, the difference `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the
+cells `F_w` of level `m` of `E₁(g ∘ F_w) - E₀(g ∘ F_w)`, and the computation on one cell in
+`TauCeti.Analysis.SierpinskiGasket.Energy` shows that each of these terms is nonnegative and
+vanishes exactly when `g ∘ F_w` follows the `(2/5, 2/5, 1/5)` rule at the three midpoints. Hence the
+level energies are nondecreasing in the level (`monotone_energy`), and `E_(m+1)(g) = E_m(g)` holds
+exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_iff`).
+
+The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
+corner `pᵢ`, are pairwise different and are not vertices of level `m`
+(`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
+meet at most in a common corner. So the values of a function on `V_m` can be extended to
+`V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`, which makes
+`E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on `V_m`
+(`isLeast_energy_succ`).
+
+## Main definitions
+
+* `TauCeti.SierpinskiGasket.ruleExtension`: the extension of a function from `V_m` to `V_(m+1)`
+  by the `(2/5, 2/5, 1/5)` rule.
+
+## Main results
+
+* `TauCeti.SierpinskiGasket.energy_succ`: the self-similar identity
+  `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)`.
+* `TauCeti.SierpinskiGasket.energy_add_eq_sum_comp_wordMap`: its iterate over words.
+* `TauCeti.SierpinskiGasket.monotone_energy`: `E_m(f)` is nondecreasing in `m`.
+* `TauCeti.SierpinskiGasket.energy_succ_eq_iff`: `E_(m+1)(g) = E_m(g)` exactly when `g` follows the
+  `(2/5, 2/5, 1/5)` rule in every cell of level `m`.
+* `TauCeti.SierpinskiGasket.isLeast_energy_succ`: among the functions equal to `f` on `V_m`, the
+  least level-`(m+1)` energy is `E_m(f)`.
+
+## References
+
+* J. Kigami, *Harmonic calculus on p.c.f. self-similar sets*, Trans. Amer. Math. Soc. 335
+  (1993), 721–755, Lemma 6.13, Corollary 6.14 and Example 8.2.
+* R. S. Strichartz, *Analysis on fractals*, Notices Amer. Math. Soc. 46 (1999), 1199–1208,
+  eqs. (3)–(5) and the `(2/5, 1/5)` law on p. 1200.
+-/
+
+public section
+
+noncomputable section
+
+open Finset
+
+namespace TauCeti.SierpinskiGasket
+
+/-! ### Self-similarity of the level energies -/
+
+/-- **The self-similar identity.** The level-`(m+1)` energy of `f` is `5/3` times the sum of the
+level-`m` energies of its restrictions `f ∘ Fᵢ` to the three cells of level `1`. -/
+theorem energy_succ (m : ℕ) (f : Plane → ℝ) :
+    energy (m + 1) f = 5 / 3 * ∑ i, energy m (f ∘ cellMap i) := by
+  simp only [energy_eq_sum_edges, sum_edges_succ, Sym2.lift_map_apply, Function.comp_def,
+    ← mul_sum, pow_succ]
+  ring
+
+/-- **The self-similar identity over words.** The level-`(m+n)` energy of `f` is `(5/3)^m` times
+the sum, over the words `w` of length `m`, of the level-`n` energies of the restrictions
+`f ∘ F_w` to the cells of level `m`. -/
+theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
+    energy (m + n) f = (5 / 3 : ℝ) ^ m *
+      ∑ w : Fin m → Fin 3, energy n (f ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  induction m generalizing f with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.succ_add, energy_succ, ← (Fin.consEquiv fun _ ↦ Fin 3).sum_comp,
+      Fintype.sum_prod_type]
+    simp only [ih, Fin.consEquiv_apply, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ,
+      IFS.wordMap_cons, sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
+    ring
+
+/-- The level-`m` energy of `g` is `(5/3)^m` times the sum of the level-`0` energies of its
+restrictions to the cells of level `m`. -/
+private theorem energy_eq_sum_energy_zero (m : ℕ) (g : Plane → ℝ) :
+    energy m g = (5 / 3 : ℝ) ^ m *
+      ∑ w : Fin m → Fin 3, energy 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w)) := by
+  simpa using energy_add_eq_sum_comp_wordMap m 0 g
+
+/-- The defect `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the cells of level `m` of the
+defects `E₁ - E₀` of the restrictions of `g`. -/
+private theorem energy_succ_sub_energy (m : ℕ) (g : Plane → ℝ) :
+    energy (m + 1) g - energy m g = (5 / 3 : ℝ) ^ m *
+      ∑ w : Fin m → Fin 3, (energy 1 (g ∘ sierpinskiIFS.wordMap (List.ofFn w)) -
+        energy 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w))) := by
+  rw [energy_add_eq_sum_comp_wordMap m 1, energy_eq_sum_energy_zero m, sum_sub_distrib, mul_sub]
+
+/-- On one cell, the level-`1` energy is at least the level-`0` energy. -/
+private theorem energy_zero_le_energy_one (g : Plane → ℝ) : energy 0 g ≤ energy 1 g := by
+  rw [energy_succ]
+  linarith [mul_energy_zero_le_sum_energy_zero_comp_cellMap g]
+
+/-- On one cell, the level-`1` and level-`0` energies agree exactly when the function follows the
+`(2/5, 2/5, 1/5)` rule at the three midpoints. -/
+private theorem energy_one_eq_energy_zero_iff (g : Plane → ℝ) :
+    energy 1 g = energy 0 g ↔
+      ∀ i, g (midpoint ℝ (corner (i + 1)) (corner (i + 2))) =
+        2 / 5 * (g (corner (i + 1)) + g (corner (i + 2))) + 1 / 5 * g (corner i) := by
+  rw [energy_succ, ← sum_energy_zero_comp_cellMap_eq_iff]
+  constructor <;> intro h <;> linarith
+
+/-- **Monotonicity of the level energies.** `E_m(f) ≤ E_(m+1)(f)`. -/
+theorem energy_le_energy_succ (m : ℕ) (f : Plane → ℝ) : energy m f ≤ energy (m + 1) f := by
+  rw [← sub_nonneg, energy_succ_sub_energy]
+  exact mul_nonneg (by positivity)
+    (sum_nonneg fun w _ ↦ sub_nonneg.2 (energy_zero_le_energy_one _))
+
+/-- **Monotonicity of the level energies.** `E_m(f)` is nondecreasing in the level `m`. -/
+theorem monotone_energy (f : Plane → ℝ) : Monotone fun m ↦ energy m f :=
+  monotone_nat_of_le_succ fun m ↦ energy_le_energy_succ m f
+
+/-- **The `(2/5, 2/5, 1/5)` rule.** `E_(m+1)(g) = E_m(g)` exactly when, in every cell `F_w` of
+level `m`, the value of `g` at the image of the midpoint of the side opposite the corner `pᵢ` is
+`2/5` of the sum of its values at the images of the two ends of that side plus `1/5` of its value
+at `F_w(pᵢ)`. -/
+theorem energy_succ_eq_iff (m : ℕ) (g : Plane → ℝ) :
+    energy (m + 1) g = energy m g ↔
+      ∀ (w : Fin m → Fin 3) (i : Fin 3),
+        g (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+          2 / 5 * (g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+            g (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+          1 / 5 * g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) := by
+  rw [← sub_eq_zero, energy_succ_sub_energy, mul_eq_zero, or_iff_right (by positivity),
+    sum_eq_zero_iff_of_nonneg fun w _ ↦ sub_nonneg.2 (energy_zero_le_energy_one _)]
+  simp only [mem_univ, true_implies, sub_eq_zero, energy_one_eq_energy_zero_iff,
+    Function.comp_apply]
+
+/-! ### The new points of level `m + 1` -/
+
+/-- The first coordinate of the midpoint of the side opposite the corner `pᵢ`. -/
+private theorem midpoint_corner_apply_zero (i : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) 0 = ![3 / 4, 1 / 4, 1 / 2] i := by
+  rw [midpoint_eq_smul_add, PiLp.smul_apply, PiLp.add_apply, corner_apply_zero, corner_apply_zero]
+  fin_cases i <;> norm_num
+
+/-- The second coordinate of the midpoint of the side opposite the corner `pᵢ`. -/
+private theorem midpoint_corner_apply_one (i : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) 1 =
+      ![Real.sqrt 3 / 4, Real.sqrt 3 / 4, 0] i := by
+  rw [midpoint_eq_smul_add, PiLp.smul_apply, PiLp.add_apply, corner_apply_one, corner_apply_one]
+  fin_cases i <;> norm_num <;> ring
+
+/-- The midpoint of a side of the triangle is not a corner. -/
+private theorem midpoint_corner_ne_corner (i j : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ≠ corner j := by
+  intro h
+  have h₀ := congrArg (· 0) h
+  have h₁ := congrArg (· 1) h
+  have hs : 0 < Real.sqrt 3 := by positivity
+  simp only [midpoint_corner_apply_zero, corner_apply_zero, midpoint_corner_apply_one,
+    corner_apply_one] at h₀ h₁
+  revert h₀ h₁
+  fin_cases i <;> fin_cases j <;> norm_num
+  intro h
+  linarith
+
+/-- The midpoints of the three sides of the triangle are different. -/
+private theorem midpoint_corner_injective :
+    Function.Injective fun i : Fin 3 ↦ midpoint ℝ (corner (i + 1)) (corner (i + 2)) := by
+  intro i j h
+  have h₀ := congrArg (· 0) h
+  simp only [midpoint_corner_apply_zero] at h₀
+  revert h₀
+  fin_cases i <;> fin_cases j <;> norm_num
+
+/-- The midpoint of a side lies in the solid triangle. -/
+private theorem midpoint_corner_mem_convexHull (i : Fin 3) :
+    midpoint ℝ (corner (i + 1)) (corner (i + 2)) ∈ convexHull ℝ (Set.range corner) := by
+  rw [← cellMap_apply, ← sierpinskiIFS_apply]
+  exact mapsTo_sierpinskiIFS_convexHull (i + 1)
+    (subset_convexHull ℝ _ (Set.mem_range_self _))
+
+/-- In a cell of level `m`, the image of the midpoint of a side is not the image of a corner under
+any word of length `m`: two cells of the same level meet at most in a common corner. -/
+private theorem wordMap_midpoint_ne_wordMap_corner {w v : List (Fin 3)}
+    (hlen : w.length = v.length) (i j : Fin 3) :
+    sierpinskiIFS.wordMap w (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ≠
+      sierpinskiIFS.wordMap v (corner j) := by
+  intro h
+  have hinj := wordMap_injective w
+  by_cases hwv : w = v
+  · subst hwv
+    exact midpoint_corner_ne_corner i j (hinj h)
+  · obtain ⟨k, -, hk, -⟩ := exists_common_corner_of_mem_inter hlen hwv
+      ⟨Set.mem_image_of_mem _ (midpoint_corner_mem_convexHull i),
+        h ▸ Set.mem_image_of_mem _ (subset_convexHull ℝ _ (Set.mem_range_self j))⟩
+    exact midpoint_corner_ne_corner i k (hinj hk)
+
+/-- The image `F_w(qᵢ)` of the midpoint of a side under a word of length `m` is not a vertex of
+level `m`. -/
+theorem wordMap_midpoint_notMem_vertices {m : ℕ} (w : Fin m → Fin 3) (i : Fin 3) :
+    sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ∉
+      vertices m := by
+  rw [mem_vertices]
+  rintro ⟨v, j, h⟩
+  exact wordMap_midpoint_ne_wordMap_corner (by simp) i j h.symm
+
+/-- The images `F_w(qᵢ)` of the midpoints of the sides under the words of length `m` are pairwise
+different. -/
+theorem wordMap_midpoint_injective (m : ℕ) :
+    Function.Injective fun p : (Fin m → Fin 3) × Fin 3 ↦
+      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))) := by
+  rintro ⟨w, i⟩ ⟨v, j⟩ h
+  simp only at h
+  by_cases hwv : List.ofFn w = List.ofFn v
+  · rw [hwv] at h
+    have hij := midpoint_corner_injective
+      (wordMap_injective _ h)
+    rw [List.ofFn_injective hwv, hij]
+  · exfalso
+    obtain ⟨k, -, hk, -⟩ := exists_common_corner_of_mem_inter (by simp) hwv
+      ⟨Set.mem_image_of_mem _ (midpoint_corner_mem_convexHull i),
+        h ▸ Set.mem_image_of_mem _ (midpoint_corner_mem_convexHull j)⟩
+    exact wordMap_midpoint_ne_wordMap_corner rfl i k hk
+
+/-! ### The rule extension and renormalisation -/
+
+/-- The extension of the values of `f` on `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule: at the
+image `F_w(qᵢ)` of the midpoint of the side opposite the corner `pᵢ`, under a word `w` of length
+`m`, it takes `2/5` of the sum of the values of `f` at `F_w(pᵢ₊₁)` and `F_w(pᵢ₊₂)` plus `1/5` of
+the value of `f` at `F_w(pᵢ)`; at every other point it agrees with `f`. -/
+def ruleExtension (m : ℕ) (f : Plane → ℝ) : Plane → ℝ :=
+  Function.extend
+    (fun p : (Fin m → Fin 3) × Fin 3 ↦
+      sierpinskiIFS.wordMap (List.ofFn p.1) (midpoint ℝ (corner (p.2 + 1)) (corner (p.2 + 2))))
+    (fun p ↦ 2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner (p.2 + 1))) +
+        f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner (p.2 + 2)))) +
+      1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2)))
+    f
+
+/-- The rule extension agrees with `f` on the vertices of level `m`. -/
+theorem eqOn_ruleExtension (m : ℕ) (f : Plane → ℝ) :
+    Set.EqOn (ruleExtension m f) f (vertices m) := by
+  intro x hx
+  refine Function.extend_apply' _ _ _ ?_
+  rintro ⟨⟨w, i⟩, rfl⟩
+  exact wordMap_midpoint_notMem_vertices w i hx
+
+/-- The value of the rule extension at the image `F_w(qᵢ)` of the midpoint of the side opposite
+the corner `pᵢ`. -/
+@[simp]
+theorem ruleExtension_wordMap_midpoint {m : ℕ} (f : Plane → ℝ) (w : Fin m → Fin 3) (i : Fin 3) :
+    ruleExtension m f
+        (sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2)))) =
+      2 / 5 * (f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 1))) +
+        f (sierpinskiIFS.wordMap (List.ofFn w) (corner (i + 2)))) +
+      1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) :=
+  (wordMap_midpoint_injective m).extend_apply _ f (w, i)
+
+/-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
+theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
+    energy (m + 1) (ruleExtension m f) = energy m f := by
+  have hc (w : Fin m → Fin 3) (j : Fin 3) :=
+    eqOn_ruleExtension m f (by simpa using wordMap_corner_mem_vertices (List.ofFn w) j)
+  rw [(energy_succ_eq_iff m _).2 fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
+  exact energy_congr (eqOn_ruleExtension m f)
+
+/-- **Renormalisation.** Among the functions equal to `f` on the vertices of level `m`, the least
+level-`(m+1)` energy is `E_m(f)`; it is attained by the rule extension of `f`. -/
+theorem isLeast_energy_succ (m : ℕ) (f : Plane → ℝ) :
+    IsLeast (energy (m + 1) '' {g | Set.EqOn g f (vertices m)}) (energy m f) := by
+  refine ⟨⟨ruleExtension m f, eqOn_ruleExtension m f, energy_succ_ruleExtension m f⟩, ?_⟩
+  rintro _ ⟨g, hg, rfl⟩
+  rw [← energy_congr hg]
+  exact energy_le_energy_succ m g
+
+end TauCeti.SierpinskiGasket
