@@ -28,7 +28,7 @@ complete discrete valuation ring with a lift of a power of Frobenius.
 public section
 
 open scoped PowerSeries LaurentSeries
-open Finset Function IsLocalRing
+open Finset Function
 
 namespace TauCeti.LaurentSeries
 
