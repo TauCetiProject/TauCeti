@@ -102,8 +102,8 @@ theorem IsBaseAdapted.mixedModel_homSource_slice_realPairWeil (γ : InfinitePlac
     simp only [transpose_zero, vec_zero, Prod.mk_zero_zero, map_zero, M]
   have ha (u : normOneIdeles (maximalRealSubfield E) E)
       (hu : IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1) :=
-    W.isSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one
-      (Fintype.card p) u hu
+    W.isSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_mem_integralUnits
+      (Fintype.card p) u (hu ▸ one_mem _)
   -- The law of the matrix slices under the target group, at the real point `h`.
   have hLevi (F : W.spaceOfData (pairSigns t' s')) :
       A.homSlice T' W μ θ θ₁ (Y, 0) (W.pairWeilRep s' t'
