@@ -19,8 +19,8 @@ finite injective key consisting of the principal data `P F` and finitely many co
 
 The map `positiveCoefficientKey` bundles these data as a linear map.  The existence theorem
 `exists_positiveCoefficientKey_injective` makes the key directly usable by consumers, while
-`finrank_le_of_positive_coefficients_separate_ker` records the resulting dimension bound when
-the principal target and the component set are finite.
+`finrank_le_of_positiveCoefficientKey_injective` records the dimension bound certified by an
+injective key at a specified cutoff when the principal target and the component set are finite.
 
 This is pure linear algebra: the general finite-subfamily statement is
 `Module.Dual.exists_finset_forall_eq_of_separating_ker`, and the theorem here is its cutoff
@@ -101,24 +101,22 @@ theorem exists_positiveCoefficientKey_injective
   have hcoord := congrFun (congrFun (congrArg Prod.snd hFG) j) ⟨n - 1, hn'⟩
   simpa [positiveCoefficientKey, Nat.sub_add_cancel hn] using hcoord
 
-/-- If the principal target and the component family are finite, separation by all positive
-coefficients makes the source finite-dimensional.  Its dimension is bounded by the principal
-target dimension plus the number of retained positive coefficient coordinates. -/
-theorem finrank_le_of_positive_coefficients_separate_ker
+/-- If the positive coefficient key at cutoff `L` is injective, and the principal target and
+component family are finite, then the source is finite-dimensional. Its dimension is bounded by
+the principal target dimension plus the number of coefficient coordinates retained by that same
+key. -/
+theorem finrank_le_of_positiveCoefficientKey_injective
     {𝕜 V U ι : Type*} [Field 𝕜]
     [AddCommGroup V] [Module 𝕜 V]
     [AddCommGroup U] [Module 𝕜 U] [FiniteDimensional 𝕜 U]
     [Fintype ι]
     (P : V →ₗ[𝕜] U)
-    [FiniteDimensional 𝕜 (LinearMap.ker P)]
     (C : ι → ℕ → V →ₗ[𝕜] 𝕜)
-    (hsep : ∀ F : V, P F = 0 →
-      (∀ (j : ι) (n : ℕ), 0 < n → C j n F = 0) → F = 0) :
-    ∃ L : ℕ, FiniteDimensional 𝕜 V ∧
+    (L : ℕ) (hL : Function.Injective (positiveCoefficientKey P C L)) :
+    FiniteDimensional 𝕜 V ∧
       Module.finrank 𝕜 V ≤ Module.finrank 𝕜 U + Fintype.card ι * L := by
-  obtain ⟨L, hL⟩ := exists_positiveCoefficientKey_injective P C hsep
   let _ : FiniteDimensional 𝕜 V := FiniteDimensional.of_injective _ hL
-  refine ⟨L, inferInstance, (LinearMap.finrank_le_finrank_of_injective hL).trans_eq ?_⟩
+  refine ⟨inferInstance, (LinearMap.finrank_le_finrank_of_injective hL).trans_eq ?_⟩
   simp [Module.finrank_prod, Module.finrank_pi_fintype]
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms
