@@ -168,7 +168,7 @@ noncomputable def charEvalPiAlgEquiv (hH : IsUnit (Nat.card H : O)) :
       ⟨fun f ↦ ∑ χ, f χ • mapAlgHom H (Algebra.ofId O A) (charIdempotent χ),
         fun x ↦ by
           simp_rw [AlgHom.pi_apply, ← MonoidHom.mul_mapAlgHom_charIdempotent, ← Finset.mul_sum,
-            sum_mapAlgHom_charIdempotent hH, mul_one],
+            hH.sum_mapAlgHom_charIdempotent, mul_one],
         fun f ↦ funext fun ψ ↦ charEval_sum_smul_mapAlgHom_charIdempotent hH f ψ⟩
 
 /-- The `χ`-coordinate of `charEvalPiAlgEquiv` is evaluation at `χ`. -/

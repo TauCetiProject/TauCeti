@@ -574,9 +574,7 @@ end LinearEquiv
 
 namespace Module.IsTorsion
 
-section
-
-variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
 
 /-- A module that embeds linearly into a torsion module is torsion. -/
@@ -591,11 +589,6 @@ theorem of_surjective (hM : Module.IsTorsion R M) {f : M →ₗ[R] N} (hf : Func
   obtain ⟨x, rfl⟩ := hf y
   obtain ⟨a, ha⟩ := @hM x
   exact ⟨a, by rw [← LinearMap.map_smul_of_tower, ha, map_zero]⟩
-
-end
-
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
-  [Module R N]
 
 /-- A product of two torsion modules is torsion. -/
 theorem prod (hM : Module.IsTorsion R M) (hN : Module.IsTorsion R N) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentEval
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Isotypic components after extension of coefficients
@@ -77,12 +76,6 @@ theorem mem_isotypicComponent_iff_smul_eq {χ : H →* Oˣ} {m : M} :
   rw [χ.monoidAlgebraIsotypicComponent_eq_smul_top]
   exact ((isIdempotentElem_charIdempotent χ).map
     (mapAlgHom H (Algebra.ofId O A))).mem_smul_top_iff_smul_eq_self
-
-/-- Torsion over `S` passes to every character component. -/
-theorem _root_.Module.IsTorsion.monoidAlgebraIsotypicComponent (hM : Module.IsTorsion S M)
-    (χ : H →* Oˣ) :
-    Module.IsTorsion S (isotypicComponent A S M χ) :=
-  hM.of_injective (isotypicComponent A S M χ).subtype_injective
 
 end
 

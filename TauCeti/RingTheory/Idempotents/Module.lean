@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Dimension.DirectSum
 public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+import Mathlib.GroupTheory.GroupAction.Pointwise
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
@@ -175,12 +176,9 @@ theorem map_smul_top_of_surjective (e : R) (f : M →ₗ[R] N) (hf : Function.Su
     haveI := hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))
     (e • (⊤ : Submodule S M)).map (f.restrictScalars S) = e • (⊤ : Submodule S N) := by
   have := hf.smulCommClass (map_smul f) (map_smul (f.restrictScalars S))
-  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr (smul_top_le_comap_smul_top S e f)) ?_
-  intro y hy
-  obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
-  obtain ⟨x, rfl⟩ := hf z
-  refine ⟨_, Submodule.smul_mem_pointwise_smul x _ _ trivial, ?_⟩
-  rw [LinearMap.restrictScalars_apply, map_smul]
+  apply SetLike.coe_injective
+  simp only [Submodule.map_coe, LinearMap.coe_restrictScalars, Submodule.coe_pointwise_smul,
+    Submodule.top_coe, image_smul_set, Set.image_univ_of_surjective hf]
 
 /-- The restriction of an `R`-linear map `M → N` to the pieces cut out by `e`, an `S`-linear map
 `e • M → e • N`. This is `TauCeti.smul_top_le_comap_smul_top` promoted to the map it describes. -/

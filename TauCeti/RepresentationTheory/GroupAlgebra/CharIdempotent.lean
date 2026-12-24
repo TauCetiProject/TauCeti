@@ -72,7 +72,7 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
 * `TauCeti.MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent`: the family
   stays complete and orthogonal after extending coefficients to any `O`-algebra. Its sum is
-  still `1` (`TauCeti.MonoidAlgebra.sum_mapAlgHom_charIdempotent`).
+  still `1` (`IsUnit.sum_mapAlgHom_charIdempotent`).
 * `TauCeti.mem_charIdempotent_smul_top_iff`: the eigencharacter criterion for the isotypic
   component `e_χ M`.
 * `TauCeti.isInternal_charIdempotent_smul_top`: the isotypic decomposition `M = ⨁_χ e_χ M`.
@@ -308,7 +308,7 @@ theorem MonoidAlgebra.completeOrthogonalIdempotents_mapAlgHom_charIdempotent
 
 /-- After extending coefficients to any `O`-algebra `A`, the character idempotents still sum
 to `1` when the finite abelian group splits over the domain `O` and its order is a unit. -/
-theorem MonoidAlgebra.sum_mapAlgHom_charIdempotent {O A H : Type*} [CommRing O] [Semiring A]
+theorem _root_.IsUnit.sum_mapAlgHom_charIdempotent {O A H : Type*} [CommRing O] [Semiring A]
     [Algebra O A] [CommGroup H] [Fintype H] [IsDomain O]
     [HasEnoughRootsOfUnity O (Monoid.exponent H)]
     (hH : IsUnit (Nat.card H : O)) :
