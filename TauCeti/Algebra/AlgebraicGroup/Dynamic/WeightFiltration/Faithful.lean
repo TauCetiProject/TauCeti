@@ -53,8 +53,10 @@ intersection of the parabolics of `l` and of its opposite.
 * `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_baseChange_weightFiltration` and
   `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace`: the criteria
   for a faithful representation.
-* `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration`:
-  the criterion for the parabolic and a base-valued point, on the representation itself.
+* `TauCeti.Comodule.IsFaithful.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration`
+  and
+  `TauCeti.Comodule.IsFaithful.mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace`:
+  the criteria for a base-valued point, on the representation itself.
 
 ## References
 
@@ -239,5 +241,15 @@ theorem mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace
       ((l.cocharacterWeightSpace V a).baseChange A) :=
   l.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace_of_sup_antipode_eq_top
     hV.matrixCoefficientSubalgebra_sup_antipode_eq_top
+
+/-- A base-valued point lies in `Z(l)` exactly when it maps every weight space of a faithful
+representation into itself. -/
+theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
+    (hV : IsFaithful (k := R) (H := H) (V := V)) (l : H →ₐc[R] LaurentPolynomial R)
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ levi R l ↔ ∀ a, Set.MapsTo (basePointsRepresentation (H := H) V g)
+      (l.cocharacterWeightSpace V a) (l.cocharacterWeightSpace V a) := by
+  rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
+  exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
 end TauCeti.Comodule.IsFaithful

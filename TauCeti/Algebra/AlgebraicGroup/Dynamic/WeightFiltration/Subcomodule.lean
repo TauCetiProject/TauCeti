@@ -158,12 +158,11 @@ theorem exists_cocharacterWeightSpace_eq_top {k H : Type*} [Field k] [CommRing H
     rcases eq_bot_or_eq_top N with h | h
     · exact .inl (by rw [← hN, h, Subcomodule.bot_toSubmodule])
     · exact .inr (by rw [← hN, h, Subcomodule.top_toSubmodule])
+  have := Comodule.nontrivial_of_isSimpleOrder k H M
   obtain ⟨n, hn⟩ : ∃ n, l.cocharacterWeightSpace M n ≠ ⊥ := by
-    by_contra! h
-    have h' := l.iSup_cocharacterWeightSpace_eq_top M
-    simp only [h, iSup_bot] at h'
-    exact bot_ne_top (Subcomodule.toSubmodule_eq_top.mp
-      ((Subcomodule.bot_toSubmodule (C := H)).trans h'))
+    simp only [cocharacterWeightSpace_def]
+    exact Multiplicative.ofAdd.surjective.exists.mp
+      (DiagonalizableGroup.exists_weightSpace_ne_bot M _)
   refine ⟨n, eq_top_iff.mpr fun m _ ↦ ?_⟩
   obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hn
   have hvn := l.cocharacterWeightSpace_le_weightFiltration M le_rfl hv

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
@@ -60,6 +61,8 @@ finite type.
   is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
+* `TauCeti.IsGradedPure.isMixedPoint_of_isFaithful`: a rational point that is pure on the graded
+  pieces of a finite filtration of a faithful representation is mixed.
 * `TauCeti.HopfAlgebra.IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup`: the eigenvalue
   group of a mixed rational point consists of Weil `q`-numbers.
 * `TauCeti.HopfAlgebra.IsMixedPoint.mapDomain`,
@@ -485,5 +488,16 @@ theorem isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful
 end Faithful
 
 end HopfAlgebra
+
+/-- A rational point that is pure on the graded pieces of a filtration of a faithful representation,
+running from `0` to the whole space, is mixed. -/
+theorem IsGradedPure.isMixedPoint_of_isFaithful {k H V : Type u} [Field k] [Algebra ℚ k]
+    [CommRing H] [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    [FiniteDimensional k V] {q : ℝ} {w : ℤ} {F : ℤ → Submodule k V} {γ : WithConv (H →ₐ[k] k)}
+    (h : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hq : 1 < q) {a b : ℤ} (hab : a ≤ b)
+    (ha : F a = ⊥) (hb : F b = ⊤) : HopfAlgebra.IsMixedPoint q γ :=
+  (HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
+    (Comodule.isMixed_basePointsRepresentation_iff γ).mp (h.isMixed hab ha hb)
 
 end TauCeti

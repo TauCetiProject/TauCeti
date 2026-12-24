@@ -28,6 +28,7 @@ The motivating case is a Frobenius endomorphism, with the weight `2 log_q |ι μ
 * `Module.End.weightFiltration_mono`: the filtration is increasing.
 * `Module.End.mapsTo_weightFiltration_of_comm`: it is stable under commuting endomorphisms.
 * `Module.End.weightFiltration_congr`: it depends only on the generalized eigenspaces.
+* `Module.End.weightFiltration_eq_bot`: it is zero below all weights of eigenvalues.
 * `Module.End.weightFiltration_eq_top`: if the generalized eigenspaces span, it is the whole space
   from the largest weight of an eigenvalue on.
 -/
@@ -75,6 +76,12 @@ theorem mapsTo_weightFiltration_of_comm (h : Commute f g) (r : R) :
     Set.MapsTo g (f.weightFiltration ω r) (f.weightFiltration ω r) :=
   weightFiltration_le_iff (N := (f.weightFiltration ω r).comap g).mpr fun μ hμ _ hx ↦
     maxGenEigenspace_le_weightFiltration hμ (mapsTo_maxGenEigenspace_of_comm h μ hx)
+
+/-- If no eigenvalue of `f` has weight at most `r`, then the step at `r` is zero. -/
+theorem weightFiltration_eq_bot (h : ∀ μ, f.HasEigenvalue μ → ¬ω μ ≤ r) :
+    f.weightFiltration ω r = ⊥ :=
+  eq_bot_iff.mpr <| weightFiltration_le_iff.mpr fun μ hμ ↦
+    (not_ne_iff.mp fun hne ↦ h μ (maxGenEigenspace_ne_bot_iff.mp hne) hμ).le
 
 /-- If the generalized eigenspaces of `f` span and all eigenvalues have weight at most `r`, then the
 step at `r` is everything. -/
