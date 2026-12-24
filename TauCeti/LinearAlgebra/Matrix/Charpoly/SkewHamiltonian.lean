@@ -6,28 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Algebra.Group.Even
-import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.Skew
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
+import TauCeti.LinearAlgebra.Matrix.Pfaffian.Polynomial
 
 /-!
 # Skew-Hamiltonian matrices have square characteristic polynomial
 
 Let `Ω` be a skew-symmetric matrix with zero diagonal and unit determinant over a commutative ring
-`R` without zero divisors (for instance a field, or `ℤ_ℓ`), and let `A` be a matrix such that
-`Aᵀ * Ω` is again skew-symmetric with zero diagonal (a *skew-Hamiltonian* matrix, in the language
-of numerical linear algebra). Then the characteristic polynomial of `A` is the square of a monic
-polynomial.
+`R`, and let `A` be a matrix such that `Aᵀ * Ω` is again skew-symmetric with zero diagonal (a
+*skew-Hamiltonian* matrix, in the language of numerical linear algebra). Then the characteristic
+polynomial of `A` is the square of a monic polynomial.
 
 The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal, and its
-determinant is `charpoly A · det Ω`. The determinant of a skew-symmetric matrix with zero diagonal
-over a commutative ring is a square (`Matrix.isSquare_det_of_transpose_eq_neg_of_diag_eq_zero`,
-via the Pfaffian), so `charpoly A · det Ω` is a square in `R[X]` and the unit `det Ω` is a
-square in `R`. Cancelling the unit square factor (`IsUnit.isSquare_mul_iff_right`), `charpoly A`
-is a square, and the square root can be normalised to be monic
-(`Polynomial.Monic.exists_monic_eq_pow_of_eq_pow`).
+determinant is `charpoly A · det Ω`. After ordering the index type, Cayley's identity
+(`Matrix.pfaffian_sq`) writes this determinant as the square of the Pfaffian of `X Ω - Aᵀ Ω`, and
+`det Ω` as the square of the Pfaffian of `Ω`, which is therefore a unit. The Pfaffian of the
+pencil `X Ω - Aᵀ Ω` has degree at most half the size, with the Pfaffian of `Ω` as its coefficient
+in that degree (`Polynomial.natDegree_pfaffian_X_add_C_le`,
+`Polynomial.coeff_pfaffian_X_add_C_card_div_two`). Dividing it by the Pfaffian of `Ω` gives a
+monic square root of `charpoly A`.
 
 The basis-free form, for endomorphisms of a symplectic space, is in
 `TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint.Charpoly`.
@@ -50,33 +48,55 @@ open Polynomial
 
 namespace Matrix
 
-variable {R ι : Type*} [CommRing R] [NoZeroDivisors R] [Fintype ι] [DecidableEq ι]
+variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
 
-/-- **A skew-Hamiltonian matrix has square characteristic polynomial.** Over a commutative ring
-without zero divisors, if `Ω` is a skew-symmetric matrix with zero diagonal and unit determinant,
-and `Aᵀ * Ω` is skew-symmetric with zero diagonal, then the characteristic polynomial of `A` is the
-square of a monic polynomial. -/
+/-- **A skew-Hamiltonian matrix has square characteristic polynomial.** Over a commutative ring,
+if `Ω` is a skew-symmetric matrix with zero diagonal and unit determinant, and `Aᵀ * Ω` is
+skew-symmetric with zero diagonal, then the characteristic polynomial of `A` is the square of a
+monic polynomial. -/
 theorem exists_monic_charpoly_eq_sq_of_transpose_eq_neg_of_diag_eq_zero {Ω A : Matrix ι ι R}
     (hΩ : Ωᵀ = -Ω) (hΩd : ∀ i, Ω i i = 0) (hdet : IsUnit Ω.det)
     (hA : (Aᵀ * Ω)ᵀ = -(Aᵀ * Ω)) (hAd : ∀ i, (Aᵀ * Ω) i i = 0) :
     ∃ Q : R[X], Q.Monic ∧ A.charpoly = Q ^ 2 := by
-  -- The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal.
+  -- The matrix `(X - A)ᵀ Ω = X Ω - Aᵀ Ω` over `R[X]` is skew-symmetric with zero diagonal, and
+  -- its determinant is `charpoly A · det Ω`.
   let M : Matrix ι ι R[X] := (charmatrix A)ᵀ * Ω.map C
   have hM : M = (X : R[X]) • Ω.map C - (Aᵀ * Ω).map C := by
     simp only [M, charmatrix, RingHom.mapMatrix_apply, transpose_sub, sub_mul, Matrix.map_mul,
       transpose_map, scalar_apply, diagonal_transpose, smul_eq_diagonal_mul]
-  -- So its determinant `charpoly A · det Ω` is a square, as is `det Ω`.
-  have hMsq : IsSquare M.det := by
-    refine isSquare_det_of_transpose_eq_neg_of_diag_eq_zero ?_ fun i ↦ ?_
-    · rw [hM, transpose_sub, transpose_smul, transpose_map_of_transpose_eq_neg C hΩ,
-        transpose_map_of_transpose_eq_neg C hA, smul_neg, neg_sub_neg, neg_sub]
-    · rw [hM, Matrix.sub_apply, Matrix.smul_apply, map_apply, map_apply, hΩd, hAd]
-      simp
+  have hMt : Mᵀ = -M := by
+    rw [hM, transpose_sub, transpose_smul, transpose_map_of_transpose_eq_neg C hΩ,
+      transpose_map_of_transpose_eq_neg C hA, smul_neg, neg_sub_neg, neg_sub]
+  have hMd (i : ι) : M i i = 0 := by
+    rw [hM, Matrix.sub_apply, Matrix.smul_apply, map_apply, map_apply, hΩd, hAd]
+    simp
   have hdetM : M.det = A.charpoly * C Ω.det := by
     rw [Matrix.charpoly, det_mul, det_transpose, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  -- Cancelling the unit square `C (det Ω)`, `charpoly A` is a square, with a monic square root.
-  obtain ⟨s, hs⟩ := ((hdet.map C).isSquare_mul_iff_right
-    ((isSquare_det_of_transpose_eq_neg_of_diag_eq_zero hΩ hΩd).map C)).1 (hdetM ▸ hMsq)
-  exact A.charpoly_monic.exists_monic_eq_pow_of_eq_pow (hs.trans (sq s).symm)
+  -- After ordering `ι`, the Pfaffian of `M` is a polynomial of degree at most `card ι / 2`
+  -- whose coefficient of `X ^ (card ι / 2)` is the Pfaffian of `Ω`, a unit since `det Ω` is.
+  let e := Fintype.equivFin ι
+  let Ω' := Ω.submatrix e.symm e.symm
+  have hΩ' : Ω'.pfaffian ^ 2 = Ω.det :=
+    (pfaffian_sq Ω' (transpose_submatrix_of_transpose_eq_neg hΩ _) fun _ ↦ hΩd _).trans
+      (det_submatrix_equiv_self _ _)
+  obtain ⟨u, hu⟩ : IsUnit Ω'.pfaffian := isUnit_pow_iff two_ne_zero |>.1 (hΩ' ▸ hdet)
+  have hPf : (M.submatrix e.symm e.symm).pfaffian ^ 2 = M.det :=
+    (pfaffian_sq _ (transpose_submatrix_of_transpose_eq_neg hMt _) fun _ ↦ hMd _).trans
+      (det_submatrix_equiv_self _ _)
+  have hMe : M.submatrix e.symm e.symm =
+      (X : R[X]) • Ω'.map C + (-(Aᵀ * Ω).submatrix e.symm e.symm).map C := by
+    rw [hM]
+    ext i j
+    simp only [Ω', submatrix_apply, Matrix.add_apply, Matrix.smul_apply,
+      map_apply, Matrix.neg_apply, map_neg, sub_eq_add_neg]
+  -- So `C u⁻¹ * pfaffian M` is a monic square root of `charpoly A`.
+  refine ⟨C ↑u⁻¹ * (M.submatrix e.symm e.symm).pfaffian,
+    monic_of_natDegree_le_of_coeff_eq_one (Fintype.card (Fin (Fintype.card ι)) / 2)
+      ((natDegree_C_mul_le _ _).trans ?_) ?_, ?_⟩
+  · rw [hMe]
+    exact natDegree_pfaffian_X_add_C_le _ _
+  · rw [coeff_C_mul, hMe, coeff_pfaffian_X_add_C_card_div_two, ← hu, Units.inv_mul]
+  · rw [mul_pow, hPf, hdetM, ← hΩ', ← hu, ← C_pow, mul_left_comm, ← C_mul, ← mul_pow,
+      Units.inv_mul, one_pow, C_1, mul_one]
 
 end Matrix

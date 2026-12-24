@@ -16,13 +16,13 @@ import TauCeti.LinearAlgebra.PerfectPairing.Basis
 /-!
 # Self-adjoint operators of a symplectic form have square characteristic polynomial
 
-Let `R` be a commutative ring without zero divisors (for instance a field, or `ℤ_ℓ`), let `ω` be
-an alternating bilinear form on a finite free `R`-module `V` that is a perfect pairing, and let `α`
-be an endomorphism of `V` such that the form `ω (α x) y` is again alternating. When `2` is left
+Let `R` be a commutative ring (for instance a field, `ℤ_ℓ` or `ℤ/ℓⁿ`), let `ω` be an alternating
+bilinear form on a finite free `R`-module `V` that is a perfect pairing, and let `α` be an
+endomorphism of `V` such that the form `ω (α x) y` is again alternating. When `2` is left
 regular in `R` (for instance `2 ≠ 0` in a field) this says exactly that `α` is self-adjoint for
 `ω`, `ω (α x) y = ω x (α y)` (`LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`). Then the
-characteristic polynomial of `α` is the square of a monic polynomial; in particular every
-eigenvalue of `α` has even multiplicity. Over a field, a nondegenerate form on a
+characteristic polynomial of `α` is the square of a monic polynomial; in particular, when `R` has
+no zero divisors, every eigenvalue of `α` has even multiplicity. Over a field, a nondegenerate form on a
 finite-dimensional space is a perfect pairing (`LinearMap.IsPerfPair.of_injective`).
 
 In a basis, with `Ω` the matrix of `ω` and `A` that of `α`, the matrices `Ω` and `Aᵀ Ω` are
@@ -43,8 +43,8 @@ when the Weil pairing on it is perfect).
   endomorphism `α` with `ω.compLeft α` alternating.
 * `LinearMap.BilinForm.IsAlt.exists_monic_charpoly_eq_sq_of_isSelfAdjoint`: the same for a
   self-adjoint `α` when `2` is left regular.
-* `LinearMap.BilinForm.IsAlt.even_rootMultiplicity_charpoly`: every root of the characteristic
-  polynomial has even multiplicity. For a self-adjoint `α` with `2` left regular, its hypothesis
+* `LinearMap.BilinForm.IsAlt.even_rootMultiplicity_charpoly`: over a ring without zero divisors,
+  every root of the characteristic polynomial has even multiplicity. For a self-adjoint `α` with `2` left regular, its hypothesis
   is supplied by `LinearMap.BilinForm.IsAlt.isAlt_compLeft_iff`.
 
 ## References
@@ -59,14 +59,14 @@ open Polynomial
 
 namespace LinearMap.BilinForm
 
-variable {R V : Type*} [CommRing R] [NoZeroDivisors R] [AddCommGroup V] [Module R V]
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [Module.Free R V] [Module.Finite R V] {ω : LinearMap.BilinForm R V} [ω.IsPerfPair]
   {α : Module.End R V}
 
 /-- **An endomorphism alternating for a symplectic form has square characteristic polynomial.**
-Over a commutative ring without zero divisors, if `ω` is an alternating perfect pairing on a finite
-free module and `ω (α x) y` is again alternating, then the characteristic polynomial of `α` is the
-square of a monic polynomial. -/
+Over a commutative ring, if `ω` is an alternating perfect pairing on a finite free module and
+`ω (α x) y` is again alternating, then the characteristic polynomial of `α` is the square of a
+monic polynomial. -/
 theorem IsAlt.exists_monic_charpoly_eq_sq (hω : ω.IsAlt) (hα : (ω.compLeft α).IsAlt) :
     ∃ Q : R[X], Q.Monic ∧ α.charpoly = Q ^ 2 := by
   classical
@@ -81,8 +81,8 @@ theorem IsAlt.exists_monic_charpoly_eq_sq (hω : ω.IsAlt) (hα : (ω.compLeft �
 
 /-- **A self-adjoint endomorphism of a symplectic form has square characteristic polynomial**,
 when `2` is left regular: if `ω` is an alternating perfect pairing on a finite free module over a
-commutative ring without zero divisors and `ω (α x) y = ω x (α y)`, then the characteristic
-polynomial of `α` is the square of a monic polynomial. -/
+commutative ring and `ω (α x) y = ω x (α y)`, then the characteristic polynomial of `α` is the
+square of a monic polynomial. -/
 theorem IsAlt.exists_monic_charpoly_eq_sq_of_isSelfAdjoint (hω : ω.IsAlt)
     (h2 : IsLeftRegular (2 : R)) (hα : ω.IsSelfAdjoint α) :
     ∃ Q : R[X], Q.Monic ∧ α.charpoly = Q ^ 2 :=
@@ -92,7 +92,8 @@ theorem IsAlt.exists_monic_charpoly_eq_sq_of_isSelfAdjoint (hω : ω.IsAlt)
 multiplicity**: if `ω` is an alternating perfect pairing on a finite free module over a
 commutative ring without zero divisors and `ω (α x) y` is again alternating, then every root of
 the characteristic polynomial of `α` has even multiplicity. -/
-theorem IsAlt.even_rootMultiplicity_charpoly (hω : ω.IsAlt) (hα : (ω.compLeft α).IsAlt) (a : R) :
+theorem IsAlt.even_rootMultiplicity_charpoly [NoZeroDivisors R] (hω : ω.IsAlt)
+    (hα : (ω.compLeft α).IsAlt) (a : R) :
     Even (α.charpoly.rootMultiplicity a) := by
   nontriviality R using Subsingleton.elim α.charpoly 0, rootMultiplicity_zero
   have := NoZeroDivisors.to_isDomain R
