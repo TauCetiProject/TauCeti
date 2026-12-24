@@ -216,21 +216,24 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
 
 /-- **Convergence in law from tightness and finite-dimensional laws.** Random càdlàg paths `X i`
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to
-those of `Z`, converge in distribution to `Z`. -/
+those of `Z`, converge in distribution to `Z`. The convergence `hfdd` contains the almost
+everywhere measurability of the finite-dimensional evaluations, hence that of the random paths. -/
 theorem tendstoInDistribution_of_isTight [EMetricSpace E] [SecondCountableTopology E]
     [BorelSpace E] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
-    (hX : ∀ i, AEMeasurable (X i) (μ i)) (hZ : AEMeasurable Z μ')
     (htight : IsTightMeasureSet (range fun i ↦ (μ i).map (X i))) {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S →
       TendstoInDistribution (fun i ω (t : J) ↦ X i ω t) L (fun ω (t : J) ↦ Z ω t) μ μ') :
-    TendstoInDistribution X L Z μ μ' where
-  forall_aemeasurable := hX
-  aemeasurable_limit := hZ
-  tendsto := tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ by
-    have hJm := measurable_finsetRestrict_eval (E := E) J
-    simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
-      Measure.toProbabilityMeasure_map_map hJm.aemeasurable hZ, comp_def] using
-      (hfdd J hJ).tendsto
+    TendstoInDistribution X L Z μ μ' := by
+  have hfdd₁ (t : ℝ≥0) (ht : t ∈ S) := hfdd {t} (by simpa using ht)
+  have hX (i : ι) : AEMeasurable (X i) (μ i) := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
+    aemeasurable_pi_iff.1 ((hfdd₁ t ht).forall_aemeasurable i) ⟨t, by simp⟩
+  have hZ : AEMeasurable Z μ' := (aemeasurable_iff_eval_of_dense hS).2 fun t ht ↦
+    aemeasurable_pi_iff.1 (hfdd₁ t ht).aemeasurable_limit ⟨t, by simp⟩
+  refine ⟨hX, hZ, tendsto_of_isTightMeasureSet htight hS fun J hJ ↦ ?_⟩
+  have hJm := measurable_finsetRestrict_eval (E := E) J
+  simpa only [Measure.toProbabilityMeasure_map_map hJm.aemeasurable (hX _),
+    Measure.toProbabilityMeasure_map_map hJm.aemeasurable hZ, comp_def] using
+    (hfdd J hJ).tendsto
 
 end RandomPaths
 

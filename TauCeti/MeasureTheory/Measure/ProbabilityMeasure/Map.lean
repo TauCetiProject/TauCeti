@@ -46,6 +46,12 @@ lies in `h ⁻¹' F` up to the discontinuity set of `h`. The limit law may charg
 only on a null set: the point masses at `1 / (n + 1)` converge to the point mass at `0`, while
 their images under the indicator of `(0, ∞)` stay at the point mass at `1`.
 
+Pushing forward along a map `f` that induces the topology of its domain also reflects weak
+convergence along a countably generated filter
+(`Topology.IsInducing.tendsto_probabilityMeasure_map_iff`), whether or not the range of `f` is
+closed or measurable. The codomain is a space with `HasOuterApproxClosed`, for instance a
+pseudometrizable space.
+
 On the nonnegative real half-line, square-root and squaring pushforwards preserve and reflect
 weak convergence (`MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sqrt` and
 `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_map_sq`).
@@ -200,6 +206,23 @@ theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated] [MeasurableSpace
   exact limsup_measure_preimage_le_of_tendsto hPQ hcont hF
 
 end MeasureTheory.ProbabilityMeasure
+
+open Filter MeasureTheory Topology in
+/-- **Weak convergence is reflected by inducing maps.** Along a countably generated filter, if `f`
+induces the topology of its domain, probability measures converge weakly exactly when their images
+under `f` do. The range of `f` need not be closed or measurable. -/
+theorem Topology.IsInducing.tendsto_probabilityMeasure_map_iff {ι X Y : Type*}
+    [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] [HasOuterApproxClosed Y] {L : Filter ι}
+    [L.IsCountablyGenerated] {P : ι → ProbabilityMeasure X} {Q : ProbabilityMeasure X} {f : X → Y}
+    (hf : IsInducing f) :
+    Tendsto (fun i ↦ (P i).map f) L (𝓝 (Q.map f)) ↔ Tendsto P L (𝓝 Q) := by
+  refine ⟨fun h ↦ tendsto_of_forall_isOpen_le_liminf' fun G hG ↦ ?_,
+    ((ProbabilityMeasure.continuous_map hf.continuous).tendsto Q).comp⟩
+  obtain ⟨V, hV, rfl⟩ := hf.isOpen_iff.1 hG
+  simpa only [ProbabilityMeasure.toMeasure_map,
+    Measure.map_apply hf.continuous.measurable hV.measurableSet] using
+    ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hV
 
 namespace MeasureTheory.ProbabilityMeasure
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.MeasureTheory.Measure.Portmanteau
@@ -28,8 +29,8 @@ converging in distribution are bounded in probability, the portmanteau theorem f
 frontier the limit avoids, the fact that along a nontrivial filter a closed set eventually carrying
 the laws also carries the limit law, and the mapping theorem: convergence in distribution is
 preserved by maps continuous at almost every point of the limit law, and reflected by closed
-embeddings. A uniform bound on a higher moment also gives convergence of the moments of a
-continuous function of the random variables.
+embeddings and by inducing maps. A uniform bound on a higher moment also gives convergence of the
+moments of a continuous function of the random variables.
 
 ## Main statements
 
@@ -59,6 +60,9 @@ continuous function of the random variables.
   `s`.
 * `Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff` — convergence in distribution is
   reflected along closed embeddings into normal spaces.
+* `Topology.IsInducing.tendstoInDistribution_comp_iff` — along a countably generated filter,
+  convergence in distribution is reflected by maps inducing the topology of their domain, with
+  values in a space with `HasOuterApproxClosed`, for instance a pseudometrizable space.
 * `MeasureTheory.TendstoInDistribution.ae_mem_of_isClosed` — for convergence along a nontrivial
   filter, a closed set that eventually carries the laws almost surely also carries the limit law.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
@@ -164,6 +168,23 @@ theorem _root_.Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff [BorelS
   simpa only [Function.comp_def, toFiniteMeasure_map_toProbabilityMeasure_map (hX _) hg.continuous,
     toFiniteMeasure_map_toProbabilityMeasure_map hZ hg.continuous] using
     (ProbabilityMeasure.toFiniteMeasure_isEmbedding F).continuous.tendsto _ |>.comp h.tendsto
+
+/-- Along a countably generated filter, convergence in distribution is reflected by a map `g` that
+induces the topology of its domain: random variables converge in distribution exactly when their
+images under `g` do. The range of `g` need not be closed, unlike in
+`Topology.IsClosedEmbedding.tendstoInDistribution_comp_iff`, nor measurable. -/
+theorem _root_.Topology.IsInducing.tendstoInDistribution_comp_iff [BorelSpace E]
+    {F : Type*} [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] [HasOuterApproxClosed F]
+    {l : Filter ι} [l.IsCountablyGenerated] {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F}
+    (hg : Topology.IsInducing g) :
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' ↔ TendstoInDistribution X l Z μ μ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.continuous_comp hg.continuous⟩
+  have hX (i : ι) : AEMeasurable (X i) (μ i) := hg.aemeasurable_comp_iff.1 (h.forall_aemeasurable i)
+  have hZ : AEMeasurable Z μ' := hg.aemeasurable_comp_iff.1 h.aemeasurable_limit
+  refine ⟨hX, hZ, hg.tendsto_probabilityMeasure_map_iff.1 ?_⟩
+  have hgm (ν : Measure E) : AEMeasurable g ν := hg.continuous.aemeasurable
+  simpa only [Measure.toProbabilityMeasure_map_map (hgm _) (hX _),
+    Measure.toProbabilityMeasure_map_map (hgm _) hZ] using h.tendsto
 
 /-- **Convergence in distribution from bounded Lipschitz test functions**, along any filter and on
 varying spaces. If every `Y i` and `Z` are almost everywhere measurable and the integrals of every
