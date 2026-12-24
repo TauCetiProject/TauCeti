@@ -173,18 +173,20 @@ sections and `a` has local eigenunits. -/
 theorem isIso_eigenSheafMul (hfix : IsFixedSubsheaf ι φ) (ha : HasLocalEigenunits ι φ hT a) :
     IsIso (eigenSheafMul ι φ hφ hT a b) := by
   let g := (PresheafOfModules.toPresheaf _).map (eigenPresheafMul ι φ hφ hT a b)
+  have hbij {V : C} (h : ∃ u : B.obj.obj (op V), IsUnit u ∧ IsEigensection ι φ hT a u) :
+      Function.Bijective (g.app (op V)) := by
+    obtain ⟨u, hunit, hu⟩ := h
+    -- `g` is the additive map underlying the multiplication, so both are the same function
+    exact bijective_eigenPresheafMul_app (b := b) (hφ := hφ) hfix hunit hu
   have hinj : Presheaf.IsLocallyInjective J g := ⟨fun {U} x y h ↦ by
     obtain ⟨S, hS, hS'⟩ := ha.exists_sieve U.unop
     refine J.superset_covering (fun V f hf ↦ ?_) hS
-    obtain ⟨u, hunit, hu⟩ := hS' f hf
-    refine (bijective_eigenPresheafMul_app (b := b) (hφ := hφ) hfix hunit hu).injective ?_
+    refine (hbij (hS' f hf)).injective ?_
     exact (NatTrans.naturality_apply g f.op x).trans <| (congrArg _ h).trans
       (NatTrans.naturality_apply g f.op y).symm⟩
   have hsurj : Presheaf.IsLocallySurjective J g := ⟨fun {U} s ↦ by
     obtain ⟨S, hS, hS'⟩ := ha.exists_sieve U
-    refine J.superset_covering (fun V f hf ↦ ?_) hS
-    obtain ⟨u, hunit, hu⟩ := hS' f hf
-    exact (bijective_eigenPresheafMul_app (b := b) (hφ := hφ) hfix hunit hu).surjective _⟩
+    exact J.superset_covering (fun V f hf ↦ (hbij (hS' f hf)).surjective _) hS⟩
   exact isIso_tensorDesc _
 
 variable (hφ b) in

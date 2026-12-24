@@ -14,7 +14,8 @@ The tensor product `M ⊗ N` of two sheaves of modules is the sheafification of 
 tensor product of the underlying presheaves of modules. So a morphism `M ⊗ N ⟶ P` to a sheaf of
 modules is the same as a morphism `M.val ⊗ N.val ⟶ P.val` of presheaves of modules, that is, a
 family of bilinear maps on sections compatible with restriction. This file constructs the former
-from the latter and records that a locally bijective morphism of presheaves gives an isomorphism.
+from the latter and shows that a locally bijective morphism of presheaves gives an isomorphism, since
+sheafification inverts the locally bijective morphisms.
 
 ## Main definitions
 
@@ -23,6 +24,8 @@ from the latter and records that a locally bijective morphism of presheaves give
 
 ## Main results
 
+* `PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective`: the sheafification of a
+  locally injective and locally surjective morphism of presheaves of modules is an isomorphism.
 * `TauCeti.SheafOfModules.isIso_tensorDesc`: `tensorDesc f` is an isomorphism when `f` is locally
   injective and locally surjective.
 -/
@@ -31,9 +34,22 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-namespace TauCeti
+universe v u v₁ u₁
 
-universe u
+/-- **Sheafification inverts locally bijective morphisms**: the sheafification of a locally
+injective and locally surjective morphism of presheaves of modules is an isomorphism. -/
+theorem PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective {C : Type u₁}
+    [Category.{v₁} C] {J : GrothendieckTopology C} {R₀ : Cᵒᵖ ⥤ RingCat.{u}} {R : Sheaf J RingCat.{u}}
+    (α : R₀ ⟶ R.obj) [Presheaf.IsLocallyInjective J α] [Presheaf.IsLocallySurjective J α]
+    [J.WEqualsLocallyBijective AddCommGrpCat.{v}] [HasWeakSheafify J AddCommGrpCat.{v}]
+    {M N : PresheafOfModules.{v} R₀} (f : M ⟶ N)
+    [Presheaf.IsLocallyInjective J ((PresheafOfModules.toPresheaf _).map f)]
+    [Presheaf.IsLocallySurjective J ((PresheafOfModules.toPresheaf _).map f)] :
+    IsIso ((PresheafOfModules.sheafification α).map f) :=
+  (PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms α).le _
+    (J.W_of_isLocallyBijective _)
+
+namespace TauCeti
 
 noncomputable section
 
@@ -82,9 +98,8 @@ theorem isIso_tensorDesc (f : M.val ⊗ N.val ⟶ P.val)
     [Presheaf.IsLocallyInjective J ((PresheafOfModules.toPresheaf _).map f)]
     [Presheaf.IsLocallySurjective J ((PresheafOfModules.toPresheaf _).map f)] :
     IsIso (tensorDesc f) := by
-  have : IsIso ((PresheafOfModules.sheafification.{u} (𝟙 (ringCatSheaf R).obj)).map f) :=
-    (PresheafOfModules.inverseImage_W_toPresheaf_eq_inverseImage_isomorphisms
-      (𝟙 (ringCatSheaf R).obj)).le _ (J.W_of_isLocallyBijective _)
+  have := PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective
+    (𝟙 (ringCatSheaf R).obj) f
   rw [tensorDesc]
   infer_instance
 

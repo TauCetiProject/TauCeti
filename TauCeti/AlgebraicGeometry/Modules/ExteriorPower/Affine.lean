@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Presheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Basic
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Desc
+
 /-!
 # Affine comparison for exterior powers
 
@@ -362,12 +364,14 @@ private lemma exteriorComparison_naturality (n : ℕ) {M N : ModuleCat.{u} R} (�
 
 private instance exteriorComparison_sheafification_isIso (M : ModuleCat.{u} R) (n : ℕ) :
     IsIso ((PresheafOfModules.sheafification (𝟙 (Spec R).ringCatSheaf.obj)).map
-      (exteriorComparison M n)) := by
-  rw [← isIso_iff_of_reflects_iso _ (SheafOfModules.toSheaf _)]
-  erw [NatIso.isIso_map_iff (PresheafOfModules.sheafificationCompToSheaf _)]
-  exact ((Opens.grothendieckTopology (Spec R)).W_iff _).mp
-    ((Opens.grothendieckTopology (Spec R)).W_of_isLocallyBijective
-      ((PresheafOfModules.toPresheaf _).map (exteriorComparison M n)))
+      (exteriorComparison M n)) :=
+  -- the instances are stated over `(Spec R).presheaf ⋙ forget₂ _ _`, the presheaf of rings
+  -- underlying `(Spec R).ringCatSheaf`, so they are given explicitly
+  have : Presheaf.IsLocallyInjective _ ((PresheafOfModules.toPresheaf
+    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) := exteriorComparison_locallyInjective M n
+  have : Presheaf.IsLocallySurjective _ ((PresheafOfModules.toPresheaf
+    (Spec R).ringCatSheaf.obj).map (exteriorComparison M n)) := exteriorComparison_locallySurjective M n
+  PresheafOfModules.isIso_sheafification_map_of_isLocallyBijective _ _
 
 /-- Exterior powers commute with the affine tilde construction over arbitrary commutative
 rings and modules. No finite-generation, freeness or flatness assumption is needed. -/

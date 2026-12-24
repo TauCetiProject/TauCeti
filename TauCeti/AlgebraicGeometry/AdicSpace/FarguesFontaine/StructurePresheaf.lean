@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Transpor
 
 import Mathlib.Topology.Sheaves.Functors
 import Mathlib.Topology.Sheaves.Limits
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.GlobalSections
 
 /-!
 # The structure presheaf of the Frobenius orbit space
@@ -70,6 +71,10 @@ valuation on a field.
   `TauCeti.FarguesFontaine.range_spaXPresheafι_app` : on each open `U ⊆ 𝒳`, the inclusion
   `𝒪_𝒳(U) → 𝒪_𝒴(q⁻¹U)` is a closed embedding onto the Frobenius-invariant sections, and
   `TauCeti.FarguesFontaine.mono_spaXPresheafι_app` records that it is a monomorphism.
+* `TauCeti.FarguesFontaine.isUnit_spaXPresheafι_app_iff` : a section of `𝒪_𝒳` is a unit exactly
+  when it is one as a section of `𝒪_𝒴`.
+* `TauCeti.FarguesFontaine.isUnit_natCast_spaY` and `TauCeti.FarguesFontaine.isUnit_natCast_spaX` :
+  `p` is a unit in the sections of `𝒪_𝒴` and `𝒪_𝒳` over every open.
 * `TauCeti.FarguesFontaine.isSheaf_spaXPresheaf` : `𝒪_𝒳` is a sheaf when `𝒪_𝒴` is.
 
 ## References
@@ -138,6 +143,20 @@ theorem spaYPresheaf_obj (P : PairOfDefinition (WittVector p R)) (ϖ : R)
     (spaYPresheaf P ϖ).obj V = (presentationLimitPresheaf P ⊤).obj
       (op ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V.unop)) :=
   (rfl)
+
+/-- **`p` is invertible on `𝒴`**: it is a unit in the ring `𝒪_𝒴(V)` for every open `V ⊆ 𝒴`, since no
+point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
+theorem isUnit_natCast_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
+    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
+    IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
+  have := hI.isLinearTopology
+  have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
+    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+  rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
+  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  rintro _ ⟨y, -, rfl⟩
+  rw [spaYInclusion_apply_val]
+  exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
 
 end SpaY
 
@@ -377,6 +396,28 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
   rw [he, Set.range_comp, e.range_coe, Set.image_univ, Subtype.range_coe_subtype]
   ext s
   exact eq_comm
+
+/-- **Units of `𝒪_𝒳` are detected in `𝒪_𝒴`**: a section of `𝒪_𝒳` over `U` is a unit exactly when its
+image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit is Frobenius-invariant. -/
+theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
+    (x : ((spaXPresheaf P hI).obj U).obj) :
+    IsUnit (((spaXPresheafι P hI).app U).hom.val x) ↔ IsUnit x := by
+  let ι := ((spaXPresheafι P hI).app U).hom.val
+  let φ := ((pushforwardSpaYPresheafFrobenius P hI).app U).hom.val
+  have hι (y) : φ (ι y) = ι y := (range_spaXPresheafι_app P hI U).le ⟨y, rfl⟩
+  -- `ι` is an isomorphism onto the subring of sections on which `φ` agrees with the identity
+  have he : Function.Bijective (ι.codRestrict (φ.eqLocus (RingHom.id _)) hι) :=
+    ⟨fun y z h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
+      fun s ↦ ((range_spaXPresheafι_app P hI U).ge s.property).imp fun _ ↦ Subtype.ext⟩
+  exact (φ.isUnit_eqLocus_mk_iff (RingHom.id _) (hι x)).symm.trans
+    (isUnit_map_iff (RingEquiv.ofBijective _ he) x)
+
+variable {P} in
+/-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`. -/
+theorem isUnit_natCast_spaX (U : Opens (spaX hI)) :
+    IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
+  rw [← isUnit_spaXPresheafι_app_iff, map_natCast]
+  exact isUnit_natCast_spaY hI _
 
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
 theorem isSheaf_spaXPresheaf (h : (spaYPresheaf P ϖ).IsSheaf) : (spaXPresheaf P hI).IsSheaf :=
