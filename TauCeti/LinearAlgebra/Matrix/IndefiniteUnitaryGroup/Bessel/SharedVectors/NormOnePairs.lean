@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Norm-one pairs under base change and diagonal conjugation
@@ -47,14 +48,11 @@ theorem BesselNormOnePairOccursFrom.map {R S : Type*} [CommRing R] [StarRing R] 
   obtain ⟨x, x', hxx', hxb, hx'b, habove⟩ := h b hb
   refine ⟨f ∘ x, f ∘ x', ?_, by simp [hxb], by simp [hx'b],
     fun a ha ↦ by simp [(habove a ha).1, (habove a ha).2]⟩
-  have hF : ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame).map f =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) S).submatrix id besselFrame := by
-    rw [← Matrix.submatrix_map, Matrix.map_one f (map_zero f) (map_one f)]
   ext i
   have h1 := RingHom.map_mulVec f
     ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame) x i
   have h2 := RingHom.map_mulVec f (γ.submatrix id besselFrame) x' i
-  rw [hxx', hF] at h1
+  rw [hxx', Matrix.map_submatrix_one] at h1
   rw [← h1, h2, Matrix.submatrix_map]
 
 section Field
