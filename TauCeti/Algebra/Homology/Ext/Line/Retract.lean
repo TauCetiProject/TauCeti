@@ -19,6 +19,9 @@ products with `ℙ¹`.
 
 ## Main results
 
+* `CategoryTheory.Abelian.TotalExt.bijective_lerayHirsch_iff_bijective_lineMap`: for a family `θ`
+  indexed by `Bool` with `θ true = 1`, the Leray–Hirsch map is bijective if and only if the
+  line-formula map `lineMap Φ (θ false)` is.
 * `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineIntegrate`,
   `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineBaseCoeff`: `lerayHirsch Φ θ N` applied after
   componentwise `lineIntegrate hL` (resp. `lineBaseCoeff hL`) equals `lineIntegrate hF` (resp.
@@ -51,6 +54,38 @@ open CategoryTheory Limits DirectSum
 universe w w' w₁ w₂ v u v' u' v₁ u₁ v₂ u₂ uI uJ
 
 namespace CategoryTheory.Abelian.TotalExt
+
+section Bool
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+  {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
+  (Φ : C ⥤ D) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ] {M : C}
+
+/-- For the family of classes `1` (index `true`) and `η = θ false`, the Leray–Hirsch map at `S` is
+bijective if and only if the line-formula map `(a, b) ↦ Φ(a) + Φ(b) · η` is. -/
+theorem bijective_lerayHirsch_iff_bijective_lineMap
+    {θ : Bool → TotalExt.{w'} (Φ.obj M) (Φ.obj M)} (hθ : θ true = mk₀ (𝟙 _)) (S : C) :
+    Function.Bijective (lerayHirsch Φ θ S) ↔ Function.Bijective (lineMap Φ (θ false) S) := by
+  let e : (⨁ _ : Bool, TotalExt.{w} S M) ≃ TotalExt.{w} S M × TotalExt.{w} S M :=
+    (DirectSum.addEquivProd fun _ : Bool ↦ TotalExt.{w} S M).toEquiv.trans
+      ((Equiv.boolArrowEquivProd _).trans (Equiv.prodComm _ _))
+  have he : lerayHirsch Φ θ S = lineMap Φ (θ false) S ∘ e := by
+    refine funext fun x ↦ ?_
+    induction x using DirectSum.induction_on with
+    | zero =>
+      have : e 0 = 0 := rfl
+      simp [this]
+    | of i x =>
+      have : e (DirectSum.of _ i x) = (if i then x else 0, if i then 0 else x) := by
+        cases i <;> rfl
+      cases i <;> simp [this, hθ]
+    | add x y hx hy =>
+      have : e (x + y) = e x + e y := rfl
+      rw [Function.comp_apply] at hx hy ⊢
+      rw [this, map_add, map_add, hx, hy]
+  rw [he, Function.Bijective.of_comp_iff _ e.bijective]
+
+end Bool
 
 section LineRetract
 
