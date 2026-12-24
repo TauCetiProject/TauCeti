@@ -20,7 +20,9 @@ The bounded generalized inverse `moorePenroseInverse` gives the orthogonal proje
 onto their ranges by composition in the two orders. Both products are star projections,
 and `eq_moorePenroseInverse` gives uniqueness from the four Penrose equations.
 The inverse commutes with adjoints (`adjoint_moorePenroseInverse`) and has the kernel
-and range of the adjoint. The theorem `toContinuousLinearMap_moorePenroseInverse`
+and range of the adjoint. Its range is closed (`isClosed_range_moorePenroseInverse`),
+so taking the inverse twice recovers the original map
+(`moorePenroseInverse_moorePenroseInverse`). The theorem `toContinuousLinearMap_moorePenroseInverse`
 identifies its underlying map with the generalized inverse for the orthogonal splittings.
 For right Hilbert modules, take the opposite algebra as coefficient algebra.
 
@@ -163,12 +165,14 @@ theorem toContinuousLinearMap_moorePenroseInverse :
     toSubmodule_rangeSubmodule] using hy
 
 /-- The product of `T` and its generalized inverse projects onto the range of `T`. -/
+@[simp]
 theorem apply_moorePenroseInverse_apply (y : F) :
     T (T.moorePenroseInverse hT y) =
       (isOrthogonallyComplemented_rangeSubmodule_of_isClosed_range hT).starProjection y :=
   ((T.exists_moorePenroseInverse hT).choose_spec y).1
 
 /-- In the reverse order the product projects onto the range of the adjoint. -/
+@[simp]
 theorem moorePenroseInverse_apply_apply (x : E) :
     T.moorePenroseInverse hT (T x) =
     (isOrthogonallyComplemented_rangeSubmodule_adjoint_of_isClosed_range hT).starProjection x := by
@@ -204,6 +208,12 @@ theorem rangeSubmodule_moorePenroseInverse :
   apply CStarSubmodule.toSubmodule_injective
   rw [toSubmodule_rangeSubmodule, toContinuousLinearMap_moorePenroseInverse]
   exact ContinuousLinearMap.HasGeneralizedInverse.range_generalizedInverse _ _ _
+
+/-- The Moore–Penrose inverse has closed range. -/
+theorem isClosed_range_moorePenroseInverse :
+    IsClosed (Set.range (T.moorePenroseInverse hT)) := by
+  rw [← coe_rangeSubmodule, rangeSubmodule_moorePenroseInverse, coe_rangeSubmodule]
+  exact isClosed_range_adjoint_iff.mpr hT
 
 theorem moorePenroseInverse_apply_mem (y : F) :
     T.moorePenroseInverse hT y ∈ T.adjoint.rangeSubmodule :=
@@ -266,6 +276,17 @@ theorem eq_moorePenroseInverse {G : AdjointableMap A F E}
     refine ⟨G.adjoint (G y), ?_⟩
     rw [← comp_apply, ← adjoint_comp, isSelfAdjoint_iff_adjoint_eq.mp hGT, ← comp_apply,
       comp_assoc, hGTG]
+
+/-- Taking the Moore–Penrose inverse twice recovers the original map. -/
+@[simp]
+theorem moorePenroseInverse_moorePenroseInverse :
+    (T.moorePenroseInverse hT).moorePenroseInverse
+      (T.isClosed_range_moorePenroseInverse hT) = T := by
+  symm
+  exact eq_moorePenroseInverse _ _ (T.moorePenroseInverse_comp_self_comp hT)
+    (T.comp_moorePenroseInverse_comp_self hT)
+    (T.isStarProjection_moorePenroseInverse_comp hT).isSelfAdjoint
+    (T.isStarProjection_comp_moorePenroseInverse hT).isSelfAdjoint
 
 /-- The generalized inverse vanishes precisely on the kernel of the adjoint. -/
 @[simp]
