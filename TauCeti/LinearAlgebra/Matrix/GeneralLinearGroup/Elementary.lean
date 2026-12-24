@@ -551,6 +551,18 @@ theorem extendGL_inr_apply (u : GL p A) :
   refine extendGL_apply_eq_iff.2 ⟨fun i j ↦ by simp, fun i j h ↦ ?_⟩
   rcases i with i | i <;> rcases j with j | j <;> simp_all [Matrix.one_apply]
 
+omit [Fintype p] in
+/-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` followed by an equivalence
+`e : m ⊕ p ≃ q` is the block diagonal matrix `u ⊕ 1`, reindexed along `e`. -/
+theorem coe_extendGL_inl_trans_toEmbedding {q : Type*} [DecidableEq q] [Fintype q]
+    (e : m ⊕ p ≃ q) (u : GL m A) :
+    (((inl : m ↪ m ⊕ p).trans e.toEmbedding).extendGL A u : Matrix q q A) =
+      (fromBlocks (u : Matrix m m A) 0 0 1).submatrix e.symm e.symm := by
+  have : Finite p := Finite.of_injective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
+  have := Fintype.ofFinite p
+  rw [extendGL_trans, MonoidHom.comp_apply, extendGL_inl_apply, extendGL_toEmbedding]
+  simp
+
 variable (A) in
 /-- Extension by the identity along the left inclusion `m ↪ m ⊕ p` is the upper left corner
 embedding `u ↦ u ⊕ 1`. -/
