@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.MetropolisAdjustedLangevin
+public import TauCeti.Probability.Kernel.Metropolis.AdjustedLangevin
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 

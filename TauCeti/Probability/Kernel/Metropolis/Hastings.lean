@@ -32,7 +32,7 @@ reversible with respect to `lam.withDensity p` for every measurable `p` with fin
 normalization of `p` is assumed. For a map preserving `lam` the Jacobian factor `j` is `1`; for a
 differentiable involution of a finite-dimensional real normed space with an additive Haar measure
 it is the absolute value of the determinant of the derivative, treated in
-`TauCeti.Probability.Kernel.MetropolisHastings.Jacobian`. These are the kernels of samplers built
+`TauCeti.Probability.Kernel.Metropolis.Hastings.Jacobian`. These are the kernels of samplers built
 from a volume-preserving involution of phase space, such as Hamiltonian Monte Carlo.
 
 ## Main statements

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.HamiltonianMonteCarlo
-public import TauCeti.Probability.Kernel.MetropolisHastings.Density
+public import TauCeti.Probability.Kernel.Metropolis.Hastings.Density
 public import TauCeti.Probability.Kernel.UnadjustedLangevin
 import Mathlib.Tactic.Module
 import TauCeti.Probability.Kernel.Invariance
