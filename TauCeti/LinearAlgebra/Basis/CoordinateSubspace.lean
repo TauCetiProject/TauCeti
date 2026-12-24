@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 
@@ -24,8 +25,12 @@ of the target. If it is injective, the preimage of a coordinate subspace is agai
 subspace: the preimage of the span of the `e' j` with `j ∈ s` is the span of the `e k` with
 `σ k ∈ s`.
 
+If `a * x = 0` implies `x = 0` in `R`, then `a` can be cancelled: `a • x` is in a coordinate
+subspace if and only if `x` is.
+
 ## Main results
 
+* `Module.Basis.smul_mem_span_image_iff`: cancelling a scalar.
 * `Module.Basis.comap_span_image_of_apply_mem_span_singleton`: the preimage of a coordinate
   subspace under an injective monomial map is a coordinate subspace.
 -/
@@ -38,6 +43,17 @@ variable {ι κ R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddC
   [Module R N]
 
 namespace Module.Basis
+
+/-- If `a` is not a left zero divisor, then the vector `a • x` lies in the span of the basis vectors
+`e i` with `i ∈ s` if and only if `x` does. -/
+theorem smul_mem_span_image_iff (e : Basis ι R M) {a : R} (ha : a ∈ nonZeroDivisorsLeft R)
+    {s : Set ι} {x : M} : a • x ∈ span R (e '' s) ↔ x ∈ span R (e '' s) := by
+  refine ⟨fun h ↦ ?_, smul_mem _ a⟩
+  rw [e.mem_span_image_iff_repr_eq_zero] at h ⊢
+  intro i hi
+  have h1 := h i hi
+  rw [map_smul, smul_apply, smul_eq_mul] at h1
+  exact ha _ h1
 
 /-- **Preimages of coordinate subspaces under injective monomial maps.** If an injective linear map
 `f` sends each basis vector `e k` into the line of `e' (σ k)`, then the preimage under `f` of the
