@@ -649,7 +649,7 @@ theorem exists_eq_sectionChartSobolevHermitianSumBlock
         b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T₁₁ T₁₂ T₂₁ T₂₂ := by
   -- Read `T` as an operator `S : H^s(M; E₁) × H^s(M; E₂) → L²(F₁, μ) × L²(F₂, μ)`.
   set V := sectionChartSobolevSpaceHermitianSumEquiv he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂
-    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s
+    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s with hV
   set L := (LpSection.hermitianSumEquiv (𝕜 := ℂ) (V₁ := W₁) (V₂ := W₂) (E₁ := F₁) (E₂ := F₂)
     (μ := μ)).toContinuousLinearEquiv.trans
       (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ W₁ F₁ 2 μ) (LpSection ℂ W₂ F₂ 2 μ))
@@ -661,9 +661,12 @@ theorem exists_eq_sectionChartSobolevHermitianSumBlock
       (((.snd ℂ _ _ ∘L S) ∘L .inl ℂ _ _).coprod ((.snd ℂ _ _ ∘L S) ∘L .inr ℂ _ _)) = S := by
     rw [ContinuousLinearMap.coprod_comp_inl_inr, ContinuousLinearMap.coprod_comp_inl_inr]
     exact ContinuousLinearMap.ext fun z ↦ by simp
-  rw [sectionChartSobolevHermitianSumBlock, hS]
   ext1 w
-  simp [S, L, V]
+  have hw := DFunLike.congr_fun hS (V w)
+  rw [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coprod_apply,
+    ContinuousLinearMap.coprod_apply] at hw
+  rw [sectionChartSobolevHermitianSumBlock_apply, ← hV, hw]
+  simp [S, L]
 
 /-! ### Classical operators between orthogonal sums as block operators -/
 

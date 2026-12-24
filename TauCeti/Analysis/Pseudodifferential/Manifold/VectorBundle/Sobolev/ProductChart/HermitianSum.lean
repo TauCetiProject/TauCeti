@@ -537,16 +537,16 @@ private theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt
     exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint hμ hgE₀ hgE₁ hP hPP'
   choose S' e' he' hF₀ hF₁ φ' ψ' ϑ b b' hϑ₀ hϑ hφϑ hbQ hbQ' hb hb' using
     exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint hν hgF₀ hgF₁ hQ hQQ'
-  refine (exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt
-    hgE₀ hgE₁ hgF₀ hgF₁ rfl rfl rfl rfl hm he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hφθ hϑ₀ hϑ
-    hφϑ a a' b b' haP haP' hbQ hbQ'
-    (fun x ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x))
-    (fun y ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y))
-    ha ha' hb hb' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ hδ).imp
-      fun X₁₁ ↦ Exists.imp fun X₁₂ ↦ Exists.imp fun X₂₁ ↦ Exists.imp fun X₂₂ hX ↦
-        ⟨hX.1, hX.2.1, hX.2.2.1, hX.2.2.2.1, hX.2.2.2.2.1, fun p ζ hζ w hw ↦ ?_⟩
-  exact (hX.2.2.2.2.2 p ζ hζ w hw).trans_eq (congrArg RCLike.re
-    (inner_toProd_symm_sectionUncutExternalProductCotangentSymbol ..).symm)
+  obtain ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hcl, hpos⟩ :=
+    exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt
+      hgE₀ hgE₁ hgF₀ hgF₁ rfl rfl rfl rfl hm he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hφθ hϑ₀ hϑ
+      hφϑ a a' b b' haP haP' hbQ hbQ'
+      (fun x ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x))
+      (fun y ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y))
+      ha ha' hb hb' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ hδ
+  exact ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hcl, fun p ζ hζ w hw ↦
+    (hpos p ζ hζ w hw).trans_eq (congrArg RCLike.re
+      (inner_toProd_symm_sectionUncutExternalProductCotangentSymbol ..).symm)⟩
 
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))]
@@ -671,15 +671,14 @@ private theorem IsSectionClassicalElliptic.exists_hermitianSum_norm_sub_lt
             (sectionClassicalPrincipalSymbol m Q)
             (sectionSymbolAdjoint W₀ W₁ (sectionClassicalPrincipalSymbol m Q)) p ζ
               (HermitianSum.toProd p v)), sectionClassicalPrincipalSymbol m X p ζ v⟫_ℂ := by
-  refine (hPe.exists_blockLinearMap_norm_sub_lt hμ hν hgE₀ hgE₁ hgF₀ hgF₁ hm hP
-    hPP' hQe hQ hQQ' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ (-A₁₂) A₂₁ A₂₂ hA₁₁ (fun w w' s u hw hw' ↦ ?_) hA₂₁
-    hA₂₂ hδ).elim fun X₁₁ hX ↦ hX.elim fun X₁₂ hX ↦ hX.elim fun X₂₁ hX ↦ hX.elim fun X₂₂ hX ↦ ?_
-  · exact (congrArg Neg.neg (hA₁₂ w w' s u hw hw')).trans (by rw [map_neg, neg_neg])
-  have hcl := hX.2.2.2.2.1
+  choose X₁₁ X₁₂ X₂₁ X₂₂ h₁₁ h₁₂ h₂₁ h₂₂ hcl hpos using
+    hPe.exists_blockLinearMap_norm_sub_lt hμ hν hgE₀ hgE₁ hgF₀ hgF₁ hm hP hPP' hQe hQ hQQ' hψ₀₀
+      hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ (-A₁₂) A₂₁ A₂₂ hA₁₁ (fun w w' s u hw hw' ↦
+        (congrArg Neg.neg (hA₁₂ w w' s u hw hw')).trans (by rw [map_neg, neg_neg])) hA₂₁ hA₂₂ hδ
   -- Stated without its expected type, which would make the unification of the bundles expensive.
-  have := norm_sub_sectionChartSobolevExtension_entry_blockLinearMap_lt (hX := hcl) (h₁₁ := hX.1)
-    (h₁₂ := hX.2.1) (h₂₁ := hX.2.2.1) (h₂₂ := hX.2.2.2.1) (hψ₂ := hψ₁₁) (hρψ₂ := hρψ₁₁)
-  exact ⟨ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂, hcl, this, hX.2.2.2.2.2⟩
+  have := norm_sub_sectionChartSobolevExtension_entry_blockLinearMap_lt (hX := hcl) (h₁₁ := h₁₁)
+    (h₁₂ := h₁₂) (h₂₁ := h₂₁) (h₂₂ := h₂₂) (hψ₂ := hψ₁₁) (hρψ₂ := hρψ₁₁)
+  exact ⟨ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂, hcl, this, hpos⟩
 
 variable
   -- chart and frame data of `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁`
@@ -761,10 +760,8 @@ private theorem IsSectionClassicalElliptic.exists_approximation_of_summand_chart
         (E := HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))
         (W := ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
         (F := HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) m,
-      ‖(sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) hc' φ t' χ hχ β' (hμ.prod hν) hφ hχφ :
-            sectionChartSobolevSpace hc' φ t' χ hχ β' 0 →L[ℂ]
-              LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
-                (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) 2 (μ.prod ν)) ∘L
+      ‖(sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) hc' φ t' χ hχ β' (hμ.prod hν) hφ
+            hχφ).toContinuousLinearMap ∘L
           sectionChartSobolevExtension hc ψ t ρ hρ β hc' φ t' χ hχ β' X m 0 - T‖ < δ ∧
       ∀ p ζ, ζ ≠ 0 →
         ∀ v : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) p, v ≠ 0 →
@@ -774,23 +771,24 @@ private theorem IsSectionClassicalElliptic.exists_approximation_of_summand_chart
             (sectionClassicalPrincipalSymbol m Q)
             (sectionSymbolAdjoint W₀ W₁ (sectionClassicalPrincipalSymbol m Q)) p ζ
               (HermitianSum.toProd p v)), sectionClassicalPrincipalSymbol m X p ζ v⟫_ℂ := by
-  cases nonempty_fintype ι₀₀
-  cases nonempty_fintype ι₁₁
-  cases nonempty_fintype ι₁₀
-  cases nonempty_fintype ι₀₁
+  -- `cases nonempty_fintype` would eliminate into the large goal, which is expensive.
+  have := Fintype.ofFinite ι₀₀
+  have := Fintype.ofFinite ι₁₁
+  have := Fintype.ofFinite ι₁₀
+  have := Fintype.ofFinite ι₀₁
   -- The entries of `T`, and how close classical entries have to be to them.
-  refine (exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt hc ψ t ρ hρ β hc₀₀ ψ₀₀
-    t₀₀ ρ₀₀ hρ₀₀ β₀₀ hc₁₁ ψ₁₁ t₁₁ ρ₁₁ hρ₁₁ β₁₁ hψ hρψ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ (μ.prod ν)
-    (hμ := hμ.prod hν) (he' := hc') (φ := φ) (t' := t') (hχ := hχ) (b' := β') (hφ := hφ)
-    (hχφ := hχφ) (he'₁ := hc₁₀) (φ₁ := ψ₁₀) (t'₁ := t₁₀) (hχ₁ := hρ₁₀) (b'₁ := β₁₀)
-    (hφ₁ := hψ₁₀) (hχφ₁ := hρψ₁₀) (he'₂ := hc₀₁) (φ₂ := ψ₀₁) (t'₂ := t₀₁) (hχ₂ := hρ₀₁)
-    (b'₂ := β₀₁) (hφ₂ := hψ₀₁) (hχφ₂ := hρψ₀₁) (le_refl m) T hδ).elim fun A₁₁ h ↦ h.elim
-      fun A₁₂ h ↦ h.elim fun A₂₁ h ↦ h.elim fun A₂₂ h ↦ h.2.2.2.2.elim fun δ' hδ' ↦ ?_
+  obtain ⟨A₁₁, A₁₂, A₂₁, A₂₂, hA₁₁, hA₁₂, hA₂₁, hA₂₂, δ', hδ', hclose⟩ :=
+    exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt hc ψ t ρ hρ β hc₀₀ ψ₀₀
+      t₀₀ ρ₀₀ hρ₀₀ β₀₀ hc₁₁ ψ₁₁ t₁₁ ρ₁₁ hρ₁₁ β₁₁ hψ hρψ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ (μ.prod ν)
+      (hμ := hμ.prod hν) (he' := hc') (φ := φ) (t' := t') (hχ := hχ) (b' := β') (hφ := hφ)
+      (hχφ := hχφ) (he'₁ := hc₁₀) (φ₁ := ψ₁₀) (t'₁ := t₁₀) (hχ₁ := hρ₁₀) (b'₁ := β₁₀)
+      (hφ₁ := hψ₁₀) (hχφ₁ := hρψ₁₀) (he'₂ := hc₀₁) (φ₂ := ψ₀₁) (t'₂ := t₀₁) (hχ₂ := hρ₀₁)
+      (b'₂ := β₀₁) (hφ₂ := hψ₀₁) (hχφ₂ := hρψ₀₁) (le_refl m) T hδ
   refine (hPe.exists_hermitianSum_norm_sub_lt hμ hν hgE₀ hgE₁ hgF₀ hgF₁ hm hP hPP' hQe
     hQ hQQ' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ A₁₂ A₂₁ A₂₂
-    (fun w w' s u hw hw' ↦ h.1 w w' ?_) (fun w w' s u hw hw' ↦ h.2.1 w (-w') ?_)
-    (fun w w' s u hw hw' ↦ h.2.2.1 w w' ?_) (fun w w' s u hw hw' ↦ h.2.2.2.1 w w' ?_) hδ'.1).imp
-      fun X hX ↦ ⟨hX.1, hδ'.2 X hX.1 hX.2.1.1 hX.2.1.2.1 hX.2.1.2.2.1 hX.2.1.2.2.2, hX.2.2⟩
+    (fun w w' s u hw hw' ↦ hA₁₁ w w' ?_) (fun w w' s u hw hw' ↦ hA₁₂ w (-w') ?_)
+    (fun w w' s u hw hw' ↦ hA₂₁ w w' ?_) (fun w w' s u hw hw' ↦ hA₂₂ w w' ?_) hδ').imp
+      fun X hX ↦ ?_
   · exact (hermitianSumEquiv_apply_of_toProd_eq_left T hT _ s u fun p ↦ by
       rw [HermitianSum.inlLinearMap_apply, LinearEquiv.apply_symm_apply, hw p]).1.trans
         (ContMDiffSection.toLp_eq_prodTmul (P s) u w' hw').symm
@@ -804,6 +802,8 @@ private theorem IsSectionClassicalElliptic.exists_approximation_of_summand_chart
   · exact (hermitianSumEquiv_apply_of_toProd_eq_right T hT _ s u fun p ↦ by
       rw [HermitianSum.inrLinearMap_apply, LinearEquiv.apply_symm_apply, hw p]).2.trans
         (ContMDiffSection.toLp_eq_prodTmul (P' s) u w' hw').symm
+  · obtain ⟨hcl, ⟨h₁₁, h₁₂, h₂₁, h₂₂⟩, hpos⟩ := hX
+    exact ⟨hcl, hclose X hcl h₁₁ h₁₂ h₂₁ h₂₂, hpos⟩
 
 end Summands
 
@@ -912,21 +912,21 @@ theorem IsSectionClassicalElliptic.exists_norm_sub_lt_and_re_inner_uncut_pos
             (sectionClassicalPrincipalSymbol m Q)
             (sectionSymbolAdjoint W₀ W₁ (sectionClassicalPrincipalSymbol m Q)) p ζ
               (HermitianSum.toProd p v)), sectionClassicalPrincipalSymbol m X p ζ v⟫_ℂ := by
-  refine (exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
-    (M := M × N) (F := ProjectiveTensor ℂ V₀ W₀) (V := ExternalTensor ℂ E₀ F₀)).elim
-      fun k₀₀ h ↦ h.elim fun c₀₀ h ↦ h.elim fun ψ₀₀ h ↦ h.elim fun ρ₀₀ h₀₀ ↦ ?_
-  refine (exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
-    (M := M × N) (F := ProjectiveTensor ℂ V₁ W₁) (V := ExternalTensor ℂ E₁ F₁)).elim
-      fun k₁₁ h ↦ h.elim fun c₁₁ h ↦ h.elim fun ψ₁₁ h ↦ h.elim fun ρ₁₁ h₁₁ ↦ ?_
-  refine (exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
-    (M := M × N) (F := ProjectiveTensor ℂ V₁ W₀) (V := ExternalTensor ℂ E₁ F₀)).elim
-      fun k₁₀ h ↦ h.elim fun c₁₀ h ↦ h.elim fun ψ₁₀ h ↦ h.elim fun ρ₁₀ h₁₀ ↦ ?_
-  refine (exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
-    (M := M × N) (F := ProjectiveTensor ℂ V₀ W₁) (V := ExternalTensor ℂ E₀ F₁)).elim
-      fun k₀₁ h ↦ h.elim fun c₀₁ h ↦ h.elim fun ψ₀₁ h ↦ h.elim fun ρ₀₁ h₀₁ ↦ ?_
+  obtain ⟨_, c₀₀, ψ₀₀, ρ₀₀, hψ₀₀, hρ₀₀, hρψ₀₀⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₀ W₀) (V := ExternalTensor ℂ E₀ F₀)
+  obtain ⟨_, c₁₁, ψ₁₁, ρ₁₁, hψ₁₁, hρ₁₁, hρψ₁₁⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₁ W₁) (V := ExternalTensor ℂ E₁ F₁)
+  obtain ⟨_, c₁₀, ψ₁₀, ρ₁₀, hψ₁₀, hρ₁₀, hρψ₁₀⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₁ W₀) (V := ExternalTensor ℂ E₁ F₀)
+  obtain ⟨_, c₀₁, ψ₀₁, ρ₀₁, hψ₀₁, hρ₀₁, hρψ₀₁⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace (n + n'))
+      (M := M × N) (F := ProjectiveTensor ℂ V₀ W₁) (V := ExternalTensor ℂ E₀ F₁)
   exact hPe.exists_approximation_of_summand_charts hμ hν hgE₀ hgE₁
-    hgF₀ hgF₁ hm hP hPP' hQe hQ hQQ' hψ hρψ hφ hχφ h₀₀.1 h₀₀.2.2 h₁₁.1 h₁₁.2.2 h₁₀.1 h₁₀.2.2 h₀₁.1
-    h₀₁.2.2 (hρ₀₀ := h₀₀.2.1) (hρ₁₁ := h₁₁.2.1) (hρ₁₀ := h₁₀.2.1) (hρ₀₁ := h₀₁.2.1)
+    hgF₀ hgF₁ hm hP hPP' hQe hQ hQQ' hψ hρψ hφ hχφ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ hψ₁₀ hρψ₁₀ hψ₀₁
+    hρψ₀₁ (hρ₀₀ := hρ₀₀) (hρ₁₁ := hρ₁₁) (hρ₁₀ := hρ₁₀) (hρ₀₁ := hρ₀₁)
     (β₀₀ := Module.finBasis ℂ _) (β₁₁ := Module.finBasis ℂ _) (β₁₀ := Module.finBasis ℂ _)
     (β₀₁ := Module.finBasis ℂ _) T hT hδ
 
