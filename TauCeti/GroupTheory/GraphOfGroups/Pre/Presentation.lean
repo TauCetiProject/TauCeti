@@ -921,16 +921,8 @@ theorem of_mul_vertexHom_ω_mul_of_inv (P : 𝔸.Presentation) (T : Set Γ.E) (e
   have hgen : Set.EqOn L R (P.edgeGenerator (Γ.toGeomEdge e)) := by
     intro x hx
     let cc : P.edgeGenerator (Γ.toGeomEdge e) := ⟨x, hx⟩
-    have hrel := PresentedGroup.one_of_mem (P.mem_rels_edge T e cc)
-    have hrel' : PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen) *
-        PresentedGroup.mk (P.rels T)
-          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.tgt e, s⟩ : P.Gen)) (P.wordω e cc)) *
-        (PresentedGroup.of (rels := P.rels T) (Sum.inr e : P.Gen))⁻¹ *
-        (PresentedGroup.mk (P.rels T)
-          (FreeGroup.map (fun s => (Sum.inl ⟨Γ.src e, s⟩ : P.Gen))
-            (P.wordα e cc)))⁻¹ = 1 := by
-      simpa only [PresentedGroup.of_eq_mk_of, map_mul, map_inv] using hrel
-    have heq := eq_of_mul_inv_eq_one hrel'
+    have heq := PresentedGroup.mk_eq_mk_of_mul_inv_mem (P.mem_rels_edge T e cc)
+    simp only [map_mul, map_inv, ← PresentedGroup.of_eq_mk_of] at heq
     rw [hL x, hR x, P.vertexHom_ω T e cc, P.vertexHom_α T e cc, heq]
   have hLR : L = R := MonoidHom.eq_of_eqOn_dense
     (P.closure_edgeGenerator_eq_top (Γ.toGeomEdge e)) hgen
@@ -946,15 +938,9 @@ private theorem lift_genMap_vertex (P : 𝔸.Presentation) (T : Set Γ.E) (v : �
     (w : FreeGroup (P.generator v)) :
     FreeGroup.lift (P.genMap T ∘ fun s => (Sum.inl ⟨v, s⟩ : P.Gen)) w =
       π₁Tree.of T v ((P.presentation v).symm (PresentedGroup.mk (P.relator v) w)) := by
-  have h : FreeGroup.lift (P.genMap T ∘ fun s => (Sum.inl ⟨v, s⟩ : P.Gen)) =
-      ((π₁Tree.of T v).comp ((P.presentation v).symm).toMonoidHom).comp
-        (PresentedGroup.mk (P.relator v)) := by
-    refine FreeGroup.ext_hom _ _ fun s => ?_
-    simp only [Function.comp_apply, FreeGroup.lift_apply_of, genMap, MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom]
-    rw [PresentedGroup.of_eq_mk_of]
-  rw [h]
-  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  refine (FreeGroup.lift_unique (((π₁Tree.of T v).comp
+    ((P.presentation v).symm).toMonoidHom).comp (PresentedGroup.mk (P.relator v))) fun s => ?_).symm
+  simp [genMap, PresentedGroup.of_eq_mk_of]
 
 /-- The homomorphism from the presented group to `π₁(𝔸, T)`. -/
 private noncomputable def toπ₁Tree (P : 𝔸.Presentation) (T : Set Γ.E) :
