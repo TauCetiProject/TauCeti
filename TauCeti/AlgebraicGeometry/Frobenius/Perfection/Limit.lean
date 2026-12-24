@@ -33,6 +33,8 @@ schemes.
   perfection to the `n`-th stage.
 * `AlgebraicGeometry.Scheme.perfectionCone`, `AlgebraicGeometry.Scheme.isLimitPerfectionCone`: the
   projections exhibit `X^perf` as the limit of the tower.
+* `AlgebraicGeometry.Scheme.isLimitPerfectionConeWhisker`: the same limit over the index category
+  `AlgebraicGeometry.Scheme.frobeniusTowerIndex` in the universe of the schemes.
 
 ## Main results
 
@@ -82,6 +84,28 @@ def frobeniusTower : ℕᵒᵖ ⥤ Scheme.{u} where
 instance isAffineHom_frobeniusTower_map {m n : ℕᵒᵖ} (f : m ⟶ n) :
     IsAffineHom ((X.frobeniusTower p hX).map f) :=
   inferInstanceAs (IsAffineHom (X.iterateFrobenius p hX _))
+
+/-- The index category `ℕᵒᵖ` of the Frobenius tower, moved to the universe of the schemes, where the
+results on limits of schemes with affine transition morphisms apply. -/
+abbrev frobeniusTowerIndex : (AsSmall.{u} ℕ)ᵒᵖ ≌ ℕᵒᵖ := AsSmall.equiv.symm.op
+
+/-- The transition morphisms of every reindexing of the Frobenius tower are affine. -/
+instance isAffineHom_comp_frobeniusTower_map {J : Type*} [Category* J] (G : J ⥤ ℕᵒᵖ) {i j : J}
+    (f : i ⟶ j) : IsAffineHom ((G ⋙ X.frobeniusTower p hX).map f) :=
+  X.isAffineHom_frobeniusTower_map p hX (G.map f)
+
+/-- The stages of every reindexing of the Frobenius tower of a quasi-compact scheme are
+quasi-compact. -/
+instance compactSpace_comp_frobeniusTower_obj [CompactSpace X] {J : Type*} [Category* J]
+    (G : J ⥤ ℕᵒᵖ) (j : J) : CompactSpace ((G ⋙ X.frobeniusTower p hX).obj j) :=
+  inferInstanceAs (CompactSpace X)
+
+/-- The stages of every reindexing of the Frobenius tower of a quasi-separated scheme are
+quasi-separated. -/
+instance quasiSeparatedSpace_comp_frobeniusTower_obj [QuasiSeparatedSpace X] {J : Type*}
+    [Category* J] (G : J ⥤ ℕᵒᵖ) (j : J) :
+    QuasiSeparatedSpace ((G ⋙ X.frobeniusTower p hX).obj j) :=
+  inferInstanceAs (QuasiSeparatedSpace X)
 
 variable {X p hX} in
 /-- **A limit of the Frobenius tower is perfect.** Its absolute Frobenius shifts the tower by one
@@ -220,13 +244,7 @@ def perfectionCone : Cone (X.frobeniusTower p hX) where
 projections `X^perf ⟶ X` to the stages exhibit the perfection of `X` as the limit of
 `⋯ ⟶ X ⟶ X ⟶ X`, with the absolute Frobenius as transition morphisms. -/
 def isLimitPerfectionCone : IsLimit (X.perfectionCone p hX) := by
-  -- The limit of the tower exists; `ℕ` is replaced by an equivalent category in the universe `u`.
-  let e : (AsSmall.{u} ℕ)ᵒᵖ ≌ ℕᵒᵖ := AsSmall.equiv.symm.op
-  have {i j : (AsSmall.{u} ℕ)ᵒᵖ} (f : i ⟶ j) :
-      IsAffineHom ((e.functor ⋙ X.frobeniusTower p hX).map f) :=
-    X.isAffineHom_frobeniusTower_map p hX (e.functor.map f)
-  have : IsFiltered (AsSmall.{u} ℕ) := IsFiltered.of_equivalence AsSmall.equiv
-  have : HasLimit (X.frobeniusTower p hX) := hasLimit_of_equivalence_comp e
+  have : HasLimit (X.frobeniusTower p hX) := hasLimit_of_equivalence_comp frobeniusTowerIndex.{u}
   let c := limit.cone (X.frobeniusTower p hX)
   let hc : IsLimit c := limit.isLimit _
   have := isPerfect_of_isLimit_frobeniusTower hc
@@ -249,6 +267,12 @@ def isLimitPerfectionCone : IsLimit (X.perfectionCone p hX) := by
     rw [Category.assoc, hg, hl, fromPerfectionStage_zero, Category.id_comp]
   have : IsIso (hc.lift (X.perfectionCone p hX)) := ⟨g, hlg, hgl⟩
   exact IsLimit.ofPointIso hc
+
+/-- The perfection as the limit of the Frobenius tower reindexed by `frobeniusTowerIndex`, that is,
+as a limit over a category in the universe of the schemes. -/
+def isLimitPerfectionConeWhisker :
+    IsLimit ((X.perfectionCone p hX).whisker frobeniusTowerIndex.{u}.functor) :=
+  (X.isLimitPerfectionCone p hX).whiskerEquivalence frobeniusTowerIndex
 
 end
 
