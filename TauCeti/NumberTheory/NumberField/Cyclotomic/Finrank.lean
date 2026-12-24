@@ -43,10 +43,11 @@ input below.
 * `IsCyclotomicExtension.finrank_eq_totient`: the degree identity `[M : K] = φ m`.
 * `IsPrimitiveRoot.finrank_adjoin_eq_totient`: the base case `[ℚ(ζ) : ℚ] = φ m` for a primitive
   `m`-th root of unity `ζ` in an arbitrary field of characteristic zero.
-* `IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin`: over a field `K` of characteristic zero
-  with `[K : ℚ]` finite, `φ(N) ∣ [K : ℚ] · [K(ζ) : K]` for a primitive `N`-th root of unity `ζ`.
-* `IsPrimitiveRoot.pow_dvd_finrank_adjoin`: over such a `K`, `ℓ^n ∣ [K(ζ) : K]` for a primitive
-  `ℓ^(n + [K : ℚ] + 1)`-th root of unity `ζ`, so these degrees have unbounded `ℓ`-adic valuation.
+* `IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin`: over a field `K` of characteristic zero,
+  `φ(N) ∣ [K : ℚ] · [K(ζ) : K]` for a primitive `N`-th root of unity `ζ`.
+* `IsPrimitiveRoot.pow_dvd_finrank_adjoin`: if moreover `[K : ℚ]` is finite, `ℓ^n ∣ [K(ζ) : K]` for
+  a primitive `ℓ^(n + [K : ℚ] + 1)`-th root of unity `ζ`, so these degrees have unbounded `ℓ`-adic
+  valuation.
 
 ## Implementation notes
 
@@ -172,10 +173,10 @@ theorem IsPrimitiveRoot.finrank_adjoin_eq_totient {Ω : Type*} [Field Ω] [CharZ
   exact IsCyclotomicExtension.Rat.finrank m _
 
 /-- **Degrees of cyclotomic extensions.** If `ζ` is a primitive `N`-th root of unity in an
-extension `E` of a field `K` of characteristic zero with `[K : ℚ]` finite, then
-`φ(N) ∣ [K : ℚ] · [K(ζ) : K]`, since `[ℚ(ζ) : ℚ] = φ(N)`. -/
+extension `E` of a field `K` of characteristic zero, then `φ(N) ∣ [K : ℚ] · [K(ζ) : K]`, since
+`[ℚ(ζ) : ℚ] = φ(N)`. If `K` is infinite over `ℚ`, the right side is `0`. -/
 theorem IsPrimitiveRoot.totient_dvd_finrank_mul_finrank_adjoin {K E : Type*} [Field K]
-    [CharZero K] [FiniteDimensional ℚ K] [Field E] [Algebra K E] {ζ : E} {N : ℕ}
+    [CharZero K] [Field E] [Algebra K E] {ζ : E} {N : ℕ}
     (hζ : IsPrimitiveRoot ζ N) (hN : 0 < N) :
     N.totient ∣ Module.finrank ℚ K * Module.finrank K (IntermediateField.adjoin K {ζ}) := by
   have hint : IsIntegral K ζ := hζ.isIntegral hN
