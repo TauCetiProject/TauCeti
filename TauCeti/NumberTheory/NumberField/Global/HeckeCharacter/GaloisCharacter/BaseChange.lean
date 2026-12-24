@@ -15,22 +15,20 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.GaloisChara
 
 Let `L / K` be a finite extension of number fields, `χ` a Hecke character of `K` of algebraic
 infinity type `n`, and `ι : ℂ →+* ℚ_pᵃˡᵍ`. The base change `χ ∘ N_{L/K}` is a Hecke character of
-`L` of algebraic infinity type `n.baseChange L`, whose exponent at `σ : L → ℂ` is `n (σ|_K)`. Its
-`p`-adic Galois character is the restriction of that of `χ` along `G_L → G_K`:
-`r_{χ ∘ N_{L/K}} (g) = r_χ (g|_{Kᵃˡᵍ})`.
+`L` of algebraic infinity type `n.baseChange L`, whose exponent at `σ : L → ℂ` is `n (σ|_K)`
+(`infinityType_baseChange_eq_toContinuous`). Its `p`-adic Galois character is the restriction of
+that of `χ` along `G_L → G_K`: `r_{χ ∘ N_{L/K}} (g) = r_χ (g|_{Kᵃˡᵍ})`.
 
 The `p`-adic finite part of `χ ∘ N_{L/K}` is the `p`-adic finite part of `χ` at the norm: the
-finite part is so by definition of base change, and the factor `∏_σ (ι ∘ σ)_𝔸(x) ^ n(σ|_K)` over
-the embeddings of `L` is, grouped by their restrictions to `K`, the factor
-`∏_τ (ι ∘ τ)_𝔸(N_{L/K} x) ^ n(τ)` of `K`, by
+finite part is so by definition of base change (`finitePart_baseChange`), and the factor
+`∏_σ (ι ∘ σ)_𝔸(x) ^ n(σ|_K)` over the embeddings of `L` is, grouped by their restrictions to `K`,
+the factor `∏_τ (ι ∘ τ)_𝔸(N_{L/K} x) ^ n(τ)` of `K`, by
 `RingHom.finiteAdeleRingExtension_finiteAdeleNorm`. The statement on Galois characters then follows
 from the compatibility of the Artin maps of `K` and `L` with the norm,
 `Units.finiteIdeleArtinMap_unitsMap_finiteAdeleNorm`.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.HeckeCharacter.infinityType_baseChange_eq`: the base change of a
-  character of algebraic type `n` has algebraic type `n.baseChange L`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.padicFinitePart_baseChange`: the `p`-adic finite part
   of the base change is the `p`-adic finite part at the norm.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.galoisCharacter_baseChange`: the `p`-adic Galois
@@ -56,21 +54,9 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 variable {K : Type} [Field K] [NumberField K] {L : Type} [Field L] [NumberField L] [Algebra K L]
   {p : ℕ} [Fact p.Prime]
 
-/-- The base change of a Hecke character of algebraic infinity type `n` has algebraic infinity
-type `n.baseChange L`. -/
-theorem infinityType_baseChange_eq {χ : HeckeCharacter K} {n : AlgebraicInfinityType K}
-    (hn : χ.infinityType = n.toContinuous) :
-    (baseChange L χ).infinityType = (n.baseChange L).toContinuous := by
-  rw [infinityType_baseChange, hn, AlgebraicInfinityType.toContinuous_baseChange]
-
-/-- The finite part of the base change of `χ` is the finite part of `χ` at the norm. -/
-theorem finitePart_baseChange (χ : HeckeCharacter K) (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
-    (baseChange L χ).finitePart x = χ.finitePart (Units.map (finiteAdeleNorm K L) x) := by
-  rw [finitePart_apply, finitePart_apply, baseChange_apply, ideleClassNormMap_mk,
-    Units.ideleNormMap_ofFiniteIdele]
-
 open scoped Classical in
 /-- **The `p`-adic finite part of a base change** is the `p`-adic finite part at the norm. -/
+@[simp]
 theorem padicFinitePart_baseChange (χ : HeckeCharacter K) (n : AlgebraicInfinityType K)
     (ι : ℂ →+* PadicAlgCl p) (x : (FiniteAdeleRing (𝓞 L) L)ˣ) :
     padicFinitePart (baseChange L χ) (n.baseChange L) ι x =
@@ -91,7 +77,7 @@ theorem galoisCharacter_baseChange [Algebra (AlgebraicClosure K) (AlgebraicClosu
     [IsScalarTower K (AlgebraicClosure K) (AlgebraicClosure L)]
     (χ : HeckeCharacter K) {n : AlgebraicInfinityType K} (hn : χ.infinityType = n.toContinuous)
     (ι : ℂ →+* PadicAlgCl p) (g : Field.absoluteGaloisGroup L) :
-    galoisCharacter (baseChange L χ) (infinityType_baseChange_eq hn) ι g =
+    galoisCharacter (baseChange L χ) (infinityType_baseChange_eq_toContinuous hn) ι g =
       galoisCharacter χ hn ι (Field.absoluteGaloisGroup.mapOfAlgebra K L g) := by
   obtain ⟨x, hx⟩ := surjective_finiteIdeleArtinMap L (QuotientGroup.mk g)
   rw [galoisCharacter_apply_of_mk_eq _ _ ι hx.symm, padicFinitePart_baseChange,

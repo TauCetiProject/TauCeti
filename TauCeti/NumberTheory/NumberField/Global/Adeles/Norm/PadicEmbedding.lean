@@ -13,11 +13,12 @@ public import TauCeti.RingTheory.Norm.Embeddings
 # The extension of a `p`-adic embedding to the finite adeles, at norms
 
 Let `L / K` be an extension of number fields, `p` a prime, `F` a normed field which is a normed
-algebra over `ℚ_[p]`, `ι : ℂ →+* F` and `τ : K →+* ℂ`. The continuous extension of `ι ∘ τ` to the
-finite adeles of `K`, evaluated at the norm `N_{L/K} x` of a finite adele `x` of `L`, is the
-product over the embeddings `σ : L → ℂ` above `τ` of the extensions of `ι ∘ σ` at `x`. This is the
-adelic form of `σ (N_{L/K} y) = ∏_{τ ∣ σ} τ y`, and follows from it by density of `L` in its
-finite adeles.
+algebra over `ℚ_[p]`, `E` an algebraically closed field of characteristic zero (such as `ℂ`, or
+`F` itself when it is algebraically closed), `ι : E →+* F` and `τ : K →+* E`. The continuous
+extension of `ι ∘ τ` to the finite adeles of `K`, evaluated at the norm `N_{L/K} x` of a finite
+adele `x` of `L`, is the product over the embeddings `σ : L → E` above `τ` of the extensions of
+`ι ∘ σ` at `x`. This is the adelic form of `τ (N_{L/K} y) = ∏_{σ ∣ τ} σ y`, the product over the
+`σ : L → E` with `σ|_K = τ`, and follows from it by density of `L` in its finite adeles.
 
 ## Main results
 
@@ -33,20 +34,21 @@ namespace RingHom
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
+  {E : Type*} [Field E] [CharZero E] [IsAlgClosed E]
 
 open scoped Classical in
-/-- **The extension of an embedding to the finite adeles on norms.** For `ι : ℂ →+* F` and an
-embedding `τ : K → ℂ`, the extension of `ι ∘ τ` to the finite adeles, at the norm of a finite adele
-`x` of `L`, is the product over the embeddings `σ : L → ℂ` above `τ` of the extensions of `ι ∘ σ`
-at `x`. -/
-theorem finiteAdeleRingExtension_finiteAdeleNorm (ι : ℂ →+* F) (τ : K →+* ℂ)
+/-- **The extension of an embedding to the finite adeles on norms.** For `ι : E →+* F`, with `E`
+algebraically closed of characteristic zero, and an embedding `τ : K → E`, the extension of `ι ∘ τ`
+to the finite adeles, at the norm of a finite adele `x` of `L`, is the product over the embeddings
+`σ : L → E` above `τ` of the extensions of `ι ∘ σ` at `x`. -/
+theorem finiteAdeleRingExtension_finiteAdeleNorm (ι : E →+* F) (τ : K →+* E)
     (x : FiniteAdeleRing (𝓞 L) L) :
     (ι.comp τ).finiteAdeleRingExtension p (finiteAdeleNorm K L x) =
-      ∏ σ ∈ Finset.univ.filter fun σ : L →+* ℂ ↦ σ.comp (algebraMap K L) = τ,
+      ∏ σ ∈ Finset.univ.filter fun σ : L →+* E ↦ σ.comp (algebraMap K L) = τ,
         (ι.comp σ).finiteAdeleRingExtension p x := by
   have hl : Continuous fun x ↦ (ι.comp τ).finiteAdeleRingExtension p (finiteAdeleNorm K L x) :=
     ((ι.comp τ).continuous_finiteAdeleRingExtension p).comp (continuous_finiteAdeleNorm K L)
-  have hr : Continuous fun x ↦ ∏ σ ∈ Finset.univ.filter fun σ : L →+* ℂ ↦
+  have hr : Continuous fun x ↦ ∏ σ ∈ Finset.univ.filter fun σ : L →+* E ↦
       σ.comp (algebraMap K L) = τ, (ι.comp σ).finiteAdeleRingExtension p x :=
     continuous_finsetProd _ fun σ _ ↦ (ι.comp σ).continuous_finiteAdeleRingExtension p
   -- Both sides are continuous, so it suffices to compare them on the dense image of `L`.
