@@ -8,9 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
-public import TauCeti.AlgebraicGeometry.Sites.Big.Sheaf.Pullback
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Localization
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Quasicoherent
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.BigSheaf
@@ -23,10 +21,10 @@ import TauCeti.CategoryTheory.Sites.SheafCohomology.Over
 /-!
 # Étale cohomology of quasi-coherent modules on affine schemes
 
-Let `F` be a quasi-coherent `𝒪_S`-module. Restricting the big fpqc sheaf
-`F^a : (T, h) ↦ Γ(T, h^* F)` to the small étale site of `S` gives the abelian sheaf
-`AlgebraicGeometry.Scheme.Modules.etaleSheaf F : W ↦ Γ(W, W.hom^* F)` of the étale topology. This
-file proves that it has no cohomology in positive degrees on affine objects of the small étale site
+Let `F` be a quasi-coherent `𝒪_S`-module and
+`AlgebraicGeometry.Scheme.Modules.etaleSheaf F : W ↦ Γ(W, W.hom^* F)` the restriction of the big
+fpqc sheaf `F^a` to the small étale site of `S`. This file proves that it has no cohomology in
+positive degrees on affine objects of the small étale site
 (`AlgebraicGeometry.Scheme.Modules.subsingleton_H'_etaleSheaf_succ_of_isAffine`); in particular,
 for an affine scheme `S`, `Hⁿ(S_ét, F^a) = 0` for all `n > 0`
 (`AlgebraicGeometry.Scheme.Modules.subsingleton_H_etaleSheaf_succ_of_isAffine`). This is the
@@ -49,9 +47,6 @@ lower positive degrees, and then Čech exactness detects that the class is zero
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.etaleSheaf F`: the abelian sheaf `F^a` on the small étale site.
-* `AlgebraicGeometry.Scheme.Modules.etaleSheafRestrictIso U F`: its restriction to the small étale
-  site of `U.left` is the étale sheaf of the pullback of `F` along `U.hom`.
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_H'_etaleSheaf_succ_of_isAffine`:
   `Hⁿ⁺¹(U, F^a) = 0` for every étale `S`-scheme `U` with `U.left` affine.
 * `AlgebraicGeometry.Scheme.Modules.subsingleton_H_etaleSheaf_succ_of_isAffine`:
@@ -78,56 +73,17 @@ namespace Modules
 
 variable {S : Scheme.{u}}
 
-/-- The abelian sheaf `F^a : W ↦ Γ(W, W.hom^* F)` on the small étale site of `S` attached to a
-quasi-coherent `𝒪_S`-module `F`: the restriction of the big fpqc sheaf `bigSheaf F` to the étale
-`S`-schemes. -/
-abbrev etaleSheaf (F : S.Modules) [F.IsQuasicoherent] :
-    Sheaf (smallEtaleTopology S) AddCommGrpCat.{u} :=
-  (restrictSmallEtale S).obj ((SheafOfModules.toSheaf _).obj (bigSheaf F))
-
-/-- The underlying presheaf of `etaleSheaf F` is `bigPresheaf F` restricted to the étale
-`S`-schemes. -/
-lemma etaleSheaf_obj (F : S.Modules) [F.IsQuasicoherent] :
-    (etaleSheaf F).obj = (Etale.forget S).op ⋙ F.bigPresheaf.presheaf :=
-  rfl
-
-/-- **Restriction of `F^a` to an étale `S`-scheme.** For an étale `S`-scheme `U`, the restriction
-of `F^a` to the small étale site of `U.left` is the étale sheaf of the pullback of `F` along
-`U.hom`: over an étale `U.left`-scheme `W`, the sections are `Γ(W, (W.hom ≫ U.hom)^* F)` and
-`Γ(W, W.hom^* U.hom^* F)`, identified by the composition isomorphism of pullbacks
-(`AlgebraicGeometry.Scheme.Modules.bigPresheafPullbackIso`). -/
-def etaleSheafRestrictIso (U : S.Etale) (F : S.Modules) [F.IsQuasicoherent] :
-    (Etale.sheafRestrict U AddCommGrpCat.{u}).obj (etaleSheaf F) ≅
-      etaleSheaf ((pullback U.hom).obj F) :=
-  (fullyFaithfulSheafToPresheaf _ _).preimageIso
-    (Functor.isoWhiskerLeft (Etale.forget U.left).op
-      ((PresheafOfModules.toPresheaf _).mapIso (bigPresheafPullbackIso U.hom F)))
-
-/-- Over an étale `U.left`-scheme `W`, the restriction isomorphism is the composition isomorphism
-`(W.hom ≫ U.hom)^* F ≅ W.hom^* U.hom^* F` on global sections. -/
-@[simp]
-lemma etaleSheafRestrictIso_hom_hom_app_apply (U : S.Etale) (F : S.Modules) [F.IsQuasicoherent]
-    (W : U.left.Etale) (s : ((Etale.sheafRestrict U AddCommGrpCat.{u}).obj (etaleSheaf F)).obj.obj
-      (op W)) :
-    (etaleSheafRestrictIso U F).hom.hom.app (op W) s =
-      ((pullbackComp W.hom U.hom).inv.app F).app ⊤ s :=
-  bigPresheafPullbackIso_hom_app_apply U.hom F (Over.mk W.hom) s
-
-/-- Over an étale `U.left`-scheme `W`, the inverse restriction isomorphism is the composition
-isomorphism `W.hom^* U.hom^* F ≅ (W.hom ≫ U.hom)^* F` on global sections. -/
-@[simp]
-lemma etaleSheafRestrictIso_inv_hom_app_apply (U : S.Etale) (F : S.Modules) [F.IsQuasicoherent]
-    (W : U.left.Etale) (s : (etaleSheaf ((pullback U.hom).obj F)).obj.obj (op W)) :
-    (etaleSheafRestrictIso U F).inv.hom.app (op W) s =
-      ((pullbackComp W.hom U.hom).hom.app F).app ⊤ s :=
-  bigPresheafPullbackIso_inv_app_apply U.hom F (Over.mk W.hom) s
-
 /-- Reduction to spectra: if the étale sheaves of quasi-coherent modules on spectra have no
 cohomology of degree `n` at the terminal object, then the étale sheaf of a quasi-coherent module
 on any scheme has no cohomology of degree `n` at an affine étale object `V`. Replacing `V` by the
 isomorphic étale scheme with underlying scheme `Spec Γ(V.left, ⊤)`, its cohomology is that of the
 restricted sheaf on the localized site at `V`, that is on the small étale site of `V.left`, where
-the restriction is the étale sheaf of the pullback of `F`. -/
+the restriction is the étale sheaf of the pullback of `F`.
+
+This restates, for the sheaf `F^a`, the localization comparison
+`Etale.cohomologyPresheafEvaluationIsoSmallEtaleMapObjId` of the open Tau Ceti PR #67387
+(https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), and is to be replaced by it
+once that PR lands. -/
 private theorem subsingleton_H'_etaleSheaf_of_forall_spec (n : ℕ)
     (h : ∀ (R : CommRingCat.{u}) (F : (Spec R).Modules) [F.IsQuasicoherent],
       Subsingleton ((etaleSheaf F).H'.{u} n (Etale.mk (𝟙 (Spec R)))))
@@ -135,10 +91,23 @@ private theorem subsingleton_H'_etaleSheaf_of_forall_spec (n : ℕ)
     Subsingleton ((etaleSheaf F).H'.{u} n V) := by
   let V' : S.Etale := Etale.mk (V.left.isoSpec.inv ≫ V.hom)
   let e : V' ≅ V := MorphismProperty.Over.isoMk V.left.isoSpec.symm rfl
-  let e' : (Etale.mk (𝟙 V'.left ≫ V'.hom) : S.Etale) ≅ V' :=
-    MorphismProperty.Over.isoMk (Iso.refl V'.left) (Category.id_comp _)
+  -- The object of the localized site `Over V'` that `Etale.overBackward V'`, the inverse of
+  -- `Etale.overEquivalence V'` (`Etale.overEquivalence_inverse`), attaches to the terminal object
+  -- of the small étale site of `V'.left`. Its underlying étale `S`-scheme is
+  -- `Etale.mk (𝟙 V'.left ≫ V'.hom)` (`Etale.overBackward_obj_left_hom`), with underlying scheme
+  -- `V'.left`.
+  let W : Over V' := (Etale.overBackward V').obj (Etale.mk (𝟙 V'.left))
+  let e' : W.left ≅ V' := MorphismProperty.Over.isoMk (Iso.refl _)
+    (by rw [Etale.overBackward_obj_left_hom]; rfl)
   have : IsGrothendieckAbelian.{u} (Sheaf ((smallEtaleTopology S).over V') AddCommGrpCat.{u}) :=
     .of_equivalence (Etale.sheafEquivOver V' AddCommGrpCat.{u}).symm
+  -- `Etale.sheafRestrict V'` is by definition (`Etale.sheafRestrict_def`) restriction to `Over V'`
+  -- followed by `Etale.sheafEquivOver V'`, the sheaf equivalence induced by
+  -- `Etale.overEquivalence V'`.
+  let ρ : ((Etale.overEquivalence V').sheafCongr _ _ AddCommGrpCat.{u}).functor.obj
+      (((smallEtaleTopology S).overPullback AddCommGrpCat.{u} V').obj (etaleSheaf F)) ≅
+      (Etale.sheafRestrict V' AddCommGrpCat.{u}).obj (etaleSheaf F) :=
+    Iso.refl _
   -- Cohomology at `V'` is cohomology at the terminal object of the localized site `Over V'`,
   -- which the equivalence `Etale.overEquivalence V'` identifies with the small étale site of
   -- `V'.left = Spec Γ(V.left, ⊤)`.
@@ -146,18 +115,22 @@ private theorem subsingleton_H'_etaleSheaf_of_forall_spec (n : ℕ)
       (etaleSheaf ((pullback V'.hom).obj F)).H'.{u} n (Etale.mk (𝟙 V'.left)) :=
     ((etaleSheaf F).cohomologyPresheaf n).mapIso (e.op ≪≫ e'.op) ≪≫
       (((smallEtaleTopology S).cohomologyPresheafFunctorOverIso V' n).app (etaleSheaf F)).app
-        (op ((Etale.overBackward V').obj (Etale.mk (𝟙 V'.left)))) ≪≫
+        (op W) ≪≫
       (TauCeti.CategoryTheory.cohomologyPresheafObjIsoSheafCongr _ _ (Etale.overEquivalence V')
         (((smallEtaleTopology S).overPullback AddCommGrpCat.{u} V').obj (etaleSheaf F)) n
         (Etale.mk (𝟙 V'.left))).symm ≪≫
-      ((Sheaf.cohomologyPresheafFunctor _ n).mapIso (etaleSheafRestrictIso V' F)).app _
+      ((Sheaf.cohomologyPresheafFunctor _ n).mapIso (ρ ≪≫ etaleSheafRestrictIso V' F)).app _
   have : Subsingleton ((etaleSheaf ((pullback V'.hom).obj F)).H'.{u} n
       (Etale.mk (𝟙 V'.left))) := h Γ(V.left, ⊤) _
   exact (ConcreteCategory.bijective_of_isIso φ.hom).injective.subsingleton
 
 /-- A finite product, in the small étale site of an affine scheme `S`, of étale `S`-schemes with
 affine underlying schemes has an affine underlying scheme: it is the wide fibre product over `S`,
-a limit of affine schemes. -/
+a limit of affine schemes.
+
+This restates `Etale.isAffine_pi_left` of the open Tau Ceti PR #67387
+(https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), and is to be replaced by it
+once that PR lands. -/
 private theorem isAffine_pi_left [IsAffine S] {ι : Type*} [Finite ι] (V : ι → S.Etale)
     [∀ i, IsAffine (V i).left] : IsAffine (∏ᶜ V).left := by
   let F := Discrete.functor V ⋙ Etale.forget S
@@ -191,8 +164,12 @@ theorem subsingleton_H'_etaleSheaf_succ_of_isAffine (n : ℕ) (F : S.Modules) [F
     Sheaf.exists_affine_surjective_etale_restriction_eq_zero (U := T) (etaleSheaf F) n x
   have hf : f = hT.from W := hT.hom_ext _ _
   have hW : Surjective W.hom := by
-    rw [show W.hom = f.left from (MorphismProperty.Over.w f).symm.trans (Category.comp_id _)]
-    exact hWs
+    have hWf : W.hom = f.left := by
+      have hw := MorphismProperty.Over.w f
+      -- `T.hom` is `𝟙 (Spec R)` by definition of `Etale.mk`.
+      rw [show T.hom = 𝟙 _ from rfl] at hw
+      exact hw.symm.trans (Category.comp_id _)
+    exact hWf ▸ hWs
   -- The singleton Čech complex of `F^a` for `W` is the Amitsur complex of a faithfully flat
   -- algebra.
   have hC : ((cechComplexFunctor (fun _ : PUnit.{u + 1} ↦ W)).obj
