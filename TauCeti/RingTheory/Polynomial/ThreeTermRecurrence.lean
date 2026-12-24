@@ -462,6 +462,7 @@ theorem jacobiMatrix_map (f : R →+* S) (n : ℕ) :
 
 /-- The transpose of a Jacobi matrix is the Jacobi matrix with the same diagonal and the
 off-diagonal entries exchanged: `c_{k+1}` at `(k, k + 1)` and `a_{k-1}` at `(k, k - 1)`. -/
+@[simp]
 theorem transpose_jacobiMatrix (n : ℕ) :
     (jacobiMatrix a b c n).transpose =
       jacobiMatrix (fun k ↦ c (k + 1)) b (fun k ↦ a (k - 1)) n := by
