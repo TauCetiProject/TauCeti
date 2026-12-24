@@ -38,6 +38,7 @@ theorem equation_of_forall_exists_map_equation {U : X.Opens}
     (h : ∀ p ∈ U, ∃ (V : X.Opens) (j : V ⟶ U), p ∈ V ∧
       (W.map (X.presheaf.map j.op).hom).Equation ((X.presheaf.map j.op).hom ∘ P)) :
     W.Equation P := by
+  rw [Equation]
   refine X.IsSheaf.section_ext fun p hp ↦ ?_
   obtain ⟨V, j, hpV, hv⟩ := h p hp
   -- Evaluating the polynomial of `W` at `P` commutes with restriction to `V`.

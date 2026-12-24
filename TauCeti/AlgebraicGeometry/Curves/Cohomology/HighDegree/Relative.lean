@@ -76,12 +76,13 @@ theorem cohomology_of_two_mul_genus_sub_two_lt_fibers (L : InvertibleSheaf X)
   -- `X` is separated, being proper over an affine base, so the intersection is affine.
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
   have hInter := hU.inf hV
-  simp only [residueFiber_def] at hL
-  let M (p : PrimeSpectrum R) := (InvertibleSheaf.pullback (pullback.fst (X ↘ Spec (.of R))
-    (Spec.algebraMap R p.asIdeal.ResidueField))).obj L
   have hfib (p : PrimeSpectrum R) (hp : p.asIdeal.IsMaximal) :
-      Subsingleton (Cohomology (M p).obj 1) ∧
-        finrank p.asIdeal.ResidueField (Cohomology (M p).obj 0) = (d + 1 - γ).toNat := by
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField))).obj L.obj) 1) ∧
+      finrank p.asIdeal.ResidueField (Cohomology ((Scheme.Modules.pullback
+        (pullback.fst (X ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField))).obj
+          L.obj) 0) = (d + 1 - γ).toNat := by
+    rw [← residueFiber_obj]
     let K := p.asIdeal.ResidueField
     let Y := Limits.pullback (X ↘ Spec (.of R)) (Spec.algebraMap R K)
     have H : IsPullback (pullback.fst _ _) (Y ↘ Spec (.of K)) (X ↘ Spec (.of R))
@@ -91,7 +92,8 @@ theorem cohomology_of_two_mul_genus_sub_two_lt_fibers (L : InvertibleSheaf X)
       MorphismProperty.of_isPullback H inferInstance
     have : GeometricallyConnected (Y ↘ Spec (.of K)) :=
       MorphismProperty.of_isPullback H inferInstance
-    have hlt : 2 * (finrank K (Cohomology (trivial Y).obj 1) : ℤ) - 2 < (M p).eulerDegree K := by
+    have hlt : 2 * (finrank K (Cohomology (trivial Y).obj 1) : ℤ) - 2 <
+        (L.residueFiber p).eulerDegree K := by
       rwa [hg p hp, hL p hp]
     refine ⟨subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree _ hlt, ?_⟩
     have h := finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth _ hlt

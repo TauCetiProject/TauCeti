@@ -110,6 +110,9 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
       (g.pullbackSections_smul_eq_map M.obj ⊤ U.leTop hs) hp).trans
       (Iff.of_eq (congrArg (fun V : Y.Opens ↦ p ∈ V) (g.nonvanishingLocus_pullbackSections s)))
   let M := L.objTensorPow 6
+  -- The sheaf underlying the pullback `g^* M` of a line bundle is definitionally the pullback of
+  -- the underlying sheaf (`InvertibleSheaf.pullback_obj_obj`). So the pulled-back sections `w i`
+  -- are sections of `g^* M`, and the steps below, stated for line bundles on `Y`, apply to them.
   let w : Fin 6 → Γ(((InvertibleSheaf.pullback g).obj M).obj, ⊤) := fun i ↦
     g.pullbackSections M.obj ⊤ (weierstrassPoleMonomials z x y i)
   have hcoh (i : Fin 6) : g.cohomologyPullback M.obj 0 ((cohomologyZeroEquiv M.obj).symm
