@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.GlobalGeneration
 
@@ -219,17 +220,10 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_eq {L : InvertibleSheaf X}
   let N := (InvertibleSheaf.pullback I.subschemeι).obj M
   have hN : LineBundleClass.mk N = 1 :=
     hE.mk_pullback_subschemeι_eq_one_of_mk_eq e (by exact_mod_cast hi) hM
-  -- Hence some global section of `N` vanishes nowhere on `E`.
-  obtain ⟨u, hu⟩ : I.subscheme.basicOpen (1 : Γ(I.subscheme, ⊤)) ∈
-      Set.range (N.obj.nonvanishingLocus (U := ⊤)) := by
-    rw [InvertibleSheaf.range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one hN ⊤]
-    exact ⟨1, rfl⟩
-  rw [Scheme.basicOpen_one] at hu
-  obtain ⟨s, hs⟩ := I.subschemeι.exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
-    M (hE.surjective_pullbackSectionsLE_of_mk_eq hL hM) u
-  refine ⟨s, fun x hx ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := I.range_subschemeι.ge hx
-  exact hs y (by rw [hu]; exact TopologicalSpace.Opens.mem_top y)
+  exact M.exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one I
+    ((hE.isEffectiveCartier.subsingleton_cohomology_tensor_sheaf_iff M 1).mp
+      (hE.subsingleton_cohomology_one_of_mk_eq e hL (by omega)
+        (mk_tensorProduct_of_mk_eq hM))) hN
 
 end IsExceptionalCurveOfFirstKind
 

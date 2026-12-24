@@ -62,15 +62,12 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_lt k I L hD hL h
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by
-    rw [← I.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z]
+    obtain ⟨t, ht, hnz⟩ := L.exists_nonvanishingLocus_eq_preimage I.subschemeι z
+    rw [← ht]
     let N := (InvertibleSheaf.pullback I.subschemeι).obj L
-    have key : ∀ (P : I.subscheme.Modules) [SheafOfModules.isInvertible _ P] (_ : N.obj = P)
-        (t : Γ(P, ⊤)), t ≠ 0 → P.nonvanishingLocus t = ⊤ := by
-      rintro P _ rfl t ht
-      exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos f k
+    exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos f k
         (fun i ↦ (f i).isClosedEmbedding.isClosed_range) (locallyFinite_of_finite _)
-        (exists_mem_range_inclusion_prod J) hd t ht
-    exact key _ (InvertibleSheaf.pullback_obj_obj I.subschemeι L) _ hz
+        (exists_mem_range_inclusion_prod J) hd t (hnz hz)
   obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hD hL
   have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
     refine top_unique fun x _ ↦ ?_

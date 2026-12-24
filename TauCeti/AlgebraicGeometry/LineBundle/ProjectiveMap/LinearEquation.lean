@@ -62,8 +62,8 @@ local notation "𝒜" => MvPolynomial.homogeneousSubmodule J R
 local notation "T" => Proj.twistingSheaf 𝒜 1
 local notation "C" => Proj.polynomialCoordinateSection (R := R) (I := J) ⊤
 
--- In the coordinate family below, tensorUnit_obj identifies the underlying module of the
--- unit bundle with the structure sheaf by definition, so its sections are functions.
+-- ObjectProperty.tensorUnit_obj identifies the underlying module of the unit bundle
+-- with the structure sheaf, so its sections are functions.
 private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
     (hg : ∀ j ≠ i, (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap g = ⊥)
     (c : R →+* Γ(X, ⊤))
@@ -92,15 +92,15 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
   let := Scheme.Modules.isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top hi
   let a := asIso (L.obj.unitHomEquivTop.symm (s i))
   let e : (𝟙_ (InvertibleSheaf X)).obj ≅ L.obj :=
-    eqToIso (InvertibleSheaf.tensorUnit_obj X) ≪≫ a
-  -- By tensorUnit_obj, e.inv takes sections to functions, so the value at i is 1 in Γ(X, ⊤).
+    eqToIso (ObjectProperty.tensorUnit_obj (SheafOfModules.isInvertible X)) ≪≫ a
+  -- Here e.inv takes sections to functions, so the value at i is 1 in Γ(X, ⊤).
   have he (j : J) : e.inv.app ⊤ (s j) = if j = i then (1 : Γ(X, ⊤)) else 0 := by
     split
     · next hj =>
         subst j
         have h1 : L.obj.unitHomEquivTop a.hom = s i :=
           L.obj.unitHomEquivTop.apply_symm_apply (s i)
-        -- tensorUnit_obj is rfl, so the transport in e.inv is the identity.
+        -- ObjectProperty.tensorUnit_obj is rfl, so the transport in e.inv is the identity.
         -- Rewriting its target alone would change the type of the section.
         have heval (v : Γ(L.obj, ⊤)) : e.inv.app ⊤ v =
             Scheme.Modules.Hom.app a.inv ⊤ v := rfl
