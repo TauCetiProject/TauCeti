@@ -20,7 +20,8 @@ import TauCeti.Topology.Order.LeftStep
 # Elementary predictable sets and predictability of strongly adapted processes
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
-continuous maps, and under multiplication by the indicator of an event known at the initial time;
+continuous maps, and under multiplication by the indicator of a predictable set, in particular of an
+event known at the initial time;
 processes constant in time with a value known at the initial time are strongly predictable. The
 sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
 a strongly predictable process where its norm exceeds a level gives strongly predictable processes
@@ -204,6 +205,15 @@ theorem MeasureTheory.IsStronglyPredictable.norm {E : Type*} [SeminormedAddGroup
     IsStronglyPredictable ℱ (fun t ω ↦ ‖H t ω‖) :=
   hH.continuous_comp continuous_norm
 
+/-- A strongly predictable process, extended by zero outside a predictable set of pairs `(t, ω)`, is
+strongly predictable. -/
+protected theorem MeasureTheory.IsStronglyPredictable.indicator [Zero E]
+    (hH : IsStronglyPredictable ℱ H) {S : Set (ι × Ω)} (hS : MeasurableSet[ℱ.predictable] S) :
+    IsStronglyPredictable ℱ (Function.curry (S.indicator (Function.uncurry H))) := by
+  -- Uncurrying a curried function gives it back; predictability is strong measurability.
+  unfold IsStronglyPredictable at *
+  exact StronglyMeasurable.indicator hH hS
+
 end Arithmetic
 
 section Initial
@@ -361,6 +371,18 @@ theorem isPiSystem_predictable_generators :
   · refine Or.inr ⟨max i j, A ∩ B,
       (ℱ.mono (le_max_left i j) _ hA).inter (ℱ.mono (le_max_right i j) _ hB), ?_⟩
     rw [prod_inter_prod, Ioi_inter_Ioi]
+
+/-- The part up to time `T` of a generator of the predictable sigma-algebra, `{⊥} ×ˢ A` with
+`A ∈ ℱ ⊥` or `Ioi i ×ˢ A` with `A ∈ ℱ i`, is an elementary predictable set. -/
+theorem inter_Iic_prod_univ_mem_elementarySets {u : Set (ι × Ω)}
+    (hu : u ∈ {s | ∃ A, MeasurableSet[ℱ ⊥] A ∧ s = {⊥} ×ˢ A} ∪
+      {s | ∃ i A, MeasurableSet[ℱ i] A ∧ s = Ioi i ×ˢ A}) (T : ι) :
+    u ∩ Iic T ×ˢ univ ∈ ℱ.elementarySets := by
+  rcases hu with ⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩
+  · rw [prod_inter_prod, inter_univ, inter_eq_left.2 (singleton_subset_iff.2 (mem_Iic.2 bot_le))]
+    exact ℱ.singleton_bot_prod_mem_elementarySets hA
+  · rw [prod_inter_prod, inter_univ, Ioi_inter_Iic]
+    exact ℱ.Ioc_prod_mem_elementarySets i T hA
 
 -- High priority, so that `simp` tries this before unfolding with `mem_elementarySets_iff`.
 /-- The empty set is an elementary predictable set. -/
