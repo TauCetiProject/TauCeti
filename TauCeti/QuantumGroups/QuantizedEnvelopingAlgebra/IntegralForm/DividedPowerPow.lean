@@ -51,23 +51,31 @@ coefficient. -/
 private theorem quantumDividedPower_pow_laurentParameter (i : ι)
     (x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) (m n : ℕ) :
     quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i) x n ^ m =
-      laurentEval (genericUnit ℤ ^ D.symmetrizer i)
-        (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n) •
-          quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i) x
-            (m * n) := by
+      (∏ j ∈ range m, laurentQuantumBinomialAt D i ((j + 1) * n) n) •
+        quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ D.symmetrizer i) x
+          (m * n) := by
   rw [quantumDividedPower_pow x (quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) _),
-    ← algebraMap_smul (FractionRing ℤ[T;T⁻¹]) (laurentEval (genericUnit ℤ ^ D.symmetrizer i) _),
-    algebraMap_laurentEval_genericUnit_pow, map_prod]
-  simp [laurentEval_laurentQuantumBinomial]
+    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D _ i) _),
+    ← algebraMap_smul (FractionRing ℤ[T;T⁻¹])
+      (∏ j ∈ range m, laurentQuantumBinomialAt D i ((j + 1) * n) n), map_prod]
+  simp only [algebraMap_laurentQuantumBinomialAt]
+
+omit [DecidableEq ι] in
+/-- The coefficient of `(Fᵢ^(n))^m`, as the value at `v^dᵢ` of a product of Gaussian binomials. -/
+private theorem prod_laurentQuantumBinomialAt (i : ι) (m n : ℕ) :
+    ∏ j ∈ range m, laurentQuantumBinomialAt D i ((j + 1) * n) n =
+      laurentEval (genericUnit ℤ ^ D.symmetrizer i)
+        (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n) := by
+  have h : (isUnit_T (R := ℤ) (D.symmetrizer i)).unit = genericUnit ℤ ^ D.symmetrizer i :=
+    Units.ext (by simp)
+  simp only [laurentQuantumBinomialAt_def, h, map_prod]
 
 /-- A power of `Eᵢ^(n)` in `U_R`: `(Eᵢ^(n))^m = (∏_{j < m} [(j + 1) n choose n]) Eᵢ^(m n)`, with
 the Gaussian binomials in the parameter `v^dᵢ`. -/
 theorem specializedDividedE_pow (i : ι) (m n : ℕ) :
     specializedDividedE D R i n ^ m =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
-        (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n)) •
-          specializedDividedE D R i (m * n) := by
+      algebraMap ℤ[T;T⁻¹] R (∏ j ∈ range m, laurentQuantumBinomialAt D i ((j + 1) * n) n) •
+        specializedDividedE D R i (m * n) := by
   rw [specializedDividedE_def, specializedDividedE_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
   refine congrArg _ (Subtype.ext ?_)
@@ -80,8 +88,8 @@ theorem specializedDividedE_pow_eq_zero (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn 
     (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (D.symmetrizer i * n))
       (laurentQuantumInteger m)) = 0) :
     specializedDividedE D R i n ^ m = 0 := by
-  rw [specializedDividedE_pow, algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h,
-    zero_smul]
+  rw [specializedDividedE_pow, prod_laurentQuantumBinomialAt,
+    algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h, zero_smul]
 
 /-- Let `R` be a commutative ring over `ℤ[v, v⁻¹]` in which `v² = 1`, and let `m ≠ 0` be a natural
 number that is zero in `R`, for instance the characteristic of a field. Then `(Eᵢ^(n))^m = 0` in
@@ -96,9 +104,8 @@ theorem specializedDividedE_pow_eq_zero_of_algebraMap_T_sq_eq_one
 the Gaussian binomials in the parameter `v^dᵢ`. -/
 theorem specializedDividedF_pow (i : ι) (m n : ℕ) :
     specializedDividedF D R i n ^ m =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ D.symmetrizer i)
-        (∏ j ∈ range m, laurentQuantumBinomial ((j + 1) * n) n)) •
-          specializedDividedF D R i (m * n) := by
+      algebraMap ℤ[T;T⁻¹] R (∏ j ∈ range m, laurentQuantumBinomialAt D i ((j + 1) * n) n) •
+        specializedDividedF D R i (m * n) := by
   rw [specializedDividedF_def, specializedDividedF_def, Algebra.TensorProduct.tmul_pow, one_pow,
     algebraMap_smul, ← TensorProduct.tmul_smul]
   refine congrArg _ (Subtype.ext ?_)
@@ -111,8 +118,8 @@ theorem specializedDividedF_pow_eq_zero (i : ι) {m n : ℕ} (hm : m ≠ 0) (hn 
     (h : algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ (D.symmetrizer i * n))
       (laurentQuantumInteger m)) = 0) :
     specializedDividedF D R i n ^ m = 0 := by
-  rw [specializedDividedF_pow, algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h,
-    zero_smul]
+  rw [specializedDividedF_pow, prod_laurentQuantumBinomialAt,
+    algebraMap_laurentEval_prod_laurentQuantumBinomial_eq_zero _ hm hn h, zero_smul]
 
 /-- Let `R` be a commutative ring over `ℤ[v, v⁻¹]` in which `v² = 1`, and let `m ≠ 0` be a natural
 number that is zero in `R`, for instance the characteristic of a field. Then `(Fᵢ^(n))^m = 0` in
