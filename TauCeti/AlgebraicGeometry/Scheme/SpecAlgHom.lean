@@ -35,6 +35,8 @@ A map to an affine scheme is determined by the induced map to global sections.
   corresponding to `x` as the section corresponding to `f x`.
 * `AlgebraicGeometry.Scheme.Hom.appTop_ΓSpecIso_inv_algebraMap`: pulling back a section
   obtained from the algebra map is pullback from the base spectrum.
+* `AlgebraicGeometry.Scheme.ΓSpec_eq_zero_or_isUnit`: every global function on the spectrum of a
+  field is zero or a unit.
 * `AlgebraicGeometry.Spec.map_appTop_surjective_iff`: `(Spec.map f).appTop` is surjective if and
   only if `f` is.
 * `AlgebraicGeometry.Spec.map_algHom_comp_map_algebraMap`: `Spec f` followed by the structure
@@ -179,6 +181,13 @@ theorem Hom.appTop_ΓSpecIso_inv_algebraMap {X : Scheme.{u}} {A B : Type u}
   rw [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, Spec.algebraMap,
     Spec.map_appTop_ΓSpecIso_inv]
   simp
+
+/-- Every global function on the spectrum of a field is zero or a unit: `Γ(Spec K, ⊤)` is
+isomorphic to `K` by `ΓSpecRingEquiv`. -/
+theorem ΓSpec_eq_zero_or_isUnit {K : Type u} [Field K] (a : Γ(Spec (.of K), ⊤)) :
+    a = 0 ∨ IsUnit a :=
+  (eq_or_ne (ΓSpecRingEquiv K a) 0).imp ((map_eq_zero_iff _ (ΓSpecRingEquiv K).injective).1)
+    fun ha ↦ (isUnit_map_iff (ΓSpecRingEquiv K) a).1 ha.isUnit
 
 end AlgebraicGeometry.Scheme
 

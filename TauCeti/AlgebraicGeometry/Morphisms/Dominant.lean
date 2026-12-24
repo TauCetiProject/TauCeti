@@ -104,6 +104,8 @@ The generic stalk morphism used below is defined in
   holds when `f` is an open immersion over a nonempty open of the target.
 * `AlgebraicGeometry.isDominant_fromSpecStalk_genericPoint`: the canonical morphism `Spec K(X) ⟶ X`
   is dominant.
+* `AlgebraicGeometry.isDominant_fromSpecResidueField_genericPoint`: so is the canonical morphism
+  `Spec κ(η) ⟶ X` from the residue field at the generic point.
 * `AlgebraicGeometry.isDominant_of_isOpenImmersion` and
   `AlgebraicGeometry.isIso_functionFieldMap_of_isOpenImmersion`: a nonempty open immersion into an
   irreducible scheme is dominant and induces an isomorphism of generic stalks.
@@ -111,7 +113,7 @@ The generic stalk morphism used below is defined in
   irreducible scheme to a separated scheme agree as soon as their pullbacks of rational functions
   agree.
 * `AlgebraicGeometry.Scheme.Hom.stalkClosedPointTo_comp_ofHom_of_specMap_comp_eq` and
-  `AlgebraicGeometry.Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq`:
+  `Scheme.Hom.functionFieldEquiv_symm_algebraMap_stalk_mem_range_of_specMap_comp_eq`:
   along a morphism from the spectrum of a local ring compatible with the generic-point pullback of
   a dominant morphism inducing an isomorphism on generic stalks, the stalk at the closed-point
   image maps into the local ring inside the target function field.
@@ -261,6 +263,14 @@ instance isDominant_fromSpecStalk_genericPoint :
     IsDominant (X.fromSpecStalk (genericPoint X)) :=
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure _)).mono
     (Set.singleton_subset_iff.mpr ⟨IsLocalRing.closedPoint _, Scheme.fromSpecStalk_closedPoint⟩)⟩
+
+/-- The canonical morphism `Spec κ(η) ⟶ X` from the residue field at the generic point of an
+irreducible scheme is dominant: its image is the generic point, which is dense. -/
+instance isDominant_fromSpecResidueField_genericPoint :
+    IsDominant (X.fromSpecResidueField (genericPoint X)) :=
+  ⟨by
+    rw [DenseRange, Scheme.range_fromSpecResidueField]
+    exact dense_iff_closure_eq.mpr (genericPoint_closure _)⟩
 
 /-- The only point in the image of the canonical morphism `Spec K(Y) ⟶ Y` of an irreducible
 scheme is the generic point: the points of the image are generizations of the generic point. -/
