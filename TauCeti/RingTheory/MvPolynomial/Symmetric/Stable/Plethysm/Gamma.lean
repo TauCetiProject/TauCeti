@@ -109,11 +109,8 @@ symmetric functions of degree `n`, the isobaric polynomials of weight `n` in the
 theorem plethysm_gamma_mem_gammaFiltration {I : Ideal B} {x : B} (hx : x ∈ I) {n : ℕ}
     {f : SymmetricFunction R} (hf : f ∈ summand R (fun k => stableSymmetricSubmodule R k) n) :
     plethysm R Λ.gamma x f ∈ Λ.gammaFiltration I n := by
-  -- the steps of the filtration, as `R`-submodules, are closed under multiplication
-  have : SetLike.GradedMonoid fun n => (Λ.gammaFiltration I n).restrictScalars R :=
-    { one_mem := by simp
-      mul_mem := fun m n _ _ ha hb => gammaFiltration_mul_le m n (Ideal.mul_mem_mul ha hb) }
-  simpa using plethysm_mem_graded (fun n => (Λ.gammaFiltration I n).restrictScalars R) (i := 1)
+  have := SMulMemClass.ofIsScalarTower (Ideal B) R B B
+  simpa using plethysm_mem_graded (Λ.gammaFiltration I) (i := 1)
     (fun k _ => by simpa using gamma_lambda_mem_gammaFiltration hx k) hf
 
 end SymmetricFunction

@@ -48,7 +48,6 @@ endomorphism of the special λ-ring.
   `(λⁿ f)[g] = λⁿ(f[g])`.
 * `TauCeti.SymmetricFunction.plethysm_plethysm`, `TauCeti.SymmetricFunction.plethysm_plethysm_int`:
   `(f[g])[h] = f[g[h]]`.
-* `TauCeti.SymmetricFunction.plethysm_symmetricFunction_of_stableEsymm_one`: `f[e₁] = f`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_lambda`: `ψⁿ (λᵐ x) = λᵐ (ψⁿ x)` for `n ≥ 1`.
 
 ## References
@@ -113,16 +112,6 @@ theorem plethysm_plethysm (hA : Λ.IsSpecial) (hB : Λ'.IsSpecial)
     (plethysmHom hA hB hAB h).map_plethysm (fun a => by simp) g f
 
 end Algebra
-
-/-- **`e₁` is a right unit for plethysm**: `f[e₁] = f` for `f` over a ring `A` with a pre-λ
-structure in which `1` is a line element. The other unit law, `e₁[g] = g`, is the case `n = 1` of
-`TauCeti.SymmetricFunction.plethysm_of_stableEsymm`. -/
-@[simp]
-theorem plethysm_symmetricFunction_of_stableEsymm_one (hA : Λ.IsLine 1) (f : SymmetricFunction A) :
-    plethysm A (symmetricFunction Λ) (DirectSum.of _ 1 (stableEsymm A 1)) f = f := by
-  have h : plethysm A (symmetricFunction Λ) (DirectSum.of _ 1 (stableEsymm A 1)) =
-      AlgHom.id A _ := algHom_ext fun n => by simp [hA]
-  exact DFunLike.congr_fun h f
 
 end SymmetricFunction
 

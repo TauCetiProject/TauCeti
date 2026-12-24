@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.Operations
-import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Factorial.Basic
 
@@ -18,9 +17,6 @@ bounded by `n`, the shifted coefficients vanish outside the window from `l` to `
 This identity identifies bounded coefficient rows with coefficients of shifted polynomials.
 Such a polynomial is determined by its coefficients indexed by `Fin (n + 1)`:
 `Polynomial.eq_of_natDegree_le_of_coeff_fin_eq`.
-
-If `p` has constant term `0`, the coefficient of `X ^ n` in `p ^ n` is the `n`th power of the linear
-coefficient of `p` (`Polynomial.coeff_pow_self_of_coeff_zero`).
 
 If `p` has smaller degree than `q`, then the largest degree at which the coefficients of `p` and
 `q` differ is the degree of `q`, where `p` has coefficient `0`.
@@ -71,14 +67,6 @@ theorem coeff_X_pow_mul_of_natDegree_le {R : Type*} [Semiring R]
     {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) (l d : ℕ) :
     (X ^ l * p).coeff d = if l ≤ d ∧ d ≤ l + n then p.coeff (d - l) else 0 := by
   grind [coeff_X_pow_mul', coeff_eq_zero_of_natDegree_lt]
-
-/-- If `p` has constant term `0`, so that `p = a X + ⋯`, then the coefficient of `X ^ n` in
-`p ^ n = a ^ n X ^ n + ⋯` is `a ^ n`. -/
-theorem coeff_pow_self_of_coeff_zero {R : Type*} [Semiring R] {p : R[X]} (hp : p.coeff 0 = 0)
-    (n : ℕ) : (p ^ n).coeff n = p.coeff 1 ^ n := by
-  obtain ⟨q, rfl⟩ := X_dvd_iff.2 hp
-  rw [(commute_X q).mul_pow, coeff_X_mul, ← constantCoeff_apply, ← map_pow, constantCoeff_apply]
-  simpa using coeff_X_pow_mul (q ^ n) n 0
 
 /-- Two polynomials of degree at most `n` are equal once their coefficients agree at every
 index `i : Fin (n + 1)`. -/
