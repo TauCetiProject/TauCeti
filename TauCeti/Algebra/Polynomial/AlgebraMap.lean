@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Group.Irreducible.Lemmas
 public import Mathlib.Algebra.Ring.Commute
@@ -39,7 +40,10 @@ polynomial `g` over an `R`-algebra `A` is composing the image of `f` in `A[X]` w
 (`Polynomial.aeval_eq_map_algebraMap_comp`). Evaluating a polynomial `F : R[X]` at the image of an
 integer `m` in an `R`-algebra is the image of its value at `m`
 (`Polynomial.aeval_intCast_eq_algebraMap_eval`); for an integer polynomial this is the integer cast
-of its value (`Polynomial.aeval_intCast_eq_intCast_eval`).
+of its value (`Polynomial.aeval_intCast_eq_intCast_eval`). For rational polynomials the values at
+integers are rational, so a product of them has the same image in a field `C` whether it
+is computed in one characteristic-zero field `A` or read in another coefficient field `B` of `C`
+(`Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval`).
 
 A monic polynomial of positive degree dividing every polynomial that vanishes at `f : B` forces
 `A` to act faithfully on `B` (`Polynomial.Monic.faithfulSMul_of_dvd`), evaluating `1 - C c * P`
@@ -118,6 +122,17 @@ of the integer `F(m)`. -/
 theorem aeval_intCast_eq_intCast_eval {A : Type*} [Ring A] (F : ℤ[X]) (m : ℤ) :
     aeval (m : A) F = ((F.eval m : ℤ) : A) := by
   rw [aeval_intCast_eq_algebraMap_eval, eq_intCast, Int.cast_id]
+
+/-- Values of rational polynomials at integers are rational: for `Pⱼ : ℚ[X]` and integers `zⱼ`,
+the image in a field `C` of `∏ⱼ Pⱼ(zⱼ)`, computed in a characteristic-zero field `A`, is
+the image of the rational number `∏ⱼ Pⱼ(zⱼ)` read in any other field `B` of coefficients of
+`C`. -/
+theorem _root_.Finset.algebraMap_prod_aeval_intCast_eq_algebraMap_prod_ratCast_eval
+    {ι A B C : Type*} [Field A] [CharZero A] [Field B] [Field C] [Algebra A C] [Algebra B C]
+    (s : Finset ι) (P : ι → ℚ[X]) (z : ι → ℤ) :
+    algebraMap A C (∏ j ∈ s, aeval (z j : A) (P j)) =
+      algebraMap B C (∏ j ∈ s, (((P j).eval (z j : ℚ) : ℚ) : B)) := by
+  simp only [map_prod, aeval_intCast_eq_algebraMap_eval, eq_ratCast, map_ratCast]
 
 /-- If `(x - c) e` lies in an ideal `K`, then so does `(p(x) - p(c)) e` for every polynomial `p`,
 since `x - c` divides `p(x) - p(c)`. -/

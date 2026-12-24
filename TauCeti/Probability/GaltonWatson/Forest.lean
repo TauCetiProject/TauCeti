@@ -206,7 +206,7 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
   have hhit := Probability.natCast_mul_measure_firstHit_eq (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
     (hiid.comp hstep).iIndepFun (fun i ↦ (hiid.comp hstep).identDistrib i 0)
     (fun i ↦ ae_of_all _ fun x ↦ by omega) r n
-  have hsum := hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw (Finset.range n)
+  have hsum := ν.hasLaw_finset_sum_infinitePi_convolutionPower (Finset.range n)
   rw [Finset.card_range] at hsum
   rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
   convert hhit using 3
@@ -217,7 +217,7 @@ theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
   · rw [← hsum.map_eq, map_apply_of_aemeasurable hsum.aemeasurable (measurableSet_singleton _)]
     congr 1
     ext x
-    simp only [Set.mem_preimage, Finset.sum_apply, Set.mem_singleton_iff, Set.mem_ofPred_eq,
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_ofPred_eq,
       Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one,
       ← Nat.cast_sum]
     omega

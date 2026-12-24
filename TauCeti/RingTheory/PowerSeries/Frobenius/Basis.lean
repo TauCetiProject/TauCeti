@@ -5,15 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.PowerBasis
-public import Mathlib.RingTheory.PowerSeries.Expand
-public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
-import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
@@ -27,7 +21,7 @@ For a prime `p` and a commutative ring `R`, the Frobenius substitution
 series ring becomes an algebra over itself, `a • f = φ a * f`; this is not the ordinary
 self-module structure. When `R` is `p`-adically complete and `p` is a nonzerodivisor of `R`,
 for instance over `ℤ_[p]` or over the integers of a finite unramified extension of `ℚ_[p]`,
-this algebra is free of rank `p` with basis `1, 1 + X, …, (1 + X) ^ (p - 1)`: every series has a
+this algebra is free with basis `1, 1 + X, …, (1 + X) ^ (p - 1)`: every series has a
 unique expansion
 
   `f = ∑ i < p, (1 + X) ^ i * φ (a i)`.
@@ -35,8 +29,8 @@ unique expansion
 This is the finite free algebra whose determinant norm and trace are Coleman's norm and trace
 operators on `R⟦X⟧`.
 
-The proof reduces modulo `p`. Over any commutative ring `S`, the series `(1 + X) ^ i` with
-`i < q` form a basis of `S⟦X⟧` over itself through the expansion `f ↦ f (X ^ q)`
+The proof reduces modulo `p`. For `q ≠ 0` over a commutative ring `S`, the series
+`(1 + X) ^ i` with `i < q` form a basis of `S⟦X⟧` over itself through the expansion `f ↦ f (X ^ q)`
 (`PowerSeries.exists_sum_one_add_X_pow_mul_expand` and
 `PowerSeries.eq_zero_of_sum_one_add_X_pow_mul_expand_eq_zero` in `Cartier.lean`). Modulo `p`,
 the binomial theorem turns `φ` into the expansion by `p`. Existence of coordinates modulo every
@@ -74,7 +68,8 @@ and Hausdorffness for the same ideal.
   basis assemble to `f`.
 * `PowerSeries.frobeniusBasis_repr_frobeniusSubst_mul`: the coordinates of `φ a * f` are `a`
   times those of `f`.
-* `PowerSeries.finrank_frobeniusAlgebra`: `R⟦X⟧` has rank `p` over itself through `φ`.
+* `PowerSeries.map_frobeniusBasis_repr`: changing coefficients commutes with taking coordinates.
+* `PowerSeries.finrank_frobeniusAlgebra`: for nontrivial `R`, the rank through `φ` is `p`.
 * `PowerSeries.minpoly_frobeniusAlgebra_one_add_X`: over the Frobenius scalars, `1 + X` has
   minimal polynomial `Z ^ p - (1 + X)`.
 
@@ -489,6 +484,17 @@ theorem frobeniusBasis_repr_frobeniusAssembly (a : Fin p → R⟦X⟧) (i : Fin 
   let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
   rw [← Module.Basis.equivFun_apply, ← frobeniusBasis_equivFun_symm_apply p hp,
     LinearEquiv.apply_symm_apply]
+
+/-- Every Frobenius coordinate commutes with change of coefficients between
+`p`-adically complete rings on which `p` acts regularly. -/
+theorem map_frobeniusBasis_repr {S : Type*} [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
+    (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) (i : Fin p) :
+    map ι (@Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra R p).toModule
+      (frobeniusBasis R p hp) f i) =
+      @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra S p).toModule
+        (frobeniusBasis S p hp') (map ι f) i := by
+  conv_rhs => rw [← frobeniusAssembly_frobeniusBasis_repr p hp f,
+    map_frobeniusAssembly, frobeniusBasis_repr_frobeniusAssembly]
 
 /-- The Frobenius coordinates are linear over the Frobenius scalars: the coordinates of
 `φ a * f` are `a` times the coordinates of `f`. -/
