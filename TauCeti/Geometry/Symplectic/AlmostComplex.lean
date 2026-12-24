@@ -1077,13 +1077,13 @@ theorem Tames.injective_add {ω : SymplecticForm V} {J₀ J₁ : AlmostComplexSt
     exact map_neg (ω.toBilinForm v) (J₀ v)
   linarith [h₀ v hv₀, h₁ v hv₀]
 
-/-- On a nonzero symplectic space, the opposite of a compatible complex structure is
-incompatible with the same form. -/
-theorem Compatible.not_compatible_neg [Nontrivial V] {ω : SymplecticForm V}
-    {J : AlmostComplexStructure V} (h : ω.Compatible J) : ¬ ω.Compatible (-J) := by
+/-- On a nonzero symplectic space, a form that tames a complex structure cannot tame its
+opposite. -/
+theorem Tames.not_tames_neg [Nontrivial V] {ω : SymplecticForm V}
+    {J : AlmostComplexStructure V} (h : ω.Tames J) : ¬ ω.Tames (-J) := by
   intro hneg
   obtain ⟨x, hx⟩ := exists_ne (0 : V)
-  have hinj := h.tames.injective_add hneg.tames
+  have hinj := h.injective_add hneg
   exact hx (hinj (by simp))
 
 lemma Compatible.invariant_apply {ω : SymplecticForm V} {J : AlmostComplexStructure V}

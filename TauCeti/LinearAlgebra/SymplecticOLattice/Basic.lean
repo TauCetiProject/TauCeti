@@ -21,9 +21,10 @@ The ambient-space presentation retains the rationalization explicitly:
 `Submodule.rationalizationEquiv` identifies `ℚ ⊗[ℤ] L.lattice` with `V`.
 The action need not be faithful, and the zero lattice is permitted.
 
-Over any commutative rational algebra, `SymplecticOLattice.isBaseChange_lattice` identifies the
-extended rational space as a scalar extension of the integer lattice. The resulting
-`SymplecticOLattice.baseChangeEquiv` preserves the pairing and intertwines the order action.
+Over any commutative rational algebra, the inverse of `IsBaseChange.cancelBaseChange` for the
+lattice inclusion identifies the scalar extension of the integer lattice with that of the
+ambient rational space. This identification preserves the pairing and intertwines the order
+action.
 
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
@@ -233,31 +234,20 @@ section BaseChange
 
 variable (A : Type*) [CommRing A] [Algebra ℚ A]
 
-/-- Embedding the lattice by unit pure tensors exhibits the extended rational space
-as base change from the integers to any commutative rational algebra. -/
-theorem isBaseChange_lattice : IsBaseChange A
-    ((TensorProduct.mk ℚ A V 1).restrictScalars ℤ ∘ₗ L.lattice.subtype) :=
-  (Submodule.isBaseChange_subtype (K := ℚ) L.lattice).comp (TensorProduct.isBaseChange ℚ V A)
-
-/-- The canonical identification of the scalar extensions of the integer lattice and the
-rational vector space containing it. -/
-def baseChangeEquiv : (A ⊗[ℤ] L.lattice) ≃ₗ[A] (A ⊗[ℚ] V) :=
-  (L.isBaseChange_lattice A).equiv
-
-@[simp]
-theorem baseChangeEquiv_tmul (a : A) (x : L.lattice) :
-    L.baseChangeEquiv A (a ⊗ₜ[ℤ] x) = a ⊗ₜ[ℚ] (x : V) := by
-  rw [baseChangeEquiv, IsBaseChange.equiv_tmul]
-  simp [TensorProduct.smul_tmul']
-
 /-- The base-change equivalence preserves the pairing, including its integral normalization. -/
 @[simp]
-theorem pairing_baseChangeEquiv (x y : A ⊗[ℤ] L.lattice) :
-    L.pairing.baseChange A (L.baseChangeEquiv A x) (L.baseChangeEquiv A y) =
-      L.baseChange A x y := by
-  rw [baseChange]
-  refine (L.isBaseChange_lattice A).bilinForm_baseChange L.integralPairing
-    (L.pairing.baseChange A) (fun z w => ?_) x y
+theorem pairing_baseChange_cancelBaseChange_symm (x y : A ⊗[ℤ] L.lattice) :
+    L.pairing.baseChange A
+      (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x)
+      (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm y) =
+        L.baseChange A x y := by
+  let h := (L.lattice.isBaseChange_subtype (K := ℚ)).comp (TensorProduct.isBaseChange ℚ V A)
+  have he : ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm = h.equiv := by
+    apply LinearEquiv.toLinearMap_inj.mp
+    refine TensorProduct.AlgebraTensorModule.ext fun a z => ?_
+    simp [TensorProduct.smul_tmul']
+  rw [he, baseChange]
+  refine h.bilinForm_baseChange L.integralPairing (L.pairing.baseChange A) (fun z w => ?_) x y
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
     Submodule.subtype_apply, LinearMap.BilinForm.baseChange_tmul, one_mul]
   rw [Algebra.smul_def, mul_one, IsScalarTower.algebraMap_apply ℤ ℚ A]
@@ -265,14 +255,17 @@ theorem pairing_baseChangeEquiv (x y : A ⊗[ℤ] L.lattice) :
 
 /-- The canonical base-change equivalence intertwines the order action. -/
 @[simp]
-theorem baseChangeEquiv_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.lattice) :
-    L.baseChangeEquiv A ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
-      (DistribSMul.toLinearMap ℚ V a).baseChange A (L.baseChangeEquiv A x) := by
-  have he : (L.baseChangeEquiv A).toLinearMap ∘ₗ
+theorem cancelBaseChange_symm_baseChange_toLinearMap (a : O) (x : A ⊗[ℤ] L.lattice) :
+    ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm
+      ((DistribSMul.toLinearMap ℤ L.lattice a).baseChange A x) =
+      (DistribSMul.toLinearMap ℚ V a).baseChange A
+        (((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm x) := by
+  let e := ((L.lattice.isBaseChange_subtype (K := ℚ)).cancelBaseChange A A).symm
+  have he : e.toLinearMap ∘ₗ
       (DistribSMul.toLinearMap ℤ L.lattice a).baseChange A =
-      (DistribSMul.toLinearMap ℚ V a).baseChange A ∘ₗ (L.baseChangeEquiv A).toLinearMap := by
+      (DistribSMul.toLinearMap ℚ V a).baseChange A ∘ₗ e.toLinearMap := by
     refine TensorProduct.AlgebraTensorModule.ext fun r z => ?_
-    simp
+    simp [e]
   exact LinearMap.congr_fun he x
 
 end BaseChange
