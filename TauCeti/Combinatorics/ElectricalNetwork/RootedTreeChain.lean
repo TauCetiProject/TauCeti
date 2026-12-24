@@ -56,14 +56,15 @@ variable {V : Type*} [DecidableEq V] (N : ElectricalNetwork V) [DecidableRel N.g
   [Fintype V]
 
 open Classical in
-/-- For `r ≠ r'` and a spanning tree `T'` through `s(r, r')`, the spanning trees `T` with
+/-- For a spanning tree `T'` through `s(r, r')`, the spanning trees `T` with
 `treeStep T r r' = T'` are those obtained from `T'` by replacing `s(r, r')` with an edge `s(u, r')`,
 `u` on the side of `r` in `T'` with `s(r, r')` deleted; and `c(r, r') w(T) = c(r', u) w(T')`. -/
-private theorem sum_filter_treeStep_eq {r r' : V} (h : r ≠ r') {T' : Finset (Sym2 V)}
+private theorem sum_filter_treeStep_eq {r r' : V} {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) (hrr' : s(r, r') ∈ T') :
     ∑ T ∈ N.graph.spanningTrees with treeStep T r r' = T', N.cond r r' * ∏ e ∈ T, N.edgeCond e =
       ∑ u with (fromEdgeSet ((T'.erase s(r, r') : Finset (Sym2 V)) : Set (Sym2 V))).Reachable r u,
         N.cond r' u * ∏ e ∈ T', N.edgeCond e := by
+  have h : r ≠ r' := (adj_of_mk_mem_spanningTrees hT' hrr').ne
   set F := T'.erase s(r, r') with hF
   have hFr := erase_mem_rootedForests_pair hT' hrr'
   rw [← hF] at hFr
@@ -86,7 +87,7 @@ private theorem sum_filter_treeStep_eq {r r' : V} (h : r ≠ r') {T' : Finset (S
       (by rw [N.symm]; exact (left_ne_zero_of_mul hc).symm)⟩
     have hT := insert_mem_spanningTrees_of_reachable hFr h hru hadj
     refine mem_filter.2 ⟨hT, ?_⟩
-    rw [treeStep_eq_insert_erase hT h (mem_insert_self _ _) (by rwa [erase_insert (hnotMem hru)]),
+    rw [treeStep_eq_insert_erase hT (mem_insert_self _ _) (by rwa [erase_insert (hnotMem hru)]),
       erase_insert (hnotMem hru), hF, insert_erase hrr']
   · -- Distinct `u` give distinct trees.
     have h₁ := h ▸ mem_insert_self s(u₁, r') F
@@ -96,7 +97,7 @@ private theorem sum_filter_treeStep_eq {r r' : V} (h : r ≠ r') {T' : Finset (S
   · -- Every spanning tree `T` moved to `T'` arises so, from its first edge `s(w, r')` towards `r`.
     obtain ⟨hT, hTT'⟩ := mem_filter.1 hT
     obtain ⟨w, ⟨hw, hrw⟩, -⟩ := existsUnique_mk_mem_reachable_erase hT h
-    rw [treeStep_eq_insert_erase hT h hw hrw] at hTT'
+    rw [treeStep_eq_insert_erase hT hw hrw] at hTT'
     have hrr'T : s(r, r') ∉ T.erase s(w, r') := fun hm =>
       (reachable_erase_iff_not_reachable_erase hT hw r).1 hrw
         ((fromEdgeSet_adj _).2 ⟨hm, h⟩).reachable
@@ -134,7 +135,7 @@ theorem sum_cond_mul_prod_edgeCond_treeStep (r' : V) {T' : Finset (Sym2 V)}
     intro r hr
     by_cases hrr' : s(r, r') ∈ T'
     · simp only [hrr', true_and]
-      rw [sum_filter_treeStep_eq N (ne_of_mem_erase hr) hT' hrr', sum_filter]
+      rw [sum_filter_treeStep_eq N hT' hrr', sum_filter]
     · simp only [hrr', false_and, ite_false, sum_const_zero]
       refine sum_eq_zero fun T hT => absurd ?_ hrr'
       exact (mem_filter.1 hT).2 ▸ mk_mem_treeStep T (ne_of_mem_erase hr).symm

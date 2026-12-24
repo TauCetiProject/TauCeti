@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeSide
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -70,7 +71,8 @@ random walk.
   from `v` to `x ≠ v` is the only edge at `v` whose deletion leaves `x` on its far side.
 * `SimpleGraph.treeStep_eq_insert_erase`, `SimpleGraph.treeStep_mem_spanningTrees`: moving the root
   of a spanning tree from `r` to `r'` replaces the first edge of the path from `r'` to `r` by
-  `s(r, r')`, and gives a spanning tree when `s(r, r')` is an edge.
+  `s(r, r')`, and gives a spanning tree when `s(r, r')` is an edge; it changes nothing when
+  `s(r, r')` is already in the tree (`SimpleGraph.treeStep_of_mk_mem`).
 * `SimpleGraph.IsTree.numSpanningTrees_eq_one`: a tree has exactly one spanning tree.
 * `SimpleGraph.Iso.numSpanningTrees_eq`, `SimpleGraph.numSpanningTrees_mono`: the number of
   spanning trees is an isomorphism invariant, and it does not decrease when edges are added.
@@ -343,48 +345,26 @@ theorem adj_of_mk_mem_spanningTrees {T : Finset (Sym2 V)} (hT : T ∈ G.spanning
     (he : s(a, b) ∈ T) : G.Adj a b :=
   G.mem_edgeSet.1 (mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he))
 
+/-- A graph with finitely many edges and a spanning tree has finitely many vertices. -/
+theorem finite_of_mem_spanningTrees {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) : Finite V :=
+  (numSpanningTrees_pos_iff.1 (card_pos.2 ⟨T, hT⟩)).preconnected.finite_edgeSet_iff_finite.1
+    G.edgeSet.toFinite
+
+/-- A graph with a forest rooted at a finite set `R` has finitely many vertices: every vertex
+outside `R` lies on an edge of the forest. -/
+theorem finite_of_mem_rootedForests {R : Finset V} {F : Finset (Sym2 V)}
+    (hF : F ∈ G.rootedForests R) : Finite V := by
+  have hs : (fromEdgeSet (F : Set (Sym2 V))).support.Finite :=
+    finite_edgeSet_iff_finite_support.1 (F.finite_toSet.subset (by
+      rw [edgeSet_fromEdgeSet]
+      exact Set.sdiff_subset))
+  refine Set.finite_univ_iff.1 ((R.finite_toSet.union hs).subset fun v _ => ?_)
+  obtain ⟨r, ⟨hr, hvr⟩, -⟩ := (mem_rootedForests.1 hF).2.2 v
+  by_cases hv : v = r
+  · exact .inl (hv ▸ hr)
+  · exact .inr (mem_support_of_reachable hv hvr)
+
 variable [DecidableEq V]
-
-/-- A walk from `x ≠ v` to `v` in the spanning subgraph of `T` ends with an edge `s(w, v)` of `T`
-whose deletion leaves `x` joined to `w`. -/
-private theorem exists_mk_mem_reachable_erase_of_walk {T : Finset (Sym2 V)} {x v : V}
-    (p : (fromEdgeSet (T : Set (Sym2 V))).Walk x v) (hx : x ≠ v) :
-    ∃ w, s(w, v) ∈ T ∧
-      (fromEdgeSet ((T.erase s(w, v) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x w := by
-  induction p with
-  | nil => exact absurd rfl hx
-  | @cons x y v hxy q ih =>
-    rw [fromEdgeSet_adj, mem_coe] at hxy
-    by_cases hy : y = v
-    · subst hy
-      exact ⟨x, hxy.1, .rfl⟩
-    obtain ⟨w, hw, hyw⟩ := ih hy
-    -- The first edge `s(x, y)` is not `s(w, v)`, since neither `x` nor `y` is `v`.
-    have hne : s(x, y) ≠ s(w, v) := by
-      intro h
-      rcases Sym2.eq_iff.1 h with ⟨-, rfl⟩ | ⟨rfl, -⟩
-      exacts [hy rfl, hx rfl]
-    exact ⟨w, hw, ((fromEdgeSet_adj _).2 ⟨mem_coe.2 (mem_erase.2 ⟨hne, hxy.1⟩), hxy.2⟩).reachable
-      |>.trans hyw⟩
-
-/-- If `y` is not joined to `a` in the spanning subgraph of `S`, deleting an edge at `a` from `S`
-leaves every vertex joined to `y` joined to it. -/
-private theorem reachable_erase_of_not_reachable {S : Finset (Sym2 V)} {x y a b : V}
-    (hxy : (fromEdgeSet (S : Set (Sym2 V))).Reachable x y)
-    (hya : ¬(fromEdgeSet (S : Set (Sym2 V))).Reachable y a) :
-    (fromEdgeSet ((S.erase s(a, b) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x y := by
-  obtain ⟨p⟩ := hxy
-  induction p with
-  | nil => exact .rfl
-  | @cons x z y hxz q ih =>
-    have hxz' := (fromEdgeSet_adj _).1 hxz
-    -- Both ends of the first edge are joined to `y`, so neither is `a`.
-    have hne : s(x, z) ≠ s(a, b) := by
-      intro h
-      rcases Sym2.eq_iff.1 h with ⟨rfl, -⟩ | ⟨-, rfl⟩
-      exacts [hya (hxz.reachable.trans q.reachable).symm, hya q.reachable.symm]
-    exact ((fromEdgeSet_adj _).2 ⟨mem_coe.2 (mem_erase.2 ⟨hne, mem_coe.1 hxz'.1⟩), hxz'.2⟩)
-      |>.reachable.trans (ih hya)
 
 open Classical in
 /-- **Moving the root of a tree.** The edge set obtained from `T` when its root moves from `r` to
@@ -418,14 +398,13 @@ theorem mk_mem_treeStep (T : Finset (Sym2 V)) {r r' : V} (h : r' ≠ r) :
   rw [treeStep_of_ne T h]
   exact mem_insert_self _ _
 
-variable [Finite V]
-
 /-- **The two sides of an edge of a spanning tree.** Deleting an edge `s(a, z)` of a spanning tree
 joins every vertex to exactly one of `a` and `z`. -/
 theorem reachable_erase_iff_not_reachable_erase {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees)
     {a z : V} (he : s(a, z) ∈ T) (x : V) :
     (fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a ↔
       ¬(fromEdgeSet ((T.erase s(a, z) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z := by
+  have := finite_of_mem_spanningTrees hT
   have haz := (adj_of_mk_mem_spanningTrees hT he).ne
   obtain ⟨r, ⟨hr, hxr⟩, hu⟩ := (mem_rootedForests.1 (erase_mem_rootedForests_pair hT he)).2.2 x
   refine ⟨fun hxa hxz => haz ((hu a ⟨by simp, hxa⟩).trans (hu z ⟨by simp, hxz⟩).symm),
@@ -441,6 +420,7 @@ theorem insert_mem_spanningTrees_of_reachable {F : Finset (Sym2 V)} {a b z : V}
     (hF : F ∈ G.rootedForests {a, z}) (haz : a ≠ z)
     (hab : (fromEdgeSet (F : Set (Sym2 V))).Reachable a b) (h : G.Adj b z) :
     insert s(b, z) F ∈ G.spanningTrees := by
+  have := finite_of_mem_rootedForests hF
   have := Fintype.ofFinite V
   -- `F` is also rooted at `{b, z}`: the vertices joined to `a` are those joined to `b`.
   have hbz : b ≠ z := by
@@ -461,30 +441,41 @@ theorem existsUnique_mk_mem_reachable_erase {T : Finset (Sym2 V)} (hT : T ∈ G.
     {x v : V} (hxv : x ≠ v) :
     ∃! w, s(w, v) ∈ T ∧
       (fromEdgeSet ((T.erase s(w, v) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x w := by
-  obtain ⟨p⟩ := (mem_spanningTrees.1 hT).2.connected.preconnected x v
-  obtain ⟨w, hw, hxw⟩ := exists_mk_mem_reachable_erase_of_walk p hxv
-  refine ⟨w, ⟨hw, hxw⟩, fun w' ⟨hw', hxw'⟩ => by_contra fun hne => ?_⟩
-  -- Deleting `s(w', v)` instead keeps `x` joined to `w`, and hence to `v` along `s(w, v)`.
-  have hx : (fromEdgeSet ((T.erase s(w', v) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x w := by
-    refine (reachable_erase_of_not_reachable (b := w') hxw
-      ((reachable_erase_iff_not_reachable_erase hT hw w).1 .rfl)).mono (fromEdgeSet_mono ?_)
-    intro e he
-    simp only [coe_erase, Set.mem_sdiff, Set.mem_singleton_iff] at he ⊢
-    exact ⟨he.1.1, fun h => he.2 (h.trans Sym2.eq_swap)⟩
-  have hwv : (fromEdgeSet ((T.erase s(w', v) : Finset (Sym2 V)) : Set (Sym2 V))).Adj w v :=
-    (fromEdgeSet_adj _).2 ⟨mem_coe.2 (mem_erase.2 ⟨fun h => hne (Sym2.congr_left.1 h).symm, hw⟩),
-      (adj_of_mk_mem_spanningTrees hT hw).ne⟩
-  exact (reachable_erase_iff_not_reachable_erase hT hw' x).1 hxw' (hx.trans hwv.reachable)
+  have hTr := (mem_spanningTrees.1 hT).2
+  -- Deleting an edge of `T` is deleting it from the spanning subgraph of `T`.
+  have hdel (e : Sym2 V) : fromEdgeSet ((T.erase e : Finset (Sym2 V)) : Set (Sym2 V)) =
+      (fromEdgeSet (T : Set (Sym2 V))).deleteEdges {e} := by
+    rw [deleteEdges_fromEdgeSet, coe_erase]
+  -- Existence: `x` lies on the side of some neighbour `w` of `v`.
+  obtain ⟨w, hvw, hwx⟩ := (hTr.connected.preconnected v x).exists_adj_reachable_deleteEdges hxv
+  have hw : s(w, v) ∈ T := by
+    rw [Sym2.eq_swap]
+    exact mem_coe.1 ((fromEdgeSet_adj _).1 hvw).1
+  refine ⟨w, ⟨hw, by rw [hdel]; exact hwx.symm⟩, fun w' ⟨hw', hxw'⟩ => ?_⟩
+  -- Uniqueness: such an edge `s(w', v)` is the last edge of the path of `T` from `x` to `v`.
+  obtain ⟨p, hp⟩ := (hTr.connected.preconnected x v).some.toPath
+  have hlast {u} (hu : s(u, v) ∈ T)
+      (hxu : (fromEdgeSet ((T.erase s(u, v) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x u) :
+      u = p.penultimate := by
+    have hxv' := (reachable_erase_iff_not_reachable_erase hT hu x).1 hxu
+    rw [hdel] at hxv'
+    have hadj : (fromEdgeSet (T : Set (Sym2 V))).Adj v u :=
+      (fromEdgeSet_adj _).2 ⟨mem_coe.2 (Sym2.eq_swap ▸ hu), (adj_of_mk_mem_spanningTrees hT hu).ne'⟩
+    exact hTr.isAcyclic.eq_penultimate_of_adj_end hp hadj
+      (p.fst_mem_support_of_mem_edges (p.mem_edges_of_not_reachable_deleteEdges hxv'))
+  exact (hlast hw' hxw').trans (hlast hw (by rw [hdel]; exact hwx.symm)).symm
 
-/-- **Moving the root of a spanning tree.** For a spanning tree `T`, `r ≠ r'` and the first edge
-`s(w, r')` of the path of `T` from `r'` to `r`, characterized as the edge at `r'` whose deletion
+/-- **Moving the root of a spanning tree.** For a spanning tree `T` and the first edge `s(w, r')`
+of the path of `T` from `r'` to `r` (so `r ≠ r'`), characterized as the edge at `r'` whose deletion
 leaves `r` joined to `w` (`SimpleGraph.existsUnique_mk_mem_reachable_erase`), moving the root from
 `r` to `r'` replaces `s(w, r')` by `s(r, r')`. -/
 theorem treeStep_eq_insert_erase {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) {r r' w : V}
-    (h : r ≠ r') (hw : s(w, r') ∈ T)
+    (hw : s(w, r') ∈ T)
     (hrw : (fromEdgeSet ((T.erase s(w, r') : Finset (Sym2 V)) : Set (Sym2 V))).Reachable r w) :
     treeStep T r r' = insert s(r, r') (T.erase s(w, r')) := by
   classical
+  -- Deleting `s(w, r')` separates `r` from `r'`, so `r ≠ r'`.
+  have h : r ≠ r' := fun h => (reachable_erase_iff_not_reachable_erase hT hw r).1 hrw (h ▸ .rfl)
   rw [treeStep_of_ne T h.symm]
   congr 1
   ext e
@@ -508,12 +499,19 @@ theorem treeStep_eq_insert_erase {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTre
     exact (existsUnique_mk_mem_reachable_erase hT h).unique
       ⟨he, (reachable_erase_iff_not_reachable_erase hT he r).2 fun h => hr h.symm⟩ ⟨hw, hrw⟩
 
+/-- **Moving the root along a tree edge.** If `s(r, r')` is an edge of the spanning tree `T`, then
+moving the root from `r` to `r'` leaves `T` unchanged. -/
+theorem treeStep_of_mk_mem {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) {r r' : V}
+    (h : s(r, r') ∈ T) : treeStep T r r' = T := by
+  rw [treeStep_eq_insert_erase hT h .rfl, insert_erase h]
+
 /-- **Moving the root along an edge.** If `T` is a spanning tree and `s(r, r')` is an edge of `G`,
 then `treeStep T r r'` is again a spanning tree. -/
 theorem treeStep_mem_spanningTrees {T : Finset (Sym2 V)} (hT : T ∈ G.spanningTrees) {r r' : V}
     (h : G.Adj r r') : treeStep T r r' ∈ G.spanningTrees := by
+  have := finite_of_mem_spanningTrees hT
   obtain ⟨w, ⟨hw, hrw⟩, -⟩ := existsUnique_mk_mem_reachable_erase hT h.ne
-  rw [treeStep_eq_insert_erase hT h.ne hw hrw]
+  rw [treeStep_eq_insert_erase hT hw hrw]
   exact insert_mem_spanningTrees_of_reachable (erase_mem_rootedForests_pair hT hw)
     (adj_of_mk_mem_spanningTrees hT hw).ne hrw.symm h
 
