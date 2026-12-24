@@ -67,7 +67,7 @@ theorem tangentCircle_def (p u q : V) (θ : ℝ) :
       ((1 + cos θ) / 2) • p + ((1 - cos θ) / 2) • q + (‖q - p‖ / 2 * sin θ) • u :=
   (rfl)
 
-/-- The circle as `p` plus a component along `q - p` and a component along `u`. -/
+/-- `TauCeti.tangentCircle` as `p` plus a component along `q - p` and a component along `u`. -/
 theorem tangentCircle_eq_add (p u q : V) (θ : ℝ) :
     tangentCircle p u q θ = p + ((1 - cos θ) / 2) • (q - p) + (‖q - p‖ / 2 * sin θ) • u := by
   rw [tangentCircle]
@@ -154,8 +154,8 @@ theorem norm_tangentCircle (hp : ‖p‖ = 1) (hu : ‖u‖ = 1) (hpu : ⟪p, u�
     linear_combination (1 / 4 * sin θ ^ 2) * hpq + (1 / 2 - ⟪p, q⟫ / 2) * sin_sq_add_cos_sq θ
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h
 
-/-- When `q - p` is orthogonal to `u`, the circle passes through `p` only at the angles `2πk`,
-unless it is the constant loop `q = p`. -/
+/-- When `q - p` is orthogonal to `u`, `tangentCircle p u q` takes the value `p` only at the angles
+`2πk`, unless it is the constant loop `q = p`. -/
 theorem tangentCircle_eq_self_iff (h : ⟪p, u⟫ = ⟪q, u⟫) (θ : ℝ) :
     tangentCircle p u q θ = p ↔ q = p ∨ cos θ = 1 := by
   refine ⟨fun h' ↦ ?_, ?_⟩
@@ -170,9 +170,9 @@ theorem tangentCircle_eq_self_iff (h : ⟪p, u⟫ = ⟪q, u⟫) (θ : ℝ) :
     · exact tangentCircle_self _ _ θ
     · simp [tangentCircle, h, sin_eq_zero_iff_cos_eq.2 (Or.inl h)]
 
-/-- **The circles are disjoint off `p`.** Let `u ≠ 0`, and let `q` and `q'` have the same component
-along `u` as `p`. Two points of the circles through `q` and `q'` that agree and differ from `p` lie
-on the same circle, at angles with the same cosine and sine. -/
+/-- **The parametrized curves are disjoint off `p`.** Let `u ≠ 0`, and let `q` and `q'` have the same
+component along `u` as `p`. If `tangentCircle p u q θ` and `tangentCircle p u q' θ'` agree and differ
+from `p`, then `q = q'` and the angles have the same cosine and sine. -/
 theorem eq_of_tangentCircle_eq (hu : u ≠ 0) (hq : ⟪p, u⟫ = ⟪q, u⟫) {q' : V}
     (hq' : ⟪p, u⟫ = ⟪q', u⟫) {θ θ' : ℝ}
     (h : tangentCircle p u q θ = tangentCircle p u q' θ') (hne : tangentCircle p u q θ ≠ p) :
