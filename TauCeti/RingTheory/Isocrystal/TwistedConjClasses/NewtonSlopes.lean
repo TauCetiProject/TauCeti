@@ -149,8 +149,8 @@ theorem HasNewtonSlopes.eq_of_hasNewtonSlopes (hσπ : σ π = π)
   simpa only [Units.val_mul, LinearEquiv.coe_toMatrixGL, GeneralLinearGroup.val_map_apply,
     toMatrix_basisFun_mulVecSemilinear] using hG
 
-/-- Every tuple of rationals in which each slope `λ`, occurring with multiplicity `m`, has
-`m λ ∈ ℤ`, is a tuple of Newton slopes of a class. -/
+/-- If `σ` fixes `π ≠ 0`, then every tuple of rationals in which each slope `λ`, occurring with
+multiplicity `m`, has `m λ ∈ ℤ`, is a tuple of Newton slopes of a class. -/
 theorem exists_hasNewtonSlopes (hπ : π ≠ 0) (hσπ : σ π = π) {s : ι → ℚ}
     (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ c : (GeneralLinearGroup.map (n := ι) σ).TwistedConjClasses, c.HasNewtonSlopes π s :=
@@ -244,7 +244,8 @@ theorem IsBasic.eq_of_kottwitzInvariant_eq (hvπ : v π = WithZero.exp (-1)) (h�
     (hκ : kottwitzInvariant hv c = kottwitzInvariant hv c') : c = c' :=
   (h.hasNewtonSlopes hv hvπ).eq_of_hasNewtonSlopes hσπ hper (hκ ▸ h'.hasNewtonSlopes hv hvπ)
 
-/-- For every integer `m` there is a basic class with the constant slope `m / n`. -/
+/-- If `σ` fixes `π ≠ 0`, then for every integer `m` there is a basic class with the constant slope
+`m / n`. -/
 theorem exists_hasNewtonSlopes_div_card (hπ : π ≠ 0) (hσπ : σ π = π) (m : ℤ) :
     ∃ c : (GeneralLinearGroup.map (n := ι) σ).TwistedConjClasses,
       c.HasNewtonSlopes π fun _ : ι ↦ (m : ℚ) / Fintype.card ι :=

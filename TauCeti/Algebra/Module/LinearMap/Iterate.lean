@@ -28,8 +28,6 @@ iterates of a scalar multiple `c • φ` are the iterates of `φ`, scaled by the
   scalar twist is the identity.
 * `LinearMap.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ` for a semilinear map
   `φ`.
-* `LinearMap.iterate_mul_apply_eq_twistedNorm_smul`: an eigenvector of `φ ^ n` with eigenvalue `c`
-  is an eigenvector of `φ ^ (n * m)`, with eigenvalue the `m`-th twisted norm of `c` under `σ ^ n`.
 * `TauCeti.iterate_map_eq_zero_of_le`: an iterate killing a vector is followed by iterates
   killing it.
 * `TauCeti.iterate_map_sum`: the iterates of an additive map preserve finite sums.
@@ -106,19 +104,5 @@ theorem iterate_smul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [A
     (⇑(c • φ))^[n] v = (σ : E →* E).twistedNorm n c • φ^[n] v := by
   simpa only [LinearMap.coe_smul] using
     (σ : E →* E).iterate_smul_apply_eq_twistedNorm_smul (fun a x ↦ by simp) c n v
-
-/-- If `φ^[n]` acts on `v` as the scalar `c`, for a `σ`-semilinear map `φ`, then `φ^[n * m]` acts on
-`v` as the twisted norm `c * σ^n c * ⋯ * σ^(n * (m - 1)) c`. If `σ` fixes `c`, this is `c ^ m`
-(`TauCeti.iterate_mul_apply_eq_pow_smul`). -/
-theorem iterate_mul_apply_eq_twistedNorm_smul {E V : Type*} [CommSemiring E] [AddCommMonoid V]
-    [Module E V] {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} {c : E} {v : V} (hv : φ^[n] v = c • v)
-    (m : ℕ) : φ^[n * m] v = ((σ ^ n : E →+* E) : E →* E).twistedNorm m c • v := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have h : φ^[n * (m + 1)] v = φ^[n] (φ^[n * m] v) := by
-      rw [← Function.iterate_add_apply, Nat.mul_succ, add_comm (n * m) n]
-    rw [h, ih, TauCeti.iterate_map_smulₛₗ, hv, smul_smul, MonoidHom.twistedNorm_succ, mul_comm c,
-      MonoidHom.coe_ofClass, RingHom.coe_pow]
 
 end LinearMap

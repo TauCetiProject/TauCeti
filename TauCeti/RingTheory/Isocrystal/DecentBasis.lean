@@ -218,15 +218,6 @@ private theorem iterate_mul_basis (hσπ : σ π = π)
   rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i) m, ← zpow_natCast,
     ← zpow_mul]
 
-/-- If `σ` preserves `v` and `x` is an eigenvector of `Φ ^ r` with eigenvalue `c`, then it is an
-eigenvector of `Φ ^ (r * m)` with an eigenvalue of valuation `v c ^ m`. -/
-private theorem exists_iterate_mul_eq_smul (hv : ∀ x, v (σ x) = v x) {c : L} {x : V}
-    (hx : Φ^[r] x = c • x) (m : ℕ) : ∃ c', v c' = v c ^ m ∧ Φ^[r * m] x = c' • x := by
-  refine ⟨_, MonoidHom.map_twistedNorm_eq_pow v (fun y ↦ ?_) m c,
-    Φ.iterate_mul_apply_eq_twistedNorm_smul hx m⟩
-  rw [MonoidHom.coe_ofClass, RingHom.coe_pow]
-  exact congrFun (iterate_invariant (funext hv) _) _
-
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
 iterate `Φ ^ (n * m)` acts on `f` by `π ^ (b i * m)` for every `m`. -/
@@ -266,9 +257,20 @@ theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π �
     #{i | s i = q} = #{j | t j = q} := by
   obtain ⟨e, r, a, hr, ha, he⟩ := hs
   obtain ⟨f, r', a', hr', ha', hf⟩ := ht
+  -- An eigenvector of `Φ ^ n` is one of `Φ ^ (n * m)`, for the twisted norm of the eigenvalue.
+  have hmul {n : ℕ} {c : L} {x : V} (hx : Φ^[n] x = c • x) (m : ℕ) :
+      ∃ c', v c' = v c ^ m ∧ Φ^[n * m] x = c' • x := by
+    let τ : L →* L := (σ ^ n : L →+* L)
+    have hτ (y : L) : τ y = σ^[n] y := by simp [τ, RingHom.coe_pow]
+    refine ⟨τ.twistedNorm m c, MonoidHom.map_twistedNorm_eq_pow v (fun y ↦ ?_) m c, ?_⟩
+    · rw [hτ]
+      exact congrFun (iterate_invariant (funext hv) n) y
+    · rw [iterate_mul]
+      exact τ.iterate_apply_eq_twistedNorm_smul
+        (fun a y ↦ by rw [TauCeti.iterate_map_smulₛₗ, hτ]) hx m
   -- Pass to the common period `r * r'`, where both bases diagonalize the same iterate of `Φ`.
-  choose d hd he' using fun i ↦ exists_iterate_mul_eq_smul hv (he i) r'
-  choose d' hd' hf' using fun j ↦ exists_iterate_mul_eq_smul hv (hf j) r
+  choose d hd he' using fun i ↦ hmul (he i) r'
+  choose d' hd' hf' using fun j ↦ hmul (hf j) r
   rw [mul_comm r' r] at hf'
   simp only [map_zpow₀, ← zpow_natCast, ← zpow_mul] at hd hd'
   have hinj := zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ
