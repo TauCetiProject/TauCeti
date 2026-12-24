@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import Mathlib.RingTheory.Valuation.Extension
-public import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # Unit groups of valuation subrings

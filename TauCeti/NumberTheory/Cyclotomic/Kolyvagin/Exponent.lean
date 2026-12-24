@@ -17,7 +17,6 @@ import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.AboveLevel
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Generator
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
