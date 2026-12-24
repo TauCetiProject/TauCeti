@@ -41,6 +41,8 @@ standardizations used throughout: the monic one, `monic μ`, and the orthonormal
 * `normSq_monic_eq_zero_iff`, `normSq_monic_pos_iff`: for `p n = monic μ n`, `h_n = 0` exactly
   when the support has at most `n` points, and then `orthonormal μ n = 0`
   (`orthonormal_eq_zero_of_encard_le`).
+* `normSq_orthonormal_of_lt_encard`, `monic_eq_C_sqrt_mul_orthonormal`: when the support has more
+  than `n` points, `orthonormal μ n` has squared norm `1` and `monic μ n = √h_n • orthonormal μ n`.
 * `IsOrthogonal.pairing_eq_zero_of_natDegree_lt`: `p n` is orthogonal to every polynomial of
   degree `< n`.
 * `isOrthogonal_iff`: for an orthogonality measure, the orthogonal systems are the sequences of
@@ -199,6 +201,32 @@ theorem orthonormal_eq_zero_of_encard_le
   rw [orthonormal_def, (normSq_monic_eq_zero_iff hint).2 hn, Real.sqrt_zero, inv_zero, C_0,
     zero_mul]
 
+/-- The squared norm of `orthonormal μ n` is `1`, for every measure, except when the squared norm
+`h_n` of `monic μ n` is `0`, where `orthonormal μ n` is the junk value `0`. -/
+theorem normSq_orthonormal (μ : Measure ℝ) (n : ℕ) :
+    normSq μ (orthonormal μ) n = if normSq μ (monic μ) n = 0 then 0 else 1 := by
+  rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
+    ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (normSq_nonneg _ _ _)]
+  split_ifs with h
+  · rw [h, mul_zero]
+  · exact inv_mul_cancel₀ h
+
+/-- For a measure with finite moments whose support has more than `n` points, `orthonormal μ n`
+has squared norm `1`. -/
+theorem normSq_orthonormal_of_lt_encard
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : (n : ℕ∞) < μ.support.encard) : normSq μ (orthonormal μ) n = 1 := by
+  rw [normSq_orthonormal, ite_eq_right ((normSq_monic_pos_iff hint).2 hn).ne']
+
+/-- For a measure with finite moments whose support has more than `n` points,
+`monic μ n = √h_n • orthonormal μ n`, where `h_n` is the squared norm of `monic μ n`. -/
+theorem monic_eq_C_sqrt_mul_orthonormal
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
+    (hn : (n : ℕ∞) < μ.support.encard) :
+    monic μ n = C √(normSq μ (monic μ) n) * orthonormal μ n := by
+  rw [orthonormal_def, ← mul_assoc, ← C_mul,
+    mul_inv_cancel₀ (Real.sqrt_pos.2 ((normSq_monic_pos_iff hint).2 hn)).ne', C_1, one_mul]
+
 /-- With finite moments, a nonzero member `p n` of a sequence of polynomials whose degree is less
 than the number of points of the support of `μ` has positive squared norm `h_n > 0`. -/
 theorem normSq_pos_of_natDegree_lt (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) {n : ℕ}
@@ -320,8 +348,7 @@ theorem orthonormal_spec (hμ : IsOrthogonalityMeasure μ) :
   have hpos (n : ℕ) : 0 < normSq μ (monic μ) n := hμ.normSq_pos (monic_ne_zero μ n)
   refine ⟨(isOrthogonal_iff hμ _).2 fun n => ⟨_, (inv_pos.2 (Real.sqrt_pos.2 (hpos n))).ne',
     orthonormal_def μ n⟩, fun n => ?_, fun n => ?_⟩
-  · rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def,
-      ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hpos n).le, inv_mul_cancel₀ (hpos n).ne']
+  · rw [normSq_orthonormal, ite_eq_right (hpos n).ne']
   · rw [leadingCoeff_orthonormal]
     exact inv_pos.2 (Real.sqrt_pos.2 (hpos n))
 

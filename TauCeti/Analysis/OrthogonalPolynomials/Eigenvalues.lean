@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.OrthogonalPolynomials.FiniteSupport
+public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 
@@ -169,10 +169,8 @@ orthonormal polynomials is the symmetric matrix `orthonormalJacobiMatrix μ n`. 
 theorem jacobiMatrix_orthonormal (μ : Measure ℝ) (n : ℕ) :
     jacobiMatrix (recA (orthonormal μ)) (recB μ (orthonormal μ)) (recC μ (orthonormal μ)) n =
       orthonormalJacobiMatrix μ n := by
-  refine jacobiMatrix_congr (fun k _ ↦ recA_orthonormal μ k) (fun k _ ↦ recB_orthonormal μ k)
-    fun k hk _ ↦ ?_
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  exact recC_orthonormal μ j
+  exact jacobiMatrix_congr (fun k _ ↦ recA_orthonormal μ k) (fun k _ ↦ recB_orthonormal μ k)
+    fun k _ _ ↦ recC_orthonormal μ k
 
 /-- **The characteristic polynomial of the Jacobi matrix of a finite support.** For a measure with
 finite moments whose support has at least `n` points, the characteristic polynomial of the
@@ -182,10 +180,7 @@ theorem charpoly_orthonormalJacobiMatrix_of_le_encard
     (hn : (n : ℕ∞) ≤ μ.support.encard) :
     (orthonormalJacobiMatrix μ n).charpoly = monic μ n := by
   rw [orthonormalJacobiMatrix_def, monic_eq_monicThreeTerm_of_le_encard hint hn]
-  exact charpoly_jacobiMatrix_sqrt _ _ fun k _ _ ↦ by
-    rw [beta_def]
-    split_ifs
-    exacts [le_rfl, div_nonneg (normSq_nonneg _ _ _) (normSq_nonneg _ _ _)]
+  exact charpoly_jacobiMatrix_sqrt _ _ fun k _ _ ↦ beta_nonneg μ k
 
 /-- **The characteristic polynomial of the Jacobi matrix.** For an orthogonality measure, the
 characteristic polynomial of `orthonormalJacobiMatrix μ n` is the monic orthogonal polynomial

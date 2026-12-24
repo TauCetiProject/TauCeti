@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
-import TauCeti.Analysis.OrthogonalPolynomials.FiniteSupport
 import TauCeti.Analysis.OrthogonalPolynomials.LeastSquares
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
