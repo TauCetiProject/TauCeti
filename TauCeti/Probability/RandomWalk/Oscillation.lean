@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Moments.CenteredFiniteVariance
 public import TauCeti.Probability.RandomWalk.Killed
 import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Ergodic.Bernoulli.Shift
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
@@ -69,9 +70,8 @@ private theorem exists_pos_forall_le_measure_exists_lt_position [IsProbabilityMe
   have hlim := ProbabilityMeasure.le_liminf_measure_open_of_tendsto hclt.tendsto
     (isOpen_Ioi (a := (1 : ℝ)))
   have hpos : 0 < gaussianReal 0 v (Ioi 1) := by
-    have : (gaussianReal 0 v).IsOpenPosMeasure :=
-      (gaussianReal_absolutelyContinuous' 0 hv).isOpenPosMeasure
-    exact isOpen_Ioi.measure_pos _ nonempty_Ioi
+    rw [← EReal.preimage_coe_Ioo_top]
+    exact gaussianReal_preimage_Ioo_pos 0 hv (EReal.coe_lt_top 1)
   refine ⟨gaussianReal 0 v (Ioi 1), hpos, fun M ↦ ?_⟩
   simp only [Measure.map_id] at hlim
   refine hlim.trans (liminf_le_of_frequently_le' (Eventually.frequently ?_))

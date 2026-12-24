@@ -94,6 +94,12 @@ def ladderTime (strict : Bool) : ℕ → (ℕ → ℝ) → WithTop ℕ
 @[simp]
 theorem ladderTime_zero (strict : Bool) (w : ℕ → ℝ) : ladderTime strict 0 w = 0 := (rfl)
 
+/-- A finite epoch is a natural number, written with the cast used in the lemmas below. -/
+private theorem exists_ladderTime_eq_natCast (h : ladderTime strict k w ≠ ⊤) :
+    ∃ m : ℕ, ladderTime strict k w = m := by
+  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 h
+  exact ⟨m, by rw [Nat.cast_withTop, hm]⟩
+
 /-- After a failed search all further epochs are infinite. -/
 theorem ladderTime_succ_of_eq_top (h : ladderTime strict k w = ⊤) :
     ladderTime strict (k + 1) w = ⊤ := by
@@ -110,7 +116,7 @@ theorem ladderTime_succ_of_eq_natCast (h : ladderTime strict k w = m) :
 half-line. -/
 theorem ladderTime_one (strict : Bool) (w : ℕ → ℝ) :
     ladderTime strict 1 w = hittingAfter (fun j ↦ position 0 j w) (allowed strict)ᶜ 1 := by
-  simpa using ladderTime_succ_of_eq_natCast (m := 0) (ladderTime_zero strict w)
+  simpa using ladderTime_succ_of_eq_natCast ((ladderTime_zero strict w).trans Nat.cast_zero.symm)
 
 /-- The next epoch is at most `n` exactly when the current epoch `m` is finite and the displacement
 since time `m` is outside the allowed half-line at some time in `(m, n]`. -/
@@ -120,7 +126,8 @@ theorem ladderTime_succ_le_natCast_iff :
   induction h : ladderTime strict k w using WithTop.recTopCoe with
   | top => simp [ladderTime_succ_of_eq_top h]
   | coe m =>
-    rw [ladderTime_succ_of_eq_natCast (m := m) h, Nat.cast_withTop n, Function.hittingAfter_le_iff]
+    rw [← Nat.cast_withTop] at h
+    rw [ladderTime_succ_of_eq_natCast h, Nat.cast_withTop n, Function.hittingAfter_le_iff]
     simp [← Nat.cast_withTop]
 
 /-- The next epoch is `n` exactly when the current epoch `m` is finite and `n` is the first time
@@ -132,7 +139,8 @@ theorem ladderTime_succ_eq_natCast_iff :
   induction h : ladderTime strict k w using WithTop.recTopCoe with
   | top => simp [ladderTime_succ_of_eq_top h]
   | coe m =>
-    rw [ladderTime_succ_of_eq_natCast (m := m) h, Nat.cast_withTop n, Function.hittingAfter_eq_iff]
+    rw [← Nat.cast_withTop] at h
+    rw [ladderTime_succ_of_eq_natCast h, Nat.cast_withTop n, Function.hittingAfter_eq_iff]
     simp [← Nat.cast_withTop]
 
 /-- **Survival and the first ladder epoch.** The walk survives `n` steps from zero exactly when
@@ -145,8 +153,8 @@ theorem natCast_lt_ladderTime_one_iff :
 /-- A finite epoch is followed by a later one, possibly infinite. -/
 theorem ladderTime_lt_ladderTime_succ (h : ladderTime strict k w ≠ ⊤) :
     ladderTime strict k w < ladderTime strict (k + 1) w := by
-  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 h
-  rw [ladderTime_succ_of_eq_natCast (m := m) hm.symm, ← hm]
+  obtain ⟨m, hm⟩ := exists_ladderTime_eq_natCast h
+  rw [ladderTime_succ_of_eq_natCast hm, hm, Nat.cast_withTop]
   exact (WithTop.coe_lt_coe.2 m.lt_succ_self).trans_le (start_le_hittingAfter _ _ _)
 
 /-- The epochs are ordered. -/
@@ -158,8 +166,9 @@ theorem monotone_ladderTime (strict : Bool) (w : ℕ → ℝ) :
     exact le_top
   · exact (ladderTime_lt_ladderTime_succ h).le
 
-/-- **Restarting at an epoch.** After the finite epoch `m`, the next epoch occurs after the first
-epoch of the walk whose increments are those from time `m` on. -/
+/-- **Restarting at an epoch.** After the finite epoch `m`, the next epoch is `m` plus the first
+epoch of the walk whose increments are those from time `m` on. Both sides are `⊤` if that walk has
+no finite first epoch. -/
 theorem ladderTime_succ_eq_ladderTime_one_shift_add (h : ladderTime strict k w = m) :
     ladderTime strict (k + 1) w = ladderTime strict 1 ((shift ℝ)^[m] w) + m := by
   rw [ladderTime_succ_of_eq_natCast h, add_comm m, hittingAfter_coord_add, ladderTime_one]
@@ -211,8 +220,7 @@ theorem ladderDepth_succ_eq_add (h : ladderTime strict k w = m)
     ladderDepth strict (k + 1) w =
       ladderDepth strict k w + ladderDepth strict 1 ((shift ℝ)^[m] w) := by
   have hadd := ladderTime_succ_eq_ladderTime_one_shift_add h
-  obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 (WithTop.add_ne_top.1 (hadd ▸ h')).1
-  replace hj : ladderTime strict 1 ((shift ℝ)^[m] w) = j := hj.symm
+  obtain ⟨j, hj⟩ := exists_ladderTime_eq_natCast (WithTop.add_ne_top.1 (hadd ▸ h')).1
   rw [hj, ← Nat.cast_add] at hadd
   rw [← NNReal.coe_inj, NNReal.coe_add, coe_ladderDepth_of_eq_natCast hadd,
     coe_ladderDepth_of_eq_natCast h, coe_ladderDepth_of_eq_natCast hj, add_comm j,
@@ -258,19 +266,20 @@ theorem ladderTime_add_fst_ladderIncrement (h : ladderTime strict (k + 1) w ≠ 
     ladderTime strict k w + (ladderIncrement strict k w).1 = ladderTime strict (k + 1) w := by
   have hle : ladderTime strict k w ≤ ladderTime strict (k + 1) w :=
     monotone_ladderTime strict w k.le_succ
-  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 h
-  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top h hle)
-  rw [← hn, ← hm, WithTop.coe_le_coe] at hle
-  rw [ladderIncrement_def, ← hn, ← hm, WithTop.untopD_coe, WithTop.untopD_coe,
-    Nat.cast_withTop, ← WithTop.coe_add, Nat.add_sub_cancel' hle]
+  obtain ⟨n, hn⟩ := exists_ladderTime_eq_natCast h
+  obtain ⟨m, hm⟩ := exists_ladderTime_eq_natCast (ne_top_of_le_ne_top h hle)
+  rw [hn, hm, Nat.cast_le] at hle
+  rw [ladderIncrement_def, hn, hm, Nat.cast_withTop n, Nat.cast_withTop m, WithTop.untopD_coe,
+    WithTop.untopD_coe, ← Nat.cast_withTop, ← Nat.cast_withTop, ← Nat.cast_add,
+    Nat.add_sub_cancel' hle]
 
 /-- The depth at a finite epoch is the depth at the preceding epoch plus the depth increment
 between them. -/
 theorem ladderDepth_add_snd_ladderIncrement (h : ladderTime strict (k + 1) w ≠ ⊤) :
     ladderDepth strict k w + (ladderIncrement strict k w).2 = ladderDepth strict (k + 1) w := by
-  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1
+  obtain ⟨m, hm⟩ := exists_ladderTime_eq_natCast
     (ne_top_of_le_ne_top h (monotone_ladderTime strict w k.le_succ))
-  rw [ladderIncrement_def, ladderDepth_succ_eq_add (m := m) hm.symm h, add_tsub_cancel_left]
+  rw [ladderIncrement_def, ladderDepth_succ_eq_add hm h, add_tsub_cancel_left]
 
 /-! ### Measurability -/
 
@@ -353,9 +362,9 @@ theorem ae_forall_ladderTime_ne_top
   | succ k ih =>
     have hlaw := (isStoppingTime_ladderTime strict k).hasLaw_stoppedValue_shift_iterate ih
     filter_upwards [ih, hlaw.ae hfin] with w hw hw'
-    obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 hw
-    rw [stoppedValue_of_eq hm.symm] at hw'
-    rw [ladderTime_succ_eq_ladderTime_one_shift_add (m := m) hm.symm]
+    obtain ⟨m, hm⟩ := exists_ladderTime_eq_natCast hw
+    rw [stoppedValue_of_eq (hm.trans (Nat.cast_withTop m))] at hw'
+    rw [ladderTime_succ_eq_ladderTime_one_shift_add hm]
     exact WithTop.add_ne_top.2 ⟨hw', WithTop.natCast_ne_top m⟩
 
 /-- Almost surely, each increment pair is the first one of the walk restarted at the preceding
@@ -365,9 +374,9 @@ private theorem ladderIncrement_ae_eq_comp_stoppedValue_shift
     ladderIncrement strict k =ᵐ[Measure.infinitePi fun _ : ℕ ↦ μ] ladderIncrement strict 0 ∘
       stoppedValue (fun n w ↦ (shift ℝ)^[n] w) (ladderTime strict k) := by
   filter_upwards [ae_forall_ladderTime_ne_top hfin] with w hw
-  obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.1 (hw k)
-  rw [comp_apply, stoppedValue_of_eq hm.symm]
-  exact ladderIncrement_eq_ladderIncrement_zero_shift hm.symm
+  obtain ⟨m, hm⟩ := exists_ladderTime_eq_natCast (hw k)
+  rw [comp_apply, stoppedValue_of_eq (hm.trans (Nat.cast_withTop m))]
+  exact ladderIncrement_eq_ladderIncrement_zero_shift hm
 
 /-- If the first ladder epoch is almost surely finite, the pairs of successive time and depth
 increments all have the law of the first epoch and depth. -/
