@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Integral.IntegerSeries
 import TauCeti.Analysis.Distribution.Rectifiable.Mass
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.SpecialFunctions.FrameSign
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Summable series of integer-rectifiable currents
@@ -74,32 +75,10 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       (fun j ↦ ((hwo i x hx).norm_eq_one j).le)
     simp only [Finset.prod_const_one, mul_one] at hb
     exact hb.trans (hC x)
-  have hwgb (i : ι) (x : E) :
-      ‖(w i x : ℝ) * g x‖ₑ ≤ ENNReal.ofReal C * ‖(w i x : ℝ)‖ₑ := by
-    by_cases hx : (w i x : ℝ) = 0
-    · simp [hx]
-    · rw [eNorm_mul, mul_comm]
-      gcongr
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_ofReal (hgb i hx)
-  -- The mass bound makes the integrals of the norms summable.
-  have hi (i : ι) : Integrable (fun x ↦ (w i x : ℝ) * g x) ν :=
-    (integrable_frameCurrent_integrand (hwloc i) hσm (hwo i) φ).restrict
-  have hbnd : (∑' i, ∫⁻ x, ‖(w i x : ℝ) * g x‖ₑ ∂ν) ≠ ∞ := by
-    refine ne_top_of_le_ne_top (ENNReal.mul_ne_top
-      (a := ENNReal.ofReal C) ENNReal.ofReal_ne_top (hwfin K hK hKΩ)) ?_
-    rw [← ENNReal.tsum_mul_left]
-    refine tsum_le_tsum fun i ↦ ?_
-    rw [← lintegral_const_mul'' _ (hwmeas i).aemeasurable.eNorm]
-    exact lintegral_mono (hwgb i)
-  have hnorm : Summable (fun i ↦ ∫ x, ‖(w i x : ℝ) * g x‖ ∂ν) := by
-    have H := (tsum_eNorm_ne_top_iff_summable_norm (f := fun i ↦ ∫ x,
-      ‖(w i x : ℝ) * g x‖ ∂ν)).mp (by
-        simpa only [eNorm_integral_norm_eq_lintegral_eNorm (hi _)] using hbnd)
-    simpa only [Real.norm_of_nonneg (integral_nonneg (fun _ ↦ norm_nonneg _))] using H
-  -- Restrict to the test support and integrate the pointwise series.
-  have hvsum' : (∫ x, ∑' i, (w i x : ℝ) * g x ∂ν) = ∫ x, (v x : ℝ) * g x ∂ν :=
-    integral_congr_ae ((hloc K hK hKΩ).mono fun x hx ↦ (hx.mul_right (g x)).tsum_eq)
+  have hEval : Continuous (fun p : Form × (Fin k → E) ↦ p.1 p.2) := by fun_prop
+  have hg : AEStronglyMeasurable g ν :=
+    hEval.comp_aestronglyMeasurable
+      (φ.continuous.aestronglyMeasurable.prodMk hσm.aestronglyMeasurable)
   have hrestrict (a : E → ℝ) (τ' : E → Fin k → E) :
       (∫ x, a x * φ x (τ' x) ∂μHE[k]) = ∫ x, a x * φ x (τ' x) ∂ν :=
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
@@ -108,7 +87,10 @@ private theorem hasSum_frameCurrent_aligned {ι : Type*} [Countable ι]
       ∫ x, (w i x : ℝ) * g x ∂ν := by
     rw [frameCurrent_apply (hwloc i) hσm (hwo i), hrestrict]
   rw [frameCurrent_apply hv hσm hvo, hrestrict]
-  simpa only [htest, hvsum'] using hasSum_integral_of_summable_integral_norm hi hnorm
+  simp only [htest]
+  simpa only [smul_eq_mul] using hasSum_integral_smul_of_tsum_lintegral_ne_top
+    (fun i ↦ (hwmeas i).aestronglyMeasurable) (hwfin K hK hKΩ) (hloc K hK hKΩ) hg
+    (fun i ↦ ae_of_all _ fun _ ↦ hgb i)
 
 omit [FiniteDimensional ℝ E] in
 private theorem ae_densityZeroOutsideCones_frame_iUnion {ι : Type*} [Countable ι]

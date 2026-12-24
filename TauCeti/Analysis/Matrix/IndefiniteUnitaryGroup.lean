@@ -18,12 +18,14 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -53,7 +55,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
   a unitary matrix and taking adjoints preserve the operator norm. As `1 ≤ ‖g‖ * ‖g⁻¹‖`, every such
   `g` has operator norm at least `1` when the size is positive.
 * The block-diagonal embedding of `U(p) × U(q)` in `U(p, q)` is continuous, so over `ℝ` or `ℂ`
-  its image is compact, being the continuous image of a product of compact unitary groups.
+  its image is compact, being the continuous image of a product of compact unitary groups. The
+  centre of `U(p, q)`, the group of unit scalars, lies in this image and is closed, so it is
+  compact too.
 
 ## Main results
 
@@ -82,6 +86,7 @@ that use the topology or the order of `ℝ` and `ℂ`.
   of `U(p) × U(q)` is continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
@@ -311,14 +316,22 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 
     (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
-  funext i
-  cases i with
-  | inr j => exact hneg j
-  | inl i =>
-    have hi : ‖x (.inl i)‖ ^ 2 ≤ 0 :=
-      (Finset.single_le_sum (f := fun j : p ↦ ‖x (.inl j)‖ ^ 2)
-        (fun j _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hx
-    exact norm_eq_zero.mp (by nlinarith [norm_nonneg (x (.inl i))])
+  have hpos : (fun i : p ↦ x (.inl i)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨congrFun hpos, hneg⟩)
+
+/-- For the form of signature `(p, q)`, a nonnegative vector with zero positive coordinates
+vanishes. -/
+theorem eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero {p q 𝕜 : Type*}
+    [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [RCLike 𝕜] {x : p ⊕ q → 𝕜}
+    (hx : 0 ≤ RCLike.re (star x ⬝ᵥ indefiniteDiagonal p q 𝕜 *ᵥ x))
+    (hpos : ∀ i : p, x (.inl i) = 0) : x = 0 := by
+  rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
+  simp only [hpos, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, zero_sub,
+    Left.nonneg_neg_iff] at hx
+  have hneg : (fun j : q ↦ x (.inr j)) = 0 :=
+    by_contra fun h ↦ (TauCeti.sum_norm_sq_pos h).not_ge hx
+  exact funext (Sum.forall.2 ⟨hpos, congrFun hneg⟩)
 
 end LieAlgebra.Orthogonal
 
@@ -408,6 +421,19 @@ theorem isCompact_range_fromBlocksHom {𝕜 : Type*} [RCLike 𝕜] :
     IsCompact ((fromBlocksHom p q 𝕜).range : Set (indefiniteUnitaryGroup p q 𝕜)) := by
   rw [MonoidHom.coe_range]
   exact isCompact_range continuous_fromBlocksHom
+
+/-- **The centre of `U(p, q)` is compact** over `ℝ` or `ℂ`: it is the image of the compact group of
+unit scalars. -/
+theorem isCompact_center {𝕜 : Type*} [RCLike 𝕜] :
+    IsCompact (Subgroup.center (indefiniteUnitaryGroup p q 𝕜) :
+      Set (indefiniteUnitaryGroup p q 𝕜)) := by
+  refine isCompact_range_fromBlocksHom.of_isClosed_subset Subgroup.isClosed_center fun g hg ↦ ?_
+  rw [SetLike.mem_coe] at hg
+  rw [center_eq_range_scalarHom] at hg
+  obtain ⟨u, rfl⟩ := hg
+  rw [SetLike.mem_coe, mem_range_fromBlocksHom_iff]
+  ext i j
+  simp [Matrix.toBlocks₂₁]
 
 /-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
 (`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/

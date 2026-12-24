@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 public import TauCeti.Geometry.Manifold.LipschitzCurve
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+public import TauCeti.Geometry.Manifold.PiecewisePath.Velocity
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Order.Interval.Set.Piecewise
@@ -37,6 +38,8 @@ derivative at almost every parameter, so the chain rule scales velocities by pos
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_iff_of_ne_zero`: if the vectors of `C` are
   nonzero, the differentiability at almost every parameter follows from the condition on the
   velocity.
+* `TauCeti.Manifold.IsPiecewiseC1CurveWithVelocityIn.isLipschitzCurveWithVelocityIn`: piecewise `C¹`
+  curves with one-sided velocities in `C` are locally Lipschitz curves with velocities in `C`.
 * `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.mono`,
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.trans` and
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.if_le`: restriction and concatenation.
@@ -171,6 +174,14 @@ theorem map {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   exact hD hv
 
 end IsLipschitzCurveWithVelocityIn
+
+/-- **Piecewise `C¹` curves are Lipschitz curves**: a piecewise `C¹` curve on `[a, b]` whose
+one-sided velocities all lie in `C` is a locally Lipschitz curve with velocities in `C`. -/
+theorem IsPiecewiseC1CurveWithVelocityIn.isLipschitzCurveWithVelocityIn
+    (h : IsPiecewiseC1CurveWithVelocityIn C γ a b) : IsLipschitzCurveWithVelocityIn C γ a b := by
+  refine ⟨h.lt, h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn, ?_⟩
+  filter_upwards [h.isPiecewiseContMDiffOn.ae_mdifferentiableAt one_ne_zero,
+    ae_restrict_mem measurableSet_Icc] with t hd ht using ⟨hd, h.curveVelocityLift_mem ht hd⟩
 
 /-- For a set `C` of nonzero tangent vectors, a curve has velocities in `C` on `[a, b]` iff `a < b`,
 it is locally Lipschitz on `[a, b]`, and its velocity at almost every parameter lies in `C`.

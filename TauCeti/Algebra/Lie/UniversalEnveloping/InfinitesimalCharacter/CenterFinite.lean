@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Finiteness.Cofinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
+public import TauCeti.RingTheory.Finiteness.Cofinite
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
+import Mathlib.Algebra.Module.Torsion.Basic
 
 /-!
 # Vectors finite under the enveloping centre
@@ -51,10 +52,6 @@ theorem isCenterFinite_iff :
       ∃ I : Ideal Z, Module.Finite R (Z ⧸ I) ∧ ∀ z ∈ I, centralAction R L M z m = 0 :=
   Iff.rfl
 
-private theorem cofg_restrictScalars_iff (I : Ideal Z) :
-    (I.restrictScalars R).CoFG ↔ Module.Finite R (Z ⧸ I) :=
-  Module.Finite.equiv_iff (Submodule.Quotient.restrictScalarsEquiv R I)
-
 /-- A vector is finite under the centre iff the range of the central action
 evaluated at that vector is a finitely generated `R`-submodule. -/
 theorem isCenterFinite_iff_fg_range :
@@ -62,31 +59,22 @@ theorem isCenterFinite_iff_fg_range :
   rw [isCenterFinite_iff, Submodule.range_fg_iff_ker_cofg]
   constructor
   · rintro ⟨I, hI, hm⟩
-    refine Submodule.CoFG.of_le (fun z hz ↦ ?_) ((cofg_restrictScalars_iff I).mpr hI)
+    refine Submodule.CoFG.of_le (fun z hz ↦ ?_) ((Submodule.cofg_restrictScalars_iff R I).mpr hI)
     rw [LinearMap.mem_ker, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
     exact hm z hz
   · intro h
-    let I : Ideal Z :=
-      { carrier := {z | centralAction R L M z m = 0}
-        zero_mem' := by simp
-        add_mem' := by
-          intro a b ha hb
-          simp only [Set.mem_ofPred_eq] at ha hb ⊢
-          rw [map_add, LinearMap.add_apply, ha, hb, add_zero]
-        smul_mem' := by
-          intro a b hb
-          simp only [Set.mem_ofPred_eq] at hb ⊢
-          rw [smul_eq_mul, map_mul, mul_apply_eq_comp, hb, map_zero] }
+    let I : Ideal Z := (Ideal.torsionOf (Module.End R M) M m).comap
+      (centralAction R L M : Z →+* Module.End R M)
+    have mem (z : Z) : z ∈ I ↔ centralAction R L M z m = 0 := by
+      simp only [I, Ideal.mem_comap, Ideal.mem_torsionOf_iff, Module.End.smul_def,
+        AlgHom.coe_toRingHom]
+    refine ⟨I, (Submodule.cofg_restrictScalars_iff R I).mp ?_, fun z ↦ (mem z).mp⟩
     have hker : I.restrictScalars R = LinearMap.ker ((centralAction R L M).toLinearMap.flip m) := by
       ext z
-      simp only [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.flip_apply,
+      rw [Submodule.restrictScalars_mem, mem, LinearMap.mem_ker, LinearMap.flip_apply,
         AlgHom.toLinearMap_apply]
-      rfl
-    refine ⟨I, (cofg_restrictScalars_iff I).mp (hker.symm ▸ h), ?_⟩
-    intro z hz
-    have hz' : z ∈ I.restrictScalars R := hz
-    rw [hker, LinearMap.mem_ker, LinearMap.flip_apply, AlgHom.toLinearMap_apply] at hz'
-    exact hz'
+    rwa [hker]
+
 
 namespace IsCenterFinite
 
