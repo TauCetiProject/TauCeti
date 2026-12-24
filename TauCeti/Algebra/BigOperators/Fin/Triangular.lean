@@ -71,8 +71,6 @@ theorem eq_descendingTriangularSolution {A : Type*} [AddCommMonoid A] [Sub A] [M
 
 end Fin
 
-namespace NonUnitalRingHom
-
 /-- Descending triangular backward substitution commutes with maps preserving addition and
 multiplication. -/
 @[simp]
@@ -92,5 +90,3 @@ theorem map_descendingTriangularSolution {A B F : Type*} [AddCommGroup A] [Mul A
   by_cases hjx : j < x
   · simp only [hjx, ↓reduceIte, map_mul]
   · simp only [hjx, ↓reduceIte, map_zero]
-
-end NonUnitalRingHom
