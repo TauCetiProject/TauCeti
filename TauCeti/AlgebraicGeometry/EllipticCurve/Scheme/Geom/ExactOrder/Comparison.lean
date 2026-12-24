@@ -107,18 +107,6 @@ open TauCeti TauCeti.AlgebraicGeometry
 
 variable {R : Type u} [CommRing R] (W : WeierstrassCurve R) [W.IsElliptic] {x y : R}
 
-/-- **When a section given by coordinates is torsion**: over a reduced ring, the `m`-th multiple of
-`[x : y : 1]` is the zero section exactly when `ΨSqₘ(x) = 0`. -/
-theorem affineSection_zpow_eq_one_iff [_root_.IsReduced R] (h : W.toAffine.Equation x y) (m : ℤ) :
-    W.affineSection h ^ m = 1 ↔ (W.ΨSq m).eval x = 0 := by
-  have h1 (s : Spec (.of R)) : (1 : 𝟙_ (Over (Spec (.of R))) ⟶
-      Over.mk W.toEllipticCurveGeom.structureMap).left s = W.toEllipticCurveGeom.zero s := by
-    simp [EllipticCurveGeom.hom_one_left]
-  rw [EllipticCurveGeom.eq_iff_forall_left_apply_eq]
-  simp only [h1, affineSection_zpow_left_apply_eq_zero_iff]
-  rw [← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
-  exact ⟨fun H p hp ↦ H ⟨p, hp⟩, fun H s ↦ H _ s.isPrime⟩
-
 /-- **Exact order of a section given by coordinates**: over a reduced ring in which `N` is
 invertible, `[x : y : 1]` has exact order `N` exactly when `ΨSq_N(x) = 0` and `ΨSqₖ(x)` is a unit
 for `0 < k < N`. -/
@@ -142,8 +130,8 @@ theorem isOfExactOrder_affineSection_iff [_root_.IsReduced R] {N : ℕ} (hN : Is
 /-- **Exact order over a field**: where `N` is invertible, the section of an elliptic Weierstrass
 curve over a field `K` given by an element `P` of Mathlib's group of points has exact order `N`
 exactly when `P` has order `N`. -/
-theorem isOfExactOrder_pointsMulEquiv_symm_iff {K : Type u} [Field K] [DecidableEq K]
-    (V : WeierstrassCurve K) [V.IsElliptic] {N : ℕ}
+theorem isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff {K : Type u} [Field K]
+    [DecidableEq K] (V : WeierstrassCurve K) [V.IsElliptic] {N : ℕ}
     (hN : ∀ s : Spec (.of K), (N : (Spec (.of K)).residueField s) ≠ 0)
     {P : V.toAffine.Point} :
     V.toEllipticCurveGeom.IsOfExactOrder (V.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P)) N ↔

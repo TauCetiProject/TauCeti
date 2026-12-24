@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -45,6 +46,8 @@ fields and global functions over a field.
 * `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
   of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
   (`left_apply_eq_iff_eq`).
+* `eq_iff_forall_left_apply_eq`: sections over a reduced base are equal exactly when they
+  meet everywhere.
 * `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
 * `isClosed_singleton_of_section`: over `Spec K`, the section gives a closed point of `X`.
 * `appTop_bijective_of_section`: if moreover `X` is integral and universally closed over `Spec K`,
@@ -287,7 +290,7 @@ section Over
 
 /-! ### Sections as morphisms from the unit of the slice category -/
 
-open MonoidalCategory
+open Limits MonoidalCategory
 
 variable {G H : Over S}
 
@@ -308,6 +311,22 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     -- `x.left` starts at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice category
     exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
   exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
+
+/-- **Sections over a reduced base are determined by their values at points.** -/
+theorem eq_iff_forall_left_apply_eq [IsReduced S] {x y : 𝟙_ (Over S) ⟶ G} :
+    x = y ↔ ∀ s : S, x.left s = y.left s := by
+  refine ⟨fun h _ ↦ by rw [h], fun h ↦ ?_⟩
+  -- the equalizer of `x` and `y` is a surjective immersion into the reduced scheme `S`
+  let f : S ⟶ G.left := x.left
+  let g : S ⟶ G.left := y.left
+  have : Surjective (equalizer.ι f g) := ⟨fun s ↦
+    ⟨equalizer.lift (S.fromSpecResidueField s)
+      (congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq x y s).mp (h s))) default, by
+        rw [← Scheme.Hom.comp_apply, equalizer.lift_ι, Scheme.fromSpecResidueField_apply]⟩⟩
+  have : IsClosedImmersion (equalizer.ι f g) := IsClosedImmersion.iff_isPreimmersion.mpr
+    ⟨inferInstance, by simp [(equalizer.ι f g).surjective.range_eq]⟩
+  have := isIso_of_isClosedImmersion_of_surjective (equalizer.ι f g)
+  exact Over.OverMorphism.ext ((cancel_epi (equalizer.ι f g)).mp (equalizer.condition f g))
 
 /-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
 theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :

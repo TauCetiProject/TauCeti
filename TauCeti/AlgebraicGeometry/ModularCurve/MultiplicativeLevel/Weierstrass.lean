@@ -69,6 +69,9 @@ attribute [instance] isElliptic isMonHom isClosedImmersion
 
 variable {A B D : Type u} [CommRing A] [CommRing B] [CommRing D] {N : ℕ} [NeZero N]
 
+-- `pullback` and `ofSection` are exposed since the statements about their markings, such as
+-- `pullback_marking`, `pullback_pullback` and `comp_ofSection_marking`, are well typed only if the
+-- underlying curve of the result unfolds to the given curve.
 /-- **Pullback of a marked curve** along a morphism `g : E' ⟶ E` of elliptic curves which forms a
 pullback square over `f : Spec B ⟶ Spec A` and carries zero to zero. Both changes of variables and
 base change along a ring homomorphism are of this form. -/
@@ -95,6 +98,10 @@ variable (X : MuMarkedWeierstrassCurve A N) {W W' : WeierstrassCurve B} [W.IsEll
 
 @[simp]
 theorem pullback_curve : (X.pullback W hg h0).curve = W := (rfl)
+
+/-- The marking of the pullback is the base change of the marking. -/
+theorem pullback_marking : (X.pullback W hg h0).marking =
+    EllipticCurveGeom.muHomPullback N hg h0 X.marking := (rfl)
 
 /-- The pullback of a marked curve depends only on the curve `W` and the morphism of projective
 models, which determines the morphism of bases. -/
@@ -183,7 +190,7 @@ end VariableChange
 section Map
 
 /-- **Base change of a marked curve** along a ring homomorphism `φ : A →+* B`. -/
-@[expose] noncomputable def map (X : MuMarkedWeierstrassCurve A N) (φ : A →+* B) :
+noncomputable def map (X : MuMarkedWeierstrassCurve A N) (φ : A →+* B) :
     MuMarkedWeierstrassCurve B N :=
   X.pullback (X.curve.map φ)
     (X.curve.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
@@ -218,7 +225,7 @@ theorem map_map : (X.map φ).map ψ = X.map (ψ.comp φ) := by
   exact pullback_congr _ _ _ _ _ (X.curve.map_map φ ψ) (by simp)
 
 /-- Base change commutes with changes of variables. -/
-theorem map_smul (C : VariableChange A) : (C • X).map φ = C.map φ • X.map φ := by
+theorem map_variableChange (C : VariableChange A) : (C • X).map φ = C.map φ • X.map φ := by
   refine (X.pullback_pullback (W := C • X.curve) _ _
     ((C • X.curve).isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
     ((C • X.curve).zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ)).trans <|
@@ -340,12 +347,12 @@ variable {F : Type u} [Field F] [DecidableEq F]
 /-- **Marked curves over a field are pointed curves.** For a primitive section `ζ` of `μ_N` over a
 field `F`, this sends an elliptic curve with a point `P` of exact order `N` to the same curve with
 the marking which carries `ζ` to `P`. It commutes with changes of variables. -/
-@[expose] noncomputable def ofPoint :
+noncomputable def ofPoint :
     PointedWeierstrassCurve.exactOrder F N →[VariableChange F] MuMarkedWeierstrassCurve F N where
   toFun X :=
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).1
     ofSection hζ X.val.curve (X.val.curve.toEllipticCurveGeomPointsMulEquiv.symm
-      (.ofAdd X.val.point)) ((isOfExactOrder_pointsMulEquiv_symm_iff _
+      (.ofAdd X.val.point)) ((isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff _
         hζ.natCast_residueField_ne_zero).mpr
           ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).2)
   map_smul' C X := by
@@ -359,12 +366,18 @@ the marking which carries `ζ` to `P`. It commutes with changes of variables. -/
     rw [← cancel_mono X.val.curve.toEllipticCurveGeomIso.hom]
     simp [toEllipticCurveGeomPointsMulEquiv_symm_apply_left]
 
+/-- The curve underlying the marked curve of a pointed curve is the same curve. -/
+@[simp]
+theorem ofPoint_curve (X : PointedWeierstrassCurve.exactOrder F N) :
+    (ofPoint hζ X).curve = X.val.curve := (rfl)
+
 /-- The defining equation of `ofPoint`. -/
 theorem ofPoint_mk {W : WeierstrassCurve F} [W.IsElliptic] {P : W.toAffine.Point}
     (h : (⟨W, P⟩ : PointedWeierstrassCurve F) ∈ PointedWeierstrassCurve.exactOrder F N) :
     ofPoint hζ ⟨⟨W, P⟩, h⟩ = ofSection hζ W (W.toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd P))
-      ((W.isOfExactOrder_pointsMulEquiv_symm_iff hζ.natCast_residueField_ne_zero).mpr
-        ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp h).2) :=
+      ((W.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff
+        hζ.natCast_residueField_ne_zero).mpr
+          ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp h).2) :=
   (rfl)
 
 /-- **Every marked curve over a field is given by exactly one pointed curve.** -/
@@ -379,7 +392,8 @@ theorem ofPoint_bijective : Function.Bijective (ofPoint (N := N) hζ) := by
     obtain ⟨Q, rfl⟩ := (Multiplicative.ofAdd.trans
       X.curve.toEllipticCurveGeomPointsMulEquiv.symm.toEquiv).surjective P
     exact ⟨⟨⟨X.curve, Q⟩, (PointedWeierstrassCurve.mem_exactOrder_iff _).mpr ⟨X.isElliptic,
-      (X.curve.isOfExactOrder_pointsMulEquiv_symm_iff hζ.natCast_residueField_ne_zero).mp hP⟩⟩,
+      (X.curve.isOfExactOrder_toEllipticCurveGeomPointsMulEquiv_symm_iff
+        hζ.natCast_residueField_ne_zero).mp hP⟩⟩,
       hX.symm⟩
 
 /-- The marked curve given by the section with affine coordinates `(x, y)` is the one given by the

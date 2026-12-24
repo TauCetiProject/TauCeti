@@ -39,13 +39,13 @@ avatar by `γ` as `(2 π i)⁻ᵏ` times the value of `f` at `E_z` marked by `(c
 (`TauCeti.IsWeakArithmeticForm.slash_analyticAvatar_apply`). For `γ ∈ Γ₁(N)` this marking is `α_z`.
 
 *Holomorphy and growth.* Let `A` be the algebra of holomorphic functions on `ℍ` of period `N` which
-are meromorphic at `i∞` (`TauCeti.UpperHalfPlane.periodicCuspSubalgebra`). The coefficients of `E_z`
-and the coordinates of the point `(c z + d) / N` are weak forms on `Γ(N)`, so they lie in `A`. Its
-units are the functions without zeros, so these data define a marked curve over `A`, whose fibre at
-`z` is `E_z` marked by `(c z + d) / N`. The value of `f` at this curve is an element of `A`, and by
-compatibility with the base changes `A → ℂ`, evaluation at `z`, it is the translate of the avatar up
-to the constant. No fine moduli space is used, so small levels need no separate treatment beyond
-`N = 1`, where the marked point is the point at infinity.
+are meromorphic at `i∞` (`TauCeti.UpperHalfPlane.periodicCuspMeromorphicSubalgebra`). The
+coefficients of `E_z` and the coordinates of the point `(c z + d) / N` are weak forms on `Γ(N)`, so
+they lie in `A`. Its units are the functions without zeros, so these data define a marked curve over
+`A`, whose fibre at `z` is `E_z` marked by `(c z + d) / N`. The value of `f` at this curve is an
+element of `A`, and by compatibility with the base changes `A → ℂ`, evaluation at `z`, it is the
+translate of the avatar up to the constant. No fine moduli space is used, so small levels need no
+separate treatment beyond `N = 1`, where the marked point is the point at infinity.
 
 ## Normalization
 
@@ -77,15 +77,15 @@ noncomputable def muMarkedWeierstrassCurve (z : ℍ) : MuMarkedWeierstrassCurve 
 
 @[simp]
 theorem muMarkedWeierstrassCurve_curve (z : ℍ) :
-    (z.muMarkedWeierstrassCurve N).curve = z.periodPair.weierstrassCurve :=
-  z.pointedWeierstrassCurve_curve
+    (z.muMarkedWeierstrassCurve N).curve = z.periodPair.weierstrassCurve := by
+  rw [muMarkedWeierstrassCurve, ofPoint_curve, pointedWeierstrassCurve_curve]
 
 variable {N} in
 /-- For `γ ∈ Γ₁(N)`, rescaling by `(c z + d)⁻¹` carries `(E_z, α_z)` to `(E_{γ z}, α_{γ z})`. -/
 theorem smul_muMarkedWeierstrassCurve {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
     (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
       z.muMarkedWeierstrassCurve N = (γ • z).muMarkedWeierstrassCurve N := by
-  rw [muMarkedWeierstrassCurve, ← _root_.map_smul]
+  rw [muMarkedWeierstrassCurve, ← map_smul]
   exact congrArg _ (Subtype.ext (smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z))
 
 end UpperHalfPlane
@@ -146,7 +146,7 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_apply (hf : IsWeakArithmeticFo
       f (.of ℂ ℂ) (ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
         ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) := by
   refine slash_apply_of_smul_eq hf γ z ?_
-  rw [← _root_.map_smul]
+  rw [← map_smul]
   exact congrArg _ (Subtype.ext (smul_mk_weierstrassPoint_denom_div N γ z))
 
 /-- The avatar is invariant under the weight-`k` slash action of `Γ₁(N)`. -/
@@ -158,51 +158,46 @@ theorem IsWeakArithmeticForm.slash_analyticAvatar_eq (hf : IsWeakArithmeticForm 
 
 section Family
 
-open periodicCuspSubalgebra PeriodPair
+open periodicCuspMeromorphicSubalgebra PeriodPair
 
 variable (N) in
 /-- The curve `E_z`, for varying `z`, as a curve over the algebra of functions. -/
-private noncomputable def familyCurve : WeierstrassCurve (periodicCuspSubalgebra N) where
+private noncomputable def familyCurve : WeierstrassCurve (periodicCuspMeromorphicSubalgebra N) where
   a₁ := 0
   a₂ := 0
   a₃ := 0
-  a₄ := -((1 / 4 : ℂ) • ⟨_, (isWeakForm_g₂_periodPair.mono le_top).mem_periodicCuspSubalgebra⟩)
-  a₆ := -((1 / 4 : ℂ) • ⟨_, (isWeakForm_g₃_periodPair.mono le_top).mem_periodicCuspSubalgebra⟩)
+  a₄ := -((1 / 4 : ℂ) •
+    ⟨_, (isWeakForm_g₂_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra⟩)
+  a₆ := -((1 / 4 : ℂ) •
+    ⟨_, (isWeakForm_g₃_periodPair.mono le_top).mem_periodicCuspMeromorphicSubalgebra⟩)
 
 omit [NeZero N] in
 /-- The fibre of the family at `z` is `E_z`. -/
 private theorem familyCurve_map (z : ℍ) :
-    (familyCurve N).map (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) =
+    (familyCurve N).map (eval (h := N) z : periodicCuspMeromorphicSubalgebra N →+* ℂ) =
       z.periodPair.weierstrassCurve := by
   ext <;> simp [familyCurve, div_eq_inv_mul]
 
 private instance : (familyCurve N).IsElliptic where
-  isUnit := periodicCuspSubalgebra.isUnit_iff.mpr fun z ↦ by
-    have h := (familyCurve N).map_Δ (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ)
+  isUnit := periodicCuspMeromorphicSubalgebra.isUnit_iff.mpr fun z ↦ by
+    have h := (familyCurve N).map_Δ (eval (h := N) z : periodicCuspMeromorphicSubalgebra N →+* ℂ)
     rw [familyCurve_map] at h
     exact h ▸ z.periodPair.weierstrassCurve.isUnit_Δ.ne_zero
 
-/-- For `N ≠ 1`, `(c z + d) / N` is not a period. -/
-private theorem denom_div_notMem_lattice (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) :
-    denom γ z / N ∉ z.periodPair.lattice := fun h ↦ hN <| by
-  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
-    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
-  simpa [weierstrassPoint_of_mem _ h] using hord.symm
-
 variable (N) in
 /-- The function `z ↦ ℘((c z + d) / N)`. -/
-private noncomputable def familyX (γ : SL(2, ℤ)) : periodicCuspSubalgebra N :=
+private noncomputable def familyX (γ : SL(2, ℤ)) : periodicCuspMeromorphicSubalgebra N :=
   ⟨fun z ↦ ℘[z.periodPair] (denom γ z / N), by
     simpa [ModularGroup.denom_apply] using (EisensteinSeries.isWeakForm_weierstrassP_periodPair_div
-      (N := N) (γ 1)).mem_periodicCuspSubalgebra⟩
+      (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra⟩
 
 variable (N) in
 /-- The function `z ↦ ℘'((c z + d) / N) / 2`. -/
-private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspSubalgebra N :=
+private noncomputable def familyY (γ : SL(2, ℤ)) : periodicCuspMeromorphicSubalgebra N :=
   (1 / 2 : ℂ) • ⟨fun z ↦ ℘'[z.periodPair] (denom γ z / N), by
     simpa [ModularGroup.denom_apply] using
       (EisensteinSeries.isWeakForm_derivWeierstrassP_periodPair_div
-        (N := N) (γ 1)).mem_periodicCuspSubalgebra⟩
+        (N := N) (γ 1)).mem_periodicCuspMeromorphicSubalgebra⟩
 
 /-- The marked point lies on the curve of the family. -/
 private theorem familyCurve_equation (hN : N ≠ 1) (γ : SL(2, ℤ)) :
@@ -212,7 +207,10 @@ private theorem familyCurve_equation (hN : N ≠ 1) (γ : SL(2, ℤ)) :
     (z.periodPair.equation_weierstrassP (denom_div_notMem_lattice hN γ z))
   simp only [weierstrassCurve_a₁, weierstrassCurve_a₂, weierstrassCurve_a₃, weierstrassCurve_a₄,
     weierstrassCurve_a₆] at h
-  simp [familyCurve, familyX, familyY]
+  simp only [familyY, one_div, SetLike.mk_smul_mk, SubmonoidClass.mk_pow, familyCurve, familyX,
+    zero_mul, add_zero, eval_apply, Pi.pow_apply, Pi.smul_apply, smul_eq_mul, AddMemClass.coe_add,
+    MulMemClass.coe_mul, NegMemClass.coe_neg, neg_mul, Algebra.smul_mul_assoc, Pi.add_apply,
+    Pi.neg_apply, Pi.mul_apply]
   linear_combination h
 
 /-- The division polynomials of the family at the marked point vanish exactly where the multiples of
@@ -223,7 +221,7 @@ private theorem eval_ΨSq_familyCurve_eq_zero_iff (hN : N ≠ 1) (γ : SL(2, ℤ
   have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
     (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
   have h := ((familyCurve N).ΨSq n).eval_map_apply
-    (f := (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ)) (familyX N γ)
+    (f := (eval (h := N) z : periodicCuspMeromorphicSubalgebra N →+* ℂ)) (familyX N γ)
   rw [← map_ΨSq, familyCurve_map, AlgHom.coe_toRingHom, eval_apply z (familyX N γ)] at h
   rw [← h]
   refine (eval_ΨSq_eq_zero_iff_zsmul_eq_zero _
@@ -246,19 +244,19 @@ private theorem isOfExactOrder_family (hN : N ≠ 1) (γ : SL(2, ℤ)) :
 curve over the algebra of functions whose fibre at every `z` is `E_z` with the marking which carries
 `exp (2 π i / N)` to `(c z + d) / N`. -/
 private theorem exists_map_eval_eq (γ : SL(2, ℤ)) :
-    ∃ X : MuMarkedWeierstrassCurve (periodicCuspSubalgebra N) N, ∀ z : ℍ,
-      X.map (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) =
+    ∃ X : MuMarkedWeierstrassCurve (periodicCuspMeromorphicSubalgebra N) N, ∀ z : ℍ,
+      X.map (eval (h := N) z : periodicCuspMeromorphicSubalgebra N →+* ℂ) =
         ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
           ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩ := by
   obtain rfl | hN := eq_or_ne N 1
   · obtain ⟨X, hX⟩ := exists_curve_eq (familyCurve 1)
     refine ⟨X, fun z ↦ eq_of_curve_eq ?_⟩
-    rw [map_curve, hX]
+    rw [map_curve, hX, ofPoint_curve]
     exact familyCurve_map z
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   have hP := isOfExactOrder_family hN γ
   refine ⟨ofSection (hζ.pullback (Spec.map (CommRingCat.ofHom
-    (algebraMap ℂ (periodicCuspSubalgebra N))))) _ _ hP, fun z ↦ ?_⟩
+    (algebraMap ℂ (periodicCuspMeromorphicSubalgebra N))))) _ _ hP, fun z ↦ ?_⟩
   have hz := denom_div_notMem_lattice hN γ z
   have hns : z.periodPair.weierstrassCurve.toAffine.Nonsingular
       (eval z (familyX N γ)) (eval z (familyY N γ)) := by
@@ -269,7 +267,7 @@ private theorem exists_map_eval_eq (γ : SL(2, ℤ)) :
   have hmem := mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z
   simp only [hpt] at hmem ⊢
   have hsec := (familyCurve N).pointsPullback_affineSection
-    (eval (h := N) z : periodicCuspSubalgebra N →+* ℂ) (familyCurve_equation hN γ)
+    (eval (h := N) z : periodicCuspMeromorphicSubalgebra N →+* ℂ) (familyCurve_equation hN γ)
   rw [map_ofSection]
   refine (ofSection_congr _ (hζ' := hζ) (hP' := hsec ▸ hP.pointsPullback _ _) ?_ hsec).trans
     (ofSection_affineSection_eq_ofPoint hζ (familyCurve_map z) _ hns _ hmem)
@@ -284,17 +282,20 @@ holomorphic on the upper half-plane, invariant under the weight-`k` slash action
 meromorphic at every cusp. -/
 theorem IsWeakArithmeticForm.isWeakForm_analyticAvatar (hf : IsWeakArithmeticForm k f) :
     IsWeakForm (Gamma1 N) k (analyticAvatar k f) := by
-  refine isWeakForm_of_mem_periodicCuspSubalgebra (Nat.cast_pos.mpr (NeZero.pos N))
-    (fun γ hγ ↦ hf.slash_analyticAvatar_eq hγ) fun γ ↦ ?_
-  obtain ⟨X, hX⟩ := exists_map_eval_eq (N := N) γ
-  convert ((2 * Real.pi * I : ℂ) ^ (-k) • f (.of ℂ (periodicCuspSubalgebra N)) X).property
-    using 1
-  ext z
-  rw [hf.slash_analyticAvatar_apply, ← hX]
-  have h := hf.map (A := .of ℂ (periodicCuspSubalgebra N)) (B := .of ℂ ℂ)
-    (periodicCuspSubalgebra.eval z) X
-  rw [periodicCuspSubalgebra.eval_apply] at h
-  simp [h]
+  have hmem (γ : SL(2, ℤ)) : analyticAvatar k f ∣[k] γ ∈ periodicCuspMeromorphicSubalgebra N := by
+    obtain ⟨X, hX⟩ := exists_map_eval_eq (N := N) γ
+    convert ((2 * Real.pi * I : ℂ) ^ (-k) •
+      f (.of ℂ (periodicCuspMeromorphicSubalgebra N)) X).property using 1
+    ext z
+    rw [hf.slash_analyticAvatar_apply, ← hX]
+    have h := hf.map (A := .of ℂ (periodicCuspMeromorphicSubalgebra N)) (B := .of ℂ ℂ)
+      (periodicCuspMeromorphicSubalgebra.eval z) X
+    rw [periodicCuspMeromorphicSubalgebra.eval_apply] at h
+    simp [h]
+  exact isWeakForm_iff_meromorphicAt_cuspFunction.mpr
+    ⟨by simpa using (mem_periodicCuspMeromorphicSubalgebra.mp (hmem 1)).1,
+      fun γ hγ ↦ hf.slash_analyticAvatar_eq hγ,
+      fun γ ↦ ⟨N, NeZero.pos N, (mem_periodicCuspMeromorphicSubalgebra.mp (hmem γ)).2⟩⟩
 
 /-! ### Complex values -/
 
@@ -312,7 +313,7 @@ theorem IsWeakArithmeticForm.apply_eq_of_analyticAvatar_eq (hf : IsWeakArithmeti
   have hz := congrFun h z
   rw [analyticAvatar_apply, analyticAvatar_apply,
     mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
-  rw [_root_.map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul]
+  rw [map_smul, (hf.hasWeight (.of ℂ ℂ)).apply_smul, (hg.hasWeight (.of ℂ ℂ)).apply_smul]
   exact congrArg _ hz
 
 /-- The avatar of `c₄` is the normalized Eisenstein series `E₄`. -/

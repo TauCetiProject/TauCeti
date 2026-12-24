@@ -63,6 +63,7 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.mk_weierstrassPoint_denom_div_mem_exactOrder`: the point of `(c z + d) / N` on
   `E_z` has exact order `N`.
+* `UpperHalfPlane.denom_div_notMem_lattice`: for `N ≠ 1`, `(c z + d) / N` is not a period.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
@@ -131,6 +132,13 @@ theorem mk_weierstrassPoint_denom_div_mem_exactOrder [NeZero N] (γ : SL(2, ℤ)
   rw [← SubMulAction.smul_mem_iff' _ (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ :
     VariableChange ℂ), smul_mk_weierstrassPoint_denom_div]
   exact pointedWeierstrassCurve_mem_exactOrder _
+
+/-- For `N ≠ 1`, `(c z + d) / N` is not a period. -/
+theorem denom_div_notMem_lattice [NeZero N] (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) :
+    denom γ z / N ∉ z.periodPair.lattice := fun h ↦ hN <| by
+  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
+    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
+  simpa [PeriodPair.weierstrassPoint_of_mem _ h] using hord.symm
 
 /-- If `m ≡ c` and `n ≡ d` modulo `N` for the bottom row `(c, d)` of `γ`, then `(m z + n) / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so both give the same point of `E_z`. This specializes

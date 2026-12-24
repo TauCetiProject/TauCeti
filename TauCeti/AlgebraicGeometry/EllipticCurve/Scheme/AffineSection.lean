@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Naturality
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Sections of an elliptic curve given by affine coordinates
@@ -32,6 +33,8 @@ of `Spec R` at which `ΨSqₘ(x)` vanishes.
 * `WeierstrassCurve.affineSection_zpow_left`: its multiples, on the projective model.
 * `WeierstrassCurve.affineSection_zpow_left_apply_eq_zero_iff`: where its multiples meet the zero
   section.
+* `WeierstrassCurve.affineSection_zpow_eq_one_iff`: over a reduced ring, which of its multiples are
+  zero.
 
 ## References
 
@@ -134,5 +137,17 @@ theorem affineSection_zpow_left_apply_eq_zero_iff (h : W.toAffine.Equation x y) 
   rw [affineSection_zpow_left_apply_eq_zero_iff_eq_projModelZero, ← not_iff_not, ← ne_eq,
     projModelAffinePoint_projModelMulBy_ne_projModelZero_iff, ← evalEval_Ψ_sq_eq_eval_ΨSq W h,
     ← evalEval_ψ_eq_evalEval_Ψ W h, s.isPrime.pow_mem_iff_mem 2 two_pos]
+
+/-- **When a section given by coordinates is torsion**: over a reduced ring, the `m`-th multiple of
+`[x : y : 1]` is the zero section exactly when `ΨSqₘ(x) = 0`. -/
+theorem affineSection_zpow_eq_one_iff [_root_.IsReduced R] (h : W.toAffine.Equation x y) (m : ℤ) :
+    W.affineSection h ^ m = 1 ↔ (W.ΨSq m).eval x = 0 := by
+  have h1 (s : Spec (.of R)) : (1 : 𝟙_ (Over (Spec (.of R))) ⟶
+      Over.mk W.toEllipticCurveGeom.structureMap).left s = W.toEllipticCurveGeom.zero s := by
+    simp [EllipticCurveGeom.hom_one_left]
+  rw [eq_iff_forall_left_apply_eq]
+  simp only [h1, affineSection_zpow_left_apply_eq_zero_iff]
+  rw [← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
+  exact ⟨fun H p hp ↦ H ⟨p, hp⟩, fun H s ↦ H _ s.isPrime⟩
 
 end WeierstrassCurve

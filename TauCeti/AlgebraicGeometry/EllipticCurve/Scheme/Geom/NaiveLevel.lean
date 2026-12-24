@@ -377,15 +377,6 @@ theorem pointsPullback_fromSpecResidueField_eq_iff (P Q : 𝟙_ (Over S) ⟶ Ove
   rw [eq_comm, eq_pointsPullback_iff, pointsPullback_left_comp, eq_comm]
   exact ((left_apply_eq_iff_comp_eq P Q s).trans Over.OverMorphism.ext_iff).symm
 
-/-- **Sections over a reduced base are determined by their values at points.** -/
-theorem eq_iff_forall_left_apply_eq [IsReduced S] {P Q : 𝟙_ (Over S) ⟶ Over.mk E.structureMap} :
-    P = Q ↔ ∀ s : S, P.left s = Q.left s := by
-  refine ⟨fun h _ ↦ by rw [h], fun h ↦ ?_⟩
-  ext1
-  exact ext_of_fromSpecResidueField_eq (X := S) _ _ E.structureMap Set.univ dense_univ
-    (fun s _ ↦ congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq P Q s).mp (h s)))
-    ((Over.w P).trans (Over.w Q).symm)
-
 /-- **When the five sections `0, P, -P, nP, -nP` are pairwise distinct at a point**: for an
 `S`-point `P` of `E` and a point `s` of `S`, the values at `s` of the zero section and of `P`, `-P`,
 `nP` and `-nP` are pairwise distinct exactly when none of `2nP`, `(n - 1)P` and `(n + 1)P` meets the

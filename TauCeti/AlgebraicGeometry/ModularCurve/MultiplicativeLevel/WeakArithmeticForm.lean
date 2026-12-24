@@ -125,8 +125,9 @@ theorem IsWeakArithmeticForm.of_curve {f : ∀ A : CommAlgCat.{u} K, Weierstrass
     (hmap : ∀ {A B : CommAlgCat.{u} K} (φ : A →ₐ[K] B) (W : WeierstrassCurve A),
       f B (W.map (φ : A →+* B)) = φ (f A W)) :
     IsWeakArithmeticForm (N := N) k fun A X ↦ f A X.curve where
-  hasWeight A := hasWeight_iff.mpr fun C X ↦ (hf A).apply_smul C X.curve
-  map φ X := hmap φ X.curve
+  hasWeight A := hasWeight_iff.mpr fun C X ↦ by
+    rw [MuMarkedWeierstrassCurve.smul_curve, (hf A).apply_smul]
+  map φ X := by rw [MuMarkedWeierstrassCurve.map_curve, hmap]
 
 /-- The coefficient `c₄` is a weak arithmetic modular form of weight `4`. -/
 theorem isWeakArithmeticForm_c₄ :
