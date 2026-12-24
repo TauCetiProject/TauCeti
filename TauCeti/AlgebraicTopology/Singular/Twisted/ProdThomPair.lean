@@ -93,7 +93,7 @@ variable [FiniteDimensional ℝ F]
 
 omit [FiniteDimensional ℝ F] in
 /-- **The Thom pair of a product bundle has no homology with local coefficients below the rank**:
-`Hₙ(B × F, B × (F ∖ {0}); L) = 0` for `n < dim F`, for every local coefficient system `L` on
+`Hₙ(B × F, B × (F ∖ {0}); L) = 0` for `n < finrank ℝ F`, for every local coefficient system `L` on
 `B × F`. -/
 theorem isZero_twistedHomology_prodThomPair {n : ℕ} (hn : n < finrank ℝ F) :
     IsZero ((prodThomPair B F).twistedHomology L n) := by

@@ -35,12 +35,14 @@ and `(E|_V, E₀|_V)` of subspaces of `E`
 `U ∪ V`, which are the intersection and the union of these pairs.
 
 Over a subset `W` of the base set of a linear trivialization the Thom pair is that of the product
-bundle `W × F` (`Bundle.Trivialization.thomPairOverIso`), whose homology with any local
-coefficients vanishes below the rank `r = dim F` (`TauCeti.isZero_twistedHomology_prodThomPair`);
-so does `Hₙ(E|_W, E₀|_W; L)` (`Bundle.Trivialization.isZero_thomPairOverTwistedHomology`). The
-Mayer–Vietoris sequence propagates this vanishing to finite unions of trivializing open sets
-(`TauCeti.isZero_thomPairOverTwistedHomology_biUnion`). Its map onto the homology over `U ∪ V` is
-an epimorphism when the homology over `U ∩ V` vanishes one degree lower
+bundle `W × F` (`Bundle.Trivialization.thomPairOverIso`), whose homology with any local coefficients
+vanishes below the rank `r = finrank ℝ F` (`TauCeti.isZero_twistedHomology_prodThomPair`). Here
+`finrank ℝ F` is `0` when `F` is infinite-dimensional, so the vanishing statements below the rank
+have no content then. So does `Hₙ(E|_W, E₀|_W; L)`
+(`Bundle.Trivialization.isZero_thomPairOverTwistedHomology`). The Mayer–Vietoris sequence propagates
+this vanishing to finite unions of trivializing open sets
+(`TauCeti.isZero_thomPairOverTwistedHomology_biUnion`). Its map onto the homology over `U ∪ V` is an
+epimorphism when the homology over `U ∩ V` vanishes one degree lower
 (`TauCeti.epi_thomPairOverTwistedMayerVietorisFromBiprod_of_isZero`), so that morphisms out of
 `Hₙ(E|_{U ∪ V}, E₀|_{U ∪ V}; L)` are then determined over `U` and over `V`
 (`TauCeti.thomPairOverTwistedHomology_union_hom_ext`). Up to the rank degree, morphisms out of the
@@ -532,7 +534,7 @@ variable {R : Type u} [Ring R] {B : Type w} [TopologicalSpace B] {F : Type w}
 
 /-- **The relative homology of the Thom pair over a trivializing set vanishes below the rank, with
 any local coefficients**: for `W` contained in the base set of a linear trivialization,
-`Hₙ(E|_W, E₀|_W; L) = 0` for `n < dim F`. -/
+`Hₙ(E|_W, E₀|_W; L) = 0` for `n < finrank ℝ F`. -/
 theorem isZero_thomPairOverTwistedHomology (e : Trivialization F (π F E)) [e.IsLinear ℝ]
     {W : Set B} (hW : W ⊆ e.baseSet) {n : ℕ} (hn : n < finrank ℝ F) :
     IsZero (thomPairOverTwistedHomology L W n) :=
@@ -563,9 +565,9 @@ private theorem isOpen_inter_and_subset_baseSet {ι : Type*} {s : Finset ι} {W�
     (hWe i hi).imp fun _ ⟨he, hi'⟩ ↦ ⟨he, inter_subset_right.trans hi'⟩⟩
 
 /-- **The relative homology of the Thom pair over a finite union of trivializing open sets vanishes
-below the rank, with any local coefficients**: if each of the finitely many open sets `W i`,
-`i ∈ s`, lies in the base set of a linear trivialization, then `Hₙ(E|_W, E₀|_W; L) = 0` for
-`n < dim F`, where `W` is their union. -/
+below the rank, with any local coefficients**: for a fiber bundle `E` with fibre `F`, if each of the
+finitely many open sets `W i`, `i ∈ s`, lies in the base set of a linear trivialization, then
+`Hₙ(E|_W, E₀|_W; L) = 0` for `n < finrank ℝ F`, where `W` is their union. -/
 theorem isZero_thomPairOverTwistedHomology_biUnion {ι : Type*} (s : Finset ι) {W : ι → Set B}
     (hWo : ∀ i ∈ s, IsOpen (W i))
     (hWe : ∀ i ∈ s, ∃ (e : Trivialization F (π F E)) (_ : e.IsLinear ℝ), W i ⊆ e.baseSet)
@@ -591,8 +593,9 @@ theorem isZero_thomPairOverTwistedHomology_biUnion {ι : Type*} (s : Finset ι) 
 
 variable {L} in
 /-- **Morphisms out of the homology over a finite union of trivializing open sets are determined
-over the sets**, up to the rank degree: if each of the finitely many open sets `W i`, `i ∈ s`, lies
-in the base set of a linear trivialization, `W` is their union and `n ≤ dim F`, then two morphisms
+over the sets**, up to the rank degree: for a fiber bundle `E` with fibre `F`, if each of the
+finitely many open sets `W i`, `i ∈ s`, lies in the base set of a linear trivialization, `W` is
+their union and `n ≤ finrank ℝ F` (which is `0` if `F` is infinite-dimensional), then two morphisms
 out of `Hₙ(E|_W, E₀|_W; L)` which agree after the restriction from every `W i` are equal. -/
 theorem thomPairOverTwistedHomology_biUnion_hom_ext {ι : Type*} (s : Finset ι) {W : ι → Set B}
     (hWo : ∀ i ∈ s, IsOpen (W i))
