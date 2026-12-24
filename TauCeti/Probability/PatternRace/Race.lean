@@ -97,6 +97,12 @@ theorem observed_zero : observed h X ω 0 = h := by
 theorem observed_succ : observed h X ω (n + 1) = observed h X ω n ++ [X n ω] := by
   simp only [observed_def, List.ofFn_succ_last, List.append_assoc, Fin.val_castSucc, Fin.val_last]
 
+/-- The word seen after `n + m` draws is the word seen after `n` draws followed by the next `m`
+letters `X n ω, …, X (n + m - 1) ω`. -/
+theorem observed_add (m : ℕ) :
+    observed h X ω (n + m) = observed h X ω n ++ List.ofFn fun k : Fin m ↦ X (n + k) ω := by
+  simp only [observed_def, List.ofFn_add, List.append_assoc, Fin.val_castLE, Fin.val_natAdd]
+
 /-- The word seen after `n` draws has length `h.length + n`. -/
 @[simp]
 theorem length_observed : (observed h X ω n).length = h.length + n := by
