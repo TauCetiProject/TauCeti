@@ -209,8 +209,8 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
     (Ψ : (κ → CompletionsAt E S) → ℂ) {β : 𝔸ᶠ[E]} (hβ : star β = β) {b : CompletionsAt E S}
     (hb : star b = -b) {z : selfAdjoint 𝔸ᶠ[E]}
     (hzT : restrict S (-algebraMap E _ ϖ * z) ∈ integers S) :
-    ∫ x, {x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
-        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+    ∫ x, (FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ :
+        Set (κ → 𝔸ᶠ[E])).indicator
           (fun x ↦ Ψ (restrict S ∘ x)) x *
         (finiteAdeleAddChar E ((2 : E)⁻¹ •
           ((-extendByZero S b * algebraMap E _ ϖ⁻¹ + z) * (star x ⬝ᵥ x - β))) : ℂ)
@@ -218,41 +218,43 @@ theorem integral_indicator_mul_finiteAdeleAddChar_eq_mul (hP : P.IsFinitePlace (
       adelicGaussSum E κ μ z (β - extendByZero S (restrict S β)) *
       ∫ y, Ψ y * P.ψ (P.τ * (b + restrict S (-algebraMap E _ ϖ * z)) *
         (star y ⬝ᵥ y - restrict S β)) := by
-  set Ô := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  set L := {x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}
-  have L_meas : MeasurableSet L := by
-    simp only [L, Set.ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦ ((FiniteAdeleRing.isOpen_sIntegralAdeles (𝓞 E) E
-      (conjClosure S)).preimage (continuous_apply i)).measurableSet
+  set B := FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ
   -- `Ô^κ` is the set of vectors integral at `T` and off `T`
-  have lattice_eq : Set.univ.pi (fun _ : κ ↦ (Ô : Set 𝔸ᶠ[E])) =
-      (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) ∩ L := by
-    ext w
-    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Set.mem_univ_pi,
-      Function.comp_apply, SetLike.mem_coe, L, Ô,
-      (readsAt_restrict S).mem_integralAdeles_iff_mem_sIntegralAdeles, forall_and, and_comm]
+  have lattice_eq : Set.univ.pi (fun _ : κ ↦ (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])) =
+      (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) ∩ B := by
+    have h_box : (restrict S ∘ ·) ⁻¹' Set.univ.pi (fun _ ↦ (integers S : Set (CompletionsAt E S))) =
+        (FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S) : Set (κ → 𝔸ᶠ[E])) := by
+      ext w
+      simp only [Set.mem_preimage, Set.mem_univ_pi, Function.comp_apply, SetLike.mem_coe,
+        (readsAt_restrict S).mem_integralBox_iff_forall_map_mem]
+    rw [h_box, FiniteAdeleRing.coe_integralBox_inter_coe_integralBox_compl,
+      FiniteAdeleRing.coe_piIntegralAdeles]
   -- extension by zero is a section of restriction to `T`
   have h_section (y : κ → CompletionsAt E S) (x : κ → 𝔸ᶠ[E]) :
       restrict S ∘ (extendByZero S ∘ y + x) = y + restrict S ∘ x := by
     ext1 i
     simp
-  have mem_L (y : κ → CompletionsAt E S) (w : κ → 𝔸ᶠ[E]) : extendByZero S ∘ y + w ∈ L ↔ w ∈ L := by
-    refine forall_congr' fun i ↦ add_mem_cancel_left ?_
-    exact FiniteAdeleRing.mem_sIntegralAdeles.2 fun v hv ↦ by simp [hv]
+  have mem_B (y : κ → CompletionsAt E S) (w : κ → 𝔸ᶠ[E]) : extendByZero S ∘ y + w ∈ B ↔ w ∈ B := by
+    refine add_mem_cancel_left (FiniteAdeleRing.mem_integralBox_of_projectPlaces_eq_zero ?_)
+    ext i v
+    rw [FiniteAdeleRing.projectPlaces_apply]
+    split_ifs with hv
+    · simp [Set.notMem_of_mem_compl hv]
+    · rfl
   have hvol : (volume : Measure (κ → CompletionsAt E S))
       (Set.univ.pi fun _ ↦ (integers S : Set (CompletionsAt E S))) = 1 := by
     rw [volume_pi, Measure.pi_pi]
     simp [hP.volume_eq_one]
-  rw [adelicGaussSum_def, lattice_eq, ← setIntegral_indicator L_meas]
+  rw [adelicGaussSum_def, lattice_eq, ← setIntegral_indicator B.isOpen.measurableSet]
   refine integral_eq_mul_of_section (ν := volume) (ι := (extendByZero S ∘ ·))
     (p := (restrict S ∘ ·)) (by fun_prop) (by fun_prop) h_section
     (MeasurableSet.univ_pi fun _ ↦ (isOpen_integers S).measurableSet) hvol fun y w hw ↦ ?_
-  by_cases hw' : w ∈ L
-  · rw [Set.indicator_of_mem ((mem_L y w).2 hw'), Set.indicator_of_mem hw', h_section,
+  by_cases hw' : w ∈ B
+  · rw [Set.indicator_of_mem ((mem_B y w).2 hw'), Set.indicator_of_mem hw', h_section,
       finiteAdeleAddChar_quadric_eq_mul hP hϖ hϖ₀ hψ hβ hb z.property.star_eq hzT y
         fun i ↦ hw i (Set.mem_univ i)]
     ring
-  · rw [Set.indicator_of_notMem ((mem_L y w).not.2 hw'), Set.indicator_of_notMem hw', zero_mul,
+  · rw [Set.indicator_of_notMem ((mem_B y w).not.2 hw'), Set.indicator_of_notMem hw', zero_mul,
       zero_mul]
 
 /-- **The density splits at `T`.** Let `P` be a finite place structure on `E_T` with integers `O_T`
@@ -268,8 +270,8 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
     (hψ : ∀ x, P.ψ x = finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ ϖ⁻¹))
     (μ : Measure 𝔸ᶠ[E]) [μ.IsAddHaarMeasure] {κ : Type*} [Fintype κ]
     (Ψ : (κ → CompletionsAt E S) → ℂ) {β : 𝔸ᶠ[E]} (hβ : star β = β) :
-    normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
-        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+    normDensity E μ ((FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ :
+        Set (κ → 𝔸ᶠ[E])).indicator
           fun x ↦ Ψ (restrict S ∘ x)) β =
       (∫ z in {z : selfAdjoint 𝔸ᶠ[E] | restrict S (-algebraMap E _ ϖ * z) ∈ integers S},
         adelicGaussSum E κ μ z (β - extendByZero S (restrict S β)) ∂selfAdjointFiniteAdeleHaar E) *
@@ -318,8 +320,8 @@ theorem eNorm_normDensity_indicator_le (hP : P.IsFinitePlace (integers S)) (hϖ 
     {k : ℕ} (hk : 2 * (k + 1) ≤ Fintype.card κ)
     (Ψ : C_c(κ → CompletionsAt E S, ℝ≥0)) {β : 𝔸ᶠ[E]} (hβ : star β = β)
     {t : skewAdjoint (CompletionsAt E S)} (ht : ↑P.δ⁻¹ * t = restrict S β) :
-    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
-        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+    ‖normDensity E μ ((FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ :
+        Set (κ → 𝔸ᶠ[E])).indicator
           fun x ↦ ((Ψ (restrict S ∘ x) : ℝ) : ℂ)) β‖ₑ ≤
       Module.submoduleZeta (FiniteAdeleRing.integralAdeles (𝓞 E) E)
           (FiniteAdeleRing.integralAdeles (𝓞 E) E) k *
@@ -347,8 +349,8 @@ theorem eNorm_normDensity_indicator_le_one_add (hP : P.IsFinitePlace (integers S
     {u v : ℕ} (hE : Module.finrank ℚ E ≤ 2 ^ v) (hκ : 2 * (u + v + 5) ≤ Fintype.card κ)
     (Ψ : C_c(κ → CompletionsAt E S, ℝ≥0)) {β : 𝔸ᶠ[E]} (hβ : star β = β)
     {t : skewAdjoint (CompletionsAt E S)} (ht : ↑P.δ⁻¹ * t = restrict S β) :
-    ‖normDensity E μ ({x : κ → 𝔸ᶠ[E] | ∀ i, x i ∈
-        FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)}.indicator
+    ‖normDensity E μ ((FiniteAdeleRing.integralBox (K := E) (ι := κ) (conjClosure S)ᶜ :
+        Set (κ → 𝔸ᶠ[E])).indicator
           fun x ↦ ((Ψ (restrict S ∘ x) : ℝ) : ℂ)) β‖ₑ ≤
       (1 + 2⁻¹ ^ u) * μ (FiniteAdeleRing.integralAdeles (𝓞 E) E) ^ Fintype.card κ *
         ∫⁻ y, Ψ y ∂P.normFiberMeasure κ t := by
