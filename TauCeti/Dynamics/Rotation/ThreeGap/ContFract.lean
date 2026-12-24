@@ -23,11 +23,13 @@ points of index `qₖ₊₁` and `qₖ + m qₖ₊₁`. Which of the two is `eta
 `eₖ₊₁`, which is that of `(-1) ^ (k + 1)` (`Real.convErr_pos_iff`): for odd `k` the error
 `eₖ₊₁` is positive and `etaPos α N = |eₖ₊₁|`, for even `k` it is negative and
 `etaNeg α N = |eₖ₊₁|`. So the gaps lie among `|eₖ₊₁|`, `|eₖ| - m |eₖ₊₁|` and the sum of the two.
-The range `N ≤ q₁` is not of this form; there the points are `n {α}` and the lengths are
-`{α}`, `1 - (N - 1) {α}` and their sum. No hypothesis on `α` is needed: once the continued
-fraction has terminated the denominators are constant, and the range `qₖ₊₁ < N ≤ qₖ₊₂` is empty.
 
-The proof is the lattice argument of the theory of best approximations. Since
+For `1 ≤ N ≤ q₁` the points are `n {α}` in increasing order. There are `N - 1` gaps of length
+`{α}` and one wrap-around gap of length `1 - (N - 1) {α}`. For `N ≥ 2` in this range the return
+indices are `1` and `N - 1`. Both ranges allow rational `α`. After termination the denominators
+are constant, so the strict lower bound in `qₖ₊₁ < N ≤ qₖ₊₂` excludes those indices.
+
+For the later ranges we use the lattice argument of best approximation. Since
 `pₖ qₖ₊₁ - pₖ₊₁ qₖ = ±1`, every pair of integers `(n, p)` is `a (qₖ, pₖ) + b (qₖ₊₁, pₖ₊₁)` for
 integers `a` and `b`, and then `(-1) ^ (k + 1) (n α - p) = -a |eₖ| + b |eₖ₊₁|`. Together with
 `|eₖ| = aₖ₊₂ |eₖ₊₁| + |eₖ₊₂|` and `qₖ₊₂ = aₖ₊₂ qₖ₊₁ + qₖ`, the constraint `0 ≤ n < N ≤ qₖ₊₂`
@@ -35,8 +37,10 @@ bounds `a` and `b` so that a signed error of the sign of `eₖ₊₁` is at leas
 (`Real.abs_convErr_succ_le_neg_one_pow_mul_sub`), and one of the opposite sign is at least
 `|eₖ| - m |eₖ₊₁|` in absolute value.
 
-At `N = qₖ₊₂` the third length does not occur: the `qₖ₊₂` points cut the circle into
-`qₖ₊₂ - qₖ₊₁` gaps of length `|eₖ₊₁|` and `qₖ₊₁` gaps of length `|eₖ₊₁| + |eₖ₊₂|`.
+Whenever the partial quotient `aₖ₊₁` exists, the first `qₖ₊₁` points cut the circle into
+`qₖ₊₁ - qₖ` gaps of length `|eₖ|` and `qₖ` gaps of length `|eₖ| + |eₖ₊₁|`. Both lengths occur
+and are distinct if `qₖ < qₖ₊₁` and `aₖ₊₂` exists. At the last denominator of a terminating
+expansion the two expressions coincide.
 
 ## Main statements
 
@@ -51,13 +55,23 @@ At `N = qₖ₊₂` the third length does not occur: the `qₖ₊₂` points cut
   `N - (qₖ + m qₖ₊₁)` gaps `|eₖ| - m |eₖ₊₁|` and `qₖ + (m + 1) qₖ₊₁ - N` gaps of their sum.
 * `gaps_toFinset_subset_of_convDen_lt`: for `qₖ₊₁ < N ≤ qₖ₊₂` the gap lengths are among
   `|eₖ₊₁|`, `|eₖ| - m |eₖ₊₁|` and their sum.
+* `returnPos_eq_one_of_le_convDen_one`, `returnNeg_eq_sub_one_of_le_convDen_one`: for
+  `2 ≤ N ≤ q₁` the return indices are `1` and `N - 1`.
+* `etaPos_eq_fract_of_le_convDen_one`, `etaNeg_eq_one_sub_mul_fract_of_le_convDen_one`:
+  for `2 ≤ N ≤ q₁` the two lengths are `{α}` and `1 - (N - 1) {α}`.
+* `gaps_eq_replicate_of_le_convDen_one`: for `1 ≤ N ≤ q₁` the multiset consists of `N - 1`
+  copies of `{α}` and one wrap-around gap.
 * `gaps_toFinset_subset_of_le_convDen_one`: for `N ≤ q₁` the gap lengths are among `{α}`,
   `1 - (N - 1) {α}` and their sum.
-* `gaps_convDen_add_two`: at `N = qₖ₊₂` there are `qₖ₊₂ - qₖ₊₁` gaps `|eₖ₊₁|` and `qₖ₊₁` gaps
-  `|eₖ₊₁| + |eₖ₊₂|`.
+* `gaps_convDen_succ`: the gap multiset at every convergent denominator `qₖ₊₁` for which `aₖ₊₁`
+  exists.
+* `card_toFinset_gaps_convDen_succ`: exactly two distinct lengths at `qₖ₊₁` when
+  `qₖ < qₖ₊₁` and `aₖ₊₂` exists.
 
 ## References
 
+* G. H. Hardy and E. M. Wright, *An Introduction to the Theory of Numbers*, §10.15,
+  for Lagrange's best approximation bound used in the first range.
 * P. Alessandri and V. Berthé, *Three distance theorems and combinatorics on words*,
   Enseign. Math. 44 (1998), 103–132, §3, the *Three distance theorem*.
 * V. T. Sós, *On the distribution mod 1 of the sequence nα*, Ann. Univ. Sci. Budapest. Eötvös
@@ -386,10 +400,8 @@ end Range
 
 /-! ### Two gap lengths at a convergent denominator -/
 
-/-- **Two gap lengths at a convergent denominator.** If `qₖ₊₁ < qₖ₊₂`, the first `qₖ₊₂` points
-cut the circle into `qₖ₊₂ - qₖ₊₁` gaps of length `|eₖ₊₁|` and `qₖ₊₁` gaps of length
-`|eₖ₊₁| + |eₖ₊₂|`. -/
-theorem gaps_convDen_add_two (h : α.convDen (k + 1) < α.convDen (k + 2)) :
+/-- The case `k + 1` of `gaps_convDen_succ`. -/
+private theorem gaps_convDen_add_two (h : α.convDen (k + 1) < α.convDen (k + 2)) :
     gaps α (α.convDen (k + 2)) =
       Multiset.replicate (α.convDen (k + 2) - α.convDen (k + 1)) |α.convErr (k + 1)| +
         Multiset.replicate (α.convDen (k + 1)) (|α.convErr (k + 1)| + |α.convErr (k + 2)|) := by
@@ -419,6 +431,58 @@ theorem gaps_convDen_add_two (h : α.convDen (k + 1) < α.convDen (k + 2)) :
 
 /-! ### The first range `N ≤ q₁` -/
 
+/-- For `2 ≤ N ≤ q₁`, the least positive orbit point is `{α} = |e₀|`. -/
+theorem etaPos_eq_fract_of_le_convDen_one (h2 : 2 ≤ N) (hN : N ≤ α.convDen 1) :
+    etaPos α N = Int.fract α := by
+  refine etaPos_eq_of_forall_le (n₀ := 1) h2 (by simp) ?_ fun n hn hnN => ?_
+  · have h : α.convDen 0 < α.convDen (0 + 1) := by rw [Real.convDen_zero]; exact h2.trans hN
+    simpa only [Real.convErr_zero] using
+      Real.convErr_ne_zero (Real.not_terminatedAt_of_convDen_lt h)
+  -- Taking p = ⌊n α⌋ in Lagrange's bound makes the error exactly the fractional part.
+  simpa [Real.convergent_zero, Int.self_sub_floor, Int.abs_fract] using
+    Real.abs_den_convergent_mul_sub_num_convergent_le α 0 (q := n) (by exact_mod_cast hn.ne')
+      (by simpa only [Int.natAbs_natCast, ← Real.convDen_def] using hnN.trans_le hN) ⌊n * α⌋
+
+/-- For `2 ≤ N ≤ q₁`, the least positive point has index `1`. -/
+theorem returnPos_eq_one_of_le_convDen_one (h2 : 2 ≤ N) (hN : N ≤ α.convDen 1) :
+    returnPos α N = 1 := by
+  refine ((eq_returnPos_iff (h2.trans_eq (card_orbitFract_of_le_convDen hN).symm)).2 ?_).symm
+  simp [etaPos_eq_fract_of_le_convDen_one h2 hN]
+
+/-- For `N ≤ q₁`, the negative return index is `N - 1`, including the value `0` for `N ≤ 1`. -/
+theorem returnNeg_eq_sub_one_of_le_convDen_one (hN : N ≤ α.convDen 1) :
+    returnNeg α N = N - 1 := by
+  rcases lt_or_ge N 2 with h2 | h2
+  · interval_cases N <;> simp
+  have hcard := card_orbitFract_of_le_convDen hN
+  have hsum := le_returnPos_add_returnNeg (h2.trans_eq hcard.symm)
+  rw [hcard, returnPos_eq_one_of_le_convDen_one h2 hN] at hsum
+  have hlt := returnNeg_lt α (N := N) (by omega)
+  omega
+
+/-- For `1 ≤ N ≤ q₁`, the multiset of gaps contains `N - 1` copies of `{α}` and one
+copy of the wrap-around length. -/
+theorem gaps_eq_replicate_of_le_convDen_one (h1 : 0 < N) (hN : N ≤ α.convDen 1) :
+    gaps α N = Multiset.replicate (N - 1) (Int.fract α) + {etaNeg α N} := by
+  rcases (Nat.succ_le_of_lt h1).eq_or_lt with h | h2
+  · subst N
+    simp [etaNeg_def]
+  have hcard := card_orbitFract_of_le_convDen hN
+  rw [gaps_eq_replicate_add (h2.trans_eq hcard.symm), hcard,
+    returnPos_eq_one_of_le_convDen_one h2 hN, returnNeg_eq_sub_one_of_le_convDen_one hN,
+    etaPos_eq_fract_of_le_convDen_one h2 hN]
+  simp [Nat.sub_sub_self h1, Nat.add_sub_of_le h1]
+
+/-- For `N ≤ q₁`, `etaNeg α N = 1 - (N - 1) {α}`, also giving `1` for the empty orbit. -/
+theorem etaNeg_eq_one_sub_mul_fract_of_le_convDen_one (hN : N ≤ α.convDen 1) :
+    etaNeg α N = 1 - (N - 1 : ℕ) * Int.fract α := by
+  rcases N.eq_zero_or_pos with rfl | h1
+  · simp
+  have h := sum_gaps α h1
+  rw [gaps_eq_replicate_of_le_convDen_one h1 hN, Multiset.sum_add, Multiset.sum_replicate,
+    nsmul_eq_mul, Multiset.sum_singleton] at h
+  exact eq_sub_of_add_eq' h
+
 /-- **The gap lengths before the first convergent denominator.** For `N ≤ q₁`, the points
 `Int.fract (n * α)`, `n < N`, are the multiples `n {α}`, and every gap is `{α}`,
 `1 - (N - 1) {α}` or their sum. -/
@@ -428,33 +492,38 @@ theorem gaps_toFinset_subset_of_le_convDen_one (hN : N ≤ α.convDen 1) :
         1 - (N - 1 : ℕ) * Int.fract α + Int.fract α} := by
   rcases lt_or_ge N 2 with hN2 | hN2
   · interval_cases N <;> simp
-  have h := Real.not_terminatedAt_of_convDen_lt (n := 0) (ξ := α)
-    (by rw [Real.convDen_zero, zero_add]; omega)
-  have hf := Real.abs_convErr_pos h
-  have hq := Real.abs_convErr_mul_convDen_succ_add_abs_convErr_succ_mul_convDen h
-  rw [Real.convErr_zero, abs_of_nonneg (Int.fract_nonneg α)] at hf hq
-  have hf1 : Int.fract α * α.convDen 1 ≤ 1 := by
-    nlinarith [abs_nonneg (α.convErr 1), Real.cast_convDen_pos α 0]
-  -- The point of index `n < N` is `n {α}`.
-  have hpt : ∀ n < N, Int.fract (n * α) = n * Int.fract α := fun n hn => by
-    refine Int.fract_eq_iff.2 ⟨by positivity, ?_, n * ⌊α⌋, ?_⟩
-    · have : (n : ℝ) + 1 ≤ α.convDen 1 := by exact_mod_cast (show n + 1 ≤ α.convDen 1 by omega)
-      nlinarith
-    · push_cast
-      rw [← mul_sub, Int.self_sub_fract]
-  have hpos := etaPos_eq_of_forall_le (α := α) (N := N) (n₀ := 1) (by omega) (by simp)
-    hf.ne' fun n hn hnN => by
-      rw [hpt n hnN]
-      have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      nlinarith
-  have hneg := etaNeg_eq_of_forall_le (α := α) (N := N) (n₀ := N - 1)
-    (x := 1 - (N - 1 : ℕ) * Int.fract α) (by omega) (by rw [hpt _ (by omega), sub_sub_cancel])
-    fun n hnN => by
-      rw [hpt n hnN, sub_sub_cancel]
-      have : (n : ℝ) ≤ (N - 1 : ℕ) := by exact_mod_cast (show n ≤ N - 1 by omega)
-      nlinarith
   refine (gaps_toFinset_subset α N).trans_eq ?_
-  rw [hpos, hneg, add_comm (Int.fract α)]
+  rw [etaPos_eq_fract_of_le_convDen_one hN2 hN,
+    etaNeg_eq_one_sub_mul_fract_of_le_convDen_one hN, add_comm (Int.fract α)]
+
+/-! ### All convergent denominators from `q₁` onwards -/
+
+/-- **Two gap lengths at a convergent denominator.** When the partial quotient `aₖ₊₁` exists, the
+first `qₖ₊₁` points cut the circle into `qₖ₊₁ - qₖ` gaps of length `|eₖ|` and `qₖ` gaps of length
+`|eₖ| + |eₖ₊₁|`. -/
+theorem gaps_convDen_succ (h : ¬(of α).TerminatedAt k) :
+    gaps α (α.convDen (k + 1)) =
+      Multiset.replicate (α.convDen (k + 1) - α.convDen k) |α.convErr k| +
+        Multiset.replicate (α.convDen k) (|α.convErr k| + |α.convErr (k + 1)|) := by
+  cases k with
+  | succ k => exact gaps_convDen_add_two (Real.convDen_succ_lt_convDen_add_two h)
+  | zero =>
+    have hq := Real.abs_convErr_mul_convDen_succ_add_abs_convErr_succ_mul_convDen h
+    have h1 := Real.convDen_pos α 1
+    rw [gaps_eq_replicate_of_le_convDen_one h1 le_rfl,
+      etaNeg_eq_one_sub_mul_fract_of_le_convDen_one le_rfl, Real.convDen_zero,
+      Multiset.replicate_one, Nat.cast_sub h1]
+    simp only [Real.convErr_zero, Int.abs_fract, Real.convDen_zero, Nat.cast_one, mul_one] at hq ⊢
+    rw [add_right_inj, Multiset.singleton_inj]
+    linear_combination -hq
+
+/-- If `qₖ < qₖ₊₁` and the continued fraction continues past `qₖ₊₁`, the gaps at `qₖ₊₁` have
+exactly two distinct lengths. -/
+theorem card_toFinset_gaps_convDen_succ (hlt : α.convDen k < α.convDen (k + 1))
+    (h : ¬(of α).TerminatedAt (k + 1)) : #(gaps α (α.convDen (k + 1))).toFinset = 2 := by
+  rw [gaps_convDen_succ (Real.not_terminatedAt_of_convDen_lt hlt)]
+  simp [Multiset.toFinset_add, (Nat.sub_pos_of_lt hlt).ne', (Real.convDen_pos α k).ne',
+    (Real.abs_convErr_pos h).ne']
 
 end Rotation
 
