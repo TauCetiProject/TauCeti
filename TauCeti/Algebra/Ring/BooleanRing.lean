@@ -21,7 +21,9 @@ namespace BooleanRing
 
 variable {R : Type*} [BooleanRing R]
 
+-- For the use of `scoped` rather than `simp`, see library note [Simp lemmas with weak keys]
 /-- `2 = 0` in a Boolean ring. -/
+@[scoped simp]
 theorem two_eq_zero : (2 : R) = 0 :=
   one_add_one_eq_two.symm.trans (add_self 1)
 
