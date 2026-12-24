@@ -19,13 +19,12 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Naturality
-import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Kernel
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
-import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.ClosedOrbit
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -44,7 +43,8 @@ facts bound its dimension.
 * If `G` is not a torus, its Lie algebra contains an `sl₂` triple, which integrates to a morphism
   `SL₂ ⟶ G` with central kernel. The group `SL₂(k)` is not solvable, so it fixes no point of `Z`,
   since the stabilizers are conjugates of the solvable group `B(k)`. A closed orbit of `SL₂` in `Z`
-  therefore has positive dimension.
+  therefore has positive dimension
+  (`IsSl2Triple.exists_isClosed_range_projectiveOrbitMap_subset`).
 
 So the Weyl group has at least two elements. If it has two, then `Z` has dimension one and is a
 closed orbit of `SL₂`, that is, a projective line.
@@ -73,87 +73,17 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- **`SL₂` has a closed orbit on `G/B` that is not a point.** Let `Z` be the orbit of the line
-`k ∙ m`, where the stabilizer of the line has the rational points of a Borel subgroup `B`, and
-suppose that `Z` is closed. Then the morphism `SL₂ ⟶ G` of an `sl₂` triple has a closed orbit
-in `Z` on whose points it does not act trivially. -/
-private theorem exists_isClosed_sl2_orbit_subset
-    {h e f : Derivation k H (Bialgebra.CounitAlgebra k H k)} (t : IsSl2Triple h e f)
-    {B : HopfIdeal k H} (hB : HopfIdeal.IsBorelOverAlgClosed k H B)
-    {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
-    (m : M) (hm : Module.IsUnimodular k m)
-    (hstab : ∀ a : WithConv (H →ₐ[k] k),
-      a ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) ↔
-        Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint a.ofConv) =
-          Comodule.projectiveOrbitMap (H := H) m hm
-            (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)))
-    (hclosed : IsClosed (Set.range (Comodule.projectiveOrbitMap (H := H) m hm))) :
-    letI : Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) M :=
-      Comodule.Corestrict t.sl2CoordinateMap.hom.toCoalgHom
-    ∃ (m' : M) (hm' : Module.IsUnimodular k m'),
-      IsClosed (Set.range (Comodule.projectiveOrbitMap
-        (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm')) ∧
-      Set.range (Comodule.projectiveOrbitMap
-        (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm') ⊆
-          Set.range (Comodule.projectiveOrbitMap (H := H) m hm) ∧
-      (k ∙ m').stabilizerHopfIdeal (SpecialLinear.coordinateHopfAlgebra k 2) ≠ ⊥ := by
-  let φ := BialgHom.mapDomain (A := k) t.sl2CoordinateMap.hom
-  let : Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) M :=
-    Comodule.Corestrict t.sl2CoordinateMap.hom.toCoalgHom
-  have hinv (g : WithConv (H →ₐ[k] k)) : Set.MapsTo (Comodule.projectivePointTranslation g).hom
-      (Set.range (Comodule.projectiveOrbitMap (H := H) m hm))
-      (Set.range (Comodule.projectiveOrbitMap (H := H) m hm)) :=
-    Set.mapsTo_iff_image_subset.mpr
-      (Comodule.image_projectivePointTranslation_range_projectiveOrbitMap g m hm).le
-  obtain ⟨m', hm', hclosed', hsub⟩ :=
-    Comodule.exists_isClosed_range_projectiveOrbitMap_subset_of_isClosed
-      (H := SpecialLinear.coordinateHopfAlgebra k 2) hclosed
-      ⟨_, AlgHom.kernelPoint (Bialgebra.counitAlgHom k H), rfl⟩ fun s ↦ by
-        rw [BialgHom.projectivePointTranslation_corestrict]
-        exact hinv _
-  refine ⟨m', hm', hclosed', hsub, fun hbot ↦
-    t.not_isSolvable_range_mapDomain_sl2CoordinateMap ?_⟩
-  -- Otherwise `SL₂(k)` fixes the point `g • [m]` of `Z` for some `g`.
-  obtain ⟨g, hg⟩ := (Comodule.range_projectiveOrbitMap_kernelPoint_eq_range_inter_closedPoints
-    m hm).ge ⟨hsub ⟨AlgHom.kernelPoint (Bialgebra.counitAlgHom k _), rfl⟩,
-      Comodule.projectiveOrbitMap_kernelPoint_mem_closedPoints m' hm' _⟩
-  dsimp only at hg
-  have hmem (s) : g⁻¹ * φ s * g ∈
-      CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) := by
-    have hs := (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff
-      (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm' s).mp (by
-        rw [hbot, CommHopfAlgCat.quotientPointsSubgroup_bot]
-        exact Subgroup.mem_top s)
-    have hs' := Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint
-      (H := SpecialLinear.coordinateHopfAlgebra k 2) s 1 m' hm'
-    rw [mul_one, hs, BialgHom.projectivePointTranslation_corestrict] at hs'
-    rw [TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom, ← hg,
-      Comodule.projectivePointTranslation_projectiveOrbitMap_kernelPoint_eq_self_iff,
-      Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm, ← hstab] at hs'
-    exact hs'
-  -- so `g⁻¹ SL₂(k) g` lies in the solvable group `B(k)`.
-  have hBsolv : Group.IsSolvable
-      (CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k)) := by
-    have hBprop := ((HopfIdeal.isBorelOverAlgClosed_iff k H B).mp hB).2.prop
-    have := hBprop.geometricallySolvable.isSolvable
-    exact Group.isSolvable_of_surjective (MonoidHom.rangeRestrict_surjective _)
-  exact Subgroup.isSolvable_of_forall_conj_mem g (by rintro _ ⟨s, rfl⟩; exact hmem s)
-
 /-- **The projective line in `G/B`.** Let `G` be a reductive group that is not a torus, `T` a
-split maximal torus, and `Z` a closed orbit in projective space of a line whose stabilizer has the
-rational points of a Borel subgroup. The Weyl group of `T` has at least two elements, and if it has
+split maximal torus, and `Z` a closed orbit in projective space of a line whose stabilizer has a
+solvable group of rational points. The Weyl group of `T` has at least two elements, and if it has
 no more, then `Z` is an orbit of `SL₂` and a projective line. -/
 private theorem two_le_card_weylGroup_and_nonempty_iso_projectiveLine
     (hH : reductiveCommHopfAlgProperty k H) (htorus : ¬ torusCommHopfAlgProperty k H)
     {r : ℕ} (T : SplitMaximalTorus k H.obj r)
-    {B : HopfIdeal k H} (hB : HopfIdeal.IsBorelOverAlgClosed k H B)
     {M : Type u} [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M]
     (m : M) (hm : Module.IsUnimodular k m)
-    (hstab : ∀ a : WithConv (H →ₐ[k] k),
-      a ∈ CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) ↔
-        Comodule.projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint a.ofConv) =
-          Comodule.projectiveOrbitMap (H := H) m hm
-            (AlgHom.kernelPoint (Bialgebra.counitAlgHom k H)))
+    [Group.IsSolvable (CommHopfAlgCat.quotientPointsSubgroup H.obj ((k ∙ m).stabilizerHopfIdeal H)
+      (CommAlgCat.of k k))]
     (hclosed : IsClosed (Set.range (Comodule.projectiveOrbitMap (H := H) m hm))) :
     2 ≤ Nat.card (BialgHom.weylGroup T.coordinateMap.hom T.surjective) ∧
       (Nat.card (BialgHom.weylGroup T.coordinateMap.hom T.surjective) ≤ 2 →
@@ -168,7 +98,7 @@ private theorem two_le_card_weylGroup_and_nonempty_iso_projectiveLine
   let : Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) M :=
     Comodule.Corestrict t.sl2CoordinateMap.hom.toCoalgHom
   obtain ⟨m', hm', hclosed', hsub, hne⟩ :=
-    exists_isClosed_sl2_orbit_subset t hB m hm hstab hclosed
+    t.exists_isClosed_range_projectiveOrbitMap_subset m hm hclosed
   have hone := Comodule.one_le_topologicalKrullDim_range_projectiveOrbitMap
     (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm' hne
   refine ⟨hH.add_one_le_card_weylGroup_of_le_topologicalKrullDim T m hm hclosed 1
@@ -191,10 +121,7 @@ private theorem two_le_card_weylGroup_and_nonempty_iso_projectiveLine
     omega
   obtain ⟨i⟩ := SpecialLinear.Borel.nonempty_projectiveOrbitScheme_iso_projectiveLine_of_isClosed
     m' hm' hclosed' hne
-  have := (Comodule.isClosedImmersion_projectiveOrbitι_iff_isClosed (H := H) m hm).mpr hclosed
-  have := (Comodule.isClosedImmersion_projectiveOrbitι_iff_isClosed
-    (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm').mpr hclosed'
-  let j := IsClosedImmersion.isoOfRangeEq (Comodule.projectiveOrbitι (H := H) m hm)
+  let j := IsImmersion.isoOfRangeEq (Comodule.projectiveOrbitι (H := H) m hm)
     (Comodule.projectiveOrbitι (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm')
     (by rw [Comodule.range_projectiveOrbitι, Comodule.range_projectiveOrbitι, hrange])
   refine ⟨Over.isoMk (g := Over.mk (Comodule.projectiveOrbitToSpec
@@ -216,8 +143,19 @@ private theorem two_le_card_weylGroup_and_nonempty_fppfHomogeneousQuotient_iso
   obtain ⟨M, _, _, _, _, m, hm, ⟨E⟩, hstab⟩ :=
     HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints_and_mem_iff B
   have hproper : IsProper (Comodule.projectiveOrbitToSpec (H := H) m hm) := hB.isProper_hom E
-  obtain ⟨h2, hiso⟩ := two_le_card_weylGroup_and_nonempty_iso_projectiveLine hH htorus T hB m hm
-    hstab (Comodule.isClosed_range_projectiveOrbitMap_of_isProper m hm)
+  -- The stabilizer of the line has the rational points of `B`, which form a solvable group.
+  have hpoints : CommHopfAlgCat.quotientPointsSubgroup H.obj ((k ∙ m).stabilizerHopfIdeal H)
+      (CommAlgCat.of k k) = CommHopfAlgCat.quotientPointsSubgroup H.obj B (CommAlgCat.of k k) :=
+    Subgroup.ext fun a ↦
+      (Comodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_span_iff m hm a).trans (hstab a).symm
+  have hsolv : Group.IsSolvable (CommHopfAlgCat.quotientPointsSubgroup H.obj
+      ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k)) := by
+    have hBprop := ((HopfIdeal.isBorelOverAlgClosed_iff k H B).mp hB).2.prop
+    have := hBprop.geometricallySolvable.isSolvable
+    rw [hpoints]
+    exact Group.isSolvable_of_surjective (MonoidHom.rangeRestrict_surjective _)
+  obtain ⟨h2, hiso⟩ := two_le_card_weylGroup_and_nonempty_iso_projectiveLine hH htorus T m hm
+    (Comodule.isClosed_range_projectiveOrbitMap_of_isProper m hm)
   exact ⟨h2, fun h ↦ (hiso h).map fun i ↦ E ≪≫ (CommAlgCat.pointsSheafFunctor k).mapIso i⟩
 
 namespace reductiveCommHopfAlgProperty

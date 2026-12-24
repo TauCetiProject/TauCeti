@@ -9,10 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
-import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Centralizer
@@ -109,7 +107,8 @@ theorem centralizerHopfIdeal_eq_definingIdeal (hH : reductiveCommHopfAlgProperty
     T.definingIdeal_def ▸ BialgHom.centralizerHopfIdeal_le_kerOfSurjective _ T.surjective
   have hC : C.identityComponent = C := by
     refine le_antisymm (HopfIdeal.identityComponent_le_of_le le_rfl ?_) C.le_identityComponent
-    obtain ⟨l, hl⟩ := T.exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal
+    obtain ⟨l, hl⟩ :=
+      T.coordinateMap.hom.exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal
     simp only [C, hl]
     exact BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _
   have hred := hH.identityComponent_centralizerHopfIdeal T.coordinateMap.hom
@@ -131,10 +130,8 @@ theorem centralizerHopfIdeal_eq_definingIdeal (hH : reductiveCommHopfAlgProperty
       rw [RingHom.mem_ker, BialgHom.mapDomain_apply]
       exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hx
   have hbot := hred.eq_bot_of_isMaximalTorus_of_isCentral T'.isMaximalTorus_definingIdeal hcentral
-  refine le_antisymm hCT fun x hx ↦ ?_
-  rw [← T.comapOfSurjective_definingIdeal_restrict C hCT, HopfIdeal.mem_comapOfSurjective,
-    hbot, HopfIdeal.mem_bot] at hx
-  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp hx
+  rw [← T.comapOfSurjective_definingIdeal_restrict C hCT, hbot, HopfIdeal.comapOfSurjective_bot,
+    HopfIdeal.kerOfSurjective_mkBialgHom]
 
 end SplitMaximalTorus
 

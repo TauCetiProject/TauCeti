@@ -21,7 +21,8 @@ surjective, scheme-theoretically dominant morphism. Surjectivity detects contain
 the open part of the immersion; schematic dominance detects the equations of its closed
 part. No flatness or reducedness is required.
 When the source is reduced, containment of images already suffices
-(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`).
+(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`). Hence immersions of reduced schemes
+with equal ranges are isomorphic (`AlgebraicGeometry.IsImmersion.isoOfRangeEq`).
 
 This allows equivariant morphisms to restrict to locally closed scheme-theoretic images,
 including images with nonreduced scheme structure.
@@ -258,6 +259,39 @@ theorem IsImmersion.of_surjective_appLE {X Y : Scheme} {f : X ⟶ Y} {ι : Type*
       rw [Scheme.toSpecΓ_naturality]
       infer_instance
     exact IsImmersion.of_comp g (V i).toScheme.toSpecΓ
+
+section IsoOfRangeEq
+
+variable {X Y Z : Scheme.{u}} [IsReduced X] [IsReduced Y] (f : X ⟶ Z) (g : Y ⟶ Z)
+  [IsImmersion f] [IsImmersion g]
+
+/-- **Immersions of reduced schemes with equal ranges are isomorphic.** A reduced locally closed
+subscheme is determined by its underlying locally closed subset. -/
+noncomputable def IsImmersion.isoOfRangeEq (e : Set.range f = Set.range g) : X ≅ Y where
+  hom := (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset f g e.le).choose
+  inv := (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset g f e.ge).choose
+  hom_inv_id := by
+    rw [← cancel_mono f, Category.assoc,
+      (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset g f e.ge).choose_spec,
+      (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset f g e.le).choose_spec,
+      Category.id_comp]
+  inv_hom_id := by
+    rw [← cancel_mono g, Category.assoc,
+      (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset f g e.le).choose_spec,
+      (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset g f e.ge).choose_spec,
+      Category.id_comp]
+
+@[reassoc (attr := simp)]
+theorem IsImmersion.isoOfRangeEq_hom_fac
+    (e : Set.range f = Set.range g) : (IsImmersion.isoOfRangeEq f g e).hom ≫ g = f :=
+  (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset f g e.le).choose_spec
+
+@[reassoc (attr := simp)]
+theorem IsImmersion.isoOfRangeEq_inv_fac
+    (e : Set.range f = Set.range g) : (IsImmersion.isoOfRangeEq f g e).inv ≫ f = g :=
+  (Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset g f e.ge).choose_spec
+
+end IsoOfRangeEq
 
 end AlgebraicGeometry
 

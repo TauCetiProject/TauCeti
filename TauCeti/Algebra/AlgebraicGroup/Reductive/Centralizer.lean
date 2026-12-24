@@ -128,11 +128,10 @@ theorem identityComponent_centralizerHopfIdeal (hH : reductiveCommHopfAlgPropert
   rw [reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_eq_augmentation]
   refine ⟨HopfIdeal.smooth_identityComponent _,
     HopfIdeal.geometricallyConnected_identityComponent _, ?_⟩
-  refine le_antisymm (HopfIdeal.le_augmentation _ _ _) fun q hq ↦ ?_
-  obtain ⟨h, rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H.obj C q
-  rw [← HopfIdeal.mem_unipotentRadical, hJ, HopfIdeal.mem_augmentation]
-  rw [HopfIdeal.mem_augmentation] at hq
-  exact (CoalgHomClass.counit_comp_apply (CommHopfAlgCat.mkQuotient H.obj C).hom h).symm.trans hq
+  rw [← HopfIdeal.comapOfSurjective_eq_comapOfSurjective_iff (CommHopfAlgCat.mkQuotient H.obj C).hom
+    (CommHopfAlgCat.mkQuotient_surjective H.obj C), HopfIdeal.comapOfSurjective_augmentation, ← hJ]
+  exact HopfIdeal.ext fun x ↦
+    HopfIdeal.mem_comapOfSurjective.trans (HopfIdeal.mem_unipotentRadical C x).symm
 
 end reductiveCommHopfAlgProperty
 

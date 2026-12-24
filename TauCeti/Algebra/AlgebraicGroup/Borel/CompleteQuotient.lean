@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Transitiv
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Flat
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ProperDescent
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Basic
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Sche
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Solvability
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.StabilizerDimension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.RingTheory.KrullDimension.Quotient

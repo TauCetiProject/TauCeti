@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import TauCeti.Algebra.Lie.Faithful
 import TauCeti.Algebra.Lie.LowerCentralSeries
 import TauCeti.LinearAlgebra.Trace.Basic
 import Mathlib.Algebra.Lie.Engel
@@ -174,9 +175,8 @@ theorem _root_.LieIdeal.traceForm_map_eq_zero_of_forall_isNilpotent {L' : Type*}
     traceForm R L M (φ x) (φ y) = 0 := by
   let _ : LieRingModule L' M := LieRingModule.compLieHom M φ
   let _ : LieModule R L' M := LieModule.compLieHom M φ
-  have htoEnd (z : L') : toEnd R L' M z = toEnd R L M (φ z) :=
-    LinearMap.ext fun m ↦ by
-      rw [toEnd_apply_apply, LieRingModule.compLieHom_apply, toEnd_apply_apply]
+  have htoEnd (z : L') : toEnd R L' M z = toEnd R L M (φ z) := by
+    rw [LieModule.toEnd_compLieHom M φ, LieHom.comp_apply]
   have : LieModule.IsNilpotent I M := by
     rw [LieModule.isNilpotent_iff_forall' (R := R)]
     intro z

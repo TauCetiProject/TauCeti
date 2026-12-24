@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
@@ -17,24 +17,24 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
-import Mathlib.Algebra.Module.Submodule.Union
-import Mathlib.RingTheory.Localization.Integer
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
-# The centralizer of a split maximal torus as the centralizer of a cocharacter
+# The centralizer of a split torus as the centralizer of a cocharacter
 
-Let `T` be a split maximal torus of an affine group `G` of finite type over a field. The nontrivial
-weights of `T` on the Lie algebra of `G` are finite in number, so some cocharacter of `T` pairs
-nontrivially with all of them. The centralizer of `T` and the centralizer of such a cocharacter have
-the same Lie algebra. If `G` is connected and the characteristic is zero, then the
-centralizer of a cocharacter is connected, so the two centralizers are equal.
+Let `T` be a split torus of finite rank with a homomorphism to an affine group `G` of finite type
+over a field, for instance a split subtorus. The nontrivial weights of `T` on the Lie algebra of `G`
+are finite in number, so some cocharacter of `T` pairs nontrivially with all of them. The
+centralizer of `T` and the centralizer of such a cocharacter have the same Lie algebra. If `G` is
+connected and the characteristic is zero, then the centralizer of a cocharacter is connected, so the
+two centralizers are equal.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.exists_cocharacter_forall_ne_one`: a cocharacter that pairs
-  nontrivially with every nontrivial adjoint weight.
-* `TauCeti.SplitMaximalTorus.exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal`: the centralizer
-  of `T` is the centralizer of a cocharacter.
+* `BialgHom.exists_cocharacter_forall_ne_one`: a cocharacter that pairs nontrivially with every
+  nontrivial adjoint weight.
+* `BialgHom.exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal`: the centralizer of `T` is the
+  centralizer of a cocharacter.
 
 ## References
 
@@ -44,59 +44,48 @@ centralizer of a cocharacter is connected, so the two centralizers are equal.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti
 
-namespace TauCeti.SplitMaximalTorus
+namespace BialgHom
 
 universe u
 
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {r : ℕ}
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {σ : Type u} [Finite σ]
 
-/-- **A cocharacter that is trivial on no root.** A split maximal torus has a cocharacter, here a
+/-- **A cocharacter that is trivial on no root.** Let `π` be the coordinate map of a homomorphism
+from a split torus of finite rank to an affine group. The torus has a cocharacter, here a
 homomorphism `ψ` from the characters to `ℤ`, that does not vanish on any nontrivial weight of the
 adjoint representation. -/
-theorem exists_cocharacter_forall_ne_one (T : SplitMaximalTorus k H.obj r) :
-    ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
-      ∀ χ ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom, ψ χ ≠ 1 := by
-  have hfin := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
-  have : Finite (Derivation.nontrivialAdjointWeights T.coordinateMap.hom) := hfin
-  let m (χ : Derivation.nontrivialAdjointWeights T.coordinateMap.hom) : ULift.{u} (Fin r) →₀ ℤ :=
-    Multiplicative.toAdd (α := ULift.{u} (Fin r) →₀ ℤ) χ.val
-  -- Choose rational coefficients that are nonzero on the weights, and clear denominators.
-  let f (χ : Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
-      Module.Dual ℚ (ULift.{u} (Fin r) → ℚ) := ∑ i, (m χ i : ℚ) • LinearMap.proj i
-  have hf (χ x) : f χ x = ∑ i, (m χ i : ℚ) * x i := by simp [f]
-  obtain ⟨x, hx⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists f fun χ ↦ by
-    have hχ : m χ ≠ 0 := (Derivation.mem_nontrivialAdjointWeights.mp χ.property).1
-    obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hχ
-    refine ⟨Pi.single i 1, ?_⟩
-    classical
-    rw [hf]
-    simpa [Pi.single_apply] using hi
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors ℤ) x
-  choose c hc using hd
-  refine ⟨SplitTorus.cocharEquiv.symm c, fun χ hχ h ↦ hx ⟨χ, hχ⟩ ?_⟩
-  have hzero : ∑ i, m ⟨χ, hχ⟩ i * c i = 0 := by
-    rw [← SplitTorus.pairing_ofAdd_cocharEquiv_symm, DiagonalizableGroup.pairing_def, ofAdd_toAdd,
-      h, toAdd_one]
-  have hd0 : ((d : ℤ) : ℚ) ≠ 0 := Int.cast_ne_zero.mpr (nonZeroDivisors.coe_ne_zero d)
-  refine (mul_eq_zero.mp ?_).resolve_left hd0
-  rw [hf, Finset.mul_sum, ← Int.cast_zero, ← hzero, Int.cast_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hci : (c i : ℚ) = (d : ℤ) * x i := by simpa [Submonoid.smul_def] using hc i
-  rw [Int.cast_mul, hci]
-  ring
+theorem exists_cocharacter_forall_ne_one
+    (π : H →ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup σ)) :
+    ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, ψ χ ≠ 1 := by
+  classical
+  have := Fintype.ofFinite σ
+  have hfin := Derivation.finite_nontrivialAdjointWeights π
+  let m (χ : Multiplicative (σ →₀ ℤ)) : σ → ℤ := χ.toAdd
+  obtain ⟨c, hc⟩ := (hfin.toFinset.image m).exists_forall_dotProduct_ne_zero fun v hv ↦ by
+    obtain ⟨χ, hχ, rfl⟩ := Finset.mem_image.mp hv
+    have h1 := (Derivation.mem_nontrivialAdjointWeights.mp (hfin.mem_toFinset.mp hχ)).1
+    exact fun h0 ↦ h1 (toAdd_eq_zero.mp (DFunLike.coe_injective h0))
+  refine ⟨SplitTorus.cocharEquiv.symm c, fun χ hχ h ↦
+    hc _ (Finset.mem_image_of_mem m (hfin.mem_toFinset.mpr hχ)) ?_⟩
+  rw [dotProduct_comm, dotProduct, ← SplitTorus.pairing_ofAdd_cocharEquiv_symm,
+    DiagonalizableGroup.pairing_def, ofAdd_toAdd, h, toAdd_one]
 
-/-- **The centralizer of a split maximal torus of a connected group is the centralizer of a
-cocharacter** in characteristic zero. -/
+/-- **The centralizer of a split torus of a connected group is the centralizer of a cocharacter** in
+characteristic zero. The torus is given by the coordinate map `π` of a homomorphism to the group,
+which need not be a closed immersion. -/
 theorem exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal [CharZero k]
-    [ConnectedSpace (PrimeSpectrum H)] (T : SplitMaximalTorus k H.obj r) :
+    [ConnectedSpace (PrimeSpectrum H)]
+    (π : H →ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup σ)) :
     ∃ l : H →ₐc[k] LaurentPolynomial k,
-      BialgHom.centralizerHopfIdeal T.coordinateMap.hom = Cocharacter.leviDefiningHopfIdeal l := by
+      BialgHom.centralizerHopfIdeal π = Cocharacter.leviDefiningHopfIdeal l := by
   have : Algebra.Smooth k H :=
     (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k H.obj)
-  obtain ⟨ψ, hψ⟩ := T.exists_cocharacter_forall_ne_one
-  refine ⟨T.coordinateMap.hom.cocharacter ψ, le_antisymm ?_ ?_⟩
+  obtain ⟨ψ, hψ⟩ := π.exists_cocharacter_forall_ne_one
+  refine ⟨π.cocharacter ψ, le_antisymm ?_ ?_⟩
   · refine HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected
       (BialgHom.geometricallyConnectedCommHopfAlgProperty_quotient_leviDefiningHopfIdeal _) ?_
     rw [← LieSubalgebra.toSubmodule_le_toSubmodule,
@@ -114,4 +103,4 @@ theorem exists_centralizerHopfIdeal_eq_leviDefiningHopfIdeal [CharZero k]
       BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter]
     exact BialgHom.centralizerHopfIdeal_comp_le _ _
 
-end TauCeti.SplitMaximalTorus
+end BialgHom

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ProjectiveLine
-import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.RightMul
+import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Iso
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.Parabolic
 
 /-!
@@ -59,9 +59,9 @@ theorem nonempty_projectiveOrbitScheme_iso_projectiveLine_of_isClosed
     e).mp ((Comodule.isProper_projectiveOrbitToSpec_iff_isClosed m hm).mpr hclosed)
   obtain ⟨g, hg⟩ := ((isParabolicOverAlgClosed_iff_eq_bot_or_exists_eq_conjugate _).mp
     hparabolic).resolve_left hstab
-  have := (CommHopfAlgCat.isIso_fppfHomogeneousQuotientRightMul_iff _ g hg.ge).mpr hg.symm
-  exact ⟨(CommAlgCat.pointsSheafFunctor k).preimageIso (e.symm ≪≫
-    asIso (CommHopfAlgCat.fppfHomogeneousQuotientRightMul _ g hg.ge) ≪≫
-    fppfHomogeneousQuotientIsoProjectiveLine k)⟩
+  have := (CommHopfAlgCat.isIso_representedQuotientRightMul_iff e
+    (fppfHomogeneousQuotientIsoProjectiveLine k) g hg.ge).mpr hg.symm
+  exact ⟨asIso (CommHopfAlgCat.representedQuotientRightMul _ e
+    (fppfHomogeneousQuotientIsoProjectiveLine k) g hg.ge)⟩
 
 end TauCeti.SpecialLinear.Borel
