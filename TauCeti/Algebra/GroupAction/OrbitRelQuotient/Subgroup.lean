@@ -122,8 +122,8 @@ theorem MulAction.orbitRelQuotientSubgroupOf_smul_mk (hHK : H ≤ K) [(H.subgrou
   MulAction.normalizerQuotientOrbitRelQuotient_smul_mk H
     (Subgroup.inclusion (Subgroup.le_normalizer_of_normal_subgroupOf hHK) k) x
 
-/-- The identification of the orbit space of `H.subgroupOf K` with that of `H` is equivariant for the
-actions of `K ⧸ H`. -/
+/-- The identification of the orbit space of `H.subgroupOf K` with that of `H` is equivariant for
+the actions of `K ⧸ H`. -/
 theorem MulAction.orbitRelQuotientSubgroupOfEquiv_smul (hHK : H ≤ K) [(H.subgroupOf K).Normal]
     (γ : K ⧸ H.subgroupOf K) (q : MulAction.orbitRel.Quotient (H.subgroupOf K) X) :
     letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK

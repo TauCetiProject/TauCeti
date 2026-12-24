@@ -23,8 +23,8 @@ of `X` lie in `H`. The last condition holds for all levels when `G` acts freely
 (`IsCancelSMul.stabilizer_eq_bot`). Nothing is asked of the action of the elements of `G` outside
 `K`, and the multiplication of `K` need not be continuous.
 
-Compactness of `K` and the Hausdorff property of `X` make the continuous action of `K` proper. If `X`
-is nonempty, the open subgroup `H` then has finite index in `K`, because `K` is compact and `H`
+Compactness of `K` and the Hausdorff property of `X` make the continuous action of `K` proper. If
+`X` is nonempty, the open subgroup `H` then has finite index in `K`, because `K` is compact and `H`
 contains a stabilizer (`ProperSMul.finiteIndex_of_isOpen_of_stabilizer_le`). The covering is an
 instance of `TauCeti.isFiniteCover_map_of_le_orbitRel`, for proper actions and open subgroups of
 finite index.
