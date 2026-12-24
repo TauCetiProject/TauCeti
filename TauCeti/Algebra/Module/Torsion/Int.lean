@@ -25,8 +25,9 @@ are recorded as instances, so that such groups meet the finiteness hypotheses of
 take both the `n`-torsion and the reduction mod `n` of a `ℤ`-module. The reduction `M ⧸ 2M` is
 moreover a vector space over `ZMod 2`, whose dimension is the rank of `M` when `M` is finite free;
 quadratic forms reduced modulo two live on it. Torsion-freeness is tested one prime at a time: an
-additive monoid without `p`-torsion for every prime `p` is torsion-free, and by Nakayama's lemma
-over `ℤ` a finitely generated abelian group on which every prime acts surjectively is zero.
+additive monoid on which multiplication by every prime is injective is torsion-free, and by
+Nakayama's lemma over `ℤ` a finitely generated abelian group on which every prime acts surjectively
+is zero.
 
 ## Main results
 
@@ -53,8 +54,8 @@ over `ℤ` a finitely generated abelian group on which every prime acts surjecti
   exactly when its classes span the torsion-free quotient of the associated `ℤ`-module.
 * `TauCeti.hasUniqueDiv_of_forall_prime`: an additive monoid on which every prime acts injectively
   is torsion-free.
-* `TauCeti.subsingleton_of_isAddTorsion_of_forall_prime`: a torsion additive monoid on which every
-  prime acts injectively is zero.
+* `IsAddTorsion.subsingleton_of_forall_prime_injective`: a torsion additive monoid on which
+  every prime acts injectively is zero.
 * `TauCeti.subsingleton_of_forall_prime_surjective`: a finitely generated abelian group on which
   every prime acts surjectively is zero.
 * `Submodule.torsionPoints`: the torsion points modulo a subgroup `L`, the vectors with a positive
@@ -205,7 +206,7 @@ theorem hasUniqueDiv_of_forall_prime {M : Type*} [AddMonoid M]
     nsmul_of_forall_prime Function.injective_id (fun _ _ ↦ .comp) h hn
 
 /-- A torsion additive monoid on which multiplication by every prime is injective is zero. -/
-theorem subsingleton_of_isAddTorsion_of_forall_prime {M : Type*} [AddMonoid M]
+theorem _root_.IsAddTorsion.subsingleton_of_forall_prime_injective {M : Type*} [AddMonoid M]
     (hM : IsAddTorsion M) (h : ∀ p : ℕ, p.Prime → Function.Injective fun x : M ↦ p • x) :
     Subsingleton M := by
   have := hasUniqueDiv_of_forall_prime h
