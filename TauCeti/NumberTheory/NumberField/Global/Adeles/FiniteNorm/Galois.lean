@@ -5,93 +5,75 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.FinitePlace.Transport
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
-# Invariance of the finite adelic norm under field automorphisms
+# Invariance of the finite adelic norm under field isomorphisms
 
-A ring automorphism `σ` of a number field `L` transports the finite adeles of `L`
+An isomorphism `e : K ≃+* L` of number fields transports the finite adeles of `K` to those of `L`
 (`TauCeti.GlobalNumberFields.finiteAdeleEquiv`), and this preserves the norm `‖x‖ = ∏_v ‖x_v‖`.
-A finite idele `x` has the norm of the idele with finite part `x` and infinite part `1`
-(`TauCeti.GlobalNumberFields.coe_ideleNorm_ofFiniteIdele`), whose transport is the translate by
-`σ`, and the idele norm is invariant under automorphisms
-(`TauCeti.GlobalNumberFields.ideleNorm_smul`). A finite adele that is not a unit is transported
-to one that is not a unit, and both have norm `0`.
-
-For a CM field `E`, the star structure on the finite adeles is the transport along complex
-conjugation, so `‖star x‖ = ‖x‖`. As the norm is multiplicative, a matrix `g` over the finite
-adeles of `E` and a matrix `J` satisfy `‖det (gᴴ J g)‖ = ‖det g‖² ‖det J‖`: if `gᴴ J g = J'`
-with `det J` and `det J'` units, this computes `‖det g‖`.
+The transport sends the component at a place `v` of `K` to the component at its image `w` of `L`
+by the isomorphism of completions `K_v ≃+* L_w` extending `e`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_apply_eq_adicCompletionCongr`). That isomorphism
+preserves the valuation, and the residue fields at `v` and `w` have the same cardinality, so it
+preserves the local norm; reindexing the product along the bijection of places gives the result.
+In particular the action of `Aut(L/K)` on the finite adeles of `L` preserves the norm.
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.norm_finiteAdeleEquiv`: `‖σ x‖ = ‖x‖` for a ring automorphism `σ`.
+* `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionCongr`: `‖e x‖ = ‖x‖` for the
+  isomorphism `K_v ≃+* L_w` of completions of number fields extending `e : K ≃+* L`.
+* `TauCeti.GlobalNumberFields.norm_finiteAdeleEquiv`: `‖e x‖ = ‖x‖` for the transport along an
+  isomorphism `e : K ≃+* L` of number fields.
 * `TauCeti.GlobalNumberFields.norm_finiteAdeleGaloisAction`: the same for the action of
   `σ ∈ Aut(L/K)`.
-* `NumberField.IsCMField.norm_star_finiteAdeleRing`: `‖star x‖ = ‖x‖` over a CM field.
-* `NumberField.IsCMField.norm_det_conjTranspose_mul_mul_finiteAdeleRing`:
-  `‖det (gᴴ J g)‖ = ‖det g‖² ‖det J‖` over a CM field.
-
-## Attribution
-
-`norm_star_finiteAdeleRing` is the finite part of `New.ideleAbs_star` in
-`src/Lib/Adelic/Adeles/IdeleModulus.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean); here it is a
-case of the invariance under every automorphism of a number field.
 -/
 
 public section
 
-open IsDedekindDomain NumberField Matrix TauCeti.GlobalNumberFields
+open IsDedekindDomain NumberField
 open scoped AdeleRing
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+/-- The isomorphism `K_v ≃+* L_w` of completions of number fields extending `e : K ≃+* L`
+preserves the norm. -/
+@[simp]
+theorem norm_adicCompletionCongr (e : K ≃+* L) {v : HeightOneSpectrum (𝓞 K)}
+    {w : HeightOneSpectrum (𝓞 L)} (hw : ∀ x, w.valuation L (e x) = v.valuation K x)
+    (x : v.adicCompletion K) : ‖adicCompletionCongr v w e hw x‖ = ‖x‖ := by
+  obtain rfl := e.eq_equivOfRingEquiv_iff.mpr hw
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [map_zero, norm_zero, norm_zero]
+  rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ hx,
+    FinitePlace.norm_adicCompletion_eq_absNorm_zpow _ ((map_ne_zero _).mpr hx),
+    valued_adicCompletionCongr, asIdeal_equivOfRingEquiv, Ideal.absNorm_map_of_ringEquiv]
+
+end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.GlobalNumberFields
 
-variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L]
-
-/-- Transport of finite adeles along a ring automorphism of a number field preserves the norm. -/
+/-- Transport of finite adeles along an isomorphism of number fields preserves the norm. -/
 @[simp]
-theorem norm_finiteAdeleEquiv (σ : L ≃+* L) (x : 𝔸ᶠ[L]) : ‖finiteAdeleEquiv L L σ x‖ = ‖x‖ := by
-  by_cases hx : IsUnit x
-  · obtain ⟨u, rfl⟩ := hx
-    have h : finiteAdeleEquiv L L σ u = (Units.map
-        (finiteAdeleGaloisAction ℚ L σ.toRatAlgEquiv : 𝔸ᶠ[L] →* 𝔸ᶠ[L]) u : 𝔸ᶠ[L]) := by
-      rw [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply]
-      rfl
-    rw [h, ← coe_ideleNorm_ofFiniteIdele, ← coe_ideleNorm_ofFiniteIdele,
-      ofFiniteIdele_map_finiteAdeleGaloisAction, ideleNorm_smul]
-  · rw [FiniteAdeleRing.norm_eq_zero_of_not_isUnit hx,
-      FiniteAdeleRing.norm_eq_zero_of_not_isUnit (by rwa [isUnit_map_iff])]
+theorem norm_finiteAdeleEquiv {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+    (e : K ≃+* L) (x : 𝔸ᶠ[K]) : ‖finiteAdeleEquiv K L e x‖ = ‖x‖ := by
+  rw [FiniteAdeleRing.norm_def, FiniteAdeleRing.norm_def,
+    ← (HeightOneSpectrum.equivOfRingEquiv (RingOfIntegers.mapRingEquiv e)).tprod_eq]
+  exact tprod_congr fun v ↦ by
+    rw [finiteAdeleEquiv_apply_eq_adicCompletionCongr e (e.valuation_equivOfRingEquiv v),
+      HeightOneSpectrum.norm_adicCompletionCongr]
 
 /-- The action of `σ ∈ Aut(L/K)` on the finite adeles of `L` preserves the norm. -/
 @[simp]
-theorem norm_finiteAdeleGaloisAction (σ : L ≃ₐ[K] L) (x : 𝔸ᶠ[L]) :
-    ‖finiteAdeleGaloisAction K L σ x‖ = ‖x‖ := by
+theorem norm_finiteAdeleGaloisAction {K L : Type*} [Field K] [Field L] [NumberField L]
+    [Algebra K L] (σ : L ≃ₐ[K] L) (x : 𝔸ᶠ[L]) : ‖finiteAdeleGaloisAction K L σ x‖ = ‖x‖ := by
   rw [finiteAdeleGaloisAction_apply, norm_finiteAdeleEquiv]
 
 end TauCeti.GlobalNumberFields
-
-namespace NumberField.IsCMField
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- Complex conjugation preserves the norm on the finite adeles of a CM field. -/
-@[simp]
-theorem norm_star_finiteAdeleRing (x : 𝔸ᶠ[E]) : ‖star x‖ = ‖x‖ := by
-  rw [← finiteAdeleConj_apply, finiteAdeleConj_def, norm_finiteAdeleEquiv]
-
-/-- For square matrices `g` and `J` over the finite adeles of a CM field,
-`‖det (gᴴ J g)‖ = ‖det g‖² ‖det J‖`. -/
-theorem norm_det_conjTranspose_mul_mul_finiteAdeleRing {n : Type*} [Fintype n] [DecidableEq n]
-    (g J : Matrix n n 𝔸ᶠ[E]) : ‖(gᴴ * J * g).det‖ = ‖g.det‖ ^ 2 * ‖J.det‖ := by
-  rw [det_mul, det_mul, det_conjTranspose, norm_mul, norm_mul, norm_star_finiteAdeleRing]
-  ring
-
-end NumberField.IsCMField
