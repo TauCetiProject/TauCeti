@@ -129,7 +129,7 @@ theorem IsFrechetBarycenter.frechetPower_two_add_mul_edist_sq_le {μ : Measure X
     frechetPower 2 μ b + μ univ * edist z b ^ 2 ≤ frechetPower 2 μ z := by
   rw [isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le two_ne_zero
     ENNReal.ofNat_ne_top] at hb
-  have hfin := frechetPower_ne_top_of_ne_top one_le_two ENNReal.ofNat_ne_top μ hb.1
+  have hfin := frechetPower_ne_top_of_ne_top μ hb.1
   have hmin : IsMinOn (fun x ↦ (frechetPower 2 μ x).toReal) univ b :=
     isMinOn_univ_iff.2 fun x ↦ ENNReal.toReal_mono (hfin x) (hb.2 x)
   have h := hmin.add_mul_dist_sq_le (c := (μ univ).toReal) isGeodesicallyConvexSet_univ
@@ -148,7 +148,7 @@ theorem exists_isFrechetBarycenter_two [CompleteSpace X] (μ : Measure X) [IsFin
     {x₀ : X} (h₀ : frechetPower 2 μ x₀ ≠ ⊤) : ∃ b, IsFrechetBarycenter 2 μ b := by
   simp only [isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le two_ne_zero
     ENNReal.ofNat_ne_top]
-  have hfin := frechetPower_ne_top_of_ne_top one_le_two ENNReal.ofNat_ne_top μ h₀
+  have hfin := frechetPower_ne_top_of_ne_top μ h₀
   rcases eq_zero_or_neZero μ with rfl | hμ
   · exact ⟨x₀, h₀, fun z ↦ by simp⟩
   have hc : 0 < (μ univ).toReal :=
