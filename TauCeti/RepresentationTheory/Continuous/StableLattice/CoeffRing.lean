@@ -33,6 +33,8 @@ finitely many translates of it cover `G`.
 * `TauCeti.PadicAlgCl.CoeffRing.eventually_exists_isLatticeIn`: a continuous representation of a
   compact group by matrices over `PadicAlgCl ℓ` has a lattice over every large enough
   coefficient ring.
+* `TauCeti.PadicAlgCl.exists_fg_forall_conj_apply_mem`: such a representation is conjugate to
+  matrices with entries in a finitely generated `ℤ_[ℓ]`-submodule of `PadicAlgCl ℓ`.
 
 ## References
 * K. Conrad, *Compact subgroups of `GL_n(\overline{ℚ}_p)`*, expository note: the classical Baire
@@ -52,10 +54,12 @@ public section
 
 open Matrix Filter Set
 
-namespace TauCeti.PadicAlgCl.CoeffRing
+namespace TauCeti.PadicAlgCl
 
 variable {G n : Type*} [Fintype n] [DecidableEq n] {ℓ : ℕ} [Fact ℓ.Prime]
   [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+
+namespace CoeffRing
 
 /-- If the entries of a continuous representation `s` of a compact group by matrices over
 `PadicAlgCl ℓ` have norm at most `1`, then they lie in every large enough coefficient ring. -/
@@ -96,4 +100,18 @@ theorem eventually_exists_isLatticeIn {r : G →* Matrix n n (PadicAlgCl ℓ)} (
   obtain ⟨u, hu⟩ := r.exists_conj_apply_eq_map_of_mem P fun g ↦ r.conj_inv_apply P g ▸ hO g
   exact ⟨u, MonoidHom.isLatticeIn_iff.mpr ⟨P, hu⟩⟩
 
-end TauCeti.PadicAlgCl.CoeffRing
+end CoeffRing
+
+/-- A continuous representation `r` of a compact group by matrices over `PadicAlgCl ℓ` is conjugate
+to matrices with entries in a finitely generated `ℤ_[ℓ]`-submodule of `PadicAlgCl ℓ`. -/
+theorem exists_fg_forall_conj_apply_mem {r : G →* Matrix n n (PadicAlgCl ℓ)} (hr : Continuous r) :
+    ∃ (A : Submodule ℤ_[ℓ] (PadicAlgCl ℓ)) (P : (Matrix n n (PadicAlgCl ℓ))ˣ),
+      A.FG ∧ ∀ (g : G) (i j : n), (P.inv * r g * P.val) i j ∈ A := by
+  obtain ⟨O, u, hu⟩ := (CoeffRing.eventually_exists_isLatticeIn hr).exists
+  obtain ⟨P, hP⟩ := MonoidHom.isLatticeIn_iff.1 hu
+  refine ⟨O.val.toSubmodule, P, Module.Finite.iff_fg.1 (CoeffRing.instModuleFinite O),
+    fun g i j ↦ ?_⟩
+  rw [Units.inv_eq_val_inv, hP g]
+  exact (u g i j).property
+
+end TauCeti.PadicAlgCl
