@@ -61,6 +61,7 @@ theorem ContMDiffHolder.ae_mdifferentiableAt (hf : ContMDiffHolder I J 0 1 f) :
     (extChartAt_symm_mem_chart_source h.1) hb).mpr
       ⟨hf.contMDiff.continuous.continuousAt, ?_⟩)
   rw [(extChartAt I a).right_inv h.1]
+  -- The extended charts in `hz` are definitionally `extChartAt I a` and `extChartAt J b`.
   exact (hz hzmem).differentiableWithinAt
 
 end TauCeti

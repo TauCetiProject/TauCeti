@@ -64,6 +64,7 @@ theorem contMDiffHolder_zero_one_iff :
 theorem contMDiffHolder_zero_one_modelSpace_iff {f : E → F} :
     ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 1 f ↔ LocallyLipschitz f := by
   simp only [contMDiffHolder_zero_one_iff, writtenInExtChartAt_model_space,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id_eq,
     ModelWithCorners.range_eq_univ, nhdsWithin_univ]
   exact ⟨And.right, fun h ↦ ⟨h.continuous, h⟩⟩
 
@@ -111,6 +112,8 @@ theorem contMDiffHolder_zero_one_iff_forall_mem_maximalAtlas :
   have hs := inter_mem (extChartAt_target_mem_nhdsWithin (I := I) x)
     (mem_nhdsWithin_of_mem_nhds (extChartAt_preimage_mem_nhds (I := I)
       (hc.continuousAt.preimage_mem_nhds (chart_source_mem_nhds G (f x)))))
+  -- For the preferred charts, `(chartAt H x).extend I` is `extChartAt I x` by definition,
+  -- so the representative in `h` is `writtenInExtChartAt I J x f`.
   obtain ⟨K, s, hs', hK⟩ := h _ (IsManifold.chart_mem_maximalAtlas x) _
     (IsManifold.chart_mem_maximalAtlas (f x)) (mem_of_mem_nhdsWithin
       (extChartAt_target_subset_range x (mem_extChartAt_target x)) hs)

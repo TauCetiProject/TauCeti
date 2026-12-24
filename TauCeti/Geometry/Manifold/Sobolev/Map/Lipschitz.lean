@@ -45,6 +45,7 @@ differentiability. -/
 theorem locallyLipschitzOn_writtenInExtChartAt (hf : ContMDiffHolder I J 0 1 f) (x : M) :
     LocallyLipschitzOn (chartDomain I J f x) (writtenInExtChartAt I J x f) := by
   rw [coe_chartDomain, extChartAt_source]
+  simp only [writtenInExtChartAt, extChartAt]
   exact (hf.locallyLipschitzOn_extend_comp_extend_symm (IsManifold.chart_mem_maximalAtlas x)
     (IsManifold.chart_mem_maximalAtlas (f x))).mono interior_subset
 
