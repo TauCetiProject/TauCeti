@@ -5,9 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Extension
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Faithful
-import TauCeti.Algebra.Bialgebra.GaloisDescent
+import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 import Mathlib.FieldTheory.Perfect
 
 /-!
@@ -19,9 +18,8 @@ The target coordinate algebra need not be of multiplicative type or finite type.
 language this classifies homomorphisms from an arbitrary affine group to a group of multiplicative
 type by their pullbacks on geometric characters, including non-smooth groups.
 
-Perfectness ensures that the algebraic closure is Galois. The extension of a character map to
-that closure then descends using Galois descent for bialgebra morphisms, without a finiteness
-assumption on the extension.
+Perfectness ensures that the algebraic closure is Galois, so this is a case of Galois descent of
+homomorphisms of group-like elements (`BialgHom.exists_mapGroupLike_tensorProductMap_eq`).
 
 Over an arbitrary field, morphisms between two groups of multiplicative type, and hence between
 tori, descend instead through the separable closure; see
@@ -53,21 +51,14 @@ theorem existsUnique_geometricCharacterMap_eq
     (hf : ∀ (σ : Field.absoluteGaloisGroup k) x, f (σ • x) = σ • f x) :
     ∃! g : H.obj ⟶ K, CommHopfAlgCat.geometricCharacterMap g = f := by
   let : IsGalois k (AlgebraicClosure k) := ⟨⟩
-  obtain ⟨F, ⟨hF, hσ⟩, _⟩ := hH.existsUnique_geometricCharacterExtension f hf
-  have hequiv (σ : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k)
-      (x : AlgebraicClosure k ⊗[k] H.obj) :
-      F (TensorProduct.map σ.toLinearMap LinearMap.id x) =
-        TensorProduct.map σ.toLinearMap LinearMap.id (F x) := by
-    -- The absolute-Galois action is the scalar-factor tensor map, behind its type wrapper.
-    exact hσ (show Field.absoluteGaloisGroup k from σ) x
-  let g : H.obj ⟶ K := _root_.CommHopfAlgCat.ofHom (F.galoisDescend hequiv)
+  obtain ⟨F, hF⟩ := BialgHom.exists_mapGroupLike_tensorProductMap_eq
+    hH.span_groupLike_algebraicClosure_eq_top f fun σ x ↦ by
+      simpa only [AlgEquiv.absoluteGaloisGroup_toAlgEquiv_symm_smul_groupLike] using
+        hf (Field.absoluteGaloisGroup.toAlgEquiv.symm σ) x
+  let g : H.obj ⟶ K := _root_.CommHopfAlgCat.ofHom F
   have hg : CommHopfAlgCat.geometricCharacterMap g = f := by
-    apply MonoidHom.ext
-    intro x
-    apply _root_.GroupLike.val_injective
-    rw [CommHopfAlgCat.val_geometricCharacterMap, CommHopfAlgCat.hom_baseChangeMap]
-    simp only [g, _root_.CommHopfAlgCat.hom_ofHom, BialgHom.map_galoisDescend]
-    exact (BialgHom.val_mapGroupLike F x).symm.trans (congrArg (fun q ↦ (q x).val) hF)
+    rw [CommHopfAlgCat.geometricCharacterMap_eq_mapGroupLike, CommHopfAlgCat.hom_baseChangeMap]
+    exact hF
   exact ⟨g, hg, fun g' hg' ↦ hH.geometricCharacterMap_injective (hg'.trans hg.symm)⟩
 
 /-- Every morphism of geometric-character representations out of a multiplicative-type

@@ -23,9 +23,11 @@ height of `t` is defined as the limit in probability, as `ε → 0`, of `ε⁻¹
 measure of the set of `s ≤ t` at which `x s` is within `ε` of `inf_{[s,t]} x`.
 
 The infimum is characterized by `TauCeti.Cadlag.pathInf_le` and `TauCeti.Cadlag.le_pathInf_iff`; it
-is nondecreasing in the starting time and nonincreasing in the final time on `s ≤ t`. It reads the
-path on `[s, t]` only (`TauCeti.Cadlag.pathInf_congr`), it transforms as expected when the path is
-rescaled in time and space (`TauCeti.Cadlag.pathInf_mul_of_forall_apply_eq`), and it is jointly
+is nondecreasing in the starting time and nonincreasing in the final time on `s ≤ t`, and the
+infimum over `[s, t']` is the smaller of those over `[s, t]` and `[t, t']`
+(`TauCeti.Cadlag.min_pathInf_eq_pathInf`). It reads the path on `[s, t]` only
+(`TauCeti.Cadlag.pathInf_congr`), it transforms as expected when the path is rescaled in time and
+space (`TauCeti.Cadlag.pathInf_mul_of_forall_apply_eq`), and it is jointly
 Borel measurable in the path and the starting time (`TauCeti.Cadlag.measurable_pathInf₂`):
 by right-continuity, the infimum over `[s, t]` is the infimum over the rational times of
 `[s, t]` together with `t`.
@@ -34,7 +36,8 @@ by right-continuity, the infimum over `[s, t]` is the infimum over the rational 
 
 * `TauCeti.Cadlag.pathInf`: the infimum `inf_{[s,t]} x`.
 * `TauCeti.Cadlag.pathInf_le`, `TauCeti.Cadlag.le_pathInf_iff`, `TauCeti.Cadlag.pathInf_lt_iff`:
-  its order characterization.
+  its order characterization, and `TauCeti.Cadlag.pathInf_le_leftLim`: it is also at most the left
+  limits of the path inside the interval.
 * `TauCeti.Cadlag.pathInf_mul_of_forall_apply_eq`: its behaviour under the rescaling
   `y r = a x (r / c)`.
 * `TauCeti.Cadlag.measurable_pathInf₂`, `TauCeti.Cadlag.measurable_pathInf`: measurability.
@@ -95,6 +98,24 @@ theorem monotoneOn_pathInf_left (t : ℝ≥0) : MonotoneOn (x.pathInf · t) (Iic
 theorem antitoneOn_pathInf_right (s : ℝ≥0) : AntitoneOn (x.pathInf s) (Ici s) :=
   fun t (hst : s ≤ t) _ _ htt' ↦ csInf_le_csInf (x.bddBelow_image_Icc s _)
     ((nonempty_Icc.2 hst).image x) (image_mono (Icc_subset_Icc_right htt'))
+
+/-- The infimum over `[s, t']` is the smaller of the infima over `[s, t]` and `[t, t']`, for
+`s ≤ t ≤ t'`. -/
+theorem min_pathInf_eq_pathInf (hst : s ≤ t) (htt' : t ≤ t') :
+    min (x.pathInf s t) (x.pathInf t t') = x.pathInf s t' := by
+  refine le_antisymm ((x.le_pathInf_iff (hst.trans htt')).2 fun r hsr hrt' ↦ ?_)
+    (le_min (x.antitoneOn_pathInf_right s hst (hst.trans htt') htt')
+      (x.monotoneOn_pathInf_left t' (hst.trans htt') htt' hst))
+  rcases le_total r t with hrt | htr
+  · exact (min_le_left _ _).trans (x.pathInf_le hsr hrt)
+  · exact (min_le_right _ _).trans (x.pathInf_le htr hrt')
+
+/-- The infimum over `[s, t]` is at most the left limit of the path at any time `r ∈ (s, t]`,
+since `x (r-)` is a limit of values of `x` on `[s, r)`. -/
+theorem pathInf_le_leftLim (hsr : s < r) (hrt : r ≤ t) :
+    x.pathInf s t ≤ Function.leftLim x r :=
+  isClosed_Ici.mem_of_mapClusterPt (mapClusterPt_leftLim x r) <|
+    mem_of_superset (Ioc_mem_nhdsLE hsr) fun _ hu ↦ x.pathInf_le hu.1.le (hu.2.trans hrt)
 
 variable {x}
 
