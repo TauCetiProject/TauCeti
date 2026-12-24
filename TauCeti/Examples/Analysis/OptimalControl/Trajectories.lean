@@ -9,7 +9,9 @@ public import TauCeti.Analysis.OptimalControl.Trajectory
 public import Mathlib.Analysis.ODE.PicardLindelof
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import TauCeti.Analysis.SpecialFunctions.Integrals.ExpSMul
 
 /-!
 # Examples of controlled trajectories
@@ -20,7 +22,8 @@ control values in `[-1, 1]` unless said otherwise. We write `e` for the unit vec
 `EuclideanSpace.single 0 1`.
 
 * For dynamics `f(x, u) = a x + h(u)`, affine in the state, two trajectories of the same control
-  differ by `e^(a (s - t)) (x - x')` (`sub_eq_exp_smul_of_f_eq`). For `y' = -y + u` this is
+  differ by `e^(a (s - t)) (x - x')`
+  (`TauCeti.ControlProblem.IsAdmissiblePair.sub_eq_exp_smul_of_f_eq`). For `y' = -y + u` this is
   `e^(-(s - t)) (x - x')`, well below the Grönwall bound `e^(s - t) ‖x - x'‖`
   (`relaxationProblem_norm_sub_eq`); for `y' = y` the Grönwall bound is attained
   (`growthProblem_norm_sub_eq`).
@@ -64,92 +67,31 @@ namespace TauCeti.ControlledTrajectoryExample
 
 open ControlProblem
 
-/-! ### Dynamics affine in the state -/
-
-/-- The integral of `ρ ↦ a e^(a (ρ - t)) v` from `t` to `s` is `(e^(a (s - t)) - 1) v`. -/
-private theorem integral_smul_exp_mul_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (a t s : ℝ) (v : E) :
-    ∫ ρ in t..s, a • exp (a * (ρ - t)) • v = (exp (a * (s - t)) - 1) • v := by
-  have hderiv (ρ : ℝ) : HasDerivAt (fun ρ ↦ exp (a * (ρ - t)) • v)
-      (a • exp (a * (ρ - t)) • v) ρ := by
-    have := ((((hasDerivAt_id ρ).sub_const t).const_mul a).exp).smul_const v
-    simp only [id_eq, mul_one] at this
-    convert this using 1
-    rw [smul_smul, mul_comm]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun ρ _ ↦ hderiv ρ)
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  simp [sub_smul]
-
-section Affine
-
-variable {n m : ℕ} {t : ℝ} {x x' : EuclideanSpace ℝ (Fin n)}
-  {α : ℝ → EuclideanSpace ℝ (Fin m)} {y y' : ℝ → EuclideanSpace ℝ (Fin n)}
-
-/-- The linear problem `z' = a z` with unconstrained controls, terminal time `T` and no costs. -/
-private def scalingProblem (n m : ℕ) (a T : ℝ) : ControlProblem n m where
-  U := univ
-  f z _ := a • z
-  L _ _ := 0
-  g _ := 0
-  T := T
-
-private theorem scalingProblem_f (a T : ℝ) (z : EuclideanSpace ℝ (Fin n))
-    (u : EuclideanSpace ℝ (Fin m)) : (scalingProblem n m a T).f z u = a • z := (rfl)
-
-private theorem scalingProblem_lipschitzWith (a T : ℝ) :
-    ∀ u ∈ (scalingProblem n m a T).U,
-      LipschitzWith ‖a‖₊ fun z ↦ (scalingProblem n m a T).f z u := by
-  intro u _
-  simp only [scalingProblem_f]
-  exact lipschitzWith_smul a
-
-/-- A curve continuous on `[t, T]` solving `z s = z₀ + ∫ r in t..s, a z r` there is a trajectory of
-`z' = a z`. -/
-private theorem scalingProblem_isAdmissiblePair {a T : ℝ} {z₀ : EuclideanSpace ℝ (Fin n)}
-    {z : ℝ → EuclideanSpace ℝ (Fin n)} (hz : ContinuousOn z (Icc t T))
-    (heq : ∀ s ∈ Icc t T, z s = z₀ + ∫ r in t..s, a • z r) :
-    (scalingProblem n m a T).IsAdmissiblePair t z₀ (fun _ ↦ 0) z :=
-  ⟨measurable_const, fun _ ↦ mem_univ _, hz, (hz.const_smul a).integrableOn_compact isCompact_Icc,
-    integrableOn_zero, heq⟩
-
-/-- For dynamics `f(x, u) = a x + h(u)` on `ℝⁿ × U`, affine in the state, two trajectories of the
-same control from `(t, x)` and `(t, x')` differ by `e^(a (s - t)) (x - x')` on `[t, T]`. -/
-theorem sub_eq_exp_smul_of_f_eq {P : ControlProblem n m} {a : ℝ}
-    {h : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)}
-    (hf : ∀ x, ∀ u ∈ P.U, P.f x u = a • x + h u)
-    (hy : P.IsAdmissiblePair t x α y) (hy' : P.IsAdmissiblePair t x' α y') {s : ℝ}
-    (hs : s ∈ Icc t P.T) : y s - y' s = exp (a * (s - t)) • (x - x') := by
-  -- Both sides are trajectories from `(t, x - x')` of the linear problem `z' = a z`.
-  have hd : (scalingProblem n m a P.T).IsAdmissiblePair t (x - x') (fun _ ↦ 0)
-      (fun r ↦ y r - y' r) := by
-    refine scalingProblem_isAdmissiblePair (hy.continuousOn.sub hy'.continuousOn) fun r hr ↦ ?_
-    have ht : t ∈ Icc t P.T := ⟨le_rfl, hr.1.trans hr.2⟩
-    rw [hy.eq_integral r hr, hy'.eq_integral r hr, add_sub_add_comm,
-      ← intervalIntegral.integral_sub (hy.intervalIntegrable_f ht hr)
-        (hy'.intervalIntegrable_f ht hr)]
-    refine congrArg _ (intervalIntegral.integral_congr fun ρ _ ↦ ?_)
-    simp only [hf _ _ (hy.mem ρ), smul_sub, add_sub_add_right_eq_sub]
-  have hD : (scalingProblem n m a P.T).IsAdmissiblePair t (x - x') (fun _ ↦ 0)
-      (fun r ↦ exp (a * (r - t)) • (x - x')) := by
-    refine scalingProblem_isAdmissiblePair (by fun_prop) fun r _ ↦ ?_
-    rw [integral_smul_exp_mul_smul, sub_smul, one_smul, add_sub_cancel]
-  exact eqOn_of_isAdmissiblePair (scalingProblem_lipschitzWith a P.T) hd hD hs
-
-end Affine
-
 /-! ### Bang-bang controls -/
 
 /-- The bang-bang control equal to `c` before the switching time `τ` and to `d` from `τ` on. -/
 def bangBang {E : Type*} (τ : ℝ) (c d : E) : ℝ → E :=
   (Iio τ).piecewise (fun _ ↦ c) (fun _ ↦ d)
 
+/-- The bang-bang control as a piecewise function, the form in which
+`ControlProblem.IsAdmissiblePair.piecewise` applies to it. -/
+theorem bangBang_def {E : Type*} (τ : ℝ) (c d : E) :
+    bangBang τ c d = (Iio τ).piecewise (fun _ ↦ c) (fun _ ↦ d) := (rfl)
+
+/-- A bang-bang control is measurable. -/
+@[fun_prop]
+theorem measurable_bangBang {E : Type*} [MeasurableSpace E] (τ : ℝ) (c d : E) :
+    Measurable (bangBang τ c d) := by
+  rw [bangBang_def]
+  exact measurable_const.piecewise measurableSet_Iio measurable_const
+
 /-- Before the switching time, the bang-bang control takes its first value. -/
-theorem bangBang_of_lt {E : Type*} {τ s : ℝ} (c d : E) (hs : s < τ) : bangBang τ c d s = c :=
-  piecewise_eq_of_mem _ _ _ hs
+theorem bangBang_of_lt {E : Type*} {τ s : ℝ} (c d : E) (hs : s < τ) : bangBang τ c d s = c := by
+  rw [bangBang_def, piecewise_eq_of_mem _ _ _ hs]
 
 /-- From the switching time on, the bang-bang control takes its second value. -/
-theorem bangBang_of_le {E : Type*} {τ s : ℝ} (c d : E) (hs : τ ≤ s) : bangBang τ c d s = d :=
-  piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hs)
+theorem bangBang_of_le {E : Type*} {τ s : ℝ} (c d : E) (hs : τ ≤ s) : bangBang τ c d s = d := by
+  rw [bangBang_def, piecewise_eq_of_notMem _ _ _ (notMem_Iio.2 hs)]
 
 /-! ### The problem `y' = u` -/
 
@@ -199,8 +141,9 @@ on. -/
 theorem velocityProblem_isAdmissiblePair_bangBang (x : EuclideanSpace ℝ (Fin 1))
     (hc : c ∈ Metric.closedBall 0 1) (hd : d ∈ Metric.closedBall 0 1) (htτ : t ≤ τ) :
     (velocityProblem g T).IsAdmissiblePair t x (bangBang τ c d)
-      ((Iio τ).piecewise (fun s ↦ x + (s - t) • c) (fun s ↦ x + (τ - t) • c + (s - τ) • d)) :=
-  (velocityProblem_isAdmissiblePair_const x hc).piecewise
+      ((Iio τ).piecewise (fun s ↦ x + (s - t) • c) (fun s ↦ x + (τ - t) • c + (s - τ) • d)) := by
+  rw [bangBang_def]
+  exact (velocityProblem_isAdmissiblePair_const x hc).piecewise
     (velocityProblem_isAdmissiblePair_const _ hd) htτ
 
 /-- The tent `s ↦ min(s, 2 - s) e` is the piecewise affine trajectory of the bang-bang control. -/
@@ -232,7 +175,8 @@ theorem velocityProblem_eqOn_tent
     (hy : (velocityProblem g T).IsAdmissiblePair 0 0
       (bangBang 1 (EuclideanSpace.single 0 1) (-EuclideanSpace.single 0 1)) y) :
     EqOn y (fun s ↦ min s (2 - s) • EuclideanSpace.single 0 1) (Icc 0 T) :=
-  eqOn_of_isAdmissiblePair (K := 0) (fun _ _ ↦ LipschitzWith.const _) hy
+  eqOn_of_isAdmissiblePair (K := 0)
+    (fun u _ ↦ by simpa only [velocityProblem_f] using LipschitzWith.const u) hy
     velocityProblem_isAdmissiblePair_tent
 
 /-- The trajectory `s ↦ min(s, 2 - s) e` is not differentiable at the switching time `1`. -/
@@ -265,10 +209,12 @@ theorem not_isPicardLindelof_bangBang {tmin tmax : ℝ} (h1 : 1 ∈ Ioo tmin tma
     ¬ IsPicardLindelof (fun s z ↦ (velocityProblem g T).f z
       (bangBang 1 (EuclideanSpace.single 0 1) (-EuclideanSpace.single 0 1) s)) t₀ x₀ a r L K := by
   intro hP
+  -- The velocity field of `y' = u` is the control itself.
+  have hfield := hP.continuousOn x₀ (Metric.mem_closedBall_self a.coe_nonneg)
+  simp only [velocityProblem_f] at hfield
   have hcont : ContinuousAt
       (bangBang 1 (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) (-EuclideanSpace.single 0 1)) 1 :=
-    (hP.continuousOn x₀ (Metric.mem_closedBall_self a.coe_nonneg) 1 (Ioo_subset_Icc_self h1))
-      |>.continuousAt (Icc_mem_nhds h1.1 h1.2)
+    hfield.continuousAt (Icc_mem_nhds h1.1 h1.2)
   have hlim : Tendsto
       (bangBang 1 (EuclideanSpace.single (0 : Fin 1) (1 : ℝ)) (-EuclideanSpace.single 0 1))
       (𝓝[<] 1) (𝓝 (EuclideanSpace.single 0 1)) :=
@@ -313,8 +259,9 @@ theorem relaxationProblem_isAdmissiblePair_bangBang (x : EuclideanSpace ℝ (Fin
     (hc : c ∈ Metric.closedBall 0 1) (hd : d ∈ Metric.closedBall 0 1) (htτ : t ≤ τ) :
     (relaxationProblem g T).IsAdmissiblePair t x (bangBang τ c d)
       ((Iio τ).piecewise (fun s ↦ c + exp (-(s - t)) • (x - c))
-        (fun s ↦ d + exp (-(s - τ)) • (c + exp (-(τ - t)) • (x - c) - d))) :=
-  (relaxationProblem_isAdmissiblePair_const x hc).piecewise
+        (fun s ↦ d + exp (-(s - τ)) • (c + exp (-(τ - t)) • (x - c) - d))) := by
+  rw [bangBang_def]
+  exact (relaxationProblem_isAdmissiblePair_const x hc).piecewise
     (relaxationProblem_isAdmissiblePair_const _ hd) htτ
 
 /-- For `y' = -y + u`, two trajectories of the same control from `(t, x)` and `(t, x')` differ by
@@ -322,7 +269,7 @@ theorem relaxationProblem_isAdmissiblePair_bangBang (x : EuclideanSpace ℝ (Fin
 theorem relaxationProblem_sub_eq (hy : (relaxationProblem g T).IsAdmissiblePair t x α y)
     (hy' : (relaxationProblem g T).IsAdmissiblePair t x' α y') {s : ℝ} (hs : s ∈ Icc t T) :
     y s - y' s = exp (-(s - t)) • (x - x') := by
-  simpa using sub_eq_exp_smul_of_f_eq (a := -1) (h := id) (fun x u _ ↦ by simp) hy hy' hs
+  simpa using hy.sub_eq_exp_smul_of_f_eq (a := -1) (h := id) (fun x u _ ↦ by simp) hy' hs
 
 /-- For `y' = -y + u`, where `f(·, u)` is `1`-Lipschitz, two trajectories of the same control are
 at distance `e^(-(s - t)) ‖x - x'‖`, well below the Grönwall bound `e^(s - t) ‖x - x'‖` when
@@ -362,7 +309,7 @@ distance exactly `e^(s - t) ‖x - x'‖`: the Grönwall estimate
 theorem growthProblem_norm_sub_eq (hy : (growthProblem g T).IsAdmissiblePair t x α y)
     (hy' : (growthProblem g T).IsAdmissiblePair t x' α y') {s : ℝ} (hs : s ∈ Icc t T) :
     ‖y s - y' s‖ = exp (s - t) * ‖x - x'‖ := by
-  rw [sub_eq_exp_smul_of_f_eq (a := 1) (h := 0) (fun x u _ ↦ by simp) hy hy' hs, norm_smul,
+  rw [hy.sub_eq_exp_smul_of_f_eq (a := 1) (h := 0) (fun x u _ ↦ by simp) hy' hs, norm_smul,
     norm_of_nonneg (exp_pos _).le, one_mul]
 
 /-! ### Non-uniqueness without a Lipschitz condition -/
@@ -399,13 +346,12 @@ theorem sqrtProblem_isAdmissiblePair_sq :
       (fun r ↦ (2 * (r - t)) • EuclideanSpace.single 0 1) (uIcc t s) := fun r hr ↦ by
     rw [uIcc_of_le hs.1] at hr
     simp [norm_smul, sqrt_sq_eq_abs, abs_of_nonneg (sub_nonneg.2 hr.1)]
+  have hderiv (r : ℝ) : HasDerivAt (fun r ↦ (r - t) ^ 2) (2 * (r - t)) r := by
+    simpa using ((hasDerivAt_id r).sub_const t).fun_pow 2
   rw [intervalIntegral.integral_congr hcongr, intervalIntegral.integral_smul_const,
-    intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_sub intervalIntegral.intervalIntegrable_id
-      intervalIntegrable_const, integral_id, intervalIntegral.integral_const, zero_add,
-    smul_eq_mul]
-  congr 1
-  ring
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  simp
 
 /-- For `y' = 2 √‖y‖ e`, the dynamics is not Lipschitz in the state for any control value: if it
 were, the two trajectories `0` and `s ↦ (s - t)² e` from `(t, 0)` would agree. -/
@@ -435,22 +381,20 @@ def quadraticProblem : ControlProblem 1 1 where
 def invSqrtControl (s : ℝ) : EuclideanSpace ℝ (Fin 1) :=
   (√s)⁻¹ • EuclideanSpace.single 0 1
 
-/-- The function `s ↦ 2 √s` has derivative `s^(-1/2)` at every `s > 0`. -/
-private theorem hasDerivAt_two_mul_sqrt {s : ℝ} (hs : 0 < s) :
-    HasDerivAt (fun s ↦ 2 * √s) (√s)⁻¹ s := by
-  convert (hasDerivAt_sqrt hs.ne').const_mul 2 using 1
-  field_simp
-
-/-- The function `s ↦ s^(-1/2)`, a nonnegative derivative, is integrable on `[0, 1]`. -/
-private theorem integrableOn_inv_sqrt : IntegrableOn (fun s ↦ (√s)⁻¹) (Icc 0 1) :=
-  (integrableOn_Icc_iff_integrableOn_Ioc eNorm_ne_top).2 <|
-    intervalIntegral.integrableOn_deriv_of_nonneg (by fun_prop)
-      (fun s hs ↦ hasDerivAt_two_mul_sqrt hs.1) fun s _ ↦ by positivity
+/-- The value of `invSqrtControl` at every time `s` is `(√s)⁻¹ e`. -/
+theorem invSqrtControl_apply (s : ℝ) :
+    invSqrtControl s = (√s)⁻¹ • EuclideanSpace.single 0 1 := (rfl)
 
 /-- The velocity `s ↦ s^(-1/2) e` of the control `invSqrtControl` is integrable on `[0, 1]`. -/
 theorem quadraticProblem_integrableOn_f (y : ℝ → EuclideanSpace ℝ (Fin 1)) :
-    IntegrableOn (fun s ↦ quadraticProblem.f (y s) (invSqrtControl s)) (Icc 0 quadraticProblem.T) :=
-  integrableOn_inv_sqrt.smul_const _
+    IntegrableOn (fun s ↦ quadraticProblem.f (y s) (invSqrtControl s))
+      (Icc 0 quadraticProblem.T) := by
+  simp only [quadraticProblem_f, quadraticProblem_T, invSqrtControl_apply]
+  have h : IntegrableOn (fun s : ℝ ↦ s ^ (-(1 / 2) : ℝ)) (Icc 0 1) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).1
+      (intervalIntegral.intervalIntegrable_rpow' (by norm_num))
+  refine Integrable.smul_const (h.congr_fun (fun s hs ↦ ?_) measurableSet_Icc) _
+  simp only [rpow_neg hs.1, sqrt_eq_rpow]
 
 /-- The curve `y(s) = x + 2 √s e` solves the integral equation of `y' = u` for the control
 `invSqrtControl` on `[0, 1]`. -/
@@ -459,11 +403,16 @@ theorem quadraticProblem_eq_integral (x : EuclideanSpace ℝ (Fin 1)) :
       x + ∫ r in 0..s, quadraticProblem.f (x + (2 * √r) • EuclideanSpace.single 0 1)
         (invSqrtControl r) := by
   intro s hs
-  simp only [quadraticProblem_f, invSqrtControl, intervalIntegral.integral_smul_const]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs.1 (by fun_prop)
-    (fun r hr ↦ hasDerivAt_two_mul_sqrt hr.1)
+  have hderiv (r : ℝ) (hr : r ∈ Ioo 0 s) :
+      HasDerivAt (fun r ↦ (2 * √r) • EuclideanSpace.single (0 : Fin 1) (1 : ℝ))
+        (quadraticProblem.f (x + (2 * √r) • EuclideanSpace.single 0 1) (invSqrtControl r)) r := by
+    rw [quadraticProblem_f, invSqrtControl_apply]
+    refine (((hasDerivAt_sqrt hr.1.ne').const_mul 2).smul_const _).congr_deriv ?_
+    congr 1
+    field_simp
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hs.1 (by fun_prop) hderiv
     ((intervalIntegrable_iff_integrableOn_Icc_of_le hs.1).2
-      (integrableOn_inv_sqrt.mono_set (Icc_subset_Icc_right hs.2)))]
+      ((quadraticProblem_integrableOn_f _).mono_set (Icc_subset_Icc_right hs.2)))]
   simp
 
 /-- The running cost `1 / (2 s)` of the control `invSqrtControl` is not integrable on `[0, 1]`. -/
@@ -475,7 +424,7 @@ theorem quadraticProblem_not_integrableOn_L (y : ℝ → EuclideanSpace ℝ (Fin
     have h₂ : IntegrableOn (fun s ↦ 2 * quadraticProblem.L (y s) (invSqrtControl s)) (Icc 0 1) :=
       h.const_mul 2
     refine h₂.congr_fun (fun s hs ↦ ?_) measurableSet_Icc
-    simp [invSqrtControl, norm_smul, inv_pow, sq_sqrt hs.1]
+    simp [invSqrtControl_apply, norm_smul, inv_pow, sq_sqrt hs.1]
     ring
   have := intervalIntegrable_inv_iff.1
     ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hinv)
