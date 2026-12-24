@@ -42,6 +42,8 @@ initial slice `{⊥} × Ω`.
   processes in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.denseRange_toL2Predictable`: simple processes are dense in
   `L2Predictable E 𝓕 ν`.
+* `TauCeti.L2Predictable.eq_comp_ofMeasureLE_of_simpleProcess`: comparing continuous maps for
+  two ordered measures reduces to comparing them on simple processes.
 
 ## References
 
@@ -273,3 +275,37 @@ theorem denseRange_toL2Predictable : DenseRange (toL2Predictable E 𝓕 ν) := b
   rwa [Lp.edist_def, eLpNorm_congr_ae ((EventuallyEq.refl _ _).sub (coeFn_toL2Predictable W))]
 
 end TauCeti.SimpleProcess
+
+namespace TauCeti.L2Predictable
+
+open SimpleProcess
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
+  [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ}
+  {μ ν : Measure (ι × Ω)} [IsFiniteMeasure ν]
+
+/-- Passing to a smaller measure sends the class of a simple process to its class for that
+measure. -/
+@[simp]
+theorem ofMeasureLE_toL2Predictable_simpleProcess (h : μ ≤ ν) (W : SimpleProcess E 𝓕) :
+    letI := isFiniteMeasure_of_le ν h
+    ofMeasureLE E 𝓕 h (toL2Predictable E 𝓕 ν W) = toL2Predictable E 𝓕 μ W := by
+  let := isFiniteMeasure_of_le ν h
+  rw [toL2Predictable_apply, ofMeasureLE_toL2Predictable, toL2Predictable_apply]
+
+/-- To compare continuous maps on predictable spaces for two ordered measures, it suffices to
+compare them on the same simple processes. In particular a stopping identity on elementary
+integrals extends to all integrands for the larger measure. -/
+theorem eq_comp_ofMeasureLE_of_simpleProcess [(atTop : Filter ι).IsCountablyGenerated]
+    {F : Type*} [TopologicalSpace F] [T2Space F] (h : μ ≤ ν)
+    {f : L2Predictable E 𝓕 ν → F} {g : L2Predictable E 𝓕 μ → F}
+    (hf : Continuous f) (hg : Continuous g)
+    (heq : letI := isFiniteMeasure_of_le ν h
+           ∀ W, f (toL2Predictable E 𝓕 ν W) = g (toL2Predictable E 𝓕 μ W)) :
+    f = g ∘ ofMeasureLE E 𝓕 h := by
+  refine denseRange_toL2Predictable.equalizer hf (hg.comp (ofMeasureLE E 𝓕 h).continuous) ?_
+  funext W
+  simp only [Function.comp_apply, ofMeasureLE_toL2Predictable_simpleProcess, heq W]
+
+end TauCeti.L2Predictable
