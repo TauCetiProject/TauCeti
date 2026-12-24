@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 
 /-!
 # Constructing normalized bumps
@@ -79,19 +79,19 @@ theorem inv_smul_of_eq_mul (hψ : IsNormalizedBump ψ N y R) {g : V → ℂ} {B 
       (fun u hu ↦ ?_)
       (isClosed_le ((θ.smooth m).continuous_iteratedFDeriv le_rfl).norm continuous_const)
   have hS : IsOpen {v | ψ v ≠ 0} := isOpen_ne_fun ψ.continuous continuous_const
-  have huS : u ∈ {v | ψ v ≠ 0} := fun h : ψ u = 0 ↦ hu (by rw [hθ, h, mul_zero])
+  have huS : u ∈ {v | ψ v ≠ 0} := by
+    rw [mem_ofPred_eq]
+    intro h
+    exact Function.mem_support.1 hu (by rw [hθ, h, mul_zero])
   have hub : u ∈ ball y R := hsupp (subset_tsupport _ hu)
   have hg : ContDiffOn ℝ m g {v | ψ v ≠ 0} :=
     ((θ.smooth m).contDiffOn.mul ((ψ.smooth m).contDiffOn.inv fun _ h ↦ h)).congr
-      fun v (hv : ψ v ≠ 0) ↦ by
-        change g v = θ v * (ψ v)⁻¹
-        rw [hθ, mul_inv_cancel_right₀ hv]
-  change ‖iteratedFDeriv ℝ m θ u‖ ≤ _
-  rw [funext hθ, ← iteratedFDerivWithin_of_isOpen m hS huS]
+      fun v hv ↦ by simp [hθ, mul_inv_cancel_right₀ (mem_ofPred.1 hv)]
+  rw [mem_ofPred_eq, funext hθ]
   calc _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) *
         ‖iteratedFDeriv ℝ i g u‖ * ‖iteratedFDeriv ℝ (m - i) ψ u‖ := by
-        simpa only [iteratedFDerivWithin_of_isOpen _ hS huS] using
-          norm_iteratedFDerivWithin_mul_le hg (ψ.smooth m).contDiffOn hS.uniqueDiffOn huS le_rfl
+        simpa only [smul_eq_mul] using
+          norm_iteratedFDeriv_smul_le_of_isOpen hS hg (ψ.smooth m).contDiffOn huS le_rfl
     _ ≤ ∑ i ∈ Finset.range (m + 1), (m.choose i : ℝ) * (B * R ^ (-(m : ℤ))) := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have him : i ≤ m := Finset.mem_range_succ_iff.1 hi
@@ -100,7 +100,8 @@ theorem inv_smul_of_eq_mul (hψ : IsNormalizedBump ψ N y R) {g : V → ℂ} {B 
               · exact hB i (him.trans hm) u hub
               · exact hψ.norm_iteratedFDeriv_le _ ((m.sub_le i).trans hm) u
           _ = (m.choose i : ℝ) * (B * (R ^ (-(i : ℤ)) * R ^ (-((m - i : ℕ) : ℤ)))) := by ring
-          _ = _ := by rw [← zpow_add₀ hR.ne']; congr 4; omega
+          _ = _ := by
+            rw [← zpow_add₀ hR.ne', show -(i : ℤ) + -((m - i : ℕ) : ℤ) = -(m : ℤ) by omega]
     _ = 2 ^ m * B * R ^ (-(m : ℤ)) := by
         rw [← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose]; push_cast; ring
     _ ≤ _ := by gcongr; exact one_le_two
