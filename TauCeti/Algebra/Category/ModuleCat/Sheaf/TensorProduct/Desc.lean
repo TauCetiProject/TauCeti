@@ -64,7 +64,8 @@ theorem forget_μ_comp_tensorDesc_val (f : M.val ⊗ N.val ⟶ P.val) :
 
 /-- `tensorDesc f` sends the image in `M ⊗ N` of an element `x` of the tensor product of the modules
 of sections over `U` to `f x`. -/
-@[simp]
+-- Not `@[simp]`: the module of sections is over the ring `(ringCatSheaf R).obj.obj U`, which `simp`
+-- rewrites to `R.obj.obj U`, so the `simpNF` linter rejects the left-hand side.
 theorem tensorDesc_val_app_forget_μ_app (f : M.val ⊗ N.val ⟶ P.val) (U : Cᵒᵖ)
     (x : (M.val ⊗ N.val).obj U) :
     (tensorDesc f).val.app U ((Functor.LaxMonoidal.μ

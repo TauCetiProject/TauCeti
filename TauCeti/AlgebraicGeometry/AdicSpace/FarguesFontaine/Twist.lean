@@ -235,7 +235,10 @@ theorem twistDualIso_inv (n : ℤ) :
 variable {P hI h}
 
 /-- `twistZeroIso` is the inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴`. -/
-@[simp]
+-- Not `@[simp]`: `simp` rewrites the ring over which the module of sections is taken, a value of
+-- `ringCatSheaf (spaXRingSheaf P hI h)`, to one of `spaXRingSheaf P hI h`, so the `simpNF` linter
+-- rejects the left-hand side. The same holds for the lemmas below that evaluate a morphism on
+-- sections.
 theorem coe_twistZeroIso_hom_app {U : (Opens (spaX hI))ᵒᵖ}
     (r : (spaXRingSheaf P hI h).obj.obj U) :
     eigensheaf.coe ((twistZeroIso P hI h).hom.val.app U r) =
@@ -256,7 +259,6 @@ theorem twistTensorIso_hom (m n : ℤ) : (twistTensorIso P hI h m n).hom =
 
 /-- **`twistTensorIso` multiplies functions**: the image in `𝒪(m) ⊗ 𝒪(n)` of an elementary tensor
 `s ⊗ t` of sections is sent to `s * t`. -/
-@[simp]
 theorem coe_twistTensorIso_hom_app_forget_μ_app_tmul {m n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
     (s : (twist P hI h m).val.obj U) (t : (twist P hI h n).val.obj U) :
     eigensheaf.coe ((twistTensorIso P hI h m n).hom.val.app U
@@ -275,7 +277,6 @@ theorem coe_twistTensorIso_hom_app_forget_μ_app_tmul {m n : ℤ} {U : (Opens (s
 
 /-- **`twistTensorNegIso` multiplies functions**: the image in `𝒪(n) ⊗ 𝒪(-n)` of an elementary
 tensor `s ⊗ t` of sections is sent to the function on `𝒳` whose pullback to `𝒴` is `s * t`. -/
-@[simp]
 theorem app_twistTensorNegIso_hom_app_forget_μ_app_tmul {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
     (s : (twist P hI h n).val.obj U) (t : (twist P hI h (-n)).val.obj U) :
     (spaXRingSheafι P hI h).hom.app U ((twistTensorNegIso P hI h n).hom.val.app U
@@ -287,7 +288,6 @@ theorem app_twistTensorNegIso_hom_app_forget_μ_app_tmul {n : ℤ} {U : (Opens (
 
 /-- The inverse of `twistZeroIso` sends a Frobenius-invariant function on `𝒴` to the function on `𝒳`
 it comes from. -/
-@[simp]
 theorem app_twistZeroIso_inv_app {U : (Opens (spaX hI))ᵒᵖ} (s : (twist P hI h 0).val.obj U) :
     (spaXRingSheafι P hI h).hom.app U ((twistZeroIso P hI h).inv.val.app U s) =
       eigensheaf.coe s :=

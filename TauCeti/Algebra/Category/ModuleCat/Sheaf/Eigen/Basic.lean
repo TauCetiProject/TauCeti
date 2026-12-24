@@ -341,7 +341,9 @@ theorem coe_sub (s t : (eigensheaf ι φ hφ hT a).val.obj U) : coe (s - t) = co
   (rfl)
 
 /-- The restriction maps of the eigensheaf are those of `B`. -/
-@[simp]
+-- Not `@[simp]`: the module of sections is over the ring `(ringCatSheaf A).obj.obj U`, which `simp`
+-- rewrites to `A.obj.obj U`, so the `simpNF` linter rejects the left-hand side. The same
+-- holds for the lemmas below that evaluate a morphism on sections.
 theorem coe_map {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
     coe (hφ := hφ) ((eigensheaf ι φ hφ hT a).val.map f s) = B.obj.map f (coe s) :=
   (rfl)
@@ -380,14 +382,12 @@ def eigensheafCongr (h : a = b) : eigensheaf ι φ hφ hT a ≅ eigensheaf ι φ
   eqToIso (congrArg _ h)
 
 /-- `eigensheafCongr` does not change the underlying section of `B`. -/
-@[simp]
 theorem coe_eigensheafCongr_hom_app (h : a = b) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
     eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).hom.val.app U s) = eigensheaf.coe s := by
   subst h
   rfl
 
 /-- The inverse of `eigensheafCongr` does not change the underlying section of `B`. -/
-@[simp]
 theorem coe_eigensheafCongr_inv_app (h : a = b) (s : (eigensheaf ι φ hφ hT b).val.obj U) :
     eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).inv.val.app U s) = eigensheaf.coe s := by
   subst h
@@ -418,7 +418,6 @@ def unitIsoEigensheafOne (hfix : IsFixedSubsheaf ι φ) :
   have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigensheaf_mk hfix isUnit_one .one
   asIso ((eigensheaf ι φ hφ hT 1).unitHomEquiv.symm e)
 
-@[simp]
 theorem coe_unitIsoEigensheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.obj.obj U) :
     eigensheaf.coe ((unitIsoEigensheafOne hφ hT hfix).hom.val.app U r) = ι.hom.app U r := by
   unfold unitIsoEigensheafOne
@@ -427,7 +426,6 @@ theorem coe_unitIsoEigensheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.o
 
 /-- The inverse of `unitIsoEigensheafOne` sends an invariant section of `B` to the section of `A` it
 comes from. -/
-@[simp]
 theorem app_unitIsoEigensheafOne_inv_app (hfix : IsFixedSubsheaf ι φ)
     (s : (eigensheaf ι φ hφ hT 1).val.obj U) :
     ι.hom.app U ((unitIsoEigensheafOne hφ hT hfix).inv.val.app U s) = eigensheaf.coe s :=

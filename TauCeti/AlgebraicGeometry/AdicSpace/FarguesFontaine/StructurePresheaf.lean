@@ -404,7 +404,8 @@ theorem range_spaXPresheafι_app (U : (Opens (spaX hI))ᵒᵖ) :
 
 /-- **Units of `𝒪_𝒳` are detected in `𝒪_𝒴`**: a section of `𝒪_𝒳` over `U` is a unit exactly when its
 image in `𝒪_𝒴(q⁻¹U)` is, as the inverse of a Frobenius-invariant unit is Frobenius-invariant. -/
-@[simp]
+-- Not `@[simp]`: `simp` rewrites the sections of the direct image `q_* 𝒪_𝒴` over `U` to those of
+-- `𝒪_𝒴` over `q⁻¹U`, so the `simpNF` linter rejects the left-hand side.
 theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
     (x : ((spaXPresheaf P hI).obj U).obj) :
     IsUnit (((spaXPresheafι P hI).app U).hom.val x) ↔ IsUnit x := by

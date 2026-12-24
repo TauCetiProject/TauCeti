@@ -78,7 +78,9 @@ def eigenpresheafMul :
 
 variable {a b} in
 /-- `eigenpresheafMul` multiplies sections. -/
-@[simp]
+-- Not `@[simp]`: the module of sections is over the ring `(ringCatSheaf A).obj.obj U`, which `simp`
+-- rewrites to `A.obj.obj U`, so the `simpNF` linter rejects the left-hand side. The same
+-- holds for the lemmas below that evaluate a morphism on sections.
 theorem coe_eigenpresheafMul_app_tmul {U : Cᵒᵖ} (s : (eigensheaf ι φ hφ hT a).val.obj U)
     (t : (eigensheaf ι φ hφ hT b).val.obj U) :
     eigensheaf.coe (hφ := hφ) ((eigenpresheafMul ι φ hφ hT a b).app U (s ⊗ₜ[A.obj.obj U] t)) =
@@ -136,7 +138,6 @@ theorem forget_μ_comp_eigensheafMul_val :
 variable {a b} in
 /-- **`eigensheafMul` multiplies sections**: the image in `eigensheaf a ⊗ eigensheaf b` of an
 elementary tensor `s ⊗ t` of sections is sent to the product `s * t` in `B`. -/
-@[simp]
 theorem coe_eigensheafMul_app_forget_μ_app_tmul {U : Cᵒᵖ}
     (s : (eigensheaf.{u} ι φ hφ hT a).val.obj U) (t : (eigensheaf.{u} ι φ hφ hT b).val.obj U) :
     eigensheaf.coe (hφ := hφ) ((eigensheafMul ι φ hφ hT a b).val.app U
@@ -220,7 +221,6 @@ def eigensheafTensorUnitIso (hab : a * b = 1) (hfix : IsFixedSubsheaf ι φ)
 
 /-- **`eigensheafTensorUnitIso` multiplies sections**: the image of an elementary tensor `s ⊗ t` of
 sections is sent to the section of `A` whose image in `B` is `s * t`. -/
-@[simp]
 theorem app_eigensheafTensorUnitIso_hom_app_forget_μ_app_tmul (hab : a * b = 1)
     (hfix : IsFixedSubsheaf ι φ) (ha : HasLocalEigenunits ι φ hT a) {U : Cᵒᵖ}
     (s : (eigensheaf.{u} ι φ hφ hT a).val.obj U) (t : (eigensheaf.{u} ι φ hφ hT b).val.obj U) :
