@@ -155,7 +155,7 @@ theorem exists_isFrechetBarycenter_two [CompleteSpace X] (μ : Measure X) [IsFin
     ENNReal.toReal_pos (NeZero.ne (μ univ)) (measure_ne_top μ univ)
   obtain ⟨b, -, hb⟩ := exists_isMinOn_of_midpoint isComplete_univ ⟨x₀, mem_univ _⟩
     isGeodesicallyConvexSet_univ
-    ((continuous_toReal_frechetPower one_le_two ENNReal.ofNat_ne_top μ h₀).lowerSemicontinuous
+    ((continuous_toReal_frechetPower μ).lowerSemicontinuous
       |>.lowerSemicontinuousOn univ) hc
     (fun _ _ _ _ _ _ h₁ h₂ ↦ toReal_frechetPower_two_le_of_dist_eq_half hfin h₁ h₂)
   exact ⟨b, hfin b, fun z ↦ (ENNReal.toReal_le_toReal (hfin b) (hfin z)).1
