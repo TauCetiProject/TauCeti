@@ -41,16 +41,10 @@ example :
 -- The identity kernels on two states are not weakly ergodic.
 example : ¬IsWeaklyErgodic fun _ ↦ (Kernel.id : Kernel (Fin 2) (Fin 2)) := by
   have h (t : ℕ) : (Kernel.id : Kernel (Fin 2) (Fin 2)).tvBetweenStarts t = 1 := by
-    refine le_antisymm Kernel.tvBetweenStarts_le_one ?_
-    have hrows : tvDist (((Kernel.id : Kernel (Fin 2) (Fin 2)) ^ t) 0)
-        (((Kernel.id : Kernel (Fin 2) (Fin 2)) ^ t) 1) / 2 = 1 := by
-      simp [← Kernel.one_def, Measure.real]
-    rw [← hrows]
-    exact Kernel.id.tvDist_pow_apply_div_two_le_tvBetweenStarts 0 1
-  rw [isWeaklyErgodic_const_iff, show (Kernel.id : Kernel (Fin 2) (Fin 2)).tvBetweenStarts =
-    fun _ ↦ 1 from funext h]
-  intro hlim
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds hlim)
+    simpa only [Kernel.tvBetweenStarts_def, ← Kernel.one_def, one_pow] using
+      (Kernel.id : Kernel (Fin 2) (Fin 2)).tvBetweenStarts_zero
+  rw [isWeaklyErgodic_const_iff, funext h, tendsto_const_nhds_iff]
+  exact one_ne_zero
 
 -- Resetting alternately to `0` and to `1` is weakly ergodic.
 example : IsWeaklyErgodic fun k ↦

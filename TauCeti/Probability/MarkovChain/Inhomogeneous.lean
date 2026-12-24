@@ -95,9 +95,7 @@ theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
   have hterm (j : ℕ) : 1 / 2 ≤ 1 - (inhomProd P (k j) (k (j + 1) - k j)).dobrushinCoeff := by
     rw [hsucc, Nat.add_sub_cancel_left]
     linarith [hNle (k j)]
-  have hzero := hs.tendsto_atTop_zero
-  obtain ⟨j, hj⟩ := eventually_atTop.1 (hzero.eventually (eventually_lt_nhds one_half_pos))
-  exact (hterm j).not_gt (hj j le_rfl)
+  exact absurd (ge_of_tendsto' hs.tendsto_atTop_zero hterm) (by norm_num)
 
 variable [Finite S] [MeasurableSingletonClass S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
 
