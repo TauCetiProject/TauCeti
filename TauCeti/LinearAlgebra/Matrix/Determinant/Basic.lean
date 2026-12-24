@@ -68,8 +68,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   zero below the first row has determinant `M 0 0` times the determinant of its lower-right minor.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
-* `Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row`: the cofactor expansion for a
-  row supported at one column.
+* `Matrix.det_eq_neg_one_pow_mul_elem_mul_det_submatrix_succAbove_of_row`:
+  the cofactor expansion for a row supported at one column.
 * `Matrix.det_eq_det_of_sum_row_eq_one`: a square matrix whose rows sum to `1` has the determinant
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
