@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.Analysis.InnerProductSpace.ConformalLinearMap
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
@@ -120,6 +120,7 @@ theorem seminormalOrthonormalEquiv_symm_apply
   (rfl)
 
 /-- The orthonormal rescaling carries the seminormal form to the inner product. -/
+@[simp]
 theorem inner_seminormalOrthonormalEquiv (φ ψ : StandardYoungTableau μ → ℝ) :
     ⟪seminormalOrthonormalEquiv hQ μ φ, seminormalOrthonormalEquiv hQ μ ψ⟫_ℝ =
       seminormalForm Q μ φ ψ := by
@@ -255,20 +256,20 @@ theorem exists_linearIsometry_comp_seminormalOrthogonalBlockRep_eq_comp (μ : n.
     rw [← hcf]
     exact real_inner_self_pos.mpr ((map_ne_zero_iff ι hinj).mpr hφ)
   set D := seminormalOrthonormalEquiv hQ (ofPartition μ)
-  let j := (√c)⁻¹ • (ι ∘ₗ D.symm.toLinearMap)
-  have hj (u v : EuclideanSpace ℝ (StandardYoungTableau (ofPartition μ))) :
-      ⟪j u, j v⟫_ℝ = ⟪u, v⟫_ℝ := by
+  let f := LinearMap.toContinuousLinearMap (ι ∘ₗ D.symm.toLinearMap)
+  have hf (u v) : ⟪f u, f v⟫_ℝ = c * ⟪u, v⟫_ℝ := by
     rw [← D.apply_symm_apply u, ← D.apply_symm_apply v, inner_seminormalOrthonormalEquiv]
-    simp only [j, LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, real_inner_smul_left, real_inner_smul_right, hcf]
-    calc
-      _ = ((√c) * (√c))⁻¹ * c *
-          seminormalForm ((q : ℝ) ^ 2) (ofPartition μ) (D.symm u) (D.symm v) := by ring
-      _ = _ := by rw [Real.mul_self_sqrt hc0.le, inv_mul_cancel₀ hc0.ne', one_mul]
-  refine ⟨j.isometryOfInner hj, fun a => LinearMap.ext fun u => ?_⟩
-  simp only [LinearMap.comp_apply, LinearIsometry.coe_toLinearMap, LinearMap.coe_isometryOfInner,
-    j, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, D,
-    seminormalOrthonormalEquiv_symm_seminormalOrthogonalBlockRep, hιa, map_smul]
+    simpa only [f, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using hcf (D.symm u) (D.symm v)
+  obtain ⟨r, hr, j, hj⟩ := (isConformalMap_iff f).mpr ⟨c, hc0, hf⟩
+  have hfj (u) : f u = r • j u := DFunLike.congr_fun hj u
+  refine ⟨j, fun a => LinearMap.ext fun u => ?_⟩
+  apply smul_right_injective V hr
+  change r • j (seminormalOrthogonalBlockRep hn μ a u) = r • ρ a (j u)
+  rw [← map_smul (ρ a) r (j u), ← hfj, ← hfj]
+  simp only [f, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, D,
+    seminormalOrthonormalEquiv_symm_seminormalOrthogonalBlockRep, hιa]
 
 /-- **Unitary multiplicity-free decomposition.** Let `ρ` be a finite-dimensional representation of
 the split Hecke algebra over `ℝ` on an inner product space, with symmetric generators, and `p` a
