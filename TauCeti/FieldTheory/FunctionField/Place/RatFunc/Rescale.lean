@@ -13,7 +13,8 @@ public import TauCeti.FieldTheory.RatFunc.Mobius
 # Transport of rational places under dilation
 
 Substituting `qX` for `X` in a rational function sends its order at `q * a` to its
-order at `a`.
+order at `a`. In particular, the orders of the rescaled linear factor are those of
+`X - a / q`, since the scalar `q` is a unit at every place.
 -/
 
 public section
@@ -44,3 +45,24 @@ theorem ord_adicOfIrreducible_X_sub_C_rescale (q : Kˣ) (a : K) (f : RatFunc K) 
   rw [← map_adicOfIrreducible_X_sub_C_rescale_symm, ord_map, AlgEquiv.symm_symm]
 
 end TauCeti.Place
+
+namespace TauCeti.RatFunc
+
+variable {K : Type*} [Field K] (q : Kˣ) (a : K) (m : ℤ)
+
+local notation "U" => polyUnit (_root_.Polynomial.X - _root_.Polynomial.C a)
+  (_root_.Polynomial.X_sub_C_ne_zero a)
+
+/-- At every place, the order of `(qX - a)^m` is `m` times the order of `X - a/q`. -/
+theorem ord_rescale_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
+    P.ord (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m) : RatFunc K) =
+      m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
+  have he : (Units.map (rescale q : RatFunc K →* RatFunc K) (U) : RatFunc K) =
+      algebraMap K (RatFunc K) q * (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
+    rw [val_rescale_polyUnit_X_sub_C, mul_sub, _root_.RatFunc.algebraMap_eq_C,
+      ← map_mul, mul_div_cancel₀ _ q.ne_zero]
+  rw [map_zpow, Units.val_zpow_eq_zpow_val, P.ord_zpow, he, P.ord_mul
+    ((_root_.map_ne_zero (algebraMap K (RatFunc K))).mpr q.ne_zero)
+    (X_sub_C_ne_zero _), P.ord_algebraMap, zero_add]
+
+end TauCeti.RatFunc

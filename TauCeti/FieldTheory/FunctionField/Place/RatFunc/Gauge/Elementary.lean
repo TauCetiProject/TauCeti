@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.FieldTheory.FunctionField.Place.Cartan
-public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.RescaleLinearFactor
+public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Rescale
 
 /-!
 # Moving a local Smith type by an elementary rational gauge
@@ -55,11 +55,13 @@ theorem elementaryGaugeTransform_def :
         (D (Pi.mulSingle i (U ^ m)))⁻¹ := by
   rw [elementaryGaugeTransform, MatrixDifferenceSystem.gauge_matrix,
     RingHom.unitsMap_mapMatrix_diagGL]
+  -- Both coercions to monoid homomorphisms evaluate by applying the same algebra equivalence.
   have h : ((rescale q).toRingHom : RatFunc K →* RatFunc K) =
       (rescale q : RatFunc K →* RatFunc K) :=
     MonoidHom.ext fun _ ↦ rfl
   let f := Units.map (rescale q : RatFunc K →* RatFunc K)
   rw [h, ← Pi.mulSingle_op (fun _ : Fin n ↦ f) (fun _ ↦ map_one f)]
+  -- The diagonal entries reduce to the pointwise map on units on both sides.
   rfl
 
 @[simp] theorem elementaryGaugeTransform_zero : elementaryGaugeTransform i q a 0 A = A := by
@@ -90,8 +92,8 @@ theorem det_elementaryGaugeTransform :
   rw [elementaryGaugeTransform_def, ← val_det_apply, det_diagGL_mulSingle_mul_mul_inv,
     map_zpow, div_zpow, div_eq_mul_inv, div_eq_mul_inv]
   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
-    val_rescale_polyUnit_X_sub_C, val_polyUnit_X_sub_C, val_det_apply,
-    mul_right_comm]
+    val_rescale_polyUnit_X_sub_C, val_polyUnit_X_sub_C, val_det_apply]
+  ring
 
 /-- The Smith type is unchanged at every finite place away from the two affected points. -/
 theorem cartanExponents_elementaryGaugeTransform_of_ne (P : Place K (RatFunc K))
