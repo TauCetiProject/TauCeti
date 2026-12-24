@@ -10,13 +10,17 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Analysis.CStarAlgebra.Quotient
+public import TauCeti.Order.Hereditary
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 import Mathlib.Analysis.CStarAlgebra.Projection
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.PosPart.Basic
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.RieszDecomposition
 import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 
 /-!
@@ -30,14 +34,24 @@ intersection of all dense two-sided ideals of `A`. It is itself dense
 (`TauCeti.pedersenIdeal_eq_span`). It contains every self-adjoint or normal element whose
 quasispectrum does not accumulate at `0`
 (`TauCeti.mem_pedersenIdeal_of_eventually_notMem_quasispectrum`), in particular every projection
-(`IsStarProjection.mem_pedersenIdeal`). In a unital C⋆-algebra it is the whole algebra
-(`TauCeti.pedersenIdeal_eq_top`).
+(`IsStarProjection.mem_pedersenIdeal`). It is hereditary (`TauCeti.isHereditary_pedersenIdeal`):
+if `0 ≤ b ≤ a` and `a` lies in the Pedersen ideal, so does `b`. In a unital C⋆-algebra it is the
+whole algebra (`TauCeti.pedersenIdeal_eq_top`).
 
 The key step is that every dense two-sided ideal `I` contains `cfcₙ f a` whenever `f` vanishes on
 `{t | ‖t‖ < ε}` (`TwoSidedIdeal.cfcₙ_mem_of_dense`). With `ψ t = star t / max (‖t‖², ε²)` one has
 `f t * (ψ t * t) = f t` and `‖ψ t‖ ≤ ε⁻¹`. Choose `b ∈ I` with `‖a - b‖ < ε` and put
 `z = ψ(a) (b - a)`, so that `‖z‖ < 1` and `f(a) + f(a) z = f(a) ψ(a) b ∈ I`. Since `z` is
 quasiregular, `f(a)` lies in `I`.
+
+Heredity rests on right units. Each generator `cfcₙ f a` is `u K K v` for a self-adjoint `K` with
+`K e = K` for some `e` in the Pedersen ideal: `K` is `cfcₙ χ a` for a cutoff `χ` that is `1` where
+`f` does not vanish. Polarizing, every `a` in the Pedersen ideal has `a + a⋆ ≤ ∑ₖ yₖ yₖ⋆` for
+finitely many `yₖ` with right units `eₖ` in the Pedersen ideal. If `0 ≤ b ≤ a`, the Riesz
+decomposition (`TauCeti.exists_star_mul_self_eq_sum_of_mul_star_self_le_sum`) gives
+`b = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`, so `tₖ eₖ = tₖ`
+(`StarOrderedRing.mul_eq_self_of_star_mul_self_le`) and `tₖ tₖ⋆ = tₖ eₖ tₖ⋆` lies in the
+Pedersen ideal.
 
 The Pedersen ideal is functorial: every `⋆`-homomorphism `φ : A → B` maps `pedersenIdeal A` into
 `pedersenIdeal B` (`TauCeti.pedersenIdeal_le_comap`), and onto it when `φ` has dense range
@@ -57,6 +71,7 @@ quotient map `A → A ⧸ J` by a closed ideal, the second says that the image o
 * `TauCeti.mem_pedersenIdeal_of_eventually_notMem_quasispectrum` and
   `IsStarProjection.mem_pedersenIdeal`: elements with `0` isolated in their quasispectrum, and
   projections.
+* `TauCeti.isHereditary_pedersenIdeal`: heredity.
 * `TauCeti.pedersenIdeal_eq_top`: the unital case.
 * `TauCeti.pedersenIdeal_le_comap` and `TauCeti.map_pedersenIdeal`: functoriality, with the
   special cases `TauCeti.pedersenIdeal_le_comap_subtype` for closed `⋆`-subalgebras and
@@ -261,6 +276,170 @@ theorem dense_pedersenIdeal : Dense (pedersenIdeal A : Set A) := by
 theorem isLeast_pedersenIdeal :
     IsLeast {I : TwoSidedIdeal A | Dense (I : Set A)} (pedersenIdeal A) :=
   ⟨dense_pedersenIdeal, fun _ hI => pedersenIdeal_le_of_dense hI⟩
+
+/-! ### Heredity -/
+
+/-- The cutoff `t ↦ min 1 (max 0 (|t| / δ - 1))`, which vanishes on `[-δ, δ]` and is `1` outside
+`(-2δ, 2δ)`. -/
+private noncomputable def cutoff (δ t : ℝ) : ℝ := min 1 (max 0 (|t| / δ - 1))
+
+private theorem continuous_cutoff (δ : ℝ) : Continuous (cutoff δ) := by
+  unfold cutoff
+  fun_prop
+
+private theorem cutoff_eq_zero {δ t : ℝ} (hδ : 0 < δ) (ht : |t| ≤ δ) : cutoff δ t = 0 := by
+  rw [cutoff, max_eq_left (by rw [sub_nonpos, div_le_one hδ]; exact ht), min_eq_right zero_le_one]
+
+private theorem cutoff_eq_one {δ t : ℝ} (hδ : 0 < δ) (ht : 2 * δ ≤ |t|) : cutoff δ t = 1 :=
+  min_eq_left <| le_max_of_le_right <| by
+    rw [le_sub_iff_add_le, le_div_iff₀ hδ]
+    linarith
+
+private theorem cutoff_eventuallyEq_zero {δ : ℝ} (hδ : 0 < δ) : cutoff δ =ᶠ[𝓝 0] 0 := by
+  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with t ht
+  exact cutoff_eq_zero hδ (by simpa using (mem_ball_zero_iff.mp ht).le)
+
+/-- Every generator `cfcₙ f a` of the Pedersen ideal is `u * K * K * v` for a self-adjoint `K` with
+a right unit in the Pedersen ideal: take `K = cfcₙ χ a` for a cutoff `χ` that is `1` where `f` does
+not vanish, and `v = cfcₙ χ' a` for a wider cutoff `χ'` with `χ χ' = χ`. -/
+private theorem exists_cfcₙ_eq_mul_mul_mul {f : ℝ → ℝ} (hf : f =ᶠ[𝓝 0] 0) (a : A) :
+    ∃ u K v : A, IsSelfAdjoint K ∧ (∃ e ∈ pedersenIdeal A, K * e = K) ∧
+      cfcₙ f a = u * K * K * v := by
+  obtain ⟨δ', hδ', hf'⟩ := Metric.eventually_nhds_iff.mp hf
+  set δ := δ' / 2
+  have hδ : 0 < δ := half_pos hδ'
+  have h0 (ε : ℝ) (hε : 0 < ε) : cutoff ε 0 = 0 := cutoff_eq_zero hε (by simpa using hε.le)
+  have hχ := (continuous_cutoff δ).continuousOn (s := quasispectrum ℝ a)
+  have hχ' := (continuous_cutoff (δ / 2)).continuousOn (s := quasispectrum ℝ a)
+  -- The two cutoffs: `χ χ' = χ`.
+  have hmul (t : ℝ) : cutoff δ t * cutoff (δ / 2) t = cutoff δ t := by
+    rcases le_or_gt |t| δ with ht | ht
+    · rw [cutoff_eq_zero hδ ht, zero_mul]
+    · rw [cutoff_eq_one (half_pos hδ) (by linarith), mul_one]
+  have hKe : cfcₙ (cutoff δ) a * cfcₙ (cutoff (δ / 2)) a = cfcₙ (cutoff δ) a := by
+    rw [← cfcₙ_mul _ _ a hχ (h0 δ hδ) hχ' (h0 _ (half_pos hδ))]
+    exact cfcₙ_congr fun t _ ↦ hmul t
+  refine ⟨cfcₙ f a, cfcₙ (cutoff δ) a, cfcₙ (cutoff (δ / 2)) a, cfcₙ_predicate _ a,
+    ⟨_, cfcₙ_mem_pedersenIdeal (cutoff_eventuallyEq_zero (half_pos hδ)) a, hKe⟩, ?_⟩
+  by_cases hfc : ContinuousOn f (quasispectrum ℝ a)
+  · have hf0 : f 0 = 0 := hf' (by simpa using hδ')
+    have hft {t : ℝ} (ht : |t| < 2 * δ) : f t = 0 :=
+      hf' (by rwa [Real.dist_eq, sub_zero, show δ' = 2 * δ by ring])
+    rw [mul_assoc (cfcₙ f a * cfcₙ (cutoff δ) a), hKe, ← cfcₙ_mul f (cutoff δ) a hfc hf0 hχ
+      (h0 δ hδ), ← cfcₙ_mul (fun t ↦ f t * cutoff δ t) (cutoff δ) a (hfc.mul hχ) (by simp [hf0])
+        hχ (h0 δ hδ)]
+    refine cfcₙ_congr fun t _ ↦ ?_
+    rcases lt_or_ge |t| (2 * δ) with ht | ht
+    · rw [hft ht, zero_mul, zero_mul]
+    · rw [cutoff_eq_one hδ ht, mul_one, mul_one]
+  · simp [cfcₙ_apply_of_not_continuousOn a hfc]
+
+section Hereditary
+
+variable [PartialOrder A] [StarOrderedRing A]
+
+/-- The elements `y y⋆` for which `y` has a right unit in the Pedersen ideal. -/
+private def unitSquares : Set A :=
+  {w | ∃ y e : A, e ∈ pedersenIdeal A ∧ y * e = y ∧ y * star y = w}
+
+/-- For `a` in the Pedersen ideal, `±(a + a⋆)` is dominated by a finite sum of elements `y y⋆`
+for which `y` has a right unit in the Pedersen ideal. -/
+private theorem exists_le_of_mem_pedersenIdeal {a : A} (ha : a ∈ pedersenIdeal A) :
+    ∃ c ∈ AddSubmonoid.closure (unitSquares (A := A)), a + star a ≤ c ∧ -(a + star a) ≤ c := by
+  set T : Set A := {z | ∃ u K v : A, IsSelfAdjoint K ∧ (∃ e ∈ pedersenIdeal A, K * e = K) ∧
+    z = u * K * K * v}
+  have hT : a ∈ AddSubgroup.closure T := by
+    refine (TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure_absorbing ?_ ?_).mp ?_
+    · rintro x _ ⟨u, K, v, hK, he, rfl⟩
+      exact ⟨x * u, K, v, hK, he, by noncomm_ring⟩
+    · rintro _ x ⟨u, K, v, hK, he, rfl⟩
+      exact ⟨u, K, v * x, hK, he, by noncomm_ring⟩
+    · rw [pedersenIdeal_eq_span] at ha
+      refine TwoSidedIdeal.span_mono ?_ ha
+      rintro _ ⟨f, b, -, hf, rfl⟩
+      exact exists_cfcₙ_eq_mul_mul_mul hf b
+  clear ha
+  induction hT using AddSubgroup.closure_induction with
+  | mem z hz =>
+    -- `±(u K K v + v⋆ K K u⋆) ≤ (u K)(u K)⋆ + (v⋆ K)(v⋆ K)⋆`.
+    obtain ⟨u, K, v, hK, ⟨e, he, hKe⟩, rfl⟩ := hz
+    refine ⟨u * K * star (u * K) + star v * K * star (star v * K),
+      add_mem (AddSubmonoid.subset_closure ⟨u * K, e, he, by rw [mul_assoc, hKe], rfl⟩)
+        (AddSubmonoid.subset_closure ⟨star v * K, e, he, by rw [mul_assoc, hKe], rfl⟩), ?_, ?_⟩
+    · refine sub_nonneg.mp ?_
+      convert mul_star_self_nonneg (u * K - star v * K) using 1
+      simp only [star_mul, star_sub, star_star, hK.star_eq]
+      noncomm_ring
+    · refine sub_nonneg.mp ?_
+      convert mul_star_self_nonneg (u * K + star v * K) using 1
+      simp only [star_mul, star_add, star_star, hK.star_eq]
+      noncomm_ring
+  | zero => exact ⟨0, zero_mem _, by simp, by simp⟩
+  | add z w _ _ hz hw =>
+    obtain ⟨c, hc, hzc, hzc'⟩ := hz
+    obtain ⟨d, hd, hwd, hwd'⟩ := hw
+    refine ⟨c + d, add_mem hc hd, ?_, ?_⟩
+    · rw [star_add, add_add_add_comm]
+      exact add_le_add hzc hwd
+    · rw [star_add, add_add_add_comm, neg_add]
+      exact add_le_add hzc' hwd'
+  | neg z _ hz =>
+    obtain ⟨c, hc, hzc, hzc'⟩ := hz
+    exact ⟨c, hc, by rwa [star_neg, ← neg_add], by rwa [star_neg, ← neg_add, neg_neg]⟩
+
+/-- If `c` is a finite sum of elements `y y⋆` for which `y` has a right unit in the Pedersen ideal,
+then `x⋆ x` lies in the Pedersen ideal whenever `x x⋆ ≤ c`. By the Riesz decomposition,
+`x⋆ x = ∑ₖ tₖ tₖ⋆` with `tₖ⋆ tₖ ≤ yₖ⋆ yₖ`, so the right unit of `yₖ` is one of `tₖ`. -/
+private theorem star_mul_self_mem_pedersenIdeal_of_le {c : A}
+    (hc : c ∈ AddSubmonoid.closure (unitSquares (A := A))) :
+    0 ≤ c ∧ ∀ x : A, x * star x ≤ c → star x * x ∈ pedersenIdeal A := by
+  induction hc using AddSubmonoid.closure_induction with
+  | mem w hw =>
+    obtain ⟨y, e, he, hye, rfl⟩ := hw
+    refine ⟨mul_star_self_nonneg y, fun x hx ↦ ?_⟩
+    obtain ⟨t, ht, htle⟩ := exists_star_mul_self_eq_sum_of_mul_star_self_le_sum {()}
+      (y := fun _ ↦ y) (by simpa using hx)
+    have hte := StarOrderedRing.mul_eq_self_of_star_mul_self_le
+      (htle () (Finset.mem_singleton_self _)) hye
+    rw [ht, Finset.sum_singleton, ← hte]
+    exact (pedersenIdeal A).mul_mem_right _ _ ((pedersenIdeal A).mul_mem_left _ _ he)
+  | zero =>
+    refine ⟨le_rfl, fun x hx ↦ ?_⟩
+    rw [mul_star_self_eq_zero.mp (le_antisymm hx (mul_star_self_nonneg x)), star_zero, mul_zero]
+    exact zero_mem _
+  | add c d _ _ hc hd =>
+    refine ⟨add_nonneg hc.1 hd.1, fun x hx ↦ ?_⟩
+    -- Decompose along `c + d = √c √c⋆ + √d √d⋆`.
+    set y : Fin 2 → A := ![CFC.sqrt c, CFC.sqrt d]
+    have hsc : star (CFC.sqrt c) = CFC.sqrt c := (CFC.sqrt_nonneg c).isSelfAdjoint.star_eq
+    have hsd : star (CFC.sqrt d) = CFC.sqrt d := (CFC.sqrt_nonneg d).isSelfAdjoint.star_eq
+    have hsum : ∑ k, y k * star (y k) = c + d := by
+      simp [y, Fin.sum_univ_two, hsc, hsd, CFC.sqrt_mul_sqrt_self c hc.1,
+        CFC.sqrt_mul_sqrt_self d hd.1]
+    obtain ⟨t, ht, htle⟩ := exists_star_mul_self_eq_sum_of_mul_star_self_le_sum Finset.univ
+      (y := y) (hsum ▸ hx)
+    have hk (k : Fin 2) : star (t k) * t k ≤ ![c, d] k := by
+      have := htle k (Finset.mem_univ k)
+      fin_cases k <;> simpa [y, hsc, hsd, CFC.sqrt_mul_sqrt_self c hc.1,
+        CFC.sqrt_mul_sqrt_self d hd.1] using this
+    rw [ht, Fin.sum_univ_two]
+    refine add_mem ?_ ?_
+    · simpa using hc.2 (star (t 0)) (by simpa using hk 0)
+    · simpa using hd.2 (star (t 1)) (by simpa using hk 1)
+
+/-- **The Pedersen ideal is hereditary**: if `0 ≤ b ≤ a` and `a` lies in the Pedersen ideal, then
+so does `b`. -/
+theorem isHereditary_pedersenIdeal : IsHereditary (pedersenIdeal A) := by
+  refine isHereditary_def.mpr fun b a hb hba ha ↦ ?_
+  obtain ⟨c, hc, hac, -⟩ := exists_le_of_mem_pedersenIdeal ha
+  have ha0 : 0 ≤ a := hb.trans hba
+  have hbc : b ≤ c := hba.trans <| (le_add_of_nonneg_right (star_nonneg_iff.mpr ha0)).trans hac
+  have hsqrt : star (CFC.sqrt b) = CFC.sqrt b := (CFC.sqrt_nonneg b).isSelfAdjoint.star_eq
+  simpa [hsqrt, CFC.sqrt_mul_sqrt_self b hb] using
+    (star_mul_self_mem_pedersenIdeal_of_le hc).2 (CFC.sqrt b)
+      (by rwa [hsqrt, CFC.sqrt_mul_sqrt_self b hb])
+
+end Hereditary
 
 variable {B F : Type*} [NonUnitalCStarAlgebra B] [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B]
   [StarHomClass F A B]
