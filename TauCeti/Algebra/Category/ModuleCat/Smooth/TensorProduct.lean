@@ -128,7 +128,7 @@ theorem relativeDiscreteModules_restrictScalars {S : Type*} [CommRing S] [Algebr
     continuous_discrete_rng.2 fun y => hM m y
   have hl (m : M) (l : Λ) :
       σ ((1 : R) ⊗ₜ[k] l) • m = ∑ i, r i • ((1 : S) ⊗ₜ[k] τ i l) • m := by
-    simp only [h l, Finset.sum_smul, ← smul_assoc, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    simp only [h l, Finset.sum_smul, ← smul_assoc, ← TensorProduct.tmul_eq_smul_one_tmul]
   have ho (m x : M) : IsOpen {l : Λ | σ ((1 : R) ⊗ₜ[k] l) • m = x} := by
     simp only [hl]
     exact (isOpen_discrete ({x} : Set M)).preimage (continuous_finsetSum _ fun i _ =>

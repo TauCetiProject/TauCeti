@@ -79,12 +79,8 @@ theorem add {σ σ' : X → R ⊗[k] N} (hσ : IsCoefficientwiseContinuous σ)
 theorem sum {ι : Type*} (s : Finset ι) {σ : ι → X → R ⊗[k] N}
     (h : ∀ i ∈ s, IsCoefficientwiseContinuous (σ i)) :
     IsCoefficientwiseContinuous fun x => ∑ i ∈ s, σ i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using zero
-  | insert i s hi ih =>
-    simp only [Finset.sum_insert hi]
-    exact (h i (s.mem_insert_self i)).add (ih fun j hj => h j (Finset.mem_insert_of_mem hj))
+  simpa only [← Finset.sum_apply] using
+    Finset.sum_induction σ IsCoefficientwiseContinuous (fun _ _ hσ hσ' => hσ.add hσ') zero h
 
 /-- The composite of a coefficientwise continuous map with a continuous map `φ : Y → X` is
 coefficientwise continuous. -/

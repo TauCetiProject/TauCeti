@@ -85,9 +85,7 @@ theorem relativeCentralCharacterModules_iff_tensorProduct (M : ModuleCat.{w} (R 
         Algebra.TensorProduct.productLeftAlgHom (AlgHom.id R R) χ t • m := by
   refine ⟨fun h t m => ?_, fun h z m => by simpa using h (1 ⊗ₜ z) m⟩
   induction t using TensorProduct.inductionOn with
-  | tmul r z =>
-    have hr : r ⊗ₜ[k] (z : Λ) = r • ((1 : R) ⊗ₜ[k] (z : Λ)) := by simp [TensorProduct.smul_tmul']
-    simp [hr, h z m, mul_smul]
+  | tmul r z => simp [TensorProduct.tmul_eq_smul_one_tmul r (z : Λ), h z m, mul_smul]
   | add t t' ht ht' => rw [map_add, map_add, add_smul, add_smul, ht, ht']
 
 /-- The relative character condition is the inverse image, under restriction of scalars along
