@@ -60,7 +60,7 @@ theorem cartanDifferential_eq_toLinearMap (x : b.support → R) (χ : M) :
 /-- The differentials of the simple roots are given by the rows of the Cartan matrix. -/
 theorem cartanDifferential_root [P.IsCrystallographic] (c : b.support → A) (i : b.support) :
     b.cartanDifferential c (P.root i) = ∑ j, b.cartanMatrix i j • c j := by
-  simp only [cartanDifferential_apply, coroot'_root_eq_cartanMatrix, Int.cast_smul_eq_zsmul]
+  simp only [cartanDifferential_apply, root_coroot'_eq_cartanMatrix, Int.cast_smul_eq_zsmul]
 
 /-- The differential commutes with every action on the coefficients that commutes with the scalars,
 `dχ(u H) = u dχ(H)`. -/

@@ -171,10 +171,11 @@ private theorem eq_zero_B {n : ℕ} {c : Fin n → A} {m a : Fin n} (hm : (m : �
 node. -/
 private theorem eq_zero_C {n : ℕ} {c : Fin n → A} {m a : Fin n} (hm : (m : ℕ) = 0)
     (hc : c m = 0) (h : ReflTransGen (Step (CartanMatrix.C n) c) m a) : c a = 0 := by
-  have hC (i j : Fin n) : CartanMatrix.C n i j = if (i : ℕ) = j then 2 else
-      if (i : ℕ) + 1 = j then -1 else if (j : ℕ) + 1 = i then (if (i : ℕ) = n - 1 then -2 else -1)
-      else 0 := by
-    simp only [CartanMatrix.C, Matrix.of_apply, Fin.ext_iff]
+  have hC (i j : Fin n) : CartanMatrix.C n i j = if (j : ℕ) = i then 2 else
+      if (j : ℕ) + 1 = i then (if (i : ℕ) = n - 1 then -2 else -1) else
+      if (i : ℕ) + 1 = j then -1 else 0 := by
+    rw [← CartanMatrix.B_transpose, Matrix.transpose_apply, ← chainBEntry_eq_cartanMatrix_B,
+      chainBEntry_def]
   refine eq_zero_of_reflTransGen (S := Set.Iic) ?_ (fun j hj ↦ ?_) h a Set.self_mem_Iic
   · refine fun l l' hne hl j hj hj' ↦ ⟨?_, ?_, fun i hi hi' ↦ ?_⟩ <;> diagram_omega hC
   · rwa [show j = m by simp only [Set.mem_Iic, Fin.le_def, Fin.ext_iff] at *; omega]
@@ -313,7 +314,7 @@ private theorem eq_zero_DH_of_last_of_lt_two (hn : 3 < n) (htwo : ∀ x : A, 2 �
   have hcs : c s = 0 := by
     refine htwo _ ?_
     have := smul_eq_zero_of_row hrow (l' := s) fun j hj hj' ↦ hc j ?_
-    · simpa [CartanMatrix.D, ofNat_smul_eq_nsmul] using this
+    · simpa [CartanMatrix.D_diag, ofNat_smul_eq_nsmul] using this
     · diagram_omega cartanMatrix_D_apply
   obtain rfl | has := eq_or_ne a s
   · exact hcs
@@ -424,7 +425,7 @@ private theorem reflTransGen_step_of_coroot'_eq_one (hmin : P.IsMinuscule ω)
     rintro rfl
     exact absurd (hyi.symm.trans ha) (by norm_num)
   by_cases h0 : b.cartanMatrix ⟨i, hi⟩ a = 0
-  · exact ih hyg' (by rw [map_add, ha, b.coroot'_root_eq_cartanMatrix ⟨i, hi⟩,
+  · exact ih hyg' (by rw [map_add, ha, b.root_coroot'_eq_cartanMatrix ⟨i, hi⟩,
       h0, Int.cast_zero, add_zero])
   · refine (ih hyg' (a := ⟨i, hi⟩) ?_).tail ⟨hia, h0, hrow⟩
     rw [map_add, hyi, root_coroot'_eq_pairing, pairing_same]
@@ -501,7 +502,7 @@ private theorem even_coroot'_add_coroot' [Finite ι] (hn : 3 < n)
       P.coroot' (L.node.symm ⟨k, j⟩) (P.root l)) := by
     obtain ⟨⟨k', l'⟩, h⟩ := L.node.symm.surjective ⟨l, hl⟩
     obtain rfl : l = L.node.symm ⟨k', l'⟩ := congr_arg Subtype.val h.symm
-    simp only [coroot'_root_eq_cartanMatrix, Int.cast_id]
+    simp only [root_coroot'_eq_cartanMatrix, Int.cast_id]
     obtain rfl | hkk := eq_or_ne k' k
     · rw [L.cartanMatrix_node_symm, L.cartanMatrix_node_symm,
         ModPAbelianType.cartanMatrix_of_eq_DH hk, ModPAbelianType.cartanMatrix_of_eq_DH hk]
@@ -545,9 +546,9 @@ private theorem exists_mem_orbit_coroot'_eq_sub (hω : L.IsMinusculeTestFamily �
     · simp [hχk, hi]
     · rw [map_sub, LinearMap.sub_apply, hχμ]
       exact sub_eq_self.mpr hiμ
-    · rw [map_sub, hχ0 l hl, coroot'_root_eq_cartanMatrix, L.cartanMatrix_node_symm_of_ne hl.symm,
+    · rw [map_sub, hχ0 l hl, root_coroot'_eq_cartanMatrix, L.cartanMatrix_node_symm_of_ne hl.symm,
         Int.cast_zero, sub_zero]
-    · rw [map_sub, hχk, coroot'_root_eq_cartanMatrix, Int.cast_id, L.cartanMatrix_node_symm,
+    · rw [map_sub, hχk, root_coroot'_eq_cartanMatrix, Int.cast_id, L.cartanMatrix_node_symm,
         ModPAbelianType.cartanMatrix_of_eq_DH hk, hi]
       split_ifs <;> omega
 

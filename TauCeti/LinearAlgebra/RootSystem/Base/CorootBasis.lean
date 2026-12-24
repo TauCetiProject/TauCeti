@@ -79,7 +79,7 @@ theorem mem_corootSpan_int_iff_exists {y : N} :
   exact exists_congr fun _ ↦ eq_comm
 
 /-- The pairing of a simple root with a simple coroot is an entry of the Cartan matrix. -/
-theorem coroot'_root_eq_cartanMatrix [P.IsCrystallographic] (i j : b.support) :
+theorem root_coroot'_eq_cartanMatrix [P.IsCrystallographic] (i j : b.support) :
     P.coroot' j (P.root i) = (b.cartanMatrix i j : R) := by
   rw [root_coroot'_eq_pairing, ← b.algebraMap_cartanMatrixIn_apply ℤ, eq_intCast]
 
@@ -89,7 +89,7 @@ theorem root'_sum_zsmul_coroot [P.IsCrystallographic] (x : b.support → ℤ) (i
     P.root' i (∑ j, x j • P.coroot j) = ((b.cartanMatrix *ᵥ x) i : R) := by
   simp only [map_sum, map_zsmul, Matrix.mulVec, dotProduct, Int.cast_sum, Int.cast_mul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [root'_coroot_eq_pairing, ← root_coroot'_eq_pairing, b.coroot'_root_eq_cartanMatrix,
+  rw [root'_coroot_eq_pairing, ← root_coroot'_eq_pairing, b.root_coroot'_eq_cartanMatrix,
     zsmul_eq_mul, mul_comm]
 
 /-- Every coroot in the coroot span is a natural linear combination of the simple
