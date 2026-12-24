@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Surjective
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.LocalHom
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.Basic
 public import TauCeti.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.ZariskiDescent
@@ -118,14 +118,12 @@ theorem hasZariskiDescent_pairAlg
   have hη (P : HodgeTatePair p R) (x : P.pairRing) : (η.app P).hom x = P.pairRingToGeneric x :=
     pairAlgToGeneric_app_apply hker hτ ρ P x
   -- the projection `B_{S,M} → T` is onto with kernel of square zero, so it reflects units
-  refine (hasZariskiDescent_genericAddCommGrp.{t, t'} _).of_surjective η (fun P y ↦ ?_)
-    fun P x hx ↦ ?_
-  · obtain ⟨x, hx⟩ := P.pairRingToGeneric_surjective y
-    exact ⟨x, (hη P x).trans hx⟩
-  · refine (P.pairRingToGeneric.isLocalHom_of_surjective_of_isNilpotent_ker
-      P.pairRingToGeneric_surjective fun x hx ↦ ⟨2, ?_⟩).map_nonunit x
-      ((congrArg IsUnit (hη P x)).mp hx)
-    rw [← Ideal.mem_bot, ← P.ker_pairRingToGeneric_sq_eq_bot]
-    exact Ideal.pow_mem_pow (RingHom.mem_ker.2 hx) 2
+  refine (hasZariskiDescent_genericAddCommGrp.{t, t'} _).of_isLocalHom η fun P ↦
+    ⟨fun x hx ↦ ?_⟩
+  refine (P.pairRingToGeneric.isLocalHom_of_surjective_of_isNilpotent_ker
+    P.pairRingToGeneric_surjective fun x hx ↦ ⟨2, ?_⟩).map_nonunit x
+    ((congrArg IsUnit (hη P x)).mp hx)
+  rw [← Ideal.mem_bot, ← P.ker_pairRingToGeneric_sq_eq_bot]
+  exact Ideal.pow_mem_pow (RingHom.mem_ker.2 hx) 2
 
 end TauCeti.PadicTest.HodgeTatePair
