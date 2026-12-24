@@ -105,6 +105,8 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 * `range_eq_range_orbitTorus_of_integralTopForm_eq_zero`: the image of a compact connected
   immersed curve of zero vertical area is exactly the orbit torus `(ℝ / ℤ) × γ` over that
   primitive closed orbit.
+* `isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq`: a differentiable factor through
+  the orbit torus of a pseudoholomorphic map is pseudoholomorphic.
 * `exists_surjective_orbitTorus_comp_eq_of_isPseudoholomorphicAt`: a nonconstant compact connected
   pseudoholomorphic horizontal curve factors through its orbit torus by a surjective
   pseudoholomorphic map.
@@ -462,6 +464,30 @@ theorem minimalPeriod_pos_of_mfderiv_ne_zero_of_isPseudoholomorphicAt [I'.Bounda
   Nat.pos_of_ne_zero fun hx ↦
     hne (mfderiv_eq_zero_of_minimalPeriod_eq_zero hu ho hhol hS hH hc hx c₀)
 
+omit [FiniteDimensional ℝ E'] in
+/-- **The factor through the orbit torus is pseudoholomorphic.** Let `u = τ ∘ v` be a
+pseudoholomorphic map at `c` that factors through the orbit torus `τ` by a map `v` differentiable
+at `c`, and let `J` have block form `J ∂_s = T` at `u c`. Then `v` is pseudoholomorphic at `c` for
+the standard structure of the torus. -/
+theorem isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq {x : M} {d : ℕ}
+    [Fact (0 < (d : ℝ))] (h : IsPeriodicPt φ d x) {v : C → UnitAddCircle × AddCircle (d : ℝ)}
+    {c : C} (hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c) (hτv : orbitTorus φ h ∘ v = u)
+    (hhol : IsPseudoholomorphicAt j J u c)
+    (hS : J (u c) ((Manifold.tangentSpaceProdEquiv (u c)).symm ((1 : ℝ), 0)) =
+      (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2)) :
+    IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c := by
+  subst hτv
+  -- The orbit torus is a pseudoholomorphic immersion, so the Cauchy–Riemann equation of `u`
+  -- lifts to `v`. The orbit torus is the periodic torus `periodicTorus φ h`.
+  have hPO := periodicTorus_eq_orbitTorus h
+  have hP : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.addCircleProd 1 d) J
+      (orbitTorus φ h) (v c) := by
+    rw [← hPO]
+    refine (isPseudoholomorphicAt_periodicTorus_iff h (v c)).2 ?_
+    rw [← hPO] at hS
+    exact hS
+  exact hhol.of_comp hP (hPO ▸ injective_mfderiv_periodicTorus h (v c)) hv
+
 /-- **Nonconstant pseudoholomorphic horizontal curves cover their orbit torus.** Let `u` be a smooth
 pseudoholomorphic map from a compact connected boundaryless surface `C`, oriented so that the
 frames `(e, j e)` are positive, into `X_φ` with an almost complex structure satisfying `J ∂_s = T`
@@ -496,23 +522,10 @@ theorem exists_surjective_orbitTorus_comp_eq_of_isPseudoholomorphicAt [I.Boundar
     rw [← hτv]
     exact mfderiv_comp c' ((contMDiff_orbitTorus h).mdifferentiableAt (by simp))
       (hv.mdifferentiableAt (by simp))
-  -- The orbit torus is a pseudoholomorphic immersion, so the Cauchy–Riemann equation of `u`
-  -- lifts to `v`. The orbit torus is the periodic torus `periodicTorus φ h`.
-  have hPO := periodicTorus_eq_orbitTorus h
   have hvhol (c' : C) :
-      IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c' := by
-    have hP : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.addCircleProd 1 d) J
-        (orbitTorus φ h) (v c') := by
-      rw [← hPO]
-      refine (isPseudoholomorphicAt_periodicTorus_iff h (v c')).2 ?_
-      have hS' := hS c'
-      rw [← hτv, ← hPO] at hS'
-      exact hS'
-    have huv : IsPseudoholomorphicAt j J (orbitTorus φ h ∘ v) c' := by
-      rw [hτv]
-      exact hhol c'
-    exact huv.of_comp hP (hPO ▸ injective_mfderiv_periodicTorus h (v c'))
-      (hv.mdifferentiableAt (by simp))
+      IsPseudoholomorphicAt j (SmoothAlmostComplexStructure.addCircleProd 1 d) v c' :=
+    isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h (hv.mdifferentiableAt (by simp))
+      hτv (hhol c') (hS c')
   have hvne : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c₀ ≠ 0 := fun h0 ↦
     -- The two sides are the zero map, written with different forms of the tangent spaces.
     hne (by rw [hchain, h0, ContinuousLinearMap.comp_zero]; rfl)

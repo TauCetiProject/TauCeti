@@ -158,42 +158,14 @@ theorem mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq
       (Manifold.tangentSpaceProdEquiv (u c)).symm ((0 : ℝ), timeVectorField φ (u c).2))
     {e : TangentSpace I' c} (he : mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c e = ((1 : ℝ), (0 : ℝ))) :
     mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c (j c e) = ((0 : ℝ), (1 : ℝ)) := by
-  subst hτv
   -- The derivative of `v` at `c` is nonzero, so `v` is differentiable there.
   have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c := by
     by_contra hv
     rw [mfderiv_zero_of_not_mdifferentiableAt hv] at he
     exact zero_ne_one (congrArg Prod.fst he)
-  have hτ : orbitTorus φ h = periodicTorus φ h := (periodicTorus_eq_orbitTorus h).symm
-  -- The differential of the orbit torus is `dτ (a, b) = a ∂_s + b T`.
-  have hdτ (w : ℝ × ℝ) :
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c) w =
-        (Manifold.tangentSpaceProdEquiv _).symm
-          (w.1, w.2 • timeVectorField φ (orbitTorus φ h (v c)).2) := by
-    rw [hτ, mfderiv_periodicTorus, periodicTorus_apply]
-  have hchain (w : TangentSpace I' c) :
-      mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h ∘ v) c w =
-        mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c)
-          (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c w) := by
-    rw [mfderiv_comp c ((contMDiff_orbitTorus h).mdifferentiableAt (by simp)) hv,
-      ContinuousLinearMap.comp_apply]
-  -- Apply `dτ`, which is injective and sends `(1, 0)` to `∂_s` and `(0, 1)` to `T`.
-  apply hτ ▸ injective_mfderiv_periodicTorus h (v c)
-  calc mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h) (v c)
-        (mfderiv I' (𝓘(ℝ).prod 𝓘(ℝ)) v c (j c e))
-      = J (orbitTorus φ h (v c))
-          (mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (orbitTorus φ h ∘ v) c e) := by
-        rw [← hchain]
-        exact hhol.mfderiv_apply_commute e
-    _ = J (orbitTorus φ h (v c))
-          ((Manifold.tangentSpaceProdEquiv (orbitTorus φ h (v c))).symm ((1 : ℝ), 0)) := by
-        rw [hchain, he, hdτ]
-        simp only [zero_smul]
-    _ = (Manifold.tangentSpaceProdEquiv _).symm
-          ((0 : ℝ), timeVectorField φ (orbitTorus φ h (v c)).2) := hS
-    _ = _ := by
-        rw [hdτ]
-        simp only [one_smul]
+  rw [(isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h hv hτv hhol
+      hS).mfderiv_apply_commute, he]
+  exact (SmoothAlmostComplexStructure.addCircleProd_apply _ _ _ _).trans (Prod.ext neg_zero rfl)
 
 variable [FiniteDimensional ℝ E'] {o : Manifold.Orientation I' C (Fin 2)}
 
