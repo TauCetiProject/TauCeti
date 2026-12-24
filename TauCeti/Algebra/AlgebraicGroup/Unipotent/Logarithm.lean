@@ -90,8 +90,9 @@ bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the sub
   group.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_apply_of_mul_self_eq_zero`: the
   exponential to first order.
-* `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_mapValue_ofId` and
-  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_mapValue_ofId`: comparison with the
+* `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_smul_mapValue_ofId`,
+  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_mapValue_ofId` and
+  `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_self`: comparison with the
   exponential curve and with the exponential on rational points.
 * `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_add_of_lie_eq_zero` and
   `TauCeti.unipotentCommHopfAlgProperty.expValuePointEquiv_symm_mul_of_lie_eq_zero`: the
@@ -492,6 +493,14 @@ theorem expValuePointEquiv_mapValue_ofId (d : Derivation k H (Bialgebra.CounitAl
   rw [← one_smul A (Derivation.mapValue (Algebra.ofId k A) d),
     expValuePointEquiv_smul_mapValue_ofId, expPointEquiv_apply, ← Bialgebra.expPointAt_one,
     Bialgebra.mapValue_expPointAt, Algebra.ofId_apply, map_one]
+
+/-- On points with values in the base field, the exponential bijection of a unipotent group is its
+exponential bijection on rational points. -/
+@[simp]
+theorem expValuePointEquiv_self [Algebra ℚ (k ⊗[k] H)] :
+    expValuePointEquiv hH k = expPointEquiv hH := by
+  ext d : 1
+  simpa [Algebra.ofId_self] using expValuePointEquiv_mapValue_ofId hH (A := k) d
 
 end Rational
 
