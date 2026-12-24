@@ -323,12 +323,11 @@ private theorem continuousOn_reflectedExtension (hv : ℓ v = 1) {x₀ : E} (hx�
         hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy.1 hy.2)).congr
       fun y hy => reflectedExtension_of_le' hy.2 (hbd y (hball hy.1))
 
-/-- Let `h` keep the hyperplane `ℓ = c` and move no point of `D = closedBall x₀ (κ * r) ∩ S` by
-more than `ε ≥ 0`, where `S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its
-reflected extension moves no point of `closedBall x₀ r` by more than `κ * ε`. -/
+/-- Let `h` move no point of `D = closedBall x₀ (κ * r) ∩ S` by more than `ε ≥ 0`, where
+`S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension moves
+no point of `closedBall x₀ r` by more than `κ * ε`. -/
 private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : c ≤ ℓ x₀)
-    {h : E → E} {r ε : ℝ} (hr : 0 ≤ r)
-    (hbd : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r), ℓ z = c → ℓ (h z) = c) (hε : 0 ≤ ε)
+    {h : E → E} {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε)
     (hdist : ∀ z ∈ closedBall x₀ ((1 + 4 * ‖ℓ‖ * ‖v‖) * r) ∩ {y | c ≤ ℓ y}, dist (h z) z ≤ ε)
     {y : E} (hy : y ∈ closedBall x₀ r) :
     dist (reflectedExtension ℓ v c h y) y ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * ε := by
@@ -343,7 +342,7 @@ private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : 
       (h (hyperplaneReflectionAlong ℓ v c y)) (hyperplaneReflectionAlong ℓ v c y)
     rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm,
       ← dist_eq_norm] at hlip
-    rw [reflectedExtension_of_le' (le_of_not_ge hc) (hbd y (hball hy))]
+    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc]
     refine hlip.trans ?_
     refine (mul_le_mul_of_nonneg_left (hdist _ (hyperplaneReflectionAlong_mem_closedBall_inter hv
       hx₀ hy (le_of_not_ge hc))) (by positivity)).trans
@@ -375,7 +374,7 @@ theorem _root_.ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le [FiniteD
   -- the reflection.
   obtain ⟨y, hy, hpy⟩ :=
     (continuousOn_reflectedExtension hv hx₀ hr hh hbd).surjOn_closedBall_of_dist_le hκε
-      (fun y hy => dist_reflectedExtension_le hv hx₀ hr hbd hε hdist hy) hp
+      (fun y hy => dist_reflectedExtension_le hv hx₀ hr hε hdist hy) hp
   have hyD (hyc : ℓ y ≤ c) := hyperplaneReflectionAlong_mem_closedBall_inter hv hx₀ hy hyc
   by_cases hc : c ≤ ℓ y
   · rw [reflectedExtension_of_le hc] at hpy
