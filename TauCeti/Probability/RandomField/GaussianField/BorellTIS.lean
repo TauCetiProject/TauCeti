@@ -40,9 +40,11 @@ largest variance. Then
   `P(‖f‖ - E‖f‖ > u) ≤ exp (-u² / (2 σ_T²))` holds
   (`ProbabilityTheory.IsGaussianProcess.measure_lt_iSup_sub_integral_le`).
 
-For a centred field `σ_T² = sup_T E f(t)²`, and the three results together are the Borell–TIS
-theorem of Adler and Taylor. The bound involves only the largest variance: it does not depend on
-the size of `T`, which enters only through the mean `E‖f‖`. The lower tail
+For a centred field, `σ_T² = sup_T E f(t)²` and the second moments are bounded
+(`ProbabilityTheory.IsGaussianProcess.bddAbove_range_integral_sq`).
+`ProbabilityTheory.IsGaussianProcess.borell_tis_mean` combines integrability of the supremum,
+boundedness of the second moments and the upper tail bound in the mean form of Adler and
+Taylor's Borell–TIS theorem. The size of `T` enters only through the mean `E‖f‖`. The lower tail
 `P(‖f‖ - E‖f‖ < -u)` obeys the same bound, by `ProbabilityTheory.HasSubgaussianMGF.neg`. Without
 centring, bounded variances do not follow from paths bounded above: `f t = t ξ - t²` on `ℕ`, with
 `ξ` standard normal, has `sup_t f t ≤ ξ² / 4` and `Var f(t) = t²`.
@@ -58,9 +60,13 @@ the finite-dimensional law of the field; its tail form for Gaussian vectors is
 If the paths are almost surely bounded in absolute value, so that `sup_T |f|` is almost surely
 finite, then the variances are bounded even without centring; this needs only Gaussian marginals
 (`ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs`). For a Gaussian field on a countable
-set, `E exp (α (sup_T |f|)²) < ∞` for every `α` with `2 σ_T² α < 1`
-(`ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`), the exponential square
-integrability of Adler and Taylor's Theorem 2.1.2.
+set, any nonnegative upper bound on the variances serves as a sub-Gaussian proxy for both
+`sup_T f - E sup_T f` and `sup_T |f| - E sup_T |f|`, even without centring the field
+(`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_sub_integral_of_variance_le` and
+`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_abs_sub_integral`).
+The exponential square bound `E exp (α (sup_T |f|)²) < ∞` holds for every `α` with `2 σ_T² α < 1`
+(`ProbabilityTheory.IsGaussianProcess.integrable_exp_mul_sq_iSup_abs`) and hence for some `α > 0`
+(`ProbabilityTheory.IsGaussianProcess.exists_integrable_exp_sq_iSup_abs`).
 
 On an uncountable index set the three Borell–TIS results above, for `‖f‖ = sup_T f`, hold for a
 field with almost surely continuous paths on a separable topological space
@@ -70,7 +76,9 @@ field with almost surely continuous paths on a separable topological space
 agrees almost surely with the supremum over a countable dense set, to which the countable results
 apply, and for a centred field `ProbabilityTheory.IsGaussianProcess.bddAbove_range_variance`
 bounds the variances on all of `T`. No first countability is needed: `Dense.ciSup'` compares the
-two suprema of a continuous path directly.
+two suprema of a continuous path directly. For a centred field,
+`ProbabilityTheory.IsGaussianProcess.borell_tis_of_continuous` combines the three conclusions
+of the mean form on a separable space.
 
 ## Implementation notes
 
@@ -87,15 +95,17 @@ bound with the fixed proxy `σ_T²` passes to the almost sure limit of
 
 Without centring, two-sided bounds still bound the variances, by the small-ball estimate for
 Gaussian laws (`ProbabilityTheory.bddAbove_range_variance_of_bddAbove_abs`).
-For exponential square integrability, `sup_T |f| = max (sup_T f) (sup_T (-f))` and both suprema
-are sub-Gaussian about their means with proxy `σ_T²`. A sub-Gaussian variable `X` with proxy `c`
+Applying the countable bound to the field formed by adjoining `-f` to `f` shows that
+`sup_T |f|` is sub-Gaussian about its mean with the same variance bound
+(`ProbabilityTheory.IsGaussianProcess.hasSubgaussianMGF_iSup_abs_sub_integral`).
+This gives exponential square integrability since a sub-Gaussian variable `X` with proxy `c`
 has `E exp (s (X + m)²) < ∞` for every shift `m` once `2 c s < 1`
 (`ProbabilityTheory.HasSubgaussianMGF.integrable_exp_mul_add_sq`).
 
 ## References
 
 * R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007, Theorem 2.1.1 and
-  its proof, pp. 50 and 55–56, and Theorem 2.1.2, p. 51.
+  its proof, pp. 50 and 55–56, Theorem 2.1.2, p. 51, and Lemma 2.1.6.
 -/
 
 public section
@@ -291,6 +301,51 @@ theorem measure_lt_iSup_sub_integral_le (hf : IsGaussianProcess f P)
   exact measure_lt_le_of_bddAbove_imp_hasSubgaussianMGF prob_le_one
     (hf.hasSubgaussianMGF_iSup_sub_integral hbdd) hu
 
+/-- **Borell–TIS on a countable set**, as sub-Gaussianity: the supremum of a Gaussian field with
+variances at most `c`, almost surely bounded above, is sub-Gaussian about its mean with variance
+proxy `c`. The field need not be centred. -/
+theorem hasSubgaussianMGF_iSup_sub_integral_of_variance_le
+    (hf : IsGaussianProcess f P) {c : ℝ≥0}
+    (hc : ∀ t, Var[f t; P] ≤ c) (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω)) :
+    HasSubgaussianMGF (fun ω ↦ (⨆ t, f t ω) - ∫ ω', (⨆ t, f t ω') ∂P) c P := by
+  have hV : BddAbove (Set.range fun t ↦ Var[f t; P]) := ⟨c, Set.forall_mem_range.2 hc⟩
+  refine (hf.hasSubgaussianMGF_iSup_sub_integral hbdd hV).mono ?_
+  cases isEmpty_or_nonempty T
+  · simp
+  exact Real.toNNReal_le_iff_le_coe.mpr (ciSup_le hc)
+
+/-- For a Gaussian field on a countable set with variances at most `c` and almost surely bounded
+paths, the supremum of `|f|` is sub-Gaussian about its mean with variance proxy `c`. The field
+need not be centred. -/
+theorem hasSubgaussianMGF_iSup_abs_sub_integral (hf : IsGaussianProcess f P)
+    {c : ℝ≥0} (hc : ∀ t, Var[f t; P] ≤ c)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ |f t ω|)) :
+    HasSubgaussianMGF (fun ω ↦ (⨆ t, |f t ω|) - ∫ ω', (⨆ t, |f t ω'|) ∂P) c P := by
+  -- `⨆ |f|` is the supremum of the Gaussian field made of `f` and `-f` on two copies of `T`.
+  let ε : T ⊕ T → ℝ := Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)
+  let g : T ⊕ T → Ω → ℝ := fun p ω ↦ ε p * f (p.elim id id) ω
+  have hg : IsGaussianProcess g P := (hf.comp_right (Sum.elim id id)).smul ε
+  have hε (p : T ⊕ T) : ε p ^ 2 = 1 := by cases p <;> simp [ε]
+  have hle (p : T ⊕ T) (ω : Ω) : g p ω ≤ |f (p.elim id id) ω| := by
+    cases p <;> simp [g, ε, le_abs_self, neg_le_abs]
+  have hbddg : ∀ᵐ ω ∂P, BddAbove (Set.range fun p ↦ g p ω) := by
+    filter_upwards [hbdd] with ω ⟨B, hB⟩
+    exact ⟨B, Set.forall_mem_range.2 fun p ↦ (hle p ω).trans (hB ⟨_, rfl⟩)⟩
+  have hvar (p : T ⊕ T) : Var[g p; P] ≤ c := by
+    have hp := variance_const_mul (ε p) (f (p.elim id id)) P
+    rw [hε, one_mul] at hp
+    exact hp.trans_le (hc _)
+  have heq : (fun ω ↦ ⨆ p, g p ω) =ᵐ[P] fun ω ↦ ⨆ t, |f t ω| := by
+    filter_upwards [hbdd, hbddg] with ω hω hgω
+    rcases isEmpty_or_nonempty T with hT | hT
+    · simp
+    refine le_antisymm (ciSup_le fun p ↦ (hle p ω).trans (le_ciSup hω _)) (ciSup_le fun t ↦ ?_)
+    exact abs_le'.2 ⟨by simpa [g, ε] using le_ciSup hgω (.inl t),
+      by simpa [g, ε] using le_ciSup hgω (.inr t)⟩
+  have key := hg.hasSubgaussianMGF_iSup_sub_integral_of_variance_le hvar hbddg
+  rw [integral_congr_ae heq] at key
+  exact key.congr (heq.mono fun ω hω ↦ congrArg (· - _) hω)
+
 /-- **Exponential square integrability** (Adler–Taylor, Theorem 2.1.2). For a Gaussian field on a
 countable set whose paths are almost surely bounded in absolute value, centred or not, the
 supremum `sup_T |f|` satisfies `E exp (α (sup_T |f|)²) < ∞` for every `α` with `2 σ_T² α < 1`,
@@ -303,37 +358,24 @@ theorem integrable_exp_mul_sq_iSup_abs (hf : IsGaussianProcess f P)
     Integrable (fun ω ↦ exp (α * (⨆ t, |f t ω|) ^ 2)) P := by
   have := hf.isProbabilityMeasure
   have hV := bddAbove_range_variance_of_bddAbove_abs hf.hasGaussianLaw_eval hbdd
-  -- `sup_T |f| = max (sup_T f) (sup_T (-f))`, and both suprema are sub-Gaussian about their means
-  -- with proxy `σ_T²`.
-  have hf' : IsGaussianProcess (fun t ω ↦ -f t ω) P := by
-    simpa using hf.smul fun _ ↦ (-1 : ℝ)
-  have hbdd₁ : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω) :=
-    hbdd.mono fun ω h ↦ h.range_mono _ fun t ↦ le_abs_self (f t ω)
-  have hbdd₂ : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ -f t ω) :=
-    hbdd.mono fun ω h ↦ h.range_mono _ fun t ↦ neg_le_abs (f t ω)
-  have hvar : (fun t ↦ Var[fun ω ↦ -f t ω; P]) = fun t ↦ Var[f t; P] :=
-    funext fun t ↦ variance_fun_neg
-  have hα' : 2 * ((⨆ t, Var[f t; P]).toNNReal : ℝ) * α < 1 := by
-    rwa [Real.coe_toNNReal _ (Real.iSup_nonneg fun t ↦ variance_nonneg _ _)]
-  have h₁ := (hf.hasSubgaussianMGF_iSup_sub_integral hbdd₁ hV).integrable_exp_mul_add_sq
-    (∫ ω, ⨆ t, f t ω ∂P) hα'
-  have h₂ := hf'.hasSubgaussianMGF_iSup_sub_integral hbdd₂ (hvar ▸ hV)
-  rw [hvar] at h₂
-  have h₂ := h₂.integrable_exp_mul_add_sq (∫ ω, ⨆ t, -f t ω ∂P) hα'
-  simp only [sub_add_cancel] at h₁ h₂
-  have hsup : AEMeasurable (fun ω ↦ ⨆ t, |f t ω|) P :=
-    AEMeasurable.iSup fun t ↦ continuous_abs.measurable.comp_aemeasurable (hf.aemeasurable t)
-  have hmeas : AEStronglyMeasurable (fun ω ↦ exp (α * (⨆ t, |f t ω|) ^ 2)) P :=
-    (Real.measurable_exp.comp_aemeasurable ((hsup.pow_const 2).const_mul α)).aestronglyMeasurable
-  refine (h₁.add h₂).mono' hmeas ?_
-  filter_upwards [hbdd₁, hbdd₂] with ω hω₁ hω₂
-  have hmax : ⨆ t, |f t ω| = max (⨆ t, f t ω) (⨆ t, -f t ω) := by
-    simp_rw [abs_eq_max_neg]
-    exact ciSup_sup_eq hω₁ hω₂
-  rw [Real.norm_of_nonneg (exp_pos _).le, hmax]
-  rcases max_choice (⨆ t, f t ω) (⨆ t, -f t ω) with h | h <;> rw [h]
-  · exact le_add_of_nonneg_right (exp_pos _).le
-  · exact le_add_of_nonneg_left (exp_pos _).le
+  have key := hf.hasSubgaussianMGF_iSup_abs_sub_integral
+    (c := (⨆ t, Var[f t; P]).toNNReal)
+    (fun t ↦ (le_ciSup hV t).trans (Real.le_coe_toNNReal _)) hbdd
+  simpa only [sub_add_cancel] using
+    key.integrable_exp_mul_add_sq (∫ ω, ⨆ t, |f t ω| ∂P) (s := α) <| by
+      rwa [Real.coe_toNNReal _ (Real.iSup_nonneg fun t ↦ variance_nonneg _ _)]
+
+/-- For a Gaussian field on a countable set with almost surely bounded paths,
+`exp (α (sup |f|)²)` is integrable for some `α > 0`. -/
+theorem exists_integrable_exp_sq_iSup_abs (hf : IsGaussianProcess f P)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ |f t ω|)) :
+    ∃ α : ℝ, 0 < α ∧ Integrable (fun ω ↦ Real.exp (α * (⨆ t, |f t ω|) ^ 2)) P := by
+  have hσ : 0 ≤ ⨆ t, Var[f t; P] :=
+    Real.iSup_nonneg fun t ↦ variance_nonneg _ _
+  refine ⟨1 / (2 * (⨆ t, Var[f t; P]) + 1), by positivity,
+    hf.integrable_exp_mul_sq_iSup_abs hbdd ?_⟩
+  rw [mul_one_div, div_lt_one (by positivity)]
+  exact lt_add_one _
 
 end Countable
 
@@ -382,9 +424,7 @@ theorem integrable_iSup_of_continuous (hf : IsGaussianProcess f P)
     (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω))
     (hV : BddAbove (Set.range fun t ↦ Var[f t; P])) :
     Integrable (fun ω ↦ ⨆ t, f t ω) P := by
-  have := hf.isProbabilityMeasure
-  simpa only [sub_eq_add_neg, integrable_add_const_iff] using
-    (hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd hV).integrable
+  exact (hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd hV).integrable_of_sub_const
 
 /-- **The Borell–TIS inequality for continuous fields** (Adler–Taylor, Theorem 2.1.1). For a
 Gaussian field on a separable space with almost surely continuous paths that are almost surely
@@ -402,5 +442,44 @@ theorem measure_lt_iSup_sub_integral_le_of_continuous (hf : IsGaussianProcess f 
     (hf.hasSubgaussianMGF_iSup_sub_integral_of_continuous hcont hbdd) hu
 
 end Continuous
+
+/-- A centred Gaussian field that is almost surely bounded above has bounded second moments. The
+index set is arbitrary. -/
+theorem bddAbove_range_integral_sq (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω)) :
+    BddAbove (Set.range fun t ↦ ∫ ω, f t ω ^ 2 ∂P) := by
+  simpa only [fun t ↦ variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)] using
+    hf.bddAbove_range_variance h0 hbdd
+
+/-- **The Borell–TIS inequality** with centring at the mean: for a centred Gaussian field on a
+countable set, almost surely bounded above, the supremum is integrable, the variances are bounded,
+and the supremum exceeds its mean by more than `u ≥ 0` with probability at most
+`exp (-u² / (2σ²))`, where `σ² = sup_t E f(t)²`. If `σ² = 0`, the bound is `1`. -/
+theorem borell_tis_mean [Countable T] (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω)) :
+    Integrable (fun ω ↦ ⨆ t, f t ω) P ∧ BddAbove (Set.range fun t ↦ ∫ ω, f t ω ^ 2 ∂P) ∧
+      ∀ u : ℝ, 0 ≤ u →
+        P {ω | u < (⨆ t, f t ω) - ∫ ω', (⨆ t, f t ω') ∂P} ≤
+          ENNReal.ofReal (Real.exp (-u ^ 2 / (2 * ⨆ t, ∫ ω, f t ω ^ 2 ∂P))) := by
+  refine ⟨hf.integrable_iSup hbdd (hf.bddAbove_range_variance h0 hbdd),
+    hf.bddAbove_range_integral_sq h0 hbdd, fun u hu ↦ ?_⟩
+  simpa only [fun t ↦ variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)] using
+    hf.measure_lt_iSup_sub_integral_le hbdd hu
+
+/-- **The Borell–TIS inequality for continuous fields**, with centring at the mean: the conclusions
+of `borell_tis_mean` hold for a centred Gaussian field on a separable space whose paths are almost
+surely continuous and bounded above. -/
+theorem borell_tis_of_continuous [TopologicalSpace T] [TopologicalSpace.SeparableSpace T]
+    (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
+    (hcont : ∀ᵐ ω ∂P, Continuous fun t ↦ f t ω)
+    (hbdd : ∀ᵐ ω ∂P, BddAbove (Set.range fun t ↦ f t ω)) :
+    Integrable (fun ω ↦ ⨆ t, f t ω) P ∧ BddAbove (Set.range fun t ↦ ∫ ω, f t ω ^ 2 ∂P) ∧
+      ∀ u : ℝ, 0 ≤ u →
+        P {ω | u < (⨆ t, f t ω) - ∫ ω', (⨆ t, f t ω') ∂P} ≤
+          ENNReal.ofReal (Real.exp (-u ^ 2 / (2 * ⨆ t, ∫ ω, f t ω ^ 2 ∂P))) := by
+  refine ⟨hf.integrable_iSup_of_continuous hcont hbdd (hf.bddAbove_range_variance h0 hbdd),
+    hf.bddAbove_range_integral_sq h0 hbdd, fun u hu ↦ ?_⟩
+  simpa only [fun t ↦ variance_of_integral_eq_zero (hf.aemeasurable t) (h0 t)] using
+    hf.measure_lt_iSup_sub_integral_le_of_continuous hcont hbdd hu
 
 end ProbabilityTheory.IsGaussianProcess
