@@ -198,7 +198,8 @@ theorem openCoverOfIsOpenCover_fst_comp_eq_snd_comp {X Z : Scheme.{u}} {ι : Typ
     pullback.fst ((X.openCoverOfIsOpenCover U hU).f i) ((X.openCoverOfIsOpenCover U hU).f j) ≫ f i =
       pullback.snd ((X.openCoverOfIsOpenCover U hU).f i)
         ((X.openCoverOfIsOpenCover U hU).f j) ≫ f j := by
-  -- The map of the cover at `i` is `(U i).ι` by definition.
+  -- `isPullback_opens_inf` is stated for the inclusions `(U i).ι`. The map of the cover at `i` is
+  -- `(U i).ι` by definition, but its source object depends on the cover, which blocks `rw`.
   change pullback.fst (U i).ι (U j).ι ≫ f i = pullback.snd (U i).ι (U j).ι ≫ f j
   rw [← cancel_epi (isPullback_opens_inf (U i) (U j)).isoPullback.hom,
     IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
