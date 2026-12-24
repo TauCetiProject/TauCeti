@@ -349,7 +349,7 @@ theorem
         ‖v'‖ ≤ (2 ^ (|s - k| / 2) *
             (√2 * (SchwartzMap.seminorm ℝ 0 1 θ + SchwartzMap.seminorm ℝ 1 1 θ)) *
               ∫ ζ, (1 + ‖ζ‖ ^ 2) ^ ((|s - k| + 2) / 2) * ‖𝓕 φ ζ‖) * ‖v‖ := by
-  rw [iteratedLineDerivOp_fourierMultiplierCLM (by fun_prop)]
+  rw [iteratedLineDerivOp_fourierMultiplierCLM]
   exact exists_besselPotential_smulLeftCLM_fourierMultiplierCLM_sub_eq_and_norm_le (s - k) φ θ hε
     hv
 
@@ -370,7 +370,7 @@ theorem exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le_and_tendsto (
   have hm (ε : ℝ) : MemLp (fun ζ : E ↦ θ (ε • ζ)) ∞ volume :=
     memLp_top_of_bound (hg ε).1.continuous.aestronglyMeasurable _ (.of_forall (hb ε))
   refine ⟨fun ε ↦ Lp.fourierMultiplierCLM F ((hm ε).toLp _) v, fun ε ↦ ⟨?_, ?_⟩, ?_⟩
-  · rw [besselPotential_fourierMultiplierCLM (hg ε), hv,
+  · rw [besselPotential_fourierMultiplierCLM, hv,
       Lp.fourierMultiplierCLM_toTemperedDistribution_eq (hg := hg ε) (hg' := hm ε)]
   · exact (Lp.fourierMultiplierCLM F _).le_of_opNorm_le
       (Lp.norm_fourierMultiplierCLM_toLp_le (hm ε) (.of_forall (hb ε))) v
