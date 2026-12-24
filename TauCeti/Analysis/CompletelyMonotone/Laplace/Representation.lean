@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
@@ -19,6 +20,8 @@ import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 -- Non-public: an integrable function of norm at least one forces a finite measure.
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+-- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -34,6 +37,8 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 * `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`: a Markov tail bound, controlling
   the mass a finite measure puts far from the origin by the gap between its total mass and its
   Laplace transform at a positive parameter.
+* `TauCeti.isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le`: a sequence of finite
+  measures whose Laplace gaps are eventually small at small positive parameters is tight.
 * `TauCeti.RepresentsLaplace`: the predicate that a finite measure represents a function by its
   Laplace transform on `[0, ∞)`, with `congr`/`add`/`smul`/`unique` API.
 * `TauCeti.representsLaplace_laplaceTransformENN`: every finite measure on `ℝ≥0` is represented
@@ -197,6 +202,45 @@ theorem measure_compl_closedBall_le_sub_laplaceTransform_div
       rw [lintegral_ofReal_one_sub_exp_neg_mul μ hx.le]
     _ = ENNReal.ofReal ((μ.real univ - laplaceTransform μ x) / c) :=
       (ENNReal.ofReal_div_of_pos hc_pos).symm
+
+/-- **Tightness from small Laplace gaps.** A sequence of finite measures on `ℝ≥0` is tight if,
+for every `η > 0`, some positive parameter `x` makes the Laplace gap
+`(μ n).real univ - laplaceTransform (μ n) x` at most `η` for all large `n`.
+
+The Markov bound `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div` controls the late
+terms outside one closed ball, and `TauCeti.isTightMeasureSet_range_of_finite` handles the
+finitely many early terms. -/
+theorem isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le {μ : ℕ → Measure ℝ≥0}
+    [∀ n, IsFiniteMeasure (μ n)]
+    (h : ∀ η > 0, ∃ x > 0, ∀ᶠ n in atTop, (μ n).real univ - laplaceTransform (μ n) x ≤ η) :
+    IsTightMeasureSet (range μ) := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
+  obtain ⟨η, -, hη, hηε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
+  rw [ENNReal.ofReal_pos] at hη
+  -- Beyond `N`, the Laplace gap at `x` is at most `η / 2`.
+  obtain ⟨x, hx, hgap⟩ := h (η / 2) (by positivity)
+  obtain ⟨N, hN⟩ := eventually_atTop.mp hgap
+  -- The first `N` measures form a finite, hence tight, set.
+  obtain ⟨K, hK, hKμ⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp
+    (isTightMeasureSet_range_of_finite fun n : Fin N ↦ μ n) ε hε
+  -- Beyond `N`, the Markov bound at the radius `R` where `1 - e^{-xR} = 1 / 2` applies.
+  set R := Real.log 2 / x with hR_def
+  have hR : 1 - Real.exp (-(x * R)) = 1 / 2 := by
+    rw [hR_def, mul_div_cancel₀ _ hx.ne', Real.exp_neg, Real.exp_log two_pos]
+    norm_num
+  refine ⟨K ∪ Metric.closedBall 0 R, hK.union (isCompact_closedBall _ _), ?_⟩
+  rintro _ ⟨n, rfl⟩
+  rcases lt_or_ge n N with hn | hn
+  · exact (measure_mono (compl_subset_compl.mpr subset_union_left)).trans
+      (hKμ _ ⟨⟨n, hn⟩, rfl⟩)
+  · refine (measure_mono (compl_subset_compl.mpr subset_union_right)).trans <|
+      (measure_compl_closedBall_le_sub_laplaceTransform_div (μ n) hx
+        (div_pos (Real.log_pos one_lt_two) hx)).trans <| le_trans ?_ hηε.le
+    rw [hR]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have := hN n hn
+    rw [div_le_iff₀ (by norm_num)]
+    linarith
 
 /-! ## Easy direction: finite measures give completely monotone Laplace transforms -/
 

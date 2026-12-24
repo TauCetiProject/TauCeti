@@ -13,22 +13,21 @@ import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import TauCeti.Analysis.CompletelyMonotone.Limits
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Moments.Tilted.Basic
 
 /-!
 # The continuity theorem for Laplace transforms
 
 Laplace transforms detect convergence of measures on `ℝ≥0`. For finite measures this is weak
-convergence: a sequence of finite measures converges weakly exactly when its Laplace transforms
-converge at every parameter `t ≥ 0`. For measures that may have infinite mass, with only the
-transforms at positive parameters available, it is convergence of the mass functions
-`U x = μ [0, x]` at every point the limit measure does not charge.
+convergence: a sequence of finite measures converges weakly to a finite measure `θ₀` exactly when
+its Laplace transforms converge to that of `θ₀` at every parameter `t ≥ 0`. For measures that may
+have infinite mass, with only the transforms at positive parameters available, it is convergence of
+the mass functions `U x = μ [0, x]` at every point the limit measure does not charge.
 
 The finite-measure statement is proved by Prokhorov's theorem. Convergence of the transforms near
-`t = 0` makes the sequence tight, through the Markov bound
-`TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`, and every weak cluster point has
-the limiting transform at the natural numbers, which determines a finite measure
+`t = 0` makes the sequence tight, through the Markov-bound criterion
+`TauCeti.isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le`, and every weak cluster
+point has the limiting transform at the natural numbers, which determines a finite measure
 (`TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`).
 
 For the general statement the limit of the transforms is completely monotone on `(0, ∞)`, so it
@@ -45,8 +44,9 @@ theorem to the rescaled measures `μ (x ·)`.
 
 * `TauCeti.isTightMeasureSet_range_of_tendsto_laplaceTransform`: finite measures whose transforms
   converge on `[0, ∞)` to a limit continuous at `0` form a tight set.
-* `TauCeti.tendsto_iff_tendsto_laplaceTransform`: finite measures on `ℝ≥0` converge weakly iff
-  their Laplace transforms converge at every `t ≥ 0`.
+* `MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform`: finite measures on `ℝ≥0`
+  converge weakly to `θ₀` iff their Laplace transforms converge to that of `θ₀` at every
+  `t ≥ 0`.
 * `TauCeti.laplaceTransform_tilted`: the transform of the tilted measure `μ.tilted (-a ·)` is
   `t ↦ laplaceTransform μ (a + t) / laplaceTransform μ a`.
 * `TauCeti.RepresentsLaplaceOnIoi.tendsto_massFunction`: if the transforms of `μ k` converge on
@@ -81,44 +81,24 @@ theorem isTightMeasureSet_range_of_tendsto_laplaceTransform {θ : ℕ → Measur
     [∀ k, IsFiniteMeasure (θ k)] {G : ℝ → ℝ} (hG : ContinuousWithinAt G (Ici 0) 0)
     (h : ∀ t, 0 ≤ t → Tendsto (fun k ↦ laplaceTransform (θ k) t) atTop (𝓝 (G t))) :
     IsTightMeasureSet (range θ) := by
-  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
-  obtain ⟨η, -, hη, hηε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
-  rw [ENNReal.ofReal_pos] at hη
-  -- A positive parameter `x` at which `G` is within `η / 4` of `G 0`.
-  obtain ⟨x, hxG, hx⟩ : ∃ x, dist (G x) (G 0) < η / 4 ∧ 0 < x :=
+  refine isTightMeasureSet_range_of_eventually_sub_laplaceTransform_le fun η hη ↦ ?_
+  -- A positive parameter `x` at which `G` is within `η / 2` of `G 0`.
+  obtain ⟨x, hxG, hx⟩ : ∃ x, dist (G x) (G 0) < η / 2 ∧ 0 < x :=
     (((hG.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)).eventually
       (Metric.ball_mem_nhds _ (by positivity))).and self_mem_nhdsWithin).exists
   rw [Real.dist_eq, abs_lt] at hxG
-  -- Eventually the Laplace gap at `x` is below `η / 2`.
-  obtain ⟨N, hN⟩ := eventually_atTop.mp <| ((h 0 le_rfl).sub (h x hx.le)).eventually
-    (gt_mem_nhds (show G 0 - G x < η / 2 by linarith))
-  -- The first `N` measures form a finite, hence tight, set.
-  obtain ⟨K, hK, hKθ⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mp
-    (isTightMeasureSet_range_of_finite fun k : Fin N ↦ θ k) ε hε
-  -- Beyond `N`, the Markov bound at the radius `R` where `1 - e^{-xR} = 1 / 2` applies.
-  set R := Real.log 2 / x with hR_def
-  have hR : 1 - Real.exp (-(x * R)) = 1 / 2 := by
-    rw [hR_def, mul_div_cancel₀ _ hx.ne', Real.exp_neg, Real.exp_log two_pos]
-    norm_num
-  refine ⟨K ∪ Metric.closedBall 0 R, hK.union (isCompact_closedBall _ _), ?_⟩
-  rintro _ ⟨k, rfl⟩
-  rcases lt_or_ge k N with hk | hk
-  · exact (measure_mono (compl_subset_compl.mpr subset_union_left)).trans
-      (hKθ _ ⟨⟨k, hk⟩, rfl⟩)
-  · refine (measure_mono (compl_subset_compl.mpr subset_union_right)).trans <|
-      (measure_compl_closedBall_le_sub_laplaceTransform_div (θ k) hx
-        (div_pos (Real.log_pos one_lt_two) hx)).trans <| le_trans ?_ hηε.le
-    rw [hR, ← laplaceTransform_zero]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := hN k hk
-    rw [div_le_iff₀ (by norm_num)]
-    linarith
+  -- Eventually the Laplace gap at `x` is below `η`.
+  refine ⟨x, hx, ?_⟩
+  filter_upwards [((h 0 le_rfl).sub (h x hx.le)).eventually
+    (gt_mem_nhds (show G 0 - G x < η by linarith))] with k hk
+  rw [← laplaceTransform_zero]
+  exact hk.le
 
 /-- **The continuity theorem for finite measures on `ℝ≥0`.** A sequence of finite measures on
 `ℝ≥0` converges weakly to a finite measure `θ₀` iff its Laplace transforms converge to that of
 `θ₀` at every parameter `t ≥ 0`. -/
-theorem tendsto_iff_tendsto_laplaceTransform {θ : ℕ → FiniteMeasure ℝ≥0}
-    {θ₀ : FiniteMeasure ℝ≥0} :
+theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform
+    {θ : ℕ → FiniteMeasure ℝ≥0} {θ₀ : FiniteMeasure ℝ≥0} :
     Tendsto θ atTop (𝓝 θ₀) ↔
       ∀ t, 0 ≤ t → Tendsto (fun k ↦ laplaceTransform (θ k) t) atTop
         (𝓝 (laplaceTransform θ₀ t)) := by
@@ -154,12 +134,12 @@ theorem tendsto_iff_tendsto_laplaceTransform {θ : ℕ → FiniteMeasure ℝ≥0
 
 /-! ## Exponential tilts -/
 
-/-- Tilting by `e^{-ap}` shifts the Laplace transform by `a` and normalizes it at `0`. This is
-`TauCeti.mgf_tilted_mul` through `TauCeti.laplaceTransform_eq_mgf`. -/
+/-- Tilting by `e^{-ap}` shifts the Laplace transform by `a` and normalizes it at `0`. -/
 @[simp]
 theorem laplaceTransform_tilted (μ : Measure ℝ≥0) (a t : ℝ) :
     laplaceTransform (μ.tilted fun p ↦ -(a * p)) t =
       laplaceTransform μ (a + t) / laplaceTransform μ a := by
+  -- This is `TauCeti.mgf_tilted_mul` through `TauCeti.laplaceTransform_eq_mgf`.
   have h : (fun p : ℝ≥0 ↦ -(a * p)) = (a * (fun p : ℝ≥0 ↦ -(p : ℝ)) ·) := by
     ext p
     ring
@@ -178,9 +158,9 @@ private theorem setIntegral_exp_neg_mul_eq_mul_measureReal_tilted {μ : Measure 
   rw [h, integral_div, mul_div_cancel₀ _ ha]
 
 /-- On `{p ≤ v}` the kernel `e^{-ap}` lies between `e^{-av}` and `1`, so its integral there lies
-between `e^{-av} U v` and `U v`, for the mass function `U` of `μ`. -/
-private theorem setIntegral_exp_neg_mul_mem_Icc {μ : Measure ℝ≥0} {a : ℝ} (ha : 0 ≤ a)
-    (hμ : Integrable (fun p : ℝ≥0 ↦ Real.exp (-(a * p))) μ) (v : ℝ) :
+between `e^{-av} U v` and `U v`, for the mass function `U` of `μ`. If `μ` gives `{p ≤ v}` infinite
+mass, all three terms are `0`. -/
+private theorem setIntegral_exp_neg_mul_mem_Icc (μ : Measure ℝ≥0) {a : ℝ} (ha : 0 ≤ a) (v : ℝ) :
     ∫ p in {p : ℝ≥0 | (p : ℝ) ≤ v}, Real.exp (-(a * p)) ∂μ ∈
       Icc (Real.exp (-(a * v)) * massFunction μ v) (massFunction μ v) := by
   set S : Set ℝ≥0 := {p | (p : ℝ) ≤ v}
@@ -188,17 +168,32 @@ private theorem setIntegral_exp_neg_mul_mem_Icc {μ : Measure ℝ≥0} {a : ℝ}
   have hle : ∀ p ∈ S, Real.exp (-(a * v)) ≤ Real.exp (-(a * p)) := fun p hp ↦
     Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_left hp ha))
   have hsub : S ⊆ {p | Real.exp (-(a * v)) ≤ Real.exp (-(a * p))} := fun p hp ↦ hle p hp
-  have hfin : μ S ≠ ∞ :=
-    ((measure_mono hsub).trans_lt (hμ.measure_ge_lt_top (Real.exp_pos _))).ne
+  by_cases hfin : μ S = ∞
+  · -- Then `U v = 0`, and the kernel, bounded below on `S`, is not integrable there.
+    have hU : massFunction μ v = 0 := by
+      rw [massFunction_def, measureReal_def]
+      change (μ S).toReal = 0
+      rw [hfin, ENNReal.toReal_top]
+    have hint : ¬ IntegrableOn (fun p : ℝ≥0 ↦ Real.exp (-(a * p))) S μ := fun hi ↦ by
+      have := (measure_mono hsub).trans_lt (hi.measure_ge_lt_top (Real.exp_pos (-(a * v))))
+      rw [Measure.restrict_apply_self] at this
+      exact this.ne hfin
+    rw [hU, integral_undef hint, mul_zero]
+    exact ⟨le_rfl, le_rfl⟩
+  have hμ : IntegrableOn (fun p : ℝ≥0 ↦ Real.exp (-(a * p))) S μ :=
+    (integrableOn_const hfin (C := (1 : ℝ))).mono' (by fun_prop) <|
+      (ae_restrict_iff' hS).mpr <| .of_forall fun p _ ↦ by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact exp_neg_mul_le_one ha p
   constructor
   · calc Real.exp (-(a * v)) * massFunction μ v
         = ∫ _ in S, Real.exp (-(a * v)) ∂μ := by
           rw [setIntegral_const, smul_eq_mul, mul_comm, massFunction_def]
       _ ≤ ∫ p in S, Real.exp (-(a * p)) ∂μ :=
-          setIntegral_mono_on (integrableOn_const hfin) hμ.integrableOn hS hle
+          setIntegral_mono_on (integrableOn_const hfin) hμ hS hle
   · calc ∫ p in S, Real.exp (-(a * p)) ∂μ
         ≤ ∫ _ in S, (1 : ℝ) ∂μ :=
-          setIntegral_mono_on hμ.integrableOn (integrableOn_const hfin) hS
+          setIntegral_mono_on hμ (integrableOn_const hfin) hS
             fun p _ ↦ exp_neg_mul_le_one ha p
       _ = massFunction μ v := by rw [setIntegral_const, smul_eq_mul, mul_one, massFunction_def]
 
@@ -223,7 +218,7 @@ private theorem tendsto_setIntegral_exp_neg_mul {μ : ℕ → Measure ℝ≥0} {
   let P : ℕ → FiniteMeasure ℝ≥0 := fun k ↦ ⟨(μ k).tilted fun p ↦ -(a * p), inferInstance⟩
   let P₀ : FiniteMeasure ℝ≥0 := ⟨ν.tilted fun p ↦ -(a * p), inferInstance⟩
   have hP : Tendsto P atTop (𝓝 P₀) := by
-    refine tendsto_iff_tendsto_laplaceTransform.mpr fun t ht ↦ ?_
+    refine FiniteMeasure.tendsto_iff_tendsto_laplaceTransform.mpr fun t ht ↦ ?_
     simp only [P, P₀, FiniteMeasure.toMeasure_mk, laplaceTransform_tilted]
     rw [← hν.eq_laplaceTransform (by linarith), ← hFa]
     exact (hF _ (by linarith)).div (hF a ha) hFa₀
@@ -269,18 +264,18 @@ theorem RepresentsLaplaceOnIoi.tendsto_massFunction {μ : ℕ → Measure ℝ≥
   · obtain ⟨a, hab, ha⟩ := (((hexp _).eventually (lt_mem_nhds hb)).and
       self_mem_nhdsWithin).exists
     have ha : 0 < a := ha
-    have hlow := (setIntegral_exp_neg_mul_mem_Icc ha.le (hν.integrable ha) v).1
+    have hlow := (setIntegral_exp_neg_mul_mem_Icc ν ha.le v).1
     filter_upwards [(tendsto_setIntegral_exp_neg_mul hν hν₀ hF hv ha).eventually
       (lt_mem_nhds (hab.trans_le hlow))] with k hk
-    exact hk.trans_le (setIntegral_exp_neg_mul_mem_Icc ha.le (hμ k a ha) v).2
+    exact hk.trans_le (setIntegral_exp_neg_mul_mem_Icc (μ k) ha.le v).2
   · obtain ⟨a, hab, ha⟩ := (((hexp _).eventually (lt_mem_nhds hb)).and
       self_mem_nhdsWithin).exists
     have ha : 0 < a := ha
-    have hup := (setIntegral_exp_neg_mul_mem_Icc ha.le (hν.integrable ha) v).2
+    have hup := (setIntegral_exp_neg_mul_mem_Icc ν ha.le v).2
     filter_upwards [(tendsto_setIntegral_exp_neg_mul hν hν₀ hF hv ha).eventually
       (gt_mem_nhds (hup.trans_lt hab))] with k hk
     exact lt_of_mul_lt_mul_left
-      ((setIntegral_exp_neg_mul_mem_Icc ha.le (hμ k a ha) v).1.trans_lt hk)
+      ((setIntegral_exp_neg_mul_mem_Icc (μ k) ha.le v).1.trans_lt hk)
       (Real.exp_pos _).le
 
 /-- **The continuity theorem for Laplace transforms.** If measures `μ k` on `ℝ≥0` have integrable
