@@ -75,7 +75,7 @@ theorem carlesonFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMu
   have h : (‖c‖ₑ ^ 2) ^ (1 / 2 : ℝ) = ‖c‖ₑ := by
     rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num,
       ENNReal.rpow_one]
-  simp only [carlesonFunctional_def, squareFunctionMeasure_const_smul μ hc F, Measure.smul_apply,
+  simp only [carlesonFunctional_def, squareFunctionMeasure_const_smul μ hc F, _root_.smul_apply,
     smul_eq_mul, mul_div_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), h,
     ENNReal.mul_iSup]
 /-- The Carleson functional is subadditive on functions with a.e. measurable extended norm. -/
