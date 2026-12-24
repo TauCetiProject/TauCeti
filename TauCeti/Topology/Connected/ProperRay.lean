@@ -10,7 +10,7 @@ public import Mathlib.Topology.Connected.LocallyPathConnected
 import Mathlib.Topology.Separation.Hausdorff
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ConnectedComponents
-import TauCeti.Topology.FilledHull
+import TauCeti.Topology.FilledHull.Basic
 
 /-!
 # Locally finite proper rays
@@ -32,7 +32,7 @@ The construction goes through the relatively compact connected components of the
 compact set `K`. Their union with `K` is the filled hull of `K` for the bornology of relatively
 compact sets, and it is again compact
 (`IsCompact.isCompact_setOf_isCompact_closure_connectedComponentIn_compl`, in
-`TauCeti/Topology/FilledHull.lean`). Along a compact exhaustion `K n` one then chooses nested
+`TauCeti/Topology/FilledHull/Basic.lean`). Along a compact exhaustion `K n` one then chooses nested
 components of the complements `(K n)ᶜ` with noncompact closure, and joins successive points by
 paths inside them.
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Convex
-public import TauCeti.Topology.FilledHull
+public import TauCeti.Topology.FilledHull.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Exterior
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.LocallyConvex.Separation
@@ -18,9 +18,9 @@ import TauCeti.Topology.Bornology.Basic
 # Boundedness and diameter of filled hulls
 
 The filled hull `TauCeti.filledHull K` is `K` together with the bounded connected components of
-its complement. Its topological API is in `TauCeti/Topology/FilledHull.lean`. In a real seminormed
-space, filling preserves boundedness and diameter: for nonempty `K`, the filled hull lies in
-`closedConvexHull ℝ K`, which has the same diameter as `K`.
+its complement. Its topological API is in `TauCeti/Topology/FilledHull/Basic.lean`. In a real
+seminormed space, filling preserves boundedness and diameter: for nonempty `K`, the filled hull
+lies in `closedConvexHull ℝ K`, which has the same diameter as `K`.
 
 The containment uses the geometric Hahn–Banach separation theorem
 (`geometric_hahn_banach_point_closed`). A point outside the closed convex hull lies in an open

@@ -5,37 +5,35 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.FilledHullExhaustion
+public import TauCeti.Topology.FilledHull.Exhaustion
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# Preconnectedness of the interior of a filled hull (L4)
+# Preconnectedness of the interior of a filled hull
 
-Let `K ⊆ X` be a set in a preconnected, locally connected Hausdorff space, and let
-`L = fillIn univ K` be its filled hull. The open stage of the A3 exhaustion is `interior L`. This
-file proves that `interior L` is preconnected under an explicit local regular-domain interface on
-`K`:
+Let `K ⊆ X` be a set in a preconnected, locally connected space, and let `L = fillIn univ K` be its
+filled hull. This file proves that the open set `interior L` is preconnected under an explicit
+local regularity interface on `K`:
 
 * `IsPreconnected (interior K)` and `(interior K).Nonempty`;
-* `closure (interior K) = K` (K is regular closed);
+* `closure (interior K) = K` (`K` is regular closed);
 * every frontier point of `K` has an open neighbourhood `U` on which the complement `U ∩ Kᶜ` is
-  preconnected (the local half-space property: no other complementary component accumulates at the
-  frontier point).
+  preconnected (local preconnectedness of the complement: no other complementary component
+  accumulates at the frontier point).
 
-Under these hypotheses, every compact complementary component `C` of `K` attaches to `K` along
-frontier points `a ∈ closure C ∩ frontier K`, which become interior points of `L`; the union
-`interior K ∪ (frontier K ∩ interior L) ∪ ⋃ C` is then preconnected.
+Under these hypotheses, every complementary component `C` of `K` with compact closure attaches to
+`K` along frontier points `a ∈ closure C ∩ frontier K`, which become interior points of `L`; the
+union `interior K ∪ (frontier K ∩ interior L) ∪ ⋃ C` is then preconnected.
 
-The regularity interface `FilledHullRegularity` is only packaged here: no declaration in this file
-or elsewhere in the library currently produces an instance or witness of it, so it is an unsupplied
-interface which is consumed only by `isPreconnected_interior_fillIn_univ`. Constructing a witness
-for smooth regular sublevels is left for later work.
+A caller of `FilledHullRegularity` must supply all four fields: nonempty preconnectedness of
+`interior K`, regular closedness of `K`, and local preconnectedness of the complement at every
+frontier point. This file does not construct witnesses for particular classes of sets.
 
 ## Main results
 
-* `TauCeti.FilledHullRegularity`: the explicit local regular-domain interface on `K`.
+* `TauCeti.FilledHullRegularity`: the explicit local regularity interface on `K`.
 * `TauCeti.isPreconnected_interior_fillIn_univ`: the interior of the filled hull is preconnected
-  under `FilledHullRegularity K` (the interface is currently unsupplied).
+  under `FilledHullRegularity K`.
 -/
 
 public section
@@ -46,12 +44,12 @@ namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
-variable [T2Space X] [LocallyConnectedSpace X] [PreconnectedSpace X]
+variable [LocallyConnectedSpace X] [PreconnectedSpace X]
 
-/-- Explicit local regular-domain interface for a set `K` whose filled hull is used as an A3
-stage. It says that `K` has nonempty preconnected interior, is regular closed, and is locally a
-half-space at every frontier point: near a frontier point, the complement of `K` is preconnected,
-so only one complementary component of `K` can accumulate there. -/
+/-- Explicit local regularity interface for a set `K` whose filled hull is used as an
+exhaustion stage. It says that `K` has nonempty preconnected interior, is regular closed, and has
+locally preconnected complement at every frontier point: near a frontier point, the complement of
+`K` is preconnected, so only one complementary component of `K` can accumulate there. -/
 structure FilledHullRegularity (K : Set X) : Prop where
   /-- The interior of `K` is preconnected. -/
   interior_preconnected : IsPreconnected (interior K)
@@ -59,13 +57,14 @@ structure FilledHullRegularity (K : Set X) : Prop where
   interior_nonempty : (interior K).Nonempty
   /-- `K` is regular closed: `K = closure (interior K)`. -/
   closure_interior_eq : closure (interior K) = K
-  /-- Local half-space property at frontier points: a frontier point has an open neighbourhood
+  /-- Local preconnectedness of the complement: every frontier point has an open neighbourhood
   whose intersection with the complement of `K` is preconnected. -/
-  local_halfspace : ∀ x ∈ frontier K, ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ IsPreconnected (U ∩ Kᶜ)
+  exists_isOpen_isPreconnected_inter_compl :
+    ∀ x ∈ frontier K, ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ IsPreconnected (U ∩ Kᶜ)
 
-/-- A closed set satisfying `FilledHullRegularity` has the local attachment property: every
-compact complementary component touching `K` does so at a frontier point which is an interior
-point of the filled hull. This is the key geometric step of L4. -/
+/-- A set satisfying `FilledHullRegularity` has the local attachment property: every complementary
+component of `K` with compact closure touching `K` does so at a frontier point which is an interior
+point of the filled hull. -/
 private theorem attachment_mem_interior_fillIn_univ
     {K : Set X} (hK : FilledHullRegularity K) {y : X} (hy : y ∈ Kᶜ)
     (hcomp : IsCompact (closure (connectedComponentIn Kᶜ y))) :
@@ -83,8 +82,8 @@ private theorem attachment_mem_interior_fillIn_univ
     simpa [U] using frontier_subset_closure ha
   have ha_front : a ∈ frontier K :=
     (frontier_connectedComponentIn_compl_subset_frontier (A := K) y) ha
-  -- Local half-space property: a neighbourhood of `a` is contained in `K ∪ U`.
-  obtain ⟨V, hVopen, haV, hVpre⟩ := hK.local_halfspace a ha_front
+  -- Local preconnectedness of the complement: a neighbourhood of `a` is contained in `K ∪ U`.
+  obtain ⟨V, hVopen, haV, hVpre⟩ := hK.exists_isOpen_isPreconnected_inter_compl a ha_front
   obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp ha_clU V hVopen haV
   have hzKc : z ∈ Kᶜ := connectedComponentIn_subset Kᶜ y hzU
   have hzVKc : z ∈ V ∩ Kᶜ := ⟨hzV, hzKc⟩
@@ -106,9 +105,9 @@ private theorem attachment_mem_interior_fillIn_univ
     · exact hUL hwU
   exact ⟨a, ⟨ha_clU, ha_front⟩, hVsubS haV⟩
 
-/-- **L4: preconnectedness of the interior of a filled hull.** Let `X` be a preconnected, locally
-connected Hausdorff space and let `K ⊆ X` satisfy the explicit `FilledHullRegularity` interface.
-Then the interior of the filled hull `fillIn univ K` is preconnected. -/
+/-- **Preconnectedness of the interior of a filled hull.** Let `X` be a preconnected, locally
+connected space and let `K ⊆ X` satisfy the explicit `FilledHullRegularity` interface. Then the
+interior of the filled hull `fillIn univ K` is preconnected. -/
 theorem isPreconnected_interior_fillIn_univ
     {K : Set X} (hK : FilledHullRegularity K) :
     IsPreconnected (interior (fillIn univ K)) := by
@@ -129,8 +128,8 @@ theorem isPreconnected_interior_fillIn_univ
     · rintro z (rfl | hz)
       · exact hyS
       · exact hIntKsubS hz
-  · -- `y` lies in a compact complementary component `U` of `K`, which attaches to `K` at a
-    -- frontier point `a ∈ S`.
+  · -- `y` lies in a complementary component `U` of `K` with compact closure, which attaches to
+    -- `K` at a frontier point `a ∈ S`.
     have hyKc : y ∈ Kᶜ := hyK
     set U := connectedComponentIn Kᶜ y
     have hyU : y ∈ U := mem_connectedComponentIn hyKc
@@ -147,24 +146,19 @@ theorem isPreconnected_interior_fillIn_univ
       refine interior_maximal ?_ hKclosed.isOpen_compl.connectedComponentIn
       simpa [U] using
         connectedComponentIn_compl_subset_fillIn_univ (K := K) (interior_subset hyS)
-    have h1 : IsPreconnected (insert a (interior K)) :=
+    have hA : IsPreconnected (insert a (interior K)) :=
       hK.interior_preconnected.subset_closure (subset_insert a (interior K))
         (insert_subset (by rwa [hK.closure_interior_eq]) subset_closure)
-    have h2 : IsPreconnected (insert a U) :=
-      hUpre.subset_closure (subset_insert a U) (insert_subset ha_cl subset_closure)
-    have hpre : IsPreconnected (insert a (interior K) ∪ insert a U) :=
-      h1.union' ⟨a, mem_insert_iff.mpr (Or.inl rfl), mem_insert_iff.mpr (Or.inl rfl)⟩ h2
-    refine ⟨insert a (interior K) ∪ insert a U, ?_, ?_, ?_, hpre⟩
+    have hpre : IsPreconnected (insert a (interior K) ∪ U) :=
+      hA.union_of_mem_of_mem_closure hUpre (mem_insert_iff.mpr (Or.inl rfl)) ha_cl
+    refine ⟨insert a (interior K) ∪ U, ?_, ?_, ?_, hpre⟩
     · rintro z (hz | hz)
       · rcases mem_insert_iff.mp hz with hza | hz
         · rw [hza]
           exact haS
         · exact hIntKsubS hz
-      · rcases mem_insert_iff.mp hz with hza | hz
-        · rw [hza]
-          exact haS
-        · exact hUsubS hz
+      · exact hUsubS hz
     · exact Or.inl (mem_insert_iff.mpr (Or.inr hx0))
-    · exact Or.inr (mem_insert_iff.mpr (Or.inr hyU))
+    · exact Or.inr hyU
 
 end TauCeti
