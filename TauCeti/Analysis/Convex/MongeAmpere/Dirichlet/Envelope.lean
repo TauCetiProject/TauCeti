@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
+import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
 import TauCeti.Analysis.Convex.MongeAmpere.Section
-import TauCeti.Analysis.Convex.Radial.Projection
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.MeasureTheory.Measure.Regular
@@ -29,9 +29,9 @@ in positive dimension and let `g` be bounded above on the frontier.
 * Suppose that `g` is continuous on the frontier and that at each frontier point the values of the
   subsolutions come arbitrarily close to `g`. Then the envelope is continuous on the closure and
   equals `g` on the frontier (`TauCeti.continuousOn_closure_dirichletSubsolutionEnvelope`,
-  `TauCeti.eqOn_frontier_dirichletSubsolutionEnvelope`). The upper bound near the frontier comes
-  from convexity along the rays from an interior point
-  (`TauCeti.eventually_forall_convexOn_lt`).
+  `TauCeti.eqOn_frontier_dirichletSubsolutionEnvelope`). The subsolutions give
+  lower semicontinuity at the frontier, which suffices for a convex function with continuous
+  frontier values (`ConvexOn.continuousOn_of_continuousOn_frontier`).
 * If `ν` is inner regular, the class is nonempty and the envelope is continuous on the closure,
   then the envelope is itself a subsolution
   (`TauCeti.dirichletSubsolutionEnvelope_mem_dirichletSubsolutions`): by compactness it is a
@@ -291,25 +291,17 @@ theorem continuousOn_closure_dirichletSubsolutionEnvelope (hΩ : IsOpen Ω) (hΩ
   have hgb : BddAbove (g '' frontier Ω) :=
     (hb.isCompact_closure.of_isClosed_subset isClosed_frontier
       frontier_subset_closure).bddAbove_image hg
-  intro z hz
-  by_cases hzΩ : z ∈ Ω
-  · exact ((continuousOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb).continuousAt
-      (hΩ.mem_nhds hzΩ)).continuousWithinAt
-  have hzf : z ∈ frontier Ω := hΩ.frontier_eq.symm ▸ ⟨hz, hzΩ⟩
-  obtain ⟨p, hp⟩ := closure_nonempty_iff.1 ⟨z, hz⟩
-  obtain ⟨M, hM⟩ := hgb
-  obtain ⟨w₀, hw₀, -⟩ := h z hzf _ (sub_one_lt (g z))
-  rw [ContinuousWithinAt, eqOn_frontier_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb ⟨M, hM⟩ h hzf]
-  refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
-  · obtain ⟨w, hw, hcw⟩ := h z hzf c hc
-    filter_upwards [(hw.2.1 z hz).eventually_const_lt hcw, self_mem_nhdsWithin] with x hx hxΩ
-    exact hx.trans_le (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb ⟨M, hM⟩ hw hxΩ)
-  · obtain ⟨c', hc', hcc'⟩ := exists_between hc
-    filter_upwards [eventually_forall_convexOn_lt (M := M) hΩc (hΩ.mem_nhds hp) hzf (hg z hzf)
-      hc'] with x hx
-    exact (dirichletSubsolutionEnvelope_le μ ν ⟨w₀, hw₀⟩ fun w hw => (hx w hw.1
-      (le_of_mem_dirichletSubsolutions μ ν hΩ hΩc hb (fun y hy => hM (mem_image_of_mem g hy)) hw
-        (subset_closure hp)) hw.2.2.1).le).trans_lt hcc'
+  have heq := eqOn_frontier_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb h
+  refine ConvexOn.continuousOn_of_continuousOn_frontier
+    (convexOn_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb) isClosed_closure
+    ((hg.congr heq).mono frontier_closure_subset)
+    fun z hz c (hc : c < dirichletSubsolutionEnvelope μ ν g Ω z) => ?_
+  have hzf := frontier_closure_subset hz
+  rw [heq hzf] at hc
+  obtain ⟨w, hw, hcw⟩ := h z hzf c hc
+  filter_upwards [(hw.2.1 z (frontier_subset_closure hzf)).eventually_const_lt hcw,
+    self_mem_nhdsWithin] with x hx hxΩ
+  exact hx.trans_le (le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb hw hxΩ)
 
 /-- **The envelope is a subsolution.** If the datum `ν` is inner regular, for instance finite, the
 class is nonempty and the envelope is continuous on the closure, then the envelope belongs to the

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Convex.Intrinsic
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Convex.EffectiveDomain.Intrinsic
+import TauCeti.Analysis.Convex.Radial.Projection
 
 /-!
 # Continuity of convex and strongly convex functions
@@ -23,6 +24,11 @@ the endpoint `a` (`ConvexOn.continuousOn_Ici_of_monotoneOn`). Convexity alone gi
 A function that is strongly convex on an open subset of a finite-dimensional real inner product
 space, with a modulus of either sign, is continuous there (`StrongConvexOn.continuousOn`): it
 differs from a convex function by a multiple of `‖x‖ ^ 2`.
+
+A function convex on a closed subset of a finite-dimensional real normed space is continuous there
+as soon as it is continuous along the frontier and lower semicontinuous at the frontier points
+(`ConvexOn.continuousOn_of_continuousOn_frontier`): near the frontier, convexity along the rays
+from an interior point bounds it above.
 
 A family of convex functions on an open subset of a real normed space, uniformly bounded near each
 point, is equicontinuous there (`TauCeti.equicontinuousOn_of_convexOn`): the functions share a
@@ -64,6 +70,30 @@ theorem continuousOn_Ici_of_monotoneOn {a : ℝ} {Φ : ℝ → ℝ} (hΦ : Conve
     rw [hpt] at h
     simp only [smul_eq_mul] at h
     linarith
+
+/-- **Continuity up to the frontier.** Let `f` be convex on a closed subset `K` of a
+finite-dimensional real normed space. If the restriction of `f` to the frontier is continuous and
+`f` is lower semicontinuous on `K` at each frontier point, then `f` is continuous on `K`.
+
+Lower semicontinuity cannot be dropped: on `[0, 1]`, the indicator function of `{1}` is convex and
+its restriction to the frontier is continuous. -/
+theorem continuousOn_of_continuousOn_frontier {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {K : Set E} {f : E → ℝ} (hf : ConvexOn ℝ K f)
+    (hK : IsClosed K) (hfr : ContinuousOn f (frontier K))
+    (hlsc : ∀ z ∈ frontier K, LowerSemicontinuousWithinAt f K z) : ContinuousOn f K := by
+  intro z hz
+  by_cases hzi : z ∈ interior K
+  · exact (hf.continuousOn_interior.continuousAt
+      (isOpen_interior.mem_nhds hzi)).continuousWithinAt
+  have hzf : z ∈ frontier K := ⟨subset_closure hz, hzi⟩
+  obtain hint | ⟨p, hp⟩ := (interior K).eq_empty_or_nonempty
+  · have hKf : frontier K = K := by rw [hK.frontier_eq, hint, sdiff_empty]
+    simpa only [hKf] using hfr z hzf
+  refine tendsto_order.2 ⟨hlsc z hzf, fun c hc ↦ ?_⟩
+  have h := TauCeti.eventually_forall_convexOn_lt (M := f p) hf.1 (mem_interior_iff_mem_nhds.1 hp)
+    hzf (hfr z hzf) hc
+  rw [hK.closure_eq] at h
+  exact h.mono fun x hx ↦ hx f hf le_rfl fun _ _ ↦ le_rfl
 
 end ConvexOn
 
