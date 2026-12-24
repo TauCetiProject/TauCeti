@@ -299,9 +299,10 @@ satisfy the randomized estimate
 on Bochner `Lᵖ`, `1 ≤ p < ∞`, for random coefficients `rⱼ ∈ Lᵖ(P)` on an s-finite measure space.
 If no sampled point `A k + b`, `k ∈ s`, lies on the frontier of any `S j`, then the trigonometric
 polynomial `f = ∑ₖ eₖ ⊗ c k` of `Lᵖ(𝕋ᵈ; X)` satisfies the same estimate for its projections onto
-the frequencies `k` with `A k + b ∈ S j`. The frontier condition must be established separately:
-for sets such as annuli or dyadic shells, a suitable choice of `A` puts the finitely many sampled
-frequencies off every frontier. -/
+the frequencies `k` with `A k + b ∈ S j`. The frontier condition must be established separately,
+and in general `A` and `b` have to be chosen together: for example, when `b = 0` and the sets are
+annuli or dyadic shells with positive radii centred at the origin, all but finitely many scalar
+dilations `A` put the finitely many sampled frequencies off every frontier. -/
 theorem eLpNorm_randomized_sum_mFourier_smul_indicator_affine_latticePoint_le [SFinite P]
     {S : ι → Set (EuclideanSpace ℝ d)} (hS : ∀ j, MeasurableSet (S j)) {r : ι → Ω → ℂ}
     (hr : ∀ j, MemLp (r j) p P) (hp : 1 ≤ p) (hp' : p ≠ ∞)
