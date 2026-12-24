@@ -69,6 +69,10 @@ For the normalised indicator `(μ.real W)⁻¹ • W.indicator 1`, its pointwise
 null-measurable set `W` with `μ W ≠ 0` and `q ≠ 0` its `L^q` seminorm is
 `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`;
 when `μ W = ∞`, both sides are `0`).
+
+For an almost everywhere measurable index `Y` with finitely many values and functions `h y` in
+`Lᵖ`, the function `ω ↦ h (Y ω) ω` is the sum of the restrictions of the `h y` to the sets
+`{Y = y}`, so it lies in `Lᵖ` (`MeasureTheory.memLp_eval_of_finite`).
 -/
 
 public section
@@ -338,3 +342,17 @@ theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type
   rw [measureReal_def, eLpNorm_inv_smul_of_pos (ENNReal.toReal_pos hW₀ hW₁),
     ENNReal.ofReal_toReal hW₁, ENNReal.div_eq_inv_mul, Pi.one_def,
     eLpNorm_indicator_const' hW hW₀ hq, eNorm_one, one_mul]
+
+/-- Following the branch `h y` selected by an almost everywhere measurable finite index `Y`
+preserves membership in `Lᵖ`. -/
+theorem MeasureTheory.memLp_eval_of_finite {Ω β E : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [Finite β] [MeasurableSingletonClass β] [TopologicalSpace E] [ESeminormedAddCommMonoid E]
+    [ContinuousAdd E] {μ : Measure Ω} {p : ℝ≥0∞} {Y : Ω → β} (hY : AEMeasurable Y μ)
+    {h : β → Ω → E}
+    (hh : ∀ y, MemLp (h y) p μ) : MemLp (fun ω ↦ h (Y ω) ω) p μ := by
+  classical
+  have := Fintype.ofFinite β
+  have hsum := memLp_finsetSum Finset.univ fun y _ ↦
+    (hh y).indicator (hY.nullMeasurableSet_preimage (measurableSet_singleton y))
+  refine hsum.ae_eq (.of_forall fun ω ↦ ?_)
+  simp [Set.indicator_apply]

@@ -123,6 +123,7 @@ theorem exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple {U X Y : C} [S
   rw [← (tensorRightHomEquiv X Y Yᘁ U).symm_apply_apply g, h]
   simp [tensorRightHomEquiv, h0]
 
+omit [MonoidalPreadditive C] in
 /-- Right duality preserves simple constituents: a nonzero morphism from a simple object `U` to
 `Y` gives a nonzero morphism `Uᘁ ⟶ Yᘁ`. -/
 theorem exists_nonzero_rightDual_of_nonzero_from_simple {U Y : C} [Simple U] {f : U ⟶ Y}
@@ -155,6 +156,7 @@ namespace SplitK0
 
 variable [EssentiallySmall.{w} C]
 
+omit [MonoidalPreadditive C] in
 /-- The class of the representative of the dual simple class is the class of the right dual of the
 representative. -/
 @[simp]
