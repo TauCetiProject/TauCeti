@@ -478,8 +478,7 @@ theorem splitHeckeOperator_apply_comm_of_proj_mem (hv : v ∈ ρ.splitSphericalV
     ρ.splitHeckeOperator w hw j (ρ g v) = ρ g (ρ.splitHeckeOperator w hw j v) := by
   -- `g = k * c` with `k = ι_w(g_w) ∈ K_w` and `c` trivial at `w` and `conj w`.
   set k := ofSplitPlace E (Fin n) w hw (proj E (Fin n) w g)
-  set c := cut E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
-    (preimage_conjPlace_compl_pair w) g
+  set c := cutComplPair E (Fin n) w g
   have hgkc : k * c = g := ofSplitPlace_proj_mul_cut_compl hw g
   have hc : c ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
     cut_mem_supportedOn _ g
