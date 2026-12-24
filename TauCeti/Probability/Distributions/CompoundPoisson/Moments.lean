@@ -144,12 +144,22 @@ theorem memLp_two_id_compoundPoissonMeasure (hμ : MemLp id 2 μ) (r : ℝ≥0) 
 variable [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → E} {r : ℝ≥0}
 
-/-- A compound Poisson random variable has mean equal to the rate times the jump mean. -/
-theorem integral_of_hasLaw_compoundPoissonMeasure (hμ : Integrable id μ)
+/-- A compound Poisson random variable has mean equal to the rate times the jump mean. No
+integrability of the jump law is assumed: without it both sides are `0` or the rate is `0`. -/
+theorem integral_of_hasLaw_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
-  simpa only [Function.id_comp, id_eq, integral_id_compoundPoissonMeasure] using
-    hX.integral_comp (integrable_id_compoundPoissonMeasure hμ r).aestronglyMeasurable
+  rw [← integral_id_compoundPoissonMeasure]
+  by_cases hm : AEStronglyMeasurable id (compoundPoissonMeasure r μ)
+  · exact hX.integral_comp hm
+  -- If the identity is not almost everywhere strongly measurable, then neither is `X`.
+  rw [integral_undef (f := fun x : E ↦ x) fun h ↦ hm h.aestronglyMeasurable]
+  refine integral_undef fun h ↦ hm ?_
+  obtain ⟨t, ht, hXt⟩ := h.aestronglyMeasurable.isSeparable_ae_range
+  refine aestronglyMeasurable_id_of_isSeparable ht.closure (ae_iff.1 ?_)
+  rw [← hX.map_eq]
+  exact (ae_map_iff hX.aemeasurable isClosed_closure.measurableSet).2
+    (hXt.mono fun ω hω ↦ subset_closure hω)
 
 end Normed
 
