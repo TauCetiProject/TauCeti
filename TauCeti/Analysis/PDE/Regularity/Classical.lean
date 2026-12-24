@@ -32,9 +32,9 @@ weak gradient. This allows classical interior estimates to be applied to weak so
 frozen coefficient equation.
 
 Conversely, without any regularity of the coefficients, a `C¹` function `u` satisfying the
-classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests is, on every
-open set with compact closure in the domain on which `a` is bounded, an `H¹` weak solution with
-weak gradient `∇u`
+classical weak equation `∫ ⟨a ∇u, ∇φ⟩ = 0` against smooth compactly supported tests on an open set
+`V` with compact closure in its domain, on which `a` is bounded, is an `H¹` weak solution on `V`
+with weak gradient `∇u`
 (`ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero`,
 `exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_contDiffOn`).
 De Giorgi–Nash–Moser estimates
@@ -276,9 +276,9 @@ variable {U V : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Ma
   {u : EuclideanSpace ℝ ι → ℝ}
 
 omit [mu.IsAddHaarMeasure] in
-/-- A test function on `V ⊆ U`, extended by zero, is a test function on `U`; so the weak equation
-on `U` restricts to `V`. -/
-private theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
+/-- The weak equation `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` against test functions on `U` restricts to every open
+`V ⊆ U`: a test function on `V`, extended by zero, is a test function on `U`. -/
+theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
       matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
     (φ : 𝓓(V, ℝ)) :
@@ -293,14 +293,16 @@ private theorem setIntegral_matrixBilinearForm_eq_zero_of_le (hVU : V ≤ U)
     (fun x hx ↦ by simp [hzero x hx.2])] at hh
   exact hh
 
-/-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `U`
-and satisfy `∫_U ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `U`, where `∇u` is the classical
-gradient. On an open `V` with compact closure in `U`, on which the energy density of `a` is
-essentially bounded, `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves the
-weak equation against every `H¹₀(V)` test. No ellipticity or symmetry of `a` is used. -/
+/-- **Classical weak solutions are `H¹` weak solutions.** Let `u` be `C¹` on the open set `U`,
+and let `V` be an open set with compact closure in `U` on which the energy density of `a` is
+essentially bounded. If `∫_V ∇φ ⬝ᵥ (a ∇u) = 0` for every test function `φ` on `V`, where `∇u` is the
+classical gradient, then `u` is represented by `w ∈ H¹(V)` with weak gradient `∇u`, and `w` solves
+the weak equation against every `H¹₀(V)` test. The equation is only needed on `V`; one known on `U`
+restricts to it by `TauCeti.PDE.setIntegral_matrixBilinearForm_eq_zero_of_le`. No ellipticity or
+symmetry of `a` is used. -/
 theorem _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
     (hu : ContDiffOn ℝ 1 u U)
-    (heq : ∀ φ : 𝓓(U, ℝ), ∫ x in U,
+    (heq : ∀ φ : 𝓓(V, ℝ), ∫ x in V,
       matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (∇ u x) ∂mu = 0)
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) 0 0) ⊤ (mu.restrict V))
     (hVc : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
@@ -311,8 +313,7 @@ theorem _root_.ContDiffOn.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH
   obtain ⟨w, hw, hgrad⟩ := W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact
     (mu := mu) (p := 2) (Omega := V) U.isOpen hu hVc subset_closure hVU
   refine ⟨w, hw, hgrad, forall_energyFormH1_eq_zero_of_forall_testFunction hcoeff fun φ ↦ ?_⟩
-  rw [energyFormH1_test_eq_setIntegral,
-    ← setIntegral_matrixBilinearForm_eq_zero_of_le (subset_closure.trans hVU) heq φ]
+  rw [energyFormH1_test_eq_setIntegral, ← heq φ]
   refine integral_congr_ae ?_
   filter_upwards [hgrad] with x hx
   rw [hx]
@@ -356,7 +357,8 @@ theorem exists_w1p_ball_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero_of_
     exact (hx η ξ).trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_left Lam 0) (norm_nonneg η)) (norm_nonneg ξ))
   exact hu.exists_w1p_value_gradient_ae_eq_and_forall_energyFormH1_eq_zero
-    (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq)
+    (setIntegral_matrixBilinearForm_eq_zero_of_le (ball_subset_closedBall.trans hsub)
+      (setIntegral_matrixBilinearForm_eq_zero_of_forall_contDiff heq))
     (memLp_energyIntegrand_of_ae_bounds (Omega := B) (b := 0) (c := 0) (beta := 0) (gamma := 0)
       (le_max_right Lam 0) ha aestronglyMeasurable_const aestronglyMeasurable_const hbound
       (by simp) (by simp))
