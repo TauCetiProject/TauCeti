@@ -39,7 +39,10 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
   half-braidings along an isomorphism and pullback along a fully faithful monoidal functor;
 * `CategoryTheory.Center.mapEquivalence`: the braided monoidal functor `Center C ⥤ Center D`,
   with `CategoryTheory.Center.mapEquivalence_obj_snd_β_hom` computing its half-braidings;
-* `CategoryTheory.Center.equivalenceOfEquivalence`: the equivalence `Center C ≌ Center D`.
+* `CategoryTheory.Center.equivalenceOfEquivalence`: the equivalence `Center C ≌ Center D`;
+* `CategoryTheory.Center.mapEquivalenceReflIso` and `CategoryTheory.Center.mapEquivalenceTransIso`:
+  functoriality of the transport in the equivalence, up to isomorphisms with identity components;
+  both rest on `CategoryTheory.HalfBraiding.β_hom_eq_of_essSurj`.
 -/
 
 @[expose] public section
@@ -396,6 +399,20 @@ lemma map_comap_β_hom {A : C} (c : HalfBraiding (F.obj A)) (U : C) :
 
 end
 
+section
+variable {C D : Type*} [Category C] [Category D] [MonoidalCategory D]
+
+/-- Half-braidings agreeing on the image of an essentially surjective functor agree. -/
+theorem β_hom_eq_of_essSurj {Y : D} (b b' : HalfBraiding Y) (F : C ⥤ D) [F.EssSurj]
+    (h : ∀ U, (b.β (F.obj U)).hom = (b'.β (F.obj U)).hom) (V : D) :
+    (b.β V).hom = (b'.β V).hom := by
+  let i := F.objObjPreimageIso V
+  have hb := b.naturality i.hom
+  have hb' := b'.naturality i.hom
+  rw [← cancel_epi (Y ◁ i.hom), hb, hb', h]
+
+end
+
 end CategoryTheory.HalfBraiding
 
 namespace CategoryTheory.Center
@@ -447,6 +464,49 @@ def mapEquivalenceCompForgetIso : mapEquivalence e ⋙ forget D ≅ forget C ⋙
 
 /-- The equivalence of Drinfeld centres induced by a monoidal equivalence. -/
 def equivalenceOfEquivalence : Center C ≌ Center D := (mapEquivalence e).asEquivalence
+
+end CategoryTheory.Center
+
+namespace CategoryTheory.Center
+
+variable {C D E : Type*} [Category C] [MonoidalCategory C] [Category D] [MonoidalCategory D]
+  [Category E] [MonoidalCategory E]
+
+variable (C) in
+/-- Transport along the identity equivalence is the identity. -/
+def mapEquivalenceReflIso : mapEquivalence (Equivalence.refl : C ≌ C) ≅ 𝟭 (Center C) :=
+  NatIso.ofComponents (fun X ↦ mkIso (Iso.refl _) fun U ↦ by
+    have h := HalfBraiding.β_hom_eq_of_essSurj ((mapEquivalence Equivalence.refl).obj X).2 X.2
+      (Equivalence.refl : C ≌ C).functor (fun U ↦
+        (mapEquivalence_obj_snd_β_hom X _).trans <|
+          (transport_β_hom_functor_obj _ X.2 U).trans (by simp)) U
+    exact (congrArg (· ≫ _) (id_whiskerRight _ _)).trans <| (Category.id_comp _).trans <|
+      h.symm.trans <| (Category.comp_id _).symm.trans
+        (congrArg (_ ≫ ·) (MonoidalCategory.whiskerLeft_id _ _).symm))
+    (fun f ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
+
+variable (e : C ≌ D) [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+  (f : D ≌ E) [f.functor.Monoidal] [f.inverse.Monoidal] [f.IsMonoidal]
+
+/-- Transport along a composite of monoidal equivalences is the composite of the transports. -/
+def mapEquivalenceTransIso :
+    mapEquivalence (e.trans f) ≅ mapEquivalence e ⋙ mapEquivalence f :=
+  NatIso.ofComponents (fun X ↦ mkIso (Iso.refl _) fun V ↦ by
+    have h := HalfBraiding.β_hom_eq_of_essSurj ((mapEquivalence (e.trans f)).obj X).2
+      ((mapEquivalence f).obj ((mapEquivalence e).obj X)).2 (e.trans f).functor (fun U ↦
+        ((mapEquivalence_obj_snd_β_hom X _).trans (transport_β_hom_functor_obj _ X.2 U)).trans
+          (((mapEquivalence_obj_snd_β_hom ((mapEquivalence e).obj X) _).trans
+            (transport_β_hom_functor_obj f ((mapEquivalence e).obj X).2
+              (e.functor.obj U))).trans ?_).symm) V
+    · exact (congrArg (· ≫ _) (id_whiskerRight _ _)).trans <| (Category.id_comp _).trans <|
+        h.symm.trans <| (Category.comp_id _).symm.trans
+          (congrArg (_ ≫ ·) (MonoidalCategory.whiskerLeft_id _ _).symm)
+    · refine (congrArg (fun k ↦ μ f.functor _ _ ≫ f.functor.map k ≫ δ f.functor _ _)
+        ((mapEquivalence_obj_snd_β_hom X _).trans (transport_β_hom_functor_obj e X.2 U))).trans ?_
+      erw [Functor.map_comp, Functor.map_comp]
+      simp [Functor.LaxMonoidal.comp_μ, Functor.OplaxMonoidal.comp_δ]
+      rfl)
+    (fun g ↦ by ext; exact (Category.comp_id _).trans (Category.id_comp _).symm)
 
 end CategoryTheory.Center
 
