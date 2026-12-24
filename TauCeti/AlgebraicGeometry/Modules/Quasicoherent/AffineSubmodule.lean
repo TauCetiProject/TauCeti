@@ -663,6 +663,12 @@ theorem comp_submoduleOf_π_eq_zero_iff {G : X.Modules} (g : G ⟶ V.sheaf) :
   simp only [comp_π_eq_zero_iff, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply,
     Hom.comp_app, ConcreteCategory.comp_apply]
 
+/-- Over an affine open, a section of `V` vanishes in the subquotient `V / (V ∩ U)` exactly when it
+lies in `U`. -/
+theorem submoduleOf_π_app_eq_zero_iff (W : X.affineOpens) (s : Γ(V.sheaf, W)) :
+    (U.submoduleOf V).π.app W s = 0 ↔ V.ι.app W s ∈ U.submodule W := by
+  rw [π_app_eq_zero_iff, sections_eq, submodule_submoduleOf, Submodule.mem_comap, Hom.appₗ_apply]
+
 variable (h : ∀ W, U.submodule W ≤ V.submodule W)
 
 /-- The inclusion between the sheaves of two nested families of affine submodules. -/
@@ -743,16 +749,19 @@ theorem mono_subquotientMap (hinf : ∀ W, U'.submodule W ⊓ V.submodule W ≤ 
   ext s
   -- Lift the section `g s` of the subquotient to a section `t` of `V`.
   obtain ⟨t, ht⟩ := (U.submoduleOf V).π.app_surjective_of_epi_of_isAffineOpen W hW (g.app W s)
-  have h0 : (V.inclusion V' hV ≫ (U'.submoduleOf V').π).app W t = 0 := by
-    rw [← π_subquotientMap hU hV, Hom.comp_app, ConcreteCategory.comp_apply, ht,
-      ← ConcreteCategory.comp_apply, ← Hom.comp_app, hg, Hom.zero_app, AddCommGrpCat.zero_apply]
-  rw [Hom.comp_app, ConcreteCategory.comp_apply, π_app_eq_zero_iff,
-    (U'.submoduleOf V').sections_eq ⟨W, hW⟩, submodule_submoduleOf, Submodule.mem_comap,
-    Hom.appₗ_apply, ι_app_inclusion_app] at h0
-  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht, π_app_eq_zero_iff,
-    (U.submoduleOf V).sections_eq ⟨W, hW⟩, submodule_submoduleOf, Submodule.mem_comap,
-    Hom.appₗ_apply]
-  exact hinf ⟨W, hW⟩ ⟨h0, V.ι_app_mem_submodule ⟨W, hW⟩ t⟩
+  have hπ : (subquotientMap U V U' V' hU hV).app W ((U.submoduleOf V).π.app W t) =
+      (U'.submoduleOf V').π.app W ((V.inclusion V' hV).app W t) := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply] using
+      congrArg (·.app W t) (π_subquotientMap hU hV)
+  have hg0 : (subquotientMap U V U' V' hU hV).app W (g.app W s) = 0 := by
+    simpa only [Hom.comp_app, ConcreteCategory.comp_apply, Hom.zero_app,
+      AddCommGrpCat.zero_apply] using congrArg (·.app W s) hg
+  -- The image of `t` in `V'` lies in `U'`, so `t` lies in `U' ∩ V`, hence in `U`.
+  have ht' : V.ι.app W t ∈ U'.submodule ⟨W, hW⟩ := by
+    rw [← V.ι_app_inclusion_app V' hV, ← submoduleOf_π_app_eq_zero_iff U' V' ⟨W, hW⟩, ← hπ, ht, hg0]
+  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht]
+  exact (U.submoduleOf_π_app_eq_zero_iff V ⟨W, hW⟩ t).mpr
+    (hinf _ ⟨ht', V.ι_app_mem_submodule ⟨W, hW⟩ t⟩)
 
 end Subquotient
 

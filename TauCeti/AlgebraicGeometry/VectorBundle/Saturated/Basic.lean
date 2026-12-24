@@ -21,9 +21,10 @@ sections are the sections of `E` with generic value in `W`
 (`FiniteLocallyFreeSheaf.saturatedSubsheaf`). The quotient `E / (E ∩ W)` is torsion-free, and every
 quasi-coherent subsheaf with torsion-free quotient, that is every *saturated* subsheaf, arises in
 this way from a unique `W` (`FiniteLocallyFreeSheaf.exists_saturatedSubsheaf_eq_iff`,
-`FiniteLocallyFreeSheaf.saturatedSubsheaf_injective`). Saturated subsheaves therefore form the
-modular lattice of subspaces of `E_η`: intersections correspond to intersections, and the sum of
-two subspaces corresponds to the saturation of the sum of the two subsheaves.
+`FiniteLocallyFreeSheaf.saturatedSubsheaf_injective`). This bijection preserves and
+reflects inclusions (`FiniteLocallyFreeSheaf.submodule_saturatedSubsheaf_le_iff`), and intersections
+of subspaces correspond to intersections of subsheaves
+(`FiniteLocallyFreeSheaf.saturatedSubsheaf_inf`).
 
 That the sections of `E ∩ W` over affine opens `V ⊆ U` are compatible is a matter of clearing
 denominators: near a point of `V`, some power of a function on `U` times a given section over `V`
@@ -40,12 +41,16 @@ subbundle of `E` (`FiniteLocallyFreeSheaf.isLocallySplit_saturatedSubsheaf`). It
   `W`.
 * `FiniteLocallyFreeSheaf.submodule_saturatedSubsheaf_le_iff`: inclusions of saturated subsheaves
   are inclusions of their generic fibers.
+* `FiniteLocallyFreeSheaf.saturatedSubsheaf_inf`: intersections of saturated subsheaves are
+  saturated, with the intersection of the generic fibers.
 * `FiniteLocallyFreeSheaf.exists_saturatedSubsheaf_eq_iff`: the subsheaves of this form are those
   with torsion-free quotient.
 * `FiniteLocallyFreeSheaf.saturatedSubbundle`: the saturated subbundle with generic fiber `W`, on a
   normal curve.
 * `FiniteLocallyFreeSheaf.range_genericFiber_map_saturatedSubbundleι` and
   `FiniteLocallyFreeSheaf.rank_saturatedSubbundle`: its generic fiber and its rank.
+* `FiniteLocallyFreeSheaf.isoSaturatedSubbundle`: a monomorphism onto a saturated subsheaf
+  identifies its source with the saturated subbundle.
 
 ## References
 
@@ -80,39 +85,13 @@ private theorem mem_genericSubmodule {U : X.Opens} [h : Nonempty U] {s : Γ(E.ob
     s ∈ genericSubmodule E W U ↔ sectionsToGenericFiber E U s ∈ W :=
   ⟨fun hs ↦ hs h, fun hs _ ↦ hs⟩
 
-/-- Let `V ⊆ U` be affine opens and `f` a function on `U` with `∅ ≠ D(f) ⊆ V`. For every section `s`
-of `E` over `V`, the product of `s` with some power of `f` extends to a section of `E` over `U`. -/
-private theorem exists_restrict_eq_pow_smul {U V : X.affineOpens} [Nonempty (U : X.Opens)]
-    [Nonempty (V : X.Opens)] (h : (V : X.Opens) ≤ U) {f : Γ(X, U)} (hf : X.basicOpen f ≤ V)
-    [Nonempty (X.basicOpen f)] (s : Γ(E.obj, V)) :
-    ∃ (n : ℕ) (m : Γ(E.obj, U)),
-      E.obj.presheaf.map (homOfLE h).op m = X.presheaf.map (homOfLE h).op f ^ n • s := by
-  have hres {A B : X.Opens} [Nonempty A] [Nonempty B] (hAB : B ≤ A) (a : Γ(X, A)) :
-      (X.germToFunctionField B).hom (X.presheaf.map (homOfLE hAB).op a) =
-        (X.germToFunctionField A).hom a :=
-    X.presheaf.germ_res_apply (homOfLE hAB) _ _ a
-  have := E.obj.isLocalizedModule_basicOpenRestrict U.property f
-  obtain ⟨⟨m, _, n, rfl⟩, hm⟩ := IsLocalizedModule.surj (Submonoid.powers f)
-    (E.obj.basicOpenRestrict f) (E.obj.presheaf.map (homOfLE hf).op s)
-  have hm' : E.obj.presheaf.map (homOfLE (X.basicOpen_le f)).op m =
-      X.presheaf.map (homOfLE (X.basicOpen_le f)).op (f ^ n) •
-        E.obj.presheaf.map (homOfLE hf).op s := by
-    rw [← E.obj.basicOpenRestrict_apply, ← E.obj.basicOpen_smul_def]
-    exact hm.symm
-  -- The two sections over `V` have the same generic value.
-  refine ⟨n, m, sectionsToGenericFiber_injective E V ?_⟩
-  rw [sectionsToGenericFiber_restrict,
-    ← sectionsToGenericFiber_restrict E (homOfLE (X.basicOpen_le f)) m, hm', LinearMap.map_smulₛₗ,
-    LinearMap.map_smulₛₗ, sectionsToGenericFiber_restrict, hres, ← map_pow, hres]
-
 /-- The sections of `E` with generic value in `W` over an affine open `V ⊆ U` are spanned by the
 restrictions of those over `U`. -/
 private theorem genericSubmodule_eq_span {U V : X.affineOpens} (h : (V : X.Opens) ≤ U) :
     genericSubmodule E W V = Submodule.span Γ(X, V)
       (E.obj.presheaf.map (homOfLE h).op '' genericSubmodule E W U) := by
   rcases isEmpty_or_nonempty (V : X.Opens) with hV | hV
-  · have : Subsingleton Γ(E.obj, V) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   have hU : Nonempty (U : X.Opens) := ⟨⟨hV.some.val, h hV.some.property⟩⟩
   refine le_antisymm (fun s hs ↦ ?_) (Submodule.span_le.mpr ?_)
   · -- It suffices to extend multiples of `s` by powers of functions generating the unit ideal.
@@ -126,10 +105,12 @@ private theorem genericSubmodule_eq_span {U V : X.affineOpens} (h : (V : X.Opens
       exact ⟨hx, hxf⟩
     refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ t ht s ?_
     rintro ⟨_, f, hf, _, rfl⟩
-    obtain ⟨n, m, hm⟩ := exists_restrict_eq_pow_smul E h hf s
-    refine ⟨n, hm ▸ Submodule.subset_span ⟨m, ?_, rfl⟩⟩
-    rw [SetLike.mem_coe, mem_genericSubmodule, ← sectionsToGenericFiber_restrict E (homOfLE h), hm,
-      ← mem_genericSubmodule]
+    have hU : IsAffineOpen (U : X.Opens) := U.property
+    have hV : IsAffineOpen (V : X.Opens) := V.property
+    obtain ⟨n, m, hm⟩ := E.obj.exists_pow_smul_eq_map_of_isCompact hU f hV.isCompact hf h s
+    refine ⟨n, hm.symm ▸ Submodule.subset_span ⟨m, ?_, rfl⟩⟩
+    rw [SetLike.mem_coe, mem_genericSubmodule, ← sectionsToGenericFiber_restrict E (homOfLE h),
+      ← hm, ← mem_genericSubmodule]
     exact Submodule.smul_mem _ _ hs
   · rintro _ ⟨s, hs, rfl⟩
     rw [SetLike.mem_coe, mem_genericSubmodule] at hs ⊢
@@ -150,13 +131,6 @@ theorem mem_submodule_saturatedSubsheaf_iff {U : X.affineOpens} [Nonempty (U : X
     s ∈ (E.saturatedSubsheaf W).submodule U ↔ sectionsToGenericFiber E U s ∈ W :=
   mem_genericSubmodule E W
 
-omit [IsIntegral X] in
-/-- On an empty affine open all submodules of sections agree. -/
-private theorem submodule_eq_of_isEmpty {M : X.Modules} (D D' : M.AffineSubmoduleData)
-    (U : X.affineOpens) [IsEmpty (U : X.Opens)] : D.submodule U = D'.submodule U :=
-  have : Subsingleton Γ(M, U) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-  Subsingleton.elim _ _
-
 variable {E} in
 /-- Saturated subsheaves are contained in one another exactly when their generic fibers are. -/
 theorem submodule_saturatedSubsheaf_le_iff {A B : Submodule X.functionField
@@ -172,7 +146,7 @@ theorem submodule_saturatedSubsheaf_le_iff {A B : Submodule X.functionField
     rw [← Submodule.smul_mem_iff _ hc, ← hs]
     exact mem_submodule_saturatedSubsheaf_iff.mp (h _ hsA)
   · rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-    · exact (submodule_eq_of_isEmpty _ _ U).le
+    · exact (Subsingleton.elim _ _).le
     · exact fun s hs ↦ mem_submodule_saturatedSubsheaf_iff.mpr
         (h (mem_submodule_saturatedSubsheaf_iff.mp hs))
 
@@ -186,8 +160,7 @@ theorem saturatedSubsheaf_injective : Function.Injective E.saturatedSubsheaf := 
 theorem submodule_saturatedSubsheaf_top (U : X.affineOpens) :
     (E.saturatedSubsheaf ⊤).submodule U = ⊤ := by
   rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-  · have : Subsingleton Γ(E.obj, U) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   · exact eq_top_iff.mpr fun s _ ↦ mem_submodule_saturatedSubsheaf_iff.mpr Submodule.mem_top
 
 /-- The saturated subsheaf of the zero subspace is zero. -/
@@ -195,8 +168,7 @@ theorem submodule_saturatedSubsheaf_top (U : X.affineOpens) :
 theorem submodule_saturatedSubsheaf_bot (U : X.affineOpens) :
     (E.saturatedSubsheaf ⊥).submodule U = ⊥ := by
   rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-  · have : Subsingleton Γ(E.obj, U) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   · refine eq_bot_iff.mpr fun s hs ↦ sectionsToGenericFiber_injective E U ?_
     rw [(Submodule.mem_bot _).mp (mem_submodule_saturatedSubsheaf_iff.mp hs), map_zero]
 
@@ -206,17 +178,26 @@ theorem saturatedSubsheaf_inf (A B : Submodule X.functionField ((genericFiber X)
     E.saturatedSubsheaf (A ⊓ B) = E.saturatedSubsheaf A ⊓ E.saturatedSubsheaf B := by
   refine Scheme.Modules.AffineSubmoduleData.ext (funext fun U ↦ ?_)
   rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-  · exact submodule_eq_of_isEmpty _ _ U
+  · exact Subsingleton.elim _ _
   · ext s
     simp only [Scheme.Modules.AffineSubmoduleData.submodule_inf, Submodule.mem_inf,
       mem_submodule_saturatedSubsheaf_iff]
+
+variable {E} in
+/-- The intersection of two saturated subsheaves is contained in a third exactly when this holds for
+their generic fibers. -/
+theorem submodule_saturatedSubsheaf_inf_le_iff
+    {A B C : Submodule X.functionField ((genericFiber X).obj E).obj} :
+    (∀ U, (E.saturatedSubsheaf A).submodule U ⊓ (E.saturatedSubsheaf B).submodule U ≤
+      (E.saturatedSubsheaf C).submodule U) ↔ A ⊓ B ≤ C := by
+  simp only [← Scheme.Modules.AffineSubmoduleData.submodule_inf, ← saturatedSubsheaf_inf,
+    submodule_saturatedSubsheaf_le_iff]
 
 /-- **Saturated subsheaves have torsion-free quotient.** -/
 theorem isTorsionFree_quotient_saturatedSubsheaf (U : X.affineOpens) :
     Module.IsTorsionFree Γ(X, U) (Γ(E.obj, U) ⧸ (E.saturatedSubsheaf W).submodule U) := by
   rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-  · have : Subsingleton Γ(E.obj, U) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-    have : Subsingleton (Γ(E.obj, U) ⧸ (E.saturatedSubsheaf W).submodule U) :=
+  · have : Subsingleton (Γ(E.obj, U) ⧸ (E.saturatedSubsheaf W).submodule U) :=
       (Submodule.Quotient.mk_surjective _).subsingleton
     infer_instance
   refine Submodule.isTorsionFree_quotient_iff.mpr fun a s ha hs ↦ ?_
@@ -272,7 +253,7 @@ theorem exists_saturatedSubsheaf_eq_iff {D : E.obj.AffineSubmoduleData} :
   refine ⟨Submodule.span X.functionField (sectionsToGenericFiber E U₀ '' D.submodule V₀),
     Scheme.Modules.AffineSubmoduleData.ext (funext fun U ↦ ?_)⟩
   rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
-  · exact submodule_eq_of_isEmpty _ _ U
+  · exact Subsingleton.elim _ _
   ext s
   rw [mem_submodule_saturatedSubsheaf_iff, E.span_image_submodule_eq D V₀ U]
   refine ⟨fun hs ↦ ?_, fun hs ↦ Submodule.subset_span ⟨s, hs, rfl⟩⟩
@@ -287,15 +268,6 @@ section Curve
 
 variable [IsLocallyNoetherian X] [IsNormalScheme X] (hX : topologicalKrullDim X ≤ 1)
 
-omit [IsIntegral X] [IsNormalScheme X] in
-/-- The sections of a finite locally free sheaf over an affine open of a locally Noetherian scheme
-form a Noetherian module. -/
-private theorem isNoetherian_sections (U : X.affineOpens) :
-    _root_.IsNoetherian Γ(X, U) Γ(E.obj, U) := by
-  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
-  have := (E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property).1
-  infer_instance
-
 include hX in
 /-- **Saturated subsheaves on a normal curve are subbundles**: over every affine open they are
 direct summands. -/
@@ -303,7 +275,7 @@ theorem isLocallySplit_saturatedSubsheaf : (E.saturatedSubsheaf W).IsLocallySpli
   refine (Scheme.Modules.AffineSubmoduleData.isLocallySplit_iff_isFiniteLocallyFree_quotient
     E.property).mpr (Scheme.Modules.isFiniteLocallyFree_of_isTorsionFree hX _ (fun U ↦ ?_)
       fun U ↦ ?_)
-  · have := E.isNoetherian_sections U
+  · have := (E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property U U.property).1
     exact Module.Finite.equiv ((E.saturatedSubsheaf W).sectionsQuotientEquiv U).symm
   · have := E.isTorsionFree_quotient_saturatedSubsheaf W U
     exact ((E.saturatedSubsheaf W).sectionsQuotientEquiv U).injective.moduleIsTorsionFree _
@@ -333,13 +305,9 @@ theorem saturatedSubbundleι_hom :
     (E.saturatedSubbundleι W hX).hom = (E.saturatedSubsheaf W).ι :=
   (rfl)
 
-instance : Mono (E.saturatedSubbundleι W hX).hom :=
-  inferInstanceAs (Mono (E.saturatedSubsheaf W).ι)
-
-/-- The inclusion of a saturated subbundle is injective on sections over every open. -/
-theorem saturatedSubbundleι_app_injective (U : X.Opens) :
-    Function.Injective ((E.saturatedSubbundleι W hX).hom.app U) :=
-  (E.saturatedSubsheaf W).ι_app_injective U
+instance : Mono (E.saturatedSubbundleι W hX).hom := by
+  rw [saturatedSubbundleι_hom]
+  exact inferInstanceAs (Mono (E.saturatedSubsheaf W).ι)
 
 /-- **The generic fiber of a saturated subbundle**: the inclusion of the saturated subbundle of `W`
 identifies its generic fiber with `W`. -/
@@ -380,7 +348,7 @@ theorem exists_saturatedSubbundleι_app_eq_iff {U : X.Opens} [Nonempty U] {s : �
     have hmem : s ∈ (E.saturatedSubsheaf W).sections U :=
       (E.saturatedSubsheaf W).mem_sections_iff.mpr fun V hV ↦ by
         rcases isEmpty_or_nonempty (V : X.Opens) with hE | hE
-        · rw [Scheme.Modules.section_ext_of_isEmpty (E.obj.presheaf.map (homOfLE hV).op s) 0]
+        · rw [Subsingleton.elim (E.obj.presheaf.map (homOfLE hV).op s) 0]
           exact zero_mem _
         · rwa [mem_submodule_saturatedSubsheaf_iff, sectionsToGenericFiber_restrict]
     exact ⟨(E.saturatedSubsheaf W).sectionMk s hmem, (E.saturatedSubsheaf W).ι_app_sectionMk s hmem⟩
@@ -393,6 +361,51 @@ theorem rank_saturatedSubbundle (x : X) :
     ← finrank_genericFiber, ← LinearMap.finrank_range_of_inj
       (genericFiber_map_injective (E.saturatedSubbundleι W hX)),
     range_genericFiber_map_saturatedSubbundleι]
+
+variable {E W} in
+/-- A monomorphism `f : F ⟶ E` of vector bundles whose range is the saturated subsheaf of `W`
+identifies `F` with the saturated subbundle of `W`. -/
+def isoSaturatedSubbundle {F : FiniteLocallyFreeSheaf X} (f : F ⟶ E) [Mono f.hom]
+    (hf : f.hom.affineRange = E.saturatedSubsheaf W) :
+    F.obj ≅ (E.saturatedSubbundle W hX).obj :=
+  asIso f.hom.toAffineRange ≪≫ eqToIso (congrArg (·.sheaf) hf)
+
+variable {E W} in
+/-- The identification `isoSaturatedSubbundle` is compatible with the morphisms to `E`. -/
+@[reassoc]
+theorem isoSaturatedSubbundle_hom_comp_ι {F : FiniteLocallyFreeSheaf X} (f : F ⟶ E) [Mono f.hom]
+    (hf : f.hom.affineRange = E.saturatedSubsheaf W) :
+    (isoSaturatedSubbundle hX f hf).hom ≫ (E.saturatedSubbundleι W hX).hom = f.hom := by
+  have key (D : E.obj.AffineSubmoduleData) (hD : f.hom.affineRange = D) :
+      (asIso f.hom.toAffineRange ≪≫ eqToIso (congrArg (·.sheaf) hD)).hom ≫ D.ι = f.hom := by
+    subst hD
+    simp
+  rw [saturatedSubbundleι_hom]
+  exact key _ hf
+
+variable {E} in
+/-- An isomorphism `E ⟶ F` carries the saturated subbundle of `W` onto the saturated subsheaf of the
+image of `W` in the generic fiber of `F`. -/
+theorem affineRange_saturatedSubbundleι_comp {F : FiniteLocallyFreeSheaf X} (f : E ⟶ F)
+    [IsIso f.hom] : (E.saturatedSubbundleι W hX ≫ f).hom.affineRange =
+      F.saturatedSubsheaf (W.map ((genericFiber X).map f).hom.hom) := by
+  refine Scheme.Modules.AffineSubmoduleData.ext (funext fun U ↦ ?_)
+  rcases isEmpty_or_nonempty (U : X.Opens) with hE | hE
+  · exact Subsingleton.elim _ _
+  ext s
+  rw [Scheme.Modules.Hom.mem_affineRange_submodule_iff, mem_submodule_saturatedSubsheaf_iff]
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Scheme.Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply]
+  constructor
+  · rintro ⟨t, rfl⟩
+    exact ⟨_, (E.exists_saturatedSubbundleι_app_eq_iff W hX).mp ⟨t, rfl⟩,
+      (sectionsToGenericFiber_naturality f U _).symm⟩
+  · rintro ⟨v, hv, hvs⟩
+    obtain ⟨s, rfl⟩ := f.hom.app_surjective_of_epi_of_isAffineOpen U U.property s
+    rw [sectionsToGenericFiber_naturality] at hvs
+    obtain ⟨t, ht⟩ := (E.exists_saturatedSubbundleι_app_eq_iff W hX).mpr
+      (genericFiber_map_injective f hvs ▸ hv)
+    exact ⟨t, congrArg _ ht⟩
 
 end Curve
 

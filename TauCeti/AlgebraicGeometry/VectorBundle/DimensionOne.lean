@@ -9,10 +9,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-import Mathlib.RingTheory.DedekindDomain.Basic
-import Mathlib.RingTheory.Flat.EquationalCriterion
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
+import TauCeti.RingTheory.PruferDomain.Dedekind
+import TauCeti.RingTheory.PruferDomain.Projective
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
@@ -146,19 +145,6 @@ open _root_.AlgebraicGeometry
 
 variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] [IsNormalScheme X]
 
-/-- **The coordinate rings of a normal curve are Dedekind domains.** On an integral, locally
-Noetherian, normal scheme of dimension at most one, the functions on every nonempty affine open form
-a Dedekind domain. -/
-theorem IsNormalScheme.isDedekindDomain_of_isAffineOpen (hX : topologicalKrullDim X ≤ 1)
-    {U : X.Opens} [Nonempty U] (hU : IsAffineOpen U) : IsDedekindDomain Γ(X, U) := by
-  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-  have : IsIntegrallyClosed Γ(X, U) := IsNormalScheme.isIntegrallyClosed_of_isAffineOpen hU
-  have hdim : Ring.KrullDimLE 1 Γ(X, U) := by
-    rw [Ring.krullDimLE_iff, ← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
-    exact hU.fromSpec.isOpenEmbedding.isInducing.topologicalKrullDim_le.trans hX
-  have : Ring.DimensionLEOne Γ(X, U) := ⟨fun hp h ↦ h.isMaximal_of_ne_bot hp⟩
-  exact { }
-
 /-- **Torsion-free coherent sheaves on a normal curve are vector bundles.** On an integral, locally
 Noetherian, normal scheme of dimension at most one, a quasi-coherent sheaf whose sections over every
 affine open form a finite torsion-free module is finite locally free. -/
@@ -171,10 +157,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_isTorsion
   have := hfin ⟨U, hU⟩
   have := htf ⟨U, hU⟩
   rcases isEmpty_or_nonempty U with hE | hE
-  · have : Subsingleton Γ(M, U) := ⟨fun s t ↦ Scheme.Modules.section_ext_of_isEmpty s t⟩
-    infer_instance
+  · infer_instance
   have := IsNormalScheme.isDedekindDomain_of_isAffineOpen hX hU
-  have : Module.FinitePresentation Γ(X, U) Γ(M, U) := Module.finitePresentation_of_finite _ _
-  exact Module.Flat.projective_of_finitePresentation
+  exact TauCeti.projective_of_isPruferDomain
 
 end TauCeti.AlgebraicGeometry

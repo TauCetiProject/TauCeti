@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
-public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Subquotient
+public import TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Degree
 public import TauCeti.Order.HarderNarasimhan.Shift
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Shifted Harder–Narasimhan filtrations of vector bundles on curves
@@ -32,8 +32,8 @@ is not semistable, but it is `(1, -1)`-semistable.
 
 A saturated subbundle is recorded by its generic fiber, a subspace of the generic fiber of `E`; see
 `TauCeti.AlgebraicGeometry.VectorBundle.Saturated.Basic`. The degree is supermodular on the lattice
-of these subspaces, because `E_A / E_{A ∩ B} ⟶ E_{A + B} / E_B` is a monomorphism of bundles of the
-same rank, along which the degree can only grow. The theorem then follows from the lattice-theoretic
+of these subspaces (`FiniteLocallyFreeSheaf.degree_saturatedSubbundle_add_le`). The theorem then
+follows from the lattice-theoretic
 Harder–Narasimhan theorem for the shifted degree `deg E_A - (T₀ + ⋯ + T_{rank A - 1})`, once
 semistability of an interval `[A, B]` is identified with semistability of the vector bundle
 `E_B / E_A` (`semistable_shift_rankDegree_iff`).
@@ -45,8 +45,9 @@ saturated subbundles, take `[IsLocallyNoetherian X]` as an argument.
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.shiftedSlope`: the slope of a vector bundle shifted by a sequence.
-* `FiniteLocallyFreeSheaf.degree_saturatedSubbundle_add_le`: the degree is supermodular.
-* `FiniteLocallyFreeSheaf.IsShiftedSemistable`: semistability for the shifted slope.
+* `FiniteLocallyFreeSheaf.IsShiftedSemistable`: semistability for the shifted slope, invariant under
+  isomorphisms (`FiniteLocallyFreeSheaf.isShiftedSemistable_congr`) and constant shifts
+  (`FiniteLocallyFreeSheaf.isShiftedSemistable_const_iff`).
 * `FiniteLocallyFreeSheaf.IsShiftedHNFiltration`: the shifted Harder–Narasimhan filtrations.
 * `FiniteLocallyFreeSheaf.existsUnique_isShiftedHNFiltration`: existence and uniqueness.
 * `FiniteLocallyFreeSheaf.shiftedHNFiltration`: the canonical filtration.
@@ -121,62 +122,6 @@ theorem shiftedSlope_congr_left {T T' : ℕ → 𝕜} {E : FiniteLocallyFreeShea
 
 end ShiftedSlope
 
-/-! ### The degree on subspaces of the generic fiber -/
-
-section Degree
-
-variable [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [IsLocallyNoetherian X] [IsNormalScheme X]
-  (hX : topologicalKrullDim X ≤ 1) (E : FiniteLocallyFreeSheaf X)
-  {A B : Submodule X.functionField ((genericFiber X).obj E).obj}
-
-/-- The degree of the subquotient `E_B / E_A` is `deg E_B - deg E_A`. -/
-theorem degree_subquotient (h : A ≤ B) :
-    degree k (E.subquotient hX h) =
-      degree k (E.saturatedSubbundle B hX) - degree k (E.saturatedSubbundle A hX) := by
-  rw [degree_add_of_shortExact k hX (E.shortExact_subquotient hX h)]
-  ring
-
-/-- **The degree of saturated subbundles is supermodular**:
-`deg E_A + deg E_B ≤ deg E_{A + B} + deg E_{A ∩ B}`. The map `E_A / E_{A ∩ B} ⟶ E_{A + B} / E_B` is
-a monomorphism of vector bundles of the same rank. -/
-theorem degree_saturatedSubbundle_add_le
-    (A B : Submodule X.functionField ((genericFiber X).obj E).obj) :
-    degree k (E.saturatedSubbundle A hX) + degree k (E.saturatedSubbundle B hX) ≤
-      degree k (E.saturatedSubbundle (A ⊔ B) hX) + degree k (E.saturatedSubbundle (A ⊓ B) hX) := by
-  have := E.mono_subquotientMap hX (inf_le_left : A ⊓ B ≤ A) (le_sup_right : B ≤ A ⊔ B)
-    inf_le_right le_sup_left (inf_comm B A).le
-  have hle := degree_le_of_mono k hX (E.subquotientMap hX (inf_le_left : A ⊓ B ≤ A)
-    (le_sup_right : B ≤ A ⊔ B) inf_le_right le_sup_left).hom (by
-      have := Submodule.finrank_sup_add_finrank_inf_eq A B
-      rw [rank_subquotient, rank_subquotient]
-      omega)
-  rw [degree_subquotient, degree_subquotient] at hle
-  linarith
-
-omit [IsProper (X ↘ Spec (.of k))] in
-/-- The saturated subbundle of the zero subspace has degree zero. -/
-@[simp]
-theorem degree_saturatedSubbundle_bot : degree k (E.saturatedSubbundle ⊥ hX) = 0 := by
-  have hZ : Limits.IsZero (E.saturatedSubbundle ⊥ hX).obj :=
-    (E.saturatedSubsheaf ⊥).isZero_sheaf_of_bot E.submodule_saturatedSubsheaf_bot
-  -- The trivial bundle of rank zero is zero too: maps out of it are given by the empty family.
-  have hF : Limits.IsZero (FixedRank.free X 0).obj.obj := by
-    rw [FixedRank.free_obj, FiniteLocallyFreeSheaf.free_obj]
-    exact (Limits.IsZero.iff_id_eq_zero _).mpr
-      ((_root_.SheafOfModules.freeHomEquiv _).injective (Subsingleton.elim _ _))
-  rw [degree_congr k (hZ.iso hF), degree_obj, FixedRank.vectorBundleDegree_free]
-
-omit [IsProper (X ↘ Spec (.of k))] in
-/-- The saturated subbundle of the whole generic fiber has the degree of `E`. -/
-@[simp]
-theorem degree_saturatedSubbundle_top :
-    degree k (E.saturatedSubbundle ⊤ hX) = degree k E := by
-  have := (E.saturatedSubsheaf ⊤).isIso_ι_of_top E.submodule_saturatedSubsheaf_top
-  let e : (E.saturatedSubsheaf ⊤).sheaf ≅ E.obj := asIso (E.saturatedSubsheaf ⊤).ι
-  exact degree_congr k e
-
-end Degree
-
 variable [X.IsCurveOver k] [IsLocallyNoetherian X] [IsNormalScheme X]
   {E : FiniteLocallyFreeSheaf X} {A B : Submodule X.functionField ((genericFiber X).obj E).obj}
 variable [LinearOrder 𝕜]
@@ -200,7 +145,7 @@ theorem isShiftedSemistable_iff {T : ℕ → 𝕜} {E : FiniteLocallyFreeSheaf X
   Iff.rfl
 
 /-- Shifted semistability of `E` depends only on the first `rank E` terms of the sequence. -/
-theorem isShiftedSemistable_congr {E : FiniteLocallyFreeSheaf X} {T T' : ℕ → 𝕜}
+theorem isShiftedSemistable_congr_left {E : FiniteLocallyFreeSheaf X} {T T' : ℕ → 𝕜}
     (h : ∀ i < E.rank (genericPoint X), T i = T' i) :
     IsShiftedSemistable k T E ↔ IsShiftedSemistable k T' E := by
   have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
@@ -210,48 +155,55 @@ theorem isShiftedSemistable_congr {E : FiniteLocallyFreeSheaf X} {T T' : ℕ →
   rw [rank_saturatedSubbundle, ← finrank_genericFiber]
   exact Submodule.finrank_le W
 
-/-! ### The rank and degree on subspaces -/
+/-- Isomorphic vector bundles are `T`-semistable for the same sequences `T`. -/
+theorem isShiftedSemistable_congr {E F : FiniteLocallyFreeSheaf X} (T : ℕ → 𝕜)
+    (e : E.obj ≅ F.obj) : IsShiftedSemistable k T E ↔ IsShiftedSemistable k T F := by
+  have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
+  suffices key : ∀ {E F : FiniteLocallyFreeSheaf X}, (E.obj ≅ F.obj) →
+      IsShiftedSemistable k T E → IsShiftedSemistable k T F from ⟨key e, key e.symm⟩
+  intro E F e hE
+  rw [isShiftedSemistable_iff k hX] at hE ⊢
+  intro V hV
+  let f : E ⟶ F := ObjectProperty.homMk e.hom
+  have : IsIso f.hom := by
+    rw [ObjectProperty.homMk_hom]
+    infer_instance
+  -- The subspace `V` is the image of a subspace `W` of the generic fiber of `E`.
+  obtain ⟨W, rfl⟩ := Submodule.map_surjective_of_surjective (genericFiber_map_surjective f) V
+  have : Mono (E.saturatedSubbundleι W hX ≫ f).hom := by
+    rw [ObjectProperty.FullSubcategory.comp_hom]
+    infer_instance
+  rw [← shiftedSlope_congr k T (isoSaturatedSubbundle hX _
+    (affineRange_saturatedSubbundleι_comp W hX f)), ← shiftedSlope_congr k T e]
+  exact hE W fun hW ↦ hV (by rw [hW, Submodule.map_bot])
 
-variable (E) (𝕜) [IsStrictOrderedRing 𝕜]
+variable [IsStrictOrderedRing 𝕜]
 
-/-- **The rank and degree of the saturated subbundles of a vector bundle on a normal curve.** The
-saturated subbundles of `E` form the modular lattice of subspaces of its generic fiber, with the
-rank and the supermodular degree of vector bundles. -/
-def rankDegree : RankDegree (Submodule X.functionField ((genericFiber X).obj E).obj) 𝕜 where
-  rank W := finrank X.functionField W
-  degree W := degree k (E.saturatedSubbundle W (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le)
-  rank_strictMono := Submodule.finrank_strictMono
-  rank_sup_add_rank_inf A B := Submodule.finrank_sup_add_finrank_inf_eq A B
-  isSubmodular_neg_degree := (isSubmodular_def _).2 fun A B ↦ by
-    have := (Int.cast_le (R := 𝕜)).mpr (E.degree_saturatedSubbundle_add_le k
-      (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le A B)
-    push_cast at this
-    linarith
-
-/-- The rank of a subspace is its dimension, the rank of the saturated subbundle. -/
+/-- **Constant shifts do not change semistability**: for a constant sequence `T`-semistability is
+semistability for the slope `deg / rank`, that is for the shift `0`. -/
 @[simp]
-theorem rank_rankDegree (W : Submodule X.functionField ((genericFiber X).obj E).obj) :
-    (E.rankDegree k 𝕜).rank W = finrank X.functionField W :=
-  (rfl)
-
-/-- The degree of a subspace is the degree of the saturated subbundle. -/
-@[simp]
-theorem degree_rankDegree (W : Submodule X.functionField ((genericFiber X).obj E).obj) :
-    (E.rankDegree k 𝕜).degree W =
-      degree k (E.saturatedSubbundle W (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le) :=
-  (rfl)
-
-variable {𝕜} {E}
+theorem isShiftedSemistable_const_iff {c : 𝕜} {E : FiniteLocallyFreeSheaf X} :
+    IsShiftedSemistable k (fun _ ↦ c) E ↔ IsShiftedSemistable k (0 : ℕ → 𝕜) E := by
+  have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
+  rw [isShiftedSemistable_iff k hX, isShiftedSemistable_iff k hX]
+  refine forall₂_congr fun W hW ↦ ?_
+  have hW' : finrank X.functionField W ≠ 0 := Submodule.finrank_eq_zero.not.mpr hW
+  have hE : E.rank (genericPoint X) ≠ 0 := by
+    rw [← finrank_genericFiber]
+    exact ((Nat.pos_of_ne_zero hW').trans_le (Submodule.finrank_le W)).ne'
+  rw [shiftedSlope_const k c hE, shiftedSlope_const k c (by rwa [rank_saturatedSubbundle]),
+    shiftedSlope_zero, shiftedSlope_zero, sub_le_sub_iff_right]
 
 /-- The shifted slope of an interval `A ≤ B` of saturated subbundles is the shifted slope of the
 subquotient `E_B / E_A` for the consecutive block of `T` starting at the rank of `E_A`. -/
 theorem slope_shift_rankDegree {T : ℕ → 𝕜} (hT : Antitone T) (hX : topologicalKrullDim X ≤ 1)
     (h : A ≤ B) : ((E.rankDegree k 𝕜).shift T hT).slope A B =
-      shiftedSlope k (fun j ↦ T (finrank X.functionField A + j)) (E.subquotient hX h) := by
+      shiftedSlope k (fun j ↦ T (finrank X.functionField A + j)) (E.subquotient hX A B) := by
   have hr : finrank X.functionField A ≤ finrank X.functionField B := Submodule.finrank_mono h
-  rw [RankDegree.slope_shift h, RankDegree.slope_def, shiftedSlope_def, rank_subquotient,
-    degree_subquotient, degree_rankDegree, degree_rankDegree, rank_rankDegree, rank_rankDegree,
-    sum_Ico_eq_sum_range, Nat.cast_sub hr, Int.cast_sub]
+  simp only [RankDegree.slope_shift h, RankDegree.slope_def, shiftedSlope_def,
+    rank_subquotient _ _ h, degree_subquotient _ _ _ h, degree_rankDegree, rank_rankDegree,
+    sum_Ico_eq_sum_range]
+  push_cast [hr]
   ring
 
 /-! ### Semistable subquotients -/
@@ -262,17 +214,17 @@ the consecutive block of `T` starting at the rank of `E_A`. -/
 theorem semistable_shift_rankDegree_iff {T : ℕ → 𝕜} (hT : Antitone T)
     (hX : topologicalKrullDim X ≤ 1) (h : A ≤ B) :
     ((E.rankDegree k 𝕜).shift T hT).Semistable A B ↔
-      IsShiftedSemistable k (fun j ↦ T (finrank X.functionField A + j)) (E.subquotient hX h) := by
+      IsShiftedSemistable k (fun j ↦ T (finrank X.functionField A + j)) (E.subquotient hX A B) := by
   rw [isShiftedSemistable_iff k hX, RankDegree.semistable_iff]
   -- A subspace `W` of the generic fiber of the subquotient corresponds to `C ∈ [A, B]`.
-  have key (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX h)).obj) :
+  have key (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj) :
       shiftedSlope k (fun j ↦ T (finrank X.functionField A + j))
-          ((E.subquotient hX h).saturatedSubbundle W hX) =
-        ((E.rankDegree k 𝕜).shift T hT).slope A (E.subquotientComap hX h W) := by
+          ((E.subquotient hX A B).saturatedSubbundle W hX) =
+        ((E.rankDegree k 𝕜).shift T hT).slope A (E.subquotientComap hX W) := by
     rw [slope_shift_rankDegree k hT hX (E.le_subquotientComap hX h W)]
-    exact (shiftedSlope_congr k _ (E.subquotientSaturatedIso hX h W)).symm
-  have hlt (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX h)).obj) :
-      A < E.subquotientComap hX h W ↔ W ≠ ⊥ := by
+    exact (shiftedSlope_congr k _ (E.subquotientSaturatedIso hX W)).symm
+  have hlt (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj) :
+      A < E.subquotientComap hX W ↔ W ≠ ⊥ := by
     have hdim := E.finrank_subquotientComap hX h W
     rw [← Submodule.one_le_finrank_iff]
     refine ⟨fun hA ↦ ?_, fun hW ↦ (E.le_subquotientComap hX h W).lt_of_ne fun hA ↦ ?_⟩
@@ -283,7 +235,7 @@ theorem semistable_shift_rankDegree_iff {T : ℕ → 𝕜} (hT : Antitone T)
   rw [← slope_shift_rankDegree k hT hX h]
   refine ⟨fun hs W hW ↦ ?_, fun hs C hAC hCB ↦ ?_⟩
   · rw [key]
-    exact hs _ ((hlt W).mpr hW) (E.subquotientComap_le hX h W)
+    exact hs _ ((hlt W).mpr hW) (E.subquotientComap_le hX W)
   · obtain ⟨W, rfl⟩ := E.exists_subquotientComap_eq hX h hAC.le hCB
     rw [← key]
     exact hs W ((hlt W).mp hAC)
@@ -319,13 +271,11 @@ structure IsShiftedHNFiltration (T : ℕ → 𝕜) (E : FiniteLocallyFreeSheaf X
   /-- The successive quotients are semistable for the consecutive blocks of `T`. -/
   isShiftedSemistable (i : Fin p.length) :
     IsShiftedSemistable k (fun j ↦ T (finrank X.functionField (p i.castSucc) + j))
-      (E.subquotient (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-        (p.strictMono i.castSucc_lt_succ).le)
+      (E.subquotient (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (p i.castSucc) (p i.succ))
   /-- The shifted slopes of the successive quotients strictly decrease. -/
   strictAnti_shiftedSlope : StrictAnti fun i : Fin p.length ↦
     shiftedSlope k (fun j ↦ T (finrank X.functionField (p i.castSucc) + j))
-      (E.subquotient (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
-        (p.strictMono i.castSucc_lt_succ).le)
+      (E.subquotient (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le (p i.castSucc) (p i.succ))
 
 variable {p : LTSeries (Submodule X.functionField ((genericFiber X).obj E).obj)}
 
@@ -337,42 +287,34 @@ theorem isShiftedHNFiltration_iff_isHNSeries {T : ℕ → 𝕜} (hT : Antitone T
   have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
   refine ⟨fun h ↦ ⟨h.head_eq_bot, h.last_eq_top, ⟨fun i ↦ ?_, ?_⟩⟩,
     fun ⟨h₀, h₁, h⟩ ↦ ⟨h₀, h₁, fun i ↦ ?_, ?_⟩⟩
-  · exact (semistable_shift_rankDegree_iff k hT hX _).mpr (h.isShiftedSemistable i)
+  · exact (semistable_shift_rankDegree_iff k hT hX (p.strictMono i.castSucc_lt_succ).le).mpr
+      (h.isShiftedSemistable i)
   · simpa only [slope_shift_rankDegree k hT hX (p.strictMono (Fin.castSucc_lt_succ)).le] using
       h.strictAnti_shiftedSlope
-  · exact (semistable_shift_rankDegree_iff k hT hX _).mp (h.semistable i)
+  · exact (semistable_shift_rankDegree_iff k hT hX (p.strictMono i.castSucc_lt_succ).le).mp
+      (h.semistable i)
   · simpa only [slope_shift_rankDegree k hT hX (p.strictMono (Fin.castSucc_lt_succ)).le] using
       h.strictAnti_slope
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- The `T`-Harder–Narasimhan filtrations of `E` depend only on the first `rank E` terms of `T`. -/
-theorem isShiftedHNFiltration_congr {T T' : ℕ → 𝕜}
+theorem isShiftedHNFiltration_congr_left {T T' : ℕ → 𝕜}
     (h : ∀ i < E.rank (genericPoint X), T i = T' i) :
     IsShiftedHNFiltration k T E p ↔ IsShiftedHNFiltration k T' E p := by
   have hX := (Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le
   -- The blocks of the two sequences used on each step agree.
   have hstep (i : Fin p.length) (j : ℕ) (hj : j < (E.subquotient hX
-      (p.strictMono i.castSucc_lt_succ).le).rank (genericPoint X)) :
+      (p i.castSucc) (p i.succ)).rank (genericPoint X)) :
       T (finrank X.functionField (p i.castSucc) + j) =
         T' (finrank X.functionField (p i.castSucc) + j) := by
     have hle := Submodule.finrank_le (p i.succ)
     rw [finrank_genericFiber] at hle
-    rw [rank_subquotient] at hj
+    rw [rank_subquotient _ _ (p.strictMono i.castSucc_lt_succ).le] at hj
     exact h _ (by omega)
   have hslope := funext fun i ↦ shiftedSlope_congr_left k (hstep i)
   constructor <;> rintro ⟨h₀, h₁, h₂, h₃⟩
-  · exact ⟨h₀, h₁, fun i ↦ (isShiftedSemistable_congr k (hstep i)).mp (h₂ i), hslope ▸ h₃⟩
-  · exact ⟨h₀, h₁, fun i ↦ (isShiftedSemistable_congr k (hstep i)).mpr (h₂ i), hslope ▸ h₃⟩
-
-omit [Field 𝕜] [IsStrictOrderedRing 𝕜] in
-/-- A tuple that is antitone on the first `n` indices extends to an antitone sequence. -/
-private theorem exists_antitone_eq {T : ℕ → 𝕜} {n : ℕ} (hT : AntitoneOn T (Set.Iio n)) :
-    ∃ T' : ℕ → 𝕜, Antitone T' ∧ ∀ i < n, T i = T' i := by
-  refine ⟨fun i ↦ T (min i (n - 1)), fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
-  · rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    · exact hT (Set.mem_Iio.mpr (by omega)) (Set.mem_Iio.mpr (by omega)) (by omega)
-  · simp only [min_eq_left (Nat.le_sub_one_of_lt hi)]
+  · exact ⟨h₀, h₁, fun i ↦ (isShiftedSemistable_congr_left k (hstep i)).mp (h₂ i), hslope ▸ h₃⟩
+  · exact ⟨h₀, h₁, fun i ↦ (isShiftedSemistable_congr_left k (hstep i)).mpr (h₂ i), hslope ▸ h₃⟩
 
 /-- **Existence and uniqueness of the shifted Harder–Narasimhan filtration** (Chaudouard, Théorème
 4.1.2). Let `E` be a vector bundle of rank `n` on a proper normal integral curve over `k`, and let
@@ -382,8 +324,9 @@ slopes. -/
 theorem existsUnique_isShiftedHNFiltration {T : ℕ → 𝕜}
     (hT : AntitoneOn T (Set.Iio (E.rank (genericPoint X)))) :
     ∃! p, IsShiftedHNFiltration k T E p := by
-  obtain ⟨T', hT', h⟩ := exists_antitone_eq hT
-  simp only [isShiftedHNFiltration_congr k h, isShiftedHNFiltration_iff_isHNSeries k hT']
+  obtain ⟨T', hT', h⟩ := hT.exists_antitone_eqOn_Iio
+  simp only [isShiftedHNFiltration_congr_left k fun _ hi ↦ h hi,
+    isShiftedHNFiltration_iff_isHNSeries k hT']
   exact ((E.rankDegree k 𝕜).shift T' hT').existsUnique_isHNSeries bot_le
 
 /-- The `T`-Harder–Narasimhan filtration of a vector bundle `E` of rank `n` on a normal curve, for
@@ -410,13 +353,15 @@ theorem IsShiftedHNFiltration.eq_shiftedHNFiltration {T : ℕ → 𝕜}
 theorem length_shiftedHNFiltration_eq_one_iff {T : ℕ → 𝕜}
     (hT : AntitoneOn T (Set.Iio (E.rank (genericPoint X)))) (hE : E.rank (genericPoint X) ≠ 0) :
     (shiftedHNFiltration k E hT).length = 1 ↔ IsShiftedSemistable k T E := by
-  obtain ⟨T', hT', h⟩ := exists_antitone_eq hT
+  obtain ⟨T', hT', h⟩ := hT.exists_antitone_eqOn_Iio
   obtain ⟨h₀, h₁, hp⟩ := (isShiftedHNFiltration_iff_isHNSeries k hT').mp
-    ((isShiftedHNFiltration_congr k h).mp (isShiftedHNFiltration_shiftedHNFiltration k hT))
+    ((isShiftedHNFiltration_congr_left k fun _ hi ↦ h hi).mp
+      (isShiftedHNFiltration_shiftedHNFiltration k hT))
   have : Nontrivial ((genericFiber X).obj E).obj :=
     Module.nontrivial_of_finrank_pos (R := X.functionField)
       (by rw [finrank_genericFiber]; exact Nat.pos_of_ne_zero hE)
-  rw [isShiftedSemistable_congr k h, ← semistable_shift_rankDegree_bot_top_iff k hT', ← h₀, ← h₁]
+  rw [isShiftedSemistable_congr_left k fun _ hi ↦ h hi,
+    ← semistable_shift_rankDegree_bot_top_iff k hT', ← h₀, ← h₁]
   exact hp.length_eq_one_iff (by rw [h₀, h₁]; exact bot_lt_top)
 
 /-- **Constant shifts give the ordinary Harder–Narasimhan filtration**: for a constant sequence the
