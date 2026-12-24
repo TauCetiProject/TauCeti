@@ -20,7 +20,7 @@ the adjoint differentials.
 
 The third variable enforces orthogonality to discrete harmonic fields. These are the discrete
 cycles orthogonal to the image of the preceding discrete differential.
-`TauCeti.infSup_mixedHodgeForm_of_cochainProjection` gives a mesh-independent inf-sup bound
+`TauCeti.infSup_restrict_mixedHodgeForm_of_cochainProjection` gives a mesh-independent inf-sup bound
 when the continuous Poincaré constants and cochain projection norms are uniformly bounded.
 
 ## References
@@ -122,13 +122,14 @@ private theorem exists_boundary_harmonic
 
 -- The d₀τ correction in the middle slot cancels the graph correction in the first.
 -- The field d₀w is the boundary component of u.
-private theorem mixedHodgeForm_test {σ w : E} {u p h : F}
+private theorem mixedHodgeForm_test {σ w τ : E} {u p h : F}
     (hτ : ∀ τ ∈ X, d₁ (d₀ τ) = 0 ∧ ⟪p, d₀ τ⟫_ℝ = 0)
-    (hσ : σ ∈ X) (hw : w ∈ X) (hp : d₁ p = 0) (K : ℝ) :
-    let τ := K • σ - (2 : ℝ) • w
+    (hσ : σ ∈ X) (hw : w ∈ X) (hp : d₁ p = 0) (K : ℝ)
+    (hτdef : τ = K • σ - (2 : ℝ) • w) :
     mixedHodgeForm d₀ d₁ (σ, u, p) (τ, K • u + d₀ τ + p, K • p - h) =
       K * ‖σ‖ ^ 2 - 2 * ⟪σ, w⟫_ℝ + 2 * ⟪u, d₀ w⟫_ℝ + K * ‖d₁ u‖ ^ 2 +
       ‖p‖ ^ 2 + ⟪u, h⟫_ℝ := by
+  subst τ
   obtain ⟨hdσ, hpσ⟩ := hτ σ hσ
   obtain ⟨hdw, hpw⟩ := hτ w hw
   simp only [mixedHodgeForm_apply, map_add, map_sub, map_smul, hdσ, hdw, hp, smul_zero,
@@ -171,7 +172,7 @@ private theorem exists_mixedHodge_test
   obtain ⟨w, hw, rfl, hwle⟩ := hlift b hb
   let K := 1 + C ^ 2
   have hK : 0 ≤ K := by positivity
-  let τ := K • σ - (2 : ℝ) • w
+  set τ := K • σ - (2 : ℝ) • w with hτdef
   have hτ : τ ∈ X := X.sub_mem (X.smul_mem _ hσ) (X.smul_mem _ hw)
   have hcycle := hd (Submodule.mem_map_of_mem hτ)
   have hdh : d₁ h = 0 := LinearMap.mem_ker.mp hh.1.1
@@ -195,7 +196,7 @@ private theorem exists_mixedHodge_test
   · have htest (t : E) (ht : t ∈ X) : d₁ (d₀ t) = 0 ∧ ⟪p, d₀ t⟫_ℝ = 0 :=
       ⟨LinearMap.mem_ker.mp (hd (Submodule.mem_map_of_mem ht)).1,
         Submodule.inner_left_of_mem_orthogonal (Submodule.mem_map_of_mem ht) hpB⟩
-    rw [mixedHodgeForm_test htest hσ hw hdp K]
+    rw [mixedHodgeForm_test htest hσ hw hdp K hτdef]
     have hcross := (real_inner_le_norm σ w).trans
       (mul_le_mul_of_nonneg_left hwle (norm_nonneg σ))
     refine le_trans (b := ‖σ‖ ^ 2 + ‖u‖ ^ 2 + ‖p‖ ^ 2) ?_ ?_
@@ -210,7 +211,7 @@ private theorem exists_mixedHodge_test
 by `C` and the discrete Poincaré inequality in the middle degree holds with the same bound.
 If `d₀` is contractive on `X` (automatic for the graph norm in a complex), the inf-sup
 constant for the product max norm is at least `1 / (3 (1 + C²) + 1)`. -/
-theorem infSup_mixedHodgeForm
+theorem infSup_restrict_mixedHodgeForm
     (hd : X.map d₀.toLinearMap ≤ LinearMap.ker d₁.toLinearMap ⊓ Y)
     (hd₀ : ∀ τ ∈ X, ‖d₀ τ‖ ≤ ‖τ‖)
     (hlift : ∀ b ∈ X.map d₀.toLinearMap, ∃ w ∈ X, d₀ w = b ∧ ‖w‖ ≤ C * ‖b‖)
@@ -219,6 +220,7 @@ theorem infSup_mixedHodgeForm
     (3 * (1 + C ^ 2) + 1)⁻¹ * ‖x‖ ≤
       ‖(mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL‖ := by
   obtain ⟨y, hy, hnorm, htest⟩ := exists_mixedHodge_test hd hd₀ hlift hP x.property
+  rw [Submodule.norm_coe] at htest hnorm
   let L := (mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL
   let D := 3 * (1 + C ^ 2) + 1
   rw [inv_mul_le_iff₀ (by positivity)]
@@ -227,19 +229,24 @@ theorem infSup_mixedHodgeForm
     positivity
   refine le_of_mul_le_mul_right ?_ hx
   calc ‖x‖ * ‖x‖ = ‖x‖ ^ 2 := (sq _).symm
-    _ ≤ L ⟨y, hy⟩ := htest
+    _ ≤ L ⟨y, hy⟩ := by
+      simpa only [L, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Subtype.coe_mk]
+        using htest
     _ ≤ ‖L ⟨y, hy⟩‖ := Real.le_norm_self _
-    _ ≤ ‖L‖ * ‖y‖ := L.le_opNorm _
+    _ ≤ ‖L‖ * ‖y‖ := by
+      simpa only [← Submodule.norm_coe, Subtype.coe_mk] using L.le_opNorm ⟨y, hy⟩
     _ ≤ ‖L‖ * (D * ‖x‖) := mul_le_mul_of_nonneg_left hnorm (norm_nonneg L)
     _ = D * ‖L‖ * ‖x‖ := by ring
 
 /-- **Stability of the discrete mixed Hodge Laplacian from a bounded cochain projection**
 (Arnold, Theorem 5.4). A common upper bound `C` on the two products of a continuous Poincaré
 constant and the corresponding projection norm gives the same positive inf-sup constant
-for every subcomplex. The commuting maps need only fix discrete boundaries in their target
-degree. The orthogonal projections onto discrete cycles and boundaries exist in particular
-for finite-dimensional subcomplexes. -/
-theorem infSup_mixedHodgeForm_of_cochainProjection
+for every subcomplex `X → Y` with `d₀` contractive on `X` (automatic in graph norms).
+The commuting maps need only fix discrete boundaries in their target degree. Orthogonal
+projections onto discrete cycles and boundaries exist for finite-dimensional subcomplexes.
+The kernels of `d₀` and `d₁` must also admit orthogonal projections, as they do when `E` and
+`F` are complete. -/
+theorem infSup_restrict_mixedHodgeForm_of_cochainProjection
     [(LinearMap.ker d₀.toLinearMap).HasOrthogonalProjection]
     [(LinearMap.ker d₁.toLinearMap).HasOrthogonalProjection]
     {π₀ : E →L[ℝ] E} {π₁ : F →L[ℝ] F} {π₂ : G → G} {c₀ c₁ : ℝ}
@@ -254,7 +261,7 @@ theorem infSup_mixedHodgeForm_of_cochainProjection
     (hC₀ : c₀ * ‖π₀‖ ≤ C) (hC₁ : c₁ * ‖π₁‖ ≤ C) (x : mixedHodgeSpace d₀ d₁ X Y) :
     (3 * (1 + C ^ 2) + 1)⁻¹ * ‖x‖ ≤
       ‖(mixedHodgeForm d₀ d₁ x).comp (mixedHodgeSpace d₀ d₁ X Y).subtypeL‖ := by
-  refine infSup_mixedHodgeForm hd hd₀ ?_ ?_ x
+  refine infSup_restrict_mixedHodgeForm hd hd₀ ?_ ?_ x
   · intro b hb
     obtain ⟨w, hw, hdw, hle⟩ := exists_mem_apply_eq_and_norm_le_of_cochainProjection
       hP₀ hπ₀ hfix₁ hcomm₀ hb (LinearMap.map_le_range hb)
