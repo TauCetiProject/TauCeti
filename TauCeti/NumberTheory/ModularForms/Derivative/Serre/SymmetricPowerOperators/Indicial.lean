@@ -737,68 +737,61 @@ structure HasAnalyticCuspValue (h : ℝ) (f : ℍ → ℂ) (c : ℂ) : Prop wher
 
 namespace HasAnalyticCuspValue
 
-theorem laurentCoeffZero {h : ℝ} {f : ℍ → ℂ} {c : ℂ}
-    (hf : HasAnalyticCuspValue h f c) :
+/-- An analytic extension of the punctured cusp germ supplies its value at the cusp. -/
+theorem of_puncturedExtension {h : ℝ} {f : ℍ → ℂ} {c : ℂ} {F : ℂ → ℂ}
+    (hF : AnalyticAt ℂ F 0) (hF0 : F 0 = c)
+    (heq : UpperHalfPlane.cuspFunction h f =ᶠ[𝓝[≠] 0] F) :
+    HasAnalyticCuspValue h f c := by
+  have heq' := TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
+    heq hF.continuousAt
+  exact ⟨hF.congr heq'.symm, heq'.eq_of_nhds.trans hF0⟩
+
+theorem laurentCoeffZero {h : ℝ} {f : ℍ → ℂ} {c : ℂ} (hf : HasAnalyticCuspValue h f c) :
     (TauCeti.UpperHalfPlane.laurentQExpansion h f).coeff 0 = c := by
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_coeff_zero_of_analyticAt hf.analytic, hf.value]
 
 theorem const (h : ℝ) (c : ℂ) : HasAnalyticCuspValue h (fun _ : ℍ ↦ c) c := by
   constructor
-  · rw [TauCeti.UpperHalfPlane.cuspFunction_const]
-    exact analyticAt_const
+  · rw [TauCeti.UpperHalfPlane.cuspFunction_const]; exact analyticAt_const
   · rw [TauCeti.UpperHalfPlane.cuspFunction_const]
 
-theorem add {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ}
-    (hf : HasAnalyticCuspValue h f a) (hg : HasAnalyticCuspValue h g b) :
+theorem add {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ} (hf : HasAnalyticCuspValue h f a)
+    (hg : HasAnalyticCuspValue h g b) :
     HasAnalyticCuspValue h (f + g) (a + b) := by
-  have hcusp := UpperHalfPlane.cuspFunction_add hf.analytic.continuousAt
-    hg.analytic.continuousAt
+  have hcusp := UpperHalfPlane.cuspFunction_add hf.analytic.continuousAt hg.analytic.continuousAt
   constructor
-  · rw [hcusp]
-    exact hf.analytic.add hg.analytic
-  · rw [hcusp]
-    simp only [Pi.add_apply, hf.value, hg.value]
+  · rw [hcusp]; exact hf.analytic.add hg.analytic
+  · rw [hcusp]; simp only [Pi.add_apply, hf.value, hg.value]
 
-theorem sub {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ}
-    (hf : HasAnalyticCuspValue h f a) (hg : HasAnalyticCuspValue h g b) :
+theorem sub {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ} (hf : HasAnalyticCuspValue h f a)
+    (hg : HasAnalyticCuspValue h g b) :
     HasAnalyticCuspValue h (f - g) (a - b) := by
-  have hcusp := UpperHalfPlane.cuspFunction_sub hf.analytic.continuousAt
-    hg.analytic.continuousAt
+  have hcusp := UpperHalfPlane.cuspFunction_sub hf.analytic.continuousAt hg.analytic.continuousAt
   constructor
-  · rw [hcusp]
-    exact hf.analytic.sub hg.analytic
-  · rw [hcusp]
-    simp only [Pi.sub_apply, hf.value, hg.value]
+  · rw [hcusp]; exact hf.analytic.sub hg.analytic
+  · rw [hcusp]; simp only [Pi.sub_apply, hf.value, hg.value]
 
-theorem smul {h : ℝ} {f : ℍ → ℂ} {a : ℂ}
-    (hf : HasAnalyticCuspValue h f a) (c : ℂ) :
+theorem smul {h : ℝ} {f : ℍ → ℂ} {a : ℂ} (hf : HasAnalyticCuspValue h f a) (c : ℂ) :
     HasAnalyticCuspValue h (c • f) (c * a) := by
   have hcusp := UpperHalfPlane.cuspFunction_smul hf.analytic.continuousAt c
   constructor
-  · rw [hcusp]
-    exact hf.analytic.const_smul
-  · rw [hcusp]
-    simp only [Pi.smul_apply, smul_eq_mul, hf.value]
+  · rw [hcusp]; exact hf.analytic.const_smul
+  · rw [hcusp]; simp only [Pi.smul_apply, smul_eq_mul, hf.value]
 
-theorem mul {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ}
-    (hf : HasAnalyticCuspValue h f a) (hg : HasAnalyticCuspValue h g b) :
+theorem mul {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ} (hf : HasAnalyticCuspValue h f a)
+    (hg : HasAnalyticCuspValue h g b) :
     HasAnalyticCuspValue h (f * g) (a * b) := by
-  have hcusp := UpperHalfPlane.cuspFunction_mul hf.analytic.continuousAt
-    hg.analytic.continuousAt
+  have hcusp := UpperHalfPlane.cuspFunction_mul hf.analytic.continuousAt hg.analytic.continuousAt
   constructor
-  · rw [hcusp]
-    exact hf.analytic.mul hg.analytic
-  · rw [hcusp]
-    simp only [Pi.mul_apply, hf.value, hg.value]
+  · rw [hcusp]; exact hf.analytic.mul hg.analytic
+  · rw [hcusp]; simp only [Pi.mul_apply, hf.value, hg.value]
 
 theorem finsetSum {ι : Type*} (h : ℝ) (s : Finset ι) (f : ι → ℍ → ℂ) (c : ι → ℂ)
     (hf : ∀ i ∈ s, HasAnalyticCuspValue h (f i) (c i)) :
     HasAnalyticCuspValue h (∑ i ∈ s, f i) (∑ i ∈ s, c i) := by
   classical
   induction s using Finset.induction with
-  | empty =>
-      change HasAnalyticCuspValue h (fun _ : ℍ ↦ (0 : ℂ)) 0
-      exact const h 0
+  | empty => exact const h 0
   | @insert i s hi ih =>
       rw [Finset.sum_insert hi, Finset.sum_insert hi]
       exact (hf i (Finset.mem_insert_self i s)).add
