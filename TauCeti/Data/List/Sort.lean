@@ -14,10 +14,11 @@ public import TauCeti.Data.List.GetD
 import Mathlib.Data.List.Chain
 
 /-!
-# Weakly increasing lists under appending an entry, and insertion sort
+# Increasing lists and insertion sort
 
 A weakly increasing list stays weakly increasing after appending an entry exactly when its last
-entry, if any, is at most the new one.
+entry, if any, is at most the new one. A list without repeated entries is strictly increasing
+exactly when it is weakly increasing (`List.Nodup.sortedLT_iff_sortedLE`).
 
 For a linear order, inserting two entries into a list in either order gives the same list
 (`List.orderedInsert_comm`), and two lists which are permutations of each other have the same
@@ -60,6 +61,11 @@ theorem sortedLE_append_singleton {l : List α} {a : α} :
     (l ++ [a]).SortedLE ↔ l.SortedLE ∧ ∀ b ∈ l.getLast?, b ≤ a := by
   rw [sortedLE_iff_isChain, sortedLE_iff_isChain, isChain_append]
   cases l.getLast? <;> simp
+
+/-- A list without repeated entries is strictly increasing exactly when it is weakly increasing. -/
+theorem Nodup.sortedLT_iff_sortedLE {α : Type*} [PartialOrder α] {l : List α} (hl : l.Nodup) :
+    l.SortedLT ↔ l.SortedLE := by
+  rw [sortedLT_iff_nodup_and_sortedLE, and_iff_right hl]
 
 section LinearOrder
 

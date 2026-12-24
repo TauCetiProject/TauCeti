@@ -10,6 +10,7 @@ public import TauCeti.Data.List.SortedSublist
 
 import Mathlib.Data.List.MinMax
 import Mathlib.Data.List.Pairwise
+import TauCeti.Data.List.Sort
 import TauCeti.Data.List.TakeDrop
 
 /-!
@@ -143,10 +144,6 @@ theorem exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst
           w (n + 1) a).mpr (hcount ▸ hlen)
       exact ⟨s, hs, hsort, hslen⟩
 
-private theorem sortedLT_iff_sortedLE_of_sublist {s w : List α} (hw : w.Nodup) (hs : s <+ w) :
-    s.SortedLT ↔ s.SortedLE := by
-  rw [sortedLT_iff_nodup_and_sortedLE, and_iff_right (hw.sublist hs)]
-
 /-- Schensted's theorem for words without repeated letters, including permutation words:
 there is a strictly increasing subsequence of length `n` exactly when `n` is at most the
 length of the first row of the insertion tableau. -/
@@ -156,7 +153,7 @@ theorem exists_sortedLT_sublist_length_iff_le_length_headD_robinsonSchensted_fst
       n ≤ ((robinsonSchensted w).1.headD []).length := by
   rw [← exists_sortedLE_sublist_length_iff_le_length_headD_robinsonSchensted_fst]
   exact exists_congr fun s => and_congr_right fun hs => and_congr_left' <|
-    sortedLT_iff_sortedLE_of_sublist hw hs
+    (hw.sublist hs).sortedLT_iff_sortedLE
 
 /-- **The first row of the insertion tableau**: its entry in column `k` is the least letter in which
 a weakly increasing subsequence of length `k + 1` can end. -/
@@ -193,7 +190,7 @@ theorem isLeast_getElem_headD_robinsonSchensted_fst_of_nodup {w : List α} (hw :
       {a | ∃ s, s <+ w ∧ s.SortedLE ∧ s.length = k + 1 ∧ s.getLast? = some a} := by
     ext a
     exact exists_congr fun s => and_congr_right fun hs => and_congr_left' <|
-      sortedLT_iff_sortedLE_of_sublist hw hs
+      (hw.sublist hs).sortedLT_iff_sortedLE
   rw [hset]
   exact isLeast_getElem_headD_robinsonSchensted_fst w k hk
 
@@ -226,7 +223,7 @@ theorem isGreatest_countP_headD_robinsonSchensted_fst_of_nodup {w : List α} {x 
       {n | ∃ s, s <+ w ∧ (s ++ [x]).SortedLE ∧ s.length = n} := by
     ext n
     exact exists_congr fun s => and_congr_right fun hs => and_congr_left' <|
-      sortedLT_iff_sortedLE_of_sublist hw (hs.append_right [x])
+      (hw.sublist (hs.append_right [x])).sortedLT_iff_sortedLE
   rw [hset]
   exact isGreatest_countP_headD_robinsonSchensted_fst w x
 
