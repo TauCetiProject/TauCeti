@@ -23,7 +23,8 @@ Let `L / K` be a Galois extension of number fields of prime degree with an integ
 let `τ ≠ 1` in `Gal(L/K)` fix the finite place `u` of `L`, that is, `|τ x|_u = |x|_u` for `x ∈ L`.
 Then `τ` acts on the completion `L_u` by `τ_u = adicCompletionCongr u u τ hs`. As `τ` generates
 `Gal(L/K)`, `u` is the only place above the place `w` of `K` below it. This file shows that every
-`x ∈ K_w` with `|x - 1|_u < 1` is a product `∏ i < [L : K], τ_u ^ i y` with `|y - 1|_u < 1`. That
+`x ∈ K_w` with `|x - 1|_u < 1` is a product `∏ i < [L : K], τ_u ^ i y` with
+`|y - 1|_u ≤ |x - 1|_u`, so the units of every depth `|x - 1|_u ≤ r < 1` are reached. That
 such products are local norms from `L_u` to `K_w` is
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_norm_eq_prod`.
 
@@ -33,9 +34,9 @@ tame at that level (`exists_isTameAtLevel_integralAdeleEquiv`), and the tame Hil
 
 ## Main results
 
-* `TauCeti.GlobalNumberFields.exists_valuation_sub_one_lt_prod_range_pow_eq`: in prime degree with
-  an integer of trace `1`, at a place fixed by `τ ≠ 1`, every `1`-unit of `K_w` is the product of
-  the conjugates of a `1`-unit of `L_u` under the powers of `τ_u`.
+* `TauCeti.GlobalNumberFields.exists_valuation_sub_one_le_prod_range_pow_eq`: in prime degree with
+  an integer of trace `1`, at a place fixed by `τ ≠ 1`, every `1`-unit `x` of `K_w` is the product
+  of the conjugates under the powers of `τ_u` of a unit `y` of `L_u` at least as close to `1`.
 
 ## Provenance
 
@@ -57,10 +58,9 @@ variable {L : Type*} [Field L] [NumberField L] {u : HeightOneSpectrum (𝓞 L)}
 
 variable {K : Type*} [Field K] [NumberField K] [Algebra K L]
 
-/-- The level for `exists_valuation_sub_one_lt_prod_range_pow_eq`: if `u` is the only place above
+/-- The level for `exists_valuation_sub_one_le_prod_range_pow_eq`: if `u` is the only place above
 `w = u.under (𝓞 K)` and `|x - 1|_u < 1` for `x ∈ K_w`, then there is an integral adele `m` fixed by
-`τ`, with residue `0` and valuation `< 1` at every place, with `1 + m` a unit, and with component
-`x - 1` at `u`. -/
+`τ`, with residue `0` at every place, with `1 + m` a unit, and with component `x - 1` at `u`. -/
 private theorem exists_integralAdeles_level (τ : L ≃ₐ[K] L)
     (h_unique : ∀ u' : HeightOneSpectrum (𝓞 L), u'.under (𝓞 K) = u.under (𝓞 K) → u' = u)
     (x : (u.under (𝓞 K)).adicCompletion K)
@@ -69,8 +69,7 @@ private theorem exists_integralAdeles_level (τ : L ≃ₐ[K] L)
     ∃ m : FiniteAdeleRing.integralAdeles (𝓞 L) L,
       integralAdeleEquiv L L τ.toRingEquiv m = m ∧
       (∀ u', IsLocalRing.residue _ (FiniteAdeleRing.integralProj L u' m) = 0) ∧
-      IsUnit (1 + m) ∧ (∀ u', Valued.v ((m : FiniteAdeleRing (𝓞 L) L) u') < 1) ∧
-      (m : FiniteAdeleRing (𝓞 L) L) u =
+      IsUnit (1 + m) ∧ (m : FiniteAdeleRing (𝓞 L) L) u =
         HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u x - 1 := by
   set ι := HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u
   -- The level: the extension of the finite adele of `K` that is `x - 1` at `w`, which is
@@ -104,20 +103,21 @@ private theorem exists_integralAdeles_level (τ : L ≃ₐ[K] L)
     rw [FiniteAdeleRing.integralAdelesEquivPi_apply, ← IsLocalRing.residue_ne_zero_iff_isUnit,
       map_add, map_add, hm_res, map_one, map_one, add_zero]
     exact one_ne_zero
-  exact ⟨m, hm_fix, hm_res, h_unit, hb_lt, hb_u⟩
+  exact ⟨m, hm_fix, hm_res, h_unit, hb_u⟩
 
 /-- **Local norms onto the `1`-units at a place with one place above.** Let `L/K` be Galois of
 prime degree with an integer of trace `1`, and let `τ ≠ 1` in `Gal(L/K)` fix the place `u` of `L`
 (so that `u` is the only place above `w = u.under (𝓞 K)`). Then every `x ∈ K_w` with
 `v (x - 1) < 1` in `L_u` is the product `∏ i < [L : K], (τ_u ^ i) y` of a unit `y` of `L_u` with
-`v (y - 1) < 1`, where `τ_u` is the action of `τ` on `L_u`. -/
-theorem exists_valuation_sub_one_lt_prod_range_pow_eq
+`v (y - 1) ≤ v (x - 1)`, where `τ_u` is the action of `τ` on `L_u`. -/
+theorem exists_valuation_sub_one_le_prod_range_pow_eq
     (hp : (Module.finrank K L).Prime) (he : ∃ e : 𝓞 L, Algebra.trace K L (e : L) = 1)
     {τ : L ≃ₐ[K] L} (hτ : τ ≠ 1) (hs : ∀ x, u.valuation L (τ x) = u.valuation L x)
     (x : (u.under (𝓞 K)).adicCompletion K)
     (hx : Valued.v
       (HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u x - 1) < 1) :
-    ∃ y : (u.adicCompletion L)ˣ, Valued.v ((y : u.adicCompletion L) - 1) < 1 ∧
+    ∃ y : (u.adicCompletion L)ˣ, Valued.v ((y : u.adicCompletion L) - 1) ≤
+        Valued.v (HeightOneSpectrum.adicCompletionExtension K L (u.under (𝓞 K)) u x - 1) ∧
       ∏ i ∈ Finset.range (Module.finrank K L),
           (HeightOneSpectrum.adicCompletionCongr u u τ.toRingEquiv hs ^ i)
             (y : u.adicCompletion L) =
@@ -127,7 +127,7 @@ theorem exists_valuation_sub_one_lt_prod_range_pow_eq
   have : IsGalois K L := TauCeti.isGalois_of_prime_finrank_of_exists_aut_ne_one K L hp ⟨τ, hτ⟩
   obtain ⟨C, -, h_tame⟩ := exists_isTameAtLevel_integralAdeleEquiv hp hτ he
   -- `τ` generates `Gal(L/K)` and fixes `u`, so `u` is the only place above `u.under (𝓞 K)`
-  obtain ⟨m, hm_fix, hm_res, h_unit, hm_lt, hm_u⟩ := exists_integralAdeles_level τ
+  obtain ⟨m, hm_fix, hm_res, h_unit, hm_u⟩ := exists_integralAdeles_level τ
     ((HeightOneSpectrum.smul_eq_self_iff_forall_eq_of_under_eq (A := 𝓞 K)
       (powers_eq_top_of_prime_card (IsGalois.card_aut_eq_finrank K L) hτ)).1
         ((HeightOneSpectrum.eq_smul_iff_forall_valuation_eq τ).2 hs).symm) x hx
@@ -146,8 +146,7 @@ theorem exists_valuation_sub_one_lt_prod_range_pow_eq
       (by rw [IsUnit.unit_spec, add_sub_cancel_left]) (fun r ↦ by
         rw [FiniteAdeleRing.integralCompletionProj_apply]
         exact (FiniteAdeleRing.mem_integralAdeles.1 r.property) u) h_semi
-  refine ⟨y, hy_le.trans_lt (by rw [FiniteAdeleRing.integralCompletionProj_apply]; exact hm_lt u),
-    ?_⟩
+  refine ⟨y, by rwa [FiniteAdeleRing.integralCompletionProj_apply, hm_u] at hy_le, ?_⟩
   simp only [θ, RingHom.coe_pow, RingEquiv.coe_toRingHom, ← RingAut.coe_pow] at hy
   rw [hy, IsUnit.unit_spec, map_add, map_one, FiniteAdeleRing.integralCompletionProj_apply, hm_u,
     add_sub_cancel]

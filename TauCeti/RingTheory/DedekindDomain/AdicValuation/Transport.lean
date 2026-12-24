@@ -274,7 +274,7 @@ omit [IsFractionRing R' K'] in
 theorem valuation_pow_apply {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ x) = v.valuation K x)
     (i : ℕ) (x : K) : v.valuation K ((τ ^ i) x) = v.valuation K x := by
   induction i generalizing x with
-  | zero => rfl
+  | zero => rw [pow_zero, RingAut.one_apply]
   | succ i ih => rw [pow_succ, RingAut.mul_apply, ih, hτ]
 
 omit [IsFractionRing R' K'] in
@@ -286,7 +286,9 @@ theorem adicCompletionCongr_pow {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ
     adicCompletionCongr v v τ hτ ^ i =
       adicCompletionCongr v v (τ ^ i) (valuation_pow_apply hτ i) := by
   induction i with
-  | zero => exact adicCompletionCongr_one.symm
+  | zero =>
+    simp only [pow_zero, adicCompletionCongr_one]
+    exact RingAut.one_eq_refl
   | succ i ih =>
     rw [pow_succ, ih]
     refine RingEquiv.ext fun x ↦ ?_
