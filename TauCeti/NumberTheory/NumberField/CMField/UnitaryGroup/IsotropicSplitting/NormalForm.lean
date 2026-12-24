@@ -226,26 +226,6 @@ private theorem continuous_leviBlockDet {R : Type*} [CommRing R] [StarRing R] [T
   unfold leviBlockDet
   fun_prop
 
-/-- The archimedean component of `δ(x)⁻¹` is the archimedean part of the inverse of the adelic
-matrix `diag(2_∞ ^ x i)`. -/
-private theorem coe_inv_dyadicDiagonal_fst {F q : Type*} [Field F] [NumberField F] [Fintype q]
-    [DecidableEq q] (x : q → ℤ) :
-    (((dyadicDiagonal F x).1⁻¹ : GL q (InfiniteAdeleRing F)) : Matrix q q (InfiniteAdeleRing F)) =
-      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf F ^ x i)⁻¹ : GL q 𝔸[F]) :
-        Matrix q q 𝔸[F]).map (RingHom.fst _ _) := by
-  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
-    GeneralLinearGroup.val_map_apply]
-
-/-- The finite component of `δ(x)⁻¹` is the finite part of the inverse of the adelic matrix
-`diag(2_∞ ^ x i)`. -/
-private theorem coe_inv_dyadicDiagonal_snd {F q : Type*} [Field F] [NumberField F] [Fintype q]
-    [DecidableEq q] (x : q → ℤ) :
-    (((dyadicDiagonal F x).2⁻¹ : GL q 𝔸ᶠ[F]) : Matrix q q 𝔸ᶠ[F]) =
-      (((GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf F ^ x i)⁻¹ : GL q 𝔸[F]) :
-        Matrix q q 𝔸[F]).map (RingHom.snd _ _) := by
-  rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply, ← GeneralLinearGroup.map_inv,
-    GeneralLinearGroup.val_map_apply]
-
 /-- The compactness behind `exists_ideleNorm_iwasawa_det_le`: under its hypotheses, the idele
 `(det δ(u))⁻¹ · det m` lies in a compact set of adeles that depends only on the splittings, `Z` and
 `K`. -/
@@ -304,22 +284,22 @@ private theorem exists_isCompact_inv_det_mul_det_mem
       GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix u,
       GeneralLinearGroup.coe_inv_diagGL_twoInf_zpow_mem_matrix x⟩, Prod.ext ?_ ?_⟩⟩
   · dsimp only [blockDet, g₁, leviBlockDet]
-    rw [← coe_inv_dyadicDiagonal_fst, ← coe_inv_dyadicDiagonal_fst,
-      det_fromBlocks_levi_eq D.infiniteSplitting hZ _ _
-      (m := m.1) (by simpa only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, D.adelicLevi_fst,
-        map_one] using hm₁) hu, dyadicDiagonal_def,
-      GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_det, Units.coe_map_inv,
-      Units.val_mul, Prod.fst_mul]
+    rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv, map_inv,
+      det_fromBlocks_levi_eq D.infiniteSplitting hZ _ _ (m := m.1)
+        (by simpa only [Subgroup.coe_mul, Prod.fst_mul, Units.val_mul, D.adelicLevi_fst, map_one,
+          dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hm₁)
+        (by simpa only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hu),
+      GeneralLinearGroup.map_det, Units.coe_map_inv, Units.val_mul, Prod.fst_mul]
     congr 1
     simp
   · dsimp only [blockDet, g₂, leviBlockDet]
-    rw [← coe_inv_dyadicDiagonal_snd, ← coe_inv_dyadicDiagonal_snd,
-      det_fromBlocks_levi_eq D.finiteSplitting
-      D'.finiteSplitting.kCoord_mul_k _ _ (m := m.2) (by simpa only [Subgroup.coe_mul,
-        Prod.snd_mul, Units.val_mul, D.adelicLevi_snd, map_one] using hm₂)
-        (by simp only [dyadicDiagonal_snd]), dyadicDiagonal_def,
-      GeneralLinearGroup.prodEquiv_apply, GeneralLinearGroup.map_det, Units.coe_map_inv,
-      Units.val_mul, Prod.snd_mul]
+    have hδ (x : p → ℕ) := dyadicDiagonal_snd (E := E) fun i ↦ (x i : ℤ)
+    simp only [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] at hδ
+    rw [← GeneralLinearGroup.val_map_apply, ← GeneralLinearGroup.val_map_apply, map_inv, map_inv,
+      det_fromBlocks_levi_eq D.finiteSplitting D'.finiteSplitting.kCoord_mul_k _ _ (m := m.2)
+        (by simpa only [Subgroup.coe_mul, Prod.snd_mul, Units.val_mul, D.adelicLevi_snd, map_one,
+          dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply] using hm₂) (by rw [hδ, hδ]),
+      GeneralLinearGroup.map_det, Units.coe_map_inv, Units.val_mul, Prod.snd_mul]
     congr 1
     simp
 
