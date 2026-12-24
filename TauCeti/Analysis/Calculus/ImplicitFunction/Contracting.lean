@@ -71,11 +71,8 @@ theorem ContractingWith.isInvertible_one_sub_spatialFDeriv [HasSummableGeomSerie
 has norm at most `1 / (1 - q)` at every point. -/
 theorem ContractingWith.norm_inverse_one_sub_spatialFDeriv_le
     (hc : ContractingWith q fun y ↦ Φ (t, y)) (x : X) :
-    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ := by
-  refine norm_inverse_one_sub_le ?_ hc.1
-  by_cases hΦ : DifferentiableAt 𝕜 Φ (t, x)
-  · exact (hasFDerivAt_timeSlice hΦ).le_of_lipschitz hc.toLipschitzWith
-  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hΦ]
+    ‖(1 - spatialFDeriv (𝕜 := 𝕜) Φ x t).inverse‖ ≤ (1 - (q : ℝ))⁻¹ :=
+  norm_inverse_one_sub_le (hc.toLipschitzWith.norm_spatialFDeriv_le x) hc.1
 
 namespace TauCeti
 
