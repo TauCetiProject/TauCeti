@@ -1,0 +1,234 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Center.Basic
+
+/-!
+# The two central functors of a braided category
+
+For a braided monoidal category `C`, Mathlib's `CategoryTheory.Center.ofBraided C` lifts an object
+`X` to the Drinfeld centre with the half-braiding `β_ X U : X ⊗ U ≅ U ⊗ X`, and is monoidal with
+identity tensorator and unit. This file proves that it is braided: the braiding of the centre
+between two lifted objects is the lift of the braiding of `C`.
+
+The inverse of a braiding is again a braiding (Mathlib's `reverseBraiding`), and using it in place
+of the braiding of `C` gives a second functor `CategoryTheory.Center.ofBraidedRev C`, with the
+same underlying objects and morphisms; it is braided for the reverse braiding of `C`. The images
+of the two functors centralize each other: the braidings of the centre between
+`(ofBraided C).obj X` and `(ofBraidedRev C).obj Y`, in either order, are mutually inverse.
+
+Finally, `ofBraided C` is the only such lift up to isomorphism: a lax braided functor
+`G : C ⥤ Center C` together with a monoidal isomorphism `e : G ⋙ forget C ≅ 𝟭 C` is isomorphic to
+`ofBraided C`, monoidally, by an isomorphism lifting `e`. The braiding axiom of `G` and naturality
+of the half-braidings force the half-braiding of `G.obj X` to be the braiding of `C` transported
+along `e`.
+
+## Main declarations
+
+* `CategoryTheory.Center.instBraidedOfBraided`: `ofBraided C` is a braided functor;
+* `CategoryTheory.Center.ofBraidedRev`: the lift to the centre with the reverse braiding, and
+  `CategoryTheory.Center.ofBraidedRev_braided`: it is braided for the reverse braiding;
+* `CategoryTheory.Center.braiding_comp_braiding_ofBraided_ofBraidedRev` and
+  `CategoryTheory.Center.braiding_comp_braiding_ofBraidedRev_ofBraided`: the images of
+  `ofBraided C` and `ofBraidedRev C` centralize each other;
+* `CategoryTheory.Center.whiskerRight_hom_app_comp_braiding`: for `G` and `e` as above, the
+  components of `e` commute with the half-braidings of `G` and the braiding of `C`;
+* `CategoryTheory.Center.isoOfBraided`: the monoidal isomorphism `G ≅ ofBraided C` lifting `e`.
+
+## References
+
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995, §XIII.4,
+  pp. 330–333: Definition XIII.4.1 (the centre), Theorem XIII.4.2 (its braiding is given by the
+  half-braidings) and Corollary XIII.4.4 (a braided category has a braided tensor functor to its
+  centre which is a section of the forgetful functor). Kassel works with strict tensor
+  categories and strict functors, and states uniqueness of the lift on the nose (Proposition
+  XIII.4.3, whose proof derives it from preservation of the braidings); here the categories are
+  not strict, and uniqueness holds up to a monoidal isomorphism lifting a given identification
+  with the identity functor. §XIII.1, p. 315: the inverse of a braiding is a braiding.
+-/
+
+@[expose] public section
+
+noncomputable section
+
+open CategoryTheory MonoidalCategory BraidedCategory
+
+universe v u
+
+namespace CategoryTheory.Center
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+variable (C)
+
+/-- The lift `ofBraided C : C ⥤ Center C` is a braided functor: the braiding of the centre between
+two lifted objects has underlying morphism the braiding of `C`. -/
+instance instBraidedOfBraided : (ofBraided C).Braided where
+  braided X Y := by
+    ext
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- The lift of `C` to its centre with the reverse braiding: `X` with the half-braiding
+`(β_ U X)⁻¹ : X ⊗ U ≅ U ⊗ X`. It is `ofBraided C` for the braiding `reverseBraiding C`. -/
+def ofBraidedRev : C ⥤ Center C :=
+  @ofBraided C _ _ (reverseBraiding C)
+
+instance : (ofBraidedRev C).Monoidal :=
+  @instMonoidalOfBraided C _ _ (reverseBraiding C)
+
+variable {C}
+
+@[simp]
+lemma ofBraidedRev_obj_fst (X : C) : ((ofBraidedRev C).obj X).1 = X :=
+  rfl
+
+@[simp]
+lemma ofBraidedRev_obj_snd_β (X U : C) : ((ofBraidedRev C).obj X).2.β U = (β_ U X).symm :=
+  rfl
+
+@[simp]
+lemma ofBraidedRev_map_f {X Y : C} (f : X ⟶ Y) : ((ofBraidedRev C).map f).f = f :=
+  rfl
+
+variable (C) in
+@[simp]
+lemma ofBraidedRev_ε_f : (Functor.LaxMonoidal.ε (ofBraidedRev C)).f = 𝟙 _ :=
+  rfl
+
+variable (C) in
+@[simp]
+lemma ofBraidedRev_η_f : (Functor.OplaxMonoidal.η (ofBraidedRev C)).f = 𝟙 _ :=
+  rfl
+
+@[simp]
+lemma ofBraidedRev_μ_f (X Y : C) : (Functor.LaxMonoidal.μ (ofBraidedRev C) X Y).f = 𝟙 _ :=
+  rfl
+
+@[simp]
+lemma ofBraidedRev_δ_f (X Y : C) : (Functor.OplaxMonoidal.δ (ofBraidedRev C) X Y).f = 𝟙 _ :=
+  rfl
+
+/-- The lift `ofBraidedRev C` is braided for the reverse braiding `(β_ Y X)⁻¹` of `C`: the
+braiding of the centre between two lifted objects has underlying morphism `(β_ Y X)⁻¹`. -/
+@[reassoc]
+theorem ofBraidedRev_braided (X Y : C) :
+    Functor.LaxMonoidal.μ (ofBraidedRev C) X Y ≫ (ofBraidedRev C).map (β_ Y X).inv =
+      (β_ ((ofBraidedRev C).obj X) ((ofBraidedRev C).obj Y)).hom ≫
+        Functor.LaxMonoidal.μ (ofBraidedRev C) Y X := by
+  ext
+  simp
+
+/-- Moving a lift `(ofBraided C).obj X` past a lift `(ofBraidedRev C).obj Y` and back is the
+identity: the images of `ofBraided C` and `ofBraidedRev C` centralize each other. -/
+@[reassoc]
+theorem braiding_comp_braiding_ofBraided_ofBraidedRev (X Y : C) :
+    (β_ ((ofBraided C).obj X) ((ofBraidedRev C).obj Y)).hom ≫
+      (β_ ((ofBraidedRev C).obj Y) ((ofBraided C).obj X)).hom = 𝟙 _ := by
+  ext
+  exact (β_ X Y).hom_inv_id
+
+/-- Moving a lift `(ofBraidedRev C).obj Y` past a lift `(ofBraided C).obj X` and back is the
+identity. -/
+@[reassoc]
+theorem braiding_comp_braiding_ofBraidedRev_ofBraided (X Y : C) :
+    (β_ ((ofBraidedRev C).obj Y) ((ofBraided C).obj X)).hom ≫
+      (β_ ((ofBraided C).obj X) ((ofBraidedRev C).obj Y)).hom = 𝟙 _ := by
+  ext
+  exact (β_ X Y).inv_hom_id
+
+section Uniqueness
+
+/-! ### Uniqueness of the lift
+
+A lax braided functor `G : C ⥤ Center C` whose composite with the forgetful functor is identified
+with the identity functor by a monoidal isomorphism `e` is isomorphic to `ofBraided C`, by an
+isomorphism lifting `e`. Indeed, for the half-braiding `b` of `G.obj X`, naturality of `b` at the
+components of `e` and the braiding axiom of `G` force `b` at `U` to be the braiding `β_ X U`
+transported along `e`. -/
+
+variable {G : C ⥤ Center C} [G.LaxBraided] (e : G ⋙ forget C ≅ 𝟭 C)
+
+/-- The component of `e` at `X`, as an isomorphism out of the underlying object of `G.obj X`. -/
+private def forgetIsoApp (X : C) : (G.obj X).1 ≅ X :=
+  e.app X
+
+omit [BraidedCategory C] [G.LaxBraided] in
+private theorem map_f_comp_forgetIsoApp {X Y : C} (f : X ⟶ Y) :
+    (G.map f).f ≫ (forgetIsoApp e Y).hom = (forgetIsoApp e X).hom ≫ f :=
+  e.hom.naturality f
+
+private theorem μ_f_comp_forgetIsoApp [NatTrans.IsMonoidal e.hom] (X Y : C) :
+    (Functor.LaxMonoidal.μ G X Y).f ≫ (forgetIsoApp e (X ⊗ Y)).hom =
+      (forgetIsoApp e X).hom ⊗ₘ (forgetIsoApp e Y).hom := by
+  have h := NatTrans.IsMonoidal.tensor (τ := e.hom) X Y
+  simp only [Functor.LaxMonoidal.comp_μ, forget_μ, Functor.LaxMonoidal.id_μ, Category.comp_id,
+    forget_map] at h
+  exact (congrArg (· ≫ e.hom.app (X ⊗ Y))
+    (Category.id_comp (Functor.LaxMonoidal.μ G X Y).f)).symm.trans h
+
+private theorem tensorHom_comp_braiding_eq [NatTrans.IsMonoidal e.hom] (X U : C) :
+    ((forgetIsoApp e X).hom ⊗ₘ (forgetIsoApp e U).hom) ≫ (β_ X U).hom =
+      ((G.obj X).2.β (G.obj U).1).hom ≫ ((forgetIsoApp e U).hom ⊗ₘ (forgetIsoApp e X).hom) := by
+  have h := congrArg (fun g ↦ g.f ≫ (forgetIsoApp e (U ⊗ X)).hom)
+    (Functor.LaxBraided.braided (F := G) X U)
+  simp only [comp_f, Category.assoc, braiding_hom_f', map_f_comp_forgetIsoApp] at h
+  exact (congrArg (· ≫ (β_ X U).hom) (μ_f_comp_forgetIsoApp e X U)).symm.trans <|
+    (Category.assoc _ _ _).trans <| h.trans <| (Category.assoc _ _ _).trans <|
+      congrArg (_ ≫ ·) (μ_f_comp_forgetIsoApp e U X)
+
+omit [BraidedCategory C] in
+/-- The computation behind `whiskerRight_hom_app_comp_braiding`, for arbitrary objects. -/
+private theorem whiskerRight_comp_eq_of_tensorHom {A B X U : C} (eX : A ≅ X) (eU : B ≅ U)
+    (β₁ : A ⊗ U ⟶ U ⊗ A) (β₂ : A ⊗ B ⟶ B ⊗ A) (γ : X ⊗ U ⟶ U ⊗ X)
+    (h₁ : A ◁ eU.inv ≫ β₂ = β₁ ≫ eU.inv ▷ A)
+    (h₂ : (eX.hom ⊗ₘ eU.hom) ≫ γ = β₂ ≫ (eU.hom ⊗ₘ eX.hom)) :
+    eX.hom ▷ U ≫ γ = β₁ ≫ U ◁ eX.hom := by
+  have : β₁ = A ◁ eU.inv ≫ β₂ ≫ eU.hom ▷ A := by
+    rw [reassoc_of% h₁, ← comp_whiskerRight, Iso.inv_hom_id, id_whiskerRight, Category.comp_id]
+  rw [this, Category.assoc, Category.assoc, ← tensorHom_def, ← h₂]
+  simp [tensorHom_def']
+
+/-- The component `e.hom.app X` commutes with the half-braiding of `G.obj X` and the braiding of
+`C`: the half-braiding of `G.obj X` is the braiding of `C` transported along `e`. -/
+theorem whiskerRight_hom_app_comp_braiding [NatTrans.IsMonoidal e.hom] (X U : C) :
+    e.hom.app X ▷ U ≫ (β_ X U).hom = ((G.obj X).2.β U).hom ≫ U ◁ e.hom.app X :=
+  whiskerRight_comp_eq_of_tensorHom (forgetIsoApp e X) (forgetIsoApp e U) _ _ _
+    ((G.obj X).2.naturality (forgetIsoApp e U).inv) (tensorHom_comp_braiding_eq e X U)
+
+/-- A lax braided functor `G : C ⥤ Center C` with a monoidal isomorphism `e : G ⋙ forget C ≅ 𝟭 C`
+is isomorphic to `ofBraided C`, by an isomorphism whose components lift those of `e`. -/
+def isoOfBraided [NatTrans.IsMonoidal e.hom] : G ≅ ofBraided C :=
+  NatIso.ofComponents
+    (fun X ↦ mkIso (e.app X) (whiskerRight_hom_app_comp_braiding e X))
+    (fun f ↦ by ext; exact map_f_comp_forgetIsoApp e f)
+
+@[simp]
+lemma isoOfBraided_hom_app_f [NatTrans.IsMonoidal e.hom] (X : C) :
+    ((isoOfBraided e).hom.app X).f = e.hom.app X :=
+  rfl
+
+@[simp]
+lemma isoOfBraided_inv_app_f [NatTrans.IsMonoidal e.hom] (X : C) :
+    ((isoOfBraided e).inv.app X).f = e.inv.app X :=
+  rfl
+
+instance [NatTrans.IsMonoidal e.hom] : NatTrans.IsMonoidal (isoOfBraided e).hom where
+  unit := by
+    ext
+    have h := NatTrans.IsMonoidal.unit (τ := e.hom)
+    simp only [Functor.LaxMonoidal.comp_ε, forget_ε, Functor.LaxMonoidal.id_ε, forget_map] at h
+    exact (congrArg (· ≫ e.hom.app (𝟙_ C))
+      (Category.id_comp (Functor.LaxMonoidal.ε G).f)).symm.trans h
+  tensor X Y := by
+    ext
+    exact (μ_f_comp_forgetIsoApp e X Y).trans (Category.comp_id _).symm
+
+end Uniqueness
+
+end CategoryTheory.Center
+
+end
