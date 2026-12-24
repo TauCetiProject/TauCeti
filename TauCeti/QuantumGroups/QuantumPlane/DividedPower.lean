@@ -152,19 +152,21 @@ section One
 open MvPolynomial
 
 variable {v} in
+private theorem laurentEval_laurentQuantumInteger_of_eq_one (hv : (v : R) = 1) (r : ℤ) :
+    laurentEval v (laurentQuantumInteger r) = (r : R) := by
+  rw [show v = 1 from Units.ext hv, laurentEval_one_laurentQuantumInteger]
+
+variable {v} in
 /-- At `v = 1` the operator `E` is the derivation `x ∂_y` of the polynomial ring. -/
 theorem equivMvPolynomial_dividedE_one (hv : (v : R) = 1) (a : QuantumPlane (v : R)) :
     equivMvPolynomial hv (dividedE v 1 a) = X 0 * pderiv 1 (equivMvPolynomial hv a) := by
   suffices h : (equivMvPolynomial hv).toLinearMap ∘ₗ dividedE v 1 =
       LinearMap.mulLeft R (X 0) ∘ₗ (pderiv (R := R) (1 : Fin 2)).toLinearMap ∘ₗ
         (equivMvPolynomial hv).toLinearMap from LinearMap.congr_fun h a
-  have hv' : v = 1 := Units.ext hv
-  have hint (r : ℤ) : laurentEval v (laurentQuantumInteger r) = (r : R) := by
-    rw [hv', laurentEval_one_laurentQuantumInteger]
   refine (basis _).ext fun ⟨j, k⟩ => ?_
   rcases j with _ | j
   · simp
-  · simp [hint, -map_add, smul_eq_C_mul]
+  · simp [laurentEval_laurentQuantumInteger_of_eq_one hv, -map_add, smul_eq_C_mul]
     ring
 
 variable {v} in
@@ -174,13 +176,10 @@ theorem equivMvPolynomial_dividedF_one (hv : (v : R) = 1) (a : QuantumPlane (v :
   suffices h : (equivMvPolynomial hv).toLinearMap ∘ₗ dividedF v 1 =
       LinearMap.mulLeft R (X 1) ∘ₗ (pderiv (R := R) (0 : Fin 2)).toLinearMap ∘ₗ
         (equivMvPolynomial hv).toLinearMap from LinearMap.congr_fun h a
-  have hv' : v = 1 := Units.ext hv
-  have hint (r : ℤ) : laurentEval v (laurentQuantumInteger r) = (r : R) := by
-    rw [hv', laurentEval_one_laurentQuantumInteger]
   refine (basis _).ext fun ⟨j, k⟩ => ?_
   rcases k with _ | k
   · simp
-  · simp [hint, -map_add, smul_eq_C_mul]
+  · simp [laurentEval_laurentQuantumInteger_of_eq_one hv, -map_add, smul_eq_C_mul]
     ring
 
 end One

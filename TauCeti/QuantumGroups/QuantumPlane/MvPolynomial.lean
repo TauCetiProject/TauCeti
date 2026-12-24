@@ -50,7 +50,10 @@ private def exponentEquiv : ℕ × ℕ ≃ (Fin 2 →₀ ℕ) :=
 
 private theorem exponentEquiv_apply (j k : ℕ) :
     exponentEquiv (j, k) = (finTwoArrowEquiv' ℕ).symm (k, j) := by
-  rw [exponentEquiv, Equiv.trans_apply, Equiv.prodComm_apply, Prod.swap_prod_mk]
+  simp [exponentEquiv]
+
+private theorem degree_exponentEquiv (j k : ℕ) : (exponentEquiv (j, k)).degree = j + k := by
+  simp [Finsupp.degree_eq_sum, exponentEquiv_apply, add_comm]
 
 private theorem monomial_exponentEquiv (j k : ℕ) :
     monomial (exponentEquiv (j, k)) (1 : R) = X 1 ^ j * X 0 ^ k := by
@@ -58,19 +61,16 @@ private theorem monomial_exponentEquiv (j k : ℕ) :
 
 /-- The quantum plane with parameter `1` is the polynomial ring in `x = X 0` and `y = X 1`. -/
 def equivMvPolynomial {q : R} (hq : q = 1) : QuantumPlane q ≃ₐ[R] MvPolynomial (Fin 2) R :=
-  AlgEquiv.ofBijective (lift (X 0) (X 1) (by rw [hq, one_smul, mul_comm])) <| by
-    have h : (lift (X 0) (X 1) (by rw [hq, one_smul, mul_comm]) :
-        QuantumPlane q →ₐ[R] MvPolynomial (Fin 2) R).toLinearMap =
+  have hxy : (X 0 * X 1 : MvPolynomial (Fin 2) R) = q • (X 1 * X 0) := by
+    rw [hq, one_smul, mul_comm]
+  AlgEquiv.ofBijective (lift (X 0) (X 1) hxy) <| by
+    have h : (lift (X 0) (X 1) hxy).toLinearMap =
         ((basis q).equiv (basisMonomials (Fin 2) R) exponentEquiv).toLinearMap :=
       (basis q).ext fun ⟨j, k⟩ => by
-        rw [AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
-          coe_basisMonomials]
-        beta_reduce
-        rw [monomial_exponentEquiv, QuantumPlane.basis_apply]
-        simp
-    have h' := congrArg DFunLike.coe h
-    rw [AlgHom.coe_toLinearMap] at h'
-    rw [h']
+        have hl : lift (X 0) (X 1) hxy (basis q (j, k)) = X 1 ^ j * X 0 ^ k := by
+          simp [QuantumPlane.basis_apply]
+        simp [hl, monomial_exponentEquiv]
+    rw [← AlgHom.coe_toLinearMap, h]
     exact LinearEquiv.bijective _
 
 variable {q : R} (hq : q = 1)
@@ -107,9 +107,7 @@ theorem map_equivMvPolynomial_homogeneousSubmodule (n : ℕ) :
     simpa using (isHomogeneous_X_pow (R := R) (1 : Fin 2) j).mul (isHomogeneous_X_pow 0 k)
   · refine MvPolynomial.homogeneousSubmodule_le_iff.mpr fun d hdeg => ?_
     obtain ⟨⟨j, k⟩, rfl⟩ := exponentEquiv.surjective d
-    have hjk : j + k = n := by
-      rw [← hdeg, Finsupp.degree_eq_sum, exponentEquiv_apply,
-        ← Finsupp.sum_fintype _ (fun _ m => m) fun _ => rfl, finTwoArrowEquiv'_sum_eq, add_comm]
+    have hjk : j + k = n := (degree_exponentEquiv j k).symm.trans hdeg
     rw [monomial_exponentEquiv]
     refine ⟨basis q (j, k), hjk ▸ basis_mem_homogeneousSubmodule q j k, ?_⟩
     simp
