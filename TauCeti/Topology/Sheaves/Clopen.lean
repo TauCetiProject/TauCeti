@@ -7,13 +7,17 @@ module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
+public import Mathlib.Topology.InductiveDimension.Classes
 public import Mathlib.Topology.Sets.Closeds
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.Topology.Separation.Regular
+import TauCeti.CategoryTheory.Sites.FiniteGluing
+import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Sheaves on a profinite space are functors on its clopens
 
-Let `X` be a profinite space, that is, a compact, Hausdorff and totally disconnected space. A sheaf
+Let `X` be a compact space with a basis of clopen sets, for example a profinite space. A sheaf
 on `X` is the same as a contravariant functor `P` on the Boolean algebra of clopens of `X` such that
 `P ⊥` is terminal and `P (U ⊔ V)` is the product of `P U` and `P V` for disjoint clopens `U`, `V`.
 This holds with coefficients in every category with the limits that the comparison of sites needs,
@@ -27,12 +31,16 @@ for example in sets or in abelian groups.
 * `TopologicalSpace.Clopens.IsClopenSheaf`: the two conditions on a functor on the clopens.
 * `TopologicalSpace.Clopens.sheafEquivalence`: the equivalence between sheaves on `X` and functors
   on the clopens with these two conditions.
+* `TopologicalSpace.Clopens.sheafEquivalenceFunctorCompι`: the functor of this equivalence is
+  restriction to the clopens.
 
 ## Main results
 
 * `TopologicalSpace.Clopens.mem_grothendieckTopology_iff`: the covering sieves of this topology.
 * `TopologicalSpace.Clopens.isSheaf_grothendieckTopology_iff`: a presheaf on the clopens is a sheaf
   for the induced topology if and only if it satisfies `IsClopenSheaf`.
+* `TopologicalSpace.Clopens.IsClopenSheaf.nonempty_isLimit_fan`: such a functor takes finite
+  disjoint unions to products.
 
 ## References
 
@@ -121,84 +129,31 @@ private theorem exists_res_sup (h2 : BijectiveOnDisjoint F)
     simpa only [res_res] using this
   · simpa only [res_res] using hsb
 
-/-- Sections over a finite union are determined by their restrictions to its members. -/
-private theorem eq_of_res_finset (h2 : BijectiveOnDisjoint F)
-    (h0 : Nonempty (Unique (F.obj (op (⊥ : Clopens X))))) (t : Finset (Clopens X))
-    {W : Clopens X} (hW : t.sup id = W)
-    (hle : ∀ V ∈ t, V ≤ W) (s s' : F.obj (op W))
-    (h : ∀ V (hV : V ∈ t), res F (hle V hV) s = res F (hle V hV) s') : s = s' := by
-  classical
-  subst hW
-  induction t using Finset.induction_on with
-  | empty =>
-    obtain ⟨_⟩ := h0
-    exact (Subsingleton.elim (α := F.obj (op (⊥ : Clopens X))) s s')
-  | insert a t _ ih =>
-    have hsup : (insert a t).sup id = a ⊔ t.sup id := Finset.sup_insert
-    have key : ∀ s s' : F.obj (op (a ⊔ t.sup id)),
-        res F le_sup_left s = res F le_sup_left s' →
-        res F le_sup_right s = res F le_sup_right s' → s = s' :=
-      fun _ _ => eq_of_res_sup h2
-    revert s s' h hle
-    rw [hsup]
-    intro hle s s' h
-    refine key s s' (h a (Finset.mem_insert_self _ _))
-      (ih (fun V hV => Finset.le_sup (f := id) hV) _ _ fun V hV => ?_)
-    simpa only [res_res] using h V (Finset.mem_insert_of_mem hV)
-
-/-- A compatible family on a finite set of clopens glues to a section over their union. -/
-private theorem exists_res_finset (h2 : BijectiveOnDisjoint F)
-    (h0 : Nonempty (Unique (F.obj (op (⊥ : Clopens X))))) (t : Finset (Clopens X))
-    (y : ∀ V ∈ t, F.obj (op V))
-    (hy : ∀ V (hV : V ∈ t) V' (hV' : V' ∈ t),
-      res F inf_le_left (y V hV) = res F inf_le_right (y V' hV')) :
-    ∃ s : F.obj (op (t.sup id)), ∀ V (hV : V ∈ t),
-      res F (Finset.le_sup (f := id) hV) s = y V hV := by
-  classical
-  induction t using Finset.induction_on with
-  | empty =>
-    obtain ⟨_⟩ := h0
-    exact ⟨(default : F.obj (op (⊥ : Clopens X))), fun V hV => absurd hV (Finset.notMem_empty V)⟩
-  | insert a t _ ih =>
-    obtain ⟨s', hs'⟩ := ih (fun V hV => y V (Finset.mem_insert_of_mem hV))
-      fun V hV V' hV' => hy _ _ _ _
-    have hsup : (t.image (a ⊓ ·)).sup id = a ⊓ t.sup id := by
-      rw [Finset.sup_image, Finset.sup_inf_distrib_left]
-      rfl
-    have hle : ∀ V ∈ t.image (a ⊓ ·), V ≤ a ⊓ t.sup id := fun V hV =>
-      hsup ▸ Finset.le_sup (f := id) hV
-    have hagree : res F inf_le_left (y a (Finset.mem_insert_self _ _)) =
-        res F inf_le_right s' := by
-      refine eq_of_res_finset h2 h0 _ hsup hle _ _ fun Z hZ => ?_
-      obtain ⟨V, hV, rfl⟩ := Finset.mem_image.1 hZ
-      have h := congrArg (res F (show a ⊓ V ≤ a ⊓ V from le_rfl))
-        (hy a (Finset.mem_insert_self _ _) V (Finset.mem_insert_of_mem hV))
-      rw [← hs' V hV] at h
-      simpa only [res_res] using h
-    obtain ⟨s, hsa, hst⟩ := exists_res_sup h2 _ _ hagree
-    have hins : (insert a t).sup id = a ⊔ t.sup id := Finset.sup_insert
-    refine ⟨res F hins.le s, fun V hV => ?_⟩
-    rw [res_res]
-    obtain rfl | hV' := Finset.mem_insert.1 hV
-    · exact hsa
-    · have h := congrArg (res F (Finset.le_sup (f := id) hV')) hst
-      rw [hs' V hV', res_res] at h
-      exact h
+/-- A presheaf which takes disjoint unions to products takes the square of `U ⊓ V, U, V, U ⊔ V` to
+a pullback square. -/
+private theorem isPullback_of_bijective (h2 : BijectiveOnDisjoint F) {a b c d : Clopens X}
+    (h : Lattice.BicartSq a b c d) :
+    IsPullback (F.map (homOfLE h.le₂₄).op) (F.map (homOfLE h.le₃₄).op) (F.map (homOfLE h.le₁₂).op)
+      (F.map (homOfLE h.le₁₃).op) := by
+  obtain ⟨rfl, rfl⟩ : d = b ⊔ c ∧ a = b ⊓ c := ⟨h.sup_eq.symm, h.inf_eq.symm⟩
+  refine (Types.isPullback_iff _ _ _ _).2 ⟨?_, fun s s' hs => eq_of_res_sup h2 hs.1 hs.2,
+    fun s t hst => exists_res_sup h2 s t hst⟩
+  simp only [← F.map_comp, ← op_comp, homOfLE_comp]
 
 end Types
 
-variable [CompactSpace X] [T2Space X] [TotallyDisconnectedSpace X]
+variable [ZeroDimensionalSpace X]
 
-/-- The clopens form a basis of a profinite space. -/
-instance : (toOpensFunctor X).IsCoverDense (Opens.grothendieckTopology X) :=
-  ⟨fun U x hx => by
-    obtain ⟨V, hV, hxV, hVU⟩ := exists_isClopen_mem_of_isOpen U.isOpen hx
-    let W : Clopens X := ⟨V, hV⟩
-    have hWU : (toOpensFunctor X).obj W ≤ U := fun y hy => hVU hy
-    exact ⟨_, homOfLE hWU, ⟨⟨W, 𝟙 _, homOfLE hWU, (Category.id_comp _).symm⟩⟩,
-      by simpa [W, ← SetLike.mem_coe] using hxV⟩⟩
+/-- The clopens form a basis of a zero-dimensional space. -/
+instance : (toOpensFunctor X).IsCoverDense (Opens.grothendieckTopology X) := by
+  refine (TopCat.Opens.coverDense_iff_isBasis (X := TopCat.of X) (toOpensFunctor X)).2
+    (Opens.isBasis_iff_nbhd.2 fun {U x} hx => ?_)
+  obtain ⟨V, hV, hxV, hVU⟩ := isTopologicalBasis_isClopen.exists_subset_of_mem_open hx U.isOpen
+  exact ⟨_, ⟨⟨V, hV⟩, rfl⟩, by simpa [← SetLike.mem_coe] using hxV,
+    fun y hy => hVU (by simpa [← SetLike.mem_coe] using hy)⟩
 
-/-- The Grothendieck topology on the clopens of a profinite space induced by its open sets. -/
+/-- The Grothendieck topology on the clopens of a zero-dimensional space, for
+example a profinite space, induced by its open sets. -/
 def grothendieckTopology : GrothendieckTopology (Clopens X) :=
   (toOpensFunctor X).inducedTopology (Opens.grothendieckTopology X)
 
@@ -217,128 +172,99 @@ theorem mem_grothendieckTopology_iff {U : Clopens X} {R : Sieve U} :
     exact ⟨(toOpensFunctor X).obj V, (toOpensFunctor X).map (homOfLE hV),
       ⟨V, homOfLE hV, 𝟙 _, hR, (Category.id_comp _).symm⟩, hxV⟩
 
-/-- A covering sieve on a clopen contains a finite family of clopens with that union. -/
-private theorem exists_finset_sup_eq {U : Clopens X} {R : Sieve U}
+/-- The empty sieve covers the empty clopen. -/
+private theorem bot_mem_grothendieckTopology :
+    (⊥ : Sieve (⊥ : Clopens X)) ∈ grothendieckTopology X ⊥ :=
+  mem_grothendieckTopology_iff.2 fun x hx => by simp [← SetLike.mem_coe] at hx
+
+/-- A sheaf of types on the clopens has a terminal value on the empty clopen. -/
+private theorem nonempty_isTerminal_of_isSheaf {F : (Clopens X)ᵒᵖ ⥤ Type w}
+    (hF : Presieve.IsSheaf (grothendieckTopology X) F) :
+    Nonempty (IsTerminal (F.obj (op (⊥ : Clopens X)))) :=
+  ⟨Sheaf.isTerminalOfBotCover ⟨F, (isSheaf_iff_isSheaf_of_type _ _).2 hF⟩ ⊥
+    bot_mem_grothendieckTopology⟩
+
+/-- A sheaf of types on the clopens takes disjoint unions to products. -/
+private theorem bijectiveOnDisjoint_of_isSheaf {F : (Clopens X)ᵒᵖ ⥤ Type w}
+    (hF : Presieve.IsSheaf (grothendieckTopology X) F) : BijectiveOnDisjoint F := by
+  intro U V hd
+  let Z : Bool → Clopens X := fun i => cond i U V
+  have hZ : ∀ i, Z i ≤ U ⊔ V := Bool.rec le_sup_right le_sup_left
+  have mem : Sieve.generate (Presieve.ofArrows Z fun i => homOfLE (hZ i)) ∈
+      grothendieckTopology X (U ⊔ V) := mem_grothendieckTopology_iff.2 fun x hx => by
+    obtain hx | hx : x ∈ U ∨ x ∈ V := by simpa [← SetLike.mem_coe] using hx
+    · exact ⟨U, le_sup_left, Sieve.le_generate _ _ _ (Presieve.ofArrows.mk true), hx⟩
+    · exact ⟨V, le_sup_right, Sieve.le_generate _ _ _ (Presieve.ofArrows.mk false), hx⟩
+  have h := (Presieve.isSheafFor_iff_generate _).2 (hF _ mem)
+  rw [Presieve.isSheafFor_arrows_iff] at h
+  -- A clopen below both `U` and `V` is empty, so there is only one section over it.
+  have key : ∀ W : Clopens X, W ≤ U → W ≤ V → Subsingleton (F.obj (op W)) := by
+    intro W hU hV
+    obtain rfl : W = ⊥ := le_bot_iff.1 (hd hU hV)
+    obtain ⟨h0⟩ := nonempty_isTerminal_of_isSheaf hF
+    have := Types.isTerminalEquivUnique _ h0
+    infer_instance
+  refine (Function.bijective_iff_existsUnique _).2 fun ⟨a, b⟩ => ?_
+  let y : ∀ i, F.obj (op (Z i)) := Bool.rec b a
+  have hy : Presieve.Arrows.Compatible F (fun i => homOfLE (hZ i)) y := by
+    rw [Presieve.Arrows.compatible_homOfLE_iff]
+    rintro (_ | _) (_ | _)
+    · rfl
+    · exact (key _ inf_le_right inf_le_left).elim _ _
+    · exact (key _ inf_le_left inf_le_right).elim _ _
+    · rfl
+  refine (existsUnique_congr fun s => ?_).1 (h y hy)
+  exact Bool.forall_bool.trans (and_comm.trans Prod.mk_inj.symm)
+
+variable [CompactSpace X]
+
+/-- A covering sieve on a clopen contains a finite family of clopens which covers it. -/
+private theorem exists_finset_le_sup {U : Clopens X} {R : Sieve U}
     (hR : R ∈ grothendieckTopology X U) :
-    ∃ t : Finset (Clopens X), (∀ V ∈ t, ∃ h : V ≤ U, R (homOfLE h)) ∧ t.sup id = U := by
-  classical
+    ∃ t : Finset {V : Clopens X // ∃ h : V ≤ U, R (homOfLE h)}, U ≤ t.sup Subtype.val := by
   rw [mem_grothendieckTopology_iff] at hR
   obtain ⟨s, hs⟩ := U.isClopen.isClosed.isCompact.elim_finite_subcover
     (fun V : {V : Clopens X // ∃ h : V ≤ U, R (homOfLE h)} => (V.val : Set X))
     (fun V => V.val.isClopen.isOpen) fun x hx => by
       obtain ⟨V, h, hV, hxV⟩ := hR x hx
       exact Set.mem_iUnion.2 ⟨⟨V, h, hV⟩, hxV⟩
-  have ht : ∀ V ∈ s.image Subtype.val, ∃ h : V ≤ U, R (homOfLE h) := fun V hV => by
-    obtain ⟨W, -, rfl⟩ := Finset.mem_image.1 hV
-    exact W.property
-  refine ⟨_, ht, le_antisymm (Finset.sup_le fun V hV => (ht V hV).choose) fun x hx => ?_⟩
+  refine ⟨s, fun x hx => ?_⟩
   obtain ⟨V, hV, hxV⟩ := Set.mem_iUnion₂.1 (hs hx)
-  exact (Finset.le_sup (f := id) (Finset.mem_image_of_mem _ hV) : V.val ≤ _) hxV
+  exact (Finset.le_sup (f := Subtype.val) hV : V.val ≤ _) hxV
 
 /-- A presheaf of types with the two conditions is a sheaf for the topology on the clopens. -/
 private theorem isSheaf_of_bijective {F : (Clopens X)ᵒᵖ ⥤ Type w} (h2 : BijectiveOnDisjoint F)
-    (h0 : Nonempty (Unique (F.obj (op (⊥ : Clopens X))))) :
+    (h0 : Nonempty (IsTerminal (F.obj (op (⊥ : Clopens X))))) :
     Presieve.IsSheaf (grothendieckTopology X) F := by
-  classical
   intro W R hR x hx
   rw [Presieve.compatible_iff_sieveCompatible] at hx
-  obtain ⟨t, ht, htW⟩ := exists_finset_sup_eq hR
-  -- The members of the family only depend on the clopen.
-  have hx' : ∀ {Z Z' : Clopens X} (h : Z' ≤ Z) (hZ : Z ≤ W) (hR : R (homOfLE hZ)),
-      x (homOfLE (h.trans hZ)) (R.downward_closed hR (homOfLE h)) =
-        res F h (x (homOfLE hZ) hR) :=
-    fun h hZ hR => hx (homOfLE hZ) (homOfLE h) hR
-  obtain ⟨s, hs⟩ := exists_res_finset h2 h0 t
-    (fun V hV => x _ (ht V hV).choose_spec) fun V hV V' hV' =>
-      (hx' inf_le_left _ (ht V hV).choose_spec).symm.trans
-        (hx' inf_le_right _ (ht V' hV').choose_spec)
-  subst htW
+  obtain ⟨t, htW⟩ := exists_finset_le_sup hR
+  let K : {V : Clopens X // ∃ h : V ≤ W, R (homOfLE h)} → Clopens X := Subtype.val
+  let y (i) : F.obj (op (K i)) := x (homOfLE i.property.choose) i.property.choose_spec
+  have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) := isPullback_of_bijective h2 h
+  -- The member at `i`, restricted to a smaller clopen, is the member of the family at that clopen.
+  have hy : ∀ i (M : Clopens X) (hM : M ≤ W) (hR : R (homOfLE hM)) (hMi : M ≤ K i),
+      res F hMi (y i) = x (homOfLE hM) hR :=
+    fun i M _ _ hMi => (hx (homOfLE i.property.choose) (homOfLE hMi) i.property.choose_spec).symm
+  obtain ⟨s, hs⟩ := F.exists_forall_map_eq_of_finset h0 hG K y
+    (fun i j M hi hj => by
+      have hM : M ≤ W := hi.trans i.property.choose
+      have hRM : R (homOfLE hM) := R.downward_closed i.property.choose_spec (homOfLE hi)
+      exact (hy i M hM hRM hi).trans (hy j M hM hRM hj).symm)
+    t htW
   have hamalg : x.IsAmalgamation s := by
-    intro Z f hf
-    obtain ⟨hZ, rfl⟩ : ∃ hZ : Z ≤ t.sup id, f = homOfLE hZ := ⟨f.le, Subsingleton.elim _ _⟩
-    have hsup : (t.image (Z ⊓ ·)).sup id = Z := by
-      rw [Finset.sup_image]
-      exact (Finset.sup_inf_distrib_left t id Z).symm.trans (inf_eq_left.2 hZ)
-    refine eq_of_res_finset h2 h0 _ hsup (fun V hV => hsup ▸ Finset.le_sup (f := id) hV) _ _
-      fun Y hY => ?_
-    obtain ⟨V, hV, rfl⟩ := Finset.mem_image.1 hY
-    change res F inf_le_left (res F hZ s) = res F inf_le_left (x (homOfLE hZ) hf)
-    rw [res_res, ← hx' inf_le_left hZ hf]
-    refine Eq.trans ?_ (hx' inf_le_right _ (ht V hV).choose_spec).symm
-    rw [← hs V hV, res_res]
+    intro M f hf
+    obtain ⟨hM, rfl⟩ : ∃ hM : M ≤ W, f = homOfLE hM := ⟨f.le, Subsingleton.elim _ _⟩
+    refine F.eq_of_forall_map_eq_of_finset h0 hG K t (hM.trans htW) fun i hi N hN hNi => ?_
+    exact (res_res F hN hM s).trans <| (hs i hi N (hN.trans hM) hNi).trans <|
+      (hy i N (hN.trans hM) (R.downward_closed hf (homOfLE hN)) hNi).trans
+        (hx _ (homOfLE hN) hf)
   refine ⟨s, hamalg, fun s' hs' => ?_⟩
-  refine eq_of_res_finset h2 h0 t rfl (fun V hV => Finset.le_sup (f := id) hV) _ _ fun V hV => ?_
-  exact (hs' _ (ht V hV).choose_spec).trans (hamalg _ (ht V hV).choose_spec).symm
-
-/-- A sheaf of types on the clopens has exactly one section over the empty clopen. -/
-private theorem nonempty_unique_of_isSheaf {F : (Clopens X)ᵒᵖ ⥤ Type w}
-    (hF : Presieve.IsSheaf (grothendieckTopology X) F) :
-    Nonempty (Unique (F.obj (op (⊥ : Clopens X)))) := by
-  have hR : (⊥ : Sieve (⊥ : Clopens X)) ∈ grothendieckTopology X ⊥ :=
-    mem_grothendieckTopology_iff.2 fun x hx => by simp [← SetLike.mem_coe] at hx
-  obtain ⟨s, -, hs⟩ := hF _ hR (fun _ _ h => h.elim) fun _ _ _ _ _ _ _ h => h.elim
-  exact ⟨{ default := s, uniq := fun t => hs t fun _ _ h => h.elim }⟩
-
-/-- The sieve of the clopens that lie in `U` or in `V` covers `U ⊔ V`. -/
-private def sieveSup (U V : Clopens X) : Sieve (U ⊔ V) where
-  arrows Z _ := Z ≤ U ∨ Z ≤ V
-  downward_closed h g := h.imp g.le.trans g.le.trans
-
-/-- The sieve `sieveSup U V` is covering. -/
-private theorem sieveSup_mem (U V : Clopens X) : sieveSup U V ∈ grothendieckTopology X (U ⊔ V) :=
-  mem_grothendieckTopology_iff.2 fun x hx => by
-    obtain hx | hx : x ∈ U ∨ x ∈ V := by simpa [← SetLike.mem_coe] using hx
-    · exact ⟨U, le_sup_left, Or.inl le_rfl, hx⟩
-    · exact ⟨V, le_sup_right, Or.inr le_rfl, hx⟩
-
-/-- Sections of a sheaf of types over two disjoint clopens glue. -/
-private theorem exists_res_of_isSheaf {F : (Clopens X)ᵒᵖ ⥤ Type w}
-    (hF : Presieve.IsSheaf (grothendieckTopology X) F) {U V : Clopens X} (hd : Disjoint U V)
-    (a : F.obj (op U)) (b : F.obj (op V)) :
-    ∃ s : F.obj (op (U ⊔ V)), res F le_sup_left s = a ∧ res F le_sup_right s = b := by
-  classical
-  have h0 := nonempty_unique_of_isSheaf hF
-  let x : Presieve.FamilyOfElements F (sieveSup U V).arrows := fun Z _ hf =>
-    if h : Z ≤ U then res F h a else res F (Or.resolve_left hf h) b
-  have hx : x.Compatible := by
-    rw [Presieve.compatible_iff_sieveCompatible]
-    intro Z Z' f g hf
-    change _ = F.map g.op _
-    obtain ⟨hg, rfl⟩ : ∃ hg : Z' ≤ Z, g = homOfLE hg := ⟨g.le, Subsingleton.elim _ _⟩
-    by_cases hZ : Z ≤ U
-    · simp only [x, dite_eq_left hZ, dite_eq_left (hg.trans hZ)]
-      exact (res_res F hg hZ a).symm
-    · by_cases hZ' : Z' ≤ U
-      · have hbot : Z' = ⊥ :=
-          le_bot_iff.1 (hd hZ' (hg.trans (Or.resolve_left hf hZ)))
-        subst hbot
-        obtain ⟨_⟩ := h0
-        exact Subsingleton.elim (α := F.obj (op (⊥ : Clopens X))) _ _
-      · simp only [x, dite_eq_right hZ, dite_eq_right hZ']
-        exact (res_res F hg _ b).symm
-  obtain ⟨s, hs, -⟩ := hF _ (sieveSup_mem U V) x hx
-  refine ⟨s, ?_, ?_⟩
-  · exact (hs (homOfLE le_sup_left) (Or.inl le_rfl)).trans (by simp [x, res])
-  · refine (hs (homOfLE le_sup_right) (Or.inr le_rfl)).trans ?_
-    by_cases h : V ≤ U
-    · have hbot : V = ⊥ := le_bot_iff.1 (hd h le_rfl)
-      subst hbot
-      obtain ⟨_⟩ := h0
-      exact Subsingleton.elim (α := F.obj (op (⊥ : Clopens X))) _ _
-    · simp [x, h, res]
-
-/-- A sheaf of types on the clopens takes disjoint unions to products. -/
-private theorem bijectiveOnDisjoint_of_isSheaf {F : (Clopens X)ᵒᵖ ⥤ Type w}
-    (hF : Presieve.IsSheaf (grothendieckTopology X) F) : BijectiveOnDisjoint F := by
-  refine fun U V hd => ⟨fun s s' h => ?_, fun ⟨a, b⟩ => ?_⟩
-  · obtain ⟨ha, hb⟩ := Prod.ext_iff.1 h
-    refine (hF _ (sieveSup_mem U V)).isSeparatedFor.ext fun Z f hf => ?_
-    obtain ⟨g, rfl⟩ : ∃ g : Z ≤ U ⊔ V, f = homOfLE g := ⟨f.le, Subsingleton.elim _ _⟩
-    rcases hf with hZ | hZ
-    · simpa only [res_res] using congrArg (res F hZ) ha
-    · simpa only [res_res] using congrArg (res F hZ) hb
-  · obtain ⟨s, ha, hb⟩ := exists_res_of_isSheaf hF hd a b
-    exact ⟨s, Prod.ext ha hb⟩
+  refine F.eq_of_forall_map_eq_of_finset h0 hG K t htW fun i _ N _ hNi => ?_
+  have h : res F i.property.choose s' = res F i.property.choose s :=
+    (hs' _ i.property.choose_spec).trans (hamalg _ i.property.choose_spec).symm
+  exact (res_res F hNi i.property.choose s').symm.trans <|
+    (congrArg (res F hNi) h).trans (res_res F hNi i.property.choose s)
 
 variable {A : Type u'} [Category.{v} A]
 
@@ -346,61 +272,131 @@ variable {A : Type u'} [Category.{v} A]
 two clopens to the product. -/
 structure IsClopenSheaf (P : (Clopens X)ᵒᵖ ⥤ A) : Prop where
   /-- The value on the empty clopen is terminal. -/
-  isTerminal : Nonempty (IsTerminal (P.obj (op ⊥)))
+  nonempty_isTerminal : Nonempty (IsTerminal (P.obj (op ⊥)))
   /-- The value on a disjoint union is the product of the two values. -/
-  isLimit : ∀ U V : Clopens X, Disjoint U V → Nonempty (IsLimit (BinaryFan.mk
+  nonempty_isLimit : ∀ U V : Clopens X, Disjoint U V → Nonempty (IsLimit (BinaryFan.mk
     (P.map (homOfLE (le_sup_left : U ≤ U ⊔ V)).op)
     (P.map (homOfLE (le_sup_right : V ≤ U ⊔ V)).op)))
 
-/-- A presheaf on the clopens of a profinite space is a sheaf if and only if it sends the empty
+omit [ZeroDimensionalSpace X] [CompactSpace X] in
+/-- The sections from a fixed object of a presheaf with the two conditions have a terminal value
+on the empty clopen. -/
+private theorem IsClopenSheaf.nonempty_isTerminal_coyoneda {P : (Clopens X)ᵒᵖ ⥤ A}
+    (hP : IsClopenSheaf P) (E : A) :
+    Nonempty (IsTerminal ((P ⋙ coyoneda.obj (op E)).obj (op (⊥ : Clopens X)))) := by
+  obtain ⟨h0⟩ := hP.nonempty_isTerminal
+  exact ⟨(Types.isTerminalEquivUnique _).symm
+    { default := h0.from E
+      uniq := fun f => h0.hom_ext _ _ }⟩
+
+omit [ZeroDimensionalSpace X] [CompactSpace X] in
+/-- The sections from a fixed object of a presheaf with the two conditions take disjoint unions to
+products. -/
+private theorem IsClopenSheaf.bijectiveOnDisjoint_coyoneda {P : (Clopens X)ᵒᵖ ⥤ A}
+    (hP : IsClopenSheaf P) (E : A) : BijectiveOnDisjoint (P ⋙ coyoneda.obj (op E)) := by
+  intro U V hd
+  obtain ⟨hl⟩ := hP.nonempty_isLimit U V hd
+  refine ⟨fun f g h => ?_, fun ⟨a, b⟩ => ?_⟩
+  · obtain ⟨ha, hb⟩ := Prod.ext_iff.1 h
+    exact BinaryFan.IsLimit.hom_ext hl ha hb
+  · obtain ⟨l, ha, hb⟩ := BinaryFan.IsLimit.lift' hl a b
+    exact ⟨l, Prod.ext ha hb⟩
+
+omit [ZeroDimensionalSpace X] [CompactSpace X] in
+/-- A presheaf with the two conditions takes a finite disjoint union of clopens to the product. -/
+theorem IsClopenSheaf.nonempty_isLimit_fan {P : (Clopens X)ᵒᵖ ⥤ A} (hP : IsClopenSheaf P)
+    {ι : Type*} [Fintype ι] {U : ι → Clopens X} (hd : Pairwise fun i j => Disjoint (U i) (U j)) :
+    Nonempty (IsLimit (Fan.mk (P.obj (op (Finset.univ.sup U)))
+      fun i => P.map (homOfLE (Finset.le_sup (f := U) (Finset.mem_univ i))).op)) := by
+  have glue (E : A) (f : ∀ i, E ⟶ P.obj (op (U i))) :
+      ∃ g : E ⟶ P.obj (op (Finset.univ.sup U)),
+        (∀ i, g ≫ P.map (homOfLE (Finset.le_sup (f := U) (Finset.mem_univ i))).op = f i) ∧
+        ∀ g' : E ⟶ P.obj (op (Finset.univ.sup U)),
+          (∀ i, g' ≫ P.map (homOfLE (Finset.le_sup (f := U) (Finset.mem_univ i))).op = f i) →
+            g' = g := by
+    let G := P ⋙ coyoneda.obj (op E)
+    have h0 := hP.nonempty_isTerminal_coyoneda E
+    have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) :=
+      isPullback_of_bijective (hP.bijectiveOnDisjoint_coyoneda E) h
+    obtain ⟨g, hg⟩ := G.exists_forall_map_eq_of_finset h0 hG U f (fun i j M hi hj => by
+      obtain rfl | hij := eq_or_ne i j
+      · rfl
+      obtain rfl : M = ⊥ := le_bot_iff.1 (hd hij hi hj)
+      have := Types.isTerminalEquivUnique _ h0.some
+      exact Subsingleton.elim (α := G.obj (op (⊥ : Clopens X))) _ _) Finset.univ le_rfl
+    have hfac (i : ι) : res G (Finset.le_sup (f := U) (Finset.mem_univ i)) g = f i :=
+      (hg i (Finset.mem_univ i) (U i) (Finset.le_sup (Finset.mem_univ i)) le_rfl).trans
+        (ConcreteCategory.congr_hom (G.map_id (op (U i))) (f i))
+    refine ⟨g, hfac, fun g' hg' => ?_⟩
+    refine G.eq_of_forall_map_eq_of_finset h0 hG U Finset.univ le_rfl fun i _ M _ hMi => ?_
+    have hi := Finset.le_sup (f := U) (Finset.mem_univ i)
+    exact (res_res G hMi hi g').symm.trans <|
+      (congrArg (res G hMi) ((hg' i).trans (hfac i).symm)).trans (res_res G hMi hi g)
+  choose lift hfac huniq using fun s : Fan fun i => P.obj (op (U i)) => glue s.pt s.proj
+  exact ⟨Fan.IsLimit.mk _ lift hfac huniq⟩
+
+/-- A presheaf on the clopens of a compact zero-dimensional space is
+a sheaf if and only if it sends the empty
 clopen to a terminal object and disjoint unions to products. -/
 theorem isSheaf_grothendieckTopology_iff (P : (Clopens X)ᵒᵖ ⥤ A) :
     Presheaf.IsSheaf (grothendieckTopology X) P ↔ IsClopenSheaf P := by
   constructor
   · intro hP
-    have h0 := fun E => nonempty_unique_of_isSheaf (hP E)
-    have h2 := fun E => bijectiveOnDisjoint_of_isSheaf (hP E)
-    refine ⟨?_, fun U V hd => ?_⟩
-    · have (E : A) : Unique (E ⟶ P.obj (op ⊥)) := Classical.choice (h0 E)
-      exact ⟨IsTerminal.ofUnique _⟩
-    · have hb (E : A) := h2 E U V hd
-      choose lift hlift using fun s : BinaryFan (P.obj (op U)) (P.obj (op V)) =>
-        (hb s.pt).2 (s.fst, s.snd)
-      exact ⟨BinaryFan.IsLimit.mk _ (fun {T} f g => lift (BinaryFan.mk f g))
-        (fun f g => (Prod.ext_iff.1 (hlift (BinaryFan.mk f g))).1)
-        (fun f g => (Prod.ext_iff.1 (hlift (BinaryFan.mk f g))).2)
-        fun f g m hf hg => (hb _).1 <|
-          (Prod.ext hf hg).trans (hlift (BinaryFan.mk f g)).symm⟩
-  · rintro ⟨⟨h0⟩, h2⟩ E
-    refine isSheaf_of_bijective (fun U V hd => ?_) ⟨{
-      default := h0.from E
-      uniq := fun f => h0.hom_ext _ _ }⟩
-    obtain ⟨hl⟩ := h2 U V hd
-    refine ⟨fun f g h => ?_, fun ⟨a, b⟩ => ?_⟩
-    · obtain ⟨ha, hb⟩ := Prod.ext_iff.1 h
-      exact BinaryFan.IsLimit.hom_ext hl ha hb
-    · obtain ⟨l, ha, hb⟩ := BinaryFan.IsLimit.lift' hl a b
-      exact ⟨l, Prod.ext ha hb⟩
+    refine ⟨⟨Sheaf.isTerminalOfBotCover ⟨P, hP⟩ ⊥ bot_mem_grothendieckTopology⟩,
+      fun U V hd => ?_⟩
+    have hb (E : A) := bijectiveOnDisjoint_of_isSheaf (hP E) U V hd
+    choose lift hlift using fun s : BinaryFan (P.obj (op U)) (P.obj (op V)) =>
+      (hb s.pt).2 (s.fst, s.snd)
+    exact ⟨BinaryFan.IsLimit.mk _ (fun {T} f g => lift (BinaryFan.mk f g))
+      (fun f g => (Prod.ext_iff.1 (hlift (BinaryFan.mk f g))).1)
+      (fun f g => (Prod.ext_iff.1 (hlift (BinaryFan.mk f g))).2)
+      fun f g m hf hg => (hb _).1 <|
+        (Prod.ext hf hg).trans (hlift (BinaryFan.mk f g)).symm⟩
+  · exact fun hP E => isSheaf_of_bijective (hP.bijectiveOnDisjoint_coyoneda E)
+      (hP.nonempty_isTerminal_coyoneda E)
 
 variable (X A)
 
-/-- On a profinite space, sheaves are equivalent to presheaves on the clopens which send the empty
-clopen to a terminal object and disjoint unions to products. The functor restricts a sheaf to the
-clopens. -/
-noncomputable def sheafEquivalence [HasLimitsOfSize.{u, u} A] :
+/-- On a compact zero-dimensional space, for example a profinite space, sheaves are equivalent to
+presheaves on the clopens which send the empty clopen to a terminal object and disjoint unions to
+products. The functor restricts a sheaf to the clopens. -/
+noncomputable def sheafEquivalence
+    [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A] :
     Sheaf (Opens.grothendieckTopology X) A ≌
       ObjectProperty.FullSubcategory (IsClopenSheaf (X := X) (A := A)) :=
   ((toOpensFunctor X).sheafInducedTopologyEquivOfIsCoverDense
     (Opens.grothendieckTopology X) A).symm.trans
-    { functor := ObjectProperty.ιOfLE fun P h => (isSheaf_grothendieckTopology_iff P).1 h
-      inverse := ObjectProperty.ιOfLE fun P h => (isSheaf_grothendieckTopology_iff P).2 h
-      unitIso := Iso.refl _
-      counitIso := Iso.refl _ }
+    (ObjectProperty.fullSubcategoryCongr (by ext P; exact isSheaf_grothendieckTopology_iff P))
+
+/-- The functor of `sheafEquivalence` is restriction of sheaves to the clopens. -/
+noncomputable def sheafEquivalenceFunctorCompι
+    [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A] :
+    (sheafEquivalence X A).functor ⋙ ObjectProperty.ι _ ≅
+      sheafToPresheaf _ A ⋙ (Functor.whiskeringLeft _ _ _).obj (toOpensFunctor X).op :=
+  -- Both functors unfold to precomposition with `(toOpensFunctor X).op`.
+  (Iso.refl _)
 
 /-- The value on a clopen of the functor attached to a sheaf is the value of the sheaf. -/
-noncomputable def sheafEquivalenceFunctorObjIso [HasLimitsOfSize.{u, u} A]
-    (F : Sheaf (Opens.grothendieckTopology X) A) :
-    ((sheafEquivalence X A).functor.obj F).obj ≅ (toOpensFunctor X).op ⋙ F.obj :=
-  (Iso.refl _)
+theorem sheafEquivalence_functor_obj_obj_obj
+    [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A]
+    (F : Sheaf (Opens.grothendieckTopology X) A) (U : (Clopens X)ᵒᵖ) :
+    ((sheafEquivalence X A).functor.obj F).obj.obj U = F.obj.obj ((toOpensFunctor X).op.obj U) :=
+  (rfl)
+
+@[simp]
+theorem sheafEquivalenceFunctorCompι_hom_app_app
+    [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A]
+    (F : Sheaf (Opens.grothendieckTopology X) A) (U : (Clopens X)ᵒᵖ) :
+    ((sheafEquivalenceFunctorCompι X A).hom.app F).app U =
+      eqToHom (sheafEquivalence_functor_obj_obj_obj X A F U) :=
+  (rfl)
+
+@[simp]
+theorem sheafEquivalenceFunctorCompι_inv_app_app
+    [∀ U : (Opens X)ᵒᵖ, HasLimitsOfShape (StructuredArrow U (toOpensFunctor X).op) A]
+    (F : Sheaf (Opens.grothendieckTopology X) A) (U : (Clopens X)ᵒᵖ) :
+    ((sheafEquivalenceFunctorCompι X A).inv.app F).app U =
+      eqToHom (sheafEquivalence_functor_obj_obj_obj X A F U).symm :=
+  (rfl)
 
 end TopologicalSpace.Clopens
