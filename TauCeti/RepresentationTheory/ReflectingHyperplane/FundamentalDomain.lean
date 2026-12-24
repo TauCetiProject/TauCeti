@@ -178,13 +178,14 @@ theorem closure_openChamber [TopologicalSpace V] [ContinuousAdd V] [ContinuousSM
   exact mem_closure_of_tendsto h (eventually_nhdsWithin_of_forall fun t ht ↦
     add_smul_mem_openChamber hx hx₀ ht)
 
-/-- **The points of a convex set off its walls are dense in it.** Let `K` be a convex subset of
-the closed chamber of `x₀`, and let `s` be a set of indices `i` such that `α i` vanishes neither at
-`x₀` nor on all of `K`. Then the points of `K` in the open chamber of `x₀` for the forms `α i`,
-`i ∈ s`, are dense in `K`. -/
-theorem _root_.Convex.subset_closure_inter_openChamber [Finite ι] [TopologicalSpace V]
-    [ContinuousAdd V] [ContinuousSMul ℝ V] {K : Set V} (hK : Convex ℝ K)
-    (hKC : K ⊆ closedChamber α x₀) {s : Set ι} (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
+/-- **The points of a convex set off its walls are dense in it.** Let `s` be a finite set of
+indices, let `K` be a convex subset of the closed chamber of `x₀` for the forms `α i`, `i ∈ s`,
+and suppose that for each `i ∈ s` the form `α i` vanishes neither at `x₀` nor on all of `K`. Then
+the points of `K` in the open chamber of `x₀` for these forms are dense in `K`. -/
+theorem _root_.Convex.subset_closure_inter_openChamber [TopologicalSpace V] [ContinuousAdd V]
+    [ContinuousSMul ℝ V] {K : Set V} (hK : Convex ℝ K) {s : Set ι} [Finite s]
+    (hKC : K ⊆ closedChamber (fun i : s ↦ α i) x₀)
+    (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
     K ⊆ closure (K ∩ openChamber (fun i : s ↦ α i) x₀) := by
   intro k hk
   -- A point `c` of `K` off every wall `ker α i`, `i ∈ s`, lies in the open chamber.
