@@ -45,7 +45,7 @@ Near `a ⋆ u`, the Latour cell is the product of the trajectory space `L(x, r)`
 * **The boundary in the chart.** A stopped trajectory is broken exactly when the trajectory is
   broken or it stops at `r`. So in the chart, `∂Ū(x)` is the boundary `∂L(x, r) × [f r, c j) ∪
   L(x, r) × {f r}` of a product, which is locally collared at `(a, f r)` because `∂L(x, r)` is
-  locally collared at `a` (`IsMorseSmale.exists_isCollar_morseBrokenTrajectorySpaceBoundary` and
+  locally collared at `a` (`IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary` and
   `TauCeti.IsLocallyCollaredAt.subtypeVal_prod_univ_union_univ_prod`).
 
 In index two these are all the corners of the Latour cells, and the local collars there complete
@@ -571,10 +571,9 @@ theorem isLocallyCollaredAt_morseLatourCellComp_of_manifoldMorseIndex_eq_zero
       fun y hy ↦ by nlinarith [s.property.2, hgap' y hy]).2, ← hs0]
     tauto
   -- There it is locally collared at `(a, 0)`, the boundary of `∂L(x, r)` being collared at `a`.
-  have hcol := (isLocallyCollaredAt_iff.2 (h.exists_isCollar_morseBrokenTrajectorySpaceBoundary
-    hf hc hdense ⟨a, ha⟩)).subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
-    (isLocallyCollaredAt_iff.2 (isLocallyCollared_iff.1
-      isCollared_subtypeVal_singleton_zero.isLocallyCollared _))
+  have hcol := ((h.isLocallyCollared_morseBrokenTrajectorySpaceBoundary hf hc
+    hdense).isLocallyCollaredAt ⟨a, ha⟩).subtypeVal_prod_univ_union_univ_prod (b := ⟨_, rfl⟩)
+    (isCollared_subtypeVal_singleton_zero.isLocallyCollared.isLocallyCollaredAt _)
   -- The chart sends `(a, 0)` to the corner `a ⋆ u`.
   have hw : Ψ (a, ⟨0, by norm_num⟩) = hX.morseLatourCellComp hc x r (a, u) := by
     refine Subtype.ext ((hΨ_apply _).trans ((congrArg (hX.morseStopRecord c x r a) ?_).trans

@@ -29,7 +29,7 @@ its coordinate there vanishes
 topological manifold with corners of dimension `ind p - ind r - 1`, whose strata are given by the
 breaks. The broken trajectories near `w` are the faces of the corner ball, which have a collar in
 it, so `∂L(p, r)` has a local collar in `L(p, r)` at each of its points
-(`IsMorseSmale.exists_isCollar_morseBrokenTrajectorySpaceBoundary`).
+(`IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary`).
 
 The proof takes a point `m i` on each of the `k + 1` pieces of `w` and Morse boxes at the critical
 points through which `w` runs (`TauCeti.MorseBoxChain`), and reads a trajectory by its points
@@ -55,8 +55,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `exists_homeomorph_cornerBall_morseBrokenTrajectorySpace`: near a trajectory broken at `k`
   critical points, the trajectory space is a corner ball of codimension `k`.
-* `exists_isCollar_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space has a
-  local collar at each of its points.
+* `isLocallyCollared_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space is
+  locally collared.
 
 ## References
 
@@ -463,18 +463,15 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
   exact (hprop w' (hON w'.property)).2.2 q _ (by rw [he, e.apply_symm_apply])
 
 include hf hc hdense in
-/-- **The boundary of a trajectory space has local collars**, in every index difference: each broken
-trajectory has an open neighbourhood `U` in `∂L(p, r)` with a collar, an open embedding
+/-- **The boundary of a trajectory space is locally collared**, in every index difference: each
+broken trajectory has an open neighbourhood `U` in `∂L(p, r)` with a collar, an open embedding
 `U × [0, 1) → L(p, r)` which is the inclusion at depth `0`, whose points of positive depth are
 unbroken. In a corner chart, `∂L(p, r)` consists of the faces of the corner ball. This is the
-local collar of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared`). -/
-theorem exists_isCollar_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale) [Countable ι]
-    (w : hX.morseBrokenTrajectorySpaceBoundary c p r) :
-    ∃ U : Set (hX.morseBrokenTrajectorySpaceBoundary c p r), IsOpen U ∧ w ∈ U ∧
-      ∃ col : U × Ico (0 : ℝ) 1 → hX.morseBrokenTrajectorySpace c p r,
-        IsCollar (Subtype.val ∘ ((↑) : U → hX.morseBrokenTrajectorySpaceBoundary c p r)) col ∧
-          ∀ q, col q ∈ range (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
-            hX.morseBrokenTrajectorySpace c p r) → (q.2 : ℝ) = 0 := by
+hypothesis of M. Brown's collaring theorem (`TauCeti.IsLocallyCollared.isCollared`). -/
+theorem isLocallyCollared_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale) [Countable ι] :
+    IsLocallyCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
+      hX.morseBrokenTrajectorySpace c p r) := by
+  refine isLocallyCollared_iff.2 fun w ↦ ?_
   have := hf.finite_criticalPoints.to_subtype
   obtain ⟨m, O, δ, χ, -, hO, hwO, -, hsub, hχ⟩ :=
     h.exists_homeomorph_cornerBall_morseBrokenTrajectorySpace hf hc hdense w.val

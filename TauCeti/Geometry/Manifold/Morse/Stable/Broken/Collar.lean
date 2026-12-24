@@ -32,7 +32,7 @@ collar hypothesis of the existence theorem for representing chain systems of fun
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`). Near a trajectory
 broken at `k` critical points, `L(p, r)` is a corner of codimension `k`, whose faces are the broken
 trajectories, so the compact boundary has a local collar at each of its points
-(`IsAdaptedPseudoGradient.IsMorseSmale.exists_isCollar_morseBrokenTrajectorySpaceBoundary`), and
+(`IsAdaptedPseudoGradient.IsMorseSmale.isLocallyCollared_morseBrokenTrajectorySpaceBoundary`), and
 M. Brown's collaring theorem (`TauCeti.IsLocallyCollared.isCollared`) assembles these into a collar.
 
 In index difference two, `ind p = ind r + 2`, the file also identifies `L(p, r)` with the
@@ -306,8 +306,8 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   have : CompactSpace (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
     isCompact_iff_compactSpace.1
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense p r).isCompact
-  exact IsLocallyCollared.isCollared (isLocallyCollared_iff.2
-    (h.exists_isCollar_morseBrokenTrajectorySpaceBoundary hf hc hdense)) Subtype.val_injective
+  exact (h.isLocallyCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense).isCollared
+    Subtype.val_injective
 
 /-- **The boundary of a trajectory space of index difference at most one is collared.** For
 critical points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
