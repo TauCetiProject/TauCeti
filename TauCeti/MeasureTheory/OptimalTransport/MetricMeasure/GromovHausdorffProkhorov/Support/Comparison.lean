@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.SupportConvergence
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Support.Convergence
 import Mathlib.Order.Filter.AtTopBot.ModEq
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -77,19 +77,9 @@ theorem exists_tendsto_toGHPSpace_not_tendstoMeasuredGHOnSupports {X : Type u} [
   have hfull (n : ℕ) : (μ n : Measure X).support = univ := by
     rw [hμ, Measure.support_add, Measure.support_smul_measure _ ρ (ht0 n),
       Measure.support_eq_univ (μ := ρ), union_univ]
-  have hdist (n : ℕ) : edist (toGHPSpace X (μ n)) (toGHPSpace X ν) ≤ t n := by
-    have hπ := (Measure.isCoupling_diagonalCoupling (ν : Measure X)).smul_add_smul_left
-      (isCoupling_prod ρ (ν : Measure X)) (ht n)
-    rw [ProbabilityMeasure.edist_toGHPSpace, hμ]
-    refine (ghpEDist_le_levyProkhorovEDist _ _).trans
-      (hπ.levyProkhorovEDist_le_measure_compl_diagonal.trans ?_)
-    rw [add_apply, smul_apply, smul_apply,
-      Measure.diagonalCoupling_apply _ measurableSet_diagonal.compl]
-    simpa using mul_le_of_le_one_right' prob_le_one
-  refine ⟨μ, hfull, tendsto_iff_edist_tendsto_0.2 ?_, fun h ↦ hν ?_⟩
-  · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      ((tendsto_add_atTop_iff_nat 1).2 ENNReal.tendsto_inv_nat_nhds_zero) (fun _ ↦ zero_le) hdist
-  · exact h.support_eq_univ tendsto_const_nhds (Frequently.of_forall hfull)
+  exact ⟨μ, hfull, ν.tendsto_toGHPSpace_convexComb _ ht
+    ((tendsto_add_atTop_iff_nat 1).2 ENNReal.tendsto_inv_nat_nhds_zero),
+    fun h ↦ hν (h.support_eq_univ tendsto_const_nhds (Frequently.of_forall hfull))⟩
 
 /-- **Convergence on supports does not imply convergence of classes.** On the unit interval there is
 a sequence of probability measures that converges in the measured Gromov–Hausdorff sense on

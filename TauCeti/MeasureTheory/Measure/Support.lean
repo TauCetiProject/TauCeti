@@ -65,8 +65,8 @@ contains two distinct points.
 * `MeasureTheory.Measure.ae_eq_iff_eqOn_support` — in a hereditarily Lindelöf space, continuous
   functions agree almost everywhere exactly when they agree on the support.
 * `MeasureTheory.Measure.instCompactSpaceSupport`, `MeasureTheory.Measure.instNonemptySupport` —
-  the support is compact in a compact space, and nonempty for a nonzero measure on a hereditarily
-  Lindelöf space.
+  the support is compact in a compact space, and nonempty for a nonzero measure on a Lindelöf
+  space.
 * `MeasureTheory.Measure.monovaryOn_support_map` — continuous observables whose compositions with
   a measurable map vary together almost everywhere vary together on the support of its law.
 -/
@@ -92,10 +92,12 @@ instance instCompactSpaceSupport {X : Type*} [TopologicalSpace X] [CompactSpace 
     [MeasurableSpace X] (μ : Measure X) : CompactSpace μ.support :=
   isCompact_iff_compactSpace.1 isClosed_support.isCompact
 
-/-- The support of a nonzero measure on a hereditarily Lindelöf space is nonempty. -/
-instance instNonemptySupport {X : Type*} [TopologicalSpace X] [HereditarilyLindelofSpace X]
-    [MeasurableSpace X] (μ : Measure X) [NeZero μ] : Nonempty μ.support :=
-  (nonempty_support (NeZero.ne μ)).to_subtype
+/-- The support of a nonzero measure on a Lindelöf space is nonempty. -/
+instance instNonemptySupport {X : Type*} [TopologicalSpace X] [LindelofSpace X]
+    [MeasurableSpace X] (μ : Measure X) [NeZero μ] : Nonempty μ.support := by
+  refine nonempty_iff_ne_empty'.2 fun h ↦ ?_
+  have hae := support_mem_ae_of_isLindelof (μ := μ) (by simpa [h] using isLindelof_univ)
+  simp [h] at hae
 
 /-- An isolated point (one whose singleton is open), for instance any point of a discrete space,
 belongs to the support exactly when its singleton has positive mass. No compatibility between the

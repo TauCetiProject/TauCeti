@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
 public import TauCeti.MeasureTheory.Measure.Support
 
-import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.SupportLimit
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Basic
@@ -39,7 +38,7 @@ If the supports of a convergent sequence and of its limit are compact and nonemp
 converge in the Gromov–Hausdorff space. So if the measures have full support on nonempty compact
 carriers and these carriers converge to the carrier `Y` of the limit measure, then the limit
 measure has full support too. Convergence on supports does not control the carriers: on metric
-spaces with measurable open sets, any sequence of point masses converges to any point mass.
+spaces with measurable points, any sequence of point masses converges to any point mass.
 
 ## Main results
 
@@ -58,7 +57,7 @@ spaces with measurable open sets, any sequence of point masses converges to any 
   supports in the Gromov–Hausdorff space.
 * `TauCeti.TendstoMeasuredGHOnSupports.support_eq_univ`: full support passes to the limit when the
   compact carriers converge in the Gromov–Hausdorff space.
-* `TauCeti.tendstoMeasuredGHOnSupports_diracProba`: when open sets are measurable, any sequence of
+* `TauCeti.tendstoMeasuredGHOnSupports_diracProba`: when points are measurable, any sequence of
   point masses converges to any point mass.
 -/
 
@@ -229,11 +228,16 @@ theorem TendstoMeasuredGHOnSupports.support_eq_univ {X : ℕ → Type u}
 
 /-- Point masses at any points `x n` of any metric spaces converge, in the measured
 Gromov–Hausdorff sense on supports, to a point mass at any point `y` of any metric space: only the
-atoms are compared. The σ-algebras must contain the open sets. -/
+atoms are compared. The σ-algebras must contain the singletons, but not all the open sets. -/
 theorem tendstoMeasuredGHOnSupports_diracProba {X : ℕ → Type u} [∀ n, MetricSpace (X n)]
-    [∀ n, MeasurableSpace (X n)] [∀ n, OpensMeasurableSpace (X n)] {Y : Type u} [MetricSpace Y]
-    [MeasurableSpace Y] [OpensMeasurableSpace Y] (x : ∀ n, X n) (y : Y) :
+    [∀ n, MeasurableSpace (X n)] [∀ n, MeasurableSingletonClass (X n)] {Y : Type u} [MetricSpace Y]
+    [MeasurableSpace Y] [MeasurableSingletonClass Y] (x : ∀ n, X n) (y : Y) :
     TendstoMeasuredGHOnSupports (fun n ↦ diracProba (x n)) (diracProba y) := by
+  have hsupp {Z : Type u} [MetricSpace Z] [MeasurableSpace Z] [MeasurableSingletonClass Z] (z : Z) :
+      (Measure.dirac z).support = {z} := by
+    refine (Measure.support_subset_of_isClosed isClosed_singleton (by simp [ae_dirac_eq])).antisymm
+      (singleton_subset_iff.2 <| (Measure.mem_support_iff_forall z).2 fun U hU ↦ ?_)
+    simp [Measure.dirac_apply_of_mem (mem_of_mem_nhds hU)]
   -- Place all the spaces in one normed space, with all the atoms at the origin.
   obtain ⟨E, _, _, f, hf, hf0⟩ := exists_isometry_forall_apply_eq_zero x
   let φ (n : ℕ) : X n → E × (Y →ᵇ ℝ) := LinearIsometry.inl ℝ E (Y →ᵇ ℝ) ∘ f n
@@ -244,7 +248,7 @@ theorem tendstoMeasuredGHOnSupports_diracProba {X : ℕ → Type u} [∀ n, Metr
   refine tendstoMeasuredGHOnSupports_iff.2 ⟨E × (Y →ᵇ ℝ), inferInstance, inferInstance,
     inferInstance, φ, ψ, fun n ↦ (LinearIsometry.inl ℝ E _).isometry.comp (hf n),
     (LinearIsometry.inr ℝ E _).isometry.comp (isometry_kuratowskiEmbedding y), ?_,
-    by simp [hφ, hψ]⟩
+    by simp [hsupp, hφ, hψ]⟩
   refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
     (fun _ ↦ by simp [aemeasurable_dirac]) (by simp [aemeasurable_dirac])).2 fun g ↦ ?_
   simp [hφ, hψ]

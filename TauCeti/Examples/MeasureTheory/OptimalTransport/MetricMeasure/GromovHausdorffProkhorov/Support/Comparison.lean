@@ -8,7 +8,7 @@ module
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.SupportComparison
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Support.Comparison
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
 
 /-!
@@ -37,24 +37,16 @@ example {t : ℕ → ℝ≥0∞} (h0 : ∀ n, t n ≠ 0) (h1 : ∀ n, t n < 1) (
       ¬ TendstoMeasuredGHOnSupports μ (diracProba p₀) := by
   intro p₀ p₁ μ
   have hne : p₁ ≠ p₀ := by simp [p₀, p₁]
-  constructor
-  · refine tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le
-      tendsto_const_nhds ht (fun _ ↦ zero_le) fun n ↦ ?_
-    have hπ := (isCoupling_dirac_dirac p₀ p₀).smul_add_smul_left (isCoupling_dirac_dirac p₁ p₀)
-      (tsub_add_cancel_of_le (h1 n).le)
-    have h := (ghpEDist_le_levyProkhorovEDist _ _).trans
-      hπ.levyProkhorovEDist_le_measure_compl_diagonal
-    simpa [μ, hne] using h
-  · intro h
-    have hfull (n : ℕ) : (μ n : Measure ({0, 1} : Set ℝ)).support = univ := by
-      simp only [μ, ProbabilityMeasure.toMeasure_convexComb, diracProba_toMeasure,
-        Measure.support_add, Measure.support_smul_measure _ _ (tsub_pos_of_lt (h1 n)).ne',
-        Measure.support_smul_measure _ _ (h0 n), Measure.support_dirac]
-      ext ⟨x, hx⟩
-      simpa [p₀, p₁, or_comm] using hx
-    have h2 := h.support_eq_univ tendsto_const_nhds (Frequently.of_forall hfull)
-    have h3 : p₁ ∈ (diracProba p₀ : Measure ({0, 1} : Set ℝ)).support := h2 ▸ mem_univ _
-    exact hne (by simpa using h3)
+  refine ⟨(diracProba p₀).tendsto_toGHPSpace_convexComb _ _ ht, fun h ↦ ?_⟩
+  have hfull (n : ℕ) : (μ n : Measure ({0, 1} : Set ℝ)).support = univ := by
+    simp only [μ, ProbabilityMeasure.toMeasure_convexComb, diracProba_toMeasure,
+      Measure.support_add, Measure.support_smul_measure _ _ (tsub_pos_of_lt (h1 n)).ne',
+      Measure.support_smul_measure _ _ (h0 n), Measure.support_dirac]
+    ext ⟨x, hx⟩
+    simpa [p₀, p₁, or_comm] using hx
+  have h2 := h.support_eq_univ tendsto_const_nhds (Frequently.of_forall hfull)
+  have h3 : p₁ ∈ (diracProba p₀ : Measure ({0, 1} : Set ℝ)).support := h2 ▸ mem_univ _
+  exact hne (by simpa using h3)
 
 /-- In every common space, two points at distance `1` are at Hausdorff distance at least `1 / 2`
 from any single point. -/
