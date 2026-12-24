@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.RingTheory.TensorProduct.Descent
 import Mathlib.RingTheory.Finiteness.Descent
 
@@ -20,17 +20,15 @@ central isogenies can be detected after passage to an algebraic closure, where c
 lattices can be used for groups of multiplicative type.
 
 Finiteness and faithful flatness descend as properties of ring homomorphisms. Centrality
-descends because formation of the center and of the kernel Hopf ideal commutes with field
-extension, and faithfully flat extension reflects containment of ideals.
+descends because formation of the kernel Hopf ideal commutes with field extension, and a
+faithfully flat extension reflects centrality of Hopf ideals.
 
 The descent equivalences use a common universe for the base ring, extension ring, and
 coordinate Hopf algebras, as required by `IsIsogeny.baseChange` and
-`IsCentralIsogeny.baseChange`. The center base-change identity also requires the extension
-ring and coordinate algebra to share a universe. On the reflection side,
-`RingHom.CodescendsAlong` quantifies its entire pushout square in one universe, as does
-`RingHom.CodescendsAlong.of_tensorProduct_map`. Algebraic closure stays in the universe of
-the field, so these restrictions still allow descent from an algebraic closure when the
-coordinate algebras lie in that universe.
+`IsCentralIsogeny.baseChange`. On the reflection side, `RingHom.CodescendsAlong` quantifies its
+entire pushout square in one universe, as does `RingHom.CodescendsAlong.of_tensorProduct_map`.
+Algebraic closure stays in the universe of the field, so these restrictions still allow descent
+from an algebraic closure when the coordinate algebras lie in that universe.
 
 ## References
 

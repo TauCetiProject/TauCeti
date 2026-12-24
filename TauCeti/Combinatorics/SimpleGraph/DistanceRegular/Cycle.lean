@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.DistanceTransitive
+public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 import Mathlib.Combinatorics.SimpleGraph.Matching
 import Mathlib.Tactic.Abel
 
@@ -31,6 +32,9 @@ closed under adjacency, hence all of `V` by connectedness, and the copy is an is
 * `SimpleGraph.cycleGraph_isDistanceRegular`: `C_n` is distance-regular for `n ≥ 1`.
 * `SimpleGraph.exists_iso_cycleGraph`: a connected `2`-regular graph on a finite vertex type is
   isomorphic to a cycle graph.
+* `SimpleGraph.Connected.isHamiltonian_of_isRegularOfDegree_two`: a connected `2`-regular graph
+  on a
+  finite vertex type is Hamiltonian.
 
 ## References
 
@@ -129,5 +133,23 @@ theorem exists_iso_cycleGraph {V : Type*} [Finite V] {G : SimpleGraph V} [G.Loca
       map_rel_iff' := fun {i j} ↦ ⟨fun h ↦ ?_, fun h ↦ f.toHom.map_adj h⟩ }⟩⟩
   obtain ⟨j', hj', hjj⟩ := hnbr i _ h
   rwa [f.injective hjj] at hj'
+
+/-- A connected `2`-regular graph on a finite vertex type is Hamiltonian. -/
+theorem Connected.isHamiltonian_of_isRegularOfDegree_two {V : Type*} {G : SimpleGraph V}
+    [Fintype V] [DecidableEq V] [G.LocallyFinite] (hG : G.Connected)
+    (h2 : G.IsRegularOfDegree 2) : G.IsHamiltonian := by
+  classical
+  obtain ⟨n, ⟨e⟩⟩ := exists_iso_cycleGraph hG h2
+  have hn : n = Fintype.card V := by
+    rw [← Fintype.card_fin n]
+    exact (Fintype.card_congr e.toEquiv).symm
+  have h3 : 3 ≤ Fintype.card V := by
+    obtain ⟨v⟩ := hG.nonempty
+    have hdeg := h2 v
+    have hlt : G.degree v < Fintype.card V := by
+      convert G.degree_lt_card_verts v
+    omega
+  subst hn
+  exact (isHamiltonian_iff_cycleGraph_isContained h3).2 e.isContained'
 
 end SimpleGraph

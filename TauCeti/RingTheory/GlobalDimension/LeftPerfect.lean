@@ -90,8 +90,10 @@ theorem globalDimension_eq_weakGlobalDimension_of_isLeftPerfectRing :
     ModuleCat.flatDimension_eq_projectiveDimension_of_isLeftPerfectRing]
 
 variable (A) in
-/-- **A left and right perfect ring has equal left and right global dimensions**, both equal to
-its weak global dimension. This applies to every semiprimary ring, for instance every left or
+/-- **A left and right perfect ring has equal left and right global dimensions.** Both are equal
+to its weak global dimension, by `globalDimension_eq_weakGlobalDimension_of_isLeftPerfectRing` for
+`A` and for `Aᵐᵒᵖ` and `weakGlobalDimension_mulOpposite`; this theorem states only the equality
+of the two global dimensions. This applies to every semiprimary ring, for instance every left or
 right Artinian ring. -/
 theorem globalDimension_mulOpposite_of_isLeftPerfectRing [IsLeftPerfectRing Aᵐᵒᵖ] :
     globalDimension.{v} Aᵐᵒᵖ = globalDimension.{v} A := by

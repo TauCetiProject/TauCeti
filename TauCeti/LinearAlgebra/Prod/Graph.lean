@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Prod
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Graphs of linear maps
@@ -19,15 +21,24 @@ This file collects properties of the graph `LinearMap.graph f` of a linear map `
 For a linear map `f : M → M₂`, the graph of `f` and the axis `M × 0` of `M × M₂` meet in
 `ker f × 0`, and their sum is `M × range f`, since the second coordinate of `(x, 0) + (y, f y)` is
 `f y`. So the two submodules meet only in `0` exactly when `f` is injective, span `M × M₂` exactly
-when `f` is surjective, and are complementary exactly when `f` is bijective.
+when `f` is surjective, and are complementary exactly when `f` is bijective. More generally the
+graph of `f` and a product `A × B` span `M × M₂` exactly when `f (A)` and `B` span `M₂`: this is
+transversality of a graph to a product of submanifolds.
 
 This is the linear model of transversality to a zero section: in the tangent space of a vector
 bundle at a zero vector, the zero section is the axis and the graph of a section through that zero
 vector is the graph of its linearization. The complement on the other side,
 `LinearMap.isCompl_graph_ker_fst`, holds for every `f`.
 
+For two coordinate maps `e` and `f` into a common space, the graph of `D` is represented
+by the range of `e + f ∘ D`. If `e x = f y` forces `x = 0`, a lower bound on the sum of
+the dimensions of the intersections of `W` with this graph and the range of `f`
+forces `D` to send the first slice of `W` into the second.
+
 ## Main results
 
+* `LinearMap.mapsTo_comap_of_finrank_inf_range`: dimension bounds on the intersections force
+  `D` to map `W.comap e` into `W.comap f`.
 * `LinearMap.finrank_graph`: the graph of a linear map `M → M₂` has the dimension of `M`.
 * `LinearMap.isCompl_graph_ker_fst`: the graph of a linear map `M → M₂` is a complement of
   `0 × M₂`.
@@ -37,6 +48,8 @@ vector is the graph of its linearization. The complement on the other side,
   when `f` is injective.
 * `LinearMap.codisjoint_range_inl_graph_iff`: they span `M × M₂` exactly when `f` is surjective.
 * `LinearMap.isCompl_range_inl_graph_iff`: they are complementary exactly when `f` is bijective.
+* `LinearMap.codisjoint_graph_prod_iff`: the graph of `f` and a product `A × B` span `M × M₂`
+  exactly when `f (A)` and `B` span `M₂`.
 -/
 
 public section
@@ -86,25 +99,88 @@ variable {R M M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup
 when `f` is injective: their intersection is `ker f × 0`. -/
 theorem disjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     Disjoint (range (inl R M M₂)) (graph f) ↔ Function.Injective f := by
-  simp only [range_inl, Submodule.disjoint_def, mem_ker, snd_apply, mem_graph_iff,
+  simp only [range_inl, Submodule.disjoint_def, mem_graph_iff,
     injective_iff_map_eq_zero, Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h x hx ↦ (h x 0 rfl hx.symm).1, fun h x y hy hxy ↦ ⟨h x (hxy ▸ hy), hy⟩⟩
 
+/-- **The graph of `f` and a product `A × B` span `M × M₂` exactly when `f (A)` and `B` span
+`M₂`.** A vector `(x, z)` is `(x + a, f (x + a)) + (-a, b)` when `z - f x = f a + b`. For
+`A = M` and `B = 0`, where `A × B` is the axis `M × 0`, this is
+`LinearMap.codisjoint_range_inl_graph_iff`. -/
+theorem codisjoint_graph_prod_iff (f : M →ₗ[R] M₂) {A : Submodule R M} {B : Submodule R M₂} :
+    Codisjoint (graph f) (A.prod B) ↔ Codisjoint (A.map f) B := by
+  rw [Submodule.codisjoint_iff_exists_add_eq, Submodule.codisjoint_iff_exists_add_eq]
+  refine ⟨fun h z ↦ ?_, fun h ⟨x, z⟩ ↦ ?_⟩
+  · obtain ⟨⟨y, w⟩, ⟨a, b⟩, hw, hab, heq⟩ := h (0, z)
+    rw [mem_graph_iff] at hw
+    obtain ⟨ha, hb⟩ := Submodule.mem_prod.1 hab
+    refine ⟨f (-a), b, Submodule.mem_map_of_mem (neg_mem ha), hb, ?_⟩
+    have h₁ : y + a = 0 := congrArg Prod.fst heq
+    have h₂ : w + b = z := congrArg Prod.snd heq
+    have hw' : w = f y := hw
+    rw [← h₂, hw', eq_neg_of_add_eq_zero_left h₁]
+  · obtain ⟨_, b, ⟨a, ha, rfl⟩, hb, heq⟩ := h (z - f x)
+    refine ⟨(x + a, f (x + a)), (-a, b), (mem_graph_iff _ _).2 rfl,
+      Submodule.mem_prod.2 ⟨neg_mem ha, hb⟩, Prod.ext (by simp) ?_⟩
+    simp only [Prod.snd_add, map_add]
+    rw [add_assoc, heq, add_sub_cancel]
+
 /-- The axis `M × 0` and the graph of a linear map `f : M → M₂` span `M × M₂` exactly when `f` is
-surjective: the second coordinate of `(x, 0) + (y, f y)` is `f y`. -/
+surjective: this is `LinearMap.codisjoint_graph_prod_iff` for the product `M × 0`. -/
 theorem codisjoint_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     Codisjoint (range (inl R M M₂)) (graph f) ↔ Function.Surjective f := by
-  rw [Submodule.codisjoint_iff_exists_add_eq]
-  refine ⟨fun h z ↦ ?_, fun h ⟨x, z⟩ ↦ ?_⟩
-  · obtain ⟨_, ⟨y, w⟩, ⟨a, rfl⟩, hw, heq⟩ := h (0, z)
-    rw [mem_graph_iff] at hw
-    exact ⟨y, by simpa [hw] using congrArg Prod.snd heq⟩
-  · obtain ⟨y, rfl⟩ := h z
-    exact ⟨(x - y, 0), (y, f y), ⟨x - y, rfl⟩, (mem_graph_iff _ _).2 rfl, by simp⟩
+  rw [range_eq_map, Submodule.map_inl, codisjoint_comm, codisjoint_graph_prod_iff,
+    Submodule.map_top, codisjoint_bot, range_eq_top]
 
 /-- **The axis `M × 0` and the graph of `f` are complementary exactly when `f` is bijective.** -/
 theorem isCompl_range_inl_graph_iff (f : M →ₗ[R] M₂) :
     IsCompl (range (inl R M M₂)) (graph f) ↔ Function.Bijective f := by
   rw [isCompl_iff, disjoint_range_inl_graph_iff, codisjoint_range_inl_graph_iff, Function.Bijective]
+
+section Graph
+
+open Module Submodule
+
+variable {K U T V : Type*} [DivisionRing K] [AddCommGroup U] [Module K U]
+  [AddCommGroup T] [Module K T] [AddCommGroup V] [Module K V]
+  {W : Submodule K V} [FiniteDimensional K W]
+
+/-- If the intersections with the second coordinate space and a graph have dimensions
+adding up to at least that of `W`, the graph map sends the first slice of `W` into its
+second slice. The two coordinate maps need not span the ambient space. -/
+theorem mapsTo_comap_of_finrank_inf_range
+    {e : U →ₗ[K] V} {f : T →ₗ[K] V} {D : U →ₗ[K] T}
+    (hef : ∀ x y, e x = f y → x = 0)
+    (hd : finrank K W ≤ finrank K ↥(W ⊓ range (e + f.comp D)) + finrank K ↥(W ⊓ range f)) :
+    Set.MapsTo D (W.comap e) (W.comap f) := by
+  let G := e + f.comp D
+  have hG (x : U) : G x = e x + f (D x) := by
+    simp only [G, LinearMap.add_apply, LinearMap.comp_apply]
+  have hdis : Disjoint (W ⊓ range G) (W ⊓ range f) := by
+    rw [Submodule.disjoint_def]
+    rintro _ ⟨_, x, rfl⟩ ⟨_, y, hxy⟩
+    rw [hG] at hxy
+    have hx : x = 0 := hef x (y - D x) (by rw [map_sub, hxy, add_sub_cancel_right])
+    rw [hx, map_zero]
+  have hsum : (W ⊓ range G) ⊔ (W ⊓ range f) = W := by
+    apply Submodule.eq_of_le_of_finrank_le (sup_le inf_le_left inf_le_left)
+    have := finiteDimensional_of_le (inf_le_left : W ⊓ range G ≤ W)
+    have := finiteDimensional_of_le (inf_le_left : W ⊓ range f ≤ W)
+    have hdim : finrank K W ≤ finrank K ↥(W ⊓ range G) + finrank K ↥(W ⊓ range f) := hd
+    rwa [← finrank_sup_add_finrank_inf_eq, hdis.eq_bot, finrank_bot, add_zero] at hdim
+  intro x hx
+  rw [SetLike.mem_coe, Submodule.mem_comap] at hx ⊢
+  have hw : e x ∈ (W ⊓ range G) ⊔ (W ⊓ range f) := by rw [hsum]; exact hx
+  obtain ⟨_, ⟨hu, u, rfl⟩, _, ⟨_, v, rfl⟩, heq⟩ := Submodule.mem_sup.mp hw
+  rw [hG] at heq
+  have hux : x = u := by
+    apply sub_eq_zero.mp
+    apply hef _ (D u + v)
+    rw [map_sub, map_add, ← heq, add_assoc, add_sub_cancel_left]
+  subst x
+  rw [hG] at hu
+  exact (W.add_mem_iff_right hx).mp hu
+
+end Graph
 
 end LinearMap

@@ -69,6 +69,8 @@ easy half of Sarason's characterization.
   BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
   measure, the mean oscillation on a closed ball is also at most `‖f‖_{BMO}`.
+* `TauCeti.bmoSeminorm_inv_smul_le`: a bound `‖f‖_{BMO} ≤ λ e` gives `‖f/λ‖_{BMO} ≤ e` for
+  `λ > 0`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -77,6 +79,7 @@ easy half of Sarason's characterization.
   seminorm.
 * `TauCeti.vmoModulus`, `TauCeti.MemVMO`: the VMO modulus and the space of functions of
   vanishing mean oscillation.
+* `TauCeti.vmoModulus_inv_smul_le`: a bound `η_f(r) ≤ λ e` gives `η_{f/λ}(r) ≤ e` for `λ > 0`.
 * `LipschitzWith.bmoSeminorm_comp_le`, `LipschitzWith.vmoModulus_comp_le`: Lipschitz
   postcomposition bounds for the BMO seminorm and VMO modulus, and
   `TauCeti.MemBMO.comp_lipschitz`, `TauCeti.MemVMO.comp_lipschitz`: preservation of BMO and VMO.
@@ -192,6 +195,19 @@ theorem bmoSeminorm_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 
 @[simp]
 theorem bmoSeminorm_neg : bmoSeminorm (-f) μ = bmoSeminorm f μ := by
   simpa using bmoSeminorm_const_smul (μ := μ) (f := f) (-1 : ℝ)
+
+/-- If the BMO seminorm of `f` is at most `λ e`, then that of `f / λ` is at most `e`, for
+`λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity constant
+`λ`. -/
+theorem bmoSeminorm_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : bmoSeminorm f μ ≤ ENNReal.ofReal lam * e) : bmoSeminorm (lam⁻¹ • f) μ ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [bmoSeminorm_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * bmoSeminorm f μ
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
 
 /-- The BMO seminorm is subadditive on a.e. strongly measurable functions. -/
 theorem bmoSeminorm_add_le (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) :
@@ -390,6 +406,19 @@ theorem vmoModulus_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
     vmoModulus (k • f) μ r = ‖k‖ₑ * vmoModulus f μ r := by
   simp only [vmoModulus, Pi.smul_apply, setLAverage_enorm_const_smul_sub_setAverage,
     ENNReal.mul_iSup]
+
+/-- If the VMO modulus of `f` is at most `λ e` at a radius, then that of `f / λ` is at most `e`
+there, for `λ > 0`. This normalizes a small-oscillation bound on coefficients with ellipticity
+constant `λ`. -/
+theorem vmoModulus_inv_smul_le {lam : ℝ} {e : ℝ≥0∞} (hlam : 0 < lam)
+    (h : vmoModulus f μ r ≤ ENNReal.ofReal lam * e) : vmoModulus (lam⁻¹ • f) μ r ≤ e := by
+  have hlam' : 0 ≤ lam⁻¹ := (inv_pos.2 hlam).le
+  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam']
+  calc ENNReal.ofReal lam⁻¹ * vmoModulus f μ r
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam', inv_mul_cancel₀ hlam.ne', ENNReal.ofReal_one,
+        one_mul]
 
 /-- The VMO modulus of `-f` is that of `f`. -/
 @[simp]

@@ -26,7 +26,8 @@ the algebraic half of that statement.
 
 For a critical point `p` of `f₀` and a critical point `r` of `f₁` with `ind p = ind r + 1`, the
 one-dimensional intersection `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` breaks in two ways
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.closure_unstableSet_inter_stableSet_subset`):
+(`IsMorseSmaleMap.closure_unstableSet_inter_preimage_stableSet_subset` for the identity of `M`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Map.Compactification`):
 
 * at the source (`TauCeti.IsAdaptedPseudoGradient.morseSourceBrokenPairSet`): a trajectory of `X₀`
   from `p` to a critical point `a` of `f₀` of index `ind r`, recorded by its point `z` on the middle
@@ -433,7 +434,7 @@ theorem signedMorseBoundary_comp_signedPairMap_eq_iff {R : Type*} [Ring R] :
     refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
     -- Both maps send `a • p` to `a` times their value at `p`.
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Finsupp.smul_single_one, map_smul,
-      map_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, h0]
+      map_smul, map_smul, map_smul, smul_apply, smul_apply, h0]
 
 /-- **The signed count of the configurations broken at the source reduces to their number modulo
 two.** -/

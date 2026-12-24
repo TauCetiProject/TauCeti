@@ -83,6 +83,8 @@ are described through them.
   stabilizer in `P` is the sum of the `P`-conjugates of `g`, each once.
 * `TauCeti.relTraceIdeal_mono`, `TauCeti.relTraceIdeal_self`: `R[G]^P_S ≤ R[G]^P_Q` for
   `S ≤ Q ≤ P`, and `R[G]^P_P = R[G]^P`.
+* `TauCeti.mem_relTraceIdeal_bot_top_iff`: for `G` finite, `x ∈ R[G]^G_1` exactly when
+  `x = ∑_{g ∈ G} g a g⁻¹` for some `a ∈ R[G]`.
 * `TauCeti.conjInvariantsEquiv_relTrace`: `g Tr_Q^P(a) g⁻¹ = Tr_{gQg⁻¹}^{gPg⁻¹}(g a g⁻¹)`.
 * `TauCeti.mem_relTraceIdeal_conj`: a central element that is a trace from `P` is a trace from
   every conjugate `gPg⁻¹`.
@@ -360,15 +362,9 @@ theorem augmentation_relTrace (a : conjInvariants R Q) :
 cosets enumerate `P/Q` bijectively, `Tr_Q^P(a) = ∑ᵢ sᵢ a sᵢ⁻¹`. -/
 theorem relTrace_apply_eq_sum_of_bijective {ι : Type*} [Fintype ι] (s : ι → P)
     (hs : Function.Bijective fun i => (s i : P ⧸ Q.subgroupOf P)) (a : conjInvariants R Q) :
-    (relTrace R Q P a : MonoidAlgebra R G) = ∑ i, conjRepresentation R G (s i : G) a := by
-  rw [coe_relTrace]
-  let e := Equiv.ofBijective _ hs
-  refine (Fintype.sum_equiv e _ _ fun i => ?_).symm
-  have hmem : ((e i).out⁻¹ * s i : P) ∈ Q.subgroupOf P :=
-    QuotientGroup.leftRel_apply.1 (Quotient.exact (by simp [e]))
-  have hfix := mem_conjInvariants_iff.1 a.property _ (Subgroup.mem_subgroupOf.1 hmem)
-  rw [← mul_inv_cancel_left ((e i).out : P) (s i), Subgroup.coe_mul, map_mul,
-    mul_apply_eq_comp, hfix]
+    (relTrace R Q P a : MonoidAlgebra R G) = ∑ i, conjRepresentation R G (s i : G) a :=
+  Representation.relNorm_apply_eq_sum_of_bijective _ s hs fun h =>
+    mem_conjInvariants_iff.1 a.property _ (Subgroup.mem_subgroupOf.1 h.property)
 
 /-- The relative trace from the trivial subgroup to the whole of a finite group `G` is the sum of
 all conjugates: `Tr_1^G(a) = ∑_{g ∈ G} g a g⁻¹`. -/
@@ -400,7 +396,7 @@ theorem coeff_relTrace (a : conjInvariants R Q) (c : G) :
     (relTrace R Q P a : MonoidAlgebra R G).coeff c =
       ∑ q : P ⧸ Q.subgroupOf P, (a : MonoidAlgebra R G).coeff ((q.out : G)⁻¹ * c * q.out) := by
   rw [coe_relTrace, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, coeff_conjRepresentation]
+  simp only [sum_apply, coeff_conjRepresentation]
 
 /-- The coefficient of `Tr_Q^P(a)` at an element of `C_G(P)` is `|P : Q|` times that of `a`. -/
 theorem coeff_relTrace_of_mem_centralizer (a : conjInvariants R Q) {c : G}
@@ -495,6 +491,14 @@ noncomputable def relTraceIdeal : Ideal (conjInvariants R P) where
 theorem mem_relTraceIdeal_iff {x : conjInvariants R P} :
     x ∈ relTraceIdeal R hQP ↔ ∃ a, relTrace R Q P a = x :=
   Iff.rfl
+
+/-- For a finite group `G`, the elements of `R[G]^G_1` are the sums `∑_{g ∈ G} g a g⁻¹` of all
+conjugates of an element `a` of `R[G]`. -/
+theorem mem_relTraceIdeal_bot_top_iff [Fintype G] {x : conjInvariants R (⊤ : Subgroup G)} :
+    x ∈ relTraceIdeal R (le_top : (⊥ : Subgroup G) ≤ ⊤) ↔
+      ∃ a : MonoidAlgebra R G, ∑ g : G, conjRepresentation R G g a = x := by
+  rw [mem_relTraceIdeal_iff, (conjInvariantsBotEquiv R).surjective.exists]
+  simp only [Subtype.ext_iff, coe_relTrace_bot_top, coe_conjInvariantsBotEquiv]
 
 /-- Every relative trace `Tr_Q^P(a)` lies in `R[G]^P_Q`. -/
 @[simp]
@@ -758,9 +762,9 @@ theorem coeff_relTrace_single_inf_centralizer [Finite G] (P : Subgroup G) (g : G
     rw [MulAction.mem_orbit_iff, φ.surjective.exists]
     simp only [hsmul, Subtype.exists, exists_prop]
   rw [relTrace_apply_eq_sum_of_bijective _ hbij, coeff_sum]
-  simp only [Finsupp.finsetSum_apply, conjRepresentation_single, hs, coeff_single,
+  simp only [sum_apply, conjRepresentation_single, hs, coeff_single,
     Finsupp.single_apply]
-  rw [Finset.sum_set_coe (f := fun x => if x = h then r else 0), Finset.sum_ite_eq']
+  rw [Finset.sum_set_coe (f := fun x => if h = x then r else 0), Finset.sum_ite_eq]
   simp only [Set.mem_toFinset, horbit]
 
 end OrbitSum

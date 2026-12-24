@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Power
-import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback
+import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
 

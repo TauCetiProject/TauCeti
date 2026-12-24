@@ -6,9 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
-import TauCeti.Analysis.Matrix.PosSemidef.Determinant
-import TauCeti.Analysis.Matrix.Determinant.Sqrt
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram.MetricComparison
 
 /-!
 # Parametric area under a change of metric
@@ -27,8 +25,8 @@ over a measurable carrier compares the parametric areas with factor
 
 public noncomputable section
 
-open Bundle Matrix MeasureTheory Set TauCeti
-open scoped ContDiff ENNReal Manifold MatrixOrder
+open Bundle MeasureTheory Set TauCeti
+open scoped ContDiff ENNReal Manifold
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -53,23 +51,9 @@ theorem riemannianJacobian_le_of_inner_le
       Real.sqrt c ^ Fintype.card ι *
         (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₀.toRiemannianMetric⟩
          riemannianJacobian (I := I) b f x) := by
-  let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
-  let A : Matrix ι ι ℝ := Matrix.of fun i j ↦ g₀.inner (f x) (v i) (v j)
-  let B : Matrix ι ι ℝ := Matrix.of fun i j ↦ g₁.inner (f x) (v i) (v j)
-  have hAp : A.PosSemidef := g₀.posSemidef_matrix_inner (f x) v
-  have hBp : B.PosSemidef := g₁.posSemidef_matrix_inner (f x) v
-  have hA := isHermitian_iff_isSymm.mp hAp.isHermitian
-  have hB := isHermitian_iff_isSymm.mp hBp.isHermitian
-  have hBA : B ≤ c • A := by
-    rw [Matrix.le_iff]
-    refine PosSemidef.of_dotProduct_mulVec_nonneg
-      (isHermitian_iff_isSymm.mpr ((hA.smul c).sub hB)) fun a ↦ ?_
-    rw [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul, smul_eq_mul]
-    rw [g₀.star_dotProduct_matrix_inner_mulVec, g₁.star_dotProduct_matrix_inner_mulVec, sub_nonneg]
-    exact h _
   rw [g₁.riemannianJacobian_eq_sqrt_det_inner, g₀.riemannianJacobian_eq_sqrt_det_inner]
-  rw [← Matrix.sqrt_det_smul A hc]
-  exact Real.sqrt_le_sqrt (hBp.det_le_det hBA)
+  exact g₀.sqrt_det_matrix_inner_le_of_inner_le g₁ (f x)
+    (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i)) hc h
 
 end Jacobian
 

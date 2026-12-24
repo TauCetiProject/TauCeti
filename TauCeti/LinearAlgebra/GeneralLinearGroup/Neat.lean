@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import Mathlib.FieldTheory.IsAlgClosed.Spectrum
@@ -35,6 +36,8 @@ field. All results requiring every eigenvalue to be visible assume `IsAlgClosed 
   eigenvalues of a linear automorphism.
 * `LinearMap.GeneralLinearGroup.IsNeat`: the eigenvalue subgroup is torsion free.
 * `LinearMap.GeneralLinearGroup.isNeat_iff`: the elementwise form of neatness.
+* `LinearMap.GeneralLinearGroup.not_isNeat_of_neg_one_mem_eigenvalueSubgroup`: when
+  `2 ≠ 0`, an automorphism whose eigenvalue subgroup contains `-1` is not neat.
 * `LinearMap.GeneralLinearGroup.isNeat_inv_iff`, `isNeat_conj_iff`,
   `isNeat_congrLinearEquiv_iff`: neatness is invariant under inversion, conjugation and transport
   along a linear equivalence.
@@ -110,6 +113,15 @@ theorem IsNeat.eq_one_of_hasEigenvalue {g : GeneralLinearGroup K V} (hg : IsNeat
     (hz : Module.End.HasEigenvalue (g : End K V) z) (hfin : IsOfFinOrder z) : z = 1 :=
   isNeat_iff.mp hg z (mem_eigenvalueSubgroup_of_hasEigenvalue hz) hfin
 
+/-- When `2 ≠ 0` in `K`, an automorphism whose eigenvalue subgroup contains `-1`, a nontrivial
+element of finite order, is not neat. -/
+theorem not_isNeat_of_neg_one_mem_eigenvalueSubgroup [NeZero (2 : K)]
+    {g : GeneralLinearGroup K V} (h : -1 ∈ eigenvalueSubgroup g) : ¬ IsNeat g := fun hneat ↦ by
+  have h1 : ((-1 : Kˣ) : K) = 1 := congrArg Units.val <| isNeat_iff.mp hneat (-1) h <|
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨2, two_pos, by simp⟩
+  rw [Units.val_neg, Units.val_one, neg_eq_iff_add_eq_zero, one_add_one_eq_two] at h1
+  exact two_ne_zero h1
+
 /-- An automorphism whose eigenvalue subgroup lies in that of a neat automorphism, possibly of a
 different space, is neat. -/
 theorem IsNeat.of_eigenvalueSubgroup_le {g : GeneralLinearGroup K V} {h : GeneralLinearGroup K W}
@@ -150,12 +162,7 @@ theorem isNeat_congrLinearEquiv_iff (e : V ≃ₗ[K] W) (g : GeneralLinearGroup 
 @[simp]
 theorem eigenvalueSubgroup_conj (g h : GeneralLinearGroup K V) :
     eigenvalueSubgroup (h * g * h⁻¹) = eigenvalueSubgroup g := by
-  have hconj : congrLinearEquiv (toLinearEquiv h) g = h * g * h⁻¹ := by
-    refine Units.ext <| LinearMap.ext fun v ↦ ?_
-    have hinv : h.toLinearEquiv.symm v = ((h⁻¹ : GeneralLinearGroup K V) : End K V) v := by
-      simp [← coe_toLinearEquiv, toLinearEquiv_inv]
-    simp [hinv]
-  rw [← hconj, eigenvalueSubgroup_congrLinearEquiv]
+  rw [← congrLinearEquiv_toLinearEquiv, eigenvalueSubgroup_congrLinearEquiv]
 
 /-- Neatness is invariant under conjugation. -/
 @[simp]

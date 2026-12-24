@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 
 /-!
 # Matrix coefficients of group-like and trivial comodules
@@ -31,6 +32,8 @@ coefficient calculation, a trivial comodule's coefficient subalgebra is the bott
   `m ↦ m ⊗ c` has all its coefficients on the line spanned by `c`.
 * `TauCeti.Comodule.groupLike_matrixCoefficientSubmodule_le_span_singleton`.
 * `TauCeti.Comodule.groupLike_rankOne_matrixCoefficientSubmodule_eq_span_singleton`.
+* `TauCeti.Comodule.isGroupLikeElem_matrixCoefficient_symm_one`: conversely, a comodule identified
+  with the base ring has a group-like coefficient.
 * `GroupLike.matrixCoefficientSubmodule_le_span_singleton_iff`: conversely, a free comodule
   with coefficients on the line spanned by `g` has the coaction `m ↦ m ⊗ g`.
 * `TauCeti.Comodule.groupLike_matrixCoefficientSubalgebra_le_adjoin_singleton`.
@@ -112,6 +115,16 @@ theorem groupLike_rankOne_matrixCoefficientSubmodule_eq_span_singleton (g : Grou
     rw [Set.mem_singleton_iff.mp hc]
     exact Submodule.subset_span (groupLike_mem_rankOne_matrixCoefficientSet (R := R)
       (C := C) g)
+
+/-- Conversely, on a comodule identified with the base ring by `u`, the matrix coefficient of the
+coordinate `u` at the vector `u⁻¹ 1` is group-like. -/
+theorem isGroupLikeElem_matrixCoefficient_symm_one [Comodule R C M] (u : M ≃ₗ[R] R) :
+    IsGroupLikeElem R (matrixCoefficient (R := R) (C := C) u.toLinearMap (u.symm 1)) := by
+  let b : Module.Basis Unit R M := (Module.Basis.singleton Unit R).map u.symm
+  have hb : b () = u.symm 1 := by simp [b]
+  have hc : b.coord () = u.toLinearMap := by ext m; simp [b]
+  refine ⟨by simp, ?_⟩
+  rw [comul_matrixCoefficient_eq_sum b, Fintype.sum_unique, hb, hc]
 
 end GroupLikeSubmodule
 

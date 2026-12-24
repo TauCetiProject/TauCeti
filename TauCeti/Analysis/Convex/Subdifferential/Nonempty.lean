@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -84,20 +84,9 @@ variable [AddCommGroup E] [Module ℝ E] [IsTopologicalAddGroup E] [ContinuousSM
 /-- A function with convex real epigraph on a real topological vector space that is bounded above
 near a point where it is not `⊥` takes the value `⊥` nowhere. -/
 theorem apply_ne_bot_of_eventually_le {f : E → EReal} (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    {x : E} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : E) : f y ≠ ⊥ := by
-  intro hy
-  -- A point `z = x - c • (y - x)` with `c > 0` and `f z ≤ M` lies on the far side of `x`.
-  have hcont : Tendsto (fun c : ℝ ↦ x - c • (y - x)) (𝓝 0) (𝓝 x) := by
-    simpa using tendsto_const_nhds.sub ((continuous_id.smul continuous_const).tendsto' 0 0
-      (zero_smul ℝ (y - x)))
-  obtain ⟨c, hcM, hc⟩ :=
-    ((hcont.eventually hM).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin |>.exists
-      (f := 𝓝[>] (0 : ℝ))
-  have hc : 0 < c := hc
-  -- Along the ray from `z` through `y`, the value `⊥` at `y` propagates back to `x`.
-  have hbot := hf.apply_add_smul_eq_bot_of_convex_epigraph (x := x - c • (y - x)) (d := y - x)
-    (t := 1 + c) (s := c) hcM (by convert hy using 2; module) hc (by linarith)
-  exact hx (by convert hbot using 2; module)
+    {x : E} (hx : f x ≠ ⊥) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x, f y ≤ M) (y : E) : f y ≠ ⊥ :=
+  (bot_lt_of_convex_epigraph hf
+    (mem_interior_iff_mem_nhds.2 (hM.mono fun _ h ↦ h.trans_lt (EReal.coe_lt_top M))) hx y).ne'
 
 /-- **Subgradients from local upper bounds.** On a real topological vector space, a function with
 convex real epigraph that is finite at `x` and bounded above on a neighbourhood of `x` has a

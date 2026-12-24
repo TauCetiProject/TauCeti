@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 public import TauCeti.Analysis.Distribution.TestFunction.Prod
 public import TauCeti.Analysis.Fourier.Torus.Periodization
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.ContDiffMapSupportedIn
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
 
@@ -95,8 +95,8 @@ private theorem supSeminorm_cutoffLift_le (χ : 𝓓_{K}(d → ℝ, ℂ)) {f : s
       2 ^ k * ContDiffMapSupportedIn.supSeminorm ℂ _ ℂ ⊤ K k χ * M := by
   have hM0 := hf.nonneg
   refine Seminorm.finset_sup_apply_le (by positivity) fun i hi ↦ ?_
-  exact seminorm_bilinLeftCLM_mul_le χ (mem_smoothFunctions.1 f.property)
-    (fun j hj x ↦ hf.norm_iteratedFDeriv_le hj x) (Finset.mem_Iic.1 hi)
+  exact seminorm_bilinLeftCLM_mul_le χ (mem_smoothFunctions.1 f.property) (mod_cast le_top)
+    (fun j hj x _ ↦ hf.norm_iteratedFDeriv_le hj x) (Finset.mem_Iic.1 hi)
 
 /-- On a set meeting none of its nonzero integer translates, a cutoff equal to one on the
 support of `φ` recovers `φ` from its periodization. -/
@@ -220,8 +220,8 @@ private theorem supSeminorm_cutoffLiftProd_le (χ : 𝓓_{L}((a → ℝ) × (b �
     N[ℂ]_{L, i} (cutoffLiftProd χ h) ≤
       2 ^ k * ContDiffMapSupportedIn.supSeminorm ℂ _ ℂ ⊤ L k χ * M :=
   seminorm_bilinLeftCLM_mul_le χ ((mem_smoothFunctions.1 h.property).comp
-      (splitEquiv a b).symm.contDiff)
-    (fun j hj x ↦ by
+      (splitEquiv a b).symm.contDiff) (mod_cast le_top)
+    (fun j hj x _ ↦ by
       have h' := (((splitEquiv a b).symm : (a → ℝ) × (b → ℝ) →L[ℝ] (a ⊕ b → ℝ))
         |>.norm_iteratedFDeriv_comp_right_le (mem_smoothFunctions.1 h.property) x (i := j)
           (mod_cast le_top)).trans (mul_le_of_le_one_right
@@ -348,8 +348,8 @@ theorem exists_schwartzKernel_supportedIn
       (∀ φ ψ, T (φ.tensor ψ) = B (monoCLM ℂ φ) (monoCLM ℂ ψ)) ∧
       ∀ T' : 𝓓_{K₁' ×ˢ K₂'}((a → ℝ) × (b → ℝ), ℂ) →L[ℂ] F,
         (∀ φ ψ, T' (φ.tensor ψ) = B φ ψ) → ∀ Φ, T' (monoCLM ℂ Φ) = T Φ := by
-  obtain ⟨χ₁, hχ₁⟩ := exists_eqOn_one_of_subset_interior hK₁
-  obtain ⟨χ₂, hχ₂⟩ := exists_eqOn_one_of_subset_interior hK₂
+  obtain ⟨χ₁, hχ₁⟩ := exists_eqOn_one_of_subset_interior (n := ⊤) (F := ℂ) hK₁
+  obtain ⟨χ₂, hχ₂⟩ := exists_eqOn_one_of_subset_interior (n := ⊤) (F := ℂ) hK₂
   have hKK₁ : K₁ ≤ K₁' := hK₁.trans interior_subset
   have hKK₂ : K₂ ≤ K₂' := hK₂.trans interior_subset
   have hKK : K₁ ×ˢ K₂ ≤ K₁' ×ˢ K₂' := prod_mono hKK₁ hKK₂

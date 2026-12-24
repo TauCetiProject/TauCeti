@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Circle
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.MidpointConvex
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
 # Independent unit-circle variables and the contraction principle
@@ -37,9 +41,17 @@ independent phases (`TauCeti.IndependentPhases.map_mul_eq`).
 * `TauCeti.IndependentPhases`: independent, rotation-invariant unit-circle variables.
 * `TauCeti.independentPhases_pi`: the coordinates of a finite product of a left-invariant
   probability measure on the circle are independent phases.
+* `TauCeti.independentPhases_addCircle`: the coordinate phases `ω ↦ (ω i).toCircle` on a finite
+  torus `ι → AddCircle (1 : ℝ)` with product Haar measure are independent phases.
 * `TauCeti.IndependentPhases.map_mul_eq`: rotating independent phases coordinatewise preserves
   their joint law.
 * `TauCeti.IndependentPhases.map_units_smul_eq`: so does changing their signs coordinatewise.
+* `TauCeti.IndependentPhases.precomp`: independent phases along an injective reindexing.
+* `TauCeti.IndependentPhases.integral_re_eq_zero`,
+  `TauCeti.IndependentPhases.integral_im_eq_zero`: the real components are centred.
+* `TauCeti.IndependentPhases.integral_re_sq`, `TauCeti.IndependentPhases.integral_im_sq`,
+  `TauCeti.IndependentPhases.integral_re_mul_im_eq_zero`: their second moments are `1 / 2`,
+  and their mixed second moment is zero.
 * `TauCeti.eLpNorm_sum_mul_smul_eq_of_map_mul_eq`,
   `TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_eq`: unimodular coefficients preserve the `Lᵖ`
   norm of a phase sum.
@@ -90,6 +102,19 @@ theorem independentPhases_pi [Fintype ι] (ν : Measure Circle) [IsProbabilityMe
       _ = (Measure.pi fun _ : ι => ν).map (Function.eval i) := by
           rw [he, map_mul_left_eq_self]
 
+/-- The coordinate phases `ω ↦ (ω i).toCircle` on a finite torus `ι → AddCircle (1 : ℝ)` with
+product Haar measure are independent phases. -/
+theorem independentPhases_addCircle [Fintype ι] :
+    IndependentPhases (volume : Measure (ι → AddCircle (1 : ℝ)))
+      (fun i ω => (ω i).toCircle) where
+  measurable i := by fun_prop
+  independent :=
+    iIndepFun_pi (X := fun _ (z : AddCircle (1 : ℝ)) => z.toCircle) fun _ =>
+      (by fun_prop : Measurable _).aemeasurable
+  map_mul i a :=
+    (measurePreserving_eval
+      (fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))) i).map_mul_toCircle a
+
 /-- Rotating independent phases coordinatewise by fixed points of the circle does not change
 their joint law. -/
 theorem IndependentPhases.map_mul_eq [Finite ι] {μ : Measure Ω} {r : ι → Ω → Circle}
@@ -122,6 +147,95 @@ theorem IndependentPhases.map_units_smul_eq [Finite ι] {μ : Measure Ω} {r : �
         simp_rw [Function.comp_def, ha]
     _ = μ.map (fun ω i => (r i ω : ℂ)) := by
         rw [hr.map_mul_eq a, Measure.map_map hcoe hr', Function.comp_def]
+
+/-- Independent phases stay independent phases along an injective reindexing. -/
+theorem IndependentPhases.precomp {κ : Type*} {μ : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases μ r) {g : κ → ι} (hg : Function.Injective g) :
+    IndependentPhases μ (fun k => r (g k)) where
+  measurable k := hr.measurable (g k)
+  independent := hr.independent.precomp hg
+  map_mul k := hr.map_mul (g k)
+
+/-! ### Real second moments of one phase -/
+
+section OnePhase
+
+variable {κ : Type*} {μ : Measure Ω} {r : κ → Ω → Circle}
+
+/-- A continuous function of one phase into a normed group is in every `Lᵖ`. -/
+theorem IndependentPhases.memLp_comp (hr : IndependentPhases μ r) (k : κ)
+    {F : Type*} [NormedAddCommGroup F] {f : Circle → F}
+    (hf : Continuous f) (q : ℝ≥0∞) : MemLp (fun ω ↦ f (r k ω)) q μ := by
+  have := hr.independent.isProbabilityMeasure
+  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hf.continuousOn
+  exact MemLp.of_bound
+    (hf.stronglyMeasurable.comp_measurable (hr.measurable k)).aestronglyMeasurable C
+    (.of_forall fun ω ↦ hC _ (Set.mem_univ _))
+
+/-- Rotating one phase by the quarter turn, multiplication by `I`, does not change the integral of
+a continuous real function of it. -/
+private theorem IndependentPhases.integral_comp_I_mul (hr : IndependentPhases μ r)
+    (k : κ) {f : ℂ → ℝ} (hf : Continuous f) :
+    ∫ ω, f (Complex.I * r k ω) ∂μ = ∫ ω, f (r k ω) ∂μ := by
+  have hk := hr.measurable k
+  have hg : Continuous fun z : Circle ↦ f z := by fun_prop
+  have h := congrArg (fun m : Measure Circle ↦ ∫ z, f z ∂m)
+    (hr.map_mul k (Circle.exp (Real.pi / 2)))
+  rw [integral_map (hk.const_mul (Circle.exp (Real.pi / 2))).aemeasurable hg.aestronglyMeasurable,
+    integral_map hk.aemeasurable hg.aestronglyMeasurable] at h
+  simpa only [Circle.coe_mul, Circle.coe_exp, Complex.ofReal_div, Complex.ofReal_ofNat,
+    Complex.exp_pi_div_two_mul_I] using h
+
+/-- The real part of a uniform phase has mean zero. -/
+@[simp]
+theorem IndependentPhases.integral_re_eq_zero (hr : IndependentPhases μ r) (k : κ) :
+    ∫ ω, (r k ω : ℂ).re ∂μ = 0 := by
+  have h₁ := hr.integral_comp_I_mul k Complex.continuous_re
+  have h₂ := hr.integral_comp_I_mul k Complex.continuous_im
+  simp only [Complex.I_mul_re, Complex.I_mul_im, integral_neg] at h₁ h₂
+  linarith
+
+/-- The imaginary part of a uniform phase has mean zero. -/
+@[simp]
+theorem IndependentPhases.integral_im_eq_zero (hr : IndependentPhases μ r) (k : κ) :
+    ∫ ω, (r k ω : ℂ).im ∂μ = 0 := by
+  have h := hr.integral_comp_I_mul k Complex.continuous_im
+  simp only [Complex.I_mul_im] at h
+  rw [← h, hr.integral_re_eq_zero k]
+
+/-- The real and imaginary parts of a uniform phase have zero mixed second moment. -/
+@[simp]
+theorem IndependentPhases.integral_re_mul_im_eq_zero (hr : IndependentPhases μ r)
+    (k : κ) : ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ = 0 := by
+  have h := hr.integral_comp_I_mul k (f := fun z ↦ z.re * z.im) (by fun_prop)
+  simp only [Complex.I_mul_re, Complex.I_mul_im, neg_mul, integral_neg] at h
+  have hc : ∫ ω, (r k ω : ℂ).im * (r k ω : ℂ).re ∂μ = ∫ ω, (r k ω : ℂ).re * (r k ω : ℂ).im ∂μ :=
+    integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _)
+  linarith
+
+/-- The real part of a uniform phase has second moment `1 / 2`. -/
+@[simp]
+theorem IndependentPhases.integral_re_sq (hr : IndependentPhases μ r) (k : κ) :
+    ∫ ω, (r k ω : ℂ).re ^ 2 ∂μ = 1 / 2 := by
+  have := hr.independent.isProbabilityMeasure
+  have h := hr.integral_comp_I_mul k (f := fun z ↦ z.re ^ 2) (by fun_prop)
+  simp only [Complex.I_mul_re, neg_sq] at h
+  have hsum : ∫ ω, ((r k ω : ℂ).re ^ 2 + (r k ω : ℂ).im ^ 2) ∂μ = 1 := by
+    simp [Circle.re_sq_add_im_sq]
+  rw [integral_add ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).re ^ 2) (by fun_prop) 1)
+    |>.integrable le_rfl) ((hr.memLp_comp k (f := fun z : Circle ↦ (z : ℂ).im ^ 2)
+    (by fun_prop) 1).integrable le_rfl)] at hsum
+  linarith
+
+/-- The imaginary part of a uniform phase has second moment `1 / 2`. -/
+@[simp]
+theorem IndependentPhases.integral_im_sq (hr : IndependentPhases μ r) (k : κ) :
+    ∫ ω, (r k ω : ℂ).im ^ 2 ∂μ = 1 / 2 := by
+  have h := hr.integral_comp_I_mul k (f := fun z ↦ z.re ^ 2) (by fun_prop)
+  simp only [Complex.I_mul_re, neg_sq] at h
+  rw [h, hr.integral_re_sq k]
+
+end OnePhase
 
 variable [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℂ X]
 

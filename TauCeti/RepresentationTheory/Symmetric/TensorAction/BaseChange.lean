@@ -121,7 +121,7 @@ theorem toMatrix_tensorPowerEndBaseChange_tmul (s : S)
   ext I J
   simp only [LinearMap.toMatrix_apply, tensorPowerEndBaseChange_tmul_apply,
     tensorPowerBaseChange_symm_basis, LinearMap.baseChange_tmul, map_smul,
-    tensorPowerBasis_repr_tensorPowerBaseChange_tmul, mul_one, Finsupp.smul_apply,
+    tensorPowerBasis_repr_tensorPowerBaseChange_tmul, mul_one, smul_apply,
     Matrix.smul_apply, smul_eq_mul, Matrix.map_apply]
 
 /-- The endomorphism comparison preserves every place permutation. -/

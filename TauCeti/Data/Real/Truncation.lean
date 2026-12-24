@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.ENNReal.Real
-public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
-import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Topology.Algebra.Indicator
 
 /-!
@@ -20,9 +18,13 @@ Truncating two reals to `[-r, r]` does not increase the positive part of their s
 (`ENNReal.ofReal_max_neg_min_add_max_neg_min_le`), and a fixed real number is eventually unchanged
 by truncation to `[-n, n]` as `n → ∞` (`Real.eventually_max_neg_min_eq`).
 
-The closed-interval cutoff `Real.truncOne` is `x` on `[-1, 1]` and `0` outside. Its branch
-simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = 1` support
-truncated moments and Lévy–Khintchine triplets.
+The closed-interval cutoff `Real.truncate c` is `x` on `[-c, c]` and `0` outside. Its branch
+simp lemmas, absolute-value bounds, measurability and continuity away from `|x| = c` support
+truncated moments, the three-series theorem and (at level one) Lévy–Khintchine triplets. On
+`[0, ∞)` it is the indicator of `(0, c]` (`Real.truncate_eq_indicator_Ioc_of_nonneg`), the form
+used for measures without negative jumps. At level one it differs by at most `min 1 (x ^ 2)` both
+from the continuous truncation `max (-1) (min x 1)` (`Real.abs_max_neg_min_sub_truncate_one_le`)
+and from `sin x` (`Real.abs_truncate_one_sub_sin_le`).
 
 ## References
 
@@ -58,49 +60,86 @@ open MeasureTheory Set
 
 namespace Real
 
-/-- The truncation `x 1{|x| ≤ 1}`: `x` on `[-1, 1]` and `0` outside. -/
-def truncOne (x : ℝ) : ℝ := (Icc (-1 : ℝ) 1).indicator id x
+/-- Keep `x` when `|x| ≤ c` and return zero otherwise. For `c ≥ 0` this retains both endpoints
+of `[-c, c]`. Mathlib’s `ProbabilityTheory.truncation` uses the half-open interval `(-c, c]`. -/
+def truncate (c : ℝ) : ℝ → ℝ := (Icc (-c) c).indicator id
 
-/-- The defining formula of `truncOne`. -/
-theorem truncOne_def (x : ℝ) : truncOne x = (Icc (-1 : ℝ) 1).indicator id x := (rfl)
+/-- The closed-interval indicator formula for truncation. -/
+theorem truncate_def (c : ℝ) : truncate c = (Icc (-c) c).indicator id := (rfl)
 
-/-- `truncOne x` is `x` if `|x| ≤ 1` and `0` otherwise. -/
-theorem truncOne_eq_ite (x : ℝ) : truncOne x = if |x| ≤ 1 then x else 0 := by
-  simp [truncOne_def, indicator_apply, abs_le]
+/-- The value of the closed-interval truncation. -/
+theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 := by
+  simp [truncate_def, indicator_apply, abs_le]
 
-/-- `truncOne x = x` for `|x| ≤ 1`. -/
+/-- Values on or inside the boundary survive truncation. -/
+@[simp] theorem truncate_of_abs_le {c x : ℝ} (h : |x| ≤ c) : truncate c x = x := by
+  rw [truncate_apply, ite_eq_left h]
+
+/-- Values strictly outside the boundary are discarded. -/
+@[simp] theorem truncate_of_lt_abs {c x : ℝ} (h : c < |x|) : truncate c x = 0 := by
+  rw [truncate_apply, ite_eq_right h.not_ge]
+
+/-- At a nonnegative point, the closed-interval truncation is the indicator of `(0, c]`. -/
+theorem truncate_eq_indicator_Ioc_of_nonneg (c : ℝ) {x : ℝ} (hx : 0 ≤ x) :
+    truncate c x = (Ioc 0 c).indicator id x := by
+  rcases hx.eq_or_lt with rfl | hx0
+  · simp [truncate_apply]
+  · simp [truncate_apply, indicator_apply, abs_of_pos hx0, hx0]
+
+/-- Every truncation fixes zero. -/
+@[simp] theorem truncate_apply_zero (c : ℝ) : truncate c 0 = 0 := by
+  simp [truncate_apply]
+
+/-- At level zero the truncation vanishes identically. -/
+@[simp] theorem truncate_zero : truncate 0 = 0 := by
+  ext x
+  simp [truncate_apply]
+
+/-- Truncation at a nonnegative level bounds the absolute value by that level. -/
 @[simp]
-theorem truncOne_of_abs_le_one {x : ℝ} (hx : |x| ≤ 1) : truncOne x = x := by
-  simp [truncOne_eq_ite, hx]
+theorem abs_truncate_le {c : ℝ} (hc : 0 ≤ c) (x : ℝ) : |truncate c x| ≤ c := by
+  rw [← norm_eq_abs, truncate_def, norm_indicator_eq_indicator_norm]
+  exact indicator_apply_le' (fun hx ↦ by simpa [abs_le] using hx) fun _ ↦ hc
 
-/-- `truncOne x = 0` for `1 < |x|`. -/
-@[simp]
-theorem truncOne_of_one_lt_abs {x : ℝ} (hx : 1 < |x|) : truncOne x = 0 := by
-  simp [truncOne_eq_ite, hx.not_ge]
+/-- Truncation does not increase the absolute value. -/
+theorem abs_truncate_le_abs (c x : ℝ) : |truncate c x| ≤ |x| := by
+  simpa only [norm_eq_abs, truncate_def, id_eq] using
+    norm_indicator_le_norm_self (s := Icc (-c) c) id x
 
-/-- The truncation is bounded by `1`: `|truncOne x| ≤ 1`. -/
-@[simp]
-theorem abs_truncOne_le_one (x : ℝ) : |truncOne x| ≤ 1 := by
-  rw [← norm_eq_abs, truncOne_def, norm_indicator_eq_indicator_norm]
-  exact indicator_apply_le' (fun hx ↦ by simpa [abs_le] using hx) fun _ ↦ zero_le_one
-
-/-- The truncation does not increase the absolute value: `|truncOne x| ≤ |x|`. -/
-theorem abs_truncOne_le_abs (x : ℝ) : |truncOne x| ≤ |x| := by
-  simpa only [norm_eq_abs, truncOne_def, id_eq] using
-    norm_indicator_le_norm_self (s := Icc (-1 : ℝ) 1) id x
-
-/-- The truncation is measurable. -/
+/-- Truncation is a measurable function of the observation. -/
 @[fun_prop]
-theorem measurable_truncOne : Measurable truncOne :=
+theorem measurable_truncate (c : ℝ) : Measurable (truncate c) :=
   measurable_id.indicator measurableSet_Icc
 
-/-- The truncation is continuous away from the boundary `|x| = 1`. -/
+/-- Truncation is continuous away from the boundary `|x| = c`. -/
 @[fun_prop]
-theorem continuousAt_truncOne {x : ℝ} (hx : |x| ≠ 1) : ContinuousAt truncOne x := by
-  rw [funext truncOne_def]
+theorem continuousAt_truncate {c x : ℝ} (hx : |x| ≠ c) : ContinuousAt (truncate c) x := by
+  have hIcc : Icc (-c) c = {y : ℝ | |y| ≤ c} := by ext; simp [abs_le]
+  rw [truncate_def, hIcc]
   apply continuous_id.continuousOn.continuousAt_indicator
-  rw [frontier_Icc (by norm_num : (-1 : ℝ) ≤ 1)]
-  simp only [mem_insert_iff, mem_singleton_iff, not_or]
-  constructor <;> rintro rfl <;> norm_num at hx
+  exact fun h ↦ hx (frontier_le_subset_eq continuous_abs continuous_const h)
+
+/-- The continuous truncation `max (-1) (min x 1)` agrees with `truncate 1` on `[-1, 1]` and has
+modulus `1` outside, so the two differ by at most `min 1 (x ^ 2)`. -/
+theorem abs_max_neg_min_sub_truncate_one_le (x : ℝ) :
+    |max (-1) (min x 1) - truncate 1 x| ≤ min 1 (x ^ 2) := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · rw [truncate_of_abs_le hx, min_eq_left (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1,
+      sub_self, abs_zero]
+    positivity
+  · have h1 : min 1 (x ^ 2) = 1 := min_eq_left (by nlinarith [sq_abs x, abs_nonneg x])
+    rw [truncate_of_lt_abs hx, sub_zero, h1]
+    exact abs_le.2 ⟨le_max_left _ _, max_le (by norm_num) (min_le_right _ _)⟩
+
+/-- The truncation `truncate 1 x` differs from `sin x` by at most `min 1 (x ^ 2)`. -/
+theorem abs_truncate_one_sub_sin_le (x : ℝ) : |truncate 1 x - sin x| ≤ min 1 (x ^ 2) := by
+  rcases le_or_gt |x| 1 with hx | hx
+  · have h1 : x ^ 2 ≤ 1 := (sq_le_one_iff_abs_le_one x).2 hx
+    have h2 := mul_le_mul_of_nonneg_left hx (sq_nonneg |x|)
+    rw [truncate_of_abs_le hx, min_eq_right h1]
+    nlinarith [abs_sub_sin_le x, sq_abs x, sq_nonneg x]
+  · have h1 : 1 ≤ x ^ 2 := ((one_lt_sq_iff_one_lt_abs x).2 hx).le
+    rw [truncate_of_lt_abs hx, min_eq_left h1, zero_sub, abs_neg]
+    exact abs_sin_le_one x
 
 end Real

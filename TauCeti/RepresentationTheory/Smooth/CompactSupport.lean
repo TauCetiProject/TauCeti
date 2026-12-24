@@ -25,10 +25,15 @@ local constancy over the compact support of `f` gives a neighbourhood `U` of `1`
 `f(g • y) = f(y)` and `f(g⁻¹ • y) = f(y)` for every `g ∈ U` and every `y` in the support, and then
 `U` fixes `f`.
 
+For `X = G` acting on itself on the right, this gives the right regular representation
+`(g • f)(x) = f(x g)` on `C_c^∞(G, M)`, which commutes with left translation.
+
 ## Main definitions
 
 * `TauCeti.compactlySupportedRep R G X M`: the translation representation of `G` on
   `C_c^∞(X, M)`.
+* `TauCeti.compactlySupportedRightRep R G M`: the right regular representation of `G` on
+  `C_c^∞(G, M)`.
 
 ## Main results
 
@@ -38,6 +43,8 @@ local constancy over the compact support of `f` gives a neighbourhood `U` of `1`
 * `TauCeti.support_compactlySupportedRep_apply`: translation by `g` moves the support by `g`.
 * `TauCeti.compactlySupportedRep_apply_compactOpenIndicator`: translating the indicator `1_K • m`
   by `g` gives `1_{gK} • m`.
+* `TauCeti.compactlySupportedRep_conjAct`: on a group, conjugation of test functions is left
+  translation after right translation.
 
 ## References
 
@@ -120,5 +127,46 @@ instance isSmooth_compactlySupportedRep [TopologicalSpace G] [IsTopologicalGroup
       (continuous_snd.smul continuous_fst) (one_smul G) fun _ _ ↦ inv_smul_smul _ _).mono
       fun g hg ↦ Representation.mem_stabilizer.2 <| Subtype.ext <| LocallyConstant.ext fun x ↦ by
         simpa using (hg (g⁻¹ • x)).symm
+
+section RightRegular
+
+variable (R G M : Type*) [Semiring R] [AddCommMonoid M] [Module R M] [Group G]
+  [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+/-- The **right regular representation** of `G` on `C_c^∞(G, M)`, by right translation:
+`(g · f)(x) = f(x g)` (`TauCeti.compactlySupportedRightRep_apply_coe`). It is the translation
+representation of the opposite group `Gᵐᵒᵖ` acting on `G` on the right, composed with
+`g ↦ op g⁻¹`. -/
+def compactlySupportedRightRep : Representation R G (LocallyConstant.compactlySupported R G M) :=
+  (compactlySupportedRep R Gᵐᵒᵖ G M).comp (MulEquiv.inv' G).toMonoidHom
+
+variable {R G M}
+
+@[simp]
+theorem compactlySupportedRightRep_apply_coe (g : G) (f : LocallyConstant.compactlySupported R G M)
+    (x : G) : (compactlySupportedRightRep R G M g f : LocallyConstant G M) x = f.val (x * g) := by
+  simp [compactlySupportedRightRep]
+
+/-- Right translation commutes with left translation. -/
+theorem compactlySupportedRightRep_compactlySupportedRep (g h : G)
+    (f : LocallyConstant.compactlySupported R G M) :
+    compactlySupportedRightRep R G M g (compactlySupportedRep R G G M h f) =
+      compactlySupportedRep R G G M h (compactlySupportedRightRep R G M g f) :=
+  Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [mul_assoc]
+
+/-- Conjugation of a test function on a group, `f ↦ f(g⁻¹ · g)`, is left translation by `g` after
+right translation by `g`. -/
+theorem compactlySupportedRep_conjAct (g : G) (f : LocallyConstant.compactlySupported R G M) :
+    compactlySupportedRep R (ConjAct G) G M (ConjAct.toConjAct g) f =
+      compactlySupportedRep R G G M g (compactlySupportedRightRep R G M g f) :=
+  Subtype.ext <| LocallyConstant.ext fun x ↦ by simp [ConjAct.smul_def, mul_assoc]
+
+/-- The right regular representation is smooth. -/
+instance isSmooth_compactlySupportedRightRep [IsTopologicalGroup G] :
+    (compactlySupportedRightRep R G M).IsSmooth :=
+  Representation.IsSmooth.comp (ρ := compactlySupportedRep R Gᵐᵒᵖ G M)
+    (MulOpposite.continuous_op.comp continuous_inv)
+
+end RightRegular
 
 end TauCeti

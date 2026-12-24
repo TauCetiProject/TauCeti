@@ -83,6 +83,8 @@ with Novikov coefficients.
 * `TauCeti.NovikovModule.IsLaurentKernel.exists_novikovMap_mem_potentialFiltration`,
   `TauCeti.NovikovModule.IsLaurentKernel.continuous_novikovMap`: the map shifts the potential
   filtration by a fixed amount, and is continuous.
+* `TauCeti.NovikovModule.novikovComplexBasis_repr_apply`: the coordinates of an element of a term
+  of the Novikov complex in the basis of chosen lifts are its lift coordinates.
 
 ## Implementation notes
 
@@ -445,6 +447,31 @@ theorem coe_novikovComplexXEquiv_novikovComplexBasis (r : ∀ i, P i) (a : A)
     (novikovComplexXEquiv R hF d hd δ hδ hδδ a (novikovComplexBasis R hF d hd δ hδ hδδ r a i) :
       NovikovModule R F) = basis hF r i := by
   simp [novikovComplexBasis]
+
+/-- The coordinates of an element of the term of degree `a` of a Novikov complex in the basis of
+the reference lifts `r` are its lift coordinates relative to `r`. -/
+@[simp]
+theorem novikovComplexBasis_repr_apply (r : ∀ i, P i) (a : A)
+    (x : (novikovComplex R hF d hd δ hδ hδδ).X a) (i : {i // orbitDegree d i = a}) :
+    (novikovComplexBasis R hF d hd δ hδ hδδ r a).repr x i =
+      coordinates hF r (novikovComplexXEquiv R hF d hd δ hδ hδδ a x : NovikovModule R F) i := by
+  let := module (R := R) hF
+  classical
+  refine Module.Basis.repr_apply_eq (novikovComplexBasis R hF d hd δ hδ hδδ r a)
+    (fun x (i : {i // orbitDegree d i = a}) ↦ coordinates hF r
+      (novikovComplexXEquiv R hF d hd δ hδ hδδ a x : NovikovModule R F) i.val)
+    (fun x y ↦ ?_) (fun β x ↦ ?_) (fun j ↦ ?_) x i
+  · ext i
+    simp only [map_add, Submodule.coe_add, Pi.add_apply]
+  · ext i
+    simp only [map_smul, Submodule.coe_smul, coordinates_smul, Pi.smul_apply]
+  · ext i
+    rw [coe_novikovComplexXEquiv_novikovComplexBasis, coordinates_basis]
+    by_cases hij : j = i
+    · subst hij
+      simp
+    · rw [Pi.single_eq_of_ne (fun h ↦ hij (Subtype.ext h.symm)),
+        Finsupp.single_eq_of_ne (Ne.symm hij)]
 
 /-- The terms of the Novikov complex are free over the Novikov ring. -/
 instance (a : A) :

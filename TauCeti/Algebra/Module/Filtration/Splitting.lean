@@ -22,6 +22,13 @@ agrees with a representative modulo `F (a - 1)`, and an element of `𝒜 a` to i
 `S`-linear map which agrees modulo `F (a - 1)` with a map preserving `𝒜 a` induces that map on
 `gr^F_a M` (`TauCeti.IsFiltrationSplitting.gradedPieceEquiv_map`).
 
+Two families `𝒜` and `𝒜'` that split the same filtration `F` are compared piece by piece. The
+identifications of `gr^F_a M` with `𝒜 a` and with `𝒜' a` give a linear equivalence
+`𝒜 a ≃ₗ[R] 𝒜' a` (`TauCeti.IsFiltrationSplitting.comparison`). It is the unique linear
+equivalence which moves each element only by an element of `F (a - 1)`, that is, which induces
+the identity on `gr^F_a M` (`TauCeti.IsFiltrationSplitting.existsUnique_sub_mem`). These
+comparisons are the identity for `𝒜 = 𝒜'`, compose, and are inverted by exchanging `𝒜` and `𝒜'`.
+
 The two rings are needed in the main examples, the Alexander filtrations of knot Floer and grid
 complexes: there `S` is a polynomial ring whose variables lower the degree, so each filtration
 level is an `S`-submodule while each piece `𝒜 a` is only a submodule over the coefficient ring
@@ -31,6 +38,8 @@ level is an `S`-submodule while each piece `𝒜 a` is only a submodule over the
 
 * `TauCeti.IsFiltrationSplitting 𝒜 F`: each `𝒜 a` is a complement of `F (a - 1)` in `F a`.
 * `TauCeti.IsFiltrationSplitting.gradedPieceEquiv`: the identification `gr^F_a M ≃ₗ[R] 𝒜 a`.
+* `TauCeti.IsFiltrationSplitting.comparison`: the equivalence `𝒜 a ≃ₗ[R] 𝒜' a` between two
+  splittings of `F` through the graded piece.
 
 ## Main results
 
@@ -38,6 +47,14 @@ level is an `S`-submodule while each piece `𝒜 a` is only a submodule over the
   class of `c` to the element of `𝒜 a` which agrees with `c` modulo `F (a - 1)`.
 * `TauCeti.IsFiltrationSplitting.gradedPieceEquiv_map`: a filtered map agreeing with a map
   preserving `𝒜 a` modulo `F (a - 1)` induces that map on the graded piece.
+* `TauCeti.IsFiltrationSplitting.comparison_eq_iff`: the comparison sends `c` to `c'` exactly
+  when `c - c'` lies in `F (a - 1)`.
+* `TauCeti.IsFiltrationSplitting.existsUnique_sub_mem`: the comparison is the unique linear
+  equivalence `𝒜 a ≃ₗ[R] 𝒜' a` that moves elements only by elements of `F (a - 1)`.
+* `TauCeti.IsFiltrationSplitting.comparison_self`, `TauCeti.IsFiltrationSplitting.comparison_trans`:
+  the comparison of a splitting with itself is the identity, and comparisons compose.
+* `TauCeti.IsFiltrationSplitting.comparison_symm`: the comparison in the other direction is the
+  inverse.
 
 ## References
 
@@ -139,6 +156,78 @@ theorem gradedPieceEquiv_map {d : M →ₗ[S] M} (hd : ∀ p, F p ≤ (F p).coma
   rw [LinearEquiv.symm_apply_apply, LinearEquiv.apply_symm_apply, gradedPieceEquiv_symm_apply,
     gradedPieceEquiv_symm_apply, GradedPiece.map_mk, Submodule.Subquotient.mk_eq_mk_iff]
   exact hdδ c c.property
+
+section comparison
+
+variable {𝒜' 𝒜'' : ℤ → Submodule R M} (h' : IsFiltrationSplitting 𝒜' F)
+  (h'' : IsFiltrationSplitting 𝒜'' F)
+
+/-- **The comparison of two splittings of the same filtration.** The identifications of `gr^F_a M`
+with `𝒜 a` and with `𝒜' a` give a linear equivalence `𝒜 a ≃ₗ[R] 𝒜' a`. -/
+noncomputable def comparison (a : ℤ) : 𝒜 a ≃ₗ[R] 𝒜' a :=
+  (h.gradedPieceEquiv a).symm.trans (h'.gradedPieceEquiv a)
+
+/-- The comparison commutes with the identifications of `𝒜 a` and `𝒜' a` with `gr^F_a M`: it induces
+the identity on `gr^F_a M`. -/
+theorem gradedPieceEquiv_symm_comparison (a : ℤ) (c : 𝒜 a) :
+    (h'.gradedPieceEquiv a).symm (h.comparison h' a c) = (h.gradedPieceEquiv a).symm c := by
+  rw [comparison, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+
+/-- The comparison sends `c` to `c'` exactly when `c - c'` lies in `F (a - 1)`. -/
+theorem comparison_eq_iff {a : ℤ} {c : 𝒜 a} {c' : 𝒜' a} :
+    h.comparison h' a c = c' ↔ (c : M) - c' ∈ F (a - 1) := by
+  rw [← (h'.gradedPieceEquiv a).symm.injective.eq_iff, gradedPieceEquiv_symm_comparison,
+    gradedPieceEquiv_symm_apply, gradedPieceEquiv_symm_apply]
+  exact Submodule.Subquotient.mk_eq_mk_iff _ _
+
+/-- The comparison moves an element of `𝒜 a` only by an element of `F (a - 1)`. -/
+theorem sub_comparison_mem {a : ℤ} (c : 𝒜 a) :
+    (c : M) - h.comparison h' a c ∈ F (a - 1) :=
+  (h.comparison_eq_iff h').1 rfl
+
+/-- A linear equivalence `𝒜 a ≃ₗ[R] 𝒜' a` that moves elements only by elements of `F (a - 1)` is
+the comparison. -/
+theorem eq_comparison_of_sub_mem {a : ℤ} (τ : 𝒜 a ≃ₗ[R] 𝒜' a)
+    (hτ : ∀ c : 𝒜 a, (c : M) - τ c ∈ F (a - 1)) : τ = h.comparison h' a :=
+  LinearEquiv.ext fun c => ((h.comparison_eq_iff h').2 (hτ c)).symm
+
+include h h' in
+/-- **Splittings of the same filtration are uniquely comparable.** There is exactly one linear
+equivalence `𝒜 a ≃ₗ[R] 𝒜' a` that moves elements only by elements of `F (a - 1)`, that is, that
+induces the identity on `gr^F_a M`. -/
+theorem existsUnique_sub_mem (a : ℤ) :
+    ∃! τ : 𝒜 a ≃ₗ[R] 𝒜' a, ∀ c : 𝒜 a, (c : M) - τ c ∈ F (a - 1) :=
+  ⟨h.comparison h' a, h.sub_comparison_mem h', fun τ hτ => h.eq_comparison_of_sub_mem h' τ hτ⟩
+
+/-- The comparison of a splitting with itself is the identity. -/
+@[simp]
+theorem comparison_self (a : ℤ) : h.comparison h a = LinearEquiv.refl R (𝒜 a) :=
+  (h.eq_comparison_of_sub_mem h (LinearEquiv.refl R (𝒜 a)) fun c => by simp).symm
+
+/-- The comparison of `𝒜` with `𝒜'` followed by that of `𝒜'` with `𝒜''` is the comparison of `𝒜`
+with `𝒜''`. -/
+@[simp]
+theorem comparison_trans (a : ℤ) :
+    (h.comparison h' a).trans (h'.comparison h'' a) = h.comparison h'' a :=
+  h.eq_comparison_of_sub_mem h'' _ fun c => by
+    simpa only [sub_add_sub_cancel, LinearEquiv.trans_apply] using
+      add_mem (h.sub_comparison_mem h' c) (h'.sub_comparison_mem h'' (h.comparison h' a c))
+
+/-- The pointwise form of `comparison_trans`. For `𝒜'' = 𝒜` the right side is `c`, by
+`comparison_self`. -/
+@[simp]
+theorem comparison_comparison (a : ℤ) (c : 𝒜 a) :
+    h'.comparison h'' a (h.comparison h' a c) = h.comparison h'' a c := by
+  rw [← h.comparison_trans h' h'', LinearEquiv.trans_apply]
+
+/-- The inverse of the comparison of `𝒜` with `𝒜'` is the comparison of `𝒜'` with `𝒜`. -/
+@[simp]
+theorem comparison_symm (a : ℤ) : (h.comparison h' a).symm = h'.comparison h a :=
+  h'.eq_comparison_of_sub_mem h _ fun c => by
+    simpa only [neg_sub, LinearEquiv.apply_symm_apply] using
+      neg_mem (h.sub_comparison_mem h' ((h.comparison h' a).symm c))
+
+end comparison
 
 end IsFiltrationSplitting
 

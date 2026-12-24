@@ -149,7 +149,7 @@ theorem lcmUpto_add_dvd_mul_choose (m k : ℕ) :
     (mul_ne_zero (lcmUpto_ne_zero _) (choose_ne_zero (le_add_left _ _)))]
   intro p hp
   rw [factorization_mul (lcmUpto_ne_zero _) (choose_ne_zero (le_add_left _ _)),
-    Finsupp.add_apply, factorization_lcmUpto _ hp, factorization_lcmUpto _ hp]
+    add_apply, factorization_lcmUpto _ hp, factorization_lcmUpto _ hp]
   have := log_add_sub_log_le_factorization_choose hp hk
   omega
 

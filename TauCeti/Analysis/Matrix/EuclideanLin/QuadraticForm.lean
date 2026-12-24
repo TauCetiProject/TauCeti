@@ -8,6 +8,10 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -16,8 +20,16 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 of a real square matrix at a vector of Euclidean space (Mathlib's `Matrix.toQuadraticForm'` is the
 corresponding bundled `QuadraticForm` on coordinate vectors). This file provides its coordinate
 formula, its linearity in the matrix and homogeneity in the vector, continuity, measurability, and
-positivity properties. These formulas support centering identities
-for finite samples and Gaussian likelihood calculations.
+positivity properties, and the stretch bound `c ‖v‖ ≤ ‖A v‖` that a lower bound
+`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` on the quadratic form gives for any real square matrix, symmetric or
+not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These formulas support
+centering identities for finite samples and Gaussian likelihood calculations. It also defines
+`Matrix.variance A x = ⟪x, A² x⟫ - ⟪x, A x⟫²` (`Matrix.variance_def`), the variance of the
+observable `A` in the state `x`: a purely algebraic expression, which reads as a quantum variance
+when `x` is a unit vector and `A` is Hermitian.
+
+For a symmetric real matrix, `Matrix.IsSymm.abs_dotProduct_mulVec_le` turns an absolute
+bound on the quadratic form into a bound on the associated bilinear form.
 
 ## References
 
@@ -43,6 +55,17 @@ noncomputable def euclideanQuadForm (A : Matrix d d ℝ) (x : EuclideanSpace ℝ
 /-- The quadratic form of a matrix is the inner product of a vector with its image. -/
 theorem euclideanQuadForm_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
     euclideanQuadForm A x = ⟪x, toEuclideanCLM (𝕜 := ℝ) A x⟫ :=
+  (rfl)
+
+/-- Variance `euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2` of a real square
+matrix at a vector of Euclidean space. Evaluates the algebraic formula without normalizing `x`;
+its quantum-mechanical interpretation requires `x` to be a unit vector and `A` to be Hermitian. -/
+noncomputable def variance (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) : ℝ :=
+  euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2
+
+/-- `A.variance x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2`. -/
+theorem variance_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    variance A x = euclideanQuadForm (A ^ 2) x - (euclideanQuadForm A x) ^ 2 :=
   (rfl)
 
 /-- The quadratic form of a matrix on coordinates. -/
@@ -130,5 +153,33 @@ theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : E
 theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
     {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
   ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
+
+/-- A real square matrix whose quadratic form satisfies `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for every
+`ξ` stretches every vector of Euclidean space by at least `c`. No symmetry of `A` is assumed. -/
+theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d ℝ} {c : ℝ}
+    (h : ∀ ξ : d → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (v : EuclideanSpace ℝ d) :
+    c * ‖v‖ ≤ ‖A.toEuclideanLin v‖ := by
+  rw [← coe_toEuclideanCLM_eq_toEuclideanLin (𝕜 := ℝ), ContinuousLinearMap.coe_coe]
+  refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
+  simpa [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.norm_sq_eq, dotProduct, mul_comm,
+    ← pow_two] using h z.ofLp
+
+open scoped Matrix.Norms.L2Operator in
+/-- For a symmetric real matrix, an absolute quadratic bound yields the corresponding
+bilinear bound. -/
+theorem IsSymm.abs_dotProduct_mulVec_le {A : Matrix d d ℝ} {Λ : ℝ} (hA : A.IsSymm)
+    (h : ∀ ξ : EuclideanSpace ℝ d, |A.toQuadraticForm' ξ| ≤ Λ * ‖ξ‖ ^ 2)
+    (η ξ : EuclideanSpace ℝ d) : |η ⬝ᵥ (A *ᵥ ξ)| ≤ Λ * ‖η‖ * ‖ξ‖ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  have hΛ : 0 ≤ Λ :=
+    nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (h ξ)) (by positivity)
+  have hn : ‖A‖ ≤ Λ := (isHermitian_iff_isSymm.mpr hA).l2_opNorm_le_of_forall_abs_re_inner_le hΛ
+    fun x ↦ by
+      rw [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+      simpa only [RCLike.re_to_real, star_trivial, toQuadraticForm'_apply] using h x
+  have hbil : |η ⬝ᵥ (A *ᵥ ξ)| ≤ ‖η‖ * ‖A‖ * ‖ξ‖ := by
+    simpa [Real.norm_eq_abs] using norm_star_dotProduct_mulVec_le_l2_opNorm A η.ofLp ξ.ofLp
+  exact hbil.trans (by rw [mul_comm Λ]; gcongr)
 
 end Matrix

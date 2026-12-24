@@ -65,7 +65,11 @@ weight changes by at most a factor `8` under the translation
 `TauCeti.Floer`,
 `positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi`), and a
 derivative bounded by `B` in the metric is bounded by `26π B` in the recentred end chart
-(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_inf_add_le`).
+(`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_inf_add_le`). Far out, the weight and its
+translate have a ratio tending to `1`
+(`TauCeti.Floer.tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add`), so `r √ρ` tends to
+`2π √2` along the recentred end as along the output end itself (in the namespace `TauCeti.Floer`,
+`tendsto_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight`).
 
 ## References
 
@@ -182,31 +186,19 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator (q : Punc
       (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • g z) p
         (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
         (40 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)) := by
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c :=
-    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
   -- On the neck, `s ≥ 0`, where `2π ≤ λ √ρ` and `ρ λ² ≤ 20π²` for the cylindrical weight `ρ`.
-  obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
-    (a := 2 * π) (b := 20 * π ^ 2) (by positivity)
+  have h :=
+    ConformalBandChart.memLp_and_toReal_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_neck
+    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable (a := 2 * π)
+    (b := 20 * π ^ 2) (by positivity)
     (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
     (fun ζ hζ ↦ by
       simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
         cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q
           (by linarith [hζ.1.1] : (0 : ℝ) ≤ ζ.1))
-    (hΦ.aestronglyMeasurable hN) hc
+    (hΦ.aestronglyMeasurable (measurableSet_Icc.prod measurableSet_Icc)) hc
     (by simpa only [positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hg) p
-  have hK : 0 ≤ (40 * π ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (div_nonneg hc0 (by positivity)))
-    (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity), show 20 * π ^ 2 * 2 = 40 * π ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK]
+  rwa [show 2 * (20 * π ^ 2) = 40 * π ^ 2 by ring] at h
 
 /-! ### The conformal factor far out on an end -/
 
@@ -328,6 +320,32 @@ theorem positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirt
   ((positiveEndBandChart inf).translate (c, 0)).scale_mul_sqrt_le_of_mul_sq_le (by positivity)
     ((cylindricalWeight_positiveEndBandChart_translate_chart_mul_sq_scale_le hc₀ hc₁ hζ).trans
       (by nlinarith [pi_pos]))
+
+/-- **The conformal factor along the recentred output end.** Read in the output end chart moved by
+`(c, 0)`, the conformal factor `r √ρ` of the cylindrical metric tends to `2π √2` as the height `s`
+of the chart tends to `∞`, as it does along the standard output end. -/
+theorem tendsto_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
+    Tendsto (fun ζ ↦ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
+      √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)))
+        (comap Prod.fst atTop) (𝓝 (2 * π * √2)) := by
+  -- Along the end, the chart leaves every compact set of the plane.
+  have hφ : Tendsto (positiveEndChart inf) (comap Prod.fst atTop) (cocompact (ℝ × ℝ)) := by
+    refine hasBasis_cocompact.tendsto_right_iff.2 fun K hK ↦ ?_
+    obtain ⟨N, hN⟩ := exists_forall_le_fst_positiveEndChart_inf_add_notMem 0 hK
+    exact eventually_comap.2 ((eventually_ge_atTop N).mono fun s hs ζ hζ ↦ by
+      simpa using hN ζ (hζ ▸ hs))
+  -- The conformal factor of the recentred chart is that of the standard chart times
+  -- `√ρ(φ(ζ) + (c, 0)) / √ρ(φ(ζ))`, which tends to `1`.
+  have h := tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf.mul
+    (((tendsto_sqrt_cylindricalWeight_div_sqrt_cylindricalWeight_add (c, 0)).comp hφ).inv₀
+      one_ne_zero)
+  rw [inv_one, mul_one] at h
+  refine h.congr' (eventually_comap.2 ((eventually_gt_atTop 0).mono fun s hs ζ hζ ↦ ?_))
+  have hρ : 0 < √(cylindricalWeight (positiveEndChart inf ζ)) := Real.sqrt_pos.2
+    (isWeight_cylindricalWeight.pos _ (positiveEndChart_mem_thricePuncturedSphereReal (hζ ▸ hs)))
+  simp only [comp_apply, ConformalBandChart.translate_scale, ConformalBandChart.translate_chart,
+    positiveEndBandChart_chart, inv_div]
+  field_simp
 
 /-- **The derivative in the recentred output end chart is bounded by the derivative in the
 cylindrical metric.** For `0 ≤ c ≤ 1`, if the derivative of `w` at the point `φ'_∞(ζ) + (c, 0)`

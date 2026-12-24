@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Trace.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Transfer.Sesquilinear
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
 import TauCeti.FieldTheory.Galois.Trace
 
@@ -19,8 +20,9 @@ the two signs, and attaches an alternating form to a skew-hermitian one.
 `c` gives an `ε'`-hermitian form (`TauCeti.SignedHermitianSpace.unitsSMul`). For a trace-zero unit
 `δ` of a quadratic algebra (`σ δ = -δ`) this is the passage `w ↦ δ⁻¹ w` from skew-hermitian to
 hermitian forms, and `h ↦ δ h` back. Rescaling is a bijection
-(`TauCeti.SignedHermitianSpace.unitsSMulEquiv`), compatible with isometries, orthogonal sums and
-unitary groups, so classifications of hermitian spaces transfer to skew-hermitian ones.
+(`TauCeti.SignedHermitianSpace.unitsSMulEquiv`), compatible with isometries, orthogonal sums,
+unitary groups and orthogonal complements, so classifications of hermitian spaces transfer to
+skew-hermitian ones.
 
 **Trace forms.** Let `K` be an algebra over a commutative ring `F` whose image `σ` fixes, let `V`
 be a `K`-module with compatible `F`-module structure, and let `t : K → F` be `F`-linear (for
@@ -51,8 +53,11 @@ nondegenerate for any `τ` and either sign
   rescaling by `d c`.
 * `TauCeti.SignedHermitianSpace.equivalent_unitsSMul_iff`,
   `TauCeti.SignedHermitianSpace.unitsSMul_prod`,
-  `TauCeti.SignedHermitianSpace.isometryGroup_unitsSMul`: rescaling preserves isometry classes,
-  orthogonal sums and the unitary group.
+  `TauCeti.SignedHermitianSpace.isometryGroup_unitsSMul`,
+  `TauCeti.SignedHermitianSpace.orthogonalBilin_unitsSMul_form`: rescaling preserves isometry
+  classes, orthogonal sums, the unitary group and orthogonal complements.
+* `TauCeti.SignedHermitianSpace.traceForm_eq_compSesqForm`: the trace form is the transfer
+  `LinearMap.compSesqForm` of `h` along `t`.
 * `TauCeti.SignedHermitianSpace.isAlt_traceForm`: the trace form of a skew-hermitian form is
   alternating when `t` vanishes on the elements negated by `σ`, in every characteristic.
 * `TauCeti.SignedHermitianSpace.nondegenerate_traceForm`: the trace form of a signed hermitian
@@ -89,6 +94,11 @@ theorem map_units_inv_eq_smul {c : Kˣ} (hc : σ c = (ε' * ε) • (c : K)) :
   refine left_inv_eq_right_inv (a := σ c) ?_ ?_
   · simp [← map_mul]
   · simp [hc, smul_mul_smul_comm]
+
+/-- If `σ` fixes a unit `c`, it fixes `c⁻¹`: the case of `map_units_inv_eq_smul` for hermitian
+forms. -/
+theorem map_units_inv_of_map_eq {c : Kˣ} (hc : σ c = c) : σ ↑c⁻¹ = ↑c⁻¹ :=
+  Units.eq_inv_of_mul_eq_one_left (by rw [← hc, ← map_mul, Units.mul_inv, map_one])
 
 /-- If `σ c = ε' ε c` and `σ d = ε'' ε' d` for units `c` and `d`, then `σ (d c) = ε'' ε (d c)`. -/
 theorem map_units_mul_eq_smul {ε'' : ℤˣ} {c d : Kˣ} (hc : σ c = (ε' * ε) • (c : K))
@@ -201,6 +211,14 @@ theorem isometryGroup_unitsSMul (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
   ext e
   simp
 
+/-- Rescaling by a unit does not change orthogonal complements. -/
+@[simp]
+theorem orthogonalBilin_unitsSMul_form (H : SignedHermitianSpace K V σ ε) (c : Kˣ)
+    (hc : σ c = (ε' * ε) • (c : K)) (S : Submodule K V) :
+    S.orthogonalBilin (H.unitsSMul c hc).form = S.orthogonalBilin H.form := by
+  ext v
+  simp
+
 /-! ### Trace forms -/
 
 section Trace
@@ -230,6 +248,13 @@ variable (H : SignedHermitianSpace K V σ ε) (t : K →ₗ[F] F)
 theorem traceForm_apply (x y : V) : H.traceForm t hσ x y = t (H.form x y) :=
   (rfl)
 
+/-- The trace form is the transfer `LinearMap.compSesqForm` of `h` along `t`, for `σ` seen as an
+`F`-algebra endomorphism of `K`. -/
+theorem traceForm_eq_compSesqForm :
+    H.traceForm t hσ = LinearMap.compSesqForm t { σ with commutes' := hσ } H.form :=
+  LinearMap.ext₂ fun x y ↦
+    (LinearMap.compSesqForm_apply_apply t { σ with commutes' := hσ } H.form x y).symm
+
 /-- The trace form of a skew-hermitian form is **alternating** as soon as `t` vanishes on the
 elements negated by `σ`. In characteristic two this is stronger than skew-symmetry. -/
 theorem isAlt_traceForm (H : SignedHermitianSpace K V σ (-1)) (ht : ∀ b, σ b = -b → t b = 0) :
@@ -242,8 +267,10 @@ theorem isRefl_traceForm (ht : ∀ b, t (σ b) = t b) : (H.traceForm t hσ).IsRe
 
 /-- The trace form separates on the left when the pairing `(a, b) ↦ t (a b)` on `K` does. -/
 theorem separatingLeft_traceForm (hnd : ∀ b, (∀ a, t (a * b) = 0) → b = 0) :
-    (H.traceForm t hσ).SeparatingLeft := fun x hx ↦
-  H.separatingLeft x fun y ↦ hnd _ fun a ↦ by simpa using hx (a • y)
+    (H.traceForm t hσ).SeparatingLeft := by
+  rw [traceForm_eq_compSesqForm]
+  exact (LinearMap.separatingLeft_compSesqForm_iff fun b hb ↦ hnd b fun a ↦ by simpa using hb a).2
+    H.separatingLeft
 
 /-- The trace form of a signed hermitian form, of either sign, is **nondegenerate** when `t` is
 invariant under `σ` and the pairing `(a, b) ↦ t (a b)` on `K` is nondegenerate. -/

@@ -54,6 +54,8 @@ of the point `(s, t)` of the prism is the comonotone coupling of `s` with the di
 * `SSet.Homotopy.ofTop`: the simplicial homotopy between maps into a singular simplicial set
   determined by a homotopy between their adjoints.
 * `SSet.toTopHomotopyEquiv`: the realization of a simplicial homotopy equivalence.
+* `SSet.toTopHomotopyEquivOfHomotopyUnit`: a homotopy equivalence of realizations from two
+  homotopies to the adjunction units.
 * `SSet.nonempty_homotopy_iff_homotopic_homEquiv_symm`: maps into a singular simplicial set are
   homotopic exactly when their adjoints are.
 
@@ -608,6 +610,45 @@ lemma toTopHomotopyEquiv_toFun (f : X ⟶ Y) (g : Y ⟶ X) (H₁ : Homotopy (f �
 lemma toTopHomotopyEquiv_invFun (f : X ⟶ Y) (g : Y ⟶ X) (H₁ : Homotopy (f ≫ g) (𝟙 X))
     (H₂ : Homotopy (g ≫ f) (𝟙 Y)) : (toTopHomotopyEquiv f g H₁ H₂).invFun = (toTop.map g).hom :=
   (rfl)
+
+section
+
+variable (f : X ⟶ Y) (g : Y ⟶ TopCat.toSSet.obj |X|)
+
+/-- A map into the singular complex of the source realization encodes an inverse to
+the realized map when both composites are homotopic to the respective adjunction units. -/
+noncomputable def toTopHomotopyEquivOfHomotopyUnit
+    (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
+    (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y))) :
+    ContinuousMap.HomotopyEquiv |X| |Y| where
+  toFun := (toTop.map f).hom
+  invFun := ((sSetTopAdj.homEquiv Y |X|).symm g).hom
+  left_inv := by
+    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hX
+    rwa [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_unit,
+      TopCat.hom_comp, TopCat.hom_id] at H
+  right_inv := by
+    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 hY
+    rwa [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_symm_unit,
+      TopCat.hom_comp, TopCat.hom_id] at H
+
+variable (hX : Nonempty (Homotopy (f ≫ g) (sSetTopAdj.unit.app X)))
+  (hY : Nonempty (Homotopy (g ≫ TopCat.toSSet.map (toTop.map f)) (sSetTopAdj.unit.app Y)))
+
+/-- The forward map is the realization of `f`. -/
+@[simp]
+lemma toTopHomotopyEquivOfHomotopyUnit_toFun :
+    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).toFun = (toTop.map f).hom :=
+  (rfl)
+
+/-- The inverse map is adjoint to `g`. -/
+@[simp]
+lemma toTopHomotopyEquivOfHomotopyUnit_invFun :
+    (toTopHomotopyEquivOfHomotopyUnit f g hX hY).invFun =
+      ((sSetTopAdj.homEquiv Y |X|).symm g).hom :=
+  (rfl)
+
+end
 
 namespace modelCategoryQuillen
 

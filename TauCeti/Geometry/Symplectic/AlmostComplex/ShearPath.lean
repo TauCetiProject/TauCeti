@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex.StructureVariation
 public import TauCeti.Geometry.Symplectic.Prod.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.Geometry.Symplectic.TameMetric
 
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Fin
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.Calculus.DifferentialForm.Plane
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.Geometry.Symplectic.Liouville.Linear
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # The one-forms `x dy` and `y dx` on the real plane
@@ -26,7 +28,8 @@ Contracting `d(x dy)` with the vector field `Z = x ∂_x + ∂_y` gives `x dy - 
 (`Prod.curryLeft_extDeriv_realPlaneXDy_ne`).
 
 The area form `dx ∧ dy` takes the value `1` on the standard basis of the plane
-(`Prod.realPlaneDx_wedge_realPlaneDy_finTwoProd`).
+(`Prod.realPlaneDx_wedge_realPlaneDy_finTwoProd`), so its pullback by a linear map `A` of the plane
+is `det A • (dx ∧ dy)` (`Prod.realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap`).
 
 The computation of `d(x dy)` reuses the radial primitive calculation for a continuous bilinear
 form from `TauCeti.Geometry.Symplectic.Liouville.Linear`.
@@ -45,6 +48,16 @@ theorem realPlaneDx_wedge_realPlaneDy_finTwoProd (q : ℝ × ℝ) :
     ((realPlaneDx q).wedge (realPlaneDy q)) (Module.Basis.finTwoProd ℝ) = 1 := by
   rw [Module.Basis.coe_finTwoProd, ContinuousAlternatingMap.wedge_apply_one_one]
   simp [realPlaneDx_apply, realPlaneDy_apply]
+
+/-- The pullback of the area form `dx ∧ dy` by a linear map `A` of the plane is
+`det A • (dx ∧ dy)`. -/
+theorem realPlaneDx_wedge_realPlaneDy_compContinuousLinearMap (q q' : ℝ × ℝ)
+    (A : (ℝ × ℝ) →L[ℝ] ℝ × ℝ) :
+    ((realPlaneDx q').wedge (realPlaneDy q')).compContinuousLinearMap A =
+      LinearMap.det (A : (ℝ × ℝ) →ₗ[ℝ] ℝ × ℝ) • (realPlaneDx q).wedge (realPlaneDy q) := by
+  -- The constant forms `dx` and `dy` do not depend on the base point.
+  rw [realPlaneDx_eq_const, realPlaneDy_eq_const]
+  exact ContinuousAlternatingMap.compContinuousLinearMap_eq_det_smul (Module.Basis.finTwoProd ℝ) _ A
 
 /-- The coordinate one-form `x dy` on `ℝ × ℝ`. -/
 def realPlaneXDy (p : ℝ × ℝ) : (ℝ × ℝ) [⋀^Fin 1]→L[ℝ] ℝ :=

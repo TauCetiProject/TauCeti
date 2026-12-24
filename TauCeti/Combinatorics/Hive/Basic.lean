@@ -459,7 +459,8 @@ instance : Inhabited (Hive n R) := ⟨0⟩
 /-- Nonnegative scalars from a partially ordered semiring act on hives. -/
 instance instSMulWithZeroNonneg {S : Type*} [Semiring S] [PartialOrder S]
     [Module S R] [PosSMulMono S R] : SMulWithZero (Nonneg S) (Hive n R) where
-  smul c h := ⟨c.val • ⇑h, by simp, fun hr => (h.isRhombusConcave.smul_of_nonneg c.property).le hr⟩
+  smul c h :=
+    ⟨c.val • ⇑h, by simp, fun hr => (h.isRhombusConcave.smul_of_nonneg c.val_nonneg).le hr⟩
   smul_zero c := by ext _; exact smul_zero c.val
   zero_smul h := by ext p; exact zero_smul S (h p)
 
@@ -610,7 +611,7 @@ variable [IsOrderedAddMonoid R]
 @[simp] theorem ofRhombusConcave_smul_nonneg {S : Type*} [Semiring S] [PartialOrder S]
     [Module S R] [PosSMulMono S R] (c : Nonneg S) (f : Vertex n → R)
     (hf : IsRhombusConcave f) :
-    ofRhombusConcave (c • f) (hf.smul_of_nonneg c.property) = c • ofRhombusConcave f hf := by
+    ofRhombusConcave (c • f) (hf.smul_of_nonneg c.val_nonneg) = c • ofRhombusConcave f hf := by
   ext p; simp [smul_sub]
 
 /-- Normalization removes the constant and the common barycentric slope. -/
@@ -734,7 +735,7 @@ def pointedCone (R : Type*) [Semiring R] [PartialOrder R] [IsOrderedRing R] (n :
   carrier := {f | f (Vertex.cornerA n) = 0 ∧ IsRhombusConcave f}
   zero_mem' := ⟨rfl, isRhombusConcave_zero⟩
   add_mem' hf hg := ⟨by simp [hf.1, hg.1], hf.2.add hg.2⟩
-  smul_mem' c f hf := ⟨by simp [hf.1], hf.2.smul_of_nonneg c.property⟩
+  smul_mem' c f hf := ⟨by simp [hf.1], hf.2.smul_of_nonneg c.val_nonneg⟩
 
 @[simp] theorem mem_pointedCone_iff {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
     {f : Vertex n → R} : f ∈ pointedCone R n ↔ f (Vertex.cornerA n) = 0 ∧ IsRhombusConcave f :=

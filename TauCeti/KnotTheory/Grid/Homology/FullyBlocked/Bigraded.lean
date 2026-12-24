@@ -169,7 +169,7 @@ theorem sum_bigradedFullyBlockedHomologyProjection (y : G.val.fullyBlockedHomolo
     rw [Submodule.mkQ_apply]
     congr 1
     ext x
-    simp [Finsupp.finsetSum_apply, bigradedChainInclusion_apply]
+    simp [sum_apply, bigradedChainInclusion_apply]
 
 /-! ### The homogeneous pieces -/
 
@@ -230,7 +230,7 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
   | H z =>
     have hz : G.bigradedChainInclusion F g (G.bigradedChainProjection F g z) = 0 := by
       ext x
-      rw [bigradedChainInclusion_apply, Finsupp.zero_apply]
+      rw [bigradedChainInclusion_apply, zero_apply]
       exact dite_eq_right_iff.mpr fun hx =>
         (hg ((G.mem_bidegreeSupport_iff g).mpr ⟨x, hx⟩)).elim
     rw [bigradedFullyBlockedHomologyProjection_mk, GridDiagram.fullyBlockedHomology_mk_eq_zero_iff]

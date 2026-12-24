@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.BrauerCharacter.CoeffTwist
-public import Mathlib.RepresentationTheory.FDRep
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.LittleWedderburn
-import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RepresentationTheory.Simple.Basic
 
 /-!
 # Finite fields with enough roots of unity split finite groups
@@ -20,8 +17,9 @@ Let `k` be a finite field of characteristic `p` containing a primitive `m`-th ro
 `G` a finite group in which the order of every `p`-regular element divides `m` (for instance
 `m = e'`, the `p'`-part of the exponent of `G`). Then every simple `k[G]`-module `M` has
 `End_{k[G]}(M) = k` (`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`): `k` is a
-splitting field for `G` in the scalar-Schur form of `TauCeti.finrank_end_eq_one_of_scalarSchur`
-(`TauCeti.scalarSchur_of_finite_of_hasEnoughRootsOfUnity`).
+splitting field for `G`. The same holds for infinite fields of characteristic `p`, by descent to a
+finite subfield, in `TauCeti/RepresentationTheory/GroupAlgebra/Split/EnoughRootsOfUnity.lean`,
+which also has the forms for subgroups and for simple objects of `FDRep k G`.
 
 The proof uses the Galois stability of semisimple representations
 (`Representation.nonempty_equiv_coeffTwist_of_isSemisimpleRepresentation`). By Schur's lemma and
@@ -40,11 +38,6 @@ commutative, also `ψ (a • v) = a • ψ v`; since `ψ` is injective and `M �
 
 * `TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`: every simple `k[G]`-module has
   a one-dimensional endomorphism ring.
-* `TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity_of_injective`: the same
-  conclusion for simple modules over a finite group `H` with an injective homomorphism into `G`.
-* `TauCeti.scalarSchur_of_finite_of_hasEnoughRootsOfUnity`: every simple finite-dimensional
-  representation of `G` over `k` has a one-dimensional endomorphism space, in the form of the
-  hypothesis of `TauCeti.finrank_end_eq_one_of_scalarSchur`.
 
 ## References
 
@@ -117,42 +110,5 @@ theorem finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity (p : ℕ) [Fact p.
   rw [← IsGalois.card_aut_eq_finrank]
   exact Nat.card_eq_one_iff_unique.2
     ⟨⟨fun σ τ ↦ AlgEquiv.ext fun a ↦ (haut σ a).trans (haut τ a).symm⟩, ⟨1⟩⟩
-
-variable {H : Type*} [Group H] [Finite H]
-
-omit [Finite G] in
-/-- **Splitting passes to subgroups.** Let `k` be a finite field of
-characteristic `p` containing a primitive `m`-th root of unity, where the
-order of every `p`-regular element of the finite group `G` divides `m`. Then
-for every subgroup of `G`, in the form of a finite group `H` with an injective
-homomorphism `φ : H →* G`, every simple `k[H]`-module has a one-dimensional
-endomorphism ring. -/
-theorem finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity_of_injective
-    (p : ℕ) [Fact p.Prime] [CharP k p] [HasEnoughRootsOfUnity k m]
-    (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
-    (φ : H →* G) (hφ : Function.Injective φ)
-    [AddCommGroup M] [Module k[H] M] [Module k M] [IsScalarTower k k[H] M]
-    [IsSimpleModule k[H] M] :
-    Module.finrank k (Module.End k[H] M) = 1 := by
-  -- The `p`-regular elements of `H` map to `p`-regular elements of `G` of the
-  -- same order, so the divisibility hypothesis descends along `φ`.
-  refine finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity (m := m) p fun h hh ↦ ?_
-  have e : orderOf (φ h) = orderOf h := orderOf_injective φ hφ h
-  exact e ▸ hdvd (φ h) (e ▸ hh)
-
-open CategoryTheory in
-/-- **Finite fields with enough roots of unity are splitting fields.** Let `k` be a finite field
-of characteristic `p` containing a primitive `m`-th root of unity, and `G` a finite group in which
-the order of every `p`-regular element divides `m`. Then every simple finite-dimensional
-representation of `G` over `k` has a one-dimensional endomorphism space. -/
-theorem scalarSchur_of_finite_of_hasEnoughRootsOfUnity (p : ℕ) [Fact p.Prime] [CharP k p]
-    [HasEnoughRootsOfUnity k m] (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m) :
-    ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1 := by
-  intro V _
-  have : IsSimpleModule k[G] (Representation.asModule V.ρ) :=
-    (Representation.irreducible_iff_isSimpleModule_asModule V.ρ).1
-      ((FDRep.simple_iff_isIrreducible V).1 inferInstance)
-  rw [FDRep.finrank_end_eq_finrank_moduleEnd]
-  exact finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity p hdvd
 
 end TauCeti

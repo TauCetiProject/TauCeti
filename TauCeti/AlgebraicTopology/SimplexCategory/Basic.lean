@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.AlgebraicTopology.SimplexCategory.Rev
 public import Mathlib.CategoryTheory.Widesubcategory
+import Mathlib.Data.Set.Monotone
 
 /-!
 # Basic properties of the simplex category
@@ -111,12 +112,40 @@ theorem gluing_hom_ext {X : SimplexCategory} {Y : SimplexCategory} {Z : SimplexC
     have he : X.len + (i.val - X.len) = i.val := by omega
     simpa [he] using h
 
+/-- A surjective map has a section through every element. -/
+lemma exists_section_apply_eq {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) (hu : Function.Surjective u)
+    (x : Fin (a + 1)) :
+    ∃ s : ⦋k⦌ ⟶ ⦋a⦌, s ≫ u = 𝟙 _ ∧ s (u x) = x := by
+  classical
+  let f : Fin (k + 1) → Fin (a + 1) := Function.update (Function.surjInv hu) (u x) x
+  have hf (y) : u (f y) = y := by
+    by_cases h : y = u x
+    · subst h; simp [f]
+    · simp [f, h, Function.surjInv_eq hu]
+  have hm : Monotone f := Function.monotone_of_rightInverse u.toOrderHom.monotone hf
+  refine ⟨mkHom ⟨f, hm⟩, ?_, ?_⟩
+  · ext y : 3
+    exact hf y
+  · exact Function.update_self _ _ _
+
 /-- Degeneracy maps in equal dimensions with numerically equal collapsed indices are
 heterogeneously equal. -/
 lemma σ_heq_of_eq {n m : ℕ} (h : n = m) {i : Fin (n + 1)} {j : Fin (m + 1)}
     (hij : i.val = j.val) : HEq (σ i) (σ j) := by
   subst h
   exact heq_of_eq (congrArg σ (Fin.ext hij))
+
+/-- The last codegeneracy fixes the vertices before the last one. -/
+@[simp]
+theorem σ_last_apply_castSucc {n : ℕ} (i : Fin (n + 1)) :
+    (σ (Fin.last n)).toOrderHom i.castSucc = i :=
+  (congrFun (coe_σ (Fin.last n)) i.castSucc).trans Fin.predAbove_last_castSucc
+
+/-- The last codegeneracy sends the last vertex to the last vertex. -/
+@[simp]
+theorem σ_last_apply_last (n : ℕ) :
+    (σ (Fin.last n)).toOrderHom (Fin.last (n + 1)) = Fin.last n :=
+  (congrFun (coe_σ (Fin.last n)) (Fin.last (n + 1))).trans Fin.predAbove_right_last
 
 /-- Transport along an object equality in `SimplexCategory` preserves vertex indices. -/
 lemma eqToHom_toOrderHom_val {x y : SimplexCategory} (h : x = y) (i : Fin (x.len + 1)) :

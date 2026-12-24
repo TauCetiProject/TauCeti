@@ -64,12 +64,14 @@ local notation "H" => CommHopfAlgCat.quotient
 /-- The integral cocharacter obtained by evaluating the `i`th fundamental-weight coordinate
 and including the weight torus into the minuscule carrier. -/
 def corootCocharacter (i : Fin 6) : H →ₐc[ℤ] LaurentPolynomial ℤ :=
-  weightTorusIntegralCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative
+  weightTorusIntegralCoordinateMap.hom.cocharacter
+    (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative
 
 /-- The integral cocharacter is induced by evaluation at its fundamental-weight coordinate. -/
 theorem corootCocharacter_def (i : Fin 6) :
     corootCocharacter i =
-      weightTorusIntegralCoordinateMap.hom.cocharacter (Finsupp.applyAddHom i).toMultiplicative :=
+      weightTorusIntegralCoordinateMap.hom.cocharacter (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ)
+          i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter agrees with the named simple coroot in Bourbaki numbering. -/
@@ -83,7 +85,7 @@ theorem corootCocharacter_eq_cocharacter_coroot_simpleIndex
   rw [corootCocharacter_def]
   congr 1
   apply SplitTorus.cocharEquiv.eq_symm_apply.mpr
-  have heval : SplitTorus.cocharEquiv (Finsupp.applyAddHom i).toMultiplicative =
+  have heval : SplitTorus.cocharEquiv (FunLike.evalAddMonoidHom (Fin 6 →₀ ℤ) i).toMultiplicative =
       (Pi.single i 1 : Fin 6 → ℤ) := by
     ext j
     simp [SplitTorus.cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]

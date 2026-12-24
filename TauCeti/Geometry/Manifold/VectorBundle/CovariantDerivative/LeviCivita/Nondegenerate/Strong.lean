@@ -93,7 +93,7 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 public section
 
 open Bundle Filter Set VectorField
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold NNReal Topology
 
 noncomputable section
 

@@ -70,18 +70,14 @@ theorem vonNeumannAlgebra_le_iff {M : VonNeumannAlgebra H} :
     P.vonNeumannAlgebra ≤ M ↔ ∀ a, P.coefficient a ∈ M :=
   VonNeumannAlgebra.adjoin_le_iff.trans Set.range_subset_iff
 
-/-- The adjoint of a group operator is the operator of the inverse group element. -/
-private theorem star_group (g : G) : star (P.group g) = P.group g⁻¹ := by
-  rw [ContinuousLinearMap.star_eq_adjoint, P.isUnitary.adjoint_eq_inv]
-
 /-- Conjugation by a group operator preserves the von Neumann algebra of a covariant pair. -/
 theorem group_mul_mul_group_inv_mem_vonNeumannAlgebra (g : G) {x : H →L[ℂ] H}
     (hx : x ∈ P.vonNeumannAlgebra) :
     P.group g * x * P.group g⁻¹ ∈ P.vonNeumannAlgebra := by
-  rw [← P.star_group]
+  rw [← P.isUnitary.star_eq_inv]
   refine VonNeumannAlgebra.conj_mem_adjoin (P.isUnitary.mem_unitary g) ?_ hx
   rintro _ ⟨a, rfl⟩
-  exact ⟨α g a, by rw [P.star_group, P.coefficient_action]⟩
+  exact ⟨α g a, by rw [P.isUnitary.star_eq_inv, P.coefficient_action]⟩
 
 /-- The action of `G` on the von Neumann algebra `π(A)''` of a covariant pair implemented by its
 unitary group: `τ_g(x) = U_g x U_g⁻¹`. It extends the C⋆-action along the coefficient
@@ -91,9 +87,10 @@ noncomputable def vonNeumannAction :
   toFun g :=
     let e := Unitary.conjStarAlgAut ℂ (H →L[ℂ] H) ⟨P.group g, P.isUnitary.mem_unitary g⟩
     { toFun x := ⟨e x, by
-        simpa [e, P.star_group] using P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g x.property⟩
+        simpa [e, P.isUnitary.star_eq_inv] using
+          P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g x.property⟩
       invFun x := ⟨e.symm x, by
-        simpa [e, Unitary.conjStarAlgAut_symm_apply, P.star_group] using
+        simpa [e, Unitary.conjStarAlgAut_symm_apply, P.isUnitary.star_eq_inv] using
           P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g⁻¹ x.property⟩
       left_inv x := Subtype.ext (e.symm_apply_apply (x : H →L[ℂ] H))
       right_inv x := Subtype.ext (e.apply_symm_apply (x : H →L[ℂ] H))
@@ -112,7 +109,7 @@ noncomputable def vonNeumannAction :
 @[simp]
 theorem coe_vonNeumannAction_apply (g : G) (x : P.vonNeumannAlgebra.toStarSubalgebra) :
     (P.vonNeumannAction g x : H →L[ℂ] H) = P.group g * x * P.group g⁻¹ := by
-  simp [vonNeumannAction, P.star_group]
+  simp [vonNeumannAction, P.isUnitary.star_eq_inv]
 
 /-- The implemented action extends the C⋆-action: `τ_g(π(a)) = π(α_g a)`. -/
 @[simp]

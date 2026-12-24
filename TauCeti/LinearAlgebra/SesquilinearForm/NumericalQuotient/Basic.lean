@@ -79,6 +79,14 @@ zero with every element of the first argument. -/
 def rightRadical : Submodule R₂ M :=
   b.flip.ker
 
+/-- The left radical of a sesquilinear map is its kernel. -/
+theorem leftRadical_eq_ker : leftRadical b = b.ker :=
+  (rfl)
+
+/-- The right radical of a sesquilinear map is the kernel of its flip. -/
+theorem rightRadical_eq_ker_flip : rightRadical b = b.flip.ker :=
+  (rfl)
+
 /-- Membership in the left radical means pairing to zero against every second argument. -/
 @[simp]
 theorem mem_leftRadical_iff (x : L) : x ∈ leftRadical b ↔ ∀ y : M, b x y = 0 := by
@@ -321,6 +329,12 @@ def numericalPairing :
 theorem numericalPairing_mk (x : L) (y : M) :
     numericalPairing b (leftNumericalQuotientMk b x) (rightNumericalQuotientMk b y) =
       b x y :=
+  (rfl)
+
+/-- The numerical pairing is represented by the original pairing, evaluated on quotient classes. -/
+@[simp]
+theorem numericalPairing_quotient_mk (x : L) (y : M) :
+    numericalPairing b (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) = b x y :=
   (rfl)
 
 /-- The numerical pairing is the unique sesquilinear map between the two quotients which agrees with

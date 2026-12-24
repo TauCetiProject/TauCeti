@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Ideal.PrimesOver
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Localization.FiniteDimensional
@@ -45,7 +46,8 @@ and separability instances below.
   `isIntegralClosure_adicCompletionIntegers_of_finite`,
   `finiteDimensional_adicCompletion_of_finite`, `isSeparable_adicCompletion_of_isSeparable`.
 * `finrank_adicCompletionIntegers_of_finite`, `finrank_adicCompletion_of_finite`,
-  `sum_finrank_adicCompletion_of_finite`, `algebraMap_norm_eq_prod_norm_adicCompletion`,
+  `sum_finrank_adicCompletion_of_finite`, `finrank_adicCompletion_le_finrank`,
+  `algebraMap_norm_eq_prod_norm_adicCompletion`,
   `algebraMap_trace_eq_sum_trace_adicCompletion`,
   `trace_adicCompletionSemilocalEquiv_symm_single_mul`.
 
@@ -326,6 +328,16 @@ theorem sum_finrank_adicCompletion_of_finite
       (fun P : v.asIdeal.primesOver B ↦ P.val.ramificationIdx R * P.val.inertiaDeg R)
       fun w ↦ by rw [liesOverEquivPrimesOver_apply],
     Ideal.sum_ramification_inertia_eq_finrank v.asIdeal B, IsFractionRing.finrank_eq R K B L]
+
+/-- **The local degree `[L_w : K_v]` is at most `[L : K]`.** -/
+theorem finrank_adicCompletion_le_finrank (w : HeightOneSpectrum B)
+    [w.asIdeal.LiesOver v.asIdeal] :
+    Module.finrank (v.adicCompletion K) (w.adicCompletion L) ≤ Module.finrank K L := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  have : Module.IsTorsionFree R B :=
+    Module.isTorsionFree_iff_algebraMap_injective.mpr (FaithfulSMul.algebraMap_injective R B)
+  rw [v.finrank_adicCompletion_of_finite w, IsFractionRing.finrank_eq R K B L]
+  exact TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank R w.asIdeal
 
 /-- **Injectivity of the field semilocal map** (with arbitrary residue fields). -/
 theorem adicCompletionSemilocalHom_injective :

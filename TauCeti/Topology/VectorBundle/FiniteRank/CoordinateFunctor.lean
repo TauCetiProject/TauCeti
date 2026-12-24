@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Pullback
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # Continuous functors on coordinate spaces and the induced bundle operations
@@ -68,6 +69,26 @@ structure CoordinateFunctor (𝕜 : Type v) [NontriviallyNormedField 𝕜]
 namespace CoordinateFunctor
 
 attribute [simp] map_id map_comp
+
+section Reindex
+
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {𝕜' : Type w} [NontriviallyNormedField 𝕜']
+  (Φ : CoordinateFunctor 𝕜 𝕜')
+
+/-- A continuous coordinate functor sends the reindexing of coordinates along an equality of
+dimensions `m = n` to the reindexing along the induced equality `Φ.rank m = Φ.rank n`. -/
+theorem map_piCongrLeft_finCongr {m n : ℕ} (h : m = n) :
+    Φ.map (ContinuousLinearEquiv.piCongrLeft 𝕜 (fun _ : Fin n ↦ 𝕜) (finCongr h) :
+        (Fin m → 𝕜) →L[𝕜] (Fin n → 𝕜)) =
+      (ContinuousLinearEquiv.piCongrLeft 𝕜' (fun _ : Fin (Φ.rank n) ↦ 𝕜')
+        (finCongr (congrArg Φ.rank h)) :
+          (Fin (Φ.rank m) → 𝕜') →L[𝕜'] (Fin (Φ.rank n) → 𝕜')) := by
+  subst h
+  -- Reindexing along `rfl` is the identity, on both sides.
+  simp only [finCongr_refl, ContinuousLinearEquiv.piCongrLeft_refl, ContinuousLinearEquiv.coe_refl,
+    Φ.map_id]
+
+end Reindex
 
 variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {𝕜' : Type w} [NontriviallyNormedField 𝕜']
   (Φ : CoordinateFunctor 𝕜 𝕜') {B : Type u} [TopologicalSpace B]

@@ -30,7 +30,7 @@ namespace Polynomial
 theorem coeff_sum_monomial_coeff_div (a : ℤ[X]) (c : ℤ) (n : ℕ) :
     (∑ i ∈ a.support, monomial i (a.coeff i / c)).coeff n = a.coeff n / c := by
   rw [finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', mem_support_iff]
+  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, mem_support_iff]
   split_ifs with hn
   · rfl
   · rw [not_not.1 hn, Int.zero_ediv]

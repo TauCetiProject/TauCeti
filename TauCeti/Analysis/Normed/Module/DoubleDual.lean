@@ -22,8 +22,10 @@ In particular, in a reflexive seminormed space over a proper field, where the ca
 surjective, every norm-bounded set has weakly compact closure
 (`TauCeti.isCompact_closure_toWeakSpace_of_isBounded`).
 
-Finally, a continuous linear map into the bidual with all its values in the canonical image lifts
-to a continuous linear map into the space (`ContinuousLinearMap.liftDoubleDual`).
+The canonical image of a Banach space is closed in its bidual
+(`NormedSpace.isClosed_range_inclusionInDoubleDual`). Finally, a continuous linear map into the
+bidual with all its values in the canonical image lifts to a continuous linear map into the space
+(`ContinuousLinearMap.liftDoubleDual`).
 -/
 
 public section
@@ -97,6 +99,18 @@ theorem isCompact_closure_toWeakSpace_of_isBounded
       StrongDual.toStrongDual_toWeakDual] using hx
 
 end TauCeti
+
+namespace NormedSpace
+
+variable (𝕜 E : Type*) [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+
+/-- The canonical image of a complete seminormed space in its bidual is closed: it is complete,
+since the canonical embedding is isometric. -/
+theorem isClosed_range_inclusionInDoubleDual : IsClosed (range (inclusionInDoubleDual 𝕜 E)) :=
+  -- `inclusionInDoubleDualLi` is `inclusionInDoubleDual` bundled as a linear isometry
+  (inclusionInDoubleDualLi 𝕜 (E := E)).isometry.isUniformInducing.isComplete_range.isClosed
+
+end NormedSpace
 
 namespace ContinuousLinearMap
 

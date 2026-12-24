@@ -29,8 +29,8 @@ all value algebras, not point separation, so no smoothness or reducedness assump
 subgroup is required, even in positive characteristic. These are pointwise statements, not
 assertions about normalizer subgroup schemes.
 
-The unit group of the field is assumed nontrivial, as required by the Tits system built from the
-monomial matrices. In particular this applies over algebraically closed fields.
+The statements hold over every field, including the fields with two and three elements: the Tits
+system is built from the monomial matrices.
 
 ## Main declarations
 
@@ -58,7 +58,7 @@ namespace TauCeti.SpecialLinear.UpperTriangular
 
 universe u
 
-variable {k : Type u} [Field k] [Nontrivial kˣ] {n : ℕ}
+variable {k : Type u} [Field k] {n : ℕ}
 variable (I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k (n + 1)))
 
 /-- The rational-point subgroup of any closed overgroup of the upper-triangular subgroup of

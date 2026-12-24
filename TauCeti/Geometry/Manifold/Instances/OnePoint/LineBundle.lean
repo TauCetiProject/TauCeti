@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Core.Scalar
 public import TauCeti.Topology.VectorBundle.Trivialization
@@ -240,6 +242,14 @@ instance isContMDiff_twistCore (k : ℤ) : (twistCore (𝕜 := 𝕜) k).IsContMD
   (VectorBundleCore.isContMDiff_iff_contMDiffOn_coordChange_one _).2 fun x y ↦
     (contMDiffOn_twistTransition k x y).congr fun p _ ↦ by simp
 
+/-- The fibres of `𝒪(k)` are copies of `𝕜`, so they are Hausdorff. -/
+instance (k : ℤ) (x : OnePoint 𝕜) : T2Space ((twistCore (𝕜 := 𝕜) k).Fiber x) :=
+  inferInstanceAs (T2Space 𝕜)
+
+/-- The fibres of `𝒪(k)` on the Riemann sphere are copies of `ℂ`, of real dimension two. -/
+instance (k : ℤ) (x : OnePoint ℂ) : FiniteDimensional ℝ ((twistCore (𝕜 := ℂ) k).Fiber x) :=
+  inferInstanceAs (FiniteDimensional ℝ ℂ)
+
 /-! ### Sections -/
 
 /-- In the chart at `y`, a section `s` of `𝒪(k)` has the coordinate
@@ -248,6 +258,13 @@ theorem twistCore_localTriv_apply (k : ℤ) (y : OnePoint 𝕜) (s : OnePoint �
     (p : OnePoint 𝕜) :
     ((twistCore k).localTriv y ⟨p, s p⟩).2 = twistTransition k p y p * s p :=
   (rfl)
+
+/-- In the preferred trivialization at `y`, a vector `v` of the fibre of `𝒪(k)` at `p` has the
+coordinate `twistTransition k p y p * v`. -/
+theorem trivializationAt_twistCore_apply (k : ℤ) (y p : OnePoint 𝕜) (v : 𝕜) :
+    (trivializationAt 𝕜 (twistCore k).Fiber y ⟨p, v⟩).2 = twistTransition k p y p * v := by
+  rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def, twistCore_indexAt]
+  exact twistCore_localTriv_apply k y (fun _ ↦ v) p
 
 variable {n : ℕ∞ω}
 

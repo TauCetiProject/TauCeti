@@ -186,6 +186,11 @@ namespace StrongTrans
 
 variable {F G : B ⥤ᵖ C}
 
+/-- Vertical composition of strong transformations is composition in the bicategory of
+pseudofunctors. -/
+lemma vcomp_eq_comp {H : B ⥤ᵖ C} (η : F ⟶ G) (θ : G ⟶ H) : vcomp η θ = η ≫ θ :=
+  rfl
+
 /-- Two strong transformations between the same pseudofunctors are equal when their object
 components agree and their naturality isomorphisms agree heterogeneously. -/
 @[ext]

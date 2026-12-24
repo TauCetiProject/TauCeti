@@ -168,6 +168,12 @@ theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues i) := by
   simp only [vonNeumannEntropy, hρ.trace_cfc, map_sum, RCLike.ofReal_re]
 
+/-- The von Neumann entropy of a Hermitian matrix is `∑ᵢ -λᵢ log λᵢ` over its eigenvalues in
+decreasing order. -/
+theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog_eigenvalues₀ (hρ : ρ.IsHermitian) :
+    ρ.vonNeumannEntropy = ∑ i, Real.negMulLog (hρ.eigenvalues₀ i) := by
+  simp only [vonNeumannEntropy, hρ.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re]
+
 /-- The von Neumann entropy of a Hermitian matrix is `-Tr (ρ log ρ)`. -/
 theorem IsHermitian.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = -RCLike.re (ρ * cfc Real.log ρ).trace := by
@@ -208,6 +214,14 @@ theorem relativeEntropy_of_not_ker_le
     (h : ¬LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin) : relativeEntropy ρ σ = ⊤ := by
   classical
   simp only [relativeEntropy, h, ite_false]
+
+/-- The relative entropy is either finite or positive infinity. -/
+@[simp]
+theorem relativeEntropy_ne_bot (ρ σ : Matrix n n 𝕜) : relativeEntropy ρ σ ≠ ⊥ := by
+  unfold relativeEntropy
+  split
+  · exact EReal.coe_ne_bot _
+  · exact top_ne_bot
 
 /-- The relative entropy is infinite exactly when the support condition fails. -/
 @[simp]

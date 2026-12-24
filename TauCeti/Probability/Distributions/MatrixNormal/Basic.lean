@@ -23,7 +23,8 @@ Gaussian with mean `vec M` and Kronecker covariance `V ⊗ₖ U`. Thus entries `
 `(k, l)` have covariance `U i k * V j l`, and rows and columns are multivariate Gaussian with
 covariances proportional to `V` and `U`. Transposition exchanges the two covariances: the
 transpose of a matrix normal matrix with parameters `M`, `U`, `V` is matrix normal with parameters
-`Mᵀ`, `V`, `U`.
+`Mᵀ`, `V`, `U`. As row-major flattening is the vectorization of the transpose, reading the
+entries in row-major order gives the multivariate Gaussian with covariance `U ⊗ₖ V`.
 
 The covariance parameters are only required to be positive semidefinite, so singular laws are
 included. If `U` or `V` is not positive semidefinite, the law is the point mass at `M`; this is
@@ -34,6 +35,9 @@ definite. Matrices with an empty row or column type also give the point mass.
 
 * `TauCeti.Probability.map_vec_matrixNormalMeasure`: the vectorized law is multivariate
   Gaussian with Kronecker covariance.
+* `TauCeti.Probability.map_rowMajor_matrixNormalMeasure`,
+  `TauCeti.Probability.matrixNormalMeasure_eq_map_rowMajor`: the row-major presentation, through
+  the Gaussian with covariance `U ⊗ₖ V`.
 * `TauCeti.Probability.covariance_matrixNormalMeasure`: entries have covariance
   `U i k * V j l`.
 * `TauCeti.Probability.map_transpose_matrixNormalMeasure`: the transpose is matrix normal with
@@ -217,6 +221,32 @@ theorem map_transpose_matrixNormalMeasure (M : Matrix ι κ ℝ) (U : Matrix ι 
   · rw [matrixNormalMeasure_of_not_posSemidef M h,
       matrixNormalMeasure_of_not_posSemidef Mᵀ fun h' => h ⟨h'.2, h'.1⟩,
       Measure.map_dirac' (by fun_prop)]
+
+/-- **Row-major presentation.** For positive semidefinite covariances, reading the entries of a
+matrix normal matrix in row-major order gives the multivariate Gaussian with the row-major mean and
+covariance `U ⊗ₖ V`, whose entry at `((i, j), (k, l))` is `U i k * V j l`. -/
+theorem map_rowMajor_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
+    {V : Matrix κ κ ℝ} (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    (matrixNormalMeasure M U V).map (fun X => WithLp.toLp 2 fun ij : ι × κ => X ij.1 ij.2) =
+      multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ => M ij.1 ij.2) (U ⊗ₖ V) := by
+  -- Row-major flattening is vectorization of the transpose.
+  have hrow (X : Matrix ι κ ℝ) : Xᵀ.vec = fun ij : ι × κ => X ij.1 ij.2 := by
+    ext ⟨i, j⟩
+    simp
+  have h := map_vec_matrixNormalMeasure Mᵀ hV hU
+  rw [← map_transpose_matrixNormalMeasure, Measure.map_map (by fun_prop) (by fun_prop)] at h
+  simpa only [Function.comp_def, hrow] using h
+
+/-- **Row-major presentation.** For positive semidefinite covariances, the matrix normal law is
+the image, under the inverse of the row-major flattening `TauCeti.matrixRowMajorMeasurableEquiv`, of
+the multivariate Gaussian with the row-major mean and covariance `U ⊗ₖ V`. -/
+theorem matrixNormalMeasure_eq_map_rowMajor (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ}
+    {V : Matrix κ κ ℝ} (hU : U.PosSemidef) (hV : V.PosSemidef) :
+    matrixNormalMeasure M U V =
+      (multivariateGaussian (WithLp.toLp 2 fun ij : ι × κ => M ij.1 ij.2) (U ⊗ₖ V)).map
+        (matrixRowMajorMeasurableEquiv 2).symm := by
+  rw [← map_rowMajor_matrixNormalMeasure M hU hV, ← coe_matrixRowMajorMeasurableEquiv,
+    MeasurableEquiv.map_symm_map]
 
 /-- For positive semidefinite covariances, each row of a matrix normal matrix is multivariate
 Gaussian, with covariance the column covariance scaled by the corresponding diagonal entry of the

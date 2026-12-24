@@ -25,6 +25,18 @@ The same expansion applies to a homotopy `h` from `f` to `g`, whose equation
 `F - G = b_N H + H b_M` becomes an expression of the difference of the components of `f` and `g`
 through the components of `h`, of degree `-k - 1` on `k` algebra inputs.
 
+Conversely, a family of maps of the right degrees satisfying these unsuspended equations is the
+family of components of a morphism, or of a homotopy, whose Taylor map evaluates the family on
+Koszul-twisted inputs (`TauCeti.AInfinityRightModuleHom.ofComponentEquation`,
+`TauCeti.AInfinityRightModuleHom.Homotopy.ofComponentEquation`), as
+`TauCeti.AInfinityRightModule.ofStasheff` does for modules.
+
+## Main definitions
+
+* `TauCeti.AInfinityRightModuleHom.ofComponentEquation` and
+  `TauCeti.AInfinityRightModuleHom.Homotopy.ofComponentEquation`: a morphism and a homotopy from
+  unsuspended components satisfying the unsuspended equations.
+
 ## Main results
 
 * `TauCeti.AInfinityRightModuleHom.barMap_tmul_of_tprod`: the bar map expanded over all cuts.
@@ -36,6 +48,9 @@ through the components of `h`, of degree `-k - 1` on `k` algebra inputs.
 * `TauCeti.AInfinityRightModuleHom.Homotopy.suspendedComponentEquation` and
   `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation`: the suspended and unsuspended
   component equations of a homotopy.
+* `TauCeti.AInfinityRightModuleHom.component_ofComponentEquation` and
+  `TauCeti.AInfinityRightModuleHom.Homotopy.component_ofComponentEquation`: the components of the
+  constructed morphism and homotopy are the given ones.
 
 ## References
 
@@ -165,6 +180,151 @@ theorem componentEquation (f : AInfinityRightModuleHom MM NN) (n : ℕ)
   simpa only [add_zero, Nat.succ_eq_add_one, negOnePowCast_smul_negOnePowCast_smul] using
     congrArg (negOnePowCast R (n * e + suspExp n d) • ·) h
 
+/-! ### Both sides of the suspended equations from unsuspended components -/
+
+/-- On a homogeneous pure word, the target Taylor map after the cofree lift of a Taylor map `F`
+with unsuspended components `c` of degree `q - n` on `n` algebra inputs: the signed sum, over the
+cuts of the word, of target operations after components of `F`. -/
+private theorem taylor_cofreeLift_tmul_of_mem {q : ℤ}
+    {c : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N}
+    (hc : ∀ (n : ℕ) {x : M} {p : ℤ}, x ∈ MM.grading.piece p → ∀ (a : Fin n → A) (d : Fin n → ℤ),
+      (∀ i, a i ∈ AA.grading.piece (d i)) → c n x a ∈ NN.grading.piece (p + ∑ i, d i + (q - n)))
+    {F : (M ⊗[R] TensorWords R A) →ₗ[R] N}
+    (hFc : ∀ (n : ℕ) (x : M) (a : Fin n → A),
+      F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+        c n (MM.grading.koszulTwist n x)
+          fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+    (n : ℕ) {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e) (d : ℕ → ℤ) (a : ℕ → A)
+    (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
+    (NN.taylor ∘ₗ (Comodule.Hom.cofreeLift (C := TensorWords R A) F).toLinearMap)
+        (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i)) =
+      negOnePowCast R (n * e + suspExp n d) •
+        ∑ k ∈ Finset.range (n + 1),
+          negOnePowCast R (((k : ℤ) + q) * ((n : ℤ) - k)) •
+            evalNat (NN.m (n - k + 1) (evalNat (c k x) a)) (fun j ↦ a (k + j)) := by
+  rw [LinearMap.comp_apply, AInfinityRightModule.cofreeLift_tmul_of_tprod, map_sum,
+    Finset.sum_congr rfl fun k hk ↦
+      AInfinityRightModule.apply_comp_subword_of_mem (f := c) (h := fun r ↦ NN.m (r + 1))
+        hFc hc NN.taylor_tmul_of_tprod (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx d a ha,
+    Finset.smul_sum]
+
+/-- On a homogeneous pure word, a Taylor map `F` with unsuspended components `c` after the source
+bar differential: the signed sums of components after source operations and of components after
+algebra operations collapsing a block. -/
+private theorem apply_barDifferential_tmul_of_mem
+    {c : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N}
+    {F : (M ⊗[R] TensorWords R A) →ₗ[R] N}
+    (hFc : ∀ (n : ℕ) (x : M) (a : Fin n → A),
+      F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+        c n (MM.grading.koszulTwist n x)
+          fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+    (n : ℕ) {x : M} {e : ℤ} (hx : x ∈ MM.grading.piece e) (d : ℕ → ℤ) (a : ℕ → A)
+    (ha : ∀ i < n, a i ∈ AA.grading.piece (d i)) :
+    (F ∘ₗ MM.barDifferential)
+        (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i)) =
+      negOnePowCast R (n * e + suspExp n d) •
+        (∑ k ∈ Finset.range (n + 1),
+            negOnePowCast R (((k : ℤ) + 1) * ((n : ℤ) - k)) •
+              evalNat (c (n - k) (evalNat (MM.m (k + 1) x) a)) (fun j ↦ a (k + j)) +
+          ∑ p ∈ Finset.range n, ∑ s ∈ Finset.Icc 1 (n - p),
+            negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
+                (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
+              evalNat (c (p + 1 + (n - p - s)) x)
+                (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j)))) := by
+  rw [LinearMap.comp_apply, AInfinityRightModule.barDifferential_eq,
+    AInfinityRightModule.gradedCoderiv_tmul_of_tprod, map_add, map_sum,
+    Finset.sum_congr rfl fun k hk ↦
+      AInfinityRightModule.apply_comp_subword_of_mem
+        (f := fun r ↦ MM.m (r + 1)) (h := c) MM.taylor_tmul_of_tprod
+        (fun r y p hy b db hb ↦ MM.m_mem_piece r hy b db hb) hFc (q := 1)
+        (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)) hx d a ha,
+    AInfinityRightModule.apply_coaugmentedBarDifferential_of_tprod F n
+      ((MM.grading.shift 1).koszulTwist 1 x) (fun i : Fin n ↦ a i),
+    Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦
+      AInfinityRightModule.apply_algebra_splice_of_mem (f := c) hFc
+        (by
+          have := (Finset.mem_Icc.1 hs).2
+          have := Finset.mem_range.1 hp
+          omega) hx d a ha]
+  simp only [← Finset.smul_sum, ← smul_add]
+
+/-! ### Morphisms from their unsuspended components -/
+
+section OfComponentEquation
+
+variable (c : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
+  (hc : ∀ (n : ℕ) {x : M} {p : ℤ}, x ∈ MM.grading.piece p → ∀ (a : Fin n → A) (d : Fin n → ℤ),
+    (∀ i, a i ∈ AA.grading.piece (d i)) → c n x a ∈ NN.grading.piece (p + ∑ i, d i - n))
+  (F : (M ⊗[R] TensorWords R A) →ₗ[R] N)
+  (hFc : ∀ (n : ℕ) (x : M) (a : Fin n → A),
+    F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+      c n (MM.grading.koszulTwist n x)
+        fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+  (hE : ∀ (n : ℕ) {x : M} {e : ℤ}, x ∈ MM.grading.piece e → ∀ (d : ℕ → ℤ) (a : ℕ → A),
+    (∀ i < n, a i ∈ AA.grading.piece (d i)) →
+    ∑ k ∈ Finset.range (n + 1),
+        negOnePowCast R ((k : ℤ) * ((n : ℤ) - k)) •
+          evalNat (NN.m (n - k + 1) (evalNat (c k x) a)) (fun j ↦ a (k + j)) =
+      ∑ k ∈ Finset.range (n + 1),
+          negOnePowCast R (((k : ℤ) + 1) * ((n : ℤ) - k)) •
+            evalNat (c (n - k) (evalNat (MM.m (k + 1) x) a)) (fun j ↦ a (k + j)) +
+        ∑ p ∈ Finset.range n, ∑ s ∈ Finset.Icc 1 (n - p),
+          negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
+              (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
+            evalNat (c (p + 1 + (n - p - s)) x)
+              (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j))))
+
+include hc in
+/-- The degree hypothesis on the components, in the form `p + ∑ i, d i + (0 - n)` used by the
+suspension calculations, in which a morphism has `q = 0`. -/
+private theorem mem_piece_add_zero_sub (n : ℕ) {x : M} {p : ℤ} (hx : x ∈ MM.grading.piece p)
+    (a : Fin n → A) (d : Fin n → ℤ) (ha : ∀ i, a i ∈ AA.grading.piece (d i)) :
+    c n x a ∈ NN.grading.piece (p + ∑ i, d i + (0 - n)) := by
+  simpa only [zero_sub, ← sub_eq_add_neg] using hc n hx a d ha
+
+include hc hFc hE in
+/-- The Taylor map `F` of a family `c` of components of degree `-n` on `n` algebra inputs which
+satisfies the unsuspended module-morphism equations intertwines, after its cofree lift, the bar
+differentials. -/
+private theorem taylor_comp_cofreeLift_eq :
+    NN.taylor ∘ₗ (Comodule.Hom.cofreeLift (C := TensorWords R A) F).toLinearMap =
+      F ∘ₗ MM.barDifferential := by
+  refine AInfinityRightModule.linearMap_ext_of_mem (GM := MM.grading) (GA := AA.grading)
+    fun n x e hx d a ha ↦ ?_
+  rw [taylor_cofreeLift_tmul_of_mem (mem_piece_add_zero_sub c hc) hFc n hx d a ha,
+    apply_barDifferential_tmul_of_mem hFc n hx d a ha]
+  simp only [add_zero]
+  rw [hE n hx d a ha]
+
+/-- **A morphism of right `A∞` modules from its unsuspended components.** A family `c` of maps
+`c n : M ⊗ A^⊗n → N` of cohomological degree `-n` which satisfies the unsuspended module-morphism
+equations of `TauCeti.AInfinityRightModuleHom.componentEquation` on homogeneous inputs is the
+family of components of a morphism of right `A∞` modules
+(`TauCeti.AInfinityRightModuleHom.component_ofComponentEquation`). The Taylor map `F` is supplied
+together with its values on pure words, the components on Koszul-twisted inputs. This is the
+converse of `TauCeti.AInfinityRightModuleHom.componentEquation`. -/
+noncomputable def ofComponentEquation : AInfinityRightModuleHom MM NN :=
+  ofTaylor F
+    (AInfinityRightModule.isHomogeneous_of_apply_tmul_of_tprod hFc (mem_piece_add_zero_sub c hc))
+    (taylor_comp_cofreeLift_eq c hc F hFc hE)
+
+/-- The Taylor map of the morphism built from its components is the given Taylor map. -/
+@[simp]
+theorem taylor_ofComponentEquation : (ofComponentEquation c hc F hFc hE).taylor = F :=
+  taylor_ofTaylor ..
+
+/-- The unsuspended components of the morphism built from components `c` are `c`. -/
+@[simp]
+theorem component_ofComponentEquation : (ofComponentEquation c hc F hFc hE).component = c := by
+  funext n
+  ext x a
+  have h := (ofComponentEquation c hc F hFc hE).taylor_tmul_of_tprod n (MM.grading.koszulTwist n x)
+    fun i ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i)
+  rw [taylor_ofComponentEquation, hFc] at h
+  simpa only [InternalGrading.koszulTwist_koszulTwist] using h.symm
+
+end OfComponentEquation
+
 /-! ### Homotopies -/
 
 namespace Homotopy
@@ -258,6 +418,91 @@ theorem componentEquation (h : Homotopy f g) (n : ℕ)
   -- Both sides carry the global suspension sign, which is an involution.
   simpa only [add_zero, Nat.succ_eq_add_one, negOnePowCast_smul_negOnePowCast_smul,
     ← sub_eq_add_neg] using congrArg (negOnePowCast R (n * e + suspExp n d) • ·) hE
+
+
+/-! ### Homotopies from their unsuspended components -/
+
+section OfComponentEquation
+
+variable (c : (n : ℕ) → M →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) N)
+  (hc : ∀ (n : ℕ) {x : M} {p : ℤ}, x ∈ MM.grading.piece p → ∀ (a : Fin n → A) (d : Fin n → ℤ),
+    (∀ i, a i ∈ AA.grading.piece (d i)) → c n x a ∈ NN.grading.piece (p + ∑ i, d i - n - 1))
+  (F : (M ⊗[R] TensorWords R A) →ₗ[R] N)
+  (hFc : ∀ (n : ℕ) (x : M) (a : Fin n → A),
+    F (x ⊗ₜ[R] TensorWords.of R A n (PiTensorProduct.tprod R a)) =
+      c n (MM.grading.koszulTwist n x)
+        fun i : Fin n ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i))
+  (hE : ∀ (n : ℕ) {x : M} {e : ℤ}, x ∈ MM.grading.piece e → ∀ (d : ℕ → ℤ) (a : ℕ → A),
+    (∀ i < n, a i ∈ AA.grading.piece (d i)) →
+    evalNat (f.component n x) a - evalNat (g.component n x) a =
+      ∑ k ∈ Finset.range (n + 1),
+          negOnePowCast R (((k : ℤ) - 1) * ((n : ℤ) - k)) •
+            evalNat (NN.m (n - k + 1) (evalNat (c k x) a)) (fun j ↦ a (k + j)) +
+        (∑ k ∈ Finset.range (n + 1),
+            negOnePowCast R (((k : ℤ) + 1) * ((n : ℤ) - k)) •
+              evalNat (c (n - k) (evalNat (MM.m (k + 1) x) a)) (fun j ↦ a (k + j)) +
+          ∑ p ∈ Finset.range n, ∑ s ∈ Finset.Icc 1 (n - p),
+            negOnePowCast R ((p : ℤ) + 1 + s * ((n : ℤ) - p - s) +
+                (2 - s) * (e + ∑ i ∈ Finset.range p, d i)) •
+              evalNat (c (p + 1 + (n - p - s)) x)
+                (replaceBlock a p s (evalNat (AA.m s) fun j ↦ a (p + j)))))
+
+include hc in
+/-- The degree hypothesis on the components, in the form `p + ∑ i, d i + (-1 - n)` used by the
+suspension calculations, in which a homotopy has `q = -1`. -/
+private theorem mem_piece_add_neg_one_sub (n : ℕ) {x : M} {p : ℤ} (hx : x ∈ MM.grading.piece p)
+    (a : Fin n → A) (d : Fin n → ℤ) (ha : ∀ i, a i ∈ AA.grading.piece (d i)) :
+    c n x a ∈ NN.grading.piece (p + ∑ i, d i + (-1 - n)) := by
+  convert hc n hx a d ha using 2
+  ring
+
+include hc hFc hE in
+/-- The Taylor map `F` of a family `c` of components of degree `-n - 1` on `n` algebra inputs
+which satisfies the unsuspended homotopy equations between `f` and `g` satisfies, after its cofree
+lift, the suspended homotopy equation. -/
+private theorem taylor_sub_taylor_eq :
+    f.taylor - g.taylor =
+      NN.taylor ∘ₗ (Comodule.Hom.cofreeLift (C := TensorWords R A) F).toLinearMap +
+        F ∘ₗ MM.barDifferential := by
+  refine AInfinityRightModule.linearMap_ext_of_mem (GM := MM.grading) (GA := AA.grading)
+    fun n x e hx d a ha ↦ ?_
+  rw [LinearMap.sub_apply, LinearMap.add_apply, f.taylor_tmul_of_tprod_of_mem n hx d a ha,
+    g.taylor_tmul_of_tprod_of_mem n hx d a ha,
+    taylor_cofreeLift_tmul_of_mem (mem_piece_add_neg_one_sub c hc) hFc n hx d a ha,
+    apply_barDifferential_tmul_of_mem hFc n hx d a ha]
+  simp only [← smul_add, ← smul_sub, ← sub_eq_add_neg]
+  rw [hE n hx d a ha]
+
+/-- **A homotopy of morphisms of right `A∞` modules from its unsuspended components.** A family
+`c` of maps `c n : M ⊗ A^⊗n → N` of cohomological degree `-n - 1` which satisfies the unsuspended
+homotopy equations of `TauCeti.AInfinityRightModuleHom.Homotopy.componentEquation` between `f` and
+`g` on homogeneous inputs is the family of components of a homotopy from `f` to `g`
+(`TauCeti.AInfinityRightModuleHom.Homotopy.component_ofComponentEquation`). The Taylor map `F` is
+supplied together with its values on pure words, the components on Koszul-twisted inputs. -/
+noncomputable def ofComponentEquation : Homotopy f g :=
+  ofBarHomotopy (Comodule.Hom.cofreeLift F)
+    (isHomogeneous_cofreeLift (AInfinityRightModule.isHomogeneous_of_apply_tmul_of_tprod hFc
+      (mem_piece_add_neg_one_sub c hc)))
+    (by
+      rw [Comodule.Hom.cofreeCounit_comp_cofreeLift]
+      exact taylor_sub_taylor_eq c hc F hFc hE)
+
+/-- The Taylor map of the homotopy built from its components is the given Taylor map. -/
+@[simp]
+theorem taylor_ofComponentEquation : (ofComponentEquation c hc F hFc hE).taylor = F := by
+  rw [ofComponentEquation, taylor_ofBarHomotopy, Comodule.Hom.cofreeCounit_comp_cofreeLift]
+
+/-- The unsuspended components of the homotopy built from components `c` are `c`. -/
+@[simp]
+theorem component_ofComponentEquation : (ofComponentEquation c hc F hFc hE).component = c := by
+  funext n
+  ext x a
+  have h := (ofComponentEquation c hc F hFc hE).taylor_tmul_of_tprod n
+    (MM.grading.koszulTwist n x) fun i ↦ AA.grading.koszulTwist ((n : ℤ) - 1 - i) (a i)
+  rw [taylor_ofComponentEquation, hFc] at h
+  simpa only [InternalGrading.koszulTwist_koszulTwist] using h.symm
+
+end OfComponentEquation
 
 end Homotopy
 

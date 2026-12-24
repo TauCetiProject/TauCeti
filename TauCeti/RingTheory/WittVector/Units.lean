@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
+import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # The Teichmüller splitting and units of Witt vectors
@@ -64,6 +67,10 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
 * `WittVector.p_mem_nonZeroDivisors_iff_isReduced`: in characteristic `p`, `p` is a nonzerodivisor
   of `𝕎 R` iff `R` is reduced.
+* `WittVector.p_mem_nonZeroDivisors_of_isReduced`: if `R` is any reduced ring, possibly the zero
+  ring, then `p` is a nonzerodivisor of `𝕎 R`.
+* `WittVector.faithfulSMul_away_p`, `WittVector.faithfulSMul_away_p_of_perfectRing`: `𝕎 R` embeds
+  in `𝕎 R[1/p]` if `R` is reduced, in particular if `R` is perfect for `p`.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
 * `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
@@ -303,5 +310,42 @@ theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain
   exact quotientPEquiv.toMulEquiv.isDomain_iff
 
 end CharP
+
+/-- If `R` is reduced, then `p` is a nonzerodivisor of `𝕎 R`. No hypothesis on `p` in `R` is needed,
+and `R` may be the zero ring. -/
+theorem p_mem_nonZeroDivisors_of_isReduced [IsReduced R] :
+    (p : 𝕎 R) ∈ nonZeroDivisors (𝕎 R) := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ext fun n ↦ ?_
+  rw [zero_coeff]
+  refine (nilpotent_iff_mem_prime.2 fun q hq ↦ ?_).eq_zero
+  -- It is enough that the image `y` of `x` in the Witt vectors of the residue field at `q` is zero.
+  -- There `p` is either zero, which is the case of `p_mem_nonZeroDivisors_iff_isReduced`, or
+  -- invertible, when the ghost map is bijective.
+  set y := map (p := p) (algebraMap R q.ResidueField) x with hy
+  have hyp : y * p = 0 := by rw [hy, ← map_natCast (map (algebraMap R _)), ← map_mul, hx, map_zero]
+  suffices y = 0 by
+    rw [← q.ker_algebraMap_residueField, RingHom.mem_ker, ← map_coeff, ← hy, this, zero_coeff]
+  by_cases h : (p : q.ResidueField) = 0
+  · have : CharP q.ResidueField p := (CharP.charP_iff_prime_eq_zero hp.out).mpr h
+    exact mem_nonZeroDivisors_iff_right.mp (p_mem_nonZeroDivisors_iff_isReduced.mpr inferInstance)
+      y hyp
+  · let := invertibleOfNonzero h
+    refine (_root_.map_eq_zero_iff ghostMap (ghostMap.bijective_of_invertible p _).injective).mp ?_
+    have hg := congrArg ghostMap hyp
+    rw [map_mul, map_natCast, map_zero] at hg
+    exact funext fun m ↦ (mul_eq_zero.mp (congrFun hg m)).resolve_right h
+
+/-- For a reduced ring `R`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
+instance faithfulSMul_away_p [IsReduced R] :
+    FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr <|
+    IsLocalization.injective (M := Submonoid.powers (p : 𝕎 R)) _ <|
+      Submonoid.powers_le.mpr p_mem_nonZeroDivisors_of_isReduced
+
+/-- For a ring `R` that is perfect for `p`, `𝕎 R` embeds in `𝕎 R[1/p]`. -/
+scoped instance faithfulSMul_away_p_of_perfectRing [PerfectRing R p] :
+    FaithfulSMul (𝕎 R) (Localization.Away (p : 𝕎 R)) :=
+  have := TauCeti.isReduced_of_perfectRing R p
+  faithfulSMul_away_p
 
 end WittVector

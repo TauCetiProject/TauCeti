@@ -107,7 +107,7 @@ theorem sUnitsValuation_hom_apply_eq_zero_iff (S : Finset (HeightOneSpectrum (�
   refine forall_congr' fun w ↦ ?_
   rw [coeff_sUnitsValuation]
   simp only [Set.unitValuation_apply, toAdd_valuationOfNeZero_eq_log, coeff_zero,
-    Finsupp.coe_zero, Pi.zero_apply, Pi.one_apply, valuationOfNeZero_eq_iff, WithZero.coe_one]
+    FunLike.coe_zero, Pi.zero_apply, Pi.one_apply, valuationOfNeZero_eq_iff, WithZero.coe_one]
   have hx : valuation L (w : HeightOneSpectrum (𝓞 L)) ((u.toMul : Lˣ) : L) ≠ 0 := by simp
   exact ⟨fun h ↦ by rw [← WithZero.exp_log hx, h, WithZero.exp_zero],
     fun h ↦ by rw [h, WithZero.log_one]⟩

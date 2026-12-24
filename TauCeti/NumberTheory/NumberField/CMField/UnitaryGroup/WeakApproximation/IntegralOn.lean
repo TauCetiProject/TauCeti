@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeakApproximation
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -30,14 +31,17 @@ by a rational point into `G_f^{(p)} = K_A`, compatibly with conjugation by `h`.
   `h (γ g) h⁻¹ ∈ K_A`.
 * `TauCeti.FramedHermitianSpace.exists_mem_finiteRationalPoints_mul_mem_integralOn_natCast`: the
   same for `A` the places above a nonzero natural number `p`.
+* `TauCeti.FramedHermitianSpace.exists_rep_mem_integralOn`: the classes `Γ_{V,f} \ G_f / J` have
+  representatives in `K_A`.
 
 ## Attribution
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, declaration `New.exists_mul_mem_integralAbove`,
-which is stated for definite spaces and the places above a prime; here it holds for any framed
-space and any finite set of places.
+`src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`, declarations `New.exists_mul_mem_integralAbove`
+and `New.exists_reps_integralAbove` (the counterpart of `exists_rep_mem_integralOn`), which are
+stated for definite spaces and the places above a prime; here they hold for any framed space and
+any finite set of places.
 -/
 
 public section
@@ -100,6 +104,23 @@ theorem exists_mem_finiteRationalPoints_mul_mem_integralOn_natCast {p : ℕ} (hp
         h * (γ * g) * h⁻¹ ∈ integralOn E ι {w | (p : 𝓞 E) ∈ w.asIdeal} :=
   V.exists_mem_finiteRationalPoints_mul_mem_integralOn
     (finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hp)) g h
+
+/-- **Representatives integral at finitely many places.** For a finite set `A` of finite places
+and a subgroup `J` of `G_f`, the classes `Γ_{V,f} \ G_f / J` have a family of representatives in
+`K_A`. -/
+theorem exists_rep_mem_integralOn (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+    {A : Set (HeightOneSpectrum (𝓞 E))} (hA : A.Finite) :
+    ∃ c : DoubleCoset.Quotient (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+        (J : Set (finiteAdelicUnitaryGroup E ι)) → finiteAdelicUnitaryGroup E ι,
+      (∀ q, DoubleCoset.mk V.finiteRationalPoints J (c q) = q) ∧
+        ∀ q, c q ∈ integralOn E ι A := by
+  choose γ hγ hint _ using fun q : DoubleCoset.Quotient (V.finiteRationalPoints :
+    Set (finiteAdelicUnitaryGroup E ι)) (J : Set (finiteAdelicUnitaryGroup E ι)) ↦
+      V.exists_mem_finiteRationalPoints_mul_mem_integralOn hA q.out 1
+  refine ⟨fun q ↦ γ q * q.out, fun q ↦ ?_, hint⟩
+  conv_rhs => rw [← DoubleCoset.out_eq' q]
+  exact DoubleCoset.eq.mpr ⟨(γ q)⁻¹, inv_mem (hγ q), 1, one_mem _,
+    by rw [inv_mul_cancel_left, mul_one]⟩
 
 end FramedHermitianSpace
 

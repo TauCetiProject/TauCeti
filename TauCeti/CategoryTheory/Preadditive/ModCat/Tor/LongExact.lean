@@ -33,7 +33,9 @@ presentations gives `TauCeti.ModCat.isZero_tor_succ_of_le`: if `Tor_{n+1}(-, F)`
 In the left module, `Tor` is computed by tensoring a projective resolution of the right module `G`
 (by balance), so a short exact sequence of left modules has the connecting map
 `CategoryTheory.ShortComplex.ShortExact.torConnectingObj`, natural in the short exact sequence and
-the right module. In degree one this gives
+the right module. It is an isomorphism `Tor_{n+1}(G, S.X₃) ≅ Tor_n(G, S.X₁)` when
+`Tor_{n+1}(G, S.X₂)` vanishes and `Tor_n(G, S.f)` is zero
+(`CategoryTheory.ShortComplex.ShortExact.isIso_torConnectingObj`). In degree one this gives
 `CategoryTheory.ShortComplex.ShortExact.torOneIsoTensorObjKernel`: if `Tor₁(G, S.X₂)` vanishes,
 then `Tor₁(G, S.X₃)` is the kernel of `G ⊗_C S.X₁ ⟶ G ⊗_C S.X₂`.
 
@@ -440,6 +442,14 @@ theorem tor_obj_exact (hS : S.ShortExact) (G : ModCat.{w} Cᵒᵖ) (n : ℕ) :
     (e.hom.naturality S.f) (e.hom.naturality S.g)
     (torConnectingObj_comp_torObjIsoHomologyRight_hom hS G n) (e'.hom.naturality S.f)
     (e'.hom.naturality S.g)
+
+/-- **Dimension shifting in the left module.** If `Tor_{n+1}(G, S.X₂)` vanishes and
+`Tor_n(G, S.f)` is zero, then the connecting map `Tor_{n+1}(G, S.X₃) ⟶ Tor_n(G, S.X₁)` is an
+isomorphism. Both hypotheses hold for every `n ≥ 1` when `S.X₂` is projective. -/
+theorem isIso_torConnectingObj (hS : S.ShortExact) (G : ModCat.{w} Cᵒᵖ) (n : ℕ)
+    (h₂ : IsZero (((tor (n + 1)).obj G).obj S.X₂)) (hf : ((tor n).obj G).map S.f = 0) :
+    IsIso (hS.torConnectingObj G n) :=
+  (hS.tor_obj_exact G n).isIso_map' 1 (by decide) (h₂.eq_of_src _ _) hf
 
 /-- The degree-one boundary of `Tor` in the left module, with codomain written as the coend tensor
 product: the connecting map `Tor₁(G, S.X₃) ⟶ Tor₀(G, S.X₁) ≅ G ⊗_C S.X₁`. -/

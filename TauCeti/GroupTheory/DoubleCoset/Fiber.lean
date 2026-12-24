@@ -10,6 +10,10 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 /-!
 # Fibres of maps between orbit spaces
 
+For any subgroup `K` of `H`, `Subgroup.exists_orbit_eq_iUnion_orbit_map` writes each
+`H`-orbit as a union of orbits under `K.map H.subtype`. It selects one point of the
+original orbit for each coset in `H ⧸ K`.
+
 If `H` has finite index in `K`, every fibre of the map from `H`-orbits to `K`-orbits
 is finite. The cosets of `H` in `K` cover each fibre by translating a representative of
 the larger orbit. This applies even when the ambient action has nontrivial stabilizers.
@@ -19,7 +23,9 @@ of `H`-orbits is at most the number of `K`-orbits times the relative index.
 When the stabilizer of the representative acts trivially on the coset space, distinct
 cosets give distinct `H`-orbits. The resulting equivalence counts the fibre by the
 subgroup index, with no finite-index assumption. For an infinite index, both `Nat.card`
-and the index are zero. If this holds at every point, the number of `H`-orbits is the number of
+and the index are zero. In particular, for an action with trivial stabilizers every `K`-orbit
+consists of exactly `[K : H]` orbits of `H` (`TauCeti.natCard_preimage_map_of_le_orbitRel`). When
+the stabilizers act trivially at every point, the number of `H`-orbits is the number of
 `K`-orbits times the relative index (`TauCeti.natCard_orbitRelQuotient_eq_relIndex_mul`).
 
 In general, the stabilizer of the representative acts on the coset space, and its orbit
@@ -95,6 +101,16 @@ theorem preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate {H K : Subgroup G} 
   · rintro ⟨c, rfl⟩
     have := (cosetToOrbitRelMapFiber h x c).property
     rwa [cosetToOrbitRelMapFiber_apply] at this
+
+/-- A point belongs to the larger orbit if and only if its smaller orbit
+is the orbit of a coset translate. -/
+theorem mem_orbit_iff_exists_orbitOfCosetTranslate_eq {H K : Subgroup G} (h : H ≤ K)
+    (x z : X) : z ∈ orbit K x ↔
+      ∃ c : K ⧸ H.subgroupOf K, orbitOfCosetTranslate x c = Quotient.mk'' z := by
+  simpa only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_range, TauCeti.Setoid.map_of_le_mk,
+    Quotient.eq'', orbitRel_apply] using
+    Set.ext_iff.mp (preimage_map_of_le_mk_eq_range_orbitOfCosetTranslate h x)
+      (Quotient.mk'' z : orbitRel.Quotient H X)
 
 /-- Every fibre of the orbit map for a finite-index subgroup inclusion is finite. -/
 theorem finite_fiber_orbitRel_map_of_isFiniteRelIndex {H K : Subgroup G}
@@ -229,6 +245,22 @@ theorem card_fiber_orbitRel_map_of_stabilizer_le_normalCore {H K : Subgroup G} (
   rw [← Nat.card_congr (cosetsEquivOrbitRelMapFiber h x hx)]
   exact (H.subgroupOf K).index_eq_card.symm
 
+/-- **Each `K`-orbit consists of `[K : H]` orbits of `H`.** For an action with trivial
+stabilizers and `H ≤ K`, the fibres of the map from `H`-orbits to `K`-orbits have `[K : H]`
+elements: the stabilizers are trivial, so they lie in the normal core. -/
+theorem natCard_preimage_map_of_le_orbitRel [IsCancelSMul G X] {H K : Subgroup G} (h : H ≤ K)
+    (ω : orbitRel.Quotient K X) :
+    Nat.card (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := X) h) ⁻¹'
+      {ω}) = H.relIndex K := by
+  induction ω using Quotient.inductionOn with
+  | h x =>
+    have hx : stabilizer K x ≤ (H.subgroupOf K).normalCore := by
+      rw [IsCancelSMul.stabilizer_eq_bot]
+      exact bot_le
+    exact (Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦
+      Set.mem_preimage.trans Set.mem_singleton_iff)).trans
+        (card_fiber_orbitRel_map_of_stabilizer_le_normalCore h x hx)
+
 /-- **Counting orbits through the fibres.** If `H ≤ K` has finite index, then for any
 representatives `c q` of the `K`-orbits `q`, the number of `H`-orbits is the sum over `q` of the
 number of orbits of the stabilizer of `c q` in `K` on `K ⧸ H`. With the convention
@@ -266,3 +298,26 @@ theorem natCard_orbitRelQuotient_eq_relIndex_mul {H K : Subgroup G} (h : H ≤ K
     Subgroup.index_eq_card, mul_comm]
 
 end TauCeti
+
+open Set in
+/-- For a subgroup `K` of `H`, an `H`-orbit is the union of the smaller orbits
+based at points of that orbit, indexed by the cosets of `K` in `H`. -/
+theorem Subgroup.exists_orbit_eq_iUnion_orbit_map {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) (K : Subgroup H) (y : X) :
+    ∃ x : H ⧸ K → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit (K.map H.subtype) (x c) := by
+  let L := K.map H.subtype
+  have h : L ≤ H := Subgroup.map_subtype_le K
+  have he : L.subgroupOf H = K := Subgroup.comap_map_eq_self_of_injective H.subtype_injective K
+  suffices ∃ x : H ⧸ L.subgroupOf H → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit L (x c) by
+    rw [he] at this
+    exact this
+  let F : H ⧸ L.subgroupOf H → orbitRel.Quotient L X := TauCeti.orbitOfCosetTranslate y
+  have hf := TauCeti.mem_orbit_iff_exists_orbitOfCosetTranslate_eq h y
+  refine ⟨fun c ↦ (F c).out, fun c ↦ (hf _).mpr ⟨c, (Quotient.out_eq (F c)).symm⟩, ?_⟩
+  ext z
+  rw [hf, mem_iUnion]
+  refine exists_congr fun c ↦ ?_
+  rw [← orbitRel.Quotient.orbit_eq_orbit_out (F c) Quotient.out_eq']
+  exact eq_comm.trans orbitRel.Quotient.mem_orbit.symm

@@ -145,23 +145,10 @@ positive. -/
 theorem orientation_eq_isOrientedAtlas_orientation {n : ℕ∞ω} [NeZero n] :
     AddCircle.orientation p =
       (isOrientedAtlas_atlas 𝓘(ℝ) n (AddCircle p)).orientation
-        (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp) := by
-  ext x
-  obtain ⟨L, hL, hmap⟩ := (isOrientedAtlas_atlas 𝓘(ℝ) n (AddCircle p)).orientation_spec
-    (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp) (chart_mem_atlas ℝ x)
-    (mem_chart_source ℝ x)
-  -- The chart at `x` is a local real lift, so its derivative `L` is the identity.
-  have hL' (v : TangentSpace 𝓘(ℝ) x) : L v = v := DFunLike.congr_fun (hL.trans
-    (mfderiv_of_coe_apply (fun y hy ↦ coe_apply_of_mem_atlas (chart_mem_atlas ℝ x) hy)
-      (mem_chart_source ℝ x))) v
-  -- Read back through `L`, the atlas orientation at `x` is that of the basis `L⁻¹ 1`.
-  rw [← Equiv.eq_symm_apply, Orientation.map_symm, ← Module.Basis.orientation_map] at hmap
-  rw [hmap]
-  refine ((orientation_eq_orientationAt_orientation_iff p _).mpr ?_).symm
-  rw [timeForm_apply, Module.Basis.map_apply]
-  -- Tangent vectors at `x` are real numbers, and `L⁻¹ 1 = 1`.
-  exact one_pos.trans_eq ((L.toLinearEquiv.symm_apply_eq.mpr (hL' _).symm).trans
-    (Module.Basis.singleton_apply (Fin 1) ℝ 0)).symm
+        (Module.Basis.singleton (Fin 1) ℝ).orientation (by simp) :=
+  ((isOrientedAtlas_atlas 𝓘(ℝ) n _).orientation_eq_of_isOrientationPreservingAt _ _ fun x ↦
+    ⟨chartAt ℝ x, chart_mem_atlas ℝ x, mem_chart_source ℝ x,
+      isOrientationPreservingAt_chartAt_self_iff.2 (orientationAt_orientation p x)⟩).symm
 
 /-- At every point of the torus `AddCircle p × AddCircle q`, whose tangent spaces are read as
 `ℝ × ℝ`, the product of the positive orientations of the two circles is the orientation of the

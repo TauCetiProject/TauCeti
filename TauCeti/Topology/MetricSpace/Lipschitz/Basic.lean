@@ -153,6 +153,17 @@ end TauCeti
 
 namespace LipschitzWith
 
+/-- The distance between two Lipschitz maps on independent domains has Lipschitz constant bounded
+by the sum of their constants. -/
+theorem dist_pair {α β γ : Type*} [PseudoMetricSpace α] [PseudoMetricSpace β] [PseudoMetricSpace γ]
+    {f : α → γ} {g : β → γ} {L K : ℝ≥0} (hf : LipschitzWith L f) (hg : LipschitzWith K g) :
+    LipschitzWith (L + K) (fun p : α × β ↦ dist (f p.1) (g p.2)) := by
+  refine LipschitzWith.uncurry (f := fun x y ↦ dist (f x) (g y)) (Kα := L) (Kβ := K) ?_ ?_
+  · intro y
+    simpa only [one_mul, Function.comp_def] using (LipschitzWith.dist_left (g y)).comp hf
+  · intro x
+    simpa only [one_mul, Function.comp_def] using (LipschitzWith.dist_right (f x)).comp hg
+
 /-- For a `K`-Lipschitz map `f : α → β` with `1 ≤ K`, the bounded-metric gauge `d / (1 + d)`
 satisfies `dist (f x) (f y) / (1 + dist (f x) (f y)) ≤ K * (dist x y / (1 + dist x y))`. -/
 theorem dist_div_one_add_dist_le_mul {α β : Type*} [PseudoMetricSpace α] [PseudoMetricSpace β]

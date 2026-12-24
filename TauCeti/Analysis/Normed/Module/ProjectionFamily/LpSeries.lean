@@ -41,23 +41,26 @@ variable {ι Ω 𝕜 E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ�
 
 /-- Randomized finite projection bounds pass to an unconditionally convergent Bochner
 series with exactly the same upper and lower constants. The scalar multipliers may be
-arbitrarily dependent and need only admit a common `Lᵖ` majorant. -/
+arbitrarily dependent and need only admit a common `Lᵖ` majorant. Bounds need only
+hold along a family of finite sets tending to include every finite subset. -/
 theorem exists_hasSum_compLp_toSpanSingleton (hD : D.Unconditional)
+    {κ : Type*} {l : Filter κ} [NeBot l] (s : κ → Finset ι) (hs : Tendsto s l atTop)
     (a : ι → Lp 𝕜 p μ) {G : Lp ℝ p μ}
     (ha : ∀ i, ∀ᵐ ω ∂μ, ‖a i ω‖ ≤ ‖G ω‖) (x : E) {A B : ℝ}
-    (hu : ∀ s : Finset ι,
-      ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖ ≤
+    (hu : ∀ k,
+      ‖∑ i ∈ s k, (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖ ≤
         B * ‖x‖)
-    (hl : ∀ s : Finset ι, ‖D.partialSum s x‖ ≤
-      A * ‖∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖) :
+    (hl : ∀ k, ‖D.partialSum (s k) x‖ ≤
+      A * ‖∑ i ∈ s k, (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)‖) :
     ∃ F : Lp E p μ,
       HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (D.component i x)).compLp (a i)) F ∧
         ‖F‖ ≤ B * ‖x‖ ∧ ‖x‖ ≤ A * ‖F‖ := by
-  have hs := (hD.hasSum x).summable.compLp_toSpanSingleton_of_dominated a ha
-  refine ⟨_, hs.hasSum, ?_, ?_⟩
-  · exact le_of_tendsto' hs.hasSum.norm hu
-  · apply le_of_tendsto_of_tendsto' (hD.hasSum x).norm (hs.hasSum.norm.const_mul A)
-    intro s
-    simpa only [D.partialSum_apply] using hl s
+  have hsum := (hD.hasSum x).summable.compLp_toSpanSingleton_of_dominated a ha
+  refine ⟨_, hsum.hasSum, ?_, ?_⟩
+  · exact le_of_tendsto' (hsum.hasSum.comp hs).norm hu
+  · apply le_of_tendsto_of_tendsto' ((hD.hasSum x).comp hs).norm
+      ((hsum.hasSum.comp hs).norm.const_mul A)
+    intro k
+    simpa only [D.partialSum_apply, Function.comp_apply] using hl k
 
 end TauCeti.ProjectionFamily.Unconditional

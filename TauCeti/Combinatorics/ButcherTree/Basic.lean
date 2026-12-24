@@ -387,7 +387,7 @@ theorem node_injective : Function.Injective node :=
 
 /-- Every multiset of rooted trees is the multiset of the trees of the children of an ordered
 tree. -/
-private theorem exists_eq_childMultiset (s : Multiset ButcherTree) :
+theorem exists_eq_childMultiset (s : Multiset ButcherTree) :
     ∃ (m : ℕ) (ch : Fin m → OrderedTree),
       (List.ofFn fun i ↦ mk (ch i) : Multiset ButcherTree) = s :=
   ⟨_, _, childMultiset_node_out s⟩

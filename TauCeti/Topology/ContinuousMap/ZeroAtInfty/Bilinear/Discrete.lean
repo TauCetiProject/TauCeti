@@ -19,6 +19,10 @@ two-variable functionals satisfy Fubini symmetry under `Homeomorph.prodComm`
 (`prodFunctional_comp_congrLeft_prodComm`) over any Hausdorff seminormed commutative ring, with no
 completeness or ultrametric hypothesis.
 
+For finitely many discrete index types `X i`, the outer product
+`ZeroAtInftyContinuousMap.piProdMul` of scalar null families, `c ↦ (x ↦ ∏ i, c i (x i))`, again
+sends coordinate vectors to coordinate vectors (`piProdMul_single`).
+
 ## References
 
 * P. Schneider, *Nonarchimedean Functional Analysis*, Springer, 2002, §§10 and 17.
@@ -26,6 +30,7 @@ completeness or ultrametric hypothesis.
 
 public section
 
+open Filter Topology
 open scoped ZeroAtInfty
 
 namespace ZeroAtInftyContinuousMap
@@ -76,5 +81,23 @@ theorem prodFunctional_comp_congrLeft_prodComm [DiscreteTopology I] [DiscreteTop
   simp [mul_comm]
 
 end SeminormedCommRing
+
+section PiProdMul
+
+variable {ι 𝕜 : Type*} [Fintype ι] {X : ι → Type*} [∀ i, TopologicalSpace (X i)]
+  [∀ i, DiscreteTopology (X i)] [NontriviallyNormedField 𝕜]
+
+/-- The outer product of coordinate vectors is a coordinate vector on the product index. -/
+@[simp]
+theorem piProdMul_single [∀ i, DecidableEq (X i)] (x : Π i, X i) (r : ι → 𝕜) :
+    piProdMul 𝕜 X (fun i ↦ single (x i) (r i)) = single x (∏ i, r i) := by
+  ext y
+  by_cases hy : y = x
+  · simp [hy]
+  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hy
+    simp only [piProdMul_apply, single_apply, hy, ite_false]
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+
+end PiProdMul
 
 end ZeroAtInftyContinuousMap

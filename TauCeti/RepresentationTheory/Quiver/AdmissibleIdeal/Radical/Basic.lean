@@ -13,8 +13,9 @@ import TauCeti.RingTheory.Jacobson.Basic
 # The radical of a bound quiver algebra
 
 For an admissible ideal `I` in the path algebra `kQ`, the Jacobson radical of `kQ ⧸ I`
-is the image of the arrow ideal. Its semisimple quotient is therefore the product `Q → k`,
-with one copy of the base field for each vertex. In particular every bound quiver algebra
+contains the image of the arrow ideal, with equality when `k` has zero Jacobson radical.
+Over a field the semisimple quotient is therefore the product `Q → k`, with one copy
+of the field for each vertex. In particular every bound quiver algebra over a field
 is basic. These identifications supply the vertex coordinates for the simple modules and
 the radical filtration used in presentations of finite-dimensional algebras.
 
@@ -38,41 +39,60 @@ universe u v w
 
 namespace IsAdmissibleIdeal
 
-variable {k : Type w} {Q : Type u} [Field k] [Quiver.{v} Q] [Finite Q]
-variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+variable {k : Type w} {Q : Type u} [Quiver.{v} Q] [Finite Q]
 
-/-- The Jacobson radical of a bound quiver algebra is the image of the arrow ideal. -/
-theorem jacobson_eq_map_arrowIdeal (h : IsAdmissibleIdeal I) :
+section CommRing
+
+variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+
+/-- Admissibility puts the image of the arrow ideal in the Jacobson radical. -/
+theorem map_arrowIdeal_le_jacobson (h : IsAdmissibleIdeal I) :
+    (arrowIdeal k Q).map (Ideal.Quotient.mk I) ≤ Ring.jacobson (pathAlgebra k Q ⧸ I) := by
+  intro x hx
+  refine Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦ ?_
+  obtain ⟨b, hb, he⟩ := Ideal.mem_image_of_mem_map_of_surjective
+    (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective (Ideal.mul_mem_left _ y hx)
+  rw [← he]
+  exact h.isNilpotent_mk_of_mem_arrowIdeal hb
+
+/-- Over a coefficient ring with zero Jacobson radical, the radical of a bound quiver
+algebra is the image of the arrow ideal. -/
+theorem jacobson_eq_map_arrowIdeal (h : IsAdmissibleIdeal I) (hk : Ring.jacobson k = ⊥) :
     Ring.jacobson (pathAlgebra k Q ⧸ I) = (arrowIdeal k Q).map (Ideal.Quotient.mk I) := by
-  let f := quotientTrivialCoeff h.le_arrowIdeal
-  let _ : RingHomSurjective f.toRingHom := ⟨quotientTrivialCoeff_surjective h.le_arrowIdeal⟩
-  refine le_antisymm ?_ ?_
-  · have hf := Ring.le_comap_jacobson (f := f.toRingHom)
-    rw [IsSemisimpleRing.jacobson_eq_bot (Q → k), ← RingHom.ker_eq_comap_bot] at hf
-    exact hf.trans_eq (ker_quotientTrivialCoeff h.le_arrowIdeal)
-  · intro x hx
-    rw [Ring.mem_jacobson_iff_isUnit_one_add_mul_left]
-    intro y
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
-    obtain ⟨b, hb, rfl⟩ :=
-      (Ideal.mem_map_iff_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective).1 hx
-    rw [← map_mul]
-    exact (h.isNilpotent_mk_of_mem_arrowIdeal ((arrowIdeal k Q).mul_mem_left a hb)).isUnit_one_add
+  refine le_antisymm ?_ h.map_arrowIdeal_le_jacobson
+  rw [← ker_quotientTrivialCoeff h.le_arrowIdeal]
+  intro x hx
+  rw [RingHom.mem_ker]
+  funext i
+  let ev := (Pi.evalRingHom (fun _ : Q ↦ k) i).comp (quotientTrivialCoeff h.le_arrowIdeal).toRingHom
+  let : RingHomSurjective ev := ⟨(Pi.evalRingHom (fun _ : Q ↦ k) i).surjective.comp
+    (quotientTrivialCoeff_surjective h.le_arrowIdeal)⟩
+  simpa [ev, hk] using Ring.le_comap_jacobson (f := ev) hx
 
-/-- An element of the path algebra maps into the radical precisely when its trivial
-coordinates vanish. -/
-@[simp]
-theorem mk_mem_jacobson_iff (h : IsAdmissibleIdeal I) (a : pathAlgebra k Q) :
+/-- Over a base with zero Jacobson radical, a representative maps into the radical
+precisely when its trivial coordinates vanish. -/
+theorem mk_mem_jacobson_iff_of_jacobson_eq_bot (h : IsAdmissibleIdeal I)
+    (hk : Ring.jacobson k = ⊥) (a : pathAlgebra k Q) :
     Ideal.Quotient.mk I a ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) ↔ a ∈ arrowIdeal k Q := by
-  rw [h.jacobson_eq_map_arrowIdeal, ← ker_quotientTrivialCoeff h.le_arrowIdeal,
-    RingHom.mem_ker, RingHom.coe_coe, quotientTrivialCoeff_mk, ← ker_trivialCoeff, RingHom.mem_ker,
-    RingHom.coe_coe]
+  rw [h.jacobson_eq_map_arrowIdeal hk, Ideal.mem_quotient_iff_mem h.le_arrowIdeal]
+
+/-- Over a semisimple base, including a field, `simp` can test radical membership
+without a separate proof that the base has zero Jacobson radical. -/
+@[simp]
+theorem mk_mem_jacobson_iff [IsSemisimpleRing k] (h : IsAdmissibleIdeal I)
+    (a : pathAlgebra k Q) :
+    Ideal.Quotient.mk I a ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) ↔ a ∈ arrowIdeal k Q :=
+  h.mk_mem_jacobson_iff_of_jacobson_eq_bot (IsSemisimpleRing.jacobson_eq_bot k) a
+
+end CommRing
+
+variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 /-- The radical square is the image of the square of the arrow ideal. -/
 theorem jacobson_sq_eq_map_arrowIdeal_sq (h : IsAdmissibleIdeal I) :
     Ring.jacobson (pathAlgebra k Q ⧸ I) ^ 2 =
       (arrowIdeal k Q ^ 2).map (Ideal.Quotient.mk I) := by
-  rw [h.jacobson_eq_map_arrowIdeal]
+  rw [h.jacobson_eq_map_arrowIdeal (IsSemisimpleRing.jacobson_eq_bot k)]
   -- Ideal powers over a noncommutative ring use the submodule power recursion.
   rw [show (2 : ℕ) = 1 + 1 by omega,
     Ideal.IsTwoSided.pow_succ (I := (arrowIdeal k Q).map (Ideal.Quotient.mk I)) 1,
@@ -109,7 +129,8 @@ for each vertex. -/
 noncomputable def quotientJacobsonAlgEquiv (h : IsAdmissibleIdeal I) :
     ((pathAlgebra k Q ⧸ I) ⧸ Ring.jacobson (pathAlgebra k Q ⧸ I)) ≃ₐ[k] (Q → k) :=
   (Ideal.quotientEquivAlgOfEq k
-    (h.jacobson_eq_map_arrowIdeal.trans (ker_quotientTrivialCoeff h.le_arrowIdeal).symm)).trans
+    ((h.jacobson_eq_map_arrowIdeal (IsSemisimpleRing.jacobson_eq_bot k)).trans
+      (ker_quotientTrivialCoeff h.le_arrowIdeal).symm)).trans
       (Ideal.quotientKerAlgEquivOfSurjective (quotientTrivialCoeff_surjective h.le_arrowIdeal))
 
 /-- The coordinates on the semisimple quotient are the descended trivial coefficients. -/

@@ -29,6 +29,8 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
   and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`;
+* `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
+  morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
   invertible sheaf, with its isomorphisms `FixedRank.twistCongr`, `FixedRank.twistTrivialIso` and
   `FixedRank.twistTensorProductIso`;
@@ -364,6 +366,30 @@ theorem inr_biprodObjIso_inv {s : ℕ} (E : FixedRank X r) (F : FixedRank X s) :
 
 end FixedRank
 
+/-- The pullback of a finite locally free sheaf `E` along a morphism `f : X ⟶ Y` such that `E` has
+rank `r` at every point of the image of `f`, as a sheaf of fixed rank `r` on `X`. It is the pullback
+`f^* E` (`pullbackFixedRank_obj`); for the inclusion of an open `U`, it is the restriction of `E`
+to an open on which `E` has constant rank `r`. Its underlying module is, by definition, the module
+pullback of `E`, so that the pullbacks of morphisms out of and into `E` are morphisms out of and
+into it. -/
+@[expose]
+def pullbackFixedRank {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) {r : ℕ}
+    (hE : ∀ x, E.rank (f x) = r) : FixedRank X r :=
+  ⟨⟨(Scheme.Modules.pullback f).obj E.obj, Scheme.Modules.isLocallyFree_pullback f E.obj,
+      Scheme.Modules.isFinitePresentation_pullback f E.obj⟩,
+    (isConstantRank_iff _ r).2 fun x ↦
+      -- The underlying finite locally free sheaf is `(pullback f).obj E`.
+      (congrArg (fun F : FiniteLocallyFreeSheaf X ↦ F.rank x)
+        (ObjectProperty.FullSubcategory.ext (pullback_obj_obj f E).symm)).trans
+        ((rank_pullback_apply f E x).trans (hE x))⟩
+
+/-- The underlying finite locally free sheaf of `pullbackFixedRank f E hE` is the pullback of `E`
+along `f`. -/
+@[simp]
+theorem pullbackFixedRank_obj {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+    {r : ℕ} (hE : ∀ x, E.rank (f x) = r) : (pullbackFixedRank f E hE).obj = (pullback f).obj E :=
+  ObjectProperty.FullSubcategory.ext (pullback_obj_obj f E).symm
+
 end FiniteLocallyFreeSheaf
 
 namespace InvertibleSheaf
@@ -389,6 +415,37 @@ theorem pullback_toFiniteLocallyFree_obj_obj {Y : Scheme.{u}} (f : Y ⟶ X)
     ((FiniteLocallyFreeSheaf.pullback f).obj ((toFiniteLocallyFree X).obj L)).obj =
       ((pullback f).obj L).obj := by
   rw [FiniteLocallyFreeSheaf.pullback_obj_obj, ObjectProperty.ιOfLE_obj_obj, pullback_obj_obj]
+
+/-- Pullback of a line bundle agrees with pullback of the associated finite locally free
+sheaf. -/
+def pullbackToFiniteLocallyFreeIso {Y : Scheme.{u}} (f : Y ⟶ X) (L : InvertibleSheaf X) :
+    (FiniteLocallyFreeSheaf.pullback f).obj ((toFiniteLocallyFree X).obj L) ≅
+      (toFiniteLocallyFree Y).obj ((pullback f).obj L) :=
+  eqToIso (ObjectProperty.FullSubcategory.ext (by
+    rw [ObjectProperty.ιOfLE_obj_obj]
+    exact pullback_toFiniteLocallyFree_obj_obj f L))
+
+/-- The underlying pullback comparison is the canonical transport of the sheaf equality. -/
+@[simp]
+theorem pullbackToFiniteLocallyFreeIso_hom_hom {Y : Scheme.{u}} (f : Y ⟶ X)
+    (L : InvertibleSheaf X) :
+    (pullbackToFiniteLocallyFreeIso f L).hom.hom =
+      eqToHom (pullback_toFiniteLocallyFree_obj_obj f L) := by
+  unfold pullbackToFiniteLocallyFreeIso
+  rw [eqToIso.hom, ObjectProperty.eqToHom_hom]
+
+/-- The comparison between the two pullbacks is natural in the invertible sheaf. -/
+@[reassoc]
+theorem pullbackToFiniteLocallyFreeIso_naturality {Y : Scheme.{u}} (f : Y ⟶ X)
+    {L M : InvertibleSheaf X} (φ : L ⟶ M) :
+    (FiniteLocallyFreeSheaf.pullback f).map ((toFiniteLocallyFree X).map φ) ≫
+        (pullbackToFiniteLocallyFreeIso f M).hom =
+      (pullbackToFiniteLocallyFreeIso f L).hom ≫
+        (toFiniteLocallyFree Y).map ((pullback f).map φ) := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackToFiniteLocallyFreeIso_hom_hom,
+    FiniteLocallyFreeSheaf.pullback_map_hom, toFiniteLocallyFree_map_hom,
+    pullback_map, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
 
 /-- The fixed-rank-one functor acts on morphisms through the existing inclusion of invertible
 sheaves into finite locally free sheaves. -/

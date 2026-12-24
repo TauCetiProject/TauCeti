@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Factor
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # Ergodic actions along equivariant maps
@@ -26,8 +27,23 @@ more convenient, for instance a structure and its coordinate array.
 * `MeasurableEmbedding.smulInvariantMeasure_map_iff` — along an equivariant measurable embedding,
   the pushforward is invariant exactly when the measure is (additive version
   `MeasurableEmbedding.vaddInvariantMeasure_map_iff`);
+* `MeasurableEmbedding.exists_smulInvariantMeasure_measurePreserving_iff` characterizes
+  invariant measures that lift along an equivariant measurable embedding. The additive
+  version is `MeasurableEmbedding.exists_vaddInvariantMeasure_measurePreserving_iff`. Suppose the
+  orbit map from the quotient by a point stabilizer is a measurable embedding and the
+  orbit has full measure. Then the quotient carries an invariant measure whose
+  pushforward is the given invariant measure.
 * `MeasurableEmbedding.ergodicSMul_map_iff` — along an equivariant measurable embedding, the
   pushforward is ergodic exactly when the measure is.
+* The variants with suffix `_of_surjective` allow different scalar types.
+  A surjection sends the source scalars to the target scalars.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3 and §10,
+  pp. 356–358 and 386–387. The orbit model is used in the reduction to minimal
+  algebraic support and the proof of closedness.
 -/
 
 public section
@@ -69,6 +85,25 @@ theorem smulInvariantMeasure_map_iff (hf : MeasurableEmbedding f)
   · rw [hf.map_apply, hf.map_apply, ← preimage_smul_preimage hfg,
       h.measure_preimage_smul g (hf.measurable hs)]
 
+/-- An invariant measure lifts to an invariant measure along an equivariant
+measurable embedding exactly when the range has full measure. -/
+@[to_additive /-- For an additive action, an invariant measure lifts to an invariant
+measure along an equivariant measurable embedding exactly when the range has full measure. -/]
+theorem exists_smulInvariantMeasure_measurePreserving_iff {ν : Measure β}
+    [SMulInvariantMeasure G β ν] (hf : MeasurableEmbedding f)
+    (hfg : ∀ (g : G) x, f (g • x) = g • f x) :
+    (∃ μ : Measure α, SMulInvariantMeasure G α μ ∧ MeasurePreserving f μ ν) ↔
+      ∀ᵐ y ∂ν, y ∈ range f := by
+  constructor
+  · rintro ⟨μ, _, hp⟩
+    rw [← hp.map_eq]
+    exact ae_map_mem_range hf.measurableSet_range hf.measurable.aemeasurable
+  · intro h
+    have hp := hf.measurePreserving_comap h
+    refine ⟨_, ?_, hp⟩
+    rw [← hf.smulInvariantMeasure_map_iff hfg, hp.map_eq]
+    infer_instance
+
 /-- **Ergodicity along an equivariant embedding**: the pushforward of a measure along an
 equivariant measurable embedding is ergodic exactly when the measure is. -/
 theorem ergodicSMul_map_iff (hf : MeasurableEmbedding f)
@@ -91,5 +126,34 @@ theorem ergodicSMul_map_iff (hf : MeasurableEmbedding f)
             aeconst_of_forall_preimage_smul_ae_eq :=
               (TauCeti.IsFactorMapSMul.of_map_smul (hf.measurable.measurePreserving μ)
                 hfg).aeconst_of_forall_preimage_smul_ae_eq }
+
+section Surjective
+
+variable {M N X Y : Type*} [SMul M X] [SMul N Y] [MeasurableSpace X] [MeasurableSpace Y]
+  {ν : Measure X} {e : X → Y} {φ : M → N}
+
+/-- An equivariant measurable embedding preserves and reflects invariance
+when the map between the acting types is surjective. -/
+@[to_additive /-- An equivariant measurable embedding preserves and reflects additive
+invariance when the map between the acting types is surjective. -/]
+theorem smulInvariantMeasure_map_iff_of_surjective (he : MeasurableEmbedding e)
+    (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
+    SMulInvariantMeasure N Y (ν.map e) ↔ SMulInvariantMeasure M X ν := by
+  let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
+  rw [← he.smulInvariantMeasure_map_iff (G := M) h]
+  simp only [smulInvariantMeasure_iff, hφ.forall, hsmul]
+
+/-- An equivariant measurable embedding preserves and reflects ergodicity
+when the map between the acting types is surjective. -/
+theorem ergodicSMul_map_iff_of_surjective (he : MeasurableEmbedding e)
+    (hφ : Function.Surjective φ) (h : ∀ m x, e (m • x) = φ m • e x) :
+    ErgodicSMul N Y (ν.map e) ↔ ErgodicSMul M X ν := by
+  let : SMul M Y := ⟨fun m y ↦ φ m • y⟩
+  have hsmul (m : M) (y : Y) : m • y = φ m • y := rfl
+  rw [← he.ergodicSMul_map_iff (G := M) h]
+  simp only [ergodicSMul_iff, smulInvariantMeasure_iff, hφ.forall, hsmul]
+
+end Surjective
 
 end MeasurableEmbedding

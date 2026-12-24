@@ -33,6 +33,8 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
 ## Main results
 
 * `TauCeti.IsKernelOperator.unique`: an operator is determined by its kernel.
+* `TauCeti.IsKernelOperator.apply_eq_zero_of_ae_eq_zero`: an integral operator vanishes on the
+  functions that vanish `μ`-almost everywhere.
 * `TauCeti.isKernelOperator_iff_eq_kernelOperator`: an operator has the continuous kernel `k`
   exactly when it is `kernelOperator μ k`.
 * `TauCeti.exists_norm_le_one_integral_norm_sub_le_norm_integral`: for each point `x`, test
@@ -84,6 +86,15 @@ theorem IsKernelOperator.unique {μ : Measure G} {k : G → G → 𝕜} {A B : C
     (hA : IsKernelOperator μ k A) (hB : IsKernelOperator μ k B) : A = B := by
   ext φ x
   rw [hA, hB]
+
+/-- An integral operator only sees its argument up to equality `μ`-almost everywhere: it sends a
+continuous function vanishing `μ`-almost everywhere to `0`. -/
+theorem IsKernelOperator.apply_eq_zero_of_ae_eq_zero {μ : Measure G} {k : G → G → 𝕜}
+    {A : C(G, 𝕜) →L[𝕜] C(G, 𝕜)} (hA : IsKernelOperator μ k A) {φ : C(G, 𝕜)}
+    (hφ : ⇑φ =ᵐ[μ] 0) : A φ = 0 := by
+  ext x
+  rw [hA, zero_apply]
+  exact integral_eq_zero_of_ae (hφ.mono fun y hy ↦ by simp [hy])
 
 variable [CompactSpace G] [OpensMeasurableSpace G] (μ : Measure G) [IsFiniteMeasure μ]
 

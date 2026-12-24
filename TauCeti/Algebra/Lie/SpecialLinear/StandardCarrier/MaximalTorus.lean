@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.DeterminantOne
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -51,7 +51,7 @@ theorem torusCharacter_weight (K : Type u) [CommRing K]
         (if hk : 0 < (k : ℕ) then (s ⟨k - 1, by omega⟩)⁻¹ else 1) := by
   rw [weight_eq_dite_single_sub_dite_single, torusCharacter_sub]
   split_ifs <;>
-    simp only [← weightChar_apply, weightChar_single, weightChar_zero, MonoidHom.one_apply,
+    simp only [← weightChar_apply, weightChar_single, weightChar_zero, one_apply,
       div_eq_mul_inv, inv_one]
 
 /-- On a determinant-one diagonal tuple, the partial products evaluate under the standard weight

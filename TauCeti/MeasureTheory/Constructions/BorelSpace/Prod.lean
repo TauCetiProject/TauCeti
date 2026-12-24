@@ -33,8 +33,15 @@ In particular, on a σ-compact Hausdorff topological group, the scalar function
 continuous-generator step in measurable convolution arguments, without asserting that group
 multiplication itself is measurable for the product Borel σ-algebra.
 
-We also record `OpensMeasurableSpace.of_prod_left`: if the product `X × Y` with a nonempty second
-factor is an `OpensMeasurableSpace` for the product σ-algebra, then so is `X`.
+The lemmas `OpensMeasurableSpace.of_prod_left` and `OpensMeasurableSpace.of_prod_right` show that
+if the product σ-algebra contains the open sets of `X × Y`, then each factor has measurable open
+sets provided the other factor is nonempty.
+
+If `f : X → Y → Z` is jointly continuous, `K ⊆ X` is σ-compact and `F ⊆ Z` is closed, then the set
+of the `y` with `f x y ∈ F` for some `x ∈ K` is measurable
+(`IsSigmaCompact.measurableSet_setOf_exists_mem`): for compact `K` it is closed.
+This applies to open `K` when `X` is locally compact and second countable
+(`IsOpen.measurableSet_setOf_exists_mem`).
 -/
 
 public section
@@ -125,3 +132,47 @@ theorem OpensMeasurableSpace.of_prod_left {X Y : Type*} [TopologicalSpace X] [Me
   have : s = (fun x => (x, b)) ⁻¹' (s ×ˢ univ) := by simp
   rw [this]
   exact (hs.prod isOpen_univ).measurableSet.preimage (measurable_prodMk_right)
+
+/-- If the product σ-algebra on `X × Y` contains every open set and `X` is nonempty, then every
+open set of `Y` is measurable. -/
+theorem OpensMeasurableSpace.of_prod_right {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [Nonempty X] [OpensMeasurableSpace (X × Y)] :
+    OpensMeasurableSpace Y := by
+  have : OpensMeasurableSpace (Y × X) :=
+    opensMeasurableSpace_iff_forall_measurableSet.2 fun s hs ↦
+      measurableSet_swap_iff.1 (hs.preimage continuous_swap).measurableSet
+  exact OpensMeasurableSpace.of_prod_left (Y := X)
+
+/-- **Projection along a σ-compact set.** For a jointly continuous `f : X → Y → Z`, a σ-compact set
+`K ⊆ X` and a closed set `F ⊆ Z`, the set of the `y` with `f x y ∈ F` for some `x ∈ K` is
+measurable, being a countable union of closed sets. For `f = Prod.mk` it is the projection to `Y`
+of the part of a closed subset of `X × Y` over `K`. -/
+theorem IsSigmaCompact.measurableSet_setOf_exists_mem {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y] [TopologicalSpace Z]
+    {K : Set X} (hK : IsSigmaCompact K) {f : X → Y → Z} (hf : Continuous (Function.uncurry f))
+    {F : Set Z} (hF : IsClosed F) :
+    MeasurableSet {y | ∃ x ∈ K, f x y ∈ F} := by
+  obtain ⟨C, hC, rfl⟩ := hK
+  have hclosed (n : ℕ) : IsClosed {y | ∃ x ∈ C n, f x y ∈ F} := by
+    have := isCompact_iff_compactSpace.1 (hC n)
+    convert isClosedMap_snd_of_compactSpace _ (hF.preimage
+      (hf.comp (by fun_prop : Continuous fun p : C n × Y => ((p.1 : X), p.2)))) using 1
+    ext y
+    simp
+  have heq : {y | ∃ x ∈ ⋃ n, C n, f x y ∈ F} = ⋃ n, {y | ∃ x ∈ C n, f x y ∈ F} := by
+    ext y
+    simp only [mem_iUnion, mem_ofPred_eq]
+    tauto
+  rw [heq]
+  exact .iUnion fun n => (hclosed n).measurableSet
+
+/-- **Projection along an open set.** For a jointly continuous `f : X → Y → Z`, an open subset `U`
+of a second-countable locally compact space `X` and a closed set `F ⊆ Z`, the set of the `y` with
+`f x y ∈ F` for some `x ∈ U` is measurable. -/
+theorem IsOpen.measurableSet_setOf_exists_mem {X Y Z : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [SecondCountableTopology X] [TopologicalSpace Y] [MeasurableSpace Y]
+    [OpensMeasurableSpace Y] [TopologicalSpace Z] {U : Set X} (hU : IsOpen U) {f : X → Y → Z}
+    (hf : Continuous (Function.uncurry f)) {F : Set Z} (hF : IsClosed F) :
+    MeasurableSet {y | ∃ x ∈ U, f x y ∈ F} := by
+  have : LocallyCompactSpace U := hU.locallyCompactSpace
+  exact (isSigmaCompact_iff_sigmaCompactSpace.2 inferInstance).measurableSet_setOf_exists_mem hf hF

@@ -45,6 +45,10 @@ noncomputable def continuousDet (b : Module.Basis ι 𝕜 E) :
 theorem continuousDet_apply (b : Module.Basis ι 𝕜 E) (v : ι → E) :
     b.continuousDet v = b.det v := by rfl
 
+/-- The continuous determinant form of a basis takes the value `1` on that basis. -/
+theorem continuousDet_self (b : Module.Basis ι 𝕜 E) : b.continuousDet b = 1 := by
+  rw [continuousDet_apply, b.det_self]
+
 @[simp]
 theorem continuousDet_toAlternatingMap (b : Module.Basis ι 𝕜 E) :
     b.continuousDet.toAlternatingMap = b.det := by rfl
@@ -70,6 +74,14 @@ noncomputable def topFormEquiv (b : Module.Basis ι 𝕜 E) :
 @[simp]
 theorem topFormEquiv_apply (b : Module.Basis ι 𝕜 E)
     (ω : E [⋀^ι]→L[𝕜] 𝕜) : b.topFormEquiv ω = ω b := by rfl
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- Two top-degree forms that agree on a basis are equal. -/
+theorem ext_topForm [Finite ι] (b : Module.Basis ι 𝕜 E) {φ₁ φ₂ : E [⋀^ι]→L[𝕜] 𝕜}
+    (h : φ₁ b = φ₂ b) : φ₁ = φ₂ := by
+  classical
+  have := Fintype.ofFinite ι
+  exact b.topFormEquiv.injective h
 
 /-- The inverse scalar coordinate map multiplies the continuous determinant form. -/
 theorem topFormEquiv_symm_eq_smul (b : Module.Basis ι 𝕜 E) (c : 𝕜) :

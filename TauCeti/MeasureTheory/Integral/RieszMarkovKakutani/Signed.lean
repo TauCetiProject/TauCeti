@@ -119,7 +119,7 @@ private lemma posPartAux_smul (c : ℝ≥0) (f : C_c(X, ℝ≥0)) :
     refine posPartAux_le fun g hg => ?_
     rw [le_div_iff₀' hc₀, ← apply_toReal_smul]
     refine apply_le_posPartAux hΛ (le_def.2 fun x => ?_)
-    simpa using mul_le_mul_of_nonneg_left (le_def.1 hg x) c.property
+    simpa using mul_le_mul_of_nonneg_left (le_def.1 hg x) c.val_nonneg
 
 /-- The positive part of `Λ` as an `ℝ≥0`-linear functional on `C_c(X, ℝ≥0)`. -/
 private def posPartNNReal : C_c(X, ℝ≥0) →ₗ[ℝ≥0] ℝ≥0 where

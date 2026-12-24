@@ -39,6 +39,8 @@ are the orthogonal matrices.
   is `1` or `-1`.
 * `TauCeti.det_orthogonalDiagonalReflection`: the diagonal reflection has determinant `-1`.
 * `TauCeti.orthogonalDiagonalReflection_mul_self`: the diagonal reflection is an involution.
+* `TauCeti.exists_eq_mul_orthogonalDiagonalReflection`: an orthogonal matrix of determinant `-1`
+  is one of determinant `1` times a diagonal reflection.
 * `Matrix.permMatrix_mem_orthogonalGroup`: a permutation matrix is orthogonal.
 * `Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec`: a matrix is orthogonal exactly when it
   preserves the dot product.
@@ -49,6 +51,8 @@ are the orthogonal matrices.
   orthogonal matrix is its transpose.
 * `Matrix.GeneralLinearGroup.mem_unitarySubgroup_iff_mem_orthogonalGroup`: for a trivial star
   operation, the unitary elements of `GL n R` are the orthogonal matrices.
+* `Matrix.GeneralLinearGroup.det_eq_one_or_neg_one_of_mem_unitarySubgroup`: over a ring without
+  zero divisors with trivial star, a unitary element of `GL n R` has determinant `1` or `-1`.
 -/
 
 public section
@@ -119,6 +123,18 @@ theorem orthogonalDiagonalReflection_mul_self (i : n) :
   congr 1
   funext j
   by_cases hj : j = i <;> simp [hj]
+
+variable {R} in
+/-- An orthogonal matrix of determinant `-1` is an orthogonal matrix of determinant `1` times the
+diagonal reflection negating the coordinate `i`. -/
+theorem exists_eq_mul_orthogonalDiagonalReflection {g : Matrix.orthogonalGroup n R}
+    (hg : (g : Matrix n n R).det = -1) (i : n) :
+    ∃ r : Matrix.orthogonalGroup n R, (r : Matrix n n R).det = 1 ∧
+      g = r * orthogonalDiagonalReflection R i := by
+  refine ⟨g * orthogonalDiagonalReflection R i, ?_, by
+    rw [mul_assoc, orthogonalDiagonalReflection_mul_self, mul_one]⟩
+  rw [Submonoid.coe_mul, Matrix.det_mul, hg, det_orthogonalDiagonalReflection, neg_one_mul,
+    neg_neg]
 
 end DiagonalReflection
 
@@ -202,5 +218,14 @@ theorem mem_unitarySubgroup_iff_mem_orthogonalGroup {n R : Type*} [Fintype n] [D
     M ∈ unitarySubgroup (GL n R) ↔ (M : Matrix n n R) ∈ orthogonalGroup n R := by
   rw [mem_orthogonalGroup_iff, ← conjTranspose_eq_transpose_of_trivial]
   simp [Units.unitary_eq, mem_unitaryGroup_iff, star_eq_conjTranspose]
+
+/-- Over a ring without zero divisors with trivial star, a unitary element of `GL n R` (an element
+of `O(n)`) has determinant `1` or `-1`. -/
+theorem det_eq_one_or_neg_one_of_mem_unitarySubgroup {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [NoZeroDivisors R] [StarRing R] [TrivialStar R] {g : GL n R}
+    (hg : g ∈ unitarySubgroup (GL n R)) :
+    (g : Matrix n n R).det = 1 ∨ (g : Matrix n n R).det = -1 :=
+  TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup
+    (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 hg)
 
 end Matrix.GeneralLinearGroup

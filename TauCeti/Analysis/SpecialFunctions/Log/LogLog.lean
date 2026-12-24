@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
@@ -23,6 +24,8 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   `d/dx log (log x) = 1 / (x log x)`;
 * `TauCeti.strictMonoOn_mul_log_log`: `x ↦ x * log (log x)` is strictly increasing on `(1, ∞)`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
+* `TauCeti.sqrt_two_mul_log_log_le_mul_of_le`: `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1` gives
+  `√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
 * `TauCeti.monotoneOn_div_log_log` and `TauCeti.tendsto_div_log_log_atTop`: the function
   `x ↦ x / log (log x)`, whose square root is the scale of the bounds on the summands in the law
@@ -94,6 +97,25 @@ theorem monotone_sqrt_mul_log_log : Monotone fun k : ℕ ↦ √(k * log (log k)
   refine sqrt_le_sqrt (mul_le_mul hmn' ?_ hLm.le (Nat.cast_nonneg n))
   exact log_le_log hlm (log_le_log (lt_of_le_of_ne (Nat.cast_nonneg m) (Ne.symm hm)) hmn')
 
+/-- If `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1`, then
+`√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`: shrinking the argument by a factor `p ^ 2`
+shrinks the scale of the law of the iterated logarithm by at least the factor `p`. -/
+theorem sqrt_two_mul_log_log_le_mul_of_le {p x y : ℝ} (hp : 0 ≤ p) (hp1 : p ≤ 1) (hx : 1 ≤ x)
+    (hxy : x ≤ p ^ 2 * y) :
+    √(2 * x * log (log x)) ≤ p * √(2 * y * log (log y)) := by
+  have hx0 : 0 < x := one_pos.trans_le hx
+  rcases le_or_gt (log (log x)) 0 with hL | hL
+  · rw [sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos (by positivity) hL)]
+    positivity
+  have hlx : 0 < log x := one_pos.trans ((log_pos_iff (log_nonneg hx)).1 hL)
+  have hy : 0 < y := pos_of_mul_pos_right (hx0.trans_le hxy) (sq_nonneg p)
+  have hxy' : x ≤ y := hxy.trans (mul_le_of_le_one_left hy.le (pow_le_one₀ hp hp1))
+  have hLxy : log (log x) ≤ log (log y) := log_le_log hlx (log_le_log hx0 hxy')
+  calc √(2 * x * log (log x)) ≤ √(p ^ 2 * (2 * y * log (log y))) :=
+        sqrt_le_sqrt (by nlinarith [mul_le_mul_of_nonneg_left hLxy hx0.le])
+    _ = p * √(2 * y * log (log y)) := by
+        rw [sqrt_mul (by positivity), sqrt_sq hp]
+
 /-- The scale `√(k * log (log k))` tends to infinity. -/
 theorem tendsto_sqrt_mul_log_log :
     Tendsto (fun k : ℕ ↦ √(k * log (log k))) atTop atTop := by
@@ -116,12 +138,8 @@ theorem monotoneOn_div_log_log :
   have hly0 : 0 < log y := hlx0.trans_le (log_le_log hx0 hxy)
   have hLy : 1 ≤ log (log y) := hLx.trans (log_le_log hlx0 (log_le_log hx0 hxy))
   -- `log (log y) - log (log x) ≤ (y - x) / (x * log x)`, by `log t ≤ t - 1` twice.
-  have h1 : log (log y) - log (log x) ≤ (log y - log x) / log x := by
-    rw [← log_div hly0.ne' hlx0.ne', sub_div, div_self hlx0.ne']
-    exact log_le_sub_one_of_pos (div_pos hly0 hlx0)
-  have h2 : log y - log x ≤ (y - x) / x := by
-    rw [← log_div (hx0.trans_le hxy).ne' hx0.ne', sub_div, div_self hx0.ne']
-    exact log_le_sub_one_of_pos (div_pos (hx0.trans_le hxy) hx0)
+  have h1 := log_sub_log_le_sub_div hlx0 hly0
+  have h2 := log_sub_log_le_sub_div hx0 (hx0.trans_le hxy)
   have h3 : x * (log (log y) - log (log x)) ≤ (y - x) * log (log x) := by
     calc x * (log (log y) - log (log x)) ≤ x * ((y - x) / x / log x) :=
           mul_le_mul_of_nonneg_left (h1.trans (div_le_div_of_nonneg_right h2 hlx0.le)) hx0.le

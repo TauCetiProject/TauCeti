@@ -46,6 +46,10 @@ double dual (`TauCeti.RelativeDisplayFrame.Window.toDualDual`, with inverse
 `Q = {x | φ x ∈ I for all φ ∈ Q^∨}`
 (`Submodule.NormalDecomposition.mem_iff_forall_mem_dualFiltration`).
 
+For the frame `(S, I, σ, σ₁)` viewed as a window over itself, `P = S` and `Q = I`, the dual has
+filtration `Q^∨ = P^*` (`Submodule.dualFiltration_eq_top`, which `simp` applies), so duality
+exchanges `P / Q = S / I` and `P / Q = 0`.
+
 ## Main definitions
 
 * `TauCeti.RelativeDisplayFrame.Window.normalFrobenius`: the map `Ψ` of a normal decomposition.
@@ -69,6 +73,8 @@ double dual (`TauCeti.RelativeDisplayFrame.Window.toDualDual`, with inverse
   a pairing of windows.
 * `TauCeti.RelativeDisplayFrame.Window.span_range_dualDivFrobenius`: the image of `F₁^∨` generates
   `P^*`.
+* `TauCeti.RelativeDisplayFrame.Window.eq_dual`: the dual window is the only window structure on
+  `(P^*, Q^∨)` whose divided Frobenius satisfies `(F₁^∨ φ) (F₁ x) = σ₁ (φ x)`.
 * `TauCeti.RelativeDisplayFrame.Window.ofDualDual_comp_toDualDual`,
   `TauCeti.RelativeDisplayFrame.Window.toDualDual_comp_ofDualDual`: biduality.
 
@@ -423,6 +429,16 @@ theorem dual_frobenius : W.dual.frobenius = W.dualFrobenius :=
 theorem dual_divFrobenius (φ : W.dual.submodule) :
     W.dual.divFrobenius φ = W.dualDivFrobenius ⟨φ, W.dual_submodule ▸ φ.property⟩ :=
   (rfl)
+
+/-- The dual window is the only window structure on `P^*` with filtration `Q^∨` whose divided
+Frobenius pairs with `F₁` through `σ₁`, that is, `(F₁' φ) (F₁ x) = σ₁ (φ x)` for `φ ∈ Q^∨` and
+`x ∈ Q`. -/
+theorem eq_dual {W' : F.Window (Dual S P)} (hQ : W'.submodule = W.submodule.dualFiltration I)
+    (h : ∀ (φ : W'.submodule) (x : W.submodule), W'.divFrobenius φ (W.divFrobenius x) =
+      F.divFrobenius ⟨(φ : Dual S P) x, mem_dualFiltration.1 (hQ.le φ.property) x x.property⟩) :
+    W' = W.dual :=
+  Window.ext (hQ.trans W.dual_submodule.symm) fun φ hφ ↦ W.linearMap_ext_divFrobenius fun x ↦ by
+    rw [h, dual_divFrobenius, dualDivFrobenius_apply_divFrobenius]
 
 end Dual
 

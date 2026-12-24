@@ -177,11 +177,8 @@ theorem defectExponent_padicTwo {a : ℚ_[2]ˣ} {α : ℤ} {u : ℤ_[2]ˣ}
   -- The defects of `±1` and `±5` come from the general theory; the square factor and the power
   -- of `2` are moved with `defectExponent_mul_sq` and `defectExponent_of_odd`.
   have hv : (normalizedValuation ℚ_[2] a).toAdd = α := by
-    have h := _root_.Padic.valuation_p_zpow_mul (p := 2) α (PadicInt.coe_ne_zero.mpr u.ne_zero)
-    rw [PadicInt.valuation_coe, PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero,
-      add_zero] at h
-    rw [_root_.Padic.toAdd_normalizedValuation_eq_valuation, ha]
-    exact_mod_cast h
+    rw [_root_.Padic.toAdd_normalizedValuation_eq_valuation,
+      _root_.Padic.valuation_eq_of_eq_zpow_mul (p := 2) (by exact_mod_cast ha)]
   by_cases hα : Odd α
   · simp only [hα, ↓reduceIte]
     rw [defectExponent_of_odd (hv ▸ hα), hv]

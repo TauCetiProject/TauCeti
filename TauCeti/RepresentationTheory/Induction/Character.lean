@@ -39,6 +39,8 @@ subgroup order.
 * `TauCeti.character_indFDRep_mulEquiv`: induced characters are natural under a group isomorphism
   carrying one finite-index subgroup onto another; it is the specialization of
   `Subgroup.indClassFun_mulEquiv` to a character.
+* `TauCeti.ofCharacter_ind_of_injective`: the character of a representation induced along an
+  injective homomorphism is the class function induced from its range.
 * `FDRep.center_le_of_character_eq_indClassFun`: over an algebraically closed field, a subgroup
   from which the character of a simple representation of nonzero degree in the field is induced
   contains the centre.
@@ -161,18 +163,6 @@ theorem character_indFDRep_sum_quotient {k : Type u} {G : Type v} [Field k] [Gro
   · rw [dite_eq_left hmem, dite_eq_left hmem, hforgetCharacter]
   · rw [dite_eq_right hmem, dite_eq_right hmem]
 
-/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
-finite index, the character of a representation induced from `S` is supported on `S`, so computing
-it only takes describing its values on `S`. -/
-@[simp]
-theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
-    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
-    (indFDRep (k := k) (G := G) A).character g = 0 := by
-  classical
-  rw [character_indFDRep_sum_quotient]
-  refine Finset.sum_eq_zero fun t _ => dite_eq_right fun hmem => hg ?_
-  simpa [mul_assoc] using ‹S.Normal›.conj_mem _ hmem (Quotient.out t)
-
 section ClassFun
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] {S : Subgroup G}
@@ -228,7 +218,44 @@ theorem character_indFDRep_mulEquiv [S.FiniteIndex] {G' : Type*} [Group G'] {S' 
     Subgroup.indClassFun_mulEquiv S φ hφ A'.char_conj]
   simp only [hA]
 
+/-- **The character of a representation induced along an injective homomorphism.** Along an
+injective `φ : G →* H` whose range has finite index, the character of `Representation.ind φ ρ` is
+the class function induced from the range of `φ` by the character of `ρ`, transported to the range
+along `MonoidHom.ofInjective`. -/
+theorem ofCharacter_ind_of_injective {H : Type*} [Group H] {V : Type u} [AddCommGroup V]
+    [Module k V] [FiniteDimensional k V] {φ : G →* H} (hφ : Function.Injective φ)
+    [φ.range.FiniteIndex] (ρ : Representation k G V) :
+    ClassFunction.ofCharacter (Representation.ind φ ρ) =
+      Subgroup.indClassFunction φ.range
+        (ClassFunction.comap (MonoidHom.ofInjective hφ).symm.toMonoidHom
+          (ClassFunction.ofCharacter ρ)) := by
+  set e := MonoidHom.ofInjective hφ
+  have hφe : φ.range.subtype.comp e.toMonoidHom = φ := MonoidHom.ext fun _ => rfl
+  -- Induction along `φ` is induction from its range, and `TauCeti.character_indFDRep` computes
+  -- the character of the latter.
+  have hchar := Representation.char_iso (Representation.indCompMulEquiv φ.range.subtype e ρ)
+  rw [hφe] at hchar
+  let A := FDRep.of (ρ.comp e.symm.toMonoidHom)
+  refine Subtype.ext (funext fun h => ?_)
+  rw [ClassFunction.ofCharacter_apply, hchar, Subgroup.indClassFunction_apply,
+    ← FDRep.of_ρ' (ρ.comp e.symm.toMonoidHom), ← character_indFDRep A h,
+    ← Subgroup.indClassFun_ofFDRep_character]
+  congr 1
+  funext s
+  rw [ClassFunction.comap_apply, ClassFunction.ofCharacter_apply, ← FDRep.character_ρ,
+    FDRep.of_ρ', Representation.character_comp, Function.comp_apply]
+
 end ClassFun
+
+/-- **An induced character vanishes outside a normal subgroup.** For a normal subgroup `S` of
+finite index, the character of a representation induced from `S` is supported on `S`, so computing
+it only takes describing its values on `S`. -/
+@[simp]
+theorem character_indFDRep_eq_zero_of_notMem {k : Type u} {G : Type v} [Field k] [Group G]
+    {S : Subgroup G} [S.Normal] [S.FiniteIndex] (A : FDRep k S) {g : G} (hg : g ∉ S) :
+    (indFDRep (k := k) (G := G) A).character g = 0 := by
+  rw [← Subgroup.indClassFun_ofFDRep_character]
+  exact Subgroup.indClassFun_apply_of_notMem S A.character hg
 
 section Center
 

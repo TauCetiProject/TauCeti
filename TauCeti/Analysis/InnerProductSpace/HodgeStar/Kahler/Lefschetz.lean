@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.NumberOperator
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # The Lefschetz operator and its adjoint
@@ -86,6 +87,12 @@ def lefschetz (k : ℕ) : ⋀[ℝ]^k V →ₗ[ℝ] ⋀[ℝ]^(k + 2) V :=
 theorem coe_lefschetz_apply (k : ℕ) (x : ⋀[ℝ]^k V) :
     (J.lefschetz k x : ExteriorAlgebra ℝ V) = J.kahlerForm * x :=
   (rfl)
+
+/-- The Lefschetz operator is also exterior multiplication by `ω` on the right, `L x = x ∧ ω`, since
+`ω` is central (`TauCeti.AlmostComplexStructure.commute_kahlerForm`). -/
+theorem lefschetz_eq_wedge (k : ℕ) (x : ⋀[ℝ]^k V) :
+    J.lefschetz k x = exteriorPower.wedge ℝ V k 2 x J.kahlerForm :=
+  Subtype.ext <| by rw [coe_lefschetz_apply, coe_wedge, (J.commute_kahlerForm x).eq]
 
 /-- The **dual Lefschetz operator** `Λ : ⋀ᵏ⁺² V → ⋀ᵏ V`, the adjoint of the Lefschetz operator
 `L = ω ∧ ·` for the inner products of the exterior powers. -/

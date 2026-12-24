@@ -64,6 +64,19 @@ theorem haarCoeff_add {f g : I → E} (hf : Integrable f) (hg : Integrable g) (n
       setAverage_add hf.integrableOn hg.integrableOn]
     module
 
+/-- Haar coefficients preserve finite sums of integrable functions. -/
+theorem haarCoeff_sum {ι : Type*} (s : Finset ι) (f : ι → I → E)
+    (hf : ∀ i ∈ s, Integrable (f i)) (n : ℕ) :
+    haarCoeff (fun x ↦ ∑ i ∈ s, f i x) n = ∑ i ∈ s, haarCoeff (f i) n := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [haarCoeff]
+  | @insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    rw [← Pi.add_def, haarCoeff_add (hf i (by simp))
+      (integrable_finsetSum s fun j hj ↦ hf j (by simp [hj])),
+      ih (fun j hj ↦ hf j (by simp [hj]))]
+
 /-- Haar coefficients commute with real or complex scalar multiplication. -/
 @[simp]
 theorem haarCoeff_const_smul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
@@ -128,6 +141,14 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
       · exact ENNReal.toReal_ne_zero.mpr ⟨volume_dyadicCell_ne_zero hn, measure_ne_top _ _⟩
     · rw [integral_haarFun_mul_of_ne hnm]
       simp [hnm]
+
+/-- A coefficient selected in a finite Haar polynomial is its prescribed vector coefficient. -/
+theorem haarCoeff_finsetSum_haarFun_smul [CompleteSpace E]
+    (s : Finset ℕ) (v : ℕ → E) {k : ℕ} (hk : k ∈ s) :
+    haarCoeff (fun x ↦ ∑ j ∈ s, haarFun j x • v j) k = v k := by
+  rw [haarCoeff_sum s _ (fun j _ ↦
+    ((memLp_haarFun 1 j).integrable le_rfl).smul_const _)]
+  simp [haarCoeff_haarFun_smul, hk]
 
 /-- On each point, adding the next Haar component refines one dyadic average. -/
 private theorem average_dyadicAtom_succ {N : ℕ} (hf : IntegrableOn f (dyadicCell N))

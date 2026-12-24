@@ -15,7 +15,8 @@ series. This file records that it sends `Finsupp.single a v` to the monomial
 `HahnSeries.single a v`, which reduces computations with finitely supported series, such as
 polynomial loops, to monomials.
 
-The coefficientwise scalar action also commutes with formation of a monomial.
+The coefficientwise scalar action also commutes with formation of a monomial, and Hahn series
+over coefficients without additive torsion have no additive torsion.
 -/
 
 public section
@@ -48,5 +49,11 @@ theorem ofFinsuppLinearMap_single (a : Γ) (v : V) :
   rcases eq_or_ne b a with rfl | h
   · simp
   · simp [h, coeff_single_of_ne]
+
+/-- Hahn series over coefficients without additive torsion have no additive torsion. -/
+instance instIsAddTorsionFree {R : Type*} [AddMonoid R] [IsAddTorsionFree R] :
+    IsAddTorsionFree R⟦Γ⟧ :=
+  Function.Injective.isAddTorsionFree (AddMonoidHom.pi fun g ↦ coeff.addMonoidHom g)
+    coeff_injective
 
 end HahnSeries

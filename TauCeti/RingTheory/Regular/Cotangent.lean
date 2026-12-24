@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
+import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
@@ -23,6 +24,8 @@ every `aᵢ` lies in `I` by `RingTheory.Sequence.IsWeaklyRegular.mem_ofList_smul
 
 * `RingTheory.Sequence.IsWeaklyRegular.cotangentBasis`: for a weakly regular sequence on `R`, the
   basis of `I ⧸ I²` over `R ⧸ I` given by the classes of the elements of the sequence.
+* `RingTheory.Sequence.IsWeaklyRegular.getElem_notMem_ofList_sq`: when `I ≠ R`, no element of
+  the sequence lies in `I²`.
 
 ## References
 
@@ -50,12 +53,8 @@ private noncomputable abbrev cotangentVec (rs : List R) (i : Fin rs.length) :
 conormal module. -/
 private theorem linearIndependent_cotangentVec (h : IsWeaklyRegular R rs) :
     LinearIndependent (R ⧸ Ideal.ofList rs) (cotangentVec rs) := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg i
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective.comp_left g
-  simp only [Function.comp_apply, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul,
-    ← map_smul, ← map_sum, Ideal.toCotangent_eq_zero, Submodule.coe_sum,
-    Submodule.coe_smul_of_tower, smul_eq_mul] at hg
+  -- `cotangentVec rs` unfolds to the family `i ↦ toCotangent ⟨rs[i], _⟩`.
+  refine (Ideal.linearIndependent_toCotangent_iff _ _).mpr fun a hg i ↦ ?_
   -- `∑ aⱼ rsⱼ ∈ I² = I • (rs)` is also `∑ bⱼ rsⱼ` with `bⱼ ∈ I`.
   rw [sq, ← Ideal.smul_eq_mul] at hg
   nth_rw 2 [Ideal.ofList_eq_span_range_getElem] at hg
@@ -67,8 +66,7 @@ private theorem linearIndependent_cotangentVec (h : IsWeaklyRegular R rs) :
       hab, sub_self]
   have := h.mem_ofList_smul_top_of_sum_eq_zero hrel i
   rw [Ideal.smul_eq_mul, Ideal.mul_top] at this
-  simpa [Ideal.Quotient.eq_zero_iff_mem] using (sub_add_cancel (a i) (b i)) ▸
-    add_mem this (hb i)
+  simpa using (sub_add_cancel (a i) (b i)) ▸ add_mem this (hb i)
 
 /-- **The conormal module of a weakly regular sequence is free.** If `rs` is weakly regular on `R`
 and `I = (rs)`, the classes of the elements of `rs` form a basis of `I ⧸ I²` over `R ⧸ I`. -/
@@ -84,6 +82,14 @@ theorem cotangentBasis_apply (h : IsWeaklyRegular R rs) (i : Fin rs.length) :
     h.cotangentBasis i =
       (Ideal.ofList rs).toCotangent ⟨rs[i], Ideal.subset_span (List.getElem_mem _)⟩ :=
   Module.Basis.mk_apply _ _ _
+
+/-- No element of a weakly regular sequence generating a proper ideal `I` lies in `I²`. -/
+theorem getElem_notMem_ofList_sq (h : IsWeaklyRegular R rs) (hI : Ideal.ofList rs ≠ ⊤)
+    (i : Fin rs.length) : rs[i] ∉ Ideal.ofList rs ^ 2 := by
+  have : Nontrivial (R ⧸ Ideal.ofList rs) := Ideal.Quotient.nontrivial_iff.mpr hI
+  intro hmem
+  apply h.cotangentBasis.ne_zero i
+  rwa [cotangentBasis_apply, Ideal.toCotangent_eq_zero]
 
 end Cotangent
 

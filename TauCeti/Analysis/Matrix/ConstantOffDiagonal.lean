@@ -146,7 +146,7 @@ private theorem rank_blockApproximation_le (c : 𝕜) (n d : ℕ) :
         exact Nat.le_zero.mp (h ▸ Nat.div_le_div_right (c := d + 1) j.isLt.le))
       simp [blockApproximation, hi, hj]
     simp [heq, h]
-  · exact ((rank_submatrix_le _ _ _).trans (rank_le_card_width _)).trans (by
+  · exact ((rank_submatrix_le_of_finite_width _ _ _).trans (rank_le_card_width _)).trans (by
       simp only [Fintype.card_fin]
       omega)
 

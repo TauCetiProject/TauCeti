@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.BigOperators.Ring.Multiset
 public import Mathlib.Data.Multiset.Powerset
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Multiset.Bind
 
 /-!
 # Counting sub-multisets
@@ -16,14 +18,51 @@ import Mathlib.Tactic.Ring
 of `n` of the copies of elements in `s`, so a sub-multiset may occur several times. This file counts
 the occurrences of a sub-multiset without repetition
 (`Multiset.count_powersetCard_of_nodup`): it is the number of ways to choose one copy in `s` of each
-of its elements.
+of its elements. It also describes the sub-multisets of a sum `s + t`, and their products, through
+those of `s` and `t` (`Multiset.powersetCard_add`, `Multiset.map_prod_powersetCard_add`).
 -/
 
 public section
 
 namespace Multiset
 
-variable {α : Type*} [DecidableEq α]
+variable {α : Type*}
+
+/-- **Sub-multisets of a sum.** A sub-multiset of cardinality `n` of `s + t` is a sub-multiset of
+`s` of cardinality `i` together with one of `t` of cardinality `j`, for `i + j = n`. -/
+theorem powersetCard_add (n : ℕ) (s t : Multiset α) :
+    (s + t).powersetCard n = ∑ p ∈ Finset.antidiagonal n,
+      (s.powersetCard p.1 ×ˢ t.powersetCard p.2).map fun x ↦ x.1 + x.2 := by
+  induction s using Multiset.induction_on generalizing n with
+  | empty =>
+    rw [zero_add, Finset.sum_eq_single (0, n)]
+    · simp [← Multiset.cons_zero]
+    · rintro ⟨_ | i, j⟩ hij hne
+      · simp_all
+      · simp [powersetCard_zero_right]
+    · simp
+  | cons a s ih =>
+    cases n with
+    | zero => simp
+    | succ n =>
+      simp only [cons_add, powersetCard_cons, ih, Finset.Nat.sum_antidiagonal_succ,
+        powersetCard_zero_left, add_product, Multiset.map_add, Finset.sum_add_distrib, add_assoc]
+      rw [← coe_mapAddMonoidHom (cons a), map_sum]
+      simp only [coe_mapAddMonoidHom, map_map, Function.comp_def, ← cons_add]
+      congr! 3 with p
+      rw [← map_id (t.powersetCard p.2), ← prodMap_map_product, map_map]
+      simp
+
+/-- **Products of sub-multisets of a sum.** The products of the `n`-element sub-multisets of
+`s + t` are the products `x * y` with `x` the product of an `i`-element sub-multiset of `s` and `y`
+that of a `j`-element sub-multiset of `t`, for `i + j = n`. -/
+theorem map_prod_powersetCard_add {M : Type*} [CommMonoid M] (n : ℕ) (s t : Multiset M) :
+    ((s + t).powersetCard n).map prod = ∑ p ∈ Finset.antidiagonal n,
+      ((s.powersetCard p.1).map prod ×ˢ (t.powersetCard p.2).map prod).map fun x ↦ x.1 * x.2 := by
+  rw [powersetCard_add, ← coe_mapAddMonoidHom, map_sum]
+  simp [← prodMap_map_product]
+
+variable [DecidableEq α]
 
 /-- **Counting sub-multisets.** A multiset `t` without repetition occurs in the multiset of
 sub-multisets of `s` of cardinality `card t` exactly `∏_{a ∈ t} count a s` times: one occurrence for

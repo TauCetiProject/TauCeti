@@ -1,22 +1,44 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.Basic
+public import Mathlib.CategoryTheory.NatIso
+public import Mathlib.CategoryTheory.Types.Basic
 
 /-!
 # Basic lemmas for functors
 
 This module provides `CategoryTheory.Functor.comp_square` for horizontally composing strictly
-commuting squares of functors.
+commuting squares of functors, `CategoryTheory.Functor.map_id_comp_eq_comp_map_id` for
+composing with images of identities, and `CategoryTheory.Functor.map_eq_map_iff_of_iso`:
+naturally isomorphic functors identify the same pairs of parallel morphisms.
+`CategoryTheory.Functor.map_natTrans_naturality` expresses naturality on presheaf sections.
+`CategoryTheory.NatIso.naturality_conj_iff` transports a naturality square along isomorphisms.
 -/
 
 public section
 
 namespace CategoryTheory.Functor
+
+open Opposite
+
+/-- Presheaf restriction commutes with the components of a natural transformation. -/
+theorem map_natTrans_naturality {C D : Type*} [Category* C] [Category* D]
+    (P : Dᵒᵖ ⥤ Type*) {F G : C ⥤ D} (η : F ⟶ G) {U V : C} (g : U ⟶ V)
+    (x : P.obj (op (G.obj V))) :
+    P.map (F.map g).op (P.map (η.app V).op x) = P.map (η.app U).op (P.map (G.map g).op x) := by
+  rw [← P.map_comp_apply, ← P.map_comp_apply, ← op_comp, ← op_comp]
+  exact congrArg (fun k ↦ P.map k.op x) (η.naturality g)
+
+/-- Equal morphisms between images of two functors remain equal after composing with the
+image of the source identity on the left and the image of the target identity on the right. -/
+lemma map_id_comp_eq_comp_map_id {D₁ D₂ E : Type*} [Category D₁] [Category D₂] [Category E]
+    (F : D₁ ⥤ E) (G : D₂ ⥤ E) {X : D₁} {Y : D₂} {f g : F.obj X ⟶ G.obj Y}
+    (h : f = g) : F.map (𝟙 X) ≫ f = g ≫ G.map (𝟙 Y) := by
+  simp [h]
 
 /-- Horizontally compose two strictly commuting squares of functors. -/
 lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
@@ -33,4 +55,28 @@ lemma comp_square {𝒮 𝒯 𝒰 𝒳 𝒴 𝒵 : Type*}
     _ = (p ⋙ f₁) ⋙ f₂ := congrArg (· ⋙ f₂) w₁
     _ = p ⋙ (f₁ ⋙ f₂) := rfl
 
+/-- Naturally isomorphic functors identify the same pairs of parallel morphisms. -/
+lemma map_eq_map_iff_of_iso {C D : Type*} [Category* C] [Category* D] {F G : C ⥤ D}
+    (e : F ≅ G) {X Y : C} {f g : X ⟶ Y} : F.map f = F.map g ↔ G.map f = G.map g where
+  mp h := by rw [← NatIso.naturality_1 e f, ← NatIso.naturality_1 e g, h]
+  mpr h := by rw [← NatIso.naturality_2 e f, ← NatIso.naturality_2 e g, h]
+
 end CategoryTheory.Functor
+
+namespace CategoryTheory
+
+/-- Transporting two components along natural isomorphisms preserves their naturality square. -/
+lemma NatIso.naturality_conj_iff {C D : Type*} [Category C] [Category D]
+    {K₁ K₂ L₁ L₂ : C ⥤ D} (α : K₁ ≅ L₁) (β : L₂ ≅ K₂) {E F : C}
+    (φE : L₁.obj E ⟶ L₂.obj E) (φF : L₁.obj F ⟶ L₂.obj F) (f : E ⟶ F) :
+    (α.hom.app E ≫ φE ≫ β.hom.app E) ≫ K₂.map f =
+        K₁.map f ≫ (α.hom.app F ≫ φF ≫ β.hom.app F) ↔
+      φE ≫ L₂.map f = L₁.map f ≫ φF := by
+  simp only [Category.assoc]
+  rw [← β.hom.naturality f, α.hom.naturality_assoc f]
+  simp only [← Category.assoc]
+  rw [cancel_mono (β.hom.app F)]
+  simp only [Category.assoc]
+  rw [cancel_epi (α.hom.app E)]
+
+end CategoryTheory

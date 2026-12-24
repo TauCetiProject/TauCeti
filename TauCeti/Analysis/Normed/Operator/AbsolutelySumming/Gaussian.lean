@@ -66,7 +66,7 @@ theorem summingENorm_two_le_ofReal_one_add_norm_I_mul_gaussianSecondMoment
     U.summingENorm 2 ≤
       ENNReal.ofReal ((1 + ‖(RCLike.I : 𝕜)‖) * C * gaussianSecondMoment (U ∘ b)) := by
   have hconst_nonneg : 0 ≤ (1 + ‖(RCLike.I : 𝕜)‖) * C * gaussianSecondMoment (U ∘ b) :=
-    mul_nonneg (mul_nonneg (by positivity) C.property) (gaussianSecondMoment_nonneg _)
+    mul_nonneg (mul_nonneg (by positivity) C.val_nonneg) (gaussianSecondMoment_nonneg _)
   rw [summingENorm_le_ofReal_iff hconst_nonneg]
   intro m x
   set W := weakLpNorm (𝕜 := 𝕜) 2 x
@@ -109,7 +109,7 @@ theorem summingENorm_two_le_ofReal_two_mul_gaussianSecondMoment
   apply ENNReal.ofReal_le_ofReal
   have hI : ‖(RCLike.I : 𝕜)‖ ≤ 1 := RCLike.norm_I_le_one
   have hG : 0 ≤ (C : ℝ) * gaussianSecondMoment (U ∘ b) :=
-    mul_nonneg C.property (gaussianSecondMoment_nonneg _)
+    mul_nonneg C.val_nonneg (gaussianSecondMoment_nonneg _)
   nlinarith
 
 /-- **The `2`-summing norm under Gaussian cotype.** If `Y` has Gaussian cotype `2` with constant

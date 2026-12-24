@@ -7,12 +7,16 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Complex.Order
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Star
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -45,10 +49,28 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 
 * `TauCeti.DiscreteSeries.isDerivedAction_iff`, `TauCeti.DiscreteSeries.isCoeffMap_iff`: the
   defining differential equations of derived actions and coefficient maps.
+* `TauCeti.DiscreteSeries.IsCoeffMap.add`, `IsCoeffMap.sub`, `IsCoeffMap.const_smul`,
+  `IsCoeffMap.continuousLinearMap_comp`: linear combinations of coefficient maps for one module,
+  and compositions with a bounded linear map on the left, are coefficient maps.
+* `TauCeti.DiscreteSeries.IsCoeffMap.comp`, `IsCoeffMap.of_comp`: precomposition with a linear map
+  that intertwines two modules on `𝔲(J)`, and descent along a surjective one.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.apply_apply_eq_inv`: the adjoint of `π g` for `B` is
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_pos`,
+  `TauCeti.DiscreteSeries.IsUnitaryRep.form_self_nonneg`: `0 < B x x` for `x ≠ 0` and
+  `0 ≤ B x x`, in the order of `ℂ`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq_neg`: the elements of `𝔲(J)` act by
+  operators that are skew for `B`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq`: for a hermitian involution `J`, the
+  adjoint of `ρ Z` for `B` is `ρ (J * Zᴴ * J)`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: for a hermitian involution `J`, the
+  kernel of `ι` is stable under `ρ`, so that `ρ` descends to the range of `ι` as `LieHom.onRange`.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.ker_eq_bot_of_inner_eq`: a linear map `j : X → H` that
+  carries `B` to an inner product is injective.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.exists_innerProductSpace`: `B` is the inner product of an
+  inner product space linearly isomorphic to `X`, on which every `π g` is an isometry.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
 * `TauCeti.DiscreteSeries.integrable_smul_apply_of_norm_le`: for a strongly continuous
@@ -64,16 +86,22 @@ to show that a representation vanishes when its coefficients are orthogonal to t
 
 Adapted from `New.IsUnitaryRep`, `New.IsDerivedAction` and `New.GlModule.IsCoeffMap` in
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`,
-`New.IsDerivedAction.isCoeffMap` and `New.IsUnitaryRep.form_apply_eq_form_inv_apply` in
+`New.IsDerivedAction.isCoeffMap`, `New.IsUnitaryRep.form_apply_eq_form_inv_apply`,
+`New.IsDerivedAction.form_E_eq_sign_mul` and `New.IsUnitaryRep.exists_innerProductSpace` in
 `src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`
 and `New.map_integratedRep` in `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
 community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC,
 descended from https://github.com/lsernau/grh-lean). The group is `Matrix.unitaryGroupOf J` for an
 arbitrary matrix `J` rather than the sign-matrix group of the source, the `𝔤𝔩_n`-module is a bare
 Lie homomorphism rather than the source's bundled `GlModule`, and `π(f)` is the general
 `ContinuousLinearMap.pointwiseIntegral` for an arbitrary measure on an arbitrary measurable space,
-rather than the source's `New.integratedRep` for the Haar measure.
+rather than the source's `New.integratedRep` for the Haar measure. The source's
+`New.IsDerivedAction.form_E_eq_sign_mul`, stated for the matrix units and a sign matrix, is
+`TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq` for every complex matrix and every hermitian
+involution `J`. The stability of the kernel of `j ∘ ι` is a step of the proof of
+`New.exists_isUnitaryCasimirGe_generatedModule` in `KernelFixes.lean`.
 -/
 
 public section
@@ -149,6 +177,68 @@ end Unfold
 
 end Defs
 
+section CoeffMap
+
+/-! ### Closure properties of coefficient maps -/
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X X' M W : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup X']
+  [NormedSpace ℂ X'] [AddCommGroup M] [Module ℂ M] [AddCommGroup W] [Module ℂ W]
+  {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {σ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ W}
+  {c c₁ c₂ : Matrix.unitaryGroupOf J → M →ₗ[ℂ] X}
+
+namespace IsCoeffMap
+
+/-- The sum of two coefficient maps for the same module is a coefficient map. -/
+theorem add (h₁ : IsCoeffMap ρ c₁) (h₂ : IsCoeffMap ρ c₂) : IsCoeffMap ρ (c₁ + c₂) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.add_apply, LinearMap.add_apply]
+    exact (isCoeffMap_iff.1 h₁ g Y v t).add (isCoeffMap_iff.1 h₂ g Y v t)
+
+/-- The difference of two coefficient maps for the same module is a coefficient map. -/
+theorem sub (h₁ : IsCoeffMap ρ c₁) (h₂ : IsCoeffMap ρ c₂) : IsCoeffMap ρ (c₁ - c₂) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.sub_apply, LinearMap.sub_apply]
+    exact (isCoeffMap_iff.1 h₁ g Y v t).sub (isCoeffMap_iff.1 h₂ g Y v t)
+
+/-- A scalar multiple of a coefficient map is a coefficient map. -/
+theorem const_smul (hc : IsCoeffMap ρ c) (a : ℂ) : IsCoeffMap ρ (a • c) :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simp only [Pi.smul_apply, LinearMap.smul_apply]
+    exact (isCoeffMap_iff.1 hc g Y v t).const_smul a
+
+/-- Composing a coefficient map on the left with a bounded linear map `φ : X → X'` gives a
+coefficient map. -/
+theorem continuousLinearMap_comp (hc : IsCoeffMap ρ c) (φ : X →L[ℂ] X') :
+    IsCoeffMap ρ fun g ↦ φ.toLinearMap ∘ₗ c g :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_restrictScalars', Function.comp_def] using
+      (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (isCoeffMap_iff.1 hc g Y v t)
+
+/-- Precomposing a coefficient map for `σ` with a linear map `f : M → W` that intertwines `ρ`
+with `σ` on `𝔲(J)` gives a coefficient map for `ρ`. -/
+theorem comp {c : Matrix.unitaryGroupOf J → W →ₗ[ℂ] X} (hc : IsCoeffMap σ c) (f : M →ₗ[ℂ] W)
+    (hf : ∀ (Y : Matrix.unitaryLieAlgebraOf J) (v : M), σ Y (f v) = f (ρ Y v)) :
+    IsCoeffMap ρ fun g ↦ c g ∘ₗ f :=
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simpa [hf] using isCoeffMap_iff.1 hc g Y (f v) t
+
+/-- Descent along a surjective intertwining map: if `f : M → W` is surjective and intertwines `ρ`
+with `σ` on `𝔲(J)`, and `g ↦ c g ∘ f` is a coefficient map for `ρ`, then `c` is a coefficient map
+for `σ`. -/
+theorem of_comp {c : Matrix.unitaryGroupOf J → W →ₗ[ℂ] X} {f : M →ₗ[ℂ] W}
+    (hfs : Function.Surjective f)
+    (hf : ∀ (Y : Matrix.unitaryLieAlgebraOf J) (v : M), σ Y (f v) = f (ρ Y v))
+    (hc : IsCoeffMap ρ fun g ↦ c g ∘ₗ f) : IsCoeffMap σ c :=
+  isCoeffMap_iff.2 fun g Y w t ↦ by
+    obtain ⟨v, rfl⟩ := hfs w
+    simpa [hf] using isCoeffMap_iff.1 hc g Y v t
+
+end IsCoeffMap
+
+end CoeffMap
+
 section Basic
 
 open scoped Matrix.Norms.L2Operator
@@ -185,6 +275,141 @@ theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction π ι ρ) (φ : X →L[
     h_shift).congr_of_eventuallyEq (.of_forall h_fun)
 
 end Basic
+
+section Adjoint
+
+open scoped ComplexOrder InnerProductSpace
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
+  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+  {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
+
+/-- The invariant form of a unitary representation is positive at every nonzero vector, as a
+complex number: `0 < B x x` for the order of `ℂ`. -/
+theorem IsUnitaryRep.form_self_pos (hπ : IsUnitaryRep A π B) {x : X} (hx : x ≠ 0) :
+    0 < B x x :=
+  Complex.lt_def.2 ⟨hπ.pos x hx, (Complex.conj_eq_iff_im.1 (hπ.conj_symm x x)).symm⟩
+
+/-- The invariant form of a unitary representation is nonnegative on the diagonal, as a complex
+number: `0 ≤ B x x` for the order of `ℂ`. -/
+theorem IsUnitaryRep.form_self_nonneg (hπ : IsUnitaryRep A π B) (x : X) : 0 ≤ B x x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · exact (hπ.form_self_pos hx).le
+
+/-- The elements of the real Lie algebra `𝔲(J)` act by skew operators for the invariant form: if
+`ρ` is the derivative of `π` along `ι`, then `B (ι (ρ Y v)) (ι w) = -B (ι v) (ι (ρ Y w))` for
+`Y ∈ 𝔲(J)`. -/
+theorem IsDerivedAction.form_apply_eq_neg (hπ : IsUnitaryRep A π B) (hd : IsDerivedAction π ι ρ)
+    (Y : Matrix.unitaryLieAlgebraOf J) (v w : M) :
+    B (ι (ρ Y v)) (ι w) = -B (ι v) (ι (ρ Y w)) := by
+  -- Differentiate `B (ι v) (π (exp (-tY)) (ι w)) = conj (B (ι w) (π (exp tY) (ι v)))` at `t = 0`.
+  have h_inv (t : ℝ) : (expU (t • -Y))⁻¹ = expU (t • Y) := by
+    rw [smul_neg, ← neg_smul, inv_eq_iff_mul_eq_one, ← expU_add_smul, neg_add_cancel, zero_smul,
+      expU_zero]
+  have h_fun : (fun t : ℝ ↦ B (ι v) (π (expU (t • -Y)) (ι w))) =
+      fun t ↦ star (B (ι w) (π (expU (t • Y)) (ι v))) := by
+    funext t
+    rw [hπ.apply_apply_eq_inv, h_inv, Complex.star_def, hπ.conj_symm]
+  have h_left : HasDerivAt (fun t : ℝ ↦ B (ι v) (π (expU (t • -Y)) (ι w)))
+      (B (ι v) (ι (ρ ((-Y : Matrix.unitaryLieAlgebraOf J) : Matrix n n ℂ) w))) 0 :=
+    ((B (ι v)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0 (isDerivedAction_iff.1 hd (-Y) w)
+  have h_right : HasDerivAt (fun t : ℝ ↦ star (B (ι w) (π (expU (t • Y)) (ι v))))
+      (star (B (ι w) (ι (ρ Y v)))) 0 :=
+    (((B (ι w)).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt 0
+      (isDerivedAction_iff.1 hd Y v)).star
+  rw [h_fun] at h_left
+  have h := h_right.unique h_left
+  rw [Complex.star_def, hπ.conj_symm] at h
+  rw [h]
+  simp
+
+/-- The adjoint of `ρ Z` for the invariant form is `ρ (J * Zᴴ * J)`: if `J` is a hermitian
+involution and `ρ` is the derivative of `π` along `ι`, then
+`B (ι (ρ Z v)) (ι w) = B (ι v) (ι (ρ (J * Zᴴ * J) w))` for every complex matrix `Z`. -/
+theorem IsDerivedAction.form_apply_eq (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (Z : Matrix n n ℂ) (v w : M) :
+    B (ι (ρ Z v)) (ι w) = B (ι v) (ι (ρ (J * Zᴴ * J) w)) := by
+  -- Write `Z = Y₁ + i • Y₂` with `Y₁, Y₂ ∈ 𝔲(J)`; then `J * Zᴴ * J = -Y₁ + i • Y₂`.
+  obtain ⟨Y₁, Y₂, rfl⟩ : ∃ Y₁ Y₂ : Matrix.unitaryLieAlgebraOf J,
+      Z = (Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) :=
+    ⟨_, _, eq_unitaryLiePart_add_I_smul hJ hJJ Z⟩
+  have hY (Y : Matrix.unitaryLieAlgebraOf J) : J * (Y : Matrix n n ℂ)ᴴ * J = -Y :=
+    (Matrix.mem_unitaryLieAlgebraOf_iff' hJJ).1 Y.property
+  have h_adj : J * ((Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ))ᴴ * J =
+      -(Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) := by
+    simp [Matrix.mul_add, Matrix.add_mul, hY]
+  rw [h_adj]
+  simp only [map_add, map_smul, map_neg, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.neg_apply, map_smulₛₗ, add_apply, smul_apply, hd.form_apply_eq_neg hπ,
+    Complex.conj_I, smul_eq_mul]
+  ring
+
+/-- Let `ρ` be the derivative along `ι` of a unitary representation `π` of `U(J)` with invariant
+form `B`, for a hermitian involution `J`. Then the kernel of `ι` is stable under every `ρ Y`, so
+that `ρ` descends to the range of `ι`. -/
+theorem IsDerivedAction.ker_le_comap (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
+    (hd : IsDerivedAction π ι ρ) (Y : Matrix n n ℂ) :
+    LinearMap.ker ι ≤ (LinearMap.ker ι).comap (ρ Y) := by
+  -- If `ι w = 0`, then `B (ι (ρ Y w)) (ι (ρ Y w)) = B (ι w) (ι (ρ (J * Yᴴ * J) (ρ Y w))) = 0`,
+  -- and `B` is positive definite.
+  intro w hw
+  rw [LinearMap.mem_ker] at hw
+  rw [Submodule.mem_comap, LinearMap.mem_ker]
+  by_contra h
+  have hpos := hπ.pos _ h
+  rw [hd.form_apply_eq hJ hJJ hπ, hw, map_zero] at hpos
+  simp at hpos
+
+/-- A linear map `j : X → H` that carries the invariant form `B` of a unitary representation to the
+inner product of `H` is injective, since `B` is positive definite. -/
+theorem IsUnitaryRep.ker_eq_bot_of_inner_eq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (hπ : IsUnitaryRep A π B) (j : X →ₗ[ℂ] H)
+    (hj : ∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) : LinearMap.ker j = ⊥ := by
+  refine LinearMap.ker_eq_bot'.2 fun x hx ↦ ?_
+  by_contra h
+  have hpos := hπ.pos x h
+  rw [← hj, hx, inner_zero_left, Complex.zero_re] at hpos
+  exact lt_irrefl _ hpos
+
+end Adjoint
+
+section InnerProductSpace
+
+universe u
+
+open scoped InnerProductSpace
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+  {X : Type u} [NormedAddCommGroup X] [NormedSpace ℂ X]
+  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+
+/-- The invariant form `B` of a unitary representation `π` is the inner product of an inner product
+space `H`, in the universe of `X` and linearly isomorphic to `X` by `j`, and every `π g` is an
+isometry for its norm: `⟪j x, j y⟫ = B x y` and `‖j (π g x)‖ = ‖j x‖`. The space `H` need not be
+complete, and `j` need not be continuous. -/
+theorem IsUnitaryRep.exists_innerProductSpace (hπ : IsUnitaryRep A π B) :
+    ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H) (j : X ≃ₗ[ℂ] H),
+      (∀ x y : X, ⟪j x, j y⟫_ℂ = B x y) ∧
+        ∀ (g : Matrix.unitaryGroupOf J) (x : X), ‖j (π g x)‖ = ‖j x‖ := by
+  -- `B` is a positive definite hermitian form, so it is the inner product of
+  -- `LinearMap.IsSymm.innerProductCore`
+  have hB : (ContinuousLinearMap.toLinearMap₁₂ B).IsSymm :=
+    LinearMap.isSymm_def.2 fun x y ↦ hπ.conj_symm x y
+  have hpos (x : X) (hx : x ≠ 0) : 0 < RCLike.re (ContinuousLinearMap.toLinearMap₁₂ B x x) :=
+    hπ.pos x hx
+  -- take `X` with the instances built from `hB.innerProductCore hpos`, and `j = 1`
+  refine ⟨X, (hB.innerProductCore hpos).toNormedAddCommGroup,
+    .ofCore (hB.innerProductCore hpos).toCore, 1,
+    fun x y ↦ hB.inner_ofCore_innerProductCore hpos x y, fun g x ↦ ?_⟩
+  -- `‖x‖ = √(re ⟪x, x⟫)` by the construction of `InnerProductSpace.Core.toNormedAddCommGroup`,
+  -- `⟪x, x⟫ = B x x` (`LinearMap.IsSymm.inner_ofCore_innerProductCore`), and `B` is invariant
+  exact congrArg (fun z : ℂ ↦ √(RCLike.re z))
+    ((hB.inner_ofCore_innerProductCore hpos _ _).trans
+      ((hπ.invariant g x x).trans (hB.inner_ofCore_innerProductCore hpos x x).symm))
+
+end InnerProductSpace
 
 section DefiningRep
 

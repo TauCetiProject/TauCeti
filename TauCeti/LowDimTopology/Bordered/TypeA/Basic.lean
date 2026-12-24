@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.Matrix
 public import TauCeti.LowDimTopology.Bordered.TypeD
 
 /-!
@@ -26,8 +26,8 @@ generators `X` of `N` with coefficient matrix `δ`, `δ^k x` is the sum over the
 twist (`TauCeti.UngradedAInfinityRightModule.twistedDifferential`) of the module of row vectors
 over the matrix algebra (`TauCeti.UngradedAInfinityRightModule.matrix`) by the Maurer–Cartan
 element `δ` (`TauCeti.TypeDStructure.typeABoxDifferential`). This differential is defined on all
-row vectors `X → M`; it preserves the submodule `M ⊗ N` over the idempotents when `M` is strictly
-unital (see below).
+row vectors `X → M` and depends on `N` only through `δ`. In characteristic two it preserves the
+submodule `M ⊗ N` over the idempotents when `M` is strictly unital and the idempotents are cycles.
 
 The sum over `k` is infinite in general, and the box tensor product is only defined under a
 boundedness hypothesis. Two are treated here, over a ring of characteristic two; under either one
@@ -49,6 +49,12 @@ Both are cases of a weaker condition, which neither `M` nor `N` need satisfy alo
 of the matrix module vanish from some arity on along `δ` and `d δ`
 (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero`). This
 happens when the higher operations of `M` vanish on the particular coefficients of `N`.
+
+There is also an algebraic square-zero result when `d δ = 0`. In this case the structure
+equation gives `δ * δ = 0`, so all differential and product insertions in the relations vanish.
+The resulting identity for `typeABoxDifferential` includes the case of infinitely many nonzero
+operations along `δ`, where the defining `finsum` returns zero by convention. It does not assert
+that the path sum is finite or that an unbounded pairing computes a Floer invariant.
 
 A finite set of generators alone does not bound the sum: a coefficient `δ x x ≠ 0` gives paths of
 every length. For a differential module, viewed as an `A∞` module with `m_{k+1} = 0` for `k ≥ 2`,
@@ -86,6 +92,8 @@ modules, see `TauCeti.LowDimTopology.Bordered.TypeA.Hom`.
   of a height on the generators, and
   `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero` the
   common generalization.
+* `TauCeti.TypeDStructure.typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero`:
+  the differential squares to zero when the algebra differential kills all coefficients.
 * `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum`: the differential as a finite sum
   over paths of generators; under either boundedness hypothesis, see
   `TauCeti.TypeDStructure.typeABoxDifferential_apply_eq_sum_of_act_eq_zero` and
@@ -122,9 +130,9 @@ variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M] [M
 
 /-- The **box tensor differential** of an `A∞` right module `M` with a type `D` structure `N`, on
 all row vectors `φ : X → M`: `∂ (m ⊗ x) = ∑_k (m_{k+1} ⊗ 1) (m ⊗ δ^k (x))`. It is the twist of the
-matrix module of `M` by the coefficient matrix of `N`. The sum is finite when `M` or `N` is
-bounded; otherwise this is `0` by the convention of
-`TauCeti.UngradedAInfinityRightModule.twistedDifferential`. -/
+matrix module of `M` by the coefficient matrix of `N`. Boundedness of either factor suffices
+for the sum to be finite. If infinitely many arities contribute nonzero linear maps, the sum is
+`0` by the convention of `TauCeti.UngradedAInfinityRightModule.twistedDifferential`. -/
 noncomputable def typeABoxDifferential (N : TypeDStructure d ι X)
     (Mm : UngradedAInfinityRightModule d M) : (X → M) →ₗ[R] X → M :=
   (Mm.matrix X).twistedDifferential N.coeff
@@ -133,6 +141,13 @@ theorem typeABoxDifferential_def (N : TypeDStructure d ι X)
     (Mm : UngradedAInfinityRightModule d M) :
     N.typeABoxDifferential Mm = (Mm.matrix X).twistedDifferential N.coeff :=
   (rfl)
+
+/-- The box differential on rows is unchanged by assigning unit idempotents. -/
+@[simp]
+theorem typeABoxDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (Mm : UngradedAInfinityRightModule d M) :
+    N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
+  rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
 
 /-- **The box tensor differential as a sum over paths.** When the operations
 `m_{n+1}(·, δ, …, δ)` of the matrix module vanish for `n ≥ K`, the `z`-component of `∂ φ` is the
@@ -185,6 +200,17 @@ theorem typeABoxDifferential_eq_zero_of_forall_act_eq_zero (N : TypeDStructure d
   rw [N.typeABoxDifferential_apply_eq_sum Mm (K := 0) fun n _ => LinearMap.ext fun ψ => funext
     fun y => by simp [UngradedAInfinityRightModule.matrixAct_apply, h]]
   simp
+
+/-- The box differential squares to zero when the algebra differential kills every
+coefficient of `N`. This concerns the raw `finsum`, which is zero for infinite support. -/
+theorem typeABoxDifferential_comp_self_eq_zero_of_map_coeff_eq_zero (N : TypeDStructure d ι X)
+    (Mm : UngradedAInfinityRightModule d M) (h : N.coeff.map d = 0) :
+    N.typeABoxDifferential Mm ∘ₗ N.typeABoxDifferential Mm = 0 := by
+  rw [typeABoxDifferential_def]
+  refine LinearMap.ext fun φ => ?_
+  rw [LinearMap.comp_apply, LinearMap.zero_apply]
+  exact (Mm.matrix X).twistedDifferential_twistedDifferential_of_d_eq_zero_of_mul_self_eq_zero
+    h (N.coeff_mul_coeff_eq_zero_of_map_coeff_eq_zero h) φ
 
 /-- **The box tensor differential squares to zero when the sum is finite along `δ` and `d δ`.** If
 the operations `m_{n+1}` of the matrix module vanish for `n ≥ K` on every tuple of copies of the

@@ -59,12 +59,10 @@ theorem reverse_signedControlMinus (hp : p ≠ 1) (n : ℕ) :
     monic_prod_of_monic _ _ (fun _ _ ↦ cyclotomic.monic _ R)
   have hlc : (X - 1 : R[X]).leadingCoeff = 1 := by
     simpa only [C_1] using (monic_X_sub_C (1 : R)).leadingCoeff
-  have hX : (X - 1 : R[X]).reverse = 1 - X := by
-    simpa only [pow_one] using reverse_X_sub_one_pow (R := R) 1
   rw [signedControlMinus_eq_X_sub_one_mul, reverse_mul (by
     rw [hlc, hmonic.leadingCoeff, one_mul]; exact one_ne_zero),
-    reverse_prod_filter_Icc_cyclotomic_pow hp Odd n, hX]
-  ring
+    reverse_prod_filter_Icc_cyclotomic_pow hp Odd n, ← cyclotomic_one,
+    reverse_cyclotomic_one, neg_mul]
 
 /-- Inverting the evaluation point multiplies the plus control element by the inverse point
 to the degree of the polynomial. -/

@@ -17,12 +17,12 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 # Weinstein's Lagrangian neighbourhood theorem
 
 Let `σ` be a symplectic form on a Hausdorff, second-countable manifold `M` and let `i : Q → M` be
-an embedding of a compact boundaryless manifold `Q` with Lagrangian tangent images. **Weinstein's
-Lagrangian neighbourhood theorem**
+an embedding of a boundaryless manifold `Q`, compact or not, with Lagrangian tangent images.
+**Weinstein's Lagrangian neighbourhood theorem**
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding`)
 says that a neighbourhood of `i(Q)` in `(M, σ)` is symplectomorphic to a neighbourhood of the zero
 section in the cotangent bundle `T*Q` with its canonical form `ω = -dλ`, by a map sending each
-point `i q` to the zero covector at `q`. So the germ of a symplectic manifold along a compact
+point `i q` to the zero covector at `q`. So the germ of a symplectic manifold along a
 Lagrangian submanifold `Q` depends only on `Q`, and every such germ is the cotangent germ: near
 `i(Q)`, the pair `(M, i(Q))` looks like `(T*Q, 0_Q)`.
 
@@ -49,25 +49,26 @@ Indeed `ω` pairs `d0_q(w) = dΨ(di_q w)` with `dΨ(v)` to the vertical part of 
 because `Ψ` is symplectic. No choice made in the construction of the chart affects it.
 
 The diagonal of `M × M` is a Lagrangian embedding for `pr₂^* σ - pr₁^* σ`, the negative of the
-twisted product. On a compact symplectic manifold, Weinstein's theorem therefore gives a
-neighbourhood of the diagonal symplectomorphic to a neighbourhood of the zero section of `T*M`,
+twisted product. On every symplectic manifold, compact or not, Weinstein's theorem therefore gives
+a neighbourhood of the diagonal symplectomorphic to a neighbourhood of the zero section of `T*M`,
 by a map sending `(x, x)` to the zero covector at `x`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). Its normal
 identification at `(x, x)` sends the tangent vector `(u, v)` to `σ(·, v - u)`, and its linear model
 at a point is `TauCeti.SymplecticForm.diagonalChart`. This is the chart in which the graphs of
 symplectomorphisms close to the identity are read as graphs of closed one-forms on `M`, and the
-order `v - u` is the sign convention of that reading.
+order `v - u` is the sign convention of that reading. On a noncompact manifold the chart is
+defined on a neighbourhood of the whole diagonal.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding`:
-  a compact Lagrangian embedding has a neighbourhood symplectomorphic to a neighbourhood of the
+  a Lagrangian embedding has a neighbourhood symplectomorphic to a neighbourhood of the
   zero section of its cotangent bundle, each point of the submanifold going to its zero covector.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn.snd_zeroSectionTangentEquiv_mfderiv_apply`,
   `Diffeomorph.snd_zeroSectionTangentEquiv_mfderiv_apply`: the normal identification of such a
   chart is `[v] ↦ σ(di ·, v)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`: the Weinstein
-  chart of the diagonal of a compact symplectic manifold, with normal identification
+  chart of the diagonal of a symplectic manifold, with normal identification
   `(u, v) ↦ σ(·, v - u)`.
 
 ## References
@@ -101,12 +102,12 @@ variable {E F H G Q M : Type*}
 
 /-- **Weinstein's Lagrangian neighbourhood theorem.** Let `σ` be a symplectic form on a Hausdorff,
 second-countable boundaryless manifold `M`, and let `i : Q → M` be a Lagrangian embedding of a
-compact boundaryless manifold `Q`. Then there are open neighbourhoods `U` of `i(Q)` in `M` and `V`
-of the zero section in the cotangent bundle `T*Q`, and a diffeomorphism `φ : U → V` pulling the
-canonical symplectic form `ω = -dλ` of `T*Q` back to `σ`, with `φ (i q)` the zero covector at `q`
-for every `q`. -/
+boundaryless manifold `Q`, compact or not. Then there are open neighbourhoods `U` of `i(Q)` in `M`
+and `V` of the zero section in the cotangent bundle `T*Q`, and a diffeomorphism `φ : U → V` pulling
+the canonical symplectic form `ω = -dλ` of `T*Q` back to `σ`, with `φ (i q)` the zero covector at
+`q` for every `q`. -/
 theorem exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding [I.Boundaryless]
-    [J.Boundaryless] [CompactSpace Q] [T2Space M] [SecondCountableTopology M]
+    [J.Boundaryless] [T2Space M] [SecondCountableTopology M]
     {σ : SmoothTwoForm J M} (hσ : σ.IsSymplectic) {i : Q → M}
     (hi : hσ.isNondegenerate.IsLagrangianEmbedding I i) :
     ∃ (U : Opens M) (V : Opens (CotangentBundle I Q))
@@ -230,8 +231,7 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
       SmoothBundleForm.eval₂ σ (i q) (mfderiv I J i q w) n := by
   -- Extend `φ` to a partial diffeomorphism `Ψ` from `N` to `T*Q`, symplectic on its source.
   have hU' : Nonempty U := ⟨⟨i q, hU q⟩⟩
-  have hV' : Nonempty V := ⟨φ ⟨i q, hU q⟩⟩
-  set Ψ := φ.toPartialDiffeomorph.liftOpens hU' hV'
+  set Ψ := φ.toPartialDiffeomorph.liftOpens hU'
   have hsrc (x : Q) : i x ∈ Ψ.source := by
     rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨⟨i x, hU x⟩, by simp, rfl⟩
@@ -239,14 +239,14 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
     funext fun x ↦ by
       rw [Function.comp_apply, ← hφi x]
       simpa only [coe_toPartialDiffeomorph] using
-        φ.toPartialDiffeomorph.liftOpens_apply_coe hU' hV' ⟨i x, hU x⟩
+        φ.toPartialDiffeomorph.liftOpens_apply_coe ⟨i x, hU x⟩
   have hd : (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) n : E × (E →L[ℝ] ℝ)) =
       mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) φ ⟨i q, hU q⟩ n := by
-    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe hU' hV' ⟨i q, hU q⟩ n
+    have hv := φ.toPartialDiffeomorph.mfderiv_liftOpens_apply_coe ⟨i q, hU q⟩ n
     rwa [coe_toPartialDiffeomorph] at hv
   refine (congrArg (fun a : E × (E →L[ℝ] ℝ) ↦ (TauCeti.Bundle.zeroSectionTangentEquiv (I := I)
     (F := E →L[ℝ] ℝ) (V := fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q a).2 w) hd.symm).trans ?_
-  exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU' hV'
+  exact (φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens hU'
     hφ).snd_zeroSectionTangentEquiv_mfderiv_apply (Filter.EventuallyEq.of_eq hΨi) (hsrc q) hi
     (Ψ.mdifferentiableAt (by simp) (hsrc q)) n w
 
@@ -260,14 +260,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- **The Weinstein chart of the diagonal.** Let `σ` be a symplectic form on a compact Hausdorff
-second-countable boundaryless manifold `M`, and give `M × M` the form `pr₂^* σ - pr₁^* σ`, the
-negative of the twisted product. Then a neighbourhood of the diagonal is symplectomorphic to a
-neighbourhood of the zero section of `T*M` with its canonical form `ω = -dλ`, by a map `φ` sending
-each diagonal point `(x, x)` to the zero covector at `x`. The normal identification of `φ` at
-`(x, x)` sends the tangent vector `(u, v)` to the covector `σ(·, v - u)`: this is the vertical part
-of `dφ(u, v)`. -/
-theorem exists_diffeomorph_opens_cotangent_diagonal [CompactSpace M] [T2Space M]
+/-- **The Weinstein chart of the diagonal.** Let `σ` be a symplectic form on a Hausdorff
+second-countable boundaryless manifold `M`, compact or not, and give `M × M` the form
+`pr₂^* σ - pr₁^* σ`, the negative of the twisted product. Then a neighbourhood of the diagonal is
+symplectomorphic to a neighbourhood of the zero section of `T*M` with its canonical form `ω = -dλ`,
+by a map `φ` sending each diagonal point `(x, x)` to the zero covector at `x`. The normal
+identification of `φ` at `(x, x)` sends the tangent vector `(u, v)` to the covector `σ(·, v - u)`:
+this is the vertical part of `dφ(u, v)`. -/
+theorem exists_diffeomorph_opens_cotangent_diagonal [T2Space M]
     [SecondCountableTopology M] {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) :
     ∃ (U : Opens (M × M)) (V : Opens (CotangentBundle I M))
       (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V),

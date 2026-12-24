@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cohomology
 /-!
 # Canonical second continuous cohomology along compatible pairs in independent universes
 
-Mathlib's `ContinuousCohomology.map` pulls continuous cohomology back along a compatible pair
+Mathlib's `ContinuousCohomology.resMap` pulls continuous cohomology back along a compatible pair
 `(φ : H →ₜ* G, f : res φ X ⟶ Y)`, but it is a morphism in a single category of topological
 modules, so it binds both groups to one universe and both coefficient objects to one universe.
 For discrete coefficient modules and locally compact groups this file constructs the same
@@ -45,7 +45,7 @@ universe. When all four types share one universe it is Mathlib's map
   comparison with the explicit model carries `explicitMap2` to `continuousCohomologyMap2`.
 * `TauCeti.ContCohomology.homogeneousCocyclesMap2_eq_cocyclesMap` and
   `TauCeti.ContCohomology.continuousCohomologyMap2_eq_map`: in a single universe these are
-  Mathlib's `ContinuousCohomology.cocyclesMap` and `ContinuousCohomology.map`.
+  Mathlib's `ContinuousCohomology.cocyclesResMap` and `ContinuousCohomology.resMap`.
 * `TauCeti.ContCohomology.continuousCohomologyMap2_id` and
   `TauCeti.ContCohomology.continuousCohomologyMap2_comp`: functoriality, with the three groups in
   independent universes.
@@ -120,7 +120,7 @@ theorem iCycles_homogeneousCocyclesMap2_apply (φ : H →ₜ* G) (f : M →+ N)
 /-- Pullback along a compatible pair on Mathlib's `continuousCohomology 2`, with the universes
 of `G` and `M` independent of those of `H` and `N`. It is induced by
 `TauCeti.ContCohomology.homogeneousCocyclesMap2` (`continuousCohomologyMap2_homologyπ`), and in
-a single universe it is Mathlib's `ContinuousCohomology.map` (`continuousCohomologyMap2_eq_map`).
+a single universe it is Mathlib's `ContinuousCohomology.resMap` (`continuousCohomologyMap2_eq_map`).
 -/
 def continuousCohomologyMap2 (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) :
@@ -162,23 +162,23 @@ variable (H N : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [DistribMulAction H N] [ContinuousSMul H N]
 
 /-- In a single universe, pullback of canonical cocycles is Mathlib's
-`ContinuousCohomology.cocyclesMap` along the same compatible pair. -/
+`ContinuousCohomology.cocyclesResMap` along the same compatible pair. -/
 theorem homogeneousCocyclesMap2_eq_cocyclesMap (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
     (σ : _root_.ContinuousCohomology.cocycles (ofDiscreteModule ℤ G M) 2) :
     homogeneousCocyclesMap2 G M H N φ f hf σ =
-      _root_.ContinuousCohomology.cocyclesMap φ
+      _root_.ContinuousCohomology.cocyclesResMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 2 σ := by
   obtain ⟨c, rfl⟩ := (cocycleEquiv2 G M).surjective σ
   rw [homogeneousCocyclesMap2_cocycleEquiv2, cocycleEquiv2_naturality]
 
-/-- In a single universe, `continuousCohomologyMap2` is Mathlib's `ContinuousCohomology.map`
+/-- In a single universe, `continuousCohomologyMap2` is Mathlib's `ContinuousCohomology.resMap`
 along the same compatible pair. -/
 theorem continuousCohomologyMap2_eq_map (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m)
     (x : continuousCohomology 2 (ofDiscreteModule ℤ G M)) :
     continuousCohomologyMap2 G M H N φ f hf x =
-      _root_.ContinuousCohomology.map φ
+      _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m ↦ hf h m) 2 x := by
   obtain ⟨y, rfl⟩ := (explicitH2AddEquivContinuousCohomology G M).surjective x
   rw [explicitH2AddEquivContinuousCohomology_continuousCohomologyMap2,

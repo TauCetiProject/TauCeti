@@ -135,6 +135,9 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.cliffordMul_cliffordMul`: the Clifford relation `c(v) c(v) = -‖v‖²`.
 * `TauCeti.SpinCStructure.inner_cliffordMul_left`: `c(v)` is skew-adjoint.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
+  model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
+  multiplication by `κ_p v`.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
   on decomposable elements.
 * `TauCeti.OrthonormalFrameLift.Equiv.cliffordMul_associatedContinuousLinearEquiv`: equivalences
@@ -490,6 +493,13 @@ theorem smul_toComplex_symm (x : spinCGroup (realCliffordForm n 0) hQn) (c : ℂ
   toComplex.injective (by rw [toComplex_smul, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.apply_symm_apply])
 
+/-- `x` acts on the determinant model as its determinant `det x` does through the standard action
+of the circle by complex scalars: the determinant model is the standard line of `U(1)`, on which
+`Spinᶜ(n)` acts through `det`. -/
+theorem smul_eq_det_smul (x : spinCGroup (realCliffordForm n 0) hQn) (w : DeterminantModel n) :
+    x • w = spinCGroup.det _ hQn x • w :=
+  toComplex.injective (by rw [toComplex_smul, Circle.smul_def, map_smul, smul_eq_mul])
+
 /-- The central circle acts on the determinant model with weight two. -/
 @[simp]
 theorem ofCircle_smul (z : Circle) (w : DeterminantModel n) :
@@ -513,6 +523,18 @@ instance instContinuousSMul :
     ContinuousSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) :=
   ⟨(continuous_subtypeVal.comp ((spinCGroup.continuous_det _ hQn).comp continuous_fst)).mul
     continuous_snd⟩
+
+open scoped _root_.Manifold ContDiff in
+/-- `Spinᶜ(n)` acts smoothly on the determinant model, so a connection form on a principal
+`Spinᶜ(n)`-bundle induces a covariant derivative on the determinant line. -/
+instance instContMDiffSMul :
+    ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, DeterminantModel n) ∞
+      (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where
+  contMDiff_smul := by
+    have := finrank_real_complex_fact'
+    exact (contDiff_fst.mul contDiff_snd).contMDiff.comp
+      (((contMDiff_coe_sphere.comp (spinCGroup.contMDiff_realDet n hQn)).comp
+        contMDiff_fst).prodMk_space contMDiff_snd)
 
 instance instIsIsometricSMul :
     IsIsometricSMul (spinCGroup (realCliffordForm n 0) hQn) (DeterminantModel n) where
@@ -750,6 +772,51 @@ theorem norm_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε
   obtain ⟨p, ψ, rfl⟩ := AssociatedBundle.exists_mk ψ
   rw [cliffordMul_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
     Orientation.HalfSpinModel.norm_cliffordMul, LinearIsometryEquiv.norm_map]
+
+/-! ### Half-spinors read in a frame -/
+
+/-- A half-spinor at `x` read in the frame `p` of the principal bundle, as a vector of the model
+Clifford module `W`: the real isometry `[p, ψ] ↦ ψ` into the `ε`-eigenspace of the chirality. -/
+def halfSpinorFrame (o : Orientation ℝ V (Fin 4)) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+    (b : OrthonormalBasis (Fin 4) ℝ V) (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) (ε : ℂ) (s : SpinCStructure F E 4)
+    {x : X} (p : s.P x) : s.halfSpinorBundle o hQ b ρ hρ ε x →ₗᵢ[ℝ] W where
+  toLinearMap := ((eigenspace (ρ (chirality Q o)) ε).subtype ∘ₗ
+    (Orientation.HalfSpinModel.toEigenspace (o := o) (hQ := hQ) (b := b) (hρ := hρ)
+      (ε := ε)).toLinearEquiv.toLinearMap ∘ₗ
+      (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).symm.toLinearEquiv.toLinearMap)
+    |>.restrictScalars ℝ
+  norm_map' ψ := by
+    simp only [LinearMap.coe_restrictScalars, LinearMap.coe_comp, Function.comp_apply,
+      Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
+      Submodule.norm_coe, LinearIsometryEquiv.norm_map]
+
+/-- In its own frame, `[p, ψ]` is read as the model half-spinor `ψ`. -/
+@[simp]
+theorem halfSpinorFrame_mk (s : SpinCStructure F E 4) {x : X} (p : s.P x)
+    (ψ : o.HalfSpinModel hQ b ρ hρ ε) :
+    halfSpinorFrame o hQ b ρ hρ ε s p (AssociatedBundle.mk SpinC p ψ) =
+      (Orientation.HalfSpinModel.toEigenspace ψ : W) := by
+  rw [← AssociatedBundle.mkLinearIsometryEquiv_apply (𝕜 := ℂ)]
+  simp [halfSpinorFrame]
+
+/-- Reading a half-spinor in a frame is complex linear. -/
+@[simp]
+theorem halfSpinorFrame_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (z : ℂ)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    halfSpinorFrame o hQ b ρ hρ ε s p (z • ψ) = z • halfSpinorFrame o hQ b ρ hρ ε s p ψ := by
+  simp [halfSpinorFrame]
+
+/-- In the frame `p`, Clifford multiplication by `v` is model Clifford multiplication by the vector
+frame `κ_p v`. -/
+@[simp]
+theorem halfSpinorFrame_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (p : s.P x) (v : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    halfSpinorFrame o hQ b ρ hρ ε' s p (s.cliffordMul o hQ b ρ hρ hε x v ψ) =
+      ρ (ι Q (s.vectorFrame b p v)) (halfSpinorFrame o hQ b ρ hρ ε s p ψ) := by
+  obtain ⟨φ, rfl⟩ := (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p).surjective ψ
+  rw [AssociatedBundle.mkLinearIsometryEquiv_apply, cliffordMul_mk, halfSpinorFrame_mk,
+    halfSpinorFrame_mk, Orientation.HalfSpinModel.coe_toEigenspace_cliffordMul]
 
 /-! ### The determinant of the half-spinors -/
 

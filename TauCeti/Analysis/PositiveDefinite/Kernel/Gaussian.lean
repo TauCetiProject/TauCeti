@@ -8,7 +8,12 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.Analysis.Bochner.Gaussian.Basic
+public import TauCeti.Analysis.PositiveDefinite.Kernel.MeanEmbedding
 import TauCeti.Analysis.Bochner.Gaussian.Measure
+import TauCeti.Analysis.CompletelyMonotone.Power
+import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
+import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
 # Gaussian, Laplace and inverse multiquadric kernels
@@ -24,10 +29,15 @@ In the parameter ranges of the literature, `σ ≠ 0` for the Gaussian kernel, `
 Laplace kernel, and `c ≠ 0` and `β > 0` for the inverse multiquadric kernel, all three are scale
 mixtures `∫ exp (-t ‖x - y‖²) dρ(t)` of Gaussians, which is how one proves that they are positive
 semidefinite and characteristic (Wendland, Theorems 7.13–7.15). This file does not prove these
-facts in general. It proves the positive semidefiniteness of the Gaussian kernel, for every `σ`,
-as the real part of the complex Gaussian kernel of `TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its
-strict positive definiteness for `σ ≠ 0`, from `TauCeti.posDef_exp_neg_mul_sq_norm`, and records
-the elementary properties of all three kernels.
+facts for the Laplace kernel, nor that the inverse multiquadric kernel is characteristic. It proves
+the positive semidefiniteness of the Gaussian kernel, for every `σ`, as the real part of the complex
+Gaussian kernel of `TauCeti.posSemidef_cexp_neg_mul_sq_norm`, its strict positive definiteness for
+`σ ≠ 0`, from `TauCeti.posDef_exp_neg_mul_sq_norm`, and the strict positive definiteness of the
+inverse multiquadric kernel for `c ≠ 0` and `β > 0`, from the complete monotonicity of
+`t ↦ (c² + t) ^ (-β)`, and records the elementary properties of all three kernels.
+It also proves that the Gaussian kernels `exp (-c ‖x - y‖²)` with `c > 0` are characteristic, on
+every second-countable real inner product space and not only on `ℝᵈ`: their mean embeddings are
+injective on finite Borel measures (`TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj`).
 
 The definitions accept every parameter value, and outside these ranges they are other kernels.
 For `σ = 0`, `x / 0 = 0` makes the Gaussian and Laplace kernels the constant kernel `1`. For
@@ -44,6 +54,11 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
 
 * `TauCeti.posSemidef_gaussianKernel`: the Gaussian kernel is positive semidefinite.
 * `TauCeti.posDef_gaussianKernel`: for `σ ≠ 0` the Gaussian kernel is strictly positive definite.
+* `TauCeti.posDef_imqKernel`: for `c ≠ 0` and `β > 0` the inverse multiquadric kernel is strictly
+  positive definite.
+* `TauCeti.integrable_kolmogorovFeature_exp_neg_mul_sq_norm` and
+  `TauCeti.kernelMeanEmbedding_exp_neg_mul_sq_norm_inj` give integrability and injectivity of
+  Gaussian mean embeddings for finite measures on second-countable real inner product spaces.
 * `TauCeti.gaussianKernel_self`, `TauCeti.laplaceKernel_self`, `TauCeti.imqKernel_self`: the
   values on the diagonal.
 * `TauCeti.gaussianKernel_comm`, `TauCeti.laplaceKernel_comm`, `TauCeti.imqKernel_comm`: the
@@ -122,6 +137,35 @@ theorem posDef_gaussianKernel {σ : ℝ} (hσ : σ ≠ 0) : Matrix.PosDef (gauss
   simpa only [← gaussianKernel_eq_exp_neg_mul] using posDef_exp_neg_mul_sq_norm
     (V := EuclideanSpace ℝ (Fin d)) (inv_pos.2 (by positivity : (0 : ℝ) < 2 * σ ^ 2))
 
+section MeanEmbedding
+
+open MeasureTheory
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [SecondCountableTopology E] {c : ℝ}
+
+/-- For `c ≥ 0`, the canonical feature map of `exp (-c ‖x - y‖²)` is integrable for every
+finite measure. -/
+theorem integrable_kolmogorovFeature_exp_neg_mul_sq_norm [OpensMeasurableSpace E]
+    (hc : 0 ≤ c) (μ : Measure E) [IsFiniteMeasure μ] :
+    Integrable (posSemidef_exp_neg_mul_sq_norm (V := E) hc).kolmogorovFeature μ :=
+  Matrix.PosSemidef.integrable_kolmogorovFeature_of_le _ (by fun_prop) (C := 1) (by simp) μ
+
+/-- For `c > 0`, the Gaussian kernel `exp (-c ‖x - y‖²)` has an injective mean embedding on
+finite Borel measures. -/
+theorem kernelMeanEmbedding_exp_neg_mul_sq_norm_inj [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hc : 0 < c) :
+    (posSemidef_exp_neg_mul_sq_norm (V := E) hc.le).kernelMeanEmbedding μ =
+      (posSemidef_exp_neg_mul_sq_norm (V := E) hc.le).kernelMeanEmbedding ν ↔ μ = ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
+  refine Measure.ext_of_integral_exp_neg_mul_norm_sub_sq_eq hc (.of_forall fun x ↦ ?_)
+  rw [← Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le μ), h,
+    Matrix.PosSemidef.inner_kolmogorovFeature_kernelMeanEmbedding _
+      (integrable_kolmogorovFeature_exp_neg_mul_sq_norm hc.le ν)]
+
+end MeanEmbedding
+
 /-! ### The Laplace kernel -/
 
 /-- The Laplace kernel `exp (-‖x - y‖ / σ)` on `ℝᵈ` with bandwidth `σ`. It is the Laplace kernel of
@@ -194,5 +238,19 @@ theorem continuous_imqKernel {c : ℝ} (hc : c ≠ 0) (β : ℝ) :
       imqKernel c β p.1 p.2 := by
   simp only [imqKernel_def]
   exact Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inl (by positivity)
+
+/-- **The inverse multiquadric kernel is strictly positive definite** for `c ≠ 0` and `β > 0`
+(Wendland, Theorem 7.15). For `β = 0` it is the constant kernel `1`, which is not strictly positive
+definite for `d ≥ 1`, and `imqKernel 0 β` vanishes on the diagonal for `β ≠ 0`. -/
+theorem posDef_imqKernel {c β : ℝ} (hc : c ≠ 0) (hβ : 0 < β) :
+    Matrix.PosDef (imqKernel (d := d) c β) := by
+  have hc2 : 0 < c ^ 2 := by positivity
+  have hcm : IsContinuousCompletelyMonotoneOnIoi fun t ↦ (t + c ^ 2) ^ (-β) :=
+    .of_isCompletelyMonotone
+      ((isCompletelyMonotoneOnIoi_rpow_neg hβ.le).isCompletelyMonotone_comp_add_const hc2)
+  have hne : (1 + c ^ 2) ^ (-β) ≠ (0 + c ^ 2) ^ (-β) :=
+    (Real.rpow_lt_rpow_of_neg (by positivity) (by linarith) (neg_neg_of_pos hβ)).ne
+  simpa only [← imqKernel_def, add_comm] using
+    hcm.posDef_sq_norm (V := EuclideanSpace ℝ (Fin d)) ⟨1, zero_le_one, hne⟩
 
 end TauCeti

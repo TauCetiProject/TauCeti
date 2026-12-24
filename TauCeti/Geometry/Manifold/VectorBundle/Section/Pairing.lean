@@ -129,6 +129,15 @@ variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGr
   {E' : M → Type*} [TopologicalSpace (TotalSpace V' E')] [∀ x, AddCommGroup (E' x)]
   [∀ x, Module ℂ (E' x)] [∀ x, TopologicalSpace (E' x)] [FiberBundle V' E']
 
+/-- A pairing of sections of arbitrary regularity has compact support if either section does. -/
+theorem hasCompactSupport_pairing {β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ} {m n : ℕ∞ω}
+    {s : Cₛ^m⟮I; V, E⟯} {s' : Cₛ^n⟮I; V', E'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
+    HasCompactSupport fun x ↦ β x (s x) (s' x) := by
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by simp [s.eq_zero_of_notMem_tsupport hx]
+  · exact .intro' h s'.isClosed_tsupport fun x hx ↦ by simp [s'.eq_zero_of_notMem_tsupport hx]
+
 /-- The function `x ↦ β x (s x) (s' x)` as a smooth complex-valued function. -/
 private def sectionPairingFun (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ)
     (hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
@@ -144,7 +153,6 @@ private theorem sectionPairingFun_apply (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ
   (rfl)
 
 variable [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E I]
 
 /-- The **pairing with a section** `s'` of `E'`: for a fibrewise complex-bilinear pairing `β` of
 `E` with `E'` that is smooth on smooth sections, the complex-linear map sending a smooth section
@@ -165,14 +173,11 @@ variable {β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ}
   {hβ : ∀ (s : Cₛ^∞⟮I; V, E⟯) (s' : Cₛ^∞⟮I; V', E'⟯),
     ContMDiff I 𝓘(ℝ, ℂ) ∞ fun x ↦ β x (s x) (s' x)}
 
-omit [ContMDiffVectorBundle ∞ V E I] in
 @[simp]
 theorem sectionPairing_apply (s' : Cₛ^∞⟮I; V', E'⟯) (s : Cₛ^∞⟮I; V, E⟯) (x : M) :
     sectionPairing β hβ s' s x = β x (s x) (s' x) :=
   (rfl)
 
-
-omit [ContMDiffVectorBundle ∞ V E I] in
 /-- Pairing with a section is linear over the smooth complex-valued functions:
 `β (f s) s' = f β s s'`. -/
 theorem sectionPairing_smul_function (s' : Cₛ^∞⟮I; V', E'⟯) (f : C^∞⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯)
@@ -180,18 +185,6 @@ theorem sectionPairing_smul_function (s' : Cₛ^∞⟮I; V', E'⟯) (f : C^∞�
   ext x
   simp [ContMDiffSection.smul_apply_of_normedAlgebra]
 
-omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
-  [ContMDiffVectorBundle ∞ V E I] in
-/-- The pairing `x ↦ β x (s x) (s' x)` of two sections, one of which has compact support, has
-compact support. -/
-theorem hasCompactSupport_pairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
-    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
-    HasCompactSupport fun x ↦ β x (s x) (s' x) := by
-  rcases h with h | h
-  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by simp [s.eq_zero_of_notMem_tsupport hx]
-  · exact .intro' h s'.isClosed_tsupport fun x hx ↦ by simp [s'.eq_zero_of_notMem_tsupport hx]
-
-omit [ContMDiffVectorBundle ∞ V E I] in
 /-- The pairing `sectionPairing β hβ s' s` of two sections, one of which has compact support, has
 compact support. -/
 theorem hasCompactSupport_sectionPairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
@@ -200,6 +193,8 @@ theorem hasCompactSupport_sectionPairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^
   hasCompactSupport_pairing h
 
 /-! ### Representing smooth fields of functionals -/
+
+variable [ContMDiffVectorBundle ∞ V E I]
 
 section Represent
 

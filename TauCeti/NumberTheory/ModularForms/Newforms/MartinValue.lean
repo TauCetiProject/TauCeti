@@ -15,6 +15,7 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum.GCD
 import Mathlib.Tactic.NormNum.Prime
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # Martin's arithmetic expression for the weight-two newspace dimension
@@ -191,8 +192,7 @@ theorem martinTerms_one : martinTerms 1 = 1 := by
 theorem martinTerms_mul {m n : ℕ} (h : m.Coprime n) :
     martinTerms (m * n) = martinTerms m * martinTerms n := by
   simp only [martinTerms]
-  rw [Nat.factorization_mul_of_coprime h,
-    Finsupp.prod_add_index_of_disjoint h.disjoint_primeFactors]
+  exact TauCeti.Nat.factorization_prod_mul_of_coprime _ h
 
 /-- At a prime power, `martinTerms` is the local table. -/
 theorem martinTerms_prime_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :

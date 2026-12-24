@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Eta
 import TauCeti.Algebra.Polynomial.Cubic.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 
 /-!

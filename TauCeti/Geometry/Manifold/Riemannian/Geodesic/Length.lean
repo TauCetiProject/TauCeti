@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.PathELength
+import TauCeti.Geometry.Manifold.Riemannian.Distance
 
 /-!
 # Length of geodesics
@@ -31,6 +32,8 @@ argument for geodesic completeness.
 * `TauCeti.Manifold.pathELength_riemannianExp_smul_of_mem_geodesicInterval`: the radial
   exponential curve has the same directed length formula whenever `s` and `t` belong to
   `geodesicInterval`.
+* `TauCeti.Manifold.riemannianEDist_riemannianExp_smul_le`: the intrinsic distance along
+  a radial geodesic is bounded by its speed times the elapsed time.
 
 ## References
 
@@ -93,10 +96,41 @@ theorem IsGeodesicCurveOn.pathELength_lt_of_energy_lt {η : ℝ → M} {a b : �
 
 end ConstantSpeed
 
+section Velocity
+
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [EMetricSpace M] [ChartedSpace H M]
+  {M : Type*} [MetricSpace M] [ChartedSpace H M]
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M]
+
+/-- A geodesic with distinct endpoints has nonzero velocity at each interior parameter. -/
+theorem IsGeodesicCurveOn.curveVelocity_ne_zero_of_endpoints_ne
+    {a b : ℝ} {γ : ℝ → M}
+    (hγ : IsGeodesicCurveOn I γ (Icc a b)) (hne : γ a ≠ γ b)
+    {t : ℝ} (ht : t ∈ Ioo a b) :
+    curveVelocity I γ t ≠ 0 := by
+  intro hzero
+  have hab := ht.1.le.trans ht.2.le
+  have hlen := hγ.pathELength_eq isPreconnected_Icc (left_mem_Icc.mpr hab)
+    (right_mem_Icc.mpr hab) (Ioo_subset_Icc_self ht)
+  rw [curveVelocityWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2), hzero,
+    eNorm_zero, zero_mul] at hlen
+  have hd := IsRiemannianManifold.edist_le_pathELength
+    (hγ.contMDiffOn.of_le (by norm_num)) hab
+  rw [hlen, nonpos_iff_eq_zero, edist_eq_zero] at hd
+  exact hne hd
+
+end Velocity
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
@@ -130,6 +164,17 @@ theorem pathELength_riemannianExp_smul_of_mem_geodesicInterval {s t : ℝ}
     pathELength I (fun u : ℝ ↦ riemannianExp I M p (u • v)) s t =
       ‖v‖ₑ * ENNReal.ofReal (t - s) := by
   rw [funext (riemannianExp_smul p v), pathELength_maximalGeodesic hs ht]
+
+/-- Intrinsic distance along a radial geodesic is at most its speed times elapsed time. -/
+theorem riemannianEDist_riemannianExp_smul_le {s t : ℝ} (hst : s ≤ t)
+    (hs : s ∈ geodesicInterval I M p v) (ht : t ∈ geodesicInterval I M p v) :
+    riemannianEDist I (riemannianExp I M p (s • v)) (riemannianExp I M p (t • v)) ≤
+      ‖v‖ₑ * ENNReal.ofReal (t - s) := by
+  have h := (isGeodesicCurveOnFrom_riemannianExp_smul p v).isGeodesicCurveOn
+  have hsmooth : CMDiff[Icc s t] 1 (fun u : ℝ ↦ riemannianExp I M p (u • v)) :=
+    (h.contMDiffOn.mono (ordConnected_geodesicInterval.out hs ht)).of_le (by norm_num)
+  exact (riemannianEDist_le_pathELength hsmooth rfl rfl hst).trans_eq
+    (pathELength_riemannianExp_smul_of_mem_geodesicInterval hs ht)
 
 end TauCeti.Manifold
 

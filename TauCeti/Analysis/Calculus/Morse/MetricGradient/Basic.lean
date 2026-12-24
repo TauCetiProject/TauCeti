@@ -148,6 +148,12 @@ theorem fderiv_metricGradient_id (f : E → ℝ) :
 theorem apply_metricGradient (hG : (G y).IsInvertible) : G y (metricGradient G f y) = ∇ f y :=
   hG.self_apply_inverse _
 
+/-- For the metric `⟪(G y)⁻¹ u, v⟫` given by the inverses of invertible operators `G y`, the
+metric gradient of `f` at `y` is `G y (∇ f y)`. -/
+theorem metricGradient_inverse (hG : (G y).IsInvertible) :
+    metricGradient (fun y ↦ (G y).inverse) f y = G y (∇ f y) := by
+  rw [metricGradient_apply, hG.inverse_inverse]
+
 /-- **Characterization of the metric gradient.** When `G y` is invertible, a vector `w` is the
 metric gradient of `f` at `y` exactly when `⟪G y w, v⟫ = df_y v` for every `v`. -/
 theorem eq_metricGradient_iff (hG : (G y).IsInvertible) {w : E} :
@@ -542,9 +548,9 @@ theorem exists_localStableGraph_neg_metricGradient_tendstoUniformlyOn_fderiv
   obtain ⟨V, hV, hVV, hVs, hVsx, hV'⟩ :=
     h.exists_mem_nhds_tendstoUniformlyOn_fderiv_neg hG
       ((G x).isInvertible_of_coercive hc fun v ↦ by simpa using hGx v) hU hGsU hGG hGG'
-  obtain ⟨r, hr, ρ, hρ, g, gs, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, gs, hg⟩ :=
     ContinuousLinearMap.exists_localStableGraph_tendstoUniformlyOn_fderiv _ P hs hu hα hP hAP hV
-      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV'
+      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV' one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_eq_stableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, gs,
     by simpa only [Pi.neg_apply] using hg⟩
@@ -585,9 +591,9 @@ theorem exists_localUnstableGraph_neg_metricGradient_tendstoUniformlyOn_fderiv
   obtain ⟨V, hV, hVV, hVs, hVsx, hV'⟩ :=
     h.exists_mem_nhds_tendstoUniformlyOn_fderiv_neg hG
       ((G x).isInvertible_of_coercive hc fun v ↦ by simpa using hGx v) hU hGsU hGG hGG'
-  obtain ⟨r, hr, ρ, hρ, g, gs, hg⟩ :=
+  obtain ⟨r, hr, -, ρ, hρ, g, gs, hg⟩ :=
     ContinuousLinearMap.exists_localUnstableGraph_tendstoUniformlyOn_fderiv _ P hs hu hα hP hAP hV
-      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV'
+      hVV hx hA hVs tendsto_const_nhds (.of_forall hVsx) hV' one_pos
   exact ⟨P, hP, ContinuousLinearMap.range_id_sub_eq_unstableSubspace_of_exponential_bounds
     (by exact_mod_cast hα) hP hAP hs hu, r, hr, ρ, hρ, g, gs,
     by simpa only [Pi.neg_apply] using hg⟩

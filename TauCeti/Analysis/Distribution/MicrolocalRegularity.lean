@@ -78,9 +78,9 @@ structure IsInvariantMicrolocalRegularity (P : (Ω : Opens E) → 𝓓'(Ω, ℂ)
   smul_covector {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x ξ : E} {r : ℝ} (hr : 0 < r) (hT : P Ω T x ξ) :
     P Ω T x (r • ξ)
   smulLeftCLM {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x ξ : E} {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hT : P Ω T x ξ) : P Ω (smulLeftCLM hg T) x ξ
+    (hT : P Ω T x ξ) : P Ω (smulLeftCLM Ω ℂ ⊤ g T) x ξ
   smulLeftCLM_iff {Ω : Opens E} {T : 𝓓'(Ω, ℂ)} {x ξ : E} {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
-    (hx : g x ≠ 0) : P Ω (Distribution.smulLeftCLM hg T) x ξ ↔ P Ω T x ξ
+    (hx : g x ≠ 0) : P Ω (Distribution.smulLeftCLM Ω ℂ ⊤ g T) x ξ ↔ P Ω T x ξ
   restrictCLM_iff {Ω Ω' : Opens E} (h : Ω' ≤ Ω) {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω') (ξ : E) :
     P Ω' (restrictCLM T) x ξ ↔ P Ω T x ξ
   compCLMOfOpenPartialHomeomorph {e : OpenPartialHomeomorph E E} {U Ω : Opens E}

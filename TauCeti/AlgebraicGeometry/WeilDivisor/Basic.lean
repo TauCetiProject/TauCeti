@@ -162,7 +162,7 @@ lemma single_eq_zsmul_ofPoint (a : X) (b : ℤ) :
 @[simp]
 lemma coeff_sum_ofPoint [DecidableEq X] (s : Finset X) (x : X) :
     coeff (∑ y ∈ s, ofPoint y) x = if x ∈ s then 1 else 0 := by
-  simp [coeff, ofPoint, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [coeff, ofPoint, sum_apply, Finsupp.single_apply]
 
 /-- A divisor is effective when it is nonnegative in the coefficientwise order, `0 ≤ D`, that is,
 when every coefficient is nonnegative. Effective divisors form the submonoid
@@ -212,7 +212,7 @@ the fibre of `f` above `y`. -/
 lemma coeff_pushforward [DecidableEq Y] (f : X → Y) (D : WeilDivisor X) (y : Y) :
     coeff (pushforward f D) y = ∑ x ∈ D.support with f x = y, coeff D x := by
   simp [coeff, pushforward_apply, Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply,
-    Finset.sum_filter]
+    eq_comm (a := y), Finset.sum_filter]
 
 /-- Pushing a formal divisor forward along an injective map preserves the coefficient
 at the image of each point. -/

@@ -55,6 +55,24 @@ permutations of the coordinates, gives the decreasing chamber mass `1 / n!`.
   `TauCeti.Probability.map_spectralMeasure_gaussianEnsemble`: the same, for `β = 1` and `β = 2`,
   for the matrices `TauCeti.Probability.gaussianEnsemble β n` built from independent standard
   Gaussian coordinates, in particular for their empirical spectral measures.
+* `ProbabilityTheory.HasLaw.measureReal_comp_eigenvalues_gaussianEnsemble_mem`: the probability of
+  a symmetric eigenvalue event of `TauCeti.Probability.gaussianEnsemble 2 n` under any law with
+  independent standard Gaussian coordinates is its probability under the GUE measure.
+* `TauCeti.Probability.measurable_spectralMeasure_gaussianEnsemble`,
+  `TauCeti.Probability.hasLaw_spectralMeasure_gaussianEnsemble`: the empirical spectral measure of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
+  `β = 1, 2` it has the law of the empirical measure of the Gaussian beta gas.
+* `TauCeti.Probability.measurable_iSup_eigenvalues_gaussianEnsemble`,
+  `TauCeti.Probability.hasLaw_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array, and for
+  `β = 1, 2` it has the law of the largest particle of the Gaussian beta gas.
+* `TauCeti.Probability.measurable_eigenvalues₀_gaussianEnsemble`: every ordered eigenvalue of
+  `TauCeti.Probability.gaussianEnsemble β n` is a measurable function of the array.
+* `TauCeti.Probability.lipschitzWith_eigenvalues₀_gaussianEnsemble` and
+  `TauCeti.Probability.lipschitzWith_iSup_eigenvalues_gaussianEnsemble`: for every `β`, the
+  ordered eigenvalues and the largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n`
+  are `√2 / √n`-Lipschitz in the Euclidean coordinates of the array, by Weyl's perturbation
+  bound and the Frobenius bound `TauCeti.Probability.lipschitzWith_gaussianEnsemble`.
 * `TauCeti.Probability.map_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.integral_pow_particleCount_orderedEigenvalues_gueMeasure`,
   `TauCeti.Probability.measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero`: the GUE
@@ -97,46 +115,16 @@ private theorem eq_map_prod_haarProb_of_eq_withDensity
         fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
   set β : ℝ := (finrank ℝ 𝕜 : ℝ) with hβdef
   have hβ : 0 < β := Nat.cast_pos.mpr finrank_pos
-  have hZ : 0 < hermiteBetaPartition β n := hermiteBetaPartition_pos hβ n
-  let Φ (p : (Fin n → ℝ) × unitaryGroup (Fin n) 𝕜) :
-      selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜) :=
-    selfAdjointConj p.2 (selfAdjointDiagonal p.1)
-  have hΦ : Measurable Φ := measurable_selfAdjointConj_selfAdjointDiagonal
-  -- The density is a function of the ordered eigenvalues.
-  let h (d : Fin n → ℝ) : ℝ≥0∞ := ENNReal.ofReal (K * rexp (-(β * n / 4) * ∑ i, d i ^ 2))
-  have hh : Measurable h := by fun_prop
-  obtain ⟨c, -, hspec⟩ := exists_withDensity_comp_orderedEigenvalues_eq_smul_map (n := n) (𝕜 := 𝕜)
-  -- Weighting the chamber by the density gives a multiple of the Hermite ensemble there.
-  have hchamber : ((volume.restrict {x | StrictAnti x}).withDensity fun d ↦
-      ENNReal.ofReal (|(vandermonde d).det| ^ finrank ℝ 𝕜) * h d) =
-        ENNReal.ofReal (K * hermiteBetaPartition β n) •
-          (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} := by
-    rw [hermiteBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
-      ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-    refine withDensity_congr_ae (ae_of_all _ fun d ↦ ?_)
-    simp only [Pi.smul_apply, smul_eq_mul, h, hermiteBetaPDF_def, hermiteBetaPDFReal_def,
-      hermiteBetaWeight_eq, ← Real.rpow_natCast, ← hβdef]
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  -- The density is `K` times a function of the ordered eigenvalues.
+  refine eq_map_prod_haarProb_of_withDensity_ofReal_mul
+    (w := fun d ↦ rexp (-(β * n / 4) * ∑ i, d i ^ 2)) (by fun_prop) hK
+    (hermiteBetaPartition_pos hβ n) ?_ ?_ (hermiteBetaEnsemble_setOf_strictAnti hβ n)
+  · rw [hμ]
+    simp only [sum_orderedEigenvalues_sq]
+  · rw [hermiteBetaEnsemble_def]
     congr 1
-    field_simp
-  have hμ' : μ = (c * ENNReal.ofReal (K * hermiteBetaPartition β n)) •
-      (((hermiteBetaEnsemble β n).restrict {x | StrictAnti x}).prod
-        (haarProb (unitaryGroup (Fin n) 𝕜))).map Φ := by
-    rw [← smul_smul, ← Measure.map_smul _ hΦ.aemeasurable, ← Measure.prod_smul_left, ← hchamber,
-      ← hspec h hh, hμ]
-    simp only [h, sum_orderedEigenvalues_sq]
-  -- Both sides are probability measures and the chamber has mass `1 / n!`.
-  have hmass : c * ENNReal.ofReal (K * hermiteBetaPartition β n) * (n ! : ℝ≥0∞)⁻¹ = 1 := by
-    have h1 := congrArg (· univ) hμ'
-    simp only [measure_univ, smul_apply, smul_eq_mul, Measure.map_apply hΦ MeasurableSet.univ,
-      preimage_univ, ← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ,
-      hermiteBetaEnsemble_setOf_strictAnti hβ n, mul_one] at h1
-    exact h1.symm
-  have hC : c * ENNReal.ofReal (K * hermiteBetaPartition β n) = n ! := by
-    rw [← one_mul (n ! : ℝ≥0∞), ← hmass, mul_assoc,
-      ENNReal.inv_mul_cancel (by exact_mod_cast n.factorial_ne_zero) (ENNReal.natCast_ne_top _),
-      mul_one]
-  rw [hμ', hC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable]
+    funext d
+    rw [hermiteBetaPDF_def, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, hβdef, Real.rpow_natCast]
 
 /-- The ordered eigenvalues of `U diag(λ) U⋆`, with `λ` distributed as `n!` times the Hermite
 beta ensemble on the strictly decreasing chamber, have that law. -/
@@ -318,6 +306,87 @@ theorem map_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2
   exact map_comp_eigenvalues_gaussianEnsemble hβ measurable_empiricalMeasureOfFintype
     fun σ x ↦ empiricalMeasureOfFintype_comp_equiv σ x
 
+/-- The empirical spectral measure of `TauCeti.Probability.gaussianEnsemble β n g` is a measurable
+function of the array `g`. -/
+@[fun_prop]
+theorem measurable_spectralMeasure_gaussianEnsemble {β : ℕ} [NeZero n] :
+    Measurable fun g : Fin n × Fin n → ℝ ↦
+      (gaussianEnsemble β n g).spectralMeasure (isHermitian_gaussianEnsemble β n g) :=
+  measurable_spectralMeasure.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
+/-- The largest eigenvalue of `TauCeti.Probability.gaussianEnsemble β n g` is a measurable function
+of the array `g`. -/
+@[fun_prop]
+theorem measurable_iSup_eigenvalues_gaussianEnsemble {β : ℕ} :
+    Measurable fun g : Fin n × Fin n → ℝ ↦
+      ⨆ i, (isHermitian_gaussianEnsemble β n g).eigenvalues i :=
+  .iSup fun i ↦ (measurable_pi_apply i).comp <| measurable_eigenvalues.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
+/-- The ordered eigenvalue `eigenvalues₀ k` of `TauCeti.Probability.gaussianEnsemble β n g` is a
+measurable function of the array `g`. -/
+@[fun_prop]
+theorem measurable_eigenvalues₀_gaussianEnsemble {β : ℕ} (k : Fin (Fintype.card (Fin n))) :
+    Measurable fun g : Fin n × Fin n → ℝ ↦ (isHermitian_gaussianEnsemble β n g).eigenvalues₀ k :=
+  (measurable_pi_apply k).comp <| measurable_eigenvalues₀.comp
+    (measurable_gaussianEnsemble.subtype_mk (h := isHermitian_gaussianEnsemble β n))
+
+section Lipschitz
+
+open scoped Matrix.Norms.Frobenius
+
+/-- Every ordered eigenvalue of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function of the
+Euclidean coordinates `g`. -/
+theorem lipschitzWith_eigenvalues₀_gaussianEnsemble (β n : ℕ)
+    (k : Fin (Fintype.card (Fin n))) :
+    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
+      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
+        (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues₀ k) :=
+  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_eigenvalues₀_sub_le_norm
+      (isHermitian_gaussianEnsemble β n y.ofLp) k).trans <| (l2_opNorm_le_frobenius_norm _).trans
+      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
+
+/-- The largest eigenvalue `⨆ i, λᵢ` of `gaussianEnsemble β n g` is a `√2 / √n`-Lipschitz function
+of the Euclidean coordinates `g`. -/
+theorem lipschitzWith_iSup_eigenvalues_gaussianEnsemble (β n : ℕ) :
+    LipschitzWith (NNReal.sqrt 2 / NNReal.sqrt n)
+      (fun x : EuclideanSpace ℝ (Fin n × Fin n) ↦
+        ⨆ i, (isHermitian_gaussianEnsemble β n x.ofLp).eigenvalues i) :=
+  lipschitzWith_iff_norm_sub_le.mpr fun x y ↦
+    ((isHermitian_gaussianEnsemble β n x.ofLp).abs_iSup_eigenvalues_sub_le_norm
+      (isHermitian_gaussianEnsemble β n y.ofLp)).trans <| (l2_opNorm_le_frobenius_norm _).trans
+      (lipschitzWith_iff_norm_sub_le.mp (lipschitzWith_gaussianEnsemble β n) x y)
+
+end Lipschitz
+
+/-- **Law of the GOE and GUE spectral measures.** For `β = 1` (GOE) and `β = 2` (GUE), if the array
+`G` has independent standard Gaussian coordinates, the empirical spectral measure of
+`TauCeti.Probability.gaussianEnsemble β n G` has the law of the empirical measure of the beta gas of
+`n` particles with potential `x ^ 2 / 2`. -/
+theorem hasLaw_spectralMeasure_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) [NeZero n]
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ (gaussianEnsemble β n (G ω)).spectralMeasure
+        (isHermitian_gaussianEnsemble β n (G ω)))
+      ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map empiricalMeasureOfFintype) P := by
+  rw [betaGasMeasure_quadratic_eq_hermite, ← map_spectralMeasure_gaussianEnsemble hβ]
+  exact (hasLaw_map measurable_spectralMeasure_gaussianEnsemble.aemeasurable).comp hG
+
+/-- **Law of the GOE and GUE largest eigenvalue.** For `β = 1` (GOE) and `β = 2` (GUE), if the
+array `G` has independent standard Gaussian coordinates, the largest eigenvalue of
+`TauCeti.Probability.gaussianEnsemble β n G` has the law of the largest particle of the Gaussian
+beta gas of `n` particles, with potential `x ^ 2 / 2`. -/
+theorem hasLaw_iSup_eigenvalues_gaussianEnsemble {β : ℕ} (hβ : β = 1 ∨ β = 2) {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ ⨆ i, (isHermitian_gaussianEnsemble β n (G ω)).eigenvalues i)
+      ((betaGasMeasure n β fun x ↦ x ^ 2 / 2).map fun y ↦ ⨆ i, y i) P := by
+  rw [betaGasMeasure_quadratic_eq_hermite, ← map_comp_eigenvalues_gaussianEnsemble hβ
+    (.iSup measurable_pi_apply) fun σ y ↦ σ.iSup_comp (g := y)]
+  exact (hasLaw_map measurable_iSup_eigenvalues_gaussianEnsemble.aemeasurable).comp hG
+
 /-! ### Eigenvalue counts of the GUE -/
 
 /-- **The GUE eigenvalue counts are determinantal** (Anderson–Guionnet–Zeitouni, Lemma 3.2.2).
@@ -380,3 +449,36 @@ theorem measureReal_gueMeasure_particleCount_orderedEigenvalues_eq_zero {B : Set
   exact h
 
 end TauCeti.Probability
+
+namespace ProbabilityTheory.HasLaw
+
+open TauCeti.Probability
+
+variable {n : ℕ}
+
+/-- **Symmetric eigenvalue events of GUE matrices in Gaussian coordinates.** Let `G` have
+independent standard Gaussian coordinates, so that `TauCeti.Probability.gaussianEnsemble 2 n G` is
+a GUE matrix. For a measurable statistic `F` of the eigenvalues that does not depend on their
+order and a measurable set `B`, the probability that `F` of its eigenvalues lies in `B` is the
+probability under the GUE measure that `F` of the ordered eigenvalues does. -/
+theorem measureReal_comp_eigenvalues_gaussianEnsemble_mem {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {G : Ω → Fin n × Fin n → ℝ}
+    (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) {X : Type*} [MeasurableSpace X]
+    {F : (Fin n → ℝ) → X} (hF : Measurable F)
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → ℝ), F (x ∘ σ) = F x) {B : Set X}
+    (hB : MeasurableSet B) :
+    P.real {ω | F (isHermitian_gaussianEnsemble 2 n (G ω)).eigenvalues ∈ B} =
+      (gueMeasure n).real {H | F (orderedEigenvalues H) ∈ B} := by
+  have hlaw : HasLaw (fun ω ↦ gueMatrix n (G ω)) (gueMeasure n) P := by
+    rw [gueMeasure_def]
+    exact (hasLaw_map (measurable_gueMatrix n).aemeasurable).fun_comp hG
+  have hg (g : Fin n × Fin n → ℝ) :
+      F (isHermitian_gaussianEnsemble 2 n g).eigenvalues =
+        F (orderedEigenvalues (gueMatrix n g)) := by
+    rw [IsHermitian.apply_eigenvalues_eq hFσ,
+      eigenvalues₀_gaussianEnsemble_two_eq_orderedEigenvalues_gueMatrix]
+  simp only [hg]
+  exact hlaw.measureReal_eq (p := fun H ↦ F (orderedEigenvalues H) ∈ B)
+    ((hF.comp continuous_orderedEigenvalues.measurable) hB)
+
+end ProbabilityTheory.HasLaw

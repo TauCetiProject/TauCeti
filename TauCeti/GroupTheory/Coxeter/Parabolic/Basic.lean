@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Standard parabolic subgroups and minimal coset representatives
@@ -95,6 +96,9 @@ That theorem factors an element along the standard parabolic subgroup on a pair 
   multiplication by a simple reflection keeps a minimal coset representative minimal when it
   shortens it, and in general either keeps it minimal or stays in the same coset.
 * `CoxeterSystem.parabolic_le_iff`: the universal property of a standard parabolic subgroup.
+* `CoxeterSystem.mem_parabolic_singleton_iff`: the standard parabolic subgroup of one index `i` is
+  `{1, s i}`, so `s i` is its longest element
+  (`CoxeterSystem.length_le_length_simple_of_mem_parabolic_singleton`).
 * `CoxeterSystem.parabolic_hom_ext`: homomorphisms out of a standard parabolic subgroup are
   determined by the simple reflections it contains.
 * `CoxeterSystem.length_mul_of_forall_not_isLeftDescent` and
@@ -146,6 +150,19 @@ theorem parabolic_mono {J J' : Set B} (h : J ⊆ J') : cs.parabolic J ≤ cs.par
 @[simp]
 theorem parabolic_empty : cs.parabolic (∅ : Set B) = ⊥ := by
   rw [parabolic, Set.image_empty, Subgroup.closure_empty]
+
+/-- **The standard parabolic subgroup of a single index** `i` is `{1, s i}`. -/
+theorem mem_parabolic_singleton_iff {i : B} {w : W} :
+    w ∈ cs.parabolic {i} ↔ w = 1 ∨ w = s i := by
+  rw [parabolic, Set.image_singleton, ← Subgroup.zpowers_eq_closure,
+    Subgroup.mem_zpowers_iff_of_sq_eq_one (cs.simple_sq i)]
+
+/-- `s i` is the longest element of the standard parabolic subgroup of a single index `i`. -/
+theorem length_le_length_simple_of_mem_parabolic_singleton {i : B} {w : W}
+    (hw : w ∈ cs.parabolic {i}) : ℓ w ≤ ℓ (s i) := by
+  rcases cs.mem_parabolic_singleton_iff.1 hw with rfl | rfl
+  · simp
+  · exact le_rfl
 
 /-- A word with letters in `J` spells an element of the standard parabolic subgroup of `J`. -/
 theorem wordProd_mem_parabolic {J : Set B} {ω : List B} (hω : ∀ i ∈ ω, i ∈ J) :
@@ -199,6 +216,19 @@ theorem mem_parabolic_iff_exists_wordProd_eq {J : Set B} {w : W} :
     w ∈ cs.parabolic J ↔ ∃ ω : List B, (∀ i ∈ ω, i ∈ J) ∧ π ω = w :=
   ⟨cs.exists_wordProd_eq_of_mem_parabolic,
     fun ⟨_, hω, hp⟩ => hp ▸ cs.wordProd_mem_parabolic hω⟩
+
+/-- If every simple reflection indexed by `I` commutes with every one indexed by `J`,
+then the corresponding standard parabolic subgroups commute elementwise. -/
+theorem commute_of_mem_parabolic_of_forall_commute {I J : Set B} {u v : W}
+    (h : ∀ i ∈ I, ∀ j ∈ J, Commute (s i) (s j)) (hu : u ∈ cs.parabolic I)
+    (hv : v ∈ cs.parabolic J) : Commute u v := by
+  obtain ⟨α, hα, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hu
+  obtain ⟨β, hβ, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hv
+  simp only [wordProd]
+  refine Commute.list_prod_left _ _ fun x hx ↦ Commute.list_prod_right _ _ fun y hy ↦ ?_
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hy
+  exact h i (hα i hi) j (hβ j hj)
 
 /-- **Homomorphisms out of a standard parabolic subgroup are determined by the simple reflections
 it contains.** -/
@@ -392,6 +422,19 @@ theorem isMinimalCosetRep_iff {J : Set B} {u : W} :
   refine absurd (cs.isRightDescent_iff.mpr ?_) (hu i hiJ)
   rw [mul_assoc, cs.length_mul_of_isMinimalCosetRep hm (mul_mem hy (cs.simple_mem_parabolic hiJ)),
     cs.length_mul_of_isMinimalCosetRep hm hy, ← cs.isRightDescent_iff.mp hdesc, add_assoc]
+
+/-- **No generators**: the standard parabolic subgroup of `∅` is trivial, so every element is the
+minimal representative of its coset. -/
+theorem isMinimalCosetRep_empty (w : W) : cs.IsMinimalCosetRep ∅ w :=
+  cs.isMinimalCosetRep_iff.mpr fun _ h ↦ (Set.notMem_empty _ h).elim
+
+/-- **All generators**: the standard parabolic subgroup of `Set.univ` is `W`, so the identity is
+the only minimal coset representative. -/
+@[simp high]
+theorem isMinimalCosetRep_univ_iff {w : W} : cs.IsMinimalCosetRep Set.univ w ↔ w = 1 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ h ▸ cs.isMinimalCosetRep_one _⟩
+  obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
+  exact cs.isMinimalCosetRep_iff.mp h i (Set.mem_univ i) hi
 
 /-- Let `w` be a minimal coset representative for `cs.parabolic I`. Factoring `w = (w * y) * y⁻¹`
 along another standard parabolic subgroup `cs.parabolic J`, with `w * y` minimal for `J`, the

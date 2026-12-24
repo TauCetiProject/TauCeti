@@ -120,7 +120,7 @@ theorem isIntegralWeight_of_characterK0_coeff_ne_zero [IsTriangularizable K H L]
     IsIntegralWeight χ := by
   obtain ⟨M, N, rfl⟩ := SplitK0.exists_eq_sub x
   rw [map_sub, characterK0_splitK0_of, characterK0_splitK0_of, AddMonoidAlgebra.coeff_sub,
-    Finsupp.sub_apply] at hχ
+    sub_apply] at hχ
   by_cases hM : (formalCharacter K H M.obj).coeff χ = 0
   · exact isIntegralWeight_of_formalCharacter_coeff_ne_zero (M := N.obj) fun hN ↦
       hχ (by simp [hM, hN])
@@ -134,7 +134,7 @@ theorem characterK0_coeff_weylGroup_smul (w : (IsKilling.rootSystem H).weylGroup
     (x : SplitK0 (FGLieModuleCat.{w} K L)) :
     (characterK0 K H x).coeff (w • χ) = (characterK0 K H x).coeff χ := by
   obtain ⟨M, N, rfl⟩ := SplitK0.exists_eq_sub x
-  simp only [map_sub, characterK0_splitK0_of, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  simp only [map_sub, characterK0_splitK0_of, AddMonoidAlgebra.coeff_sub, sub_apply,
     formalCharacter_coeff_weylGroup_smul]
 
 end Killing

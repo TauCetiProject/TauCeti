@@ -122,7 +122,7 @@ theorem of_mem_center_iff (a : G) :
     have he := (h b).eq
     rw [of_mul_of, of_mul_of, mul_comm b a] at he
     apply Units.ext
-    simpa only [map_smul, repr_of, Finsupp.smul_apply, Finsupp.single_eq_same,
+    simpa only [map_smul, repr_of, smul_apply, Finsupp.single_eq_same,
       smul_eq_mul, mul_one] using congrArg (fun z ↦ (basis R G α).repr z (a * b)) he
   · intro h b
     rw [commute_iff_eq, of_mul_of, of_mul_of, h b, mul_comm a b]

@@ -48,6 +48,9 @@ subcomplexes.
 * `Topology.RelCWComplex.Subcomplex.ofLE`: a subcomplex `F ≤ E`, as a subcomplex of `E`.
 * `Topology.RelCWComplex.coe_skeletonLT_skeletonLT`: the skeleta of a skeleton of `C` are skeleta
   of `C`.
+* `Topology.RelCWComplex.coe_skeletonLT_subcomplex`: the skeleta of a subcomplex are the traces
+  on it of the skeleta of `C`; in particular they lie in the skeleta of `C`
+  (`Topology.RelCWComplex.skeletonLT_subcomplex_subset`).
 
 ## References
 
@@ -381,5 +384,26 @@ lemma coe_skeletonLT_skeletonLT (n m : ℕ∞) :
     fun ⟨k, hk, j, hj⟩ ↦ ⟨k, hk.1, ⟨j, ?_⟩, by simpa using hj⟩⟩
   · simpa only [skeletonLT_I, mem_ofPred_eq] using j.property
   · simpa only [skeletonLT_I, mem_ofPred_eq] using hk.2
+
+/-- The skeleta of a subcomplex `E` of `C`, viewed as a relative CW complex in its own right, are
+the traces on `E` of the skeleta of `C`. -/
+lemma coe_skeletonLT_subcomplex (E : Subcomplex C) (n : ℕ∞) :
+    (skeletonLT (E : Set X) n : Set X) = (E : Set X) ∩ skeletonLT C n := by
+  ext x
+  simp only [SetLike.mem_coe, mem_inter_iff, mem_skeletonLT_iff]
+  constructor
+  · rintro (hx | ⟨k, hk, j, hj⟩)
+    · exact ⟨E.base_subset hx, .inl hx⟩
+    · have hj' : x ∈ openCell k j.val := by simpa using hj
+      exact ⟨E.openCell_subset_of_mem j.property hj', .inr ⟨k, hk, j.val, hj'⟩⟩
+  · rintro ⟨hxE, hx | ⟨k, hk, j, hj⟩⟩
+    · exact .inl hx
+    · exact .inr ⟨k, hk, ⟨j, (E.mem_I_iff_of_mem_openCell hj).2 hxE⟩, by simpa using hj⟩
+
+/-- The skeleta of a subcomplex `E` of `C`, viewed as a relative CW complex in its own right, lie
+in the skeleta of `C`. -/
+lemma skeletonLT_subcomplex_subset (E : Subcomplex C) (n : ℕ∞) :
+    (skeletonLT (E : Set X) n : Set X) ⊆ skeletonLT C n :=
+  fun _ hx ↦ ((coe_skeletonLT_subcomplex E n).subset hx).2
 
 end Topology.RelCWComplex

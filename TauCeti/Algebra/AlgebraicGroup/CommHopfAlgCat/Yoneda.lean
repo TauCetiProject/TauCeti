@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Yoneda theory for the functor of points
@@ -190,6 +191,15 @@ noncomputable def pointsCorepresentableBy
     -- through them. The step is definitional, so `exact` performs it in one place.
     exact toConv_hom_comp g f
 
+/-- The bijection of the Hopf point corepresentation is `pointsHomEquiv`.
+This lets clients use its forward and inverse computation rules without unfolding
+the corepresentation across a module boundary. -/
+theorem pointsCorepresentableBy_homEquiv
+    (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] (A : CommAlgCat.{v} R) :
+    (pointsCorepresentableBy (R := R) H).homEquiv (Y := A) = pointsHomEquiv H A := by
+  -- This is the defining homEquiv field of the corepresentation.
+  rfl
+
 /-- The coyoneda functor corepresented by `H` is isomorphic to the underlying type-valued
 functor of points of `H`. -/
 noncomputable def coyonedaObjIsoPointsFunctorForget
@@ -362,6 +372,25 @@ theorem grpObjPointsMulEquiv_apply (H : _root_.CommHopfAlgCat.{u} R)
     (X : (CommAlgCat.{u} R)ᵒᵖ) (g : X ⟶ CommHopfAlgCat.grpObj H) :
     grpObjPointsMulEquiv H X g = toConv g.unop.hom := by
   exact HopfAlgebra.pointsHomEquiv_apply H g.unop
+
+/-- The identity point corresponds to the convolution unit. -/
+@[simp]
+theorem grpObj_one_unop_hom
+    (K : _root_.CommHopfAlgCat.{u} R) (X : (CommAlgCat.{u} R)ᵒᵖ) :
+    (1 : X ⟶ CommHopfAlgCat.grpObj K).unop.hom = (1 : WithConv (K →ₐ[R] X.unop)).ofConv :=
+  toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X 1).symm.trans
+    (map_one (CommHopfAlgCat.grpObjPointsMulEquiv K X)))
+
+/-- Multiplication of points corresponds to convolution. -/
+@[simp]
+theorem grpObj_mul_unop_hom {K : _root_.CommHopfAlgCat.{u} R} {X : (CommAlgCat.{u} R)ᵒᵖ}
+    (f g : X ⟶ CommHopfAlgCat.grpObj K) :
+    (f * g).unop.hom = (toConv f.unop.hom * toConv g.unop.hom).ofConv := by
+  have h := map_mul (CommHopfAlgCat.grpObjPointsMulEquiv K X) f g
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply K X f,
+    CommHopfAlgCat.grpObjPointsMulEquiv_apply K X g] at h
+  exact toConv_injective ((CommHopfAlgCat.grpObjPointsMulEquiv_apply K X (f * g)).symm.trans h)
+
 
 /-- Unopping categorical conjugation on the represented group object gives the coordinate
 conjugation algebra map. -/
@@ -666,17 +695,7 @@ private theorem isRepresentable_unopUnop_comp_iff_isCorepresentable
             Quiver.Hom.unop_op, Quiver.Hom.unop_op] }
     exact c.isCorepresentable
   · rintro ⟨X, ⟨e⟩⟩
-    let r : (unopUnop (CommAlgCat.{u} R) ⋙ F).RepresentableBy (op X) :=
-      { homEquiv {Y} := (opEquiv Y (op X)).trans e.homEquiv
-        homEquiv_comp {Y Y'} f g := by
-          -- As above, this conversion unfolds only `Equiv.trans` and the forward application
-          -- of `opEquiv`. The composite-functor map stays visible for the explicit variance
-          -- rewrite rather than being discharged by definitional equality.
-          change e.homEquiv ((f ≫ g).unop) =
-            (unopUnop (CommAlgCat.{u} R) ⋙ F).map f.op (e.homEquiv g.unop)
-          rw [unop_comp, e.homEquiv_comp, Functor.comp_map, unopUnop_map,
-            Quiver.Hom.unop_op] }
-    exact r.isRepresentable
+    exact e.unopUnop.isRepresentable
 
 /-- Presenting the corepresentable underlying points functor on the double opposite of
 `CommAlgCat R` produces a representable presheaf on `(CommAlgCat R)ᵒᵖ`. -/

@@ -26,7 +26,9 @@ fields `X_{H_t}` are Lipschitz on each bounded set with a constant independent o
 (`TauCeti.SymplecticForm.exists_forall_lipschitzOnWith_hamiltonianVectorField`), and for a family
 `H_{p,t}` jointly `C²` in a parameter `p` as well, the vector fields `X_{H_{p,t}}` and their
 derivatives converge as `p → lam`, uniformly over `(t, y)` in a compact set
-(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`).
+(`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`). Along a continuous
+path `x`, the linearized vector fields `dX_{H_t}(x(t))` are bounded over a compact set of times
+(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_comp_le`).
 
 The contraction convention is `ω(X_H, ·) = dH`. See McDuff–Salamon, *Introduction to Symplectic
 Topology*, the discussion of Hamiltonian vector fields. Mixed derivatives use
@@ -98,6 +100,17 @@ theorem continuous_fderiv_hamiltonianVectorField_comp (ω : SymplecticForm V) {H
     Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
   (ω.contDiff_fderiv_hamiltonianVectorField_comp (n := 0) (by simpa using hH)
     (contDiff_zero.2 hx)).continuous
+
+/-- Along a continuous path `x`, the linearized Hamiltonian vector fields
+`S_t = dX_{H_t}(x(t))` of a jointly `C²` Hamiltonian have a nonnegative bound over a compact set of
+times. -/
+theorem exists_forall_norm_fderiv_hamiltonianVectorField_comp_le (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : ContDiff ℝ 2 (Function.uncurry H)) {x : ℝ → V} (hx : Continuous x)
+    {K : Set ℝ} (hK : IsCompact K) :
+    ∃ B, 0 ≤ B ∧ ∀ t ∈ K, ‖fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)‖ ≤ B := by
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
+    (ω.continuous_fderiv_hamiltonianVectorField_comp hH hx).continuousOn
+  exact ⟨|B|, abs_nonneg B, fun t ht ↦ (hB t ht).trans (le_abs_self B)⟩
 
 /-- Along a `p`-periodic path `x`, the linearized Hamiltonian vector fields
 `S_t = dX_{H_t}(x(t))` of a `p`-periodic time-dependent Hamiltonian `H` are `p`-periodic in `t`. -/

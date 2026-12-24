@@ -232,7 +232,7 @@ theorem _root_.Module.Basis.trace_map_symmetricPower_of_apply [Fintype κ] [Deci
   rw [LinearMap.trace_eq_matrix_trace R (b.symmetricPower n), Matrix.trace]
   simp_rw [Matrix.diag_apply, LinearMap.toMatrix_apply,
     Basis.map_symmetricPower_of_apply b f a hf]
-  simp only [map_smul, Finsupp.smul_apply, Basis.repr_self, Finsupp.single_eq_same,
+  simp only [map_smul, smul_apply, Basis.repr_self, Finsupp.single_eq_same,
     smul_eq_mul, mul_one]
 
 end CommSemiring

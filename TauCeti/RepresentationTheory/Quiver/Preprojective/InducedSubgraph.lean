@@ -119,7 +119,7 @@ private theorem inducedSubgraphVertex_mul_inducedSubgraphArrow
   classical
   simp only [inducedSubgraphVertex, inducedSubgraphArrow]
   split_ifs with ha hb hb'
-  · rw [← map_mul, vertexIdempotent_mul_ofArrow]
+  · rw [← map_mul, vertexIdempotent_mul_ofArrow_self]
   all_goals simp
 
 private theorem inducedSubgraphArrow_mul_inducedSubgraphVertex
@@ -129,7 +129,7 @@ private theorem inducedSubgraphArrow_mul_inducedSubgraphVertex
   classical
   simp only [inducedSubgraphVertex, inducedSubgraphArrow]
   split_ifs
-  · rw [← map_mul, ofArrow_mul_vertexIdempotent]
+  · rw [← map_mul, ofArrow_mul_vertexIdempotent_self]
   all_goals simp
 
 /-- The image of a path lies in the corner of its target vertex. -/

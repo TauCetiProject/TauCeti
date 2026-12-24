@@ -424,7 +424,7 @@ noncomputable def twistedMorseComplexMap (η : L ⟶ K) :
       simp only [add_zero, mem_twistedMorseGrading_iff] at hc ⊢
       intro p hp
       simp only [LinearMap.coe_piMap, Pi.map_apply, hc p hp, map_zero])
-    fun _ c ↦ h.twistedMorseBoundary_piMap hf η c
+    fun _ c ↦ twistedMorseBoundary_piMap hf η c
 
 /-- Under `twistedMorseComplexXEquiv`, the cochain map of a morphism of local systems applies the
 morphism at every critical point. -/

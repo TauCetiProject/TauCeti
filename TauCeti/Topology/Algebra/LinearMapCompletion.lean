@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+import TauCeti.Topology.DenseEmbedding
 
 /-!
 # Completions of continuous semilinear maps and equivalences
@@ -131,12 +132,10 @@ theorem fromCompletion {f : α →SL[σ] β} (hf : IsCompactOperator f) :
     IsCompactOperator f.fromCompletion := by
   obtain ⟨K, hK, hKf⟩ := hf
   refine ⟨K, hK, ?_⟩
-  have hU := Completion.isDenseInducing_coe.closure_image_mem_nhds hKf
-  rw [Completion.coe_zero] at hU
-  refine Filter.mem_of_superset hU
-    (closure_minimal ?_ (hK.isClosed.preimage f.fromCompletion.continuous))
-  rintro _ ⟨x, hx, rfl⟩
-  simpa [ContinuousLinearMap.fromCompletion_apply_coe] using hx
+  rw [← Completion.coe_zero]
+  refine Completion.isDenseInducing_coe.preimage_mem_nhds_of_isClosed
+    f.fromCompletion.continuous hK.isClosed ?_
+  simpa only [Function.comp_def, ContinuousLinearMap.fromCompletion_apply_coe] using hKf
 
 end IsCompactOperator
 
@@ -163,6 +162,11 @@ noncomputable def completion (e : E ≃SL[σ] F) : Completion E ≃SL[σ] Comple
 @[simp]
 theorem completion_apply_coe (e : E ≃SL[σ] F) (x : E) : e.completion x = e x :=
   e.toContinuousLinearMap.completion_apply_coe x
+
+/-- The completed equivalence has the same underlying function as the completed linear map. -/
+theorem coe_completion (e : E ≃SL[σ] F) :
+    (e.completion : Completion E → Completion F) = e.toContinuousLinearMap.completion := by
+  rfl
 
 /-- Completing an equivalence commutes with taking its inverse. -/
 @[simp]

@@ -37,8 +37,9 @@ This file adds what is specific to contact forms.
   `AddCircle.isNondegenerateOrbit_timeForm`, `AddCircle.multiplicity_mk_primitiveTrajectory`): on
   the `1`-dimensional circle `AddCircle p` (`p > 0`), `AddCircle.timeForm p` is a contact form with
   trivial contact hyperplane `⊥`, Reeb field `AddCircle.timeVectorField p`, Reeb flow
-  `AddCircle.translationFlow p`, and every closed Reeb orbit (primitive of period `p` and all
-  `k`-fold covers of period `k * p`) is nondegenerate.
+  `AddCircle.translationFlow p` (`AddCircle.reebFlow_timeForm`; it is also the characteristic flow
+  of `(dt_p, d(dt_p))`, `AddCircle.characteristicFlow_timeForm`), and every closed Reeb orbit
+  (primitive of period `p` and all `k`-fold covers of period `k * p`) is nondegenerate.
 
 ## References
 
@@ -104,6 +105,15 @@ theorem reebFlow_timeForm (hc : IsCompleteVectorField (timeForm p).reebVectorFie
       exact isMIntegralCurve_translationFlow p x
     simpa using flowOf_eq_of_isMIntegralCurve
       ((isContactForm_timeForm p).contMDiff_reebVectorField.of_le (by simp)) hγ t
+
+/-- The characteristic flow of the contact form `dt` on `AddCircle p`, with `ω = d(dt)`, is the
+translation flow. -/
+@[simp]
+theorem characteristicFlow_timeForm
+    (hc : IsCompleteVectorField
+      ((timeForm p).characteristicVectorField (mextDerivₗ 𝓘(ℝ) 1 (timeForm p)))) :
+    (isContactForm_timeForm p).isStableHamiltonian.characteristicFlow hc = translationFlow p :=
+  reebFlow_timeForm p (characteristicVectorField_mextDerivₗ (timeForm p) ▸ hc)
 
 /-- Every closed Reeb orbit of `AddCircle.timeForm p` (primitive and multiply covered alike) is
 nondegenerate, since the contact hyperplane `⊥` has no nonzero vectors. -/

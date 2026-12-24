@@ -61,6 +61,7 @@ time.
   fiber.
 * `TauCeti.SmoothMappingTorus.isClosed_fiberForm_iff`: the fiber form is closed exactly when `σ`
   is.
+* `TauCeti.SmoothMappingTorus.fiberForm_neg`: the fiber form of `-σ` is minus that of `σ`.
 * `TauCeti.SmoothMappingTorus.mpullback_map_timeForm`,
   `TauCeti.SmoothMappingTorus.mpullback_map_fiberForm`: the map `[t, x] ↦ [t, g x]` induced by a
   smooth map `g` intertwining `φ` and `ψ` pulls the time form back to the time form, and the fiber
@@ -281,6 +282,11 @@ theorem isClosed_fiberForm_iff : (fiberForm φ σ hσ).IsClosed ↔ σ.IsClosed 
   refine ⟨fun h ↦ ?_, fun h ↦ SmoothForm.isClosed_descend_iff.mpr (h.mpullback _ _)⟩
   rw [← mpullback_mk_fiberForm (hσ := hσ) 0]
   exact h.mpullback _ _
+
+/-- The fiber form of `-σ` is minus the fiber form of `σ`. -/
+theorem fiberForm_neg (hσ' : SmoothForm.mpullback φ φ.contMDiff (-σ) = -σ) :
+    fiberForm φ (-σ) hσ' = -fiberForm φ σ hσ :=
+  (eq_fiberForm_iff.2 (by rw [map_neg, map_neg, mpullback_uncurry_mk_fiberForm])).symm
 
 /-! ### Naturality under maps of mapping tori -/
 
