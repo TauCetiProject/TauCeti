@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.RelationIdeal
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 
 /-!
@@ -84,7 +84,7 @@ private theorem lift_inv_smul_eq_zero_iff (ht : t ∈ V) (ht0 : t ≠ 0) (g : V 
   have h₂ := hyw (V.subtype ∘ₗ (g : V →ₗ[k] V)) hgt
   have hmem := (mem_relationIdeal_iff_of_mem_homogeneousSubmodule V hy).symm
   have hmem' := (mem_relationIdeal_iff_of_mem_homogeneousSubmodule V
-    (by simpa using Graded.map_mem (SymmetricAlgebra.gradedMap k (g : V →ₗ[k] V)) hy)).symm
+    (TauCeti.SymmetricAlgebra.map_mem_homogeneousSubmodule (g : V →ₗ[k] V) hy)).symm
   have hcomap : SymmetricAlgebra.map k (g : V →ₗ[k] V) y ∈ V.relationIdeal ↔
       y ∈ V.relationIdeal := by
     conv_rhs => rw [← hg]

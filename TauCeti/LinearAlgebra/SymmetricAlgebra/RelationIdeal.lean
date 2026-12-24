@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
-import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # The ideal of relations of a linear system
@@ -130,13 +130,8 @@ theorem comap_symmetricAlgebraMap_relationIdeal_eq_of_forall_eq_mul (g : V →�
   ext a
   rw [Ideal.mem_comap, AlgHom.coe_toRingHom, mem_relationIdeal_iff, mem_relationIdeal_iff]
   refine forall_congr' fun n ↦ ?_
-  -- `Sym g` is graded, so it commutes with taking the degree `n` component
-  have hdec : (DirectSum.decompose (homogeneousSubmodule k V) (SymmetricAlgebra.map k g a) n :
-      SymmetricAlgebra k V) =
-        SymmetricAlgebra.map k g (DirectSum.decompose (homogeneousSubmodule k V) a n) := by
-    rw [← SymmetricAlgebra.gradedMap_apply k g (DirectSum.decompose (homogeneousSubmodule k V) a n),
-      GradedRingHom.map_directSumDecompose, SymmetricAlgebra.gradedMap_apply]
-  rw [hdec, hform (SetLike.coe_mem _)]
+  -- `Sym g` commutes with taking the degree `n` component
+  rw [← SymmetricAlgebra.map_decompose, hform (SetLike.coe_mem _)]
   simp [hc, map_eq_zero_iff σ (RingHom.injective (σ : F →+* F))]
 
 end Field
