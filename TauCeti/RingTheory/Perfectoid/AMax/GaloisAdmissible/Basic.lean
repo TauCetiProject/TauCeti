@@ -80,19 +80,6 @@ theorem isPotentiallyMaxAdmissible_iff_periodComparisonFilter
     (Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective _ ht[ℓ] j
       (ρ := ρ) (l := (𝓝 1).comap j))
 
-/-- `ρ` is potentially `B_max`-admissible if and only if its potential periods span `B_max ⊗ V`. -/
-theorem isPotentiallyMaxAdmissible_iff_span_eq_top
-    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V} :
-    IsPotentiallyMaxAdmissible j ρ ↔
-      Submodule.span (BMax ℓ) (potentialPeriods j ρ : Set (BMax ℓ ⊗[ℤ_[ℓ]] V)) = ⊤ :=
-  Perfectoid.potentiallyMaxAdmissible_iff_span_dPcris_eq_top _ ht[ℓ] j
-
-/-- A `B_max`-admissible representation is potentially `B_max`-admissible. -/
-theorem IsMaxAdmissible.isPotentiallyMaxAdmissible
-    {j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)} {ρ : Representation ℤ_[ℓ] Γ V}
-    (h : IsMaxAdmissible j ρ) : IsPotentiallyMaxAdmissible j ρ :=
-  Perfectoid.MaxAdmissible.potentiallyMaxAdmissible h
-
 /-- The trivial representation is `B_max`-admissible: the `1 ⊗ v` are periods, and they span. -/
 theorem isMaxAdmissible_trivial (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
     IsMaxAdmissible j (Representation.trivial ℤ_[ℓ] Γ V) := by
