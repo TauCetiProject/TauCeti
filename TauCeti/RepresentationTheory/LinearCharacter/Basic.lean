@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Simple.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
-public import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
 import TauCeti.Algebra.Group.Semiconj
 
 /-!
@@ -51,8 +50,6 @@ representation, and its irreducibility is what the Mackey criterion decides.
 * `Representation.ofLinearCharacter_injective`: the representation remembers its character.
 * `Representation.ofLinearCharacter_apply_eq_one_iff`: `g` acts trivially exactly when
   `χ g = 1`.
-* `Representation.isOpen_ker_ofLinearCharacter`: the representation of a character with open kernel
-  has open kernel.
 * `Representation.ofLinearCharacter_one`: the trivial character carries the trivial
   representation.
 * `Representation.char_ofLinearCharacter`: the trace character is the original character, coerced
@@ -196,13 +193,6 @@ theorem ker_ofLinearCharacter [CommSemiring k] [Group G] (χ : G →* kˣ) :
     (ofLinearCharacter χ).ker = χ.ker := by
   ext g
   simpa only [MonoidHom.mem_ker] using ofLinearCharacter_apply_eq_one_iff χ
-
-/-- The one-dimensional representation of a character with open kernel has open kernel. -/
-theorem isOpen_ker_ofLinearCharacter [CommSemiring k] [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] (χ : TauCeti.openKerHom G kˣ) :
-    IsOpen ((ofLinearCharacter χ.val).ker : Set G) := by
-  rw [ker_ofLinearCharacter]
-  exact TauCeti.mem_openKerHom.mp χ.property
 
 /-- **The sign character of `ℤˣ` carries the multiplication action of `ℤˣ`.** Over a commutative
 ring `k`, the character `ℤˣ →* kˣ` induced by `ℤ → k` acts on `k` by `u • a`, so its

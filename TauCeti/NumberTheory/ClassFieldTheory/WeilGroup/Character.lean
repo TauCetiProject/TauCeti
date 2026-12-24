@@ -15,12 +15,12 @@ Let `K` be a nonarchimedean local field and `A` a commutative group. A homomorph
 `ψ : W_K → A` with open kernel factors through `W_K^ab`, so the local Artin map
 `TauCeti.ClassFieldTheory.weilArtinMap K : Kˣ → W_K^ab` pulls it back to a smooth character of
 `Kˣ`, that is a homomorphism `Kˣ → A` with open kernel. This is the local Langlands correspondence
-for `GL₁`, as a homomorphism `TauCeti.ClassFieldTheory.artinCharacter`.
+for `GL₁`, as a homomorphism `TauCeti.ClassFieldTheory.comapWeilArtinMap`.
 
 Because the Artin map is surjective, the correspondence is injective, and its image consists of the
 smooth characters which are trivial on the kernel of the Artin map
-(`TauCeti.ClassFieldTheory.mem_range_artinCharacter_iff`). When the Artin map is injective, as it is
-in characteristic zero, every smooth character of `Kˣ` therefore occurs.
+(`TauCeti.ClassFieldTheory.mem_range_comapWeilArtinMap_iff`). When the Artin map is injective, as it
+is in characteristic zero, every smooth character of `Kˣ` therefore occurs.
 
 The normalization is that of `weilArtinMap`, for which a uniformizer corresponds to an element of
 degree `1`, an arithmetic Frobenius lift. For the normalization by geometric Frobenius lifts,
@@ -28,18 +28,18 @@ replace `ψ` by `ψ⁻¹`.
 
 ## Main definitions
 
-* `TauCeti.ClassFieldTheory.artinCharacter`: the smooth character of `Kˣ` attached to a smooth
+* `TauCeti.ClassFieldTheory.comapWeilArtinMap`: the smooth character of `Kˣ` attached to a smooth
   character of `W_K`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.artinCharacter_apply_of_mk_eq`: `artinCharacter ψ x = ψ w` if `w`
+* `TauCeti.ClassFieldTheory.comapWeilArtinMap_apply_of_mk_eq`: `comapWeilArtinMap ψ x = ψ w` if `w`
   represents the Artin symbol of `x`.
-* `TauCeti.ClassFieldTheory.injective_artinCharacter`,
-  `TauCeti.ClassFieldTheory.mem_range_artinCharacter_iff`: `ψ` is determined by its character of
+* `TauCeti.ClassFieldTheory.injective_comapWeilArtinMap`,
+  `TauCeti.ClassFieldTheory.mem_range_comapWeilArtinMap_iff`: `ψ` is determined by its character of
   `Kˣ`, and which characters occur.
-* `TauCeti.ClassFieldTheory.isOfFinOrder_artinCharacter_apply`: the values on units of `𝒪[K]` have
-  finite order.
+* `TauCeti.ClassFieldTheory.isOfFinOrder_comapWeilArtinMap_apply`: the values on units of `𝒪[K]`
+  have finite order.
 
 ## References
 
@@ -58,49 +58,50 @@ variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchim
 
 /-- **The smooth character of `Kˣ` attached to a smooth character of `W_K`**: the composite of the
 local Artin map `Kˣ → W_K^ab` with the factorization of `ψ` through `W_K^ab`. -/
-def artinCharacter : openKerHom (WeilGroup K) A →* openKerHom Kˣ A where
+def comapWeilArtinMap : openKerHom (WeilGroup K) A →* openKerHom Kˣ A where
   toFun ψ := ⟨(openKerHom.lift ψ).comp (weilArtinMap K), mem_openKerHom.mpr <|
     (openKerHom.isOpen_ker_lift ψ).preimage (continuous_weilArtinMap K)⟩
   map_one' := by ext; simp
   map_mul' ψ ψ' := by ext; simp
 
-theorem artinCharacter_apply (ψ : openKerHom (WeilGroup K) A) (x : Kˣ) :
-    (artinCharacter ψ).val x = openKerHom.lift ψ (weilArtinMap K x) :=
+theorem comapWeilArtinMap_apply (ψ : openKerHom (WeilGroup K) A) (x : Kˣ) :
+    (comapWeilArtinMap ψ).val x = openKerHom.lift ψ (weilArtinMap K x) :=
   (rfl)
 
-/-- The character `artinCharacter ψ` takes at `x` the value of `ψ` at any element of the Weil group
-representing the Artin symbol of `x`. -/
-theorem artinCharacter_apply_of_mk_eq (ψ : openKerHom (WeilGroup K) A) {x : Kˣ} {w : WeilGroup K}
+/-- The character `comapWeilArtinMap ψ` takes at `x` the value of `ψ` at any element of the Weil
+group representing the Artin symbol of `x`. -/
+theorem comapWeilArtinMap_apply_of_mk_eq (ψ : openKerHom (WeilGroup K) A) {x : Kˣ} {w : WeilGroup K}
     (h : (w : TopologicalAbelianization (WeilGroup K)) = weilArtinMap K x) :
-    (artinCharacter ψ).val x = ψ.val w := by
-  rw [artinCharacter_apply, ← h, openKerHom.lift_mk]
+    (comapWeilArtinMap ψ).val x = ψ.val w := by
+  rw [comapWeilArtinMap_apply, ← h, openKerHom.lift_mk]
 
-/-- Every value `artinCharacter ψ x` is the value of `ψ` at an element of the Weil group whose
+/-- Every value `comapWeilArtinMap ψ x` is the value of `ψ` at an element of the Weil group whose
 degree is the normalized valuation of `x`. -/
-theorem exists_weilDegree_eq_and_artinCharacter_apply_eq (ψ : openKerHom (WeilGroup K) A) (x : Kˣ) :
+theorem exists_weilDegree_eq_and_comapWeilArtinMap_apply_eq (ψ : openKerHom (WeilGroup K) A)
+    (x : Kˣ) :
     ∃ w : WeilGroup K, weilDegree K w = normalizedValuation K x ∧
-      (artinCharacter ψ).val x = ψ.val w := by
+      (comapWeilArtinMap ψ).val x = ψ.val w := by
   obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap K x)
-  refine ⟨w, ?_, artinCharacter_apply_of_mk_eq ψ hw⟩
+  refine ⟨w, ?_, comapWeilArtinMap_apply_of_mk_eq ψ hw⟩
   rw [← weilDegreeAbelianization_mk, hw, weilDegreeAbelianization_weilArtinMap]
 
 /-- A smooth character of the Weil group is determined by the attached character of `Kˣ`, because
 the Artin map onto `W_K^ab` is surjective. -/
-theorem injective_artinCharacter :
-    Function.Injective (artinCharacter : openKerHom (WeilGroup K) A →* openKerHom Kˣ A) := by
+theorem injective_comapWeilArtinMap :
+    Function.Injective (comapWeilArtinMap : openKerHom (WeilGroup K) A →* openKerHom Kˣ A) := by
   intro ψ ψ' h
   ext w
   obtain ⟨x, hx⟩ := surjective_weilArtinMap K w
-  rw [← artinCharacter_apply_of_mk_eq ψ hx.symm, h, artinCharacter_apply_of_mk_eq ψ' hx.symm]
+  rw [← comapWeilArtinMap_apply_of_mk_eq ψ hx.symm, h, comapWeilArtinMap_apply_of_mk_eq ψ' hx.symm]
 
 /-- A smooth character of `Kˣ` comes from a smooth character of the Weil group exactly when it is
 trivial on the kernel of the Artin map. -/
-theorem mem_range_artinCharacter_iff {χ : openKerHom Kˣ A} :
-    χ ∈ (artinCharacter (K := K) (A := A)).range ↔ (weilArtinMap K).ker ≤ χ.val.ker := by
+theorem mem_range_comapWeilArtinMap_iff {χ : openKerHom Kˣ A} :
+    χ ∈ (comapWeilArtinMap (K := K) (A := A)).range ↔ (weilArtinMap K).ker ≤ χ.val.ker := by
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨ψ, rfl⟩ x hx
     rw [MonoidHom.mem_ker] at hx ⊢
-    rw [artinCharacter_apply, hx, map_one]
+    rw [comapWeilArtinMap_apply, hx, map_one]
   · let χ' : TopologicalAbelianization (WeilGroup K) →* A :=
       (weilArtinMap K).liftOfSurjective (surjective_weilArtinMap K) ⟨χ.val, h⟩
     have hχ' : χ'.comp (weilArtinMap K) = χ.val :=
@@ -114,14 +115,14 @@ theorem mem_range_artinCharacter_iff {χ : openKerHom Kˣ A} :
       mem_openKerHom.mpr (hopen.preimage continuous_quot_mk)⟩, ?_⟩
     ext x
     obtain ⟨w, hw⟩ := QuotientGroup.mk_surjective (weilArtinMap K x)
-    rw [artinCharacter_apply_of_mk_eq _ hw, ← hχ', MonoidHom.comp_apply, MonoidHom.comp_apply,
+    rw [comapWeilArtinMap_apply_of_mk_eq _ hw, ← hχ', MonoidHom.comp_apply, MonoidHom.comp_apply,
       QuotientGroup.mk'_apply, hw]
 
 /-- A smooth character of `Kˣ` attached to a character of the Weil group takes values of finite
 order on the units of the ring of integers. -/
-theorem isOfFinOrder_artinCharacter_apply (ψ : openKerHom (WeilGroup K) A) {u : Kˣ}
-    (hu : normalizedValuation K u = 1) : IsOfFinOrder ((artinCharacter ψ).val u) := by
-  obtain ⟨w, hw, h⟩ := exists_weilDegree_eq_and_artinCharacter_apply_eq ψ u
+theorem isOfFinOrder_comapWeilArtinMap_apply (ψ : openKerHom (WeilGroup K) A) {u : Kˣ}
+    (hu : normalizedValuation K u = 1) : IsOfFinOrder ((comapWeilArtinMap ψ).val u) := by
+  obtain ⟨w, hw, h⟩ := exists_weilDegree_eq_and_comapWeilArtinMap_apply_eq ψ u
   exact h ▸ isOfFinOrder_apply_of_weilDegree_eq_one (mem_openKerHom.mp ψ.property) (hw.trans hu)
 
 end TauCeti.ClassFieldTheory
