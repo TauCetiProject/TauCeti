@@ -193,6 +193,42 @@ section Formulas
 
 variable {α : Type u'} {β : Type v'}
 
+private theorem realize_liftAt_two_snoc {N : Type w} [L2.Structure N] {n : ℕ}
+    {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ : N} :
+    (t.liftAt 2 n).realize (Sum.elim v (Fin.snoc (Fin.snoc xs x₁) x₂)) =
+      t.realize (Sum.elim v xs) := by
+  rw [Term.realize_liftAt_self (k := 2), Fin.snoc_comp_castAdd (m := 1),
+    Fin.snoc_comp_castAdd (m := 0)]
+  rfl
+
+private theorem realize_liftAt_three_snoc {N : Type w} [L2.Structure N] {n : ℕ}
+    {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ : N} :
+    (t.liftAt 3 n).realize (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃)) =
+      t.realize (Sum.elim v xs) := by
+  rw [Term.realize_liftAt_self (k := 3), Fin.snoc_comp_castAdd (m := 2),
+    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0)]
+  rfl
+
+private theorem realize_liftAt_four_snoc {N : Type w} [L2.Structure N] {n : ℕ}
+    {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ x₄ : N} :
+    (t.liftAt 4 n).realize
+        (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃) x₄)) =
+      t.realize (Sum.elim v xs) := by
+  rw [Term.realize_liftAt_self (k := 4), Fin.snoc_comp_castAdd (m := 3),
+    Fin.snoc_comp_castAdd (m := 2), Fin.snoc_comp_castAdd (m := 1),
+    Fin.snoc_comp_castAdd (m := 0)]
+  rfl
+
+private theorem realize_liftAt_five_snoc {N : Type w} [L2.Structure N] {n : ℕ}
+    {t : L2.Term (α ⊕ Fin n)} {v : α → N} {xs : Fin n → N} {x₁ x₂ x₃ x₄ x₅ : N} :
+    (t.liftAt 5 n).realize
+        (Sum.elim v (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc xs x₁) x₂) x₃) x₄) x₅)) =
+      t.realize (Sum.elim v xs) := by
+  rw [Term.realize_liftAt_self (k := 5), Fin.snoc_comp_castAdd (m := 4),
+    Fin.snoc_comp_castAdd (m := 3), Fin.snoc_comp_castAdd (m := 2),
+    Fin.snoc_comp_castAdd (m := 1), Fin.snoc_comp_castAdd (m := 0)]
+  rfl
+
 /-- Bounded `Σ⁰₀` formula expressing `L2.BetaMem k m nr i`. -/
 def betaMemFormula {n s : ℕ} (k m nr i : L2.Term (α ⊕ Fin n)) :
     BoundedFormula L2 α β n s :=
@@ -244,9 +280,7 @@ def isCanonBetaFormula {n s : ℕ} (c k m nr : L2.Term (α ⊕ Fin n)) :
     (isCanonBetaFormula (β := β) c k m nr : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsCanonBeta (c.realize (Sum.elim v xs)) (k.realize (Sum.elim v xs))
         (m.realize (Sum.elim v xs)) (nr.realize (Sum.elim v xs)) := by
-  simp [isCanonBetaFormula, isCanonBeta_iff, Term.liftAt, Sum.elim_comp_map]
-  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
-    Fin.castAdd, Fin.castLE, Fin.castLT]
+  simp [isCanonBetaFormula, isCanonBeta_iff, realize_liftAt_four_snoc, realize_liftAt_five_snoc]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.SeqAt sc i j`. -/
 def seqAtFormula {n s : ℕ} (sc i j : L2.Term (α ⊕ Fin n)) :
@@ -271,9 +305,7 @@ def seqAtFormula {n s : ℕ} (sc i j : L2.Term (α ⊕ Fin n)) :
     (seqAtFormula (β := β) sc i j : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       SeqAt (sc.realize (Sum.elim v xs)) (i.realize (Sum.elim v xs))
         (j.realize (Sum.elim v xs)) := by
-  simp [seqAtFormula, seqAt_iff, Term.liftAt, Sum.elim_comp_map]
-  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
-    Fin.castAdd, Fin.castLE, Fin.castLT]
+  simp [seqAtFormula, seqAt_iff, realize_liftAt_two_snoc, realize_liftAt_three_snoc]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsSeqCode sc lc`. -/
 def isSeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
@@ -315,9 +347,8 @@ def isSeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     (sc lc : L2.Term (α ⊕ Fin n)) :
     (isSeqCodeFormula (β := β) sc lc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsSeqCode (sc.realize (Sum.elim v xs)) (lc.realize (Sum.elim v xs)) := by
-  simp [isSeqCodeFormula, isSeqCode_iff, Term.liftAt, Sum.elim_comp_map, and_assoc]
-  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
-    Fin.castAdd, Fin.castLE, Fin.castLT]
+  simp [isSeqCodeFormula, isSeqCode_iff, realize_liftAt_two_snoc, realize_liftAt_three_snoc,
+    realize_liftAt_four_snoc, and_assoc]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsBinarySeqCode sc lc`. -/
 def isBinarySeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
@@ -339,8 +370,7 @@ def isBinarySeqCodeFormula {n s : ℕ} (sc lc : L2.Term (α ⊕ Fin n)) :
     {Xs : Fin s → CodedSet M} (sc lc : L2.Term (α ⊕ Fin n)) :
     (isBinarySeqCodeFormula (β := β) sc lc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsBinarySeqCode (sc.realize (Sum.elim v xs)) (lc.realize (Sum.elim v xs)) := by
-  simp [isBinarySeqCodeFormula, isBinarySeqCode_iff, Term.liftAt, Sum.elim_comp_map,
-    Fin.snoc_comp_castAdd (m := 0)]
+  simp [isBinarySeqCodeFormula, isBinarySeqCode_iff, realize_liftAt_two_snoc]
 
 /-- Bounded `Σ⁰₀` formula expressing `L2.IsSeqPrefix sc tc`. -/
 def isSeqPrefixFormula {n s : ℕ} (sc tc : L2.Term (α ⊕ Fin n)) :
@@ -368,9 +398,8 @@ def isSeqPrefixFormula {n s : ℕ} (sc tc : L2.Term (α ⊕ Fin n)) :
     (sc tc : L2.Term (α ⊕ Fin n)) :
     (isSeqPrefixFormula (β := β) sc tc : BoundedFormula L2 α β n s).Realize M v xs V Xs ↔
       IsSeqPrefix (sc.realize (Sum.elim v xs)) (tc.realize (Sum.elim v xs)) := by
-  simp [isSeqPrefixFormula, isSeqPrefix_iff, Term.liftAt, Sum.elim_comp_map, and_assoc]
-  simp [Function.comp_def, Fin.snoc, Nat.add_assoc, Nat.lt_add_right, Fin.is_lt,
-    Fin.castAdd, Fin.castLE, Fin.castLT]
+  simp [isSeqPrefixFormula, isSeqPrefix_iff, realize_liftAt_two_snoc, realize_liftAt_three_snoc,
+    realize_liftAt_four_snoc, and_assoc]
 
 end Formulas
 

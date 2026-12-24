@@ -116,10 +116,10 @@ open scoped FirstOrder TauCeti.SecondOrder
     L2.realize_isSeqPrefixFormula, L2.realize_isSeqCodeFormula, L2.realize_allLtN,
     L2.realize_seqAtFormula, L2.realize_pairTerm, L2.realize_zero, L2.realize_one,
     FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last,
-    Fin.snoc_castSucc, and_assoc, modelsWKL_iff, CodedSet.isInfiniteBinaryTree_iff,
+    Fin.snoc_castSucc, ExistsUnique, and_assoc, modelsWKL_iff, CodedSet.isInfiniteBinaryTree_iff,
     CodedSet.isBinaryTree_iff, CodedSet.isPath_iff, CodedSet.isNatPath_iff, CodedSet.isNatSeq_iff]
   refine forall_congr' fun T => imp_congr_right fun _ => exists_congr fun f => ?_
-  refine and_congr_right fun _ => and_congr (forall_congr' fun _ => Iff.rfl) ?_
+  refine and_congr_right fun _ => and_congr_right fun _ => ?_
   refine ⟨fun ⟨hbin, hpath⟩ => ⟨fun k => ?_, hbin⟩, fun ⟨hpath, hbin⟩ => ⟨hbin, fun k => ?_⟩⟩
   · obtain ⟨s, hs, hlen, hseq⟩ := hpath k
     exact ⟨s, hs, hlen, fun i j hlt => hseq i hlt j⟩

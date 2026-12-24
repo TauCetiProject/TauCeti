@@ -25,7 +25,7 @@ a set hold in every `ω`-model, whatever its sets: the basic axioms, induction f
 contrast, depend on the sets of the model: the standard model `stdModel = (ℕ, P(ℕ))` satisfies
 every comprehension instance, hence `ACA₀`, `RCA₀`, and `Σ⁰₁` separation, as well as `WKL` and
 `WKL₀`, while the `ω`-model `(ℕ, {∅})` fails `Σ⁰₀` comprehension (hence `Δ⁰₁` comprehension) and
-the singleton `ω`-model containing only the all-zero binary tree fails `WKL`.
+some `ω`-model fails `WKL`.
 
 ## Main results
 
@@ -216,8 +216,10 @@ theorem stdModel_models_WKL : stdModel ⊨ WKL := by
     (fun _ _ => Set.toFinite _)
   let fVal (n : ℕ) : ℕ := ((g (n + 1)).val (Fin.last n)).val
   let f : CodedSet stdModel := ⟨{p | ∃ i : ℕ, p = L2.pair i (fVal i)}, mem_sets_stdModel _⟩
+  have hmem_f (p : ℕ) : p ∈ f ↔ ∃ i : ℕ, p = L2.pair i (fVal i) :=
+    (CodedSet.mem_mk _ p).trans Set.mem_ofPred
   refine ⟨f, ?_⟩
-  rw [CodedSet.isPath_iff, CodedSet.isNatPath_iff, CodedSet.isNatSeq_iff]
+  simp only [CodedSet.isPath_iff, CodedSet.isNatPath_iff, CodedSet.isNatSeq_iff, hmem_f]
   refine ⟨⟨⟨fun _ ⟨i, hp⟩ => ⟨i, fVal i, hp⟩, fun i => ⟨fVal i, ⟨i, rfl⟩, fun _ ⟨_, hj⟩ => by
       obtain ⟨rfl, rfl⟩ := L2.pair_inj_nat.mp hj; rfl⟩⟩, fun k => ?_⟩, fun i _ ⟨_, hij⟩ => ?_⟩
   · obtain ⟨s, hsT, hsBin, hsAgree⟩ := (g k).property
@@ -245,10 +247,15 @@ theorem stdModel_models_WKL0 : stdModel ⊨ WKL0 :=
 private def allZeroBinTree : Set ℕ :=
   {s : ℕ | ∃ k : ℕ, L2.IsBinarySeqCode s k ∧ ∀ i < k, L2.SeqAt s i 0}
 
+private theorem mem_allZeroBinTree_iff (s : ℕ) :
+    s ∈ allZeroBinTree ↔ ∃ k : ℕ, L2.IsBinarySeqCode s k ∧ ∀ i < k, L2.SeqAt s i 0 :=
+  Set.mem_ofPred
+
 private theorem isInfiniteBinaryTree_allZeroBinTree {M : SecondOrder.Model ℕ}
     (hmem : allZeroBinTree ∈ M.sets) :
     (⟨allZeroBinTree, hmem⟩ : CodedSet M).IsInfiniteBinaryTree := by
-  rw [CodedSet.isInfiniteBinaryTree_iff, CodedSet.isBinaryTree_iff]
+  simp only [CodedSet.isInfiniteBinaryTree_iff, CodedSet.isBinaryTree_iff, CodedSet.mem_mk,
+    mem_allZeroBinTree_iff]
   refine ⟨⟨fun s hs => ?_, fun s t ht hpref => ?_⟩, fun k => ?_⟩
   · obtain ⟨k, hbin, -⟩ := hs; exact ⟨k, hbin⟩
   · rw [L2.isSeqPrefix_iff] at hpref
@@ -266,34 +273,21 @@ private theorem isInfiniteBinaryTree_allZeroBinTree {M : SecondOrder.Model ℕ}
       ⟨hsCode, fun _ _ _ _ hsij => Or.inl (by simpa using ((hseqAt _ _).mp hsij).2)⟩
     exact ⟨s, ⟨k, hbin, fun i hi => (hseqAt i 0).mpr ⟨hi, rfl⟩⟩, hbin⟩
 
-/-- There is an `ω`-model that fails Weak König's Lemma `WKL`: the singleton model containing only
-the tree of all-zero binary sequence codes. -/
-theorem exists_not_models_WKL_omegaModel :
-    ∃ (S : Set (Set ℕ)) (hS : S.Nonempty), ¬ omegaModel S hS ⊨ WKL := by
-  refine ⟨{allZeroBinTree}, Set.singleton_nonempty allZeroBinTree, fun h => ?_⟩
-  let M := omegaModel {allZeroBinTree} (Set.singleton_nonempty allZeroBinTree)
-  let T : CodedSet M := ⟨allZeroBinTree, (mem_sets_omegaModel ..).mpr (Set.mem_singleton _)⟩
-  have hWKL := M.satisfies_WKL.mp h
-  rw [Model.modelsWKL_iff] at hWKL
-  obtain ⟨f, hf⟩ := hWKL T (isInfiniteBinaryTree_allZeroBinTree T.mem_sets)
-  rw [CodedSet.isPath_iff, CodedSet.isNatPath_iff] at hf
-  have hfT : (f : Set ℕ) = allZeroBinTree := by simpa [M] using f.coe_mem_sets
-  obtain ⟨s₂, hs₂T, hs₂Code, -⟩ := hf.1.2 2
-  have hs₂f : s₂ ∈ f := SetLike.mem_coe.mp (hfT.symm ▸ hs₂T)
-  obtain ⟨k₂, hs₂Bin, hs₂Zero⟩ := hs₂T
-  rw [L2.isBinarySeqCode_iff] at hs₂Bin
-  have hk₂_eq : k₂ = 2 := hs₂Bin.1.len_unique_nat hs₂Code
-  have h00 := hs₂Zero 0 (by omega)
-  have h10 := hs₂Zero 1 (by omega)
+/-- Any canonical sequence code `s` of the length-2 zero sequence decomposes as
+`L2.pair k (L2.pair m n)` with `5 ≤ L2.pair m n`, since both `β`-parameters `m` and `n` must be
+positive to exclude `L2.pair 0 1 = 1`. -/
+private theorem exists_pair_ge_five_of_seqCode_two_zeros {s : ℕ} (hs : L2.IsSeqCode s 2)
+    (h00 : L2.SeqAt s 0 0) (h10 : L2.SeqAt s 1 0) :
+    ∃ k m n : ℕ, s = L2.pair k (L2.pair m n) ∧ 5 ≤ L2.pair m n := by
   rw [L2.seqAt_iff] at h10
   obtain ⟨k, hk, m, hm, n, hn, hc, hbm10⟩ := h10
   have hk_gt : 1 < k := by
     have h2 : L2.pair 1 0 < k := (L2.lt_iff ..).mp hbm10.lt
     simp [L2.pair_eq] at h2; omega
   have hnot_beta1 : ¬ L2.BetaMem k m n 1 := fun hbm1 => by
-    have h01 : L2.SeqAt s₂ 0 1 := (L2.seqAt_iff ..).mpr
+    have h01 : L2.SeqAt s 0 1 := (L2.seqAt_iff ..).mpr
       ⟨k, hk, m, hm, n, hn, hc, by simpa [L2.pair_eq] using hbm1⟩
-    have := hs₂Bin.1.seqAt_unique_nat h00 h01
+    have := hs.seqAt_unique_nat h00 h01
     omega
   have hm_pos : 0 < m := by
     by_contra hm0
@@ -310,9 +304,30 @@ theorem exists_not_models_WKL_omegaModel :
     have hsq : 4 ≤ (m + n) * (m + n) :=
       Nat.mul_le_mul (show 2 ≤ m + n by omega) (show 2 ≤ m + n by omega)
     omega
-  rw [L2.isCanonBeta_iff] at hc
+  exact ⟨k, m, n, ((L2.isCanonBeta_iff ..).mp hc).1, hpair_ge⟩
+
+/-- There is an `ω`-model that does not satisfy Weak König's Lemma `WKL`. -/
+theorem exists_not_models_WKL_omegaModel :
+    ∃ (S : Set (Set ℕ)) (hS : S.Nonempty), ¬ omegaModel S hS ⊨ WKL := by
+  refine ⟨{allZeroBinTree}, Set.singleton_nonempty allZeroBinTree, fun h => ?_⟩
+  let M := omegaModel {allZeroBinTree} (Set.singleton_nonempty allZeroBinTree)
+  let T : CodedSet M := ⟨allZeroBinTree, (mem_sets_omegaModel ..).mpr (Set.mem_singleton _)⟩
+  have hWKL := M.satisfies_WKL.mp h
+  rw [Model.modelsWKL_iff] at hWKL
+  obtain ⟨f, hf⟩ := hWKL T (isInfiniteBinaryTree_allZeroBinTree T.mem_sets)
+  rw [CodedSet.isPath_iff, CodedSet.isNatPath_iff] at hf
+  have hfT : (f : Set ℕ) = allZeroBinTree := by simpa [M] using f.coe_mem_sets
+  obtain ⟨s₂, hs₂T, hs₂Code, -⟩ := hf.1.2 2
+  have hs₂_mem : s₂ ∈ allZeroBinTree := (CodedSet.mem_mk _ s₂).mp hs₂T
+  have hs₂f : s₂ ∈ f := SetLike.mem_coe.mp (hfT.symm ▸ hs₂_mem)
+  obtain ⟨k₂, hs₂Bin, hs₂Zero⟩ := (mem_allZeroBinTree_iff s₂).mp hs₂_mem
+  rw [L2.isBinarySeqCode_iff] at hs₂Bin
+  have hk₂_eq : k₂ = 2 := hs₂Bin.1.len_unique_nat hs₂Code
+  -- `s₂ = L2.pair k (L2.pair m n) ∈ f` forces a binary-path entry `L2.pair m n ≥ 5`.
+  obtain ⟨k, m, n, hs₂_eq, hpair_ge⟩ := exists_pair_ge_five_of_seqCode_two_zeros hs₂Code
+    (hs₂Zero 0 (by omega)) (hs₂Zero 1 (by omega))
   have h1_eq : (1 : ℕ) = L2.one := by simp
-  rcases hf.2 k (L2.pair m n) (hc.1 ▸ hs₂f) with h0 | h1
+  rcases hf.2 k (L2.pair m n) (hs₂_eq ▸ hs₂f) with h0 | h1
   · simp at h0; omega
   · rw [← h1_eq] at h1; omega
 
