@@ -256,8 +256,9 @@ theorem IsSymm.dfpInvUpdate {H : Matrix ι ι 𝕜} (hH : H.IsSymm) (s y : ι �
 /-- **The BFGS update commutes with changes of variables.** Replacing the matrix `B` by the
 congruent matrix `Pᵀ B P`, the step `P s` by `s` and the gradient change `y` by `Pᵀ y` turns the
 update into its congruence by `P`: `bfgsUpdate (Pᵀ B P) s (Pᵀ y) = Pᵀ (bfgsUpdate B (P s) y) P`.
-No invertibility of `P` is needed. -/
-theorem bfgsUpdate_transpose_mul_mul (B P : Matrix ι ι 𝕜) (s y : ι → 𝕜) :
+No invertibility of `P` is needed, and `P` may be rectangular. -/
+theorem bfgsUpdate_transpose_mul_mul {κ : Type*} [Fintype κ] (B : Matrix ι ι 𝕜)
+    (P : Matrix ι κ 𝕜) (s : κ → 𝕜) (y : ι → 𝕜) :
     bfgsUpdate (Pᵀ * B * P) s (Pᵀ *ᵥ y) = Pᵀ * bfgsUpdate B (P *ᵥ s) y * P := by
   have hBs : (Pᵀ * B * P) *ᵥ s = Pᵀ *ᵥ (B *ᵥ (P *ᵥ s)) := by
     simp only [mulVec_mulVec, Matrix.mul_assoc]
@@ -265,10 +266,9 @@ theorem bfgsUpdate_transpose_mul_mul (B P : Matrix ι ι 𝕜) (s y : ι → �
     simp only [← vecMul_transpose, vecMul_vecMul, Matrix.mul_assoc]
   have hys : (Pᵀ *ᵥ y) ⬝ᵥ s = y ⬝ᵥ (P *ᵥ s) := by
     rw [mulVec_transpose, dotProduct_mulVec]
-  rw [bfgsUpdate_def, bfgsUpdate_def, dotProduct_transpose_mul_mul_mulVec P B P s s, hys, hBs, hsB,
-    Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul,
-    Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul]
-  simp only [mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
+  rw [bfgsUpdate_def, bfgsUpdate_def, dotProduct_transpose_mul_mul_mulVec P B P s s, hys, hBs, hsB]
+  simp only [Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, mul_vecMulVec, vecMulVec_mul, mulVec_transpose]
 
 /-! ### The quadratic form of the DFP update -/
 

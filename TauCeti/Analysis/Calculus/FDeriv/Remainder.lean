@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -49,14 +50,17 @@ For a family that is jointly `C²` at the graph of `x` the remainder is quadrati
 `K`, in the two-point form
 `‖F p (x p + a) - F p (x p + b) - fderiv ℝ (F p) (x p) (a - b)‖ ≤ L max ‖a‖ ‖b‖ ‖a - b‖`
 (`IsCompact.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul`). This is the bound on the nonlinear
-part of a map that a Newton iteration needs. The same two-point bound holds for a single map whose
-derivative is merely Lipschitz at the centre, `‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖` on a closed ball
-(`TauCeti.norm_sub_sub_fderiv_sub_le_mul`); applied to a gradient whose Hessian is Lipschitz at a
-minimizer it bounds the secant error of a quasi-Newton step.
+part of a map that a Newton iteration needs.
 
-All of these assume regularity only at the points `(p, x p)`, `p ∈ K`. Since `C^k` regularity at
-a point holds near it, it then holds on a neighbourhood of uniform radius about the compact graph,
-which is where the mean value inequality is applied.
+All of these compact-family results assume regularity only at the points `(p, x p)`, `p ∈ K`.
+Since `C^k` regularity at a point holds near it, it then holds on a neighbourhood of uniform radius
+about the compact graph, which is where the mean value inequality is applied.
+
+The same two-point bound holds for a single map `g` that is differentiable on a closed ball about
+`c` and whose derivative is Lipschitz at the centre there, `‖Dg(y) - Dg(c)‖ ≤ L ‖y - c‖`
+(`TauCeti.norm_sub_sub_fderiv_sub_le_mul`, from the quadratic mean value inequality
+`Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`); applied to a gradient whose Hessian is
+Lipschitz at a minimizer it bounds the secant error of a quasi-Newton step.
 
 If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H` on `s`, then along
 a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
@@ -281,15 +285,11 @@ theorem TauCeti.norm_sub_sub_fderiv_sub_le_mul {g : E → G} {c : E} {r L : ℝ}
       rw [add_sub_cancel_left] at h
       exact norm_eq_zero.1 (le_antisymm (nonpos_of_mul_nonneg_right h hL0) (norm_nonneg v))
     simp [h0 hca, h0 hcb]
-  set m := max ‖a‖ ‖b‖
-  have hball : closedBall c m ⊆ closedBall c r := closedBall_subset_closedBall (max_le ha hb)
-  have hbound (y : E) (hy : y ∈ closedBall c m) : ‖fderiv ℝ g y - fderiv ℝ g c‖ ≤ L * m := by
-    refine (hL y (hball hy)).trans (mul_le_mul_of_nonneg_left ?_ hL0)
-    rwa [mem_closedBall, dist_eq_norm] at hy
-  have hxa : c + a ∈ closedBall c m := by simp [mem_closedBall, dist_eq_norm, m]
-  have hxb : c + b ∈ closedBall c m := by simp [mem_closedBall, dist_eq_norm, m]
-  simpa [add_sub_add_left_eq_sub] using (convex_closedBall c m).norm_image_sub_le_of_norm_fderiv_le'
-    (fun y hy ↦ hd y (hball hy)) hbound hxb hxa
+  have h := (convex_closedBall c r).norm_image_sub_sub_le_of_norm_fderiv_sub_le hd hL hcb hca
+  rw [add_sub_add_left_eq_sub, add_sub_cancel_left, add_sub_cancel_left] at h
+  -- The arithmetic mean of `‖a‖` and `‖b‖` is at most their maximum.
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  nlinarith [le_max_left ‖a‖ ‖b‖, le_max_right ‖a‖ ‖b‖]
 
 /-- **Uniform quadratic remainder over a compact parameter set.** Let `F : P → E → G` be jointly
 `C²` at the points `(p, x p)`, where `x : P → E` is continuous on a compact set `K` and `p ∈ K`.

@@ -15,8 +15,9 @@ public import TauCeti.Analysis.Normed.Group.RelativeApproximation
 A linear bound on the norm of a residual gives a quadratic bound on its pairing with the step.
 
 In particular, if `y` is within `δ ‖s‖` of `s`, then `⟪y, s⟫ ≥ (1 - δ) ‖s‖²` and
-`‖y‖ ≤ (1 + δ) ‖s‖`, so the ratios `m = ⟪y, s⟫ / ‖s‖²` and `M = ‖y‖² / ⟪y, s⟫` are close to `1`
-when `δ` is small, and `M - log m - 1 ≤ δ (4 + δ) / (1 - δ)`
+`‖y‖ ≤ (1 + δ) ‖s‖`. If moreover `s ≠ 0` and `δ < 1`, then `⟪y, s⟫ > 0`, the ratios
+`m = ⟪y, s⟫ / ‖s‖²` and `M = ‖y‖² / ⟪y, s⟫` are close to `1` when `δ` is small, and
+`M - log m - 1 ≤ δ (4 + δ) / (1 - δ)`
 (`TauCeti.norm_sq_div_inner_sub_log_sub_one_le`). For a quasi-Newton step `s` with gradient change
 `y`, `M - log m - 1` is the term by which the BFGS update can increase `trace B - log (det B)`
 (Nocedal–Wright, (6.50)), and this bound is the estimate (6.56)–(6.58) in their proof that BFGS
