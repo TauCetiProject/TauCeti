@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import Mathlib.Analysis.Calculus.Deriv.ZPow
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 
 /-!
 # The Casimir value of inverse products of principal minors
@@ -73,17 +74,12 @@ theorem rightLineDeriv_single_eq_of_eventually {f : Matrix ι ι 𝕜 → E} {s 
     · intro c _ hc
       simp [Y, single_apply, Ne.symm hc]
     · simp
-  have h_path : HasDerivAt (fun t : 𝕜 ↦ s * (1 + t • Y)) (s * Y) 0 := by
-    have h_eq' : (fun t : 𝕜 ↦ s * (1 + t • Y)) = fun t ↦ s + t • (s * Y) := by
-      funext t
-      rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
-    rw [h_eq']
-    exact (((hasDerivAt_id' (0 : 𝕜)).smul_const (s * Y)).const_add s).congr_deriv (one_smul _ _)
-  have h_line : HasDerivAt (fun t : 𝕜 ↦ f (s * (1 + t • Y))) (fderiv 𝕜 f s (s * Y)) 0 :=
-    hf.hasFDerivAt.comp_hasDerivAt_of_eq 0 h_path (by simp)
   rw [rightLineDeriv_def]
-  refine h_line.unique ((h_prod.smul_const (f s)).congr_of_eventuallyEq ?_)
+  refine (hf.hasFDerivAt.hasLineDerivAt (s * Y)).unique ?_
+  unfold HasLineDerivAt
+  refine (h_prod.smul_const (f s)).congr_of_eventuallyEq ?_
   filter_upwards [h] with t ht
+  rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul] at ht
   rw [ht, diagChar_def]
   simp
 
@@ -95,16 +91,11 @@ theorem rightLineDerivCasimir_inv_principalMinorProd [CompleteSpace 𝕜] {w : �
     rightLineDerivCasimir 𝕜 (fun M : Matrix ι ι 𝕜 ↦ (M.principalMinorProd (-w))⁻¹) Y =
       (∑ a, (w a : 𝕜) ^ 2 + ∑ a, ∑ b ∈ univ.filter (fun b ↦ w a < w b), ((w a : 𝕜) - w b)) *
         (Y.principalMinorProd (-w))⁻¹ := by
-  have hS : ∀ᶠ M in 𝓝 Y, M.det ≠ 0 ∧ M.principalMinorProd (-w) ≠ 0 :=
-    ((continuous_id.matrix_det.continuousAt).eventually_ne hY).and
-      ((analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
-          (-w)).continuousAt.eventually_ne hYw)
-  have h := rightLineDerivCasimir_eq_smul_of_eventually (-w) (fun a ↦ (w a : 𝕜))
-    ((analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
-      (-w)).fun_inv hYw).contDiffAt
-    (hS.mono fun M ⟨hM, hMw⟩ a b hab ↦ by
-      refine rightLineDeriv_single_eq_of_eventually ((analyticAt_principalMinorProd (f := id)
-        (fun a c ↦ analyticAt_apply_apply a c M) hM (-w)).fun_inv hMw).differentiableAt w ?_
+  have hA := (analyticAt_principalMinorProd (f := id) (fun a c ↦ analyticAt_apply_apply a c Y) hY
+    (-w)).fun_inv hYw
+  have h := rightLineDerivCasimir_eq_smul_of_eventually (-w) (fun a ↦ (w a : 𝕜)) hA.contDiffAt
+    (hA.eventually_analyticAt.mono fun M hM a b hab ↦ by
+      refine rightLineDeriv_single_eq_of_eventually hM.differentiableAt w ?_
       have h_det : ∀ᶠ t : 𝕜 in 𝓝 0, (1 + t • single a b (1 : 𝕜)).det ≠ 0 :=
         ContinuousAt.eventually_ne (by fun_prop) (by simp)
       filter_upwards [h_det] with t ht

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Analytic.Constructions
 
 /-!
 # Right derivatives on a normed algebra
@@ -65,9 +66,9 @@ variable {𝕜}
 
 /-- `T_X F` is analytic wherever `F` is. -/
 theorem analyticAt_rightLineDeriv [CompleteSpace E] (X : A) {F : A → E} {p : A}
-    (hF : AnalyticAt 𝕜 F p) : AnalyticAt 𝕜 (rightLineDeriv 𝕜 X F) p :=
-  ((ContinuousLinearMap.apply 𝕜 E : A →L[𝕜] (A →L[𝕜] E) →L[𝕜] E).analyticAt_bilinear
-    (p * X, fderiv 𝕜 F p)).comp₂ (analyticAt_id.mul analyticAt_const) hF.fderiv
+    (hF : AnalyticAt 𝕜 F p) : AnalyticAt 𝕜 (rightLineDeriv 𝕜 X F) p := by
+  rw [rightLineDeriv_eq]
+  exact hF.fderiv.clm_apply (analyticAt_id.mul analyticAt_const)
 
 /-- `T_X F` is differentiable wherever `F` is `C²`. -/
 theorem differentiableAt_rightLineDeriv (X : A) {F : A → E} {p : A} (hF : ContDiffAt 𝕜 2 F p) :

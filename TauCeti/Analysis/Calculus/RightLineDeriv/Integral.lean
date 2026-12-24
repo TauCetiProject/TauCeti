@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.RightLineDeriv.Basic
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
@@ -43,14 +45,6 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
   [NormedSpace ℂ E] [MeasurableSpace α] [TopologicalSpace α] [OpensMeasurableSpace α]
   {μ : Measure α} {f : A × Y → E} {φ : α → Y} {g : α → ℂ} {K : Set Y} {p : A}
 
-/-- The right derivative in the first variable of `f : A × Y → E`. -/
-private theorem rightLineDeriv_fst_eq (X : A) {x : A} {y : Y} (hf : DifferentiableAt ℂ f (x, y)) :
-    rightLineDeriv ℂ X (fun q ↦ f (q, y)) x = fderiv ℂ f (x, y) (x * X, 0) := by
-  have h := hf.hasFDerivAt.comp x (hasFDerivAt_prodMk_left x y)
-  rw [rightLineDeriv_def, show (fun q ↦ f (q, y)) = f ∘ fun e ↦ (e, y) from
-    (Function.comp_def _ _).symm, h.fderiv]
-  simp
-
 /-- **Right derivatives under the integral sign.** Let `f : A × Y → E` be jointly `ℂ`-analytic at
 every point of `{p} × K` with `K` compact, let `φ` be continuous with values in `K`, and let `g` be
 integrable. Then `T_X (q ↦ ∫ a, g a • f (q, φ a)) p = ∫ a, g a • T_X (q ↦ f (q, φ a)) p`. -/
@@ -66,7 +60,7 @@ theorem rightLineDeriv_integral_smul (X : A) (hK : IsCompact K)
     integral_smul_fderiv_comp_inl_apply hK hφ hφK hf hg]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   dsimp only
-  rw [rightLineDeriv_fst_eq X (hf _ (hφK a)).differentiableAt]
+  rw [rightLineDeriv_def, (hf _ (hφK a)).differentiableAt.fderiv_apply_mk_zero]
 
 /-- The right derivative in the parameter of a jointly analytic integrand is jointly analytic. -/
 theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] (X : A) {y : Y}
@@ -75,12 +69,11 @@ theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] (X : A) {y : Y}
   have h : (fun x : A × Y ↦ fderiv ℂ f x (x.1 * X, 0)) =ᶠ[𝓝 (p, y)]
       fun x : A × Y ↦ rightLineDeriv ℂ X (fun q ↦ f (q, x.2)) x.1 := by
     filter_upwards [hf.eventually_analyticAt] with x hx
-    exact (rightLineDeriv_fst_eq X hx.differentiableAt).symm
+    exact (hx.differentiableAt.fderiv_apply_mk_zero _).trans (rightLineDeriv_def ℂ X _ _).symm
   refine AnalyticAt.congr ?_ h
   have hu : AnalyticAt ℂ (fun x : A × Y ↦ ((x.1 * X, 0) : A × Y)) (p, y) :=
     (analyticAt_fst.mul analyticAt_const).prod analyticAt_const
-  exact ((ContinuousLinearMap.apply ℂ E : A × Y →L[ℂ] (A × Y →L[ℂ] E) →L[ℂ] E).analyticAt_bilinear
-    ((p * X, 0), fderiv ℂ f (p, y))).comp₂ hu hf.fderiv
+  exact hf.fderiv.clm_apply hu
 
 /-- **Second right derivatives under the integral sign.** Under the hypotheses of
 `TauCeti.rightLineDeriv_integral_smul`,

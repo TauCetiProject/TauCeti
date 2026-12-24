@@ -92,9 +92,9 @@ noncomputable def smoothMatrixFunctions.mulRightDeriv (Y : Matrix n n ℂ) :
       exact (contDiff_infty_iff_fderiv.1 f.property).2.clm_apply (contDiff_id.mul contDiff_const)⟩
   map_add' f g := by
     ext x
-    simp only [Submodule.coe_add, Pi.add_apply, rightLineDeriv_def]
-    exact DFunLike.congr_fun (fderiv_add (smoothMatrixFunctions.differentiable_coe f x)
-      (smoothMatrixFunctions.differentiable_coe g x)) (x * Y)
+    simp only [Submodule.coe_add, Pi.add_apply]
+    exact rightLineDeriv_add Y (smoothMatrixFunctions.differentiable_coe f x)
+      (smoothMatrixFunctions.differentiable_coe g x)
   map_smul' c f := by
     ext x
     simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply]
