@@ -102,20 +102,40 @@ theorem natCard_quotSMulTop_eq_natCard_torsionBy [Finite M] :
   rw [hrange, hker, card_eq_card_quotient_mul_card (r • ⊤ : Submodule R M)] at h
   exact Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ↥(r • ⊤ : Submodule R M))) h
 
-/-- A surjective `R`-linear map `p : M →ₗ[R] N` from an `R`-module `M` with finitely many elements
-does not increase the order of the `r`-torsion: `#N[r] ≤ #M[r]`.
+/-- Let `R` be a commutative semiring. A surjective `R`-linear map `p : M →ₗ[R] N` from an
+additive group `M` with finitely many elements does not increase the order of the `r`-torsion:
+`#N[r] ≤ #M[r]`.
 
 Adapted from `New.card_torsionBy_le_of_surjective` in
 `grh/src/Lib/ClassField/GreenbergWiles/RelationsModL.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
-theorem _root_.LinearMap.natCard_torsionBy_le_of_surjective [Finite M] {N : Type*}
-    [AddCommGroup N] [Module R N] (p : M →ₗ[R] N) (hp : Surjective p) :
+theorem _root_.LinearMap.natCard_torsionBy_le_of_surjective {R M N : Type*} [CommSemiring R]
+    [AddCommGroup M] [Module R M] [Finite M] [AddCommMonoid N] [Module R N] (r : R)
+    (p : M →ₗ[R] N) (hp : Surjective p) :
     Nat.card (torsionBy R N r) ≤ Nat.card (torsionBy R M r) := by
+  -- `N` is an additive group, being the image of one
+  let _ : Neg N := ⟨fun y ↦ p (-surjInv hp y)⟩
+  have hneg (y : N) : -y + y = 0 :=
+    (congrArg (-y + ·) (surjInv_eq hp y).symm).trans
+      ((map_add p _ _).symm.trans (by rw [neg_add_cancel, map_zero]))
+  let _ : AddCommGroup N :=
+    { ‹AddCommMonoid N›, ‹Neg N› with zsmul := zsmulRec, neg_add_cancel := hneg }
   have : Finite N := .of_surjective p hp
-  have : Finite (QuotSMulTop r M) := .of_surjective _ (mkQ_surjective _)
-  rw [← natCard_quotSMulTop_eq_natCard_torsionBy, ← natCard_quotSMulTop_eq_natCard_torsionBy]
-  exact Nat.card_le_card_of_surjective _ (QuotSMulTop.map_surjective r hp)
+  let f : M →+ M := (DistribSMul.toLinearMap R M r).toAddMonoidHom
+  let g : N →+ N := (DistribSMul.toLinearMap R N r).toAddMonoidHom
+  -- the torsion orders are the indices of `rM` and `rN`, and `p` maps `rM` onto `rN`
+  have h : f.range.map p.toAddMonoidHom = g.range := by
+    have hcomp : p.toAddMonoidHom.comp f = g.comp p.toAddMonoidHom :=
+      AddMonoidHom.ext fun x ↦ map_smul p r x
+    rw [AddMonoidHom.map_range, hcomp, ← AddMonoidHom.map_range,
+      AddMonoidHom.range_eq_top.mpr hp, ← AddMonoidHom.range_eq_map]
+  calc Nat.card g.ker
+    _ = (f.range.map p.toAddMonoidHom).index := by rw [h, AddSubgroup.index_range]
+    _ ≤ f.range.index :=
+      Nat.le_of_dvd (Nat.pos_of_ne_zero AddSubgroup.FiniteIndex.index_ne_zero)
+        (AddSubgroup.index_map_dvd _ hp)
+    _ = Nat.card f.ker := AddSubgroup.index_range
 
 end Finite
 

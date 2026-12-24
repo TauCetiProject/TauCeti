@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.LinearAlgebra.Quotient.Defs
-public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Module.CharacterModule.Torsion
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.EulerQuotient
@@ -21,7 +20,7 @@ import TauCeti.LinearAlgebra.Pi
 This file establishes an abstract Pontryagin-duality cardinality bound for reductions modulo `r` of
 submodules of character-valued functions `G → CharacterModule M`:
 
-* `Submodule.pow_natCard_torsionBy_le_mul`: if every tuple `ν : ι → CharacterModule M` orthogonal
+* `Submodule.natCard_torsionBy_pow_le_mul`: if every tuple `ν : ι → CharacterModule M` orthogonal
   to the image of `values : C →ₗ[R] (ι → M)` is realized as `i ↦ y (φ i)` for some `y ∈ Rel`,
   then `Nat.card (torsionBy R M r) ^ Fintype.card ι` is bounded by the product of the cardinality
   of the reduction of `Rel` modulo `r` and `Nat.card (torsionBy R C r)`. The type `C` and the
@@ -58,13 +57,12 @@ private theorem exists_tuple_sum_eq {M C ι : Type*} [AddCommGroup M] [AddCommGr
     AddMonoidHom.comp (χ : X ⧸ f.ker →+ AddCircle (1 : ℚ)) (QuotientAddGroup.mk' f.ker)
   obtain ⟨η, hη⟩ := (f.exists_comp_eq_iff_ker_le_ker_of_isDivisibleBy χ').2 fun x hx ↦
     (congrArg χ ((QuotientAddGroup.eq_zero_iff x).mpr hx)).trans (map_zero χ)
-  let ν (i : ι) : CharacterModule M :=
-    AddMonoidHom.comp (η : (ι → M) ⧸ values.range →+ AddCircle (1 : ℚ))
-      ((QuotientAddGroup.mk' values.range).comp (AddMonoidHom.single (fun _ : ι ↦ M) i))
-  have hν_sum (x : ι → M) : ∑ i : ι, ν i (x i) = η (QuotientAddGroup.mk x) := by
-    conv_rhs => rw [← Finset.univ_sum_single x]
-    rw [← QuotientAddGroup.mk'_apply, map_sum, map_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ rfl
+  let e := Pi.addMonoidHomAddEquiv (fun _ : ι ↦ M) (AddCircle (1 : ℚ))
+  let η' : (ι → M) →+ AddCircle (1 : ℚ) := η.comp (QuotientAddGroup.mk' values.range)
+  let ν : ι → CharacterModule M := e η'
+  have hν_sum (x : ι → M) : ∑ i : ι, ν i (x i) = η (QuotientAddGroup.mk x) :=
+    (Pi.addMonoidHomAddEquiv_symm_apply (e η') x).symm.trans
+      (DFunLike.congr_fun (e.symm_apply_apply η') x)
   refine ⟨ν, fun c ↦ ?_, fun x ↦ (hν_sum x.val).trans (DFunLike.congr_fun hη x)⟩
   have hq : (QuotientAddGroup.mk (values c) : (ι → M) ⧸ values.range) = 0 :=
     (QuotientAddGroup.eq_zero_iff (values c)).mpr ⟨c, rfl⟩
@@ -79,7 +77,7 @@ namespace Submodule
 `φ : ι → G` by some `y ∈ Rel`, then `Nat.card (torsionBy R M r) ^ Fintype.card ι` is at most the
 product of the cardinality of the reduction of `Rel` modulo `r` and
 `Nat.card (torsionBy R C r)`. -/
-theorem pow_natCard_torsionBy_le_mul {R M C ι G : Type*} [CommRing R]
+theorem natCard_torsionBy_pow_le_mul {R M C ι G : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] [AddCommGroup C] [Module R C] [Finite C]
     [Fintype ι] (Rel : Submodule R (G → CharacterModule M)) (r : R)
     (values : C →ₗ[R] (ι → M)) (φ : ι → G)
@@ -111,13 +109,15 @@ theorem pow_natCard_torsionBy_le_mul {R M C ι G : Type*} [CommRing R]
         (congrFun (Subtype.ext_iff.mp h) (φ i))
         (congrFun ((mem_torsionBy_iff r x.val).mp x.property) i)
     exact (hy_sum χ x).symm.trans (h_sum.trans (hy_sum χ' x))
-  have : Finite (LinearMap.range values) := .of_surjective _ values.surjective_rangeRestrict
-  have h_ker : Nat.card f.ker ≤ Nat.card (torsionBy R (LinearMap.range values) r) :=
-    Nat.card_le_card_of_injective
-      (fun x ↦ ⟨⟨x.val.val, (QuotientAddGroup.eq_zero_iff _).mp x.property⟩,
-        (mem_torsionBy_iff r _).mpr
-          (Subtype.ext ((mem_torsionBy_iff r x.val.val).mp x.val.property))⟩)
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z ↦ z.val.val) h))
+  let S : Submodule R (ι → M) := LinearMap.range values
+  have : Finite S := .of_surjective _ values.surjective_rangeRestrict
+  have h_ker : Nat.card f.ker ≤ Nat.card (torsionBy R S r) := by
+    have h_eq : (f.ker : Set X) = Set.range (TauCeti.torsionByMap r S.subtype) := by
+      ext x
+      rw [← TauCeti.exact_torsionByMap (r := r) (LinearMap.exact_subtype_mkQ S)
+        S.injective_subtype x, Subtype.ext_iff, TauCeti.coe_torsionByMap_apply]
+      exact (QuotientAddGroup.eq_zero_iff x.val).trans (Submodule.Quotient.mk_eq_zero S).symm
+    exact (congrArg (fun s : Set X ↦ Nat.card s) h_eq).trans_le (Finite.card_range_le _)
   calc Nat.card (torsionBy R M r) ^ Fintype.card ι
     _ = Nat.card (torsionBy R (ι → M) r) := by
       rw [torsionBy_pi, Nat.card_congr (piEquiv _).toEquiv, Nat.card_fun,
