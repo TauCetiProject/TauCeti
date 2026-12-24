@@ -479,7 +479,7 @@ free over `Rₛ`, with a basis indexed by `ι`. Then `P` becomes free after inve
 element `a` of `S`: every localization `M` of `P` at the powers of `a`, over any localization `A`
 of `R` at the powers of `a`, has a basis indexed by `ι`. For `S` the non-zero-divisors and `Rₛ`
 the total ring of fractions, a basis over the total ring of fractions spreads out to the
-complement of a non-zero-divisor. -/
+localization away from a single non-zero-divisor `a`. -/
 theorem exists_mem_basis_of_isLocalizedModule_of_basis (S : Submonoid R)
     (Rₛ : Type*) [CommRing Rₛ] [Algebra R Rₛ] [IsLocalization S Rₛ]
     (P : Type*) [AddCommGroup P] [Module R P] [Module.FinitePresentation R P]

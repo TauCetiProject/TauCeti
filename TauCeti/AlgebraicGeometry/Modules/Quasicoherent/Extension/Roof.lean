@@ -26,8 +26,8 @@ bijective on stalks at every point of `D`.
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.exists_roof_free_of_basis`: a quasi-coherent sheaf with a frame
-  of size `m` over an affine open `D` is linked to `𝒪_X^m` by a roof of finitely presented sheaves,
-  bijective on stalks over `D`.
+  of size `m` over an affine open `D` is linked to `𝒪_X^m` by a roof `M ⟵ G ⟶ 𝒪_X^m` with `G`
+  finitely presented, both morphisms bijective on stalks over `D`.
 -/
 
 public section
@@ -45,9 +45,7 @@ variable {X : Scheme.{u}}
 scheme, let `M` be a quasi-coherent sheaf whose sections over an affine open `D` have a basis over
 `Γ(X, D)` indexed by `Fin m`. Then `M` and the free sheaf `𝒪_X^m` receive morphisms `ψ₁ : G ⟶ M`
 and `ψ₂ : G ⟶ 𝒪_X^m` from a finitely presented sheaf `G`, both bijective on stalks at every point
-of `D`. The basis trivialises `M` on the chart `Spec Γ(X, D) ≅ D`, and this trivialisation extends
-to finitely presented sheaves on `X`
-(`Scheme.Modules.exists_isFinitePresentation_restrictFunctor_map_eq_pair`). -/
+of `D`. -/
 theorem exists_roof_free_of_basis [CompactSpace X] [QuasiSeparatedSpace X] (M : X.Modules)
     [M.IsQuasicoherent] {D : X.Opens} (hD : IsAffineOpen D) {m : ℕ}
     (b : Module.Basis (Fin m) Γ(X, D) Γ(M, D)) :

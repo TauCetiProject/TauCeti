@@ -49,11 +49,7 @@ variable {X : Scheme.{u}}
 /-- **Coherent sheaves on integral curves are free away from finitely many points.** On a
 Noetherian integral scheme of dimension at most one, a coherent sheaf `M` has a frame over some
 affine open `D` containing the generic point and with finite complement: the sections `Γ(M, D)`
-have a basis over `Γ(X, D)` indexed by some `Fin m`. Over an affine open `U` with finite
-complement, the finitely presented module `Γ(M, U)` is free over the fraction field of the domain
-`Γ(X, U)`, hence free after inverting one nonzero element `a`
-(`TauCeti.exists_mem_basis_of_isLocalizedModule_of_basis`), and `D` is the basic open
-`X.basicOpen a`. -/
+have a basis over `Γ(X, D)` indexed by some `Fin m`. -/
 theorem exists_isAffineOpen_finite_compl_basis [IsIntegral X] [IsNoetherian X]
     (hX : topologicalKrullDim X ≤ 1) (M : X.Modules) [M.IsFinitePresentation] :
     ∃ (D : X.Opens) (m : ℕ), IsAffineOpen D ∧ genericPoint X ∈ D ∧ (D : Set X)ᶜ.Finite ∧

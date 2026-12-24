@@ -797,11 +797,7 @@ open MonoidalCategory in
 /-- **Twisting a coherent sheaf with a frame by a vector bundle.** On a scheme `X` proper over `k`,
 let `E` be a vector bundle of constant rank `r` and `M` a coherent sheaf whose sections over an
 affine open `D` with finite complement have a basis over `Γ(X, D)` indexed by `Fin m`. Then
-`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. The sheaves `M` and `𝒪_X^m` are linked by a roof
-`M ⟵ G ⟶ 𝒪_X^m` of coherent sheaves bijective on stalks over `D`
-(`Scheme.Modules.exists_roof_free_of_basis`), along which `χ(E ⊗ -) - r · χ(-)` does not change
-(`Scheme.Modules.eulerCharBelow_tensor_sub_mul_eq_of_finite`), and for `𝒪_X^m` it is
-`m · deg E`. -/
+`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. -/
 theorem eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis
     [IsProper (X ↘ Spec (.of k))] (E : FixedRank X r) (M : X.Modules) [M.IsFinitePresentation]
     {D : X.Opens} (hD : IsAffineOpen D) (hfin : (D : Set X)ᶜ.Finite) {m : ℕ}
@@ -831,9 +827,7 @@ open MonoidalCategory in
 Lemma 0AYV). On an integral scheme `X` proper over `k` of dimension at most one, possibly
 singular, let `E` be a vector bundle of constant rank `r` and `M` a coherent sheaf whose stalk at
 the generic point has dimension `m` over the function field. Then
-`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. Indeed some affine open with finite complement containing
-the generic point carries a frame of `M`
-(`Scheme.Modules.exists_isAffineOpen_finite_compl_basis`), whose size is then `m`. -/
+`χ(X, E ⊗ M) = m · deg E + r · χ(X, M)`. -/
 theorem eulerCharBelow_tensor_eq_finrank_mul_vectorBundleDegree_add [IsIntegral X]
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (E : FixedRank X r)
     (M : X.Modules) [M.IsFinitePresentation] :
@@ -847,10 +841,7 @@ theorem eulerCharBelow_tensor_eq_finrank_mul_vectorBundleDegree_add [IsIntegral 
 
 /-- **The degree of a tensor product of vector bundles** (Stacks, Lemma 0AYX). On a proper scheme
 `X` of dimension at most one over `k`, possibly singular, reducible or nonreduced, for vector
-bundles `V` and `E` of constant ranks `s` and `r`, `deg (V ⊗ E) = r · deg V + s · deg E`. The
-bundle `E` has a frame over an affine open with finite complement
-(`FixedRank.exists_isAffineOpen_finite_compl_basis`), so `χ(V ⊗ E) = r · deg V + s · χ(E)`
-(`FixedRank.eulerCharBelow_tensor_eq_mul_vectorBundleDegree_add_of_basis`). -/
+bundles `V` and `E` of constant ranks `s` and `r`, `deg (V ⊗ E) = r · deg V + s · deg E`. -/
 theorem vectorBundleDegree_tensor [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
     {s : ℕ} (V : FixedRank X s) (E : FixedRank X r) :
     vectorBundleDegree k (V.tensor E) =

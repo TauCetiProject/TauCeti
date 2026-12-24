@@ -111,8 +111,7 @@ theorem isBaseChange_germₗ [M.IsQuasicoherent] (hU : IsAffineOpen U) :
 
 /-- **A frame gives the rank of the stalks.** If the sections of a quasi-coherent `𝒪_X`-module `M`
 over an affine open `U` have a basis over `Γ(X, U)` indexed by `Fin m`, then at every point `x` of
-`U` the stalk `M_x` has `Module.finrank` `m` over `𝒪_{X,x}`: it is the base change of
-`Γ(M, U)`, so the base change of the basis is a basis of `M_x` indexed by `Fin m`. -/
+`U` the stalk `M_x` has `Module.finrank` `m` over `𝒪_{X,x}`. -/
 theorem finrank_stalk_of_basis [M.IsQuasicoherent] (hU : IsAffineOpen U) {m : ℕ}
     (b : Module.Basis (Fin m) Γ(X, U) Γ(M, U)) :
     Module.finrank (X.presheaf.stalk x) (M.presheaf.stalk x) = m := by

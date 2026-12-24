@@ -26,9 +26,9 @@ closed, as it is not the generic point of an irreducible component, and so the c
 closed set of closed points, which is finite. This is the starting point for computing the
 cohomology of a quasi-coherent sheaf on such a scheme from an affine open with finite complement.
 
-On a Noetherian scheme of dimension at most one, shrinking such an affine open `U` to the basic
-open of a non-zero-divisor `a` of `Γ(X, U)` removes only finitely many points: they correspond to
-the primes of the Noetherian ring `Γ(X, U)` of dimension at most one containing `a`
+On a locally Noetherian scheme of dimension at most one, shrinking such an affine open `U` to the
+basic open of a non-zero-divisor `a` of `Γ(X, U)` removes only finitely many points: they correspond
+to the primes of the Noetherian ring `Γ(X, U)` of dimension at most one containing `a`
 (`TauCeti.finite_zeroLocus_singleton_of_forall_notMem_minimalPrimes`).
 
 ## Main declarations
@@ -36,9 +36,9 @@ the primes of the Noetherian ring `Γ(X, U)` of dimension at most one containing
 * `AlgebraicGeometry.Scheme.exists_isAffineOpen_finite_compl_subset_closedPoints`: a scheme whose
   underlying space is Noetherian of dimension at most one has an affine open containing every
   generic point whose complement is a finite set of closed points.
-* `AlgebraicGeometry.IsAffineOpen.finite_compl_basicOpen`: on a Noetherian scheme of dimension at
-  most one, the basic open of a non-zero-divisor of an affine open with finite complement has
-  finite complement.
+* `AlgebraicGeometry.IsAffineOpen.finite_compl_basicOpen`: on a locally Noetherian scheme of
+  dimension at most one, the basic open of a non-zero-divisor of an affine open with finite
+  complement has finite complement.
 -/
 
 public section
@@ -74,11 +74,10 @@ namespace AlgebraicGeometry
 
 variable {X : Scheme.{u}}
 
-/-- **Inverting a non-zero-divisor removes finitely many points.** On a Noetherian scheme of
-dimension at most one, let `U` be an affine open with finite complement and `a` a non-zero-divisor
-of `Γ(X, U)`. Then the basic open `X.basicOpen a` also has finite complement: it misses only the
-points outside `U` and the finitely many primes of `Γ(X, U)` containing `a`. -/
-theorem IsAffineOpen.finite_compl_basicOpen [IsNoetherian X] {U : X.Opens}
+/-- **Inverting a non-zero-divisor removes finitely many points.** On a locally Noetherian scheme
+of dimension at most one, let `U` be an affine open with finite complement and `a` a
+non-zero-divisor of `Γ(X, U)`. Then the basic open `X.basicOpen a` also has finite complement. -/
+theorem IsAffineOpen.finite_compl_basicOpen [IsLocallyNoetherian X] {U : X.Opens}
     (hU : IsAffineOpen U) (hX : topologicalKrullDim X ≤ 1) (hfin : (U : Set X)ᶜ.Finite)
     {a : Γ(X, U)} (ha : a ∈ nonZeroDivisors Γ(X, U)) :
     ((X.basicOpen a : X.Opens) : Set X)ᶜ.Finite := by
