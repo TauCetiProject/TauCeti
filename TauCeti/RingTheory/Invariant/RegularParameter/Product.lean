@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.Algebra.Group.Action.Pi
 import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.RingTheory.Invariant.AdicCompletion
 import TauCeti.RingTheory.Invariant.RegularParameter.Basic
@@ -97,7 +98,8 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
   let _ : MulSemiringAction N C := .compHom C ((QuotientGroup.mk' K).comp φ)
   let _ : Algebra C' C := (Subring.inclusion (S := C') (T := C)
     fun _ ha g ↦ ha ⟨g, hKK' g.property⟩).toAlgebra
-  -- Both actions are computed in `A`, by definition.
+  -- By definition, `N` acts on `C` through `G ⧸ K`, and both actions are computed in `A`.
+  have hsmulQ (n : N) (c : C) : n • c = (φ n : G ⧸ K) • c := rfl
   have hsmul (n : N) (c : C) : ((n • c : C) : A) = φ n • (c : A) := rfl
   have halg (c : C') : ((algebraMap C' C c : C) : A) = c := rfl
   have : IsScalarTower C' C A := .of_algebraMap_eq fun c ↦ (halg c).symm
@@ -112,7 +114,8 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
     rw [mul_smul, inv_smul_eq_iff, ← hsmul, hc n] at h₁
     exact h₁⟩, rfl⟩⟩
   have : FaithfulSMul N C := ⟨fun {n₁ n₂} h ↦ by
-    have h' := QuotientGroup.eq.1 (FaithfulSMul.eq_of_smul_eq_smul (M := G ⧸ K) (α := C) h)
+    simp only [hsmulQ] at h
+    have h' := QuotientGroup.eq.1 (FaithfulSMul.eq_of_smul_eq_smul h)
     exact inv_mul_eq_one.1 (hφK _ (by simpa using h'))⟩
   have := Algebra.IsInvariant.isIntegral C A K
   have hres : Function.Surjective (algebraMap C' (ResidueField C)) := by
@@ -122,7 +125,7 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
   have := Module.Finite.of_surjective (Algebra.linearMap C' (ResidueField C)) hres
   have : IsAdicComplete (maximalIdeal C) C :=
     isAdicComplete_maximalIdeal C A K (IsNoetherian.noetherian _)
-  have : Module.Finite C' C := moduleFinite_of_isAdicComplete C' C N
+  have : Module.Finite C' C := moduleFinite_of_finite_residueField C' C N
   let x (j : ι) : C := ⟨y j, fun g ↦ hy g g.property j⟩
   have hx : span (Set.range x) = maximalIdeal C := h x fun _ ↦ rfl
   have hfix (n : N) (j : ι) (hj : j ≠ i) : n • x j = x j := Subtype.ext (hyN n j hj)
@@ -149,17 +152,6 @@ private theorem mem_supportedOn {s : Finset ι} {g : ∀ i, H i} :
     g ∈ supportedOn H s ↔ ∀ i ∉ s, g i = 1 := by
   simp [supportedOn, Subgroup.mem_pi]
 
-/-- An element of the product acts on `x j` through its component at `j`. -/
-private theorem smul_eq_mulSingle_smul
-    (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j)
-    (g : ∀ i, H i) (j : ι) : g • x j = (Pi.mulSingle j (g j) : ∀ i, H i) • x j := by
-  have h : (Pi.mulSingle j (g j))⁻¹ * g ∈ MulAction.stabilizer (∀ i, H i) (x j) := by
-    refine Subgroup.pi_mem_of_mulSingle_mem _ fun i ↦ ?_
-    obtain rfl | hij := eq_or_ne j i
-    · simp
-    · exact hfix i j hij _
-  rwa [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff] at h
-
 /-- The norm of `x j` under `H j` is invariant under the whole product. -/
 private theorem smul_prod_mulSingle_smul [∀ i, Fintype (H i)]
     (hfix : ∀ i j, j ≠ i → ∀ h : H i, (Pi.mulSingle i h : ∀ i, H i) • x j = x j)
@@ -167,7 +159,7 @@ private theorem smul_prod_mulSingle_smul [∀ i, Fintype (H i)]
       ∏ h : H j, (Pi.mulSingle j h : ∀ i, H i) • x j := by
   rw [Finset.smul_prod']
   refine Fintype.prod_equiv (Equiv.mulLeft (g j)) _ _ fun h ↦ ?_
-  rw [smul_smul, smul_eq_mulSingle_smul hfix]
+  rw [smul_smul, Pi.smul_eq_mulSingle_smul fun i hi ↦ hfix i j hi.symm]
   simp
 
 variable [IsRegularLocalRing A] [IsAdicComplete (maximalIdeal A) A] [PerfectField (ResidueField A)]
@@ -207,7 +199,8 @@ private theorem hasParameters_supportedOn [∀ i, Fintype (H i)]
       · simp [hji, mem_supportedOn.1 hg j (by simp [hji, hj])]
     · split_ifs with hj
       · exact smul_prod_mulSingle_smul hfix g j
-      · rw [smul_eq_mulSingle_smul hfix, mem_supportedOn.1 hg j hj, Pi.mulSingle_one, one_smul]
+      · rw [Pi.smul_eq_mulSingle_smul fun i hi ↦ hfix i j hi.symm, mem_supportedOn.1 hg j hj,
+          Pi.mulSingle_one, one_smul]
     · split_ifs with hjs
       · exact smul_prod_mulSingle_smul hfix _ j
       · exact hfix i j hj n

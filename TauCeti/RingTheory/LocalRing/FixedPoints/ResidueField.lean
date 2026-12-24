@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.LocalRing.FixedPoints.Basic
 import Mathlib.RingTheory.Invariant.Basic
-import TauCeti.Data.Nat.Choose.Lucas
+import TauCeti.Data.Nat.Choose.Factorization
 import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
@@ -115,7 +115,7 @@ theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [Comm
   obtain ⟨q, _⟩ := ExpChar.exists (ResidueField A)
   have := PerfectField.toPerfectRing (K := ResidueField A) q
   obtain ⟨e, hle, hne⟩ :=
-    Choose.exists_natCast_choose_pow_ne_zero (ResidueField A) q (Fintype.card_ne_zero (α := G))
+    Nat.exists_natCast_choose_pow_ne_zero (ResidueField A) q (Fintype.card_ne_zero (α := G))
   obtain ⟨b, hb⟩ := (bijective_iterateFrobenius (R := ResidueField A) (p := q) e).surjective
     (((-1) ^ q ^ e * ((Fintype.card G).choose (q ^ e) : ResidueField A))⁻¹ * c)
   rw [iterateFrobenius_def] at hb
