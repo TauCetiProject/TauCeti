@@ -37,7 +37,8 @@ The finite-set analogue is `LinearEquiv.piFinsetSum`: a product over a finite se
   `Πₖ A k` through the two factors of the product.
 * `LinearEquiv.sumArrowLequivProdArrow_apply_sumElim`,
   `LinearEquiv.sumArrowLequivProdArrow_symm_apply`: `LinearEquiv.sumArrowLequivProdArrow` and its
-  inverse in terms of `Sum.elim`.
+  inverse in terms of `Sum.elim`; `LinearEquiv.sumArrowLequivProdArrow_apply`: it restricts a
+  function to `S` and to `T`.
 -/
 
 public section
@@ -93,6 +94,13 @@ theorem sumArrowLequivProdArrow_apply_sumElim (f : S → M) (g : T → M) :
 theorem sumArrowLequivProdArrow_symm_apply (f : S → M) (g : T → M) :
     (sumArrowLequivProdArrow S T R M).symm (f, g) = Sum.elim f g := by
   ext (s | t) <;> simp
+
+/-- The identification of `S ⊕ T → M` with `(S → M) × (T → M)` restricts a function to `S` and
+to `T`. -/
+theorem sumArrowLequivProdArrow_apply (f : S ⊕ T → M) :
+    sumArrowLequivProdArrow S T R M f = (f ∘ Sum.inl, f ∘ Sum.inr) :=
+  Prod.ext (funext (sumArrowLequivProdArrow_apply_fst f))
+    (funext (sumArrowLequivProdArrow_apply_snd f))
 
 variable (R S M) in
 /-- The splitting of a function on `S ⊕ Unit` into its restriction to `S` and its value at the

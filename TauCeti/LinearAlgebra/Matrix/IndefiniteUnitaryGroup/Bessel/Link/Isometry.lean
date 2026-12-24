@@ -161,6 +161,17 @@ theorem besselLinkForm_apply [Fintype κ] [DecidableEq κ] (N : R) (x y : (κ �
 
 variable [Fintype κ] [DecidableEq κ]
 
+/-- The form of `diag(1_κ, -N)` in coordinates: `star y₀ ⬝ᵥ y₀' - star λ * N * λ'`. -/
+theorem toLinearMapₛₗ₂'_middleGram_apply (N : R) (x y : κ ⊕ Unit → R) :
+    toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram N) x y =
+      star (x ∘ Sum.inl) ⬝ᵥ (y ∘ Sum.inl) - star (x (.inr ())) * N * y (.inr ()) := by
+  simp only [toLinearMapₛₗ₂'_apply', dotProduct, mulVec, Fintype.sum_sum_type, Finset.univ_unique,
+    PUnit.default_eq_unit, Finset.sum_singleton, middleGram_inl_inl, middleGram_inl_inr,
+    middleGram_inr_inl, middleGram_inr_inr, Matrix.one_apply, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte, Finset.sum_const_zero, add_zero, zero_add, starRingEnd_apply, Function.comp_apply,
+    Pi.star_apply, ite_mul, one_mul, zero_mul]
+  ring
+
 @[simp]
 theorem besselClass_apply {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
     (t : (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
@@ -181,13 +192,9 @@ theorem toLinearMapₛₗ₂'_splitGram_middleGram_eq_sub (N : R)
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (1 : Matrix κ κ R)
           (besselClass R κ x).1 (besselClass R κ y).1 -
         scalarSesqForm R N (besselClass R κ x).2 (besselClass R κ y).2 := by
-  rw [toLinearMapₛₗ₂'_splitGram_eq_splitClass]
-  simp only [toLinearMapₛₗ₂'_apply', dotProduct, mulVec, Fintype.sum_sum_type, Finset.univ_unique,
-    PUnit.default_eq_unit, Finset.sum_singleton, middleGram_inl_inl, middleGram_inl_inr,
-    middleGram_inr_inl, middleGram_inr_inr, Matrix.one_apply, Finset.sum_ite_eq, Finset.mem_univ,
-    ↓reduceIte, Finset.sum_const_zero, add_zero, zero_add, besselClass_apply, splitClass_apply,
-    scalarSesqForm_apply, starRingEnd_apply, Function.comp_apply, ite_mul, one_mul, zero_mul]
-  ring
+  rw [toLinearMapₛₗ₂'_splitGram_eq_splitClass, toLinearMapₛₗ₂'_middleGram_apply]
+  simp only [besselClass_apply, splitClass_apply, toLinearMapₛₗ₂'_apply', one_mulVec,
+    scalarSesqForm_apply, starRingEnd_apply, Function.comp_def, Pi.star_def]
 
 theorem besselClass_surjective (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     Function.Surjective (besselClass R κ (ϱ := ϱ) (T := T)) :=
@@ -299,13 +306,9 @@ theorem besselLinkForm_sub_besselLinkForm [StarRing R] [Fintype κ] [DecidableEq
           (q ∘ Sum.inl) -
         toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (middleGram N) (p ∘ Sum.inr)
           (q ∘ Sum.inr) := by
+  rw [toLinearMapₛₗ₂'_middleGram_apply, toLinearMapₛₗ₂'_middleGram_apply]
   simp only [besselLinkForm_apply, besselLinkSource_fst, besselLinkSource_snd,
-    besselLinkTarget_fst, besselLinkTarget_snd, toLinearMapₛₗ₂'_apply', dotProduct, mulVec,
-    Fintype.sum_sum_type, Finset.univ_unique, PUnit.default_eq_unit, Finset.sum_singleton,
-    middleGram_inl_inl, middleGram_inl_inr, middleGram_inr_inl, middleGram_inr_inr,
-    Matrix.one_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_const_zero,
-    add_zero, zero_add, Function.comp_apply, Pi.star_apply, starRingEnd_apply, ite_mul, one_mul,
-    zero_mul]
+    besselLinkTarget_fst, besselLinkTarget_snd, Function.comp_def]
   ring
 
 end Reduction
@@ -355,8 +358,10 @@ theorem finrank_splitLink (hT : IsUnit T) (hγ : γ ∈ unitaryGroupOf (splitGra
       ((toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (splitGram ϱ T)).isometryLink
         (splitIsotropicFrameSpan K ϱ μ) (splitClass T)
         (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val).comap
-          (LinearEquiv.sumArrowLequivProdArrow μ μ K K).toLinearMap :=
-    Submodule.ext fun _ ↦ mem_splitLink_iff_mem_isometryLink hγ
+          (LinearEquiv.sumArrowLequivProdArrow μ μ K K).toLinearMap := by
+    ext p
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.sumArrowLequivProdArrow_apply]
+    exact mem_splitLink_iff_mem_isometryLink hγ
   rw [h, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
   refine (LinearMap.finrank_isometryLink (τ := starRingAut) _ _ _
     (separatingLeft_toLinearMapₛₗ₂'_splitGram hT)
@@ -386,7 +391,8 @@ theorem mem_splitLink_iff_forall_toLinearMapₛₗ₂'_eq (hT : IsUnit T)
       toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) T (q ∘ Sum.inl) (p ∘ Sum.inl) =
         toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) T (q ∘ Sum.inr) (p ∘ Sum.inr) := by
   set e := LinearEquiv.sumArrowLequivProdArrow μ μ K K
-  have he (q : μ ⊕ μ → K) : e q = (q ∘ Sum.inl, q ∘ Sum.inr) := rfl
+  have he (q : μ ⊕ μ → K) : e q = (q ∘ Sum.inl, q ∘ Sum.inr) :=
+    LinearEquiv.sumArrowLequivProdArrow_apply q
   set L := (splitLink T γ).map e.toLinearMap
   have hL : L ≤ L.orthogonalBilin (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) T).doubled := by
     rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
@@ -530,23 +536,23 @@ theorem mem_splitLink_iff_besselLinkIsometry
 
 /-- Two isometries with the same link have the same link isometry. -/
 theorem besselLinkIsometry_eq_of_splitLink_eq
-    (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
     {γ γ' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
     (h : splitLink (middleGram N) (γ : GL (BesselIndex ϱ κ) K) =
       splitLink (middleGram N) (γ' : GL (BesselIndex ϱ κ) K)) :
-    besselLinkIsometry N γ = besselLinkIsometry N γ' :=
-  (existsUnique_besselLinkIsometry hN γ.property).unique
-    (fun _ ↦ mem_splitLink_iff_besselLinkIsometry hN γ)
-    (fun _ ↦ h ▸ mem_splitLink_iff_besselLinkIsometry hN γ')
+    besselLinkIsometry N γ = besselLinkIsometry N γ' := by
+  by_cases hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0
+  · exact (existsUnique_besselLinkIsometry hN γ.property).unique
+      (fun _ ↦ mem_splitLink_iff_besselLinkIsometry hN γ)
+      (fun _ ↦ h ▸ mem_splitLink_iff_besselLinkIsometry hN γ')
+  · simp only [besselLinkIsometry, hN, ↓reduceDIte]
 
 /-- **The link isometry is stable under `U`**: for `u`, `u'` in the unipotent Bessel group,
 `Υ_{u⁻¹ γ u'} = Υ_γ`. -/
 theorem besselLinkIsometry_inv_mul_mul_of_mem_besselU
-    (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
     {γ u u' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
     (hu : u ∈ besselU ϱ (middleGram N)) (hu' : u' ∈ besselU ϱ (middleGram N)) :
     besselLinkIsometry N (u⁻¹ * γ * u') = besselLinkIsometry N γ :=
-  besselLinkIsometry_eq_of_splitLink_eq hN (splitLink_inv_mul_mul_of_mem_besselU hu hu')
+  besselLinkIsometry_eq_of_splitLink_eq (splitLink_inv_mul_mul_of_mem_besselU hu hu')
 
 variable (hN : ∀ x : (κ → K) × K, besselLinkForm K κ N x x = 0 → x = 0)
   (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
