@@ -10,14 +10,17 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Compact
 
 /-!
-# Extended diameters of bounded families and compact sets
+# Extended diameters of bounded families and compact sets, and totally bounded families
 
-A family at distance at most `R ≠ ⊤` from a point has range of finite diameter.
+A family at distance at most `R ≠ ⊤` from a point has range of finite diameter. The range of a
+family is totally bounded exactly when, for every `ε > 0`, finitely many members of the family are
+such that every member is at distance less than `ε` from one of them.
 
 ## Main results
 
 * `TauCeti.ediam_range_ne_top_of_edist_le`: the range of such a family has finite diameter.
 * `IsCompact.exists_mem_ediam_eq_edist`: a nonempty compact set attains its extended diameter.
+* `EMetric.totallyBounded_range_iff`: total boundedness of the range of a family.
 -/
 
 public section
@@ -47,3 +50,12 @@ theorem IsCompact.exists_mem_ediam_eq_edist {X : Type*} [PseudoEMetricSpace X] {
     (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_edist.continuousOn
   refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.edist_le_ediam_of_mem hx hy)⟩
   exact Metric.ediam_le fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩
+
+/-- The range of a family in a pseudoemetric space is totally bounded exactly when, for every
+`ε > 0`, finitely many members of the family are such that every member is at distance less than `ε`
+from one of them. -/
+theorem EMetric.totallyBounded_range_iff {X ι : Type*} [PseudoEMetricSpace X] {f : ι → X} :
+    TotallyBounded (range f) ↔
+      ∀ ε > 0, ∃ t : Set ι, t.Finite ∧ ∀ i, ∃ j ∈ t, edist (f i) (f j) < ε := by
+  simp only [EMetric.totallyBounded_iff', ← image_univ, exists_subset_image_finite_and]
+  simp [subset_def]
