@@ -102,14 +102,16 @@ noncomputable def antipode : A →ₗ[R] A :=
 theorem coe_antipode (x : A) : (hA.antipode x : H) = HopfAlgebra.antipode K (x : H) :=
   (rfl)
 
-private theorem coe_mul_rTensor (t : A ⊗[R] A) :
+/-- Multiplication after the restricted antipode on the left factor is computed in `H`. -/
+theorem coe_mul_antipode_rTensor (t : A ⊗[R] A) :
     (LinearMap.mul' R A (hA.antipode.rTensor A t) : H) =
       LinearMap.mul' K H ((HopfAlgebra.antipode K (A := H)).rTensor H (tensorSquareMap K A t)) := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, Subalgebra.coe_add, hs, ht]
   | tmul x y => simp
 
-private theorem coe_mul_lTensor (t : A ⊗[R] A) :
+/-- Multiplication after the restricted antipode on the right factor is computed in `H`. -/
+theorem coe_mul_antipode_lTensor (t : A ⊗[R] A) :
     (LinearMap.mul' R A (hA.antipode.lTensor A t) : H) =
       LinearMap.mul' K H ((HopfAlgebra.antipode K (A := H)).lTensor H (tensorSquareMap K A t)) := by
   induction t using TensorProduct.inductionOn with
@@ -131,7 +133,8 @@ theorem algebraMap_counitAlgHom (x : A) :
   rw [counitAlgHom]
   exact AlgHom.algebraMap_codRestrictBase _ _ x
 
-private theorem coe_lid_rTensor (t : A ⊗[R] A) :
+/-- Applying the restricted counit to the left factor is computed in `H`. -/
+theorem coe_lid_counit_rTensor (t : A ⊗[R] A) :
     ((Algebra.TensorProduct.lid R A (Algebra.TensorProduct.map hA.counitAlgHom (.id R A) t) :
       A) : H) =
       TensorProduct.lid K H
@@ -141,7 +144,8 @@ private theorem coe_lid_rTensor (t : A ⊗[R] A) :
   | tmul x y =>
     simp [← algebraMap_smul (A := K), algebraMap_counitAlgHom]
 
-private theorem coe_rid_lTensor (t : A ⊗[R] A) :
+/-- Applying the restricted counit to the right factor is computed in `H`. -/
+theorem coe_rid_counit_lTensor (t : A ⊗[R] A) :
     ((Algebra.TensorProduct.rid R R A (Algebra.TensorProduct.map (.id R A) hA.counitAlgHom t) :
       A) : H) =
       TensorProduct.rid K H
@@ -153,7 +157,7 @@ private theorem coe_rid_lTensor (t : A ⊗[R] A) :
 
 /-- The scalar side of the antipode identities: the counit of `A`, viewed in `A ⊆ H`, is the
 counit of `H` viewed in `H`. -/
-private theorem coe_algebraMap_counitAlgHom (x : A) :
+theorem coe_algebraMap_counitAlgHom (x : A) :
     ((algebraMap R A (hA.counitAlgHom x) : A) : H) =
       algebraMap K H (Coalgebra.counit (R := K) (x : H)) := by
   rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K H, algebraMap_counitAlgHom]
@@ -226,14 +230,14 @@ noncomputable def bialgebra : Bialgebra R A :=
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
       apply (Algebra.TensorProduct.lid R A).injective
       apply Subtype.val_injective
-      rw [AlgEquiv.apply_symm_apply, hA.coe_lid_rTensor, hA.tensorSquareMap_comulAlgHom,
+      rw [AlgEquiv.apply_symm_apply, hA.coe_lid_counit_rTensor, hA.tensorSquareMap_comulAlgHom,
         Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul])
     (by
       ext a
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
       apply (Algebra.TensorProduct.rid R R A).injective
       apply Subtype.val_injective
-      rw [AlgEquiv.apply_symm_apply, hA.coe_rid_lTensor, hA.tensorSquareMap_comulAlgHom,
+      rw [AlgEquiv.apply_symm_apply, hA.coe_rid_counit_lTensor, hA.tensorSquareMap_comulAlgHom,
         Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul])
 
 /-- The comultiplication of the restricted bialgebra structure is `comulAlgHom`. -/
@@ -260,12 +264,12 @@ noncomputable def hopfAlgebra : HopfAlgebra R A :=
     mul_antipode_rTensor_comul := by
       ext a
       simp only [LinearMap.comp_apply, hA.comul_bialgebra, hA.counit_bialgebra,
-        Algebra.linearMap_apply, hA.coe_mul_rTensor, hA.tensorSquareMap_comulAlgHom,
+        Algebra.linearMap_apply, hA.coe_mul_antipode_rTensor, hA.tensorSquareMap_comulAlgHom,
         HopfAlgebra.mul_antipode_rTensor_comul_apply, hA.coe_algebraMap_counitAlgHom]
     mul_antipode_lTensor_comul := by
       ext a
       simp only [LinearMap.comp_apply, hA.comul_bialgebra, hA.counit_bialgebra,
-        Algebra.linearMap_apply, hA.coe_mul_lTensor, hA.tensorSquareMap_comulAlgHom,
+        Algebra.linearMap_apply, hA.coe_mul_antipode_lTensor, hA.tensorSquareMap_comulAlgHom,
         HopfAlgebra.mul_antipode_lTensor_comul_apply, hA.coe_algebraMap_counitAlgHom] }
 
 /-- The antipode of the restricted Hopf algebra structure is `antipode`. -/

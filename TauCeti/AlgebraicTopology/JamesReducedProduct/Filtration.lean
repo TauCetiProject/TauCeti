@@ -40,7 +40,8 @@ Both quotients are formed with `TopPair.ordinaryPairQuotient`, for the pairs
 ## Main definitions
 
 * `TauCeti.JamesReducedProduct.filtrationMk`: the reduction of words `Xʳ → J_r X`.
-* `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`.
+* `TauCeti.JamesReducedProduct.filtrationPair`: the pair `(J_(r+1) X, J_r X)`, functorial in pointed
+  maps by `TauCeti.JamesReducedProduct.filtrationPairMap`.
 * `TauCeti.JamesReducedProduct.filtrationQuotientHomeomorph`: the homeomorphism
   `Xʳ⁺¹ / fat wedge ≃ₜ J_(r+1) X / J_r X` induced by the reduction of words.
 
@@ -50,6 +51,8 @@ Both quotients are formed with `TopPair.ordinaryPairQuotient`, for the pairs
   reducing into `J_r X` form the fat wedge.
 * `TauCeti.JamesReducedProduct.isClosed_iff_of_subset_filtration`: closed subsets of `J_r X` are
   detected by the words of length `r`.
+* `TauCeti.JamesReducedProduct.isQuotientMap_of_forall_exists_lift`: a map onto `J_r X` along which
+  compact families of words of length `r` lift is a quotient map.
 * `TauCeti.JamesReducedProduct.isQuotientMap_filtrationMk`: `Xʳ → J_r X` is a quotient map.
 
 ## References
@@ -62,7 +65,7 @@ public section
 
 noncomputable section
 
-universe u
+universe v u
 
 open Set Topology
 
@@ -158,29 +161,70 @@ theorem isClosed_iff_of_subset_filtration (h : IsClosed ({x₀} : Set X)) {r : �
   · exact Nat.decreasingInduction (motive := fun k _ => Test k) (fun k _ hk => down k hk) H hnr
   · exact Nat.le_induction (motive := fun k _ => Test k) H (fun k hk => up k hk) n hrn
 
+/-- When the basepoint is closed, the reduced words of the words of length `r` with all letters in a
+closed set `s` form a closed set. -/
+theorem isClosed_image_mk_univ_pi (h : IsClosed ({x₀} : Set X)) {r : ℕ} {s : Set X}
+    (hs : IsClosed s) :
+    IsClosed ((mk : (Fin r → X) → JamesReducedProduct X x₀) '' univ.pi fun _ ↦ s) := by
+  refine (isClosed_iff_of_subset_filtration h
+    (image_subset_iff.2 fun v _ ↦ mk_mem_filtration v)).2 fun S g ↦ ?_
+  have hpre : (fun t ↦ (mk (g t) : JamesReducedProduct X x₀)) ⁻¹'
+      ((mk : (Fin r → X) → _) '' univ.pi fun _ ↦ s) =
+      g ⁻¹' univ.pi fun _ ↦ s := by
+    ext t
+    refine ⟨fun ⟨v, hv, hvt⟩ i _ ↦ ?_, fun ht ↦ ⟨g t, ht, rfl⟩⟩
+    -- Every letter of `g t`, the basepoint included, is a letter of `v`.
+    obtain ⟨j, hj⟩ : ∃ j, v j = g t i := by
+      by_cases hi : g t i = x₀
+      · obtain _ | r := r
+        · exact i.elim0
+        · obtain ⟨j, hj⟩ := mem_fatWedge_iff.1 <| mk_mem_filtration_iff_mem_fatWedge.1 <|
+            mem_of_eq_of_mem hvt (mk_mem_filtration_iff_mem_fatWedge.2 (mem_fatWedge_iff.2 ⟨i, hi⟩))
+          exact ⟨j, hj.trans hi.symm⟩
+      · exact (mem_toList_freeMonoidEquiv_mk v ⟨g t i, hi⟩).1
+          (hvt ▸ (mem_toList_freeMonoidEquiv_mk (g t) ⟨g t i, hi⟩).2 ⟨i, rfl⟩)
+    exact mem_of_eq_of_mem hj.symm (hv j (mem_univ j))
+  rw [hpre]
+  exact (isClosed_set_pi fun _ _ ↦ hs).preimage g.continuous
+
 /-- When `Xʳ` is compactly generated, the reduction of words of length `r` is continuous. -/
 @[fun_prop]
 theorem continuous_filtrationMk {r : ℕ} [UCompactlyGeneratedSpace.{u} (Fin r → X)] :
     Continuous (filtrationMk x₀ : (Fin r → X) → filtration X x₀ r) :=
   (continuous_mk continuous_id).subtype_mk _
 
+/-- **A criterion for quotient maps onto the stages.** When the basepoint is closed, a continuous
+map `q : Z → J_r X` is a quotient map as soon as the reductions of the continuous families of words
+of length `r` over compact Hausdorff spaces lift along `q`. -/
+theorem isQuotientMap_of_forall_exists_lift (h : IsClosed ({x₀} : Set X)) {r : ℕ} {Z : Type v}
+    [TopologicalSpace Z] {q : Z → filtration X x₀ r} (hq : Continuous q)
+    (H : ∀ (S : CompHaus.{u}) (g : C(S, Fin r → X)), ∃ g' : C(S, Z), ∀ t,
+      (q (g' t) : JamesReducedProduct X x₀) = mk (g t)) :
+    IsQuotientMap q := by
+  refine isQuotientMap_iff_isClosed.2 ⟨fun w => ?_, fun s =>
+    ⟨fun hs => hs.preimage hq, fun hs => ?_⟩⟩
+  · obtain ⟨v, rfl⟩ := filtrationMk_surjective w
+    obtain ⟨g', hg'⟩ := H (CompHaus.of PUnit.{u + 1}) (.const _ v)
+    exact ⟨g' PUnit.unit, Subtype.ext ((hg' _).trans (coe_filtrationMk v).symm)⟩
+  · rw [(isClosed_filtration h r).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
+      isClosed_iff_of_subset_filtration h (image_subset_iff.2 fun w _ => w.property)]
+    intro S g
+    obtain ⟨g', hg'⟩ := H S g
+    have hpre : (fun t => (mk (g t) : JamesReducedProduct X x₀)) ⁻¹' (Subtype.val '' s) =
+        g' ⁻¹' (q ⁻¹' s) := by
+      ext t
+      refine ⟨fun ⟨w, hw, hwt⟩ => ?_, fun ht => ⟨_, ht, hg' t⟩⟩
+      rwa [mem_preimage, mem_preimage, Subtype.ext ((hg' t).trans hwt.symm)]
+    rw [hpre]
+    exact hs.preimage g'.continuous
+
 /-- When the basepoint is closed and `Xʳ` is compactly generated, the reduction of words of length
 `r` is a quotient map `Xʳ → J_r X` onto the `r`-th stage of the word-length filtration. -/
 theorem isQuotientMap_filtrationMk (h : IsClosed ({x₀} : Set X)) {r : ℕ}
     [UCompactlyGeneratedSpace.{u} (Fin r → X)] :
-    IsQuotientMap (filtrationMk x₀ : (Fin r → X) → filtration X x₀ r) := by
-  refine isQuotientMap_iff_isClosed.2 ⟨filtrationMk_surjective, fun s =>
-    ⟨fun hs => hs.preimage continuous_filtrationMk, fun hs => ?_⟩⟩
-  rw [(isClosed_filtration h r).isClosedEmbedding_subtypeVal.isClosed_iff_image_isClosed,
-    isClosed_iff_of_subset_filtration h (image_subset_iff.2 fun w _ => w.property)]
-  intro S g
-  have hpre : (fun t => (mk (g t) : JamesReducedProduct X x₀)) ⁻¹' (Subtype.val '' s) =
-      g ⁻¹' (filtrationMk x₀ ⁻¹' s) := by
-    ext t
-    simp only [mem_preimage, Subtype.exists, exists_and_right, exists_eq_right, mem_image]
-    exact ⟨fun ⟨_, ht⟩ => ht, fun ht => ⟨mk_mem_filtration _, ht⟩⟩
-  rw [hpre]
-  exact hs.preimage g.continuous
+    IsQuotientMap (filtrationMk x₀ : (Fin r → X) → filtration X x₀ r) :=
+  isQuotientMap_of_forall_exists_lift h continuous_filtrationMk fun _ g =>
+    ⟨g, fun _ => coe_filtrationMk _⟩
 
 /-! ### The filtration quotients -/
 
@@ -192,6 +236,54 @@ abbrev filtrationPair (r : ℕ) : TopPair.{u} :=
 
 instance (r : ℕ) : Nonempty (filtrationPair X x₀ r).snd :=
   ⟨⟨⟨1, one_mem_filtration _⟩, one_mem_filtration _⟩⟩
+
+section Map
+
+open CategoryTheory
+
+variable {Y : Type u} [TopologicalSpace Y] {y₀ : Y} (f : C(X, Y)) (hf : f x₀ = y₀)
+
+/-- The map of stages induced by a pointed map carries `J_r X` into `J_r Y`. -/
+theorem mapsTo_filtrationMap (r : ℕ) :
+    MapsTo (TopCat.ofHom (filtrationMap f hf (r + 1)))
+      {w | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r}
+      {w | (w : JamesReducedProduct Y y₀) ∈ filtration Y y₀ r} :=
+  fun w hw ↦ (congrArg (· ∈ filtration Y y₀ r) (coe_filtrationMap f hf (r + 1) w)).mpr
+    (mapsTo_map_filtration f hf r hw)
+
+/-- The map of pairs `(J_(r+1) X, J_r X) ⟶ (J_(r+1) Y, J_r Y)` induced by a pointed map. -/
+def filtrationPairMap (r : ℕ) : filtrationPair X x₀ r ⟶ filtrationPair Y y₀ r :=
+  TopPair.ofSubsetMap (TopCat.ofHom (filtrationMap f hf (r + 1))) (mapsTo_filtrationMap f hf r)
+
+theorem filtrationPairMap_eq_ofSubsetMap (r : ℕ) : filtrationPairMap f hf r =
+    TopPair.ofSubsetMap (TopCat.ofHom (filtrationMap f hf (r + 1))) (mapsTo_filtrationMap f hf r) :=
+  (rfl)
+
+@[simp]
+theorem filtrationPairMap_fst_apply (r : ℕ) (w : filtration X x₀ (r + 1)) :
+    TopPair.Hom.fst (filtrationPairMap f hf r) w = filtrationMap f hf (r + 1) w :=
+  TopPair.ofSubsetMap_fst_apply _ _ _
+
+theorem filtrationPairMap_fst (r : ℕ) : TopPair.Hom.fst (filtrationPairMap f hf r) =
+    TopCat.ofHom (filtrationMap f hf (r + 1)) :=
+  TopPair.ofSubsetMap_fst _ _
+
+@[simp]
+theorem filtrationPairMap_id (r : ℕ) :
+    filtrationPairMap (ContinuousMap.id X) (ContinuousMap.id_apply x₀) r =
+      𝟙 (filtrationPair X x₀ r) :=
+  TopPair.hom_ext_of_fst _ <| (filtrationPairMap_fst _ _ r).trans
+    (congrArg TopCat.ofHom (filtrationMap_id (r + 1)))
+
+theorem filtrationPairMap_comp {Z : Type u} [TopologicalSpace Z] {z₀ : Z} (g : C(Y, Z))
+    (hg : g y₀ = z₀) (r : ℕ) :
+    filtrationPairMap (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) r =
+      filtrationPairMap f hf r ≫ filtrationPairMap g hg r :=
+  TopPair.hom_ext_of_fst _ <| by
+    rw [TopPair.Hom.fst_comp, filtrationPairMap_fst, filtrationPairMap_fst, filtrationPairMap_fst,
+      filtrationMap_comp g hg f hf, TopCat.ofHom_comp]
+
+end Map
 
 variable (h : IsClosed ({x₀} : Set X)) (r : ℕ) [UCompactlyGeneratedSpace.{u} (Fin (r + 1) → X)]
 

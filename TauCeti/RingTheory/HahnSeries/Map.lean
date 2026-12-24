@@ -46,6 +46,8 @@ constructions on Laurent series are natural.
   with another power series inside Hahn series, coefficient by coefficient.
 * `HahnSeries.map_aeval`: coefficientwise algebra maps commute with evaluating multivariate
   polynomials at Hahn series.
+* `HahnSeries.exists_map_eq_iff`: a series is in the image of a coefficientwise map exactly when
+  all its coefficients are in the range of the coefficient map.
 * `HahnSeries.mem_map_rangeS`: the range of a coefficientwise map consists of the series
   with all coefficients in the range of the coefficient map.
 * `HahnSeries.eqLocusS_mapRingHom`: coefficientwise maps preserve equalizers; for a faithfully
@@ -144,6 +146,20 @@ theorem order_map_of_injective [Zero Γ] (x : R⟦Γ⟧) {g : F} (hg : Function.
     (x.map g).order = x.order :=
   order_map_eq x fun _ ↦ (map_eq_zero_iff g hg).mp
 
+/-- A Hahn series is the image of a series under a coefficientwise map exactly when all its
+coefficients are in the range of the coefficient map. -/
+theorem exists_map_eq_iff {f : F} {x : S⟦Γ⟧} :
+    (∃ y : R⟦Γ⟧, y.map f = x) ↔ ∀ g, x.coeff g ∈ Set.range f := by
+  classical
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ g
+    exact ⟨y.coeff g, (map_coeff y f g).symm⟩
+  choose c hc using h
+  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
+  · exact Function.mem_support.1 hg (ite_eq_left hx)
+  · ext g
+    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+
 end Zero
 
 section NonAssocSemiring
@@ -235,15 +251,7 @@ theorem mapRingHom_single (f : R →+* S) (a : Γ) (r : R) :
 in the range of the coefficient map. Compare `Polynomial.mem_map_rangeS`. -/
 theorem mem_map_rangeS {f : R →+* S} {x : S⟦Γ⟧} :
     x ∈ (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧).rangeS ↔ ∀ g, x.coeff g ∈ f.rangeS := by
-  classical
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ g
-    exact ⟨y.coeff g, rfl⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  simp only [RingHom.mem_rangeS, mapRingHom_apply, exists_map_eq_iff, Set.mem_range]
 
 /-- **Coefficientwise maps preserve equalizers.** If `f : R →+* S` maps onto the equalizer of
 `g₁ g₂ : S →+* T`, then `mapRingHom f` maps onto the equalizer of `mapRingHom g₁` and
