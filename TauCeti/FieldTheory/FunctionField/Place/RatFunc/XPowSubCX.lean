@@ -20,9 +20,9 @@ import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 For `n ≠ 0`, the polynomial `Y ^ n - t` is irreducible over the rational function field `k(t)`,
 since `t` has order one at the place `t = 0`. So `k(t)[Y] / (Y ^ n - t)` is a field extension of
-`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. For `n` the
-characteristic `p > 0` it is inseparable, so `k(t)` is not perfect. It is the function field of
-the source of the power map `u ↦ u ^ n` of the projective line.
+`k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. This extension is the
+function field of the source of the power map `u ↦ u ^ n` of the projective line. For `n` the
+characteristic `p > 0` it is inseparable, so `k(t)` is not perfect.
 
 The same valuative argument at the place at infinity, where a polynomial `f` has order
 `-deg f`, shows that `Y ^ n - f` is irreducible over `k[t]` when `n ≠ 0` is coprime to `deg f`:
@@ -120,12 +120,9 @@ theorem not_perfectField_ratFunc (p : ℕ) [hp : Fact p.Prime] [CharP k p] :
   intro _
   have : NeZero p := ⟨hp.out.ne_zero⟩
   have : CharP (RatFunc k) p := charP_of_injective_algebraMap' k p
-  have hsep := PerfectField.separable_of_irreducible (irreducible_X_pow_sub_C_X k p)
-  rw [separable_def, derivative_sub, derivative_X_pow, derivative_C, CharP.cast_eq_zero, C_0,
-    zero_mul, sub_zero, isCoprime_zero_right] at hsep
-  have := natDegree_eq_zero_of_isUnit hsep
-  rw [natDegree_X_pow_sub_C] at this
-  exact hp.out.ne_zero this
+  exact (X_pow_sub_C_separable_iff hp.out.pos RatFunc.X_ne_zero).mp
+    (PerfectField.separable_of_irreducible (irreducible_X_pow_sub_C_X k p))
+    (CharP.cast_eq_zero _ p)
 
 /-- The root of `Y ^ n - t` is an `n`-th root of `t`, written in the form
 `y ^ n = c t ^ a (t - 1) ^ b` with `c = 1`, `a = 1` and `b = 0`. -/
