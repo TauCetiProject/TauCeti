@@ -235,7 +235,7 @@ theorem morseTreeFixedLengthSign_neg_thirdLeaf :
 
 /-- **The sign of a tree at fixed length is `±1`** at a tree transverse to the levels of the length,
 where the comparison map restricts to an isomorphism on `0 × Vp`. -/
-theorem morseTreeFixedLengthSign_eq_one_or_eq_neg_one
+theorem morseTreeFixedLengthSign_eq_one_or_eq_neg_one_of_bijective
     (hL : Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
       LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ))) :
     hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = 1 ∨
@@ -612,8 +612,8 @@ private theorem exists_mul_fst_orientingCoordinate_of_fst_eq_zero
       hL)
   have hσ : (hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x : ℝ) ≠
       0 := by
-    rcases morseTreeFixedLengthSign_eq_one_or_eq_neg_one (o₀ := o₀) (o₁ := o₁) (o₂ := o₂)
-      (o₃ := o₃) (hk := hk) hL with h1 | h1 <;> simp [h1]
+    rcases morseTreeFixedLengthSign_eq_one_or_eq_neg_one_of_bijective (o₀ := o₀) (o₁ := o₁)
+      (o₂ := o₂) (o₃ := o₃) (hk := hk) hL with h1 | h1 <;> simp [h1]
   set σ : ℝ := (hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x : ℝ)
   subst hG
   refine ⟨V ∩ U, hV.inter hU, ⟨hxV, hxU⟩, fun z _ ↦
