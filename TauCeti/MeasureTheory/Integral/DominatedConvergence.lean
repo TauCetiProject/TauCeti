@@ -20,7 +20,9 @@ which equal one on a closed ball and are supported in shrinking larger balls, an
 which equal one on balls exhausting a normed space, the vanishing of the integral of an
 integrable function outside growing balls or over growing superlevel sets, as well as
 convergence after removing a shrinking neighbourhood of zero from an integrable function
-vanishing at zero, and the convergence
+vanishing at zero, the convergence of the integrals of the truncations `min (F i) f` of
+nonnegative functions converging almost everywhere to `f` (Fatou's lemma by truncation), and the
+convergence
 of interval integrals `∫ Φ(t, y_i(t)) dt` of a continuous function along maps `y_i` which converge
 pointwise, with `Φ` bounded along them or with values in a compact set, or along continuous paths
 which converge uniformly, and of `∫ Φ_i(t, y_i(t)) dt` for uniformly converging `Φ_i` along maps
@@ -55,6 +57,9 @@ the integral of the paired sum.
   superlevel set `{R ≤ ν}` of a measurable function `ν` tends to zero as `R → ∞`.
 * `TauCeti.tendsto_integral_abs_gt`: removing a shrinking neighbourhood of zero recovers the
   integral of an integrable function vanishing at zero.
+* `TauCeti.tendsto_integral_min_of_tendsto_ae`: Fatou's lemma by truncation; for almost
+  everywhere nonnegative `F i` converging almost everywhere to an integrable `f`, the integrals of
+  `min (F i) f` converge to `∫ f`.
 * `TauCeti.tendsto_intervalIntegral_comp_of_tendsto_of_norm_le`,
   `TauCeti.tendsto_intervalIntegral_comp_of_tendsto`: for continuous `Φ`, the integrals
   `∫_{t₁}^{t₂} Φ(t, y_i(t)) dt` converge when the `y_i` converge pointwise and `Φ` is bounded
@@ -391,6 +396,25 @@ theorem tendsto_integral_abs_gt {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   · apply tendsto_const_nhds.congr'
     filter_upwards [eventually_lt_nhds (abs_pos.mpr hx)] with ε hε
     simp only [indicator_apply, mem_ofPred_eq, ite_eq_left hε]
+
+/-- **Fatou's lemma by truncation.** If real functions `F i` are eventually almost everywhere
+strongly measurable and almost everywhere nonnegative, and converge almost everywhere to an
+integrable `f`, then the integrals of the truncations `min (F i) f` converge to `∫ f`: they are
+dominated by `|f|`. As `∫ min (F i) f ≤ ∫ F i` for integrable `F i`, this bounds `∫ f` by the
+lower limit of the integrals of the `F i`. -/
+theorem tendsto_integral_min_of_tendsto_ae {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {F : ι → α → ℝ} {f : α → ℝ} (hF : ∀ᶠ i in l, AEStronglyMeasurable (F i) μ)
+    (hF₀ : ∀ᶠ i in l, ∀ᵐ x ∂μ, 0 ≤ F i x) (hf : Integrable f μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ F i x) l (𝓝 (f x))) :
+    Tendsto (fun i ↦ ∫ x, min (F i x) (f x) ∂μ) l (𝓝 (∫ x, f x ∂μ)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ |f x|)
+    (hF.mono fun i h ↦ h.inf hf.aestronglyMeasurable) (hF₀.mono fun i h ↦ ?_) hf.abs ?_
+  · filter_upwards [h] with x hx
+    rw [Real.norm_eq_abs, abs_le]
+    exact ⟨le_min ((neg_nonpos.2 (abs_nonneg _)).trans hx) (neg_abs_le _),
+      (min_le_right _ _).trans (le_abs_self _)⟩
+  · filter_upwards [hlim] with x hx
+    simpa using hx.min (tendsto_const_nhds (x := f x))
 
 /-- **Dominated convergence for shrinking cutoffs.** Let `f : α → E` be measurable, and let the
 cutoffs `ψ h : E → ℝ`, for `h > 0`, be measurable with absolute value at most one, equal to one

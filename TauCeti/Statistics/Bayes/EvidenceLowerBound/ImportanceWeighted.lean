@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
+import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.ProductMeasure
 
 /-!
-# The importance-weighted bounds increase and lie below the log-evidence
+# The importance-weighted bounds increase to the log-evidence
 
 Let `p` be a measure on the latent space (the model at a fixed observation) and `q` a
 probability measure with `log (dp/dq)` integrable under `q`. The importance-weighted bound
@@ -28,6 +29,10 @@ These two results only use that each sample has law `q`; the samples need not be
 * For σ-finite `p` and `q ≪ p`, `k ↦ L_k` is monotone on `k ≥ 1`
   (`MeasureTheory.Measure.monotoneOn_iwElbo`): averaging more weights never makes the bound
   worse.
+* For finite `p` with `p ≪ q` and `q ≪ p`, `L_k → log p(Z)` as `k → ∞`
+  (`MeasureTheory.Measure.tendsto_iwElbo`). This is the case `∫ w dq = p(Z)` of
+  `TauCeti.tendsto_integral_log_isEstimator_one`, which needs only `q ≪ p` and gives the limit
+  `log ∫ w dq`, the logarithm of the mass of the part of `p` that `q` sees.
 
 For σ-finite `p`, the hypothesis `q ≪ p` makes the weights positive almost surely
 (`TauCeti.ae_forall_isWeight_pos`); without it a weight can vanish
@@ -41,17 +46,22 @@ Monotonicity is Jensen's inequality for the logarithm: `M_(k+1)` is the average 
 leave-one-out averages of `k` weights, each of which has the law of `M_k` because a transposition
 of coordinates preserves the product measure.
 
+Burda, Grosse and Salakhutdinov state the convergence for a bounded weight. As printed that is
+false: for `q` uniform on `{0, 1}` and `w = (0, 2)`, every `M_k` vanishes with positive
+probability. The hypotheses here, positivity of the weight (`q ≪ p`) and integrability of its
+logarithm, are those under which the convergence is proved.
+
 ## References
 
 * Yuri Burda, Roger Grosse and Ruslan Salakhutdinov, *Importance weighted autoencoders*,
-  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 and 2,
+  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 to 3,
   p. 10.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Finset TauCeti
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory Finset TauCeti Filter
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -150,5 +160,18 @@ theorem monotoneOn_iwElbo [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
     MonotoneOn (iwElbo p q) (Set.Ici 1) :=
   monotoneOn_nat_Ici_of_le_succ fun _ hk ↦ iwElbo_le_iwElbo_succ hqp hlog hk
+
+/-- **The importance-weighted bounds converge to the log-evidence.** For a finite `p` and a
+probability measure `q` with `p ≪ q`, `q ≪ p` and `log (dp/dq)` integrable under `q`, the
+importance-weighted bound `L_k` tends to `log p(Z)` as `k → ∞`. -/
+theorem tendsto_iwElbo [IsFiniteMeasure p] (hpq : p ≪ q) (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
+    Tendsto (iwElbo p q) atTop (𝓝 (Real.log (p.real Set.univ))) := by
+  have hX (i : ℕ) : HasLaw (fun ω : ℕ → Z ↦ ω i) q (Measure.infinitePi fun _ ↦ q) :=
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  have h := TauCeti.tendsto_integral_log_isEstimator_one hqp hX
+    (fun _ _ hij ↦ (iIndepFun_infinitePi fun _ ↦ measurable_id).indepFun hij)
+    (integrable_isWeight p q) hlog
+  simpa only [isWeight_def, Measure.integral_toReal_rnDeriv hpq, ← iwElbo_def] using h
 
 end MeasureTheory.Measure
