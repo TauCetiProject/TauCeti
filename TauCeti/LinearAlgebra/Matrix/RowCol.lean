@@ -15,6 +15,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
 one column as the transpose of the row matrix of that column.
+`Matrix.updateCol_submatrix_eq_submatrix_update` replaces a column of a submatrix of `A` by the
+chosen rows of a column of `A`: the result is again a submatrix of `A`.
 `Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
@@ -67,6 +69,14 @@ theorem updateCol_mul_updateCol_apply_self {l p T : Type*} [NonAssocSemiring T] 
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_add_distrib, Finset.sum_ite_eq',
     ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
   simp
+
+/-- Replacing the column `a` of a submatrix of `A` by the chosen rows of the column `j` of `A` gives
+the submatrix that selects the column `j` at `a`. -/
+theorem updateCol_submatrix_eq_submatrix_update {l m n o α : Type*} [DecidableEq o]
+    (A : Matrix m n α) (r : l → m) (c : o → n) (a : o) (j : n) :
+    (A.submatrix r c).updateCol a (fun b ↦ A (r b) j) = A.submatrix r (Function.update c a j) := by
+  ext b k
+  by_cases hk : k = a <;> simp [hk]
 
 /-- A matrix with one column is the transpose of the row matrix of its column `0`. -/
 theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :

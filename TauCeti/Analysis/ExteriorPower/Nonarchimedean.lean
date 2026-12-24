@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ExteriorPower.Plucker
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Order.AbsoluteValue.Int
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Shear
 
 /-!
@@ -139,9 +140,7 @@ theorem exists_pivot_inv_mul_le_one [Finite ι] (v : AbsoluteValue K ℝ)
   have hcr := congrFun (P.det_smul_inv_mulVec_eq_cramer (fun k ↦ x k j)
     (isUnit_iff_ne_zero.mpr hP0)) i
   have heq : P.updateCol i (fun k ↦ x k j) = x.submatrix id (Function.update e i j) := by
-    ext k l
-    simp only [P, Matrix.updateCol_apply, Matrix.submatrix_apply, id_eq, Function.update_apply]
-    split_ifs <;> rfl
+    simpa only [P, id_eq] using Matrix.updateCol_submatrix_eq_submatrix_update x id e i j
   have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
   rw [← hs, ← hP, ← heq] at hb
   have hid : P.det * (P⁻¹ * x) i j = (P.updateCol i (fun k ↦ x k j)).det := by
