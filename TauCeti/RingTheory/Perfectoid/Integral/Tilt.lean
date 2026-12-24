@@ -129,13 +129,15 @@ theorem ker_fontaineTheta_eq_span_iff_isDistinguished {ξ : WittVector p (PreTil
     (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) :
     RingHom.ker (fontaineTheta A p) = span {ξ} ↔ ξ.IsDistinguished := by
   have hξ₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta hξ
-  refine ⟨fun h ↦ ?_, ker_fontaineTheta_eq_span_of_isDistinguished
-    isPrincipal_ker_fontaineTheta hξ⟩
-  -- A distinguished element of `ker θ` is a multiple `y ξ` of `ξ`.
-  obtain ⟨d, hd, hdd⟩ := exists_mem_ker_isDistinguished (p := p) (A := A)
-  rw [h] at hd
-  obtain ⟨y, rfl⟩ := mem_span_singleton'.mp hd
-  exact ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hξ₀ y).mp hdd).2
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- A distinguished element of `ker θ` is a multiple `y ξ` of `ξ`.
+    obtain ⟨d, hd, hdd⟩ := exists_mem_ker_isDistinguished (p := p) (A := A)
+    rw [h] at hd
+    obtain ⟨y, rfl⟩ := mem_span_singleton'.mp hd
+    exact ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hξ₀ y).mp hdd).2
+  · obtain ⟨g, hg⟩ := (isPrincipal_ker_fontaineTheta (p := p) (A := A)).principal
+    rw [submodule_span_eq] at hg
+    exact ker_fontaineTheta_eq_span_of_isDistinguished hg hξ h
 
 /-- **A generator of `ker θ` is distinguished** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge
 theory*, Remark 3.11): the forward direction of `ker_fontaineTheta_eq_span_iff_isDistinguished`. -/

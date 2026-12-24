@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import TauCeti.LinearAlgebra.Semisimple
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 
 /-!
 # Point actions on finite subcomodules
@@ -18,8 +20,8 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 Over a coalgebra `C` that is projective as an `R`-module, every comodule is the directed union of
 its finite subcomodules. This file uses the scalar-extension form of that covering,
 `TauCeti.Subcomodule.exists_finite_subcomodule_subset_range`, to reduce bijectivity,
-semisimplicity and local unipotence of a point action `TauCeti.Comodule.endOfPoint` to finite
-subcomodules.
+semisimplicity and local unipotence of a point action `TauCeti.Comodule.endOfPoint`, and the
+location of its eigenvalues, to finite subcomodules.
 
 ## Main declarations
 
@@ -29,6 +31,8 @@ subcomodules.
   subcomodules gives semisimplicity on the comodule.
 * `TauCeti.Comodule.exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite`: a point acting
   unipotently on all finite subcomodules acts locally unipotently on the comodule.
+* `TauCeti.Comodule.biSup_maxGenEigenspace_endOfPoint_eq_top_of_forall_finite`: the generalized
+  eigenspaces of a point for its eigenvalues on the finite subcomodules span the comodule.
 
 ## References
 
@@ -129,6 +133,31 @@ theorem exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite (g : C →�
   rw [← Module.End.map_pow_sub_one_apply (u := endOfPoint N g) _
     (fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint (Subcomodule.subtype N) g) x) n y,
     hn, LinearMap.zero_apply, map_zero]
+
+end Comodule
+
+namespace Comodule
+
+variable {k : Type u} [Field k] {C : Type v} [Semiring C] [Algebra k C] [Coalgebra k C]
+  [Module.Flat k C]
+  {M : Type w} [AddCommGroup M] [Module k M] [Comodule k C M]
+  {Ω : Type x} [Field Ω] [IsAlgClosed Ω] [Algebra k Ω]
+
+/-- If a set `S` contains the eigenvalues of a point, with values in an algebraically closed field,
+on every finite-dimensional subcomodule, then the scalar extension of the whole comodule is the sum
+of the maximal generalized eigenspaces of the point for the scalars in `S`. -/
+theorem biSup_maxGenEigenspace_endOfPoint_eq_top_of_forall_finite (g : C →ₐ[k] Ω) {S : Set Ω}
+    (h : ∀ N : Subcomodule k C M, Module.Finite k N.toSubmodule →
+      ∀ μ, Module.End.HasEigenvalue (endOfPoint N g) μ → μ ∈ S) :
+    ⨆ μ ∈ S, Module.End.maxGenEigenspace (endOfPoint M g) μ = ⊤ := by
+  -- As a vector space over `k`, the coalgebra `C` is projective.
+  let _ : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  refine eq_top_iff.mpr fun z _ ↦ ?_
+  obtain ⟨N, hN, hz⟩ := Subcomodule.exists_finite_subcomodule_subset_range (C := C) {z}
+    (Set.finite_singleton z)
+  have : Module.Finite k N := hN
+  exact Module.End.range_le_biSup_maxGenEigenspace_of_comp_eq
+    (baseChange_comp_endOfPoint (Subcomodule.subtype N) g).symm (h N hN) (hz rfl)
 
 end Comodule
 

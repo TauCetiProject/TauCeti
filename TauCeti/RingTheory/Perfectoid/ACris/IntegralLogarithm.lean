@@ -146,10 +146,9 @@ theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
     Function.Injective (tateLogarithm p O) := by
   by_cases he : ∃ ε : PreTilt O p, PreTilt.IsPrimitiveRootSystem ε
   · obtain ⟨ε, hε⟩ := he
-    have hp := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
-    have hx : xi p ε ∈ kerθ := RingHom.mem_ker.mpr (ε.fontaineTheta_xi_eq_zero hp)
-    have hker := ker_fontaineTheta_eq_span_of_isDistinguished h hx
-      (ε.isDistinguished_xi hp.pow_eq_one)
+    obtain ⟨g, hg⟩ := h.principal
+    rw [submodule_span_eq] at hg
+    have hker := hε.ker_fontaineTheta_eq_span_xi_of_ker_eq_span hg
     intro x y hxy
     apply Perfectoid.tateLogarithm_injective p hker hε hker
     rw [← presentation_tateLogarithm p hker, ← presentation_tateLogarithm p hker, hxy]
