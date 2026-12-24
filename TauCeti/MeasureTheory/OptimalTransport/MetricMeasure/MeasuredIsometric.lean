@@ -27,9 +27,10 @@ not be onto, nor an isometry of the supports as in the Gromov–Prokhorov theory
 bijection. On Borel spaces it is an
 equivalence relation and carries supports (open sets of the source need only be measurable); it
 always carries probability measures and diameters; and for nonempty compact spaces it implies
-equality of Gromov–Hausdorff classes. On Borel spaces it is preserved by multiplying all distances
-by one factor (`TauCeti.AreMeasuredIsometric.map_of_edist_eq_mul`), so the class of the scaled space
-does not depend on how the scaling is realized.
+equality of Gromov–Hausdorff classes. On Borel spaces it is preserved by a.e.-measurable surjections
+that multiply all distances by one factor (`TauCeti.AreMeasuredIsometric.map_of_edist_eq_mul`), so
+the class of the scaled space does not depend on the surjection that realizes the scaling. Maps with
+dense range do not suffice: the inclusion of `ℚ` in `ℝ` keeps all distances.
 -/
 
 public section
@@ -99,8 +100,8 @@ theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpa
 /-- **Scaling preserves measured isometry.** If `μ` and `ν` are measured-isometric and the
 a.e.-measurable surjections `g : X → X'` and `h : Y → Y'` multiply all distances by the same factor
 `a`, then the images of `μ` and `ν` are measured-isometric, when the open sets of `X'` are
-measurable and `Y'` is a Borel space. For `μ = ν`, all the realizations of `μ` with
-distances multiplied by `a` are thus identified; for `a = 0` they have at most one point. -/
+measurable and `Y'` is a Borel space. For `μ = ν`, the images of `μ` under any two such surjections
+are thus identified; for `a = 0` their carriers have at most one point. -/
 theorem AreMeasuredIsometric.map_of_edist_eq_mul {X' Y' : Type*} [MetricSpace X]
     [MeasurableSpace X] [MetricSpace Y] [MeasurableSpace Y] [MetricSpace X'] [MeasurableSpace X']
     [OpensMeasurableSpace X'] [MetricSpace Y'] [MeasurableSpace Y'] [BorelSpace Y']

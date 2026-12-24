@@ -15,8 +15,8 @@ public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdor
   distance before and after scaling by `a`.
 * The intervals `[0, a]` and `[0, b]` with the point mass at `0`, which are `[0, 1]` scaled by `a`
   and by `b`, are at distance at most `|a - b|`.
-* Scaling by `1` keeps the measured-isometry class, and `[0, 1]` scaled by `1` is not
-  measured-isometric to a point.
+* Scaling by `1` keeps the measured-isometry class when the scaling map is onto, and `[0, 1]` scaled
+  by `1` is not measured-isometric to a point.
 -/
 
 public section
@@ -88,7 +88,8 @@ example {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
 
 /-! ### The factor `1` -/
 
--- Scaling by `1` keeps the measured-isometry class.
+-- Scaling by `1` along a surjection keeps the measured-isometry class. Dense range would not do:
+-- the inclusion of `ℚ` in `ℝ` multiplies distances by `1`, but `ℚ` and `ℝ` are not isometric.
 example {X X' : Type*} [MetricSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
     [MetricSpace X'] [MeasurableSpace X'] [BorelSpace X'] {μ : Measure X} {g : X → X'}
     (hg : Function.Surjective g) (hgm : AEMeasurable g μ)
