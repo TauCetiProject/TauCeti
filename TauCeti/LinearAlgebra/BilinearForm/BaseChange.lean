@@ -267,14 +267,8 @@ theorem _root_.LinearMap.IsAdjointPair.baseChange {N : Type*} [AddCommMonoid N] 
     {B : LinearMap.BilinForm R M} {B' : LinearMap.BilinForm R N}
     {f : M →ₗ[R] N} {g : N →ₗ[R] M} (h : LinearMap.IsAdjointPair B B' f g) :
     LinearMap.IsAdjointPair (B.baseChange A) (B'.baseChange A)
-      (f.baseChange A) (g.baseChange A) := by
-  intro x y
-  induction x using TensorProduct.inductionOn with
-  | tmul a x =>
-    induction y using TensorProduct.inductionOn with
-    | tmul b y => simp [h x y]
-    | add y z hy hz => simp_all
-  | add x z hx hz => simp_all
+      (f.baseChange A) (g.baseChange A) :=
+  LinearMap.isAdjointPair_id.tmul h
 
 /-- Scalar extension commutes with composing a bilinear form with linear maps on both sides. -/
 @[simp]

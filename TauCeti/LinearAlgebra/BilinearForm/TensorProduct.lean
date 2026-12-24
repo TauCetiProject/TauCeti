@@ -27,8 +27,9 @@ soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
 nondegenerate forms is nondegenerate when the second module is projective
-(`LinearMap.BilinForm.Nondegenerate.tmul`). The tensor product of two adjoint pairs of linear
-maps is an adjoint pair for the tensor products of the forms (`LinearMap.IsAdjointPair.tmul`).
+(`LinearMap.BilinForm.Nondegenerate.tmul`). The tensor product of an adjoint pair of `A`-linear
+maps and an adjoint pair of `R`-linear maps is an adjoint pair for the tensor products of the
+forms (`LinearMap.IsAdjointPair.tmul`).
 -/
 
 public section
@@ -61,6 +62,22 @@ theorem IsSymm.tmul_isAlt {B : BilinForm A M} {C : BilinForm R N}
     simp only [map_add, LinearMap.add_apply, hx, hy, zero_add, add_zero]
     simpa using congr($hskew y x)
 
+/-- The tensor product of two adjoint pairs of linear maps, the first over a commutative
+`R`-algebra `A` and the second over `R`, is an adjoint pair for the tensor products of the
+bilinear forms. -/
+theorem _root_.LinearMap.IsAdjointPair.tmul {M' N' : Type*} [AddCommMonoid M'] [Module R M']
+    [Module A M'] [IsScalarTower R A M'] [AddCommMonoid N'] [Module R N'] {B : BilinForm A M}
+    {B' : BilinForm A M'} {C : BilinForm R N} {C' : BilinForm R N'} {f : M →ₗ[A] M'}
+    {f' : M' →ₗ[A] M} {g : N →ₗ[R] N'} {g' : N' →ₗ[R] N} (hf : IsAdjointPair B B' f f')
+    (hg : IsAdjointPair C C' g g') :
+    IsAdjointPair (B.tmul C) (B'.tmul C') (TensorProduct.AlgebraTensorModule.map f g)
+      (TensorProduct.AlgebraTensorModule.map f' g') := by
+  rw [isAdjointPair_iff_comp_eq_compl₂]
+  refine TensorProduct.AlgebraTensorModule.ext fun m n ↦
+    TensorProduct.AlgebraTensorModule.ext fun m' n' ↦ ?_
+  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply,
+    TensorProduct.AlgebraTensorModule.map_tmul, BilinForm.tensorDistrib_tmul, hf m m', hg n n']
+
 section Pure
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -70,19 +87,6 @@ variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem tmul_apply_tmul (B : BilinForm R M) (C : BilinForm R N) (m m' : M) (n n' : N) :
     B.tmul C (m ⊗ₜ n) (m' ⊗ₜ n') = B m m' * C n n' := by
   rw [BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
-
-/-- The tensor product of two adjoint pairs of linear maps is an adjoint pair for the tensor
-products of the bilinear forms. -/
-theorem _root_.LinearMap.IsAdjointPair.tmul {M' N' : Type*} [AddCommMonoid M'] [Module R M']
-    [AddCommMonoid N'] [Module R N'] {B : BilinForm R M} {B' : BilinForm R M'}
-    {C : BilinForm R N} {C' : BilinForm R N'} {f : M →ₗ[R] M'} {f' : M' →ₗ[R] M}
-    {g : N →ₗ[R] N'} {g' : N' →ₗ[R] N} (hf : IsAdjointPair B B' f f')
-    (hg : IsAdjointPair C C' g g') :
-    IsAdjointPair (B.tmul C) (B'.tmul C') (TensorProduct.map f g) (TensorProduct.map f' g') := by
-  rw [isAdjointPair_iff_comp_eq_compl₂]
-  refine TensorProduct.ext' fun m n ↦ TensorProduct.ext' fun m' n' ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.compl₂_apply, TensorProduct.map_tmul,
-    tmul_apply_tmul, hf m m', hg n n']
 
 open scoped Kronecker in
 /-- The Gram matrix of a tensor product of bilinear forms in a product basis is the Kronecker

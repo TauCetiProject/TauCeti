@@ -27,7 +27,9 @@ complementary (`LinearMap.isCompl_ker_lcomp_subtype`), that commuting squares
 `f' ∘ e₁ = e₂ ∘ f` and `g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
 (`LinearMap.prodMap_comp_prodCongr_eq_of_comp_eq`), that negation commutes with every linear
 map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
-endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
+endomorphism (`LinearMap.lsmul_comp_comm`), that the composite of a linear map `g` with the map
+`y ↦ f y • x` is the map `y ↦ f y • g x` (`LinearMap.comp_smulRight`), and that a composite
+`P ∘ L` is bijective exactly when
 `L` is injective, `P` is onto, and the kernel of `P` is complementary to the range of `L`
 (`LinearMap.bijective_comp_iff`); in particular the range of a linear map and the kernel of a
 linear left inverse of it are complementary (`LinearMap.isCompl_range_ker_of_leftInverse`). It
@@ -125,6 +127,12 @@ theorem comp_neg_eq_neg_comp {R M N : Type*} [Ring R] [AddCommGroup M] [Module R
 theorem lsmul_comp_comm {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     (d : M →ₗ[R] M) (r : R) : lsmul R M r ∘ₗ d = d ∘ₗ lsmul R M r :=
   ext fun m ↦ by simp
+
+/-- The composition of a linear map `g` with the linear map `y ↦ f y • x` is the linear map
+`y ↦ f y • g x`. -/
+theorem comp_smulRight {M₁ : Type*} [AddCommMonoid M₁] [Module R M₁] (g : M →ₗ[R] N)
+    (f : M₁ →ₗ[R] R) (x : M) : g ∘ₗ f.smulRight x = f.smulRight (g x) :=
+  LinearMap.ext fun y ↦ by rw [comp_apply, smulRight_apply, smulRight_apply, map_smul]
 
 section Ring
 
