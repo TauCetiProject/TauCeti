@@ -154,7 +154,7 @@ theorem eq_of_isFixedPt [MetricSpace X] (hf : LipschitzOnWith K f s) (hK : K < 1
     (hx : x ∈ s) (hy : y ∈ s) (hfx : IsFixedPt f x) (hfy : IsFixedPt f y) : x = y := by
   have h := hf.dist_le_mul x hx y hy
   rw [hfx.eq, hfy.eq] at h
-  have hK' : (K : ℝ) < 1 := hK
+  have hK' : (K : ℝ) < 1 := NNReal.coe_lt_one.2 hK
   exact dist_le_zero.1 (by nlinarith [dist_nonneg (x := x) (y := y)])
 
 /-- If `f` is `K`-Lipschitz on a set that it maps into itself, then the `n`-th iterate of a point
@@ -172,7 +172,8 @@ theorem tendsto_iterate_of_isFixedPt [PseudoMetricSpace X] (hf : LipschitzOnWith
     Tendsto (fun n ↦ f^[n] x) atTop (𝓝 z) := by
   refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
     (hf.dist_iterate_le_of_isFixedPt hsf hx hz hfz) ?_)
-  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one K.coe_nonneg hK).mul_const (dist x z)
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one K.coe_nonneg
+    (NNReal.coe_lt_one.2 hK)).mul_const (dist x z)
 
 /-- **Banach fixed-point theorem for a contraction of a set into a complete subset.** If `f` is
 `K`-Lipschitz on a nonempty set `s` with `K < 1` and maps `s` into a complete set `t ⊆ s`, then
