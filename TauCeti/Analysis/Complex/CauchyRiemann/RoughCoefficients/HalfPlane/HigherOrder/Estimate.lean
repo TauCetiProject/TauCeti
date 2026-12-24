@@ -33,8 +33,8 @@ axis of
 `∂_s ξ + J ∂_t ξ + S ξ = η`
 
 with boundary subspace `Λ`, in the sense of `TauCeti.IsWeakCRSolutionHalf`, with `J² = -1`,
-`p > 2`, `1/p + 1/q < 1` and `q ≤ p`, this file proves the estimate of every order `k` up to the
-boundary: for `U` with compact closure in `Ω`, and `U⁺ = U ∩ {0 ≤ t}`,
+`1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`, this file proves the estimate of every order `k`
+up to the boundary: for `U` with compact closure in `Ω`, and `U⁺ = U ∩ {0 ≤ t}`,
 
 `‖ξ‖_{W^{k+1,q}(U⁺)} ≤ C (‖η‖_{W^{k,q}(Ω⁺)} + ‖ξ‖_{L^q(Ω⁺)})`,
 
@@ -130,14 +130,15 @@ private def CRReflectedEstimate (R : V ≃ₗᵢ[ℝ] V) (p q : ℝ≥0∞) (k :
 
 /-- The estimate of order `0` for reflected solutions: the interior estimate on `Ω` for the
 reflected equation, read back on `Ω⁺`. -/
-private theorem crReflectedEstimate_zero [FiniteDimensional ℝ V] {p q : ℝ≥0} (hp : 2 < p)
-    (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {Ω : Opens ℂ}
+private theorem crReflectedEstimate_zero [FiniteDimensional ℝ V] {p : ℝ≥0∞} {q : ℝ≥0}
+    (hpq : p⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : (q : ℝ≥0∞) ≤ p) {Ω : Opens ℂ}
     (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) {U : Set ℂ} (hUc : IsCompact (closure U))
     (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) : CRReflectedEstimate V R p q 0 M Ω U := by
   have hq1 : (1 : ℝ≥0∞) < q := ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
-  have hp1 : (1 : ℝ≥0∞) ≤ p := hq1.le.trans (by exact_mod_cast hqp)
+  have hp1 := ENNReal.one_le_left_of_inv_add_inv_le_one hpq.le
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_one_le_of_isWeakCRSolution_of_le (V := V)
-    (by exact_mod_cast hp) hpq hq1 ENNReal.coe_ne_top (by exact_mod_cast hqp) hUc hUΩ (2 * M)
+    (ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq hqp) hpq hq1 ENNReal.coe_ne_top hqp hUc hUΩ
+    (2 * M)
   refine ⟨2 * C, fun J S DJ ξ η h hc hJ2 hJ1 _ hS hη => ?_⟩
   rw [eLpNormWkp_zero] at hS ⊢
   refine eLpNormWkp_inter_le_of_twistedReflection (R := R) hΩ hq1.le hq1.le
@@ -170,78 +171,13 @@ private theorem eLpNormWkp_tangential_rhs_le {p q : ℝ≥0∞} (hq1 : 1 ≤ q) 
   · exact ENNReal.le_coe_mul_of_le_mul_mul (hCp Mf fun z => S z (ξ z) - η z) hMf hSξη
   · exact ENNReal.le_coe_mul_of_le_mul_mul (hCp (fun z => DS z 1) ξ) hDS hX
 
-/-- **The tangential step, qualitatively.** Let the twisted reflection of `ξ` solve the reflected
-equation on the conjugation-invariant `Ω`, with reflected Sobolev coefficients, `J² = -1` on
-`Ω⁺`, `p > 2`, `1/p + 1/q < 1` and `q ≤ p`, and let `J, S ∈ W^{k+1,p}_loc(Ω⁺)` and
-`ξ, η ∈ W^{k+1,q}_loc(Ω⁺)`, with weak derivatives `Dξ`, `DS`, `Dη` on the open upper part. Then
-the reflection of `∂_s ξ` solves the reflected equation with zeroth-order coefficient
-`S + (∂_s J) J`, whose reflection is again a Sobolev coefficient, and right side
-`∂_s η - (∂_s J) J (S ξ - η) - (∂_s S) ξ ∈ W^{k,q}_loc(Ω⁺)`; and the normal derivative is
-`∂_t ξ = J (∂_s ξ + S ξ - η)` almost everywhere on `Ω⁺`. -/
-private theorem crReflection_tangential_step [FiniteDimensional ℝ V] {p q : ℝ≥0} (hp : 2 < p)
-    (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {k : ℕ} {Ω : Opens ℂ}
-    (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) {J S : ℂ → V →L[ℝ] V} {DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
-    {ξ η : ℂ → V}
-    (h : IsWeakCRSolution q Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
-      (crReflectionDeriv R.toContinuousLinearEquiv DJ)
-      (crReflectionZeroth R.toContinuousLinearEquiv S)
-      (twistedReflection (R : V →L[ℝ] V) ξ) (twistedReflection (R : V →L[ℝ] V) η))
-    (hc : IsSobolevCRCoefficients p Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
-      (crReflectionDeriv R.toContinuousLinearEquiv DJ)
-      (crReflectionZeroth R.toContinuousLinearEquiv S))
-    (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}), J z * J z = -1)
-    (hJk : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) J)
-    (hSk : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) S)
-    (hξ : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) ξ)
-    (hη : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) η)
-    {Dξ Dη : ℂ → ℂ →L[ℝ] V} {DS : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
-    (hDξ : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) ξ Dξ)
-    (hDξk : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k Dξ)
-    (hDS : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) S DS)
-    (hDSk : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k DS)
-    (hDη : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) η Dη)
-    (hDηk : MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k Dη) :
-    IsWeakCRSolution q Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
-        (crReflectionDeriv R.toContinuousLinearEquiv DJ)
-        (crReflectionZeroth R.toContinuousLinearEquiv fun z => S z + (DJ z 1).comp (J z))
-        (twistedReflection (R : V →L[ℝ] V) fun z => Dξ z 1)
-        (twistedReflection (R : V →L[ℝ] V)
-          fun z => Dη z 1 - DJ z 1 (J z (S z (ξ z) - η z)) - DS z 1 (ξ z)) ∧
-      IsSobolevCRCoefficients p Ω (crReflectionCoeff R.toContinuousLinearEquiv J)
-        (crReflectionDeriv R.toContinuousLinearEquiv DJ)
-        (crReflectionZeroth R.toContinuousLinearEquiv fun z => S z + (DJ z 1).comp (J z)) ∧
-      MemWkpLoc q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k
-        (fun z => Dη z 1 - DJ z 1 (J z (S z (ξ z) - η z)) - DS z 1 (ξ z)) ∧
-      ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}),
-        Dξ z I = J z (Dξ z 1 + S z (ξ z) - η z) := by
-  have hq : 1 < q := by exact_mod_cast ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
-  have hDJ := hasWeakFDerivOn_of_crReflectionCoeff hc
-  have hw := memWkpLoc_one_twistedReflection hΩ hp hq hJ2 hpq hqp h hc hη.memLpLoc
-  have hDJ1 := (hJk.memWkpLoc_of_hasWeakFDerivOn_inter_setOf_im_nonneg hDJ).clm_comp
-    (apply ℝ (V →L[ℝ] V) 1)
-  have hMf := hDJ1.bilin_of_memWkpLoc_succ_halfPlane (compL ℝ V V V) hp (hq.trans_le hqp) le_rfl hJk
-  refine ⟨h.crReflection_partial_one hΩ hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hJ2
-    hw hDξ (hDξk.memLpLoc.mono_exponent (by exact_mod_cast hq.le)) hDS hDSk.memLpLoc hDη
-    (hDηk.memLpLoc.mono_exponent (by exact_mod_cast hq.le)) hMf.memLpLoc, ?_,
-    ((hDηk.clm_comp (apply ℝ V 1)).sub
-      (hDJ1.bilin_of_memWkpLoc_succ_halfPlane (ContinuousLinearMap.id ℝ (V →L[ℝ] V)) hp hq hqp
-        (hJk.clm_apply_succ_halfPlane hp hq hqp
-          ((hSk.clm_apply_succ_halfPlane hp hq hqp hξ).sub hη)))).sub
-      ((hDSk.clm_comp (apply ℝ (V →L[ℝ] V) 1)).bilin_of_memWkpLoc_succ_halfPlane
-        (ContinuousLinearMap.id ℝ (V →L[ℝ] V)) hp hq hqp hξ),
-    (ae_cauchyRiemann_iff_ae_apply_I_eq
-      (hJ2.mono fun _ => mul_self_eq_neg_one_iff_comp_eq_neg_id.1)).1
-      (ae_cauchyRiemann_of_crReflection hc h hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hw hDξ)⟩
-  have := hc.add_zeroth ((memLpLoc_crReflectionZeroth_iff (R := R.toContinuousLinearEquiv)
-    hΩ).2 hMf.memLpLoc)
-  rwa [← Pi.add_def, ← crReflectionZeroth_add] at this
-
 /-- **The bound for the tangential derivative.** In the induction step, with `W₂ ⋐ W₁ ⋐ W ⊆ Ω`,
 the estimate `hCb` of order `k` on `W₁` applies to the tangential step of
-`crReflection_tangential_step`: its zeroth-order coefficient `S + (∂_s J) J` and its right side are
-bounded on `W₁⁺` through the product bounds `hCM` and `hCp`, so `∂_s ξ` is bounded in
-`W^{k+1,q}(W₂⁺)` by a multiple of `A`. -/
-private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q) {k : ℕ}
+`TauCeti.IsWeakCRSolution.crReflection_partial_one_of_memWkpLoc`: its zeroth-order coefficient
+`S + (∂_s J) J` and its right side are bounded on `W₁⁺` through the product bounds `hCM` and `hCp`,
+so `∂_s ξ` is bounded in `W^{k+1,q}(W₂⁺)` by a multiple of `A`. -/
+private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp1 : (1 : ℝ≥0∞) ≤ p) (hq1 : (1 : ℝ≥0∞) ≤ q)
+    {k : ℕ}
     {Ω W W₁ W₂ : Opens ℂ} (hWΩ : W ≤ Ω) (hW₁le : W₁ ≤ W) {M CM Cp Cb Ca cσ : ℝ≥0} {A : ℝ≥0∞}
     (hCM : ∀ f g : ℂ → V →L[ℝ] V,
       eLpNormWkp p ((W : Set ℂ) ∩ {z | 0 ≤ z.im}) k (fun z => (f z).comp (g z)) ≤
@@ -269,7 +205,6 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q
     (hJ1 : eLpNormWkp p Ω 1 (crReflectionCoeff R.toContinuousLinearEquiv J) ≤ M)
     (hJM : eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) J ≤ M)
     (hSM : eLpNormWkp p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) S ≤ M)
-    (hDJ : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) J DJ)
     (hDS : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) S DS)
     (hDη : HasWeakFDerivOn volume (Opens.interior ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im})) η Dη)
     (ha : eLpNormWkp q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) η ≤ ↑(1 : ℝ≥0) * A)
@@ -280,7 +215,6 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q
       ↑Ca * A) :
     eLpNormWkp q ((W₂ : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) (fun z => Dξ z 1) ≤
       ↑(Cb * (1 + Cp * (CM * M * M) * cσ + Cp * M * Ca + Ca)) * A := by
-  have hp1 : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
   have hH (X Y : Set ℂ) (hXY : X ⊆ Y) : X ∩ {z : ℂ | 0 ≤ z.im} ⊆ Y ∩ {z | 0 ≤ z.im} :=
     inter_subset_inter_left _ hXY
   have hHΩ := inter_setOf_im_nonneg_ae_eq_interior Ω
@@ -291,9 +225,9 @@ private theorem eLpNormWkp_partial_s_le {p q : ℝ≥0} (hp : 2 < p) (hq : 1 < q
     refine (hCM (fun z => DJ z 1) J).trans ?_
     push_cast
     gcongr
-    exact (eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ hDJ
-      (by simp)).trans hJM
-  have hη'W₁ := eLpNormWkp_tangential_rhs_le (by exact_mod_cast hq.le) hCp
+    exact (eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ
+      (hasWeakFDerivOn_of_crReflectionCoeff hc') (by simp)).trans hJM
+  have hη'W₁ := eLpNormWkp_tangential_rhs_le hq1 hCp
     ((eLpNormWkp_mono_set (hH _ _ hW₁Ω)).trans
       ((eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior hHΩ hDη (by simp)).trans
         ha)) hMfW hSξη
@@ -351,7 +285,7 @@ private theorem eLpNormWkp_succ_succ_le_of_partials {p q : ℝ≥0∞} (hq1 : 1 
 `J`, `S` bounded by `M` in `W^{k+1,p}(Ω⁺)` satisfies the estimate of order `k + 1` on `U⁺` with an
 explicit constant. -/
 private theorem eLpNormWkp_succ_succ_le_of_crReflection [FiniteDimensional ℝ V] {p q : ℝ≥0}
-    (hp : 2 < p) (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {k : ℕ}
+    (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {k : ℕ}
     {Ω W' W W₁ W₂ : Opens ℂ} {U : Set ℂ} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) (hW'le : W' ≤ Ω)
     (hWle : W ≤ W') (hW₁le : W₁ ≤ W) (hW₂le : W₂ ≤ W₁) (hUle : U ⊆ W₂)
     {M Ca Cσ CM Cp Cb Cq : ℝ≥0} (hCa : CRReflectedBound V R p q k M Ω W' Ca)
@@ -387,13 +321,15 @@ private theorem eLpNormWkp_succ_succ_le_of_crReflection [FiniteDimensional ℝ V
   -- Qualitative regularity, weak derivatives up to the axis, and the tangential step.
   have hJk := memWkpLoc_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top hJM)
   have hSk := memWkpLoc_of_eLpNormWkp_ne_top (ne_top_of_le_ne_top ENNReal.coe_ne_top hSM)
-  have hξ := h.memWkpLoc_succ_of_crReflection hΩ hc hp hJ2 hpq hqp hJk.of_succ hSk.of_succ
+  have hξ := h.memWkpLoc_succ_of_crReflection hΩ hc hJ2 hpq hqp hJk.of_succ hSk.of_succ
     hη.of_succ
-  obtain ⟨Dξ, hDξ, hDξk⟩ := hξ.exists_weakFDeriv
-  obtain ⟨DS, hDS, hDSk⟩ := hSk.exists_weakFDeriv
-  obtain ⟨Dη, hDη, hDηk⟩ := hη.exists_weakFDeriv
-  obtain ⟨hT, hc', hη', hI⟩ := crReflection_tangential_step hp hpq hqp hΩ h hc hJ2 hJk hSk hξ hη
-    hDξ hDξk hDS hDSk hDη hDηk
+  obtain ⟨Dξ, hDξ, -⟩ := hξ.exists_weakFDeriv
+  obtain ⟨DS, hDS, -⟩ := hSk.exists_weakFDeriv
+  obtain ⟨Dη, hDη, -⟩ := hη.exists_weakFDeriv
+  obtain ⟨hT, hc', -, hη', heq⟩ := h.crReflection_partial_one_of_memWkpLoc hΩ hc hJ2 hpq hqp hJk
+    hSk hξ hη hDξ hDS hDη
+  have hI := (ae_cauchyRiemann_iff_ae_apply_I_eq
+    (hJ2.mono fun _ => mul_self_eq_neg_one_iff_comp_eq_neg_id.1)).1 heq
   -- Bounds in terms of `A = ‖η‖_{W^{k+1,q}(Ω⁺)} + ‖ξ‖_{L^q(Ω⁺)}`.
   set A := eLpNormWkp q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (k + 1) η +
     eLpNorm ξ q (volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
@@ -415,9 +351,9 @@ private theorem eLpNormWkp_succ_succ_le_of_crReflection [FiniteDimensional ℝ V
       ((eLpNormWkp_apply_le_eLpNormWkp_succ_of_hasWeakFDerivOn_interior
         (inter_setOf_im_nonneg_ae_eq_interior W')
         (hDξ.mono fun z hz => interior_mono (hH _ _ hW'le) hz) (by simp)).trans hX))
-  -- `∂_s ξ` on `W₂⁺`, then `∂_t ξ` and `ξ` on `U⁺`.
-  have h1 := eLpNormWkp_partial_s_le hp hq (hWle.trans hW'le) hW₁le hCM hCp hCb hT hc' hη' hJ2
-    hJ1 hJM hSM (hasWeakFDerivOn_of_crReflectionCoeff hc) hDS hDη ha hSξη
+  have h1 := eLpNormWkp_partial_s_le (ENNReal.one_le_left_of_inv_add_inv_le_one hpq.le)
+    (by exact_mod_cast hq.le) (hWle.trans hW'le) hW₁le hCM hCp hCb hT hc' hη' hJ2
+    hJ1 hJM hSM hDS hDη ha hSξη
     ((eLpNormWkp_mono_set (hH _ _ hWle)).trans hX) hDξ1
   exact eLpNormWkp_succ_succ_le_of_partials (by exact_mod_cast hq.le) (hH _ _ hUle) hCq
     (hDξ.mono fun z hz => interior_mono (hH _ _ (hUle.trans hW₂Ω)) hz)
@@ -429,12 +365,13 @@ private theorem eLpNormWkp_succ_succ_le_of_crReflection [FiniteDimensional ℝ V
 
 /-- **The induction step for reflected solutions.** If the estimate of order `k` holds for every
 conjugation-invariant open set and every bound, so does the estimate of order `k + 1`. -/
-private theorem crReflectedEstimate_succ [FiniteDimensional ℝ V] {p q : ℝ≥0} (hp : 2 < p)
+private theorem crReflectedEstimate_succ [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) {k : ℕ}
     (hk : ∀ (Ω : Opens ℂ) (U : Set ℂ) (M : ℝ≥0), MapsTo (starRingEnd ℂ) Ω Ω →
       IsCompact (closure U) → closure U ⊆ Ω → CRReflectedEstimate V R p q k M Ω U)
     {Ω : Opens ℂ} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) {U : Set ℂ} (hUc : IsCompact (closure U))
     (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) : CRReflectedEstimate V R p q (k + 1) M Ω U := by
+  have hp : 2 < p := mod_cast ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq (mod_cast hqp)
   have hq : 1 < q := by exact_mod_cast ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
   -- Nested open sets `U ⋐ W₂ ⋐ W₁ ⋐ W ⋐ W' ⋐ Ω`, all but `W₂` invariant under conjugation.
   obtain ⟨W', hW'c, hUW', hW'Ω, hW'cc⟩ :=
@@ -459,20 +396,20 @@ private theorem crReflectedEstimate_succ [FiniteDimensional ℝ V] {p q : ℝ≥
   obtain ⟨Cb, hCb⟩ := hk W₁ W₂ (M + CM * M * M) hW₁c hW₂cc hW₂W₁
   obtain ⟨Cq, hCq⟩ := exists_eLpNormWkp_succ_clm_apply_le_halfPlane (F := V) (G := V) hp hq hqp k
     hUc hUW₂
-  exact ⟨_, eLpNormWkp_succ_succ_le_of_crReflection hp hpq hqp hΩ (subset_closure.trans hW'Ω)
+  exact ⟨_, eLpNormWkp_succ_succ_le_of_crReflection hpq hqp hΩ (subset_closure.trans hW'Ω)
     (subset_closure.trans hWW') (subset_closure.trans hW₁W) (subset_closure.trans hW₂W₁)
     (subset_closure.trans hUW₂) hCa hCσ hCM hCp hCb hCq⟩
 
 /-- The estimate of every order for reflected solutions: induction on the order, from
 `crReflectedEstimate_zero` and `crReflectedEstimate_succ`. -/
-private theorem crReflectedEstimate [FiniteDimensional ℝ V] {p q : ℝ≥0} (hp : 2 < p)
+private theorem crReflectedEstimate [FiniteDimensional ℝ V] {p q : ℝ≥0}
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) (k : ℕ) {Ω : Opens ℂ}
     (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) {U : Set ℂ} (hUc : IsCompact (closure U))
     (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) : CRReflectedEstimate V R p q k M Ω U := by
   induction k generalizing Ω U M with
-  | zero => exact crReflectedEstimate_zero hp hpq hqp hΩ hUc hUΩ M
+  | zero => exact crReflectedEstimate_zero hpq (ENNReal.coe_le_coe.2 hqp) hΩ hUc hUΩ M
   | succ k ih =>
-    exact crReflectedEstimate_succ hp hpq hqp (fun _ _ M hΩ hUc hUΩ => ih hΩ hUc hUΩ M) hΩ hUc
+    exact crReflectedEstimate_succ hpq hqp (fun _ _ M hΩ hUc hUΩ => ih hΩ hUc hUΩ M) hΩ hUc
       hUΩ M
 
 variable [FiniteDimensional ℝ V] (hR : Function.Involutive R)
@@ -481,8 +418,8 @@ include hR
 /-- **The estimates of every order up to the real axis** (McDuff–Salamon, Lemma B.4.6 and
 Proposition B.4.9 with a totally real boundary condition). Let `Ω` be invariant under conjugation,
 `R` an isometric involution of the finite-dimensional space `V` whose fixed vectors lie in `Λ`,
-`p > 2`, `1/p + 1/q < 1` and `q ≤ p`, let `U` have compact closure in `Ω`, and let `M ≥ 0`. For
-every `k` there is a constant `C` such that for all coefficients `J`, `S` with `J² = -1` almost
+`1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`, let `U` have compact closure in `Ω`, and let `M ≥ 0`.
+For every `k` there is a constant `C` such that for all coefficients `J`, `S` with `J² = -1` almost
 everywhere on `Ω ∩ {0 ≤ t}` whose reflections are Sobolev coefficients on `Ω`, with
 `‖crReflectionCoeff R J‖_{W^{1,p}(Ω)} ≤ M`, `‖J‖_{W^{k,p}(Ω ∩ {0 ≤ t})} ≤ M` and
 `‖S‖_{W^{k,p}(Ω ∩ {0 ≤ t})} ≤ M`, every weak solution `ξ ∈ L^q_loc` up to the real axis of
@@ -490,7 +427,7 @@ everywhere on `Ω ∩ {0 ≤ t}` whose reflections are Sobolev coefficients on `
 satisfies
 `‖ξ‖_{W^{k+1,q}(U ∩ {0 ≤ t})} ≤ C (‖η‖_{W^{k,q}(Ω ∩ {0 ≤ t})} + ‖ξ‖_{L^q(Ω ∩ {0 ≤ t})})`. -/
 theorem exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf {Ω : Opens ℂ} {Λ : Submodule ℝ V}
-    (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) (hΛ : ∀ v, R v = v → v ∈ Λ) {p q : ℝ≥0} (hp : 2 < p)
+    (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) (hΛ : ∀ v, R v = v → v ∈ Λ) {p q : ℝ≥0}
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) (k : ℕ) {U : Set ℂ}
     (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (J S : ℂ → V →L[ℝ] V) (DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V) (ξ η : ℂ → V),
@@ -506,7 +443,7 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf {Ω : Opens ℂ} {Λ :
       eLpNormWkp q (U ∩ {z | 0 ≤ z.im}) (k + 1) ξ ≤
         C * (eLpNormWkp q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η +
           eLpNorm ξ q (volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))) := by
-  obtain ⟨C, hC⟩ := crReflectedEstimate (R := R) hp hpq hqp k hΩ hUc hUΩ M
+  obtain ⟨C, hC⟩ := crReflectedEstimate (R := R) hpq hqp k hΩ hUc hUΩ M
   exact ⟨C, fun J S DJ ξ η h hc => hC J S DJ ξ η (h.isWeakCRSolution_crReflection hR hΩ hΛ
     ((memLpLoc_crReflectionCoeff_iff hΩ).1 hc.memLpLoc_coeff)
     ((memLpLoc_crReflectionDeriv_iff hΩ).1 hc.memLpLoc_deriv)
@@ -522,7 +459,7 @@ weak solution `ξ ∈ L^q_loc` up to the real axis with `η ∈ W^{k,q}_loc` up 
 `‖ξ‖_{W^{k+1,q}(U ∩ {0 ≤ t})} ≤ C (‖η‖_{W^{k,q}(Ω ∩ {0 ≤ t})} + ‖ξ‖_{L^q(Ω ∩ {0 ≤ t})})`. -/
 theorem exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf_of_hasWeakFDerivOn {Ω : Opens ℂ}
     {Λ : Submodule ℝ V} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) (hΛ : ∀ v, R v = v → v ∈ Λ)
-    {p q : ℝ≥0} (hp : 2 < p) (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) (k : ℕ)
+    {p q : ℝ≥0} (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) (k : ℕ)
     {U : Set ℂ} (hUc : IsCompact (closure U)) (hUΩ : closure U ⊆ Ω) (M : ℝ≥0) :
     ∃ C : ℝ≥0, ∀ (J S : ℂ → V →L[ℝ] V) (DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V) (ξ η : ℂ → V),
       IsWeakCRSolutionHalf q Ω Λ J DJ S ξ η →
@@ -536,10 +473,10 @@ theorem exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf_of_hasWeakFDerivOn {Ω
       eLpNormWkp q (U ∩ {z | 0 ≤ z.im}) (k + 1) ξ ≤
         C * (eLpNormWkp q ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) k η +
           eLpNorm ξ q (volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))) := by
-  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf hR hΩ hΛ hp hpq hqp k hUc
-    hUΩ (2 * M)
+  obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf hR hΩ hΛ hpq hqp k hUc hUΩ
+    (2 * M)
   refine ⟨C, fun J S DJ ξ η h hJW hJc hJR hJ2 hJM hSM hη => ?_⟩
-  have hp1 : (1 : ℝ≥0∞) ≤ p := by exact_mod_cast one_le_two.trans hp.le
+  have hp1 := ENNReal.one_le_left_of_inv_add_inv_le_one hpq.le
   have hM : (M : ℝ≥0∞) ≤ ↑(2 * M) := by exact_mod_cast le_mul_of_one_le_left' one_le_two
   -- `DJ` and `S` are locally `Lᵖ` up to the axis because their norms are finite.
   have hJ1 := (eLpNormWkp_mono_order (le_max_right k 1)).trans hJM

@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.CategoryTheory.Comma.Over.LiftingProperty
 import TauCeti.CategoryTheory.Comma.Presheaf.Pullback
 
 /-!
-# Base change of right anodyne maps along left fibrations
+# Base change of anodyne maps along fibrations
 
 The pullback of a right anodyne map along a left fibration is right anodyne
 (`SSet.rightAnodyneExtensions.of_isPullback`), and dually the pullback of a left anodyne map along
 a right fibration is left anodyne (`SSet.leftAnodyneExtensions.of_isPullback`). In the terminology
-of Joyal and Lurie, left fibrations are smooth and right fibrations are proper.
+of Joyal and Lurie, left fibrations are smooth and right fibrations are proper. Since every horn of
+positive dimension is a left or a right horn, it follows that the pullback of an anodyne extension
+along a Kan fibration is anodyne (`SSet.anodyneExtensions.of_isPullback`).
 
 A monomorphism `i : A ⟶ B` is right anodyne as soon as there is a homotopy from the identity of
 `B` to a map into `A` which preserves `A` throughout
@@ -136,5 +139,26 @@ theorem leftAnodyneExtensions.of_isPullback {i : A ⟶ B} {i' : X ⟶ Y} {t : X 
     leftAnodyneExtensions i' := by
   rw [← rightAnodyneExtensions_opFunctor_map_iff] at hi ⊢
   exact hi.of_isPullback (sq.map opFunctor)
+
+open modelCategoryQuillen HomotopicalAlgebra in
+/-- The pullback of an anodyne extension along a Kan fibration is an anodyne extension. -/
+theorem anodyneExtensions.of_isPullback {i : A ⟶ B} {i' : X ⟶ Y} {t : X ⟶ A} {y : Y ⟶ B}
+    [Fibration y] (sq : IsPullback t i' i y) (hi : anodyneExtensions i) :
+    anodyneExtensions i' := by
+  have : (Over.pullback y ⋙ Over.forget Y).IsLeftAdjoint :=
+    Over.isLeftAdjoint_pullback_comp_forget.{u} y
+  rw [anodyneExtensions_eq_llp_rlp] at hi ⊢
+  refine llp_of_isPullback (I := J.{u}) (fun P Q P' Q' j j' p q z b hj sq₁ sq₂ ↦ ?_) hi sq
+  have : Fibration q :=
+    ⟨(fibrations SSet.{u}).of_isPullback sq₂.flip (mem_fibrations y)⟩
+  rw [← anodyneExtensions_eq_llp_rlp]
+  simp only [J, iSup_iff] at hj
+  obtain ⟨n, ⟨k⟩⟩ := hj
+  -- A horn missing the face opposite to `0` is a left horn, and every other one is a right horn.
+  obtain rfl | hk := eq_zero_or_pos k
+  · exact leftAnodyneExtensions_le_anodyneExtensions _ (.of_isPullback sq₁
+      (.horn_ι Fin.last_pos))
+  · exact rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_of_isPullback_horn
+      hk sq₁)
 
 end SSet
