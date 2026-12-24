@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate
 # Pencils of sections of a line bundle
 
 A base-point-free pair of sections defines a morphism to the projective line.
-Its scheme-theoretic fibre over the second coordinate section of the base
-is the zero scheme of the first member of the pair.
+Its scheme-theoretic fibre over the coordinate point `[0:1]` (cut out by the first
+coordinate) is the zero scheme of the first member of the pair.
 -/
 
 public section
