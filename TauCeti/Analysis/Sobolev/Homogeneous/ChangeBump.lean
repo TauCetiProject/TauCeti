@@ -189,6 +189,14 @@ theorem rieszDeriv_changeBump (u : HomogeneousSobolevSpace F φ s p)
     (hu' : (u.rieszDeriv : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ') :
     (u.changeBump hu hu').rieszDeriv = u.rieszDeriv := (rfl)
 
+/-- Changing the bump function preserves the norm. -/
+@[simp]
+theorem norm_changeBump (u : HomogeneousSobolevSpace F φ s p)
+    (hu : u.toDistr ∈ vanishingAtLowFrequencies F φ')
+    (hu' : (u.rieszDeriv : 𝓢'(E, F)) ∈ vanishingAtLowFrequencies F φ') :
+    ‖u.changeBump hu hu'‖ = ‖u‖ := by
+  rw [← norm_rieszDeriv, rieszDeriv_changeBump, norm_rieszDeriv]
+
 /-- The change of bump function as a linear isometric equivalence, when the elements of each of the
 two spaces, and their Riesz derivatives, vanish at low frequencies for the other bump function. -/
 private def bumpEquivOfForall
@@ -203,9 +211,7 @@ private def bumpEquivOfForall
   map_smul' c u := ext (by simp)
   left_inv u := ext (by simp)
   right_inv u := ext (by simp)
-  norm_map' u := by
-    rw [← norm_rieszDeriv, ← norm_rieszDeriv]
-    simp
+  norm_map' u := u.norm_changeBump (h u).1 (h u).2
 
 variable (F s p) in
 /-- **Change of bump function for equal spaces `𝓢'_h`.** If `φ` and `φ'` define the same space
