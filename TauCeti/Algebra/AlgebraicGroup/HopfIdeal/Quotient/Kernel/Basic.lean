@@ -30,6 +30,8 @@ Hopf-algebra morphisms, and for Hopf-ideal quotients; the coordinate-ring triang
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal`: the kernel Hopf ideal of a morphism.
+* `CommHopfAlgCat.Hom.map_le_kernelHopfIdeal`: the inverse image of every closed subgroup contains
+  the kernel.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_le_ker_iff` and
   `TauCeti.CommHopfAlgCat.comp_eq_unit_comp_counit_iff`: the trivialization criterion.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff`: the kernel of the
@@ -97,6 +99,12 @@ theorem kernelHopfIdeal_toIdeal (f : H ⟶ K) :
 theorem mem_kernelHopfIdeal_of_mem_augmentation (f : H ⟶ K) {x : H}
     (hx : Coalgebra.counit (R := R) x = 0) : f.hom x ∈ kernelHopfIdeal f :=
   HopfIdeal.mem_map_of_mem f.hom ((HopfIdeal.mem_augmentation R H).mpr hx)
+
+/-- The image of every Hopf ideal is contained in the kernel Hopf ideal. Geometrically, the
+inverse image of a closed subgroup under a homomorphism of affine groups contains the kernel. -/
+theorem _root_.CommHopfAlgCat.Hom.map_le_kernelHopfIdeal (f : H ⟶ K) (J : HopfIdeal R H) :
+    J.map f.hom ≤ kernelHopfIdeal f :=
+  (HopfIdeal.map_mono f.hom (HopfIdeal.le_augmentation R H J)).trans_eq (kernelHopfIdeal_def f).symm
 
 /-- The kernel Hopf ideal of a surjective coordinate morphism is the augmentation ideal.
 This applies in particular to isomorphisms and identifies their group-scheme kernel with the
