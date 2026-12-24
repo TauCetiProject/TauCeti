@@ -8,8 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Combinatorics.LatticePath.Quiver
 public import TauCeti.Combinatorics.NonintersectingPaths.Basic
+import TauCeti.Combinatorics.NonintersectingPaths.Avoiding
 import TauCeti.Combinatorics.NonintersectingPaths.LindstromGesselViennot
-import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Data.Finset.Inversions
 
 /-!
@@ -38,12 +38,19 @@ of flagged skew tableaux (Theorem 10.13.3), which reads row `i` of a semistandar
 shape `λ / μ` with entries in `[b i, a i]` as the heights of the east steps of a path from
 `(μ i - i, b i)` to `(λ i - i, a i)`.
 
+The number of lattice paths from `u` to `v` that avoid a finite set `S` of points is the determinant
+of the lattice path counts from the points `u`, `S` to the points `v`, `S`
+(`TauCeti.LatticeQuiver.card_path_avoiding_eq_det`), a case of
+`TauCeti.Quiver.card_path_avoiding_eq_det` for arbitrary quivers.
+
 ## References
 
 * I. M. Gessel and X. Viennot, *Binomial determinants, paths, and hook length formulae*, Adv.
   Math. 58 (1985), 300–321.
 * C. Krattenthaler, *Lattice path enumeration*, in *Handbook of Enumerative Combinatorics*,
   CRC Press (2015), Section 10.13: Corollary 10.13.2 and Theorem 10.13.3.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 1, 2nd ed., Cambridge University Press (2012),
+  Example 2.7.2.
 -/
 
 public section
@@ -60,11 +67,7 @@ theorem pathMatrix_one_apply {R ι κ : Type*} [Semiring R] (u : ι → LatticeQ
     (v : κ → LatticeQuiver) (i : ι) (j : κ) :
     pathMatrix (fun _ ↦ (1 : R)) u v i j =
       latticePathCount ((v j).x - (u i).x) ((v j).y - (u i).y) := by
-  rw [pathMatrix_apply, ← card_path_eq_latticePathCount]
-  simp only [Path.weight_const, one_pow]
-  let := Fintype.ofFinite (Path (u i) (v j))
-  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, nsmul_one,
-    Nat.card_eq_fintype_card]
+  rw [TauCeti.Quiver.pathMatrix_one_apply, card_path_eq_latticePathCount]
 
 /-- **Lindström–Gessel–Viennot for lattice paths.** If the sources `a i` and the sinks `b i` of
 the north-east lattice quiver both move weakly east and weakly south as `i` grows, the determinant
@@ -85,6 +88,18 @@ theorem det_pathMatrix_eq_disjointWeight_of_monotone {R ι : Type*} [CommRing R]
   obtain ⟨w, hw, hw'⟩ := exists_mem_vertices_of_crossing (P i) (P k) (hax hσ'.le) (hay hσ'.le)
     (hbx hik.lt.le) (hby hik.lt.le)
   exact (isVertexDisjoint_iff P).1 hP hik.ne hw hw'
+
+/-- **Counting lattice paths that avoid points** (Stanley). The number of lattice paths from `u` to
+`v` through no point of the finite set `S` is the determinant of the matrix of the numbers of
+lattice paths from the points `u`, `S` to the points `v`, `S`, indexed by `Option S` with `none` the
+index of `u` and of `v`. -/
+theorem card_path_avoiding_eq_det {R : Type*} [CommRing R] (u v : LatticeQuiver)
+    (S : Finset LatticeQuiver) :
+    (Nat.card {p : Path u v // ∀ z ∈ p.vertices, z ∉ S} : R) =
+      (Matrix.of fun i j : Option S ↦
+        (latticePathCount ((j.elim v (↑) : LatticeQuiver).x - (i.elim u (↑) : LatticeQuiver).x)
+          ((j.elim v (↑) : LatticeQuiver).y - (i.elim u (↑) : LatticeQuiver).y) : R)).det := by
+  simp only [TauCeti.Quiver.card_path_avoiding_eq_det, card_path_eq_latticePathCount]
 
 end LatticeQuiver
 

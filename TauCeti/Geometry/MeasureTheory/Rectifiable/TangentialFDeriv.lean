@@ -8,11 +8,13 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
+import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Coarea
 import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Geometry.Euclidean.Volume.Density
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
@@ -42,9 +44,16 @@ adjoint of `D = tangentialFDeriv k E g x`. It is the Jacobian in the coarea form
 sets (`Rectifiable.TangentialCoarea`). It is positive exactly where `D` is onto `W`, so it is zero
 if `k < dim W`, and it has the same invariance properties as `tangentialJacobian`.
 
-At a point of a level set `S` of a map `V → W` where `S` has a unique approximate tangent
+Where a set `S` has a unique approximate tangent plane at `x`, two derivatives of a map within `S`
+at `x` agree on it (`HasFDerivWithinAt.comp_approximateTangentProjection_eq`). Hence that plane
+lies in `ker B` when the map is constant on `S` with derivative `B` within `S`
+(`approximateTangentPlane_le_ker_of_eqOn_const`), and in the range of `Q` when the identity has
+derivative `Q` within `S` (`approximateTangentPlane_le_range_of_hasFDerivWithinAt_id`). At a point
+of a level set `S` of a map `V → W` where `S` has a unique approximate tangent
 `(dim V - dim W)`-plane and the derivative `B` of the map within `S` is onto, that plane is `ker B`
-(`approximateTangentPlane_eq_ker_of_eqOn_const`).
+(`approximateTangentPlane_eq_ker_of_eqOn_const`). Where the tangential derivative `L` of `g` along
+`E` is onto, `T ⊓ ker L` has dimension `k - dim W`, for the approximate tangent `k`-plane `T`
+(`HasTangentialFDerivAt.finrank_approximateTangentPlane_inf_ker`).
 
 ## References
 
@@ -386,26 +395,64 @@ theorem tangentialFDeriv_congr_ae_fun (hg : g₁ =ᵐ[μHE[k].restrict E] g₂) 
     tangentialFDeriv k E g₁ =ᵐ[μHE[k].restrict E] tangentialFDeriv k E g₂ :=
   hg.mono fun _ hx => tangentialFDeriv_eq_of_iff fun _ => HasTangentialFDerivAt.congr_ae_fun hg hx
 
-/-- If `S` has a unique approximate tangent `(dim V - dim W)`-plane at `x ∈ S`, the map `G` is
+/-- Two derivatives of a map within `E` at `x` agree on the approximate tangent `k`-plane of `E`
+at `x`, when `E` has a unique one there. -/
+theorem _root_.HasFDerivWithinAt.comp_approximateTangentProjection_eq
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k E x P)
+    (h₁ : HasFDerivWithinAt g L₁ E x) (h₂ : HasFDerivWithinAt g L₂ E x) :
+    L₁ ∘L π[k, E, x] = L₂ ∘L π[k, E, x] :=
+  (HasTangentialFDerivAt.of_hasFDerivWithinAt hu h₁).unique (.of_hasFDerivWithinAt hu h₂)
+
+/-- If the map `G` is constant on `S` and has derivative `B` within `S` at `x`, then the
+approximate tangent `k`-plane of `S` at `x`, when unique, lies in `ker B`. -/
+theorem approximateTangentPlane_le_ker_of_eqOn_const {G : V → W} {S : Set V} {B : V →L[ℝ] W}
+    (hS : ∀ z ∈ S, G z = G x) (hG : HasFDerivWithinAt G B S x)
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k S x P) :
+    approximateTangentPlane k S x ≤ LinearMap.ker B.toLinearMap := fun v hv ↦ by
+  have h := congrArg (fun L : V →L[ℝ] W ↦ L v) (hG.comp_approximateTangentProjection_eq hu
+    ((hasFDerivWithinAt_const (G x) x S).congr hS rfl))
+  simpa [approximateTangentProjection_eq, Submodule.starProjection_eq_self_iff.2 hv] using h
+
+/-- If the identity has derivative `Q` within `S` at `x`, then the approximate tangent `k`-plane
+of `S` at `x`, when unique, lies in the range of `Q`. -/
+theorem approximateTangentPlane_le_range_of_hasFDerivWithinAt_id {S : Set V} {Q : V →L[ℝ] V}
+    (h : HasFDerivWithinAt id Q S x)
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k S x P) :
+    approximateTangentPlane k S x ≤ LinearMap.range Q.toLinearMap := fun v hv ↦ by
+  have h := congrArg (fun L : V →L[ℝ] V ↦ L v)
+    ((hasFDerivWithinAt_id x S).comp_approximateTangentProjection_eq hu h)
+  exact ⟨v, by simpa [approximateTangentProjection_eq,
+    Submodule.starProjection_eq_self_iff.2 hv] using h.symm⟩
+
+/-- If `S` has a unique approximate tangent `(dim V - dim W)`-plane at `x`, the map `G` is
 constant on `S`, and `G` has a surjective derivative `B` within `S` at `x`, then that plane is
 `ker B`. -/
 theorem approximateTangentPlane_eq_ker_of_eqOn_const {G : V → W} {S : Set V} {B : V →L[ℝ] W}
-    (hx : x ∈ S) (hS : ∀ z ∈ S, G z = G x) (hG : HasFDerivWithinAt G B S x) (hB : Surjective B)
+    (hS : ∀ z ∈ S, G z = G x) (hG : HasFDerivWithinAt G B S x) (hB : Surjective B)
     (hu : ∃! P : Submodule ℝ V,
       IsApproximateTangentPlane (finrank ℝ V - finrank ℝ W) S x P) :
     approximateTangentPlane (finrank ℝ V - finrank ℝ W) S x = LinearMap.ker B.toLinearMap := by
-  set m := finrank ℝ V - finrank ℝ W
-  have h1 := HasTangentialFDerivAt.of_hasFDerivWithinAt hu hG
-  have h2 := (HasTangentialFDerivAt.congr_of_eqOn (g₂ := fun _ ↦ G x) hS hx).2
-    (HasTangentialFDerivAt.of_hasFDerivWithinAt hu (hasFDerivWithinAt_const (G x) x S))
-  have h0 := h1.unique h2
-  refine Submodule.eq_of_le_of_finrank_eq (fun v hv ↦ ?_) ?_
-  · have h := congrArg (fun L : V →L[ℝ] W ↦ L v) h0
-    simpa [approximateTangentProjection_eq, Submodule.starProjection_eq_self_iff.2 hv] using h
-  · rw [(isApproximateTangentPlane_approximateTangentPlane hu.exists).finrank_eq]
-    have h := B.toLinearMap.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.2 hB, finrank_top] at h
-    omega
+  refine Submodule.eq_of_le_of_finrank_eq (approximateTangentPlane_le_ker_of_eqOn_const hS hG hu) ?_
+  rw [(isApproximateTangentPlane_approximateTangentPlane hu.exists).finrank_eq]
+  have h := B.toLinearMap.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.2 hB, finrank_top] at h
+  omega
+
+/-- At a point where `g` has a surjective approximate tangential derivative `L` along `E`, the
+kernel of `L` in the approximate tangent `k`-plane of `E` has dimension `k - dim W`. -/
+theorem HasTangentialFDerivAt.finrank_approximateTangentPlane_inf_ker
+    (h : HasTangentialFDerivAt k E g L x) (hL : Surjective L) :
+    finrank ℝ ↥(T[k, E, x] ⊓ LinearMap.ker L.toLinearMap) = k - finrank ℝ W := by
+  set P := T[k, E, x]
+  -- `L` vanishes on `Pᗮ`, so it maps `P` onto `W`.
+  have hmap : P.map L.toLinearMap = ⊤ := eq_top_iff.2 fun w _ ↦ by
+    obtain ⟨v, rfl⟩ := hL w
+    refine ⟨P.starProjection v, P.starProjection_apply_mem v, ?_⟩
+    simpa [approximateTangentProjection_eq] using congrArg (fun M : V →L[ℝ] W ↦ M v)
+      h.comp_projection
+  have hrank := L.toLinearMap.finrank_map_add_finrank_inf_ker P
+  rw [hmap, finrank_top, h.isApproximateTangentPlane.finrank_eq] at hrank
+  omega
 
 end Defs
 
@@ -651,34 +698,17 @@ theorem hasTangentialFDerivAt_of_comp (hgf : HasFDerivWithinAt (g ∘ f) B s u�
     rw [approximateTangentProjection_eq,
       hf.approximateTangentPlane_eq_range hinj hi hu₀ hsub hdens hdiff,
       ContinuousLinearMap.starProjection_range_eq hU, ← ContinuousLinearMap.comp_assoc, hLA]
-  · -- Step 3: On `f '' s`, `hi` and the Fréchet remainders of `g ∘ f` and `f` force the
-    -- tangential error below `ε * dist z (f u₀)`, leaving `E \ f '' s` which has density zero.
-    have hLf1 : (0 : ℝ) < (L_f : ℝ) + 1 := by positivity
-    set η₁ := ε / (2 * ((L_f : ℝ) + 1)); set η₂ := ε / (2 * (‖L‖ + 1) * ((L_f : ℝ) + 1))
-    obtain ⟨δ₁, hδ₁, hδ₁b⟩ := hgf.exists_ball_remainder_le (by positivity : 0 < η₁)
-    obtain ⟨δ₂, hδ₂, hδ₂b⟩ := hf.exists_ball_remainder_le (by positivity : 0 < η₂)
+  · -- Step 3: `g` has derivative `L` within `f '' s` at `f u₀`, so near `f u₀` the tangential
+    -- error exceeds `ε * dist z (f u₀)` only on `E \ f '' s`, which has density zero.
+    obtain ⟨δ, hδ, hδb⟩ :=
+      (hf.hasFDerivWithinAt_image_of_comp (fun _ hy ↦ hi.dist_le_add_one_mul_of_domRestrict hu₀ hy)
+        hgf hLA).exists_ball_remainder_le hε
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hdiff
       (.of_forall fun _ => zero_le) ?_
-    filter_upwards [Ioo_mem_nhdsGT (div_pos (lt_min hδ₁ hδ₂) hLf1)] with r ⟨_, hrδ⟩
-    gcongr; rintro z ⟨⟨hzE, hzr⟩, hzerr⟩; refine ⟨⟨hzE, ?_⟩, hzr⟩; rintro ⟨u, hus, rfl⟩
-    have hnorm_u : ‖u - u₀‖ ≤ ((L_f : ℝ) + 1) * dist (f u) (f u₀) :=
-      dist_eq_norm u u₀ ▸ hi.dist_le_add_one_mul_of_domRestrict hus hu₀
-    have hu_lt : dist u u₀ < min δ₁ δ₂ := ((dist_eq_norm u u₀ ▸ hnorm_u).trans
-      (mul_le_mul_of_nonneg_left (mem_closedBall.mp hzr) hLf1.le)).trans_lt
-      ((lt_div_iff₀' hLf1).mp hrδ)
-    have herr₁ := hδ₁b u (mem_ball.mpr (hu_lt.trans_le (min_le_left _ _))) hus
-    have herr₂ := hδ₂b u (mem_ball.mpr (hu_lt.trans_le (min_le_right _ _))) hus
-    refine hzerr.not_ge <| calc
-      ‖g (f u) - g (f u₀) - L (f u - f u₀)‖
-          ≤ ‖g (f u) - g (f u₀) - B (u - u₀)‖ + ‖L (f u - f u₀ - A (u - u₀))‖ :=
-            (by simp only [← hLA, ContinuousLinearMap.comp_apply, map_sub]; abel : g (f u) -
-              g (f u₀) - L (f u - f u₀) = (g (f u) - g (f u₀) - B (u - u₀)) -
-                L (f u - f u₀ - A (u - u₀))) ▸ norm_sub_le _ _
-      _ ≤ η₁ * ‖u - u₀‖ + ‖L‖ * (η₂ * ‖u - u₀‖) :=
-            add_le_add (by simpa only [comp_apply] using herr₁) ((L.le_opNorm _).trans (by gcongr))
-      _ ≤ η₁ * (((L_f : ℝ) + 1) * dist (f u) (f u₀)) +
-            (‖L‖ + 1) * (η₂ * (((L_f : ℝ) + 1) * dist (f u) (f u₀))) := by gcongr; linarith
-      _ = ε * dist (f u) (f u₀) := by dsimp [η₁, η₂]; field_simp; ring
+    filter_upwards [Ioo_mem_nhdsGT hδ] with r ⟨_, hrδ⟩
+    gcongr; rintro z ⟨⟨hzE, hzr⟩, hzerr⟩; refine ⟨⟨hzE, fun hz ↦ hzerr.not_ge ?_⟩, hzr⟩
+    simpa only [dist_eq_norm] using
+      hδb z (mem_ball.2 ((mem_closedBall.1 hzr).trans_lt hrδ)) hz
 
 /-- Composing `tangentialFDeriv` at `f u₀` with `A` recovers the parameter derivative `B`. -/
 theorem tangentialFDeriv_comp_eq (hgf : HasFDerivWithinAt (g ∘ f) B s u₀) :
