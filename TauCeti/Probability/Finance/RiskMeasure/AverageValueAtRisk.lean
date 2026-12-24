@@ -31,6 +31,14 @@ minimizers through the Galois characterizations of the two quantiles. At the min
 levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 (`MeasureTheory.Measure.upperQuantile_ae_eq_quantile`), which also gives `AVaR_1(μ) = -∫ x dμ`.
 
+Applied to the law `P.map X` of a position `X : Ω → ℝ` under a probability measure `P`, Average
+Value at Risk at a level `0 < t < 1` is a **coherent** risk measure on almost everywhere measurable
+positions with integrable negative part: it is antitone for almost sure order, cash invariant,
+positively homogeneous and subadditive. Monotonicity and the affine rules are those of Value at
+Risk averaged over the levels. Subadditivity comes from the Rockafellar–Uryasev formula: the
+objective for `X + Y` at `VaR_t(X) + VaR_t(Y)` is at most the sum of the objectives for `X` and
+`Y` at their Values at Risk, because `(-x - y - a - b)⁺ ≤ (-x - a)⁺ + (-y - b)⁺`.
+
 ## Main definitions
 
 * `TauCeti.Finance.averageValueAtRisk μ t`: the Average Value at Risk at level `t`.
@@ -40,18 +48,29 @@ levels in `(0, t)`. The upper and lower quantiles agree at almost every level
 * `TauCeti.Finance.averageValueAtRisk_eq_neg_setIntegral_quantile`: Average Value at Risk is minus
   the average of the lower quantile over the levels below `t`.
 * `TauCeti.Finance.averageValueAtRisk_one`: `AVaR_1(μ) = -∫ x dμ`.
+* `TauCeti.Finance.averageValueAtRisk_eq_valueAtRisk_add`:
+  `AVaR_t(μ) = VaR_t(μ) + t⁻¹ ∫ max (-x - VaR_t(μ)) 0 dμ`.
 * `TauCeti.Finance.isLeast_averageValueAtRisk`: the Rockafellar–Uryasev formula and the interval
   of minimizers.
 * `TauCeti.Finance.valueAtRisk_le_averageValueAtRisk`: `VaR_t(μ) ≤ AVaR_t(μ)`.
+* `TauCeti.Finance.averageValueAtRisk_coherent`: on any probability space and at every level
+  `0 < t < 1`, Average Value at Risk of positions is coherent; the four parts are also
+  `TauCeti.Finance.averageValueAtRisk_map_le_of_ae_le`,
+  `TauCeti.Finance.averageValueAtRisk_map_add_const`, `TauCeti.Finance.averageValueAtRisk_map_smul`
+  and `TauCeti.Finance.averageValueAtRisk_map_add_le`.
 
 ## References
 
 * C. Acerbi, D. Tasche, *On the coherence of expected shortfall*, J. Banking Finance 26 (2002),
-  1487–1503, Definitions 2.5 and 2.6, Proposition 4.2 and Corollary 4.3.
+  1487–1503, Definitions 2.5 and 2.6, Proposition 3.1 with its Appendix, Proposition 4.2 and
+  Corollary 4.3.
 * R. T. Rockafellar, S. Uryasev, *Conditional value-at-risk for general loss distributions*,
-  J. Banking Finance 26 (2002), 1443–1471, Theorem 10.
+  J. Banking Finance 26 (2002), 1443–1471, Theorem 10 and Corollary 12.
 * H. Föllmer, A. Schied, *Convex and coherent risk measures*, in Encyclopedia of Quantitative
   Finance, Wiley, 2010, equation (2.1), p. 3.
+* R. Coelho, *formal-mathfin* (Lean 4), release v1.11.0, November 2026, states the coherence of
+  expected shortfall for integrable losses in the loss convention; it is a prior formalization,
+  and nothing here is taken from it.
 -/
 
 public section
@@ -117,11 +136,13 @@ private theorem increment_bounds [IsFiniteMeasure μ] (hμ : Integrable (fun x :
     (hμ.integral_max_neg_sub_sub_le_mul_measureReal_Iio z z') ht.le
   constructor <;> nlinarith
 
-/-- The value of the Rockafellar–Uryasev function at `z = VaR_t(μ) = -q⁺(t)` is
-`-t⁻¹ ∫_(0, t) q⁻(s) ds`, by inverse transform sampling. -/
-private theorem value_at_valueAtRisk [IsProbabilityMeasure μ]
+/-- **Average Value at Risk is Value at Risk plus `t⁻¹` times the expected loss beyond it.** For a
+probability law `μ` on `ℝ` whose negative part is integrable and a level `0 < t < 1`,
+`AVaR_t(μ) = VaR_t(μ) + t⁻¹ ∫ max (-x - VaR_t(μ)) 0 dμ`: the Rockafellar–Uryasev function takes
+the value `AVaR_t(μ)` at `z = VaR_t(μ)`. -/
+theorem averageValueAtRisk_eq_valueAtRisk_add (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (h0 : 0 < t) (h1 : t < 1) :
-    valueAtRisk μ t + t⁻¹ * ∫ x, max (-x - valueAtRisk μ t) 0 ∂μ = averageValueAtRisk μ t := by
+    averageValueAtRisk μ t = valueAtRisk μ t + t⁻¹ * ∫ x, max (-x - valueAtRisk μ t) 0 ∂μ := by
   set Q := μ.upperQuantile t
   set φ : ℝ → ℝ := fun s ↦ max (-μ.quantile s - -Q) 0
   -- Inverse transform sampling turns the integral into an integral over levels.
@@ -226,7 +247,7 @@ theorem isLeast_averageValueAtRisk (μ : Measure ℝ) [IsProbabilityMeasure μ]
       {z : ℝ | z + t⁻¹ * ∫ x, max (-x - z) 0 ∂μ = averageValueAtRisk μ t} =
         Icc (valueAtRisk μ t) (-μ.quantile t) := by
   have hV := valueAtRisk_mem_Icc μ h0 h1
-  rw [← value_at_valueAtRisk hμ h0 h1]
+  rw [averageValueAtRisk_eq_valueAtRisk_add μ hμ h0 h1]
   refine ⟨⟨⟨_, rfl⟩, ?_⟩, ?_⟩
   · rintro _ ⟨z, rfl⟩
     exact le_of_mem_Icc hμ h0 h1 hV z
@@ -245,5 +266,134 @@ theorem valueAtRisk_le_averageValueAtRisk (μ : Measure ℝ) [IsZeroOrProbabilit
     fun s hs ↦ antitoneOn_valueAtRisk μ ⟨hs.1, hs.2.trans h1⟩ ⟨h0, h1⟩ hs.2.le
   rw [setIntegral_const, Real.volume_real_Ioo_of_le h0.le, sub_zero, smul_eq_mul] at hmono
   rwa [averageValueAtRisk_def, le_inv_mul_iff₀ h0]
+
+/-! ### Average Value at Risk is coherent -/
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The law of an almost everywhere measurable position with integrable negative part has
+integrable negative part. -/
+private theorem integrable_max_neg_map (hX : AEMeasurable X P)
+    (hXi : Integrable (fun ω ↦ max (-X ω) 0) P) :
+    Integrable (fun x : ℝ ↦ max (-x) 0) (P.map X) :=
+  (integrable_map_measure (by fun_prop) hX).2 hXi
+
+/-- The stop-loss function is subadditive: `(-(u + v) - (a + b))⁺ ≤ (-u - a)⁺ + (-v - b)⁺`. -/
+private theorem max_neg_add_sub_le (u v a b : ℝ) :
+    max (-(u + v) - (a + b)) 0 ≤ max (-u - a) 0 + max (-v - b) 0 := by
+  have h := max_add_add_le_max_add_max (a := -u - a) (b := -v - b) (c := (0 : ℝ)) (d := 0)
+  rwa [add_zero, show -u - a + (-v - b) = -(u + v) - (a + b) by ring] at h
+
+/-- Average Value at Risk is antitone for almost sure order: if `X ≤ Y` almost surely and the
+negative part of `X` is integrable, then `AVaR_t(Y) ≤ AVaR_t(X)` at every level `t < 1` (at levels
+`t ≤ 0` both sides are `0`). The negative part of `Y` is then integrable as well, since it is at
+most that of `X`. -/
+theorem averageValueAtRisk_map_le_of_ae_le [IsZeroOrProbabilityMeasure P] (h1 : t < 1)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hXi : Integrable (fun ω ↦ max (-X ω) 0) P)
+    (h : X ≤ᵐ[P] Y) :
+    averageValueAtRisk (P.map Y) t ≤ averageValueAtRisk (P.map X) t := by
+  rcases le_or_gt t 0 with h0 | h0
+  · simp [h0]
+  have hYi : Integrable (fun ω ↦ max (-Y ω) 0) P :=
+    hXi.mono' (by fun_prop) (h.mono fun ω hω ↦ by
+      rw [Real.norm_of_nonneg (le_max_right _ _)]
+      exact max_le_max_right 0 (neg_le_neg hω))
+  rw [averageValueAtRisk_def, averageValueAtRisk_def]
+  refine mul_le_mul_of_nonneg_left (setIntegral_mono_on ?_ ?_ measurableSet_Ioo
+    fun s hs ↦ valueAtRisk_map_le_of_ae_le hs.1 hX hY h) (inv_nonneg.2 h0.le)
+  · exact integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hY hYi) h1
+  · exact integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hX hXi) h1
+
+/-- Average Value at Risk is cash invariant: `AVaR_t(X + m) = AVaR_t(X) - m` at every level
+`0 < t < 1`, for an almost everywhere measurable position whose negative part is integrable. -/
+theorem averageValueAtRisk_map_add_const [IsProbabilityMeasure P] (h0 : 0 < t) (h1 : t < 1)
+    (hX : AEMeasurable X P) (hXi : Integrable (fun ω ↦ max (-X ω) 0) P) (m : ℝ) :
+    averageValueAtRisk (P.map (X + Function.const Ω m)) t =
+      averageValueAtRisk (P.map X) t - m := by
+  have hint := integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hX hXi) h1
+  rw [averageValueAtRisk_def, averageValueAtRisk_def,
+    setIntegral_congr_fun measurableSet_Ioo
+      fun s hs ↦ valueAtRisk_map_add_const hs.1 (hs.2.trans h1) hX m,
+    integral_sub hint (integrableOn_const (by simp)), setIntegral_const,
+    Real.volume_real_Ioo_of_le h0.le, smul_eq_mul]
+  field_simp
+  ring
+
+/-- Average Value at Risk is positively homogeneous: `AVaR_t(c X) = c AVaR_t(X)` for `c ≥ 0` at
+every level `t`, for an almost everywhere measurable position. -/
+theorem averageValueAtRisk_map_smul [IsProbabilityMeasure P] (hX : AEMeasurable X P) {c : ℝ}
+    (hc : 0 ≤ c) :
+    averageValueAtRisk (P.map (c • X)) t = c * averageValueAtRisk (P.map X) t := by
+  rw [averageValueAtRisk_def, averageValueAtRisk_def,
+    setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ valueAtRisk_map_smul hs.1 hX hc,
+    integral_const_mul]
+  ring
+
+/-- Average Value at Risk is subadditive: `AVaR_t(X + Y) ≤ AVaR_t(X) + AVaR_t(Y)` at every level
+`t < 1`, for almost everywhere measurable positions whose negative parts are integrable (at levels
+`t ≤ 0` all three terms are `0`). -/
+theorem averageValueAtRisk_map_add_le [IsProbabilityMeasure P] (h1 : t < 1)
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hXi : Integrable (fun ω ↦ max (-X ω) 0) P)
+    (hYi : Integrable (fun ω ↦ max (-Y ω) 0) P) :
+    averageValueAtRisk (P.map (X + Y)) t ≤
+      averageValueAtRisk (P.map X) t + averageValueAtRisk (P.map Y) t := by
+  rcases le_or_gt t 0 with h0 | h0
+  · simp [h0]
+  have hXY : AEMeasurable (X + Y) P := hX.add hY
+  have hXYi : Integrable (fun ω ↦ max (-(X + Y) ω) 0) P :=
+    (hXi.add hYi).mono' (by fun_prop) (ae_of_all _ fun ω ↦ by
+      rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply, Pi.add_apply]
+      simpa using max_neg_add_sub_le (X ω) (Y ω) 0 0)
+  -- The objectives of the laws as integrals over `Ω`, and their integrability.
+  have hmap {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (z : ℝ) :
+      ∫ x, max (-x - z) 0 ∂(P.map Z) = ∫ ω, max (-Z ω - z) 0 ∂P :=
+    integral_map hZ (by fun_prop)
+  have hint {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (hZi : Integrable (fun ω ↦ max (-Z ω) 0) P)
+      (z : ℝ) : Integrable (fun ω ↦ max (-Z ω - z) 0) P :=
+    (integrable_map_measure (by fun_prop) hZ).1
+      ((integrable_max_neg_sub_iff z).2 (integrable_max_neg_map hZ hZi))
+  set a := valueAtRisk (P.map X) t
+  set b := valueAtRisk (P.map Y) t
+  -- The objective for `X + Y` at `a + b` is at most the sum of the objectives at `a` and `b`.
+  have hle : averageValueAtRisk (P.map (X + Y)) t ≤
+      a + b + t⁻¹ * ∫ ω, max (-(X + Y) ω - (a + b)) 0 ∂P := by
+    rw [← hmap hXY]
+    exact (isLeast_averageValueAtRisk (P.map (X + Y)) (integrable_max_neg_map hXY hXYi) h0
+      h1).1.2 ⟨a + b, rfl⟩
+  have hsum : ∫ ω, max (-(X + Y) ω - (a + b)) 0 ∂P ≤
+      ∫ ω, max (-X ω - a) 0 ∂P + ∫ ω, max (-Y ω - b) 0 ∂P := by
+    rw [← integral_add (hint hX hXi a) (hint hY hYi b)]
+    refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ le_max_right _ _)
+      ((hint hX hXi a).add (hint hY hYi b)) (ae_of_all _ fun ω ↦ ?_)
+    exact max_neg_add_sub_le (X ω) (Y ω) a b
+  rw [averageValueAtRisk_eq_valueAtRisk_add _ (integrable_max_neg_map hX hXi) h0 h1,
+    averageValueAtRisk_eq_valueAtRisk_add _ (integrable_max_neg_map hY hYi) h0 h1, hmap hX,
+    hmap hY]
+  have := mul_le_mul_of_nonneg_left hsum (inv_nonneg.2 h0.le)
+  linarith
+
+/-- **Average Value at Risk is coherent.** On any probability space and at every level
+`0 < t < 1`, Average Value at Risk of the law of an almost everywhere measurable position with
+integrable negative part is antitone for almost sure order, cash invariant, positively
+homogeneous and subadditive. For monotonicity only the negative part of the smaller position needs
+to be integrable. -/
+theorem averageValueAtRisk_coherent (P : Measure Ω) [IsProbabilityMeasure P] (h0 : 0 < t)
+    (h1 : t < 1) :
+    (∀ X Y : Ω → ℝ, AEMeasurable X P → AEMeasurable Y P →
+        Integrable (fun ω ↦ max (-X ω) 0) P → X ≤ᵐ[P] Y →
+        averageValueAtRisk (P.map Y) t ≤ averageValueAtRisk (P.map X) t) ∧
+      (∀ X : Ω → ℝ, AEMeasurable X P → Integrable (fun ω ↦ max (-X ω) 0) P → ∀ m : ℝ,
+        averageValueAtRisk (P.map (X + Function.const Ω m)) t =
+          averageValueAtRisk (P.map X) t - m) ∧
+      (∀ X : Ω → ℝ, AEMeasurable X P → ∀ c : ℝ, 0 ≤ c →
+        averageValueAtRisk (P.map (c • X)) t = c * averageValueAtRisk (P.map X) t) ∧
+      (∀ X Y : Ω → ℝ, AEMeasurable X P → AEMeasurable Y P →
+        Integrable (fun ω ↦ max (-X ω) 0) P → Integrable (fun ω ↦ max (-Y ω) 0) P →
+        averageValueAtRisk (P.map (X + Y)) t ≤
+          averageValueAtRisk (P.map X) t + averageValueAtRisk (P.map Y) t) :=
+  ⟨fun _ _ hX hY hXi h ↦ averageValueAtRisk_map_le_of_ae_le h1 hX hY hXi h,
+    fun _ hX hXi m ↦ averageValueAtRisk_map_add_const h0 h1 hX hXi m,
+    fun _ hX _ hc ↦ averageValueAtRisk_map_smul hX hc,
+    fun _ _ hX hY hXi hYi ↦ averageValueAtRisk_map_add_le h1 hX hY hXi hYi⟩
 
 end TauCeti.Finance

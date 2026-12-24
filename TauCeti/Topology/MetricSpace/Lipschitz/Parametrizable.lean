@@ -116,7 +116,7 @@ theorem empty : IsLipschitzParametrizable d (∅ : Set E) := by
 @[simp]
 theorem singleton (x : E) : IsLipschitzParametrizable d ({x} : Set E) := by
   refine isLipschitzParametrizable_iff.2 ⟨1, 0, fun (_ : Fin 1) (_ : Fin d → ℝ) ↦ x,
-    fun _ ↦ (LipschitzWith.const (α := Fin d → ℝ) x).lipschitzOnWith, ?_⟩
+    fun _ ↦ (LipschitzWith.const (X := Fin d → ℝ) x).lipschitzOnWith, ?_⟩
   intro y hy
   have hyx : y = x := Set.mem_singleton_iff.mp hy
   subst y

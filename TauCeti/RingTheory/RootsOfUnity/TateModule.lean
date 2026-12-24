@@ -78,6 +78,9 @@ divides the coordinates in `ℤ̂` by `u`.
   module whose components are all primitive.
 * `TauCeti.PrimeToPTateModule.proj_surjective`: over such a domain, every root of unity of order
   prime to `p` is the component of a point of the Tate module.
+* `TauCeti.PrimeToPTateModule.topologicalClosure_zpowers_eq_top_iff`: over such a domain, a point
+  topologically generates the Tate module if and only if its components are all primitive
+  (`TauCeti.PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top`).
 * `TauCeti.PrimeToPTateModule.proj_map`, `TauCeti.PrimeToPTateModule.coe_proj_smul`: `map` and
   the action are computed componentwise.
 * `TauCeti.PrimeToPTateModule.ratChar_ofAdd_eq_zpow`: the character of `(ζ_n)_n` sends `q` to
@@ -102,6 +105,7 @@ divides the coordinates in `ℤ̂` by `u`.
   of primitive roots of unity, with `zHatUnit` equal to `u`.
 * `TauCeti.PrimeToPTateModule.continuousMulEquivZHat_apply_eq_zpowHat`: the coordinate in `ℤ̂`
   relative to `ζ'` is the coordinate relative to `ζ` multiplied by `(zHatUnit hζ hζ')⁻¹`.
+* The instance `IsMulTorsionFree`: the Tate module is torsion-free, for every `p` and `E`.
 * The instances `IsTopologicalGroup`, `T2Space`, `TotallyDisconnectedSpace`,
   `ContinuousConstSMul`, and, for a domain, `CompactSpace`.
 -/
@@ -166,6 +170,36 @@ theorem proj_pow_div (x : PrimeToPTateModule p E) {m n : {m : ℕ // m ≠ 0 ∧
 @[ext]
 theorem ext {x y : PrimeToPTateModule p E} (h : ∀ m, proj m x = proj m y) : x = y :=
   Subtype.ext (funext h)
+
+/-- **The Tate module is torsion-free**, for every `p` and every commutative monoid `E`: if
+`x ^ n = y ^ n` with `n ≠ 0`, then `x = y`. In particular every point other than `1` has infinite
+order, although each level `μ_m(E)` is torsion. -/
+instance : IsMulTorsionFree (PrimeToPTateModule p E) where
+  eq_of_pow_eq_pow_of_commute n hn x y _ hxy := by
+    have h : (x / y) ^ n = 1 := by rw [div_pow, hxy, div_self']
+    refine div_eq_one.1 ?_
+    clear hxy
+    generalize x / y = z at h
+    induction n using induction_on_primes generalizing z with
+    | zero => exact absurd rfl hn
+    | one => rwa [pow_one] at h
+    | prime_mul ℓ a hℓ ih =>
+      refine ih (right_ne_zero_of_mul hn) z (ext fun m ↦ Subtype.ext ?_)
+      rw [pow_mul'] at h
+      generalize z ^ a = w at h
+      have hw (k : {m : ℕ // m ≠ 0 ∧ m.Coprime p}) : (proj k w : Eˣ) ^ ℓ = 1 := by
+        rw [← SubmonoidClass.coe_pow, ← map_pow, h, map_one, OneMemClass.coe_one]
+      rw [map_one, OneMemClass.coe_one]
+      obtain hm | hm := Nat.coprime_or_dvd_of_prime hℓ m
+      · -- `ℓ ∤ m`: the order of the level-`m` component divides both `ℓ` and `m`.
+        have hwm : (proj m w : Eˣ) ^ (m : ℕ) = 1 := (mem_rootsOfUnity _ _).1 (proj m w).property
+        simpa [hm.gcd_eq_one] using pow_gcd_eq_one.2 ⟨hw m, hwm⟩
+      · -- `ℓ ∣ m`: then `ℓ` is prime to `p`, and the level-`m` component is the `ℓ`-th power of the
+        -- level-`m * ℓ` component.
+        let k : {m : ℕ // m ≠ 0 ∧ m.Coprime p} := ⟨m * ℓ, mul_ne_zero m.property.1 hℓ.ne_zero,
+          m.property.2.mul_left (m.property.2.coprime_dvd_left hm)⟩
+        have hk : (k : ℕ) / m = ℓ := Nat.mul_div_cancel_left ℓ (Nat.pos_of_ne_zero m.property.1)
+        rw [← proj_pow_div w (m := k) (dvd_mul_right _ _), hk, hw]
 
 /-- The point of the Tate module with prescribed compatible components. -/
 def mk (x : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, rootsOfUnity m E)
@@ -458,6 +492,40 @@ theorem proj_surjective
     exact y.property
   exact ⟨ζ ^ k, Subtype.ext (by simp [hk])⟩
 
+/-- Over a domain with all prime-to-`p` roots of unity, a point of the prime-to-`p` Tate module
+that topologically generates it has a primitive `m`-th root of unity as its level-`m` component. -/
+theorem isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
+    (hR : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, ∃ ζ : R, IsPrimitiveRoot ζ m)
+    {ζ : PrimeToPTateModule p R} (hζ : (Subgroup.zpowers ζ).topologicalClosure = ⊤)
+    (m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}) :
+    IsPrimitiveRoot (proj m ζ : Rˣ) m := by
+  have : NeZero (m : ℕ) := ⟨m.property.1⟩
+  have : HasEnoughRootsOfUnity R m := ⟨hR m, rootsOfUnity.isCyclic R m⟩
+  -- the preimage of `⟨proj m ζ⟩` is a closed subgroup containing `ζ`, hence everything
+  set S := (Subgroup.zpowers (proj m ζ)).comap (proj m)
+  have hS : IsClosed (S : Set (PrimeToPTateModule p R)) :=
+    isOpen_compl_iff.mp (isLocallyConstant_proj m
+      ((Subgroup.zpowers (proj m ζ) : Set (rootsOfUnity (m : ℕ) R))ᶜ))
+  have hle : (Subgroup.zpowers ζ).topologicalClosure ≤ S :=
+    Subgroup.topologicalClosure_minimal _
+      ((Subgroup.zpowers_le).mpr (Subgroup.mem_zpowers _)) hS
+  have htop : Subgroup.zpowers (proj m ζ) = ⊤ := by
+    refine eq_top_iff.mpr fun y _ ↦ ?_
+    obtain ⟨x, rfl⟩ := proj_surjective hR m y
+    exact hle (hζ ▸ Subgroup.mem_top x)
+  rw [IsPrimitiveRoot.coe_submonoidClass_iff, IsPrimitiveRoot.iff_orderOf, ← Nat.card_zpowers,
+    htop, Subgroup.card_top, HasEnoughRootsOfUnity.natCard_rootsOfUnity]
+
+/-- Over a domain with all prime-to-`p` roots of unity, a point of the prime-to-`p` Tate module
+topologically generates it if and only if each of its level-`m` components is a primitive `m`-th
+root of unity. -/
+theorem topologicalClosure_zpowers_eq_top_iff
+    (hR : ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, ∃ ζ : R, IsPrimitiveRoot ζ m)
+    {ζ : PrimeToPTateModule p R} :
+    (Subgroup.zpowers ζ).topologicalClosure = ⊤ ↔
+      ∀ m : {m : ℕ // m ≠ 0 ∧ m.Coprime p}, IsPrimitiveRoot (proj m ζ : Rˣ) m :=
+  ⟨isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top hR, topologicalClosure_zpowers_eq_top⟩
+
 end Primitive
 
 /-! ### Functoriality and the action of automorphisms -/
@@ -616,7 +684,7 @@ character sends `1 / n` to the component `ζ_n`. -/
 theorem ratChar_injective : Function.Injective (ratChar E) := by
   refine (injective_iff_map_eq_one _).2 fun x hx ↦ ext fun n ↦ Subtype.ext ?_
   have h := ratChar_ofAdd_intCast_div x n 1
-  rw [hx, MonoidHom.one_apply, zpow_one] at h
+  rw [hx, one_apply, zpow_one] at h
   rw [← h, map_one, OneMemClass.coe_one]
 
 /-- If every component `ζ_n` of `ζ` is a primitive `n`-th root of unity, then the character

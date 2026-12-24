@@ -21,7 +21,11 @@ characterizes the next order of differentiability of the original curve.
 * `TauCeti.Manifold.curveVelocityLiftWithin` and `TauCeti.Manifold.curveVelocityLift`: the
   corresponding curves in the tangent bundle, together with their projection and fibre formulas.
   By `Filter.EventuallyEq.curveVelocityLiftWithin_eq`, the velocity lift within `s` at `t`
-  depends only on the germ of the curve within `s` at `t` and on its value at `t`.
+  depends only on the germ of the curve within `s` at `t` and on its value at `t`, and by
+  `TauCeti.Manifold.curveVelocityLiftWithin_congr_set` only on the germ of `s` at `t`. In
+  particular one-sided velocity lifts can be computed within closed intervals,
+  `TauCeti.Manifold.curveVelocityLiftWithin_Icc_eq_Ici` and
+  `TauCeti.Manifold.curveVelocityLiftWithin_Icc_eq_Iic`.
 * `TauCeti.Manifold.tangentMap_curveVelocityLiftWithin`: tangent maps carry velocity lifts to
   velocity lifts, with `TauCeti.Manifold.tangentMap_curveVelocityLift` as its unrestricted form.
 * `TauCeti.Manifold.eq_curveVelocityLiftWithin_of_hasMFDerivWithinAt`: a curve in the tangent
@@ -44,6 +48,8 @@ characterizes the next order of differentiability of the original curve.
   through the source of an extended chart lies in the source of the tangent-bundle chart over it.
 * `TauCeti.Manifold.curveVelocityLift_eq_of_mdifferentiableAt_if_le`: two real curves meeting at
   `c`, whose concatenation at `c` is differentiable there, have the same velocity at `c`.
+* `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq`: equality of the velocity
+  lifts at `0` and `1` gives endpoint matching of the velocities.
 -/
 
 public section
@@ -112,6 +118,36 @@ theorem curveVelocityLift_snd (γ : 𝕜 → M) (t : 𝕜) :
     (curveVelocityLift I γ t).snd = curveVelocity I γ t := by
   rw [curveVelocityLift_apply]
 
+/-- On a parameter set which is a neighbourhood of `t`, the restricted velocity lift is the
+unrestricted one. -/
+theorem curveVelocityLiftWithin_of_mem_nhds (hs : s ∈ 𝓝 t) :
+    curveVelocityLiftWithin I γ s t = curveVelocityLift I γ t := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityLift_apply, curveVelocityWithin_of_mem_nhds hs]
+
+/-- The velocity lift of a constant curve within any parameter set is the zero vector at its
+value. -/
+@[simp]
+theorem curveVelocityLiftWithin_const (x : M) :
+    curveVelocityLiftWithin I (fun _ : 𝕜 ↦ x) s t = TotalSpace.mk' E x (0 : TangentSpace I x) := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityWithin_const]
+
+/-- The velocity lift of a constant curve is the zero vector at its value. This is the
+unrestricted case of `TauCeti.Manifold.curveVelocityLiftWithin_const`. -/
+@[simp]
+theorem curveVelocityLift_const (x : M) :
+    curveVelocityLift I (fun _ : 𝕜 ↦ x) t = TotalSpace.mk' E x (0 : TangentSpace I x) :=
+  curveVelocityLiftWithin_const x
+
+/-- Velocity matching at any two parameter values from equality of their velocity lifts. -/
+theorem curveVelocity_cast_eq_of_curveVelocityLift_eq {s t : 𝕜} (h : γ t = γ s)
+    (hvel : curveVelocityLift I γ s = curveVelocityLift I γ t) :
+    h ▸ curveVelocity I γ t = curveVelocity I γ s := by
+  have h' : (TotalSpace.mk' E (γ s) (curveVelocity I γ s) : TangentBundle I M) =
+      TotalSpace.mk' E (γ t) (curveVelocity I γ t) := by
+    rw [← curveVelocityLift_apply (I := I) γ s, ← curveVelocityLift_apply (I := I) γ t]
+    exact hvel
+  exact eq_of_heq (rec_heq_of_heq h (TotalSpace.ext_iff.mp h').2.symm)
+
 /-- Two curves which agree within `s` near `t`, and at `t`, have the same velocity lift within
 `s` at `t`. No differentiability is assumed; the velocities are compared as points of the tangent
 bundle, since the two curves pass through `t` at propositionally equal points. -/
@@ -120,11 +156,17 @@ theorem _root_.Filter.EventuallyEq.curveVelocityLiftWithin_eq {δ : 𝕜 → M}
     curveVelocityLiftWithin I γ s t = curveVelocityLiftWithin I δ s t := by
   have hv : curveVelocityWithin I γ s t =
       tangentSpaceCast I (δ t) (γ t) (curveVelocityWithin I δ s t) := by
-    rw [curveVelocityWithin_apply, curveVelocityWithin_apply, h.mfderivWithin_eq ht]
-    rfl
+    -- The cast is the identity on the model space.
+    exact h.curveVelocityWithin_eq (I := I) ht
   refine TotalSpace.ext ht ?_
   rw [curveVelocityLiftWithin_snd, curveVelocityLiftWithin_snd, hv]
   exact TauCeti.heq_tangentSpaceCast ht.symm _
+
+/-- The velocity lift within a set only depends on the germ of the set at the parameter. -/
+theorem curveVelocityLiftWithin_congr_set {u : Set 𝕜} (h : s =ᶠ[𝓝 t] u) :
+    curveVelocityLiftWithin I γ s t = curveVelocityLiftWithin I γ u t := by
+  rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
+    curveVelocityWithin_congr_set h]
 
 variable
   {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
@@ -363,6 +405,20 @@ open Set
 variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace N] [ChartedSpace H N]
   {γ : ℝ → N}
+
+/-- The right velocity lift at `t < b` can be computed within `[t, b]`. -/
+theorem curveVelocityLiftWithin_Icc_eq_Ici (γ : ℝ → N) {t b : ℝ} (htb : t < b) :
+    curveVelocityLiftWithin I γ (Icc t b) t = curveVelocityLiftWithin I γ (Ici t) t :=
+  curveVelocityLiftWithin_congr_set <| by
+    filter_upwards [Iio_mem_nhds htb] with s hs using
+      ⟨fun h ↦ h.1, fun h ↦ ⟨h, (mem_Iio.1 hs).le⟩⟩
+
+/-- The left velocity lift at `t > a` can be computed within `[a, t]`. -/
+theorem curveVelocityLiftWithin_Icc_eq_Iic (γ : ℝ → N) {a t : ℝ} (hat : a < t) :
+    curveVelocityLiftWithin I γ (Icc a t) t = curveVelocityLiftWithin I γ (Iic t) t :=
+  curveVelocityLiftWithin_congr_set <| by
+    filter_upwards [Ioi_mem_nhds hat] with s hs using
+      ⟨fun h ↦ h.2, fun h ↦ ⟨(mem_Ioi.1 hs).le, h⟩⟩
 
 /-- **Velocities at a differentiable junction.** Let `δ` and `γ` be real curves which meet at the
 parameter `c` and are differentiable there. If the curve which follows `δ` up to `c` and `γ`

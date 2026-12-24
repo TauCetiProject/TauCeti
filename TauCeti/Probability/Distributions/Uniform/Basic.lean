@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Uniform
@@ -28,8 +29,8 @@ as `μ.map X = ProbabilityTheory.cond μ s`. Defining the measure by the same `c
 enters the library and nothing has to be reconciled later.
 
 **Boundary.** For `b ≤ a` the interval is empty and `uniformMeasure a b` is the zero measure
-(`uniformMeasure_eq_zero_of_le`), not a probability measure. The random-variable variance, MGF,
-and CGF corollaries use `a ≤ b` because their displayed formulas remain valid at `a = b`;
+(`uniformMeasure_eq_zero_of_le`), not a probability measure. The tail, variance, MGF, CGF and
+characteristic function formulas use `a ≤ b` where they remain valid at `a = b`;
 probability-normalized statements use `a < b`.
 
 ## Main definitions
@@ -42,6 +43,8 @@ probability-normalized statements use `a < b`.
 
 * `isProbabilityMeasure_uniformMeasure` — it is a probability measure when `a < b`, and
   `isProbabilityMeasure_uniformMeasure_zero_one` is the instance for the standard interval;
+* `isZeroOrProbabilityMeasure_uniformMeasure` — for every pair of endpoints it is zero or a
+  probability measure;
 * `uniformMeasure_Iio` and `uniformMeasure_Ici` — the measures of a lower and an upper tail;
 * `uniformMeasure_eq_smul`, `uniformMeasure_apply` — its description as a rescaled restriction, and
   evaluation on a measurable set;
@@ -144,9 +147,11 @@ instance isProbabilityMeasure_uniformMeasure_zero_one :
   isProbabilityMeasure_uniformMeasure zero_lt_one
 
 /-- The uniform measure of a lower tail `Set.Iio t` is the linear rise across the interval. Only
-`t ≤ b` is needed: for a threshold below `a` both sides vanish. -/
-theorem uniformMeasure_Iio {a b t : ℝ} (hab : a < b) (ht : t ≤ b) :
+`t ≤ b` is needed: for a threshold below `a`, and for equal endpoints, both sides vanish. -/
+theorem uniformMeasure_Iio {a b t : ℝ} (hab : a ≤ b) (ht : t ≤ b) :
     uniformMeasure a b (Set.Iio t) = ENNReal.ofReal ((t - a) / (b - a)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
   have hinter : Set.Iio t ∩ Set.Ioc a b = Set.Ioo a t := by
     ext s
     simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_Ioc, Set.mem_Ioo]
@@ -159,9 +164,11 @@ theorem uniformMeasure_Iio {a b t : ℝ} (hab : a < b) (ht : t ≤ b) :
     ENNReal.ofReal_div_of_pos (by linarith), ENNReal.div_eq_inv_mul]
 
 /-- The uniform measure of an upper tail `Set.Ici t` is the complementary linear fall. Only
-`a ≤ t` is needed: for a threshold above `b` both sides vanish. -/
-theorem uniformMeasure_Ici {a b t : ℝ} (hab : a < b) (ht : a ≤ t) :
+`a ≤ t` is needed: for a threshold above `b`, and for equal endpoints, both sides vanish. -/
+theorem uniformMeasure_Ici {a b t : ℝ} (hab : a ≤ b) (ht : a ≤ t) :
     uniformMeasure a b (Set.Ici t) = ENNReal.ofReal ((b - t) / (b - a)) := by
+  rcases hab.eq_or_lt with rfl | hab
+  · simp
   have hinter : volume (Set.Ici t ∩ Set.Ioc a b) = ENNReal.ofReal (b - t) := by
     refine le_antisymm ?_ ?_
     · calc volume (Set.Ici t ∩ Set.Ioc a b)
@@ -342,14 +349,11 @@ push a proof through it the value `1` is given directly. -/
 theorem ae_mem_Ioc_uniformMeasure {a b : ℝ} : ∀ᵐ x ∂uniformMeasure a b, x ∈ Set.Ioc a b :=
   ae_cond_mem measurableSet_Ioc
 
-/-- The uniform law is finite for every pair of endpoints: a probability measure when `a < b`, and
-the zero measure otherwise. -/
-instance isFiniteMeasure_uniformMeasure {a b : ℝ} : IsFiniteMeasure (uniformMeasure a b) := by
-  rcases lt_or_ge a b with hab | hba
-  · have : IsProbabilityMeasure (uniformMeasure a b) := isProbabilityMeasure_uniformMeasure hab
-    infer_instance
-  · rw [uniformMeasure_eq_zero_of_le hba]
-    infer_instance
+/-- The uniform law is zero or a probability measure for every pair of endpoints, since it is a
+conditional measure. -/
+instance isZeroOrProbabilityMeasure_uniformMeasure {a b : ℝ} :
+    IsZeroOrProbabilityMeasure (uniformMeasure a b) :=
+  inferInstanceAs (IsZeroOrProbabilityMeasure (cond volume (Set.Ioc a b)))
 
 /-- **Every exponential moment of the uniform law exists.**
 
@@ -417,10 +421,10 @@ theorem mgf_id_uniformMeasure_pos {a b : ℝ} (hab : a < b) (t : ℝ) :
   have := isProbabilityMeasure_uniformMeasure hab
   exact mgf_pos integrable_exp_mul_id_uniformMeasure
 
-/-- The cumulant generating function of the uniform law at `0` is `0`. -/
-theorem cgf_id_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
-    cgf id (uniformMeasure a b) 0 = 0 := by
-  rw [cgf, mgf_id_uniformMeasure_zero hab, Real.log_one]
+/-- The cumulant generating function of the uniform law at `0` is `0`. No hypothesis on the
+endpoints is needed: the law is zero or a probability measure. -/
+theorem cgf_id_uniformMeasure_zero {a b : ℝ} : cgf id (uniformMeasure a b) 0 = 0 :=
+  cgf_zero
 
 /-- **The cumulant generating function of the uniform law**, including at zero and for equal
 endpoints. -/
@@ -437,9 +441,9 @@ theorem cgf_id_uniformMeasure {a b t : ℝ} (hab : a ≤ b) :
 
 /-! ### The characteristic function
 
-Kept clear of the real mgf development above: this is a complex-valued calculation, and the only
-thing it borrows is `uniformMeasure_eq_smul`. It splits at `t = 0` for the same reason the mgf
-does — the quotient has a removable singularity there. -/
+Kept clear of the real mgf development above: this is a complex-valued calculation, which
+evaluates the integral with `integral_uniformMeasure`. It splits at `t = 0` for the same reason the
+mgf does — the quotient has a removable singularity there. -/
 
 /-- The characteristic function of the uniform law at `0` is `1`. -/
 theorem charFun_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
@@ -447,33 +451,36 @@ theorem charFun_uniformMeasure_zero {a b : ℝ} (hab : a < b) :
   have := isProbabilityMeasure_uniformMeasure hab
   simp [charFun_zero]
 
-/-- **The characteristic function of the uniform law**, away from the removable singularity. -/
-theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
+/-- **The characteristic function of the uniform law**, away from the removable singularity,
+including for equal endpoints. -/
+theorem charFun_uniformMeasure {a b t : ℝ} (hab : a ≤ b) (ht : t ≠ 0) :
     charFun (uniformMeasure a b) t
       = (Complex.exp (Complex.I * b * t) - Complex.exp (Complex.I * a * t))
           / (Complex.I * ((b - a : ℝ)) * t) := by
-  have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hc : (Complex.I * t) ≠ 0 := by
     simp [Complex.I_ne_zero, Complex.ofReal_ne_zero.mpr ht]
-  rw [charFun, uniformMeasure_eq_smul, integral_smul_measure]
-  simp only [Real.inner_apply]
-  rw [← intervalIntegral.integral_of_le hab.le]
-  have hx : ∀ x : ℝ, Complex.exp (↑(x * t) * Complex.I) = Complex.exp (Complex.I * t * x) := by
-    intro x
-    congr 1
-    push_cast
-    ring
+  have hx (x : ℝ) : (t : ℂ) * x * Complex.I = Complex.I * t * x := by ring
+  rw [charFun_apply_real, integral_uniformMeasure hab]
   simp only [hx]
-  rw [integral_exp_mul_complex hc, ENNReal.toReal_inv, ENNReal.toReal_ofReal hba.le,
-    Complex.real_smul]
-  have he : ∀ y : ℝ, Complex.exp (Complex.I * y * t) = Complex.exp (Complex.I * t * y) := by
-    intro y
-    congr 1
-    ring
-  rw [he b, he a]
+  rw [integral_exp_mul_complex hc, Complex.real_smul]
   push_cast
-  field_simp
+  rw [inv_mul_eq_div, div_div]
+  congr 1
+  · ring_nf
+  · ring
 
+/-- The characteristic function of the uniform law on `[-1, 1]` is the sinc function. -/
+@[simp]
+theorem charFun_uniformMeasure_neg_one_one (t : ℝ) :
+    charFun (uniformMeasure (-1) 1) t = (Real.sinc t : ℂ) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [charFun_uniformMeasure_zero (by norm_num : (-1 : ℝ) < 1)]
+  have hexp (x : ℝ) : Complex.exp (Complex.I * x * t) =
+      Complex.cos (x * (t : ℂ)) + Complex.sin (x * (t : ℂ)) * Complex.I := by
+    rw [mul_assoc, mul_comm, Complex.exp_mul_I]
+  rw [charFun_uniformMeasure (by norm_num) ht, hexp, hexp, Real.sinc_of_ne_zero ht]
+  simp
+  field_simp
 
 end Probability
 

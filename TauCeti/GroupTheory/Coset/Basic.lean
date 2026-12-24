@@ -77,13 +77,19 @@ isomorphism of groups, and under translation:
   In particular, for `K ≤ H`, `QuotientGroup.iUnion_out_smul_subgroupOf_eq` and
   `QuotientGroup.pairwise_disjoint_out_smul_subgroupOf` cut `H` into the disjoint left cosets
   `q.out • K`, `q : H ⧸ K.subgroupOf H`.
+* `QuotientGroup.map'_rightRel_bijective`: a homomorphism `f : G' →* G` with `f⁻¹(H) ≤ H'`,
+  carrying `H'` into `H` and inducing a surjection `G' → G ⧸ H`, induces a bijection of the right
+  cosets of `H'` onto those of `H`.
 * `QuotientGroup.quotientRightRelEquivQuotientLeftRel_mk` and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_mk`: the right-to-left-coset
   equivalence sends the right coset of `x` to the left coset of `x⁻¹`, and back;
   `QuotientGroup.mk_inv_out_quotientRightRelEquivQuotientLeftRel_symm`: the inverse of the chosen
   representative of the right coset matching `q` lies in `q`; and
   `QuotientGroup.quotientRightRelEquivQuotientLeftRel_symm_smul`: translating `q` by `g⁻¹` moves
-  the matching right coset to that of the representative times `g`.
+  the matching right coset to that of the representative times `g`. Along this equivalence,
+  `QuotientGroup.sum_rightRel_out_eq_sum_out_inv` rewrites the sum of a left `H`-invariant function
+  over the chosen representatives of the right cosets as the sum over the left cosets of its values
+  at the inverses of their chosen representatives.
 
 All of these have additive versions. The tower-coordinate reconstruction rules retain the inverse
 laws after the coordinate maps themselves have been evaluated on quotients. Finally,
@@ -645,6 +651,23 @@ theorem quotientRightRelEquivQuotientLeftRel_apply (q : Quotient (rightRel H)) :
     quotientRightRelEquivQuotientLeftRel H q = (q.out⁻¹ : G) := by
   rw [← quotientRightRelEquivQuotientLeftRel_mk, Quotient.out_eq']
 
+/-- **Summing over right cosets through left cosets.** The sum over the chosen representatives of
+the right cosets of `H` of a function invariant under left multiplication by `H` is the sum over
+the left cosets of its values at the inverses of their chosen representatives: the right coset
+`H x` is matched with the left coset `x⁻¹ H`. -/
+@[to_additive /-- **Summing over right cosets through left cosets.** The sum over the chosen
+representatives of the right cosets of `H` of a function invariant under left addition of `H` is
+the sum over the left cosets of its values at the negatives of their chosen representatives: the
+right coset `H + x` is matched with the left coset `-x + H`. -/]
+theorem sum_rightRel_out_eq_sum_out_inv {X : Type*} [AddCommMonoid X] (H : Subgroup G)
+    [Fintype (Quotient (rightRel H))] [Fintype (G ⧸ H)] (f : G → X)
+    (hf : ∀ h ∈ H, ∀ x, f (h * x) = f x) :
+    ∑ q : Quotient (rightRel H), f q.out = ∑ q : G ⧸ H, f q.out⁻¹ :=
+  Fintype.sum_equiv (quotientRightRelEquivQuotientLeftRel H) _ _ fun q ↦ by
+    rw [quotientRightRelEquivQuotientLeftRel_apply,
+      apply_out_mk (f := fun y ↦ f y⁻¹) (fun y h hh ↦ by rw [mul_inv_rev, hf _ (H.inv_mem hh)]),
+      inv_inv]
+
 /-- The inverse of the right-to-left-coset equivalence sends the left coset of `x` to the right
 coset of `x⁻¹`. -/
 @[to_additive (attr := simp) /-- The inverse of the right-to-left-coset equivalence sends the left
@@ -691,6 +714,33 @@ theorem apply_out_mk_rightRel {X : Type*} {f : G → X} (hf : ∀ h ∈ H, ∀ x
     Quotient.exact' (Quotient.out_eq' _).symm
   rw [rightRel_apply] at hxy
   rw [← hf _ hxy x, inv_mul_cancel_right]
+
+/-- A homomorphism `f : G' →* G` carrying `H'` into `H`, with `f⁻¹(H) ≤ H'`, that induces a
+surjection `G' → G ⧸ H` induces a bijection of the right cosets of `H'` onto those of `H`. -/
+@[to_additive /-- A homomorphism `f : G' →+ G` carrying `H'` into `H`, with `f⁻¹(H) ≤ H'`, that
+induces a surjection `G' → G ⧸ H` induces a bijection of the right cosets of `H'` onto those of
+`H`. -/]
+theorem map'_rightRel_bijective {G' : Type*} [Group G'] {H' : Subgroup G'} {f : G' →* G}
+    (hmap : ∀ a b, rightRel H' a b → rightRel H (f a) (f b)) (hH : H.comap f ≤ H')
+    (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ H)) :
+    Function.Bijective (Quotient.map' f hmap : Quotient (rightRel H') → Quotient (rightRel H)) := by
+  refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := Quotient.mk''_surjective q₁
+    obtain ⟨b, rfl⟩ := Quotient.mk''_surjective q₂
+    rw [Quotient.map'_mk'', Quotient.map'_mk''] at h
+    refine Quotient.sound' ?_
+    have h' := Quotient.exact' h
+    rw [rightRel_apply] at h' ⊢
+    refine hH ?_
+    rw [Subgroup.mem_comap, map_mul, map_inv]
+    exact h'
+  · obtain ⟨g, rfl⟩ := Quotient.mk''_surjective q
+    obtain ⟨x, hx⟩ := hsurj ((g⁻¹ : G) : G ⧸ H)
+    refine ⟨Quotient.mk'' x⁻¹, ?_⟩
+    rw [Quotient.map'_mk'']
+    refine Quotient.sound' ?_
+    rw [rightRel_apply, map_inv, inv_inv]
+    simpa [mul_inv_rev] using inv_mem (QuotientGroup.eq.1 hx)
 
 /-- Conjugating `g` by the chosen representative of a right coset lands in the subgroup exactly
 when right multiplication by `g` fixes that coset. -/

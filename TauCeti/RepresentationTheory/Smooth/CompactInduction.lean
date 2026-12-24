@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coset.InvPreimage
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 
 /-!
@@ -15,6 +17,10 @@ public import TauCeti.Topology.LocallyConstant.CompactSupport
 `Representation.compactInduction` is the subrepresentation of Mathlib's `Representation.coind`
 consisting of smooth vectors with compact support modulo the inducing subgroup. We use the
 coset space `G ⧸ H` via `g ↦ g⁻¹H`. Functions satisfy left covariance and `G` acts by translation.
+For a topological group `G`, a covariant function with compact support modulo `H` lies in compact
+induction as soon as it is locally constant
+(`Representation.mem_compactInduction_iff_isLocallyConstant`), because such a function is uniformly
+locally constant (`Representation.exists_mem_nhds_one_forall_eq_of_isCompact`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
 the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
 `Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
@@ -23,7 +29,8 @@ via `Representation.IntertwiningMap.compactInductionLift_unique`.
 The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
 writes every compactly induced vector as a sum of translates of these identity-coset vectors;
 hence compact induction of a torsion module is torsion
-(`Representation.isTorsion_compactInduction`).
+(`Representation.isTorsion_compactInduction`). Compact induction of a module killed by a set of
+scalars is killed by it (`Representation.isTorsionBySet_compactInduction`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -35,13 +42,22 @@ hence compact induction of a torsion module is torsion
 
 public section
 
-open Set Function
+open Set Function Topology
 
 namespace Representation
 
 variable {A G V W : Type*} [Semiring A] [Group G]
   [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W]
   {H : Subgroup G} {σ : Representation A H V} {τ : Representation A H W}
+
+/-- **Covariance in terms of cosets.** Let `s` be a function on the preimage of a subset `Z` of
+`G ⧸ H` under `g ↦ g⁻¹ H`, with `s (h g) = σ(h) s(g)`. If `x` and `y` have the same image in
+`G ⧸ H`, then `s y = σ(y x⁻¹) s(x)`. -/
+theorem apply_eq_of_mk_inv_eq_mk_inv {Z : Set (G ⧸ H)} {s : H.invCosetPreimage Z → V}
+    (hσ : ∀ (h : H) (x y : H.invCosetPreimage Z), (y : G) = h * x → s y = σ h (s x))
+    {x y : H.invCosetPreimage Z} (hxy : (((y : G)⁻¹ : G) : G ⧸ H) = (((x : G)⁻¹ : G) : G ⧸ H)) :
+    s y = σ ⟨y * (x : G)⁻¹, QuotientGroup.mk_inv_eq_mk_inv_iff.1 hxy⟩ (s x) :=
+  hσ _ x y (by simp)
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
@@ -59,6 +75,12 @@ theorem isLocallyConstant_coindV_inv_of_mem_smoothVectors {f : σ.coindV H.subty
     simpa only [mul_inv_rev, inv_inv] using Subgroup.inv_mem _ hm
   have h := congrArg (fun v : σ.coindV H.subtype ↦ v.val x⁻¹) (mem_stabilizer.1 hi)
   simpa only [coe_coind_apply, inv_mul_cancel_left] using h
+
+/-- A smooth coinduced function is locally constant. -/
+theorem isLocallyConstant_coindV_of_mem_smoothVectors {f : σ.coindV H.subtype}
+    (hf : f ∈ (σ.coind H.subtype).smoothVectors) : IsLocallyConstant f.val := by
+  rw [mem_smoothVectors_iff, stabilizer_coind_eq] at hf
+  exact TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer hf
 
 /-- The support modulo `H` of a smooth vector of coinduction is closed. -/
 theorem isClosed_coindSupport_of_mem_smoothVectors {f : σ.coindV H.subtype}
@@ -101,6 +123,118 @@ def compactInduction : Subrepresentation (σ.coind H.subtype) where
     f ∈ σ.compactInduction ↔
       f ∈ (σ.coind H.subtype).smoothVectors ∧ IsCompact (coindSupport f) :=
   (Iff.rfl)
+
+section LocallyConstant
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {H : Subgroup G}
+  {σ : Representation A H V}
+
+/-- **Uniform local constancy.** Let `s` be a locally constant function on the preimage of a subset
+`Z` of `G ⧸ H` under `g ↦ g⁻¹ H`, with `s (h g) = σ(h) s(g)` and with compact support modulo `H`.
+Then `s x = s y` whenever `x⁻¹ y` lies in some neighbourhood of `1` that does not depend on `x`
+and `y`. -/
+theorem exists_mem_nhds_one_forall_eq_of_isCompact {Z : Set (G ⧸ H)}
+    {s : H.invCosetPreimage Z → V} (hs : IsLocallyConstant s)
+    (hσ : ∀ (h : H) (x y : H.invCosetPreimage Z), (y : G) = h * x → s y = σ h (s x))
+    (hc : IsCompact ((fun x : H.invCosetPreimage Z ↦ (((x : G)⁻¹ : G) : G ⧸ H)) '' support s)) :
+    ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z, (x : G)⁻¹ * y ∈ K → s y = s x := by
+  -- Near each point of the support, hence near the whole support, one neighbourhood suffices.
+  obtain ⟨K, hK1, hK⟩ : ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z,
+      (((x : G)⁻¹ : G) : G ⧸ H) ∈
+        (fun x : H.invCosetPreimage Z ↦ (((x : G)⁻¹ : G) : G ⧸ H)) '' support s →
+      (x : G)⁻¹ * y ∈ K → s y = s x := by
+    refine hc.induction_on (p := fun S ↦ ∃ K ∈ 𝓝 (1 : G), ∀ x y : H.invCosetPreimage Z,
+      (((x : G)⁻¹ : G) : G ⧸ H) ∈ S → (x : G)⁻¹ * y ∈ K → s y = s x)
+      ⟨univ, Filter.univ_mem, by simp⟩
+      (fun S T hST ⟨K, hK1, hK⟩ ↦ ⟨K, hK1, fun x y hx ↦ hK x y (hST hx)⟩)
+      (fun S T ⟨K, hK1, hK⟩ ⟨L, hL1, hL⟩ ↦ ⟨K ∩ L, Filter.inter_mem hK1 hL1,
+        fun x y hx hxy ↦ hx.elim (hK x y · hxy.1) (hL x y · hxy.2)⟩) ?_
+    rintro _ ⟨x, -, rfl⟩
+    obtain ⟨N, hN, hNs⟩ := isOpen_induced_iff.1 (hs.isOpen_fiber (s x))
+    have hNs' (y : H.invCosetPreimage Z) : (y : G) ∈ N ↔ s y = s x := Set.ext_iff.1 hNs y
+    obtain ⟨K, hKo, hK1, hK⟩ := exists_open_nhds_one_mul_subset
+      ((hN.preimage (continuous_const_mul (x : G))).mem_nhds
+        (by simpa using (hNs' x).2 rfl : (1 : G) ∈ ((x : G) * ·) ⁻¹' N))
+    refine ⟨_, mem_nhdsWithin_of_mem_nhds
+      ((QuotientGroup.isOpenQuotientMap_mk_inv.isOpenMap _
+        (isOpenMap_mul_left (x : G) _ hKo)).mem_nhds ⟨x, ⟨1, hK1, mul_one _⟩, rfl⟩), K,
+      hKo.mem_nhds hK1, ?_⟩
+    rintro y z ⟨_, ⟨k, hk, rfl⟩, hy⟩ hyz
+    -- `y` lies in `H x k` with `k ∈ K`, so `s` is `σ(h) s(x)` at every point of `y K`.
+    have hh : (y : G) * (x * k)⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
+    have key (w : H.invCosetPreimage Z) (hw : (y : G)⁻¹ * w ∈ K) : s w = σ ⟨_, hh⟩ (s x) := by
+      have hwh : (w : G) * (x * (k * ((y : G)⁻¹ * w)))⁻¹ = y * (x * k)⁻¹ := by simp [mul_assoc]
+      have hwx := QuotientGroup.mk_inv_eq_mk_inv_iff.2 (hwh ▸ hh)
+      have hwZ : (x : G) * (k * ((y : G)⁻¹ * w)) ∈ H.invCosetPreimage Z :=
+        Subgroup.mem_invCosetPreimage.2 (hwx ▸ Subgroup.mem_invCosetPreimage.1 w.property)
+      rw [apply_eq_of_mk_inv_eq_mk_inv hσ (x := ⟨_, hwZ⟩) hwx,
+        (hNs' ⟨_, hwZ⟩).1 (hK (mul_mem_mul hk hw))]
+      simp only [hwh]
+    rw [key z hyz, key y (by simpa using hK1)]
+  refine ⟨K ∩ (·⁻¹) ⁻¹' K, Filter.inter_mem hK1
+    (continuous_inv.continuousAt.preimage_mem_nhds (by simpa using hK1)), fun x y hxy ↦ ?_⟩
+  by_cases hx : s x = 0
+  · by_cases hy : s y = 0
+    · rw [hx, hy]
+    · exact (hK y x ⟨y, hy, rfl⟩ (by simpa using hxy.2)).symm
+  · exact hK x y ⟨x, hx, rfl⟩ hxy.1
+
+/-- A locally constant covariant function with compact support modulo `H` is smooth. -/
+private theorem mem_smoothVectors_of_isLocallyConstant {f : σ.coindV H.subtype}
+    (hf : IsLocallyConstant f.val) (hc : IsCompact (coindSupport f)) :
+    f ∈ (σ.coind H.subtype).smoothVectors := by
+  have hZ (x : G) : x ∈ H.invCosetPreimage univ := by simp
+  obtain ⟨K, hK1, hK⟩ := exists_mem_nhds_one_forall_eq_of_isCompact (σ := σ) (Z := univ)
+    (s := fun x ↦ f.val x) (hf.comp_continuous continuous_subtypeVal)
+    (fun h x y hxy ↦ (congrArg f.val hxy).trans (f.property h x)) <| by
+      convert hc using 1
+      rw [coindSupport_def]
+      ext q
+      exact ⟨fun ⟨x, hx, hq⟩ ↦ ⟨x, hx, hq⟩, fun ⟨x, hx, hq⟩ ↦ ⟨⟨x, hZ x⟩, hx, hq⟩⟩
+  refine mem_smoothVectors_iff.2 (Subgroup.isOpen_of_mem_nhds _ (g := 1) <|
+    Filter.mem_of_superset hK1 fun k hk ↦
+      mem_stabilizer.2 <| Subtype.ext <| funext fun x ↦ ?_)
+  rw [coe_coind_apply]
+  exact hK ⟨x, hZ x⟩ ⟨x * k, hZ _⟩ (by simpa using hk)
+
+/-- **Compact induction consists of the locally constant covariant functions with compact support
+modulo `H`**: such a function is automatically fixed by an open subgroup of the topological
+group `G`. -/
+theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
+    f ∈ σ.compactInduction ↔ IsLocallyConstant f.val ∧ IsCompact (coindSupport f) := by
+  rw [mem_compactInduction_iff]
+  refine and_congr_left fun hc ↦
+    ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
+      mem_smoothVectors_of_isLocallyConstant hf hc⟩
+
+/-- A vector of compact induction may be cut off along a clopen subset of the coset space. -/
+theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
+    (hf : f ∈ σ.compactInduction) {U : Set (G ⧸ H)} (hU : IsClopen U) :
+    ∃ f' ∈ σ.compactInduction, ∀ x : G,
+      f'.val x = (H.invCosetPreimage U).indicator f.val x := by
+  have hU' : IsClopen (H.invCosetPreimage U) :=
+    H.invCosetPreimage_def U ▸ hU.preimage QuotientGroup.isOpenQuotientMap_mk_inv.continuous
+  let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
+    by_cases hx : x ∈ H.invCosetPreimage U
+    · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
+      rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
+      exact f.property h x
+    · have hhx := mt (H.mul_mem_invCosetPreimage_left_iff h).1 hx
+      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]⟩
+  obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
+  have hF : IsLocallyConstant F.val :=
+    ((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant
+  refine ⟨F, mem_compactInduction_iff_isLocallyConstant.2 ⟨hF, ?_⟩, fun _ ↦ rfl⟩
+  -- The support of the new function is the intersection of `U` with the support of `f`.
+  have hsupp : coindSupport F = coindSupport f ∩ U := by
+    ext q
+    obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
+    rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm,
+      ← Subgroup.mem_invCosetPreimage]
+    exact indicator_apply_ne_zero
+  exact hsupp ▸ hfc.inter_right hU.isClosed
+
+end LocallyConstant
 
 /-- For an open inducing subgroup, compact support modulo the subgroup is finite. -/
 theorem finite_coindSupport_of_isOpen (hH : IsOpen (H : Set G))
@@ -289,6 +423,20 @@ theorem compactInductionOfSmooth_smul (hH : IsOpen (H : Set G)) {w : W}
   simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply]
   by_cases hx : x ∈ H <;> simp [hx]
 
+/-- Compact induction of an intertwining map `φ` sends the identity-coset vector of `v` to that of
+`φ v`. The representations need not be smooth. -/
+theorem compactInductionMap_compactInductionOfSmooth (hH : IsOpen (H : Set G))
+    (φ : σ.IntertwiningMap τ) {v : V} (hv : IsOpen (σ.stabilizer v : Set H))
+    (hφv : IsOpen (τ.stabilizer (φ v) : Set H)) :
+    compactInductionMap φ (compactInductionOfSmooth hH hv) = compactInductionOfSmooth hH hφv := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [compactInductionMap_apply_apply, compactInductionOfSmooth_apply,
+    compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H
+  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
+  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+
 /-- The identity-coset vector of the zero vector is zero. -/
 theorem compactInductionOfSmooth_eq_zero (hH : IsOpen (H : Set G)) {w : W}
     (hw : IsOpen (τ.stabilizer w : Set H)) (h : w = 0) : compactInductionOfSmooth hH hw = 0 := by
@@ -443,6 +591,12 @@ theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representatio
     rw [← map_smul, compactInductionOfSmooth_smul hH _ _ hcw,
       compactInductionOfSmooth_eq_zero hH hcw ha, map_zero]
   exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
+
+/-- Compact induction of a representation killed by a set `s` of scalars is killed by `s`, the
+action of scalars being pointwise. -/
+theorem isTorsionBySet_compactInduction (τ : Representation A H W) {s : Set A}
+    (hW : Module.IsTorsionBySet A W s) : Module.IsTorsionBySet A τ.compactInduction.toSubmodule s :=
+  fun v a ↦ Subtype.ext (Subtype.ext (funext fun x ↦ hW (x := v.val.val x) (a := a)))
 
 end Representation
 

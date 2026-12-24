@@ -97,9 +97,7 @@ private theorem sum_sum_betaNumber (μ : YoungDiagram) {n : ℕ} (hμ : μ.colLe
   simp only [YoungDiagram.betaNumber_def, YoungDiagram.rowLen_bot, zero_add, sum_add_distrib]
   congr 1
   -- `∑_{(i, j) ∈ μ} i` is read row by row, and `∑_{i < j < n} λⱼ` column by column
-  have hcells : ∑ c ∈ μ.cells, c.1 = ∑ j ∈ range n, j * μ.rowLen j := by
-    simp [μ.sum_cells_eq_sum_range hμ, mul_comm]
-  rw [hcells, range_eq_Ico, sum_Ico_Ico_comm']
+  rw [μ.sum_cells_fst_eq_sum_range hμ, range_eq_Ico, sum_Ico_Ico_comm']
   exact sum_congr rfl fun j _ => by simp [sum_const]
 
 /-- The product `∏_{i<j<n} [νᵢ - νⱼ]_q` of the `q`-integers of the differences of the

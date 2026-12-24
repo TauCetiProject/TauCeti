@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Basic
-public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Basic
-public import TauCeti.AlgebraicTopology.LocalCoefficient.Dual
+public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Hom
 
 /-!
 # Cochains with values in the dual system are linear forms on twisted chains
@@ -17,12 +15,11 @@ system (`TauCeti.LocalCoefficientSystem.dual`), with fibre `Hom_R(L(x), R)` at `
 `n`-cochain with values in `L^∨` (`TauCeti.LocalCoefficientSystem.cochainComplex`) assigns to every
 singular `n`-simplex `σ` a linear form on the fibre of `L` at the initial vertex of `σ`. The twisted
 `n`-chains of `L` are the direct sum of these fibres, so such a family is the same as one linear
-form on the twisted chains (`TauCeti.LocalCoefficientSystem.cochainComplexDualXEquiv`). This
-identification is compatible with the differentials: the zeroth face of a cochain with values in
-`L^∨` transports its value back along the first edge, which for a linear form is precomposition
-with transport forward in `L` (`TauCeti.LocalCoefficientSystem.dual_map_hom_apply`), exactly the
-transport that the twisted boundary applies to the coefficient of the zeroth face. So the cochains
-with values in `L^∨` are the complex `Hom_R(C_*(X; L), R)` of
+form on the twisted chains. The dual system is the Hom system `Hom_R(L, R)`
+(`TauCeti.LocalCoefficientSystem.dualIsoHomSystem`), so this is the case `M = R` of the
+identification of cochains with values in `Hom_R(L, M)` with the twisted cochains
+(`TauCeti.LocalCoefficientSystem.cochainComplexHomSystemIso`), compatible with the differentials.
+So the cochains with values in `L^∨` are the complex `Hom_R(C_*(X; L), R)` of
 `TauCeti.LocalCoefficientSystem.twistedCochainComplex`
 (`TauCeti.LocalCoefficientSystem.cochainComplexDualIso`), and
 
@@ -34,7 +31,6 @@ requires the fibres to be reflexive.
 
 ## Main definitions
 
-* `TauCeti.LocalCoefficientSystem.cochainComplexDualXEquiv`: the degreewise identification.
 * `TauCeti.LocalCoefficientSystem.cochainComplexDualIso`: the isomorphism of cochain complexes
   `C^*(X; L^∨) ≅ Hom_R(C_*(X; L), R)`.
 * `TauCeti.LocalCoefficientSystem.cohomologyDualIso`: the induced isomorphism on cohomology.
@@ -57,100 +53,41 @@ namespace TauCeti.LocalCoefficientSystem
 
 variable {R : Type u} [CommRing R] {X : TopCat.{u}} (L : LocalCoefficientSystem.{u, u, u} R X)
 
-/-- The degree-`n` comparison: a cochain with values in the dual system, a family of linear forms
-on the fibres at the initial vertices of the singular `n`-simplices, is a linear form on the
-twisted `n`-chains. -/
-def cochainComplexDualXEquiv (n : ℕ) :
-    L.dual.cochainComplex.X n ≃ₗ[R] (L.twistedCochainComplex R (ModuleCat.of R R)).X n where
-  toFun c := twistedChainComplexDesc L fun σ ↦ ModuleCat.ofHom (cochainComplexEval L.dual n σ c)
-  invFun g := (cochainComplexXIso L.dual n).inv fun σ ↦ (ιTwistedChainComplex L n σ ≫ g).hom
-  map_add' c d := by
-    -- The sum on the right lives in the `linearYonedaObj` carrier; read it as a sum of morphisms
-    -- out of the twisted chains, where `twistedChainComplex_hom_ext` applies.
-    change _ = (_ + _ : (twistedChainComplex L).X n ⟶ ModuleCat.of R R)
-    refine twistedChainComplex_hom_ext L fun σ ↦ ?_
-    simp only [Preadditive.comp_add, ιTwistedChainComplex_twistedChainComplexDesc, map_add]
-    exact ModuleCat.ofHom_add _ _
-  map_smul' r c := by
-    -- As for `map_add'`, read the scalar multiple as one of morphisms out of the twisted chains.
-    change _ = (r • _ : (twistedChainComplex L).X n ⟶ ModuleCat.of R R)
-    refine twistedChainComplex_hom_ext L fun σ ↦ ?_
-    simp only [Linear.comp_smul, ιTwistedChainComplex_twistedChainComplexDesc, map_smul]
-    -- `ModuleCat.ofHom` is the inverse of the linear equivalence `ModuleCat.homLinearEquiv`.
-    exact (ModuleCat.homLinearEquiv (S := R) (N := ModuleCat.of R R)).symm.map_smul r _
-  left_inv c := cochainComplex_ext L.dual fun σ ↦
-    (cochainComplexXIso_inv_eval L.dual n _ σ).trans
-      (congrArg ModuleCat.Hom.hom (ιTwistedChainComplex_twistedChainComplexDesc L _ σ))
-  right_inv g := twistedChainComplex_hom_ext L fun σ ↦ by
-    rw [ιTwistedChainComplex_twistedChainComplexDesc]
-    exact (congrArg ModuleCat.ofHom (cochainComplexXIso_inv_eval L.dual n _ σ)).trans
-      (ModuleCat.ofHom_hom _)
-
-/-- On the summand of a singular simplex `σ`, the linear form associated to a cochain with values
-in the dual system is the value of the cochain at `σ`. -/
--- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
-@[reassoc]
-lemma ιTwistedChainComplex_cochainComplexDualXEquiv_apply (n : ℕ) (c : L.dual.cochainComplex.X n)
-    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    ιTwistedChainComplex L n σ ≫ cochainComplexDualXEquiv L n c =
-      ModuleCat.ofHom (cochainComplexEval L.dual n σ c) :=
-  ιTwistedChainComplex_twistedChainComplexDesc L _ σ
-
-/-- The cochain with values in the dual system associated to a linear form on the twisted chains
-takes at `σ` the value of the form on the summand of `σ`. -/
--- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
-lemma cochainComplexEval_cochainComplexDualXEquiv_symm_apply (n : ℕ)
-    (g : (L.twistedCochainComplex R (ModuleCat.of R R)).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
-    cochainComplexEval L.dual n σ ((cochainComplexDualXEquiv L n).symm g) =
-      (ιTwistedChainComplex L n σ ≫ g).hom :=
-  cochainComplexXIso_inv_eval L.dual n _ σ
-
-/-- The degreewise identification commutes with the differentials: the linear form of the
-coboundary of a cochain with values in `L^∨` is the linear form of the cochain precomposed with the
-twisted boundary. -/
-lemma cochainComplexDualXEquiv_d (n : ℕ) (c : L.dual.cochainComplex.X n) :
-    cochainComplexDualXEquiv L (n + 1) (L.dual.cochainComplex.d n (n + 1) c) =
-      (L.twistedCochainComplex R (ModuleCat.of R R)).d n (n + 1)
-        (cochainComplexDualXEquiv L n c) := by
-  rw [ChainComplex.linearYonedaObj_d_apply]
-  refine twistedChainComplex_hom_ext L fun σ ↦ ?_
-  rw [ιTwistedChainComplex_cochainComplexDualXEquiv_apply, ιTwistedChainComplex_d_assoc,
-    Preadditive.sum_comp]
-  refine ModuleCat.hom_ext ?_
-  refine (ModuleCat.hom_ofHom _).trans ?_
-  rw [ModuleCat.hom_sum, cochainComplex_d_eval]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Preadditive.zsmul_comp, ModuleCat.hom_zsmul, Category.assoc,
-    ιTwistedChainComplex_cochainComplexDualXEquiv_apply, ModuleCat.hom_comp]
-  -- By `dual_map_hom_apply`, the inverse of the first edge acts on a linear form by precomposition
-  -- with the action of the edge itself on `L`, the transport of the twisted boundary.
-  exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) ((dual_map_hom_apply L _ _).trans (by
-    rw [IsIso.inv_inv]
-    exact congrArg (· ∘ₗ _) (ModuleCat.hom_ofHom _).symm))
-
 /-- **Cochains with values in the dual system are linear forms on twisted chains.** The singular
 cochains of `X` with values in the dual `L^∨` of a local system `L` form the complex
 `Hom_R(C_*(X; L), R)` of linear forms on the singular chains twisted by `L`. -/
 def cochainComplexDualIso :
     L.dual.cochainComplex ≅ L.twistedCochainComplex R (ModuleCat.of R R) :=
-  HomologicalComplex.Hom.isoOfComponents (fun n ↦ (cochainComplexDualXEquiv L n).toModuleIso) <| by
-    rintro n _ rfl
-    exact ModuleCat.hom_ext (LinearMap.ext fun c ↦ (cochainComplexDualXEquiv_d L n c).symm)
+  (cochainComplexFunctor R X).mapIso L.dualIsoHomSystem ≪≫
+    L.cochainComplexHomSystemIso (ModuleCat.of R R)
 
-/-- In each degree, the isomorphism `C^*(X; L^∨) ≅ Hom_R(C_*(X; L), R)` is the degreewise
-identification. -/
+/-- On the summand of a singular simplex `σ`, the linear form associated to a cochain with values
+in the dual system is the value of the cochain at `σ`. -/
 -- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
-lemma cochainComplexDualIso_hom_f_apply (n : ℕ) (c : L.dual.cochainComplex.X n) :
-    (cochainComplexDualIso L).hom.f n c = cochainComplexDualXEquiv L n c :=
-  (rfl)
+@[reassoc]
+lemma ιTwistedChainComplex_cochainComplexDualIso_hom_f_apply (n : ℕ) (c : L.dual.cochainComplex.X n)
+    (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    ιTwistedChainComplex L n σ ≫ (cochainComplexDualIso L).hom.f n c =
+      ModuleCat.ofHom (cochainComplexEval L.dual n σ c) := by
+  rw [cochainComplexDualIso, Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    ιTwistedChainComplex_cochainComplexHomSystemIso_hom_f_apply, Functor.mapIso_hom,
+    cochainComplexCoefficientMap_eval]
+  -- The value is read in the Hom system, whose fibres are the modules of morphisms only after
+  -- unfolding `TauCeti.LocalCoefficientSystem.homSystem`, so the last step is not a rewrite.
+  exact dualIsoHomSystem_hom_app_hom_apply L _ _
 
-/-- In each degree, the inverse of `C^*(X; L^∨) ≅ Hom_R(C_*(X; L), R)` is the inverse of the
-degreewise identification. -/
+/-- The cochain with values in the dual system associated to a linear form on the twisted chains
+takes at `σ` the value of the form on the summand of `σ`. -/
 -- Not `@[simp]`: `ChainComplex.linearYonedaObj_X` first rewrites the type of the cochain module.
-lemma cochainComplexDualIso_inv_f_apply (n : ℕ)
-    (g : (L.twistedCochainComplex R (ModuleCat.of R R)).X n) :
-    (cochainComplexDualIso L).inv.f n g = (cochainComplexDualXEquiv L n).symm g :=
-  (rfl)
+lemma cochainComplexEval_cochainComplexDualIso_inv_f_apply (n : ℕ)
+    (g : (L.twistedCochainComplex R (ModuleCat.of R R)).X n) (σ : (TopCat.toSSet.obj X) _⦋n⦌) :
+    cochainComplexEval L.dual n σ ((cochainComplexDualIso L).inv.f n g) =
+      (ιTwistedChainComplex L n σ ≫ g).hom := by
+  rw [cochainComplexDualIso, Iso.trans_inv, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    Functor.mapIso_inv, cochainComplexCoefficientMap_eval,
+    cochainComplexEval_cochainComplexHomSystemIso_inv_f_apply]
+  -- As in `ιTwistedChainComplex_cochainComplexDualIso_hom_f_apply`, the last step is not a rewrite.
+  exact dualIsoHomSystem_inv_app_hom_apply L _ _
 
 /-- **Cohomology with values in the dual system** is the cohomology of the complex of linear forms
 on the singular chains twisted by `L`: `Hⁿ(X; L^∨) ≅ Hⁿ(Hom_R(C_*(X; L), R))`. -/

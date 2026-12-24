@@ -78,21 +78,21 @@ namespace Iso
 
 variable {Y Z : Arrow}
 
--- Both recursions use the defining equation f^[k + 1] X = f^[k] (f X).
--- Taking the innermost dual first avoids casts in the identity and composition laws.
+-- Both recursions use the defining equation f^[k + 1] X = f (f^[k] X).
+-- Taking the outermost dual last avoids casts in the identity and composition laws.
 
 /-- Transport a semilinear isomorphism through repeated left dualization. -/
 def leftDualIterate {X Y : Arrow} (e : X.Iso Y) :
     (k : ℕ) → (Arrow.leftDual^[k] X).Iso (Arrow.leftDual^[k] Y)
   | 0 => e
-  | k + 1 => leftDualIterate e.leftDual k
+  | k + 1 => (leftDualIterate e k).leftDual
 
 @[simp]
 theorem leftDualIterate_zero (e : X.Iso Y) : e.leftDualIterate 0 = e := (rfl)
 
 @[simp]
 theorem leftDualIterate_succ (e : X.Iso Y) (k : ℕ) :
-    e.leftDualIterate (k + 1) = e.leftDual.leftDualIterate k := (rfl)
+    e.leftDualIterate (k + 1) = (e.leftDualIterate k).leftDual := (rfl)
 
 @[simp]
 theorem leftDualIterate_refl (X : Arrow) (k : ℕ) :
@@ -100,8 +100,10 @@ theorem leftDualIterate_refl (X : Arrow) (k : ℕ) :
   induction k generalizing X with
   | zero => rfl
   | succ k ih =>
-    rw [leftDualIterate_succ, leftDual_refl]
-    exact ih X.leftDual
+    rw [leftDualIterate_succ, ih, leftDual_refl]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 @[simp]
 theorem leftDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
@@ -109,8 +111,10 @@ theorem leftDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
   induction k generalizing X Y Z with
   | zero => rfl
   | succ k ih =>
-    rw [leftDualIterate_succ, leftDual_trans]
-    exact ih e.leftDual f.leftDual
+    rw [leftDualIterate_succ, ih, leftDual_trans]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 @[simp]
 theorem leftDualIterate_symm (e : X.Iso Y) (k : ℕ) :
@@ -118,21 +122,23 @@ theorem leftDualIterate_symm (e : X.Iso Y) (k : ℕ) :
   induction k generalizing X Y with
   | zero => rfl
   | succ k ih =>
-    rw [leftDualIterate_succ, leftDual_symm]
-    exact ih e.leftDual
+    rw [leftDualIterate_succ, ih, leftDual_symm]
+    -- `Arrow.leftDual^[k + 1] X` is `Arrow.leftDual (Arrow.leftDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 /-- Transport a semilinear isomorphism through repeated right dualization. -/
 def rightDualIterate {X Y : Arrow} (e : X.Iso Y) :
     (k : ℕ) → (Arrow.rightDual^[k] X).Iso (Arrow.rightDual^[k] Y)
   | 0 => e
-  | k + 1 => rightDualIterate e.rightDual k
+  | k + 1 => (rightDualIterate e k).rightDual
 
 @[simp]
 theorem rightDualIterate_zero (e : X.Iso Y) : e.rightDualIterate 0 = e := (rfl)
 
 @[simp]
 theorem rightDualIterate_succ (e : X.Iso Y) (k : ℕ) :
-    e.rightDualIterate (k + 1) = e.rightDual.rightDualIterate k := (rfl)
+    e.rightDualIterate (k + 1) = (e.rightDualIterate k).rightDual := (rfl)
 
 @[simp]
 theorem rightDualIterate_refl (X : Arrow) (k : ℕ) :
@@ -140,8 +146,10 @@ theorem rightDualIterate_refl (X : Arrow) (k : ℕ) :
   induction k generalizing X with
   | zero => rfl
   | succ k ih =>
-    rw [rightDualIterate_succ, rightDual_refl]
-    exact ih X.rightDual
+    rw [rightDualIterate_succ, ih, rightDual_refl]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 @[simp]
 theorem rightDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
@@ -149,8 +157,10 @@ theorem rightDualIterate_trans (e : X.Iso Y) (f : Y.Iso Z) (k : ℕ) :
   induction k generalizing X Y Z with
   | zero => rfl
   | succ k ih =>
-    rw [rightDualIterate_succ, rightDual_trans]
-    exact ih e.rightDual f.rightDual
+    rw [rightDualIterate_succ, ih, rightDual_trans]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 @[simp]
 theorem rightDualIterate_symm (e : X.Iso Y) (k : ℕ) :
@@ -158,8 +168,10 @@ theorem rightDualIterate_symm (e : X.Iso Y) (k : ℕ) :
   induction k generalizing X Y with
   | zero => rfl
   | succ k ih =>
-    rw [rightDualIterate_succ, rightDual_symm]
-    exact ih e.rightDual
+    rw [rightDualIterate_succ, ih, rightDual_symm]
+    -- `Arrow.rightDual^[k + 1] X` is `Arrow.rightDual (Arrow.rightDual^[k] X)` by definition of
+    -- `Nat.iterate`, so the two sides have the same type and agree by definition.
+    rfl
 
 /-- Finite dualization is invariant under semilinear isomorphisms. -/
 theorem hasFiniteDualization_iff (e : X.Iso Y) :
@@ -173,30 +185,34 @@ theorem hasFiniteDualization_iff (e : X.Iso Y) :
 
 end Iso
 
--- In both orbit shifts the defining equation f^[k + 1] X = f^[k] (f X)
+-- In both orbit shifts `Function.iterate_succ_apply` (f^[k + 1] X = f^[k] (f X))
 -- places the first dual next to X, where mixed evaluation cancels it.
 /-- The left dual retains finite dualization. Its first right dual recovers the arrow. -/
 theorem HasFiniteDualization.leftDual (h : X.HasFiniteDualization) :
     X.leftDual.HasFiniteDualization := by
   have hL := ((hasFiniteDualization_def X).mp h).1
-  refine HasFiniteDualization.intro (fun k ↦ hL (k + 1)) ?_
+  refine HasFiniteDualization.intro (fun k ↦ by
+    simpa only [Function.iterate_succ_apply] using hL (k + 1)) ?_
   intro k
   cases k with
   | zero => exact hL 1
   | succ k =>
     have hLR := (X.leftRightIso h.finiteLeft).hasFiniteDualization_iff.mp h
+    rw [Function.iterate_succ_apply]
     exact ((hasFiniteDualization_def _).mp hLR).2 k
 
 /-- The right dual retains finite dualization. Its first left dual recovers the arrow. -/
 theorem HasFiniteDualization.rightDual (h : X.HasFiniteDualization) :
     X.rightDual.HasFiniteDualization := by
   have hR := ((hasFiniteDualization_def X).mp h).2
-  refine HasFiniteDualization.intro ?_ (fun k ↦ hR (k + 1))
+  refine HasFiniteDualization.intro ?_ (fun k ↦ by
+    simpa only [Function.iterate_succ_apply] using hR (k + 1))
   intro k
   cases k with
   | zero => exact hR 1
   | succ k =>
     have hRL := (X.rightLeftIso h.finiteRight).hasFiniteDualization_iff.mp h
+    rw [Function.iterate_succ_apply]
     exact ((hasFiniteDualization_def _).mp hRL).1 k
 
 /-- The left dual detects finite dualization via mixed evaluation. -/
@@ -303,11 +319,11 @@ theorem finiteLeft_leftDualIterate_iff (e : (leftDual^[m] X).Iso X) (i : ℕ) :
 
 /-- An odd number of left duals exchanges the endpoints. The next pair of
 duals leaves the endpoint rings unchanged. The index `2 * (n + 1) + 1`
-reduces to `(2 * n + 1) + 2`, so the two innermost duals need no transport. -/
+reduces to `(2 * n + 1) + 2`, so the two outermost duals need no transport. -/
 def leftDualIterateOddLeft (X : Arrow.{u}) :
     (n : ℕ) → X.right ≃+* (leftDual^[2 * n + 1] X).left
   | 0 => RingEquiv.refl _
-  | n + 1 => leftDualIterateOddLeft X.leftDual.leftDual n
+  | n + 1 => leftDualIterateOddLeft X n
 
 @[simp]
 theorem leftDualIterateOddLeft_zero (X : Arrow) :
@@ -315,7 +331,7 @@ theorem leftDualIterateOddLeft_zero (X : Arrow) :
 
 @[simp]
 theorem leftDualIterateOddLeft_succ (X : Arrow) (n : ℕ) :
-    leftDualIterateOddLeft X (n + 1) = leftDualIterateOddLeft X.leftDual.leftDual n := (rfl)
+    leftDualIterateOddLeft X (n + 1) = leftDualIterateOddLeft X n := (rfl)
 
 /-- The endpoint rings of an arrow with an odd left-dual period are isomorphic. -/
 def rightEquivLeftOfOddPeriod (n : ℕ) (e : (leftDual^[2 * n + 1] X).Iso X) :
@@ -336,7 +352,8 @@ noncomputable def rightDualIterateIso {Y : Arrow} (k : ℕ) (e : (leftDual^[k] X
   | k + 1 =>
     let ev := (leftDual^[k] X).leftRightIso (h k (Nat.lt_succ_self k))
     let step := (Iso.ofEq (Function.iterate_succ_apply' leftDual k X).symm).trans e
-    rightDualIterateIso k (ev.trans step.rightDual) fun i hi ↦ h i (Nat.lt_succ_of_lt hi)
+    (Iso.ofEq (Function.iterate_succ_apply rightDual k Y)).trans
+      (rightDualIterateIso k (ev.trans step.rightDual) fun i hi ↦ h i (Nat.lt_succ_of_lt hi))
 
 @[simp]
 theorem rightDualIterateIso_zero {Y : Arrow} (e : (leftDual^[0] X).Iso Y)
@@ -347,9 +364,15 @@ theorem rightDualIterateIso_zero {Y : Arrow} (e : (leftDual^[0] X).Iso Y)
 theorem rightDualIterateIso_succ {Y : Arrow} (k : ℕ) (e : (leftDual^[k + 1] X).Iso Y)
     (h : ∀ i < k + 1, (leftDual^[i] X).FiniteLeft) :
     rightDualIterateIso (k + 1) e h =
-      rightDualIterateIso k (((leftDual^[k] X).leftRightIso (h k (Nat.lt_succ_self k))).trans
-        ((Iso.ofEq (Function.iterate_succ_apply' leftDual k X).symm).trans e).rightDual)
-          (fun i hi ↦ h i (Nat.lt_succ_of_lt hi)) := (rfl)
+      (Iso.ofEq (Function.iterate_succ_apply rightDual k Y)).trans
+        (rightDualIterateIso k (((leftDual^[k] X).leftRightIso (h k (Nat.lt_succ_self k))).trans
+          ((Iso.ofEq (Function.iterate_succ_apply' leftDual k X).symm).trans e).rightDual)
+            (fun i hi ↦ h i (Nat.lt_succ_of_lt hi))) := (rfl)
+
+-- A reindexing along a definitional equality is the identity.
+private theorem ofEq_self_trans {W Z : Arrow} (p : W = W) (f : W.Iso Z) :
+    (Iso.ofEq p).trans f = f := by
+  rw [Iso.ofEq_rfl, Iso.refl_trans]
 
 /-- A single cancellation inverts the composite of mixed evaluation and dual transport. -/
 @[simp↓]
@@ -359,10 +382,10 @@ theorem rightDualIterateIso_one {Y : Arrow} (e : (leftDual^[1] X).Iso Y)
       ((X.leftRightIso (h 0 Nat.one_pos)).trans e.rightDual).symm := by
   -- The iterates at 0 and 0 + 1 reduce to X and X.leftDual, so the reindexing is reflexive.
   rw [rightDualIterateIso_succ, rightDualIterateIso_zero]
+  refine (ofEq_self_trans _ _).trans ?_
   refine congrArg (fun f : X.leftDual.Iso Y ↦
     ((X.leftRightIso (h 0 Nat.one_pos)).trans f.rightDual).symm) ?_
-  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply, Iso.ofEq_rfl]
-  exact Iso.refl_trans e
+  exact ofEq_self_trans _ e
 
 /-- Splitting off the first `k` left duals from `k` full periods leaves `(m - 1) * k` duals. -/
 theorem leftDual_iterate_split (X : Arrow) (hm : 0 < m) (k : ℕ) :
@@ -511,7 +534,7 @@ def regularLeftDualIso : (regular D).leftDual.Iso (regular D) where
   map_left := fun (b : D) (φ : D →ₗ[D] D) ↦ by
     simp only [LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
       LinearMap.ringLmapEquivSelf_apply, RingEquiv.refl_apply]
-    rw [(regular D).leftDual_smul_apply]
+    rw [OppositeDual.homModule_smul_apply]
     simpa only [op_smul_eq_mul, one_mul, smul_eq_mul, mul_one] using φ.map_smul b 1
   map_right b := (LinearMap.ringLmapEquivSelf D Dᵐᵒᵖ D).map_smul (op b)
 

@@ -13,7 +13,9 @@ import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Fin
@@ -40,6 +42,10 @@ natural numbers. The differences `eᵢ - eᵢ₊₁` are the simple coroots of `
 cocharacters dominance is the coroot order (`TauCeti.GeneralLinear.dominates_iff_rootLE_flip`). On
 vectors of length one, dominance is equality.
 
+Reversing the order of the coordinates and changing their signs preserves dominance in both
+directions (`TauCeti.dominates_neg_comp_rev_iff`). The leading partial sum of length `k` of the
+new vector is the partial sum of length `n - k` of the old one, minus the common total.
+
 For vectors of natural numbers, `TauCeti.dominanceDefect g` sums the defects of the leading partial
 sums of `g` from its total. It strictly decreases down the dominance order, so induction on it
 is induction along that order.
@@ -62,6 +68,10 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.add_right`, `TauCeti.Dominates.of_add_right`: dominance is compatible with
   adding a common vector.
 * `TauCeti.dominates_iff_forall_prefixSum_le`: dominance compares prefix sums of every length.
+* `TauCeti.dominates_of_forall_prefixSum_le_of_lt`: for antitone vectors with the same total,
+  dominance need only be tested at the lengths at which the first vector drops strictly.
+* `TauCeti.Dominates.neg_comp_rev`, `TauCeti.dominates_neg_comp_rev_iff`: dominance is preserved
+  by reversing the coordinates and changing their signs, and this operation is an involution.
 * `TauCeti.dominates_iff_exists_nonneg_sub_eq_sum`, `TauCeti.dominates_iff_exists_nat_sub_eq_sum`:
   dominance is the order of nonnegative combinations of consecutive differences `eᵢ - eᵢ₊₁`.
 * `TauCeti.dominates_iff_eq_fin_one`, `TauCeti.dominates_iff_fin_two`: on vectors of length one,
@@ -69,6 +79,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.apply_le_apply_zero`, `TauCeti.Dominates.apply_last_le_apply`: the
   coordinates of an antitone vector dominated by `g` lie between the last and the first
   coordinate of `g`.
+* `TauCeti.dominates_const_iff_nsmul_eq_sum`: the constant vector `(c, …, c)` lies below an
+  antitone vector `g`, that is `(c, …, c) ≼ g`, exactly when `n • c` is the total of `g`.
 * `TauCeti.Dominates.dominanceDefect_lt`: the defect strictly decreases down the order.
 * `TauCeti.twoRhoPairing_eq_sum_zsmul`: `⟨2ρ, ν⟩ = ∑ᵢ (n - 1 - 2i) νᵢ`.
 * `TauCeti.twoRhoPairing_ite_lt`: the vector with `a` entries `m` followed by `n - a` entries `0`
@@ -149,6 +161,52 @@ theorem dominates_iff_forall_prefixSum_le [AddCommMonoid M] [LE M] {a g : Fin n 
       simpa only [prefixSum_of_le hk.le, Fin.castLE_rfl, id] using h n le_rfl
   · simpa only [prefixSum_eq_sum_castLE hk] using h k
 
+/-- **Dominance can be tested at break points.** Let `a` and `g` be antitone with the same total.
+Then `a ≼ g` as soon as the prefix sums of `a` are at most those of `g` at every length `m` at
+which `a` drops strictly, that is, `a j < a i` for all `i < m ≤ j`. -/
+theorem dominates_of_forall_prefixSum_le_of_lt [AddCommGroup M] [LinearOrder M]
+    [IsOrderedAddMonoid M] {a g : Fin n → M} (ha : Antitone a) (hg : Antitone g)
+    (hsum : ∑ i, g i = ∑ i, a i)
+    (h : ∀ m : ℕ, (∀ i j : Fin n, i.val < m → m ≤ j.val → a j < a i) →
+      prefixSum m a ≤ prefixSum m g) :
+    Dominates a g := by
+  refine dominates_iff_forall_prefixSum_le.2 ⟨hsum, ?_⟩
+  -- Take the least `m ≤ n` at which the difference `D` of the prefix sums is minimal.
+  let D : ℕ → M := fun k ↦ prefixSum k g - prefixSum k a
+  obtain ⟨m, hm, hmin⟩ := exists_min_image (range (n + 1)) (fun k ↦ toLex (D k, k))
+    nonempty_range_add_one
+  have hDn : D n = 0 := by simp [D, prefixSum_of_le, hsum]
+  suffices hDm : 0 ≤ D m by
+    intro k
+    rcases le_total n k with hk | hk
+    · rw [prefixSum_of_le hk, prefixSum_of_le hk, hsum]
+    · refine sub_nonneg.1 (hDm.trans ?_)
+      exact Prod.Lex.monotone_fst _ _ (hmin k (mem_range_succ_iff.2 hk))
+  rcases Nat.eq_zero_or_pos m with rfl | hm₀
+  · simp [D]
+  rcases (mem_range_succ_iff.1 hm).eq_or_lt with rfl | hmn
+  · exact hDn.ge
+  -- At this `m` the vector `a` drops strictly.
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one.2 hm₀
+  have hD (k : ℕ) (hk : k < n) : D (k + 1) = D k + (g ⟨k, hk⟩ - a ⟨k, hk⟩) := by
+    simp only [D, prefixSum_succ hk]
+    abel
+  have h₁ : g ⟨m, by omega⟩ < a ⟨m, by omega⟩ := by
+    have := hmin m (by simp; omega)
+    rw [Prod.Lex.toLex_le_toLex] at this
+    have : D (m + 1) < D m := this.resolve_right fun h ↦ by simp at h
+    rwa [hD m (by omega), add_lt_iff_neg_left, sub_neg] at this
+  have h₂ : a ⟨m + 1, hmn⟩ ≤ g ⟨m + 1, hmn⟩ := by
+    have : D (m + 1) ≤ D (m + 1 + 1) :=
+      Prod.Lex.monotone_fst _ _ (hmin (m + 1 + 1) (mem_range_succ_iff.2 hmn))
+    rwa [hD _ hmn, le_add_iff_nonneg_right, sub_nonneg] at this
+  refine sub_nonneg.2 (h _ fun i j hi hj ↦ ?_)
+  calc a j ≤ a ⟨m + 1, hmn⟩ := ha hj
+    _ ≤ g ⟨m + 1, hmn⟩ := h₂
+    _ ≤ g ⟨m, by omega⟩ := hg (Nat.le_succ m)
+    _ < a ⟨m, by omega⟩ := h₁
+    _ ≤ a i := ha (Nat.le_of_lt_succ hi)
+
 /-- On vectors of length one, dominance is equality: only the totals are compared. -/
 theorem dominates_iff_eq_fin_one [AddCommMonoid M] [Preorder M] {a g : Fin 1 → M} :
     Dominates a g ↔ a = g := by
@@ -191,6 +249,25 @@ theorem Dominates.apply_last_le_apply [AddCommMonoid M] [Preorder M]
   rw [hlast, hlast] at htot
   have hle : prefixSum n a + a (Fin.last n) ≤ prefixSum n g + a (Fin.last n) := by gcongr
   exact (le_of_add_le_add_left (htot.trans_le hle)).trans (ha (Fin.le_last i))
+
+/-- **The constant vector below an antitone vector.** The constant vector `(c, …, c)` lies below
+an antitone vector `g` of the same length (`(c, …, c) ≼ g`) exactly when `n • c` is the total of
+`g`: every leading partial sum of `g` is at least the share `k • c` of the total. -/
+theorem dominates_const_iff_nsmul_eq_sum [AddCommMonoid M] [LinearOrder M]
+    [IsOrderedCancelAddMonoid M] {c : M} {g : Fin n → M} (hg : Antitone g) :
+    Dominates (fun _ : Fin n ↦ c) g ↔ n • c = ∑ i, g i := by
+  refine ⟨fun h ↦ by simpa using h.1.symm, fun hc ↦ ?_⟩
+  rw [dominates_iff_forall_prefixSum_le]
+  refine ⟨by simpa using hc.symm, fun k ↦ ?_⟩
+  by_cases h : ∃ i : Fin n, k ≤ (i : ℕ) ∧ c < g i
+  · -- a later coordinate exceeds `c`, so every earlier coordinate does
+    obtain ⟨i, hki, hi⟩ := h
+    rw [prefixSum_def, prefixSum_def]
+    refine sum_le_sum fun j hj ↦ ?_
+    have hji : j ≤ i := Fin.le_iff_val_le_val.mpr ((mem_filter.mp hj).2.le.trans hki)
+    exact hi.le.trans (hg hji)
+  · push Not at h
+    exact prefixSum_le_of_sum_le (by simpa using hc.le) h
 
 /-- **Dominance is the order of nonnegative combinations of consecutive differences.** In an
 ordered additive commutative group, `a` dominates `g` exactly when `g - a` is a combination
@@ -473,5 +550,32 @@ theorem sum_twoRhoPairing_eq_sum_twoRhoPairing_iff {W : Type*} [Fintype W]
   exact forall_congr' fun w ↦ by rw [(h w).twoRhoPairing_eq_iff, imp_iff_right (mem_univ w)]
 
 end Monotone
+
+/-! ### Reversal with a change of sign -/
+
+section Reversal
+
+variable [AddCommGroup M] [LE M] [AddRightMono M] {a g : Fin n → M}
+
+/-- **Reversal with a change of sign preserves dominance.** If `a` dominates `g`, then the vector
+`i ↦ -a (n - 1 - i)` dominates `i ↦ -g (n - 1 - i)`. The leading partial sum of length `k` of
+`i ↦ -x (n - 1 - i)` is the partial sum of length `n - k` of `x` minus the total of `x`. -/
+theorem Dominates.neg_comp_rev (h : Dominates a g) :
+    Dominates (fun i : Fin n ↦ -a i.rev) (fun i : Fin n ↦ -g i.rev) := by
+  have tot (x : Fin n → M) : ∑ i : Fin n, -x i.rev = -∑ i, x i := by
+    simpa using Equiv.sum_comp Fin.revPerm x
+  obtain ⟨htot, hle⟩ := dominates_iff_forall_prefixSum_le.mp h
+  refine dominates_iff_forall_prefixSum_le.mpr ⟨?_, fun k ↦ ?_⟩
+  · exact (tot g).trans ((congrArg Neg.neg htot).trans (tot a).symm)
+  · rw [prefixSum_neg_comp_rev, prefixSum_neg_comp_rev, htot]
+    exact sub_le_sub_right (hle _) _
+
+/-- Reversal with a change of sign is an involution that preserves and reflects dominance:
+`a` dominates `g` exactly when `i ↦ -a (n - 1 - i)` dominates `i ↦ -g (n - 1 - i)`. -/
+theorem dominates_neg_comp_rev_iff :
+    Dominates (fun i : Fin n ↦ -a i.rev) (fun i : Fin n ↦ -g i.rev) ↔ Dominates a g :=
+  ⟨fun h ↦ by simpa only [neg_neg, Fin.rev_rev] using h.neg_comp_rev, Dominates.neg_comp_rev⟩
+
+end Reversal
 
 end TauCeti
