@@ -47,8 +47,8 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
 
 * `TauCeti.tateInvariant_mul`: the invariant of a product of two nonzero elements is the sum of
   their invariants.
-* `TauCeti.tateInvariant_of_not_prime`: the invariant is `0` at an ideal that is not a nonzero
-  prime.
+* `TauCeti.tateInvariant_eq_zero_of_not_prime`: the invariant is `0` at an ideal that is
+  not a nonzero prime.
 * `TauCeti.tateInvariant_map_ringEquiv`: for an isomorphism `σ` of Dedekind domains, the invariant
   of `σ π` at `σ v` is the invariant of `π` at `v`.
 * `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
@@ -105,7 +105,8 @@ theorem tateInvariant_zero_left (π : S) (v : Ideal S) : tateInvariant 0 π v = 
   simp [tateInvariant_def]
 
 /-- Tate's invariant is `0` at an ideal that is not a nonzero prime ideal. -/
-theorem tateInvariant_of_not_prime (hv : ¬ Prime v) (a : ℕ) (π : S) : tateInvariant a π v = 0 := by
+theorem tateInvariant_eq_zero_of_not_prime (hv : ¬ Prime v) (a : ℕ) (π : S) :
+    tateInvariant a π v = 0 := by
   classical
   rw [tateInvariant_def, Multiset.count_eq_zero_of_notMem (mt (prime_of_normalized_factor v) hv)]
   simp
@@ -113,12 +114,13 @@ theorem tateInvariant_of_not_prime (hv : ¬ Prime v) (a : ℕ) (π : S) : tateIn
 /-- Tate's invariant is `0` at the zero ideal. -/
 @[simp]
 theorem tateInvariant_bot (a : ℕ) (π : S) : tateInvariant a π ⊥ = 0 :=
-  tateInvariant_of_not_prime (fun h ↦ h.ne_zero Ideal.zero_eq_bot.symm) a π
+  tateInvariant_eq_zero_of_not_prime (fun h ↦ h.ne_zero Ideal.zero_eq_bot.symm) a π
 
 /-- Tate's invariant is `0` at the unit ideal. -/
 @[simp]
 theorem tateInvariant_top (a : ℕ) (π : S) : tateInvariant a π ⊤ = 0 :=
-  tateInvariant_of_not_prime (fun h ↦ h.not_isUnit (by rw [← one_eq_top]; exact isUnit_one)) a π
+  tateInvariant_eq_zero_of_not_prime
+    (fun h ↦ h.not_isUnit (by rw [← one_eq_top]; exact isUnit_one)) a π
 
 /-- Tate's invariant of `0` is `0`. -/
 @[simp]
@@ -211,8 +213,12 @@ theorem tateInvariant_eq_mul_div [DecidableEq (Ideal S)] (hp : (p : S) ≠ 0) (a
   have he : v.ramificationIdx ℤ ≠ 0 :=
     (ramificationIdx_pos_of_isDedekindDomain (p := span {(p : ℤ)}) v
       (by simpa [map_span_natCast] using hp)).ne'
+  have hcount := ramificationIdx_eq_normalizedFactors_count_span_singleton
+    (R := ℤ) (r := (p : ℤ)) (v := v)
+    (by simpa using hp)
+  rw [map_natCast] at hcount
   rw [tateInvariant_def, ← span_singleton_pow, normalizedFactors_pow, Multiset.count_nsmul,
-    ← ramificationIdx_int_eq_count hp]
+    ← hcount]
   push_cast
   field_simp
 
@@ -232,8 +238,12 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
   have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
     simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
+  have hcount := ramificationIdx_eq_normalizedFactors_count_span_singleton
+    (R := ℤ) (r := (p : ℤ)) (v := v)
+    (by simpa using hp)
+  rw [map_natCast] at hcount
   rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
-    ← ramificationIdx_int_eq_count hp]
+    ← hcount]
   push_cast
   ring
 
