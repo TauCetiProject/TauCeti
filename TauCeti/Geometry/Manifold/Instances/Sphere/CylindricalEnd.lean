@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.Sphere.LineQuotient
+public import TauCeti.Topology.Sets.Opens.Prod
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -91,10 +92,6 @@ theorem range_mk_slice {a : ℝ} (ha : 0 ≤ a) :
     obtain ⟨x, hx⟩ := exists_mk_height n q
     exact ⟨x, by rw [← (h : height n q = a)]; exact hx⟩
 
-/-- The open half-cylinder above line coordinate `a` on the cover. -/
-def halfCylinder (a : ℝ) : Opens (Cyl) :=
-  ⟨{p | a < p.2}, isOpen_lt continuous_const continuous_snd⟩
-
 /-- The open end above height `a` in the quotient. -/
 def cylindricalEnd (a : ℝ) : Opens (SphereLineQuotient n) :=
   ⟨{q | a < height n q}, isOpen_lt continuous_const (height n).continuous⟩
@@ -102,44 +99,41 @@ def cylindricalEnd (a : ℝ) : Opens (SphereLineQuotient n) :=
 variable {a : ℝ}
 
 @[simp]
-theorem mem_halfCylinder (p : Cyl) : p ∈ halfCylinder n a ↔ a < p.2 := Iff.rfl
-
-@[simp]
 theorem mem_cylindricalEnd (q : SphereLineQuotient n) :
     q ∈ cylindricalEnd n a ↔ a < height n q := Iff.rfl
 
 /-- Positive representatives on a half-cylinder are unique. -/
-theorem injOn_mk_halfCylinder (ha : 0 ≤ a) : InjOn (mk n) (halfCylinder n a) := by
+theorem injOn_mk_prodIoiOpens (ha : 0 ≤ a) : InjOn (mk n) (prodIoiOpens S a) := by
   intro p hp q hq h
   refine ((mk_eq_mk_iff n p q).mp h).resolve_right fun he ↦ ?_
-  have hp' := ha.trans_lt ((mem_halfCylinder n p).mp hp)
-  have hq' := ha.trans_lt ((mem_halfCylinder n q).mp hq)
+  have hp' := ha.trans_lt (mem_prodIoiOpens.mp hp)
+  have hq' := ha.trans_lt (mem_prodIoiOpens.mp hq)
   rw [he] at hp'
   exact (neg_nonpos.mpr hq'.le).not_gt hp'
 
 /-- The projected half-cylinder fills the whole end. -/
-theorem image_mk_halfCylinder (a : ℝ) :
-    mk n '' (halfCylinder n a : Set (Cyl)) = cylindricalEnd n a := by
+theorem image_mk_prodIoiOpens (a : ℝ) :
+    mk n '' (prodIoiOpens S a : Set (Cyl)) = cylindricalEnd n a := by
   ext q
   constructor
   · rintro ⟨p, hp, rfl⟩
     rw [SetLike.mem_coe, mem_cylindricalEnd, height_mk]
-    exact ((mem_halfCylinder n p).mp hp).trans_le (le_abs_self _)
+    exact (mem_prodIoiOpens.mp hp).trans_le (le_abs_self _)
   · intro h
     obtain ⟨x, hx⟩ := exists_mk_height n q
-    exact ⟨(x, height n q), h, hx⟩
+    exact ⟨(x, height n q), mem_prodIoiOpens.mpr ((mem_cylindricalEnd n q).mp h), hx⟩
 
 /-- The quotient projection identifies the positive half-cylinder above any nonnegative
 cutoff diffeomorphically with the corresponding end. -/
 def cylindricalEndDiffeomorph (ha : 0 ≤ a) :
-    halfCylinder n a ≃ₘ^∞⟮P, P⟯ cylindricalEnd n a :=
-  let h : IsLocalDiffeomorph P P ∞ (mk n ∘ (Subtype.val : halfCylinder n a → Cyl)) :=
+    prodIoiOpens S a ≃ₘ^∞⟮P, P⟯ cylindricalEnd n a :=
+  let h : IsLocalDiffeomorph P P ∞ (mk n ∘ (Subtype.val : prodIoiOpens S a → Cyl)) :=
     fun p ↦ (isLocalDiffeomorph_subtype_val p).comp (hg := isLocalDiffeomorph_mk n ∞ _)
-  h.diffeomorphOfInjectiveOfRangeEq (injOn_mk_halfCylinder n ha).injective
-    (by rw [range_comp, Subtype.range_coe, image_mk_halfCylinder n a])
+  h.diffeomorphOfInjectiveOfRangeEq (injOn_mk_prodIoiOpens n ha).injective
+    (by rw [range_comp, Subtype.range_coe, image_mk_prodIoiOpens n a])
 
 @[simp]
-theorem coe_cylindricalEndDiffeomorph_apply (ha : 0 ≤ a) (p : halfCylinder n a) :
+theorem coe_cylindricalEndDiffeomorph_apply (ha : 0 ≤ a) (p : prodIoiOpens S a) :
     (cylindricalEndDiffeomorph n ha p : SphereLineQuotient n) = mk n p := by
   unfold cylindricalEndDiffeomorph
   exact IsLocalDiffeomorph.diffeomorphOfInjectiveOfRangeEq_apply_coe _ _ _ p
@@ -149,12 +143,21 @@ theorem mk_cylindricalEndDiffeomorph_symm (ha : 0 ≤ a) (q : cylindricalEnd n a
     mk n ((cylindricalEndDiffeomorph n ha).symm q) = q := by
   rw [← coe_cylindricalEndDiffeomorph_apply n ha, Diffeomorph.apply_symm_apply]
 
+/-- The inverse chart recovers the positive representative, including its sphere coordinate. -/
+@[simp]
+theorem cylindricalEndDiffeomorph_symm_mk (ha : 0 ≤ a) {p : Cyl} (hp : p ∈ prodIoiOpens S a)
+    (h : mk n p ∈ cylindricalEnd n a) :
+    (cylindricalEndDiffeomorph n ha).symm ⟨mk n p, h⟩ = ⟨p, hp⟩ := by
+  have he : cylindricalEndDiffeomorph n ha ⟨p, hp⟩ = ⟨mk n p, h⟩ :=
+    Subtype.ext (coe_cylindricalEndDiffeomorph_apply n ha _)
+  rw [← he, Diffeomorph.symm_apply_apply]
+
 /-- The axial coordinate in the end chart is precisely the quotient height. -/
 @[simp]
 theorem coe_cylindricalEndDiffeomorph_symm_apply_snd (ha : 0 ≤ a) (q : cylindricalEnd n a) :
     ((cylindricalEndDiffeomorph n ha).symm q).val.2 = height n q := by
   let p := (cylindricalEndDiffeomorph n ha).symm q
-  have hp := ha.trans_lt ((mem_halfCylinder n p.val).mp p.property)
+  have hp := ha.trans_lt (mem_prodIoiOpens.mp p.property)
   exact (abs_of_pos hp).symm.trans ((height_mk n p).symm.trans
     (congrArg (height n) (mk_cylindricalEndDiffeomorph_symm n ha q)))
 

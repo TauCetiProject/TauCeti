@@ -16,15 +16,18 @@ import TauCeti.Analysis.Real.Sqrt
 
 The identification `SphereLineQuotient.diffeomorphProjectivePuncture` uses stereographic
 coordinates of radius `2 exp z`. Represent an orbit of height `a > 0` on the negative
-half-cylinder. Its stereographic radius is then `2 exp (-a)`, strictly inside the
-hemisphere of radius two. Using `unitBallDiffeomorph` to parametrize this hemisphere
-gives a single open embedding of the entire model space, valid for every cut.
+half-cylinder. Its stereographic radius is then `2 exp (-a)`, strictly inside the ball
+of radius two. Inverse stereographic projection maps this ball onto the open hemisphere
+opposite the pole. Scaling the inverse of `unitBallDiffeomorph` by two parametrizes the
+ball, giving a single open embedding of the entire model space for every cut.
 
 The image of the compact truncation is exactly the `ballExterior` for this embedding.
 The identification on the cutting sphere retains the angular parameter, so it can
-be used with the sphere bicollar of the deleted ball. In dimension three this gives
-the projective cap of J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*,
-Definitions 9.72–9.78, in the quotient model of Theorem 9.42.
+be used with the sphere bicollar of the deleted ball. For `n = 2` the truncation is
+homeomorphic to `RP³` minus an open ball, the underlying space of the projective cap
+model in J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Theorem 9.42
+and Definitions 9.72–9.78. The round end metric is treated in
+`TauCeti.Geometry.Manifold.Riemannian.Sphere.CylindricalEnd`.
 -/
 
 public section
@@ -86,21 +89,18 @@ theorem coe_diffeomorphProjectivePuncture_mk_slice (v : S') {a : ℝ} (ha : 0 < 
     ← hu, Diffeomorph.symm_apply_apply]
   simp only [u, coe_neg_sphere, smul_neg, smul_smul, neg_mul, neg_smul]
 
-private theorem coe_diffeomorphProjectivePuncture_mk_zero_notMem_range (v : S') (x : S) :
-    (diffeomorphProjectivePuncture n v (mk n (x, 0)) : RP) ∉ range (φ v) := by
-  rintro ⟨y, hy⟩
-  rw [RealProjectiveSpace.stereographicBallMap_apply, diffeomorphProjectivePuncture_mk,
-    RealProjectiveSpace.mk_eq_mk_iff] at hy
-  have he : ⟪((stereographic' (n + 1) v).symm ((2 * Real.exp 0) • (x : E)) : F),
-      (v : F)⟫_ℝ = 0 := by
-    rw [inner_coe_stereographic'_symm_apply, norm_smul, norm_eq_of_mem_sphere x]
-    norm_num
-  have h := RealProjectiveSpace.inner_stereographicBallMap_lift_neg (n + 1) v y
-  rcases hy with hy | hy
-  · rw [hy, he] at h
-    exact lt_irrefl _ h
-  · rw [hy, coe_neg_sphere, inner_neg_left, he, neg_zero] at h
-    exact lt_irrefl _ h
+-- `Set.mem_range` already simplifies the left side to an existential.
+/-- The ball chart covers the punctured model away from the central projective slice. -/
+theorem coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff (v : S')
+    (q : SphereLineQuotient n) :
+    (diffeomorphProjectivePuncture n v q : RP) ∈ range (φ v) ↔ 0 < height n q := by
+  obtain ⟨x, hx⟩ := exists_mk_height n q
+  nth_rw 1 [← hx]
+  rw [diffeomorphProjectivePuncture_mk, RealProjectiveSpace.mk_mem_range_stereographicBallMap_iff,
+    ne_eq, inner_coe_stereographic'_symm_apply_eq_zero_iff]
+  simp only [norm_smul_of_nonneg (by positivity : 0 ≤ 2 * Real.exp (height n q)),
+    norm_eq_of_mem_sphere, mul_one, mul_eq_left₀ (two_ne_zero : (2 : ℝ) ≠ 0),
+    Real.exp_eq_one_iff, (height_nonneg n q).lt_iff_ne', ne_eq]
 
 /-- The exterior side of the cutting sphere corresponds to the bounded side in
 absolute height, including the projective slice at height zero. -/
@@ -108,13 +108,13 @@ theorem coe_diffeomorphProjectivePuncture_mem_ballExterior_iff (v : S') {a : ℝ
     (ha : 0 < a) (q : SphereLineQuotient n) :
     (diffeomorphProjectivePuncture n v q : RP) ∈ ballExterior (φ v) (cutRadius a) ↔
       height n q ≤ a := by
-  obtain ⟨x, hx⟩ := exists_mk_height n q
   rw [mem_ballExterior]
-  nth_rw 1 [← hx]
   rcases (height_nonneg n q).eq_or_lt with h | h
-  · rw [← h]
-    exact iff_of_true (fun hm ↦ coe_diffeomorphProjectivePuncture_mk_zero_notMem_range n v x
-      (image_subset_range _ _ hm)) ha.le
+  · refine iff_of_true (fun hm ↦ h.not_lt ?_) (h.symm.le.trans ha.le)
+    exact (coe_diffeomorphProjectivePuncture_mem_range_stereographicBallMap_iff n v q).mp
+      (image_subset_range _ _ hm)
+  obtain ⟨x, hx⟩ := exists_mk_height n q
+  nth_rw 1 [← hx]
   rw [coe_diffeomorphProjectivePuncture_mk_slice n v h,
     (RealProjectiveSpace.isOpenEmbedding_stereographicBallMap (n + 1) v).injective.mem_set_image,
     mem_ball_zero_iff, norm_smul_of_nonneg (cutRadius_pos h).le, norm_eq_of_mem_sphere x,
@@ -143,7 +143,7 @@ theorem image_diffeomorphProjectivePuncture_height_le (v : S') {a : ℝ} (ha : 0
     rw [hq]
     exact hy
 
-/-- The cutting level maps onto the frontier of the projective cap. -/
+/-- The cutting level maps onto the frontier of the ball exterior. -/
 theorem image_diffeomorphProjectivePuncture_height_eq (v : S') {a : ℝ} (ha : 0 < a) :
     (Subtype.val ∘ diffeomorphProjectivePuncture n v) '' {q | height n q = a} =
       frontier (ballExterior (φ v) (cutRadius a)) := by
@@ -152,8 +152,8 @@ theorem image_diffeomorphProjectivePuncture_height_eq (v : S') {a : ℝ} (ha : 0
     ← range_mk_slice n ha.le, ← range_comp, ← range_comp]
   exact congrArg range (funext (coe_diffeomorphProjectivePuncture_mk_slice n v ha))
 
-/-- Identify the compact projective cap with the ball exterior in the coordinates
-used by the sphere bicollar. -/
+/-- The homeomorphism from the compact truncation `{q | height n q ≤ a}` to the ball
+exterior induced by `diffeomorphProjectivePuncture`. -/
 def homeomorphBallExterior (v : S') {a : ℝ} (ha : 0 < a) :
     {q // height n q ≤ a} ≃ₜ ballExterior (φ v) (cutRadius a) :=
   (IsEmbedding.subtypeVal.comp
@@ -171,5 +171,22 @@ theorem coe_diffeomorphProjectivePuncture_homeomorphBallExterior_symm (v : S') {
     (ha : 0 < a) (y : ballExterior (φ v) (cutRadius a)) :
     (diffeomorphProjectivePuncture n v ((homeomorphBallExterior n v ha).symm y) : RP) = y := by
   rw [← coe_homeomorphBallExterior_apply n v ha, Homeomorph.apply_symm_apply]
+
+/-- In ball coordinates the inverse recovers each positive slice up to the cutting level. -/
+@[simp]
+theorem homeomorphBallExterior_symm_slice (v : S') {a b : ℝ} (ha : 0 < a)
+    (hb : 0 < b) (hba : b ≤ a) (x : S) :
+    (homeomorphBallExterior n v ha).symm
+      ⟨φ v (cutRadius b • (x : E)), by
+        rw [← coe_diffeomorphProjectivePuncture_mk_slice n v hb,
+          coe_diffeomorphProjectivePuncture_mem_ballExterior_iff n v ha, height_mk,
+          abs_of_pos hb]
+        exact hba⟩ =
+      ⟨mk n (x, b), by rw [height_mk, abs_of_pos hb]; exact hba⟩ := by
+  apply (homeomorphBallExterior n v ha).injective
+  rw [Homeomorph.apply_symm_apply]
+  apply Subtype.ext
+  rw [coe_homeomorphBallExterior_apply]
+  exact (coe_diffeomorphProjectivePuncture_mk_slice n v hb x).symm
 
 end TauCeti.SphereLineQuotient
