@@ -90,6 +90,9 @@ order of the decomposition group, and the decomposition field — is in
   whole Galois group, which acts trivially on its residues, and it is the only place above its
   restriction.
 * `TauCeti.Place.inertiaField_smul`: conjugate places have conjugate inertia fields.
+* `TauCeti.Place.card_fixingSubgroup_inf_inertiaSubgroup`: for an intermediate field `E` with
+  `F' / E` finite Galois, the elements of the inertia group fixing `E` number
+  `e(P ∣ P ∩ E) · [κ(P) : κ(P ∩ E)]ᵢ`; here `F' / F` may be infinite.
 * `TauCeti.Place.ramificationIdx_mul_finInsepDegree_restrict_eq_relIndex` and
   `TauCeti.Place.le_inertiaField_iff`: in an intermediate field `E`, the product of the
   ramification index and the inseparable residue degree of `P ∩ E` over `F` is the index of
@@ -598,6 +601,21 @@ theorem inertiaField_smul (σ : F' ≃ₐ[F] F') :
   refine ⟨_, h, ?_⟩
   simp [mul_assoc]
 
+/-- **The order of the inertia group over an intermediate field**: for an intermediate field `E`
+over which `F'` is finite Galois, the elements of the inertia group of `P` over `F` that fix `E`
+pointwise are `e(P ∣ P ∩ E) · [κ(P) : κ(P ∩ E)]ᵢ` in number. Only `F' / E` needs to be finite, so
+`F' / F` may be infinite, as for a finite group of automorphisms of a function field. -/
+theorem card_fixingSubgroup_inf_inertiaSubgroup (E : IntermediateField F F')
+    [FiniteDimensional E F'] [IsGalois E F'] :
+    Nat.card ↥(E.fixingSubgroup ⊓
+        (P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype) =
+      ramificationIdx E P *
+        Field.finInsepDegree (P.restrict k E).ResidueField P.ResidueField := by
+  rw [← ValuationSubring.map_restrictScalarsHom_inertiaSubgroup,
+    Subgroup.card_map_of_injective (AlgEquiv.restrictScalarsHom_injective F),
+    Subgroup.card_map_of_injective (Subgroup.subtype_injective _),
+    card_inertiaSubgroup_eq_ramificationIdx_mul_finInsepDegree E P]
+
 variable [FiniteDimensional F F']
 
 /-- An automorphism of `F'` over the inertia field of `P`, read as an automorphism over `F`, fixes
@@ -642,18 +660,10 @@ theorem ramificationIdx_mul_finInsepDegree_restrict_eq_relIndex
           (P.restrict k E).ResidueField =
       E.fixingSubgroup.relIndex
         ((P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype) := by
-  have hcard : Nat.card (E.fixingSubgroup ⊓
-      (P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype :
-        Subgroup (F' ≃ₐ[F] F')) =
-      ramificationIdx E P *
-        Field.finInsepDegree (P.restrict k E).ResidueField P.ResidueField := by
-    rw [← ValuationSubring.map_restrictScalarsHom_inertiaSubgroup,
-      Subgroup.card_map_of_injective (AlgEquiv.restrictScalarsHom_injective F),
-      Subgroup.card_map_of_injective (Subgroup.subtype_injective _),
-      card_inertiaSubgroup_eq_ramificationIdx_mul_finInsepDegree E P]
   have hidx := E.fixingSubgroup.relIndex_mul_card
     ((P.integers.inertiaSubgroup F).map (P.integers.decompositionSubgroup F).subtype)
-  rw [hcard, Subgroup.card_map_of_injective (Subgroup.subtype_injective _),
+  rw [card_fixingSubgroup_inf_inertiaSubgroup F P E,
+    Subgroup.card_map_of_injective (Subgroup.subtype_injective _),
     card_inertiaSubgroup_eq_ramificationIdx_mul_finInsepDegree F P,
     ramificationIdx_restrict_mul (k₁ := k) (F₀ := F) (F₁ := E),
     finInsepDegree_residueField_restrict_mul (k₀ := k) (k₁ := k) (F₀ := F) (F₁ := E)] at hidx
