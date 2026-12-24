@@ -15,7 +15,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse.Truncation
-import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 
 /-!
 # The toric h-polynomial of an Eulerian poset
@@ -200,9 +200,7 @@ theorem X_sub_one_mul_toricH {t : P} (ht : t ≠ ⊥) :
 theorem toricG_add_X_sub_one_mul_toricH {t : P} (ht : t ≠ ⊥) :
     toricG t + (X - 1) * toricH t =
       ∑ s ∈ Icc ⊥ t, toricG s * (X - 1) ^ (grade ℕ t - grade ℕ s) := by
-  classical
-  rw [← insert_right_Ico bot_le, sum_insert right_notMem_Ico, Nat.sub_self, pow_zero, mul_one,
-    X_sub_one_mul_toricH ht]
+  rw [← add_sum_Ico_eq_sum_Icc bot_le, Nat.sub_self, pow_zero, mul_one, X_sub_one_mul_toricH ht]
 
 /-- Reflecting the recursion for `toricH t` termwise. -/
 private theorem reflect_toricH_eq_sum {t : P} (ht : t ≠ ⊥) :
@@ -240,24 +238,6 @@ theorem toricG_add_X_sub_one_mul_toricH_eq_reflect {t : P} (ht : t ≠ ⊥)
 
 variable [DecidableEq P]
 
-/-- Möbius inversion in an Eulerian poset, for sums over `[⊥, t]` weighted by powers of `a`. -/
-private theorem sum_Icc_sum_Icc_mul_neg_pow
-    (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
-    {A : Type*} [CommRing A] (a : A) (G : P → A) (t : P) :
-    ∑ u ∈ Icc ⊥ t, (∑ s ∈ Icc ⊥ u, G s * a ^ (grade ℕ u - grade ℕ s)) *
-      (-a) ^ (grade ℕ t - grade ℕ u) = G t := by
-  have h := moebius_inversion_bot (fun s => G s * a ^ (grade ℕ t - grade ℕ s)) _ (fun _ => rfl) t
-  rw [Nat.sub_self, pow_zero, mul_one] at h
-  rw [h, Icc_bot]
-  refine sum_congr rfl fun u hu => ?_
-  have hut : grade ℕ u ≤ grade ℕ t := grade_mono (mem_Iic.1 hu)
-  rw [← map_mu (Int.castRingHom A) (map_one _), hP u t (mem_Iic.1 hu), Icc_bot, sum_mul, mul_sum]
-  refine sum_congr rfl fun s hs => ?_
-  have hsu : grade ℕ s ≤ grade ℕ u := grade_mono (mem_Iic.1 hs)
-  rw [neg_pow a, show grade ℕ t - grade ℕ s =
-    (grade ℕ u - grade ℕ s) + (grade ℕ t - grade ℕ u) by omega, pow_add, map_pow, map_neg, map_one]
-  ring
-
 /-- **Symmetry of the toric h-polynomial** (Stanley). In an Eulerian poset,
 `h(t) = x ^ (ρ(t) - 1) h(t)(1 / x)`, where `h(t) = toricH t` and `ρ = grade ℕ`. -/
 theorem reflect_toricH (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s))
@@ -275,8 +255,9 @@ theorem reflect_toricH (hP : ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade
     · rw [← toricG_add_X_sub_one_mul_toricH hu0,
         toricG_add_X_sub_one_mul_toricH_eq_reflect hu0 (ih u (mem_Ico.1 hu).2)]
   -- The term `u = t` of the inversion formula contains `(X - 1) * toricH t`.
-  have hinv := sum_Icc_sum_Icc_mul_neg_pow hP (X - 1 : ℤ[X]) toricG t
-  rw [← insert_right_Ico bot_le, sum_insert right_notMem_Ico, Nat.sub_self, pow_zero, mul_one,
+  have hinv := sum_Iic_sum_Iic_mul_neg_pow (hP · t) (X - 1 : ℤ[X]) toricG
+  simp only [← Icc_bot] at hinv
+  rw [← add_sum_Ico_eq_sum_Icc bot_le, Nat.sub_self, pow_zero, mul_one,
     ← toricG_add_X_sub_one_mul_toricH ht] at hinv
   have hsum : ∑ u ∈ Ico ⊥ t, (∑ s ∈ Icc ⊥ u, toricG s * (X - 1) ^ (grade ℕ u - grade ℕ s)) *
       (-(X - 1)) ^ (grade ℕ t - grade ℕ u) =
@@ -324,7 +305,7 @@ private theorem toricG_eq_one_and_toricH_eq (s : Finset α) :
     have hsum : 1 + (X - 1) * toricH s = X ^ #s := by
       calc _ = ∑ u ∈ s.powerset, (1 : ℤ[X]) ^ #u * (X - 1) ^ (#s - #u) := by
             rw [X_sub_one_mul_toricH hs0, ← Iic_eq_powerset, ← Icc_bot,
-              ← insert_right_Ico bot_le, sum_insert right_notMem_Ico]
+              ← add_sum_Ico_eq_sum_Icc bot_le]
             congr 1
             · simp
             · exact sum_congr rfl fun u hu => by simp [(ih u (mem_Ico.1 hu).2).1]
