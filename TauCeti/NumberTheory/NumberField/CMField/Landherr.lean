@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.RingTheory.Valuation.Pair.Star
@@ -318,13 +319,7 @@ theorem exists_conjTranspose_mul_mul_eq [Finite m] {J : Matrix n n E} {J' : Matr
       rw [← hBd', ← hX, conjTranspose_mul]
       simp only [Matrix.mul_assoc])
   -- `A* J A = diag(d) = B* J' B`, so `A B⁻¹` carries `J` to `J'`.
-  lift B to (Matrix m m E)ˣ using hB
-  refine ⟨A * (↑B⁻¹ : Matrix m m E), ?_⟩
-  rw [← star_eq_conjTranspose] at hBd
-  calc _ = (↑B⁻¹ : Matrix m m E)ᴴ * (Aᴴ * J * A) * ↑B⁻¹ := by
-        simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = J' := by
-        rw [hA, ← star_eq_conjTranspose, Units.star_inv_mul_eq_of_star_mul_mul_eq hBd,
-          Units.mul_inv_cancel_right]
+  exact ⟨A * B⁻¹, conjTranspose_mul_inv_mul_mul_mul_inv ((isUnit_iff_isUnit_det B).1 hB)
+    (hBd.trans hA.symm)⟩
 
 end NumberField.IsCMField
