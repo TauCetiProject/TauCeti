@@ -14,8 +14,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 
 Let D be a connected sum of integral effective Cartier divisors with pairwise
 incomparable ideals. Suppose the divisors are proper curves,
-L = 𝒪_X(D) has nonpositive degree on each component, and
-H¹(X, 𝒪_X) vanishes. If h⁰(X, 𝒪_X) < h⁰(X, L), a morphism to the projective line
+L = 𝒪_X(D) has nonpositive degree on each component.
+If h⁰(X, 𝒪_X) < h⁰(X, L), a morphism to the projective line
 has D as its scheme-theoretic fibre over a rational point.
 -/
 
@@ -32,7 +32,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- Let D be a connected sum of integral effective Cartier divisors with pairwise
 incomparable ideals. Suppose the divisors are proper curves,
-L = 𝒪_X(D) has nonpositive degree on each component, H¹(X, 𝒪_X) = 0
+L = 𝒪_X(D) has nonpositive degree on each component
 and h⁰(X, 𝒪_X) < h⁰(X, L). There is a morphism over k from X to the projective line
 with D as its scheme-theoretic fibre over a rational point. -/
 theorem exists_comap_ker_eq_prod_of_finrank_lt
@@ -48,7 +48,6 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
     (hd : ∀ i, ((InvertibleSheaf.pullback
       (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i)))).obj
       ((InvertibleSheaf.pullback (∏ i, J i).subschemeι).obj L)).eulerDegree k ≤ 0)
-    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1))
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
     let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) k
     ∃ (g : X ⟶ Proj A) (σ : Spec (.of k) ⟶ Proj A),
@@ -60,18 +59,28 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   let : IsReduced I.subscheme :=
     isReduced_subscheme_prod J Finset.univ (fun i _ ↦ inferInstance)
       (fun i _ ↦ (hJ i).locallyPrincipal) (fun _ _ _ _ hij ↦ hn hij)
-  have : FiniteDimensional k (Cohomology L.obj 0) :=
-    Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
+  obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_lt k I L hD hL h
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
-  have he := finrank_cohomology_zero_of_eulerDegree_pullback_nonpos k I L hD hL hvan
-    (Y := fun i ↦ (J i).subscheme) f (fun i ↦ (f i).isClosedEmbedding.isClosed_range)
-    (locallyFinite_of_finite _) (exists_mem_range_inclusion_prod J) hd
-  have ht : LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) = 1 := by
-    by_contra ht
-    rw [ite_eq_right ht, add_zero] at he
-    exact h.ne he.symm
+  have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by
+    rw [← I.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z]
+    let N := (InvertibleSheaf.pullback I.subschemeι).obj L
+    have key : ∀ (P : I.subscheme.Modules) [SheafOfModules.isInvertible _ P] (_ : N.obj = P)
+        (t : Γ(P, ⊤)), t ≠ 0 → P.nonvanishingLocus t = ⊤ := by
+      rintro P _ rfl t ht
+      exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos f k
+        (fun i ↦ (f i).isClosedEmbedding.isClosed_range) (locallyFinite_of_finite _)
+        (exists_mem_range_inclusion_prod J) hd t ht
+    exact key _ (InvertibleSheaf.pullback_obj_obj I.subschemeι L) _ hz
+  obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hD hL
+  have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
+    refine top_unique fun x _ ↦ ?_
+    by_cases hx : x ∈ (L.zeroIdealSheaf u).support
+    · rw [hu, ← SetLike.mem_coe, ← I.range_subschemeι] at hx
+      obtain ⟨y, rfl⟩ := hx
+      exact Or.inr (show y ∈ I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z from ht.ge True.intro)
+    · exact Or.inl ((L.notMem_support_zeroIdealSheaf_iff u x).mp hx)
   obtain ⟨s, hs, _, hg, σ, hσ, _, heq⟩ :=
-    L.exists_projectiveMap_of_mk_pullback_eq_one hD hL hvan ht (X ↘ Spec (.of k))
+    L.exists_projectiveMap_of_sup_eq_top u z hu hc (X ↘ Spec (.of k))
   exact ⟨_, σ, hg, hσ, heq⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 /-!
@@ -32,20 +33,9 @@ variable {X : Scheme} {ι : Type*}
 /-- A product vanishes on an integral closed subscheme precisely when one factor does. -/
 theorem mul_le_iff_of_isIntegral (I J K : X.IdealSheafData) [IsIntegral I.subscheme] :
     J * K ≤ I ↔ J ≤ I ∨ K ≤ I := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · have hir : IsPreirreducible (I.support : Set X) := by
-      rw [← range_subschemeι, ← Set.image_univ]
-      exact PreirreducibleSpace.isPreirreducible_univ.image _ I.subschemeι.continuous.continuousOn
-    have hs := support_antitone h
-    rw [support_mul] at hs
-    have hor : I.support ≤ J.support ∨ I.support ≤ K.support :=
-      isPreirreducible_iff_isClosed_union_isClosed.mp hir _ _ J.support.isClosed
-        K.support.isClosed hs
-    rwa [le_support_iff_le_vanishingIdeal, le_support_iff_le_vanishingIdeal,
-      I.vanishingIdeal_support_of_isReduced] at hor
-  · rintro (h | h)
-    · exact le_trans mul_le_left h
-    · exact le_trans mul_le_right h
+  rw [le_iff_subschemeι_genericPoint_mem_support, le_iff_subschemeι_genericPoint_mem_support,
+    le_iff_subschemeι_genericPoint_mem_support, support_mul, ← SetLike.mem_coe,
+    TopologicalSpace.Closeds.coe_sup, Set.mem_union, SetLike.mem_coe, SetLike.mem_coe]
 
 /-- The residual to a closed subscheme in an integral scheme is the whole integral scheme
 if the closed subscheme does not contain it. -/

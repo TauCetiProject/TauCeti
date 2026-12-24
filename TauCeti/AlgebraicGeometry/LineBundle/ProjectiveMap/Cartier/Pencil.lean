@@ -81,14 +81,10 @@ theorem mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-/-- A trivial normal bundle and vanishing first structure-sheaf cohomology yield
-a morphism to the relative projective line pulling the first coordinate hyperplane
-back to the prescribed divisor scheme-theoretically. -/
-theorem exists_projectiveMap_of_mk_pullback_eq_one
-    (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
-    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1))
-    (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1)
+/-- A base-point-free pair gives a map to the projective line with the zero scheme
+of its first member as the fibre above a section of the base. -/
+theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I)
+    (hz : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤)
     {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R)) :
     ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
       (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
@@ -102,8 +98,6 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
             (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
           σ.ker.comap (L.projectiveMap s
             ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
-  obtain ⟨u, z, hu, hz⟩ :=
-    (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
   let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ if j.down = 0 then u else z
   have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
     refine top_unique (hz.ge.trans (sup_le ?_ ?_))
@@ -129,5 +123,30 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
   simpa only [evalProjectiveLinearForm_X, hs0, hu] using
     L.comap_zeroIdealSheaf_projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc
       ⟨MvPolynomial.X ⟨0⟩, MvPolynomial.X_mem_homogeneousSubmodule _⟩
+
+/-- A trivial normal bundle and vanishing first structure-sheaf cohomology yield
+a morphism to the relative projective line pulling the first coordinate hyperplane
+back to the prescribed divisor scheme-theoretically. -/
+theorem exists_projectiveMap_of_mk_pullback_eq_one
+    (hI : I.IsEffectiveCartier)
+    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
+    (hvan : Subsingleton (Cohomology (𝟙_ X.Modules) 1))
+    (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1)
+    {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R)) :
+    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
+      (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
+      L.zeroIdealSheaf (s ⟨0⟩) = I ∧
+      L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
+        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
+      ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
+        σ ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = 𝟙 _ ∧
+          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf
+            (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1, inferInstance⟩
+            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
+          σ.ker.comap (L.projectiveMap s
+            ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
+  obtain ⟨u, z, hu, hz⟩ :=
+    (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
+  exact L.exists_projectiveMap_of_sup_eq_top u z hu hz f
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

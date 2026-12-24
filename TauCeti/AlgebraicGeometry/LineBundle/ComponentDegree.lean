@@ -32,18 +32,17 @@ variable (k : Type u) [Field k]
   [∀ i, (Y i).Over (Spec (.of k))] [∀ i, IsIntegral (Y i)]
   [∀ i, IsProper (Y i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (Y i ↘ Spec (.of k))]
 
-/-- A nonzero global section trivializes a line bundle on a reduced preconnected scheme
+/-- A nonzero global section is nowhere zero on a reduced preconnected scheme
 covered by proper integral curves on which it has nonpositive degree. The morphisms need
 only have closed images forming a locally finite cover. -/
-theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
+theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     [PreconnectedSpace X] [IsReduced X]
     (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))
     (hcover : ∀ x : X, ∃ i, x ∈ Set.range (f i))
     (hd : ∀ i, ((pullback (f i)).obj L).eulerDegree k ≤ 0)
-    (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) : LineBundleClass.mk L = 1 := by
-  apply LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus s
-  refine (L.nonvanishingLocus_eq_top_of_isClosed s hs
-    (L.isClosed_nonvanishingLocus_of_cover f hc hl hcover s fun i ↦ ?_)).ge
+    (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) : L.obj.nonvanishingLocus s = ⊤ := by
+  refine L.nonvanishingLocus_eq_top_of_isClosed s hs
+    (L.isClosed_nonvanishingLocus_of_cover f hc hl hcover s fun i ↦ ?_)
   rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
   let M := (pullback (f i)).obj L
   -- Transport the section along pullback_obj_obj before testing its nonvanishing locus.
@@ -54,6 +53,18 @@ theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
       ((relativeDimensionLE_iff_of_field (Y i ↘ Spec (.of k))).mp inferInstance)
     exact M.nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k (hd i) t
   exact key _ (pullback_obj_obj (f i) L) _
+
+/-- A nonzero global section trivializes a line bundle on a reduced preconnected scheme
+covered by proper integral curves on which it has nonpositive degree. The morphisms need
+only have closed images forming a locally finite cover. -/
+theorem mk_eq_one_of_ne_zero_of_eulerDegree_pullback_nonpos
+    [PreconnectedSpace X] [IsReduced X]
+    (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))
+    (hcover : ∀ x : X, ∃ i, x ∈ Set.range (f i))
+    (hd : ∀ i, ((pullback (f i)).obj L).eulerDegree k ≤ 0)
+    (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) : LineBundleClass.mk L = 1 := by
+  apply LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus s
+  exact (L.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos f k hc hl hcover hd s hs).ge
 
 /-- Let a reduced preconnected scheme be covered by proper integral curves with closed,
 locally finite images. A nontrivial line bundle of nonpositive degree on each of these
