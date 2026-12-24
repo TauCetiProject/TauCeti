@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
-public import Mathlib.Algebra.Ring.Equiv
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 
 /-!
@@ -227,14 +226,13 @@ private theorem apply_eq_of_restrict_eq [AddCommMonoid R] [Mul R]
     (h : f.restrict (Set.Icc a b) =
       e.symm.incidenceAlgebraCongr R (g.restrict (Set.Icc c d))) :
     f a b = g c d := by
+  have hle : a ≤ b ↔ c ≤ d := by
+    simpa only [Set.nonempty_coe_sort, Set.nonempty_Icc] using e.toEquiv.nonempty_congr
   by_cases hab : a ≤ b
   · have : Fact (a ≤ b) := ⟨hab⟩
-    have : Fact (c ≤ d) := ⟨(e ⊥).prop.1.trans (e ⊥).prop.2⟩
+    have : Fact (c ≤ d) := ⟨hle.mp hab⟩
     simpa using congrArg (fun p : IncidenceAlgebra R (Set.Icc a b) => p ⊥ ⊤) h
-  · have hcd : ¬c ≤ d := fun hcd =>
-      let x := e.symm ⟨c, le_rfl, hcd⟩
-      hab (x.prop.1.trans x.prop.2)
-    rw [apply_eq_zero_of_not_le hab, apply_eq_zero_of_not_le hcd]
+  · rw [apply_eq_zero_of_not_le hab, apply_eq_zero_of_not_le (mt hle.mpr hab)]
 
 variable [Semiring R] [DecidableEq α] [DecidableEq β]
   {f f' : IncidenceAlgebra R α} {g g' : IncidenceAlgebra R β}
