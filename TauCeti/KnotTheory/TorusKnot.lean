@@ -78,13 +78,12 @@ attribute [local instance] finrank_euclideanSpace_fin_succ_fact finrank_real_com
 /-- The real-linear map `(a, b) ↦ (Re a, Im a, Re b, Im b) / √2` from `ℂ × ℂ` to `ℝ⁴`, which
 carries the product `S¹ × S¹` of unit circles onto the Clifford torus of the unit sphere. -/
 private def cliffordScale : ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4) :=
-  ((√2)⁻¹ : ℝ) • ((complexProdToEuclideanFour.toContinuousLinearEquiv :
-      WithLp 2 (ℂ × ℂ) →L[ℝ] EuclideanSpace ℝ (Fin 4)).comp
-    (WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.toContinuousLinearMap)
+  ((√2)⁻¹ : ℝ) • complexProdL.toContinuousLinearMap
 
 private theorem cliffordScale_apply (x : ℂ × ℂ) :
-    cliffordScale x = ((√2)⁻¹ : ℝ) • complexProdToEuclideanFour (WithLp.toLp 2 x) :=
-  (rfl)
+    cliffordScale x = ((√2)⁻¹ : ℝ) • complexProdToEuclideanFour (WithLp.toLp 2 x) := by
+  rw [← complexProdL_apply]
+  rfl
 
 private theorem cliffordScale_injective : Injective cliffordScale := by
   intro x y hxy
