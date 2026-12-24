@@ -56,6 +56,8 @@ bounded from `W_u` to `L_u`
   and `TauCeti.DegenerateEndWeight.opNorm_pointwiseCLM_le` for its extension.
 * `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`,
   `TauCeti.DegenerateEndWeight.opNorm_linearizedCLM_le`: the same for `∂_s + B`.
+* `TauCeti.deriv_isBigO_of_apply_eq_neg_deriv`: the velocity controls its derivative when a bounded
+  family sends it to minus its derivative.
 * `TauCeti.exists_forall_tailWeight_mul_norm_starProjection_comp_le`: the longitudinal part of a
   symmetric family solved by the velocity is controlled by the tail weight.
 * `TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_add_le_ofVelocity`,
@@ -210,7 +212,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ 
   {B : ℝ → E →L[ℝ] E} {c a K : ℝ}
 
 /-- If a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)` along every filter. -/
-private theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K)
+theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K)
     (hBγ : ∀ s, B s (γ s) = -deriv γ s) (l : Filter ℝ) : deriv γ =O[l] γ :=
   IsBigO.of_bound K (Eventually.of_forall fun s ↦ by
     rw [← norm_neg, ← hBγ]

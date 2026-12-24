@@ -64,7 +64,7 @@ public section
 noncomputable section
 
 open Filter Asymptotics MeasureTheory TopologicalSpace Distributions LineDeriv NormedSpace Set
-open scoped ENNReal NNReal ContDiff Topology InnerProductSpace
+open scoped ENNReal NNReal ContDiff Topology
 
 namespace TauCeti
 
@@ -77,8 +77,9 @@ section Compact
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (w : DegenerateEndWeight E)
   (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
-/-- The pair `(σ^{1/2} x, (σ^{1/2} x)')` attached to `x` in `W_u`, in the ambient space of the graph
-of the weak derivative on the line. -/
+/-- The pair of `x` in `W_u` and the derivative `(σ^{1/2} x)'` recorded in its second component,
+read as a field of linear maps `ℝ →L[ℝ] E`, in the ambient space of the graph of the weak derivative
+over the base map `x ↦ σ^{1/2} x`. -/
 private def sobolevJetCLM : w.weightedSobolev q →L[ℝ]
     WeakDerivStepJetLp (volume : Measure ℝ) ⊤ q (w.weightedSobolev q) E :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).symm.toContinuousLinearMap ∘L
@@ -88,6 +89,11 @@ private def sobolevJetCLM : w.weightedSobolev q →L[ℝ]
         LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ) ∘L
         PiLp.proj 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 1 ∘L
         (w.weightedSobolev q).subtypeL)
+
+/-- The first component of the pair attached to `x` in `W_u` is `x`. -/
+private theorem fst_sobolevJetCLM (x : w.weightedSobolev q) :
+    WithLp.fst (w.sobolevJetCLM q x) = x :=
+  rfl
 
 /-- The second component of the pair attached to `x` in `W_u`. -/
 private theorem snd_sobolevJetCLM (x : w.weightedSobolev q) :
@@ -138,8 +144,7 @@ theorem isCompactOperator_windowCLM [FiniteDimensional ℝ E] {S : Set ℝ}
   let T : w.weightedSobolev q →L[ℝ] WeakDerivStep (volume : Measure ℝ) ⊤ q base :=
     (w.sobolevJetCLM q).codRestrict _ (w.sobolevJetCLM_mem q)
   have hT (x : w.weightedSobolev q) : WeakDerivStep.prev base (T x) = x := by
-    rw [WeakDerivStep.prev_coe]
-    rfl
+    rw [WeakDerivStep.prev_coe, ContinuousLinearMap.coe_codRestrict_apply, fst_sobolevJetCLM]
   have hVS : (volume : Measure ℝ).restrict S ≤ (1 : ℝ≥0∞) • volume.restrict V := by
     rw [one_smul]
     exact Measure.restrict_mono_set _ hR
@@ -235,9 +240,7 @@ theorem exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity [CompleteSpa
       (hB.continuous.isBounded_range_iff_isBigO_atTop_atBot.2
         ⟨htop.isBigO_one ℝ, hbot.isBigO_one ℝ⟩)
     exact ⟨L, fun s ↦ hL _ (mem_range_self s)⟩
-  have hv' : deriv v =O[atBot] v := .of_bound L (.of_forall fun s ↦ by
-    rw [← norm_neg, ← hBv]
-    exact (B s).le_of_opNorm_le (hL s) _)
+  have hv' : deriv v =O[atBot] v := deriv_isBigO_of_apply_eq_neg_deriv hL hBv atBot
   obtain ⟨b, C, -, h⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot
     (a := a) (hv.differentiable (by simp)) (.of_forall hne) hv' hc hB.continuous hbot hs' hu' hα'
     hAP' hq.le
@@ -254,20 +257,6 @@ theorem exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity [CompleteSpa
       ContinuousLinearMap.apply_apply]
   · exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
   · exact h' ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
-
-/-- An injective symmetric operator on a finite-dimensional space has an exponential dichotomy. -/
-private theorem exists_dichotomy_of_isSymmetric [FiniteDimensional ℝ E] {A : E →L[ℝ] E}
-    (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (hinj : Function.Injective A) :
-    ∃ P : E →L[ℝ] E, Commute A P ∧ ∃ K α : ℝ≥0, 0 < α ∧
-      (∀ t : ℝ, 0 ≤ t → ∀ x, ‖exp (t • A) (P x)‖ ≤ K * Real.exp (-α * t) * ‖x‖) ∧
-      ∀ t : ℝ, t ≤ 0 → ∀ x, ‖exp (t • A) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖ := by
-  obtain ⟨κ, hκ, hAκ⟩ := (A : E →ₗ[ℝ] E).exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hinj)
-  have hκ' : (0 : ℝ) < κ := hκ
-  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
-    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric hA (inv_pos.2 hκ') fun x ↦ by
-      have h := hAκ.le_mul_norm (map_zero _) x
-      rwa [inv_mul_le_iff₀ hκ']).exists_projection_exponential_bounds
-  exact ⟨P, hAP, K, α, hα, hs, hu⟩
 
 /-- **The linearized operator at a degenerate end is semi-Fredholm.** Let the velocity `v = u_s` of
 a trajectory in a finite-dimensional space be smooth and never vanish, with the fold estimates
@@ -302,17 +291,20 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
     rw [Submodule.mem_orthogonal_singleton_iff_inner_right, neg_apply, inner_neg_right,
       ← hB₀.apply_clm, hBe, inner_zero_left, neg_zero]
   let A : (ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ := ((-B₀) ∘L (ℝ ∙ e)ᗮ.subtypeL).codRestrict _ hmem
-  have hA (x : (ℝ ∙ e)ᗮ) : (A x : E) = -B₀ x := rfl
-  obtain ⟨P, hAP, K, α, hα, hs, hu⟩ := exists_dichotomy_of_isSymmetric (A := A)
-    (fun x y ↦ by
-      change ⟪(A x : E), (y : E)⟫_ℝ = ⟪(x : E), (A y : E)⟫_ℝ
-      rw [hA, hA, inner_neg_left, inner_neg_right]
-      exact congrArg Neg.neg (hB₀ x y))
-    ((injective_iff_map_eq_zero A).2 fun x hx ↦ by
-      have h : B₀ (x : E) = 0 := neg_eq_zero.1 (by rw [← hA, hx, ZeroMemClass.coe_zero])
-      exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩))
-  obtain ⟨P', hAP', K', α', hα', hs', hu'⟩ := exists_dichotomy_of_isSymmetric (A := -B₁)
-    (fun x y ↦ by simpa using hB₁ x y) (neg_injective.comp hinj)
+  have hA (x : (ℝ ∙ e)ᗮ) : (A x : E) = -B₀ x := by simp [A]
+  have hAsymm : (A : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ).IsSymmetric := fun x y ↦ by
+    simp only [ContinuousLinearMap.coe_coe, Submodule.coe_inner, hA, inner_neg_left,
+      inner_neg_right, hB₀.apply_clm]
+  have hAinj : Function.Injective A := (injective_iff_map_eq_zero A).2 fun x hx ↦ by
+    have h : B₀ (x : E) = 0 := neg_eq_zero.1 (by rw [← hA, hx, ZeroMemClass.coe_zero])
+    exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
+  -- injective symmetric operators have Lyapunov forms, hence exponential dichotomies
+  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hAsymm
+      hAinj).exists_projection_exponential_bounds
+  obtain ⟨P', -, hAP', K', α', -, hα', hs', hu'⟩ :=
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁
+      hinj).neg.exists_projection_exponential_bounds
   obtain ⟨M, T, hM⟩ := exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity (a := a) q
     (ι := LinearIsometryEquiv.refl ℝ _) hv hne hc hB hBsymm hBv hfold hfold' he htop
     (by rwa [neg_neg]) hA hs hu hα hAP hs' hu' hα' hAP' hq hq'
