@@ -33,7 +33,8 @@ theorem AlgHom.finite_iff_finite_range {R A B : Type*} [CommRing R] [CommRing A]
     simpa only [AlgHom.val_comp_rangeRestrict] using
       h.comp (AlgHom.Finite.of_surjective f.rangeRestrict f.rangeRestrict_surjective)
 
-/-- A quotient of a finite algebra is finite over the image of the original base ring. -/
+/-- If `f : A →ₐ[R] B` is finite, then `B ⧸ K` is a finite module over the image of `A`
+in `B ⧸ K`. -/
 theorem AlgHom.Finite.finite_quotient_range {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
     [Algebra R A] [Algebra R B] {f : A →ₐ[R] B} (hf : f.Finite) (K : Ideal B) :
     Module.Finite ((Ideal.Quotient.mkₐ R K).comp f).range (B ⧸ K) := by

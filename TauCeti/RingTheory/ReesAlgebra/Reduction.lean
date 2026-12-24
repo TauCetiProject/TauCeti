@@ -29,16 +29,7 @@ integral closure.
 
 public section
 
-open Polynomial
-
 variable {R : Type*} [CommRing R] {I J : Ideal R}
-
-/-- The Rees algebra is monotone in the ideal. -/
-@[gcongr]
-theorem reesAlgebra_mono (h : J ≤ I) : reesAlgebra J ≤ reesAlgebra I := by
-  intro f hf
-  exact (mem_reesAlgebra_iff I f).mpr fun n ↦
-    Ideal.pow_right_mono h n ((mem_reesAlgebra_iff J f).mp hf n)
 
 /-- A subideal of a finitely generated ideal is a reduction exactly when the inclusion
 of their Rees algebras is finite. -/
