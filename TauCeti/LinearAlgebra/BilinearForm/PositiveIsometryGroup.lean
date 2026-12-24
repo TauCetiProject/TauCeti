@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
-public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 
 /-!
 # Isometries preserving a positive cone
@@ -23,23 +23,6 @@ namespace LinearMap.BilinForm
 
 variable {R M : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
   [Module R M] {B : LinearMap.BilinForm R M} {h : M} {g : M ≃ₗ[R] M}
-
-/-- A vector of nonnegative square and positive height pairs strictly positively
-with every vector of positive square and positive height. -/
-theorem apply_pos_of_apply_self_pos (hB : B.IsSymm) (hh : 0 < B h h)
-    (hneg : ∀ d, B d h = 0 → B d d ≤ 0) {x y : M} (hx : 0 ≤ B x x) (hy : 0 < B y y)
-    (hxh : 0 < B x h) (hyh : 0 < B y h) : 0 < B x y := by
-  have hneg' := fun d ↦ apply_self_nonpos_of_apply_eq_zero hB hneg hy (d := d)
-  refine lt_of_le_of_ne (apply_nonneg_of_apply_self_nonneg hB hh hneg hx hy.le hxh.le hyh.le) ?_
-  intro he
-  exact hxh.ne' (apply_eq_zero_of_apply_self_eq_zero hB hy.ne' hneg' he.symm
-    (le_antisymm (hneg' x he.symm) hx) h)
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- An isometry and its inverse give the same height to the reference vector. -/
-theorem apply_symm_eq_apply_of_mem_isometryGroup (hB : B.IsSymm) (hg : g ∈ B.isometryGroup)
-    (h : M) : B (g.symm h) h = B (g h) h := by
-  rw [hB.eq, ← mem_isometryGroup_iff.mp hg h (g.symm h), g.apply_symm_apply]
 
 /-- An isometry sending `h` to positive height preserves positive height on all
 vectors of nonnegative square. -/

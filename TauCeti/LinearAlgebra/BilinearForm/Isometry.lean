@@ -217,6 +217,11 @@ theorem mem_isometryGroup {e : M ≃ₗ[R] M} :
     e ∈ isometryGroup B ↔ IsIsometry B (e : M →ₗ[R] M) :=
   mem_isometryGroup_iff.trans isIsometry_iff.symm
 
+/-- A vector pairs equally with its images under an isometry and its inverse. -/
+theorem apply_symm_eq_apply_of_mem_isometryGroup {g : M ≃ₗ[R] M} (hB : B.IsSymm)
+    (hg : g ∈ B.isometryGroup) (h : M) : B (g.symm h) h = B (g h) h := by
+  rw [hB.eq, ← mem_isometryGroup_iff.mp hg h (g.symm h), g.apply_symm_apply]
+
 /-- Membership in `Aut(M, B)` is exactly Mathlib's notion of a self-isometry of `B`: the subgroup
 `LinearMap.isometryGroup B` and the type `LinearMap.BilinForm.IsometryEquiv B B` carry the
 same data, the subgroup adding the group structure. -/
