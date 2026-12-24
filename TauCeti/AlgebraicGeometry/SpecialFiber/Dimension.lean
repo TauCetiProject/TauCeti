@@ -29,7 +29,8 @@ proper curves, so `H¹` of their structure sheaves is finite-dimensional over `�
   the closure of a non-generic point of the special fibre has relative dimension at most `d` over
   the residue field when all points of `X` have codimension at most `d + 1`.
 * `AlgebraicGeometry.Scheme.Hom.relativeDimensionLE_specialFiber`: the special fibre itself has
-  relative dimension at most `d` when no point of it is a generic point of a component of `X`.
+  relative dimension at most `d` when all points of `X` have codimension at most `d + 1` and no
+  point of the special fibre is a generic point of a component of `X`.
 * `AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`:
   `H¹` of the structure sheaf of each component of the special fibre is finite-dimensional over
   the residue field when `X` is proper over `R` and all its points have codimension at most two.
