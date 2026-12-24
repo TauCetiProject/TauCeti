@@ -270,15 +270,6 @@ theorem _root_.MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral
     (μ s).toNNReal • ∫ x, f x ∂cond μ s = ∫ x in s, f x ∂μ := by
   rw [← measure_smul_cond h, integral_smul_measure, NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal]
 
-/-- Scaling an integral under a conditional measure by the real mass of the conditioning event,
-when that mass is finite, recovers the corresponding set integral. -/
-theorem _root_.MeasureTheory.Measure.measureReal_smul_integral_cond_eq_setIntegral
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (μ : Measure Ω) (s : Set Ω) (f : Ω → E) (h : μ s ≠ ⊤) :
-    μ.real s • ∫ x, f x ∂μ[|s] = ∫ x in s, f x ∂μ := by
-  rw [← μ.toNNReal_smul_integral_cond_eq_setIntegral s f h, NNReal.smul_def,
-    ENNReal.coe_toNNReal_eq_toReal, measureReal_def]
-
 /-! ### Measurability in a law and a conditioning event -/
 
 /-- Conditioning a measurable family of finite measures on a jointly measurable family of

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
+public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.Stein
 
@@ -32,6 +34,8 @@ written there.
 
 ## Main statements
 
+* `TauCeti.Probability.integral_toNat_mul_eq_measureReal_mul_integral_cond`: the mean of an
+  indicator times `g` is the probability of its event times the mean of `g` given that event.
 * `TauCeti.Probability.integral_occurrences`: the mean of `occurrences` under `ξ` is the
   intensity of `ξ`.
 * `TauCeti.Probability.ae_occurrences_eq_zero`: if no indicator is `true` with positive
@@ -126,6 +130,22 @@ theorem integral_toNat_mul_toNat_apply (ξ : Measure (ι → Bool)) (i j : ι) :
   congr 1
   funext x
   cases h : x i <;> cases h' : x j <;> simp [h, h']
+
+omit [Fintype ι] in
+/-- The mean of the `i`-th indicator times `g` is the probability of the `i`-th event times the
+mean of `g` given that event. -/
+theorem integral_toNat_mul_eq_measureReal_mul_integral_cond (ξ : Measure (ι → Bool))
+    [IsFiniteMeasure ξ] (i : ι) (g : (ι → Bool) → ℝ) :
+    ∫ x, ((x i).toNat : ℝ) * g x ∂ξ =
+      ξ.real {x | x i = true} * ∫ x, g x ∂ξ[|{x | x i = true}] := by
+  have hs : MeasurableSet {x : ι → Bool | x i = true} :=
+    measurableSet_eq_fun (measurable_pi_apply i) measurable_const
+  rw [measureReal_def, ← ENNReal.coe_toNNReal_eq_toReal, ← smul_eq_mul, ← NNReal.smul_def,
+    ξ.toNNReal_smul_integral_cond_eq_setIntegral _ g (measure_ne_top _ _),
+    ← integral_indicator hs]
+  congr 1
+  funext x
+  cases hx : x i <;> simp [hx]
 
 /-- The mean of the number of occurrences is the intensity. -/
 theorem integral_occurrences (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] :

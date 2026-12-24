@@ -9,7 +9,6 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
-import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Poisson approximation under monotone couplings
@@ -72,21 +71,6 @@ private theorem occurrences_le_occurrences_add_one {i : ι} {x y : ι → Bool}
   by_cases hji : j = i
   · exact .inl hji
   · exact .inr ⟨Finset.mem_univ j, Bool.le_iff_imp.1 (h j hji) hj.2⟩
-
-omit [Fintype ι] in
-/-- The mean of the `i`-th indicator times `g` is the probability of the `i`-th event times the
-mean of `g` given that event. -/
-private theorem integral_toNat_mul_eq_measureReal_mul_integral_cond (ξ : Measure (ι → Bool))
-    [IsFiniteMeasure ξ] (i : ι) (g : (ι → Bool) → ℝ) :
-    ∫ x, ((x i).toNat : ℝ) * g x ∂ξ =
-      ξ.real {x | x i = true} * ∫ x, g x ∂ξ[|{x | x i = true}] := by
-  have hs : MeasurableSet {x : ι → Bool | x i = true} :=
-    measurableSet_eq_fun (measurable_pi_apply i) measurable_const
-  rw [← smul_eq_mul, ξ.measureReal_smul_integral_cond_eq_setIntegral _ g (measure_ne_top _ _),
-    ← integral_indicator hs]
-  congr 1
-  funext x
-  cases hx : x i <;> simp [hx]
 
 /-- The Chen-Stein bound for one index `i` under a monotone coupling, for a function `f` with
 Lipschitz constant `D`. -/

@@ -9,7 +9,6 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
