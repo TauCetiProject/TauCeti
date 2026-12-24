@@ -399,6 +399,17 @@ theorem coeff_zero (hQ₀ : Q.eval 0 = 0) (n : ℕ) : (0 : T).coeff n = 0 := by
     exact (map_zero res).symm
   exact congrArg (fun y ↦ y.coeff n) hz
 
+/-- If the polynomial is `X ^ (p ^ f)`, powers in the twisted pretilt are computed
+coordinatewise. -/
+theorem coeff_pow_of_eq_X_pow (hQ : Q = X ^ (p ^ f)) (x : T) (k n : ℕ) :
+    (x ^ k).coeff n = x.coeff n ^ k := by
+  have heval (a : R) : Q.eval a = a ^ p ^ f := by rw [hQ, eval_pow, eval_X]
+  let z : T := ⟨fun n ↦ x.coeff n ^ k, fun n ↦ by
+    rw [← x.eval_coeff_succ n, heval, heval, pow_right_comm]⟩
+  have hz : x ^ k = z := ext_mk_coeff fun m ↦ by
+    rw [← coeff_equivPerfection (x ^ k), map_pow, map_pow, coeff_equivPerfection, ← map_pow]
+  exact congrArg (fun y ↦ y.coeff n) hz
+
 end Ring
 
 section Monomial
