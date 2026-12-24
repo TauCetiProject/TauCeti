@@ -13,17 +13,20 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.DirectionList
+public import TauCeti.Data.List.Sublists
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
+import TauCeti.Analysis.Calculus.Deriv.Mobius
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Convex.Topology
-import TauCeti.Analysis.InnerProductSpace.Trace.EuclideanSpace
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -68,8 +71,9 @@ statements below rest on this decomposition.
   `TauCeti.trace_fderiv_bogovskiiField_eq`: `div (B_w f) = f` if `∫ w = 1` and `∫ f = 0`; in the
   coordinates of `EuclideanSpace ℝ ι`, `TauCeti.sum_fderiv_bogovskiiField_apply_eq`.
 * `TauCeti.contDiff_bogovskiiField`: `B_w f` is `Cⁿ` if `w` and `f` are.
-* `TauCeti.fderiv_bogovskiiField_apply`: `∂_v (B_w f) = B_w (∂_v f) + B_{∂_v w} f`, with the
-  binomial formula `TauCeti.iteratedFDerivAlong_replicate_bogovskiiField` for `∂_v ^ n`.
+* `TauCeti.fderiv_bogovskiiField_apply`: `∂_v (B_w f) = B_w (∂_v f) + B_{∂_v w} f`. For
+  mixed derivatives along a list of directions, `TauCeti.iteratedFDerivAlong_bogovskiiField`, with
+  the binomial formula `TauCeti.iteratedFDerivAlong_replicate_bogovskiiField` for `∂_v ^ n`.
 * `TauCeti.support_bogovskiiField_subset`, `TauCeti.tsupport_bogovskiiField_subset_convexJoin`,
   `TauCeti.tsupport_bogovskiiField_subset`: the support of `B_w f`.
 * `TauCeti.bogovskiiField_swap`: `B_w f = -B_f w`.
@@ -184,32 +188,11 @@ private theorem continuous_segmentKernel {a b : E → ℝ} (ha : Continuous a) (
 variable [BorelSpace E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
   {F : Type*} [NormedAddCommGroup F]
 
-/-- A continuous function vanishing for `y` outside a compact set is integrable on `1 ≤ s ≤ 2`. -/
-private theorem integrable_slab {K : Set E} (hK : IsCompact K) {G : E × ℝ → F}
-    (hG : Continuous G) (h0 : ∀ y ∉ K, ∀ s, G (y, s) = 0) :
-    Integrable G (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
-  have h : IntegrableOn G (K ×ˢ Icc (1 : ℝ) 2) (μ.prod volume) :=
-    hG.continuousOn.integrableOn_compact (hK.prod isCompact_Icc)
-  have h' : IntegrableOn G (univ ×ˢ Icc (1 : ℝ) 2) (μ.prod volume) :=
-    h.of_forall_sdiff_eq_zero (MeasurableSet.univ.prod measurableSet_Icc) fun p hp ↦
-      h0 p.1 (fun hy ↦ hp.2 ⟨hy, hp.1.2⟩) p.2
-  rwa [IntegrableOn, ← Measure.prod_restrict, Measure.restrict_univ] at h'
-
-omit [BorelSpace E] in
-private theorem setIntegral_slab [NormedSpace ℝ F] {K : Set E} {G : E × ℝ → F}
-    (h0 : ∀ y ∉ K, ∀ s, G (y, s) = 0) :
-    ∫ p in K ×ˢ Icc (1 : ℝ) 2, G p ∂(μ.prod volume) =
-      ∫ p, G p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
-  rw [← setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
-    (MeasurableSet.univ.prod measurableSet_Icc) (prod_mono_left (subset_univ K))
-    fun p hp ↦ h0 p.1 (fun hy ↦ hp.2 ⟨hy, hp.1.2⟩) p.2,
-    ← Measure.prod_restrict, Measure.restrict_univ]
-
 private theorem integrable_segmentKernel_near {a b : E → ℝ} (ha : Continuous a)
     (hac : HasCompactSupport a) (hb : Continuous b) (x : E) :
     Integrable (segmentKernel a b x) (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) :=
-  integrable_slab hac (continuous_segmentKernel ha hb x) fun _ hy s ↦
-    segmentKernel_eq_zero b x hy s
+  integrable_prod_restrict_of_continuous (continuous_segmentKernel ha hb x) hac isCompact_Icc
+    fun _ s _ hy ↦ segmentKernel_eq_zero b x hy s
 
 omit [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 private theorem contDiff_uncurry_segmentKernel {n : ℕ∞ω} {a b : E → ℝ} (ha : ContDiff ℝ n a)
@@ -217,13 +200,15 @@ private theorem contDiff_uncurry_segmentKernel {n : ℕ∞ω} {a b : E → ℝ} 
   unfold segmentKernel Function.uncurry
   fun_prop
 
+omit [FiniteDimensional ℝ E] in
 private theorem contDiff_nearField {n : ℕ∞} {a b : E → ℝ} (ha : ContDiff ℝ n a)
     (hac : HasCompactSupport a) (hb : ContDiff ℝ n b) : ContDiff ℝ n (nearField μ a b) := by
   have hk : IsCompact (tsupport a ×ˢ Icc (1 : ℝ) 2) := hac.isCompact.prod isCompact_Icc
   have h := ContDiff.parametric_integral (μ := μ.prod volume) hk Subset.rfl hk.measure_ne_top
     (contDiff_uncurry_segmentKernel ha hb)
   convert h using 2 with x
-  exact (setIntegral_slab fun y hy s ↦ segmentKernel_eq_zero b x hy s).symm
+  exact (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
+    fun y s _ hy ↦ segmentKernel_eq_zero b x hy s).symm
 
 /-! ### Reversing the segments
 
@@ -259,13 +244,6 @@ private theorem integral_smul_comp_segment [Nontrivial E] [NormedSpace ℝ F] (a
   congr 1
   rw [div_pow]
   field_simp
-
-private theorem hasDerivAt_div_sub_one {s : ℝ} (hs : s ≠ 1) :
-    HasDerivAt (fun s : ℝ ↦ s / (s - 1)) (-((s - 1) ^ 2)⁻¹) s := by
-  have hs' : s - 1 ≠ 0 := sub_ne_zero.2 hs
-  refine ((hasDerivAt_id' s).fun_div ((hasDerivAt_id' s).sub_const 1) hs').congr_deriv ?_
-  field_simp
-  ring
 
 private theorem image_div_sub_one_Ioi_two :
     (fun s : ℝ ↦ s / (s - 1)) '' Ioi 2 = Ioo 1 2 := by
@@ -381,13 +359,14 @@ private theorem hasFDerivAt_segmentKernel (a : E → ℝ) {b : E → ℝ} (hb : 
 private theorem integrable_segmentKernelDeriv {a b : E → ℝ} (ha : Continuous a)
     (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
     Integrable (segmentKernelDeriv a b x) (μ.prod (volume.restrict (Icc (1 : ℝ) 2))) := by
-  refine integrable_slab hac ?_ fun y hy s ↦ by
+  refine integrable_prod_restrict_of_continuous ?_ hac isCompact_Icc fun y s _ hy ↦ by
     simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]
   have := hb.continuous
   have := hb.continuous_fderiv one_ne_zero
   unfold segmentKernelDeriv
   fun_prop
 
+omit [FiniteDimensional ℝ E] in
 private theorem hasFDerivAt_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
     (hac : HasCompactSupport a) (hb : ContDiff ℝ 1 b) (x : E) :
     HasFDerivAt (nearField μ a b)
@@ -396,10 +375,11 @@ private theorem hasFDerivAt_nearField {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
   have h := hasFDerivAt_integral_of_contDiffOn (μ := μ.prod volume) (x₀ := x) Filter.univ_mem hk
     hk.measure_ne_top Subset.rfl (contDiff_uncurry_segmentKernel ha hb).contDiffOn
   simp only [(hasFDerivAt_segmentKernel a (hb.differentiable one_ne_zero) x _).fderiv] at h
-  rw [setIntegral_slab fun y hy s ↦ by
+  rw [setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc fun y s _ hy ↦ by
     simp [segmentKernelDeriv, image_eq_zero_of_notMem_tsupport hy]] at h
   convert h using 2 with x
-  exact (setIntegral_slab fun y hy s ↦ segmentKernel_eq_zero b x hy s).symm
+  exact (setIntegral_prod_eq_integral_prod_restrict measurableSet_Icc
+    fun y s _ hy ↦ segmentKernel_eq_zero b x hy s).symm
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The divergence in `x` of the integrand is the derivative in `s` of
@@ -609,7 +589,45 @@ theorem fderiv_bogovskiiField_apply (hw : ContDiff ℝ 1 w) (hwc : HasCompactSup
     bogovskiiField_eq_sub hdw (hwc.fderiv_apply (𝕜 := ℝ) v) hf.continuous hfc]
   abel
 
-/-- **Higher derivatives of Bogovskii's field**, in a fixed direction `v`:
+/-- **Higher derivatives of Bogovskii's field**: the derivative of `B_w f` along a list `l` of
+directions is the sum of `B_{∂^s w} (∂^t f)` over the pairs `(s, t)` of complementary sublists of
+`l`. -/
+theorem iteratedFDerivAlong_bogovskiiField {l : List E} (hw : ContDiff ℝ l.length w)
+    (hwc : HasCompactSupport w) (hf : ContDiff ℝ l.length f) (hfc : HasCompactSupport f) (x : E) :
+    iteratedFDerivAlong ℝ l (fun x ↦ bogovskiiField w f x μ) x =
+      (l.sublists'.revzip.map fun p ↦
+        bogovskiiField (iteratedFDerivAlong ℝ p.1 w) (iteratedFDerivAlong ℝ p.2 f) x μ).sum := by
+  induction l generalizing x with
+  | nil => simp [List.revzip]
+  | cons v l ih =>
+    have hreg {g : E → ℝ} (hg : ContDiff ℝ (v :: l).length g) {q : List E}
+        (hq : q.length ≤ l.length) : ContDiff ℝ 1 (iteratedFDerivAlong ℝ q g) :=
+      hg.iteratedFDerivAlong q <| by
+        rw [List.length_cons, add_comm]
+        exact_mod_cast Nat.succ_le_succ hq
+    have hlen {p : List E × List E} (hp : p ∈ l.sublists'.revzip) :
+        p.1.length ≤ l.length ∧ p.2.length ≤ l.length := by
+      have h := (List.revzip_sublists' _ _ _ hp).length_eq
+      rw [List.length_append] at h
+      omega
+    have hterm (p : List E × List E) (hp : p ∈ l.sublists'.revzip) :
+        HasFDerivAt (fun y ↦ bogovskiiField (iteratedFDerivAlong ℝ p.1 w)
+          (iteratedFDerivAlong ℝ p.2 f) y μ) _ x :=
+      ((contDiff_bogovskiiField (n := 1) μ (hreg hw (hlen hp).1) (hwc.iteratedFDerivAlong ℝ _)
+        (hreg hf (hlen hp).2) (hfc.iteratedFDerivAlong ℝ _)).differentiable
+          one_ne_zero x).hasFDerivAt
+    rw [iteratedFDerivAlong_cons_apply, funext (ih (hw.of_le (by simp)) (hf.of_le (by simp)))]
+    conv_lhs => simp only [← Fin.sum_univ_fun_getElem]
+    rw [fderiv_fun_sum fun k _ ↦ (hterm _ (List.getElem_mem k.isLt)).differentiableAt, sum_apply,
+      Fin.sum_univ_fun_getElem l.sublists'.revzip fun p ↦ fderiv ℝ (fun y ↦ bogovskiiField
+        (iteratedFDerivAlong ℝ p.1 w) (iteratedFDerivAlong ℝ p.2 f) y μ) x v,
+      List.map_congr_left fun p hp ↦ fderiv_bogovskiiField_apply μ (hreg hw (hlen hp).1)
+        (hwc.iteratedFDerivAlong ℝ _) (hreg hf (hlen hp).2) (hfc.iteratedFDerivAlong ℝ _) x v]
+    simp only [List.sum_map_add, List.revzip_sublists'_cons, List.map_append, List.map_map,
+      List.sum_append, Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq,
+      iteratedFDerivAlong_cons]
+
+/-- **Higher derivatives of Bogovskii's field in a fixed direction** `v`:
 `∂_v ^ n (B_w f) = ∑_{i + j = n} (n choose i) B_{∂_v ^ i w} (∂_v ^ j f)`. -/
 theorem iteratedFDerivAlong_replicate_bogovskiiField {n : ℕ} (hw : ContDiff ℝ n w)
     (hwc : HasCompactSupport w) (hf : ContDiff ℝ n f) (hfc : HasCompactSupport f) (v x : E) :
@@ -617,33 +635,9 @@ theorem iteratedFDerivAlong_replicate_bogovskiiField {n : ℕ} (hw : ContDiff �
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 •
         bogovskiiField (iteratedFDerivAlong ℝ (List.replicate ij.1 v) w)
           (iteratedFDerivAlong ℝ (List.replicate ij.2 v) f) x μ := by
-  rcases hfc.eq_zero_or_finiteDimensional ℝ hf.continuous with rfl | _
-  · simp [← Pi.zero_def]
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    have hle : ((n : ℕ) : ℕ∞ω) ≤ (n + 1 : ℕ) := by exact_mod_cast n.le_succ
-    have hreg {g : E → ℝ} (hg : ContDiff ℝ (n + 1 : ℕ) g) {k : ℕ} (hk : k ≤ n) :
-        ContDiff ℝ 1 (iteratedFDerivAlong ℝ (List.replicate k v) g) :=
-      contDiff_iff_contDiffAt.2 fun y ↦ hg.contDiffAt.iteratedFDerivAlong _ <| by
-        rw [List.length_replicate, add_comm]
-        exact_mod_cast Nat.succ_le_succ hk
-    rw [List.replicate_succ, iteratedFDerivAlong_cons_apply,
-      funext fun y ↦ ih (hw.of_le hle) (hf.of_le hle) y]
-    have hd {ij : ℕ × ℕ} (hij : ij ∈ Finset.antidiagonal n) := hasFDerivAt_bogovskiiField μ
-      (hreg hw (Finset.HasAntidiagonal.antidiagonal.fst_le hij)) (hwc.iteratedFDerivAlong ℝ _)
-      (hreg hf (Finset.HasAntidiagonal.antidiagonal.snd_le hij)) (hfc.iteratedFDerivAlong ℝ _) x
-    rw [fderiv_fun_sum fun ij hij ↦ (hd hij).differentiableAt.fun_const_smul _,
-      sum_apply, Finset.sum_antidiagonal_choose_succ_nsmul
-        (fun i j ↦ bogovskiiField (iteratedFDerivAlong ℝ (List.replicate i v) w)
-          (iteratedFDerivAlong ℝ (List.replicate j v) f) x μ), ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun ij hij ↦ ?_
-    rw [fderiv_fun_const_smul (hd hij).differentiableAt, smul_apply,
-      fderiv_bogovskiiField_apply μ (hreg hw (Finset.HasAntidiagonal.antidiagonal.fst_le hij))
-        (hwc.iteratedFDerivAlong ℝ _) (hreg hf (Finset.HasAntidiagonal.antidiagonal.snd_le hij))
-        (hfc.iteratedFDerivAlong ℝ _), smul_add,
-      Nat.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm]
-    simp only [List.replicate_succ, iteratedFDerivAlong_cons]
+  rw [iteratedFDerivAlong_bogovskiiField μ (by simpa using hw) hwc (by simpa using hf) hfc,
+    List.sum_map_revzip_sublists'_replicate n v fun s t ↦
+      bogovskiiField (iteratedFDerivAlong ℝ s w) (iteratedFDerivAlong ℝ t f) x μ]
 
 /-! ### Divergence -/
 
@@ -681,11 +675,8 @@ theorem sum_fderiv_bogovskiiField_apply_eq {ι : Type*} [Fintype ι] [DecidableE
     (x : EuclideanSpace ℝ ι) :
     ∑ i, fderiv ℝ (fun z ↦ (bogovskiiField w f z) i) x (EuclideanSpace.single i 1) = f x := by
   have hd := (hasFDerivAt_bogovskiiField volume hw hwc hf hfc x).differentiableAt
-  rw [← trace_fderiv_bogovskiiField_eq volume hw hwc hf hfc hw1 hf0 x,
-    LinearMap.trace_eq_sum_apply_euclideanSpace_single]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasFDerivAt.comp x hd.hasFDerivAt
-  exact congr($(h.fderiv) (EuclideanSpace.single i 1))
+  rw [← trace_fderiv_eq_sum_fderiv_apply_single hd,
+    trace_fderiv_bogovskiiField_eq volume hw hwc hf hfc hw1 hf0 x]
 
 end Haar
 
