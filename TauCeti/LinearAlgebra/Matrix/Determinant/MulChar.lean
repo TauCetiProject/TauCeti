@@ -45,8 +45,8 @@ theorem smul_det_inv_mul_eq [CommMonoidWithZero S] (χ : MulChar R S) (k : GL n 
     χ (k : Matrix n n R).det • (fun y : Matrix n n R ↦ χ (((k⁻¹ : GL n R) : Matrix n n R) * y).det)
       = fun y : Matrix n n R ↦ χ y.det := by
   funext y
-  rw [Pi.smul_apply, smul_eq_mul, ← map_mul, ← Matrix.det_mul, ← Matrix.mul_assoc,
-    Units.mul_inv, Matrix.one_mul]
+  rw [Pi.smul_apply, smul_eq_mul, ← map_mul, ← Matrix.det_mul,
+    Units.mul_inv_cancel_left]
 
 /-- If `GL n R` is finite, for instance if `R` is finite, the determinant character `x ↦ χ x.det`
 expands as the sum over `GL n R` of `χ y.det` times the indicator `Pi.single y 1`. -/
