@@ -54,13 +54,13 @@ two real places, and `1 + 2 / 2 = 2` is the number of infinite places.
 * `TauCeti.tateInvariant_eq_mul_div`: if `p ≠ 0` in `S`, then for an ideal `v` over `p` the
   invariant is `e(v) f(v) ord_v(π) / ord_v(p ^ a)`.
 * `TauCeti.tateInvariant_pow`: the invariant of `π ^ n` is `n` times the invariant of `π`.
-* `TauCeti.tateInvariant_pow_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and
+* `TauCeti.tateInvariant_mul_pow`: in the same ring `S` and at the same ideal `v`, replacing `π` and
   `a` by `π ^ n` and `a * n`, for `n ≠ 0`, does not change the number.
 * `TauCeti.tateInvariant_add_tateInvariant_map`: if `π * σ π = p ^ a` for an automorphism `σ`
   of `S`, `a ≠ 0` and `p ≠ 0` in `S`, then for an ideal `v` over `p` the invariants at `v` and `σ v`
   add up to `e(v) f(v)`.
-* `TauCeti.tateInvariant_eq_zero_of_dvd_pow`: if `π` divides a power of `p`, the invariant
-  vanishes at the primes that do not contain `p`.
+* `TauCeti.tateInvariant_eq_zero_of_dvd_pow`: if `π` divides a power of an element `x`, the
+  invariant vanishes at the ideals that do not contain `x`.
 * `TauCeti.IsWeilNumber.sum_tateInvariant`: for a number field `K` and an algebraic integer `π`
   that is a Weil `p ^ a`-number of weight `n`, for a prime number `p` and a natural number `n`, the
   invariants at the primes over `p` add up to `n [K : ℚ] / 2`.
@@ -157,15 +157,15 @@ theorem tateInvariant_pow (a : ℕ) (π : S) (v : Ideal S) (n : ℕ) :
 `n ≠ 0`, does not change the number `f(v) ord_v(π) / a`. This does not compare endomorphism
 algebras over the extension of degree `n` of the finite field: the center `ℚ(π ^ n)` of the new
 algebra can be smaller than `ℚ(π)`, and then its places are different. -/
-theorem tateInvariant_pow_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
+theorem tateInvariant_mul_pow {n : ℕ} (hn : n ≠ 0) (a : ℕ) (π : S) (v : Ideal S) :
     tateInvariant (a * n) (π ^ n) v = tateInvariant a π v := by
   classical
   rw [tateInvariant_pow, tateInvariant_def, tateInvariant_def, Nat.cast_mul]
   field_simp
 
-/-- If `π` divides a power of `p`, then Tate's invariant of `π` vanishes at every ideal that
-does not contain `p`. -/
-theorem tateInvariant_eq_zero_of_dvd_pow {n : ℕ} (hπ : π ∣ (p : S) ^ n) (hv : (p : S) ∉ v)
+/-- If `π` divides a power of `x`, then Tate's invariant of `π` vanishes at every ideal that
+does not contain `x`. -/
+theorem tateInvariant_eq_zero_of_dvd_pow {x : S} {n : ℕ} (hπ : π ∣ x ^ n) (hv : x ∉ v)
     (a : ℕ) : tateInvariant a π v = 0 := by
   classical
   have hcount : (normalizedFactors (span {π})).count v = 0 := by
@@ -231,7 +231,7 @@ theorem tateInvariant_add_tateInvariant_map (hp : (p : S) ≠ 0) (ha : a ≠ 0) 
   have hmap : tateInvariant a π (v.map σ) = tateInvariant a (σ π) v := by
     simpa only [hσσ] using tateInvariant_map_ringEquiv σ a (σ π) v
   have hpow : tateInvariant a ((p : S) ^ a) v = tateInvariant 1 (p : S) v := by
-    simpa only [one_mul] using tateInvariant_pow_pow ha 1 (p : S) v
+    simpa only [one_mul] using tateInvariant_mul_pow ha 1 (p : S) v
   rw [hmap, ← tateInvariant_mul hπ hσπ, h, hpow, tateInvariant_def,
     ← ramificationIdx_int_eq_count hp]
   push_cast
