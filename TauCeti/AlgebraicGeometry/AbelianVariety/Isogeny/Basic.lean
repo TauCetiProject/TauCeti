@@ -29,7 +29,7 @@ a homomorphism.
 * `AbelianVariety.IsIsogeny.comp` composes isogenies;
 * `AbelianVariety.isIsogeny_baseChange_iff` shows that field extension preserves and reflects
   isogenies;
-* `AbelianVariety.IsIsogeny.prodMap` shows that a product of isogenies is an isogeny;
+* `AbelianVariety.IsIsogeny.tensorHom` shows that a product of isogenies is an isogeny;
 * `AbelianVariety.isIsogeny_mulBy_neg_one` supplies the multiplication-by-negative-one isogeny.
 
 That multiplication by every nonzero integer `n` is an isogeny requires torsion theory that is
@@ -40,7 +40,7 @@ morphism properties, including their stability under composition, isomorphism, a
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry MonoidalCategory
 
 namespace TauCeti
 
@@ -150,21 +150,12 @@ lemma IsIsogeny.baseChange {A B : AbelianVariety K} {f : A ⟶ B} (hf : IsIsogen
     (L : Type u) [Field L] [Algebra K L] : IsIsogeny (Hom.baseChange f L) :=
   (isIsogeny_baseChange_iff f L).mpr hf
 
-/-- A product of two isogenies is an isogeny. -/
-theorem IsIsogeny.prodMap {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
-    (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (prod.map f g) := by
-  -- On underlying schemes, `prod.map f g` is the map of fibre products over `Spec K` induced by
-  -- `f` and `g`, up to the identifications of the fibre products with the product schemes.
-  have key (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
-      [P.IsMultiplicative] (hf : P (Hom.toSchemeHom f))
-      (hg : P (Hom.toSchemeHom g)) : P (Hom.toSchemeHom (prod.map f g)) := by
-    rw [Hom.toSchemeHom, prod.toOverHom_map, Over.comp_left, Over.comp_left, Over.eqToHom_left,
-      Over.eqToHom_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso,
-      Over.tensorHom_left]
-    exact MorphismProperty.pullbackMap hf hg (Over.w _).symm (Over.w _).symm
+/-- A tensor product (that is, a product) of two isogenies is an isogeny. -/
+theorem IsIsogeny.tensorHom {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
+    (hf : IsIsogeny f) (hg : IsIsogeny g) : IsIsogeny (f ⊗ₘ g) := by
   rw [isIsogeny_iff] at hf hg ⊢
-  exact ⟨key (@IsFinite : MorphismProperty Scheme) hf.1 hg.1,
-    key (@Surjective : MorphismProperty Scheme) hf.2 hg.2⟩
+  exact ⟨toSchemeHom_tensorHom_mem @IsFinite hf.1 hg.1,
+    toSchemeHom_tensorHom_mem @Surjective hf.2 hg.2⟩
 
 /-! ### A multiplication isogeny -/
 

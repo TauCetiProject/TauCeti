@@ -26,12 +26,17 @@ space of a product at the identity has the sum of the dimensions of the tangent 
 factors (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_tangentSpace_prod`), and the trivial
 abelian variety has zero tangent space.
 
-Homomorphisms act componentwise on products (`TauCeti.AlgebraicGeometry.AbelianVariety.prod.map`),
-and on underlying group schemes this is the induced map of fibre products
-(`TauCeti.AlgebraicGeometry.AbelianVariety.prod.toOverHom_map`). The product with its projections
-is a limit cone (`prod.binaryFanIsLimit`), and Mathlib's `BinaryFan` API applied to it shows that
-products are associative up to the isomorphism `prod.assoc`, symmetric up to `prod.braid`, and that
-a factor of dimension zero (more generally, a terminal one) can be dropped
+The product with its projections is a limit cone (`prod.binaryFanIsLimit`). Together with the
+terminal trivial abelian variety this makes `AbelianVariety K` a cartesian monoidal category
+(`TauCeti.AlgebraicGeometry.AbelianVariety.cartesianMonoidalCategory`, via Mathlib's
+`CategoryTheory.CartesianMonoidalCategory.ofChosenFiniteProducts`) whose tensor product is `prod`,
+with the induced symmetric braiding. Mathlib's cartesian monoidal API thus supplies the product
+`f ⊗ₘ g` of homomorphisms, the associator and the braiding. On underlying group schemes `f ⊗ₘ g` is
+the induced map of fibre products
+(`TauCeti.AlgebraicGeometry.AbelianVariety.toOverHom_tensorHom`), so a property of morphisms of
+schemes stable under base change and composition passes to it
+(`TauCeti.AlgebraicGeometry.AbelianVariety.toSchemeHom_tensorHom_mem`). Mathlib's `BinaryFan` API
+shows that a factor of dimension zero (more generally, a terminal one) can be dropped
 (`prod.isIso_fst_of_isTerminal`, `prod.isIso_snd_of_isTerminal`). The base change of a product
 along a field extension is the product of the base changes (`prod.baseChangeIso`), since the
 pullback functor preserves binary products.
@@ -315,7 +320,7 @@ lemma binaryFan_snd (A B : AbelianVariety K) : (binaryFan A B).snd = snd A B :=
   rfl
 
 /-- The product `prod A B` with its two projections is a limit cone, so Mathlib's `BinaryFan`
-constructions (braiding, associator, dropping a terminal factor) apply to it. -/
+constructions apply to it. -/
 def binaryFanIsLimit (A B : AbelianVariety K) :
     IsLimit (binaryFan A B) :=
   BinaryFan.IsLimit.mk _
@@ -327,109 +332,70 @@ def binaryFanIsLimit (A B : AbelianVariety K) :
         (hfst.trans (lift_fst f g).symm)
         (hsnd.trans (lift_snd f g).symm))
 
-/-- The product of two homomorphisms, acting componentwise. -/
-def map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') : prod A B ⟶ prod A' B' :=
-  lift (fst A B ≫ f) (snd A B ≫ g)
+end prod
 
-/-- The first component of a product of homomorphisms. -/
-@[reassoc (attr := simp)]
-lemma map_fst {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
-    map f g ≫ fst A' B' = fst A B ≫ f :=
-  lift_fst _ _
+/-- Abelian varieties over `K` form a cartesian monoidal category, with tensor product the product
+`prod A B` and its projections, and with unit the trivial abelian variety. -/
+instance cartesianMonoidalCategory : CartesianMonoidalCategory (AbelianVariety K) :=
+  .ofChosenFiniteProducts ⟨asEmptyCone (trivial K), isTerminalTrivial K⟩
+    (fun A B ↦ ⟨prod.binaryFan A B, prod.binaryFanIsLimit A B⟩)
 
-/-- The second component of a product of homomorphisms. -/
-@[reassoc (attr := simp)]
-lemma map_snd {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
-    map f g ≫ snd A' B' = snd A B ≫ g :=
-  lift_snd _ _
+/-- The symmetric braiding of the cartesian monoidal structure on abelian varieties, exchanging
+the two factors of a product. -/
+instance braidedCategory : BraidedCategory (AbelianVariety K) :=
+  .ofCartesianMonoidalCategory
 
-/-- The product of two identities is the identity. -/
+/-- The group scheme underlying a tensor product of abelian varieties is the fibre product group
+scheme. -/
 @[simp]
-lemma map_id (A B : AbelianVariety K) : map (𝟙 A) (𝟙 B) = 𝟙 (prod A B) := by
-  apply hom_ext <;> simp
+lemma tensorObj_toOver (A B : AbelianVariety K) : (A ⊗ B).toOver = A.toOver ⊗ B.toOver :=
+  prod_toOver A B
 
-/-- Products of homomorphisms compose componentwise. -/
-@[reassoc]
-lemma map_comp {A B A' B' A'' B'' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') (f' : A' ⟶ A'')
-    (g' : B' ⟶ B'') : map (f ≫ f') (g ≫ g') = map f g ≫ map f' g' := by
-  apply hom_ext <;> simp
+/-- The scheme underlying a tensor product of abelian varieties is the fibre product of the two
+underlying schemes over `Spec K`. -/
+@[simp]
+lemma tensorObj_toScheme (A B : AbelianVariety K) :
+    (A ⊗ B).toScheme = pullback A.toOver.hom B.toOver.hom :=
+  prod_toScheme A B
 
-/-- Composing a pair of homomorphisms with a product of homomorphisms acts componentwise. -/
-@[reassoc (attr := simp)]
-lemma lift_map {A B A' B' C : AbelianVariety K} (a : C ⟶ A) (b : C ⟶ B) (f : A ⟶ A')
-    (g : B ⟶ B') : lift a b ≫ map f g = lift (a ≫ f) (b ≫ g) := by
-  rw [map, comp_lift, ← Category.assoc, lift_fst, ← Category.assoc, lift_snd]
-
-/-- The morphism over `Spec K` underlying a product of homomorphisms is the tensor product of the
-underlying morphisms of group schemes, that is, the induced map of fibre products. -/
-lemma toOverHom_map {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
-    Hom.toOverHom (map f g) = eqToHom (prod_toOver A B) ≫
-      (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫ eqToHom (prod_toOver A' B').symm := by
-  rw [map, toOverHom_lift, ← Category.assoc]
+/-- The morphism over `Spec K` underlying a tensor product of homomorphisms is the tensor product
+of the underlying morphisms of group schemes, that is, the induced map of fibre products. -/
+lemma toOverHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    Hom.toOverHom (f ⊗ₘ g) = eqToHom (tensorObj_toOver A B) ≫
+      (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
+        eqToHom (tensorObj_toOver A' B').symm := by
+  -- The tensor product of homomorphisms is by definition the pairing `prod.lift`.
+  change Hom.toOverHom (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) =
+    eqToHom (prod_toOver A B) ≫ (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
+      eqToHom (prod_toOver A' B').symm
+  rw [prod.toOverHom_lift, ← Category.assoc]
   congr 1
   apply CartesianMonoidalCategory.hom_ext
-  · simp only [CartesianMonoidalCategory.lift_fst, Hom.toOverHom_comp, toOverHom_fst,
+  · simp only [CartesianMonoidalCategory.lift_fst, Hom.toOverHom_comp, prod.toOverHom_fst,
       Category.assoc, tensorHom_fst]
-  · simp only [CartesianMonoidalCategory.lift_snd, Hom.toOverHom_comp, toOverHom_snd,
+  · simp only [CartesianMonoidalCategory.lift_snd, Hom.toOverHom_comp, prod.toOverHom_snd,
       Category.assoc, tensorHom_snd]
 
-/-- The associativity isomorphism `(A × B) × C ≅ A × (B × C)` of products of abelian
-varieties, the associator of the limit cones `prod.binaryFanIsLimit`. -/
-def assoc (A B C : AbelianVariety K) : prod (prod A B) C ≅ prod A (prod B C) :=
-  BinaryFan.associator (binaryFanIsLimit A B) (binaryFanIsLimit B C)
-    (binaryFanIsLimit (prod A B) C) (binaryFanIsLimit A (prod B C))
+/-- On underlying schemes, a tensor product of homomorphisms is the induced map of fibre products
+over `Spec K`, up to the identifications of the fibre products with the product schemes. -/
+lemma toSchemeHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    Hom.toSchemeHom (f ⊗ₘ g) = eqToHom (tensorObj_toScheme A B) ≫
+      pullback.map _ _ _ _ (Hom.toSchemeHom f) (Hom.toSchemeHom g) (𝟙 _)
+        (by simp) (by simp) ≫
+      eqToHom (tensorObj_toScheme A' B').symm := by
+  simpa only [Over.comp_left, Over.eqToHom_left, Over.tensorHom_left] using
+    congrArg Over.Hom.left (toOverHom_tensorHom f g)
 
-/-- The first component of the associativity isomorphism. -/
-@[reassoc (attr := simp)]
-lemma assoc_hom_fst (A B C : AbelianVariety K) :
-    (assoc A B C).hom ≫ fst A (prod B C) = fst (prod A B) C ≫ fst A B :=
-  IsLimit.conePointUniqueUpToIso_hom_comp _ _ (⟨.left⟩ : Discrete WalkingPair)
+/-- A morphism property of schemes that is stable under base change and composition and contains
+the identities holds for a tensor product of homomorphisms if it holds for both factors. -/
+lemma toSchemeHom_tensorHom_mem (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange]
+    [P.IsMultiplicative] {A B A' B' : AbelianVariety K} {f : A ⟶ A'} {g : B ⟶ B'}
+    (hf : P (Hom.toSchemeHom f)) (hg : P (Hom.toSchemeHom g)) :
+    P (Hom.toSchemeHom (f ⊗ₘ g)) := by
+  rw [toSchemeHom_tensorHom, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso]
+  exact MorphismProperty.pullbackMap hf hg (Over.w _).symm (Over.w _).symm
 
-/-- The second component of the associativity isomorphism. -/
-@[reassoc (attr := simp)]
-lemma assoc_hom_snd (A B C : AbelianVariety K) :
-    (assoc A B C).hom ≫ snd A (prod B C) = lift (fst (prod A B) C ≫ snd A B) (snd (prod A B) C) :=
-  IsLimit.conePointUniqueUpToIso_hom_comp _ _ (⟨.right⟩ : Discrete WalkingPair)
-
-/-- The first component of the inverse of the associativity isomorphism. -/
-@[reassoc (attr := simp)]
-lemma assoc_inv_fst (A B C : AbelianVariety K) :
-    (assoc A B C).inv ≫ fst (prod A B) C =
-      lift (fst A (prod B C)) (snd A (prod B C) ≫ fst B C) := by
-  rw [Iso.inv_comp_eq]
-  apply hom_ext <;> simp
-
-/-- The second component of the inverse of the associativity isomorphism. -/
-@[reassoc (attr := simp)]
-lemma assoc_inv_snd (A B C : AbelianVariety K) :
-    (assoc A B C).inv ≫ snd (prod A B) C = snd A (prod B C) ≫ snd B C := by
-  rw [Iso.inv_comp_eq]
-  simp
-
-/-- The isomorphism `A × B ≅ B × A` exchanging the factors, the braiding of the limit cones
-`prod.binaryFanIsLimit`. -/
-def braid (A B : AbelianVariety K) : prod A B ≅ prod B A :=
-  BinaryFan.braiding (binaryFanIsLimit A B) (binaryFanIsLimit B A)
-
-/-- The first component of the exchange of factors is the second projection. -/
-@[reassoc (attr := simp)]
-lemma braid_hom_fst (A B : AbelianVariety K) : (braid A B).hom ≫ fst B A = snd A B :=
-  BinaryFan.braiding_hom_fst _ _
-
-/-- The second component of the exchange of factors is the first projection. -/
-@[reassoc (attr := simp)]
-lemma braid_hom_snd (A B : AbelianVariety K) : (braid A B).hom ≫ snd B A = fst A B :=
-  BinaryFan.braiding_hom_snd _ _
-
-/-- The first component of the inverse exchange of factors is the second projection. -/
-@[reassoc (attr := simp)]
-lemma braid_inv_fst (A B : AbelianVariety K) : (braid A B).inv ≫ fst A B = snd B A :=
-  BinaryFan.braiding_inv_fst _ _
-
-/-- The second component of the inverse exchange of factors is the first projection. -/
-@[reassoc (attr := simp)]
-lemma braid_inv_snd (A B : AbelianVariety K) : (braid A B).inv ≫ snd A B = fst B A :=
-  BinaryFan.braiding_inv_snd _ _
+namespace prod
 
 /-- The first projection from a product with a terminal second factor, such as a
 zero-dimensional abelian variety, is an isomorphism. -/

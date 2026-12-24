@@ -24,7 +24,7 @@ and the isogeny are defined over `K`.
 If there is an isogeny `B → A`, then `B` is an isogeny factor of `A`, with zero-dimensional
 complement, and every zero-dimensional abelian variety is one, with complement `A`. The relation is
 transitive, because a product of isogenies is an isogeny
-(`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.prodMap`); in particular it is invariant under
+(`TauCeti.AlgebraicGeometry.AbelianVariety.IsIsogeny.tensorHom`); in particular it is invariant under
 isogenies `B′ → B` and `A → A′`. Each factor `B` of a product `B × C` is an isogeny factor of it.
 An isogeny factor over `K` remains one after every extension of the ground field, since the base
 change of a product is the product of the base changes
@@ -80,12 +80,6 @@ def IsIsogenyFactor (B A : AbelianVariety K) : Prop :=
 
 variable {A B C D : AbelianVariety K}
 
-/-- `B` is an isogeny factor of `A` exactly when some product `B × C` maps isogenously onto
-`A`. -/
-theorem isIsogenyFactor_iff :
-    IsIsogenyFactor B A ↔ ∃ (C : AbelianVariety K) (φ : prod B C ⟶ A), IsIsogeny φ :=
-  Iff.rfl
-
 /-- An isogeny `B × C → A` exhibits `B` as an isogeny factor of `A`. -/
 theorem IsIsogeny.isIsogenyFactor_of_prod {φ : prod B C ⟶ A} (hφ : IsIsogeny φ) :
     IsIsogenyFactor B A :=
@@ -114,7 +108,7 @@ theorem isIsogenyFactor_prod_left (B C : AbelianVariety K) : IsIsogenyFactor B (
 
 /-- The second factor of a product is an isogeny factor of the product. -/
 theorem isIsogenyFactor_prod_right (B C : AbelianVariety K) : IsIsogenyFactor C (prod B C) :=
-  (isIsogeny_of_isIso (prod.braid C B).hom).isIsogenyFactor_of_prod
+  (isIsogeny_of_isIso (β_ C B).hom).isIsogenyFactor_of_prod
 
 /-- Being an isogeny factor is transitive. -/
 @[trans]
@@ -123,8 +117,8 @@ theorem IsIsogenyFactor.trans (hDB : IsIsogenyFactor D B) (hBA : IsIsogenyFactor
   obtain ⟨E, ψ, hψ⟩ := hDB
   obtain ⟨C, φ, hφ⟩ := hBA
   -- `D × (E × C) ≅ (D × E) × C → B × C → A`.
-  exact ((isIsogeny_of_isIso (prod.assoc D E C).inv).comp
-    ((hψ.prodMap (isIsogeny_id C)).comp hφ)).isIsogenyFactor_of_prod
+  exact ((isIsogeny_of_isIso (α_ D E C).inv).comp
+    ((hψ.tensorHom (isIsogeny_id C)).comp hφ)).isIsogenyFactor_of_prod
 
 /-- An isogeny factor of `A` is an isogeny factor of the target of every isogeny `A → A′`. -/
 theorem IsIsogenyFactor.of_isIsogeny_right (h : IsIsogenyFactor B A) {A' : AbelianVariety K}
