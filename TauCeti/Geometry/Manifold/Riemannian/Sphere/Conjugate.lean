@@ -89,21 +89,12 @@ theorem not_injective_mfderiv_riemannianExp_sphere_iff (hn : 2 ≤ n) (p : spher
     ¬ Injective (mfderiv 𝓘(ℝ, TangentSpace (𝓡 n) p) (𝓡 n)
         (riemannianExp (𝓡 n) (sphere (0 : E) 1) p) v) ↔
       ∃ k : ℤ, k ≠ 0 ∧ ‖v‖ = k * Real.pi := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · refine iff_of_false
-      (not_not.2 (injective_mfderiv_riemannianExp_sphere_of_norm_lt_pi
-        (by simpa using Real.pi_pos)))
-      ?_
-    rintro ⟨k, hk, h⟩
-    exact mul_ne_zero (Int.cast_ne_zero.2 hk) Real.pi_ne_zero (h.symm.trans norm_zero)
-  have ha : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
-  set u : TangentSpace (𝓡 n) p := ‖v‖⁻¹ • v with hu_def
-  have hu : ‖u‖ = 1 := by rw [hu_def, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ ha]
   have h := isConjugateOn_iff_not_injective_mfderiv_riemannianExp (I := 𝓡 n)
-    (M := sphere (0 : E) 1) (isGeodesicCurveOn_riemannianExp_smul_sphere_univ p u)
-    isPreconnected_univ (geodesicInterval_sphere p u).symm.subset (mem_univ 0) (mem_univ ‖v‖) ha
-  rw [hu_def, smul_inv_smul₀ ha v] at h
-  rw [← h, isConjugateOn_riemannianExp_smul_sphere_iff hn p, ← hu_def, hu, mul_one]
+    (M := sphere (0 : E) 1) (isGeodesicCurveOn_riemannianExp_smul_sphere_univ p v)
+    isPreconnected_univ (geodesicInterval_sphere p v).symm.subset (mem_univ 0) (mem_univ 1)
+    one_ne_zero
+  rw [one_smul] at h
+  rw [← h, isConjugateOn_riemannianExp_smul_sphere_iff hn p, one_mul]
 
 /-- **Critical values of the exponential map of the round sphere.** For `n ≥ 2`, the critical
 values of `exp_p` are `p` and its antipode `-p`: vectors of norm `π` are sent to `-p` and vectors
