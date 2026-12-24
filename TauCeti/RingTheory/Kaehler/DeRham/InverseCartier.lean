@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.AddPow
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Kaehler.Basic
@@ -56,6 +57,10 @@ isomorphism.
 * `TauCeti.KaehlerDeRham.inverseCartier_mem_cohomologyGrading`: `C⁻¹` maps `n`-forms to classes
   of degree `n`.
 * `TauCeti.KaehlerDeRham.inverseCartier_units_inv_smul_ι_D`: `C⁻¹ (u⁻¹ du) = [u⁻¹ du]`.
+* `TauCeti.KaehlerDeRham.mem_logarithmicForms_zero_iff`: `ν(0)` consists of the functions `a`
+  with `a ^ p = a`.
+* `TauCeti.KaehlerDeRham.units_inv_smul_ι_D_mem_logarithmicForms`: `u⁻¹ du` is a logarithmic
+  `1`-form.
 
 ## References
 
@@ -341,5 +346,33 @@ theorem mem_logarithmicForms_iff {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]} :
     ω ∈ logarithmicForms p R S n ↔ ω ∈ ⋀[S]^n Ω[S⁄R] ∧ ∃ h : ω ∈ (isDGAlgebra R S).cycles,
       Ideal.Quotient.mk (isDGAlgebra R S).boundaries.asIdeal ⟨ω, h⟩ = inverseCartier p R S ω :=
   Iff.rfl
+
+variable {R S}
+
+/-- **Logarithmic forms of degree zero**: `ν(0)` consists of the functions `a` with
+`a ^ p = a`. -/
+theorem mem_logarithmicForms_zero_iff {ω : ExteriorAlgebra S Ω[S⁄R]} :
+    ω ∈ logarithmicForms p R S 0 ↔
+      ∃ a : S, a ^ p = a ∧ algebraMap S (ExteriorAlgebra S Ω[S⁄R]) a = ω := by
+  rw [mem_logarithmicForms_iff]
+  constructor
+  · rintro ⟨h0, hc, he⟩
+    obtain ⟨a, rfl⟩ : ∃ a : S, algebraMap S _ a = ω :=
+      ⟨_, (exteriorPower.coe_eq_algebraMap_zeroEquiv ⟨ω, h0⟩).symm⟩
+    rw [inverseCartier_algebraMap, IsDGAlgebra.quotientMk_eq_quotientMk_iff, ← map_sub,
+      algebraMap_mem_range_extDeriv_iff, sub_eq_zero] at he
+    exact ⟨a, he.symm, rfl⟩
+  · rintro ⟨a, ha, rfl⟩
+    refine ⟨SetLike.algebraMap_mem_graded (fun n : ℕ ↦ ⋀[S]^n Ω[S⁄R]) a,
+      ha ▸ algebraMap_pow_mem_cycles (CharP.cast_eq_zero S p) a, ?_⟩
+    rw [inverseCartier_algebraMap]
+    exact congrArg _ (Subtype.ext (congrArg (algebraMap S _) ha.symm))
+
+/-- The logarithmic differential `u⁻¹ du` of a unit `u` is a logarithmic `1`-form. -/
+theorem units_inv_smul_ι_D_mem_logarithmicForms (u : Sˣ) :
+    (↑u⁻¹ : S) • ExteriorAlgebra.ι S (D R S u) ∈ logarithmicForms p R S 1 := by
+  refine (mem_logarithmicForms_iff p R S).mpr
+    ⟨?_, _, (inverseCartier_units_inv_smul_ι_D p R S u).symm⟩
+  exact Submodule.smul_mem _ _ (ExteriorAlgebra.ι_mem_exteriorPower_one _)
 
 end TauCeti.KaehlerDeRham

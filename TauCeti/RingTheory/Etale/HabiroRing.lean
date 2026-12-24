@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Etale.FrobeniusLift
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.PadicHabiroRing
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
@@ -32,6 +32,12 @@ zero and the equation is empty
 (`TauCeti.mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit`), so for `R = 𝓞_K[1/Δ]` only the
 primes not dividing `Δ` matter (`TauCeti.mem_arithmeticHabiroRing_iff_of_isUnit`).
 
+At a single prime `p` the equations are those of `TauCeti.padicHabiroRing p φ_p`, over `R̂_p`. When
+`R` is étale over `ℤ`, `φ_p` is bijective. Then the components of order prime to `p` determine the
+image of a family over `R̂_p` in all orders (`TauCeti.arithmeticHabiroRing.toLocal_eq_toLocal_iff`),
+and the Frobenius can be removed from the equations
+(`TauCeti.mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing`).
+
 Constant families do not give `H_R` the structure of an `R`-algebra in general: the family with all
 components `a` belongs to `H_R` exactly when every `φ_p` fixes the image of `a`
 (`TauCeti.algebraMap_mem_arithmeticHabiroRing_iff`), so they do precisely when every `φ_p` fixes the
@@ -45,6 +51,8 @@ maps to `H_R` by Taylor expansion at the roots `ζ_m`
 * `TauCeti.arithmeticHabiroRing R`: the arithmetic Habiro ring `H_R`, a subring of
   `TauCeti.TaylorProduct R`.
 * `TauCeti.arithmeticHabiroRing.taylor m`: the component `H_R →+* A_m(R)⟦x⟧`.
+* `TauCeti.arithmeticHabiroRing.toPadic R p`, `TauCeti.arithmeticHabiroRing.toLocal R p`: the image
+  of `H_R` in the families over `R̂_p` glued along `φ_p`, and its components of order prime to `p`.
 * `TauCeti.arithmeticHabiroRing.map g`: the ring homomorphism `H_R →+* H_S` induced by
   `g : R →+* S`.
 * `TauCeti.arithmeticHabiroRing.ofCycloCompletion R`: Taylor expansion from the classical Habiro
@@ -55,6 +63,9 @@ maps to `H_R` by Taylor expansion at the roots `ζ_m`
 * `TauCeti.mem_arithmeticHabiroRing_iff`: membership is the system of gluing equations.
 * `TauCeti.mem_arithmeticHabiroRing_iff_forall_prime_not_isUnit`,
   `TauCeti.mem_arithmeticHabiroRing_iff_of_isUnit`: primes invertible in `R` can be left out.
+* `TauCeti.mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing`: for `R` étale over `ℤ`,
+  the Frobenius can be removed from the gluing equations at `p` by applying `φ_p ^ v_p(m)` to the
+  component of order `m`.
 * `TauCeti.algebraMap_mem_arithmeticHabiroRing_iff`: the constant families in `H_R`.
 * `TauCeti.taylorAt_mem_arithmeticHabiroRing`: Taylor families of elements of a cyclotomic
   completion of `A[q]` belong to `H_R` if the constant families from `A` do.
@@ -65,7 +76,7 @@ maps to `H_R` by Taylor expansion at the roots `ζ_m`
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler and D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241v2 (2025), §1.3–1.4, Definition 1.1 and (13), pp. 5–7.
+  arXiv:2412.04241v2 (2025), §1.3–1.4, Definition 1.1 and (13)–(15), pp. 5–7.
 -/
 
 public section
@@ -83,15 +94,19 @@ families `(f_m)` in `∏_m A_m(R)⟦x⟧` such that for every prime `p` and ever
 re-expansion of `f_m` around `ζ_n` over the `p`-adic completion of `R` is the image of `f_n` under
 the Frobenius lift of that completion. See `mem_arithmeticHabiroRing_iff`. -/
 noncomputable def arithmeticHabiroRing : Subring (TaylorProduct R) :=
-  ⨅ (p : ℕ) (_ : Fact p.Prime) (m : ℕ+) (n : ℕ+) (h : (n : ℕ) = p * m),
-    RingHom.eqLocus
-      (((cyclotomicReexpand (AdicCompletion (span {(p : R)}) R) p h).toRingHom.comp
-        (Pi.evalRingHom _ m)).comp (TaylorProduct.map (algebraMap R _)))
-      ((Pi.evalRingHom _ n).comp
-        (TaylorProduct.map
-          ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R).comp (algebraMap R _))))
+  ⨅ (p : ℕ) (_ : Fact p.Prime),
+    (padicHabiroRing p (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R)).comap
+      (TaylorProduct.map (algebraMap R _))
 
 variable {R}
+
+/-- A family belongs to the arithmetic Habiro ring exactly when for every prime `p` its image over
+the `p`-adic completion of `R` is glued along the Frobenius of that completion. -/
+theorem mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing {f : TaylorProduct R} :
+    f ∈ arithmeticHabiroRing R ↔ ∀ (p : ℕ) [Fact p.Prime],
+      TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f ∈
+        padicHabiroRing p (isFrobeniusLift_id_int.completedEtaleFrobenius R) := by
+  simp only [arithmeticHabiroRing, Subring.mem_iInf, Subring.mem_comap]
 
 /-- **The gluing equations.** A family belongs to the arithmetic Habiro ring exactly when for every
 prime `p` and every edge `m → n = p * m` the re-expansion of its component of order `m` is the
@@ -102,8 +117,7 @@ theorem mem_arithmeticHabiroRing_iff {f : TaylorProduct R} :
           (TaylorProduct.map (algebraMap R _) f m) =
         TaylorProduct.map (isFrobeniusLift_id_int.completedEtaleFrobenius R)
           (TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f) n := by
-  simp only [arithmeticHabiroRing, Subring.mem_iInf, RingHom.mem_eqLocus, TaylorProduct.map_map]
-  rfl
+  simp only [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing, mem_padicHabiroRing_iff]
 
 /-- A prime `p` that is invertible in `R` imposes no gluing condition, as the `p`-adic completion of
 `R` is then zero. -/
@@ -139,27 +153,32 @@ theorem mem_arithmeticHabiroRing_iff_of_isUnit {Δ : ℤ} (hΔ : IsUnit (Δ : R)
       hf p h fun hp ↦ hu ?_⟩
   simpa using isUnit_of_dvd_unit (map_dvd (Int.castRingHom R) hp) hΔ
 
+/-- **Untwisted gluing.** Let `R` be étale over `ℤ`. A family belongs to the arithmetic Habiro ring
+exactly when for every prime `p`, over the `p`-adic completion of `R` with its Frobenius `φ_p`, the
+family with component `φ_p ^ v_p(m) (f_m)` in order `m` satisfies the gluing equations at `p`
+without Frobenius. -/
+theorem mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing {R : Type*} [CommRing R]
+    [Algebra.Etale ℤ R] {f : TaylorProduct R} :
+    f ∈ arithmeticHabiroRing R ↔ ∀ (p : ℕ) [Fact p.Prime],
+      TaylorProduct.padicTwist p (isFrobeniusLift_id_int.completedEtaleFrobenius R)
+          (TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f) ∈
+        padicHabiroRing p (RingHom.id _) :=
+  mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing.trans <| forall₂_congr fun p _ ↦
+    (padicTwist_mem_padicHabiroRing_iff
+      (IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int p R).injective).symm
+
 /-- **Functoriality in the coefficients.** A ring homomorphism `g : R →+* S` between formally étale
 `ℤ`-algebras, applied to all coefficients, carries the arithmetic Habiro ring of `R` into that of
 `S`. -/
 theorem map_mem_arithmeticHabiroRing {S : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S]
     (g : R →+* S) {f : TaylorProduct R} (hf : f ∈ arithmeticHabiroRing R) :
     TaylorProduct.map g f ∈ arithmeticHabiroRing S := by
-  rw [mem_arithmeticHabiroRing_iff] at hf ⊢
-  intro p hp m n h
-  -- The map of `p`-adic completions induced by `g`.
-  let G : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : S)}) S :=
-    (AdicCompletion.mapₐ g.toIntAlgHom span_natCast_le_comap).toRingHom
-  have hG : (algebraMap S (AdicCompletion (span {(p : S)}) S)).comp g = G.comp (algebraMap R _) :=
-    RingHom.ext fun r ↦ (AdicCompletion.mapₐ_of g.toIntAlgHom span_natCast_le_comap r).symm
-  have hφ : (isFrobeniusLift_id_int.completedEtaleFrobenius S).comp G =
-      G.comp (isFrobeniusLift_id_int.completedEtaleFrobenius R) :=
-    RingHom.ext fun x ↦ (isFrobeniusLift_id_int.semiconj_completedEtaleFrobenius_of_semiconj
-      isFrobeniusLift_id_int (f := RingHom.id ℤ) (fun _ ↦ rfl) (Subsingleton.elim _ _) x).symm
-  have key := congr(PowerSeries.map
-    (AdjoinRoot.map G _ _ (map_cyclotomic n G).symm.dvd) $(hf p h))
-  rw [map_cyclotomicReexpand, ← TaylorProduct.map_apply, ← TaylorProduct.map_apply] at key
-  simpa only [TaylorProduct.map_map, ← RingHom.comp_assoc, hG, hφ] using key
+  rw [mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing] at hf ⊢
+  intro p hp
+  have hG := AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom (span_natCast_le_comap (n := p))
+  simpa only [TaylorProduct.map_map, hG, RingHom.toIntAlgHom_toRingHom] using
+    map_mem_padicHabiroRing (isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ g.toIntAlgHom
+      span_natCast_le_comap) (hf p)
 
 /-- **Constant families.** The constant family of `a : R` satisfies the gluing equations exactly
 when every completed Frobenius fixes `a`. So `R` does not embed into its arithmetic Habiro ring by
@@ -223,6 +242,47 @@ theorem taylor_apply (m : ℕ+) (f : arithmeticHabiroRing R) :
 theorem ext {f g : arithmeticHabiroRing R} (h : ∀ m, taylor m f = taylor m g) : f = g :=
   Subtype.ext (funext fun m ↦ by simpa using h m)
 
+section Local
+
+variable (R) (p : ℕ) [Fact p.Prime]
+
+/-- Extension of coefficients from the arithmetic Habiro ring of `R` to the `p`-adic completion of
+`R`, with values in the ring of families glued along the Frobenius of that completion. -/
+noncomputable def toPadic : arithmeticHabiroRing R →+*
+    padicHabiroRing p (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R) :=
+  (TaylorProduct.map (algebraMap R _)).restrict _ _ fun _ hf ↦
+    mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing.mp hf p
+
+variable {R}
+
+@[simp]
+theorem coe_toPadic (f : arithmeticHabiroRing R) :
+    (toPadic R p f : TaylorProduct (AdicCompletion (span {(p : R)}) R)) =
+      TaylorProduct.map (algebraMap R _) f :=
+  (rfl)
+
+variable (R) in
+/-- The **local components at `p`** of an element of the arithmetic Habiro ring: its components of
+order prime to `p`, with coefficients in the `p`-adic completion of `R`. -/
+noncomputable def toLocal :
+    arithmeticHabiroRing R →+* LocalHabiroRing (AdicCompletion (span {(p : R)}) R) p :=
+  (padicHabiroRing.toLocal p _).comp (toPadic R p)
+
+@[simp]
+theorem toLocal_apply (f : arithmeticHabiroRing R) (m : {m : ℕ+ // ¬p ∣ (m : ℕ)}) :
+    toLocal R p f m = TaylorProduct.map (algebraMap R _) (f : TaylorProduct R) m := by
+  rw [toLocal, RingHom.comp_apply, padicHabiroRing.toLocal_apply, coe_toPadic]
+
+/-- For `R` étale over `ℤ`, the local components at `p` of an element of the arithmetic Habiro ring
+determine all of its components over the `p`-adic completion of `R`. -/
+theorem toLocal_eq_toLocal_iff {R : Type*} [CommRing R] [Algebra.Etale ℤ R]
+    {f g : arithmeticHabiroRing R} :
+    toLocal R p f = toLocal R p g ↔ toPadic R p f = toPadic R p g :=
+  (padicHabiroRing.toLocal_injective
+    (IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int p R).injective).eq_iff
+
+end Local
+
 section Map
 
 variable {S T : Type*} [CommRing S] [Algebra.FormallyEtale ℤ S] [CommRing T]
@@ -245,6 +305,27 @@ theorem map_id : map (RingHom.id R) = RingHom.id (arithmeticHabiroRing R) :=
 /-- Successive changes of coefficients compose. -/
 theorem map_comp (g : S →+* T) (g' : R →+* S) : map (g.comp g') = (map g).comp (map g') :=
   RingHom.ext fun f ↦ Subtype.ext <| by simp
+
+/-- Extension of coefficients to the `p`-adic completion is natural in the étale `ℤ`-algebra: a
+homomorphism `g : R →+* S` acts through the homomorphism of `p`-adic completions that it induces. -/
+theorem toPadic_map (p : ℕ) [Fact p.Prime] (g : R →+* S) (f : arithmeticHabiroRing R) :
+    toPadic S p (map g f) = padicHabiroRing.map
+      (AdicCompletion.mapₐ g.toIntAlgHom (span_natCast_le_comap (n := p)) : _ →+* _)
+      (isFrobeniusLift_id_int.completedEtaleFrobenius_comp_mapₐ g.toIntAlgHom _)
+      (toPadic R p f) := by
+  have hG := AdicCompletion.mapₐ_comp_algebraMap g.toIntAlgHom (span_natCast_le_comap (n := p))
+  exact Subtype.ext <| by
+    simp only [coe_toPadic, coe_map, padicHabiroRing.coe_map, TaylorProduct.map_map, hG,
+      RingHom.toIntAlgHom_toRingHom]
+
+/-- The local components at `p` are natural in the étale `ℤ`-algebra: a homomorphism `g : R →+* S`
+acts on them through the homomorphism of `p`-adic completions that it induces. -/
+theorem toLocal_map (p : ℕ) [Fact p.Prime] (g : R →+* S) (f : arithmeticHabiroRing R) :
+    toLocal S p (map g f) = LocalHabiroRing.map p
+      (AdicCompletion.mapₐ g.toIntAlgHom (span_natCast_le_comap (n := p)) : _ →+* _)
+      (toLocal R p f) := by
+  rw [toLocal, RingHom.comp_apply, toPadic_map, padicHabiroRing.toLocal_map, toLocal,
+    RingHom.comp_apply]
 
 end Map
 
