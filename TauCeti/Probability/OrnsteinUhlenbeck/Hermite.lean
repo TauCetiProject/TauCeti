@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Generator
@@ -15,8 +16,10 @@ import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
 /-!
@@ -61,6 +64,7 @@ For `t < 0` the semigroup statement fails: there `P_t H_α x = H_α (e^(-t) • 
 public section
 
 open MeasureTheory ProbabilityTheory Polynomial Function InnerProductSpace Laplacian
+open scoped ENNReal
 
 namespace TauCeti.Probability
 
@@ -97,6 +101,19 @@ private theorem contDiff_prod_aeval_hermite (α : ι → ℕ) {n : WithTop ℕ�
 theorem contDiff_hermiteProd (α : ι → ℕ) {n : WithTop ℕ∞} : ContDiff ℝ n (hermiteProd α) := by
   rw [hermiteProd_eq_comp]
   exact (contDiff_prod_aeval_hermite α).comp PiLp.contDiff_ofLp
+
+/-- The multivariate Hermite polynomials have temperate growth. -/
+theorem hasTemperateGrowth_hermiteProd (α : ι → ℕ) : (hermiteProd α).HasTemperateGrowth := by
+  rw [show hermiteProd α = fun x ↦ ∏ i, aeval (x i) (hermite (α i)) from
+    funext (hermiteProd_def α)]
+  exact Function.HasTemperateGrowth.prod _ fun i _ ↦
+    (EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ).hasTemperateGrowth.aeval _
+
+/-- The multivariate Hermite polynomials have finite moments of every order under the standard
+Gaussian law. -/
+theorem memLp_hermiteProd (α : ι → ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (hermiteProd α) p (stdGaussian (EuclideanSpace ℝ ι)) :=
+  (hasTemperateGrowth_hermiteProd α).memLp_of_isGaussian _ hp
 
 /-- The Laplacian of a multivariate Hermite polynomial, differentiating each factor twice in
 turn. -/

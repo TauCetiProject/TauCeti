@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Irreducible
+import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Nonnegative
 
@@ -33,6 +34,8 @@ vertices with `m` edges that is not regular has `k_min < 2m/n < θ₁ < k_max`.
   eigenvector belongs to `θ₁` and is positive.
 * `SimpleGraph.Connected.largestEigenvalue_eq_of_pos`: for a connected graph, an eigenvector with
   positive entries belongs to `θ₁`.
+* `SimpleGraph.Connected.degree_eq_largestEigenvalue_of_le_card_filter_adj`: if a nonempty vertex
+  set of a connected graph has inner degrees at least `θ₁`, the graph is `θ₁`-regular.
 * `SimpleGraph.Connected.perronFrobenius`: for a connected graph, `θ₁` has multiplicity `1` in
   the adjacency spectrum and a positive eigenvector.
 * `SimpleGraph.Connected.secondAdjEigenvalue_lt_largestEigenvalue`: for a connected graph on at
@@ -152,6 +155,41 @@ theorem Connected.perronFrobenius [Nonempty V] (hG : G.Connected) :
       (G.card_adjSpectrum.trans_le (Fintype.card_le_one_iff_subsingleton.2 hV))
   · rw [adjSpectrum_eq_roots_charpoly, count_roots]
     exact ((isIrreducible_adjMatrix_iff (R := ℝ)).2 hG).rootMultiplicity_charpoly_eq_one hpos hAw
+
+open Finset in
+/-- **A vertex set of inner degree at least `θ₁`.** If `G` is connected and some nonempty set `s`
+of vertices has every vertex of `s` adjacent to at least `θ₁` vertices of `s`, then `G` is regular
+of degree `θ₁`. -/
+theorem Connected.degree_eq_largestEigenvalue_of_le_card_filter_adj [Nonempty V]
+    (hG : G.Connected) {s : Finset V} (hs : s.Nonempty)
+    (h : ∀ v ∈ s, G.largestEigenvalue ≤ #{w ∈ s | G.Adj v w}) (v : V) :
+    (G.degree v : ℝ) = G.largestEigenvalue := by
+  -- The indicator vector `g` of `s` satisfies `θ₁ g ≤ A g` entrywise.
+  set g : V → ℝ := fun x ↦ if x ∈ s then 1 else 0
+  have hg0 : 0 ≤ g := fun x ↦ by by_cases hx : x ∈ s <;> simp [g, hx]
+  have hle (x : V) : G.largestEigenvalue * g x ≤ (G.adjMatrix ℝ *ᵥ g) x := by
+    have hAg : (G.adjMatrix ℝ *ᵥ g) x = #{w ∈ s | G.Adj x w} := by
+      rw [adjMatrix_mulVec_apply, Finset.sum_boole, G.filter_neighborFinset_eq_filter_adj,
+        Finset.filter_univ_mem]
+    rw [hAg]
+    by_cases hx : x ∈ s
+    · simpa [g, hx] using h x hx
+    · simp [g, hx]
+  -- No inequality is strict, so `g` is a nonnegative eigenvector, hence positive.
+  have heig : G.adjMatrix ℝ *ᵥ g = G.largestEigenvalue • g := by
+    ext x
+    by_contra hne
+    exact (G.lt_largestEigenvalue_of_smul_le_mulVec hg0 hle
+      ⟨x, (hle x).lt_of_ne (by simpa [eq_comm] using hne)⟩).false
+  have hgne : g ≠ 0 := fun h0 ↦ by
+    obtain ⟨x, hx⟩ := hs
+    simpa [g, hx] using congrFun h0 x
+  have hmem (x : V) : x ∈ s := by
+    by_contra hx
+    simpa [g, hx] using (hG.eigenvalue_eq_of_nonneg hg0 hgne heig).2 x
+  -- So `g` is the all-ones vector, and `A 𝟙 = θ₁ 𝟙` reads off every degree.
+  have hv := congrFun heig v
+  simpa [g, hmem] using hv
 
 /-- For a connected graph on at least two vertices, `θ₂ < θ₁`: the largest adjacency eigenvalue
 is simple, so it does not occur again at index `1` of the sorted spectrum. -/
