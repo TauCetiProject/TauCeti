@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
 public import TauCeti.CategoryTheory.Limits.Preserves.Finite
@@ -15,8 +16,9 @@ import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 Let `C` be a monoidal category with zero morphisms and finite coproducts, whose tensor product
 preserves finite coproducts in each variable, for instance a preadditive monoidal category with
-finite biproducts. Let `I` be an additive monoid. The finitely supported `I`-graded objects of `C`
-form a monoidal category, with `(X ⊗ Y) n = ∐_{i + j = n} X i ⊗ Y j`.
+finite biproducts whose tensor product is additive in each variable (`MonoidalPreadditive`). Let `I`
+be an additive monoid. The finitely supported `I`-graded objects of `C` form a monoidal category,
+with `(X ⊗ Y) n = ∐_{i + j = n} X i ⊗ Y j`.
 
 Mathlib's monoidal structure on all graded objects needs the coproducts over the fibres of the
 addition of `I`, which are infinite for an infinite group `I`. For finitely supported objects only
@@ -63,8 +65,8 @@ private theorem fact_tensorUnit [DecidableEq I] :
     Fact (Monoidal.tensorUnit : GradedObject I C).HasFiniteSupport :=
   ⟨hasFiniteSupport_single 0 _⟩
 
-attribute [local instance] fact_obj fact_tensorUnit
-  Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts
+-- With the zero object, Mathlib finds that the tensor product preserves zero morphisms.
+attribute [local instance] fact_obj fact_tensorUnit hasZeroObject_of_hasInitial_object
 
 variable [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)]
   [∀ A : C, PreservesFiniteCoproducts (tensorRight A)]
@@ -287,7 +289,8 @@ end finiteSupportMonoidalCategory
 
 end Hypotheses
 
-/-- The assumptions hold for a preadditive monoidal category with finite biproducts. -/
+/-- The assumptions hold for a preadditive monoidal category with finite biproducts and an additive
+tensor product (`MonoidalPreadditive`). -/
 noncomputable example {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C]
     [MonoidalPreadditive C] [HasFiniteBiproducts C] : MonoidalCategory (FinitelySupported ℤ C) :=
   inferInstance

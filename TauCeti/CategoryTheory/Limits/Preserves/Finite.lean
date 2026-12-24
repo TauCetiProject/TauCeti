@@ -6,21 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Preserves.Finite
-public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 
 /-!
 # Functors that preserve finite coproducts
 
-Let `F : C ⥤ D` be a functor that preserves finite coproducts. In particular it preserves initial
-objects. This file shows two consequences for zero objects and zero morphisms.
-
-## Main results
-
-* `CategoryTheory.Limits.preservesColimit_of_finite_setOf_not_isZero`: `F` preserves the coproduct
-  of a family of objects, of any size, if only finitely many members are not zero objects.
-* `CategoryTheory.Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts`: `F` preserves zero
-  morphisms if `C` and `D` have zero morphisms and `C` has an initial object.
+A functor that preserves finite coproducts also preserves the coproduct of a family of objects of
+any size, if only finitely many members are not zero objects
+(`CategoryTheory.Limits.preservesColimit_of_finite_setOf_not_isZero`).
 -/
 
 public section
@@ -47,15 +41,5 @@ theorem Limits.preservesColimit_of_finite_setOf_not_isZero {C D J : Type*} [Cate
       · exact (IsInitial.isInitialObj F _ hj.isInitial).hom_ext _ _
       · exact Cofan.IsColimit.fac h (fun j ↦ t.inj j) ⟨j, hj⟩
     · exact (hm j).trans (Cofan.IsColimit.fac h (fun j ↦ t.inj j) j).symm
-
-/-- A functor that preserves finite coproducts preserves zero morphisms, if its source and target
-have zero morphisms and its source has an initial object. The initial object is then a zero object,
-and the functor maps it to a zero object. -/
-theorem Functor.preservesZeroMorphisms_of_preservesFiniteCoproducts {C D : Type*} [Category* C]
-    [Category* D] [HasZeroMorphisms C] [HasZeroMorphisms D] [HasInitial C] (F : C ⥤ D)
-    [PreservesFiniteCoproducts F] : F.PreservesZeroMorphisms :=
-  have : HasZeroObject C := hasZeroObject_of_hasInitial_object
-  have : HasZeroObject D := (initialIsInitial.isInitialObj F (⊥_ C)).isZero.hasZeroObject
-  Functor.preservesZeroMorphisms_of_preserves_initial_object
 
 end CategoryTheory
