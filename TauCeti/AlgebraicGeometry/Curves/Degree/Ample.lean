@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # Ample line bundles have positive degree on integral proper curves
@@ -65,8 +64,6 @@ Then every ample line-bundle class on `X` has positive Euler-characteristic degr
 may be singular, and `k` is arbitrary. -/
 theorem IsAmple.eulerDegree_pos [Nontrivial X] {a : LineBundleClass X} (ha : a.IsAmple) :
     0 < eulerDegree k a := by
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   obtain ⟨x⟩ := (inferInstance : Nonempty X)
   obtain ⟨n, -, L, hL, s, hx, hs⟩ := ha.exists_isAffineOpen_nonvanishingLocus x
   -- The section `s` vanishes somewhere, since its nonvanishing locus is affine but `X` is not.

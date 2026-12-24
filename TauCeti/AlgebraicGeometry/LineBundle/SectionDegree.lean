@@ -84,8 +84,6 @@ theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf X}
 zero exactly when it is trivial. No genus, smoothness, or rational-point assumption is needed. -/
 theorem eulerDegree_eq_zero_iff_of_ne_zero (s : Γ(L.obj, ⊤)) (hs : s ≠ 0) :
     L.eulerDegree k = 0 ↔ LineBundleClass.mk L = 1 := by
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k
-    ((relativeDimensionLE_iff_of_field (X ↘ Spec (.of k))).mp inferInstance)
   constructor
   · intro hdeg
     obtain ⟨I, hI, hclass, hdegree⟩ :=
