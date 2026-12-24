@@ -468,58 +468,33 @@ theorem intervalModuleDesc_comp_intervalModuleLift (ht : t ∈ I) (h : p t ht (x
 
 end
 
-open scoped Classical in
-/-- Extend an endomorphism of a fiber inside the interval to the whole interval module,
-by transporting it through `intervalModuleObjEquiv` on the support and using zero elsewhere. -/
+/-- Extend an endomorphism of a fiber inside the interval to the whole interval module
+by transporting the image of the generator through `intervalModuleObjEquiv` on the support. -/
 def intervalModuleEndOfFiber (ht : t ∈ I) (g : End ((intervalModule R I hI).obj t)) :
-    End (intervalModule R I hI) :=
-  let F := intervalModule R I hI
-  let e (b : ℝ) (hb : b ∈ I) : F.obj b ≃ₗ[R] R := intervalModuleObjEquiv hb
-  let l := (e t ht).toLinearMap.comp (g.asHom.hom.comp (e t ht).symm.toLinearMap)
-  let L (b : ℝ) : F.obj b ⟶ F.obj b :=
-    if hb : b ∈ I then
-      ModuleCat.ofHom ((e b hb).symm.toLinearMap.comp (l.comp (e b hb).toLinearMap))
-    else 0
-  End.of
-    { app := L
-      naturality := by
-        have hL (b : ℝ) (hb : b ∈ I) (x : F.obj b) :
-            e b hb ((L b).hom x) = l (e b hb x) := by
-          have hcomp : L b =
-              ModuleCat.ofHom ((e b hb).symm.toLinearMap.comp (l.comp (e b hb).toLinearMap)) :=
-            dite_eq_left hb
-          rw [hcomp]
-          simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.apply_symm_apply]
-        intro a b f
-        by_cases ha : a ∈ I
-        · by_cases hb : b ∈ I
-          · apply ModuleCat.hom_ext
-            apply LinearMap.ext
-            intro x
-            apply (e b hb).injective
-            simp only [ModuleCat.hom_comp, LinearMap.comp_apply, hL _ ha, hL _ hb,
-              e, intervalModuleObjEquiv_map_hom_apply f ha hb]
-          · rw [intervalModule_map_of_notMem_right f hb, zero_comp, comp_zero]
-        · rw [intervalModule_map_of_notMem_left f ha, zero_comp, comp_zero] }
+    End (intervalModule R I hI) := by
+  let e (b : ℝ) (hb : b ∈ I) : (intervalModule R I hI).obj b ≃ₗ[R] R := intervalModuleObjEquiv hb
+  let c := e t ht (g.asHom.hom ((e t ht).symm 1))
+  refine End.of (intervalModuleDesc (fun b hb ↦ (e b hb).symm c) ?_ ?_)
+  · intro a b f ha hb
+    apply (e b hb).injective
+    simp [e, intervalModuleObjEquiv_map_hom_apply f ha hb]
+  · intro a b f _ hb
+    simp [intervalModule_map_of_notMem_right f hb]
 
 /-- The extension of a fiber endomorphism has that endomorphism at the chosen point. -/
 @[simp]
 theorem intervalModuleEndOfFiber_asHom_app (ht : t ∈ I)
     (g : End ((intervalModule R I hI).obj t)) :
     (intervalModuleEndOfFiber ht g).asHom.app t = g.asHom := by
-  let e : (intervalModule R I hI).obj t ≃ₗ[R] R := intervalModuleObjEquiv ht
-  let l := e.toLinearMap.comp (g.asHom.hom.comp e.symm.toLinearMap)
-  have happ : (intervalModuleEndOfFiber ht g).asHom.app t =
-      ModuleCat.ofHom (e.symm.toLinearMap.comp (l.comp e.toLinearMap)) := by
-    unfold intervalModuleEndOfFiber
-    exact dite_eq_left ht
-  rw [happ]
+  dsimp only [intervalModuleEndOfFiber]
+  -- Make the compatibility and vanishing proofs available to the component lemma.
+  generalize_proofs
+  simp (disch := assumption) only [intervalModuleDesc_app_of_mem]
   apply ModuleCat.hom_ext
-  apply LinearMap.ext
-  intro x
-  simp only [l, ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
+  ext x
+  simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, LinearMap.toSpanSingleton_apply]
+  rw [← map_smul, ← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
 
 /-- Evaluation at a point of an interval identifies endomorphisms of its interval module
 with endomorphisms of the fiber at that point. This is the evaluation form of
