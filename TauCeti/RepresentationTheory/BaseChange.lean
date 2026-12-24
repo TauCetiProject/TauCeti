@@ -124,6 +124,8 @@ to torsion modules and do not require the coefficient algebra to be flat.
 * `Representation.Equiv.baseChange`: base change transports an equivalence of representations.
 * `Representation.baseChangeSelfEquiv`: extension of scalars to the coefficient ring itself is
   equivalent to the original representation.
+* `Representation.baseChangeTrivialEquiv`: the base change to `A` of the trivial representation on
+  `R` is the trivial representation on `A`.
 * `Representation.baseChangeTowerEquiv`: extension of scalars along a tower `R → A → B` in two
   stages is equivalent to extension to `B` at once.
 * `Representation.nonempty_equiv_of_forall_nonempty_equiv_baseChange`: over a finite product of
@@ -224,6 +226,25 @@ theorem baseChangeSelfEquiv_tmul (ρ : Representation R G V) (r : R) (v : V) :
 theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
     ρ.baseChangeSelfEquiv.symm v = 1 ⊗ₜ v :=
   _root_.TensorProduct.lid_symm_apply v
+
+variable (G R A) in
+/-- **The base change of the trivial representation on `R` is the trivial representation on `A`**:
+`A ⊗[R] R ≃ A`, `a ⊗ r ↦ r • a` (Mathlib's `TensorProduct.AlgebraTensorModule.rid`), is an
+equivalence of representations. -/
+def baseChangeTrivialEquiv : (baseChange A (trivial R G R)).Equiv (trivial A G A) :=
+  .mk (TensorProduct.AlgebraTensorModule.rid R A A) fun g ↦ by ext; simp
+
+/-- The identification `A ⊗[R] R ≃ A` is the scalar multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeTrivialEquiv_tmul (a : A) (r : R) :
+    baseChangeTrivialEquiv G R A (a ⊗ₜ r) = r • a :=
+  TensorProduct.AlgebraTensorModule.rid_tmul A r a
+
+/-- The inverse of the identification `A ⊗[R] R ≃ A` sends `a` to `a ⊗ 1`. -/
+@[simp]
+theorem baseChangeTrivialEquiv_symm_apply (a : A) :
+    (baseChangeTrivialEquiv G R A).symm a = a ⊗ₜ 1 :=
+  TensorProduct.AlgebraTensorModule.rid_symm_apply R A a
 
 end BaseChange
 
