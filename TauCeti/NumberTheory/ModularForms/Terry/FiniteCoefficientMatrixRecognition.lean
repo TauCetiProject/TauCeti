@@ -122,7 +122,8 @@ theorem DiagonalPeriodicGauge.laurentQExpansion_coordinate
       HahnSeries.single (S.residue j) 1 *
         LaurentSeries.expand ℂ (S.factor.toPNat S.factor_pos)
           (_root_.TauCeti.UpperHalfPlane.laurentQExpansion S.width
-            (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (D.shift j) (fun τ ↦ C (F τ) j))) := by
+            (_root_.TauCeti.UpperHalfPlane.exponentGauge S.width (D.shift j)
+              (fun τ ↦ C (F τ) j))) := by
   let t : ℕ+ := S.factor.toPNat S.factor_pos
   have ht : (t : ℕ) = S.factor := rfl
   have hNreal : (N : ℝ) = (S.factor : ℝ) * (S.width : ℝ) := by
