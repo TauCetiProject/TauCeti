@@ -41,7 +41,7 @@ and the unitary operator of multiplication by `|ξ|^{is}` on the Fourier side ca
 * `TauCeti.exists_eq_smul_one_of_commute_triangularRep`: for `γ ≠ 0`, the operators commuting with
   the elements `τ = 0` are scalars.
 * `TauCeti.isTopologicallyIrreducible_triangularRep`: irreducibility for `γ ≠ 0`.
-* `TauCeti.eq_and_eq_of_intertwiningMap_triangularRep_ne_zero`: for `γ ≠ 0`, a nonzero bounded
+* `TauCeti.eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero`: for `γ ≠ 0`, a nonzero bounded
   intertwining operator forces equal parameters.
 * `TauCeti.exists_linearIsometryEquiv_triangularRep_iff`: unitary equivalence for `γ ≠ 0`.
 
@@ -71,9 +71,10 @@ theorem triangularRep_eq_shift {γ : ℝ} (hγ : γ ≠ 0) (ρ x ω : ℝ) (f : 
   filter_upwards [triangularRep_ae_eq γ ρ ⟨-x, 0, 2 * Real.pi * ω / γ, 0⟩ f,
     TimeFrequencyAnalysis.coeFn_shift (x, ω) f] with t h₁ h₂
   have hγ' : (γ : ℂ) ≠ 0 := ofReal_ne_zero.2 hγ
-  rw [h₁, h₂, triangularAction_apply, triangularCocycle_def, Real.fourierChar_apply,
+  rw [h₁, h₂]
+  simp only [triangularAction_apply, triangularCocycle_def, Real.fourierChar_apply,
     Real.exp_zero, one_mul, ← sub_eq_add_neg]
-  congr 2
+  refine congrArg (· * f (t - x)) (congrArg cexp ?_)
   simp only [RCLike.inner_apply, conj_trivial]
   push_cast
   field_simp
@@ -81,7 +82,7 @@ theorem triangularRep_eq_shift {γ : ℝ} (hγ : γ ≠ 0) (ρ x ω : ℝ) (f : 
 
 /-- **Central character**: the central element `(0, b, 0, 0)` acts in `triangularRep γ ρ` by the
 scalar `e^{iγb}`. -/
-theorem triangularRep_centralElement (γ ρ b : ℝ) :
+@[simp] theorem triangularRep_centralElement (γ ρ b : ℝ) :
     triangularRep γ ρ (centralElement b) = exp (γ * I * b) • 1 := by
   ext1 f
   refine Lp.ext ?_
@@ -97,9 +98,10 @@ theorem triangularRep_eq_smul_triangularRep (γ ρ ρ' : ℝ) (g : TriangularGro
   refine Lp.ext ?_
   filter_upwards [triangularRep_ae_eq γ ρ' g f, triangularRep_ae_eq γ ρ g f,
     Lp.coeFn_smul (exp ((ρ' - ρ) * I * g.τ)) (triangularRep γ ρ g f)] with t h₁ h₂ h₃
-  rw [h₁, smul_apply, h₃, Pi.smul_apply, h₂, triangularAction_apply, triangularAction_apply,
-    triangularCocycle_def, triangularCocycle_def, smul_eq_mul, ← mul_assoc, ← exp_add]
-  ring_nf
+  rw [h₁, smul_apply, h₃, Pi.smul_apply, h₂]
+  simp only [triangularAction_apply, triangularCocycle_def, smul_eq_mul]
+  rw [← mul_assoc, ← exp_add]
+  exact congrArg (· * f (Real.exp g.τ * t + g.a)) (congrArg cexp (by ring))
 
 /-- For `γ ≠ 0`, a bounded operator on `L²(ℝ)` that commutes with `triangularRep γ ρ g` for every
 `g` with `τ = 0` is a scalar multiple of the identity. -/
@@ -120,21 +122,26 @@ theorem isTopologicallyIrreducible_triangularRep {γ : ℝ} (hγ : γ ≠ 0) (ρ
   (isUnitary_triangularRep γ ρ).isTopologicallyIrreducible_of_forall_exists_eq_smul_one
     fun _ hT ↦ exists_eq_smul_one_of_commute_triangularRep hγ ρ fun g _ ↦ hT g
 
+private theorem eq_of_forall_exp_mul_I_mul_eq {a b : ℝ}
+    (h : ∀ t : ℝ, exp (a * I * t) = exp (b * I * t)) : a = b := by
+  apply ofReal_injective
+  apply mul_right_cancel₀ I_ne_zero
+  refine eq_of_forall_exp_smul_eq fun t ↦ ?_
+  rw [← exp_eq_exp_ℂ, real_smul, real_smul, mul_comm (t : ℂ), mul_comm (t : ℂ)]
+  exact h t
+
 /-- For `γ ≠ 0`, a nonzero bounded operator that intertwines `triangularRep γ ρ` with
 `triangularRep γ' ρ'` exists only when `γ = γ'` and `ρ = ρ'`. -/
-theorem eq_and_eq_of_intertwiningMap_triangularRep_ne_zero {γ ρ γ' ρ' : ℝ} (hγ : γ ≠ 0)
+theorem eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero {γ ρ γ' ρ' : ℝ} (hγ : γ ≠ 0)
     {T : triangularRep γ ρ →ⁱL triangularRep γ' ρ'} (hT : T ≠ 0) : γ = γ' ∧ ρ = ρ' := by
   obtain ⟨f, hf⟩ : ∃ f, T f ≠ 0 := by
     by_contra! h
     exact hT (DFunLike.ext _ _ h)
   -- the central characters agree
   obtain rfl : γ = γ' := by
-    have h : (γ : ℂ) * I = γ' * I := eq_of_forall_exp_smul_eq fun b ↦ by
-      have hb := T.isIntertwining (centralElement b) f
-      rw [triangularRep_centralElement, triangularRep_centralElement, smul_apply, smul_apply,
-        one_apply_eq_self, one_apply_eq_self, map_smul] at hb
-      simpa [exp_eq_exp_ℂ, mul_comm] using smul_left_injective ℂ hf hb
-    simpa using h
+    refine eq_of_forall_exp_mul_I_mul_eq fun b ↦ smul_left_injective ℂ hf ?_
+    simpa only [triangularRep_centralElement, smul_apply, one_apply_eq_self, map_smul] using
+      T.isIntertwining (centralElement b) f
   -- so `T` commutes with the elements `τ = 0` and is a scalar
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_triangularRep hγ ρ (T := T.toContinuousLinearMap)
     fun g hg ↦ by
@@ -143,16 +150,15 @@ theorem eq_and_eq_of_intertwiningMap_triangularRep_ne_zero {γ ρ γ' ρ' : ℝ}
       rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, T.isIntertwining', h]
   -- and the dilations give `e^{iρτ} = e^{iρ'τ}` for every `τ`
   have hcf (v : H) : T v = c • v := by simpa using congr($hc v)
-  have h : 0 = ((ρ' : ℂ) - ρ) * I := eq_of_forall_exp_smul_eq fun τ ↦ by
+  have h : 0 = ρ' - ρ := eq_of_forall_exp_mul_I_mul_eq fun τ ↦ by
     have hτ := T.isIntertwining (dilation τ) f
     rw [triangularRep_eq_smul_triangularRep γ ρ ρ', smul_apply, hcf, hcf, map_smul] at hτ
     have hne : c • triangularRep γ ρ (dilation τ) f ≠ 0 := by
       rw [← map_smul, ← hcf]
       exact (map_ne_zero_iff _ ((isUnitary_triangularRep γ ρ).injective _)).2 hf
     have := smul_left_injective ℂ hne ((one_smul ℂ _).trans hτ)
-    simpa [exp_eq_exp_ℂ, mul_comm] using this
-  refine ⟨rfl, ?_⟩
-  simpa [sub_eq_zero, eq_comm] using h
+    simpa only [ofReal_zero, zero_mul, exp_zero, ofReal_sub, dilation_τ] using this
+  exact ⟨rfl, (sub_eq_zero.mp h.symm).symm⟩
 
 /-- **Equivalence.** For `γ ≠ 0` the representations `triangularRep γ ρ` and `triangularRep γ' ρ'`
 are unitarily equivalent exactly when `γ = γ'` and `ρ = ρ'`. -/
@@ -163,7 +169,7 @@ theorem exists_linearIsometryEquiv_triangularRep_iff {γ ρ γ' ρ' : ℝ} (hγ 
   · let T : triangularRep γ ρ →ⁱL triangularRep γ' ρ' :=
       { toContinuousLinearMap := U.toContinuousLinearEquiv
         isIntertwining' g := ContinuousLinearMap.ext (hU g) }
-    refine eq_and_eq_of_intertwiningMap_triangularRep_ne_zero hγ (T := T) fun h ↦ ?_
+    refine eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero hγ (T := T) fun h ↦ ?_
     exact (hermiteHilbertBasis ℂ).orthonormal.ne_zero 0 (U.map_eq_zero_iff.1 congr($h _))
   · rintro ⟨rfl, rfl⟩
     exact ⟨.refl ℂ _, fun _ _ ↦ by simp⟩
