@@ -26,14 +26,15 @@ surjectivity of the Segal map of fibers, it is equivalent to the family of trans
 inert projections whose targets are exactly the colors `cᵢ`, also for `n = 0`.
 
 The map of mapping spaces `Hom^R(x, y)_e ⟶ ∏ᵢ Hom^R(x, cᵢ)_{ρ i ∘ e}` is a weak equivalence by the
-criterion `SSet.rightMappingSpaceOver.isWeakHomotopyEquivalence_lift_postcomp`, since the Segal map
-of fibers remains a categorical equivalence after applying `Fun(K, -)`.
+criterion `SSet.rightMappingSpaceOver.isWeakHomotopyEquivalence_piLift_postcomp`, since the Segal
+map of fibers remains a categorical equivalence after applying `Fun(K, -)`.
 
 ## Main results
 
 * `SSet.IsSegal.exists_inertProjectionLifts`: every family of colors is the family of targets of
   coCartesian lifts of the inert projections.
-* `SSet.IsSegal.weakEquivalence_segalMap`: the Segal maps of mapping spaces are weak equivalences.
+* `SSet.IsSegal.weakEquivalence_segalMap`: the Segal map of the mapping space `Hom^R(x, y)_e` is a
+  weak equivalence when the base edge `e` has a coCartesian lift starting at `x`.
 * `SSet.SymmetricMonoidal.infinityOperad`: **a symmetric monoidal quasicategory is an `∞`-operad.**
 
 ## References
@@ -111,7 +112,7 @@ theorem weakEquivalence_segalMap [InnerFibration p] (hp : IsSegal p) {n : FinPoi
       (Equiv.apply_symm_apply _ _).symm := Pi.hom_ext _ _ fun i ↦ by simp
   have : IsWeakHomotopyEquivalence (L.segalMap x e) := by
     rw [hL]
-    refine rightMappingSpaceOver.isWeakHomotopyEquivalence_lift_postcomp T (fun K a b ↦ ?_)
+    refine rightMappingSpaceOver.isWeakHomotopyEquivalence_piLift_postcomp T (fun K a b ↦ ?_)
       L.app_eq L.isCoCartesian L.map_edge hx _
     have : (mapHomotopyCategory ((ihom K).map (CoCartesianTransport.piFunctor T))).IsEquivalence :=
       (hT.ihom_map K).isEquivalence_mapHomotopyCategory

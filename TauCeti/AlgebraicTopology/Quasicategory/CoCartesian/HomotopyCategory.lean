@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
-import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
 import TauCeti.CategoryTheory.FiberedCategory.HomLift
 
 /-!

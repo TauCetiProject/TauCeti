@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.ConstantFamily
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.ConstantFamily
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.OverPostcomposition
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
@@ -31,7 +31,7 @@ is `SSet.HomotopyCategory.existsUnique_comp_homMk_eq`.
 
 ## Main results
 
-* `SSet.rightMappingSpaceOver.isWeakHomotopyEquivalence_lift_postcomp`: the weak homotopy
+* `SSet.rightMappingSpaceOver.isWeakHomotopyEquivalence_piLift_postcomp`: the weak homotopy
   equivalence `Hom^R(x, y)_g ⟶ ∏ᵢ Hom^R(x, c i)_{e i ∘ g}`.
 
 ## References
@@ -115,7 +115,7 @@ their images. For coCartesian lifts `l i : y ⟶ c i` of the `e i`, postcomposit
 a weak homotopy equivalence from the space of maps `x ⟶ y` over an edge `g` with a coCartesian lift
 starting at `x` to the product of the spaces of maps `x ⟶ c i` over the composites `g' i` of `g`
 with the images of the `l i`. -/
-theorem isWeakHomotopyEquivalence_lift_postcomp [InnerFibration p]
+theorem isWeakHomotopyEquivalence_piLift_postcomp [InnerFibration p]
     (hT : ∀ (K : SSet.{u}) (a b : (fiber p s : SSet) _⦋0⦌), Function.Bijective fun
       (θ : mk ((constMaps K _).app _ a) ⟶ mk ((constMaps K _).app _ b)) i ↦
         mapConstHom K (T i).functor θ)

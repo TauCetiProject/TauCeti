@@ -329,6 +329,7 @@ lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 
   rw [yonedaEquiv_map, objEquiv_symm_apply]
 
 /-- The vertex `j` of the face `δ i : Δ[d] ⟶ Δ[d + 1]` is the vertex `i.succAbove j`. -/
+@[simp]
 lemma yonedaEquiv_δ_apply {d : ℕ} (i : Fin (d + 2)) (j : Fin (d + 1)) :
     yonedaEquiv.{u} (stdSimplex.δ i) j = i.succAbove j :=
   -- The coface `stdSimplex.δ i` is `stdSimplex.map (SimplexCategory.δ i)`, by definition.

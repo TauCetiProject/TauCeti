@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
-public import TauCeti.AlgebraicTopology.Quasicategory.ConstantFamily
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Pointwise
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
