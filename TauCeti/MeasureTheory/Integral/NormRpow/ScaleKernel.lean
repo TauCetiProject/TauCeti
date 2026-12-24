@@ -31,8 +31,8 @@ test in the space variables and then in the indices bounds the form
 * `TauCeti.integrable_rpow_div_add_norm_sub_rpow`, `TauCeti.integral_rpow_div_add_norm_sub_rpow_le`,
   and `TauCeti.lintegral_rpow_div_add_norm_sub_rpow_le`: integrability, and the uniform bound
   `mu.real (ball 0 1) * (1 + dim E / δ)` for the integral and the lower integral.
-* `TauCeti.tsum_tsum_lintegral_lintegral_mul_mul_le`: the bound summed over all scales, for a weight
-  `w` on a countable additive group.
+* `TauCeti.tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div`: the bound summed over all
+  scales, for a weight `w` on a countable additive group.
 * `TauCeti.tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs`: the same for the weight
   `A * b ^ |j - k|` on `ℤ`, `0 ≤ b < 1`, with the constant
   `A * ((1 + b) * (1 - b)⁻¹) * (mu.real (ball 0 1) * (1 + dim E / δ))`.
@@ -133,7 +133,7 @@ almost every `y`, with arbitrary scales `r j k ≥ 0`. Then, for Hölder conjuga
 `∑ j, ∑ k, ∫∫ f j x * a j k x y * g k y` is at most
 `(∑ m, w m) * (mu.real (ball 0 1) * (1 + dim E / δ))` times the `ℓᵖ` norm of `j ↦ ‖f j‖_p` and the
 `ℓ^q` norm of `k ↦ ‖g k‖_q`. -/
-theorem tsum_tsum_lintegral_lintegral_mul_mul_le {G : Type*} [AddGroup G] [Countable G]
+theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div {G : Type*} [AddGroup G] [Countable G]
     [MeasurableSpace G] [MeasurableSingletonClass G] {δ : ℝ} (hδ : 0 < δ) {r : G → G → ℝ}
     (hr : ∀ j k, 0 ≤ r j k) {w : G → ℝ≥0∞} {a : G → G → E → E → ℝ≥0∞}
     (ha : ∀ j k, ∀ᵐ x ∂mu, ∀ᵐ y ∂mu, a j k x y ≤ w (j - k) *
@@ -174,7 +174,7 @@ theorem tsum_tsum_lintegral_lintegral_mul_mul_le {G : Type*} [AddGroup G] [Count
         rw [lintegral_count, ENNReal.tsum_mul_right]
         exact mul_le_mul' ((Equiv.subRight k).tsum_eq w).le le_rfl)
   simp only [lintegral_count] at h
-  exact (ENNReal.tsum_le_tsum fun j ↦ ENNReal.tsum_le_tsum fun k ↦
+  exact (tsum_le_tsum fun j ↦ tsum_le_tsum fun k ↦
     (hpair j k).trans_eq (by ring)).trans h
 
 /-- **Schur's test summed over all scales, geometric decay.** Let `0 < δ`, `0 ≤ b < 1`, and let the
@@ -203,7 +203,8 @@ theorem tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_pow_natAbs {δ : ℝ} (h�
       (summable_pow_natAbs hb₀ hb₁), tsum_pow_natAbs hb₀ hb₁, ENNReal.ofReal_mul'
       (mul_nonneg (by linarith) (inv_nonneg.2 (by linarith)))]
   rw [ENNReal.ofReal_mul' (by positivity), ← hsum]
-  refine tsum_tsum_lintegral_lintegral_mul_mul_le hδ hr (w := fun m ↦ .ofReal (A * b ^ m.natAbs))
+  refine tsum_tsum_lintegral_lintegral_mul_mul_le_of_le_rpow_div hδ hr
+    (w := fun m ↦ .ofReal (A * b ^ m.natAbs))
     (fun j k ↦ (ha j k).mono fun x hx ↦ hx.mono fun y hy ↦ hy.trans_eq ?_) f g
   have := hr j k
   exact ENNReal.ofReal_mul' (by positivity)
