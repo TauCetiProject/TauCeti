@@ -91,28 +91,8 @@ theorem tateShafarevich_two_eq_bot_of_equiv_kummerCoeff
     ⟨((continuous_of_discreteTopology (f := e.symm)).comp <| continuous_smul.comp <|
       continuous_id.prodMap (continuous_of_discreteTopology (f := e))).congr fun p ↦
         (congrArg e.symm (he p.1 p.2).symm).trans (e.symm_apply_apply _)⟩
-  have he' (g : AbsoluteGaloisGroup K) (m : KummerCoeff K n) :
-      e.symm (g • m) = g • e.symm m := by
-    rw [e.symm_apply_eq, he, e.apply_symm_apply]
-  refine _root_.TauCeti.ContinuousCohomology.tateShafarevich_eq_bot_of_iso _ 2
-    (B := galRepOfModule ℤ K (KummerCoeff K n)) ?_ (tateShafarevich_two_kummerCoeff_eq_bot K n)
-  let f : galRepOfModule ℤ K M ⟶ galRepOfModule ℤ K (KummerCoeff K n) :=
-    galRepOfModuleMap e.toAddMonoidHom.toIntLinearMap fun g m ↦ he g m
-  let f' : galRepOfModule ℤ K (KummerCoeff K n) ⟶ galRepOfModule ℤ K M :=
-    galRepOfModuleMap e.symm.toAddMonoidHom.toIntLinearMap fun g m ↦ he' g m
-  have hf (m : M) : f.hom (galRepOfModuleEquiv ℤ K M m) =
-      galRepOfModuleEquiv ℤ K (KummerCoeff K n) (e m) :=
-    galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ _
-  have hf' (m : KummerCoeff K n) : f'.hom (galRepOfModuleEquiv ℤ K (KummerCoeff K n) m) =
-      galRepOfModuleEquiv ℤ K M (e.symm m) :=
-    galRepOfModuleMap_hom_galRepOfModuleEquiv _ _ _
-  refine
-    { hom := f
-      inv := f'
-      hom_inv_id := galRepOfModule_hom_ext fun m ↦ ?_
-      inv_hom_id := galRepOfModule_hom_ext fun m ↦ ?_ }
-  · exact (congrArg f'.hom (hf m)).trans ((hf' _).trans (congrArg _ (e.symm_apply_apply m)))
-  · exact (congrArg f.hom (hf' m)).trans ((hf _).trans (congrArg _ (e.apply_symm_apply m)))
+  exact _root_.TauCeti.ContinuousCohomology.tateShafarevich_eq_bot_of_iso _ 2
+    (galRepOfModuleIso e.toIntLinearEquiv he) (tateShafarevich_two_kummerCoeff_eq_bot K n)
 
 variable {K} in
 /-- **`Sha²(K, ℤ/n) = 0` for a number field `K` that contains a primitive `n`th root of unity**,
