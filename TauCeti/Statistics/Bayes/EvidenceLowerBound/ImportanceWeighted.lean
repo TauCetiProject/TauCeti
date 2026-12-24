@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
-import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Algebra.BigOperators.Finset.Swap
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.ImportanceSampling.Log
@@ -38,11 +38,10 @@ These two results only use that each sample has law `q`; the samples need not be
   (`MeasureTheory.Measure.strictMonoOn_iwElbo`).
 
 The weight of the posterior is the evidence `p(Z)` almost everywhere
-(`MeasureTheory.Measure.isWeight_ae_eq_of_eq_inv_smul`), and when `p ≪ q` a weight that is almost
-everywhere constant makes `q` the posterior
-(`MeasureTheory.Measure.eq_inv_smul_of_isWeight_ae_eq`). Without `p ≪ q` a constant weight does
-not: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}` the weight is `1`, every `L_k` is `0 < log 2`, and
-the bounds are constant although `q` is not the posterior.
+(`TauCeti.isWeight_ae_eq_of_eq_inv_smul`), and when `p ≪ q` a weight that is almost everywhere
+constant makes `q` the posterior (`TauCeti.eq_inv_smul_of_isWeight_ae_eq`). Without `p ≪ q` a
+constant weight does not: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}` the weight is `1`, every
+`L_k` is `0 < log 2`, and the bounds are constant although `q` is not the posterior.
 
 For σ-finite `p`, the hypothesis `q ≪ p` makes the weights positive almost surely
 (`TauCeti.ae_forall_isWeight_pos`); without it a weight can vanish
@@ -87,26 +86,6 @@ theorem iwElbo_le_log [IsFiniteMeasure p] (hqp : q ≪ p)
   (iwElbo_def p q k).trans_le <| TauCeti.integral_log_isEstimator_one_le_log hqp
     (fun i ↦ (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw) hlog hk
 
-/-- The `k` of the reals `x 0, …, x k` other than `x j`, written as the first `k` values permuted
-by the transposition of `j` and `k`, have sum `∑_{i ≤ k} x i - x j`. -/
-private theorem sum_range_swap_eq_sub (x : ℕ → ℝ) {j k : ℕ} (hj : j ∈ range (k + 1)) :
-    ∑ i ∈ range k, x (Equiv.swap j k i) = ∑ i ∈ range (k + 1), x i - x j := by
-  have h := Equiv.Perm.sum_comp (Equiv.swap j k) (range (k + 1)) x fun a ha ↦ ?_
-  · rw [sum_range_succ, Equiv.swap_apply_right] at h
-    linarith
-  · have := (Equiv.swap_apply_ne_self_iff.1 ha).2
-    simp only [Finset.mem_coe, mem_range] at hj ⊢
-    omega
-
-/-- Summing, over `j ≤ k`, the sums of `k` of the reals `x 0, …, x k` that leave out `x j` counts
-each `x i` exactly `k` times. -/
-private theorem sum_sum_swap_eq (x : ℕ → ℝ) (k : ℕ) :
-    ∑ j ∈ range (k + 1), ∑ i ∈ range k, x (Equiv.swap j k i) = k * ∑ i ∈ range (k + 1), x i := by
-  rw [Finset.sum_congr rfl fun j hj ↦ sum_range_swap_eq_sub x hj, sum_sub_distrib, sum_const,
-    card_range, nsmul_eq_mul]
-  push_cast
-  ring
-
 omit [IsProbabilityMeasure q] in
 /-- The uniform average of the `k + 1` leave-one-out averages of `k` of the first `k + 1` weights
 is the average of all `k + 1` weights. The average leaving out the sample `j` is written as the
@@ -116,14 +95,9 @@ private theorem sum_smul_isEstimator_swap {k : ℕ} (hk : 1 ≤ k) (ω : ℕ →
         isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k (fun i ↦ ω (Equiv.swap j k i)) =
       isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω := by
   have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (show k ≠ 0 by omega)
-  simp only [isEstimator_one, smul_eq_mul, ← mul_sum, sum_sum_swap_eq (fun i ↦ isWeight p q (ω i))]
+  simp only [isEstimator_one, smul_eq_mul, ← mul_sum,
+    sum_sum_range_swap_eq_nsmul (fun i ↦ isWeight p q (ω i)), nsmul_eq_mul]
   rw [inv_mul_cancel_left₀ hk0]
-
-/-- The uniform weights `(k + 1)⁻¹` on the first `k + 1` indices sum to `1`. -/
-private theorem sum_inv_card_range_succ (k : ℕ) :
-    ∑ _j ∈ range (k + 1), ((k + 1 : ℕ) : ℝ)⁻¹ = 1 := by
-  rw [sum_const, card_range, nsmul_eq_mul]
-  exact mul_inv_cancel₀ (by positivity)
 
 omit [IsProbabilityMeasure q] in
 /-- Where the weights are positive, each leave-one-out average of `k ≥ 1` weights is positive. -/
@@ -145,7 +119,7 @@ private theorem inv_mul_sum_log_isEstimator_swap_le {k : ℕ} (hk : 1 ≤ k) {ω
       Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) (k + 1) ω) := by
   rw [← sum_smul_isEstimator_swap hk, mul_sum]
   exact strictConcaveOn_log_Ioi.concaveOn.le_map_sum (fun _ _ ↦ by positivity)
-    (sum_inv_card_range_succ k) fun j _ ↦ isEstimator_swap_pos hk hω j
+    (by simp [field]) fun j _ ↦ isEstimator_swap_pos hk hω j
 
 omit [IsProbabilityMeasure q] in
 /-- The strict form of `inv_mul_sum_log_isEstimator_swap_le`: if moreover the samples `0` and `k`
@@ -166,7 +140,7 @@ private theorem inv_mul_sum_log_isEstimator_swap_lt {k : ℕ} (hk : 1 ≤ k) {ω
     intro h
     exact hne (by linarith [mul_left_cancel₀ hk0 h])
   rw [← sum_smul_isEstimator_swap hk, mul_sum]
-  exact strictConcaveOn_log_Ioi.lt_map_sum (fun _ _ ↦ by positivity) (sum_inv_card_range_succ k)
+  exact strictConcaveOn_log_Ioi.lt_map_sum (fun _ _ ↦ by positivity) (by simp [field])
     (fun j _ ↦ isEstimator_swap_pos hk hω j) ⟨0, by simp, k, by simp, hdiff⟩
 
 /-- The leave-one-out representation of `L_k`: the averages of `k` weights that leave out one of
@@ -212,31 +186,10 @@ theorem monotoneOn_iwElbo [SigmaFinite p] (hqp : q ≪ p)
     MonotoneOn (iwElbo p q) (Set.Ici 1) :=
   monotoneOn_nat_Ici_of_le_succ fun _ hk ↦ iwElbo_le_iwElbo_succ hqp hlog hk
 
-/-- If the importance weight is not `q`-almost everywhere constant, two distinct samples, being
-independent of law `q`, have different weights with positive probability. -/
-private theorem infinitePi_setOf_isWeight_ne_ne_zero
-    (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : k ≠ 0) :
-    Measure.infinitePi (fun _ : ℕ ↦ q) {ω | isWeight p q (ω 0) ≠ isWeight p q (ω k)} ≠ 0 := by
-  intro h0
-  have hind : IndepFun (fun ω : ℕ → Z ↦ ω 0) (fun ω ↦ ω k) (Measure.infinitePi fun _ ↦ q) :=
-    (iIndepFun_infinitePi (X := fun _ z ↦ z) fun _ ↦ measurable_id).indepFun hk.symm
-  have hmap : (Measure.infinitePi fun _ : ℕ ↦ q).map (fun ω ↦ (ω 0, ω k)) = q.prod q := by
-    rw [hind.map_prod_eq_prod_map_map (measurable_pi_apply _).aemeasurable
-      (measurable_pi_apply _).aemeasurable, Measure.infinitePi_map_eval,
-      Measure.infinitePi_map_eval]
-  -- Almost surely the two weights agree, so for `q`-almost every `x` the weight is `w x` almost
-  -- everywhere.
-  have hprod : ∀ᵐ z ∂q.prod q, isWeight p q z.1 = isWeight p q z.2 := by
-    rw [← hmap, ae_map_iff (by fun_prop)
-      (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
-    exact measure_eq_zero_iff_ae_notMem.1 h0 |>.mono fun ω hω ↦ not_not.1 hω
-  obtain ⟨x, hx⟩ := (Measure.ae_ae_of_ae_prod hprod).exists
-  exact hw (isWeight p q x) (hx.mono fun _ hy ↦ hy.symm)
-
 /-- One step of strict increase: `L_k < L_(k+1)` for `k ≥ 1` when the weight is not
 `q`-almost everywhere constant. The inequality of `inv_mul_sum_log_isEstimator_swap_le` is strict
 on the event that the samples `0` and `k` have different weights, which has positive probability
-by `infinitePi_setOf_isWeight_ne_ne_zero`. -/
+by `TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`. -/
 private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q)
     (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) {k : ℕ} (hk : 1 ≤ k) :
@@ -248,8 +201,8 @@ private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   refine (integral_pos_iff_support_of_nonneg_ae ?_ (hG.sub hF)).2 ?_
   · filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
     exact sub_nonneg.2 (inv_mul_sum_log_isEstimator_swap_le hk hω)
-  · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_isWeight_ne_ne_zero hw
-      (show k ≠ 0 by omega) (measure_mono_null_ae ?_ h0)
+  · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_apply_ne_apply_ne_zero
+      (measurable_isWeight p q) hw (show 0 ≠ k by omega) (measure_mono_null_ae ?_ h0)
     filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω hne
     exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk hω hne)).ne'
 
@@ -261,44 +214,8 @@ theorem strictMonoOn_iwElbo_of_not_ae_eq_const [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q)
     (hw : ∀ c, ¬ isWeight p q =ᵐ[q] fun _ ↦ c) :
     StrictMonoOn (iwElbo p q) (Set.Ici 1) :=
-  fun _ ha _ _ hab ↦ Nat.rel_of_forall_rel_succ_of_le_of_lt (· < ·) (f := iwElbo p q)
-    (fun _ hn ↦ iwElbo_lt_iwElbo_succ hqp hlog hw hn) ha hab
-
-/-! ### The weight of the posterior -/
-
-/-- The importance weight of the posterior `(p Z)⁻¹ • p` is the evidence: if the probability
-measure `q` is the posterior, then `dp/dq = p(Z)` `q`-almost everywhere. -/
-theorem isWeight_ae_eq_of_eq_inv_smul (hq : q = (p Set.univ)⁻¹ • p) :
-    isWeight p q =ᵐ[q] fun _ ↦ p.real Set.univ := by
-  have hq0 : q ≠ 0 := IsProbabilityMeasure.ne_zero q
-  have hc0 : p Set.univ ≠ 0 := fun h ↦ hq0 (by simp [hq, Measure.measure_univ_eq_zero.1 h])
-  have hctop : p Set.univ ≠ ∞ := fun h ↦ hq0 (by simp [hq, h])
-  -- The model is the posterior scaled by the evidence.
-  have hp : p = p Set.univ • q := by
-    rw [hq, smul_smul, ENNReal.mul_inv_cancel hc0 hctop, one_smul]
-  have hself : isWeight q q =ᵐ[q] fun _ ↦ 1 := by
-    filter_upwards [Measure.rnDeriv_self q] with x hx
-    simp [isWeight_def, hx]
-  have hw := isWeight_smul_left_ae_eq (p := q) (q := q) hctop
-  rw [← hp] at hw
-  filter_upwards [hw, hself] with x hx h1
-  rw [hx, h1, mul_one, measureReal_def]
-
-/-- A constant weight characterizes the posterior: if `p ≠ 0` is σ-finite, `p ≪ q` and
-`dp/dq` is `q`-almost everywhere a constant `c`, then the probability measure `q` is the posterior
-`(p Z)⁻¹ • p`. Without `p ≪ q` this fails: for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}` the weight is
-constant `1`, but the posterior is uniform. -/
-theorem eq_inv_smul_of_isWeight_ae_eq [SigmaFinite p] (hp : p ≠ 0) (hpq : p ≪ q) {c : ℝ}
-    (hc : isWeight p q =ᵐ[q] fun _ ↦ c) : q = (p Set.univ)⁻¹ • p := by
-  -- The model is `q` with the constant density `c`.
-  have hpc : p = ENNReal.ofReal c • q := by
-    rw [← withDensity_const, ← Measure.withDensity_rnDeriv_eq p q hpq]
-    refine withDensity_congr_ae ?_
-    filter_upwards [ofReal_isWeight_ae_eq (p := p) (q := q), hc] with x hx hcx
-    rw [← hx, hcx]
-  have hc0 : ENNReal.ofReal c ≠ 0 := fun h ↦ hp (by rw [hpc, h, zero_smul])
-  rw [hpc, smul_apply, measure_univ, smul_eq_mul, mul_one, smul_smul,
-    ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top, one_smul]
+  strictMonoOn_of_lt_add_one Set.ordConnected_Ici fun _ _ hn _ ↦
+    iwElbo_lt_iwElbo_succ hqp hlog hw hn
 
 /-! ### Equality and strict increase -/
 
