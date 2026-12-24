@@ -83,16 +83,8 @@ theorem partnerNormal_eq_zero_or_norm_eq_one (ε : ℝ) (Z : Fin N → X × Eucl
     (i : Fin N) : partnerNormal d ε Z i = 0 ∨ ‖partnerNormal d ε Z i‖ = 1 := by
   by_cases hi : contactPartner ε Z i = i
   · exact Or.inl (by rw [partnerNormal, hi, contactNormal_def, sub_self, shortLift_zero, smul_zero])
-  have hdist := (mk_mem_contactPairs.1 (mk_contactPartner_mem_contactPairs_of_ne hi)).2
-  rcases lt_or_ge 0 ε with hε | hε
-  · rcases lt_or_ge (ENNReal.ofReal ε) (radius d X) with hρ | hρ
-    · exact Or.inr (norm_contactNormal hε hρ hdist)
-    · refine Or.inl ?_
-      rw [partnerNormal, contactNormal_def, shortLift_eq_zero_of_radius_le, smul_zero]
-      rwa [← ofReal_norm, ← dist_eq_norm, hdist]
-  · have hε0 : ε = 0 := le_antisymm hε (hdist ▸ dist_nonneg)
-    refine Or.inl ?_
-    rw [partnerNormal, contactNormal_def, hε0, inv_zero, zero_smul]
+  exact contactNormal_eq_zero_or_norm_eq_one
+    (mk_mem_contactPairs.1 (mk_contactPartner_mem_contactPairs_of_ne hi)).2
 
 /-- The velocities `(σ_{ν_{i, e i}}(v_i, v_{e i}))_1`, where `e i` is the contact partner of `i`.
 When the contacts form a matching, this scatters every contact pair along its contact normal. -/
