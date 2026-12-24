@@ -275,6 +275,9 @@ theorem isCoherentCompactApprox_cyclicDiscreteEnergyCocone (hc : √(2 * c) < r)
       (1 : Fin (n + 1) → ℝ) c) :
       (S (p.1, ι.app n p.2)).val ∈ cyclicDiscreteEnergyStrictSublevel (X := M)
         (1 : Fin (m + 1) → ℝ) c := by
+    -- The homotopy `S` is the slide, run backwards, at the image under `F`.
+    simp only [S, slide, ContinuousMap.Homotopy.cast_apply, ContinuousMap.Homotopy.symm_apply,
+      ContinuousMap.Homotopy.compContinuousMap_apply]
     refine slide_mem_cyclicDiscreteEnergyStrictSublevel hr hc (unitInterval.symm p.1)
       (y := F (ι.app n p.2)) ?_
     rw [hF, coe_cyclicDiscreteEnergyToDistanceCut_app_apply]

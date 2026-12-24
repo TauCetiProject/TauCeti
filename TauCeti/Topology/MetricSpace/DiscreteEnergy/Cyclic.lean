@@ -440,42 +440,6 @@ theorem isClosedEmbedding_cyclicDiscreteEnergyFunctor_map_succ [T2Space X] (c : 
     cons_cons_tail_one)).isClosedEmbedding.comp (isClosedEmbedding_cyclicDiscreteEnergyRepeatFirst
       1 1 c)
 
-/-- **The maps of the sequence of energy carriers.** The map from the stage `n` to the stage `n + k`
-repeats the base vertex `k` more times, `(q₀, …, qₙ) ↦ (q₀, …, q₀, q₁, …, qₙ)`, as
-`TauCeti.cyclicDistanceCutRepeatFirstIterate` does on the distance cuts. -/
-theorem coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply (c : ℝ) (n k : ℕ)
-    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c)
-    (j : Fin (n + k + 1)) :
-    (((cyclicDiscreteEnergyFunctor X c).map (homOfLE (Nat.le_add_right n k))).hom q).val j =
-      q.val ⟨j - k, by omega⟩ := by
-  induction k with
-  | zero =>
-    -- The map from a stage to itself is the identity.
-    have h1 : homOfLE (Nat.le_add_right n 0) = 𝟙 n := Subsingleton.elim _ _
-    rw [h1, CategoryTheory.Functor.map_id, TopCat.hom_id, ContinuousMap.id_apply]
-    exact congrArg q.val (Fin.ext (Nat.sub_zero _).symm)
-  | succ k ih =>
-    -- The map to the stage `n + k + 1` is the map to the stage `n + k` followed by the next map.
-    have h1 : homOfLE (Nat.le_add_right n (k + 1)) =
-        homOfLE (Nat.le_add_right n k) ≫ homOfLE (Nat.le_add_right (n + k) 1) :=
-      Subsingleton.elim _ _
-    rw [h1, CategoryTheory.Functor.map_comp, TopCat.hom_comp, ContinuousMap.comp_apply,
-      coe_cyclicDiscreteEnergyFunctor_map_succ_apply]
-    refine Fin.cases ?_ (fun i ↦ ?_) j
-    · rw [Fin.cons_zero, ih]
-      exact congrArg q.val (Fin.ext (by simp))
-    · rw [Fin.cons_succ, ih]
-      exact congrArg q.val (Fin.ext (by simp))
-
-/-- The maps of the sequence of energy carriers keep the base vertex. -/
-theorem coe_cyclicDiscreteEnergyFunctor_map_apply_zero (c : ℝ) {n m : ℕ} (f : n ⟶ m)
-    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
-    (((cyclicDiscreteEnergyFunctor X c).map f).hom q).val 0 = q.val 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
-  rw [Subsingleton.elim f (homOfLE (Nat.le_add_right n k)),
-    coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply]
-  exact congrArg q.val (Fin.ext (Nat.zero_sub k))
-
 variable {δ : (n : ℕ) → Fin (n + 1) → ℝ}
 
 /-- The energy carriers with cut-off `c` for unit steps lie in the distance cuts. -/
@@ -515,6 +479,36 @@ theorem coe_cyclicDiscreteEnergyToDistanceCut_app_apply (h0 : 0 ≤ δ 0 0)
     (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
     (((cyclicDiscreteEnergyToDistanceCut X h0 hδ hc).app n).hom q).val = q.val :=
   (rfl)
+
+/-- **The maps of the sequence of energy carriers.** The map from the stage `n` to the stage `n + k`
+repeats the base vertex `k` more times, `(q₀, …, qₙ) ↦ (q₀, …, q₀, q₁, …, qₙ)`, as
+`TauCeti.cyclicDistanceCutRepeatFirstIterate` does on the distance cuts. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply (c : ℝ) (n k : ℕ)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c)
+    (j : Fin (n + k + 1)) :
+    (((cyclicDiscreteEnergyFunctor X c).map (homOfLE (Nat.le_add_right n k))).hom q).val j =
+      q.val ⟨j - k, by omega⟩ := by
+  -- Read the map in the distance cuts with the constant cut-off `√(2 c)` through the naturality
+  -- of the inclusion of the carriers, where it repeats the base vertex `k` more times.
+  have h := DFunLike.congr_fun (congrArg TopCat.Hom.hom
+    ((cyclicDiscreteEnergyToDistanceCut X (δ := fun _ _ ↦ √(2 * c)) (Real.sqrt_nonneg _)
+      (fun _ _ _ ↦ le_rfl) fun _ _ ↦ (le_max_left _ _).trans_eq Real.sq_sqrt'.symm).naturality
+        (homOfLE (Nat.le_add_right n k)))) q
+  rw [TopCat.hom_comp, TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+    cyclicDistanceCutFunctor_map_homOfLE (δ := fun _ _ ↦ √(2 * c)) X _ _ n k fun _ ↦ le_rfl] at h
+  have hj := congrFun (congrArg Subtype.val h) j
+  rwa [coe_cyclicDiscreteEnergyToDistanceCut_app_apply,
+    coe_cyclicDistanceCutRepeatFirstIterate_apply,
+    coe_cyclicDiscreteEnergyToDistanceCut_app_apply] at hj
+
+/-- The maps of the sequence of energy carriers keep the base vertex. -/
+theorem coe_cyclicDiscreteEnergyFunctor_map_apply_zero (c : ℝ) {n m : ℕ} (f : n ⟶ m)
+    (q : cyclicDiscreteEnergyStrictSublevel (X := X) (1 : Fin (n + 1) → ℝ) c) :
+    (((cyclicDiscreteEnergyFunctor X c).map f).hom q).val 0 = q.val 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f)
+  rw [Subsingleton.elim f (homOfLE (Nat.le_add_right n k)),
+    coe_cyclicDiscreteEnergyFunctor_map_homOfLE_apply]
+  exact congrArg q.val (Fin.ext (Nat.zero_sub k))
 
 end Sequence
 
