@@ -452,7 +452,8 @@ theorem intersectionNumber_specialFiberι_eq_sum [IsProper toBase]
             ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).subschemeι a := by
   let := subschemeOverResidueField (le_refl (specialFiberι R toBase).ker)
   rw [← LineBundleClass.intersectionNumber_comp_of_isIso
-      (subschemeToSpecialFiber (le_refl (specialFiberι R toBase).ker)) (by rfl) a,
+      (subschemeToSpecialFiber (le_refl (specialFiberι R toBase).ker))
+      (by rw [OverClass.fromOver_over, subschemeOverResidueField_over]) a,
     subschemeToSpecialFiber_specialFiberι]
   exact (specialFiber_prod_pow_aux toBase hX hη hπ a).2
 
@@ -470,7 +471,8 @@ theorem finiteDimensional_cohomology_specialFiber [IsProper toBase]
       (Cohomology ((InvertibleSheaf.pullback (specialFiberι R toBase)).obj L).obj j) := by
   let := subschemeOverResidueField (le_refl (specialFiberι R toBase).ker)
   let e := subschemeToSpecialFiber (le_refl (specialFiberι R toBase).ker)
-  have : e.IsOver (Spec (.of (ResidueField R))) := ⟨rfl⟩
+  have : e.IsOver (Spec (.of (ResidueField R))) :=
+    ⟨by rw [OverClass.fromOver_over, subschemeOverResidueField_over]⟩
   have h := (specialFiber_prod_pow_aux toBase hX hη hπ 1).1 L j hj
   rw [← subschemeToSpecialFiber_specialFiberι (le_refl (specialFiberι R toBase).ker)] at h
   exact (Module.Finite.equiv_iff ((Scheme.Modules.cohomologyBaseLinearEquivOfIso (ResidueField R)

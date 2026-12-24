@@ -418,20 +418,15 @@ theorem verticalCycleIntersectionNumber_specialFiberCycle_eq_zero [Flat toBase]
     toBase.verticalCycleIntersectionNumber (Additive.ofMul (LineBundleClass.mk
         (isEffectiveCartier_vanishingIdeal_closure_singleton η.property).toInvertibleSheaf)⁻¹)
       (toBase.specialFiberCycle hη hdim π) = 0 := by
+  classical
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
-  let j : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset :=
-    ⟨η, (Set.Finite.mem_toFinset _).mpr hc⟩
-  -- By symmetry of the intersection matrix `A`, the pairing is the `j`-th entry of `A m = 0`.
-  have hA : (toBase.specialFiberIntersectionMatrix hη *ᵥ
-      fun i ↦ (toBase.specialFiberMultiplicity π i : ℤ)) j = 0 := by
-    rw [toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ,
-      Pi.zero_apply]
-  have hsymm := toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁
-  rw [verticalCycleIntersectionNumber_specialFiberCycle toBase hη hdim hX hπ,
-    toBase.intersectionNumber_specialFiberι_eq_sum hX hη hπ, ← hA, Matrix.mulVec, dotProduct]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [hsymm.apply i j, specialFiberIntersectionMatrix_apply, mul_comm]
+  -- Write `C` as the vertical divisor of a coordinate vector and use symmetry: the pairing is
+  -- then an entry of `A m`, which vanishes.
+  rw [← toBase.verticalLineBundleLinear_single hη ⟨η, (Set.Finite.mem_toFinset _).mpr hc⟩,
+    specialFiberCycle, verticalCycleIntersectionNumber_comm toBase hη hdim hX,
+    verticalCycleIntersectionNumber_eq_dotProduct,
+    toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ,
+    dotProduct_zero]
 
 end FundamentalCycle
 
