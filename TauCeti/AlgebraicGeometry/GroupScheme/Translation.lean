@@ -20,9 +20,10 @@ automorphisms of the underlying scheme of `G`, and shows that it is injective.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.translationAut G`: the translations of `G` by its `S`-points, as
-  automorphisms of the underlying scheme, with `translationAut_apply_asIso_hom` computing them.
-* `TauCeti.AlgebraicGeometry.translationAut_injective`: distinct `S`-points give distinct
+* `TauCeti.AlgebraicGeometry.leftTranslationAut G`: the left translations of `G` by its
+  `S`-points, as automorphisms of the underlying scheme, with
+  `leftTranslationAut_apply_asIso_hom` computing them.
+* `TauCeti.AlgebraicGeometry.leftTranslationAut_injective`: distinct `S`-points give distinct
   translations.
 -/
 
@@ -38,24 +39,24 @@ open _root_.AlgebraicGeometry
 
 variable {S : Scheme.{u}} (G : Over S) [GrpObj G]
 
-/-- The translations of the underlying scheme of a group scheme `G` over `S` by its `S`-points, as a
-homomorphism to the automorphisms of the scheme `G`. -/
-noncomputable def translationAut : (𝟙_ (Over S) ⟶ G) →* Aut G.left :=
+/-- The left translations of the underlying scheme of a group scheme `G` over `S` by its `S`-points,
+as a homomorphism to the automorphisms of the scheme `G`. -/
+noncomputable def leftTranslationAut : (𝟙_ (Over S) ⟶ G) →* Aut G.left :=
   ((Over.forget S).mapAut G).comp leftTranslationHom
 
 variable {G}
 
-/-- The automorphism `translationAut G x` of the scheme `G` is the translation by `x`. -/
+/-- The automorphism `leftTranslationAut G x` of the scheme `G` is the translation by `x`. -/
 @[simp]
-theorem translationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
-    (translationAut G x).asIso.hom = (leftTranslation x).hom.left := by
-  unfold translationAut
+theorem leftTranslationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
+    (leftTranslationAut G x).asIso.hom = (leftTranslation x).hom.left := by
+  unfold leftTranslationAut
   simp only [MonoidHom.coe_comp, Function.comp_apply, Functor.mapAut_apply_asIso,
     Functor.mapIso_hom, leftTranslationHom_apply_asIso, Over.forget_map]
 
 /-- Distinct `S`-points translate the underlying scheme of `G` differently. -/
-theorem translationAut_injective : Function.Injective (translationAut G) := by
-  unfold translationAut
+theorem leftTranslationAut_injective : Function.Injective (leftTranslationAut G) := by
+  unfold leftTranslationAut
   exact ((Over.forget S).mapAut_injective G).comp leftTranslationHom_injective
 
 end TauCeti.AlgebraicGeometry
