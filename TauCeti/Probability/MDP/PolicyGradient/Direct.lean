@@ -195,7 +195,7 @@ theorem fderiv_objective (hu : IsUnit (1 - (γ : ℝ) • M.transMatrix π)) (h�
 /-- At discount `0` the averaged value `θ ↦ V^θ(μ) = ∑ s, μ s * ∑ a, θ s a * reward s a` is
 linear, and its derivative at every weight table in the direction `h` is the constant
 `∑ s, ∑ a, h s a * μ s * reward s a`. -/
-theorem fderiv_objective_zero (μ : S → ℝ) (h : S → A → ℝ) :
+theorem fderiv_objective_zero_discount (μ : S → ℝ) (h : S → A → ℝ) :
     fderiv ℝ (M.objective 0 μ) π h = ∑ s, ∑ a, h s a * μ s * M.reward s a := by
   rw [fderiv_objective (by simp) zero_ne_one μ h]
   simp

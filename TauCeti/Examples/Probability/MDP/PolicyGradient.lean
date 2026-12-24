@@ -14,10 +14,10 @@ import TauCeti.Probability.ProbabilityMassFunction.Finite
 # Checks for policy gradients on small Markov decision processes
 
 This file computes the values, gradients and inequalities of policy gradient theory in closed form
-on small Markov decision processes, and shows by counterexamples that the hypotheses of gradient
-domination (`TauCeti.MDP.objective_sub_objective_le_fderiv`) and of the non-uniform Łojasiewicz
-inequality (`TauCeti.MDP.inf'_mul_objective_sub_objective_le_sqrt_sum_softmaxGrad_sq`) cannot be
-dropped.
+on small Markov decision processes, and shows by counterexamples that the sign hypothesis `ρ ≥ 0`
+of gradient domination (`TauCeti.MDP.objective_sub_objective_le_fderiv`) and the sign hypotheses
+`μ ≥ 0` and `ρ ≥ 0` of the non-uniform Łojasiewicz inequality
+(`TauCeti.MDP.inf'_mul_objective_sub_objective_le_sqrt_sum_softmaxGrad_sq`) cannot be dropped.
 
 * At discount `0` the value of every weight table is its mean reward, the Q-function is the
   reward, the visitation vector is the weight vector, and the policy gradient is constant.
@@ -27,7 +27,8 @@ dropped.
 * On the two-armed bandit `bandit` (one state, rewards `1` and `0`), the uniform policy has
   `V^π = 1 / (2 (1 - γ))` and `A^π = (1/2, -1/2)`, and at `γ = 0` its direct policy gradient is
   `Q^π = (1, 0)`, not the advantage. Gradient domination is an equality there; it fails without
-  `ρ ≥ 0`, and its reading through the largest directional derivative fails for `C < 0`.
+  `ρ ≥ 0`, and for weights `μ` of arbitrary sign its reading through the largest directional
+  derivative needs `C ≥ 0`.
 * With the softmax scores `(t, 0)` the bandit plays `true` with probability `σ(t)`, the logistic
   function `Real.sigmoid`; the value is `σ(t) / (1 - γ)` and the softmax gradient is
   `± σ(t) (1 - σ(t)) / (1 - γ)`. The two sides of the non-uniform Łojasiewicz inequality are
@@ -70,7 +71,8 @@ gradient theorem gives the constant partial derivatives `μ s * reward s a`. -/
 example {S A : Type*} [Fintype S] [DecidableEq S] [Fintype A] [DecidableEq A] (M : MDP S A)
     (μ : S → ℝ) (π : S → A → ℝ) (s : S) (a : A) :
     fderiv ℝ (M.objective 0 μ) π (Pi.single s (Pi.single a 1)) = μ s * M.reward s a := by
-  rw [fderiv_objective_zero, Finset.sum_eq_single s (fun b _ hb ↦ by simp [hb]) (by simp),
+  rw [fderiv_objective_zero_discount,
+    Finset.sum_eq_single s (fun b _ hb ↦ by simp [hb]) (by simp),
     Finset.sum_eq_single a (fun b _ hb ↦ by simp [hb]) (by simp)]
   simp
 
@@ -249,9 +251,9 @@ example :
 
 /-- At `γ = 0` the derivative of `θ ↦ V^θ(μ)` on the two-armed bandit at every weight table, in
 the direction `h`, is `μ · h(true)`. -/
-theorem fderiv_objective_zero_bandit (μ : Unit → ℝ) (π h : Unit → Bool → ℝ) :
+theorem fderiv_objective_zero_discount_bandit (μ : Unit → ℝ) (π h : Unit → Bool → ℝ) :
     fderiv ℝ (bandit.objective 0 μ) π h = μ () * h () true := by
-  simp [fderiv_objective_zero, mul_comm]
+  simp [fderiv_objective_zero_discount, mul_comm]
 
 /-- At `γ = 0`, `μ = 1` and the uniform policy, the gradient of `θ ↦ V^θ(μ)` is `(1, 0) = Q^π`,
 and not the advantage `(1/2, -1/2)`: the direct parametrization does not keep `∑ a, π s a` fixed,
@@ -261,7 +263,7 @@ example (a : Bool) :
         bandit.policyQ 0 (fun _ _ ↦ 2⁻¹) () a ∧
       fderiv ℝ (bandit.objective 0 1) (fun _ _ ↦ 2⁻¹) (Pi.single () (Pi.single true 1)) ≠
         bandit.advantage 0 (fun _ _ ↦ 2⁻¹) () true := by
-  rw [fderiv_objective_zero_bandit, fderiv_objective_zero_bandit,
+  rw [fderiv_objective_zero_discount_bandit, fderiv_objective_zero_discount_bandit,
     advantage_bandit zero_lt_one isChannel_half]
   cases a <;> norm_num
 
@@ -280,16 +282,16 @@ example :
       ∀ σ, IsChannel σ →
         fderiv ℝ (bandit.objective 0 1) (fun _ _ ↦ 2⁻¹) (σ - fun _ _ ↦ 2⁻¹) ≤ 1 / 2 := by
   refine ⟨fun s ↦ by simp, ?_, ?_, fun σ hσ ↦ ?_⟩
-  · rw [fderiv_objective_zero_bandit]
+  · rw [fderiv_objective_zero_discount_bandit]
     norm_num [objective_def]
-  · rw [fderiv_objective_zero_bandit]
+  · rw [fderiv_objective_zero_discount_bandit]
     norm_num
   · -- The point mass at `true` is greedy for the advantage `(1/2, -1/2)`.
     refine (fderiv_objective_sub_le (πbar := fun _ ↦ Pi.single true 1) zero_lt_one
       isChannel_half zero_le_one (fun _ ↦ by simp) (fun s a ↦ ?_) hσ).trans_eq ?_
     · simp only [advantage_bandit zero_lt_one isChannel_half, Fintype.sum_bool]
       cases a <;> norm_num
-    · rw [fderiv_objective_zero_bandit]
+    · rw [fderiv_objective_zero_discount_bandit]
       norm_num
 
 /-- Gradient domination needs `ρ ≥ 0`: on the two-armed bandit with `γ = 0`, `ρ = -1`, `π` the
@@ -304,11 +306,12 @@ example (μ : Unit → ℝ) :
             bandit.objective 0 (-1) (fun _ ↦ Pi.single true 1) :=
   ⟨fun s ↦ by simp, fun πbar ↦ by norm_num [objective_def]⟩
 
-/-- Reading gradient domination with the largest directional derivative needs `C ≥ 0`: on the
-two-armed bandit with `γ = 0`, `ρ = 1`, `π` uniform, `π'` the point mass at `true` and
-`C = μ = -1`, the hypothesis `d^{π'}_ρ ≤ C μ` holds and the gap is `1/2`. The largest
-directional derivative towards a policy is `1/2`, attained at the point mass at `false`, and `C`
-times it is `-1/2`, below the gap; the point mass at `true` gives the bound `1/2`, with equality. -/
+/-- For weights `μ` of arbitrary sign, reading gradient domination with the largest directional
+derivative needs `C ≥ 0`: on the two-armed bandit with `γ = 0`, `ρ = 1`, `π` uniform, `π'` the
+point mass at `true` and `C = μ = -1`, the hypothesis `d^{π'}_ρ ≤ C μ` holds and the gap is `1/2`.
+The largest directional derivative towards a policy is `1/2`, attained at the point mass at
+`false`, and `C` times it is `-1/2`, below the gap; the point mass at `true` gives the bound `1/2`,
+with equality. -/
 example :
     (∀ s, bandit.visitation 0 1 (fun _ ↦ Pi.single true 1) s ≤ -1 * (-1 : Unit → ℝ) s) ∧
       (∀ σ, IsChannel σ →
@@ -322,12 +325,12 @@ example :
       bandit.objective 0 1 (fun _ ↦ Pi.single true 1) - bandit.objective 0 1 (fun _ _ ↦ 2⁻¹) =
         -1 / (1 - ((0 : ℝ≥0) : ℝ)) * fderiv ℝ (bandit.objective 0 (-1)) (fun _ _ ↦ 2⁻¹)
           ((fun _ ↦ Pi.single true 1) - fun _ _ ↦ 2⁻¹) := by
-  simp only [fderiv_objective_zero_bandit]
+  simp only [fderiv_objective_zero_discount_bandit]
   refine ⟨fun s ↦ by simp, fun σ hσ ↦ ?_, by norm_num [objective_def],
     by norm_num [objective_def]⟩
-  simp only [Pi.neg_apply, Pi.one_apply, Pi.sub_apply]
-  norm_num
-  exact hσ.nonneg () true
+  simp only [Pi.neg_apply, Pi.one_apply, Pi.sub_apply,
+    Pi.single_eq_of_ne (show true ≠ false by decide)]
+  linarith [hσ.nonneg () true]
 
 /-! ### The softmax parametrization on the two-armed bandit -/
 
@@ -335,13 +338,17 @@ example :
 def scores (t : ℝ) : Unit → Bool → ℝ :=
   fun _ a ↦ if a then t else 0
 
+/-- The scores `(t, 0)` are `t` for `true` and `0` for `false`. -/
+@[simp]
+theorem scores_apply (t : ℝ) (s : Unit) (a : Bool) : scores t s a = if a then t else 0 := (rfl)
+
 /-- The softmax policy of the scores `(t, 0)` plays `true` with probability `σ(t)`, the logistic
 function. -/
 @[simp]
 theorem softmaxPolicy_scores_true (t : ℝ) (s : Unit) :
     softmaxPolicy (scores t) s true = Real.sigmoid t := by
   rw [softmaxPolicy_apply, softmax_apply, Fintype.sum_bool, Real.sigmoid_def, Real.exp_neg]
-  simp only [scores, ite_true, Bool.false_eq_true, ite_false, Real.exp_zero]
+  simp only [scores_apply, ite_true, Bool.false_eq_true, ite_false, Real.exp_zero]
   field_simp
 
 /-- The softmax policy of the scores `(t, 0)` plays `false` with probability `1 - σ(t)`. -/
@@ -396,6 +403,17 @@ theorem sum_softmaxGrad_scores_sq (hγ : γ < 1) (μ : Unit → ℝ) (t : ℝ) :
     softmaxGrad_scores_true hγ, softmaxGrad_scores_false hγ]
   ring
 
+/-- For every `γ < 1`, the Euclidean norm of the softmax gradient on the two-armed bandit at the
+scores `(t, 0)` is `√2 |μ| σ(t) (1 - σ(t)) / (1 - γ)`. -/
+theorem sqrt_sum_softmaxGrad_scores_sq (hγ : γ < 1) (μ : Unit → ℝ) (t : ℝ) :
+    √(∑ i, bandit.softmaxGrad γ μ (scores t) i ^ 2) =
+      √2 * (|μ ()| * (Real.sigmoid t * (1 - Real.sigmoid t)) / (1 - γ)) := by
+  have hγ' : 0 < 1 - (γ : ℝ) := sub_pos.2 (by exact_mod_cast hγ)
+  have hσ : 0 ≤ Real.sigmoid t * (1 - Real.sigmoid t) :=
+    mul_nonneg (Real.sigmoid_nonneg t) (sub_nonneg.2 (Real.sigmoid_le_one t))
+  rw [sum_softmaxGrad_scores_sq hγ, Real.sqrt_mul zero_le_two, Real.sqrt_sq_eq_abs, abs_div,
+    abs_mul, abs_of_nonneg hσ, abs_of_pos hγ']
+
 /-! ### The non-uniform Łojasiewicz inequality on the two-armed bandit -/
 
 /-- For every `γ < 1`, the gap between the point mass at `true` and the softmax policy of the
@@ -421,9 +439,6 @@ example (hγ : γ < 1) (t : ℝ) :
         Real.sigmoid t * (1 - Real.sigmoid t) / (1 - γ) ∧
       √(Fintype.card Unit) * 1 * √(∑ i, bandit.softmaxGrad γ 1 (scores t) i ^ 2) =
         √2 * (Real.sigmoid t * (1 - Real.sigmoid t)) / (1 - γ) := by
-  have hγ' : 0 < 1 - (γ : ℝ) := sub_pos.2 (by exact_mod_cast hγ)
-  have hσ : 0 ≤ Real.sigmoid t * (1 - Real.sigmoid t) :=
-    mul_nonneg (Real.sigmoid_nonneg t) (sub_nonneg.2 (Real.sigmoid_le_one t))
   refine ⟨fun s ↦ ?_, ?_, ?_⟩
   · rw [visitation_unit bandit hγ (isChannel_single _),
       visitation_unit bandit hγ (isChannel_softmaxPolicy _), one_mul]
@@ -431,8 +446,8 @@ example (hγ : γ < 1) (t : ℝ) :
     simp only [Finset.univ_unique, Finset.inf'_singleton, softmaxPolicy_scores_true,
       Pi.one_apply, one_mul]
     ring
-  · rw [sum_softmaxGrad_scores_sq hγ, Pi.one_apply, one_mul, Fintype.card_unit, Nat.cast_one,
-      Real.sqrt_one, one_mul, Real.sqrt_mul zero_le_two, Real.sqrt_sq (div_nonneg hσ hγ'.le)]
+  · rw [sqrt_sum_softmaxGrad_scores_sq hγ]
+    simp only [Fintype.card_unit, Nat.cast_one, Real.sqrt_one, Pi.one_apply, abs_one, one_mul]
     ring
 
 /-- The factor `min_s π_θ(d s | s)` in the non-uniform Łojasiewicz inequality cannot be dropped:
@@ -449,10 +464,9 @@ example (hγ : γ < 1) {t : ℝ} (ht : t ≤ 0) :
   have h2 : √2 < 2 := by
     rw [Real.sqrt_lt' two_pos]
     norm_num
-  rw [objective_single_sub_objective_scores hγ, sum_softmaxGrad_scores_sq hγ, Pi.one_apply,
-    one_mul, Fintype.card_unit, Nat.cast_one, Real.sqrt_one, one_mul, one_mul,
-    Real.sqrt_mul zero_le_two, Real.sqrt_sq (div_nonneg (mul_nonneg hσ0.le hσ1.le) hγ'.le)]
-  rw [← mul_div_assoc, one_mul, div_lt_div_iff_of_pos_right hγ']
+  rw [objective_single_sub_objective_scores hγ, sqrt_sum_softmaxGrad_scores_sq hγ]
+  simp only [Fintype.card_unit, Nat.cast_one, Real.sqrt_one, Pi.one_apply, abs_one, one_mul]
+  rw [← mul_div_assoc, div_lt_div_iff_of_pos_right hγ']
   have : √2 * Real.sigmoid t < 1 := by nlinarith
   nlinarith
 
@@ -473,14 +487,10 @@ example (hγ : γ < 1) :
   · rw [visitation_unit bandit hγ (isChannel_single _),
       visitation_unit bandit hγ (isChannel_softmaxPolicy _)]
     norm_num
-  · have hx : (-1 : Unit → ℝ) () * (Real.sigmoid 0 * (1 - Real.sigmoid 0)) / (1 - γ) ≠ 0 :=
-      div_ne_zero (by rw [Real.sigmoid_zero]; norm_num) hγ'.ne'
-    rw [objective_single_sub_objective_scores hγ]
+  · rw [objective_single_sub_objective_scores hγ, sqrt_sum_softmaxGrad_scores_sq hγ]
     simp only [Pi.zero_apply, zero_mul, mul_zero, Fintype.card_unit, Nat.cast_one, Real.sqrt_one,
-      one_mul, neg_mul]
-    refine neg_neg_of_pos (Real.sqrt_pos.2 ?_)
-    rw [sum_softmaxGrad_scores_sq hγ]
-    exact mul_pos two_pos (lt_of_le_of_ne (sq_nonneg _) (pow_ne_zero 2 hx).symm)
+      one_mul, neg_mul, Pi.neg_apply, Pi.one_apply, abs_neg, abs_one, Real.sigmoid_zero]
+    exact neg_neg_of_pos (mul_pos (Real.sqrt_pos.2 two_pos) (div_pos (by norm_num) hγ'))
 
 /-- The non-uniform Łojasiewicz inequality needs `ρ ≥ 0`: on the two-armed bandit, for every
 `γ < 1`, with `μ = 1`, `ρ = -1`, the scores `0`, `d` the action `false` and `C = 0`, the
@@ -521,6 +531,14 @@ def alternating : MDP Bool Unit where
   rewardBound := 0
   abs_reward_le _ _ := by simp
 
+/-- The alternating chain moves from either state to the other. -/
+@[simp]
+theorem trans_alternating (s : Bool) (a : Unit) : alternating.trans s a = PMF.pure (!s) := (rfl)
+
+/-- Every reward of the alternating chain is `0`. -/
+@[simp]
+theorem reward_alternating (s : Bool) (a : Unit) : alternating.reward s a = 0 := (rfl)
+
 /-- The constant table `1` on one action is a policy, the only one of the alternating chain. -/
 theorem isChannel_one : IsChannel (fun (_ : Bool) (_ : Unit) ↦ (1 : ℝ)) where
   nonneg _ _ := zero_le_one
@@ -539,7 +557,7 @@ theorem visitation_alternating {γ : ℝ≥0} (hγ : γ < 1) :
         (1 - (γ : ℝ)) • Pi.single true 1 := by
     ext s
     cases s <;>
-      simp [alternating, vecMul, dotProduct, PMF.pure_apply, Matrix.one_apply] <;>
+      simp [vecMul, dotProduct, PMF.pure_apply, Matrix.one_apply] <;>
       field_simp <;> ring
   rw [visitation_def, ← smul_vecMul, ← hc, vecMul_vecMul,
     Ring.mul_inverse_cancel _ (isUnit_one_sub_smul_transMatrix hγ isChannel_one), vecMul_one]
