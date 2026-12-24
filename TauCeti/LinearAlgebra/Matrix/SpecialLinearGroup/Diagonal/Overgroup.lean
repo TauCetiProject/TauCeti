@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Monomial
 import TauCeti.GroupTheory.DoubleCoset.Generation
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -36,8 +37,8 @@ order four that are not monomial.
 
 ## Main declarations
 
-* `Matrix.SpecialLinearGroup.diagonalTorus_le_iff`: the classification of the subgroups of `SL₂(k)`
-  containing the diagonal torus.
+* `Matrix.SpecialLinearGroup.diagonalTorus_two_le_iff`: the classification of the subgroups of
+  `SL₂(k)` containing the diagonal torus.
 
 ## References
 
@@ -70,19 +71,30 @@ private theorem mem_of_mul_eq (hsq : ∀ x : k, IsSquare x) (hT : diagonalTorus 
   have hv0 : h 0 0 / (u * g 0 0) ≠ 0 := div_ne_zero hh0 (mul_ne_zero hu0 hg0)
   have hdiag (x : kˣ) : diag2nUnit (zero_ne_one' (Fin 2)) x ∈ H :=
     hT <| by rw [mem_diagonalTorus_iff, diag2nUnit_coe]; exact isDiag_diagonal _
-  have hdg := g.det_coe
-  have hdh := h.det_coe
-  rw [det_fin_two] at hdg hdh
+  have hdg := fin_two_mul_sub_mul_eq_one g
+  have hdh := fin_two_mul_sub_mul_eq_one h
   convert H.mul_mem (H.mul_mem (hdiag (Units.mk0 u hu0)) hg) (hdiag (Units.mk0 _ hv0)) using 1
-  field_simp at hu
+  rw [div_eq_iff (mul_ne_zero hg0 hg1)] at hu
+  -- The lower-left entry is determined by the others, because both determinants are one.
+  have h10 : h 1 0 * h 0 1 = g 1 0 * g 0 1 := by linear_combination hgh + hdg - hdh
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [-diag2nUnit_mk0, Matrix.mul_apply, diagonal_apply] <;> field_simp
-  · linear_combination hu
-  · refine mul_right_cancel₀ hh1 (mul_right_cancel₀ hg1 ?_)
-    linear_combination (-h 1 0 * h 0 1) * hu +
-      h 0 0 * h 0 1 * (hgh + hdg - hdh)
-  · linear_combination hgh
+  fin_cases i <;> fin_cases j
+  · suffices h 0 0 = u * g 0 0 * (h 0 0 / (u * g 0 0)) by
+      simpa [-diag2nUnit_mk0, Matrix.mul_apply, diagonal_apply]
+    field_simp
+  · suffices h 0 1 = u * g 0 1 * (u * g 0 0 / h 0 0) by
+      simpa [-diag2nUnit_mk0, Matrix.mul_apply, diagonal_apply]
+    rw [← mul_div_assoc, eq_div_iff hh0]
+    linear_combination hu
+  · suffices h 1 0 = u⁻¹ * g 1 0 * (h 0 0 / (u * g 0 0)) by
+      simpa [-diag2nUnit_mk0, Matrix.mul_apply, diagonal_apply]
+    field_simp
+    refine mul_right_cancel₀ hh1 (mul_right_cancel₀ hg1 ?_)
+    linear_combination (-h 1 0 * h 0 1) * hu + h 0 0 * h 0 1 * h10
+  · suffices h 1 1 = u⁻¹ * g 1 1 * (u * g 0 0 / h 0 0) by
+      simpa [-diag2nUnit_mk0, Matrix.mul_apply, diagonal_apply]
+    field_simp
+    linear_combination hgh
 
 /-- A subgroup containing the torus and all matrices with no zero in the first row whose diagonal
 entries multiply to `P` also contains the quotients of pairs of such matrices. -/
@@ -111,8 +123,7 @@ private theorem SL2Borel_le_of_mul_eq_one (hP : g 0 0 * g 1 1 = 1) : SL2Borel k 
   intro h hh
   rw [SL2Borel.mem_iff] at hh
   have hdet : h 0 0 * h 1 1 = 1 := by
-    have := h.det_coe
-    rwa [det_fin_two, hh, mul_zero, sub_zero] at this
+    simpa [hh] using fin_two_mul_sub_mul_eq_one h
   by_cases hh1 : h 0 1 = 0
   · exact hT (mem_diagonalTorus_two_iff.mpr ⟨hh1, hh⟩)
   · exact mem_of_mul_eq hsq hT hg hg0 hg1 (left_ne_zero_of_mul_eq_one hdet) hh1
@@ -198,7 +209,7 @@ private theorem eq_of_le_comap_monomialGL (hT : diagonalTorus k 2 ≤ H)
 elements in which every element is a square, for instance an algebraically closed field. A subgroup
 of `SL₂(k)` contains the diagonal torus exactly when it is the torus, the group of
 monomial matrices, the upper-triangular subgroup, the lower-triangular subgroup, or `SL₂(k)`. -/
-theorem diagonalTorus_le_iff [Nontrivial kˣ] (hsq : ∀ x : k, IsSquare x) :
+theorem diagonalTorus_two_le_iff [Nontrivial kˣ] (hsq : ∀ x : k, IsSquare x) :
     diagonalTorus k 2 ≤ H ↔
       H = diagonalTorus k 2 ∨ H = (monomialGL k 2).comap toGL ∨ H = SL2Borel k ∨
         H = (SL2Borel k).map
@@ -235,8 +246,7 @@ theorem diagonalTorus_le_iff [Nontrivial kˣ] (hsq : ∀ x : k, IsSquare x) :
       refine hle' (SL2Borel_le_of_mem hsq hT' hg' ?_ ?_) <;>
         rw [MulAut.conj_symm_apply, coe_S_inv_mul_mul_S, coe_inv, adjugate_fin_two] <;>
         simp [h]
-    have hdet := g.det_coe
-    rw [det_fin_two] at hdet
+    have hdet := fin_two_mul_sub_mul_eq_one g
     grind
   · rintro (rfl | rfl | rfl | rfl | rfl)
     · exact le_rfl

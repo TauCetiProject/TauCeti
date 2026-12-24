@@ -13,6 +13,8 @@ import Mathlib.RingTheory.Smooth.Pi
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.WeylPoint
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.Polynomial.Laurent.Regular
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # The scheme normalizer of the diagonal torus of `SL₂`
@@ -37,7 +39,8 @@ about the equations of `N(T)` and does not follow from the rational points.
 
 * `TauCeti.SpecialLinear.mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff`:
   the points of `N(T)` with values in a `k`-algebra.
-* `TauCeti.SpecialLinear.smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one`:
+* `TauCeti.SpecialLinear.
+    smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one`:
   `N(T)` is smooth.
 * `TauCeti.SpecialLinear.not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one`:
   `N(T)` is not connected.
@@ -58,23 +61,6 @@ namespace TauCeti.SpecialLinear
 universe u w
 
 variable {k : Type u} [Field k]
-
-/-- Extending scalars maps the matrix entries of a point of `SL₂`. -/
-private theorem pointsMulEquiv_mapValue_apply {A B : Type*} [CommRing A] [Algebra k A]
-    [CommRing B] [Algebra k B] (φ : A →ₐ[k] B)
-    (g : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2) (CommAlgCat.of k A))
-    (i j : Fin 2) :
-    pointsMulEquiv (R := k) (A := B) 2 (AlgHom.mapValue φ g) i j =
-      φ (pointsMulEquiv (R := k) (A := A) 2 g i j) := by
-  rw [pointsMulEquiv_mapValue, SpecialLinearGroup.map_apply_coe, map_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe]
-
-/-- The difference `X - X⁻¹` in `A[X;X⁻¹]` kills no nonzero constant. -/
-private theorem eq_zero_of_C_mul_T_sub_T_eq_zero {A : Type*} [CommRing A] {a : A}
-    (ha : LaurentPolynomial.C a * (.T 1 - .T (-1)) = 0) : a = 0 := by
-  rw [mul_sub, ← LaurentPolynomial.single_eq_C_mul_T, ← LaurentPolynomial.single_eq_C_mul_T] at ha
-  have hcoeff := congrArg (fun p : LaurentPolynomial A ↦ p.coeff 1) ha
-  simpa [-LaurentPolynomial.single_eq_C_mul_T] using hcoeff
 
 /-- Conjugation by a point of `SL₂` with matrix `[[a, b], [c, d]]` sends a point of the diagonal
 torus with matrix `diag(t, s)` into the torus exactly when `a b (s - t) = 0` and
@@ -138,11 +124,13 @@ theorem mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff
       simp [φ, Algebra.ofId_apply, LaurentPolynomial.algebraMap_apply]
     simp only [SpecialLinearGroup.diag2nUnit_coe, diagonal_apply] at hconj
     simp only [Fin.isValue, ↓reduceIte, one_ne_zero, hφ, t, Units.inv_mk] at hconj
-    exact ⟨eq_zero_of_C_mul_T_sub_T_eq_zero (by linear_combination -hconj.1),
-      eq_zero_of_C_mul_T_sub_T_eq_zero hconj.2⟩
+    -- The difference `X - X⁻¹` is not a zero divisor.
+    have hreg {a : A} (ha : LaurentPolynomial.C a * (.T 1 - .T (-1)) = 0) : a = 0 := by
+      rw [(LaurentPolynomial.isRegular_T_sub_T (by decide)).right.mul_right_eq_zero_iff] at ha
+      simpa using congrArg (fun p : LaurentPolynomial A ↦ p.coeff 0) ha
+    exact ⟨hreg (by linear_combination -hconj.1), hreg hconj.2⟩
   · intro h
-    have hdet := M.det_coe
-    rw [det_fin_two] at hdet
+    have hdet := SpecialLinearGroup.fin_two_mul_sub_mul_eq_one M
     refine HopfIdeal.mem_quotientPointsSubgroup_normalizer_of_conj_mem.{u, u, w} _ _ _ ?_ ?_
     · rintro ⟨C⟩ φ x hx
       exact (conj_mem_diagonalTorus_iff φ.hom g hx).mpr (by simp [h])
@@ -157,87 +145,50 @@ theorem mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff
         simp [-map_mul, M, h₁, h₂])
       rwa [map_inv, inv_inv] at hinv
 
-/-- The generic point of the closed subgroup of `SL₂` cut out by a Hopf ideal, with values in its
-coordinate ring. -/
-private noncomputable def genericPoint (I : HopfIdeal k (coordinateHopfAlgebra k 2)) :
-    HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2)
-      (CommAlgCat.of k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I)) :=
-  toConv ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k 2) I).hom : _ →ₐ[k] _)
-
-/-- The functions vanishing at the generic point are those in the Hopf ideal. -/
-private theorem genericPoint_apply_eq_zero_iff {I : HopfIdeal k (coordinateHopfAlgebra k 2)}
-    {x : coordinateHopfAlgebra k 2} : (genericPoint I).ofConv x = 0 ↔ x ∈ I :=
-  CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ x
-
-/-- The generic point of a closed subgroup belongs to that subgroup. -/
-private theorem genericPoint_mem (I : HopfIdeal k (coordinateHopfAlgebra k 2)) :
-    genericPoint I ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2) I
-      (CommAlgCat.of k _) :=
-  (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun _ ↦
-    genericPoint_apply_eq_zero_iff.mpr
-
-/-- Every point of a closed subgroup of `SL₂` is a specialization of its generic point. -/
-private theorem exists_mapValue_genericPoint_eq {I : HopfIdeal k (coordinateHopfAlgebra k 2)}
-    {A : Type w} [CommRing A] [Algebra k A]
-    {g : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2) (CommAlgCat.of k A)}
-    (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2) I
-      (CommAlgCat.of k A)) :
-    ∃ r : CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I →ₐ[k] A,
-      AlgHom.mapValue r (genericPoint I) = g := by
-  obtain ⟨r, rfl⟩ := hg
-  exact ⟨r.ofConv, (AlgHom.mapValue_apply _ _).trans
-    (CommHopfAlgCat.quotientPointsHom_apply _ _ _ r).symm⟩
-
-/-- The Weyl point of `SL₂`, viewed as a point with values in a `k`-algebra. -/
-private noncomputable abbrev weylPointOf (k : Type u) [Field k] (A : Type w) [CommRing A]
-    [Algebra k A] :
-    HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2) (CommAlgCat.of k A) :=
-  AlgHom.mapValue (H := coordinateHopfAlgebra k 2) (Algebra.ofId k A) (weylPoint k)
-
-/-- Extending scalars preserves the Weyl point. -/
-private theorem mapValue_weylPointOf {A : Type*} [CommRing A] [Algebra k A] {B : Type*}
-    [CommRing B] [Algebra k B] (φ : A →ₐ[k] B) :
-    AlgHom.mapValue φ (weylPointOf k A) = weylPointOf k B := by
-  rw [weylPointOf, weylPointOf, AlgHom.mapValue_apply, AlgHom.mapValue_apply,
-    AlgHom.mapValue_apply, ofConv_toConv, ← AlgHom.comp_assoc,
-    Subsingleton.elim (φ.comp (Algebra.ofId k A))]
-
 /-- Multiplying a diagonal point of `SL₂` by `w⁻¹` gives a point of the normalizer of the diagonal
 torus. -/
-private theorem genericPoint_mul_mem_normalizer :
-    genericPoint (diagonalTorusDefiningIdeal 1 k) * (weylPointOf k _)⁻¹ ∈
+private theorem universalPoint_mul_mem_normalizer :
+    CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2) (diagonalTorusDefiningIdeal 1 k) *
+        (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹ ∈
       CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
         (diagonalTorusDefiningIdeal 1 k).normalizer (CommAlgCat.of k _) := by
   have h := (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff k _).mp
-    (genericPoint_mem (diagonalTorusDefiningIdeal 1 k))
+    (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ (diagonalTorusDefiningIdeal 1 k))
   rw [mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u}, map_mul,
     map_inv, pointsMulEquiv_mapValue_weylPoint]
   simp [Matrix.mul_apply, SpecialLinearGroup.SL2_inv_expl, h.1, h.2]
 
 /-- A function vanishing on `T w⁻¹` vanishes at every antidiagonal point of `SL₂`. -/
 private theorem apply_eq_zero_of_apply_diag_eq_zero {x : coordinateHopfAlgebra k 2}
-    (hx : (genericPoint (diagonalTorusDefiningIdeal 1 k) * (weylPointOf k _)⁻¹).ofConv x = 0)
+    (hx : (CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2)
+      (diagonalTorusDefiningIdeal 1 k) *
+        (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹).ofConv x = 0)
     {A : Type w} [CommRing A] [Algebra k A]
     {g : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2) (CommAlgCat.of k A)}
     (h00 : pointsMulEquiv (R := k) (A := A) 2 g 0 0 = 0)
     (h11 : pointsMulEquiv (R := k) (A := A) 2 g 1 1 = 0) : g.ofConv x = 0 := by
   -- The point `g w` is diagonal, so `g` is a specialization of `t w⁻¹`.
-  have hT : g * weylPointOf k _ ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
-      (diagonalTorusDefiningIdeal 1 k) (CommAlgCat.of k _) := by
+  have hT : g * AlgHom.mapValue (Algebra.ofId k A) (weylPoint k) ∈
+      CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
+        (diagonalTorusDefiningIdeal 1 k) (CommAlgCat.of k A) := by
     rw [mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff, map_mul,
       pointsMulEquiv_mapValue_weylPoint]
     simp [Matrix.mul_apply, h00, h11]
-  obtain ⟨r, hr⟩ := exists_mapValue_genericPoint_eq hT
-  have hgr : AlgHom.mapValue r (genericPoint _ * (weylPointOf k _)⁻¹) = g := by
-    rw [map_mul, map_inv, hr, mapValue_weylPointOf, mul_inv_cancel_right]
+  obtain ⟨r, hr⟩ :=
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint _ _ _ _).mp hT
+  have hgr : AlgHom.mapValue r (CommHopfAlgCat.universalPoint _ _ *
+      (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹) = g := by
+    rw [map_mul, map_inv, hr, AlgHom.mapValue_mapValue_ofId, mul_inv_cancel_right]
   rw [← hgr, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, hx, map_zero]
 
 /-- A function on `SL₂` vanishes on the normalizer of the diagonal torus `T` as soon as it vanishes
 on `T` and on `T w⁻¹`: a point of the normalizer splits, according to the idempotent `a d`, into a
 point of `T` and a point of `T w⁻¹`. -/
 private theorem apply_eq_zero_of_mem_normalizer {x : coordinateHopfAlgebra k 2}
-    (hx : (genericPoint (diagonalTorusDefiningIdeal 1 k)).ofConv x = 0)
-    (hx' : (genericPoint (diagonalTorusDefiningIdeal 1 k) * (weylPointOf k _)⁻¹).ofConv x = 0)
+    (hx : x ∈ diagonalTorusDefiningIdeal 1 k)
+    (hx' : (CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2)
+      (diagonalTorusDefiningIdeal 1 k) *
+        (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹).ofConv x = 0)
     {A : Type u} [CommRing A] [Algebra k A]
     {g : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k 2) (CommAlgCat.of k A)}
     (hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
@@ -246,8 +197,7 @@ private theorem apply_eq_zero_of_mem_normalizer {x : coordinateHopfAlgebra k 2}
   let M := pointsMulEquiv (R := k) (A := A) 2 g
   obtain ⟨hab, hcd⟩ :=
     (mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u} g).mp hg
-  have hdet := M.det_coe
-  rw [det_fin_two] at hdet
+  have hdet := SpecialLinearGroup.fin_two_mul_sub_mul_eq_one M
   -- The value `g x` lies in `(e)` when the point `g` modulo `e` kills `x`.
   have hmem {e : A} (h : (AlgHom.mapValue (Ideal.Quotient.mkₐ k (.span {e})) g).ofConv x = 0) :
       e ∣ g.ofConv x := by
@@ -263,7 +213,7 @@ private theorem apply_eq_zero_of_mem_normalizer {x : coordinateHopfAlgebra k 2}
       ((mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff k _).mpr
         ⟨hentry ⟨M 0 1, by linear_combination M 1 1 * hab⟩,
           hentry ⟨M 1 0, by linear_combination M 0 0 * hcd⟩⟩)
-      x (genericPoint_apply_eq_zero_iff.mp hx)
+      x hx
   obtain ⟨z, hz⟩ := hmem (e := M 0 0 * M 1 1) <| apply_eq_zero_of_apply_diag_eq_zero hx'
     (hentry ⟨M 0 0, by linear_combination (-(M 0 0)) * hdet - M 1 0 * hab⟩)
     (hentry ⟨M 1 1, by linear_combination (-(M 1 1)) * hdet - M 0 1 * hcd⟩)
@@ -271,7 +221,7 @@ private theorem apply_eq_zero_of_mem_normalizer {x : coordinateHopfAlgebra k 2}
     (-((y + z) * M 0 0 * M 1 1)) * hdet - (y + z) * M 1 1 * M 1 0 * hab
 
 /-- **The normalizer of the diagonal torus of `SL₂` is smooth**, over every field. -/
-theorem smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one
+theorem smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one
     (k : Type u) [Field k] :
     smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
       (diagonalTorusDefiningIdeal 1 k).normalizer) := by
@@ -286,8 +236,8 @@ theorem smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one
         (CommAlgCat.of k (CommHopfAlgCat.quotient H D))) :=
     (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hg
   have hT := hmem (CommHopfAlgCat.quotientPointsSubgroup_le_of_le H D.normalizer_le _
-    (genericPoint_mem D))
-  have hTw := hmem genericPoint_mul_mem_normalizer
+    (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup H D))
+  have hTw := hmem universalPoint_mul_mem_normalizer
   have : Algebra.Smooth k (Fin 2 → CommHopfAlgCat.quotient H D) := ⟨inferInstance, inferInstance⟩
   let f : CommHopfAlgCat.quotient H D.normalizer →ₐ[k] (Fin 2 → CommHopfAlgCat.quotient H D) :=
     AlgHom.pi ![(CommHopfAlgCat.liftQuotientPoint H D.normalizer _ _ hT).ofConv,
@@ -300,8 +250,11 @@ theorem smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one
       (h : (CommHopfAlgCat.liftQuotientPoint H D.normalizer _ g hg).ofConv
         ((CommHopfAlgCat.mkQuotient H D.normalizer).hom x) = 0) : g.ofConv x = 0 :=
     (CommHopfAlgCat.liftQuotientPoint_mk H D.normalizer _ g hg x).symm.trans h
-  exact apply_eq_zero_of_mem_normalizer (hlift hT (congrFun hy 0)) (hlift hTw (congrFun hy 1))
-    (genericPoint_mem D.normalizer)
+  refine (CommHopfAlgCat.mkQuotient_eq_zero_iff H D.normalizer x).mpr <|
+    (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D.normalizer).mp <|
+      apply_eq_zero_of_mem_normalizer ?_ (hlift hTw (congrFun hy 1))
+        (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup H D.normalizer)
+  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT (congrFun hy 0))
 
 /-- **The normalizer of the diagonal torus of `SL₂` is not connected**, over every field. -/
 theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
@@ -309,14 +262,13 @@ theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
     ¬ ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
       (diagonalTorusDefiningIdeal 1 k).normalizer)) := by
   let N : HopfIdeal k (coordinateHopfAlgebra k 2) := (diagonalTorusDefiningIdeal 1 k).normalizer
-  let M := pointsMulEquiv (R := k)
-    (A := CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) N) 2 (genericPoint N)
+  let M := pointsMulEquiv (R := k) (A := CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) N) 2
+    (CommHopfAlgCat.universalPoint _ N)
   intro hconn
   have := PrimeSpectrum.nonempty_iff_nontrivial.mp hconn.toNonempty
   have hab := ((mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u}
-    (genericPoint N)).mp (genericPoint_mem N)).1
-  have hdet := M.det_coe
-  rw [det_fin_two] at hdet
+    _).mp (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ N)).1
+  have hdet := SpecialLinearGroup.fin_two_mul_sub_mul_eq_one M
   have he : IsIdempotentElem (M 0 0 * M 1 1) := by
     rw [IsIdempotentElem]
     linear_combination (M 0 0 * M 1 1) * hdet + M 1 1 * M 1 0 * hab
@@ -325,8 +277,8 @@ theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one
       (h10 : g 1 0 * g 1 1 = 0) :
       ∃ r : CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) N →ₐ[k] k,
         r (M 0 0 * M 1 1) = g 0 0 * g 1 1 := by
-    obtain ⟨r, hr⟩ := exists_mapValue_genericPoint_eq (I := N)
-      (g := (pointsMulEquiv (R := k) (A := k) 2).symm g)
+    obtain ⟨r, hr⟩ := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff_exists_mapValue_universalPoint
+      _ N (CommAlgCat.of k k) ((pointsMulEquiv (R := k) (A := k) 2).symm g)).mp
       ((mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u} _).mpr
         (by rw [MulEquiv.apply_symm_apply]; exact ⟨h01, h10⟩))
     exact ⟨r, by rw [map_mul, ← pointsMulEquiv_mapValue_apply, ← pointsMulEquiv_mapValue_apply, hr,

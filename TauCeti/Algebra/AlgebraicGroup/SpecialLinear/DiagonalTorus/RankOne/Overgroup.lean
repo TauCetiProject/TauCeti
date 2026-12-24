@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Overgroup
 
 /-!
@@ -32,7 +33,7 @@ schemes of `SL₂` that contain `T`.
 
 Reduced closed subgroups are determined by their points over an algebraic closure, so the
 classification follows from that of the subgroups of the abstract group `SL₂(K)` containing the
-diagonal matrices, `Matrix.SpecialLinearGroup.diagonalTorus_le_iff`, once the points of the five
+diagonal matrices, `Matrix.SpecialLinearGroup.diagonalTorus_two_le_iff`, once the points of the five
 subgroup schemes are known and these are shown to be reduced.
 
 Containment of closed subgroups is the reversed inequality of their Hopf ideals: a subgroup
@@ -44,8 +45,9 @@ contains `T` when its ideal is at most `diagonalTorusDefiningIdeal 1 k`, and `�
   subgroups of `SL₂` containing `T`.
 * `TauCeti.SpecialLinear.smoothCommHopfAlgProperty_quotient_of_le_diagonalTorusDefiningIdeal_one`:
   they are smooth.
-* `TauCeti.SpecialLinear.smooth_and_connectedSpace_and_le_diagonalTorusDefiningIdeal_one_iff`: the
-  smooth connected closed subgroups of `SL₂` containing `T`.
+* `TauCeti.SpecialLinear.
+    smoothCommHopfAlgProperty_and_connectedSpace_and_le_diagonalTorusDefiningIdeal_one_iff`:
+  the smooth connected closed subgroups of `SL₂` containing `T`.
 * `TauCeti.SpecialLinear.le_diagonalTorusDefiningIdeal_one_iff_of_charZero`: in characteristic
   zero, all closed subgroups of `SL₂` containing `T`.
 
@@ -68,35 +70,6 @@ namespace TauCeti.SpecialLinear
 universe u
 
 variable {k : Type u} [Field k]
-
-/-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is smooth. -/
-private theorem smooth_quotient_conjugate :
-    smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
-      ((Borel.definingHopfIdeal k).conjugate (weylPoint k))) :=
-  (smoothCommHopfAlgProperty k).prop_of_iso
-    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ (weylPoint k) rfl)).symm
-    (UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2)
-
-/-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is geometrically connected. -/
-private theorem geometricallyConnected_quotient_conjugate :
-    geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
-      ((Borel.definingHopfIdeal k).conjugate (weylPoint k))) :=
-  (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
-    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ (weylPoint k) rfl)).symm
-    (UpperTriangular.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra 2 k)
-
-/-- `SL₂`, as a closed subgroup of itself, is smooth. -/
-private theorem smooth_quotient_bot :
-    smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
-  (smoothCommHopfAlgProperty k).prop_of_iso (CommHopfAlgCat.quotientBotIso _).symm
-    ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
-
-/-- `SL₂`, as a closed subgroup of itself, is geometrically connected. -/
-private theorem geometricallyConnected_quotient_bot :
-    geometricallyConnectedCommHopfAlgProperty k
-      (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
-  (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso (CommHopfAlgCat.quotientBotIso _).symm
-    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)
 
 /-- The group of geometric points of a closed subgroup of `SL₂`, as a group of matrices. -/
 private noncomputable def geometricPoints (I : HopfIdeal k (coordinateHopfAlgebra k 2)) :
@@ -139,8 +112,7 @@ private theorem geometricPoints_normalizer :
   rw [mem_geometricPoints_iff,
     mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u},
     MulEquiv.apply_symm_apply, Subgroup.mem_comap, SpecialLinearGroup.toGL_mem_monomialGL_two_iff]
-  have hdet := g.det_coe
-  rw [det_fin_two] at hdet
+  have hdet := SpecialLinearGroup.fin_two_mul_sub_mul_eq_one g
   grind
 
 /-- The geometric points of `B` are the upper-triangular matrices. -/
@@ -191,7 +163,7 @@ private theorem le_diagonalTorusDefiningIdeal_iff_geometricPoints
   simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
   have : Nontrivial (AlgebraicClosure k)ˣ :=
     ⟨Units.mk0 a ha.1, 1, fun h ↦ ha.2 (by simpa using congrArg Units.val h)⟩
-  exact SpecialLinearGroup.diagonalTorus_le_iff IsAlgClosed.isSquare
+  exact SpecialLinearGroup.diagonalTorus_two_le_iff IsAlgClosed.isSquare
 
 /-- **Reduced closed subgroups of `SL₂` containing the diagonal torus.** Over every field, a closed
 subgroup scheme of `SL₂` is reduced and contains the diagonal torus `T` exactly when it is `T`, the
@@ -207,17 +179,22 @@ theorem isReduced_and_le_diagonalTorusDefiningIdeal_one_iff
         I = ⊥ := by
   have hT := isReduced_quotient_diagonalTorus (k := k)
   have hN := isReduced_of_smoothCommHopfAlgProperty
-    (smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one k)
+    (smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k)
   have hB : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
       (Borel.definingHopfIdeal k)) := isReduced_of_smoothCommHopfAlgProperty
     (UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2)
-  have hB' := isReduced_of_smoothCommHopfAlgProperty (smooth_quotient_conjugate (k := k))
-  have hG := isReduced_of_smoothCommHopfAlgProperty (smooth_quotient_bot (k := k))
+  have hB' := isReduced_of_smoothCommHopfAlgProperty
+    (UpperTriangular.smoothCommHopfAlgProperty_quotient_conjugate_weylPoint k)
+  have hG : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
+    (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr
+      (isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff _).mpr inferInstance))
   have hinj {J : HopfIdeal k (coordinateHopfAlgebra k 2)}
       [IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I)]
       [IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) J)]
       (h : geometricPoints I = geometricPoints J) : I = J :=
-    le_antisymm (geometricPoints_le_iff.mp h.ge) (geometricPoints_le_iff.mp h.le)
+    HopfIdeal.eq_of_quotientPointsSubgroup_eq (K := AlgebraicClosure k)
+      (Subgroup.map_injective
+        (pointsMulEquiv (R := k) (A := AlgebraicClosure k) 2).injective h)
   rw [le_diagonalTorusDefiningIdeal_iff_geometricPoints]
   constructor
   · rintro ⟨_, h⟩
@@ -233,15 +210,16 @@ theorem smoothCommHopfAlgProperty_quotient_of_le_diagonalTorusDefiningIdeal_one
   rcases (isReduced_and_le_diagonalTorusDefiningIdeal_one_iff I).mp ⟨hred, hI⟩ with
     rfl | rfl | rfl | rfl | rfl
   · exact (torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal 1 k).smooth
-  · exact smoothCommHopfAlgProperty_normalizer_diagonalTorusDefiningIdeal_one k
+  · exact smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k
   · exact UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2
-  · exact smooth_quotient_conjugate
-  · exact smooth_quotient_bot
+  · exact UpperTriangular.smoothCommHopfAlgProperty_quotient_conjugate_weylPoint k
+  · exact (smoothCommHopfAlgProperty k).prop_of_iso (CommHopfAlgCat.quotientBotIso _).symm
+      ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
 
 /-- **Smooth connected closed subgroups of `SL₂` containing the diagonal torus.** Over every field,
 a closed subgroup scheme of `SL₂` is smooth and connected and contains the diagonal torus `T`
 exactly when it is `T`, one of the two Borel subgroups containing `T`, or `SL₂`. -/
-theorem smooth_and_connectedSpace_and_le_diagonalTorusDefiningIdeal_one_iff
+theorem smoothCommHopfAlgProperty_and_connectedSpace_and_le_diagonalTorusDefiningIdeal_one_iff
     (I : HopfIdeal k (coordinateHopfAlgebra k 2)) :
     smoothCommHopfAlgProperty k (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I) ∧
         ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I)) ∧
@@ -267,8 +245,12 @@ theorem smooth_and_connectedSpace_and_le_diagonalTorusDefiningIdeal_one_iff
         k).geometricallyConnected.connectedSpace
     · exact (UpperTriangular.geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra
         2 k).connectedSpace
-    · exact geometricallyConnected_quotient_conjugate.connectedSpace
-    · exact geometricallyConnected_quotient_bot.connectedSpace
+    · have h :=
+        UpperTriangular.geometricallyConnectedCommHopfAlgProperty_quotient_conjugate_weylPoint k
+      exact h.connectedSpace
+    · exact ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
+        (CommHopfAlgCat.quotientBotIso _).symm
+        (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra k 2)).connectedSpace
 
 /-- **In characteristic zero, the closed subgroups of `SL₂` containing the diagonal torus** `T` are
 `T`, its normalizer, the two Borel subgroups containing `T`, and `SL₂`: by Cartier's theorem no
