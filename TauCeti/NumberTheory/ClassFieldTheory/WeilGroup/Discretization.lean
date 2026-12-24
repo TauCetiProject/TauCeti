@@ -25,6 +25,7 @@ product.
 
 ## Main definitions
 
+* `TauCeti.ClassFieldTheory.wildInertiaToWeil`: the inclusion of wild inertia into `W_K`.
 * `TauCeti.ClassFieldTheory.weilToTameQuotient`: the homomorphism `W_K → G_K / P_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization`: the group `W_K⁰` with its topology.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toWeil`, `toTame` and `ofWild`: the inclusion into
@@ -67,6 +68,27 @@ universe u
 
 variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+variable (K) in
+/-- The inclusion of the wild inertia group, with its profinite topology, into the Weil group, as a
+continuous homomorphism. -/
+def wildInertiaToWeil : wildInertiaSubgroup K →ₜ* WeilGroup K where
+  toMonoidHom := (inertiaToWeil K).comp
+    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+  continuous_toFun := (isOpenEmbedding_inertiaToWeil K).continuous.comp
+    (continuous_inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+
+@[simp]
+theorem wildInertiaToWeil_apply (σ : wildInertiaSubgroup K) :
+    wildInertiaToWeil K σ =
+      inertiaToWeil K (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K) σ) :=
+  (rfl)
+
+variable (K) in
+/-- Wild inertia, with its profinite topology, is a topological subgroup of the Weil group. -/
+theorem isEmbedding_wildInertiaToWeil : IsEmbedding (wildInertiaToWeil K) :=
+  (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
+    (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
 
 variable (K) in
 /-- The homomorphism from the Weil group to the tame quotient of the absolute Galois group. -/
@@ -150,12 +172,11 @@ theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ
 
 /-- The inclusion of wild inertia into `W_K⁰`. -/
 def ofWild : wildInertiaSubgroup K →* WeilDiscretization Δ :=
-  ((inertiaToWeil K).comp
-    (Subgroup.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))).codRestrict _ fun σ ↦ by
-      rw [Subgroup.mem_comap, MonoidHom.comp_apply, weilToTameQuotient_apply,
-        weilToAbsolute_inertiaToWeil, Subgroup.coe_inclusion,
-        toTameQuotient_eq_one_iff.2 σ.property]
-      exact Δ.one_mem
+  (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).codRestrict _ fun σ ↦ by
+    rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, wildInertiaToWeil_apply,
+      weilToTameQuotient_apply, weilToAbsolute_inertiaToWeil, Subgroup.coe_inclusion,
+      toTameQuotient_eq_one_iff.2 σ.property]
+    exact Δ.one_mem
 
 @[simp]
 theorem toWeil_ofWild (σ : wildInertiaSubgroup K) :
@@ -182,9 +203,7 @@ theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
 theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
-  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) :=
-    (isOpenEmbedding_inertiaToWeil K).isEmbedding.comp
-      (IsEmbedding.inclusion (wildInertiaSubgroup_le_inertiaSubgroup K))
+  have hι : IsEmbedding (toWeil Δ ∘ ofWild Δ) := isEmbedding_wildInertiaToWeil K
   have hc : Continuous (ofWild Δ) := by
     let _ : TopologicalSpace Δ := ⊥
     refine continuous_inf_rng.2 ⟨continuous_induced_rng.2 hι.continuous,

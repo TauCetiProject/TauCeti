@@ -23,6 +23,7 @@ import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
+import TauCeti.Topology.Maps.IsOpenMap
 
 /-!
 # Functions that are continuous into a finitely generated submodule
@@ -50,6 +51,7 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   functions to a module, and the algebra of those to an algebra.
 * `TauCeti.fgContinuousComap`, `TauCeti.fgContinuousCompLeft`: functoriality in the space and in the
   algebra.
+* `TauCeti.fgContinuousEval`: evaluation of FG-continuous functions at a point.
 * `TauCeti.constFGContinuous`, `TauCeti.ofContinuousMapFGContinuous`: the constant functions and the
   continuous functions to `R`, as FG-continuous functions to an algebra.
 * `TauCeti.continuousMapAlgEquivFGContinuous`: the FG-continuous functions to `R` are the continuous
@@ -63,6 +65,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   `TauCeti.FGContinuous.of_forall_comp`: FG-continuity can be tested along quotient maps, on finite
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
   to a Hausdorff space.
+* `IsLocallyConstant.fgContinuous_apply`: a locally constant choice among FG-continuous functions on
+  a compact space is FG-continuous.
 * `TauCeti.fgContinuous_pi_iff`: a function to a finite product of modules is FG-continuous exactly
   when its coordinates are.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
@@ -249,13 +253,22 @@ theorem of_forall_comp {ι : Type*} [Finite ι] {X : ι → Type*}
     .of_surjective_continuous (fun s ↦ let ⟨i, x, h⟩ := hsurj s; ⟨⟨i, x⟩, h⟩) (continuous_sigma hπ)
   hq.fgContinuous_iff.2 (fgContinuous_sigma_iff.2 hf)
 
+/-- On a compact space, a function that is chosen among FG-continuous functions `F i` by a locally
+constant index `q` is FG-continuous. -/
+theorem _root_.IsLocallyConstant.fgContinuous_apply [CompactSpace S] {ι : Type*} {q : S → ι}
+    (hq : IsLocallyConstant q) {F : ι → S → M} (hF : ∀ i, FGContinuous R (F i)) :
+    FGContinuous R fun s ↦ F (q s) s := by
+  have := hq.range_finite.to_subtype
+  refine (isQuotientMap_sigma_val_of_isOpen (U := fun i : Set.range q ↦ q ⁻¹' {i.val})
+    (fun i ↦ hq.isOpen_fiber i) fun s ↦ ⟨⟨q s, s, rfl⟩, rfl⟩).fgContinuous_iff.2
+      (fgContinuous_sigma_iff.2 fun i ↦ ?_)
+  have h (s : q ⁻¹' {i.val}) : q s = i := s.property
+  simpa only [h] using (hF i).comp continuous_subtypeVal
+
 /-- A locally constant function on a compact space is FG-continuous. -/
 theorem of_isLocallyConstant [CompactSpace S] (hf : IsLocallyConstant f) :
     FGContinuous R f :=
-  ⟨.span R (Set.range f), fun s ↦ Submodule.subset_span ⟨s, rfl⟩,
-    Submodule.fg_span hf.range_finite,
-    @IsLocallyConstant.continuous _ _ _ (moduleTopology R _) _
-      (IsLocallyConstant.desc _ Subtype.val hf Subtype.val_injective)⟩
+  hf.fgContinuous_apply (F := fun m _ ↦ m) .const
 
 /-- An FG-continuous function to a topological module is continuous. -/
 protected theorem continuous [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M]
@@ -524,6 +537,15 @@ theorem fgContinuousCompLeft_comp_fgContinuousComap {A B : Type*} [Ring A] [Alge
     (fgContinuousCompLeft R T φ).comp (fgContinuousComap R A π) =
       (fgContinuousComap R B π).comp (fgContinuousCompLeft R S φ) := by
   ext; simp
+
+/-- Evaluation at a point, as an algebra homomorphism from the FG-continuous functions. -/
+def fgContinuousEval (A : Type*) [Ring A] [Algebra R A] (s : S) :
+    fgContinuousSubalgebra R S A →ₐ[R] A :=
+  (Pi.evalAlgHom R (fun _ : S ↦ A) s).comp (fgContinuousSubalgebra R S A).val
+
+@[simp]
+theorem fgContinuousEval_apply {A : Type*} [Ring A] [Algebra R A] (s : S)
+    (f : fgContinuousSubalgebra R S A) : fgContinuousEval R S A s f = (f : S → A) s := (rfl)
 
 section Inclusions
 
