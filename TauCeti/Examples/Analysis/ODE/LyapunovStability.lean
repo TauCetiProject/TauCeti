@@ -17,7 +17,8 @@ import TauCeti.Analysis.ODE.LyapunovStability.DirectMethod
 
 The harmonic oscillator `x′ = y`, `y′ = -x` on `ℝ × ℝ` has the origin as an equilibrium. The
 energy `V (x, y) = x ^ 2 + y ^ 2` vanishes there, is positive elsewhere, and is constant along the
-field: its derivative along it is `2 x y - 2 y x = 0`. Lyapunov's stability theorem
+field: its derivative along it is `2 x y - 2 y x = 0`
+(`TauCeti.LyapunovStabilityExample.fderiv_energy_harmonicOscillator`). Lyapunov's stability theorem
 `TauCeti.isLyapunovStable_of_lyapunov` therefore makes the origin Lyapunov stable
 (`TauCeti.LyapunovStabilityExample.isLyapunovStable_harmonicOscillator`). This is an instance
 where the derivative of `V` along the field vanishes identically rather than being negative away
@@ -42,6 +43,15 @@ public section
 
 namespace TauCeti.LyapunovStabilityExample
 
+/-- The derivative of the energy `x ^ 2 + y ^ 2` along the harmonic oscillator `x′ = y`, `y′ = -x`
+vanishes at every point. -/
+theorem fderiv_energy_harmonicOscillator (p : ℝ × ℝ) :
+    fderiv ℝ (fun q : ℝ × ℝ ↦ q.1 ^ 2 + q.2 ^ 2) p (p.2, -p.1) = 0 := by
+  have hV : HasFDerivAt (fun q : ℝ × ℝ ↦ q.1 ^ 2 + q.2 ^ 2) _ p :=
+    ((hasFDerivAt_fst (𝕜 := ℝ) (p := p)).pow 2).fun_add ((hasFDerivAt_snd (𝕜 := ℝ) (p := p)).pow 2)
+  simp [hV.fderiv]
+  ring
+
 /-- The origin is a Lyapunov stable equilibrium of the harmonic oscillator `x′ = y`, `y′ = -x`. -/
 theorem isLyapunovStable_harmonicOscillator :
     IsLyapunovStable (fun p : ℝ × ℝ ↦ (p.2, -p.1)) 0 := by
@@ -52,12 +62,7 @@ theorem isLyapunovStable_harmonicOscillator :
     · have hb : b ≠ 0 := fun hb ↦ hne (by simp [hb])
       positivity
     · positivity
-  · have hV : HasFDerivAt (fun q : ℝ × ℝ ↦ q.1 ^ 2 + q.2 ^ 2) _ p :=
-      ((hasFDerivAt_fst (𝕜 := ℝ) (p := p)).pow 2).fun_add
-        ((hasFDerivAt_snd (𝕜 := ℝ) (p := p)).pow 2)
-    refine le_of_eq ?_
-    simp [hV.fderiv]
-    ring
+  · exact (fderiv_energy_harmonicOscillator p).le
 
 open Filter Topology in
 /-- The origin is not a Lyapunov stable equilibrium of the scalar field `x′ = x ^ 3`, although

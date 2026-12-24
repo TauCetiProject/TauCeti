@@ -26,6 +26,7 @@ since it tends to `∞` both at `0` and at `∞`.
   `[ρ, ∞)`.
 * `Real.sub_mul_log_le_sub_mul_log`: for `ρ ≥ 0`, the value of `x ↦ x - ρ log x` at `ρ` is a lower
   bound for it on `(0, ∞)`, and its minimum there when `ρ > 0`.
+* `Real.sub_mul_log_lt_sub_mul_log`: that lower bound is strict away from `ρ`.
 * `Real.isCompact_setOf_sub_mul_log_le`: for `ρ > 0`, the sublevel sets of `x ↦ x - ρ log x` in
   `(0, ∞)` are compact.
 * `Real.mul_log_add_le_mul_log_add_mul_div`, `Real.mul_log_add_lt_mul_log_add_mul_div`: for
@@ -94,6 +95,16 @@ theorem sub_mul_log_le_sub_mul_log {ρ x : ℝ} (hρ : 0 ≤ ρ) (hx : 0 < x) :
   rcases hρ.eq_or_lt with rfl | hρ
   · simpa using hx.le
   have h := sub_mul_one_sub_div_le_sub_mul_log_sub_sub_mul_log hρ.le hρ hx
+  rw [div_self hρ.ne', sub_self, mul_zero] at h
+  linarith
+
+/-- For `ρ ≥ 0`, the function `x ↦ x - ρ log x` is strictly larger at every point of `(0, ∞)`
+other than `ρ` than its value at `ρ`. -/
+theorem sub_mul_log_lt_sub_mul_log {ρ x : ℝ} (hρ : 0 ≤ ρ) (hx : 0 < x) (hne : x ≠ ρ) :
+    ρ - ρ * log ρ < x - ρ * log x := by
+  rcases hρ.eq_or_lt with rfl | hρ
+  · simpa using hx
+  have h := sub_mul_one_sub_div_lt_sub_mul_log_sub_sub_mul_log hρ hρ hx hne
   rw [div_self hρ.ne', sub_self, mul_zero] at h
   linarith
 
