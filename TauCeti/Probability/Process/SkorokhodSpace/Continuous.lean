@@ -17,7 +17,8 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 `TauCeti.Cadlag.tendsto_iff_tendstoLocallyUniformly` identifies J1 convergence to a continuous
 limit with locally uniform convergence, even when the approximating paths jump. In particular
 the inclusion of continuous paths with the compact-open topology is a closed embedding
-(`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`). This lets one transfer convergence in law
+(`TauCeti.Cadlag.isClosedEmbedding_ofContinuous`), so the continuous paths form a closed set
+(`TauCeti.Cadlag.isClosed_setOf_continuous`). This lets one transfer convergence in law
 of continuous processes to the space of càdlàg paths.
 
 For the compact-interval analogue see P. Billingsley, *Convergence of Probability Measures*,
@@ -89,6 +90,15 @@ theorem tendsto_iff_tendstoLocallyUniformly (hy : Continuous y) :
     hy.continuousOn isOpen_univ continuousOn_id (mapsTo_univ _ _) hinv
   simpa only [OrderIso.apply_symm_apply, Function.comp_id, tendstoLocallyUniformlyOn_univ] using hc
 
+/-- At a continuous path, J1 continuity of a map amounts to sequential continuity for locally
+uniform convergence. -/
+theorem _root_.Continuous.cadlag_continuousAt_iff_forall_tendstoLocallyUniformly
+    {F : Type*} [TopologicalSpace F] {f : Cadlag E → F} (hy : Continuous y) :
+    ContinuousAt f y ↔ ∀ u : ℕ → Cadlag E, TendstoLocallyUniformly (fun n ↦ ⇑(u n)) y atTop →
+      Tendsto (fun n ↦ f (u n)) atTop (𝓝 (f y)) := by
+  simp only [← tendsto_iff_tendstoLocallyUniformly hy]
+  exact tendsto_nhds_iff_seq_tendsto
+
 /-- The continuous paths with the compact-open topology form a closed subspace of
 the half-line J1 space. -/
 theorem isClosedEmbedding_ofContinuous : IsClosedEmbedding (ofContinuous (E := E)) := by
@@ -105,5 +115,10 @@ theorem isClosedEmbedding_ofContinuous : IsClosedEmbedding (ofContinuous (E := E
       (tendsto_id : Tendsto id (𝓝 y) (𝓝 y))
     exact hr.continuous (hy.mono fun z hz ↦
       (mem_range_ofContinuous.1 hz).comp (r z).continuous)
+
+/-- The continuous paths form a closed set for the J1 topology. -/
+theorem isClosed_setOf_continuous : IsClosed {x : Cadlag E | Continuous x} := by
+  simpa only [← mem_range_ofContinuous, ofPred_mem_eq] using
+    (isClosedEmbedding_ofContinuous (E := E)).isClosed_range
 
 end TauCeti.Cadlag

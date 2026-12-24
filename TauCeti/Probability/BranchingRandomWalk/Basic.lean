@@ -317,6 +317,21 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
     path n ω u (Fin.last n) = position ω u := by
   simp [path_apply, ← hu]
 
+/-- The path of `u` through time `n` only involves its length-`n` prefix. -/
+@[simp] theorem path_take (n : ℕ) (ω : Environment) (u : Address) :
+    path n ω (u.take n) = path n ω u := by
+  ext k
+  simp [path_apply, List.take_take, Nat.min_eq_left (Nat.le_of_lt_succ k.isLt)]
+
+/-- The ancestral path of `u` only reads the families at the strict prefixes of `u`. -/
+theorem path_congr {ω ω' : Environment} {u : Address}
+    (h : ∀ k < u.length, ω (u.take k) = ω' (u.take k)) (n : ℕ) : path n ω u = path n ω' u := by
+  ext j
+  refine position_congr fun k hk ↦ ?_
+  rw [List.length_take] at hk
+  rw [List.take_take, Nat.min_eq_left (by omega)]
+  exact h k (by omega)
+
 /-- The ancestral path of a fixed address is measurable. -/
 @[fun_prop]
 theorem measurable_path (n : ℕ) (u : Address) :
