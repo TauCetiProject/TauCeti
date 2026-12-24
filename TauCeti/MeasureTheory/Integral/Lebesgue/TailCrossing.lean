@@ -191,7 +191,7 @@ private theorem setOf_ofReal_lt_eNorm {γ G : Type*} [NormedAddCommGroup G] {h :
 /-- **Moment comparison for tails that cross once**, for `eLpNorm`. If the tails of `‖f‖` and
 `‖g‖` cross at most once, from above (whenever `μ {‖f‖ > s} < ν {‖g‖ > s}` for some `s > 0`, also
 `μ {‖f‖ > t} ≤ ν {‖g‖ > t}` for all `t ≥ s`), and `‖g‖_q ≤ ‖f‖_q < ∞`, then `‖g‖_p ≤ ‖f‖_p` for
-every `0 < p ≤ q`. -/
+every `0 < p ≤ q < ∞`. -/
 theorem eLpNorm_le_eLpNorm_of_single_crossing {E F : Type*} [NormedAddCommGroup E]
     [NormedAddCommGroup F] {μ : Measure α} {ν : Measure β} {f : α → E} {g : β → F}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) {p q : ℝ≥0∞} (hp : 0 < p)
@@ -222,7 +222,7 @@ theorem eLpNorm_le_eLpNorm_of_single_crossing {E F : Type*} [NormedAddCommGroup 
 /-- **Moment ratios against a scaled reference law.** Suppose the tails of `‖f‖` cross the tails
 of every rescaling `c ‖g‖`, `c > 0`, at most once, from above: whenever
 `μ {‖f‖ > s} < ν {c ‖g‖ > s}` for some `s > 0`, also `μ {‖f‖ > t} ≤ ν {c ‖g‖ > t}` for all
-`t ≥ s`. If `‖f‖_q < ∞`, then for every `0 < p ≤ q`,
+`t ≥ s`. If `‖f‖_q < ∞`, then for every `0 < p ≤ q < ∞`,
 
 `‖g‖_p ‖f‖_q ≤ ‖g‖_q ‖f‖_p`,
 
