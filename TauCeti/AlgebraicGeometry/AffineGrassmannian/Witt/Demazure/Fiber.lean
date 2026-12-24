@@ -297,7 +297,8 @@ theorem exists_isFiber_wittDemazureToGrassmannian (S : PerfectFpAlgCat.{u} p R)
       Grassmannian.functor (R := 𝕎 R) (M := Q) #{j | 0 < μ j}).obj S) :
     ∃ K : Submodule (𝕎 S.obj) (𝕎 S.obj ⊗[𝕎 R] Q),
       (∀ z, z ∈ K ↔ ((wittVectorConstantCoeff p R).app S.obj).hom.toLinearMap.rTensor Q z ∈
-        g.toSubmodule) ∧ (Module.Finite (𝕎 R) Q → Module.Finite (𝕎 S.obj) K) ∧
+        g.toSubmodule) ∧
+      (Module.Finite (𝕎 R) Q → Module.Finite (𝕎 S.obj) K) ∧
       ∃ j : wittDemazureFunctor p (μ - 1) K ⟶
         perfectRestrictScalars (algebraMap R S.obj) ⋙ wittDemazureFunctor p μ Q,
         FunctorOfPoints.Perfect.IsFiber (wittDemazureToGrassmannian p μ Q) g j ∧
