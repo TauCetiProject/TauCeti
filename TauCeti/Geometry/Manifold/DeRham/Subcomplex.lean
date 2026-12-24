@@ -142,6 +142,10 @@ theorem mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} :
     φ ∈ S.closedForms k ↔ φ ∈ S.forms k ∧ mextDerivₗ I k φ = 0 := by
   rw [closedForms, Submodule.mem_inf, mem_closedForms_iff_mextDerivₗ_eq_zero]
 
+/-- The closed forms of a de Rham subcomplex belong to it. -/
+theorem closedForms_le_forms (k : ℕ) : S.closedForms k ≤ S.forms k :=
+  inf_le_left
+
 /-- The exact forms of a de Rham subcomplex: the exterior derivatives of its forms in positive
 degree, and zero in degree zero. -/
 def exactForms : (k : ℕ) → Submodule ℝ (SmoothForm I M ℝ k)
@@ -170,22 +174,32 @@ theorem exactForms_le_closedForms (k : ℕ) : S.exactForms k ≤ S.closedForms k
 abbrev cohomology (k : ℕ) : Type _ :=
   S.complex.homology k
 
-/-- The closed forms of a de Rham subcomplex, in the corresponding term of its complex. -/
-private def closedFormsToComplex (k : ℕ) : S.closedForms k →ₗ[ℝ] S.complex.X k :=
-  (S.complexXIso k).inv.hom ∘ₗ Submodule.inclusion inf_le_left
+/-- A closed form of a de Rham subcomplex is a cycle of its complex. -/
+theorem complex_d_eq_zero_of_mem_closedForms (k : ℕ) {φ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ S.closedForms k) :
+    S.complex.d k (k + 1) ((S.complexXIso k).inv ⟨φ, S.closedForms_le_forms k hφ⟩) = 0 := by
+  have h : S.d k ⟨φ, S.closedForms_le_forms k hφ⟩ = 0 := Subtype.ext (mem_closedForms.1 hφ).2
+  rw [complex_d_apply, Iso.inv_hom_id_apply, h, map_zero]
 
-private theorem d_closedFormsToComplex (k : ℕ) (φ : S.closedForms k) :
-    S.complex.d k (k + 1) (S.closedFormsToComplex k φ) = 0 := by
-  have hφ : (S.complexXIso k).hom (S.closedFormsToComplex k φ) =
-      ⟨φ, (mem_closedForms.1 φ.property).1⟩ := Iso.inv_hom_id_apply (S.complexXIso k) _
-  have h : S.d k ⟨φ, (mem_closedForms.1 φ.property).1⟩ = 0 :=
-    Subtype.ext (mem_closedForms.1 φ.property).2
-  rw [complex_d_apply, hφ, h, map_zero]
-
-/-- The cohomology class of a closed form of a de Rham subcomplex. -/
+/-- The cohomology class of a closed form of a de Rham subcomplex, the homology class of the
+corresponding cycle of its complex. -/
 def cohomology.mk (k : ℕ) : S.closedForms k →ₗ[ℝ] S.cohomology k :=
   S.complex.moduleCatHomologyClass (Z := S.closedForms k) (CochainComplex.next ℕ k)
-    (S.closedFormsToComplex k) (S.d_closedFormsToComplex k)
+    ((S.complexXIso k).inv.hom ∘ₗ Submodule.inclusion (S.closedForms_le_forms k))
+    fun φ ↦ by
+      rw [LinearMap.comp_apply]
+      exact S.complex_d_eq_zero_of_mem_closedForms k φ.property
+
+/-- The class map of a de Rham subcomplex is the homology class map of the inclusion of its closed
+forms into its complex. -/
+theorem cohomology.mk_eq_moduleCatHomologyClass (k : ℕ) :
+    cohomology.mk S k =
+      S.complex.moduleCatHomologyClass (Z := S.closedForms k) (CochainComplex.next ℕ k)
+        ((S.complexXIso k).inv.hom ∘ₗ Submodule.inclusion (S.closedForms_le_forms k))
+        fun φ ↦ by
+          rw [LinearMap.comp_apply]
+          exact S.complex_d_eq_zero_of_mem_closedForms k φ.property :=
+  (rfl)
 
 /-- Every cohomology class of a de Rham subcomplex is represented by a closed form. -/
 theorem cohomology.mk_surjective (k : ℕ) : Function.Surjective (cohomology.mk S k) := by
@@ -221,6 +235,13 @@ theorem cohomology.mk_eq_zero_iff {k : ℕ} {φ : S.closedForms k} :
       exact congrArg Subtype.val ((S.complexXIso (k + 1)).toLinearEquiv.symm.injective hy)
     · rw [complex_d_apply, Iso.inv_hom_id_apply]
       exact congrArg _ (Subtype.ext hdβ)
+
+variable (S) in
+/-- The kernel of the class map of a de Rham subcomplex consists of the exact forms of the
+subcomplex. -/
+theorem cohomology.ker_mk (k : ℕ) :
+    LinearMap.ker (cohomology.mk S k) = (S.exactForms k).comap (S.closedForms k).subtype :=
+  Submodule.ext fun _ ↦ cohomology.mk_eq_zero_iff
 
 /-- Two closed forms of a de Rham subcomplex have the same class exactly when they differ by an
 exact form of the subcomplex. -/

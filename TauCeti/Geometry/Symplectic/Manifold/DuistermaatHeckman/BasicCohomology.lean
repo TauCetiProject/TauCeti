@@ -104,11 +104,8 @@ theorem mpullback_mem_basicForms (h : σ.IsMomentMap (InfinitesimalAction.fundam
     {f : P → M} (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) p, f (g • p) = g • f p)
     (hfμ : ∀ p, μ (f p) = c) : SmoothForm.mpullback f hf σ ∈ basicForms I G I' P ℝ 2 := by
   refine mem_basicForms.2 ⟨fun g ↦ ?_, h.mpullback_apply_eq_zero_of_mem_orbitTangent hf hfG hfμ⟩
-  rw [SmoothForm.mpullback_mpullback]
-  refine (SmoothForm.mpullback_congr _
-    ((ContMDiffSMul.contMDiff_const_smul (I := I) g).comp hf) (funext (hfG g)) σ).trans ?_
-  rw [← SmoothForm.mpullback_mpullback f _ hf (ContMDiffSMul.contMDiff_const_smul (I := I) g),
-    hσinv]
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq _ hf hf
+    (ContMDiffSMul.contMDiff_const_smul (I := I) g) (funext (hfG g)), hσinv]
 
 /-- **The reduced class of a level in basic cohomology.** For a closed `G`-invariant two-form `σ`
 with moment map `μ` and a smooth `G`-equivariant map `f : P → M` into one level of `μ`, such as the

@@ -339,6 +339,14 @@ def map {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) (hf : Co
     basicCohomology I₂ G₂ J N k →ₗ[ℝ] basicCohomology I G I' M k :=
   DeRhamSubcomplex.map f hf (mapsTo_mpullback_basicSubcomplex hρ hf hfρ) k
 
+/-- The map induced on basic cohomology is the map induced on the cohomology of the basic
+subcomplexes. -/
+theorem map_def {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) (hf : ContMDiff I' J ∞ f)
+    (hfρ : ∀ (g : G) x, f (g • x) = ρ g • f x) (k : ℕ) :
+    map hρ f hf hfρ k =
+      DeRhamSubcomplex.map f hf (mapsTo_mpullback_basicSubcomplex hρ hf hfρ) k :=
+  (rfl)
+
 /-- The induced map sends the class of a closed basic form to the class of its pullback. -/
 @[simp]
 theorem map_mk {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) (hf : ContMDiff I' J ∞ f)
