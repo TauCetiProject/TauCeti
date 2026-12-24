@@ -19,8 +19,14 @@ Let `ψ` be a Schwartz function on a real inner product space `E` of finite dime
 
 `∑ j, ‖ψ_j ⋆ f‖₂² ≤ C ‖f‖₂²` for all `f ∈ L²` with values in a complex Hilbert space.
 
-This estimate is used for paraproducts and in the proof of the `T(1)` theorem, where the kernel has
-compact support and its Fourier transform therefore has not.
+This is the dyadic form of the square function bound used in section 7.2 "`BMO` and Carleson
+measures" of the roadmap `RealVariableHarmonicAnalysis` (Fefferman–Stein): for `b ∈ BMO(ℝⁿ)` and a
+Schwartz function `ψ` with `∫ ψ = 0`, the measure `|ψ_t * b(y)|² dy dt/t` is a Carleson measure, and
+that proof bounds `∫_0^∞ ‖ψ_t * g‖²₂ dt/t` by Plancherel's theorem. The dyadic bound gives this
+continuous bound: with `t = 2 ^ (-j) s`, the integral over `t > 0` is the integral over
+`s ∈ [1, 2]` of `∑ j, ‖(ψ^{(s)})_j ⋆ g‖²₂`, where `ψ^{(s)} x = s ^ (-n) ψ (s⁻¹ x)` is again a
+Schwartz function of integral zero, and the constant of the dyadic bound stays bounded for
+`s ∈ [1, 2]`.
 
 * `SchwartzMap.exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le`: the bound for the `ψ_j`. It
   is an instance of `TauCeti.tsum_eLpNorm_convolution_sq_le`.
@@ -51,7 +57,9 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ)
         ⋆[lsmul ℂ ℂ, volume] f) 2 volume ^ 2 ≤ C * eLpNorm f 2 volume ^ 2 := by
   obtain ⟨C, hC⟩ := (𝓕 ψ).exists_forall_sum_norm_two_zpow_smul_sq_le
     (by rw [fourier_coe, Real.fourier_apply_zero, hψ])
-  refine ⟨C.toNNReal, fun {f} ↦ TauCeti.tsum_eLpNorm_convolution_sq_le fun ξ s ↦ ?_⟩
+  refine ⟨C.toNNReal, fun {f} hf ↦ ?_⟩
+  rw [ENNReal.ofNNReal_toNNReal]
+  refine TauCeti.tsum_eLpNorm_convolution_sq_le (fun ξ s ↦ ?_) hf
   -- The Fourier transform of `ψ_j` is `ξ ↦ 𝓕 ψ (2 ^ (-j) ξ)`.
   have hk (j : ℤ) : 𝓕 (|((2 : ℝ) ^ j) ^ finrank ℝ E| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)) ξ = 𝓕 ψ ((2 : ℝ) ^ (-j) • ξ) := by
