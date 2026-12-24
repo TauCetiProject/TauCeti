@@ -7,23 +7,31 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Data.Fintype.Card
+public import Mathlib.RingTheory.MvPolynomial.Basic
 
 import Mathlib.Combinatorics.Nullstellensatz
 import Mathlib.Data.Finsupp.Weight
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Data.Finset.Basic
 
 /-!
-# Nonvanishing of polynomials of small degree on the Boolean cube
+# Values of polynomials on the Boolean cube
 
 Let `D` be a polynomial over an integral domain in the finitely many variables `E`, with total
 degree less than the number of variables. If `D` is nonzero at `0`, then `D` is nonzero at some
 other point of `{0, 1} ^ E`. The proof applies the Combinatorial Nullstellensatz to
 `D - c ∏ e, (X e - 1)`, with the constant `c` chosen so that this polynomial vanishes at `0`.
 
+If a polynomial over a commutative ring has degree at most `1` in each variable, then the
+coefficient of a product of distinct variables is an alternating sum of values on the cube.
+
 ## Main statements
 
 * `MvPolynomial.exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card`: the nonvanishing
   statement above.
+* `MvPolynomial.coeff_indicator_eq_sum_powerset_eval`: over a commutative ring, if a polynomial
+  has degree at most `1` in each variable, then its coefficient of `∏ i ∈ S, X i` is the
+  alternating sum, over the subsets of `S`, of its values at their indicator vectors.
 
 ## References
 
@@ -76,5 +84,31 @@ theorem exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card {R E : Type*
     simp
   have hprod : (∏ e, (x e - 1)) = 0 := prod_eq_zero (mem_univ e₀) (by rw [he₀, sub_self])
   exact ⟨x, hx, ⟨e₀, he₀⟩, by simpa [hP, hprod] using hPx⟩
+
+/-- If a polynomial `p` over a commutative ring has degree at most `1` in each variable, then for
+every finite set `S` of variables the coefficient of `∏ i ∈ S, X i` in `p` is the alternating sum,
+over the subsets `T` of `S`, of the values of `p` at the indicator vectors of `T`. -/
+theorem coeff_indicator_eq_sum_powerset_eval {R ι : Type*} [CommRing R] {p : MvPolynomial ι R}
+    (hp : p ∈ restrictDegree ι R 1) (S : Finset ι) :
+    p.coeff (Finsupp.indicator S fun _ _ ↦ 1) =
+      ∑ T ∈ S.powerset, (-1) ^ (#S - #T) * eval (Set.indicator T 1) p := by
+  classical
+  have heval (T : Finset ι) : eval (Set.indicator T 1) p =
+      ∑ m ∈ p.support, if m.support ⊆ T then p.coeff m else 0 := by
+    refine (eval_eq _ _).trans (sum_congr rfl fun m _ ↦ ?_)
+    split_ifs with h
+    · rw [prod_eq_one fun i hi ↦ by simp [h hi], mul_one]
+    · obtain ⟨i, hi, hiT⟩ := Finset.not_subset.1 h
+      rw [prod_eq_zero hi (by simp [hiT, Finsupp.mem_support_iff.1 hi]), mul_zero]
+  simp_rw [heval, mul_sum, mul_ite, mul_zero]
+  rw [sum_comm]
+  simp_rw [← sum_filter, ← Icc_eq_filter_powerset, ← sum_mul,
+    sum_Icc_neg_one_pow_card_sub_card_right, ite_mul, one_mul, zero_mul]
+  -- The only exponent of `p` with support `S` is the indicator of `S`.
+  refine ((sum_eq_single _ (fun m hm hne ↦ ite_eq_right fun h ↦ hne ?_) fun h ↦ ?_).trans
+    (ite_eq_left (by ext i; simp))).symm
+  · ext i
+    grind [Finsupp.indicator_apply, (mem_restrictDegree _ _ _).1 hp m hm i]
+  · simp [notMem_support_iff.1 h]
 
 end MvPolynomial
