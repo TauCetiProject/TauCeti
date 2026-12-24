@@ -26,7 +26,8 @@ depth-first order, tree after tree. This file defines
   `(k_1, …, k_n)` of natural numbers, an integer with `W_0 = 0`;
 * `TauCeti.forestWalk`, the Łukasiewicz path of successive prefixes of an offspring sequence;
 * `TauCeti.forestHeight`, the number of backward weak records of this walk before a vertex;
-* `TauCeti.ancestorsBefore`, the backward weak records strictly before a cut;
+* `TauCeti.ancestorsBefore`, for `i ≤ k`, the backward weak records through `k` before `i`;
+  indices `k < j < i` qualify vacuously;
 * `List.IsForestCode w r`, the property that the path of `w` stays above `-r` before time
   `w.length` and equals `-r` at time `w.length`;
 * `List.toPlaneForest`, the decoder from words to unlabelled plane forests.
@@ -529,8 +530,9 @@ theorem forestHeight_def (x : ℕ → ℕ) (k : ℕ) :
     forestHeight x k =
       ((range k).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l).card := (rfl)
 
-/-- Backward weak records through time `k` with index below `i`. For `i ≤ k` these are
-the ancestors of vertex `k` strictly before the cut at `i`. -/
+/-- For `i ≤ k`, the backward weak records through time `k` strictly before `i`,
+the ancestors of vertex `k` before the cut. If `i > k`, the index `k` itself qualifies,
+and each `k < j < i` qualifies vacuously because `Icc j k` is empty. -/
 def ancestorsBefore (x : ℕ → ℕ) (i k : ℕ) : Finset ℕ :=
   (range i).filter fun j ↦ ∀ l ∈ Icc j k, forestWalk x j ≤ forestWalk x l
 

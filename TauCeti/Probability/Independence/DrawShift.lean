@@ -8,9 +8,9 @@ module
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Independence.Stopping
 public import TauCeti.Probability.Process.Filtration.Draw
+import TauCeti.MeasureTheory.Constructions.FullShift.Shift
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.ProductMeasure
 
 /-!
 # Shifting independent draws at a stopping time
@@ -38,7 +38,7 @@ theorem indep_shift_drawFiltration (n : ℕ) :
   rw [drawFiltration_eq_comap]
   have hi := iIndepFun_eval_infinitePi (fun _ : ℕ ↦ ν)
   have hp := hi.indepFun_prefix_shift (fun i ↦ (measurable_pi_apply i).aemeasurable) n
-  exact hp.symm
+  exact (IndepFun_iff_Indep _ _ _).mp hp.symm
 
 end TauCeti.Probability
 
@@ -58,7 +58,7 @@ theorem hasLaw_restrict_shift_drawFiltration (hτ :
       ((Measure.infinitePi fun _ ↦ ν) (A ∩ {x | τ x ≠ ⊤}) • (Measure.infinitePi fun _ ↦ ν))
       ((Measure.infinitePi fun _ ↦ ν).restrict (A ∩ {x | τ x ≠ ⊤})) :=
   hτ.hasLaw_restrict_stoppedValue_of_countable_range (to_countable _)
-    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    (fun n ↦ (SymbolicDynamics.FullShift.measurePreserving_shift ν n).hasLaw)
     Probability.indep_shift_drawFiltration hA
 
 /-- At an almost surely finite cut the shifted draw sequence has the original law. -/
@@ -68,7 +68,7 @@ theorem hasLaw_shift_drawFiltration (hτ :
     HasLaw (fun x j ↦ x ((τ x).untopA + j))
       (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) :=
   hτ.hasLaw_stoppedValue_of_countable_range (to_countable _) hfin
-    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    (fun n ↦ (SymbolicDynamics.FullShift.measurePreserving_shift ν n).hasLaw)
     Probability.indep_shift_drawFiltration
 
 /-- At an almost surely finite cut the shifted draw sequence is independent of
@@ -79,7 +79,7 @@ theorem indep_shift_drawFiltration (hτ :
     Indep (MeasurableSpace.comap (fun x j ↦ x ((τ x).untopA + j)) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
   hτ.indep_stoppedValue_of_countable_range (to_countable _) hfin
-    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    (fun n ↦ (SymbolicDynamics.FullShift.measurePreserving_shift ν n).hasLaw)
     Probability.indep_shift_drawFiltration
 
 end MeasureTheory.IsStoppingTime
