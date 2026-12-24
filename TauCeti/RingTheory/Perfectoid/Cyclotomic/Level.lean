@@ -131,6 +131,12 @@ theorem xi_dvd_iterate_frobeniusEquiv_xiLevel (ε : S) {j r : ℕ} (hj : j < r) 
   rw [hc, iterate_map_mul,
     Function.LeftInverse.iterate (frobeniusEquiv p S).apply_symm_apply j]
 
+/-- Splitting off the initial factor gives `ξ_(r+1) = ξ * φ⁻¹(ξ_r)`. -/
+theorem xiLevel_succ' (ε : S) (r : ℕ) :
+    xiLevel p ε (r + 1) = xi p ε * (frobeniusEquiv p S).symm (xiLevel p ε r) := by
+  rw [xiLevel_eq, Finset.prod_range_succ', xiLevel_eq, map_prod, mul_comm]
+  simp only [Function.iterate_succ_apply', Function.iterate_zero, id]
+
 /-- The recursion `xiTilde_(r+1) = φ(xiTilde_r) * φ(ξ)`, peeling off the lowest Frobenius power. -/
 theorem xiTildeLevel_succ' (ε : S) (r : ℕ) :
     xiTildeLevel p ε (r + 1) =

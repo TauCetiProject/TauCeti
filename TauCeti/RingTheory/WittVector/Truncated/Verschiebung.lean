@@ -232,4 +232,16 @@ theorem ker_truncate_eq_range_iterateVerschiebung (n k : ℕ) :
     simp only [coeff_truncate, coeff_zero]
     exact iterateVerschiebung_coeff_of_lt n k y _ i.isLt
 
+/-- A truncated Witt vector lies in the image of Verschiebung exactly when its zeroth
+coordinate vanishes. -/
+@[simp]
+theorem exists_verschiebung_iff {n : ℕ} {x : TruncatedWittVector p (n + 1) R} :
+    (∃ y, verschiebung n y = x) ↔ x.coeff 0 = 0 := by
+  have h := Set.ext_iff.mp (ker_truncate_eq_range_iterateVerschiebung (p := p) (R := R) n 1) x
+  rw [SetLike.mem_coe, RingHom.mem_ker, ← (oneEquiv p R).injective.eq_iff, map_zero,
+    oneEquiv_apply, coeff_truncate, Fin.castLE_zero] at h
+  simp only [iterateVerschiebung_succ, iterateVerschiebung_zero, AddMonoidHom.comp_id,
+    Set.mem_range] at h
+  exact h.symm
+
 end TruncatedWittVector
