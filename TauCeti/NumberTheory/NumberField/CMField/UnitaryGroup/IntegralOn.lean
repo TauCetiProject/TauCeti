@@ -51,6 +51,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.entry_mem_adicCompletionIntegers_of_mem_integralOn`: if
   `g ∈ K_A`, every entry of `g` is integral at every place `w ∈ A`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
+* `TauCeti.finiteAdelicUnitaryGroup.supportedOn_le_integralOn_compl`: an element supported on `T`
+  lies in `K_{Tᶜ}`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
   the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
@@ -159,6 +161,11 @@ theorem integralOn_union (A B : Set (HeightOneSpectrum (𝓞 E))) :
 theorem integralAdelicUnitaryGroup_le_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
     integralAdelicUnitaryGroup E ι ≤ integralOn E ι A :=
   integralOn_univ (E := E) (ι := ι) ▸ integralOn_antitone (Set.subset_univ A)
+
+/-- An element of `G_f` supported on `T` is integral at every place outside `T`. -/
+theorem supportedOn_le_integralOn_compl (T : Set (HeightOneSpectrum (𝓞 E))) :
+    supportedOn E ι T ≤ integralOn E ι Tᶜ := fun _ hg ↦
+  mem_integralOn_iff.2 fun w hw ↦ (mem_supportedOn_iff.1 hg w hw).symm ▸ one_mem _
 
 /-- The level at the conjugate of `A` is the level at `A`. -/
 @[simp]

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Cohomology.FilteredColimit
+public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
+import TauCeti.AlgebraicGeometry.Cohomology.FilteredColimit
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
 
 /-!
 # Higher direct images commute with filtered colimits of quasi-coherent modules
@@ -24,8 +26,7 @@ quasi-coherent, sections over `V` commute with their colimit, and the sections o
 `Hⁿ(f⁻¹ V, M)`, naturally in the quasi-coherent module `M`
 (`AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv_naturality`).
 As `f⁻¹ V` is quasi-compact and quasi-separated, `Hⁿ(f⁻¹ V, -)` commutes with filtered colimits
-of quasi-coherent modules
-(`TauCeti.AlgebraicGeometry.Scheme.Modules.isColimitMapCoconeCohomologyOnFunctor`).
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.preservesColimitsOfShape_cohomologyOnFunctor`).
 
 ## Main declarations
 
@@ -78,11 +79,12 @@ private def isColimitMapCoconeSectionsHigherDirectImage (n : ℕ) {V : Y.Opens}
       -- cohomology functor acts on morphisms by the abbreviation `cohomologyOnMap`, so this is
       -- the naturality square of `higherDirectImageSectionsAddEquiv`.
       exact f.higherDirectImageSectionsAddEquiv_naturality n (K.map ψ) hV x
+  have := preservesColimitsOfShape_cohomologyOnFunctor n J (f.isCompact_preimage hV.isCompact)
+    (f.isQuasiSeparated_preimage hV.isQuasiSeparated)
   refine IsColimit.equivOfNatIsoOfIso α ((cohomologyOnFunctor X n (f ⁻¹ᵁ V)).mapCocone c)
     ((sectionsFunctor V ⋙ forget₂ _ AddCommGrpCat).mapCocone ((f.higherDirectImage n).mapCocone c))
     (Cocone.ext (e c.pt) fun j ↦ ?_)
-    (isColimitMapCoconeCohomologyOnFunctor hK hc (f.isCompact_preimage hV.isCompact)
-      (f.isQuasiSeparated_preimage hV.isQuasiSeparated) n)
+    (isColimitOfPreserves (cohomologyOnFunctor X n (f ⁻¹ᵁ V)) hc)
   have := hK j
   ext x
   -- The components of `e` are the bundled `AddEquiv`s, so the component of this cocone

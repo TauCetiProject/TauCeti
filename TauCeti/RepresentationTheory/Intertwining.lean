@@ -1047,6 +1047,14 @@ theorem dualDualEquiv_apply (ρ : Representation A G V) [Module.IsReflexive A V]
     (f : Module.Dual A V) : dualDualEquiv ρ v f = f v :=
   (rfl)
 
+/-- The inverse of the double dual identification sends `φ` to the vector at which every linear form
+`f` takes the value `φ f`. -/
+@[simp]
+theorem apply_dualDualEquiv_symm_apply (ρ : Representation A G V) [Module.IsReflexive A V]
+    (f : Module.Dual A V) (φ : Module.Dual A (Module.Dual A V)) :
+    f ((dualDualEquiv ρ).symm φ) = φ f :=
+  Module.apply_evalEquiv_symm_apply A V f φ
+
 end DualMap
 
 /-- **Equivariance may be tested on a generating set**: if `s` generates the group `G`, a linear
