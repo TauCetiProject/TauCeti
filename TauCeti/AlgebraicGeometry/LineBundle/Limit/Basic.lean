@@ -71,8 +71,9 @@ quasi-separated (Stacks, Lemma 32.4.15, 09MT). If the pullback of a class `a` on
 is ample, the limit is covered by finitely many affine nonvanishing loci of sections of line
 bundles of classes `(a|_lim)ⁿ`. Each such line bundle is the pullback of a representative of `aⁿ`
 on `F i`, and each section comes from a section at some stage (Stacks, Lemma 32.4.7, 01Z0),
-by descent of the morphism `𝒪 ⟶ L` it defines
-(`CategoryTheory.Limits.IsLimit.exists_pullback_map_eq_of_invertibleSheaf`).
+by the result for quasi-coherent modules
+(`AlgebraicGeometry.Scheme.Modules.exists_bigSectionsRestrict_π_eq_of_isLimit`), applied to the
+stages over `F i`.
 Its nonvanishing locus at that stage is quasi-compact and has affine preimage in the limit, so it
 is affine at a later stage (Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit`), and
 the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`).
@@ -490,9 +491,13 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c) {i : I}
   have (j : (Over i)ᵒᵖᵒᵖ) : IsAffineHom (D.obj j).hom :=
     inferInstanceAs (IsAffineHom (F.map j.unop.unop.hom))
   let cD : Cone D := ((Over.conePost F i).obj c).whisker (opOpEquivalence (Over i)).functor
+  have : IsConnected (Over i) := IsCofiltered.isConnected _
   have hcD : IsLimit ((Over.forget (F.obj i)).mapCone cD) :=
-    ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc).whiskerEquivalence
-      (opOpEquivalence (Over i))
+    ((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i hc)).whiskerEquivalence
+      (opOpEquivalence (Over i))).ofIsoLimit (Functor.mapConeWhisker _).symm
+  -- The sheaf underlying a pullback of `K` is the pullback of `K.obj`, by definition
+  -- (`InvertibleSheaf.pullback_obj_obj`), and `e.hom.app K.obj` is by definition the composite of
+  -- the two comparisons in `bigSectionsRestrict_apply`.
   obtain ⟨j, t, ht⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit K.obj hcD s
   exact ⟨j.unop.left, j.unop.hom, t,
     (bigSectionsRestrict_apply K.obj (cD.π.app (.op j)) t).symm.trans ht⟩

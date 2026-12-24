@@ -66,11 +66,12 @@ noncomputable section
 variable {X : Scheme.{u}} {p : ℕ} [Fact p.Prime] {hX : (p : Γ(X, ⊤)) = 0}
 
 /- The descent results are applied to the limit cone `isLimitPerfectionConeWhisker`. Its stages are
-`X`, its projection at `i` is `fromPerfectionStage` at `(frobeniusTowerIndex.functor.obj i).unop`,
-and its transition morphisms are the iterated Frobenius of the difference of two stages. These
-identities hold by unfolding `Cone.whisker`, `perfectionCone` and `frobeniusTower`. They occur in
-the types of the pulled-back sheaves and classes, where rewriting is not possible, so the proofs
-below pass from the cone to the projections by definitional unfolding. -/
+`X`, its projection at `i` is `fromPerfectionStage` at
+`(frobeniusTowerIndexEquiv.functor.obj i).unop`, and its transition morphisms are the iterated
+Frobenius of the difference of two stages. These identities hold by unfolding `Cone.whisker`,
+`perfectionCone` and `frobeniusTower`. They occur in the types of the pulled-back sheaves and
+classes, where rewriting is not possible, so the proofs below pass from the cone to the projections
+by definitional unfolding. -/
 
 /-- **Line bundles on the perfection come from a finite Frobenius stage.** Every invertible sheaf on
 the perfection of a quasi-compact quasi-separated scheme `X` over `𝔽_p` is the pullback of an
@@ -81,7 +82,7 @@ theorem exists_pullback_fromPerfectionStage_iso [CompactSpace X] [QuasiSeparated
       Nonempty ((InvertibleSheaf.pullback (X.fromPerfectionStage p hX n)).obj M ≅ L) := by
   obtain ⟨i, M, h⟩ :=
     (X.isLimitPerfectionConeWhisker p hX).exists_pullback_obj_iso_of_invertibleSheaf L
-  exact ⟨(frobeniusTowerIndex.functor.obj i).unop, M, h⟩
+  exact ⟨(frobeniusTowerIndexEquiv.functor.obj i).unop, M, h⟩
 
 /-- Two morphisms of line bundles on `X` have the same pullback to the perfection, along the
 projection to the `n`-th stage, exactly when some Frobenius pullbacks of them agree. The condition
@@ -94,7 +95,7 @@ theorem pullback_fromPerfectionStage_map_eq_iff [CompactSpace X] {n : ℕ} {M N 
         (InvertibleSheaf.pullback (X.iterateFrobenius p hX k)).map b := by
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
   · obtain ⟨_, _, hf⟩ := InvertibleSheaf.exists_pullback_map_eq_of_isLimit
-      (X.isLimitPerfectionConeWhisker p hX) (i := frobeniusTowerIndex.inverse.obj (op n))
+      (X.isLimitPerfectionConeWhisker p hX) (i := frobeniusTowerIndexEquiv.inverse.obj (op n))
       (M := M) (N := N) (a := a) (b := b) h
     exact ⟨_, hf⟩
   · rw [← NatIso.naturality_1 (InvertibleSheaf.pullbackCompIsoOfEq
@@ -118,7 +119,7 @@ theorem exists_pullback_fromPerfectionStage_map_eq [CompactSpace X] [QuasiSepara
         e.hom.app N = a := by
   obtain ⟨j, f, b, hb⟩ :=
     (X.isLimitPerfectionConeWhisker p hX).exists_pullback_map_eq_of_invertibleSheaf
-      (i := frobeniusTowerIndex.inverse.obj (op n)) (L := M) (M := N) a
+      (i := frobeniusTowerIndexEquiv.inverse.obj (op n)) (L := M) (M := N) a
   have key (m : ℕ) (hm : n ≤ m)
       (w : X.fromPerfectionStage p hX m ≫ X.iterateFrobenius p hX (m - n) =
         X.fromPerfectionStage p hX n)
@@ -138,9 +139,9 @@ theorem exists_pullback_fromPerfectionStage_map_eq [CompactSpace X] [QuasiSepara
     revert w b
     rw [Nat.add_sub_cancel_left]
     exact fun _ b hb ↦ ⟨k, b, hb⟩
-  exact key _ (leOfHom (frobeniusTowerIndex.functor.map f).unop) _ b
+  exact key _ (leOfHom (frobeniusTowerIndexEquiv.functor.map f).unop) _ b
     ((InvertibleSheaf.pullbackCompIsoOfEq_conj_eq_iff
-      (((X.perfectionCone p hX).whisker frobeniusTowerIndex.functor).w f) b a).2 hb)
+      (((X.perfectionCone p hX).whisker frobeniusTowerIndexEquiv.functor).w f) b a).2 hb)
 
 /-- Every line-bundle class on the perfection is pulled back from a stage. -/
 theorem exists_lineBundleClass_pullback_fromPerfectionStage_eq [CompactSpace X]
@@ -148,8 +149,8 @@ theorem exists_lineBundleClass_pullback_fromPerfectionStage_eq [CompactSpace X]
     ∃ (n : ℕ) (b : LineBundleClass X),
       LineBundleClass.pullback (X.fromPerfectionStage p hX n) b = a := by
   obtain ⟨i, b, h⟩ := (X.isLimitPerfectionConeWhisker p hX).exists_lineBundleClass_pullback_eq
-    (frobeniusTowerIndex.inverse.obj (op 0)) a
-  exact ⟨(frobeniusTowerIndex.functor.obj i).unop, b, h⟩
+    (frobeniusTowerIndexEquiv.inverse.obj (op 0)) a
+  exact ⟨(frobeniusTowerIndexEquiv.functor.obj i).unop, b, h⟩
 
 /-- Raising the stage by `k` cancels a `k`-fold Frobenius pullback. -/
 theorem lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius (n k : ℕ)
@@ -170,7 +171,7 @@ theorem lineBundleClass_pullback_fromPerfectionStage_eq_iff [CompactSpace X]
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
   · obtain ⟨_, _, hf⟩ :=
       (X.isLimitPerfectionConeWhisker p hX).exists_lineBundleClass_pullback_eq_pullback
-        (i := frobeniusTowerIndex.inverse.obj (op n)) (a := a) (b := b) h
+        (i := frobeniusTowerIndexEquiv.inverse.obj (op n)) (a := a) (b := b) h
     exact ⟨_, hf⟩
   · rw [← lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius n k, hk,
       lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius]
@@ -181,9 +182,9 @@ stage has Picard group `Pic X`, and the transition maps are the pullbacks along 
 absolute Frobenius of `X`. -/
 def isColimitLineBundleClassPerfectionCone [CompactSpace X] [QuasiSeparatedSpace X] :
     IsColimit (lineBundleClassFunctor.mapCocone (X.perfectionCone p hX).op) :=
-  IsColimit.ofWhiskerEquivalence frobeniusTowerIndex.op <|
+  IsColimit.ofWhiskerEquivalence frobeniusTowerIndexEquiv.op <|
     (X.isLimitPerfectionConeWhisker p hX).isColimitLineBundleClassFunctor
-      (frobeniusTowerIndex.inverse.obj (op 0))
+      (frobeniusTowerIndexEquiv.inverse.obj (op 0))
 
 /-- The pullback of a line-bundle class to the perfection, from the `n`-th stage, is ample exactly
 when some Frobenius pullback of the class is ample. -/
@@ -197,7 +198,7 @@ theorem isAmple_pullback_fromPerfectionStage_iff {n : ℕ} {a : LineBundleClass 
     have : CompactSpace X := e.compactSpace
     have : QuasiSeparatedSpace X := (quasiSeparatedSpace_congr e).mp h.quasiSeparatedSpace
     obtain ⟨_, _, hf⟩ := (X.isLimitPerfectionConeWhisker p hX).exists_isAmple_pullback
-      (i := frobeniusTowerIndex.inverse.obj (op n)) (a := a) h
+      (i := frobeniusTowerIndexEquiv.inverse.obj (op n)) (a := a) h
     exact ⟨_, hf⟩
   · rw [← lineBundleClass_pullback_fromPerfectionStage_iterateFrobenius n k]
     exact hk.pullback _

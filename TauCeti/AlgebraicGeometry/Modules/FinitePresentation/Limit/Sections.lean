@@ -134,12 +134,14 @@ theorem exists_bigSectionsRestrict_map_eq_of_isLimit (hc : IsLimit ((Over.forget
   let η : i ⟶ e.inverse.obj (e.functor.obj i) := e.unit.app i
   obtain ⟨j, a, ha⟩ := exists_bigSectionsRestrict_map_eq_of_small F
     (D := e.symm.op.functor ⋙ D) (c := c.whisker e.symm.op.functor)
-    (hc.whiskerEquivalence e.symm.op) (i := e.functor.obj i)
+    ((hc.whiskerEquivalence e.symm.op).ofIsoLimit (Functor.mapConeWhisker _).symm)
+    (i := e.functor.obj i)
     (x := bigSectionsRestrict F (D.map η.op) x) (y := bigSectionsRestrict F (D.map η.op) y)
     ((bigSectionsRestrict_cone_w F c η.op x).trans
       (h.trans (bigSectionsRestrict_cone_w F c η.op y).symm))
   refine ⟨e.inverse.obj j, η ≫ e.inverse.map a, ?_⟩
   rw [op_comp, D.map_comp, bigSectionsRestrict_comp, bigSectionsRestrict_comp]
+  -- The transition maps of the reindexed diagram are those of `D`, by definition of `⋙`.
   exact ha
 
 variable [QuasiSeparatedSpace S]
@@ -156,7 +158,8 @@ theorem exists_bigSectionsRestrict_π_eq_of_isLimit (hc : IsLimit ((Over.forget 
     inferInstanceAs (IsAffineHom (D.obj (e.symm.op.functor.obj j)).hom)
   obtain ⟨j, y, hy⟩ := exists_bigSectionsRestrict_π_eq_of_small F
     (D := e.symm.op.functor ⋙ D) (c := c.whisker e.symm.op.functor)
-    (hc.whiskerEquivalence e.symm.op) x
+    ((hc.whiskerEquivalence e.symm.op).ofIsoLimit (Functor.mapConeWhisker _).symm) x
+  -- The projections of the reindexed cone are those of `c`, by definition of `Cone.whisker`.
   exact ⟨e.inverse.obj j, y, hy⟩
 
 /-- **Sections of a quasi-coherent module on a limit are the colimit of its sections at the
