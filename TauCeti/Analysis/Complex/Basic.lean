@@ -153,7 +153,7 @@ For `t ∈ [0, 1]`, `‖t y‖ ≤ ‖y‖` (`Complex.norm_ofReal_mul_le`); henc
 `‖y‖ < x` the segment `x + t y`, `t ∈ [0, 1]`, from `x` to `x + y` lies in the open right
 half-plane and in the slit plane (`Complex.re_ofReal_add_mul_pos`,
 `Complex.ofReal_add_mul_mem_slitPlane`). For real `v`, `‖1 + iv‖ ≤ 1 + |v|`
-(`Complex.norm_one_add_mul_I_le`).
+(`Real.norm_one_add_mul_I_le`).
 
 At height `1 ≤ |Im s|`, a point `s` is at distance at least `1` from `1`
 (`Complex.one_le_norm_sub_one`), so `s ≠ 1` (`Complex.ne_one_of_one_le_abs_im`) and
@@ -1158,11 +1158,11 @@ theorem ofReal_add_mul_mem_slitPlane {x : ℝ} {y : ℂ} (hy : ‖y‖ < x) {t :
     (ht : t ∈ Set.Icc (0 : ℝ) 1) : (x : ℂ) + t * y ∈ slitPlane :=
   mem_slitPlane_iff.mpr (Or.inl (re_ofReal_add_mul_pos hy ht))
 
-/-- For real `v`, `‖1 + iv‖ ≤ 1 + |v|`. -/
-theorem norm_one_add_mul_I_le (v : ℝ) : ‖(1 + v * I : ℂ)‖ ≤ 1 + |v| := by
-  simpa using norm_le_abs_re_add_abs_im (1 + v * I : ℂ)
-
 end Complex
+
+/-- For real `v`, `‖1 + iv‖ ≤ 1 + |v|`. -/
+theorem Real.norm_one_add_mul_I_le (v : ℝ) : ‖(1 + v * Complex.I : ℂ)‖ ≤ 1 + |v| := by
+  simpa using Complex.norm_le_abs_re_add_abs_im (1 + v * Complex.I : ℂ)
 
 /-- A linear isometry from the plane maps `i` to a unit vector. -/
 theorem LinearIsometry.norm_map_I {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E]

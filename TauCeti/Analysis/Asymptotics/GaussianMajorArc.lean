@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -22,8 +24,10 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 The *saddle cone* `TauCeti.saddleCone = {z : ℂ | 0 < Re z, |Im z| ≤ Re z}` is the cone of
 the right half-plane along which the major arcs `z = t + iθ`, `|θ| ≤ t`, of the circle method
 approach `0`. For a generating function `F(z) = ∑ aₙ e^{-nz}` of modular type,
-`F(z) ≈ C z^β e^{A/z}` as `z → 0` in the cone, and the major-arc part of Cauchy's integral for
-`aₙ`, on the circle `|q| = e^{-tₙ}` with `tₙ = √(A/n)`, is the integral below.
+suppose `F(z) ∼ C z^β e^{A/z}` as `z → 0` in the cone, with `C ≠ 0`. Set
+`h(z) = F(z)/(C z^β e^{A/z})`, so `h(z) → 1`. On the circle `|q| = e^{-tₙ}` with
+`tₙ = √(A/n)`, the major-arc contribution to `aₙ` is `C/(2π)` times the unnormalized
+integral `∫_{-tₙ}^{tₙ} z^β e^{A/z + nz} h(z) dθ`.
 
 Let `A > 0`, `β` real, and `h` continuous on the cone with `h(z) → c` as `z → 0` in the cone.
 With `tₙ = √(A/n)` and `z = tₙ + iθ`, the normalized integral
@@ -121,25 +125,21 @@ private theorem norm_majorArcKernel_le {β : ℝ} {h : ℂ → ℂ} {t s u M : �
     ‖majorArcKernel β h t s u‖ ≤ 2 ^ |β| * M * Real.exp (-u ^ 2 / 2) := by
   set v := u / s
   have hv : |v| ≤ 1 := abs_div_le_one_of_abs_le hu
-  have hv2 : v ^ 2 ≤ 1 := by nlinarith [sq_abs v, abs_nonneg v]
   set w : ℂ := 1 + v * I
-  have hw0 : w ≠ 0 := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane (c := I) (by simp) v)
   have hw1 : 1 ≤ ‖w‖ := by simpa [w] using Complex.re_le_norm w
   -- `‖w^β‖ = ‖w‖^β ≤ 2^|β|`.
   have h1 : ‖w ^ (β : ℂ)‖ ≤ 2 ^ |β| := by
-    rw [norm_cpow_of_ne_zero hw0, ofReal_re, ofReal_im, mul_zero, Real.exp_zero, div_one]
+    rw [Complex.norm_cpow_real]
     exact (Real.rpow_le_rpow_of_exponent_le hw1 (le_abs_self β)).trans
-      (Real.rpow_le_rpow (by positivity) ((norm_one_add_mul_I_le v).trans (by linarith))
+      (Real.rpow_le_rpow (by positivity) ((v.norm_one_add_mul_I_le).trans (by linarith))
         (abs_nonneg β))
   -- `Re(-u²/w) = -u²/(1 + v²) ≤ -u²/2`.
   have h2 : ‖cexp (-(u : ℂ) ^ 2 / w)‖ ≤ Real.exp (-u ^ 2 / 2) := by
     have hu2 : -(u : ℂ) ^ 2 = ((-u ^ 2 : ℝ) : ℂ) := by push_cast; ring
-    rw [norm_exp, Real.exp_le_exp, div_eq_mul_inv, hu2, re_ofReal_mul, inv_re, normSq_apply]
-    have hre : (1 : ℝ) / 2 ≤ w.re / (w.re * w.re + w.im * w.im) := by
-      simp only [w, add_re, one_re, mul_re, ofReal_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
-        sub_zero, add_zero, add_im, one_im, mul_im, zero_add]
-      rw [div_le_div_iff₀ (by norm_num) (by nlinarith [sq_nonneg v])]
-      nlinarith
+    rw [norm_exp, Real.exp_le_exp, div_eq_mul_inv, hu2, re_ofReal_mul]
+    have hre : (1 : ℝ) / 2 ≤ (w⁻¹).re := by
+      have hz : -((v : ℂ) * I) ≠ 1 := fun h ↦ by simpa using congrArg Complex.re h
+      simpa [w] using (one_half_le_re_inv_one_sub_iff hz).mpr (by simpa [norm_mul] using hv)
     nlinarith [sq_nonneg u]
   calc ‖majorArcKernel β h t s u‖ = ‖w ^ (β : ℂ)‖ * ‖cexp (-(u : ℂ) ^ 2 / w)‖ *
         ‖h (t * w)‖ := by simp only [majorArcKernel, norm_mul, w, v]
@@ -229,7 +229,7 @@ private theorem tendsto_integral_majorArcKernel {β : ℝ} {h : ℂ → ℂ} {c 
       · rw [dist_eq_norm] at hz
         linarith [norm_le_norm_add_norm_sub' (h (t n * (1 + (u / s n : ℝ) * I))) c]
       · rw [dist_zero_right, norm_mul, norm_real, Real.norm_of_nonneg htn.le]
-        nlinarith [norm_one_add_mul_I_le (u / s n)]
+        nlinarith [(u / s n).norm_one_add_mul_I_le]
     · rw [Set.indicator_of_notMem hu, norm_zero]
       positivity
   · refine ((integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2)).const_mul
@@ -294,16 +294,10 @@ theorem tendsto_integral_majorArc {A β : ℝ} (hA : 0 < A) {h : ℂ → ℂ} {c
         h ((√(A / n) : ℂ) + θ * I)) atTop (𝓝 (√π * c)) := by
   set t : ℕ → ℝ := fun n ↦ √(A / n) with ht_def
   set s : ℕ → ℝ := fun n ↦ √(n * t n) with hs_def
-  have hnt (n : ℕ) : (n : ℝ) * t n = √(A * n) := by
-    have hAn : A * n = (n : ℝ) ^ 2 * (A / n) := by
-      rcases eq_or_ne (n : ℝ) 0 with h0 | h0 <;> [simp [h0]; field_simp]
-    rw [ht_def, hAn, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg n)]
-  have ht : Tendsto t atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-    · simpa [ht_def, Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp
-        (tendsto_const_div_atTop_nhds_zero_nat A)
-    · filter_upwards [eventually_gt_atTop 0] with n hn
-      exact Real.sqrt_pos.mpr (div_pos hA (Nat.cast_pos.mpr hn))
+  have hnt (n : ℕ) : (n : ℝ) * t n = √(A * n) :=
+    (Real.sqrt_mul_eq_mul_sqrt_div A (Nat.cast_nonneg n)).symm
+  have ht : Tendsto t atTop (𝓝[>] 0) :=
+    Real.tendsto_sqrt_nhdsGT_zero.comp (tendsto_const_div_atTop_nhdsGT_zero_nat hA)
   have hs : Tendsto s atTop atTop := by
     simp only [hs_def, hnt]
     exact Real.tendsto_sqrt_atTop.comp (Real.tendsto_sqrt_atTop.comp
