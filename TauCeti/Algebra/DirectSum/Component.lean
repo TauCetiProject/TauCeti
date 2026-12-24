@@ -6,7 +6,7 @@ Authors: Kimi K3, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
-import Mathlib.Algebra.DirectSum.Module
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Homogeneous piece projections on an internally decomposed module
@@ -189,38 +189,16 @@ theorem homogeneousComponent_comp_of_ne {i j : ι} (h : i ≠ j) :
 
 omit ℳ [DirectSum.Decomposition ℳ] in
 /-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
-satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity,
-then each `p i` is idempotent and the ranges of the `p i` form an internal direct sum. Unlike
-`TauCeti.isInternal_smul_top`, the index type need not be finite: only the `p i` with `i ∈ s` have
-to add up to the identity. -/
+satisfy `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the identity
+(so that each `p i` is idempotent), then the ranges of the `p i` form an internal direct sum. This
+is `TauCeti.isInternal_smul_top_of_sum_eq_one` for the action of the endomorphisms on `M`. -/
 theorem DirectSum.isInternal_range_of_sum_eq {p : ι → M →ₗ[R] M} (s : Finset ι)
     (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
     (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
-  -- Applying `p i` to `∑ j ∈ s, p j y = y` leaves only the term `j = i`, if `i ∈ s`.
-  have hp (i : ι) (y : M) : p i (p i y) = p i y := by
-    conv_rhs => rw [← hsum y, map_sum]
-    by_cases hi : i ∈ s
-    · exact (Finset.sum_eq_single_of_mem i hi fun j _ hj => hpq i j hj.symm y).symm
-    · have h0 : p i y = 0 := by
-        rw [← hsum y, map_sum]
-        exact Finset.sum_eq_zero fun j hj => hpq i j (ne_of_mem_of_not_mem hj hi).symm y
-      rw [h0, map_zero, ← map_sum, hsum, h0]
-  -- `p j` reads off the `j`-th component of an element of the direct sum of the ranges.
-  have hcomp (j : ι) (v : DirectSum ι fun i => LinearMap.range (p i)) :
-      p j (DirectSum.coeLinearMap (fun i => LinearMap.range (p i)) v) = v j := by
-    induction v using DirectSum.induction_on with
-    | zero => simp
-    | of i x =>
-      obtain ⟨x, y, rfl⟩ := x
-      rw [DirectSum.coeLinearMap_of]
-      obtain rfl | hij := eq_or_ne i j
-      · simp [DirectSum.of_eq_same, hp]
-      · simp [DirectSum.of_eq_of_ne _ _ _ hij.symm, hpq j i hij.symm]
-    | add a b ha hb => simp [ha, hb]
-  refine ⟨fun v w hvw => DFinsupp.ext fun j => Subtype.ext ?_, fun y => ?_⟩
-  · exact (hcomp j v).symm.trans ((congrArg (p j) hvw).trans (hcomp j w))
-  · refine ⟨∑ i ∈ s, DirectSum.of (fun i => LinearMap.range (p i)) i ⟨p i y, y, rfl⟩, ?_⟩
-    simpa [map_sum] using hsum y
+  simp_rw [← Module.End.smul_top_eq_range]
+  exact isInternal_smul_top_of_sum_eq_one (R := Module.End R M) s
+    (fun i j hij => LinearMap.ext (hpq i j hij))
+    (LinearMap.ext fun y => by rw [LinearMap.sum_apply, hsum, one_apply_eq_self])
 
 end TauCeti
 
