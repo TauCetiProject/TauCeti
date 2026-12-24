@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
@@ -37,9 +36,7 @@ theorem exists_forall_sum_norm_two_zpow_smul_sq_le (m : 𝓢(E, F)) (hm : m 0 = 
   -- `‖m x‖ ≤ A ‖x‖` and `‖x‖ ‖m x‖ ≤ A`.
   set A := max (SchwartzMap.seminorm ℝ 0 1 m) (SchwartzMap.seminorm ℝ 1 0 m)
   have hA₁ (x : E) : ‖m x‖ ≤ A * ‖x‖ := by
-    have h := convex_univ.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
-      (fun y _ ↦ m.differentiableAt) (fun y _ ↦ m.norm_fderiv_le_seminorm ℝ y)
-      (Set.mem_univ 0) (Set.mem_univ x)
+    have h := m.norm_sub_le_seminorm_mul_norm ℝ (x := 0) (y := x)
     rw [hm, sub_zero, sub_zero] at h
     exact h.trans (by gcongr; exact le_max_left _ _)
   have hA₂ (x : E) : ‖x‖ * ‖m x‖ ≤ A := by

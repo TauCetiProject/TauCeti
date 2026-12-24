@@ -59,13 +59,14 @@ theorem exists_tsum_eLpNorm_convolution_dilate_two_zpow_sq_le (ψ : 𝓢(E, ℂ)
     (by rw [fourier_coe, Real.fourier_apply_zero, hψ])
   refine ⟨C.toNNReal, fun {f} hf ↦ ?_⟩
   rw [ENNReal.ofNNReal_toNNReal]
-  refine TauCeti.tsum_eLpNorm_convolution_sq_le (fun ξ s ↦ ?_) hf
+  refine TauCeti.tsum_eLpNorm_convolution_sq_le (fun j ↦ SchwartzMap.integrable _)
+    (fun ξ s ↦ ?_) hf
   -- The Fourier transform of `ψ_j` is `ξ ↦ 𝓕 ψ (2 ^ (-j) ξ)`.
   have hk (j : ℤ) : 𝓕 (|((2 : ℝ) ^ j) ^ finrank ℝ E| •
       ψ.dilate (zpow_ne_zero j two_ne_zero)) ξ = 𝓕 ψ ((2 : ℝ) ^ (-j) • ξ) := by
     rw [FourierTransform.fourier_smul, smul_apply, fourier_dilate_apply, smul_inv_smul₀
       (abs_ne_zero.2 (pow_ne_zero _ (zpow_ne_zero j two_ne_zero))), zpow_neg]
-  simp only [hk]
+  simp only [← fourier_coe, hk]
   simpa using hC ξ (s.map (Equiv.neg ℤ).toEmbedding)
 
 end SchwartzMap
