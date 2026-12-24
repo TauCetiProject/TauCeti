@@ -101,6 +101,8 @@ half-plane. The open-half-plane restriction, centred at an arbitrary point of `�
   closed upper half-plane, with inverse `w ↦ ζ (i - w) / (w + i)`.
 * `TauCeti.contDiffAt_I_mul_sub_div_add` and `TauCeti.contDiffAt_mul_I_sub_div_add_I`: these
   two maps are analytic away from their poles `-ζ` and `-i`.
+* `TauCeti.re_sub_div_add_neg`: `(z - ζ) / (z + ζ)` lies in the open left half-plane for
+  `‖z‖ < ‖ζ‖`.
 * `Complex.inverseCayleyCoord`: the inverse transform `w ↦ i (1 + w) / (1 - w)` read as a real
   number, which inverts the transform (`Complex.inverseCayleyCoord_cayley`,
   `Complex.cayley_inverseCayleyCoord`) and agrees with the complex expression on the unit circle
@@ -677,6 +679,16 @@ theorem im_I_mul_sub_div_add_nonneg {ζ z : ℂ} (hz : ‖z‖ ≤ ‖ζ‖) :
     0 ≤ (I * (ζ - z) / (ζ + z)).im := by
   rw [im_I_mul_sub_div_add, normSq_eq_norm_sq, normSq_eq_norm_sq]
   exact div_nonneg (sub_nonneg.2 (pow_le_pow_left₀ (norm_nonneg _) hz 2)) (normSq_nonneg _)
+
+/-- For `‖z‖ < ‖ζ‖` the quotient `(z - ζ) / (z + ζ)` lies in the open left half-plane; for `ζ = 1`
+this is the Cayley transform of the open unit disc. -/
+theorem re_sub_div_add_neg {ζ z : ℂ} (hz : ‖z‖ < ‖ζ‖) : ((z - ζ) / (z + ζ)).re < 0 := by
+  have h0 : ζ + z ≠ 0 := fun h0 ↦ by simp [eq_neg_of_add_eq_zero_right h0] at hz
+  have h : (I * (ζ - z) / (ζ + z)).im = -((z - ζ) / (z + ζ)).re := by
+    rw [mul_div_assoc, I_mul_im, ← neg_sub z ζ, neg_div, neg_re, add_comm ζ z]
+  rw [← neg_pos, ← h, im_I_mul_sub_div_add]
+  simp only [normSq_eq_norm_sq]
+  exact div_pos (sub_pos.2 (by gcongr)) (pow_pos (norm_pos_iff.2 h0) 2)
 
 /-- For `‖ζ‖ ≤ 1`, the map `w ↦ ζ (i - w) / (w + i)` sends the closed upper half-plane into the
 closed unit disc. -/
