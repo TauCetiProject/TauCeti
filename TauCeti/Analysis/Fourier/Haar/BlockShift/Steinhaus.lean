@@ -89,7 +89,7 @@ theorem eLpNorm_sum_phase_smul_sum_Ico_haarBlockGenerator_smul_prod_le
     (hmeas (fun _ j ↦ haarFun j) (fun _ _ ↦ measurable_haarFun _))
     (hmeas (fun _ j ↦ haarBlockGenerator r a (j - 1))
       (fun _ _ ↦ measurable_haarBlockGenerator _ _ _)) ?_
-  intro i x
+  refine Filter.Eventually.of_forall fun x i ↦ ?_
   obtain ⟨t, ht, he⟩ :=
     exists_sum_Ico_haarBlockGenerator_smul_eq_smul (r := r) ha (hm i) (hn i) (c i) x
   exact ⟨(t : ℂ), by simpa using ht, by simpa only [Complex.coe_smul] using he⟩

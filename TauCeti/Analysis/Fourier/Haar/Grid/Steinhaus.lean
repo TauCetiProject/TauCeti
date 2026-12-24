@@ -82,7 +82,7 @@ theorem eLpNorm_sum_phase_smul_randomHaarShiftGeneration_prod_le
     (fun i x ↦ randomHaarShiftGeneration haarStep f r (j i) ω x)
     (fun i x ↦ randomHaarShiftGeneration k f r (j i) ω x)
     (hm haarStep measurable_haarStep) (hm k hk) ?_
-  intro i x
+  refine Filter.Eventually.of_forall fun x i ↦ ?_
   let u := Int.fract (x / ((2 : ℝ) ^ j i * r) -
     randomDyadicOffset ω (j i) / (2 : ℝ) ^ j i)
   refine ⟨((k u * haarStep u : ℝ) : ℂ), ?_, ?_⟩
