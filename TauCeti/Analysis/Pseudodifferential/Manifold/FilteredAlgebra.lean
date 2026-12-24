@@ -234,21 +234,26 @@ theorem classicalFullSymbol_eq_one_iff {P : classicalPseudodifferentialAlgebra n
     Subalgebra.coe_one, Module.End.one_eq_id]
 
 /-- **The principal symbol only depends on the full symbol.** If two classical pseudodifferential
-operators of order `m` have the same full symbol, they have the same principal symbol of order
-`m`. -/
+operators of integer order have the same full symbol, they have the same principal symbol of every
+order `m`. If one of them does not have order `m`, neither does the other, and both principal
+symbols of order `m` are `0` by convention. -/
 theorem classicalPrincipalSymbol_eq_of_classicalFullSymbol_eq {m : ℝ}
     {P Q : classicalPseudodifferentialAlgebra n M}
-    (hP : (P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) ∈
-      classicalPseudodifferentialOperators m)
-    (hQ : (Q : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) ∈
-      classicalPseudodifferentialOperators m)
     (hPQ : classicalFullSymbol n M P = classicalFullSymbol n M Q) :
     classicalPrincipalSymbol m P.val = classicalPrincipalSymbol m Q.val := by
-  have hR := smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators (m - 1)
-    (classicalFullSymbol_eq_classicalFullSymbol_iff.1 hPQ)
+  have hR := classicalFullSymbol_eq_classicalFullSymbol_iff.1 hPQ
+  -- `P` and `Q` differ by an operator of order `-∞`, so `P` has order `m` exactly when `Q` does.
+  have hiff : P.val ∈ classicalPseudodifferentialOperators m ↔
+      Q.val ∈ classicalPseudodifferentialOperators m := by
+    simpa using add_mem_cancel_left
+      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m hR)
+      (y := Q.val)
   ext x ξ
-  rw [← sub_eq_zero, ← classicalPrincipalSymbol_sub hP hQ,
-    classicalPrincipalSymbol_eq_zero_of_mem_sub_one hR]
+  by_cases hP : P.val ∈ classicalPseudodifferentialOperators m
+  · rw [← sub_eq_zero, ← classicalPrincipalSymbol_sub hP (hiff.1 hP),
+      classicalPrincipalSymbol_eq_zero_of_mem_sub_one
+        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _ hR)]
+  · rw [classicalPrincipalSymbol_of_notMem hP, classicalPrincipalSymbol_of_notMem (hP ∘ hiff.2)]
 
 /-- **Elliptic operators are units of the full symbol algebra.** On a σ-compact manifold, an
 elliptic classical pseudodifferential operator `P` of integer order `k` has a parametrix `Q` of
