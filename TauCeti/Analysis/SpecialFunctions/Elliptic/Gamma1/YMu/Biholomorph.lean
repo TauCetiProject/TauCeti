@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Holomorphic
 
 Let `N ≥ 4`, and let `Y_μ(N)` be the base of an elliptic curve `Y` representing the multiplicative
 level problem over `ℂ`. It is a smooth curve over `ℂ`
-(`TauCeti.AlgebraicGeometry.ModuliProblem.smoothOfRelativeDimension_one_structureMap`), so its
+(`ModuliProblem.smoothOfRelativeDimension_one_multiplicativeLevel_structureMap`), so its
 complex points form a Riemann surface, with the algebraic uniformizers as charts
 (`TauCeti.SchemePointTopology.chartedSpaceOfSmoothCurve`). This file proves that the homeomorphism
 `u_μ : Γ₁(N) \ ℍ ≃ₜ Y_μ(N)(ℂ)` sending `z` to the point classifying `(E_z, α_z)`
@@ -25,11 +25,14 @@ when its pullback to `ℍ` along `u_μ` is.
 
 The map `z ↦ u_μ(z)` is an analytic family of complex points, since `z ↦ u₁(z)` is one of `Y₁(N)`
 and `Y_μ(N)` is the base change of `Y₁(N)` to `ℂ`. Hence it is holomorphic on `ℍ`, and
-`u_μ ∘ u₁⁻¹` is a holomorphic homeomorphism between the Riemann surfaces `Y₁(N)(ℂ)` and
-`Y_μ(N)(ℂ)`, so a biholomorphism.
+`v_ζ⁻¹ = u_μ ∘ u₁⁻¹` is a holomorphic homeomorphism between the Riemann surfaces `Y₁(N)(ℂ)` and
+`Y_μ(N)(ℂ)`. So the comparison `v_ζ : (E, α) ↦ (E, α(ζ))`, for `ζ = exp(2πi/N)`, is a
+biholomorphism (`TauCeti.yMuPointsBiholomorphYOnePoints`), and so is `u_μ = v_ζ⁻¹ ∘ u₁`.
 
 ## Main definitions
 
+* `TauCeti.yMuPointsBiholomorphYOnePoints`: the comparison `v_ζ` as a biholomorphism of Riemann
+  surfaces.
 * `TauCeti.gamma1QuotientBiholomorphYMuPoints`: the uniformisation of `Y_μ(N)` as a biholomorphism
   of Riemann surfaces.
 
@@ -68,7 +71,8 @@ variable {N : ℕ} [NeZero N] (hN : 4 ≤ N) {Y : EllObj (Spec (.of ℂ))}
 theorem isAnalyticFamilyAt_gamma1QuotientHomeomorphYMuPoints (z : ℍ) :
     IsAnalyticFamilyAt (fun w : ℂ ↦ gamma1QuotientHomeomorphYMuPoints hN h ⟦ofComplex w⟧)
       (z : ℂ) := by
-  have hP := isPullback_multiplicativeLevelToYOne (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) hN h
+  have hP := isPullback_multiplicativeLevelToYOne_algebraMap
+    (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h
   rw [← isAnalyticFamilyAt_pointsBaseChangeEquiv_iff hP]
   convert isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints N hN z using 2 with w
   exact Subtype.ext (by
@@ -78,7 +82,7 @@ variable [SmoothOfRelativeDimension 1 Y.structureMap]
 
 /-- **The uniformisation `ℍ → Y_μ(N)(ℂ)` is holomorphic.** The map sending `z ∈ ℍ` to the point
 classifying `(E_z, α_z)` is holomorphic. The smoothness of `Y_μ(N)` that gives the charts is
-`TauCeti.AlgebraicGeometry.ModuliProblem.smoothOfRelativeDimension_one_structureMap`. -/
+`ModuliProblem.smoothOfRelativeDimension_one_multiplicativeLevel_structureMap`. -/
 theorem mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun z : ℍ ↦ gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧ := by
   intro z
@@ -88,24 +92,38 @@ theorem mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk :
       (by simp)).comp z (UpperHalfPlane.mdifferentiable_coe z)
   exact hz.congr_of_eventuallyEq (.of_forall fun z' ↦ by simp [ofComplex_apply])
 
-/-- The comparison `u_μ ∘ u₁⁻¹ : Y₁(N)(ℂ) ≃ₜ Y_μ(N)(ℂ)` of the two uniformisations. -/
-private def yOnePointsHomeomorphYMuPoints :
-    Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring)) ≃ₜ
-      Points (R := ℂ) Y.structureMap :=
-  (gamma1QuotientHomeomorphYOnePoints N hN).symm.trans (gamma1QuotientHomeomorphYMuPoints hN h)
-
-omit [SmoothOfRelativeDimension 1 Y.structureMap] in
-private theorem yOnePointsHomeomorphYMuPoints_apply (q : orbitRel.Quotient (Gamma1 N) ℍ) :
-    yOnePointsHomeomorphYMuPoints hN h (gamma1QuotientHomeomorphYOnePoints N hN q) =
-      gamma1QuotientHomeomorphYMuPoints hN h q := by
-  rw [yOnePointsHomeomorphYMuPoints, Homeomorph.trans_apply, Homeomorph.symm_apply_apply]
-
-/-- The comparison `u_μ ∘ u₁⁻¹` is holomorphic: its pullback to `ℍ` along `u₁` is `u_μ`. -/
-private theorem mdifferentiable_yOnePointsHomeomorphYMuPoints :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (yOnePointsHomeomorphYMuPoints hN h) :=
+/-- The inverse of `v_ζ` on complex points is holomorphic: its pullback to `ℍ` along `u₁` is
+`u_μ`. -/
+private theorem mdifferentiable_yMuPointsHomeomorphYOnePoints_symm :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (yMuPointsHomeomorphYOnePoints hN h).symm :=
   (mdifferentiable_comp_gamma1QuotientHomeomorphYOnePoints_mk_iff N hN).mp <| by
-    simpa only [yOnePointsHomeomorphYMuPoints_apply] using
+    simpa only [yMuPointsHomeomorphYOnePoints_symm_gamma1QuotientHomeomorphYOnePoints] using
       mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk hN h
+
+/-- **The comparison `v_ζ : Y_μ(N)(ℂ) ≃ Y₁(N)(ℂ)` is a biholomorphism.** For `N ≥ 4` and
+`ζ = exp(2πi/N)`, the homeomorphism `TauCeti.yMuPointsHomeomorphYOnePoints`, which sends `(E, α)` to
+`(E, α(ζ))`, is a biholomorphism of Riemann surfaces. -/
+def yMuPointsBiholomorphYOnePoints :
+    Points (R := ℂ) Y.structureMap ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯
+      Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring)) where
+  toEquiv := (yMuPointsHomeomorphYOnePoints hN h).toEquiv
+  contMDiff_toFun := ((yMuPointsHomeomorphYOnePoints hN h).symm.mdifferentiable_symm
+    (mdifferentiable_yMuPointsHomeomorphYOnePoints_symm hN h)).contMDiff
+  contMDiff_invFun := (mdifferentiable_yMuPointsHomeomorphYOnePoints_symm hN h).contMDiff
+
+/-- The underlying map of `TauCeti.yMuPointsBiholomorphYOnePoints` is the homeomorphism
+`TauCeti.yMuPointsHomeomorphYOnePoints`. -/
+@[simp]
+theorem coe_yMuPointsBiholomorphYOnePoints :
+    ⇑(yMuPointsBiholomorphYOnePoints hN h) = yMuPointsHomeomorphYOnePoints hN h :=
+  (rfl)
+
+/-- The underlying map of the inverse of `TauCeti.yMuPointsBiholomorphYOnePoints` is the inverse of
+the homeomorphism `TauCeti.yMuPointsHomeomorphYOnePoints`. -/
+@[simp]
+theorem coe_yMuPointsBiholomorphYOnePoints_symm :
+    ⇑(yMuPointsBiholomorphYOnePoints hN h).symm = (yMuPointsHomeomorphYOnePoints hN h).symm :=
+  (rfl)
 
 /-- **The uniformisation of `Y_μ(N)` is a biholomorphism.** For `N ≥ 4`, the bijection
 `u_μ : Γ₁(N) \ ℍ ≃ Y_μ(N)(ℂ)`, sending the orbit of `z` to the point classifying `(E_z, α_z)`, is a
@@ -114,11 +132,7 @@ points of `Y_μ(N)`. -/
 def gamma1QuotientBiholomorphYMuPoints :
     orbitRel.Quotient ((Gamma1 N).map sl2zToPSL2R) ℍ ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯
       Points (R := ℂ) Y.structureMap :=
-  (gamma1QuotientBiholomorphYOnePoints N hN).trans
-    { toEquiv := (yOnePointsHomeomorphYMuPoints hN h).toEquiv
-      contMDiff_toFun := (mdifferentiable_yOnePointsHomeomorphYMuPoints hN h).contMDiff
-      contMDiff_invFun := (Homeomorph.mdifferentiable_symm _
-        (mdifferentiable_yOnePointsHomeomorphYMuPoints hN h)).contMDiff }
+  (gamma1QuotientBiholomorphYOnePoints N hN).trans (yMuPointsBiholomorphYOnePoints hN h).symm
 
 /-- The biholomorphism `TauCeti.gamma1QuotientBiholomorphYMuPoints` sends the orbit of `z` to
 `u_μ(z)`. -/
@@ -127,9 +141,9 @@ theorem gamma1QuotientBiholomorphYMuPoints_mk (z : ℍ) :
     gamma1QuotientBiholomorphYMuPoints hN h (Quotient.mk _ z) =
       gamma1QuotientHomeomorphYMuPoints hN h ⟦z⟧ := by
   rw [gamma1QuotientBiholomorphYMuPoints, Diffeomorph.coe_trans, Function.comp_apply,
-    gamma1QuotientBiholomorphYOnePoints_mk]
-  -- the second factor of the composite is `u_μ ∘ u₁⁻¹` by definition
-  exact yOnePointsHomeomorphYMuPoints_apply hN h ⟦z⟧
+    gamma1QuotientBiholomorphYOnePoints_mk,
+    coe_yMuPointsBiholomorphYOnePoints_symm,
+    yMuPointsHomeomorphYOnePoints_symm_gamma1QuotientHomeomorphYOnePoints]
 
 /-- The inverse of `TauCeti.gamma1QuotientBiholomorphYMuPoints` is the inverse of the homeomorphism
 `TauCeti.gamma1QuotientHomeomorphYMuPoints`, read on the coarse quotient of the image of `Γ₁(N)` in
@@ -138,10 +152,12 @@ theorem gamma1QuotientBiholomorphYMuPoints_mk (z : ℍ) :
 theorem gamma1QuotientBiholomorphYMuPoints_symm_apply (x : Points (R := ℂ) Y.structureMap) :
     (gamma1QuotientBiholomorphYMuPoints hN h).symm x =
       (Gamma1 N).orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul
-        ((gamma1QuotientHomeomorphYMuPoints hN h).symm x) :=
-  -- the inverse is `u₁⁻¹` after `u₁ ∘ u_μ⁻¹` by definition
-  (gamma1QuotientBiholomorphYOnePoints_symm_apply N hN _).trans
-    (congrArg _ ((gamma1QuotientHomeomorphYOnePoints N hN).symm_apply_apply _))
+        ((gamma1QuotientHomeomorphYMuPoints hN h).symm x) := by
+  obtain ⟨q, rfl⟩ := (gamma1QuotientHomeomorphYMuPoints hN h).surjective x
+  induction q using Quotient.inductionOn with
+  | h z =>
+    rw [Homeomorph.symm_apply_apply, Subgroup.orbitRelQuotientHomeomorphMap_mk,
+      ← gamma1QuotientBiholomorphYMuPoints_mk, Diffeomorph.symm_apply_apply]
 
 /-- **Holomorphic maps on `Y_μ(N)(ℂ)` are holomorphic maps on `ℍ`.** For `N ≥ 4`, a map `f` from the
 complex points of `Y_μ(N)` to a complex manifold is holomorphic exactly when its pullback
@@ -154,12 +170,11 @@ theorem mdifferentiable_comp_gamma1QuotientHomeomorphYMuPoints_mk_iff
       MDifferentiable 𝓘(ℂ) I' f := by
   refine ⟨fun hf ↦ ?_, fun hf ↦
     hf.comp (mdifferentiable_gamma1QuotientHomeomorphYMuPoints_mk hN h)⟩
-  -- `f` is holomorphic after `e = u_μ ∘ u₁⁻¹`, and `f = (f ∘ e) ∘ e⁻¹`
-  let e := yOnePointsHomeomorphYMuPoints hN h
-  have hfe : MDifferentiable 𝓘(ℂ) I' (f ∘ e) :=
+  -- `f` is holomorphic after `v_ζ⁻¹`, and `f = (f ∘ v_ζ⁻¹) ∘ v_ζ`
+  let e := yMuPointsBiholomorphYOnePoints hN h
+  have hfe : MDifferentiable 𝓘(ℂ) I' (f ∘ e.symm) :=
     (mdifferentiable_comp_gamma1QuotientHomeomorphYOnePoints_mk_iff N hN).mp <| by
-      simpa only [Function.comp_apply, e, yOnePointsHomeomorphYMuPoints_apply] using hf
-  simpa [Function.comp_def] using
-    hfe.comp (e.mdifferentiable_symm (mdifferentiable_yOnePointsHomeomorphYMuPoints hN h))
+      simpa [e] using hf
+  simpa [Function.comp_def] using hfe.comp (e.mdifferentiable (by simp))
 
 end TauCeti

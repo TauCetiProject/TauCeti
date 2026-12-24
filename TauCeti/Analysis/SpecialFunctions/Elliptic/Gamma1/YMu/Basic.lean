@@ -23,20 +23,22 @@ the point of `Y_μ(N)` classifying `(E_z, α_z)` induces the uniformisation
 
 a homeomorphism for the topology of complex points (`TauCeti.gamma1QuotientHomeomorphYMuPoints`).
 It is the uniformisation `u₁` of `Y₁(N)` followed by the inverse of the comparison
-`v_ζ : Y_μ(N)(ℂ) ≃ Y₁(N)(ℂ)`, `(E, α) ↦ (E, α(ζ))`, for `ζ = exp(2πi/N)`. It does not depend on
-the representing object `Y`, as it is characterised by the pairs that its values classify: a pair
-`(W, α)` is classified by `u_μ(z)` exactly when `(W, α(ζ))` is isomorphic to `(E_z, 1/N)`.
+`v_ζ : Y_μ(N)(ℂ) ≃ₜ Y₁(N)(ℂ)`, `(E, α) ↦ (E, α(ζ))`, for `ζ = exp(2πi/N)`
+(`TauCeti.yMuPointsHomeomorphYOnePoints`). It does not depend on the representing object `Y`, as it
+is characterised by the pairs that its values classify: a pair `(W, α)` is classified by `u_μ(z)`
+exactly when `(W, α(ζ))` is isomorphic to `(E_z, 1/N)`.
 
 The quotient of `E_z` by the point `1/N` carries a marking by `μ_N`, whose image is the kernel of
-the dual isogeny (`UpperHalfPlane.quotientMarking`). The corresponding point of `Y_μ(N)` is
-`u_μ(-1/(N z))`: the map `(E, P) ↦ (E / ⟨P⟩, dual marking)` from `Y₁(N)` to `Y_μ(N)` is on complex
-points the Fricke involution of `Γ₁(N) \ ℍ`.
+the dual isogeny (`UpperHalfPlane.quotientMarking`). The point of `Y_μ(N)` classifying this quotient
+with its marking is `u_μ(-1/(N z))`, the value of `u_μ` at the image of `z` under the Fricke
+involution of `Γ₁(N) \ ℍ`.
 
 ## Main definitions
 
 * `UpperHalfPlane.muMarking`: the multiplicative level structure `α_z` of `E_z`.
 * `UpperHalfPlane.quotientMuMarking`: the multiplicative level structure of the quotient of `E_z` by
   the point `1/N`.
+* `TauCeti.yMuPointsHomeomorphYOnePoints`: the comparison `v_ζ` on complex points.
 * `TauCeti.gamma1QuotientHomeomorphYMuPoints`: the uniformisation `u_μ` as a homeomorphism.
 
 ## Main results
@@ -127,24 +129,58 @@ variable {N : ℕ} [NeZero N] (hN : 4 ≤ N) {Y : EllObj (Spec (.of ℂ))}
 
 /-! ### The uniformisation -/
 
+/-- **The comparison `v_ζ : Y_μ(N)(ℂ) ≃ₜ Y₁(N)(ℂ)`**, `(E, α) ↦ (E, α(ζ))`, on complex points, for
+`N ≥ 4` and `ζ = exp(2πi/N)`: composition with
+`TauCeti.AlgebraicGeometry.ModuliProblem.multiplicativeLevelToYOne`. Here `Y₁(N)` is a scheme over
+`ℤ` through `Spec ℤ[A, B][Δ⁻¹]`. -/
+def yMuPointsHomeomorphYOnePoints :
+    Points (R := ℂ) Y.structureMap ≃ₜ Points (R := ℂ) (UniversalTate.yOneι.{0} N ≫
+      Spec.algebraMap ℤ (ULift.{0} UniversalTate.Ring)) :=
+  pointsBaseChangeHomeomorph (isPullback_multiplicativeLevelToYOne_algebraMap
+    (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h)
+
+/-- The comparison `v_ζ` acts on complex points by composition with the morphism `v_ζ`. -/
+@[simp]
+theorem yMuPointsHomeomorphYOnePoints_apply_val (x : Points (R := ℂ) Y.structureMap) :
+    (yMuPointsHomeomorphYOnePoints hN h x).val = x.val ≫ multiplicativeLevelToYOne
+      (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h := by
+  rw [yMuPointsHomeomorphYOnePoints, coe_pointsBaseChangeHomeomorph,
+    pointsBaseChangeEquiv_apply_val]
+
 /-- **The uniformisation of `Y_μ(N)`.** For `N ≥ 4` and any elliptic curve `Y` representing the
 multiplicative level problem over `ℂ`, the homeomorphism `u_μ : Γ₁(N) \ ℍ ≃ₜ Y_μ(N)(ℂ)` sending
 the orbit of `z` to the point classifying `(E_z, α_z)`, where `α_z(exp(2πi/N)) = 1/N`
 (`TauCeti.gamma1QuotientHomeomorphYMuPoints_mk`). -/
 def gamma1QuotientHomeomorphYMuPoints :
     orbitRel.Quotient (Gamma1 N) ℍ ≃ₜ Points (R := ℂ) Y.structureMap :=
-  (gamma1QuotientHomeomorphYOnePoints N hN).trans (pointsBaseChangeHomeomorph
-    (isPullback_multiplicativeLevelToYOne (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) hN h)).symm
+  (gamma1QuotientHomeomorphYOnePoints N hN).trans (yMuPointsHomeomorphYOnePoints hN h).symm
 
-/-- **The uniformisations of `Y_μ(N)` and `Y₁(N)` are compatible**: `v_ζ ∘ u_μ = u₁` for
-`ζ = exp(2πi/N)`. -/
+/-- **`v_ζ⁻¹ ∘ u₁ = u_μ`** on complex points, for `ζ = exp(2πi/N)`. -/
+@[simp]
+theorem yMuPointsHomeomorphYOnePoints_symm_gamma1QuotientHomeomorphYOnePoints
+    (q : orbitRel.Quotient (Gamma1 N) ℍ) :
+    (yMuPointsHomeomorphYOnePoints hN h).symm (gamma1QuotientHomeomorphYOnePoints N hN q) =
+      gamma1QuotientHomeomorphYMuPoints hN h q := by
+  rw [gamma1QuotientHomeomorphYMuPoints, Homeomorph.trans_apply]
+
+/-- **The uniformisations of `Y_μ(N)` and `Y₁(N)` are compatible**: `v_ζ ∘ u_μ = u₁` on complex
+points, for `ζ = exp(2πi/N)`. -/
+@[simp]
+theorem yMuPointsHomeomorphYOnePoints_gamma1QuotientHomeomorphYMuPoints
+    (q : orbitRel.Quotient (Gamma1 N) ℍ) :
+    yMuPointsHomeomorphYOnePoints hN h (gamma1QuotientHomeomorphYMuPoints hN h q) =
+      gamma1QuotientHomeomorphYOnePoints N hN q := by
+  rw [gamma1QuotientHomeomorphYMuPoints, Homeomorph.trans_apply, Homeomorph.apply_symm_apply]
+
+/-- The compatibility `v_ζ ∘ u_μ = u₁` in terms of the underlying morphisms of schemes. -/
 @[simp]
 theorem gamma1QuotientHomeomorphYMuPoints_val_comp (q : orbitRel.Quotient (Gamma1 N) ℍ) :
     (gamma1QuotientHomeomorphYMuPoints hN h q).val ≫
-        multiplicativeLevelToYOne (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) hN h =
+        multiplicativeLevelToYOne
+          (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN h =
       gamma1QuotientEquivYOnePoints N hN q := by
-  rw [gamma1QuotientHomeomorphYMuPoints, Homeomorph.trans_apply,
-    coe_pointsBaseChangeHomeomorph_symm, pointsBaseChangeEquiv_symm_apply_val_comp,
+  rw [← yMuPointsHomeomorphYOnePoints_apply_val,
+    yMuPointsHomeomorphYOnePoints_gamma1QuotientHomeomorphYMuPoints,
     gamma1QuotientHomeomorphYOnePoints_apply_val]
 
 /-- **The pairs classified by `u_μ(z)`**: an elliptic Weierstrass equation `W` over `ℂ` with a
@@ -171,8 +207,7 @@ theorem classifyingPoint_eq_gamma1QuotientHomeomorphYMuPoints_mk_iff {W : Weiers
     simp only [Subtype.ext_iff, SubMulAction.val_smul]
   rw [← hX, ← coe_yOnePointsEquiv_classifyingPoint_comp _ hN h, gamma1QuotientHomeomorphYMuPoints,
     Homeomorph.trans_apply, Homeomorph.eq_symm_apply, Subtype.ext_iff,
-    coe_pointsBaseChangeHomeomorph, pointsBaseChangeEquiv_apply_val,
-    gamma1QuotientHomeomorphYOnePoints_apply_val,
+    yMuPointsHomeomorphYOnePoints_apply_val, gamma1QuotientHomeomorphYOnePoints_apply_val,
     ← (UniversalTate.yOnePointsEquiv ℂ N).apply_eq_iff_eq,
     yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk, Subtype.ext_iff]
 
@@ -184,8 +219,9 @@ theorem gamma1QuotientHomeomorphYMuPoints_mk (z : ℍ) :
     ⟨1, by rw [one_smul, coe_multiplicativeLevelEquivExactOrder_muMarking,
       pointedWeierstrassCurve_def]⟩).symm
 
-/-- **The Fricke involution on `Y_μ(N)`.** The value `u_μ(-1/(N z))` classifies the quotient of
-`E_z` by the point `1/N`, with the marking of the kernel of the dual isogeny by `μ_N`. -/
+/-- **The value of `u_μ` at the Fricke image of `z`.** The point `u_μ(-1/(N z))` classifies the
+quotient of `E_z` by the point `1/N`, with the marking of the kernel of the dual isogeny by
+`μ_N`. -/
 theorem gamma1QuotientHomeomorphYMuPoints_gamma1QuotientFricke_mk (z : ℍ) :
     gamma1QuotientHomeomorphYMuPoints hN h (gamma1QuotientFricke N ⟦z⟧) =
       h.classifyingPoint (z.quotientPeriodPair N).weierstrassCurve (z.quotientMuMarking N) := by

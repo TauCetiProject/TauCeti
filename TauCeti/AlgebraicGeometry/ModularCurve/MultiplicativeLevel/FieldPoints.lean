@@ -187,7 +187,7 @@ noncomputable def multiplicativeLevelEquivExactOrder :
         simp only [Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ofAdd_toAdd]
 
 /-- `multiplicativeLevelEquivExactOrder` evaluates the immersion `μ_N ↪ E[N]` at `ζ`. -/
-theorem symm_ofAdd_coe_multiplicativeLevelEquivExactOrder
+theorem toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder
     (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
     W.toEllipticCurveGeomPointsMulEquiv.symm
         (.ofAdd (W.multiplicativeLevelEquivExactOrder hζ α).val) =
@@ -207,7 +207,8 @@ theorem coe_multiplicativeLevelEquivExactOrder [IsSepClosed F]
     (W.multiplicativeLevelEquivExactOrder hζ α).val =
       (W.multiplicativeLevelPointsEquiv hζ.neZero'.out α).val (.ofMul hζ.toRootsOfUnity) := by
   rw [multiplicativeLevelPointsEquiv_apply, toMul_ofMul, Category.assoc,
-    ← symm_ofAdd_coe_multiplicativeLevelEquivExactOrder, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+    ← toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
+    MulEquiv.apply_symm_apply, toAdd_ofAdd]
 
 /-- The diamond operator of a unit `a` modulo `N` multiplies the value at `ζ` by `a`. -/
 @[simp]
@@ -219,8 +220,9 @@ theorem coe_multiplicativeLevelEquivExactOrder_multiplicativeLevelDiamondHom_app
   have := (multiplicativeLevelEquiv W.toEllObj α).property.1
   apply Multiplicative.ofAdd.injective
   apply W.toEllipticCurveGeomPointsMulEquiv.symm.injective
-  rw [ofAdd_nsmul, map_pow, symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
-    symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
+  rw [ofAdd_nsmul, map_pow,
+    toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
+    toEllipticCurveGeomPointsMulEquiv_symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
     multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app, Category.assoc,
     ← Category.assoc, GroupScheme.comp_muPow, MonObj.pow_comp]
 
