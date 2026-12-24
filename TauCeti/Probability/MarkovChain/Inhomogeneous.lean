@@ -81,20 +81,13 @@ theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
     (hP : IsWeaklyErgodic P) :
     ∃ k : ℕ → ℕ, StrictMono k ∧
       ¬Summable fun j ↦ 1 - (inhomProd P (k j) (k (j + 1) - k j)).dobrushinCoeff := by
-  -- From every time `m`, some block of positive length has coefficient at most `1 / 2`.
-  have hN (m : ℕ) : ∃ N, 0 < N ∧ (inhomProd P m N).dobrushinCoeff ≤ 1 / 2 := by
-    obtain ⟨N, hN⟩ := eventually_atTop.1 ((hP m).eventually (eventually_le_nhds one_half_pos))
-    exact ⟨N + 1, N.succ_pos, hN _ (Nat.le_succ N)⟩
-  choose N hNpos hNle using hN
-  let k : ℕ → ℕ := fun j ↦ Nat.rec 0 (fun _ a ↦ a + N a) j
-  have hsucc (j : ℕ) : k (j + 1) = k j + N (k j) := (rfl)
-  have hk : StrictMono k := strictMono_nat_of_lt_succ fun j ↦ by
-    rw [hsucc]
-    exact Nat.lt_add_of_pos_right (hNpos _)
+  -- From every time `m`, every long enough block has coefficient at most `1 / 2`.
+  obtain ⟨k, hk, hle, -⟩ := (hasAntitoneBasis_atTop (α := ℕ)).subbasis_with_rel
+    (r := fun a b ↦ (inhomProd P a (b - a)).dobrushinCoeff ≤ 1 / 2)
+    fun m ↦ ((hP m).comp (tendsto_sub_atTop_nat m)).eventually (eventually_le_nhds one_half_pos)
   refine ⟨k, hk, fun hs ↦ ?_⟩
   have hterm (j : ℕ) : 1 / 2 ≤ 1 - (inhomProd P (k j) (k (j + 1) - k j)).dobrushinCoeff := by
-    rw [hsucc, Nat.add_sub_cancel_left]
-    linarith [hNle (k j)]
+    linarith [hle j.lt_succ_self]
   exact absurd (ge_of_tendsto' hs.tendsto_atTop_zero hterm) (by norm_num)
 
 variable [Finite S] [MeasurableSingletonClass S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
