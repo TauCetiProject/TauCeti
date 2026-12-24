@@ -90,30 +90,31 @@ theorem mem_similitudePoints_iff_eq_det (hL : Module.finrank ℤ L.lattice = 2) 
   rintro (rfl : r = LinearEquiv.det g)
   exact mk_det_mem_similitudePoints hL g
 
-/-- **The similitude group in rank two is the automorphism group**, through `g ↦ (g, det g)`,
-provided some value of the integral pairing is a nonzerodivisor on the coefficient ring. -/
+/-- **The similitude group in rank two is the automorphism group**, through `(g, r) ↦ g` with
+inverse `g ↦ (g, det g)`, provided some value of the integral pairing is a nonzerodivisor on the
+coefficient ring. -/
 def similitudePointsEquivOfFinrankEqTwo (hL : Module.finrank ℤ L.lattice = 2) {x y : L.lattice}
     (hxy : IsSMulRegular R (L.integralPairing x y)) :
-    (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) ≃* L.similitudePoints R where
-  toFun g := ⟨(g, LinearEquiv.det g), (mem_similitudePoints_iff_eq_det hL hxy).mpr rfl⟩
-  invFun p := p.val.1
-  left_inv _ := rfl
-  right_inv p := Subtype.ext <| Prod.ext rfl
+    L.similitudePoints R ≃* (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) where
+  toFun p := p.val.1
+  invFun g := ⟨(g, LinearEquiv.det g), mk_det_mem_similitudePoints hL g⟩
+  left_inv p := Subtype.ext <| Prod.ext rfl
     ((mem_similitudePoints_iff_eq_det hL hxy).mp p.property).symm
-  map_mul' g h := Subtype.ext <| Prod.ext rfl (map_mul _ g h)
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
 
 @[simp]
-theorem coe_similitudePointsEquivOfFinrankEqTwo (hL : Module.finrank ℤ L.lattice = 2)
-    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y))
-    (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) :
-    (similitudePointsEquivOfFinrankEqTwo hL hxy g :
-      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (g, LinearEquiv.det g) :=
+theorem similitudePointsEquivOfFinrankEqTwo_apply (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y)) (p : L.similitudePoints R) :
+    similitudePointsEquivOfFinrankEqTwo hL hxy p = p.val.1 :=
   (rfl)
 
 @[simp]
-theorem similitudePointsEquivOfFinrankEqTwo_symm_apply (hL : Module.finrank ℤ L.lattice = 2)
-    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y)) (p : L.similitudePoints R) :
-    (similitudePointsEquivOfFinrankEqTwo hL hxy).symm p = p.val.1 :=
+theorem coe_similitudePointsEquivOfFinrankEqTwo_symm_apply (hL : Module.finrank ℤ L.lattice = 2)
+    {x y : L.lattice} (hxy : IsSMulRegular R (L.integralPairing x y))
+    (g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) :
+    ((similitudePointsEquivOfFinrankEqTwo hL hxy).symm g :
+      (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) = (g, LinearEquiv.det g) :=
   (rfl)
 
 /-- **In rank two the isometries are the automorphisms of determinant one**, provided some value of
@@ -151,24 +152,24 @@ theorem mem_similitudePoints_plane_one_iff
 
 variable (R) in
 /-- **`GSp₂ = GL₂`**: the similitude group of the principal plane is the automorphism group, through
-`g ↦ (g, det g)`. -/
+`(g, r) ↦ g` with inverse `g ↦ (g, det g)`. -/
 def similitudePointsPlaneOneEquiv :
-    (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) ≃*
-      (plane 1 one_ne_zero).similitudePoints R :=
+    (plane 1 one_ne_zero).similitudePoints R ≃*
+      (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) :=
   similitudePointsEquivOfFinrankEqTwo (finrank_lattice_plane 1 one_ne_zero)
     (exists_isSMulRegular_integralPairing_plane_one R).choose_spec.choose_spec
 
 @[simp]
-theorem coe_similitudePointsPlaneOneEquiv
-    (g : R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) :
-    (similitudePointsPlaneOneEquiv R g :
-      (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) × Rˣ) =
-        (g, LinearEquiv.det g) :=
+theorem similitudePointsPlaneOneEquiv_apply (p : (plane 1 one_ne_zero).similitudePoints R) :
+    similitudePointsPlaneOneEquiv R p = p.val.1 :=
   (rfl)
 
 @[simp]
-theorem similitudePointsPlaneOneEquiv_symm_apply (p : (plane 1 one_ne_zero).similitudePoints R) :
-    (similitudePointsPlaneOneEquiv R).symm p = p.val.1 :=
+theorem coe_similitudePointsPlaneOneEquiv_symm_apply
+    (g : R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) :
+    ((similitudePointsPlaneOneEquiv R).symm g :
+      (R ⊗[ℤ] (plane 1 one_ne_zero).lattice ≃ₗ[R] R ⊗[ℤ] (plane 1 one_ne_zero).lattice) × Rˣ) =
+        (g, LinearEquiv.det g) :=
   (rfl)
 
 /-- **The isometries of the principal plane are the automorphisms of determinant one.** For
