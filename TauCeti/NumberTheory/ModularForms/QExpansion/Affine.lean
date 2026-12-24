@@ -256,8 +256,8 @@ private theorem periodic_of_meromorphicAt_cuspFunction {h : ℝ} {f : ℍ → �
   exact periodic_comp_ofComplex_iff.mpr (congrFun hEq)
 
 /-- **Translation eigenfunctions on the whole upper half-plane.** For a holomorphic `f` with
-meromorphic cusp function at positive width `h`, `f (x + τ) = ζ f (τ)` for every `τ` exactly when every nonzero
-Laurent coefficient `a(m)` of `f` has phase `(𝕢 h x) ^ m = ζ`. -/
+meromorphic cusp function at positive width `h`, `f (x + τ) = ζ f (τ)` for every `τ` exactly when
+every nonzero Laurent coefficient `a(m)` of `f` has phase `(𝕢 h x) ^ m = ζ`. -/
 theorem vadd_eq_smul_iff (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
     (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) (x : ℝ) (ζ : ℂ) :
     (fun τ ↦ f (x +ᵥ τ)) = ζ • f ↔
