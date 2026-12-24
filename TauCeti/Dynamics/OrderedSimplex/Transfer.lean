@@ -476,15 +476,6 @@ theorem norm_transferOpCLM_le (s : ℂ) :
 
 /-! ### An explicit value for `n = 3` -/
 
-/-- The reciprocal differences `(A + 2)⁻¹ - (A + 3)⁻¹` telescope to a series with sum `1 / 2`. -/
-private theorem hasSum_inv_add_two_sub_inv_add_three :
-    HasSum (fun A : ℕ => ((A : ℝ) + 2)⁻¹ - ((A : ℝ) + 3)⁻¹) (1 / 2) := by
-  convert (hasSum_nat_add_iff' 1).2 hasSum_inv_add_one_sub_inv_add_two using 1
-  · ext A
-    push_cast
-    ring
-  · norm_num
-
 /-- For `n = 3` (`d = 1`), `s = 2` and `h (w) = 1 / w₂ = 1 / (1 - w₁)`, at the point
 `w = (1/2, 1/2)` the transfer operator gives `L_2 h (w) = ∑_A 4 / ((A + 2) (A + 3)) = 2 = h (w)`:
 here `q_A (w) = (A + 3) / 2` and `F_A (w) = 1 / (A + 3)`. -/
