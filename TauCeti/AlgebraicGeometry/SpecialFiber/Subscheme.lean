@@ -7,10 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 
 /-!
 # The special fibre as the zero scheme of the maximal ideal
@@ -47,6 +47,8 @@ factorization criterion for morphisms from reduced schemes
 * `TauCeti.ker_specialFiberι`: the ideal sheaf of the special fibre is `𝔪·𝒪_X`;
 * `TauCeti.ker_specialFiberι_eq_ofIdealTop_span`: when `𝔪 = (π)`, it is the ideal sheaf generated
   by the pullback of `π`;
+* `TauCeti.isPrincipal_stalkIdeal_ker_specialFiberι`: when `𝔪` is principal, so is the ideal of the
+  special fibre in the local ring of `X` at each of its points;
 * `TauCeti.specialFiberIsoSubscheme`: the special fibre is isomorphic over `X` to the zero scheme
   of `𝔪·𝒪_X`, and `TauCeti.isPullback_subschemeι_specialFiber` records the resulting pullback
   square.
@@ -126,6 +128,17 @@ theorem ker_specialFiberι_stalkMap
   simp only [Scheme.IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
     Scheme.IdealSheafData.ofIdealTop_ideal, Ideal.map_map, hgerm,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
+
+/-- If the maximal ideal of the base is principal, for instance if the base is a discrete valuation
+ring, then the ideal of the special fibre is principal in the local ring of `X` at every point of
+the special fibre. -/
+theorem isPrincipal_stalkIdeal_ker_specialFiberι [(maximalIdeal R).IsPrincipal]
+    (z : (specialFiber R toBase).left) :
+    ((specialFiberι R toBase).ker.stalkIdeal (specialFiberι R toBase z)).IsPrincipal := by
+  have := isClosedImmersion_specialFiberι R toBase
+  let : X.Over (Spec (.of R)) := ⟨toBase⟩
+  rw [← Scheme.Hom.ker_stalkMap_of_isClosedImmersion, ker_specialFiberι_stalkMap]
+  infer_instance
 
 variable {R toBase} in
 /-- The image of the closed point under a section lies in the special fibre. -/

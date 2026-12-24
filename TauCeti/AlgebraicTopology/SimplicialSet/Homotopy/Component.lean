@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
 
 /-!
 # The component edges of a simplicial homotopy
@@ -48,8 +49,7 @@ lemma component_def (H : Homotopy f g) (x : A _⦋0⦌) :
 @[simp]
 lemma component_edge (H : Homotopy f g) (x : A _⦋0⦌) :
     (H.component x).edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ H.h) := by
-  rw [component_def, Edge.ofSimplicialObjectHomotopy_edge,
-    toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge, ← yonedaEquiv_lift_const_id,
+  rw [component_def, ofSimplicialObjectHomotopy_edge_eq, ← yonedaEquiv_lift_const_id,
     yonedaEquiv_comp]
 
 /-- The components of a constant homotopy are degenerate edges. -/

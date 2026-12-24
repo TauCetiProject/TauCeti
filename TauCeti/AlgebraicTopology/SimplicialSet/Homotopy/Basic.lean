@@ -55,9 +55,7 @@ simplicial homotopies `SSet.Homotopy`, and defines homotopies of morphisms of pa
 For the combinatorial homotopy `h` that `SSet.Homotopy.toSimplicialObjectHomotopy` extracts from a
 homotopy from `f` to `g`, the file records
 
-* a formula for its values (`SSet.Homotopy.toSimplicialObjectHomotopy_h_apply`), which at a vertex
-  is the value at the vertical edge
-  (`SSet.Homotopy.toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge`);
+* a formula for its values (`SSet.Homotopy.toSimplicialObjectHomotopy_h_apply`);
 * its compatibility with a commuting square of homotopies
   (`SSet.Homotopy.toSimplicialObjectHomotopy_h_comm`), which is what makes the chain homotopies of
   the absolute case descend to relative chains;
@@ -512,17 +510,6 @@ lemma toSimplicialObjectHomotopy_h_apply (H : SSet.Homotopy f g) {n : ℕ} (i : 
     H.toSimplicialObjectHomotopy.h i x =
       H.h.app (op ⦋n + 1⦌) ⟨X.map (SimplexCategory.σ i).op x,
         stdSimplex.objMk₁ i.succ.castSucc⟩ := rfl
-
-/-- At a vertex `x`, the combinatorial homotopy extracted from a simplicial homotopy is the value of
-the homotopy at the vertical edge over `x`. -/
-lemma toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
-    H.toSimplicialObjectHomotopy.h 0 x = H.h.app _ (verticalEdge x) := by
-  rw [toSimplicialObjectHomotopy_h_apply]
-  refine congrArg (H.h.app _) (Prod.ext ?_ ?_)
-  · exact (verticalEdge_fst x).symm
-  · rw [verticalEdge_snd]
-    ext k : 1
-    fin_cases k <;> rfl
 
 /-- Simplicial homotopies which fit into a commutative square induce compatible families of
 morphisms `Xₙ ⟶ Y'ₙ₊₁`. -/

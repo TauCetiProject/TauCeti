@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.FundamentalGroupoid.Homoto
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.SingleObj
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
 
 /-!
 # Simplices and edges of the nerve of a monoid
@@ -98,8 +99,7 @@ lemma edgeElem_homotopy {K : SSet.{u}} {f g : K ⟶ nerve (SingleObj M)} (H : SS
     (Edge.CompStruct.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy (Edge.mk' e))
   have h₂ := homEquiv_comp
     (Edge.CompStruct.ofSimplicialObjectHomotopy' H.toSimplicialObjectHomotopy (Edge.mk' e))
-  rw [hE, hE, hE, Edge.ofSimplicialObjectHomotopy_edge,
-    H.toSimplicialObjectHomotopy_h_zero_eq_app_verticalEdge, SingleObj.comp_as_mul] at h₁ h₂
+  rw [hE, hE, hE, H.ofSimplicialObjectHomotopy_edge_eq, SingleObj.comp_as_mul] at h₁ h₂
   rw [← h₁] at h₂
   exact h₂.symm
 
