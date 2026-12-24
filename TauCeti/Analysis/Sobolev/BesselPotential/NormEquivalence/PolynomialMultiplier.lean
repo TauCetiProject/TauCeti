@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
-import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 
 /-!
