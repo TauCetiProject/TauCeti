@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.FieldTheory.Separable.SimpleRoot
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Selberg
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
@@ -49,7 +49,7 @@ Adapted from `New.Space.orbitalIntegral_eq_zero` and
 `src/Lib/Adelic/TraceFormula/TraceComparison.lean`, and from
 `New.Space.row_mul_eq_smul_of_commute` (whose adaptation is
 `Matrix.exists_vecMul_eq_smul_of_rootMultiplicity_eq_one` in
-`TauCeti/LinearAlgebra/Matrix/Charpoly/Separable.lean`) and `New.Space.abs_log_norm_mul_sub_le` in
+`TauCeti/LinearAlgebra/Eigenspace/Matrix.lean`) and `New.Space.abs_log_norm_mul_sub_le` in
 `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
 descended from https://github.com/lsernau/grh-lean).
