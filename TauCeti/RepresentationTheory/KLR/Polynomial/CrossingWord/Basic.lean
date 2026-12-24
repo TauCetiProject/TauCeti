@@ -21,15 +21,14 @@ A crossing word acts on a polynomial summand by following its source colours thr
 suffix permutation. For any choice of a reduced expression for each permutation, these
 operators are linearly independent over the polynomial ring acting on their outputs.
 Polynomial coefficients multiplying the inputs are unique as well. Both statements hold
-over arbitrary commutative coefficient rings. The factors are the ordered factors of the
-parameter polynomials.
+for any factorization of the parameter polynomials over a commutative coefficient ring.
 
 This is the independence step in the quiver Hecke basis theorem. Equal-colour crossings
 contribute minus the polynomial divided difference; distinct-colour crossings contribute a
 regular factor times a variable exchange. Clearing regular variable differences gives a
 triangular expansion in the independent variable renamings. No fraction field is used.
-The local operators and factors are `polynomialCrossing` and `Parameters.crossingFactor`;
-coefficient comparison uses `TauCeti.linearIndependent_renameEquiv`.
+The local operators are `polynomialCrossing`. Coefficient comparison uses
+`TauCeti.linearIndependent_renameEquiv`.
 
 ## References
 
@@ -263,16 +262,17 @@ private theorem crossingWord_common_expansion [DecidableEq I] {A : Symmetrizable
     rw [hD, mul_assoc, he w f, Finset.mul_sum]
     simp only [mul_assoc]
 
-private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : SymmetrizableDatum I}
-    (P : Parameters A k) (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+private theorem crossingWord_coefficients_eq_zero [DecidableEq I] {A : SymmetrizableDatum I}
+    (P : Parameters A k) (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
+    (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I)
     (g : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k)
-    (hg : ∀ f, ∑ w, g w * polynomialCrossingWord P.crossingFactor (ω w) c f = 0) :
+    (hg : ∀ f, ∑ w, g w * polynomialCrossingWord F (ω w) c f = 0) :
     ∀ w, g w = 0 := by
   classical
-  obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P P.crossingFactor
-    (fun i j _ => P.crossingFactor_mul_rename_swap i j) ω hω hprod c
+  obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P F hF ω hω hprod c
   have hc : ∀ v, ∑ w, g w * a w v = 0 := by
     apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
     intro f
@@ -286,19 +286,20 @@ private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : Symmetriz
 
 /-- For any choice of reduced expressions and any fixed source colour sequence, the
 corresponding polynomial crossing operators are linearly independent over the polynomial
-ring, acting by multiplication on operator outputs. This holds over every commutative
-coefficient ring, including rings with zero divisors. -/
-theorem Parameters.linearIndependent_polynomialCrossingWord [LinearOrder I]
-    {A : SymmetrizableDatum I} (P : Parameters A k)
+ring, acting by multiplication on operator outputs. This holds for every factorization
+of the parameter polynomials over any commutative coefficient ring. -/
+theorem Parameters.linearIndependent_polynomialCrossingWord [DecidableEq I]
+    {A : SymmetrizableDatum I} (P : Parameters A k) (F : I → I → MvPolynomial (Fin 2) k)
+    (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
     (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
     (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w) (c : Fin n → I) :
     LinearIndependent (MvPolynomial (Fin n) k)
-      (fun w => polynomialCrossingWord P.crossingFactor (ω w) c) := by
+      (fun w => polynomialCrossingWord F (ω w) c) := by
   classical
   apply Fintype.linearIndependent_iff.mpr
   intro g hg
-  apply crossingWord_coefficients_eq_zero P ω hω hprod c g
+  apply crossingWord_coefficients_eq_zero P F hF ω hω hprod c g
   intro f
   simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
     using LinearMap.congr_fun hg f

@@ -19,7 +19,7 @@ source colours `c`, multiplies by `p`, applies the crossings of `ω`, and places
 in the summand with colours `c ∘ (wordProd ω)⁻¹`. Thus it is the operator of a normal form
 `ψ_ω p(y) e(c)`, with the polynomial on the right of the crossings.
 
-For the ordered factors `Parameters.crossingFactor` of a parameter family, these operators,
+For any factorization of the parameter polynomials, these operators,
 with one reduced word for each permutation and monomials for `p`,
 are linearly independent over any commutative coefficient ring.
 The reduced words may be chosen separately for each source sequence. This is the operator

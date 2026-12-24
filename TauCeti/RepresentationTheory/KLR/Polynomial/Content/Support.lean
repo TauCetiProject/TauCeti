@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Basic
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Content.Representation
-import TauCeti.RepresentationTheory.KLR.Basis
 
 /-!
 # The polynomial representation for arbitrary colour sets
@@ -68,15 +67,18 @@ private theorem reindexedPolynomialRepresentation_apply
       ((0 : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) ∘
         (fun i : Seq ν => (i : Fin ν.degree → I))) =
       f ∘ e.symm := funext (Equiv.extend_apply _ _)
-  rw [he, e.injective.extend_comp Seq.coe_injective, hext]
-  rfl
+  have hinv : (LinearEquiv.funCongrLeft k (MvPolynomial (Fin ν.degree) k) e).symm f =
+      f ∘ e.symm := by
+    funext x
+    simp only [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply,
+      LinearMap.funLeft_apply, Function.comp_apply]
+  rw [he, e.injective.extend_comp Seq.coe_injective, hext, hinv]
 
-private theorem reindexedPolynomialRepresentation_injective
-    (h : Function.Injective (polynomialRepresentation P n F hF)) :
+private theorem reindexedPolynomialRepresentation_injective :
     Function.Injective (reindexedPolynomialRepresentation F hF hn s) := by
   subst n
   exact (LinearEquiv.conjAlgEquiv k _).injective.comp
-    (contentPolynomialRepresentation_injective P ν F hF h)
+    (contentPolynomialRepresentation_injective P ν F hF)
 
 end QuiverHeckeAlgebra
 
@@ -228,6 +230,8 @@ theorem contentPolynomialRepresentation_algEquivCorner [Fintype I]
       let i : ν.support := ⟨j (strandSucc r), j.apply_mem_support _⟩
       let l : ν.support := ⟨j (strand r), j.apply_mem_support _⟩
       let g := f (Seq.swap (strand r) (strandSucc r) j)
+      -- The public crossing lemmas need the ambient colours written as subtype values
+      -- to use the same comparison in both operators. The definition is unexposed here.
       change polynomialCrossing G i.val l.val (strand_ne_strandSucc r) g =
         polynomialCrossing (fun x y : ν.support => G x.val y.val) i l
           (strand_ne_strandSucc r) g
@@ -244,8 +248,7 @@ support, including over rings with zero divisors. -/
 theorem polynomialRepresentation_injective :
     Function.Injective (polynomialRepresentation P ν F hF) := by
   unfold polynomialRepresentation
-  apply reindexedPolynomialRepresentation_injective
-  exact QuiverHeckeAlgebra.polynomialRepresentation_injective _ _ _ _
+  exact reindexedPolynomialRepresentation_injective _ _ _ _
 
 /-- Every fixed-content quiver Hecke algebra has a faithful action on its polynomial families. -/
 theorem exists_injective_polynomialRepresentation :
