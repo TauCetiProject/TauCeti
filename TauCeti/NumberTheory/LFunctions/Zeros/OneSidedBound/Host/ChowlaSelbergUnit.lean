@@ -27,7 +27,7 @@ correction `P.jetLogCorrection`. This is the unit in the Taylor scale
 
 ## Main results
 
-* `TauCeti.OneSidedBound.Parameters.exists_covolume_mul_norm_sq_eq_jetLogCorrection`: the
+* `TauCeti.OneSidedBound.Parameters.exists_covolume_mul_norm_sq_eq_exp_jetLogCorrection`: the
   Chowla–Selberg unit.
 
 ## References
@@ -52,7 +52,7 @@ variable (P : Parameters)
 discriminant `-d` there is `u`, a unit at every ultrametric place, such that every conjugate
 `σ` of `ℂ` over the quadratic base and every CM lattice `(L', t', σ a₁)` satisfy
 `covolume L' · ‖σ u‖² = π e^c · 2π / √d`, where `c` is the quadratic logarithmic correction. -/
-theorem exists_covolume_mul_norm_sq_eq_jetLogCorrection {L : PeriodPair} {t a₁ : ℂ}
+theorem exists_covolume_mul_norm_sq_eq_exp_jetLogCorrection {L : PeriodPair} {t a₁ : ℂ}
     (hC : L.IsCMLattice P.d t a₁) :
     ∃ u : ℂ, (∀ {F : Type*} [NormedField F] [IsUltrametricDist F] (ι' : ℂ →+* F), ‖ι' u‖ = 1) ∧
       ∀ σ : ℂ ≃ₐ[P.baseField] ℂ, ∀ {L' : PeriodPair} {t' : ℂ},
