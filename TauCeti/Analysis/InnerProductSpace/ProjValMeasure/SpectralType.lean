@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Disjointed
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -258,8 +259,7 @@ theorem exists_ae_diag_eq_ae_sum (P : ProjValMeasure X H) {ι : Type*} [Countabl
     ((measurable_rnDeriv _ _) (measurableSet_singleton 0)).compl
   have hSae (i : ι) : MeasureTheory.ae (P.diag (g i)) = MeasureTheory.ae (ν.restrict (S i)) := by
     rw [← withDensity_rnDeriv_eq _ _ (hac i)]
-    ext s
-    exact ae_withDensity_iff_ae_restrict (measurable_rnDeriv _ _)
+    exact ae_withDensity_eq_ae_restrict (measurable_rnDeriv _ _).aemeasurable
   obtain ⟨A, hAS, hA, hd, hcover, _⟩ :=
     Set.countable_univ.exists_measurableSet_pairwiseDisjoint_biUnion_eq (S := S) fun i _ ↦ hS i
   simp only [Set.PairwiseDisjoint, Set.pairwise_univ] at hd

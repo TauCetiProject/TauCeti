@@ -20,9 +20,8 @@ of `t` is charged by `μ_f` for some `f` of absolutely continuous type. For the 
 a self-adjoint operator `A` and `ν` Lebesgue measure, this is the spectrum of the absolutely
 continuous part of `A` (`IsSelfAdjoint.spectrum_restrict_acSubspace`).
 
-No separability of the Hilbert space and no maximal spectral vector are assumed. The vectors of
-absolutely continuous type need not be the range of a spectral projection, and the definition
-quantifies over them directly.
+The definition and the neighbourhood criteria apply on arbitrary Hilbert spaces, without a
+dominating vector. The definition quantifies directly over vectors of absolutely continuous type.
 
 ## Main results
 
@@ -31,6 +30,11 @@ quantifies over them directly.
   basis tests are the general `TauCeti.ProjValMeasure.isClosed_spectrumOf`,
   `TauCeti.ProjValMeasure.spectrumOf_eq_empty_iff`, `Filter.HasBasis.mem_spectrumOf_iff` and
   `TauCeti.ProjValMeasure.mem_spectrumOf_iff_forall_Ioo`.
+* `TauCeti.ProjValMeasure.acSpectrum_eq_support_withDensity_rnDeriv` and
+  `TauCeti.ProjValMeasure.acSpectrum_eq_essentialClosure`: if a vector's diagonal measure
+  dominates all absolutely continuous diagonal measures and admits a Lebesgue decomposition
+  relative to `ν`, then `σ_ac(P)` is the support of its absolutely continuous part. Equivalently,
+  it is the essential closure of the positive set of any version of its Radon–Nikodym derivative.
 * `TauCeti.ProjValMeasure.mem_acSpectrum_iff_forall_exists_withDensity_rnDeriv`: for `σ`-finite
   `ν`, `t ∈ σ_ac(P)` exactly when every neighbourhood of `t` carries absolutely continuous mass
   `ν.withDensity (μ_f.rnDeriv ν)` of some vector `f`.

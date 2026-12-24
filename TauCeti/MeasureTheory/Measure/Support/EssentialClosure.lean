@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # Essential closure
@@ -41,7 +42,7 @@ noncomputable def essentialClosure (μ : Measure X) (s : Set X) : Set X := (μ.r
 theorem essentialClosure_eq_support_restrict (μ : Measure X) (s : Set X) :
     μ.essentialClosure s = (μ.restrict s).support := (rfl)
 
-/-- A point belongs to the essential closure if every open neighbourhood meets the set in
+/-- A point belongs to the essential closure exactly when every open neighbourhood meets the set in
 positive measure. -/
 theorem mem_essentialClosure_iff [OpensMeasurableSpace X]
     {μ : Measure X} {s : Set X} {x : X} : x ∈ μ.essentialClosure s ↔
@@ -70,6 +71,31 @@ theorem essentialClosure_congr {μ : Measure X} {s t : Set X} (h : s =ᵐ[μ] t)
   rw [essentialClosure_eq_support_restrict, essentialClosure_eq_support_restrict,
     restrict_congr_set h]
 
+/-- Essential closure respects almost-everywhere inclusion. -/
+theorem essentialClosure_mono {μ : Measure X} {s t : Set X} (h : s ≤ᵐ[μ] t) :
+    μ.essentialClosure s ⊆ μ.essentialClosure t := by
+  simpa only [essentialClosure_eq_support_restrict] using support_mono (restrict_mono_ae h)
+
+/-- The essential closure of the empty set is empty. -/
+@[simp]
+theorem essentialClosure_empty (μ : Measure X) : μ.essentialClosure ∅ = ∅ := by
+  rw [essentialClosure_eq_support_restrict, restrict_empty, support_zero]
+
+/-- The essential closure of the whole space is the support of the measure. -/
+@[simp]
+theorem essentialClosure_univ (μ : Measure X) : μ.essentialClosure univ = μ.support := by
+  rw [essentialClosure_eq_support_restrict, restrict_univ]
+
+/-- The essential closure of a binary union is the union of the essential closures. -/
+theorem essentialClosure_union (μ : Measure X) (s t : Set X) :
+    μ.essentialClosure (s ∪ t) = μ.essentialClosure s ∪ μ.essentialClosure t := by
+  simp only [essentialClosure_eq_support_restrict]
+  refine subset_antisymm ?_ (union_subset ?_ ?_)
+  · rw [← support_add]
+    exact support_mono (restrict_union_le s t)
+  · exact support_mono (μ.restrict_mono_set subset_union_left)
+  · exact support_mono (μ.restrict_mono_set subset_union_right)
+
 /-- The support of a weighted measure is the essential closure of the positive set of its
 almost-everywhere measurable density. -/
 theorem support_withDensity_eq_essentialClosure {μ : Measure X} {h : X → ℝ≥0∞}
@@ -80,9 +106,7 @@ theorem support_withDensity_eq_essentialClosure {μ : Measure X} {h : X → ℝ�
     ext x
     simp only [mem_ofPred_eq, pos_iff_ne_zero]
   rw [heq]
-  have hae : MeasureTheory.ae (μ.withDensity h) = MeasureTheory.ae (μ.restrict {x | h x ≠ 0}) := by
-    ext s
-    exact ae_withDensity_iff_ae_restrict' hh
+  have hae := ae_withDensity_eq_ae_restrict hh
   exact subset_antisymm hae.le.absolutelyContinuous_of_ae.support_mono
     hae.ge.absolutelyContinuous_of_ae.support_mono
 

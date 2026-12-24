@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.MeasureTheory.Measure.Decomposition.NullPart
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # The pure point, absolutely continuous and singular continuous subspaces
@@ -134,8 +135,7 @@ theorem absolutelyContinuous_diag_starProjection (P : ProjValMeasure X H) {ψ x 
   -- On the nonzero density set the two measures have the same null sets.
   have hdiag : MeasureTheory.ae (P.diag x) = MeasureTheory.ae (P.diag (P.proj S hS ψ)) := by
     rw [P.diag_proj, ← withDensity_rnDeriv_eq _ _ h]
-    ext s
-    exact ae_withDensity_iff_ae_restrict (measurable_rnDeriv _ _)
+    exact ae_withDensity_eq_ae_restrict (measurable_rnDeriv _ _).aemeasurable
   have hmem : P.proj S hS ψ ∈ U := hU hx hdiag.ge.absolutelyContinuous_of_ae
   -- Closure under domination gives invariance under the self-adjoint spectral projection.
   have hinv (y : H) (hy : y ∈ U) : P.proj S hS y ∈ U := by

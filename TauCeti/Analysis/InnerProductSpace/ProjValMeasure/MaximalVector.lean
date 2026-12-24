@@ -13,10 +13,10 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 # Maximal spectral vectors
 
 A maximal spectral vector of a projection-valued measure is a vector whose diagonal measure
-has the same null sets as the entire projection-valued measure. Such a vector exists on every
-separable Hilbert space, including the zero space. More generally, the sum of countably many
-diagonal measures is equivalent to a single diagonal measure. The construction partitions the
-spectrum using the nonzero sets of Radon–Nikodym derivatives and glues the projected vectors.
+has the same null sets as the entire projection-valued measure. A countable family with dense span
+gives such a vector, so one exists on every separable Hilbert space, including the zero space.
+The existence proof uses `TauCeti.ProjValMeasure.exists_ae_diag_eq_ae_sum` from
+`TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralType`.
 
 The pure point, absolutely continuous and singular continuous components of a maximal spectral
 vector dominate the diagonal measures of their respective spectral subspaces. In particular,
