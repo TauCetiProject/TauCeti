@@ -142,14 +142,14 @@ private instance (χ : universalGradingGroup C →* Rˣ) : NatTrans.IsMonoidal (
 variable {R} in
 /-- The monoidal natural automorphism of the identity functor given by a character. -/
 private def monoidalAut (χ : universalGradingGroup C →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 C)) :=
-  Aut.of (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (natIso χ)
-    (by exact (inferInstance : NatTrans.IsMonoidal (natIso χ).hom)))
+  LaxMonoidalFunctor.autOfIsMonoidal (.of (natIso χ))
+    (inferInstanceAs (NatTrans.IsMonoidal (natIso χ).hom))
 
 variable {R} in
 private theorem forgetAut_monoidalAut_app (χ : universalGradingGroup C →* Rˣ) (X : C) :
     (LaxMonoidalFunctor.forgetAut (𝟭 C) (monoidalAut χ)).asIso.hom.app X =
       (simpleScalarsToCatCenter R C (degreeScalars χ)).app X := by
-  rw [LaxMonoidalFunctor.forgetAut_apply_asIso_hom]
+  rw [monoidalAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
   exact natIso_hom_app χ X
 
 /-- A character of the universal grading group of a finite semisimple `R`-linear monoidal category

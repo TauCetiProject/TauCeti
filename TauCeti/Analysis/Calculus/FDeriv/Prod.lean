@@ -84,6 +84,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.hasDerivAt_fderiv_apply_fst`, `TauCeti.hasDerivAt_fderiv_apply_snd`: the partial
   derivatives of a first partial derivative.
 * `TauCeti.hasDerivAt_fderiv_apply_line`: the derivative of a first derivative along a line.
+* `DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line`: the derivative of a second derivative
+  along a line.
 * `TauCeti.apply_eq_apply_zero_of_fderiv_fst_eq_zero`: a differentiable function with vanishing
   partial derivative in its first variable, in `ℝ` or `ℂ`, is constant along horizontal lines.
 * `TauCeti.eq_zero_of_fderiv_fst_eq_zero_of_tendsto`: such a function which tends to `0` along a
@@ -104,6 +106,8 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.isLittleO_sub_sub_fderiv_slice_left`: a first-order expansion of the slices
+  `x ↦ f (x, y)`, with their partial Fréchet derivative, uniform in the parameter `y`.
 * `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
   function have as derivative its second derivative with the second argument restricted to the
   second factor.
@@ -838,6 +842,41 @@ theorem _root_.ContDiffOn.continuousOn_deriv_slice_right {u : E × 𝕜 → G} {
   exact (hasDerivAt_slice_right ((hu.differentiableOn one_ne_zero _ (hKU t ht)).differentiableAt
     (hU.mem_nhds (hKU t ht)))).deriv
 
+open scoped Asymptotics Topology in
+/-- **Uniform first-order expansion of the first-variable slices.** Let `f : E × Y → G` be a map
+on the product of a normed space `E` over `𝕜` (`ℝ` or `ℂ`) and a topological space `Y`,
+differentiable in the first variable near `(x, y)` within `univ ×ˢ K`, with
+`(x', y') ↦ fderiv 𝕜 (fun w ↦ f (w, y')) x'` continuous within `univ ×ˢ K` at `(x, y)`. Along any
+filter `l` where `xs → x` and `ys → y` within `K`, the increment `f (xs i, ys i) - f (x, ys i)`
+equals `fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)` up to `o(xs i - x)`. -/
+theorem isLittleO_sub_sub_fderiv_slice_left {α Y : Type*} [TopologicalSpace Y]
+    [IsRCLikeNormedField 𝕜] {f : E × Y → G} {K : Set Y} {x : E} {y : Y}
+    {l : Filter α} {xs : α → E} {ys : α → Y}
+    (hxs : Filter.Tendsto xs l (𝓝 x)) (hys : Filter.Tendsto ys l (𝓝[K] y))
+    (hdiff : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y, DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1)
+    (hcont : ContinuousWithinAt (fun p : E × Y ↦ fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1)
+      (Set.univ ×ˢ K) (x, y)) :
+    (fun i ↦ f (xs i, ys i) - f (x, ys i) - fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)) =o[l]
+      fun i ↦ xs i - x := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  rw [Asymptotics.isLittleO_iff]
+  intro ε hε
+  have hnear : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y,
+      DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1 ∧
+      ‖fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1 - fderiv 𝕜 (fun w ↦ f (w, y)) x‖ ≤ ε := by
+    refine hdiff.and ?_
+    have hcd := Metric.tendsto_nhds.1 hcont.tendsto ε hε
+    rw [nhdsWithin_prod_eq, nhdsWithin_univ] at hcd
+    exact hcd.mono fun p hp ↦ by rw [dist_eq_norm] at hp; exact hp.le
+  obtain ⟨S, hS, W, hW, hSW⟩ := Filter.mem_prod_iff.1 hnear
+  obtain ⟨r, hr, hrS⟩ := Metric.mem_nhds_iff.1 hS
+  filter_upwards [hxs.eventually (Metric.ball_mem_nhds x hr), hys.eventually hW] with i hix hiy
+  exact (convex_ball x r).norm_image_sub_le_of_norm_fderiv_le' (𝕜 := 𝕜)
+    (f := fun w ↦ f (w, ys i)) (φ := fderiv 𝕜 (fun w ↦ f (w, y)) x) (C := ε)
+    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).1)
+    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).2) (Metric.mem_ball_self hr) hix
+
 /-- The partial derivative in the second variable of a map `u`, evaluated along a continuous graph
 `a ↦ (a, φ a)` at whose points `u` is `C¹`, is continuous. -/
 theorem continuous_deriv_slice_right_graph {u : E × 𝕜 → G} {φ : E → 𝕜} (hφ : Continuous φ)
@@ -907,6 +946,16 @@ theorem hasDerivAt_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
     simpa only [id_eq, one_smul] using ((hasDerivAt_id s).smul_const q).const_add p
   simpa [Function.comp_def] using
     (hu.hasFDerivAt.clm_apply (hasFDerivAt_const v _)).comp_hasDerivAt s hline
+
+/-- The derivative along the line `r ↦ p + r • q` of a second derivative
+`fderiv 𝕜 (fderiv 𝕜 u) · v w` is the third derivative
+`fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)` applied to `q`, `v` and `w`. -/
+theorem _root_.DifferentiableAt.hasDerivAt_fderiv_fderiv_apply_line {u : E → G} {p q : E} {s : 𝕜}
+    (hu : DifferentiableAt 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q)) (v w : E) :
+    HasDerivAt (fun r ↦ fderiv 𝕜 (fderiv 𝕜 u) (p + r • q) v w)
+      (fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 u)) (p + s • q) q v w) s := by
+  simpa only [map_zero, add_zero] using
+    (hasDerivAt_fderiv_apply_line hu v).clm_apply (hasDerivAt_const s w)
 
 section ConstantAlongLines
 

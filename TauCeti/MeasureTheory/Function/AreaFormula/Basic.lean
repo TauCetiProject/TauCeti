@@ -11,13 +11,14 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+import TauCeti.Order.Disjoint
 
 /-!
 # The area formula for injective maps with injective derivative
 
 Let `U` and `V` be finite-dimensional real inner product spaces, `m = dim U`, and let `f : U → V`
-be injective on a measurable set `s`, differentiable at every point of `s` with injective
-derivative. This file proves the **area formula**
+be injective on a measurable set `s`, with injective derivative at every point of `s`. This file
+proves the **area formula**
 
 `∫⁻ x in s, J f x = μHE[m] (f '' s)`,
 
@@ -29,9 +30,10 @@ Lebesgue measure on `m`-dimensional subspaces. For `V = U`, where `normDet` is `
 `dim V > m` it measures `m`-dimensional surfaces in `V`, such as the graph `y ↦ (y, γ y)` of a
 differentiable function, whose derivative is always injective.
 
-Differentiability is required at the points of `s`, not merely within `s`, so that the Jacobian is
-the measurable function `x ↦ (fderiv ℝ f x).normDet`. For a Lipschitz map, Rademacher's theorem
-provides this at almost every point.
+Injectivity of `fderiv ℝ f x` makes `f` differentiable at `x`, so differentiability on `s` is not a
+separate hypothesis. The derivative is the full one at the points of `s`, not the derivative within
+`s`, so that the Jacobian is the measurable function `x ↦ (fderiv ℝ f x).normDet`. For a Lipschitz
+map, Rademacher's theorem provides this at almost every point.
 
 ## The argument
 
@@ -261,11 +263,10 @@ private theorem exists_seq_ball_cover {W : Set (U →L[ℝ] V)} (hW : W.Nonempty
   obtain ⟨_, ⟨k, rfl⟩, hk⟩ := hcover C hC
   exact ⟨k, hk⟩
 
-/-- A measurable set `s` on which `f` is differentiable with injective derivative splits into
-countably many disjoint measurable pieces, on each of which the area formula holds up to the factor
-`τ³`. -/
+/-- A measurable set `s` on which `f` has injective derivative splits into countably many disjoint
+measurable pieces, on each of which the area formula holds up to the factor `τ³`. -/
 private theorem exists_partition_le_and_le (hs : MeasurableSet s)
-    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x))
+    (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x))
     (hsne : s.Nonempty) {τ : ℝ} (hτ : 1 < τ) :
     ∃ P : ℕ × ℕ → Set U, (∀ p, MeasurableSet (P p)) ∧ Pairwise (Disjoint on P) ∧
       ⋃ p, P p = s ∧ ∀ p,
@@ -284,16 +285,14 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
   have hDS (k : ℕ) : D k ⊆ S k := disjointed_subset S k
   choose t A ht_disj ht_meas ht_cover ht_approx ht_A using fun k =>
     exists_partition_approximatesLinearOn_of_hasFDerivWithinAt f (D k) (fderiv ℝ f)
-      (fun x hx => (hd x (hDS k hx).1).hasFDerivAt.hasFDerivWithinAt) (fun _ => δ k)
+      (fun x hx => (differentiableAt_of_fderiv_injective
+        (hinj x (hDS k hx).1)).hasFDerivAt.hasFDerivWithinAt) (fun _ => δ k)
       fun _ => (hδ k).1.ne'
   refine ⟨fun p => D p.1 ∩ t p.1 p.2, fun p => (MeasurableSet.disjointed hSm p.1).inter
     (ht_meas p.1 p.2), ?_, ?_, ?_⟩
-  · rintro ⟨k, n⟩ ⟨k', n'⟩ hne
-    by_cases hk : k = k'
-    · subst hk
-      exact (ht_disj k fun hn => hne (Prod.ext rfl hn)).mono inter_subset_right
-        inter_subset_right
-    · exact (disjoint_disjointed S hk).mono inter_subset_left inter_subset_left
+  · exact (disjoint_disjointed S).disjoint_uncurry
+      (fun k _ _ h => (ht_disj k h).mono inter_subset_right inter_subset_right)
+      fun _ _ => inter_subset_left
   · refine Subset.antisymm (iUnion_subset fun p => inter_subset_left.trans
       ((hDS p.1).trans inter_subset_left)) fun x hx => ?_
     obtain ⟨k, hk⟩ := hcover _ (mem_image_of_mem _ hx)
@@ -328,7 +327,7 @@ private theorem exists_partition_le_and_le (hs : MeasurableSet s)
 /-- The area formula up to the factor `τ³`, for every `τ > 1`: sum the estimates on the pieces of
 `exists_partition_le_and_le`, whose images are disjoint and measurable. -/
 private theorem euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt
-    (hs : MeasurableSet s) (hd : ∀ x ∈ s, DifferentiableAt ℝ f x)
+    (hs : MeasurableSet s)
     (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x)) (hf : InjOn f s) {τ : ℝ} (hτ : 1 < τ) :
     μHE[finrank ℝ U] (f '' s) ≤
         ENNReal.ofReal (τ ^ 3) * ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet ∧
@@ -336,11 +335,12 @@ private theorem euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt
         ENNReal.ofReal (τ ^ 3) * μHE[finrank ℝ U] (f '' s) := by
   rcases s.eq_empty_or_nonempty with rfl | hsne
   · simp
-  obtain ⟨P, hPm, hPd, hPU, hpiece⟩ := exists_partition_le_and_le hs hd hinj hsne hτ
+  obtain ⟨P, hPm, hPd, hPU, hpiece⟩ := exists_partition_le_and_le hs hinj hsne hτ
   have hPs (p : ℕ × ℕ) : P p ⊆ s := hPU ▸ subset_iUnion P p
   have himg_meas (p : ℕ × ℕ) : MeasurableSet (f '' P p) :=
     (hPm p).image_of_continuousOn_injOn
-      (fun x hx => (hd x (hPs p hx)).continuousAt.continuousWithinAt) (hf.mono (hPs p))
+      (fun x hx => (differentiableAt_of_fderiv_injective
+        (hinj x (hPs p hx))).continuousAt.continuousWithinAt) (hf.mono (hPs p))
   have himg_disj : Pairwise (Disjoint on fun p => f '' P p) := by
     intro p q hpq
     refine disjoint_left.2 ?_
@@ -352,12 +352,12 @@ private theorem euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt
 
 /-- **The area formula** for injective maps with injective derivative. Let `U` and `V` be
 finite-dimensional real inner product spaces and let `f : U → V` be injective on a measurable set
-`s`, differentiable at every point of `s` with injective derivative. Then the integral over `s`
-of the `dim U`-dimensional Jacobian `(fderiv ℝ f x).normDet` is the `dim U`-dimensional Euclidean
-Hausdorff measure of `f '' s`. -/
+`s`, with injective derivative `fderiv ℝ f x` at every point `x` of `s`; in particular `f` is
+differentiable at the points of `s` (`differentiableAt_of_fderiv_injective`). Then the integral over
+`s` of the `dim U`-dimensional Jacobian `(fderiv ℝ f x).normDet` is the `dim U`-dimensional
+Euclidean Hausdorff measure of `f '' s`. -/
 theorem lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image (hs : MeasurableSet s)
-    (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x))
-    (hf : InjOn f s) :
+    (hinj : ∀ x ∈ s, Injective (fderiv ℝ f x)) (hf : InjOn f s) :
     ∫⁻ x in s, ENNReal.ofReal (fderiv ℝ f x).normDet = μHE[finrank ℝ U] (f '' s) := by
   -- Both inequalities hold up to the factor `τ³` for every `τ > 1`; let `τ → 1`.
   have hlim {a b : ℝ≥0∞} (h : ∀ τ : ℝ, 1 < τ → a ≤ ENNReal.ofReal (τ ^ 3) * b) : a ≤ b := by
@@ -371,9 +371,9 @@ theorem lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image (hs : Measur
     exact ge_of_tendsto ht (eventually_nhdsWithin_of_forall fun τ hτ => h τ hτ)
   exact le_antisymm
     (hlim fun _ hτ =>
-      (euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt hs hd hinj hf hτ).2)
+      (euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt hs hinj hf hτ).2)
     (hlim fun _ hτ =>
-      (euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt hs hd hinj hf hτ).1)
+      (euclideanHausdorffMeasure_image_le_and_lintegral_le_of_one_lt hs hinj hf hτ).1)
 
 /-- **Area bound through a `1`-Lipschitz factorization.** If `h` factors on a measurable set `s`
 as `p ∘ g`, where `p` is `1`-Lipschitz on `g '' s` and `g` is injective on `s` with injective
@@ -394,7 +394,7 @@ theorem euclideanHausdorffMeasure_image_le_lintegral_normDet {X : Type*} [EMetri
     _ = ∫⁻ x in s, ENNReal.ofReal (g' x).normDet := by
         rw [one_pow, one_mul,
           ← lintegral_normDet_fderiv_eq_euclideanHausdorffMeasure_image hs
-            (fun x hx => (hg x hx).differentiableAt) (fun x hx => (hg x hx).fderiv ▸ hg' x hx) hinj]
+            (fun x hx => (hg x hx).fderiv ▸ hg' x hx) hinj]
         exact setLIntegral_congr_fun hs fun x hx => by rw [(hg x hx).fderiv]
 
 end MeasureTheory

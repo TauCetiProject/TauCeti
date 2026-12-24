@@ -52,7 +52,11 @@ such a ring commutes with `δ` exactly when it commutes with the Frobenius lifts
   into the ideal `(p, x)`.
 * `TauCeti.DeltaRing.IsFrobeniusLift.map_le_sup_span_natCast`: a Frobenius lift carries every
   ideal `I` into `I + (p)`.
+* `TauCeti.DeltaRing.map_frobenius_span_natCast_pair`: the Frobenius lift maps the ideal `(p, d)`
+  onto `(p, d ^ p)`.
 * `TauCeti.DeltaRing.IsDeltaMap.comp_frobenius`: `δ`-maps intertwine the Frobenius lifts.
+* `TauCeti.DeltaRing.IsDeltaMap.natCast_mem_map_sup`: a `δ`-map `A → B` carries an ideal `J` with
+  `p ∈ J + φ(J) A` to an ideal `J B` with `p ∈ J B + φ(J B) B`.
 * `TauCeti.DeltaRing.isDeltaMap_iff_comp_frobenius`: if `p` is a nonzerodivisor on the target,
   the converse holds.
 * `TauCeti.DeltaRing.IsFrobeniusLift.natCast_dvd_map_sub_map`: every ring homomorphism intertwines
@@ -464,6 +468,19 @@ theorem isDeltaMap_iff (f : A →+* B) :
     IsDeltaMap p f ↔ ∀ x, f (delta p x) = delta p (f x) :=
   ⟨fun h => h.map_delta, fun h => ⟨h⟩⟩
 
+/-- The `δ`-maps from `A` to `B` are coerced to functions through their underlying ring
+homomorphisms. -/
+instance instFunLikeSubtypeIsDeltaMap : FunLike {f : A →+* B // IsDeltaMap p f} A B where
+  coe f := f.val
+  coe_injective _ _ h := Subtype.ext (DFunLike.coe_injective h)
+
+instance instRingHomClassSubtypeIsDeltaMap :
+    RingHomClass {f : A →+* B // IsDeltaMap p f} A B where
+  map_mul f := map_mul f.val
+  map_one f := map_one f.val
+  map_add f := map_add f.val
+  map_zero f := map_zero f.val
+
 variable (p A) in
 /-- The identity is a `δ`-map. -/
 @[simp]
@@ -558,6 +575,25 @@ theorem frobenius_pow_mem_iff_of_natCast_mem {m : Ideal A} (hm : m.IsRadical)
     rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, frobenius_mem_iff_of_natCast_mem hm hpm,
       ih]
 
+/-- If `p ∈ J` and the Frobenius lift maps `I` into `J`, then so does `x ↦ x ^ p`. -/
+theorem pow_mem_of_le_comap_frobenius {I J : Ideal A} (hp : (p : A) ∈ J)
+    (h : I ≤ J.comap (frobenius p A)) {x : A} (hx : x ∈ I) : x ^ p ∈ J := by
+  have h1 : frobenius p A x ∈ J := h hx
+  rw [frobenius_apply] at h1
+  exact (J.add_mem_iff_left (J.mul_mem_right _ hp)).mp h1
+
+/-- For `I = (p, d)`, the ideal `φ(I) A` is `(p, d ^ p)`. -/
+theorem map_frobenius_span_natCast_pair (d : A) :
+    (Ideal.span {(p : A), d}).map (frobenius p A) = Ideal.span {(p : A), d ^ p} := by
+  rw [Ideal.map_span, Set.image_pair, map_natCast, frobenius_apply, Ideal.span_pair_add_left_mul]
+
+/-- The Frobenius lift maps `(p, d)` into `(p, d ^ p)`, so it induces a map
+`A ⧸ (p, d) → A ⧸ (p, d ^ p)`, which is `x ↦ x ^ p` by
+`TauCeti.DeltaRing.quotientMap_frobenius_eq_frobeniusQuot`. -/
+theorem span_natCast_pair_le_comap_frobenius (d : A) :
+    Ideal.span {(p : A), d} ≤ (Ideal.span {(p : A), d ^ p}).comap (frobenius p A) :=
+  Ideal.map_le_iff_le_comap.mp (map_frobenius_span_natCast_pair d).le
+
 variable (p A) in
 /-- The Frobenius of a `δ`-ring is a Frobenius lift. -/
 @[simp]
@@ -584,6 +620,14 @@ theorem IsDeltaMap.map_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A
 theorem IsDeltaMap.comp_frobenius {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
     (hf : IsDeltaMap p f) : f.comp (frobenius p A) = (frobenius p B).comp f :=
   RingHom.ext hf.map_frobenius
+
+/-- A `δ`-map `f : A → B` carries an ideal `J` with `p ∈ J + φ(J) A` to an ideal `J B` with
+`p ∈ J B + φ(J B) B`. -/
+theorem IsDeltaMap.natCast_mem_map_sup {B : Type*} [CommRing B] [DeltaRing p B] {f : A →+* B}
+    (hf : IsDeltaMap p f) {J : Ideal A} (hJ : (p : A) ∈ J ⊔ J.map (frobenius p A)) :
+    (p : B) ∈ J.map f ⊔ (J.map f).map (frobenius p B) := by
+  have := Ideal.mem_map_of_mem f hJ
+  rwa [map_natCast, Ideal.map_sup, Ideal.map_map, hf.comp_frobenius, ← Ideal.map_map] at this
 
 /-- If `p` is a nonzerodivisor on `B`, a ring homomorphism `f : A →+* B` of `δ`-rings is a
 `δ`-map if and only if it intertwines the Frobenius lifts (Bhatt and Scholze, *Prisms and

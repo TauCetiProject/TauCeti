@@ -59,19 +59,20 @@ theorem homEquiv_symm_comp_abelJacobi_baseChange {T : Over S'}
     ((Over.mapPullbackAdj g).homEquiv T (picardComponent f 0)).symm
         (x ≫ abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
           (picardComponentZeroRepresentableBy (pullback.fst g f)) ≫
-          (picardComponentZeroBaseChangeIso f g).hom) =
+          (picardComponentBaseChangeIso f g 0).hom) =
       baseChangePointToBase f g x ≫ abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) := by
   apply (picardComponentZeroRepresentableBy f).homEquiv.injective
   rw [← Category.assoc, picardComponentZeroRepresentableBy_homEquiv_baseChange,
     homEquiv_comp_abelJacobi, homEquiv_comp_abelJacobi]
-  exact relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPicZeroFppf f g hx₀ x
+  exact relativePicardDegreeZeroFppfSheafBaseChangeIso_hom_app_abelJacobiMapToPicZeroFppf
+    f g hx₀ x
 
 /-- The normalized Abel–Jacobi morphism of the pulled-back curve is the pullback of the
 original morphism, via the canonical isomorphisms of the source and target. -/
 theorem abelJacobi_comp_baseChangeIso_hom :
     abelJacobi (pullback.fst g f) (baseChangeSection_fst f x₀ hx₀ (Over.mk g))
         (picardComponentZeroRepresentableBy (pullback.fst g f)) ≫
-        (picardComponentZeroBaseChangeIso f g).hom =
+        (picardComponentBaseChangeIso f g 0).hom =
       ((baseChangePointEquiv f g (Over.mk (pullback.fst g f))).trans
         ((Over.mapPullbackAdj g).homEquiv _ (Over.mk f))) (𝟙 _) ≫
           (Over.pullback g).map (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f)) := by
