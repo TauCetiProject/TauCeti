@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Archimedean.Chain
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Archimedean.Chain.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Archimedean.Cost
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 
@@ -24,10 +24,7 @@ log-weighted prime gains. The arithmetic that assembles these —
 
 This is the exponent of `New.Data.weylNormSq_restrictedChain_le` and
 `New.Data.weylNormSq_compositeLift_le` in
-[`New/UpperBound/Size/ArchimedeanSize.lean` of lsernau/grh-lean][short-proof]: once the chain's
-lift kernels, their jet maps and the restriction to `Y_m` are built on this model, the size bound of
-one restricted chain (ShortGRH `CompositeThetaLiftsAndShortForms` §5.4) is this lemma applied to
-them, with `B` the squared-norm bound on the source form `φ`.
+[`New/UpperBound/Size/ArchimedeanSize.lean` of lsernau/grh-lean][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ArchimedeanSize.lean
 -/
@@ -87,22 +84,14 @@ theorem norm_sq_le_exp_budget_of_kernel_chain (D : AdmissibleData P vacuumBound 
   have hcard : (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) =
       Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by
     rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))]
-  -- The row-cost comparison closes the exponent once the host places are counted by `(ZMod q₁)ˣ`.
-  have h := D.norm_sq_le_exp_of_kernel_chain classes t c u K q y
-    (D.liftRowCost (log ((D.p₀ : ℝ) * D.p₁ / P.jetScale (P.hostField (22 * D.e)))))
-    (saving := D.aPlaces.card * ((x * D.b : ℕ) : ℝ) * log (D.N : ℝ))
-    (reference := D.mainAmount -
-      (2 ^ D.e : ℕ) * P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x * D.b : ℕ) : ℝ) x D.x₁ +
-      2 * (∑ p ∈ (Nat.primesLE (x * D.b)).filter (fun p ↦ p < D.x₁ ∧ legendreSym P.d p ≠ 1),
-        chainPrimeGain P.d (x * D.b) (2 ^ D.e) (3 ^ D.e' + 1 - 2 ^ D.e) D.aPlaces
-          ((x * D.b : ℕ) : ℝ) (fun τ ↦ (D.cutoffWeight τ : ℝ))
-          (fun n τ ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ) p * log p))
-    hstep hinit hclasses hcoeff hK hrestrict ?_
-  · simpa only [] using h
-  · intro A
-    have hcost := D.sum_liftRowCost_sub_card_aPlaces_mul_log_N_le
-    simp only [A, hcard]
-    simp only [] at hcost
-    linarith only [hcost]
+  -- The row costs, saving and reference are inferred from `hK`, `hrestrict` and the goal; the
+  -- row-cost comparison then closes the exponent once the host places are counted by `(ZMod q₁)ˣ`.
+  refine D.norm_sq_le_exp_of_kernel_chain classes t c u K q y _ hstep hinit hclasses hcoeff
+    hK hrestrict ?_
+  intro A
+  have hcost := D.sum_liftRowCost_sub_card_aPlaces_mul_log_N_le
+  simp only [A, hcard]
+  dsimp only at hcost
+  linarith only [hcost]
 
 end TauCeti.OneSidedBound.AdmissibleData
