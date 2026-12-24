@@ -121,16 +121,19 @@ theorem algebraMap_residueField_surjective_of_perfectField (R A G : Type*) [Comm
   rw [iterateFrobenius_def] at hb
   obtain ⟨a, rfl⟩ := residue_surjective b
   obtain ⟨P, hP⟩ := Algebra.IsInvariant.charpoly_mem_lifts R A G a
-  -- Up to a nonzero factor, this coefficient of the orbit polynomial of `a` reduces to `a ^ q ^ e`.
-  refine ⟨P.coeff (Fintype.card G - q ^ e), ?_⟩
   have hmap : (MulSemiringAction.charpoly G a).map (residue A) =
       (X + C (-residue A a)) ^ Fintype.card G := by
     simp [← sub_eq_add_neg, MulSemiringAction.charpoly_eq, Polynomial.map_prod, hG]
-  have hc := congr(($hmap).coeff (Fintype.card G - q ^ e))
-  rw [← hP, coe_mapRingHom, coeff_map, coeff_map, coeff_X_add_C_pow, Nat.sub_sub_self hle,
-    Nat.choose_symm hle, neg_pow, hb] at hc
-  refine hc.trans ?_
-  field_simp
+  -- Up to a nonzero factor, this coefficient of the orbit polynomial of `a` reduces to `a ^ q ^ e`.
+  refine ⟨P.coeff (Fintype.card G - q ^ e), ?_⟩
+  calc algebraMap R (ResidueField A) (P.coeff (Fintype.card G - q ^ e))
+    _ = ((MulSemiringAction.charpoly G a).map (residue A)).coeff (Fintype.card G - q ^ e) := by
+      simp [← hP, IsScalarTower.algebraMap_apply R A (ResidueField A)]
+    _ = (-1) ^ q ^ e * residue A a ^ q ^ e * (Fintype.card G).choose (q ^ e) := by
+      rw [hmap, coeff_X_add_C_pow, Nat.sub_sub_self hle, Nat.choose_symm hle, neg_pow]
+    _ = c := by
+      rw [hb]
+      field_simp
 
 end Perfect
 
