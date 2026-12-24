@@ -270,13 +270,10 @@ theorem lipschitzSimplexCurrent_eq_sum_vertex
     lipschitzSimplexCurrent (I := I) σ =
       ∑ ρ : Equiv.Perm (Fin (n + 1)), (Equiv.Perm.sign ρ : ℤ) • lipschitzSimplexCurrent (I := I)
         (lipschitzSimplexCompAffine σ (BarycentricSubdivision.vertex ρ)) := by
-  have hid : ⇑(StdSimplex.affineMapMk (R := ℝ)
-      (StdSimplex.single : Fin (n + 1) → StdSimplex ℝ (Fin (n + 1)))) = id := by
-    funext t
-    simp [StdSimplex.affineMapMk_apply]
   rw [← lipschitzAffineChainCurrent_simplex, ← lipschitzAffineChainCurrent_subdivision,
     AffineChain.simplex_def, AffineChain.subdivision_single, map_sum]
-  simp only [lipschitzAffineChainCurrent_single, one_mul, hid, Function.id_comp]
+  simp only [lipschitzAffineChainCurrent_single, one_mul,
+    ← lipschitzSimplexCompAffine_lipschitzSimplexCompAffine, lipschitzSimplexCompAffine_single]
 
 /-- Permuting the vertices of the parameter simplex multiplies the current of a Lipschitz simplex
 by the sign of the permutation. -/

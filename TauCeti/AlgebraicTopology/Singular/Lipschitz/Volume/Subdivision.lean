@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Affine
 public import TauCeti.AlgebraicTopology.Singular.Lipschitz.Volume.Basic
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.AlgebraicTopology.Singular.Subdivision.Geometry
+import TauCeti.MeasureTheory.Constructions.PiLp
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.MeasureTheory.Integral.FiberCardinality
 
@@ -85,16 +85,10 @@ private theorem euclideanHausdorffMeasure_image_exists_weights_succ_eq_zero
   have hs : μHE[n] s = 0 := by
     rw [← isometry_subtypeVal.euclideanHausdorffMeasure_image,
       EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-    refine measure_mono_null (t := ⋃ i, (LinearMap.ker
-      (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).toLinearMap :
-        Set (EuclideanSpace ℝ (Fin n)))) ?_ (measure_iUnion_null fun i ↦ ?_)
-    · rintro _ ⟨t, ⟨i, hi⟩, rfl⟩
-      exact mem_iUnion.2 ⟨i, by simpa using hi⟩
-    · refine Measure.addHaar_submodule _ _ fun h ↦ ?_
-      have hmem : EuclideanSpace.single i (1 : ℝ) ∈ LinearMap.ker
-          (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).toLinearMap :=
-        h ▸ Submodule.mem_top
-      simp at hmem
+    refine measure_mono_null (t := ⋃ i, {x | x i = 0}) ?_
+      (measure_iUnion_null fun i ↦ PiLp.addHaar_setOf_apply_eq_eq_zero volume i 0)
+    rintro _ ⟨t, ⟨i, hi⟩, rfl⟩
+    exact mem_iUnion.2 ⟨i, hi⟩
   obtain ⟨K, hK⟩ := exists_lipschitzWith_simplexOnFull σ
   have hle := hK.lipschitzOnWith.euclideanHausdorffMeasure_image_le (s := s) n
   rw [hs, mul_zero] at hle
