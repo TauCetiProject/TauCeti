@@ -45,6 +45,10 @@ of the Griess algebra, indexed by the classes of the minimal vectors in `Λ / 2�
   is zero exactly when the class has no representative of norm `n`.
 * `TauCeti.IntegralLattice.trace_mul_normClassOperator_mk`: the trace of the product of an
   endomorphism `A` with the operator of the class of `v` is `B(v, A v)`.
+* `TauCeti.IntegralLattice.normClassOperator_mul_mul_normClassOperator`: the product `P A P` of
+  an endomorphism `A` with the operator `P` of a class on both sides is `tr(A P) P`.
+* `TauCeti.IntegralLattice.trace_normClassOperator_mk_mul_normClassOperator_mk`: the trace of the
+  product of the operators of the classes of `u` and `w` is `B(u, w) ^ 2`.
 
 ## References
 
@@ -147,5 +151,32 @@ theorem trace_mul_normClassOperator_mk (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.
     ext x
     simp
   rw [normClassOperator_mk hmin hv, h, LinearMap.trace_smulRight]
+
+variable (L n c) in
+/-- The product `P A P` of an endomorphism `A` with the operator `P` of a class modulo `2L` on
+both sides is `tr(A P) P`: the operator `P` has rank at most one. -/
+theorem normClassOperator_mul_mul_normClassOperator (A : Module.End ℚ V) :
+    L.normClassOperator n c * A * L.normClassOperator n c =
+      LinearMap.trace ℚ V (A * L.normClassOperator n c) • L.normClassOperator n c := by
+  have := L.finiteDimensional
+  by_cases h : c ∈ L.normClassesModTwo n
+  · obtain ⟨v, -, -, hP⟩ := exists_normClassOperator_eq h
+    have hA : A * (L.form (v : V)).smulRight (v : V) = (L.form (v : V)).smulRight (A v) := by
+      ext x
+      simp
+    rw [hP, hA, LinearMap.trace_smulRight]
+    ext x
+    simp [smul_smul, mul_comm]
+  · simp [normClassOperator_of_notMem h]
+
+/-- When `n` is less than twice every nonzero norm of the lattice, the trace of the product of
+the operators of the classes of two vectors `u` and `w` of norm `n` is `B(u, w) ^ 2`. -/
+theorem trace_normClassOperator_mk_mul_normClassOperator_mk
+    (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.norm z) {u w : L} (hu : u ∈ L.vectorsOfNorm n)
+    (hw : w ∈ L.vectorsOfNorm n) :
+    LinearMap.trace ℚ V (L.normClassOperator n (Submodule.Quotient.mk u) *
+      L.normClassOperator n (Submodule.Quotient.mk w)) = L.form (u : V) w ^ 2 := by
+  rw [trace_mul_normClassOperator_mk hmin hw, normClassOperator_mk hmin hu]
+  simp [L.isSymm.eq (w : V) u, sq]
 
 end TauCeti.IntegralLattice
