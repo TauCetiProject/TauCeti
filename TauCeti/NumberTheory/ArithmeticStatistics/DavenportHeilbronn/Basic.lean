@@ -167,6 +167,11 @@ integral `GL₂` matrix. -/
   ext P
   simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_mem_davenportHeilbronnSet_iff]
 
+/-- A form in the Davenport–Heilbronn set at `p` is nonzero modulo `p`. -/
+theorem map_ne_zero_of_mem_davenportHeilbronnSet {p : ℕ} {P : Cubic ℤ}
+    (hP : P ∈ davenportHeilbronnSet p) : P.map (Int.castRingHom (ZMod p)) ≠ 0 := fun h ↦
+  (mem_davenportHeilbronnSet_iff.mp hP).1 ((P.map_intCast_zmod_eq_zero_iff p).mp h)
+
 /-- The zero form is not in the Davenport–Heilbronn set at any `p`. -/
 @[simp]
 theorem zero_notMem_davenportHeilbronnSet (p : ℕ) : (0 : Cubic ℤ) ∉ davenportHeilbronnSet p :=

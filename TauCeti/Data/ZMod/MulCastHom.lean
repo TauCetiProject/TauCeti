@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Data.Set.Card
+import Mathlib.Algebra.Group.Pointwise.Set.Card
 
 /-!
 # Multiplication by `k` from `ZMod m` to `ZMod (m * k)`
@@ -48,6 +50,8 @@ characters.
   multiplications.
 * `ZMod.natCard_ker_castHom`: for `k ≠ 0` the kernel of the reduction `ZMod n → ZMod k` has
   `Nat.card` equal to `m`; for `m ≠ 0` it has `m` elements.
+* `ZMod.ncard_setOf_castHom_eq`: for `k ≠ 0` every fibre of the reduction `ZMod n → ZMod k` has
+  `m` elements.
 * `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
   `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
@@ -267,6 +271,20 @@ theorem mul_eq_zero_of_castHom_eq_zero (hmk : m ∣ k) {x y : ZMod n}
     (hy : castHom (Dvd.intro_left m h) (ZMod k) y = 0) : x * y = 0 := by
   rw [← Ideal.mem_bot, ← ker_castHom_sq_eq_bot k h hmk, pow_two]
   exact Ideal.mul_mem_mul (RingHom.mem_ker.2 hx) (RingHom.mem_ker.2 hy)
+
+open scoped Pointwise in
+/-- For `k ≠ 0`, every fibre of the reduction `ZMod n → ZMod k`, for `n = m * k`, has `m`
+elements: it is a translate of the kernel. -/
+theorem ncard_setOf_castHom_eq (hk : k ≠ 0) (y : ZMod k) :
+    {x : ZMod n | castHom (Dvd.intro_left m h) (ZMod k) x = y}.ncard = m := by
+  set f := castHom (Dvd.intro_left m h) (ZMod k)
+  obtain ⟨x₀, rfl⟩ := ZMod.ringHom_surjective f y
+  have hfib : {x : ZMod n | f x = f x₀} = x₀ +ᵥ (RingHom.ker f : Set (ZMod n)) := by
+    ext x
+    rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, SetLike.mem_coe, RingHom.mem_ker,
+      map_add, map_neg, neg_add_eq_zero, Set.mem_ofPred_eq, eq_comm]
+  rw [hfib, Set.ncard_vadd_set, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+  exact natCard_ker_castHom k h hk
 
 /-- **The non-unit in a fibre over a unit.** For a prime `k` not dividing `m`, `n = m * k` and a
 unit `t` modulo `m`, exactly one residue modulo `n` reducing to `t` modulo `m` is not a unit: the
