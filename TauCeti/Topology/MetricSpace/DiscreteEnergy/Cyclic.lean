@@ -220,6 +220,11 @@ steps `τ` is strictly less than `c`. -/
 def cyclicDiscreteEnergyStrictSublevel (τ : Fin (n + 1) → ℝ) (c : ℝ) : Set (Fin (n + 1) → X) :=
   {q | cyclicDiscreteEnergy τ q < c}
 
+/-- The energy carrier is the strict sublevel of the cyclic discrete energy. -/
+theorem cyclicDiscreteEnergyStrictSublevel_def (τ : Fin (n + 1) → ℝ) (c : ℝ) :
+    cyclicDiscreteEnergyStrictSublevel (X := X) τ c = {q | cyclicDiscreteEnergy τ q < c} :=
+  (rfl)
+
 @[simp]
 theorem mem_cyclicDiscreteEnergyStrictSublevel {τ : Fin (n + 1) → ℝ} {c : ℝ}
     {q : Fin (n + 1) → X} :
@@ -303,6 +308,16 @@ theorem cyclicDiscreteEnergy_cons_self (τ : Fin (n + 1) → ℝ) (s : ℝ) (q :
   simp only [dist_cons_self_succ_succ_sub_one]
   simp only [Fin.cons_succ, Fin.tail]
   ring
+
+/-- Repeating the base vertex preserves the cyclic energy with all steps equal to `1`, the energy
+`½ ∑ᵢ dist (q i) (q (i - 1)) ²`. -/
+@[simp]
+theorem cyclicDiscreteEnergy_one_cons_self (q : Fin (n + 1) → X) :
+    cyclicDiscreteEnergy 1 (Fin.cons (q 0) q : Fin (n + 2) → X) = cyclicDiscreteEnergy 1 q := by
+  have h : (Fin.cons 1 (Fin.cons 1 (Fin.tail (1 : Fin (n + 1) → ℝ))) : Fin (n + 2) → ℝ) = 1 := by
+    ext i
+    refine Fin.cases rfl (fun i ↦ Fin.cases rfl (fun _ ↦ rfl) i) i
+  simpa only [Pi.one_apply, h] using cyclicDiscreteEnergy_cons_self 1 1 q
 
 /-- **The embedding `ιⁿ` of energy carriers**, `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)`, repeating the
 base vertex. The new edge of length zero gets the step `s`, and every other edge keeps its step.
