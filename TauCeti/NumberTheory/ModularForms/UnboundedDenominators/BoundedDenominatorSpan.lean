@@ -45,6 +45,8 @@ The conjugates of `T ^ (2 N)` cannot be replaced by `T ^ (2 N)` alone: `Γ₀(3)
   (`TauCeti.ModularForm.mul_mem_boundedDenominatorSpan`) and contains `ℚ(λ)`
   (`TauCeti.ModularForm.coe_mem_boundedDenominatorSpan`).
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.add`: sums of generators are generators.
+* `TauCeti.ModularForm.IsBoundedDenominatorGenerator.exists_forall_isWeakForm`: finitely many
+  generators are weak forms on one finite-index subgroup.
 * `TauCeti.ModularForm.IsBoundedDenominatorGenerator.eq_of_laurentQExpansion_eq`: a generator is
   determined by its expansion.
 * `TauCeti.ModularForm.mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan`: the elements of `R₂N`
@@ -118,6 +120,7 @@ theorem boundedDenominatorSpan_le_iff {N : ℕ} {p : Submodule (lambdaField N) (
   simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
 
 /-- The constant function `1` is a generator of `R₂N`, on `SL₂(ℤ)`. -/
+@[simp]
 theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenerator N 1 :=
   ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
     isWeakForm_const 1, by
@@ -125,6 +128,7 @@ theorem isBoundedDenominatorGenerator_one (N : ℕ) : IsBoundedDenominatorGenera
     exact HahnSeries.hasBoundedDenominators_one⟩
 
 /-- The zero function is a generator of `R₂N`, on `SL₂(ℤ)`. -/
+@[simp]
 theorem isBoundedDenominatorGenerator_zero (N : ℕ) : IsBoundedDenominatorGenerator N 0 :=
   ⟨⊤, inferInstance, Subgroup.mem_top _, by rw [Subgroup.geometricLevel_top]; exact one_dvd _,
     isWeakForm_zero, by
@@ -241,6 +245,25 @@ theorem pow (hf : IsBoundedDenominatorGenerator N f) (m : ℕ) :
   | zero => exact pow_zero f ▸ isBoundedDenominatorGenerator_one N
   | succ m ih => exact pow_succ f m ▸ ih.mul hf
 
+/-- **Finitely many generators of `R₂N` are weak forms on one subgroup**, which has finite index,
+contains `-I` and has geometric level dividing `2 N`: the intersection of their subgroups. -/
+theorem exists_forall_isWeakForm (s : Finset (ℍ → ℂ))
+    (hs : ∀ f ∈ s, IsBoundedDenominatorGenerator N f) :
+    ∃ H : Subgroup SL(2, ℤ), H.FiniteIndex ∧ (-1 : SL(2, ℤ)) ∈ H ∧ H.geometricLevel ∣ 2 * N ∧
+      ∀ f ∈ s, IsWeakForm H 0 f := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨⊤, inferInstance, Subgroup.mem_top _, by simp, by simp⟩
+  | insert f s _ ih =>
+    obtain ⟨H, _, hH, hHN, hHs⟩ := ih fun g hg ↦ hs g (Finset.mem_insert_of_mem hg)
+    obtain ⟨K, _, hK, hKN, hfK, -⟩ := hs f (Finset.mem_insert_self f s)
+    refine ⟨H ⊓ K, inferInstance, ⟨hH, hK⟩, ?_, fun g hg ↦ ?_⟩
+    · rw [Subgroup.geometricLevel_inf_of_neg_one_mem hH]
+      exact Nat.lcm_dvd hHN hKN
+    · rcases Finset.mem_insert.mp hg with rfl | hg
+      · exact hfK.mono inf_le_right
+      · exact (hHs g hg).mono inf_le_left
+
 /-- The substitution `t ↦ t ^ d`: the expansion of a generator of `R₂N` at period `2 d N` is its
 expansion at period `2 N` in the variable `t ^ d`. -/
 theorem laurentQExpansion_pnat_mul {N : ℕ+} (hf : IsBoundedDenominatorGenerator N f)
@@ -265,6 +288,7 @@ end IsBoundedDenominatorGenerator
 
 /-- **`λ` is a generator of `R₂N`**, on `Γ(2)`: its expansion `16 t ^ N - 128 t ^ (2 N) + ⋯` is
 integral, and `Γ(2)` contains `-I` and has geometric level `2`. -/
+@[simp]
 theorem isBoundedDenominatorGenerator_modularLambda (N : ℕ+) :
     IsBoundedDenominatorGenerator N fun τ ↦ modularLambda τ := by
   refine ⟨CongruenceSubgroup.Gamma 2, inferInstance,

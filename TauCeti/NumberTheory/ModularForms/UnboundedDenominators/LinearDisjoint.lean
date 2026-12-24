@@ -30,8 +30,8 @@ compares the two at the levels `2 N` and `2 d N`, for an arbitrary `d ≥ 1`. Th
 * `R₂N ∩ M₂dN = M₂N`: an element of `R₂N` that is the expansion of a rational modular function on
   `Γ(2 d N)` is the expansion of one on `Γ(2 N)`;
 * `[R₂N M₂dN : M₂dN] = [R₂N : M₂N]`: raising the level by congruence functions does not change the
-  degree. This is the first step in the proof that `[R₂N : M₂N]` doubles when `N` is multiplied by
-  a new prime.
+  degree. This is a step in the proof that, if `R₂N ≠ M₂N`, the degree `[R₂N : M₂N]` at least
+  doubles when `N` is multiplied by a prime not dividing `2 N`.
 
 The argument is Artin's lemma on relations of minimal length. Suppose that generators `fᵢ` of `R₂N`,
 independent over `M₂N`, become dependent over `M₂dN`. After clearing denominators, a minimal
@@ -106,25 +106,6 @@ private theorem laurentQExpansion_mem_adjoin {u : ℍ → ℂ} (hu : IsWeakForm 
     TauCeti.UpperHalfPlane.laurentQExpansionAlgHom_apply] at hv
   exact hv
 
-/-- Finitely many generators of `R₂N` are weak forms on one group. -/
-private theorem exists_forall_isWeakForm (s : Finset (ℍ → ℂ))
-    (hs : ∀ f ∈ s, IsBoundedDenominatorGenerator N f) :
-    ∃ H : Subgroup SL(2, ℤ), (-1 : SL(2, ℤ)) ∈ H ∧ H.geometricLevel ∣ 2 * N ∧
-      ∀ f ∈ s, IsWeakForm H 0 f := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨⊤, Subgroup.mem_top _, by simp, by simp⟩
-  | insert f s _ ih =>
-    obtain ⟨H, hH, hHN, hHs⟩ := ih fun g hg ↦ hs g (Finset.mem_insert_of_mem hg)
-    obtain ⟨K, -, hK, hKN, hfK, -⟩ :=
-      isBoundedDenominatorGenerator_iff.mp (hs f (Finset.mem_insert_self f s))
-    refine ⟨H ⊓ K, ⟨hH, hK⟩, ?_, fun g hg ↦ ?_⟩
-    · rw [Subgroup.geometricLevel_inf_of_neg_one_mem hH]
-      exact Nat.lcm_dvd hHN hKN
-    · rcases Finset.mem_insert.mp hg with rfl | hg
-      · exact hfK.mono inf_le_right
-      · exact (hHs g hg).mono inf_le_left
-
 /-- **Independence over all modular functions of level `2 N`.** If the expansions of the generators
 `fᵢ` of `R₂N` are linearly independent over `M₂N`, then `∑ uᵢ fᵢ = 0` with weight-zero weak forms
 `uᵢ` on `Γ(2 N)`, with arbitrary complex coefficients, only if every `uᵢ` is zero. -/
@@ -161,8 +142,8 @@ private theorem isCongruenceGenerator_of_eq_sum_mul {d : ℕ+} {ι : Type*} {s :
       (fun i ↦ TauCeti.UpperHalfPlane.laurentQExpansion (2 * ((d * N : ℕ+) : ℕ)) (f i)) s)
     (h : F = ∑ i ∈ s, g i * f i) {i : ι} (hi : i ∈ s) : IsCongruenceGenerator N (g i) := by
   classical
-  obtain ⟨H, -, hHN, hHs⟩ := exists_forall_isWeakForm (N := N) (insert F (s.image f)) (by
-    simpa using ⟨hF, hf⟩)
+  obtain ⟨H, -, -, hHN, hHs⟩ := IsBoundedDenominatorGenerator.exists_forall_isWeakForm (N := N)
+    (insert F (s.image f)) (by simpa using ⟨hF, hf⟩)
   have hHF := hHs F (Finset.mem_insert_self _ _)
   have hHf (j) (hj : j ∈ s) := hHs (f j) (Finset.mem_insert_of_mem (Finset.mem_image_of_mem f hj))
   have hgw (j) (hj : j ∈ s) := (isCongruenceGenerator_def.mp (hg j hj)).1
