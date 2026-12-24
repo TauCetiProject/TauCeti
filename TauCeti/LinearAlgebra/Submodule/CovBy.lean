@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.Order.Cover
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.Order.ModularLattice
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.Order.ModularLattice.CovBy
 
 /-!
 # Covering pairs of submodules
@@ -54,12 +54,8 @@ Adapted from `New.inf_sup_span_singleton_of_covBy` in `grh/src/Lib/General/Combi
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem inf_sup_span_singleton {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
     {H W U : Submodule R V} (hHW : H ⋖ W) (hU : U ≤ W) {v : V} (hv : v ∈ U) (hvH : v ∉ H) :
-    U ⊓ H ⊔ R ∙ v = U := by
-  have hspan : R ∙ v ≤ U := by simpa
-  have hlt : H < H ⊔ R ∙ v := left_lt_sup.mpr (by simpa)
-  have hsup : H ⊔ R ∙ v = W :=
-    (hHW.eq_or_eq hlt.le (sup_le hHW.le (hspan.trans hU))).resolve_left hlt.ne'
-  rw [inf_sup_assoc_of_le _ hspan, hsup, inf_of_le_left hU]
+    U ⊓ H ⊔ R ∙ v = U :=
+  hHW.inf_sup_eq hU (by simpa) (by simpa)
 
 section DivisionRing
 
@@ -93,8 +89,7 @@ def equivLe {H W : Submodule K V} (hHW : H ⋖ W) {v : V} (hvW : v ∈ W) (hvH :
 theorem equivLe_apply {H W : Submodule K V} (hHW : H ⋖ W) {v : V} (hvW : v ∈ W)
     (hvH : v ∉ H) (U : {U : Submodule K V // v ∈ U ∧ U ≤ W}) :
     (equivLe hHW hvW hvH U).val = U.val ⊓ H := by
-  rw [inf_comm]
-  rfl
+  simp [equivLe, OrderIso.symm, inf_comm]
 
 @[simp]
 theorem equivLe_symm_apply {H W : Submodule K V} (hHW : H ⋖ W) {v : V} (hvW : v ∈ W)
