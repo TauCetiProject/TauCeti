@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
@@ -140,6 +142,24 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
   refine (norm_integral_le_of_norm_le ((integrableOn_exp_mul_Ioi hσs c).const_mul M)
     (hb.mono fun _ ht => norm_cexp_neg_mul_smul_le_mul_exp ht)).trans_eq ?_
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
+
+/-- The double integrand for the Laplace transform of a superposition of the exponentials
+`t ↦ e^{t u(θ)}`, with `Re u(θ) ≤ a < Re s` and an integrable density `G`, is integrable. -/
+theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
+    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : IntegrableOn G A) :
+    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
+  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by linarith) 0
+  refine (hexp.mul_prod hG.norm).mono'
+    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
+  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
+    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
+  filter_upwards [hmem] with p (hp : 0 < p.1)
+  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
+  gcongr
+  exact hua p.2
 
 end ExponentialGrowth
 

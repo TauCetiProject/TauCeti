@@ -185,6 +185,7 @@ theorem tendsto_circleIntegral_sub_inv_smul_left_cobounded (f : ℂ → E) (c : 
   · -- dominated convergence: outside `ball c (|r| + 1)` the kernel is at most `1` in norm
     have hlim (w : ℂ) : Tendsto (fun s ↦ (s - w)⁻¹) (cobounded ℂ) (𝓝 0) :=
       tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded w)
+    simp only [circleIntegral]
     rw [← intervalIntegral.integral_zero (E := E) (a := 0) (b := 2 * π) (μ := MeasureTheory.volume)]
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
       (fun θ ↦ ‖deriv (circleMap c r) θ • f (circleMap c r θ)‖) ?_ ?_ hf.out.norm ?_

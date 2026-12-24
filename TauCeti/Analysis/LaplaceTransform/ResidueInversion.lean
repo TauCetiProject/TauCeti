@@ -7,13 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import TauCeti.Analysis.LaplaceTransform.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Contour.Cauchy.Circle
 import TauCeti.Analysis.Contour.Cauchy.SingularitySubtraction
-import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Fourier
 import TauCeti.MeasureTheory.Integral.Circle.Integral
+import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
@@ -51,29 +51,11 @@ its transform is assumed for the almost everywhere statement.
 public section
 
 open Complex Filter MeasureTheory Metric Set
-open scoped FourierTransform Real Topology
+open scoped Real Topology
 
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-/-- The double integrand for the Laplace transform of a superposition of the exponentials
-`t ↦ e^{t u(θ)}`, with `Re u(θ) ≤ a < Re s` and an integrable density `G`, is integrable. -/
-private theorem integrable_prod_cexp_neg_sub_mul_smul {A : Set ℝ} {u : ℝ → ℂ} {G : ℝ → E}
-    {a : ℝ} {s : ℂ} (hu : Continuous u) (hua : ∀ θ, (u θ).re ≤ a) (hs : a < s.re)
-    (hG : IntegrableOn G A) :
-    Integrable (fun p : ℝ × ℝ ↦ cexp (-(s - u p.2) * p.1) • G p.2)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict A)) := by
-  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
-    integrableOn_exp_mul_Ioi (by linarith) 0
-  refine (hexp.mul_prod hG.norm).mono'
-    ((Continuous.aestronglyMeasurable (by fun_prop)).smul hG.aestronglyMeasurable.comp_snd) ?_
-  have hmem : ∀ᵐ p : ℝ × ℝ ∂(volume.restrict (Ioi 0)).prod (volume.restrict A), p.1 ∈ Ioi (0 : ℝ) :=
-    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi)
-  filter_upwards [hmem] with p (hp : 0 < p.1)
-  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
-  gcongr
-  exact hua p.2
 
 /-- **The Laplace transform of a circle integral of exponentials.** If `s` lies to the right of the
 circle of centre `c` and radius `|R|`, then `t ↦ ∮ u in C(c, R), e^{tu} • F u` has the absolutely
@@ -124,22 +106,6 @@ theorem hasLaplace_circleIntegral_cexp_mul_smul (F : ℂ → E) {c s : ℂ} {R :
 
 variable [CompleteSpace E]
 
-/-- Two functions with the same absolutely convergent Laplace transform on one vertical line agree
-almost everywhere on `(0, ∞)`. -/
-private theorem ae_eq_of_hasLaplace_verticalLine {f g : ℝ → E} {F : ℂ → E} {x : ℝ}
-    (hf : ∀ s : ℂ, s.re = x → HasLaplace f s (F s))
-    (hg : ∀ s : ℂ, s.re = x → HasLaplace g s (F s)) : f =ᵐ[volume.restrict (Ioi 0)] g := by
-  have hi {k : ℝ → E} (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s)) :
-      Integrable ((Ioi 0).indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) :=
-    (integrable_indicator_iff measurableSet_Ioi).2 (hk x (ofReal_re x)).integrableOn
-  have hfourier {k : ℝ → E} (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s)) (ξ : ℝ) :
-      𝓕 ((Ioi 0).indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) ξ = F (x + 2 * π * ξ * I) :=
-    (hk _ (by simp)).fourier_indicator_eq measurableSet_Ioi.nullMeasurableSet
-  have h := (hi hf).ae_eq_of_fourier_eq (hi hg)
-    (funext fun ξ ↦ (hfourier hf ξ).trans (hfourier hg ξ).symm)
-  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioi] with t ht ht0
-  simpa only [indicator_of_mem ht0, smul_right_inj (exp_ne_zero _)] using ht
-
 variable {f : ℝ → E} {F : ℂ → E} {Z : Finset ℂ} {x₀ r : ℝ}
 
 /-- **Inversion by residues, almost everywhere.** Let the Laplace transform of `f` converge
@@ -155,7 +121,7 @@ theorem ae_eq_sum_circleIntegral_of_hasLaplace (hf : ∀ s : ℂ, x₀ < s.re �
   -- a vertical line to the right of `x₀` and of all the discs
   obtain ⟨x, hx₀, hx⟩ := ((eventually_gt_atTop x₀).and
     (Z.eventually_all.2 fun w _ ↦ eventually_gt_atTop (w.re + r))).exists
-  refine ae_eq_of_hasLaplace_verticalLine (F := F) (x := x) (fun s hs ↦ hf s (hs ▸ hx₀))
+  refine HasLaplace.ae_eq_of_verticalLine (F := F) (x := x) (fun s hs ↦ hf s (hs ▸ hx₀))
     fun s hs ↦ ?_
   have hsZ : s ∈ (⋃ w ∈ Z, closedBall w r)ᶜ := by
     simp only [mem_compl_iff, mem_iUnion, not_exists]
@@ -196,13 +162,12 @@ theorem eq_sum_circleIntegral_of_hasLaplace {t : ℝ}
         (hFc.comp continuous_snd))
   have hsum : Continuous fun t : ℝ ↦ ∑ w ∈ Z, (2 * π * I)⁻¹ • ∮ u in C(w, r), cexp (t * u) • F u :=
     continuous_finsetSum _ fun w hw ↦ (hcont w hw).const_smul _
-  -- the two sides agree on a dense subset of `(t, ∞)`
-  have hdense := Measure.dense_of_ae ((ae_restrict_iff' measurableSet_Ioi).1
-    (ae_eq_sum_circleIntegral_of_hasLaplace hf hF hlim hr hZ))
-  have hmem : t ∈ closure (Ioi t) := by simp
-  have hfreq := mem_closure_iff_frequently.1
-    (closure_minimal (hdense.open_subset_closure_inter isOpen_Ioi) isClosed_closure hmem)
-  refine tendsto_nhds_unique_of_frequently_eq hft hsum.continuousWithinAt
-    (frequently_nhdsWithin_iff.2 (hfreq.mono fun u hu ↦ ⟨hu.2 (ht.trans_lt hu.1), hu.1⟩))
+  have := isOpen_Ioi.neBot_nhdsWithin_inf_ae (μ := volume) (by simp : t ∈ closure (Ioi t))
+  have heq := (ae_restrict_iff' measurableSet_Ioi).1
+    (ae_eq_sum_circleIntegral_of_hasLaplace hf hF hlim hr hZ)
+  refine tendsto_nhds_unique (hft.tendsto.mono_left (inf_le_left (b := ae volume)))
+    ((hsum.continuousWithinAt.tendsto.mono_left inf_le_left).congr' ?_)
+  filter_upwards [mem_inf_of_left self_mem_nhdsWithin, mem_inf_of_right heq] with u hu heu
+  exact (heu (ht.trans_lt hu)).symm
 
 end TauCeti

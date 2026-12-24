@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
+import TauCeti.Analysis.LaplaceTransform.Fourier
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Probability.Distributions.Levy.CharFun
 
@@ -321,14 +322,8 @@ private theorem fourier_indicator_firstPassageKernel {a : ℂ} (ha : 0 < (a ^ 2)
     (ha' : 0 < a.re) (ξ : ℝ) :
     𝓕 (indicator (Ioi 0) (firstPassageKernel a)) ξ =
       cexp (-(a * (2 * π * ξ * I) ^ (1 / 2 : ℂ))) := by
-  rw [← (hasLaplace_firstPassageKernel ha ha' (s := 2 * π * ξ * I) (by simp)).integral_eq,
-    Real.fourier_real_eq_integral_exp_smul, ← integral_indicator measurableSet_Ioi]
-  congr 1 with t
-  rw [indicator_smul_apply]
-  -- the phases agree: `e^{-2πi t ξ} = e^{-(2πi ξ) t}`
-  congr 2
-  push_cast
-  ring
+  simpa using (hasLaplace_firstPassageKernel ha ha' (s := 0 + 2 * π * ξ * I)
+    (by simp)).fourier_indicator_eq measurableSet_Ioi.nullMeasurableSet
 
 /-- **The convolution semigroup of first-passage kernels.** For `a` and `b` in the sector
 `Re z² > 0`, `Re z > 0`, which contains the positive reals, `ψ_a ∗ ψ_b = ψ_{a+b}` on `[0, ∞)`;

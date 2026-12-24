@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.LaplaceTransform.Basic
+import TauCeti.Analysis.Fourier.IntegrableUniqueness
 
 /-!
 # Laplace transforms on vertical lines as Fourier integrals
@@ -30,6 +31,8 @@ Mathlib's Fourier API, for instance its Fubini identity
 * `TauCeti.HasLaplace.fourier_indicator_eq`: if `f` has Laplace transform `z` over a set `A` of
   times at `s + 2 π i ξ`, then Mathlib's Fourier transform `𝓕` of `t ↦ exp (-s t) • f t`, extended
   by `0` outside `A`, is `z` at `ξ`.
+* `TauCeti.HasLaplace.ae_eq_of_verticalLine`: uniqueness almost everywhere on `(0, ∞)` from
+  the Laplace transform on a single vertical line.
 -/
 
 public section
@@ -73,5 +76,24 @@ theorem HasLaplace.fourierIntegral_probChar_eq {E : Type*} [NormedAddCommGroup E
   congr 2
   push_cast
   ring
+
+open Set in
+open scoped FourierTransform Real in
+/-- Two functions with the same absolutely convergent Laplace transform on one vertical line agree
+almost everywhere on `(0, ∞)`. -/
+theorem HasLaplace.ae_eq_of_verticalLine {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {f g : ℝ → E} {F : ℂ → E} {x : ℝ}
+    (hf : ∀ s : ℂ, s.re = x → HasLaplace f s (F s))
+    (hg : ∀ s : ℂ, s.re = x → HasLaplace g s (F s)) : f =ᵐ[volume.restrict (Ioi 0)] g := by
+  have hi {k : ℝ → E} (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s)) :
+      Integrable ((Ioi 0).indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) :=
+    (integrable_indicator_iff measurableSet_Ioi).2 (hk x (ofReal_re x)).integrableOn
+  have hfourier {k : ℝ → E} (hk : ∀ s : ℂ, s.re = x → HasLaplace k s (F s)) (ξ : ℝ) :
+      𝓕 ((Ioi 0).indicator fun t : ℝ ↦ cexp (-(x : ℂ) * t) • k t) ξ = F (x + 2 * π * ξ * I) :=
+    (hk _ (by simp)).fourier_indicator_eq measurableSet_Ioi.nullMeasurableSet
+  have h := (hi hf).ae_eq_of_fourier_eq (hi hg)
+    (funext fun ξ ↦ (hfourier hf ξ).trans (hfourier hg ξ).symm)
+  filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioi] with t ht ht0
+  simpa only [indicator_of_mem ht0, smul_right_inj (exp_ne_zero _)] using ht
 
 end TauCeti
