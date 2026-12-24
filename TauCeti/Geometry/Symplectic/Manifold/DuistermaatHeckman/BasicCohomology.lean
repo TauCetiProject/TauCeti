@@ -72,39 +72,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-! ### The pairing of a connection form with an invariant covector -/
-
-section Connection
-
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P] [IsManifold I' ∞ P] [T2Space P]
-  [MulAction G P] [ContMDiffSMul I I' ∞ G P]
-
-/-- **The pairing of the derivative of a connection form with an invariant covector is basic.**
-Let `A` be a `𝔤`-valued one-form on `P` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_P) = -ξ`, and let
-`ν` be fixed by the coadjoint action. Then `⟨ν, dA⟩` is a basic two-form. -/
-theorem mapCoeff_mextDerivₗ_mem_basicForms_of_connection {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {A : SmoothForm I' P E 1}
-    (hAinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
-        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
-      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
-    (hA : ∀ p (ξ : GroupLieAlgebra I G), A.val p ![fundamentalVectorField I' ξ p] = -ξ) :
-    SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (mextDerivₗ I' 1 A) ∈
-      basicForms I G I' P ℝ 2 := by
-  -- The pairing `⟨ν, A⟩` is invariant, takes the value `-ν(ξ)` on `ξ_P`, and `d⟨ν, A⟩ = ⟨ν, dA⟩`.
-  rw [← SmoothForm.mextDerivₗ_mapCoeff]
-  exact mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq (c := -ν)
-    (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
-    fun p ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) ν
-
-end Connection
-
 namespace SmoothTwoForm
 
 namespace IsMomentMap

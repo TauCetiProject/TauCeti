@@ -138,10 +138,10 @@ theorem basicCohomologyEquivInvariantCohomology_mk
       (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
         hΦ.isLocalHomeomorph).isManifold_chartedSpaceComap
     hΦ.basicCohomologyEquivInvariantCohomology hcov k (basicCohomology.mk I G α hα hdα) =
-      (TauCeti.Quiver.invariantSubcomplex J J
+      DeRhamSubcomplex.cohomology.mk (TauCeti.Quiver.invariantSubcomplex J J
         ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
           hΦ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
-        (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)).cohomologyClass k
+        (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)) k
         ⟨SmoothForm.mpullback σ (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff) α,
           DeRhamSubcomplex.mem_closedForms.2
             ⟨by
@@ -150,7 +150,7 @@ theorem basicCohomologyEquivInvariantCohomology_mk
               by rw [SmoothForm.mextDerivₗ_mpullback, hdα, map_zero]⟩⟩ := by
   rw [basicCohomology.mk_def]
   exact (DeRhamSubcomplex.equivOfBijOn_apply _ _ _ _ _).trans <|
-    (DeRhamSubcomplex.map_cohomologyClass _ _ _ _ _).trans <|
+    (DeRhamSubcomplex.map_mk _ _ _ _ _).trans <|
       congrArg _ (Subtype.ext (DeRhamSubcomplex.coe_closedFormsPullback _ _ _ _ _))
 
 end IsLocalDiffeomorph

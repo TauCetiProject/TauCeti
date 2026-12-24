@@ -23,7 +23,7 @@ A *de Rham subcomplex* `S` of `M` (`TauCeti.DeRhamSubcomplex`) consists of a sub
 `S.forms k` of the smooth real `k`-forms for every `k`, with `d (S.forms k) ⊆ S.forms (k + 1)`. Its
 cohomology `S.cohomology k` is the homology of the resulting cochain complex: the closed forms of
 `S` modulo the exterior derivatives of forms of `S`
-(`TauCeti.DeRhamSubcomplex.cohomologyClass_eq_iff`).
+(`TauCeti.DeRhamSubcomplex.cohomology.mk_eq_mk_iff`).
 In general a form of `S` that is exact on `M` has no primitive in `S`, so `S.cohomology k` is not
 a subspace of the de Rham cohomology of `M`.
 
@@ -39,14 +39,14 @@ by a smooth homotopy `F : N × [0, 1] → M` induce the same map as soon as the 
 
 * `TauCeti.DeRhamSubcomplex`: a family of subspaces of smooth forms stable under `d`.
 * `TauCeti.DeRhamSubcomplex.cohomology`: its cohomology, with the class map
-  `TauCeti.DeRhamSubcomplex.cohomologyClass` from closed forms.
+  `TauCeti.DeRhamSubcomplex.cohomology.mk` from closed forms.
 * `TauCeti.DeRhamSubcomplex.map`: functoriality under smooth maps compatible with the subcomplexes.
 * `TauCeti.DeRhamSubcomplex.equivOfBijOn`: the isomorphism induced by a map whose pullback is a
   bijection between the forms of the two subcomplexes.
 
 ## Main results
 
-* `TauCeti.DeRhamSubcomplex.cohomologyClass_eq_iff`: two closed forms of `S` have the same
+* `TauCeti.DeRhamSubcomplex.cohomology.mk_eq_mk_iff`: two closed forms of `S` have the same
   class exactly when they differ by the exterior derivative of a form of `S`.
 * `TauCeti.DeRhamSubcomplex.map_eq_of_homotopy`: homotopy invariance.
 
@@ -183,12 +183,12 @@ private theorem d_closedFormsToComplex (k : ℕ) (φ : S.closedForms k) :
   rw [complex_d_apply, hφ, h, map_zero]
 
 /-- The cohomology class of a closed form of a de Rham subcomplex. -/
-def cohomologyClass (k : ℕ) : S.closedForms k →ₗ[ℝ] S.cohomology k :=
+def cohomology.mk (k : ℕ) : S.closedForms k →ₗ[ℝ] S.cohomology k :=
   S.complex.moduleCatHomologyClass (Z := S.closedForms k) (CochainComplex.next ℕ k)
     (S.closedFormsToComplex k) (S.d_closedFormsToComplex k)
 
 /-- Every cohomology class of a de Rham subcomplex is represented by a closed form. -/
-theorem cohomologyClass_surjective (k : ℕ) : Function.Surjective (S.cohomologyClass k) := by
+theorem cohomology.mk_surjective (k : ℕ) : Function.Surjective (cohomology.mk S k) := by
   refine S.complex.moduleCatHomologyClass_surjective _ _ _ fun x hx ↦ ?_
   rw [complex_d_apply, ← map_zero (S.complexXIso (k + 1)).inv.hom] at hx
   have h := (S.complexXIso (k + 1)).toLinearEquiv.symm.injective hx
@@ -200,11 +200,11 @@ variable {S}
 /-- A closed form of a de Rham subcomplex represents zero exactly when it is exact in the
 subcomplex. -/
 @[simp]
-theorem cohomologyClass_eq_zero_iff {k : ℕ} {φ : S.closedForms k} :
-    S.cohomologyClass k φ = 0 ↔ (φ : SmoothForm I M ℝ k) ∈ S.exactForms k := by
+theorem cohomology.mk_eq_zero_iff {k : ℕ} {φ : S.closedForms k} :
+    cohomology.mk S k φ = 0 ↔ (φ : SmoothForm I M ℝ k) ∈ S.exactForms k := by
   cases k with
   | zero =>
-    rw [cohomologyClass, S.complex.moduleCatHomologyClass_eq_zero_iff _ _ _
+    rw [cohomology.mk, S.complex.moduleCatHomologyClass_eq_zero_iff _ _ _
       CochainComplex.prev_nat_zero, exactForms_zero, Submodule.mem_bot,
       S.complex.shape 0 0 (by simp)]
     simp only [ModuleCat.hom_zero, LinearMap.zero_apply, exists_const]
@@ -213,7 +213,7 @@ theorem cohomologyClass_eq_zero_iff {k : ℕ} {φ : S.closedForms k} :
       exact (congrArg Subtype.val h').symm
     · rw [show φ = 0 from Subtype.ext h, map_zero]
   | succ k =>
-    rw [cohomologyClass, S.complex.moduleCatHomologyClass_eq_zero_iff _ _ _
+    rw [cohomology.mk, S.complex.moduleCatHomologyClass_eq_zero_iff _ _ _
       (CochainComplex.prev_nat_succ k), exactForms_succ, Submodule.mem_map]
     refine ⟨fun ⟨y, hy⟩ ↦ ⟨(S.complexXIso k).hom y, Subtype.property _, ?_⟩,
       fun ⟨β, hβ, hdβ⟩ ↦ ⟨(S.complexXIso k).inv ⟨β, hβ⟩, ?_⟩⟩
@@ -224,17 +224,17 @@ theorem cohomologyClass_eq_zero_iff {k : ℕ} {φ : S.closedForms k} :
 
 /-- Two closed forms of a de Rham subcomplex have the same class exactly when they differ by an
 exact form of the subcomplex. -/
-theorem cohomologyClass_eq_iff {k : ℕ} {φ ψ : S.closedForms k} :
-    S.cohomologyClass k φ = S.cohomologyClass k ψ ↔
+theorem cohomology.mk_eq_mk_iff {k : ℕ} {φ ψ : S.closedForms k} :
+    cohomology.mk S k φ = cohomology.mk S k ψ ↔
       (φ - ψ : SmoothForm I M ℝ k) ∈ S.exactForms k := by
-  rw [← sub_eq_zero, ← map_sub, cohomologyClass_eq_zero_iff, Submodule.coe_sub]
+  rw [← sub_eq_zero, ← map_sub, cohomology.mk_eq_zero_iff, Submodule.coe_sub]
 
 /-- Adding the exterior derivative of a form of a de Rham subcomplex does not change the class. -/
-theorem cohomologyClass_eq_of_eq_add_mextDerivₗ {k : ℕ} {φ ψ : S.closedForms (k + 1)}
+theorem cohomology.mk_eq_mk_of_eq_add_mextDerivₗ {k : ℕ} {φ ψ : S.closedForms (k + 1)}
     {β : SmoothForm I M ℝ k} (hβ : β ∈ S.forms k)
     (h : (ψ : SmoothForm I M ℝ (k + 1)) = φ + mextDerivₗ I k β) :
-    S.cohomologyClass (k + 1) ψ = S.cohomologyClass (k + 1) φ := by
-  rw [cohomologyClass_eq_iff, h, add_sub_cancel_left, exactForms_succ]
+    cohomology.mk S (k + 1) ψ = cohomology.mk S (k + 1) φ := by
+  rw [cohomology.mk_eq_mk_iff, h, add_sub_cancel_left, exactForms_succ]
   exact Submodule.mem_map_of_mem hβ
 
 /-! ### Functoriality -/
@@ -266,15 +266,15 @@ theorem coe_closedFormsPullback (f : M → M') (hf : ContMDiff I I' ∞ f)
     (closedFormsPullback f hf hfS k φ : SmoothForm I M ℝ k) = SmoothForm.mpullback f hf φ :=
   (rfl)
 
-private theorem ker_cohomologyClass_le_ker_comp_closedFormsPullback (f : M → M')
+private theorem ker_mk_le_ker_comp_closedFormsPullback (f : M → M')
     (hf : ContMDiff I I' ∞ f)
     (hfS : ∀ k, MapsTo (SmoothForm.mpullback (F := ℝ) (k := k) f hf)
       (T.forms k) (S.forms k)) (k : ℕ) :
-    LinearMap.ker (T.cohomologyClass k) ≤
-      LinearMap.ker (S.cohomologyClass k ∘ₗ closedFormsPullback f hf hfS k) := by
+    LinearMap.ker (cohomology.mk T k) ≤
+      LinearMap.ker (cohomology.mk S k ∘ₗ closedFormsPullback f hf hfS k) := by
   intro φ hφ
-  rw [LinearMap.mem_ker, cohomologyClass_eq_zero_iff] at hφ
-  rw [LinearMap.mem_ker, LinearMap.comp_apply, cohomologyClass_eq_zero_iff]
+  rw [LinearMap.mem_ker, cohomology.mk_eq_zero_iff] at hφ
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, cohomology.mk_eq_zero_iff]
   cases k with
   | zero =>
     rw [exactForms_zero, Submodule.mem_bot] at hφ ⊢
@@ -292,18 +292,18 @@ def map (f : M → M') (hf : ContMDiff I I' ∞ f)
     (hfS : ∀ k, MapsTo (SmoothForm.mpullback (F := ℝ) (k := k) f hf)
       (T.forms k) (S.forms k)) (k : ℕ) :
     T.cohomology k →ₗ[ℝ] S.cohomology k :=
-  (T.cohomologyClass k).liftOfSurjective (R := ℝ) (M := T.closedForms k)
-    (M₂ := T.cohomology k) (M₃ := S.cohomology k) (T.cohomologyClass_surjective k)
-    ⟨S.cohomologyClass k ∘ₗ closedFormsPullback f hf hfS k,
-      ker_cohomologyClass_le_ker_comp_closedFormsPullback f hf hfS k⟩
+  (cohomology.mk T k).liftOfSurjective (R := ℝ) (M := T.closedForms k)
+    (M₂ := T.cohomology k) (M₃ := S.cohomology k) (cohomology.mk_surjective T k)
+    ⟨cohomology.mk S k ∘ₗ closedFormsPullback f hf hfS k,
+      ker_mk_le_ker_comp_closedFormsPullback f hf hfS k⟩
 
 /-- The induced map sends the class of a closed form to the class of its pullback. -/
 @[simp]
-theorem map_cohomologyClass (f : M → M') (hf : ContMDiff I I' ∞ f)
+theorem map_mk (f : M → M') (hf : ContMDiff I I' ∞ f)
     (hfS : ∀ k, MapsTo (SmoothForm.mpullback (F := ℝ) (k := k) f hf)
       (T.forms k) (S.forms k)) (k : ℕ) (φ : T.closedForms k) :
-    map f hf hfS k (T.cohomologyClass k φ) =
-      S.cohomologyClass k (closedFormsPullback f hf hfS k φ) := by
+    map f hf hfS k (cohomology.mk T k φ) =
+      cohomology.mk S k (closedFormsPullback f hf hfS k φ) := by
   rw [map, LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
 
 /-- The identity induces the identity on the cohomology of a de Rham subcomplex. -/
@@ -312,8 +312,8 @@ theorem map_id (hS : ∀ k, MapsTo (SmoothForm.mpullback (I := I) (I' := I) (F :
     (id : M → M) contMDiff_id) (S.forms k) (S.forms k)) (k : ℕ) :
     map (S := S) (T := S) id contMDiff_id hS k = LinearMap.id := by
   refine LinearMap.ext fun c ↦ ?_
-  obtain ⟨φ, rfl⟩ := S.cohomologyClass_surjective k c
-  rw [map_cohomologyClass, LinearMap.id_apply]
+  obtain ⟨φ, rfl⟩ := cohomology.mk_surjective S k c
+  rw [map_mk, LinearMap.id_apply]
   exact congrArg _ (Subtype.ext (by simp))
 
 /-- The map induced by a composite is the composite of the induced maps, in the other order. -/
@@ -327,8 +327,8 @@ theorem map_comp (f : M → M') (g : M' → M'') (hf : ContMDiff I I' ∞ f)
       (U.forms k) (S.forms k))
     (k : ℕ) : map (g ∘ f) (hg.comp hf) hgf k = map f hf hfS k ∘ₗ map g hg hgT k := by
   refine LinearMap.ext fun c ↦ ?_
-  obtain ⟨φ, rfl⟩ := U.cohomologyClass_surjective k c
-  rw [LinearMap.comp_apply, map_cohomologyClass, map_cohomologyClass, map_cohomologyClass]
+  obtain ⟨φ, rfl⟩ := cohomology.mk_surjective U k c
+  rw [LinearMap.comp_apply, map_mk, map_mk, map_mk]
   exact congrArg _ (Subtype.ext (SmoothForm.mpullback_mpullback f g hf hg _).symm)
 
 /-- Equal smooth maps induce the same map on the cohomology of de Rham subcomplexes. -/
@@ -348,10 +348,10 @@ theorem map_bijective_of_bijOn (f : M → M') (hf : ContMDiff I I' ∞ f)
       (T.forms k) (S.forms k)) (k : ℕ) :
     Function.Bijective (map f hf (fun k ↦ (h k).mapsTo) k) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
-  · obtain ⟨φ, rfl⟩ := T.cohomologyClass_surjective k c
+  · obtain ⟨φ, rfl⟩ := cohomology.mk_surjective T k c
     have hφ := (mem_closedForms.1 φ.property).1
-    rw [map_cohomologyClass, cohomologyClass_eq_zero_iff, coe_closedFormsPullback] at hc
-    rw [cohomologyClass_eq_zero_iff]
+    rw [map_mk, cohomology.mk_eq_zero_iff, coe_closedFormsPullback] at hc
+    rw [cohomology.mk_eq_zero_iff]
     cases k with
     | zero =>
       rw [exactForms_zero, Submodule.mem_bot] at hc ⊢
@@ -363,14 +363,14 @@ theorem map_bijective_of_bijOn (f : M → M') (hf : ContMDiff I I' ∞ f)
       obtain ⟨γ, hγ, rfl⟩ := (h k).surjOn hβ
       refine ⟨γ, hγ, (h (k + 1)).injOn (T.mextDerivₗ_mem hγ) hφ ?_⟩
       rw [← SmoothForm.mextDerivₗ_mpullback, hdβ]
-  · obtain ⟨ψ, rfl⟩ := S.cohomologyClass_surjective k c
+  · obtain ⟨ψ, rfl⟩ := cohomology.mk_surjective S k c
     obtain ⟨hψ, hdψ⟩ := mem_closedForms.1 ψ.property
     obtain ⟨φ, hφ, hφψ⟩ := (h k).surjOn hψ
     have hdφ : mextDerivₗ I' k φ = 0 := by
       refine (h (k + 1)).injOn (T.mextDerivₗ_mem hφ) (T.forms (k + 1)).zero_mem ?_
       rw [← SmoothForm.mextDerivₗ_mpullback, hφψ, hdψ, map_zero]
-    refine ⟨T.cohomologyClass k ⟨φ, mem_closedForms.2 ⟨hφ, hdφ⟩⟩, ?_⟩
-    rw [map_cohomologyClass]
+    refine ⟨cohomology.mk T k ⟨φ, mem_closedForms.2 ⟨hφ, hdφ⟩⟩, ?_⟩
+    rw [map_mk]
     exact congrArg _ (Subtype.ext hφψ)
 
 /-- A smooth map whose pullback is a bijection from the forms of a de Rham subcomplex `T` onto
@@ -419,11 +419,11 @@ theorem map_eq_of_homotopy {f g : M → M'} (hf : ContMDiff I I' ∞ f) (hg : Co
   obtain rfl : (fun x ↦ F (x, 0)) = f := funext h₀
   obtain rfl : (fun x ↦ F (x, 1)) = g := funext h₁
   refine LinearMap.ext fun c ↦ ?_
-  obtain ⟨φ, rfl⟩ := T.cohomologyClass_surjective k c
+  obtain ⟨φ, rfl⟩ := cohomology.mk_surjective T k c
   obtain ⟨hφT, hdφ⟩ := mem_closedForms.1 φ.property
   have hφ : mextDeriv φ.val.val = 0 := by
     rw [← mextDerivₗ_apply, hdφ, ZeroMemClass.coe_zero]
-  rw [map_cohomologyClass, map_cohomologyClass]
+  rw [map_mk, map_mk]
   cases k with
   | zero =>
     -- In degree zero the two pullbacks agree, by the fundamental theorem of calculus.
@@ -434,7 +434,7 @@ theorem map_eq_of_homotopy {f g : M → M'} (hf : ContMDiff I I' ∞ f) (hg : Co
     rw [coe_closedFormsPullback, coe_closedFormsPullback, SmoothForm.coe_mpullback,
       SmoothForm.coe_mpullback, h]
   | succ k =>
-    refine (cohomologyClass_eq_of_eq_add_mextDerivₗ (hFS k _ hφT) (Subtype.ext ?_)).symm
+    refine (cohomology.mk_eq_mk_of_eq_add_mextDerivₗ (hFS k _ hφT) (Subtype.ext ?_)).symm
     have h := mextDeriv_homotopyOperator_mpullback (hF.of_le (by simp))
       (φ.val.isSmoothForm.of_le (by simp)) hφ
     rw [Submodule.coe_add, mextDerivₗ_apply, homotopyOperatorₗ_apply, SmoothForm.coe_mpullback, h,

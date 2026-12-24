@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Interior
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 
@@ -39,8 +41,10 @@ from this description by naturality.
 * **Transgression.** If an invariant one-form `α` takes a constant value `c(ξ)` on every
   fundamental vector field `ξ_M`, then `dα` is basic, although `α` is not basic unless `c = 0`. The
   class `[dα]` in the basic cohomology depends only on `c`
-  (`TauCeti.basicCohomology.transgression_eq`). For a connection form `A` and an invariant
-  covector `c`, taking `α = ⟨c, A⟩` gives the pairing of the curvature class with `c`.
+  (`TauCeti.basicCohomology.transgression_eq`). For a connection form `A` and a
+  coadjoint-fixed covector `ν`, taking `α = ⟨ν, A⟩` shows that `⟨ν, dA⟩` is basic
+  (`TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection`); its class is the pairing of the
+  curvature class with `ν`.
 
 ## Main definitions
 
@@ -238,20 +242,21 @@ variable (I G) in
 /-- The class in basic cohomology of a closed basic form. -/
 def mk {k : ℕ} (α : SmoothForm I' M ℝ k) (hα : α ∈ basicForms I G I' M ℝ k)
     (hdα : mextDerivₗ I' k α = 0) : basicCohomology I G I' M k :=
-  (basicSubcomplex I G I' M).cohomologyClass k ⟨α, DeRhamSubcomplex.mem_closedForms.2 ⟨hα, hdα⟩⟩
+  DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k
+    ⟨α, DeRhamSubcomplex.mem_closedForms.2 ⟨hα, hdα⟩⟩
 
 /-- The class of a closed basic form in basic cohomology is its class in the cohomology of the basic
 subcomplex. -/
 theorem mk_def {k : ℕ} (α : SmoothForm I' M ℝ k) (hα : α ∈ basicForms I G I' M ℝ k)
     (hdα : mextDerivₗ I' k α = 0) :
-    mk I G α hα hdα = (basicSubcomplex I G I' M).cohomologyClass k
+    mk I G α hα hdα = DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k
       ⟨α, DeRhamSubcomplex.mem_closedForms.2 ⟨(basicSubcomplex_forms k).ge hα, hdα⟩⟩ :=
   (rfl)
 
 /-- Every basic cohomology class is represented by a closed basic form. -/
 theorem exists_mk_eq {k : ℕ} (c : basicCohomology I G I' M k) :
     ∃ α hα hdα, mk I G (I' := I') (M := M) α hα hdα = c := by
-  obtain ⟨α, rfl⟩ := (basicSubcomplex I G I' M).cohomologyClass_surjective k c
+  obtain ⟨α, rfl⟩ := DeRhamSubcomplex.cohomology.mk_surjective (basicSubcomplex I G I' M) k c
   obtain ⟨hα, hdα⟩ := DeRhamSubcomplex.mem_closedForms.1 α.property
   exact ⟨α, hα, hdα, rfl⟩
 
@@ -262,7 +267,7 @@ theorem mk_eq_mk_iff {k : ℕ} {α α' : SmoothForm I' M ℝ (k + 1)}
     {hα' : α' ∈ basicForms I G I' M ℝ (k + 1)} {hdα' : mextDerivₗ I' (k + 1) α' = 0} :
     mk I G α hα hdα = mk I G α' hα' hdα' ↔
       ∃ β ∈ basicForms I G I' M ℝ k, α = α' + mextDerivₗ I' k β := by
-  rw [mk, mk, DeRhamSubcomplex.cohomologyClass_eq_iff, DeRhamSubcomplex.exactForms_succ,
+  rw [mk, mk, DeRhamSubcomplex.cohomology.mk_eq_mk_iff, DeRhamSubcomplex.exactForms_succ,
     Submodule.mem_map, basicSubcomplex_forms]
   simp only [eq_sub_iff_add_eq', eq_comm (a := α)]
 
@@ -272,7 +277,7 @@ theorem mk_add {k : ℕ} {α α' : SmoothForm I' M ℝ k} (hα : α ∈ basicFor
     (hdα' : mextDerivₗ I' k α' = 0) :
     mk I G (α + α') (add_mem hα hα') (by rw [map_add, hdα, hdα', add_zero]) =
       mk I G α hα hdα + mk I G α' hα' hdα' :=
-  ((basicSubcomplex I G I' M).cohomologyClass k).map_add ⟨α, _⟩ ⟨α', _⟩
+  (DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k).map_add ⟨α, _⟩ ⟨α', _⟩
 
 /-- The class of a closed basic form is zero exactly when the form is an exact form of the basic
 subcomplex: zero in degree zero, and the exterior derivative of a basic form in positive degree. -/
@@ -280,26 +285,26 @@ subcomplex: zero in degree zero, and the exterior derivative of a basic form in 
 theorem mk_eq_zero_iff {k : ℕ} {α : SmoothForm I' M ℝ k} {hα : α ∈ basicForms I G I' M ℝ k}
     {hdα : mextDerivₗ I' k α = 0} :
     mk I G α hα hdα = 0 ↔ α ∈ (basicSubcomplex I G I' M).exactForms k :=
-  DeRhamSubcomplex.cohomologyClass_eq_zero_iff
+  DeRhamSubcomplex.cohomology.mk_eq_zero_iff
 
 /-- The class of the zero form is zero. -/
 @[simp]
 theorem mk_zero {k : ℕ} :
     mk I G (0 : SmoothForm I' M ℝ k) (zero_mem _) (map_zero _) = 0 :=
-  ((basicSubcomplex I G I' M).cohomologyClass k).map_zero
+  (DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k).map_zero
 
 /-- The class of a scalar multiple of a closed basic form is the scalar multiple of its class. -/
 theorem mk_smul {k : ℕ} (r : ℝ) {α : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
     (hdα : mextDerivₗ I' k α = 0) :
     mk I G (r • α) (Submodule.smul_mem _ r hα) (by rw [map_smul, hdα, smul_zero]) =
       r • mk I G α hα hdα :=
-  ((basicSubcomplex I G I' M).cohomologyClass k).map_smul r ⟨α, _⟩
+  (DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k).map_smul r ⟨α, _⟩
 
 /-- The class of the negative of a closed basic form is the negative of its class. -/
 theorem mk_neg {k : ℕ} {α : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
     (hdα : mextDerivₗ I' k α = 0) :
     mk I G (-α) (neg_mem hα) (by rw [map_neg, hdα, neg_zero]) = -mk I G α hα hdα :=
-  map_neg ((basicSubcomplex I G I' M).cohomologyClass k) ⟨α, _⟩
+  map_neg (DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k) ⟨α, _⟩
 
 /-- The class of a difference of closed basic forms is the difference of their classes. -/
 theorem mk_sub {k : ℕ} {α α' : SmoothForm I' M ℝ k} (hα : α ∈ basicForms I G I' M ℝ k)
@@ -307,7 +312,7 @@ theorem mk_sub {k : ℕ} {α α' : SmoothForm I' M ℝ k} (hα : α ∈ basicFor
     (hdα' : mextDerivₗ I' k α' = 0) :
     mk I G (α - α') (sub_mem hα hα') (by rw [map_sub, hdα, hdα', sub_zero]) =
       mk I G α hα hdα - mk I G α' hα' hdα' :=
-  map_sub ((basicSubcomplex I G I' M).cohomologyClass k) ⟨α, _⟩ ⟨α', _⟩
+  map_sub (DeRhamSubcomplex.cohomology.mk (basicSubcomplex I G I' M) k) ⟨α, _⟩ ⟨α', _⟩
 
 section Map
 
@@ -342,7 +347,7 @@ theorem map_mk {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) (
     map hρ f hf hfρ k (mk I₂ G₂ α hα hdα) =
       mk I G (SmoothForm.mpullback f hf α) (mpullback_mem_basicForms hρ hf hfρ hα)
         (by rw [SmoothForm.mextDerivₗ_mpullback, hdα, map_zero]) := by
-  rw [map, mk, DeRhamSubcomplex.map_cohomologyClass, mk]
+  rw [map, mk, DeRhamSubcomplex.map_mk, mk]
   exact congrArg _ (Subtype.ext (DeRhamSubcomplex.coe_closedFormsPullback _ _ _ _ _))
 
 /-- **Homotopy invariance of basic cohomology.** If `Φ : M × [0, 1] → N` is a smooth homotopy
@@ -449,6 +454,25 @@ theorem _root_.TauCeti.mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorFie
     have hv : v = ![v 0] := funext fun i ↦ by rw [Subsingleton.elim i 0]; rfl
     rw [hv]
     exact mextDerivₗ_apply_fundamentalVectorField_eq_zero hinv hα ξ x (v 0)
+
+variable [FiniteDimensional ℝ E] in
+/-- **The pairing of the derivative of a connection form with an invariant covector is basic.**
+Let `A` be a `𝔤`-valued one-form on `M` with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_M) = -ξ`, and let
+`ν` be fixed by the coadjoint action. Then `⟨ν, dA⟩` is a basic two-form. -/
+theorem _root_.TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection
+    {ν : Module.Dual ℝ (GroupLieAlgebra I G)}
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) {A : SmoothForm I' M E 1}
+    (hAinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+        (ContMDiffSMul.contMDiff_const_smul (I := I) g) A =
+      SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
+    (hA : ∀ x (ξ : GroupLieAlgebra I G), A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
+    SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) (mextDerivₗ I' 1 A) ∈
+      basicForms I G I' M ℝ 2 := by
+  -- The pairing `⟨ν, A⟩` is invariant, takes the value `-ν(ξ)` on `ξ_M`, and `d⟨ν, A⟩ = ⟨ν, dA⟩`.
+  rw [← SmoothForm.mextDerivₗ_mapCoeff]
+  exact mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq (c := -ν)
+    (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
+    fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν
 
 /-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
 fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in
