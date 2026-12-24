@@ -32,8 +32,8 @@ gives two theorems:
 
 The field need not be algebraically closed, and no density of the smooth locus is assumed. In
 characteristic zero reducedness of `X` is not assumed either: `X*` is always reduced, so `X` is
-reduced if `ν` is an isomorphism. For the cusp `y² = x³` in characteristic `2`, which is reduced but not normal, `ν` is an
-isomorphism although the cusp is not smooth.
+reduced if `ν` is an isomorphism. For the cusp `y² = x³` in characteristic `2`, which is reduced but
+not normal, `ν` is an isomorphism although the cusp is not smooth.
 
 ## Main results
 
