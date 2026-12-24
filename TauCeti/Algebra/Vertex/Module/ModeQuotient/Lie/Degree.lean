@@ -8,6 +8,9 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Basic
 public import TauCeti.Algebra.Vertex.FieldDegree
 
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # Degrees on the mode Lie algebra
 
@@ -154,92 +157,63 @@ section Internal
 variable {A : FormalVertexAxioms R V} {G : ℤ → Submodule R V} (hGi : DirectSum.IsInternal G)
   (hT : ∀ {p : ℤ} {a : V}, a ∈ G p → A.translation a ∈ G (p + 1))
 
-/-- The projection of `V` onto `G p` along the other pieces. -/
-private noncomputable def stateProj (p : ℤ) : V →ₗ[R] V :=
-  letI := hGi.chooseDecomposition
-  (G p).subtype ∘ₗ DirectSum.component R ℤ (fun i ↦ G i) p ∘ₗ
-    (DirectSum.decomposeLinearEquiv G).toLinearMap
+section Projection
 
-private theorem stateProj_apply (p : ℤ) (a : V) :
-    letI := hGi.chooseDecomposition
-    stateProj hGi p a = (DirectSum.decompose G a p : V) := by
-  let := hGi.chooseDecomposition
-  simp only [stateProj, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    DirectSum.decomposeLinearEquiv_apply, ← DirectSum.apply_eq_component,
-    Submodule.subtype_apply]
-
-private theorem stateProj_of_mem_self {p : ℤ} {a : V} (ha : a ∈ G p) :
-    stateProj hGi p a = a := by
-  let := hGi.chooseDecomposition
-  rw [stateProj_apply]
-  exact DirectSum.decompose_of_mem_same G ha
-
-private theorem stateProj_of_mem_ne {p q : ℤ} {a : V} (ha : a ∈ G q) (hqp : q ≠ p) :
-    stateProj hGi p a = 0 := by
-  let := hGi.chooseDecomposition
-  rw [stateProj_apply]
-  exact DirectSum.decompose_of_mem_ne G ha hqp
-
-include hT in
-/-- Projection commutes with translation up to the degree shift. -/
-private theorem stateProj_translation (p : ℤ) (a : V) :
-    stateProj hGi (p + 1) (A.translation a) = A.translation (stateProj hGi p a) := by
-  have ha : a ∈ ⨆ q, G q := by
-    rw [hGi.submodule_iSup_eq_top]
-    exact Submodule.mem_top
-  refine Submodule.iSup_induction G
-    (motive := fun a ↦ stateProj hGi (p + 1) (A.translation a) =
-      A.translation (stateProj hGi p a)) ha (fun q a ha ↦ ?_) (by simp)
-    (fun a b ha hb ↦ by simp only [map_add, ha, hb])
-  by_cases h : q = p
-  · subst h
-    rw [stateProj_of_mem_self hGi (hT ha), stateProj_of_mem_self hGi ha]
-  · rw [stateProj_of_mem_ne hGi (hT ha) (by omega), stateProj_of_mem_ne hGi ha h, map_zero]
+variable [DirectSum.Decomposition G]
 
 include hT in
 /-- The degree-`d` projection of the mode quotient: `a(m) ↦ (π_{d+m+1} a)(m)`. -/
 private noncomputable def degreeProj (d : ℤ) : ModeQuotient A →ₗ[R] ModeQuotient A :=
-  lift A (fun m ↦ generatorₗ A m ∘ₗ stateProj hGi (d + m + 1)) (by
+  lift A (fun m ↦ generatorₗ A m ∘ₗ homogeneousComponent G (d + m + 1)) (by
     intro a m
     simp only [LinearMap.comp_apply, generatorₗ_apply]
-    rw [stateProj_translation hGi hT (d + m) a, generator_translation,
+    have hshift : homogeneousComponent G (d + m + 1) (A.translation a) =
+        A.translation (homogeneousComponent G (d + m) a) := by
+      rw [homogeneousComponent_apply, homogeneousComponent_apply]
+      exact (DirectSum.map_decompose_shift G G A.translation.toAddMonoidHom (· + 1)
+        (add_left_injective 1) (fun _ _ ha ↦ hT ha) (d + m) a).symm
+    rw [hshift, generator_translation,
       show d + (m - 1) + 1 = d + m by ring, neg_smul, neg_add_cancel])
 
 include hT in
 private theorem degreeProj_generator (d m : ℤ) (a : V) :
-    degreeProj hGi hT d (generator A a m) = generator A (stateProj hGi (d + m + 1) a) m := by
+    degreeProj (G := G) hT d (generator A a m) =
+      generator A (homogeneousComponent G (d + m + 1) a) m := by
   simp [degreeProj]
 
 include hT in
 private theorem degreeProj_of_mem_self {d : ℤ} {x : ModeQuotient A}
-    (hx : x ∈ degreeSubmodule A G d) : degreeProj hGi hT d x = x := by
-  have hle : degreeSubmodule A G d ≤ LinearMap.ker (degreeProj hGi hT d - LinearMap.id) :=
+    (hx : x ∈ degreeSubmodule A G d) : degreeProj (G := G) hT d x = x := by
+  have hle : degreeSubmodule A G d ≤ LinearMap.ker (degreeProj (G := G) hT d - LinearMap.id) :=
     degreeSubmodule_le_iff.2 fun a m ha ↦ by
-      rw [LinearMap.mem_ker, LinearMap.sub_apply, degreeProj_generator,
-        stateProj_of_mem_self hGi ha, LinearMap.id_apply, sub_self]
+      rw [LinearMap.mem_ker, LinearMap.sub_apply, degreeProj_generator (G := G),
+        homogeneousComponent_apply_of_mem G ha, LinearMap.id_apply, sub_self]
   simpa [sub_eq_zero] using hle hx
 
 include hT in
 private theorem degreeProj_of_mem_ne {d e : ℤ} {x : ModeQuotient A}
-    (hx : x ∈ degreeSubmodule A G e) (hed : e ≠ d) : degreeProj hGi hT d x = 0 := by
-  have hle : degreeSubmodule A G e ≤ LinearMap.ker (degreeProj hGi hT d) :=
+    (hx : x ∈ degreeSubmodule A G e) (hed : e ≠ d) : degreeProj (G := G) hT d x = 0 := by
+  have hle : degreeSubmodule A G e ≤ LinearMap.ker (degreeProj (G := G) hT d) :=
     degreeSubmodule_le_iff.2 fun a m ha ↦ by
-      rw [LinearMap.mem_ker, degreeProj_generator, stateProj_of_mem_ne hGi ha (by omega),
-        generator_zero]
+      rw [LinearMap.mem_ker, degreeProj_generator (G := G),
+        homogeneousComponent_apply_of_mem_ne G ha (by omega), generator_zero]
   exact hle hx
+
+end Projection
 
 include hGi hT in
 /-- **The degree pieces are independent**, when the state pieces form an internal direct sum
 and translation raises their degree by one. -/
 theorem iSupIndep_degreeSubmodule : iSupIndep (degreeSubmodule A G) := by
+  let := hGi.chooseDecomposition
   intro d
   rw [Submodule.disjoint_def]
   intro x hx hx'
   -- the degree-`d` projection fixes `x` and kills every other degree piece
   have hker : (⨆ e, ⨆ (_ : e ≠ d), degreeSubmodule A G e) ≤
-      LinearMap.ker (degreeProj hGi hT d) :=
-    iSup₂_le fun e he y hy ↦ LinearMap.mem_ker.2 (degreeProj_of_mem_ne hGi hT hy he)
-  rw [← degreeProj_of_mem_self hGi hT hx]
+      LinearMap.ker (degreeProj (G := G) hT d) :=
+    iSup₂_le fun e he y hy ↦ LinearMap.mem_ker.2 (degreeProj_of_mem_ne (G := G) hT hy he)
+  rw [← degreeProj_of_mem_self (G := G) hT hx]
   exact hker hx'
 
 include hGi hT in
