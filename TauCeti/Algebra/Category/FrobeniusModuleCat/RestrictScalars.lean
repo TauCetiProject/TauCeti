@@ -680,7 +680,7 @@ modules, along a functional `t` as in `restrictExtendScalarsAdj`. -/
 def restrictExtendScalarsFiniteProjectiveAdj :
     restrictScalarsFiniteProjective (algebraMap R S) hστ
         (RingHom.finite_algebraMap.mpr inferInstance)
-        (RingHom.projective_algebraMap.mpr inferInstance) ⊣
+        (RingHom.projective_toModule_algebraMap R S) ⊣
       extendScalarsFiniteProjective (algebraMap R S) hστ :=
   (restrictExtendScalarsAdj hστ t ht).fullSubcategory _ _
 
@@ -700,7 +700,7 @@ theorem restrictExtendScalarsFiniteProjectiveAdj_homEquiv_apply_hom
     {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
     (φ : (restrictScalarsFiniteProjective (algebraMap R S) hστ
         (RingHom.finite_algebraMap.mpr inferInstance)
-        (RingHom.projective_algebraMap.mpr inferInstance)).obj N ⟶ M) :
+        (RingHom.projective_toModule_algebraMap R S)).obj N ⟶ M) :
     ((restrictExtendScalarsFiniteProjectiveAdj hστ t ht).homEquiv N M φ).hom =
       (restrictExtendScalarsAdj hστ t ht).homEquiv N.obj M.obj φ.hom := by
   rw [restrictExtendScalarsFiniteProjectiveAdj]

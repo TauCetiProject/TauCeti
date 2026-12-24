@@ -37,7 +37,8 @@ Adapted from `cameronfreer/exchangeability` (`PathSpace/CylinderHelpers.lean`,
 
 The prefix events `{ω | ∀ i : Fin n, X i ω = w i}`, on which the first `n` values of the process
 spell the word `w`, are treated at the end: `measurableSet_setOf_forall_fin_eq` gives their
-measurability, `setOf_inter_prefix_eq_prefix_snoc` their extension by one letter, and
+measurability, `pathLaw_setOf_forall_fin_eq` their measure as the path-law mass of the paths
+beginning with `w`, `setOf_inter_prefix_eq_prefix_snoc` their extension by one letter, and
 `AEMeasurable.setIntegral_indicator_prefix` the integral over one of them of the indicator of
 `X n = c`.
 -/
@@ -282,6 +283,18 @@ theorem measurableSet_setOf_forall_fin_eq [MeasurableSpace α] [MeasurableSingle
     (w : Fin n → α) : MeasurableSet[m] {ω | ∀ i : Fin n, X i ω = w i} := by
   simpa only [blockCylinder, Set.mem_singleton_iff] using
     measurableSet_blockCylinder hX fun i => measurableSet_singleton (w i)
+
+/-- For almost everywhere measurable values, the path law gives the set of paths beginning with the
+word `w` the measure of the prefix event on which the first values of the process spell `w`. -/
+theorem pathLaw_setOf_forall_fin_eq [MeasurableSpace Ω] [MeasurableSpace α]
+    [MeasurableSingletonClass α] {μ : Measure Ω} {X : ℕ → Ω → α} (hX : ∀ i, AEMeasurable (X i) μ)
+    {n : ℕ} (w : Fin n → α) :
+    pathLaw μ X {x | ∀ i : Fin n, x i = w i} = μ {ω | ∀ i : Fin n, X i ω = w i} := by
+  have hC : MeasurableSet {x : ℕ → α | ∀ i : Fin n, x i = w i} :=
+    measurableSet_setOf_forall_fin_eq (X := fun i (x : ℕ → α) => x i)
+      (fun i => measurable_pi_apply _) w
+  rw [pathLaw_def, Measure.map_apply_of_aemeasurable (AEMeasurable.of_eval hX) hC,
+    Set.preimage_ofPred_eq]
 
 /-- On the prefix event of a word `w` of length `n`, the indicator of `X n = c` integrates to
 `μ.real` of the prefix event of `Fin.snoc w c`, the real-valued measure (`0` if the event has

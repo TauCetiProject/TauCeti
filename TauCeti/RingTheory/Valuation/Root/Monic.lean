@@ -54,6 +54,8 @@ coefficients and unit discriminant the derivative is a unit, is stated over a co
   `map_eval_eq_of_one_lt` for the monic quadratic `t² + at + c`, and its consequence that
   `t² + at - c` has a pole exactly where `t` does — the `x`-coordinate `λ² + a₁λ - a₂ - x₁ - x₂`
   of a chord sum, read in its slope `λ`.
+* `Valuation.le_one_of_root_quadratic`: a root of a monic quadratic `t² + at + c` with
+  `ν`-integral coefficients has value at most one.
 * `Valuation.map_cubic_eq_of_one_lt` and `Valuation.le_one_of_root_cubic`: the two statements above
   for the monic cubic `t³ + at² + bt + c`, which is the shape a Weierstrass equation takes.
 * `Valuation.map_cubic_deriv_eq_one`: at a root of a monic cubic `t³ + at² + bt + c` whose
@@ -235,6 +237,12 @@ lemma map_quadratic_eq_of_one_lt (ha : ν a ≤ 1) (hc : ν c ≤ 1) (ht : 1 < �
     interval_cases i <;> simp [ha, hc]) ht
   rw [hdeg] at h
   simpa [eval_X_pow] using h
+
+/-- A root of a monic quadratic with integral coefficients is integral. -/
+lemma le_one_of_root_quadratic (ha : ν a ≤ 1) (hc : ν c ≤ 1) (heq : t ^ 2 + a * t + c = 0) :
+    ν t ≤ 1 :=
+  le_of_not_gt fun ht ↦ pow_ne_zero 2 (zero_le.trans_lt ht).ne' <| by
+    rw [← ν.map_quadratic_eq_of_one_lt ha hc ht, heq, map_zero]
 
 /-- **A monic quadratic with integral coefficients has a pole exactly where its variable does**:
 `1 < ν (t² + a t - c)` if and only if `1 < ν t`, for `ν a ≤ 1` and `ν c ≤ 1`. -/

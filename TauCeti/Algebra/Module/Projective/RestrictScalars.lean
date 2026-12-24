@@ -26,8 +26,8 @@ if the `R`-action on an `S`-module factors through a surjection `R → S`, a spl
 Projectivity descends along an algebra `S` over `R` that has an `R`-linear retraction `S → R`:
 if `S ⊗[R] M` is projective over `S`, then `M` is projective over `R`. No flatness is needed.
 
-An `R`-algebra `S` is projective for the module structure defined by its algebra map exactly when it
-is projective over `R` (`RingHom.projective_algebraMap`).
+An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S` (`RingHom.projective_toModule_algebraMap`).
 
 ## References
 
@@ -38,13 +38,6 @@ is projective over `R` (`RingHom.projective_algebraMap`).
 public section
 
 open scoped TensorProduct
-
-/-- `S` is projective for the `R`-module structure defined by `algebraMap R S` exactly when it is
-projective for that of the algebra. This is the counterpart of `RingHom.finite_algebraMap`. -/
-theorem RingHom.projective_algebraMap {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S] :
-    (letI := (algebraMap R S).toModule; Module.Projective R S) ↔ Module.Projective R S :=
-  iff_of_eq <| congrArg (fun m : Module R S ↦ @Module.Projective R _ S _ m) <|
-    Module.ext' _ _ fun r s ↦ (Algebra.smul_def r s).symm
 
 namespace Module.Projective
 
@@ -104,3 +97,10 @@ theorem of_surjective_smul [Projective R P]
   exact ⟨j, LinearMap.ext fun x => LinearMap.congr_fun hi x⟩
 
 end Module.Projective
+
+/-- An `R`-algebra `S` which is projective over `R` is projective for the module structure given by
+`algebraMap R S`. -/
+theorem RingHom.projective_toModule_algebraMap (R S : Type*) [CommSemiring R] [Semiring S]
+    [Algebra R S] [Module.Projective R S] :
+    letI := (algebraMap R S).toModule; Module.Projective R S := by
+  rwa [Module.ext' (algebraMap R S).toModule Algebra.toModule fun r s ↦ (Algebra.smul_def r s).symm]
