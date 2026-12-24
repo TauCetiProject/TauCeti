@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.SpecialFunctions.Exp
+public import TauCeti.Algebra.BigOperators.Finset.NormalizeWeights
 public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -128,6 +129,18 @@ theorem softmax_const (c : ℝ) : softmax (fun _ : ι ↦ c) = fun _ ↦ (Fintyp
   have := (Real.exp_pos c).ne'
   simp only [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp
+
+/-- Reweighting a softmax vector by exponentials and normalizing adds the exponents to the
+scores: `normalizeWeights (fun i ↦ softmax z i * exp (v i)) = softmax (z + v)`. -/
+theorem normalizeWeights_softmax_mul_exp (z v : ι → ℝ) :
+    normalizeWeights (fun i ↦ softmax z i * Real.exp (v i)) = softmax (fun i ↦ z i + v i) := by
+  cases isEmpty_or_nonempty ι
+  · exact funext fun i ↦ isEmptyElim i
+  have hZ : (∑ j, Real.exp (z j))⁻¹ ≠ 0 :=
+    inv_ne_zero (Finset.univ.sum_exp_pos Finset.univ_nonempty z).ne'
+  simp_rw [softmax_apply, div_mul_eq_mul_div, div_eq_inv_mul _ (∑ j, Real.exp (z j)),
+    ← Real.exp_add, normalizeWeights_const_mul hZ]
+  exact funext fun i ↦ by rw [normalizeWeights_apply, softmax_apply]
 
 /-- The logarithm of a softmax coordinate: `log (softmax z i) = z i - log (∑ j, exp (z j))`. -/
 theorem log_softmax (z : ι → ℝ) (i : ι) :
