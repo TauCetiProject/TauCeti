@@ -16,8 +16,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 # The length–area inequality for a holomorphic map
 
 The **length–area method** converts the finiteness of the Dirichlet integral
-`∫⁻ z in s, ‖deriv f z‖ₑ ^ 2` — which `TauCeti/Analysis/Complex/Conformal/Area.lean` identifies
-with the area of `f '' s` — into a statement about *lengths*: among the circles `‖z - ζ‖ = ρ`
+`∫⁻ z in s, ‖deriv f z‖ₑ ^ 2` — which
+`TauCeti/Analysis/Complex/Conformal/Area/Basic.lean` identifies with the area of `f '' s` — into a
+statement about *lengths*: among the circles `‖z - ζ‖ = ρ`
 with `r < ρ < R`, at least one has a short image. This file is the holomorphic half of that
 method. The measure-theoretic half is
 `TauCeti/MeasureTheory/Integral/Circle/LIntegral.lean`, which proves the length–area inequality and
@@ -32,7 +33,7 @@ sides of the general estimates then mean:
   `ρ ≤ 0` it is `0` by the `ENNReal.ofReal ρ` convention of `TauCeti.circleLIntegral`, and carries
   no geometric reading);
 * its plane integral of squares is the Dirichlet integral of `f` over `s`, hence by
-  `Conformal/Area.lean` the area of `f '' s`.
+  `Conformal/Area/Basic.lean` the area of `f '' s`.
 
 So the length–area inequality reads
 `∫⁻ ρ in Ioi 0, ℓ ρ ^ 2 / ρ ≤ 2 π * volume (f '' s)`, and Wolff's lemma reads: on every annulus,
@@ -73,7 +74,7 @@ to degenerate to a point.
   so the branch cut chosen in the definition is immaterial.
 * `TauCeti.lintegral_circleImageLength_sq_div_le_lintegral_enorm_deriv_sq` — the **length–area
   inequality**, and `TauCeti.lintegral_circleImageLength_sq_div_le_volume_image` its form with the
-  area of `f '' s` on the right, through the area formula of `Conformal/Area.lean`.
+  area of `f '' s` on the right, through the area formula of `Conformal/Area/Basic.lean`.
 * `TauCeti.exists_circleImageLength_sq_lt` and
   `TauCeti.exists_circleImageLength_sq_lt_of_volume_image` — **Wolff's lemma**: a radius with
   `ℓ ρ ^ 2 < c` exists in every annulus `r < ρ < R` on which `2 π A < c * log (R / r)`.
@@ -83,7 +84,7 @@ to degenerate to a point.
 * `TauCeti.liminf_circleImageLength_nhdsGT_eq_zero` — the same statement as a lower limit at the
   centre, which is the exact sense in which the method makes arcs short.
 
-Complex differentiability is used in exactly two places: through `Conformal/Area.lean`, where
+Complex differentiability is used in exactly two places: through `Conformal/Area/Basic.lean`, where
 differentiability at each point of `s` replaces the Dirichlet integral by the area of the image, and
 in the chord bound, where holomorphy on a neighbourhood of the arc lets the fundamental theorem of
 calculus be applied along it. The estimates themselves hold for the measurable function `deriv f`

@@ -204,6 +204,28 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
   · simpa only [r', R', min_eq_left hle, max_eq_right hle] using heq.symm
   · simpa only [r', R', min_eq_right hle, max_eq_left hle] using heq
 
+/-- **Radius independence outside a closed ball.** If `f` is complex differentiable off the closed
+ball of radius `ρ ≥ 0` about `c`, then its circle Laurent coefficients agree at every two radii
+`r, R > ρ`. -/
+theorem circleLaurentCoeff_eq_of_differentiable_on_compl_closedBall {f : ℂ → E} {c : ℂ}
+    {ρ r R : ℝ} (hρ : 0 ≤ ρ) (hρr : ρ < r) (hρR : ρ < R)
+    (hf : DifferentiableOn ℂ f (closedBall c ρ)ᶜ) (n : ℤ) :
+    circleLaurentCoeff f c r n = circleLaurentCoeff f c R n := by
+  have hset : (Metric.closedBall c ρ)ᶜ = {z : ℂ | ρ < dist z c} := by
+    ext z
+    simp [Metric.mem_closedBall]
+  have hcont : ContinuousOn f (Metric.eball c ⊤ \ Metric.closedBall c ρ) := by
+    rw [eball_top_sdiff_closedBall, ← hset]
+    exact hf.continuousOn
+  have hdiff : ∀ z ∈ (Metric.eball c ⊤ \ Metric.closedBall c ρ) \ (∅ : Set ℂ),
+      DifferentiableAt ℂ f z := by
+    intro z hz
+    rw [eball_top_sdiff_closedBall, ← hset] at hz
+    exact hf.differentiableAt ((isOpen_compl_iff.mpr isClosed_closedBall).mem_nhds hz.1)
+  exact circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
+    (c := c) (f := f) (r := ρ) (ρ₁ := r) (ρ₂ := R) (R := ⊤) (s := ∅)
+    hρ hρr hρR ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top countable_empty hcont hdiff n
+
 /-- The negative-degree Laurent coefficients vanish on a circle bounding a closed disc on which the
 function is continuous and complex differentiable away from a countable exceptional set in the open
 disc. This is Mathlib's Cauchy-Goursat theorem for discs,
@@ -248,12 +270,6 @@ other degree, on every circle of positive radius. -/
     circleLaurentCoeff (fun z : ℂ => z) 0 R n = if n = 1 then (1 : ℂ) else 0 := by
   have h := circleLaurentCoeff_sub_zpow_smul (1 : ℂ) (0 : ℂ) hR (1 : ℤ) n
   simpa using h
-
-/-- The degree-`1` circle Laurent coefficient of the identity function is `1` on any circle of
-positive radius. -/
-theorem circleLaurentCoeff_id_one {R : ℝ} (hR : 0 < R) :
-    circleLaurentCoeff (fun z : ℂ => z) 0 R 1 = 1 := by
-  simpa using circleLaurentCoeff_id hR 1
 
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals

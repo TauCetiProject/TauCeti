@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-public import TauCeti.Analysis.Contour.Residue.Basic
 
 /-!
 # Basic facts about circular parametrizations
@@ -23,9 +22,6 @@ Consequently the exponential `t ↦ exp (2π i t / L)` and its conjugate cover t
 Substituting `w = 1/z` in a circle integral reverses the orientation of the circle:
 `∮_{|w| = r} -g(1/w)/w² dw = -∮_{|z| = 1/r} g(z) dz`
 (`TauCeti.Contour.circleIntegral_neg_inv_sq_smul_comp_inv`).
-This substitution also identifies the `(-1)`-st circle Laurent coefficient of an exterior
-holomorphic function with the residue at the origin of `w ↦ g(1/w) / w²`
-(`TauCeti.Contour.circleLaurentCoeff_neg_one_eq_residue`).
 -/
 
 public section
@@ -115,80 +111,5 @@ theorem circleIntegral_neg_inv_sq_smul_comp_inv (g : ℂ → E) (r : ℝ) :
     intervalIntegral.integral_comp_neg, neg_zero]
   congr 1
   simpa using hper.intervalIntegral_add_eq (-(2 * π)) 0
-
-/-- **The `(-1)`-st Laurent coefficient as a residue.** If `g` is holomorphic outside the closed
-unit disc, then for every radius `R > 1` the coefficient of `z⁻¹` at radius `R` is the residue at
-`0` of `w ↦ g (w⁻¹) / w²`. This is the substitution `w = 1 / z` in the circle integral defining the
-coefficient. -/
-theorem circleLaurentCoeff_neg_one_eq_residue {g : ℂ → ℂ} {R : ℝ} (hR : 1 < R)
-    (hg : DifferentiableOn ℂ g {z : ℂ | 1 < ‖z‖}) :
-    circleLaurentCoeff g 0 R (-1) =
-      residue (fun w : ℂ => (w ^ 2)⁻¹ • g w⁻¹) 0 := by
-  have hRpos : 0 < R := by linarith
-  let r : ℝ := (2 * R)⁻¹
-  have hrpos : 0 < r := by dsimp only [r]; positivity
-  have hrinv : r⁻¹ = 2 * R := by
-    dsimp only [r]
-    field_simp [hRpos.ne']
-  have hr_lt_one : r < 1 := by
-    dsimp only [r]
-    exact inv_lt_one_of_one_lt₀ (by linarith : (1 : ℝ) < 2 * R)
-  -- On the punctured small disc, `w ↦ g (w⁻¹) / w²` is holomorphic.
-  have hdiff : DifferentiableOn ℂ (fun w : ℂ => (w ^ 2)⁻¹ • g w⁻¹)
-      (Metric.closedBall (0 : ℂ) r \ {0}) := by
-    intro w hw
-    have hwne : w ≠ 0 := hw.2
-    have hwnorm : ‖w‖ ≤ r := by
-      simpa [Metric.mem_closedBall, dist_zero_right] using hw.1
-    have hwpos : 0 < ‖w‖ := norm_pos_iff.mpr hwne
-    have hwinv : 1 < ‖w⁻¹‖ := by
-      rw [norm_inv]
-      exact (one_lt_inv₀ hwpos).2 (hwnorm.trans_lt hr_lt_one)
-    have hgat : DifferentiableAt ℂ g w⁻¹ :=
-      hg.differentiableAt ((isOpen_lt continuous_const continuous_norm).mem_nhds hwinv)
-    have hinvat : DifferentiableAt ℂ (fun z : ℂ => z⁻¹) w := differentiableAt_inv hwne
-    have hcomp : DifferentiableAt ℂ (fun z : ℂ => g z⁻¹) w := hgat.comp w hinvat
-    have hsq : DifferentiableAt ℂ (fun z : ℂ => (z ^ 2)⁻¹) w :=
-      (differentiableAt_id.pow 2).inv (pow_ne_zero 2 hwne)
-    exact (hsq.smul hcomp).differentiableWithinAt
-  have hres := residue_eq_circleIntegral (f := fun w : ℂ => (w ^ 2)⁻¹ • g w⁻¹)
-    (z₀ := 0) (r := r) hrpos hdiff
-  -- Substituting `w = 1 / z` turns the small circle into the circle of radius `2 * R`.
-  have hbase := circleIntegral_neg_inv_sq_smul_comp_inv g r
-  have hneg : (∮ w in C(0, r), -(w ^ 2)⁻¹ • g w⁻¹) =
-      -(∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹) := by
-    have hfun : (fun w : ℂ => -(w ^ 2)⁻¹ • g w⁻¹) =
-        fun w : ℂ => (-1 : ℂ) • ((w ^ 2)⁻¹ • g w⁻¹) := by
-      funext w
-      simp only [smul_eq_mul]
-      ring
-    rw [hfun, circleIntegral.integral_smul]
-    simp
-  rw [hneg, hrinv] at hbase
-  have hbase' : (∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹) =
-      ∮ z in C(0, 2 * R), g z := neg_inj.mp hbase
-  have hcoeff : circleLaurentCoeff g 0 (2 * R) (-1) =
-      (2 * π * I : ℂ)⁻¹ • ∮ z in C(0, 2 * R), g z := by
-    rw [circleLaurentCoeff_def]
-    simp
-  -- The coefficient at radius `2 * R` equals the one at radius `R`.
-  have hann : Metric.eball (0 : ℂ) ⊤ \ Metric.closedBall 0 1 = {z : ℂ | 1 < ‖z‖} := by
-    ext z
-    simp only [Set.mem_sdiff, Set.mem_ofPred_eq, Metric.mem_eball, Metric.mem_closedBall,
-      dist_zero_right, edist_dist, ENNReal.ofReal_lt_top, true_and, not_le]
-  have hrad : circleLaurentCoeff g 0 R (-1) = circleLaurentCoeff g 0 (2 * R) (-1) := by
-    refine circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
-      (c := 0) (f := g) (r := 1) (ρ₁ := R) (ρ₂ := 2 * R) (R := ⊤) zero_le_one hR
-      (by linarith) ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top countable_empty ?_ ?_ (-1)
-    · rw [hann]
-      exact hg.continuousOn
-    · intro z hz
-      rw [hann] at hz
-      exact hg.differentiableAt ((isOpen_lt continuous_const continuous_norm).mem_nhds hz.1)
-  calc
-    circleLaurentCoeff g 0 R (-1) = circleLaurentCoeff g 0 (2 * R) (-1) := hrad
-    _ = (2 * π * I : ℂ)⁻¹ • ∮ z in C(0, 2 * R), g z := hcoeff
-    _ = (2 * π * I : ℂ)⁻¹ • ∮ w in C(0, r), (w ^ 2)⁻¹ • g w⁻¹ := by rw [hbase']
-    _ = residue (fun w : ℂ => (w ^ 2)⁻¹ • g w⁻¹) 0 := hres.symm
 
 end TauCeti.Contour

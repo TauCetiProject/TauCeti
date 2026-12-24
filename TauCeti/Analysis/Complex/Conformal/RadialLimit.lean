@@ -19,8 +19,8 @@ A holomorphic map `f` of the disc `ball c R` has a **radial limit** at the angle
 `f (circleMap c r θ)` converges as `r` increases to `R`. This file proves that radial limits exist
 at almost every angle as soon as `‖deriv f‖` is integrable on the disc, and in particular as soon
 as `f` has a finite Dirichlet integral `∫⁻ z in ball c R, ‖deriv f z‖ₑ ^ 2`. By the area formula of
-`Conformal/Area.lean` this covers every holomorphic injection of the disc whose image has finite
-area, for instance a Riemann map onto a bounded domain.
+`Conformal/Area/Basic.lean` this covers every holomorphic injection of the disc whose image has
+finite area, for instance a Riemann map onto a bounded domain.
 
 This is the radial half of the length–area method. Its circular half, in
 `Conformal/LengthArea.lean`, makes the images of some circular arcs short; here the same plane

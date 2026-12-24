@@ -58,6 +58,11 @@ theorem TauCeti.norm_inv_lt_one_of_one_lt_norm {K : Type*} [NormedDivisionRing K
     {j : K} (hj : 1 < ‖j‖) : ‖j⁻¹‖ < 1 := by
   simpa only [norm_inv] using inv_lt_one_of_one_lt₀ hj
 
+/-- The inverse of an element of norm greater than one lies in the open unit ball. -/
+theorem TauCeti.inv_mem_ball_of_one_lt_norm {K : Type*} [NormedDivisionRing K] {j : K}
+    (hj : 1 < ‖j‖) : j⁻¹ ∈ Metric.ball (0 : K) 1 :=
+  mem_ball_zero_iff.mpr (TauCeti.norm_inv_lt_one_of_one_lt_norm hj)
+
 /-- A power of an element of norm at most one, divided by `a`, has norm at most `‖a⁻¹‖`. -/
 theorem TauCeti.norm_pow_div_le_norm_inv {K : Type*} [NormedDivisionRing K] {z : K}
     (hz : ‖z‖ ≤ 1) (m : ℕ) (a : K) : ‖z ^ m / a‖ ≤ ‖a⁻¹‖ := by
