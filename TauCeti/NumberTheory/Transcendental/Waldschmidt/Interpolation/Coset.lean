@@ -36,8 +36,10 @@ is moreover algebraically closed of characteristic zero and `a ≠ 0`, `J(u, a)`
 ideal of the coset `(u, a) · (U × μ_N)`
 (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`), and intersections of these ideals are
 the ideals `J = I(Σ + G*)` of the finite unions of translates of an algebraic subgroup `G*` to which
-Wüstholz's lemma (W00, Theorem 8.18) is applied. Pullback by translation by a grid point
-`(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto `J(u - s · y, α^(-s) a)`.
+Wüstholz's lemma (W00, Theorem 8.18) is applied
+(`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`). Pullback by translation by a
+grid point `(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto
+`J(u - s · y, α^(-s) a)`.
 
 The generators have constant derivatives along `D` modulo the ideal: `D (L - L(u)) = L(e₀)`, and
 `D (Y^N - a^N) = N Y^N ≡ N a^N`. Hence, over a field of characteristic zero and when `a ≠ 0`,

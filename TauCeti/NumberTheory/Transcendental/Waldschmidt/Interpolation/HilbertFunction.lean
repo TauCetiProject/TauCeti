@@ -29,7 +29,8 @@ field `K`, and the degree and leading coefficient of the Hilbert–Samuel polyno
 intersections (W00, Lemma 5.10 for one torus factor). When `K` is algebraically closed of
 characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing ideal of the coset `(u, a) · (U × μ_N)`
 and these intersections are the ideals of the finite unions `Σ + G*` of translates of the
-algebraic subgroup `G* = U × μ_N` (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`, in
+algebraic subgroup `G* = U × μ_N` (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal` and
+`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`, in
 `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.VanishingIdeal`); this geometric
 reading is not used here. With `e = dim U`,
 
@@ -315,10 +316,10 @@ section Coset
 variable {K : Type*} [Field K] {n : ℕ}
 
 /-- **Affine coordinates on a coset ideal.** For `e = dim U`, there is a `K`-algebra map
-`Ψ : K[z₀, …, zₙ, Y] → K[x₁, …, xₑ, Y]`, the substitution `zⱼ ↦ (u + g x)ⱼ`, `Y ↦ Y` along affine
-coordinates `g : Kᵉ ≃ U` on `u + U`, which maps the polynomials of bidegree at most `D` onto those
-of bidegree at most `D`, and along which the coset ideal `J(u, a)` of `U × μ_N` is the preimage of
-the ideal `(Y^N - a^N)`. -/
+`Ψ : K[z₀, …, zₙ, Y] → K[x₁, …, xₑ, Y]` which maps the polynomials of bidegree at most `D` onto
+those of bidegree at most `D`, and along which the coset ideal `J(u, a)` of `U × μ_N` is the
+preimage of the ideal `(Y^N - a^N)`. (The proof constructs `Ψ` from affine coordinates on `u + U`,
+as a substitution `zⱼ ↦ (u + g x)ⱼ`, `Y ↦ Y` for a linear isomorphism `g : Kᵉ ≃ U`.) -/
 theorem exists_waldschmidtCosetIdeal_eq_comap (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : Fin (n + 1) → K) (a : K) :
     ∃ Ψ : _root_.MvPolynomial (Option (Fin (n + 1))) K →ₐ[K]
