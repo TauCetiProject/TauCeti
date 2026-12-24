@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.Galois.Notation
 public import Mathlib.NumberTheory.LocalField.Basic
 
 import TauCeti.Analysis.Normed.Field.ArtinSchreier
-import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
+import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 
 /-!
 # The Artin–Schreier image in a local field of characteristic `p`

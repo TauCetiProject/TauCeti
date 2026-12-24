@@ -21,12 +21,12 @@ the group whose quotient `L ⧸ ℘(L)` classifies the cyclic extensions of `L` 
 large, as it contains a neighbourhood of zero, but this file shows that it is thin far from zero:
 if `b * z ^ p ∈ ℘(L)` for elements `z` of arbitrarily large norm, then `b` is a `p`-th power.
 
-Suppose that `L` is an extension of an imperfect subfield `K` with nontrivial norm. If a line `K • d`
-lies in `℘(L)`, then its elements are `p`-th powers whose `p`-th roots again lie in `℘(L)`, so they
-have `p ^ n`-th roots in `L` for all `n`. If `d ≠ 0`, then so do the elements of `K`, which is
-impossible if for example `L / K` is finite. So `℘(L)` contains no nonzero line. For a
-`K`-automorphism `σ` of `L` and `d = σ a - a`, this shows that `σ` acts nontrivially on `L ⧸ ℘(L)`
-unless it is the identity.
+Suppose that `L` is an extension of an imperfect subfield `K` with nontrivial norm. If a line
+`K • d` lies in `℘(L)`, then its elements are `p`-th powers whose `p`-th roots again lie in `℘(L)`,
+so they have `p ^ n`-th roots in `L` for all `n`. If `d ≠ 0`, then so do the elements of `K`, which
+is impossible if for example `L / K` is finite; so in that case `℘(L)` contains no nonzero line. For
+a `K`-automorphism `σ` of `L` and `d = σ a - a`, this shows that `σ` acts nontrivially on
+`L ⧸ ℘(L)` unless it is the identity.
 
 ## Main results
 
@@ -89,8 +89,8 @@ theorem exists_pow_eq_of_forall_exists_pow_sub_self_eq {b : L}
 
 variable {K : Type*} [NontriviallyNormedField K] [NormedAlgebra K L]
 
-/-- Let `L` be a complete normed field of characteristic `p` over a nontrivially normed field `K`. If
-every `K`-multiple of `d : L` has the form `c ^ p - c`, then every `K`-multiple of `d` has a
+/-- Let `L` be a complete normed field of characteristic `p` over a nontrivially normed field `K`.
+If every `K`-multiple of `d : L` has the form `c ^ p - c`, then every `K`-multiple of `d` has a
 `p ^ n`-th root in `L`, for every `n`, and that root again has the form `c ^ p - c`. -/
 theorem exists_pow_eq_smul_of_forall_exists_pow_sub_self_eq_smul {d : L}
     (h : ∀ y : K, ∃ c : L, c ^ p - c = y • d) (n : ℕ) (y : K) :
@@ -136,7 +136,9 @@ theorem eq_zero_of_forall_exists_pow_sub_self_eq_smul
     rw [div_pow, ha, he, one_smul, Algebra.smul_def, mul_div_cancel_right₀ _ hd]
   -- By the choice of `n`, already `x ^ p ^ n` lies in `K`, and it is a `p`-th root of `t`.
   obtain ⟨b, hb⟩ := hn ⟨x, (mem_perfectClosure_iff_pow_mem p).2 ⟨n + 1, t, hx.symm⟩⟩
-  replace hb : algebraMap K L b = x ^ p ^ n := congrArg (algebraMap (perfectClosure K L) L) hb
+  replace hb : algebraMap K L b = x ^ p ^ n := by
+    simpa only [map_pow, IntermediateField.algebraMap_apply,
+      IntermediateField.coe_algebraMap_apply] using congrArg (algebraMap (perfectClosure K L) L) hb
   exact ht b ((algebraMap K L).injective (by rw [map_pow, hb, ← pow_mul, ← pow_succ, hx]))
 
 end CompleteSpace

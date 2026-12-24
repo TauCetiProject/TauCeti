@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 
 import TauCeti.FieldTheory.Galois.CentralizerFixingSubgroup
 import TauCeti.NumberTheory.LocalField.ArtinSchreier
@@ -127,12 +127,11 @@ theorem centralizer_absoluteGaloisGroup_eq_bot_of_isOpen
     Subgroup.centralizer (H : Set (Field.absoluteGaloisGroup K)) = ⊥ := by
   let e := absoluteGaloisGroupRestrictEquiv K
   have he : IsOpen (H.map e.toMonoidHom : Set (AbsoluteGaloisGroup K)) := by
-    rw [Subgroup.coe_map]
-    exact e.toHomeomorph.isOpenMap _ hH
-  refine (Subgroup.eq_bot_iff_forall _).2 fun σ hσ ↦ (map_eq_one_iff e e.injective).1 ?_
-  rw [← Subgroup.mem_bot, ← centralizer_gal_eq_bot_of_isOpen he, Subgroup.coe_map]
-  exact Subgroup.map_centralizer_le_centralizer_image _ e.toMonoidHom
-    (Subgroup.mem_map_of_mem e.toMonoidHom hσ)
+    simpa using e.toHomeomorph.isOpenMap _ hH
+  have hinj : Function.Injective e.toMonoidHom := by simpa using e.injective
+  rw [← Subgroup.map_eq_bot_iff_of_injective _ hinj, eq_bot_iff,
+    ← centralizer_gal_eq_bot_of_isOpen he, Subgroup.coe_map]
+  exact Subgroup.map_centralizer_le_centralizer_image _ _
 
 variable (K) in
 /-- The absolute Galois group `Field.absoluteGaloisGroup K` of a nonarchimedean local field has

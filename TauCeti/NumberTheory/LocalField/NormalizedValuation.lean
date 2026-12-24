@@ -398,7 +398,7 @@ theorem IsNonarchimedeanLocalField.not_perfectField_of_charP (p : ℕ) [Fact p.P
   have hy0 : y ≠ 0 := by
     rintro rfl
     exact ϖ.ne_zero (by rw [← hy, zero_pow (Fact.out : p.Prime).ne_zero])
-  have h : Units.mk0 y hy0 ^ p = ϖ := Units.ext hy
+  have h : Units.mk0 y hy0 ^ p = ϖ := Units.ext (by simpa using hy)
   have hdvd : (p : ℤ) ∣ 1 :=
     ⟨(normalizedValuation K (Units.mk0 y hy0)).toAdd, by
       rw [← toAdd_ofAdd (1 : ℤ), ← hϖ, ← h, map_pow, toAdd_pow, nsmul_eq_mul]⟩
