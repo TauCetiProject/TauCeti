@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Map
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Category.ModuleCat.Flat.RestrictScalars
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Restriction of scalars and the derived tensor product
@@ -75,7 +75,8 @@ theorem isKFlat_restrictScalars_kFlatResolutionFunctor_obj (hf : f.Flat)
       ((ModuleCat.restrictScalars.{u} f).obj
         ((forget (ModuleCat.{u} B) ⋙ ModuleCat.free B).obj X))) :=
     (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).1
-      (hf.flat_restrictScalars_obj ((ModuleCat.free B).obj ((forget (ModuleCat.{u} B)).obj X)))
+      (.of_flat_of_smul_eq (M := (ModuleCat.free B).obj ((forget (ModuleCat.{u} B)).obj X)) f hf
+        (mS := _) (ModuleCat.restrictScalars.smul_def (M := (ModuleCat.free B).obj _) f))
   rw [kFlatResolutionFunctor_obj]
   exact (ModuleCat.restrictScalars.{u} f).isKFlat_map_kFlatResolution _ _ K
 

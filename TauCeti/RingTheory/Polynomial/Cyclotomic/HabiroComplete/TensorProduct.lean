@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.LaurentPolynomial
+public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.TensorProduct
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
 

@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Polynomial.Laurent
-public import Mathlib.RingTheory.RingHom.Flat
-import Mathlib.RingTheory.Flat.Localization
 
 /-!
 # Restriction of scalars from Laurent polynomials to polynomials
@@ -16,8 +14,7 @@ import Mathlib.RingTheory.Flat.Localization
 Let `R` be a ring. The Laurent polynomial ring `R[T;T⁻¹]` is obtained from `R[X]` by inverting the
 central element `X`. Hence every `R[X]`-linear map between `R[T;T⁻¹]`-modules is `R[T;T⁻¹]`-linear,
 that is, restriction of scalars along the inclusion `Polynomial.toLaurent : R[X] → R[T;T⁻¹]` is full
-(`ModuleCat.full_restrictScalars_toLaurent`). If `R` is commutative, then this inclusion is a
-localization (`LaurentPolynomial.isLocalization`), so it is flat (`Polynomial.flat_toLaurent`).
+(`ModuleCat.full_restrictScalars_toLaurent`).
 -/
 
 public section
@@ -25,11 +22,6 @@ public section
 open CategoryTheory Polynomial LaurentPolynomial
 
 universe v u
-
-/-- The inclusion of polynomials into Laurent polynomials is flat, being a localization. -/
-theorem Polynomial.flat_toLaurent (R : Type u) [CommRing R] :
-    (toLaurent : R[X] →+* R[T;T⁻¹]).Flat :=
-  RingHom.flat_algebraMap_iff.2 (IsLocalization.flat R[T;T⁻¹] (.powers (X : R[X])))
 
 /-- **Restriction of scalars from Laurent polynomials to polynomials is full**: every `R[X]`-linear
 map between `R[T;T⁻¹]`-modules is `R[T;T⁻¹]`-linear. -/

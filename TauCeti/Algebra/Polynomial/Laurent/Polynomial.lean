@@ -11,7 +11,9 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Quotient.Defs
+public import Mathlib.RingTheory.RingHom.Flat
 
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -52,6 +54,7 @@ of `T⁻¹`.
   becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
+* `Polynomial.flat_toLaurent`: the inclusion of polynomials into Laurent polynomials is flat.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
 * `LaurentPolynomial.C_mul_T_eq_toLaurent_iff`: `a Tⁿ` with `n < 0` is a polynomial only when
   `a = 0`.
@@ -185,6 +188,11 @@ theorem toLaurent_comp_mapRingHom {A B : Type*} [Semiring A] [Semiring B] (f : A
   refine Polynomial.ringHom_ext (fun a ↦ ?_) ?_ <;>
     simp only [RingHom.comp_apply, coe_mapRingHom, map_C, map_X, toLaurent_C, toLaurent_X,
       mapRingHom_C, mapRingHom_T]
+
+/-- The inclusion of polynomials into Laurent polynomials is flat, being a localization. -/
+theorem _root_.Polynomial.flat_toLaurent (R : Type*) [CommRing R] :
+    (toLaurent : R[X] →+* R[T;T⁻¹]).Flat :=
+  RingHom.flat_algebraMap_iff.2 (IsLocalization.flat R[T;T⁻¹] (.powers (X : R[X])))
 
 variable {R : Type*} [Semiring R]
 
