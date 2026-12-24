@@ -68,7 +68,7 @@ structure IsCommonRootPower (c : k[X]) (l N j e : ℕ) (y : AlgebraicClosure k) 
   /-- Each root `ξ` has `ξ ^ e = y`. -/
   pow_eq : ∀ ξ ∈ c.aroots (AlgebraicClosure k), ξ ^ e = y
   /-- Each root is fixed by the `q ^ deg c`-th power. -/
-  pow_card_pow_natDegree : ∀ ξ ∈ c.aroots (AlgebraicClosure k),
+  pow_card_pow_natDegree_eq_self : ∀ ξ ∈ c.aroots (AlgebraicClosure k),
     ξ ^ Nat.card k ^ c.natDegree = ξ
   /-- The `(ξ ^ q ^ a) ^ l ^ u`, `a < deg c`, are distinct. -/
   injOn_pow : ∀ ξ ∈ c.aroots (AlgebraicClosure k), ∀ u : ℕ,
@@ -90,7 +90,7 @@ theorem isCommonRootPower_of_isPrimitivePolynomial {c : k[X]} (hc : c.IsPrimitiv
     have := Fintype.ofFinite k
     simpa only [Nat.card_eq_fintype_card] using
       TauCeti.FiniteField.pow_geom_sum_eq_prod_aroots hc.irreducible (mem_aroots.1 hξ).2
-  pow_card_pow_natDegree ξ hξ := by
+  pow_card_pow_natDegree_eq_self ξ hξ := by
     have := Fintype.ofFinite k
     rw [Nat.card_eq_fintype_card]
     exact (TauCeti.FiniteField.pow_card_pow_eq_self_iff hc.irreducible
@@ -110,7 +110,7 @@ theorem isCommonRootPower_X_sub_C (a : k) (l N j : ℕ) (ha : ∀ x, a ^ x = 1 �
   pow_eq ξ hξ := by
     rw [aroots_X_sub_C, Multiset.mem_singleton] at hξ
     rw [hξ, pow_one]
-  pow_card_pow_natDegree ξ hξ := by
+  pow_card_pow_natDegree_eq_self ξ hξ := by
     have := Fintype.ofFinite k
     rw [aroots_X_sub_C, Multiset.mem_singleton] at hξ
     rw [hξ, natDegree_X_sub_C, pow_one, ← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
