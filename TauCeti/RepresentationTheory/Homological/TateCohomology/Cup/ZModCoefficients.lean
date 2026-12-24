@@ -442,6 +442,7 @@ private theorem map_cupMul_zmodPeriodicityClass {m : ℕ}
 
 /-- **`t⁻¹e = b`**: the product of `e ∈ Ĥ⁻¹(G, ℤ/n)` with the periodicity class `u` is the class
 `b` of the homomorphism `g ↦ 1`. -/
+@[simp]
 theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass (hn : n ∣ Nat.card G) :
     cupMul (ZMod n) (-1) 2 1 (by norm_num) (zmodNormKernelClass hn) (zmodPeriodicityClass hg) =
       zmodCharacterClass hg hn := by
@@ -470,6 +471,7 @@ theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass (hn : n ∣ Nat.card G) 
 
 /-- **`e = b t`**: the class `e` is the product of the class `b` of the homomorphism `g ↦ 1` with
 the inverse `t` of the periodicity class. -/
+@[simp]
 theorem cupMul_zmodCharacterClass_zmodPeriodicityClassInv (hn : n ∣ Nat.card G) :
     cupMul (ZMod n) 1 (-2) (-1) (by norm_num) (zmodCharacterClass hg hn)
       (zmodPeriodicityClassInv hg) = zmodNormKernelClass hn := by

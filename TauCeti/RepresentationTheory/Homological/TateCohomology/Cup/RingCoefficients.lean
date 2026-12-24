@@ -135,6 +135,7 @@ theorem map_trivialOne (e : G ≃* H) :
 
 /-- **`cupMul` is natural along isomorphisms of finite groups**: an isomorphism `e : G ≃* H`,
 paired with the identity of `R`, carries `x y` to the product of the images of `x` and `y`. -/
+@[simp]
 theorem map_cupMul (e : G ≃* H) {p q r : ℤ} (h : p + q = r)
     (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
     TateCohomology.map e (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r
