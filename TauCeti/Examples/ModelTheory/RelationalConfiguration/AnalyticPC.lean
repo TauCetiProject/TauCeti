@@ -59,10 +59,8 @@ theorem eval_emptyCode (a : Atom realPredicates ℕ) : emptyCode.eval a = false 
 
 -- Every permutation of `ℕ` fixes the empty code, so its singleton is isomorphism invariant.
 example : IsomorphismInvariant ({emptyCode} : Set (RelationalConfiguration realPredicates ℕ)) := by
-  rw [isomorphismInvariant_iff]
-  intro c d h hc
-  obtain ⟨σ, rfl⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
-  rw [Set.mem_singleton_iff.1 hc, Set.mem_singleton_iff]
+  refine isomorphismInvariant_iff_isInvariantBlock.2 fun σ => ?_
+  rw [Set.smul_set_singleton, Set.singleton_subset_singleton]
   exact RelationalConfiguration.ext fun a => by simp [emptyCode]
 
 -- The singleton of the empty code is analytic: it is the range of a constant map.
