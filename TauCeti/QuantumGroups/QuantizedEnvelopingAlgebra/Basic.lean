@@ -1119,17 +1119,18 @@ quotients of the free algebra by the same ideal. -/
 noncomputable def halfEquiv (φ : CartanDatum.Hom D D') (q : K) :
     Half (cartanBraiding D q) (cartanBraiding_symm D q) ≃ₐ[K]
       Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
-  halfCongr (by rw [φ.cartanBraiding_eq]) _ _
+  Ideal.quotientEquivAlgOfEq K <| Ideal.ext fun x => by
+    simp only [mem_halfIdeal, φ.cartanBraiding_eq]
 
 @[simp] theorem halfEquiv_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
     halfEquiv φ q (halfMk _ (cartanBraiding_symm D q) x) =
-      halfMk _ (cartanBraiding_symm D' q) x :=
-  halfCongr_halfMk _ _ _ x
+      halfMk _ (cartanBraiding_symm D' q) x := by
+  simp only [halfEquiv, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
 
 @[simp] theorem halfEquiv_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
     halfEquiv φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
-      halfGenerator _ (cartanBraiding_symm D' q) i :=
-  halfCongr_halfGenerator _ _ _ i
+      halfGenerator _ (cartanBraiding_symm D' q) i := by
+  rw [← halfMk_ι, halfEquiv_halfMk, halfMk_ι]
 
 /-- The identification of the half algebras commutes with the rescaling of the generators. -/
 @[simp] theorem halfEquiv_halfScale (φ : CartanDatum.Hom D D') (q : K) (c : ι → K)

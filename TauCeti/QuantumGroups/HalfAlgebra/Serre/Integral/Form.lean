@@ -94,16 +94,21 @@ omit [DecidableEq I] in
 private theorem map_braiding_eq_cartanBraiding : χf = χC :=
   funext fun i => funext (map_braiding D f i)
 
+private theorem halfIdeal_map_braiding : halfIdeal χf hf = halfIdeal χC hC := by
+  ext x
+  simp only [mem_halfIdeal, map_braiding_eq_cartanBraiding]
+
 /-- Over a field equipped with a coefficient map, the specialized half is the Cartan half
 at the image of the parameter. -/
 def halfEquivCartanHalf : Half χf hf ≃ₐ[K] Half χC hC :=
-  halfCongr (congrArg halfRadical (map_braiding_eq_cartanBraiding D f)) _ _
+  Ideal.quotientEquivAlgOfEq K (halfIdeal_map_braiding D f)
 
 /-- The comparison with the Cartan half commutes with the free-algebra quotient maps. -/
 @[simp]
 theorem halfEquivCartanHalf_halfMk (x : FreeAlgebra K I) :
-    halfEquivCartanHalf D f (halfMk χf hf x) = halfMk χC hC x :=
-  halfCongr_halfMk _ _ _ x
+    halfEquivCartanHalf D f (halfMk χf hf x) = halfMk χC hC x := by
+  simp only [halfEquivCartanHalf, halfMk_def, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.quotientEquivAlgOfEq_mk]
 
 /-- The inverse Cartan comparison commutes with the free-algebra quotient maps. -/
 @[simp]
@@ -114,8 +119,8 @@ theorem halfEquivCartanHalf_symm_halfMk (x : FreeAlgebra K I) :
 /-- The comparison with the Cartan half identifies the simple generators. -/
 @[simp]
 theorem halfEquivCartanHalf_generator (i : I) :
-    halfEquivCartanHalf D f (θf i) = θC i :=
-  halfCongr_halfGenerator _ _ _ i
+    halfEquivCartanHalf D f (θf i) = θC i := by
+  rw [← halfMk_ι, halfEquivCartanHalf_halfMk, halfMk_ι]
 
 /-- The comparison with the Cartan half identifies the two descended pairings. -/
 @[simp↓]
