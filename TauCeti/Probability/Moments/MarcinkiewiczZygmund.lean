@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow

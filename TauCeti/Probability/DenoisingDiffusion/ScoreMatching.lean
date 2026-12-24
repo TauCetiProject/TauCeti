@@ -10,7 +10,6 @@ public import TauCeti.Probability.DenoisingDiffusion.Tweedie
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.L2
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Distributions.Chi.Gaussian

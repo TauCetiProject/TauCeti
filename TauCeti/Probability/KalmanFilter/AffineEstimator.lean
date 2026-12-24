@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.Probability.KalmanFilter.GaussianModel
 public import TauCeti.Probability.KalmanFilter.Orthogonality
 import TauCeti.MeasureTheory.Integral.Bochner.Basic

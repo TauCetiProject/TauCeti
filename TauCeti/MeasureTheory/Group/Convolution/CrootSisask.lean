@@ -54,8 +54,11 @@ This file proves:
   `(μ_A ⋆ₘ[μ] B.indicator 1) ⋆ₘ[μ] μ_W` uniformly by at most `ε`
   (`MeasureTheory.exists_subset_norm_triple_mconvolution_sub_le`).
 
-Normalised-indicator convolution formulas, iterated almost periods, and averaging bounds live in
-`TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods`.
+Normalised-indicator convolution formulas and averaging bounds live in
+`TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods`. Iterated almost periods are
+`MeasureTheory.eLpNorm_comp_inv_mul_sub_le_of_mem_pow` in
+`TauCeti.MeasureTheory.Function.LpSeminorm.Translation` and
+`Set.norm_comp_inv_mul_sub_le_of_mem_pow` in `TauCeti.Analysis.Normed.Group.Pointwise`.
 
 ## References
 
@@ -219,9 +222,11 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
     _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) := by
         rw [lintegral_inv_mul_pow_eq hm hff₀ hf₀m]
 
-/-- **Empirical sampling estimate in `L^{2m}`** (Bochner-integral form), drawing `a₁, …, aₖ`
-independently from `μ[|A] = (μ A)⁻¹ • μ.restrict A`. Only left invariance and `s`-finiteness of
-`μ` are required. -/
+/-- **Empirical sampling estimate in `L^{2m}`** (Bochner-integral form). Drawing `a₁, …, aₖ`
+independently from Mathlib's conditional measure `μ[|A]` (the normalised restriction
+`(μ A)⁻¹ • μ.restrict A`), the expected `2m`-th power of the `L^{2m}` norm of
+`k⁻¹ ∑ i, f (aᵢ⁻¹ * ·) - μ_A ⋆ₘ[μ] f` is at most `(16m / k)^m ‖f‖_{2m}^{2m}`. Only left
+invariance and `s`-finiteness of `μ` are required. -/
 theorem integral_lpNorm_avg_sub_mconvolution_pow_le
     {A : Set G} (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) :
@@ -523,13 +528,6 @@ private theorem eLpNorm_mconvolution_sub_eq_zero {A : Set G}
   exact le_antisymm
     ((eLpNorm_sub_le h1p).trans_eq (by rw [eLpNorm_mul_left_eq_self, hh0, add_zero])) zero_le
 
-omit [Group G] [MeasurableMul₂ G] [MeasurableInv G] [SigmaFinite μ] [μ.IsMulLeftInvariant] in
-/-- Equal-a.e. sets have equal-a.e. normalised indicator functions. -/
-private theorem measureReal_inv_smul_indicator_one_ae_eq {s t : Set G} (h : s =ᵐ[μ] t) :
-    (μ.real s)⁻¹ • s.indicator (1 : G → 𝕜) =ᵐ[μ] (μ.real t)⁻¹ • t.indicator 1 := by
-  rw [show μ.real s = μ.real t by simp [measureReal_def, measure_congr h]]
-  exact (indicator_ae_eq_of_ae_eq_set h).const_smul _
-
 /-- Measurable-set case of `exists_subset_eLpNorm_mconvolution_sub_le`. -/
 private theorem exists_subset_eLpNorm_mconvolution_sub_le_of_measurable
     {A S : Set G} (hA : MeasurableSet A) (hS : MeasurableSet S)
@@ -639,7 +637,7 @@ private theorem eLpNorm_op_sub_eq {A : Set G} (t₁ t₂ : G) (m : ℕ) (f : G �
   set gop : Gᵐᵒᵖ → 𝕜 :=
     (μop.real Aop)⁻¹ • Aop.indicator (1 : Gᵐᵒᵖ → 𝕜) ⋆ₘ[μop] (f ∘ MulOpposite.unop)
   rw [measurableEmbedding_mul_op.eLpNorm_map_measure]
-  congr 1; ext y; simp only [Function.comp_apply, gop]
+  congr 1; ext y; simp only [Function.comp_apply]
   have hL : xop⁻¹ * MulOpposite.op y = MulOpposite.op (y * (t₁ * t₂⁻¹)) := by
     simp only [xop, mul_inv_rev, inv_inv, ← MulOpposite.op_inv, ← MulOpposite.op_mul]
   have hop_apply (y : G) : gop (MulOpposite.op y) =
@@ -655,8 +653,7 @@ private theorem eLpNorm_op_sub_eq {A : Set G} (t₁ t₂ : G) (m : ℕ) (f : G �
         Set.indicator_image MulOpposite.op_injective (s := A) (f := (1 : Gᵐᵒᵖ → 𝕜)) (x := u)
     simpa only [gop, hcomp_ind] using
       mconvolution_map_op_apply (μ := μ) f ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) y
-  rw [hL]
-  exact congrArg₂ Sub.sub (hop_apply _) (hop_apply _)
+  rw [hL, hop_apply, hop_apply]
 
 /-- **The right-handed Croot–Sisask lemma in `L^{2m}`.** Let `A` and `S` be null-measurable sets
 with `0 < μ A < ∞`, satisfying `μ (A * S) ≤ K * μ A`; let `m ≥ 1`, `f ∈ L^{2m}(μ)` and `ε > 0`, and
@@ -800,8 +797,6 @@ theorem exists_subset_norm_triple_mconvolution_sub_le
             ((μ.real W)⁻¹ • W.indicator 1)) y‖ ≤ ε := by
   set m := ⌈max (1 : ℝ) (Real.log (μ.real B / μ.real W))⌉₊
   set k := ⌈256 * Real.exp 1 ^ 2 * (m : ℝ) / ε ^ 2⌉₊
-  set g := ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) ⋆ₘ[μ]
-    ((μ.real W)⁻¹ • W.indicator 1)
   have hm_real : max (1 : ℝ) (Real.log (μ.real B / μ.real W)) ≤ (m : ℝ) := Nat.le_ceil _
   have hm : 1 ≤ m := by exact_mod_cast (le_max_left _ _ |>.trans hm_real)
   have hlog : Real.log (μ.real B / μ.real W) ≤ (m : ℝ) := (le_max_right _ _).trans hm_real
@@ -828,8 +823,7 @@ theorem exists_subset_norm_triple_mconvolution_sub_le
   set p : ℝ≥0∞ := 2 * m
   set q : ℝ≥0∞ := p.conjExponent
   have : p.HolderConjugate q := .conjExponent (by simp only [p]; norm_cast; omega)
-  have hnorm_enorm : ‖g (x⁻¹ * y) - g y‖ₑ ≤ ENNReal.ofReal ε := by
-    change ‖(h ⋆ₘ[μ] μW) (x⁻¹ * y) - (h ⋆ₘ[μ] μW) y‖ₑ ≤ ENNReal.ofReal ε
+  have hnorm_enorm : ‖(h ⋆ₘ[μ] μW) (x⁻¹ * y) - (h ⋆ₘ[μ] μW) y‖ₑ ≤ ENNReal.ofReal ε := by
     rw [congrFun (mconvolution_comp_mul_left (f := h) (g := μW) (μ := μ) x⁻¹) y,
       ← sub_mconvolution_apply (f := fun z ↦ h (x⁻¹ * z))
         (((measurePreserving_mul_left μ x⁻¹).integrable_comp_of_integrable hh_int).mul_bdd
