@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Submonoid.OfUnits
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Rigid elements
@@ -43,6 +44,9 @@ lies in every non-rigid hull. Membership of a field element in `S` is written wi
 
 * `TauCeti.isPRigid_iff_one_add`: `p`-rigidity tested on the sums `1 + x t`, `t ∈ S`.
 * `TauCeti.isPRigid_two_iff`: rigidity is `S + x S ⊆ S ∪ x S`.
+* `TauCeti.mem_or_div_mem_of_isPRigid`, `TauCeti.mem_or_div_mem_of_notMem`: rigidity for field
+  elements, as `w ∈ S` or `w / x ∈ S` for `w = s + x t`; the second is for `x ∉ H`, when every
+  element outside `H` is rigid for `S`.
 * `TauCeti.nonRigidHull_le_iff`: the universal property of the non-`p`-rigid hull.
 * `TauCeti.forall_isPRigid_iff_nonRigidHull_le`: every element outside `H` is `p`-rigid for `S`
   exactly when the non-`p`-rigid hull of `S` lies in `H`.
@@ -107,6 +111,16 @@ theorem isPRigid_two_iff : IsPRigid 2 S x ↔
     · exact ⟨0, by omega, u, hu, by simpa using h⟩
     · exact ⟨1, by omega, u, hu, by simpa using h⟩
 
+/-- Rigidity for field elements: if `x` is rigid for `S` and `s, t ∈ S`, then `w = s + x t` lies in
+`S` or in `x S`. -/
+theorem mem_or_div_mem_of_isPRigid (hx : IsPRigid 2 S x) {s t w : K} (hs : s ∈ S.ofUnits)
+    (ht : t ∈ S.ofUnits) (hw : s + x * t = w) : w ∈ S.ofUnits ∨ w / x ∈ S.ofUnits := by
+  obtain ⟨s, hs', rfl⟩ := S.exists_mem_ofUnits_val_eq hs
+  obtain ⟨t, ht', rfl⟩ := S.exists_mem_ofUnits_val_eq ht
+  obtain ⟨u, hu, h | h⟩ := isPRigid_two_iff.1 hx s hs' t ht' <;> rw [hw] at h <;> subst h
+  · exact .inl ((Subgroup.val_mem_ofUnits_iff u).2 hu)
+  · exact .inr (by simpa using hu)
+
 /-- `p`-rigidity is weaker for larger `p`: there are more cosets `xⁱ S` to land in. -/
 theorem IsPRigid.mono (hqp : q ≤ p) (h : IsPRigid q S x) : IsPRigid p S x := fun s hs t ht ↦ by
   obtain ⟨i, hi, u, hu, h⟩ := h s hs t ht
@@ -146,19 +160,21 @@ theorem nonRigidHull_antitone : Antitone fun p ↦ nonRigidHull p S := fun _ _ h
     mem_nonRigidHull_of_not_isPRigid fun h ↦ hx (h.mono hqp)⟩
 
 /-- `-1` is never `p`-rigid, so it lies in every non-`p`-rigid hull. -/
+@[simp]
 theorem neg_one_mem_nonRigidHull : (-1 : Kˣ) ∈ nonRigidHull p S :=
   mem_nonRigidHull_of_not_isPRigid (not_isPRigid_of_neg_mem (by simp))
-
-/-- If every element outside `H` is rigid for `S`, then `-1 ∈ H`, since `-1` is not rigid. -/
-theorem neg_one_mem_of_forall_isPRigid (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid p S x) :
-    (-1 : Kˣ) ∈ H :=
-  not_not.mp fun h ↦ not_isPRigid_of_neg_mem (by simp) (hrig _ h)
 
 /-- If every element outside `H` is `p`-rigid for `S`, then `H` contains every `x` with `-x ∈ S`,
 since such an `x` is not `p`-rigid. -/
 theorem mem_of_neg_mem_of_forall_isPRigid (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid p S x)
     (hx : -x ∈ S) : x ∈ H :=
   not_not.mp fun h ↦ not_isPRigid_of_neg_mem hx (hrig x h)
+
+/-- If every element outside `H` is `p`-rigid for `S`, then `-1 ∈ H`, since `-1` is not
+`p`-rigid. -/
+theorem neg_one_mem_of_forall_isPRigid (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid p S x) :
+    (-1 : Kˣ) ∈ H :=
+  mem_of_neg_mem_of_forall_isPRigid hrig (by simp)
 
 /-- If every element outside `H` is `p`-rigid for `S`, then `S ≤ H`: `H` contains `-1` and every
 `-s` with `s ∈ S`. -/
@@ -174,18 +190,26 @@ theorem forall_isPRigid_iff_nonRigidHull_le :
     fun x hx ↦ not_not.mp fun h ↦ hx (hrig x h)⟩,
     fun h _ hx ↦ isPRigid_of_notMem_nonRigidHull fun h' ↦ hx (h h')⟩
 
+/-- If every element outside `H` is rigid for `S`, then for `x ∉ H` and `s, t ∈ S` the sum
+`w = s + x t` lies in `S` or in `x S`. (For `x = 0` it is `s`.) -/
+theorem mem_or_div_mem_of_notMem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x) {x s t w : K}
+    (hx : x ∉ H.ofUnits) (hs : s ∈ S.ofUnits) (ht : t ∈ S.ofUnits) (hw : s + x * t = w) :
+    w ∈ S.ofUnits ∨ w / x ∈ S.ofUnits := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact .inl (by simpa [← hw] using hs)
+  exact mem_or_div_mem_of_isPRigid (x := Units.mk0 x hx0)
+    (hrig _ fun h ↦ hx ((Subgroup.val_mem_ofUnits_iff _).2 h)) hs ht hw
+
 /-- If `-x` is rigid for `S`, then one of `1 - x` and `1 - x⁻¹` lies in `S`: the rigidity of `-x`
 places `1 - x = 1 + (-x) · 1` in `S ∪ (-x) S`. -/
 theorem one_sub_mem_or_one_sub_inv_mem_of_isPRigid (h : IsPRigid 2 S (-x)) :
     1 - (x : K) ∈ S.ofUnits ∨ 1 - (x : K)⁻¹ ∈ S.ofUnits := by
-  obtain ⟨u, hu, h | h⟩ := isPRigid_two_iff.1 h 1 S.one_mem 1 S.one_mem
-  · left
-    exact S.mem_ofUnits hu (by simpa [sub_eq_add_neg] using h.symm)
-  · right
-    refine S.mem_ofUnits hu ?_
-    have h' : 1 - (x : K) = -(x : K) * u := by simpa [sub_eq_add_neg] using h
+  have e : (1 - (x : K)) / ((-x : Kˣ) : K) = 1 - (x : K)⁻¹ := by
+    push_cast
     field_simp
-    linear_combination h'
+    ring
+  rw [← e]
+  exact mem_or_div_mem_of_isPRigid h (one_mem _) (one_mem _) (by push_cast; ring)
 
 /-- If every element outside `H` is rigid for `S`, then for `x ∉ H` one of `1 - x` and `1 - x⁻¹`
 lies in `S`, since `-x ∉ H` is rigid. -/

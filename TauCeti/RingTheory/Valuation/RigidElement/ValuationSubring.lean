@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.RingTheory.Valuation.RigidElement.Basic
+import TauCeti.RingTheory.Valuation.UnitGroup
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
@@ -33,6 +34,7 @@ valuation, while `O(S, H)` is the ring of `q`-adic integers.
 
 * `Subgroup.rigidNonunits S H`: the set `O⁻(S, H)`; it shrinks as `H` grows
   (`Subgroup.rigidNonunits_subset_rigidNonunits`).
+* `Subgroup.rigidPlus S H`: the submonoid `O⁺(S, H)` of `K`.
 * `ValuationSubring.ofRigid`: the valuation subring `O(S, H)`.
 
 ## Main results
@@ -40,6 +42,8 @@ valuation, while `O(S, H)` is the ring of `q`-adic integers.
 * `ValuationSubring.unitGroup_ofRigid_le`, `ValuationSubring.principalUnitGroup_ofRigid_le`:
   `O(S, H)` is compatible with `(S, H)`.
 * `ValuationSubring.le_ofRigid`: it is the coarsest compatible valuation subring.
+* `ValuationSubring.valuation_lt_one_of_mem_rigidNonunits`: `O⁻(S, H)` lies in the maximal ideal of
+  every compatible valuation subring.
 * `ValuationSubring.isPRigid_two_of_unitGroup_le`,
   `ValuationSubring.one_sub_mul_mem_of_unitGroup_le`: the two necessary conditions.
 * `ValuationSubring.exists_principalUnitGroup_le_and_unitGroup_le_iff`: a compatible valuation
@@ -83,6 +87,20 @@ theorem rigidNonunits_subset_rigidNonunits {H' : Subgroup Kˣ} (h : H ≤ H') :
     S.rigidNonunits H' ⊆ S.rigidNonunits H :=
   fun _ hx ↦ ⟨hx.1, fun h' ↦ hx.2 (ofUnits_mono h h')⟩
 
+/-- **`O⁺(S, H)`** (Gitin–Koenigsmann–Stock, Definition 2.59): the elements `x` of `H` with
+`x O⁻(S, H) ⊆ O⁻(S, H)`, as a submonoid of `K`. When `S` and `H` come from a valuation, as `1 + 𝔪`
+and the units, these are the units of the valuation ring. -/
+def rigidPlus (S H : Subgroup Kˣ) : Submonoid K where
+  carrier := {x | x ∈ H.ofUnits ∧ ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H}
+  one_mem' := ⟨one_mem _, fun y hy ↦ by rwa [one_mul]⟩
+  mul_mem' hx hx' := ⟨mul_mem hx.1 hx'.1, fun y hy ↦ by rw [mul_assoc]; exact hx.2 _ (hx'.2 y hy)⟩
+
+/-- Membership in `O⁺(S, H)`: `x ∈ H` and `x O⁻(S, H) ⊆ O⁻(S, H)`. -/
+@[simp]
+theorem mem_rigidPlus : x ∈ S.rigidPlus H ↔
+    x ∈ H.ofUnits ∧ ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H :=
+  Iff.rfl
+
 end Subgroup
 
 namespace ValuationSubring
@@ -93,26 +111,6 @@ variable {K : Type*} [Field K] {S H : Subgroup Kˣ}
 
 /-! ### The calculus of `O⁻(S, H)` and `O⁺(S, H)` (Efrat 1999, Proposition 1.4) -/
 
-/-- `O⁺(S, H)`: the `x ∈ H` with `x O⁻(S, H) ⊆ O⁻(S, H)`. -/
-private def rigidPlus (S H : Subgroup Kˣ) : Set K :=
-  {x | x ∈ H.ofUnits ∧ ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H}
-
-/-- `1 ∈ O⁺(S, H)`. -/
-private theorem one_mem_rigidPlus : (1 : K) ∈ rigidPlus S H :=
-  ⟨H.ofUnits.one_mem, fun y hy ↦ by rwa [one_mul]⟩
-
-/-- `O⁺(S, H) O⁺(S, H) ⊆ O⁺(S, H)`. -/
-private theorem mul_mem_rigidPlus {x x' : K} (hx : x ∈ rigidPlus S H)
-    (hx' : x' ∈ rigidPlus S H) : x * x' ∈ rigidPlus S H :=
-  ⟨H.ofUnits.mul_mem hx.1 hx'.1, fun y hy ↦ by rw [mul_assoc]; exact hx.2 _ (hx'.2 y hy)⟩
-
-/-- If `-1 ∈ H` and `1 - x, 1 - x⁻¹ ∈ H`, then `x = -(1 - x) / (1 - x⁻¹) ∈ H`. -/
-private theorem mem_ofUnits_of_one_sub_mem (hneg : (-1 : Kˣ) ∈ H) {x : K} (hx : x ≠ 0)
-    (h : 1 - x ∈ H.ofUnits) (h' : 1 - x⁻¹ ∈ H.ofUnits) : x ∈ H.ofUnits := by
-  have h1 : x - 1 ≠ 0 := sub_ne_zero.2 (sub_ne_zero.1 (ne_zero_of_mem_ofUnits h)).symm
-  rw [show x = -((1 - x) / (1 - x⁻¹)) by field_simp; ring, neg_mem_ofUnits_iff hneg]
-  exact div_mem_ofUnits h h'
-
 /-- An element outside of `H`, or its inverse, lies in `O⁻(S, H)`: the rigidity of `-x` places
 `1 - x` in `S ∪ (-x) S`. -/
 private theorem mem_or_inv_mem_rigidNonunits (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x) {x : K}
@@ -120,7 +118,7 @@ private theorem mem_or_inv_mem_rigidNonunits (hrig : ∀ x : Kˣ, x ∉ H → Is
   obtain ⟨u, rfl⟩ : ∃ u : Kˣ, (u : K) = x := ⟨Units.mk0 x hx0, rfl⟩
   rcases one_sub_mem_or_one_sub_inv_mem hrig fun h ↦ hx ((val_mem_ofUnits_iff u).2 h) with h | h
   · exact .inl ⟨h, hx⟩
-  · exact .inr ⟨h, fun h' ↦ hx (by simpa using inv_mem_ofUnits h')⟩
+  · exact .inr ⟨h, fun h' ↦ hx (inv_mem_ofUnits_iff.1 h')⟩
 
 /-- Efrat's identity `(∗)`: `1 - x y = (1 - (1 - x) y') (1 - y)`, where `y' = y / (y - 1)`. -/
 private theorem one_sub_mul_eq {x y : K} (hy : 1 - y ≠ 0) :
@@ -152,33 +150,36 @@ private theorem mul_mem_rigidNonunits {x y : K} (hx : x ∈ H.ofUnits)
 /-- Efrat 1999, Proposition 1.4 (b): `1 - O⁻(S, H) ⊆ O⁺(S, H)`. -/
 private theorem one_sub_mem_rigidPlus (hSH : S ≤ H) (hneg : (-1 : Kˣ) ∈ H)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {z : K}
-    (hz : z ∈ S.rigidNonunits H) : 1 - z ∈ rigidPlus S H := by
-  refine ⟨ofUnits_mono hSH hz.1, fun y hy ↦ mul_mem_rigidNonunits (ofUnits_mono hSH hz.1) hy ?_⟩
+    (hz : z ∈ S.rigidNonunits H) : 1 - z ∈ S.rigidPlus H := by
+  refine mem_rigidPlus.2 ⟨ofUnits_mono hSH hz.1, fun y hy ↦
+    mul_mem_rigidNonunits (ofUnits_mono hSH hz.1) hy ?_⟩
   rw [sub_sub_cancel]
   exact hpre z hz _ (div_sub_one_mem_rigidNonunits hSH hneg hy)
 
 /-- Efrat 1999, Proposition 1.4 (c): `O⁻(S, H) O⁻(S, H) ⊆ 1 - O⁺(S, H)`, by `(∗)` and (b). -/
 private theorem one_sub_mul_mem_rigidPlus (hSH : S ≤ H) (hneg : (-1 : Kˣ) ∈ H)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {x y : K}
-    (hx : x ∈ S.rigidNonunits H) (hy : y ∈ S.rigidNonunits H) : 1 - x * y ∈ rigidPlus S H := by
+    (hx : x ∈ S.rigidNonunits H) (hy : y ∈ S.rigidNonunits H) : 1 - x * y ∈ S.rigidPlus H := by
   rw [one_sub_mul_eq (ne_zero_of_mem_ofUnits hy.1)]
-  refine mul_mem_rigidPlus (one_sub_mem_rigidPlus hSH hneg hpre ?_)
+  refine (S.rigidPlus H).mul_mem (one_sub_mem_rigidPlus hSH hneg hpre ?_)
     (one_sub_mem_rigidPlus hSH hneg hpre hy)
-  exact (one_sub_mem_rigidPlus hSH hneg hpre hx).2 _ (div_sub_one_mem_rigidNonunits hSH hneg hy)
+  exact (mem_rigidPlus.1 (one_sub_mem_rigidPlus hSH hneg hpre hx)).2 _
+    (div_sub_one_mem_rigidNonunits hSH hneg hy)
 
 /-- Efrat 1999, Proposition 1.4 (d): `(1 - O⁺(S, H)) ∩ H ⊆ O⁺(S, H)`, by `(∗)`. -/
 private theorem mem_rigidPlus_of_one_sub_mem (hSH : S ≤ H) (hneg : (-1 : Kˣ) ∈ H) {x : K}
-    (hx : x ∈ H.ofUnits) (h : 1 - x ∈ rigidPlus S H) : x ∈ rigidPlus S H :=
-  ⟨hx, fun _ hy ↦ mul_mem_rigidNonunits hx hy (h.2 _ (div_sub_one_mem_rigidNonunits hSH hneg hy)).1⟩
+    (hx : x ∈ H.ofUnits) (h : 1 - x ∈ S.rigidPlus H) : x ∈ S.rigidPlus H :=
+  mem_rigidPlus.2 ⟨hx, fun _ hy ↦ mul_mem_rigidNonunits hx hy
+    ((mem_rigidPlus.1 h).2 _ (div_sub_one_mem_rigidNonunits hSH hneg hy)).1⟩
 
 /-- Efrat 1999, Proposition 1.4 (e): `(1 - O⁺(S, H)) ∖ H ⊆ O⁻(S, H)`. -/
 private theorem mem_rigidNonunits_of_one_sub_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
-    {x : K} (hx : x ∉ H.ofUnits) (h : 1 - x ∈ rigidPlus S H) : x ∈ S.rigidNonunits H := by
+    {x : K} (hx : x ∉ H.ofUnits) (h : 1 - x ∈ S.rigidPlus H) : x ∈ S.rigidNonunits H := by
   have hSH := le_of_forall_isPRigid hrig
   rcases eq_or_ne x 0 with rfl | hx0
   · exact zero_mem_rigidNonunits
   refine (mem_or_inv_mem_rigidNonunits hrig hx0 hx).resolve_right fun h' ↦ hx ?_
-  exact mem_ofUnits_of_one_sub_mem (neg_one_mem_of_forall_isPRigid hrig) hx0 h.1
+  exact mem_ofUnits_of_one_sub_mem (neg_one_mem_of_forall_isPRigid hrig) hx0 (mem_rigidPlus.1 h).1
     (ofUnits_mono hSH h'.1)
 
 /-! ### `O⁻(S, H) ∪ O⁺(S, H)` is a valuation subring (Efrat 1999, Proposition 2.1) -/
@@ -186,9 +187,9 @@ private theorem mem_rigidNonunits_of_one_sub_mem (hrig : ∀ x : Kˣ, x ∉ H �
 /-- `O(S, H)` is closed under multiplication: `O⁻ O⁻ ⊆ O`, using (c) and (d) on `H`. -/
 private theorem ofRigid_mul_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {a b : K}
-    (ha : a ∈ S.rigidNonunits H ∨ a ∈ rigidPlus S H)
-    (hb : b ∈ S.rigidNonunits H ∨ b ∈ rigidPlus S H) :
-    a * b ∈ S.rigidNonunits H ∨ a * b ∈ rigidPlus S H := by
+    (ha : a ∈ S.rigidNonunits H ∨ a ∈ S.rigidPlus H)
+    (hb : b ∈ S.rigidNonunits H ∨ b ∈ S.rigidPlus H) :
+    a * b ∈ S.rigidNonunits H ∨ a * b ∈ S.rigidPlus H := by
   have hSH := le_of_forall_isPRigid hrig
   have hneg := neg_one_mem_of_forall_isPRigid hrig
   rcases ha with ha | ha <;> rcases hb with hb | hb
@@ -197,41 +198,49 @@ private theorem ofRigid_mul_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
         (one_sub_mul_mem_rigidPlus hSH hneg hpre ha hb))
     · exact .inl ⟨hpre a ha b hb, hab⟩
   · rw [mul_comm]
-    exact .inl (hb.2 a ha)
-  · exact .inl (ha.2 b hb)
-  · exact .inr (mul_mem_rigidPlus ha hb)
+    exact .inl ((mem_rigidPlus.1 hb).2 a ha)
+  · exact .inl ((mem_rigidPlus.1 ha).2 b hb)
+  · exact .inr ((S.rigidPlus H).mul_mem ha hb)
 
 /-- For `x ∈ H ∖ O⁺(S, H)`, some `y ∈ O⁻(S, H)` has `x y ∉ O⁻(S, H)`, and then
 `x⁻¹ = (x y)⁻¹ y ∈ O⁻(S, H) O⁻(S, H)`. -/
+private theorem exists_inv_eq_mul_of_notMem_rigidPlus (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
+    {x : K} (hx : x ∈ H.ofUnits) (hx' : x ∉ S.rigidPlus H) :
+    ∃ a ∈ S.rigidNonunits H, ∃ b ∈ S.rigidNonunits H, x⁻¹ = a * b := by
+  rw [mem_rigidPlus, not_and] at hx'
+  obtain ⟨y, hy, hxy⟩ := not_forall₂.1 (hx' hx)
+  have hx0 : x ≠ 0 := ne_zero_of_mem_ofUnits hx
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    exact hxy (by rw [mul_zero]; exact zero_mem_rigidNonunits)
+  refine ⟨(x * y)⁻¹, (mem_or_inv_mem_rigidNonunits hrig (mul_ne_zero hx0 hy0)
+    ((mul_mem_ofUnits_iff_left hx).not.2 hy.2)).resolve_left hxy, y, hy, ?_⟩
+  field_simp
+
+/-- `O(S, H)` contains every element of `K` or its inverse. -/
 private theorem ofRigid_mem_or_inv_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) (x : K) :
-    (x ∈ S.rigidNonunits H ∨ x ∈ rigidPlus S H) ∨
-      (x⁻¹ ∈ S.rigidNonunits H ∨ x⁻¹ ∈ rigidPlus S H) := by
+    (x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H) ∨
+      (x⁻¹ ∈ S.rigidNonunits H ∨ x⁻¹ ∈ S.rigidPlus H) := by
   rcases eq_or_ne x 0 with rfl | hx0
   · exact .inl (.inl zero_mem_rigidNonunits)
   by_cases hx : x ∈ H.ofUnits
-  · by_cases hx' : ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H
-    · exact .inl (.inr ⟨hx, hx'⟩)
-    obtain ⟨y, hy, hxy⟩ := not_forall₂.1 hx'
-    have hy0 : y ≠ 0 := by
-      rintro rfl
-      exact hxy (by rw [mul_zero]; exact zero_mem_rigidNonunits)
-    have h := (mem_or_inv_mem_rigidNonunits hrig (mul_ne_zero hx0 hy0)
-      ((mul_mem_ofUnits_iff_left hx).not.2 hy.2)).resolve_left hxy
-    rw [show x⁻¹ = (x * y)⁻¹ * y by field_simp]
-    exact .inr (ofRigid_mul_mem hrig hpre (.inl h) (.inl hy))
+  · by_cases hx' : x ∈ S.rigidPlus H
+    · exact .inl (.inr hx')
+    obtain ⟨a, ha, b, hb, h⟩ := exists_inv_eq_mul_of_notMem_rigidPlus hrig hx hx'
+    exact .inr (h ▸ ofRigid_mul_mem hrig hpre (.inl ha) (.inl hb))
   · exact (mem_or_inv_mem_rigidNonunits hrig hx0 hx).imp Or.inl Or.inl
 
 /-- `1 - O(S, H) ⊆ O(S, H)`, by (b), (d) and (e). -/
 private theorem ofRigid_one_sub_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {x : K}
-    (hx : x ∈ S.rigidNonunits H ∨ x ∈ rigidPlus S H) :
-    1 - x ∈ S.rigidNonunits H ∨ 1 - x ∈ rigidPlus S H := by
+    (hx : x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H) :
+    1 - x ∈ S.rigidNonunits H ∨ 1 - x ∈ S.rigidPlus H := by
   have hSH := le_of_forall_isPRigid hrig
   have hneg := neg_one_mem_of_forall_isPRigid hrig
   rcases hx with hx | hx
   · exact .inr (one_sub_mem_rigidPlus hSH hneg hpre hx)
-  have hx' : 1 - (1 - x) ∈ rigidPlus S H := by rwa [sub_sub_cancel]
+  have hx' : 1 - (1 - x) ∈ S.rigidPlus H := by rwa [sub_sub_cancel]
   by_cases h : 1 - x ∈ H.ofUnits
   · exact .inr (mem_rigidPlus_of_one_sub_mem hSH hneg h hx')
   · exact .inl (mem_rigidNonunits_of_one_sub_mem hrig h hx')
@@ -239,9 +248,9 @@ private theorem ofRigid_one_sub_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 
 /-- `x + y = x (1 - (-y / x))`, and either `-y / x` or its inverse `-x / y` lies in `O(S, H)`. -/
 private theorem ofRigid_add_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {x y : K}
-    (hx : x ∈ S.rigidNonunits H ∨ x ∈ rigidPlus S H)
-    (hy : y ∈ S.rigidNonunits H ∨ y ∈ rigidPlus S H) :
-    x + y ∈ S.rigidNonunits H ∨ x + y ∈ rigidPlus S H := by
+    (hx : x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H)
+    (hy : y ∈ S.rigidNonunits H ∨ y ∈ S.rigidPlus H) :
+    x + y ∈ S.rigidNonunits H ∨ x + y ∈ S.rigidPlus H := by
   rcases eq_or_ne x 0 with rfl | hx0
   · rwa [zero_add]
   rcases eq_or_ne y 0 with rfl | hy0
@@ -255,25 +264,23 @@ private theorem ofRigid_add_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
 /-- `-x = (-1) x`, where `-1 ∈ O(S, H)` since it is its own inverse. -/
 private theorem ofRigid_neg_mem (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) {x : K}
-    (hx : x ∈ S.rigidNonunits H ∨ x ∈ rigidPlus S H) :
-    -x ∈ S.rigidNonunits H ∨ -x ∈ rigidPlus S H := by
+    (hx : x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H) :
+    -x ∈ S.rigidNonunits H ∨ -x ∈ S.rigidPlus H := by
   have h := ofRigid_mem_or_inv_mem hrig hpre (-1)
   rw [inv_neg, inv_one, or_self] at h
   rw [neg_eq_neg_one_mul]
   exact ofRigid_mul_mem hrig hpre h hx
 
 /-- **The valuation subring `O(S, H)`** (Gitin–Koenigsmann–Stock, Definition 2.59 and
-Proposition 2.62; Efrat 1999, Proposition 2.1): `O⁻(S, H) ∪ O⁺(S, H)`, where `O⁺(S, H)` is the set
-of `x ∈ H` with `x O⁻(S, H) ⊆ O⁻(S, H)`. It is a valuation subring as soon as every element outside
+Proposition 2.62; Efrat 1999, Proposition 2.1): the union of `O⁻(S, H)` (`Subgroup.rigidNonunits`)
+and `O⁺(S, H)` (`Subgroup.rigidPlus`). It is a valuation subring as soon as every element outside
 `H` is rigid for `S` (which forces `S ≤ H`) and `O⁻(S, H) O⁻(S, H) ⊆ 1 - S`. -/
 def ofRigid (S H : Subgroup Kˣ) (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
     (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits) :
     ValuationSubring K where
-  carrier := {x | x ∈ S.rigidNonunits H ∨
-    (x ∈ H.ofUnits ∧ ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H)}
-  -- the second disjunct of the carrier is `x ∈ rigidPlus S H`, unfolded
+  carrier := {x | x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H}
   mul_mem' := ofRigid_mul_mem hrig hpre
-  one_mem' := .inr one_mem_rigidPlus
+  one_mem' := .inr (S.rigidPlus H).one_mem
   add_mem' := ofRigid_add_mem hrig hpre
   zero_mem' := .inl zero_mem_rigidNonunits
   neg_mem' := ofRigid_neg_mem hrig hpre
@@ -282,17 +289,16 @@ def ofRigid (S H : Subgroup Kˣ) (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x
 variable (hrig : ∀ x : Kˣ, x ∉ H → IsPRigid 2 S x)
   (hpre : ∀ a ∈ S.rigidNonunits H, ∀ b ∈ S.rigidNonunits H, 1 - a * b ∈ S.ofUnits)
 
-/-- Membership in `O(S, H)`: `x ∈ O⁻(S, H)`, or `x ∈ H` with `x O⁻(S, H) ⊆ O⁻(S, H)`. -/
+/-- Membership in `O(S, H)`: `x ∈ O⁻(S, H)` or `x ∈ O⁺(S, H)`. -/
 @[simp]
 theorem mem_ofRigid_iff {x : K} : x ∈ ofRigid S H hrig hpre ↔
-    x ∈ S.rigidNonunits H ∨
-      (x ∈ H.ofUnits ∧ ∀ y ∈ S.rigidNonunits H, x * y ∈ S.rigidNonunits H) :=
+    x ∈ S.rigidNonunits H ∨ x ∈ S.rigidPlus H :=
   Iff.rfl
 
 /-- An element of `O(S, H)` outside of `H` lies in `O⁻(S, H)`. -/
 private theorem mem_rigidNonunits_of_mem_ofRigid {x : K} (hx : x ∈ ofRigid S H hrig hpre)
     (hxH : x ∉ H.ofUnits) : x ∈ S.rigidNonunits H :=
-  ((mem_ofRigid_iff hrig hpre).1 hx).resolve_right fun h ↦ hxH h.1
+  ((mem_ofRigid_iff hrig hpre).1 hx).resolve_right fun h ↦ hxH (mem_rigidPlus.1 h).1
 
 /-- The units of `O(S, H)` lie in `H` (Efrat 1999, Proposition 2.2). -/
 theorem unitGroup_ofRigid_le : (ofRigid S H hrig hpre).unitGroup ≤ H := by
@@ -305,7 +311,7 @@ theorem unitGroup_ofRigid_le : (ofRigid S H hrig hpre).unitGroup ≤ H := by
     ((valuation_le_one_iff _ _).1 hu.le) huH
   have h2 := mem_rigidNonunits_of_mem_ofRigid hrig hpre
     ((valuation_le_one_iff _ (u : K)⁻¹).1 (by rw [map_inv₀, hu, inv_one]))
-    fun h ↦ huH (by simpa using inv_mem_ofUnits h)
+    fun h ↦ huH (inv_mem_ofUnits_iff.1 h)
   exact huH (mem_ofUnits_of_one_sub_mem (neg_one_mem_of_forall_isPRigid hrig) u.ne_zero
     (ofUnits_mono hSH h1.1) (ofUnits_mono hSH h2.1))
 
@@ -317,59 +323,30 @@ theorem principalUnitGroup_ofRigid_le : (ofRigid S H hrig hpre).principalUnitGro
   rw [mem_principalUnitGroup_iff, ← Valuation.map_neg, neg_sub] at hu
   rw [← val_mem_ofUnits_iff, ← sub_sub_cancel 1 (u : K)]
   -- `x = 1 - u` lies in the maximal ideal of `O`
-  rcases (mem_ofRigid_iff hrig hpre).1 ((O.valuation_le_one_iff _).1 hu.le) with hx | ⟨hxH, -⟩
+  rcases (mem_ofRigid_iff hrig hpre).1 ((O.valuation_le_one_iff _).1 hu.le) with hx | hx
   · exact hx.1
-  have hx0 : 1 - (u : K) ≠ 0 := ne_zero_of_mem_ofUnits hxH
+  have hxH := (mem_rigidPlus.1 hx).1
   have hxinv : (1 - (u : K))⁻¹ ∉ O :=
-    (O.mem_nonunits_iff_or.1 (O.mem_nonunits_iff.2 hu)).resolve_left hx0
-  obtain ⟨y, hy, hxy⟩ : ∃ y ∈ S.rigidNonunits H, (1 - (u : K))⁻¹ * y ∉ S.rigidNonunits H := by
-    by_contra! h
-    exact hxinv ((mem_ofRigid_iff hrig hpre).2 (.inr ⟨inv_mem_ofUnits hxH, h⟩))
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    exact hxy (by rw [mul_zero]; exact zero_mem_rigidNonunits)
-  have hxyH : (1 - (u : K))⁻¹ * y ∉ H.ofUnits :=
-    (mul_mem_ofUnits_iff_left (inv_mem_ofUnits hxH)).not.2 hy.2
-  have h1 : (1 - (u : K))⁻¹ * y ∉ O :=
-    fun h ↦ hxy (mem_rigidNonunits_of_mem_ofRigid hrig hpre h hxyH)
-  -- so its inverse `x y⁻¹` lies in `O`, outside of `H`, hence in `O⁻(S, H)`
-  have h2 := mem_rigidNonunits_of_mem_ofRigid hrig hpre ((O.mem_or_inv_mem _).resolve_left h1)
-    fun h ↦ hxyH (by simpa using inv_mem_ofUnits h)
-  rw [show 1 - (u : K) = ((1 - (u : K))⁻¹ * y)⁻¹ * y by field_simp]
-  exact hpre _ h2 y hy
+    (O.mem_nonunits_iff_or.1 (O.mem_nonunits_iff.2 hu)).resolve_left (ne_zero_of_mem_ofUnits hxH)
+  -- so `x⁻¹ ∈ H` does not lie in `O⁺(S, H)`, and its inverse `x` is a product of two elements of
+  -- `O⁻(S, H)`
+  obtain ⟨a, ha, b, hb, h⟩ := exists_inv_eq_mul_of_notMem_rigidPlus hrig (inv_mem_ofUnits hxH)
+    fun h ↦ hxinv ((mem_ofRigid_iff hrig hpre).2 (.inr h))
+  rw [← inv_inv (1 - (u : K)), h]
+  exact hpre a ha b hb
 
 /-! ### Valuation subrings compatible with `S` and `H` -/
 
-/-- If the principal units of `O` lie in `S`, then `1 + z ∈ S` whenever `v(z) < 1`. -/
-private theorem one_add_mem_ofUnits {O : ValuationSubring K} (hS : O.principalUnitGroup ≤ S)
-    {z : K} (hz : O.valuation z < 1) : 1 + z ∈ S.ofUnits := by
-  have h0 : 1 + z ≠ 0 := fun h ↦ by simpa [h] using O.valuation.map_one_add_of_lt hz
-  refine (val_mem_ofUnits_iff (Units.mk0 _ h0)).2 (hS ?_)
-  rw [mem_principalUnitGroup_iff, Units.val_mk0, add_sub_cancel_left]
-  exact hz
-
-/-- If the principal units of `O` lie in `S`, then `1 - z ∈ S` whenever `v(z) < 1`. -/
-private theorem one_sub_mem_ofUnits {O : ValuationSubring K} (hS : O.principalUnitGroup ≤ S)
-    {z : K} (hz : O.valuation z < 1) : 1 - z ∈ S.ofUnits := by
-  rw [sub_eq_add_neg]
-  exact one_add_mem_ofUnits hS (by rwa [Valuation.map_neg])
-
-/-- If the units of `O` lie in `H`, then a nonzero element outside of `H` is not a unit of `O`. -/
-private theorem valuation_ne_one_of_notMem {O : ValuationSubring K} (hH : O.unitGroup ≤ H) {x : K}
-    (hx0 : x ≠ 0) (hx : x ∉ H.ofUnits) : O.valuation x ≠ 1 :=
-  fun h ↦ hx ((val_mem_ofUnits_iff (Units.mk0 x hx0)).2 (hH ((O.mem_unitGroup_iff _).2 h)))
-
-/-- If `O` has its principal units in `S` and its units in `H ⊇ S`, then `O⁻(S, H)` lies in the
-maximal ideal of `O`: an element `y` with `v(y) > 1` would have `1 - y⁻¹ ∈ S` as well as
-`1 - y ∈ S`, forcing `y ∈ H`. -/
-private theorem valuation_lt_one_of_mem_rigidNonunits (hSH : S ≤ H) {O : ValuationSubring K}
+/-- If a valuation subring `O` has its principal units in `S` and its units in `H ⊇ S`, then
+`O⁻(S, H)` lies in the maximal ideal of `O`: its elements have valuation less than `1`. -/
+theorem valuation_lt_one_of_mem_rigidNonunits (hSH : S ≤ H) {O : ValuationSubring K}
     (hS : O.principalUnitGroup ≤ S) (hH : O.unitGroup ≤ H) {y : K} (hy : y ∈ S.rigidNonunits H) :
     O.valuation y < 1 := by
   rcases eq_or_ne y 0 with rfl | hy0
   · simp
-  have hneg : (-1 : Kˣ) ∈ H := hH (by simp)
-  refine lt_of_le_of_ne (not_lt.1 fun h ↦ hy.2 ?_) (valuation_ne_one_of_notMem hH hy0 hy.2)
-  exact mem_ofUnits_of_one_sub_mem hneg hy0 (ofUnits_mono hSH hy.1)
+  -- if `v(y) > 1`, then `1 - y⁻¹ ∈ S` as well as `1 - y ∈ S`, which forces `y ∈ H`
+  refine lt_of_le_of_ne (not_lt.1 fun h ↦ hy.2 ?_) (valuation_ne_one_of_notMem hH hy.2)
+  exact mem_ofUnits_of_one_sub_mem (hH O.neg_one_mem_unitGroup) hy0 (ofUnits_mono hSH hy.1)
     (ofUnits_mono hSH (one_sub_mem_ofUnits hS ((O.valuation.one_lt_val_iff hy0).1 h)))
 
 /-- `O(S, H)` is the coarsest valuation subring whose principal units lie in `S` and whose units
@@ -381,14 +358,12 @@ theorem le_ofRigid {O : ValuationSubring K} (hS : O.principalUnitGroup ≤ S)
   have hx1 : O.valuation x ≤ 1 := (O.valuation_le_one_iff x).2 hx
   rw [mem_ofRigid_iff]
   by_cases hxH : x ∈ H.ofUnits
-  · refine .inr ⟨hxH, fun y hy ↦
-      ⟨one_sub_mem_ofUnits hS ?_, (mul_mem_ofUnits_iff_left hxH).not.2 hy.2⟩⟩
+  · refine .inr (mem_rigidPlus.2 ⟨hxH, fun y hy ↦
+      ⟨one_sub_mem_ofUnits hS ?_, (mul_mem_ofUnits_iff_left hxH).not.2 hy.2⟩⟩)
     rw [Valuation.map_mul]
     exact mul_lt_of_le_one_of_lt hx1 (valuation_lt_one_of_mem_rigidNonunits hSH hS hH hy)
-  · refine .inl ⟨?_, hxH⟩
-    rcases eq_or_ne x 0 with rfl | hx0
-    · simp
-    exact one_sub_mem_ofUnits hS (lt_of_le_of_ne hx1 (valuation_ne_one_of_notMem hH hx0 hxH))
+  · exact .inl ⟨one_sub_mem_ofUnits hS (lt_of_le_of_ne hx1 (valuation_ne_one_of_notMem hH hxH)),
+      hxH⟩
 
 /-- If a valuation subring has its principal units in `S` and its units in `H ⊇ S`, then every
 element outside `H` is rigid for `S`. -/
@@ -401,7 +376,7 @@ theorem isPRigid_two_of_unitGroup_le (hSH : S ≤ H) {O : ValuationSubring K}
     rw [mul_div_assoc, mul_mem_ofUnits_iff_right (div_mem_ofUnits
       ((val_mem_ofUnits_iff t).2 (hSH ht)) ((val_mem_ofUnits_iff s).2 (hSH hs)))]
     exact fun h ↦ hx ((val_mem_ofUnits_iff x).1 h)
-  rcases lt_or_gt_of_ne (valuation_ne_one_of_notMem hH hy0 hyH) with h | h
+  rcases lt_or_gt_of_ne (valuation_ne_one_of_notMem hH hyH) with h | h
   · obtain ⟨w, hw, hw'⟩ := S.exists_mem_ofUnits_val_eq (one_add_mem_ofUnits hS h)
     exact ⟨s * w, S.mul_mem hs hw, .inl (by rw [Units.val_mul, hw']; field_simp)⟩
   · obtain ⟨w, hw, hw'⟩ :=
