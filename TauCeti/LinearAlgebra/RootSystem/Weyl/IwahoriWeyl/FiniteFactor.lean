@@ -94,15 +94,16 @@ theorem IsMinimalInFiniteCoset.finiteFactor_eq {lam : N} {y : P.weylGroup}
   rw [finiteFactor_def, hx, hy]
 
 /-- For dominant `λ` the finite factor of `x t_λ` is `x`. -/
-theorem finiteFactor_mul_cocharacterTranslation {lam : N}
+theorem finiteFactor_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (x : P.weylGroup) :
     b.finiteFactor σ
       (P.weylGroupToExtendedAffine x * P.cocharacterTranslation (.ofAdd lam)) = x := by
-  rw [finiteFactor_def, normalFormLeft_mul_cocharacterTranslation hlam,
-    normalFormRight_mul_cocharacterTranslation hlam, map_one, one_mul]
+  rw [finiteFactor_def, normalFormLeft_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam,
+    normalFormRight_weylGroupToExtendedAffine_mul_cocharacterTranslation hlam, map_one, one_mul]
 
 /-- For the trivial automorphism the finite factor of every translation is trivial: in the normal
 form `x t_λ y` of a translation, dominant or not, `x` is the inverse of `y`. -/
+@[simp high]
 theorem finiteFactor_one_cocharacterTranslation (x : N) :
     b.finiteFactor 1 (P.cocharacterTranslation (.ofAdd x)) = 1 := by
   have h := b.normalFormLeft_mul_normalFormRight 1 x
@@ -159,7 +160,7 @@ theorem iwahoriWeylLength_finiteFactor_mul (f : P.extendedAffineWeylGroup) :
         P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) =
       (inversions P b (b.finiteFactor σ f)).ncard +
         b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f))) :=
-  b.iwahoriWeylLength_mul_cocharacterTranslation_of_mem_dominantChamber
+  b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_of_mem
     (b.normalFormCocharacter_mem_dominantChamber f) _
 
 /-- **The `σ`-conjugate `η_σ(f) t_λ` of `f` is at least as long as `f`.** -/

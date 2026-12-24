@@ -148,13 +148,14 @@ example (μ : ULift.{0} (Fin 2) → ℤ) (hμ : μ = fun i ↦ ![1, 0] i.down)
   have hs : s⁻¹ = s := weylGroup.ofIdx_inv_eq P p
   have hmin : b.IsMinimalInFiniteCoset
       (P.cocharacterTranslation (.ofAdd μ) * P.weylGroupToExtendedAffine s) := by
-    rw [Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_iff, hs, hinv]
+    rw [Base.isMinimalInFiniteCoset_cocharacterTranslation_mul_weylGroupToExtendedAffine_iff, hs,
+      hinv]
     refine ⟨(mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_, fun i hi ↦ ?_⟩
     · obtain rfl : i = p := by
         rw [Base.flip_support] at hi
         obtain ⟨j, rfl⟩ := (mem_diagonalRootBase_support 1 i).mp hi
         simp [hp, Subtype.ext_iff, Prod.ext_iff, Subsingleton.elim j 0]
-      rw [← P.flip.flip_root']
+      rw [← P.flip.flip_root', RootPairing.flip_flip]
       exact hroot.ge.trans' zero_le_one
     · rw [mem_singleton_iff.mp hi, hroot]
       exact one_ne_zero
