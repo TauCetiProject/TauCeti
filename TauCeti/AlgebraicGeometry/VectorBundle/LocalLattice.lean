@@ -215,37 +215,38 @@ section
 variable (E : FiniteLocallyFreeSheaf X)
 
 private def genericStalkLinear :
-    E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj where
-  toFun := E.stalkToGenericFiber (genericPoint X)
-  map_add' := map_add _
-  map_smul' a v := by
-    rw [map_smulₛₗ, RingHom.coe_coe, Subring.smul_def,
-      Scheme.coe_stalkSubringEquiv_genericPoint, RingHom.id_apply]
+    E.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] ((genericFiber X).obj E).obj :=
+  (E.stalkToGenericFiber (genericPoint X)).toLinearMapOfCompHom fun a v ↦ by
+    rw [RingHom.coe_coe, Subring.smul_def, Scheme.coe_stalkSubringEquiv_genericPoint]
 
 /-- The generic stalk as a vector space over the function field identifies with
 the generic fiber defined by pullback. -/
 def genericStalkEquiv :
     E.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] ((genericFiber X).obj E).obj :=
-  LinearEquiv.ofBijective (genericStalkLinear E) ⟨E.stalkToGenericFiber_injective _, by
+  LinearEquiv.ofBijective (genericStalkLinear E) (by
+    rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
+    refine ⟨E.stalkToGenericFiber_injective _, ?_⟩
     intro v
     exact (E.mem_localLattice_iff _ _).mp (by
       rw [E.localLattice_eq_top_of_coheight_eq_zero (Order.coheight_eq_zero.mpr
         TauCeti.AlgebraicGeometry.Scheme.isMax_genericPoint)]
-      exact Submodule.mem_top)⟩
+      exact Submodule.mem_top))
 
 @[simp] theorem genericStalkEquiv_apply (v : E.obj.presheaf.stalk (genericPoint X)) :
-    E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := (rfl)
+    E.genericStalkEquiv v = E.stalkToGenericFiber (genericPoint X) v := by
+  change genericStalkLinear E v = _
+  rw [genericStalkLinear, LinearMap.coe_toLinearMapOfCompHom]
 
 @[simp] theorem genericStalkEquiv_symm_stalkToGenericFiber
     (v : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericStalkEquiv.symm (E.stalkToGenericFiber (genericPoint X) v) = v :=
-  E.genericStalkEquiv.symm_apply_apply v
+  by rw [← E.genericStalkEquiv_apply, LinearEquiv.symm_apply_apply]
 
 theorem genericStalkEquiv_germ (U : X.Opens) [Nonempty U]
     (s : Γ(E.obj, U)) :
     E.genericStalkEquiv (E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) s) =
       E.sectionsToGenericFiber U s :=
-  E.stalkToGenericFiber_germ _ U (Scheme.genericPoint_mem U) s
+  by rw [genericStalkEquiv_apply, stalkToGenericFiber_germ]
 
 end
 

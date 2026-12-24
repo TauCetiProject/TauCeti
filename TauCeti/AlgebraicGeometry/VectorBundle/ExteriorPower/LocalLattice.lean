@@ -34,27 +34,12 @@ open _root_.AlgebraicGeometry
 universe u
 variable {X : Scheme.{u}} [IsIntegral X] (E : FiniteLocallyFreeSheaf X)
 
-/-- The comparison at the generic point with the function field as scalar ring. -/
-private def exteriorPowerGenericStalkEquiv (n : ℕ) :
-    ((exteriorPower X n).obj E).obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField]
-      ⋀[X.functionField]^n (E.obj.presheaf.stalk (genericPoint X)) :=
-  E.exteriorPowerStalkEquiv (genericPoint X) n
-
-private theorem exteriorPowerGenericStalkEquiv_germ_mk (n : ℕ) (U : X.Opens)
-    [Nonempty U] (s : Fin n → Γ(E.obj, U)) :
-    E.exteriorPowerGenericStalkEquiv n
-      (((exteriorPower X n).obj E).obj.presheaf.germ U _ (Scheme.genericPoint_mem U)
-        (E.exteriorPowerMk n U s)) =
-      _root_.exteriorPower.ιMulti X.functionField n
-        (fun i ↦ E.obj.presheaf.germ U _ (Scheme.genericPoint_mem U) (s i)) :=
-  E.exteriorPowerStalkEquiv_germ_mk _ n U (Scheme.genericPoint_mem U) s
-
 /-- Taking the generic fiber commutes with exterior powers of vector bundles. -/
 def exteriorPowerGenericFiberEquiv (n : ℕ) :
     ((genericFiber X).obj ((exteriorPower X n).obj E)).obj ≃ₗ[X.functionField]
       ⋀[X.functionField]^n ((genericFiber X).obj E).obj :=
   (((exteriorPower X n).obj E).genericStalkEquiv.symm.trans
-    (E.exteriorPowerGenericStalkEquiv n)).trans
+    (E.exteriorPowerStalkEquiv (genericPoint X) n)).trans
       (E.genericStalkEquiv.exteriorPower n)
 
 /-- A wedge of sections maps to the wedge of their values in the generic fiber. -/
@@ -66,7 +51,8 @@ def exteriorPowerGenericFiberEquiv (n : ℕ) :
       _root_.exteriorPower.ιMulti X.functionField n (fun i ↦ E.sectionsToGenericFiber U (s i)) := by
   rw [← genericStalkEquiv_germ ((exteriorPower X n).obj E) U]
   simp only [exteriorPowerGenericFiberEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    exteriorPowerGenericStalkEquiv_germ_mk, LinearEquiv.exteriorPower_apply_ιMulti,
+    E.exteriorPowerStalkEquiv_germ_mk _ n U (Scheme.genericPoint_mem U) s,
+    LinearEquiv.exteriorPower_apply_ιMulti,
     Function.comp_def]
   simp only [genericStalkEquiv_germ]
 
