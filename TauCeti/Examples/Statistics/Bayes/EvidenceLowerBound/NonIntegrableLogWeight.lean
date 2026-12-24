@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The evidence lower bounds need an integrable log-weight
@@ -85,10 +86,7 @@ theorem log_measureReal_lt_iwElbo_one_geometric :
   -- The log-weight is not integrable, so both bounds are `0`.
   have hint : ¬ Integrable (fun n ↦ Real.log (isWeight p q n)) q := by
     intro h
-    have hhalf : unitInterval.half ≠ 0 := by
-      rw [Ne, ← Subtype.coe_inj, unitInterval.coe_half]
-      norm_num
-    exact not_summable <| (integrable_geometricMeasure_iff hhalf).1 <|
+    exact not_summable <| (integrable_geometricMeasure_iff unitInterval.half_ne_zero).1 <|
       h.congr (isWeight_ae_eq.fun_comp Real.log)
   have helbo : Measure.elbo p q = 0 := by rw [Measure.elbo_def, integral_undef hint]
   -- The evidence is positive, since `q ≪ p`, and less than `1`.
