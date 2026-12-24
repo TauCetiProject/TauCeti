@@ -92,6 +92,8 @@ polar factor in operator norm and captures at least `17/25` of the nuclear semin
 * `LinearMap.polarFactor_oddStep_cubicCoeffs_iterate`,
   `LinearMap.ker_oddStep_cubicCoeffs_iterate`: below `√3`, the cubic Newton–Schulz iterates keep
   the polar factor and the kernel.
+* `LinearMap.not_injective_oddStep_cubicCoeffs_of_singularValues_eq_sqrt_three`: the bound `√3`
+  is sharp, because a singular value `√3` makes one cubic step lose injectivity.
 * `LinearMap.opNorm_oddStep_cubicCoeffs_iterate_le_one`: if every singular value is at most `2`,
   every cubic Newton–Schulz iterate after at least one step has operator norm at most `1`.
 * `TauCeti.tendsto_oddStep_iterate_frobenius_inv_smul`,
@@ -370,6 +372,29 @@ theorem _root_.LinearMap.ker_oddStep_cubicCoeffs_iterate (X : E →ₗ[𝕜] F)
     (h : ∀ i, X.singularValues i < √3) (k : ℕ) :
     ker ((oddStep cubicCoeffs)^[k] X) = ker X := by
   rw [← ker_polarFactor, X.polarFactor_oddStep_cubicCoeffs_iterate h k, ker_polarFactor]
+
+/-- If `X` has the singular value `√3`, the cubic Newton–Schulz step of `X` is not injective: it
+kills the corresponding right singular vectors, because the cubic map sends `√3` to `0`. So the
+bound `√3` of `LinearMap.ker_oddStep_cubicCoeffs_iterate` is sharp. -/
+theorem _root_.LinearMap.not_injective_oddStep_cubicCoeffs_of_singularValues_eq_sqrt_three
+    (X : E →ₗ[𝕜] F) {i : ℕ} (hi : X.singularValues i = √3) :
+    ¬ Function.Injective (oddStep cubicCoeffs X) := by
+  have hlt : i < Module.finrank 𝕜 E := by
+    by_contra h
+    rw [X.singularValues_of_finrank_le (not_lt.1 h)] at hi
+    exact (Real.sqrt_pos.2 three_pos).ne hi
+  obtain ⟨v, hv⟩ := (X.hasEigenvalue_adjoint_comp_self_sq_singularValues hlt).exists_hasEigenvector
+  have hv3 : (adjoint X ∘ₗ X) v = (3 : 𝕜) • v := by
+    rw [hv.apply_eq_smul, hi, ← RCLike.ofReal_pow, Real.sq_sqrt zero_le_three, RCLike.ofReal_ofNat]
+  have hstep : oddStep cubicCoeffs X v =
+      ((3 / 2 : ℝ) : 𝕜) • X v + ((-1 / 2 : ℝ) : 𝕜) • X ((adjoint X ∘ₗ X) v) := by
+    simp [oddStep_def, cubicCoeffs_def]
+  have hc : ((3 / 2 : ℝ) : 𝕜) + ((-1 / 2 : ℝ) : 𝕜) * 3 = 0 := by
+    rw [← RCLike.ofReal_ofNat (K := 𝕜) 3, ← RCLike.ofReal_mul, ← RCLike.ofReal_add]
+    norm_num
+  have h0 : oddStep cubicCoeffs X v = 0 := by
+    rw [hstep, hv3, map_smul, smul_smul, ← add_smul, hc, zero_smul]
+  exact fun hinj ↦ hv.2 (hinj (h0.trans (map_zero _).symm))
 
 /-- If every singular value of `X` is at most `2`, every cubic Newton–Schulz iterate
 `(oddStep cubicCoeffs)^[k] X` with `k ≥ 1` has operator norm at most `1`. -/

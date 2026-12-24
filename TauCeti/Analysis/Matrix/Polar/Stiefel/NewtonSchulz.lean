@@ -33,9 +33,9 @@ scalar map `g(t) = (3t - t³)/2`, which sends `[1, √3]` into `[0, 1]`. Hence:
   the singular values of `X + Z` are then at most `2` and `g` sends `[-2, 2]` into `[-1, 1]`;
 * the errors are `‖Ψ^[k] (X + Z) - R‖_F² = ∑ᵢ (g^[k](tᵢ) - 1)²` and
   `‖Ψ^[k] (X + Z) - R‖_op = maxᵢ |g^[k](tᵢ) - 1|`, for every `k` and without any bound on `Z`;
-* if `‖Z‖_op ≤ √2` and `k ≥ 1`, then `|g^[k](tᵢ) - 1| ≤ ((2 + √3)/8) sᵢ⁴`, which gives
-  `‖Ψ^[k] (X + Z) - R‖_F ≤ ((2 + √3)/8) ‖Z‖_op² ‖Z‖_F²` and
-  `‖Ψ^[k] (X + Z) - R‖_op ≤ ((2 + √3)/8) ‖Z‖_op⁴`.
+* if `‖Z‖_op ≤ √2` and `k ≥ 1`, then `|g^[k](tᵢ) - 1| ≤ (3/8) sᵢ⁴`, which gives
+  `‖Ψ^[k] (X + Z) - R‖_F ≤ (3/8) ‖Z‖_op² ‖Z‖_F²` and
+  `‖Ψ^[k] (X + Z) - R‖_op ≤ (3/8) ‖Z‖_op⁴`.
 
 So one Newton–Schulz step can replace the polar retraction at the cost of a quartic error in the
 step. Operator norms are written `‖(toEuclideanLin A).toContinuousLinearMap‖`; `‖A‖` is the
@@ -136,24 +136,13 @@ theorem not_newtonSchulz_add_mulVec_injective_of_tangent_of_opNorm_eq_sqrt_two
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ = √2) :
     ¬ Function.Injective (newtonSchulz (X + Z)).mulVec := by
   rw [LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero] at hZ2
-  have hcard : 0 < Module.finrank ℝ (EuclideanSpace ℝ n) := by
+  have hcard : 0 < Fintype.card n := by
     by_contra h
-    rw [LinearMap.singularValues_of_finrank_le _ (by omega)] at hZ2
+    rw [LinearMap.singularValues_of_finrank_le _ (by simpa using h)] at hZ2
     exact (Real.sqrt_pos.2 two_pos).ne hZ2
-  obtain ⟨v, hv⟩ := ((toEuclideanLin Z).hasEigenvalue_adjoint_comp_self_sq_singularValues
-    hcard).exists_hasEigenvector
-  have hv2 : (Zᴴ * Z) *ᵥ WithLp.ofLp v = (2 : ℝ) • WithLp.ofLp v := by
-    have h := congrArg WithLp.ofLp hv.apply_eq_smul
-    rw [← toEuclideanLin_conjTranspose_mul, hZ2] at h
-    simpa [Real.sq_sqrt zero_le_two] using h
-  have h3 : (3 - (1 + Zᵀ * Z)) *ᵥ WithLp.ofLp v = 0 := by
-    rw [← conjTranspose_eq_transpose_of_trivial Z, sub_mulVec, add_mulVec, one_mulVec, hv2,
-      ofNat_mulVec]
-    module
-  have hΨ : newtonSchulz (X + Z) *ᵥ WithLp.ofLp v = 0 := by
-    rw [newtonSchulz_def, X.transpose_add_mul_self_of_tangent hX hZ, smul_mulVec,
-      ← mulVec_mulVec, h3, mulVec_zero, smul_zero]
-  exact fun hinj ↦ hv.2 (by simpa using hinj (hΨ.trans (mulVec_zero _).symm))
+  refine not_newtonSchulz_mulVec_injective_of_singularValues_eq_sqrt_three (i := 0) ?_
+  rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hcard, hZ2, Real.sq_sqrt zero_le_two]
+  norm_num
 
 /-- If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √3`, then every
 Newton–Schulz iterate of `X + Z` after at least one step has operator norm at most `1`. -/
@@ -198,13 +187,13 @@ theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent
   rw [finCongr_symm_apply_coe, X.singularValues_toEuclideanLin_add_of_tangent hX hZ i.isLt]
 
 /-- If `X` has orthonormal columns, `Z` is tangent at `X` and `‖Z‖_op ≤ √2`, then each term of
-the error of a Newton–Schulz iterate after at least one step is at most `((2 + √3)/8) sᵢ⁴`. -/
+the error of a Newton–Schulz iterate after at least one step is at most `(3/8) sᵢ⁴`. -/
 private theorem abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) {i : ℕ}
     (hi : i < Fintype.card n) :
     |(oddScalar cubicCoeffs)^[k] √(1 + (toEuclideanLin Z).singularValues i ^ 2) - 1| ≤
-      (2 + √3) / 8 * (toEuclideanLin Z).singularValues i ^ 4 := by
+      3 / 8 * (toEuclideanLin Z).singularValues i ^ 4 := by
   have h := X.singularValues_toEuclideanLin_add_mem_Icc_of_tangent hX hZ hZ2 hi
   rw [X.singularValues_toEuclideanLin_add_of_tangent hX hZ hi] at h
   refine (abs_cubic_iterate_sub_one_le h hk).trans_eq ?_
@@ -213,13 +202,13 @@ private theorem abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent
 
 /-- **The quartic Frobenius error of the Newton–Schulz iterates.** If `X` has orthonormal
 columns, `Z` is tangent at `X`, `‖Z‖_op ≤ √2` and `k ≥ 1`, then the `k`-th Newton–Schulz iterate
-of `X + Z` is within `((2 + √3)/8) ‖Z‖_op² ‖Z‖_F²` of the polar retraction in Frobenius
+of `X + Z` is within `(3/8) ‖Z‖_op² ‖Z‖_F²` of the polar retraction in Frobenius
 norm. -/
 theorem frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
     ‖newtonSchulz^[k] (X + Z) - (X + Z).polarFactor‖ ≤
-      (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
+      3 / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 * ‖Z‖ ^ 2 := by
   set s := (toEuclideanLin Z).singularValues
   set σ := ‖(toEuclideanLin Z).toContinuousLinearMap‖
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp ?_
@@ -227,7 +216,7 @@ theorem frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     Z.frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le (min_le_right _ _)]
   calc ∑ i ∈ Finset.range (Fintype.card n),
           ((oddScalar cubicCoeffs)^[k] √(1 + s i ^ 2) - 1) ^ 2
-      ≤ ∑ i ∈ Finset.range (Fintype.card n), ((2 + √3) / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by
+      ≤ ∑ i ∈ Finset.range (Fintype.card n), (3 / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by
         refine Finset.sum_le_sum fun i hi ↦ ?_
         have hi' := Finset.mem_range.mp hi
         have h := X.abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent hX hZ hZ2 hk hi'
@@ -237,24 +226,24 @@ theorem frobenius_norm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
               (UnitarilyInvariantSeminorm.opNorm_apply _)) 4
         rw [← sq_abs]
         calc |(oddScalar cubicCoeffs)^[k] √(1 + s i ^ 2) - 1| ^ 2
-            ≤ ((2 + √3) / 8 * s i ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h 2
-          _ = ((2 + √3) / 8) ^ 2 * s i ^ 4 * (s i ^ 2) ^ 2 := by ring
-          _ ≤ ((2 + √3) / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by gcongr
-    _ = ((2 + √3) / 8) ^ 2 * σ ^ 4 * ∑ i ∈ Finset.range (Fintype.card n), (s i ^ 2) ^ 2 := by
+            ≤ (3 / 8 * s i ^ 4) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h 2
+          _ = (3 / 8) ^ 2 * s i ^ 4 * (s i ^ 2) ^ 2 := by ring
+          _ ≤ (3 / 8) ^ 2 * σ ^ 4 * (s i ^ 2) ^ 2 := by gcongr
+    _ = (3 / 8) ^ 2 * σ ^ 4 * ∑ i ∈ Finset.range (Fintype.card n), (s i ^ 2) ^ 2 := by
         rw [Finset.mul_sum]
-    _ ≤ ((2 + √3) / 8) ^ 2 * σ ^ 4 * (∑ i ∈ Finset.range (Fintype.card n), s i ^ 2) ^ 2 := by
+    _ ≤ (3 / 8) ^ 2 * σ ^ 4 * (∑ i ∈ Finset.range (Fintype.card n), s i ^ 2) ^ 2 := by
         gcongr
         exact Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ by positivity
     _ = _ := by ring
 
 /-- **The quartic operator-norm error of the Newton–Schulz iterates.** If `X` has orthonormal
 columns, `Z` is tangent at `X`, `‖Z‖_op ≤ √2` and `k ≥ 1`, then the `k`-th Newton–Schulz iterate
-of `X + Z` is within `((2 + √3)/8) ‖Z‖_op⁴` of the polar retraction in operator norm. -/
+of `X + Z` is within `(3/8) ‖Z‖_op⁴` of the polar retraction in operator norm. -/
 theorem opNorm_newtonSchulz_iterate_add_sub_polarFactor_le_of_tangent
     (hX : Xᵀ * X = 1) (hZ : Xᵀ * Z + Zᵀ * X = 0)
     (hZ2 : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ≤ √2) {k : ℕ} (hk : k ≠ 0) :
     ‖(toEuclideanLin (newtonSchulz^[k] (X + Z) - (X + Z).polarFactor)).toContinuousLinearMap‖ ≤
-      (2 + √3) / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 4 := by
+      3 / 8 * ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 4 := by
   rw [X.opNorm_newtonSchulz_iterate_add_sub_polarFactor_of_tangent hX hZ]
   refine Real.iSup_le (fun i ↦ ?_) (by positivity)
   refine (X.abs_cubic_iterate_singularValues_add_sub_one_le_of_tangent hX hZ hZ2 hk i.isLt).trans ?_

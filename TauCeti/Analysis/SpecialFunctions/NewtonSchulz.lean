@@ -33,9 +33,9 @@ stays in an explicit band around it.
   `eₖ = 1 - g^[k] s`, the error satisfies `eₖ₊₁ = eₖ² (3 - eₖ) / 2`, so the convergence is
   quadratic: the errors satisfy `0 ≤ eₖ₊₁ ≤ (3/2) eₖ²` for `s ∈ [0, 1]`, and they tend to `0`
   for `s ∈ (0, 1]`; the orbit from `0` stays at `0`. The endpoint `√3` is mapped to `0`, which
-  is fixed. For `t ∈ [1, √3]` the error after at least one step is at most
-  `((2 + √3) / 8) (t² - 1)²`. The map sends `[-2, 2]` into `[-1, 1]`, so every orbit from
-  `[-2, 2]` stays in `[-1, 1]` after at least one step.
+  is fixed. For `t ∈ [1, √3]` the error after at least one step is at most `(3/8) (t² - 1)²`.
+  The map sends `[-2, 2]` into `[-1, 1]`, so every orbit from `[-2, 2]` stays in `[-1, 1]` after
+  at least one step.
 * The **quintic** Newton–Schulz map `q(t) = (15t - 10t³ + 3t⁵)/8`, with coefficients
   `quinticCoeffs`. Here `1 - q(t) = (1 - t)³ (3t² + 9t + 8) / 8` and
   `q'(t) = 15 (1 - t²)² / 8`, so `q` is tangent to `1` to second order at `1`. Every orbit
@@ -71,7 +71,7 @@ convergence, the failure of Muon's quintic to converge to `1` and a five-step bo
 * `TauCeti.abs_cubic_iterate_le_one`: after at least one step, the cubic orbit of `t` with
   `|t| ≤ 2` stays in `[-1, 1]`.
 * `TauCeti.abs_cubic_iterate_sub_one_le`: after at least one step, the cubic orbit of
-  `t ∈ [1, √3]` is within `((2 + √3) / 8) (t² - 1)²` of `1`.
+  `t ∈ [1, √3]` is within `(3/8) (t² - 1)²` of `1`.
 * `TauCeti.tendsto_quintic_iterate`: the quintic orbit of every `s ∈ (0, 1]` converges to `1`.
 * `TauCeti.one_sub_oddScalar_quinticCoeffs_le`: the bound `1 - q(t) ≤ (5/2) (1 - t)³`.
 * `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
@@ -304,22 +304,21 @@ theorem abs_cubic_iterate_le_one {t : ℝ} (ht : |t| ≤ 2) {k : ℕ} (hk : k �
   exact abs_le.2 h
 
 /-- For `t ≥ 1` the defect of the cubic Newton–Schulz map from `1` is at most
-`((2 + √3) / 8) (t² - 1)²`. At `t = √(1 + s²)` this is `((2 + √3) / 8) s⁴`. -/
+`(3/8) (t² - 1)²`. At `t = √(1 + s²)` this is `(3/8) s⁴`. The constant `3/8` is sharp as
+`t → 1`. -/
 theorem one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq {t : ℝ} (ht : 1 ≤ t) :
-    1 - oddScalar cubicCoeffs t ≤ (2 + √3) / 8 * (t ^ 2 - 1) ^ 2 := by
-  have h3 : 1 ≤ √3 := Real.one_le_sqrt.2 (by norm_num)
-  have key : (2 + t) / 2 ≤ (2 + √3) / 8 * (t + 1) ^ 2 := by
-    nlinarith [mul_nonneg (sub_nonneg.2 h3) (sq_nonneg (t + 1)),
-      mul_nonneg (by linarith : (0 : ℝ) ≤ 3 * t + 5) (sub_nonneg.2 ht)]
+    1 - oddScalar cubicCoeffs t ≤ 3 / 8 * (t ^ 2 - 1) ^ 2 := by
+  have key : (2 + t) / 2 ≤ 3 / 8 * (t + 1) ^ 2 := by
+    nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 3 * t + 5) (sub_nonneg.2 ht)]
   rw [one_sub_oddScalar_cubicCoeffs]
   calc (1 - t) ^ 2 * (2 + t) / 2 = (1 - t) ^ 2 * ((2 + t) / 2) := by ring
-    _ ≤ (1 - t) ^ 2 * ((2 + √3) / 8 * (t + 1) ^ 2) := by gcongr
-    _ = (2 + √3) / 8 * (t ^ 2 - 1) ^ 2 := by ring
+    _ ≤ (1 - t) ^ 2 * (3 / 8 * (t + 1) ^ 2) := by gcongr
+    _ = 3 / 8 * (t ^ 2 - 1) ^ 2 := by ring
 
 /-- After at least one step, the cubic orbit of `t ∈ [1, √3]` is within
-`((2 + √3) / 8) (t² - 1)²` of `1`. -/
+`(3/8) (t² - 1)²` of `1`. -/
 theorem abs_cubic_iterate_sub_one_le {t : ℝ} (ht : t ∈ Icc 1 √3) {k : ℕ} (hk : k ≠ 0) :
-    |(oddScalar cubicCoeffs)^[k] t - 1| ≤ (2 + √3) / 8 * (t ^ 2 - 1) ^ 2 := by
+    |(oddScalar cubicCoeffs)^[k] t - 1| ≤ 3 / 8 * (t ^ 2 - 1) ^ 2 := by
   have hk' := cubic_iterate_mem_Icc ⟨zero_le_one.trans ht.1, ht.2⟩ hk
   rw [abs_of_nonpos (by linarith [hk'.2]), neg_sub]
   exact (sub_le_sub_left hk'.1 1).trans (one_sub_oddScalar_cubicCoeffs_le_mul_sq_sub_one_sq ht.1)
