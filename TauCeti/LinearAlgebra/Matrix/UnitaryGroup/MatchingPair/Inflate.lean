@@ -14,14 +14,17 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.MatchingPair
 Let the indicators of subgroups `I ≤ A` and `I' ≤ U_n(R)` form a matching pair
 (`Matrix.IsMatchingPair`) of length `orderOf τ` at a level `K ≤ I'`, where `I'` is stable under
 `σ`. Let `red' : I' →* N` intertwine `σ` with `φ τ` on `N`, and let `red : I →* Q` agree with
-`red'` along `j` and an embedding `emb : Q →* N^τ`. If `S` on `N ⋊[φ] Γ` is
+`red'` along `j` and a homomorphism `emb : Q →* N^τ`. If `S` on `N ⋊[φ] Γ` is
 `N`-conjugation-invariant and descends over the coset of `τ` to `X` on `N^τ`
 (`MonoidHom.DescendsOnCoset`), then the inflations of `X ∘ emb` along `red` and of
 `x ↦ S (inl x * inr τ)` along `red'` form a matching pair
-(`Matrix.IsMatchingPair.inflateSubgroup_of_descendsOnCoset`). The proof passes to smaller
-supports with `Matrix.IsMatchingPair.of_support_subset`, using main's
-`TauCeti.inflateSubgroup_twistedConj` for the invariance and
-`TauCeti.inflateSubgroup_eq_of_descendsOnCoset` for the values.
+(`Matrix.IsMatchingPair.inflateSubgroup_of_descendsOnCoset`). The pointwise statements are in
+`TauCeti.GroupTheory.SemidirectProduct.InflateDescent`.
+
+In base change along an unramified extension, `I` and `I'` are levels at a place `w` and at the
+place `u` above it, `red` and `red'` are the reductions to `GL_n(k_w)` and `GL_n(k_u)`, and `S` is
+a class function on `GL_n(k_u) ⋊ Gal(k_u/k_w)` whose Shintani descent `X` is a character of
+`GL_n(k_w)`. The result then says that the inflated test functions at the two levels match.
 
 ## Main results
 
