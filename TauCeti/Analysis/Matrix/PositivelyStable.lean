@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
@@ -51,6 +52,8 @@ approximation.
   matrix is positively stable exactly when its diagonal entries are positive, and Hurwitz exactly
   when they are negative. `Matrix.isPositivelyStable_fin_one_iff` is the `1 × 1` case: `[a]` is
   positively stable exactly when `a > 0`.
+* `Matrix.isHurwitz_iff_of_charpoly_eq`: Hurwitz stability depends only on the characteristic
+  polynomial.
 * `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
   `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
@@ -110,6 +113,16 @@ theorem isPositivelyStable_fin_one_iff {a : ℝ} :
     (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsPositivelyStable ↔ 0 < a := by
   rw [← diagonal_vec1, isPositivelyStable_diagonal_iff, Fin.forall_fin_one]
   simp
+
+/-- Hurwitz stability depends only on the characteristic polynomial; in particular it is
+invariant under similarity and reindexing. -/
+theorem isHurwitz_iff_of_charpoly_eq {m : Type*} [Fintype m] [DecidableEq m]
+    {A' : Matrix m m ℝ} (h : A.charpoly = A'.charpoly) : A.IsHurwitz ↔ A'.IsHurwitz := by
+  have hs : spectrum ℂ (A.map (algebraMap ℝ ℂ)) = spectrum ℂ (A'.map (algebraMap ℝ ℂ)) := by
+    ext μ
+    rw [mem_spectrum_iff_isRoot_charpoly, mem_spectrum_iff_isRoot_charpoly, charpoly_map,
+      charpoly_map, h]
+  rw [isHurwitz_iff, isHurwitz_iff, hs]
 
 /-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
 @[simp]
