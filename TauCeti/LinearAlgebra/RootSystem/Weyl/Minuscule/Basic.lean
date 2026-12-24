@@ -84,19 +84,6 @@ theorem IsMinuscule.add_mem_dominantChamber_or (hx : P.IsMinuscule x)
   rw [map_add] at hlt ⊢
   omega
 
-/-- **Two weights of a minuscule orbit that differ by a root**: for `y` in the Weyl orbit of a
-minuscule weight, `y + αᵢ` lies in the same orbit exactly when `⟨y, αᵢ^∨⟩ = -1`. -/
-theorem IsMinuscule.add_root_mem_orbit_weylGroup_iff (hx : P.IsMinuscule x) {y : M}
-    (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι} :
-    y + P.root i ∈ MulAction.orbit P.weylGroup x ↔ P.coroot' i y = -1 := by
-  refine ⟨fun h ↦ ?_, add_root_mem_orbit_weylGroup hy⟩
-  obtain ⟨v, rfl⟩ := hy
-  obtain ⟨w, hw : w • x = v • x + P.root i⟩ := h
-  have h1 := (abs_le.mp (hx.smul v i)).1
-  have h2 := (abs_le.mp (hx.smul w i)).2
-  rw [hw, map_add, root_coroot'_eq_pairing, pairing_same] at h2
-  exact le_antisymm (by linarith) h1
-
 /-- **Induction on the Weyl orbit of a dominant minuscule weight.** A property of weights that holds
 for the dominant minuscule weight `x`, and that passes from `y + αᵢ` to `y` whenever `αᵢ` is a
 simple root with `⟨y, αᵢ^∨⟩ = -1`, holds on the whole Weyl orbit of `x`: every weight of the orbit

@@ -84,8 +84,8 @@ def testGaps (ω : b.support → X) (μ lam : Y) (S : Set X) : Set ℤ :=
     P.toLinearMap (ω i) μ - P.toLinearMap χ lam = z}
 
 /-- **The root bound** `j_α` of the test weights: the least gap `⟨ωᵢ, μ⟩ - ⟨χ, lam⟩` of a weight `χ`
-with `⟨χ, α^∨⟩ = -1`. For minuscule test weights the condition on `χ` says that `χ + α` is again in
-the Weyl orbit of `ωᵢ` (`RootPairing.IsMinuscule.add_root_mem_orbit_weylGroup_iff`). -/
+with `⟨χ, α^∨⟩ = -1`. If the number of roots is finite, the condition on `χ` says that `χ + α` is
+again in the Weyl orbit of `ωᵢ` (`RootPairing.add_root_mem_orbit_weylGroup_iff`). -/
 noncomputable def rootTangentBound (ω : b.support → X) (μ lam : Y) (α : ι) : ℤ :=
   sInf (L.testGaps ω μ lam {χ | P.coroot' α χ = -1})
 

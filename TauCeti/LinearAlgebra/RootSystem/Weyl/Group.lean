@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finite.Perm
+public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
-import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
@@ -54,7 +55,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   `x - w x` by `⟨x, αᵢ^∨⟩ · w αᵢ`.
 * `RootPairing.mapsTo_preReflection_orbit_weylGroup` says that a Weyl orbit is stable under the
   reflections, with `RootPairing.add_root_mem_orbit_weylGroup` and
-  `RootPairing.sub_root_mem_orbit_weylGroup` the cases where a weight moves by one root.
+  `RootPairing.sub_root_mem_orbit_weylGroup` the cases where a weight moves by one root;
+  `RootPairing.add_root_mem_orbit_weylGroup_iff` is the converse of the first.
 * `RootPairing.range_weylGroupToPerm_induction` is induction on the permutations of the roots
   induced by the Weyl group, and `RootPairing.two_nsmul_sum_range_weylGroupToPerm_eq_zero` says the
   sum over them of a family changing sign with the roots is annihilated by two.
@@ -341,6 +343,23 @@ Weyl orbit that contains `y`. -/
 lemma add_root_mem_orbit_weylGroup {x y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
     (hi : P.coroot' i y = -1) : y + P.root i ∈ MulAction.orbit P.weylGroup x := by
   simpa [Module.preReflection_apply, hi] using P.mapsTo_preReflection_orbit_weylGroup i x hy
+
+variable {P} in
+/-- **Two weights of a Weyl orbit that differ by a root**: for `y` in a Weyl orbit, `y + αᵢ` lies in
+the same orbit exactly when `⟨y, αᵢ^∨⟩ = -1`, because the root form takes the same value at both. -/
+theorem add_root_mem_orbit_weylGroup_iff [NoZeroDivisors R] [Fintype ι] [P.IsAnisotropic]
+    {x y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι} :
+    y + P.root i ∈ MulAction.orbit P.weylGroup x ↔ P.coroot' i y = -1 := by
+  refine ⟨fun h ↦ ?_, add_root_mem_orbit_weylGroup hy⟩
+  rw [← MulAction.orbit_eq_iff.mpr hy] at h
+  obtain ⟨w, hw : w • y = y + P.root i⟩ := h
+  have hB := InvariantForm.apply_weylGroup_smul P (B := P.toInvariantForm) w y y
+  have hsymm := P.toInvariantForm.symm.eq y (P.root i)
+  have hroot := P.toInvariantForm.two_mul_apply_root y i
+  simp only [hw, map_add, LinearMap.add_apply, RingHom.id_apply] at hB hsymm
+  refine eq_neg_of_add_eq_zero_left
+    ((mul_eq_zero.mp ?_).resolve_right (P.toInvariantForm.ne_zero i))
+  linear_combination hB - hroot + hsymm
 
 variable {P} in
 /-- **Lowering a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = 1`, then `y - αᵢ` lies in every
