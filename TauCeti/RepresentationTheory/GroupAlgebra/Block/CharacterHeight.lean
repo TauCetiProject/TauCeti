@@ -30,8 +30,7 @@ The subtractions are those of `ℕ`. The first, `a - d`, never truncates, as `d 
 (`Representation.IsAbsolutelyIrreducible.degreeValuation_character_le`,
 `TauCeti.degreeValuation_le_of_mem_irreducibleCharacters`), so `a - ν(χ(1))` does not
 truncate either. That `ν(χ(1)) - (a - d)` does not truncate is the divisibility
-`p ^ (a - d) ∣ χ(1)` in Brauer's theorem on heights, which this file does not prove. The results
-that need it take `a - d ≤ ν(χ(1))` as a hypothesis.
+`p ^ (a - d) ∣ χ(1)` in Brauer's theorem on heights, which this file neither proves nor uses.
 
 The definitions make sense for every function `χ : G → K` and every element `e` of a group algebra
 `k[G]`. They do not refer to a choice of defect group: for a block idempotent `e` and any of its
@@ -49,11 +48,7 @@ defect groups `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)`
 ## Main results
 
 * `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in terms of any defect group.
-* `TauCeti.characterHeight_add_characterDefect`: `h(χ) + d(χ) = d`, if `a - d ≤ ν(χ(1)) ≤ a`.
-* `TauCeti.characterHeight_eq_zero_iff`, `TauCeti.characterHeight_eq_zero_iff_characterDefect_eq`:
-  under the same hypotheses, `h(χ) = 0` exactly when `ν(χ(1)) = a - d`, and exactly when
-  `d(χ) = d`.
-* `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`.
+* `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`, if `ν(χ(1)) ≤ a`.
 * `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
   `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`: invariance under isomorphisms
   of groups.
@@ -207,42 +202,11 @@ theorem characterHeight_eq_zero_of_blockDefect_eq_zero (he : blockDefect p e = 0
     (hχ : degreeValuation p χ ≤ (Nat.card G).factorization p) : characterHeight p e χ = 0 := by
   rw [characterHeight_def, he, Nat.sub_zero, Nat.sub_eq_zero_of_le hχ]
 
-/-- **Height zero.** If `p ^ (a - d)` divides `χ(1)`, that is `a - d ≤ ν(χ(1))`, then
-`h(χ) = 0` exactly when `ν(χ(1)) = a - d`. -/
-theorem characterHeight_eq_zero_iff
-    (h : (Nat.card G).factorization p - blockDefect p e ≤ degreeValuation p χ) :
-    characterHeight p e χ = 0 ↔
-      degreeValuation p χ = (Nat.card G).factorization p - blockDefect p e := by
-  rw [characterHeight_def]
-  lia
-
 /-- **The height is at most the defect of the block**, for a character with `ν(χ(1)) ≤ a`. -/
 theorem characterHeight_le_blockDefect
     (hχ : degreeValuation p χ ≤ (Nat.card G).factorization p) :
     characterHeight p e χ ≤ blockDefect p e := by
   rw [characterHeight_def]
-  lia
-
-variable [Finite G]
-
-/-- **Height plus defect.** If `a - d ≤ ν(χ(1)) ≤ a`, then `h(χ) + d(χ) = d`. The first inequality
-is the divisibility half of Brauer's theorem on heights and the second holds when `χ(1)` divides
-`|G|`. -/
-theorem characterHeight_add_characterDefect
-    (h : (Nat.card G).factorization p - blockDefect p e ≤ degreeValuation p χ)
-    (hχ : degreeValuation p χ ≤ (Nat.card G).factorization p) :
-    characterHeight p e χ + characterDefect p χ = blockDefect p e := by
-  have := blockDefect_le (p := p) e
-  rw [characterHeight_def, characterDefect_def]
-  lia
-
-/-- **Height zero through the defect of the character.** If `a - d ≤ ν(χ(1)) ≤ a`, then `h(χ) = 0`
-exactly when the defect `d(χ)` of `χ` is the defect `d` of the block. -/
-theorem characterHeight_eq_zero_iff_characterDefect_eq
-    (h : (Nat.card G).factorization p - blockDefect p e ≤ degreeValuation p χ)
-    (hχ : degreeValuation p χ ≤ (Nat.card G).factorization p) :
-    characterHeight p e χ = 0 ↔ characterDefect p χ = blockDefect p e := by
-  have := characterHeight_add_characterDefect h hχ
   lia
 
 end Height
