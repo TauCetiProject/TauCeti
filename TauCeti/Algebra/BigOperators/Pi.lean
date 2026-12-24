@@ -310,13 +310,12 @@ variable {ι M : Type*} [Fintype ι] [CommMonoid M]
 
 /-- Multiplication of all coordinates as a monoid homomorphism. -/
 @[to_additive /-- Summation of all coordinates as an additive homomorphism. -/]
-def prodMonoidHom : (ι → M) →* M where
-  toFun u := ∏ i, u i
-  map_one' := by simp
-  map_mul' _ _ := Finset.prod_mul_distrib
+def prodMonoidHom : (ι → M) →* M :=
+  ∏ i, Pi.evalMonoidHom (fun _ : ι ↦ M) i
 
 @[to_additive (attr := simp)]
-theorem prodMonoidHom_apply (u : ι → M) : prodMonoidHom u = ∏ i, u i := (rfl)
+theorem prodMonoidHom_apply (u : ι → M) : prodMonoidHom u = ∏ i, u i := by
+  simp [prodMonoidHom]
 
 @[to_additive]
 theorem prodMonoidHom_surjective [Nonempty ι] :

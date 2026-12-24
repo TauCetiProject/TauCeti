@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pi.Lemmas
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Smoothing
 public import Mathlib.LinearAlgebra.Pi
 import Mathlib.Algebra.BigOperators.Pi
@@ -129,14 +130,13 @@ variable {M : Type*} [CommGroup M]
 /-- Rescaling component frames by `c` multiplies each gluing ratio by
 `c (G.endpoint e 1) / c (G.endpoint e 0)`. This reverses the order in `coboundary`
 because the second component supplies the input to the gluing map. -/
-def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) where
-  toFun c e := c (G.endpoint e 1) / c (G.endpoint e 0)
-  map_one' := by ext; simp
-  map_mul' c d := by funext e; exact mul_div_mul_comm _ _ _ _
+def reverseMulCoboundary : (G.Vertex → M) →* (G.Edge → M) :=
+  funLeftMonoidHom M (fun e ↦ G.endpoint e 1) / funLeftMonoidHom M (fun e ↦ G.endpoint e 0)
 
 @[simp]
 theorem reverseMulCoboundary_apply (c : G.Vertex → M) (e : G.Edge) :
-    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := (rfl)
+    G.reverseMulCoboundary c e = c (G.endpoint e 1) / c (G.endpoint e 0) := by
+  simp [reverseMulCoboundary, funLeftMonoidHom_apply]
 
 /-- Constant functions have zero coboundary. -/
 @[simp]
