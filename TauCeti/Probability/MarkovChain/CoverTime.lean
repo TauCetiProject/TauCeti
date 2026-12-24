@@ -30,11 +30,20 @@ that it happens for exactly one when `B` has at least two states and is covered.
 path is at a state of `B.erase y` (`Finset.apply_untopA_coverTime_mem`). If a path does not visit
 `A` before time `n`, then `Finset.coverTime_eq_coverTime_shift_iterate_add` writes its cover time
 of `A` as `n` plus the cover time of `A` by the path seen from time `n`. These are the pathwise
-steps of Matthews' bounds. For every path and every `n`, the cover time of `A` is at most `n` plus
-the cover time of `A` by the path seen from time `n`
-(`Finset.coverTime_le_coverTime_shift_iterate_add`), the pathwise step of the spanning tree bound.
+steps of Matthews' bounds.
 From a fixed state `x`, `ProbabilityTheory.Kernel.meanCoverTime_dirac_insert_self` shows that
 adding `x` to the target does not change the mean cover time.
+
+The mean cover time `E_ν τ_cov^A` of a finite set `A` from an initial probability law `ν` satisfies
+a triangle inequality (`ProbabilityTheory.Kernel.meanCoverTime_le_meanHittingTime_add`): for every
+state `y` it is at most the mean time to hit `y` plus the mean cover time of `A` from `y`,
+
+`E_ν τ_cov^A ≤ E_ν τ_y + E_y τ_cov^A`.
+
+Indeed, for every path and every `n`, the cover time of `A` is at most `n` plus the cover time of
+`A` by the path seen from time `n` (`Finset.coverTime_le_coverTime_shift_iterate_add`). When `n` is
+the time of the first visit to `y`, the path seen from then on has, by the strong Markov property,
+the law of the chain started at `y`.
 
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., §11.1.
 -/
@@ -289,5 +298,47 @@ as covering `A`. -/
     (Function.hittingAfter_le_of_mem le_rfl (Set.mem_singleton_iff.mpr hω)).trans
       (by exact_mod_cast zero_le)
   simp only [coverTime_insert, max_eq_right hx]
+
+/-- **The triangle inequality for mean cover times.** From any initial probability law, the mean
+time to cover a finite set `A` is at most the mean time to hit a state `y` plus the mean time to
+cover `A` from `y`. For `A = {z}` this is the triangle inequality `E_ν τ_z ≤ E_ν τ_y + E_y τ_z` for
+mean hitting times. -/
+theorem meanCoverTime_le_meanHittingTime_add [IsProbabilityMeasure ν] {A : Finset S}
+    (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S} (hy : MeasurableSet ({y} : Set S)) :
+    κ.meanCoverTime ν A ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
+  set τ : (ℕ → S) → WithTop ℕ := fun ω => Function.hittingAfter ω {y} 0
+  set θ := stoppedValue (fun n => (shift S)^[n]) τ
+  have hτ : Measurable τ := measurable_hittingAfter_coord hy 0
+  have hθ : Measurable θ :=
+    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
+  have hτm : Measurable fun ω => ENat.toENNReal (τ ω) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp hτ
+  have hg : Measurable fun ω : ℕ → S => ENat.toENNReal (coverTime A ω) :=
+    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp (measurable_coverTime hA)
+  -- At time `τ` the chain is at `y`, so its path from then on is that of the chain from `y`.
+  have hfuture : ∫⁻ ω in {ω | τ ω ≠ ⊤}, ENat.toENNReal (coverTime A (θ ω)) ∂markovChainLaw ν κ ≤
+      κ.meanCoverTime (Measure.dirac y) A := by
+    have hlaw := Measure.markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ hy 0
+    simp only [successiveVisit_zero] at hlaw
+    rw [← MeasureTheory.lintegral_map hg hθ, hlaw, lintegral_smul_measure, smul_eq_mul,
+      meanCoverTime_def]
+    exact mul_le_of_le_one_left' prob_le_one
+  calc κ.meanCoverTime ν A
+      ≤ ∫⁻ ω, ENat.toENNReal (τ ω) + {ω | τ ω ≠ ⊤}.indicator
+          (fun ω => ENat.toENNReal (coverTime A (θ ω))) ω ∂markovChainLaw ν κ := by
+        rw [meanCoverTime_def]
+        refine lintegral_mono fun ω => ?_
+        rcases eq_or_ne (τ ω) ⊤ with h | h
+        · rw [ENat.toENNReal_eq_top.2 h, top_add]
+          exact le_top
+        obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
+        have hθω : θ ω = (shift S)^[n] ω := stoppedValue_of_eq hn.symm
+        rw [Set.indicator_of_mem h, hθω, ← hn, add_comm]
+        exact (ENat.toENNReal_mono (coverTime_le_coverTime_shift_iterate_add A ω n)).trans_eq
+          (ENat.toENNReal_add _ _)
+    _ ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
+        rw [lintegral_add_left hτm,
+          lintegral_indicator (measurableSet_hittingAfter_coord_ne_top hy 0), ← meanHittingTime_def]
+        gcongr
 
 end ProbabilityTheory.Kernel

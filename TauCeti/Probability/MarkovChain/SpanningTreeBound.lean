@@ -21,18 +21,15 @@ the edges of `G`, each edge taken in both directions:
 The graph `G` need not be related to the transitions of the chain. When `G` is a tree on `n` states
 the sum has `2 (n - 1)` terms.
 
-The mean time to cover a finite set `A` satisfies a triangle inequality: the chain covers `A` at
-the latest when, after its first visit to a state `y`, it has covered `A` afresh, and by the strong
-Markov property the mean time this takes from `y` is `E_y τ_cov^A`. So
-`E_ν τ_cov^A ≤ E_ν τ_y + E_y τ_cov^A` for every state `y`. Applied along a walk `x = v_0, …, v_k` in
-a graph on the states, this bounds the mean time for the chain started at `x` to cover the vertices
-of the walk by `∑ i, E_{v_{i-1}} τ_{v_i}`. A closed walk that crosses every edge of `G` once in each
-direction visits every state, and gives the bound.
+The mean time to cover a finite set `A` satisfies the triangle inequality
+`E_ν τ_cov^A ≤ E_ν τ_y + E_y τ_cov^A` for every state `y`
+(`ProbabilityTheory.Kernel.meanCoverTime_le_meanHittingTime_add`). Applied along a walk
+`x = v_0, …, v_k` in a graph on the states, this bounds the mean time for the chain started at `x`
+to cover the vertices of the walk by `∑ i, E_{v_{i-1}} τ_{v_i}`. A closed walk that crosses every
+edge of `G` once in each direction visits every state, and gives the bound.
 
 ## Main statements
 
-* `ProbabilityTheory.Kernel.meanCoverTime_le_meanHittingTime_add`: the triangle inequality
-  `E_ν τ_cov^A ≤ E_ν τ_y + E_y τ_cov^A`.
 * `ProbabilityTheory.Kernel.meanCoverTime_dirac_support_le_sum_darts`: from the first vertex of a
   walk, the mean time to cover the vertices of the walk is at most the sum of the mean hitting times
   along its steps.
@@ -50,57 +47,11 @@ direction visits every state, and gives the bound.
 
 public section
 
-open MeasureTheory ProbabilityTheory TauCeti.Probability Finset
-open scoped ENNReal
+open MeasureTheory Finset
 
 namespace ProbabilityTheory.Kernel
 
-variable {S : Type*} [MeasurableSpace S]
-
-/-- **The triangle inequality for mean cover times.** From any initial probability law, the mean
-time to cover a finite set `A` is at most the mean time to hit a state `y` plus the mean time to
-cover `A` from `y`. For `A = {z}` this is the triangle inequality `E_ν τ_z ≤ E_ν τ_y + E_y τ_z` for
-mean hitting times. -/
-theorem meanCoverTime_le_meanHittingTime_add {κ : Kernel S S} [IsMarkovKernel κ] {ν : Measure S}
-    [IsProbabilityMeasure ν] {A : Finset S} (hA : ∀ z ∈ A, MeasurableSet ({z} : Set S)) {y : S}
-    (hy : MeasurableSet ({y} : Set S)) :
-    κ.meanCoverTime ν A ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
-  set τ : (ℕ → S) → WithTop ℕ := fun ω => Function.hittingAfter ω {y} 0
-  set θ := stoppedValue (fun n => (shift S)^[n]) τ
-  have hτ : Measurable τ := measurable_hittingAfter_coord hy 0
-  have hθ : Measurable θ :=
-    measurable_stoppedValue_of_countable (fun n => measurable_shift_iterate n) hτ
-  have hτm : Measurable fun ω => ENat.toENNReal (τ ω) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp hτ
-  have hg : Measurable fun ω : ℕ → S => ENat.toENNReal (coverTime A ω) :=
-    (measurable_of_countable fun t : WithTop ℕ => ENat.toENNReal t).comp (measurable_coverTime hA)
-  -- At time `τ` the chain is at `y`, so its path from then on is that of the chain from `y`.
-  have hfuture : ∫⁻ ω in {ω | τ ω ≠ ⊤}, ENat.toENNReal (coverTime A (θ ω)) ∂markovChainLaw ν κ ≤
-      κ.meanCoverTime (Measure.dirac y) A := by
-    have hlaw := Measure.markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ hy 0
-    simp only [successiveVisit_zero] at hlaw
-    rw [← MeasureTheory.lintegral_map hg hθ, hlaw, lintegral_smul_measure, smul_eq_mul,
-      meanCoverTime_def]
-    exact mul_le_of_le_one_left' prob_le_one
-  calc κ.meanCoverTime ν A
-      ≤ ∫⁻ ω, ENat.toENNReal (τ ω) + {ω | τ ω ≠ ⊤}.indicator
-          (fun ω => ENat.toENNReal (coverTime A (θ ω))) ω ∂markovChainLaw ν κ := by
-        rw [meanCoverTime_def]
-        refine lintegral_mono fun ω => ?_
-        rcases eq_or_ne (τ ω) ⊤ with h | h
-        · rw [ENat.toENNReal_eq_top.2 h, top_add]
-          exact le_top
-        obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp h
-        have hθω : θ ω = (shift S)^[n] ω := stoppedValue_of_eq hn.symm
-        rw [Set.indicator_of_mem h, hθω, ← hn, add_comm]
-        exact (ENat.toENNReal_mono (coverTime_le_coverTime_shift_iterate_add A ω n)).trans_eq
-          (ENat.toENNReal_add _ _)
-    _ ≤ κ.meanHittingTime ν {y} + κ.meanCoverTime (Measure.dirac y) A := by
-        rw [lintegral_add_left hτm,
-          lintegral_indicator (measurableSet_hittingAfter_coord_ne_top hy 0), ← meanHittingTime_def]
-        gcongr
-
-variable (κ : Kernel S S) [IsMarkovKernel κ] {G : SimpleGraph S}
+variable {S : Type*} [MeasurableSpace S] (κ : Kernel S S) [IsMarkovKernel κ] {G : SimpleGraph S}
 
 /-- **Covering a walk.** For a walk in a graph on the states, from `x`, the mean time for the chain
 started at `x` to visit every vertex of the walk is at most the sum, over the steps from `a` to `b`
