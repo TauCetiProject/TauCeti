@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Analysis.Normed.MulAction
+public import TauCeti.MeasureTheory.Constructions.HaarToSphere.Ray
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -21,8 +20,6 @@ function `f` over the lines `s ↦ s • u`, `s ∈ ℝ`, each of which belongs 
 
 ## Main results
 
-* `MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul`: for `f` integrable, the function
-  `r ↦ r ^ (d - 1) • f (r • u)` is integrable on `(0, ∞)` for almost every direction `u`.
 * `MeasureTheory.Integrable.ae_toSphere_integrable_abs_pow_smul`: for `f` integrable, the function
   `s ↦ |s| ^ (d - 1) • f (s • u)` is integrable on `ℝ` for almost every direction `u`.
 * `TauCeti.integral_eq_inv_two_smul_integral_toSphere_integral`: integration of an integrable
@@ -39,23 +36,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- On a finite-dimensional real normed space of dimension `d` with an additive Haar measure, an
-integrable function `f` is integrable along almost every ray from the origin: for almost every
-direction `u`, the function `r ↦ r ^ (d - 1) • f (r • u)` is integrable on `(0, ∞)`. -/
-theorem _root_.MeasureTheory.Integrable.ae_toSphere_integrableOn_Ioi_pow_smul {f : E → F}
-    (hf : Integrable f μ) :
-    ∀ᵐ u : sphere (0 : E) 1 ∂μ.toSphere,
-      IntegrableOn (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1) • f (r • (u : E))) (Ioi 0) := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ae_of_all _ fun u ↦ absurd (Subsingleton.elim (u : E) 0) (ne_zero_of_mem_unit_sphere u)
-  filter_upwards [((integrable_iff_integrable_prod_toSphere f).1 hf).prod_right_ae] with u hu
-  refine (integrable_fun_norm_addHaar μ).1 ((integrable_iff_integrable_prod_toSphere _).2 ?_)
-  refine (hu.comp_snd μ.toSphere).congr (ae_of_all _ fun p ↦ ?_)
-  simp only [norm_smul_of_mem_sphere (le_of_lt p.2.property)]
-
-/-- On a finite-dimensional real normed space of dimension `d` with an additive Haar measure, an
-integrable function `f` is integrable along almost every line through the origin: for almost every
-direction `u`, the function `s ↦ |s| ^ (d - 1) • f (s • u)` is integrable on `ℝ`. -/
+/-- On a finite-dimensional real normed space of dimension `d` with an additive Haar measure, for an
+integrable function `f`, the weighted restriction `s ↦ |s| ^ (d - 1) • f (s • u)` to almost every
+line through the origin is integrable on `ℝ`. -/
 theorem _root_.MeasureTheory.Integrable.ae_toSphere_integrable_abs_pow_smul {f : E → F}
     (hf : Integrable f μ) :
     ∀ᵐ u : sphere (0 : E) 1 ∂μ.toSphere,
