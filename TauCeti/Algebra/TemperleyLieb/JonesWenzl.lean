@@ -90,8 +90,9 @@ theorem mul_map_eq_aug_smul_of_mul_map_e_eq_zero {A : Type*} [Semiring A] [Algeb
 /-- An element killed on the right by every generator multiplies every element on the left as
 the scalar given by the augmentation. -/
 theorem mul_eq_aug_smul_of_mul_e_eq_zero {f : TemperleyLieb R δ n}
-    (hf : ∀ i, f * e δ i = 0) (x : TemperleyLieb R δ n) : f * x = aug x • f :=
-  mul_map_eq_aug_smul_of_mul_map_e_eq_zero (AlgHom.id R _) hf x
+    (hf : ∀ i, f * e δ i = 0) (x : TemperleyLieb R δ n) : f * x = aug x • f := by
+  simpa only [AlgHom.id_apply] using
+    mul_map_eq_aug_smul_of_mul_map_e_eq_zero (AlgHom.id R _) (by simpa only [AlgHom.id_apply]) x
 
 /-- In a representation `ρ` of the Temperley–Lieb algebra, the elements act on an element killed on
 the left by the image of every generator as the scalars given by the augmentation. -/
@@ -107,8 +108,9 @@ theorem map_mul_eq_aug_smul_of_map_e_mul_eq_zero {A : Type*} [Semiring A] [Algeb
 /-- An element killed on the left by every generator multiplies every element on the right as
 the scalar given by the augmentation. -/
 theorem mul_eq_aug_smul_of_e_mul_eq_zero {f : TemperleyLieb R δ n}
-    (hf : ∀ i, e δ i * f = 0) (x : TemperleyLieb R δ n) : x * f = aug x • f :=
-  map_mul_eq_aug_smul_of_map_e_mul_eq_zero (AlgHom.id R _) hf x
+    (hf : ∀ i, e δ i * f = 0) (x : TemperleyLieb R δ n) : x * f = aug x • f := by
+  simpa only [AlgHom.id_apply] using
+    map_mul_eq_aug_smul_of_map_e_mul_eq_zero (AlgHom.id R _) (by simpa only [AlgHom.id_apply]) x
 
 /-- **Uniqueness of the Jones–Wenzl projection**, with no invertibility hypothesis: an element of
 augmentation `1` killed on the left by every generator equals an element of augmentation `1`

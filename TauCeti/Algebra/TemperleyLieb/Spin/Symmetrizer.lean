@@ -66,16 +66,21 @@ def spinPerm : Perm (Fin n) →* Matrix (Fin n → Bool) (Fin n → Bool) R :=
 
 /-- `spinPerm` is the permutation matrix of the action on spin configurations. -/
 theorem spinPerm_eq_permMatrixHom (σ : Perm (Fin n)) :
-    spinPerm R n σ = permMatrixHom (piCongrLeft' (fun _ ↦ Bool) σ) :=
-  congrArg permMatrixHom (Equiv.ext fun s ↦ funext fun i ↦ TensorWord.smul_apply σ s i)
+    spinPerm R n σ = permMatrixHom (piCongrLeft' (fun _ ↦ Bool) σ) := by
+  rw [spinPerm, MonoidHom.comp_apply]
+  congr 1
+  ext s i
+  rw [MulAction.toPermHom_apply, MulAction.toPerm_apply, TensorWord.smul_apply, piCongrLeft'_apply]
 
 theorem spinPerm_apply (σ : Perm (Fin n)) (s t : Fin n → Bool) :
     spinPerm R n σ s t = if s = t ∘ σ.symm then 1 else 0 := by
-  have h : t = (piCongrLeft' (fun _ ↦ Bool) σ).symm s ↔ s = t ∘ σ.symm :=
-    (Equiv.eq_symm_apply _).trans eq_comm
-  rw [spinPerm_eq_permMatrixHom, permMatrixHom_apply, Perm.permMatrix,
+  have h : t = (piCongrLeft' (fun _ ↦ Bool) σ).symm s ↔ s = t ∘ σ.symm := by
+    have ht : piCongrLeft' (fun _ ↦ Bool) σ t = t ∘ σ.symm :=
+      funext fun i ↦ by rw [piCongrLeft'_apply, Function.comp_apply]
+    rw [Equiv.eq_symm_apply, ht, eq_comm]
+  rw [spinPerm_eq_permMatrixHom, permMatrixHom_apply, Perm.inv_def, Perm.permMatrix,
     PEquiv.toMatrix_toPEquiv_apply, Pi.single_apply]
-  exact ite_congr (propext h) (fun _ ↦ rfl) fun _ ↦ rfl
+  simp only [h]
 
 end Permutation
 
@@ -89,7 +94,10 @@ private theorem mul_spinPerm_eq_self [Semiring R] {A : Matrix (Fin n → Bool) (
   | succ m =>
     induction (Perm.mclosure_swap_castSucc_succ m).ge (Submonoid.mem_top σ) using
       Submonoid.closure_induction with
-    | mem _ h => obtain ⟨i, rfl⟩ := h; exact hA i
+    | mem _ h =>
+      obtain ⟨i, rfl⟩ := h
+      -- By definition, `i.castSucc` and `i.succ` are the elements `i` and `i + 1` of `Fin (m + 1)`.
+      exact hA i
     | one => rw [map_one, mul_one]
     | mul σ τ _ _ h h' => rw [map_mul, ← mul_assoc, h, h']
 

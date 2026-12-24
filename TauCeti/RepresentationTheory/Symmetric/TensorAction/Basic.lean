@@ -155,8 +155,8 @@ theorem _root_.Module.Basis.toMatrix_reindexRepresentation {R : Type u} {M : Typ
     refine B.ext fun j ↦ ?_
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
     simp [B, Basis.piTensorProduct_apply]
-  rw [h]
-  exact Module.Basis.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm B B _
+  rw [h, Module.Basis.toMatrix_basis_equiv_eq_toMatrix_toPEquiv_symm, Matrix.permMatrixHom_apply,
+    Equiv.Perm.inv_def]
 
 variable {R M ι} in
 /-- **The matrix entries of the group-algebra action in a tensor power basis.** For a basis `b` of
