@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
+public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
 /-!
@@ -14,6 +15,9 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 For `g : T ⟶ S`, the polynomial coordinate map identifies the global functions on
 `T ×_S 𝔸(n; S)` with `Γ(T)[n]` when `T` is affine. Its constants, coordinates and naturality
 laws use the first projection to `T`, as in the functor of ideal sheaves on base changes.
+
+In particular the fibre of `𝔸(n; X) ⟶ X` over a point `x` is the affine space over the residue
+field, `AlgebraicGeometry.AffineSpace.fiberIso : (𝔸(n; X) ↘ X).fiber x ≅ Spec κ(x)[n]`.
 -/
 
 public section
@@ -110,5 +114,38 @@ theorem appTop_pullbackMap_toΓBaseChange {T' : Scheme.{u}} (g : T ⟶ S) (g' : 
   · simp only [RingHom.coe_comp, Function.comp_apply, MvPolynomial.map_X, toΓBaseChange_X]
     rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, pullback.lift_snd,
       Category.comp_id]
+
+/-- The fibre of `𝔸(n; X) ⟶ X` over `x` is the affine space `Spec κ(x)[n]` over the residue
+field. -/
+def fiberIso (X : Scheme.{u}) (x : X) :
+    (𝔸(n; X) ↘ X).fiber x ≅ Spec (.of (MvPolynomial n (X.residueField x))) :=
+  (isPullback_map (n := n) (X.fromSpecResidueField x)).isoPullback.symm ≪≫
+    SpecIso n (X.residueField x)
+
+/-- Through `fiberIso`, the projection of the fibre to `Spec κ(x)` is induced by the inclusion of
+the constants `κ(x) → κ(x)[n]`. -/
+@[reassoc (attr := simp)]
+theorem fiberIso_hom_comp_SpecMap_C (X : Scheme.{u}) (x : X) :
+    (fiberIso n X x).hom ≫ Spec.map (CommRingCat.ofHom C) =
+      (𝔸(n; X) ↘ X).fiberToSpecResidueField x := by
+  have H := isPullback_map (n := n) (X.fromSpecResidueField x)
+  -- The fibre is by definition the pullback along `X.fromSpecResidueField x`, with
+  -- `fiberToSpecResidueField` as its second projection, and `fiberIso` is a composite of
+  -- isomorphisms. Rewriting with these definitions leaves `fiber` and `pullback` mismatched in the
+  -- goal, so it is restated in terms of the pullback.
+  change (H.isoPullback.inv ≫ (SpecIso n (X.residueField x)).hom) ≫ _ = pullback.snd _ _
+  rw [Category.assoc, ← SpecIso_inv_over, Iso.hom_inv_id_assoc, IsPullback.isoPullback_inv_snd]
+
+/-- Through `fiberIso`, the inclusion of the fibre into `𝔸(n; X)` is the map of affine spaces
+induced by `Spec κ(x) ⟶ X`. -/
+@[reassoc (attr := simp)]
+theorem fiberIso_inv_comp_fiberι (X : Scheme.{u}) (x : X) :
+    (fiberIso n X x).inv ≫ (𝔸(n; X) ↘ X).fiberι x =
+      (SpecIso n (X.residueField x)).inv ≫ map n (X.fromSpecResidueField x) := by
+  have H := isPullback_map (n := n) (X.fromSpecResidueField x)
+  -- As in `fiberIso_hom_comp_SpecMap_C`: `fiberι` is by definition the first projection of the
+  -- pullback defining the fibre.
+  change ((SpecIso n (X.residueField x)).inv ≫ H.isoPullback.hom) ≫ pullback.fst _ _ = _
+  rw [Category.assoc, IsPullback.isoPullback_hom_fst]
 
 end AlgebraicGeometry.AffineSpace
