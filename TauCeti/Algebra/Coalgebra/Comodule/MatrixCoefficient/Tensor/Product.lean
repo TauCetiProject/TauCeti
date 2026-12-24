@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.ExternalTensor
@@ -39,6 +39,8 @@ structural fact relating that subalgebra to the tensor product of representation
 
 * `TauCeti.Comodule.matrixCoefficient_tensor`: the coefficient of `φ ⊗ ψ` on `m ⊗ n` is the
   product `c_{φ, m} · c_{ψ, n}`.
+* `Module.Basis.tensor_coact_basis_tmul_basis`: the diagonal coaction of a tensor product of
+  basis vectors, in terms of the two coefficient matrices.
 * `TauCeti.Comodule.matrixCoefficientSet_mul_subset`: a product of a coefficient of `M` and a
   coefficient of `N` is a coefficient of `M ⊗[R] N`.
 * `TauCeti.Comodule.matrixCoefficientSubmodule_mul_le`: the coefficient submodules multiply
@@ -76,6 +78,17 @@ variable [AddCommMonoid N] [Module R N] [Comodule R C N]
 -- coactions); register the diagonal coaction of `Comodule.tensor` locally so that
 -- `matrixCoefficient (M := M ⊗[R] N)` resolves to it throughout this file.
 attribute [local instance] tensor
+
+/-- The diagonal coaction of a tensor product of basis vectors: the coefficients are the products of
+the entries of the two coefficient matrices. -/
+theorem _root_.Module.Basis.tensor_coact_basis_tmul_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (b : Module.Basis ι R M) (b' : Module.Basis κ R N) (i : ι) (j : κ) :
+    coact (R := R) (C := C) (M := M ⊗[R] N) (b i ⊗ₜ b' j) =
+      ∑ k, ∑ l, (b k ⊗ₜ[R] b' l) ⊗ₜ[R]
+        (coefficientMatrix (C := C) b k i * coefficientMatrix (C := C) b' l j) := by
+  rw [tensor_coact, tensorCoact_tmul, coact_basis_eq_sum_coefficientMatrix,
+    coact_basis_eq_sum_coefficientMatrix, sum_tmul, map_sum]
+  simp only [tmul_sum, map_sum, tensorCombine_tmul_tmul]
 
 /-- **Matrix coefficients multiply on a tensor product of comodules.** For the diagonal
 coaction on `M ⊗[R] N`, the matrix coefficient of the product functional
