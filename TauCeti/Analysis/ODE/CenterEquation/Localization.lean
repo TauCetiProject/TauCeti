@@ -19,7 +19,8 @@ operator `D = ∂_s + B` satisfies the estimate `‖ξ‖_{W_u} ≤ C ‖D ξ‖
 `ξ` supported in a neighbourhood `(-∞, b)` of `-∞`, and also for those supported in a neighbourhood
 `(b', ∞)` of `+∞`. This file splices the two estimates into an estimate on the whole line,
 
-`‖x‖_{W_u} ≤ C (‖D x‖_{L_u} + ‖σ^{1/2} x‖_{L^q((-T, T))})` for all `x` in `W_u`
+`‖x‖_{W_u} ≤ M (‖D x‖_{L_u} + ‖σ^{1/2} x‖_{L^q((-T, T))})` for all `x` in `W_u`, for some `M`
+and `T`
 
 (`TauCeti.DegenerateEndWeight.exists_forall_norm_le_mul_norm_add_norm_windowCLM`). The error term is
 the norm of the restriction of `σ^{1/2} x` to a bounded window, the operator

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.Localization
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.InnerProductSpace.Semisimple
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd
 import TauCeti.Analysis.ODE.CenterEquation.TailEstimateDirection
@@ -35,8 +36,9 @@ for every `x` in `W_u`, over an arbitrary Hilbert space
 
 Over a finite-dimensional space the restriction of `W_u` to a bounded window is compact
 (`TauCeti.DegenerateEndWeight.isCompactOperator_windowCLM`): `x ↦ σ^{1/2} x` maps `W_u` into
-`W^{1,q}(ℝ, E)`, and Rellich's theorem applies. By Peetre's lemma `D` then has finite-dimensional
-kernel and closed range
+`W^{1,q}(ℝ, E)`, since the second component of `x` is the weak derivative of `σ^{1/2} x`
+(`TauCeti.DegenerateEndWeight.hasWeakFDerivOn_weightedSobolev`), and Rellich's theorem applies.
+By Peetre's lemma `D` then has finite-dimensional kernel and closed range
 (`TauCeti.DegenerateEndWeight.finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity`).
 There the hypotheses on the two ends are the geometric ones: the limit of the symmetric operators
 `B s` is injective at `-∞`, and at `+∞` its kernel is the line spanned by the limiting direction of
@@ -46,6 +48,8 @@ The finite dimension of the cokernel of `D` and its index are not treated here.
 
 ## Main results
 
+* `TauCeti.DegenerateEndWeight.hasWeakFDerivOn_weightedSobolev`: the second component of an
+  element of `W_u` is the weak derivative of its first.
 * `TauCeti.DegenerateEndWeight.isCompactOperator_windowCLM`: the restriction of `W_u` to a bounded
   set is compact.
 * `TauCeti.DegenerateEndWeight.exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity`: the
@@ -84,7 +88,7 @@ private def sobolevJetCLM : w.weightedSobolev q →L[ℝ]
     WeakDerivStepJetLp (volume : Measure ℝ) ⊤ q (w.weightedSobolev q) E :=
   (WithLp.prodContinuousLinearEquiv 2 ℝ _ _).symm.toContinuousLinearMap ∘L
     (ContinuousLinearMap.id ℝ _).prod
-      ((ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).toContinuousLinearMap.compLpL q
+      ((ContinuousLinearMap.toSpanSingletonLIE ℝ E).toLinearIsometry.toContinuousLinearMap.compLpL q
           (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) ∘L
         LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ) ∘L
         PiLp.proj 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 1 ∘L
@@ -98,8 +102,7 @@ private theorem fst_sobolevJetCLM (x : w.weightedSobolev q) :
 /-- The second component of the pair attached to `x` in `W_u`. -/
 private theorem snd_sobolevJetCLM (x : w.weightedSobolev q) :
     WithLp.snd (w.sobolevJetCLM q x) =
-      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).toContinuousLinearMap.compLpL q
-        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ E).toLinearIsometry.toContinuousLinearMap.compLp
         (LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ)
           ((x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 1)) :=
   rfl
@@ -110,14 +113,15 @@ private theorem sobolevJetCLM_mem [CompleteSpace E] (x : w.weightedSobolev q) :
       (w.windowCLM q ((⊤ : Opens ℝ) : Set ℝ)) := by
   refine (w.denseRange_toWeightedSobolev q).induction_on x
     ((ClosedSubmodule.isClosed _).preimage (w.sobolevJetCLM q).continuous) fun ξ ↦ ?_
-  rw [mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn]
+  rw [mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn, snd_sobolevJetCLM]
+  refine HasWeakLineDerivOn.hasWeakFDerivOn_toSpanSingletonLIE_compLp ?_
   set φ := w.sqrtWeightSMul ξ
-  refine ((TestFunction.hasWeakFDerivOn_ambientToLp (p := q) (ν := (volume : Measure ℝ)) (k := ⊤)
-    le_top φ).congr_ae ?_).congr_ae_deriv ?_
+  refine (((TestFunction.hasWeakFDerivOn_ambientToLp (p := q) (ν := (volume : Measure ℝ))
+    (k := ⊤) le_top φ).hasWeakLineDerivOn 1).congr_ae ?_).congr_ae_deriv ?_
   · refine EventuallyEq.trans (ae_restrict_of_ae (TestFunction.coeFn_ambientToLp φ)) ?_
     rw [coe_sqrtWeightSMul]
     exact (w.coeFn_windowCLM_toWeightedSobolev q _ ξ).symm
-  · rw [snd_sobolevJetCLM, coe_toWeightedSobolev]
+  · rw [coe_toWeightedSobolev]
     have h₁ : LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ)
         (w.weightedSobolevEmbedding q ξ 1) =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
           fun s ↦ deriv φ s := by
@@ -127,12 +131,26 @@ private theorem sobolevJetCLM_mem [CompleteSpace E] (x : w.weightedSobolev q) :
         (EventuallyEq.of_eq (funext fun s ↦ ?_))
       exact TestFunction.lineDerivOp_one_apply_eq_deriv _ _
     filter_upwards [h₁, ae_restrict_of_ae (TestFunction.coeFn_ambientToLp_fderivCLM (p := q)
-      (ν := (volume : Measure ℝ)) (k := ⊤) le_top φ),
-      (ContinuousLinearMap.toSpanSingletonCLE (𝕜 := ℝ) (E := E)).toContinuousLinearMap.coeFn_compLpL
-        (LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ)
-          (w.weightedSobolevEmbedding q ξ 1))] with s h₁ h₂ h₃
-    rw [h₂, h₃, h₁]
-    exact toSpanSingleton_deriv.symm
+      (ν := (volume : Measure ℝ)) (k := ⊤) le_top φ)] with s h₁ h₂
+    rw [h₂, h₁, fderiv_apply_one_eq_deriv]
+
+/-- **Elements of `W_u` are weakly differentiable.** For `x` in `W_u`, the second component of `x`
+is the weak derivative on the line of its first component, the class of `σ^{1/2} x`. -/
+theorem hasWeakFDerivOn_weightedSobolev [CompleteSpace E] (x : w.weightedSobolev q) :
+    HasWeakFDerivOn (volume : Measure ℝ) ⊤ ((x : PiLp 1 fun _ : Fin 3 ↦ Lp E q volume) 0)
+      fun s ↦ ContinuousLinearMap.toSpanSingleton ℝ ((x : PiLp 1 fun _ : Fin 3 ↦ Lp E q volume) 1 s)
+    := by
+  have h := (mem_weakDerivStepSubmodule_iff_hasWeakFDerivOn _ _).1 (w.sobolevJetCLM_mem q x)
+  rw [fst_sobolevJetCLM, snd_sobolevJetCLM] at h
+  refine (h.congr_ae (w.coeFn_windowCLM q _ x)).congr_ae_deriv ?_
+  filter_upwards [ContinuousLinearMap.coeFn_compLp
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ E).toLinearIsometry.toContinuousLinearMap
+      (LpToLpRestrictCLM ℝ E ℝ volume q ((⊤ : Opens ℝ) : Set ℝ)
+        ((x : PiLp 1 fun _ : Fin 3 ↦ Lp E q volume) 1)),
+    LpToLpRestrictCLM_coeFn ℝ ((⊤ : Opens ℝ) : Set ℝ)
+      ((x : PiLp 1 fun _ : Fin 3 ↦ Lp E q volume) 1)] with s h₁ h₂
+  rw [h₁, h₂]
+  simp
 
 /-- **Rellich's theorem for `W_u`.** Over a finite-dimensional space, the restriction
 `x ↦ σ^{1/2} x` from `W_u` to `L^q(S)` is compact for every bounded set `S`. -/
@@ -287,27 +305,25 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
   have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul (.of_forall hne)
     (.of_forall fun s ↦ by rw [hBv, neg_neg])
     ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
-  have hmem (x : (ℝ ∙ e)ᗮ) : (-B₀) (x : E) ∈ (ℝ ∙ e)ᗮ := by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, neg_apply, inner_neg_right,
-      ← hB₀.apply_clm, hBe, inner_zero_left, neg_zero]
-  let A : (ℝ ∙ e)ᗮ →L[ℝ] (ℝ ∙ e)ᗮ := ((-B₀) ∘L (ℝ ∙ e)ᗮ.subtypeL).codRestrict _ hmem
-  have hA (x : (ℝ ∙ e)ᗮ) : (A x : E) = -B₀ x := by simp [A]
-  have hAsymm : (A : (ℝ ∙ e)ᗮ →ₗ[ℝ] (ℝ ∙ e)ᗮ).IsSymmetric := fun x y ↦ by
-    simp only [ContinuousLinearMap.coe_coe, Submodule.coe_inner, hA, inner_neg_left,
-      inner_neg_right, hB₀.apply_clm]
-  have hAinj : Function.Injective A := (injective_iff_map_eq_zero A).2 fun x hx ↦ by
-    have h : B₀ (x : E) = 0 := neg_eq_zero.1 (by rw [← hA, hx, ZeroMemClass.coe_zero])
-    exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
+  have hmem : ∀ x ∈ (ℝ ∙ e)ᗮ, B₀ x ∈ (ℝ ∙ e)ᗮ :=
+    hB₀.orthogonalComplement_mem_invtSubmodule (p := ℝ ∙ e) fun x hx ↦ by
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
+      simp [hBe]
+  have hinj' : Function.Injective (B₀.restrict hmem) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      have h : B₀ (x : E) = 0 := by
+        rw [← ContinuousLinearMap.coe_restrict_apply hmem, hx, ZeroMemClass.coe_zero]
+      exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
   -- injective symmetric operators have Lyapunov forms, hence exponential dichotomies
   obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
-    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hAsymm
-      hAinj).exists_projection_exponential_bounds
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective
+      (hB₀.restrict_invariant hmem) hinj').neg.exists_projection_exponential_bounds
   obtain ⟨P', -, hAP', K', α', -, hα', hs', hu'⟩ :=
     (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁
       hinj).neg.exists_projection_exponential_bounds
   obtain ⟨M, T, hM⟩ := exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity (a := a) q
     (ι := LinearIsometryEquiv.refl ℝ _) hv hne hc hB hBsymm hBv hfold hfold' he htop
-    (by rwa [neg_neg]) hA hs hu hα hAP hs' hu' hα' hAP' hq hq'
+    (by rwa [neg_neg]) (fun _ ↦ by simp) hs hu hα hAP hs' hu' hα' hAP' hq hq'
   obtain ⟨M', R, hR, hM'⟩ := D.exists_compact_estimate_of_norm_le_mul_add_norm
     (isCompactOperator_windowCLM _ q (Metric.isBounded_Ioo _ _)) hM
   exact ⟨D.finiteDimensional_ker_of_compact_estimate hR hM', D.isClosed_range_of_compact_estimate
