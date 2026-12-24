@@ -118,6 +118,26 @@ theorem algebraMap_eq_truncate (n : ℕ) :
     algebraMap (WittVector p A) (TruncatedWittVector p n A) = WittVector.truncate n :=
   rfl
 
+variable (p) in
+/-- A truncated Witt vector of length `n` is the same as the tuple of its `n` coordinates. -/
+def coeffEquiv (n : ℕ) (A : Type*) [CommRing A] : TruncatedWittVector p n A ≃ (Fin n → A) where
+  toFun x i := x.coeff i
+  invFun := mk p
+  left_inv := mk_coeff
+  right_inv x := _root_.funext (coeff_mk x)
+
+/-- The tuple of a truncated Witt vector consists of its coordinates. -/
+@[simp]
+theorem coeffEquiv_apply {n : ℕ} (x : TruncatedWittVector p n A) (i : Fin n) :
+    coeffEquiv p n A x i = x.coeff i :=
+  (rfl)
+
+/-- The truncated Witt vector of a tuple has the entries of the tuple as coordinates. -/
+@[simp]
+theorem coeff_coeffEquiv_symm {n : ℕ} (x : Fin n → A) (i : Fin n) :
+    ((coeffEquiv p n A).symm x).coeff i = x i :=
+  coeff_mk x i
+
 /-- Change the coefficient ring of a truncated Witt vector. -/
 def map (n : ℕ) (f : A →+* B) :
     TruncatedWittVector p n A →+* TruncatedWittVector p n B :=
@@ -150,6 +170,7 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
 
 /-- The Witt coordinates of the determinant of the image of a matrix under coefficient change are
 the images of those of its determinant. -/
+@[simp]
 theorem coeff_det_map {ι : Type*} [Fintype ι] [DecidableEq ι] (n : ℕ) (f : A →+* B)
     (M : Matrix ι ι (TruncatedWittVector p n A)) (i : Fin n) :
     (M.map (map n f)).det.coeff i = f (M.det.coeff i) := by

@@ -41,8 +41,6 @@ described by equations in their Witt coordinates
   lattices on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.rigidifiedWittLatticeForget p h n`: the map to the functor of
   lattices.
-* `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
-  `p ^ N`.
 * `TauCeti.AffineGrassmannian.rigidifiedWittLatticeCorepresentableBy`: for `N < h`, the functor of
   rigidified lattices of determinant `p ^ N` is represented by the perfection of a finitely
   presented `𝔽_p`-algebra.
@@ -118,7 +116,7 @@ noncomputable def rigidifiedWittLatticeForget :
   naturality A B f := by
     apply ConcreteCategory.hom_ext
     intro x
-    exact RigidifiedWittLattice.lattice_map f.hom.hom x
+    simp [RigidifiedWittLattice.lattice_map]
 
 /-- The forgetful map sends a rigidified lattice to its lattice. -/
 @[simp]
@@ -126,31 +124,6 @@ theorem rigidifiedWittLatticeForget_app {A : (isPerfectFpAlgebra.{u} p).FullSubc
     (x : RigidifiedWittLattice p h A.obj (Fin n)) :
     dsimp% (rigidifiedWittLatticeForget p h n).app A x = x.lattice :=
   (rfl)
-
-/-- The subfunctor of the Witt vector lattices of determinant `p ^ N`: the functor of points of the
-bounded piece of type `(N, 0, …, 0)` of the Witt vector affine Grassmannian of `GL_n`. -/
-noncomputable def determinantWittLatticeSubfunctor :
-    Subfunctor (perfectWittLatticeFunctor.{u} p n) where
-  obj A := {Λ : ProjectiveLattice (WittVector p A.obj)
-      (Localization.Away (p : WittVector p A.obj))
-      (Fin n → Localization.Away (p : WittVector p A.obj)) |
-    Λ.HasDeterminant ((p : WittVector p A.obj) ^ N)}
-  map f Λ hΛ := by
-    simpa using ProjectiveLattice.HasDeterminant.awayNatCastBaseChange (WittVector.map f.hom.hom) hΛ
-
-variable {p h n N}
-
-/-- A lattice lies in the subfunctor of determinant `p ^ N` exactly when it has determinant
-`p ^ N`. -/
-@[simp]
-theorem mem_determinantWittLatticeSubfunctor {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
-    {Λ : ProjectiveLattice (WittVector p A.obj) (Localization.Away (p : WittVector p A.obj))
-      (Fin n → Localization.Away (p : WittVector p A.obj))} :
-    Λ ∈ (determinantWittLatticeSubfunctor p n N).obj A ↔
-      Λ.HasDeterminant ((p : WittVector p A.obj) ^ N) :=
-  Iff.rfl
-
-variable (p h n)
 
 /-- Every Witt vector lattice has a rigidification locally for the fpqc topology. -/
 instance isLocallySurjective_rigidifiedWittLatticeForget :
@@ -209,7 +182,7 @@ private theorem subsingleton_and_nonempty_hasDeterminant (p h n N : ℕ) [Fact p
       ⟨(Subsingleton.elim _ _).le, Subsingleton.elim _ _⟩⟩⟩
   exact (Module.subsingleton (TruncatedWittVector p h A) _).elim _ _
 
-variable {p h n}
+variable {p h n N}
 
 open scoped Classical in
 /-- The ring homomorphisms from `StabilizerPerfection p (Fin n) hNh` to a perfect ring `A` with
@@ -285,6 +258,15 @@ theorem rigidifiedWittLatticeRingHomEquiv_apply (hNh : N < h)
     rigidifiedWittLatticeRingHomEquiv hNh A f x = f.hom.hom (ULift.up x) :=
   (rfl)
 
+/-- The inverse of `rigidifiedWittLatticeRingHomEquiv` precomposes with the universe lift. -/
+@[simp]
+theorem rigidifiedWittLatticeRingHomEquiv_symm_apply (hNh : N < h)
+    {A : (isPerfectFpAlgebra.{u} p).FullSubcategory}
+    (g : StabilizerPerfection p (Fin n) hNh →+* A.obj)
+    (x : ULift.{u} (StabilizerPerfection p (Fin n) hNh)) :
+    ((rigidifiedWittLatticeRingHomEquiv hNh A).symm g).hom.hom x = g x.down :=
+  (rfl)
+
 /-- `rigidifiedWittLatticeRingHomEquiv` is natural in the perfect ring. -/
 theorem rigidifiedWittLatticeRingHomEquiv_comp (hNh : N < h)
     {A B : (isPerfectFpAlgebra.{u} p).FullSubcategory} (f : rigidifiedWittLatticeRing p n hNh ⟶ A)
@@ -302,10 +284,12 @@ noncomputable def rigidifiedWittLatticeCorepresentableBy (hNh : N < h) :
     ((determinantWittLatticeSubfunctor.{u} p n N).preimage
       (rigidifiedWittLatticeForget p h n)).toFunctor.CorepresentableBy
         (rigidifiedWittLatticeRing p n hNh) where
-  homEquiv {A} := (rigidifiedWittLatticeRingHomEquiv hNh A).trans (pointsEquiv hNh A)
-  homEquiv_comp f g := Subtype.ext <|
-    (congrArg (fun x ↦ (pointsEquiv hNh _ x).val)
-      (rigidifiedWittLatticeRingHomEquiv_comp hNh g f)).trans (pointsEquiv_comp hNh f _)
+  homEquiv {A} := (rigidifiedWittLatticeRingHomEquiv hNh A).trans <| (pointsEquiv hNh A).trans <|
+    .subtypeEquivRight fun x ↦ by
+      rw [Subfunctor.preimage_obj, Set.mem_preimage, rigidifiedWittLatticeForget_app,
+        mem_determinantWittLatticeSubfunctor]
+  homEquiv_comp f g := Subtype.ext <| by
+    simp [rigidifiedWittLatticeRingHomEquiv_comp, pointsEquiv_comp]
 
 /-- Over a perfect ring `A` of characteristic `p`, the rigidified lattice of a point of
 `rigidifiedWittLatticeRing p n hNh` is the lattice of the corresponding pair `(A, γ)` of matrices
@@ -316,8 +300,8 @@ theorem coe_rigidifiedWittLatticeCorepresentableBy_homEquiv (hNh : N < h)
     ((rigidifiedWittLatticeCorepresentableBy p n hNh).homEquiv f).val =
       (RigidifiedWittLattice.stabilizerEquiv p A.obj (Fin n) hNh
         (stabilizerPerfectionEquiv p (Fin n) hNh A.obj
-          (rigidifiedWittLatticeRingHomEquiv hNh A f))).val :=
-  congrArg Subtype.val (pointsEquiv_apply hNh A _)
+          (rigidifiedWittLatticeRingHomEquiv hNh A f))).val := by
+  simp [rigidifiedWittLatticeCorepresentableBy, pointsEquiv_apply]
 
 end Representable
 

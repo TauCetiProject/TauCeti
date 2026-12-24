@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.Flat.Pi
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
@@ -51,6 +52,9 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 * `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
   after inverting any one of finitely many elements generating the unit ideal.
+* `Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson`: a finite projective
+  module over a ring `B` over `R` becomes free, locally on `Spec R`, over any `B`-algebra that is
+  an extension of the localization of `R` by an ideal in the Jacobson radical.
 * `Module.exists_forall_isUnit_nonempty_basis_tensorProduct`: around a field-valued point, a finite
   projective module is free of rank the dimension of its fibre there.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
@@ -161,6 +165,27 @@ theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] 
   refine ⟨s, hs', fun r hr ↦ ?_⟩
   obtain ⟨p, rfl⟩ := hs hr
   exact hfree p
+
+/-- **Local freeness lifts along radical quotients.** Let `R` be an algebra over a commutative ring
+`B`, and for every `f : R` let `C f → R_f` be a surjection of `B`-algebras whose kernel lies in the
+Jacobson radical. For a finite projective `B`-module `P` there are finitely many `f` generating the
+unit ideal of `R` such that `C f ⊗[B] P` is free over `C f`. For instance, `B` and `C f` can be
+power series or Witt vectors over `R` and `R_f`. -/
+theorem exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson {B : Type*} [CommRing B]
+    [Algebra B R] (C : R → Type*) [∀ f, CommRing (C f)] [∀ f, Algebra B (C f)]
+    [∀ f, Algebra (C f) (Localization.Away f)] [∀ f, IsScalarTower B (C f) (Localization.Away f)]
+    (hC : ∀ f, Function.Surjective (algebraMap (C f) (Localization.Away f)))
+    (hker : ∀ f, RingHom.ker (algebraMap (C f) (Localization.Away f)) ≤ Ring.jacobson (C f))
+    (P : Type*) [AddCommGroup P] [Module B P] [Module.Finite B P] [Module.Projective B P] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧ ∀ f ∈ s, Module.Free (C f) (C f ⊗[B] P) := by
+  have := Module.finitePresentation_of_projective R (R ⊗[B] P)
+  obtain ⟨s, hs, hfree⟩ := exists_finset_span_eq_top_free_tensor_away (R := R) (R ⊗[B] P)
+  refine ⟨s, hs, fun f hf ↦ ?_⟩
+  have := hfree f hf
+  -- The base change of `P` to `R_f` is the localization of its base change to `R`.
+  have : Module.Free (Localization.Away f) (Localization.Away f ⊗[B] P) :=
+    .of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange B R _ (Localization.Away f) P)
+  exact free_tensorProduct_of_ker_le_jacobson (hC f) (hker f)
 
 /-- **A finite projective module is free around a field-valued point**, of rank the dimension of its
 fibre there: some `f : R` which is nonzero at the point `R → K` works for every `R`-algebra `L` in

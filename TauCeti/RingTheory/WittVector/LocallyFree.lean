@@ -11,8 +11,6 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.WittVector.Basic
-import Mathlib.Algebra.Module.FinitePresentation
-import TauCeti.Algebra.Module.Projective.Reduction.Basic
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Units
@@ -28,7 +26,8 @@ reduced.
 
 The reduction `R ⊗[W(R)] P` along the zeroth Witt coordinate is a finite projective `R`-module,
 hence free after inverting suitable `f_i`. Since the Witt vectors with vanishing zeroth coordinate
-lie in the Jacobson radical of `W(R_{f_i})`, a basis of the reduction lifts.
+lie in the Jacobson radical of `W(R_{f_i})`, a basis of the reduction lifts
+(`Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson`).
 
 This is the Witt vector analogue of `PowerSeries.exists_finset_span_eq_top_free_tensorProduct`. For
 `R` reduced, it shows that lattices in `W(R)[1/p]ⁿ` are locally on `Spec R` translates of the
@@ -59,26 +58,20 @@ theorem exists_finset_span_eq_top_free_tensorProduct (hR : (p : R) = 0) (P : Typ
       Module.Free (WittVector p (Localization.Away f))
         (WittVector p (Localization.Away f) ⊗[WittVector p R] P) := by
   let : Algebra (WittVector p R) R := constantCoeff.toAlgebra
-  have := Module.finitePresentation_of_projective R (R ⊗[WittVector p R] P)
-  obtain ⟨s, hs, hfree⟩ :=
-    Module.exists_finset_span_eq_top_free_tensor_away (R := R) (R ⊗[WittVector p R] P)
-  refine ⟨s, hs, fun f hf ↦ ?_⟩
-  let R' := Localization.Away f
-  have := hfree f hf
-  let := (map (p := p) (algebraMap R R')).toAlgebra
-  let : Algebra (WittVector p R') R' := constantCoeff.toAlgebra
-  have := IsScalarTower.of_algebraMap_eq' (R := WittVector p R) (S := WittVector p R') (A := R') <|
-    RingHom.ext fun x ↦ by
-      simp [RingHom.algebraMap_toAlgebra, IsScalarTower.algebraMap_apply (WittVector p R) R R',
-        constantCoeff_apply]
-  -- The base change of `P` along `W(R) → W(R') → R'` is the localization of its reduction.
-  have : Module.Free R' (R' ⊗[WittVector p R] P) :=
-    .of_equiv (TensorProduct.AlgebraTensorModule.cancelBaseChange (WittVector p R) R R' R' P)
-  have hR' : (p : R') = 0 := by rw [← map_natCast (algebraMap R R'), hR, map_zero]
-  rcases subsingleton_or_nontrivial R' with hsub | hnt
-  · exact Module.Free.of_subsingleton' _ _
-  have : CharP R' p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hR'
-  exact Module.free_tensorProduct_of_ker_le_jacobson (S := R') (constantCoeff_surjective p)
-    ker_constantCoeff_le_jacobson
+  let (f : R) := (map (p := p) (algebraMap R (Localization.Away f))).toAlgebra
+  let (f : R) : Algebra (WittVector p (Localization.Away f)) (Localization.Away f) :=
+    constantCoeff.toAlgebra
+  have (f : R) : IsScalarTower (WittVector p R) (WittVector p (Localization.Away f))
+      (Localization.Away f) := .of_algebraMap_eq' <| RingHom.ext fun x ↦ by
+    simp [RingHom.algebraMap_toAlgebra,
+      IsScalarTower.algebraMap_apply (WittVector p R) R (Localization.Away f), constantCoeff_apply]
+  refine Module.exists_finset_span_eq_top_free_tensorProduct_of_ker_le_jacobson
+    (fun f : R ↦ WittVector p (Localization.Away f)) (fun _ ↦ constantCoeff_surjective p)
+    (fun f ↦ ?_) P
+  rcases subsingleton_or_nontrivial (Localization.Away f) with _ | _
+  · exact fun x _ ↦ Subsingleton.elim 0 x ▸ zero_mem _
+  have : CharP (Localization.Away f) p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
+    rw [← map_natCast (algebraMap R (Localization.Away f)), hR, map_zero]
+  exact ker_constantCoeff_le_jacobson
 
 end WittVector

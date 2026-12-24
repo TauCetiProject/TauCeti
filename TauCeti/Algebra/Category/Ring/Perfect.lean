@@ -60,7 +60,7 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
     rw [← map_natCast (algebraMap A (B ⊗[A] C)), show (p : A) = 0 from hA.2, map_zero]
   refine ⟨?_, h0⟩
   rcases subsingleton_or_nontrivial (B ⊗[A] C) with h | h
-  · exact ⟨fun _ _ _ ↦ h.elim _ _, fun x ↦ ⟨x, h.elim _ _⟩⟩
+  · exact .of_subsingleton _ p
   -- `A` maps to the nontrivial ring `B ⊗[A] C`, so it has characteristic `p`.
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
   have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
@@ -78,7 +78,7 @@ theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [Comm
   refine ⟨?_, h0⟩
   rcases subsingleton_or_nontrivial A with h | h
   · have := (algebraMap A B).codomain_trivial
-    exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun x ↦ ⟨x, Subsingleton.elim _ _⟩⟩
+    exact .of_subsingleton _ p
   have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
   have : PerfectRing A p := hA.1
   exact IsLocalization.perfectRing p M B

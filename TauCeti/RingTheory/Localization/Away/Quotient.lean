@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Away localizations of quotients
@@ -72,26 +73,29 @@ instance IsLocalization.Away.quotient {R S : Type*} [CommRing R] [CommRing S] [A
 
 section Points
 
-variable {k A L S : Type*} [CommRing k] [CommRing A] [Algebra k A] (I : Ideal A) (f : A)
+variable {k A L S : Type*} [CommSemiring k] [CommRing A] [Algebra k A] (I : Ideal A) (f : A)
   [CommRing L] [Algebra k L] [Algebra (A ⧸ I) L] [IsScalarTower k (A ⧸ I) L]
-  [IsLocalization.Away (Ideal.Quotient.mk I f) L] [CommRing S] [Algebra k S]
+  [IsLocalization.Away (Ideal.Quotient.mk I f) L] [Semiring S] [Algebra k S]
 
 /-- **Points of a basic open of a closed subscheme.** If `L` is a localization of `A ⧸ I` away from
 the image of `f`, then the algebra maps out of `L` are the algebra maps `φ` out of `A` that kill `I`
-and send `f` to a unit. -/
+and send `f` to a unit. The target need not be commutative. -/
 noncomputable def IsLocalization.Away.quotientAlgHomEquiv :
     (L →ₐ[k] S) ≃ {φ : A →ₐ[k] S // I ≤ RingHom.ker (φ : A →+* S) ∧ IsUnit (φ f)} where
   toFun g := ⟨(g.comp (IsScalarTower.toAlgHom k (A ⧸ I) L)).comp (Ideal.Quotient.mkₐ k I),
     fun x hx ↦ by
       simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr hx],
     (IsLocalization.Away.algebraMap_isUnit (S := L) (Ideal.Quotient.mk I f)).map g⟩
-  invFun φ := IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk I f)
-    (f := Ideal.Quotient.liftₐ I φ.val φ.property.1) φ.property.2
-  left_inv _ := IsLocalization.algHom_ext (.powers (Ideal.Quotient.mk I f)) <|
-    Ideal.Quotient.algHom_ext k <| AlgHom.ext fun x ↦
-      IsLocalization.lift_eq (M := .powers (Ideal.Quotient.mk I f)) _ (Ideal.Quotient.mk I x)
-  right_inv _ := Subtype.ext <| AlgHom.ext fun x ↦
-    IsLocalization.lift_eq (M := .powers (Ideal.Quotient.mk I f)) _ (Ideal.Quotient.mk I x)
+  -- `IsLocalization.Away.liftAlgHom` asks for a commutative target.
+  invFun φ :=
+    { IsLocalization.Away.liftNoncomm (Ideal.Quotient.mk I f)
+        (Ideal.Quotient.lift I (φ.val : A →+* S) fun _ ha ↦ RingHom.mem_ker.mp (φ.property.1 ha))
+        (by simpa using φ.property.2) with
+      commutes' r := by
+        simp [IsScalarTower.algebraMap_apply k (A ⧸ I) L, ← Ideal.Quotient.mk_algebraMap] }
+  left_inv g := IsLocalization.algHom_ext (.powers (Ideal.Quotient.mk I f)) <|
+    Ideal.Quotient.algHom_ext k <| AlgHom.ext fun x ↦ by simp [Algebra.algHom]
+  right_inv φ := Subtype.ext <| AlgHom.ext fun x ↦ by simp
 
 variable {I f}
 

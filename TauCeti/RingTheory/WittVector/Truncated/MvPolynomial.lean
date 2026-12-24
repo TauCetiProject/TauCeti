@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Defs
 public import TauCeti.Algebra.MvPolynomial.Lift
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
@@ -25,7 +26,10 @@ coordinate Hopf algebra.
 More generally, for a type `κ`, an algebra map out of the polynomial ring on `κ × Fin n` is the same
 as a family of truncated Witt vectors indexed by `κ` (`TruncatedWittVector.piAlgHomEquiv`): it is
 the image of the *generic family* (`TruncatedWittVector.generic`), whose coordinates are the
-variables. For `κ` a set of matrix positions this describes matrices over `W_n(A)`.
+variables. Taking `κ` to be the set of positions of a matrix, or of two matrices, describes matrices
+and pairs of matrices over `W_n(A)` (`TruncatedWittVector.matrixAlgHomEquiv`,
+`TruncatedWittVector.matrixProdAlgHomEquiv`) as the images of matrices with independent coordinates
+(`TruncatedWittVector.genericMatrix`).
 -/
 
 public section
@@ -39,34 +43,16 @@ namespace TruncatedWittVector
 variable (p : ℕ) [Fact p.Prime] (n : ℕ) (R : Type*) [CommSemiring R]
 variable {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
 
-/-- A truncated Witt vector of length `n` is the same as the tuple of its `n` coordinates. -/
-def coeffEquiv (A : Type*) [CommRing A] : (Fin n → A) ≃ TruncatedWittVector p n A where
-  toFun := mk p
-  invFun x i := x.coeff i
-  left_inv x := _root_.funext (coeff_mk x)
-  right_inv := mk_coeff
-
-/-- The Witt vector of a tuple has the entries of the tuple as coordinates. -/
-@[simp]
-theorem coeff_coeffEquiv (x : Fin n → A) (i : Fin n) : (coeffEquiv p n A x).coeff i = x i :=
-  coeff_mk x i
-
-/-- The tuple of a Witt vector consists of its coordinates. -/
-@[simp]
-theorem coeffEquiv_symm_apply (x : TruncatedWittVector p n A) (i : Fin n) :
-    (coeffEquiv p n A).symm x i = x.coeff i :=
-  (rfl)
-
 /-- An `R`-algebra map out of the polynomial ring `R[X₀, …, X_{n-1}]` is the same as the
 truncated Witt vector of length `n` whose coordinates are its values on the variables. -/
 def algHomEquiv : (MvPolynomial (Fin n) R →ₐ[R] A) ≃ TruncatedWittVector p n A :=
-  (aevalEquiv (Fin n) R A).symm.trans (coeffEquiv p n A)
+  (aevalEquiv (Fin n) R A).symm.trans (coeffEquiv p n A).symm
 
 /-- The coordinates of the Witt vector of an algebra map are its values on the variables. -/
 @[simp]
 theorem coeff_algHomEquiv (f : MvPolynomial (Fin n) R →ₐ[R] A) (i : Fin n) :
     (algHomEquiv p n R f).coeff i = f (X i) :=
-  (coeff_coeffEquiv p n _ i).trans (aevalEquiv_symm_apply f i)
+  (coeff_coeffEquiv_symm _ i).trans (aevalEquiv_symm_apply f i)
 
 /-- The algebra map attached to a Witt vector sends the variable `X_i` to the `i`-th
 coordinate. -/
@@ -93,7 +79,7 @@ the value of the map on `X (c, i)`. -/
 def piAlgHomEquiv :
     (MvPolynomial (κ × Fin n) R →ₐ[R] A) ≃ (κ → TruncatedWittVector p n A) :=
   (aevalEquiv (κ × Fin n) R A).symm.trans <|
-    (Equiv.curry κ (Fin n) A).trans (.piCongrRight fun _ ↦ coeffEquiv p n A)
+    (Equiv.curry κ (Fin n) A).trans (.piCongrRight fun _ ↦ (coeffEquiv p n A).symm)
 
 variable {κ}
 
@@ -101,7 +87,7 @@ variable {κ}
 @[simp]
 theorem coeff_piAlgHomEquiv (f : MvPolynomial (κ × Fin n) R →ₐ[R] A) (c : κ) (i : Fin n) :
     (piAlgHomEquiv p n R κ f c).coeff i = f (X (c, i)) :=
-  (coeff_coeffEquiv p n _ i).trans (aevalEquiv_symm_apply f (c, i))
+  (coeff_coeffEquiv_symm _ i).trans (aevalEquiv_symm_apply f (c, i))
 
 /-- The algebra map attached to a family sends the variable `X (c, i)` to the `i`-th coordinate of
 the member at `c`. -/
@@ -129,5 +115,113 @@ theorem map_generic (f : MvPolynomial (κ × Fin n) R →ₐ[R] A) (c : κ) :
   simp
 
 end Family
+
+section Matrix
+
+variable (R : Type*) [CommRing R] [Algebra R A] {κ : Type*} (l m : Type*) (c : l × m → κ)
+
+/-- The *generic matrix* over the truncated Witt vectors `W_n` of the polynomial ring on `κ × Fin n`
+attached to `c : l × m → κ`: the `k`-th Witt coordinate of its `(i, j)` entry is the variable
+`X (c (i, j), k)`. -/
+def genericMatrix : Matrix l m (TruncatedWittVector p n (MvPolynomial (κ × Fin n) R)) :=
+  .of fun i j ↦ generic p n R (c (i, j))
+
+variable {l m}
+
+/-- The entries of a generic matrix are members of the generic family of truncated Witt vectors. -/
+@[simp]
+theorem genericMatrix_apply (i : l) (j : m) :
+    genericMatrix p n R l m c i j = generic p n R (c (i, j)) :=
+  (rfl)
+
+variable (l m)
+
+/-- An `R`-algebra map out of the polynomial ring on `(l × m) × Fin n` is the same as an `l × m`
+matrix of truncated Witt vectors of length `n`: the `k`-th coordinate of its `(i, j)` entry is the
+value of the map on `X ((i, j), k)`. -/
+def matrixAlgHomEquiv :
+    (MvPolynomial ((l × m) × Fin n) R →ₐ[R] A) ≃ Matrix l m (TruncatedWittVector p n A) :=
+  (piAlgHomEquiv p n R (l × m)).trans <| (Equiv.curry _ _ _).trans Matrix.of
+
+/-- An `R`-algebra map out of the polynomial ring on `(l × m ⊕ l' × m') × Fin n` is the same as a
+pair of matrices of truncated Witt vectors of length `n`, of sizes `l × m` and `l' × m'`. -/
+def matrixProdAlgHomEquiv (l' m' : Type*) :
+    (MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →ₐ[R] A) ≃
+      Matrix l m (TruncatedWittVector p n A) × Matrix l' m' (TruncatedWittVector p n A) :=
+  (piAlgHomEquiv p n R _).trans <| (Equiv.sumArrowEquivProdArrow _ _ _).trans <|
+    Equiv.prodCongr ((Equiv.curry _ _ _).trans Matrix.of) ((Equiv.curry _ _ _).trans Matrix.of)
+
+variable {l m} {l' m' : Type*}
+
+/-- The coordinates of the matrix of an algebra map are its values on the variables. -/
+@[simp]
+theorem coeff_matrixAlgHomEquiv (f : MvPolynomial ((l × m) × Fin n) R →ₐ[R] A) (i : l) (j : m)
+    (k : Fin n) : (matrixAlgHomEquiv p n R l m f i j).coeff k = f (X ((i, j), k)) := by
+  simp [matrixAlgHomEquiv]
+
+/-- The algebra map attached to a matrix sends the variables to the coordinates of the matrix. -/
+@[simp]
+theorem matrixAlgHomEquiv_symm_apply_X (M : Matrix l m (TruncatedWittVector p n A)) (i : l) (j : m)
+    (k : Fin n) : (matrixAlgHomEquiv p n R l m).symm M (X ((i, j), k)) = (M i j).coeff k := by
+  rw [← coeff_matrixAlgHomEquiv p n R, Equiv.apply_symm_apply]
+
+/-- The coordinates of the first matrix of an algebra map are its values on the first variables. -/
+@[simp]
+theorem coeff_matrixProdAlgHomEquiv_fst (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →ₐ[R] A)
+    (i : l) (j : m) (k : Fin n) :
+    ((matrixProdAlgHomEquiv p n R l m l' m' f).1 i j).coeff k = f (X (.inl (i, j), k)) := by
+  simp [matrixProdAlgHomEquiv]
+
+/-- The coordinates of the second matrix of an algebra map are its values on the second
+variables. -/
+@[simp]
+theorem coeff_matrixProdAlgHomEquiv_snd (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →ₐ[R] A)
+    (i : l') (j : m') (k : Fin n) :
+    ((matrixProdAlgHomEquiv p n R l m l' m' f).2 i j).coeff k = f (X (.inr (i, j), k)) := by
+  simp [matrixProdAlgHomEquiv]
+
+/-- The algebra map attached to a pair of matrices sends the first variables to the coordinates of
+the first matrix. -/
+@[simp]
+theorem matrixProdAlgHomEquiv_symm_apply_X_inl
+    (q : Matrix l m (TruncatedWittVector p n A) × Matrix l' m' (TruncatedWittVector p n A))
+    (i : l) (j : m) (k : Fin n) :
+    (matrixProdAlgHomEquiv p n R l m l' m').symm q (X (.inl (i, j), k)) = (q.1 i j).coeff k := by
+  rw [← coeff_matrixProdAlgHomEquiv_fst p n R, Equiv.apply_symm_apply]
+
+/-- The algebra map attached to a pair of matrices sends the second variables to the coordinates of
+the second matrix. -/
+@[simp]
+theorem matrixProdAlgHomEquiv_symm_apply_X_inr
+    (q : Matrix l m (TruncatedWittVector p n A) × Matrix l' m' (TruncatedWittVector p n A))
+    (i : l') (j : m') (k : Fin n) :
+    (matrixProdAlgHomEquiv p n R l m l' m').symm q (X (.inr (i, j), k)) = (q.2 i j).coeff k := by
+  rw [← coeff_matrixProdAlgHomEquiv_snd p n R, Equiv.apply_symm_apply]
+
+/-- The matrix of an algebra map is the image of the generic matrix under this map. -/
+theorem genericMatrix_map (f : MvPolynomial ((l × m) × Fin n) R →ₐ[R] A) :
+    (genericMatrix p n R l m id).map (map n (f : MvPolynomial ((l × m) × Fin n) R →+* A)) =
+      matrixAlgHomEquiv p n R l m f := by
+  ext i j k
+  simp
+
+/-- The first matrix of an algebra map is the image of the first generic matrix under this map. -/
+theorem genericMatrix_inl_map (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →ₐ[R] A) :
+    (genericMatrix p n R l m Sum.inl).map
+        (map n (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →+* A)) =
+      (matrixProdAlgHomEquiv p n R l m l' m' f).1 := by
+  ext i j k
+  simp
+
+/-- The second matrix of an algebra map is the image of the second generic matrix under this
+map. -/
+theorem genericMatrix_inr_map (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →ₐ[R] A) :
+    (genericMatrix p n R l' m' Sum.inr).map
+        (map n (f : MvPolynomial ((l × m ⊕ l' × m') × Fin n) R →+* A)) =
+      (matrixProdAlgHomEquiv p n R l m l' m' f).2 := by
+  ext i j k
+  simp
+
+end Matrix
 
 end TruncatedWittVector
