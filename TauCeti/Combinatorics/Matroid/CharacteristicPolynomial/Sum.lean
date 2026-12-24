@@ -29,6 +29,9 @@ characteristic polynomial of a direct sum of `k` matroids with nonempty ground s
 times the product of their reduced characteristic polynomials
 (`Matroid.characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul`), and in particular it is
 divisible by `(X - 1)^k` (`Matroid.X_sub_one_pow_dvd_characteristicPolynomial_disjointSigma`).
+Cancelling one factor `X - 1`, the reduced characteristic polynomial of such a direct sum with
+`k ≥ 1` summands is `(X - 1)^(k - 1)` times the product of the reduced characteristic polynomials
+of the summands (`Matroid.reducedCharacteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul`).
 This is how one obtains the divisibility of the characteristic polynomials of
 flag initial matroids, which are such direct sums.
 
@@ -117,5 +120,23 @@ theorem X_sub_one_pow_dvd_characteristicPolynomial_disjointSigma
     (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (hne : ∀ i, (M i).E.Nonempty) :
     (X - 1) ^ Fintype.card ι ∣ (Matroid.disjointSigma M h).characteristicPolynomial :=
   Dvd.intro _ (characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul h hne).symm
+
+/-- For finitely many finite matroids `M i` with pairwise disjoint nonempty ground sets, indexed
+by a nonempty type, the reduced characteristic polynomial of their direct sum is `(X - 1)^(k - 1)`
+times the product of their reduced characteristic polynomials, where `k` is the number of
+summands. -/
+theorem reducedCharacteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul [Nonempty ι]
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (hne : ∀ i, (M i).E.Nonempty) :
+    (Matroid.disjointSigma M h).reducedCharacteristicPolynomial =
+      (X - 1) ^ (Fintype.card ι - 1) * ∏ i, (M i).reducedCharacteristicPolynomial := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have hS : (Matroid.disjointSigma M h).E.Nonempty := by
+    obtain ⟨x, hx⟩ := hne i
+    exact ⟨x, by simpa using ⟨i, hx⟩⟩
+  have hfac := characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul h hne
+  rw [← X_sub_one_mul_reducedCharacteristicPolynomial _ hS,
+    ← Nat.succ_pred_eq_of_pos Fintype.card_pos, pow_succ', mul_assoc] at hfac
+  rw [← C_1] at hfac ⊢
+  exact mul_left_cancel₀ (X_sub_C_ne_zero 1) hfac
 
 end Matroid

@@ -21,7 +21,8 @@ If moreover `∅ ∉ 𝓕`, every layer has a nonempty ground set, so its charac
 is `X - 1` times its reduced characteristic polynomial. Hence
 `χ_{M_𝓕} = (X - 1)^{|𝓕|} ∏_{F ∈ 𝓕} \bar{χ}_{M|F / pred(F)}`
 (`Matroid.characteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul`). When `E ∉ 𝓕`, adjoining
-`E` adds one more layer, which gives one more factor `X - 1`, and
+`E` adds one more layer, and the factorization of the reduced characteristic polynomial of a
+direct sum gives
 `\bar{χ}_{M_𝓕} = (X - 1)^{|𝓕|} ∏_{F ∈ 𝓕 ∪ \{E\}} \bar{χ}_{M|F / pred(F)}`
 (`Matroid.reducedCharacteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul`).
 
@@ -98,18 +99,18 @@ theorem reducedCharacteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul [Decida
       rw [← Set.subset_empty_iff, flagMinor_ground, ← hE₀]
       exact Set.sdiff_subset
     rw [hzero _ (by rw [flagInitial_ground, hE₀]), prod_eq_zero (mem_univ G) (hzero _ hG), mul_zero]
-  -- Otherwise compare `χ = (X - 1) \bar{χ}` with the factorization for the chain `𝓕 ∪ {E}`.
+  -- Otherwise apply the factorization for the direct sum of the layers of `𝓕 ∪ {E}`.
   have h𝓖 : IsChain (· ⊆ ·) ((insert M.E 𝓕 : Finset (Set α)) : Set (Set α)) := by
     rw [coe_insert]
     exact h𝓕.insert fun F hF _ ↦ Or.inr (hE F hF)
-  have hfac := characteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul h𝓖
-    (by simpa using hE) (mem_insert_self _ _) (by simpa [eq_comm, hE₀.ne_empty] using hne)
-  simp only [flagInitial_insert_ground] at hfac
-  rw [card_insert_of_notMem htop,
-    ← (M.flagInitial 𝓕).X_sub_one_mul_reducedCharacteristicPolynomial (by simpa using hE₀),
-    pow_succ', mul_assoc] at hfac
-  rw [← C_1] at hfac ⊢
-  exact mul_left_cancel₀ (X_sub_C_ne_zero 1) hfac
+  have : Nonempty (insert M.E 𝓕 : Finset (Set α)) := ⟨G⟩
+  simp only [flagInitial_eq_disjointSigma_insert_ground h𝓕 hE]
+  rw [reducedCharacteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul _ fun F ↦
+      M.flagMinor_ground_nonempty h𝓖 ?_, Fintype.card_coe, card_insert_of_notMem htop,
+    Nat.add_sub_cancel]
+  rcases mem_insert.1 F.property with hF | hF
+  · rwa [hF]
+  · exact Set.ne_empty_iff_nonempty.1 fun h ↦ hne (h ▸ hF)
 
 /-- For a chain `𝓕` of nonempty subsets of the ground set not containing the ground set,
 `(X - 1)^{|𝓕|}` divides the reduced characteristic polynomial of the flag initial matroid. -/
