@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import TauCeti.Algebra.TrivSqZeroExt.Dual.Basic
+import TauCeti.LinearAlgebra.PerfectPairing.Prod
 
 /-!
 # Perfectness of the trace pairing on a trivial extension
@@ -48,13 +50,21 @@ theorem dualPairing_mul_assoc (x y z : TrivSqZeroExt A (Dual k A)) :
     dualPairing k A (x * y) z = dualPairing k A x (y * z) := by
   rw [dualPairing_apply, dualPairing_apply, mul_assoc]
 
-@[simp]
-theorem flip_dualPairing : LinearMap.flip (dualPairing k A) = dualPairing k A :=
-  LinearMap.ext fun x => LinearMap.ext fun y => dualTrace_mul_comm y x
+/-- Exchanging the summands identifies the trace pairing with the standard dual pairing. -/
+theorem dualPairing_eq_dualProd (x y : TrivSqZeroExt A (Dual k A)) :
+    dualPairing k A x y = LinearMap.dualProd k A (x.snd, x.fst) (y.snd, y.fst) := by
+  simp only [dualPairing_apply, dualTrace_mul, LinearMap.dualProd_apply_apply, add_comm]
 
 /-- The trace pairing on a trivial extension is symmetric. -/
-theorem isSymm_dualPairing : (dualPairing k A).IsSymm :=
-  LinearMap.BilinForm.isSymm_iff_flip.mpr flip_dualPairing
+theorem isSymm_dualPairing : (dualPairing k A).IsSymm := by
+  constructor
+  intro x y
+  rw [dualPairing_eq_dualProd, dualPairing_eq_dualProd]
+  exact (LinearMap.isSymm_dualProd k A).eq _ _
+
+@[simp]
+theorem flip_dualPairing : LinearMap.flip (dualPairing k A) = dualPairing k A :=
+  LinearMap.BilinForm.isSymm_iff_flip.mp isSymm_dualPairing
 
 /-- The trace pairing is nondegenerate exactly when the dual detects zero. -/
 theorem nondegenerate_dualPairing_iff :
@@ -104,13 +114,10 @@ private theorem dualPairing_eq_comp :
   funext x
   refine LinearMap.ext fun y => ?_
   rw [dualPairing_apply, dualTrace_mul]
-  obtain ⟨a, f⟩ := x
-  obtain ⟨b, g⟩ := y
-  simp only [snd_mk, fst_mk, LinearEquiv.coe_toEquiv, Equiv.coe_prodComm, comp_apply,
-    Prod.swap_prod_mk, Prod.map_apply, id_eq, dualProdDualEquivDual_apply]
-  -- The argument is bundled as a trivial extension, while coprod acts on a pair.
-  erw [LinearMap.coprod_apply]
-  simp
+  -- Evaluate the orthogonal sum on the exchanged source and the original target.
+  have h := LinearMap.compl₁₂_fst_add_compl₁₂_snd_eq_dualProdDualEquivDual_comp_prodMap
+    (LinearMap.id : Dual k A →ₗ[k] A →ₗ[k] k) (Dual.eval k A)
+  exact LinearMap.congr_fun (LinearMap.congr_fun h (x.snd, x.fst)) (y.fst, y.snd)
 
 /-- Injectivity of the adjoint detects injectivity of evaluation. -/
 theorem injective_dualPairing_iff :

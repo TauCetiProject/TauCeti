@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.DualNumber
+public import TauCeti.Algebra.TrivSqZeroExt.Finite
 import Mathlib.LinearAlgebra.Basis.Prod
-import Mathlib.RingTheory.Finiteness.Prod
 
 /-!
 # Basic properties of dual numbers
@@ -278,11 +278,6 @@ theorem dualNumber_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
   (dualNumberBasis R).ext fun i => by fin_cases i <;> simpa
 
 end DualNumberBasis
-
-/-- Dual numbers over a finite `R`-module form a finite `R`-module. -/
-instance dualNumberModuleFinite {R B : Type*} [Semiring R] [AddCommMonoid B] [Module R B]
-    [Module.Finite R B] : Module.Finite R (DualNumber B) :=
-  inferInstanceAs (Module.Finite R (B × B))
 
 /-- Dual numbers over a free `R`-module form a free `R`-module. -/
 instance dualNumberModuleFree {R B : Type*} [Semiring R] [AddCommMonoid B] [Module R B]
