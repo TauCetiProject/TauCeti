@@ -116,6 +116,21 @@ theorem InterlacedBy.rowLen_succ_le (h : InterlacedBy μ ν) (i : ℕ) :
 theorem InterlacedBy.rowLen_le (h : InterlacedBy μ ν) (i : ℕ) : ν.rowLen i ≤ μ.rowLen i :=
   (h i).2
 
+/-- A horizontal strip over the empty diagram is the single-row partition of its size. -/
+theorem interlacedBy_ofPartition_zero_iff {n : ℕ} (ν : Nat.Partition 0) (Λ : n.Partition) :
+    (ofPartition Λ).InterlacedBy (ofPartition ν) ↔ Λ = Nat.Partition.indiscrete n := by
+  have hz (i : ℕ) : (ofPartition ν).rowLen i = 0 := by
+    apply rowLen_eq_zero_iff.mpr
+    rw [colLen_zero_ofPartition, (Nat.Partition.parts_eq_zero_iff ν).2 rfl]
+    simp
+  rw [← Nat.Partition.card_parts_le_one_iff, ← colLen_zero_ofPartition]
+  refine ⟨fun h => rowLen_eq_zero_iff.mp (Nat.eq_zero_of_le_zero ?_), fun h => ?_⟩
+  · simpa only [hz] using h.rowLen_succ_le 0
+  · rw [interlacedBy_iff]
+    intro i
+    rw [hz, rowLen_eq_zero_iff.mpr (by omega : (ofPartition Λ).colLen 0 ≤ i + 1)]
+    simp
+
 /-- An interlacing shape is a sub-diagram. -/
 theorem InterlacedBy.le (h : InterlacedBy μ ν) : ν ≤ μ :=
   le_of_forall_rowLen_le h.rowLen_le
