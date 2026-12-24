@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.Transport
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Conj
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -19,24 +20,23 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 For a group of rational points of a hermitian space with an adelic frame of signs `s`, an orbit
 cutoff on the adelic unitary group `G(s)` can be taken from the finite adelic unitary group `G_f`,
 as the finite component is injective on rational points
-(`TauCeti.FramedHermitianSpace.isOrbitCutoff_comp_finitePart`). The other result is about moved
-spaces.
+(`TauCeti.FramedHermitianSpace.isOrbitCutoff_comp_finitePart`). The other result compares the
+quotients by the rational points of two spaces.
 
-Let `T` be a hermitian space over a CM field `E` with an adelic frame of signs `t`
-(`TauCeti.FramedHermitianSpace`) and `k ∈ G(t)`. Moving the frame by `k` conjugates the rational
-points, `Γ_{op k • T} = k⁻¹ Γ_T k` (`TauCeti.FramedHermitianSpace.rationalPoints_smul`), so left
-translation by `k` identifies `[op k • T]` with `[T]`. For a left invariant measure on `G(t)` and a
-measurable `Γ_T`-invariant function `F`, the function `h ↦ F (k h)` over `[op k • T]` has the
-distribution of `F` over `[T]`
-(`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_smul`). The rational points are
-discrete, so their actions have orbit cutoffs
+Let `T`, `T₁` be hermitian spaces over a CM field `E` with adelic frames of signs `t`
+(`TauCeti.FramedHermitianSpace`), and `k ∈ G(t)` carry the rational vectors of `T` into those of
+`T₁`. Then `Γ_{T₁} = k Γ_T k⁻¹`, so left translation by `k⁻¹` identifies `[T₁]` with `[T]`. For a
+left invariant measure on `G(t)` and a measurable `Γ_T`-invariant function `F`, the function
+`h ↦ F (k⁻¹ h)` over `[T₁]` has the distribution of `F` over `[T]`
+(`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_of_mapsTo`). The rational
+points are discrete, so their actions have orbit cutoffs
 (`TauCeti.FramedHermitianSpace.hasOrbitCutoff_rationalPoints`) and no cutoff needs to be supplied.
 -/
 
 public section
 
 open MeasureTheory MulOpposite NumberField ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -53,19 +53,23 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintyp
   [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
   [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)]
 
-/-- **Integration over `[op k′ • T]` and `[T]`.** For a left invariant s-finite measure `μ` on
-`G(t)`, `k′ ∈ G(t)` and a measurable `F` on `G(t)` invariant under left multiplication by the
-rational points `Γ_T`, the function `h ↦ F(k′ h)` for the quotient measure of `μ` by the rational
-points of the moved space `op k′ • T` has the same distribution as `F` for the quotient measure of
-`μ` by `Γ_T`. -/
-theorem identDistrib_cutoffMeasure_mul_left_smul (k : adelicUnitaryGroup E t)
+/-- **Integration over `[T₁]` and `[T]`.** Let `k ∈ G(t)` carry the rational vectors of `T` into
+those of `T₁`, so that `Γ_{T₁} = k Γ_T k⁻¹`. For a left invariant s-finite measure `μ` on `G(t)`
+and a measurable `F` on `G(t)` invariant under left multiplication by `Γ_T`, the function
+`h ↦ F(k⁻¹ h)` for the quotient measure of `μ` by `Γ_{T₁}` has the same distribution as `F` for
+the quotient measure of `μ` by `Γ_T`. -/
+theorem identDistrib_cutoffMeasure_mul_left_of_mapsTo {T₁ : FramedHermitianSpace E t}
+    {k : adelicUnitaryGroup E t}
+    (hk : Set.MapsTo (k • ·)
+      (T.rationalVectors.range : Set ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
+      T₁.rationalVectors.range)
     {μ : Measure (adelicUnitaryGroup E t)} [SFinite μ] [μ.IsMulLeftInvariant]
     {Z : Type*} [MeasurableSpace Z] {F : adelicUnitaryGroup E t → Z} (hF : Measurable F)
     (hF_inv : ∀ γ ∈ T.rationalPoints, ∀ g, F (γ * g) = F g) :
-    IdentDistrib (fun g ↦ F (k * g)) F ((op k • T).rationalPoints.cutoffMeasure μ)
+    IdentDistrib (fun g ↦ F (k⁻¹ * g)) F (T₁.rationalPoints.cutoffMeasure μ)
       (T.rationalPoints.cutoffMeasure μ) := by
-  rw [rationalPoints_smul, unop_op]
-  exact T.rationalPoints.identDistrib_cutoffMeasure_map_conj k hF hF_inv
+  rw [rationalPoints_eq_map_conj_of_mapsTo (mapsTo_rationalVectors_inv hk)]
+  exact T.rationalPoints.identDistrib_cutoffMeasure_map_conj k⁻¹ hF hF_inv
 
 /-- **Orbit cutoffs from the finite part.** Let `H` be a subgroup of `U(J)`. An orbit cutoff `β` on
 `G_f` for the counting measure of the finite rational embedding of `H` gives the orbit cutoff
