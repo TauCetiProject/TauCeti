@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SimpleProcess.Basic
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Probability.Process.SimpleProcess.Density
+import TauCeti.Topology.Order.Interval.Exhaustion
 
 /-!
 # The control measure of an increasing process strictly before a random time
@@ -30,9 +31,9 @@ finite, every predictable process in `L²(ν_τ)` is approximated by simple proc
 elementary integrals of these approximations converge strictly before `τ`.
 
 The measure only sees times strictly before `τ`, through the open interval `(⊥, τ)` and through the
-left value. So a bound `A_{τ-} ≤ c` makes `ν_τ` finite for a finite measure `P`, even if `A` has a
-large jump at `τ`. The first time at which `A` reaches the level `c` has this property
-(`TauCeti.leftValue_hittingAfter_Ici_le`).
+left value. So if `A` is nonnegative at the initial time, a bound `A_{τ-} ≤ c` with `c < ∞` makes
+`ν_τ` finite for a finite measure `P`, even if `A` has a large jump at `τ`. The first time at which
+`A` reaches the level `c` satisfies this bound (`TauCeti.leftValue_hittingAfter_Ici_le`).
 
 ## Main definitions
 
@@ -48,8 +49,10 @@ closed intervals of `ι` are compact.
 * `MeasureTheory.Measure.lintegral_controlMeasure`: `∫ f dν_τ = E[A_{τ-} ∫_{(⊥, τ)} f dA]`.
 * `MeasureTheory.Measure.controlMeasure_mono`: `ν_τ` increases with `τ`, and with `A` when `dA`
   increases as well.
-* `MeasureTheory.Measure.controlMeasure_const_mul`: the control measure of `c A` is `c² ν_τ`.
-* `MeasureTheory.Measure.controlMeasure_univ_le`: the mass of `ν_τ` is at most `E[A_{τ-}²]`.
+* `MeasureTheory.Measure.controlMeasure_const_mul`: for `c ≥ 0`, the control measure of `c A` is
+  `c² ν_τ`.
+* `MeasureTheory.Measure.controlMeasure_univ_le`: if `A` is nonnegative at the initial time, the
+  mass of `ν_τ` is at most `E[A_{τ-}²]`.
 * `TauCeti.SimpleProcess.exists_lintegral_leftValue_mul_sub_lt`: if `ν_τ` is finite, every
   predictable process `V` with `E[A_{τ-} ∫_{(⊥, τ)} ‖V‖² dA] < ∞` is approximated by simple
   processes `W`, in the sense that `E[A_{τ-} ∫_{(⊥, τ)} ‖W - V‖² dA]` is as small as wanted.
@@ -79,6 +82,30 @@ namespace MeasureTheory
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [MeasurableSpace ι] [BorelSpace ι] [SecondCountableTopology ι]
   {P : Measure Ω} {A A' : ι → Ω → ℝ} {τ σ : Ω → WithTop ι}
+
+/-- The Stieltjes measure of a nondecreasing right-continuous path which is nonnegative at `⊥` gives
+mass at most the left value `A_{τ-}` to the times strictly between `⊥` and `τ`. -/
+private theorem stieltjesMeasureOfMono_bot_lt_lt_le_leftValue [CompactIccSpace ι] {ω : Ω}
+    (hA_mono : Monotone (A · ω)) (hA_rc : IsRightContinuous (A · ω)) (hA_nonneg : 0 ≤ A ⊥ ω) :
+    stieltjesMeasureOfMono (A · ω) {s | ⊥ < s ∧ (s : WithTop ι) < τ ω} ≤ leftValue A τ ω := by
+  rcases {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω}.eq_empty_or_nonempty with h | h
+  · simp [h]
+  have h_conn : OrdConnected {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω} :=
+    ⟨fun _ ha _ hb _ hs ↦ ⟨ha.1.trans_le hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt hb.2⟩⟩
+  obtain ⟨a, b, ha, hb, hab⟩ := h_conn.exists_iUnion_Icc_eq h
+  rw [← hab, (ha.Icc hb).measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  rcases (Icc (a n) (b n)).eq_empty_or_nonempty with hn | hn
+  · simp [hn]
+  have h_sub : Icc (a n) (b n) ⊆ {s : ι | ⊥ < s ∧ (s : WithTop ι) < τ ω} :=
+    (subset_iUnion (fun n ↦ Icc (a n) (b n)) n).trans hab.subset
+  calc stieltjesMeasureOfMono (A · ω) (Icc (a n) (b n))
+      ≤ stieltjesMeasureOfMono (A · ω) (Ioc ⊥ (b n)) :=
+        measure_mono fun s hs ↦ ⟨(h_sub hs).1, hs.2⟩
+    _ = ENNReal.ofReal (A (b n) ω - A ⊥ ω) :=
+        hA_mono.stieltjesMeasureOfMono_Ioc hA_rc _ _
+    _ ≤ ENNReal.ofReal (A (b n) ω) := ENNReal.ofReal_le_ofReal (sub_le_self _ hA_nonneg)
+    _ ≤ leftValue A τ ω := le_leftValue (h_sub (right_mem_Icc.2 (nonempty_Icc.1 hn))).2
 
 namespace Measure
 
@@ -113,6 +140,43 @@ theorem ae_mem_stochIoo_controlMeasure (P : Measure Ω) (A : ι → Ω → ℝ) 
     ∀ᵐ p ∂P.controlMeasure A τ, p ∈ stochIoo (fun _ ↦ ⊥) τ := by
   rw [controlMeasure_def]
   exact ae_restrict_mem (measurableSet_stochIoo measurable_const hτ)
+
+/-- The control measure increases with the random time `τ`, and with the process `A` when both the
+values and the Stieltjes measures of the paths increase. Only the larger family of Stieltjes
+measures has to be measurable. -/
+theorem controlMeasure_mono [SFinite P]
+    (hdA' : Measurable fun ω ↦ stieltjesMeasureOfMono (A' · ω))
+    (h_le : ∀ᵐ ω ∂P, ∀ t, A t ω ≤ A' t ω)
+    (h_dA : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A · ω) ≤ stieltjesMeasureOfMono (A' · ω))
+    (hτσ : τ ≤ᵐ[P] σ) :
+    P.controlMeasure A τ ≤ P.controlMeasure A' σ := by
+  have h_ac := withDensity_absolutelyContinuous P (leftValue A τ)
+  rw [controlMeasure_def, controlMeasure_def]
+  refine restrict_mono' ?_ (doleansMeasureOfMono_mono hdA' (withDensity_mono ?_) (h_ac.ae_le h_dA))
+  · -- `]]⊥, τ[[ ⊆ ]]⊥, σ[[` outside `ι × {σ < τ}`, a null set for the Doléans measure
+    refine measure_mono_null (fun p hp ↦ ?_)
+      (doleansMeasureOfMono_univ_prod_eq_zero A (h_ac (ae_iff.1 hτσ)))
+    refine ⟨mem_univ _, fun h ↦ hp fun hpτ ↦ ?_⟩
+    exact mem_stochIoo.2 ⟨(mem_stochIoo.1 hpτ).1, (mem_stochIoo.1 hpτ).2.trans_le h⟩
+  · filter_upwards [h_le, hτσ] with ω h_le hτσ
+    exact (leftValue_mono fun t _ ↦ h_le t).trans (leftValue_mono_right hτσ)
+
+/-- The control measure increases with the random time. -/
+theorem controlMeasure_mono_right [SFinite P] (hτσ : τ ≤ᵐ[P] σ) :
+    P.controlMeasure A τ ≤ P.controlMeasure A σ := by
+  by_cases hdA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
+  · exact controlMeasure_mono hdA (ae_of_all _ fun _ _ ↦ le_rfl) (ae_of_all _ fun _ ↦ le_rfl) hτσ
+  · simp [controlMeasure_def, hdA]
+
+/-- The control measure is homogeneous of degree `2` in the process: that of `c A` is `c²` times
+that of `A`, for `c ≥ 0`. -/
+theorem controlMeasure_const_mul {c : ℝ} (hc : 0 ≤ c) :
+    P.controlMeasure (fun t ω ↦ c * A t ω) τ = ENNReal.ofReal c ^ 2 • P.controlMeasure A τ := by
+  have h_left : leftValue (fun t ω ↦ c * A t ω) τ = ENNReal.ofReal c • leftValue A τ :=
+    funext fun ω ↦ leftValue_const_mul hc
+  rw [controlMeasure_def, controlMeasure_def, h_left, withDensity_smul' _ _ ENNReal.ofReal_ne_top,
+    doleansMeasureOfMono_const_mul hc, doleansMeasureOfMono_smul_left ENNReal.ofReal_ne_top,
+    smul_smul, ← sq, restrict_smul]
 
 variable [CompactIccSpace ι] [SFinite P]
 
@@ -156,44 +220,11 @@ theorem controlMeasure_apply {C : Set (ι × Ω)} (hC : MeasurableSet C) :
     (measurable_one.indicator hC).aemeasurable]
   refine lintegral_congr fun ω ↦ ?_
   have hCω : MeasurableSet {s | (s, ω) ∈ C} := measurable_prodMk_right hC
-  rw [show (fun s ↦ C.indicator 1 (s, ω)) = {s | (s, ω) ∈ C}.indicator (1 : ι → ℝ≥0∞) from rfl,
-    lintegral_indicator_one hCω, restrict_apply hCω]
-  rfl
-
-/-- The control measure increases with the random time `τ`, and with the process `A` when both the
-values and the Stieltjes measures of the paths increase. -/
-theorem controlMeasure_mono (hA' : ∀ t, Measurable (A' t)) (hA'_mono : ∀ ω, Monotone (A' · ω))
-    (hA'_rc : ∀ ω, IsRightContinuous (A' · ω)) (hσ : Measurable σ)
-    (h_le : ∀ᵐ ω ∂P, ∀ t, A t ω ≤ A' t ω)
-    (h_dA : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A · ω) ≤ stieltjesMeasureOfMono (A' · ω))
-    (hτσ : τ ≤ᵐ[P] σ) :
-    P.controlMeasure A τ ≤ P.controlMeasure A' σ := by
-  refine Measure.le_iff.2 fun C hC ↦ ?_
-  rw [controlMeasure_apply hA hA_mono hA_rc hτ hC,
-    controlMeasure_apply hA' hA'_mono hA'_rc hσ hC]
-  refine lintegral_mono_ae ?_
-  filter_upwards [h_le, h_dA, hτσ] with ω h_le h_dA hτσ
-  exact mul_le_mul' ((leftValue_mono fun t _ ↦ h_le t).trans (leftValue_mono_right hτσ))
-    ((h_dA _).trans (measure_mono fun s hs ↦ ⟨hs.1, hs.2.1, hs.2.2.trans_le hτσ⟩))
-
-/-- The control measure increases with the random time. -/
-theorem controlMeasure_mono_right (hσ : Measurable σ) (hτσ : τ ≤ᵐ[P] σ) :
-    P.controlMeasure A τ ≤ P.controlMeasure A σ :=
-  controlMeasure_mono hA hA_mono hA_rc hτ hA hA_mono hA_rc hσ (ae_of_all _ fun _ _ ↦ le_rfl)
-    (ae_of_all _ fun _ ↦ le_rfl) hτσ
-
-/-- The control measure is homogeneous of degree `2` in the process: that of `c A` is `c²` times
-that of `A`, for `c ≥ 0`. -/
-theorem controlMeasure_const_mul {c : ℝ} (hc : 0 ≤ c) :
-    P.controlMeasure (fun t ω ↦ c * A t ω) τ = ENNReal.ofReal c ^ 2 • P.controlMeasure A τ := by
-  ext C hC
-  rw [controlMeasure_apply (fun t ↦ (hA t).const_mul c)
-      (fun ω ↦ (hA_mono ω).const_mul hc) (fun ω ↦ IsRightContinuous.const.mul (hA_rc ω)) hτ hC,
-    smul_apply, controlMeasure_apply hA hA_mono hA_rc hτ hC, smul_eq_mul,
-    ← lintegral_const_mul' _ _ (by finiteness)]
-  refine lintegral_congr fun ω ↦ ?_
-  rw [leftValue_const_mul hc, stieltjesMeasureOfMono_const_mul hc, smul_apply, smul_eq_mul]
-  ring
+  have h_ind : (fun s ↦ C.indicator (1 : ι × Ω → ℝ≥0∞) (s, ω)) = {s | (s, ω) ∈ C}.indicator 1 := by
+    ext s
+    by_cases h : (s, ω) ∈ C <;> simp [h]
+  rw [h_ind, lintegral_indicator_one hCω, restrict_apply hCω]
+  simp only [inter_def, mem_ofPred_eq]
 
 /-! ### Finiteness -/
 
@@ -206,25 +237,7 @@ theorem controlMeasure_univ_le (hA_nonneg : ∀ᵐ ω ∂P, 0 ≤ A ⊥ ω) :
   filter_upwards [hA_nonneg] with ω hω
   rw [sq]
   gcongr
-  -- `(⊥, τ)` is a countable increasing union of intervals `(⊥, u n]` with `u n < τ`
-  rcases isEmpty_or_nonempty {s : ι | (s : WithTop ι) < τ ω} with h | h
-  · simp [show ∀ s : ι, ¬ (s : WithTop ι) < τ ω from fun s hs ↦ h.false ⟨s, hs⟩]
-  have : OrdConnected {s : ι | (s : WithTop ι) < τ ω} :=
-    IsLowerSet.ordConnected fun _ _ hba ha ↦ (WithTop.coe_le_coe.2 hba).trans_lt ha
-  obtain ⟨u, hu_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop {s : ι | (s : WithTop ι) < τ ω}
-  have h_union : {s : ι | (s, ω) ∈ univ ∧ ⊥ < s ∧ (s : WithTop ι) < τ ω}
-      = ⋃ n, Ioc ⊥ (u n : ι) := by
-    ext s
-    simp only [mem_univ, true_and, mem_iUnion, mem_Ioc, exists_and_left, mem_ofPred_eq]
-    refine and_congr_right fun _ ↦ ⟨fun hs ↦ (hu.eventually_ge_atTop ⟨s, hs⟩).exists, ?_⟩
-    rintro ⟨n, hn⟩
-    exact (WithTop.coe_le_coe.2 hn).trans_lt (u n).property
-  have h_mono : Monotone fun n ↦ Ioc ⊥ (u n : ι) :=
-    fun m n hmn ↦ Ioc_subset_Ioc_right (hu_mono hmn)
-  rw [h_union, h_mono.measure_iUnion]
-  refine iSup_le fun n ↦ ?_
-  rw [(hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)]
-  exact (ENNReal.ofReal_le_ofReal (sub_le_self _ hω)).trans (le_leftValue (u n).property)
+  simpa using stieltjesMeasureOfMono_bot_lt_lt_le_leftValue (hA_mono ω) (hA_rc ω) hω
 
 /-- If `A` is nonnegative at the initial time and `A_{τ-} ≤ c`, the total mass of the control
 measure is at most `c² P(Ω)`. The value of `A` at `τ` itself plays no role. -/

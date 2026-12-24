@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
 import TauCeti.Topology.Order.LeftRight
 
 /-!
@@ -186,20 +187,19 @@ theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
         indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
           (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
       exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
-  -- the supremum of `Y` is a countable supremum, over a countable set below each term of a
-  -- cofinal sequence
-  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  -- the supremum of `Y` is a countable supremum of running suprema, and each of them is a supremum
+  -- over a countable set
+  obtain ⟨u, -, -, hu⟩ := exists_seq_iSup_eq_iSup_biSup_le Y
   choose S hS_count _ hS using fun n ↦
     TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) (u n)
   have h_eq : leftValue A τ = fun ω ↦ ⨆ n, ⨆ s ∈ S n, Y s ω := by
     ext ω
+    have h_iSup : leftValue A τ ω = ⨆ t, Y t ω := by
+      rw [leftValue_def]
+      refine iSup_congr fun t ↦ ?_
+      by_cases ht : (t : WithTop ι) < τ ω <;> simp [Y, ht]
     simp_rw [hS _ fun t _ ↦ hY_rc ω t]
-    refine le_antisymm (leftValue_le_iff.2 fun t ht ↦ ?_)
-      (iSup_le fun n ↦ iSup₂_le fun t _ ↦ indicator_le' (fun _ ht ↦ le_leftValue ht)
-        (fun _ _ ↦ zero_le) ω)
-    obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
-    refine le_iSup_of_le n (le_iSup₂_of_le t hn ?_)
-    simp [Y, ht]
+    simpa only [h_iSup, iSup_apply] using congrFun hu ω
   rw [h_eq]
   exact .iSup fun n ↦ .biSup _ (hS_count n) fun s _ ↦ hY s
 

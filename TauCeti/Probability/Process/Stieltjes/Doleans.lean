@@ -40,6 +40,11 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
   the Doléans measure, are iterated integrals.
 * `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
   are almost everywhere measurable functions of `ω`.
+* `MeasureTheory.Measure.doleansMeasureOfMono_mono`,
+  `MeasureTheory.Measure.doleansMeasureOfMono_smul_left`,
+  `MeasureTheory.Measure.doleansMeasureOfMono_const_mul`: the Doléans measure is monotone in `P` and
+  in `dA`, if the larger measure on `Ω` is s-finite and the larger family of Stieltjes measures is
+  measurable. It is multiplied by `c` when `P` is, for `c < ∞`, or when `A` is, for `c ≥ 0`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`.
@@ -173,6 +178,64 @@ theorem integral_doleansMeasureOfMono {E : Type*} [NormedAddCommGroup E] [Normed
   simp only [stieltjesKernelOfMono_apply hA, Prod.swap_prod_mk]
 
 end Apply
+
+/-! ### Monotonicity and homogeneity -/
+
+/-- The Doléans measure is monotone in the measure on `Ω` and in the Stieltjes measures of the
+paths. Only the larger measure on `Ω` has to be s-finite, and only the larger family of Stieltjes
+measures has to be measurable. -/
+theorem doleansMeasureOfMono_mono {Q : Measure Ω} [SFinite Q]
+    (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) (hPQ : P ≤ Q)
+    (hAB : ∀ᵐ ω ∂P, stieltjesMeasureOfMono (A · ω) ≤ stieltjesMeasureOfMono (B · ω)) :
+    P.doleansMeasureOfMono A ≤ Q.doleansMeasureOfMono B := by
+  by_cases hP : SFinite P
+  swap
+  · simp [hP, Measure.zero_le]
+  by_cases hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
+  swap
+  · simp [hA, Measure.zero_le]
+  refine Measure.le_iff.2 fun C hC ↦ ?_
+  rw [doleansMeasureOfMono_apply hA hC, doleansMeasureOfMono_apply hB hC]
+  exact (lintegral_mono_ae (hAB.mono fun ω hω ↦ hω _)).trans (lintegral_mono' hPQ le_rfl)
+
+/-- The Doléans measure for `c P` is `c` times that for `P`, for `c < ∞`. -/
+theorem doleansMeasureOfMono_smul_left {c : ℝ≥0∞} (hc : c ≠ ∞) (P : Measure Ω) (A : ι → Ω → ℝ) :
+    (c • P).doleansMeasureOfMono A = c • P.doleansMeasureOfMono A := by
+  by_cases hP : SFinite P
+  · rw [doleansMeasureOfMono_def, doleansMeasureOfMono_def, compProd_smul_left,
+      Measure.map_smul _ measurable_swap.aemeasurable]
+  rcases eq_or_ne c 0 with rfl | hc0
+  · simp [doleansMeasureOfMono_def]
+  have hcP : ¬ SFinite (c • P) := fun h ↦ hP <| by
+    rw [← one_smul ℝ≥0∞ P, ← ENNReal.inv_mul_cancel hc0 hc, mul_smul]
+    infer_instance
+  simp [hP, hcP]
+
+/-- The Doléans measure of `c A` is `c` times that of `A`, for `c ≥ 0`. -/
+theorem doleansMeasureOfMono_const_mul {c : ℝ} (hc : 0 ≤ c) (P : Measure Ω) (A : ι → Ω → ℝ) :
+    P.doleansMeasureOfMono (fun t ω ↦ c * A t ω) = ENNReal.ofReal c • P.doleansMeasureOfMono A := by
+  by_cases hP : SFinite P
+  swap
+  · simp [hP]
+  have h_smul {c : ℝ} (hc : 0 ≤ c) {B : ι → Ω → ℝ}
+      (hB : Measurable fun ω ↦ stieltjesMeasureOfMono (B · ω)) :
+      Measurable fun ω ↦ stieltjesMeasureOfMono fun t ↦ c * B t ω := by
+    simp only [stieltjesMeasureOfMono_const_mul hc]
+    refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
+    simp only [smul_apply, smul_eq_mul]
+    exact ((Measure.measurable_coe hs).comp hB).const_mul _
+  by_cases hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)
+  · ext C hC
+    rw [doleansMeasureOfMono_apply (h_smul hc hA) hC, smul_apply, doleansMeasureOfMono_apply hA hC,
+      smul_eq_mul, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    simp only [stieltjesMeasureOfMono_const_mul hc, smul_apply, smul_eq_mul]
+  rcases hc.eq_or_lt with rfl | hc_pos
+  · ext C hC
+    rw [doleansMeasureOfMono_apply (by simp) hC]
+    simp
+  · have hcA : ¬ Measurable fun ω ↦ stieltjesMeasureOfMono fun t ↦ c * A t ω := fun h ↦ hA <| by
+      simpa [← mul_assoc, inv_mul_cancel₀ hc_pos.ne'] using h_smul (inv_nonneg.2 hc) h
+    simp [hA, hcA]
 
 /-! ### Null sets -/
 
