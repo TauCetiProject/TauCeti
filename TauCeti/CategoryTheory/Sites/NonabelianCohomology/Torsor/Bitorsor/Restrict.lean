@@ -83,9 +83,10 @@ private lemma isomSheafRestrictIso_smul (S : Torsor G) {U : Cᵒᵖ} (h : H.obj.
       _ = isomApply ((isomSheaf S B.left).obj.map (u.op.map f) (B.twistSMul S h x)) p := by
         rw [map_isomSheafRestrictIso_hom, isomApply_isomSheafRestrictIso_hom]
       _ = B.iso.inv.hom.app (u.op.obj V) (H.obj.map (u.op.map f) h •
-            B.iso.hom.hom.app (u.op.obj V) (isomApply (P := S.restrict J u) (Q := B.left.restrict J u)
-              ((isomSheaf _ _).obj.map f ((isomSheafRestrictIso S B.left J u).hom.hom.app U x))
-                p)) := by
+            B.iso.hom.hom.app (u.op.obj V)
+              (isomApply (P := S.restrict J u) (Q := B.left.restrict J u)
+                ((isomSheaf _ _).obj.map f ((isomSheafRestrictIso S B.left J u).hom.hom.app U x))
+                  p)) := by
         rw [map_twistSMul, isomApply_twistSMul, map_isomSheafRestrictIso_hom,
           isomApply_isomSheafRestrictIso_hom]
       _ = _ := key.symm

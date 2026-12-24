@@ -54,21 +54,38 @@ variable {P} {U V : Cᵒᵖ}
 
 /-- The product of two automorphisms of `P` over `U` is their composite. -/
 instance : Mul ((isomSheaf P P).obj.obj U) where
-  mul x y := (isomSheafComp P P P).hom.app U (x, y)
+  mul x y := isomComp x y
 
+omit [J.WEqualsLocallyBijective (Type w)] in
 /-- The unit of the group of automorphisms of `P` over `U` is the identity of `P`. -/
 instance : One ((isomSheaf P P).obj.obj U) where
   one := isomOfHom (𝟙 P) U
 
+omit [J.WEqualsLocallyBijective (Type w)] in
 /-- The inverse in the group of automorphisms of `P` over `U` is the inverse isomorphism. -/
 instance : Inv ((isomSheaf P P).obj.obj U) where
   inv x := (isomSheafSymm P P).hom.app U x
+
+/-- The product of automorphisms is their composite `isomComp`. -/
+lemma isom_mul_def (x y : (isomSheaf P P).obj.obj U) : x * y = isomComp x y :=
+  (rfl)
+
+omit [J.WEqualsLocallyBijective (Type w)] in
+/-- The unit automorphism is the section given by the identity of `P`. -/
+lemma isom_one_def : (1 : (isomSheaf P P).obj.obj U) = isomOfHom (𝟙 P) U :=
+  (rfl)
+
+omit [J.WEqualsLocallyBijective (Type w)] in
+/-- The inverse automorphism is given by `isomSheafSymm`. -/
+lemma isom_inv_def (x : (isomSheaf P P).obj.obj U) :
+    x⁻¹ = (isomSheafSymm P P).hom.app U x :=
+  (rfl)
 
 /-- The value of a product of automorphisms is the composite of the values. -/
 @[simp]
 lemma isomApply_mul (x y : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
     isomApply (x * y) p = isomApply x (isomApply y p) :=
-  isomApply_isomSheafComp x y p
+  isomApply_isomComp x y p
 
 /-- The unit automorphism has value `p` at `p`. -/
 @[simp]
@@ -80,7 +97,7 @@ lemma isomApply_one (p : P.sheaf.obj.obj U) :
 @[simp]
 lemma isomMk_mul_isomMk (p q r : P.sheaf.obj.obj U) :
     (isomMk q r * isomMk p q : (isomSheaf P P).obj.obj U) = isomMk p r :=
-  isomSheafComp_hom_app_isomMk p q r
+  isomComp_isomMk_isomMk p q r
 
 /-- The inverse of an automorphism `x` sends `x p` to `p`. -/
 @[simp]
@@ -88,36 +105,45 @@ lemma isomApply_inv_isomApply (x : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.o
     isomApply x⁻¹ (isomApply x p) = p :=
   isomApply_isomSheafSymm x p
 
+/-- An automorphism `x` sends the value of `x⁻¹` at `p` to `p`. -/
+@[simp]
+lemma isomApply_isomApply_inv (x : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
+    isomApply x (isomApply x⁻¹ p) = p :=
+  isomApply_isomApply_isomSheafSymm x p
+
 /-- The product of automorphisms commutes with restriction. -/
+@[simp]
 lemma map_isom_mul (f : U ⟶ V) (x y : (isomSheaf P P).obj.obj U) :
     (isomSheaf P P).obj.map f (x * y) =
       (isomSheaf P P).obj.map f x * (isomSheaf P P).obj.map f y :=
-  map_isomSheafComp f x y
+  map_isomComp f x y
 
+omit [J.WEqualsLocallyBijective (Type w)] in
 /-- The unit automorphism commutes with restriction. -/
+@[simp]
 lemma map_isom_one (f : U ⟶ V) : (isomSheaf P P).obj.map f 1 = 1 :=
   map_isomOfHom (𝟙 P) f
 
 omit [J.WEqualsLocallyBijective (Type w)] in
 /-- The inverse of the automorphism `p ↦ q` is the automorphism `q ↦ p`. -/
 @[simp]
-lemma isomMk_inv (p q : P.sheaf.obj.obj U) :
+lemma inv_isomMk (p q : P.sheaf.obj.obj U) :
     (isomMk p q : (isomSheaf P P).obj.obj U)⁻¹ = isomMk q p :=
   isomSheafSymm_hom_app_isomMk p q
 
 omit [J.WEqualsLocallyBijective (Type w)] in
 /-- The inverse of automorphisms commutes with restriction. -/
+@[simp]
 lemma map_isom_inv (f : U ⟶ V) (x : (isomSheaf P P).obj.obj U) :
     (isomSheaf P P).obj.map f x⁻¹ = ((isomSheaf P P).obj.map f x)⁻¹ :=
   (NatTrans.naturality_apply (isomSheafSymm P P).hom f x).symm
 
 /-- The automorphisms of `P` over `U` form a group under composition. -/
 instance : Group ((isomSheaf P P).obj.obj U) where
-  mul_assoc x y z := isom_ext fun V f p ↦ by simp [map_isom_mul]
-  one_mul x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
-  mul_one x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
-  inv_mul_cancel x := isom_ext fun V f p ↦ by
-    simp [map_isom_mul, map_isom_inv, map_isom_one]
+  mul_assoc x y z := isom_ext fun V f p ↦ by simp
+  one_mul x := isom_ext fun V f p ↦ by simp
+  mul_one x := isom_ext fun V f p ↦ by simp
+  inv_mul_cancel x := isom_ext fun V f p ↦ by simp
 
 end Group
 
@@ -156,6 +182,7 @@ acts on it by evaluation. The body is exposed because its sheaf is that of `P` b
     · exact Prod.ext (isomApply_isomMk p q) rfl
 
 /-- A section `x` of `Aut(P)` sends `p` to its value at `p`. -/
+@[simp]
 lemma autTorsor_smul {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) (p : P.autTorsor.sheaf.obj.obj U) :
     x • p = isomApply (P := P) (Q := P) x p :=
   (rfl)
@@ -172,12 +199,19 @@ def autSheafEquivAut (U : C) :
     exact Iso.ext ((isomSheafEquivHom U).apply_symm_apply _)
   map_mul' x y := by
     ext1
-    exact Iso.ext (isomSheafEquivHom_isomSheafComp x y)
+    exact Iso.ext ((congrArg _ (isom_mul_def x y)).trans (isomSheafEquivHom_isomComp x y))
 
 /-- The morphism underlying the automorphism `P.autSheafEquivAut U x` is `isomSheafEquivHom U x`. -/
 @[simp]
 lemma autSheafEquivAut_asIso_hom (U : C) (x : P.autSheaf.obj.obj (op U)) :
     (P.autSheafEquivAut U x).asIso.hom = isomSheafEquivHom (P := P) (Q := P) U x :=
+  (rfl)
+
+/-- The section of `Aut(P)` given by an automorphism `e` over the slice site is the section of
+`Isom(P, P)` given by the morphism underlying `e`. -/
+@[simp]
+lemma autSheafEquivAut_symm_apply (U : C) (e : Aut (P.restrict (J.over U) (Over.forget U))) :
+    (P.autSheafEquivAut U).symm e = (isomSheafEquivHom (P := P) (Q := P) U).symm e.asIso.hom :=
   (rfl)
 
 /-- If the groups of sections of `G` are trivial, so are those of `Aut(P)`. -/
@@ -207,6 +241,10 @@ private def mulEquivOfSection (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) :
       fun x ↦ ⟨P.sdiv p (isomApply x p),
         (isomApply_eq_iff.1 (by rw [isomApply_smul, sdiv_smul])).symm⟩⟩
 
+private lemma mulEquivOfSection_apply (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) (g : G.obj.obj U) :
+    P.mulEquivOfSection U p g = isomMk (g • p) p :=
+  rfl
+
 /-- A global section `s` of the `G`-torsor `P` identifies `G` with the sheaf of automorphisms of
 `P`: a section `g` of `G` goes to the automorphism that sends `g • s` to `s`. For the trivial torsor
 and its unit section, this identifies `G` with the automorphisms of the trivial torsor. -/
@@ -214,19 +252,20 @@ def isoAutSheafOfSection : G ≅ P.autSheaf :=
   (fullyFaithfulSheafToPresheaf J _).preimageIso <| NatIso.ofComponents
     (fun U ↦ (P.mulEquivOfSection U (s.val U)).toGrpIso) fun {U V} f ↦ by
       ext (g : G.obj.obj U)
-      change isomMk (G.obj.map f g • s.val V) (s.val V) =
-        (isomSheaf P P).obj.map f (isomMk (g • s.val U) (s.val U))
-      rw [map_isomMk, P.map_smul, s.property f]
+      -- `Aut(P)` restricts sections like `isomSheaf P P`, by definition.
+      change P.mulEquivOfSection V (s.val V) (G.obj.map f g) =
+        (isomSheaf P P).obj.map f (P.mulEquivOfSection U (s.val U) g)
+      rw [mulEquivOfSection_apply, mulEquivOfSection_apply, map_isomMk, P.map_smul, s.property f]
 
 /-- The automorphism of `P` given by a section `g` of `G` sends `g • s` to `s`. -/
 @[simp]
-lemma isoAutSheafOfSection_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
+lemma isoAutSheafOfSection_hom_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
     (P.isoAutSheafOfSection s).hom.hom.app U g = isomMk (P := P) (Q := P) (g • s.val U) (s.val U) :=
   (rfl)
 
 /-- The section of `G` given by an automorphism `x` of `P` takes the value of `x` at `s` to `s`. -/
 @[simp]
-lemma isoAutSheafOfSection_inv_app {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) :
+lemma isoAutSheafOfSection_inv_hom_app {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) :
     (P.isoAutSheafOfSection s).inv.hom.app U x =
       P.sdiv (s.val U) (isomApply (P := P) (Q := P) x (s.val U)) :=
   (P.mulEquivOfSection U (s.val U)).symm_apply_eq.2 <| isomApply_eq_iff.1 <| by
@@ -244,13 +283,13 @@ variable {D : Type u'} [Category.{v'} D] (K : GrothendieckTopology D) (F : D ⥤
 is the sheaf of automorphisms of the restriction of `P`. -/
 def autSheafRestrictIso :
     (F.sheafPushforwardContinuous GrpCat.{w} K J).obj P.autSheaf ≅ (P.restrict K F).autSheaf :=
-  -- The product of `Aut(P)` is `isomSheafComp` by definition, so the compatibility of
+  -- The product of `Aut(P)` is `isomComp` by definition, so the compatibility of
   -- `isomSheafRestrictIso` with composition is its multiplicativity.
   (fullyFaithfulSheafToPresheaf K _).preimageIso <| NatIso.ofComponents
     (fun U ↦ (MulEquiv.mk' (M := (isomSheaf P P).obj.obj (F.op.obj U))
       (N := (isomSheaf (P.restrict K F) (P.restrict K F)).obj.obj U)
       (((sheafToPresheaf K _).mapIso (isomSheafRestrictIso P P K F)).app U).toEquiv
-      (isomSheafRestrictIso_hom_hom_app_isomSheafComp K F)).toGrpIso)
+      (isomSheafRestrictIso_hom_hom_app_isomComp K F)).toGrpIso)
     fun f ↦ by
       ext x
       exact NatTrans.naturality_apply (isomSheafRestrictIso P P K F).hom.hom f x

@@ -78,6 +78,7 @@ private def ofIsoToTwist (S : Torsor G) :
     { app U := ↾fun t : S.sheaf.obj.obj U ↦ isomMk t (s.val U)
       naturality U V f := by
         ext (t : S.sheaf.obj.obj U)
+        -- `ofIso` keeps the sheaf of `S`, and the twist has the sheaf `isomSheaf S P`.
         change isomMk (P := S) (Q := P) (S.sheaf.obj.map f t) (s.val V) =
           (isomSheaf S P).obj.map f (isomMk t (s.val U))
         rw [map_isomMk, s.property f] }
@@ -88,7 +89,7 @@ private def ofIsoToTwist (S : Torsor G) :
       x • y
     refine (isomApply_eq_iff (P := S) (Q := P).1 ?_).symm
     rw [isomApply_autBitorsor_twist_smul, isomApply_smul, isomApply_isomMk, isomApply_smul,
-      isoAutSheafOfSection_inv_app, sdiv_smul]
+      isoAutSheafOfSection_inv_hom_app, sdiv_smul]
 
 /-- **Twisting by a torsor with a global section is a change of group.** For a global section `s` of
 `P`, the twist `S ↦ Isom(S, P)` is isomorphic to the functor that keeps `S` and lets `Aut(P)` act
@@ -102,10 +103,10 @@ def ofIsoFunctorIsoTwistFunctor :
       ext U (t : S.sheaf.obj.obj U)
       exact (P.autBitorsor.twistMap_hom_hom_app_isomMk φ t (s.val U)).symm
 
--- This is not `@[simp]`: `simp` rewrites the types of the sections with `twist_sheaf`, so the
--- left-hand side is not in simp normal form.
+-- This is not `@[simp]`: `simp` rewrites the types of the sections with `twistFunctor_obj`, so
+-- the left-hand side is not in simp normal form.
 /-- The comparison `ofIsoFunctorIsoTwistFunctor` sends `t` to the isomorphism `t ↦ s`. -/
-lemma ofIsoFunctorIsoTwistFunctor_hom_app {S : Torsor G} {U : Cᵒᵖ} (t : S.sheaf.obj.obj U) :
+lemma ofIsoFunctorIsoTwistFunctor_hom_app_hom_hom_app {S : Torsor G} {U : Cᵒᵖ} (t : S.sheaf.obj.obj U) :
     ((P.ofIsoFunctorIsoTwistFunctor s).hom.app S).hom.hom.app U t =
       isomMk (P := S) (Q := P) t (s.val U) :=
   (rfl)

@@ -162,10 +162,12 @@ lemma isomApply_twistSMul {U : Cᵒᵖ} (h : H.obj.obj U)
     (X := (sheafCompose J (forget GrpCat.{w})).obj H ⊗ isomSheaf S B.left) _ _ (h, x) s
 
 /-- The action of `H` on `Isom(S, B)` commutes with restriction. -/
+@[simp]
 lemma map_twistSMul {U V : Cᵒᵖ} (f : U ⟶ V) (h : H.obj.obj U)
     (x : (isomSheaf S B.left).obj.obj U) :
     (isomSheaf S B.left).obj.map f (B.twistSMul S h x) =
       B.twistSMul S (H.obj.map f h) ((isomSheaf S B.left).obj.map f x) :=
+  -- The pair `(h, x)` is a section of the tensor product by definition.
   (NatTrans.naturality_apply (B.twistAct S).hom f
     (id (α := ((sheafCompose J (forget GrpCat.{w})).obj H ⊗ isomSheaf S B.left).obj.obj U)
       (h, x))).symm
@@ -177,17 +179,18 @@ private lemma bijective_twistSMul (U : Cᵒᵖ) :
       (B.twistSMul S a.1 a.2, a.2) := by
   let φ : (sheafCompose J (forget GrpCat.{w})).obj H ⊗ isomSheaf S B.left ⟶
       isomSheaf S B.left ⊗ isomSheaf S B.left := lift (B.twistAct S) (snd _ _)
+  -- Sections of `⊗` are pairs, and `φ` is given by its two components, by definition.
+  have hφ {V : C} (h : H.obj.obj (op V)) (x : (isomSheaf S B.left).obj.obj (op V)) :
+      φ.hom.app (op V) (h, x) = (B.twistSMul S h x, x) := rfl
   have : IsIso φ := S.isIso_of_bijective_app φ fun V ⟨s⟩ ↦ by
     refine ⟨fun ⟨h, x⟩ ⟨k, y⟩ e ↦ ?_, fun ⟨y, x⟩ ↦ ?_⟩
-    · obtain ⟨e₁, e₂⟩ := Prod.ext_iff.1 e
-      obtain rfl : x = y := e₂
-      have e₃ := congrArg (fun z ↦ B.iso.hom.hom.app (op V) (isomApply z s))
-        (show B.twistSMul S h x = B.twistSMul S k x from e₁)
+    · rw [hφ, hφ] at e
+      obtain ⟨e₁, rfl⟩ := Prod.ext_iff.1 e
+      have e₃ := congrArg (fun z ↦ B.iso.hom.hom.app (op V) (isomApply z s)) e₁
       simp only [isomApply_twistSMul, iso_hom_iso_inv_apply] at e₃
       exact Prod.ext (B.right.smul_left_injective _ e₃) rfl
     · refine ⟨(B.right.sdiv (B.iso.hom.hom.app (op V) (isomApply y s))
-        (B.iso.hom.hom.app (op V) (isomApply x s)), x), Prod.ext ?_ rfl⟩
-      change B.twistSMul S _ x = y
+        (B.iso.hom.hom.app (op V) (isomApply x s)), x), (hφ _ _).trans (Prod.ext ?_ rfl)⟩
       rw [← isomMk_isomApply y s, ← isomApply_eq_iff, isomApply_twistSMul]
       simp
   exact (isIso_iff_bijective (φ.hom.app U)).1 inferInstance
@@ -219,8 +222,8 @@ evaluated by `isomApply`. It is implicitly reducible so that `rw` and `simp` can
   -- `by exact` keeps the private lemma out of the exposed body.
   bijective := by exact B.bijective_twistSMul S
 
-/-- The underlying sheaf of the twist of `S` is `Isom(S, B)`. -/
-@[simp]
+/-- The underlying sheaf of the twist of `S` is `Isom(S, B)`. It is not a `simp` lemma, because
+it would rewrite the types of the sections in the lemmas about `B.twist S`. -/
 lemma twist_sheaf : (B.twist S).sheaf = isomSheaf S B.left :=
   rfl
 
@@ -280,7 +283,7 @@ lemma twistMap_hom_hom_app_isomMk (φ : S ⟶ S') {U : Cᵒᵖ} (s : S.sheaf.obj
 def twistFunctor : Torsor G ⥤ Torsor H where
   obj S := B.twist S
   map φ := B.twistMap φ
-  map_id S := Torsor.hom_ext <| by simp
+  map_id S := Torsor.hom_ext <| by simp [twist_sheaf]
   map_comp φ φ' := Torsor.hom_ext <| by
     rw [comp_hom, twistMap_hom, twistMap_hom, twistMap_hom, ← isomSheafMap_comp, Category.comp_id]
 
@@ -298,10 +301,12 @@ private def evalSheafHom : S.sheaf ⟶ (B.swap.twist (B.twist S)).sheaf :=
         B.iso.hom.hom.app U (isomApply a.1 a.2)
       naturality U V f := by
         ext ⟨x, s⟩
+        -- Sections of `⊗` are pairs, restricted componentwise, by definition.
         change B.iso.hom.hom.app V (isomApply ((isomSheaf S B.left).obj.map f x)
           (S.sheaf.obj.map f s)) = B.right.sheaf.obj.map f (B.iso.hom.hom.app U (isomApply x s))
         rw [← map_isomApply, NatTrans.naturality_apply] })
     fun U h x s ↦ by
+      -- The morphism is given by this formula on sections, by definition.
       change B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) (h • x) s) =
         h • B.iso.hom.hom.app U (isomApply (P := S) (Q := B.left) x s)
       rw [isomApply_twist_smul, iso_hom_iso_inv_apply]
@@ -362,7 +367,8 @@ lemma twistMap_evalTwist (S : Torsor G) :
   Torsor.hom_ext <| isomSheaf_hom_ext S B.left fun U s p ↦ by
     refine (B.twistMap_hom_hom_app_isomMk (B.evalTwist S) s p).trans (isomApply_eq_iff.1 ?_).symm
     exact (B.swap.isomApply_evalTwist (B.twist S) _ _).trans <| by
-      rw [B.isomApply_evalTwist S s, isomApply_isomMk, swap_iso, Iso.symm_hom, iso_inv_iso_hom_apply]
+      rw [B.isomApply_evalTwist S s, isomApply_isomMk, swap_iso, Iso.symm_hom,
+        iso_inv_iso_hom_apply]
 
 /-- **Twisting by a bitorsor is an equivalence of groupoids.** A bitorsor `B` under `G` and `H`
 induces the equivalence `S ↦ Isom(S, B)` from `G`-torsors to `H`-torsors. Its inverse is the twist
@@ -405,9 +411,8 @@ def trivialIsoTwistLeft : trivial H ≅ B.twist B.left :=
   asIso ((trivialHomEquiv _).symm
     ⟨fun U ↦ isomOfHom (𝟙 B.left) U, fun f ↦ map_isomOfHom (𝟙 B.left) f⟩)
 
--- This is not `@[simp]`: `simp` rewrites the types of the sections with `twist_sheaf`, so the
--- left-hand side is not in simp normal form.
 /-- The trivialization of the twist of `B` sends a section `h` of `H` to its action on `B`. -/
+@[simp]
 lemma isomApply_trivialIsoTwistLeft {U : Cᵒᵖ} (h : H.obj.obj U) (p : B.left.sheaf.obj.obj U) :
     isomApply (P := B.left) (Q := B.left) (B.trivialIsoTwistLeft.hom.hom.hom.app U h) p =
       B.iso.inv.hom.app U (h • B.iso.hom.hom.app U p) := by
@@ -419,29 +424,24 @@ lemma isomApply_trivialIsoTwistLeft {U : Cᵒᵖ} (h : H.obj.obj U) (p : B.left.
 classes of `G`-torsors to isomorphism classes of `H`-torsors. It sends the class of `B` to the class
 of the trivial torsor (`nonabelianH1Equiv_mk_left`), so in general it does not preserve the base
 points. -/
-def nonabelianH1Equiv : NonabelianH1 G ≃ NonabelianH1 H where
-  toFun := NonabelianH1.lift (fun S ↦ .mk (B.twist S)) fun _ _ φ ↦
-    NonabelianH1.mk_eq_mk_of_hom (B.twistMap φ)
-  invFun := NonabelianH1.lift (fun T ↦ .mk (B.swap.twist T)) fun _ _ φ ↦
-    NonabelianH1.mk_eq_mk_of_hom (B.swap.twistMap φ)
-  left_inv := NonabelianH1.ind fun S ↦ by
-    rw [NonabelianH1.lift_mk, NonabelianH1.lift_mk]
-    exact (NonabelianH1.mk_eq_mk_of_hom (B.evalTwist S)).symm
-  right_inv := NonabelianH1.ind fun T ↦ by
-    rw [NonabelianH1.lift_mk, NonabelianH1.lift_mk]
-    exact (NonabelianH1.mk_eq_mk_of_hom (B.swap.evalTwist T)).symm
+def nonabelianH1Equiv : NonabelianH1 G ≃ NonabelianH1 H :=
+  NonabelianH1.skeletonEquiv.trans
+    (B.twistEquivalence.skeletonIsoCat.objEquiv.trans NonabelianH1.skeletonEquiv.symm)
 
 /-- The class of `S` goes to the class of its twist. -/
 @[simp]
 lemma nonabelianH1Equiv_mk (S : Torsor G) :
-    B.nonabelianH1Equiv (.mk S) = .mk (B.twist S) :=
-  NonabelianH1.lift_mk _ _ S
+    B.nonabelianH1Equiv (.mk S) = .mk (B.twist S) := by
+  rw [nonabelianH1Equiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_eq,
+    NonabelianH1.skeletonEquiv_mk, NonabelianH1.skeletonEquiv_mk]
+  exact Functor.mapSkeleton_obj_toSkeleton _ S
 
 /-- The inverse sends the class of `T` to the class of its twist by `B.swap`. -/
 @[simp]
 lemma nonabelianH1Equiv_symm_mk (T : Torsor H) :
-    B.nonabelianH1Equiv.symm (.mk T) = .mk (B.swap.twist T) :=
-  NonabelianH1.lift_mk _ _ T
+    B.nonabelianH1Equiv.symm (.mk T) = .mk (B.swap.twist T) := by
+  rw [Equiv.symm_apply_eq, nonabelianH1Equiv_mk]
+  exact NonabelianH1.mk_eq_mk_of_hom (B.swap.evalTwist T)
 
 /-- The class of the `G`-torsor underlying `B` goes to the class of the trivial `H`-torsor. -/
 lemma nonabelianH1Equiv_mk_left : B.nonabelianH1Equiv (.mk B.left) = 1 := by
