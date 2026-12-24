@@ -34,6 +34,12 @@ representation theory of a group is stated for a multiplicative group, while Mat
 `AddCircle T`, is additive. The `Additive` analogues are the same one-line transports and are
 omitted until something asks for them.
 
+Mathlib's own σ-algebra on `Multiplicative α`, the image of that of `α` under
+`Multiplicative.ofAdd`, has the same measurable sets but is not recognised as the same instance by
+typeclass search. Results stated for `μ.map Multiplicative.ofAdd`, such as
+`MeasureTheory.mconvolution_map_ofAdd_apply`, use it. The last section gives measurability of the
+group operations and invariance of the image measure for Mathlib's σ-algebra.
+
 ## Main definitions
 
 * `TauCeti.instMeasurableSpaceMultiplicative`: the σ-algebra of `Multiplicative α` is that of `α`.
@@ -52,6 +58,9 @@ omitted until something asks for them.
   `TauCeti.ergodicVAdd_iff_ergodicSMul_multiplicative`: a measure is invariant, respectively
   ergodic, under the additive action of `α` exactly when it is under the action of
   `Multiplicative α`.
+* `TauCeti.isMulLeftInvariant_map_ofAdd`, `TauCeti.isInvInvariant_map_ofAdd`: for Mathlib's
+  σ-algebra, the image under `Multiplicative.ofAdd` of a measure invariant under left addition,
+  respectively negation, is invariant under left multiplication, respectively inversion.
 
 ## Tags
 
@@ -154,5 +163,54 @@ theorem ergodicVAdd_iff_ergodicSMul_multiplicative {β : Type*} [VAdd α β] [Me
     vaddInvariantMeasure_iff_smulInvariantMeasure_multiplicative]
   exact and_congr_right fun _ => ⟨fun h _ hs hinv => h hs fun c => hinv (.ofAdd c),
     fun h _ hs hinv => h hs fun c => hinv c.toAdd⟩
+
+/-! ### Mathlib's σ-algebra and the image measure -/
+
+section MapOfAdd
+
+-- Use Mathlib's σ-algebra on `Multiplicative α`, the one of `measurable_ofAdd`.
+attribute [-instance] instMeasurableSpaceMultiplicative
+
+variable [MeasurableSpace α]
+
+/-- Measurable additive translations on `α` give measurable multiplicative translations on
+`Multiplicative α`, for Mathlib's σ-algebra. -/
+instance measurableMul_multiplicative [Add α] [MeasurableAdd α] :
+    MeasurableMul (Multiplicative α) :=
+  ⟨fun c ↦ measurable_ofAdd.comp ((measurable_const_add c.toAdd).comp measurable_toAdd),
+    fun c ↦ measurable_ofAdd.comp ((measurable_add_const c.toAdd).comp measurable_toAdd)⟩
+
+/-- Jointly measurable addition on `α` gives jointly measurable multiplication on
+`Multiplicative α`, for Mathlib's σ-algebra. -/
+instance measurableMul₂_multiplicative [Add α] [MeasurableAdd₂ α] :
+    MeasurableMul₂ (Multiplicative α) :=
+  ⟨measurable_ofAdd.comp ((measurable_toAdd.comp measurable_fst).add
+    (measurable_toAdd.comp measurable_snd))⟩
+
+/-- Measurable negation on `α` gives measurable inversion on `Multiplicative α`, for Mathlib's
+σ-algebra. -/
+instance measurableInv_multiplicative [Neg α] [MeasurableNeg α] :
+    MeasurableInv (Multiplicative α) :=
+  ⟨measurable_ofAdd.comp measurable_toAdd.neg⟩
+
+/-- The image of a measure under `Multiplicative.ofAdd` is left invariant for multiplication when
+the measure is left invariant for addition. -/
+instance isMulLeftInvariant_map_ofAdd [Add α] [MeasurableAdd α] (μ : Measure α)
+    [μ.IsAddLeftInvariant] : (μ.map Multiplicative.ofAdd).IsMulLeftInvariant := ⟨fun g ↦ by
+  rw [Measure.map_map (measurable_const_mul g) measurable_ofAdd,
+    show (g * ·) ∘ Multiplicative.ofAdd = Multiplicative.ofAdd ∘ (g.toAdd + ·) from
+      funext fun x ↦ by simp,
+    ← Measure.map_map measurable_ofAdd (measurable_const_add _), map_add_left_eq_self]⟩
+
+/-- The image of a measure under `Multiplicative.ofAdd` is invariant under inversion when the
+measure is invariant under negation. -/
+instance isInvInvariant_map_ofAdd [Neg α] [MeasurableNeg α] (μ : Measure α)
+    [μ.IsNegInvariant] : (μ.map Multiplicative.ofAdd).IsInvInvariant := ⟨by
+  rw [Measure.inv, Measure.map_map measurable_inv measurable_ofAdd,
+    show Inv.inv ∘ Multiplicative.ofAdd = Multiplicative.ofAdd ∘ (Neg.neg : α → α) from
+      funext fun x ↦ by simp,
+    ← Measure.map_map measurable_ofAdd measurable_neg, Measure.map_neg_eq_self]⟩
+
+end MapOfAdd
 
 end TauCeti
