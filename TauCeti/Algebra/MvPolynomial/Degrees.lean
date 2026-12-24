@@ -21,8 +21,8 @@ A variable `Xᵢ` has total degree at most `1` over every commutative semiring. 
 `MvPolynomial.totalDegree_X` computes it exactly but needs a nontrivial semiring.
 
 A ring homomorphism `f : R →+* S` applied to the coefficients of a multivariate polynomial `P`
-can only remove monomials, so it does not raise any partial degree. This is the partial-degree
-form of Mathlib's `MvPolynomial.degrees_map_le`. When `f` is injective it keeps every monomial,
+can only remove monomials, so it does not raise any partial degree or the total degree. These are
+forms of Mathlib's `MvPolynomial.degrees_map_le`. When `f` is injective it keeps every monomial,
 so it preserves the total degree. Likewise an injective renaming of the variables preserves the
 total degree, the equality case of Mathlib's `MvPolynomial.totalDegree_rename_le`.
 
@@ -54,6 +54,7 @@ so their total degrees are bounded.
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
 * `MvPolynomial.degreeOf_map_le`: `degreeOf i (P.map f) ≤ degreeOf i P`.
+* `MvPolynomial.totalDegree_map_le`: `(P.map f).totalDegree ≤ P.totalDegree`.
 * `MvPolynomial.totalDegree_map_of_injective`: an injective `f` preserves the total degree.
 * `MvPolynomial.totalDegree_rename_of_injective`: an injective renaming of the variables preserves
   the total degree.
@@ -109,6 +110,12 @@ namespace MvPolynomial
 theorem degreeOf_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
     (P : MvPolynomial σ R) (i : σ) : (P.map f).degreeOf i ≤ P.degreeOf i :=
   degreeOf_le_iff.2 fun _ hs ↦ monomial_le_degreeOf i (support_map_subset f P hs)
+
+/-- Mapping the coefficients of `p` does not raise its total degree. -/
+theorem totalDegree_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
+    (p : MvPolynomial σ R) : (p.map f).totalDegree ≤ p.totalDegree := by
+  rw [totalDegree, Finset.sup_le_iff]
+  exact fun _ hs ↦ le_totalDegree (support_map_subset f p hs)
 
 /-- Mapping the coefficients of `p` along an injective ring homomorphism preserves its total
 degree. -/
