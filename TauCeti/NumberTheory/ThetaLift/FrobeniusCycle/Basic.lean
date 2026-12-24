@@ -353,6 +353,7 @@ theorem ι_add_natCast [CharP R T.p] (s : ZMod N) (a : W) (j : ℕ) :
   rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
 
 /-- In characteristic `T.p`, every value of `T.ι s` is fixed by raising to the power `T.q ^ j`. -/
+@[simp]
 theorem ι_pow_q_pow [CharP R T.p] (s : ZMod N) (y : W) (j : ℕ) :
     T.ι s y ^ T.q ^ j = T.ι s y := by
   have h := T.ι_add_natCast s y (N * j)

@@ -49,9 +49,10 @@ forms are two instances.
 ## Main results
 
 * `TauCeti.FrobeniusCycle.twistedAction_X`, `TauCeti.FrobeniusCycle.twistedAction_X_eq_sum_C_mul`,
-  `TauCeti.FrobeniusCycle.commute_twistedAction_expand`: the action on a variable, the second
-  through `g` at even and its inverse transpose at odd letters, and commutation with variable
-  expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
+  `TauCeti.FrobeniusCycle.commute_twistedAction_expand`,
+  `TauCeti.FrobeniusCycle.twistedAction_expand`: the action on a variable, the second
+  through `g` at even and its inverse transpose at odd letters, and commutation (as `Commute` and
+  pointwise) with variable expansion `x ↦ x ^ T.q ^ j` in characteristic `T.p`.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
 * `TauCeti.FrobeniusCycle.mul_sum_exponent_apply`: every variable has the mean exponent `n / k`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
@@ -185,6 +186,15 @@ theorem commute_twistedAction_expand [CharP R T.p] {m j : ℕ} (hm : m = T.q ^ j
     sum_pow_char_pow]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
   rw [smul_eq_C_mul, mul_pow, ← C_pow, ← hpow, hmat, map_mul, expand_C, expand_X]
+
+/-- In characteristic `T.p`, the twisted action `T.twistedAction g` commutes pointwise with
+variable expansion `x ↦ x ^ T.q ^ j`. -/
+@[simp]
+theorem twistedAction_expand [CharP R T.p] (j : ℕ) (g : GL (Fin k) W)
+    (f : MvPolynomial (Fin k × ZMod N) R) :
+    T.twistedAction g (expand (T.q ^ j) f) = expand (T.q ^ j) (T.twistedAction g f) := by
+  simpa only [AlgHom.mul_apply] using
+    AlgHom.congr_fun (T.commute_twistedAction_expand rfl g).eq f
 
 /-! ### Forms of degree `n` in each letter -/
 
