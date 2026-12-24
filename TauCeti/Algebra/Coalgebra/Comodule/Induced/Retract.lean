@@ -150,6 +150,7 @@ theorem coe_inducedSection_apply (m : M) :
   have : Module.Flat R D :=
     .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
   exact (Subcomodule.subtype_apply _ _).symm.trans <|
+    (corestrictHom_apply ..).symm.trans <|
     (lTensorCoactHom hr).codRestrictOfInjective_comp_apply
       (corestrictHom f (Subcomodule.subtype (induced f M)))
       injective_corestrictHom_subtype_induced (lTensorCoactHom_mem_range hl hr) m
