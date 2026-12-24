@@ -28,9 +28,10 @@ into norm bounds. Operator norms are Euclidean operator norms of `Matrix.toEucli
 
 These bounds are then applied to a step `A = Y + Z` from a matrix `Y` with `‖Y‖_op ≤ 1`, which
 need not have orthonormal columns, along a direction `Z` with `Yᵀ Z + Zᵀ Y = 0`. Such a step
-satisfies `‖Y + Z‖_op² ≤ ‖Y‖_op² + ‖Z‖_op²`. If `‖Z‖_op² ≤ 3`, then `Ψ (Y + Z)` is again a
-contraction, and if `‖Z‖_op² ≤ 7`, its defect is at most `(‖1 - Yᵀ Y‖ + ‖Z‖²)²`. No bound on
-the defect of `Y` itself is needed. This is the one-step
+satisfies `‖Y + Z‖_op² ≤ ‖Y‖_op² + ‖Z‖_op²`
+(`Matrix.l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero`). If
+`‖Z‖_op² ≤ 3`, then `Ψ (Y + Z)` is again a contraction, and if `‖Z‖_op² ≤ 7`, its defect is at
+most `(‖1 - Yᵀ Y‖ + ‖Z‖²)²`. No bound on the defect of `Y` itself is needed. This is the one-step
 estimate behind gradient methods on the Stiefel manifold that replace the polar retraction by a
 single Newton–Schulz step and let the iterates leave the manifold.
 
@@ -39,8 +40,6 @@ single Newton–Schulz step and let the iterates leave the manifold.
 * `Matrix.opNorm_newtonSchulz_le_one`: `‖A‖_op ≤ 2 → ‖Ψ A‖_op ≤ 1`.
 * `Matrix.frobenius_norm_one_sub_transpose_newtonSchulz_mul_self_le`:
   `‖A‖_op² ≤ 8 → ‖1 - (Ψ A)ᵀ (Ψ A)‖ ≤ ‖1 - Aᵀ A‖²`.
-* `Matrix.sq_opNorm_add_le_of_tangent`: `‖Y + Z‖_op² ≤ ‖Y‖_op² + ‖Z‖_op²` when
-  `Yᵀ Z + Zᵀ Y = 0`.
 * `Matrix.opNorm_newtonSchulz_add_le_one_of_tangent` and
   `Matrix.frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent`: the two
   bounds for a tangent step `Y + Z`.
@@ -60,40 +59,29 @@ namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
 
-/-- The Euclidean operator-norm bound `‖A‖_op² ≤ C` as a semidefinite condition. This is
-`Matrix.l2_opNorm_sq_le_iff_posSemidef` with the operator norm written through
-`Matrix.toEuclideanLin`, so that no second matrix norm instance is opened in this file. -/
-private theorem sq_opNorm_le_iff_posSemidef {A : Matrix m n ℝ} {C : ℝ} (hC : 0 ≤ C) :
-    ‖(toEuclideanLin A).toContinuousLinearMap‖ ^ 2 ≤ C ↔ (C • 1 - Aᵀ * A).PosSemidef := by
-  have h := l2_opNorm_sq_le_iff_posSemidef (A := A) hC
-  rwa [l2_opNorm_def, LinearEquiv.trans_apply, conjTranspose_eq_transpose_of_trivial] at h
-
-omit [Fintype n] in
-/-- The Gram matrix of a real matrix is symmetric, so its defect `1 - Aᵀ A` is self-adjoint. -/
-private theorem conjTranspose_one_sub_transpose_mul_self (A : Matrix m n ℝ) :
-    (1 - Aᵀ * A)ᴴ = 1 - Aᵀ * A := by
-  rw [conjTranspose_eq_transpose_of_trivial, transpose_sub, transpose_one, transpose_mul,
-    transpose_transpose]
-
-/-- **The Newton–Schulz step is a contraction on the operator-norm ball of radius `2`.** If the
-Euclidean operator norm of `A` is at most `2`, then that of `newtonSchulz A` is at most `1`. -/
+/-- **The Newton–Schulz step maps the operator-norm ball of radius `2` into the unit ball.** If
+the Euclidean operator norm of `A` is at most `2`, then that of `newtonSchulz A` is at most `1`. -/
 theorem opNorm_newtonSchulz_le_one {A : Matrix m n ℝ}
     (hA : ‖(toEuclideanLin A).toContinuousLinearMap‖ ≤ 2) :
     ‖(toEuclideanLin (newtonSchulz A)).toContinuousLinearMap‖ ≤ 1 := by
   have hA4 : ‖(toEuclideanLin A).toContinuousLinearMap‖ ^ 2 ≤ 4 := by
     nlinarith [norm_nonneg (toEuclideanLin A).toContinuousLinearMap]
-  have h4 : ((4 : ℝ) • 1 - Aᵀ * A).PosSemidef := (sq_opNorm_le_iff_posSemidef (by norm_num)).1 hA4
+  have h4 : ((4 : ℝ) • 1 - Aᵀ * A).PosSemidef := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef (by norm_num)).1 hA4
+  have hE : (1 - Aᵀ * A).IsHermitian := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      isHermitian_one.sub (isHermitian_conjTranspose_mul_self A)
   -- The defect after the step is `E (4 - Aᵀ A) E / 4` with `E = 1 - Aᵀ A` self-adjoint.
   have hdefect : (1 : ℝ) • 1 - (newtonSchulz A)ᵀ * newtonSchulz A =
       ⅟(2 : ℝ) ^ 2 • ((1 - Aᵀ * A)ᴴ * ((4 : ℝ) • 1 - Aᵀ * A) * (1 - Aᵀ * A)) := by
-    rw [one_smul, one_sub_transpose_newtonSchulz_mul_self,
-      conjTranspose_one_sub_transpose_mul_self, ofNat_smul_eq_nsmul ℝ 4, nsmul_one,
-      Nat.cast_ofNat]
+    rw [one_smul, one_sub_transpose_newtonSchulz_mul_self, hE.eq, ofNat_smul_eq_nsmul ℝ 4,
+      nsmul_one, Nat.cast_ofNat]
     congr 1
     noncomm_ring
   refine (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-    ((sq_opNorm_le_iff_posSemidef zero_le_one).2 ?_)
-  rw [hdefect]
+    ((norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef zero_le_one).2 ?_)
+  rw [conjTranspose_eq_transpose_of_trivial, hdefect]
   exact (h4.conjTranspose_mul_mul_same _).smul (by positivity)
 
 /-- **The Newton–Schulz defect inequality.** If the Euclidean operator norm of `A` satisfies
@@ -112,18 +100,22 @@ theorem frobenius_norm_one_sub_transpose_newtonSchulz_mul_self_le {A : Matrix m 
     rw [one_sub_transpose_newtonSchulz_mul_self, smul_mul_assoc, hc.eq, sq (1 - Aᵀ * A)]
   -- Since `‖Aᵀ‖_op² ≤ 8`, the matrix `8 - A Aᵀ` is positive semidefinite.
   have h8 : ((8 : ℝ) • 1 - Aᵀᵀ * Aᵀ).PosSemidef := by
-    refine (sq_opNorm_le_iff_posSemidef (by norm_num)).1 ?_
-    have h := l2_opNorm_transpose A
-    rw [l2_opNorm_def, l2_opNorm_def, LinearEquiv.trans_apply, LinearEquiv.trans_apply] at h
-    rwa [h]
+    have hAt : ‖(toEuclideanLin Aᵀ).toContinuousLinearMap‖ ^ 2 ≤ 8 := by
+      rwa [norm_toContinuousLinearMap_toEuclideanLin, l2_opNorm_transpose,
+        ← norm_toContinuousLinearMap_toEuclideanLin]
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (norm_toContinuousLinearMap_toEuclideanLin_sq_le_iff_posSemidef (by norm_num)).1 hAt
+  have hE : (1 - Aᵀ * A).IsHermitian := by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      isHermitian_one.sub (isHermitian_conjTranspose_mul_self A)
   -- Hence `1 - M² = Aᵀ (8 - A Aᵀ) A / 16` is positive semidefinite, so `M` is a contraction.
   have hM2 : ((1 : Matrix n n ℝ)ᴴ * 1 -
       (⅟(2 : ℝ) ^ 2 • (3 + (1 - Aᵀ * A)))ᴴ * (⅟(2 : ℝ) ^ 2 • (3 + (1 - Aᵀ * A)))).PosSemidef := by
     have hid : (1 : Matrix n n ℝ)ᴴ * 1 -
         (⅟(2 : ℝ) ^ 2 • (3 + (1 - Aᵀ * A)))ᴴ * (⅟(2 : ℝ) ^ 2 • (3 + (1 - Aᵀ * A))) =
         ⅟(2 : ℝ) ^ 4 • (Aᴴ * ((8 : ℝ) • 1 - Aᵀᵀ * Aᵀ) * A) := by
-      rw [conjTranspose_one, conjTranspose_smul, conjTranspose_add, conjTranspose_ofNat,
-        conjTranspose_one_sub_transpose_mul_self, star_trivial,
+      rw [conjTranspose_one, conjTranspose_smul, conjTranspose_add, conjTranspose_ofNat, hE.eq,
+        star_trivial,
         conjTranspose_eq_transpose_of_trivial, transpose_transpose,
         show (3 : Matrix n n ℝ) = (3 : ℝ) • 1 by
           rw [ofNat_smul_eq_nsmul ℝ 3, nsmul_one, Nat.cast_ofNat]]
@@ -140,18 +132,6 @@ theorem frobenius_norm_one_sub_transpose_newtonSchulz_mul_self_le {A : Matrix m 
         rw [Matrix.one_mul, sq]
         exact frobenius_norm_mul _ _
 
-/-- **The operator norm of a tangent step.** If `Yᵀ Z + Zᵀ Y = 0`, the Gram matrix of `Y + Z`
-is `Yᵀ Y + Zᵀ Z`, so `‖Y + Z‖_op² ≤ ‖Y‖_op² + ‖Z‖_op²`. No condition on `Yᵀ Y` is needed. -/
-theorem sq_opNorm_add_le_of_tangent {Y Z : Matrix m n ℝ} (hYZ : Yᵀ * Z + Zᵀ * Y = 0) :
-    ‖(toEuclideanLin (Y + Z)).toContinuousLinearMap‖ ^ 2 ≤
-      ‖(toEuclideanLin Y).toContinuousLinearMap‖ ^ 2 +
-        ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 := by
-  have hY := (sq_opNorm_le_iff_posSemidef (A := Y) (sq_nonneg _)).1 le_rfl
-  have hZ := (sq_opNorm_le_iff_posSemidef (A := Z) (sq_nonneg _)).1 le_rfl
-  refine (sq_opNorm_le_iff_posSemidef (by positivity)).2 ?_
-  rw [Y.transpose_add_mul_self_eq_add_of_tangent hYZ, add_smul, add_sub_add_comm]
-  exact hY.add hZ
-
 /-- **One Newton–Schulz step from a contraction stays a contraction.** Let `‖Y‖_op ≤ 1`, where
 `Y` need not have orthonormal columns, and let `Z` satisfy `Yᵀ Z + Zᵀ Y = 0` and
 `‖Z‖_op² ≤ 3`. Then `‖Ψ (Y + Z)‖_op ≤ 1`. -/
@@ -159,7 +139,9 @@ theorem opNorm_newtonSchulz_add_le_one_of_tangent {Y Z : Matrix m n ℝ}
     (hYZ : Yᵀ * Z + Zᵀ * Y = 0) (hY : ‖(toEuclideanLin Y).toContinuousLinearMap‖ ≤ 1)
     (hZ : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 ≤ 3) :
     ‖(toEuclideanLin (newtonSchulz (Y + Z))).toContinuousLinearMap‖ ≤ 1 := by
-  have h := sq_opNorm_add_le_of_tangent hYZ
+  have h := l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero
+    (X := Y) (Y := Z) (by simpa only [conjTranspose_eq_transpose_of_trivial] using hYZ)
+  simp only [← norm_toContinuousLinearMap_toEuclideanLin] at h
   refine opNorm_newtonSchulz_le_one ?_
   nlinarith [norm_nonneg (toEuclideanLin Y).toContinuousLinearMap,
     norm_nonneg (toEuclideanLin (Y + Z)).toContinuousLinearMap]
@@ -174,7 +156,9 @@ theorem frobenius_norm_one_sub_transpose_newtonSchulz_add_mul_self_le_of_tangent
     (hY : ‖(toEuclideanLin Y).toContinuousLinearMap‖ ≤ 1)
     (hZ : ‖(toEuclideanLin Z).toContinuousLinearMap‖ ^ 2 ≤ 7) :
     ‖1 - (newtonSchulz (Y + Z))ᵀ * newtonSchulz (Y + Z)‖ ≤ (‖1 - Yᵀ * Y‖ + ‖Z‖ ^ 2) ^ 2 := by
-  have h := sq_opNorm_add_le_of_tangent hYZ
+  have h := l2_opNorm_add_sq_le_of_conjTranspose_mul_add_conjTranspose_mul_eq_zero
+    (X := Y) (Y := Z) (by simpa only [conjTranspose_eq_transpose_of_trivial] using hYZ)
+  simp only [← norm_toContinuousLinearMap_toEuclideanLin] at h
   refine (frobenius_norm_one_sub_transpose_newtonSchulz_mul_self_le ?_).trans
     (pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
   · nlinarith [norm_nonneg (toEuclideanLin Y).toContinuousLinearMap]
