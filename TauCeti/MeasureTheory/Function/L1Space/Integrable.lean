@@ -760,15 +760,16 @@ theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike �
 
 /-- If `T` is additive almost everywhere on integrable functions, then `T` of a finite sum of
 integrable functions is almost everywhere the sum of the images. -/
-theorem apply_finsetSum_ae_eq_sum_of_ae_additive {X E F ι : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup E] [SeminormedAddCommGroup F] {μ : Measure X} {T : (X → E) → X → F}
-    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[μ] T f + T g)
+theorem apply_finsetSum_ae_eq_sum_of_ae_additive {X Y E F ι : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] [NormedAddCommGroup E] [SeminormedAddCommGroup F] {μ : Measure X}
+    {ν : Measure Y} {T : (X → E) → Y → F}
+    (hadd : ∀ f g, Integrable f μ → Integrable g μ → T (f + g) =ᵐ[ν] T f + T g)
     {u : ι → X → E} (s : Finset ι) (hu : ∀ i ∈ s, Integrable (u i) μ) :
-    T (∑ i ∈ s, u i) =ᵐ[μ] ∑ i ∈ s, T (u i) := by
+    T (∑ i ∈ s, u i) =ᵐ[ν] ∑ i ∈ s, T (u i) := by
   classical
   induction s using Finset.induction_on with
   | empty =>
-    have h0 : T 0 =ᵐ[μ] 0 := by
+    have h0 : T 0 =ᵐ[ν] 0 := by
       have h := hadd 0 0 (integrable_zero _ _ _) (integrable_zero _ _ _)
       rw [add_zero] at h
       filter_upwards [h] with x hx
