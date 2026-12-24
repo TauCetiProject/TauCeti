@@ -99,7 +99,7 @@ theorem intervalIntegrable_inv_smul_convolution {φ : ℝ → ℝ} {M a b : ℝ}
   congr 1
   ext y
   congr 1
-  simp [div_eq_mul_inv, pow_two, mul_comm]
+  simp only [div_eq_mul_inv, mul_comm y]
   ring
 
 variable [CompleteSpace X]
