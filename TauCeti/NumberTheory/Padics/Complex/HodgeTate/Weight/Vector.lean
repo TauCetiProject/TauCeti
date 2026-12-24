@@ -15,7 +15,7 @@ import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 Let `Γ` be a monoid with a homomorphism `j : Γ → G_{ℚ_p} = Gal(PadicAlgCl p / ℚ_p)`, let `ρ` be a
 representation of `Γ` on a `ℚ_p`-vector space `T`, and write `χ` for the cyclotomic character. The
-group `Γ` acts semilinearly on `ℂ_p ⊗[ℚ_p] T` by `j g ⊗ ρ g`. A vector `y ∈ ℂ_p ⊗[ℚ_p] T` *has
+monoid `Γ` acts semilinearly on `ℂ_p ⊗[ℚ_p] T` by `j g ⊗ ρ g`. A vector `y ∈ ℂ_p ⊗[ℚ_p] T` *has
 Hodge–Tate weight `u`* if `(j g ⊗ ρ g) y = χ(j g) ^ (-u) • y` for all `g` near `1`, that is, for
 `g` with `j g` in some neighbourhood of `1`. These vectors form a `PadicAlgCl p`-subspace
 `PadicComplex.hodgeTateVectors j ρ u`, the vector counterpart of the space

@@ -112,14 +112,6 @@ section Pairing
 
 variable {W : Type*} [AddCommGroup W] [Module ℚ_[p] W]
 
-/-- The `ℂ_p`-linear extension of `f ∘ A` is the extension of `f` composed with the scalar
-extension of `A`. -/
-private theorem liftBaseChangeSemilinear_comp (f : W →ₛₗ[algebraMap ℚ_[p] ℂ_[p]] ℂ_[p])
-    (A : Module.End ℚ_[p] W) :
-    (f ∘ₛₗ A).liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) =
-      f.liftBaseChangeSemilinear (σ := RingHom.id ℂ_[p]) ∘ₗ A.baseChange ℂ_[p] :=
-  LinearMap.ext_one_tmul fun v ↦ by simp
-
 /-- The pairing `(y, x) ↦ (ev x)_ℂ (y)` of `ℂ_p ⊗ W` with a `PadicAlgCl p`-module `N` of
 semilinear maps `ev x : W → ℂ_p`, extended `ℂ_p`-linearly to `ℂ_p ⊗ W`. -/
 private noncomputable def extPairing {N : Type*} [AddCommMonoid N] [Module (PadicAlgCl p) N]
@@ -205,7 +197,7 @@ theorem IsEigenQuotient.exists_freeAlgebra_lift_eq_one_and_lift_apply_eq_zero [F
       (fun s ↦ (T i s).baseChange ℂ_[p]) Φ (fun s y x ↦ by
         simp only [extPairing_apply, LinearMap.comp_apply, LinearMap.proj_apply,
           Submodule.subtype_apply, Φ, LinearMap.coe_piMap, Pi.map_apply, hodgeTateMaps.pull_apply,
-          liftBaseChangeSemilinear_comp])
+          LinearMap.liftBaseChangeSemilinear_comp (σ := RingHom.id _)])
       c y (Pi.single i ⟨b i l, hku ▸ hb i l⟩)
     rw [hop, AlgHom.toOpposite_apply, Function.comp_apply, MulOpposite.unop_op, hc0,
       LinearMap.zero_apply, map_zero] at hadj
@@ -216,7 +208,7 @@ theorem IsEigenQuotient.exists_freeAlgebra_lift_eq_one_and_lift_apply_eq_zero [F
       (fun s ↦ (T i s).baseChange ℂ_[p]) (fun s ↦ hodgeTateMaps.pull (k i l) (T i s) (hTev i s))
       (fun s y x ↦ by
         simp only [extPairing_apply, Submodule.subtype_apply, hodgeTateMaps.pull_apply,
-          liftBaseChangeSemilinear_comp, LinearMap.comp_apply])
+          LinearMap.liftBaseChangeSemilinear_comp (σ := RingHom.id _), LinearMap.comp_apply])
       c y ⟨b i l, hb i l⟩
     simp only [extPairing_apply, Submodule.subtype_apply] at hadj
     rw [hadj]

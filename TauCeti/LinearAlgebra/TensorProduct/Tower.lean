@@ -99,6 +99,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   universal property and compatibility with linear forms.
 * `LinearMap.liftBaseChangeSemilinear_zero`, `LinearMap.liftBaseChangeSemilinear_add`,
   `LinearMap.liftBaseChangeSemilinear_smul`: the semilinear extension is linear in the map.
+* `LinearMap.liftBaseChangeSemilinear_comp`: the semilinear extension is natural in the source
+  module.
 
 ## References
 
@@ -611,6 +613,13 @@ theorem LinearMap.liftBaseChangeSemilinear_zero :
 @[simp]
 theorem LinearMap.liftBaseChangeSemilinear_add (f g : M →ₛₗ[σ.comp (algebraMap R S)] V) :
     (f + g).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear + g.liftBaseChangeSemilinear :=
+  (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
+
+/-- The semilinear extension of `f ∘ l` is the extension of `f` composed with the scalar extension
+of `l`. -/
+theorem LinearMap.liftBaseChangeSemilinear_comp {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₛₗ[σ.comp (algebraMap R S)] V) (l : N →ₗ[R] M) :
+    (f ∘ₛₗ l).liftBaseChangeSemilinear = f.liftBaseChangeSemilinear ∘ₛₗ l.baseChange S :=
   (LinearMap.eq_liftBaseChangeSemilinear_iff.mpr fun m ↦ by simp).symm
 
 /-- Evaluating `F : V →ₗ[T] T` on `f.liftBaseChangeSemilinear z` agrees with `σ (φ z)` whenever
