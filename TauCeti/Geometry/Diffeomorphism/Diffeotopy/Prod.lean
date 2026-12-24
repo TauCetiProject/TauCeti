@@ -54,9 +54,9 @@ function `τ` confines the motion of `Φ` to a neighbourhood of a subset of `N`.
   ambient isotopies.
 * `TauCeti.Diffeotopy.sliceProdLeft_apply_of_eq_zero`,
   `TauCeti.Diffeotopy.sliceProdLeft_apply_of_eq_one`,
-  `TauCeti.Diffeotopy.sliceProdLeft_apply_of_forall` and their `sliceProdRight` counterparts: the
-  sliced motion is the identity where the time vanishes, the final diffeomorphism where it is one,
-  and fixes the points that the diffeotopy fixes at all times.
+  `TauCeti.Diffeotopy.sliceProdLeft_apply_of_forall_eq` and their `sliceProdRight` counterparts:
+  the sliced motion is the identity where the time vanishes, the final diffeomorphism where it is
+  one, and fixes the points that the diffeotopy fixes at all times.
 
 ## References
 
@@ -212,7 +212,7 @@ theorem sliceProdLeft_apply_of_eq_one {p : M × N} (hp : τ p.2 = 1) :
   rw [sliceProdLeft_apply, hp, final_apply]
 
 /-- `Φ.sliceProdLeft hτ` fixes the points whose first coordinate `Φ` fixes at all times. -/
-theorem sliceProdLeft_apply_of_forall {p : M × N} (hp : ∀ t, Φ (t, p.1) = p.1) :
+theorem sliceProdLeft_apply_of_forall_eq {p : M × N} (hp : ∀ t, Φ (t, p.1) = p.1) :
     Φ.sliceProdLeft hτ p = p := by
   rw [sliceProdLeft_apply, hp]
 
@@ -249,7 +249,7 @@ theorem sliceProdRight_apply_of_eq_one {p : M × N} (hp : ρ p.1 = 1) :
   rw [sliceProdRight_apply, hp, final_apply]
 
 /-- `Ψ.sliceProdRight hρ` fixes the points whose second coordinate `Ψ` fixes at all times. -/
-theorem sliceProdRight_apply_of_forall {p : M × N} (hp : ∀ t, Ψ (t, p.2) = p.2) :
+theorem sliceProdRight_apply_of_forall_eq {p : M × N} (hp : ∀ t, Ψ (t, p.2) = p.2) :
     Ψ.sliceProdRight hρ p = p := by
   rw [sliceProdRight_apply, hp]
 
