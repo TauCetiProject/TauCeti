@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Weighted.UnitLaw
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.RingTheory.PolynomialLaw.DegreeDecomposition
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 
@@ -26,8 +27,8 @@ most `n_m`, and the degree of `D` is `∑_{m ∈ M} n_m`. Then for each `m ∈ M
 dual, without assuming that a representation underlying `D` splits.
 
 The law is the evaluated law of `TauCeti.RingTheory.PolynomialLaw.Determinant.Weighted.UnitLaw`. It
-is homogeneous of degree `n_m` because `D(1 - X V)` has degree exactly `∑ n_m` with unit leading
-coefficient, which forces the coefficient of `P_{m,1}` in degree `n_m` to be a unit.
+is homogeneous of degree `n_m` because the coefficient of `D(1 - X V)` in degree `∑ n_m` is a unit,
+which forces the coefficient of `P_{m,1}` in degree `n_m` to be a unit.
 
 ## Main declarations
 
@@ -77,28 +78,26 @@ theorem isUnit_coeff_one (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1
     rw [comp_C_mul_X_coeff, coeff_map] at h
     -- Setting `T = 1` recovers the coefficient.
     simpa using (isUnit_of_mul_isUnit_left h).map (LaurentPolynomial.eval₂ (RingHom.id R) 1)
-  · intro m hm
-    refine natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
-    rw [comp_C_mul_X_coeff, coeff_map, coeff_eq_zero_of_natDegree_lt ((hP m hm).trans_lt hj),
-      _root_.map_zero, zero_mul]
+  · exact fun m hm ↦ (natDegree_comp_C_mul_X_le _ _).trans (natDegree_map_le.trans (hP m hm))
 
 /-- The **weight factor** of weight `m` of a determinant `D` of `G × ℤ` with weight factors `P`:
 the `n_m`-dimensional determinant of `G` whose reverse characteristic polynomials are the
 `P_{m,g}`. -/
 def factor (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m) {m : ℤ}
     (hm : m ∈ M) : Determinant R (MonoidAlgebra R G) (n m) where
-  toLaw := hD.factorLaw hm
+  toLaw := hD.factorLaw m
   isHomogeneousOfDegree :=
-    (hD.isMultiplicative_factorLaw hm).isHomogeneousOfDegree_of_natDegree_le_of_isUnit_coeff
+    hD.isMultiplicative_factorLaw.isHomogeneousOfDegree_of_natDegree_le_of_isUnit_coeff
       (p := P m 1)
-      (by rw [MonoidAlgebra.one_def, hD.factorLaw_toFun'_one_sub_tmul_single, aeval_X_left_apply])
+      (by rw [PolynomialLaw.toFun'_eq_toFun, MonoidAlgebra.one_def,
+        hD.factorLaw_toFun_one_sub_tmul_single hm, aeval_X_left_apply])
       (hP m hm) (hD.isUnit_coeff_one hP hm)
-  isMultiplicative := hD.isMultiplicative_factorLaw hm
+  isMultiplicative := hD.isMultiplicative_factorLaw
 
 /-- The law of the weight factor is the evaluated law of weight `m`. -/
 @[simp]
 theorem toLaw_factor (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m)
-    {m : ℤ} (hm : m ∈ M) : (hD.factor hP hm).toLaw = hD.factorLaw hm :=
+    {m : ℤ} (hm : m ∈ M) : (hD.factor hP hm).toLaw = hD.factorLaw m :=
   (rfl)
 
 /-- The reverse characteristic polynomials of the weight factor of weight `m` are the given
@@ -107,36 +106,36 @@ factors `P_{m,g}`. -/
 theorem charpolyRev_factor (hD : D.HasWeightFactors M P)
     (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m) {m : ℤ} (hm : m ∈ M) (g : G) :
     (hD.factor hP hm).charpolyRev (MonoidAlgebra.single g 1) = P m g := by
-  rw [charpolyRev_def, toLaw_factor, hD.factorLaw_toFun'_one_sub_tmul_single, aeval_X_left_apply,
-    Algebra.TensorProduct.rid_tmul, one_smul]
+  rw [charpolyRev_def, toLaw_factor, PolynomialLaw.toFun'_eq_toFun,
+    hD.factorLaw_toFun_one_sub_tmul_single hm, aeval_X_left_apply, Algebra.TensorProduct.rid_tmul,
+    one_smul]
 
 /-- The weight factor of weight `m`, evaluated at `x ∈ S[G]`, is the value at `U = 1` of the
 weighted unit law at `1 + U (x - 1)`. -/
 theorem evalMonoidAlgebra_factor (hD : D.HasWeightFactors M P)
-    (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m) {m : ℤ} (hm : m ∈ M) {S : Type u} [CommRing S]
+    (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m) {m : ℤ} (hm : m ∈ M) {S : Type*} [CommRing S]
     [Algebra R S] (x : MonoidAlgebra S G) :
     (hD.factor hP hm).evalMonoidAlgebra (MonoidAlgebra.of R G) S x =
       (D.weightedUnitLaw M m
         (1 + (X : S[X]) • (MonoidAlgebra.mapRingHom G C x - 1))).eval 1 := by
-  rw [evalMonoidAlgebra_apply, toLaw_factor, ← PolynomialLaw.toFun'_eq_toFun,
-    hD.factorLaw_toFun'_sumTmul, Algebra.TensorProduct.rid_tmul, one_smul]
+  simp [evalMonoidAlgebra_apply, hD.factorLaw_toFun]
 
 /-- **Weight factors are compatible with change of coefficients.** Let `R'` be an `R`-algebra and
 `D'` a determinant of `G × ℤ` over `R'[T;T⁻¹]` whose weight factors are the images of those of `D`,
 such as the base change of `D`. Then over every `R'`-algebra `S` the weight factors of `D` and `D'`
 have the same values. -/
-theorem evalMonoidAlgebra_factor_eq {R' : Type u} [CommRing R'] [Algebra R R']
+theorem evalMonoidAlgebra_factor_eq {R' : Type*} [CommRing R'] [Algebra R R']
     {D' : Determinant R'[T;T⁻¹] (MonoidAlgebra R'[T;T⁻¹] (G × Multiplicative ℤ)) (∑ m ∈ M, n m)}
     (hD : D.HasWeightFactors M P) (hP : ∀ m ∈ M, (P m 1).natDegree ≤ n m)
     (hD' : D'.HasWeightFactors M fun m g ↦ (P m g).map (algebraMap R R')) {m : ℤ} (hm : m ∈ M)
-    {S : Type u} [CommRing S] [Algebra R S] [Algebra R' S] [IsScalarTower R R' S]
+    {S : Type*} [CommRing S] [Algebra R S] [Algebra R' S] [IsScalarTower R R' S]
     (x : MonoidAlgebra S G) :
     (hD'.factor (fun m hm ↦ natDegree_map_le.trans (hP m hm)) hm).evalMonoidAlgebra
         (MonoidAlgebra.of R' G) S x =
       (hD.factor hP hm).evalMonoidAlgebra (MonoidAlgebra.of R G) S x := by
-  rw [evalMonoidAlgebra_factor, evalMonoidAlgebra_factor,
-    hD.weightedUnitLaw_eq_of_isScalarTower hD'
-      (mapRingHom_evalRingHom_zero_one_add_X_smul _) hm]
+  rw [evalMonoidAlgebra_factor, evalMonoidAlgebra_factor, hD'.weightedUnitLaw_congr hD hm hm
+    (fun g ↦ by rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq])
+    x.mapRingHom_evalRingHom_zero_one_add_X_smul]
 
 /-- **Extraction of weight factors** (Scholze, Lemma 5.3.8). Let `D` be a determinant of `G × ℤ`
 over `R[T;T⁻¹]` whose reverse characteristic polynomials factor as

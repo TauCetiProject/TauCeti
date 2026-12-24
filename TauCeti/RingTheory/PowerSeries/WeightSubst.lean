@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -56,6 +58,9 @@ weights must be distinct: a repeated weight merges two factors.
 * `PowerSeries.coeff_weightSubst`: the coefficient of `X ^ n` of `F(T ^ m X)` is `F_n T ^ (n m)`.
 * `PowerSeries.weightSubst_add`, `PowerSeries.prod_weightSubst_add`: substituting `T ^ k X` into
   `F(T ^ m X)` gives `F(T ^ (m + k) X)`, also for finite products.
+* `PowerSeries.weightSubst_coe`: on a polynomial `p`, the substitution is the polynomial
+  `p(T ^ m X)`. `PowerSeries.weightSubst_coe_map_comp` is the case of a polynomial `p(z X ^ a)`,
+  read off from `p(T ^ (a m) X)`.
 * `PowerSeries.map_weightSubst`: the substitution is natural in the coefficient ring.
 * `PowerSeries.coeff_coeff_prod_weightSubst_eq_zero_of_lt_mul`: in a product of substitutions of
   weights at least `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`.
@@ -144,6 +149,32 @@ theorem map_weightSubst {S' : Type*} [CommSemiring S'] (f : S →+* S') (m : ℤ
   ext n
   simp only [coeff_map, coeff_weightSubst, ← single_eq_C_mul_T,
     AddMonoidAlgebra.mapRingHom_single]
+
+/-- The substitution of weight `m` sends a polynomial `p` to the polynomial `p(T ^ m X)`. -/
+theorem weightSubst_coe (m : ℤ) (p : Polynomial S) :
+    weightSubst m (p : S⟦X⟧) =
+      ((p.map LaurentPolynomial.C).comp (Polynomial.C (T m) * Polynomial.X) :
+        Polynomial (LaurentPolynomial S)) := by
+  ext n
+  simp [T_pow]
+
+open scoped AlgebraMonoidAlgebra in
+/-- The substitution of weight `m` into `p(z X ^ a)`, where `z` lies in an algebra `S` over the
+coefficient ring of `p`, is the value of the polynomial `p(T ^ (a m) X)` at `z X ^ a`. -/
+theorem weightSubst_coe_map_comp {R : Type*} [CommSemiring R] [Algebra R S] (m : ℤ)
+    (p : Polynomial R) (z : S) (a : ℕ) :
+    weightSubst m (((p.map (algebraMap R S)).comp (Polynomial.C z * Polynomial.X ^ a) :
+        Polynomial S) : S⟦X⟧) =
+      (Polynomial.aeval (Polynomial.C (LaurentPolynomial.C z) * Polynomial.X ^ a)
+        ((p.map LaurentPolynomial.C).comp (Polynomial.C (T (a * m)) * Polynomial.X)) :
+          Polynomial (LaurentPolynomial S)) := by
+  rw [weightSubst_coe]
+  congr 1
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp only [Polynomial.map_add, Polynomial.add_comp, map_add, hp, hq]
+  | monomial n r =>
+    simp [← Polynomial.C_mul_X_pow_eq_monomial, ← T_pow, AddMonoidAlgebra.algebraMap_def, mul_pow,
+      mul_left_comm]
 
 /-- **Slope bound.** In a finite product of substitutions `Q_i(T ^ (w i) X)` of weights at least
 `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`. -/
@@ -248,10 +279,8 @@ substitutions of distinct weights are determined by the product. -/
 theorem eq_of_prod_weightSubst_eq {M : Finset ℤ} {Q Q' : ℤ → S⟦X⟧}
     (hQ : ∀ m ∈ M, constantCoeff (Q m) = 1) (hQ' : ∀ m ∈ M, constantCoeff (Q' m) = 1)
     (h : ∏ m ∈ M, weightSubst m (Q m) = ∏ m ∈ M, weightSubst m (Q' m)) :
-    ∀ m ∈ M, Q m = Q' m := fun m hm ↦ ext fun r ↦ by
-  have := X_pow_dvd_iff.1 (X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub (N := r + 1) hQ hQ'
-    (by simp [h]) m hm) r r.lt_succ_self
-  rwa [map_sub, sub_eq_zero] at this
+    ∀ m ∈ M, Q m = Q' m := fun m hm ↦ eq_of_forall_X_pow_dvd_sub fun _ ↦
+  X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub hQ hQ' (by simp [h]) m hm
 
 /-- **Finite-weight factorisations are closed in the `X`-adic topology.** If a series with Laurent
 coefficients agrees to every finite order with a product `∏_{m ∈ M} Q_m(T ^ m X)` of substitutions
@@ -274,7 +303,7 @@ theorem exists_eq_prod_weightSubst_of_forall_X_pow_dvd {M : Finset ℤ}
     simpa [L] using X_pow_dvd_iff.1
       (X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub (hQ r) (hQ (k + 1)) hle m hm) k
         k.lt_succ_self
-  refine ⟨L, fun m hm ↦ ?_, ext fun r ↦ ?_⟩
+  refine ⟨L, fun m hm ↦ ?_, eq_of_forall_X_pow_dvd_sub fun r ↦ ?_⟩
   · simpa [L] using hQ 1 m hm
   have hprod : X ^ (r + 1) ∣
       ∏ m ∈ M, weightSubst m (Q (r + 1) m) - ∏ m ∈ M, weightSubst m (L m) := by
@@ -283,8 +312,7 @@ theorem exists_eq_prod_weightSubst_of_forall_X_pow_dvd {M : Finset ℤ}
     rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton, ← map_sub]
     refine X_pow_dvd_iff.2 fun k hk ↦ ?_
     rw [coeff_weightSubst, X_pow_dvd_iff.1 (hL (r + 1) m hm) k hk, map_zero, zero_mul]
-  have := X_pow_dvd_iff.1 ((hH (r + 1)).add hprod) r r.lt_succ_self
-  rwa [sub_add_sub_cancel, map_sub, sub_eq_zero] at this
+  simpa only [sub_add_sub_cancel] using (hH (r + 1)).add hprod
 
 /-- The step of polynomiality at the least weight, shifted to `0`: if `Q₀(X) · G` is a polynomial
 in `X`, where `G = ∏_i Q_i(T ^ (w i) X)` has positive weights and all constant terms are units,

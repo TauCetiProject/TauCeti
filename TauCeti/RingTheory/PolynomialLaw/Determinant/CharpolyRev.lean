@@ -29,6 +29,8 @@ characteristic polynomial can be compared with a product of polynomials with con
 * `TauCeti.Determinant.aeval_charpolyRev`: its value at `s` is `D(1 - s x)`.
 * `TauCeti.Determinant.charpolyRev_eq_iff_charpoly_eq`: it determines, and is determined by, the
   characteristic polynomial.
+* `AlgHom.charpolyRev_algHomDet`: for the determinant of a matrix representation it is the reverse
+  characteristic polynomial of the matrix.
 
 ## References
 
@@ -109,7 +111,7 @@ theorem charpolyRev_eq_iff_charpoly_eq {R' : Type*} [Semiring R'] [Algebra A R']
 /-- The reverse characteristic polynomial of the determinant of a matrix representation is that of
 the matrix, `det (1 - X M)`. -/
 @[simp]
-theorem charpolyRev_algHomDet {n : Type*} [Fintype n] [DecidableEq n]
+theorem _root_.AlgHom.charpolyRev_algHomDet {n : Type*} [Fintype n] [DecidableEq n]
     (ρ : R →ₐ[A] Matrix n n A) (x : R) :
     (algHomDet ρ).charpolyRev x = (ρ x).charpolyRev := by
   rw [charpolyRev_def, PolynomialLaw.toFun'_eq_toFun, algHomDet_toFun]

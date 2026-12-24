@@ -13,10 +13,11 @@ import TauCeti.RingTheory.TensorProduct.Maps
 # Evaluating a determinant on monoid algebras
 
 Let `D` be a determinant on an `A`-algebra `R` with values in `A`, and `m : Γ →* R` a
-multiplicative map, for instance the inclusion of `Γ` in `R = A[Γ]`. The law `D` has a value at
-each element of `B ⊗ R` for every commutative `A`-algebra `B`, so it assigns to a finite sum
-`∑ b_g g ∈ B[Γ]` the element `D(∑ b_g ⊗ m g)` of `B ⊗ A = B`. This is a multiplicative map
-`B[Γ] → B`, natural in `B`. For `R = A[Γ]` it is the whole law, with no tensor products.
+multiplicative map. The law `D` has a value at each element of `B ⊗ R` for every commutative
+`A`-algebra `B`, so it assigns to a finite sum `∑ b_g g ∈ B[Γ]` the element `D(∑ b_g ⊗ m g)` of
+`B ⊗ A = B`. This is a multiplicative map `B[Γ] → B`, natural in `B`. When `R = A[Γ]` and `m` is
+the inclusion `MonoidAlgebra.of A Γ` of `Γ`, the sums `∑ b_g ⊗ g` are all the elements of `B ⊗ R`,
+so these maps give the whole law, with no tensor products.
 
 ## Main declarations
 
@@ -37,9 +38,11 @@ namespace TauCeti.Determinant
 
 universe u
 
-variable {A : Type u} [CommRing A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
+section CommSemiring
+
+variable {A : Type u} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
   (D : Determinant A R d) {Γ : Type*} [Monoid Γ] (m : Γ →* R)
-  (B : Type*) [CommRing B] [Algebra A B]
+  (B : Type*) [CommSemiring B] [Algebra A B]
 
 /-- A determinant `D` on `R`, evaluated along a multiplicative map `m : Γ →* R` over a commutative
 `A`-algebra `B`: the multiplicative map `B[Γ] → B` sending `∑ b_g g` to `D(∑ b_g ⊗ m g)`. -/
@@ -56,37 +59,35 @@ theorem evalMonoidAlgebra_apply (x : MonoidAlgebra B Γ) :
   simp [evalMonoidAlgebra]
 
 /-- The evaluation of a determinant on a monoid algebra is natural in the coefficient algebra. -/
-theorem map_evalMonoidAlgebra {B' : Type*} [CommRing B'] [Algebra A B'] (φ : B →ₐ[A] B')
+theorem map_evalMonoidAlgebra {B' : Type*} [CommSemiring B'] [Algebra A B'] (φ : B →ₐ[A] B')
     (x : MonoidAlgebra B Γ) :
     φ (D.evalMonoidAlgebra m B x) =
       D.evalMonoidAlgebra m B' (MonoidAlgebra.mapRingHom Γ (φ : B →+* B') x) := by
-  have h : MonoidAlgebra.sumTmul A m (RingHom.id B')
-      (MonoidAlgebra.mapRingHom Γ (φ : B →+* B') x) =
-        φ.toLinearMap.rTensor _ (MonoidAlgebra.sumTmul A m (RingHom.id B) x) := by
-    induction x using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | single g b => simp
   rw [evalMonoidAlgebra_apply, evalMonoidAlgebra_apply, φ.apply_tensorProduct_rid,
-    PolynomialLaw.isCompat_apply, h]
-
-/-- The value at `1 - b g` is the value at `b` of the reverse characteristic polynomial of
-`m g`. -/
-@[simp]
-theorem evalMonoidAlgebra_one_sub_single (g : Γ) (b : B) :
-    D.evalMonoidAlgebra m B (1 - MonoidAlgebra.single g b) = aeval b (D.charpolyRev (m g)) := by
-  let : Ring (B ⊗[A] R) := Algebra.semiringToRing A
-  rw [aeval_charpolyRev, evalMonoidAlgebra_apply, map_sub, _root_.map_one,
-    MonoidAlgebra.sumTmul_single, RingHom.id_apply]
+    PolynomialLaw.isCompat_apply, MonoidAlgebra.sumTmul_mapRingHom m (RingHom.id B) (RingHom.id B')
+      (φ : B →+* B') φ (fun _ ↦ rfl)]
 
 /-- The evaluation preserves congruences modulo an ideal: if `x` and `y` agree modulo `I`, then so
 do the values at `x` and `y`. -/
-theorem evalMonoidAlgebra_sub_mem {I : Ideal B} {x y : MonoidAlgebra B Γ}
-    (h : MonoidAlgebra.mapRingHom Γ (Ideal.Quotient.mk I) x =
+theorem evalMonoidAlgebra_sub_mem {B : Type*} [CommRing B] [Algebra A B] {I : Ideal B}
+    {x y : MonoidAlgebra B Γ} (h : MonoidAlgebra.mapRingHom Γ (Ideal.Quotient.mk I) x =
       MonoidAlgebra.mapRingHom Γ (Ideal.Quotient.mk I) y) :
     D.evalMonoidAlgebra m B x - D.evalMonoidAlgebra m B y ∈ I := by
   rw [← Ideal.Quotient.eq]
   exact (D.map_evalMonoidAlgebra m (Ideal.Quotient.mkₐ A I) x).trans
     ((congrArg _ h).trans (D.map_evalMonoidAlgebra m (Ideal.Quotient.mkₐ A I) y).symm)
+
+end CommSemiring
+
+/-- The value at `1 - b g` is the value at `b` of the reverse characteristic polynomial of
+`m g`. -/
+@[simp]
+theorem evalMonoidAlgebra_one_sub_single {A : Type u} [CommRing A] {R : Type*} [Semiring R]
+    [Algebra A R] {d : ℕ} (D : Determinant A R d) {Γ : Type*} [Monoid Γ] (m : Γ →* R) {B : Type*}
+    [CommRing B] [Algebra A B] (g : Γ) (b : B) :
+    D.evalMonoidAlgebra m B (1 - MonoidAlgebra.single g b) = aeval b (D.charpolyRev (m g)) := by
+  let : Ring (B ⊗[A] R) := Algebra.semiringToRing A
+  rw [aeval_charpolyRev, evalMonoidAlgebra_apply, map_sub, _root_.map_one,
+    MonoidAlgebra.sumTmul_single, RingHom.id_apply]
 
 end TauCeti.Determinant

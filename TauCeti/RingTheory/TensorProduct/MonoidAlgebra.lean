@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RepresentationTheory.Maschke
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.MonoidAlgebra.SumTmul
 
 /-!
 # Base change of a monoid algebra
@@ -35,6 +36,10 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
 
 ## Main results
 
+* `MonoidAlgebra.tensorCommAlgEquiv_rTensor` and `MonoidAlgebra.tensorCommAlgEquivL_rTensor`: the
+  identification `S ⊗[R] R[G] ≃ S[G]` is natural in `S`.
+* `MonoidAlgebra.tensorCommAlgEquivL_sumTmul_of`: under it, the element `∑_g σ(s_g) ⊗ g` built by
+  `MonoidAlgebra.sumTmul` from `∑_g s_g g` is `∑_g σ(s_g) g`.
 * `TauCeti.MonoidAlgebra.isTensorProduct_mul_mapAlgHom`: the same identification stated with
   Mathlib's `IsTensorProduct`: `S[G]` is the tensor product of `S` and `R[G]` through
   `s ⊗ x ↦ single 1 s * x'`.
@@ -129,6 +134,18 @@ theorem tensorCommAlgEquiv_one_tmul (x : MonoidAlgebra R G) :
   ext m
   simp [MonoidAlgebra.coeff_map, MonoidAlgebra.coeff_mapAlgHom]
 
+/-- `tensorCommAlgEquiv` is natural in the new scalars: extending them along an `R`-algebra map
+`φ : S →ₐ[R] S'` corresponds to applying `φ` to the coefficients. -/
+theorem tensorCommAlgEquiv_rTensor {S' : Type*} [Semiring S'] [Algebra R S'] (φ : S →ₐ[R] S')
+    (x : S ⊗[R] MonoidAlgebra R G) :
+    tensorCommAlgEquiv R S' G (φ.toLinearMap.rTensor _ x) =
+      mapRingHom G (φ : S →+* S') (tensorCommAlgEquiv R S G x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul s a =>
+    ext g
+    simp
+
 end Equiv
 
 section EquivL
@@ -181,6 +198,25 @@ theorem tensorCommAlgEquivL_one_tmul (x : MonoidAlgebra R G) :
     tensorCommAlgEquivL R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
   rw [tensorCommAlgEquivL_apply]
   exact tensorCommAlgEquiv_one_tmul R S G x
+
+/-- `tensorCommAlgEquivL` is natural in the new scalars: extending them along an `R`-algebra map
+`φ : S →ₐ[R] S'` corresponds to applying `φ` to the coefficients. -/
+theorem tensorCommAlgEquivL_rTensor {S' : Type*} [CommSemiring S'] [Algebra R S']
+    (φ : S →ₐ[R] S') (x : S ⊗[R] MonoidAlgebra R G) :
+    tensorCommAlgEquivL R S' G (φ.toLinearMap.rTensor _ x) =
+      mapRingHom G (φ : S →+* S') (tensorCommAlgEquivL R S G x) := by
+  rw [tensorCommAlgEquivL_apply, tensorCommAlgEquivL_apply, tensorCommAlgEquiv_rTensor]
+
+/-- Under `tensorCommAlgEquivL`, the element `∑_g σ(s_g) ⊗ g` that `sumTmul` builds from
+`x = ∑_g s_g g` is `x` with `σ` applied to its coefficients. -/
+@[simp]
+theorem tensorCommAlgEquivL_sumTmul_of {T : Type*} [CommSemiring T] (σ : T →+* S)
+    (x : MonoidAlgebra T G) :
+    tensorCommAlgEquivL R S G (sumTmul R (of R G) σ x) = mapRingHom G σ x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g s => simp
 
 end EquivL
 
