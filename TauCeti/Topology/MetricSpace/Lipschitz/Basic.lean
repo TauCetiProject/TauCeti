@@ -28,6 +28,8 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
 * A function `f : ℝ → ℝ` whose increments have slopes in `[a, b]`, that is, `x ↦ f x - a x` and
   `x ↦ b x - f x` are monotone, is `max (-a) b`-Lipschitz; conversely a `K`-Lipschitz `f` has
   slopes in `[-K, K]`.
+* A map `f` whose distances on a set `s` are at most `K` times those of `p` is a `K`-Lipschitz
+  function of `p` there: `f = g ∘ p` on `s` with `g` `K`-Lipschitz on `p '' s`.
 
 ## Main results
 
@@ -49,6 +51,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   `max (-a) b`.
 * `LipschitzWith.monotone_add_mul`, `LipschitzWith.monotone_mul_sub`: a real `K`-Lipschitz
   function `f` makes `x ↦ f x + K x` and `x ↦ K x - f x` monotone.
+* `TauCeti.exists_lipschitzOnWith_image_of_edist_le` and
+  `TauCeti.exists_lipschitzOnWith_image_of_dist_le`: the Lipschitz factorization of `f` through
+  `p` on a set, from a bound on extended distances or on distances.
 
 ## References
 
@@ -148,6 +153,36 @@ theorem lipschitzWith_finset_sup'_apply {X ι : Type*} [PseudoEMetricSpace X]
     Finset.sup'_induction hs f (p := LipschitzWith (s.sup K))
       (fun g hg h hh ↦ by simpa only [Pi.sup_def, max_self] using hg.max hh)
       (fun i hi ↦ (hf i hi).weaken (Finset.le_sup hi))
+
+/-- **Lipschitz factorization on a set.** If the extended distances between the values of `f` on
+`s` are at most `K` times those between the values of `p`, then on `s` the map `f` is a function
+`g` of `p` that is `K`-Lipschitz on `p '' s`. -/
+theorem exists_lipschitzOnWith_image_of_edist_le {X Y Z : Type*} [EMetricSpace Y] [Nonempty Y]
+    [PseudoEMetricSpace Z] {f : X → Y} {p : X → Z} {s : Set X} {K : ℝ≥0}
+    (h : ∀ x ∈ s, ∀ y ∈ s, edist (f x) (f y) ≤ K * edist (p x) (p y)) :
+    ∃ g : Z → Y, LipschitzOnWith K g (p '' s) ∧ ∀ x ∈ s, g (p x) = f x := by
+  have hfac : Function.FactorsThrough (fun x : s ↦ f x) (fun x : s ↦ p x) := fun x y hxy ↦ by
+    have hxy' := h x x.property y y.property
+    rw [show p x = p y from hxy, edist_self, mul_zero] at hxy'
+    exact edist_le_zero.1 hxy'
+  obtain ⟨g, hg⟩ : ∃ g : Z → Y, ∀ x ∈ s, g (p x) = f x :=
+    ⟨Function.extend (fun x : s ↦ p x) (fun x : s ↦ f x) fun _ ↦ Classical.arbitrary Y,
+      fun x hx ↦ hfac.extend_apply _ ⟨x, hx⟩⟩
+  refine ⟨g, ?_, hg⟩
+  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+  rw [hg x hx, hg y hy]
+  exact h x hx y hy
+
+/-- **Lipschitz factorization on a set**, for real-valued distances. If
+`dist (f x) (f y) ≤ K * dist (p x) (p y)` for `x`, `y` in `s`, then on `s` the map `f` is a
+function `g` of `p` that is `K`-Lipschitz on `p '' s`. -/
+theorem exists_lipschitzOnWith_image_of_dist_le {X Y Z : Type*} [MetricSpace Y] [Nonempty Y]
+    [PseudoMetricSpace Z] {f : X → Y} {p : X → Z} {s : Set X} {K : ℝ≥0}
+    (h : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ K * dist (p x) (p y)) :
+    ∃ g : Z → Y, LipschitzOnWith K g (p '' s) ∧ ∀ x ∈ s, g (p x) = f x :=
+  exists_lipschitzOnWith_image_of_edist_le fun x hx y hy ↦ by
+    simp only [eDist_nnDist]
+    exact_mod_cast h x hx y hy
 
 end TauCeti
 
