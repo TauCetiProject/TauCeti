@@ -18,7 +18,7 @@ A semilinear equivalence `V ≃ₛₗ[σ] W` induces a contravariant isomorphism
 `LinearEquiv.symmetricAlgebraMapIsoₛₗ` over `Spec σ`
 (`LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff`). More generally, any semilinear map whose
 graded map covers the irrelevant ideal induces a morphism over `Spec σ`
-(`Proj.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff`).
+(`LinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff`).
 It uses `Proj.mapIso` with the maps `LinearMap.symmetricAlgebraGradedMapₛₗ` of the equivalence and
 its inverse. The linear isomorphism `symmetricAlgebraMapIso` is the case where `σ` is the
 identity.
@@ -62,7 +62,7 @@ variable {A B : Type u} [CommRing A] [CommRing B]
 /-- The projective morphism induced by a semilinear map whose graded map covers the irrelevant
 ideal lies over the map of spectra induced by the scalar homomorphism. -/
 @[reassoc]
-theorem map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff (f : V →ₛₗ[σ] W)
+theorem _root_.LinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff (f : V →ₛₗ[σ] W)
     (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule B W) ≤
       (HomogeneousIdeal.irrelevant (homogeneousSubmodule A V)).map f.symmetricAlgebraGradedMapₛₗ) :
     map f.symmetricAlgebraGradedMapₛₗ hf ≫ toSpecCoeff (homogeneousSubmodule A V) =
@@ -104,7 +104,7 @@ theorem _root_.LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff :
     e.symmetricAlgebraMapIsoₛₗ.hom ≫ toSpecCoeff (homogeneousSubmodule A V) =
       toSpecCoeff (homogeneousSubmodule B W) ≫ Spec.map (CommRingCat.ofHom σ) := by
   rw [LinearEquiv.symmetricAlgebraMapIsoₛₗ_hom]
-  exact map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff e.toLinearMap _
+  exact e.toLinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff _
 
 end Semilinear
 

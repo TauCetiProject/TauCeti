@@ -59,7 +59,7 @@ theorem symmetricAlgebraParameterMap_toSpecCoeff (φ : S →ₐ[R] T) :
       toSpecCoeff (homogeneousSubmodule T (T ⊗[R] M)) ≫
         Spec.map (CommRingCat.ofHom (φ : S →+* T)) := by
   simp only [symmetricAlgebraParameterMap_def, parameterGradedMap_def]
-  exact map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff _ _
+  exact LinearMap.map_symmetricAlgebraGradedMapₛₗ_toSpecCoeff _ _
 
 /-- Identity parameter change induces the identity projective morphism. -/
 @[simp]
