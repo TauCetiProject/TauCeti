@@ -426,4 +426,15 @@ lemma supportedDerivedHomEquiv_apply
   simp [supportedDerivedHomEquiv, Adjunction.homEquiv_counit, supportedDerivedι_app,
     ← (restrictToClosedDerivedπ Z).naturality_assoc]
 
+/-- The morphism `E ⟶ RH_Z(N)` corresponding to `f : E ⟶ N` under `supportedDerivedHomEquiv` is the
+factorization of `f` through the natural map `RH_Z(N) ⟶ N`. -/
+@[reassoc (attr := simp)]
+lemma supportedDerivedHomEquiv_symm_apply_comp
+    [HasDerivedCategory.{w'} (Scheme.Opens.toScheme Z.compl).Modules]
+    {E : DerivedCategory X.Modules}
+    (hE : IsZero ((Scheme.Opens.ι Z.compl).derivedRestrict.obj E))
+    {N : DerivedCategory X.Modules} (f : E ⟶ N) :
+    (supportedDerivedHomEquiv Z hE N).symm f ≫ (supportedDerivedι Z).app N = f := by
+  rw [← supportedDerivedHomEquiv_apply Z hE, Equiv.apply_symm_apply]
+
 end AlgebraicGeometry.Scheme.Modules
