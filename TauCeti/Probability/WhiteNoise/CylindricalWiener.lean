@@ -11,7 +11,6 @@ public import TauCeti.Probability.WhiteNoise.SpaceTime
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Probability.Independence.Completion
 
 /-!
@@ -19,10 +18,11 @@ import TauCeti.Probability.Independence.Completion
 
 Let `W` be a white noise on space-time `ℝ × E`, time first, for the measure `dt ⊗ ν`, and let `t₀`
 be a time. Testing `W` against `1_{(t₀, t₀ + r]} ⊗ φ`, with `φ ∈ L²(ν)`, gives the
-**cylindrical Wiener process** `W_r(φ)`: for a unit vector `φ` it is a Brownian motion in `r`, and
-orthogonal vectors give independent processes. For the indicator of a set `A ⊆ E` of finite measure
-it is Walsh's **martingale measure** `M_r(A) = W(1_{(t₀, t₀ + r] × A})`. These are the integrators
-of the stochastic integral of Walsh and of the integral in a Hilbert space.
+**cylindrical Wiener process** `W_r(φ)`: for a unit vector `φ` it is a pre-Brownian motion in `r`,
+so it has a continuous modification, and orthogonal vectors give independent processes. For the
+indicator of a set `A ⊆ E` of finite measure it is Walsh's **martingale measure**
+`M_r(A) = W(1_{(t₀, t₀ + r] × A})`. These are the integrators of the stochastic integral of Walsh
+and of the integral in a Hilbert space.
 
 Additivity of `M_r` in the set holds almost surely, with a null set that depends on the sets.
 
