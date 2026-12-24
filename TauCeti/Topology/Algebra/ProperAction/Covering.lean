@@ -122,18 +122,22 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
       (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK))
       (K ⧸ H.subgroupOf K) := by
   have := K.toSubmonoid.separatelyContinuousMul
-  rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
+  let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
+  -- The action of `K ⧸ H` on `X ⧸ H` is the one transported along `e` from the orbit space of
+  -- `H.subgroupOf K`: both translate representatives.
+  have hact : MulAction.orbitRelQuotientSubgroupOfMulAction hHK =
+      e.symm.toEquiv.mulAction (K ⧸ H.subgroupOf K) := by
+    ext γ q
+    obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+    induction q using Quotient.inductionOn with | h x => ?_
+    refine (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).trans (.symm ?_)
+    refine (Equiv.smul_def e.symm.toEquiv (k : K ⧸ H.subgroupOf K) (Quotient.mk'' x)).trans ?_
+    rw [Homeomorph.coe_toEquiv, Homeomorph.coe_symm_toEquiv, Homeomorph.symm_symm,
+      MulAction.orbitRelQuotientSubgroupOfHomeomorph_symm_mk, MulAction.orbitRel.Quotient.mk_smul_mk,
+      MulAction.orbitRelQuotientSubgroupOfHomeomorph_mk]
+  rw [hact, ← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
     ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
-  convert (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph
-    (MulAction.orbitRelQuotientSubgroupOfHomeomorph hHK).symm
-  -- Both actions of `K ⧸ H` on `X ⧸ H` translate representatives.
-  ext γ q
-  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
-  induction q using Quotient.inductionOn with | h x => ?_
-  refine (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).trans (.symm ?_)
-  refine (Equiv.smul_def (MulAction.orbitRelQuotientSubgroupOfHomeomorph hHK).symm.toEquiv
-    (k : K ⧸ H.subgroupOf K) (Quotient.mk'' x)).trans ?_
-  simp
+  exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph e.symm
 
 /-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
 subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`

@@ -185,20 +185,19 @@ theorem levelTowerCone_π_app_comp_levelTowerConjIso_hom_app (g : G)
 @[simp]
 theorem levelTowerConjIso_one (hH : ∀ i, ConjAct.toConjAct (1 : G) • H i = H i)
     (hmono : Monotone H) : levelTowerConjIso X 1 hH hmono = Iso.refl _ := by
-  refine Iso.ext (NatTrans.ext (funext fun i ↦ ?_))
-  rw [← Iso.app_hom, levelTowerConjIso_app, MulAction.orbitRelQuotientSMulHomeomorph_one]
-  -- `TopCat.isoOfHomeo` sends the identity to the identity by definition.
-  rfl
+  ext i q
+  rw [Iso.refl_hom, NatTrans.id_app, ConcreteCategory.id_apply]
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (H i) X) q
+  rw [levelTowerConjIso_hom_app_apply, MulAction.orbitRelQuotientSMulEquiv_mk, one_smul]
 
 /-- The inverse of translation by `g`, as an isomorphism of towers, is translation by `g⁻¹`. -/
 theorem levelTowerConjIso_symm (g : G) (hHK : ∀ i, ConjAct.toConjAct g • H i = K i)
     (hKH : ∀ i, ConjAct.toConjAct g⁻¹ • K i = H i) (hmono : Monotone H) (hmono' : Monotone K) :
     (levelTowerConjIso X g hHK hmono).symm = levelTowerConjIso X g⁻¹ hKH hmono' := by
-  refine Iso.ext (NatTrans.ext (funext fun i ↦ ?_))
-  rw [Iso.symm_hom, ← Iso.app_inv, ← Iso.app_hom, levelTowerConjIso_app, levelTowerConjIso_app,
-    ← MulAction.orbitRelQuotientSMulHomeomorph_symm g (hHK i) (hKH i)]
-  -- `TopCat.isoOfHomeo` sends an inverse to the inverse by definition.
-  rfl
+  ext i q
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (K i) X) q
+  rw [Iso.symm_hom, levelTowerConjIso_inv_app_apply, levelTowerConjIso_hom_app_apply,
+    MulAction.orbitRelQuotientSMulEquiv_symm g (hHK i) (hKH i)]
 
 /-- **Composition law.** Translating by `g` and then by `k` is translating by `k * g`, as
 isomorphisms between the towers of the levels `H i`, `g (H i) g⁻¹` and `k g (H i) g⁻¹ k⁻¹`. -/
@@ -208,12 +207,12 @@ theorem levelTowerConjIso_trans (g k : G) (hHK : ∀ i, ConjAct.toConjAct g • 
     (hmono' : Monotone K) :
     levelTowerConjIso X g hHK hmono ≪≫ levelTowerConjIso X k hKL hmono' =
       levelTowerConjIso X (k * g) hHL hmono := by
-  refine Iso.ext (NatTrans.ext (funext fun i ↦ ?_))
-  rw [Iso.trans_hom, NatTrans.comp_app, ← Iso.app_hom, ← Iso.app_hom, ← Iso.app_hom,
-    levelTowerConjIso_app, levelTowerConjIso_app, levelTowerConjIso_app,
-    ← MulAction.orbitRelQuotientSMulHomeomorph_trans g k (hHK i) (hKL i) (hHL i)]
-  -- `TopCat.isoOfHomeo` sends a composite to the composite by definition.
-  rfl
+  ext i q
+  rw [Iso.trans_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  obtain ⟨x, rfl⟩ := Quotient.mk''_surjective (s₁ := MulAction.orbitRel (H i) X) q
+  rw [levelTowerConjIso_hom_app_apply, levelTowerConjIso_hom_app_apply,
+    levelTowerConjIso_hom_app_apply, ← Equiv.trans_apply,
+    MulAction.orbitRelQuotientSMulEquiv_trans g k (hHK i) (hKL i) (hHL i)]
 
 end Conj
 
