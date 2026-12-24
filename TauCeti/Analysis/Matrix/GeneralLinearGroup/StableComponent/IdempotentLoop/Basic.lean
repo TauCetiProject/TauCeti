@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 public import TauCeti.RingTheory.GrothendieckRing
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
 public import TauCeti.Topology.ContinuousMap.Algebra
+-- `RealTopologicalVectorSpace.contractibleSpace` makes the coefficient algebras connected, as the
+-- commutative group structure of `StableComponentGroup` requires.
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.Fourier.Monomial
