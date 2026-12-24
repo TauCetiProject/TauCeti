@@ -52,11 +52,15 @@ the value `1 / x`.
 * `TauCeti.uncenteredMaximalFunction_congr_ae`, `TauCeti.uncenteredMaximalFunction_enorm`: `M_u f`
   depends only on `‖f‖ₑ` up to null sets.
 * `TauCeti.uncenteredMaximalFunction_add_le`: subadditivity, `M_u (g + h) ≤ M_u g + M_u h`.
+* `TauCeti.uncenteredMaximalFunction_const_mul`: homogeneity, `M_u (c f) = c M_u f` for finite `c`
+  and `f` with values in `ℝ≥0∞`.
+* `TauCeti.uncenteredMaximalFunction_tsum_le`: countable subadditivity,
+  `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a.e. measurable functions `fᵢ` with values in `ℝ≥0∞`.
 * `TauCeti.abs_toReal_uncenteredMaximalFunction_sub_le`: its consequence
   `|M_u f - M_u g| ≤ M_u (f - g)` where `M_u f` and `M_u (f - g)` are finite.
 * `TauCeti.lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero`: if `M_u f` vanishes at
-  one point, then `‖f‖ₑ` has integral zero, for a measure on a proper space that is finite on
-  compact sets.
+  one point, then `‖f‖ₑ` has integral zero, provided the balls about that point have finite
+  measure.
 * `TauCeti.uncenteredMaximalFunction_le_two_pow_mul_maximalFunction`: `M_u f ≤ 2ⁿ M f` for an
   additive Haar measure.
 * `TauCeti.ae_uncenteredMaximalFunction_lt_top_of_eLpNorm_ne_top`: `M_u f` is finite almost
@@ -241,11 +245,10 @@ theorem uncenteredMaximalFunction_enorm (μ : Measure X) (f : X → F) :
   funext fun _ => uncenteredMaximalFunction_congr_ae (.of_forall fun _ => by simp)
 
 /-- If the uncentred maximal function of `f` vanishes at a single point, then `‖f‖ₑ` has integral
-zero: the balls about that point exhaust the space, each has finite measure and the average of
-`‖f‖ₑ` over each of them vanishes. No measurability of `f` is needed. -/
-theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero [ProperSpace X]
-    [IsFiniteMeasureOnCompacts μ] {f : X → F} {x₀ : X}
-    (hx₀ : uncenteredMaximalFunction μ f x₀ = 0) :
+zero, provided the balls about that point have finite measure: these balls exhaust the space, and
+the average of `‖f‖ₑ` over each of them vanishes. No measurability of `f` is needed. -/
+theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero {f : X → F} {x₀ : X}
+    (hball : ∀ r, μ (ball x₀ r) ≠ ∞) (hx₀ : uncenteredMaximalFunction μ f x₀ = 0) :
     ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by
   refine le_antisymm ?_ zero_le
   rw [← setLIntegral_univ, ← iUnion_ball_nat_succ x₀]
@@ -254,7 +257,7 @@ theorem lintegral_enorm_eq_zero_of_uncenteredMaximalFunction_eq_zero [ProperSpac
     le_antisymm (hx₀ ▸ setLAverage_le_uncenteredMaximalFunction μ f
       (mem_ball_self (by positivity))) zero_le
   rw [setLAverage_eq, ENNReal.div_eq_zero_iff] at hav
-  exact hav.resolve_right measure_ball_lt_top.ne
+  exact hav.resolve_right (hball _)
 
 /-- The uncentred maximal function is subadditive. Only the norm of the first summand need be
 measurable. -/
@@ -265,6 +268,26 @@ theorem uncenteredMaximalFunction_add_le {G : Type*} [TopologicalSpace G] [ESemi
   uncenteredMaximalFunction_le fun _ _ hx => (laverage_enorm_add_le hg.restrict).trans <|
     add_le_add (setLAverage_le_uncenteredMaximalFunction μ g hx)
       (setLAverage_le_uncenteredMaximalFunction μ h hx)
+
+/-- The uncentred maximal function is homogeneous on functions with values in `ℝ≥0∞`: a finite
+constant factor comes out. -/
+theorem uncenteredMaximalFunction_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) (x : X) :
+    uncenteredMaximalFunction μ (fun y ↦ c * f y) x = c * uncenteredMaximalFunction μ f x := by
+  simp only [uncenteredMaximalFunction_def, eNorm_eq_self, laverage_const_mul hc, ENNReal.mul_iSup]
+
+/-- **Countable subadditivity of the uncentred maximal function**: `M_u (∑ᵢ fᵢ) ≤ ∑ᵢ M_u fᵢ` for a
+countable family of a.e. measurable functions with values in `ℝ≥0∞`. -/
+theorem uncenteredMaximalFunction_tsum_le {ι : Type*} [Countable ι] {f : ι → X → ℝ≥0∞}
+    (hf : ∀ i, AEMeasurable (f i) μ) (x : X) :
+    uncenteredMaximalFunction μ (fun y ↦ ∑' i, f i y) x ≤
+      ∑' i, uncenteredMaximalFunction μ (f i) x := by
+  refine uncenteredMaximalFunction_le fun y r hx ↦ ?_
+  simp only [eNorm_eq_self]
+  rw [setLAverage_eq, lintegral_tsum fun i ↦ (hf i).restrict, ENNReal.div_eq_inv_mul,
+    ← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun i ↦ by
+    simpa only [setLAverage_eq, ENNReal.div_eq_inv_mul, eNorm_eq_self] using
+      setLAverage_le_uncenteredMaximalFunction μ (f i) hx
 
 /-- At a point where `M_u f` and `M_u (f - g)` are finite, the real values of `M_u f` and `M_u g`
 differ by at most the real value of `M_u (f - g)`. -/
