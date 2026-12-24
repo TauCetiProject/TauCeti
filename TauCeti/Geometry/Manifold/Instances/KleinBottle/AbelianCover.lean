@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.MappingTorus
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Cover
 public import TauCeti.Geometry.Manifold.Instances.KleinBottle
 public import TauCeti.Geometry.Manifold.Instances.Quotient
+public import TauCeti.Topology.Homotopy.Monodromy.Quotient
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
+import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
 # The abelian cover of the Klein bottle with deck group `ℤ ⊕ ℤ/2`
@@ -45,6 +47,13 @@ connected abelian cover on which a closed one-form becomes exact while the deck 
 and the period map is not injective: the group ring of `H`, over which the chains of the cover are
 modules, has the zero divisors `1 - B` and `1 + B`, since `(1 - B) (1 + B) = 1 - B² = 0`.
 
+A path of `C` from `x` to `g +ᵥ x` projects to a loop of `K` (`IsAddQuotientCoveringMap.projLoop`
+for `TauCeti.KleinBottle.AbelianCover.isAddQuotientCoveringMap_toKleinBottle`), whose monodromy on
+the fibre of `C` is the deck transformation `g` (`IsAddQuotientCoveringMap.monodromy_projLoop`).
+The *section loop* `a` and the *fibre loop* `b`, the projections of
+`s ↦ (s, 0)` and `y ↦ (0, y)`, act by `A` and `B`. So `b` is not in the subgroup of `π₁(K)` of
+the cover `C`, while `b²` is.
+
 ## Main definitions
 
 * `TauCeti.KleinBottle.AbelianCover`: the cylinder `ℝ × ℝ / 2ℤ`, with the action of `ℤ × ℤ/2`.
@@ -52,6 +61,9 @@ modules, has the zero divisors `1 - B` and `1 + B`, since `(1 - B) (1 + B) = 1 -
 * `TauCeti.KleinBottle.AbelianCover.toKleinBottle`: the covering map `(s, y) ↦ [s, y mod 1]`.
 * `TauCeti.KleinBottle.AbelianCover.quotientDiffeomorph`: the orbit space of the action is
   diffeomorphic to the Klein bottle.
+* `TauCeti.KleinBottle.AbelianCover.sectionLoop`, `TauCeti.KleinBottle.AbelianCover.fiberLoop`:
+  the loops `a` and `b`, the projections of the paths
+  `TauCeti.KleinBottle.AbelianCover.sectionPath` and `TauCeti.KleinBottle.AbelianCover.fiberPath`.
 
 ## Main results
 
@@ -70,11 +82,18 @@ modules, has the zero divisors `1 - B` and `1 + B`, since `(1 - B) (1 + B) = 1 -
 * `TauCeti.KleinBottle.AbelianCover.isPrimitiveOn_height`,
   `TauCeti.KleinBottle.AbelianCover.height_vadd`: the height is a primitive of the pulled-back
   time form, and the deck transformation `(n, e)` raises it by `n`.
+* `TauCeti.KleinBottle.AbelianCover.monodromy_sectionLoop`,
+  `TauCeti.KleinBottle.AbelianCover.monodromy_fiberLoop`: the monodromy of `a` on the fibre of `C`
+  is `A`, and that of `b` is `B`.
+* `TauCeti.KleinBottle.AbelianCover.fiberLoop_notMem_range_mapOfEq`,
+  `TauCeti.KleinBottle.AbelianCover.fiberLoop_sq_mem_range_mapOfEq`: `C` does not kill `b`, but
+  kills `b²`.
 
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, §1.2 (the fundamental group
-  of the Klein bottle) and §1.3 (covering spaces and their deck transformations).
+  of the Klein bottle, with generators `a` and `b` and relation `a b a⁻¹ = b⁻¹`) and §1.3
+  (covering spaces and their deck transformations, and lifting criteria).
 * M. Hutchings, *Reidemeister torsion in generalized Morse theory*, Forum Math. 14 (2002),
   209–244, §1.2 (a connected abelian cover on which the closed one-form is exact).
 -/
@@ -392,6 +411,14 @@ theorem isAddQuotientCoveringMap_toKleinBottle :
     isLocalDiffeomorph_toKleinBottle.contMDiff.continuous toKleinBottle_surjective)
     |>.isAddQuotientCoveringMap_of_properlyDiscontinuousVAdd toKleinBottle_eq_toKleinBottle_iff
 
+/-- The covering map of the abelian cover is continuous. -/
+theorem continuous_toKleinBottle : Continuous toKleinBottle :=
+  isAddQuotientCoveringMap_toKleinBottle.continuous
+
+/-- The projection of the abelian cover onto the Klein bottle is a covering map. -/
+theorem isCoveringMap_toKleinBottle : IsCoveringMap toKleinBottle :=
+  isAddQuotientCoveringMap_toKleinBottle.isCoveringMap
+
 /-! ### The orbit space is the Klein bottle -/
 
 /-- The map from the orbit space of `ℤ × ℤ/2` induced by the covering map. -/
@@ -461,6 +488,98 @@ theorem isPrimitiveOn_height :
       (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val) height univ :=
   isPrimitiveOn_univ_of_mextDeriv_eq ((contMDiff_height 1).mdifferentiable one_ne_zero)
     mpullback_toKleinBottle_timeForm.symm
+
+/-! ### The section loop and the fibre loop -/
+
+/-- The path `s ↦ (s, 0)` of the cover, from `(0, 0)` to `A (0, 0) = (1, 0)`. -/
+def sectionPath : Path (ofProd (0, 0)) (((1, 0) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
+  toFun t := ofProd ((t : ℝ), 0)
+  continuous_toFun := continuous_ofProd.comp (continuous_subtypeVal.prodMk continuous_const)
+  source' := by simp
+  target' := by simp
+
+/-- The section path runs along the height at fibre coordinate `0`. -/
+@[simp]
+theorem sectionPath_apply (t : unitInterval) : sectionPath t = ofProd ((t : ℝ), 0) :=
+  (rfl)
+
+/-- The path `y ↦ (0, y)` of the cover, from `(0, 0)` to `B (0, 0) = (0, 1)`. -/
+def fiberPath : Path (ofProd (0, 0)) (((0, 1) : ℤ × ZMod 2) +ᵥ ofProd (0, 0)) where
+  toFun t := ofProd (0, ((t : ℝ) : AddCircle (2 : ℝ)))
+  continuous_toFun := continuous_ofProd.comp (continuous_const.prodMk
+    ((AddCircle.continuous_mk' 2).comp continuous_subtypeVal))
+  source' := by simp
+  target' := by rw [vadd_ofProd_zero_one]; simp
+
+/-- The fibre path runs along the fibre coordinate at height `0`. -/
+@[simp]
+theorem fiberPath_apply (t : unitInterval) :
+    fiberPath t = ofProd (0, ((t : ℝ) : AddCircle (2 : ℝ))) :=
+  (rfl)
+
+/-- **The section loop** `a` of the Klein bottle, at the image of `(0, 0)`: the projection
+`s ↦ [s, 1]` of the path `s ↦ (s, 0)` of the cover, which is closed because `[1, 1] = [0, 1]`. -/
+def sectionLoop : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) :=
+  isAddQuotientCoveringMap_toKleinBottle.projLoop sectionPath
+
+/-- The section loop is the loop traced by the path `s ↦ (s, 0)` of the cover. -/
+theorem sectionLoop_eq_projLoop :
+    sectionLoop = isAddQuotientCoveringMap_toKleinBottle.projLoop sectionPath :=
+  (rfl)
+
+/-- **The fibre loop** `b` of the Klein bottle, at the image of `(0, 0)`: the fibre circle over
+`0`, the projection `y ↦ [0, e^{2πiy}]` of the path `y ↦ (0, y)` of the cover. -/
+def fiberLoop : FundamentalGroup KleinBottle (toKleinBottle (ofProd (0, 0))) :=
+  isAddQuotientCoveringMap_toKleinBottle.projLoop fiberPath
+
+/-- The fibre loop is the loop traced by the path `y ↦ (0, y)` of the cover. -/
+theorem fiberLoop_eq_projLoop :
+    fiberLoop = isAddQuotientCoveringMap_toKleinBottle.projLoop fiberPath :=
+  (rfl)
+
+/-- The monodromy of the section loop on the fibre of the abelian cover is the deck transformation
+`A`. -/
+@[simp]
+theorem monodromy_sectionLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
+    (isCoveringMap_toKleinBottle.monodromy sectionLoop.toPath y : AbelianCover) =
+      ((1, 0) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
+  isAddQuotientCoveringMap_toKleinBottle.monodromy_projLoop sectionPath y
+
+/-- The monodromy of the fibre loop on the fibre of the abelian cover is the deck transformation
+`B`. -/
+@[simp]
+theorem monodromy_fiberLoop (y : toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) :
+    (isCoveringMap_toKleinBottle.monodromy fiberLoop.toPath y : AbelianCover) =
+      ((0, 1) : ℤ × ZMod 2) +ᵥ (y : AbelianCover) :=
+  isAddQuotientCoveringMap_toKleinBottle.monodromy_projLoop fiberPath y
+
+/-- **The fibre loop does not lift to a loop of the abelian cover.** Its lift from `(0, 0)` ends at
+`B (0, 0) = (0, 1)`, so it is not in the subgroup of `π₁(K)` of the pointed cover `C`. -/
+theorem fiberLoop_notMem_range_mapOfEq :
+    fiberLoop ∉ (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
+      (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
+  rw [← isCoveringMap_toKleinBottle.monodromy_eq_self_iff_mem_range ⟨ofProd (0, 0), rfl⟩,
+    Subtype.ext_iff, monodromy_fiberLoop]
+  intro h
+  have h' : ((0, 1) : ℤ × ZMod 2) = 0 := IsCancelVAdd.eq_zero_of_vadd h
+  simp at h'
+
+/-- **The square of the fibre loop lifts to a loop of the abelian cover**: its lift from `(0, 0)`
+ends at `B² (0, 0) = (0, 0)`. -/
+theorem fiberLoop_sq_mem_range_mapOfEq :
+    fiberLoop ^ 2 ∈ (FundamentalGroup.mapOfEq ⟨toKleinBottle, continuous_toKleinBottle⟩
+      (rfl : toKleinBottle (ofProd (0, 0)) = _)).range := by
+  rw [← isCoveringMap_toKleinBottle.monodromy_eq_self_iff_mem_range ⟨ofProd (0, 0), rfl⟩,
+    Subtype.ext_iff]
+  -- The monodromy is a homomorphism to the permutations of the fibre, so `b²` acts as `B² = 0`.
+  have h := congrArg (fun σ : Equiv.Perm (toKleinBottle ⁻¹' {toKleinBottle (ofProd (0, 0))}) ↦
+    (σ ⟨ofProd (0, 0), mem_preimage.2 (mem_singleton _)⟩ : AbelianCover))
+    (map_pow (isCoveringMap_toKleinBottle.monodromyPerm _) fiberLoop 2)
+  simp only [IsCoveringMap.coe_monodromyPerm, pow_two, Equiv.Perm.mul_apply] at h
+  rw [pow_two]
+  refine h.trans ?_
+  rw [monodromy_fiberLoop, monodromy_fiberLoop, vadd_vadd,
+    show ((0, 1) : ℤ × ZMod 2) + (0, 1) = 0 by decide, zero_vadd]
 
 end AbelianCover
 
