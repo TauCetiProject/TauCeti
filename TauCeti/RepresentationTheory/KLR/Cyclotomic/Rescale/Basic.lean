@@ -74,6 +74,17 @@ theorem rescaleAlgEquiv_symm :
   refine AlgEquiv.coe_toAlgHom_injective (hom_ext (AlgHom.ext fun a => ?_))
   simp [AlgEquiv.symm_apply_eq]
 
+/-- Cyclotomic rescaling undoes the rescaling by the inverse units. -/
+@[simp]
+theorem rescaleAlgEquiv_rescaleAlgEquiv_inv (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    rescaleAlgEquiv hP (rescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) x) = x := by
+  rw [← rescaleAlgEquiv_symm hP, AlgEquiv.apply_symm_apply]
+
+/-- Cyclotomic rescaling by the inverse units undoes the rescaling. -/
+theorem rescaleAlgEquiv_inv_rescaleAlgEquiv (x : CyclotomicQuiverHeckeAlgebra P' n Λ) :
+    rescaleAlgEquiv (Parameters.rescale_inv_of_rescale_eq hP) (rescaleAlgEquiv hP x) = x := by
+  rw [← rescaleAlgEquiv_symm hP, AlgEquiv.symm_apply_apply]
+
 end CyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR
