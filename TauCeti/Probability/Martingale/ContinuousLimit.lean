@@ -72,9 +72,8 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
     exact (TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic hω).continuous
       (Frequently.of_forall fun n ↦ hcω (φ n))
   -- Replace the limit by a predictable version, on the raw filtration.
-  obtain ⟨Y, hY, hYU⟩ :=
-    hU.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_isLeftContinuous
-      (hUc.mono fun _ hω ↦ hω.isLeftContinuous)
+  obtain ⟨Y, hY, hYc, hYU⟩ :=
+    hU.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous hUc
   have hYt (t : ℝ≥0) : U t =ᵐ[μ] Y t := (hYU.ae_eq_eval t).symm
   refine ⟨Y, hU.congr hY.isStronglyProgressive.stronglyAdapted hYt, hY, fun t ↦ ?_, fun T ε hε ↦ ?_,
     φ, hφ, ?_⟩
@@ -83,7 +82,7 @@ theorem exists_continuous_martingale_of_cauchySeq_Lp {p : ℝ≥0∞} [hp : Fact
   · refine (hUunif T ε hε).congr fun n ↦ measure_congr ?_
     filter_upwards [hYU] with ω hω
     simp only [hω]
-  · filter_upwards [hYU, hUc, hUpath] with ω hω hcω hpath
-    simpa only [hω] using And.intro hcω hpath
+  · filter_upwards [hYU, hYc, hUpath] with ω hω hcω hpath
+    exact ⟨hcω, by simpa only [hω] using hpath⟩
 
 end MeasureTheory
