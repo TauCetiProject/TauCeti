@@ -22,6 +22,9 @@ closure of the p-adics.
 
 The actions commute with Witt Frobenius and are natural for equivariant maps of
 untilts, including the identity with different choices of Fontaine kernel generator.
+The rational action is also packaged as a monoid homomorphism to ring endomorphisms
+(`TauCeti.Perfectoid.BCrisPlus.galoisRingEnd`) and as a `MulSemiringAction`
+(`TauCeti.Perfectoid.BCrisPlus.mulSemiringAction`).
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
 integral ring.
 
@@ -142,6 +145,24 @@ theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus p ξ) :
       Localization.awayNatCastMap p (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt O p) ξ)
         (galoisAction hξ g a) := by
   rw [galoisAction_apply, galoisAction_apply, map_wittFrobenius]
+
+/-- The Galois action on the rational crystalline plus ring, as a monoid homomorphism to its ring
+endomorphisms. -/
+def galoisRingEnd : G →* (BCrisPlus p ξ →+* BCrisPlus p ξ) where
+  toFun g := (galoisAction hξ g : BCrisPlus p ξ →+* BCrisPlus p ξ)
+  map_one' := RingHom.ext fun _ ↦ by simp
+  map_mul' _ _ := RingHom.ext fun _ ↦ by simp
+
+/-- The Galois action on the rational crystalline plus ring by ring endomorphisms. -/
+@[instance_reducible]
+def mulSemiringAction : MulSemiringAction G (BCrisPlus p ξ) :=
+  MulSemiringAction.compHom (BCrisPlus p ξ) (galoisRingEnd (G := G) hξ)
+
+/-- The action `mulSemiringAction` is `galoisAction`. -/
+theorem smul_def (g : G) (x : BCrisPlus p ξ) :
+    letI := mulSemiringAction (G := G) hξ
+    g • x = galoisAction hξ g x :=
+  (rfl)
 
 end BCrisPlus
 

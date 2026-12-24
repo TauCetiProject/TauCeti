@@ -35,10 +35,14 @@ with `φ(x) = p x` and `σ(x) = χ(σ) x` for every `σ ∈ G_K`
 
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
+* `TauCeti.Perfectoid.frobeniusToACris_mapMonoidHom`,
+  `TauCeti.Perfectoid.frobeniusToBCrisPlus_mapMonoidHom`: the Frobenius factorizations
+  `A_max → A_cris` and `B⁺_max → B⁺_cris` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
 * `TauCeti.PadicComplexInt.exists_aMax_period_cyclotomicCharacter`: there is `x ∈ A_max`, a unit
   multiple of `p μ`, with `φ(x) = p x` and `σ(x) = χ(σ) x`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
+* `TauCeti.PadicComplexInt.galoisAction_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_cris`.
 * `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: every `σ` carries `t` to a unit
   of `B_max`, so `G_K` acts on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`).
 
@@ -107,6 +111,33 @@ theorem toBMaxPlus_galoisAction (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
   exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p (xi p ε)))
     (RingHom.ext fun a ↦ by simp)
 
+/-- The Frobenius factorization `A_max → A_cris` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+@[simp]
+theorem frobeniusToACris_mapMonoidHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (y : AMax p ε) :
+    frobeniusToACris p ε (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ y) =
+      ACris.galoisAction hker σ (frobeniusToACris p ε y) := by
+  have h : (frobeniusToACris p ε).comp (AMax.mapMonoidHom (smul_xi_mem_span_pair hker) σ) =
+      (ACris.galoisAction hker σ).toRingHom.comp (frobeniusToACris p ε) := by
+    refine AMax.ringHom_ext_of_isSMulRegular (R := ACris p (xi p ε)) p ε
+      (periodPDEnvelopeCompletion.isSMulRegular_natCast p _ _) fun a ↦ ?_
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    rw [← (toAMax p ε).commutes a, ← toAMax_galoisAction hker, frobeniusToACris_toAMax,
+      frobeniusToACris_toAMax, ACris.galoisAction_wittFrobenius]
+  exact RingHom.congr_fun h y
+
+/-- The Frobenius factorization `B⁺_max → B⁺_cris` is equivariant for `Gal(PadicAlgCl p / K)`. -/
+@[simp]
+theorem frobeniusToBCrisPlus_mapMonoidHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    (y : BMaxPlus p ε) :
+    frobeniusToBCrisPlus p ε (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ y) =
+      BCrisPlus.galoisAction hker σ (frobeniusToBCrisPlus p ε y) := by
+  refine RingHom.congr_fun
+    (f := (frobeniusToBCrisPlus p ε).comp (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair hker) σ))
+    (g := (BCrisPlus.galoisAction hker σ : BCrisPlus p (xi p ε) →+* BCrisPlus p (xi p ε)).comp
+      (frobeniusToBCrisPlus p ε)) ?_ y
+  exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p ε))
+    (RingHom.ext fun a ↦ by simp [frobeniusToACris_mapMonoidHom hker])
+
 end Comparison
 
 end Perfectoid
@@ -163,6 +194,22 @@ theorem isUnit_algebraMap_mapMonoidHom_period (σ : PadicAlgCl p ≃ₐ[K] Padic
   rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
   exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
     (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
+
+end PadicComplexInt
+
+namespace PadicComplexInt
+
+variable (hε : ε.IsPrimitiveRootSystem)
+
+/-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `B⁺_cris` by the cyclotomic
+character `χ(σ)`. -/
+theorem galoisAction_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    BCrisPlus.galoisAction (ker_fontaineTheta_eq_span_xi hε) σ (bCrisPlusPeriod p ε) =
+      algebraMap ℤ_[p] (BCrisPlus p (xi p ε))
+        (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val * bCrisPlusPeriod p ε := by
+  rw [bCrisPlusPeriod_def, BCrisPlus.galoisAction_algebraMap, ACris.galoisAction_apply,
+    toRingHom_eq_galoisEquiv, ACris.map_def, map_cyclotomicLogarithm_galoisEquiv hε σ, map_mul,
+    ← IsScalarTower.algebraMap_apply]
 
 end PadicComplexInt
 

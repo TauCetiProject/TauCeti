@@ -7,8 +7,9 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 public import TauCeti.RingTheory.Perfectoid.AMax
+public import TauCeti.NumberTheory.Padics.FractionField
 
-import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
@@ -58,6 +59,9 @@ Frobenius-image inclusions `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B
   `TauCeti.Perfectoid.frobenius_toBMaxPlus`,
   `TauCeti.Perfectoid.range_frobenius_subset_range_toBMaxPlus`: rationalized comparison
   `B_cris⁺ →+* B⁺_max`, Frobenius compatibility, and `φ(B⁺_max) ⊆ ι(B_cris⁺)`.
+* `TauCeti.Perfectoid.BMaxPlus.instAlgebraPadic`,
+  `TauCeti.Perfectoid.frobeniusToACris_algebraMap_padicInt`: the `ℚ_p`-algebra structure of
+  `B⁺_max` and the compatibility of `frobeniusToACris` with `ℤ_p`.
 * `TauCeti.Perfectoid.toAMaxPre_mapPeriodPDEnvelope`,
   `TauCeti.Perfectoid.toAMax_mapPeriodPDEnvelopeCompletion`: naturality of `toAMaxPre` and `toAMax`
   in ring homomorphisms `σ : W(S) →+* W(S')` with `ξ' ∣ σ ξ`.
@@ -377,6 +381,24 @@ theorem range_frobenius_subset_range_toBMaxPlus :
     Set.range (BMaxPlus.frobenius p ε) ⊆ Set.range (toBMaxPlus p ε) := by
   rintro _ ⟨y, rfl⟩
   exact ⟨frobeniusToBCrisPlus p ε y, toBMaxPlus_frobeniusToBCrisPlus p ε y⟩
+
+/-- The rational scalars of `B⁺_max = A_max[1/p]`, extending its `ℤ_p`-algebra structure. -/
+noncomputable instance BMaxPlus.instAlgebraPadic : Algebra ℚ_[p] (BMaxPlus p ε) :=
+  (IsLocalization.Away.lift (S := ℚ_[p]) (p : ℤ_[p]) (g := algebraMap ℤ_[p] (BMaxPlus p ε))
+    (by
+      rw [map_natCast]
+      simpa only [map_natCast] using
+        (IsLocalization.Away.algebraMap_isUnit (S := BMaxPlus p ε) (p : AMax p ε)))).toAlgebra
+
+instance BMaxPlus.instIsScalarTowerPadic : IsScalarTower ℤ_[p] ℚ_[p] (BMaxPlus p ε) :=
+  IsScalarTower.of_algebraMap_eq fun a ↦ (IsLocalization.Away.lift_eq (p : ℤ_[p]) _ a).symm
+
+/-- `frobeniusToACris` fixes the image of `ℤ_p`. -/
+@[simp]
+theorem frobeniusToACris_algebraMap_padicInt (a : ℤ_[p]) :
+    frobeniusToACris p ε (algebraMap ℤ_[p] (AMax p ε) a) = algebraMap ℤ_[p] Dhat a :=
+  RingHom.congr_fun (PadicInt.ringHom_eq_of_isHausdorff
+    ((frobeniusToACris p ε).comp (algebraMap ℤ_[p] (AMax p ε))) (algebraMap ℤ_[p] Dhat)) a
 
 section Naturality
 
