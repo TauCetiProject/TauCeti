@@ -48,6 +48,7 @@ def strandProjection (P : Parameters A k) (Λ : I → ℕ) (ν : I →₀ ℕ) :
     (isMulCentral_mkAlgHom_contentIdempotent _)).comp CyclotomicQuiverHeckeAlgebra.mkAlgHom
 
 /-- On a strand-algebra element the projection takes its cyclotomic image and compresses it. -/
+@[simp]
 theorem strandProjection_apply (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
     strandProjection P Λ ν x =
@@ -99,7 +100,7 @@ theorem lift_compress_mkAlgHom (x :
     IsIdempotentElem.restrictCorner_compressAlgHom, CyclotomicQuiverHeckeAlgebra.lift_mkAlgHom]
 
 /-- The lift computes on the bundled strand projection. -/
-@[simp]
+@[simp↓]
 theorem lift_strandProjection (x :
     QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
     lift h hE hΛ (strandProjection P Λ ν x) = QuiverHeckeAlgebra.lift E Y Ψ h x := by
