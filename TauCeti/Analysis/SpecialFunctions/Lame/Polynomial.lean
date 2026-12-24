@@ -66,7 +66,13 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
 * `TauCeti.exists_strictMono_range_eq_setOf_isLamePolynomial`,
   `TauCeti.ncard_setOf_isLamePolynomial`: for `k ≠ 0`, `k² < 1` and `n = 2m + s + c + d` there are
   exactly `m + 1` such distinct values `h ∈ ℝ`, enumerated in increasing order.
-* `TauCeti.IsLamePolynomial.exists_eq_smul`: for `k ≠ 0` and `k² < 1`, the Lamé polynomial of a
+* `TauCeti.coeff_zero_lamePolynomialOperator`, `TauCeti.coeff_succ_lamePolynomialOperator`: the
+  operator `L = lamePolynomialOperator ν k s c d` acts on coefficients by a three-term recurrence.
+* `TauCeti.coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator`: an eigenvector of `L` does
+  not vanish at `0`.
+* `TauCeti.exists_eq_smul_of_hasEigenvector_lamePolynomialOperator`: each eigenvector of `L` spans
+  its eigenspace.
+* `TauCeti.IsLamePolynomial.exists_eq_smul`: for `k² < 1`, the Lamé polynomial of a
   given order, type and eigenvalue is unique up to a factor.
 * `TauCeti.isLamePolynomial_one`: for each type, `sn^s cn^c dn^d` itself is a Lamé polynomial of
   order `s + c + d`, with eigenvalue `h₀`. For `n = 1` these are `sn`, `cn`, `dn` with
@@ -181,6 +187,93 @@ theorem lamePolynomialOperator_apply (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) :
             C ((ν * (ν + 1) - lameTypeDegree s c d * (lameTypeDegree s c d + 1)) * k ^ 2) * X) *
           P := (rfl)
 
+/-! ### The operator on coefficients -/
+
+/-- The operator `lamePolynomialOperator ν k s c d` expanded in powers of `X`, the form in which
+its coefficients are read off. -/
+private theorem lamePolynomialOperator_eq (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) :
+    lamePolynomialOperator ν k s c d P =
+      -C (4 * k ^ 2) * (X ^ 3 * derivative (derivative P)) +
+        C (4 * (1 + k ^ 2)) * (X ^ 2 * derivative (derivative P)) -
+        C 4 * (X ^ 1 * derivative (derivative P)) -
+        C (2 * k ^ 2 * (3 + 2 * lameTypeDegree s c d)) * (X ^ 2 * derivative P) +
+        C (2 * ((1 + 2 * (s.toNat : ℝ)) * (1 + k ^ 2) + (1 + 2 * (c.toNat : ℝ)) +
+            (1 + 2 * (d.toNat : ℝ)) * k ^ 2)) *
+          (X ^ 1 * derivative P) -
+        C (2 * (1 + 2 * (s.toNat : ℝ))) * derivative P +
+        C ((s.toNat : ℝ) * (1 + k ^ 2) + c.toNat + d.toNat * k ^ 2 + 2 * s.toNat * c.toNat +
+          2 * s.toNat * d.toNat * k ^ 2) * P +
+        C ((ν * (ν + 1) - lameTypeDegree s c d * (lameTypeDegree s c d + 1)) * k ^ 2) *
+          (X ^ 1 * P) := by
+  rw [lamePolynomialOperator_apply, lameTypeDegree_def]
+  simp only [map_add, map_sub, map_mul, map_one, map_ofNat, Nat.cast_add]
+  ring
+
+/-- The constant coefficient of `L P`, for `L = lamePolynomialOperator ν k s c d`, is
+`h₀ p₀ - 2(1 + 2s) p₁`, where `h₀ = s(1 + k²) + c + d k² + 2sc + 2sd k²`. -/
+theorem coeff_zero_lamePolynomialOperator (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) :
+    (lamePolynomialOperator ν k s c d P).coeff 0 =
+      (s.toNat * (1 + k ^ 2) + c.toNat + d.toNat * k ^ 2 + 2 * s.toNat * c.toNat +
+        2 * s.toNat * d.toNat * k ^ 2) * P.coeff 0 - 2 * (1 + 2 * s.toNat) * P.coeff 1 := by
+  simp only [lamePolynomialOperator_eq, ← C_neg, coeff_add, coeff_sub, coeff_C_mul,
+    coeff_X_pow_mul', coeff_derivative]
+  simp
+  ring
+
+/-- The coefficient of `Xⁱ⁺¹` in `L P`, for `L = lamePolynomialOperator ν k s c d`, is
+`(ν(ν + 1) - (2i + t)(2i + t + 1)) k² pᵢ + Bᵢ₊₁ pᵢ₊₁ - 2(i + 2)(2i + 3 + 2s) pᵢ₊₂` with
+`t = s + c + d`, `Bⱼ = h₀ + 2j((2j - 1 + 2s)(1 + k²) + (1 + 2c) + (1 + 2d) k²)` and
+`h₀ = s(1 + k²) + c + d k² + 2sc + 2sd k²`. -/
+theorem coeff_succ_lamePolynomialOperator (ν k : ℝ) (s c d : Bool) (P : ℝ[X]) (i : ℕ) :
+    (lamePolynomialOperator ν k s c d P).coeff (i + 1) =
+      (ν * (ν + 1) - (2 * i + lameTypeDegree s c d) * (2 * i + lameTypeDegree s c d + 1)) * k ^ 2 *
+          P.coeff i +
+        (s.toNat * (1 + k ^ 2) + c.toNat + d.toNat * k ^ 2 + 2 * s.toNat * c.toNat +
+            2 * s.toNat * d.toNat * k ^ 2 +
+          2 * (i + 1) * ((2 * i + 1 + 2 * s.toNat) * (1 + k ^ 2) + (1 + 2 * c.toNat) +
+            (1 + 2 * d.toNat) * k ^ 2)) * P.coeff (i + 1) -
+        2 * (i + 2) * (2 * i + 3 + 2 * s.toNat) * P.coeff (i + 2) := by
+  simp only [lamePolynomialOperator_eq, ← C_neg, coeff_add, coeff_sub, coeff_C_mul,
+    coeff_X_pow_mul', coeff_derivative]
+  rcases i with _ | _ | i <;> grind
+
+/-- An eigenvector of `lamePolynomialOperator ν k s c d` has a nonzero constant coefficient: the
+three-term recurrence expresses every other coefficient by it. -/
+theorem coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator {ν k h : ℝ} {s c d : Bool}
+    {P : ℝ[X]} (hP : Module.End.HasEigenvector (lamePolynomialOperator ν k s c d) h P) :
+    P.coeff 0 ≠ 0 := by
+  intro h₀
+  refine hP.2 (AddMonoidAlgebra.ext (Finsupp.ext fun j ↦ ?_))
+  have hL (j : ℕ) : (lamePolynomialOperator ν k s c d P).coeff j = h * P.coeff j := by
+    rw [hP.apply_eq_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+  induction j using Nat.twoStepInduction with
+  | zero => simpa using h₀
+  | one =>
+    have h₁ := hL 0
+    rw [coeff_zero_lamePolynomialOperator, h₀, mul_zero, mul_zero, zero_sub, neg_eq_zero] at h₁
+    exact (mul_eq_zero.1 h₁).resolve_left (by positivity)
+  | more i hi hi' =>
+    have h₂ := hL (i + 1)
+    rw [coeff_zero] at hi hi' ⊢
+    rw [coeff_succ_lamePolynomialOperator, hi, hi', mul_zero, mul_zero, mul_zero, add_zero,
+      zero_sub, neg_eq_zero] at h₂
+    exact (mul_eq_zero.1 h₂).resolve_left (by positivity)
+
+/-- For any real order and modulus, each eigenvector of the Lamé polynomial operator spans its
+eigenspace. The ratio of constant coefficients gives the scalar multiplier. -/
+theorem exists_eq_smul_of_hasEigenvector_lamePolynomialOperator {ν k h : ℝ} {s c d : Bool}
+    {P Q : ℝ[X]} (hv : Module.End.HasEigenvector (lamePolynomialOperator ν k s c d) h P)
+    (hQ : Q ∈ Module.End.eigenspace (lamePolynomialOperator ν k s c d) h) :
+    ∃ a : ℝ, Q = a • P := by
+  have h₀ := coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator hv
+  refine ⟨Q.coeff 0 / P.coeff 0, sub_eq_zero.1 (by_contra fun hne ↦ ?_)⟩
+  refine coeff_zero_ne_zero_of_hasEigenvector_lamePolynomialOperator (ν := ν) (k := k) (h := h)
+    (s := s) (c := c) (d := d) (Module.End.hasEigenvector_iff.2 ⟨?_, hne⟩) ?_
+  · exact Submodule.sub_mem _ hQ (Submodule.smul_mem _ _ hv.1)
+  · simp [smul_eq_C_mul, h₀]
+
+/-! ### Lamé polynomials -/
+
 /-- `sn^s cn^c dn^d P(sn²)` is a **Lamé polynomial** of order `n` with eigenvalue `h`: `P ≠ 0`,
 `2 deg P + s + c + d = n`, and it solves Lamé's equation with `ν = n` on `ℝ`
 (Whittaker–Watson §23.2; DLMF §29.12(i)). -/
@@ -208,6 +301,14 @@ theorem ne_zero (hP : IsLamePolynomial n k h s c d P) : P ≠ 0 :=
 theorem two_mul_natDegree_add_lameTypeDegree (hP : IsLamePolynomial n k h s c d P) :
     2 * P.natDegree + lameTypeDegree s c d = n :=
   hP.2.1
+
+/-- There are Lamé polynomials of order `n` and type `(s, c, d)` only if `s + c + d ≤ n` and
+`n - s - c - d` is even. -/
+theorem lameTypeDegree_le_and_even
+    (hP : IsLamePolynomial n k h s c d P) :
+    lameTypeDegree s c d ≤ n ∧ Even (n - lameTypeDegree s c d) := by
+  have hn := hP.two_mul_natDegree_add_lameTypeDegree
+  exact ⟨by omega, P.natDegree, by omega⟩
 
 /-- A Lamé polynomial solves Lamé's equation with `ν = n` and eigenvalue `h` on `ℝ`. -/
 theorem isHillSolution (hP : IsLamePolynomial n k h s c d P) :
@@ -720,33 +821,13 @@ theorem ncard_setOf_isLamePolynomial (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n m : �
   rw [← hrange, Set.ncard_range_of_injective he.injective, Nat.card_eq_fintype_card,
     Fintype.card_fin]
 
-/-- **A Lamé polynomial is unique up to a factor**: for `k ≠ 0` and `k² < 1`, two Lamé polynomials
+/-- **A Lamé polynomial is unique up to a factor**: for `k² < 1`, two Lamé polynomials
 of the same order, type and eigenvalue have proportional polynomial parts. -/
-theorem IsLamePolynomial.exists_eq_smul (hk₀ : k ≠ 0) (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
+theorem IsLamePolynomial.exists_eq_smul (hk : k ^ 2 < 1) {n : ℕ} {h : ℝ}
     {P Q : ℝ[X]} (hP : IsLamePolynomial n k h s c d P) (hQ : IsLamePolynomial n k h s c d Q) :
     ∃ a : ℝ, Q = a • P := by
-  have hLP := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hP).2.1
-  have hLQ := Module.End.mem_eigenspace_iff.1 ((isLamePolynomial_iff hk).1 hQ).2.1
-  have hPdeg := hP.two_mul_natDegree_add_lameTypeDegree
-  have hdeg : Q.natDegree = P.natDegree := by
-    have := hQ.two_mul_natDegree_add_lameTypeDegree
-    omega
-  have hPlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 hP.ne_zero
-  -- `D = lc(Q) P − lc(P) Q` is an eigenvector of degree less than `deg P`, hence zero.
-  set D := Q.leadingCoeff • P - P.leadingCoeff • Q
-  have hLD : lamePolynomialOperator n k s c d D = h • D := by
-    simp only [D, map_sub, map_smul, hLP, hLQ, smul_sub, smul_comm h]
-  have hD : D = 0 := by
-    by_contra hD
-    have hDdeg := two_mul_natDegree_add_lameTypeDegree_of_lamePolynomialOperator_eq hk₀ hD hLD
-    have hDdeg' : D.natDegree = P.natDegree := by omega
-    refine hD (leadingCoeff_eq_zero.1 ?_)
-    rw [leadingCoeff, hDdeg']
-    simp only [D, coeff_sub, smul_eq_C_mul, coeff_C_mul]
-    rw [coeff_natDegree, ← hdeg, coeff_natDegree]
-    ring
-  refine ⟨Q.leadingCoeff / P.leadingCoeff, ?_⟩
-  rw [div_eq_inv_mul, mul_smul, sub_eq_zero.1 hD, smul_smul, inv_mul_cancel₀ hPlc, one_smul]
+  exact exists_eq_smul_of_hasEigenvector_lamePolynomialOperator
+    ((isLamePolynomial_iff hk).1 hP).2 ((isLamePolynomial_iff hk).1 hQ).2.1
 
 end Count
 
