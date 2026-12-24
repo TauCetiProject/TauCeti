@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 public import TauCeti.Statistics.MissingData.EM
-import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -127,7 +126,7 @@ theorem elbo_withDensity_eq_obsLogLikelihood_iff [IsProbabilityMeasure q]
 /-- At the conditional law `q = missingLaw ρ f θ` of the missing part, the evidence lower bound of
 the joint measure `p_θ = ρ.withDensity (f θ)` is the observed-data log-likelihood,
 `F(q, θ) = log L(θ)`, for an almost everywhere nonnegative `f θ`. When `L(θ) = 0` both sides are
-`0`; otherwise `log (dp_θ/dq)` is almost everywhere the constant `log L(θ)`. -/
+`0`; otherwise `q` is the posterior of `p_θ` (`MeasureTheory.Measure.elbo_inv_smul_self`). -/
 theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) (ρ.missingLaw f θ) =
       ρ.obsLogLikelihood f θ := by
@@ -136,20 +135,9 @@ theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) :
       Real.log_zero]
   have hi : Integrable (f θ) ρ :=
     Integrable.of_integral_ne_zero (obsLikelihood_def (ρ := ρ) θ ▸ hL)
-  have := isProbabilityMeasure_missingLaw h0 hL
   have := isFiniteMeasure_withDensity_ofReal hi.2
-  -- The conditional law is the normalization of the joint measure `p_θ`, so the log-weight
-  -- `log (dp_θ / dq)` is almost everywhere the constant `log p_θ(univ) = log L(θ)`.
-  have hq := missingLaw_eq_inv_smul_withDensity h0 hi
-  set p := ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)
-  have hconst : llr p (ρ.missingLaw f θ) =ᵐ[ρ.missingLaw f θ]
-      fun _ ↦ Real.log (p.real Set.univ) := by
-    rw [hq]
-    refine smul_absolutelyContinuous.ae_le ?_
-    filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
-    rw [hz, hz', Pi.zero_apply, sub_zero]
-  rw [elbo_eq_integral_llr, integral_congr_ae hconst]
-  simpa using log_measureReal_withDensity_ofReal_univ h0 hi
+  rw [missingLaw_eq_inv_smul_withDensity h0 hi, elbo_inv_smul_self,
+    log_measureReal_withDensity_ofReal_univ h0 hi]
 
 section Finite
 

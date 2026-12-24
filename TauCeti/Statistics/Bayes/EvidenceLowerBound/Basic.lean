@@ -56,6 +56,8 @@ posterior. The proposal `r` may vanish where `p` does not.
 * `MeasureTheory.Measure.elbo_add_toReal_klDiv_eq_log`: the evidence lower bound identity.
 * `MeasureTheory.Measure.elbo_le_log`: the evidence lower bound lies below the log-evidence.
 * `MeasureTheory.Measure.elbo_eq_log_iff`: equality holds exactly at the posterior.
+* `MeasureTheory.Measure.elbo_inv_smul_self`: at the posterior the evidence lower bound is the
+  log-evidence.
 
 ## Implementation notes
 
@@ -188,6 +190,20 @@ theorem elbo_eq_log_iff [IsProbabilityMeasure r] (hrp : r ≪ p)
     elbo p r = Real.log (p.real Set.univ) ↔ r = (p Set.univ)⁻¹ • p := by
   rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, left_eq_add, ENNReal.toReal_eq_zero_iff,
     or_iff_left (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog)), klDiv_eq_zero_iff]
+
+/-- At the posterior `(p Z)⁻¹ • p` of a finite measure `p`, the evidence lower bound is the
+log-evidence `log p(Z)`, since the log-likelihood ratio of `p` against the posterior is almost
+everywhere the constant `log p(Z)`. For `p = 0` both sides are the junk value `0`. -/
+theorem elbo_inv_smul_self (p : Measure Z) [IsFiniteMeasure p] :
+    elbo p ((p Set.univ)⁻¹ • p) = Real.log (p.real Set.univ) := by
+  rcases eq_zero_or_neZero p with rfl | _
+  · simp
+  have hconst : llr p ((p Set.univ)⁻¹ • p) =ᵐ[(p Set.univ)⁻¹ • p]
+      fun _ ↦ Real.log (p.real Set.univ) := by
+    refine smul_absolutelyContinuous.ae_le ?_
+    filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
+    rw [hz, hz', Pi.zero_apply, sub_zero]
+  simp [elbo_eq_integral_llr, integral_congr_ae hconst]
 
 end Identity
 
