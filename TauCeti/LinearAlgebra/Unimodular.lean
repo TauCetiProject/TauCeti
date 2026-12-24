@@ -42,7 +42,8 @@ and, since the rows of an invertible matrix are unimodular, it gives every such 
   vector agree precisely up to unit rescaling, even over rings with zero divisors.
 * `IsUnit.isUnimodular_pi`: a coordinate vector with a unit coordinate is unimodular.
 * `Module.isUnimodular_mk_one`: a vector `(v, 1)` of `M × R` is unimodular.
-* `Module.Basis.isUnimodular`: every vector of a basis is unimodular.
+* `Module.Basis.isUnimodular`: every vector of a basis is unimodular, so a nonzero free module has
+  a unimodular element (`Module.Free.exists_isUnimodular`).
 * `MonoidAlgebra.isUnimodular_single`: the basis vectors `single i 1` of a monoid algebra are
   unimodular.
 * `Matrix.isUnimodular_apply_of_isUnit_det` and `Matrix.GeneralLinearGroup.isUnimodular_apply`:
@@ -143,6 +144,13 @@ theorem Module.isUnimodular_mk_one (v : M) : Module.IsUnimodular R ((v, 1) : M �
 theorem Module.Basis.isUnimodular {ι : Type*} (b : Module.Basis ι R M) (i : ι) :
     Module.IsUnimodular R (b i) :=
   Module.isUnimodular_of_apply_eq_one (f := b.coord i) (by simp)
+
+/-- A nonzero free module has a unimodular element, for instance any vector of a basis. -/
+theorem Module.Free.exists_isUnimodular [Module.Free R M] [Nontrivial M] :
+    ∃ v : M, Module.IsUnimodular R v :=
+  let b := Module.Free.chooseBasis R M
+  let ⟨i⟩ := b.index_nonempty
+  ⟨b i, b.isUnimodular i⟩
 
 /-- The basis vectors `single i 1` of a monoid algebra are unimodular. -/
 theorem MonoidAlgebra.isUnimodular_single {ι : Type*} (i : ι) :
