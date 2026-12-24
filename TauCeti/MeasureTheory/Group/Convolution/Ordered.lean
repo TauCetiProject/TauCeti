@@ -42,10 +42,13 @@ in ascending and in descending order of the indices.
 * `TauCeti.ae_mem_descConv_of_antitone`: if each factor `σ l` is carried by `C l`, for sets
   `C l` that decrease in `l` from `l = a` on, and `C a` is a measurable submonoid, then
   `descConv σ a i` is carried by `C a`.
-* `TauCeti.lintegral_descConv_eq_add_succ` and
-  `TauCeti.lintegral_descConv_le_lintegral_descConv_zero`: for a family `B l` of functions
-  defined by a one-step integral recursion against `σ (a + l)`, the integral of `B l` against
-  `descConv σ a l` telescopes, and is bounded by the initial term `∫⁻ g, B 0 g ∂descConv σ a 0`.
+* `TauCeti.lintegral_descConv_eq_add_succ`: if `σ (a + l)` is s-finite, `W l` and `B (l + 1)` are
+  measurable, and `B l g = ∫⁻ x, (W l (x * g) + B (l + 1) (x * g)) ∂σ (a + l)` for all `g`, then
+  the integral of `B l` against `descConv σ a l` is the sum of the integrals of `W l` and
+  `B (l + 1)` against `descConv σ a (l + 1)`.
+* `TauCeti.lintegral_descConv_le_lintegral_descConv_zero`: for any `σ` and `B`, if
+  `∫⁻ x, B (k + 1) (x * g) ∂σ (a + k) ≤ B k g` for all `g` and all `k < l`, then the integral of
+  `B l` against `descConv σ a l` is at most `∫⁻ g, B 0 g ∂descConv σ a 0`.
 
 ## Provenance
 
