@@ -54,9 +54,14 @@ composites are classical pseudodifferential operators. For the second normalizat
 `P (1 + P' P)^{-1/2} A^τ` this, and its principal symbol, are in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization`
 (`exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow` in
-the namespace `TauCeti.IsSectionClassicalElliptic`).
+the namespace `TauCeti.IsSectionClassicalElliptic`). That the classical operators so obtained are
+equivariant and elliptic, with the equivariant index of `P`, is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization.EquivariantIndex`.
 
 ## Main results
+
+* `TauCeti.IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq`: if `P` is
+  equivariant, so is `1 + P' P`.
 
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
@@ -290,6 +295,33 @@ section OneAddComp
 
 variable {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
+omit [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [TopologicalSpace G] in
+/-- **`1 + P' P` is equivariant.** Let a group `G` act on a compact manifold, preserving the measure
+`μ`, which is positive on nonempty open sets, and on Hermitian bundles `E` and `F` by fibrewise
+linear isometries, mapping smooth sections of `E` to smooth sections. If `P : Γ(E) → Γ(F)` commutes
+with the actions and `P'` is a formal adjoint of `P`, then `1 + P' P` commutes with the action on
+`Γ(E)`, since `P'` commutes with the actions as well
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). -/
+theorem IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq
+    [μ.IsOpenPosMeasure] (Φ : IsometricBundleAction ℂ V E G) (Ψ : IsometricBundleAction ℂ W F G)
+    (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
+    (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
+      Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
+  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, hv y,
+    IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
+    _root_.map_add]
+
 include hP hPe hΦ hPG
 
 /-- **The normalization `P (1 + P' P)^{-1/2}` keeps the equivariant index.** On a compact
@@ -327,22 +359,11 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
     hP hPP'
-  -- `1 + P' P` commutes with the actions, since `P` does and hence so does its formal adjoint
-  -- `P'`.
-  have hQG (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
-      (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) v y =
-        Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u (g⁻¹ • y)) := by
-    simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      ContMDiffSection.coe_add, Pi.add_apply, hv y,
-      IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
-      _root_.map_add]
   exact hPe.exists_equivariantIndex_comp_negPow_eq hP hΦ hPG hcE hcF
     (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
-    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk) hQG _ _
+    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk)
+    (Φ.id_add_comp_apply_eq_of_forall_integral_inner_eq Ψ hμG hΦ hPG hPP') _ _
     (re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (ker_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (by push_cast; ring)
