@@ -35,10 +35,19 @@ discriminant `Δ` solves the equation for every `β` since `∂₁₂ Δ = 0`, a
 with `c ≠ 0`, such as `S`, do not act on the solution space unless it is a line of multiples of
 `Δ`.
 
+Following the cusp convention `F_c = F ∣[k] δ` of modular covariant differential equations, the
+slash by any `γ` transports holomorphic solutions: it is a linear isomorphism from the solution
+space of `L` onto that of the operator with coefficients `B₁ ∣[2] γ`, `B₀ ∣[4] γ`, with inverse the
+slash by `γ⁻¹` (`slashSolutionsEquiv`). For a constant `B₁ = β` and `c ≠ 0` the target operator has
+the nonconstant coefficient `β (cτ + d)⁻²`, so this transport is a map between two different
+solution spaces and not an action on one of them.
+
 ## Main results
 
 * `secondOrderSerreOperator_slash`: slash covariance of the operator.
 * `secondOrderSerreOperator_slash_eq_zero`: invariant coefficients preserve solutions.
+* `serreSolutions`, `slashSolutionsEquiv`: the holomorphic solution space and its transport by the
+  slash of `γ`.
 * `const_slash_eq_of_lowerLeft_eq_zero`: a constant is invariant of weight two under `γ` with
   `c = 0`.
 * `serreDerivative_eq_zero_of_slash`: the obstruction for a constant `B₁ = β ≠ 0` and `c ≠ 0`.
@@ -101,6 +110,75 @@ theorem secondOrderSerreOperator_slash_eq_zero {k : ℤ} {B₁ B₀ F : ℍ → 
   have h := secondOrderSerreOperator_slash (k := k) (B₁ := B₁) (B₀ := B₀) hF γ
   rw [h₁, h₀, hL, SlashAction.zero_slash] at h
   exact h.symm
+
+/-! ### Transport of solution spaces by the slash action -/
+
+theorem secondOrderSerreOperator_add (k : ℂ) (B₁ B₀ : ℍ → ℂ) {F G : ℍ → ℂ} (hF : MDiff F)
+    (hG : MDiff G) :
+    secondOrderSerreOperator k B₁ B₀ (F + G) =
+      secondOrderSerreOperator k B₁ B₀ F + secondOrderSerreOperator k B₁ B₀ G := by
+  rw [secondOrderSerreOperator_eq, secondOrderSerreOperator_eq, secondOrderSerreOperator_eq,
+    serreDerivative_add k hF hG, serreDerivative_add (k + 2) (serreDerivative_mdifferentiable k hF)
+      (serreDerivative_mdifferentiable k hG)]
+  ring
+
+theorem secondOrderSerreOperator_smul (k : ℂ) (B₁ B₀ : ℍ → ℂ) (c : ℂ) (F : ℍ → ℂ) :
+    secondOrderSerreOperator k B₁ B₀ (c • F) = c • secondOrderSerreOperator k B₁ B₀ F := by
+  ext τ
+  simp only [secondOrderSerreOperator_apply, serreDerivative_smul', Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- The holomorphic solutions of the second-order Serre equation `L F = 0`. -/
+def serreSolutions (k : ℂ) (B₁ B₀ : ℍ → ℂ) : Submodule ℂ (ℍ → ℂ) where
+  carrier := {F | MDiff F ∧ secondOrderSerreOperator k B₁ B₀ F = 0}
+  add_mem' := fun ⟨hF, hLF⟩ ⟨hG, hLG⟩ ↦
+    ⟨hF.add hG, by rw [secondOrderSerreOperator_add k B₁ B₀ hF hG, hLF, hLG, add_zero]⟩
+  zero_mem' := ⟨mdifferentiable_const, by
+    simpa using secondOrderSerreOperator_smul k B₁ B₀ 0 0⟩
+  smul_mem' c F := fun ⟨hF, hLF⟩ ↦
+    ⟨hF.const_smul c, by rw [secondOrderSerreOperator_smul, hLF, smul_zero]⟩
+
+theorem mem_serreSolutions {k : ℂ} {B₁ B₀ F : ℍ → ℂ} :
+    F ∈ serreSolutions k B₁ B₀ ↔ MDiff F ∧ secondOrderSerreOperator k B₁ B₀ F = 0 :=
+  Iff.rfl
+
+/-- The weight-`k` slash by `γ` maps the solutions of `L` to the solutions of the operator with
+coefficients `B₁ ∣[2] γ` and `B₀ ∣[4] γ`. -/
+theorem slash_mem_serreSolutions {k : ℤ} {B₁ B₀ F : ℍ → ℂ} (hF : F ∈ serreSolutions k B₁ B₀)
+    (γ : SL(2, ℤ)) :
+    F ∣[k] γ ∈ serreSolutions k (B₁ ∣[(2 : ℤ)] γ) (B₀ ∣[(4 : ℤ)] γ) := by
+  obtain ⟨hF, hL⟩ := hF
+  refine ⟨hF.slash k γ, ?_⟩
+  rw [← secondOrderSerreOperator_slash hF γ, hL, SlashAction.zero_slash]
+
+/-- **Transport of solution spaces to another cusp.** The weight-`k` slash by `γ` is a linear
+isomorphism from the holomorphic solutions of `L` onto those of the operator with coefficients
+`B₁ ∣[2] γ` and `B₀ ∣[4] γ`, with inverse the slash by `γ⁻¹`. -/
+def slashSolutionsEquiv (k : ℤ) (B₁ B₀ : ℍ → ℂ) (γ : SL(2, ℤ)) :
+    serreSolutions k B₁ B₀ ≃ₗ[ℂ] serreSolutions k (B₁ ∣[(2 : ℤ)] γ) (B₀ ∣[(4 : ℤ)] γ) where
+  toFun F := ⟨(F : ℍ → ℂ) ∣[k] γ, slash_mem_serreSolutions F.property γ⟩
+  map_add' F G := Subtype.ext (SlashAction.add_slash _ _ _ _)
+  map_smul' c F := Subtype.ext (SL_smul_slash _ _ _ _)
+  invFun G := ⟨(G : ℍ → ℂ) ∣[k] γ⁻¹, by
+    have h := slash_mem_serreSolutions G.property γ⁻¹
+    rwa [← SlashAction.slash_mul, ← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one,
+      SlashAction.slash_one] at h⟩
+  left_inv F := Subtype.ext (by
+    simp only
+    rw [← SlashAction.slash_mul, mul_inv_cancel, SlashAction.slash_one])
+  right_inv G := Subtype.ext (by
+    simp only
+    rw [← SlashAction.slash_mul, inv_mul_cancel, SlashAction.slash_one])
+
+theorem coe_slashSolutionsEquiv_apply (k : ℤ) (B₁ B₀ : ℍ → ℂ) (γ : SL(2, ℤ))
+    (F : serreSolutions k B₁ B₀) :
+    (slashSolutionsEquiv k B₁ B₀ γ F : ℍ → ℂ) = (F : ℍ → ℂ) ∣[k] γ :=
+  (rfl)
+
+/-- The weight-`2` slash of a constant: `β ∣[2] γ = β (cτ + d)⁻²`. -/
+theorem const_slash_apply (β : ℂ) (γ : SL(2, ℤ)) (τ : ℍ) :
+    ((fun _ : ℍ ↦ β) ∣[(2 : ℤ)] γ) τ = β * denom γ τ ^ (-(2 : ℤ)) := by
+  rw [SL_slash_apply]
 
 /-- A function on the upper half-plane whose weight-`k` slash by `γ` vanishes is zero. -/
 theorem eq_zero_of_slash_eq_zero {k : ℤ} {G : ℍ → ℂ} {γ : SL(2, ℤ)} (hG : G ∣[k] γ = 0) :
