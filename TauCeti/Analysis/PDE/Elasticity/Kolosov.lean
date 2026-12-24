@@ -38,9 +38,11 @@ Kolosov's displacement `2μA = κφ′ − conj φ′` and `2μB = −(z conj φ
 ## Main definitions
 
 * `TauCeti.planeDiv u`: the divergence of a plane vector field.
+* `TauCeti.kolosovDisplacement λ μ φ ψ`: the displacement determined by two complex potentials.
 * `TauCeti.planeLameOperator λ μ u`: the plane Lamé operator `μΔu + (λ + μ)∇ div u`.
 
-Their defining formulas are `TauCeti.planeDiv_def` and `TauCeti.planeLameOperator_def`.
+The defining formulas are `TauCeti.planeDiv_def`, `TauCeti.kolosovDisplacement_apply` and
+`TauCeti.planeLameOperator_def`.
 
 ## Main statements
 
@@ -132,6 +134,17 @@ theorem planeLameOperator_eq_of_fderiv_eq (lam mu : ℝ) {u A B : ℂ → ℂ} {
     apply Complex.ext <;> simp <;> ring
   rw [planeLameOperator_def, h2, h2, hd1, hdI, hgrad, map_one, conj_I]
   linear_combination (mu : ℂ) * (a₁ - a₂ - b₁ + b₂) * I_mul_I
+
+/-- The Kolosov displacement associated to the complex potentials `φ` and `ψ`. -/
+def kolosovDisplacement (lam mu : ℝ) (φ ψ : ℂ → ℂ) (z : ℂ) : ℂ :=
+  (((lam + 3 * mu) / (lam + mu) : ℝ) * φ z - z * conj (deriv φ z) - conj (ψ z)) /
+    (2 * (mu : ℂ))
+
+/-- The pointwise formula for the Kolosov displacement. -/
+theorem kolosovDisplacement_apply (lam mu : ℝ) (φ ψ : ℂ → ℂ) (z : ℂ) :
+    kolosovDisplacement lam mu φ ψ z =
+      (((lam + 3 * mu) / (lam + mu) : ℝ) * φ z - z * conj (deriv φ z) - conj (ψ z)) /
+        (2 * (mu : ℂ)) := (rfl)
 
 /-- **Kolosov's formulas.** For `λ + μ ≠ 0` (in elasticity `μ > 0` and `λ + μ > 0`),
 `κ = (λ + 3μ)/(λ + μ)` and holomorphic `φ`, `ψ` on an open set `Ω ⊆ ℂ`, the displacement `u` with
