@@ -15,6 +15,12 @@ derivatives `G(t) = b cos t - a sin t`. Their cross difference at two times depe
 time difference: `F(u) G(v) - G(u) F(v) = (a² + b²) sin (u - v)`
 (`Real.mul_sub_mul_eq_mul_sin_sub`). This is the trigonometric form of the Christoffel–Darboux
 numerator, which produces the sine kernel in bulk scaling limits.
+
+Shifting the phase of the cosine by `Φ` multiplies the cross difference of a sine and a cosine
+by `cos Φ`: `sin A cos (B - Φ) - cos (A - Φ) sin B = cos Φ sin (A - B)` for complex `A`, `B`, `Φ`
+(`Complex.sin_mul_cos_sub_sub_cos_sub_mul_sin`). This evaluates the determinant of pairs of
+functions of the form `sin θ` and `cos (θ - Φ)`, such as the Wronskian of trigonometric
+approximations of Hermite–Biehler functions.
 -/
 
 public section
@@ -31,3 +37,14 @@ theorem mul_sub_mul_eq_mul_sin_sub (a b u v : ℝ) :
   ring
 
 end Real
+
+namespace Complex
+
+/-- The cross difference of a sine and a phase-shifted cosine at two points:
+`sin A cos (B - Φ) - cos (A - Φ) sin B = cos Φ sin (A - B)`. -/
+theorem sin_mul_cos_sub_sub_cos_sub_mul_sin (A B Φ : ℂ) :
+    sin A * cos (B - Φ) - cos (A - Φ) * sin B = cos Φ * sin (A - B) := by
+  rw [cos_sub, cos_sub, sin_sub]
+  ring
+
+end Complex
