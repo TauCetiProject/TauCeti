@@ -30,9 +30,11 @@ density `w` on a ball `B = B(c, R (T - t))` shrinking at speed `R`: for a `C¹` 
 
 Grönwall's inequality then bounds `∫_{B(c, R (T - t))} w t` by its value at an earlier time and the
 integral of the transport residual `∂ₜw + Dw (b)`, assuming only that the time-dependent drift `b`
-is jointly continuous and `C¹` in space at each time in the interval. This is the cone comparison
-in Evans's proof of the uniqueness of semiconcave weak solutions of the Hamilton–Jacobi equation,
-where `w` is a cutoff of the difference of two solutions and `b` the mollified averaged drift.
+is jointly continuous and `C¹` in space at each time in the interval. This is the `C¹` version of
+the cone comparison in Evans's proof of the uniqueness of semiconcave weak solutions of the
+Hamilton–Jacobi equation, where `b` is the mollified averaged drift and Evans's `w` (a smooth
+function of the difference of two Lipschitz solutions) is only Lipschitz, so applying the estimate
+to it requires a further regularization or approximation of `w`.
 
 ## Main statements
 
