@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Variables
+public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
@@ -38,6 +39,9 @@ Over a semiring without zero divisors the total degree is additive on products o
 polynomials, so it is invariant under association and defines a degree on classes of associated
 polynomials.
 
+A univariate polynomial over a multivariate polynomial ring has finitely many nonzero coefficients,
+so their total degrees are bounded.
+
 ## Main definitions
 
 * `Associates.totalDegree`: the total degree of a class of associated polynomials.
@@ -52,6 +56,8 @@ polynomials.
 * `MvPolynomial.degreeOf_sum_C_mul_X_le` and `MvPolynomial.degreeOf_sum_C_mul_X_eq_zero`: a linear
   form `∑ k ∈ s, c k X (f k)` has degree at most `1` in every variable, and degree `0` in every
   variable outside the `f k`.
+* `Polynomial.exists_forall_totalDegree_coeff_le`: the coefficients of a univariate polynomial
+  over a multivariate polynomial ring have bounded total degree.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
@@ -104,6 +110,13 @@ theorem totalDegree_rename_of_injective {σ τ R : Type*} [CommSemiring R] {f : 
     (rename f p).totalDegree = p.totalDegree := by
   rw [← weightedTotalDegree_one, weightedTotalDegree_rename_of_injective hf, Pi.one_comp,
     weightedTotalDegree_one]
+
+/-- The coefficients of a univariate polynomial over a multivariate polynomial ring have bounded
+total degree. -/
+theorem _root_.Polynomial.exists_forall_totalDegree_coeff_le {σ R : Type*} [CommSemiring R]
+    (Q : Polynomial (MvPolynomial σ R)) : ∃ m, ∀ i, (Q.coeff i).totalDegree ≤ m := by
+  obtain ⟨m, hm⟩ := ((Finsupp.finite_range Q.coeff).image totalDegree).bddAbove
+  exact ⟨m, fun i ↦ hm (Set.mem_image_of_mem _ (Set.mem_range_self i))⟩
 
 /-- Every element in the `R`-linear span of a family `x : σ → S` is the value at `x` of a
 multivariate polynomial over `R` of total degree at most `1`. -/

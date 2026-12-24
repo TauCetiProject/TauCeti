@@ -48,7 +48,8 @@ of Poincaré series.
 ## Main definitions
 
 * `TauCeti.GramSize J`: a size for the Gram matrix `J`.
-* `TauCeti.GramSize.vecsOfSize`, `TauCeti.GramSize.matsOfSize`: vectors and matrices of size `i`.
+* `TauCeti.GramSize.vecsOfSize`, `TauCeti.GramSize.matsOfSize`: vectors and matrices of size `i`
+  (`TauCeti.GramSize.vecsOfSize_eq_pi`: the vectors are a product of sets).
 * `TauCeti.GramSize.ofNorm`, `TauCeti.GramSize.ofSubring`: the sizes at a real place and at
   finite places.
 
@@ -176,6 +177,11 @@ variable {κ m n : Type*}
 
 theorem mem_vecsOfSize {v : κ → A} : v ∈ S.vecsOfSize i ↔ ∀ k, v k ∈ S.ofSize i :=
   Iff.rfl
+
+/-- The vectors of size `i` are the product of the sets of numbers of size `i`. -/
+theorem vecsOfSize_eq_pi (i : ℕ) :
+    (S.vecsOfSize i : Set (κ → A)) = Set.univ.pi fun _ ↦ S.ofSize i :=
+  Set.ext fun _ ↦ by simp [mem_vecsOfSize]
 
 theorem mem_matsOfSize {M : Matrix m n A} : M ∈ S.matsOfSize i ↔ ∀ a b, M a b ∈ S.ofSize i :=
   Iff.rfl

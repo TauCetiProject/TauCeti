@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Gradient.SecondOrder
 import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.NonlinearEquations.DennisMore
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -33,7 +34,9 @@ near `x⋆`, and integrating along a segment gives the second-order bound
 (`ApproximatesLinearOn.le_add_inner_gradient_add_inner_div_two`). Positive definiteness of `H`
 gives `m ‖v‖² ≤ ⟪H v, v⟫` with `m > 0` (finite dimension), so `‖p k‖ ≤ (2 / m) ‖∇ f (x k)‖ → 0`,
 and with `s k = ∇ f (x k) + H (p k) = o(‖p k‖)` the decrease and curvature conditions reduce to
-inequalities between `⟪∇ f (x k), p k⟫ ≈ -⟪H (p k), p k⟫` and `‖p k‖²`.
+inequalities between `⟪∇ f (x k), p k⟫ ≈ -⟪H (p k), p k⟫` and `‖p k‖²`. With unit steps the same
+estimate on `s k` gives the superlinear rate, by the residual form of the Dennis–Moré
+characterization (`TauCeti.superlinear_iff_isLittleO_add_apply`).
 
 ## Main results
 
@@ -162,43 +165,25 @@ private theorem eventually_isWolfeStep_one {f : E → ℝ} {H : E →L[ℝ] E} {
   · rw [one_smul]
     exact curvature_of_estimates hc₂.le hcoer ht2 hest' hxk hxpk hres
 
-/-- Part (ii) of `eventually_isWolfeStep_one_and_superlinear`: with unit steps, `H` applied to the
-new error `x k + p k - x⋆` is `(H (x k - x⋆) - ∇ f (x k)) + s k`, of size `o(‖x k - x⋆‖)`. -/
+/-- Part (ii) of `eventually_isWolfeStep_one_and_superlinear`: with unit steps, `p k` is the step
+`x (k + 1) - x k`, so the estimate `∇ f (x k) + H (p k) = o(‖p k‖)` gives the superlinear rate by
+`superlinear_iff_isLittleO_add_apply`. -/
 private theorem tendsto_superlinear {f : E → ℝ} {H : E →L[ℝ] E} {m : ℝ} {x p : ℕ → E}
     {α : ℕ → ℝ} {xs : E} (hstrict : HasStrictFDerivAt (∇ f) H xs)
-    (hx : ∀ k, x (k + 1) = x k + α k • p k) (hg : ∇ f xs = 0)
+    (hx : ∀ k, x (k + 1) = x k + α k • p k) (hlim : Tendsto x atTop (𝓝 xs))
     (hm : 0 < m) (hH : ∀ v, m * ‖v‖ ≤ ‖H v‖)
     (hs : ∀ η > 0, ∀ᶠ k in atTop, ‖∇ f (x k) + H (p k)‖ ≤ η * ‖p k‖)
-    (hnear : ∀ s ∈ 𝓝 xs, ∀ᶠ k in atTop, x k ∈ s ∧ x k + p k ∈ s)
     (hα : ∀ᶠ k in atTop, α k = 1) :
     Tendsto (fun k => ‖x (k + 1) - xs‖ / ‖x k - xs‖) atTop (𝓝 0) := by
-  refine tendsto_order.2 ⟨fun a ha ↦ Eventually.of_forall fun k ↦ ha.trans_le (by positivity),
-    fun b hb ↦ ?_⟩
-  obtain ⟨t, ht, ht1, ht2⟩ : ∃ t : ℝ≥0, 0 < t ∧ (t : ℝ) ≤ m / 2 ∧ (t : ℝ) ≤ b * m / 8 := by
-    have h : 0 < min (m / 2) (b * m / 8) := by positivity
-    exact ⟨⟨_, h.le⟩, h, min_le_left _ _, min_le_right _ _⟩
-  obtain ⟨s, hsxs, hest⟩ := hstrict.approximates_deriv_on_nhds (Or.inr ht)
-  filter_upwards [hs t ht, hnear s hsxs, hα] with k hsk hxk hαk
-  rw [hx k, hαk, one_smul]
-  set e := x k - xs
-  set e' := x k + p k - xs
-  have hgrad := hest _ hxk.1 _ (mem_of_mem_nhds hsxs)
-  rw [hg, sub_zero] at hgrad
-  have hHe' : H e' = (H e - ∇ f (x k)) + (∇ f (x k) + H (p k)) := by
-    simp only [e, e', map_sub, map_add]
-    abel
-  have hpe : ‖p k‖ ≤ ‖e'‖ + ‖e‖ := by
-    simpa [e, e'] using norm_sub_le e' e
-  have h1 := hH e'
-  have h2 : ‖H e'‖ ≤ t * ‖e‖ + t * ‖p k‖ := by
-    rw [hHe']
-    refine (norm_add_le _ _).trans (add_le_add ?_ hsk)
-    rwa [norm_sub_rev]
-  have h3 := mul_le_mul_of_nonneg_left hpe t.coe_nonneg
-  have h4 := mul_le_mul_of_nonneg_right ht1 (norm_nonneg e')
-  have h5 := mul_le_mul_of_nonneg_right ht2 (norm_nonneg e)
-  have hfin : ‖e'‖ ≤ b / 2 * ‖e‖ := le_of_mul_le_mul_left (by linarith) hm
-  exact (div_le_of_le_mul₀ (norm_nonneg _) (by positivity) hfin).trans_lt (by linarith)
+  have hA : AntilipschitzWith ⟨m⁻¹, (inv_pos.2 hm).le⟩ H :=
+    H.antilipschitz_of_bound fun v ↦ (le_inv_mul_iff₀ hm).2 (hH v)
+  have hstep : ∀ᶠ k in atTop, p k = x (k + 1) - x k := by
+    filter_upwards [hα] with k hk
+    rw [hx, hk, one_smul, add_sub_cancel_left]
+  refine ((superlinear_iff_isLittleO_add_apply hstrict hA hlim).2
+    (.of_bound fun η hη ↦ ?_)).1.norm_norm.tendsto_div_nhds_zero
+  filter_upwards [hs η hη, hstep] with k hk hpk
+  rwa [← hpk]
 
 /-- **The unit step near a nondegenerate minimizer** (Nocedal–Wright, Theorem 3.6, with
 `c₁ < 1/2`). Let `f` be `C²` on a finite-dimensional space, `x (k + 1) = x k + α k • p k` with
@@ -227,6 +212,6 @@ theorem eventually_isWolfeStep_one_and_superlinear [FiniteDimensional ℝ E] {f 
     (hlim.eventually_mem hs).and ((add_zero xs ▸ hlim.add hpt).eventually_mem hs)
   exact ⟨eventually_isWolfeStep_one hc₁ hc₂ (hf.differentiable (by norm_num)) hstrict hm hcoer
       hs hnear,
-    tendsto_superlinear hstrict hx hg hm hHv hs hnear⟩
+    tendsto_superlinear hstrict hx hlim hm hHv hs⟩
 
 end TauCeti
