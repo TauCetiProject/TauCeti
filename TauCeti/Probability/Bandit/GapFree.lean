@@ -21,13 +21,14 @@ confidence level `1 / n²` on a `c`-sub-Gaussian bandit has this form with `A = 
 ## Main statements
 
 * `TauCeti.Bandit.regret_le_mul_add_div_add_of_integral_pullCount_le`: for every threshold
-  `Δ > 0`, `regret ν π n ≤ n Δ + K B / Δ + A Σ_a Δ_a`.
+  `Δ > 0`, `regret ν π n ≤ n Δ + K B / Δ + A Σ_a Δ_a`, assuming the per-arm bound only for the
+  arms of gap at least `Δ`.
 * `TauCeti.Bandit.regret_le_two_mul_sqrt_add_of_integral_pullCount_le`: the optimized form
   `regret ν π n ≤ 2 √(B n K) + A Σ_a Δ_a`.
 
 Here `K` is the number of arms, and both statements assume that every arm has a finite mean and
-that `E[pullCount a n] ≤ A + B / Δ_a²` for every arm `a` with `Δ_a > 0`, with `A ≥ 0`; the
-first also assumes `B ≥ 0`.
+that `E[pullCount a n] ≤ A + B / Δ_a²`, with `A ≥ 0`, for every arm `a` with `Δ_a > 0` (with
+`Δ_a ≥ Δ` in the first); the first also assumes `B ≥ 0`.
 
 ## References
 
@@ -47,14 +48,14 @@ namespace TauCeti.Bandit
 variable {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] [Fintype ι] [Nonempty ι]
   [DecidableEq ι] {ν : ι → ProbabilityMeasure ℝ} (π : Policy ι) {n : ℕ} {A B : ℝ}
 
-/-- **Regret at a threshold.** If every arm has a finite mean and every arm `a` of positive gap
-has expected pull count `E[pullCount a n] ≤ A + B / Δ_a²` with `A, B ≥ 0`, then for every
-threshold `Δ > 0` the regret after `n` rounds is at most `n Δ + K B / Δ + A Σ_a Δ_a`, where `K` is
+/-- **Regret at a threshold.** Let `Δ > 0` be a threshold. If every arm has a finite mean and
+every arm `a` of gap `Δ_a ≥ Δ` has expected pull count `E[pullCount a n] ≤ A + B / Δ_a²` with
+`A, B ≥ 0`, then the regret after `n` rounds is at most `n Δ + K B / Δ + A Σ_a Δ_a`, where `K` is
 the number of arms. -/
 theorem regret_le_mul_add_div_add_of_integral_pullCount_le
     (hν : ∀ a, Integrable (fun x ↦ x) (ν a : Measure ℝ)) (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (h : ∀ a, 0 < gap ν a → ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π ≤ A + B / gap ν a ^ 2)
-    {Δ : ℝ} (hΔ : 0 < Δ) :
+    {Δ : ℝ} (hΔ : 0 < Δ)
+    (h : ∀ a, Δ ≤ gap ν a → ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π ≤ A + B / gap ν a ^ 2) :
     regret ν π n ≤ n * Δ + Fintype.card ι * B / Δ + A * ∑ a, gap ν a := by
   -- Each arm contributes at most `Δ E[pullCount a n] + (A Δ_a + B / Δ)`.
   have harm (a : ι) : gap ν a * ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π ≤
@@ -67,7 +68,7 @@ theorem regret_le_mul_add_div_add_of_integral_pullCount_le
       have h2 : 0 ≤ A * gap ν a + B / Δ := by positivity
       linarith
     · have hg0 : 0 < gap ν a := hΔ.trans_le hgΔ
-      have h1 := mul_le_mul_of_nonneg_left (h a hg0) hg
+      have h1 := mul_le_mul_of_nonneg_left (h a hgΔ) hg
       have h2 : gap ν a * (A + B / gap ν a ^ 2) = A * gap ν a + B / gap ν a := by
         field_simp
       have h3 : B / gap ν a ≤ B / Δ := div_le_div_of_nonneg_left hB hΔ hgΔ
@@ -108,8 +109,9 @@ theorem regret_le_two_mul_sqrt_add_of_integral_pullCount_le
   have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
   have hss : s * s = B * n * Fintype.card ι := Real.mul_self_sqrt (by positivity)
   have hn' : (n : ℝ) ≠ 0 := by positivity
-  have key := regret_le_mul_add_div_add_of_integral_pullCount_le π hν hA hB.le h
-    (Δ := s / n) (by positivity)
+  have hΔ : 0 < s / n := by positivity
+  have key := regret_le_mul_add_div_add_of_integral_pullCount_le π hν hA hB.le hΔ
+    fun a ha ↦ h a (hΔ.trans_le ha)
   have e1 : n * (s / n) = s := by field_simp
   have e2 : Fintype.card ι * B / (s / n) = s := by
     rw [div_div_eq_mul_div, div_eq_iff hs.ne', hss]

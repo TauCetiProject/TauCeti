@@ -254,6 +254,7 @@ theorem _root_.MeasureTheory.Measure.integral_pullCount [MeasurableSpace ι]
 
 /-- Under a probability measure `μ` on trajectories with finitely many arms, the expected pull
 counts of all arms before round `n` add up to `n`. -/
+@[simp]
 theorem _root_.MeasureTheory.Measure.sum_integral_pullCount [Fintype ι] [MeasurableSpace ι]
     [MeasurableSingletonClass ι] (μ : Measure (ℕ → ι × ℝ)) [IsProbabilityMeasure μ] (n : ℕ) :
     ∑ a, ∫ ω, (pullCount a n ω : ℝ) ∂μ = n := by
