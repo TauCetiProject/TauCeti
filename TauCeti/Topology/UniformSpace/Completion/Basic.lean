@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.UniformSpace.Completion
 public import Mathlib.Topology.UniformSpace.CompleteSeparated
+public import TauCeti.Topology.UniformSpace.Separation
 
 /-!
 # Neighbourhoods, fibres and range of the map to the separated completion
@@ -48,13 +49,6 @@ instance CauchyFilter.instIsCountablyGeneratedUniformity {α : Type*} [UniformSp
     [(𝓤 α).IsCountablyGenerated] : (𝓤 (CauchyFilter α)).IsCountablyGenerated := by
   obtain ⟨V, hV⟩ := (𝓤 α).exists_antitone_basis
   exact (CauchyFilter.basis_uniformity hV.toHasBasis).isCountablyGenerated
-
-/-- The uniformity of a separation quotient is countably generated if the uniformity of the space
-is. -/
-instance SeparationQuotient.instIsCountablyGeneratedUniformity {α : Type*} [UniformSpace α]
-    [(𝓤 α).IsCountablyGenerated] : (𝓤 (SeparationQuotient α)).IsCountablyGenerated := by
-  rw [SeparationQuotient.uniformity_eq]
-  infer_instance
 
 namespace UniformSpace.Completion
 
