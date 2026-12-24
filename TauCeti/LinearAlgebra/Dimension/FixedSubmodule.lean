@@ -205,15 +205,16 @@ theorem LinearMap.finrank_quotient_fixedSubmodule_dualMap {K V : Type*} [Field K
 vector `b i` of a basis by a scalar `c i`, then the quotient by its fixed space has `finrank` the
 number of indices `i` with `c i ≠ 1`. If there are infinitely many such indices, both sides
 are `0`. -/
-theorem LinearMap.finrank_quotient_fixedSubmodule_of_basis {K V ι : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] (b : Basis ι K V) {f : V →ₗ[K] V} {c : ι → K}
-    (hf : ∀ i, f (b i) = c i • b i) :
-    finrank K (V ⧸ f.fixedSubmodule) = Nat.card {i // c i ≠ 1} := by
-  have hb (i : ι) : (f - LinearMap.id : V →ₗ[K] V) (b i) = (c i - 1) • b i := by simp [hf, sub_smul]
-  have hli : LinearIndependent K fun i : {i // c i ≠ 1} ↦ (f - LinearMap.id : V →ₗ[K] V) (b i) := by
+theorem LinearMap.finrank_quotient_fixedSubmodule_of_basis {R M ι : Type*} [Ring R]
+    [NoZeroDivisors R] [StrongRankCondition R] [AddCommGroup M] [Module R M] (b : Basis ι R M)
+    {f : M →ₗ[R] M} {c : ι → R} (hf : ∀ i, f (b i) = c i • b i) :
+    finrank R (M ⧸ f.fixedSubmodule) = Nat.card {i // c i ≠ 1} := by
+  have hb (i : ι) : (f - LinearMap.id : M →ₗ[R] M) (b i) = (c i - 1) • b i := by simp [hf, sub_smul]
+  have hli : LinearIndependent R fun i : {i // c i ≠ 1} ↦ (f - LinearMap.id : M →ₗ[R] M) (b i) := by
     simp only [hb]
-    exact (b.linearIndependent.comp _ Subtype.val_injective).units_smul fun i ↦
-      Units.mk0 _ (sub_ne_zero.2 i.property)
+    exact (b.linearIndependent.comp _ Subtype.val_injective).smul_of_isRightRegular
+      (w := fun i : {i // c i ≠ 1} ↦ c i - 1) fun i ↦
+        (IsRegular.of_ne_zero' (sub_ne_zero.2 i.property)).right
   rw [LinearMap.fixedSubmodule_eq_ker, (LinearMap.quotKerEquivRange _).finrank_eq,
     b.range_eq_span_comp, Submodule.span_range_eq_span_range_comp_of_eq_zero
       (Subtype.val : {i // c i ≠ 1} → ι) fun i hi ↦ by
