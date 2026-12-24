@@ -175,9 +175,9 @@ variable {A : Type*} [Ring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
   [SelfAdjointDecompose A] [Algebra ℂ A] [StarModule ℂ A]
   {φ : A →ₚ[ℂ] ℂ} {a : ℕ → A}
 
-/-- The squared GNS seminorm of the error of an average of `N` free elements around their common mean
-is the variance of one summand divided by `N`, provided that `φ 1 = 1`, that the `N` summands are
-selfadjoint and have the same first and second moments, and that `N` is nonzero. Neither
+/-- The squared GNS seminorm of the error of an average of `N` free elements around their common
+mean is the variance of one summand divided by `N`, provided that `φ 1 = 1`, that the `N` summands
+are selfadjoint and have the same first and second moments, and that `N` is nonzero. Neither
 faithfulness nor traciality is needed. -/
 theorem IsFreelyIndependentElements.norm_toPreGNS_average_sub_mean_sq
     (h : IsFreelyIndependentElements (φ : A →ₗ[ℂ] ℂ) a) (hφ : φ 1 = 1)
