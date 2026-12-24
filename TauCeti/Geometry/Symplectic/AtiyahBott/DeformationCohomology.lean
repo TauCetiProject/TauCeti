@@ -44,7 +44,7 @@ descended form is the wedge-and-integration pairing `([a], [b]) ↦ ∫_Σ κ(a 
   isomorphisms `H¹_A ≃ H¹_(Φ_u^* A)` induced by gauge transformations
   (`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_gaugeEquiv`).
 
-When the curvature of `A` takes values fixed by the adjoint action, for instance for a flat
+When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat
 connection, and `κ` is nondegenerate, the descended form is nondegenerate, which is twisted Poincaré
 duality for the flat local system `ad P`
 (`TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality`). Its identification with
