@@ -43,6 +43,7 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.tanh_pos_iff`, `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh`
   and `Real.contDiff_tanh` — `Real.tanh` is positive exactly on `(0, ∞)`, nonnegative exactly
   on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and smooth.
+* `Real.abs_tanh` — `|tanh x| = tanh |x|`.
 * `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
@@ -174,6 +175,12 @@ theorem tanh_neg_iff {x : ℝ} : tanh x < 0 ↔ x < 0 := by
 @[simp]
 theorem tanh_pos_iff {x : ℝ} : 0 < tanh x ↔ 0 < x := by
   simpa only [tanh_zero] using tanh_strictMono.lt_iff_lt (a := 0) (b := x)
+
+/-- The absolute value of the hyperbolic tangent is the hyperbolic tangent of the absolute value,
+as for `Real.abs_sinh`. -/
+theorem abs_tanh (x : ℝ) : |tanh x| = tanh |x| := by
+  rw [tanh_eq_sinh_div_cosh, abs_div, abs_sinh, abs_of_pos (cosh_pos x), ← cosh_abs,
+    ← tanh_eq_sinh_div_cosh]
 
 /-- The hyperbolic tangent is smooth: it is the quotient of `sinh` by the positive function
 `cosh`. -/

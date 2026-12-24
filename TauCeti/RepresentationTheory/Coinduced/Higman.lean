@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import TauCeti.RepresentationTheory.Coinduced
-import TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight
+import TauCeti.GroupTheory.GroupAction.Orbit.Stabilizer.Weight
 
 /-!
 # Higman operators on coinduced representations
