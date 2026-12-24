@@ -86,9 +86,7 @@ noncomputable def seminormalOrthonormalEquiv :
 theorem seminormalOrthonormalEquiv_apply (φ : StandardYoungTableau μ → ℝ)
     (U : StandardYoungTableau μ) :
     seminormalOrthonormalEquiv hQ μ φ U = √(seminormalGamma Q U) * φ U := by
-  change ((weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap φ).ofLp U = _
-  rw [weightedToLpEquiv_toLinearMap, weightedToLp_ofLp]
-  rfl
+  simp only [seminormalOrthonormalEquiv, weightedToLpEquiv_apply, RCLike.ofReal_real_eq_id, id_eq]
 
 @[simp]
 theorem seminormalOrthonormalEquiv_symm_apply
@@ -101,9 +99,8 @@ theorem seminormalOrthonormalEquiv_symm_apply
 theorem inner_seminormalOrthonormalEquiv (φ ψ : StandardYoungTableau μ → ℝ) :
     ⟪seminormalOrthonormalEquiv hQ μ φ, seminormalOrthonormalEquiv hQ μ ψ⟫_ℝ =
       seminormalForm Q μ φ ψ := by
-  change ⟪(weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap φ,
-    (weightedToLpEquiv (seminormalGamma_pos hQ)).toLinearMap ψ⟫_ℝ = _
-  rw [weightedToLpEquiv_toLinearMap, inner_weightedToLp (fun U =>
+  rw [seminormalOrthonormalEquiv, ← LinearEquiv.coe_toLinearMap, weightedToLpEquiv_toLinearMap,
+    inner_weightedToLp (fun U =>
     (seminormalGamma_pos hQ U).le), seminormalForm_apply]
   simp only [RCLike.inner_apply, conj_trivial, RCLike.ofReal_real_eq_id, id_eq]
   exact Finset.sum_congr rfl fun _ _ => by ring
@@ -278,7 +275,7 @@ theorem exists_linearIsometryEquiv_pi_seminormalOrthogonalBlockRep [FiniteDimens
   classical
   have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent (fun _ hd _ =>
       additiveContent_natCast_ne_zero_of_pos (sq_pos_of_ne_zero q.ne_zero) hd) μ.val) ≠ 0 :=
-    seminormalCentralIdempotent_ne_zero_of_finrank_range (fun _ hd _ =>
+    map_seminormalCentralIdempotent_ne_zero_of_finrank_range (fun _ hd _ =>
         additiveContent_natCast_ne_zero_of_pos (sq_pos_of_ne_zero q.ne_zero) hd) ρ μ.val
       (by simpa only [ite_eq_left μ.property] using hp μ.val)
   choose j hj using fun μ : {μ // p μ} =>

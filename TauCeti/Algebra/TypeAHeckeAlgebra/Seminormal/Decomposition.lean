@@ -132,7 +132,7 @@ theorem range_seminormalCentralIdempotent_eq_range_of_comp_seminormalBlockRep_eq
 end Intertwiner
 
 /-- A Young summand of the expected positive dimension has a nonzero central idempotent action. -/
-theorem seminormalCentralIdempotent_ne_zero_of_finrank_range (μ : n.Partition)
+theorem map_seminormalCentralIdempotent_ne_zero_of_finrank_range (μ : n.Partition)
     (hμ : Module.finrank K (LinearMap.range (ρ (seminormalCentralIdempotent hn μ))) =
       standardCount (YoungDiagram.ofPartition μ)) :
     ρ (seminormalCentralIdempotent hn μ) ≠ 0 := by
@@ -153,7 +153,7 @@ theorem exists_linearEquiv_pi_seminormalBlockRep [FiniteDimensional K V]
       ∀ a w, φ (fun μ => seminormalBlockRep hn μ.val a (w μ)) = ρ a (φ w) := by
   classical
   have hne (μ : {μ // p μ}) : ρ (seminormalCentralIdempotent hn μ.val) ≠ 0 :=
-    seminormalCentralIdempotent_ne_zero_of_finrank_range hn ρ μ.val
+    map_seminormalCentralIdempotent_ne_zero_of_finrank_range hn ρ μ.val
       (by simpa only [ite_eq_left μ.property] using hp μ.val)
   choose ι hιinj hιρ using fun μ : {μ // p μ} =>
     exists_injective_comp_seminormalBlockRep_eq_comp hn ρ μ.val (hne μ)

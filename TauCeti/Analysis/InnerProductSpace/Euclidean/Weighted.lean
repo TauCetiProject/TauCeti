@@ -72,6 +72,14 @@ theorem weightedToLpEquiv_toLinearMap {w : α → ℝ} (hw : ∀ a, 0 < w a) :
   simp [weightedToLpEquiv, weightedToLp, LinearEquiv.smulOfUnit,
     Units.smul_def, Real.val_sqrtUnit]
 
+/-- Coordinates of the positive-weight realization. -/
+@[simp]
+theorem weightedToLpEquiv_apply {w : α → ℝ} (hw : ∀ a, 0 < w a) (x : α → 𝕜) (a : α) :
+    weightedToLpEquiv hw x a = (Real.sqrt (w a) : 𝕜) * x a := by
+  rw [← LinearEquiv.coe_toLinearMap, weightedToLpEquiv_toLinearMap]
+  -- The function coercion of Euclidean space is `WithLp.ofLp`.
+  exact weightedToLp_ofLp w x a
+
 /-- Coordinates of the inverse positive-weight realization. -/
 @[simp]
 theorem weightedToLpEquiv_symm_apply {w : α → ℝ} (hw : ∀ a, 0 < w a)
