@@ -85,6 +85,7 @@ def IsRepresentedBy : GromovBordification X → (ℕ → X) → Prop
 theorem isRepresentedBy_ofSpace {y : X} : (ofSpace y).IsRepresentedBy x ↔ Tendsto x atTop (𝓝 y) :=
   Iff.rfl
 
+@[simp]
 theorem isRepresentedBy_ofBoundary {ξ : GromovBoundary X} : (ofBoundary ξ).IsRepresentedBy x ↔
     ∃ hx : ConvergesAtInfinity x, GromovBoundary.mk x hx = ξ :=
   Iff.rfl

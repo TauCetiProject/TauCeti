@@ -139,7 +139,7 @@ end GromovBordification
 open GromovBordification
 
 /-- An isometric embedding does not increase extended Gromov products. -/
-theorem extGromovProduct_map_le (hf : Isometry f) (p : X) (a b : GromovBordification X) :
+theorem _root_.Isometry.extGromovProduct_map_le (hf : Isometry f) (p : X) (a b : GromovBordification X) :
     extGromovProduct (f p) (a.map f hf) (b.map f hf) ≤ extGromovProduct p a b :=
   le_extGromovProduct_iff.2 fun x y hx hy ↦ by
     simpa only [Function.comp_apply, hf.gromovProduct_eq] using
@@ -159,39 +159,39 @@ theorem IsHyperbolicWith.extGromovProduct_le_map_add {δ : ℝ} (h : IsHyperboli
 
 /-- An isometric equivalence preserves extended Gromov products. -/
 @[simp]
-theorem extGromovProduct_map (e : X ≃ᵢ Y) (p : X) (a b : GromovBordification X) :
+theorem _root_.IsometryEquiv.extGromovProduct_map (e : X ≃ᵢ Y) (p : X) (a b : GromovBordification X) :
     extGromovProduct (e p) (a.map e e.isometry) (b.map e e.isometry) = extGromovProduct p a b := by
-  refine (extGromovProduct_map_le e.isometry p a b).antisymm ?_
-  simpa [e.symm_comp_self] using extGromovProduct_map_le e.symm.isometry (e p)
+  refine (e.isometry.extGromovProduct_map_le p a b).antisymm ?_
+  simpa [e.symm_comp_self] using e.symm.isometry.extGromovProduct_map_le (e p)
     (a.map e e.isometry) (b.map e e.isometry)
 
 /-- An isometric equivalence preserves the extended Gromov products of two boundary points. -/
 @[simp]
-theorem extGromovProduct_ofBoundary_map_ofBoundary_map (e : X ≃ᵢ Y) (p : X)
+theorem _root_.IsometryEquiv.extGromovProduct_ofBoundary_map_ofBoundary_map (e : X ≃ᵢ Y) (p : X)
     (ξ η : GromovBoundary X) :
     extGromovProduct (e p) (ofBoundary (ξ.map e e.isometry)) (ofBoundary (η.map e e.isometry)) =
       extGromovProduct p (ofBoundary ξ) (ofBoundary η) := by
-  simpa only [map_ofBoundary] using extGromovProduct_map e p (ofBoundary ξ) (ofBoundary η)
+  simpa only [map_ofBoundary] using e.extGromovProduct_map p (ofBoundary ξ) (ofBoundary η)
 
 /-- An isometric equivalence preserves the extended Gromov products of a boundary point with a point
 of the space. -/
 @[simp]
-theorem extGromovProduct_ofBoundary_map_ofSpace_apply (e : X ≃ᵢ Y) (p : X) (ξ : GromovBoundary X)
+theorem _root_.IsometryEquiv.extGromovProduct_ofBoundary_map_ofSpace_apply (e : X ≃ᵢ Y) (p : X) (ξ : GromovBoundary X)
     (y : X) :
     extGromovProduct (e p) (ofBoundary (ξ.map e e.isometry)) (ofSpace (e y)) =
       extGromovProduct p (ofBoundary ξ) (ofSpace y) := by
   simpa only [map_ofBoundary, map_ofSpace] using
-    extGromovProduct_map e p (ofBoundary ξ) (ofSpace y)
+    e.extGromovProduct_map p (ofBoundary ξ) (ofSpace y)
 
 /-- An isometric equivalence preserves the extended Gromov products of a point of the space with a
 boundary point. -/
 @[simp]
-theorem extGromovProduct_ofSpace_apply_ofBoundary_map (e : X ≃ᵢ Y) (p y : X)
+theorem _root_.IsometryEquiv.extGromovProduct_ofSpace_apply_ofBoundary_map (e : X ≃ᵢ Y) (p y : X)
     (ξ : GromovBoundary X) :
     extGromovProduct (e p) (ofSpace (e y)) (ofBoundary (ξ.map e e.isometry)) =
       extGromovProduct p (ofSpace y) (ofBoundary ξ) := by
   simpa only [map_ofBoundary, map_ofSpace] using
-    extGromovProduct_map e p (ofSpace y) (ofBoundary ξ)
+    e.extGromovProduct_map p (ofSpace y) (ofBoundary ξ)
 
 /-! ### Continuity -/
 
@@ -238,7 +238,7 @@ private theorem continuous_map_isometryEquiv (e : X ≃ᵢ Y) :
     rw [Set.mem_preimage, map_ofBoundary] at hξ
     obtain ⟨V, hV, hVU⟩ := hU' _ hξ
     refine ⟨V, hV, fun a ha ↦ hVU ?_⟩
-    rwa [Set.mem_preimage, ← map_ofBoundary, extGromovProduct_map]
+    rwa [Set.mem_preimage, ← map_ofBoundary, e.extGromovProduct_map]
 
 private theorem continuous_boundaryMap_isometryEquiv (e : X ≃ᵢ Y) :
     Continuous (GromovBoundary.map e e.isometry) :=
@@ -363,13 +363,31 @@ section Group
 
 variable {G : Type*} [Group G] [MulAction G X] [IsIsometricSMul G X]
 
+/-- An element `g` of a group acts on the Gromov boundary as the map induced by the isometric
+equivalence `IsometryEquiv.constSMul g`. -/
+@[to_additive
+/-- An element `g` of an additive group acts on the Gromov boundary as the map induced by the
+isometric equivalence `IsometryEquiv.constVAdd g`. -/]
+theorem GromovBoundary.smul_eq_map_constSMul (g : G) (ξ : GromovBoundary X) :
+    g • ξ = ξ.map (IsometryEquiv.constSMul g) (IsometryEquiv.constSMul g).isometry := by
+  cases ξ with | mk x hx => simp [Function.comp_def]
+
+/-- An element `g` of a group acts on the Gromov bordification as the map induced by the isometric
+equivalence `IsometryEquiv.constSMul g`. -/
+@[to_additive
+/-- An element `g` of an additive group acts on the Gromov bordification as the map induced by the
+isometric equivalence `IsometryEquiv.constVAdd g`. -/]
+theorem GromovBordification.smul_eq_map_constSMul (g : G) (a : GromovBordification X) :
+    g • a = a.map (IsometryEquiv.constSMul g) (IsometryEquiv.constSMul g).isometry := by
+  cases a <;> simp [GromovBoundary.smul_eq_map_constSMul]
+
 /-- An isometric group action preserves extended Gromov products. -/
 @[to_additive (attr := simp)
 /-- An isometric additive group action preserves extended Gromov products. -/]
 theorem extGromovProduct_smul_smul_smul (g : G) (p : X) (a b : GromovBordification X) :
-    extGromovProduct (g • p) (g • a) (g • b) = extGromovProduct p a b :=
-  -- By definition, `g` acts as the map induced by `IsometryEquiv.constSMul g`.
-  extGromovProduct_map (IsometryEquiv.constSMul g) p a b
+    extGromovProduct (g • p) (g • a) (g • b) = extGromovProduct p a b := by
+  simpa only [GromovBordification.smul_eq_map_constSMul, IsometryEquiv.constSMul_apply] using
+    (IsometryEquiv.constSMul g).extGromovProduct_map p a b
 
 /-- An isometric group action preserves the extended Gromov products of two boundary points. -/
 @[to_additive (attr := simp)
@@ -412,16 +430,20 @@ homeomorphisms. -/
 /-- An additive group that acts on a space by isometries acts on its Gromov bordification by
 homeomorphisms. -/]
 instance : ContinuousConstSMul G (GromovBordification X) where
-  -- By definition, `g` acts as the map induced by `IsometryEquiv.constSMul g`.
-  continuous_const_smul g := (IsometryEquiv.constSMul g).gromovBordificationHomeomorph.continuous
+  continuous_const_smul g := by
+    simpa only [GromovBordification.smul_eq_map_constSMul,
+      ← IsometryEquiv.gromovBordificationHomeomorph_apply] using
+      (IsometryEquiv.constSMul g).gromovBordificationHomeomorph.continuous
 
 /-- A group that acts on a space by isometries acts on its Gromov boundary by homeomorphisms. -/
 @[to_additive
 /-- An additive group that acts on a space by isometries acts on its Gromov boundary by
 homeomorphisms. -/]
 instance : ContinuousConstSMul G (GromovBoundary X) where
-  -- By definition, `g` acts as the map induced by `IsometryEquiv.constSMul g`.
-  continuous_const_smul g := (IsometryEquiv.constSMul g).gromovBoundaryHomeomorph.continuous
+  continuous_const_smul g := by
+    simpa only [GromovBoundary.smul_eq_map_constSMul,
+      ← IsometryEquiv.gromovBoundaryHomeomorph_apply] using
+      (IsometryEquiv.constSMul g).gromovBoundaryHomeomorph.continuous
 
 end Group
 

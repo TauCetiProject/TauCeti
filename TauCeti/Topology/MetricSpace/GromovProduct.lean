@@ -89,9 +89,17 @@ theorem abs_gromovProduct_sub_gromovProduct_le_dist_right (x y z z' : X) :
   grind [gromovProduct_eq, dist_comm, dist_triangle x z z', dist_triangle x z' z,
     dist_triangle y z z', dist_triangle y z' z]
 
-/-- The Gromov product of two real numbers at `0`. -/
-theorem gromovProduct_real_zero (s t : ℝ) :
-    gromovProduct 0 s t = max (max (min s t) (min (-s) (-t))) 0 := by
+/-- The Gromov product of two real numbers `s` and `t` at `p` is the distance from `p` to the
+interval between `s` and `t`. -/
+theorem gromovProduct_real (p s t : ℝ) :
+    gromovProduct p s t = max (max (min s t - p) (p - max s t)) 0 := by
   grind [gromovProduct_eq, Real.dist_eq]
+
+/-- The Gromov products of two families of real numbers that tend to `+∞` tend to infinity. -/
+theorem tendsto_gromovProduct_real_of_tendsto_atTop {ι : Type*} {l : Filter ι} {f g : ι → ℝ}
+    (p : ℝ) (hf : Tendsto f l atTop) (hg : Tendsto g l atTop) :
+    Tendsto (fun i ↦ gromovProduct p (f i) (g i)) l atTop :=
+  tendsto_atTop_mono (fun i ↦ by grind [gromovProduct_real p (f i) (g i)])
+    (tendsto_atTop_add_const_right l (-p) (tendsto_inf_atTop _ hf hg))
 
 end Metric
