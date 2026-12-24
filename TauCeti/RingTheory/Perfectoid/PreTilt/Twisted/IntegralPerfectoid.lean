@@ -55,7 +55,7 @@ isomorphism, and its kernel has no distinguished generator.
 ## Main results
 
 * `TauCeti.TwistedPreTilt.exists_associated_teichmuller₀`: some sharp is a unit multiple of `π`.
-* `TauCeti.TwistedPreTilt.ker_coeffResidue_zero`: if `a♯` is a unit multiple of `π`, then
+* `TauCeti.TwistedPreTilt.ker_coeffResidue_zero_eq_span`: if `a♯` is a unit multiple of `π`, then
   `R^(♭,P) → R ⧸ π` has kernel `(a)`.
 * `TauCeti.RamifiedWittVector.ker_fontaineTheta_eq_span_iff_isDistinguished`: an element of
   `ker θ_Q` generates it if and only if it is distinguished.
@@ -167,7 +167,7 @@ theorem exists_associated_teichmuller₀ :
 
 /-- If `a♯` is a unit multiple of `π`, the reduction `R^(♭,P) → R ⧸ π` of the zeroth coordinate has
 kernel `(a)`. -/
-theorem ker_coeffResidue_zero {a : T} (ha : Associated a♯ (algebraMap O R π)) :
+theorem ker_coeffResidue_zero_eq_span {a : T} (ha : Associated a♯ (algebraMap O R π)) :
     RingHom.ker ((coeffResidue 0 : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) = Ideal.span {a} := by
   ext x
   -- The reduction of `x` is that of `x♯`, which is divisible by `π` exactly when `a ∣ x`.
@@ -236,7 +236,8 @@ private theorem exists_mem_ker_isDistinguished :
   · rw [map_add, map_mul, AlgHom.commutes, fontaineTheta_teichmuller, hy]
     linear_combination -hu
   · refine mem_jacobson_of_coeffResidue_eq_zero (n := 0) ?_
-    exact (ker_coeffResidue_zero (π := π) (a := a) ⟨u, hu⟩).ge (Ideal.mem_span_singleton_self a)
+    exact (ker_coeffResidue_zero_eq_span (π := π) (a := a) ⟨u, hu⟩).ge
+      (Ideal.mem_span_singleton_self a)
 
 /-- **A distinguished element of `ker θ_Q` generates it**, for an integral perfectoid ring `R`,
 possibly with `π`-torsion. -/
@@ -251,7 +252,7 @@ theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ : RamifiedWittVector π
   rw [RingHom.mem_ker, RingHom.coe_coe] at hx
   -- `x_0 = ξ_0 b` since `x_0♯` is divisible by `π`, so `x - ξ [b] = π z`.
   obtain ⟨b, hb⟩ : ξ.coeff 0 ∣ x.coeff 0 := by
-    rw [← Ideal.mem_span_singleton, ← ker_coeffResidue_zero (π := π) ha, RingHom.mem_ker,
+    rw [← Ideal.mem_span_singleton, ← ker_coeffResidue_zero_eq_span (π := π) ha, RingHom.mem_ker,
       RingHom.coe_coe, coeffResidue_apply, ← mk_fontaineTheta, hx, map_zero]
   obtain ⟨z, hz⟩ := (hρ.apply_eq_zero_iff (s := x - ξ * teichmuller b)).1 (by simp [hb])
   -- `θ(z)` is killed by `π`, so it is `σ♯` with `ξ_0 σ = 0`, and `π [σ]` is a multiple of `ξ`.
