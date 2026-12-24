@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.ButcherTree.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Basic.Finite.Sigma
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Orderings of rooted trees

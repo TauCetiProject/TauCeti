@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Data.Multiset.Sort
 public import TauCeti.Algebra.Group.Conj
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Sorted centralizer orders of conjugacy classes
