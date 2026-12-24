@@ -74,6 +74,17 @@ theorem relativePicardFppfSheafDegree_sub (σ τ : (relativePicardFppfSheaf f).o
 
 end Additive
 
+/-- Base change preserves the degree function on the underlying points of the test scheme. -/
+@[simp]
+theorem relativePicardFppfSheafDegree_baseChangeIso_hom_app {S' : Scheme.{u}} (g : S' ⟶ S)
+    {T' : (Over S')ᵒᵖ}
+    (σ : (relativePicardFppfSheaf (pullback.fst g f)).obj.obj T') (t : T'.unop.left) :
+    relativePicardFppfSheafDegree f (T := (Over.map g).op.obj T')
+        ((relativePicardFppfSheafBaseChangeIso f g).hom.hom.app T' σ) t =
+      relativePicardFppfSheafDegree (pullback.fst g f) σ t :=
+  relativePicardFppfSheafFiberDegree_baseChangeIso_hom_app f g
+    (T := T') (T'.unop.left.fromSpecAlgebraicClosure t) σ
+
 variable [QuasiCompact f] [QuasiSeparated f]
 
 /-- Extending the field of a geometric point leaves the fibre degree unchanged. -/
@@ -173,18 +184,6 @@ theorem relativePicardFppfSheafDegree_eq_iff {T : Over S}
       relativePicardFppfSheafDegree_apply_geometricPoint f ξ,
       relativePicardFppfSheafFiberDegree_eq_of_restrict_eq f ξ σ a ha]
     exact h _ g a ha _ (𝟙 _) default
-
-omit [QuasiSeparated f] in
-/-- Base change preserves the degree function on the underlying points of the test scheme. -/
-@[simp]
-theorem relativePicardFppfSheafDegree_baseChangeIso_hom_app {S' : Scheme.{u}} (g : S' ⟶ S)
-    [IsSeparated f] {T' : (Over S')ᵒᵖ}
-    (σ : (relativePicardFppfSheaf (pullback.fst g f)).obj.obj T') (t : T'.unop.left) :
-    relativePicardFppfSheafDegree f (T := (Over.map g).op.obj T')
-        ((relativePicardFppfSheafBaseChangeIso f g).hom.hom.app T' σ) t =
-      relativePicardFppfSheafDegree (pullback.fst g f) σ t := by
-  exact relativePicardFppfSheafFiberDegree_baseChangeIso_hom_app f g
-    (T := T') (T'.unop.left.fromSpecAlgebraicClosure t) σ
 
 /-- Membership in the degree-`d` subfunctor means that the pointwise degree is constantly `d`. -/
 theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}
