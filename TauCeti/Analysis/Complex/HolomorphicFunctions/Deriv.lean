@@ -29,6 +29,8 @@ to zero uniformly, while their derivatives `z ^ (n - 1)` converge to zero only l
 
 * `TauCeti.HolomorphicFunctions.derivCLM_mul` and `TauCeti.HolomorphicFunctions.derivCLM_comp`:
   the Leibniz and chain rules.
+* `TauCeti.HolomorphicFunctions.derivCLM_eq_iff`: `derivCLM U f = g` exactly when `g` is the
+  derivative of `f` at every point of `U`.
 * `TauCeti.HolomorphicFunctions.derivCLM_pow_apply`: powers of `derivCLM` are iterated derivatives.
 * `TauCeti.HolomorphicFunctions.continuous_jet`: finite jets are continuous.
 
@@ -78,6 +80,22 @@ theorem derivCLM_apply (f : holomorphicFunctions U) (z : U) :
 theorem extend_derivCLM (f : holomorphicFunctions U) :
     EqOn (extend (derivCLM U f)) (deriv (extend f)) U := fun z hz => by
   rw [extend_apply _ ⟨z, hz⟩, derivCLM_apply]
+
+/-- At every point of `U`, the zero extension of `f` has derivative given by `derivCLM U f`. -/
+theorem hasDerivAt_extend (f : holomorphicFunctions U) {z : ℂ} (hz : z ∈ U) :
+    HasDerivAt (extend f) (extend (derivCLM U f) z) z := by
+  rw [extend_derivCLM f hz]
+  exact ((differentiableOn_extend f).differentiableAt (U.isOpen.mem_nhds hz)).hasDerivAt
+
+/-- The derivative is the unique holomorphic function on `U` whose values are the derivatives
+of `f` at the points of `U`. -/
+theorem derivCLM_eq_iff {f g : holomorphicFunctions U} :
+    derivCLM U f = g ↔ ∀ z : U, HasDerivAt (extend f) (g.val z) z := by
+  refine ⟨?_, fun h => ?_⟩
+  · rintro rfl z
+    simpa only [extend_apply] using hasDerivAt_extend f z.property
+  · ext z
+    rw [derivCLM_apply, (h z).deriv]
 
 /-- The derivative is computed by any ambient holomorphic representative. -/
 @[simp]
