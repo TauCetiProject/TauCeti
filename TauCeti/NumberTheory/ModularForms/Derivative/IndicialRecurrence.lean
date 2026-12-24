@@ -31,6 +31,17 @@ formal solution exactly when, at every resonant index, the operator residual equ
 coefficient of `h`; this is the finite obstruction to extending the coefficients through that
 index. No convergence or automorphy conclusion is drawn from the recurrence, and
 logarithmic solutions are not considered.
+
+## References
+
+* NIST Digital Library of Mathematical Functions, §2.7(i), equations (2.7.4)–(2.7.6),
+  <https://dlmf.nist.gov/2.7.i>: the classical second-order Frobenius recurrence and resonance.
+* T. Gannon, *The theory of vector-valued modular forms for the modular group*, arXiv:1310.4458,
+  §2.4, equations (15)–(16), pp. 7–8: modular derivatives and differential operators.
+
+The higher-order formal coefficient identities and resonance statements are proved directly
+here. These references do not supply convergence, automorphy or logarithmic solutions for the
+arbitrary formal operator of this file.
 -/
 
 public noncomputable section
@@ -65,6 +76,11 @@ theorem serreStep_def (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) :
     serreStep w α e f =
       C α * f + X * PowerSeries.derivative f - C ((w : ℂ) / 12) * (e * f) := by
   rw [serreStep]
+
+/-- The formal Serre step sends the zero series to zero for any coefficient series. -/
+@[simp]
+theorem serreStep_zero_series (w : ℤ) (α : ℂ) (e : ℂ⟦X⟧) : serreStep w α e 0 = 0 := by
+  simp [serreStep]
 
 /-- Coefficient formula for one formal Serre step. -/
 theorem coeff_serreStep (w : ℤ) (α : ℂ) (e f : ℂ⟦X⟧) (he : coeff 0 e = 1) (n : ℕ) :
@@ -303,134 +319,15 @@ theorem coeff_operator_congr_of_indicialPolynomialEval_eq_zero
     hres, zero_mul, zero_mul, zero_add, zero_add]
   exact operatorResidual_congr hfg
 
-/-- The recursively normalized coefficient sequence in the nonresonant case. -/
-noncomputable def solutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : ℕ → ℂ
-  | 0 => c₀
-  | n + 1 =>
-      -operatorResidual k α e s b (n + 1) (fun m ↦
-          if _h : m < n + 1 then solutionCoeff k α e s b c₀ m else 0) /
-        indicialPolynomialEval k s b (α + (n + 1 : ℕ))
-termination_by n => n
-decreasing_by omega
-
-@[simp]
-theorem solutionCoeff_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : solutionCoeff k α e s b c₀ 0 = c₀ := by
-  rw [solutionCoeff]
-
-/-- The positive-index recurrence, with no implementation-level truncation in its statement. -/
-theorem solutionCoeff_succ (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) (n : ℕ) :
-    solutionCoeff k α e s b c₀ (n + 1) =
-      -operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) /
-        indicialPolynomialEval k s b (α + (n + 1 : ℕ)) := by
-  rw [solutionCoeff]
-  congr 2
-  apply operatorResidual_congr
-  intro m hm
-  simp [hm]
-
-/-- The formal power series assembled from `solutionCoeff`. -/
-noncomputable def formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : ℂ⟦X⟧ :=
-  PowerSeries.mk (solutionCoeff k α e s b c₀)
-
-/-- The coefficients of `formalSolution` are the recursively constructed coefficients. -/
-@[simp]
-theorem coeff_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) (n : ℕ) :
-    coeff n (formalSolution k α e s b c₀) = solutionCoeff k α e s b c₀ n := by
-  simp [formalSolution]
-
-/-- The normalized formal solution has its prescribed constant coefficient. -/
-theorem coeff_zero_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) : coeff 0 (formalSolution k α e s b c₀) = c₀ := by
-  simp only [coeff_formalSolution, solutionCoeff_zero]
-
-/-- At every positive index, the recursively constructed coefficient satisfies its triangular
-coefficient equation. -/
-theorem indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
-    (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ) (n : ℕ)
-    (hn : indicialPolynomialEval k s b (α + (n + 1 : ℕ)) ≠ 0) :
-    indicialPolynomialEval k s b (α + (n + 1 : ℕ)) *
-        solutionCoeff k α e s b c₀ (n + 1) +
-      operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) = 0 := by
-  rw [solutionCoeff_succ]
-  field_simp [hn]
-  ring
-
-/-- If `α` is an indicial root or `c₀ = 0`, and every positive index is nonresonant,
-the recursively constructed series solves the formal equation. -/
-theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
-    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0) :
-    operator k α e s b (formalSolution k α e s b c₀) = 0 := by
-  apply PowerSeries.ext
-  intro n
-  rw [coeff_operator k α e _ he s b n, coeff_formalSolution]
-  simp_rw [coeff_formalSolution]
-  simp only [map_zero]
-  cases n with
-  | zero =>
-      simpa only [solutionCoeff_zero, operatorResidual_zero, Nat.cast_zero, add_zero] using h₀
-  | succ n =>
-      exact indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
-        k α e s b c₀ n (hn (n + 1) (by omega))
-
-/-- A formal solution with the prescribed constant coefficient is the recursively
-constructed one. -/
-theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
-    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0)
-    {f : ℂ⟦X⟧} (hf₀ : coeff 0 f = c₀) (hf : operator k α e s b f = 0) :
-    f = formalSolution k α e s b c₀ := by
-  apply PowerSeries.ext
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-      cases n with
-      | zero => simpa only [coeff_zero_formalSolution] using hf₀
-      | succ n =>
-          have hfcoeff := congrArg (coeff (n + 1)) hf
-          rw [coeff_operator k α e f he s b (n + 1)] at hfcoeff
-          simp only [map_zero] at hfcoeff
-          have hres := operatorResidual_congr (k := k) (α := α) (e := e) (s := s) (b := b)
-            (n := n + 1) (c := fun m ↦ coeff m f)
-            (d := solutionCoeff k α e s b c₀) (fun m hm ↦ by
-              rw [← coeff_formalSolution]
-              exact ih m hm)
-          rw [hres] at hfcoeff
-          have hI := hn (n + 1) (by omega)
-          have hscoeff := indicialPolynomialEval_mul_solutionCoeff_add_operatorResidual_eq_zero
-            k α e s b c₀ n hI
-          rw [coeff_formalSolution]
-          apply (mul_left_cancel₀ hI)
-          linear_combination hfcoeff - hscoeff
-
-/-- Existence and uniqueness of a formal solution with prescribed constant coefficient `c₀`,
-assuming `indicialPolynomialEval k s b α * c₀ = 0` and nonresonance at every positive index. -/
-theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
-    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
-    (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
-    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0) :
-    ∃! f : ℂ⟦X⟧, coeff 0 f = c₀ ∧ operator k α e s b f = 0 := by
-  refine ⟨formalSolution k α e s b c₀, ?_, ?_⟩
-  · exact ⟨coeff_zero_formalSolution k α e s b c₀,
-      operator_formalSolution_eq_zero k α e he s b c₀ h₀ hn⟩
-  · intro f hf
-    exact formalSolution_unique k α e he s b c₀ hn hf.1 hf.2
-
 /-! ### Resonant indices -/
 
 /-- The Serre iterates send the zero series to zero. -/
-private theorem serreIterate_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j : ℕ) :
+@[simp]
+theorem serreIterate_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j : ℕ) :
     serreIterate k α e j 0 = 0 := by
   induction j with
   | zero => rfl
-  | succ j ih => simp [ih, serreStep]
+  | succ j ih => simp [ih]
 
 /-- The formal operator sends the zero series to zero. -/
 @[simp]
@@ -438,11 +335,19 @@ theorem operator_zero_series (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ) (b 
     operator k α e s b 0 = 0 := by
   simp [operator, serreIterate_zero_series]
 
-/-- The operator residual of the zero coefficient sequence vanishes. -/
-theorem operatorResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : coeff 0 e = 1) (s : ℕ)
+/-- Iteration residuals vanish on the zero coefficient sequence, without normalizing `e`. -/
+@[simp]
+theorem iterateResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (j n : ℕ) :
+    iterateResidual k α e j n (fun _ ↦ 0) = 0 := by
+  induction j generalizing n with
+  | zero => rfl
+  | succ j ih => simp [iterateResidual, ih, lowerConvolution_eq_sum]
+
+/-- The operator residual of the zero coefficient sequence vanishes for every `e`. -/
+@[simp]
+theorem operatorResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     (b : Fin s → ℂ⟦X⟧) (n : ℕ) : operatorResidual k α e s b n (fun _ ↦ 0) = 0 := by
-  have h := coeff_operator k α e 0 he s b n
-  simpa using h.symm
+  simp [operatorResidual, lowerConvolution_eq_sum]
 
 /-- The coefficients of the formal solutions of `operator k α e s b f = h` through resonant
 indices. At an index `n` where `indicialPolynomialEval k s b (α + n)` vanishes the coefficient is
@@ -471,6 +376,25 @@ theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
     intro m hm
     simp [hm]
 
+/-- At a resonant index the coefficient is the prescribed value. -/
+@[simp]
+theorem resonantSolutionCoeff_of_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ)
+    (hn : indicialPolynomialEval k s b (α + n) = 0) :
+    resonantSolutionCoeff k α e s b h t n = t n := by
+  rw [resonantSolutionCoeff_eq]
+  simp [hn]
+
+/-- At a nonresonant index the coefficient is forced by the lower-data recurrence. -/
+theorem resonantSolutionCoeff_of_ne_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ)
+    (hn : indicialPolynomialEval k s b (α + n) ≠ 0) :
+    resonantSolutionCoeff k α e s b h t n =
+      (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
+        indicialPolynomialEval k s b (α + n) := by
+  rw [resonantSolutionCoeff_eq]
+  simp [hn]
+
 /-- **The resonance obstructions.** The series built from `resonantSolutionCoeff` solves
 `operator k α e s b f = h` exactly when, at every resonant index `n`, the operator residual of its
 lower coefficients equals the coefficient of `h`. At a nonresonant index the equation holds by
@@ -496,8 +420,7 @@ theorem operator_mk_resonantSolutionCoeff_eq_iff (k : ℤ) (α : ℂ) (e : ℂ�
     rw [hcoeff n]
     by_cases hn : indicialPolynomialEval k s b (α + n) = 0
     · rw [hn, zero_mul, zero_add, hobs n hn]
-    · rw [resonantSolutionCoeff_eq]
-      simp only [hn, ↓reduceIte]
+    · rw [resonantSolutionCoeff_of_ne_zero k α e s b h t n hn]
       field_simp
       ring
 
@@ -511,11 +434,11 @@ theorem eq_mk_resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : 
   ext n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
-    rw [coeff_mk, resonantSolutionCoeff_eq]
+    rw [coeff_mk]
     by_cases hn : indicialPolynomialEval k s b (α + n) = 0
-    · simp only [hn, ↓reduceIte]
+    · rw [resonantSolutionCoeff_of_eq_zero k α e s b h t n hn]
       exact ht n hn
-    · simp only [hn, ↓reduceIte]
+    · rw [resonantSolutionCoeff_of_ne_zero k α e s b h t n hn]
       have hfn := congrArg (coeff n) hf
       rw [coeff_operator k α e f he s b n,
         operatorResidual_congr (d := resonantSolutionCoeff k α e s b h t)
@@ -535,8 +458,46 @@ theorem existsUnique_resonant_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X�
   refine ⟨PowerSeries.mk (resonantSolutionCoeff k α e s b h t), ⟨fun n hn ↦ ?_,
     (operator_mk_resonantSolutionCoeff_eq_iff k α e he s b h t).mpr hobs⟩,
     fun f hf ↦ eq_mk_resonantSolutionCoeff k α e he s b h t hf.2 hf.1⟩
-  rw [coeff_mk, resonantSolutionCoeff_eq]
-  simp [hn]
+  rw [coeff_mk, resonantSolutionCoeff_of_eq_zero k α e s b h t n hn]
+
+/-- Existence and uniqueness with a prescribed constant coefficient in the nonresonant case,
+as a corollary of the construction through arbitrary resonant indices. -/
+theorem existsUnique_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
+    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
+    (h₀ : indicialPolynomialEval k s b α * c₀ = 0)
+    (hn : ∀ n : ℕ, 0 < n → indicialPolynomialEval k s b (α + n) ≠ 0) :
+    ∃! f : ℂ⟦X⟧, coeff 0 f = c₀ ∧ operator k α e s b f = 0 := by
+  have hobs : ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 →
+      operatorResidual k α e s b n (resonantSolutionCoeff k α e s b 0 (fun _ ↦ c₀)) =
+        coeff n (0 : ℂ⟦X⟧) := by
+    intro n hres
+    by_cases hn0 : n = 0
+    · subst n
+      simp
+    · exact False.elim (hn n (Nat.pos_of_ne_zero hn0) hres)
+  obtain ⟨f, hf, huniq⟩ := existsUnique_resonant_formalSolution k α e he s b 0 (fun _ ↦ c₀) hobs
+  have hiff : ∀ f : ℂ⟦X⟧,
+      (∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 → coeff n f = c₀) ∧
+        operator k α e s b f = 0 ↔ coeff 0 f = c₀ ∧ operator k α e s b f = 0 := by
+    intro f
+    constructor
+    · rintro ⟨ht, hf⟩
+      refine ⟨?_, hf⟩
+      by_cases hr : indicialPolynomialEval k s b α = 0
+      · exact ht 0 (by simpa using hr)
+      · have hfc := congrArg (coeff 0) hf
+        rw [coeff_zero_operator k α e f he s b, map_zero] at hfc
+        have hc₀ := (mul_eq_zero.mp h₀).resolve_left hr
+        have hf₀ := (mul_eq_zero.mp hfc).resolve_left hr
+        exact hf₀.trans hc₀.symm
+    · rintro ⟨hf₀, hf⟩
+      refine ⟨?_, hf⟩
+      intro n hr
+      have hn0 : n = 0 := by
+        by_contra h
+        exact hn n (Nat.pos_of_ne_zero h) hr
+      simpa [hn0] using hf₀
+  exact ⟨f, (hiff f).mp hf, fun g hg ↦ huniq g ((hiff g).mpr hg)⟩
 
 /-- With order one and zero lower term, the indicial polynomial is `z - k / 12`. -/
 theorem indicialPolynomialEval_one_zero (k : ℤ) (z : ℂ) :
