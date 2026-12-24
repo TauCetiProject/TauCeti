@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
@@ -79,37 +80,27 @@ namespace TauCeti
 
 section Even
 
-/-- The entries `1 / (n - i + 1)`, `i < n`, of the last column of the `n + 1` section of the
-kernel `1 / (|k| + 1)` above the diagonal add up to `H_{n+1} - 1`. -/
-private theorem sum_range_inv_sub_add_one {K : Type*} [DivisionRing K] [CharZero K] (n : ℕ) :
-    ∑ i ∈ range n, ((|(i : ℤ) - n| + 1 : ℤ) : K)⁻¹ = harmonic (n + 1) - 1 := by
-  have h : (harmonic (n + 1) : K) - 1 = ∑ i ∈ range n, (((n + 1 : ℕ) : K) - i)⁻¹ := by
-    rw [cast_harmonic_eq_sum_range_succ_inv_sub]
-    simp [sum_range_succ]
-  rw [h]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [abs_sub_comm, abs_of_nonneg (by have := mem_range.1 hi; omega)]
-  push_cast
-  rw [sub_add_eq_add_sub]
-
 /-- The identity `TauCeti.sum_range_sum_range_inv_abs_sub_add_one` over `ℚ`. -/
 private theorem sum_range_sum_range_inv_abs_sub_add_one_rat (n : ℕ) :
     ∑ i ∈ range n, ∑ j ∈ range n, ((|(i : ℤ) - j| + 1 : ℤ) : ℚ)⁻¹ =
       2 * (n + 1) * harmonic n - 3 * n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hcol := sum_range_inv_sub_add_one (K := ℚ) n
-    rw [Rat.cast_id] at hcol
-    have hrow : ∑ j ∈ range n, ((|(n : ℤ) - j| + 1 : ℤ) : ℚ)⁻¹ = harmonic (n + 1) - 1 := by
-      simpa only [abs_sub_comm] using hcol
-    simp only [sum_range_succ, sum_add_distrib, ih, hcol, hrow, sub_self, abs_zero, zero_add,
-      Int.cast_one, inv_one]
-    rw [harmonic_succ]
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  -- Group the entries by lag `h`; the lag `h ≥ 1` contributes `2 (n - h) / (h + 1)`.
+  have hterm (h : ℕ) (hh : h ∈ range n) :
+      (n - h) • (((|(h : ℤ)| + 1 : ℤ) : ℚ)⁻¹ + ((|-(h : ℤ)| + 1 : ℤ) : ℚ)⁻¹) =
+        2 * (n + 1) * ((h + 1 : ℕ) : ℚ)⁻¹ - 2 := by
+    rw [abs_neg, Nat.abs_cast, nsmul_eq_mul, Nat.cast_sub (mem_range.1 hh).le]
     push_cast
-    have : (n + 1 : ℚ) ≠ 0 := by exact_mod_cast n.succ_ne_zero
     field_simp
     ring
+  have hsum := sum_congr rfl hterm
+  rw [sum_sub_distrib, ← mul_sum, ← cast_harmonic_eq_sum_range, Rat.cast_id, sum_const, card_range,
+    range_eq_Ico, sum_eq_sum_Ico_succ_bot hn] at hsum
+  rw [sum_comm, sum_range_sum_range_int_sub_eq (fun k : ℤ ↦ ((|k| + 1 : ℤ) : ℚ)⁻¹) n]
+  simp only [Nat.cast_zero, neg_zero, abs_zero, zero_add, Int.cast_one, inv_one, Nat.sub_zero,
+    nsmul_eq_mul] at hsum ⊢
+  linarith
 
 /-- **The Rayleigh sums of the kernel `1 / (|k| + 1)`.** The entries `1 / (|i - j| + 1)` of the
 `n × n` section add up to `2 (n + 1) H_n - 3n`, where `H_n` is the `n`-th harmonic number. These
@@ -268,14 +259,10 @@ theorem hasSum_abs_sign_div_abs_add_one_sub_inv :
     (abs_sign_div_abs_add_one_sub_inv_natCast_add_one n).1
   have hneg := hasSum_inv_add_one_sub_inv_add_two.congr_fun fun n ↦
     (abs_sign_div_abs_add_one_sub_inv_natCast_add_one n).2
-  have hnat : HasSum (fun n : ℕ ↦ |(Int.sign (n : ℤ) : ℝ) / ((|(n : ℤ)| + 1 : ℤ) : ℝ) -
-      ((n : ℤ) : ℝ)⁻¹|) 1 := by
-    refine (hasSum_nat_add_iff' 1).1 ?_
-    simpa only [sum_range_one, Nat.cast_zero, Int.sign_zero, Int.cast_zero, zero_div,
-      _root_.inv_zero, sub_zero, abs_zero, Nat.cast_add, Nat.cast_one] using hpos
-  have h := HasSum.of_nat_of_neg_add_one
-    (f := fun k : ℤ ↦ |(Int.sign k : ℝ) / ((|k| + 1 : ℤ) : ℝ) - (k : ℝ)⁻¹|) hnat hneg
-  rwa [one_add_one_eq_two] at h
+  have h := HasSum.of_add_one_of_neg_add_one
+    (f := fun k : ℤ ↦ |(Int.sign k : ℝ) / ((|k| + 1 : ℤ) : ℝ) - (k : ℝ)⁻¹|) hpos hneg
+  convert h using 1
+  norm_num
 
 variable (𝕜 : Type*) [RCLike 𝕜]
 
