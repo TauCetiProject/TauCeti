@@ -87,9 +87,8 @@ instance : (⊤ : ObjectProperty C).IsThickTensorIdeal where
   prop_tensor _ _ _ _ := trivial
 
 instance [P.IsThickTensorIdeal] {Q : ObjectProperty C} [Q.IsThickTensorIdeal] :
-    (P ⊓ Q).IsThickTensorIdeal :=
-  IsThickTensorIdeal.mk' _ fun X _ hY ↦
-    ⟨prop_tensor_of_tensorLE_top X hY.1, prop_tensor_of_tensorLE_top X hY.2⟩
+    (P ⊓ Q).IsThickTensorIdeal where
+  toTensorLE := inferInstance
 
 /-- The closure operator whose closed object properties are the thick tensor ideals. -/
 def thickTensorIdealClosureOperator : ClosureOperator (ObjectProperty C) :=

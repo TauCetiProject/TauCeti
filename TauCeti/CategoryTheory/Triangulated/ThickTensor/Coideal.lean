@@ -82,6 +82,10 @@ instance {ι : Type*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsColocalizing
     simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
     exact fun i ↦ prop_ihom_obj X (hY i)
 
+instance [P.IsColocalizingCoideal] {Q : ObjectProperty C} [Q.IsColocalizingCoideal] :
+    (P ⊓ Q).IsColocalizingCoideal where
+  prop_ihom_obj X _ hY := ⟨prop_ihom_obj X hY.1, prop_ihom_obj X hY.2⟩
+
 instance : (⊤ : ObjectProperty C).IsColocalizingCoideal where
   prop_ihom_obj _ _ _ := trivial
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 
 /-!
@@ -24,6 +25,9 @@ in `P₁` and `X₂` in `P₂`, is the smallest class `Q` closed under isomorphi
 * `CategoryTheory.ObjectProperty.prop_tensor_right`: absorption on the right in a braided category;
 * `CategoryTheory.ObjectProperty.eq_top_iff_prop_unit`: the criterion for the whole category;
 * `CategoryTheory.ObjectProperty.tensorLE_swap`: `TensorLE` is symmetric in a braided category;
+* `CategoryTheory.ObjectProperty.isZero_tensorObj_of_rightOrthogonal`: in a braided category, if `P`
+  and its right orthogonal are tensor ideals, then `E ⊗ F = 0` for `E` in `P` and `F` in the right
+  orthogonal;
 * `CategoryTheory.ObjectProperty.tensorProduct`: the class of tensor products of two classes, with
   its universal property `CategoryTheory.ObjectProperty.tensorProduct_le_iff`.
 -/
@@ -58,10 +62,27 @@ instance tensorLE_iInf {ι : Sort*} (P : ObjectProperty C) (Q₁ Q₂ : ι → O
     simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
     exact fun i ↦ prop_tensor hX (hY i)
 
+/-- If left tensoring by objects of `P` carries `Q₁` into `Q₂` and `Q₁'` into `Q₂'`, then it carries
+the intersection of `Q₁` and `Q₁'` into that of `Q₂` and `Q₂'`. -/
+instance tensorLE_inf (P Q₁ Q₂ Q₁' Q₂' : ObjectProperty C) [TensorLE P Q₁ Q₂]
+    [TensorLE P Q₁' Q₂'] : TensorLE P (Q₁ ⊓ Q₁') (Q₂ ⊓ Q₂') where
+  prop_tensor _ _ hX hY := ⟨prop_tensor hX hY.1, prop_tensor hX hY.2⟩
+
 /-- In a braided category, the order of the two tensor factors does not matter for `TensorLE`. -/
 lemma tensorLE_swap [BraidedCategory C] (P₁ P₂ Q : ObjectProperty C) [Q.IsClosedUnderIsomorphisms]
     [TensorLE P₁ P₂ Q] : TensorLE P₂ P₁ Q where
   prop_tensor X₂ X₁ h₂ h₁ := Q.prop_of_iso (β_ X₁ X₂) (prop_tensor h₁ h₂)
+
+/-- In a braided category, let `P` and its right orthogonal both be closed under left tensoring by
+arbitrary objects. Then `E ⊗ F` is zero for each `E` in `P` and each `F` right orthogonal to `P`. -/
+lemma isZero_tensorObj_of_rightOrthogonal [BraidedCategory C] [Limits.HasZeroMorphisms C]
+    {P : ObjectProperty C} [TensorLE (⊤ : ObjectProperty C) P P]
+    [TensorLE (⊤ : ObjectProperty C) P.rightOrthogonal P.rightOrthogonal] {E F : C} (hE : P E)
+    (hF : P.rightOrthogonal F) : Limits.IsZero (E ⊗ F) := by
+  -- The braiding `F ⊗ E ⟶ E ⊗ F` goes from an object of `P` to a right orthogonal object.
+  have hEF : P.rightOrthogonal (E ⊗ F) := prop_tensor_of_tensorLE_top E hF
+  have h : (β_ F E).hom = 0 := hEF _ (prop_tensor_of_tensorLE_top F hE)
+  rw [Limits.IsZero.iff_id_eq_zero, ← (β_ F E).inv_hom_id, h, Limits.comp_zero]
 
 section TensorProduct
 
