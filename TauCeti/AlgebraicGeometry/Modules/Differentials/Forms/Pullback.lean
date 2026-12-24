@@ -51,7 +51,9 @@ onto the other
 
 On smooth schemes, the canonical line `det Ω_{X/R}` pulls back along any `f` whose cotangent map is
 an isomorphism, such as an open immersion: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the pullback comparison
-of determinants followed by the determinant of the cotangent map.
+of determinants followed by the determinant of the cotangent map. It also commutes with base change
+along any ring homomorphism `R → S`: `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for
+`X' = X ×_{Spec R} Spec S`.
 
 ## Main declarations
 
@@ -69,7 +71,9 @@ of determinants followed by the determinant of the cotangent map.
   automorphism group of `X` over `Spec R` on global `p`-forms by inverse pullback, with
   `map_ker_differentialFormsRepresentation_autMulEquivOfIso` for its kernel under conjugation;
 * `TauCeti.AlgebraicGeometry.pullbackDetRelativeDifferentialsIso`: the isomorphism
-  `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map.
+  `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map;
+* `TauCeti.AlgebraicGeometry.detRelativeDifferentialsBaseChangeIso`: the isomorphism
+  `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for a base change `X' = X ×_{Spec R} Spec S`.
 
 ## References
 
@@ -296,6 +300,38 @@ lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of
                 FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
             asIso (cotangentMap R f) ≪≫
             eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm)) :=
+  (rfl)
+
+variable {S : Type u} [CommRing S] [Algebra R S] {X' : Scheme.{u}} [X'.Over (Spec (.of S))]
+  [Smooth (X' ↘ Spec (.of S))] {g : X' ⟶ X}
+
+/-- **The determinant of the relative differentials commutes with base change.** For a cartesian
+square `X' = X ×_{Spec R} Spec S`, the isomorphism `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` given by the
+determinant of `relativeDifferentialsBaseChangeIso`. -/
+def detRelativeDifferentialsBaseChangeIso
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    (InvertibleSheaf.pullback g).obj (FiniteLocallyFreeSheaf.relativeDifferentials R X).det ≅
+      (FiniteLocallyFreeSheaf.relativeDifferentials S X').det :=
+  FiniteLocallyFreeSheaf.pullbackDetIsoOfIso g (ObjectProperty.isoMk _
+    (eqToIso (by
+        rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+          FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+      relativeDifferentialsBaseChangeIso H ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm))
+
+/-- `detRelativeDifferentialsBaseChangeIso` is the determinant of
+`relativeDifferentialsBaseChangeIso`, regarded as an isomorphism of finite locally free sheaves. -/
+lemma detRelativeDifferentialsBaseChangeIso_def
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    detRelativeDifferentialsBaseChangeIso H =
+      FiniteLocallyFreeSheaf.pullbackDetIsoOfIso g (ObjectProperty.isoMk _
+        (eqToIso (by
+            rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+              FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+          relativeDifferentialsBaseChangeIso H ≪≫
+          eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm)) :=
   (rfl)
 
 end CanonicalLine

@@ -239,6 +239,12 @@ theorem mem_exceptionalUnits_iff_ne {x : K} : x ∈ exceptionalUnits K ↔ x ≠
   rw [mem_exceptionalUnits, isUnit_iff_ne_zero, isUnit_iff_ne_zero, sub_ne_zero,
     ne_comm (a := (1 : K))]
 
+/-- Over a division ring, the exceptional units form the complement of `{0, 1}`. -/
+theorem exceptionalUnits_eq_compl : exceptionalUnits K = {0, 1}ᶜ := by
+  ext x
+  rw [mem_exceptionalUnits_iff_ne, Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
+    not_or]
+
 /-- Over a division ring, the admissible pairs are the pairs of distinct elements different from
 `0` and `1`. -/
 theorem isFiveTermAdmissible_iff_ne {x y : K} :

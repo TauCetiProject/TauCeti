@@ -68,11 +68,14 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   level containing `K_w`, with a character trivial on `K_w`, are spherical at `w`.
 * `Representation.splitHeckeOperator_eq`, `Representation.exists_splitHeckeOperator_eq`:
   `T_{w,j}` for any uniformizer and existence of a realizing uniformizer.
+* `Representation.splitHeckeOperator_of_le`: `T_{w,j} = T_{w,n}` for `n ≤ j`.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
   `Representation.splitHeckeOperator_apply_eq_finsum`,
   `Representation.splitHeckeOperator_apply_eq_finsum_of_isCosetSystem`: `T_{w,j}` on spherical
   vectors.
+* `Representation.apply_splitHeckeOperator_mem_of_forall_apply_mem`: an additive map whose values
+  on the translates `ρ(ι_w(x)) v` lie in an additive submonoid takes its value at `T_{w,j} v` there.
 * `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
   terms.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
@@ -371,6 +374,13 @@ theorem exists_splitHeckeOperator_eq :
       (w.adicCompletionIntegers E) (w.adicCompletion E)
   exact ⟨ϖ, π, hϖ, hπ, fun j ↦ splitHeckeOperator_eq hw ρ hϖ hπ j⟩
 
+/-- For `n ≤ j`, `T_{w,j} = T_{w,n}`: both are the double coset operator of the scalar matrix
+`ϖ_w`. -/
+theorem splitHeckeOperator_of_le {j : ℕ} (hj : n ≤ j) :
+    ρ.splitHeckeOperator w hw j = ρ.splitHeckeOperator w hw n := by
+  obtain ⟨-, π, -, -, h⟩ := exists_splitHeckeOperator_eq hw ρ
+  rw [h, h, minusculeDiag_of_le π hj, minusculeDiag_of_le π le_rfl]
+
 variable {ρ}
 
 /-- **`T_{w,j}` preserves the vectors spherical at `w`.** -/
@@ -415,6 +425,26 @@ theorem splitHeckeOperator_apply_eq_finsum {ϖ : w.adicCompletionIntegers E}
           minusculeDiag π n j)) v :=
   splitHeckeOperator_apply_eq_finsum_of_isCosetSystem hw hϖ hπ
     (Subgroup.isCosetSystem_out_mul _ _ _) hv
+
+/-- **`T_{w,j}` preserves values on the local orbit.** Let `l : W →+ M` be additive with
+`l (ρ(ι_w(x)) v) ∈ s` for every `x ∈ GL_n(E_w)`, where `s` is an additive submonoid of `M`. Then
+`l (T_{w,j} v) ∈ s`: the operator `T_{w,j}` is a sum of translates `ρ(ι_w(x))`, or `0`. -/
+theorem apply_splitHeckeOperator_mem_of_forall_apply_mem {M S : Type*} [AddCommMonoid M]
+    [SetLike S M] [AddSubmonoidClass S M] {s : S} (l : W →+ M)
+    (hs : ∀ x : GL (Fin n) (w.adicCompletion E), l (ρ (ofSplitPlace E (Fin n) w hw x) v) ∈ s)
+    (j : ℕ) : l (ρ.splitHeckeOperator w hw j v) ∈ s := by
+  obtain ⟨-, π, -, -, h⟩ := ρ.exists_splitHeckeOperator_eq hw
+  rw [h, doubleCosetOperator_def, heckeOperator_def]
+  refine finsum_induction (fun T : Module.End A W ↦ l (T v) ∈ s) (by simp [zero_mem])
+    (fun T₁ T₂ h₁ h₂ ↦ by simpa using add_mem h₁ h₂) fun q ↦ ?_
+  by_cases hq : (q.out : GL (Fin n) (w.adicCompletion E)) ∈ DoubleCoset.doubleCoset
+    (minusculeDiag π n j) (integralGL (w.adicCompletionIntegers E)
+      (w.adicCompletion E) (Fin n)) (integralGL (w.adicCompletionIntegers E)
+      (w.adicCompletion E) (Fin n))
+  · rw [LinearMap.smul_apply, Set.indicator_of_mem hq, Pi.one_apply, one_smul]
+    exact hs _
+  · rw [LinearMap.smul_apply, Set.indicator_of_notMem hq, zero_smul, map_zero]
+    exact zero_mem _
 
 /-- **`T_{w,0}` is the identity on spherical vectors.** -/
 @[simp]

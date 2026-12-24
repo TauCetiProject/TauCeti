@@ -47,6 +47,9 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
   `C + C` of their almost everywhere limit.
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_norm_le`: on a finite measure space, a uniformly essentially
   bounded sequence that converges almost everywhere converges in every finite `Lᵖ` seminorm.
+* `TauCeti.tendsto_eLpNorm_comp_sub_of_ae_tendsto`: on a finite measure space, composing an almost
+  everywhere convergent sequence with a continuous retraction onto a bounded set `K` converges in
+  every finite `Lᵖ` seminorm to the limit, if that limit takes values in `K`.
 * `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
   bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
   `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
@@ -194,6 +197,25 @@ theorem tendsto_eLpNorm_sub_of_ae_norm_le {α E : Type*} [MeasurableSpace α] {�
     (memLp_const (C + C)) (C := 1) (.of_forall fun n ↦ ?_) hlim
   filter_upwards [ae_norm_sub_le_of_ae_tendsto hMC hlim n] with x hx
   simpa using eNorm_le_iff_norm_le.2 (hx.trans (Real.le_norm_self _))
+
+/-- **Composition with a continuous retraction converges in `Lᵖ`.** Let `π` be continuous on an
+open `N ⊇ K`, map `N` into the bounded set `K`, and fix `K` pointwise. If `m k → u` almost
+everywhere, with `u ∈ K` and every `m k ∈ N` almost everywhere, then `π ∘ m k → u` in `Lᵖ` for a
+finite measure and `p < ∞`. -/
+theorem tendsto_eLpNorm_comp_sub_of_ae_tendsto {α F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] [SeminormedAddCommGroup F] {p : ℝ≥0∞} (hp : p ≠ ∞) {K N : Set F}
+    {π : F → F} (hK : Bornology.IsBounded K) (hKN : K ⊆ N) (hN : IsOpen N) (hπc : ContinuousOn π N)
+    (hπN : Set.MapsTo π N K) (hπK : ∀ y ∈ K, π y = y) {m : ℕ → α → F} {u : α → F}
+    (hm : ∀ k, AEStronglyMeasurable (fun x => π (m k x)) μ) (huK : ∀ᵐ x ∂μ, u x ∈ K)
+    (hmN : ∀ k, ∀ᵐ x ∂μ, m k x ∈ N)
+    (hae : ∀ᵐ x ∂μ, Tendsto (fun k => m k x) atTop (𝓝 (u x))) :
+    Tendsto (fun k => eLpNorm (fun x => π (m k x) - u x) p μ) atTop (𝓝 0) := by
+  obtain ⟨R, hR⟩ := hK.exists_norm_le
+  refine tendsto_eLpNorm_sub_of_ae_norm_le hp (M := fun k x => π (m k x)) (M₀ := u) hm
+    (fun k => (hmN k).mono fun x hx => hR _ (hπN hx)) ?_
+  filter_upwards [hae, huK] with x hx hxK
+  have h := ((hπc.continuousAt (hN.mem_nhds (hKN hxK))).tendsto).comp hx
+  rwa [hπK _ hxK] at h
 
 end TauCeti
 

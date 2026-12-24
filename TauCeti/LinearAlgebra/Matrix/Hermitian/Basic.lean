@@ -25,6 +25,10 @@ multiple of another Hermitian matrix, the scalar can be taken real
 
 Over any star ring, if `A` and `A * S` are Hermitian, then `S` is self-adjoint for the form `A`
 (`Matrix.IsHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul`).
+
+Over any type with a star, if the two principal submatrices of a matrix avoiding distinct indices
+`u ≠ v` are Hermitian, then the matrix is conjugate-symmetric at every position other than
+`(u, v)` and `(v, u)` (`Matrix.star_apply_eq_of_isHermitian_submatrix_ne`).
 -/
 
 public section
@@ -96,5 +100,22 @@ theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike �
       mul_right_cancel₀ hij (by simpa using congrFun (congrFun hstar i) j)
     refine ⟨RCLike.re c, ?_⟩
     rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
+
+/-- If the principal submatrices of `M` avoiding `u` and avoiding `v` are Hermitian, `u ≠ v`,
+then the entries of `M` are conjugate-symmetric away from the positions `(u, v)` and `(v, u)`. -/
+theorem star_apply_eq_of_isHermitian_submatrix_ne {ι R : Type*} [Star R] {M : Matrix ι ι R}
+    {u v : ι} (huv : u ≠ v)
+    (hu : (M.submatrix (Subtype.val : {i // i ≠ u} → ι) Subtype.val).IsHermitian)
+    (hv : (M.submatrix (Subtype.val : {i // i ≠ v} → ι) Subtype.val).IsHermitian)
+    {i j : ι} (hij : s(i, j) ≠ s(u, v)) : star (M i j) = M j i := by
+  rcases eq_or_ne i u with rfl | hiu
+  · rcases eq_or_ne j v with rfl | hjv
+    · exact absurd rfl hij
+    exact hv.apply ⟨j, hjv⟩ ⟨i, huv⟩
+  rcases eq_or_ne j u with rfl | hju
+  · rcases eq_or_ne i v with rfl | hiv
+    · exact absurd Sym2.eq_swap hij
+    exact hv.apply ⟨j, huv⟩ ⟨i, hiv⟩
+  exact hu.apply ⟨j, hju⟩ ⟨i, hiu⟩
 
 end Matrix

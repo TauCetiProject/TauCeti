@@ -163,6 +163,21 @@ theorem IsInfinitelyDivisible.exists_iidSumLaw_eq {μ : Measure α} (h : IsInfin
     {n : ℕ} (hn : 0 < n) : ∃ ν : Measure α, IsProbabilityMeasure ν ∧ iidSumLaw ν n = μ :=
   h.2 n hn
 
+/-- An infinitely divisible law has a sequence of probability laws whose `n`-th term is an `n`-th
+root for every `n ≥ 1`; nothing is said about the term `n = 0`. -/
+theorem IsInfinitelyDivisible.exists_seq_iidSumLaw_eq {μ : Measure α}
+    (h : IsInfinitelyDivisible μ) :
+    ∃ ν : ℕ → Measure α, (∀ n, IsProbabilityMeasure (ν n)) ∧
+      ∀ n, 0 < n → iidSumLaw (ν n) n = μ := by
+  have hroot (n : ℕ) :
+      ∃ ν : Measure α, IsProbabilityMeasure ν ∧ (0 < n → iidSumLaw ν n = μ) := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · exact ⟨μ, h.isProbabilityMeasure, fun h0 ↦ (lt_irrefl 0 h0).elim⟩
+    · obtain ⟨ν, hν, hνμ⟩ := h.exists_iidSumLaw_eq hn
+      exact ⟨ν, hν, fun _ ↦ hνμ⟩
+  choose ν hν hνμ using hroot
+  exact ⟨ν, hν, hνμ⟩
+
 /-- A law with a probability `n`-th root `ν n` for every `n ≥ 1` is infinitely divisible; it is a
 probability law because it is `ν 1`. -/
 theorem isInfinitelyDivisible_of_forall_iidSumLaw_eq {μ : Measure α} {ν : ℕ → Measure α}
