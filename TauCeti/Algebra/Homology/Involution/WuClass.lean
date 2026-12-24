@@ -351,7 +351,8 @@ def strictSymmetricClass : (J.symmetricPairingComplex K).homology m :=
     (J.symmetricPairingComplex K).addCommGrpCatCyclesMk
       (((J.pairingComplex K K).homotopyFixedPointsι (J.pairingTranspose K K)
         (J.pairingTranspose_comp_pairingTranspose K K) m).hom b) (m - 1) (by simp) <| by
-      rw [ChainComplex.addCommGrpCat_d_homotopyFixedPointsι_apply _ hb, hd, map_zero]
+      rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_d (sub_add_cancel m 1)]
+      simp [Units.smul_def, hb, hd]
 
 /-- The class of a closed symmetric pairing `b` is the class of the cycle `(b, 0, 0, …)`. The
 hypothesis `h` always holds; it is needed to state the equation. -/
@@ -370,12 +371,10 @@ theorem homologyMap_homotopyFixedPointsπ_strictSymmetricClass :
       (J.pairingTranspose_comp_pairingTranspose K K)) m).hom (strictSymmetricClass b hb hd) =
       ((J.pairingComplex K K).homologyπ m).hom
         ((J.pairingComplex K K).addCommGrpCatCyclesMk b (m - 1) (by simp) hd) := by
-  rw [strictSymmetricClass, addCommGrpCat_homologyMap_homologyπ_apply]
-  congr 1
-  refine addCommGrpCat_iCycles_injective _ _ ?_
-  rw [addCommGrpCat_iCycles_cyclesMap_apply, iCycles_addCommGrpCatCyclesMk,
-    iCycles_addCommGrpCatCyclesMk, ← AddCommGrpCat.comp_apply,
-    ChainComplex.homotopyFixedPointsι_homotopyFixedPointsπ_f, AddCommGrpCat.id_apply]
+  rw [strictSymmetricClass, homologyMap_homologyπ_addCommGrpCatCyclesMk]
+  congr 2
+  rw [← AddCommGrpCat.comp_apply, ChainComplex.homotopyFixedPointsι_homotopyFixedPointsπ_f,
+    AddCommGrpCat.id_apply]
 
 /-- In dimension `0` the Wu class of a closed symmetric pairing `b` is its diagonal,
 `[y] ↦ [b(y, y)]`. -/
