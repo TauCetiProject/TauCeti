@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.LogarithmicNorm.Basic
 public import Mathlib.Analysis.Normed.Algebra.Exponential
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.RCLike.NormSMul
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # Exponential and resolvent bounds by the logarithmic norm
@@ -72,7 +72,7 @@ theorem tendsto_norm_exp_smul_sub_one_div_logNorm (a : A) :
     have hsum :
         ∑ j ∈ Finset.range 2, (j.factorial : 𝕜)⁻¹ • ((τ : 𝕜) • a) ^ j = 1 + (τ : 𝕜) • a := by
       simp [Finset.sum_range_succ]
-    rw [hsum, norm_pow, norm_norm, norm_smul, RCLike.norm_ofReal, abs_of_pos hτ0] at hτ
+    rw [hsum, norm_pow, norm_norm, RCLike.norm_ofReal_smul_of_nonneg hτ0.le] at hτ
     rw [← sub_div, sub_sub_sub_cancel_right, norm_div, Real.norm_of_nonneg hτ0.le,
       div_le_iff₀ hτ0]
     calc ‖‖exp ((τ : 𝕜) • a)‖ - ‖1 + (τ : 𝕜) • a‖‖
@@ -118,8 +118,8 @@ theorem logNorm_le_iff_norm_exp_le (a : A) (w : ℝ) :
         pow_le_pow_left₀ (norm_nonneg _) (by linarith [Real.add_one_le_exp (b - 1)]) n
   -- the difference quotients of `τ ↦ exp (τ w)` at `0` tend to `w`
   have hw : Tendsto (fun τ : ℝ => (Real.exp (τ * w) - 1) / τ) (𝓝[>] 0) (𝓝 w) := by
-    have := ((hasDerivAt_mul_const (x := (0 : ℝ)) w).exp).tendsto_slope_zero_right
-    simpa [div_eq_inv_mul] using this
+    simpa only [mul_comm w] using
+      (Real.tendsto_exp_mul_sub_one_div w).mono_left (nhdsGT_le_nhdsNE 0)
   refine le_of_tendsto_of_tendsto (tendsto_norm_exp_smul_sub_one_div_logNorm a) hw ?_
   filter_upwards [self_mem_nhdsWithin] with τ (hτ : 0 < τ)
   exact div_le_div_of_nonneg_right (by linarith [h τ hτ.le]) hτ.le
@@ -154,7 +154,7 @@ theorem isUnit_one_sub_smul_and_norm_inverse_le (a : A) {τ σ : ℝ} (hτ : 0 �
       Units.val_mk0, norm_algebraMap', norm_inv, Real.norm_eq_abs,
       abs_of_pos (div_pos hst hσ), inv_div]
   have hnt : ‖t‖ = τ / σ * n := by
-    simp only [t, n, norm_neg, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (div_nonneg hτ hσ.le)]
+    simp only [t, n, norm_neg, RCLike.norm_ofReal_smul_of_nonneg (div_nonneg hτ hσ.le)]
   have ht : ‖(↑u⁻¹ : A)‖ * ‖t‖ = τ * n / (σ + τ) := by
     rw [hu, hnt]
     field_simp
@@ -226,7 +226,7 @@ theorem logNorm_le_iff_norm_resolvent_le (a : A) (w : ℝ) :
     rw [norm_one]
     gcongr
     refine (norm_mul_le _ _).trans_eq ?_
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_pos hτ]
+    rw [RCLike.norm_ofReal_smul_of_nonneg hτ.le]
     ring
   have hR' : ‖R‖ * (1 - τ * w) ≤ 1 := by
     rwa [le_div_iff₀ hτw'] at hR
