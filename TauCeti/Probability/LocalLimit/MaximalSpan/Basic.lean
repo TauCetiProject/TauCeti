@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -42,6 +44,8 @@ variable `k ↦ (k - c) / d` reduces maximal span `d` to maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_iff_closure_sub_eq_zmultiples`: `μ` has maximal span `d`
   on `c + dℤ` if and only if its atoms lie in `c + dℤ` and their differences generate `dℤ`.
 * `MeasureTheory.Measure.not_hasMaximalSpan_dirac`: a point mass has no maximal span.
+* `MeasureTheory.Measure.HasMaximalSpan.not_isDegenerate_map_intCast`: a measure of maximal span
+  `d`, viewed on `ℝ`, is not a point mass.
 * `MeasureTheory.Measure.HasMaximalSpan.variance_pos`: an integer random variable whose law has a
   maximal span and which has a finite second moment has positive variance.
 * `MeasureTheory.Measure.hasMaximalSpan_bernoulliMeasure_iff`: the Bernoulli law `Ber(x, y, p)`
@@ -113,6 +117,15 @@ theorem HasMaximalSpan.ne_zero (hμ : μ.HasMaximalSpan c d) : μ ≠ 0 := by
 @[simp]
 theorem not_hasMaximalSpan_dirac : ¬ (dirac b).HasMaximalSpan c d := fun h ↦
   h.not_ae_dvd_sub b d.lt_succ_self ((ae_dirac_iff MeasurableSet.of_discrete).2 (by simp))
+
+/-- A measure on `ℤ` that has a maximal span is not a point mass when viewed on `ℝ`. -/
+theorem HasMaximalSpan.not_isDegenerate_map_intCast (hμ : μ.HasMaximalSpan c d) :
+    ¬ TauCeti.IsDegenerate (μ.map (Int.cast : ℤ → ℝ)) := fun h ↦ by
+  -- The floor function sends the point mass back to `μ`.
+  obtain ⟨b, hb⟩ := TauCeti.isDegenerate_iff.1 (h.map Int.measurable_floor.aemeasurable)
+  rw [map_map Int.measurable_floor (measurable_of_countable _)] at hb
+  simp only [Function.comp_def, Int.floor_intCast, map_id'] at hb
+  exact not_hasMaximalSpan_dirac (hb ▸ hμ)
 
 /-- The span of a measure on `ℤ` is unique: if `μ` has maximal span `d` on `c + dℤ` and maximal
 span `d'` on `c' + d'ℤ`, then `d' = d`. -/

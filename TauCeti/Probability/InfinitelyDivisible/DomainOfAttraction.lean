@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Affine
+import TauCeti.Probability.Independence.CharacteristicFunction
 
 /-!
 # Stable laws as limits of normalized sums
@@ -39,6 +41,9 @@ the stability relation for `k`.
 * `ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution`: if normalized
   sums of independent variables with law `μ` converge in distribution to `ν`, then `μ` lies in the
   domain of attraction of `ν`.
+* `ProbabilityTheory.iIndepFun.tendsto_abs_norming_atTop`: if normalized sums of independent copies
+  of a random variable that is not almost surely constant, with norming constants `a n ≠ 0` for
+  large `n`, converge in distribution, then `|a n| → ∞`.
 * `TauCeti.IsStableLaw.isInDomainOfAttraction_self`: a stable law lies in its own domain of
   attraction.
 * `TauCeti.IsInDomainOfAttraction.isStableLaw`: a nondegenerate law that attracts some law is
@@ -134,6 +139,23 @@ theorem _root_.ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDi
   rw [← charFun_map_pi_sum_sub_div, ← hpi.map_eq,
     AEMeasurable.map_map_of_aemeasurable (by fun_prop) hpi.aemeasurable]
   simp only [Function.comp_def, Finset.sum_range]
+
+/-- **Norming constants tend to infinity.** Let `X 0, X 1, …` be independent identically distributed
+real random variables whose law is not a point mass, and let `a n ≠ 0` for large `n`. If
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution, then `|a n| → ∞`. The limit law may
+be a point mass, and the signs of the `a n` and the centering constants `b n` are arbitrary. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_abs_norming_atTop
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure ν] {X : ℕ → Ω → ℝ} {a b : ℕ → ℝ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : ¬ IsDegenerate (P.map (X 0)))
+    (ha : ∀ᶠ n in atTop, a n ≠ 0)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    Tendsto (fun n ↦ |a n|) atTop atTop := by
+  refine tendsto_abs_atTop_of_tendsto_norm_charFun_pow_prod_nhds hX ha ?_
+  simpa [hindep.norm_charFun_map_sum_range_sub_div hident] using
+    (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
+      (tendsto_snd (f := atTop) (g := 𝓝 (0 : ℝ)))).norm
 
 /-- **Self-attraction.** A stable law lies in its own domain of attraction: if the sum `S n` of
 `n` independent draws has the law of `a n X + b n`, then `(S n - b n) / a n` has the law of

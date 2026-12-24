@@ -39,6 +39,9 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
   has modulus one.
 * `TauCeti.isDegenerate_of_frequently_norm_charFun_eq_one`: a measure on `ℝ` whose characteristic
   function has modulus one at nonzero frequencies arbitrarily close to `0` is degenerate.
+* `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow_prod_nhds`: for a measure `μ` on `ℝ`
+  that is not a point mass and constants with `a n ≠ 0` for large `n`, if
+  `‖charFun μ (s / a n)‖ ^ n → 1` as `n → ∞` and `s → 0`, then `|a n| → ∞`.
 * `TauCeti.isDegenerate_of_norm_charFun_mul_eq`: if `‖charFun μ (c * t)‖ = ‖charFun μ t‖` for all
   `t` and some `0 ≤ c < 1`, then `μ` is degenerate.
 * `TauCeti.isDegenerate_affineMap_iff`: a nonzero affine image of a law is degenerate exactly
@@ -131,6 +134,44 @@ theorem isDegenerate_of_frequently_norm_charFun_eq_one (μ : Measure ℝ)
     rcases abs_choice t with habs | habs <;> simpa [habs, hmem, charFun_neg] using ht
   exact isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦
     closure_minimal (fun s hs ↦ (hmem s).1 hs) hclosed (hS t)
+
+/-- **Norming constants tend to infinity.** Let `μ` be a measure on `ℝ` that is not a point mass,
+and let `a n ≠ 0` for large `n`. If `‖charFun μ (s / a n)‖ ^ n → 1` as `n → ∞` and `s → 0` jointly,
+then `|a n| → ∞`. The limit at `s = 0` forces `μ` to have total mass one. For a probability law `μ`
+the hypothesis holds when sums of `n` independent draws from `μ`, centred in any way and divided by
+`a n`, converge in distribution. -/
+theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow_prod_nhds {μ : Measure ℝ}
+    (hμ : ¬ IsDegenerate μ) {a : ℕ → ℝ} (ha : ∀ᶠ n in atTop, a n ≠ 0)
+    (h : Tendsto (fun x : ℕ × ℝ ↦ ‖charFun μ (x.2 / a x.1)‖ ^ x.1) (atTop ×ˢ 𝓝 0) (𝓝 1)) :
+    Tendsto (fun n ↦ |a n|) atTop atTop := by
+  -- At `s = 0` the hypothesis says that `m ^ n → 1` for the total mass `m`, so `m = 1`.
+  have hmass : Tendsto (fun n ↦ μ.real univ ^ n) atTop (𝓝 1) := by
+    simpa [Function.comp_def, charFun_zero, abs_of_nonneg] using
+      h.comp (tendsto_id.prodMk (tendsto_const_nhds (x := (0 : ℝ))))
+  have hmass' : Tendsto (fun n ↦ μ.real univ ^ (n + 1)) atTop (𝓝 (μ.real univ)) := by
+    simpa [pow_succ] using hmass.mul_const (μ.real univ)
+  have hone := tendsto_nhds_unique hmass' (hmass.comp (tendsto_add_atTop_nat 1))
+  have : IsProbabilityMeasure μ := ⟨(ENNReal.toReal_eq_one_iff _).1 hone⟩
+  -- For large `n`, `‖charFun μ (s / a n)‖ ^ n` exceeds `1 / 2` whenever `|s| < r`.
+  obtain ⟨p, hp, r, hr, hpr⟩ := Metric.eventually_prod_nhds_iff.1
+    (h.eventually (lt_mem_nhds one_half_lt_one))
+  refine tendsto_atTop.2 fun M ↦ ?_
+  -- Take `v` with `‖charFun μ v‖ < 1` and `|v| M < r`. If `|a n| < M`, then `s = v a n` gives
+  -- `‖charFun μ v‖ ^ n > 1 / 2`, which is false for large `n`.
+  have hv0 : ∀ᶠ v in 𝓝[≠] (0 : ℝ), ‖charFun μ v‖ ≠ 1 :=
+    not_frequently.1 fun h ↦ hμ (isDegenerate_of_frequently_norm_charFun_eq_one _ h)
+  have hvM : ∀ᶠ v in 𝓝[≠] (0 : ℝ), |v| * M < r :=
+    nhdsWithin_le_nhds (ContinuousAt.eventually_lt (by fun_prop) continuousAt_const (by simpa))
+  obtain ⟨v, hv, hvr⟩ := (hv0.and hvM).exists
+  have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _)
+    ((norm_charFun_le_one (μ := μ) v).lt_of_ne hv)
+  filter_upwards [hp, ha, hpow.eventually (gt_mem_nhds one_half_pos)] with n hn han hlt
+  by_contra! hM
+  have hs := hpr hn (x := v * a n) (by
+    rw [Real.dist_0_eq_abs, abs_mul]
+    exact (by gcongr : |v| * |a n| ≤ |v| * M).trans_lt hvr)
+  rw [mul_div_cancel_right₀ _ han] at hs
+  exact hs.not_gt hlt
 
 /-- If the modulus of the characteristic function of a probability law on `ℝ` is invariant under
 the contraction `t ↦ c * t` for some `0 ≤ c < 1`, then the law is degenerate. -/
