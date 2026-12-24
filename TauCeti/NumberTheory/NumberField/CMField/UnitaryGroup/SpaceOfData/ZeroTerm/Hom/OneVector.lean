@@ -23,8 +23,10 @@ these are, with the Lagrangian of `P`, all the Lagrangians of `V`. This file com
 terms along the `Λ_β` of the data twisted by the unipotent radical of `P`, the input of the Fourier
 coefficients of the Siegel–Weil formula for one vector.
 
-For a self-adjoint adele `z = (z_∞, z_f) ∈ ℝ^{∞} × 𝔸_f⁺`, read as a scalar `p × p` matrix, the
-unipotent element `n(0, z)` acts in the model of `P` by multiplication by the **Gram phase**
+Let `T` be a framed hermitian space of rank `n′` with trivial signs, such as the standard definite
+space, and `f` a datum of `Hom(V, T)`. For a self-adjoint adele `z = (z_∞, z_f) ∈ ℝ^{∞} × 𝔸_f⁺`,
+read as a scalar `p × p` matrix, the unipotent element `n(0, z)` acts in the model of `P` by
+multiplication by the **Gram phase**
 `ψ(½ tr(z X* X))` (`TauCeti.gramChar`), a phase quadratic in `X` and, for fixed `X`, an additive
 character of `z`. The twist of `f` at `α ∈ E⁺` is `ψ(-zα/2) ω(n(0, z), 1) f`, for the split Weil
 representation `ω`.
@@ -159,10 +161,12 @@ variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveR
 
 section Twist
 
-variable {θ : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
-  (hθ : IsLatticeInvariant (V.hom (FramedHermitianSpace.standard E n')).rationalVectors θ)
+variable {T : FramedHermitianSpace E (1 : n' → ℤˣ)}
+  {θ : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
 
-/-- The **twist** `ψ(-zα/2) ω(n(0, z), 1) f` of a datum `f` by the unipotent element of the
+/-- The **twist** `ψ(-zα/2) ω(n(0, z), 1) f` of a datum `f` for the signs `(1, s)`, such as a
+datum of `Hom(V, T)` for `T` of rank `n′` with trivial signs, by the unipotent element of the
 self-adjoint adele `z`, read as a scalar matrix, where `ω` is the split Weil representation. -/
 def twist (α : maximalRealSubfield E) (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s))
     (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
@@ -195,9 +199,9 @@ theorem mixedValue_twist [μ.IsAddRightInvariant] (α : maximalRealSubfield E)
     (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s))
     (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
-    P.mixedValue (FramedHermitianSpace.standard E n') W μ θ X (P.twist W h₄ h₇ α f z) =
+    P.mixedValue T W μ θ X (P.twist W h₄ h₇ α f z) =
       selfAdjointAdeleAddChar E (-α) z * gramChar z X *
-        P.mixedValue (FramedHermitianSpace.standard E n') W μ θ X f := by
+        P.mixedValue T W μ θ X f := by
   rw [twist_def, map_smul, P.mixedValue_splitWeilRep_adelicUnipotent _ W μ hθ h₄ h₇,
     smul_eq_mul]
   simp only [Pi.one_apply, Units.val_one, Int.cast_one, diagonal_one, Matrix.mul_one,
@@ -206,16 +210,17 @@ theorem mixedValue_twist [μ.IsAddRightInvariant] (α : maximalRealSubfield E)
 
 open Classical in
 include hθ in
-/-- **The zero terms of the twist**: along the line Lagrangian `Λ_β` of `β ∈ E⁺`, the zero term of
+/-- **The zero terms of the twist**: for a framed hermitian space `T` of rank `n′` with trivial
+signs and a datum `f` of `Hom(V, T)`, along the line Lagrangian `Λ_β` of `β ∈ E⁺`, the zero term of
 the twist of `f` at `z` is `∫ f[x] ψ((β + z)(x* x − α)/2) dx`, for the Haar measure of `𝔸^{n′ × p}`
 in which the rational vectors have covolume one, where the values `f[x]` are taken with a Haar
 probability measure `μ` on the adelic quotient `𝔸^{n′ × p} / E^{n′ × p}`. -/
 theorem zeroTerm_twist [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure] (α : maximalRealSubfield E)
     (f : W.spaceOfData (pairSigns (1 : n' → ℤˣ) s)) (β : maximalRealSubfield E)
     (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
-    (P.lineLagrangian W β).property.zeroTerm (FramedHermitianSpace.standard E n') W θ
+    (P.lineLagrangian W β).property.zeroTerm T W θ
         (P.twist W h₄ h₇ α f z) =
-      ∫ x, P.mixedValue (FramedHermitianSpace.standard E n') W μ θ
+      ∫ x, P.mixedValue T W μ θ
           ((adelicUncurry E n' p).symm x) f *
         normPhase (α : E) (selfAdjointAdeleEmbedding E β + z) x
         ∂(Measure.pi fun _ : n' × p ↦
@@ -237,7 +242,7 @@ theorem zeroTerm_twist [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure] (α : max
       (P.lineLagrangian W β).val := by
     rw [smul_smul, Matrix.mul_smul, Matrix.mul_one, lineLagrangian_val]
   have h := Matrix.IsLagrangian.measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq
-    (FramedHermitianSpace.standard E n') W μ hθ h₄ h₇ P (P.lineLagrangian W β).property ν hLb hF
+    T W μ hθ h₄ h₇ P (P.lineLagrangian W β).property ν hLb hF
     (P.twist W h₄ h₇ α f z)
   rw [hν, one_smul] at h
   rw [h]

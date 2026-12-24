@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 
 /-!
 # The Gram phase and the norm phase of a self-adjoint adele
@@ -16,10 +17,12 @@ Let `E` be a CM field with additive character `ψ` of its adeles. A self-adjoint
 `z = (z_∞, z_f) ∈ ℝ^{∞} × 𝔸_f⁺`, read as a scalar `p × p` matrix, gives the **Gram phase**
 `X ↦ ψ(½ tr(z X* X))` on adelic `n′ × p` matrices (`TauCeti.gramChar`). It is quadratic in `X`,
 and for fixed `X` an additive character of `z`; it is the multiplier by which the unipotent
-element `n(0, z)` of a complete splitting acts in the Schrödinger model. For `α ∈ E` the **norm
-phase** `x ↦ ψ(z (x* x − α) / 2)` on adelic vectors (`TauCeti.normPhase`) is the multiplier of
-the action twisted by the Fourier character `z ↦ ψ(-zα/2)`: for `α ∈ E⁺` it is the Gram phase
-times `ψ(-zα/2)` (`TauCeti.normPhase_eq_gramChar_mul`).
+element `n(0, z)` of a complete splitting acts in the Schrödinger model, on the data of
+`Hom(V, T)` for `T` of rank `n′` with trivial signs, such as the standard definite space.
+For `α ∈ E` the **norm phase** `x ↦ ψ(z (x* x − α) / 2)` on adelic vectors
+(`TauCeti.normPhase`) is the multiplier of the action twisted by the Fourier character
+`z ↦ ψ(-zα/2)`: for `α ∈ E⁺` it is the Gram phase times `ψ(-zα/2)`
+(`TauCeti.normPhase_eq_gramChar_mul`).
 
 ## Main definitions
 
@@ -31,8 +34,6 @@ times `ψ(-zα/2)` (`TauCeti.normPhase_eq_gramChar_mul`).
 * `TauCeti.infiniteAdeleAddChar_half_trace_smul_one`,
   `TauCeti.finiteAdeleAddChar_half_trace_smul_one`: the archimedean and finite characters at
   `½ tr(c X* X)` for a scalar `c`.
-* `TauCeti.infiniteAdeleToComplex_trace_conjTranspose_mul_self`: at an infinite place, the trace
-  of `X* X` is the sum of the squared norms of the entries of `X`.
 * `TauCeti.gramChar_add`, `TauCeti.gramChar_zero_left`: the Gram phase is a character of `z`.
 * `TauCeti.gramChar_map_algebraMap`: at a rational matrix `ξ` with `tr(ξ* ξ) = c ∈ E⁺`, the Gram
   phase is `z ↦ ψ(zc/2)`.
@@ -61,18 +62,6 @@ open TauCeti.GlobalNumberFields
 namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
-
-/-- At an infinite place, the trace of `X* X` is the sum of the squared norms of the entries of
-`X`. -/
-theorem infiniteAdeleToComplex_trace_conjTranspose_mul_self {n' p : Type*} [Fintype n']
-    [Fintype p] (X : Matrix n' p (InfiniteAdeleRing E)) (v : InfinitePlace E) :
-    infiniteAdeleToComplex E v (Xᴴ * X).trace = ((∑ i, ∑ j, ‖X i j v‖ ^ 2 : ℝ) : ℂ) := by
-  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, conjTranspose_apply, map_sum, map_mul,
-    infiniteAdeleToComplex_star]
-  simp only [Complex.star_def, Complex.conj_mul', infiniteAdeleToComplex_apply,
-    InfinitePlace.Completion.norm_extensionEmbedding]
-  push_cast
-  rw [Finset.sum_comm]
 
 /-- **The archimedean character at a real scalar**: for an infinite adele `c` with real
 components `r_v` and an adelic `n′ × p` matrix `X`,
