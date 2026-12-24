@@ -94,6 +94,7 @@ theorem period_pos_of_finite_orbit {G α : Type*} [Group G] [MulAction G α] {a 
 end MulAction
 
 /-- The iterates of the automorphism by which `g` acts are given by the powers of `g`. -/
+@[simp]
 theorem MulDistribMulAction.iterate_toMulEquiv_apply {G X : Type*} [Group G] [Monoid X]
     [MulDistribMulAction G X] (g : G) (n : ℕ) (x : X) :
     (toMulEquiv X g)^[n] x = g ^ n • x := by

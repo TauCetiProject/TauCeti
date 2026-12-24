@@ -275,10 +275,10 @@ theorem ker_ordHom_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
     (IsNoetherian.noetherian _) (mul_ne_zero hf hn) (fun x ↦ by
       rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hφ, ← pow_mul]) w⁻¹
   -- `ι` and the coercion of units intertwine the Frobenius maps
-  have hι : Function.Semiconj ι φ (frobenius E) := coe_integerFrobenius_apply
+  have hι : Function.Semiconj ι φ (frobenius E) := fun x ↦ by simp [ι, φ]
   have hval : Function.Semiconj Units.val
       (Units.map (frobenius E : Breve E →* Breve E)) (frobenius E) :=
-    Units.coe_map _
+    fun x ↦ by rw [Units.coe_map, MonoidHom.coe_ofClass]
   refine ⟨Units.map ι z, ?_⟩
   rw [MonoidHom.commutatorMap_apply, div_eq_iff_eq_mul]
   refine Units.ext ?_

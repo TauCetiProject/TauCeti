@@ -78,6 +78,7 @@ theorem intDualAddEquiv_symm_apply_ofMul (l : Module.Dual ℤ (Additive X)) (x :
   (rfl)
 
 /-- The iterates of `λ ↦ λ ∘ s⁻¹` are `λ ↦ λ ∘ s⁻ⁿ`. -/
+@[simp]
 theorem iterate_intDualAddEquiv_apply_ofMul (n : ℕ) (l : Module.Dual ℤ (Additive X)) (x : X) :
     s.intDualAddEquiv^[n] l (.ofMul x) = l (.ofMul (s.symm^[n] x)) := by
   induction n generalizing x with
@@ -110,6 +111,7 @@ theorem conjComp_apply_apply (b : X →* U) (x : X) : conjComp s φ b x = φ (b 
   (rfl)
 
 /-- The iterates of `b ↦ φ ∘ b ∘ s⁻¹` are `b ↦ φⁿ ∘ b ∘ s⁻ⁿ`. -/
+@[simp]
 theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
     (conjComp s φ)^[n] b x = φ^[n] (b (s.symm^[n] x)) := by
   induction n generalizing x with

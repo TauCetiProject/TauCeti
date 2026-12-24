@@ -14,8 +14,9 @@ import TauCeti.GroupTheory.GroupAction.Period
 /-!
 # Twisted conjugacy classes of a torus which splits over the coefficient field
 
-Let `L / k` be an extension of fields with an automorphism `σ`, and let `T = Spec H` be an affine
-group over `k` which becomes diagonalizable over `L`, with character group `X` over `L`. The
+Let `L` be a domain over a commutative ring `k`, for instance a field extension, with an
+automorphism `σ`, and let `T = Spec H` be an affine group over `k` such that `L ⊗[k] H` is
+torsion-free and which becomes diagonalizable over `L`, with character group `X` over `L`. The
 automorphism `σ` acts on `X` and on the group `X_* = Hom(X, ℤ)` of cocharacters over `L`.
 
 Let `o : Lˣ → ℤ` be a surjective `σ`-invariant homomorphism, for instance the normalized valuation
@@ -89,7 +90,10 @@ theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
 
 end Periodic
 
-variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+section Cocharacter
+
+variable {k L H : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
+  [HopfAlgebra k H]
 
 variable (H) in
 /-- The action of an automorphism `σ` of `L` over `k` on the group `Hom(X, ℤ)` of cocharacters over
@@ -168,6 +172,11 @@ theorem dualTensorHom_cocharacterAverage_apply {σ : L ≃ₐ[k] L} {n : ℕ} (h
     inv_smul_eq_iff, smul_smul, ← pow_add, hj',
     MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)]
 
+end Cocharacter
+
+variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
+  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
+
 /-- The average of cocharacters is additive if the group of characters is finitely generated. -/
 theorem cocharacterAverage_add [Group.FG (CharacterGroup k L H)] (σ : L ≃ₐ[k] L)
     (l m : CocharacterGroup k L H) :
@@ -196,9 +205,9 @@ theorem splitPointsMulEquiv_pointOfCocharacter (u : Lˣ)
 theorem liftEquiv_pointOfCocharacter (u : Lˣ) (l : CocharacterGroup k L H)
     (χ : CharacterGroup k L H) :
     AlgHom.liftEquiv k L H L (pointOfCocharacter hsplit u (.ofAdd l)).ofConv χ.val =
-      (u : L) ^ l (.ofMul χ) := by
+      ((u ^ l (.ofMul χ) : Lˣ) : L) := by
   rw [← val_splitPointsMulEquiv_apply L hsplit, splitPointsMulEquiv_pointOfCocharacter,
-    MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd, Units.val_zpow_eq_zpow_val]
+    MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd]
 
 variable (o : Lˣ →* Multiplicative ℤ)
 

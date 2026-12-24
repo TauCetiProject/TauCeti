@@ -15,9 +15,9 @@ import TauCeti.GroupTheory.GroupAction.Period
 /-!
 # Slopes of representations and Newton cocharacters
 
-Let `L / k` be an extension of fields with an automorphism `σ`, and let `T = Spec H` be an affine
-group over `k` which splits over `L`, with finitely generated group `X` of characters over `L`. For
-a representation `V` of `T`, a point `b` of `T` with values in `L` makes `L ⊗[k] V` into an
+Let `L` be a field over a commutative ring `k`, with an automorphism `σ`, and let `T = Spec H` be an
+affine group over `k` which splits over `L`, with finitely generated group `X` of characters over
+`L`. For a representation `V` of `T`, a point `b` of `T` with values in `L` makes `L ⊗[k] V` into an
 isocrystal, with the `σ`-semilinear endomorphism `Φ_b = b ∘ (σ ⊗ id)`.
 
 Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism such that, for every `n ≠ 0`, each element of its
@@ -63,7 +63,7 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+variable {k L H : Type*} [CommRing k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
   (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
 
 /-- The rational cocharacter `ν` over `L` is a **slope cocharacter** of the point `b` on the

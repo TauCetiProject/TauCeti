@@ -197,6 +197,7 @@ noncomputable def ordHom : (Breve E)ˣ →* Multiplicative ℤ :=
   (valuation (Breve E)).discreteNormalization.powChar (.ofAdd (-1))
 
 /-- The value of `ordHom E` is the order for the normalized discrete valuation. -/
+@[simp]
 theorem toAdd_ordHom_apply (u : (Breve E)ˣ) :
     (ordHom E u).toAdd =
       Valuation.ord (valuation (Breve E)).discreteNormalization (u : Breve E) := by
