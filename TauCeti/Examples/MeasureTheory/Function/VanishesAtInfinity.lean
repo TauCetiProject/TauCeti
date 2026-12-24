@@ -119,7 +119,7 @@ theorem not_vanishesAtInfinity_indicator_spikes :
   have hpos : volume (Icc (n + 1 : ℝ) (n + 1 + ((n + 1 : ℝ) ^ 2)⁻¹)) ≠ 0 := by
     rw [Real.volume_Icc, add_sub_cancel_left]
     exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
-  refine hpos (measure_mono_null (fun x hx ↦ ?_) hR)
+  refine hpos (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hR))
   intro hx'
   have hxR : R < ‖x‖ := by
     rw [Real.norm_eq_abs]

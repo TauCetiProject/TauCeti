@@ -177,7 +177,7 @@ theorem _root_.Continuous.vanishesAtInfinity_iff_tendsto [μ.IsOpenPosMeasure] (
   have hopen : IsOpen {x | R < ‖x‖ ∧ ε / 2 < ‖f x‖} :=
     (isOpen_lt continuous_const continuous_norm).inter (isOpen_lt continuous_const hf.norm)
   have hempty : {x | R < ‖x‖ ∧ ε / 2 < ‖f x‖} = ∅ := by
-    refine hopen.eq_empty_of_measure_zero (μ := μ) (measure_mono_null (fun x hx ↦ ?_) hR)
+    refine hopen.eq_empty_of_measure_zero (μ := μ) (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hR))
     exact fun h ↦ (h hx.1).not_gt hx.2
   filter_upwards [tendsto_norm_cobounded_atTop.eventually_gt_atTop R] with x hx
   refine lt_of_le_of_lt (not_lt.1 fun h ↦ ?_) (half_lt_self hε)
@@ -195,18 +195,17 @@ theorem VanishesAtInfinity.tendsto_toLp_indicator_closedBall [OpensMeasurableSpa
       atTop (𝓝 a) := by
   refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   obtain ⟨R, hR⟩ := vanishesAtInfinity_iff_forall_exists_ae_norm_le.1 ha (ε / 2) (half_pos hε)
-  refine ⟨R, fun r hr ↦ lt_of_le_of_lt ?_ (half_lt_self hε)⟩
-  rw [dist_eq_norm]
-  refine Lp.norm_le_of_ae_bound_top (half_pos hε).le ?_
+  refine ⟨R, fun r hr ↦
+    (Lp.dist_le_of_ae_dist_le_top (half_pos hε).le ?_).trans_lt (half_lt_self hε)⟩
   have hmem := (Lp.memLp a).indicator
     (measurableSet_closedBall (x := (0 : E)) (ε := r)).nullMeasurableSet
-  filter_upwards [Lp.coeFn_sub (hmem.toLp _) a, hmem.coeFn_toLp, hR] with x h₁ h₂ h₃
-  rw [h₁, Pi.sub_apply, h₂]
+  filter_upwards [hmem.coeFn_toLp, hR] with x h₁ h₂
+  rw [h₁]
   by_cases hx : x ∈ closedBall (0 : E) r
-  · rw [indicator_of_mem hx, sub_self, norm_zero]
+  · rw [indicator_of_mem hx, dist_self]
     exact (half_pos hε).le
-  · rw [indicator_of_notMem hx, zero_sub, norm_neg]
-    exact h₃ (hr.trans_lt (not_le.1 (mem_closedBall_zero_iff.not.1 hx)))
+  · rw [indicator_of_notMem hx, dist_zero_left]
+    exact h₂ (hr.trans_lt (not_le.1 (mem_closedBall_zero_iff.not.1 hx)))
 
 /-- **An `L^∞` class vanishes at infinity exactly when its truncations to balls converge to it in
 `L^∞`.** -/
@@ -218,15 +217,12 @@ theorem vanishesAtInfinity_iff_tendsto_toLp_indicator_closedBall [OpensMeasurabl
   refine ⟨VanishesAtInfinity.tendsto_toLp_indicator_closedBall, fun h ↦
     vanishesAtInfinity_iff_forall_exists_ae_norm_le.2 fun ε hε ↦ ?_⟩
   obtain ⟨R, hR⟩ := (Metric.tendsto_nhds.1 h ε hε).exists
-  rw [dist_eq_norm] at hR
   have hmem := (Lp.memLp a).indicator
     (measurableSet_closedBall (x := (0 : E)) (ε := R)).nullMeasurableSet
   refine ⟨R, ?_⟩
-  filter_upwards [Lp.coeFn_sub (hmem.toLp _) a, hmem.coeFn_toLp,
-    Lp.ae_norm_le_norm_top (hmem.toLp _ - a)] with x h₁ h₂ h₃ hx
-  rw [h₁, Pi.sub_apply, h₂, indicator_of_notMem (mem_closedBall_zero_iff.not.2 hx.not_ge),
-    zero_sub, norm_neg] at h₃
-  exact h₃.trans hR.le
+  filter_upwards [hmem.coeFn_toLp, Lp.ae_dist_le_dist_top (hmem.toLp _) a] with x h₁ h₂ hx
+  rw [h₁, indicator_of_notMem (mem_closedBall_zero_iff.not.2 hx.not_ge), dist_zero_left] at h₂
+  exact h₂.trans hR.le
 
 end Normed
 
