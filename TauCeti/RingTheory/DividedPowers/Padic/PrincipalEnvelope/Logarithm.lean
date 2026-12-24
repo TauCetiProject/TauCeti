@@ -86,20 +86,10 @@ theorem map_logOneAdd {B : Type*} [CommRing B] [Algebra ℤ_[p] B] {η : B}
     (hf : DividedPowers.IsDPMorphism (γ) (periodPDEnvelope.dividedPowers p B η) f)
     (x : periodPDEnvelope.pdIdeal p A ξ) :
     f.mapPeriodPDEnvelopeCompletion (logOneAdd p A ξ x) =
-      logOneAdd p B η ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ := by
-  have hdp (n : ℕ) : f ((γ).dpow n x) =
-      (periodPDEnvelope.dividedPowers p B η).dpow n (f x) := hf.map_dpow x.property
-  have h := (hasSum_logOneAdd p A ξ x).map f.mapPeriodPDEnvelopeCompletion
-    f.continuous_mapPeriodPDEnvelopeCompletion
-  have h' : HasSum (fun n : ℕ ↦ algebraMap (periodPDEnvelope p B η)
-      (periodPDEnvelopeCompletion p B η)
-        ((-1 : periodPDEnvelope p B η) ^ n * (n.factorial : periodPDEnvelope p B η) *
-          (periodPDEnvelope.dividedPowers p B η).dpow (n + 1) (f x)))
-      (f.mapPeriodPDEnvelopeCompletion (logOneAdd p A ξ x)) := by
-    simpa only [Function.comp_def, f.mapPeriodPDEnvelopeCompletion_of, map_mul, map_pow,
-      map_neg, map_one, map_natCast, hdp] using h
-  exact h'.unique (hasSum_logOneAdd p B η
-    ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩)
+      logOneAdd p B η ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ :=
+  (γ).map_logOneAdd ι (isAdic p A ξ) (Fact.out : p.Prime).ne_zero
+    (algebraMap _ (periodPDEnvelopeCompletion p B η)) hf f.mapPeriodPDEnvelopeCompletion
+    f.continuous_mapPeriodPDEnvelopeCompletion (RingHom.ext f.mapPeriodPDEnvelopeCompletion_of) x
 
 /-- The partial sums in the uncompleted envelope converge to the logarithm after applying the
 completion map. -/

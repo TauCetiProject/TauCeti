@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.RingTheory.DividedPowers.Basic
+public import Mathlib.RingTheory.DividedPowers.DPMorphism
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 import Mathlib.Tactic.LinearCombination
 
@@ -54,6 +54,22 @@ theorem hasSum_logOneAdd (x : I) :
     h.summable_natCast_factorial_mul hp (Ideal.mem_span_singleton_self (p : Dhat))
       (fun n ↦ (-1 : Dhat) ^ n * ι (γ.dpow (n + 1) x))
 
+include h hp in
+/-- A continuous map commuting with a divided-power morphism preserves the logarithm. -/
+theorem map_logOneAdd {D' E : Type*} [CommRing D'] [CommRing E] [TopologicalSpace E]
+    [T2Space E] {J : Ideal D'} {γ' : DividedPowers J} (ι' : D' →+* E)
+    {f : D →+* D'} (hf : IsDPMorphism γ γ' f) (g : Dhat →+* E) (hg : Continuous g)
+    (comm : g.comp ι = ι'.comp f) (x : I) :
+    g (γ.logOneAdd ι x) =
+      γ'.logOneAdd ι' ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ := by
+  symm
+  rw [logOneAdd_def]
+  apply HasSum.tsum_eq
+  refine ((γ.hasSum_logOneAdd ι h hp x).map g hg).congr_fun fun n ↦ ?_
+  simp only [Function.comp_apply, ← RingHom.comp_apply, comm]
+  simp only [RingHom.comp_apply, map_mul, map_pow, map_neg, map_one, map_natCast,
+    hf.map_dpow x.property]
+
 variable {γ ι}
 
 /-! ### The functional equation -/
@@ -65,14 +81,6 @@ section FunctionalEquation
 private def logCoeff (R : Type*) [Ring R] : ℕ → R
   | 0 => 0
   | n + 1 => (-1) ^ n * n.factorial
-
-/-- Factorial multiples of an arbitrary sequence, with the factorial index shifted by `j`, are
-summable in the complete target. -/
-private theorem summable_natCast_factorial_add_mul (h : IsAdic (Ideal.span {(p : Dhat)}))
-    (hp : p ≠ 0) (j : ℕ) (a : ℕ → Dhat) :
-    Summable (fun i ↦ ((i + j).factorial : Dhat) * a i) := by
-  simpa using (summable_nat_add_iff j).mpr (h.summable_natCast_factorial_mul
-    hp (Ideal.mem_span_singleton_self (p : Dhat)) (fun n ↦ a (n - j)))
 
 /-- The terms `(-1)^(i + j) (i + j)! γ_i(x)` of the expansion of `(-1)^j j! (1 + x)^(-(j + 1))`. -/
 private def invTerm (γ : DividedPowers I) (ι : D →+* Dhat) (x : D) (j i : ℕ) : Dhat :=
@@ -115,7 +123,8 @@ private theorem one_add_pow_mul_tsum_invTerm {x : D} (hx : x ∈ I)
     (j : ℕ) :
     (1 + ι x) ^ (j + 1) * ∑' i, invTerm γ ι x j i = (-1) ^ j * (j.factorial : Dhat) := by
   have hs (j : ℕ) : HasSum (invTerm γ ι x j) (∑' i, invTerm γ ι x j i) :=
-    (summable_natCast_factorial_add_mul h hp j _).hasSum
+    (h.summable_natCast_factorial_add_mul hp
+      (Ideal.mem_span_singleton_self (p : Dhat)) j _).hasSum
   induction j with
   | zero =>
     have h := (hasSum_nat_add_iff' 1).mpr (hs 0)
@@ -197,7 +206,8 @@ private theorem hasSum_logDoubleTerm_succ {x y : D} (hx : x ∈ I)
   have hw : ι (γ.dpow (j + 1) ((1 + x) * y)) =
       (1 + ι x) ^ (j + 1) * ι (γ.dpow (j + 1) y) := by
     rw [γ.dpow_mul hy, map_mul, map_pow, map_add, map_one]
-  have hs := (summable_natCast_factorial_add_mul h hp j
+  have hs := (h.summable_natCast_factorial_add_mul hp
+      (Ideal.mem_span_singleton_self (p : Dhat)) j
     fun i ↦ (-1) ^ (i + j) * ι (γ.dpow i x)).hasSum.mul_left
       (ι (γ.dpow (j + 1) ((1 + x) * y)))
   have hS := one_add_pow_mul_tsum_invTerm (γ := γ) (ι := ι) h hp hx j
