@@ -104,9 +104,10 @@ every geometric Frobenius lift is pure of weight `w`. -/
 theorem isPure_iff_of_N_eq_zero {D : WeilDeligneParameter E W V deg q} (hN : D.N = 0) :
     D.IsPure w ↔ ∀ Φ : W, deg Φ = Multiplicative.ofAdd (-1) → TauCeti.IsPure (q : ℝ) w (D.r Φ) := by
   rw [isPure_iff, hN]
-  exact forall₂_congr fun _ _ ↦ isGradedPure_iff_isPure_of_eq_bot_of_eq_top
+  refine forall₂_congr fun _ _ ↦ ?_
+  rw [isGradedPure_iff_isPure_of_eq_bot_of_eq_top
     (fun _ ↦ Module.End.monodromyFiltration_zero_eq_bot_of_neg)
-    (fun _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg)
+    (fun _ ↦ Module.End.monodromyFiltration_zero_eq_top_of_nonneg), add_zero]
 
 /-- **Purity is invariant under isomorphism.** -/
 theorem Iso.isPure_iff {D : WeilDeligneParameter E W V deg q}

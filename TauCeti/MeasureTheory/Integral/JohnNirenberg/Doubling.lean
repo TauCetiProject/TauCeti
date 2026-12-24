@@ -11,14 +11,13 @@ import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
-# Ball-comparison and stopping-radius lemmas for John–Nirenberg on doubling spaces
+# Ball-comparison, stopping-radius, and Vitali covering lemmas for John–Nirenberg
 
 Let `(X, μ)` be a pseudometric space equipped with a doubling measure `μ` with doubling constant
-`D` (`TauCeti.IsDoubling μ D`), and let `f : X → F` be a function into a real normed space `F`
-with `bmoSeminorm f μ ≤ M`.
+`D` (`TauCeti.IsDoubling μ D`), and let `f : X → F` be a function into a real normed space `F`.
 
-This file provides the ball-comparison and stopping-radius lemmas for the John–Nirenberg
-inequality on spaces of homogeneous type:
+This file provides the ball-comparison, stopping-radius, and Vitali covering lemmas for the
+John–Nirenberg inequality on spaces of homogeneous type:
 
 * `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a `D`-doubling space with
   `bmoSeminorm f μ ≤ M`, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
@@ -28,6 +27,13 @@ inequality on spaces of homogeneous type:
   `r ∈ (0, 2 r₀]` exceeds a threshold `β ≥ D³ (1 + D²) M`, there exists `r ∈ (0, r₀ / 4)` where
   the mean deviation on `B(y, r)` exceeds `β` while on `B(y, r')` it is at most `β` for every
   `2 r ≤ r' ≤ 2 r₀`.
+* `TauCeti.exists_vitali_ball_cover_mul_tsum_measure_le`: on a `D`-doubling space with
+  measurable opens and a locally finite measure `μ` positive on nonempty opens, if the mean
+  oscillation of `f` on `B(x₀, 2 r₀)` is at most `M`, then any subset `E' ⊆ B(x₀, r₀)` with
+  positive stopping radii `rfun y ∈ (0, r₀]` where the mean deviation from `f_{B(x₀, r₀)}` is at
+  least `β` admits a countable subfamily `u ⊆ E'` with pairwise-disjoint balls `ball y (rfun y)`
+  whose `4`-enlargements cover `E'` and satisfy
+  `β * ∑' y : u, μ (ball y (rfun y)) ≤ D (1 + D) M * μ (ball x₀ r₀)`.
 
 ## References
 
@@ -109,5 +115,53 @@ theorem exists_radius_setLAverage_gt_and_forall_le (hD : IsDoubling μ D) {f : X
   have hrlt : r < r₀ / 4 := hrle.lt_of_ne fun h ↦
     hgt.not_ge (hge r h.ge (by linarith))
   exact ⟨r, hr0, hrlt, hgt, hstop⟩
+
+/-- On a `D`-doubling space (`IsDoubling μ D`) with measurable opens and a locally finite
+measure `μ` positive on nonempty opens, suppose the mean oscillation of `f` on `B(x₀, 2 r₀)` is
+at most `M` (in particular, this holds whenever `bmoSeminorm f μ ≤ M` by
+`setLAverage_enorm_sub_setAverage_le_bmoSeminorm`). Given a subset `E' ⊆ B(x₀, r₀)` with positive
+stopping radii `0 < rfun y ≤ r₀` where the mean deviation from `f_{B(x₀, r₀)}` is at least `β`,
+there exists a countable subfamily `u ⊆ E'` with pairwise-disjoint balls `ball y (rfun y)` whose
+`4`-enlargements cover `E'` and satisfy
+`β * ∑' y : u, μ (ball y (rfun y)) ≤ D (1 + D) M * μ (ball x₀ r₀)`. -/
+theorem exists_vitali_ball_cover_mul_tsum_measure_le [OpensMeasurableSpace X]
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] (hD : IsDoubling μ D) {f : X → F}
+    {M β : ℝ≥0∞} {x₀ : X} {r₀ : ℝ}
+    (hfM : ⨍⁻ z in ball x₀ (2 * r₀), ‖f z - ⨍ w in ball x₀ (2 * r₀), f w ∂μ‖ₑ ∂μ ≤ M)
+    {E' : Set X} (hE'B : E' ⊆ ball x₀ r₀) {rfun : X → ℝ} (hpos : ∀ y ∈ E', 0 < rfun y)
+    (hle : ∀ y ∈ E', rfun y ≤ r₀)
+    (hβ : ∀ y ∈ E', β ≤ ⨍⁻ z in ball y (rfun y), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ) :
+    ∃ u ⊆ E', u.Countable ∧ (u.PairwiseDisjoint fun y ↦ ball y (rfun y)) ∧
+      E' ⊆ ⋃ y ∈ u, ball y (4 * rfun y) ∧
+      β * ∑' y : u, μ (ball (y : X) (rfun y)) ≤
+        (D : ℝ≥0∞) * (1 + (D : ℝ≥0∞)) * M * μ (ball x₀ r₀) := by
+  by_cases hr₀ : 0 < r₀
+  · set c₀ := ⨍ w in ball x₀ r₀, f w ∂μ
+    obtain ⟨u, huE', hdisj, hcov⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement_ball
+      E' id rfun r₀ hle 4 (by norm_num)
+    have hE'sub : E' ⊆ ⋃ y ∈ u, ball y (4 * rfun y) := fun x hx ↦ by
+      obtain ⟨y, hy, hsub⟩ := hcov x hx
+      exact mem_biUnion hy (hsub (mem_ball_self (hpos x hx)))
+    have : SecondCountableTopology X := secondCountableTopology_of_isDoubling hD
+    have hcount : u.Countable := hdisj.countable_of_isOpen (fun _ _ ↦ isOpen_ball)
+      (fun y hy ↦ ⟨y, mem_ball_self (hpos y (huE' hy))⟩)
+    refine ⟨u, huE', hcount, hdisj, hE'sub, ?_⟩
+    calc β * ∑' y : u, μ (ball (y : X) (rfun y))
+        = ∑' y : u, β * μ (ball (y : X) (rfun y)) := ENNReal.tsum_mul_left.symm
+      _ ≤ ∑' y : u, ∫⁻ z in ball (y : X) (rfun y), ‖f z - c₀‖ₑ ∂μ := tsum_le_tsum fun y ↦
+            mul_measure_le_setLIntegral_of_le_setLAverage (hβ y (huE' y.property))
+      _ = ∫⁻ z in ⋃ y ∈ u, ball y (rfun y), ‖f z - c₀‖ₑ ∂μ :=
+            (lintegral_biUnion hcount (fun _ _ ↦ measurableSet_ball) hdisj _).symm
+      _ ≤ ∫⁻ z in ball x₀ (2 * r₀), ‖f z - c₀‖ₑ ∂μ := lintegral_mono_set (iUnion₂_subset fun y hy ↦
+            ball_subset_ball' (by linarith [mem_ball.1 (hE'B (huE' hy)), hle y (huE' hy)]))
+      _ = μ (ball x₀ (2 * r₀)) * ⨍⁻ z in ball x₀ (2 * r₀), ‖f z - c₀‖ₑ ∂μ :=
+            (measure_mul_setLAverage _ (hD.measure_ball_ne_top _ _)).symm
+      _ ≤ (D * μ (ball x₀ r₀)) * ((1 + (D : ℝ≥0∞)) * M) := mul_le_mul'
+            (hD.measure_ball_two_mul_le x₀ r₀) ((setLAverage_enorm_sub_setAverage_le_of_subset
+              (ball_subset_ball (by linarith)) (hD.measure_ball_two_mul_le x₀ r₀)).trans
+              (mul_le_mul_right hfM _))
+      _ = (D : ℝ≥0∞) * (1 + (D : ℝ≥0∞)) * M * μ (ball x₀ r₀) := by ring
+  · have hE' : E' = ∅ := subset_empty_iff.1 (hE'B.trans (by simp [ball_eq_empty.2 (not_lt.1 hr₀)]))
+    exact ⟨∅, by simp [hE']⟩
 
 end TauCeti
