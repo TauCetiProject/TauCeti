@@ -21,7 +21,6 @@ import TauCeti.Analysis.Complex.Conformal.LocalDegree
 import TauCeti.Topology.Covering.PowerSubstitution
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompSq
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -54,6 +53,8 @@ reduces the scale-invariant form to the normalized one.
 * `TauCeti.mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn`: the scale- and
   translation-invariant form `R * ‖iteratedDeriv 2 f c‖ ≤ 4 * ‖deriv f c‖` for every holomorphic
   injective `f` on `ball c R` with `R > 0`; the unit-disc form is the case `c = 0`, `R = 1`.
+* `TauCeti.comp_affine_differentiableOn_and_injOn`: the affine pullback `w ↦ f (c + R * w)` of
+  a holomorphic injective map on `ball c R` is holomorphic and injective on the unit disc.
 
 ## References
 
@@ -466,7 +467,7 @@ theorem norm_iteratedDeriv_two_le_four_of_injOn {f : ℂ → ℂ}
 /-- The affine pullback `w ↦ f (c + R * w)` maps `ball 0 1` into `ball c R`; if `f` is holomorphic
 and injective on `ball c R` (`R > 0`), then the pullback is holomorphic and injective on
 `ball 0 1`. -/
-private lemma comp_affine_differentiableOn_and_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
+theorem comp_affine_differentiableOn_and_injOn {f : ℂ → ℂ} {c : ℂ} {R : ℝ} (hR : 0 < R)
     (hf : DifferentiableOn ℂ f (Metric.ball c R)) (hinj : Set.InjOn f (Metric.ball c R)) :
     DifferentiableOn ℂ (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) ∧
       Set.InjOn (fun w : ℂ => f (c + R * w)) (Metric.ball 0 1) := by
@@ -539,8 +540,7 @@ theorem mul_norm_iteratedDeriv_two_le_four_mul_norm_deriv_of_injOn {f : ℂ → 
       (R : ℂ) ^ 2 • iteratedDeriv 2 f c := by
     simpa using congrFun (iteratedDeriv_comp_affine (n := 2) c (R : ℂ) f) 0
   have hfirst : deriv (fun w : ℂ => f (c + (R : ℂ) * w)) 0 = (R : ℂ) • deriv f c := by
-    simpa [iteratedDeriv_one] using
-      congrFun (iteratedDeriv_comp_affine (n := 1) c (R : ℂ) f) 0
+    simpa using congrFun (deriv_comp_affine c (R : ℂ) f) 0
   rw [hsecond, hfirst] at hb
   have hb' : R ^ 2 * ‖iteratedDeriv 2 f c‖ ≤ 4 * (R * ‖deriv f c‖) := by
     simpa only [norm_smul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hR]

@@ -33,7 +33,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- On the punctured closed disc of radius `R⁻¹`, the function `w ↦ w ^ m • g w⁻¹` is holomorphic
 when `g` is holomorphic outside the closed disc of radius `ρ` about `0`, with `ρ < R`. -/
-private lemma differentiableOn_inv_zpow_smul_comp_inv {g : ℂ → E} {ρ R : ℝ} (hρ : 0 ≤ ρ)
+private lemma differentiableOn_zpow_smul_comp_inv {g : ℂ → E} {ρ R : ℝ} (hρ : 0 ≤ ρ)
     (hR : ρ < R) (hg : DifferentiableOn ℂ g {z : ℂ | ρ < ‖z‖}) (m : ℤ) :
     DifferentiableOn ℂ (fun w : ℂ => w ^ m • g w⁻¹)
       (Metric.closedBall (0 : ℂ) R⁻¹ \ {0}) := by
@@ -67,10 +67,10 @@ theorem circleLaurentCoeff_eq_residue {g : ℂ → E} {ρ R : ℝ} (hρ : 0 ≤ 
       residue (fun w : ℂ => w ^ (n - 1) • g w⁻¹) 0 := by
   have hRpos : 0 < R := lt_of_le_of_lt hρ hR
   have hrpos : 0 < R⁻¹ := inv_pos.mpr hRpos
-  have hdiff := differentiableOn_inv_zpow_smul_comp_inv hρ hR hg (n - 1)
+  have hdiff := differentiableOn_zpow_smul_comp_inv hρ hR hg (n - 1)
   have hres := residue_eq_circleIntegral (f := fun w : ℂ => w ^ (n - 1) • g w⁻¹)
     (z₀ := 0) (r := R⁻¹) hrpos hdiff
-  have hbase := circleIntegral_inv_zpow_smul_comp_inv g R⁻¹ (n - 1)
+  have hbase := circleIntegral_zpow_smul_comp_inv g R⁻¹ (n - 1)
   rw [inv_inv] at hbase
   calc
     circleLaurentCoeff g 0 R n = (2 * π * I : ℂ)⁻¹ • ∮ z in C(0, R), z ^ (-n - 1) • g z := by
