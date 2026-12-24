@@ -55,9 +55,9 @@ covers comparing a function with its derivative.
 * `TauCeti.rpow_lintegral_le_measure_univ_rpow_mul`: Hölder's extended-valued integral inequality
   `(∫⁻ u) ^ r ≤ μ univ ^ (r - 1) * ∫⁻ u ^ r` for `u : α → ℝ≥0∞`.  On a finite measure space it
   expresses the nesting `L^r ⊆ L¹`; for a general `μ` it is only the inequality.
-* `TauCeti.lintegral_rpow_rpow_min_le_add`: if `f ≤ c + g` pointwise and `0 < r`, then with
-  `s = min 1 r⁻¹` one has `(∫⁻ f ^ r) ^ s ≤ (c ^ r * μ univ) ^ s + (∫⁻ g ^ r) ^ s`. Neither `f` nor
-  `g` needs to be measurable.
+* `TauCeti.lintegral_rpow_rpow_min_le_add`: if `f ≤ h + g` pointwise with `h` a.e. measurable and
+  `0 < r`, then with `s = min 1 r⁻¹` one has `(∫⁻ f ^ r) ^ s ≤ (∫⁻ h ^ r) ^ s + (∫⁻ g ^ r) ^ s`.
+  Neither `f` nor `g` needs to be measurable.
 -/
 
 public section
@@ -327,32 +327,31 @@ theorem rpow_lintegral_le_measure_univ_rpow_mul {α : Type*} [MeasurableSpace α
         gcongr with x
         exact hgu x
 
-/-- For an exponent `r > 0` and `s = min 1 r⁻¹`, a pointwise bound `f ≤ c + g` by a constant and a
-function gives `(∫⁻ f ^ r) ^ s ≤ (c ^ r * μ univ) ^ s + (∫⁻ g ^ r) ^ s`. This is subadditivity of
-`t ↦ t ^ r` if `r ≤ 1` and Minkowski's inequality if `1 ≤ r`. Neither `f` nor `g` needs to be
-measurable. -/
+/-- For an exponent `r > 0` and `s = min 1 r⁻¹`, a pointwise bound `f ≤ h + g` with `h` almost
+everywhere measurable gives `(∫⁻ f ^ r) ^ s ≤ (∫⁻ h ^ r) ^ s + (∫⁻ g ^ r) ^ s`. This is
+subadditivity of `t ↦ t ^ r` if `r ≤ 1` and Minkowski's inequality if `1 ≤ r`. Neither `f` nor `g`
+needs to be measurable. -/
 theorem lintegral_rpow_rpow_min_le_add {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {f g : α → ℝ≥0∞} {c : ℝ≥0∞} {r : ℝ} (hr : 0 < r) (h : ∀ x, f x ≤ c + g x) :
+    {f g h : α → ℝ≥0∞} {r : ℝ} (hh : AEMeasurable h μ) (hr : 0 < r) (hle : ∀ x, f x ≤ h x + g x) :
     (∫⁻ x, f x ^ r ∂μ) ^ min 1 r⁻¹ ≤
-      (c ^ r * μ Set.univ) ^ min 1 r⁻¹ + (∫⁻ x, g x ^ r ∂μ) ^ min 1 r⁻¹ := by
+      (∫⁻ x, h x ^ r ∂μ) ^ min 1 r⁻¹ + (∫⁻ x, g x ^ r ∂μ) ^ min 1 r⁻¹ := by
   rcases le_total r 1 with hr₁ | hr₁
   · simp only [min_eq_left ((one_le_inv₀ hr).2 hr₁), ENNReal.rpow_one]
-    rw [← lintegral_const, ← lintegral_add_left measurable_const]
-    exact lintegral_mono fun x ↦ (ENNReal.rpow_le_rpow (h x) hr.le).trans
+    rw [← lintegral_add_left' (hh.pow_const r)]
+    exact lintegral_mono fun x ↦ (ENNReal.rpow_le_rpow (hle x) hr.le).trans
       (ENNReal.rpow_add_le_add_rpow _ _ hr.le hr₁)
   rw [min_eq_right (inv_le_one_of_one_le₀ hr₁), ← one_div]
   -- Replace `f` by a measurable minorant `u` with the same integral.
   obtain ⟨u, hu, hule, hueq⟩ := exists_measurable_le_lintegral_rpow_eq (μ := μ) f hr.le
   calc (∫⁻ x, f x ^ r ∂μ) ^ (1 / r)
-      ≤ (∫⁻ x, (c + (u x - c)) ^ r ∂μ) ^ (1 / r) := by
+      ≤ (∫⁻ x, (h x + (u x - h x)) ^ r ∂μ) ^ (1 / r) := by
         rw [hueq]
         gcongr
         exact le_add_tsub
-    _ ≤ (∫⁻ _, c ^ r ∂μ) ^ (1 / r) + (∫⁻ x, (u x - c) ^ r ∂μ) ^ (1 / r) :=
-        ENNReal.lintegral_Lp_add_le aemeasurable_const (hu.sub measurable_const).aemeasurable hr₁
-    _ ≤ (c ^ r * μ Set.univ) ^ (1 / r) + (∫⁻ x, g x ^ r ∂μ) ^ (1 / r) := by
-        rw [lintegral_const]
+    _ ≤ (∫⁻ x, h x ^ r ∂μ) ^ (1 / r) + (∫⁻ x, (u x - h x) ^ r ∂μ) ^ (1 / r) :=
+        ENNReal.lintegral_Lp_add_le hh (hu.aemeasurable.sub hh) hr₁
+    _ ≤ (∫⁻ x, h x ^ r ∂μ) ^ (1 / r) + (∫⁻ x, g x ^ r ∂μ) ^ (1 / r) := by
         gcongr with x
-        exact tsub_le_iff_left.2 ((hule x).trans (h x))
+        exact tsub_le_iff_left.2 ((hule x).trans (hle x))
 
 end TauCeti
