@@ -74,16 +74,6 @@ instance preservesFiniteLimits_openSectionsFunctor (U : Opens X) :
     PreservesFiniteLimits (openSectionsFunctor R U) :=
   SheafOfModules.Finite.evaluationPreservesFiniteLimits _ _
 
-/-- Taking stalks at a point is additive. -/
-instance additive_stalkFunctor (x : X) : (stalkFunctor R x).Additive where
-  map_add {F G φ ψ} := ModuleCat.hom_ext <| LinearMap.ext fun t ↦ by
-    obtain ⟨U, hx, s, rfl⟩ := TopCat.Presheaf.exists_germ_eq F.val.presheaf t
-    refine (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x (φ + ψ).val U hx s).trans
-      ((map_add (TopCat.Presheaf.germ G.val.presheaf U x hx).hom _ _).trans ?_)
-    exact congrArg₂ (· + ·)
-      (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s).symm
-      (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x ψ.val U hx s).symm
-
 variable {R}
 variable (F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R))
   {U V : Opens X} {x : X}
@@ -143,6 +133,15 @@ theorem stalkFunctor_map_germ {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.
   exact (stalkFunctor_map_apply φ _).trans
     (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s)
 
+variable (R) in
+/-- Taking stalks at a point is additive. -/
+instance additive_stalkFunctor (x : X) : (stalkFunctor R x).Additive where
+  map_add {F G φ ψ} := ConcreteCategory.hom_ext _ _ fun t ↦ by
+    have hadd {A : Type u} [CommRing A] {M N : ModuleCat.{u} A} (f g : M ⟶ N) (m : M) :
+        (f + g) m = f m + g m := LinearMap.congr_fun (ModuleCat.hom_add f g) m
+    obtain ⟨U, hx, s, rfl⟩ := exists_germ_eq t
+    simp only [hadd, stalkFunctor_map_germ, Functor.map_add, map_add]
+
 /-! By definition, `SheafOfModules.res` is Mathlib's restriction map `PresheafOfModules.restrictₛₗ`
 and `SheafOfModules.openSectionsFunctor` is given by the components of a morphism. So the next
 lemmas are Mathlib's functoriality and naturality of the restriction maps of a presheaf of
@@ -160,7 +159,7 @@ theorem res_res {W : Opens X} (h : U ≤ V) (h' : V ≤ W) (s : (openSectionsFun
   (F.val.map_comp_apply (homOfLE h').op (homOfLE h).op s).symm
 
 /-- Restriction between two equal opens is bijective. -/
-theorem bijective_res (h : U ≤ V) (h' : V ≤ U) : Function.Bijective (F.res h) :=
+theorem res_bijective (h : U ≤ V) (h' : V ≤ U) : Function.Bijective (F.res h) :=
   Function.bijective_iff_has_inverse.mpr
     ⟨F.res h', fun s ↦ by rw [res_res, res_self], fun s ↦ by rw [res_res, res_self]⟩
 

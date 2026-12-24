@@ -175,6 +175,7 @@ private theorem exists_stalkMap_ofSpfToSpec_eq :
         ((ofSpfToSpec A).hom.stalkMap p).hom =
           (Spf.localizationToStalk p).comp e.toRingHom := by
   let S := (Spec.structureSheaf A).presheaf.stalk ((ofSpfToSpec A).hom.base p)
+  -- the structure map `A → S` is `toStalk` by definition (`StructureSheaf.stalkAlgebra_map`)
   let : Algebra A S := StructureSheaf.stalkAlgebra A ((ofSpfToSpec A).hom.base p)
   have hS : IsLocalization.AtPrime S (p : PrimeSpectrum A).asIdeal := by
     rw [← ofSpfToSpec_base_apply p]

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Basic
-public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noetherian
+public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedAtPrime.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import TauCeti.RingTheory.CohenMacaulay.Basic
 

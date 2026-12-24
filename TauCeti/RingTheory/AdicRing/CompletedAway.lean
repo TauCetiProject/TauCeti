@@ -88,7 +88,7 @@ topology, not on the chosen ideal of definition.
   `A`-algebra `B` along an ideal containing `I B`; no continuity is required.
 * `TauCeti.AdicRing.CompletedAway.isUnit_algebraMap_iff`: `f` is a unit in `A_{g}` if and only if
   `g` lies in the radical of `f A + I`.
-* `TauCeti.AdicRing.CompletedAway.bijective_algebraMap_of_isUnit`: `A → A_{f}` is bijective if `f`
+* `TauCeti.AdicRing.CompletedAway.algebraMap_bijective_of_isUnit`: `A → A_{f}` is bijective if `f`
   is a unit.
 * `TauCeti.AdicRing.CompletedAway.subsingleton_iff`: `A_{f}` is the zero ring if and only if `f`
   is nilpotent modulo `I`.
@@ -505,7 +505,7 @@ theorem subsingleton_iff :
 
 /-- If `f` is a unit of `A`, then the completed localisation `A_{f}` is `A`: the canonical map
 `A → A_{f}` is bijective. In particular this holds for `f = 1`. -/
-theorem bijective_algebraMap_of_isUnit (hf : IsUnit f) :
+theorem algebraMap_bijective_of_isUnit (hf : IsUnit f) :
     Function.Bijective (algebraMap A (CompletedAway A f)) := by
   let : UniformSpace A := IsTopologicalAddGroup.rightUniformSpace A
   have : IsUniformAddGroup A := isUniformAddGroup_of_addCommGroup

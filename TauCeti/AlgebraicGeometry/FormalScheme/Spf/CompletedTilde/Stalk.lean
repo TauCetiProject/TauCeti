@@ -35,7 +35,7 @@ in `M`. This file deduces:
   `𝒪_{Spf A, 𝔭} ⊗_A M ≃ (i^* M~)_𝔭`.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.eq_zero_of_forall_stalkFunctor_map_eq_zero`: the
   stalks of `M^Δ` are separated by the reductions modulo `Iⁿ`.
-* `TauCeti.FormalScheme.Spf.pullbackTilde.bijective_toPullbackStalk_of_primaryComponent_eq_top`:
+* `TauCeti.FormalScheme.Spf.pullbackTilde.toPullbackStalk_bijective_of_primaryComponent_eq_top`:
   the comparison of the stalks of `M~` and `i^* M~` for an `I`-power torsion module.
 
 ## References
@@ -110,10 +110,21 @@ private abbrev pullbackTildeStalk : Type u :=
 private noncomputable instance algebraSpecStalkSpfStalk : Algebra (specStalk p) (spfStalk p) :=
   TauCeti.SheafOfModules.stalkAlgebra (toRingCatSheafHom (ofSpfToSpec A)) p
 
+/-- The structure map `A → 𝒪_{Spec A, i(𝔭)}` is the canonical map into the stalk. -/
+private theorem algebraMap_specStalk : algebraMap A (specStalk p) =
+    (StructureSheaf.toStalk A ((ofSpfToSpec A).hom.base p)).hom :=
+  RingHom.ext (StructureSheaf.stalkAlgebra_map (R := A) _)
+
+/-- The structure map `𝒪_{Spec A, i(𝔭)} → 𝒪_{Spf A, 𝔭}` is the stalk map of `i`. -/
+private theorem algebraMap_specStalk_spfStalk : algebraMap (specStalk p) (spfStalk p) =
+    ((ofSpfToSpec A).hom.stalkMap p).hom :=
+  -- `stalkAlgebra` is by definition the algebra structure given by `ringStalkMap`
+  congrArg (·.hom) (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p)
+
 private instance isScalarTower_spfStalk : IsScalarTower A (specStalk p) (spfStalk p) :=
-  .of_algebraMap_eq fun a ↦ (algebraMap_stalk_ofSpf p a).trans
-    ((stalkMap_ofSpfToSpec_toStalk p a).symm.trans
-      (ConcreteCategory.congr_hom (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p) _).symm)
+  .of_algebraMap_eq fun a ↦ by
+    rw [algebraMap_stalk_ofSpf, algebraMap_specStalk_spfStalk, algebraMap_specStalk]
+    exact (stalkMap_ofSpfToSpec_toStalk p a).symm
 
 private noncomputable instance moduleSpecStalkPullbackTildeStalk :
     Module (specStalk p) (pullbackTildeStalk p M) :=
@@ -207,7 +218,7 @@ instance finite_stalk [Module.Finite A M] : Module.Finite ((ofSpf A).presheaf.st
 
 /-- If every element of `M` is killed by a power of the ideal of definition, then the canonical map
 `(M~)_𝔭 → (i^* M~)_𝔭` of stalks at an open prime `𝔭` is bijective. -/
-theorem bijective_toPullbackStalk_of_primaryComponent_eq_top
+theorem toPullbackStalk_bijective_of_primaryComponent_eq_top
     (hM : (IsAdicRing.ideal A).primaryComponent M = ⊤) :
     Function.Bijective (TauCeti.SheafOfModules.toPullbackStalk
       (toRingCatSheafHom (ofSpfToSpec A))
@@ -217,11 +228,11 @@ theorem bijective_toPullbackStalk_of_primaryComponent_eq_top
   let : Algebra (specStalk p) O := TauCeti.SheafOfModules.stalkAlgebra φ p
   let J : Ideal (specStalk p) := (IsAdicRing.ideal A).map (algebraMap A (specStalk p))
   let ψ : specStalk p →+* O := ((ofSpfToSpec A).hom.stalkMap p).hom
-  have hψ : ψ = algebraMap (specStalk p) O :=
-    congrArg (·.hom) (ringStalkMap_toRingCatSheafHom (ofSpfToSpec A) p).symm
+  have hψ : ψ = algebraMap (specStalk p) O := (algebraMap_specStalk_spfStalk p).symm
   have hJ (n : ℕ) : Function.Bijective
       (Ideal.quotientMap ((J ^ n).map ψ) ψ Ideal.le_comap_map) :=
-    quotientMap_stalkMap_ofSpfToSpec_bijective p le_rfl
+    quotientMap_stalkMap_ofSpfToSpec_bijective p
+      (congrArg (fun g ↦ (IsAdicRing.ideal A).map g ^ n) (algebraMap_specStalk p)).ge
   have hb := tensorProduct_mk_bijective_of_forall_quotientMap_pow_bijective
     (fun n ↦ Ideal.quotientMap_bijective_congr hψ (hJ n))
     ((isBaseChange_toTildeStalk p M).primaryComponent_map_eq_top hM)

@@ -101,7 +101,7 @@ theorem isBaseChange_of_primaryComponent_eq_top
     (hN : (I.map (algebraMap R S)).primaryComponent N = ⊤) :
     IsBaseChange S ((LinearMap.id : N →ₗ[S] N).restrictScalars R) :=
   -- as an `R`-module, `N` is `I`-power torsion
-  isBaseChange_restrictScalars_id_of_surjective_mk <|
+  isBaseChange_restrictScalars_id_of_tensorProduct_mk_surjective <|
     tensorProduct_mk_surjective_of_primaryComponent_eq_top hI <| eq_top_iff'.mpr fun _ ↦
       (Ideal.mem_primaryComponent_map_iff (S := S) I).mp (hN ▸ mem_top)
 
