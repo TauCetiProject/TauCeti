@@ -18,8 +18,9 @@ import TauCeti.Topology.Order.Cadlag
 /-!
 # The Kunita–Watanabe inequality for Stieltjes measures
 
-Let `f` and `h` be monotone right-continuous real functions on a linear order, and let `g` be a
-function with values in a pseudometric space such that
+Let `ι` be a linear order with a second-countable order topology in which closed intervals are
+compact, and with its Borel σ-algebra. Let `f` and `h` be monotone right-continuous real functions
+on `ι`, and let `g` be a function on `ι` with values in a pseudometric space such that
 `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for all `a ≤ b`. Then `g` is right-continuous and has
 locally bounded variation, and for every set `s` and all `H, K ≥ 0` with `H` a.e.-measurable for
 `df` restricted to `s` and `K` a.e.-measurable for `dh` restricted to `s`,
@@ -67,8 +68,15 @@ variable {ι E : Type*} [LinearOrder ι] [PseudoMetricSpace E] {f h : ι → ℝ
   [MeasurableSpace ι] [BorelSpace ι]
 
 /-- If the increments of `u` satisfy `(u b - u a) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b`, with
-`f` and `h` monotone and right-continuous, then the Stieltjes measures satisfy
-`du(s) ^ 2 ≤ df(s) dh(s)` for every set `s`. -/
+`f` and `h` monotone and right-continuous, then
+`stieltjesMeasureOfMono u s ^ 2 ≤ stieltjesMeasureOfMono f s * stieltjesMeasureOfMono h s` for every
+set `s`.
+
+The function `u` is not assumed to be monotone, but the bound has content only if it is: otherwise
+`stieltjesMeasureOfMono u` is `0` by definition. In particular this does not bound the signed
+Stieltjes measure of `u` or its variation; for that, see
+`Monotone.sq_stieltjesMeasureOfMono_variationOnFromTo_apply_le`, which applies this lemma to the
+cumulative variation. -/
 theorem sq_stieltjesMeasureOfMono_apply_le {u : ι → ℝ} (hf : Monotone f)
     (hf_rc : IsRightContinuous f) (hh : Monotone h) (hh_rc : IsRightContinuous h)
     (hle : ∀ a b, a ≤ b → (u b - u a) ^ 2 ≤ (f b - f a) * (h b - h a)) (s : Set ι) :

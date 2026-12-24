@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Order.Cadlag
-import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.Instances.Nat
+import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -139,12 +139,12 @@ theorem IsRightContinuous.of_sq_dist_le {ι E : Type*} [Preorder ι] [Topologica
     (hg : ∀ a b, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a)) :
     IsRightContinuous g := by
   intro a
-  have h0 : Tendsto (fun x ↦ √((f x - f a) * (h x - h a))) (𝓝[>] a) (𝓝 0) := by
-    simpa using (((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))).sqrt
-  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ h0)
+  have h0 : Tendsto (fun x ↦ (f x - f a) * (h x - h a)) (𝓝[>] a) (𝓝 0) := by
+    simpa using ((hf a).sub_const (f a)).mul ((hh a).sub_const (h a))
+  refine TauCeti.tendsto_of_dist_pow_le_of_tendsto_zero (n := 2) ?_ h0
   filter_upwards [self_mem_nhdsWithin] with x hx
   rw [dist_comm]
-  exact Real.le_sqrt_of_sq_le (hg a x (le_of_lt hx))
+  exact hg a x (le_of_lt hx)
 
 namespace IsCadlag
 

@@ -86,7 +86,8 @@ theorem locallyBoundedVariationOn_of_sq_dist_le (hf : MonotoneOn f s) (hh : Mono
   simpa [h0] using hf.sq_eVariationOn_inter_Icc_le hh hg ha hb
 
 /-- If `d(g a, g b) ^ 2 ≤ (f b - f a) (h b - h a)` for `a ≤ b` in `s`, with `f` and `h` monotone on
-`s`, then the cumulative variation of `g` on `s` from any base point satisfies the same bound. -/
+`s`, then the cumulative variation of `g` on `s` from any base point in `s` satisfies the same
+bound. -/
 theorem sq_variationOnFromTo_sub_le (hf : MonotoneOn f s) (hh : MonotoneOn h s)
     (hg : ∀ a ∈ s, ∀ b ∈ s, a ≤ b → dist (g a) (g b) ^ 2 ≤ (f b - f a) * (h b - h a))
     {x₀ a b : ι} (hx₀ : x₀ ∈ s) (ha : a ∈ s) (hb : b ∈ s) :
