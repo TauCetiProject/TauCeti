@@ -350,29 +350,10 @@ indices, both transitions are multiplication by `π`; over a discrete valuation 
 point does not lift. -/
 theorem universally_generalizingMap_standardChainScheme_hom (ha : StrictMono a) :
     (topologically GeneralizingMap).universally (standardChainScheme O π q a).hom := by
-  intro X Y i₁ i₂ f hf
-  refine f.generalizingMap_of_forall_exists_lift fun x 𝔮 _ ↦ ?_
-  obtain ⟨α, hα⟩ := Spec.map_surjective (Y.fromSpecStalk (f x) ≫ i₂)
-  -- the prime `𝔮` lies in the maximal ideal, which is the kernel of `𝒪_{Y, f x} → κ(x)`
-  have h𝔮 : 𝔮 ≤ RingHom.ker (Y.residue (f x) ≫ f.residueFieldMap x).hom := by
-    have h1 : RingHom.ker (Y.residue (f x)).hom = IsLocalRing.maximalIdeal _ :=
-      IsLocalRing.ker_eq_maximalIdeal _ (Y.residue_surjective (f x))
-    refine (IsLocalRing.le_maximalIdeal (Ideal.IsPrime.ne_top ‹_›)).trans
-      (h1.ge.trans fun y hy ↦ ?_)
-    rw [RingHom.mem_ker] at hy ⊢
-    rw [CommRingCat.hom_comp, RingHom.comp_apply, hy, map_zero]
-  have hx : Spec.map (Y.residue (f x) ≫ f.residueFieldMap x) ≫ Y.fromSpecStalk (f x) =
-      X.fromSpecResidueField x ≫ f := by
-    rw [Spec.map_comp, Category.assoc]
-    exact f.SpecMap_residueFieldMap_fromSpecResidueField x
-  obtain ⟨R, _, φ, ψ, p, hφ, hψ, hp, hpα⟩ := exists_lift π ha (k := X.residueField x) α _ h𝔮
-    (X.fromSpecResidueField x ≫ i₁)
-    (by rw [Category.assoc, ← hf.w, hα, reassoc_of% hx])
-  rw [hα] at hpα
-  refine ⟨R, inferInstance, φ, ψ, hf.lift (Spec.map φ ≫ Y.fromSpecStalk (f x)) p
-    (by rw [Category.assoc, hpα]), hφ, hf.hom_ext ?_ ?_, hf.lift_fst _ _ _⟩
-  · rw [Category.assoc, hf.lift_fst, ← Spec.map_comp_assoc, hψ, hx]
-  · rw [Category.assoc, hf.lift_snd, hp]
+  refine Scheme.Hom.universally_generalizingMap_of_forall_exists_lift _
+    fun κ g b hg 𝔮 _ h𝔮 ↦ ?_
+  obtain ⟨α, rfl⟩ := Spec.map_surjective b
+  exact exists_lift π ha α κ h𝔮 g hg
 
 /-- The incidence scheme of a strictly increasing lattice chain is generalizing over the base. -/
 theorem generalizingMap_standardChainScheme_hom (ha : StrictMono a) :
