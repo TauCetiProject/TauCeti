@@ -51,12 +51,6 @@ section Linear
 
 variable {w w' g : ℝ → ℝ} {M X : ℝ}
 
-/-- `Ai ≤ -Ai'` on `[1, ∞)`. -/
-private theorem airyAi_le_neg_deriv {x : ℝ} (hx : 1 ≤ x) :
-    Real.airyAi x ≤ -deriv Real.airyAi x :=
-  (le_mul_of_one_le_left (Real.airyAi_pos (by linarith)).le (Real.one_le_sqrt.2 hx)).trans
-    (Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi (by linarith)).le
-
 /-- The derivative of the Wronskian `w' Ai - w Ai'`. -/
 private theorem hasDerivAt_wronskian {x : ℝ} (hw : HasDerivAt w (w' x) x)
     (hw' : HasDerivAt w' ((x + g x) * w x) x) :
@@ -79,13 +73,13 @@ private theorem tendsto_wronskian (hw : ∀ x, X ≤ x → HasDerivAt w (w' x) x
   have hw0 : Tendsto w atTop (𝓝 0) := squeeze_zero_norm'
     ((eventually_ge_atTop X).mono fun x hx ↦ hwAi x hx) Real.tendsto_airyAi_atTop
   have hint : IntegrableOn (fun x ↦ (x + g x) * w x) (Ioi X) := by
-    refine ((superexponentialDecay_airyAi.id_mul.add
-      (superexponentialDecay_airyAi.const_mul M)).integrableOn_Ioi X).mono' ?_ ?_
+    refine ((superexponentialDecay_airyAi.id_smul.add
+      (superexponentialDecay_airyAi.const_smul M)).integrableOn_Ioi X).mono' ?_ ?_
     · exact (stronglyMeasurable_deriv w').aestronglyMeasurable.congr
         ((ae_restrict_mem measurableSet_Ioi).mono fun x hx ↦ (hw' x (le_of_lt hx)).deriv)
     · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
       have hx' : X ≤ x := le_of_lt hx
-      rw [norm_mul, ← add_mul]
+      rw [norm_mul, smul_eq_mul, smul_eq_mul, ← add_mul]
       refine mul_le_mul ((norm_add_le _ _).trans (add_le_add ?_ (hg x hx'))) (hwAi x hx')
         (norm_nonneg _) (add_nonneg (hX.trans hx') ((abs_nonneg _).trans (hg x hx')))
       exact (Real.norm_of_nonneg (hX.trans hx')).le
@@ -105,7 +99,7 @@ private theorem abs_le_half_mul_airyAi (hX : 1 ≤ X) (hw : ∀ x, X ≤ x → H
     (hwB : ∀ x, X ≤ x → |w x| ≤ B * Real.airyAi x) {x : ℝ} (hx : X ≤ x) :
     |w x| ≤ B / 2 * Real.airyAi x := by
   have hpos (x : ℝ) (hx : X ≤ x) : 0 < Real.airyAi x := Real.airyAi_pos (by linarith)
-  have hle (x : ℝ) (hx : X ≤ x) := airyAi_le_neg_deriv (hX.trans hx)
+  have hle (x : ℝ) (hx : X ≤ x) := Real.airyAi_le_neg_deriv_airyAi (hX.trans hx)
   have hAi (x : ℝ) := (Real.differentiable_airyAi x).hasDerivAt
   -- Integrate `W' = g w Ai` from `∞`.
   have hW (x : ℝ) (hx : X ≤ x) : |w' x * Real.airyAi x - w x * deriv Real.airyAi x| ≤

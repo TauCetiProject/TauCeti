@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -30,7 +31,8 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.airyAi_pos`, `Real.deriv_airyAi_neg`, `Real.strictAntiOn_airyAi`,
   `Real.strictMonoOn_deriv_airyAi`: on `[0, ∞)`, `Ai > 0` and `Ai′ < 0`, `Ai` is strictly
   decreasing and `Ai′` is strictly increasing.
-* `Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi`: the tail bound `√x Ai(x) < −Ai′(x)` for `x ≥ 0`.
+* `Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi`: the tail bound `√x Ai(x) < −Ai′(x)` for `x ≥ 0`; in
+  particular `Ai(x) ≤ −Ai′(x)` for `x ≥ 1` (`Real.airyAi_le_neg_deriv_airyAi`).
 * `Real.strictAntiOn_exp_airyZeta_mul_airyAi`, `Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta`:
   `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, where `ζ = (2/3) x^{3/2}` is `Real.airyZeta`, so
   `Ai(x) ≤ Ai(0) e^{−ζ}` there.
@@ -39,6 +41,8 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
 * `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
   `[s, ∞)`, for a constant `C` depending on `s`.
+* `TauCeti.superexponentialDecay_airyAi`, `TauCeti.superexponentialDecay_deriv_airyAi`: `Ai` and
+  `Ai′` are `O(e^{−k x})` at `∞` for every `k`.
 * `Real.exists_forall_abs_airyAi_le`: `Ai` is bounded on `ℝ`.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
   `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
@@ -54,7 +58,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set
+open Asymptotics Complex Filter MeasureTheory Set
 open scoped Real Topology
 
 namespace TauCeti
@@ -248,6 +252,12 @@ theorem _root_.Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi {x : ℝ} (hx : 0 ≤ x)
     neg_of_mul_neg_right (by simpa using h) (Real.exp_pos _).le
   linarith
 
+/-- `Ai(x) ≤ −Ai′(x)` for `x ≥ 1`. -/
+theorem _root_.Real.airyAi_le_neg_deriv_airyAi {x : ℝ} (hx : 1 ≤ x) :
+    Real.airyAi x ≤ -deriv Real.airyAi x :=
+  (le_mul_of_one_le_left (Real.airyAi_pos (by linarith)).le (Real.one_le_sqrt.2 hx)).trans
+    (Real.sqrt_mul_airyAi_lt_neg_deriv_airyAi (by linarith)).le
+
 /-- `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`. -/
 theorem _root_.Real.strictAntiOn_exp_airyZeta_mul_airyAi :
     StrictAntiOn (fun x => Real.exp (Real.airyZeta x) * Real.airyAi x) (Ici 0) := by
@@ -350,6 +360,28 @@ theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
     exact key
   exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans hS,
     (le_add_of_nonneg_left (abs_nonneg _)).trans hS⟩
+
+/-- `Ai` decays superexponentially. -/
+theorem superexponentialDecay_airyAi : SuperexponentialDecay Real.airyAi := by
+  refine .intro Real.differentiable_airyAi.continuous fun k ↦ ?_
+  refine IsBigO.of_bound (Real.airyAi 0) ?_
+  filter_upwards [eventually_ge_atTop 0,
+    Real.tendsto_sqrt_atTop.eventually_ge_atTop (3 * k / 2)] with x hx hk
+  rw [Real.norm_eq_abs, abs_of_pos (Real.airyAi_pos hx), Real.norm_eq_abs, Real.abs_exp]
+  exact Real.airyAi_le_airyAi_zero_mul_exp_neg_mul hx hk
+
+/-- `Ai′` decays superexponentially. -/
+theorem superexponentialDecay_deriv_airyAi : SuperexponentialDecay (deriv Real.airyAi) := by
+  refine .intro Real.differentiable_deriv_airyAi.continuous fun k ↦ ?_
+  have h := (superexponentialDecay_airyAi.isBigO k).comp_tendsto
+    (tendsto_atTop_add_const_right atTop (-1) tendsto_id)
+  refine (IsBigO.trans ?_ h).trans (IsBigO.of_bound (Real.exp k) (.of_forall fun x ↦ ?_))
+  · refine IsBigO.of_bound 1 ?_
+    filter_upwards [eventually_ge_atTop 1] with x hx
+    rw [one_mul, Real.norm_eq_abs, abs_of_neg (Real.deriv_airyAi_neg (by linarith))]
+    exact (Real.neg_deriv_airyAi_le_airyAi_sub_one hx).trans (le_abs_self _)
+  · simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
+    exact le_of_eq (by ring_nf)
 
 /-- **`Ai` is bounded on the real line.** -/
 theorem _root_.Real.exists_forall_abs_airyAi_le : ∃ C, ∀ x, |Real.airyAi x| ≤ C := by

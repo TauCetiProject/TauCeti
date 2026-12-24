@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import TauCeti.Analysis.SpecialFunctions.Airy.Kernel
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
 import Mathlib.Analysis.Analytic.Uniqueness
@@ -18,6 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.RankOne
 
@@ -48,12 +50,14 @@ contraction property its transform vanishes on `(-∞, s)`, hence everywhere, wh
 
 ## Main results
 
-* `TauCeti.superexponentialDecay_airyAi`, `TauCeti.superexponentialDecay_deriv_airyAi`: `Ai` and
-  `Ai'` are `O(e^{-kx})` at `∞` for every `k`.
+* `TauCeti.airyKernel_eq_inner_tailTranslate`: `K_Ai(x, y) = ⟪a_x, a_y⟫`, so the Airy kernel is the
+  Gram kernel of the translates.
 * `TauCeti.integral_inner_tailTranslate_airyAi_sq_le`: the Airy transform is a contraction.
 * `TauCeti.inner_tailTranslate_airyAi_eq_zero_of_forall_lt`: an Airy transform that vanishes on a
   half-line `(-∞, s)` vanishes everywhere.
-* `TauCeti.norm_airyGram_lt_one`: `‖airyGram s‖ < 1` for every real `s`.
+* `TauCeti.inner_airyGram`: `⟪g, airyGram s f⟫ = ∫ₛ^∞ ⟪a_t, f⟫ ⟪a_t, g⟫ dt`.
+* `TauCeti.norm_airyGram_lt_one`, `TauCeti.isUnit_one_sub_airyGram`: `‖airyGram s‖ < 1` for every
+  real `s`, so `1 - airyGram s` is invertible.
 
 ## References
 
@@ -85,9 +89,8 @@ private theorem integral_cexp_linePoint (hκ : 0 < κ) (y : ℝ) :
   have h := Measure.integral_comp_mul_left
     (fun t : ℝ ↦ cexp (I * (((t : ℂ) + κ * I) ^ 3 / 3 + y * ((t : ℂ) + κ * I)))) (-(2 * π))
   rw [integral_cexp_I_mul_cube_div_three_add_mul_add_mul_I hκ] at h
-  rw [show (fun ξ : ℝ ↦ cexp (I * (linePoint κ ξ ^ 3 / 3 + y * linePoint κ ξ))) = _ from rfl]
-  refine h.trans ?_
-  rw [abs_inv, abs_neg, abs_of_pos two_pi_pos, real_smul]
+  simp only [linePoint]
+  rw [h, abs_inv, abs_neg, abs_of_pos two_pi_pos, real_smul]
   push_cast
   field_simp
 
@@ -277,38 +280,23 @@ private theorem exists_analytic_eq (f : Lp ℝ 2 (volume.restrict (Ioi (0 : ℝ)
 
 end Fourier
 
-/-- The Airy function decays superexponentially. -/
-theorem superexponentialDecay_airyAi : SuperexponentialDecay Real.airyAi := by
-  refine .intro Real.differentiable_airyAi.continuous fun k ↦ ?_
-  refine IsBigO.of_bound (Real.airyAi 0) ?_
-  filter_upwards [eventually_ge_atTop 0,
-    Real.tendsto_sqrt_atTop.eventually_ge_atTop (3 * k / 2)] with x hx hk
-  rw [Real.norm_eq_abs, abs_of_pos (Real.airyAi_pos hx), Real.norm_eq_abs, Real.abs_exp]
-  exact Real.airyAi_le_airyAi_zero_mul_exp_neg_mul hx hk
-
-/-- The derivative of the Airy function decays superexponentially. -/
-theorem superexponentialDecay_deriv_airyAi : SuperexponentialDecay (deriv Real.airyAi) := by
-  refine .intro Real.differentiable_deriv_airyAi.continuous fun k ↦ ?_
-  have h := (superexponentialDecay_airyAi.isBigO k).comp_tendsto
-    (tendsto_atTop_add_const_right atTop (-1) tendsto_id)
-  refine (IsBigO.trans ?_ h).trans (IsBigO.of_bound (Real.exp k) (.of_forall fun x ↦ ?_))
-  · refine IsBigO.of_bound 1 ?_
-    filter_upwards [eventually_ge_atTop 1] with x hx
-    rw [one_mul, Real.norm_eq_abs, abs_of_neg (Real.deriv_airyAi_neg (by linarith))]
-    exact (Real.neg_deriv_airyAi_le_airyAi_sub_one hx).trans (le_abs_self _)
-  · simp only [Function.comp_apply, id_eq, Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
-    exact le_of_eq (by ring_nf)
-
 /-- The curve `t ↦ Ai(· + t)` in `L²(0, ∞)` has derivative `t ↦ Ai'(· + t)`. -/
 theorem hasDerivAt_tailTranslate_airyAi (t : ℝ) :
     HasDerivAt (tailTranslate Real.airyAi) (tailTranslate (deriv Real.airyAi) t) t :=
   superexponentialDecay_airyAi.hasDerivAt_tailTranslate superexponentialDecay_deriv_airyAi
-    superexponentialDecay_airyAi.id_mul (fun x ↦ (Real.differentiable_airyAi x).hasDerivAt)
-    Real.hasDerivAt_deriv_airyAi t
+    (fun x ↦ (Real.differentiable_airyAi x).hasDerivAt) t
 
 /-- The curve `t ↦ Ai(· + t)` in `L²(0, ∞)` is continuous. -/
 theorem continuous_tailTranslate_airyAi : Continuous (tailTranslate Real.airyAi) :=
-  continuous_iff_continuousAt.2 fun t ↦ (hasDerivAt_tailTranslate_airyAi t).continuousAt
+  superexponentialDecay_airyAi.continuous_tailTranslate
+
+/-- The Airy kernel is the Gram kernel of the translates of `Ai`:
+`K_Ai(x, y) = ⟪Ai(· + x), Ai(· + y)⟫` in `L²(0, ∞)`. -/
+theorem airyKernel_eq_inner_tailTranslate (x y : ℝ) :
+    airyKernel x y = ⟪tailTranslate Real.airyAi x, tailTranslate Real.airyAi y⟫ := by
+  rw [superexponentialDecay_airyAi.inner_tailTranslate_tailTranslate superexponentialDecay_airyAi,
+    airyKernel_def]
+  simp only [add_comm]
 
 section Contraction
 
@@ -373,7 +361,7 @@ end Contraction
 /-- The curve `t ↦ Ai(· + t)` in `L²(0, ∞)` is square-integrable on every half-line `(s, ∞)`. -/
 theorem memLp_tailTranslate_airyAi (s : ℝ) :
     MemLp (tailTranslate Real.airyAi) 2 (volume.restrict (Ioi s)) :=
-  superexponentialDecay_airyAi.memLp_tailTranslate continuous_tailTranslate_airyAi s
+  superexponentialDecay_airyAi.tailTranslate.memLp s two_ne_zero
 
 /-- The operator `∫ₛ^∞ a_t ⊗ a_t dt` on `L²(0, ∞)`, where `a_t(x) = Ai(x + t)`. Its integral kernel
 is `∫ₛ^∞ Ai(x + t) Ai(y + t) dt = K_Ai(x + s, y + s)`: it is the Airy kernel on `L²(s, ∞)`,
@@ -383,6 +371,7 @@ def airyGram (s : ℝ) :
   ∫ t in Ioi s, InnerProductSpace.rankOne ℝ (tailTranslate Real.airyAi t)
     (tailTranslate Real.airyAi t)
 
+/-- The defining formula of `airyGram`. -/
 theorem airyGram_def (s : ℝ) :
     airyGram s = ∫ t in Ioi s, InnerProductSpace.rankOne ℝ (tailTranslate Real.airyAi t)
       (tailTranslate Real.airyAi t) := (rfl)
@@ -391,14 +380,20 @@ theorem airyGram_def (s : ℝ) :
 theorem isPositive_airyGram (s : ℝ) : (airyGram s).IsPositive :=
   ContinuousLinearMap.isPositive_integral fun _ ↦ InnerProductSpace.isPositive_rankOne_self _
 
+/-- The matrix coefficients of `airyGram s` are the inner products in `L²(s, ∞)` of Airy
+transforms. -/
+theorem inner_airyGram (s : ℝ) (f g : Lp ℝ 2 (volume.restrict (Ioi (0 : ℝ)))) :
+    ⟪g, airyGram s f⟫ =
+      ∫ t in Ioi s, ⟪tailTranslate Real.airyAi t, f⟫ * ⟪tailTranslate Real.airyAi t, g⟫ := by
+  have h := memLp_tailTranslate_airyAi s
+  rw [airyGram_def, inner_integral_rankOne_apply (h.integrable_rankOne h)]
+  simp only [real_inner_comm g]
+
 /-- The quadratic form of `airyGram s` is the squared norm of the Airy transform on `(s, ∞)`. -/
 theorem inner_airyGram_self (s : ℝ) (f : Lp ℝ 2 (volume.restrict (Ioi (0 : ℝ)))) :
     ⟪airyGram s f, f⟫ = ∫ t in Ioi s, ⟪tailTranslate Real.airyAi t, f⟫ ^ 2 := by
-  have h := memLp_tailTranslate_airyAi s
-  rw [real_inner_comm, airyGram_def, inner_integral_rankOne_apply (h.integrable_rankOne h)]
-  exact integral_congr_ae (.of_forall fun t ↦ by
-    beta_reduce
-    rw [sq, real_inner_comm f])
+  rw [real_inner_comm, inner_airyGram]
+  simp only [sq]
 
 /-- **The Airy transform is a strict contraction on every half-line**: the operator
 `∫ₛ^∞ a_t ⊗ a_t dt` has norm less than `1` for every real `s`. -/
@@ -426,5 +421,10 @@ theorem norm_airyGram_lt_one (s : ℝ) : ‖airyGram s‖ < 1 := by
     linarith
   have hall := inner_tailTranslate_airyAi_eq_zero_of_forall_lt f hzero
   simpa [hall] using heq.symm
+
+/-- The operator `1 - airyGram s` is invertible for every real `s`, so the resolvent
+`(1 - airyGram s)⁻¹` exists. -/
+theorem isUnit_one_sub_airyGram (s : ℝ) : IsUnit (1 - airyGram s) :=
+  isUnit_one_sub_of_norm_lt_one (norm_airyGram_lt_one s)
 
 end TauCeti
