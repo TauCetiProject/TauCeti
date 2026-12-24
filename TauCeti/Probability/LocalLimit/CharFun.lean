@@ -11,7 +11,6 @@ import Mathlib.Topology.Algebra.IsUniformGroup.Order
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Int
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.Probability.Distributions.Affine
 import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
@@ -25,8 +24,8 @@ If `μ` is carried by a coset `b + hℤ` with `h ≥ 2`, then `φ(2π/h) = exp(2
 Conversely, `|φ(t)| = 1` forces the phases `t k` of the atoms `k` of `μ` into a single coset
 `c + 2πℤ`, so that `t (k - l) ∈ 2πℤ` for any two atoms `k`, `l`; when these differences generate
 `ℤ`, `t` itself lies in `2πℤ`. A law of maximal span `d` on `c + dℤ` is the law of `c + d Y`, where
-the law of `Y` has maximal span one, so its characteristic function has modulus less than one for
-`0 < |t| < 2π / d`.
+the law of `Y` has maximal span one, so its characteristic function has modulus less than one at
+every `t` that is not an integer multiple of `2π / d`, in particular for `0 < |t| < 2π / d`.
 
 By continuity and compactness, the characteristic function of a law of maximal span one is then
 bounded away from modulus one on every compact set of frequencies avoiding `2πℤ`, in particular on
@@ -45,7 +44,9 @@ Throughout, `μ` is a probability measure on `ℤ`.
 * `MeasureTheory.Measure.hasMaximalSpanOne_iff_norm_charFun_lt_one`: maximal span one is
   equivalent to `|φ(t)| < 1` for all `t ∉ 2πℤ`.
 * `MeasureTheory.Measure.HasMaximalSpan.norm_charFun_lt_one`: a law of maximal span `d` has
-  `|φ(t)| < 1` for `0 < |t| < 2π / d`.
+  `|φ(t)| < 1` for `t ∉ (2π / d)ℤ`;
+  `MeasureTheory.Measure.HasMaximalSpan.norm_charFun_lt_one_of_abs_lt`: in particular, for
+  `0 < |t| < 2π / d`.
 * `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le`: on a compact
   set of frequencies avoiding `2πℤ`, `|φ|` is at most some `η < 1`;
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs`: in
@@ -138,29 +139,33 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le (hμ : μ.HasMaxi
 private theorem isCompact_setOf_le_abs_le_pi (δ : ℝ) : IsCompact {t : ℝ | δ ≤ |t| ∧ |t| ≤ π} := by
   simpa only [sub_zero, Real.norm_eq_abs] using TauCeti.isCompact_setOf_le_norm_sub_le (0 : ℝ) δ π
 
-/-- A frequency with `0 < |t| < 2π` is not an integer multiple of `2π`. -/
-private theorem ne_intCast_mul_two_pi {t : ℝ} (ht : 0 < |t|) (htπ : |t| < 2 * π) (j : ℤ) :
-    t ≠ j * (2 * π) := by
-  -- A nonzero multiple of `2π` has modulus at least `2π`.
+/-- A real number `t` with `0 < |t| < p` is not an integer multiple of `p`. -/
+private theorem ne_intCast_mul_of_abs_lt {p t : ℝ} (ht : 0 < |t|) (htp : |t| < p) (j : ℤ) :
+    t ≠ j * p := by
+  -- A nonzero multiple of `p` has modulus at least `p`.
   rintro rfl
   have h1 : (1 : ℝ) ≤ |(j : ℝ)| := by
     exact_mod_cast Int.one_le_abs fun hj ↦ by simp [hj] at ht
-  rw [abs_mul, abs_of_pos two_pi_pos] at htπ
-  nlinarith [pi_pos]
+  rw [abs_mul] at htp
+  nlinarith [le_abs_self p, abs_nonneg p]
+
+/-- The characteristic function of a law of maximal span `d` on `ℤ` has modulus less than one at
+every frequency that is not an integer multiple of `2π / d`. -/
+theorem HasMaximalSpan.norm_charFun_lt_one {c : ℤ} {d : ℕ} (hμ : μ.HasMaximalSpan c d) {t : ℝ}
+    (ht : ∀ j : ℤ, t ≠ j * (2 * π / d)) : ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ < 1 := by
+  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hμ.pos.ne'
+  have := (isProbabilityMeasure_map_iff (μ := μ)
+    (measurable_of_countable fun k : ℤ ↦ (k - c) / (d : ℤ)).aemeasurable).2 inferInstance
+  rw [norm_charFun_map_intCast_eq_of_ae_dvd hμ.ae_dvd_sub]
+  refine hμ.hasMaximalSpanOne_map_sub_ediv.norm_charFun_lt_one fun j hj ↦ ht j ?_
+  rw [← mul_div_assoc, eq_div_iff hd, mul_comm t, hj]
 
 /-- The characteristic function of a law of maximal span `d` on `ℤ` has modulus less than one at
 every frequency `t` with `0 < |t| < 2π / d`. -/
-theorem HasMaximalSpan.norm_charFun_lt_one {c : ℤ} {d : ℕ} (hμ : μ.HasMaximalSpan c d) {t : ℝ}
-    (ht : t ≠ 0) (htd : |t| < 2 * π / d) : ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ < 1 := by
-  have hd : 0 < (d : ℝ) := Nat.cast_pos.2 hμ.pos
-  have := (isProbabilityMeasure_map_iff (μ := μ)
-    (measurable_of_countable fun k : ℤ ↦ (k - c) / (d : ℤ)).aemeasurable).2 inferInstance
-  -- `μ` is the law of `c + d Y`, where the law of `Y` has maximal span one.
-  rw [map_intCast_eq_map_affine hμ.ae_dvd_sub, TauCeti.Probability.charFun_map_affine, norm_mul,
-    ← ofReal_mul, norm_exp_ofReal_mul_I, one_mul, Int.cast_natCast]
-  refine hμ.hasMaximalSpanOne_map_sub_ediv.norm_charFun_lt_one (ne_intCast_mul_two_pi ?_ ?_)
-  · exact abs_pos.2 (mul_ne_zero hd.ne' ht)
-  · rwa [abs_mul, abs_of_pos hd, ← lt_div_iff₀' hd]
+theorem HasMaximalSpan.norm_charFun_lt_one_of_abs_lt {c : ℤ} {d : ℕ} (hμ : μ.HasMaximalSpan c d)
+    {t : ℝ} (ht : t ≠ 0) (htd : |t| < 2 * π / d) :
+    ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ < 1 :=
+  hμ.norm_charFun_lt_one (ne_intCast_mul_of_abs_lt (abs_pos.2 ht) htd)
 
 /-- The characteristic function of a law of maximal span one on `ℤ` is bounded away from modulus
 one on `δ ≤ |t| ≤ π`, for every `δ > 0`. -/
@@ -168,7 +173,7 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs
     (hμ : μ.HasMaximalSpanOne) {δ : ℝ} (hδ : 0 < δ) :
     ∃ η < 1, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π → ‖charFun (μ.map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
   obtain ⟨η, hη, hle⟩ := hμ.exists_lt_one_forall_norm_charFun_le (isCompact_setOf_le_abs_le_pi δ)
-    fun t ht ↦ ne_intCast_mul_two_pi (hδ.trans_le ht.1) (by linarith [ht.2, pi_pos])
+    fun t ht ↦ ne_intCast_mul_of_abs_lt (hδ.trans_le ht.1) (by linarith [ht.2, pi_pos])
   exact ⟨η, hη, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
 
 /-- The characteristic function of a law on `ℤ` of maximal span `d` is bounded away from modulus one
@@ -219,7 +224,7 @@ theorem HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_ten
     ∃ η < 1, ∀ᶠ i in l, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π →
       ‖charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
   obtain ⟨η, hη, hle⟩ := hν.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto h
-    (isCompact_setOf_le_abs_le_pi δ) fun t ht ↦ ne_intCast_mul_two_pi (hδ.trans_le ht.1)
+    (isCompact_setOf_le_abs_le_pi δ) fun t ht ↦ ne_intCast_mul_of_abs_lt (hδ.trans_le ht.1)
       (by linarith [ht.2, pi_pos])
   exact ⟨η, hη, hle.mono fun i hi t h₁ h₂ ↦ hi t ⟨h₁, h₂⟩⟩
 

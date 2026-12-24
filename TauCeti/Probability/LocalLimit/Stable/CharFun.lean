@@ -8,13 +8,13 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import Mathlib.MeasureTheory.Measure.LevyConvergence
-import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Integral.Gamma
+import TauCeti.MeasureTheory.Integral.GrowingWindow
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.Distributions.Stable.Classification
+import TauCeti.Probability.Independence.CharacteristicFunction
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -28,8 +28,8 @@ phase, the characteristic function `ψₙ(t)` of `(S n - b n) / a n`, and `ψₙ
 `t` in a bounded set. A local limit theorem needs more: the convergence of `ψₙ` to `ψ` in `L¹` on a
 growing interval `|t| ≤ T |a n|`. This file proves it for every `T > 0` such that `‖φ(u)‖ < 1` for
 `0 < |u| ≤ T`. If the `X i` are integers with maximal span `d`, this condition says that
-`T < 2 π / d` (`MeasureTheory.Measure.HasMaximalSpan.norm_charFun_lt_one`), and inversion on the
-integers uses `T = π / d`; if the law of `X 0` is not a lattice law, it holds for every `T`
+`T < 2 π / d` (`MeasureTheory.Measure.HasMaximalSpan.norm_charFun_lt_one_of_abs_lt`), and inversion
+on the integers uses `T = π / d`; if the law of `X 0` is not a lattice law, it holds for every `T`
 (`MeasureTheory.Measure.norm_charFun_lt_one_of_not_isLatticeLaw`). The condition cannot be dropped:
 if the `X i` are integers, then `‖φ(2 π)‖ = 1`.
 
@@ -90,37 +90,63 @@ section Window
 
 /-! ### From a small window to a large one -/
 
-variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {a : ℕ → ℝ} {δ c ρ T : ℝ}
+variable {μ : Measure ℝ} {a : ℕ → ℝ} {δ c ρ T : ℝ}
 
-/-- If `|a n| → ∞`, then a bound of `‖charFun μ (t / a n)‖ ^ n` by `exp (-c |t| ^ ρ)` on
+/-- For `ρ ≥ 0`, a bound of `‖charFun μ (t / a n)‖ ^ n` by `exp (-c |t| ^ ρ)` on
 `1 ≤ |t| ≤ δ |a n|` forces `|a n| ^ ρ = O(n)`. -/
-private theorem exists_eventually_abs_rpow_le (ha : Tendsto (|a ·|) atTop atTop) (hδ : 0 < δ)
-    (hc : 0 < c) (hbound : ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
+private theorem exists_eventually_abs_rpow_le [IsFiniteMeasure μ] [NeZero μ] (hδ : 0 < δ)
+    (hc : 0 < c) (hρ : 0 ≤ ρ) (hbound : ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
       ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ ρ))) :
     ∃ C > 0, ∀ᶠ n : ℕ in atTop, |a n| ^ ρ ≤ C * n := by
   -- Compare the two sides at `t = v a n`, for a frequency `v ∈ (0, δ]` with `φ(v) ≠ 0`.
   obtain ⟨v, hv, hv0, hvδ⟩ : ∃ v, charFun μ v ≠ 0 ∧ v ∈ Ioc 0 δ := by
     have h0 : ∀ᶠ v in 𝓝 (0 : ℝ), charFun μ v ≠ 0 :=
-      continuous_charFun_of_opensMeasurableSpace.continuousAt.eventually_ne (by simp)
+      continuous_charFun_of_opensMeasurableSpace.continuousAt.eventually_ne
+        (by simp [measureReal_eq_zero_iff, NeZero.ne μ])
     exact ((h0.filter_mono nhdsWithin_le_nhds).and (Ioc_mem_nhdsGT hδ)).exists
-  have hK : 0 < 1 - Real.log ‖charFun μ v‖ := by
-    linarith [Real.log_nonpos (norm_nonneg _) (norm_charFun_le_one (μ := μ) v)]
-  refine ⟨(1 - Real.log ‖charFun μ v‖) / (c * v ^ ρ), by positivity, ?_⟩
-  filter_upwards [hbound, ha.eventually_ge_atTop v⁻¹] with n hn han
-  have han0 : 0 < |a n| := (inv_pos.2 hv0).trans_le han
+  set K := |Real.log ‖charFun μ v‖|
+  refine ⟨(c + K) / (c * v ^ ρ), by positivity, ?_⟩
+  filter_upwards [hbound, eventually_ge_atTop 1] with n hn hn1
+  have hn1' : (1 : ℝ) ≤ n := by exact_mod_cast hn1
   have habs : |v * a n| = v * |a n| := by rw [abs_mul, abs_of_pos hv0]
-  have h1 := hn (v * a n) (by rwa [habs, ← inv_le_iff_one_le_mul₀' hv0]) (by rw [habs]; gcongr)
-  rw [mul_div_cancel_right₀ _ (abs_pos.1 han0), habs, Real.mul_rpow hv0.le han0.le] at h1
-  have hlog : n * Real.log ‖charFun μ v‖ ≤ -(c * (v ^ ρ * |a n| ^ ρ)) := by
-    simpa only [Real.log_pow, Real.log_exp] using Real.log_le_log (by positivity) h1
+  have key : c * (v * |a n|) ^ ρ ≤ (c + K) * n := by
+    rcases le_or_gt (v * |a n|) 1 with h1 | h1
+    · calc c * (v * |a n|) ^ ρ ≤ c * 1 := by gcongr; exact Real.rpow_le_one (by positivity) h1 hρ
+        _ ≤ (c + K) * n := by gcongr; linarith [abs_nonneg (Real.log ‖charFun μ v‖)]
+    · have han : a n ≠ 0 := fun h ↦ by norm_num [h] at h1
+      have h2 := hn (v * a n) (by rw [habs]; exact h1.le) (by rw [habs]; gcongr)
+      rw [mul_div_cancel_right₀ _ han, habs] at h2
+      have hlog : n * Real.log ‖charFun μ v‖ ≤ -(c * (v * |a n|) ^ ρ) := by
+        simpa only [Real.log_pow, Real.log_exp] using Real.log_le_log (by positivity) h2
+      nlinarith [neg_abs_le (Real.log ‖charFun μ v‖)]
+  rw [Real.mul_rpow hv0.le (abs_nonneg _)] at key
   rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-  linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  linarith
 
-/-- If `|a n| → ∞`, then a bound of `‖charFun μ (t / a n)‖ ^ n` by `exp (-c |t| ^ ρ)` on
-`1 ≤ |t| ≤ δ |a n|` extends, with a smaller constant, to `1 ≤ |t| ≤ T |a n|` for every `T` such
-that `‖charFun μ u‖ < 1` for `0 < |u| ≤ T`. -/
-private theorem exists_norm_charFun_pow_le_exp_of_abs_le_mul (ha : Tendsto (|a ·|) atTop atTop)
-    (hδ : 0 < δ) (hc : 0 < c) (hρ : 0 ≤ ρ)
+/-- A bound of `‖charFun μ (t / a n)‖ ^ n` by `exp (-c |t| ^ ρ)` on `1 ≤ |t| ≤ δ |a n|` forces
+`|t| ^ ρ = O(n)`, uniformly on `1 ≤ |t| ≤ T |a n|`, for every `T`. -/
+private theorem exists_eventually_forall_abs_rpow_le [IsFiniteMeasure μ] [NeZero μ] (hδ : 0 < δ)
+    (hc : 0 < c) (hbound : ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
+      ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ ρ))) :
+    ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ t, 1 ≤ |t| → |t| ≤ T * |a n| → |t| ^ ρ ≤ C * n := by
+  rcases le_total ρ 0 with hρ | hρ
+  · -- For `ρ ≤ 0`, already `|t| ^ ρ ≤ 1`.
+    refine ⟨1, one_pos, (eventually_ge_atTop 1).mono fun n hn t ht1 _ ↦ ?_⟩
+    rw [one_mul]
+    exact (Real.rpow_le_one_of_one_le_of_nonpos ht1 hρ).trans (by exact_mod_cast hn)
+  obtain ⟨C, hC, hgrowth⟩ := exists_eventually_abs_rpow_le hδ hc hρ hbound
+  refine ⟨|T| ^ ρ * C + 1, by positivity, hgrowth.mono fun n hn t _ htT ↦ ?_⟩
+  calc |t| ^ ρ ≤ (|T| * |a n|) ^ ρ := by
+        gcongr
+        exact htT.trans (by gcongr; exact le_abs_self T)
+    _ = |T| ^ ρ * |a n| ^ ρ := Real.mul_rpow (abs_nonneg _) (abs_nonneg _)
+    _ ≤ |T| ^ ρ * (C * n) := by gcongr
+    _ ≤ (|T| ^ ρ * C + 1) * n := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+
+/-- A bound of `‖charFun μ (t / a n)‖ ^ n` by `exp (-c |t| ^ ρ)` on `1 ≤ |t| ≤ δ |a n|` extends,
+with a smaller constant, to `1 ≤ |t| ≤ T |a n|` for every `T` such that `‖charFun μ u‖ < 1` for
+`0 < |u| ≤ T`. -/
+private theorem exists_norm_charFun_pow_le_exp_of_abs_le_mul (hδ : 0 < δ) (hc : 0 < c)
     (hbound : ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
       ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ ρ)))
     (hT : ∀ u ≠ 0, |u| ≤ T → ‖charFun μ u‖ < 1) :
@@ -129,22 +155,24 @@ private theorem exists_norm_charFun_pow_le_exp_of_abs_le_mul (ha : Tendsto (|a �
   rcases le_or_gt T 0 with hT0 | hT0
   · refine ⟨1, one_pos, .of_forall fun n t ht1 htT ↦ ?_⟩
     linarith [mul_nonpos_of_nonpos_of_nonneg hT0 (abs_nonneg (a n))]
-  obtain ⟨C, hC, hgrowth⟩ := exists_eventually_abs_rpow_le ha hδ hc hbound
+  by_cases h0 : charFun μ = 0
+  · refine ⟨1, one_pos, (eventually_ne_atTop 0).mono fun n hn t _ _ ↦ ?_⟩
+    simpa [h0, hn] using (Real.exp_pos _).le
+  have : IsFiniteMeasure μ := by_contra fun h ↦ h0 (charFun_of_not_isFiniteMeasure h)
+  have : NeZero μ := ⟨fun h ↦ h0 (by ext; simp [h])⟩
+  obtain ⟨C, hC, hgrowth⟩ := exists_eventually_forall_abs_rpow_le (T := T) hδ hc hbound
   -- By compactness, `‖φ(u)‖ ≤ 1 - κ ≤ exp (-κ)` on `δ ≤ |u| ≤ T`.
   obtain ⟨κ, hκ, hfar⟩ := (isCompact_annulus (0 : ℝ) δ T).exists_forall_le'
     (f := fun u ↦ 1 - ‖charFun μ u‖) (a := 0) (by fun_prop) fun u hu ↦ sub_pos.2 <|
       hT u (fun hu0 ↦ by simp [hu0, hδ.not_ge] at hu) (by simpa using hu.2)
-  refine ⟨min c (κ / (T ^ ρ * C)), by positivity, ?_⟩
-  filter_upwards [hbound, hgrowth, ha.eventually_gt_atTop 0] with n hn hgn han t ht1 htT
+  refine ⟨min c (κ / C), by positivity, ?_⟩
+  filter_upwards [hbound, hgrowth] with n hn hgn t ht1 htT
   rcases le_or_gt |t| (δ * |a n|) with htδ | htδ
   · refine (hn t ht1 htδ).trans ?_
     gcongr
     exact min_le_left _ _
-  -- For `δ |a n| < |t| ≤ T |a n|`, `|t| ^ ρ ≤ T ^ ρ C n`, while `‖φ(t / a n)‖ ≤ exp (-κ)`.
-  have ht : |t| ^ ρ ≤ T ^ ρ * C * n := by
-    calc |t| ^ ρ ≤ (T * |a n|) ^ ρ := by gcongr
-      _ = T ^ ρ * |a n| ^ ρ := Real.mul_rpow hT0.le han.le
-      _ ≤ T ^ ρ * C * n := by rw [mul_assoc]; gcongr
+  -- For `δ |a n| < |t| ≤ T |a n|`, `|t| ^ ρ ≤ C n`, while `‖φ(t / a n)‖ ≤ exp (-κ)`.
+  have han : 0 < |a n| := pos_of_mul_pos_right ((one_pos.trans_le ht1).trans_le htT) hT0.le
   calc ‖charFun μ (t / a n)‖ ^ n ≤ Real.exp (-κ) ^ n := by
         gcongr
         have := hfar (t / a n) (by
@@ -152,10 +180,12 @@ private theorem exists_norm_charFun_pow_le_exp_of_abs_le_mul (ha : Tendsto (|a �
           exact ⟨(le_div_iff₀ han).2 htδ.le, (div_le_iff₀ han).2 htT⟩)
         linarith [Real.add_one_le_exp (-κ)]
     _ = Real.exp (-(κ * n)) := by rw [← Real.exp_natCast_mul]; ring_nf
-    _ ≤ Real.exp (-(min c (κ / (T ^ ρ * C)) * |t| ^ ρ)) := by
+    _ ≤ Real.exp (-(min c (κ / C) * |t| ^ ρ)) := by
         rw [Real.exp_le_exp, neg_le_neg_iff]
-        calc min c (κ / (T ^ ρ * C)) * |t| ^ ρ
-            ≤ κ / (T ^ ρ * C) * (T ^ ρ * C * n) := by gcongr; exact min_le_right _ _
+        calc min c (κ / C) * |t| ^ ρ ≤ κ / C * (C * n) := by
+              gcongr
+              · exact min_le_right _ _
+              · exact hgn t ht1 htT
           _ = κ * n := by field_simp
 
 end Window
@@ -395,8 +425,7 @@ private theorem exists_norm_charFun_pow_le_exp_of_tendsto {α θ T : ℝ}
     (norm_charFun_pow_of_iidSumLaw_eq_map hb) hr1 (ρ := θ * α) (by positivity) <| by
       rw [← Real.rpow_mul two_pos.le, mul_comm θ, inv_mul_cancel_left₀ hα.ne']
       exact Real.rpow_lt_self_of_one_lt one_lt_two hθ
-  exact exists_norm_charFun_pow_le_exp_of_abs_le_mul (tendsto_abs_atTop h hν.isStableLaw) hδ hc
-    (by positivity) hbound hT
+  exact exists_norm_charFun_pow_le_exp_of_abs_le_mul hδ hc hbound hT
 
 /-- There is `δ > 0` such that `‖charFun μ u‖ < 1` for `0 < |u| ≤ δ`. -/
 private theorem exists_forall_norm_charFun_lt_one (hν : IsStableLaw ν) :
@@ -434,18 +463,6 @@ section RandomVariables
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
   {a b : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
 
-omit [IsProbabilityMeasure P] in
-/-- The modulus of the characteristic function of `(S n - b) / a`. -/
-private theorem norm_charFun_map_sum_range_sub_div (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (a b t : ℝ) :
-    ‖charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) t‖ =
-      ‖charFun (P.map (X 0)) (t / a)‖ ^ n := by
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
-  simp_rw [div_eq_inv_mul _ a]
-  rw [charFun_map_mul_comp (by fun_prop), Measure.norm_charFun_map_sub_const,
-    (hindep.restrict _).charFun_map_fun_finsetSum_eq_prod fun i _ ↦ hX i]
-  simp [fun i ↦ (hident i).map_eq]
-
 /-- If `(S n - b n) / a n` converges in distribution to `ν`, then
 `‖φ(s / a n)‖ ^ n → ‖charFun ν t‖` as `n → ∞` and `s → t`. -/
 private theorem tendsto_norm_charFun_pow_prod_nhds (hindep : iIndepFun X P)
@@ -456,7 +473,7 @@ private theorem tendsto_norm_charFun_pow_prod_nhds (hindep : iIndepFun X P)
       (atTop ×ˢ 𝓝 t) (𝓝 ‖charFun ν t‖) := by
   have := (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
     (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
-  simpa [norm_charFun_map_sum_range_sub_div hindep hident] using this
+  simpa [hindep.norm_charFun_map_sum_range_sub_div hident] using this
 
 /-- **The characteristic function at the scale of the norming constants.** Let `X 0, X 1, …` be
 independent identically distributed real random variables with characteristic function `φ` and sums
@@ -521,29 +538,15 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_integral_norm_indicator_charF
     Tendsto (fun n ↦ ∫ t, ‖(Ioc (-(T * |a n|)) (T * |a n|)).indicator
       (charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n)) t - charFun ν t‖)
       atTop (𝓝 0) := by
-  have h := tendsto_norm_charFun_pow_prod_nhds hindep hident hconv
   obtain ⟨G, hG, hbound⟩ := hindep.exists_integrable_norm_charFun_pow_le hident hν hconv hT
-  have hwindow := (tendsto_abs_atTop h hν).const_mul_atTop hT0
-  rw [← integral_zero ℝ ℝ (μ := volume)]
-  refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ ‖G t‖ + ‖charFun ν t‖)
-    (.of_forall fun n ↦ ?_) ?_ (hG.norm.add hν.integrable_charFun.norm) (.of_forall fun t ↦ ?_)
-  · exact ((continuous_charFun_of_opensMeasurableSpace.aestronglyMeasurable.indicator
-      measurableSet_Ioc).sub hν.integrable_charFun.1).norm
-  · filter_upwards [hbound] with n hn
-    refine .of_forall fun t ↦ ?_
-    rw [norm_norm]
-    refine (norm_sub_le _ _).trans ?_
-    gcongr
-    by_cases ht : t ∈ Ioc (-(T * |a n|)) (T * |a n|)
-    · rw [indicator_of_mem ht, norm_charFun_map_sum_range_sub_div hindep hident]
-      exact (hn t (abs_le.2 ⟨ht.1.le, ht.2⟩)).trans (Real.le_norm_self _)
-    · simp [indicator_of_notMem ht]
-  · -- For large `n` the point `t` lies in the window, where the integrand is `‖ψₙ t - ψ t‖`.
-    have hlim := hconv.tendsto_charFun t
-    rw [Measure.map_id] at hlim
-    refine (tendsto_iff_norm_sub_tendsto_zero.1 hlim).congr' ?_
-    filter_upwards [hwindow.eventually_gt_atTop |t|] with n hn
-    rw [indicator_of_mem (mem_Ioc.2 ⟨(abs_lt.1 hn).1, (abs_lt.1 hn).2.le⟩)]
+  -- `G` dominates on the whole window, so nothing is left to bound outside the central window.
+  refine (tendsto_abs_atTop (tendsto_norm_charFun_pow_prod_nhds hindep hident hconv)
+    hν).tendsto_integral_norm_indicator_Ioc_sub (e := 0) (.of_forall fun t ↦ ?_) hG
+    (hbound.mono fun n hn t ht ↦ ?_) hT0 (.of_forall fun n t h₁ h₂ ↦ absurd h₂ h₁.not_ge)
+    (by simp)
+  · simpa using hconv.tendsto_charFun t
+  · rw [hindep.norm_charFun_map_sum_range_sub_div hident]
+    exact hn t ht
 
 end RandomVariables
 

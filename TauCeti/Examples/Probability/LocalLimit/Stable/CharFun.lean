@@ -84,7 +84,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure
     hindep'.tendsto_integral_norm_indicator_charFun_sub hident' hνα.isStableLaw hconv
       (div_pos Real.pi_pos hd) fun u hu hπ ↦ by
         rw [← AEMeasurable.map_map_of_aemeasurable hcast.aemeasurable hX0]
-        refine hX.norm_charFun_lt_one hu (hπ.trans_lt ?_)
+        refine hX.norm_charFun_lt_one_of_abs_lt hu (hπ.trans_lt ?_)
         gcongr
         linarith [Real.pi_pos]
 
