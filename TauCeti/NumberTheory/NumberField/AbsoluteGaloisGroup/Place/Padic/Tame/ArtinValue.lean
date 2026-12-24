@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Valuation
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Unit
 public import TauCeti.NumberTheory.MulChar.ThetaChar.TameReduction
@@ -86,20 +87,29 @@ theorem valuation_div_sub_lt_one_of_geometricArtinMapAt_eq {u : Kᵥˣ}
 local notation "kᵥ" => IsLocalRing.ResidueField (Valuation.integer (ValuativeRel.valuation
   (HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p))))
 
-/-- Let `s` have tame exponent `a` at level `q ^ f - 1` and be the geometric Artin symbol of a unit
-`u` of `K_v`. If `u` is congruent to `x : 𝓞 K` and the image of `x` in `F` is that of `u₀ ∈ k_v`,
-then `(T ^ a) (thetaCharMulEquiv χ) = χ u₀`. -/
+/-- Let `s` have tame exponent `a` at level `q ^ f - 1` and be the geometric Artin symbol of
+`u ∈ K_vˣ`; as `s` lies in inertia, `u` is a unit of `K_v`. If `u` is congruent to `x : 𝓞 K` and the
+image of `x` in `F` is that of `u₀ ∈ k_v`, then `(T ^ a) (thetaCharMulEquiv χ) = χ u₀`. -/
 theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     {F : Type*} [Field F] [Algebra (𝓞 K) F] [Algebra kᵥ F]
     {T : MulChar F ℂ} (hT : ∀ y : kᵥˣ, T (algebraMap kᵥ F y) = 1 → y = 1)
     {f a : ℕ} {hm : (q ^ f - 1).Coprime p} (s : D)
     (h_exp : IsTameExponentAt K e hm T a s.val)
-    {u : Kᵥˣ} (hu : u ∈ unitFiltration Kᵥ 0)
-    (hs : geometricArtinMapAt K e u = (s : TopologicalAbelianization _))
+    {u : Kᵥˣ} (hs : geometricArtinMapAt K e u = (s : TopologicalAbelianization _))
     (χ : MulChar kᵥ ℂ) {x : 𝓞 K} {u₀ : kᵥ}
     (hres : algebraMap (𝓞 K) F x = algebraMap kᵥ F u₀)
     (hx : Valued.v ((u : Kᵥ) - algebraMap K Kᵥ (x : K)) < 1) :
     (T ^ a) (algebraMap kᵥ F (T.thetaCharMulEquiv hT χ)) = χ u₀ := by
+  -- `s` lies in inertia, so its Artin preimage `u` has normalized valuation `0`: it is a unit.
+  have hu : u ∈ unitFiltration Kᵥ 0 := by
+    obtain ⟨i, hi, hsi⟩ := h_exp.mem_inertiaSubgroup
+    have hsI : s ∈ ValuationSubring.inertiaSubgroup K A := by
+      rwa [show s = i from Subtype.ext hsi.symm]
+    rw [← ker_normalizedValuation, MonoidHom.mem_ker,
+      normalizedValuation_eq_of_geometricArtinMapAt_eq K e (n := 0) (fun y ↦ ?_) hs]
+    · simp
+    rw [pow_zero, pow_one]
+    exact (ValuationSubring.mem_inertiaSubgroup_iff A _).1 (inv_mem hsI) y
   have hm0 : 0 < q ^ f - 1 :=
     Nat.pos_of_ne_zero (Nat.Coprime.ne_zero_of_prime hm.symm (Fact.out : p.Prime))
   have hf : f ≠ 0 := by

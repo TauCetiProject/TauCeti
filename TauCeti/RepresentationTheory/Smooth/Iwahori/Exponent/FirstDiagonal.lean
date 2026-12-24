@@ -22,7 +22,7 @@ Hecke eigenvalues with the characters of the torus.
 
 ## Main results
 
-* `Representation.IsExponent.apply_doubleCosetOperator_diagGL_mulSingle_bot`
+* `Representation.IsExponent.map_doubleCosetOperator_diagGL_mulSingle_bot_apply`
 
 Adapted from the degree-one comparison in
 `src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of the community Riemann Hypothesis
@@ -49,7 +49,7 @@ local notation "D" => Valuation.dominantDiagSubmonoid (ValuationSubring.valuatio
 /-- On vectors fixed by the pro-`p` Iwahori subgroup `I`, a normalized exponent evaluates the
 double coset operator of `diag(ϖ, 1, …, 1)` (with `ϖ` in the least position `⊥`) as the
 scalar `θ ⊥ ϖ`, for `ϖ` a uniformizer and `δ ϖ` inverse to the residue cardinality. -/
-theorem IsExponent.apply_doubleCosetOperator_diagGL_mulSingle_bot
+theorem IsExponent.map_doubleCosetOperator_diagGL_mulSingle_bot_apply
     {ρ : Representation R (GL m K) V} [IsSmooth ρ] [CompactSpace I]
     {hI : TauCeti.HasUnitProOrder R I}
     {δ : Kˣ →* Rˣ} {θ : m → Kˣ →* Rˣ} {ϖ : Kˣ}

@@ -80,9 +80,11 @@ theorem pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one
     (hcongr : A.valuation ((t : Ω) ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) -
       algebraMap R Ω x) < 1) :
     (T ^ a) (algebraMap k F (T.thetaCharMulEquiv hT χ)) = χ u := by
-  let m := ∑ i ∈ Finset.range f, Nat.card k ^ i
-  have hz := hφ (t ^ m - algebraMap R (integralClosure R Ω) x) hcongr
-  have hres : φ t ^ m = algebraMap k F u := by
+  -- `φ` kills `t ^ (∑ q ^ i) - x`, whose image in `Ω` is the element of `hcongr`.
+  have hz := hφ (t ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) -
+    algebraMap R (integralClosure R Ω) x)
+    (by rwa [Subalgebra.coe_sub, Subalgebra.coe_pow, Subalgebra.coe_algebraMap])
+  have hres : φ t ^ (∑ i ∈ Finset.range f, Nat.card k ^ i) = algebraMap k F u := by
     rw [map_sub, map_pow, φ.commutes, hx, sub_eq_zero] at hz
     exact hz
   exact T.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq hT χ hf ht hres
