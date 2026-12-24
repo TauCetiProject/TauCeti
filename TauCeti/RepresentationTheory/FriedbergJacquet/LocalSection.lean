@@ -152,12 +152,6 @@ theorem fderiv_continuousLeftContraction_apply
     continuousLeftContraction_eq_neg_compAdjointBilin H₁ H₂ hσ Y)).fderiv]
   simp [compAdjointBilin_apply, add_comm]
 
-/-- The linear equivalence `LinearEquiv.ofBijective f hf` has underlying linear map `f`. -/
-private theorem coe_ofBijective {R V W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
-    [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (hf : Function.Bijective f) :
-    ((LinearEquiv.ofBijective f hf : V ≃ₗ[R] W) : V →ₗ[R] W) = f :=
-  LinearMap.ext fun v ↦ LinearEquiv.ofBijective_apply f v
-
 /-- When `W₁` and `W₂` have the same dimension, the contraction `r₁(X)` is invertible exactly
 when `X` is. -/
 theorem isUnit_continuousLeftContraction_iff (h : finrank K V₁ = finrank K V₂)
@@ -165,7 +159,7 @@ theorem isUnit_continuousLeftContraction_iff (h : finrank K V₁ = finrank K V�
   rw [← isUnit_map_iff (Module.End.toContinuousLinearMap V₁).symm, Module.End.isUnit_iff]
   refine ⟨fun hX ↦ bijective_of_surjective_leftContraction H₁ H₂ h hX.2, fun hX ↦ ?_⟩
   obtain ⟨e, he⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = X :=
-    ⟨.ofBijective _ hX, coe_ofBijective _ hX⟩
+    ⟨.ofBijective (X : V₂ →ₗ[K] V₁) hX, by ext; simp⟩
   have := bijective_leftContraction H₁ H₂ e
   rwa [he] at this
 
@@ -190,10 +184,16 @@ private theorem hasFDerivAt_slice
   have hXe : ∀ w, X₀ (e.symm w) = w := fun w ↦ by
     rw [← ContinuousLinearMap.coe_coe, ← he]
     simp
-  ext A v
-  simp [fderiv_continuousLeftContraction_apply H₁ H₂ hσ, hS, ← he,
-    signedHermitianHomAdjoint_comp H₂ H₁ H₁, hXe]
-  linear_combination (norm := module) hhalf • A v
+  -- the derivative of `r₁` at `X₀` maps `S A` to the self-adjoint part of `A`
+  have hd (A : V₁ →L[K] V₁) : fderiv F (continuousLeftContraction H₁ H₂) X₀ (S A) =
+      (2⁻¹ : F) • (signedHermitianHomAdjointL H₁ H₁ hσ A + A) := by
+    ext v
+    simp [fderiv_continuousLeftContraction_apply H₁ H₂ hσ, hS, ← he,
+      signedHermitianHomAdjoint_comp H₂ H₁ H₁, hXe]
+  refine ContinuousLinearMap.ext fun A ↦ ?_
+  simp only [map_zero, add_zero, add_apply, ContinuousLinearMap.comp_apply,
+    smul_apply, sub_apply, ContinuousLinearMap.id_apply, hd]
+  linear_combination (norm := module) hhalf • A
 
 /-- If `R` and `y` are self-adjoint and `R + ½ (A - A^τ) = y`, then `R = y`: the skew-adjoint part
 `½ (A - A^τ)` vanishes. -/
@@ -226,7 +226,7 @@ theorem exists_analyticOnNhd_section_continuousLeftContraction
   have h2F : (2 : F) ≠ 0 := fun h ↦ h2 (by rw [← map_ofNat (algebraMap F K) 2, h, map_zero])
   have := FiniteDimensional.completeSpace K V₁
   obtain ⟨e, he⟩ : ∃ e : V₂ ≃ₗ[K] V₁, (e : V₂ →ₗ[K] V₁) = X₀ :=
-    ⟨.ofBijective _ hX₀, coe_ofBijective _ hX₀⟩
+    ⟨.ofBijective (X₀ : V₂ →ₗ[K] V₁) hX₀, by ext; simp⟩
   set τ₁ := signedHermitianHomAdjointL H₁ H₁ hσ
   -- the affine slice `A ↦ X₀ + S A`, with `S A = -½ A (X₀⁻¹)^τ`
   set S : (V₁ →L[K] V₁) →L[F] (V₂ →L[K] V₁) := (-(2⁻¹ : F)) •
@@ -289,8 +289,9 @@ theorem mem_image_continuousLeftContraction_iff_equivalent {y : V₁ →L[K] V�
     y ∈ continuousLeftContraction H₁ H₂ '' {X | Function.Bijective X} ↔
       H₂.Equivalent (H₁.twist b hb) := by
   rw [← exists_leftContraction_eq_neg_symm_iff_equivalent, hby]
-  refine ⟨fun ⟨X, hX, hXy⟩ ↦ ⟨.ofBijective _ hX, by
-      rw [← hXy, coe_ofBijective, coe_continuousLeftContraction]⟩,
+  refine ⟨fun ⟨X, hX, hXy⟩ ↦ ⟨.ofBijective (X : V₂ →ₗ[K] V₁) hX, by
+      rw [← hXy, coe_continuousLeftContraction]
+      exact congrArg (leftContraction H₁ H₂) (by ext; simp)⟩,
     fun ⟨X, hX⟩ ↦ ⟨LinearMap.toContinuousLinearMap (X : V₂ →ₗ[K] V₁), X.bijective,
       ContinuousLinearMap.coe_injective (by simpa using hX)⟩⟩
 
