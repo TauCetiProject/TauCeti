@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.FormalGlueing.Lifting
-import TauCeti.RingTheory.Localization.TensorProduct
 
 /-!
 # The category of formal glueing data
@@ -126,16 +126,16 @@ attribute [instance] formalAddCommGroup formalModuleBase formalModule formalIsSc
 theorem chartIso_self (D : FormalGlueData.{v₁, v₂} R S f) (i : ι)
     (x : Localization.Away (f i) ⊗[R] D.chart i) : D.chartIso i i x = x := by
   -- `αᵢᵢ` is idempotent on elements `1 ⊗ y`, and it is injective.
-  have hbij := (Submonoid.powers (f i)).tensorProduct_mk_one_bijective_of_isLocalization
-    (Localization.Away (f i)) (D.chart i)
+  have hbij : Function.Bijective (TensorProduct.mk R (Localization.Away (f i)) (D.chart i) 1) :=
+    (IsLocalization.moduleLid (.powers (f i)) _ _).symm.bijective
   obtain ⟨y, rfl⟩ := hbij.2 x
   obtain ⟨z, hz⟩ := hbij.2 (D.chartIso i i (1 ⊗ₜ y))
   have h := D.chartIso_cocycle i i i y
   rw [← hz] at h
   simp only [TensorProduct.mk_apply, LinearMap.lTensor_tmul, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap] at h
-  have h' := ((Submonoid.powers (f i)).tensorProduct_mk_one_bijective_of_isLocalization
-    (Localization.Away (f i)) _).1 h
+  have h' : D.chartIso i i (1 ⊗ₜ z) = 1 ⊗ₜ z :=
+    (IsLocalization.moduleLid (.powers (f i)) (Localization.Away (f i)) _).symm.injective h
   rw [mk_apply] at hz ⊢
   exact (D.chartIso i i).injective (by rw [← hz, h'])
 
@@ -441,15 +441,6 @@ theorem homOfSections_toSections : homOfSections (toSections S f M) = 𝟙 (ofMo
   ofModule_hom_ext (homOfSections_formal_one_tmul _)
     fun i m ↦ homOfSections_chart_one_tmul _ m i
 
-private theorem homOfSections_toSections_comp_formal {N : Type v} [AddCommGroup N] [Module R N]
-    (g : M →ₗ[R] N) : (homOfSections (toSections S f N ∘ₗ g)).formal = g.baseChange S :=
-  AlgebraTensorModule.ext fun s m ↦ by simp [smul_tmul']
-
-private theorem homOfSections_toSections_comp_chart {N : Type v} [AddCommGroup N] [Module R N]
-    (g : M →ₗ[R] N) (i : ι) : (homOfSections (toSections S f N ∘ₗ g)).chart i =
-      g.baseChange (Localization.Away (f i)) :=
-  AlgebraTensorModule.ext fun a m ↦ by simp [smul_tmul']
-
 end OfModule
 
 section Can
@@ -470,13 +461,15 @@ variable {R}
 @[simp]
 theorem can_map_formal {M N : ModuleCat.{v} R} (g : M ⟶ N) :
     ((can R S f).map g).formal = g.hom.baseChange S :=
-  homOfSections_toSections_comp_formal g.hom
+  show (homOfSections (toSections S f N ∘ₗ g.hom)).formal = _ from
+    AlgebraTensorModule.ext fun s m ↦ by simp [smul_tmul']
 
 /-- `Can` of a homomorphism is its base change to `R[1/fᵢ]` over the `i`-th chart. -/
 @[simp]
 theorem can_map_chart {M N : ModuleCat.{v} R} (g : M ⟶ N) (i : ι) :
     ((can R S f).map g).chart i = g.hom.baseChange (Localization.Away (f i)) :=
-  homOfSections_toSections_comp_chart g.hom i
+  show (homOfSections (toSections S f N ∘ₗ g.hom)).chart i = _ from
+    AlgebraTensorModule.ext fun a m ↦ by simp [smul_tmul']
 
 variable (R)
 
