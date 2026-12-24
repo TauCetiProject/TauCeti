@@ -43,6 +43,8 @@ sizes of the source, and the integrality of `π`, are theorems.
 
 * `TauCeti.SecondMoment.Filling.π_mem_integralAdeles`: `π` is integral.
 * `TauCeti.SecondMoment.Filling.coe_kappa`: `κ_v` is real.
+* `TauCeti.SecondMoment.Filling.ϖ_ne_zero`, `TauCeti.SecondMoment.Filling.kappa_ne_zero`: `ϖ`
+  and `κ_v` are nonzero.
 * `TauCeti.SecondMoment.Filling.thousand_le_b`, `two_le_b_pow_nine`, `M_mem_Icc`,
   `ten_pow_five_le`, `mul_finrank_le`, `pow_seven_le_card` and their neighbours: the other size
   conditions.
@@ -179,6 +181,33 @@ theorem coe_kappa (Φ : CMType E) (v : InfinitePlace E) :
     simp
   rw [kappa, ← Complex.conj_eq_iff_re]
   simp [h, map_ofNat]
+
+/-- The generator `ϖ` of the different is nonzero. -/
+theorem ϖ_ne_zero : S.ϖ ≠ 0 := by
+  intro h
+  have hbot : Ideal.span {S.ϖ} = ⊥ := by simp [h]
+  rw [← S.differentIdeal_eq] at hbot
+  exact differentIdeal_ne_bot hbot
+
+/-- The number `κ_v` is nonzero. -/
+theorem kappa_ne_zero (Φ : CMType E) (v : InfinitePlace E) : S.kappa Φ v ≠ 0 := by
+  have hϖE : (S.ϖ : E) ≠ 0 := by exact_mod_cast S.ϖ_ne_zero
+  have hΦϖ : Φ.embedding v (S.ϖ : E) ≠ 0 :=
+    (isUnit_iff_ne_zero.mpr hϖE).map (Φ.embedding v) |>.ne_zero
+  have hM : (S.M : ℂ) ≠ 0 := by
+    have hMℕ : S.M ≠ 0 :=
+      Nat.mul_ne_zero (S.prime_p 0).pos.ne' (S.prime_p 1).pos.ne'
+    exact_mod_cast hMℕ
+  intro hκ
+  apply hΦϖ
+  have h0 : (S.M : ℂ) * Φ.embedding v (S.ϖ : E) / (2 * Real.pi * Complex.I) = 0 := by
+    rw [← S.coe_kappa Φ v, hκ]
+    simp
+  have hden : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
+    simp [Real.pi_ne_zero]
+  rcases div_eq_zero_iff.mp h0 with h | h
+  · exact (mul_eq_zero.mp h).resolve_left hM
+  · exact absurd h hden
 
 /-- `π` is an integral finite adele. -/
 theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by

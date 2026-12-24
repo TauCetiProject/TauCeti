@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.LatticeBasis
 public import TauCeti.LinearAlgebra.Matrix.LU
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
@@ -22,11 +23,12 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 Fix filling data `S : TauCeti.SecondMoment.Filling E ϱ κ μ μq` and a distinguished index
 `k₀ : κ`. The space `V = (ϱ hyperbolic planes) ⊕ X₀ ⊕ Ez`, with `X₀ = E^κ`, carries two
 bases: the standard basis, in which the Gram matrix is `splitGram ϱ (middleGram N)`, and the
-lattice basis, in which `x_{k₀}` is replaced by `x_{k₀}/(star π) + z/N`. This file builds the
-group-theoretic package of the second-moment section in the lattice basis: the unitary
-groups in both bases and the change of basis between them, the stabiliser `K` of the
-standard lattice and its reduction at the chosen places, the principal level `K(M)`, and
-the maps from the rational and `U(X₀)` points. At the infinite places it builds the
+lattice basis `TauCeti.besselLatticeBasis`, in which `x_{k₀}` is replaced by
+`x_{k₀}/(star π) + z/N`. This file builds the group-theoretic package of the second-moment
+section in the lattice basis: the unitary groups in both bases and the change of basis between
+them, the group `K` of integral points of the lattice-basis group (the stabiliser of the lattice
+spanned by the lattice basis) and its reduction at the chosen places, the principal level
+`K(M)`, and the maps from the rational and `U(X₀)` points. At the infinite places it builds the
 diagonal rescaling by the scales `κ_v^(ϱ−a)/√N` and the resulting map to `G₁`.
 
 Unlike the source's shape, `TauCeti.SecondMoment.Filling` does not carry the index `k₀`
@@ -37,14 +39,10 @@ archimedean and finite components are taken separately.
 
 ## Main definitions
 
-* `TauCeti.SecondMoment.latticeMiddleGram`: the Gram matrix of `X₀ ⊕ Ez` in the lattice
-  basis.
-* `TauCeti.SecondMoment.besselLatticeBasis`: the change-of-basis matrix to the lattice
-  basis, with `TauCeti.SecondMoment.gram_besselLatticeBasis` its Gram identity.
 * `TauCeti.SecondMoment.Filling.G`, `TauCeti.SecondMoment.Filling.GFin`: the unitary
   groups of `V` over a star ring, in the standard and lattice bases.
-* `TauCeti.SecondMoment.Filling.latticeStabilizer`: the stabiliser `K` of the standard
-  lattice.
+* `TauCeti.SecondMoment.Filling.latticeStabilizer`: the group `K` of integral points of the
+  lattice-basis group.
 * `TauCeti.SecondMoment.Filling.reduction`, `TauCeti.SecondMoment.Filling.principalLevel`,
   `TauCeti.SecondMoment.Filling.reducedImage`: reduction at the chosen places, the
   principal level `K(M)`, and reduced images of subgroups.
@@ -57,6 +55,16 @@ archimedean and finite components are taken separately.
   rational points in the lattice basis at the finite places, and rescaled in `G₁` at the
   infinite places.
 
+## Main statements
+
+* `TauCeti.SecondMoment.Filling.mem_latticeStabilizer_iff`,
+  `TauCeti.SecondMoment.Filling.mem_principalLevel_iff`,
+  `TauCeti.SecondMoment.Filling.mem_reducedImage_iff`: membership in `K`, `K(M)` and reduced
+  images.
+* `TauCeti.SecondMoment.Filling.coe_toLatticeBasis`, `TauCeti.SecondMoment.Filling.coe_inclHFin`,
+  `TauCeti.SecondMoment.Filling.coe_ratToFin`, `TauCeti.SecondMoment.Filling.coe_ratToInf_apply`:
+  the matrices of the maps between the groups.
+
 ## References
 
 * Adapted from `New.Filling.G`, `New.Filling.GFin`, `New.Filling.latticeStabilizer`,
@@ -64,11 +72,8 @@ archimedean and finite components are taken separately.
   `New.Filling.toLatticeBasis`, `New.Filling.inclHFin`, `New.Filling.basisScale`,
   `New.Filling.basisScaleGL`, `New.Filling.ratToInf` and `New.Filling.ratToFin` in
   `grh-lean` (revision `72fead1`, `grh/src/New/Spanning/Unfolding/Setup.lean`, Apache 2.0,
-  Copyright 2026 Anthropic PBC); from `New.besselLatticeBasis` and
-  `New.gram_besselLatticeBasis` in the same revision (`grh/src/New/Spanning/Bessel/Basic.lean`);
-  and from `New.Filling.scaleAt` in the same revision
-  (`grh/src/Lib/General/Groups/BesselGroups.lean`). The source's `New.frameDisc` and
-  `New.leadingMinor` are replaced by `TauCeti.besselFrameDiscriminant`.
+  Copyright 2026 Anthropic PBC). The source's `New.frameDisc` and `New.leadingMinor` are
+  replaced by `TauCeti.besselFrameDiscriminant`.
 -/
 
 public section
@@ -78,149 +83,6 @@ open IsLocalRing Matrix MeasureTheory
 open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti.SecondMoment
-
-section ScaleAt
-
-variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R]
-
-/-- The diagonal matrix with `a` at `k₀` and `1` elsewhere. -/
-def scaleAt (a : R) : Matrix κ κ R :=
-  Matrix.diagonal (fun i ↦ if i = k₀ then a else 1)
-
-/-- The Gram matrix of `X₀ ⊕ Ez` in the lattice basis: `x_{k₀}` is isotropic, pairs with
-`z` to `-1`, and `z` has square `-N`. -/
-def latticeMiddleGram (N : R) : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
-  let c : Matrix κ Unit R := Matrix.of fun i _ ↦ if i = k₀ then -1 else 0
-  Matrix.fromBlocks (scaleAt κ k₀ (0 : R)) c cᵀ (Matrix.of fun _ _ ↦ -N)
-
-end ScaleAt
-
-section BlockHelpers
-
-variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R]
-
-/-- A block matrix whose lower-right block is a `2 × 2` block matrix with lower-right entry
-`1` multiplies as its lower-right blocks do. -/
-private theorem fromBlocks_one_mul_eq_one (ϱ : ℕ) {X Y : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
-    (hXY : X * Y = 1) :
-    Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks X 0 0 1) *
-        Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks Y 0 0 1) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) := by
-  simp [Matrix.fromBlocks_multiply, hXY]
-
-/-- The product of two block matrices built from `scaleAt` blocks is `1` when the diagonal
-entries are inverse and the lower-left entries cancel. -/
-private theorem fromBlocks_scaleAt_mul_eq_one {a a' c c' : R} (ha : a * a' = 1)
-    (hc : c * a' + c' = 0) :
-    Matrix.fromBlocks (scaleAt κ k₀ a) 0
-        (Matrix.of fun (_ : Unit) (j : κ) ↦ if j = k₀ then c else 0)
-        (1 : Matrix Unit Unit R) *
-      Matrix.fromBlocks (scaleAt κ k₀ a') 0
-        (Matrix.of fun (_ : Unit) (j : κ) ↦ if j = k₀ then c' else 0)
-        (1 : Matrix Unit Unit R) = 1 := by
-  rw [Matrix.fromBlocks_multiply, ← Matrix.fromBlocks_one]
-  congr 1 <;> ext i j <;>
-    simp [Matrix.mul_apply, scaleAt, Matrix.diagonal_apply, Matrix.one_apply] <;> grind
-
-end BlockHelpers
-
-section InclusionMatrix
-
-variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R] [StarRing R]
-
-/-- The matrix of the inclusion `X₀ → X₀ ⊕ Ez` in the lattice basis: its column `i` holds the
-lattice-basis coordinates of `x_i`. For `i ≠ k₀` this is `x_i`; for `k₀` it is
-`(star π) x'_{k₀} - z/π`, where `x'_{k₀} = x_{k₀}/(star π) + z/N` with `N = π (star π)`. -/
-def middleInclusionMatrix (p : Rˣ) : Matrix (κ ⊕ Unit) κ R :=
-  Matrix.fromRows (scaleAt κ k₀ (star (p : R)))
-    (Matrix.of fun _ j ↦ if j = k₀ then -((p⁻¹ : Rˣ) : R) else 0)
-
-/-- The columns of the lattice basis, read off from the middle inclusion matrix. -/
-theorem fromCols_middleInclusionMatrix (p : Rˣ) :
-    Matrix.fromCols (middleInclusionMatrix κ k₀ p) (Matrix.fromRows 0 (1 : Matrix Unit Unit R)) =
-      Matrix.fromBlocks (scaleAt κ k₀ (star (p : R))) 0
-        (Matrix.of fun (_ : Unit) (j : κ) ↦ if j = k₀ then -((p⁻¹ : Rˣ) : R) else 0)
-        (1 : Matrix Unit Unit R) := by
-  ext (i | i) (j | j) <;> simp [middleInclusionMatrix, scaleAt]
-
-end InclusionMatrix
-
-section LatticeBasis
-
-variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R] [StarRing R]
-
-/-- The invertible matrix whose columns are the lattice basis: `e_a`, `x_i` for `i ≠ k₀`,
-`x_{k₀}/(star π) + z/N`, `z`, `e*_a`. -/
-def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R where
-  val :=
-    Matrix.fromBlocks 1 0 0
-      (Matrix.fromBlocks
-        (Matrix.fromBlocks (scaleAt κ k₀ (star ((p⁻¹ : Rˣ) : R))) 0
-          (Matrix.of fun _ j ↦ if j = k₀ then (((p * star p)⁻¹ : Rˣ) : R) else 0) 1)
-        0 0 1)
-  inv := Matrix.fromBlocks 1 0 0
-    (Matrix.fromBlocks
-      (Matrix.fromCols (middleInclusionMatrix κ k₀ p) (Matrix.fromRows 0 1)) 0 0 1)
-  val_inv := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one κ ϱ (fromBlocks_scaleAt_mul_eq_one κ k₀ ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_right_comm _ ((p⁻¹ : Rˣ) : R), ← star_mul]
-  inv_val := by
-    rw [fromCols_middleInclusionMatrix]
-    refine fromBlocks_one_mul_eq_one κ ϱ (fromBlocks_scaleAt_mul_eq_one κ k₀ ?_ ?_)
-    · simp [← star_mul]
-    · simp [mul_comm (star ((p⁻¹ : Rˣ) : R))]
-
-/-- Conjugating the hyperbolic block form by a block-diagonal matrix with middle block
-`A` conjugates its middle block by `A`. -/
-private theorem fromBlocks_conjTranspose_hyperbolicForm_mul {κ : Type*} [Fintype κ]
-    {R : Type*} [CommRing R] [StarRing R] (ϱ : ℕ)
-    {A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
-    ((Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R))ᴴ *
-        Matrix.fromBlocks 0 (Matrix.fromCols 0 1) (Matrix.fromRows 0 1)
-          (Matrix.fromBlocks T 0 0 0) *
-        (Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :
-          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      Matrix.fromBlocks 0 (Matrix.fromCols 0 1) (Matrix.fromRows 0 1)
-        (Matrix.fromBlocks (Aᴴ * T * A) 0 0 0) := by
-  simp [Matrix.fromBlocks_conjTranspose, Matrix.fromBlocks_multiply,
-    Matrix.fromCols_mul_fromBlocks, Matrix.fromBlocks_mul_fromRows]
-
-/-- The change of basis to the lattice basis intertwines the standard and lattice Gram
-matrices. -/
-theorem gram_besselLatticeBasis (ϱ : ℕ) (p : Rˣ) (N : R) (hN : (p : R) * star (p : R) = N) :
-    star ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *
-        splitGram ϱ (middleGram N) *
-      ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      splitGram ϱ (latticeMiddleGram κ k₀ N) := by
-  subst hN
-  have h_norm : (p : R) * star (p : R) * (star ((p⁻¹ : Rˣ) : R) * ((p⁻¹ : Rˣ) : R)) = 1 := by
-    grind [Units.mul_inv, star_mul, star_one]
-  let A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
-    Matrix.fromBlocks (scaleAt κ k₀ (star ((p⁻¹ : Rˣ) : R))) 0
-      (Matrix.of fun _ j ↦ if j = k₀ then (((p * star p)⁻¹ : Rˣ) : R) else 0) 1
-  have h_mid : Aᴴ * middleGram ((p : R) * star (p : R)) * A =
-      latticeMiddleGram κ k₀ ((p : R) * star (p : R)) := by
-    ext (i | i) (j | j) <;>
-      simp [A, latticeMiddleGram, scaleAt, Matrix.fromBlocks_conjTranspose,
-        Matrix.mul_apply, Matrix.diagonal_apply, Pi.star_apply, Matrix.one_apply,
-        Function.swap] <;>
-      grind [star_star, star_mul, star_one, star_zero, Units.mul_inv, Units.inv_mul]
-  have h_basis : ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
-      Matrix.fromBlocks 1 0 0 (Matrix.fromBlocks A 0 0 1) :=
-    -- the underlying matrix of `besselLatticeBasis` is this block matrix by definition
-    rfl
-  -- `splitGram ϱ` is the abbreviation `hyperbolicGram (Fin ϱ)`
-  rw [star_eq_conjTranspose, h_basis, splitGram, splitGram, hyperbolicGram_eq_fromBlocks,
-    fromBlocks_conjTranspose_hyperbolicForm_mul, h_mid,
-    hyperbolicGram_eq_fromBlocks]
-
-end LatticeBasis
 
 variable (E : Type*) [Field E] [NumberField E] [IsCMField E] (ϱ : ℕ)
   (κ : Type*) [Fintype κ] [DecidableEq κ]
@@ -237,30 +99,82 @@ abbrev stdGram (R : Type*) [CommRing R] :
   splitGram ϱ (middleGram ((S.N : R)))
 
 /-- `G(R)`: the unitary group of the full framed space over `R` in the standard basis. -/
-noncomputable def G (R : Type*) [CommRing R] [StarRing R] :
+noncomputable abbrev G (R : Type*) [CommRing R] [StarRing R] :
     Subgroup (GL (BesselIndex ϱ κ) R) :=
   unitaryGroupOf (stdGram S R)
 
 /-- The finite-adelic unitary group of the full framed space in the lattice basis. -/
-noncomputable def GFin : Subgroup (GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :=
+noncomputable abbrev GFin : Subgroup (GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :=
   unitaryGroupOf (splitGram ϱ (latticeMiddleGram κ k₀ ((S.N : 𝔸ᶠ[E]))))
+
+/-- Membership in `G(R)` is the equation `star g * stdGram * g = stdGram`. -/
+theorem mem_G_iff {R : Type*} [CommRing R] [StarRing R] {g : GL (BesselIndex ϱ κ) R} :
+    g ∈ G S R ↔ star (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) * stdGram S R * g =
+      stdGram S R :=
+  mem_unitaryGroupOf_iff
+
+/-- Membership in the lattice-basis group is preservation of the lattice-basis Gram matrix. -/
+theorem mem_GFin_iff {g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]} :
+    g ∈ GFin S k₀ ↔
+      star (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
+          splitGram ϱ (latticeMiddleGram κ k₀ ((S.N : 𝔸ᶠ[E]))) * g =
+        splitGram ϱ (latticeMiddleGram κ k₀ ((S.N : 𝔸ᶠ[E]))) :=
+  mem_unitaryGroupOf_iff
 
 /-- The change of basis from the standard basis to the lattice basis, as an isomorphism of
 unitary groups. -/
 noncomputable def toLatticeBasis : G S 𝔸ᶠ[E] ≃* GFin S k₀ :=
   Matrix.unitaryGroupOf.frameEquiv (x := besselLatticeBasis κ k₀ ϱ (S.π))
-    (gram_besselLatticeBasis κ k₀ ϱ (S.π) ((S.N : 𝔸ᶠ[E])) (by exact_mod_cast S.π_mul_star))
+    (conjTranspose_besselLatticeBasis_mul_splitGram_mul κ k₀ ϱ (S.π) ((S.N : 𝔸ᶠ[E]))
+      (by exact_mod_cast S.π_mul_star))
 
-/-- `K`: the stabiliser of the standard lattice in the lattice-basis group, that is, its
-integral points. -/
+/-- The change of basis to the lattice basis is conjugation by `besselLatticeBasis`. -/
+@[simp]
+theorem coe_toLatticeBasis (g : G S 𝔸ᶠ[E]) :
+    (toLatticeBasis S k₀ g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ * g * besselLatticeBasis κ k₀ ϱ S.π :=
+  unitaryGroupOf.coe_frameEquiv _ g
+
+/-- `K`: the integral points of the lattice-basis group, that is, the stabiliser of the lattice
+spanned by the lattice basis. -/
 noncomputable def latticeStabilizer : Subgroup (GFin S k₀) :=
   (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (R := 𝓞 E)).range.subgroupOf (GFin S k₀)
+
+/-- An element of the lattice-basis group lies in `K` exactly when it is the image of an
+integral invertible matrix. -/
+theorem mem_latticeStabilizer_iff_mem_range {g : GFin S k₀} :
+    g ∈ latticeStabilizer S k₀ ↔
+      (g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) ∈
+        (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (R := 𝓞 E)).range :=
+  Subgroup.mem_subgroupOf
+
+/-- An element of the lattice-basis group lies in `K` exactly when its entries and the entries
+of its inverse are integral. -/
+theorem mem_latticeStabilizer_iff {g : GFin S k₀} :
+    g ∈ latticeStabilizer S k₀ ↔
+      (∀ i j, ((g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) i j ∈
+        FiniteAdeleRing.integralAdeles (𝓞 E) E) ∧
+      ∀ i j, (↑(g : GL (BesselIndex ϱ κ) 𝔸ᶠ[E])⁻¹ :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝔸ᶠ[E]) i j ∈
+        FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+  (mem_latticeStabilizer_iff_mem_range S k₀).trans FiniteAdeleRing.mem_range_integralGL_iff
 
 /-- `ι`: the inclusion of the finite-adelic points of `U(X₀)` in the lattice-basis group. -/
 noncomputable def inclHFin : finiteAdelicUnitaryGroup E κ →* GFin S k₀ :=
   (toLatticeBasis S k₀).toMonoidHom.comp
     ((splitInclusion ϱ ((S.N : 𝔸ᶠ[E]))).comp
       (unitarySubgroupUnitsEquiv (M := Matrix κ κ 𝔸ᶠ[E])).toMonoidHom)
+
+/-- `ι(h)` is the block-diagonal matrix `diag(1, h, 1, 1)` moved to the lattice basis. -/
+@[simp]
+theorem coe_inclHFin (h : finiteAdelicUnitaryGroup E κ) :
+    (inclHFin S k₀ h : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ *
+        (splitInclusion ϱ ((S.N : 𝔸ᶠ[E])) (unitarySubgroupUnitsEquiv h) :
+          GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) *
+        besselLatticeBasis κ k₀ ϱ S.π :=
+  unitaryGroupOf.coe_frameEquiv _ _
 
 /-- The target of reduction at the chosen places: the product of the general linear groups
 of the residue fields at the chosen places above `p₀` and `p₁`. -/
@@ -278,24 +192,59 @@ noncomputable def toIntegral :
       (FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (R := 𝓞 E)).range
       (fun g ↦ Subgroup.mem_subgroupOf.mp g.property))
 
-/-- Reduction of an element of `K` at one chosen place. -/
-noncomputable def reductionAt (i : Fin 2) (w : S.chosen i) :
-    latticeStabilizer S k₀ →*
-      GL (BesselIndex ϱ κ) (ResidueField (w.val.adicCompletionIntegers E)) :=
-  (GeneralLinearGroup.map (residue (w.val.adicCompletionIntegers E))).comp
-    ((GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w.val)).comp (toIntegral S k₀))
+/-- `toIntegral g` is the integral matrix whose image in `GL_n(𝔸_f)` is `g`. -/
+@[simp]
+theorem integralGL_toIntegral (g : latticeStabilizer S k₀) :
+    FiniteAdeleRing.integralGL E (BesselIndex ϱ κ) (toIntegral S k₀ g) =
+      ((g : GFin S k₀) : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) := by
+  rw [toIntegral, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    ← MonoidHom.ofInjective_apply (FiniteAdeleRing.integralGL_injective E (BesselIndex ϱ κ)),
+    MulEquiv.apply_symm_apply]
+  rfl
 
 /-- `red`: the reduction of `K` at all the chosen places. -/
 noncomputable def reduction : latticeStabilizer S k₀ →* ResidueGL S :=
-  MonoidHom.pi fun i ↦ MonoidHom.pi fun w ↦ reductionAt S k₀ i w
+  MonoidHom.pi fun i ↦
+    (FiniteAdeleRing.integralGLResiduePi E (BesselIndex ϱ κ) (fun w : S.chosen i ↦ w.val)).comp
+      (toIntegral S k₀)
+
+/-- The component of `red g` at a chosen place `w` is the residue of the integral matrix
+`toIntegral g` at `w`. -/
+@[simp]
+theorem reduction_apply (g : latticeStabilizer S k₀) (i : Fin 2) (w : S.chosen i) :
+    reduction S k₀ g i w =
+      GeneralLinearGroup.map (residue (w.val.adicCompletionIntegers E))
+        (GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w.val) (toIntegral S k₀ g)) := by
+  simp only [reduction, MonoidHom.pi_apply, MonoidHom.comp_apply,
+    FiniteAdeleRing.integralGLResiduePi_apply]
 
 /-- `K(M)`: the principal level, the kernel of reduction at the chosen places. -/
 noncomputable def principalLevel : Subgroup (GFin S k₀) :=
   (reduction S k₀).ker.map (latticeStabilizer S k₀).subtype
 
+/-- An element lies in `K(M)` exactly when it lies in `K` and reduces to `1` at the chosen
+places. -/
+theorem mem_principalLevel_iff {g : GFin S k₀} :
+    g ∈ principalLevel S k₀ ↔ ∃ h : g ∈ latticeStabilizer S k₀, reduction S k₀ ⟨g, h⟩ = 1 := by
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x.property, MonoidHom.mem_ker.mp hx⟩
+  · rintro ⟨h, hr⟩
+    exact ⟨⟨g, h⟩, MonoidHom.mem_ker.mpr hr, rfl⟩
+
+/-- The principal level `K(M)` is contained in `K`. -/
+theorem principalLevel_le_latticeStabilizer : principalLevel S k₀ ≤ latticeStabilizer S k₀ :=
+  Subgroup.map_subtype_le _
+
 /-- The reduced image of a subgroup of the lattice-basis group at the chosen places. -/
 noncomputable def reducedImage (A : Subgroup (GFin S k₀)) : Subgroup (ResidueGL S) :=
   (A.subgroupOf (latticeStabilizer S k₀)).map (reduction S k₀)
+
+/-- The reduced image of `A` consists of the reductions of the elements of `A ∩ K`. -/
+theorem mem_reducedImage_iff {A : Subgroup (GFin S k₀)} {r : ResidueGL S} :
+    r ∈ reducedImage S k₀ A ↔
+      ∃ g : latticeStabilizer S k₀, (g : GFin S k₀) ∈ A ∧ reduction S k₀ g = r :=
+  Iff.rfl
 
 /-- `Z(γ)`: the frame Gram matrix of a rational element `γ`. -/
 noncomputable def frameProducts (γ : G S E) : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) E :=
@@ -318,33 +267,6 @@ theorem termDisc_eq (γ : G S E) :
   -- `Fin.castLE (Nat.le_succ ϱ)` and `Fin.castSucc` agree definitionally
   rfl
 
-/-- The generator `ϖ` of the different is nonzero. -/
-theorem ϖ_ne_zero : S.ϖ ≠ 0 := by
-  intro h
-  have hbot : Ideal.span {S.ϖ} = ⊥ := by simp [h]
-  rw [← S.differentIdeal_eq] at hbot
-  exact differentIdeal_ne_bot hbot
-
-/-- The number `κ_v` is nonzero. -/
-theorem kappa_ne_zero (Φ : CMType E) (v : InfinitePlace E) : S.kappa Φ v ≠ 0 := by
-  have hϖE : (S.ϖ : E) ≠ 0 := by exact_mod_cast S.ϖ_ne_zero
-  have hΦϖ : Φ.embedding v (S.ϖ : E) ≠ 0 :=
-    (isUnit_iff_ne_zero.mpr hϖE).map (Φ.embedding v) |>.ne_zero
-  have hM : (S.M : ℂ) ≠ 0 := by
-    have hMℕ : S.M ≠ 0 :=
-      Nat.mul_ne_zero (S.prime_p 0).pos.ne' (S.prime_p 1).pos.ne'
-    exact_mod_cast hMℕ
-  intro hκ
-  apply hΦϖ
-  have h0 : (S.M : ℂ) * Φ.embedding v (S.ϖ : E) / (2 * Real.pi * Complex.I) = 0 := by
-    rw [← S.coe_kappa Φ v, hκ]
-    simp
-  have hden : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero]
-  rcases div_eq_zero_iff.mp h0 with h | h
-  · exact (mul_eq_zero.mp h).resolve_left hM
-  · exact absurd h hden
-
 /-- The scales of the normalised basis at `v`: `κ_v^(ϱ−a)/√N` on `e_a`, `1` on `X₀`,
 `1/√N` on `z`, and the inverse of the scale of `e_a` on `e*_a`. -/
 noncomputable def basisScale (Φ : CMType E) (v : InfinitePlace E) : BesselIndex ϱ κ → ℂ :=
@@ -352,6 +274,33 @@ noncomputable def basisScale (Φ : CMType E) (v : InfinitePlace E) : BesselIndex
   Sum.elim (fun a : Fin ϱ ↦ (s a : ℂ))
     (Sum.elim (Sum.elim (fun _ : κ ↦ 1) (fun _ : Unit ↦ (s ϱ : ℂ)))
       (fun a : Fin ϱ ↦ ((s a : ℂ))⁻¹))
+
+/-- The scale of `e_a` is `κ_v^(ϱ−a)/√N`. -/
+@[simp]
+theorem basisScale_inl (Φ : CMType E) (v : InfinitePlace E) (a : Fin ϱ) :
+    S.basisScale Φ v (Sum.inl a) =
+      ((S.kappa Φ v ^ (ϱ - (a : ℕ)) / Real.sqrt (S.N : ℝ) : ℝ) : ℂ) :=
+  (rfl)
+
+/-- The scale of `x_i` is `1`. -/
+@[simp]
+theorem basisScale_inr_inl_inl (Φ : CMType E) (v : InfinitePlace E) (i : κ) :
+    S.basisScale Φ v (Sum.inr (Sum.inl (Sum.inl i))) = 1 :=
+  (rfl)
+
+/-- The scale of `z` is `1/√N`. -/
+@[simp]
+theorem basisScale_inr_inl_inr (Φ : CMType E) (v : InfinitePlace E) (u : Unit) :
+    S.basisScale Φ v (Sum.inr (Sum.inl (Sum.inr u))) =
+      ((S.kappa Φ v ^ (ϱ - ϱ) / Real.sqrt (S.N : ℝ) : ℝ) : ℂ) :=
+  (rfl)
+
+/-- The scale of `e*_a` is the inverse of the scale of `e_a`. -/
+@[simp]
+theorem basisScale_inr_inr (Φ : CMType E) (v : InfinitePlace E) (a : Fin ϱ) :
+    S.basisScale Φ v (Sum.inr (Sum.inr a)) =
+      (((S.kappa Φ v ^ (ϱ - (a : ℕ)) / Real.sqrt (S.N : ℝ) : ℝ) : ℂ))⁻¹ :=
+  (rfl)
 
 /-- All the scales of the normalised basis at `v` are nonzero. -/
 theorem basisScale_ne_zero (Φ : CMType E) (v : InfinitePlace E) :
@@ -361,16 +310,11 @@ theorem basisScale_ne_zero (Φ : CMType E) (v : InfinitePlace E) :
     intro a
     apply div_ne_zero (pow_ne_zero _ (S.kappa_ne_zero Φ v))
     exact (Real.sqrt_pos_of_pos (by exact_mod_cast hN)).ne'
-  intro i
-  obtain (a | (i | u) | a) := i
-  · simp only [basisScale, Sum.elim_inl]
-    exact Complex.ofReal_ne_zero.mpr (hs a)
-  · simp only [basisScale, Sum.elim_inr, Sum.elim_inl]
-    exact one_ne_zero
-  · simp only [basisScale, Sum.elim_inr, Sum.elim_inl]
-    exact Complex.ofReal_ne_zero.mpr (hs ϱ)
-  · simp only [basisScale, Sum.elim_inr]
-    exact inv_ne_zero (Complex.ofReal_ne_zero.mpr (hs a))
+  rintro (a | (i | u) | a)
+  · exact basisScale_inl S Φ v a ▸ Complex.ofReal_ne_zero.mpr (hs a)
+  · exact basisScale_inr_inl_inl S Φ v i ▸ one_ne_zero
+  · exact basisScale_inr_inl_inr S Φ v u ▸ Complex.ofReal_ne_zero.mpr (hs ϱ)
+  · exact basisScale_inr_inr S Φ v a ▸ inv_ne_zero (Complex.ofReal_ne_zero.mpr (hs a))
 
 /-- The invertible diagonal complex matrix of the scales of the normalised basis at `v`. -/
 noncomputable def basisScaleGL (Φ : CMType E) (v : InfinitePlace E) :
@@ -379,6 +323,7 @@ noncomputable def basisScaleGL (Φ : CMType E) (v : InfinitePlace E) :
     fun i ↦ Units.mk0 (S.basisScale Φ v i) (S.basisScale_ne_zero Φ v i)
 
 /-- The matrix underlying `basisScaleGL` is the diagonal matrix of scales. -/
+@[simp]
 theorem coe_basisScaleGL (Φ : CMType E) (v : InfinitePlace E) :
     ((S.basisScaleGL Φ v : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
@@ -389,8 +334,8 @@ theorem coe_basisScaleGL (Φ : CMType E) (v : InfinitePlace E) :
 over `ℂ` in the standard basis to the one whose middle block is `middleGram 1`. -/
 theorem conjTranspose_basisScaleGL_mul_splitGram_mul (Φ : CMType E)
     (v : InfinitePlace E) :
-    star ((S.basisScaleGL Φ v : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
+    ((S.basisScaleGL Φ v : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)ᴴ *
         splitGram ϱ (middleGram ((S.N : ℂ))) *
       ((S.basisScaleGL Φ v : GL (BesselIndex ϱ κ) ℂ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
@@ -405,8 +350,7 @@ theorem conjTranspose_basisScaleGL_mul_splitGram_mul (Φ : CMType E)
     rw [← Complex.ofReal_mul, Real.mul_self_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
   rw [coe_basisScaleGL]
   ext (a | (i | ⟨⟩) | a) (b | (j | ⟨⟩) | b) <;>
-    simp [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.star_apply,
-      Finset.mem_univ, basisScale, Sum.elim_inl, Sum.elim_inr, Matrix.one_apply] <;>
+    simp [Matrix.mul_apply, Matrix.diagonal_apply, Finset.mem_univ, Matrix.one_apply] <;>
     grind
 
 /-- A ring homomorphism maps the standard Gram matrix to the standard Gram matrix. -/
@@ -422,11 +366,29 @@ noncomputable def mapG {R : Type*} [CommRing R] [StarRing R] {T : Type*} [CommRi
   (MulEquiv.subgroupCongr (congrArg unitaryGroupOf (S.map_stdGram f))).toMonoidHom.comp
     (unitaryGroupOf.map (f := f) hf)
 
+/-- `mapG` applies the ring homomorphism to the entries. -/
+@[simp]
+theorem coe_mapG {R : Type*} [CommRing R] [StarRing R] {T : Type*} [CommRing T] [StarRing T]
+    (f : R →+* T) (hf : ∀ r, f (star r) = star (f r)) (g : G S R) :
+    (mapG S f hf g : GL (BesselIndex ϱ κ) T) =
+      GeneralLinearGroup.map f (g : GL (BesselIndex ϱ κ) R) := by
+  rw [mapG, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply,
+    unitaryGroupOf.coe_map]
+
 /-- The rational points of the unitary group of the full space, in the lattice basis at
 the finite places. -/
 noncomputable def ratToFin : G S E →* GFin S k₀ :=
   (toLatticeBasis S k₀).toMonoidHom.comp
     (mapG S (algebraMap E 𝔸ᶠ[E]) (fun r ↦ algebraMap_star_comm r))
+
+/-- A rational point in the lattice basis at the finite places. -/
+@[simp]
+theorem coe_ratToFin (γ : G S E) :
+    (ratToFin S k₀ γ : GL (BesselIndex ϱ κ) 𝔸ᶠ[E]) =
+      (besselLatticeBasis κ k₀ ϱ S.π)⁻¹ *
+        GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL (BesselIndex ϱ κ) E) *
+        besselLatticeBasis κ k₀ ϱ S.π := by
+  rw [ratToFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_toLatticeBasis, coe_mapG]
 
 /-- The rational points of the unitary group of the full space, rescaled at each infinite
 place into `G₁`. -/
@@ -437,9 +399,17 @@ noncomputable def ratToInf (Φ : CMType E) :
     (unitaryGroupOf.frameEquiv (x := basisScaleGL S Φ v)
       (conjTranspose_basisScaleGL_mul_splitGram_mul S Φ v)).toMonoidHom.comp
       (mapG S (Φ.embedding v) (fun r ↦ by
-        -- the star on `E` is complex conjugation
-        change Φ.embedding v (complexConj E r) = conj (Φ.embedding v r)
-        exact complexEmbedding_complexConj E (Φ.embedding v) r))
+        rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]))
+
+/-- A rational point rescaled at the infinite place `v`. -/
+@[simp]
+theorem coe_ratToInf_apply (Φ : CMType E) (γ : G S E) (v : InfinitePlace E) :
+    (ratToInf S Φ γ v : GL (BesselIndex ϱ κ) ℂ) =
+      (basisScaleGL S Φ v)⁻¹ *
+        GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
+        basisScaleGL S Φ v := by
+  rw [← coe_mapG S (Φ.embedding v)]
+  exact unitaryGroupOf.coe_frameEquiv _ _
 
 end Filling
 
