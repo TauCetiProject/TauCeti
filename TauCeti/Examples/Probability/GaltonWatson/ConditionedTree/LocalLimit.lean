@@ -67,7 +67,10 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   have htilt := TiltedLaw.tiltedLaw_one_eq_geometricMeasure unitInterval.half_ne_zero
   have h := Probability.tendsto_integral_simplyGeneratedLaw (w := fun _ ↦ 1)
     (τ := ENNReal.ofReal (1 - half)) (by rw [htilt, offspringMean_geometricMeasure_half])
-    (by rw [htilt]; exact Probability.geometricMeasure_half_singleton_ne_one 1) g
+    (by
+      rw [htilt]
+      exact Probability.geometricMeasure_singleton_ne_one unitInterval.half_ne_zero
+        unitInterval.half_ne_one 1) g
   simpa only [htilt, offspringSpan_geometricMeasure_half, one_mul] using h
 
 -- Its root has `k` children with probability tending to `k 2 ^ (-k-1)`, the size-biased geometric
@@ -79,7 +82,8 @@ example (k : ℕ) :
   simpa only [offspringSpan_geometricMeasure_half, one_mul,
     Probability.geometricMeasure_half_singleton] using
     tendsto_sizeConditionedLaw_length_children_eq _ offspringMean_geometricMeasure_half
-      (Probability.geometricMeasure_half_singleton_ne_one 1) k
+      (Probability.geometricMeasure_singleton_ne_one unitInterval.half_ne_zero
+        unitInterval.half_ne_one 1) k
 
 /-! ### Uniform full binary trees -/
 

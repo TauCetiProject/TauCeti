@@ -127,7 +127,8 @@ example {ℓ : ℕ} (y : Fin ℓ → ℕ) :
       ∑ i ∈ range (j + 1), x i + 1 = j + 1}] {x : ℕ → ℕ | ∀ i : Fin ℓ, x i = y i}) atTop
       (𝓝 (∏ i, 2⁻¹ ^ (y i + 1))) := by
   have h := tendsto_cond_offspring_prefix _ offspringMean_geometricMeasure_half
-    (Probability.geometricMeasure_half_singleton_ne_one 1) y
+    (Probability.geometricMeasure_singleton_ne_one unitInterval.half_ne_zero
+      unitInterval.half_ne_one 1) y
   simpa only [offspringSpan_geometricMeasure_half, one_mul, geometricMeasure_half_singleton] using h
 
 /-! ### Criticality is needed -/

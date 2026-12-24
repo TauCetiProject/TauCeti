@@ -176,6 +176,16 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
 
+/-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
+parameters `0` and `1` the law is the Dirac mass at `0`. -/
+theorem geometricMeasure_singleton_ne_one (hp : p ≠ 0) (hp1 : p ≠ 1) (k : ℕ) :
+    geometricMeasure p {k} ≠ 1 := by
+  rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp]
+  have hlt : ENNReal.ofReal p < 1 := ENNReal.ofReal_lt_one.2 (unitInterval.lt_one_iff_ne_one.2 hp1)
+  have hle : ENNReal.ofReal (1 - (p : ℝ)) ≤ 1 :=
+    ENNReal.ofReal_le_one.2 (sub_le_self 1 p.property.1)
+  exact ((mul_le_of_le_one_right' (pow_le_one hle k)).trans_lt hlt).ne
+
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
 theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
@@ -193,12 +203,6 @@ theorem geometricMeasure_half_singleton (k : ℕ) :
     norm_num
   rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
     ENNReal.ofReal_ofNat]
-
-/-- No number has full mass under the geometric law of parameter `½`. -/
-theorem geometricMeasure_half_singleton_ne_one (k : ℕ) :
-    geometricMeasure unitInterval.half {k} ≠ 1 := by
-  rw [geometricMeasure_half_singleton]
-  exact (pow_lt_one₀ zero_le ENNReal.one_half_lt_one k.succ_ne_zero).ne
 
 /-- The expected excess above a natural threshold for a geometric number of failures is the
 mean multiplied by the probability of reaching that threshold. -/
