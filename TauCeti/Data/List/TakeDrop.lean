@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.TakeDrop
 public import Mathlib.Order.Monotone.Basic
+import Mathlib.Data.Fintype.Fin
 
 /-!
 # Prefixes and suffixes of lists
@@ -30,7 +31,8 @@ holds for all lists dominating one bound along their prefixes (`List.exists_boun
 If a predicate `p` holds of an entry whenever it holds of a later one (for instance `· ≤ x` on a
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
-those failing `p` (`List.drop_countP_eq_filter`).
+those failing `p` (`List.drop_countP_eq_filter`). So the entry at position `k` satisfies `p`
+exactly when `k < l.countP p` (`List.lt_countP_iff_getElem`).
 
 Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
 `|W| - m` (`List.getElem?_drop_append_self`).
@@ -128,6 +130,17 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- If `p` holds of an entry whenever it holds of a later one, the entry at position `k` satisfies
+`p` exactly when more than `k` entries do. -/
+theorem lt_countP_iff_getElem {l : List α} {p : α → Bool}
+    (h : l.Pairwise fun a b ↦ p b → p a) {k : ℕ} (hk : k < l.length) :
+    k < l.countP p ↔ p l[k] := by
+  have hc := countP_ofFn l.get p
+  rw [ofFn_get] at hc
+  rw [hc]
+  exact Fin.lt_card_filter_univ_iff_apply_of_imp (j := ⟨k, hk⟩) (fun i ↦ p (l.get i))
+    fun i j hji hp ↦ hji.eq_or_lt.elim (· ▸ hp) fun hlt ↦ h.rel_get_of_lt hlt hp
 
 /-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
 position `|W| - m` on. -/
