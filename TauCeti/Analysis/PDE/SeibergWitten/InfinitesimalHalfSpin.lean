@@ -14,7 +14,6 @@ import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SpinCConnection
 import TauCeti.Analysis.PDE.SeibergWitten.QuadraticTwoForm
 import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Contraction
-import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 
 /-!
@@ -177,20 +176,14 @@ private theorem spinLift_mul_ι_sub (ξ : GroupLieAlgebra IO EuclideanOrthogonal
   norm_num
 
 omit [Fact (finrank ℝ V = 4)] in
-variable (hQ) in
-include hQ in
-/-- The spin lift is the Clifford image of the two-form `¼ ∑ₖ bₖ ∧ A bₖ`, since each `A bₖ` is
-orthogonal to `bₖ`. -/
+/-- The spin lift is the Clifford image of the two-form `¼ ∑ₖ bₖ ∧ A bₖ`, by
+`sum_ι_mul_ι_eq_bivectorExterior`. -/
 private theorem spinLift_eq_bivectorExterior (ξ : GroupLieAlgebra IO EuclideanOrthogonal) :
     spinLift Q b ξ = bivectorExterior Q ((4 : ℝ)⁻¹ •
       ∑ k, exteriorPower.ιMulti ℝ 2 ![b k, b.orthogonalLieAlgebraEnd ξ (b k)]) := by
-  rw [spinLift, map_smul, map_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have h := b.inner_orthogonalLieAlgebraEnd_left ξ (b k) (b k)
-  rw [real_inner_comm] at h
-  rw [bivectorExterior_apply_ιMulti, bivector_eq_ι_mul_ι_of_isOrtho Q
-    ((QuadraticMap.isOrtho_iff_inner_eq_zero hQ).2 (by linarith))]
+  rw [spinLift, map_smul]
+  exact congrArg _ (sum_ι_mul_ι_eq_bivectorExterior b
+    (A := (b.orthogonalLieAlgebraEnd ξ : V →ₗ[ℝ] V)) (b.inner_orthogonalLieAlgebraEnd_left ξ))
 
 end SpinLift
 
@@ -300,7 +293,7 @@ private theorem defect_eq_zero_of_eq_one (h₂ : finrank ℂ (positiveHalfSpinor
     rw [← positiveHalfSpinors_eq_eigenspace o ρ]
     exact h₂
   obtain ⟨x, hx⟩ : ∃ x, spinLift Q b ξ = bivectorExterior Q x :=
-    ⟨_, spinLift_eq_bivectorExterior hQ ξ⟩
+    ⟨_, spinLift_eq_bivectorExterior ξ⟩
   let e : SPos ≃ₗ[ℂ] positiveHalfSpinors o ρ :=
     (toEigenspace.symm.trans (toPositiveHalfSpinors o hQ b ρ hρ)).toLinearEquiv
   -- The Clifford action `ρ(y)` of the two-form `x` is `-i C(ix)`.
