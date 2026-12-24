@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LocalLimit.FirstHit
 public import TauCeti.Probability.RandomWalk.Simple
+import Mathlib.Order.Filter.AtTopBot.ModEq
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.Smooth
 import TauCeti.Probability.RandomWalk.Endpoints
@@ -106,8 +107,7 @@ example (h : IsSimpleRandomWalk P ξ) :
     ((contDiff_gaussianPDFReal 0 1 (n := 0)).continuous.tendsto 0).comp
       ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).const_div_atTop (-1))
   obtain ⟨n, ⟨hn, hgn⟩, hpar⟩ := (((H _ (half_pos hg)).and
-    (hlim.eventually_const_lt (half_lt_self hg))).and_frequently
-      (frequently_atTop.2 fun N ↦ ⟨2 * N, by omega, even_two_mul N⟩)).exists
+    (hlim.eventually_const_lt (half_lt_self hg))).and_frequently Nat.frequently_even).exists
   have hodd : ¬ Even ((n : ℤ) + -1) := by
     rw [Int.even_add]
     simpa using hpar

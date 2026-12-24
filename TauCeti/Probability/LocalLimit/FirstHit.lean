@@ -40,16 +40,23 @@ In all statements `{τₖ = n}` is written out as the event that `k + S_s > 0` f
 
 ## Main results
 
+The first three theorems assume the local limit theorem for `Sₙ`, in the form above.
+
 * `ProbabilityTheory.iIndepFun.localLimit_firstHit_of_localLimit`: the local limit theorem for `τₖ`
   from the one for `Sₙ`, with an arbitrary norming, centering and limit function.
 * `ProbabilityTheory.iIndepFun.eventually_abs_mul_measureReal_firstHit_sub_le_of_localLimit`:
   for `d ≠ 0`, uniformly over the starting points `k ≤ A · a n` with `d ∣ k + n c`,
   `n · P(τₖ = n) - d (k / a n) g((-k - b n) / a n) → 0`.
 * `ProbabilityTheory.iIndepFun.tendsto_mul_measureReal_firstHit_of_localLimit`: for a fixed starting
-  point `k`, `n · a n · P(τₖ = n) → d k g(-y)`, where `y` is the limit of `b n / a n`.
-* `ProbabilityTheory.iIndepFun.localLimit_firstHit_gaussianPDFReal` and
-  `ProbabilityTheory.iIndepFun.tendsto_mul_sqrt_mul_measureReal_firstHit`: the first and the third
-  statement at the scale `√n`, for steps of maximal span `d` on `c + dℤ`.
+  point `k`, if `a n → ∞`, `b n / a n → y` and `g` is continuous at `-y`, then
+  `n · a n · P(τₖ = n) → d k g(-y)` along the `n` with `d ∣ k + n c`.
+* `ProbabilityTheory.iIndepFun.localLimit_firstHit_gaussianPDFReal`: the first statement at the
+  scale `√n`, for steps of maximal span `d` on `c + dℤ`, with centering `n` times the mean and `g`
+  the density of the centred normal law with the variance of the steps (`g = 0` if the steps are
+  not square integrable).
+* `ProbabilityTheory.iIndepFun.tendsto_mul_sqrt_mul_measureReal_firstHit`: the third statement at
+  the scale `√n`, for steps of maximal span `d` on `c + dℤ` and mean `0`:
+  `n · √n · P(τₖ = n) → d k g(0)` along the `n` with `d ∣ k + n c`, with the same `g`.
 
 ## References
 
