@@ -54,6 +54,9 @@ vanishes.
 * `groupHomologyToCoinvariants_zero_comp_homologyZeroCoinvariantsAugmentation` and
   `isIso_groupHomologyToCoinvariants_zero`, in the namespace `TauCeti.configurationComplex`: the
   map in degree `0`.
+* `TauCeti.configurationComplex.homologyZeroCoinvariantsAugmentation_apply`: for nonempty `X`, the
+  augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism
+  `TauCeti.configurationComplex.coinvariantsHomologyZeroEquiv` with `k` followed by `k → k_G`.
 
 ## References
 
@@ -101,9 +104,7 @@ instance isIso_groupHyperhomologyAugmentation [Infinite X] (n : ℕ) :
 of the ordered configurations of `X` modulo `G`: the inverse of the augmentation
 `H_n(G; C_*(X)) ⟶ H_n(G, k)`, followed by the map from hyperhomology to coinvariants. -/
 def groupHomologyToCoinvariants [Infinite X] (n : ℕ) :
-    groupHomology (Rep.trivial k G k) n ⟶
-      (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).homology n :=
+    groupHomology (Rep.trivial k G k) n ⟶ (coinvariants k G X).homology n :=
   inv (groupHyperhomologyAugmentation k G X n) ≫
     (configurationComplex k G X).groupHyperhomologyToCoinvariants n
 
@@ -117,9 +118,7 @@ lemma groupHyperhomologyAugmentation_comp_groupHomologyToCoinvariants [Infinite 
 
 /-- The augmentation `H_0(C_*(X)_G) ⟶ k_G`, sending the class of a point to the class of `1`. -/
 def homologyZeroCoinvariantsAugmentation :
-    (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).homology 0 ⟶
-      (Rep.coinvariantsFunctor k G).obj (Rep.trivial k G k) :=
+    (coinvariants k G X).homology 0 ⟶ (Rep.coinvariantsFunctor k G).obj (Rep.trivial k G k) :=
   homologyMap (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).map (εToSingle₀ k G X)) 0 ≫
     homologyMap ((singleMapHomologicalComplex (Rep.coinvariantsFunctor k G) _ 0).hom.app
       (Rep.trivial k G k)) 0 ≫ (singleObjHomologySelfIso (ComplexShape.down ℕ) 0 _).hom
@@ -127,8 +126,7 @@ def homologyZeroCoinvariantsAugmentation :
 /-- The augmentation of `H_0(C_*(X)_G)` is induced by the augmentation of the permutation
 representation on the words of length `1`, which sends every word to `1`. -/
 lemma pOpcycles_comp_homologyZeroCoinvariantsAugmentation :
-    (((Rep.coinvariantsFunctor k G).mapHomologicalComplex _).obj
-        (configurationComplex k G X)).pOpcycles 0 ≫
+    (coinvariants k G X).pOpcycles 0 ≫
         (ChainComplex.isoHomologyι₀ _).inv ≫ homologyZeroCoinvariantsAugmentation k G X =
       (Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X 0) ≫
         permutationAugmentation k G (Fin 1 ↪ X)) := by
@@ -138,6 +136,36 @@ lemma pOpcycles_comp_homologyZeroCoinvariantsAugmentation :
   simp only [Functor.comp_obj, isoHomologyι_inv_hom_id_assoc,
     pOpcycles_singleObjOpcyclesSelfIso_inv]
   simp
+
+/-- The augmentation `H_0(C_*(X)_G) ⟶ k_G` is the isomorphism `H_0(C_*(X)_G) ≃ k` of
+`configurationComplex.coinvariantsHomologyZeroEquiv` followed by the projection `k → k_G`. -/
+lemma homologyZeroCoinvariantsAugmentation_apply [Nonempty X]
+    (x : (coinvariants k G X).homology 0) :
+    (homologyZeroCoinvariantsAugmentation k G X).hom x =
+      Representation.Coinvariants.mk (Rep.trivial k G k).ρ
+        (coinvariantsHomologyZeroEquiv k G X x) := by
+  obtain ⟨z, rfl⟩ := (coinvariants k G X).moduleCatKerHomologyClass_surjective
+    ChainComplex.next_nat_zero x
+  have h : (coinvariants k G X).homologyπ 0 ≫ homologyZeroCoinvariantsAugmentation k G X =
+      (coinvariants k G X).iCycles 0 ≫ (Rep.coinvariantsFunctor k G).map
+        (eqToHom (configurationComplex_X k G X 0) ≫ permutationAugmentation k G (Fin 1 ↪ X)) := by
+    rw [ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv,
+      Category.assoc, Category.assoc, pOpcycles_comp_homologyZeroCoinvariantsAugmentation]
+  have hw : ((Rep.coinvariantsFunctor k G).map (eqToHom (configurationComplex_X k G X 0) ≫
+      permutationAugmentation k G (Fin 1 ↪ X))).hom =
+      Representation.Coinvariants.mk (Rep.trivial k G k).ρ ∘ₗ
+        coinvariantsDesc G (fun _ ↦ (1 : k)) (fun _ _ ↦ rfl) := by
+    refine coinvariants_X_hom_ext fun w ↦ ?_
+    have haug : (permutationAugmentation k G (Fin 1 ↪ X)).hom (MonoidAlgebra.single w 1) = 1 := by
+      rw [permutationAugmentation_apply, ← MonoidAlgebra.basis_apply,
+        Module.Basis.sumCoords_self_apply]
+    rw [Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply,
+      coinvariantsFunctor_map_eqToHom_coinvariantsWord]
+    simp [haug]
+  rw [coinvariantsHomologyZeroEquiv_moduleCatKerHomologyClass, moduleCatKerHomologyClass_apply]
+  refine (ConcreteCategory.congr_hom h _).trans ?_
+  -- without the exclusions, `simp` would rewrite the map in `hw` before it can use `hw`
+  simp [hw, -Functor.map_comp, -Rep.coinvariantsFunctor_map_hom]
 
 /-- The map to coinvariants in degree `0`, followed by the augmentation of `H_0(C_*(X)_G)`, is the
 augmentation `H_0(G; C_*(X)) ⟶ H_0(G, k)`, up to the canonical isomorphism `H_0(G, k) ≅ k_G`. -/
