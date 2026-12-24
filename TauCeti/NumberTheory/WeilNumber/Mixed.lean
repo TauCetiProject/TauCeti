@@ -64,6 +64,7 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
+* `TauCeti.IsMixed.subquotient_map`: mixedness passes to subquotients.
 * `TauCeti.isMixed_iff_forall_isMixed_gradedPiece_map`,
   `TauCeti.weightMultiset_eq_sum_weightMultiset_gradedPiece_map`: finite filtrations; and
   `TauCeti.sum_weightMultiset_gradedPiece_map_le` for any increasing filtration.
@@ -341,7 +342,8 @@ theorem sum_weightMultiset_eq_map_aroots_prod_charpoly (Ω : Type*) [Field Ω] [
     ∑ i ∈ s, weightMultiset q (G i) =
       ((∏ i ∈ s, (G i).charpoly).aroots Ω).map (weilWeight q) := by
   rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun i _ ↦
-    ((G i).charpoly_monic.map _).ne_zero), Multiset.map_bind]
+    ((G i).charpoly_monic.map _).ne_zero), Multiset.map_bind, Multiset.bind, Multiset.join,
+    Finset.sum_map_val]
   exact Finset.sum_congr rfl fun i _ ↦ weightMultiset_eq_map_aroots Ω
 
 /-- The weight multiset along a short exact sequence, which need not split, is the sum of the
@@ -390,7 +392,12 @@ theorem weightMultiset_pow {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
     weightMultiset_def, Multiset.map_map]
   exact Multiset.map_congr rfl fun α _ ↦ weilWeight_pow hr hq α
 
-/-! ### Filtrations -/
+/-! ### Subquotients and filtrations -/
+
+/-- A mixed endomorphism is mixed on the subquotient of any two submodules it preserves. -/
+theorem IsMixed.subquotient_map (h : IsMixed q F) {U U' : Submodule K V} (hU : U ≤ U.comap F)
+    (hU' : U' ≤ U'.comap F) : IsMixed q (Submodule.Subquotient.map F hU hU') :=
+  h.of_charpoly_dvd (LinearMap.charpoly_subquotient_map_dvd_charpoly hU hU')
 
 section Filtration
 
@@ -398,8 +405,9 @@ variable {Fil : ℤ → Submodule K V}
 
 /-- A mixed endomorphism is mixed on every graded piece of a filtration it preserves. -/
 theorem IsMixed.gradedPiece_map (h : IsMixed q F) (hF : ∀ p, Fil p ≤ (Fil p).comap F) (p : ℤ) :
-    IsMixed q (GradedPiece.map F hF p) :=
-  h.of_charpoly_dvd (LinearMap.charpoly_gradedPiece_map_dvd_charpoly hF p)
+    IsMixed q (GradedPiece.map F hF p) := by
+  rw [GradedPiece.map_def]
+  exact h.subquotient_map _ _
 
 /-- **Mixedness along a filtration.** An endomorphism preserving an increasing filtration that runs
 from `Fil a = 0` to `Fil b = V` is mixed exactly when it is mixed on every graded piece. -/

@@ -98,8 +98,9 @@ variable (hFil : Monotone Fil) (hφ : ∀ i, Fil i ≤ (Fil i).comap φ)
 
 @[simp]
 theorem weightArray_apply (i k : ℤ) :
-    weightArray q hFil hφ (i, k) = (weightMultiset q (GradedPiece.map φ hφ i)).count k :=
-  (rfl)
+    weightArray q hFil hφ (i, k) = (weightMultiset q (GradedPiece.map φ hφ i)).count k := by
+  rw [weightArray, Finsupp.uncurry_apply_pair, Finsupp.ofSupportFinite_coe,
+    Multiset.toFinsupp_apply]
 
 /-- The row margin of the weight array at `i` is the dimension of the graded piece of degree `i`. -/
 @[simp]

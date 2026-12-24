@@ -75,6 +75,12 @@ noncomputable def GradedPiece.map (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p)
     GradedPiece F p →ₗ[R] GradedPiece G p :=
   Submodule.Subquotient.map u (hu p) (hu (p - 1))
 
+/-- The induced map on the graded piece of degree `p` is the map of subquotients
+`Submodule.Subquotient.map` for the steps `p` and `p - 1`. -/
+theorem GradedPiece.map_def (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) :
+    GradedPiece.map u hu p = Submodule.Subquotient.map u (hu p) (hu (p - 1)) :=
+  (rfl)
+
 /-- The induced map on graded pieces sends the class of an element to the class of its image. -/
 @[simp]
 theorem GradedPiece.map_mk (u : M →ₗ[R] N) (hu : ∀ p, F p ≤ (G p).comap u) (p : ℤ) (x : F p) :
