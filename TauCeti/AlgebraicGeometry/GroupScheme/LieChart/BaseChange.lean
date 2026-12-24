@@ -66,7 +66,7 @@ theorem IsLieChart.baseChange (h : IsLieChart G ρ (t ≫ s) U z m) :
   preimage_one_eq_top C φ := by
     have key := h.preimage_one_eq_top φ
     rw [← Category.assoc] at key
-    rw [← Scheme.Hom.comp_preimage, baseChange_one_left_fst, key]
+    rw [← Scheme.Hom.comp_preimage, pullback_one_left_fst, key]
   unitCoordinates_mul C C' φ ψ hψ hker y hy x hx := by
     have key := h.unitCoordinates_mul φ ψ hψ hker
     rw [← Category.assoc] at key

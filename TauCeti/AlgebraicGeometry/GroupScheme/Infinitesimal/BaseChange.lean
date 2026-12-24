@@ -57,7 +57,7 @@ theorem baseChangePointMulEquiv_mem_infinitesimalPoints_iff
     baseChangePointMulEquiv s (Grp.mk G) (Over.mk t) y ∈ infinitesimalPoints G i (t ≫ s) ↔
       y ∈ infinitesimalPoints ((Over.pullback s).obj G) i t := by
   rw [mem_infinitesimalPoints_iff_left, mem_infinitesimalPoints_iff_left,
-    baseChangePointMulEquiv_grpMk_apply_left, ← baseChange_one_left_fst]
+    baseChangePointMulEquiv_grpMk_apply_left, ← pullback_one_left_fst]
   refine ⟨fun hy ↦ pullback.hom_ext ?_ ?_, fun hy ↦ by rw [reassoc_of% hy]⟩
   · simpa only [Category.assoc] using hy
   · -- both points lie over `t`, so their second projections agree
@@ -80,7 +80,7 @@ theorem unitCoordinates_baseChange (z : n → Γ(G.left, U))
       unitCoordinates z (baseChangePointMulEquiv s (Grp.mk G) (Over.mk t) y) := by
   funext i
   rw [unitCoordinates_apply, unitCoordinates_apply, baseChangePointMulEquiv_grpMk_apply_left,
-    Scheme.Hom.sectionValue_comp, ← baseChange_one_left_fst, Scheme.Hom.sectionValue_comp]
+    Scheme.Hom.sectionValue_comp, ← pullback_one_left_fst, Scheme.Hom.sectionValue_comp]
   -- the last rewrite spells `s` as the component of the constant natural transformation over
   -- `(Over.map s).obj (Over.mk t)`, which is `s` by definition
   rfl

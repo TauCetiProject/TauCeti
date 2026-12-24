@@ -47,7 +47,7 @@ a homomorphism, see `CategoryTheory.Precoverage.ZeroHypercover.grp_hom_ext` and
 * `TauCeti.GroupScheme.pullback_mapGrp_mul_left_fst` (and its `one`/`inv` analogues): the group
   law of a base change projects to the group law of the original group scheme.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_grpMk_apply_left` and
-  `TauCeti.GroupScheme.baseChange_one_left_fst`: the first projection of a point, and of the unit
+  `TauCeti.GroupScheme.pullback_one_left_fst`: the first projection of a point, and of the unit
   point, of the base change `(Over.pullback s).obj G` of a group object `G` of `Over X`.
 * `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_left` and
   `TauCeti.GroupScheme.baseChangePointMulEquiv_naturality_right`: naturality of the
@@ -234,7 +234,7 @@ theorem baseChangePointMulEquiv_grpMk_apply_left (y : Over.mk t ⟶ (Over.pullba
 
 /-- The unit point of the base change of `G` along `s` over `t` projects to the unit point of `G`
 over `t ≫ s`. -/
-theorem baseChange_one_left_fst :
+theorem pullback_one_left_fst :
     (1 : Over.mk t ⟶ (Over.pullback s).obj G).left ≫ Limits.pullback.fst G.hom s =
       (1 : Over.mk (t ≫ s) ⟶ G).left :=
   (baseChangePointMulEquiv_grpMk_apply_left s 1).symm.trans
