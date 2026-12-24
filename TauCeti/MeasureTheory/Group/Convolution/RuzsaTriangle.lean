@@ -17,10 +17,9 @@ inversion, the multiplicative Ruzsa triangle inequality reads
 `μ (X * Z⁻¹) * μ Y ≤ μ (X * Y⁻¹) * μ (Y * Z⁻¹)`.
 
 Product sets are measured by the outer measure; no measurability of `X`, `Y` or `Z` is needed.
-The proof bounds `μ (X * Z⁻¹) * μ Y` above by the integral over `X * Z⁻¹` of the
-multiplicative convolution `1_A ⋆ₘₗ[μ] 1_B` of the indicators of measurable hulls
-`A ⊇ X * Y⁻¹` and `B ⊇ Y * Z⁻¹`, then bounds that integral by `μ A * μ B` using Tonelli's
-theorem.
+Let `A ⊇ X * Y⁻¹` and `B ⊇ Y * Z⁻¹` be measurable hulls. On `X * Z⁻¹` the multiplicative
+convolution `1_A ⋆ₘₗ[μ] 1_B` of their indicators is at least `μ Y`, so by Markov's inequality
+`μ (X * Z⁻¹) * μ Y` is at most its integral, which is `μ A * μ B` by Tonelli's theorem.
 
 ## Main declarations
 
@@ -65,19 +64,12 @@ private theorem measure_le_mlconvolution_indicator {A B X Y Z : Set G}
   have hle : (μ Y : ℝ≥0∞) ≤
       ∫⁻ y, (A.indicator (1 : G → ℝ≥0∞)) (x * y⁻¹) *
         (B.indicator (1 : G → ℝ≥0∞)) ((x * y⁻¹)⁻¹ * (x * z⁻¹)) ∂μ := by
-    calc
-      (μ Y : ℝ≥0∞) = ∫⁻ _ in Y, (1 : ℝ≥0∞) ∂μ := (setLIntegral_one Y).symm
-      _ ≤ ∫⁻ y in Y, (A.indicator (1 : G → ℝ≥0∞)) (x * y⁻¹) *
-            (B.indicator (1 : G → ℝ≥0∞)) ((x * y⁻¹)⁻¹ * (x * z⁻¹)) ∂μ := by
-        refine setLIntegral_mono hmeas_y fun y hy => ?_
-        have h1 : x * y⁻¹ ∈ A :=
-          hXY (Set.mul_mem_mul hx (Set.inv_mem_inv.mpr hy))
-        have h2 : y * z⁻¹ ∈ B :=
-          hYZ (Set.mul_mem_mul hy (Set.inv_mem_inv.mpr hz))
-        simp [Set.indicator_of_mem, h1, h2]
-      _ ≤ ∫⁻ y, (A.indicator (1 : G → ℝ≥0∞)) (x * y⁻¹) *
-            (B.indicator (1 : G → ℝ≥0∞)) ((x * y⁻¹)⁻¹ * (x * z⁻¹)) ∂μ :=
-        setLIntegral_le_lintegral Y _
+    refine meas_le_lintegral₀ hmeas_y.aemeasurable fun y hy => ?_
+    have h1 : x * y⁻¹ ∈ A :=
+      hXY (Set.mul_mem_mul hx (Set.inv_mem_inv.mpr hy))
+    have h2 : y * z⁻¹ ∈ B :=
+      hYZ (Set.mul_mem_mul hy (Set.inv_mem_inv.mpr hz))
+    simp [Set.indicator_of_mem, h1, h2]
   rw [mlconvolution_def]
   exact hle.trans_eq (by
     simpa only [div_eq_mul_inv] using
@@ -116,24 +108,18 @@ theorem ruzsa_triangle (X Y Z : Set G) :
     have hz : zinv⁻¹ ∈ Z := Set.mem_inv.mp hzinv
     rw [show x * zinv = x * (zinv⁻¹)⁻¹ by simp]
     exact measure_le_mlconvolution_indicator hA hB hXY hYZ hx hz
-  have hlower : μ S * μ Y ≤
-      ∫⁻ w in S, (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ := by
-    calc
-      μ S * μ Y = (μ Y : ℝ≥0∞) * μ S := by rw [mul_comm]
-      _ = ∫⁻ _ in S, (μ Y : ℝ≥0∞) ∂μ := (setLIntegral_const S (μ Y)).symm
-      _ ≤ ∫⁻ w in S, (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ :=
-        setLIntegral_mono hconv_meas fun w hw => hpoint w hw
-  have hupper : ∫⁻ w in S,
-      (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ ≤ μ A * μ B := by
-    calc
-      ∫⁻ w in S, (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ
-          ≤ ∫⁻ w, (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ :=
-            setLIntegral_le_lintegral S _
-      _ = (∫⁻ w, (A.indicator (1 : G → ℝ≥0∞)) w ∂μ) *
-            ∫⁻ w, (B.indicator (1 : G → ℝ≥0∞)) w ∂μ :=
-            lintegral_mlconvolution hAind.aemeasurable hBind.aemeasurable
-      _ = μ A * μ B := by rw [lintegral_indicator_one hA, lintegral_indicator_one hB]
-  simpa [A, B, S] using hlower.trans hupper
+  -- Markov's inequality for the convolution at the level `μ Y`, whose superlevel set contains `S`.
+  have h : μ S * μ Y ≤ μ A * μ B := calc
+    μ S * μ Y = μ Y * μ S := mul_comm _ _
+    _ ≤ μ Y * μ {w | μ Y ≤ (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w} := by
+      gcongr
+      exact hpoint
+    _ ≤ ∫⁻ w, (A.indicator (1 : G → ℝ≥0∞) ⋆ₘₗ[μ] B.indicator 1) w ∂μ :=
+      mul_meas_ge_le_lintegral hconv_meas _
+    _ = (∫⁻ w, (A.indicator (1 : G → ℝ≥0∞)) w ∂μ) * ∫⁻ w, (B.indicator (1 : G → ℝ≥0∞)) w ∂μ :=
+      lintegral_mlconvolution hAind.aemeasurable hBind.aemeasurable
+    _ = μ A * μ B := by rw [lintegral_indicator_one hA, lintegral_indicator_one hB]
+  simpa [A, B, S] using h
 
 /-- **Ruzsa's triangle inequality for measures in division form.** For sets `X`, `Y` and `Z` in a
 measurable group with an s-finite measure invariant under left translation and inversion,
