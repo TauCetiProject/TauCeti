@@ -17,17 +17,21 @@ import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `U ⊆ ℝ × ℝ` a connected open set
 with a conformal weight `ρ` of bounded geometry, such as the pair of pants `ℂ ∖ {0, 1}` with its
-cylindrical weight, `(J, K_s, K_t)` Floer data and `w` a reference map on `U`. The Floer solutions
-near `w` are the zeros of the conformal Floer section `S` around `w`
+cylindrical weight, `(J, K_s, K_t)` Floer data and `w` a reference map on `U`. When `w` itself
+solves the Floer equation of `(J, K_s, K_t)` almost everywhere, the weak Floer solutions near `w`
+are the zeros of the conformal Floer section `S` around `w`
 (`TauCeti.SymplecticForm.floerConformalSection`) on `W^{1,p}_0(U, V)`, `2 < p < ∞`, and the
 derivative of `S` at a zero `x = (ξ, ξ_s, ξ_t)` is the linearized Floer operator `D_u` along
 `u = w + ξ` (`hasStrictFDerivAt_floerConformalSection_floerConformalW1pOperator`, in the namespace
 `TauCeti.SymplecticForm`).
 Transversality perturbs `K_s` by finitely many Hamiltonian variations `δK₁, …, δK_N` with weights
-`c ∈ ℝᴺ`; the solutions of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` near `w` are the zeros at
-`c` of the perturbed conformal Floer section
+`c ∈ ℝᴺ`; for such `w` the weak solutions of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` near `w`
+are the zeros at `c` of the perturbed conformal Floer section
 (`TauCeti.SymplecticForm.perturbedFloerConformalSection`,
-`TauCeti.SymplecticForm.perturbedFloerConformalSection_eq_zero_iff`).
+`TauCeti.SymplecticForm.perturbedFloerConformalSection_eq_zero_iff`). The theorems below do not
+assume that `w` solves the Floer equation: for a general `w` they concern the zeros of these
+sections, which at `c = 0` are the solutions of `F(w + ξ) = F(w)`. Below, the solutions and
+perturbed solutions are these zeros; they are Floer solutions when `F(J, K_s, K_t)(w) = 0`.
 
 This file proves generic regularity for a compact set `Z` of solutions at which the operator
 `D_u` is Fredholm of index at most `0` or at most `1`, together with the hypotheses under which
@@ -397,8 +401,9 @@ let `V` be uniformly convex, let `U` be connected with a weight `ρ` of bounded 
 Floer data `(J, K_s, K_t)` and the reference map `w` satisfy the hypotheses of
 `TauCeti.SymplecticForm.contDiff_floerConformalSection`, with `K_s(z)` differentiable. Let `Z` be a
 compact set of increments in `W^{1,p}_0(U, V)`, such as a compact moduli space of Floer solutions
-near `w`, at each point `x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses
-of `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top`, except
+near `w` when `w` is one, at each point `x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies
+the hypotheses of
+`TauCeti.SymplecticForm.exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top`, except
 that the linearized Floer operator `D_u` on `W^{1,p}_0(U, V)` is now asked to be Fredholm of index
 at most `0`. Let `W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open
 subset `O` of `U`.
@@ -409,7 +414,9 @@ Floer operator in the orthonormal frame, and a neighbourhood `U'` of `Z × {0}`,
 weights `c` in a residual subset of `ℝᴺ` the perturbed conformal Floer section
 `(x, c) ↦ S_c(x) + ∑ cᵢ dᵢ` has finitely many zeros `(x, c) ∈ U'`, and each is nondegenerate: the
 derivative at `x` of the conformal Floer section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)`
-is bijective. -/
+is bijective. The theorem does not assume that `w` solves the Floer equation; when
+`F(J, K_s, K_t)(w) = 0` almost everywhere, these zeros are the weak Floer solutions of the perturbed
+data (`TauCeti.SymplecticForm.perturbedFloerConformalSection_eq_zero_iff`). -/
 theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerConformalSection
     [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p)
     (hpt : p ≠ ∞) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
@@ -489,8 +496,8 @@ Let `2 < p < ∞`, let `V` be uniformly convex, let `U` be connected with a weig
 geometry, and let the Floer data `(J, K_s, K_t)` and the reference map `w` satisfy the hypotheses of
 `TauCeti.SymplecticForm.contDiff_two_floerConformalSection`, with `K_s(z)` differentiable, so that
 the conformal Floer section around `w` is `C²`. Let `Z` be a compact set of increments in
-`W^{1,p}_0(U, V)`, such as a compact moduli space of Floer solutions near `w`, at each point
-`x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses of
+`W^{1,p}_0(U, V)`, such as a compact moduli space of Floer solutions near `w` when `w` is one, at
+each point `x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses of
 `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerConformalSection_sup_span_eq_top`, except
 that the linearized Floer operator `D_u` on `W^{1,p}_0(U, V)` is now asked to be Fredholm of index
 at most `1`. Let `W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open
@@ -502,7 +509,9 @@ Floer operator in the orthonormal frame, and a neighbourhood `U'` of `Z × {0}`,
 weights `c` in a residual subset of `ℝᴺ` every zero `(x, c) ∈ U'` of the perturbed conformal Floer
 section `(x, c) ↦ S_c(x) + ∑ cᵢ dᵢ` is regular: the derivative at `x` of the conformal Floer
 section of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is onto, and it is Fredholm of index at
-most `1`. -/
+most `1`. The theorem does not assume that `w` solves the Floer equation; when
+`F(J, K_s, K_t)(w) = 0` almost everywhere, these zeros are the weak Floer solutions of the perturbed
+data (`TauCeti.SymplecticForm.perturbedFloerConformalSection_eq_zero_iff`). -/
 theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floerConformalSection
     [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hUc : IsPreconnected U) (hp : 2 < p)
     (hpt : p ≠ ∞) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}

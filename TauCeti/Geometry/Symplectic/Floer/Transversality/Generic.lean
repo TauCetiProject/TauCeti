@@ -17,14 +17,18 @@ import TauCeti.Topology.UniformSpace.Equicontinuity.Prod
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space, `(J, K_s, K_t)` Floer data on the
 cylinder, which may depend on `s` as the data of a continuation map do, and `w` a reference map.
-The Floer cylinders near `w` are the zeros of the Floer section `S` around `w`
+When `w` itself solves the Floer equation of `(J, K_s, K_t)` almost everywhere, the weak Floer
+cylinders near `w` are the zeros of the Floer section `S` around `w`
 (`TauCeti.SymplecticForm.floerSection`) on `W^{1,p}(ℝ × S¹, V)`, `2 < p < ∞`, and the derivative of
 `S` at a zero `x = (ξ, ξ_s, ξ_t)` is the linearized Floer operator `D_u` along `u = w + ξ`
 (`TauCeti.SymplecticForm.hasStrictFDerivAt_floerSection_floerSobolevOperator`). Transversality
-perturbs `K_s` by finitely many Hamiltonian variations `δK₁, …, δK_N` with weights `c ∈ ℝᴺ`; the
-Floer cylinders of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` near `w` are the zeros at `c` of
-the parametric Floer section (`TauCeti.SymplecticForm.perturbedFloerSection`,
-`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`).
+perturbs `K_s` by finitely many Hamiltonian variations `δK₁, …, δK_N` with weights `c ∈ ℝᴺ`; for
+such `w` the weak Floer cylinders of the perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` near `w` are the
+zeros at `c` of the parametric Floer section (`TauCeti.SymplecticForm.perturbedFloerSection`,
+`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`). The theorems below do not assume that
+`w` solves the Floer equation: for a general `w` they concern the zeros of these sections, which at
+`c = 0` are the solutions of `F(w + ξ) = F(w)`. Below, the perturbed cylinders are these zeros; they
+are perturbed Floer cylinders when `F(J, K_s, K_t)(w) = 0`.
 
 This file proves generic regularity near a compact set `Z` of increments at which `D_u` is Fredholm
 of index at most `0` or at most `1`, together with the hypotheses under which Hamiltonian variations
@@ -69,12 +73,13 @@ In the namespace `TauCeti.SymplecticForm`:
 * `exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerSection`: the same for a compact set
   `Z` and index at most `0`, where the zeros are nondegenerate and finite in number.
 * `exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerSection`: near a compact
-  set of rigid Floer cylinders, finitely many Hamiltonian variations of compact support make every
-  perturbed cylinder nondegenerate, and their number finite, for weights in a residual set.
+  set of rigid zeros of the Floer section, such as rigid Floer cylinders when `w` is one, finitely
+  many Hamiltonian variations of compact support make every perturbed zero nondegenerate, and their
+  number finite, for weights in a residual set.
 * `exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floerSection`: near a compact
-  set of Floer cylinders of index at most `1`, for data with bounded, uniformly continuous second
-  derivatives, finitely many Hamiltonian variations of compact support make every perturbed cylinder
-  regular, for weights in a residual set.
+  set of zeros of the Floer section of index at most `1`, such as Floer cylinders when `w` is one,
+  for data with bounded, uniformly continuous second derivatives, finitely many Hamiltonian
+  variations of compact support make every perturbed zero regular, for weights in a residual set.
 
 ## References
 
@@ -287,8 +292,8 @@ private theorem exists_hamiltonianVariations_forall_norm_le_and_fderiv_eq_floerS
 `2 < p < ∞`, let `V` be uniformly convex, and let the Floer data `(J, K_s, K_t)` and the reference
 map `w` satisfy the hypotheses of `TauCeti.SymplecticForm.contDiff_floerSection`, with `K_s(z)`
 differentiable. Let `Z` be a compact set of increments in `W^{1,p}` of the cylinder, such as a
-compact moduli space of continuation cylinders near `w`, at each point `x = (ξ, ξ_s, ξ_t)` of which
-the map `u = w + ξ` satisfies the hypotheses of
+compact moduli space of continuation cylinders near `w` when `w` is one, at each point
+`x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses of
 `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerSection_sup_span_eq_top`, except that the
 linearized Floer operator `D_u` on `W^{1,p}` is now asked to be Fredholm of index at most `0`. Let
 `W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open subset `O` of the
@@ -299,7 +304,9 @@ with classes `dᵢ` of the changes `F(J, K_s + δKᵢ, K_t)(w) - F(J, K_s, K_t)(
 operator, and a neighbourhood `U'` of `Z × {0}`, such that for all weights `c` in a residual subset
 of `ℝᴺ` the parametric Floer section `(x, c) ↦ S_c(x) + ∑ cᵢ dᵢ` has finitely many zeros
 `(x, c) ∈ U'`, and each is nondegenerate: the derivative at `x` of the Floer section of the
-perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is bijective. -/
+perturbed data `(J, K_s + ∑ cᵢ δKᵢ, K_t)` is bijective. The theorem does not assume that `w` solves
+the Floer equation; when `F(J, K_s, K_t)(w) = 0` almost everywhere, these zeros are the weak Floer
+cylinders of the perturbed data (`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`). -/
 theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerSection
     [UniformConvexSpace V] (hp : 2 < p) (hpt : p ≠ ∞) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V}
@@ -374,8 +381,8 @@ theorem exists_hamiltonianVariations_mem_residual_forall_bijective_fderiv_floerS
 `2 < p < ∞`, let `V` be uniformly convex, and let the Floer data `(J, K_s, K_t)` and the reference
 map `w` satisfy the hypotheses of `TauCeti.SymplecticForm.contDiff_two_floerSection`, with `K_s(z)`
 differentiable, so that the Floer section around `w` is `C²`. Let `Z` be a compact set of increments
-in `W^{1,p}` of the cylinder, such as a compact moduli space of Floer cylinders near `w`, at each
-point `x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses of
+in `W^{1,p}` of the cylinder, such as a compact moduli space of Floer cylinders near `w` when `w`
+is one, at each point `x = (ξ, ξ_s, ξ_t)` of which the map `u = w + ξ` satisfies the hypotheses of
 `TauCeti.SymplecticForm.exists_finset_range_fderiv_floerSection_sup_span_eq_top`, except that the
 linearized Floer operator `D_u` on `W^{1,p}` is now asked to be Fredholm of index at most `1`. Let
 `W` be a neighbourhood of the graphs of all these maps `u` over a nonempty open subset `O` of the
@@ -386,7 +393,10 @@ with classes `dᵢ` of the changes `F(J, K_s + δKᵢ, K_t)(w) - F(J, K_s, K_t)(
 operator, and a neighbourhood `U'` of `Z × {0}`, such that for all weights `c` in a residual subset
 of `ℝᴺ` every zero `(x, c) ∈ U'` of the parametric Floer section `(x, c) ↦ S_c(x) + ∑ cᵢ dᵢ` is
 regular: the derivative at `x` of the Floer section of the perturbed data
-`(J, K_s + ∑ cᵢ δKᵢ, K_t)` is onto, and it is Fredholm of index at most `1`. -/
+`(J, K_s + ∑ cᵢ δKᵢ, K_t)` is onto, and it is Fredholm of index at most `1`. The theorem does not
+assume that `w` solves the Floer equation; when `F(J, K_s, K_t)(w) = 0` almost everywhere, these
+zeros are the weak Floer cylinders of the perturbed data
+(`TauCeti.SymplecticForm.perturbedFloerSection_eq_zero_iff`). -/
 theorem exists_hamiltonianVariations_mem_residual_forall_surjective_fderiv_floerSection
     [UniformConvexSpace V] (hp : 2 < p) (hpt : p ≠ ∞) {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V}
     {G' : ℝ × ℝ → V → V →L[ℝ] V} {J'' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V →L[ℝ] V}
