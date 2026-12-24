@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.CrossedCocycle.MulMap
+public import TauCeti.GroupTheory.CrossedCocycle.CentralTwist
 import TauCeti.GroupTheory.CrossedCocycle.Continuous
 import TauCeti.Topology.Algebra.Group.Pointwise
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
@@ -29,17 +29,15 @@ A crossed cocycle `c` is **tempered** if its values are relatively compact in `G
 A central twist has the same image in `G ⧸ Z(G)`, so every crossed cocycle with a tempered central
 twist is essentially tempered.
 
-The converse needs a complement to a compact subgroup of the centre. Suppose that there is a
-continuous equivariant homomorphism `e : G → Z(G)` with `e (e z) = e z` for `z` in the centre, such
-that the elements `z` of the centre with `e z = 1` form a compact group. Then `c` is essentially
-tempered exactly when some continuous central twist of it is tempered, and `w ↦ (e (c w))⁻¹` is
-such a twist. For a complex reductive group, `e` is the projection to the positive real points of
-the centre.
+The converse needs a complement to a compact subgroup of the centre. Suppose that `G` is weakly
+locally compact and that there is a continuous equivariant homomorphism `e : G → Z(G)` with
+`e (e z) = e z` for `z` in the centre, such that the elements `z` of the centre with `e z = 1` form
+a compact group. Then a continuous crossed cocycle `c` is essentially tempered exactly when some
+continuous central twist of it is tempered, and `w ↦ (e (c w))⁻¹` is such a twist. For a
+complex reductive group, `e` is the projection to the positive real points of the centre.
 
 ## Main definitions
 
-* `TauCeti.CrossedCocycle.centerAction`: the action on the centre.
-* `TauCeti.CrossedCocycle.centralTwist`: the product of a crossed cocycle with a central one.
 * `TauCeti.CrossedCocycle.IsTempered`, `TauCeti.CrossedCocycle.IsEssentiallyTempered`.
 
 ## Main results
@@ -65,53 +63,13 @@ the centre.
 
 public section
 
-open Set Subgroup
+open Set
 open scoped IsMulCommutative
 
 namespace TauCeti.CrossedCocycle
 
 variable {Γ H : Type*} [Monoid Γ] [Group H] {α : Γ →* MulAut H}
-
-/-! ### Central twists -/
-
-/-- The action on the centre induced by an action on a group. -/
-def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
-  (MulAut.characteristic (Subgroup.center H)).comp α
-
-/-- The action on the centre is the restriction of the action on the group. -/
-@[simp]
-theorem coe_centerAction_apply (α : Γ →* MulAut H) (γ : Γ) (z : Subgroup.center H) :
-    (centerAction α γ z : H) = α γ z := by
-  rw [centerAction, MonoidHom.comp_apply, MulAut.characteristic_apply_apply_coe]
-
-/-- The **central twist** `γ ↦ a γ * c γ` of a crossed cocycle `c` by a crossed cocycle `a` with
-values in the centre. -/
-def centralTwist (c : CrossedCocycle α) (a : CrossedCocycle (centerAction α)) :
-    CrossedCocycle α :=
-  c.mulMap (Subgroup.center H).subtype (fun γ z ↦ by
-    rw [twistAction_apply, eq_mul_inv_iff_mul_eq, subtype_apply, subtype_apply,
-      ← coe_centerAction_apply]
-    exact (centerAction α γ z).property.comm (c γ)) a
-
-variable (c : CrossedCocycle α) (a b : CrossedCocycle (centerAction α))
-
-@[simp]
-theorem centralTwist_apply (γ : Γ) : c.centralTwist a γ = a γ * c γ :=
-  mulMap_apply c _ _ a γ
-
-@[simp]
-theorem centralTwist_one : c.centralTwist 1 = c :=
-  mulMap_one c _ _
-
-/-- Twisting by `a` and then by `b` is twisting by `b * a`. -/
-@[simp]
-theorem centralTwist_centralTwist :
-    (c.centralTwist a).centralTwist b = c.centralTwist (b * a) :=
-  ext fun γ ↦ by simp [mul_assoc]
-
-/-- Central twists commute with conjugation. -/
-theorem smul_centralTwist (h : H) : h • c.centralTwist a = (h • c).centralTwist a :=
-  ext fun γ ↦ by simp [← mul_assoc, ((a γ).property.comm h).eq]
+  {c : CrossedCocycle α} {a : CrossedCocycle (centerAction α)}
 
 /-! ### Tempered crossed cocycles -/
 
@@ -128,8 +86,6 @@ def IsTempered (c : CrossedCocycle α) : Prop :=
 are relatively compact modulo the centre. -/
 def IsEssentiallyTempered (c : CrossedCocycle α) : Prop :=
   IsCompact (closure (range fun γ ↦ (c γ : H ⧸ Subgroup.center H)))
-
-variable {c a}
 
 theorem isTempered_iff : c.IsTempered ↔ IsCompact (closure (range c)) :=
   Iff.rfl
@@ -172,17 +128,19 @@ theorem IsTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsTempered) (f : Δ �
   rw [isTempered_iff, funext (comap_apply c f)]
   exact hc.closure_of_subset ((range_comp_subset_range f c).trans subset_closure)
 
+/-- Essential temperedness is preserved by restriction along a homomorphism. -/
+theorem IsEssentiallyTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsEssentiallyTempered)
+    (f : Δ →* Γ) : (c.comap f).IsEssentiallyTempered := by
+  rw [isEssentiallyTempered_iff]
+  simp_rw [comap_apply]
+  exact hc.closure_of_subset ((range_comp_subset_range f
+    fun γ ↦ (c γ : H ⧸ Subgroup.center H)).trans subset_closure)
+
 /-- A central twist of a tempered crossed cocycle by a tempered one is tempered. -/
 theorem IsTempered.centralTwist (hc : c.IsTempered) (ha : a.IsTempered) :
     (c.centralTwist a).IsTempered := by
   rw [isTempered_iff, funext (centralTwist_apply c a)]
   exact (ha.closure_range_comp continuous_subtypeVal).closure_range_mul hc
-
-/-- A continuous central twist of a continuous crossed cocycle is continuous. -/
-theorem continuous_centralTwist [TopologicalSpace Γ] (hc : Continuous c) (ha : Continuous a) :
-    Continuous (c.centralTwist a) := by
-  rw [funext (centralTwist_apply c a)]
-  exact (continuous_subtypeVal.comp ha).mul hc
 
 /-- A crossed cocycle with a tempered central twist is essentially tempered. -/
 theorem IsTempered.isEssentiallyTempered_of_centralTwist (h : (c.centralTwist a).IsTempered) :
@@ -250,8 +208,8 @@ section Criterion
 
 variable [WeaklyLocallyCompactSpace H] {e : H →* Subgroup.center H}
 
-/-- Let `e : H → Z(H)` be a continuous equivariant homomorphism which is idempotent on the centre
-and has compact kernel there. Twisting an essentially tempered crossed cocycle `c` by
+/-- Let `H` be weakly locally compact and let `e : H → Z(H)` be a continuous equivariant
+homomorphism which is idempotent on the centre and has compact kernel there. Twisting an essentially tempered crossed cocycle `c` by
 `γ ↦ (e (c γ))⁻¹` gives a tempered one. -/
 theorem IsEssentiallyTempered.isTempered_centralTwist_inv_map (hc : c.IsEssentiallyTempered)
     (he : Continuous e) (heα : ∀ γ x, e (α γ x) = centerAction α γ (e x))
@@ -269,10 +227,12 @@ theorem IsEssentiallyTempered.isTempered_centralTwist_inv_map (hc : c.IsEssentia
   refine ⟨_, mem_image_of_mem _ hg, _, mem_image_of_mem _ (x := (e z)⁻¹ * z) ?_, ?_⟩
   · simp [hee]
   · have hzg : (e z : H)⁻¹ * g = g * (e z : H)⁻¹ := ((e z)⁻¹).property.comm g
-    simp only [centralTwist_apply, inv_apply, map_apply, hz, map_mul, mul_inv, coe_mul, coe_inv]
+    simp only [centralTwist_apply, inv_apply, map_apply, hz, map_mul, mul_inv, Subgroup.coe_mul,
+      Subgroup.coe_inv]
     rw [mul_assoc, mul_assoc, ← mul_assoc g, ← hzg, mul_assoc]
 
-/-- **Essential temperedness and central twists.** Suppose that `e : H → Z(H)` is a continuous
+/-- **Essential temperedness and central twists.** Suppose that `H` is weakly locally compact and
+that `e : H → Z(H)` is a continuous
 equivariant homomorphism which is idempotent on the centre and has compact kernel there. A
 continuous crossed cocycle is essentially tempered if and only if some continuous central twist of
 it is tempered. -/

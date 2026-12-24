@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Basic
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.LogHom
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
@@ -22,7 +20,8 @@ Let `G = Spec H` be an affine group over `k` and let `K` be a normed field over 
 ⟨log x, χ⟩ = log ‖χ(x)‖.
 ```
 This is a homomorphism `G(K) → a_G`, natural in `G`, and continuous when the characters of `G` are
-finitely generated. It is the local analogue of the Harish-Chandra map of an adelic group.
+finitely generated. It is the local analogue of the Harish-Chandra map of an adelic group, and
+both are instances of `TauCeti.RealCharacterSpace.logHom`.
 
 Suppose now that `H` is spanned by its characters, so that `G` is diagonalizable, and that `K` is a
 normed algebra over `ℝ`. Then the logarithm has a section `exp : a_G → G(K)`, given by
@@ -64,51 +63,38 @@ variable (k H K : Type*) [CommSemiring k] [Semiring H] [HopfAlgebra k H]
 /-- The **logarithm** `G(K) → a_G` of the `K`-points of `G = Spec H` over a normed field `K`,
 defined by `⟨log x, χ⟩ = log ‖χ(x)‖` for every character `χ`. As `a_G` is written additively, it
 is a homomorphism to `Multiplicative a_G`. -/
-def logNorm : WithConv (H →ₐ[k] K) →* Multiplicative (RealCharacterSpace k H) where
-  toFun x := .ofAdd <| mk (fun χ ↦ Real.log ‖x.ofConv χ‖) fun χ ψ ↦ by
-    rw [GroupLike.val_mul, map_mul, norm_mul, Real.log_mul] <;>
-      simp [GroupLike.ofConv_apply_ne_zero]
-  map_one' := congrArg Multiplicative.ofAdd (ext fun χ ↦ by simp)
-  map_mul' x y := congrArg Multiplicative.ofAdd <| ext fun χ ↦ by
-    simp only [mk_apply, toAdd_ofAdd, add_apply]
-    rw [← GroupLike.val_characterValue, map_mul, Units.val_mul, norm_mul, Real.log_mul] <;>
-      simp [GroupLike.ofConv_apply_ne_zero]
+def logNorm : WithConv (H →ₐ[k] K) →* Multiplicative (RealCharacterSpace k H) :=
+  logHom H (Units.map nnNormHom.toMonoidHom)
 
 variable {k H K}
 
 /-- `⟨log x, χ⟩ = log ‖χ(x)‖`. -/
 @[simp]
 theorem logNorm_apply (x : WithConv (H →ₐ[k] K)) (χ : GroupLike k H) :
-    (logNorm k H K x).toAdd χ = Real.log ‖x.ofConv χ‖ :=
-  mk_apply _ _ χ
+    (logNorm k H K x).toAdd χ = Real.log ‖x.ofConv χ‖ := by
+  simp [logNorm]
 
 /-- The logarithm of a point vanishes exactly when every character has norm one there. -/
 theorem logNorm_eq_one_iff {x : WithConv (H →ₐ[k] K)} :
     logNorm k H K x = 1 ↔ ∀ χ : GroupLike k H, ‖x.ofConv χ‖ = 1 := by
-  rw [← toAdd_eq_zero]
-  refine ⟨fun h χ ↦ ?_, fun h ↦ ext fun χ ↦ by simp [h χ]⟩
-  refine Real.eq_one_of_pos_of_log_eq_zero (norm_pos_iff.2 (χ.ofConv_apply_ne_zero x)) ?_
-  rw [← logNorm_apply, h, zero_apply]
+  rw [logNorm, logHom_eq_one_iff]
+  refine forall_congr' fun χ ↦ ?_
+  rw [← Units.val_eq_one, ← NNReal.coe_eq_one]
+  simp
 
 /-- **Naturality of the logarithm.** For a homomorphism `G → G'` with coordinate map
 `φ : H' → H`, the logarithm of the image of `x` is the image under `a(φ)` of the logarithm of
 `x`. -/
 theorem logNorm_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra k H'] (φ : H' →ₐc[k] H)
     (x : WithConv (H →ₐ[k] K)) :
-    logNorm k H' K (φ.mapDomain x) = .ofAdd (map φ (logNorm k H K x).toAdd) := by
-  apply Multiplicative.toAdd.injective
-  ext χ'
-  simp
+    logNorm k H' K (φ.mapDomain x) = .ofAdd (map φ (logNorm k H K x).toAdd) :=
+  logHom_mapDomain _ φ x
 
 variable (k H K) in
 /-- The logarithm is continuous when the characters of `G` are finitely generated. -/
 @[fun_prop]
-theorem continuous_logNorm [Group.FG (GroupLike k H)] : Continuous (logNorm k H K) := by
-  refine continuous_ofAdd.comp (f := fun x ↦ (logNorm k H K x).toAdd)
-    (continuous_iff.2 fun χ ↦ ?_)
-  simp only [logNorm_apply]
-  exact (continuous_eval_ofConv (χ : H)).norm.log fun x ↦
-    norm_ne_zero_iff.2 (χ.ofConv_apply_ne_zero x)
+theorem continuous_logNorm [Group.FG (GroupLike k H)] : Continuous (logNorm k H K) :=
+  continuous_logHom H (Continuous.units_map _ continuous_nnNorm)
 
 end LogNorm
 

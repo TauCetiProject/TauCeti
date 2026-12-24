@@ -23,13 +23,16 @@ homomorphism which extends `z ↦ exp (log z)`. This file defines it and proves 
 is idempotent, and has compact kernel on `Z(K)` when `K` is proper.
 
 For a central closed subgroup `Z`, powers of the characters of `Z` extend to `G` by
-`BialgHom.exists_mapGroupLike_eq_pow`. For the centre of a reductive group in characteristic zero,
-both hypotheses hold.
+`BialgHom.exists_mapGroupLike_eq_pow`. For the centre of a reductive group over an algebraically
+closed field of characteristic zero, both hypotheses hold and the centre is diagonalizable. The file
+`TauCeti.Algebra.AlgebraicGroup.Reductive.PositiveCenter` treats this case over `ℂ`.
 
 ## Main declarations
 
 * `TauCeti.RealCharacterSpace.positiveProjection`: the homomorphism `G(K) → Z(K)`.
-* `TauCeti.RealCharacterSpace.logNorm_positiveProjection`: its logarithm.
+* `TauCeti.RealCharacterSpace.map_logNorm_positiveProjection`: its logarithm has
+  image `log x` in `a_G`.
+* `TauCeti.RealCharacterSpace.positiveProjection_eq_one_iff`: its kernel is that of the logarithm.
 * `TauCeti.RealCharacterSpace.positiveProjection_apply_of_mapGroupLike_eq_pow`: its value at a
   character of `Z` with a power extending to `G`.
 * `TauCeti.RealCharacterSpace.positiveProjection_apply_mapGroupLike`: its value at the restriction
@@ -82,13 +85,11 @@ theorem positiveProjection_eq_expPoint {x : WithConv (H →ₐ[k] K)} {a : RealC
   have ha : (LinearEquiv.ofBijective (map f) (map_bijective_of_forall_exists_pow hpow hker)).symm
       (logNorm k H K x).toAdd = a := by
     rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, h]
-  rw [positiveProjection, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    AddMonoidHom.toMultiplicative_apply_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
-    ha]
+  simp [positiveProjection, ha]
 
 /-- The logarithm of the positive projection of `x` has image `log x` in `a_G`. -/
 @[simp]
-theorem logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
+theorem map_logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
     map f (logNorm k C K (positiveProjection K hC hpow hker x)).toAdd =
       (logNorm k H K x).toAdd := by
   obtain ⟨a, ha⟩ := (map_bijective_of_forall_exists_pow hpow hker).surjective
@@ -100,7 +101,7 @@ theorem logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
 theorem expPoint_logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
     expPoint K hC (logNorm k C K (positiveProjection K hC hpow hker x)) =
       positiveProjection K hC hpow hker x := by
-  have h := positiveProjection_eq_expPoint hC hpow hker (logNorm_positiveProjection hC hpow hker x)
+  have h := positiveProjection_eq_expPoint hC hpow hker (map_logNorm_positiveProjection hC hpow hker x)
   rw [ofAdd_toAdd] at h
   exact h.symm
 
@@ -111,7 +112,7 @@ theorem positiveProjection_apply_of_mapGroupLike_eq_pow {ψ : GroupLike k C} {n 
     (positiveProjection K hC hpow hker x).ofConv ψ =
       algebraMap ℝ K (Real.exp (Real.log ‖x.ofConv χ‖ / n)) := by
   rw [← expPoint_logNorm_positiveProjection, expPoint_apply, ← logNorm_apply,
-    ← logNorm_positiveProjection hC hpow hker, map_apply, hχ, apply_pow,
+    ← map_logNorm_positiveProjection hC hpow hker, map_apply, hχ, apply_pow,
     mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn)]
 
 /-- The value of a character of `G` at the positive projection of `x` is the absolute value of its
@@ -122,6 +123,13 @@ theorem positiveProjection_apply_mapGroupLike (χ : GroupLike k H) (x : WithConv
       algebraMap ℝ K ‖x.ofConv χ‖ := by
   rw [positiveProjection_apply_of_mapGroupLike_eq_pow hC hpow hker one_ne_zero (pow_one _).symm,
     Nat.cast_one, div_one, Real.exp_log (norm_pos_iff.2 (χ.ofConv_apply_ne_zero x))]
+
+/-- The kernel of the positive projection is the kernel of the logarithm of `G`. -/
+theorem positiveProjection_eq_one_iff {x : WithConv (H →ₐ[k] K)} :
+    positiveProjection K hC hpow hker x = 1 ↔ logNorm k H K x = 1 := by
+  rw [← expPoint_logNorm_positiveProjection, map_eq_one_iff _ (expPoint_injective K hC),
+    ← toAdd_eq_zero, ← toAdd_eq_zero, ← map_logNorm_positiveProjection hC hpow hker,
+    map_eq_zero_iff _ (map_injective_of_forall_exists_pow hpow)]
 
 variable (K) in
 /-- The positive projection is continuous. -/
@@ -148,7 +156,7 @@ theorem mapDomain_positiveProjection {H' C' : Type*} [Semiring H'] [HopfAlgebra 
   rw [← expPoint_logNorm_positiveProjection hC' hpow' hker' x, mapDomain_expPoint hC' hC]
   refine (positiveProjection_eq_expPoint hC hpow hker ?_).symm
   rw [← LinearMap.comp_apply, ← map_comp, h, map_comp, LinearMap.comp_apply,
-    logNorm_positiveProjection, logNorm_mapDomain, toAdd_ofAdd]
+    map_logNorm_positiveProjection, logNorm_mapDomain, toAdd_ofAdd]
 
 /-- The positive projection extends `z ↦ exp (log z)` from `Z(K)` to `G(K)`. -/
 @[simp]

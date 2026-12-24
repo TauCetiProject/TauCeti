@@ -13,8 +13,11 @@ import TauCeti.Algebra.AlgebraicGroup.Center.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.Center.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
+import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.CommutativeImage
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.Derived
 import TauCeti.Algebra.Coalgebra.GroupLike.Map
@@ -40,6 +43,11 @@ dimension.
 
 * `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_centerDefiningIdeal_injective`:
   a character of `G` is determined by its restriction to the center.
+* `TauCeti.reductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top`:
+  the center of `G` is diagonalizable, over an algebraically closed field.
+* `TauCeti.reductiveCommHopfAlgProperty.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`:
+  a positive power of every character of the center extends to `G`, over an algebraically closed
+  field.
 * `TauCeti.reductiveCommHopfAlgProperty.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal`:
   the comparison `G_der → G/Z(G)` is a quotient homomorphism.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal`:
@@ -76,9 +84,9 @@ theorem mapGroupLike_mkQuotient_centerDefiningIdeal_injective
   refine (injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_
   have hmem : (χ : G.obj) ∈ (CommHopfAlgCat.centerDefiningIdeal G.obj).coinvariants := by
     have hχ' := congr(($hχ).val)
-    rw [BialgHom.val_mapGroupLike, CommHopfAlgCat.mkQuotient_apply, GroupLike.val_one] at hχ'
-    rw [HopfIdeal.mem_coinvariants_iff, χ.isGroupLikeElem_val.comul_eq_tmul_self,
-      Algebra.TensorProduct.map_tmul, hχ', AlgHom.id_apply]
+    rw [BialgHom.val_mapGroupLike, CommHopfAlgCat.mkQuotient_apply, GroupLike.val_one,
+      ← map_one (Ideal.Quotient.mkₐ k _), Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq] at hχ'
+    exact χ.isGroupLikeElem_val.mem_coinvariants_iff.2 hχ'
   obtain ⟨y, hy⟩ := G.mem_range_centerQuotientι_iff.2 hmem
   have hinj := G.faithfullyFlat_centerQuotientι.injective
   have hy' : IsGroupLikeElem k y :=
@@ -89,6 +97,38 @@ theorem mapGroupLike_mkQuotient_centerDefiningIdeal_injective
       congr(($(hG.semisimple_centerQuotient.groupLike_eq_one ⟨y, hy'⟩)).val)
   refine GroupLike.val_injective ?_
   rw [← hy, h1, map_one, GroupLike.val_one]
+
+/-- Only the trivial character of a reductive group is trivial on the center, so characters trivial
+on the center have finite order. This is the form of
+`mapGroupLike_mkQuotient_centerDefiningIdeal_injective` used for
+`TauCeti.RealCharacterSpace.positiveProjection`. -/
+theorem isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one
+    (hG : reductiveCommHopfAlgProperty k G) (χ : GroupLike k G.obj)
+    (hχ : (CommHopfAlgCat.mkQuotient G.obj
+      (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike χ = 1) : IsOfFinOrder χ :=
+  (map_eq_one_iff _ hG.mapGroupLike_mkQuotient_centerDefiningIdeal_injective).1 hχ ▸ .one
+
+/-- **The center of a reductive group is diagonalizable**, over an algebraically closed field of
+characteristic zero: its coordinate algebra is spanned by its characters. -/
+theorem span_groupLike_quotient_centerDefiningIdeal_eq_top [IsAlgClosed k]
+    (hG : reductiveCommHopfAlgProperty k G) :
+    Submodule.span k (Set.range (GroupLike.val (R := k)
+      (A := CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.centerDefiningIdeal G.obj)))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj).groupLikeSetSpan_quotient_eq_top
+      hG.linearlyReductive)
+
+/-- **A positive power of every character of the center of a reductive group extends to the
+group**, over an algebraically closed field of characteristic zero. -/
+theorem exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow [IsAlgClosed k]
+    (hG : reductiveCommHopfAlgProperty k G) (ψ : GroupLike k
+      (CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.centerDefiningIdeal G.obj))) :
+    ∃ n, 0 < n ∧ ∃ χ : GroupLike k G.obj, (CommHopfAlgCat.mkQuotient G.obj
+      (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike χ = ψ ^ n :=
+  BialgHom.exists_mapGroupLike_eq_pow (CommHopfAlgCat.mkQuotient_surjective G.obj _)
+    (by simpa only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] using
+      CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj)
+    hG.span_groupLike_quotient_centerDefiningIdeal_eq_top ψ
 
 /-- The comparison `G_der → G^ad` is a quotient homomorphism: if `G → Q` is a quotient of a
 reductive group by its center, then its restriction `G_der → Q` to the derived subgroup is

@@ -85,14 +85,9 @@ noncomputable def centerQuotientι : H.centerQuotient.obj ⟶ H.obj :=
 /-- The functions pulled back from the center quotient are the center-coinvariant functions. -/
 theorem mem_range_centerQuotientι_iff {x : H.obj} :
     x ∈ Set.range H.centerQuotientι.hom ↔
-      x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants := by
-  have hι (y : (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants) :
-      H.centerQuotientι.hom y = y :=
-    -- By definition, the center quotient is the Hopf subalgebra of coinvariants.
-    CommHopfAlgCat.hopfSubalgebraι_apply _ y
-  refine ⟨?_, fun hx ↦ ⟨⟨x, hx⟩, hι _⟩⟩
-  rintro ⟨y, rfl⟩
-  exact (hι y).symm ▸ y.property
+      x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants :=
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι (CommHopfAlgCat.isCentral_centerDefiningIdeal
+    H.obj).isNormal.isHopfSubalgebra_coinvariants) x
 
 /-- The represented center-quotient projection is faithfully flat. -/
 theorem faithfullyFlat_centerQuotientι :
