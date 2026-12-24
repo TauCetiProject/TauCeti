@@ -11,12 +11,14 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Chamber
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.InvariantLevel
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
+import TauCeti.Geometry.Manifold.GroupAction.Slice.Cover
 import TauCeti.Geometry.Manifold.GroupAction.Slice.FreeLocus
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Presentation
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SlicePresentation.Volume
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # The Duistermaat–Heckman density over locally free values
@@ -80,7 +82,7 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 section FreePart
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
   (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   [CompactSpace G] {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
   {HZ : Type*} [TopologicalSpace HZ] (IZ : ModelWithCorners ℝ EZ HZ) [IZ.Boundaryless]
@@ -110,9 +112,8 @@ stabilizer. -/
 private theorem range_comp_val_freePart {M : Type*} [MulAction G M] {i : Z → M}
     (hi : Injective i) (hiG : ∀ (g : G) z, i (g • z) = g • i z) :
     range (fun p : freePart I G IZ Z ↦ i p) = range i ∩ {x | stabilizer G x = ⊥} := by
-  have hstab (z : Z) : stabilizer G (i z) = stabilizer G z := by
-    ext g
-    rw [mem_stabilizer_iff, mem_stabilizer_iff, ← hiG, hi.eq_iff]
+  have hstab (z : Z) : stabilizer G (i z) = stabilizer G z :=
+    TauCeti.MulAction.stabilizer_eq_of_injective i hi (hiG · z)
   ext x
   refine ⟨?_, ?_⟩
   · rintro ⟨p, rfl⟩
@@ -142,22 +143,6 @@ section Level
 variable {Z : Type*} [TopologicalSpace Z] [ChartedSpace HZ Z] [IsManifold IZ ∞ Z] [T2Space Z]
   [CompactSpace Z] [MulAction G Z] [ContMDiffSMul I IZ ∞ G Z] {i : Z → M}
   {Y : Type*} [TopologicalSpace Y] [ChartedSpace K Y] [IsManifold J ∞ Y] {s : Y → Z}
-
-omit [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IZ.Boundaryless] [T2Space Z]
-  [CompactSpace Z] in
-/-- A level swept out by slices is locally free. -/
-private theorem isotropy_eq_bot_of_isLocalDiffeomorph_smul
-    (hs : IsLocalDiffeomorph (I.prod J) IZ ∞ fun p : G × Y ↦ p.1 • s p.2)
-    (hsurj : ∀ z, ∃ g : G, ∃ y, g • s y = z) (z : Z) :
-    (InfinitesimalAction.fundamental I G IZ Z).isotropy z = ⊥ := by
-  have : CompleteSpace EZ := FiniteDimensional.completeSpace ℝ EZ
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  obtain ⟨g, y, rfl⟩ := hsurj z
-  have h1 := ((isLocalDiffeomorphAt_smul_slice_iff (I := I)
-    (contMDiff_of_contMDiff_smul_slice hs.contMDiff).contMDiffOn isOpen_univ (mem_univ y)).1
-      (hs (1, y))).1
-  rw [isotropy_fundamental_smul, h1]
-  exact LieSubalgebra.toSubmodule_injective (Submodule.map_bot _)
 
 omit [I.Boundaryless] [IsTopologicalGroup G] [T2Space G] [CompactSpace G] [IZ.Boundaryless]
   [T2Space Z] [CompactSpace Z] in
@@ -264,8 +249,9 @@ dimension `2N = 2 (r + n)`, with moment map `μ`, and let `C ⊆ 𝔤*` be open.
 `μ⁻¹(c)` be presented by an equivariant smooth embedding `i c` of a compact manifold `Z c`, and let
 `s c : Y c → Z c` be a family of slices meeting every orbit: its slice map `(g, y) ↦ g • s c y` is a
 local diffeomorphism. Such slices exist exactly when `G` acts locally freely on the level
-(`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`); the stabilizers may be
-nontrivial. Let `α c = (i c ∘ s c)^* σ` be the reduced form on the slices.
+(`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot` and its converse
+`TauCeti.isotropy_eq_bot_of_isLocalDiffeomorph_smul`); the stabilizers may be nontrivial. Let
+`α c = (i c ∘ s c)^* σ` be the reduced form on the slices.
 
 Then the Duistermaat–Heckman measure restricted to `C` is `(2π)ⁿ` times the Lebesgue measure for
 which the weight lattice has covolume one, with density at `c` the orbifold volume of the reduced

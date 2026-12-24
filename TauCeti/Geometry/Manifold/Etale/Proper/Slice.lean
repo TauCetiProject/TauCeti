@@ -63,7 +63,8 @@ freeness of the action, no effectiveness on slices and no compactness of `G` is 
   the inverse label and the target of an arrow of the pullback along a slice depend smoothly on the
   arrow.
 * `CategoryTheory.InducedCategory.contMDiff_target_of_isLocalDiffeomorph_smul`: the target of the
-  pullback along a slice is smooth for the charts pulled back along the source.
+  pullback along a slice is smooth for the charts pulled back along the source, and in particular
+  continuous (`CategoryTheory.InducedCategory.continuous_target_of_isLocalDiffeomorph_smul`).
 * `CategoryTheory.InducedCategory.contMDiff_label_of_isLocalDiffeomorph_smul`: for a Lie group, so
   is the label.
 * `CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`: it is a
@@ -150,6 +151,16 @@ theorem contMDiff_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
   let := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
     hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
   exact contMDiff_snd.comp (contMDiff_inv_label_prodMk_target_of_isLocalDiffeomorph_smul hΦ)
+
+/-- The target of the pullback of `G ⋉ M` along a slice `σ` is continuous if the slice map
+`(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`. -/
+theorem continuous_target_of_isLocalDiffeomorph_smul [ContinuousInv G]
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) :
+    Continuous (Quiver.Total.right : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
+  let := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
+    hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
+  exact (contMDiff_target_of_isLocalDiffeomorph_smul hΦ).continuous
 
 /-- **The labels of the pullback along a slice are smooth.** If `G` is a `C^n` Lie group and the
 slice map `(h, y) ↦ h • σ y` is a `C^n` local diffeomorphism `G × X → M`, the label `g` of an arrow

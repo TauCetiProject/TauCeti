@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Integral.FiberCardinality
+import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.Algebra.InfiniteSum.Extend
 
 /-!
 # Integration along the fibres of a local homeomorphism
@@ -54,16 +56,14 @@ private theorem measurable_tsum_fiber_and_setLIntegral_eq {f : X → Y} {D : Set
   have hsum : (fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x) =
       extend (fun x : D ↦ f x) (fun x : D ↦ g x) 0 := by
     funext y
-    by_cases hy : ∃ x : D, f x = y
-    · obtain ⟨x, rfl⟩ := hy
-      have hfib : D ∩ f ⁻¹' {f x} = {(x : X)} := by
-        refine Subset.antisymm (fun z hz ↦ ?_) (singleton_subset_iff.2 ⟨x.property, rfl⟩)
-        exact congrArg Subtype.val (hf.injective (a₁ := ⟨z, hz.1⟩) (a₂ := x) hz.2)
-      rw [hf.injective.extend_apply (fun x : D ↦ g x) 0 x, hfib, tsum_singleton (x : X) g]
-    · have hfib : D ∩ f ⁻¹' {y} = ∅ :=
-        eq_empty_iff_forall_notMem.2 fun z hz ↦ hy ⟨⟨z, hz.1⟩, hz.2⟩
-      rw [extend_apply' _ _ _ hy, hfib]
-      simp
+    -- The points of `D` over `y` are the fibre over `y` of the restriction of `f` to `D`.
+    let e : ↥(D ∩ f ⁻¹' {y}) ≃ (fun x : D ↦ f x) ⁻¹' {y} :=
+      { toFun z := ⟨⟨z, z.property.1⟩, z.property.2⟩
+        invFun z := ⟨z.val, z.val.property, z.property⟩
+        left_inv _ := rfl
+        right_inv _ := rfl }
+    exact (e.tsum_eq fun z ↦ g (z : D)).trans
+      (hf.injective.tsum_fiber_eq_extend (fun x : D ↦ g x) y)
   have hmeas := hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
   refine ⟨hsum ▸ hmeas, ?_⟩
   -- The measures `μ` and `ν` pull back to the same measure on `D`.
@@ -101,11 +101,9 @@ theorem IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber [TopologicalSpace X]
   have hD (n : ℕ) : MeasurableEmbedding fun x : D n ↦ f x := by
     obtain ⟨x, -, hx⟩ := hDsub n
     have hsource : D n ⊆ (e x).source := hx.trans inter_subset_left
-    have hincl : MeasurableEmbedding (inclusion hsource) :=
-      ⟨inclusion_injective hsource, measurable_inclusion hsource, fun s hs ↦
-        MeasurableSet.image_inclusion hsource (hDm n) hs⟩
     rw [hfe x]
-    exact (e x).isOpenEmbedding_restrict.measurableEmbedding.comp hincl
+    exact (e x).isOpenEmbedding_restrict.measurableEmbedding.comp
+      ((hDm n).measurableEmbedding_inclusion hsource)
   have hpiece (n : ℕ) := measurable_tsum_fiber_and_setLIntegral_eq (hDm n) (hD n) (μ := μ) (ν := ν)
     (fun s hs hsm ↦ by
       obtain ⟨x, -, hx⟩ := hDsub n

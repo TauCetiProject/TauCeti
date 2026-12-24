@@ -9,13 +9,14 @@ public import TauCeti.Geometry.Manifold.Etale.Proper.Slice
 public import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Cutoff
 import TauCeti.Geometry.Manifold.GroupAction.Slice.FreeLocus
-import TauCeti.Geometry.Manifold.Groupoid.Cutoff
 import TauCeti.Geometry.Manifold.Groupoid.WeightedIntegral.FreePart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.SymplecticTangent
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # The orbifold volume of a slice presentation
@@ -42,7 +43,9 @@ nondegenerate form `α`, so it is a local diffeomorphism, and its fibres are the
 of the groupoid. The other slice points are null, since an invariant null set of `Z` is null in the
 slices (`TauCeti.IsNullSet.preimage_of_isLocalDiffeomorph_smul`). The comparison is then the
 general one for the free part of a coarse space
-(`TauCeti.Quiver.measure_range_lt_top_and_weightedIntegral_eq`).
+(`TauCeti.Quiver.measure_range_lt_top_and_weightedIntegral_eq`), computed with a smooth cutoff
+function of the presentation
+(`CategoryTheory.InducedCategory.exists_isCutoff_contMDiff_of_isLocalDiffeomorph_smul`).
 
 ## Main results
 
@@ -66,39 +69,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-- The arrows of the pullback of an action groupoid along `s : Y → Z` join the points mapped to one
-orbit. -/
-private theorem nonempty_hom_inducedActionCategory_iff {G Z Y : Type*} [Group G] [MulAction G Z]
-    {s : Y → Z}
-    {y y' : InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y)} :
-    Nonempty (y ⟶ y') ↔ ∃ g : G, g • s y = s y' :=
-  InducedCategory.homEquiv.nonempty_congr.trans ActionCategory.nonempty_hom_iff
-
-/-- A point mapped by `s : Y → Z` to a point with trivial stabilizer has no nontrivial
-automorphisms in the pullback of the action groupoid along `s`. -/
-private theorem subsingleton_aut_inducedActionCategory {G Z Y : Type*} [Group G] [MulAction G Z]
-    {s : Y → Z}
-    {y : InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y)}
-    (hy : stabilizer G (s y) = ⊥) : Subsingleton (Aut y) := by
-  have : Subsingleton (stabilizer G (s y)) := by rw [hy]; infer_instance
-  exact (ActionCategory.stabilizerMulEquivAutInducedCategory G s y).symm.toEquiv.subsingleton
-
-/-- Slices meeting every orbit of a compact space meet every orbit in one compact set. -/
-private theorem exists_isCompact_forall_exists_smul_eq {G Z Y : Type*} [Group G] [MulAction G Z]
-    [TopologicalSpace G] [TopologicalSpace Z] [CompactSpace Z] [TopologicalSpace Y]
-    [WeaklyLocallyCompactSpace Y] {s : Y → Z}
-    (hs : IsLocalHomeomorph fun p : G × Y ↦ p.1 • s p.2) (hsurj : ∀ z, ∃ g : G, ∃ y, g • s y = z) :
-    ∃ A : Set Y, IsCompact A ∧ ∀ z, ∃ g : G, ∃ a ∈ A, g • s a = z := by
-  choose A hA hAy using fun y : Y ↦ exists_compact_mem_nhds y
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
-    (fun y ↦ (fun p : G × Y ↦ p.1 • s p.2) '' (univ ×ˢ interior (A y)))
-    (fun y ↦ hs.isOpenMap _ (isOpen_univ.prod isOpen_interior)) fun z _ ↦ by
-      obtain ⟨g, y, rfl⟩ := hsurj z
-      exact mem_iUnion.2 ⟨y, (g, y), ⟨mem_univ _, mem_interior_iff_mem_nhds.2 (hAy y)⟩, rfl⟩
-  refine ⟨⋃ y ∈ t, A y, t.isCompact_biUnion fun y _ ↦ hA y, fun z ↦ ?_⟩
-  obtain ⟨y, hy, ⟨g, a⟩, ha, rfl⟩ := mem_iUnion₂.1 (ht (mem_univ z))
-  exact ⟨g, a, mem_biUnion hy (interior_subset ha.2), rfl⟩
-
 namespace SmoothTwoForm
 
 variable {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ]
@@ -112,8 +82,9 @@ variable {EZ : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ]
   {X : Type*} [TopologicalSpace X] [ChartedSpace K' X] [IsManifold J' ∞ X]
   {r : ℕ} [Fact (finrank ℝ F = 2 * r)] [Fact (finrank ℝ F' = 2 * r)]
 
-/-- **The slice points with trivial stabilizer cover the free part.** Let `s : Y → Z` be smooth and
-let `π : P → X` be a smooth map from an open subset `P` of `Z`. If `α = s^* η` is nondegenerate,
+/-- **The map from slice points to the quotient is a local diffeomorphism matching the volume
+forms.** Let `s : Y → Z` be smooth and let `π : P → X` be a smooth map from an open subset `P` of
+`Z`. If `α = s^* η` is nondegenerate,
 `π^* τ` is the restriction of `η`, and `X` has the dimension of `Y`, then on an open set `U` of
 points mapped by `s` into `P` the map `y ↦ π (s y)` is a local diffeomorphism that pulls the
 volume form of `τ` back to that of `α`. -/
@@ -156,35 +127,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsManifold IZ ∞ Z] [T2Space Z] [SecondCountableTopology Z] [MulAction G Z] [ContinuousSMul G Z]
   [T2Space Y] [SecondCountableTopology Y]
 
-omit [MeasurableSpace EZ] [BorelSpace EZ] [IsManifold IZ ∞ Z] [IsManifold I 1 G]
-  [I.Boundaryless] in
-/-- The slice presentation of a compact group action has a continuous cutoff function, since it is a
-proper étale Lie groupoid, and its target map is continuous. -/
-private theorem exists_isCutoff_continuous_of_isLocalDiffeomorph_smul {s : Y → Z}
-    (hs : IsLocalDiffeomorph (I.prod J) IZ ∞ fun p : G × Y ↦ p.1 • s p.2) :
-    let C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y)
-    (∃ c : C → ℝ, Quiver.IsCutoff c ∧ Continuous c) ∧
-      Continuous (Quiver.Total.right : Quiver.Total C → C) := by
-  intro C
-  have := properSMul_of_compactSpace G Z
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H G
-  have := J.secondCountableTopology
-  let hloc := InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul
-    hs.isLocalHomeomorph
-  let := hloc.chartedSpaceComap (H := K)
-  have : IsManifold J ∞ (Quiver.Total C) := hloc.isManifold_chartedSpaceComap
-  have : IsProperEtaleGroupoid J J C :=
-    InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul hs
-  have : T2Space (Quiver.Total C) := IsProperEtaleGroupoid.t2Space_arrows J J
-  have : LocallyCompactSpace Y := Manifold.locallyCompact_of_finiteDimensional J
-  have : SigmaCompactSpace C := inferInstanceAs (SigmaCompactSpace Y)
-  have ht := IsProperEtaleGroupoid.isLocalDiffeomorph_target (I := J) (J := J) (C := C)
-  obtain ⟨c, hc, hcs⟩ := Quiver.exists_isCutoff_contMDiff (n := ⊤) (I := J) (C := C)
-    (IsProperEtaleGroupoid.isProperMap_source_target (I := J) (J := J))
-    (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := J) (J := J)) ht
-  exact ⟨⟨c, hc, hcs.continuous⟩, ht.contMDiff.continuous⟩
-
 variable [CompactSpace Z] [LindelofSpace X] [MeasurableSpace X] [BorelSpace X]
 
 /-- **The orbifold volume of a slice presentation is the volume of the free part.** Let a compact
@@ -210,51 +152,53 @@ theorem IsNondegenerate.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_
         (hα.volumeOrientation Fact.out) (α.volumeForm r).val =
       (τ.liouvilleMeasure r).real univ := by
   let C := InducedCategory (ActionCategory G Z) fun y : Y ↦ ActionCategory.objEquiv G Z (s y)
-  obtain ⟨hcut, ht⟩ := exists_isCutoff_continuous_of_isLocalDiffeomorph_smul hs
+  have := properSMul_of_compactSpace G Z
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H G
+  obtain ⟨c, hc, hcs⟩ := InducedCategory.exists_isCutoff_contMDiff_of_isLocalDiffeomorph_smul hs
   have hs' : ContMDiff J IZ ∞ s := contMDiff_of_contMDiff_smul_slice hs.contMDiff
   -- The slice points with trivial stabilizer, and the map from them to the free part `X`.
   let U : Opens Y := ⟨s ⁻¹' P, P.isOpen.preimage hs'.continuous⟩
   let q : U → X := fun y ↦ π ⟨s y, y.property⟩
-  have hP' {g : G} {z : Z} : g • z ∈ P ↔ z ∈ P := by
-    rw [hP, hP, stabilizer_smul_eq_stabilizer_map_conj,
-      Subgroup.map_eq_bot_iff_of_injective _ (MulAut.conj g).injective]
+  have hP' {g : G} {z : Z} : g • z ∈ P ↔ z ∈ P :=
+    (hP _).trans ((mem_freeLocus G Z).symm.trans
+      (((freeLocus G Z).smul_mem_iff' g).trans ((mem_freeLocus G Z).trans (hP z).symm)))
   obtain ⟨hq, hvol⟩ := isLocalDiffeomorph_comp_slice_and_mpullback_volumeForm_eq (r := r) hs' hα
     hαη hπ hτ (U := U) fun _ hy ↦ hy
-  have hqsurj : range q = univ := by
-    refine eq_univ_of_forall fun x ↦ ?_
+  have hqsurj : range q = univ := eq_univ_of_forall fun x ↦ by
     obtain ⟨p, rfl⟩ := hπsurj x
     obtain ⟨g, y, hy⟩ := hsurj p
     exact ⟨⟨y, hP'.1 (hy ▸ p.property)⟩, (hfib _ p).2 ⟨g, hy⟩⟩
   -- Compactness of `Z` provides a compact set of slice points meeting every orbit.
   have : LocallyCompactSpace Y := Manifold.locallyCompact_of_finiteDimensional J
-  obtain ⟨A, hA, hAs⟩ := exists_isCompact_forall_exists_smul_eq hs.isLocalHomeomorph hsurj
-  let : MeasurableSpace C := borel C
-  have : BorelSpace C := ⟨rfl⟩
-  let : MeasurableSpace F := borel F
-  have : BorelSpace F := ⟨rfl⟩
-  have hPnull : IsNullSet IZ (P : Set Z)ᶜ := hnull.mono fun z hz hz' ↦ hz ((hP z).2 hz')
-  have hUnull : IsNullSet J (s ⁻¹' (P : Set Z)ᶜ) :=
-    hPnull.preimage_of_isLocalDiffeomorph_smul (fun _ _ ↦ hP'.not) (by simp) hs
+  obtain ⟨L, hL, hLs⟩ := hs.isLocalHomeomorph.isOpenMap.exists_isCompact_subset_image isCompact_univ
+    fun z _ ↦ let ⟨g, y, h⟩ := hsurj z; ⟨(g, y), h⟩
+  borelize C F
+  have hUnull : IsNullSet J (s ⁻¹' (P : Set Z)ᶜ) := IsNullSet.preimage_of_isLocalDiffeomorph_smul
+    (s := (P : Set Z)ᶜ) (hnull.mono fun z hz hz' ↦ hz ((hP z).2 hz')) (fun _ _ ↦ hP'.not)
+    (by simp) hs
   have key := Quiver.measure_range_lt_top_and_weightedIntegral_eq (C := C) (I := J) (J := J')
-    (K := A) (o := hα.volumeOrientation Fact.out) (φ := (α.volumeForm r).val) (U := U) (q := q)
-    (θ := (τ.volumeForm r).val) ((α.volumeForm r).isSmoothForm.of_le bot_le)
+    (K := Prod.snd '' L) (o := hα.volumeOrientation Fact.out) (φ := (α.volumeForm r).val)
+    (U := U) (q := q) (θ := (τ.volumeForm r).val) ((α.volumeForm r).isSmoothForm.of_le bot_le)
     (fun x v ↦ by
       rw [hα.volumeOrientation_eq_ofTopForm, RoughForm.toDensity_ofTopForm_apply]
-      exact abs_nonneg _) hcut
-    (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul hs.isLocalHomeomorph) ht hA
+      exact abs_nonneg _) ⟨c, hc, hcs.continuous⟩
+    (InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul hs.isLocalHomeomorph)
+    (InducedCategory.continuous_target_of_isLocalDiffeomorph_smul hs)
+    (hL.image continuous_snd)
     (fun y ↦ by
-      obtain ⟨g, a, ha, hg⟩ := hAs (s y)
-      exact ⟨a, ha, nonempty_hom_inducedActionCategory_iff.2 ⟨g, hg⟩⟩)
-    (RoughForm.measure_eq_zero_of_isNullSet _ hUnull)
-    (fun y hy ↦ subsingleton_aut_inducedActionCategory ((hP _).1 hy))
-    (fun y y' hy a ↦ by
-      obtain ⟨g, hg⟩ := nonempty_hom_inducedActionCategory_iff.1 ⟨a⟩
-      have hy' : s y' ∈ P := hg ▸ hP'.2 hy
-      exact hy')
+      obtain ⟨⟨g, a⟩, ha, hg⟩ := hLs (mem_univ (s y))
+      exact ⟨a, ⟨_, ha, rfl⟩, ActionCategory.nonempty_hom_inducedCategory_iff.2 ⟨g, hg⟩⟩)
+    (RoughForm.measure_eq_zero_of_isNullSet _ hUnull) one_ne_zero
+    (fun y hy ↦ by
+      rw [ActionCategory.natCard_aut_inducedCategory, (hP _).1 hy, Subgroup.card_bot])
+    (fun y y' hy a ↦ (ActionCategory.nonempty_hom_inducedCategory_iff.1 ⟨a⟩).elim fun g hg ↦
+      show s y' ∈ P from hg ▸ hP'.2 hy)
     hq.isLocalHomeomorph (hq.mdifferentiable (by simp))
     (fun y y' ↦ (hfib _ _).trans
-      (nonempty_hom_inducedActionCategory_iff (s := s) (y := y.val) (y' := y'.val)).symm) hvol
-  rwa [hqsurj, ← liouvilleMeasure_def] at key
+      (ActionCategory.nonempty_hom_inducedCategory_iff (σ := s) (y := y.val) (y' := y'.val)).symm)
+    hvol
+  rwa [hqsurj, ← liouvilleMeasure_def, Nat.cast_one, inv_one, one_mul] at key
 
 end SmoothTwoForm
 

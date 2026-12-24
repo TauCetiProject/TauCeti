@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
 public import TauCeti.Geometry.Manifold.Measure
 public import TauCeti.Topology.Algebra.GroupAction.FreeLocus
-import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Measure.Submersion
 
 /-!
@@ -18,9 +18,9 @@ Let a Lie group `G` act smoothly and properly on a manifold `M`. The free locus 
 set `TauCeti.freeLocus G M` of points with trivial stabilizer. This file proves two facts used to
 compare its quotient with the orbifold `M / G` of a locally free action.
 
-* The free locus is open (`ProperSMul.isOpen_freeLocus`). At a point `x` with trivial stabilizer, a
-  slice through `x` meets each orbit at most once and freely, and its translates sweep out a
-  neighbourhood of `x`.
+* The free locus is open (`ProperSMul.isOpen_freeLocus`). Near a point `x` with trivial stabilizer,
+  every orbit contains a point whose stabilizer is contained in that of `x`
+  (`ProperSMul.eventually_exists_stabilizer_smul_le`), so it is trivial.
 * If `σ : X → M` is a family of slices, whose slice map `(g, x) ↦ g • σ x` is a local diffeomorphism
   `G × X → M`, then a `G`-invariant null set of `M` is null in `X`
   (`TauCeti.IsNullSet.preimage_of_isLocalDiffeomorph_smul`). Its preimage in `G × X` is null, and is
@@ -82,7 +82,7 @@ end TauCeti
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
+  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] (I' : ModelWithCorners ℝ E' H') [I'.Boundaryless]
@@ -94,23 +94,8 @@ include I I' in
 points with trivial stabilizer form an open set. -/
 theorem ProperSMul.isOpen_freeLocus :
     IsOpen (TauCeti.freeLocus G M : Set M) := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  replace hx := (TauCeti.mem_freeLocus G M).1 hx
-  obtain ⟨V, ρ, σ, U, -, -, hU, h0, hσ0, -, -, hloc, -, hiff⟩ :=
-    ProperSMul.exists_slice_of_isotropy_eq_bot (I := I) (I' := I')
-      (TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot (I := I) (I' := I') (x := x) hx)
-  -- The slice map sweeps out a neighbourhood of `x`, consisting of points with trivial stabilizer.
-  have himage : (fun p : G × V ↦ p.1 • σ p.2) '' (univ ×ˢ U) ∈ nhds x := by
-    have h1 : ((1 : G), (0 : V)) ∈ (univ ×ˢ U : Set (G × V)) := ⟨mem_univ _, h0⟩
-    have := (hloc.isLocalHomeomorphOn.map_nhds_eq h1).symm ▸
-      Filter.image_mem_map ((isOpen_univ.prod hU).mem_nhds h1)
-    simpa only [hσ0, one_smul] using this
-  filter_upwards [himage]
-  rintro _ ⟨⟨g, v⟩, ⟨-, hv⟩, rfl⟩
-  have hv1 : stabilizer G (σ v) = ⊥ := by
-    refine (Subgroup.eq_bot_iff_forall _).2 fun k hk ↦ ?_
-    obtain ⟨hkx, -⟩ := (hiff k v hv v hv).1 hk
-    rwa [hx, Subgroup.mem_bot] at hkx
-  exact (TauCeti.freeLocus G M).smul_mem g ((TauCeti.mem_freeLocus G M).2 hv1)
+  -- Nearby stabilizers are conjugate to subgroups of the trivial stabilizer of `x`.
+  filter_upwards [ProperSMul.eventually_exists_stabilizer_smul_le I I' (G := G) x] with y ⟨g, hg⟩
+  exact ((TauCeti.freeLocus G M).smul_mem_iff' g).1 ((TauCeti.mem_freeLocus G M).2
+    (le_bot_iff.1 (hg.trans_eq ((TauCeti.mem_freeLocus G M).1 hx))))

@@ -36,12 +36,18 @@ diffeomorphism at `(g, u)` for every `g` and every `u` in a neighbourhood `U` of
 tubes `G × U` are open and cover `M`, so countably many of them do when `M` is second countable.
 No properness and no freeness of the action is used.
 
+Conversely, if slices sweep out `M`, the action is locally free
+(`TauCeti.isotropy_eq_bot_of_isLocalDiffeomorph_smul`): the slice map is a local diffeomorphism at
+`(1, y)`, which forces `𝔤_{σ y} = 0`, and isotropy algebras along an orbit are conjugate.
+
 ## Main results
 
 * `TauCeti.exists_isOpen_forall_isLocalDiffeomorphAt_smul_of_isotropy_eq_bot`: a slice through a
   locally free point, modelled on `F`, whose slice map is a local diffeomorphism on a tube.
 * `TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`: a countable family of such
   slices sweeping out `M`.
+* `TauCeti.isotropy_eq_bot_of_isLocalDiffeomorph_smul`: conversely, an action swept out by slices
+  is locally free.
 
 ## References
 
@@ -155,5 +161,25 @@ theorem exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot [SecondCountable
       exact mem_iUnion.2 ⟨y, hxU y⟩
     obtain ⟨z, hz, ⟨g, u⟩, ⟨-, hu⟩, rfl⟩ := by simpa only [mem_iUnion] using hy
     exact ⟨g, ⟨⟨z, hz⟩, ⟨u, hu⟩⟩, rfl⟩
+
+omit [I'.Boundaryless] in
+/-- **Slices sweeping out an action make it locally free.** If the slice map `(g, y) ↦ g • σ y` of
+a map `σ : Y → M` is a smooth local diffeomorphism `G × Y → M` and every orbit meets the image of
+`σ`, then every isotropy algebra is trivial. This is the converse of
+`TauCeti.exists_isLocalDiffeomorph_smul_sigma_of_isotropy_eq_bot`. -/
+theorem isotropy_eq_bot_of_isLocalDiffeomorph_smul {K : Type*} [TopologicalSpace K]
+    {J : ModelWithCorners ℝ F K} [J.Boundaryless] {Y : Type*} [TopologicalSpace Y]
+    [ChartedSpace K Y] [IsManifold J ∞ Y] {σ : Y → M}
+    (hσ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × Y ↦ p.1 • σ p.2)
+    (hsurj : ∀ x : M, ∃ g : G, ∃ y, g • σ y = x) (x : M) :
+    (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+  obtain ⟨g, y, rfl⟩ := hsurj x
+  have h1 := ((isLocalDiffeomorphAt_smul_slice_iff (I := I)
+    (contMDiff_of_contMDiff_smul_slice hσ.contMDiff).contMDiffOn isOpen_univ (mem_univ y)).1
+      (hσ (1, y))).1
+  rw [isotropy_fundamental_smul, h1]
+  exact LieSubalgebra.toSubmodule_injective (Submodule.map_bot _)
 
 end TauCeti

@@ -40,8 +40,6 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
   null preimages of null sets.
 * `Manifold.IsSubmersion.isNullSet_preimage`, `Manifold.IsSubmersion.tendsto_ae`: a submersion has
   null preimages of null sets, and pulls back the almost-everywhere filter.
-* `TauCeti.isNullSet_preimage_snd_iff`: for `M` nonempty, a subset of `N` is null exactly when its
-  preimage under the projection `M × N → N` is null.
 * `TauCeti.IsNullSet.inter_preimage_of_surjective_mfderiv`: the same for a map that is `C¹` on an
   open set, at the points where its differential is surjective, between finite-dimensional
   manifolds with boundaryless source.
@@ -50,6 +48,8 @@ constant map `ℝ → ℝ` has the non-null preimage `ℝ` of a point.
 * `IsLocalDiffeomorph.tendsto_ae`, `IsLocalDiffeomorph.map_ae`: a `C¹` local diffeomorphism with
   boundaryless finite-dimensional source pulls back the almost-everywhere filter, and a surjective
   one carries it to that of the target.
+* `TauCeti.isNullSet_preimage_snd_iff`: for `M` nonempty, a subset of `N` is null exactly when its
+  preimage under the projection `M × N → N` is null.
 
 ## References
 

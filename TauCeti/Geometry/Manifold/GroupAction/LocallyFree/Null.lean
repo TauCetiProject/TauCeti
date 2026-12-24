@@ -32,9 +32,11 @@ countable union of null sets.
 For an effective action `𝔨 = 0`, so the action is locally free outside a null set
 (`TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`). This strengthens the density of the locally free
 points (`TauCeti.Lie.exists_isOpen_dense_forall_isotropy_eq_bot`). An effective action is even
-free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): at a locally free point
-the stabilizer is discrete, hence finite, and a nontrivial finite stabilizer contains an element of
-finite order other than `1`, which moves some point because the action is effective.
+free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): every nontrivial
+stabilizer contains an element of finite order other than `1`
+(`TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), which moves some point
+because the action is effective. At a locally free point the stabilizer is discrete, hence finite;
+at any other point an element of finite order fixes it and moves another point.
 
 ## Main results
 
@@ -42,6 +44,8 @@ finite order other than `1`, which moves some point because the action is effect
   kernel of the infinitesimal action form a null set.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for an effective action, the points with
   nontrivial isotropy algebra form a null set.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for an effective action,
+  a nontrivial stabilizer contains an element of finite order other than `1`.
 * `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`: for an effective action, the points with
   nontrivial stabilizer form a null set.
 
@@ -119,6 +123,35 @@ theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [F
   rwa [mem_ofPred_eq, InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Ne,
     LieSubalgebra.toSubmodule_eq_bot]
 
+omit [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] in
+include I I' in
+variable (I) in
+/-- **Nontrivial stabilizers of effective actions contain nontrivial elements of finite order.**
+For an effective smooth action of a compact Lie group on a Hausdorff manifold without boundary, a
+point with nontrivial stabilizer is fixed by an element `g ≠ 1` of finite order. If the isotropy
+algebra of the point is trivial, its stabilizer is finite; otherwise some element of finite order
+fixes the point and moves another one. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    [FaithfulSMul G M] {x : M} (hx : stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
+  · have := properSMul_of_compactSpace G M
+    have : Finite (stabilizer G x) :=
+      (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
+    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
+    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
+      fun h ↦ hg (Subtype.ext h), g.property⟩
+  · obtain ⟨ξ, hξ, hξ0⟩ := (Submodule.ne_bot_iff _).1
+      (mt (LieSubalgebra.toSubmodule_eq_bot _).1 hiso)
+    obtain ⟨g, hg, hgx, y, hgy⟩ :=
+      exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy (M := M) hξ fun h ↦ hξ0 <| by
+        rwa [← InfinitesimalAction.mem_ker_toLinearMap_iff,
+          InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Submodule.mem_bot] at h
+    exact ⟨g, hg, fun h ↦ hgy (by rw [h, one_smul]), hgx⟩
+
 include I in
 variable (I) in
 /-- **Effective actions of compact commutative Lie groups are free almost everywhere.** For an
@@ -128,20 +161,12 @@ set. -/
 theorem isNullSet_setOf_stabilizer_ne_bot [CompactSpace G] [IsMulCommutative G] [FaithfulSMul G M]
     [PreconnectedSpace M] :
     IsNullSet I' {x : M | stabilizer G x ≠ ⊥} := by
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  refine ((isNullSet_setOf_isotropy_ne_bot (I := I) (G := G)).union
-    (isNullSet_iUnion_fixedBy_isOfFinOrder I (G := G) (M := M))).mono fun x hx ↦ ?_
-  -- A nontrivial stabilizer with trivial Lie algebra is discrete, hence finite, so it contains an
-  -- element of finite order other than `1`, which moves some point since the action is effective.
-  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
-  · have := properSMul_of_compactSpace G M
-    have : Finite (stabilizer G x) :=
-      (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
-    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
-    have hg1 : (g : G) ≠ 1 := fun h ↦ hg (Subtype.ext h)
-    refine Or.inr (mem_iUnion₂.2 ⟨g, ⟨(stabilizer G x).subtype.isOfFinOrder
-      (isOfFinOrder_of_finite g), ?_⟩, g.property⟩)
-    simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 hg1
-  · exact Or.inl hiso
+  refine (isNullSet_iUnion_fixedBy_isOfFinOrder I (G := G) (M := M)).mono fun x hx ↦ ?_
+  -- A nontrivial stabilizer contains an element of finite order other than `1`, which moves some
+  -- point since the action is effective.
+  obtain ⟨g, hg, hg1, hgx⟩ :=
+    exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := I') hx
+  refine mem_iUnion₂.2 ⟨g, ⟨hg, ?_⟩, hgx⟩
+  simpa [Set.eq_univ_iff_forall] using mt fixedBy_eq_univ_iff_eq_one.1 hg1
 
 end TauCeti.Lie
