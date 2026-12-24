@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.DeBranges.Kernel
 public import TauCeti.Analysis.Fourier.PaleyWiener.Space
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Complex.DeBranges.Boundary
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
@@ -30,6 +31,12 @@ the point bounds of the de Branges space, together with its invariance under rea
 * `TauCeti.memDeBranges_cexp_iff_mem_paleyWienerSpace`: the two spaces agree.
 * `TauCeti.MemDeBranges.deBrangesNorm_cexp`: the de Branges norm is the `L²(ℝ)` norm.
 * `TauCeti.deBrangesKernel_cexp`: the kernels agree.
+
+More generally, if `H` is holomorphic without zeros in the upper half-plane and `H(z) / e^{-itz}`
+and its inverse are bounded there, then the de Branges space of `H` is still `PW_t`
+(`TauCeti.memDeBranges_iff_mem_paleyWienerSpace_of_norm_div_le`), with a norm equivalent to the
+norm of `L²(ℝ)` (`TauCeti.MemDeBranges.toReal_eLpNorm_le_mul_deBrangesNorm`,
+`TauCeti.deBrangesNorm_le_mul_toReal_eLpNorm`).
 
 ## References
 
@@ -194,5 +201,47 @@ theorem deBrangesKernel_cexp (t : ℝ) (w z : ℂ) :
   exact congrFun ((differentiable_deBrangesKernel
     (differentiable_cexp_neg_I_mul t) w).continuous.ext_on
       (dense_compl_singleton (conj w)) hc h) z
+
+section Comparable
+
+/-! ### Denominators comparable to `e^{-itz}` -/
+
+variable {H : ℂ → ℂ}
+
+/-- **De Branges spaces of denominators comparable to `e^{-itz}`.** If `H` is holomorphic and has
+no zeros in the upper half-plane, and both `H(z) / e^{-itz}` and `e^{-itz} / H(z)` are bounded
+there, then the de Branges space of `H` is the Paley–Wiener space `PW_t`. -/
+theorem memDeBranges_iff_mem_paleyWienerSpace_of_norm_div_le (ht : 0 ≤ t)
+    (hH : DifferentiableOn ℂ H upperHalfPlaneSet) (hH0 : ∀ z : ℂ, 0 < z.im → H z ≠ 0)
+    {C C' : ℝ} (h₁ : ∀ z ∈ upperHalfPlaneSet, ‖H z / cexp (-I * t * z)‖ ≤ C)
+    (h₂ : ∀ z ∈ upperHalfPlaneSet, ‖cexp (-I * t * z) / H z‖ ≤ C') :
+    MemDeBranges H F ↔ F ∈ paleyWienerSpace t ht := by
+  rw [← memDeBranges_cexp_iff_mem_paleyWienerSpace ht]
+  exact ⟨fun hF ↦ hF.of_norm_div_le hH0
+      (hH.div (differentiable_cexp_neg_I_mul t).differentiableOn fun _ _ ↦ exp_ne_zero _) h₁,
+    fun hF ↦ hF.of_norm_div_le (fun _ _ ↦ exp_ne_zero _)
+      ((differentiable_cexp_neg_I_mul t).differentiableOn.div hH hH0) h₂⟩
+
+/-- If `H` is holomorphic and has no zeros in the upper half-plane, and `|H(z) / e^{-itz}| ≤ C`
+there, then `‖F‖_{L²(ℝ)} ≤ C ‖F‖_H` for every function `F` in the de Branges space of `H`. -/
+theorem MemDeBranges.toReal_eLpNorm_le_mul_deBrangesNorm (hF : MemDeBranges H F)
+    (hH : DifferentiableOn ℂ H upperHalfPlaneSet) (hH0 : ∀ z : ℂ, 0 < z.im → H z ≠ 0) {C : ℝ}
+    (h₁ : ∀ z ∈ upperHalfPlaneSet, ‖H z / cexp (-I * t * z)‖ ≤ C) :
+    (eLpNorm (fun x : ℝ ↦ F x) 2 volume).toReal ≤ C * deBrangesNorm H F := by
+  have hd : DifferentiableOn ℂ (fun z ↦ H z / cexp (-I * t * z)) upperHalfPlaneSet :=
+    hH.div (differentiable_cexp_neg_I_mul t).differentiableOn fun _ _ ↦ exp_ne_zero _
+  rw [← (hF.of_norm_div_le hH0 hd h₁).deBrangesNorm_cexp]
+  exact hF.deBrangesNorm_le_of_norm_div_le hH0 h₁
+
+/-- If `|e^{-itz} / H(z)| ≤ C'` on the upper half-plane, then `‖F‖_H ≤ C' ‖F‖_{L²(ℝ)}` for every
+`F ∈ PW_t`. -/
+theorem deBrangesNorm_le_mul_toReal_eLpNorm (ht : 0 ≤ t) (hF : F ∈ paleyWienerSpace t ht) {C' : ℝ}
+    (h₂ : ∀ z ∈ upperHalfPlaneSet, ‖cexp (-I * t * z) / H z‖ ≤ C') :
+    deBrangesNorm H F ≤ C' * (eLpNorm (fun x : ℝ ↦ F x) 2 volume).toReal := by
+  have hF' := (memDeBranges_cexp_iff_mem_paleyWienerSpace ht).2 hF
+  rw [← hF'.deBrangesNorm_cexp]
+  exact hF'.deBrangesNorm_le_of_norm_div_le (fun _ _ ↦ exp_ne_zero _) h₂
+
+end Comparable
 
 end TauCeti
