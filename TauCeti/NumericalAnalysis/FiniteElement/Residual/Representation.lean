@@ -10,11 +10,10 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Sobolev.W1p.ContDiff
+import TauCeti.Analysis.MvPolynomial.VectorFields
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.NumericalAnalysis.FiniteElement.PolynomialGreen
-import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
+import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Green
 
 /-!
 # The residual representation of the discretization error
@@ -34,10 +33,6 @@ ellipticity of the coefficient is needed, and `u_h` need not be a Galerkin solut
 
 ## Main results
 
-* `TauCeti.SimplicialMesh.gradient_ae_eq_of_value_ae_eq`: the weak gradient on a cell of a function
-  that is `C¹` there;
-* `TauCeti.SimplicialMesh.setIntegral_domainOpens_eq_sum`: an integral over the domain is the sum of
-  the integrals over the cells;
 * `TauCeti.SimplicialMesh.energyFormH1_eq_sum_setIntegral`: the energy form of a piecewise constant
   coefficient;
 * `TauCeti.SimplicialMesh.energyFormH1_sub_eq_sum_residual`: the residual representation.
@@ -59,49 +54,9 @@ namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} (M : SimplicialMesh d)
 
-/-- If a Sobolev function on the domain of a mesh agrees almost everywhere on a cell with a `C¹`
-function `g`, then its weak gradient on that cell is `∇g`. -/
-theorem gradient_ae_eq_of_value_ae_eq (i : Fin M.numCells) {p : ENNReal} [Fact (1 ≤ p)]
-    {u : W1p volume M.domainOpens p} {g : EuclideanSpace ℝ (Fin d) → ℝ} (hg : ContDiff ℝ 1 g)
-    (hu : W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] g) :
-    W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ g := by
-  have hle := M.cellOpen_le_domainOpens i
-  have hK : volume.restrict (M.cell i).closedInterior =
-      volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))) := by
-    rw [Affine.Simplex.coe_cellOpen]
-    exact (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
-  rw [hK] at hu ⊢
-  exact (W1p.gradient_restrictL_ae hle u).symm.trans (W1p.gradient_ae_eq_of_contDiffOn _
-    hg.contDiffOn ((W1p.value_restrictL_ae hle u).trans hu))
-
-/-- Lebesgue measure on a closed cell is dominated by Lebesgue measure on the open domain of the
-mesh: the frontier of the cell is null. -/
-theorem restrict_closedInterior_le_restrict_domainOpens (i : Fin M.numCells) :
-    (volume : Measure (EuclideanSpace ℝ (Fin d))).restrict (M.cell i).closedInterior ≤
-      volume.restrict M.domainOpens := by
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
-  exact Measure.restrict_mono (M.interior_closedInterior_subset_domainOpens i) le_rfl
-
-/-- A property that holds almost everywhere on the open domain of a mesh holds almost everywhere on
-each closed cell. -/
-theorem ae_restrict_closedInterior {P : EuclideanSpace ℝ (Fin d) → Prop}
-    (h : ∀ᵐ x ∂volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))), P x)
-    (i : Fin M.numCells) : ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, P x := by
-  exact ae_mono (M.restrict_closedInterior_le_restrict_domainOpens i) h
-
 section Energy
 
 variable [NeZero d]
-
-/-- The integral over the open domain of a mesh is the sum of the integrals over its cells. -/
-theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {g : EuclideanSpace ℝ (Fin d) → F} (hg : IntegrableOn g M.domainOpens) :
-    ∫ x in M.domainOpens, g x = ∑ i, ∫ x in (M.cell i).closedInterior, g x := by
-  have hmeas : volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) =
-      ∑ i, volume.restrict (M.cell i).closedInterior := by
-    rw [M.restrict_domainOpens, M.restrict_domain, Measure.sum_fintype]
-  rw [IntegrableOn, hmeas] at hg
-  rw [hmeas, integral_finsetSum_measure fun i hi ↦ (integrable_finsetSum_measure.1 hg) i hi]
 
 variable {a : EuclideanSpace ℝ (Fin d) → Matrix (Fin d) (Fin d) ℝ}
   {D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ}
@@ -203,20 +158,6 @@ theorem sum_setIntegral_normalComp_eq_sum_normalFluxJump
     hcomm.symm.trans (Finset.sum_congr rfl fun p _ ↦ (hg p).symm)
   rw [hs, ← two_mul, inv_mul_cancel_left₀ two_ne_zero]
 
-/-- The load, tested with a function that equals `v` almost everywhere, cell by cell. -/
-private theorem dirichletForcing_eq_sum_setIntegral
-    {f : Lp ℝ 2 (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
-    {v : EuclideanSpace ℝ (Fin d) → ℝ} {w : W1p0 volume M.domainOpens 2}
-    (hw : W1p.value (w : W1p volume M.domainOpens 2) =ᵐ[volume.restrict M.domainOpens] v) :
-    dirichletForcing f w = ∑ i, ∫ x in (M.cell i).closedInterior, f x * v x := by
-  have hfw : IntegrableOn (fun x ↦ f x * W1p.value (w : W1p volume M.domainOpens 2) x)
-      M.domainOpens :=
-    (Lp.memLp f).integrable_mul (Lp.memLp (W1p.value (w : W1p volume M.domainOpens 2)))
-  rw [dirichletForcing_apply_eq_setIntegral, M.setIntegral_domainOpens_eq_sum hfw]
-  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-  filter_upwards [M.ae_restrict_closedInterior hw i] with x hx
-  rw [hx]
-
 /-- Green's formula on a cell for functions that are polynomials there. -/
 private theorem setIntegral_gradient_dotProduct_eq (hd : 2 ≤ d) (B : Matrix (Fin d) (Fin d) ℝ)
     {p : MvPolynomial (Fin d) ℝ} {i : Fin M.numCells} {uh w : W1p volume M.domainOpens 2}
@@ -228,14 +169,12 @@ private theorem setIntegral_gradient_dotProduct_eq (hd : 2 ≤ d) (B : Matrix (F
           polynomialEvalₗ (Fin d) (polyDivergence (polyFlux B p)) x * v x) +
         ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
           normalComp (polyFlux B p) ((M.cell i).facetNormal a) x * v x ∂μHE[d - 1] := by
-  obtain ⟨_, hr, hvr⟩ := ((M.mem_lagrangeSpace_iff).1 hv).2 i
+  obtain ⟨_, hr, hvr, hgw⟩ := M.exists_eqOn_and_gradient_ae_eq_of_mem_lagrangeSpace hv hw i
   obtain ⟨r, -, rfl⟩ := (mem_polynomialsDegLE_iff _).1 hr
   have hK := (M.cell i).isClosed_closedInterior.measurableSet
-  have hgw := M.gradient_ae_eq_of_value_ae_eq i (r.contDiff_polynomialEvalₗ)
-    ((M.ae_restrict_closedInterior hw i).and (ae_restrict_mem hK) |>.mono
-      fun x hx ↦ hx.1.trans (hvr hx.2))
-  have hguh := M.gradient_ae_eq_of_value_ae_eq i (p.contDiff_polynomialEvalₗ) huh
-  have h := (M.cell i).setIntegral_inner_gradient_eq (Fintype.card_fin d) hd (polyFlux B p) r
+  have hguh := M.gradient_ae_eq_of_value_ae_eq i p.contDiff_polynomialEvalₗ.contDiffOn huh
+  have h := (M.cell i).setIntegral_inner_gradient_polynomialEvalₗ_eq (Fintype.card_fin d) hd
+    (polyFlux B p) r
   refine Eq.trans ?_ (h.trans (congrArg₂ (fun s t ↦ -s + t)
     (setIntegral_congr_fun hK fun x hx ↦ ?_) (Finset.sum_congr rfl fun a _ ↦
       setIntegral_congr_fun ((M.cell i).faceOpposite a).isClosed_closedInterior.measurableSet
@@ -271,7 +210,8 @@ theorem energyFormH1_sub_eq_sum_residual (hd : 2 ≤ d)
           (f x + polynomialEvalₗ (Fin d) (polyDivergence (polyFlux (D i) (q i))) x) * v x) -
         2⁻¹ * ∑ i, ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
           polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x * v x ∂μHE[d - 1] := by
-  have hload := (hu w).trans (M.dirichletForcing_eq_sum_setIntegral hw)
+  have hload := (hu w).trans ((dirichletForcing_apply f w).trans (M.inner_eq_sum_setIntegral_mul
+    (u := fun _ ↦ f) (v := fun _ ↦ v) (fun _ ↦ .rfl) (M.ae_restrict_domainOpens_iff.1 hw)))
   have hgreen (i : Fin M.numCells) :=
     M.setIntegral_gradient_dotProduct_eq hd (D i) (huh i) hv hw
   have hcell (i : Fin M.numCells) : ∫ x in (M.cell i).closedInterior,
@@ -283,17 +223,13 @@ theorem energyFormH1_sub_eq_sum_residual (hd : 2 ≤ d)
     rw [← integral_sub (M.integrableOn_dotProduct_mulVec_gradient _ _ _ i)
       (M.integrableOn_dotProduct_mulVec_gradient _ _ _ i)]
     refine integral_congr_ae ?_
-    filter_upwards [M.ae_restrict_closedInterior (W1p.gradient_sub_ae u uh) i] with x hx
+    filter_upwards [M.ae_restrict_domainOpens_iff.1 (W1p.gradient_sub_ae u uh) i] with x hx
     rw [hx]
     simp [Matrix.mulVec_sub, dotProduct_sub]
   have hvc := M.continuousOn_of_mem_lagrangeSpace m hv
-  have hint (i : Fin M.numCells) : IntegrableOn (fun x ↦ f x * v x) (M.cell i).closedInterior := by
-    have hf : MemLp f 2 (volume.restrict (M.cell i).closedInterior) :=
-      (Lp.memLp f).mono_measure (M.restrict_closedInterior_le_restrict_domainOpens i)
-    refine hf.integrable_mul (q := 2) ?_
-    simpa [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
-      (M.cell i).memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-        (hvc.mono (M.closedInterior_subset_domain i)) 2
+  have hint (i : Fin M.numCells) : IntegrableOn (fun x ↦ f x * v x) (M.cell i).closedInterior :=
+    (M.memLp_closedInterior_of_memLp_domainOpens (Lp.memLp f) i).integrable_mul
+      (M.memLp_closedInterior_of_mem_lagrangeSpace m hv i 2)
   have hint' (i : Fin M.numCells) : IntegrableOn (fun x ↦ polynomialEvalₗ (Fin d)
       (polyDivergence (polyFlux (D i) (q i))) x * v x) (M.cell i).closedInterior :=
     ((MvPolynomial.contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn.mul

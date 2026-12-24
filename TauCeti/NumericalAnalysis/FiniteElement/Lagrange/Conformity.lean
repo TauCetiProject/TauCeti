@@ -94,6 +94,20 @@ theorem exists_W1p0_of_mem_lagrangeSpace (hp : p ≠ ∞) (hf : f ∈ M.lagrange
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p0_of_lipschitzOnWith hp hK h0
 
+/-- On each cell, a Lagrange function `f` agrees with a polynomial `q` of degree at most `k`, whose
+gradient is the weak gradient there of every Sobolev function represented by `f`. -/
+theorem exists_eqOn_and_gradient_ae_eq_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace k)
+    {u : W1p volume M.domainOpens p} (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] f)
+    (i : Fin M.numCells) :
+    ∃ q ∈ polynomialsDegLE (Fin d) k, EqOn f q (M.cell i).closedInterior ∧
+      W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
+  obtain ⟨q, hq, hfq⟩ := (M.mem_lagrangeSpace_iff.1 hf).2 i
+  refine ⟨q, hq, hfq,
+    M.gradient_ae_eq_of_value_ae_eq i (contDiff_of_mem_polynomialsDegLE hq).contDiffOn ?_⟩
+  filter_upwards [M.ae_restrict_domainOpens_iff.1 hu i,
+    ae_restrict_mem (M.cell i).isClosed_closedInterior.measurableSet] with x hx hxK
+  exact hx.trans (hfq hxK)
+
 variable (k Ω p)
 
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)`: the Sobolev functions on `Ω` whose

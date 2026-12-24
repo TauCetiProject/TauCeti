@@ -47,25 +47,8 @@ polynomials.
 public section
 
 open MeasureTheory MvPolynomial
-open scoped Gradient
 
 namespace TauCeti
-
-section Flux
-
-variable {ι : Type*} [Fintype ι]
-
-/-- The flux `D ∇q` of a polynomial evaluates to the matrix `D` applied to its gradient. -/
-theorem polynomialEvalₗ_polyFlux (D : Matrix ι ι ℝ) (q : MvPolynomial ι ℝ)
-    (x : EuclideanSpace ℝ ι) :
-    (fun i ↦ polynomialEvalₗ ι (polyFlux D q i) x) =
-      D.mulVec (∇ (polynomialEvalₗ ι q) x : EuclideanSpace ℝ ι) := by
-  classical
-  ext i
-  rw [q.gradient_polynomialEvalₗ]
-  simp [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.single_apply]
-
-end Flux
 
 /-- The **data oscillation** of `f` on a cell `K`: the squared distance in `L²(K)` of `f` to the
 polynomials of degree at most `l`, `inf_p ∫_K (f - p)²`. -/
@@ -146,6 +129,19 @@ theorem polynomialEvalₗ_normalFluxJump {i j : Fin M.numCells} {a : Fin (d + 1)
         normalComp (polyFlux (D j) (q j)) ((M.cell i).facetNormal a) x := by
   rw [normalFluxJump, h, Option.elim_some, normalComp_def, normalComp_def, ← Finset.sum_sub_distrib]
   simp only [polynomialEvalₗ_apply, map_sum, map_mul, eval_C, map_sub, mul_sub]
+
+variable {M} in
+/-- The jump over an interior facet is the same seen from either of its two cells: both the
+difference of the fluxes and the normal change sign. -/
+theorem normalFluxJump_eq_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b : Fin (d + 1)}
+    (h : M.neighborFacet i a = some (j, b)) :
+    M.normalFluxJump D q j b = M.normalFluxJump D q i a := by
+  rw [normalFluxJump, normalFluxJump, M.neighbor_eq_some_of_neighborFacet_eq_some h,
+    M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h),
+    M.facetNormal_eq_neg_of_neighborFacet_eq_some h, Option.elim_some, Option.elim_some]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [PiLp.neg_apply, C_neg]
+  ring
 
 /-- The flux jumps have at most the degree of the piecewise polynomial. -/
 theorem totalDegree_normalFluxJump_le {k : ℕ} (hq : ∀ i, (q i).totalDegree ≤ k)

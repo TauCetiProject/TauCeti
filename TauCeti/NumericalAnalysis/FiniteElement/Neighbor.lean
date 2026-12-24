@@ -109,6 +109,26 @@ theorem neighborFacet_eq_some_iff {i j : Fin M.numCells} {a b : Fin (d + 1)} :
     exact Prod.ext h₁ h₂
   · exact ⟨False.elim, fun hjb => (h ⟨(j, b), hjb⟩).elim⟩
 
+/-- A facet whose vertices belong to another facet is this facet or its partner. -/
+theorem eq_or_neighborFacet_eq_of_subset {i j : Fin M.numCells} {b c : Fin (d + 1)}
+    (h : range ((M.cell i).faceOpposite b).points ⊆ range ((M.cell j).faceOpposite c).points) :
+    (j, c) = (i, b) ∨ M.neighborFacet i b = some (j, c) := by
+  have hsame {l : Fin M.numCells} {b c : Fin (d + 1)}
+      (h : range ((M.cell l).faceOpposite b).points ⊆
+        range ((M.cell l).faceOpposite c).points) : c = b := by
+    simp only [range_faceOpposite_points] at h
+    by_contra hcb
+    obtain ⟨e, he, hec⟩ := h ⟨c, hcb, rfl⟩
+    exact he ((M.cell l).independent.injective hec)
+  by_cases hj : j = i
+  · subst hj
+    exact Or.inl (by rw [hsame h])
+  · obtain ⟨e, he⟩ := exists_range_faceOpposite_points_eq_of_subset (h.trans (by
+      rw [range_faceOpposite_points]
+      exact image_subset_range _ _))
+    obtain rfl := hsame (he.trans_subset h)
+    exact Or.inr (M.neighborFacet_eq_some_iff.2 ⟨hj, he⟩)
+
 /-- An oriented facet has no partner iff it is a boundary facet. -/
 @[simp]
 theorem neighborFacet_eq_none_iff {i : Fin M.numCells} {a : Fin (d + 1)} :
@@ -201,6 +221,25 @@ theorem neighbor_eq_some_iff {i j : Fin M.numCells} {a : Fin (d + 1)} :
     exact image_subset_range _ _
   · obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
     exact ⟨(j, b), (M.neighborFacet_eq_some_iff).2 ⟨hj, hb⟩, rfl⟩
+
+/-- The cell across a facet of the cell `i` shares a facet with `i`. -/
+theorem sharesFacet_of_neighbor_eq_some {i j : Fin M.numCells} {a : Fin (d + 1)}
+    (h : M.neighbor i a = some j) : M.SharesFacet i j := by
+  classical
+  obtain ⟨hj, hsub⟩ := M.neighbor_eq_some_iff.1 h
+  rw [sharesFacet_iff_card_inter]
+  refine le_antisymm (Nat.lt_succ_iff.1 ?_) ?_
+  · -- Distinct cells do not have all their vertices in common.
+    refine (Finset.card_lt_card (Finset.inter_subset_left.ssubset_of_not_subset fun hi ↦
+      hj.symm (M.eq_of_range_points_subset fun x hx ↦ ?_))).trans_eq (M.card_cellVertices i)
+    exact M.mem_cellVertices.1 (Finset.mem_inter.1 (hi (M.mem_cellVertices.2 hx))).2
+  · refine le_of_eq_of_le ?_ (Finset.card_le_card
+      (s := ({a}ᶜ : Finset _).map ⟨_, (M.cell i).independent.injective⟩) fun x hx ↦ ?_)
+    · simp [Finset.card_compl]
+    obtain ⟨b, hb, rfl⟩ := Finset.mem_map.1 hx
+    refine Finset.mem_inter.2 ⟨M.mem_cellVertices.2 ⟨b, rfl⟩, M.mem_cellVertices.2 (hsub ?_)⟩
+    rw [range_faceOpposite_points]
+    exact ⟨b, by simpa using hb, rfl⟩
 
 /-- A facet has no cell across it iff it is a boundary facet. -/
 @[simp]

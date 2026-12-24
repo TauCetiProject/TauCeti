@@ -256,6 +256,7 @@ theorem exists_norm_gradient_le (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) :
     simp [Real.rpow_neg_one, mul_assoc]
   rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by positivity), norm_iteratedFDeriv_one] at h1
   rwa [gradient, LinearIsometryEquiv.norm_map]
+
 /-- Transfer of a trace inequality from the reference simplex to a cell `K`: an estimate
 `‖v ∘ F_K‖_{Lᵖ(F̂ᵢ)} ≤ C₀ ‖v ∘ F_K‖_{Lᵖ(K̂)}` on the facet `F̂ᵢ` of `K̂` opposite its vertex `i`
 gives `‖v‖_{Lᵖ(Fᵢ)} ≤ (‖J_K‖ⁿ |det J_K|⁻¹) ^ (1/p) C₀ ‖v‖_{Lᵖ(K)}` on the facet `Fᵢ` of `K`, both

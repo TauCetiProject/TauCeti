@@ -53,6 +53,11 @@ def normalComp (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) : 
 theorem normalComp_def (v : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
     normalComp v n x = ∑ l, n l * polynomialEvalₗ ι (v l) x := (rfl)
 
+/-- The normal component of a polynomial vector field is its inner product with the normal. -/
+theorem normalComp_eq_inner (p : ι → MvPolynomial ι ℝ) (n x : EuclideanSpace ℝ ι) :
+    normalComp p n x = ⟪WithLp.toLp 2 fun i ↦ polynomialEvalₗ ι (p i) x, n⟫_ℝ := by
+  simp [normalComp_def, PiLp.inner_apply]
+
 /-- The zero polynomial field has zero normal component. -/
 @[simp] theorem normalComp_zero (n x : EuclideanSpace ℝ ι) : normalComp 0 n x = 0 := by
   simp [normalComp_def]

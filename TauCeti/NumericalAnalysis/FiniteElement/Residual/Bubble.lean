@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
-public import TauCeti.NumericalAnalysis.FiniteElement.PolynomialNorm
+public import TauCeti.NumericalAnalysis.FiniteElement.Polynomial.Norm
 import TauCeti.Analysis.Calculus.IteratedFDeriv.InverseEstimate
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
 /-!
 # Bubble functions on simplicial meshes
@@ -29,8 +29,6 @@ vanishes on the relative boundary of `F`, and it applies to faces of any dimensi
 
 ## Main results
 
-* `Affine.Simplex.setIntegral_euclideanHausdorffMeasure_closedInterior`: change of variables from
-  the reference simplex for integrals over a simplex of any codimension;
 * `Affine.Simplex.exists_sq_mul_measureReal_le_mul_setIntegral_bubble`: the bubble estimate
   `f(x)² Hⁿ(K) ≤ C ∫_K b_K f²`;
 * `TauCeti.SimplicialMesh.exists_mem_lagrangeSpace_bubble`: the bubble functions of the faces of a
@@ -52,33 +50,6 @@ open scoped ENNReal
 namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ}
-
-/-- Normalized `n`-dimensional Hausdorff measure on a closed `n`-simplex is the image, under the
-map from the reference simplex, of Lebesgue measure scaled by the Jacobian of that map. -/
-theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_map
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) :
-    (μHE[n] : Measure (EuclideanSpace ℝ ι)).restrict K.closedInterior =
-      (ENNReal.ofReal K.cellMap.linear.normDet •
-        volume.restrict (fullSimplex n)).map K.cellMap := by
-  have hcont := K.cellMap.continuous_of_finiteDimensional
-  ext t ht
-  have h := K.cellMap.euclideanHausdorffMeasure_image (K.cellMap ⁻¹' t ∩ fullSimplex n)
-  rw [finrank_euclideanSpace_fin, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
-    Set.image_preimage_inter, K.cellMap_image_fullSimplex] at h
-  rw [Measure.restrict_apply ht, h, Measure.map_apply hcont.measurable ht, smul_apply,
-    Measure.restrict_apply (hcont.measurable ht), smul_eq_mul]
-
-/-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
-closed `n`-simplex in a space of any dimension is the Jacobian of the map from the reference simplex
-times the integral of the composition. -/
-theorem setIntegral_euclideanHausdorffMeasure_closedInterior
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (g : EuclideanSpace ℝ ι → ℝ) :
-    ∫ x in K.closedInterior, g x ∂μHE[n] =
-      K.cellMap.linear.normDet * ∫ x in fullSimplex n, g (K.cellMap x) := by
-  have hemb : MeasurableEmbedding K.cellMap :=
-    K.cellMap.continuous_of_finiteDimensional.measurableEmbedding K.cellMap_injective
-  rw [K.restrict_euclideanHausdorffMeasure_closedInterior_eq_map, hemb.integral_map,
-    integral_smul_measure, ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _), smul_eq_mul]
 
 /-- The product of all barycentric coordinates is positive at some interior point of the reference
 simplex. -/
@@ -153,8 +124,9 @@ private theorem exists_sq_le_mul_setIntegral_fullSimplex (n k : ℕ) :
     _ = _ := by rw [mul_assoc]
 
 /-- **The bubble estimate on a simplex.** Let `b` be the product of the barycentric coordinates
-of an `n`-simplex `K`. For `f` of degree at most `k`, `f(x)² Hⁿ(K) ≤ C ∫_K b f²` at every point `x`
-of `K`, with `C` depending only on `n` and `k` and not on the shape of `K`. -/
+of an `n`-simplex `K` of `ℝ^ι`. For `f` of degree at most `k`, `f(x)² Hⁿ(K) ≤ C ∫_K b f²` at every
+point `x` of `K`, with `C` depending only on `n`, `k` and the ambient space `ℝ^ι`, and not on the
+shape of `K`. -/
 theorem exists_sq_mul_measureReal_le_mul_setIntegral_bubble (n k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (b : EuclideanSpace ℝ ι → ℝ),
       (∀ w : Fin (n + 1) → ℝ, ∑ i, w i = 1 →
@@ -166,10 +138,10 @@ theorem exists_sq_mul_measureReal_le_mul_setIntegral_bubble (n k : ℕ) :
   refine ⟨C * volume.real (fullSimplex n), by positivity, fun K b hb f hf x hx ↦ ?_⟩
   have hvol : μHE[n].real K.closedInterior =
       K.cellMap.linear.normDet * volume.real (fullSimplex n) := by
-    simpa using K.setIntegral_euclideanHausdorffMeasure_closedInterior fun _ ↦ 1
+    simpa using K.setIntegral_euclideanHausdorffMeasure_closedInterior fun _ ↦ (1 : ℝ)
   rw [← K.cellMap_image_fullSimplex] at hx
   obtain ⟨y, hy, rfl⟩ := hx
-  rw [hvol, K.setIntegral_euclideanHausdorffMeasure_closedInterior]
+  rw [hvol, K.setIntegral_euclideanHausdorffMeasure_closedInterior, smul_eq_mul]
   have hbub (z : EuclideanSpace ℝ (Fin n)) :
       b (K.cellMap z) = (1 - ∑ i, z i) * ∏ i, z i := by
     rw [K.cellMap_eq_affineCombination, hb _ (by simp [Fin.sum_univ_succ]), Fin.prod_univ_succ]

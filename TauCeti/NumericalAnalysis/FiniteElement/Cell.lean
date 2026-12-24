@@ -12,12 +12,15 @@ public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Geometry.Euclidean.Altitude
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
@@ -523,6 +526,29 @@ theorem memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior {V P F : 
     MemLp f p (μHE[n].restrict K.closedInterior) := by
   rw [euclideanHausdorffMeasure_def, restrict_smul]
   exact (K.memLp_hausdorffMeasure_of_continuousOn_closedInterior hf p).smul_measure_nnreal
+
+/-- A closed `n`-simplex in a real normed affine space has finite normalized `n`-dimensional
+Euclidean Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+    (K : Simplex ℝ P n) : μHE[n] K.closedInterior < ∞ := by
+  rw [euclideanHausdorffMeasure_def, smul_apply]
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (K.hausdorffMeasure_closedInterior_lt_top le_rfl)
+
+/-- The `n`-dimensional measure of a closed `n`-simplex is at most its diameter times the
+`(n - 1)`-dimensional measure of any of its facets. -/
+theorem euclideanHausdorffMeasure_real_closedInterior_le_cellDiam_mul [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P]
+    [BorelSpace P] [NeZero n] (K : Simplex ℝ P n) (i : Fin (n + 1)) :
+    μHE[n].real K.closedInterior ≤
+      K.cellDiam * μHE[n - 1].real (K.faceOpposite i).closedInterior := by
+  obtain ⟨j, hj⟩ := exists_ne i
+  have hh : K.height i ≤ K.cellDiam := (K.height_le_dist hj.symm).trans
+    (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
+  rw [← K.volume_eq_euclideanHausdorffMeasure_real_closedInterior, K.volume_eq i,
+    volume_eq_euclideanHausdorffMeasure_real_closedInterior]
+  exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (K.height_pos i).le
+    n.cast_inv_le_one).trans hh) measureReal_nonneg
 
 /-- A function continuous on a closed simplex is integrable on it for normalized Euclidean
 Hausdorff measure in the dimension of the simplex. -/

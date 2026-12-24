@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
+import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -37,6 +41,8 @@ cell. This file collects the facts with which estimates are transferred between 
   (`Affine.Simplex.hausdorffMeasure_cellMap_image_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
   `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
+* the change of variables for surface integrals over a simplex of any codimension
+  (`Affine.Simplex.setIntegral_euclideanHausdorffMeasure_closedInterior`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
 
@@ -355,9 +361,17 @@ noncomputable def cellSize : ℝ :=
 theorem cellSize_def : K.cellSize = volume.real K.closedInterior ^ (n : ℝ)⁻¹ :=
   (rfl)
 
+/-- The size of a cell is positive. -/
+theorem cellSize_pos : 0 < K.cellSize := by
+  refine Real.rpow_pos_of_pos ?_ _
+  rw [measureReal_closedInterior_eq]
+  exact mul_pos K.abs_det_cellJacobian_pos (ENNReal.toReal_pos
+    (Measure.measure_pos_of_nonempty_interior _ (nonempty_interior_fullSimplex n)).ne'
+    (isCompact_fullSimplex n).measure_lt_top.ne)
+
 /-- The size of a cell is nonnegative. -/
 theorem cellSize_nonneg : 0 ≤ K.cellSize :=
-  Real.rpow_nonneg measureReal_nonneg _
+  K.cellSize_pos.le
 
 /-- The `n`-th power of the size of an `n`-simplex of `ℝⁿ` is its volume. -/
 @[simp]
@@ -396,5 +410,24 @@ theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
       mul_comm |_| V, mul_left_comm, mul_div_cancel_left₀ _ hV.ne']
     have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
     rwa [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
+
+/-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
+closed `n`-simplex in a Euclidean space of any dimension is the Jacobian of the map from the
+reference simplex times the integral of the composition. -/
+theorem setIntegral_euclideanHausdorffMeasure_closedInterior {ι G : Type*} [Fintype ι]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    (g : EuclideanSpace ℝ ι → G) :
+    ∫ x in K.closedInterior, g x ∂μHE[n] =
+      K.cellMap.linear.normDet • ∫ x in fullSimplex n, g (K.cellMap x) := by
+  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
+  let F : EuclideanSpace ℝ (Fin n) →ᴬ[ℝ] EuclideanSpace ℝ ι :=
+    ⟨K.cellMap, K.cellMap.continuous_of_finiteDimensional⟩
+  have hderiv (x : EuclideanSpace ℝ (Fin n)) :
+      (fderiv ℝ K.cellMap x).toLinearMap.normDet = K.cellMap.linear.normDet :=
+    congrArg (fun T ↦ T.toLinearMap.normDet) (F.fderiv (x := x))
+  have h := hL.integral_image_eq_integral_normDet_fderiv_smul
+    (isClosed_fullSimplex n).measurableSet K.cellMap_injective.injOn g
+  simpa only [finrank_euclideanSpace_fin, K.cellMap_image_fullSimplex, hderiv,
+    integral_smul] using h
 
 end Affine.Simplex
