@@ -27,8 +27,8 @@ characteristic zero it is automatically separable
 
 If a finite group acts trivially on a perfect residue field, then every residue class contains an
 invariant (`algebraMap_residueField_surjective_of_perfectField`). Perfectness cannot be dropped: on
-`k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p` and is trivial on `k`,
-but the residues of its invariants form the subfield `𝔽_p(t ^ p)`.
+`k⟦y⟧` with `k = 𝔽_p(t)`, the automorphism `t ↦ t + y`, `y ↦ y` has order `p` and acts trivially on
+the residue field `k`, but the residues of its invariants form the subfield `𝔽_p(t ^ p)`.
 -/
 
 public section

@@ -130,7 +130,7 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
   have hx : span (Set.range x) = maximalIdeal C := h x fun _ ↦ rfl
   have hfix (n : N) (j : ι) (hj : j ≠ i) : n • x j = x j :=
     Subtype.ext ((hsmul n (x j)).trans (hyN n j hj))
-  obtain ⟨I, hI⟩ := exists_span_range_eq_map_sup_span (R := C') hfix
+  obtain ⟨I, hI⟩ := exists_span_range_eq_map_sup_span (A := C') hfix
   have := isRegularLocalRing_of_maximalIdeal_eq (G := N) (hx.symm.trans hI) hres
   refine ⟨this, fun z hz ↦ span_range_eq_maximalIdeal (G := N) hx
     (fun j hj ↦ Subtype.ext ((hz j).trans (hne j hj))) (Subtype.ext ?_) hres⟩

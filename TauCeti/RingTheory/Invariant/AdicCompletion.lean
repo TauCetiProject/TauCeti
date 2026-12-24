@@ -92,29 +92,34 @@ open scoped Pointwise
 
 namespace TauCeti.Algebra.IsInvariant
 
+section DefectMap
+
+variable (A S : Type*) {G ι : Type*} [CommRing A] [CommRing S] [Algebra A S] [Group G]
+  [MulSemiringAction G S] [SMulCommClass G A S]
+
+/-- The linear map `s ↦ (e i • s - s)ᵢ` for a family `e` of elements of `G`. If `e` is surjective, its
+kernel consists of the invariants. -/
+private noncomputable def defectMap (e : ι → G) : S →ₗ[A] ι → S :=
+  LinearMap.pi fun i ↦ (MulSemiringAction.toAlgHom A S (e i)).toLinearMap - LinearMap.id
+
+private theorem proj_comp_defectMap (e : ι → G) (i : ι) :
+    LinearMap.proj i ∘ₗ defectMap A S e =
+      (MulSemiringAction.toAlgHom A S (e i)).toLinearMap - LinearMap.id :=
+  LinearMap.ext fun _ ↦ rfl
+
+private theorem exact_algebraLinearMap_defectMap [Algebra.IsInvariant A S G] {e : ι → G}
+    (he : Function.Surjective e) :
+    Function.Exact (Algebra.linearMap A S) (defectMap A S e) :=
+  fun s ↦ ⟨fun hs ↦ Algebra.IsInvariant.isInvariant (G := G) s <| he.forall.2 fun i ↦ by
+      simpa [defectMap, sub_eq_zero] using congrFun hs i,
+    fun ⟨a, ha⟩ ↦ ha ▸ funext fun i ↦ by simp [defectMap]⟩
+
+end DefectMap
+
 section FixedSubalgebraSameUniverse
 
 variable (A S G : Type*) [CommRing A] [CommRing S] [Algebra A S]
   [Group G] [Finite G] [MulSemiringAction G S] [SMulCommClass G A S]
-
-private noncomputable def defectMap :
-    S →ₗ[FixedPoints.subalgebra A S G] Fin (Nat.card G) → S :=
-  LinearMap.pi fun i ↦
-    (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S
-      ((Finite.equivFin G).symm i)).toLinearMap - LinearMap.id
-
-private theorem proj_comp_defectMap (i : Fin (Nat.card G)) :
-    LinearMap.proj i ∘ₗ defectMap A S G =
-      (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S
-        ((Finite.equivFin G).symm i)).toLinearMap - LinearMap.id :=
-  LinearMap.ext fun _ ↦ rfl
-
-private theorem exact_algebraLinearMap_defectMap :
-    Function.Exact (Algebra.linearMap (FixedPoints.subalgebra A S G) S) (defectMap A S G) :=
-  fun s ↦ ⟨fun hs ↦ ⟨⟨s, fun g ↦ by
-    simpa [defectMap, sub_eq_zero] using congrFun hs (Finite.equivFin G g)⟩, rfl⟩,
-    fun ⟨a, ha⟩ ↦ ha ▸ funext fun i ↦ by
-      simpa [defectMap, sub_eq_zero] using a.property ((Finite.equivFin G).symm i)⟩
 
 private theorem mem_range_map_algebraLinearMap_subalgebra_iff
     [IsNoetherianRing (FixedPoints.subalgebra A S G)]
@@ -123,17 +128,18 @@ private theorem mem_range_map_algebraLinearMap_subalgebra_iff
     y ∈ Set.range (AdicCompletion.map I₀ (Algebra.linearMap (FixedPoints.subalgebra A S G) S)) ↔
       ∀ g : G, AdicCompletion.map I₀
         (MulSemiringAction.toAlgHom (FixedPoints.subalgebra A S G) S g).toLinearMap y = y := by
+  let D := defectMap (FixedPoints.subalgebra A S G) S (Finite.equivFin G).symm
   have hexact := AdicCompletion.map_exact (I := I₀) (fun _ _ h ↦ Subtype.ext h)
-    (fun s ↦ Subtype.ext_iff.trans (exact_algebraLinearMap_defectMap A S G s))
-    (LinearMap.surjective_rangeRestrict (defectMap A S G))
+    (fun s ↦ Subtype.ext_iff.trans (exact_algebraLinearMap_defectMap _ S (Finite.equivFin G).symm.surjective s))
+    (LinearMap.surjective_rangeRestrict D)
   have hinj_sub := AdicCompletion.map_injective I₀
-    (f := (LinearMap.range (defectMap A S G)).subtype) Subtype.val_injective
-  have hsub : (LinearMap.range (defectMap A S G)).subtype ∘ₗ (defectMap A S G).rangeRestrict =
-      defectMap A S G := LinearMap.ext fun _ ↦ rfl
+    (f := (LinearMap.range D).subtype) Subtype.val_injective
+  have hsub : (LinearMap.range D).subtype ∘ₗ D.rangeRestrict =
+      D := LinearMap.ext fun _ ↦ rfl
   rw [← hexact y, ← hinj_sub.eq_iff, map_zero, AdicCompletion.map_comp_apply, hsub]
   refine ⟨fun hy g ↦ ?_, fun hy ↦ ?_⟩
   · have hi : AdicCompletion.map I₀
-        (LinearMap.proj (Finite.equivFin G g) ∘ₗ defectMap A S G) y = 0 := by
+        (LinearMap.proj (Finite.equivFin G g) ∘ₗ D) y = 0 := by
       rw [← AdicCompletion.map_comp_apply, hy, map_zero]
     rwa [proj_comp_defectMap, Equiv.symm_apply_apply, map_sub, LinearMap.sub_apply,
       AdicCompletion.map_id, LinearMap.id_apply, sub_eq_zero] at hi
@@ -576,21 +582,15 @@ theorem isAdicComplete {R A : Type*} (G : Type*) [CommRing R] [CommRing A] [Alge
     [FaithfulSMul R A] [Group G] [MulSemiringAction G A] [SMulCommClass G R A]
     [Algebra.IsInvariant R A G] {I : Ideal R} (hI : I.FG) [IsAdicComplete I A] :
     IsAdicComplete I R := by
-  let f : A →ₗ[R] (G → A) := LinearMap.pi fun g ↦
-    DistribSMul.toLinearMap R A g - LinearMap.id
-  have hmem (r : R) : Algebra.linearMap R A r ∈ LinearMap.ker f := by
-    simp [f, funext_iff]
+  let f := defectMap R A (id : G → G)
+  have hf := (exact_algebraLinearMap_defectMap R A (G := G) Function.surjective_id).linearMap_ker_eq
+  have hinj := FaithfulSMul.algebraMap_injective R A
   let e : R ≃ₗ[R] LinearMap.ker f :=
-    .ofBijective ((Algebra.linearMap R A).codRestrict _ hmem)
-      ⟨fun r s h ↦ FaithfulSMul.algebraMap_injective R A (by simpa using congr(($h : A))),
-        fun a ↦ by
-          obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) (G := G) (a : A) fun g ↦ by
-            simpa [f, sub_eq_zero] using congrFun (LinearMap.mem_ker.1 a.property) g
-          exact ⟨r, Subtype.ext (by simpa using hr)⟩⟩
+    (LinearEquiv.ofInjective (Algebra.linearMap R A) hinj).trans (.ofEq _ _ hf.symm)
   have hA : IsDerivedComplete I A := .of_isAdicComplete
   exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff hI).2
     ⟨(hA.ker (.pi fun _ ↦ hA) f).of_linearEquiv e.symm,
-      .of_injective I (Algebra.linearMap R A) (FaithfulSMul.algebraMap_injective R A)⟩
+      .of_injective I (Algebra.linearMap R A) hinj⟩
 
 /-- **Finiteness over the invariants of a complete ring.** Let `R` be the ring of invariants of a
 finite group acting on a ring `A`, complete along a finitely generated stable ideal `J`. If `A ⧸ J`
