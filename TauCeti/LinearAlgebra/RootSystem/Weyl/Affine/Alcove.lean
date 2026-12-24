@@ -211,7 +211,7 @@ theorem root'_affineCoreflection_highestRoot_pos {x : N} (hx : x ∈ fundamental
     rw [← P.algebraMap_pairingIn ℤ, algebraMap_int_eq, eq_intCast]
     exact_mod_cast b.pairingIn_highestRoot_right_nonneg hj
   rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul,
-    ← neg_sub, neg_mul, sub_neg_eq_add]
+    ← neg_sub 1, neg_mul, sub_neg_eq_add]
   exact add_pos_of_pos_of_nonneg (root'_pos_of_isPos hx'.1 hj)
     (mul_nonneg (sub_nonneg.mpr hx'.2.le) hp)
 
