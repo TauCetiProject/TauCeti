@@ -45,14 +45,14 @@ every kernel of the list `ks` gives mass at least `c` to staying at `z` and to e
 edge of `G`. Then from every state `x` at distance at most `ks.length` from `z` in `G`, the
 product `ks.prod` gives mass at least `c ^ ks.length` to `z`: follow a shortest walk to `z`, then
 stay there. -/
-theorem pow_length_le_list_prod_apply_singleton [MeasurableSingletonClass α] (G : SimpleGraph α)
-    {z : α} {c : ℝ≥0∞} {ks : List (Kernel α α)} (hz : ∀ κ ∈ ks, c ≤ κ z {z})
+theorem pow_length_le_list_prod_apply_singleton (G : SimpleGraph α) {z : α} {c : ℝ≥0∞}
+    {ks : List (Kernel α α)} (hz : ∀ κ ∈ ks, c ≤ κ z {z})
     (hadj : ∀ κ ∈ ks, ∀ x y, G.Adj x y → c ≤ κ x {y}) {x : α} (hx : G.edist x z ≤ ks.length) :
     c ^ ks.length ≤ ks.prod x {z} := by
   induction ks using List.reverseRecOn generalizing x with
   | nil =>
     obtain rfl : x = z := by simpa using hx
-    simp
+    simp [one_apply, Measure.dirac_apply_of_mem]
   | append_singleton ks κ ih =>
     simp only [List.mem_append, List.mem_singleton] at hz hadj
     have ih' : ∀ y, G.edist y z ≤ ks.length → c ^ ks.length ≤ ks.prod y {z} := fun y hy ↦
