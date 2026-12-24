@@ -51,10 +51,10 @@ open Filter Metric Polynomial Set Topology
 
 namespace Polynomial
 
-/-- **Continuity of roots along an ultrafilter.** Let `f` be a nonzero split polynomial over a normed
-field, and let `F x` be polynomials of degree at most that of `f` whose coefficients converge to
-those of `f` along an ultrafilter. Then any choice of roots `a x` of the `F x` converges along the
-ultrafilter to a root of `f`. -/
+/-- **Continuity of roots along an ultrafilter.** Let `f` be a nonzero split polynomial over a
+normed field, and let `F x` be polynomials of degree at most that of `f` whose coefficients converge
+to those of `f` along an ultrafilter. Then any choice of roots `a x` of the `F x` converges along
+the ultrafilter to a root of `f`. -/
 theorem Splits.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField K]
     {𝒰 : Ultrafilter X} {f : K[X]} (hs : f.Splits) (hf : f ≠ 0) {F : X → K[X]} {a : X → K}
     (hdeg : ∀ᶠ x in 𝒰, (F x).natDegree ≤ f.natDegree)
@@ -71,7 +71,8 @@ theorem Splits.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedFiel
   have hfa : Tendsto (fun x ↦ f.eval (a x)) 𝒰 (𝓝 0) := by
     obtain ⟨δ, -, hδ, hle⟩ := exists_tendsto_eventually_norm_eval_sub_le hdeg hcoeff
     refine squeeze_zero_norm' ?_ (by simpa using hδ.const_mul 2)
-    filter_upwards [hle, ha, hδ.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)] with x hx hax hδx
+    filter_upwards [hle, ha, hδ.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)]
+      with x hx hax hδx
     have h := (hx (a x)).1
     rw [hax.eq_zero, zero_sub, norm_neg] at h
     nlinarith [norm_nonneg (f.eval (a x))]
