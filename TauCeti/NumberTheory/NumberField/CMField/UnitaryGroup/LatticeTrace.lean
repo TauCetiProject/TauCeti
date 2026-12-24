@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates.FrameMatrix
+public import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Trace.RingHom
 
@@ -90,5 +91,42 @@ theorem frameMatrix_mulVec_realImage_star_smul_mem {n I : Type*} [Fintype n] [De
     ring
   rw [frameMatrix_mulVec_realImage, hsum, ← mul_assoc, mul_comm]
   exact hΛ a _ hb
+
+/-- **Torsion periods of the frame forms.** Suppose the CM type consists of all extensions of
+`ι : K →+* ℂ`, let `Λ ⊂ ℂ` be stable under the base integers, and let `b * ι c ∈ Λ` for some
+nonzero `c ∈ K`. Then, with no integrality condition on the frame vector or on the rational
+vector, row `i` of the frame matrix at scale `b` sends the real image of every rational vector
+`γ` to a torsion point of `Λ`: some positive multiple lands in `Λ`. -/
+theorem frameMatrix_mulVec_realImage_mem_torsionPoints {n I : Type*} [Fintype n] [DecidableEq n]
+    (W : WeilData Φ) (ι : K →+* ℂ)
+    (hΦ : (Φ : Set (E →+* ℂ)) = {φ | φ.comp (algebraMap K E) = ι})
+    {Λ : Submodule ℤ ℂ} (hΛ : ∀ a : 𝓞 K, ∀ l ∈ Λ, ι (a : K) * l ∈ Λ)
+    {b : ℂ} {c : K} (hc : c ≠ 0) (hb : b * ι c ∈ Λ) {w : I → E} {γ : n → E} (i : I × n) :
+    (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ Λ.torsionPoints := by
+  obtain ⟨j, k⟩ := i
+  -- The Hermitian pairing in the complex coordinates is the image of the relative trace `t`.
+  have hsum : ∑ τ, Φ.embedding τ (γ k) * conj (Φ.embedding τ (w j)) =
+      ι (Algebra.trace K E (γ k * star (w j))) := by
+    rw [ι.apply_trace_eq_finsum, ← hΦ, Φ.finsum_mem_eq_sum_embedding]
+    simp only [map_mul, star_eq_complexConj, complexEmbedding_complexConj]
+  rw [frameMatrix_mulVec_realImage, hsum, Submodule.mem_torsionPoints_iff]
+  -- Clear the denominator of `t / c` to a base integer `a`; then `m • (b * ι t) = ι a * (b * ι c)`.
+  set t : K := Algebra.trace K E (γ k * star (w j))
+  obtain ⟨m, hm, hint⟩ := exists_integral_multiples ℤ ℚ ({t / c} : Finset K)
+  have hιc : ι c ≠ 0 := by simpa using (map_ne_zero_iff ι ι.injective).2 hc
+  have hintc : IsIntegral ℤ (m • (t / c)) := hint _ (Finset.mem_singleton_self _)
+  set x : K := m • (t / c) with hx
+  have hcoe : ((⟨x, hintc⟩ : 𝓞 K) : K) = x := RingOfIntegers.coe_mk hintc
+  have hz : (m : ℤ) • (b * ι t) = ι x * (b * ι c) := by
+    rw [hx, zsmul_eq_mul, zsmul_eq_mul, map_mul, map_intCast, map_div₀]
+    field_simp
+  have hmem : (m : ℤ) • (b * ι t) ∈ Λ := by
+    rw [hz, ← hcoe]; exact hΛ ⟨x, hintc⟩ _ hb
+  refine ⟨m.natAbs, Int.natAbs_ne_zero.mpr hm, ?_⟩
+  have h2 : (m.natAbs : ℤ) • (b * ι t) ∈ Λ := by
+    rcases Int.natAbs_eq m with h | h
+    · rw [← h]; exact hmem
+    · rw [show (m.natAbs : ℤ) = -m by omega, neg_zsmul]; exact Λ.neg_mem hmem
+  rwa [natCast_zsmul] at h2
 
 end TauCeti.WeilData
