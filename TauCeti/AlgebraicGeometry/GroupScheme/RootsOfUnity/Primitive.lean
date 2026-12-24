@@ -34,9 +34,10 @@ Applied to the tautological section of `μ_N` over the scheme `μ_N` itself
 (`TauCeti.GroupScheme.muTautologicalSection`), it gives the scheme of primitive `N`-th roots of
 unity over `S` (`TauCeti.GroupScheme.IsPrimitiveSection.existsUnique_comp_ι_eq`). It is used to show
 that, where `N` is invertible, `μ_N` acquires a primitive section after a finite étale cover of `S`
-(`TauCeti.GroupScheme.exists_isPrimitiveSection`). The counterpart over an affine base `Spec R`,
-through the cyclotomic polynomial, is the scheme `Spec R[X]/(Φ_N)` of
-`TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive`.
+(`TauCeti.GroupScheme.exists_isPrimitiveSection`). Over an affine base `Spec R` in which `N` is
+invertible, the scheme `Spec R[X]/(Φ_N)` of `TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive`
+is another description of it; in general the two differ, since no root of unity is primitive in a
+residue field whose characteristic divides `N`.
 
 If `S` carries a primitive section `ζ`, then `N` is invertible on `S`, so `μ_N` is étale, and every
 root of unity in a field over `S` is a power of `ζ`. Hence the sections `ζ^a`, for `a ∈ ℤ/Nℤ`,
@@ -156,9 +157,10 @@ theorem primitiveLocus_muSectionPullback (f : S' ⟶ S) :
   ext s
   simp only [SetLike.mem_coe, Scheme.Hom.mem_preimage, mem_primitiveLocus_iff, ← map_pow]
   rw [← map_one (muSectionPullback N f)]
-  exact forall₃_congr fun k _ _ ↦ not_congr <| AlgebraicGeometry.left_apply_eq_iff_of_isPullback
-    (isPullback_diagonalizableBaseChangeMap _ f) (muSectionPullback_left_comp f _)
-    (muSectionPullback_left_comp f _) s
+  refine forall₃_congr fun k _ _ ↦ not_congr ?_
+  rw [AlgebraicGeometry.left_apply_eq_iff_of_isPullback
+    (isPullback_diagonalizableBaseChangeMap _ f) _ (muSectionPullback_left_comp f _),
+    ← Scheme.Hom.comp_apply, muSectionPullback_left_comp, Scheme.Hom.comp_apply]
 
 variable {ζ} in
 /-- The base change of `ζ` along `f` is primitive exactly when `f` lands in the primitive locus of
