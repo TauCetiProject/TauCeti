@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.SetBernoulli
 public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
+import TauCeti.MeasureTheory.MeasurableSpace.SetTrace
+import TauCeti.Probability.Independence.Map
 import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
@@ -16,10 +20,13 @@ import TauCeti.Probability.Process.Tail.InfinitePi
 
 Under Mathlib's `setBer(u, p)`, each element of `u` belongs to the random set with probability
 `p`, independently of the others. Pulling back along an embedding preserves this law on the
-pulled-back eligible set. For a finite set `F ⊆ u` this file computes the probability that every
-element of `F` belongs to the random set, `p ^ #F`, and the probability that none of them does,
-`(1 - p) ^ #F`. More generally, for disjoint finite `A, B ⊆ u`, all of `A` and none of `B`
-belong to it with probability `p ^ #A * (1 - p) ^ #B`. These are the cylinder events read off
+pulled-back eligible set, and the trace `s ∩ D` of the random set on a set `D` is again a Bernoulli
+random set, with eligible set `u ∩ D`; traces on disjoint sets are independent. For a finite set
+`F ⊆ u` this file computes the probability that every element of `F` belongs to the random set,
+`p ^ #F`, and the probability that none of them does, `(1 - p) ^ #F`. More generally, for disjoint
+finite `A, B ⊆ u`, all of `A` and none of `B` belong to it with probability
+`p ^ #A * (1 - p) ^ #B`, and for a finite `F` the number of elements of the random set in `F` has
+the binomial law `Bin(#(u ∩ F), p)`. These are the cylinder events read off
 finitely many coordinates of the product measure behind `setBer(u, p)`.
 
 The random sets `setBer(u, p)` for all parameters `p` are coupled monotonically: if `U` is a family
@@ -92,6 +99,53 @@ theorem map_preimage_setBernoulli {κ : Type*} (e : κ ↪ ι) (p : I) :
     MeasurableEquiv.setOfPred.measurable, hcomp,
     ← map_map (g := fun f : κ → Prop => {i | f i}) MeasurableEquiv.setOfPred.measurable
       hcoordMeas, hprod]
+
+variable (u) in
+/-- The trace `s ∩ D` on a set `D` of a Bernoulli random set of `setBer(u, p)` is a Bernoulli random
+set of `setBer(u ∩ D, p)`. -/
+theorem map_inter_setBernoulli (D : Set ι) (p : I) :
+    setBer(u, p).map (· ∩ D) = setBer(u ∩ D, p) := by
+  have hf : ∀ i, Measurable fun x : Prop => x ∧ i ∈ D := fun i =>
+    measurable_id.and measurable_const
+  have hcomp : (fun s : Set ι => s ∩ D) ∘ (fun P : ι → Prop => {i | P i}) =
+      (fun P : ι → Prop => {i | P i}) ∘ fun P i => P i ∧ i ∈ D := rfl
+  rw [setBernoulli_eq_map, setBernoulli_eq_map,
+    map_map (f := fun P : ι → Prop => {i | P i}) (TauCeti.MeasureTheory.measurable_set_inter D)
+      MeasurableEquiv.setOfPred.measurable, hcomp,
+    ← map_map (g := fun P : ι → Prop => {i | P i}) MeasurableEquiv.setOfPred.measurable
+      (measurable_pi_iff.2 fun i => (measurable_pi_apply i).and measurable_const),
+    infinitePi_map_pi (μ := fun i : ι => Ber(i ∈ u, False, p)) hf]
+  congr 2
+  funext i
+  rw [map_bernoulliMeasure' _ _ (hf i)]
+  simp [Set.mem_inter_iff]
+
+/-- The traces `s ∩ D` and `s ∩ D'` of a Bernoulli random set on two disjoint sets are
+independent. -/
+theorem indepFun_inter_setBernoulli {D D' : Set ι} (hD : Disjoint D D') (p : I) :
+    IndepFun (· ∩ D) (· ∩ D') setBer(u, p) := by
+  let m : ι → MeasurableSpace (ι → Prop) := fun i =>
+    MeasurableSpace.comap (fun P : ι → Prop => P i) inferInstance
+  have hind : iIndep m (infinitePi fun i : ι => Ber(i ∈ u, False, p)) := by
+    rw [← iIndepFun_iff_iIndep]
+    exact iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id
+  have hle : ∀ i, m i ≤ MeasurableSpace.pi := fun i => (measurable_pi_apply i).comap_le
+  -- The trace on `E` of the set `{i | P i}` only reads the coordinates of `P` in `E`.
+  have hmeas : ∀ E : Set ι, Measurable[⨆ i ∈ E, m i] fun P : ι → Prop => {i | P i} ∩ E := by
+    intro E
+    refine @measurable_set_iff _ _ (⨆ i ∈ E, m i) _ |>.2 fun i => ?_
+    by_cases hi : i ∈ E
+    · simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, hi, and_true]
+      exact (comap_measurable (fun P : ι → Prop => P i)).mono
+        (le_iSup₂ (f := fun j (_ : j ∈ E) => m j) i hi) le_rfl
+    · simp only [Set.mem_inter_iff, hi, and_false]
+      exact @measurable_const _ _ _ (⨆ i ∈ E, m i) _
+  have hset : Measurable fun P : ι → Prop => {i | P i} := MeasurableEquiv.setOfPred.measurable
+  rw [setBernoulli_eq_map, indepFun_map_iff_comp hset.aemeasurable
+    (TauCeti.MeasureTheory.measurable_set_inter D).aemeasurable
+    (TauCeti.MeasureTheory.measurable_set_inter D').aemeasurable, IndepFun_iff_Indep]
+  exact indep_of_indep_of_le (indep_iSup_of_disjoint hle hind hD) (hmeas D).comap_le
+    (hmeas D').comap_le
 
 /-- The elements `i` of a finite set `F ⊆ u` have the prescribed memberships `b i` in the random
 set of `setBer(u, p)` with probability `∏ i ∈ F, Ber(True, False, p) {b i}`: the event is the
@@ -170,6 +224,23 @@ theorem setBernoulli_real_setOf_subset_and_disjoint (p : I) {A B : Finset ι}
     setBer(u, p).real {s | (A : Set ι) ⊆ s ∧ Disjoint (B : Set ι) s} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, setBernoulli_setOf_subset_and_disjoint p hA hB hAB]
+
+/-- For a finite eligible set `u`, the number of elements of a Bernoulli random set of
+`setBer(u, p)` has the binomial law `Bin(#u, p)`. -/
+theorem map_ncard_setBernoulli [Countable ι] (hu : u.Finite) (p : I) :
+    setBer(u, p).map Set.ncard = Bin(u.ncard, p) :=
+  Measure.ext_of_singleton fun k => by
+    rw [map_ncard_setBernoulli_singleton hu, binomial_singleton]
+
+/-- The number of elements in a finite set `F` of a Bernoulli random set of `setBer(u, p)` has the
+binomial law `Bin(#(u ∩ F), p)`. -/
+theorem setBernoulli_setOf_ncard_inter [Countable ι] {F : Set ι} (hF : F.Finite) (p : I) (k : ℕ) :
+    setBer(u, p) {s | (s ∩ F).ncard = k} = Bin((u ∩ F).ncard, p) {k} := by
+  rw [← map_ncard_setBernoulli (hF.subset Set.inter_subset_right), ← map_inter_setBernoulli,
+    map_map measurable_ncard (TauCeti.MeasureTheory.measurable_set_inter F),
+    map_apply (measurable_ncard.comp (TauCeti.MeasureTheory.measurable_set_inter F))
+      (measurableSet_singleton k)]
+  rfl
 
 /-! ### The monotone coupling -/
 

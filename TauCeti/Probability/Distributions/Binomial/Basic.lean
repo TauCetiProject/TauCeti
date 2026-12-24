@@ -39,6 +39,8 @@ characterization of Mathlib's binomial measure.  The native law remains
 * `TauCeti.Probability.charFun_map_cast_binomial` computes its characteristic function;
 * `TauCeti.Probability.binomial_zero_right` and `TauCeti.Probability.binomial_one_right` identify
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
+* `TauCeti.Probability.binomial_singleton_one_eq_one_iff`: `Bin(n, p)` is the point mass at `1`
+  exactly when `n = 1` and `p = 1`;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
@@ -161,6 +163,31 @@ theorem binomial_zero_right (n : ℕ) : Bin(n, 0) = Measure.dirac 0 := by
 @[simp]
 theorem binomial_one_right (n : ℕ) : Bin(n, 1) = Measure.dirac n := by
   simp [binomial, Set.ncard_Iio_nat]
+
+/-- The binomial law `Bin(n, p)` is the point mass at `1` exactly when `n = 1` and `p = 1`. -/
+theorem binomial_singleton_one_eq_one_iff {n : ℕ} {p : unitInterval} :
+    Bin(n, p) {1} = 1 ↔ n = 1 ∧ p = 1 := by
+  constructor
+  · intro h
+    -- The masses at `0` and `1` add up to at most `1`, so `Bin(n, p)` does not charge `0`.
+    have h0 : Bin(n, p) {0} = 0 := by
+      have hle : Bin(n, p) {0} + Bin(n, p) {1} ≤ 1 := by
+        rw [← measure_union (by simp) (measurableSet_singleton 1)]
+        exact prob_le_one
+      rw [h] at hle
+      exact nonpos_iff_eq_zero.1 (ENNReal.le_of_add_le_add_right ENNReal.one_ne_top
+        (hle.trans (zero_add 1).ge))
+    rw [binomial_singleton, ENNReal.ofReal_eq_zero] at h0
+    simp only [Nat.choose_zero_right, Nat.cast_one, pow_zero, one_mul, Nat.sub_zero] at h0
+    have hp : (p : ℝ) = 1 := by
+      have := le_antisymm h0 (pow_nonneg (sub_nonneg.2 p.property.2) n)
+      linarith [eq_zero_of_pow_eq_zero this]
+    obtain rfl : p = 1 := Subtype.ext hp
+    refine ⟨?_, rfl⟩
+    by_contra hn
+    simp [hn] at h
+  · rintro ⟨rfl, rfl⟩
+    simp
 
 /-- The convolution of two native binomial laws with the same success probability is binomial,
 with the numbers of trials added. -/
