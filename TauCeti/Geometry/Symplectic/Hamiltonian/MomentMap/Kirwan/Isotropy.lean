@@ -19,11 +19,14 @@ Let a compact connected Lie group `G` act smoothly on a manifold `M` with a nond
 regular `X ∈ t`, with closed Weyl chamber `C` and chamber map `μ₊ : M → C`
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`).
 
-The principal cross-section theorem of Lerman, Meinrenken, Tolman and Woodward says that on the
-cross-section over the open star of the principal face `τ` of `C`, the smallest face containing the
-image of `μ₊`, the derived algebra `⁅𝔤_τ, 𝔤_τ⁆` of the coadjoint stabilizer of the face acts
-trivially, so that the principal cross-section is a Hamiltonian space for a torus. This file proves
-the infinitesimal form of this statement.
+Let `τ` be the principal face of `C`, the smallest face containing the image of `μ₊`, and let `W_τ`
+be the open chamber of the roots not vanishing on `τ`, so that `C ∩ W_τ` is the open star of `τ`. A
+theorem of Lerman, Meinrenken, Tolman and Woodward says that on the cross-section `μ⁻¹(B(C ∩ W_τ))`
+over this open star, the derived algebra `⁅𝔤_τ, 𝔤_τ⁆` of the coadjoint stabilizer of the face acts
+trivially, so that `μ⁻¹(B(C ∩ W_τ))` is a Hamiltonian space for a torus. It contains the principal
+cross-section `μ⁻¹(B(C°))` over the open chamber, studied in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.CrossSection`. This file proves the
+infinitesimal form of the theorem.
 
 * **Locally.** Let `p ∈ C`, let `z ∈ M` with `μ z = B p`, and suppose that near `z` every root
   vanishing at `p` vanishes at `μ₊ y`. Then for `ξ, η` in the stabilizer `𝔤_{B p}` of `B p`, the
@@ -51,14 +54,15 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
 * `lie_mem_isotropy_of_eventually_apply_eq_zero`: at a point `z` with `μ z = B p` near which the
   chamber map stays on the face of `p`, the generators of `⁅𝔤_{B p}, 𝔤_{B p}⁆` vanish.
-* `lie_mem_isotropy_of_apply_eq_zero`: the same at every point `z` with `μ z = B q` for `q` in the
-  open star of a face containing the values of the chamber map near it, such as the principal
-  face.
+* `lie_mem_isotropy_of_apply_eq_zero`: the same at every point `z` with `μ z = B q` for
+  `q ∈ C ∩ W_p`, when the roots vanishing at `p` vanish at every value of `μ₊` in `W_p`, as for `p`
+  in the relative interior of the principal face.
 
 ## References
 
 * E. Lerman, E. Meinrenken, S. Tolman and C. Woodward, *Nonabelian convexity by symplectic cuts*,
-  Topology 37 (1998), 245–259, Theorem 3.1 (arXiv:dg-ga/9603015) (the principal cross-section).
+  Topology 37 (1998), 245–259, Theorem 3.1 (arXiv:dg-ga/9603015) (the cross-section over
+  the principal face).
 * V. Guillemin and S. Sternberg, *Convexity properties of the moment mapping, II*, Invent. Math.
   77 (1984), 533–546 (the symplectic cross-section).
 -/

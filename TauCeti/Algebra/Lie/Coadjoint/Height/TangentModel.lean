@@ -222,6 +222,7 @@ theorem lieAnnihilator_le_lieAnnihilator (hD : IsRootPlaneDecomposition B t α E
   -- `x` centralizes `p`, so it lies in the kernel of the Hessian `h_(q,p)`. By `hpq` that kernel is
   -- the centralizer of `q`.
   have hker : x ∈ LinearMap.ker (B.heightHessian q p) := by
+    rw [LinearMap.mem_ker]
     ext C
     rw [heightHessian_apply, hB.apply_lie_lie_comm (hD.lie_eq_zero p.property q.property), hxp]
     simp
