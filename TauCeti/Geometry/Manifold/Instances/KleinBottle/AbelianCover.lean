@@ -392,6 +392,14 @@ theorem isAddQuotientCoveringMap_toKleinBottle :
     isLocalDiffeomorph_toKleinBottle.contMDiff.continuous toKleinBottle_surjective)
     |>.isAddQuotientCoveringMap_of_properlyDiscontinuousVAdd toKleinBottle_eq_toKleinBottle_iff
 
+/-- The covering map of the abelian cover is continuous. -/
+theorem continuous_toKleinBottle : Continuous toKleinBottle :=
+  isAddQuotientCoveringMap_toKleinBottle.continuous
+
+/-- The projection of the abelian cover onto the Klein bottle is a covering map. -/
+theorem isCoveringMap_toKleinBottle : IsCoveringMap toKleinBottle :=
+  isAddQuotientCoveringMap_toKleinBottle.isCoveringMap
+
 /-! ### The orbit space is the Klein bottle -/
 
 /-- The map from the orbit space of `ℤ × ℤ/2` induced by the covering map. -/
