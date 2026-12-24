@@ -39,7 +39,9 @@ that the law depends on the kernels of the policy only almost everywhere
 followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the expectations of
 the reward of one round (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices.
+play in the sets containing their choices, and under the constant policy at an arm
+(`TauCeti.Bandit.Policy.const`) every round plays that arm almost surely
+(`TauCeti.Bandit.ae_forall_arm_eq_const`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
 current state; a bandit has no state, and its reward is drawn after the arm, so its trajectory
@@ -496,6 +498,25 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
 
+/-- The constant policy at the arm `a`: it plays `a` in every round, whatever the history. -/
+def const (a : ι) : Policy ι where
+  first := Measure.dirac a
+  next _ := Kernel.const _ (Measure.dirac a)
+  isProbabilityMeasure_first := inferInstance
+  isMarkovKernel_next _ := inferInstance
+
+/-- The law of the first arm of the constant policy at `a` is the point mass at `a`. -/
+@[simp]
+theorem const_first (a : ι) : (const a).first = Measure.dirac a := (rfl)
+
+/-- Every kernel of the constant policy at `a` is the constant kernel of the point mass at `a`. -/
+@[simp]
+theorem const_next (a : ι) (n : ℕ) : (const a).next n = Kernel.const _ (Measure.dirac a) := (rfl)
+
+/-- The constant policy at `a` plays in the singletons `{a}`. -/
+theorem const_playsIn (a : ι) : (const a).PlaysIn fun _ _ ↦ {a} :=
+  ⟨fun _ ↦ Measure.dirac_apply_of_mem rfl, fun _ _ ↦ Measure.dirac_apply_of_mem rfl⟩
+
 end Policy
 
 variable [Countable ι] [MeasurableSingletonClass ι]
@@ -525,5 +546,10 @@ theorem ae_forall_mem_of_playsIn (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKe
     rw [← envLaw_map_history_arm_succ ρ π n] at h
     filter_upwards [ae_of_ae_map (by fun_prop) h] with ω hω
     exact hmem (hπ.2 n ω) hω
+
+/-- Under the constant policy at `a`, almost surely every round plays `a`. -/
+theorem ae_forall_arm_eq_const (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)] (a : ι) :
+    ∀ᵐ ω ∂(envLaw ρ (Policy.const a)), ∀ t, (ω t).1 = a :=
+  ae_forall_mem_of_playsIn ρ (Policy.const_playsIn a)
 
 end TauCeti.Bandit
