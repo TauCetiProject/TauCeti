@@ -72,9 +72,8 @@ theorem sum_insert_eq_sum_powerset {M : Type*} [AddCommMonoid M] (ha : a ∉ s)
   refine sum_nbij' (fun B ↦ insert a s \ B) (fun u ↦ insert a (s \ u)) (fun B hB ↦ ?_)
     (fun u _ ↦ ?_) (fun B hB ↦ ?_) (fun u hu ↦ hleft (mem_powerset.mp hu)) (fun B hB ↦ ?_)
   · obtain ⟨-, -, haB⟩ := mem_filter.mp hB
-    refine mem_powerset.mpr fun x hx ↦ ?_
-    obtain ⟨hx, hxB⟩ := mem_sdiff.mp hx
-    exact (mem_insert.mp hx).resolve_left fun h ↦ hxB (h ▸ haB)
+    rw [mem_powerset, insert_sdiff_of_mem s haB]
+    exact sdiff_subset
   · exact mem_filter.mpr ⟨mem_powerset.mpr (insert_subset_insert a sdiff_subset),
       insert_nonempty _ _, mem_insert_self _ _⟩
   · obtain ⟨hBs, -, haB⟩ := mem_filter.mp hB

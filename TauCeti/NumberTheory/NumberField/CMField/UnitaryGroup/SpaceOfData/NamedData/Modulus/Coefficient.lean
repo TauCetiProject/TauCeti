@@ -41,6 +41,8 @@ translations divisible by `𝔪`.
 * `TauCeti.WeilData.sum_innerSL_modDatum_completedIdealAddChar_finHeisenbergOp`,
   `TauCeti.WeilData.sum_innerSL_modDatum_completedIdealAddChar_dataHeisenbergRep`: the sums over
   the characters modulo `𝔪`.
+* `TauCeti.WeilData.matrixTraceChar`: the additive character `y ↦ ψ_𝔪(tr(y Λ))` of matrices of
+  residues modulo `𝔪 Ô`.
 
 ## Attribution
 
@@ -51,7 +53,9 @@ Apache 2.0; it descends from https://github.com/lsernau/grh-lean). There the cha
 trace characters of matrices modulo `𝔪`, the residues are taken in `𝒪_E / 𝔪`, and the
 coefficients are taken after the Weil action of a point. Here the characters are the dot-product
 characters of `R_𝔪^ι`, and the Weil action is left to `TauCeti.WeilData.innerSL_pairWeilRep` and
-`TauCeti.WeilData.pairWeilRep_dataHeisenbergRep`.
+`TauCeti.WeilData.pairWeilRep_dataHeisenbergRep`. The character `matrixTraceChar` is the datum
+`ψ_Λ` written inline in `New.Data.choiceFn` in
+`src/New/OneLift/ComparisonOperator/ExchangeData.lean` of the same repository and commit.
 -/
 
 public section
@@ -106,8 +110,8 @@ theorem innerSL_modDatum_dataHeisenbergRep_modDatum
     have h0 : ((0, z.2) : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) =
         W.finVec (W.α⁻¹ • z.2) := by
       rw [finVec_apply, smul_inv_smul]
-    rw [h0, dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
-    exact Submodule.smul_mem _ _ (W.finHeisenbergOp_mem_finitePart ε _ (hF Ψ'))
+    rw [h0]
+    exact W.dataHeisenbergRep_finVec_mem_finitePart ε _ (hF Ψ')
   have hΨ := hF Ψ
   rw [modDatum_vacuum] at hΨ hz
   rw [W.modDatum_def h𝔪 Ψ v, W.modDatum_def h𝔪 Ψ' w, dataHeisenbergRep_realIntegrated,
@@ -266,4 +270,23 @@ theorem sum_innerSL_modDatum_completedIdealAddChar_dataHeisenbergRep
     dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul, smul_eq_mul]
   rw [← Finset.mul_sum, ← Finset.mul_sum,
     W.sum_innerSL_modDatum_completedIdealAddChar_finHeisenbergOp h𝔪 ht, mul_ite, mul_zero]
+
+/-- The additive character `y ↦ ψ_𝔪(tr(y Λ))` of the residues modulo `𝔪 Ô` of the maps
+`n′ × n`, attached to a matrix `Λ` of residues, with `ψ_𝔪` the primitive character
+`completedIdealAddChar` of `Ô / 𝔪 Ô` for the idele `t` representing `𝔪`. -/
+def matrixTraceChar {n n' : Type*} [Fintype n] [Fintype n']
+    (Λ : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart))
+    (y : n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) : ℂ :=
+  completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
+    𝔪.finitePart_ne_bot ht (y ⬝ᵥ fun p ↦ Λ p.2 p.1)
+
+omit [DecidableEq (InfinitePlace E)] in
+/-- The value of `matrixTraceChar` at `y` is `ψ_𝔪(tr(y Λ))`. -/
+theorem matrixTraceChar_apply {n n' : Type*} [Fintype n] [Fintype n']
+    (Λ : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart))
+    (y : n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
+    W.matrixTraceChar ht Λ y = completedIdealAddChar W.selfDualAddChar
+      W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht (y ⬝ᵥ fun p ↦ Λ p.2 p.1) :=
+  (rfl)
+
 end TauCeti.WeilData

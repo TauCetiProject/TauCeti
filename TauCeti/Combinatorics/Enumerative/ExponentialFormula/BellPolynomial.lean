@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Insert
 import TauCeti.Order.Partition.Surjection
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -112,16 +113,6 @@ theorem sum_finpartition_prod_X_eq_partialBell {α : Type*} [DecidableEq α] (s 
         ∏ B ∈ P.parts, (X B.card : MvPolynomial ℕ R) = partialBell R s.card k := by
   rw [sum_finpartition_prod_eq_sum_finpartition_fin, partialBell_def]
 
-/-- `B_{0,0} = 1`: the empty set has exactly one partition, into zero blocks. -/
-@[simp]
-theorem partialBell_zero_zero : partialBell R 0 0 = 1 := by
-  have h : ∀ P : Finpartition (univ : Finset (Fin 0)), P.parts = ∅ := fun P =>
-    Finpartition.parts_eq_empty_iff.mpr (by simp)
-  rw [partialBell_def, Finset.sum_eq_single (⊥ : Finpartition (univ : Finset (Fin 0)))]
-  · simp [h]
-  · exact fun P _ hP => absurd (Finpartition.ext (by rw [h, h])) hP
-  · simp [h]
-
 /-- `B_{n+1,0} = 0`: a nonempty set has no partition into zero blocks. -/
 @[simp]
 theorem partialBell_succ_zero (n : ℕ) : partialBell R (n + 1) 0 = 0 := by
@@ -168,19 +159,22 @@ theorem partialBell_self (n : ℕ) : partialBell R n n = X 1 ^ n := by
       (by rw [hbot, (mem_filter.mp hP).2])).symm hne
   · exact fun h => (h (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbot⟩)).elim
 
+/-- `B_{0,0} = 1`: the empty set has exactly one partition, into zero blocks. -/
+@[simp]
+theorem partialBell_zero_zero : partialBell R 0 0 = 1 := by
+  simpa using partialBell_self R 0
+
 /-- `B_{n,k}` involves only `x₁, …, x_{n-k+1}`: a block of a partition of an `n`-element set into
 `k` blocks has between `1` and `n - k + 1` elements. -/
 theorem vars_partialBell (n k : ℕ) : (partialBell R n k).vars ⊆ Icc 1 (n + 1 - k) := by
   refine (vars_sum_subset _ _).trans (biUnion_subset.2 fun P hP ↦ (vars_prod _).trans
     (biUnion_subset.2 fun B hB ↦ vars_X_subset.trans (singleton_subset_iff.2 ?_)))
   have hk := (mem_filter.mp hP).2
-  have hpos : ∀ C ∈ P.parts, 1 ≤ #C := fun C hC ↦ card_pos.mpr (P.nonempty_of_mem_parts hC)
-  have hsum := P.sum_card_parts
-  rw [← add_sum_erase _ _ hB, card_univ, Fintype.card_fin] at hsum
-  have hrest := card_nsmul_le_sum (P.parts.erase B) (fun C ↦ #C) 1 fun C hC ↦
-    hpos C (mem_of_mem_erase hC)
-  rw [smul_eq_mul, mul_one, card_erase_of_mem hB, hk] at hrest
-  have := hpos B hB
+  have hpos := card_pos.mpr (P.nonempty_of_mem_parts hB)
+  have hsize := single_le_sum_of_canonicallyOrdered (f := fun C ↦ #C - 1) hB
+  have hcard := P.card_parts_le_card
+  rw [P.sum_card_sub_one] at hsize
+  rw [card_univ, Fintype.card_fin] at hsize hcard
   rw [mem_Icc]
   omega
 
@@ -211,11 +205,9 @@ theorem isWeightedHomogeneous_partialBell (n k : ℕ) :
 theorem eval_partialBell_mul_pow (a b : R) (x : ℕ → R) (n k : ℕ) :
     eval (fun i ↦ a * b ^ i * x i) (partialBell R n k) =
       a ^ k * b ^ n * eval x (partialBell R n k) := by
-  simp only [eval_partialBell, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun P hP => ?_
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const,
-    Finset.prod_pow_eq_pow_sum, P.sum_card_parts, (Finset.mem_filter.mp hP).2]
-  simp
+  simp_rw [mul_assoc]
+  exact ((isHomogeneous_partialBell R n k).eval_smul a (fun i ↦ b ^ i * x i)).trans
+    (congrArg (a ^ k * ·) ((isWeightedHomogeneous_partialBell R n k).aeval_pow_mul b x))
 
 /-- **The recurrence** (Charalambides, Theorem 11.2(b), (11.11), pp. 414–415):
 `B_{n+1,k+1} = ∑ᵣ (n choose r) x_{r+1} B_{n-r,k}`; here `r + 1` is the size of the block containing

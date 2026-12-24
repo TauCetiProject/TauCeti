@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Data.Nat.Choose.Cast
+import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -18,7 +19,9 @@ import TauCeti.RingTheory.Binomial
 
 The normalized central binomial coefficient has square at most `1 / (n + 1)`;
 in particular it tends to zero. This estimate gives vanishing individual return
-probabilities even when the return series diverges.
+probabilities even when the return series diverges. For fixed `k`, the binomial coefficient
+`C(2m - k - 1, m - k)` is asymptotic to `(1 / 2) ^ (k + 1)` times `C(2m, m)`
+(`TauCeti.tendsto_choose_div_centralBinom`).
 
 For real `q`, the series with terms `Nat.centralBinom n * q ^ n` is summable
 exactly when `|q| < 1 / 4`. At the boundary, the elementary lower bound on central
@@ -85,6 +88,44 @@ theorem tendsto_centralBinom_div_four_pow :
       (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
   simpa only [Real.sqrt_sq_eq_abs, abs_div, Nat.abs_cast, abs_pow, show |(4 : ℝ)| = 4 by norm_num,
     Real.sqrt_zero] using hsq.sqrt
+
+/-- For fixed `k`, the binomial coefficient `C(2m - k - 1, m - k)` is asymptotic to
+`(1 / 2) ^ (k + 1)` times the central binomial coefficient `C(2m, m)` as `m → ∞`. -/
+theorem tendsto_choose_div_centralBinom (k : ℕ) :
+    Filter.Tendsto (fun m : ℕ ↦ ((2 * m - k - 1).choose (m - k) : ℝ) / m.centralBinom)
+      Filter.atTop (nhds ((1 / 2) ^ (k + 1))) := by
+  induction k with
+  | zero =>
+    refine tendsto_const_nhds.congr' ((Filter.eventually_ge_atTop 1).mono fun m hm ↦ ?_)
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hm
+    have h₀ : ((2 * q + 1).choose q : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+    dsimp only
+    rw [Nat.centralBinom_succ_eq_two_mul_choose, Nat.sub_zero, Nat.sub_zero,
+      show 2 * (q + 1) - 1 = 2 * q + 1 by omega, Nat.choose_symm_half, Nat.cast_mul,
+      div_mul_cancel_right₀ h₀]
+    norm_num
+  | succ k ih =>
+    have hratio : Filter.Tendsto (fun m : ℕ ↦ ((m : ℝ) - k) / (2 * m - k - 1)) Filter.atTop
+        (nhds (1 / 2)) :=
+      (tendsto_add_mul_div_add_mul_atTop_nhds (-(k : ℝ)) (-(k + 1)) 1 two_ne_zero).congr
+        fun m ↦ by congr 1 <;> ring
+    rw [pow_succ']
+    refine (hratio.mul ih).congr' ((Filter.eventually_ge_atTop (k + 1)).mono fun m hm ↦ ?_)
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hm
+    have h₀ : ((2 * q + k + 1).choose (q + 1) : ℝ) ≠ 0 :=
+      Nat.cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+    -- The factor is the inverse of the ratio of two adjacent binomial coefficients.
+    have h : (((q + (k + 1) : ℕ) : ℝ) - k) / (2 * (q + (k + 1) : ℕ) - k - 1) =
+        (2 * q + k).choose q / (2 * q + k + 1).choose (q + 1) := by
+      rw [← inv_div ((2 * q + k + 1).choose (q + 1) : ℝ),
+        Nat.cast_choose_add_one_div_cast_choose (by omega), inv_div]
+      push_cast
+      ring_nf
+    dsimp only
+    rw [show 2 * (q + (k + 1)) - k - 1 = 2 * q + k + 1 by omega,
+      show q + (k + 1) - k = q + 1 by omega,
+      show 2 * (q + (k + 1)) - (k + 1) - 1 = 2 * q + k by omega, Nat.add_sub_cancel, h,
+      div_mul_div_cancel₀ h₀]
 
 /-- The central-binomial series diverges at its radius of convergence. -/
 theorem not_summable_centralBinom_div_four_pow :

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Eval.Coeff
+import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.CategoryTheory.Sites.Subsheaf
 
 /-!
@@ -32,6 +33,8 @@ instead that `φ` kills `I`. Equivalently, the pullback of `G` along the point `
 * Stability: `IsOpenSubfunctor.preimage`, `IsOpenSubfunctor.inf`, `isOpenSubfunctor_top` and their
   closed analogues; `isOpenSubfunctor_openSubfunctor` and `isClosedSubfunctor_closedSubfunctor`
   for the affine subfunctors `D(I)` and `V(I)` of `h_A`.
+* `IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff`: the points none of whose values in fields lies
+  in a closed subfunctor form an open subfunctor.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion`, `TauCeti.FunctorOfPoints.IsClosedImmersion`:
   componentwise injective maps whose range is open, respectively closed; they are monomorphisms
   (`IsOpenImmersion.mono`, `IsClosedImmersion.mono`). The map `h_(A[1/f]) ⟶ h_A` is an open
@@ -148,6 +151,23 @@ theorem IsClosedSubfunctor.inf {G G' : Subfunctor F} (hG : IsClosedSubfunctor G)
   rw [Subfunctor.min_obj, Set.mem_inter_iff, hI, hJ, ← mem_closedSubfunctor_iff (I := I ⊔ J) φ,
     closedSubfunctor_sup, Subfunctor.min_obj, Set.mem_inter_iff, mem_closedSubfunctor_iff,
     mem_closedSubfunctor_iff]
+
+/-- Let `G` be a closed subfunctor of `F`, and let `H` consist of the points none of whose values in
+fields lies in `G`. Then `H` is open: for a point `x ∈ F(A)` and the ideal `J` of `A` cutting out
+where `x` lies in `G`, a map `A ⟶ B` lands in `H` exactly when no map from `B` to a field kills `J`,
+that is, when `J` generates the unit ideal of `B`. -/
+theorem IsClosedSubfunctor.isOpenSubfunctor_of_mem_iff {G H : Subfunctor F}
+    (hG : IsClosedSubfunctor G)
+    (hH : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), x ∈ H.obj (op (op A)) ↔
+      ∀ (K : CommAlgCat.{u} R) (φ : A ⟶ K), IsField K → F.map φ.op.op x ∉ G.obj (op (op K))) :
+    IsOpenSubfunctor H := by
+  refine (isOpenSubfunctor_iff _).2 fun A x ↦ ?_
+  obtain ⟨J, hJ⟩ := (isClosedSubfunctor_iff _).1 hG A x
+  refine ⟨J, fun B φ ↦ ?_⟩
+  rw [Ideal.map_eq_top_iff_forall_isField_not_le_ker, hH]
+  refine forall₃_congr fun K ψ _ ↦ not_congr ?_
+  rw [← Functor.map_comp_apply, ← op_comp, ← op_comp, hJ]
+  exact ⟨fun h a ha ↦ RingHom.mem_ker.2 (h a ha), fun h a ha ↦ RingHom.mem_ker.1 (h ha)⟩
 
 /-- The pullback of an open subfunctor along any morphism of presheaves is open. -/
 theorem IsOpenSubfunctor.preimage {G : Subfunctor F} (hG : IsOpenSubfunctor G) (p : F' ⟶ F) :

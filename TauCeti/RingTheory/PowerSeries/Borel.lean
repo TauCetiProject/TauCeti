@@ -498,4 +498,3 @@ theorem map_ePowerSeries {K K' : Type*} [Semifield K] [Semifield K'] (σ : K →
 end EPowerSeries
 
 end TauCeti
-
