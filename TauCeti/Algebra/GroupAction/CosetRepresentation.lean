@@ -15,6 +15,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.QuotientGroup.Congr
+import TauCeti.GroupTheory.Schreier
 
 /-!
 # Permutation representations on coset spaces
@@ -588,23 +589,21 @@ variable {G : Type*} [Group G] (H : Subgroup G)
 /-- The distinguished right coset `H`. -/
 public def rightCosetBase : Subgroup.RightCosetSpace H := Quotient.mk'' (1 : G)
 
-/-- A representative system normalized to be exactly `1` at the distinguished right coset. -/
-public noncomputable def rightCosetRep (x : Subgroup.RightCosetSpace H) : G := by
-  classical
-  exact if x = H.rightCosetBase then 1 else x.out
+/-- The distinguished right coset is the class of the identity. -/
+theorem rightCosetBase_def : H.rightCosetBase = Quotient.mk'' (1 : G) := (rfl)
 
-@[simp] theorem rightCosetRep_base : H.rightCosetRep H.rightCosetBase = 1 := by
-  simp [rightCosetRep]
+/-- A representative system normalized to be exactly `1` at the distinguished right coset. -/
+public noncomputable def rightCosetRep (x : Subgroup.RightCosetSpace H) : G :=
+  (H.exists_isComplement_right 1).choose_spec.1.rightQuotientEquiv x
+
+@[simp] theorem rightCosetRep_base : H.rightCosetRep H.rightCosetBase = 1 :=
+  (H.exists_isComplement_right 1).choose_spec.1.coe_toRightFun_of_mem
+    (H.exists_isComplement_right 1).choose_spec.2
 
 /-- The normalized representative belongs to the right coset it represents. -/
 @[simp] theorem mk_rightCosetRep (x : Subgroup.RightCosetSpace H) :
-    Quotient.mk'' (H.rightCosetRep x) = x := by
-  by_cases hx : x = H.rightCosetBase
-  · simp [rightCosetRep, hx, rightCosetBase]
-  · simp [rightCosetRep, hx, Quotient.out_eq' x]
-
-/-- The distinguished right coset is the class of the identity. -/
-theorem rightCosetBase_def : H.rightCosetBase = Quotient.mk'' (1 : G) := (rfl)
+    Quotient.mk'' (H.rightCosetRep x) = x :=
+  (H.exists_isComplement_right 1).choose_spec.1.mk''_rightQuotientEquiv x
 
 /-- An element fixes the distinguished right coset exactly when it belongs to the subgroup. -/
 @[simp] theorem rightCosetPerm_rightCosetBase_eq_iff {g : G} :

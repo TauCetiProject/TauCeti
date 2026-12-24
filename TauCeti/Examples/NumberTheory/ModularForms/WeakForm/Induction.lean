@@ -43,7 +43,7 @@ theorem modularGroup_S_mul_T_ne_T_mul_S :
 /-- For the full modular group every induced tuple has one coordinate. -/
 theorem scalarWeakInduce_top_apply (f : ℍ → ℂ) (τ : ℍ)
     (x : (⊤ : Subgroup SL(2, ℤ)).RightCosetSpace) :
-    scalarWeakInduce (⊤ : Subgroup SL(2, ℤ)) k f τ x = f τ := by
+    (⊤ : Subgroup SL(2, ℤ)).scalarWeakInduce k f τ x = f τ := by
   have hx : x = (⊤ : Subgroup SL(2, ℤ)).rightCosetBase := by
     rw [← (⊤ : Subgroup SL(2, ℤ)).rightCosetPerm_rightCosetRep_rightCosetBase x]
     exact (⊤ : Subgroup SL(2, ℤ)).rightCosetPerm_rightCosetBase_of_mem (by simp)
@@ -56,7 +56,7 @@ noncomputable def gamma0TwoInvDiscriminant :
     (mem_weakFormCarrier_iff _ _ _).mpr (isWeakForm_inv_discriminant.mono le_top)⟩
 
 /-- Scalar induction followed by identity-coordinate evaluation recovers `Δ⁻¹` on `Γ₀(2)`. -/
-theorem scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_symm :
+theorem scalarWeakInductionEquiv_symm_apply_apply_gamma0TwoInvDiscriminant :
     (scalarWeakInductionEquiv
       (Γ := CongruenceSubgroup.Gamma0 2) (k := -12)).symm
         (scalarWeakInductionEquiv gamma0TwoInvDiscriminant) =
@@ -64,7 +64,7 @@ theorem scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_symm :
   simp
 
 /-- The identity coordinate of the actual induced negative-weight form is `Δ⁻¹`. -/
-theorem scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_base (τ : ℍ) :
+theorem _root_.UpperHalfPlane.scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_base (τ : ℍ) :
     (scalarWeakInductionEquiv gamma0TwoInvDiscriminant).val τ
       (CongruenceSubgroup.Gamma0 2).rightCosetBase = (discriminant τ)⁻¹ := by
   rw [scalarWeakInductionEquiv_apply]
@@ -72,7 +72,7 @@ theorem scalarWeakInductionEquiv_gamma0TwoInvDiscriminant_base (τ : ℍ) :
 
 /-- The negative Laurent index is retained at the distinguished coordinate. -/
 theorem scalarWeakInducedCoeff_gamma0TwoInvDiscriminant_neg_one :
-    scalarWeakInducedCoeff (CongruenceSubgroup.Gamma0 2) (-12)
+    (CongruenceSubgroup.Gamma0 2).scalarWeakInducedCoeff (-12)
       gamma0TwoInvDiscriminant.val (CongruenceSubgroup.Gamma0 2).rightCosetBase (-1) =
         (UpperHalfPlane.laurentQExpansion (CongruenceSubgroup.Gamma0 2).strictLevel
           (discriminant⁻¹)).coeff (-1) := by
@@ -81,27 +81,27 @@ theorem scalarWeakInducedCoeff_gamma0TwoInvDiscriminant_neg_one :
 /-- All coordinates of the concrete `Γ₀(2)` input share a Laurent cutoff. -/
 theorem exists_scalarWeakInducedCoeff_gamma0TwoInvDiscriminant_eq_zero :
     ∃ N : ℕ, ∀ x n, n < -(N : ℤ) →
-      scalarWeakInducedCoeff (CongruenceSubgroup.Gamma0 2) (-12)
+      (CongruenceSubgroup.Gamma0 2).scalarWeakInducedCoeff (-12)
         gamma0TwoInvDiscriminant.val x n = 0 :=
   exists_scalarWeakInducedCoeff_eq_zero_of_lt_neg gamma0TwoInvDiscriminant.val
 
 /-- Inducing the recovered scalar input returns every coordinate of an arbitrary vector form. -/
-theorem scalarWeakInductionEquiv_symm_induction
-    {Γ : Subgroup SL(2, ℤ)} (F : scalarWeakVectorSubmodule Γ k) :
+theorem scalarWeakInductionEquiv_apply_symm_apply
+    {Γ : Subgroup SL(2, ℤ)} (F : Γ.scalarWeakVectorSubmodule k) :
     scalarWeakInductionEquiv ((scalarWeakInductionEquiv (Γ := Γ) (k := k)).symm F) = F := by
   simp
 
 /-- The induced zero function vanishes at every cusp, in the native cusp predicate. -/
 theorem forall_isZeroAt_scalarWeakInduce_zero {Γ : Subgroup SL(2, ℤ)} :
     ∀ (x : Γ.RightCosetSpace) (c : OnePoint ℝ), IsCusp c 𝒮ℒ →
-      c.IsZeroAt (fun τ ↦ scalarWeakInduce Γ k 0 τ x) k := by
+      c.IsZeroAt (fun τ ↦ Γ.scalarWeakInduce k 0 τ x) k := by
   apply forall_isZeroAt_scalarWeakInduce_iff.mpr
   exact fun _ _ ↦ OnePoint.IsZeroAt.zero
 
 /-- The induced weight-zero constant is bounded at every cusp. -/
 theorem forall_isBoundedAt_scalarWeakInduce_one {Γ : Subgroup SL(2, ℤ)} :
     ∀ (x : Γ.RightCosetSpace) (c : OnePoint ℝ), IsCusp c 𝒮ℒ →
-      c.IsBoundedAt (fun τ ↦ scalarWeakInduce Γ 0 (Function.const ℍ 1) τ x) 0 := by
+      c.IsBoundedAt (fun τ ↦ Γ.scalarWeakInduce 0 (Function.const ℍ 1) τ x) 0 := by
   apply forall_isBoundedAt_scalarWeakInduce_iff.mpr
   intro c hc
   apply (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr
@@ -112,7 +112,7 @@ theorem forall_isBoundedAt_scalarWeakInduce_one {Γ : Subgroup SL(2, ℤ)} :
 /-- Finite-index scalar induction preserves a common exponential growth rate. -/
 theorem exists_forall_isBigO_exp_gamma0TwoInvDiscriminant : ∃ C : ℝ,
     ∀ (x : (CongruenceSubgroup.Gamma0 2).RightCosetSpace) (g : SL(2, ℤ)),
-      ((fun τ ↦ scalarWeakInduce (CongruenceSubgroup.Gamma0 2) (-12)
+      ((fun τ ↦ (CongruenceSubgroup.Gamma0 2).scalarWeakInduce (-12)
         gamma0TwoInvDiscriminant.val τ x) ∣[-12] g) =O[atImInfty]
           fun τ ↦ Real.exp (C * τ.im) :=
   exists_forall_isBigO_exp_scalarWeakInduce
