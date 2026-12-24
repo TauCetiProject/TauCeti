@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
+import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 
 /-!
@@ -43,34 +44,6 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {ν : Type*} (f : ν → Trivialization V (π V E)) [∀ j, MemTrivializationAtlas (f j)]
   (U : ν → Opens M) (hU : ∀ j, (U j : Set M) ⊆ (f j).baseSet)
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- For a cutoff `ψ` in a chart `e` and a function `ρ` supported in an open set `S`, the support of
-`(ψ ∘ e) ρ` is mapped by `e` into a compact subset of `e (S)`, here the target of the restriction
-of `e` to `S`. -/
-private theorem exists_compacts_mapsTo_restrOpen {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    {S : Set M} (hS : IsOpen S) (hρ : tsupport ρ ⊆ S) :
-    ∃ L : Compacts (CoordinateSpace n), (L : Set (CoordinateSpace n)) ⊆ (e.restrOpen S hS).target ∧
-      MapsTo (e.restrOpen S hS) (tsupport (e.cutoffPullback he ψ 1 * ρ)) L := by
-  set θ := e.cutoffPullback he ψ 1 * ρ with hθ
-  have hθψ : tsupport θ ⊆ e.symm '' tsupport ψ := by
-    rw [hθ, ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_left.trans (e.tsupport_cutoffPullback_subset he ψ 1)
-  have hθρ : tsupport θ ⊆ S := by
-    rw [hθ, ContMDiffMap.coe_mul]
-    exact tsupport_mul_subset_right.trans hρ
-  have hθc : tsupport θ ⊆ (e.restrOpen S hS).source := fun x hx ↦ by
-    obtain ⟨y, hy, rfl⟩ := hθψ hx
-    exact ⟨e.map_target (ψ.tsupport_subset hy), hθρ hx⟩
-  have hθK : IsCompact (tsupport θ) :=
-    (ψ.hasCompactSupport.isCompact.image_of_continuousOn
-      (e.continuousOn_symm.mono ψ.tsupport_subset)).of_isClosed_subset (isClosed_tsupport _) hθψ
-  refine ⟨⟨e.restrOpen S hS '' tsupport θ,
-    hθK.image_of_continuousOn ((e.restrOpen S hS).continuousOn.mono hθc)⟩, ?_, mapsTo_image _ _⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact (e.restrOpen S hS).map_source (hθc hx)
-
 /-- **Frame coefficients in a chart depend continuously on the section.** For a cutoff `ψ` with
 compact support in the target of a chart `e`, a trivialization `t` of `E`, a smooth function `ρ`
 supported in its base set and a linear functional `ℓ` on the model fibre, the Schwartz function
@@ -90,9 +63,18 @@ theorem Bundle.Trivialization.continuous_cutoffPushforwardSchwartz_cutoffFrameCo
   -- multiplication by the function `θ = (ψ ∘ e) ρ`, supported in a compact subset of its source.
   let c := e.restrOpen t.baseSet t.open_baseSet
   let θ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ := e.cutoffPullback he ψ 1 * ρ
-  obtain ⟨L, hL, hmaps⟩ : ∃ L : Compacts (CoordinateSpace n),
-      (L : Set (CoordinateSpace n)) ⊆ c.target ∧ MapsTo c (tsupport θ) L :=
-    exists_compacts_mapsTo_restrOpen he ψ ρ t.open_baseSet hρ
+  have hθψ : tsupport θ ⊆ e.symm '' tsupport ψ := by
+    rw [ContMDiffMap.coe_mul]
+    exact tsupport_mul_subset_left.trans (e.tsupport_cutoffPullback_subset he ψ 1)
+  have hθρ : tsupport θ ⊆ t.baseSet := by
+    rw [ContMDiffMap.coe_mul]
+    exact tsupport_mul_subset_right.trans hρ
+  obtain ⟨hθK, hθe⟩ := e.hasCompactSupport_and_tsupport_subset_source_of_subset ψ hθψ
+  let K : Compacts M := ⟨tsupport θ, hθK⟩
+  have hK : (K : Set M) ⊆ c.source := fun x hx ↦ ⟨hθe hx, hθρ hx⟩
+  let L := c.imageCompact hK
+  have hL : (L : Set (CoordinateSpace n)) ⊆ c.target := c.imageCompact_subset_target hK
+  have hmaps : MapsTo c (tsupport θ) L := (c.coe_imageCompact hK).symm ▸ mapsTo_image _ _
   have hct : c.source ⊆ t.baseSet := fun x hx ↦ hx.2
   have hc : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) ∞ c.symm c.target :=
     (contMDiffOn_symm_of_mem_maximalAtlas he).mono fun y hy ↦ hy.1
