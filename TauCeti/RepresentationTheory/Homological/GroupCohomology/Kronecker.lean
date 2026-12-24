@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CoinvariantsTensor
 public import TauCeti.Algebra.Homology.Kronecker
+public import TauCeti.RepresentationTheory.Rep.Dual
 
 /-!
 # The Kronecker pairing for group (co)homology
@@ -237,6 +238,28 @@ theorem sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (n : ℕ)
   -- Use the two chain map identities in the presentations with `.d` of the complexes.
   rw [← groupCohomology.inhomogeneousCochains.d_def, ← groupHomology.inhomogeneousChains.d_def,
     ← hκ, TauCeti.ChainComplex.linearYonedaObj_d_apply, ConcreteCategory.comp_apply, hc]
+
+open _root_.groupCohomology in
+/-- The inhomogeneous coboundary commutes with evaluation into the dual of the
+contragredient representation. -/
+theorem inhomogeneousCochains_d_eval (M : Rep.{u} k G) (n : ℕ) (x : (Fin n → G) → M)
+    (g : Fin (n + 1) → G) (φ : Module.Dual k M) :
+    (show Module.Dual k M.dual from
+      inhomogeneousCochains.d ((Rep.ihom M.dual).obj (Rep.trivial k G k)) n
+        (Module.Dual.eval k M ∘ x) g) φ = φ (inhomogeneousCochains.d M n x g) := by
+  let D := (Rep.ihom M.dual).obj (Rep.trivial k G k)
+  let η : Rep.res (MonoidHom.id G) M ⟶ D := Rep.ofHom ⟨Module.Dual.eval k M, fun s ↦ by
+    ext y : 1
+    -- Restriction along the identity leaves M's action unchanged, and D carries linear forms.
+    change Module.Dual.eval k M (M.ρ s y) = D.ρ s (Module.Dual.eval k M y)
+    rw [Rep.ihom_obj_trivial_ρ_apply]
+    ext ψ
+    simp [Representation.dual_apply, Module.Dual.transpose_apply]⟩
+  have h := (cochainsMap (MonoidHom.id G) η).comm n (n + 1)
+  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
+  -- Each component of the cochain map applies evaluation pointwise.
+  exact congrArg (fun y : (inhomogeneousCochains D).X (n + 1) ↦
+    (show Module.Dual k M.dual from y g) φ) (ConcreteCategory.congr_hom h x)
 
 variable (A) in
 /-- In degree zero an invariant functional evaluates on the image of an element in the

@@ -48,39 +48,57 @@ universe u
 
 variable {k G : Type u} [CommRing k] [Group G] [Fintype G] (M : Rep k G)
 
-/-- The Tate complex of the contragredient has, in each degree, the dual of the original
-complex in complementary degree. In nonnegative degrees this is the dual of a direct sum;
-in negative degrees it is the dual of a finite product. -/
-def tateComplexDualEquiv : (i j : ℤ) → (h : i + j = -1) →
-    (tateComplex M.dual).X i ≃ₗ[k] ((tateComplex M).X j ⟶ ModuleCat.of k k)
-  | .ofNat n, j, h => by
+-- Compute the reflected degree in constructor form so the two component types reduce directly.
+private def tateDualDegree : ℤ → ℤ
+  | .ofNat n => .negSucc n
+  | .negSucc n => .ofNat n
+
+private theorem add_tateDualDegree (i : ℤ) : i + tateDualDegree i = -1 := by
+  cases i <;> simp only [tateDualDegree, Int.ofNat_eq_natCast] <;> omega
+
+private def tateComplexDualEquivAt : (i : ℤ) →
+    (tateComplex M.dual).X i ≃ₗ[k] ((tateComplex M).X (tateDualDegree i) ⟶ ModuleCat.of k k)
+  | .ofNat n => by
     classical
-    have hj : j = Int.negSucc n := by
-      simp only [Int.ofNat_eq_natCast, Int.negSucc_eq] at h ⊢
-      omega
-    rw [hj]
     exact Finsupp.lsum k ≪≫ₗ (ModuleCat.homLinearEquiv
       (M := ModuleCat.of k ((Fin n → G) →₀ M)) (N := ModuleCat.of k k)).symm
-  | .negSucc n, j, h => by
+  | .negSucc n => by
     classical
-    have hj : j = (n : ℤ) := by
-      simp only [Int.negSucc_eq] at h
-      omega
-    rw [hj]
     exact Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin n → G) ≪≫ₗ
       LinearMap.lsum k (fun _ : Fin n → G ↦ M) k ≪≫ₗ
       (ModuleCat.homLinearEquiv (M := ModuleCat.of k ((Fin n → G) → M))
         (N := ModuleCat.of k k)).symm
+
+/-- The Tate complex of the contragredient has, in each degree, the dual of the original
+complex in complementary degree. In nonnegative degrees this is the dual of a direct sum;
+in negative degrees it is the dual of a finite product. -/
+def tateComplexDualEquiv (i j : ℤ) (h : i + j = -1) :
+    (tateComplex M.dual).X i ≃ₗ[k] ((tateComplex M).X j ⟶ ModuleCat.of k k) :=
+  have hj : tateDualDegree i = j := by
+    have := add_tateDualDegree i
+    omega
+  hj ▸ tateComplexDualEquivAt M i
+
+-- At the computed complementary degree the transport is along reflexivity.
+private theorem tateComplexDualEquiv_ofNat (n : ℕ) :
+    tateComplexDualEquiv M (.ofNat n) (.negSucc n) (add_tateDualDegree (.ofNat n)) =
+      tateComplexDualEquivAt M (.ofNat n) :=
+  rfl
+
+private theorem tateComplexDualEquiv_negSucc (n : ℕ) :
+    tateComplexDualEquiv M (.negSucc n) (.ofNat n) (add_tateDualDegree (.negSucc n)) =
+      tateComplexDualEquivAt M (.negSucc n) :=
+  rfl
 
 -- Use explicitly with rw: simp normalizes the dependent carrier types of the Tate complex.
 /-- In nonnegative degree the pairing evaluates an inhomogeneous cochain on a single bar chain. -/
 theorem tateComplexDualEquiv_ofNat_single (n : ℕ)
     (f : (tateComplex M.dual).X (n : ℤ)) (g : Fin n → G) (x : M) :
     (tateComplexDualEquiv M (Int.ofNat n) (Int.negSucc n)
-      (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega) f).hom
+      (by simp only [Int.ofNat_eq_natCast]; omega) f).hom
         (Finsupp.single g x) = f g x := by
   classical
-  rw [tateComplexDualEquiv]
+  rw [tateComplexDualEquiv_ofNat]
   exact Finsupp.lsum_single k f g x
 
 -- Use explicitly with rw, as for the nonnegative-degree formula.
@@ -89,10 +107,10 @@ theorem tateComplexDualEquiv_negSucc_single (n : ℕ)
     (g : Fin n → G) (f : Module.Dual k M)
     (x : (tateComplex M).X (n : ℤ)) :
     (tateComplexDualEquiv M (Int.negSucc n) (Int.ofNat n)
-      (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega) (Finsupp.single g f)).hom x =
+      (by simp only [Int.ofNat_eq_natCast]; omega) (Finsupp.single g f)).hom x =
         f (x g) := by
   classical
-  rw [tateComplexDualEquiv]
+  rw [tateComplexDualEquiv_negSucc]
   -- Unfold the component equivalence to evaluate the finite product pairing on a singleton.
   change (LinearMap.lsum k (fun _ : Fin n → G ↦ M) k
     (Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin n → G) (Finsupp.single g f))) x =
@@ -103,11 +121,12 @@ theorem tateComplexDualEquiv_negSucc_single (n : ℕ)
 open _root_.groupCohomology groupHomology in
 private theorem tateComplexDualEquiv_d_ofNat (n : ℕ) (f : (tateComplex M.dual).X (Int.ofNat n)) :
     tateComplexDualEquiv M (Int.ofNat (n + 1)) (Int.negSucc (n + 1))
-        (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega)
+        (add_tateDualDegree (.ofNat (n + 1)))
         (inhomogeneousCochains.d M.dual n f) =
       inhomogeneousChains.d M n ≫ tateComplexDualEquiv M (Int.ofNat n) (Int.negSucc n)
-        (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega) f := by
+        (add_tateDualDegree (.ofNat n)) f := by
   classical
+  simp only [tateComplexDualEquiv_ofNat]
   apply ModuleCat.hom_ext
   ext c
   -- In these degrees the pairing is the evaluation of a cochain on a finitely supported chain.
@@ -119,36 +138,15 @@ private theorem tateComplexDualEquiv_d_ofNat (n : ℕ) (f : (tateComplex M.dual)
   -- definitionally when evaluated on an element.
   exact he
 
-open _root_.groupCohomology in
-omit [Fintype G] in
-private theorem inhomogeneousCochains_d_eval (M : Rep.{u} k G) (n : ℕ) (x : (Fin n → G) → M)
-    (g : Fin (n + 1) → G) (φ : Module.Dual k M) :
-    (show Module.Dual k M.dual from
-      inhomogeneousCochains.d ((Rep.ihom M.dual).obj (Rep.trivial k G k)) n
-        (Module.Dual.eval k M ∘ x) g) φ = φ (inhomogeneousCochains.d M n x g) := by
-  let D := (Rep.ihom M.dual).obj (Rep.trivial k G k)
-  let η : Rep.res (MonoidHom.id G) M ⟶ D := Rep.ofHom ⟨Module.Dual.eval k M, fun s ↦ by
-    ext y : 1
-    -- Restriction along the identity leaves M's action unchanged, and D carries linear forms.
-    change Module.Dual.eval k M (M.ρ s y) = D.ρ s (Module.Dual.eval k M y)
-    rw [Rep.ihom_obj_trivial_ρ_apply]
-    ext ψ
-    simp [Representation.dual_apply, Module.Dual.transpose_apply]⟩
-  have h := (cochainsMap (MonoidHom.id G) η).comm n (n + 1)
-  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
-  -- Each component of the cochain map applies evaluation pointwise.
-  exact congrArg (fun y : (inhomogeneousCochains D).X (n + 1) ↦
-    (show Module.Dual k M.dual from y g) φ) (ConcreteCategory.congr_hom h x)
-
 open _root_.groupCohomology groupHomology in
 private theorem tateComplexDualEquiv_d_negSucc (n : ℕ)
-    (f : (tateComplex M.dual).X (Int.negSucc (n + 1))) :
-    tateComplexDualEquiv M (Int.negSucc n) (Int.ofNat n)
-        (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega)
+    (f : (Fin (n + 1) → G) →₀ Module.Dual k M) :
+    tateComplexDualEquiv M (Int.negSucc n) (Int.ofNat n) (add_tateDualDegree (.negSucc n))
         (inhomogeneousChains.d M.dual n f) =
       inhomogeneousCochains.d M n ≫ tateComplexDualEquiv M (Int.negSucc (n + 1))
-        (Int.ofNat (n + 1)) (by simp only [Int.ofNat_eq_natCast, Int.negSucc_eq]; omega) f := by
+        (Int.ofNat (n + 1)) (add_tateDualDegree (.negSucc (n + 1))) f := by
   classical
+  simp only [tateComplexDualEquiv_negSucc]
   apply ModuleCat.hom_ext
   ext x
   -- In negative degrees the pairing is a finite sum of evaluations on a cochain.
@@ -162,19 +160,11 @@ private theorem tateComplexDualEquiv_d_negSucc (n : ℕ)
     LinearMap.proj_apply, Finsupp.linearEquivFunOnFinite_apply]
   have he := M.dual.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (N := k) n
     (Module.Dual.eval k M ∘ x) f
-  rw [Finsupp.sum_fintype _ _ (by
-      intro g
-      exact map_zero (show Module.Dual k M.dual from
-        inhomogeneousCochains.d ((Rep.ihom M.dual).obj (Rep.trivial k G k)) n
-          (Module.Dual.eval k M ∘ x) g)),
-    Finsupp.sum_fintype _ _ (by
-      intro g
-      exact map_zero (Module.Dual.eval k M (x g)))] at he
+  rw [Finsupp.sum_fintype, Finsupp.sum_fintype] at he <;> try exact fun _ ↦ map_zero _
   refine he.symm.trans ?_
   apply Finset.sum_congr rfl
   intro g _
-  exact inhomogeneousCochains_d_eval M n x g
-    ((show (Fin (n + 1) → G) →₀ Module.Dual k M from f) g)
+  exact M.inhomogeneousCochains_d_eval n x g (f g)
 
 private theorem tateComplexDualEquiv_d_norm
     (f : (tateComplex M.dual).X (Int.negSucc 0)) :

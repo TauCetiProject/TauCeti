@@ -112,30 +112,29 @@ theorem cochainsMap_f_negSucc (n : ℕ) :
   -- The degree match selects the chain map in degree n.
   rw [CochainComplex.ConnectData.map_f]
 
+/-- In nonnegative degree, the Tate cochain map is the group cochain map along `e.symm`,
+for any coefficient morphism `ψ : Res(e⁻¹)(M) ⟶ N` with the same linear part as `φ`. -/
+theorem cochainsMap_f_ofNat (n : ℕ) (ψ : Rep.res (e.symm : H →* G) M ⟶ N)
+    (hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap) :
+    (_root_.TateCohomology.cochainsMap e φ).f (Int.ofNat n) =
+      (groupCohomology.cochainsMap (e.symm : H →* G) ψ).f n := by
+  rw [CochainComplex.ConnectData.map_f]
+  -- The degree match selects the group cochain map. Its linear part suffices to identify it.
+  exact congr(HomologicalComplex.Hom.f
+    $(groupCohomology.cochainsMap_congr rfl (by simp [hψ])) n)
+
 /-- In degree `n ≥ 0`, the Tate cochain map precomposes with `e.symm` on each group argument
 and applies the coefficient morphism to the resulting value. -/
 theorem cochainsMap_f_ofNat_apply (n : ℕ)
     (f : (tateComplex M).X (Int.ofNat n)) (g : Fin n → H) :
     ((_root_.TateCohomology.cochainsMap e φ).f (Int.ofNat n) f) g =
       φ.hom (f (e.symm ∘ g)) := by
-  rw [CochainComplex.ConnectData.map_f]
-  -- The degree match selects the cochain map; its coefficient morphism has linear part φ.hom.
-  change ((groupCohomology.cochainsMap (e.symm : H →* G)
-    (Rep.ofHom ⟨φ.hom.toLinearMap, fun h ↦ by
-      simpa using φ.hom.isIntertwining' (e.symm h)⟩)).f n f) g = _
-  rw [groupCohomology.cochainsMap_f]
-  rfl
-
-/-- In degree zero, the map of Tate complexes attached to `φ : M ⟶ Res(e)(N)` is the degree-zero
-component of `groupCohomology.cochainsMap` along `e.symm`, for any `ψ : Res(e⁻¹)(M) ⟶ N` with the
-same linear part as `φ`. -/
-theorem cochainsMap_f_zero (ψ : Rep.res (e.symm : H →* G) M ⟶ N)
-    (hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap) :
-    (_root_.TateCohomology.cochainsMap e φ).f 0 =
-      (groupCohomology.cochainsMap (e.symm : H →* G) ψ).f 0 := by
-  rw [CochainComplex.ConnectData.map_f]
-  exact congr(HomologicalComplex.Hom.f
-    $(groupCohomology.cochainsMap_congr rfl (by simp [hψ])) 0)
+  let ψ := IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_hom_res φ)
+  have hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap := IsIntertwiningMap.ofRes_hom_toLinearMap _
+  rw [cochainsMap_f_ofNat φ n ψ hψ, groupCohomology.cochainsMap_f]
+  -- Evaluate the composite of the two ModuleCat maps at the tuple g.
+  change ψ.hom.toLinearMap (f (e.symm ∘ g)) = φ.hom.toLinearMap (f (e.symm ∘ g))
+  rw [hψ]
 
 /-- In degree `-1`, the map of Tate complexes attached to `φ : M ⟶ Res(e)(N)` is the degree-zero
 component of `groupHomology.chainsMap` along `e`. -/
@@ -151,11 +150,15 @@ the linear part of `φ`. -/
 theorem cochainsMap_f_zero_comp_cochainsIso₀_hom :
     (_root_.TateCohomology.cochainsMap e φ).f 0 ≫ (groupCohomology.cochainsIso₀ N).hom =
       (groupCohomology.cochainsIso₀ M).hom ≫ ModuleCat.ofHom φ.hom.toLinearMap := by
-  rw [cochainsMap_f_zero φ (IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_hom_res φ))
-    (IsIntertwiningMap.ofRes_hom_toLinearMap _)]
+  let ψ := IsIntertwiningMap.ofRes (Rep.isIntertwiningMap_hom_res φ)
+  have hψ : ψ.hom.toLinearMap = φ.hom.toLinearMap := IsIntertwiningMap.ofRes_hom_toLinearMap _
+  have h : (_root_.TateCohomology.cochainsMap e φ).f 0 =
+      (groupCohomology.cochainsMap (e.symm : H →* G) ψ).f 0 :=
+    cochainsMap_f_ofNat φ 0 ψ hψ
+  rw [h]
   -- `exact` sees through `(tateComplex M).X 0 = (inhomogeneousCochains M).X 0` (`X_zero`).
   exact (groupCohomology.cochainsMap_f_0_comp_cochainsIso₀ _ _).trans <| by
-    simp [Rep.Hom.toModuleCatHom]
+    simp [Rep.Hom.toModuleCatHom, hψ]
 
 /-- Under the identification `groupHomology.chainsIso₀` of the degree `-1` term of the Tate complex
 with the coefficient module, the degree `-1` component of the map of Tate complexes becomes the
