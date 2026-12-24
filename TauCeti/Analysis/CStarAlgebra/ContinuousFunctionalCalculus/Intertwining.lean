@@ -38,6 +38,8 @@ passes through the functional calculus of an odd operator.
 
 * `ContinuousLinearMap.comp_cfc_eq_cfc_comp`: an operator intertwining `a, b` and their adjoints
   intertwines `cfc f a` and `cfc f b`.
+* `ContinuousLinearMap.cfc_apply_of_apply_eq_zero`: for a normal `a`, `cfc f a` multiplies a
+  vector annihilated by `a` by `f 0`.
 * `ContinuousLinearMap.comp_star_eq_star_comp_of_mul_star_self_of_star_mul_self`: an operator
   intertwining a coisometry and an isometry, in particular two unitaries, intertwines their
   adjoints.
@@ -116,6 +118,22 @@ theorem comp_cfc_eq_cfc_comp {p : (E →L[𝕜] E) → Prop} {q : (F →L[𝕜] 
     rw [cfc_apply f b]
     exact congrArg (cfcHom hb) (ContinuousMap.ext fun _ => rfl)
   rw [hfa', hfb', key]
+
+/-- If a normal operator `a` annihilates `x`, then `cfc f a` multiplies `x` by `f 0`, for every
+`f` continuous on the spectrum of `a`: the operator `z ↦ z • x` intertwines `0` with `a`. -/
+theorem cfc_apply_of_apply_eq_zero
+    [ContinuousFunctionalCalculus 𝕜 (E →L[𝕜] E) IsStarNormal]
+    [ContinuousFunctionalCalculus 𝕜 (𝕜 →L[𝕜] 𝕜) IsStarNormal]
+    {a : E →L[𝕜] E} {x : E} (f : 𝕜 → 𝕜) (hx : a x = 0)
+    (hf : ContinuousOn f (spectrum 𝕜 a) := by cfc_cont_tac)
+    (ha : IsStarNormal a := by cfc_tac) :
+    cfc f a x = f 0 • x := by
+  have hx_star : star a x = 0 := (IsStarNormal.adjoint_apply_eq_zero_iff ha x).2 hx
+  have h0 : IsStarNormal (0 : 𝕜 →L[𝕜] 𝕜) := IsStarNormal.zero
+  have h := (toSpanSingleton 𝕜 x).comp_cfc_eq_cfc_comp (a := 0) (b := a) (by ext; simp [hx])
+    (by ext; simp [hx_star]) f (by rw [spectrum.zero_eq]; exact continuousOn_singleton _ _) hf h0 ha
+  rw [cfc_apply_zero] at h
+  simpa [Algebra.algebraMap_eq_smul_one] using (DFunLike.congr_fun h 1).symm
 
 /-- If `X` intertwines a coisometry `u` and an isometry `v`, then it also intertwines their
 adjoints. In particular this holds for unitaries `u` and `v`. -/

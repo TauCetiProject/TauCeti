@@ -59,14 +59,20 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
   (hb : ∀ k, ∃ hk : b k ∈ A.domain, A ⟨b k, hk⟩ = (lam k : ℂ) • b k)
 include hpos hker hb
 
-/-- **The spectral truncation estimate for the negative powers.** Let `A` be strictly positive and
-self-adjoint with compact resolvent, with a Hilbert basis `b` of eigenvectors,
+omit hpos hker in
+/-- **The spectral truncation estimate for the negative powers.** Let `A` be self-adjoint with
+compact resolvent, with a Hilbert basis `b` of eigenvectors,
 `A (b k) = λ k • b k`. For `Λ > 0` and real `s ≥ 0`, the part of `A^{-s}` along the eigenvectors
 with eigenvalues greater than `Λ` has norm at most `Λ^{-s}`:
-`‖A^{-s} - Π_Λ A^{-s}‖ ≤ Λ^{-s}` for `Π_Λ = b.projection {k | λ k ≤ Λ}`. -/
+`‖A^{-s} - Π_Λ A^{-s}‖ ≤ Λ^{-s}` for `Π_Λ = b.projection {k | λ k ≤ Λ}`. No positivity is assumed:
+when the Green operator is not nonnegative, `A^{-s} = 0` by convention. -/
 theorem norm_negPow_sub_projection_mul_negPow_le {Λ : ℝ} (hΛ : 0 < Λ) (s : ℝ≥0) :
     ‖A.negPow hA h s - b.projection {k | lam k ≤ Λ} * A.negPow hA h s‖ ≤ Λ ^ (-(s : ℝ)) := by
   classical
+  by_cases hG : 0 ≤ A.greenOperator hA h
+  swap
+  · simpa [negPow_eq_zero_of_not_nonneg hG] using Real.rpow_nonneg hΛ.le _
+  have hpos := (greenOperator_nonneg_iff hA h).mp hG
   -- In the basis `b` the operator is diagonal, with entries `λ^{-s}` above `Λ` and `0` below.
   set c : κ → ℂ := fun k ↦ if lam k ≤ Λ then 0 else ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ)
   have hc (k : κ) : ‖c k‖ ≤ Λ ^ (-(s : ℝ)) := by
@@ -81,9 +87,8 @@ theorem norm_negPow_sub_projection_mul_negPow_le {Λ : ℝ} (hΛ : 0 < Λ) (s : 
   have hdiag : A.negPow hA h s - b.projection {k | lam k ≤ Λ} * A.negPow hA h s = b.diagonal d := by
     refine b.ext_continuousLinearMap fun k ↦ ?_
     obtain ⟨hk, hAk⟩ := hb k
-    have hlam := pos_of_apply_eq_smul hpos hker (u := ⟨b k, hk⟩) (b.orthonormal.ne_zero k) hAk
     have hneg : A.negPow hA h s (b k) = ((lam k ^ (-(s : ℝ)) : ℝ) : ℂ) • b k :=
-      negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hlam hAk
+      negPow_apply_of_apply_eq_smul hpos s ⟨b k, hk⟩ hAk
     have hd : d k = c k := rfl
     by_cases hle : lam k ≤ Λ <;>
       simp [mul_apply_eq_comp, b.diagonal_apply_self, b.projection_apply_self, hneg, hd, c, hle]
@@ -104,6 +109,6 @@ theorem norm_sub_projection_apply_le {Λ : ℝ} (hΛ : 0 < Λ) (s : ℝ≥0)
         rw [_root_.sub_apply, mul_apply_eq_comp, hu]
     _ ≤ Λ ^ (-(s : ℝ)) * ‖A.posPow hA h s u‖ :=
         (ContinuousLinearMap.le_opNorm _ _).trans <| mul_le_mul_of_nonneg_right
-          (norm_negPow_sub_projection_mul_negPow_le hpos hker b hb hΛ s) (norm_nonneg _)
+          (norm_negPow_sub_projection_mul_negPow_le b hb hΛ s) (norm_nonneg _)
 
 end LinearPMap

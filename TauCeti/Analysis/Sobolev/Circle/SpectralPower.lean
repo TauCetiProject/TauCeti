@@ -237,8 +237,7 @@ theorem negPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
     (oneAddLaplacian F T).negPow hA h s (single n x) =
       (((1 + (2 * π * n / T) ^ 2) ^ (-(s : ℝ)) : ℝ) : ℂ) • single n x :=
   LinearPMap.negPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)
 
 /-- **The negative powers of `1 - ∂²` are Fourier multipliers.** For `T ≠ 0` and real `s ≥ 0`,
 `L^{-s}` multiplies the `n`-th Fourier coefficient by `(1 + (2πn/T)²)^{-s}`; it maps `H⁰` into
@@ -297,8 +296,7 @@ theorem single_mem_domain_posPow_oneAddLaplacian {hA : IsSelfAdjoint (oneAddLapl
     {h : (oneAddLaplacian F T).HasCompactResolvent} (s : ℝ≥0) (n : ℤ) (x : F) :
     single n x ∈ ((oneAddLaplacian F T).posPow hA h s).domain :=
   (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)).1
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)).1
 
 /-- `L^s` multiplies the Fourier monomial `x e^{2πinx/T}` by `(1 + (2πn/T)²)^s`. -/
 theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
@@ -307,8 +305,7 @@ theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
         ⟨single n x, single_mem_domain_posPow_oneAddLaplacian s n x⟩ =
       (((1 + (2 * π * n / T) ^ 2) ^ (s : ℝ) : ℝ) : ℂ) • single n x :=
   (LinearPMap.posPow_apply_of_apply_eq_smul re_inner_oneAddLaplacian_nonneg ker_oneAddLaplacian s
-    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (by positivity)
-    (oneAddLaplacian_single n x)).2
+    ⟨single n x, single_mem_domain_oneAddLaplacian n x⟩ (oneAddLaplacian_single n x)).2
 
 /-! ### The circle of length `2π` -/
 
