@@ -126,8 +126,10 @@ theorem asAlgebraHom_apply_eq_zero_of_mem_center (σ : Representation k G V)
   have h₀ : U.toRepresentation.asAlgebraHom a y₀ = 0 := by
     have hW₀ : W₀.toRepresentation.asAlgebraHom b = 0 := by
       ext x
+      have hx := (IntertwiningMap.mem_ker _ _ _ _).1 x.property
+      rw [IntertwiningMap.centralAlgebraMul_apply] at hx
       simpa [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using
-        congrArg Subtype.val x.property
+        congrArg Subtype.val hx
     simpa [Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using
       congrArg Subtype.val (LinearMap.congr_fun (hab _ _ hW₀) ⟨y₀, hy₀⟩)
   set x := U.toRepresentation.asAlgebraHom a ⟨y, hy⟩
