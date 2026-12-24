@@ -88,8 +88,9 @@ theorem finite_exists_relIndex_le_signTwisted_inf_contDiffCauchyRiemannKernel_ad
     exact ⟨w, hw, (Nat.cast_smul_eq_nsmul ℝ n w).symm⟩
   have hΓΛ : Γ ≤ Λ := Submodule.toAddSubgroup_mono (ZLattice.natCast_smul_le Λ.toIntSubmodule n)
   have : DiscreteTopology Γ := .of_subset ‹DiscreteTopology Λ› hΓΛ
-  have : IsZLattice ℝ Γ.toIntSubmodule :=
-    inferInstanceAs (IsZLattice ℝ ((n : ℝ) • Λ.toIntSubmodule))
+  have : IsZLattice ℝ Γ.toIntSubmodule := by
+    simp only [Γ, Submodule.toAddSubgroup_toIntSubmodule]
+    infer_instance
   have hq : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (AddSubgroup.quotientMapOfLE hΓΛ) :=
     (AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Γ hΓΛ).contMDiff
   refine ((hν.comp hq).finite_signTwisted_zero_inf_contDiffCauchyRiemannKernel_add_ne_bot
@@ -148,7 +149,9 @@ theorem exists_pos_lt_forall_torusTwistSign_ne_zero (hν : ContMDiff 𝓘(ℝ, �
       ℝ).exists_between hε
   refine ⟨t, h0t, htε, fun Λ' _ _ hΛ A' ν' μ' hν' hμ' hν'_eq hμ'_eq p _ hp hp_top χ hs ↦ ?_⟩
   rw [torusTwistSign_eq_zero_iff, funext hν'_eq, funext hμ'_eq] at hs
-  exact ht ⟨Λ', hΛ, IsZLattice.relIndex_ne_zero_of_le (L₁ := Λ'.toIntSubmodule)
-    (L₂ := Λ.toIntSubmodule) hΛ, χ, hs⟩
+  have h0 : Λ'.relIndex Λ ≠ 0 := by
+    simpa only [AddSubgroup.toIntSubmodule_toAddSubgroup] using
+      IsZLattice.relIndex_ne_zero_of_le (AddSubgroup.toIntSubmodule.monotone hΛ)
+  exact ht ⟨Λ', hΛ, h0, χ, hs⟩
 
 end ContMDiff
