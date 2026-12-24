@@ -23,6 +23,9 @@ converse is the invariance of the distance under a measured isometry.
 
 ## Main results
 
+* `TauCeti.exists_measurePreserving_isometryEquiv_of_tendsto_ghpCost`: along couplings whose costs
+  tend to zero, a measure-preserving isometry of the whole carriers that matches any two points
+  whose cross distances tend to zero.
 * `TauCeti.areMeasuredIsometric_of_forall_exists_ghpCost_lt`: separation at the level of costs.
 * `TauCeti.ghpEDist_eq_zero_iff`: separation of the Gromov–Hausdorff–Prokhorov distance.
 
@@ -52,7 +55,8 @@ universe u v w
 
 namespace TauCeti
 
-/-- A sequence of couplings with costs tending to zero gives a measured isometry. -/
+/-- The measured isometry of `exists_measurePreserving_isometryEquiv_of_tendsto_ghpCost`, for costs
+bounded by an explicit sequence of errors. -/
 private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y]
@@ -60,7 +64,8 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
     [IsFiniteMeasure μ] {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
     {f : ℕ → X → Y → ℝ≥0∞} (hf : ∀ n, IsMetricCoupling (f n))
     (hcost : ∀ n, ghpCost (hf n) μ ν < ENNReal.ofReal (ε n)) :
-    ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν := by
+    ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν ∧
+      ∀ x y, Tendsto (fun n ↦ f n x y) atTop (𝓝 0) → e x = y := by
   simp only [ghpCost_def] at hcost
   let C : ℕ → Set (X × Y) := fun n ↦ {p | f n p.1 p.2 < ENNReal.ofReal (ε n)}
   have hC (n : ℕ) : IsCorrespondence (C n) ∧ distortion (C n) ≤ 2 * ENNReal.ofReal (ε n) :=
@@ -78,14 +83,43 @@ private theorem exists_measurePreserving_isometryEquiv_of_cost_seq
   obtain ⟨U, hU, e, hlim⟩ := exists_isometryEquiv_tendstoUniformly_of_tendsto_distortion
     (Filter.Eventually.of_forall fun n ↦ (hC n).1)
     (Filter.Eventually.of_forall hg) hD
-  exact ⟨e, e.continuous.measurable, measure_map_eq_of_tendstoInMeasure hf (hε.mono_left hU)
+  refine ⟨e, ⟨e.continuous.measurable, measure_map_eq_of_tendstoInMeasure hf (hε.mono_left hU)
     (Filter.Eventually.of_forall fun n ↦ lt_of_le_of_lt le_add_self (hcost n))
     (by
       have hset (n : ℕ) : {x | ENNReal.ofReal (ε n) ≤ f n x (g n x)} = ∅ :=
         Set.eq_empty_iff_forall_notMem.mpr fun x hx ↦ not_le.mpr (hg' n x) hx
       simp only [hset, measure_empty]
       exact tendsto_const_nhds)
-    e.continuous.measurable.aemeasurable (hlim.tendstoInMeasure μ)⟩
+    e.continuous.measurable.aemeasurable (hlim.tendstoInMeasure μ)⟩, fun x y hxy ↦ ?_⟩
+  -- The selected partners `g n x` tend to `e x`, and to `y` by the triangle inequality through `x`.
+  have hgx : Tendsto (fun n ↦ f n x (g n x)) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using ENNReal.tendsto_ofReal hε) (fun _ ↦ zero_le) fun n ↦ (hg' n x).le
+  have hgy : Tendsto (fun n ↦ g n x) atTop (𝓝 y) :=
+    tendsto_iff_edist_tendsto_0.2 <| tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (by simpa using hgx.add hxy) (fun _ ↦ zero_le) fun n ↦ (hf n).edist_right_le x _ _
+  exact tendsto_nhds_unique (hlim.tendsto_at x) (hgy.mono_left hU)
+
+/-- **Couplings of vanishing cost give a measure-preserving isometry that keeps limiting matches.**
+Let `X` and `Y` be compact metric spaces, with open sets measurable on `X`, with `Y` Borel and `μ`
+finite. If the Gromov–Hausdorff–Prokhorov costs of the metric couplings `f n` tend to zero, some
+isometry `e` of `X` onto `Y` pushes `μ` to `ν` and satisfies `e x = y` for all points `x` and `y`
+whose cross distances `f n x y` tend to zero. -/
+theorem exists_measurePreserving_isometryEquiv_of_tendsto_ghpCost
+    {X : Type u} {Y : Type v} [MetricSpace X] [CompactSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [MetricSpace Y] [CompactSpace Y] [MeasurableSpace Y]
+    [BorelSpace Y] {μ : Measure X} {ν : Measure Y} [IsFiniteMeasure μ]
+    {f : ℕ → X → Y → ℝ≥0∞} (hf : ∀ n, IsMetricCoupling (f n))
+    (hcost : Tendsto (fun n ↦ ghpCost (hf n) μ ν) atTop (𝓝 0)) :
+    ∃ e : X ≃ᵢ Y, MeasurePreserving e μ ν ∧
+      ∀ x y, Tendsto (fun n ↦ f n x y) atTop (𝓝 0) → e x = y := by
+  obtain ⟨ε, -, hεpos, hε⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
+  -- Pass to couplings `f (φ n)` of cost less than `ε n`.
+  obtain ⟨φ, hφ, hlt⟩ := extraction_forall_of_eventually fun n ↦
+    hcost.eventually_lt_const (ENNReal.ofReal_pos.2 (hεpos n))
+  obtain ⟨e, he, hmatch⟩ :=
+    exists_measurePreserving_isometryEquiv_of_cost_seq hε (fun n ↦ hf (φ n)) hlt
+  exact ⟨e, he, fun x y hxy ↦ hmatch x y (hxy.comp hφ.tendsto_atTop)⟩
 
 /-- Arbitrarily small Gromov–Hausdorff–Prokhorov coupling costs between compact metric spaces whose
 open sets are measurable on the source and whose target is Borel, with a finite source measure,
@@ -101,8 +135,8 @@ theorem areMeasuredIsometric_of_forall_exists_ghpCost_lt
     AreMeasuredIsometric μ ν := by
   obtain ⟨ε, _, hεpos, hε⟩ := exists_seq_strictAnti_tendsto (0 : ℝ)
   choose f hf hcost using fun n ↦ h (ENNReal.ofReal (ε n)) (ENNReal.ofReal_pos.mpr (hεpos n))
-  exact areMeasuredIsometric_iff.mpr
-    (exists_measurePreserving_isometryEquiv_of_cost_seq hε hf hcost)
+  obtain ⟨e, he, -⟩ := exists_measurePreserving_isometryEquiv_of_cost_seq hε hf hcost
+  exact areMeasuredIsometric_iff.mpr ⟨e, he⟩
 
 /-- Two compact metric spaces, with open sets measurable on the first and the second Borel and a
 finite measure on the first, are at Gromov–Hausdorff–Prokhorov distance zero exactly when they are

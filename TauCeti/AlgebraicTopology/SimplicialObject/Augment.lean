@@ -16,8 +16,13 @@ all the composites `Xᵢ ⟶ X₀ ⟶ Y` with the vertex maps agree; this is the
 `CategoryTheory.SimplicialObject.augment`. It suffices that `f` coequalizes the two faces
 `X₁ ⟶ X₀`, since any two vertices of a simplex are the ends of an edge.
 
+An augmentation to `Y` is also a morphism to the constant simplicial object on `Y`, whose faces and
+degeneracies are identities.
+
 ## Main results
 
+* `CategoryTheory.SimplicialObject.const_obj_δ`, `CategoryTheory.SimplicialObject.const_obj_σ`: the
+  faces and the degeneracies of a constant simplicial object are the identity.
 * `CategoryTheory.SimplicialObject.map_op_comp_eq_of_δ_comp_eq`: the hypothesis of
   `CategoryTheory.SimplicialObject.augment` from `X.δ 0 ≫ f = X.δ 1 ≫ f`.
 -/
@@ -28,6 +33,18 @@ open CategoryTheory
 open scoped Simplicial
 
 namespace CategoryTheory.SimplicialObject
+
+/-- The faces of a constant simplicial object are the identity. -/
+@[simp]
+lemma const_obj_δ {C : Type*} [Category* C] (Y : C) {n : ℕ} (i : Fin (n + 2)) :
+    ((SimplicialObject.const C).obj Y).δ i = 𝟙 Y := by
+  rw [δ_def, Functor.const_obj_map]
+
+/-- The degeneracies of a constant simplicial object are the identity. -/
+@[simp]
+lemma const_obj_σ {C : Type*} [Category* C] (Y : C) {n : ℕ} (i : Fin (n + 1)) :
+    ((SimplicialObject.const C).obj Y).σ i = 𝟙 Y := by
+  rw [σ_def, Functor.const_obj_map]
 
 /-- If `f : X₀ ⟶ Y` coequalizes the two faces `X₁ ⟶ X₀` of a simplicial object, its composites
 with all the vertex maps `Xᵢ ⟶ X₀` agree, so `f` defines an augmentation

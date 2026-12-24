@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import TauCeti.Probability.Distributions.Gaussian.Affine
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Transforms
 public import TauCeti.Probability.Moments.Determinacy
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Gaussian constructions of noncentral chi-squared laws
@@ -18,7 +19,8 @@ Its degree is the number of coordinates and its noncentrality is the sum of squa
 Equivalently, the squared norm of a Gaussian vector with identity covariance has noncentrality
 equal to the squared norm of its mean. The empty coordinate type gives the point mass at zero.
 In one dimension, the square of a unit-variance Gaussian with mean `m` has degree one and
-noncentrality `m ^ 2`.
+noncentrality `m ^ 2`. This gives the exponential moments `𝔼 exp (t * Y ^ 2)` of the square of a
+real Gaussian variable `Y` of arbitrary mean and variance.
 
 The identification uses the Gaussian-square moment-generating function and
 `TauCeti.Measure.ext_of_mgf`. The product-law equality also yields the construction for an
@@ -83,6 +85,44 @@ theorem gaussianReal_map_sq_noncentral (m : ℝ) :
     Measure.map_map (by fun_prop) (MeasurableEquiv.measurable _), hf,
     map_sum_sq_pi_gaussianReal_noncentral fun _ : Unit ↦ m]
   simp
+
+/-- **Exponential square moments of a Gaussian variable of arbitrary mean.** If `Y` has law
+`gaussianReal m v`, then
+`𝔼 exp (t * Y ^ 2) = (1 - 2 * t * v) ^ (-1 / 2) * exp (t * m ^ 2 / (1 - 2 * t * v))`. For
+`1 ≤ 2 * t * v` the function `exp (t * Y ^ 2)` is not integrable, and both sides are `0` by
+convention. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_exp_mul_sq_gaussianReal_noncentral {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {Y : Ω → ℝ} {m : ℝ} {v : ℝ≥0}
+    (hY : HasLaw Y (gaussianReal m v) P) (t : ℝ) :
+    ∫ ω, exp (t * Y ω ^ 2) ∂P =
+      (1 - 2 * t * v) ^ (-1 / 2 : ℝ) * exp (t * m ^ 2 / (1 - 2 * t * v)) := by
+  have hc : Continuous fun y : ℝ ↦ exp (t * y ^ 2) := by fun_prop
+  rw [← Function.comp_def (fun y ↦ exp (t * y ^ 2)), hY.integral_comp hc.aestronglyMeasurable]
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [gaussianReal_zero_var]
+  have hs : √(v : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv))
+  have hsq : √(v : ℝ) ^ 2 = v := Real.sq_sqrt v.coe_nonneg
+  -- `Y` has the law of `√v` times a Gaussian variable of variance one and mean `m / √v`.
+  have hZ : HasLaw (√(v : ℝ) * ·) (gaussianReal m v) (gaussianReal (m / √(v : ℝ)) 1) := by
+    refine ⟨by fun_prop, ?_⟩
+    rw [gaussianReal_map_const_mul, mul_div_cancel₀ m hs]
+    congr 1
+    ext
+    simp [hsq]
+  have hmgf : ∫ y, exp (t * y ^ 2) ∂gaussianReal m v =
+      mgf (fun x ↦ x ^ 2) (gaussianReal (m / √(v : ℝ)) 1) (t * v) := by
+    rw [← hZ.integral_comp hc.aestronglyMeasurable]
+    simp only [mgf, Function.comp_def, mul_pow, hsq, mul_assoc]
+  rw [hmgf]
+  rcases lt_or_ge (t * v) 2⁻¹ with ht | ht
+  · have : (v : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hv
+    rw [mgf_sq_gaussianReal_one _ ht, ← mul_assoc, div_pow, hsq]
+    congr 2
+    field_simp
+  · rw [← mgf_id_map (by fun_prop), gaussianReal_map_sq_noncentral,
+      mgf_undef (X := id) (not_integrable_exp_mul_noncentralChiSquaredMeasure zero_le_one
+        (.inl one_ne_zero) ht),
+      ← Real.inv_sqrt_eq_rpow, Real.sqrt_eq_zero_of_nonpos (by linarith), inv_zero, zero_mul]
 
 /-- The squared norm of an identity-covariance Gaussian has noncentral chi-squared law with
 noncentrality the squared norm of its mean. Dimension zero is included. -/

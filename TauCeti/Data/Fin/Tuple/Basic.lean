@@ -31,10 +31,12 @@ Inserting an entry commutes with dropping the first or last entry away from the 
 entries away from it (`Fin.contractNth_castSucc_castSucc_insertNth_succ`,
 `Fin.contractNth_succ_castSucc_insertNth_castSucc`). A deletion commutes with an insertion in
 another position, and for an associative operation two contractions of adjacent entries commute.
-A tuple of length three is determined by its three entries. A tuple in a sum type that starts on
-the left and ends on the right steps from left to right, and does so exactly once if it never
-steps back from right to left. Finally, a tuple can be built by finite dependent choice, each
-entry chosen relative to the set of the earlier ones.
+A tuple of length three is determined by its three entries. Two injective tuples of length at least
+three have a common position at which they avoid two given values
+(`Function.Injective.exists_ne_and_ne`). A tuple in a sum type that starts on the left and ends on
+the right steps from left to right, and does so exactly once if it never steps back from right to
+left. Finally, a tuple can be built by finite dependent choice, each entry chosen relative to the
+set of the earlier ones.
 
 ## Main results
 
@@ -738,6 +740,16 @@ theorem injective_apply_zero_one_two {α : Type*} :
   | 1 => exact h.2.1
   | 2 => exact h.2.2
 
+/-- For two injective tuples `s` and `t` of length at least three and two values `a` and `b`, some
+position holds an entry of `s` other than `a` and an entry of `t` other than `b`. -/
+theorem _root_.Function.Injective.exists_ne_and_ne {α β : Type*} {n : ℕ} {s : Fin n → α}
+    {t : Fin n → β} (hs : Function.Injective s) (ht : Function.Injective t) (hn : 2 < n) (a : α)
+    (b : β) : ∃ i, s i ≠ a ∧ t i ≠ b := by
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨i, hia, hib⟩ :=
+    exists_ne_and_ne_of_two_lt (Function.invFun s a) (Function.invFun t b) hn
+  exact ⟨i, fun h ↦ hia (h ▸ (Function.leftInverse_invFun hs i).symm),
+    fun h ↦ hib (h ▸ (Function.leftInverse_invFun ht i).symm)⟩
 
 /-- If deleting the entry at `q` leaves an injective tuple, two positions other than `q` holding
 the same entry are equal. -/
