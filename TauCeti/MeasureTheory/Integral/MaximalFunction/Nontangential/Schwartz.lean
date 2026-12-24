@@ -27,7 +27,7 @@ bound for kernels with a radially decreasing majorant.
 
 ## Main statements
 
-* `TauCeti.nontangentialSmoothMaximalFunction_le_mul_maximalFunction`: the bound with this constant.
+* `SchwartzMap.nontangentialSmoothMaximalFunction_le_mul_maximalFunction`: the bound with this constant.
 
 ## References
 
@@ -40,7 +40,9 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal SchwartzMap
 
-namespace TauCeti
+namespace SchwartzMap
+
+open TauCeti
 
 variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -53,7 +55,7 @@ measurable,
 `nontangentialSmoothMaximalFunction μ α φ f x ≤ K * ENNReal.ofReal (2 ^ k *
 (SchwartzMap.seminorm ℝ 0 0 φ + SchwartzMap.seminorm ℝ k 0 φ)) * maximalFunction μ f x`,
 where `K = ∫⁻ z, ENNReal.ofReal ((1 + max (‖z‖ - α) 0) ^ (-k)) ∂μ` does not depend on `φ`. -/
-theorem nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : ℝ) (φ : 𝓢(E, 𝕜)) (k : ℕ)
+theorem nontangentialSmoothMaximalFunction_le_mul_maximalFunction (φ : 𝓢(E, 𝕜)) (α : ℝ) (k : ℕ)
     {f : E → F} (hf : AEMeasurable (fun y ↦ ‖f y‖ₑ) μ) (x : E) :
     nontangentialSmoothMaximalFunction μ α φ f x ≤
       (∫⁻ z, ENNReal.ofReal ((1 + max (‖z‖ - α) 0) ^ (-(k : ℝ))) ∂μ) *
@@ -68,4 +70,4 @@ theorem nontangentialSmoothMaximalFunction_le_mul_maximalFunction (α : ℝ) (φ
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   ac_rfl
 
-end TauCeti
+end SchwartzMap
