@@ -88,10 +88,14 @@ theorem IsMinimalInFiniteCoset.finiteFactor_eq {lam : N} {y : P.weylGroup}
     b.finiteFactor σ (P.weylGroupToExtendedAffine x *
       (P.cocharacterTranslation (.ofAdd lam) * P.weylGroupToExtendedAffine y)) =
         b.conjWeylGroup σ⁻¹ y * x := by
-  have hx := congr($(h.normalForm_eq x).1)
-  have hy := congr($(h.normalForm_eq x).2.2)
-  dsimp only at hx hy
-  rw [finiteFactor_def, hx, hy]
+  rw [finiteFactor_def, h.normalFormLeft_eq, h.normalFormRight_eq]
+
+/-- For dominant `λ` the finite factor of `t_λ` is trivial. -/
+@[simp]
+theorem finiteFactor_cocharacterTranslation {lam : N}
+    (hlam : lam ∈ dominantChamber P.flip b.flip) :
+    b.finiteFactor σ (P.cocharacterTranslation (.ofAdd lam)) = 1 := by
+  simp [finiteFactor_def, hlam]
 
 /-- For dominant `λ` the finite factor of `x t_λ` is `x`. -/
 theorem finiteFactor_weylGroupToExtendedAffine_mul_cocharacterTranslation {lam : N}

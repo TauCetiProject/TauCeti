@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Bruhat
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Basic
 import TauCeti.Algebra.BigOperators.Finset.Involution
+import TauCeti.Data.Set.Card
 
 /-!
 # Length and Bruhat order on the Iwahori–Weyl group of a root datum
@@ -327,7 +328,9 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine (w : P.weylGroup) :
   classical
   have h := b.iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation w 0
   rw [ofAdd_zero, map_one, mul_one] at h
-  rw [h, ncard_eq_sum_posRootsFinset P b (inversions_subset_posRoots P b w)]
+  have hsub : inversions P b w ⊆ posRootsFinset P b :=
+    coe_inversionsFinset P b w ▸ Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b w)
+  rw [h, ncard_eq_sum_ite_of_subset hsub]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : b.IsPos i := by simpa using hi
   simp only [mem_inversions, hi, map_zero]
@@ -346,15 +349,14 @@ theorem iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation_a
       (inversions P b (w * v⁻¹)).ncard +
         b.iwahoriWeylLength (P.cocharacterTranslation (.ofAdd x)) := by
   classical
-  have hsub : inversions P b w ∆ inversions P b v ⊆ posRoots P b :=
-    symmDiff_subset_union.trans (union_subset (inversions_subset_posRoots P b w)
-      (inversions_subset_posRoots P b v))
+  have hsub (u : P.weylGroup) : inversions P b u ⊆ posRootsFinset P b :=
+    coe_inversionsFinset P b u ▸ Finset.coe_subset.mpr (inversionsFinset_subset_posRootsFinset P b u)
   -- By `TauCeti.ncard_inversions_mul_inv` both sides are sums over the positive roots.
   rw [iwahoriWeylLength_cocharacterTranslation_eq_sum_natAbs,
     iwahoriWeylLength_weylGroupToExtendedAffine_mul_cocharacterTranslation,
-    ncard_inversions_mul_inv, ncard_eq_sum_posRootsFinset P b hsub,
-    ncard_eq_sum_posRootsFinset P b (inversions_subset_posRoots P b v), ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib]
+    ncard_inversions_mul_inv,
+    ncard_eq_sum_ite_of_subset (symmDiff_subset_union.trans (union_subset (hsub w) (hsub v))),
+    ncard_eq_sum_ite_of_subset (hsub v), ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
   have hi : b.IsPos i := by simpa using hi
   simp only [mem_symmDiff, hv, mem_inversions, mem_ofPred_eq, hi, true_and]

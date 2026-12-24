@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Flip
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 
@@ -197,7 +197,7 @@ theorem ncard_setOf_isPos_and_mul_coroot'_smul_pos_of_neg_mem_openDominantChambe
 
 section ToDominant
 
-omit [P.flip.IsReduced]
+omit [P.IsReduced] [P.flip.IsReduced]
 
 /-- **The inversions of `w` are the positive roots pairing negatively with the weight `x`** exactly
 when `w x` is dominant and no inversion of `w` is orthogonal to `x`. -/
@@ -221,7 +221,8 @@ theorem inversions_eq_setOf_isPos_and_coroot'_neg_iff {w : P.weylGroup} {x : M} 
       have hneg := (h.le hmem).2
       rw [P.indexNeg_neg, coroot'_reflectionPerm_self, LinearMap.neg_apply] at hneg
       linarith
-  · have := flip_isReduced P
+  · have := b.isReduced
+    have := b.flip.isReduced
     have hmin := (isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero hdom
       (w := w⁻¹)).mpr (by simpa only [inv_inv, inv_smul_smul] using hne)
     simpa only [inv_inv, inv_smul_smul] using
@@ -233,7 +234,8 @@ roots pairing negatively with `x`.** It carries `x` into the dominant chamber, b
 `TauCeti.inversions_eq_setOf_isPos_and_coroot'_neg_iff`. -/
 theorem existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg (x : M) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0} := by
-  have := flip_isReduced P
+  have := b.isReduced
+  have := b.flip.isReduced
   obtain ⟨u, hu⟩ := P.dominantRepresentative_mem_orbit b x
   have hdom := P.dominantRepresentative_mem_dominantChamber b x
   rw [← hu] at hdom
@@ -251,7 +253,8 @@ theorem inversions_eq_setOf_isPos_and_root'_neg_iff {w : P.weylGroup} {x : N} :
     inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} ↔
       (w : P.Aut).coweightEquiv.symm x ∈ dominantChamber P.flip b.flip ∧
         ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
-  have := flip_isReduced P
+  have := b.isReduced
+  have := b.flip.isReduced
   have hroot (i : ι) : P.flip.coroot' i = P.root' i := by rw [← flip_root', RootPairing.flip_flip]
   simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, weylGroupFlipEquiv_smul, hroot]
     using inversions_eq_setOf_isPos_and_coroot'_neg_iff (b := b.flip)
@@ -263,7 +266,8 @@ roots pairing negatively with `x`.** It carries `x` into the dominant chamber, b
 `TauCeti.inversions_eq_setOf_isPos_and_root'_neg_iff`. -/
 theorem existsUnique_inversions_eq_setOf_isPos_and_root'_neg (x : N) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} := by
-  have := flip_isReduced P
+  have := b.isReduced
+  have := b.flip.isReduced
   have hroot (i : ι) : P.flip.coroot' i = P.root' i := by rw [← flip_root', RootPairing.flip_flip]
   simpa only [P.weylGroupFlipEquiv.bijective.existsUnique_iff, inversions_weylGroupFlipEquiv,
     Base.isPos_flip_iff, hroot] using

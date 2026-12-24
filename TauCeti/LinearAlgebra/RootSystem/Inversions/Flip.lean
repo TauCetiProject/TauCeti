@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
-import TauCeti.LinearAlgebra.RootSystem.Reduced
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Inversions on roots and on coroots
@@ -35,13 +35,14 @@ open RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] [Finite ι] (P : _root_.RootPairing ι R M N) [P.IsCrystallographic]
-  [P.IsReduced] (b : P.Base)
+  (b : P.Base)
 
 /-- **The inversions of a Weyl-group element are the same for the roots and for the coroots.** -/
 @[simp]
 theorem inversions_weylGroupFlipEquiv (w : P.weylGroup) :
     inversions P.flip b.flip (P.weylGroupFlipEquiv w) = inversions P b w := by
-  have := flip_isReduced P
+  have := b.isReduced
+  have := b.flip.isReduced
   ext i
   simp only [mem_inversions, Base.isPos_flip_iff, weylGroupToPerm_apply,
     coe_weylGroupFlipEquiv_apply, Equiv.indexEquiv_autFlip]

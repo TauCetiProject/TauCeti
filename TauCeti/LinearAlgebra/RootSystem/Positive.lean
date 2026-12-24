@@ -44,7 +44,6 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
-  `TauCeti.ncard_eq_sum_posRootsFinset` counts any set of positive roots by a sum over all of them.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
   roots not orthogonal to a weight are as many as the roots pairing negatively with it.
 * `RootPairing.root_reflectionPerm_self` says the root of the self-reflection of `i` is the
@@ -282,14 +281,6 @@ lemma posRootsFinset_eq_filter [Fintype ι] [DecidablePred b.IsPos] :
 /-- Counting the positive roots as a finset agrees with counting them as a set. -/
 lemma card_posRootsFinset [Finite ι] : (posRootsFinset P b).card = (posRoots P b).ncard :=
   (Set.ncard_eq_toFinset_card _ (posRoots_finite P b)).symm
-
-/-- The number of elements of a set of positive roots, as a sum over all positive roots. -/
-lemma ncard_eq_sum_posRootsFinset [Finite ι] {s : Set ι} (hs : s ⊆ posRoots P b)
-    [DecidablePred (· ∈ s)] : s.ncard = ∑ i ∈ posRootsFinset P b, if i ∈ s then 1 else 0 := by
-  rw [← Finset.card_filter, ← Set.ncard_coe_finset]
-  congr 1
-  ext i
-  simpa using @hs i
 
 /-- Every simple root is positive. -/
 lemma support_subset_posRoots : ↑b.support ⊆ posRoots P b := by
