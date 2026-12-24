@@ -356,8 +356,9 @@ theorem exists_forall_exists_eval_eq_apply_padicPowProdHomeomorph
   -- neighbourhoods of `1`.
   have hU : ∀ᶠ v in 𝓝 (1 : (PadicIntegralAlgebra K p)ˣ),
       ‖((κ v : Rˣ) : R) - 1‖ < amiceRadius p 0 :=
-    (continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub continuous_const)
-      ).continuousAt.eventually_lt continuousAt_const (by simpa using amiceRadius_pos 0)
+    IsProP.eventually_norm_sub_one_lt_amiceRadius_zero (p := p)
+      (χ := (Units.coeHom R).comp (κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ))
+      (Units.continuous_val.comp κ.continuous)
   obtain ⟨t, -, ht⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hU
   have hs : 1 < (p - 1) * (t + 2) := by
     have := (Fact.out : p.Prime).two_le
