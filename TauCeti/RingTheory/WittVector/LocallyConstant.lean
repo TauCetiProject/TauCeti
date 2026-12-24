@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.WittVector.Compare
 public import Mathlib.RingTheory.WittVector.Complete
-public import TauCeti.Topology.LocallyConstant.CharP
 public import TauCeti.Algebra.Regular.SMul
+public import TauCeti.RingTheory.WittVector.PadicInt
+public import TauCeti.Topology.LocallyConstant.CharP
 
 import TauCeti.RingTheory.WittVector.Defs
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
+import TauCeti.RingTheory.WittVector.Units
 
 /-!
 # Witt vectors of locally constant functions to a perfect ring
@@ -20,7 +20,7 @@ Let `ℓ` be a prime and `R` a perfect ring of characteristic `ℓ`, such as `�
 space `X`, the ring `LC(X, R)` of locally constant functions `X → R` is again perfect of
 characteristic `ℓ` (or zero), so its ring of `ℓ`-typical Witt vectors `W(LC(X, R))` has no
 `ℓ`-torsion, and a Witt vector is a multiple of `ℓ ^ k` exactly when its first `k` coordinates
-vanish. The Witt vectors are a `ℤ_ℓ`-algebra through `ℤ_ℓ = W(𝔽_ℓ) → W(LC(X, R))`, the map
+vanish. The Witt vectors are a `ℤ_ℓ`-algebra through `ℤ_ℓ → W(R) → W(LC(X, R))`, whose second map is
 induced by the constant functions.
 
 ## Main definitions
@@ -33,9 +33,10 @@ induced by the constant functions.
 
 ## Main results
 
-* `WittVector.eq_zero_of_pow_mul_eq_zero_locallyConstant` and
-  `WittVector.exists_pow_mul_eq_iff_locallyConstant`: `W(LC(X, R))` has no `ℓ ^ k`-torsion,
-  and its multiples of `ℓ ^ k` are the Witt vectors whose first `k` coordinates vanish.
+* `WittVector.isSMulRegular_locallyConstant`: `W(LC(X, R))` has no `ℓ ^ k`-torsion; it is enough
+  here that `R` is reduced.
+* `WittVector.exists_pow_mul_eq_iff_locallyConstant`: the multiples of `ℓ ^ k` in `W(LC(X, R))`
+  are the Witt vectors whose first `k` coordinates vanish.
 * `WittVector.isSMulReductionMod_coeff_zero_locallyConstant` and
   `LocallyConstant.isSMulReductionMod_truncateWitt`: the zeroth coordinate and the truncation to
   length `k` are reductions modulo `ℓ` and modulo `ℓ ^ k`.
@@ -62,45 +63,33 @@ local notation "𝕎" => WittVector ℓ
 
 variable {X : Type*} [TopologicalSpace X] {R : Type*} [CommRing R]
 
-section Perfect
-
-variable [CharP R ℓ] [PerfectRing R ℓ]
-
-/-- The Witt vectors of `LC(X, R)` have no `ℓ ^ k`-torsion. -/
-theorem eq_zero_of_pow_mul_eq_zero_locallyConstant {k : ℕ}
-    {x : 𝕎 (LocallyConstant X R)} (h : (ℓ : 𝕎 (LocallyConstant X R)) ^ k * x = 0) :
-    x = 0 := by
-  rcases isEmpty_or_nonempty X with hX | hX
-  · exact Subsingleton.elim _ _
-  · exact ((isRegular_natCast (p := ℓ)).pow k).left (by simpa only [mul_zero] using h)
-
 /-- A Witt vector of `LC(X, R)` is a multiple of `ℓ ^ k` exactly when its first `k` coordinates
 vanish. -/
-theorem exists_pow_mul_eq_iff_locallyConstant (k : ℕ) (x : 𝕎 (LocallyConstant X R)) :
+theorem exists_pow_mul_eq_iff_locallyConstant [CharP R ℓ] [PerfectRing R ℓ] (k : ℕ)
+    (x : 𝕎 (LocallyConstant X R)) :
     (∃ z, (ℓ : 𝕎 (LocallyConstant X R)) ^ k * z = x) ↔ ∀ i < k, x.coeff i = 0 := by
   rcases isEmpty_or_nonempty X with hX | hX
   · exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
   · rw [← mem_span_p_pow_iff_le_coeff_eq_zero, Ideal.mem_span_singleton']
     simp only [mul_comm]
 
-end Perfect
-
 section Algebra
 
 variable [CharP R ℓ]
 
 /-- The `ℤ_ℓ`-algebra structure of `W(LC(X, R))`: the structure map is
-`ℤ_ℓ = W(𝔽_ℓ) → W(LC(X, R))`, induced by the constant functions. -/
+`TauCeti.WittVector.padicIntHom : ℤ_ℓ → W(R)` followed by the map `W(R) → W(LC(X, R))` induced by
+the constant functions. -/
 noncomputable instance instAlgebraPadicIntLocallyConstant :
     Algebra ℤ_[ℓ] (𝕎 (LocallyConstant X R)) :=
-  ((WittVector.map (LocallyConstant.constRingHom.comp (ZMod.castHom dvd_rfl R))).comp
-    (fromPadicInt ℓ)).toAlgebra
+  ((WittVector.map LocallyConstant.constRingHom).comp
+    (TauCeti.WittVector.padicIntHom ℓ R)).toAlgebra
 
-/-- The structure map `ℤ_ℓ → W(LC(X, R))` is induced by the constant functions. -/
+/-- The structure map `ℤ_ℓ → W(LC(X, R))` is the structure map `ℤ_ℓ → W(R)` followed by the map
+induced by the constant functions. -/
 theorem algebraMap_locallyConstant (r : ℤ_[ℓ]) :
     algebraMap ℤ_[ℓ] (𝕎 (LocallyConstant X R)) r =
-      WittVector.map (LocallyConstant.constRingHom.comp (ZMod.castHom dvd_rfl R))
-        (fromPadicInt ℓ r) :=
+      WittVector.map LocallyConstant.constRingHom (TauCeti.WittVector.padicIntHom ℓ R r) :=
   rfl
 
 /-- Multiplication by `ℓ ^ k` on the `ℤ_ℓ`-module `W(LC(X, R))` is multiplication by the Witt
@@ -109,14 +98,16 @@ theorem pow_smul_locallyConstant (k : ℕ) (x : 𝕎 (LocallyConstant X R)) :
     (ℓ : ℤ_[ℓ]) ^ k • x = (ℓ : 𝕎 (LocallyConstant X R)) ^ k * x := by
   rw [Algebra.smul_def, map_pow, map_natCast]
 
-variable [PerfectRing R ℓ]
-
-/-- Multiplication by `ℓ ^ k` on the `ℤ_ℓ`-module `W(LC(X, R))` is injective. -/
-theorem isSMulRegular_locallyConstant (k : ℕ) :
+/-- If `R` is reduced, multiplication by `ℓ ^ k` on the `ℤ_ℓ`-module `W(LC(X, R))` is injective. -/
+theorem isSMulRegular_locallyConstant [IsReduced R] (k : ℕ) :
     IsSMulRegular (𝕎 (LocallyConstant X R)) ((ℓ : ℤ_[ℓ]) ^ k) := fun x y hxy ↦ by
-  dsimp only at hxy
-  rw [pow_smul_locallyConstant, pow_smul_locallyConstant, ← sub_eq_zero, ← mul_sub] at hxy
-  exact sub_eq_zero.1 (eq_zero_of_pow_mul_eq_zero_locallyConstant ℓ hxy)
+  have : IsReduced (LocallyConstant X R) :=
+    isReduced_of_injective (FunLike.coeRingHom (LocallyConstant X R)) DFunLike.coe_injective
+  have hreg := (isRegular_iff_mem_nonZeroDivisors.2
+    (p_mem_nonZeroDivisors_of_isReduced (p := ℓ) (R := LocallyConstant X R))).pow k
+  exact hreg.left (by simpa only [pow_smul_locallyConstant] using hxy)
+
+variable [PerfectRing R ℓ]
 
 /-- The zeroth Witt coordinate `W(LC(X, R)) → LC(X, R)` is a reduction modulo `ℓ`: it is
 onto, and its kernel is the multiples of `ℓ`. -/
