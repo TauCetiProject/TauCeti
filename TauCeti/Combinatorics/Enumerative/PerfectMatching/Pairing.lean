@@ -110,14 +110,15 @@ theorem part_toFinpartition (D : PerfectMatching α) (a : α) :
   · exact Or.inr ((D.apply_eq_comm).mp h.symm).symm
 
 /-- The blocks of the orbit partition of a perfect matching are its arcs `{a, D.val a}`. -/
+@[simp]
 theorem parts_toFinpartition (D : PerfectMatching α) :
     D.toFinpartition.parts = univ.image fun a ↦ {a, D.val a} := by
   ext B
   simp only [mem_image, mem_univ, true_and, ← part_toFinpartition]
   constructor
   · intro hB
-    obtain ⟨a, ha⟩ := D.toFinpartition.nonempty_of_mem_parts hB
-    exact ⟨a, D.toFinpartition.part_eq_of_mem hB ha⟩
+    obtain ⟨a, -, rfl⟩ := D.toFinpartition.part_surjOn hB
+    exact ⟨a, rfl⟩
   · rintro ⟨a, rfl⟩
     exact D.toFinpartition.part_mem.2 (mem_univ a)
 

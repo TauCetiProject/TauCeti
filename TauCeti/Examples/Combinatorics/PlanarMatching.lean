@@ -86,45 +86,55 @@ example : crossing.toFinpartition.parts = {{0, 2}, {1, 3}} ∧ crossing.toFinpar
   · rw [isNoncrossing_toFinpartition_iff]
     decide
 
-/-- The nested planar matching of four points, with arcs `{0, 3}`, `{1, 2}`. -/
-def nestedFour : PlanarMatching 4 := ⟨⟨swap 0 3 * swap 1 2, by decide⟩, by decide⟩
-
 /-- The side-by-side planar matching of four points, with arcs `{0, 1}`, `{2, 3}`. -/
 def sideBySide : PlanarMatching 4 := ⟨⟨swap 0 1 * swap 2 3, by decide⟩, by decide⟩
 
+-- The nested matching `PlanarMatching.nested 2` has arcs `{0, 3}`, `{1, 2}`.
+example : (PlanarMatching.nested 2).val.val = swap 0 3 * swap 1 2 := by
+  rw [PlanarMatching.nested_val]
+  decide
+
 -- These are the only planar matchings of four points.
-example : (univ : Finset (PlanarMatching 4)) = {nestedFour, sideBySide} := by decide
+example : (univ : Finset (PlanarMatching 4)) = {PlanarMatching.nested 2, sideBySide} := by
+  refine (eq_univ_iff_forall.2 fun x ↦ ?_).symm
+  have h : x.val.val = Fin.revPerm ∨ x = sideBySide := by decide +revert
+  rw [mem_insert, mem_singleton]
+  exact h.imp_left fun h ↦ PlanarMatching.ext fun a ↦ by rw [h, PlanarMatching.nested_val]
 
 /-- Rotation takes the nested matching to the side-by-side one. -/
-theorem rotate_nestedFour : PlanarMatching.rotate 4 nestedFour = sideBySide := by
+theorem rotate_nested_two :
+    PlanarMatching.rotate 4 (PlanarMatching.nested 2) = sideBySide := by
   apply Subtype.ext
   rw [PlanarMatching.coe_rotate_apply]
   apply Subtype.ext
-  rw [congr_val]
+  rw [congr_val, PlanarMatching.nested_val]
   decide
 
 /-- Rotation takes the side-by-side matching to the nested one. -/
-theorem rotate_sideBySide : PlanarMatching.rotate 4 sideBySide = nestedFour := by
+theorem rotate_sideBySide :
+    PlanarMatching.rotate 4 sideBySide = PlanarMatching.nested 2 := by
   apply Subtype.ext
   rw [PlanarMatching.coe_rotate_apply]
   apply Subtype.ext
-  rw [congr_val]
+  rw [congr_val, PlanarMatching.nested_val]
   decide
 
 -- Their partitions have the blocks `{0, 3}`, `{1, 2}` and `{0, 1}`, `{2, 3}`.
-example : (noncrossingPairingEquiv nestedFour).val.val.parts = {{0, 3}, {1, 2}} ∧
+example : (noncrossingPairingEquiv (PlanarMatching.nested 2)).val.val.parts =
+      {{0, 3}, {1, 2}} ∧
     (noncrossingPairingEquiv sideBySide).val.val.parts = {{0, 1}, {2, 3}} := by
-  simp only [noncrossingPairingEquiv_apply_coe, parts_toFinpartition]
+  simp only [noncrossingPairingEquiv_apply_coe, parts_toFinpartition, PlanarMatching.nested_val]
   decide
 
 -- Rotation of noncrossing partitions exchanges those two partitions.
-example : NoncrossingPartition.rotate 4 (noncrossingPairingEquiv nestedFour).val =
+example : NoncrossingPartition.rotate 4
+        (noncrossingPairingEquiv (PlanarMatching.nested 2)).val =
       (noncrossingPairingEquiv sideBySide).val ∧
     NoncrossingPartition.rotate 4 (noncrossingPairingEquiv sideBySide).val =
-      (noncrossingPairingEquiv nestedFour).val := by
-  have h₁ := congrArg Subtype.val (noncrossingPairingEquiv_rotate nestedFour)
+      (noncrossingPairingEquiv (PlanarMatching.nested 2)).val := by
+  have h₁ := congrArg Subtype.val (noncrossingPairingEquiv_rotate (PlanarMatching.nested 2))
   have h₂ := congrArg Subtype.val (noncrossingPairingEquiv_rotate sideBySide)
-  rw [rotate_nestedFour] at h₁
+  rw [rotate_nested_two] at h₁
   rw [rotate_sideBySide] at h₂
   exact ⟨h₁.symm, h₂.symm⟩
 
