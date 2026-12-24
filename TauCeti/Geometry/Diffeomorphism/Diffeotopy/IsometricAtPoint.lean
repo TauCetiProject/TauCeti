@@ -1,0 +1,427 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Geometry.Manifold.Diffeomorph
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.BumpFunction.ScaleInvariantCutoff
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.StronglyMonotone
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Family
+import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+import TauCeti.Geometry.Manifold.Diffeomorph.PointMotion
+import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
+import TauCeti.Geometry.Manifold.Diffeomorph.StronglyMonotone
+import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Algebra.Module.FiniteDimension
+
+/-!
+# Isotopies which are isometric near a point
+
+Let `h t`, `t ∈ [0, 1]`, be an isotopy of a finite-dimensional real inner product space `E` through
+diffeomorphisms supported in a closed ball about a point `c`, whose ends `h 0` and `h 1` are the
+identity near `c`. At intermediate times `h t` may move `c`. This file shows that the isotopy can be
+changed, keeping its ends and inside any larger ball, into an isotopy `k t` which near `c`,
+uniformly in `t`, acts by linear isometries about `c`: `k t (c + x) = c + R t x` for `‖x‖ ≤ ε`
+(`TauCeti.exists_isotopy_eq_linearIsometryEquiv`).
+
+In general `k t` cannot be made the identity near `c` at all times. In the plane, for instance, a
+Dehn twist about a small circle around `c` is isotopic to the identity through rotations about `c`
+cut off away from `c`, but not through compactly supported diffeomorphisms fixing a neighbourhood
+of `c`. On the other hand `k t` preserves every small sphere about `c`. In the plane this passes
+from isotopies of a disc to isotopies of a closed annulus: an isotopy of the disc, which is the
+identity near its boundary but may move the centre, is replaced by one which restricts to the
+annulus between a small circle about the centre and the boundary circle, acting on the inner circle
+by rotations. Isotopies of the disc are provided by Smale's theorem, that the diffeomorphisms of the
+disc equal to the identity near the boundary form a contractible space.
+
+## The construction
+
+* **Centring.** The points `h t c` stay in the closed ball which contains the support. There are
+  diffeomorphisms `φ a` supported in the larger ball, depending smoothly on the point `a` of the
+  closed ball, with `φ a a = c` and `φ c` the identity: shrink the closed ball by a radial
+  diffeomorphism, translate by a small vector near `c`, and undo the shrinking
+  (`TauCeti.exists_diffeomorph_family_apply_self_eq_zero`). The isotopy `g t = φ (h t c) ∘ h t`
+  fixes `c` and has the same ends.
+* **Straightening.** Take `c = 0`, and let `R t` be the orthogonal part in the polar decomposition
+  of the derivative of `g t` at `0`. The maps `q t = (R t)⁻¹ ∘ g t` have positive definite
+  derivatives at `0`, so near `0` they are strongly monotone, uniformly in `t`. Interpolating
+  between the identity and `q t` keeps the derivative positive for a cutoff with small
+  `‖x‖ ‖Dχ(x)‖` (`TauCeti.exists_contDiff_cutoff_norm_mul_norm_fderiv_le`), so there are
+  diffeomorphisms `C t`, equal to `q t` near `0` and to the identity off a small ball
+  (`ContDiff.exists_diffeomorph_coe_eq_of_le_inner_fderiv`). Then `k t = g t ∘ (C t)⁻¹` is `R t`
+  near `0`.
+
+The derivative of `g t` at `0` enters the construction, so one order of differentiability is lost.
+
+## Main results
+
+* `TauCeti.exists_isotopy_eq_linearIsometryEquiv`: an isotopy supported in a ball about a point,
+  which is the identity near that point at both ends, can be changed, with the same ends and inside
+  any larger ball, into one which is a linear isometry near that point at all times.
+
+## References
+
+* M. W. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer (1976),
+  Chapter 8, §§1 and 3 (isotopy extension and uniqueness of embedded discs), of which this is a
+  version for paths of diffeomorphisms.
+* A. Gramain, *Le type d'homotopie du groupe des difféomorphismes d'une surface compacte*,
+  Ann. Sci. École Norm. Sup. 6 (1973), 53–66 (diffeomorphisms of the disc and of the annulus).
+-/
+
+public section
+
+noncomputable section
+
+open Set Filter Topology Metric
+open scoped Manifold ContDiff RealInnerProductSpace InnerProduct
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-! ### Cutting off towards the identity -/
+
+variable [FiniteDimensional ℝ E]
+
+/-- Let `q t` be a `C¹` family of maps fixing `0`, with derivative at `0` positive for `t` in a
+compact set `T`. Near `0` the derivatives of the maps `q t`, `t ∈ T`, are uniformly positive, and
+`‖q t x - x‖ ≤ L ‖x‖`. -/
+private theorem exists_pos_forall_le_inner_fderiv {q : ℝ × E → E} (hq : ContDiff ℝ 1 q)
+    {T : Set ℝ} (hT : IsCompact T) (h0 : ∀ t ∈ T, q (t, 0) = 0)
+    (hpos : ∀ t ∈ T, ∀ v ≠ 0, 0 < ⟪fderiv ℝ (fun x ↦ q (t, x)) 0 v, v⟫) {r : ℝ} (hr : 0 < r) :
+    ∃ ρ > 0, ρ ≤ r ∧ ∃ c > 0, ∃ L ≥ 0, ∀ t ∈ T, ∀ x, ‖x‖ ≤ ρ →
+      ‖q (t, x) - x‖ ≤ L * ‖x‖ ∧ ∀ v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ q (t, x)) x v, v⟫ := by
+  have hD : Continuous fun p : ℝ × E ↦ fderiv ℝ (fun x ↦ q (p.1, x)) p.2 :=
+    continuous_fderiv_slice_right (f := fun t x ↦ q (t, x)) hq
+  -- The bilinear forms `⟪Dq_t(x) v, w⟫` are uniformly coercive at `x = 0`, then for `x` near `0`.
+  let b : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ := fun p ↦
+    (innerSL ℝ).comp (fderiv ℝ (fun x ↦ q (p.1, x)) p.2)
+  have hb_apply (p : ℝ × E) (v w : E) :
+      b p v w = ⟪fderiv ℝ (fun x ↦ q (p.1, x)) p.2 v, w⟫ := by
+    simp [b]
+  have hb : Continuous b := continuous_const.clm_comp hD
+  obtain ⟨c, hc, hc0⟩ := hT.exists_pos_forall_mul_norm_sq_le (b := fun t ↦ b (t, 0))
+    (hb.comp (Continuous.prodMk_left 0)).continuousOn
+    fun t ht v hv ↦ by simpa only [hb_apply] using hpos t ht v hv
+  have hev := hT.eventually_forall_mul_norm_sq_le (L := univ) hb.continuousOn (mem_univ 0)
+    (half_lt_self hc) hc0
+  rw [nhdsWithin_univ] at hev
+  obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
+  -- A uniform Lipschitz bound on the ball of radius `r`.
+  obtain ⟨L, hL⟩ := (hT.prod (isCompact_closedBall (0 : E) r)).exists_bound_of_continuousOn
+    hD.continuousOn
+  refine ⟨min (ρ / 2) r, by positivity, min_le_right _ _, c / 2, half_pos hc, max L 0 + 1,
+    by positivity, fun t ht x hx ↦ ⟨?_, fun v ↦ ?_⟩⟩
+  · have hq' : ‖q (t, x)‖ ≤ max L 0 * ‖x‖ := by
+      have := (convex_closedBall (0 : E) r).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ)
+        (f := fun x ↦ q (t, x)) (C := max L 0)
+        (fun y _ ↦ (hq.comp (contDiff_prodMk_right t)).differentiable one_ne_zero y)
+        (fun y hy ↦ (hL (t, y) ⟨ht, hy⟩).trans (le_max_left _ _))
+        (mem_closedBall_self hr.le) (mem_closedBall_zero_iff.2 (hx.trans (min_le_right _ _)))
+      simpa [h0 t ht] using this
+    calc ‖q (t, x) - x‖ ≤ ‖q (t, x)‖ + ‖x‖ := norm_sub_le _ _
+      _ ≤ (max L 0 + 1) * ‖x‖ := by linarith
+  · simpa only [hb_apply] using hball x (mem_ball_zero_iff.2 ((hx.trans (min_le_left _ _)).trans_lt
+      (half_lt_self hρ))) t ht v
+
+/-- **Cutting a family of germs off towards the identity.** Let `q t` be a `C¹` family of maps
+fixing `0`, with derivative at `0` positive for `t` in a compact set `T`. For a suitable cutoff
+`χ`, supported in a given ball about `0` and equal to `1` near `0`, the derivatives of the maps
+`x ↦ x + χ x • (q t x - x)`, `t ∈ T`, are uniformly positive everywhere. -/
+private theorem exists_cutoff_forall_le_inner_fderiv {q : ℝ × E → E} (hq : ContDiff ℝ 1 q)
+    {T : Set ℝ} (hT : IsCompact T) (h0 : ∀ t ∈ T, q (t, 0) = 0)
+    (hpos : ∀ t ∈ T, ∀ v ≠ 0, 0 < ⟪fderiv ℝ (fun x ↦ q (t, x)) 0 v, v⟫) {r : ℝ} (hr : 0 < r) :
+    ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ᶠ x in 𝓝 0, χ x = 1) ∧ (∀ x, r ≤ ‖x‖ → χ x = 0) ∧
+      ∃ c > 0, ∀ t ∈ T, ∀ x v,
+        c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ x + χ x • (q (t, x) - x)) x v, v⟫ := by
+  obtain ⟨ρ, hρ, hρr, c, hc, L, hL, h⟩ := exists_pos_forall_le_inner_fderiv hq hT h0 hpos hr
+  obtain ⟨χ, hχ, hχI, hχ1, hχ0, hχη⟩ := exists_contDiff_cutoff_norm_mul_norm_fderiv_le (E := E)
+    hρ (η := min 1 c / (2 * (L + 1))) (by positivity)
+  refine ⟨χ, hχ, hχ1, fun x hx ↦ hχ0 x (hρr.trans hx), min 1 c / 2, by positivity,
+    fun t ht x v ↦ ?_⟩
+  rcases le_or_gt ‖x‖ ρ with hx | hx
+  · refine le_trans ?_ ((hχ.differentiable (by simp) x).le_inner_fderiv_cutoff_perturbation
+      ((hq.comp (contDiff_prodMk_right t)).differentiable one_ne_zero x) (hχI x) (hχη x) hL
+      (h t ht x hx).1 (h t ht x hx).2 v)
+    gcongr
+    have : L * (min 1 c / (2 * (L + 1))) ≤ min 1 c / 2 := by
+      rw [show L * (min 1 c / (2 * (L + 1))) = min 1 c / 2 * (L / (L + 1)) by field_simp]
+      exact mul_le_of_le_one_right (by positivity) (by rw [div_le_one (by positivity)]; linarith)
+    linarith
+  · -- Off the ball the map is the identity.
+    have hxχ : x ∉ tsupport χ := notMem_tsupport_iff_eventuallyEq.2 <| by
+      filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
+      exact hχ0 y hy.le
+    rw [fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport hxχ, ContinuousLinearMap.id_apply,
+      real_inner_self_eq_norm_sq]
+    have : min 1 c / 2 ≤ 1 := by linarith [min_le_left 1 c]
+    nlinarith [sq_nonneg ‖v‖]
+
+/-! ### Families fixing the origin -/
+
+/-- The orthogonal parts `R t` of the derivatives at `0` of a jointly `C^(n+1)` family of
+diffeomorphisms `g t` of `E`: they depend `C^n` on `t`, and the maps `(R t)⁻¹ ∘ g t` have positive
+derivatives at `0`. -/
+private theorem exists_linearIsometryEquiv_forall_inner_fderiv_pos {n : ℕ∞ω}
+    {g : ℝ → E ≃ₘ^(n + 1)⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E}
+    (hg : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ g p.1 p.2) :
+    ∃ R : ℝ → E ≃ₗᵢ[ℝ] E,
+      (ContDiff ℝ n fun t ↦ (R t : E →L[ℝ] E)) ∧
+      (ContDiff ℝ n fun t ↦ ((R t).symm : E →L[ℝ] E)) ∧
+      (∀ t, ∀ v ≠ 0, 0 < ⟪fderiv ℝ (fun x ↦ (R t).symm (g t x)) 0 v, v⟫) ∧
+      (∀ s t, g s = g t → R s = R t) ∧ ∀ t, ⇑(g t) =ᶠ[𝓝 0] id → R t = .refl ℝ E := by
+  have hn1 : n + 1 ≠ 0 := by simp
+  set A : ℝ → E →L[ℝ] E := fun t ↦ fderiv ℝ (g t) 0 with hAdef
+  have hAi (t : ℝ) : Function.Injective (A t) := ((g t).fderiv_bijective hn1 0).1
+  have hAs (t : ℝ) : DenseRange (A t) := ((g t).fderiv_bijective hn1 0).2.denseRange
+  have hA : ContDiff ℝ n A := ContDiff.fderiv (f := fun t x ↦ g t x) hg contDiff_const le_rfl
+  have hU : ContDiff ℝ n fun t ↦ (A t).polarFactor :=
+    ContinuousLinearMap.contDiffOn_polarFactor.comp_contDiff hA hAi
+  set R : ℝ → E ≃ₗᵢ[ℝ] E := fun t ↦ (A t).polarIsometryEquiv (hAi t) (hAs t)
+  have hR (t : ℝ) : (R t : E →L[ℝ] E) = (A t).polarFactor :=
+    ContinuousLinearMap.polarIsometryEquiv_toContinuousLinearMap ..
+  have hR' (t : ℝ) : ((R t).symm : E →L[ℝ] E) = (A t).polarFactor† :=
+    ContinuousLinearMap.polarIsometryEquiv_symm_toContinuousLinearMap ..
+  refine ⟨R, by simpa only [hR] using hU, ?_, fun t v hv ↦ ?_, fun s t hst ↦ ?_, fun t ht ↦ ?_⟩
+  · simpa only [hR'] using hU.clm_adjoint
+  · have hd : fderiv ℝ (fun x ↦ (R t).symm (g t x)) 0 = (A t).modulus := by
+      rw [← ContinuousLinearMap.adjoint_polarFactor_comp, ← hR']
+      exact (((R t).symm : E →L[ℝ] E).hasFDerivAt.comp 0
+        ((g t).differentiable hn1 0).hasFDerivAt).fderiv
+    rw [hd]
+    exact (ContinuousLinearMap.isStrictlyPositive_modulus_of_isInvertible
+      ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2
+        (hAi t))).inner_pos_left hv
+  · have : A s = A t := by simp only [hAdef, hst]
+    simp only [R, this]
+  · have hA1 : A t = 1 := by simp only [hAdef, ht.fderiv_eq, fderiv_id, ContinuousLinearMap.one_def]
+    ext x
+    simpa [hA1] using DFunLike.congr_fun (hR t) x
+
+/-- **Extending a family of germs with positive derivatives by the identity.** Let `q t` be a
+jointly `C^n` family of maps fixing `0`, with positive derivatives at `0`, all of whose members
+occur for `t` in a compact set `T`. There is a jointly `C^n` family of diffeomorphisms `D t`, equal
+to the identity off a given ball about `0`, which near `0`, uniformly in `t`, are inverse to `q t`.
+If `q t` is the identity on the ball, then `D t` is the identity. -/
+private theorem exists_family_rightInverse_near_zero {n : ℕ∞} (hn : 1 ≤ n) {q : ℝ × E → E}
+    (hq : ContDiff ℝ n q) (hq0 : ∀ t, q (t, 0) = 0)
+    (hpos : ∀ t, ∀ v ≠ 0, 0 < ⟪fderiv ℝ (fun x ↦ q (t, x)) 0 v, v⟫)
+    {T : Set ℝ} (hT : IsCompact T) (hqT : ∀ t, ∃ s ∈ T, ∀ x, q (t, x) = q (s, x))
+    {r : ℝ} (hr : 0 < r) :
+    ∃ D : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
+      (ContDiff ℝ n fun p : ℝ × E ↦ D p.1 p.2) ∧
+      (∃ ε > 0, ∀ t x, ‖x‖ ≤ ε → q (t, D t x) = x) ∧
+      (∀ t x, r ≤ ‖x‖ → D t x = x) ∧
+      ∀ t, (∀ x, ‖x‖ < r → q (t, x) = x) → ∀ x, D t x = x := by
+  have hn' : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  obtain ⟨χ, hχ, hχ1, hχ0, c, hc, hχc⟩ := exists_cutoff_forall_le_inner_fderiv
+    (hq.of_le hn') hT (fun t _ ↦ hq0 t) (fun t _ ↦ hpos t) hr
+  have hCs : ContDiff ℝ n fun p : ℝ × E ↦ p.2 + χ p.2 • (q p - p.2) :=
+    contDiff_snd.add (((hχ.of_le (by exact_mod_cast le_top)).comp contDiff_snd).smul
+      (hq.sub contDiff_snd))
+  have hCc (t : ℝ) (x v : E) :
+      c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ x + χ x • (q (t, x) - x)) x v, v⟫ := by
+    obtain ⟨s, hs, hts⟩ := hqT t
+    simpa only [hts] using hχc s hs x v
+  -- The diffeomorphisms `C t`, equal to `q t` near `0` and to the identity off the ball.
+  choose C hC using fun t ↦ (hCs.comp (contDiff_prodMk_right t)
+    ).exists_diffeomorph_coe_eq_of_le_inner_fderiv hn' hc (hCc t)
+  have hC' (t : ℝ) (x : E) : C t x = x + χ x • (q (t, x) - x) := congrFun (hC t) x
+  have hfix {t : ℝ} {x : E} (hx : C t x = x) : (C t).symm x = x :=
+    (C t).toEquiv.symm_apply_eq.2 hx.symm
+  refine ⟨fun t ↦ (C t).symm,
+    Diffeomorph.contDiff_symm_family (by simpa only [hC'] using hCs) hn', ?_,
+    fun t x hx ↦ hfix (by simp [hC', hχ0 x hx]), fun t ht x ↦ hfix ?_⟩
+  · obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hχ1
+    refine ⟨c * (δ / 2), by positivity, fun t x hx ↦ ?_⟩
+    obtain ⟨y, rfl⟩ : ∃ y, C t y = x := (C t).surjective x
+    have hy : ‖y‖ < δ := by
+      have h := mul_norm_sub_le_norm_sub_of_le_inner_fderiv
+        ((hCs.comp (contDiff_prodMk_right t)).differentiable (by positivity)) (hCc t) y 0
+      have hCt0 : C t 0 = 0 := by simp [hC', hq0]
+      rw [← hC, hCt0, sub_zero, sub_zero] at h
+      linarith [le_of_mul_le_mul_left (h.trans hx) hc]
+    rw [Diffeomorph.symm_apply_apply, hC', hball y (mem_ball_zero_iff.2 hy), one_smul,
+      add_sub_cancel]
+  · rcases le_or_gt r ‖x‖ with hx | hx
+    · simp [hC', hχ0 x hx]
+    · simp [hC', ht x hx]
+
+/-- **Making a family of diffeomorphisms isometric near a fixed point.** Let `g t` be a jointly
+`C^(n+1)` family of diffeomorphisms of `E` fixing `0`, all of whose members occur for `t` in a
+compact set `T`. Inside a given ball about `0`, the family can be changed to a jointly `C^n` family
+of diffeomorphisms `k t` which near `0`, uniformly in `t`, are linear isometries `R t` depending
+`C^n` on `t`. The members which are the identity on the ball are not changed. -/
+private theorem exists_family_eq_linearIsometryEquiv {n : ℕ∞} (hn : 1 ≤ n)
+    {g : ℝ → E ≃ₘ^(n + 1)⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E}
+    (hg : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ g p.1 p.2) (hg0 : ∀ t, g t 0 = 0)
+    {T : Set ℝ} (hT : IsCompact T) (hgT : ∀ t, ∃ s ∈ T, g t = g s) {r : ℝ} (hr : 0 < r) :
+    ∃ (k : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (R : ℝ → E ≃ₗᵢ[ℝ] E),
+      (ContDiff ℝ n fun p : ℝ × E ↦ k p.1 p.2) ∧
+      (ContDiff ℝ n fun t ↦ (R t : E →L[ℝ] E)) ∧
+      (∃ ε > 0, ∀ t x, ‖x‖ ≤ ε → k t x = R t x) ∧
+      (∀ t x, r ≤ ‖x‖ → k t x = g t x) ∧
+      ∀ t, (∀ x, ‖x‖ < r → g t x = x) → ⇑(k t) = g t := by
+  have hle : (n : ℕ∞ω) ≤ n + 1 := le_self_add
+  obtain ⟨R, hR, hR', hpos, hRg, hR1⟩ := exists_linearIsometryEquiv_forall_inner_fderiv_pos hg
+  obtain ⟨D, hD, ⟨ε, hε, hDε⟩, hDr, hD1⟩ := exists_family_rightInverse_near_zero hn
+    (q := fun p ↦ (R p.1).symm (g p.1 p.2))
+    ((hR'.comp contDiff_fst).clm_apply (hg.of_le hle)) (fun t ↦ by simp [hg0]) hpos hT
+    (fun t ↦ by
+      obtain ⟨s, hs, hts⟩ := hgT t
+      exact ⟨s, hs, fun x ↦ by simp only [hRg t s hts, hts]⟩) hr
+  have hk (t : ℝ) (x : E) : (D t).trans ((g t).ofLE hle) x = g t (D t x) := by simp
+  refine ⟨fun t ↦ (D t).trans ((g t).ofLE hle), R, ?_, hR,
+    ⟨ε, hε, fun t x hx ↦ (hk t x).trans ((R t).symm_apply_eq.1 (hDε t x hx))⟩,
+    fun t x hx ↦ by rw [hk, hDr t x hx], fun t ht ↦ funext fun x ↦ ?_⟩
+  · simp only [hk]
+    exact (hg.of_le hle).comp (contDiff_fst.prodMk hD)
+  · have hRt : R t = .refl ℝ E := hR1 t <| by
+      filter_upwards [ball_mem_nhds (0 : E) hr] with x hx using ht x (mem_ball_zero_iff.1 hx)
+    rw [hk, hD1 t (fun x hx ↦ by
+      simp only [ht x hx, LinearIsometryEquiv.symm_apply_eq, hRt, LinearIsometryEquiv.coe_refl,
+        id]) x]
+
+/-! ### Isotopies -/
+
+/-- An isotopy supported in the closed ball of radius `ρ`, run at the time
+`Real.smoothTransition t`, can be moved inside the ball of radius `ρ' > ρ` to fix the origin,
+without changing its members which already fix it. -/
+private theorem exists_family_apply_zero_eq_zero {n : ℕ∞ω} (hn' : n ≤ ∞)
+    {h : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E} (hh : ContDiff ℝ n fun p : ℝ × E ↦ h p.1 p.2)
+    {ρ ρ' : ℝ} (hρ : 0 ≤ ρ) (hρρ' : ρ < ρ') (hhρ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, ρ < ‖x‖ → h t x = x) :
+    ∃ g : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E,
+      (ContDiff ℝ n fun p : ℝ × E ↦ g p.1 p.2) ∧ (∀ t, g t 0 = 0) ∧
+      (∀ t, ∃ s ∈ Icc (0 : ℝ) 1, g t = g s) ∧ (∀ t x, ρ' ≤ ‖x‖ → g t x = x) ∧
+      ∀ t, h (Real.smoothTransition t) 0 = 0 → ⇑(g t) = h (Real.smoothTransition t) := by
+  set σ := Real.smoothTransition
+  have hσ : ContDiff ℝ n σ := Real.smoothTransition.contDiff.of_le hn'
+  have hσI (t : ℝ) : σ t ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
+  -- The point `h t 0` cannot leave the closed ball, whose complement is fixed.
+  have hr (t : ℝ) : ‖h (σ t) 0‖ ≤ ρ := by
+    by_contra! hlt
+    have : h (σ t) 0 = 0 := (h (σ t)).injective (hhρ _ (hσI t) _ hlt)
+    rw [this, norm_zero] at hlt
+    exact hlt.not_ge hρ
+  obtain ⟨φ, hφ, hφa, hφρ, hφ0⟩ := exists_diffeomorph_family_apply_self_eq_zero (E := E) hρρ'
+  have hg (t : ℝ) (x : E) : (h (σ t)).trans ((φ (h (σ t) 0)).ofLE hn') x =
+      φ (h (σ t) 0) (h (σ t) x) := by simp
+  have hhσ : ContDiff ℝ n fun p : ℝ × E ↦ h (σ p.1) p.2 :=
+    hh.comp ((hσ.comp contDiff_fst).prodMk contDiff_snd)
+  refine ⟨fun t ↦ (h (σ t)).trans ((φ (h (σ t) 0)).ofLE hn'), ?_, fun t ↦ ?_, fun t ↦ ?_,
+    fun t x hx ↦ ?_, fun t ht ↦ funext fun x ↦ ?_⟩
+  · simp only [hg]
+    exact (hφ.of_le hn').comp
+      ((hhσ.comp (contDiff_fst.prodMk contDiff_const)).prodMk hhσ)
+  · rw [hg, hφa _ (hr t)]
+  · -- `Real.smoothTransition` takes all its values on `[0, 1]`.
+    have hp : σ (projIcc 0 1 zero_le_one t) = σ t := Real.smoothTransition.projIcc
+    exact ⟨projIcc 0 1 zero_le_one t, Subtype.coe_prop _, by simp only [hp]⟩
+  · rw [hg, hhρ _ (hσI t) x (hρρ'.trans_le hx), hφρ _ x hx]
+  · rw [hg, ht, hφ0]
+
+/-- The case `c = 0` of `TauCeti.exists_isotopy_eq_linearIsometryEquiv`, without the smoothness of
+the inverses, which is automatic. -/
+private theorem exists_isotopy_eq_linearIsometryEquiv_zero {n : ℕ∞} (hn : 1 ≤ n)
+    {h : ℝ → E ≃ₘ^(n + 1)⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E}
+    (hh : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ h p.1 p.2) {ρ ρ' : ℝ} (hρ : 0 ≤ ρ) (hρρ' : ρ < ρ')
+    (hhρ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, ρ < ‖x‖ → h t x = x)
+    (h0 : ∀ᶠ x in 𝓝 0, h 0 x = x) (h1 : ∀ᶠ x in 𝓝 0, h 1 x = x) :
+    ∃ (k : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (R : ℝ → E ≃ₗᵢ[ℝ] E),
+      (ContDiff ℝ n fun p : ℝ × E ↦ k p.1 p.2) ∧
+      (ContDiff ℝ n fun t ↦ (R t : E →L[ℝ] E)) ∧
+      (∃ ε > 0, ∀ t x, ‖x‖ ≤ ε → k t x = R t x) ∧
+      (∀ t x, ρ' ≤ ‖x‖ → k t x = x) ∧
+      (∀ t ≤ 0, ⇑(k t) = h 0) ∧ ∀ t, 1 ≤ t → ⇑(k t) = h 1 := by
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (h0.and h1)
+  have hr' : 0 < min r ρ' := lt_min hr (hρ.trans_lt hρρ')
+  have hball' (x : E) (hx : ‖x‖ < min r ρ') : h 0 x = x ∧ h 1 x = x :=
+    hball x (mem_ball_zero_iff.2 (hx.trans_le (min_le_left _ _)))
+  obtain ⟨g, hg, hg0, hgT, hgρ, hgh⟩ := exists_family_apply_zero_eq_zero
+    (by exact_mod_cast le_top) hh hρ hρρ' hhρ
+  obtain ⟨k, R, hk, hR, hε, hkg, hkid⟩ := exists_family_eq_linearIsometryEquiv hn hg hg0
+    isCompact_Icc hgT hr'
+  -- At the two ends neither step changes the isotopy.
+  have hend (t s : ℝ) (hts : Real.smoothTransition t = s) (hs : ∀ x, ‖x‖ < min r ρ' → h s x = x) :
+      ⇑(k t) = h s := by
+    have hgs : ⇑(g t) = h s := by
+      rw [hgh t (by rw [hts]; exact hs 0 (by simpa using hr')), hts]
+    rw [hkid t fun x hx ↦ by rw [hgs, hs x hx], hgs]
+  exact ⟨k, R, hk, hR, hε,
+    fun t x hx ↦ by rw [hkg t x ((min_le_right _ _).trans hx), hgρ t x hx],
+    fun t ht ↦ hend t 0 (Real.smoothTransition.zero_of_nonpos ht) fun x hx ↦ (hball' x hx).1,
+    fun t ht ↦ hend t 1 (Real.smoothTransition.one_of_one_le ht) fun x hx ↦ (hball' x hx).2⟩
+
+/-- **An isotopy which is the identity near a point at both ends can be made isometric near that
+point at all times.** Let `h t` be a jointly `C^(n+1)` family of diffeomorphisms of a
+finite-dimensional real inner product space `E` which for `t ∈ [0, 1]` are the identity off the
+closed ball of radius `ρ` about `c`, and suppose that `h 0` and `h 1` are the identity near `c`. Let
+`ρ < ρ'`. Then there is a jointly `C^n` family of diffeomorphisms `k t` of `E`, with jointly `C^n`
+inverses, all equal to the identity off the open ball of radius `ρ'` about `c`, with `k t = h 0` for
+`t ≤ 0` and `k t = h 1` for `1 ≤ t`, which on one ball about `c` are the isometries
+`c + x ↦ c + R t x`, for linear isometries `R t` depending `C^n` on `t`. -/
+theorem exists_isotopy_eq_linearIsometryEquiv {n : ℕ∞} (hn : 1 ≤ n)
+    {h : ℝ → E ≃ₘ^(n + 1)⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E}
+    (hh : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ h p.1 p.2) {c : E} {ρ ρ' : ℝ}
+    (hρρ' : ρ < ρ') (hhρ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∉ closedBall c ρ, h t x = x)
+    (h0 : ∀ᶠ x in 𝓝 c, h 0 x = x) (h1 : ∀ᶠ x in 𝓝 c, h 1 x = x) :
+    ∃ (k : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (R : ℝ → E ≃ₗᵢ[ℝ] E),
+      (ContDiff ℝ n fun p : ℝ × E ↦ k p.1 p.2) ∧
+      (ContDiff ℝ n fun p : ℝ × E ↦ (k p.1).symm p.2) ∧
+      (ContDiff ℝ n fun t ↦ (R t : E →L[ℝ] E)) ∧
+      (∃ ε > 0, ∀ t x, ‖x‖ ≤ ε → k t (c + x) = c + R t x) ∧
+      (∀ t, ∀ x ∉ ball c ρ', k t x = x) ∧
+      (∀ t ≤ 0, ⇑(k t) = h 0) ∧ ∀ t, 1 ≤ t → ⇑(k t) = h 1 := by
+  rcases lt_or_ge ρ 0 with hρ | hρ
+  · -- The closed ball is empty, so both ends are the identity.
+    have hid {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : id = ⇑(h t) :=
+      funext fun x ↦ (hhρ t ht x (by simp [closedBall_eq_empty.2 hρ])).symm
+    exact ⟨fun _ ↦ .refl _ _ _, fun _ ↦ .refl ℝ E, contDiff_snd, contDiff_snd, contDiff_const,
+      ⟨1, one_pos, fun _ _ _ ↦ rfl⟩, fun _ _ _ ↦ rfl, fun _ _ ↦ hid (by simp),
+      fun _ _ ↦ hid (by simp)⟩
+  -- Conjugate with the translation `x ↦ c + x`.
+  let τ (m : ℕ∞ω) : E ≃ₘ^m⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E := Diffeomorph.constVAdd 𝓘(ℝ, E) m c
+  have hτ (m : ℕ∞ω) (x : E) : τ m x = c + x := by simp [τ]
+  have hτ' (m : ℕ∞ω) (x : E) : (τ m).symm x = -c + x :=
+    (τ m).toEquiv.symm_apply_eq.2 (by simp [hτ])
+  have hnhds {f : E → E} (hf : ∀ᶠ x in 𝓝 c, f x = x) : ∀ᶠ x in 𝓝 0, -c + f (c + x) = x := by
+    have : Tendsto (fun x ↦ c + x) (𝓝 0) (𝓝 c) := by
+      simpa using (by fun_prop : Continuous fun x : E ↦ c + x).tendsto 0
+    filter_upwards [this.eventually hf] with x hx
+    rw [hx, neg_add_cancel_left]
+  obtain ⟨k, R, hk, hR, ⟨ε, hε, hkε⟩, hkρ, hk0, hk1⟩ :=
+    exists_isotopy_eq_linearIsometryEquiv_zero hn
+      (h := fun t ↦ ((τ _).trans (h t)).trans (τ _).symm)
+      (by
+        simp only [Diffeomorph.coe_trans, Function.comp_apply, hτ, hτ']
+        exact contDiff_const.add
+          (hh.comp (contDiff_fst.prodMk (contDiff_const.add contDiff_snd))))
+      hρ hρρ' (fun t ht x hx ↦ by simp [hτ, hτ', hhρ t ht (c + x) (by simpa using hx)])
+      (by simpa [hτ, hτ'] using hnhds h0) (by simpa [hτ, hτ'] using hnhds h1)
+  set k' : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E := fun t ↦ ((τ n).symm.trans (k t)).trans (τ n)
+  have hkc (t : ℝ) (x : E) : k' t x = c + k t (-c + x) := by simp [k', hτ, hτ']
+  have hk' : ContDiff ℝ n fun p : ℝ × E ↦ k' p.1 p.2 := by
+    simp only [hkc]
+    exact contDiff_const.add
+      (hk.comp (contDiff_fst.prodMk (contDiff_const.add contDiff_snd)))
+  refine ⟨k', R, hk', Diffeomorph.contDiff_symm_family hk' (by exact_mod_cast hn), hR,
+    ⟨ε, hε, fun t x hx ↦ by rw [hkc, neg_add_cancel_left, hkε t x hx]⟩,
+    fun t x hx ↦ ?_, fun t ht ↦ funext fun x ↦ ?_, fun t ht ↦ funext fun x ↦ ?_⟩
+  · have : ρ' ≤ ‖-c + x‖ := by simpa [dist_eq_norm, neg_add_eq_sub] using hx
+    rw [hkc, hkρ t _ this, add_neg_cancel_left]
+  · rw [hkc, hk0 t ht]
+    simp [hτ, hτ']
+  · rw [hkc, hk1 t ht]
+    simp [hτ, hτ']
+
+end TauCeti
