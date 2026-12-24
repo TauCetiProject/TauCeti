@@ -26,8 +26,8 @@ composition factors. The multiplicative counterpart, for functions defined on al
 class, is `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`.
 
 The hypothesis on composition factors is stated as: every simple subquotient `N ⧸ P`, for submodules
-`P ≤ N ≤ M`, is isomorphic to some `T i`. A family containing every simple `R`-module up to
-isomorphism has this property for all `M`, by
+`P ≤ N ≤ M`, is isomorphic to some `T i`. A family containing every quotient `R ⧸ I` by a
+maximal left ideal, up to isomorphism, has this property for all `M`, by
 `TauCeti.exists_linearEquiv_of_forall_isMaximal`, in `TauCeti.RingTheory.SimpleModule.Basic`.
 
 ## Main results
@@ -35,7 +35,7 @@ isomorphism has this property for all `M`, by
 * `TauCeti.apply_top_eq_sum_jordanHolderMultiplicity_nsmul`: the formula
   `F ⊤ = ∑ i, [M : T i] • c i`.
 * `TauCeti.trace_lsmul_eq_sum_jordanHolderMultiplicity`: `tr(a | M) = ∑ i, [M : T i] • tr(a | T i)`.
-  For semisimple `M` this is `IsSemisimpleModule.trace_lsmul_eq_sum`.
+  Its case of a semisimple `M` is `IsSemisimpleModule.trace_lsmul_eq_sum`.
 
 The formula for the dimension of `M` is `TauCeti.finrank_eq_sum_jordanHolderMultiplicity_mul`, in
 `TauCeti.RingTheory.CompositionSeries.Finrank`.

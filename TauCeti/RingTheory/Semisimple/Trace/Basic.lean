@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Pi
+import TauCeti.RingTheory.CompositionSeries.AdditiveFunctions
 
 /-!
 # Semisimple modules are determined by their traces
@@ -190,13 +191,14 @@ theorem trace_lsmul_eq_sum (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[A] T j)
     LinearMap.trace k M (Algebra.lsmul k k M a) =
       ∑ i, jordanHolderMultiplicity A M (T i) • LinearMap.trace k (T i) (Algebra.lsmul k k (T i) a)
     := by
-  classical
-  obtain ⟨n, σ, ⟨e⟩, hσ⟩ := exists_linearEquiv_pi_natCard_eq hT hM
-  rw [← LinearMap.trace_conj' _ (e.restrictScalars k), e.conj_lsmul_eq_piMap,
-    LinearMap.trace_piMap, ← Finset.sum_fiberwise Finset.univ σ]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_congr rfl fun x hx => by rw [(Finset.mem_filter.1 hx).2], Finset.sum_const,
-    ← hσ i, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  obtain ⟨n, σ, ⟨e⟩, -⟩ := exists_linearEquiv_pi_natCard_eq hT hM
+  have : FiniteDimensional k M := (e.restrictScalars k).symm.finiteDimensional
+  refine trace_lsmul_eq_sum_jordanHolderMultiplicity hT (fun N P _ => ?_) a
+  -- The simple subquotient `N ⧸ P` is isomorphic to a complement of `P` in `N`.
+  obtain ⟨Q, hQ⟩ := exists_isCompl P
+  let f := (P.quotientEquivOfIsCompl Q hQ).trans
+    (Q.equivMapOfInjective N.subtype N.injective_subtype)
+  exact (hM _ (.congr f.symm)).imp fun _ ⟨g⟩ => ⟨f.trans g⟩
 
 end Decomposition
 

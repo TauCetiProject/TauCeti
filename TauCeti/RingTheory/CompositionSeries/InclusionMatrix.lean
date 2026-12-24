@@ -24,8 +24,13 @@ finite-dimensional simple `B`-modules. The *inclusion matrix* `φ.inclusionMatri
 is the matrix of edge multiplicities of the Bratteli diagram of `φ`. Rows are indexed by the simple
 modules of the larger algebra, as for `NonUnitalStarAlgHom.multiplicityMatrix`. That matrix is
 defined by ranks of projections, for `⋆`-homomorphisms between direct sums of complex matrix
-algebras presented as such; its entries are the traces of the images of minimal projections, which
-is what `AlgHom.trace_lsmul_apply_eq_sum_inclusionMatrix` gives for a minimal idempotent here.
+algebras presented as such; its entries are the traces of the images of minimal projections. The
+corresponding statement here has a further factor. Let `V` be a complete finite family of pairwise
+non-isomorphic finite-dimensional simple `A`-modules, and let `e` be an idempotent of `A` with
+`A e ≃ V i`. The trace of `e` is `dim End_A(V i)` on `V i` and zero on the other members of `V`, so
+by `AlgHom.trace_lsmul_apply_eq_sum_inclusionMatrix` the trace of `φ e` on `W j` is the `(j, i)`
+entry times `dim End_A(V i)`, as an element of `K`. Over an algebraically closed field of
+characteristic zero this is the entry itself, and determines it.
 
 The entries are Jordan-Hölder multiplicities, so the definition, the dimension equation, the trace
 equation and transitivity hold for arbitrary algebras, and no semisimplicity is assumed.
@@ -44,11 +49,14 @@ trace and trace-vector equations, and the intermediate family `W` in transitivit
 
 * `AlgHom.inclusionMatrix_apply_compHom` and `AlgHom.inclusionMatrix_apply`: the entries as
   Jordan-Hölder multiplicities.
+* `AlgHom.inclusionMatrix_congr_left` and `AlgHom.inclusionMatrix_congr_right`: the inclusion matrix
+  depends on the `V i` and the `W j` only up to isomorphism.
 * `AlgHom.inclusionMatrix_id`: for pairwise non-isomorphic simple modules, the identity has
   inclusion matrix `1`.
 * `AlgHom.inclusionMatrix_comp`: **transitivity**, the inclusion matrix of a composite `A → B → C`
   is the product of the inclusion matrices of `B → C` and `A → B`, for a complete finite family of
   pairwise non-isomorphic `B`-modules.
+
 For a complete finite family `V` of pairwise non-isomorphic `A`-modules:
 
 * `AlgHom.inclusionMatrix_mulVec_finrank`: **the dimension equation**, the inclusion matrix sends
@@ -116,6 +124,37 @@ theorem submatrix_inclusionMatrix {ι' κ' : Type*} (f : κ' → κ) (g : ι' �
     (φ.inclusionMatrix V W).submatrix f g =
       φ.inclusionMatrix (fun i ↦ V (g i)) (fun j ↦ W (f j)) :=
   (rfl)
+
+/-- The inclusion matrix is unchanged when the `A`-modules `V i` are replaced by isomorphic ones. -/
+theorem inclusionMatrix_congr_left {V' : ι → Type*} [∀ i, AddCommGroup (V' i)]
+    [∀ i, Module A (V' i)] (e : ∀ i, V i ≃ₗ[A] V' i) :
+    φ.inclusionMatrix V W = φ.inclusionMatrix V' W := by
+  ext j i
+  let : Module A (W j) := Module.compHom (W j) φ.toRingHom
+  have := φ.isScalarTower_compHom (M := W j)
+  have : IsNoetherian A (W j) := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
+  rw [inclusionMatrix_apply_compHom, inclusionMatrix_apply_compHom]
+  exact jordanHolderMultiplicity_congr (e i)
+
+/-- The inclusion matrix is unchanged when the `B`-modules `W j` are replaced by isomorphic ones. -/
+theorem inclusionMatrix_congr_right {W' : κ → Type*} [∀ j, AddCommGroup (W' j)]
+    [∀ j, Module K (W' j)] [∀ j, Module B (W' j)] [∀ j, IsScalarTower K B (W' j)]
+    [∀ j, FiniteDimensional K (W' j)] (e : ∀ j, W j ≃ₗ[B] W' j) :
+    φ.inclusionMatrix V W = φ.inclusionMatrix V W' := by
+  ext j i
+  rw [inclusionMatrix_apply_compHom, inclusionMatrix_apply_compHom]
+  let : Module A (W j) := Module.compHom (W j) φ.toRingHom
+  let : Module A (W' j) := Module.compHom (W' j) φ.toRingHom
+  have := φ.isScalarTower_compHom (M := W j)
+  have := φ.isScalarTower_compHom (M := W' j)
+  have : IsNoetherian A (W j) := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A (W j) := isArtinian_of_tower K inferInstance
+  have : IsNoetherian A (W' j) := isNoetherian_of_tower K inferInstance
+  have : IsArtinian A (W' j) := isArtinian_of_tower K inferInstance
+  -- A `B`-linear equivalence is `A`-linear for the actions through `φ`.
+  let e' : W j ≃ₗ[A] W' j := { e j with map_smul' := fun a x ↦ (e j).map_smul (φ a) x }
+  exact jordanHolderMultiplicity_eq_of_linearEquiv e' (V i)
 
 /-- Only simple modules occur in the inclusion matrix. -/
 @[simp]
