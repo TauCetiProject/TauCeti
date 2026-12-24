@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
-import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
 # The coinvariants of `P∨ / Q∨`

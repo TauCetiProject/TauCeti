@@ -36,8 +36,8 @@ of the Coxeter matrix (`CoxeterSystem.orderOf_simple_mul_simple`).
 The homomorphism `CoxeterSystem.parabolicHom`, with its action on words and its functoriality, is
 defined in `TauCeti/GroupTheory/Coxeter/Basic.lean`.
 
-A left descent of `w` is a letter of every word for `w`, so `w` has finitely many left descents, even
-when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
+A left descent of `w` is a letter of every word for `w`, so `w` has finitely many left descents,
+even when `B` is infinite. They form the finset `CoxeterSystem.leftDescents`.
 
 ## Main definitions
 

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
+import TauCeti.RepresentationTheory.Coinvariants.Quotient
 
 /-!
 # The Hodge invariants of a cocharacter

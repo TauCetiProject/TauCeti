@@ -74,7 +74,8 @@ variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 span the module. -/
 theorem exists_mem_dominantChamber_sub_eq (x : M) :
     ∃ μ ∈ dominantChamber P b, ∃ ν ∈ dominantChamber P b, μ - ν = x := by
-  -- Shift by the multiple `c` of the sum of the positive roots, for `c` at least every `|⟨x, αᵢ^∨⟩|`.
+  -- Shift by the multiple `c` of the sum of the positive roots, for `c` at least every
+  -- `|⟨x, αᵢ^∨⟩|`.
   let c : R := ∑ i ∈ b.support, |P.coroot' i x|
   have hc : 0 ≤ c := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
   refine ⟨x + c • twoWeylVector P b, (mem_dominantChamber P b _).mpr fun i hi ↦ ?_,
