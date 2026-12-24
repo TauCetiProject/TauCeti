@@ -251,6 +251,17 @@ private lemma bddFlow_units_conj_iff (g : GL m ℝ) {X A : Matrix m m ℝ} :
     exact ⟨C', fun t ht i j ↦ by rw [flow_units_conj]; exact hC' ⟨t, ht⟩ i j⟩
   exact ⟨fun h ↦ by simpa [Matrix.mul_assoc] using key g⁻¹ h, key g⟩
 
+/-- Conjugation by `g` is a homeomorphism commuting with the flow, so it preserves limits. -/
+private lemma tendsto_flow_units_conj_iff (g : GL m ℝ) {X A L : Matrix m m ℝ} :
+    Tendsto (flow ((g : Matrix m m ℝ) * X * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))
+        ((g : Matrix m m ℝ) * A * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))) atTop
+        (𝓝 ((g : Matrix m m ℝ) * L * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))) ↔
+      Tendsto (flow X A) atTop (𝓝 L) := by
+  rw [funext (flow_units_conj g X A)]
+  refine ⟨fun h ↦ ?_, fun h ↦ (h.const_mul _).mul_const _⟩
+  simpa [Matrix.mul_assoc] using
+    (h.const_mul ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)).mul_const (g : Matrix m m ℝ)
+
 private lemma bddFlow_neg_transpose_iff {X A : Matrix m m ℝ} :
     BddFlow (-Xᵀ) Aᵀ ↔ BddFlow X A := by
   simp only [BddFlow, flow_neg_transpose, transpose_apply]
@@ -461,17 +472,8 @@ theorem conj_mem_dynamicUnipotent_iff {u : GL m ℝ}
   rw [mem_dynamicUnipotent_iff_tendsto_flow, mem_dynamicUnipotent_iff_tendsto_flow,
     ← mem_normalizer_iff.1 hg u]
   refine and_congr_right fun _ ↦ ?_
-  have hflow : flow ((g : Matrix m m ℝ) * X * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ))
-      ((g * u * g⁻¹ : GL m ℝ) : Matrix m m ℝ) =
-        fun t ↦ (g : Matrix m m ℝ) * flow X u t * ((g⁻¹ : GL m ℝ) : Matrix m m ℝ) :=
-    funext fun t ↦ by rw [Units.val_mul, Units.val_mul, flow_units_conj]
-  rw [hflow]
-  -- Conjugation by `g` is a homeomorphism fixing `1`.
-  constructor <;> intro h
-  · have h' := (h.const_mul ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)).mul_const (g : Matrix m m ℝ)
-    simpa [Matrix.mul_assoc] using h'
-  · have h' := (h.const_mul (g : Matrix m m ℝ)).mul_const ((g⁻¹ : GL m ℝ) : Matrix m m ℝ)
-    simpa [Matrix.mul_assoc] using h'
+  rw [← tendsto_flow_units_conj_iff g (X := X), Matrix.mul_one, Units.mul_inv, Units.val_mul,
+    Units.val_mul]
 
 /-- **Transport of dynamic unipotent subgroups**: for `g` in the normalizer of `G`, the dynamic
 unipotent subgroup of `g * X * g⁻¹` is the conjugate by `g` of that of `X`. -/
@@ -607,21 +609,6 @@ private lemma conj_inv_conj (O : GL m ℝ) (A : Matrix m m ℝ) :
     O * (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) = A := by
   simp only [Matrix.mul_assoc, Units.mul_inv_cancel_left, Units.mul_inv, Matrix.mul_one]
 
-/-- The conjugates of `A` under `X` are those of `O⁻¹ * A * O` under `diagonal d`, conjugated
-by `O`. -/
-private lemma flow_eq_conj (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))
-    (A : Matrix m m ℝ) (t : ℝ) :
-    flow X A t = O * flow (diagonal d) (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) t *
-      ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) := by
-  rw [← flow_units_conj, conj_inv_conj, ← hX]
-
-/-- The conjugates of `A` under `X` are those of `O⁻¹ * A * O` under `diagonal d`, read back. -/
-private lemma flow_diagonal_eq (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))
-    (A : Matrix m m ℝ) (t : ℝ) :
-    flow (diagonal d) (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) t =
-      ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * flow X A t * O := by
-  rw [flow_eq_conj hX, inv_conj_conj]
-
 private lemma flow_diagonal_apply (d : m → ℝ) (B : Matrix m m ℝ) (t : ℝ) (i j : m) :
     flow (diagonal d) B t i j = Real.exp (t * (d j - d i)) * B i j :=
   exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply d B t i j
@@ -636,23 +623,13 @@ private lemma tendsto_flow_iff_diagonal
     Tendsto (flow X A) atTop (𝓝 L) ↔
       Tendsto (flow (diagonal d) (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O)) atTop
         (𝓝 (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * L * O)) := by
-  rw [show flow (diagonal d) (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) =
-    fun t ↦ ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * flow X A t * O from funext (flow_diagonal_eq hX A)]
-  refine ⟨fun h ↦ (tendsto_const_nhds.mul h).mul tendsto_const_nhds, fun h ↦ ?_⟩
-  simpa only [conj_inv_conj] using
-    (tendsto_const_nhds (x := (O : Matrix m m ℝ))).mul h |>.mul
-      (tendsto_const_nhds (x := ((O⁻¹ : GL m ℝ) : Matrix m m ℝ)))
+  rw [← tendsto_flow_units_conj_iff O (X := diagonal d), conj_inv_conj, conj_inv_conj, ← hX]
 
 private lemma commute_iff_diagonal (hX : X = O * diagonal d * ((O⁻¹ : GL m ℝ) : Matrix m m ℝ))
     (A : Matrix m m ℝ) :
     Commute A X ↔ Commute (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * A * O) (diagonal d) := by
-  -- Conjugation by `O⁻¹` is multiplicative and injective.
-  have hmul (B C : Matrix m m ℝ) :
-      ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * B * O * (((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * C * O) =
-        ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * (B * C) * O := by
-    simp only [Matrix.mul_assoc, Units.mul_inv_cancel_left]
-  rw [show diagonal d = ((O⁻¹ : GL m ℝ) : Matrix m m ℝ) * X * O by rw [hX, inv_conj_conj]]
-  simp only [commute_iff_eq, hmul, Units.mul_left_inj, Units.mul_right_inj]
+  rw [← TauCeti.commute_smul_smul_iff (g := ConjAct.toConjAct O) (b := diagonal d)]
+  simp only [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, conj_inv_conj, ← hX]
 
 private lemma bddFlow_diagonal_iff (B : Matrix m m ℝ) :
     BddFlow (diagonal d) B ↔ ∀ i j, d i < d j → B i j = 0 := by
