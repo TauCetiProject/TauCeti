@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Normed.Ring.Units
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 
@@ -73,9 +73,10 @@ theorem le_rank_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p) {Z G E : Matrix n n
     have hm0 : m ≠ 0 := by
       rintro rfl
       have hnorm : ‖E‖ < 1 := by
-        rw [linfty_opNorm_def]
-        exact_mod_cast (Finset.sup_lt_iff zero_lt_one).2 fun i _ ↦ by
-          simpa [← NNReal.coe_lt_coe] using hE i
+        rw [linfty_opNorm_eq_norm_map_abs_mulVec_one, pi_norm_lt_iff one_pos]
+        intro i
+        simpa [mulVec, dotProduct, abs_of_nonneg (sum_nonneg fun j _ ↦ abs_nonneg (E i j))]
+          using hE i
       exact ((isUnit_iff_isUnit_det _).1 (isUnit_one_sub_of_norm_lt_one hnorm)).ne_zero
         (by simpa using hm)
     rw [hm, abs_mul, abs_of_pos (zpow_pos hp0 k)]

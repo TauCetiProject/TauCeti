@@ -305,19 +305,19 @@ theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (h
       exact ⟨k, by rw [Matrix.smul_apply, hk, smul_eq_mul]; push_cast; ring⟩)
   rw [← smul_add, det_smul] at hl
   -- Now `p ^ (b s) det (Z + G) = p ^ ((b + q) (s - r)) l`; compare the exponents.
-  refine ⟨p ^ ((b + q) * (r - Fintype.card m)) * l, ?_⟩
-  have hexp : (b * Fintype.card m : ℕ) + ((q : ℤ) * (Fintype.card m - r) - b * r) +
-      ((b + q) * (r - Fintype.card m) : ℕ) = ((b + q) * (Fintype.card m - r) : ℕ) := by
+  have hpow : ((p : K) ^ b) ^ Fintype.card m * (p : K) ^ ((q : ℤ) * (Fintype.card m - r) - b * r) *
+      ((p : K) ^ (b + q)) ^ (r - Fintype.card m) =
+        ((p : K) ^ (b + q)) ^ (Fintype.card m - r) := by
     have h : ((Fintype.card m - r : ℕ) : ℤ) - (r - Fintype.card m : ℕ) = Fintype.card m - r := by
       omega
+    simp only [← zpow_natCast, ← zpow_mul, ← zpow_add₀ hp]
+    congr 1
     push_cast
     linear_combination -(b + q : ℤ) * h
-  have hpow := congrArg ((p : K) ^ ·) hexp
-  simp only [zpow_add₀ hp, zpow_natCast, pow_mul] at hpow
-  rw [← mul_right_inj' (pow_ne_zero (Fintype.card m) hpb), hl]
-  push_cast
-  rw [← hpow]
-  ring
+  refine ⟨(p ^ (b + q)) ^ (r - Fintype.card m) * l,
+    mul_left_cancel₀ (pow_ne_zero (Fintype.card m) hpb) ?_⟩
+  push_cast at hl ⊢
+  linear_combination hl - (l : K) * hpow
 
 /-- If every row of a square matrix `N` lies in the row span of a matrix `M`, then any common
 divisor `x` of the full-column minors `(M.submatrix f id).det` divides `N.det`. -/
