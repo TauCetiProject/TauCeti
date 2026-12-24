@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FinitePointIntegrality
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
 # Expanding periodic vectors in data modulo an ideal
@@ -150,8 +149,8 @@ theorem exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum {Γ₀ : Type
     (htδ : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = star (algebraMap E 𝔸ᶠ[E] δ))
     {Y : ι → E} (hY : δ • Y ∈ W.idealLattice ι) :
     ∃ d : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ,
-      (∀ a, v (d a) = 1) ∧ W.dataHeisenbergRep 1 (W.finVec (W.finImage Y)) (W.dataVacuum 1) =
-        ∑ a, d a • W.modDatum (ε := 1) h𝔪 (Pi.single a 1) ReproducingModel.vacuum := by
+      (∀ a, v (d a) = 1) ∧ W.dataHeisenbergRep ε (W.finVec (W.finImage Y)) (W.dataVacuum ε) =
+        ∑ a, d a • W.modDatum (ε := ε) h𝔪 (Pi.single a 1) ReproducingModel.vacuum := by
   have hδY := (W.mem_idealLattice.1 hY)
   rw [finImage_smul, mem_piIntegralAdeles] at hδY
   obtain ⟨d, hd, heq⟩ := W.exists_finHeisenbergOp_dataVacuum_eq_sum ht h𝔪 v (W.finImage Y)
@@ -200,8 +199,8 @@ theorem exists_valuation_le_valuation_modDatum {Γ₀ : Type*} [LinearOrderedCom
     rwa [htδ, NumberField.IsCMField.star_mem_integralAdeles_iff] at h
   obtain ⟨Y, Γ, c, hY, -, hc, hsum⟩ :=
     W.exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp hθ hinj hδ hN hφ_diff hφ_inv
-  have hx (i) := W.exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum ht h𝔪 v htδ
-    (hY i)
+  have hx (i) := W.exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum (ε := 1) ht h𝔪 v
+    htδ (hY i)
   choose d hd hdx using hx
   -- The coefficients of the expansion of the vacuum are integral against `ev(ϱ(finVec y) vac)`.
   have hcy (i) : v (c i * ev (W.dataHeisenbergRep 1 (W.finVec y) (W.dataVacuum 1))) ≤ 1 := by
