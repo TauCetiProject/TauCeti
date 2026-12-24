@@ -171,7 +171,7 @@ theorem tateNormalFormScale_pointedWeierstrassCurve_smul_of_mem {γ : SL(2, ℤ)
     ((γ • z).pointedWeierstrassCurve N).tateNormalFormScale =
       denom γ z * (z.pointedWeierstrassCurve N).tateNormalFormScale := by
   rw [← smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ,
-    PointedWeierstrassCurve.hasWeight_tateNormalFormScale.apply_smul]
+    PointedWeierstrassCurve.tateNormalFormScale_smul]
   simp
 
 /-- For `N < 3` the point `1 / N` is a half-period of `ℤ z + ℤ`, and the coefficients vanish. -/

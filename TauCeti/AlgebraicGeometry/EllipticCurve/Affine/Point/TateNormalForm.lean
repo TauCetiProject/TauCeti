@@ -253,6 +253,13 @@ theorem hasWeight_tateNormalFormScale :
   simp only [zpow_neg, zpow_one, Units.val_inv_eq_inv_val]
   field_simp
 
+/-- A change of variables `C` multiplies the scale of the Tate normal form by `C.u⁻¹`. -/
+@[simp]
+theorem tateNormalFormScale_smul (C : WeierstrassCurve.VariableChange F)
+    (X : PointedWeierstrassCurve F) :
+    (C • X).tateNormalFormScale = (C.u : F)⁻¹ * X.tateNormalFormScale := by
+  simpa using hasWeight_tateNormalFormScale.apply_smul C X
+
 /-- The unit of a change of variables to a pointed Tate normal form is the scale. -/
 theorem val_u_eq_tateNormalFormScale {C : WeierstrassCurve.VariableChange F}
     {X : PointedWeierstrassCurve F} {a b : F} {hb : b ≠ 0} (hC : C • X = tateNormalForm a hb) :
@@ -475,10 +482,7 @@ theorem hasWeight_iff_exists_eq_tateNormalFormScale_zpow_mul {N : ℕ} (hN : 4 �
   refine ⟨fun hs ↦ ⟨fun p ↦ s (exactOrderOfTateNormalForm p),
     hs.eq_tateNormalFormScale_zpow_mul hN⟩,
     fun ⟨g, hg⟩ ↦ WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ ?_⟩
-  have h := ((hasWeight_tateNormalFormScale (F := F)).zpow k).apply_smul C X.val
-  rw [one_mul] at h
-  simp only [hg, SubMulAction.val_smul, tateNormalFormCoeffs_smul, ← mul_assoc]
-  exact congrArg (· * _) h
+  simp [hg, mul_zpow, mul_assoc]
 
 end Field
 
