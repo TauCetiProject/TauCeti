@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.Algebra.Regular.SMul
