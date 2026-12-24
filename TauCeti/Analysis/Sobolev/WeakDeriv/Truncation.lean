@@ -32,7 +32,7 @@ have the weak derivatives that the classical formulas give where the operation i
   (`TauCeti.HasWeakFDerivOn.max_const`, `TauCeti.HasWeakFDerivOn.min_const`), so that
   `D(u⁺) = 1_{0 < u} Du` and `D(u⁻) = -1_{u < 0} Du` (`TauCeti.HasWeakFDerivOn.posPart`,
   `TauCeti.HasWeakFDerivOn.negPart`);
-* `D(max a (min u b)) = 1_{a < u < b} Du` (`TauCeti.HasWeakFDerivOn.max_min_const`).
+* `D(max a (min u b)) = 1_{a < u < b} Du` (`TauCeti.HasWeakFDerivOn.const_max_min_const`).
 
 The values chosen on the sets `{u = v}` and `{u = c}` do not matter: two weakly differentiable
 functions have the same weak derivative almost everywhere on the set where they agree
@@ -164,7 +164,7 @@ protected theorem HasWeakFDerivOn.negPart (hu : HasWeakFDerivOn μ Ω u Du) :
 
 /-- **The weak derivative of a bounded truncation.** The truncation `max a (min u b)` of
 `u` has the weak derivative `Du` on `{a < u < b}` and `0` elsewhere. -/
-theorem HasWeakFDerivOn.max_min_const (hu : HasWeakFDerivOn μ Ω u Du) (a b : ℝ) :
+theorem HasWeakFDerivOn.const_max_min_const (hu : HasWeakFDerivOn μ Ω u Du) (a b : ℝ) :
     HasWeakFDerivOn μ Ω (fun x ↦ max a (min (u x) b)) ({x | u x ∈ Ioo a b}.indicator Du) := by
   refine ((hu.min_const b).max_const a).congr_ae (.of_forall fun x ↦ max_comm _ _)
     |>.congr_ae_deriv ?_

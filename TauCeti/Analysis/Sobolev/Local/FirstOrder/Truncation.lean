@@ -73,7 +73,7 @@ protected theorem MemW1pLoc.negPart (hu : MemW1pLoc p Ω u μ) :
   simpa only [Pi.neg_apply, posPart_neg] using hu.neg.posPart
 
 /-- The truncation `max a (min u b)` of a local Sobolev function at constant levels is one. -/
-theorem MemW1pLoc.max_min_const (hu : MemW1pLoc p Ω u μ) (a b : ℝ) :
+theorem MemW1pLoc.const_max_min_const (hu : MemW1pLoc p Ω u μ) (a b : ℝ) :
     MemW1pLoc p Ω (fun x ↦ max a (min (u x) b)) μ :=
   (memW1pLoc_const a).max (hu.min (memW1pLoc_const b))
 
