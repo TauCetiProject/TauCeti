@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
@@ -99,6 +100,13 @@ def doubleLayerKernel (ν : F → F) (x y : F) : ℝ :=
 theorem doubleLayerKernel_def (ν : F → F) (x y : F) :
     doubleLayerKernel ν x y = ⟪ν y, divergenceKernel volume (x - y)⟫ := by
   rw [doubleLayerKernel]
+
+/-- The double-layer kernel is measurable in the target point, for every field `ν`. -/
+theorem measurable_doubleLayerKernel_left (ν : F → F) (y : F) :
+    Measurable fun x ↦ doubleLayerKernel ν x y := by
+  simp only [doubleLayerKernel_def]
+  exact measurable_const.inner
+    ((measurable_divergenceKernel _).comp (measurable_id.sub measurable_const))
 
 /-- **The explicit double-layer kernel** `⟪ν y, x - y⟫ / (ω ‖x - y‖^m)`, where `ω` is the area of
 the unit sphere: `2π` in the plane and `4π` in space (`TauCeti.roundSphereVolume_one`,
@@ -210,16 +218,6 @@ theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
   harmonicOnNhd_integral_comp_sub_mul (fun _ hz ↦ harmonicAt_laplaceFundamentalSolution hF hz)
     hK hσ hφ
 
-/-- Off a compact carrier of `σ` the field `φ y • G(x - y)` is integrable. -/
-private theorem integrable_smul_divergenceKernel_sub (hK : IsCompact K) (hσ : σ Kᶜ = 0)
-    {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
-    Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ := by
-  have hcont : ContinuousOn (fun y ↦ divergenceKernel volume (x - y)) K := fun y hy ↦
-    ((hasFDerivAt_divergenceKernel _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)
-      ).continuousAt.comp (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
-  have h := hφ.integrableOn.smul_continuousOn hcont hK
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
-
 /-- **The gradient of the single-layer potential** off the boundary, in the plane and in space: for
 a measure `σ` carried by a compact set `K` and an integrable density `φ`,
 `∇ S φ (x) = -∫ φ y G(x - y) dσ(y)` for `x` off `K`, where `G = TauCeti.divergenceKernel volume`. -/
@@ -245,8 +243,10 @@ theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
   have hdual (v : F) : toDual ℝ F v = innerSL ℝ v := by
     ext
     simp
-  rw [hasGradientAt_iff_hasFDerivAt, hS, hdual, map_neg,
-    ← (innerSL ℝ).integral_comp_comm (integrable_smul_divergenceKernel_sub hK hσ hφ hx),
+  have hint : Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ :=
+    hφ.integrable_smul_comp_sub_of_continuousAt
+      (fun _ hz ↦ (hasFDerivAt_divergenceKernel _ hz).continuousAt) hK hσ hx
+  rw [hasGradientAt_iff_hasFDerivAt, hS, hdual, map_neg, ← (innerSL ℝ).integral_comp_comm hint,
     ← integral_neg, ← integral_congr_ae hae]
   exact h
 
@@ -257,9 +257,12 @@ theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank 
     (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K)
     (n : F) :
     ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
+  have hint : Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ :=
+    hφ.integrable_smul_comp_sub_of_continuousAt
+      (fun _ hz ↦ (hasFDerivAt_divergenceKernel _ hz).continuousAt) hK hσ hx
   rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
-    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm
-      (integrable_smul_divergenceKernel_sub hK hσ hφ hx), adjointDoubleLayer_def, ← integral_neg]
+    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm hint, adjointDoubleLayer_def,
+    ← integral_neg]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp only [doubleLayerKernel_def, innerSL_apply_apply]
   rw [← neg_sub x y, divergenceKernel_neg, inner_neg_right, inner_smul_right]

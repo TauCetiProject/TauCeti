@@ -46,8 +46,9 @@ onto `f`:
 (`MeasureTheory.Integrable.setIntegral_mul_integral_mul_comm`).
 
 A kernel `k` continuous off the origin, against an integrable weight and a measure carried by a
-compact set `K`, gives an integrable integrand `y ↦ k (x - y) g(y)` at every point `x` off `K`
-(`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt`).
+compact set `K`, gives an integrable integrand `y ↦ g(y) k (x - y)` at every point `x` off `K`
+(`MeasureTheory.Integrable.integrable_smul_comp_sub_of_continuousAt` for a vector-valued kernel,
+`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt` for a real one).
 
 A kernel nonnegative off the diagonal has nonnegative integrals against a measure `ν` finite on
 `s` at almost every point of `s`, for a measure without point masses: the exceptions are the
@@ -568,18 +569,31 @@ end Integrable
 
 namespace Integrable
 
-/-- A kernel `k (x - y)` with `k` continuous off the origin, against an integrable weight `g` and a
-measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`: there
-`k (x - ·)` is continuous on `K`. -/
+/-- A vector-valued kernel `k (x - y)` with `k` continuous off the origin, against an integrable
+weight `g` and a measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`:
+there `k (x - ·)` is continuous on `K`, hence bounded. -/
+theorem integrable_smul_comp_sub_of_continuousAt {E G 𝕜 : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [NormedRing 𝕜] [Module 𝕜 G]
+    [IsBoundedSMul 𝕜 G] {σ : Measure E} {K : Set E} {g : E → 𝕜} {k : E → G}
+    (hg : Integrable g σ) (hk : ∀ z ≠ 0, ContinuousAt k z) (hK : IsCompact K) (hσ : σ Kᶜ = 0)
+    {x : E} (hx : x ∉ K) : Integrable (fun y ↦ g y • k (x - y)) σ := by
+  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
+    ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
+      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hcont
+  have h := hg.integrableOn.smul_bdd C
+    (hcont.aestronglyMeasurable_of_isCompact hK hK.measurableSet)
+    (ae_restrict_of_forall_mem hK.measurableSet hC)
+  rwa [Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
+
+/-- A real kernel `k (x - y)` with `k` continuous off the origin, against an integrable weight `g`
+and a measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`. -/
 theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
     [MeasurableSpace E] [BorelSpace E] {σ : Measure E} {K : Set E} {k g : E → ℝ}
     (hg : Integrable g σ) (hk : ∀ z ≠ 0, ContinuousAt k z) (hK : IsCompact K) (hσ : σ Kᶜ = 0)
     {x : E} (hx : x ∈ Kᶜ) : Integrable (fun y ↦ k (x - y) * g y) σ := by
-  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
-    ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
-      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
-  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
-  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
+  simpa only [smul_eq_mul, mul_comm] using
+    hg.integrable_smul_comp_sub_of_continuousAt hk hK hσ hx
 
 end Integrable
 

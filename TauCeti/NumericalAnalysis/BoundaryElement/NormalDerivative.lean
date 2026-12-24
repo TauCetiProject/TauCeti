@@ -11,12 +11,11 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.InnerProductSpace.OuterUnitNormal
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
-import TauCeti.MeasureTheory.Integral.DistRpow
-import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # The normal derivative of the single-layer potential near the boundary
@@ -32,7 +31,9 @@ boundary point `x`), at the rate `C |t| ‖φ‖_∞` with `C` independent of `x
 relation of either potential therefore follows from that of the other, with the opposite jump. This
 is the step from the double-layer to the single-layer potential in Kress, Theorem 6.19.
 
-The gradient of `S φ` off `Γ` is an integral, so with `z = x + t ν(x)` the sum has the kernel
+In the plane and in space the normal derivative of `S φ` at `z = x + t ν(x)`, `t ≠ 0` small, is the
+integral `∫ ∂Φ(z - y)/∂ν(x) φ y dσ(y)`, the adjoint double-layer operator for the constant field
+`ν(x)`. In every dimension the sum of this integral and `D φ (z)` has the kernel
 `k_t(y) = ⟪ν(y) - ν(x), z - y⟫ / (ω |z - y|^m)`, `m = dim (ℝ × E)`. On a `C²` boundary
 `|ν(y) - ν(x)| ≤ L |x - y|` and `|⟪ν(x), x - y⟫| ≤ L |x - y|²`, and the difference `k_t - k_0` is at
 most a constant times `(|t| r² + min (r², t²)) / r^m`, where `r = |x - y|`. As `Γ` has dimension
@@ -42,7 +43,8 @@ kernel to deduce the continuity of the sum, without a rate.
 ## Main results
 
 * `Set.IsC2Domain.exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le`: the estimate in
-  every dimension, with the normal derivative written as an integral.
+  every dimension for the sum of the two integrals, the first of which is the normal derivative of
+  the single-layer potential only in the plane and in space and for `t ≠ 0`.
 * `Set.IsC2Domain.exists_abs_inner_gradient_singleLayerPotential_add_doubleLayerPotential_sub_le`:
   the estimate for the normal derivative of the single-layer potential in the plane and in space.
 * `Set.IsC2Domain.tendstoUniformly_inner_gradient_singleLayerPotential_add_doubleLayerPotential`:
@@ -66,49 +68,6 @@ namespace TauCeti
 
 /-! ### The difference of the kernels -/
 
-/-- If `r ≤ 2 R`, then `R⁻ᵐ` and `r⁻ᵐ` differ by at most `m 2ᵐ |R² - r²| / rᵐ⁺²`. -/
-private theorem abs_inv_pow_sub_inv_pow_le (m : ℕ) {r R : ℝ} (hr : 0 < r) (hR : r ≤ 2 * R) :
-    |(R ^ m)⁻¹ - (r ^ m)⁻¹| ≤ m * 2 ^ m * (|R ^ 2 - r ^ 2| / r ^ 2) * (r ^ m)⁻¹ := by
-  have hR0 : 0 < R := by linarith
-  have hu0 : 0 ≤ r / R := by positivity
-  have h1 : |(r / R) ^ m - 1| ≤ |r / R - 1| * m * 2 ^ (m - 1) := by
-    have h := abs_pow_sub_pow_le (r / R) 1 m
-    rw [one_pow] at h
-    refine h.trans ?_
-    gcongr
-    rw [abs_one, abs_of_nonneg hu0]
-    exact max_le ((div_le_iff₀ hR0).2 hR) one_le_two
-  have h2 : |r / R - 1| ≤ 2 * (|R ^ 2 - r ^ 2| / r ^ 2) := by
-    have hsq : |R ^ 2 - r ^ 2| = |r - R| * (R + r) := by
-      rw [show R ^ 2 - r ^ 2 = -(r - R) * (R + r) by ring, abs_mul, abs_neg,
-        abs_of_pos (by positivity : 0 < R + r)]
-    rw [div_sub_one hR0.ne', abs_div, abs_of_pos hR0, hsq, ← mul_div_assoc,
-      div_le_div_iff₀ hR0 (by positivity)]
-    nlinarith [mul_nonneg (abs_nonneg (r - R)) (mul_nonneg hr.le (sub_nonneg.2 hR)),
-      mul_nonneg (abs_nonneg (r - R)) (mul_nonneg hR0.le hR0.le),
-      mul_nonneg (abs_nonneg (r - R)) (mul_nonneg hr.le hR0.le)]
-  have h3 : (R ^ m)⁻¹ - (r ^ m)⁻¹ = ((r / R) ^ m - 1) * (r ^ m)⁻¹ := by
-    rw [div_pow]
-    field_simp
-  rw [h3, abs_mul, abs_of_pos (by positivity : 0 < (r ^ m)⁻¹)]
-  gcongr
-  rcases m.eq_zero_or_pos with rfl | hm
-  · simp
-  calc |(r / R) ^ m - 1| ≤ |r / R - 1| * m * 2 ^ (m - 1) := h1
-    _ ≤ 2 * (|R ^ 2 - r ^ 2| / r ^ 2) * m * 2 ^ (m - 1) := by gcongr
-    _ = m * 2 ^ m * (|R ^ 2 - r ^ 2| / r ^ 2) := by
-        rw [← mul_pow_sub_one hm.ne' (2 : ℝ)]
-        ring
-
-/-- If `r ≤ 2 R`, then `R⁻ᵐ ≤ 2ᵐ r⁻ᵐ`. -/
-private theorem inv_pow_le_two_pow_mul_inv_pow (m : ℕ) {r R : ℝ} (hr : 0 < r) (hR : r ≤ 2 * R) :
-    (R ^ m)⁻¹ ≤ 2 ^ m * (r ^ m)⁻¹ := by
-  have hR0 : 0 < R := by linarith
-  rw [← div_eq_mul_inv, inv_le_comm₀ (by positivity) (by positivity), inv_div,
-    div_le_iff₀ (by positivity), ← mul_pow]
-  gcongr
-  linarith
-
 /-- The part of the scalar kernel estimate that comes from the change of the denominator. -/
 private theorem abs_mul_abs_inv_pow_sub_inv_pow_le (m : ℕ) {L r R p s t : ℝ} (hL : 0 ≤ L)
     (hr : 0 < r) (hrR : r ≤ 2 * R) (hR : R ^ 2 = r ^ 2 + 2 * t * s + t ^ 2)
@@ -121,7 +80,7 @@ private theorem abs_mul_abs_inv_pow_sub_inv_pow_le (m : ℕ) {L r R p s t : ℝ}
   have hY : 0 ≤ (R ^ m)⁻¹ := by positivity
   rcases le_total (r ^ 2) (t ^ 2) with hrt | hrt
   · -- For `r ≤ |t|` the two powers are bounded separately.
-    have hRr := inv_pow_le_two_pow_mul_inv_pow m hr hrR
+    have hRr := inv_pow_le_pow_mul_inv_pow m zero_le_two hr hrR
     have h2m : (r ^ m)⁻¹ ≤ 2 ^ m * (r ^ m)⁻¹ :=
       le_mul_of_one_le_left hX (one_le_pow₀ one_le_two)
     have hsub : |(R ^ m)⁻¹ - (r ^ m)⁻¹| ≤ 2 * (2 ^ m * (r ^ m)⁻¹) := by
@@ -143,7 +102,7 @@ private theorem abs_mul_abs_inv_pow_sub_inv_pow_le (m : ℕ) {L r R p s t : ℝ}
     calc _ ≤ 2 * L * r ^ 2 *
           (m * 2 ^ m * (2 * |t| * L + t ^ 2 / r ^ 2) * (r ^ m)⁻¹) := by
           gcongr
-          exact (abs_inv_pow_sub_inv_pow_le m hr hrR).trans (by gcongr)
+          exact (abs_inv_pow_sub_inv_pow_le m one_le_two hr hrR).trans (by gcongr)
       _ = (4 * m * L ^ 2 * (|t| * r ^ 2) + (2 * m + 0) * L * t ^ 2) *
           (2 ^ m * (r ^ m)⁻¹) := by
           field_simp
@@ -159,7 +118,7 @@ private theorem abs_add_div_pow_sub_div_pow_le (m : ℕ) {L r R p q s t : ℝ} (
       ((4 * m + 1) * L ^ 2 + (2 * m + 4) * L) * 2 ^ m *
         ((|t| * r ^ 2 + min (r ^ 2) (t ^ 2)) * (r ^ m)⁻¹) := by
   have hR0 : 0 < R := by linarith
-  have hRr := inv_pow_le_two_pow_mul_inv_pow m hr hrR
+  have hRr := inv_pow_le_pow_mul_inv_pow m zero_le_two hr hrR
   have htq : |t * q| * (R ^ m)⁻¹ ≤ |t| * (L ^ 2 * r ^ 2) * (2 ^ m * (r ^ m)⁻¹) := by
     rw [abs_mul]
     gcongr
@@ -258,8 +217,8 @@ private theorem ofReal_kernelBound_le {F : Type*} [NormedAddCommGroup F] (d : �
     ENNReal.ofReal ((|t| * ‖x - y‖ ^ 2 + min (‖x - y‖ ^ 2) (t ^ 2)) * (‖x - y‖ ^ (d + 1))⁻¹) ≤
       ENNReal.ofReal |t| * ENNReal.ofReal (‖x - y‖ ^ (1 - d : ℝ)) +
         (ball x (2 * |t|)).indicator (fun y ↦ ENNReal.ofReal (‖x - y‖ ^ (1 - d : ℝ))) y +
-        {y | |t| < dist y x}.indicator
-          (fun y ↦ ENNReal.ofReal (t ^ 2) * ENNReal.ofReal (dist y x ^ (-(d + 1 : ℝ)))) y := by
+        (closedBall x |t|)ᶜ.indicator
+          (fun y ↦ ENNReal.ofReal (t ^ 2) * ENNReal.ofReal (‖x - y‖ ^ (-(d + 1 : ℝ)))) y := by
   rcases eq_or_ne x y with rfl | hxy
   · simp
   have hr : 0 < ‖x - y‖ := norm_pos_iff.2 (sub_ne_zero.2 hxy)
@@ -278,8 +237,8 @@ private theorem ofReal_kernelBound_le {F : Type*} [NormedAddCommGroup F] (d : �
     rw [← e1]
     gcongr
     exact min_le_left _ _
-  · rw [indicator_of_mem (s := {y | |t| < dist y x}) (by rwa [mem_ofPred_eq, hdist]), hdist,
-      ← ENNReal.ofReal_mul (sq_nonneg t)]
+  · rw [indicator_of_mem (s := (closedBall x |t|)ᶜ)
+      (by rwa [mem_compl_iff, mem_closedBall, hdist, not_le]), ← ENNReal.ofReal_mul (sq_nonneg t)]
     refine le_add_left (ENNReal.ofReal_le_ofReal ?_)
     rw [← e2]
     gcongr
@@ -310,42 +269,26 @@ private theorem exists_lintegral_rpow_one_sub_le (hΩ : Ω.IsC2Domain) (hc : IsC
   -- The boundary is contained in the ball of radius `ρ` about `x`.
   have hball : (boundaryMeasure Ω).restrict (ball x ρ) = boundaryMeasure Ω := by
     refine Measure.restrict_eq_self_of_ae_mem ?_
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)] with y hy
-    exact mem_ball.2 ((dist_le_diam_of_mem hc.isBounded (not_not.1 hy) hx).trans_lt
-      (lt_add_one _))
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
+    exact mem_ball.2 ((dist_le_diam_of_mem hc.isBounded hy hx).trans_lt (lt_add_one _))
   have h := hAle x (zero_le_one.trans hρ)
   rwa [hball] at h
 
 /-- The integral of `t² |x - y|^(-d-1)` over the boundary points `y` with `|x - y| > |t|` is at most
 a constant times `|t|`. -/
 private theorem exists_lintegral_sq_mul_rpow_le (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ (x : WithLp 2 (ℝ × E)) (t : ℝ), t ≠ 0 →
-      ∫⁻ y in {y | |t| < dist y x}, ENNReal.ofReal (t ^ 2) *
-        ENNReal.ofReal (dist y x ^ (-(finrank ℝ E + 1 : ℝ))) ∂boundaryMeasure Ω ≤
+    ∃ B : ℝ≥0, ∀ (x : WithLp 2 (ℝ × E)) (t : ℝ), t ≠ 0 →
+      ∫⁻ y in (closedBall x |t|)ᶜ, ENNReal.ofReal (t ^ 2) *
+        ENNReal.ofReal (‖x - y‖ ^ (-(finrank ℝ E + 1 : ℝ))) ∂boundaryMeasure Ω ≤
           ENNReal.ofReal (B * |t|) := by
   obtain ⟨B, hB⟩ :=
-    (hΩ.isLipschitzDomainWith one_pos).exists_forall_boundaryMeasure_closedBall_le hc
-  set d : ℝ := (finrank ℝ E : ℝ)
-  set κ : ℝ := 2 ^ d / (1 - 2 ^ (d - (d + 1)))
-  refine ⟨B * |κ|, by positivity, fun x t ht ↦ ?_⟩
-  have ht' : 0 < |t| := abs_pos.2 ht
-  have hpow : t ^ 2 * |t| ^ (d - (d + 1)) = |t| := by
-    rw [sub_add_cancel_left, Real.rpow_neg_one, ← sq_abs]
-    field_simp
+    (hΩ.isLipschitzDomainWith one_pos).exists_lintegral_compl_closedBall_rpow_neg_le hc one_pos
+  refine ⟨B, fun x t ht ↦ ?_⟩
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  calc _ ≤ ENNReal.ofReal (t ^ 2) * (B * ENNReal.ofReal (κ * |t| ^ (d - (d + 1)))) := by
-        gcongr
-        exact setLIntegral_ofReal_dist_rpow_neg_le
-          (fun r hr ↦ (measure_mono ball_subset_closedBall).trans (hB x r (ht'.trans hr)))
-          (lt_add_one d) ht'
-    _ ≤ ENNReal.ofReal (t ^ 2) * (B * ENNReal.ofReal (|κ| * |t| ^ (d - (d + 1)))) := by
-        gcongr
-        exact le_abs_self κ
-    _ = ENNReal.ofReal (B * |κ| * |t|) := by
-        rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-          ← ENNReal.ofReal_mul (by positivity)]
-        congr 1
-        linear_combination (B * |κ|) * hpow
+  refine (mul_le_mul_right (hB x |t| (abs_pos.2 ht)) _).trans_eq ?_
+  rw [← ENNReal.ofReal_mul (sq_nonneg t), Real.rpow_neg_one, ← sq_abs]
+  congr 1
+  field_simp
 
 /-- The integral of the kernel bound over the boundary is at most a constant times `|t|`. -/
 private theorem exists_lintegral_kernelBound_le (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
@@ -353,17 +296,16 @@ private theorem exists_lintegral_kernelBound_le (hΩ : Ω.IsC2Domain) (hc : IsCo
       ∫⁻ y, ENNReal.ofReal ((|t| * ‖x - y‖ ^ 2 + min (‖x - y‖ ^ 2) (t ^ 2)) *
         (‖x - y‖ ^ (finrank ℝ E + 1))⁻¹) ∂boundaryMeasure Ω ≤ ENNReal.ofReal (C * |t|) := by
   obtain ⟨A, hA0, hA⟩ := exists_lintegral_rpow_one_sub_le hΩ hc
-  obtain ⟨B, hB0, hB⟩ := exists_lintegral_sq_mul_rpow_le hΩ hc
+  obtain ⟨B, hB⟩ := exists_lintegral_sq_mul_rpow_le hΩ hc
   refine ⟨A + A * 2 + B, by positivity, fun x hx t ↦ ?_⟩
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have hmeas : Measurable fun y ↦ ENNReal.ofReal (‖x - y‖ ^ (1 - finrank ℝ E : ℝ)) := by fun_prop
-  have hset : MeasurableSet {y | |t| < dist y x} := measurableSet_lt (by fun_prop) (by fun_prop)
   calc _ ≤ ∫⁻ y, (ENNReal.ofReal |t| * ENNReal.ofReal (‖x - y‖ ^ (1 - finrank ℝ E : ℝ)) +
           (ball x (2 * |t|)).indicator
             (fun y ↦ ENNReal.ofReal (‖x - y‖ ^ (1 - finrank ℝ E : ℝ))) y +
-          {y | |t| < dist y x}.indicator (fun y ↦ ENNReal.ofReal (t ^ 2) *
-            ENNReal.ofReal (dist y x ^ (-(finrank ℝ E + 1 : ℝ)))) y) ∂boundaryMeasure Ω :=
+          (closedBall x |t|)ᶜ.indicator (fun y ↦ ENNReal.ofReal (t ^ 2) *
+            ENNReal.ofReal (‖x - y‖ ^ (-(finrank ℝ E + 1 : ℝ)))) y) ∂boundaryMeasure Ω :=
         lintegral_mono fun y ↦ ofReal_kernelBound_le _ ht x y
     _ ≤ ENNReal.ofReal |t| * ENNReal.ofReal A + ENNReal.ofReal (A * (2 * |t|)) +
           ENNReal.ofReal (B * |t|) := by
@@ -377,7 +319,8 @@ private theorem exists_lintegral_kernelBound_le (hΩ : Ω.IsC2Domain) (hc : IsCo
           hm₁.add (hmeas.indicator measurableSet_ball)
         rw [lintegral_add_left hm₂,
           lintegral_add_left hm₁, lintegral_const_mul _ hmeas,
-          lintegral_indicator measurableSet_ball, lintegral_indicator hset]
+          lintegral_indicator measurableSet_ball,
+          lintegral_indicator measurableSet_closedBall.compl]
         gcongr
         exacts [(hA x hx).2, (hA x hx).1 _ (by positivity), hB x t ht]
     _ = _ := by
@@ -388,17 +331,6 @@ private theorem exists_lintegral_kernelBound_le (hΩ : Ω.IsC2Domain) (hc : IsCo
 
 /-! ### Integrability of the kernels -/
 
-private theorem isFiniteMeasure_boundaryMeasure (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) : IsFiniteMeasure (boundaryMeasure Ω) := by
-  obtain ⟨C, hC⟩ :=
-    (hΩ.isLipschitzDomainWith one_pos).exists_forall_boundaryMeasure_closedBall_le hc
-  exact hc.isFiniteMeasure_of_measure_closedBall_le (boundaryMeasure_compl_frontier Ω)
-    ENNReal.coe_ne_top one_pos fun x _ r hr _ ↦ hC x r hr
-
-private theorem ae_mem_frontier : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ frontier Ω := by
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (boundaryMeasure_compl_frontier Ω)] with y hy
-  exact not_not.1 hy
-
 private theorem aestronglyMeasurable_doubleLayerKernel (hΩ : Ω.IsC2Domain)
     (z : WithLp 2 (ℝ × E)) :
     AEStronglyMeasurable (doubleLayerKernel Ω.outerUnitNormal z) (boundaryMeasure Ω) := by
@@ -408,12 +340,6 @@ private theorem aestronglyMeasurable_doubleLayerKernel (hΩ : Ω.IsC2Domain)
   simp only [funext (doubleLayerKernel_def Ω.outerUnitNormal z)]
   exact AEStronglyMeasurable.inner hν ((measurable_divergenceKernel _).comp
     (measurable_const.sub measurable_id)).aestronglyMeasurable
-
-private theorem measurable_doubleLayerKernel_left (ν : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E))
-    (z : WithLp 2 (ℝ × E)) : Measurable fun y ↦ doubleLayerKernel ν y z := by
-  simp only [doubleLayerKernel_def]
-  exact Measurable.inner measurable_const ((measurable_divergenceKernel _).comp
-    (measurable_id.sub measurable_const))
 
 /-- At a boundary point `x` both kernels are bounded by a constant times `|x - y|^(1 - d)`, hence
 integrable. -/
@@ -446,13 +372,13 @@ private theorem integrable_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domai
       _ = _ := by ring
   constructor
   · refine hint.mono' (measurable_doubleLayerKernel_left _ x).aestronglyMeasurable ?_
-    filter_upwards [ae_mem_frontier] with y hy
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     rw [doubleLayerKernel_eq_inner_div, norm_sub_rev]
     refine hbound ?_
     rw [← neg_sub, inner_neg_right, abs_neg]
     exact (hL x hx y hy).1
   · refine hint.mono' (aestronglyMeasurable_doubleLayerKernel hΩ x) ?_
-    filter_upwards [ae_mem_frontier] with y hy
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     rw [doubleLayerKernel_eq_inner_div]
     refine hbound ?_
     rw [← neg_sub, inner_neg_right, abs_neg, norm_neg]
@@ -465,7 +391,7 @@ private theorem integrable_doubleLayerKernel_of_le_norm_sub (hΩ : Ω.IsC2Domain
     (hz : ∀ y ∈ frontier Ω, ε ≤ ‖z - y‖) (n : WithLp 2 (ℝ × E)) :
     Integrable (fun y ↦ doubleLayerKernel (fun _ ↦ n) y z) (boundaryMeasure Ω) ∧
       Integrable (doubleLayerKernel Ω.outerUnitNormal z) (boundaryMeasure Ω) := by
-  have := isFiniteMeasure_boundaryMeasure hΩ hc
+  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
   obtain ⟨M, hM⟩ : ∃ M : ℝ, ∀ y ∈ frontier Ω,
       ‖divergenceKernel (volume : Measure (WithLp 2 (ℝ × E))) (z - y)‖ ≤ M := by
     refine ⟨_, fun y hy ↦ (norm_divergenceKernel_le _ _).trans
@@ -473,11 +399,11 @@ private theorem integrable_doubleLayerKernel_of_le_norm_sub (hΩ : Ω.IsC2Domain
     exact sub_nonpos.2 (Nat.one_le_cast.2 finrank_pos)
   constructor
   · refine .of_bound (measurable_doubleLayerKernel_left _ z).aestronglyMeasurable (‖n‖ * M) ?_
-    filter_upwards [ae_mem_frontier] with y hy
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     rw [doubleLayerKernel_def, ← neg_sub, divergenceKernel_neg, inner_neg_right, norm_neg]
     exact (norm_inner_le_norm _ _).trans (by gcongr; exact hM y hy)
   · refine .of_bound (aestronglyMeasurable_doubleLayerKernel hΩ z) M ?_
-    filter_upwards [ae_mem_frontier] with y hy
+    filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
     rw [doubleLayerKernel_def]
     refine (norm_inner_le_norm _ _).trans ?_
     rw [hΩ.norm_outerUnitNormal hy, one_mul]
@@ -536,7 +462,7 @@ private theorem exists_lintegral_enorm_doubleLayerKernel_add_sub_le (hΩ : Ω.Is
   refine le_trans ?_ (mul_le_mul_right (hC x hx t) _)
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono_ae ?_
-  filter_upwards [ae_mem_frontier] with y hy
+  filter_upwards [ae_mem_frontier_boundaryMeasure Ω] with y hy
   rw [← ENNReal.ofReal_mul hM, Real.eNorm_eq_ofReal_abs, ← hdim]
   refine ENNReal.ofReal_le_ofReal (abs_doubleLayerKernel_add_sub_le (abs_nonneg L)
     (hΩ.norm_outerUnitNormal hx) (hΩ.norm_outerUnitNormal hy)
@@ -559,13 +485,17 @@ open TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
-/-- **The normal derivative of the single-layer potential plus the double-layer potential has no
-jump**, in every dimension. Let `Ω ⊆ ℝ × E` be a `C²` domain with compact boundary, with surface
-measure `σ` and outer unit normal `ν`. There are constants `C` and `δ > 0` such that for every
-essentially bounded density `φ`, every point `x` and all `|t| ≤ δ`, with `z = x + t ν(x)`,
-`∫ ∂Φ(z - y)/∂ν(x) φ y dσ(y) + D φ (z)` differs from `K' φ (x) + K φ (x)` by at most
-`C |t| ‖φ‖_∞`. The first integral is the normal derivative of the single-layer potential at `z`
-(`TauCeti.inner_gradient_singleLayerPotential`); for `x` off the boundary `ν(x) = 0`. -/
+/-- **The adjoint double-layer integral with the normal frozen at `x`, plus the double-layer
+potential, has no jump**, in every dimension. Let `Ω ⊆ ℝ × E` be a `C²` domain with compact
+boundary, with surface measure `σ` and outer unit normal `ν`. There are constants `C` and `δ > 0`
+such that for every essentially bounded density `φ`, every point `x` and all `|t| ≤ δ`, with
+`z = x + t ν(x)`, the sum `∫ ∂Φ(z - y)/∂ν(x) φ y dσ(y) + D φ (z)` differs from `K' φ (x) + K φ (x)`
+by at most `C |t| ‖φ‖_∞`. Here `∂Φ(z - y)/∂ν(x)` stands for the kernel
+`TauCeti.doubleLayerKernel (fun _ ↦ ν x) y z`; for `x` off the boundary `ν(x) = 0`.
+
+In the plane and in space, and for `t ≠ 0` small, the first integral is the normal derivative of the
+single-layer potential at `z` for boundary points `x`
+(`TauCeti.inner_gradient_singleLayerPotential`). -/
 theorem exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le (hΩ : Ω.IsC2Domain)
     (hc : IsCompact (frontier Ω)) :
     ∃ C δ : ℝ, 0 < δ ∧ ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
@@ -627,7 +557,7 @@ theorem exists_abs_inner_gradient_singleLayerPotential_add_doubleLayerPotential_
     hΩ.exists_abs_adjointDoubleLayer_add_doubleLayerPotential_sub_le hc
   obtain ⟨δ₂, hδ₂, hdist⟩ :=
     hΩ.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq hc
-  have := isFiniteMeasure_boundaryMeasure hΩ hc
+  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
   have hF : finrank ℝ (WithLp 2 (ℝ × E)) = 2 ∨ finrank ℝ (WithLp 2 (ℝ × E)) = 3 := by
     have : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
     omega
