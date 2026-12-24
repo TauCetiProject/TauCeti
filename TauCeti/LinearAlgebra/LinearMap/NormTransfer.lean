@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
+public import TauCeti.Algebra.BigOperators.Finset.Average
 public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 
@@ -61,11 +62,12 @@ in `R`. Then every `y : B` fixed by all `g i` lies in the range of `c`. -/
 theorem mem_range_of_transfer {c : A →ₗ[R] B} {l : A →ₗ[R] Q} {m : Q →ₗ[R] B} {ν : B →ₗ[R] Q}
     {g : ι → B →ₗ[R] B} (hml : m ∘ₗ l = c) (hmν : m ∘ₗ ν = ∑ i, g i) (hl : Function.Surjective l)
     (hcard : IsUnit (Fintype.card ι : R)) {y : B} (hy : ∀ i, g i y = y) : y ∈ range c := by
-  -- `x = l⁻¹ (|ι|⁻¹ • ν y)` has `c x = m (|ι|⁻¹ • ν y) = |ι|⁻¹ • ∑ i, g i y = y`
-  obtain ⟨x, hx⟩ := hl ((hcard.unit⁻¹ : Rˣ) • ν y)
+  -- `x = l⁻¹ (|ι|⁻¹ • ν y)` has `c x = m (|ι|⁻¹ • ν y) = |ι|⁻¹ • ∑ i, g i y = y`, the last
+  -- step by averaging the constant `y` (`Fintype.invOf_card_smul_sum_const`)
+  let := hcard.invertible
+  obtain ⟨x, hx⟩ := hl (⅟(Fintype.card ι : R) • ν y)
   refine mem_range.2 ⟨x, ?_⟩
-  rw [← hml, comp_apply, hx, Units.smul_def, map_smul, ← comp_apply, hmν, LinearMap.sum_apply,
-    Finset.sum_congr rfl fun i _ ↦ hy i, Finset.sum_const, Finset.card_univ,
-    ← Nat.cast_smul_eq_nsmul R, smul_smul, hcard.val_inv_mul, one_smul]
+  rw [← hml, comp_apply, hx, map_smul, ← comp_apply, hmν, LinearMap.sum_apply,
+    Finset.sum_congr rfl fun i _ ↦ hy i, Fintype.invOf_card_smul_sum_const]
 
 end LinearMap
