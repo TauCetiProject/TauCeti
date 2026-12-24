@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
 import Mathlib.Analysis.Calculus.FDeriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # Descent of equivariant functions through `u ↦ u ^ m`
@@ -179,6 +180,22 @@ theorem pow_smul_descendPowTwist_pow [CompleteSpace E] {s : Set ℂ} {f : ℂ �
         pow_smul_descendPowTwist_pow_of_ne_zero hr hv (hf v hvs)
   exact ((hlhs.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
     (hfd.differentiableAt (hs.mem_nhds hu)).continuousAt).mp heq).eq_of_nhds
+
+/-- **Taylor support of a rotation-character germ.** If a complex-valued germ at zero obeys
+`f (ζ * u) = χ * f u`, then its derivative of order `n` at zero vanishes unless `ζ ^ n = χ`.
+
+For a primitive `m`-th root `ζ`, this says that the modified Taylor expansion of `f` is
+supported in the single congruence class `n ≡ r [MOD m]`. The statement uses the local
+transformation law itself rather than differentiating it repeatedly; in particular, no claim is
+made that the ordinary higher derivatives of an automorphic form are again automorphic. -/
+theorem iteratedDeriv_zero_eq_zero_of_eventuallyEq_rotationCharacter {f : ℂ → ℂ} {ζ χ : ℂ}
+    {n : ℕ} (h : (fun u ↦ f (ζ * u)) =ᶠ[𝓝 0] fun u ↦ χ * f u)
+    (hn : ζ ^ n ≠ χ) : iteratedDeriv n f 0 = 0 := by
+  have hd := h.iteratedDeriv_eq n
+  rw [iteratedDeriv_comp_mul_left, iteratedDeriv_const_mul_field] at hd
+  simp only [mul_zero, smul_eq_mul] at hd
+  by_contra hD
+  exact hn (mul_right_cancel₀ hD hd)
 
 /-- **Uniqueness of the factorization.** If `f` is holomorphic and transforms by `ζ ↦ ζ ^ r` on
 an open set `s`, with `r < m`, then any function `g` continuous on `(· ^ m) '' s` with
