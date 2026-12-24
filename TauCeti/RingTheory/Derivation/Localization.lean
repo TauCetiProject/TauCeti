@@ -146,7 +146,8 @@ theorem extendOfIsLocalization_lie (S : Submonoid A) [IsLocalization S T]
     ((Algebra.linearMap A T).compDer ⁅D, E⁆).extendOfIsLocalization (T := T) S =
       ⁅((Algebra.linearMap A T).compDer D).extendOfIsLocalization (T := T) S,
         ((Algebra.linearMap A T).compDer E).extendOfIsLocalization (T := T) S⁆ :=
-  (eq_extendOfIsLocalization S fun a ↦ by simp [Derivation.commutator_apply]).symm
+  (eq_extendOfIsLocalization S fun a ↦ by
+    simp [Derivation.commutator_apply, Ring.lie_def]).symm
 
 /-- Extension of derivations to the localization `T` commutes with multiplication by elements of
 `A`. -/
