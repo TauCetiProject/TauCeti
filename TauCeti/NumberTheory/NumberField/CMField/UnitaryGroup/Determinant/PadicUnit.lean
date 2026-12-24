@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicValues.PadicUnit
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 import TauCeti.Topology.Algebra.Star.Unitary

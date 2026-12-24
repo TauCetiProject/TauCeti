@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.AlgebraicValues
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # `p`-adic units among the values of base changes from the norm-one torus
