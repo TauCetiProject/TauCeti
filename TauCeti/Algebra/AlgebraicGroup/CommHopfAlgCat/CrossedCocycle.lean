@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
@@ -18,9 +19,12 @@ associated to the cocycle value. On points the resulting action is
 gauge action.
 
 If an algebra `A` corepresents the functor of crossed cocycles with values in the points of `G`,
-then `Spec A` is the scheme of crossed cocycles. The orbit map `g ↦ g • c` of a crossed cocycle `c`
-with values in `G(R)` is a morphism from `G` to this scheme. The file defines it on coordinate
-rings.
+then `Spec A` is the scheme of crossed cocycles. The identity of `A` classifies the
+universal crossed cocycle, and every other crossed cocycle is an image of it. This holds for each
+corepresentable subfunctor of the crossed cocycles.
+
+The orbit map `g ↦ g • c` of a crossed cocycle `c` with values in `G(R)` is a morphism from `G` to
+the scheme of crossed cocycles. The file defines it on coordinate rings.
 
 ## Main declarations
 
@@ -29,6 +33,10 @@ rings.
 * `pointsAction_cocycleTwist` computes the twisted action on points.
 * `map_mapCocycle` states that this extension is natural in the `R`-algebra.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
+* `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`.
+* `universalCocycle` is the universal crossed cocycle of a corepresentable subfunctor.
+* `coe_homEquiv_eq_map` states that the crossed cocycle classified by `g` is the image of the
+  universal one under `g`.
 * `CategoryTheory.Functor.CorepresentableBy.crossedCocycleOrbitHom` is the homomorphism of
   coordinate rings of the orbit map of a crossed cocycle.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_ofHom_crossedCocycleOrbitHom` states that the
@@ -132,6 +140,44 @@ theorem map_mapCocycle {ρ : Θ →* Aut H} (c : CrossedCocycle (pointsAction ρ
 
 end MapCocycle
 
+section UniversalCocycle
+
+variable {H : _root_.CommHopfAlgCat.{v} R} (ρ : Θ →* Aut H)
+
+/-- The functor of crossed cocycles of `Θ` with values in the points of the affine group `Spec H`,
+on commutative `R`-algebras, for an action `ρ` of `Θ` on `H`. -/
+noncomputable abbrev cocycleFunctor : CommAlgCat.{w'} R ⥤ Type (max v w w') :=
+  crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H)) (fun S ↦ pointsAction ρ S)
+    fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x
+
+variable {ρ} {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{w'} R}
+  (e : T.toFunctor.CorepresentableBy A)
+
+/-- The universal crossed cocycle of a corepresentable subfunctor of the crossed cocycles. -/
+def universalCocycle : CrossedCocycle (pointsAction ρ A) :=
+  (e.homEquiv (𝟙 A)).val
+
+/-- The universal cocycle is the cocycle classified by the identity. Not a `simp` lemma: `simp`
+rewrites the type of the point through `CategoryTheory.Subfunctor.toFunctor_obj`. -/
+theorem coe_homEquiv_id : (e.homEquiv (𝟙 A)).val = universalCocycle e :=
+  (rfl)
+
+/-- The universal cocycle lies in the subfunctor. -/
+theorem universalCocycle_mem : universalCocycle e ∈ T.obj A :=
+  (e.homEquiv (𝟙 A)).property
+
+/-- The cocycle classified by `g` is the image of the universal cocycle under `g`. -/
+theorem coe_homEquiv_eq_map {B : CommAlgCat.{w'} R} (g : A ⟶ B) :
+    (e.homEquiv g).val = (universalCocycle e).map (AlgHom.mapValue g.hom)
+      (mapValue_pointsAction ρ g.hom) := by
+  rw [e.homEquiv_eq g]
+  -- The subfunctor `T` acts on morphisms as the functor of crossed cocycles does.
+  exact crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
+    (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) g
+    (universalCocycle e)
+
+end UniversalCocycle
+
 /-- The twisted action on points is the action `θ ⋆ x = c(θ) θ(x) c(θ)⁻¹`, which is the twist of the
 action on points by the cocycle with values in `G(A)`. -/
 @[simp]
@@ -155,9 +201,7 @@ universe u v w
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R} {Θ : Type w} [Monoid Θ]
   {ρ : Θ →* Aut H} {A : CommAlgCat.{v} R}
-  (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor (R := R) (H := H))
-    (fun S ↦ pointsAction ρ S)
-    fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x).CorepresentableBy A)
+  (e : (cocycleFunctor ρ).CorepresentableBy A)
 
 /-- The coordinate ring of the orbit map `g ↦ g • c` of a crossed cocycle `c` with values in `G(R)`.
 It is the homomorphism from the coordinate ring `A` of the scheme of crossed cocycles to `H` that

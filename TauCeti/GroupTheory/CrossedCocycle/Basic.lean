@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Action.End
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
@@ -40,6 +41,8 @@ Related files:
 ## Main definitions
 
 * `TauCeti.CrossedCocycle α`: the crossed cocycles for the action `α : Γ →* MulAut H`.
+* `TauCeti.CrossedCocycle.ker`: the kernel of a crossed cocycle of a group, that is, the subgroup of
+  the elements at which it is trivial.
 * `TauCeti.CrossedCocycle.instMulAction`: the gauge action of `H`.
 * `TauCeti.CrossedCocycle.GaugeClass`: gauge orbits of crossed cocycles.
 * `TauCeti.CrossedCocycle.comap`: restriction along a monoid homomorphism.
@@ -130,6 +133,20 @@ theorem apply_pow_of_eq_one (c : CrossedCocycle α) {τ : Γ} (hτ : α τ = 1) 
   induction n with
   | zero => simp
   | succ n ih => simp [pow_succ, c.apply_mul, ih, hτ]
+
+/-- The **kernel** of a crossed cocycle: the subgroup of the elements at which it is trivial. It
+need not be normal. -/
+def ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α) : Subgroup Γ where
+  carrier := {γ | c γ = 1}
+  one_mem' := c.apply_one
+  mul_mem' {a b} (ha : c a = 1) (hb : c b = 1) := by simp [c.apply_mul, ha, hb]
+  inv_mem' {a} (ha : c a = 1) := by simp [c.apply_inv, ha]
+
+/-- Membership in `TauCeti.CrossedCocycle.ker`. -/
+@[simp]
+theorem mem_ker {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {c : CrossedCocycle α}
+    {γ : Γ} : γ ∈ c.ker ↔ c γ = 1 :=
+  Iff.rfl
 
 /-- **The tame relation for commutative values.** Let `F * τ = τ ^ q * F` and let `τ` act
 trivially. Then the action of `F` on the value at `τ` is the `q`-th power. For the trivial action
