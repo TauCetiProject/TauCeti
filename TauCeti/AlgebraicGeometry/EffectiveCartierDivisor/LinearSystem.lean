@@ -63,8 +63,8 @@ theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (I : X.IdealSheafData)
   dsimp only [j]
   rw [I.tensorSheafι_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
   change (L.obj ◁ I.sheafι).app ⊤ a = _ at ha
-  rw [ha, ← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, Iso.inv_hom_id]
-  rfl
+  rw [ha]
+  exact (ρ_ L.obj).modules_inv_hom_id_app_apply ⊤ s
 
 /-- Let L = 𝒪_X(D) for an effective Cartier divisor D. If H⁰(X, L) is finite-dimensional and
 H¹(X, 𝒪_X) vanishes, h⁰(L) is the sum of h⁰(𝒪_X) and the dimension of the space of

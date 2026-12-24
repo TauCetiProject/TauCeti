@@ -31,7 +31,7 @@ theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleShea
   apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
   refine ⟨f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z, ?_⟩
   refine (f.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z).trans ?_
-  exact top_unique fun x _ ↦ f.mem_preimage.mpr (hz ⟨x, rfl⟩)
+  exact SetLike.coe_injective ((Set.preimage_eq_univ_iff (f := f)).mpr hz)
 
 /-- A nonzero section on a reduced preconnected scheme is nowhere vanishing
 if its nonvanishing locus is closed. -/

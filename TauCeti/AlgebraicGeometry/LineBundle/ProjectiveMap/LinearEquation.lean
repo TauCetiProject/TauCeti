@@ -100,15 +100,9 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
         subst j
         have h1 : L.obj.unitHomEquivTop a.hom = s i :=
           L.obj.unitHomEquivTop.apply_symm_apply (s i)
-        -- ObjectProperty.tensorUnit_obj is rfl, so the transport in e.inv is the identity.
-        -- Rewriting its target alone would change the type of the section.
-        have heval (v : Γ(L.obj, ⊤)) : e.inv.app ⊤ v =
-            Scheme.Modules.Hom.app a.inv ⊤ v := rfl
-        rw [heval, ← h1]
-        refine (Scheme.Modules.unitHomEquivTop_comp L.obj a.hom a.inv).symm.trans ?_
-        rw [a.hom_inv_id]
-        -- The identity of the structure sheaf acts on 1 by the identity function.
-        exact Scheme.Modules.unitHomEquivTop_apply _ (𝟙 _)
+        rw [Scheme.Modules.unitHomEquivTop_apply] at h1
+        rw [← h1]
+        exact a.modules_hom_inv_id_app_apply ⊤ _
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩

@@ -39,12 +39,7 @@ theorem isClosed_nonvanishingLocus_of_cover
   · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hcover x)
   intro i
   rcases hs i with h | h
-  · right
-    rw [Set.disjoint_left]
-    rintro _ ⟨y, rfl⟩ hy
-    exact (show y ∉ (⊥ : (Y i).Opens) by simp) (h.le hy)
-  · left
-    rintro _ ⟨y, rfl⟩
-    exact h.ge (Opens.mem_top y)
+  · exact Or.inr ((Set.preimage_eq_empty_iff (f := f i)).mp (congrArg SetLike.coe h)).symm
+  · exact Or.inl (Set.preimage_eq_univ_iff.mp (congrArg SetLike.coe h))
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

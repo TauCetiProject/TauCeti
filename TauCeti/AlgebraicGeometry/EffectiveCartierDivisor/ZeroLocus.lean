@@ -163,12 +163,10 @@ theorem nonempty_tensor_sheaf_iso_unit (I : X.IdealSheafData)
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
     Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
-  rw [LineBundleClass.inv_mk, LineBundleClass.mk_eq_mk_iff] at hL
-  obtain ⟨e⟩ := hL
-  let i : I.sheaf ≅ L.obj.dual :=
-    (eqToIso hI.toInvertibleSheaf_obj).symm ≪≫ e ≪≫ eqToIso L.dual_obj
-  let t : L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules := whiskerLeftIso L.obj i ≪≫ L.evaluationDualIsoSheaf
-  exact ⟨t⟩
+  rw [← hI.toInvertibleSheaf_obj]
+  change Nonempty ((L ⊗ hI.toInvertibleSheaf).obj ≅ 𝟙_ X.Modules)
+  rw [← LineBundleClass.mk_eq_one_iff]
+  rw [LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
 
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is

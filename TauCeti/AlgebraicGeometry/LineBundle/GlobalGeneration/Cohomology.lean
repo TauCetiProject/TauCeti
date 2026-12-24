@@ -111,9 +111,7 @@ theorem exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one
   rw [hg] at hz
   refine ⟨z, ?_⟩
   rw [← I.range_subschemeι]
-  rintro _ ⟨x, rfl⟩
-  exact I.subschemeι.mem_preimage.mp (show x ∈ I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z by
-    rw [hz]; exact Opens.mem_top x)
+  exact Set.preimage_eq_univ_iff.mp (congrArg SetLike.coe hz)
 
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
