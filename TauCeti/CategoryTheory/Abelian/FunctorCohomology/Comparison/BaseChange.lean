@@ -61,7 +61,7 @@ theorem extComparisonLinearMap_comp_extBaseChange
   refine TensorProduct.ext' fun m x ↦ (ExtWithAction.toExt _).injective ?_
   simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, extComparisonLinearMap_apply,
     extBaseChange_tmul]
-  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_moduleCoeffMap m β) α
+  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_whiskerModuleCoeff m β) α
     (ExtWithAction.toExt _ x)
 
 /-- If the `Ext` comparison map for `β` is bijective and `extBaseChange M` is bijective on source

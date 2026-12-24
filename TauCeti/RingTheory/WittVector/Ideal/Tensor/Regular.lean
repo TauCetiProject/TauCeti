@@ -40,8 +40,8 @@ namespace WittVector
 
 variable (p : ℕ) [Fact p.Prime] {B : Type*} [CommRing B] [CharP B p] [PerfectRing B p]
 
-/-- Tensoring a module with a Witt ideal preserves regularity of the prime when the corresponding
-radical ideal in the residue ring is flat. -/
+/-- Let `B` be a perfect ring of characteristic `p` and `I` a radical ideal of `B` that is flat
+over `B`. If `p` is regular on a `W(B)`-module `M`, then it is regular on `M ⊗[W(B)] W(I)`. -/
 theorem isSMulRegular_p_tensor_ideal (I : Ideal B) (hI : I.IsRadical) [Module.Flat B I]
     {M : Type*} [AddCommGroup M] [Module (WittVector p B) M] (hM : IsSMulRegular M p) :
     IsSMulRegular (M ⊗[WittVector p B] ideal p I) p := by

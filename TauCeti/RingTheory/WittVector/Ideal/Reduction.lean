@@ -152,8 +152,8 @@ theorem idealConstantCoeffLinearMap_apply (I : Ideal A)
     idealConstantCoeffLinearMap p I hA x = idealConstantCoeff p I x :=
   (rfl)
 
-/-- On the Witt ideal of a radical ideal, the zeroth coordinate is a reduction modulo `p`: it is
-onto `I`, and its kernel is `p` times the Witt ideal. -/
+/-- For `A` of characteristic `p` with surjective Frobenius and a radical ideal `I`, the zeroth
+coordinate `W(I) → I` is a reduction modulo `p`: it is onto `I`, and its kernel is `p • W(I)`. -/
 theorem isSMulReductionMod_idealConstantCoeffLinearMap
     (hfrob : Function.Surjective (_root_.frobenius A p)) {I : Ideal A} (hI : I.IsRadical)
     (hA : algebraMap (𝕎 A) A = constantCoeff) :
