@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Bandit.PrefixSum
-public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.Distributions.Bernoulli.Basic
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Exact moment generating functions of adaptively weighted bandit noises
 
-This file works out the exact-enumeration Check of target 2.1 of the `MultiArmedBandits` roadmap.
+This file computes exactly the moment generating functions of two adaptively weighted noises in a
+two-armed bandit and compares them with the sub-Gaussian bounds of
+`hasSubgaussianMGF_weightedNoise`.
 Two arms have the means `0.3` and `-0.2`, and every reward is its arm's mean plus or minus
 `σ = √c`, each with probability `1/2`, where `c = 0.7`. The policy plays arm `0` in round `0`,
 repeats an arm after a positive reward and switches to the other arm otherwise; with these
@@ -26,8 +30,8 @@ difference `S'` of these sums for the arms `0` and `1`. Over six rounds their mo
 functions are explicit: `E exp S = 1.8743`, `E exp (-S) = 1.8526` and `E exp S' = 2.9612`. The
 first and the last lie below the bounds `exp 0.7 = 2.0138` and `exp 1.4 = 4.0552` that
 `hasSubgaussianMGF_prefixNoise` and `hasSubgaussianMGF_prefixNoise_sub` give, through
-`hasSubgaussianMGF_weightedNoise` with the weight bounds `V = 2` and `V = 4`, although the policy
-decides adaptively which rounds carry a weight.
+`hasSubgaussianMGF_weightedNoise` with sums of squared weights at most `2` and `4`, although the
+policy decides adaptively which rounds carry a weight.
 
 ## Main statements
 
@@ -35,14 +39,15 @@ decides adaptively which rounds carry a weight.
   arm and the pull counts is given by the recursion `value`.
 * `mgf_prefixNoise_six`, `mgf_prefixNoise_sub_six`: the closed forms over six rounds, in
   `exp (θ σ)`.
-* `mgf_prefixNoise_six_one_le`, `mgf_prefixNoise_sub_six_one_le`: the bounds of 2.1 at `θ = 1`.
+* `mgf_prefixNoise_six_one_le`, `mgf_prefixNoise_sub_six_one_le`: the bounds of
+  `hasSubgaussianMGF_prefixNoise` and `hasSubgaussianMGF_prefixNoise_sub` at `θ = 1`.
 * `abs_mgf_prefixNoise_six_one_sub_lt`, `abs_mgf_prefixNoise_six_neg_one_sub_lt`,
   `abs_mgf_prefixNoise_sub_six_one_sub_lt`: the three values to four decimals.
 
 ## References
 
 * T. Lattimore and C. Szepesvári, *Bandit Algorithms* (2020), Lemma 20.2, the supermartingale
-  behind the bound of 2.1.
+  behind `hasSubgaussianMGF_weightedNoise`.
 -/
 
 public section
@@ -60,6 +65,10 @@ open TauCeti.Bandit TauCeti.Probability
 /-- The variance proxy `c = 0.7` of the rewards. -/
 def c : ℝ≥0 := 7 / 10
 
+/-- The variance proxy is `0.7`. -/
+theorem coe_c : (c : ℝ) = 7 / 10 := by
+  norm_num [c]
+
 /-- The distance `σ = √c` of each reward from its arm's mean. -/
 def σ : ℝ := NNReal.sqrt c
 
@@ -75,6 +84,16 @@ theorem σ_sq : σ ^ 2 = 7 / 10 := by
 /-- The means `0.3` and `-0.2` of the two arms. -/
 def means : Fin 2 → ℝ := ![3 / 10, -1 / 5]
 
+/-- The mean of arm `0` is `0.3`. -/
+@[simp]
+theorem means_zero : means 0 = 3 / 10 := by
+  simp [means]
+
+/-- The mean of arm `1` is `-0.2`. -/
+@[simp]
+theorem means_one : means 1 = -1 / 5 := by
+  simp [means]
+
 /-- Every arm has a mean of absolute value less than `σ`, so its reward is positive exactly when
 it is the mean plus `σ`. -/
 theorem abs_means_lt (a : Fin 2) : |means a| < σ := by
@@ -82,50 +101,21 @@ theorem abs_means_lt (a : Fin 2) : |means a| < σ := by
     nlinarith [σ_sq, σ_pos]
   fin_cases a <;> simp [means, abs_of_pos] <;> linarith
 
-/-- The law of a reward at distance `σ` from `m`, each sign with probability `1/2`: the image of
-the Rademacher law under `s ↦ m + σ s`. -/
-def armLaw (m : ℝ) : Measure ℝ :=
-  rademacherMeasure.map fun s ↦ m + σ * s
-
-/-- The law of a reward is a probability measure. -/
-instance (m : ℝ) : IsProbabilityMeasure (armLaw m) := by
-  rw [armLaw]
-  infer_instance
-
-/-- The law of a reward is the average of the point masses at `m + σ` and `m - σ`. -/
-theorem armLaw_eq (m : ℝ) :
-    armLaw m = (2⁻¹ : ℝ≥0∞) • (Measure.dirac (m + σ) + Measure.dirac (m - σ)) := by
-  rw [armLaw, rademacherMeasure_eq, Measure.map_add _ _ (by fun_prop), Measure.map_smul,
-    Measure.map_smul, Measure.map_dirac, Measure.map_dirac, mul_neg_one, mul_one,
-    ← sub_eq_add_neg, smul_add, add_comm, ← Measure.coe_nnreal_smul, ← Measure.coe_nnreal_smul]
-  · norm_num
-  all_goals fun_prop
-
-/-- The expectation of a nonnegative function of a reward is the average of its two values. -/
-theorem lintegral_armLaw (m : ℝ) (f : ℝ → ℝ≥0∞) :
-    ∫⁻ x, f x ∂armLaw m = (f (m + σ) + f (m - σ)) / 2 := by
-  simp only [armLaw_eq, lintegral_smul_measure, lintegral_add_measure, lintegral_dirac,
-    ENNReal.div_eq_inv_mul, smul_eq_mul]
-
-/-- The expectation of a function of a reward is the average of its two values. -/
-theorem integral_armLaw (m : ℝ) (f : ℝ → ℝ) :
-    ∫ x, f x ∂armLaw m = (f (m + σ) + f (m - σ)) / 2 := by
-  rw [armLaw_eq, integral_smul_measure, integral_add_measure (integrable_dirac eNorm_lt_top)
-    (integrable_dirac eNorm_lt_top), integral_dirac, integral_dirac]
-  simp [div_eq_inv_mul]
-
 /-- The bandit: arm `a` pays `means a ± σ`, each with probability `1/2`. -/
 def ν (a : Fin 2) : ProbabilityMeasure ℝ :=
-  ⟨armLaw (means a), inferInstance⟩
+  ⟨bernoulliMeasure (means a + σ) (means a - σ) unitInterval.half, inferInstance⟩
 
-/-- The law of arm `a` is the law of a reward at distance `σ` from `means a`. -/
+/-- The law of arm `a` is the two-point law at `means a + σ` and `means a - σ`, each with
+probability `1/2`. -/
 @[simp]
-theorem coe_ν (a : Fin 2) : (ν a : Measure ℝ) = armLaw (means a) := (rfl)
+theorem coe_ν (a : Fin 2) :
+    (ν a : Measure ℝ) = bernoulliMeasure (means a + σ) (means a - σ) unitInterval.half := (rfl)
 
 /-- The mean of arm `a` is `means a`. -/
 @[simp]
 theorem mean_ν (a : Fin 2) : mean ν a = means a := by
-  rw [mean_def, coe_ν, integral_armLaw]
+  rw [mean_def, coe_ν, integral_bernoulliMeasure, unitInterval.coe_half]
+  simp only [smul_eq_mul]
   ring
 
 /-- Every arm has a `c`-sub-Gaussian centred law, by Hoeffding's lemma: its rewards lie in an
@@ -145,14 +135,17 @@ theorem hasSubgaussianMGF_ν (a : Fin 2) :
       nlinarith
     rw [hc] at h
     simpa [mean_def] using h
-  · rw [coe_ν, armLaw_eq]
-    refine Measure.ae_smul_measure (ae_add_measure_iff.2 ⟨?_, ?_⟩) _ <;>
-      refine (ae_dirac_iff measurableSet_Icc).2 ⟨?_, ?_⟩ <;> simp <;> linarith [σ_pos]
+  · rw [coe_ν]
+    exact ae_iff.2 (bernoulliMeasure_apply_of_notMem_of_notMem _ measurableSet_Icc.compl
+      (by simp; linarith [σ_pos]) (by simp; linarith [σ_pos]))
 
 /-- The arm after playing `p.1` with reward `p.2`: the same arm if the reward is positive, the
 other arm otherwise. -/
 def nextArm (p : Fin 2 × ℝ) : Fin 2 :=
   if 0 < p.2 then p.1 else p.1 + 1
+
+/-- The next arm is the same arm after a positive reward and the other arm otherwise. -/
+theorem nextArm_def (p : Fin 2 × ℝ) : nextArm p = if 0 < p.2 then p.1 else p.1 + 1 := (rfl)
 
 /-- The choice of the next arm is measurable. -/
 theorem measurable_nextArm : Measurable nextArm :=
@@ -160,14 +153,16 @@ theorem measurable_nextArm : Measurable nextArm :=
     (measurable_fst.add_const 1)
 
 /-- After the reward `means a + σ`, which is positive, the policy stays on the arm. -/
+@[simp]
 theorem nextArm_add (a : Fin 2) : nextArm (a, means a + σ) = a := by
   have h : 0 < means a + σ := by linarith [neg_abs_le (means a), abs_means_lt a]
-  simp [nextArm, h]
+  simp [nextArm_def, h]
 
 /-- After the reward `means a - σ`, which is not positive, the policy switches arms. -/
+@[simp]
 theorem nextArm_sub (a : Fin 2) : nextArm (a, means a - σ) = a + 1 := by
   have h : ¬0 < means a - σ := by linarith [le_abs_self (means a), abs_means_lt a]
-  simp [nextArm, h]
+  simp [nextArm_def, h]
 
 /-- The policy that plays arm `0` in round `0`, then repeats an arm after a positive reward and
 switches otherwise. -/
@@ -190,18 +185,33 @@ theorem ae_arm_policy :
 def counts (t : ℕ) (ω : ℕ → Fin 2 × ℝ) : ℕ × ℕ :=
   (pullCount 0 t ω, pullCount 1 t ω)
 
+/-- The pull counts before round `t` are those of the arms `0` and `1`. -/
+theorem counts_def (t : ℕ) (ω : ℕ → Fin 2 × ℝ) :
+    counts t ω = (pullCount 0 t ω, pullCount 1 t ω) := (rfl)
+
 /-- The increment of the pull counts when the arm `a` is played. -/
 def bump (a : Fin 2) : ℕ × ℕ :=
   (if a = 0 then 1 else 0, if a = 1 then 1 else 0)
 
+/-- Playing arm `0` adds one play to the first count. -/
+@[simp]
+theorem bump_zero : bump 0 = (1, 0) := by
+  simp [bump]
+
+/-- Playing arm `1` adds one play to the second count. -/
+@[simp]
+theorem bump_one : bump 1 = (0, 1) := by
+  simp [bump]
+
 /-- No arm is played before round `0`. -/
+@[simp]
 theorem counts_zero (ω : ℕ → Fin 2 × ℝ) : counts 0 ω = (0, 0) := by
-  simp [counts]
+  simp [counts_def]
 
 /-- Round `t` adds one play to the arm that it plays. -/
 theorem counts_succ (t : ℕ) (ω : ℕ → Fin 2 × ℝ) :
     counts (t + 1) ω = counts t ω + bump (ω t).1 := by
-  simp [counts, bump, pullCount_succ]
+  simp [counts_def, bump, pullCount_succ]
 
 /-- The pull counts are measurable functions of the trajectory. -/
 theorem measurable_counts (t : ℕ) : Measurable (counts t) :=
@@ -209,12 +219,24 @@ theorem measurable_counts (t : ℕ) : Measurable (counts t) :=
 
 /-- The pull counts before round `t` depend only on the rounds before `t`. -/
 theorem dependsOn_counts (t : ℕ) : DependsOn (counts t) (Set.Iio t) := fun _ _ h ↦ by
-  simp only [counts, dependsOn_pullCount 0 t h, dependsOn_pullCount 1 t h]
+  simp only [counts_def, dependsOn_pullCount 0 t h, dependsOn_pullCount 1 t h]
 
 /-- The noise of the first `n` rounds weighted by `w`, which reads the arm played and the pull
 counts before the round. -/
 def weightedNoise (w : Fin 2 → ℕ × ℕ → ℝ) (n : ℕ) (ω : ℕ → Fin 2 × ℝ) : ℝ :=
   ∑ t ∈ range n, w (ω t).1 (counts t ω) * ((ω t).2 - means (ω t).1)
+
+/-- The weighted noise is the sum over the first `n` rounds of the weight times the centred
+reward. -/
+theorem weightedNoise_def (w : Fin 2 → ℕ × ℕ → ℝ) (n : ℕ) (ω : ℕ → Fin 2 × ℝ) :
+    weightedNoise w n ω = ∑ t ∈ range n, w (ω t).1 (counts t ω) * ((ω t).2 - means (ω t).1) :=
+  (rfl)
+
+/-- The weighted noise of no rounds is `0`. -/
+@[simp]
+theorem weightedNoise_zero (w : Fin 2 → ℕ × ℕ → ℝ) (ω : ℕ → Fin 2 × ℝ) :
+    weightedNoise w 0 ω = 0 := by
+  simp [weightedNoise_def]
 
 /-- The weighted noise is a measurable function of the trajectory. -/
 theorem measurable_weightedNoise (w : Fin 2 → ℕ × ℕ → ℝ) (n : ℕ) :
@@ -250,13 +272,25 @@ def value (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) : ℕ → Fin 2 → ℕ 
     (exp (θ * (w a k * σ)) * value w θ r a (k + bump a) +
       exp (θ * (w a k * -σ)) * value w θ r (a + 1) (k + bump a)) / 2
 
+/-- With no rounds left the value is `1`. -/
+@[simp]
+theorem value_zero (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (a : Fin 2) (k : ℕ × ℕ) :
+    value w θ 0 a k = 1 := (rfl)
+
+/-- One more round averages over the two signs of the reward, staying on the arm after the
+sign `+` and switching after `-`. -/
+theorem value_succ (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r : ℕ) (a : Fin 2) (k : ℕ × ℕ) :
+    value w θ (r + 1) a k =
+      (exp (θ * (w a k * σ)) * value w θ r a (k + bump a) +
+        exp (θ * (w a k * -σ)) * value w θ r (a + 1) (k + bump a)) / 2 := (rfl)
+
 /-- The value of the recursion is nonnegative. -/
-theorem value_nonneg (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r : ℕ) (a : Fin 2) (k : ℕ × ℕ) :
+private theorem value_nonneg (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r : ℕ) (a : Fin 2) (k : ℕ × ℕ) :
     0 ≤ value w θ r a k := by
   induction r generalizing a k with
-  | zero => simp [value]
+  | zero => simp
   | succ r ih =>
-    rw [value]
+    rw [value_succ]
     have := ih a (k + bump a)
     have := ih (a + 1) (k + bump a)
     positivity
@@ -264,12 +298,12 @@ theorem value_nonneg (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r : ℕ) (a 
 /-- The backward recursion: the expectation of the exponential of the weighted noise of the first
 `t + r` rounds is that of the first `t` rounds times the value of the remaining `r` rounds at the
 arm and pull counts of round `t`. -/
-theorem lintegral_exp_weightedNoise_add (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r t : ℕ) :
+private theorem lintegral_exp_weightedNoise_add (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (r t : ℕ) :
     ∫⁻ ω, ENNReal.ofReal (exp (θ * weightedNoise w (t + r) ω)) ∂banditLaw ν policy =
       ∫⁻ ω, ENNReal.ofReal (exp (θ * weightedNoise w t ω) * value w θ r (ω t).1 (counts t ω))
         ∂banditLaw ν policy := by
   induction r generalizing t with
-  | zero => simp [value]
+  | zero => simp
   | succ r ih =>
     -- The integrand of round `t + 1`, as a function of the past and of the arm and reward of
     -- round `t`.
@@ -305,12 +339,14 @@ theorem lintegral_exp_weightedNoise_add (w : Fin 2 → ℕ × ℕ → ℝ) (θ :
     set a := (ω t).1
     have hv₁ := value_nonneg w θ r a (counts t ω + bump a)
     have hv₂ := value_nonneg w θ r (a + 1) (counts t ω + bump a)
-    rw [rewardKernel_apply, coe_ν, lintegral_armLaw]
-    simp only [G, add_sub_cancel_left, sub_sub_cancel_left, nextArm_add, nextArm_sub, value]
-    rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_ofNat 2,
-      ← ENNReal.ofReal_div_of_pos two_pos]
+    rw [rewardKernel_apply, coe_ν, lintegral_bernoulliMeasure, unitInterval.symm_half,
+      unitInterval.toNNReal_half, ← smul_add]
+    simp only [G, add_sub_cancel_left, sub_sub_cancel_left, nextArm_add, nextArm_sub, value_succ]
+    rw [← ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.smul_def, smul_eq_mul,
+      ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)]
     congr 1
-    ring_nf
+    push_cast
+    ring
 
 /-- **The moment generating function of a weighted noise.** For a weight `w` that reads the arm
 played and the pull counts before the round, the moment generating function of the weighted
@@ -323,7 +359,7 @@ theorem mgf_weightedNoise (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (n : ℕ
       value w θ n (ω 0).1 (counts 0 ω))) =ᵐ[banditLaw ν policy]
         fun _ ↦ ENNReal.ofReal (value w θ n 0 (0, 0)) := by
     filter_upwards [ae_arm_policy] with ω hω
-    simp [weightedNoise, counts_zero, hω.1]
+    simp [hω.1]
   rw [zero_add, lintegral_congr_ae h0, lintegral_const, measure_univ, mul_one] at h
   rw [mgf, integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ (exp_pos _).le)
     (((measurable_weightedNoise w n).const_mul θ).exp.aestronglyMeasurable), h,
@@ -333,17 +369,26 @@ theorem mgf_weightedNoise (w : Fin 2 → ℕ × ℕ → ℝ) (θ : ℝ) (n : ℕ
 def firstTwoWeight (a : Fin 2) (k : ℕ × ℕ) : ℝ :=
   if a = 0 ∧ k.1 < 2 then 1 else 0
 
+/-- The weight of the first two plays of arm `0` is `1` on those plays and `0` elsewhere. -/
+theorem firstTwoWeight_def (a : Fin 2) (k : ℕ × ℕ) :
+    firstTwoWeight a k = if a = 0 ∧ k.1 < 2 then 1 else 0 := (rfl)
+
 /-- The weight of the first two plays of arm `0` minus that of the first two plays of arm `1`. -/
 def firstTwoDiffWeight (a : Fin 2) (k : ℕ × ℕ) : ℝ :=
   firstTwoWeight a k - if a = 1 ∧ k.2 < 2 then 1 else 0
+
+/-- The difference weight is the weight of the first two plays of arm `0` minus the indicator of
+the first two plays of arm `1`. -/
+theorem firstTwoDiffWeight_def (a : Fin 2) (k : ℕ × ℕ) :
+    firstTwoDiffWeight a k = firstTwoWeight a k - if a = 1 ∧ k.2 < 2 then 1 else 0 := (rfl)
 
 /-- The centred sum of the first two rewards of arm `0` is a weighted noise. -/
 theorem prefixNoise_eq_weightedNoise (n : ℕ) :
     prefixNoise ν 0 2 n = weightedNoise firstTwoWeight n := by
   funext ω
-  rw [prefixNoise_def, weightedNoise]
+  rw [prefixNoise_def, weightedNoise_def]
   refine sum_congr rfl fun t _ ↦ ?_
-  by_cases h : (ω t).1 = 0 <;> simp [firstTwoWeight, counts, h]
+  by_cases h : (ω t).1 = 0 <;> simp [firstTwoWeight_def, counts_def, h]
 
 /-- The difference of the centred sums of the first two rewards of the two arms is a weighted
 noise. -/
@@ -351,10 +396,10 @@ theorem prefixNoise_sub_eq_weightedNoise (n : ℕ) :
     (fun ω ↦ prefixNoise ν 0 2 n ω - prefixNoise ν 1 2 n ω) =
       weightedNoise firstTwoDiffWeight n := by
   ext ω
-  rw [prefixNoise_def, prefixNoise_def, weightedNoise, ← sum_sub_distrib]
+  rw [prefixNoise_def, prefixNoise_def, weightedNoise_def, ← sum_sub_distrib]
   refine sum_congr rfl fun t _ ↦ ?_
   rcases Fin.exists_fin_two.1 ⟨(ω t).1, rfl⟩ with h | h <;>
-    simp [firstTwoDiffWeight, firstTwoWeight, counts, h]
+    simp [firstTwoDiffWeight_def, firstTwoWeight_def, counts_def, h]
 
 /-- **Six rounds, the first two rewards of arm `0`.** The moment generating function of their
 centred sum is `u² / 4 + 31 / 64 + u⁻¹ / 32 + 15 u⁻² / 64` with `u = exp (θ σ)`. -/
@@ -362,7 +407,7 @@ theorem mgf_prefixNoise_six (θ : ℝ) :
     mgf (prefixNoise ν 0 2 6) (banditLaw ν policy) θ =
       exp (θ * σ) ^ 2 / 4 + 31 / 64 + (exp (θ * σ))⁻¹ / 32 + 15 * (exp (θ * σ) ^ 2)⁻¹ / 64 := by
   rw [prefixNoise_eq_weightedNoise, mgf_weightedNoise]
-  simp only [value, firstTwoWeight, bump]
+  simp only [value_succ, value_zero, firstTwoWeight_def]
   simp [Real.exp_neg]
   field_simp
   ring
@@ -376,15 +421,15 @@ theorem mgf_prefixNoise_sub_six (θ : ℝ) :
         5 * exp (θ * σ) / 64 + 21 / 64 + 15 * (exp (θ * σ) ^ 2)⁻¹ / 64 +
         (exp (θ * σ) ^ 3)⁻¹ / 32 + 3 * (exp (θ * σ) ^ 4)⁻¹ / 64 := by
   rw [prefixNoise_sub_eq_weightedNoise, mgf_weightedNoise]
-  simp only [value, firstTwoDiffWeight, firstTwoWeight, bump]
+  simp only [value_succ, value_zero, firstTwoDiffWeight_def, firstTwoWeight_def]
   simp [Real.exp_neg]
   field_simp
   ring
 
-/-! ### The comparison with the bounds of 2.1 -/
+/-! ### The comparison with the sub-Gaussian bounds -/
 
-/-- The bound of 2.1 for the first two rewards of arm `0`: with `s = {0}` and `V = 2`, the
-moment generating function at `1` is at most `exp (c V / 2) = exp 0.7`. -/
+/-- The moment generating function at `1` of the centred sum of the first two rewards of arm `0`
+is at most `exp 0.7`, the bound `exp (c * 2 / 2)` of `hasSubgaussianMGF_prefixNoise`. -/
 theorem mgf_prefixNoise_six_one_le :
     mgf (prefixNoise ν 0 2 6) (banditLaw ν policy) 1 ≤ exp (7 / 10) := by
   refine ((hasSubgaussianMGF_prefixNoise ν policy 0 (hasSubgaussianMGF_ν 0) 2 6).mgf_le 1).trans
@@ -392,9 +437,9 @@ theorem mgf_prefixNoise_six_one_le :
   simp only [c, NNReal.coe_mul, NNReal.coe_div, NNReal.coe_ofNat]
   norm_num
 
-/-- The bound of 2.1 for the difference of the first two rewards of the two arms: with
-`s = {0, 1}` and `V = 4`, the moment generating function at `1` is at most
-`exp (c V / 2) = exp 1.4`. -/
+/-- The moment generating function at `1` of the difference of the centred sums of the first two
+rewards of the two arms is at most `exp 1.4`, the bound `exp (c * 4 / 2)` of
+`hasSubgaussianMGF_prefixNoise_sub`. -/
 theorem mgf_prefixNoise_sub_six_one_le :
     mgf (fun ω ↦ prefixNoise ν 0 2 6 ω - prefixNoise ν 1 2 6 ω) (banditLaw ν policy) 1 ≤
       exp (14 / 10) := by
@@ -406,14 +451,15 @@ theorem mgf_prefixNoise_sub_six_one_le :
 /-! ### Numerical values -/
 
 /-- `σ = √0.7 = 0.8366600…`. -/
-theorem σ_mem_Ioo : σ ∈ Set.Ioo 0.83666 0.836661 := by
+private theorem σ_mem_Ioo : σ ∈ Set.Ioo 0.83666 0.836661 := by
   have h := σ_sq
   have h0 := σ_pos
   constructor <;> nlinarith
 
-/-- `exp σ = 2.3086433…`, from the Taylor polynomial of degree `9` and its remainder bound. -/
-theorem exp_σ_mem_Ioo : exp σ ∈ Set.Ioo 2.308643 2.308646 := by
+/-- `exp σ = 2.3086432…` lies strictly between `2.308643` and `2.308646`. -/
+private theorem exp_σ_mem_Ioo : exp σ ∈ Set.Ioo 2.308643 2.308646 := by
   obtain ⟨h₁, h₂⟩ := σ_mem_Ioo
+  -- The Taylor polynomial of degree `9` and its remainder bound.
   constructor
   · calc (2.308643 : ℝ) < ∑ i ∈ range 10, (0.83666 : ℝ) ^ i / i.factorial := by
           norm_num [sum_range_succ, Nat.factorial]
@@ -425,57 +471,46 @@ theorem exp_σ_mem_Ioo : exp σ ∈ Set.Ioo 2.308643 2.308646 := by
         Real.exp_bound' (by norm_num) (by norm_num) (by norm_num)
       _ < 2.308646 := by norm_num [sum_range_succ, Nat.factorial]
 
+/-- The bounds on `exp σ` for its nonzero powers and their inverses. -/
+private theorem exp_σ_pow_mem_Ioo {n : ℕ} (hn : n ≠ 0) :
+    exp σ ^ n ∈ Set.Ioo ((2.308643 : ℝ) ^ n) (2.308646 ^ n) ∧
+      (exp σ ^ n)⁻¹ ∈ Set.Ioo ((2.308646 : ℝ) ^ n)⁻¹ ((2.308643 : ℝ) ^ n)⁻¹ := by
+  obtain ⟨h₁, h₂⟩ := exp_σ_mem_Ioo
+  have hl : (2.308643 : ℝ) ^ n < exp σ ^ n := by gcongr
+  have hu : exp σ ^ n < (2.308646 : ℝ) ^ n := pow_lt_pow_left₀ h₂ (exp_pos _).le hn
+  exact ⟨⟨hl, hu⟩, by gcongr, by gcongr⟩
+
 /-- `E exp S = 1.8743` to four decimals, for the centred sum `S` of the first two rewards of
 arm `0` in six rounds. -/
 theorem abs_mgf_prefixNoise_six_one_sub_lt :
     |mgf (prefixNoise ν 0 2 6) (banditLaw ν policy) 1 - 1.8743| < 0.00005 := by
-  obtain ⟨h₁, h₂⟩ := exp_σ_mem_Ioo
+  obtain ⟨-, hi₁, hi₁'⟩ := exp_σ_pow_mem_Ioo one_ne_zero
+  obtain ⟨⟨h₂, h₂'⟩, hi₂, hi₂'⟩ := exp_σ_pow_mem_Ioo two_ne_zero
   rw [mgf_prefixNoise_six, one_mul, abs_sub_lt_iff]
-  set u := exp σ
-  have : (2.308643 : ℝ) ^ 2 < u ^ 2 := by gcongr
-  have : u ^ 2 < (2.308646 : ℝ) ^ 2 := by gcongr
-  have : (2.308646 : ℝ)⁻¹ < u⁻¹ := by gcongr
-  have : u⁻¹ < (2.308643 : ℝ)⁻¹ := by gcongr
-  have : ((2.308646 : ℝ) ^ 2)⁻¹ < (u ^ 2)⁻¹ := by gcongr
-  have : (u ^ 2)⁻¹ < ((2.308643 : ℝ) ^ 2)⁻¹ := by gcongr
-  norm_num at *
-  constructor <;> linarith
+  norm_num at hi₁ hi₁' h₂ h₂' hi₂ hi₂' ⊢
+  constructor <;> linarith [hi₁, hi₁', h₂, h₂', hi₂, hi₂']
 
 /-- `E exp (-S) = 1.8526` to four decimals. -/
 theorem abs_mgf_prefixNoise_six_neg_one_sub_lt :
     |mgf (prefixNoise ν 0 2 6) (banditLaw ν policy) (-1) - 1.8526| < 0.00005 := by
-  obtain ⟨h₁, h₂⟩ := exp_σ_mem_Ioo
+  obtain ⟨h₁, h₁'⟩ := exp_σ_mem_Ioo
+  obtain ⟨⟨h₂, h₂'⟩, hi₂, hi₂'⟩ := exp_σ_pow_mem_Ioo two_ne_zero
   rw [mgf_prefixNoise_six, neg_one_mul, Real.exp_neg, inv_inv, inv_pow, inv_inv,
     abs_sub_lt_iff]
-  set u := exp σ
-  have : (2.308643 : ℝ) ^ 2 < u ^ 2 := by gcongr
-  have : u ^ 2 < (2.308646 : ℝ) ^ 2 := by gcongr
-  have : ((2.308646 : ℝ) ^ 2)⁻¹ < (u ^ 2)⁻¹ := by gcongr
-  have : (u ^ 2)⁻¹ < ((2.308643 : ℝ) ^ 2)⁻¹ := by gcongr
-  norm_num at *
-  constructor <;> linarith
+  norm_num at h₁ h₁' h₂ h₂' hi₂ hi₂' ⊢
+  constructor <;> linarith [h₁, h₁', h₂, h₂', hi₂, hi₂']
 
 /-- `E exp S' = 2.9612` to four decimals, for the difference `S'` of the centred sums of the first
 two rewards of the two arms in six rounds. -/
 theorem abs_mgf_prefixNoise_sub_six_one_sub_lt :
     |mgf (fun ω ↦ prefixNoise ν 0 2 6 ω - prefixNoise ν 1 2 6 ω) (banditLaw ν policy) 1 -
       2.9612| < 0.00005 := by
-  obtain ⟨h₁, h₂⟩ := exp_σ_mem_Ioo
+  obtain ⟨h₁, h₁'⟩ := exp_σ_mem_Ioo
+  obtain ⟨⟨h₂, h₂'⟩, hi₂, hi₂'⟩ := exp_σ_pow_mem_Ioo two_ne_zero
+  obtain ⟨⟨h₃, h₃'⟩, hi₃, hi₃'⟩ := exp_σ_pow_mem_Ioo three_ne_zero
+  obtain ⟨⟨h₄, h₄'⟩, hi₄, hi₄'⟩ := exp_σ_pow_mem_Ioo four_ne_zero
   rw [mgf_prefixNoise_sub_six, one_mul, abs_sub_lt_iff]
-  set u := exp σ
-  have : (2.308643 : ℝ) ^ 2 < u ^ 2 := by gcongr
-  have : u ^ 2 < (2.308646 : ℝ) ^ 2 := by gcongr
-  have : (2.308643 : ℝ) ^ 3 < u ^ 3 := by gcongr
-  have : u ^ 3 < (2.308646 : ℝ) ^ 3 := by gcongr
-  have : (2.308643 : ℝ) ^ 4 < u ^ 4 := by gcongr
-  have : u ^ 4 < (2.308646 : ℝ) ^ 4 := by gcongr
-  have : ((2.308646 : ℝ) ^ 2)⁻¹ < (u ^ 2)⁻¹ := by gcongr
-  have : (u ^ 2)⁻¹ < ((2.308643 : ℝ) ^ 2)⁻¹ := by gcongr
-  have : ((2.308646 : ℝ) ^ 3)⁻¹ < (u ^ 3)⁻¹ := by gcongr
-  have : (u ^ 3)⁻¹ < ((2.308643 : ℝ) ^ 3)⁻¹ := by gcongr
-  have : ((2.308646 : ℝ) ^ 4)⁻¹ < (u ^ 4)⁻¹ := by gcongr
-  have : (u ^ 4)⁻¹ < ((2.308643 : ℝ) ^ 4)⁻¹ := by gcongr
-  norm_num at *
-  constructor <;> linarith
+  norm_num at h₁ h₁' h₂ h₂' hi₂ hi₂' h₃ h₃' hi₃ hi₃' h₄ h₄' hi₄ hi₄' ⊢
+  constructor <;> linarith [h₁, h₁', h₂, h₂', hi₂, hi₂', h₃, h₃', hi₃, hi₃', h₄, h₄', hi₄, hi₄']
 
 end TauCeti.Examples.BanditSignedRewards
