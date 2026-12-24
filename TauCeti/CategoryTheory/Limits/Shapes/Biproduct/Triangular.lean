@@ -76,8 +76,16 @@ theorem isoEquivOfSubsingleton_apply_fst_hom (e : X ⊞ Y ≅ X' ⊞ Y') :
     (isoEquivOfSubsingleton h h' e).1.hom = biprod.inl ≫ e.hom ≫ biprod.fst := (rfl)
 
 @[simp]
+theorem isoEquivOfSubsingleton_apply_fst_inv (e : X ⊞ Y ≅ X' ⊞ Y') :
+    (isoEquivOfSubsingleton h h' e).1.inv = biprod.inl ≫ e.inv ≫ biprod.fst := (rfl)
+
+@[simp]
 theorem isoEquivOfSubsingleton_apply_snd_fst_hom (e : X ⊞ Y ≅ X' ⊞ Y') :
     (isoEquivOfSubsingleton h h' e).2.1.hom = biprod.inr ≫ e.hom ≫ biprod.snd := (rfl)
+
+@[simp]
+theorem isoEquivOfSubsingleton_apply_snd_fst_inv (e : X ⊞ Y ≅ X' ⊞ Y') :
+    (isoEquivOfSubsingleton h h' e).2.1.inv = biprod.inr ≫ e.inv ≫ biprod.snd := (rfl)
 
 @[simp]
 theorem isoEquivOfSubsingleton_apply_snd_snd (e : X ⊞ Y ≅ X' ⊞ Y') :
@@ -87,6 +95,11 @@ theorem isoEquivOfSubsingleton_apply_snd_snd (e : X ⊞ Y ≅ X' ⊞ Y') :
 theorem isoEquivOfSubsingleton_symm_apply_hom (p : (X ≅ X') × (Y ≅ Y') × (X ⟶ Y')) :
     ((isoEquivOfSubsingleton h h').symm p).hom =
       Biprod.ofComponents p.1.hom p.2.2 0 p.2.1.hom := (rfl)
+
+@[simp]
+theorem isoEquivOfSubsingleton_symm_apply_inv (p : (X ≅ X') × (Y ≅ Y') × (X ⟶ Y')) :
+    ((isoEquivOfSubsingleton h h').symm p).inv =
+      Biprod.ofComponents p.1.inv (-p.1.inv ≫ p.2.2 ≫ p.2.1.inv) 0 p.2.1.inv := (rfl)
 
 end
 

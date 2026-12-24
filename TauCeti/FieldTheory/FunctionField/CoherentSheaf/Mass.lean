@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Groupoid.Mass.Extended
 public import TauCeti.FieldTheory.FunctionField.CoherentSheaf.Basic
+import TauCeti.CategoryTheory.Aut.Basic
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Triangular
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Card
@@ -83,7 +85,7 @@ theorem natCard_hom_ofTorsion (hE : vectorBundleOfDegree k F r d E)
       have := hfin P h
       let e : E.left P ≃ₗ[P.integers] (Fin r → P.integers) := .ofBijective (hc P).coord
         ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ hinj P <| by
-          rw [(hc P).coord_eq_zero_iff.mp hx, map_zero], (hc P).surjective_coord⟩
+          rw [(hc P).coord_eq_zero_iff.mp hx, map_zero], (hc P).coord_surjective⟩
       rw [← Nat.card_congr ((Basis.ofEquivFun e).constr ℕ).toEquiv, Nat.card_fun,
         natCard_eq_pow_of_length_eq (hν P), show Nat.card (IsLocalRing.ResidueField P.integers) =
           Nat.card k ^ P.degree from P.natCard_residueField, Nat.card_eq_fintype_card (α := Fin r),
@@ -125,25 +127,16 @@ private theorem finite_of_finite_aut {l : ℕ} (hl : l ≠ 0)
   have := finite_residueField_of_finite_aut (T := T) P
   exact .of_injective (algebraMap k P.ResidueField) (algebraMap k P.ResidueField).injective
 
-/-- Isomorphism in a full subcategory is isomorphism in the ambient category. -/
-private theorem nonempty_iso_iff_obj {C : Type*} [Category* C] {Q : ObjectProperty C}
-    {x y : Q.FullSubcategory} : Nonempty (x ≅ y) ↔ Nonempty (x.obj ≅ y.obj) :=
-  Q.fullyFaithfulι.isoEquiv.nonempty_congr
-
-/-- Automorphisms in a full subcategory are the self-isomorphisms in the ambient category. -/
-private theorem card_aut_eq_obj {C : Type*} [Category* C] {Q : ObjectProperty C}
-    (x : Q.FullSubcategory) : ENat.card (Aut x) = ENat.card (x.obj ≅ x.obj) :=
-  ENat.card_congr ((Aut.isoEquiv (X := x)).trans Q.fullyFaithfulι.isoEquiv)
-
 /-- The number of automorphisms of the sum of a vector bundle `B` and a torsion sheaf `T`, inverted:
 if `T` has finitely many automorphisms, it is `|Aut B| * |Aut T| * q ^ (r l)`, and otherwise it is
 infinite. -/
-private theorem inv_card_iso_biprod_ofTorsion {r l : ℕ} {d : ℤ} {B : StalkFamily k F}
+private theorem inv_card_aut_biprod_ofTorsion {r l : ℕ} {d : ℤ} {B : StalkFamily k F}
     {T : ∀ P : Place k F, ModuleCat.{u} P.integers} (hB : vectorBundleOfDegree k F r d B)
     (hT : torsionSheafOfDegree k F l T) :
-    (ENat.card (B ⊞ (StalkFamily.ofTorsion k F).obj T ≅ B ⊞ (StalkFamily.ofTorsion k F).obj T) :
-      ℝ≥0∞)⁻¹ = ((Nat.card k : ℝ≥0∞) ^ (r * l))⁻¹ *
-        ((ENat.card (B ≅ B) : ℝ≥0∞)⁻¹ * (ENat.card (T ≅ T) : ℝ≥0∞)⁻¹) := by
+    (ENat.card (Aut (B ⊞ (StalkFamily.ofTorsion k F).obj T)) : ℝ≥0∞)⁻¹ =
+      ((Nat.card k : ℝ≥0∞) ^ (r * l))⁻¹ *
+        ((ENat.card (Aut B) : ℝ≥0∞)⁻¹ * (ENat.card (Aut T) : ℝ≥0∞)⁻¹) := by
+  simp only [ENat.card_congr Aut.isoEquiv]
   have hsub := StalkFamily.subsingleton_ofTorsion_hom (vectorBundleOfDegree_iff.mp hB).1 T
   have hB0 : (ENat.card (B ≅ B) : ℝ≥0∞) ≠ 0 := by simp
   rw [ENat.card_congr (biprod.isoEquivOfSubsingleton hsub hsub), ENat.card_prod, ENat.card_prod,
@@ -187,20 +180,20 @@ theorem groupoidEMass_coherentSheafOfDegree (r : ℕ) (d : ℤ) :
       (T : (torsionSheafOfDegree k F l').FullSubcategory) :=
     StalkFamily.subsingleton_ofTorsion_hom (vectorBundleOfDegree_iff.mp B.property).1 T.obj
   let hff : (StalkFamily.ofTorsion k F).FullyFaithful := StalkFamily.fullyFaithfulOfTorsion
-  have hT {T T' : ∀ P : Place k F, ModuleCat.{u} P.integers} :
-      Nonempty ((StalkFamily.ofTorsion k F).obj T ≅ (StalkFamily.ofTorsion k F).obj T') ↔
-        Nonempty (T ≅ T') := (hff.isoEquiv (X := T) (Y := T')).nonempty_congr.symm
+  let hι := (coherentSheafOfDegree k F r d).fullyFaithfulι
   refine groupoidEMass_eq_tsum_mul s (fun z ↦ ?_) (fun l B T l' B' T' h ↦ ?_)
     (fun l B T B' T' ↦ ?_) _ fun l B T ↦ ?_
   · obtain ⟨l, B, T, hB, hT, ⟨e⟩⟩ := coherentSheafOfDegree_iff_exists_iso.mp z.property
     exact ⟨l, ⟨B, hB⟩, ⟨T, hT⟩, ⟨ObjectProperty.isoMk _ e⟩⟩
-  · obtain ⟨e⟩ := hT.mp ((biprod.nonempty_iso_iff_of_subsingleton (hsub B' T) (hsub B T')).mp
-      (nonempty_iso_iff_obj.mp h)).2
+  · obtain ⟨e⟩ := hff.nonempty_iso_obj_iff.mp ((biprod.nonempty_iso_iff_of_subsingleton
+      (hsub B' T) (hsub B T')).mp (hι.nonempty_iso_obj_iff.mpr h)).2
     exact torsionSheafOfDegree.unique T.property
       ((torsionSheafOfDegree k F l').prop_of_iso e.symm T'.property)
-  · rw [nonempty_iso_iff_obj, biprod.nonempty_iso_iff_of_subsingleton (hsub B' T) (hsub B T'), hT,
-      nonempty_iso_iff_obj, nonempty_iso_iff_obj]
-  · rw [card_aut_eq_obj, card_aut_eq_obj, card_aut_eq_obj]
-    exact inv_card_iso_biprod_ofTorsion B.property T.property
+  · rw [← hι.nonempty_iso_obj_iff, ← (ObjectProperty.fullyFaithfulι _).nonempty_iso_obj_iff,
+      ← (ObjectProperty.fullyFaithfulι _).nonempty_iso_obj_iff, ← hff.nonempty_iso_obj_iff]
+    exact biprod.nonempty_iso_iff_of_subsingleton (hsub B' T) (hsub B T')
+  · rw [← hι.enatCard_aut_obj, ← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj B,
+      ← (ObjectProperty.fullyFaithfulι _).enatCard_aut_obj T]
+    exact inv_card_aut_biprod_ofTorsion B.property T.property
 
 end TauCeti

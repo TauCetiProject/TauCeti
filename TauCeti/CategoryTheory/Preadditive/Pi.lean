@@ -35,13 +35,19 @@ instance preadditive [∀ i, Preadditive (C i)] : Preadditive (∀ i, C i) where
 
 section Preadditive
 
-variable [∀ i, Preadditive (C i)]
+variable [∀ i, Preadditive (C i)] {X Y : ∀ i, C i}
 
 @[simp]
-theorem add_apply {X Y : ∀ i, C i} (f g : X ⟶ Y) (i : I) : (f + g) i = f i + g i := (rfl)
+theorem hom_add_apply (f g : X ⟶ Y) (i : I) : (f + g) i = f i + g i := (rfl)
 
 @[simp]
-theorem zero_apply (X Y : ∀ i, C i) (i : I) : (0 : X ⟶ Y) i = 0 := (rfl)
+theorem hom_zero_apply (X Y : ∀ i, C i) (i : I) : (0 : X ⟶ Y) i = 0 := (rfl)
+
+@[simp]
+theorem hom_neg_apply (f : X ⟶ Y) (i : I) : (-f) i = -f i := (rfl)
+
+@[simp]
+theorem hom_sub_apply (f g : X ⟶ Y) (i : I) : (f - g) i = f i - g i := (rfl)
 
 instance additive_eval (i : I) : (Pi.eval C i).Additive where
 
@@ -49,6 +55,8 @@ instance additive_pi' {D : Type u'} [Category.{v'} D] [Preadditive D] (F : ∀ i
     [∀ i, (F i).Additive] : (Functor.pi' F).Additive where
   map_add := funext fun i ↦ (F i).map_add
 
+-- `CategoryTheory.pi.hasLimit_of_hasLimit_comp_eval` does not apply: it asks for the index type `I`
+-- and the shape of the limit to lie in the universe `v` of the morphisms.
 /-- An indexed product of preadditive categories with binary biproducts has binary biproducts,
 computed componentwise. -/
 instance hasBinaryBiproducts [∀ i, HasBinaryBiproducts (C i)] :

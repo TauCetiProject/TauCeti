@@ -178,15 +178,15 @@ variable (k F) in
 @[expose]
 def ofTorsion : (∀ P : Place k F, ModuleCat.{u} P.integers) ⥤ StalkFamily k F where
   obj T := of T (ModuleCat.of F PUnit) 0
-  map f := homMk (fun P ↦ (f P).hom) 0 fun _ _ ↦ Subsingleton.elim (α := PUnit) _ _
+  map f := homMk (fun P ↦ (f P).hom) 0 fun _ _ ↦ by simp
 
 /-- The inclusion in `V` of the `𝒪_P`-lattice spanned by a basis `c` of `V`, as a map from the free
 module of coordinates. -/
 def latticeMap {r : ℕ} {V : ModuleCat.{u} F} (P : Place k F) (c : Basis (Fin r) F V) :
     (Fin r → P.integers) →ₛₗ[algebraMap P.integers F] V where
   toFun a := c.equivFun.symm fun i ↦ (a i : F)
-  map_add' a b := by rw [← map_add]; rfl
-  map_smul' a b := by rw [ValuationSubring.algebraMap_apply, ← map_smul]; rfl
+  map_add' a b := by simp [add_smul, Finset.sum_add_distrib]
+  map_smul' a b := by simp [mul_smul, Finset.smul_sum, ValuationSubring.algebraMap_apply]
 
 /-- The coordinates of a lattice vector are the given integral ones. -/
 @[simp]
@@ -204,7 +204,7 @@ theorem mem_range_latticeMap {r : ℕ} {V : ModuleCat.{u} F} (c : Basis (Fin r) 
   · rw [repr_latticeMap]
 
 /-- An integral combination of a basis determines its coordinates. -/
-theorem injective_latticeMap {r : ℕ} {V : ModuleCat.{u} F} (c : Basis (Fin r) F V) :
+theorem latticeMap_injective {r : ℕ} {V : ModuleCat.{u} F} (c : Basis (Fin r) F V) :
     Injective (latticeMap P c) := fun a a' h ↦ funext fun i ↦ Subtype.ext <| by
   rw [← repr_latticeMap c, h, repr_latticeMap]
 
@@ -240,30 +240,47 @@ theorem HasLatticeDegree.of_hom {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
 theorem ofTorsion_map_left (T T' : ∀ P : Place k F, ModuleCat.{u} P.integers) (f : T ⟶ T')
     (P : Place k F) : ((ofTorsion k F).map f).left P = f P := (rfl)
 
+/-- The generic stalk of a torsion family is zero. -/
+instance subsingleton_ofTorsion_right (T : ∀ P : Place k F, ModuleCat.{u} P.integers) :
+    Subsingleton ((ofTorsion k F).obj T).right :=
+  inferInstanceAs (Subsingleton PUnit)
+
 /-- Morphisms between torsion families are the families of linear maps. -/
 def fullyFaithfulOfTorsion : (ofTorsion k F).FullyFaithful where
   preimage f := f.left
-  map_preimage _ := hom_ext (fun _ _ ↦ rfl) fun _ ↦ Subsingleton.elim (α := PUnit) _ _
+  map_preimage f := hom_ext (fun P x ↦ congr($(ofTorsion_map_left _ _ f.left P).hom x))
+    fun _ ↦ Subsingleton.elim _ _
 
 /-- The morphisms from a stalk family to a torsion family are the families of linear maps between
 the stalks. -/
 def homOfTorsionEquiv (E : StalkFamily k F) (T : ∀ P : Place k F, ModuleCat.{u} P.integers) :
     (E ⟶ (ofTorsion k F).obj T) ≃ ∀ P : Place k F, E.left P ⟶ T P where
   toFun f := f.left
-  invFun f := homMk (fun P ↦ (f P).hom) 0 fun _ _ ↦ Subsingleton.elim (α := PUnit) _ _
-  left_inv _ := hom_ext (fun _ _ ↦ rfl) fun _ ↦ Subsingleton.elim (α := PUnit) _ _
-  right_inv _ := rfl
+  invFun f := homMk (fun P ↦ (f P).hom) 0 fun _ _ ↦ Subsingleton.elim _ _
+  left_inv _ := hom_ext (fun _ x ↦ LinearMap.congr_fun (homMk_left_hom _ _ _) x)
+    fun _ ↦ Subsingleton.elim _ _
+  right_inv _ := funext fun _ ↦ ModuleCat.hom_ext (homMk_left_hom _ _ _)
+
+@[simp]
+theorem homOfTorsionEquiv_apply (E : StalkFamily k F)
+    (T : ∀ P : Place k F, ModuleCat.{u} P.integers) (f : E ⟶ (ofTorsion k F).obj T)
+    (P : Place k F) : homOfTorsionEquiv E T f P = f.left P := (rfl)
+
+@[simp]
+theorem homOfTorsionEquiv_symm_left (E : StalkFamily k F)
+    (T : ∀ P : Place k F, ModuleCat.{u} P.integers) (f : ∀ P : Place k F, E.left P ⟶ T P)
+    (P : Place k F) : ((homOfTorsionEquiv E T).symm f).left P = f P := (rfl)
 
 /-- The map to the generic stalk of a torsion family vanishes. -/
 theorem toGeneric_ofTorsion (T : ∀ P : Place k F, ModuleCat.{u} P.integers) (x : T P) :
-    ((ofTorsion k F).obj T).toGeneric P x = 0 := Subsingleton.elim (α := PUnit) _ _
+    ((ofTorsion k F).obj T).toGeneric P x = 0 := Subsingleton.elim _ _
 
 /-- There are no nonzero morphisms from a torsion family to a torsion-free one. -/
 theorem subsingleton_ofTorsion_hom (hE : ∀ P, Injective (E.toGeneric P))
     (T : ∀ P : Place k F, ModuleCat.{u} P.integers) :
     Subsingleton ((ofTorsion k F).obj T ⟶ E) := by
   have hr (f : (ofTorsion k F).obj T ⟶ E) (v) : f.right.hom v = 0 := by
-    rw [show v = 0 from Subsingleton.elim (α := PUnit) _ _, map_zero]
+    rw [Subsingleton.elim v 0, map_zero]
   have hl (f : (ofTorsion k F).obj T ⟶ E) (P x) : (f.left P).hom x = 0 :=
     hE P (by rw [← right_toGeneric, hr, map_zero])
   exact ⟨fun f g ↦ hom_ext (fun P x ↦ by rw [hl, hl]) fun v ↦ by rw [hr, hr]⟩
@@ -277,11 +294,11 @@ theorem isLocalBasis_ofBases {r : ℕ} (V : ModuleCat.{u} F) (c : Place k F → 
   exact mem_range_latticeMap _ v
 
 /-- A family defined by bases is torsion-free. -/
-theorem injective_toGeneric_ofBases {r : ℕ} (V : ModuleCat.{u} F)
+theorem toGeneric_ofBases_injective {r : ℕ} (V : ModuleCat.{u} F)
     (c : Place k F → Basis (Fin r) F V) (P : Place k F) :
     Injective ((ofBases V c).toGeneric P) := by
   rw [toGeneric_of]
-  exact injective_latticeMap _
+  exact latticeMap_injective _
 
 /-- The integral coordinates of an element of the stalk in a local basis. -/
 def IsLocalBasis.coord {r : ℕ} {c : Basis (Fin r) F E.right} (hc : E.IsLocalBasis P c) :
@@ -302,15 +319,15 @@ theorem IsLocalBasis.latticeMap_coord {r : ℕ} {c : Basis (Fin r) F E.right}
   c.ext_elem fun i ↦ by rw [repr_latticeMap, hc.coe_coord_apply]
 
 /-- Every family of integral coordinates is attained on the stalk. -/
-theorem IsLocalBasis.surjective_coord {r : ℕ} {c : Basis (Fin r) F E.right}
+theorem IsLocalBasis.coord_surjective {r : ℕ} {c : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) : Surjective hc.coord := fun a ↦ by
   obtain ⟨x, hx⟩ := (hc (latticeMap P c a)).mpr ((mem_range_latticeMap c _).mp ⟨a, rfl⟩)
-  exact ⟨x, injective_latticeMap c (by rw [hc.latticeMap_coord, hx])⟩
+  exact ⟨x, latticeMap_injective c (by rw [hc.latticeMap_coord, hx])⟩
 
 /-- The elements of the stalk with coordinates zero are the torsion elements. -/
 theorem IsLocalBasis.coord_eq_zero_iff {r : ℕ} {c : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) {x : E.left P} : hc.coord x = 0 ↔ E.toGeneric P x = 0 := by
-  rw [← hc.latticeMap_coord, ← map_zero (latticeMap P c), (injective_latticeMap c).eq_iff]
+  rw [← hc.latticeMap_coord, ← map_zero (latticeMap P c), (latticeMap_injective c).eq_iff]
 
 /-- Two local bases at `P` differ by a matrix with unit determinant. -/
 theorem IsLocalBasis.ord_det_eq_zero {r : ℕ} {c c' : Basis (Fin r) F E.right}
@@ -354,6 +371,35 @@ theorem HasLatticeDegree.unique (hF : IsFunctionField k F) {r r' : ℕ} {d d' : 
   rw [finsum_congr key, finsum_add_distrib hz (hfin hbc'), Divisor.finsum_ord_mul_degree hF,
     zero_add]
 
+/-- If every stalk of `E` is, by maps `s`, `i` and `p`, the direct sum of the free module on a local
+basis and of a module `T P` with zero image in the generic stalk, then `E` is the direct sum of the
+torsion-free family spanned by the local bases and of the torsion family `T`. The latter is written
+out as `of T (ModuleCat.of F PUnit) 0`, so that its stalks are syntactically the modules `T P`. -/
+private theorem nonempty_iso_ofBases_biprod_of_split {r : ℕ}
+    {c : Place k F → Basis (Fin r) F E.right} (hc : ∀ P, E.IsLocalBasis P (c P))
+    {T : ∀ P : Place k F, ModuleCat.{u} P.integers}
+    (s : ∀ P : Place k F, (Fin r → P.integers) →ₗ[P.integers] E.left P)
+    (i : ∀ P : Place k F, T P →ₗ[P.integers] E.left P)
+    (p : ∀ P : Place k F, E.left P →ₗ[P.integers] T P) (hs : ∀ P a, (hc P).coord (s P a) = a)
+    (hi : ∀ P x, E.toGeneric P (i P x) = 0) (hps : ∀ P a, p P (s P a) = 0)
+    (hpi : ∀ P x, p P (i P x) = x) (htot : ∀ P x, s P ((hc P).coord x) + i P (p P x) = x) :
+    Nonempty (E ≅ ofBases E.right c ⊞ of T (ModuleCat.of F PUnit) 0) := by
+  let b : BinaryBicone (ofBases E.right c) (of T (ModuleCat.of F PUnit) 0) :=
+    { pt := E
+      fst := homMk (fun P ↦ (hc P).coord) LinearMap.id fun P x ↦ by
+        rw [toGeneric_of, (hc P).latticeMap_coord, LinearMap.id_apply]
+      snd := homMk p 0 fun P x ↦ by simp
+      inl := homMk s LinearMap.id fun P a ↦ by
+        rw [toGeneric_of, ← (hc P).latticeMap_coord, hs, LinearMap.id_apply]
+      inr := homMk i 0 fun P x ↦ by simp [hi]
+      inl_fst := hom_ext (fun P a ↦ by simp [hs]) fun _ ↦ by simp
+      inl_snd := hom_ext (fun P a ↦ by simp [hps]) fun _ ↦ by simp
+      inr_fst := Subsingleton.elim (h := subsingleton_ofTorsion_hom
+        (toGeneric_ofBases_injective E.right c) _) _ _
+      inr_snd := hom_ext (fun P x ↦ by simp [hpi]) fun _ ↦ Subsingleton.elim _ _ }
+  exact ⟨biprod.uniqueUpToIso _ _ (b := b) (isBinaryBilimitOfTotal b <| hom_ext
+    (fun P x ↦ by simp [b, htot]) fun v ↦ by simp [b])⟩
+
 /-- **The torsion of a coherent sheaf is a direct summand.** If `E` has a local basis at every
 place, it is the direct sum of the torsion-free family spanned by these bases and of its torsion:
 the maps to the lattices split because lattices are free. -/
@@ -361,55 +407,38 @@ theorem nonempty_iso_ofBases_biprod_ofTorsion {r : ℕ} {c : Place k F → Basis
     (hc : ∀ P, E.IsLocalBasis P (c P)) :
     Nonempty (E ≅ ofBases E.right c ⊞ (ofTorsion k F).obj ((torsion k F).obj E)) := by
   choose s hs using fun P ↦ (hc P).coord.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr (hc P).surjective_coord)
-  have hs' (P : Place k F) (a) : E.toGeneric P (s P a) = latticeMap P (c P) a := by
-    rw [← (hc P).latticeMap_coord]
-    exact congrArg _ (LinearMap.congr_fun (hs P) a)
+    (LinearMap.range_eq_top.mpr (hc P).coord_surjective)
+  have hs (P : Place k F) (a) : (hc P).coord (s P a) = a := LinearMap.congr_fun (hs P) a
   let p (P : Place k F) : E.left P →ₗ[P.integers] LinearMap.ker (E.toGeneric P) :=
     (LinearMap.id - s P ∘ₗ (hc P).coord).codRestrict _ fun x ↦ by
-      simp [hs', (hc P).latticeMap_coord]
-  let b : BinaryBicone (ofBases E.right c) ((ofTorsion k F).obj ((torsion k F).obj E)) :=
-    { pt := E
-      fst := homMk (fun P ↦ (hc P).coord) LinearMap.id fun P x ↦ by
-        rw [toGeneric_of]; exact ((hc P).latticeMap_coord x).symm
-      snd := homMk p 0 fun P x ↦ Subsingleton.elim (α := PUnit) _ _
-      inl := homMk s LinearMap.id fun P a ↦ by rw [toGeneric_of]; exact (hs' P a).symm
-      inr := homMk (fun P ↦ (LinearMap.ker (E.toGeneric P)).subtype) 0 fun P x ↦ by
-        exact (LinearMap.mem_ker.mp x.property).symm
-      inl_fst := hom_ext (fun P a ↦ LinearMap.congr_fun (hs P) a) fun _ ↦ rfl
-      inl_snd := hom_ext (fun P a ↦ Subtype.ext <| by
-        -- The composite is `p P (s P a)`, whose value is given by the definition of `p`.
-        change s P a - s P ((hc P).coord (s P a)) = 0
-        rw [show (hc P).coord (s P a) = a from LinearMap.congr_fun (hs P) a, sub_self])
-        fun _ ↦ Subsingleton.elim (α := PUnit) _ _
-      inr_fst := Subsingleton.elim (h := subsingleton_ofTorsion_hom
-        (injective_toGeneric_ofBases E.right c) _) _ _
-      inr_snd := hom_ext (fun P x ↦ Subtype.ext <| by
-        -- The composite is `p P x`, whose value is given by the definition of `p`.
-        change x.val - s P ((hc P).coord x.val) = x.val
-        rw [(hc P).coord_eq_zero_iff.mpr x.property, map_zero, sub_zero])
-        fun _ ↦ Subsingleton.elim (α := PUnit) _ _ }
-  refine ⟨biprod.uniqueUpToIso _ _ (b := b) (isBinaryBilimitOfTotal b <| hom_ext
-    (fun P x ↦ ?_) fun v ↦ ?_)⟩
-  -- On the stalks and the generic stalk, `fst ≫ inl + snd ≫ inr` is the sum of the projections.
-  · change s P ((hc P).coord x) + (x - s P ((hc P).coord x)) = x
-    abel
-  · change v + 0 = v
-    rw [add_zero]
+      rw [LinearMap.mem_ker, ← (hc P).coord_eq_zero_iff]
+      simp [hs]
+  have hps (P : Place k F) (a) : p P (s P a) = 0 := Subtype.ext <| by simp [p, hs]
+  have hpi (P : Place k F) (x : LinearMap.ker (E.toGeneric P)) : p P x = x := Subtype.ext <| by
+    simp [p, (hc P).coord_eq_zero_iff.mpr x.property]
+  have htot (P : Place k F) (x) : s P ((hc P).coord x) + (p P x : E.left P) = x := by simp [p]
+  exact nonempty_iso_ofBases_biprod_of_split hc s (fun P ↦ (LinearMap.ker (E.toGeneric P)).subtype)
+    p hs (fun P x ↦ x.property) hps hpi htot
 
 variable (E E') in
 /-- The identity `fst ≫ inl + snd ≫ inr = 𝟙` on the stalk at a place. -/
 private theorem biprod_total_left (P : Place k F) (x : (E ⊞ E').left P) :
     ((biprod.inl : E ⟶ E ⊞ E').left P).hom (((biprod.fst : E ⊞ E' ⟶ E).left P).hom x) +
       ((biprod.inr : E' ⟶ E ⊞ E').left P).hom (((biprod.snd : E ⊞ E' ⟶ E').left P).hom x) = x :=
-  LinearMap.congr_fun (congrArg (fun f : E ⊞ E' ⟶ E ⊞ E' ↦ (f.left P).hom) biprod.total) x
+  by simpa [-biprod.total] using congr(($(biprod.total (X := E) (Y := E')).left P).hom x)
 
 variable (E E') in
 /-- The identity `fst ≫ inl + snd ≫ inr = 𝟙` on the generic stalk. -/
 private theorem biprod_total_right (v : (E ⊞ E').right) :
     (biprod.inl : E ⟶ E ⊞ E').right.hom ((biprod.fst : E ⊞ E' ⟶ E).right.hom v) +
       (biprod.inr : E' ⟶ E ⊞ E').right.hom ((biprod.snd : E ⊞ E' ⟶ E').right.hom v) = v :=
-  LinearMap.congr_fun (congrArg (fun f : E ⊞ E' ⟶ E ⊞ E' ↦ f.right.hom) biprod.total) v
+  by simpa [-biprod.total] using congr($(biprod.total (X := E) (Y := E')).right.hom v)
+
+variable (E E') in
+/-- The identity `inr ≫ snd = 𝟙` on the stalk at a place. -/
+private theorem biprod_inr_snd_left (P : Place k F) (x : E'.left P) :
+    ((biprod.snd : E ⊞ E' ⟶ E').left P).hom (((biprod.inr : E' ⟶ E ⊞ E').left P).hom x) = x := by
+  simpa [-BinaryBicone.inr_snd] using congr(($(biprod.inr_snd (X := E) (Y := E')).left P).hom x)
 
 /-- Adding a torsion family does not change the lattices. -/
 theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeDegree r d)
@@ -417,12 +446,11 @@ theorem HasLatticeDegree.biprod_ofTorsion {r : ℕ} {d : ℤ} (h : E.HasLatticeD
     (E ⊞ (ofTorsion k F).obj T).HasLatticeDegree r d := by
   let E' := (ofTorsion k F).obj T
   have h0 (v : E'.right) : (biprod.inr : E' ⟶ E ⊞ E').right.hom v = 0 := by
-    rw [show v = 0 from Subsingleton.elim (α := PUnit) _ _, map_zero]
+    rw [Subsingleton.elim v 0, map_zero]
   refine h.of_hom (biprod.inl : E ⟶ E ⊞ E') (bijective_iff_has_inverse.mpr
     ⟨(biprod.fst : E ⊞ E' ⟶ E).right.hom, fun v ↦ ?_, fun v ↦ ?_⟩) fun P y ↦
       ⟨((biprod.fst : E ⊞ E' ⟶ E).left P).hom y, ?_⟩
-  · exact LinearMap.congr_fun (congrArg (fun f : E ⟶ E ↦ f.right.hom)
-      (biprod.inl_fst (X := E) (Y := E'))) v
+  · simpa [-BinaryBicone.inl_fst] using congr($(biprod.inl_fst (X := E) (Y := E')).right.hom v)
   · simpa only [h0, add_zero] using biprod_total_right E E' v
   · conv_rhs => rw [← biprod_total_left E E' P y, map_add, ← right_toGeneric biprod.inr, h0,
       add_zero]
@@ -439,8 +467,7 @@ def torsionBiprodOfTorsion (hE : ∀ P, Injective (E.toGeneric P))
   refine (Pi.isoMk fun P ↦
     (LinearEquiv.ofBijective (f P) ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩).toModuleIso).symm
   · have hs (x : T P) : ((biprod.snd : E ⊞ E' ⟶ E').left P).hom (f P x).val = x :=
-      LinearMap.congr_fun (congrArg (fun f : E' ⟶ E' ↦ (f.left P).hom)
-        (biprod.inr_snd (X := E) (Y := E'))) x
+      (congrArg _ (LinearMap.codRestrict_apply _ _ x)).trans (biprod_inr_snd_left E E' P x)
     rw [← hs x, h, hs]
   · refine ⟨((biprod.snd : E ⊞ E' ⟶ E').left P).hom x.val, Subtype.ext ?_⟩
     have h0 : ((biprod.fst : E ⊞ E' ⟶ E).left P).hom x.val = 0 := hE P <| by
@@ -517,7 +544,7 @@ theorem coherentSheafOfDegree_iff_exists_iso {E : StalkFamily k F} :
           Nonempty (E ≅ B ⊞ (StalkFamily.ofTorsion k F).obj T) := by
   constructor
   · rintro ⟨l, hl, b, c, hbc, hc, hd⟩
-    exact ⟨l, _, _, ⟨StalkFamily.injective_toGeneric_ofBases _ _, b, c, hbc,
+    exact ⟨l, _, _, ⟨StalkFamily.toGeneric_ofBases_injective _ _, b, c, hbc,
       StalkFamily.isLocalBasis_ofBases _ _, hd⟩, hl,
       StalkFamily.nonempty_iso_ofBases_biprod_ofTorsion hc⟩
   · rintro ⟨l, B, T, hB, hT, ⟨e⟩⟩
