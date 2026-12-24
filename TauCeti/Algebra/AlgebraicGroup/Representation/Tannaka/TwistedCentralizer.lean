@@ -137,7 +137,9 @@ theorem forall_scalarExtensionComponent_twistedFrobenius_iff
       ← LinearMap.comp_apply, ← scalarExtensionComponent_mul, ← scalarExtensionComponent_mul, h]
 
 /-- The group of the tensor automorphisms `η` of scalar extension whose components commute with the
-semilinear operators `θ_M ∘ (σ ⊗ id)` on all finite comodules. -/
+semilinear operators `θ_M ∘ (σ ⊗ id)` on all finite comodules. By
+`MonoidHom.twistedCentralizer_const_eq_fixedSubgroup` it is the group `TauCeti.twistedCentralizer`
+for the base change of tensor automorphisms along `σ` and the element `θ`. -/
 noncomputable def frobeniusTensorAut :
     Subgroup (Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)) :=
   fixedSubgroup
@@ -145,6 +147,7 @@ noncomputable def frobeniusTensorAut :
       (tensorAutMapValueHom R H A A σ))
 
 /-- A tensor automorphism `η` commutes with the operators exactly when `η * θ = θ * σ(η)`. -/
+@[simp]
 theorem mem_frobeniusTensorAut_iff_mul_eq
     {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
     η ∈ frobeniusTensorAut σ θ ↔ η * θ = θ * tensorAutMapValue R H A A σ η :=

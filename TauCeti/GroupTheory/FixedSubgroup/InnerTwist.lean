@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.FixedSubgroup
+public import TauCeti.GroupTheory.FixedSubgroup.TwistedTransporter
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 import Mathlib.GroupTheory.OrderOfElement
@@ -18,7 +18,8 @@ import Mathlib.GroupTheory.OrderOfElement
 Let `F` be an endomorphism of a group `G` and `x : G`. The *inner twist* of `F` by `x` is the
 endomorphism `g ↦ x * F g * x⁻¹`, written `(MulAut.conj x).toMonoidHom.comp F`. Its fixed
 subgroup is the stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹`, and
-its cosets are the fibres of the orbit map `g ↦ g⁻¹ * x * F g`.
+its cosets are the fibres of the orbit map `g ↦ g⁻¹ * x * F g`. It is also the case of one
+endomorphism and one element of the twisted centralizer `TauCeti.twistedCentralizer`.
 
 Changing `x` by twisted conjugation transports the fixed subgroup by ordinary conjugation
 (`MonoidHom.fixedSubgroupConjEquiv`). This commutes with intertwining homomorphisms
@@ -49,6 +50,8 @@ holds for an endomorphism one of whose positive powers is such a Frobenius.
   `g * x = x * F g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
+* `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup`: this fixed subgroup is the twisted
+  centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
   `MonoidHom.twistedConjugate_eq_twistedConjugate_iff`: the orbit map of `x` takes the value `x`
   at `g` exactly when the inner twist of `F` by `x` fixes `g`, and the same value at `g` and `h`
@@ -82,11 +85,6 @@ theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
   rw [mem_fixedSubgroup, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
 
-/-- An element `g` is fixed by the inner twist of `F` by `x` when `g * x = x * F g`. -/
-theorem mem_fixedSubgroup_conj_comp_iff_mul_eq (F : G →* G) (x g : G) :
-    g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ g * x = x * F g := by
-  rw [mem_fixedSubgroup_conj_comp_iff, mul_inv_eq_iff_eq_mul, eq_comm]
-
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/
 theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
@@ -95,6 +93,20 @@ theorem stabilizer_twistedConjAction (F : G →* G) (x : G) :
   ext g
   rw [mem_stabilizer_twistedConjAction_iff, mem_fixedSubgroup_conj_comp_iff,
     mul_inv_eq_iff_eq_mul, mul_inv_eq_iff_eq_mul, eq_comm]
+
+/-- The twisted centralizer `TauCeti.twistedCentralizer` of the constant families `F` and `x` is the
+fixed subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. So the results on twisted
+transporters apply to this fixed subgroup. -/
+theorem twistedCentralizer_const_eq_fixedSubgroup (ι : Type*) [Nonempty ι] (F : G →* G) (x : G) :
+    TauCeti.twistedCentralizer (fun _ : ι ↦ F) (fun _ ↦ x) =
+      fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) := by
+  rw [twistedCentralizer_eq_iInf_stabilizer, iInf_const, stabilizer_twistedConjAction]
+
+/-- An element `g` is fixed by the inner twist of `F` by `x` when `g * x = x * F g`. -/
+theorem mem_fixedSubgroup_conj_comp_iff_mul_eq (F : G →* G) (x g : G) :
+    g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ g * x = x * F g := by
+  rw [← twistedCentralizer_const_eq_fixedSubgroup Unit, mem_twistedCentralizer,
+    forall_const, eq_comm]
 
 /-- The orbit map `g ↦ g⁻¹ * x * F g` of `x` for `F`-twisted conjugation takes the value `x` at
 `g` exactly when `g` is fixed by the inner twist `k ↦ x * F k * x⁻¹` of `F` by `x`. -/

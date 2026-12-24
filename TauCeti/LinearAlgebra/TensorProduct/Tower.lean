@@ -91,7 +91,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
   is a unit.
 * `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
-  `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
+  `LinearMap.ext_one_tmul`, `LinearMap.ext_of_comp_rTensor`, `LinearMap.ext_one_tmul_tmul`,
+  `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
   `LinearMap.apply_liftBaseChangeSemilinear`, `AddMonoidHom.apply_liftBaseChangeSemilinear`, and
   `AddMonoidHom.liftBaseChangeSemilinear_mk_one`: semilinear extensions out of `S ⊗[R] M`,
@@ -582,6 +583,15 @@ theorem LinearMap.ext_one_tmul {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] V}
   induction z using TensorProduct.inductionOn with
   | tmul s m => rw [TensorProduct.tmul_eq_smul_one_tmul, map_smulₛₗ, map_smulₛₗ, h]
   | add x y hx hy => simp [hx, hy]
+
+/-- Two `σ`-semilinear maps out of `S ⊗[R] M` are equal if they agree after the comparison
+`f ⊗ id : A ⊗[R] M → S ⊗[R] M` for an algebra map `f : A →ₐ[R] S`: its image contains every
+`1 ⊗ₜ[R] m`. -/
+theorem LinearMap.ext_of_comp_rTensor {A : Type*} [Semiring A] [Algebra R A] (f : A →ₐ[R] S)
+    {g₁ g₂ : (S ⊗[R] M) →ₛₗ[σ] V}
+    (h : ∀ x, g₁ (f.toLinearMap.rTensor M x) = g₂ (f.toLinearMap.rTensor M x)) : g₁ = g₂ :=
+  LinearMap.ext_one_tmul fun m ↦ by
+    simpa only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] using h (1 ⊗ₜ m)
 
 /-- Two `σ`-semilinear maps out of `S ⊗[R] (M ⊗[R] N)` are equal if they agree on every
 `1 ⊗ₜ[R] (m ⊗ₜ[R] n)`. -/

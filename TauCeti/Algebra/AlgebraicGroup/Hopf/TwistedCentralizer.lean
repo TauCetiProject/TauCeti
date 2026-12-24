@@ -19,6 +19,12 @@ Let `H` be a Hopf algebra over `R`, for instance the coordinate ring of an affin
 point of `H`. The *twisted centralizer* of `b` is the subgroup of the points `g` of `G(L)` with
 `g * b = b * σ(g)`. It is the fixed subgroup of the inner twist `g ↦ b * σ(g) * b⁻¹` of `σ`.
 
+For an abstract group with a family of endomorphisms and a family of elements, this notion is
+`TauCeti.twistedCentralizer`. The group here is its case of one endomorphism and one element, by
+`MonoidHom.twistedCentralizer_const_eq_fixedSubgroup`. The form as a fixed subgroup is used because
+the maps and conjugations below are `MonoidHom.fixedSubgroupMap` and
+`MonoidHom.fixedSubgroupConjEquiv`.
+
 It is the value at `R` of a functor. A commutative `R`-algebra `A` has the coefficient ring
 `A ⊗[R] L`, on which the endomorphism acts as `id ⊗ σ`, and `b` gives a point of this ring through
 the right tensor factor. The functor
@@ -76,7 +82,8 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
 /-- The **twisted centralizer** of a point `b : H →ₐ[R] A` for an endomorphism `σ` of the value
 algebra: the subgroup of the points `g` with `g * b = b * σ(g)`
 (`AlgHom.mem_twistedCentralizer_iff`), that is, the fixed subgroup of the inner twist
-`g ↦ b * σ(g) * b⁻¹`. -/
+`g ↦ b * σ(g) * b⁻¹`. By `MonoidHom.twistedCentralizer_const_eq_fixedSubgroup` it is the group
+`TauCeti.twistedCentralizer` for the endomorphism `mapValue σ` and the element `b`. -/
 noncomputable abbrev twistedCentralizer (σ : A →ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
     Subgroup (WithConv (H →ₐ[R] A)) :=
   fixedSubgroup ((MulAut.conj b : WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] A)).comp
@@ -171,6 +178,7 @@ noncomputable def twistedCentralizerBaseChange (b : WithConv (H →ₐ[R] L)) :
     (mapValue (Algebra.TensorProduct.includeRight : L →ₐ[R] A ⊗[R] L) b)
 
 /-- Membership in the twisted centralizer with coefficients in `A` is `g * b = b * (id ⊗ σ)(g)`. -/
+@[simp]
 theorem mem_twistedCentralizerBaseChange_iff {b : WithConv (H →ₐ[R] L)}
     {g : WithConv (H →ₐ[R] A ⊗[R] L)} :
     g ∈ twistedCentralizerBaseChange σ A b ↔
