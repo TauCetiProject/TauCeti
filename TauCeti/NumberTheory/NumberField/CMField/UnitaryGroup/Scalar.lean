@@ -10,10 +10,12 @@ import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 
 /-!
-# Integral scalar matrices in the finite adelic unitary group
+# Scalar matrices in the finite adelic unitary group
 
-The scalar matrix of a unitary integral adele lies in the integral subgroup and commutes
-with the finite adelic unitary group.
+The scalar matrix of a unitary finite adele lies in the finite adelic unitary group
+(`TauCeti.finiteAdelicUnitaryGroup.scalar`). The scalar matrix of a unitary integral adele lies in
+the integral subgroup (`TauCeti.finiteAdelicUnitaryGroup.integralScalar`) and commutes with the
+finite adelic unitary group.
 -/
 
 public section
@@ -26,6 +28,11 @@ namespace TauCeti
 variable (E : Type*) [Field E] [NumberField E] [IsCMField E]
   (ι : Type*) [Fintype ι] [DecidableEq ι]
 
+/-- Send a norm-one finite adele to its scalar matrix in the finite adelic unitary group. -/
+noncomputable def finiteAdelicUnitaryGroup.scalar :
+    unitary 𝔸ᶠ[E] →* finiteAdelicUnitaryGroup E ι :=
+  unitarySubgroupUnitsEquiv.symm.toMonoidHom.comp (UnitaryGroup.scalarHom ι _)
+
 /-- Send an integral norm-one scalar to its scalar matrix in the finite adelic unitary group. -/
 noncomputable def finiteAdelicUnitaryGroup.integralScalar :
     unitary (integralAdeles (𝓞 E) E) →* finiteAdelicUnitaryGroup E ι :=
@@ -34,6 +41,15 @@ noncomputable def finiteAdelicUnitaryGroup.integralScalar :
       (unitarySubgroupUnitsEquiv.symm.toMonoidHom.comp (UnitaryGroup.scalarHom ι _)))
 
 variable {E ι}
+
+/-- The scalar map is the usual scalar matrix over the finite adeles. -/
+@[simp] theorem finiteAdelicUnitaryGroup.coe_scalar (z : unitary 𝔸ᶠ[E]) :
+    (finiteAdelicUnitaryGroup.scalar E ι z : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι (Unitary.toUnits z) := by
+  apply Units.ext
+  rw [finiteAdelicUnitaryGroup.scalar, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    coe_unitarySubgroupUnitsEquiv_symm_apply, Unitary.val_toUnits_apply,
+    UnitaryGroup.coe_scalarHom, GeneralLinearGroup.coe_scalar, Unitary.val_toUnits_apply]
 
 /-- The integral scalar map is the usual scalar matrix over the finite adeles. -/
 @[simp] theorem finiteAdelicUnitaryGroup.coe_integralScalar
