@@ -144,8 +144,9 @@ private theorem neg_sqrt_mul_dotProduct_le (B v : ι → ℝ) {ε c : ℝ} (hε 
     ring
   linarith
 
-/-- The exponent of the bound for the terms, for `0 < ε ≤ 1`: the quadratic lower bound for the Nahm
-potential dominates the linear term of `Q`. -/
+/-- For `0 < ε ≤ 1` the exponent of the bound for the terms, multiplied by `m`, is at most
+`Λ / ε - c / 4 ∑ i, v i ^ 2` up to a constant. Here `c ∑ i, v i ^ 2` is a lower bound for the
+quadratic form of `A`. -/
 private theorem exponent_le (D : NahmDatum ℝ ι) {ε c : ℝ} (hε : ε ∈ Ioc 0 1) (hc : 0 < c)
     (hA : ∀ v : ι → ℝ, c * ∑ i, v i ^ 2 ≤ v ⬝ᵥ D.A *ᵥ v) (n : ι → ℕ) :
     -(ε * quadraticExponent D.A D.B D.C fun i ↦ (n i : ℝ)) -
@@ -157,7 +158,7 @@ private theorem exponent_le (D : NahmDatum ℝ ι) {ε c : ℝ} (hε : ε ∈ Io
   set v := nahmSaddleVariable D.A ε n
   set u : ι → ℝ := fun i ↦ ε * (n i : ℝ)
   have huv : u + l = √ε • v := (sqrt_smul_nahmSaddleVariable D.A hε₀ n).symm
-  have hu : u = ε • fun i ↦ (n i : ℝ) := rfl
+  have hu : u = ε • fun i ↦ (n i : ℝ) := funext fun _ ↦ (smul_eq_mul ..).symm
   -- The potential.
   have hV := card_mul_add_le_nahmRogersValue_add_nahmPotential D.isSymm (u := u)
     fun i ↦ by positivity
@@ -227,10 +228,8 @@ private theorem norm_eval_one_mul_cexp [DecidableEq ι] (c : ℝ) (v : ι → �
     ‖MvPolynomial.eval (fun i ↦ (v i : ℂ)) 1 *
       cexp (-((v ⬝ᵥ (((2 * c) • (1 : Matrix ι ι ℝ)) *ᵥ v) : ℝ) : ℂ) / 2)‖ =
         Real.exp (-c * ∑ i, v i ^ 2) := by
-  rw [map_one, one_mul, Complex.norm_exp, smul_mulVec, one_mulVec, dotProduct_smul, dotProduct,
-    ← ofReal_neg, div_ofNat_re, ofReal_re]
-  simp only [← sq, smul_eq_mul]
-  ring_nf
+  simp [Complex.norm_exp, smul_mulVec, dotProduct, sq, mul_left_comm (v _), mul_assoc,
+    ← Finset.mul_sum, neg_div]
 
 /-- **The tails of a Nahm sum near a root of unity.** Let `Λ` be the Rogers value of the matrix `A`
 of the datum `D`, let `m ≠ 0`, and fix `a > 0` and `K`. There is a constant `C` such that, if
@@ -264,8 +263,11 @@ theorem exists_tsum_norm_nahmSummand_le (D : NahmDatum ℝ ι) {m : ℕ} (hm : m
   obtain ⟨hsum, hle⟩ := hC (√ε) (Real.sqrt_pos.2 hε₀)
     (fun i ↦ √ε * (Real.log (nahmSolution D.A i) / ε)) (closedBall 0 (ε ^ (-a))) (by rw [hradius])
   rw [pow_mul, Real.sq_sqrt hε₀.le] at hle
-  set g : (ι → ℤ) → ℝ := fun n ↦ _
-  have hg₀ (n : ι → ℤ) : 0 ≤ g n := indicator_nonneg (fun _ _ ↦ norm_nonneg _) _
+  simp only [norm_eval_one_mul_cexp] at hsum hle
+  set g : (ι → ℤ) → ℝ := fun n ↦ (closedBall (0 : ι → ℝ) (ε ^ (-a)))ᶜ.indicator
+    (fun v ↦ Real.exp (-c * ∑ i, v i ^ 2))
+    fun i ↦ √ε * (Real.log (nahmSolution D.A i) / ε) + √ε * n i
+  have hg₀ (n : ι → ℤ) : 0 ≤ g n := indicator_nonneg (fun _ _ ↦ (Real.exp_pos _).le) _
   have hinj : Function.Injective fun (n : S) (i : ι) ↦ ((n : ι → ℕ) i : ℤ) := fun n n' h ↦
     Subtype.ext (funext fun i ↦ Int.ofNat_injective (congrFun h i))
   have hterm (n : S) : ‖nahmSummand D n τ‖ ≤ |M| * E * g fun i ↦ ((n : ι → ℕ) i : ℤ) := by
@@ -274,11 +276,8 @@ theorem exists_tsum_norm_nahmSummand_le (D : NahmDatum ℝ ι) {m : ℕ} (hm : m
       ext i
       rw [nahmSaddleVariable_apply, Int.cast_natCast]
       ring
-    have hgn : g (fun i ↦ ((n : ι → ℕ) i : ℤ)) =
-        Real.exp (-c * ∑ i, nahmSaddleVariable D.A ε n i ^ 2) := by
-      simp only [g]
-      rw [hpt, indicator_of_mem (by simpa using hS n n.property), norm_eval_one_mul_cexp]
-    rw [hgn]
+    simp only [g]
+    rw [hpt, indicator_of_mem (by simpa using hS n n.property)]
     refine (hM ε hε τ hτ hζ n).trans ?_
     gcongr
     exact le_abs_self M

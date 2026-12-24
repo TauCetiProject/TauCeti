@@ -94,7 +94,8 @@ theorem NahmEq.sum_rogers_add_le_nahmPotential (h : NahmEq A x) (hA : A.IsSymm) 
     rwa [neg_neg, Real.exp_log (h.pos i), ← hAl, sub_neg_eq_add, mul_comm] at this
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ htan i
   rw [Finset.sum_add_distrib] at hsum
-  have hdot : ∑ i, (u + l) i * (A *ᵥ l) i = u ⬝ᵥ A *ᵥ l + l ⬝ᵥ A *ᵥ l := add_dotProduct ..
+  have hdot : ∑ i, (u + l) i * (A *ᵥ l) i = u ⬝ᵥ A *ᵥ l + l ⬝ᵥ A *ᵥ l := by
+    rw [← add_dotProduct, dotProduct]
   rw [← h.nahmPotential_neg_log, nahmPotential_def, nahmPotential_def]
   simp only [mulVec_neg, neg_dotProduct_neg, mulVec_add, dotProduct_add, add_dotProduct,
     (hA.dotProduct_mulVec_comm : l ⬝ᵥ A *ᵥ u = _), Pi.neg_apply]

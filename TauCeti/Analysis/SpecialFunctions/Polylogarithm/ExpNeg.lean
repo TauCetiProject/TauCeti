@@ -21,11 +21,11 @@ This file studies the real function `F(t) = Li₂(exp (-t))` for `t ≥ 0`. Its 
 is `log (1 - exp (-t))`, which is negative and increasing, so `F` is decreasing and convex, from
 `F(0) = π² / 6` to the limit `0`.
 
-The sum `∑ k ≤ n, log (1 - exp (-ε k))` is a Riemann sum of `F'`, so `F` gives the main term of the
-logarithm of a finite Euler product as `ε → 0⁺`. For the same reason `F` is the one-variable term
-of the potential whose critical points are the solutions of the Nahm equations. Both uses need the
-inequality between `F` and its tangents, and the first needs a bound for `F` near its singular
-point `t = 0`.
+For `ε > 0` the product `ε ∑_{k = 1}^n log (1 - exp (-ε k))` is a Riemann sum of `F'` on `[0, ε n]`,
+which approximates `F(ε n) - F(0)`. So `F` gives the main term of the logarithm of a finite Euler
+product as `ε → 0⁺`. For the same reason `F` is the one-variable term of the potential whose
+critical points are the solutions of the Nahm equations. Both uses need the inequality between `F`
+and its tangents, and the first needs a bound for `F` near its singular point `t = 0`.
 
 ## Main definitions
 
@@ -61,11 +61,13 @@ theorem dilogExpNeg_zero : dilogExpNeg 0 = π ^ 2 / 6 := by
   norm_cast
 
 @[fun_prop]
-theorem continuous_dilogExpNeg : Continuous dilogExpNeg :=
-  Complex.continuous_re.comp ((continuous_polylog_ofReal le_rfl).comp (by fun_prop))
+theorem continuous_dilogExpNeg : Continuous dilogExpNeg := by
+  unfold dilogExpNeg
+  exact Complex.continuous_re.comp ((continuous_polylog_ofReal le_rfl).comp (by fun_prop))
 
-theorem dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t :=
-  polylog_ofReal_re_nonneg 2 (exp_pos _).le (exp_le_one_iff.2 (neg_nonpos.2 ht))
+theorem dilogExpNeg_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ dilogExpNeg t := by
+  rw [dilogExpNeg_def]
+  exact polylog_ofReal_re_nonneg 2 (exp_pos _).le (exp_le_one_iff.2 (neg_nonpos.2 ht))
 
 /-- For `t > 0` the derivative of `t ↦ Li₂(exp (-t))` is `log (1 - exp (-t))`. -/
 theorem hasDerivAt_dilogExpNeg {t : ℝ} (ht : 0 < t) :

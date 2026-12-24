@@ -67,19 +67,21 @@ theorem nahmRogersValue_def (A : Matrix ι ι ℝ) :
     nahmRogersValue A = ∑ i, rogers (1 - nahmSolution A i) :=
   (rfl)
 
-/-- By the reflection formula, `Λ + ∑ i, R(x i) = N π² / 6`, where `N` is the number of
+/-- The Rogers value satisfies `Λ + ∑ i, R(x i) = N π² / 6`, where `N` is the number of
 variables. -/
 theorem nahmRogersValue_add_sum_rogers (A : Matrix ι ι ℝ) :
     nahmRogersValue A + ∑ i, rogers (nahmSolution A i) = Fintype.card ι * (π ^ 2 / 6) := by
   rw [nahmRogersValue_def, ← Finset.sum_add_distrib]
   simp [add_comm (rogers (1 - _)), rogers_add_rogers_one_sub]
 
-theorem nahmRogersValue_nonneg (A : Matrix ι ι ℝ) : 0 ≤ nahmRogersValue A :=
-  Finset.sum_nonneg fun i _ ↦ (mapsTo_rogers ⟨sub_nonneg.2 (nahmSolution_lt_one A i).le,
+theorem nahmRogersValue_nonneg (A : Matrix ι ι ℝ) : 0 ≤ nahmRogersValue A := by
+  rw [nahmRogersValue_def]
+  exact Finset.sum_nonneg fun i _ ↦ (mapsTo_rogers ⟨sub_nonneg.2 (nahmSolution_lt_one A i).le,
     sub_le_self _ (nahmSolution_nonneg A i)⟩).1
 
 /-- The Rogers value is positive if there is at least one variable. -/
 theorem nahmRogersValue_pos [Nonempty ι] (A : Matrix ι ι ℝ) : 0 < nahmRogersValue A := by
+  rw [nahmRogersValue_def]
   refine Finset.sum_pos (fun i _ ↦ ?_) Finset.univ_nonempty
   have hx : 0 < 1 - nahmSolution A i := sub_pos.2 (nahmSolution_lt_one A i)
   simpa using strictMonoOn_rogers ⟨le_rfl, zero_le_one⟩
@@ -104,7 +106,9 @@ theorem card_mul_add_le_nahmRogersValue_add_nahmPotential {A : Matrix ι ι ℝ}
   rw [← nahmRogersValue_add_sum_rogers, add_assoc, add_le_add_iff_left]
   by_cases h : ∃! x, NahmEq A x
   · exact (nahmEq_nahmSolution_of_existsUnique h).sum_rogers_add_le_nahmPotential hA hu
-  · have h₀ : (u + fun _ ↦ (0 : ℝ)) = u := add_zero u
+  · have h₀ : (u + fun _ ↦ (0 : ℝ)) = u := by
+      ext
+      simp
     simpa [nahmSolution_of_not_existsUnique h, nahmPotential_def, h₀] using
       Finset.sum_nonneg fun i _ ↦ dilogExpNeg_nonneg (hu i)
 
