@@ -294,12 +294,9 @@ private theorem pairSum_eq_two (hx : x ∈ quarticCompactifiedCell ι) {i j : ι
   by_cases hi : |x.1 i| = 1 <;> by_cases hj : |x.1 j| = 1
   · rw [hi, hj]
     ring
-  · rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr hj),
-      quarticCellTimeEReal_of_abs_eq_one hi, quarticCellTimeEReal_of_abs_ne_one hj,
-      EReal.top_sub_coe, EReal.tanh_top, hi]
+  · rw [apply_eq_top_of_mem_quarticCompactifiedCell hx hi hj, EReal.tanh_top, hi]
     ring
-  · rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl hi),
-      quarticCellTimeEReal_of_abs_eq_one hj, EReal.sub_top, EReal.tanh_bot, hj]
+  · rw [apply_eq_bot_of_mem_quarticCompactifiedCell hx hi hj, EReal.tanh_bot, hj]
     ring
   · exact absurd h (by tauto)
 

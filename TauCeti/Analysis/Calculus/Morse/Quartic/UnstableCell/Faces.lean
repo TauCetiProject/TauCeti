@@ -143,9 +143,7 @@ theorem exists_mem_quarticCellFace_iff {x : (ι → ℝ) × (ι → ι → EReal
   · simp only [ite_eq_left hj]
     conv_lhs => rw [← sign_mul_abs (x.1 j), hj, mul_one]
   · have hk : |x.1 k| ≠ 1 := fun h ↦ (hr k).2 h hk
-    rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr hk),
-      quarticCellTimeEReal_of_abs_eq_one hj, quarticCellTimeEReal_of_abs_ne_one hk,
-      EReal.top_sub_coe]
+    exact apply_eq_top_of_mem_quarticCompactifiedCell hx hj hk
 
 /-- **The faces through a point form a chain.** Two critical points at which a half-trajectory
 breaks are comparable: one is obtained from the other by replacing zero coordinates by `±1`. -/

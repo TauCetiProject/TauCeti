@@ -355,6 +355,23 @@ theorem apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell {y : ι
     D i j = quarticCellTimeEReal (y i) - quarticCellTimeEReal (y j) :=
   (of_mem_quarticCompactifiedCell h).2 i j hij
 
+/-- At a point `(y, D)` of the compactified unstable cell, a coordinate at `±1` has arrived
+infinitely earlier than a coordinate not at `±1`. -/
+theorem apply_eq_top_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
+    (h : (y, D) ∈ quarticCompactifiedCell ι) {i j : ι} (hi : |y i| = 1) (hj : |y j| ≠ 1) :
+    D i j = ⊤ := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell h (.inr hj),
+    quarticCellTimeEReal_of_abs_eq_one hi, quarticCellTimeEReal_of_abs_ne_one hj,
+    EReal.top_sub_coe]
+
+/-- At a point `(y, D)` of the compactified unstable cell, a coordinate not at `±1` arrives
+infinitely later than a coordinate at `±1`. -/
+theorem apply_eq_bot_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
+    (h : (y, D) ∈ quarticCompactifiedCell ι) {i j : ι} (hi : |y i| ≠ 1) (hj : |y j| = 1) :
+    D i j = ⊥ := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell h (.inl hi),
+    quarticCellTimeEReal_of_abs_eq_one hj, EReal.sub_top]
+
 /-- At a point `(y, D)` of the compactified unstable cell, the whole matrix `D` is an extended
 separation matrix. -/
 theorem isSeparationMatrix_snd_of_mem_quarticCompactifiedCell {x : (ι → ℝ) × (ι → ι → EReal)}
@@ -387,10 +404,7 @@ theorem exists_finset_nonempty_forall_eq_top_of_mem_quarticCompactifiedCell [Fin
   refine ⟨?_, fun k hk ↦ hD.apply_eq_top_of_ne_bot_of_eq_top
     (mt hD.apply_eq_bot_iff.1 hj) (by simpa using hk)⟩
   by_contra hj₁
-  refine hj ?_
-  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr hj₁),
-    quarticCellTimeEReal_of_abs_eq_one hi, quarticCellTimeEReal_of_abs_ne_one hj₁,
-    EReal.top_sub_coe]
+  exact hj (apply_eq_top_of_mem_quarticCompactifiedCell hx hi hj₁)
 
 /-- The matrix with the entries of `E` between coordinates at `±1` and the differences of extended
 arrival times elsewhere. -/
