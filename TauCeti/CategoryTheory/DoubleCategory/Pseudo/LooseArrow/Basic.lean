@@ -1225,6 +1225,22 @@ theorem isHomLift_srcTgt_iff {X Y : LooseArrow.{u, v, w, x} D} (f : X.src ⟶ Y.
   (Functor.isHomLift_iff_map_eq (p := PseudoDoubleCategory.srcTgt D) (a := X) (b := Y)
     (f := CategoryTheory.Prod.mkHom f g)).trans Prod.hom_ext_iff
 
+/-- A morphism in `LooseArrow D` lifts `u : R ⟶ S` along `srcTgt D`, given endpoint equalities
+`hX` and `hY`, iff its left and right tight frames are heterogeneously equal to `u.1` and `u.2`. -/
+theorem isHomLift_srcTgt_iff_heq {X Y : LooseArrow.{u, v, w, x} D} {R S : D × D}
+    (hX : (PseudoDoubleCategory.srcTgt D).obj X = R)
+    (hY : (PseudoDoubleCategory.srcTgt D).obj Y = S)
+    (u : R ⟶ S) (φ : X ⟶ Y) :
+    (PseudoDoubleCategory.srcTgt D).IsHomLift u φ ↔ φ.left ≍ u.1 ∧ φ.right ≍ u.2 := by
+  rcases R with ⟨r₁, r₂⟩
+  rcases S with ⟨s₁, s₂⟩
+  rcases X with ⟨x₁, x₂, mx⟩
+  rcases Y with ⟨y₁, y₂, my⟩
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hX
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hY
+  simp only [heq_iff_eq]
+  exact isHomLift_srcTgt_iff u.1 u.2 φ
+
 /-- Extract the underlying cell with target frames `(f, g)` from a morphism in `LooseArrow D`
 lifting `(f, g)` along `srcTgt D`. -/
 def cellOfIsHomLift {X Y : LooseArrow.{u, v, w, x} D} {f : X.src ⟶ Y.src} {g : X.tgt ⟶ Y.tgt}

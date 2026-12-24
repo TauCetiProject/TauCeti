@@ -210,6 +210,12 @@ noncomputable def toLooseArrow (e : Bicategory.Equivalence D E) : LooseArrow D ‚
 theorem toTight_functor (e : Bicategory.Equivalence D E) :
     e.toTight.functor = e.hom.toFunctor := (rfl)
 
+/-- The underlying tight functor of a double equivalence is an equivalence of categories. -/
+theorem isEquivalence_hom_toFunctor (e : Bicategory.Equivalence D E) :
+    e.hom.toFunctor.IsEquivalence := by
+  rw [‚Üê e.toTight_functor]
+  infer_instance
+
 @[simp]
 theorem toTight_inverse (e : Bicategory.Equivalence D E) :
     e.toTight.inverse = e.inv.toFunctor := (rfl)
