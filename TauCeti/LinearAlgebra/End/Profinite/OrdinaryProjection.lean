@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.End.OrdinaryProjection
+public import TauCeti.LinearAlgebra.End.OrdinaryProjection.Basic
 public import TauCeti.LinearAlgebra.End.QuotientSystem
 import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.LinearAlgebra.LinearMap.Range
