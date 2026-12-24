@@ -45,8 +45,7 @@ families `σ → Aˣ`.
   algebra.
 * `TauCeti.SplitTorus.liftGroupLike`: the bialgebra map from the coordinate ring of the split torus
   to a commutative Hopf algebra that a family of group-like elements, that is, of characters,
-  defines. `TauCeti.SplitTorus.bialgHom_ext`: such a map is determined by its values on the standard
-  generators.
+  defines.
 
 ## References
 
@@ -163,15 +162,6 @@ theorem liftGroupLike_single_one (χ : σ → GroupLike R H) (m : σ →₀ ℤ)
     liftGroupLike χ (MonoidAlgebra.single (Multiplicative.ofAdd m) 1) =
       (m.prod fun i n ↦ χ i ^ n).val := by
   simp [liftGroupLike]
-
-/-- A bialgebra map from the coordinate ring of a split torus is determined by its values on the
-standard generators. -/
-theorem bialgHom_ext {f g : MonoidAlgebra R (Multiplicative (σ →₀ ℤ)) →ₐc[R] H}
-    (h : ∀ i, f (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1) =
-      g (MonoidAlgebra.single (Multiplicative.ofAdd (Finsupp.single i 1)) 1)) : f = g := by
-  refine BialgHom.coe_toAlgHom_injective (toConv_injective (pointsMulEquiv.injective ?_))
-  ext i
-  simpa only [pointsMulEquiv_apply_coe, ofConv_toConv, BialgHom.coe_toAlgHom] using h i
 
 end GroupLike
 
