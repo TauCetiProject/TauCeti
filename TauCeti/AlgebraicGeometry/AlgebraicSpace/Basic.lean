@@ -46,6 +46,8 @@ an algebraic space, with no separatedness hypothesis.
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
   whose base changes are étale and surjective gives an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
+  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
@@ -209,6 +211,24 @@ theorem comp_of_isPullback {A G P : SchemePresheaf.{u}} {a : A ⟶ F} {ι : G �
     MorphismProperty.relative_isStableUnderBaseChange _
   exact hb.comp (MorphismProperty.of_isPullback hP he)
     (MorphismProperty.of_isPullback hP hs)
+
+/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
+`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
+`U ×_F T ⟶ T`, which is an fppf covering. -/
+theorem isLocallySurjective (ha : EtaleAtlas a) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
+  imageSieve_mem {T} x := by
+    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
+    have hr := ha.relativelyRepresentable
+    have := ha.etale_snd g
+    have := ha.surjective_snd g
+    refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
+      (hr.snd g).singleton_mem_fppfPrecoverage)
+    rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
+    refine ⟨b ≫ hr.fst' g, ?_⟩
+    have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
+    simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
+    exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
 end EtaleAtlas
 

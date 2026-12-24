@@ -155,20 +155,21 @@ theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace
       exact lintegral_mono fun x =>
         (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
 
-/-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
-are measure preserving for almost every parameter under the averaging probability measure. -/
-theorem lintegral_eq_lintegral_lintegral_of_measurePreserving {X Y : Type*}
+/-- Integrating a nonnegative function over a family of maps that preserve `μ` for almost
+every parameter multiplies its integral by the total mass of the parameter measure. -/
+theorem lintegral_lintegral_eq_mul_lintegral_of_measurePreserving {X Y : Type*}
     [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} [SFinite μ]
-    {ν : Measure Y} [IsProbabilityMeasure ν] {T : X × Y → X} (hT : AEMeasurable T (μ.prod ν))
+    {ν : Measure Y} [SFinite ν] {T : X × Y → X} (hT : AEMeasurable T (μ.prod ν))
     (hpres : ∀ᵐ y ∂ν, MeasurePreserving (fun x ↦ T (x, y)) μ μ)
     {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) :
-    (∫⁻ x, f x ∂μ) = ∫⁻ x, ∫⁻ y, f (T (x, y)) ∂ν ∂μ := by
+    (∫⁻ x, ∫⁻ y, f (T (x, y)) ∂ν ∂μ) = ν Set.univ * ∫⁻ x, f x ∂μ := by
   have hq : QuasiMeasurePreserving T (μ.prod ν) μ :=
     .prod_of_left hT (hpres.mono fun _ hy ↦ hy.quasiMeasurePreserving)
   rw [lintegral_lintegral_swap (f := fun x y ↦ f (T (x, y))) (hf.comp_quasiMeasurePreserving hq)]
   calc
-    _ = ∫⁻ _ : Y, (∫⁻ x, f x ∂μ) ∂ν := by simp
-    _ = _ := lintegral_congr_ae (hpres.mono fun _ hy ↦ (hy.lintegral_comp' hf).symm)
+    _ = ∫⁻ _ : Y, (∫⁻ x, f x ∂μ) ∂ν :=
+      lintegral_congr_ae (hpres.mono fun _ hy ↦ hy.lintegral_comp' hf)
+    _ = _ := by rw [lintegral_const, mul_comm]
 
 /-- **Averaging over measure-preserving maps.** Let a probability measure `ν` act on `μ` by maps
 `T (·, y)` that preserve `μ` for almost every `y`, and let `f` be invariant under each of them. If
@@ -181,8 +182,10 @@ theorem setLIntegral_eq_mul_lintegral_of_measurePreserving {X Y : Type*}
     (hP : MeasurableSet P) {q : ℝ≥0∞} (hq : ∀ᵐ x ∂μ, ν {y | T (x, y) ∈ P} = q) {f : X → ℝ≥0∞}
     (hf : Measurable f) (hinv : ∀ x y, f (T (x, y)) = f x) :
     ∫⁻ x in P, f x ∂μ = q * ∫⁻ x, f x ∂μ := by
-  rw [← lintegral_indicator hP, lintegral_eq_lintegral_lintegral_of_measurePreserving
-    hT.aemeasurable hpres (hf.indicator hP).aemeasurable, ← lintegral_const_mul _ hf]
+  have havg := lintegral_lintegral_eq_mul_lintegral_of_measurePreserving
+    hT.aemeasurable hpres (hf.indicator hP).aemeasurable
+  rw [measure_univ, one_mul] at havg
+  rw [← lintegral_indicator hP, ← havg, ← lintegral_const_mul _ hf]
   refine lintegral_congr_ae (hq.mono fun x hx ↦ ?_)
   -- On the orbit of `x` the test is constant, so only the proportion of maps into `P` counts.
   have heq : (fun y ↦ P.indicator f (T (x, y))) = {y | T (x, y) ∈ P}.indicator fun _ ↦ f x := by

@@ -244,12 +244,13 @@ theorem IsRealCauchyRiemannOperator.cauchyRiemannOperatorPullback_eq_sum
 
 omit [IsManifold J ∞ N] in
 /-- **Uniqueness of the pullback.** A real Cauchy–Riemann operator `D'` on `φ*V` with
-`D' (s ∘ φ) = (D s) ∘ dφ` agrees with `φ*D` on all sections differentiable at the point. -/
+`D' (s ∘ φ) = (D s) ∘ dφ` at `x` for the sections `s` of `V` smooth near `φ x` agrees with `φ*D` at
+`x` on all sections differentiable there. -/
 theorem IsRealCauchyRiemannOperator.eq_cauchyRiemannOperatorPullback
     {D' : (Π x : M, PB x) → Π x : M, TangentSpace I x →L[ℝ] PB x}
     (hD' : IsRealCauchyRiemannOperator (V := PB) F j D') {x : M}
     (h : ∀ s : Π y, V y,
-      MDifferentiableAt J (J.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y (s y)) (φ x) →
+      (∀ᶠ y in 𝓝 (φ x), ContMDiffAt J (J.prod 𝓘(ℝ, F)) ∞ (fun y ↦ TotalSpace.mk' F y (s y)) y) →
         D' (sectionPullback φ s) x = formPullback I J φ (D s) x)
     {σ : Π x, PB x}
     (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun z ↦ TotalSpace.mk' F (E := PB) z (σ z)) x) :
@@ -260,8 +261,9 @@ theorem IsRealCauchyRiemannOperator.eq_cauchyRiemannOperatorPullback
     cauchyRiemannOperatorPullback_def]
   refine congrArg _ (Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_)
   rw [Trivialization.localFrame_pullback_eq_sectionPullback]
-  exact h _ ((contMDiffAt_localFrame_of_mem (n := 1) _ _ i
-    (mem_baseSet_trivializationAt F V (φ x))).mdifferentiableAt one_ne_zero)
+  exact h _ (eventually_of_mem ((trivializationAt F V (φ x)).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt F V (φ x))) fun y hy ↦
+      contMDiffAt_localFrame_of_mem ∞ _ _ i hy)
 
 /-! ### Comparison with the transport along a diffeomorphism -/
 

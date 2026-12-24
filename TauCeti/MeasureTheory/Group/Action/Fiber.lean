@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Group.Action
 import TauCeti.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Fiber bounds for measure-preserving actions
@@ -50,11 +51,10 @@ variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
 function times the measure of the window. -/
 theorem lintegral_setLIntegral_smul [SFinite m] {f : X → ℝ≥0∞} (hf : AEMeasurable f μ) (B : Set H) :
     (∫⁻ x, ∫⁻ u in B, f (u • x) ∂m ∂μ) = m B * ∫⁻ x, f x ∂μ := by
-  have hm : AEMeasurable (Function.uncurry fun x u ↦ f (u • x)) (μ.prod (m.restrict B)) :=
-    hf.comp_quasiMeasurePreserving (TauCeti.quasiMeasurePreserving_smul_prod μ (m.restrict B))
-  rw [lintegral_lintegral_swap hm]
-  simp_rw [fun u : H ↦ (measurePreserving_smul u μ).lintegral_comp' hf]
-  rw [setLIntegral_const, mul_comm]
+  rw [lintegral_lintegral_eq_mul_lintegral_of_measurePreserving
+    (ν := m.restrict B) (T := fun p : X × H ↦ p.2 • p.1)
+    (measurable_snd.smul measurable_fst).aemeasurable
+    (.of_forall fun u ↦ measurePreserving_smul u μ) hf, Measure.restrict_apply_univ]
 
 end
 

@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
-# Dominated random multipliers of unconditionally convergent series
+# Unconditionally convergent series with random scalar multipliers
 
 If `∑ i, v i` converges unconditionally in a real or complex Banach space, and scalar
 functions `a i` are dominated in absolute value by a common `Lᵖ` function, then
@@ -21,6 +21,9 @@ The finite-tail estimate is uniform over all scalar coefficients under the same 
 Consequently no independence of the multipliers, countability of the index set, or
 finiteness of the measure is required. In particular this applies to random signs on a
 probability space and to the randomized series of an unconditional projection decomposition.
+
+An existing unconditional expansion in nonzero scalar coordinates has countable vector
+coefficient support, over any nontrivially normed field.
 
 ## References
 
@@ -89,3 +92,23 @@ theorem Summable.compLp_toSpanSingleton_of_dominated
     Summable fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (v i)).compLp (a i) :=
   summable_iff_cauchySeq_finset.2
     ((summable_iff_cauchySeq_finset.1 hv).finset_sum_compLp_toSpanSingleton_of_dominated a ha)
+
+namespace TauCeti
+
+variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {μ : Measure Ω}
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {a : ι → Lp 𝕜 p μ}
+
+/-- An unconditional expansion in nonzero scalar coordinates has only countably many nonzero
+vector coefficients. Independence and centering are not required for this assertion. -/
+theorem countable_support_of_summable_compLp_toSpanSingleton
+    (ha : ∀ i, a i ≠ 0) {x : ι → E}
+    (h : Summable fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) :
+    (Function.support x).Countable := by
+  have hs := h.countable_support
+  apply hs.mono
+  intro i hi hzero
+  have hn := congrArg norm hzero
+  simp [ha i, Function.mem_support.mp hi] at hn
+
+end TauCeti

@@ -93,6 +93,8 @@ exponential of its eigenvalue.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag_pos`: real diagonal entries exponentiate to positive
   real diagonal entries.
+* `Matrix.StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp`: the exponential of a
+  strictly upper-triangular matrix is upper unitriangular.
 * `Matrix.StrictBlockTriangular.normedSpace_exp_apply_of_le` and
   `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
   block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
@@ -318,6 +320,17 @@ theorem StrictBlockTriangular.normedSpace_exp_apply_of_le [Ring R] [Algebra ℚ 
     NormedSpace.exp M i j = (1 : Matrix n n R) i j := by
   rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp,
     hM.exp_apply_of_le hij]
+
+/-- The exponential of a strictly upper-triangular matrix is upper unitriangular, for any ring
+topology on the matrices. -/
+theorem StrictBlockTriangular.isUpperUnitriangular_normedSpace_exp [Ring R] [Algebra ℚ R]
+    [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] [LinearOrder n]
+    {M : Matrix n n R} (hM : M.StrictBlockTriangular id) :
+    (NormedSpace.exp M).IsUpperUnitriangular := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp]
+  -- the finite statement uses the decidable equality of the linear order
+  obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
+  exact IsUpperTriangular.isUpperUnitriangular_exp hM.blockTriangular fun _ ↦ hM le_rfl
 
 /-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
 determinant one, for any ring topology on the matrices. -/
