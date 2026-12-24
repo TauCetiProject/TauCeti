@@ -24,8 +24,8 @@ that average modulus is small; then every interval of length `2 ε` has small ma
 analytic input of small-ball estimates for sums of independent random variables, whose
 characteristic function is a product.
 
-Covering an interval by balls of radius `ε` bounds the mass of `[x, y]` for every `x ≤ y`, with
-`(y - x) / 2 + ε` in place of `ε`
+Applied to the ball of radius `(y - x) / 2 + ε` about the midpoint of `[x, y]`, for `x ≤ y`, it
+bounds the mass of `[x, y]` by `(24 / 23) ^ 2 * ((y - x) / 2 + ε) * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖`
 (`MeasureTheory.Measure.measureReal_Icc_le_integral_norm_charFun`). For finite measures
 `ρ i` and real scales `a i`, if the characteristic functions of `ρ i`, cut off to
 `(-T a i, T a i]` for one `T > 0`, converge in `L¹` to an integrable function, then there is a
@@ -156,34 +156,20 @@ and `ε > 0`, the interval `[x, y]` has mass at most
 theorem Measure.measureReal_Icc_le_integral_norm_charFun {x y ε : ℝ} (hxy : x ≤ y) (hε : 0 < ε) :
     μ.real (Icc x y) ≤
       (24 / 23) ^ 2 * ((y - x) / 2 + ε) * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ := by
-  -- Cover `[x, y]` by `⌊(y - x) / (2 ε)⌋ + 1` consecutive balls of radius `ε`.
-  set N := ⌊(y - x) / (2 * ε)⌋₊
-  have hcover : Icc x y ⊆ ⋃ k ∈ Finset.range (N + 1), closedBall (x + (2 * k + 1) * ε) ε := by
-    intro z hz
-    have hzx : 0 ≤ (z - x) / (2 * ε) := div_nonneg (sub_nonneg.2 hz.1) (by positivity)
-    have h₁ := (le_div_iff₀ (by positivity)).1 (Nat.floor_le hzx)
-    have h₂ := (div_lt_iff₀ (by positivity)).1 (Nat.lt_floor_add_one ((z - x) / (2 * ε)))
-    refine mem_iUnion₂.2 ⟨⌊(z - x) / (2 * ε)⌋₊, Finset.mem_range_succ_iff.2 ?_, ?_⟩
-    · exact Nat.floor_le_floor (by gcongr; exact hz.2)
-    · rw [Real.closedBall_eq_Icc]
-      constructor <;> linarith
-  have hN : (N + 1) * ε ≤ (y - x) / 2 + ε := by
-    have := (le_div_iff₀ (by positivity)).1
-      (Nat.floor_le (div_nonneg (sub_nonneg.2 hxy) (by positivity : 0 ≤ 2 * ε)))
-    linarith
-  have hint : 0 ≤ ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ :=
-    intervalIntegral.integral_nonneg (neg_le_self (inv_pos.2 hε).le) fun _ _ ↦ norm_nonneg _
-  calc μ.real (Icc x y)
-      ≤ ∑ k ∈ Finset.range (N + 1), μ.real (closedBall (x + (2 * k + 1) * ε) ε) :=
-        (measureReal_mono hcover (measure_ne_top _ _)).trans (measureReal_biUnion_finset_le _ _)
-    _ ≤ (N + 1 : ℕ) • ((24 / 23) ^ 2 * ε * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖) := by
-        simpa using Finset.sum_le_card_nsmul (Finset.range (N + 1)) _ _ fun k _ ↦
-          measureReal_closedBall_le_integral_norm_charFun (μ := μ) (x + (2 * k + 1) * ε) hε
-    _ = (24 / 23) ^ 2 * ((N + 1) * ε) * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ := by
-        rw [nsmul_eq_mul]
-        push_cast
-        ring
-    _ ≤ _ := by gcongr
+  -- `[x, y]` lies in the ball of radius `R = (y - x) / 2 + ε` about its midpoint, and `R⁻¹ ≤ ε⁻¹`.
+  set R := (y - x) / 2 + ε
+  have hεR : ε ≤ R := le_add_of_nonneg_left (by linarith)
+  have hR : 0 < R := hε.trans_le hεR
+  have hinv : R⁻¹ ≤ ε⁻¹ := inv_anti₀ hε hεR
+  calc μ.real (Icc x y) ≤ μ.real (closedBall ((x + y) / 2) R) := by
+        rw [Real.Icc_eq_closedBall]
+        exact measureReal_mono (closedBall_subset_closedBall (le_add_of_nonneg_right hε.le))
+    _ ≤ (24 / 23) ^ 2 * R * ∫ t in -R⁻¹..R⁻¹, ‖charFun μ t‖ :=
+        measureReal_closedBall_le_integral_norm_charFun _ hR
+    _ ≤ (24 / 23) ^ 2 * R * ∫ t in -ε⁻¹..ε⁻¹, ‖charFun μ t‖ := by
+        gcongr
+        exact integral_mono_interval (neg_le_neg hinv) (neg_le_self (inv_pos.2 hR).le) hinv
+          (ae_of_all _ fun _ ↦ norm_nonneg _) (Continuous.intervalIntegrable (by fun_prop) _ _)
 
 /-- **A uniform bound for the masses of short intervals.** Let `ρ i` be finite measures on `ℝ` and
 `a i` real scales. If, for some `T > 0`, the characteristic functions of `ρ i`, cut off to

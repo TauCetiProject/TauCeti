@@ -20,10 +20,10 @@ For `L > 0` the Pólya density is
 `h_L(x) = (1 - cos (L x)) / (π L x²)`,
 
 a probability density on `ℝ` whose characteristic function is the triangle `(1 - |t| / L)⁺`,
-supported in `[-L, L]`. Its mass outside `[-a, a]` is at most `4 / (π L a)`. These two facts make
-`h_L` the smoothing kernel of Esseen's smoothing inequality: the characteristic function of a law
-convolved with `h_L` is its own times the triangle, so it vanishes outside `[-L, L]`, while the
-convolution moves little mass when `L` is large.
+supported in `[-L, L]`. For `a > 0`, its mass outside `[-a, a]` is at most `4 / (π L a)`. These two
+facts make `h_L` the smoothing kernel of Esseen's smoothing inequality: the characteristic function
+of a law convolved with `h_L` is its own times the triangle, so it vanishes outside `[-L, L]`, while
+the convolution moves little mass when `L` is large.
 
 The density is the squared-sinc kernel `TauCeti.HigherPoleTauberian.squaredSinc (L / 2)`, which
 is `(L / (2π)) sinc (L x / 2)²`. That form is continuous, with the value `L / (2π)` at the
@@ -54,8 +54,8 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
   parameters `L i → ∞` keeps the `L¹` convergence of the characteristic functions cut off to
   `(-L i, L i]`.
 * `TauCeti.Probability.measureReal_polyaMeasure_tail_le`,
-  `TauCeti.Probability.measureReal_polyaMeasure_compl_Icc_le`: its mass on `{x | a ≤ |x|}`, hence
-  also outside `[-a, a]`, is at most `4 / (π L a)`.
+  `TauCeti.Probability.measureReal_polyaMeasure_compl_Icc_le`: for `L ≥ 0` and `a > 0`, its mass on
+  `{x | a ≤ |x|}`, hence also outside `[-a, a]`, is at most `4 / (π L a)`.
 * `TauCeti.Probability.polya_density_charFun_tail`: the three facts for the density
   `(1 - cos (L x)) / (π L x²)` itself.
 
@@ -136,6 +136,7 @@ theorem charFun_polyaMeasure_of_le_abs {t : ℝ} (ht : L ≤ |t|) : charFun (pol
       Complex.ofReal_zero]
 
 /-- The characteristic function of the Pólya law of every parameter `L` is integrable. -/
+@[simp↓]
 theorem integrable_charFun_polyaMeasure (L : ℝ) : Integrable (charFun (polyaMeasure L)) := by
   exact TauCeti.continuous_charFun_of_opensMeasurableSpace.integrable_of_hasCompactSupport
     (.intro (isCompact_Icc (a := -L) (b := L))
@@ -143,6 +144,7 @@ theorem integrable_charFun_polyaMeasure (L : ℝ) : Integrable (charFun (polyaMe
 
 /-- Convolving any measure with a Pólya law gives an integrable characteristic function. If the
 measure is infinite, this function is zero. -/
+@[simp↓]
 theorem _root_.MeasureTheory.Measure.integrable_charFun_conv_polyaMeasure (μ : Measure ℝ) (L : ℝ) :
     Integrable (charFun (μ ∗ polyaMeasure L)) := by
   rw [funext fun t ↦ Measure.charFun_conv μ (polyaMeasure L) t]
@@ -233,7 +235,8 @@ theorem measureReal_polyaMeasure_tail_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
       ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
     _ = 4 / (π * L * a) := by ring
 
-/-- The mass of the Pólya law of parameter `L ≥ 0` outside `[-a, a]` is at most `4 / (π L a)`. -/
+/-- For `L ≥ 0` and `a > 0`, the mass of the Pólya law of parameter `L` outside `[-a, a]` is at most
+`4 / (π L a)`. -/
 theorem measureReal_polyaMeasure_compl_Icc_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
     (polyaMeasure L).real (Icc (-a) a)ᶜ ≤ 4 / (π * L * a) := by
   refine (measureReal_mono fun x hx ↦ ?_).trans (measureReal_polyaMeasure_tail_le hL ha)

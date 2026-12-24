@@ -41,7 +41,7 @@ theorem norm_charFun_cauchyMeasure (x₀ : ℝ) (γ : ℝ≥0) (t : ℝ) :
   simp [Complex.norm_exp]
 
 /-- The characteristic function of a Cauchy law is integrable exactly when the scale is nonzero. -/
-@[simp]
+@[simp↓]
 theorem integrable_charFun_cauchyMeasure_iff {x₀ : ℝ} {γ : ℝ≥0} :
     Integrable (charFun (cauchyMeasure x₀ γ)) ↔ γ ≠ 0 := by
   rw [← integrable_norm_iff measurable_charFun.aestronglyMeasurable,
@@ -57,13 +57,10 @@ theorem integrable_charFun_cauchyMeasure_iff {x₀ : ℝ} {γ : ℝ≥0} :
 theorem charFunDensity_cauchyMeasure (x₀ : ℝ) (γ : ℝ≥0) :
     (cauchyMeasure x₀ γ).charFunDensity = cauchyPDFReal x₀ γ := by
   by_cases hγ : γ = 0
-  · ext x
-    rw [Measure.charFunDensity_of_not_integrable
-      (integrable_charFun_cauchyMeasure_iff.not.2 (not_not.2 hγ))]
-    simp [cauchyPDFReal_def, hγ]
+  · simp [hγ]
   · exact Measure.charFunDensity_eq_of_eq_withDensity (integrable_charFun_cauchyMeasure_iff.2 hγ)
       (contDiff_cauchyPDFReal x₀ γ (n := 0)).continuous
-      (fun x ↦ by rw [Pi.zero_apply, cauchyPDFReal_def]; positivity)
+      (fun x ↦ (cauchyPDF_pos x₀ hγ x).le)
       (by rw [cauchyMeasure_of_scale_ne_zero x₀ hγ, funext (cauchyPDF_def x₀ γ)])
 
 end TauCeti.Probability

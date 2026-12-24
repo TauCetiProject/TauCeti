@@ -102,10 +102,8 @@ s-finite, the mass of `[a, b]` under `μ` times the mass of `[-r, r]` under `ρ`
 of `[a - r, b + r]` under `μ ∗ ρ`. -/
 theorem measure_Icc_mul_le_conv_Icc (μ ρ : Measure ℝ) [SFinite ρ] (a b r : ℝ) :
     μ (Icc a b) * ρ (Icc (-r) r) ≤ (μ ∗ ρ) (Icc (a - r) (b + r)) := by
-  rw [conv, map_apply (by fun_prop) measurableSet_Icc, ← prod_prod]
-  refine measure_mono fun p hp ↦ ?_
-  obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hp
-  exact ⟨by linarith, by linarith⟩
+  rw [sub_eq_add_neg]
+  exact (apply_mul_apply_le_conv μ ρ _ _).trans (measure_mono (Icc_add_Icc_subset a b (-r) r))
 
 /-- The bound `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc` for real-valued masses, when
 `ρ` is s-finite and `μ ∗ ρ` is locally finite. -/
