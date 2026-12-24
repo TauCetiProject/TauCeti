@@ -15,8 +15,9 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 
 Adding an `A`-linear map `θ : M →ₗ[A] M ⊗[A] Ω` to a connection `c : ModuleConnection d M`
 yields another connection `c.addLinearMap θ`, and conversely the difference `c₁.sub c₂` of two
-connections on `M` is `A`-linear. Thus connections on `M` form an affine space over
-`M →ₗ[A] M ⊗[A] Ω`.
+connections on `M` is `A`-linear. Thus, over commutative rings, the connections on `M` form an
+affine space over `M →ₗ[A] M ⊗[A] Ω` as soon as at least one connection on `M` exists. A module may
+have no connection at all.
 
 Specializing to `M = A` and `d = KaehlerDifferential.D R A`, any one-form `ω : Ω[A⁄R]` defines
 the **rank-one connection** `ModuleConnection.rankOne ω` on `A` sending
