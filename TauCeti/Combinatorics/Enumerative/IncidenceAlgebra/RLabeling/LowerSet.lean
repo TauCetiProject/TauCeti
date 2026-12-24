@@ -130,20 +130,20 @@ theorem isRLabeling_lowerSetLabel [Finite Q] {ω : Q → ℤ} (hωi : Injective 
 
 /-- **Descents of maximal chains of lower sets.** Label each covering pair of lower sets of a finite
 poset `Q` with `n` elements by `ω` of the added element. The maximal chains whose label word has
-shifted descent set `S` are as many as the linear extensions `w` of `Q` whose word
-`ω (w 0) ⋯ ω (w (n - 1))` has shifted descent set `S`. No condition on `ω` is needed. -/
+descent set `S`, with positions counted from `1`, are as many as the linear extensions `w` of `Q`
+whose word `ω (w 0) ⋯ ω (w (n - 1))` has descent set `S`. No condition on `ω` is needed. -/
 theorem numChainsWithDescents_lowerSetLabel [Fintype Q] (ω : Q → ℤ) (S : Finset ℕ) :
     numChainsWithDescents (LowerSet Q) (lowerSetLabel ω) S =
       Nat.card {w : Fin (Fintype.card Q) ≃ Q //
-        StrictMono w.symm ∧ (descentSet (ω ∘ w)).image (· + 1) = S} := by
+        StrictMono w.symm ∧ descentSubset (ω ∘ w) = S} := by
   rw [numChainsWithDescents_eq_natCard]
   symm
   refine Nat.card_congr <| (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans <|
     (LowerSet.linearExtensionEquivMaximalChain.subtypeEquiv fun w => ?_).trans <|
       (Equiv.subtypeSubtypeEquivSubtypeInter _
         fun c : RelSeries {(A, B) : LowerSet Q × LowerSet Q | A ⋖ B} =>
-        (descentSet (chainLabels (lowerSetLabel ω) c)).image (· + 1) = S).trans <|
+        descentSubset (chainLabels (lowerSetLabel ω) c) = S).trans <|
           Equiv.subtypeEquivRight fun c => and_assoc
-  rw [chainLabels_linearExtensionEquivMaximalChain, descentSet_comp_cast]
+  rw [chainLabels_linearExtensionEquivMaximalChain, descentSubset_comp_cast]
 
 end TauCeti
