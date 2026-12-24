@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Matrix.PositivelyStable
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Matrix.Exponential.Lyapunov.Criteria
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -95,13 +97,13 @@ private theorem exists_mul_eq_mul_of_isCompl (A : Matrix n n ℝ) {U W : Submodu
     b.equivFun.toLinearMap ∘ₗ U.projectionOnto W hUW
   have hπ (x : n → ℝ) : U.projectionOnto W hUW (mulVecLin A x) =
       (mulVecLin A).restrict hU (U.projectionOnto W hUW x) := by
-    have hx := Submodule.projection_add_projection_eq_self hUW x
-    set u := U.projectionOnto W hUW x
-    set w := W.projectionOnto U hUW.symm x
-    rw [Submodule.projection_apply, Submodule.projection_apply] at hx
-    rw [← hx, map_add, map_add, Submodule.projectionOnto_apply_of_mem_left hUW (hU _ u.property),
-      (Submodule.projectionOnto_apply_eq_zero_iff hUW).2 (hW _ w.property), add_zero]
-    rfl
+    have h : Commute (U.projection W hUW) (mulVecLin A) :=
+      (LinearMap.IsIdempotentElem.commute_iff (Submodule.isIdempotentElem_projection hUW)).2
+        ⟨by rw [Submodule.range_projection]; exact (End.mem_invtSubmodule _).2 hU,
+          by rw [Submodule.ker_projection]; exact (End.mem_invtSubmodule _).2 hW⟩
+    ext
+    rw [Submodule.coe_projectionOnto_apply, LinearMap.coe_restrict_apply,
+      Submodule.coe_projectionOnto_apply, h.apply_apply]
   refine ⟨finrank ℝ U, LinearMap.toMatrix' c, LinearMap.toMatrix b b ((mulVecLin A).restrict hU),
     ?_, fun μ ↦ mem_spectrum_map_toMatrix_iff b _ μ, fun x ↦ ?_⟩
   · refine ext_iff_mulVec.2 fun x ↦ ?_
@@ -111,13 +113,6 @@ private theorem exists_mul_eq_mul_of_isCompl (A : Matrix n n ℝ) {U W : Submodu
     rw [← mulVecLin_apply, hπ, LinearMap.toMatrix_mulVec_repr]
   · rw [LinearMap.toMatrix'_mulVec]
     simp [c, Submodule.projectionOnto_apply_eq_zero_iff]
-
-/-- The quadratic form of a congruence `Mᵀ * R * M` at `x` is the quadratic form of `R` at
-`M *ᵥ x`. -/
-private theorem dotProduct_transpose_mul_mul_mulVec {m : Type*} [Fintype m] (M : Matrix m n ℝ)
-    (R : Matrix m m ℝ) (x : n → ℝ) :
-    x ⬝ᵥ (Mᵀ * R * M) *ᵥ x = M *ᵥ x ⬝ᵥ R *ᵥ (M *ᵥ x) := by
-  rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
 
 /-- Some `s > 0` lies below the real part of every element of a finite multiset of complex
 numbers that has positive real part. -/
