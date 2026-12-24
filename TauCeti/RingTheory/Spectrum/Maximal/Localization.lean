@@ -20,7 +20,8 @@ Artinian), each singleton `{m.toPrimeSpectrum}` is clopen, and applying Mathlib'
 idempotents `MaximalSpectrum.localIdempotent m` separating the maximal ideals
 (`MaximalSpectrum.completeOrthogonalIdempotents_localIdempotent`,
 `MaximalSpectrum.isIdempotentElem_localIdempotent`,
-`MaximalSpectrum.localIdempotent_mul_of_ne`, `MaximalSpectrum.localIdempotent_notMem`).
+`MaximalSpectrum.localIdempotent_mul_of_ne`, `MaximalSpectrum.localIdempotent_mem_iff`,
+`MaximalSpectrum.localIdempotent_notMem`, `MaximalSpectrum.eq_localIdempotent_iff`).
 Every surjective ring homomorphism between rings with discrete prime spectra preserves these
 idempotents under pullback of maximal ideals (`RingHom.map_localIdempotent_comap`), via
 `PrimeSpectrum.isIdempotentElemEquivClopens_symm_preimage`.
@@ -67,12 +68,30 @@ theorem localIdempotent_mul_of_ne {m n : MaximalSpectrum R} (h : m ≠ n) :
   PrimeSpectrum.isIdempotentElemEquivClopens_symm_mul_eq_zero_of_disjoint
     (Clopens.coe_disjoint.mp (Set.disjoint_singleton.mpr (toPrimeSpectrum_injective.ne h)))
 
+/-- The local idempotent `localIdempotent m` lies in a prime ideal `p` if and only if
+`p ≠ m.toPrimeSpectrum`. -/
+@[simp]
+theorem localIdempotent_mem_iff (m : MaximalSpectrum R) {p : PrimeSpectrum R} :
+    localIdempotent m ∈ p.asIdeal ↔ p ≠ m.toPrimeSpectrum := by
+  rw [localIdempotent, PrimeSpectrum.mem_asIdeal_isIdempotentElemEquivClopens_symm_iff]
+  exact Set.mem_singleton_iff.not
+
 /-- The local idempotent `localIdempotent m` does not lie in `m.asIdeal`. -/
-theorem localIdempotent_notMem (m : MaximalSpectrum R) : localIdempotent m ∉ m.asIdeal := by
-  intro hm
-  have h := (PrimeSpectrum.mem_asIdeal_isIdempotentElemEquivClopens_symm_iff
-    ⟨{m.toPrimeSpectrum}, isClopen_discrete _⟩ m.toPrimeSpectrum).mp hm
-  exact h (Set.mem_singleton m.toPrimeSpectrum)
+theorem localIdempotent_notMem (m : MaximalSpectrum R) : localIdempotent m ∉ m.asIdeal :=
+  fun hm ↦ (localIdempotent_mem_iff m (p := m.toPrimeSpectrum)).mp hm rfl
+
+/-- An idempotent equals `localIdempotent m` if and only if its basic open set is the singleton
+`{m.toPrimeSpectrum}`. -/
+theorem eq_localIdempotent_iff {e : R} (he : IsIdempotentElem e) (m : MaximalSpectrum R) :
+    e = localIdempotent m ↔
+      (PrimeSpectrum.basicOpen e : Set (PrimeSpectrum R)) = {m.toPrimeSpectrum} := by
+  have hbasic : (PrimeSpectrum.basicOpen (localIdempotent m) : Set (PrimeSpectrum R)) =
+      {m.toPrimeSpectrum} := by
+    rw [localIdempotent, PrimeSpectrum.basicOpen_isIdempotentElemEquivClopens_symm]
+    rfl
+  refine ⟨fun h ↦ h ▸ hbasic, fun h ↦ ?_⟩
+  exact PrimeSpectrum.basicOpen_injOn_isIdempotentElem he (isIdempotentElem_localIdempotent m)
+    (Opens.ext (h.trans hbasic.symm))
 
 end MaximalSpectrum
 

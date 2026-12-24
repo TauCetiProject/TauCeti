@@ -18,6 +18,7 @@ import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Spectrum.Maximal.Comap
 
 /-!
 # The length of a quotient as a sum of local lengths
@@ -257,16 +258,15 @@ theorem length_quotient_eq_finsum_length_localization (J : Ideal B) [IsArtinianR
         J.map (algebraMap B (Localization.AtPrime m.asIdeal))) *
       Module.length A (IsLocalRing.ResidueField (Localization.AtPrime m.asIdeal))
   -- The maximal ideals of `B ⧸ J` are those of `B` containing `J`.
-  let c : MaximalSpectrum (B ⧸ J) → MaximalSpectrum B := fun q ↦
-    ⟨q.asIdeal.comap (Quotient.mk J), comap_isMaximal_of_surjective _ Quotient.mk_surjective⟩
-  have hc : Function.Injective c := fun q q' h ↦ MaximalSpectrum.ext
-    (comap_injective_of_surjective _ Quotient.mk_surjective (congrArg MaximalSpectrum.asIdeal h))
+  set c := (Quotient.mk J).maximalSpectrumComap Quotient.mk_surjective
+  have hc : Function.Injective c :=
+    (Quotient.mk J).maximalSpectrumComap_injective Quotient.mk_surjective
   -- Away from the maximal ideals containing `J`, the ideal `J B_m` is the unit ideal.
   have hsupp : Function.support G ⊆ Set.range c := by
     intro m hm
     by_cases hJm : J ≤ m.asIdeal
     · obtain ⟨q, hq⟩ := TauCeti.exists_maximalSpectrum_comap_mk_eq hJm
-      exact ⟨q, MaximalSpectrum.ext hq⟩
+      exact ⟨q, MaximalSpectrum.ext ((RingHom.maximalSpectrumComap_asIdeal _ _ q).trans hq)⟩
     · refine absurd ?_ hm
       have : Subsingleton (Localization.AtPrime m.asIdeal ⧸
           J.map (algebraMap B (Localization.AtPrime m.asIdeal))) :=
@@ -276,6 +276,9 @@ theorem length_quotient_eq_finsum_length_localization (J : Ideal B) [IsArtinianR
     rw [← finsum_mem_range hc, finsum_mem_def, Set.indicator_eq_self.2 hsupp]
   rw [length_quotient_eq_finsum J, hG]
   refine finsum_congr fun q ↦ ?_
-  rw [length_localization_quotient, length_residueField_localization_quotient]
+  have hcq : c q = ⟨q.asIdeal.comap (Quotient.mk J),
+      comap_isMaximal_of_surjective _ Quotient.mk_surjective⟩ :=
+    MaximalSpectrum.ext (RingHom.maximalSpectrumComap_asIdeal _ _ q)
+  rw [hcq, length_localization_quotient, length_residueField_localization_quotient]
 
 end Ideal

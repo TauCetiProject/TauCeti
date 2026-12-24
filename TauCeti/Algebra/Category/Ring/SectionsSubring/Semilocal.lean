@@ -324,28 +324,9 @@ theorem residualIdempotent_notMem [IsCofilteredOrEmpty J] (j₀ : J)
   rw [maximalSpectrumEquiv_apply_asIdeal, Ideal.mem_comap, baseMap_residualIdempotent]
   exact MaximalSpectrum.localIdempotent_notMem m
 
-include hs hq in
-private theorem residualIdempotent_mem_of_ne [IsCofilteredOrEmpty J] (j₀ : J)
-    (hr : ∀ j, RingHom.ker (q.app j).hom ≤ Ideal.jacobson (⊥ : Ideal (F.obj j)))
-    (m : MaximalSpectrum A₀) {N : MaximalSpectrum (commSectionsSubring F)}
-    (hN : N ≠ maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m) :
-    residualIdempotent F q hs hq m ∈ N.asIdeal := by
-  let e := maximalSpectrumEquiv F q j₀ hs (hq j₀) hr
-  let n := e.symm N
-  have hmn : m ≠ n := fun h ↦ hN (by
-    change N = e m
-    rw [h, e.apply_symm_apply])
-  have h0 : residualIdempotent F q hs hq m * residualIdempotent F q hs hq n ∈ N.asIdeal := by
-    rw [residualIdempotent_mul_of_ne F q hs hq hmn]
-    exact Ideal.zero_mem _
-  have hn : residualIdempotent F q hs hq n ∉ N.asIdeal := by
-    have h := residualIdempotent_notMem F q hs hq j₀ hr n
-    simpa only [n, e, Equiv.apply_symm_apply] using h
-  exact (N.isMaximal.isPrime.mem_or_mem h0).resolve_right hn
-
 end ResidualIdempotent
 
-section Decomposition
+section LimitLocalIdempotent
 
 variable {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) {A₀ : CommRingCat.{v}}
   (q : F ⟶ (Functor.const J).obj A₀) [IsCofilteredOrEmpty J] [∀ j, Finite (F.obj j)]
@@ -397,6 +378,34 @@ theorem limitLocalIdempotent_notMem (M : MaximalSpectrum (commSectionsSubring F)
     j₀ hr (e.symm M)
   simpa [limitLocalIdempotent, e] using h
 
+end LimitLocalIdempotent
+
+/-- The residual idempotent at `m` lies in a maximal ideal `N` of the inverse-limit ring if and
+only if `N ≠ maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m`. -/
+theorem residualIdempotent_mem_iff {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v})
+    {A₀ : CommRingCat.{v}} (q : F ⟶ (Functor.const J).obj A₀) [IsCofilteredOrEmpty J]
+    [∀ j, Finite (F.obj j)]
+    (hs : ∀ {i j} (g : i ⟶ j), Function.Surjective (F.map g).hom)
+    (hq : ∀ j, Function.Surjective (q.app j).hom) (j₀ : J)
+    (hr : ∀ j, RingHom.ker (q.app j).hom ≤ Ideal.jacobson (⊥ : Ideal (F.obj j)))
+    (m : MaximalSpectrum A₀) {N : MaximalSpectrum (commSectionsSubring F)} :
+    residualIdempotent F q hs hq m ∈ N.asIdeal ↔
+      N ≠ maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m := by
+  refine ⟨fun h hEq ↦ residualIdempotent_notMem F q hs hq j₀ hr m (hEq ▸ h), fun hN ↦ ?_⟩
+  let := fintypeMaximalSpectrum F q j₀ hs (hq j₀) hr
+  rw [← limitLocalIdempotent_maximalSpectrumEquiv F q j₀ hs (hq j₀) hr m]
+  exact (completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs (hq j₀)
+    hr).toOrthogonalIdempotents.mem_asIdeal_of_ne
+    (limitLocalIdempotent_notMem F q j₀ hs (hq j₀) hr) hN.symm
+
+section Decomposition
+
+variable {J : Type u} [Category.{w} J] (F : J ⥤ CommRingCat.{v}) {A₀ : CommRingCat.{v}}
+  (q : F ⟶ (Functor.const J).obj A₀) [IsCofilteredOrEmpty J] [∀ j, Finite (F.obj j)]
+  (j₀ : J) (hs : ∀ {i j} (g : i ⟶ j), Function.Surjective (F.map g).hom)
+  (hq₀ : Function.Surjective (q.app j₀).hom)
+  (hr : ∀ j, RingHom.ker (q.app j).hom ≤ Ideal.jacobson (⊥ : Ideal (F.obj j)))
+
 /-- The canonical ring isomorphism between the inverse-limit ring and the product of its
 localizations at all maximal ideals. -/
 noncomputable def toPiLocalizationEquiv :
@@ -414,6 +423,16 @@ theorem toPiLocalizationEquiv_apply_apply (x : commSectionsSubring F)
   rw [toPiLocalizationEquiv, AlgEquiv.coe_toRingEquiv]
   exact CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply_apply _ _ x m
 
+/-- `toPiLocalizationEquiv` is the underlying ring equivalence of
+`CompleteOrthogonalIdempotents.toPiLocalizationEquiv` applied to `limitLocalIdempotent`. -/
+theorem toPiLocalizationEquiv_eq [Fintype (MaximalSpectrum (commSectionsSubring F))] :
+    toPiLocalizationEquiv F q j₀ hs hq₀ hr =
+      ((completeOrthogonalIdempotents_limitLocalIdempotent F q j₀ hs hq₀ hr).toPiLocalizationEquiv
+        (limitLocalIdempotent_notMem F q j₀ hs hq₀ hr)).toRingEquiv := by
+  ext x m
+  rw [toPiLocalizationEquiv_apply_apply, AlgEquiv.coe_toRingEquiv,
+    CompleteOrthogonalIdempotents.toPiLocalizationEquiv_apply_apply]
+
 /-- Multiplication by the residual idempotent `residualIdempotent F q hs hq m` identifies the
 corner ring `(isIdempotentElem_residualIdempotent F q hs hq m).Corner` with the localization
 factor at `maximalSpectrumEquiv F q j₀ hs hq₀ hr m`. -/
@@ -425,8 +444,20 @@ noncomputable def residualCornerEquivLocalizationAtPrime (m : MaximalSpectrum A�
       (app_surjective_of_app_surjective F q hs hq₀) m).cornerAlgEquivLocalizationAtPrime
     (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)
     (residualIdempotent_notMem F q hs (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m)
-    (fun _ hN ↦ residualIdempotent_mem_of_ne F q hs
-      (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m hN)).toRingEquiv
+    (fun _ hN ↦ (residualIdempotent_mem_iff F q hs
+      (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m).mpr hN)).toRingEquiv
+
+/-- `residualCornerEquivLocalizationAtPrime` is the underlying ring equivalence of
+`IsIdempotentElem.cornerAlgEquivLocalizationAtPrime` applied to
+`isIdempotentElem_residualIdempotent`. -/
+theorem residualCornerEquivLocalizationAtPrime_eq (m : MaximalSpectrum A₀) :
+    residualCornerEquivLocalizationAtPrime F q j₀ hs hq₀ hr m =
+      ((isIdempotentElem_residualIdempotent F q hs
+          (app_surjective_of_app_surjective F q hs hq₀) m).cornerAlgEquivLocalizationAtPrime
+        (maximalSpectrumEquiv F q j₀ hs hq₀ hr m)
+        (residualIdempotent_notMem F q hs (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m)
+        (fun _ hN ↦ (residualIdempotent_mem_iff F q hs
+          (app_surjective_of_app_surjective F q hs hq₀) j₀ hr m).mpr hN)).toRingEquiv := (rfl)
 
 @[simp]
 theorem residualCornerEquivLocalizationAtPrime_apply (m : MaximalSpectrum A₀)
