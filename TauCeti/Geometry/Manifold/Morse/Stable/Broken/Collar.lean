@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Gluing
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 import TauCeti.Geometry.Manifold.Boundary.Collar.Brown
 import TauCeti.Geometry.Manifold.Morse.Gluing.Compactification
@@ -58,8 +58,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `isCollared_morseBrokenTrajectorySpaceBoundary`: the boundary of a trajectory space is collared.
 * `isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`: in index difference at most one,
   the boundary is empty and collared, for any family of levels.
-* `isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp`: the boundary is collared if
-  it is collared in every index difference at least two.
 * `exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem`: in index
   difference two, a broken trajectory that is not unbroken breaks once, at a critical point of
   the intermediate index.
@@ -324,19 +322,6 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMo
     rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hind]
     infer_instance
   exact isCollared_of_isEmpty _
-
-/-- **The boundary of a trajectory space is collared once it is collared where trajectories
-break.** If the boundary of `L(p, r)` is collared whenever `ind r + 1 < ind p`, it is collared:
-otherwise it is empty (`isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`). -/
-theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
-    (hcol : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p →
-      IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
-        hX.morseBrokenTrajectorySpace c p r)) :
-    IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
-      hX.morseBrokenTrajectorySpace c p r) :=
-  if hind : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p then hcol hind
-  else h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf (by omega)
 
 end IsMorseSmale
 

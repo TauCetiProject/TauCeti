@@ -67,6 +67,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   compactified trajectory spaces are manifolds with corners).
 * L. Qin, *On moduli spaces and CW structures arising from Morse theory on Hilbert manifolds*,
   J. Topol. Anal. 2 (2010), 469–526.
+* K. Wehrheim, *Smooth structures on Morse trajectory spaces, featuring finite ends and associative
+  gluing*, Geom. Topol. Monogr. 18 (2012), 369–450, arXiv:1205.0713, §§1–2 (corner charts of
+  compactified Morse trajectory spaces whose corner coordinates are the gluing parameters `e^{-t}`
+  at the breaks).
 -/
 
 public section
@@ -93,6 +97,11 @@ private noncomputable def levels (D : MorseBoxChain hX n)
     (w : hX.morseBrokenTrajectorySpace c p r) (i : Fin (n + 1)) : M :=
   hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w (f (D.m i))
 
+private theorem levels_apply (D : MorseBoxChain hX n) (w : hX.morseBrokenTrajectorySpace c p r)
+    (i : Fin (n + 1)) :
+    levels D w i = hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w (f (D.m i)) :=
+  rfl
+
 /-- The chain of Morse boxes `D` follows the trajectory `w`: it runs from `p` to `r`, its
 intermediate critical points are the breaks of `w`, and its points `D.m i` lie on `w`. -/
 private structure Follows (D : MorseBoxChain hX n) (w : hX.morseBrokenTrajectorySpace c p r) :
@@ -102,31 +111,6 @@ private structure Follows (D : MorseBoxChain hX n) (w : hX.morseBrokenTrajectory
   levels_eq : levels D w = D.m
   mem_range_iff : ∀ q : criticalPoints 𝓘(ℝ, E) f,
     w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) ↔ ∃ j : Fin n, D.x j.castSucc.succ = q
-
-include hc hdense hf in
-/-- At the level of a break, the point of a trajectory is the break. -/
-private theorem morseLevelPoint_apply_of_mem_range {w : hX.morseBrokenTrajectorySpace c p r}
-    {q : criticalPoints 𝓘(ℝ, E) f}
-    (hw : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r)) :
-    hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w (f q) = q := by
-  obtain ⟨⟨a, b⟩, rfl⟩ := hw
-  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense q r) hf _
-    le_rfl]
-  exact hX.morseLevelPoint_of_apply_le le_rfl
-
-include hc hdense hf in
-/-- A trajectory breaks at the critical point from which one of its pieces comes. -/
-private theorem mem_range_of_mem_unstableSet {w : hX.morseBrokenTrajectorySpace c p r}
-    {q : criticalPoints 𝓘(ℝ, E) f} (hqp : q ≠ p) {a : ℝ} (ha : a ∈ Ioo (f r) (f p))
-    (hreg : ∀ q : criticalPoints 𝓘(ℝ, E) f, f q = a →
-      w ∉ range (hX.morseBrokenTrajectorySpaceComp hc p q r))
-    (hm : hX.morseLevelPoint p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) w a ∈
-      hX.flow.unstableSet q) : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc p q r) := by
-  obtain ⟨q₁, _, hq₁, -, -, hm₁⟩ :=
-    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc hdense hf w ha hreg
-  obtain rfl : q₁ = q := Subtype.ext (by_contra fun hne ↦
-    (Flow.disjoint_unstableSet hne).ne_of_mem hm₁.1 hm rfl)
-  exact hq₁.resolve_left hqp
 
 include hc hdense hf in
 /-- **Every trajectory is followed by a chain of Morse boxes.** -/
@@ -150,7 +134,7 @@ private theorem exists_follows (w : hX.morseBrokenTrajectorySpace c p r) :
   refine ⟨n, D, hx0, hxk, hlev, fun q ↦ ⟨fun hq ↦ ?_, ?_⟩⟩
   · -- The point of `w` at the level of a break is the break, so it is one of the `x j`.
     have hqI := value_mem_Ioo_of_mem_range_morseBrokenTrajectorySpaceComp hc hq
-    have hqw := morseLevelPoint_apply_of_mem_range hf hc hdense hq
+    have hqw := morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc hdense hf hq
     rcases hX.exists_morseLevelPoint_eq hf hd hx0 hxk hxc hxne hz hrec (Ioo_subset_Icc_self hqI)
       with ⟨l, hl⟩ | ⟨i, t, ht⟩
     · rw [hqw] at hl
@@ -161,19 +145,20 @@ private theorem exists_follows (w : hX.morseBrokenTrajectorySpace c p r) :
       | cast j => exact ⟨j, hl⟩
     · exact absurd (ht.trans hqw ▸ q.property) (hregz i t)
   · rintro ⟨j, hj⟩
-    have hj' : D.x j.succ.castSucc = q := hj
+    have hj' : D.x j.succ.castSucc = q := by rw [← Fin.succ_castSucc]; exact hj
     have hlt : f q < f p := by rw [← hj, ← hx0]; exact hanti (Fin.succ_pos _)
     have hrm : f r < f (D.m j.succ) := by
       rw [← hxk]
       exact (hanti.antitone (Fin.le_last _)).trans_lt (hIoo j.succ).1
-    refine mem_range_of_mem_unstableSet hf hc hdense (a := f (D.m j.succ))
+    refine mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc hdense hf
+      (a := f (D.m j.succ))
       (fun h ↦ hlt.ne (congrArg (fun q : criticalPoints 𝓘(ℝ, E) f ↦ f q) h))
       ⟨hrm, (hj' ▸ (hIoo j.succ).2).trans hlt⟩ (fun q' hq' hw' ↦ hregz j.succ 0 ?_) ?_
-    · have := morseLevelPoint_apply_of_mem_range hf hc hdense hw'
-      rw [hq', show hX.morseLevelPoint p r _ _ (f (D.m j.succ)) = _ from congrFun hlev _] at this
+    · have := morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp hc hdense hf hw'
+      rw [hq', ← levels_apply, hlev] at this
       rw [Flow.map_zero_apply, this]
       exact q'.property
-    · rw [show hX.morseLevelPoint p r _ _ (f (D.m j.succ)) = _ from congrFun hlev _, ← hj']
+    · rw [← levels_apply, hlev, ← hj']
       exact (hz j.succ).1
 
 include hf hdense in
@@ -304,15 +289,14 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
   refine ⟨fun hw' ↦ ?_, fun hw' ↦ ?_⟩
   · obtain ⟨⟨a, b⟩, rfl⟩ := hw'
     -- The points below `q` are those of the second factor, whose breaks lie below.
-    have hlev : levels D (hX.morseBrokenTrajectorySpaceComp hc p q r (a, b)) j.succ = _ :=
-      hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense q r) hf _
-        hlt.le
+    have hlev := hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r)
+      (hdense q r) hf (a, b) hlt.le
     obtain ⟨q₁, _, hq₁, -, ha, hm₁⟩ := exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc
       hdense hf b ⟨(h.mem_Ioo j.succ).1, hlt⟩ fun q' hq' hb ↦ hreg q' hq'
         (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hb)
-    rw [hlev]
+    rw [levels_apply, hlev]
     rcases hq₁ with rfl | hq₁
-    · rw [show D.x j.succ.castSucc = _ from hj]
+    · rw [← Fin.succ_castSucc, hj]
       exact hm₁.1
     · obtain ⟨j', hj'⟩ := (h.mem_range_iff q₁).1
         (hsub q₁ (hX.mem_range_morseBrokenTrajectorySpaceComp_of_snd hc hq₁))
@@ -322,7 +306,7 @@ private theorem mem_range_iff_param_eq_zero {D : MorseBoxChain hX n} (h : Follow
       have h₃ := hanti.antitone (show j.succ.succ ≤ j'.castSucc.succ by
         simp only [Fin.lt_def, Fin.le_def, Fin.val_succ, Fin.val_castSucc] at h₁ ⊢; omega)
       exact absurd ha.2 (by rw [← hj']; exact (h₃.trans_lt h₂).not_gt)
-  · exact mem_range_of_mem_unstableSet hf hc hdense
+  · exact mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet hc hdense hf
       (fun h' ↦ hqI.2.ne (congrArg (fun q : criticalPoints 𝓘(ℝ, E) f ↦ f q) h')) (h.mem_Ioo j.succ)
       hreg (hj ▸ hw')
 
@@ -417,7 +401,7 @@ private theorem exists_coordinates (hMS : hX.IsMorseSmale) [Countable ι]
   · filter_upwards [hΛ, nhdsWithin_le_nhds hLs,
       nhdsWithin_le_nhds (hL.eventually D.isNear_m.eventually)] with s hs ⟨hg, _, hκs⟩ hn
     rw [hs]
-    exact Prod.ext (hg.eq_param hn) hκs
+    exact Prod.ext (hg.param_eq hn) hκs
 
 namespace IsMorseSmale
 

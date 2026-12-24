@@ -53,6 +53,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   ends of the trajectory in value.
 * `exists_morseLevelPoint_mem_unstableSet_inter_stableSet`: the point of a broken trajectory on a
   level lies between two of its breaks.
+* `morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp`: at the level of a break, the
+  point of a trajectory is the break.
+* `mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet`: a trajectory
+  breaks at the critical point from which one of its pieces comes.
 * `IsMorseSmale.eventually_forall_mem_range_imp_mem_range_morseBrokenTrajectorySpaceComp`: nearby
   trajectories break only where `w` does.
 * `exists_morseLevelPoint_mem_of_forall_mem_range`: the points of such a trajectory lie between
@@ -158,6 +162,35 @@ theorem exists_morseLevelPoint_mem_unstableSet_inter_stableSet (hf : IsMorse �
           hf _ hgt.le]
   · exact ⟨x, y, .inl rfl, .inl rfl, ha,
       hX.morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense x y) hw ha⟩
+
+include hc hdense in
+/-- **At the level of a break, the point of a trajectory is the break.** If `w` breaks at `q`, its
+point on the level `f q` is `q`. -/
+theorem morseLevelPoint_eq_of_mem_range_morseBrokenTrajectorySpaceComp (hf : IsMorse 𝓘(ℝ, E) f)
+    {w : hX.morseBrokenTrajectorySpace c x y} {q : criticalPoints 𝓘(ℝ, E) f}
+    (hw : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y)) :
+    hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w (f q) = q := by
+  obtain ⟨⟨a, b⟩, rfl⟩ := hw
+  rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense x y) (hdense q y) hf _
+    le_rfl]
+  exact hX.morseLevelPoint_of_apply_le le_rfl
+
+include hc hdense in
+/-- **A trajectory breaks at the critical point from which one of its pieces comes.** If the point
+of `w` on a level `a`, which is not the value of a break of `w`, lies on the unstable manifold of a
+critical point `q ≠ x`, then `w` breaks at `q`. -/
+theorem mem_range_morseBrokenTrajectorySpaceComp_of_morseLevelPoint_mem_unstableSet
+    (hf : IsMorse 𝓘(ℝ, E) f) {w : hX.morseBrokenTrajectorySpace c x y}
+    {q : criticalPoints 𝓘(ℝ, E) f} (hqx : q ≠ x) {a : ℝ} (ha : a ∈ Ioo (f y) (f x))
+    (hreg : ∀ q : criticalPoints 𝓘(ℝ, E) f, f q = a →
+      w ∉ range (hX.morseBrokenTrajectorySpaceComp hc x q y))
+    (hm : hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a ∈
+      hX.flow.unstableSet q) : w ∈ range (hX.morseBrokenTrajectorySpaceComp hc x q y) := by
+  obtain ⟨q₁, _, hq₁, -, -, hm₁⟩ :=
+    exists_morseLevelPoint_mem_unstableSet_inter_stableSet hc hdense hf w ha hreg
+  obtain rfl : q₁ = q := Subtype.ext (by_contra fun hne ↦
+    (Flow.disjoint_unstableSet hne).ne_of_mem hm₁.1 hm rfl)
+  exact hq₁.resolve_left hqx
 
 include hc hdense in
 /-- **The points of a trajectory breaking only where `w` does, around the gaps of `w`.** Let

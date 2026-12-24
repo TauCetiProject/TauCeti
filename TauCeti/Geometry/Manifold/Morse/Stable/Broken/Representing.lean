@@ -54,22 +54,22 @@ Morse index:
   face of `z` is an open copy of the product of two discrete spaces of rigid trajectories. Both
   are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
-The remaining hypotheses of the existence theorem concern the boundary `∂L(x, y)` in index
+The remaining hypothesis of the existence theorem concerns the boundary `∂L(x, y)` in index
 difference at least two, where some trajectory breaks: it must be a manifold of dimension
-`ind x - ind y - 2`, and it must be collared in `L(x, y)`. Everything else holds in every index
-difference: the boundary is closed, the faces of pairs of unbroken trajectories
-`L(x, z) × L(z, y)` are open embeddings into it whose images are dense in it, and the interior of
-each face misses every other face. So, with coefficients in a commutative ring `k` whose only unit
-is `1`, such as `ZMod 2`, if every boundary `∂L(x, y)` with `ind y + 1 < ind x` is a collared
-manifold of dimension `ind x - ind y - 2`, then the trajectory spaces carry fundamental classes
-relative to their boundaries, which generate the local homology at every unbroken trajectory, and
-some twisting chain system on the trajectory spaces represents them
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_isCollared`), in every
-index difference.
+`ind x - ind y - 2`. Everything else holds in every index difference: the boundary is closed and
+collared in `L(x, y)`
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`),
+the faces of pairs of unbroken trajectories `L(x, z) × L(z, y)` are open embeddings into it whose
+images are dense in it, and the interior of each face misses every other face. So, with
+coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, if every boundary
+`∂L(x, y)` with `ind y + 1 < ind x` is a manifold of dimension `ind x - ind y - 2`, then the
+trajectory spaces carry fundamental classes relative to their boundaries, which generate the local
+homology at every unbroken trajectory, and some twisting chain system on the trajectory spaces
+represents them
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_nonempty_chartedSpace`), in
+every index difference.
 
-The boundary is collared in every index difference
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`), and
-in index difference two it is discrete.
+In index difference two the boundary is discrete.
 This gives the main theorem
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_isRepresenting_of_subsingleton_units`): if no
 two critical points have Morse indices differing by more than two, as for every Morse function on
@@ -81,7 +81,8 @@ main theorem takes `M`, the index type of the levels and `k` in `Type`. In highe
 the boundary has corners. In index difference three its charts come from the collars of the
 index-two spaces (`IsMorseSmale.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary`, in
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Corner`). Its charts beyond index difference
-three are not treated here; they are a hypothesis of `exists_isRepresenting_of_isCollared`.
+three are not treated here; they are a hypothesis of
+`exists_isRepresenting_of_nonempty_chartedSpace`.
 
 The representing chain systems are **unique up to homotopy** in every index difference
 (Proposition 5.2.8 of Barraud, Damian, Humilière and Oancea, for coefficients whose only unit is
@@ -96,7 +97,7 @@ isomorphic DG Morse complexes (`IsMorseSmale.nonempty_homotopy_of_subsingleton_u
 satisfy relation (5.11) of Barraud, Damian, Humilière and Oancea on every face
 (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`). The faces satisfy
 every other hypothesis of that theorem in every index difference, as with coefficients in `k`. So,
-if every boundary `∂L(x, y)` with `ind y + 1 < ind x` is a collared manifold of dimension
+if every boundary `∂L(x, y)` with `ind y + 1 < ind x` is a manifold of dimension
 `ind x - ind y - 2`, and the unbroken trajectories carry orientations satisfying relation (5.11),
 then over every commutative ring some twisting chain system represents the fundamental classes
 of the trajectory spaces relative to their boundaries given by the orientations
@@ -144,9 +145,9 @@ comparison of the Barraud–Cornea cocycle with the Morse boundary asks.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `exists_isRepresenting_of_isCollared`: in every index difference, if the boundaries are collared
-  manifolds of one dimension less than the trajectory spaces, fundamental classes relative to the
-  boundaries exist and are represented by a twisting chain system.
+* `exists_isRepresenting_of_nonempty_chartedSpace`: in every index difference, if the boundaries
+  are manifolds of one dimension less than the trajectory spaces, fundamental classes relative to
+  the boundaries exist and are represented by a twisting chain system.
 * `exists_isRepresenting_of_subsingleton_units`: in index differences at most two, fundamental
   classes relative to the boundaries exist and are represented by a twisting chain system.
 * `existsUnique_isFundamentalClassRel`: in every index difference, the fundamental class relative
@@ -157,7 +158,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   `1`, a chain system representing the fundamental classes gives every rigid trajectory the
   coefficient `1`.
 * `exists_isRepresenting_of_boundaryOrientation`: in every index difference, if the boundaries are
-  collared manifolds of one dimension less than the trajectory spaces and the unbroken trajectories
+  manifolds of one dimension less than the trajectory spaces and the unbroken trajectories
   carry orientations satisfying relation (5.11), then over every commutative ring the fundamental
   classes relative to the boundaries given by the orientations are represented by a twisting chain
   system.
@@ -333,7 +334,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
-/-- **Fundamental classes relative to a collared boundary**, relative to any subset `A` equal to the
+/-- **Fundamental classes relative to the boundary**, relative to any subset `A` equal to the
 boundary written as the complement of the unbroken trajectories: the form of the boundary in
 `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`, and the boundary
 itself. -/
@@ -342,9 +343,7 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq (k : Type) 
     {A : Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y))}
     (hA : (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
       TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ = A)
-    (hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x)
-    (hcol : IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-      hX.morseBrokenTrajectorySpace c x y)) :
+    (hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x) :
     ∃! μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology
         ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat,
       IsFundamentalClassRel μ := by
@@ -357,16 +356,14 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq (k : Type) 
     (IsOpen.isOpenEmbedding_subtypeVal
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
     (compl_compl _).symm
-    (by rwa [compl_range_subtypeVal_compl])
+    (by
+      rw [compl_range_subtypeVal_compl]
+      exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
 
-/-- **Fundamental classes relative to a collared boundary**, with the boundary written as the
-complement of the unbroken trajectories and a junk value when `ind x ≤ ind y`. The collar is asked
-for only when some trajectory breaks: in index difference one the boundary is empty. -/
+/-- **Fundamental classes relative to the boundary**, with the boundary written as the
+complement of the unbroken trajectories and a junk value when `ind x ≤ ind y`. -/
 private theorem exists_isFundamentalClassRel_compl_range (k : Type) [CommRing k]
-    [Subsingleton kˣ] (x y : criticalPoints 𝓘(ℝ, E) f)
-    (hcol : manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-      IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-        hX.morseBrokenTrajectorySpace c x y)) :
+    [Subsingleton kˣ] (x y : criticalPoints 𝓘(ℝ, E) f) :
     ∃ μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
         (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
           TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ).cubicalChainComplex k).homology
@@ -376,7 +373,6 @@ private theorem exists_isFundamentalClassRel_compl_range (k : Type) [CommRing k]
   by_cases hyx : manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x
   · obtain ⟨μ, hμ, -⟩ :=
       h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k rfl hyx
-        (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf hcol)
     exact ⟨μ, fun _ ↦ hμ⟩
   · exact ⟨0, fun h ↦ absurd h hyx⟩
 
@@ -391,10 +387,6 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
         Nonempty (ChartedSpace (EuclideanSpace ℝ
           (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)))
           (hX.morseBrokenTrajectorySpaceBoundary c x y)))
-    (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-          hX.morseBrokenTrajectorySpace c x y))
     {A : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       Set (TopCat.of (hX.morseBrokenTrajectorySpace c x y))}
     (hA : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -432,7 +424,6 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     (h.nonempty_chartedSpace_compl_range hf (hchart x y)).some
   -- The fundamental classes relative to the boundary.
   choose μ hμ using fun x y ↦ h.exists_isFundamentalClassRel_compl_range hf hc hdense k x y
-    (hcol x y)
   exact ⟨μ, hμ, TwistingChainSystem.exists_isRepresenting_of_subsingleton_units
     (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c x y))
     (ι := hX.morseBrokenTrajectorySpaceComp hc) (j := j)
@@ -444,7 +435,7 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
     (fun _ _ _ ↦ finrank_euclideanSpace_fin)
     (fun x y _ ↦ by rw [finrank_euclideanSpace_fin]; omega)
-    (fun x y hxy ↦ (hjB x y).symm ▸ hcol x y (by omega))
+    (fun x y _ ↦ (hjB x y).symm ▸ h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
     (fun x y hyx ↦ (isFundamentalClassRel_compl_range_iff _).1 (hμ x y (Nat.cast_lt.1 hyx)))
     (fun x w z y a b d ↦ hX.morseBrokenTrajectorySpaceComp_assoc hc x w z y a b d)
     (fun x z y _ _ p ↦ (hjB x y).symm ▸
@@ -457,28 +448,25 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
     (fun x z y _ _ ↦ mapsTo_codRestrict_morseBrokenTrajectorySpaceComp hc x z y _)⟩
 
-/-- **Representing chain systems of the Morse trajectory spaces with collared boundaries**, in
-every index difference (Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, given the structure of
+/-- **Representing chain systems of the Morse trajectory spaces with charted boundaries**, in
+every index difference (Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, given the charts of
 the boundaries). Let `X` satisfy the Morse–Smale condition, record the broken trajectories on
 countably many levels that avoid the critical values and are dense between them, and let `k` be a
 commutative ring whose only unit is `1`, such as `ZMod 2`. Suppose that whenever
 `ind y + 1 < ind x`, the boundary `∂L(x, y)` of the trajectory space is a topological manifold of
-dimension `ind x - ind y - 2` and is collared in `L(x, y)`. Then every trajectory space `L(x, y)`
+dimension `ind x - ind y - 2`; it is always collared in `L(x, y)`
+(`isCollared_morseBrokenTrajectorySpaceBoundary`). Then every trajectory space `L(x, y)`
 with `ind y < ind x` has a class `μ x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)` whose
 image in the local homology `H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r`
 generates it, the fundamental class relative to the boundary with coefficients in `k`, and some
 twisting chain system on the trajectory spaces represents these classes. -/
-theorem exists_isRepresenting_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+theorem exists_isRepresenting_of_nonempty_chartedSpace [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
     (hchart : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
       manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
         Nonempty (ChartedSpace (EuclideanSpace ℝ
           (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f y - 2)))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)))
-    (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-      manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-        IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-          hX.morseBrokenTrajectorySpace c x y)) :
+          (hX.morseBrokenTrajectorySpaceBoundary c x y))) :
     ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
         ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
@@ -496,7 +484,7 @@ theorem exists_isRepresenting_of_isCollared [Fintype (criticalPoints 𝓘(ℝ, E
             TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (ι := hX.morseBrokenTrajectorySpaceComp hc)
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  h.exists_isRepresenting_compl_range hf hc hdense k hchart hcol
+  h.exists_isRepresenting_compl_range hf hc hdense k hchart
     fun _ _ ↦ compl_range_subtypeVal_compl
 
 /-- **Representing chain systems of the Morse trajectory spaces in index difference at most
@@ -509,8 +497,8 @@ trajectory space `L(x, y)` with `ind y < ind x` has a class `μ x y` of
 `H(L(x, y), L(x, y) ∖ {r}; k)` at every unbroken trajectory `r` generates it, the fundamental
 class relative to the boundary with coefficients in `k` (the mod `2` class when `k = ZMod 2`), and
 some twisting chain system on the trajectory spaces represents these classes. This is
-`exists_isRepresenting_of_isCollared`: in index difference two the boundary is discrete and
-collared. -/
+`exists_isRepresenting_of_nonempty_chartedSpace`: in index difference two the boundary is
+discrete. -/
 theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints 𝓘(ℝ, E) f)]
     (k : Type) [CommRing k] [Subsingleton kˣ]
     (hind : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -532,10 +520,9 @@ theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints �
             TopCat.of (hX.morseBrokenTrajectorySpace c x y))
           (ι := hX.morseBrokenTrajectorySpaceComp hc)
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  h.exists_isRepresenting_of_isCollared hf hc hdense k
-    (fun x y _ ↦ h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
-      (by have := hind x y; omega) fun _ ↦ by have := hind x y; omega)
-    fun x y _ ↦ h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y
+  h.exists_isRepresenting_of_nonempty_chartedSpace hf hc hdense k
+    fun x y _ ↦ h.nonempty_chartedSpace_morseBrokenTrajectorySpaceBoundary hf hc hdense
+      (by have := hind x y; omega) fun _ ↦ by have := hind x y; omega
 
 /-- **Fundamental classes relative to the boundary**, in every index difference. If
 `ind y < ind x`, then with coefficients in a commutative ring `k` whose only unit is `1`, such as
@@ -552,7 +539,6 @@ theorem existsUnique_isFundamentalClassRel (k : Type) [CommRing k] [Subsingleton
       IsFundamentalClassRel μ :=
   h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k
     compl_range_subtypeVal_compl hyx
-    (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
 
 end Representing
 
@@ -864,10 +850,6 @@ variable {F G : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f 
     (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
     finrank ℝ (G x y) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 2).toNat)
-  (hcol : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
-    manifoldMorseIndex 𝓘(ℝ, E) f y + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
-      IsCollared (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y) →
-        hX.morseBrokenTrajectorySpace c x y))
   (o : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
     (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f x →
     HomologicalOrientation ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ (F x y)
@@ -876,7 +858,7 @@ variable {F G : criticalPoints 𝓘(ℝ, E) f → criticalPoints 𝓘(ℝ, E) f 
 include hG in
 /-- **Integral representing chain systems for oriented trajectory spaces**, with the boundary
 written as the complement of the unbroken trajectories. Given orientations `o` of the unbroken
-trajectories whose faces satisfy relation (5.11), with collared boundaries that are manifolds of
+trajectories whose faces satisfy relation (5.11), with boundaries that are manifolds of
 dimension `ind x - ind y - 2`, some twisting chain system with integral coefficients represents the
 relative fundamental classes of the orientations, read in normalized cubical homology. -/
 theorem exists_isRepresenting_of_boundaryOrientation_compl_range
@@ -904,7 +886,7 @@ theorem exists_isRepresenting_of_boundaryOrientation_compl_range
             (IsOpen.isOpenEmbedding_subtypeVal
               (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
             (m := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
                 manifoldMorseIndex 𝓘(ℝ, E) f z - 1).toNat +
               ((manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
@@ -929,7 +911,7 @@ theorem exists_isRepresenting_of_boundaryOrientation_compl_range
             (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
             ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
               (s := hX.morseBrokenTrajectorySpaceBoundary c x y)).symm ▸
-              h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+              h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
         else 0) := by
   -- This is `TwistingChainSystem.exists_isRepresenting_of_boundaryOrientation`: the faces of the
   -- trajectory spaces satisfy its hypotheses in every index difference, and the face condition is
@@ -952,7 +934,7 @@ theorem exists_isRepresenting_of_boundaryOrientation_compl_range
     (ind := fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
     (ι := hX.morseBrokenTrajectorySpaceComp hc) (j := fun _ _ ↦ Subtype.val) (F := F) (E := G)
     hj hF hG (fun x y _ ↦ (hjB x y).symm ▸
-      h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y)) o
+      h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y) o
     (fun x y hyx ↦ dite_eq_left hyx)
     (fun x w z y a b d ↦ hX.morseBrokenTrajectorySpaceComp_assoc hc x w z y a b d)
     (fun x z y _ _ p ↦ hιA x z y p)
@@ -966,7 +948,7 @@ theorem exists_isRepresenting_of_boundaryOrientation_compl_range
     (fun x z y hyz hzx r ↦ by
       rw [HomologicalOrientation.boundary_congr _ _ _
         (by rw [Subtype.range_coe, Subtype.range_coe])
-        (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))]
+        (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)]
       exact hor x z y hyz hzx (hιA x z y) _ r)
 
 /-- **Integral representing twisting chain systems over every commutative ring.** Let `S` be a
@@ -996,7 +978,7 @@ theorem exists_isRepresenting_mapRingHom_of_boundaryOrientation
             (by rw [Subtype.range_coe (s := (range _)ᶜ), compl_compl])
             ((compl_range_subtypeVal_compl (α := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
               (s := hX.morseBrokenTrajectorySpaceBoundary c x y)).symm ▸
-              h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+              h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
         else 0))
     (R : Type) [CommRing R] :
     ∃ μ : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
@@ -1014,7 +996,7 @@ theorem exists_isRepresenting_mapRingHom_of_boundaryOrientation
               (IsOpen.isOpenEmbedding_subtypeVal
                 (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
               (by rw [Subtype.range_coe, Subtype.range_coe])
-              (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))))) ∧
+              (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)))) ∧
       (∀ x y : criticalPoints 𝓘(ℝ, E) f,
         manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
           IsFundamentalClassRel (μ x y)) ∧
@@ -1044,8 +1026,7 @@ theorem exists_isRepresenting_mapRingHom_of_boundaryOrientation
                 (IsOpen.isOpenEmbedding_subtypeVal
                   (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
                 (by rw [Subtype.range_coe, Subtype.range_coe])
-                (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf
-                  (hcol x y))))) ∧
+                (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)))) ∧
         (∀ x y : criticalPoints 𝓘(ℝ, E) f,
           manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
             IsFundamentalClassRel (μ x y)) ∧
@@ -1068,7 +1049,7 @@ theorem exists_isRepresenting_mapRingHom_of_boundaryOrientation
       (HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel _ _ _ _ _)
 
 include hG in
-/-- **Representing chain systems of oriented Morse trajectory spaces with collared boundaries**,
+/-- **Representing chain systems of oriented Morse trajectory spaces with charted boundaries**,
 in every index difference and over every commutative ring (Barraud–Damian–Humilière–Oancea,
 Proposition 5.2.6, given the structure of the boundaries and the orientations). Let `X` satisfy the
 Morse–Smale condition and record the broken trajectories on countably many levels that avoid the
@@ -1076,8 +1057,8 @@ critical values and are dense between them. Suppose that:
 
 * whenever `ind y + 1 < ind x`, the boundary `∂L(x, y)` is a topological manifold of dimension
   `ind x - ind y - 2`, charted on `G x y` when written as the complement of the unbroken
-  trajectories (the form on which boundary orientations are defined), and is collared in
-  `L(x, y)`;
+  trajectories (the form on which boundary orientations are defined); it is always collared in
+  `L(x, y)` (`isCollared_morseBrokenTrajectorySpaceBoundary`);
 * whenever `ind y < ind x`, the unbroken trajectories `L(x, y) ∖ ∂L(x, y)`, a manifold of dimension
   `ind x - ind y - 1` charted on `F x y`, carry an orientation `o x y`;
 * the orientations satisfy relation (5.11) on every face: at each pair `r` of unbroken
@@ -1115,7 +1096,7 @@ theorem exists_isRepresenting_of_boundaryOrientation [Fintype (criticalPoints �
             (IsOpen.isOpenEmbedding_subtypeVal
               (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))
+            (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
             (m := ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
                 manifoldMorseIndex 𝓘(ℝ, E) f z - 1).toNat +
               ((manifoldMorseIndex 𝓘(ℝ, E) f z : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f y - 1).toNat)
@@ -1138,7 +1119,7 @@ theorem exists_isRepresenting_of_boundaryOrientation [Fintype (criticalPoints �
               (IsOpen.isOpenEmbedding_subtypeVal
                 (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isOpen_compl)
               (by rw [Subtype.range_coe, Subtype.range_coe])
-              (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp hf (hcol x y))))) ∧
+              (h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)))) ∧
       (∀ x y : criticalPoints 𝓘(ℝ, E) f,
         manifoldMorseIndex 𝓘(ℝ, E) f y < manifoldMorseIndex 𝓘(ℝ, E) f x →
           IsFundamentalClassRel (μ x y)) ∧
@@ -1154,9 +1135,9 @@ theorem exists_isRepresenting_of_boundaryOrientation [Fintype (criticalPoints �
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc
   obtain ⟨S, hS⟩ := h.exists_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense hF hG
-    hcol o hor
+    o hor
   obtain ⟨μ, hμ, hμf, hSμ⟩ :=
-    h.exists_isRepresenting_mapRingHom_of_boundaryOrientation hf hc hdense hF hcol o hS R
+    h.exists_isRepresenting_mapRingHom_of_boundaryOrientation hf hc hdense hF o hS R
   exact ⟨μ, hμ, hμf, _, hSμ⟩
 
 end BoundaryOrientation
@@ -1253,8 +1234,6 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
   obtain ⟨S, hS⟩ := h.exists_isRepresenting_of_boundaryOrientation_compl_range hf hc hdense
     (G := fun _ _ ↦ EuclideanSpace ℝ (Fin 0)) (fun x y _ ↦ hF x y)
     (fun x y _ ↦ by rw [finrank_euclideanSpace_fin]; have := hind x y; omega)
-    (fun x y _ ↦
-      h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc hdense x y)
     o fun x z y hyz hzx hA hφ r ↦ by
       have := hind x y
       have hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1 := by omega

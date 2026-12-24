@@ -67,12 +67,13 @@ theorem HasStrictFDerivAt.exists_openPartialHomeomorph_fst_prodMk {f : P × E �
     refine ⟨(p, e), Prod.ext rfl ?_⟩
     have : f' (p, e) = f' (p, 0) + f' (0, e) := by rw [← map_add]; simp
     exact this.trans (by rw [show f' (0, e) = _ from he, add_sub_cancel])
-  -- The kernel of the derivative has the dimension of `F`.
+  -- The kernel of the derivative has the dimension of `F`. Rank-nullity is stated for linear
+  -- maps, and Mathlib has no lemma carrying `range` and `ker` along the coercion of `H'` to a
+  -- linear map, so `hr` and the `change` identify the two forms by unfolding that coercion.
   have hker : finrank 𝕜 H'.ker = finrank 𝕜 F := by
     have h := LinearMap.finrank_range_add_finrank_ker (H' : P × E →ₗ[𝕜] P × Z)
-    have hr : finrank 𝕜 (LinearMap.range (H' : P × E →ₗ[𝕜] P × Z)) = finrank 𝕜 (P × Z) := by
-      rw [show LinearMap.range (H' : P × E →ₗ[𝕜] P × Z) = ⊤ from hrange, finrank_top]
-    rw [hr, finrank_prod, finrank_prod] at h
+    have hr : LinearMap.range (H' : P × E →ₗ[𝕜] P × Z) = ⊤ := hrange
+    rw [hr, finrank_top, finrank_prod, finrank_prod] at h
     change finrank 𝕜 (LinearMap.ker (H' : P × E →ₗ[𝕜] P × Z)) = _
     omega
   let e : H'.ker ≃L[𝕜] F := ContinuousLinearEquiv.ofFinrankEq hker

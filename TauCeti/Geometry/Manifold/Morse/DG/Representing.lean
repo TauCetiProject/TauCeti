@@ -68,7 +68,8 @@ isomorphic DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso`), in every index
 difference. Such chain systems exist in index differences at most two
 (`IsMorseSmale.exists_isRepresenting_of_subsingleton_units`), and in every index difference if the
-boundaries are manifolds (`IsMorseSmale.exists_isRepresenting_of_isCollared`). So the DG Morse
+boundaries are manifolds
+(`IsMorseSmale.exists_isRepresenting_of_nonempty_chartedSpace`). So the DG Morse
 complex of a representing chain system does not depend on the chain system, up to isomorphism. This
 is the uniqueness half of Barraud and Cornea's representing chain systems.
 

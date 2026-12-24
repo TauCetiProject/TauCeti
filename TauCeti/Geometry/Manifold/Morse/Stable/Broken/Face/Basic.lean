@@ -71,9 +71,10 @@ hypotheses `hj`, `hιj`, `hU` and `hUι` of
 spaces, and `hUA` follows from the injectivity of concatenation. Of its other hypotheses, the
 charts on the unbroken trajectories hold in every index difference
 (`IsMorseSmale.nonempty_chartedSpace_compl_morseBrokenTrajectorySpaceBoundary`, in
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the charts on the boundary hold in
-index difference at most three, and its collar in index difference at most two. In index difference
-at most two:
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Boundary.Basic`), the boundary is collared in every
+index difference (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
+`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`), and only the charts on the boundary are
+limited, to index difference at most three. In index difference at most two:
 
 * the boundary is empty when `ind x ≤ ind y + 1`
   (`IsMorseSmale.morseBrokenTrajectorySpaceBoundary_eq_empty`, in
@@ -82,10 +83,7 @@ at most two:
 * when `ind x ≤ ind y + 2`, every broken trajectory breaks once, into two unbroken trajectories
   (`IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`), and the boundary is
   discrete (`IsMorseSmale.discreteTopology_morseBrokenTrajectorySpaceBoundary`) and finite
-  (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`);
-* the boundary is collared, in fact in every index difference
-  (`IsMorseSmale.isCollared_morseBrokenTrajectorySpaceBoundary`, in
-  `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar`).
+  (`IsMorseSmale.finite_morseBrokenTrajectorySpaceBoundary`).
 
 `TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing` puts these together into
 representing chain systems in index difference at most two. In index difference three the boundary
@@ -119,8 +117,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isClosed_range_morseBrokenTrajectorySpaceComp`: the faces are closed.
 * `IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interiors
   of the faces are open in the boundary.
-* `IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken trajectories are
-  dense in the space of broken trajectories.
 * `IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`: the interiors of the faces are dense
   in the boundary.
 * `IsMorseSmale.exists_isOpen_forall_mem_image_corner`: near a corner, the boundary lies near the
@@ -640,23 +636,6 @@ theorem finite_morseBrokenTrajectorySpaceBoundary [Countable ι]
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x y
   exact (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isCompact.finite
     ⟨h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxy⟩
-
-include h hf in
-/-- **The unbroken trajectories are dense in `L(x, y)`.** Every broken trajectory is a limit of
-unbroken ones by gluing
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
-theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : criticalPoints 𝓘(ℝ, E) f) :
-    Dense (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
-  intro b
-  obtain ⟨hxy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
-  rw [closure_subtype]
-  refine closure_mono (fun v hv ↦ ?_)
-    (h.morseBrokenTrajectoryRecords_subset_closure hf hxy (fun i ↦ i.property) hb)
-  exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
-    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy _ hv⟩⟩,
-    notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
 
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken trajectory is the
