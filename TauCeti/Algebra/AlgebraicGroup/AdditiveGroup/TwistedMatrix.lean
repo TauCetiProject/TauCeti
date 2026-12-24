@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Units.Opposite
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Bialgebra.Convolution
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
@@ -149,7 +150,7 @@ theorem vectorGroupHom_mul [Fact p.Prime] [MulSemiringAction (Multiplicative ℕ
 /-- For `p > 1`, a matrix of twisted polynomials is determined by its coordinate map. -/
 theorem vectorGroupHom_injective (hp : 1 < p) (b : Basis κ R M) (c : Basis η R N) :
     Function.Injective (vectorGroupHom p b c) := by
-  refine fun A B h ↦ funext fun i ↦ sum_twistedEval_X_injective hp ?_
+  refine fun A B h ↦ Matrix.ext fun i ↦ congrFun (sum_twistedEval_X_right_injective hp ?_)
   simp only [← equivMvPolynomial_vectorGroupHom_ι p b c, h]
 
 end CommSemiring
@@ -165,8 +166,9 @@ is a bialgebra map, and every bialgebra map `Sym(N) → Sym(M)`, that is, every 
 vector groups `𝔾ₐ^κ → 𝔾ₐ^η`, arises from exactly one matrix. -/
 def vectorGroupHomEquiv (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis η R N) :
     Matrix η κ (SkewPolynomial R) ≃ (SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M) :=
-  (Equiv.piCongrRight fun _ ↦ piEquivPPolynomial (Fact.out : p.Prime).one_lt).trans
-    (bialgHomEquivPPolynomial p hR b c).symm
+  Matrix.of.symm.trans <|
+    (Equiv.piCongrRight fun _ ↦ piEquivPPolynomial (Fact.out : p.Prime).one_lt).trans
+      (bialgHomEquivPPolynomial p hR b c).symm
 
 /-- As an algebra map, `vectorGroupHomEquiv p hR b c A` is `vectorGroupHom p b c A`. -/
 @[simp]
@@ -175,16 +177,24 @@ theorem coe_vectorGroupHomEquiv (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis
     (vectorGroupHomEquiv p hR b c A : SymmetricAlgebra R N →ₐ[R] SymmetricAlgebra R M) =
       vectorGroupHom p b c A := by
   refine algHom_ext (c.ext fun i ↦ (equivMvPolynomial b).injective ?_)
-  have h := bialgHomEquivPPolynomial_symm_apply_ι p hR b c
-    (fun i ↦ piEquivPPolynomial (Fact.out : p.Prime).one_lt (A i)) i
   simp only [LinearMap.comp_apply, LinearMap.coe_ofClass, equivMvPolynomial_vectorGroupHom_ι]
-  exact (congrArg (equivMvPolynomial b) h).trans (by simp)
+  simp [vectorGroupHomEquiv]
 
 @[simp]
 theorem vectorGroupHomEquiv_apply (hR : (p : R) = 0) (b : Basis κ R M) (c : Basis η R N)
     (A : Matrix η κ (SkewPolynomial R)) (x : SymmetricAlgebra R N) :
     vectorGroupHomEquiv p hR b c A x = vectorGroupHom p b c A x :=
   DFunLike.congr_fun (coe_vectorGroupHomEquiv p hR b c A) x
+
+/-- The matrix of a bialgebra map `φ` is read off from the images of the coordinates: the `n`-th
+coefficient of the entry `(i, j)` is the coefficient of `x_j ^ p ^ n` in `φ y_i`. -/
+@[simp]
+theorem coeff_vectorGroupHomEquiv_symm_apply (hR : (p : R) = 0) (b : Basis κ R M)
+    (c : Basis η R N) (φ : SymmetricAlgebra R N →ₐc[R] SymmetricAlgebra R M) (i : η) (j : κ)
+    (n : ℕ) :
+    ((vectorGroupHomEquiv p hR b c).symm φ i j).coeff n =
+      (equivMvPolynomial b (φ (ι R N (c i)))).coeff (Finsupp.single j (p ^ n)) := by
+  simp [vectorGroupHomEquiv]
 
 variable [MulSemiringAction (Multiplicative ℕ) R]
 
@@ -207,6 +217,13 @@ theorem unop_vectorGroupEndMulEquiv_apply
     (vectorGroupEndMulEquiv p hF hR b A).unop = vectorGroupHomEquiv p hR b b A :=
   (rfl)
 
+@[simp]
+theorem vectorGroupEndMulEquiv_symm_apply
+    (hF : ∀ a : R, (Multiplicative.ofAdd 1 : Multiplicative ℕ) • a = a ^ p) (hR : (p : R) = 0)
+    (b : Basis κ R M) (φ : (SymmetricAlgebra R M →ₐc[R] SymmetricAlgebra R M)ᵐᵒᵖ) :
+    (vectorGroupEndMulEquiv p hF hR b).symm φ = (vectorGroupHomEquiv p hR b b).symm φ.unop :=
+  (rfl)
+
 /-- **The automorphisms of a vector group are the invertible matrices over `R{F}`.** A square
 matrix of twisted polynomials gives an isomorphism of coordinate rings exactly when it is
 invertible over `R{F}`. -/
@@ -216,18 +233,16 @@ theorem bijective_vectorGroupHom_iff [DecidableEq κ]
     Function.Bijective (vectorGroupHom p b b A) ↔ IsUnit A := by
   constructor
   · intro h
-    -- The inverse of a bijective bialgebra map is a bialgebra map, hence comes from a matrix.
     have h' : Function.Bijective (vectorGroupHomEquiv p hR b b A) := by
-      simpa [Function.Bijective, Function.Injective, Function.Surjective] using h
+      rwa [funext (vectorGroupHomEquiv_apply p hR b b A)]
+    -- The inverse of a bijective bialgebra map is a bialgebra map, so `A` is a unit because its
+    -- image under `vectorGroupEndMulEquiv` is one.
     let e := BialgEquiv.ofBijective _ h'
-    obtain ⟨B, hB⟩ := (vectorGroupHomEquiv p hR b b).surjective e.symm.toBialgHom
-    have hinj := vectorGroupHom_injective p (Fact.out : p.Prime).one_lt b b
-    have hA (x) : vectorGroupHom p b b A x = e x := (vectorGroupHomEquiv_apply p hR b b A x).symm
-    have hB (x) : vectorGroupHom p b b B x = e.symm x := by
-      rw [← vectorGroupHomEquiv_apply p hR, hB, BialgEquiv.coe_toBialgHom]
-    refine isUnit_iff_exists.2 ⟨B, hinj ?_, hinj ?_⟩ <;>
-      refine AlgHom.ext fun x ↦ ?_ <;>
-      simp [vectorGroupHom_mul p hF hR b b b, hA, hB]
+    have he : e.toBialgHom = vectorGroupHomEquiv p hR b b A :=
+      BialgHom.ext fun x ↦ congrFun (BialgEquiv.coe_ofBijective _ h') x
+    rw [← MulEquiv.isUnit_map (vectorGroupEndMulEquiv p hF hR b), ← isUnit_unop,
+      unop_vectorGroupEndMulEquiv_apply, ← he]
+    exact isUnit_iff_exists.2 ⟨e.symm.toBialgHom, e.comp_symm, e.symm_comp⟩
   · rintro ⟨u, rfl⟩
     refine Function.bijective_iff_has_inverse.2 ⟨vectorGroupHom p b b ↑u⁻¹, ?_, ?_⟩ <;>
       intro x <;>
