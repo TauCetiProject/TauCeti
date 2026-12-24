@@ -77,9 +77,10 @@ theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
       (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d') := by
   obtain ⟨⟨g, hg⟩, -⟩ :=
     (HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq d d').surjective 1
-  have hD : (d⁄dX.restrictScalars R : Derivation R R⟦X⟧ R⟦X⟧) = d⁄dX :=
-    Derivation.ext fun f ↦ Derivation.restrictScalars_apply R d⁄dX f
-  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨g, hD ▸ hg⟩
+  refine Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨g, ?_⟩
+  convert hg using 2
+  ext f
+  rw [Derivation.restrictScalars_apply]
 
 end
 
