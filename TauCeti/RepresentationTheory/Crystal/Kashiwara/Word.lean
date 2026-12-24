@@ -156,10 +156,9 @@ theorem wt_of_eWord_eq_some {w : List ι} {x y : B} (h : c.eWord w x = some y) :
 roots are linearly independent. -/
 theorem wt_ne_add_root_of_fWord_eq_some {w : List ι} {x y : B} (h : c.fWord w x = some y) (i : ι) :
     c.wt y ≠ c.wt x + D.root i := fun hy => by
-  have h0 : ((w ++ [i]).map D.root).sum = (([] : List ι).map D.root).sum := by
-    rw [wt_of_fWord_eq_some h, sub_eq_iff_eq_add, add_assoc, left_eq_add, add_comm] at hy
-    simpa using hy
-  simpa using D.linearIndependent_root.sum_map_eq_sum_map_iff.1 h0
+  refine D.list_sum_map_root_ne_zero (List.cons_ne_nil i w) ?_
+  rw [wt_of_fWord_eq_some h, sub_eq_iff_eq_add, add_assoc, left_eq_add] at hy
+  simpa using hy
 
 /-- Two lowering words carrying `x` to the same element are permutations of each other, as the
 simple roots are linearly independent. -/
