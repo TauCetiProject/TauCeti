@@ -76,11 +76,11 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- **The glued Floer cylinders form a family parametrized by the neck length.** Let the data `J`,
 `H` and the exponent `2 < q < ∞` be as in
 `TauCeti.SymplecticForm.exists_eventually_exists_mem_range_ae_floer_preglue_add`. Let `u` and `v` be
-`C³` Floer trajectories of period one in `t`, converging to the orbit `x` in `C¹` at the
-exponential rate `κ > 0`, uniformly in `t ∈ [0, 1]`, as `s → +∞` and `s → -∞`, whose infinitesimal
-translations `∂s u` and `∂s v` have jets in `L^q` on the strip, and suppose that `D_u` and `D_v`
-have bounded right inverses and index one. Let `zu`, `zv` be points and `lu`, `lv` functionals
-with `lu (∂s u zu) ≠ 0` and `lv (∂s v zv) ≠ 0`.
+`C³` Floer trajectories of period one in `t` with bounded `t`-derivatives, converging to the orbit
+`x` in `C¹` at the exponential rate `κ > 0`, uniformly in `t ∈ [0, 1]`, as `s → +∞` and `s → -∞`,
+whose infinitesimal translations `∂s u` and `∂s v` have jets in `L^q` on the strip, and suppose
+that `D_u` and `D_v` have bounded right inverses and index one. Let `zu`, `zv` be points and `lu`,
+`lv` functionals with `lu (∂s u zu) ≠ 0` and `lv (∂s v zv) ≠ 0`.
 
 Then there are constants `C'` and `r > 0` and sections `ξ_R ∈ W^{1,q}` such that for every large
 gluing parameter `R` the section `ξ_R` satisfies the neck constraints, `‖ξ_R‖ ≤ C' e^{-κ R}` and

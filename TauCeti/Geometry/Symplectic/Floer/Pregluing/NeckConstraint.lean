@@ -108,8 +108,8 @@ theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R
   · gcongr
     exact le_max_right _ _
 
-/-- As the neck grows, the neck constraints of the translate `ζ(· + R, ·)` tend to
-`(lu (ζ zu), 0)`. -/
+/-- For `2 < q < ∞`, as the neck grows, the neck constraints of the translate `ζ(· + R, ·)` tend
+to `(lu (ζ zu), 0)`. -/
 theorem tendsto_neckConstraint_translate_left (hq : 2 < q) (hqt : q ≠ ∞) (zu zv : ℝ × ℝ)
     (lu lv : V →L[ℝ] ℝ) (ζ : W1p V q) :
     Tendsto (fun R ↦ neckConstraint q zu zv lu lv R
@@ -125,8 +125,8 @@ theorem tendsto_neckConstraint_translate_left (hq : 2 < q) (hqt : q ≠ ∞) (zu
   simp only [neckConstraint_apply, continuousValue_translate hq hqt, sub_add_cancel]
   exact tendsto_const_nhds.prodMk_nhds h'
 
-/-- As the neck grows, the neck constraints of the translate `ζ(· - R, ·)` tend to
-`(0, lv (ζ zv))`. -/
+/-- For `2 < q < ∞`, as the neck grows, the neck constraints of the translate `ζ(· - R, ·)` tend
+to `(0, lv (ζ zv))`. -/
 theorem tendsto_neckConstraint_translate_right (hq : 2 < q) (hqt : q ≠ ∞) (zu zv : ℝ × ℝ)
     (lu lv : V →L[ℝ] ℝ) (ζ : W1p V q) :
     Tendsto (fun R ↦ neckConstraint q zu zv lu lv R
@@ -184,8 +184,9 @@ private theorem tendsto_norm_floerSobolevOperator_preglue_sub (ω : SymplecticFo
 
 /-- **Translates of the kernel of one piece are nearly in the kernel along the pre-glued map.**
 Under the hypotheses of
-`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, let `ζ` lie in the
-kernel of `D_u`. Then `D_{w_R} (ζ(· + R, ·))` tends to zero in `L^q` as the neck grows. -/
+`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, for a finite exponent
+`q`, let `ζ` lie in the kernel of `D_u`. Then `D_{w_R} (ζ(· + R, ·))` tends to zero in `L^q` as
+the neck grows. -/
 theorem tendsto_floerSobolevOperator_preglue_translate_left (ω : SymplecticForm V) (hq : q ≠ ∞)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
@@ -216,8 +217,9 @@ theorem tendsto_floerSobolevOperator_preglue_translate_left (ω : SymplecticForm
 
 /-- **Translates of the kernel of the second piece are nearly in the kernel along the pre-glued
 map.** Under the hypotheses of
-`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, let `ζ` lie in the
-kernel of `D_v`. Then `D_{w_R} (ζ(· - R, ·))` tends to zero in `L^q` as the neck grows. -/
+`TauCeti.SymplecticForm.eventually_norm_floerSobolevOperator_preglue_sub_le`, for a finite exponent
+`q`, let `ζ` lie in the kernel of `D_v`. Then `D_{w_R} (ζ(· - R, ·))` tends to zero in `L^q` as
+the neck grows. -/
 theorem tendsto_floerSobolevOperator_preglue_translate_right (ω : SymplecticForm V) (hq : q ≠ ∞)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)

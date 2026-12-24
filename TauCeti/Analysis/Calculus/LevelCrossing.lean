@@ -67,20 +67,15 @@ theorem exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt {ι : Type*} {l : 
     rw [Real.ball_eq_Ioo] at ha hb ⊢
     exact ordConnected_Ioo.uIcc_subset ha hb hx
   -- Take the crossing closest to `x₀`.
-  classical
-  let s (i : ι) : ℝ := if h : ∃ x, f i x = g x₀ ∧ ∀ y, f i y = g x₀ → dist x x₀ ≤ dist y x₀ then
-    h.choose else x₀
-  have hs : ∀ᶠ i in l, f i (s i) = g x₀ ∧ ∀ y, f i y = g x₀ → dist (s i) x₀ ≤ dist y x₀ := by
+  have hclosest : ∀ᶠ i in l, ∃ x, f i x = g x₀ ∧ ∀ y, f i y = g x₀ → dist x x₀ ≤ dist y x₀ := by
     filter_upwards [hf, hcross 1 one_pos] with i hi hx
     obtain ⟨x, -, hx⟩ := hx
     obtain ⟨y, hy, hyd⟩ := (isClosed_singleton.preimage hi).exists_infDist_eq_dist
       (s := f i ⁻¹' {g x₀}) ⟨x, hx⟩ x₀
-    have h : ∃ x, f i x = g x₀ ∧ ∀ y, f i y = g x₀ → dist x x₀ ≤ dist y x₀ :=
-      ⟨y, hy, fun z hz ↦ by
-        rw [dist_comm y, dist_comm z, ← hyd]
-        exact Metric.infDist_le_dist_of_mem hz⟩
-    simp only [s, dite_eq_left h]
-    exact h.choose_spec
+    refine ⟨y, hy, fun z hz ↦ ?_⟩
+    rw [dist_comm y, dist_comm z, ← hyd]
+    exact Metric.infDist_le_dist_of_mem hz
+  obtain ⟨s, hs⟩ := Filter.skolem.1 hclosest
   refine ⟨s, Metric.tendsto_nhds.2 fun ε hε ↦ ?_, hs.mono fun _ h ↦ h.1⟩
   filter_upwards [hs, hcross ε hε] with i hi ⟨x, hx, hxc⟩
   exact (hi.2 x hxc).trans_lt hx
