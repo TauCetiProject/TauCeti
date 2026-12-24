@@ -243,9 +243,8 @@ instance isQuasicoherent_supportedQuotient
 
 /-- Over every open `W`, the inclusion of the supported kernel is injective on sections. -/
 theorem supportedKernelι_app_injective (W : Y.Opens) :
-    Function.Injective ((N.supportedKernelι j).app W) := fun s t h ↦
-  (ModuleCat.mono_iff_injective _).mp ((sectionsFunctor W).map_mono (N.supportedKernelι j))
-    (by rwa [sectionsFunctor_map_hom_apply, sectionsFunctor_map_hom_apply])
+    Function.Injective ((N.supportedKernelι j).app W) :=
+  (N.supportedKernelι j).app_injective_of_mono W
 
 /-- **The sections of the supported kernel.** Over an open `W`, a section of `N` comes from the
 supported kernel exactly when it vanishes on `j ''ᵁ (j ⁻¹ᵁ W)`, the intersection of `W` with
