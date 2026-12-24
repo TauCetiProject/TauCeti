@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Rpow
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -36,6 +37,8 @@ homogeneous `Hom(F, E)`-valued symbol of degree `m`
 (`TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`). Here the frames are not
 orthonormal, so the matrix of `s(x, ξ)†` is not the adjoint of the matrix `B` of `s(x, ξ)`: it is
 `K_E⁻¹ B† K_F` for the Gram operators `K_E`, `K_F` of the frames, which depend smoothly on `x`.
+On a compact manifold, the principal symbol of a formal adjoint of `P` is `σ_m(P)†`
+(`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq`).
 
 **The modulus.** If `s` is injective at every nonzero covector, the Gram symbol `s† s` is
 positive and injective there (`TauCeti.isPositive_and_injective_sectionSymbolAdjoint_comp_self`), so
@@ -58,6 +61,8 @@ nonzero covectors.
   of fibre maps.
 * `TauCeti.sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols`: adjoints of smooth
   homogeneous symbols.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq`:
+  the principal symbol of a formal adjoint is the fibrewise adjoint.
 * `TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_mem_sectionHomogeneousCotangentSymbols`:
   the real powers of the Gram symbol `s† s` are smooth homogeneous symbols.
 * `TauCeti.sectionSymbolRpow_sectionSymbolAdjoint_comp_self_half_eq_operatorAbs`: the square root
@@ -73,8 +78,8 @@ public section
 
 noncomputable section
 
-open Bundle Module Set
-open scoped ComplexOrder ContDiff Manifold Topology
+open Bundle MeasureTheory Module Set
+open scoped ComplexOrder ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti
 
@@ -326,6 +331,28 @@ theorem sectionSymbolAdjoint_mem_sectionHomogeneousCotangentSymbols
         apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc,
         map_smulₛₗ, Complex.conj_ofReal])
     fun x₀ _ he ↦ exists_contDiffOn_sectionSymbolAdjoint_frameMatrix hs hE hF x₀ he
+
+/-- **The principal symbol of a formal adjoint is the fibrewise adjoint.** On a compact manifold,
+let the Hermitian metrics of `E` and `F` be smooth and `μ` a measure, finite on compact sets, with
+a smooth positive density. If `P : Γ(E) → Γ(F)` is a classical pseudodifferential operator of order
+`m` and `∫ ⟪P u, v⟫_ℂ dμ = ∫ ⟪u, Q v⟫_ℂ dμ` for all smooth sections `u` and `v`, then
+`σ_m(Q) = σ_m(P)†`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq
+    [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M}
+    [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPQ : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, Q v x⟫_ℂ ∂μ) :
+    sectionClassicalPrincipalSymbol m Q =
+      sectionSymbolAdjoint V W (sectionClassicalPrincipalSymbol m P) :=
+  funext₂ fun x ξ ↦ LinearMap.ext fun w ↦ ext_inner_left ℂ fun u ↦ by
+    rw [sectionSymbolAdjoint_inner_right,
+      inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPQ]
 
 end Smooth
 
