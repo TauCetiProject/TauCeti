@@ -21,8 +21,9 @@ function is `μ(s, t) = (-1)^(ρ(t) - ρ(s))` for all `s ≤ t`. Boolean algebra
 
 In terms of the sign twist `f ↦ ((s, t) ↦ (-1)^(ρ(s) + ρ(t)) f(s, t))` of the incidence algebra,
 which is a ring automorphism (`TauCeti.incidenceSignTwist`), a poset is Eulerian exactly when the
-Möbius function is the twist of the zeta function (`TauCeti.isEulerian_iff_mu_eq`). Hence
-`μ^m` is the twist of `ζ^m` for every `m`, and since the zeta polynomial `Z(s, t; x)` takes the
+Möbius function is the twist of the zeta function
+(`TauCeti.isEulerian_iff_mu_eq_incidenceSignTwist_zeta`). Hence `μ^m` is the twist of `ζ^m` for
+every `m`, and since the zeta polynomial `Z(s, t; x)` takes the
 values `ζ^m(s, t)` at `x = m` and `μ^m(s, t)` at `x = -m`, it satisfies the reciprocity
 `Z(s, t; -x) = (-1)^(ρ(t) - ρ(s)) Z(s, t; x)`. Conversely, reciprocity on every interval
 evaluated at `x = 1` gives back the Eulerian condition.
@@ -34,15 +35,16 @@ evaluated at `x = 1` gives back the Eulerian condition.
 
 ## Main results
 
-* `TauCeti.isEulerian_iff_mu_eq`: `P` is Eulerian if and only if `μ` is the sign twist of `ζ`.
+* `TauCeti.isEulerian_iff_mu_eq_incidenceSignTwist_zeta`: `P` is Eulerian if and only if `μ` is
+  the sign twist of `ζ`.
 * `TauCeti.IsEulerian.mu_pow_eq_incidenceSignTwist_zeta_pow`: in an Eulerian poset `μ^m` is the
   sign twist of `ζ^m`, and `TauCeti.IsEulerian.mu_pow_apply`: in entries,
   `μ^m(s, t) = (-1)^(ρ(t) - ρ(s)) ζ^m(s, t)`.
-* `TauCeti.IsEulerian.zetaPoly_comp_neg`: *reciprocity of the zeta polynomial*, for every pair
+* `TauCeti.IsEulerian.zetaPoly_comp_neg_X`: *reciprocity of the zeta polynomial*, for every pair
   `s, t` of an Eulerian poset, `Z(s, t; -x) = (-1)^(ρ(t) - ρ(s)) Z(s, t; x)`; and
-  `TauCeti.IsEulerian.zetaPoly_bot_top_comp_neg`, its case `Z(P, -x) = (-1)^n Z(P, x)` for a
+  `TauCeti.IsEulerian.zetaPoly_bot_top_comp_neg_X`, its case `Z(P, -x) = (-1)^n Z(P, x)` for a
   bounded Eulerian poset of rank `n`.
-* `TauCeti.isEulerian_iff_forall_zetaPoly_comp_neg`: conversely, reciprocity of the zeta
+* `TauCeti.isEulerian_iff_forall_zetaPoly_comp_neg_X`: conversely, reciprocity of the zeta
   polynomial of every interval characterizes Eulerian posets.
 * `TauCeti.isEulerian_finset`: the boolean algebra `Finset α` is Eulerian.
 
@@ -90,7 +92,7 @@ theorem IsEulerian.mu_eq_incidenceSignTwist_zeta (R : Type*) [Ring R] [Decidable
 
 /-- A locally finite graded poset is Eulerian if and only if its Möbius function is the sign twist
 `(s, t) ↦ (-1)^(ρ(s) + ρ(t)) ζ(s, t)` of its zeta function. -/
-theorem isEulerian_iff_mu_eq [DecidableLE P] :
+theorem isEulerian_iff_mu_eq_incidenceSignTwist_zeta [DecidableLE P] :
     IsEulerian P ↔ mu ℤ = incidenceSignTwist (grade ℕ) (zeta ℤ : IncidenceAlgebra ℤ P) := by
   refine ⟨fun hP => hP.mu_eq_incidenceSignTwist_zeta ℤ, fun h s t hst => ?_⟩
   rw [h, incidenceSignTwist_apply_of_le _ _ (grade_mono hst), zeta_of_le hst, mul_one]
@@ -114,7 +116,7 @@ theorem IsEulerian.mu_pow_apply (R : Type*) [Ring R] [DecidableLE P] (hP : IsEul
 
 /-- *Reciprocity of the zeta polynomial*: for all `s, t` in an Eulerian poset,
 `Z(s, t; -x) = (-1)^(ρ(t) - ρ(s)) Z(s, t; x)`. -/
-theorem IsEulerian.zetaPoly_comp_neg (hP : IsEulerian P) (s t : P) :
+theorem IsEulerian.zetaPoly_comp_neg_X (hP : IsEulerian P) (s t : P) :
     (zetaPoly s t).comp (-X) = (-1) ^ (grade ℕ t - grade ℕ s) * zetaPoly s t := by
   classical
   -- Both sides agree at every natural number `m`.
@@ -127,15 +129,16 @@ theorem IsEulerian.zetaPoly_comp_neg (hP : IsEulerian P) (s t : P) :
 /-- *Reciprocity characterizes Eulerian posets*: a locally finite graded poset is Eulerian if and
 only if `Z(s, t; -x) = (-1)^(ρ(t) - ρ(s)) Z(s, t; x)` for all `s ≤ t`. At `x = 1` this identity
 reads `μ(s, t) = (-1)^(ρ(t) - ρ(s)) ζ(s, t)`. -/
-theorem isEulerian_iff_forall_zetaPoly_comp_neg :
+theorem isEulerian_iff_forall_zetaPoly_comp_neg_X :
     IsEulerian P ↔ ∀ ⦃s t : P⦄, s ≤ t →
       (zetaPoly s t).comp (-X) = (-1) ^ (grade ℕ t - grade ℕ s) * zetaPoly s t := by
   classical
-  refine ⟨fun hP s t _ => hP.zetaPoly_comp_neg s t, fun h s t hst => ?_⟩
-  have h1 := congrArg (eval 1) (h hst)
-  simp only [eval_comp, eval_neg, eval_X, eval_mul, eval_pow, eval_one] at h1
-  rw [← Nat.cast_one, eval_natCast_zetaPoly, eval_neg_natCast_zetaPoly, pow_one, pow_one,
-    zeta_of_le hst, mul_one, ← map_mu (Int.castRingHom ℚ) (map_one _), eq_intCast] at h1
+  refine ⟨fun hP s t _ => hP.zetaPoly_comp_neg_X s t, fun h s t hst => ?_⟩
+  -- Evaluating at `x = 1` gives `μ(s, t) = (-1)^(ρ(t) - ρ(s)) ζ(s, t)` over `ℚ`.
+  have h1 := congrArg (eval ((1 : ℕ) : ℚ)) (h hst)
+  simp only [eval_comp, eval_neg, eval_X, eval_mul, eval_pow, eval_one, eval_natCast_zetaPoly,
+    eval_neg_natCast_zetaPoly, pow_one, zeta_of_le hst, mul_one] at h1
+  rw [← map_mu (Int.castRingHom ℚ) (map_one _), eq_intCast] at h1
   exact_mod_cast h1
 
 end Defs
@@ -148,9 +151,9 @@ variable {P : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P] [Or
 /-- *Reciprocity of the zeta polynomial of a bounded Eulerian poset*: if `P` has rank
 `n = ρ(⊤)`, then its zeta polynomial `Z(P, x) = Z(⊥, ⊤; x)` satisfies
 `Z(P, -x) = (-1)^n Z(P, x)`. -/
-theorem IsEulerian.zetaPoly_bot_top_comp_neg (hP : IsEulerian P) :
+theorem IsEulerian.zetaPoly_bot_top_comp_neg_X (hP : IsEulerian P) :
     (zetaPoly (⊥ : P) ⊤).comp (-X) = (-1) ^ grade ℕ (⊤ : P) * zetaPoly (⊥ : P) ⊤ := by
-  rw [hP.zetaPoly_comp_neg, grade_bot, Nat.bot_eq_zero, Nat.sub_zero]
+  rw [hP.zetaPoly_comp_neg_X, grade_bot, Nat.bot_eq_zero, Nat.sub_zero]
 
 end Bounded
 
