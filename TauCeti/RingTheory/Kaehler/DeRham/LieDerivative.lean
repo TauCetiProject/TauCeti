@@ -524,6 +524,7 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
     simp only [map_add]
     rw [← ihx, ← ihy]
     abel
+
 /-- **Naturality of left contraction on relative de Rham forms**: if `f : A →ₐ[R] B` intertwines
 relative derivations `δA : Derivation R A A` and `δB : Derivation R B B`, then
 `TauCeti.KaehlerDeRham.map f` intertwines contraction with `δA.liftKaehlerDifferential` and
