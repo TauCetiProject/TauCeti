@@ -25,7 +25,10 @@ and a map `i : X ⟶ ℙ^N`, and let `z₀` be a `k`-point of `X`.
 * `exists_generic_chart`: some étale chart `c` of `X` carries homogeneous coordinates `w` of `i`
   with `∑ j, Λ 0 j • w j = 1` for linear forms `Λ`, and embeds by `κ` into a field in which
   `κ ∘ w` has the Noether normalization `Λ`, while the coordinates of `i z₀` lie on the cone of
-  `κ ∘ w`: `κ` is the generic point of an irreducible component of `X` through `z₀`.
+  `κ ∘ w`. In the proof `κ` is the map to the residue field at a minimal prime `q` of the algebra
+  of a chart `c₀` whose locus contains `z₀`, with `q` inside the kernel of the point `z₀`, and `c`
+  is a principal localization of `c₀`. The statement records only that `i z₀` lies on the cone;
+  `z₀` need not lie in the locus of `c`.
 
 ## References
 
@@ -68,7 +71,8 @@ end EtaleChart
 map `i : X ⟶ ℙ^N`, and let `z₀` be a `k`-point of `X`. There are an étale chart `c` of `X`, an
 injective map `κ` from its algebra to a field, homogeneous coordinates `w` of `i` at the point of
 `c`, linear forms `Λ` with `∑ j, Λ 0 j • w j = 1` that are a Noether normalization of `κ ∘ w`, and
-coordinates `v` of `i z₀` on the cone of `κ ∘ w`. -/
+coordinates `v` of `i z₀` on the cone of `κ ∘ w`. The point `z₀` itself need not lie in the locus
+of `c`. -/
 theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d N : ℕ}
     (hX : HasAtlas X d) (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
     (z₀ : X.obj (op (op (.of k k)))) :
@@ -90,7 +94,7 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   -- `ζ ∘ w₀` is unimodular in `k`, so some `w₀ j` is outside `ker ζ`.
   have hv : Ideal.span (Set.range (ζ.hom ∘ w₀)) = ⊤ := span_range_comp_eq_top ζ hw₀
   obtain ⟨j₀, hj₀⟩ := exists_isUnit_of_span_eq_top (K := k) hv
-  -- A minimal prime `q` below `ker ζ`, the generic point of a component through `z₀`.
+  -- A minimal prime `q` below `ker ζ`: a component of the algebra of `c₀` through `z₀`.
   have := RingHom.ker_isPrime ζ.hom.toRingHom
   obtain ⟨q, hq, hqζ⟩ :=
     Ideal.exists_minimalPrimes_le (I := ⊥) (J := RingHom.ker ζ.hom.toRingHom) bot_le
