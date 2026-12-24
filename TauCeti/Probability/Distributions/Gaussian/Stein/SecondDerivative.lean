@@ -34,7 +34,8 @@ that `w ↦ w f_h(w)` is antitone for monotone `h`. If the slopes of `h` lie in 
 this to `h(x) - a x` and `b x - h(x)`, whose Stein solutions are `f_h + a` and `-(f_h + b)`,
 bounds the increments of `f_h′ = w f_h + h - ∫ h dγ` by `(b - a)` times those of `w`.
 
-The constant `2K` cannot be lowered. For `h(x) = K |x - a|` the slopes of `h` jump from `-K` to
+The constant `2K` cannot be lowered, as Daly remarks on p. 577. Here this is shown with the
+following family of test functions. For `h(x) = K |x - a|` the slopes of `h` jump from `-K` to
 `K` at `a`, and left of `a` the Stein solution is explicit: with `g(x) = (x - a)⁺`,
 `f_h′(w) = -2K E (Z - a)⁺ (1 + w Φ(w)/φ(w))` for `w ≤ a`. Its left derivative at `a` has absolute
 value `2K (1 - a R(a)) (a φ(a) + (1 + a²) Φ(a))`, where `R = (1 - Φ)/φ` is the Mills ratio. By the
@@ -59,7 +60,7 @@ rational Mills ratio bound `1 - a R(a) > 1/(a² + 3)` it is at least
 * L. H. Y. Chen, L. Goldstein and Q.-M. Shao, *Normal Approximation by Stein's Method*,
   Springer, 2011, Lemma 2.4, p. 16.
 * F. Daly, *Upper bounds for Stein-type operators*, Electronic Journal of Probability 13 (2008),
-  566–587, Theorem 1.1 and Lemmas 2.1 and 2.2.
+  566–587, Theorem 1.1, Lemmas 2.1 and 2.2, and the sharpness remark on p. 577.
 * N. Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210–293, Lemma 2.5.
 -/
 
@@ -170,8 +171,7 @@ private theorem deriv_steinSolution_max_sub_of_le {a w : ℝ} (hw : w ≤ a) :
     deriv (steinSolution fun x => max (x - a) 0) w =
       -(∫ x, max (x - a) 0 ∂gaussianReal 0 1) *
         (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) := by
-  have hL : LipschitzWith 1 fun x : ℝ => max (x - a) 0 := by
-    simpa using (LipschitzWith.id.sub (LipschitzWith.const a)).max_const 0
+  have hL := lipschitzWith_max_sub_const_zero a
   have hint := IsGaussian.integrable_of_lipschitzWith (μ := gaussianReal 0 1) hL
   have hzero : ∫ t in Iic w, max (t - a) 0 ∂gaussianReal 0 1 = 0 :=
     setIntegral_eq_zero_of_forall_eq_zero fun t ht => max_eq_right (by linarith [mem_Iic.1 ht])
@@ -179,8 +179,8 @@ private theorem deriv_steinSolution_max_sub_of_le {a w : ℝ} (hw : w ≤ a) :
     ← cdf_eq_real, max_eq_right (by linarith)]
   ring
 
-/-- If `w ↦ s f_g′(w)` is `C`-Lipschitz for `g(x) = (x - a)⁺`, then its left derivative at `a`,
-`-s E (Z - a)⁺ (a + (1 + a²) Φ(a)/φ(a))`, is at most `C` in absolute value. -/
+/-- If `w ↦ s f_g′(w)` is `C`-Lipschitz for `g(x) = (x - a)⁺`, then the negative of its left
+derivative at `a`, `s E (Z - a)⁺ (a + (1 + a²) Φ(a)/φ(a))`, is at most `C`. -/
 private theorem mul_le_of_lipschitzWith_deriv_steinSolution {a s : ℝ} {C : ℝ≥0}
     (hC : LipschitzWith C fun w => s * deriv (steinSolution fun x => max (x - a) 0) w) :
     s * (∫ x, max (x - a) 0 ∂gaussianReal 0 1) *
@@ -228,8 +228,8 @@ private theorem deriv_steinSolution_mul_abs_sub (K a : ℝ) :
     deriv (steinSolution fun x => K * |x - a|) =
       fun w => 2 * K * deriv (steinSolution fun x => max (x - a) 0) w := by
   set g : ℝ → ℝ := fun x => max (x - a) 0 with hg_def
-  have hg : Integrable g (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith
-    (K := 1) (by simpa using (LipschitzWith.id.sub (LipschitzWith.const a)).max_const 0)
+  have hg : Integrable g (gaussianReal 0 1) :=
+    IsGaussian.integrable_of_lipschitzWith (lipschitzWith_max_sub_const_zero a)
   have hid : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
   have he : (fun x => K * |x - a|) = ((2 * K) • g - K • id) + fun _ => K * a := by
@@ -252,8 +252,9 @@ private theorem deriv_steinSolution_mul_abs_sub (K a : ℝ) :
 
 /-- **The constant `2K` is optimal.** If the derivative of the Stein solution of every
 `K`-Lipschitz test function is `C`-Lipschitz, then `2K ≤ C`, so the constant of
-`TauCeti.Probability.lipschitzWith_deriv_steinSolution` cannot be lowered. Already the test
-functions `x ↦ K |x - a|`, for large `a`, need `C` arbitrarily close to `2K`. -/
+`TauCeti.Probability.lipschitzWith_deriv_steinSolution` cannot be lowered (Daly, p. 577, remarks
+that this bound is sharp). Already the test functions `x ↦ K |x - a|`, for large `a`, need `C`
+arbitrarily close to `2K`. -/
 theorem two_mul_le_of_forall_lipschitzWith_deriv_steinSolution {K C : ℝ≥0}
     (hC : ∀ h : ℝ → ℝ, LipschitzWith K h → LipschitzWith C (deriv (steinSolution h))) :
     2 * K ≤ C := by
