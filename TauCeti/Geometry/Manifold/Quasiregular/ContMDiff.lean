@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.NormDet
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -295,9 +296,9 @@ theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [Normed
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, V)) (n := 1)
   have hnorm (x : V) (v : TangentSpace 𝓘(ℝ, V) x) :
       ‖mfderiv 𝓘(ℝ, V) 𝓘(ℝ, V) L x v‖ = ‖v‖ := by
-    rw [mfderiv_eq_fderiv, L.fderiv, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace,
-      NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
-    exact L.norm_map v
+    have h := L.toAffineIsometryEquiv.toRiemannianIsometry.norm_mfderiv x v
+    rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,
+      LinearIsometryEquiv.coe_toAffineIsometryEquiv] at h
   have hrev (x : V) : IsOrientationReversingAt o o L x := by
     simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
       isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x
