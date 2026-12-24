@@ -94,8 +94,8 @@ theorem withGradient_apply_left_self (hv : α v ≠ 0) (z : V) : g.withGradient 
   ring
 
 /-- For symmetric `g`, `g' (w, z) = g (P w, P z) + α w * α z / α v` with
-`P w = w - (α w / α v) • v` the projection onto the kernel of `α` along `v`. If `α v = 0`, both
-sides are `g w z`. -/
+`P w = w - (α w / α v) • v`. When `α v ≠ 0`, `P` is the projection onto the kernel of `α` along
+`v`; when `α v = 0`, `P` is the identity and both sides are `g w z`. -/
 theorem withGradient_apply_eq (hg : ∀ w z, g w z = g z w) (w z : V) :
     g.withGradient α v w z =
       g (w - (α w / α v) • v) (z - (α z / α v) • v) + α w * α z / α v := by
