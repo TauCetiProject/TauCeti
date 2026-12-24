@@ -804,6 +804,14 @@ theorem _root_.Module.Basis.comoduleWeightSpace_eq_span (g : G) :
     rw [Set.mem_ofPred_eq] at hi
     exact hi ▸ hb i
 
+/-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
+dimension of the `g`-weight space is the number of basis vectors of weight `g`. -/
+theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card [StrongRankCondition R] (g : G) :
+    finrank R (weightSpace R G V g) = Nat.card {i // wt i = g} := by
+  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
+    ← Nat.card_coe_set_eq]
+  rfl
+
 end Semiring
 
 variable {k : Type u} {G : Type v} [Field k]
@@ -819,15 +827,6 @@ theorem exists_basis_mem_weightSpace [FiniteDimensional k V] :
     Module.Free.chooseBasis k (weightSpace k G V g)
   exact ⟨_, FiniteDimensional.fintypeBasisIndex b, b, Sigma.fst,
     (isInternal_weightSpace k G V).collectedBasis_mem _⟩
-
-/-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
-dimension of the `g`-weight space is the number of basis vectors of weight `g`. -/
-theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
-    (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
-    finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
-  rw [b.comoduleWeightSpace_eq_span wt hb g, b.linearIndependent.finrank_span_image,
-    ← Nat.card_coe_set_eq]
-  rfl
 
 end WeightBasis
 
