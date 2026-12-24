@@ -51,9 +51,9 @@ decreasing rearrangement is the sequence of approximation numbers of `T`.
   followed by zeros.
 * `IsCompactOperator.exists_orthonormal_hasSum_rankOne`: the singular value decomposition of a
   compact operator from a Hilbert space.
-* `ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne`: the singular value decomposition of
-  a finite-rank operator from a Hilbert space, as a finite sum whose coefficients are its
-  approximation numbers.
+* `LinearMap.HasFiniteRange.exists_orthonormal_eq_sum_smul_rankOne`: the singular value
+  decomposition of a finite-rank operator from a Hilbert space, as a finite sum whose coefficients
+  are its approximation numbers.
 
 ## References
 
@@ -265,7 +265,7 @@ theorem Orthonormal.exists_equiv_singularValue_sum_smul_rankOne {ι : Type*} {e 
 rank from a Hilbert space to an inner product space is a finite sum `T = ∑ᵢ σᵢ ⟪eᵢ, ·⟫ fᵢ` with
 `(eᵢ)` and `(fᵢ)` orthonormal and `σᵢ > 0`. The coefficients are the approximation numbers of `T` in
 nonincreasing order: `σᵢ = aᵢ(T)`. -/
-theorem ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[𝕜] F}
+theorem LinearMap.HasFiniteRange.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[𝕜] F}
     (hT : (T : E →ₗ[𝕜] F).HasFiniteRange) :
     ∃ (n : ℕ) (e : Fin n → E) (f : Fin n → F) (σ : Fin n → ℝ), Orthonormal 𝕜 e ∧
       Orthonormal 𝕜 f ∧ (∀ i, 0 < σ i) ∧ (∀ i, σ i = T.singularValue i) ∧
@@ -275,7 +275,7 @@ theorem ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[�
   -- Each `fᵢ = σᵢ⁻¹ T eᵢ` lies in the finite-dimensional range of `T`, so there are finitely many.
   have hfT (i : ι) : f i ∈ LinearMap.range (T : E →ₗ[𝕜] F) :=
     ⟨((σ i)⁻¹ : 𝕜) • e i, by
-      rw [map_smul, coe_coe, he.apply_eq_of_hasSum_smul_rankOne hTσ,
+      rw [map_smul, ContinuousLinearMap.coe_coe, he.apply_eq_of_hasSum_smul_rankOne hTσ,
         inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 (hσ0 i).ne')]⟩
   have : FiniteDimensional 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) := Module.Finite.iff_fg.2 hT
   have hli : LinearIndependent 𝕜 fun i ↦ (⟨f i, hfT i⟩ : LinearMap.range (T : E →ₗ[𝕜] F)) :=

@@ -158,9 +158,9 @@ private theorem enorm_trace_comp_le_schattenGauge_mul_of_rank_le (X : F →L[�
       (by gcongr; exact enorm_le_schattenGauge ..)
   -- Both exponents are finite: apply Hölder's inequality to the singular values of `B` and the
   -- matrix entries of `X` along its singular vectors.
-  obtain ⟨n, e, f, σ, he, hf, -, -, rfl⟩ := exists_orthonormal_eq_sum_smul_rankOne <|
-    (mem_finiteRange_iff_hasFiniteRange 𝕜 E F).1
-      ((mem_finiteRange_iff_exists_rank_le 𝕜 E F).2 ⟨k, hB⟩)
+  have hBfin := (mem_finiteRange_iff_hasFiniteRange 𝕜 E F).1
+    ((mem_finiteRange_iff_exists_rank_le 𝕜 E F).2 ⟨k, hB⟩)
+  obtain ⟨n, e, f, σ, he, hf, -, -, rfl⟩ := hBfin.exists_orthonormal_eq_sum_smul_rankOne
   have htrace : (X ∘L ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i)).trace =
       ∑ i, ⟪e i, X (f i)⟫_𝕜 * σ i := by
     simpa [inner_smul_right, mul_comm] using
