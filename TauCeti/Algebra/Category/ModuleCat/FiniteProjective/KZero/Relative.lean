@@ -238,15 +238,20 @@ def equivRelativeExactK0 :
   RelativeExactK0.fromRelativeK0Equiv
     (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ)
 
+/-- The isomorphism of `K₀(f)` with Weibel's presentation is the canonical comparison
+`TauCeti.RelativeExactK0.fromRelativeK0`. Not `@[simp]`: it would rewrite the left-hand side of
+`TauCeti.KZero.Relative.equivRelativeExactK0_of`. -/
+theorem equivRelativeExactK0_apply (z : Relative f) :
+    equivRelativeExactK0 f z = RelativeExactK0.fromRelativeK0.{u} _ _ z :=
+  RelativeExactK0.fromRelativeK0Equiv_apply.{u} _ z
+
 /-- The isomorphism of `K₀(f)` with Weibel's presentation is the identity on triples. -/
 @[simp]
 theorem equivRelativeExactK0_of
     (x : (RingHom.op f).finiteProjectiveModulesExtendScalars ⊡
       (RingHom.op f).finiteProjectiveModulesExtendScalars) :
     equivRelativeExactK0 f (RelativeK0.of.{u} x) = RelativeExactK0.of.{u} x :=
-  (RelativeExactK0.fromRelativeK0Equiv_apply.{u}
-    (finiteProjectiveModulesExactStructure_nonempty_splitting_of_conflation Rᵐᵒᵖ) _).trans
-      (RelativeExactK0.fromRelativeK0_of.{u} x)
+  (equivRelativeExactK0_apply f _).trans (RelativeExactK0.fromRelativeK0_of.{u} x)
 
 /-- The inverse of the isomorphism of `K₀(f)` with Weibel's presentation is the identity on
 triples. -/

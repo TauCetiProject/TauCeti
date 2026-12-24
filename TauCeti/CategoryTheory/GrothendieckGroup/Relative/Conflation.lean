@@ -53,6 +53,8 @@ nevertheless the sum of the classes of its diagonal blocks, by
 
 * `TauCeti.RelativeExactK0.of_conflation` and `TauCeti.RelativeExactK0.of_trans`: the defining
   relations.
+* `TauCeti.RelativeExactK0.isConflation_binaryBicone`: direct sums of triples are conflations for
+  every `E`.
 * `TauCeti.RelativeExactK0.fromRelativeK0_surjective`: the comparison is surjective.
 * `TauCeti.RelativeExactK0.toExactK0_comp_fromRelativeK0` and
   `TauCeti.RelativeExactK0.map_comp_fromRelativeK0`: the comparison is compatible with the
@@ -133,19 +135,15 @@ private lemma isConflation_of_iso_of_isZero {x y z : T ⊡ T} (e : x ≅ y) (hz 
     E.conflation_of_splitting (.ofIsIsoOfIsZero _ (inferInstanceAs (IsIso ((π₂ T T).map e.hom)))
       (isZero_iff.1 hz).2)⟩
 
-variable [PreservesBiproductsOfShape WalkingPair T]
-
-variable (E) in
+variable (E) [PreservesBinaryBiproducts T] in
 /-- A direct sum of triples is a conflation: `x ⟶ x ⊞ y ⟶ y` is componentwise the biproduct
-conflation of `E`. -/
-private theorem exists_isConflation_tripleBiprod (x y : T ⊡ T) :
-    ∃ (i : x ⟶ RelativeK0.tripleBiprod T x y) (p : RelativeK0.tripleBiprod T x y ⟶ y)
-      (h : i ≫ p = 0), IsConflation E (ShortComplex.mk i p h) :=
-  have := preservesBinaryBiproducts_of_preservesBiproducts T
-  RelativeK0.tripleBiprod_eq_binaryBicone_pt x y ▸
-    -- The components of the bicone are the biproduct bicones, by `binaryBicone_inl_fst` and so on.
-    ⟨(binaryBicone x y).inl, (binaryBicone x y).snd, (binaryBicone x y).inl_snd,
-      E.conflation_biprodShortComplex x.fst y.fst, E.conflation_biprodShortComplex x.snd y.snd⟩
+conflation of `E`. Its middle term is `TauCeti.RelativeK0.tripleBiprod T x y`, by
+`TauCeti.RelativeK0.tripleBiprod_eq_binaryBicone_pt`. -/
+theorem isConflation_binaryBicone (x y : T ⊡ T) :
+    IsConflation E (ShortComplex.mk (binaryBicone x y).inl (binaryBicone x y).snd
+      (binaryBicone x y).inl_snd) :=
+  -- The components of the bicone are the biproduct bicones, by `binaryBicone_inl_fst` and so on.
+  ⟨E.conflation_biprodShortComplex x.fst y.fst, E.conflation_biprodShortComplex x.snd y.snd⟩
 
 end Conflation
 
@@ -314,9 +312,10 @@ variable [PreservesBiproductsOfShape WalkingPair T] [EssentiallySmall.{w} C] [Lo
 /-- The class of a direct sum of triples is the sum of the classes. -/
 @[simp]
 theorem of_tripleBiprod (x y : T ⊡ T) :
-    (of (RelativeK0.tripleBiprod T x y) : RelativeExactK0 E T) = of x + of y :=
-  let ⟨_, _, _, h⟩ := exists_isConflation_tripleBiprod E x y
-  of_conflation h
+    (of (RelativeK0.tripleBiprod T x y) : RelativeExactK0 E T) = of x + of y := by
+  have := preservesBinaryBiproducts_of_preservesBiproducts T
+  rw [RelativeK0.tripleBiprod_eq_binaryBicone_pt]
+  exact of_conflation (isConflation_binaryBicone E x y)
 
 variable (E T) in
 /-- **The comparison of the two presentations** of the relative group, from the one by direct sums
@@ -433,6 +432,15 @@ noncomputable def map (hF : E.IsConflationExact E' F) :
 lemma map_of (hF : E.IsConflationExact E' F) (x : T ⊡ T) :
     map F G e hF (of x) = of ((RelativeK0.tripleMap F G e).obj x) :=
   lift_of _ x
+
+/-- The map induced by a commuting square sends the class of `(P, α, Q)` to the class of
+`(F P, e_Q ∘ G α ∘ e_P⁻¹, F Q)`. -/
+lemma map_of_mk (hF : E.IsConflationExact E' F) {P Q : C} (α : T.obj P ≅ T.obj Q) :
+    map F G e hF (of ⟨P, Q, α⟩) =
+      of ⟨F.obj P, F.obj Q, (e.app P).symm ≪≫ G.mapIso α ≪≫ e.app Q⟩ :=
+  -- The image triple `(tripleMap F G e).obj (P, α, Q)` is this triple by the definition of
+  -- `tripleMap`.
+  map_of F G e hF _
 
 /-- The difference maps are natural in commuting squares. -/
 theorem toExactK0_comp_map (hF : E.IsConflationExact E' F) :

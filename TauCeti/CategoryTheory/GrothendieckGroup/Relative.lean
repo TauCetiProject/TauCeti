@@ -12,7 +12,6 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preaddit
 public import TauCeti.CategoryTheory.Preadditive.UnipotentCommutator
 
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
-import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # The relative Grothendieck group of a functor
@@ -978,6 +977,8 @@ lemma tripleMap_obj_trans {P Q S : C} (α : T.obj P ≅ T.obj Q) (β : T.obj Q �
 instance [HasZeroMorphisms C] [HasZeroMorphisms D] [T.PreservesZeroMorphisms]
     [HasZeroMorphisms C'] [HasZeroMorphisms D'] [T'.PreservesZeroMorphisms]
     [F.PreservesZeroMorphisms] : (tripleMap F G e).PreservesZeroMorphisms where
+  -- The components of `(tripleMap F G e).map 0` are `F.map 0`, by `tripleMap_map_fst` and
+  -- `tripleMap_map_snd`.
   map_zero _ _ := CategoricalPullback.hom_ext (F.map_zero _ _) (F.map_zero _ _)
 
 variable (T) in
@@ -986,8 +987,8 @@ on triples. -/
 def tripleMapId : tripleMap (𝟭 C) (𝟭 D) (T.rightUnitor ≪≫ T.leftUnitor.symm) ≅ 𝟭 (T ⊡ T) :=
   NatIso.ofComponents
     (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
-    fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
+      (by dsimp only [tripleMap, mkIso]; simp)
 
 @[simp]
 lemma tripleMapId_hom_app_fst (x : T ⊡ T) :
@@ -1019,8 +1020,8 @@ def tripleMapComp :
         (Functor.associator _ _ _).symm) ≅ tripleMap F G e ⋙ tripleMap F' G' e' :=
   NatIso.ofComponents
     (fun x ↦ mkIso (Iso.refl _) (Iso.refl _) (by dsimp only [tripleMap]; simp))
-    fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
+      (by dsimp only [tripleMap, mkIso]; simp)
 
 @[simp]
 lemma tripleMapComp_hom_app_fst (x : T ⊡ T) :
@@ -1057,7 +1058,8 @@ def tripleMapCongr : tripleMap F G e ≅ tripleMap F' G' e' :=
     dsimp only [tripleMap]
     simp only [Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv, Functor.mapIso_hom,
       Category.assoc, reassoc_of% hP, h x.snd, ψ.hom.naturality_assoc]))
-    fun f ↦ CategoricalPullback.hom_ext (φ.hom.naturality f.fst) (φ.hom.naturality f.snd)
+    fun _ ↦ CategoricalPullback.hom_ext (by dsimp only [tripleMap, mkIso]; simp)
+      (by dsimp only [tripleMap, mkIso]; simp)
 
 @[simp]
 lemma tripleMapCongr_hom_app_fst (x : T ⊡ T) :
