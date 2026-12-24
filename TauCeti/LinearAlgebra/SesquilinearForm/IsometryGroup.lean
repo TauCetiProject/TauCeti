@@ -54,6 +54,8 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
 * `LinearEquiv.isometryGroupCongrOfSMul`: conjugation when the forms agree up to a unit.
+  `LinearEquiv.isometryGroupCongrOfSMul_one` recovers ordinary isometry transport and
+  `LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr` identifies pure rescaling.
 * `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
   isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`). It respects identities,
   inverses and composites (`LinearMap.isometryGroupCongr_refl`, `LinearMap.isometryGroupCongr_symm`,
@@ -352,6 +354,25 @@ theorem _root_.LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply
     ((e.isometryGroupCongrOfSMul c h).symm g : M ≃ₗ[R] M) x =
       e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
   simp [LinearEquiv.isometryGroupCongrOfSMul]
+
+/-- A similitude with multiplier one induces the usual isometry group equivalence. -/
+theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_one
+    (h : ∀ x y, B' (e x) (e y) = ((1 : Sˣ) : S) • B x y) :
+    e.isometryGroupCongrOfSMul (1 : Sˣ) h =
+      isometryGroupCongr e (by simpa using h) :=
+  MulEquiv.ext fun _ ↦ Subtype.ext (LinearEquiv.ext fun _ ↦ by simp)
+
+/-- For the identity map, transport just reindexes along equality of the isometry groups. -/
+theorem _root_.LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr
+    {C : M →ₛₗ[I₁] M →ₛₗ[I₂] N}
+    (h : ∀ x y, C (LinearEquiv.refl R M x) (LinearEquiv.refl R M y) = (c : S) • B x y) :
+    (LinearEquiv.refl R M).isometryGroupCongrOfSMul (B := B) (B' := C) c h =
+      MulEquiv.subgroupCongr (show B.isometryGroup = C.isometryGroup from by
+        have hC : C = (c : S) • B := LinearMap.ext fun x ↦ LinearMap.ext (h x)
+        rw [hC, isometryGroup_smul _ c.isUnit]) :=
+  MulEquiv.ext fun g ↦ Subtype.ext (LinearEquiv.ext fun x ↦ by
+    rw [MulEquiv.subgroupCongr_apply]
+    exact LinearEquiv.coe_isometryGroupCongrOfSMul_apply (LinearEquiv.refl R M) c h g x)
 
 variable (B) (S) in
 /-- Transport by the identity with multiplier one fixes the isometry group. -/

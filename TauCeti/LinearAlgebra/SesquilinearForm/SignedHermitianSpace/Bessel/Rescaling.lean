@@ -47,12 +47,10 @@ variable (f : RelevantFrame HW HV i r) (c : Kˣ)
 theorem flagStabilizer_rescale :
     (f.rescale c hW hV).flagStabilizer =
       f.flagStabilizer.map (MulEquiv.subgroupCongr
-        (HV.isometryGroup_eq_of_form_eq_mul c hV)) := by
+        (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom := by
   rw [f.flagStabilizer_eq_map (f.rescale c hW hV) (LinearEquiv.refl K V) c
     (fun x y ↦ by simp [hV]) (by simp)]
-  congr 1
-  ext
-  simp
+  rw [LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
 
 variable [RingHomInvPair σ σ]
 
@@ -111,8 +109,9 @@ theorem besselEmbedding_besselSubgroupRescale :
       Prod.map (MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV))
         (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW))
         (f.besselEmbedding p) := by
-  rw [besselSubgroupRescale_def, besselEmbedding_besselSubgroupCongr]
-  ext <;> simp
+  rw [besselSubgroupRescale_def, besselEmbedding_besselSubgroupCongr,
+    LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr,
+    LinearEquiv.isometryGroupCongrOfSMul_refl_eq_subgroupCongr]
 
 /-- The rescaled character pulls back to the original character for the same `ψ`. -/
 @[simp]
