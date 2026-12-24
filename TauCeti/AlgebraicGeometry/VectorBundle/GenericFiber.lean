@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Monoidal
+import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -32,7 +34,11 @@ pullback and is semilinear over `g^*`. It commutes with pulling back sections.
 Sections on any nonempty open inject into `E_η` (`sectionsToGenericFiber_injective`), so the
 generic-fiber functor is faithful (`genericFiber_faithful`). On a nonempty affine open this
 map exhibits the generic fiber as the base change
-`k(X) ⊗_{Γ(X, U)} Γ(E, U)` (`isBaseChange_sectionsToGenericFiber`).
+`k(X) ⊗_{Γ(X, U)} Γ(E, U)` (`isBaseChange_sectionsToGenericFiber`), so every generic vector has a
+nonzero multiple that is the value of a section over `U` (`exists_sectionsToGenericFiber_eq_smul`).
+Clearing denominators in this way shows that the generic fiber is exact
+(`range_genericFiber_map_eq_ker`) and preserves monomorphisms and epimorphisms of sheaves
+(`genericFiber_map_injective`, `genericFiber_map_surjective`).
 
 The generic fiber is strong symmetric monoidal by pullback followed by affine global
 sections. The comparison for dominant pullback preserves the unit and tensor products.
@@ -41,7 +47,7 @@ sections. The comparison for dominant pullback preserves the unit and tensor pro
 public section
 
 open CategoryTheory Opposite TopologicalSpace
-open scoped ChangeOfRings TensorProduct
+open scoped ChangeOfRings TensorProduct nonZeroDivisors
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
@@ -668,6 +674,100 @@ instance genericFiber_faithful : (genericFiber X).Faithful where
     · have _ : Subsingleton Γ(X, U) := Scheme.subsingleton_of_genericPoint_notMem hη
       have _ : Subsingleton Γ(F.obj, U) := Module.subsingleton Γ(X, U) Γ(F.obj, U)
       exact Subsingleton.elim _ _
+
+/-- **Clearing denominators in the generic fiber.** Over a nonempty affine open `U`, a vector in the
+`k(X)`-span of the generic values of a submodule `N` of `Γ(E, U)` becomes the generic value of an
+element of `N` after multiplication by some nonzero function on `U`. -/
+theorem exists_sectionsToGenericFiber_eq_smul_of_mem_span (E : FiniteLocallyFreeSheaf X)
+    {U : X.Opens} [Nonempty U] (hU : IsAffineOpen U) (N : Submodule Γ(X, U) Γ(E.obj, U))
+    {v : ((genericFiber X).obj E).obj}
+    (hv : v ∈ Submodule.span X.functionField (sectionsToGenericFiber E U '' N)) :
+    ∃ a : Γ(X, U), a ≠ 0 ∧ ∃ s ∈ N,
+      sectionsToGenericFiber E U s = (X.germToFunctionField U).hom a • v := by
+  let := Module.compHom ((genericFiber X).obj E).obj (X.germToFunctionField U).hom
+  have : IsScalarTower Γ(X, U) X.functionField ((genericFiber X).obj E).obj :=
+    IsScalarTower.of_compHom _ _ _
+  have : IsFractionRing Γ(X, U) X.functionField :=
+    functionField_isFractionRing_of_isAffineOpen X U hU
+  obtain ⟨a, ha⟩ := multiple_mem_span_of_mem_localization_span Γ(X, U)⁰ X.functionField _ v hv
+  let j : Γ(E.obj, U) →ₗ[Γ(X, U)] ((genericFiber X).obj E).obj :=
+    { toFun := sectionsToGenericFiber E U
+      map_add' := map_add _
+      map_smul' := (sectionsToGenericFiber E U).map_smulₛₗ }
+  have hj : Submodule.span Γ(X, U) (sectionsToGenericFiber E U '' N) = N.map j :=
+    (Submodule.map_span j N).symm.trans (by rw [Submodule.span_eq])
+  rw [hj] at ha
+  obtain ⟨s, hs, hsa⟩ := ha
+  exact ⟨a, nonZeroDivisors.coe_ne_zero a, s, hs, hsa⟩
+
+/-- Over a nonempty affine open `U`, some nonzero multiple of every vector in the generic fiber of
+`E` is the generic value of a section of `E` over `U`. -/
+theorem exists_sectionsToGenericFiber_eq_smul (E : FiniteLocallyFreeSheaf X) {U : X.Opens}
+    [Nonempty U] (hU : IsAffineOpen U) (v : ((genericFiber X).obj E).obj) :
+    ∃ c : X.functionField, c ≠ 0 ∧ ∃ s : Γ(E.obj, U), sectionsToGenericFiber E U s = c • v := by
+  obtain ⟨a, ha, s, -, hs⟩ :=
+    exists_sectionsToGenericFiber_eq_smul_of_mem_span E hU ⊤ (v := v) (by
+      rw [Submodule.top_coe, Set.image_univ, span_range_sectionsToGenericFiber_eq_top E U hU]
+      exact Submodule.mem_top)
+  exact ⟨_, (map_ne_zero_iff _ (X.germToFunctionField_injective U)).mpr ha, s, hs⟩
+
+/-- **The generic fiber is exact.** If `E ⟶ F ⟶ G` is an exact sequence of finite locally free
+sheaves, then the image of `E_η` in `F_η` is the kernel of `F_η ⟶ G_η`. -/
+theorem range_genericFiber_map_eq_ker {E F G : FiniteLocallyFreeSheaf X} (f : E ⟶ F) (g : F ⟶ G)
+    {w : f.hom ≫ g.hom = 0} (h : (ShortComplex.mk f.hom g.hom w).Exact) :
+    LinearMap.range ((genericFiber X).map f).hom.hom =
+      LinearMap.ker ((genericFiber X).map g).hom.hom := by
+  obtain ⟨U, hU, hxU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (x := genericPoint X) (U := ⊤) trivial
+  have : Nonempty U := ⟨⟨genericPoint X, hxU⟩⟩
+  -- Over `U`, a section of `F` comes from `E` exactly when it dies in `G`.
+  have hsec (s : Γ(F.obj, U)) : g.hom.app U s = 0 ↔ ∃ t, f.hom.app U t = s :=
+    Scheme.Modules.exact_app_of_isAffineOpen h U hU s
+  refine le_antisymm ?_ fun v hv ↦ ?_
+  · rintro _ ⟨u, rfl⟩
+    obtain ⟨c, hc, t, ht⟩ := exists_sectionsToGenericFiber_eq_smul E hU u
+    have hz : ((genericFiber X).map g).hom
+        (((genericFiber X).map f).hom (sectionsToGenericFiber E U t)) = 0 := by
+      rw [← sectionsToGenericFiber_naturality, ← sectionsToGenericFiber_naturality,
+        (hsec _).mpr ⟨t, rfl⟩, map_zero]
+    rw [← Submodule.smul_mem_iff _ hc, ← map_smul, ← ht]
+    exact LinearMap.mem_ker.mpr hz
+  · obtain ⟨c, hc, s, hs⟩ := exists_sectionsToGenericFiber_eq_smul F hU v
+    obtain ⟨t, rfl⟩ := (hsec s).mp (by
+      apply sectionsToGenericFiber_injective G U
+      rw [map_zero, sectionsToGenericFiber_naturality, hs, map_smul]
+      exact (congrArg _ (LinearMap.mem_ker.mp hv)).trans (smul_zero _))
+    rw [← Submodule.smul_mem_iff _ hc, ← hs, sectionsToGenericFiber_naturality]
+    exact LinearMap.mem_range_self _ _
+
+/-- The generic fiber sends a monomorphism of sheaves to an injective map. -/
+theorem genericFiber_map_injective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom] :
+    Function.Injective ((genericFiber X).map f).hom := by
+  obtain ⟨U, hU, hxU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (x := genericPoint X) (U := ⊤) trivial
+  have : Nonempty U := ⟨⟨genericPoint X, hxU⟩⟩
+  refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ ?_
+  obtain ⟨c, hc, s, hs⟩ := exists_sectionsToGenericFiber_eq_smul E hU v
+  have hinj : Function.Injective (f.hom.app U) :=
+    (ModuleCat.mono_iff_injective ((Scheme.Modules.sectionsFunctor U).map f.hom)).1 inferInstance
+  have hs0 : s = 0 := by
+    apply hinj
+    apply sectionsToGenericFiber_injective F U
+    rw [map_zero, map_zero, sectionsToGenericFiber_naturality, hs, map_smul, hv, smul_zero]
+  rw [hs0, map_zero] at hs
+  exact (smul_eq_zero.mp hs.symm).resolve_left hc
+
+/-- The generic fiber sends an epimorphism of sheaves to a surjective map. -/
+theorem genericFiber_map_surjective {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Epi f.hom] :
+    Function.Surjective ((genericFiber X).map f).hom := by
+  obtain ⟨U, hU, hxU, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (x := genericPoint X) (U := ⊤) trivial
+  have : Nonempty U := ⟨⟨genericPoint X, hxU⟩⟩
+  intro v
+  obtain ⟨c, hc, s, hs⟩ := exists_sectionsToGenericFiber_eq_smul F hU v
+  obtain ⟨t, rfl⟩ := f.hom.app_surjective_of_epi_of_isAffineOpen U hU s
+  exact ⟨c⁻¹ • sectionsToGenericFiber E U t, by
+    rw [map_smul, ← sectionsToGenericFiber_naturality, hs, inv_smul_smul₀ hc]⟩
 
 end
 

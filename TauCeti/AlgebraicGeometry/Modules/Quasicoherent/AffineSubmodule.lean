@@ -116,6 +116,9 @@ the sheaf inclusion induced by `SheafOfModules.Submodule.homOfLE` gives the shor
   taking sections commutes with the inverse image along the inclusion of `V`.
 * `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.shortExact_subquotient`: for nested
   families the sequence `0 ⟶ U ⟶ V ⟶ V/U ⟶ 0` is exact.
+* `AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.subquotientMap`: the morphism of
+  subquotients induced by an inclusion `V ≤ V'`, a monomorphism when `U' ∩ V` lies in `U`
+  (`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.mono_subquotientMap`).
 
 ## Affine ranges
 
@@ -706,6 +709,50 @@ theorem shortExact_subquotient : (ShortComplex.mk _ _ (U.inclusion_π V h)).Shor
   refine ⟨U.exact_ι_π.lift (g ≫ V.ι) hg', ?_⟩
   rw [← cancel_mono V.ι, Category.assoc, inclusion_ι]
   exact U.exact_ι_π.lift_f _ _
+
+/-- The morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` induced by the inclusion `V ≤ V'`,
+when `V ∩ U` lies in `U'`. -/
+def subquotientMap (U V U' V' : M.AffineSubmoduleData)
+    (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+    (hV : ∀ W, V.submodule W ≤ V'.submodule W) :
+    (U.submoduleOf V).quotient ⟶ (U'.submoduleOf V').quotient :=
+  (U.submoduleOf V).desc (V.inclusion V' hV ≫ (U'.submoduleOf V').π) <| by
+    rw [← Category.assoc, comp_submoduleOf_π_eq_zero_iff,
+      Category.assoc (U.submoduleOf V).ι, inclusion_ι, comp_π_eq_zero_iff]
+    intro W s
+    rw [Hom.comp_app, ConcreteCategory.comp_apply]
+    refine hU W ⟨?_, V.ι_app_mem_submodule W _⟩
+    simpa using (U.submoduleOf V).ι_app_mem_submodule W s
+
+variable {U V} {U' V' : M.AffineSubmoduleData}
+  (hU : ∀ W, U.submodule W ⊓ V.submodule W ≤ U'.submodule W)
+  (hV : ∀ W, V.submodule W ≤ V'.submodule W)
+
+/-- The induced morphism of subquotients is compatible with the projections. -/
+@[reassoc (attr := simp)]
+theorem π_subquotientMap :
+    (U.submoduleOf V).π ≫ subquotientMap U V U' V' hU hV =
+      V.inclusion V' hV ≫ (U'.submoduleOf V').π :=
+  π_desc _ _ _
+
+/-- The induced morphism of subquotients `V / (V ∩ U) ⟶ V' / (V' ∩ U')` is a monomorphism when
+`U' ∩ V` lies in `U`. -/
+theorem mono_subquotientMap (hinf : ∀ W, U'.submodule W ⊓ V.submodule W ≤ U.submodule W) :
+    Mono (subquotientMap U V U' V' hU hV) := by
+  refine Preadditive.mono_of_cancel_zero _ fun {G} g hg ↦ hom_ext_of_isAffineOpen fun W hW ↦ ?_
+  ext s
+  -- Lift the section `g s` of the subquotient to a section `t` of `V`.
+  obtain ⟨t, ht⟩ := (U.submoduleOf V).π.app_surjective_of_epi_of_isAffineOpen W hW (g.app W s)
+  have h0 : (V.inclusion V' hV ≫ (U'.submoduleOf V').π).app W t = 0 := by
+    rw [← π_subquotientMap hU hV, Hom.comp_app, ConcreteCategory.comp_apply, ht,
+      ← ConcreteCategory.comp_apply, ← Hom.comp_app, hg, Hom.zero_app, AddCommGrpCat.zero_apply]
+  rw [Hom.comp_app, ConcreteCategory.comp_apply, π_app_eq_zero_iff,
+    (U'.submoduleOf V').sections_eq ⟨W, hW⟩, submodule_submoduleOf, Submodule.mem_comap,
+    Hom.appₗ_apply, ι_app_inclusion_app] at h0
+  rw [Hom.zero_app, AddCommGrpCat.zero_apply, ← ht, π_app_eq_zero_iff,
+    (U.submoduleOf V).sections_eq ⟨W, hW⟩, submodule_submoduleOf, Submodule.mem_comap,
+    Hom.appₗ_apply]
+  exact hinf ⟨W, hW⟩ ⟨h0, V.ι_app_mem_submodule ⟨W, hW⟩ t⟩
 
 end Subquotient
 
