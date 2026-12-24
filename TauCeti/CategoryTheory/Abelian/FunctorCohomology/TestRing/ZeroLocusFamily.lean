@@ -78,18 +78,6 @@ theorem bijective_cohomologyMap_prod_sup_span (hU : IsZeroLocusFamily.{max (u + 
   · exact hU.subsingleton_of_mem_span_of_mem_span_one_sub (hU.mem_sup_iff.1 z.property.1).2
       (hU.mem_sup_iff.1 z.property.2).2
 
-omit [AddCommGroup Λ] [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max (u + 1) w})] in
-/-- Density of the union of two subfunctors pulls back along any map. -/
-private lemma hasDenseImage_preimage_sup [AddCommGroup Λ]
-    [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max (u + 1) w})] {V₁ V₂ : Subfunctor Y}
-    (h : HasDenseImage.{t} Λ (V₁ ⊔ V₂).ι) (u : Z ⟶ Y) :
-    HasDenseImage.{t} Λ (V₁.preimage u ⊔ V₂.preimage u).ι := by
-  rw [hasDenseImage_iff] at h ⊢
-  refine h.of_preimage_le (CommRingCat.isTestRing.ι.whiskerLeft u) ?_
-  rintro A z ⟨⟨y, hy⟩, hyz : y = u.app _ z⟩
-  subst hyz
-  exact ⟨⟨z, hy⟩, rfl⟩
-
 /-- Let `U` be a zero-locus family in `Y` and `v : Z ⟶ Y`, and suppose that pull-back along `v` is a
 `Λ`-equivalence over `U a` for every proper ideal `a` that contains `e` or `1 - e` for each
 idempotent `e`. Then for every ideal `a`, either pull-back `Hⁿ_Λ(U a) ⟶ Hⁿ_Λ(v⁻¹(U a))` is
@@ -188,8 +176,10 @@ theorem isCohomologyEquiv_of_forall_fromPreimage (hU : IsZeroLocusFamily.{max (u
       obtain ⟨x₁, hx₁⟩ := h_later _ hlt
       obtain ⟨x₂, hx₂⟩ := h_later _ hlt'
       obtain ⟨x, hx⟩ := (bijective_cohomologyMap_prod_sup_span Λ hU (h_dense e he) a n).2 (x₁, x₂)
-      refine ⟨x, (bijective_cohomologyMap_prod_sup_span Λ (hU.preimage u)
-        (hasDenseImage_preimage_sup Λ (h_dense e he) u) a n).1 ?_⟩
+      -- the preimages of the zero loci of `(e)` and `(1 - e)` also have dense union
+      have h_dense' := (h_dense e he).preimage u
+      rw [Subfunctor.preimage_sup] at h_dense'
+      refine ⟨x, (bijective_cohomologyMap_prod_sup_span Λ (hU.preimage u) h_dense' a n).1 ?_⟩
       have h₁ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt.le)) x
       have h₂ := ConcreteCategory.congr_hom (π.naturality (homOfLE hlt'.le)) x
       exact Prod.ext (h₁.symm.trans ((congr_arg _ congr($(hx).1)).trans hx₁))

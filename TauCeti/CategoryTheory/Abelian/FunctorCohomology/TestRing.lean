@@ -60,7 +60,8 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   rings lie over the zero ring has no cohomology.
 * `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`, and
   `TauCeti.TestRingCat.isCohomologyEquiv_of_hasDenseImage`: a map injective at every test ring with
-  dense image is a `Λ`-equivalence.
+  dense image is a `Λ`-equivalence. `TauCeti.TestRingCat.HasDenseImage.preimage`: density of a
+  subfunctor pulls back along any map.
 
 ## Main results
 
@@ -398,6 +399,21 @@ lemma HasDenseImage.of_surjective (u : X ⟶ Y)
     (NatTrans.epi_iff_epi_app _).2 fun A ↦ (epi_iff_surjective _).2 (hu A)
   rw [hasDenseImage_iff, Subfunctor.range_eq_top]
   exact Subfunctor.isDenseFor_top _
+
+variable {Λ} in
+/-- Density of a subfunctor pulls back along any map: if the inclusion of `V ⊆ Y` has dense image,
+then so has the inclusion of its preimage under any `u : X ⟶ Y`. -/
+lemma HasDenseImage.preimage {V : Subfunctor Y} (h : HasDenseImage.{t} Λ V.ι) (u : X ⟶ Y) :
+    HasDenseImage.{t} Λ (V.preimage u).ι := by
+  rw [hasDenseImage_iff] at h ⊢
+  -- on test rings the image of the inclusion of `u⁻¹(V)` is the preimage of the image of `V`
+  have h_range : Subfunctor.range (CommRingCat.isTestRing.ι.whiskerLeft (V.preimage u).ι) =
+      (Subfunctor.range (CommRingCat.isTestRing.ι.whiskerLeft V.ι)).preimage
+        (CommRingCat.isTestRing.ι.whiskerLeft u) := by
+    ext A x
+    simp
+  rw [h_range]
+  exact h.preimage _
 
 end Cohomology
 
