@@ -196,6 +196,16 @@ theorem walk_apply_singleton_pos {x y : V} (hxy : 0 < N.cond x y)
   rw [walk_apply_singleton_eq_walkPMF, N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop]
   exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 hxy).ne' (ENNReal.inv_ne_zero.2 htop)
 
+/-- The walk never steps from `x` to another vertex `y` with `c x y = 0`. -/
+theorem walk_apply_singleton_eq_zero_of_cond_eq_zero {x y : V} (hne : y ≠ x)
+    (hc : N.cond x y = 0) : N.walk x {y} = 0 := by
+  rw [walk_apply_singleton_eq_walkPMF]
+  by_cases h0 : ∑' z, ENNReal.ofReal (N.cond x z) = 0
+  · simp [N.walkPMF_of_tsum_eq_zero h0, hne]
+  by_cases htop : ∑' z, ENNReal.ofReal (N.cond x z) = ∞
+  · simp [N.walkPMF_of_tsum_eq_top htop, hne]
+  · simp [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop, hc]
+
 /-- If the conductances at every vertex have finite `ℝ≥0∞`-sum (automatic on a finite vertex
 type), a vertex reaches, for the walk, every vertex joined to it by a walk in the graph of the
 network. -/
@@ -221,12 +231,8 @@ theorem isClosedSet_walk_setOf_reachable (x : V) :
   have hne : z ≠ y := fun h => hyz (h ▸ .refl _)
   have hc : N.cond y z = 0 :=
     ((N.nonneg y z).eq_or_lt.resolve_right fun h => hyz (N.reachable_of_cond_pos h)).symm
-  rw [PMF.mem_support_iff, not_not]
-  by_cases h0 : ∑' w, ENNReal.ofReal (N.cond y w) = 0
-  · simp [N.walkPMF_of_tsum_eq_zero h0, hne]
-  by_cases htop : ∑' w, ENNReal.ofReal (N.cond y w) = ∞
-  · simp [N.walkPMF_of_tsum_eq_top htop, hne]
-  · simp [N.walkPMF_apply_of_tsum_ne_zero_of_ne_top h0 htop, hc]
+  rw [PMF.mem_support_iff, not_not, ← walk_apply_singleton_eq_walkPMF]
+  exact N.walk_apply_singleton_eq_zero_of_cond_eq_zero hne hc
 
 /-- **Irreducibility of the walk**: on a preconnected network, in particular on a connected one,
 whose conductances have finite `ℝ≥0∞`-sum at every vertex (automatic on a finite vertex type),
