@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.TwoPoints
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Square
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 
 /-!
 # Fibres and cofibres in a stable quasicategory
@@ -33,12 +34,18 @@ vertex. We choose such squares, and write `SSet.Edge.fiber g ho` and
 * `SSet.IsCofiberSquare.exists_iso`, `SSet.IsFiberSquare.exists_iso`: the cofibre of `f`, together
   with the edge from `y`, and the fibre of `g`, together with the edge to `y`, are unique up to
   isomorphism in the homotopy category.
+* `SSet.IsCofiberSquare.exists_of_homMk_eq`: an edge homotopic to `f` has a cofibre square with the
+  same zero vertex and the same edge to the cofibre as a given cofibre square of `f`.
+* `SSet.IsCofiberSquare.exists_of_isZeroVertex`: a cofibre square can be replaced by one through any
+  given zero vertex.
+* `SSet.IsCofiberSquare.exists_iso_of_homMk_eq`: homotopic edges have isomorphic cofibres.
 
 ## Implementation notes
 
 The squares of `SSet.IsCofiberSquare` and `SSet.IsFiberSquare` have the same shape, with the zero
 vertex at `(0, 1)`, so that one square can serve for both. The zero vertex is not fixed by these
-conditions; the uniqueness statements compare squares with the same zero vertex.
+conditions. The statements `exists_iso` compare squares with the same zero vertex, and
+`SSet.IsCofiberSquare.exists_iso_of_homMk_eq` compares cofibre squares through any zero vertices.
 
 ## References
 
@@ -160,6 +167,52 @@ theorem exists_iso [Quasicategory C] (h : IsCofiberSquare f τ) (h' : IsCofiberS
     ((mapHomotopyCategory (coslice.π _)).mapIso ψ)
     (coslice.homMk_leg_comp_mapHomotopyCategory_map ψ.hom _)
 
+/-- **Replacement of the edge of a cofibre square**: if `f` and `f'` are homotopic, that is, equal
+in the homotopy category, a cofibre square of `f` can be replaced by a cofibre square of `f'` with
+the same zero vertex and the same edge to the cofibre. -/
+theorem exists_of_homMk_eq [Quasicategory C] {f' : C.Edge x y} (hτ : IsCofiberSquare f τ)
+    (hf : homMk f = homMk f') : ∃ τ' : Δ[1] ⊗ Δ[1] ⟶ C, IsCofiberSquare f' τ' ∧
+      square.vertex τ' 0 1 = square.vertex τ 0 1 ∧
+        (square.edgeSnd τ' 1).edge = (square.edgeSnd τ 1).edge := by
+  obtain ⟨τ', hp, hf', hv⟩ := hτ.isPushoutSquare.exists_of_homMk_eq hτ.edgeFst_zero_edge hf
+  have ho : square.vertex τ' 0 1 = square.vertex τ 0 1 := by
+    rw [← (square.edgeSnd τ' 0).tgt_eq, hv, Edge.tgt_eq]
+  exact ⟨τ', ⟨hf', ho ▸ hτ.isZeroVertex, hp⟩, ho, hv 1⟩
+
+/-- **Replacement of the zero vertex of a cofibre square**: a cofibre square of `f` can be replaced
+by one through any given zero vertex `o`, with an isomorphic cofibre. -/
+theorem exists_of_isZeroVertex [Quasicategory C] (hτ : IsCofiberSquare f τ)
+    (ho : C.IsZeroVertex o) :
+    ∃ (τ' : Δ[1] ⊗ Δ[1] ⟶ C) (hτ' : IsCofiberSquare f τ')
+      (i : HomotopyCategory.mk (square.vertex τ 1 1) ≅ HomotopyCategory.mk (square.vertex τ' 1 1)),
+      square.vertex τ' 0 1 = o ∧ homMk hτ.toCofiber ≫ i.hom = homMk hτ'.toCofiber := by
+  obtain ⟨e⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_edge o
+  obtain ⟨k⟩ := ho.isInitialVertex.nonempty_edge (square.vertex τ 1 1)
+  obtain ⟨s⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_compStruct e k (square.edgeFst τ 1)
+  obtain ⟨i⟩ := hτ.isZeroVertex.isInitialVertex.nonempty_invStruct ho.isInitialVertex e
+  obtain ⟨τ', hp, hf, hk, j, hj, hjτ⟩ :=
+    hτ.isPushoutSquare.exists_of_compStruct s i.isEquivalence rfl hτ.toCofiber_edge.symm
+  have hv : square.vertex τ' 0 1 = o := by rw [← (square.edgeFst τ' 1).src_eq, hk, k.src_eq]
+  have hτ' : IsCofiberSquare f τ' := ⟨hf.trans hτ.edgeFst_zero_edge, hv.symm ▸ ho, hp⟩
+  obtain ⟨i', hi'⟩ := exists_iso_of_edge_eq (e := j) (e' := hτ'.toCofiber)
+    (by rw [toCofiber_edge, hj])
+  exact ⟨τ', hτ', i', hv, by rw [← hjτ, hi']⟩
+
+/-- **Cofibres of homotopic edges**: cofibre squares of two edges which are equal in the homotopy
+category have isomorphic cofibres there, compatibly with the edges from `y`. The two squares may
+have different zero vertices. -/
+theorem exists_iso_of_homMk_eq [Quasicategory C] {f' : C.Edge x y}
+    (hτ : IsCofiberSquare f τ) (hτ' : IsCofiberSquare f' τ') (hf : homMk f = homMk f') :
+    ∃ i : HomotopyCategory.mk (square.vertex τ 1 1) ≅ HomotopyCategory.mk (square.vertex τ' 1 1),
+      homMk hτ.toCofiber ≫ i.hom = homMk hτ'.toCofiber := by
+  obtain ⟨τ₁, h₁, i₁, ho, hi₁⟩ := hτ.exists_of_isZeroVertex hτ'.isZeroVertex
+  obtain ⟨τ₂, h₂, ho', he⟩ := h₁.exists_of_homMk_eq hf
+  obtain ⟨i₂, hi₂⟩ := exists_iso_of_edge_eq (e := h₁.toCofiber) (e' := h₂.toCofiber)
+    (by rw [toCofiber_edge, toCofiber_edge, he])
+  obtain ⟨i₃, hi₃⟩ := h₂.exists_iso hτ' (ho'.trans ho)
+  exact ⟨i₁ ≪≫ i₂ ≪≫ i₃, by
+    rw [Iso.trans_hom, Iso.trans_hom, reassoc_of% hi₁, reassoc_of% hi₂, hi₃]⟩
+
 end IsCofiberSquare
 
 namespace IsFiberSquare
@@ -225,17 +278,7 @@ variable [Quasicategory C] [IsStable C]
 lemma exists_isCofiberSquare (f : C.Edge x y) (ho : C.IsZeroVertex o) :
     ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, IsCofiberSquare f τ ∧ square.vertex τ 0 1 = o := by
   obtain ⟨g⟩ := ho.isTerminalVertex.nonempty_edge x
-  have w : stdSimplex.δ 1 ≫ yonedaEquiv.symm f.edge = stdSimplex.δ 1 ≫ yonedaEquiv.symm g.edge := by
-    refine yonedaEquiv.injective ?_
-    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply, f.src_eq, g.src_eq]
-  obtain ⟨τ, hτ, -, hp⟩ := IsStable.exists_isPushoutSquare (horn₂₀.isPushout.desc _ _ w)
-  have h₁ : (square.edgeFst τ 0).edge = f.edge := by
-    rw [square.edgeFst_edge, ← square.ι_two_comp_span, hτ, horn₂₀.isPushout.inl_desc,
-      Equiv.apply_symm_apply]
-  have h₂ : (square.edgeSnd τ 0).edge = g.edge := by
-    rw [square.edgeSnd_edge, ← square.ι_one_comp_span, hτ, horn₂₀.isPushout.inr_desc,
-      Equiv.apply_symm_apply]
+  obtain ⟨τ, h₁, h₂, hp⟩ := f.exists_isPushoutSquare g IsStable.exists_isColimit
   have h₃ : square.vertex τ 0 1 = o := by
     rw [← (square.edgeSnd τ 0).tgt_eq, h₂, g.tgt_eq]
   exact ⟨τ, ⟨h₁, h₃ ▸ ho, hp⟩, h₃⟩
@@ -280,17 +323,7 @@ lemma toCofiber_edge (f : C.Edge x y) (ho : C.IsZeroVertex o) :
 lemma exists_isFiberSquare (g : C.Edge y z) (ho : C.IsZeroVertex o) :
     ∃ τ : Δ[1] ⊗ Δ[1] ⟶ C, IsFiberSquare g τ ∧ square.vertex τ 0 1 = o := by
   obtain ⟨f⟩ := ho.isInitialVertex.nonempty_edge z
-  have w : stdSimplex.δ 0 ≫ yonedaEquiv.symm g.edge = stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge := by
-    refine yonedaEquiv.injective ?_
-    rw [stdSimplex.yonedaEquiv_δ_comp, stdSimplex.yonedaEquiv_δ_comp, Equiv.apply_symm_apply,
-      Equiv.apply_symm_apply, f.tgt_eq, g.tgt_eq]
-  obtain ⟨τ, hτ, hp, -⟩ := IsStable.exists_isPullbackSquare (horn₂₂.isPushout.desc _ _ w)
-  have h₁ : (square.edgeSnd τ 1).edge = g.edge := by
-    rw [square.edgeSnd_edge, ← square.ι_one_comp_cospan, hτ, horn₂₂.isPushout.inl_desc,
-      Equiv.apply_symm_apply]
-  have h₂ : (square.edgeFst τ 1).edge = f.edge := by
-    rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hτ, horn₂₂.isPushout.inr_desc,
-      Equiv.apply_symm_apply]
+  obtain ⟨τ, h₁, h₂, hp⟩ := g.exists_isPullbackSquare f IsStable.exists_isLimit
   have h₃ : square.vertex τ 0 1 = o := by
     rw [← (square.edgeFst τ 1).src_eq, h₂, f.src_eq]
   exact ⟨τ, ⟨h₁, h₃ ▸ ho, hp⟩, h₃⟩
