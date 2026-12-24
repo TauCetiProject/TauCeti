@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.LinearAlgebra.Pi.Finsum
 
 /-!
 # Seeley extension in fixed local frames
@@ -61,6 +63,13 @@ def seeleySlabExtension (T : ℝ) : (ℝ → V) →ₗ[ℝ] (ℝ → V) :=
     seeleySlabExtension T f t = f t := by
   simp [seeleySlabExtension, ht]
 
+/-- At negative times the weighted projection formula holds for every cutoff parameter. -/
+theorem seeleySlabExtension_of_neg (f : ℝ → V) (ht : t < 0) :
+    seeleySlabExtension T f t =
+      (∑ᶠ k : ℕ, seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) •
+        (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)) f := by
+  rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge]
+
 /-- Any truncation reaching the cutoff suffices. The same truncation works at all
 earlier times. -/
 theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
@@ -68,7 +77,7 @@ theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
     seeleySlabExtension T f t = ∑ k ∈ Finset.range N, seeleyCoeff k •
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
   have ht : t < 0 := neg_of_mul_pos_right (hT.trans_le hN) (by simp)
-  rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge,
+  rw [seeleySlabExtension_of_neg f ht,
     finsum_eq_sum_of_support_subset _ (s := Finset.range N), LinearMap.sum_apply]
   · simp
   intro k hk
@@ -108,33 +117,13 @@ theorem seeleySlabExtension_congr {f g : ℝ → V} (hT : 0 < T) (h : EqOn f g (
     (ht : t ≤ T) : seeleySlabExtension T f t = seeleySlabExtension T g t :=
   (LinearMap.id : V →ₗ[ℝ] V).map_seeleySlabExtension hT (fun _ hs ↦ h hs) ht
 
--- Even outside the positive-slab regime, the support of the weighted projections
--- is independent of the target module unless that module is trivial.
-open scoped Classical in
-private theorem finsum_smul_proj_apply (a b : ℕ → ℝ) (f : ℝ → V) :
-    (∑ᶠ k, a k • (LinearMap.proj (b k) : (ℝ → V) →ₗ[ℝ] V)) f =
-      if h : (Function.support a).Finite then ∑ k ∈ h.toFinset, a k • f (b k) else 0 := by
-  split_ifs with h
-  · rw [finsum_eq_sum_of_support_subset _ (s := h.toFinset), LinearMap.sum_apply]
-    · simp
-    intro k hk
-    simp only [Finset.mem_coe, Set.Finite.mem_toFinset]
-    exact fun he ↦ hk (by simp [he])
-  nontriviality V
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  rw [finsum_of_infinite_support, LinearMap.zero_apply]
-  refine Set.Infinite.mono ?_ h
-  intro k hk he
-  have he' := LinearMap.congr_fun he (fun _ ↦ v)
-  exact smul_ne_zero hk hv (by simpa using he')
-
 /-- Extension commutes with every fixed linear map at every time. -/
 theorem seeleySlabExtension_comp_linearMap (f : ℝ → V) (L : V →ₗ[ℝ] W) :
     seeleySlabExtension T (fun s ↦ L (f s)) t = L (seeleySlabExtension T f t) := by
   rcases le_or_gt 0 t with ht | ht
   · simp [ht]
-  simp only [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge, smul_smul]
-  rw [finsum_smul_proj_apply, finsum_smul_proj_apply]
+  simp only [seeleySlabExtension_of_neg _ ht, smul_smul]
+  rw [LinearMap.finsum_smul_proj_apply, LinearMap.finsum_smul_proj_apply]
   split <;> simp [map_sum]
 
 /-- Extending a curve of sections commutes with evaluation in each fibre. -/

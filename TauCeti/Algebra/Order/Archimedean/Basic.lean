@@ -47,6 +47,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
 
 ## Main results
 
+* `exists_lt_neg_two_pow_mul`: dyadic multiples of the opposite of a negative element
+  are unbounded above.
 * `Nat.exists_isLeast_dvd_and_lt_le_add`: the least multiple of `q` strictly above a nonnegative
   threshold exceeds it by at most `q`.
 * `TauCeti.exists_pos_nat_mul_inv_lt`: for `0 < c` there is `n > 0` with `L * n⁻¹ < c`.
@@ -163,6 +165,13 @@ theorem exists_nat_ge_and_div_le {δ : K} (hδ : 0 < δ) (n₀ : ℕ) :
 section Field
 
 variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Archimedean L]
+
+/-- Dyadic multiples of the opposite of a negative element are unbounded above. -/
+theorem exists_lt_neg_two_pow_mul {t : L} (T : L) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
+  refine ⟨N, ?_⟩
+  rw [neg_mul, ← mul_neg]
+  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
 
 /-- A dyadic scale `2ᵏ` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`, for `ρ, n > 0`. -/
 theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0 < n) :

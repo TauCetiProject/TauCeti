@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
@@ -501,13 +502,6 @@ private theorem summable_seeleyCoeff_smul_seeleyCutoff [CompleteSpace F] {f : �
   rw [← seeleyCutoff_timeScale, norm_smul, Real.norm_eq_abs, pow_zero, mul_one]
   gcongr
   exact hC.self_of_nhds hz k
-
-/-- Dyadic reflections of a negative time eventually reach beyond any cutoff. -/
-theorem exists_lt_neg_two_pow_mul {t : ℝ} (T : ℝ) (ht : t < 0) : ∃ N : ℕ, T < -2 ^ N * t := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (T / -t) one_lt_two
-  refine ⟨N, ?_⟩
-  rw [neg_mul, ← mul_neg]
-  exact (div_lt_iff₀ (neg_pos.mpr ht)).mp hN
 
 /-- At a point of the open lower half-space only finitely many terms of the series defining the
 extension are nonzero, so it is summable for every input. -/
