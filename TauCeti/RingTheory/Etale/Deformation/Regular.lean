@@ -1,0 +1,270 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Reduction
+public import TauCeti.RingTheory.Etale.Deformation.Completion
+import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+
+/-!
+# Completed étale lifts along a regular principal ideal
+
+Let `f` be an element of a commutative ring `B`, let `D` be an étale `B/f`-algebra, and let `Ê` be
+the `(f)`-adic completion of an étale lift `E` of `D` (`TauCeti.EtaleDeformation.completion`), with
+its marking `(B ⧸ (f)) ⊗[B] Ê ≃ D`.
+
+If `f` is a nonzerodivisor then it acts injectively on the flat algebra `E`, hence on `Ê`. So `Ê` is
+derived `(f)`-complete and its derived reduction `Ê ⊗^L_B B/f` is `D` in degree zero, through the
+marking. These properties characterise `Ê`: a commutative `B`-algebra `C` which is derived
+`(f)`-complete, on which `f` acts injectively, and which has a marking `(B ⧸ (f)) ⊗[B] C ≃ D`, is
+isomorphic to `Ê` by a unique `B`-algebra isomorphism compatible with the markings.
+
+Injectivity of `f` on `C` says that the derived reduction of `C`, and not only the ordinary one, is
+`D`. It cannot be dropped: for `B = ℤ`, `f = 2` and `D = 𝔽₂` the completed lift is `ℤ₂`, while
+`𝔽₂` is `2`-adically complete with the same ordinary reduction.
+
+## Main definitions
+
+* `TauCeti.EtaleDeformation.completionEquiv`: the isomorphism `Ê ≃ C` compatible with the markings.
+* `TauCeti.EtaleDeformation.completionReduction`: the reduction map `Ê → D` as a `B`-linear map.
+* `TauCeti.EtaleDeformation.derivedReductionCompletionIso`: the isomorphism `Ê ⊗^L_B B/f ≅ D`.
+
+## Main results
+
+* `TauCeti.EtaleDeformation.isSMulRegular_completion`: `f` acts injectively on `Ê`.
+* `TauCeti.EtaleDeformation.reduceEquiv_completionEquiv` and
+  `TauCeti.EtaleDeformation.completionEquiv_unique`: `completionEquiv` is the unique isomorphism
+  compatible with the markings.
+* `TauCeti.EtaleDeformation.unit_app_comp_derivedReductionCompletionIso`: the unit
+  `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`.
+* `TauCeti.EtaleDeformation.existsUnique_completion_algEquiv_of_derivedComplete`: the same
+  statement with the hypotheses on `C` expressed in `D(B)`.
+
+## References
+
+* F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782, Theorem 2.9 and its
+  proof.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits DerivedCategory TauCeti.DerivedDeRham
+open scoped TensorProduct nonZeroDivisors
+
+universe w w' u
+
+namespace TauCeti.EtaleDeformation
+
+section Algebra
+
+variable {B : Type*} [CommRing B] {f : B} {D : Type*} [CommRing D]
+  [Algebra (B ⧸ Ideal.span {f}) D] (L : EtaleDeformation (Ideal.span {f}) D)
+
+/-- A nonzerodivisor `f` of `B` acts injectively on the `(f)`-adic completion of an étale lift. -/
+theorem isSMulRegular_completion (hf : f ∈ B⁰) : IsSMulRegular L.completion f := by
+  have hE : IsSMulRegular L.carrier (algebraMap B L.carrier f) :=
+    (isSMulRegular_algebraMap_iff L.carrier).2 (Module.Flat.isSMulRegular_of_nonZeroDivisors hf)
+  have h := hE.adicCompletion
+  rw [← Set.image_singleton, ← Ideal.map_span] at h
+  exact (isSMulRegular_algebraMap_iff L.carrier).1 h
+
+variable {C : Type*} [CommRing C] [Algebra B C]
+
+/-- The completed étale lift is derived `(f)`-complete. -/
+theorem isDerivedComplete_completion : IsDerivedComplete (Ideal.span {f}) L.completion :=
+  have := L.isAdicComplete_completion (Submodule.fg_span_singleton f)
+  isDerivedComplete_map_iff.1
+    (IsDerivedComplete.of_isAdicComplete (I := (Ideal.span {f}).map (algebraMap B L.completion))
+      (M := L.completion))
+
+variable (hC : IsDerivedComplete (Ideal.span {f}) C) (hfC : IsSMulRegular C f)
+  (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D)
+
+include hC hfC in
+private theorem isAdicComplete_map :
+    IsAdicComplete ((Ideal.span {f}).map (algebraMap B C)) C :=
+  (IsAdicComplete.map_algebraMap_iff _ _).2 (hC.isAdicComplete_span_singleton_of_isSMulRegular hfC)
+
+/-- The map `Ê → C` lifting the comparison `D ≃ (B ⧸ (f)) ⊗[B] C` of the markings. -/
+private def completionLift : L.completion →ₐ[B] C :=
+  haveI := isAdicComplete_map hC hfC
+  (L.completionHomEquiv (Submodule.fg_span_singleton f) C).symm ε.symm.toAlgHom
+
+private theorem reduceMap_eq_id_iff (hI : (Ideal.span {f}).FG) {h : L.completion →ₐ[B] C} :
+    (L.completionMarking hI).reduceMap ε h = AlgHom.id _ D ↔
+      h = L.completionLift hC hfC ε := by
+  have := isAdicComplete_map hC hfC
+  have hε : AlgEquiv.refl.trans ε = ε := AlgEquiv.ext fun _ ↦ rfl
+  rw [completionLift, Equiv.eq_symm_apply, L.completionHomEquiv_apply hI]
+  nth_rw 1 [← hε]
+  rw [AlgEquiv.reduceMap_trans_right]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← AlgHom.comp_id (AlgEquiv.toAlgHom ε.symm), ← h, ← AlgHom.comp_assoc,
+      AlgEquiv.symm_comp, AlgHom.id_comp]
+  · rw [h, AlgEquiv.comp_symm]
+
+private theorem bijective_completionLift : Function.Bijective (L.completionLift hC hfC ε) := by
+  set h := L.completionLift hC hfC ε
+  -- the reduction of `h` is the comparison of the two markings
+  have hred : Function.Bijective (h.toLinearMap.lTensor (B ⧸ Ideal.span {f})) := by
+    have hid := (L.reduceMap_eq_id_iff hC hfC ε (Submodule.fg_span_singleton f)).2 (rfl : h = _)
+    have : ⇑(h.toLinearMap.lTensor (B ⧸ Ideal.span {f})) =
+        ε.symm ∘ L.completionMarking (Submodule.fg_span_singleton f) := by
+      funext x
+      have hx := congr($hid (L.completionMarking (Submodule.fg_span_singleton f) x))
+      rw [AlgEquiv.reduceMap_apply, AlgEquiv.symm_apply_apply] at hx
+      exact (ε.symm_apply_eq.2 hx.symm).symm
+    rw [this]
+    exact ε.symm.bijective.comp (AlgEquiv.bijective _)
+  refine L.isDerivedComplete_completion.bijective_of_bijective_quotSMulTop_map (u := h.toLinearMap)
+    hC (Ideal.mem_span_singleton_self f) hfC ?_
+  have hn := congrArg DFunLike.coe (QuotSMulTop.equivQuotTensor_naturality f h.toLinearMap)
+  rw [LinearMap.coe_comp, LinearMap.coe_comp] at hn
+  exact ((QuotSMulTop.equivQuotTensor f C).bijective.of_comp_iff' _).1
+    (hn ▸ hred.comp (QuotSMulTop.equivQuotTensor f L.completion).bijective)
+
+/-- **Completed étale lifts are determined by their reduction.** Let `C` be a commutative
+`B`-algebra which is derived `(f)`-complete and on which `f` acts injectively, with a marking
+`ε : (B ⧸ (f)) ⊗[B] C ≃ D`. This is the isomorphism from the completed étale lift of `D` to `C`
+compatible with the markings (`TauCeti.EtaleDeformation.reduceEquiv_completionEquiv`,
+`TauCeti.EtaleDeformation.completionEquiv_unique`). -/
+def completionEquiv : L.completion ≃ₐ[B] C :=
+  AlgEquiv.ofBijective (L.completionLift hC hfC ε) (L.bijective_completionLift hC hfC ε)
+
+/-- The reduction of `completionEquiv`, transported along the markings, is the identity of `D`. -/
+@[simp]
+theorem reduceEquiv_completionEquiv :
+    (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε
+      (L.completionEquiv hC hfC ε) = AlgEquiv.refl := by
+  refine AlgEquiv.ext fun x ↦ ?_
+  rw [AlgEquiv.reduceEquiv_apply, ← AlgEquiv.reduceMap_apply]
+  exact congr($((L.reduceMap_eq_id_iff hC hfC ε (Submodule.fg_span_singleton f)).2
+    (AlgHom.ext fun _ ↦ rfl : (L.completionEquiv hC hfC ε : L.completion →ₐ[B] C) = _)) x)
+
+/-- `completionEquiv` is compatible with the markings, on elements. -/
+@[simp]
+theorem marking_tmul_completionEquiv (b : B ⧸ Ideal.span {f}) (x : L.completion) :
+    ε (b ⊗ₜ L.completionEquiv hC hfC ε x) =
+      L.completionMarking (Submodule.fg_span_singleton f) (b ⊗ₜ x) := by
+  have h := congr($(L.reduceEquiv_completionEquiv hC hfC ε)
+    (L.completionMarking (Submodule.fg_span_singleton f) (b ⊗ₜ x)))
+  rwa [AlgEquiv.reduceEquiv_apply, AlgEquiv.symm_apply_apply,
+    Algebra.TensorProduct.map_tmul] at h
+
+/-- A `B`-algebra map `Ê → C` compatible with the markings is `completionEquiv`. -/
+theorem completionEquiv_unique (h : L.completion →ₐ[B] C)
+    (hh : (L.completionMarking (Submodule.fg_span_singleton f)).reduceMap ε h = AlgHom.id _ D) :
+    h = L.completionEquiv hC hfC ε :=
+  ((L.reduceMap_eq_id_iff hC hfC ε (Submodule.fg_span_singleton f)).1 hh).trans
+    (AlgHom.ext fun _ ↦ rfl)
+
+end Algebra
+
+/-! ### The derived reduction of the completed lift -/
+
+section Derived
+
+variable {B : Type u} [CommRing B] {f : B} {D : Type u} [CommRing D]
+  [Algebra (B ⧸ Ideal.span {f}) D] (L : EtaleDeformation.{u, u, u} (Ideal.span {f}) D)
+
+/-- The marking of the completed lift, as an isomorphism from its extension of scalars to `D`. -/
+private def extendScalarsCompletionIso :
+    (ModuleCat.extendScalars (Ideal.Quotient.mk (Ideal.span {f}))).obj
+      (ModuleCat.of B L.completion) ≅ ModuleCat.of (B ⧸ Ideal.span {f}) D :=
+  ModuleCat.extendScalarsAlgebraMapIso (S := B ⧸ Ideal.span {f}) (ModuleCat.of B L.completion) ≪≫
+    (L.completionMarking (Submodule.fg_span_singleton f)).toLinearEquiv.toModuleIso
+
+/-- The reduction map `Ê → D`, `x ↦ ε̂ (1 ⊗ x)`, for the marking `ε̂` of the completed lift `Ê`, as
+a `B`-linear map. -/
+def completionReduction : ModuleCat.of B L.completion ⟶
+    (ModuleCat.restrictScalars (Ideal.Quotient.mk (Ideal.span {f}))).obj
+      (ModuleCat.of (B ⧸ Ideal.span {f}) D) :=
+  (ModuleCat.extendRestrictScalarsAdj (Ideal.Quotient.mk (Ideal.span {f}))).unit.app _ ≫
+    (ModuleCat.restrictScalars _).map L.extendScalarsCompletionIso.hom
+
+/-- On elements, the reduction map `Ê → D` is `x ↦ ε̂ (1 ⊗ x)`. -/
+@[simp]
+theorem completionReduction_apply (x : L.completion) :
+    L.completionReduction.hom x = L.completionMarking (Submodule.fg_span_singleton f) (1 ⊗ₜ x) := by
+  refine (congrArg (L.extendScalarsCompletionIso.hom)
+    (ModuleCat.extendRestrictScalarsAdj_unit_app_apply _ _ x)).trans ?_
+  exact congrArg (L.completionMarking (Submodule.fg_span_singleton f))
+    (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul (S := B ⧸ Ideal.span {f})
+      (ModuleCat.of B L.completion) 1 x)
+
+variable [HasDerivedCategory.{w} (ModuleCat.{u} B)]
+
+/-- The completed étale lift, placed in degree zero of `D(B)`, is derived `(f)`-complete. -/
+theorem derivedComplete_completion :
+    derivedComplete (Ideal.span {f}) ((singleFunctor _ 0).obj (ModuleCat.of B L.completion)) :=
+  derivedComplete_singleFunctor_iff.2 L.isDerivedComplete_completion
+
+variable [HasDerivedCategory.{w'} (ModuleCat.{u} (B ⧸ Ideal.span {f}))]
+
+/-- **The derived reduction of the completed étale lift.** For a nonzerodivisor `f`, the derived
+reduction `Ê ⊗^L_B B/f` of the completed étale lift of `D` is `D` in degree zero. The isomorphism is
+given by the marking of `Ê`
+(`TauCeti.EtaleDeformation.unit_app_comp_derivedReductionCompletionIso`). -/
+def derivedReductionCompletionIso (hf : f ∈ B⁰) :
+    (derivedReduction.{w, w'} (Ideal.span {f})).obj
+      ((singleFunctor _ 0).obj (ModuleCat.of B L.completion)) ≅
+        (singleFunctor _ 0).obj (ModuleCat.of (B ⧸ Ideal.span {f}) D) :=
+  haveI := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf
+    (N := ModuleCat.of B L.completion) (L.isSMulRegular_completion hf)
+  derivedExtendScalarsSingleIso.{u, w, w'} _ _ ≪≫
+    (singleFunctor _ 0).mapIso L.extendScalarsCompletionIso
+
+/-- Under `derivedReductionCompletionIso`, the unit `Ê ⟶ Ê ⊗^L_B B/f` is the reduction map `Ê → D`,
+`x ↦ ε̂ (1 ⊗ x)`, for the marking `ε̂` of `Ê`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_derivedReductionCompletionIso (hf : f ∈ B⁰) :
+    (derivedExtendScalarsAdj.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).unit.app
+        ((singleFunctor _ 0).obj (ModuleCat.of B L.completion)) ≫
+      (ModuleCat.restrictScalars.{u} (Ideal.Quotient.mk (Ideal.span {f}))).mapDerivedCategory.map
+        (L.derivedReductionCompletionIso.{w, w'} hf).hom =
+    (singleFunctor _ 0).map L.completionReduction ≫
+      ((ModuleCat.restrictScalars.{u}
+        (Ideal.Quotient.mk (Ideal.span {f}))).mapDerivedCategorySingleFunctor 0).inv.app _ := by
+  have := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf
+    (N := ModuleCat.of B L.completion) (L.isSMulRegular_completion hf)
+  have hn := ((ModuleCat.restrictScalars.{u}
+    (Ideal.Quotient.mk (Ideal.span {f}))).mapDerivedCategorySingleFunctor 0).inv.naturality
+      L.extendScalarsCompletionIso.hom
+  dsimp only [Functor.comp_map] at hn
+  rw [derivedReductionCompletionIso, Iso.trans_hom, Functor.map_comp,
+    derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso_assoc, Functor.mapIso_hom,
+    ← hn, ← Functor.map_comp_assoc, completionReduction]
+
+/-- **Uniqueness of the completed étale lift, in terms of derived reductions.** Let `f` be a
+nonzerodivisor of `B` and `C` a commutative `B`-algebra which, placed in degree zero of `D(B)`, is
+derived `(f)`-complete and has a derived reduction without cohomology in degree `-1`. For every
+marking `ε : (B ⧸ (f)) ⊗[B] C ≃ D` there is a unique `B`-algebra isomorphism from the completed
+étale lift of `D` to `C` compatible with the markings. -/
+theorem existsUnique_completion_algEquiv_of_derivedComplete (hf : f ∈ B⁰) {C : Type u} [CommRing C]
+    [Algebra B C]
+    (hC : derivedComplete (Ideal.span {f}) ((singleFunctor _ 0).obj (ModuleCat.of B C)))
+    (h : IsZero ((homologyFunctor (ModuleCat.{u} (B ⧸ Ideal.span {f})) (-1)).obj
+      ((derivedReduction.{w, w'} (Ideal.span {f})).obj
+        ((singleFunctor _ 0).obj (ModuleCat.of B C)))))
+    (ε : (B ⧸ Ideal.span {f}) ⊗[B] C ≃ₐ[B ⧸ Ideal.span {f}] D) :
+    ∃! e : L.completion ≃ₐ[B] C,
+      (L.completionMarking (Submodule.fg_span_singleton f)).reduceEquiv ε e = AlgEquiv.refl := by
+  have hC' := derivedComplete_singleFunctor_iff.1 hC
+  have hfC := (isZero_homology_neg_one_derivedReduction_single_iff.{w, w'} hf).1 h
+  refine ⟨L.completionEquiv hC' hfC ε, L.reduceEquiv_completionEquiv hC' hfC ε, fun e he ↦ ?_⟩
+  refine AlgEquiv.coe_toAlgHom_injective (L.completionEquiv_unique hC' hfC ε e ?_)
+  rw [← AlgEquiv.toAlgHom_reduceEquiv, he]
+  rfl
+
+end Derived
+
+end TauCeti.EtaleDeformation

@@ -64,6 +64,13 @@ theorem mem_positiveBall {H : Matrix n n 𝕜} {e : (n → 𝕜) ≃ₗ[𝕜] �
     b ∈ H.positiveBall e ↔ 0 < re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) :=
   Iff.rfl
 
+/-- At a point `b` of the positive ball the form does not vanish at `e.symm (1, b)`. -/
+theorem dotProduct_mulVec_ne_zero_of_mem_positiveBall {H : Matrix n n 𝕜}
+    {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)}
+    {b : m → 𝕜} (hb : b ∈ H.positiveBall e) :
+    e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0 :=
+  fun h ↦ (mem_positiveBall.mp hb).ne' (by rw [h, map_zero])
+
 /-- If the coordinates `e` send `x` to `(1, 0)`, then `0` is in the positive ball exactly when the
 real part of the form is positive at `x`. -/
 theorem zero_mem_positiveBall_iff_of_apply_eq {H : Matrix n n 𝕜}

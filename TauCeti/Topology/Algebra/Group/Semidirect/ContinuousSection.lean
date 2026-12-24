@@ -26,9 +26,9 @@ public section
 
 noncomputable section
 
-open TauCeti
+open SemidirectProduct
 
-namespace SemidirectProduct
+namespace TauCeti.SemidirectProduct
 
 variable {H : Type*} [Group H] [TopologicalSpace H]
 
@@ -36,7 +36,7 @@ section Lift
 
 variable {Γ Q : Type*} [Monoid Γ] [Group Q] [TopologicalSpace Γ] [TopologicalSpace Q]
 
-/-- A continuous homomorphism whose composite with the projection equals η. -/
+/-- A continuous homomorphism whose composite with the projection equals `η`. -/
 abbrev ContinuousLift (β : Q →* MulAut H) (η : Γ →ₜ* Q) :=
   {s : Γ →ₜ* (H ⋊[β] Q) // rightHom.comp s.toMonoidHom = η.toMonoidHom}
 
@@ -79,18 +79,72 @@ variable {β : Q →* MulAut H} {η : Γ →ₜ* Q}
   (DFunLike.congr_fun (CrossedCocycle.semidirectHomEquiv_symm_apply
     ⟨s.val.toMonoidHom, s.property⟩) g).trans (CrossedCocycle.ofSemidirectHom_apply _ _ g)
 
+namespace ContinuousLift
+
+/-- The crossed cocycle of a lift for the pullback action. -/
+def cocycle (s : ContinuousLift β η) : CrossedCocycle (β.comp (η : Γ →* Q)) :=
+  ((equiv β η).symm s).val
+
+@[simp] theorem equiv_symm_val (s : ContinuousLift β η) :
+    ((equiv β η).symm s).val = cocycle s :=
+  (rfl)
+
+@[simp] theorem cocycle_apply (s : ContinuousLift β η) (g : Γ) :
+    cocycle s g = (s.val g).left :=
+  equiv_symm_apply s g
+
+@[simp] theorem cocycle_equiv
+    (c : {c : CrossedCocycle (β.comp (η : Γ →* Q)) // Continuous c}) :
+    cocycle (equiv β η c) = c.val :=
+  congrArg Subtype.val ((equiv β η).symm_apply_apply c)
+
+theorem continuous_cocycle (s : ContinuousLift β η) : Continuous (cocycle s) :=
+  ((equiv β η).symm s).property
+
+@[ext] theorem ext {s t : ContinuousLift β η} (h : ∀ g, (s.val g).left = (t.val g).left) :
+    s = t :=
+  Subtype.ext (ContinuousMonoidHom.ext fun g ↦ SemidirectProduct.ext (h g)
+    ((s.right_apply g).trans (t.right_apply g).symm))
+
+/-- For the trivial action, lifts of any `η` correspond to continuous homomorphisms into
+the kernel, including for a monoid source. -/
+def continuousMonoidHomEquiv (η : Γ →ₜ* Q) :
+    (Γ →ₜ* H) ≃ ContinuousLift (1 : Q →* MulAut H) η :=
+  Equiv.trans
+    ((Equiv.subtypeEquiv CrossedCocycle.equivMonoidHom
+      (p := fun c : CrossedCocycle (1 : Γ →* MulAut H) ↦ Continuous c)
+      (q := fun r : Γ →* H ↦ Continuous r) (fun c ↦ by
+        rw [funext (CrossedCocycle.equivMonoidHom_apply c)])).trans
+      { toFun := fun r ↦ ⟨r.val, r.property⟩
+        invFun := fun r ↦ ⟨r.toMonoidHom, r.continuous⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun _ ↦ rfl }).symm
+    (equiv 1 η)
+
+@[simp] theorem continuousMonoidHomEquiv_apply_left (η : Γ →ₜ* Q) (r : Γ →ₜ* H) (g : Γ) :
+    ((continuousMonoidHomEquiv η r).val g).left = r g :=
+  (equiv_apply_left (β := 1) (η := η) _ g).trans
+    (CrossedCocycle.equivMonoidHom_symm_apply r.toMonoidHom g)
+
+@[simp] theorem continuousMonoidHomEquiv_symm_apply
+    (s : ContinuousLift (1 : Q →* MulAut H) η) (g : Γ) :
+    (continuousMonoidHomEquiv η).symm s g = (s.val g).left :=
+  (CrossedCocycle.equivMonoidHom_apply (cocycle s) g).trans (cocycle_apply s g)
+
+end ContinuousLift
+
 end Lift
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 
-/-- A section over the identity. The second coordinate is part of the type. -/
+/-- A continuous section of the projection to the second factor. -/
 abbrev ContinuousSection (μ : Γ →* MulAut H) := ContinuousLift μ (ContinuousMonoidHom.id Γ)
 
 namespace ContinuousSection
 
 variable {μ : Γ →* MulAut H}
 
-/-- Continuous sections of the absolute L-group, expressed as crossed cocycles. -/
+/-- Continuous sections of a semidirect product correspond to continuous crossed cocycles. -/
 def equiv (μ : Γ →* MulAut H) :
     {c : CrossedCocycle μ // Continuous c} ≃ ContinuousSection μ :=
   ContinuousLift.equiv μ (ContinuousMonoidHom.id Γ)
@@ -99,54 +153,22 @@ def equiv (μ : Γ →* MulAut H) :
     ((equiv μ c).val g).left = c.val g :=
   ContinuousLift.equiv_apply_left (β := μ) (η := ContinuousMonoidHom.id Γ) c g
 
-/-- The cocycle of a section, retaining the action in its type. -/
-def cocycle (s : ContinuousSection μ) : CrossedCocycle μ := ((equiv μ).symm s).val
-
 @[simp] theorem equiv_symm_val (s : ContinuousSection μ) :
-    ((equiv μ).symm s).val = cocycle s :=
+    ((equiv μ).symm s).val = ContinuousLift.cocycle s :=
   (rfl)
 
-@[simp] theorem cocycle_apply (s : ContinuousSection μ) (g : Γ) :
-    cocycle s g = (s.val g).left :=
-  ContinuousLift.equiv_symm_apply (β := μ) (η := ContinuousMonoidHom.id Γ) s g
+/-- Continuous sections are the continuous splittings of the semidirect product extension. -/
+def splittingEquiv (μ : Γ →* MulAut H) :
+    ContinuousSection μ ≃ {t : (toGroupExtension μ).Splitting // Continuous t} :=
+  (equiv μ).symm.trans <| CrossedCocycle.splittingEquiv.subtypeEquiv fun c ↦ by
+    rw [CrossedCocycle.splittingEquiv_apply, SemidirectProduct.continuous_iff]
+    simp only [CrossedCocycle.left_toSplitting, right_splitting, iff_self_and]
+    exact fun _ ↦ continuous_id
 
-@[simp] theorem cocycle_equiv (c : {c : CrossedCocycle μ // Continuous c}) :
-    cocycle (equiv μ c) = c.val :=
-  congrArg Subtype.val ((equiv μ).symm_apply_apply c)
-
-theorem continuous_cocycle (s : ContinuousSection μ) : Continuous (cocycle s) :=
-  ((equiv μ).symm s).property
-
-@[ext] theorem ext {s t : ContinuousSection μ} (h : ∀ g, (s.val g).left = (t.val g).left) :
-    s = t := by
-  apply (equiv μ).symm.injective
-  exact Subtype.ext (CrossedCocycle.ext fun g ↦
-    (cocycle_apply s g).trans ((h g).trans (cocycle_apply t g).symm))
-
-section Split
-
-/-- A section of a split L-group is an ordinary continuous representation.
-No commutativity assumption on H is necessary. -/
-def split : (Γ →ₜ* H) ≃ ContinuousSection (1 : Γ →* MulAut H) :=
-  Equiv.trans
-    { toFun := fun r ↦ ⟨CrossedCocycle.equivMonoidHom.symm r.toMonoidHom,
-          r.continuous.congr fun g ↦ (CrossedCocycle.equivMonoidHom_symm_apply _ g).symm⟩
-      invFun := fun c ↦ ⟨CrossedCocycle.equivMonoidHom c.val,
-          c.property.congr fun g ↦ (CrossedCocycle.equivMonoidHom_apply _ g).symm⟩
-      left_inv := fun r ↦ ContinuousMonoidHom.ext fun g ↦
-        DFunLike.congr_fun (CrossedCocycle.equivMonoidHom.apply_symm_apply r.toMonoidHom) g
-      right_inv := fun _ ↦ Subtype.ext (CrossedCocycle.ext fun _ ↦ by simp) }
-    (equiv 1)
-
-@[simp] theorem split_left (r : Γ →ₜ* H) (g : Γ) : ((split r).val g).left = r g :=
-  (equiv_apply_left (μ := 1) _ g).trans (CrossedCocycle.equivMonoidHom_symm_apply _ g)
-
-@[simp] theorem split_symm_apply (s : ContinuousSection (1 : Γ →* MulAut H)) (g : Γ) :
-    split.symm s g = (s.val g).left :=
-  (CrossedCocycle.equivMonoidHom_apply (cocycle s) g).trans (cocycle_apply s g)
-
-end Split
+@[simp] theorem splittingEquiv_apply (s : ContinuousSection μ) :
+    (splittingEquiv μ s).val = (ContinuousLift.cocycle s).toSplitting :=
+  CrossedCocycle.splittingEquiv_apply (ContinuousLift.cocycle s)
 
 end ContinuousSection
 
-end SemidirectProduct
+end TauCeti.SemidirectProduct
