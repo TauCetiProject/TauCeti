@@ -176,12 +176,8 @@ theorem exists_isChevalleySystem_of_lieBasis
   have hscalar : ∀ alpha : Weight K H L, ∃ c : K,
       omega (x alpha) = c • x (-alpha) := by
     intro alpha
-    by_cases halpha : alpha.IsNonZero
-    · obtain ⟨c, _, hc⟩ := hx.exists_map_eq_smul omega hnormalizes halpha
-      refine ⟨c, ?_⟩
-      rwa [weightPerm_eq_neg omega homega] at hc
-    · refine ⟨0, ?_⟩
-      rw [hx.eq_zero_of_isZero alpha (not_not.mp halpha), map_zero, zero_smul]
+    obtain ⟨c, _, hc⟩ := hx.exists_map_eq_smul omega hnormalizes alpha
+    exact ⟨c, by rwa [weightPerm_eq_neg omega homega] at hc⟩
   choose c hc using hscalar
   have hsquare : ∀ alpha : Weight K H L, alpha.IsNonZero → IsSquare (-c alpha) := by
     intro alpha halpha

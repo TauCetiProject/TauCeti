@@ -109,8 +109,8 @@ shows that they cannot all be made `+1`. -/
 theorem aut_apply_eq_or_eq_neg (hcomm : ∀ z : L, σ (ω z) = ω (σ z)) (α : Weight K H L) :
     σ (x α) = x (weightPerm σ hσ α) ∨ σ (x α) = -x (weightPerm σ hσ α) := by
   by_cases hα : α.IsNonZero
-  · obtain ⟨c, _, hc⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ hα
-    obtain ⟨d, _, hd⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ hα.neg
+  · obtain ⟨c, _, hc⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ α
+    obtain ⟨d, _, hd⟩ := hx.toIsSl2System.exists_map_eq_smul σ hσ (-α)
     rw [weightPerm_neg] at hd
     have hcd : c * d = 1 := hx.toIsSl2System.mul_eq_one_of_map_eq_smul σ hσ hα hc hd
     have hceq : c = d := hx.eq_of_aut_apply_eq_smul σ hσ hcomm hα hc hd
