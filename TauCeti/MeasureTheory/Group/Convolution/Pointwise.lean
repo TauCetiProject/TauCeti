@@ -5,21 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
 public import TauCeti.MeasureTheory.Group.CompletionRegular
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
-import Mathlib.MeasureTheory.Group.LIntegral
-import Mathlib.Topology.Metrizable.Real
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Group.Convolution.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.MeasureTheory.Group.OpenSubgroup
 import TauCeti.MeasureTheory.Group.Prod
-import TauCeti.MeasureTheory.Group.SigmaCompactSupport
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Pointwise representation and Fubini theory for group convolution
@@ -381,9 +376,9 @@ variable {G E 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
   [LocallyCompactSpace G] [SigmaCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
   [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [NormedSpace ℝ E] [SMulCommClass ℝ 𝕜 E] in
+omit [NormedSpace ℝ E] in
 /-- For `h ∈ L¹(G, μ; 𝕜)` and `f ∈ Lᵖ(G, μ; E)` (`1 ≤ p ≤ ∞`) on a σ-compact locally compact
 group, `y ↦ h y • f (y⁻¹ * x)` is `μ`-integrable for `μ`-almost every `x`. -/
 theorem ae_integrable_smul_comp_inv_mul_of_isMulLeftInvariant (h : Lp 𝕜 1 μ) (f : Lp E p μ) :
@@ -521,7 +516,7 @@ theorem ae_integrable_smul_comp_inv_mul [NormedRing 𝕜] [NormedAddCommGroup E]
   (L1.integrable_coeFn h).ae_integrable_smul_comp_inv_mul (Lp.memLp f)
 
 variable [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-  [SMulCommClass ℝ 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Pointwise representation of `Lp.convolutionL` on arbitrary locally compact Hausdorff groups.**
 On a locally compact Hausdorff group `G` with a regular Haar measure `μ` (without σ-compactness or
@@ -592,7 +587,7 @@ section FunctionConsequences
 applied to `(hh.toL1 h)` and `(hf.toLp f)` for an integrable function `h` and an `Lᵖ` function `f`
 (`1 ≤ p < ∞`) is represented `μ`-almost everywhere by `x ↦ ∫ y, h y • f (y⁻¹ * x) ∂μ`. -/
 theorem Integrable.convolutionL_toLp_ae_eq [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {hp : p ≠ ∞} {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : MemLp f p μ) :
     Lp.convolutionL μ p hp (hh.toL1 h) (hf.toLp f) =ᵐ[μ] fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ := by
   filter_upwards [Lp.convolutionL_ae_eq (hp := hp) (hh.toL1 h) (hf.toLp f)] with x hx
@@ -607,7 +602,7 @@ applied to `(hh.toL1 h)` and `(hf.toL1 f)` agrees `μ`-almost everywhere with
 continuity and compact-support hypotheses of `MeasureTheory.Lp.convolutionL_toL1_ae_eq` for local
 compactness, Hausdorffness, and a regular Haar measure. -/
 theorem Integrable.convolutionL_toL1_ae_eq [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    [NormedSpace ℝ E] [NormedSpace 𝕜 E]
     {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : Integrable f μ) :
     Lp.convolutionL μ 1 ENNReal.one_ne_top (hh.toL1 h) (hf.toL1 f) =ᵐ[μ]
       fun x => ∫ y, h y • f (y⁻¹ * x) ∂μ :=
@@ -715,7 +710,7 @@ theorem Integrable.integral_smul_comp_inv_mul [NormedRing 𝕜] [NormedAddCommGr
 regular Haar measure `μ`, `∫ x, (∫ y, h y • f (y⁻¹ * x) ∂μ) ∂μ = (∫ x, h x ∂μ) • ∫ x, f x ∂μ` for
 integrable `h` and `f`. -/
 theorem integral_integral_smul_comp_inv_mul [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E] {h : G → 𝕜} (hh : Integrable h μ)
+    [NormedSpace 𝕜 E] {h : G → 𝕜} (hh : Integrable h μ)
     {f : G → E} (hf : Integrable f μ) :
     ∫ x, (∫ y, h y • f (y⁻¹ * x) ∂μ) ∂μ = (∫ x, h x ∂μ) • ∫ x, f x ∂μ := by
   rw [← integral_congr_ae (hh.convolutionL_toL1_ae_eq hf), Lp.integral_convolutionL,
@@ -735,7 +730,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 σ-compact locally compact group,
 `∫ x, ∫ y, h y • f (y⁻¹ * x) ∂μ ∂μ = (∫ y, h y ∂μ) • ∫ x, f x ∂μ`. -/
 theorem Integrable.integral_integral_smul_comp_inv_mul {𝕜 E : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
     [CompleteSpace E] {h : G → 𝕜} (hh : Integrable h μ) {f : G → E} (hf : Integrable f μ) :
     ∫ x, ∫ y, h y • f (y⁻¹ * x) ∂μ ∂μ = (∫ y, h y ∂μ) • ∫ x, f x ∂μ := by
   have hf₁ : MemLp f 1 μ := memLp_one_iff_integrable.mpr hf
