@@ -25,14 +25,22 @@ the rounds before `t` and samples the arm of round `t` from their softmax
 the uniform law in round `0` and `exp3Prob η (n + 1) ω` after the history through round `n`; for
 every `η` there is exactly one such policy (`TauCeti.Bandit.isExp3_iff_eq_exp3Policy`).
 
+More generally, a policy samples from `p : ℕ → (ℕ → ι × ℝ) → ι → ℝ`
+(`TauCeti.Bandit.Policy.SamplesFrom`) if it plays the arm of round `t` with the probabilities
+`p t ω`; the Exp3 policy samples from `exp3Prob η` (`TauCeti.Bandit.IsExp3.samplesFrom`). The
+importance-weighting identities below hold for every policy sampling from positive probabilities.
+
 ## Main statements
 
 * `TauCeti.Bandit.dependsOn_exp3Est`, `TauCeti.Bandit.dependsOn_exp3Prob`: the estimates and the
   probabilities of round `t` are functions of the rounds before `t`.
 * `TauCeti.Bandit.exp3Prob_pos`, `TauCeti.Bandit.sum_exp3Prob`: the sampling probabilities form a
   probability vector with no zero coordinate.
-* `TauCeti.Bandit.IsExp3.lintegral_envLaw`: under the Exp3 policy and any environment, the arm of
-  round `t` is drawn from `exp3Prob η t ω` given the earlier rounds.
+* `TauCeti.Bandit.Policy.SamplesFrom.lintegral_envLaw`: under a policy sampling from `p` and any
+  environment, the arm of round `t` is drawn from `p t ω` given the earlier rounds.
+* `TauCeti.Bandit.Policy.SamplesFrom.integral_ite_arm_smul`,
+  `TauCeti.Bandit.Policy.SamplesFrom.integral_importanceWeightedEstimate`: importance weighting by
+  positive sampling probabilities is unbiased.
 * `TauCeti.Bandit.IsExp3.integral_exp3Est_succ_sub`, `TauCeti.Bandit.IsExp3.integral_exp3Est`:
   unbiasedness. If the reward law of the arm `a` in round `t` has a finite mean, the expected
   increment of the estimate of `a` in round `t` is that mean, so, when these means are finite for
@@ -335,147 +343,232 @@ theorem isExp3_iff_eq_exp3Policy [Nonempty ι] : IsExp3 η π ↔ π = exp3Polic
 
 end Policy
 
-/-! ### Unbiasedness under the law of the interaction -/
+/-! ### Importance weighting under a sampling policy -/
 
-section Law
+section Sampling
 
-variable [DecidableEq ι] [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-  {η : ℝ} {π : Policy ι} (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
+variable [MeasurableSpace ι]
 
-/-- Under the Exp3 policy, the arm of round `t` is drawn from `exp3Prob η t ω` given the earlier
+/-- The policy `π` samples the arm of round `t` from the vector `p t ω`: it plays the arm `a`
+with probability `p 0 ω a` in round `0`, for every trajectory `ω`, and with probability
+`p (n + 1) ω a` after the history through round `n` of `ω`. -/
+def Policy.SamplesFrom (π : Policy ι) (p : ℕ → (ℕ → ι × ℝ) → ι → ℝ) : Prop :=
+  (∀ ω a, π.first {a} = ENNReal.ofReal (p 0 ω a)) ∧
+    ∀ n ω a, π.next n (frestrictLe n ω) {a} = ENNReal.ofReal (p (n + 1) ω a)
+
+variable {π : Policy ι} {p : ℕ → (ℕ → ι × ℝ) → ι → ℝ}
+
+/-- Unfolding `TauCeti.Bandit.Policy.SamplesFrom`. -/
+theorem Policy.samplesFrom_iff :
+    π.SamplesFrom p ↔ (∀ ω a, π.first {a} = ENNReal.ofReal (p 0 ω a)) ∧
+      ∀ n ω a, π.next n (frestrictLe n ω) {a} = ENNReal.ofReal (p (n + 1) ω a) :=
+  Iff.rfl
+
+/-- For a policy sampling from `p`, the probability `ENNReal.ofReal (p t ω a)` of the arm `a` in
+round `t` depends only on the rounds before `t`. -/
+theorem Policy.SamplesFrom.dependsOn_ofReal (hπ : π.SamplesFrom p) (t : ℕ) (a : ι) :
+    DependsOn (fun ω ↦ ENNReal.ofReal (p t ω a)) (Set.Iio t) := by
+  intro ω ω' h
+  dsimp only
+  cases t with
+  | zero => rw [← hπ.1 ω a, ← hπ.1 ω' a]
+  | succ n =>
+    have hω : frestrictLe n ω = frestrictLe n ω' :=
+      funext fun i ↦ h i (Set.mem_Iio.2 (Nat.lt_succ_of_le (mem_Iic.1 i.property)))
+    rw [← hπ.2 n ω a, ← hπ.2 n ω' a, hω]
+
+/-- For a policy sampling from `p`, the probability `ENNReal.ofReal (p t ω a)` of the arm `a` in
+round `t` is a measurable function of the trajectory. -/
+theorem Policy.SamplesFrom.measurable_ofReal [MeasurableSingletonClass ι]
+    (hπ : π.SamplesFrom p) (t : ℕ) (a : ι) :
+    Measurable fun ω ↦ ENNReal.ofReal (p t ω a) := by
+  cases t with
+  | zero =>
+    simp_rw [← hπ.1 _ a]
+    exact measurable_const
+  | succ n =>
+    simp_rw [← hπ.2 n _ a]
+    exact ((π.next n).measurable_coe (measurableSet_singleton a)).comp (measurable_frestrictLe n)
+
+variable [MeasurableSingletonClass ι] (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
+
+/-- For a policy sampling from `p`, the arm of round `t` is drawn from `p t ω` given the earlier
 rounds, and its reward from the environment at that arm: a nonnegative function of the rounds
-before `t` and of the arm and reward of round `t` integrates as the `exp3Prob η t ω`-average over
-the arms `b` of its integral for the reward law `ρ t b`. -/
-theorem IsExp3.lintegral_envLaw (hπ : IsExp3 η π) (t : ℕ) {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞}
-    (hf : Measurable (Function.uncurry f)) (hdep : ∀ p, DependsOn (fun ω ↦ f ω p) (Set.Iio t)) :
+before `t` and of the arm and reward of round `t` integrates as the `p t ω`-average over the arms
+`b` of its integral for the reward law `ρ t b`. -/
+theorem Policy.SamplesFrom.lintegral_envLaw [Fintype ι] (hπ : π.SamplesFrom p) (t : ℕ)
+    {f : (ℕ → ι × ℝ) → ι × ℝ → ℝ≥0∞} (hf : Measurable (Function.uncurry f))
+    (hdep : ∀ q, DependsOn (fun ω ↦ f ω q) (Set.Iio t)) :
     ∫⁻ ω, f ω (ω t) ∂envLaw ρ π =
-      ∫⁻ ω, ∑ b, ENNReal.ofReal (exp3Prob η t ω b) * ∫⁻ x, f ω (b, x) ∂ρ t b ∂envLaw ρ π := by
+      ∫⁻ ω, ∑ b, ENNReal.ofReal (p t ω b) * ∫⁻ x, f ω (b, x) ∂ρ t b ∂envLaw ρ π := by
   obtain ⟨ω₀⟩ := nonempty_of_isProbabilityMeasure (envLaw ρ π)
   cases t with
   | zero =>
-    have h (ω : ℕ → ι × ℝ) (p : ι × ℝ) : f ω p = f ω₀ p := hdep p (by simp)
-    have hp (ω : ℕ → ι × ℝ) : exp3Prob η 0 ω = exp3Prob η 0 ω₀ :=
-      dependsOn_exp3Prob η 0 (by simp)
-    simp only [h, hp]
+    have h (ω : ℕ → ι × ℝ) (q : ι × ℝ) : f ω q = f ω₀ q := hdep q (by simp)
+    simp only [h, ← hπ.1]
     rw [lintegral_envLaw_zero ρ π hf.of_uncurry_left, lintegral_fintype, lintegral_const,
       measure_univ, mul_one]
-    simp_rw [hπ.first_singleton ω₀, mul_comm]
+    simp_rw [mul_comm]
   | succ n =>
     rw [lintegral_envLaw_succ_of_dependsOn ρ π n hf hdep]
     refine lintegral_congr fun ω ↦ ?_
     rw [lintegral_fintype]
     simp_rw [hπ.2 n ω, mul_comm]
 
-/-- **Importance weighting.** Under the Exp3 policy, a nonnegative function `φ` of the reward of
-round `t`, on the event that round `t` plays the arm `a` and divided by the probability of that
-arm, has the expectation `∫⁻ x, φ x ∂ρ t a`. -/
-theorem IsExp3.lintegral_ite_arm_mul (hπ : IsExp3 η π) (t : ℕ) (a : ι) {φ : ℝ → ℝ≥0∞}
-    (hφ : Measurable φ) :
-    ∫⁻ ω, (if (ω t).1 = a then ENNReal.ofReal (exp3Prob η t ω a)⁻¹ * φ (ω t).2 else 0)
-      ∂envLaw ρ π = ∫⁻ x, φ x ∂ρ t a := by
-  have hf : Measurable (Function.uncurry fun (ω : ℕ → ι × ℝ) (p : ι × ℝ) ↦
-      if p.1 = a then ENNReal.ofReal (exp3Prob η t ω a)⁻¹ * φ p.2 else 0) := by
-    refine Measurable.ite (measurable_snd.fst (measurableSet_singleton a)) ?_ measurable_const
-    exact (ENNReal.measurable_ofReal.comp
-      (((measurable_pi_apply a).comp (measurable_exp3Prob η t)).inv.comp measurable_fst)).mul
-        (hφ.comp measurable_snd.snd)
-  rw [hπ.lintegral_envLaw ρ t hf fun p ω ω' h ↦ by simp only [dependsOn_exp3Prob η t h]]
+variable [DecidableEq ι] [Finite ι]
+
+/-- **Importance weighting.** For a policy sampling from `p` with `p t ω a > 0`, a nonnegative
+function `φ` of the reward of round `t`, on the event that round `t` plays the arm `a` and divided
+by the probability of that arm, has the expectation `∫⁻ x, φ x ∂ρ t a`. -/
+theorem Policy.SamplesFrom.lintegral_ite_arm_mul (hπ : π.SamplesFrom p) {t : ℕ} {a : ι}
+    (hp : ∀ ω, 0 < p t ω a) {φ : ℝ → ℝ≥0∞} (hφ : Measurable φ) :
+    ∫⁻ ω, (if (ω t).1 = a then ENNReal.ofReal (p t ω a)⁻¹ * φ (ω t).2 else 0) ∂envLaw ρ π =
+      ∫⁻ x, φ x ∂ρ t a := by
+  have := Fintype.ofFinite ι
+  have hinv (ω : ℕ → ι × ℝ) : ENNReal.ofReal (p t ω a)⁻¹ = (ENNReal.ofReal (p t ω a))⁻¹ :=
+    ENNReal.ofReal_inv_of_pos (hp ω)
+  have hf : Measurable (Function.uncurry fun (ω : ℕ → ι × ℝ) (q : ι × ℝ) ↦
+      if q.1 = a then (ENNReal.ofReal (p t ω a))⁻¹ * φ q.2 else 0) :=
+    Measurable.ite (measurable_snd.fst (measurableSet_singleton a))
+      (((hπ.measurable_ofReal t a).inv.comp measurable_fst).mul (hφ.comp measurable_snd.snd))
+      measurable_const
+  simp_rw [hinv]
+  rw [hπ.lintegral_envLaw ρ t hf fun q ω ω' h ↦ by
+    simp only [show ENNReal.ofReal (p t ω a) = ENNReal.ofReal (p t ω' a) from
+      hπ.dependsOn_ofReal t a h]]
   have hconst (ω : ℕ → ι × ℝ) :
-      ∑ b, ENNReal.ofReal (exp3Prob η t ω b) *
-        ∫⁻ x, (if b = a then ENNReal.ofReal (exp3Prob η t ω a)⁻¹ * φ x else 0) ∂ρ t b =
+      ∑ b, ENNReal.ofReal (p t ω b) *
+        ∫⁻ x, (if b = a then (ENNReal.ofReal (p t ω a))⁻¹ * φ x else 0) ∂ρ t b =
       ∫⁻ x, φ x ∂ρ t a := by
     rw [sum_eq_single_of_mem a (mem_univ a) fun b _ hb ↦ by simp [hb]]
     simp only [↓reduceIte]
-    rw [lintegral_const_mul _ hφ, ← mul_assoc, ← ENNReal.ofReal_mul exp3Prob_pos.le,
-      mul_inv_cancel₀ exp3Prob_pos.ne', ENNReal.ofReal_one, one_mul]
+    rw [lintegral_const_mul _ hφ, ← mul_assoc,
+      ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 (hp ω)).ne' ENNReal.ofReal_ne_top, one_mul]
   simp_rw [hconst]
   rw [lintegral_const, measure_univ, mul_one]
 
-/-- The importance weight of the arm `a` in round `t`: the inverse of its probability under Exp3 on
-the event that round `t` plays `a`, and `0` otherwise. -/
-private def importanceWeight (η : ℝ) (t : ℕ) (a : ι) (ω : ℕ → ι × ℝ) : ℝ≥0∞ :=
-  if (ω t).1 = a then ENNReal.ofReal (exp3Prob η t ω a)⁻¹ else 0
+/-- The importance weight of the arm `a` in round `t` for the sampling probabilities `p`: the
+inverse of the probability of `a` on the event that round `t` plays `a`, and `0` otherwise. -/
+private def importanceWeight (p : ℕ → (ℕ → ι × ℝ) → ι → ℝ) (t : ℕ) (a : ι)
+    (ω : ℕ → ι × ℝ) : ℝ≥0∞ :=
+  if (ω t).1 = a then ENNReal.ofReal (p t ω a)⁻¹ else 0
 
-omit [∀ t, IsMarkovKernel (ρ t)] in
-private theorem measurable_importanceWeight (η : ℝ) (t : ℕ) (a : ι) :
-    Measurable (importanceWeight (ι := ι) η t a) :=
-  Measurable.ite ((measurable_fst.comp (measurable_pi_apply t)) (measurableSet_singleton a))
-    (ENNReal.measurable_ofReal.comp ((measurable_pi_apply a).comp (measurable_exp3Prob η t)).inv)
-    measurable_const
+omit [Finite ι] in
+private theorem Policy.SamplesFrom.measurable_importanceWeight (hπ : π.SamplesFrom p) {t : ℕ}
+    {a : ι} (hp : ∀ ω, 0 < p t ω a) : Measurable (importanceWeight p t a) := by
+  have h : importanceWeight p t a =
+      fun ω ↦ if (ω t).1 = a then (ENNReal.ofReal (p t ω a))⁻¹ else 0 :=
+    funext fun ω ↦ by simp only [importanceWeight, ENNReal.ofReal_inv_of_pos (hp ω)]
+  rw [h]
+  exact Measurable.ite ((measurable_fst.comp (measurable_pi_apply t)) (measurableSet_singleton a))
+    (hπ.measurable_ofReal t a).inv measurable_const
 
-/-- Reweighting the law of the interaction with the Exp3 policy by the importance weight of the arm
-`a` in round `t` makes the reward of round `t` have the law `ρ t a`. -/
-private theorem IsExp3.map_withDensity_envLaw (hπ : IsExp3 η π) (t : ℕ) (a : ι) :
-    ((envLaw ρ π).withDensity (importanceWeight η t a)).map (fun ω ↦ (ω t).2) = ρ t a := by
+/-- Reweighting the law of the interaction with a policy sampling from `p` by the importance weight
+of the arm `a` in round `t` makes the reward of round `t` have the law `ρ t a`. -/
+private theorem Policy.SamplesFrom.map_withDensity_envLaw (hπ : π.SamplesFrom p) {t : ℕ} {a : ι}
+    (hp : ∀ ω, 0 < p t ω a) :
+    ((envLaw ρ π).withDensity (importanceWeight p t a)).map (fun ω ↦ (ω t).2) = ρ t a := by
   have hX : Measurable fun ω : ℕ → ι × ℝ ↦ (ω t).2 := measurable_snd.comp (measurable_pi_apply t)
   refine Measure.ext_of_lintegral _ fun φ hφ ↦ ?_
   rw [lintegral_map hφ hX, lintegral_withDensity_eq_lintegral_mul _
-    (measurable_importanceWeight η t a) (g := fun ω ↦ φ (ω t).2) (hφ.comp hX),
-    ← hπ.lintegral_ite_arm_mul ρ t a hφ]
+    (hπ.measurable_importanceWeight hp) (g := fun ω ↦ φ (ω t).2) (hφ.comp hX),
+    ← hπ.lintegral_ite_arm_mul ρ hp hφ]
   simp only [importanceWeight, Pi.mul_apply, ite_zero_mul]
 
-omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [∀ t, IsMarkovKernel (ρ t)] in
+omit [MeasurableSpace ι] [MeasurableSingletonClass ι] [Finite ι] in
 private theorem toReal_importanceWeight_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : ℝ → E) (t : ℕ) (a : ι) (ω : ℕ → ι × ℝ) :
-    (importanceWeight η t a ω).toReal • f (ω t).2 =
-      if (ω t).1 = a then (exp3Prob η t ω a)⁻¹ • f (ω t).2 else 0 := by
+    {t : ℕ} {a : ι} (hp : ∀ ω, 0 < p t ω a) (f : ℝ → E) (ω : ℕ → ι × ℝ) :
+    (importanceWeight p t a ω).toReal • f (ω t).2 =
+      if (ω t).1 = a then (p t ω a)⁻¹ • f (ω t).2 else 0 := by
   by_cases h : (ω t).1 = a <;>
-    simp [importanceWeight, h, ENNReal.toReal_ofReal (inv_nonneg.2 exp3Prob_pos.le)]
+    simp [importanceWeight, h, ENNReal.toReal_ofReal (inv_nonneg.2 (hp ω).le)]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- Under the Exp3 policy, if `f` is integrable for the reward law `ρ t a`, then `f` of the reward
-of round `t`, on the event that round `t` plays the arm `a` and divided by the probability of that
-arm, is integrable. -/
-theorem IsExp3.integrable_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {f : ℝ → E}
-    (hf : Integrable f (ρ t a)) :
-    Integrable (fun ω ↦ if (ω t).1 = a then (exp3Prob η t ω a)⁻¹ • f (ω t).2 else 0)
-      (envLaw ρ π) := by
-  rw [← hπ.map_withDensity_envLaw ρ t a] at hf
+/-- For a policy sampling from `p` with `p t ω a > 0`, if `f` is integrable for the reward law
+`ρ t a`, then `f` of the reward of round `t`, on the event that round `t` plays the arm `a` and
+divided by the probability of that arm, is integrable. -/
+theorem Policy.SamplesFrom.integrable_ite_arm_smul (hπ : π.SamplesFrom p) {t : ℕ} {a : ι}
+    (hp : ∀ ω, 0 < p t ω a) {f : ℝ → E} (hf : Integrable f (ρ t a)) :
+    Integrable (fun ω ↦ if (ω t).1 = a then (p t ω a)⁻¹ • f (ω t).2 else 0) (envLaw ρ π) := by
+  rw [← hπ.map_withDensity_envLaw ρ hp] at hf
   have h := (integrable_map_measure hf.aestronglyMeasurable
     (measurable_snd.comp (measurable_pi_apply t)).aemeasurable).1 hf
-  rw [integrable_withDensity_iff_integrable_smul' (measurable_importanceWeight η t a)
+  rw [integrable_withDensity_iff_integrable_smul' (hπ.measurable_importanceWeight hp)
     (ae_of_all _ fun ω ↦ by unfold importanceWeight; split_ifs <;> simp)] at h
-  simpa only [Function.comp_apply, toReal_importanceWeight_smul] using h
+  simpa only [Function.comp_apply, toReal_importanceWeight_smul hp] using h
 
-/-- **Unbiasedness of importance weighting.** Under the Exp3 policy, the Bochner integral of `f`
-of the reward of round `t`, on the event that round `t` plays the arm `a` and divided by the
-probability of that arm, equals `∫ x, f x ∂ρ t a`. When `f` is integrable for `ρ t a`, so that the
-left side is integrable (`TauCeti.Bandit.IsExp3.integrable_ite_arm_smul`), and `E` is complete,
-this says that this importance-weighted quantity has the expectation `∫ x, f x ∂ρ t a`. -/
-theorem IsExp3.integral_ite_arm_smul (hπ : IsExp3 η π) {t : ℕ} {a : ι} {f : ℝ → E}
-    (hf : AEStronglyMeasurable f (ρ t a)) :
-    ∫ ω, (if (ω t).1 = a then (exp3Prob η t ω a)⁻¹ • f (ω t).2 else 0) ∂envLaw ρ π =
+/-- **Unbiasedness of importance weighting.** For a policy sampling from `p` with `p t ω a > 0`, the
+Bochner integral of `f` of the reward of round `t`, on the event that round `t` plays the arm `a`
+and divided by the probability of that arm, equals `∫ x, f x ∂ρ t a`. When `f` is integrable for
+`ρ t a`, so that the left side is integrable
+(`TauCeti.Bandit.Policy.SamplesFrom.integrable_ite_arm_smul`), and `E` is complete, this says that
+this importance-weighted quantity has the expectation `∫ x, f x ∂ρ t a`. -/
+theorem Policy.SamplesFrom.integral_ite_arm_smul (hπ : π.SamplesFrom p) {t : ℕ} {a : ι}
+    (hp : ∀ ω, 0 < p t ω a) {f : ℝ → E} (hf : AEStronglyMeasurable f (ρ t a)) :
+    ∫ ω, (if (ω t).1 = a then (p t ω a)⁻¹ • f (ω t).2 else 0) ∂envLaw ρ π =
       ∫ x, f x ∂ρ t a := by
-  rw [← hπ.map_withDensity_envLaw ρ t a] at hf ⊢
+  rw [← hπ.map_withDensity_envLaw ρ hp] at hf ⊢
   have hX : Measurable fun ω : ℕ → ι × ℝ ↦ (ω t).2 := measurable_snd.comp (measurable_pi_apply t)
   rw [integral_map hX.aemeasurable hf,
-    integral_withDensity_eq_integral_toReal_smul
-    (measurable_importanceWeight η t a)
+    integral_withDensity_eq_integral_toReal_smul (hπ.measurable_importanceWeight hp)
     (ae_of_all _ fun ω ↦ by unfold importanceWeight; split_ifs <;> simp)]
-  simp_rw [toReal_importanceWeight_smul]
+  simp_rw [toReal_importanceWeight_smul hp]
 
-/-- Under the Exp3 policy, the importance-weighted estimate of the arm `a` in round `t` is
-integrable if the reward law `ρ t a` has a finite mean. -/
-theorem IsExp3.integrable_importanceWeightedEstimate (hπ : IsExp3 η π) {t : ℕ} {a : ι}
-    (hρ : Integrable (fun x ↦ x) (ρ t a)) :
-    Integrable (fun ω ↦ importanceWeightedEstimate (exp3Prob η t ω) a (ω t).1 (ω t).2)
-      (envLaw ρ π) := by
+/-- For a policy sampling from `p` with `p t ω a > 0`, the importance-weighted estimate of the arm
+`a` in round `t` for the probabilities `p t ω` is integrable if the reward law `ρ t a` has a finite
+mean. -/
+theorem Policy.SamplesFrom.integrable_importanceWeightedEstimate (hπ : π.SamplesFrom p) {t : ℕ}
+    {a : ι} (hp : ∀ ω, 0 < p t ω a) (hρ : Integrable (fun x ↦ x) (ρ t a)) :
+    Integrable (fun ω ↦ importanceWeightedEstimate (p t ω) a (ω t).1 (ω t).2) (envLaw ρ π) := by
   simp_rw [importanceWeightedEstimate_eq_one_sub_ite]
   exact (integrable_const 1).sub
-    (hπ.integrable_ite_arm_smul ρ (f := fun x ↦ 1 - x) ((integrable_const 1).sub hρ))
+    (hπ.integrable_ite_arm_smul ρ hp (f := fun x ↦ 1 - x) ((integrable_const 1).sub hρ))
 
-/-- **Unbiasedness of the Exp3 estimate.** Under the Exp3 policy, the importance-weighted estimate
-of the arm `a` in round `t` has the expectation of the reward law `ρ t a`. -/
-theorem IsExp3.integral_importanceWeightedEstimate (hπ : IsExp3 η π) {t : ℕ} {a : ι}
-    (hρ : Integrable (fun x ↦ x) (ρ t a)) :
-    ∫ ω, importanceWeightedEstimate (exp3Prob η t ω) a (ω t).1 (ω t).2 ∂envLaw ρ π =
-      ∫ x, x ∂ρ t a := by
+/-- **Unbiasedness of the importance-weighted estimate.** For a policy sampling from `p` with
+`p t ω a > 0`, the importance-weighted estimate of the arm `a` in round `t` for the probabilities
+`p t ω` has the expectation of the reward law `ρ t a`. -/
+theorem Policy.SamplesFrom.integral_importanceWeightedEstimate (hπ : π.SamplesFrom p) {t : ℕ}
+    {a : ι} (hp : ∀ ω, 0 < p t ω a) (hρ : Integrable (fun x ↦ x) (ρ t a)) :
+    ∫ ω, importanceWeightedEstimate (p t ω) a (ω t).1 (ω t).2 ∂envLaw ρ π = ∫ x, x ∂ρ t a := by
   simp_rw [importanceWeightedEstimate_eq_one_sub_ite]
-  rw [integral_sub (integrable_const 1) (hπ.integrable_ite_arm_smul ρ (f := fun x ↦ 1 - x)
-    ((integrable_const 1).sub hρ)), hπ.integral_ite_arm_smul ρ (by fun_prop),
+  rw [integral_sub (integrable_const 1) (hπ.integrable_ite_arm_smul ρ hp (f := fun x ↦ 1 - x)
+    ((integrable_const 1).sub hρ)), hπ.integral_ite_arm_smul ρ hp (by fun_prop),
     integral_sub (integrable_const 1) hρ]
   simp
+
+omit [Finite ι] in
+/-- For a policy sampling from `p` with positive probabilities in round `t`, the expectation of the
+sum over the arms of `1` minus their importance-weighted estimates in round `t` is
+`∑ a, (1 - ∫ x, x ∂ρ t a)`. For rewards in `[0, 1]` it is at most the number of arms. -/
+theorem Policy.SamplesFrom.integral_sum_one_sub_importanceWeightedEstimate [Fintype ι]
+    (hπ : π.SamplesFrom p) {t : ℕ} (hp : ∀ ω a, 0 < p t ω a)
+    (hρ : ∀ a, Integrable (fun x ↦ x) (ρ t a)) :
+    ∫ ω, ∑ a, (1 - importanceWeightedEstimate (p t ω) a (ω t).1 (ω t).2) ∂envLaw ρ π =
+      ∑ a, (1 - ∫ x, x ∂ρ t a) := by
+  rw [integral_finsetSum (f := fun a ω ↦
+      1 - importanceWeightedEstimate (p t ω) a (ω t).1 (ω t).2) _ fun a _ ↦
+    (integrable_const 1).sub
+      (hπ.integrable_importanceWeightedEstimate ρ (fun ω ↦ hp ω a) (hρ a))]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [integral_sub (integrable_const 1)
+      (hπ.integrable_importanceWeightedEstimate ρ (fun ω ↦ hp ω a) (hρ a)),
+    hπ.integral_importanceWeightedEstimate ρ (fun ω ↦ hp ω a) (hρ a)]
+  simp
+
+end Sampling
+
+/-! ### Unbiasedness of the Exp3 estimates -/
+
+section Law
+
+variable [DecidableEq ι] [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  {η : ℝ} {π : Policy ι} (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)]
+
+omit [MeasurableSingletonClass ι] in
+/-- The Exp3 policy samples the arm of round `t` from `exp3Prob η t ω`. -/
+theorem IsExp3.samplesFrom (hπ : IsExp3 η π) : π.SamplesFrom (exp3Prob η) :=
+  ⟨hπ.first_singleton, hπ.2⟩
 
 /-- Under the Exp3 policy, the increment of the estimate of the arm `a` in round `t` has the
 expectation of the reward law `ρ t a`. -/
@@ -483,7 +576,7 @@ theorem IsExp3.integral_exp3Est_succ_sub (hπ : IsExp3 η π) {t : ℕ} {a : ι}
     (hρ : Integrable (fun x ↦ x) (ρ t a)) :
     ∫ ω, (exp3Est η (t + 1) ω a - exp3Est η t ω a) ∂envLaw ρ π = ∫ x, x ∂ρ t a := by
   simp_rw [exp3Est_succ, add_sub_cancel_left]
-  exact hπ.integral_importanceWeightedEstimate ρ hρ
+  exact hπ.samplesFrom.integral_importanceWeightedEstimate ρ (fun _ ↦ exp3Prob_pos) hρ
 
 /-- Under the Exp3 policy, the estimate of the arm `a` before round `n` is integrable if the
 reward laws of `a` in the rounds `t < n` have finite means. -/
@@ -491,8 +584,8 @@ theorem IsExp3.integrable_exp3Est (hπ : IsExp3 η π) {n : ℕ} {a : ι}
     (hρ : ∀ t < n, Integrable (fun x ↦ x) (ρ t a)) :
     Integrable (fun ω ↦ exp3Est η n ω a) (envLaw ρ π) := by
   simp_rw [exp3Est_eq_sum]
-  exact integrable_finsetSum _ fun t ht ↦
-    hπ.integrable_importanceWeightedEstimate ρ (hρ t (mem_range.1 ht))
+  exact integrable_finsetSum _ fun t ht ↦ hπ.samplesFrom.integrable_importanceWeightedEstimate ρ
+    (fun _ ↦ exp3Prob_pos) (hρ t (mem_range.1 ht))
 
 /-- Under the Exp3 policy, the expected estimate of the arm `a` before round `n` is the sum of the
 means of the reward laws of `a` in the rounds `t < n`. For an oblivious adversary, whose reward
@@ -501,24 +594,10 @@ theorem IsExp3.integral_exp3Est (hπ : IsExp3 η π) {n : ℕ} {a : ι}
     (hρ : ∀ t < n, Integrable (fun x ↦ x) (ρ t a)) :
     ∫ ω, exp3Est η n ω a ∂envLaw ρ π = ∑ t ∈ range n, ∫ x, x ∂ρ t a := by
   simp_rw [exp3Est_eq_sum]
-  rw [integral_finsetSum _ fun t ht ↦
-    hπ.integrable_importanceWeightedEstimate ρ (hρ t (mem_range.1 ht))]
-  exact sum_congr rfl fun t ht ↦ hπ.integral_importanceWeightedEstimate ρ (hρ t (mem_range.1 ht))
-
-/-- Under the Exp3 policy, the expectation of the sum over the arms of `1` minus their
-importance-weighted estimates in round `t` is `∑ a, (1 - ∫ x, x ∂ρ t a)`. For rewards in `[0, 1]`
-it is at most the number of arms. -/
-theorem IsExp3.integral_sum_one_sub_importanceWeightedEstimate (hπ : IsExp3 η π) {t : ℕ}
-    (hρ : ∀ a, Integrable (fun x ↦ x) (ρ t a)) :
-    ∫ ω, ∑ a, (1 - importanceWeightedEstimate (exp3Prob η t ω) a (ω t).1 (ω t).2) ∂envLaw ρ π =
-      ∑ a, (1 - ∫ x, x ∂ρ t a) := by
-  rw [integral_finsetSum (f := fun a ω ↦
-      1 - importanceWeightedEstimate (exp3Prob η t ω) a (ω t).1 (ω t).2) _ fun a _ ↦
-    (integrable_const 1).sub (hπ.integrable_importanceWeightedEstimate ρ (hρ a))]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [integral_sub (integrable_const 1) (hπ.integrable_importanceWeightedEstimate ρ (hρ a)),
-    hπ.integral_importanceWeightedEstimate ρ (hρ a)]
-  simp
+  rw [integral_finsetSum _ fun t ht ↦ hπ.samplesFrom.integrable_importanceWeightedEstimate ρ
+    (fun _ ↦ exp3Prob_pos) (hρ t (mem_range.1 ht))]
+  exact sum_congr rfl fun t ht ↦ hπ.samplesFrom.integral_importanceWeightedEstimate ρ
+    (fun _ ↦ exp3Prob_pos) (hρ t (mem_range.1 ht))
 
 end Law
 
