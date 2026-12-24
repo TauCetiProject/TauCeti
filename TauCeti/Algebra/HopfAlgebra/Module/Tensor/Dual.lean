@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.HopfAlgebra.Module.Dual
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 import TauCeti.Algebra.HopfAlgebra.Antipode
 
 /-!

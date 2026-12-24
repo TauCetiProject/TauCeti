@@ -37,7 +37,8 @@ all of which a construction transporting a group of matrices along a change of s
   invertible matrix comes from the source exactly when its entries and those of its inverse lie in
   the range of `f`; `Matrix.GeneralLinearGroup.mem_range_map_iff` drops the inverse and injectivity
   hypotheses when the source is a field, `Matrix.GeneralLinearGroup.mem_range_map_subtype_iff` is
-  the case of the inclusion of a subring, and
+  the case of the inclusion of a subring, `Matrix.GeneralLinearGroup.exists_map_subtype_top_eq`
+  says that every invertible matrix comes from the subring `⊤`, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
 * `Matrix.GeneralLinearGroup.exists_map_eq_of_forall_map_eq`: descent of an invertible matrix fixed
@@ -229,6 +230,11 @@ theorem mem_range_map_subtype_iff (s : Subring S) {g : GL n S} :
     g ∈ (Matrix.GeneralLinearGroup.map (n := n) s.subtype).range ↔
       (∀ i j, (g : Matrix n n S) i j ∈ s) ∧ ∀ i j, (↑g⁻¹ : Matrix n n S) i j ∈ s := by
   rw [mem_range_map_iff_of_injective s.subtype_injective, Subring.range_subtype]
+
+/-- Every invertible matrix comes from the subring `⊤`. -/
+theorem exists_map_subtype_top_eq (g : GL n S) :
+    ∃ g' : GL n (⊤ : Subring S), map (⊤ : Subring S).subtype g' = g :=
+  (mem_range_map_subtype_iff ⊤).2 ⟨fun _ _ ↦ Subring.mem_top _, fun _ _ ↦ Subring.mem_top _⟩
 
 /-- **Change of scalars matches invertible matrices from two subrings** `r ⊆ R` and `s ⊆ S` when
 `f : R →+* S` carries exactly the elements of `r` into `s`, for instance when `r` is the preimage
