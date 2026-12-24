@@ -97,9 +97,8 @@ noncomputable def smoothMatrixFunctions.mulRightDeriv (Y : Matrix n n ℂ) :
       (smoothMatrixFunctions.differentiable_coe g x)) (x * Y)
   map_smul' c f := by
     ext x
-    simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply, rightLineDeriv_def]
-    exact DFunLike.congr_fun
-      (fderiv_const_smul (smoothMatrixFunctions.differentiable_coe f x) c) (x * Y)
+    simp only [Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply]
+    exact congrFun (rightLineDeriv_const_smul Y c f.val) x
 
 /-- The right derivative of a smooth function, as a function on matrices. -/
 theorem smoothMatrixFunctions.coe_mulRightDeriv (Y : Matrix n n ℂ)

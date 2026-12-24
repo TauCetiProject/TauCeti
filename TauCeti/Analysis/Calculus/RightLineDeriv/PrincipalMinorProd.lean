@@ -14,11 +14,12 @@ import Mathlib.Analysis.Calculus.Deriv.ZPow
 /-!
 # The Casimir value of inverse products of principal minors
 
-For `w : ι → ℤ`, `m_{-w}(M)⁻¹` is a highest weight vector for the right derivatives on matrices:
-right multiplication by a matrix `x` that is triangular for the order of `-w` multiplies it by
+For an injective `w : ι → ℤ`, `m_{-w}(M)⁻¹` is a highest weight vector for the right derivatives on
+matrices: right multiplication by an invertible matrix `x` that is triangular for the order of `-w`
+multiplies it by
 `x ^ w = ∏ a, x a a ^ w a` (`Matrix.BlockTriangular.inv_principalMinorProd_mul_right`), and a
 function equivariant in this way along `1 + t E_ab` has `T_{E_ab} f = w_a f` or `0`
-(`TauCeti.rightLineDeriv_single_eq_of_eventually`). Hence for injective `w`, at invertible `Y` with
+(`TauCeti.rightLineDeriv_single_eq_of_eventually`). Hence, at invertible `Y` with
 `m_{-w}(Y) ≠ 0`, the Casimir operator of the right derivatives takes the value
 `(∑ w_a² + ∑_{w_a < w_b} (w_a - w_b)) m_{-w}(Y)⁻¹`
 (`TauCeti.rightLineDerivCasimir_inv_principalMinorProd`).

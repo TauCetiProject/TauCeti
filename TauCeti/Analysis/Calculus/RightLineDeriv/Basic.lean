@@ -34,9 +34,8 @@ in `E` like Mathlib's `lineDeriv`. On a matrix group these are the left-invarian
 New; used for the Casimir eigenvalue of Flensted-Jensen's function `c_λ`, which
 `casimir_dsCoeffSmooth` in `src/Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction.lean` of
 [leanprover-community/riemann-hypothesis][rh] at `bc0e48a9c6` (Apache 2.0, Copyright 2026
-Anthropic, PBC) computes directly on `U(p, q)`. Here the right derivatives and the Casimir
-operator act on functions on the whole algebra, where translations and integrals are easier to
-handle.
+Anthropic, PBC) computes directly on `U(p, q)`. This file provides the right derivatives on
+functions on the whole algebra, where translations are easier to handle than on `U(p, q)`.
 
 [rh]: https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6
 -/
@@ -107,14 +106,6 @@ theorem rightLineDeriv_rightLineDeriv_sub {X Y : A} {F : A → E} {p : A}
     rightLineDeriv_def, mul_sub, map_sub, mul_assoc, mul_assoc]
   abel
 
-/-- If `T_X F = c F` near `p`, then `T_Z (T_X F) p = c T_Z F p`. -/
-theorem rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul {X Z : A} {F : A → E} {p : A} {c : 𝕜}
-    (hF : DifferentiableAt 𝕜 F p) (h : ∀ᶠ y in 𝓝 p, rightLineDeriv 𝕜 X F y = c • F y) :
-    rightLineDeriv 𝕜 Z (rightLineDeriv 𝕜 X F) p = c • rightLineDeriv 𝕜 Z F p := by
-  have h' : rightLineDeriv 𝕜 X F =ᶠ[𝓝 p] c • F := h.mono fun y hy ↦ by rw [Pi.smul_apply, hy]
-  rw [rightLineDeriv_def, h'.fderiv_eq, fderiv_const_smul hF, rightLineDeriv_def]
-  simp
-
 /-- `T_0 F = 0`. -/
 @[simp]
 theorem rightLineDeriv_zero_left (F : A → E) (p : A) : rightLineDeriv 𝕜 0 F p = 0 := by
@@ -144,12 +135,22 @@ theorem rightLineDeriv_smul_left (c : 𝕜) (X : A) (F : A → E) (p : A) :
     rightLineDeriv 𝕜 (c • X) F p = c • rightLineDeriv 𝕜 X F p := by
   simp [rightLineDeriv_def]
 
-/-- `T_X` is homogeneous in the function. -/
-theorem rightLineDeriv_const_smul (X : A) (c : 𝕜) (F : A → E) :
+/-- `T_X` is homogeneous in the function, for scalars in any division semiring acting on `E`. -/
+theorem rightLineDeriv_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
+    [SMulCommClass 𝕜 R E] [ContinuousConstSMul R E] (X : A) (c : R) (F : A → E) :
     rightLineDeriv 𝕜 X (fun q ↦ c • F q) = fun q ↦ c • rightLineDeriv 𝕜 X F q := by
   funext q
   rw [rightLineDeriv_def, rightLineDeriv_def, ← Pi.smul_def, fderiv_const_smul_field]
   simp
+
+/-- If `T_X F = c F` near `p`, then `T_Z (T_X F) p = c T_Z F p`. -/
+theorem rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul {R : Type*} [DivisionSemiring R]
+    [Module R E] [SMulCommClass 𝕜 R E] [ContinuousConstSMul R E] {X Z : A} {F : A → E} {p : A}
+    {c : R} (h : ∀ᶠ y in 𝓝 p, rightLineDeriv 𝕜 X F y = c • F y) :
+    rightLineDeriv 𝕜 Z (rightLineDeriv 𝕜 X F) p = c • rightLineDeriv 𝕜 Z F p := by
+  have h' : rightLineDeriv 𝕜 X F =ᶠ[𝓝 p] fun y ↦ c • F y := h
+  rw [(rightLineDeriv_eventuallyEq Z h').self_of_nhds]
+  exact congrFun (rightLineDeriv_const_smul Z c F) p
 
 /-- `T_X` is additive on functions differentiable at the point. -/
 theorem rightLineDeriv_add (X : A) {F G : A → E} {p : A} (hF : DifferentiableAt 𝕜 F p)

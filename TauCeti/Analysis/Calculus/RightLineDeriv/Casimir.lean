@@ -19,7 +19,7 @@ the Casimir element of `𝔤𝔩_n` acting by the right derivatives `T_X = TauCe
   `TauCeti.rightLineDerivCasimir_const_smul`: linearity on `C²` functions.
 * `TauCeti.rightLineDerivCasimir_comp_mul_left`, `TauCeti.rightLineDerivCasimir_comp_mul_right`: on
   `C²` functions it commutes with left translations and with right translations by invertible
-  matrices; the second uses `Matrix.sum_bilin_conj_single`.
+  matrices; the second uses `LinearMap.sum_bilin_conj_single`.
 * `TauCeti.rightLineDerivCasimir_eq_smul_of_eventually`: if near `p` the function `φ` is killed by
   `T_{E_ab}` for `a ≠ b` with `o b ≤ o a` and is an eigenfunction of `T_{E_aa}` with eigenvalue
   `ν_a`, then `φ` is an eigenfunction of the Casimir operator at `p` with eigenvalue
@@ -60,14 +60,17 @@ theorem rightLineDerivCasimir_def (F : Matrix ι ι 𝕜 → E) (p : Matrix ι �
   (rfl)
 
 /-- The Casimir operator at `p` depends only on the germ at `p`. -/
-theorem rightLineDerivCasimir_congr {F G : Matrix ι ι 𝕜 → E} {p : Matrix ι ι 𝕜} (h : F =ᶠ[𝓝 p] G) :
+theorem _root_.Filter.EventuallyEq.rightLineDerivCasimir_eq {F G : Matrix ι ι 𝕜 → E}
+    {p : Matrix ι ι 𝕜} (h : F =ᶠ[𝓝 p] G) :
     rightLineDerivCasimir 𝕜 F p = rightLineDerivCasimir 𝕜 G p := by
   simp only [rightLineDerivCasimir_def]
   exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦
     (rightLineDeriv_eventuallyEq _ (rightLineDeriv_eventuallyEq _ h)).self_of_nhds
 
-/-- The Casimir operator is homogeneous. -/
-theorem rightLineDerivCasimir_const_smul (c : 𝕜) (F : Matrix ι ι 𝕜 → E) (p : Matrix ι ι 𝕜) :
+/-- The Casimir operator is homogeneous, for scalars in any division semiring acting on `E`. -/
+theorem rightLineDerivCasimir_const_smul {R : Type*} [DivisionSemiring R] [Module R E]
+    [SMulCommClass 𝕜 R E] [ContinuousConstSMul R E] (c : R) (F : Matrix ι ι 𝕜 → E)
+    (p : Matrix ι ι 𝕜) :
     rightLineDerivCasimir 𝕜 (fun q ↦ c • F q) p = c • rightLineDerivCasimir 𝕜 F p := by
   simp only [rightLineDerivCasimir_def, rightLineDeriv_const_smul, Finset.smul_sum]
 
@@ -106,16 +109,13 @@ theorem rightLineDerivCasimir_sub {F G : Matrix ι ι 𝕜 → E} {p : Matrix ι
 /-- The second right derivatives at `q` as a bilinear map. -/
 private noncomputable def secondRightLineDeriv (F : Matrix ι ι 𝕜 → E) (q : Matrix ι ι 𝕜) :
     Matrix ι ι 𝕜 →ₗ[𝕜] Matrix ι ι 𝕜 →ₗ[𝕜] E :=
-  LinearMap.mk₂ 𝕜 (fun U V ↦ fderiv 𝕜 (fderiv 𝕜 F) q (q * U) (q * V) + fderiv 𝕜 F q (q * U * V))
-    (fun _ _ _ ↦ by simp [Matrix.mul_add, Matrix.add_mul]; abel)
-    (fun _ _ _ ↦ by simp [smul_add])
-    (fun _ _ _ ↦ by simp only [Matrix.mul_add, map_add]; abel)
-    (fun _ _ _ ↦ by simp only [Matrix.mul_smul, map_smul, smul_add])
+  (fderiv 𝕜 (fderiv 𝕜 F) q).toLinearMap₁₂.compl₁₂ (LinearMap.mul 𝕜 _ q) (LinearMap.mul 𝕜 _ q) +
+    ((LinearMap.mul 𝕜 _).comp (LinearMap.mul 𝕜 _ q)).compr₂ (fderiv 𝕜 F q).toLinearMap
 
 private theorem secondRightLineDeriv_apply (F : Matrix ι ι 𝕜 → E) (q U V : Matrix ι ι 𝕜) :
     secondRightLineDeriv F q U V =
-      fderiv 𝕜 (fderiv 𝕜 F) q (q * U) (q * V) + fderiv 𝕜 F q (q * U * V) :=
-  by rw [secondRightLineDeriv, LinearMap.mk₂_apply]
+      fderiv 𝕜 (fderiv 𝕜 F) q (q * U) (q * V) + fderiv 𝕜 F q (q * U * V) := by
+  simp [secondRightLineDeriv]
 
 /-- The Casimir operator commutes with right translations by invertible matrices. -/
 theorem rightLineDerivCasimir_comp_mul_right {k k' : Matrix ι ι 𝕜} (hk : k * k' = 1)
@@ -128,7 +128,7 @@ theorem rightLineDerivCasimir_comp_mul_right {k k' : Matrix ι ι 𝕜} (hk : k 
       ((hF.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)).trans
       (secondRightLineDeriv_apply F _ U V).symm
   simp only [hβ]
-  exact sum_bilin_conj_single _ (mul_eq_one_comm.1 hk)
+  exact LinearMap.sum_bilin_conj_single _ (mul_eq_one_comm.1 hk)
 
 /-- **The Casimir value of a function that is a highest weight vector near `p`.** Let `φ` be of
 class `C²` at `p` (over `ℝ` or `ℂ`; in general of the class `minSmoothness 𝕜 2`), and near `p` let
@@ -142,7 +142,6 @@ theorem rightLineDerivCasimir_eq_smul_of_eventually {O : Type*} [LinearOrder O] 
     rightLineDerivCasimir 𝕜 φ p =
       (∑ a, ν a ^ 2 + ∑ a, ∑ b ∈ univ.filter (fun b ↦ o b < o a), (ν a - ν b)) • φ p := by
   have hp := h.self_of_nhds
-  have hd : DifferentiableAt 𝕜 φ p := (hφ.of_le le_minSmoothness).differentiableAt two_ne_zero
   have hterm (a b : ι) : rightLineDeriv 𝕜 (single a b 1) (rightLineDeriv 𝕜 (single b a 1) φ) p =
       ((if a = b then ν a ^ 2 else 0) + (if o b < o a then ν a - ν b else 0)) • φ p := by
     have hpa := hp a a (lt_irrefl _)
@@ -151,7 +150,7 @@ theorem rightLineDerivCasimir_eq_smul_of_eventually {O : Type*} [LinearOrder O] 
     by_cases hba : o b < o a
     · have hab : a ≠ b := by rintro rfl; exact lt_irrefl _ hba
       have h0 : rightLineDeriv 𝕜 (single b a 1) (rightLineDeriv 𝕜 (single a b 1) φ) p = 0 := by
-        rw [rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul (c := 0) hd
+        rw [rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul (c := (0 : 𝕜))
           (h.mono fun q hq ↦ by simpa [hab] using hq a b (lt_asymm hba)), zero_smul]
       have hcomm := rightLineDeriv_rightLineDeriv_sub (X := single a b (1 : 𝕜)) (Y := single b a 1)
         hφ
@@ -160,8 +159,7 @@ theorem rightLineDerivCasimir_eq_smul_of_eventually {O : Type*} [LinearOrder O] 
         simp [single_mul_single_same]
       rw [hs, rightLineDeriv_sub_left, h0, sub_zero, hpa, hpb] at hcomm
       simp only [hcomm, hab, hba, ↓reduceIte, sub_smul, zero_add]
-    · rw [rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul hd
-        (h.mono fun q hq ↦ hq b a hba)]
+    · rw [rightLineDeriv_rightLineDeriv_of_eventuallyEq_smul (h.mono fun q hq ↦ hq b a hba)]
       by_cases hab : a = b
       · subst hab
         simp only [hpa, hba, ↓reduceIte, smul_smul, sq, add_zero]

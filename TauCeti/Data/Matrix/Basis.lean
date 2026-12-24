@@ -44,7 +44,7 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
   associativity.
 * `Matrix.mul_single_mul_eq_sum_smul_single`: the conjugate `k' E_{ji} k` of a matrix unit,
   expanded in matrix units.
-* `Matrix.sum_bilin_conj_single`: invariance of `∑ a b, β (E_{ab}) (E_{ba})` for a bilinear map
+* `LinearMap.sum_bilin_conj_single`: invariance of `∑ a b, β (E_{ab}) (E_{ba})` for a bilinear map
   `β` under conjugation `X ↦ k X k'` with `k k' = 1`.
 -/
 
@@ -330,7 +330,7 @@ theorem mul_single_mul_eq_sum_smul_single (k k' : Matrix ι ι R) (i j : ι) :
 
 /-- **Invariance of the Casimir tensor.** For `k * k' = 1`, conjugating the matrix units by `k`
 does not change `∑ a b, β (E a b) (E b a)`. -/
-theorem sum_bilin_conj_single (β : Matrix ι ι R →ₗ[R] Matrix ι ι R →ₗ[R] M)
+theorem _root_.LinearMap.sum_bilin_conj_single (β : Matrix ι ι R →ₗ[R] Matrix ι ι R →ₗ[R] M)
     {k k' : Matrix ι ι R} (hk : k * k' = 1) :
     ∑ a, ∑ b, β (k * single a b 1 * k') (k * single b a 1 * k') =
       ∑ a, ∑ b, β (single a b 1) (single b a 1) := by

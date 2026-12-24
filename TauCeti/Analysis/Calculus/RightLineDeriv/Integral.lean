@@ -12,21 +12,22 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 /-!
 # Right derivatives under the integral sign
 
-For an integrand `f : A × Y → E` that is jointly analytic at every point of `{p} × K`, `K`
-compact, a continuous `φ : α → K` and an integrable weight `g`, the right derivatives of
-`q ↦ ∫ a, g a • f (q, φ a)` at `p` are the integrals of the right derivatives of the integrand,
-in first (`TauCeti.rightLineDeriv_integral_smul`) and second order
+Everything here is over `ℂ`. For a normed `ℂ`-algebra `A` and an integrand `f : A × Y → E` that is
+jointly `ℂ`-analytic at every point of `{p} × K`, `K` compact, a continuous `φ : α → K` and an
+integrable weight `g`, the right derivatives of `q ↦ ∫ a, g a • f (q, φ a)` at `p` are the
+integrals of the right derivatives of the integrand, in first
+(`TauCeti.rightLineDeriv_integral_smul`) and second order
 (`TauCeti.rightLineDeriv_rightLineDeriv_integral_smul`). This rests on main's differentiation under
-the integral sign for jointly analytic integrands, `hasFDerivAt_integral_smul_of_analyticAt`.
+the integral sign for jointly analytic integrands, `hasFDerivAt_integral_smul_of_analyticAt`, and
+its value at a direction, `integral_smul_fderiv_comp_inl_apply`.
 
 ## References
 
 New; used for the Casimir eigenvalue of Flensted-Jensen's function `c_λ`, which
 `casimir_dsCoeffSmooth` in `src/Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction.lean` of
 [leanprover-community/riemann-hypothesis][rh] at `bc0e48a9c6` (Apache 2.0, Copyright 2026
-Anthropic, PBC) computes directly on `U(p, q)`. Here the right derivatives and the Casimir
-operator act on functions on the whole algebra, where translations and integrals are easier to
-handle.
+Anthropic, PBC) computes directly on `U(p, q)`. This file differentiates integrals of functions
+on the whole algebra under the integral sign, which is easier there than on `U(p, q)`.
 
 [rh]: https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6
 -/
@@ -50,24 +51,22 @@ private theorem rightLineDeriv_fst_eq (X : A) {x : A} {y : Y} (hf : Differentiab
     (Function.comp_def _ _).symm, h.fderiv]
   simp
 
-/-- **Right derivatives under the integral sign.** -/
-theorem rightLineDeriv_integral_smul [CompleteSpace E] (X : A) (hK : IsCompact K)
+/-- **Right derivatives under the integral sign.** Let `f : A × Y → E` be jointly `ℂ`-analytic at
+every point of `{p} × K` with `K` compact, let `φ` be continuous with values in `K`, and let `g` be
+integrable. Then `T_X (q ↦ ∫ a, g a • f (q, φ a)) p = ∫ a, g a • T_X (q ↦ f (q, φ a)) p`. -/
+theorem rightLineDeriv_integral_smul (X : A) (hK : IsCompact K)
     (hφ : Continuous φ) (hφK : ∀ a, φ a ∈ K) (hf : ∀ y ∈ K, AnalyticAt ℂ f (p, y))
     (hg : Integrable g μ) :
     rightLineDeriv ℂ X (fun q ↦ ∫ a, g a • f (q, φ a) ∂μ) p =
       ∫ a, g a • rightLineDeriv ℂ X (fun q ↦ f (q, φ a)) p ∂μ := by
-  have hL := hg.smul_comp_of_range_subset_isCompact (h := fun x ↦
-      (fderiv ℂ f x).comp (ContinuousLinearMap.inl ℂ A Y)) (continuous_const.prodMk hφ)
-    (hK.image (continuous_const.prodMk continuous_id)) (fun a ↦ mem_image_of_mem _ (hφK a))
-    (by
-      rintro _ ⟨y, hy, rfl⟩
-      exact ((hf y hy).fderiv.continuousAt.clm_comp continuousAt_const).continuousWithinAt)
+  -- If `E` is not complete, all integrals vanish.
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
   rw [rightLineDeriv_def, (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hf hg).fderiv,
-    ContinuousLinearMap.integral_apply hL]
+    integral_smul_fderiv_comp_inl_apply hK hφ hφK hf hg]
   refine integral_congr_ae (ae_of_all _ fun a ↦ ?_)
   dsimp only
   rw [rightLineDeriv_fst_eq X (hf _ (hφK a)).differentiableAt]
-  simp
 
 /-- The right derivative in the parameter of a jointly analytic integrand is jointly analytic. -/
 theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] (X : A) {y : Y}
@@ -83,12 +82,17 @@ theorem analyticAt_rightLineDeriv_fst [CompleteSpace E] (X : A) {y : Y}
   exact ((ContinuousLinearMap.apply ℂ E : A × Y →L[ℂ] (A × Y →L[ℂ] E) →L[ℂ] E).analyticAt_bilinear
     ((p * X, 0), fderiv ℂ f (p, y))).comp₂ hu hf.fderiv
 
-/-- **Second right derivatives under the integral sign.** -/
-theorem rightLineDeriv_rightLineDeriv_integral_smul [CompleteSpace E] (X Z : A)
+/-- **Second right derivatives under the integral sign.** Under the hypotheses of
+`TauCeti.rightLineDeriv_integral_smul`,
+`T_Z T_X (q ↦ ∫ a, g a • f (q, φ a)) p = ∫ a, g a • T_Z T_X (q ↦ f (q, φ a)) p`. -/
+theorem rightLineDeriv_rightLineDeriv_integral_smul (X Z : A)
     (hK : IsCompact K) (hφ : Continuous φ) (hφK : ∀ a, φ a ∈ K)
     (hf : ∀ y ∈ K, AnalyticAt ℂ f (p, y)) (hg : Integrable g μ) :
     rightLineDeriv ℂ Z (rightLineDeriv ℂ X fun q ↦ ∫ a, g a • f (q, φ a) ∂μ) p =
       ∫ a, g a • rightLineDeriv ℂ Z (rightLineDeriv ℂ X fun q ↦ f (q, φ a)) p ∂μ := by
+  -- If `E` is not complete, all integrals vanish.
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE, rightLineDeriv_eq]
   have hev : ∀ᶠ q in 𝓝 p, ∀ y ∈ K, AnalyticAt ℂ f (q, y) :=
     hK.eventually_forall_of_forall_eventually fun y hy ↦ (hf y hy).eventually_analyticAt
   have h : rightLineDeriv ℂ X (fun q ↦ ∫ a, g a • f (q, φ a) ∂μ) =ᶠ[𝓝 p]
