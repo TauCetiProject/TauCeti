@@ -57,22 +57,18 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Γ : Type 
 noncomputable abbrev cocyclesTrivialOn (N : Subgroup Γ) : Subfunctor (cocycleFunctor ρ) :=
   crossedCocycleFunctor.trivialOn _ _ _ N
 
-/-- A crossed cocycle lies in `cocyclesTrivialOn ρ N` when `N` lies in its kernel. -/
-theorem mem_cocyclesTrivialOn_iff_le {N : Subgroup Γ} {B : CommAlgCat.{u} k}
-    {c : CrossedCocycle (pointsAction ρ B)} :
-    c ∈ (cocyclesTrivialOn ρ N).obj B ↔ N ≤ c.ker :=
-  crossedCocycleFunctor.mem_trivialOn_iff_le
+variable {ρ}
 
-variable {ρ} in
 /-- A crossed cocycle lies in the part of `T` that is trivial on `N` when it lies in `T` and its
 kernel contains `N`. -/
 theorem mem_inf_cocyclesTrivialOn_iff {T : Subfunctor (cocycleFunctor ρ)} {N : Subgroup Γ}
     {B : CommAlgCat.{u} k} {c : CrossedCocycle (pointsAction ρ B)} :
     c ∈ (T ⊓ cocyclesTrivialOn ρ N).obj B ↔ c ∈ T.obj B ∧ N ≤ c.ker := by
   rw [Subfunctor.min_obj]
-  exact (Set.mem_inter_iff _ _ _).trans (and_congr_right' (mem_cocyclesTrivialOn_iff_le ρ))
+  exact (Set.mem_inter_iff _ _ _).trans <|
+    and_congr_right' crossedCocycleFunctor.mem_trivialOn_iff_le
 
-variable {ρ} {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{u} k}
+variable {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{u} k}
   (e : T.toFunctor.CorepresentableBy A)
 
 /-- The locus where the universal cocycle is trivial on `N` is cut out by the sum of the ideals of
@@ -81,10 +77,9 @@ theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{u}
     (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔
       ⨆ n : N, identityIdeal (universalCocycle e n) ≤ RingHom.ker (g.hom : A →+* B) := by
   rw [coe_homEquiv_eq_map]
-  refine (mem_cocyclesTrivialOn_iff_le ρ).trans ?_
   simp only [iSup_le_iff, identityIdeal_le_ker_iff, Subtype.forall]
-  exact forall₂_congr fun n _ ↦ by
-    rw [CrossedCocycle.mem_ker, CrossedCocycle.map_apply]
+  exact crossedCocycleFunctor.mem_trivialOn_iff.trans <| forall₂_congr fun n _ ↦
+    Eq.congr_left (CrossedCocycle.map_apply _ _ _ n)
 
 /-- **The crossed cocycles trivial on a subgroup form a closed subscheme.** If `A` corepresents a
 subfunctor `T` of the crossed cocycles, then the quotient of `A` by the ideal of the locus where the
@@ -131,7 +126,7 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
           MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN m.property)), MulAut.one_apply] }
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦
     MonoidHom.mem_ker.2 <| CrossedCocycle.mem_ker.1 <|
-      (mem_cocyclesTrivialOn_iff_le ρ).1 (hT A (universalCocycle_mem e)) hn
+      crossedCocycleFunctor.mem_trivialOn_iff_le.1 (hT A (universalCocycle_mem e)) hn
   have hcard : IsUnit (Nat.card f.range : A) := by
     rw [← Subgroup.index_ker]
     exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.index_dvd_of_le hle))

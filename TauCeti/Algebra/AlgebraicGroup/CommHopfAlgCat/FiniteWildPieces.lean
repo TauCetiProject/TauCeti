@@ -89,7 +89,7 @@ gives a larger piece. -/
     exact ⟨ε, hε, fun B g ↦ mem_inf_cocyclesTrivialOn_iff.trans <|
       (and_iff_right
         (mem_inf_cocyclesTrivialOn_iff.1 ((e M.ofDual).homEquiv g).property).1).trans <|
-        (mem_cocyclesTrivialOn_iff_le ρ).symm.trans (hg g)⟩
+        crossedCocycleFunctor.mem_trivialOn_iff_le.symm.trans (hg g)⟩
 
 variable (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
   (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))

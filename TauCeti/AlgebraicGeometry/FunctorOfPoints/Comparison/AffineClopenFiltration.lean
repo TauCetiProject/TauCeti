@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 
 /-!
 # Filtrations of a functor by affine pieces that are open and closed in each other
@@ -176,10 +177,18 @@ pieces as transition maps. -/
 /-- The spectra of the coordinate rings, as a diagram of schemes. -/
 noncomputable abbrev schemeDiagram : J ⥤ Scheme.{u} := E.diagram ⋙ Over.forget _
 
+/-- The transition maps of the diagram of schemes are the spectra of the transition maps of the
+coordinate rings. Not a `simp` lemma, since `simp` unfolds `E.schemeDiagram`. -/
+theorem schemeDiagram_map {i j : J} (f : i ⟶ j) :
+    E.schemeDiagram.map f =
+      Spec.map (CommRingCat.ofHom (E.transition (leOfHom f)).hom) :=
+  algSpec_map_left_ofAlgHom R (E.transition (leOfHom f)).hom
+
 /-- A smaller piece is closed in a larger one. -/
 instance isClosedImmersion_schemeDiagram_map {i j : J} (f : i ⟶ j) :
-    IsClosedImmersion (E.schemeDiagram.map f) :=
-  .spec_of_surjective _ (E.transition_surjective (leOfHom f))
+    IsClosedImmersion (E.schemeDiagram.map f) := by
+  rw [schemeDiagram_map]
+  exact .spec_of_surjective _ (E.transition_surjective (leOfHom f))
 
 /-- A smaller piece is open in a larger one. -/
 instance isOpenImmersion_schemeDiagram_map {i j : J} (f : i ⟶ j) :
@@ -188,6 +197,7 @@ instance isOpenImmersion_schemeDiagram_map {i j : J} (f : i ⟶ j) :
   algebraize [((E.transition (leOfHom f)).hom : E.coordinateRing j →+* E.coordinateRing i)]
   have := IsLocalization.away_of_isIdempotentElem hε.one_sub
     (by rw [sub_sub_cancel]; exact E.ker_transition_eq _ hg) (E.transition_surjective _)
+  rw [schemeDiagram_map]
   exact IsOpenImmersion.of_isLocalization (1 - ε)
 
 /-- A prime `x` of the coordinate ring of the piece `j` lies in the piece `i` when the element of
@@ -198,13 +208,13 @@ theorem mem_range_schemeDiagram_map_iff {i j : J} (f : i ⟶ j)
       ((E.corepresentableBy j).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∈
         (E.piece i).obj _ := by
   obtain ⟨ε, -, hg⟩ := E.exists_idempotent (leOfHom f)
-  -- On points, a transition map is the map of prime spectra of a surjective ring map.
+  rw [schemeDiagram_map, hg]
+  -- On points, `Spec.map` is the map of prime spectra.
   refine (Set.ext_iff.1 (range_comap_of_surjective _
     ((E.transition (leOfHom f)).hom : E.coordinateRing j →+* E.coordinateRing i)
       (E.transition_surjective _)) x).trans ?_
-  rw [E.ker_transition_eq _ hg, PrimeSpectrum.zeroLocus_span, PrimeSpectrum.mem_zeroLocus,
-    Set.singleton_subset_iff, hg, CommAlgCat.quotientMk_apply, Ideal.Quotient.eq_zero_iff_mem,
-    SetLike.mem_coe]
+  rw [E.ker_transition_eq _ hg]
+  simp [PrimeSpectrum.zeroLocus_span, Ideal.Quotient.eq_zero_iff_mem]
 
 /-- Two pieces meet in the piece of their infimum, so the diagram of pieces can be glued. -/
 instance isLocallyDirected_schemeDiagram :
@@ -243,7 +253,8 @@ theorem map_transition_ι {i j : J} (h : i ≤ j) :
 
 /-- The pieces are affine. -/
 instance (j : J) : IsAffine (E.schemeDiagram.obj j) :=
-  inferInstanceAs (IsAffine ((algSpec (.of R)).obj (op (E.coordinateRing j))).left)
+  -- `E.schemeDiagram.obj j` is by definition the scheme underlying `algSpec`.
+  isAffine_algSpec_obj_left
 
 /-- Every piece is open in the union. -/
 instance (j : J) : IsOpenImmersion (E.ι j).left :=
@@ -263,8 +274,13 @@ instance locallyOfFiniteType_union_hom [∀ j, Algebra.FiniteType R (E.coordinat
   have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
   refine (IsZariskiLocalAtSource.iff_of_openCover (P := @LocallyOfFiniteType)
     (Scheme.IsLocallyDirected.openCover E.schemeDiagram)).2 fun (j : J) ↦ ?_
-  exact (Over.w (E.ι j)).symm ▸
-    AlgebraicGeometry.locallyOfFiniteType_algSpec_obj_hom R (E.coordinateRing j)
+  -- The scheme underlying `E.union` is the colimit of `E.schemeDiagram`.
+  have h : (Scheme.IsLocallyDirected.openCover E.schemeDiagram).f j ≫ E.union.hom =
+      ((algSpec (.of R)).obj (op (E.coordinateRing j))).hom :=
+    (congrArg (· ≫ E.union.hom) ((Scheme.IsLocallyDirected.openCover_f E.schemeDiagram j).trans
+      (E.ι_left j).symm)).trans (Over.w (E.ι j))
+  rw [h]
+  exact AlgebraicGeometry.locallyOfFiniteType_algSpec_obj_hom R (E.coordinateRing j)
 
 /-- The point of the union with values in `B` given by an element of the piece `j`. -/
 private noncomputable def point (j : J) {B : CommAlgCat.{u} R} (x : (E.piece j).toFunctor.obj B) :
