@@ -56,8 +56,8 @@ private theorem card_filter_part_eq {s B : Finset α} {b : α} (hB : B ⊆ s) (h
   by_cases hP : B ∈ P.parts
   · have : P.parts.val.map card = #B ::ₘ (P.parts.erase B).val.map card := by
       rw [erase_val, ← Multiset.map_cons, Multiset.cons_erase (mem_def.1 hP)]
-    have hiff (t : Multiset ℕ) : #B ::ₘ t = m ↔ t = m.erase #B :=
-      ⟨by rintro rfl; simp, by rintro rfl; exact Multiset.cons_erase hm⟩
+    have hiff (t : Multiset ℕ) : #B ::ₘ t = m ↔ t = m.erase #B := by
+      rw [← Multiset.singleton_add, add_comm, Multiset.add_singleton_eq_iff, and_iff_right hm]
     simp only [P.part_eq_of_mem hP hb, and_true, ite_eq_left hP, this, hiff]
   · rw [ite_eq_right hP, ite_eq_right]
     rintro ⟨-, rfl⟩
@@ -71,17 +71,16 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) (m : Multiset ℕ)
     (hm : m.sum = #s) (h0 : 0 ∉ m) :
     #{P : Finpartition s | P.parts.val.map card = m} = m.bell := by
   induction s using Finset.strongInduction generalizing m with | H s ih =>
+  have hpos : ∀ {i}, i ∈ m → 0 < i := fun hi => Nat.pos_of_ne_zero (ne_of_mem_of_not_mem hi h0)
   obtain rfl | ⟨b, hb⟩ := s.eq_empty_or_nonempty
-  · obtain rfl : m = 0 := Multiset.eq_zero_of_forall_notMem fun a ha => h0 <|
-      Multiset.sum_eq_zero_iff.1 (hm.trans card_empty) a ha ▸ ha
+  · obtain rfl : m = 0 := Nat.Partition.partition_zero_parts ⟨m, hpos, hm.trans card_empty⟩
     rw [← bot_eq_empty]
     have hP (P : Finpartition (⊥ : Finset α)) : P.parts = ∅ := parts_eq_empty_iff.2 rfl
     simp only [hP, empty_val, Multiset.map_zero, filter_true, Multiset.bell_zero]
     rw [card_univ, Fintype.card_unique]
   obtain ⟨n, hn⟩ : ∃ n, #s = n + 1 := Nat.exists_eq_succ_of_ne_zero (card_ne_zero_of_mem hb)
   have hbell : m.bell = ∑ a ∈ m.toFinset, n.choose (a - 1) * (m.erase a).bell :=
-    Nat.bell_eq_sum_erase
-      ⟨m, fun hi => Nat.pos_of_ne_zero (ne_of_mem_of_not_mem hi h0), hm.trans hn⟩
+    Nat.bell_eq_sum_erase ⟨m, hpos, hm.trans hn⟩
   rw [hbell, card_eq_sum_card_fiberwise (t := m.toFinset) (f := fun P => #(P.part b))]
   swap
   · rintro P hP
@@ -89,7 +88,7 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) (m : Multiset ℕ)
     simpa [← hP.2] using ⟨_, P.part_mem.2 hb, rfl⟩
   refine sum_congr rfl fun a ha => ?_
   rw [Multiset.mem_toFinset] at ha
-  have ha0 : 1 ≤ a := Nat.pos_of_ne_zero (ne_of_mem_of_not_mem ha h0)
+  have ha0 : 1 ≤ a := hpos ha
   rw [filter_filter, card_eq_sum_card_fiberwise (t := {B ∈ s.powersetCard a | {b} ⊆ B})
     (f := fun P => P.part b)]
   swap
