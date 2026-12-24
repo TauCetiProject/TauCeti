@@ -126,23 +126,6 @@ theorem ofUnits_eq_one_of_index_eq_zero {T : H →L[ℂ] H} (h0 : T.index = 0)
   rw [← hc, ← UnitizationKOne.map_ofUnits, Subsingleton.elim (UnitizationKOne.ofUnits ℂ _ c) 1,
     map_one]
 
-/-- The projection onto the kernel of `T` is the initial defect of its polar factor. -/
-private theorem coe_compactStarProjection_ker {T : H →L[ℂ] H} (h : FiniteDimensional ℂ T.ker) :
-    (T.ker.compactStarProjection h : H →L[ℂ] H) = 1 - star T.polarFactor * T.polarFactor := by
-  rw [star_polarFactor_mul_polarFactor, Submodule.starProjection_orthogonal', sub_sub_cancel,
-    Submodule.coe_compactStarProjection]
-
-/-- The projection onto the kernel of `T†` is the final defect of the polar factor of `T`. -/
-private theorem coe_compactStarProjection_ker_adjoint {T : H →L[ℂ] H}
-    (h : FiniteDimensional ℂ (T†).ker) :
-    ((T†).ker.compactStarProjection h : H →L[ℂ] H) =
-      1 - T.polarFactor * star T.polarFactor := by
-  have hr : T.range.topologicalClosure = (T†).kerᗮ := by
-    rw [← orthogonal_range, Submodule.orthogonal_orthogonal_eq_closure]
-  rw [polarFactor_mul_star_polarFactor, Submodule.coe_compactStarProjection]
-  simp_rw [hr]
-  rw [Submodule.starProjection_orthogonal', sub_sub_cancel]
-
 /-- A Fredholm operator and its polar factor have the same class in `K₁(Q(H))`: they differ by the
 modulus, which is self-adjoint and so has index zero. -/
 private theorem ofUnits_eq_ofUnits_of_coe_eq_mk_polarFactor {T : H →L[ℂ] H}
@@ -155,19 +138,6 @@ private theorem ofUnits_eq_ofUnits_of_coe_eq_mk_polarFactor {T : H →L[ℂ] H}
   have hF : T.modulus.IsFredholm := isUnit_mk_iff.1 (hm ▸ Units.isUnit _)
   have h0 : T.modulus.index = 0 := index_eq_zero_of_isSelfAdjoint hF T.isSelfAdjoint_modulus
   rw [← mul_inv_cancel_left w u, map_mul, ofUnits_eq_one_of_index_eq_zero h0 hm, mul_one]
-
-/-- The class in the Calkin algebra of the polar factor `U` of a Fredholm operator `T` is a unit,
-since the defects `1 - U⋆U` and `1 - UU⋆` are the projections onto the finite-dimensional kernels of
-`T` and `T†`. -/
-private theorem exists_coe_eq_mk_polarFactor {T : H →L[ℂ] H} (hT : T.IsFredholm) :
-    ∃ w : (CalkinAlgebra ℂ H)ˣ, (w : CalkinAlgebra ℂ H) = mk ℂ H T.polarFactor := by
-  refine ⟨⟨mk ℂ H T.polarFactor, mk ℂ H (star T.polarFactor), ?_, ?_⟩, rfl⟩
-  · rw [← map_mul, ← map_one (mk ℂ H), eq_comm, mk_eq_mk_iff,
-      ← coe_compactStarProjection_ker_adjoint hT.adjoint.finite_ker]
-    exact mem_compactOperatorIdeal.1 (SetLike.coe_mem _)
-  · rw [← map_mul, ← map_one (mk ℂ H), eq_comm, mk_eq_mk_iff,
-      ← coe_compactStarProjection_ker hT.finite_ker]
-    exact mem_compactOperatorIdeal.1 (SetLike.coe_mem _)
 
 /-- **The index boundary**: the index map of the Calkin extension sends the class of a Fredholm
 operator `T` on a complex Hilbert space to `[P_{ker T}] - [P_{ker T†}]` in `K₀(K(H))`, where the
@@ -186,14 +156,16 @@ theorem coe_indexMap_ofUnits {T : H →L[ℂ] H} (hT : T.IsFredholm)
             Unitization ℂ (compactOperatorIdeal ℂ H)))
           (isStarProjection_diagonal_iff.2 fun _ ↦
             (Submodule.isStarProjection_compactStarProjection _ _).inr)) := by
-  obtain ⟨w, hw⟩ := exists_coe_eq_mk_polarFactor hT
+  obtain ⟨w, hw⟩ := isUnit_mk_iff.2 hT.polarFactor
   rw [ofUnits_eq_ofUnits_of_coe_eq_mk_polarFactor hu hw]
   refine UnitizationKOne.coe_indexMap_ofUnits _ _ _ (v := T.polarFactor) ?_
     (Submodule.isStarProjection_compactStarProjection _ _)
     (Submodule.isStarProjection_compactStarProjection _ _) ?_ ?_
   · rw [hw, StarAlgHom.coe_toNonUnitalStarAlgHom, coe_mkStarAlgHom]
-  · rw [TwoSidedIdeal.starAlgHom_apply, coe_compactStarProjection_ker]
-  · rw [TwoSidedIdeal.starAlgHom_apply, coe_compactStarProjection_ker_adjoint]
+  · rw [TwoSidedIdeal.starAlgHom_apply, Submodule.coe_compactStarProjection, star_eq_adjoint,
+      mul_def, one_sub_adjoint_polarFactor_comp_polarFactor]
+  · rw [TwoSidedIdeal.starAlgHom_apply, Submodule.coe_compactStarProjection, star_eq_adjoint,
+      mul_def, one_sub_polarFactor_comp_adjoint_polarFactor]
 
 end CalkinAlgebra
 
