@@ -256,8 +256,8 @@ under extensions. -/
 instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions] :
     (homologyIn P c).IsClosedUnderExtensions where
   prop_X₂_of_shortExact {S} hS h₁ h₃ j := by
-    -- the object preceding `H_j(X₁)` in the homology sequence, the kernel of an identity if `j`
-    -- has no predecessor
+    -- the object preceding `H_j(X₁)` in the homology sequence, or any object of `P` with the
+    -- zero map if `j` has no predecessor
     obtain ⟨A, a, wa, ha, hA⟩ : ∃ (A : C) (a : A ⟶ S.X₁.homology j)
         (wa : a ≫ homologyMap S.f j = 0), (ShortComplex.mk _ _ wa).Exact ∧ P A := by
       by_cases hj : ∃ i, c.Rel i j
@@ -265,10 +265,9 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
         exact ⟨_, _, _, hS.homology_exact₁ i j hij, h₃ i⟩
       · have := hS.mono_f
         have := mono_homologyMap_of_mono_of_not_rel S.f j (by simpa using hj)
-        exact ⟨_, 0, zero_comp, (ShortComplex.exact_iff_mono _ rfl).mpr this,
-          P.prop_kernel (𝟙 _) (h₁ j) (h₁ j)⟩
-    -- the object following `H_j(X₃)` in the homology sequence, the kernel of an identity if `j`
-    -- has no successor
+        exact ⟨S.X₁.homology j, 0, zero_comp, (ShortComplex.exact_iff_mono _ rfl).mpr this, h₁ j⟩
+    -- the object following `H_j(X₃)` in the homology sequence, or any object of `P` with the
+    -- zero map if `j` has no successor
     obtain ⟨E, e, we, he, hE⟩ : ∃ (E : C) (e : S.X₃.homology j ⟶ E)
         (we : homologyMap S.g j ≫ e = 0), (ShortComplex.mk _ _ we).Exact ∧ P E := by
       by_cases hj : ∃ k, c.Rel j k
@@ -276,8 +275,7 @@ instance [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExt
         exact ⟨_, _, _, hS.homology_exact₃ j k hjk, h₁ k⟩
       · have := hS.epi_g
         have := epi_homologyMap_of_epi_of_not_rel S.g j (by simpa using hj)
-        exact ⟨_, 0, comp_zero, (ShortComplex.exact_iff_epi _ rfl).mpr this,
-          P.prop_kernel (𝟙 _) (h₁ j) (h₁ j)⟩
+        exact ⟨S.X₃.homology j, 0, comp_zero, (ShortComplex.exact_iff_epi _ rfl).mpr this, h₃ j⟩
     exact P.prop_X₂_of_exact_of_exact_of_exact (hS.homology_exact₂ j) wa we ha he hA (h₁ j)
       (h₃ j) hE
 

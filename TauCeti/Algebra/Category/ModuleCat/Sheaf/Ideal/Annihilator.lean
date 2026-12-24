@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Submodule
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Monoidal
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.SectionsFunctional
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Sites.ExactImageSieve
 
 /-!
@@ -45,7 +45,7 @@ schemes, such as formal schemes.
 * `SheafOfModules.ofSections_singleton_le_annihilator_kernel` and
   `SheafOfModules.ofSections_singleton_le_annihilator_cokernel`: a global section `a` kills the
   kernel and the cokernel of multiplication by `a` on `R`, which is the endomorphism
-  `unitHomEquiv.symm a` (`SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`);
+  `unitHomEquiv.symm a` (`TauCeti.SheafOfModules.unitHomEquiv_symm_val_app_eq_smul`);
 * `SheafOfModules.annihilator_le_annihilator_tensorObj_left` and its `right` version: a tensor
   product is killed by the annihilators of both factors;
 * `SheafOfModules.mem_annihilator_sections_pushforward` and
