@@ -16,7 +16,6 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -54,8 +53,8 @@ and its quotient by the translations `u ↦ u(· + c, ·)`, the space of unparam
   `{A_H(u(0, ·)) = c}`, the translations act properly, and the moduli space is homeomorphic to the
   level slice, for every such `c`. In particular the moduli space is metrizable.
 * **Compactness.** If all one-periodic orbits are nondegenerate, a sequence of trajectories from
-  `x₀` to `x₁` has a subsequence converging, after translations, to trajectories from `x₀ = y_0` to
-  `y_1`, from `y_1` to `y_2`, …, and from `y_ℓ` to `y_{ℓ+1} = x₁`, with
+  `x₀` to `x₁ ≠ x₀` has a subsequence converging, after translations, to trajectories from
+  `x₀ = y_0` to `y_1`, from `y_1` to `y_2`, …, and from `y_ℓ` to `y_{ℓ+1} = x₁`, with
   `A_H(y_0) > A_H(y_1) > ⋯ > A_H(y_{ℓ+1})`. If no contractible one-periodic orbit has action
   strictly between `A_H(x₁)` and `A_H(x₀)`, there is only one level, so the moduli space is compact.
 
@@ -84,10 +83,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
   of the actions of its ends.
 * `continuousOn_contractibleLoopAction_floerTrajectorySpace`: the action of the loop at height `s`
   is continuous on the space of trajectories.
-* `isProperMap_translationFlow_floerTrajectorySpace`: the translations act properly.
+* `isProperMap_translationFlow_floerTrajectorySpace`: the translations act properly if `x₀ ≠ x₁`.
 * `metrizableSpace_floerModuliSpace`: the moduli space is metrizable.
-* `exists_subseq_forall_tendsto_translationFlow`: sequences of trajectories converge to broken
-  trajectories, along a subsequence and after translations.
+* `exists_subseq_forall_tendsto_translationFlow`: if `x₀ ≠ x₁`, sequences of trajectories converge
+  to broken trajectories, along a subsequence and after translations.
 * `compactSpace_floerModuliSpace`: the moduli space is compact if no contractible one-periodic orbit
   has action strictly between those of its ends.
 
