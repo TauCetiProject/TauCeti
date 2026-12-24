@@ -32,7 +32,9 @@ classical genus theory this supports.
   `quadraticConj_involutive`.
 * `NumberField.ringOfIntegersQuadraticConj`: its restriction to a ring automorphism
   `𝓞 K ≃+* 𝓞 K`, with `coe_ringOfIntegersQuadraticConj`,
-  `ringOfIntegersQuadraticConj_gen`, and `ringOfIntegersQuadraticConj_involutive`.
+  `ringOfIntegersQuadraticConj_gen`, and `ringOfIntegersQuadraticConj_involutive`. As an
+  automorphism it has finite order: `ringOfIntegersQuadraticConj_sq`,
+  `isOfFinOrder_ringOfIntegersQuadraticConj`.
 -/
 
 public section
@@ -153,5 +155,18 @@ noncomputable def ringOfIntegersQuadraticConj (hmin : minpoly ℤ θ = X ^ 2 - C
     rw [coe_ringOfIntegersQuadraticConj, coe_ringOfIntegersQuadraticConj]
     exact quadraticConj_involutive hmin hgen (x : K)
   exact RingOfIntegers.coe_injective h
+
+/-- The square of quadratic conjugation on `𝓞 K` is the identity. -/
+@[simp] theorem ringOfIntegersQuadraticConj_sq (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : ringOfIntegersQuadraticConj hmin hgen ^ 2 = 1 :=
+  RingEquiv.ext fun x ↦ by
+    rw [pow_two, RingAut.mul_apply, RingAut.one_apply,
+      ringOfIntegersQuadraticConj_involutive hmin hgen x]
+
+/-- Quadratic conjugation on `𝓞 K` has finite order. -/
+theorem isOfFinOrder_ringOfIntegersQuadraticConj (hmin : minpoly ℤ θ = X ^ 2 - C d)
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
+    IsOfFinOrder (ringOfIntegersQuadraticConj hmin hgen) :=
+  isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, ringOfIntegersQuadraticConj_sq hmin hgen⟩
 
 end NumberField
