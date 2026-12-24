@@ -21,8 +21,8 @@ The changes of parameter `τ ↦ 2τ` and `τ ↦ τ/2` for the Jacobian ellipti
 `sn`, `cn`, `dn` of `TauCeti.jacobiSnTau` (DLMF §22.7).
 
 **The descending transformation** (Landen's, DLMF 22.7.1–22.7.4). With `k₁ = k(2τ)` and
-`k′ = k′(τ)`, one has `k₁ = (1 - k′)/(1 + k′)` and `(1 + k₁) K(2τ) = K(τ)`, and for all `w`,
-writing the functions on the right at `(w|2τ)`,
+`k′ = k′(τ)`, one has `k₁ = (1 - k′)/(1 + k′)` for `0 < τ.im` and `(1 + k₁) K(2τ) = K(τ)` for
+every `τ`, and for all `w`, writing the functions on the right at `(w|2τ)`,
 
   `sn((1 + k₁) w|τ) = (1 + k₁) sn/(1 + k₁ sn²)`,
   `cn((1 + k₁) w|τ) = cn dn/(1 + k₁ sn²)`,
@@ -33,7 +33,7 @@ denominators vanish together, since `1 + k₁ - dn² = k₁ (1 + k₁ sn²)`, an
 sides are `0`.
 
 **The ascending transformation** (Gauss's, DLMF 22.7.5–22.7.8). With `k₂ = k(τ/2)` and
-`k₂′ = k′(τ/2)`, one has `k₂′ = (1 - k)/(1 + k)` for `k = k(τ)`, and for all `w`, writing the
+`k₂′ = k′(τ/2)`, one has `k₂′ = (1 - k)/(1 + k)` for `k = k(τ)` and `0 < τ.im`, and, writing the
 functions on the right at `(w|τ/2)`,
 
   `sn((1 + k₂′) w|τ) = (1 + k₂′) sn cn/dn`,
@@ -63,7 +63,7 @@ identities are then the product forms of the theta functions between `τ` and `2
 ## Main results
 
 * `TauCeti.one_add_thetaModulus_two_mul_mul_jacobiK`: `(1 + k₁) K(2τ) = K(τ)`; the modulus law
-  `k₁ = (1 - k′)/(1 + k′)` is `TauCeti.thetaModulus_two_mul`.
+  `k₁ = (1 - k′)/(1 + k′)` for `0 < τ.im` is `TauCeti.thetaModulus_two_mul`.
 * `TauCeti.nevilleTheta_s_landen`, `TauCeti.nevilleTheta_c_landen`,
   `TauCeti.nevilleTheta_d_landen`, `TauCeti.nevilleTheta_n_landen`: the descending transformation
   of Neville's theta functions.
@@ -71,7 +71,7 @@ identities are then the product forms of the theta functions between `τ` and `2
   descending transformation of `sn`, `cn`, `dn`.
 * `TauCeti.nevilleTheta_s_gauss`, `TauCeti.nevilleTheta_c_gauss`, `TauCeti.nevilleTheta_d_gauss`,
   `TauCeti.nevilleTheta_n_gauss`: the ascending transformation of Neville's theta functions; the
-  modulus law `k₂′ = (1 - k)/(1 + k)` is `TauCeti.thetaComplModulus_div_two`.
+  modulus law `k₂′ = (1 - k)/(1 + k)` for `0 < τ.im` is `TauCeti.thetaComplModulus_div_two`.
 * `TauCeti.jacobiSnTau_gauss`, `TauCeti.jacobiCnTau_gauss`, `TauCeti.jacobiDnTau_gauss`: the
   ascending transformation of `sn`, `cn`, `dn`.
 
@@ -93,27 +93,6 @@ open scoped Real
 namespace TauCeti
 
 /-! ### The scaling of the argument -/
-
-/-- `(1 + k(2τ)) θ₃²(0|2τ) = θ₃²(0|τ)` for every `τ`, by `θ₃²(0|τ) = θ₃²(0|2τ) + θ₂²(0|2τ)`. -/
-private theorem one_add_thetaModulus_two_mul_mul_jacobiThetaThree_zero_sq (τ : ℂ) :
-    (1 + thetaModulus (2 * τ)) * jacobiThetaThree 0 (2 * τ) ^ 2 = jacobiThetaThree 0 τ ^ 2 := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · have h2τ : (2 * τ).im ≤ 0 := by simpa [mul_nonpos_iff_pos_imp_nonpos] using hτ
-    simp [jacobiThetaThree_undef _ hτ, jacobiThetaThree_undef _ h2τ]
-  have h3 := jacobiThetaThree_zero_ne_zero (τ := 2 * τ) (by simpa using hτ)
-  rw [thetaModulus_def, jacobiThetaThree_zero_sq τ]
-  field_simp
-
-/-- `(1 + k′(τ)) θ₃²(0|τ) = 2 θ₃²(0|2τ)` for every `τ`: the arithmetic-mean half of the AGM
-step. -/
-private theorem one_add_thetaComplModulus_mul_jacobiThetaThree_zero_sq (τ : ℂ) :
-    (1 + thetaComplModulus τ) * jacobiThetaThree 0 τ ^ 2 = 2 * jacobiThetaThree 0 (2 * τ) ^ 2 := by
-  rcases le_or_gt τ.im 0 with hτ | hτ
-  · have h2τ : (2 * τ).im ≤ 0 := by simpa [mul_nonpos_iff_pos_imp_nonpos] using hτ
-    simp [jacobiThetaThree_undef _ hτ, jacobiThetaThree_undef _ h2τ]
-  have h3 := jacobiThetaThree_zero_ne_zero hτ
-  rw [thetaComplModulus_def, ← jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq]
-  field_simp
 
 /-- **The quarter period under Landen's transformation**: `(1 + k(2τ)) K(2τ) = K(τ)` for every
 `τ` (DLMF §19.8(ii)). -/
@@ -418,19 +397,22 @@ theorem jacobiSnTau_gauss (τ w : ℂ) :
 
 /-- The ascending transformation of `cn` and `dn` reduced to Neville's theta functions: with
 `k₂ = k(τ/2)`, a quotient `X/(k₂² dn(w|τ/2))` is `Y/(θ_d(w|τ/2) θ_n(w|τ/2))` as soon as
-`X θ_n²(w|τ/2) = k₂² Y`. -/
+`X θ_n²(w|τ/2) = k₂² Y` wherever `θ_n(w|τ/2)` does not vanish. Where it vanishes both quotients
+are `0`. -/
 private theorem div_thetaModulus_sq_mul_jacobiDnTau {τ w X Y : ℂ}
-    (hw : nevilleTheta .n (τ / 2) w ≠ 0)
-    (h : X * nevilleTheta .n (τ / 2) w ^ 2 = thetaModulus (τ / 2) ^ 2 * Y) :
+    (h : nevilleTheta .n (τ / 2) w ≠ 0 →
+      X * nevilleTheta .n (τ / 2) w ^ 2 = thetaModulus (τ / 2) ^ 2 * Y) :
     X / (thetaModulus (τ / 2) ^ 2 * jacobiDnTau (τ / 2) w) =
       Y / (nevilleTheta .d (τ / 2) w * nevilleTheta .n (τ / 2) w) := by
+  rcases eq_or_ne (nevilleTheta .n (τ / 2) w) 0 with hw | hw
+  · simp [jacobiGlaisherTau_def, hw]
   have hk := pow_ne_zero 2
     (thetaModulus_ne_zero (lt_of_not_ge fun h ↦ hw (nevilleTheta_undef _ h w)))
   have hd : thetaModulus (τ / 2) ^ 2 * jacobiDnTau (τ / 2) w * nevilleTheta .n (τ / 2) w ^ 2 =
       thetaModulus (τ / 2) ^ 2 * (nevilleTheta .d (τ / 2) w * nevilleTheta .n (τ / 2) w) := by
     simp only [jacobiGlaisherTau_def]
     field_simp
-  rw [← mul_div_mul_right _ _ (pow_ne_zero 2 hw), h, hd, mul_div_mul_left _ _ hk]
+  rw [← mul_div_mul_right _ _ (pow_ne_zero 2 hw), h hw, hd, mul_div_mul_left _ _ hk]
 
 /-- **Gauss's transformation of `cn`** (DLMF 22.7.7): with `k₂ = k(τ/2)` and `k₂′ = k′(τ/2)`,
 `cn((1 + k₂′) w|τ) = (1 + k₂′)(dn²(w|τ/2) - k₂′)/(k₂² dn(w|τ/2))` for all `τ` and `w`. At the
@@ -439,15 +421,14 @@ theorem jacobiCnTau_gauss (τ w : ℂ) :
     jacobiCnTau τ ((1 + thetaComplModulus (τ / 2)) * w) =
       (1 + thetaComplModulus (τ / 2)) * (jacobiDnTau (τ / 2) w ^ 2 - thetaComplModulus (τ / 2)) /
         (thetaModulus (τ / 2) ^ 2 * jacobiDnTau (τ / 2) w) := by
-  rcases eq_or_ne (nevilleTheta .n (τ / 2) w) 0 with hw | hw
-  · simp [jacobiGlaisherTau_def, nevilleTheta_n_gauss, hw]
-  obtain ⟨h1, -, h3⟩ := nevilleTheta_sq_add_sq (τ / 2) w
-  have hk := thetaModulus_sq_add_thetaComplModulus_sq
-    (lt_of_not_ge fun h ↦ hw (nevilleTheta_undef _ h w))
   rw [div_thetaModulus_sq_mul_jacobiDnTau (Y := nevilleTheta .c (τ / 2) w ^ 2 -
-    thetaComplModulus (τ / 2) * nevilleTheta .s (τ / 2) w ^ 2) hw]
+    thetaComplModulus (τ / 2) * nevilleTheta .s (τ / 2) w ^ 2)]
   · simp only [jacobiGlaisherTau_def, nevilleTheta_c_gauss, nevilleTheta_n_gauss]
-  · set k := thetaModulus (τ / 2)
+  · intro hw
+    obtain ⟨h1, -, h3⟩ := nevilleTheta_sq_add_sq (τ / 2) w
+    have hk := thetaModulus_sq_add_thetaComplModulus_sq
+      (lt_of_not_ge fun h ↦ hw (nevilleTheta_undef _ h w))
+    set k := thetaModulus (τ / 2)
     set k' := thetaComplModulus (τ / 2)
     simp only [jacobiGlaisherTau_def]
     field_simp
@@ -460,15 +441,14 @@ theorem jacobiDnTau_gauss (τ w : ℂ) :
     jacobiDnTau τ ((1 + thetaComplModulus (τ / 2)) * w) =
       (1 - thetaComplModulus (τ / 2)) * (jacobiDnTau (τ / 2) w ^ 2 + thetaComplModulus (τ / 2)) /
         (thetaModulus (τ / 2) ^ 2 * jacobiDnTau (τ / 2) w) := by
-  rcases eq_or_ne (nevilleTheta .n (τ / 2) w) 0 with hw | hw
-  · simp [jacobiGlaisherTau_def, nevilleTheta_n_gauss, hw]
-  obtain ⟨h1, -, h3⟩ := nevilleTheta_sq_add_sq (τ / 2) w
-  have hk := thetaModulus_sq_add_thetaComplModulus_sq
-    (lt_of_not_ge fun h ↦ hw (nevilleTheta_undef _ h w))
   rw [div_thetaModulus_sq_mul_jacobiDnTau (Y := nevilleTheta .c (τ / 2) w ^ 2 +
-    thetaComplModulus (τ / 2) * nevilleTheta .s (τ / 2) w ^ 2) hw]
+    thetaComplModulus (τ / 2) * nevilleTheta .s (τ / 2) w ^ 2)]
   · simp only [jacobiGlaisherTau_def, nevilleTheta_d_gauss, nevilleTheta_n_gauss]
-  · set k := thetaModulus (τ / 2)
+  · intro hw
+    obtain ⟨h1, -, h3⟩ := nevilleTheta_sq_add_sq (τ / 2) w
+    have hk := thetaModulus_sq_add_thetaComplModulus_sq
+      (lt_of_not_ge fun h ↦ hw (nevilleTheta_undef _ h w))
+    set k := thetaModulus (τ / 2)
     set k' := thetaComplModulus (τ / 2)
     simp only [jacobiGlaisherTau_def]
     field_simp
