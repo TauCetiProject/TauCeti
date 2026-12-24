@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.GradedComplex
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Pi
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # The folded operator and the index of a finite elliptic complex
@@ -50,6 +51,8 @@ The de Rham complex is treated in
 
 * `TauCeti.projLinearMap_castSucc_foldedOperator`, `TauCeti.projLinearMap_last_foldedOperator`: its
   components.
+* `TauCeti.foldedOperator_mem_sectionClassicalPseudodifferentialOperators`: it has the order of the
+  complex.
 * `TauCeti.isSectionClassicalElliptic_foldedOperator_iff`: the ellipticity criterion.
 * `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_foldedOperator`: the index.
 
@@ -269,17 +272,10 @@ private theorem sum_finrank_degreeMap {N : ℕ} (hN : d (2 * N + 1) = 0) :
         (finrank ℂ (LinearMap.ker (d (j + 1)) ⧸
           (LinearMap.range (d j)).comap (LinearMap.ker (d (j + 1))).subtype) : ℤ) := by
   -- The alternating sum, separated into even and odd degrees.
-  have halt (g : ℕ → ℤ) : ∀ N : ℕ, ∑ j ∈ Finset.range (2 * N + 1), (-1) ^ (j + 1) * g j =
+  have halt (g : ℕ → ℤ) (N : ℕ) : ∑ j ∈ Finset.range (2 * N + 1), (-1) ^ (j + 1) * g j =
       ∑ k ∈ Finset.range N, g (2 * k + 1) - ∑ k ∈ Finset.range (N + 1), g (2 * k) := by
-    intro N
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      rw [show 2 * (N + 1) + 1 = 2 * N + 1 + 1 + 1 by ring, Finset.sum_range_succ,
-        Finset.sum_range_succ, ih, Finset.sum_range_succ (fun k ↦ g (2 * k + 1)) N,
-        Finset.sum_range_succ _ (N + 1)]
-      simp only [pow_succ, pow_mul, mul_add]
-      ring_nf
+    rw [Finset.sum_range_two_mul_add_one]
+    simp [pow_succ, pow_mul, sub_eq_neg_add]
   have hzero : finrank ℂ (LinearMap.ker (d 0) ⧸ (LinearMap.range
       (0 : Cₛ^∞⟮I₀; V (2 * N + 1), E (2 * N + 1)⟯ →ₗ[ℂ] Cₛ^∞⟮I₀; V 0, E 0⟯)).comap
         (LinearMap.ker (d 0)).subtype) = finrank ℂ (LinearMap.ker (d 0)) := by
@@ -337,6 +333,23 @@ private theorem degreeMap_mem (hd : ∀ j, d j ∈ sectionClassicalPseudodiffere
     exact hd i
   · rw [degreeMap_of_ne d h]
     exact Submodule.zero_mem _
+
+/-- **The folded operator has the order of the complex.** If the maps `d j` and `d' j` are classical
+pseudodifferential operators of order `m`, so is `d + d' : Γ(⊕ₖ E (2k)) → Γ(⊕ₖ E (2k + 1))`. -/
+theorem foldedOperator_mem_sectionClassicalPseudodifferentialOperators
+    (hd : ∀ j, d j ∈ sectionClassicalPseudodifferentialOperators m)
+    (hd' : ∀ j, d' j ∈ sectionClassicalPseudodifferentialOperators m) :
+    foldedOperator N d d' ∈ sectionClassicalPseudodifferentialOperators m :=
+  add_mem (sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators
+      HermitianPi.singleLinearMap_mem_sectionClassicalPseudodifferentialOperators (fun _ ↦ hd _)
+      HermitianPi.projLinearMap_mem_sectionClassicalPseudodifferentialOperators)
+    (sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators
+      (fun k ↦ HermitianPi.singleLinearMap_mem_sectionClassicalPseudodifferentialOperators
+        (E := fun k : Fin (N + 1) ↦ E (2 * k + 1)) (V := fun k : Fin (N + 1) ↦ V (2 * k + 1))
+        k.castSucc)
+      (fun _ ↦ hd' _)
+      fun k ↦ HermitianPi.projLinearMap_mem_sectionClassicalPseudodifferentialOperators
+        (E := fun k : Fin (N + 1) ↦ E (2 * k)) (V := fun k : Fin (N + 1) ↦ V (2 * k)) k.succ)
 
 variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   {μ : Measure M} [IsFiniteMeasure μ] [∀ j, ContinuousFiberNorm (V j) (E j)]

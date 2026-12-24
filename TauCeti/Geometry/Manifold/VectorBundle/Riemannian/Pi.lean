@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pi
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pi
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 public import TauCeti.LinearAlgebra.Pi.Decomposition
 public import TauCeti.Topology.VectorBundle.Riemannian.Pi
@@ -30,7 +31,8 @@ fibre metric `Re ⟪·, ·⟫` is smooth when those of the `E i` are
 (`TauCeti.HermitianPi.isContMDiffRiemannianBundle`).
 
 The projections `Γ(⊕ E i) → Γ(E i)` and the inclusions `Γ(E i) → Γ(⊕ E i)` of smooth sections are
-complex-linear maps (`TauCeti.HermitianPi.projLinearMap`, `TauCeti.HermitianPi.singleLinearMap`).
+complex-linear maps (`TauCeti.HermitianPi.projLinearMap`, `TauCeti.HermitianPi.singleLinearMap`),
+those of the plain direct sum (`TauCeti.Geometry.Manifold.VectorBundle.Section.Pi`) for the copy.
 They exhibit `Γ(⊕ E i)` as the direct sum of the `Γ(E i)`
 (`TauCeti.HermitianPi.isPiDecomposition_singleLinearMap_projLinearMap`), and they are formal
 adjoints of each other for every measure on `B`
@@ -110,81 +112,68 @@ section Section
 
 variable [∀ i, VectorBundle ℝ (V i) (E i)] [∀ i, VectorBundle ℂ (V i) (E i)]
 
+-- The sections of `HermitianPi ℂ E` are by definition those of the direct sum of the `E i`, so the
+-- projections and inclusions are those of the direct sum. The names fix the bundle
+-- `HermitianPi ℂ E`, which `simp` and `rw` do not identify with `fun x ↦ ∀ i, E i x`.
 variable (E V IB k) in
-/-- The component `x ↦ s(x) i` of a section `s` of `HermitianPi ℂ E`, as a linear map. -/
-def projLinearMap (i : ι) : Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯ →ₗ[ℂ] Cₛ^k⟮IB; V i, E i⟯ where
-  toFun s := ⟨fun x ↦ toPi x (s x) i, fun x ↦ contMDiffAt_section_iff.1 (s.contMDiff x) i⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+/-- The component `x ↦ s(x) i` of a section `s` of `HermitianPi ℂ E`, as a linear map:
+`ContMDiffSection.projLinearMap` for the copy. -/
+@[expose] def projLinearMap (i : ι) :
+    Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯ →ₗ[ℂ] Cₛ^k⟮IB; V i, E i⟯ :=
+  ContMDiffSection.projLinearMap ℂ IB V k E i
 
 @[simp]
 theorem projLinearMap_apply (i : ι) (s : Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯) (x : B) :
     projLinearMap E V IB k i s x = toPi x (s x) i :=
-  (rfl)
+  ContMDiffSection.projLinearMap_apply i s x
 
 /-- Multiplication by complex-valued functions commutes with the projections of sections. -/
 @[simp]
 theorem projLinearMap_smul_function (i : ι) (f : C^k⟮IB, B; 𝓘(ℝ, ℂ), ℂ⟯)
     (s : Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯) :
-    projLinearMap E V IB k i (f • s) = f • projLinearMap E V IB k i s := by
-  ext x
-  simp
+    projLinearMap E V IB k i (f • s) = f • projLinearMap E V IB k i s :=
+  ContMDiffSection.projLinearMap_smul_function f i s
 
 variable [DecidableEq ι]
 
 variable (E V IB k) in
 /-- The section of `HermitianPi ℂ E` with component `s` at `i` and zero elsewhere, for a section `s`
-of `E i`, as a linear map. -/
-def singleLinearMap (i : ι) : Cₛ^k⟮IB; V i, E i⟯ →ₗ[ℂ] Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯ where
-  toFun s := ⟨fun x ↦ (toPi x).symm (Pi.single i (s x)), fun x ↦
-    contMDiffAt_section_iff.2 fun j ↦ by
-      rcases eq_or_ne j i with rfl | hj
-      · simpa using s.contMDiff x
-      · simpa [Pi.single_eq_of_ne hj] using (0 : Cₛ^k⟮IB; V j, E j⟯).contMDiff x⟩
-  map_add' s t := ContMDiffSection.ext fun x ↦
-    (congrArg (toPi x).symm (Pi.single_add i (s x) (t x))).trans (map_add _ _ _)
-  map_smul' c s := ContMDiffSection.ext fun x ↦
-    (congrArg (toPi x).symm (Pi.single_smul (f := fun i ↦ E i x) i c (s x))).trans
-      (map_smul (toPi x).symm c _)
+of `E i`, as a linear map: `ContMDiffSection.singleLinearMap` for the copy. -/
+@[expose] def singleLinearMap (i : ι) :
+    Cₛ^k⟮IB; V i, E i⟯ →ₗ[ℂ] Cₛ^k⟮IB; ∀ i, V i, HermitianPi ℂ E⟯ :=
+  ContMDiffSection.singleLinearMap ℂ IB V k E i
 
 @[simp]
 theorem singleLinearMap_apply (i : ι) (s : Cₛ^k⟮IB; V i, E i⟯) (x : B) :
     singleLinearMap E V IB k i s x = (toPi x).symm (Pi.single i (s x)) :=
-  (rfl)
+  ContMDiffSection.singleLinearMap_apply i s x
 
 /-- Multiplication by complex-valued functions commutes with the inclusions of sections. -/
 @[simp]
 theorem singleLinearMap_smul_function (i : ι) (f : C^k⟮IB, B; 𝓘(ℝ, ℂ), ℂ⟯)
     (s : Cₛ^k⟮IB; V i, E i⟯) :
-    singleLinearMap E V IB k i (f • s) = f • singleLinearMap E V IB k i s := by
-  ext x : 1
-  simp [Pi.single_smul]
+    singleLinearMap E V IB k i (f • s) = f • singleLinearMap E V IB k i s :=
+  ContMDiffSection.singleLinearMap_smul_function f i s
 
 /-- The component at `i` of the inclusion of a section of `E i` is that section. -/
 @[simp]
 theorem projLinearMap_singleLinearMap_self (i : ι) (s : Cₛ^k⟮IB; V i, E i⟯) :
-    projLinearMap E V IB k i (singleLinearMap E V IB k i s) = s := by
-  ext x
-  simp
+    projLinearMap E V IB k i (singleLinearMap E V IB k i s) = s :=
+  ContMDiffSection.projLinearMap_singleLinearMap_self i s
 
 /-- The component at `i` of the inclusion of a section of another summand is zero. -/
+@[simp]
 theorem projLinearMap_singleLinearMap_of_ne {i j : ι} (hij : i ≠ j) (s : Cₛ^k⟮IB; V j, E j⟯) :
-    projLinearMap E V IB k i (singleLinearMap E V IB k j s) = 0 := by
-  ext x
-  simp [Pi.single_eq_of_ne hij]
+    projLinearMap E V IB k i (singleLinearMap E V IB k j s) = 0 :=
+  ContMDiffSection.projLinearMap_singleLinearMap_of_ne hij s
 
 variable (E V IB k) in
 /-- **The sections of a finite direct sum are the direct sum of the sections of the summands**: the
 inclusions and projections of sections of `HermitianPi ℂ E` satisfy the identities of a
 biproduct. -/
 theorem isPiDecomposition_singleLinearMap_projLinearMap :
-    LinearMap.IsPiDecomposition (singleLinearMap E V IB k) (projLinearMap E V IB k) where
-  comp_self i := LinearMap.ext (projLinearMap_singleLinearMap_self i)
-  comp_of_ne _ _ hij := LinearMap.ext (projLinearMap_singleLinearMap_of_ne hij)
-  sum_comp := by
-    ext s x : 2
-    refine (toPi x).injective (funext fun i ↦ ?_)
-    simp [ContMDiffSection.coe_sum, Finset.sum_apply]
+    LinearMap.IsPiDecomposition (singleLinearMap E V IB k) (projLinearMap E V IB k) :=
+  ContMDiffSection.isPiDecomposition_singleLinearMap_projLinearMap ℂ IB V k E
 
 /-- **The inclusion and the projection of a summand are formal adjoints** for the orthogonal sum of
 the metrics and every measure on the base. -/

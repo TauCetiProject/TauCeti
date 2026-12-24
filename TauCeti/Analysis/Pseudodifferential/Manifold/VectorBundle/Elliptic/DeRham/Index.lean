@@ -29,18 +29,22 @@ exactness of the symbol sequence and the identification of the cohomology of the
 with de Rham cohomology are available.
 
 The real operator `d + d*` on forms of all degrees, without the splitting into even and odd forms,
-is `TauCeti.deRhamOperator`.
+is `TauCeti.SmoothForm.deRhamOperator`.
+
+The Hermitian metrics of the bundles `ℂ ⊗ Λʲ T*M` are the scoped instances of
+`TauCeti.ComplexFormMetric`
+(`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge.Defs`).
 
 ## Main definitions
 
 * `TauCeti.evenDeRhamOperator`: the operator `d_ℂ + d*_ℂ` from even to odd forms.
-* The scoped instances of `TauCeti.ComplexFormMetric` put on `ℂ ⊗ Λʲ T*M` the Hermitian metric
-  complexifying the Gram metric of `j`-forms, for all `j` at once.
 
 ## Main results
 
 * `TauCeti.projLinearMap_castSucc_evenDeRhamOperator`,
   `TauCeti.projLinearMap_last_evenDeRhamOperator`: the components of the operator.
+* `TauCeti.evenDeRhamOperator_mem_sectionClassicalPseudodifferentialOperators`: it is a classical
+  pseudodifferential operator of order `1`.
 * `TauCeti.isSectionClassicalElliptic_evenDeRhamOperator`: it is elliptic of order `1`.
 * `TauCeti.index_sectionChartSobolevExtension_evenDeRhamOperator`: its index is
   `∑ⱼ (-1)ʲ dim H^j_dR(M)`.
@@ -120,58 +124,6 @@ private theorem integral_inner_codifferentialOrZero [CompactSpace M] [Measurable
     simp only [LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
     exact (integral_congr_ae (.of_forall fun x ↦ (inner_zero_left (v x)).trans
       (inner_zero_right (u x)).symm))
-
-/-! ### The Hermitian metrics of the complexified form bundles -/
-
-namespace ComplexFormMetric
-
-omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] in
-/-- Smoothness for the real structure of `ℂ ⊗[ℝ] Λʲ T*ₓM` as a tensor product. -/
-private theorem contMDiffVectorBundle_tensorProduct (j : ℕ) :
-    ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) I₀ :=
-  inferInstance
-
-/-- The norm of a fibre of `ℂ ⊗ Λʲ T*M` for the complexified Gram metric. -/
-scoped instance instNormedAddCommGroup (j : ℕ) (x : M) :
-    NormedAddCommGroup (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
-  (gramMetric (n := n) M j).complexificationNormedAddCommGroup x
-
-/-- The Hermitian inner product of a fibre of `ℂ ⊗ Λʲ T*M`, the complexified Gram metric. -/
-scoped instance instInnerProductSpace (j : ℕ) (x : M) :
-    InnerProductSpace ℂ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
-  (gramMetric (n := n) M j).complexificationInnerProductSpace x
-
-/-- The real structure of a fibre of `ℂ ⊗ Λʲ T*M` read off its Hermitian metric, as the elliptic
-theory of complex bundles does. It is that of the tensor product `ℂ ⊗[ℝ] Λʲ T*ₓM` definitionally,
-but not reducibly. -/
-scoped instance instModuleReal (j : ℕ) (x : M) :
-    Module ℝ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
-  (NormedSpace.complexToReal
-    (E := ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x))).toModule
-
-/-- `ℂ ⊗ Λʲ T*M` is a real vector bundle for the real structure read off the Hermitian metric. -/
-scoped instance instVectorBundleReal (j : ℕ) :
-    VectorBundle ℝ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
-  VectorBundle.restrictScalars ℝ ℂ _ _
-
-/-- `ℂ ⊗ Λʲ T*M` is a smooth real vector bundle for the real structure read off the Hermitian
-metric. -/
-scoped instance instContMDiffVectorBundle (j : ℕ) :
-    ContMDiffVectorBundle ∞ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) I₀ :=
-  contMDiffVectorBundle_tensorProduct j
-
-/-- The norm of `ℂ ⊗ Λʲ T*M` is continuous on the total space. -/
-scoped instance instContinuousFiberNorm (j : ℕ) :
-    ContinuousFiberNorm (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) :=
-  (gramMetric (n := n) M j).continuousFiberNorm_complexification
-
-end ComplexFormMetric
 
 open scoped ComplexFormMetric
 
@@ -280,6 +232,16 @@ private theorem hermitianExteriorDerivative_mem (j : ℕ) :
     hermitianExteriorDerivative n M j ∈ sectionClassicalPseudodifferentialOperators 1 :=
   complexifyLinearMap_mextDerivSection_mem_sectionClassicalPseudodifferentialOperators M j
 
+/-- `d*_ℂ`, read as `0` above the dimension, has order `1`. -/
+private theorem hermitianCodifferential_mem (j : ℕ) :
+    hermitianCodifferential o j ∈ sectionClassicalPseudodifferentialOperators 1 := by
+  by_cases h : j + 1 + (m - (j + 1)) = m
+  · rw [hermitianCodifferential, codifferentialOrZero_eq o h]
+    exact complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators
+      o h
+  · rw [hermitianCodifferential, codifferentialOrZero, dite_eq_right h]
+    exact Submodule.zero_mem _
+
 omit [T2Space M] in
 /-- `d_ℂ ∘ d_ℂ = 0`. -/
 private theorem hermitianExteriorDerivative_comp (j : ℕ) :
@@ -369,7 +331,16 @@ private theorem finrank_add_sum_hermitianExteriorDerivative :
   refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
   rw [finrank_ker_quotient_range_hermitianExteriorDerivative]
 
-/-! ### Ellipticity and index -/
+/-! ### Order, ellipticity and index -/
+
+/-- **The de Rham operator is a classical pseudodifferential operator of order `1`**, as `d_ℂ` and
+`d*_ℂ` are differential operators of order `1`. -/
+theorem evenDeRhamOperator_mem_sectionClassicalPseudodifferentialOperators :
+    evenDeRhamOperator o ∈ sectionClassicalPseudodifferentialOperators 1 :=
+  foldedOperator_mem_sectionClassicalPseudodifferentialOperators
+    (V := fun j ↦ Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
+    (E := fun j x ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)) (N := n / 2)
+    hermitianExteriorDerivative_mem (hermitianCodifferential_mem o)
 
 /-- **The de Rham operator is elliptic.** On a compact oriented Riemannian manifold the operator
 `d_ℂ + d*_ℂ : Γ(⊕ₖ ℂ ⊗ Λ²ᵏ T*M) → Γ(⊕ₖ ℂ ⊗ Λ²ᵏ⁺¹ T*M)` is elliptic of order `1`, because the symbol

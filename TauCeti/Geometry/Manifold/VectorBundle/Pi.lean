@@ -17,9 +17,8 @@ For finitely many vector bundles `E i` over a manifold `B`, with model fibres `F
 (`ContMDiffVectorBundle.pi`), since its coordinate changes act componentwise by those of the
 summands (`Bundle.Trivialization.coordChangeL_pi`). A map into its total space is `C^n` exactly when
 each component is, with the same base projection (`Bundle.contMDiffWithinAt_totalSpace_pi_iff`). For
-two summands these are Mathlib's `Bundle.Prod.contMDiffVectorBundle` and
-`Bundle.contMDiffWithinAt_totalSpace_prod_iff`
-(`TauCeti.Geometry.Manifold.VectorBundle.Prod`).
+two summands these are Mathlib's `Bundle.Prod.contMDiffVectorBundle` and Tau Ceti's
+`Bundle.contMDiffWithinAt_totalSpace_prod_iff` (`TauCeti.Geometry.Manifold.VectorBundle.Prod`).
 -/
 
 public section
