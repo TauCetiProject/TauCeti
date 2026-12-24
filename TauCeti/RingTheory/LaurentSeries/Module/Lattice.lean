@@ -308,4 +308,18 @@ theorem latticeQuotientShift_add_one_eq_zero (a : ℤ) :
 
 end Ring
 
+variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+
+/-- Apply a coefficient map on the lattice with lower bound `a`. -/
+noncomputable def latticeMap (a : ℤ) : powerSeriesLattice R V a →ₗ[R] powerSeriesLattice R W a where
+  toFun x := ⟨f.hahnModuleMap x.val, (mem_powerSeriesLattice R W).mpr
+    (f.hahnModuleMap_mem_lattice ((mem_powerSeriesLattice R V).mp x.property))⟩
+  map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
+  map_smul' r x := Subtype.ext (map_smul f.hahnModuleMap r x.val)
+
+@[simp]
+theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
+    (latticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
+
 end TauCeti.HahnModule

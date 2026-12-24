@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Module.Lattice
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Pi
@@ -419,6 +420,26 @@ theorem mk_latticeQuotientShift_eq_zero
 
 end Shift
 
+section Maps
+
+variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+
+/-- Apply a coefficient map to the finite window `[a,b)`. -/
+noncomputable def latticeQuotientMap (a b : ℤ) :
+    latticeQuotient R V a b →ₗ[R] latticeQuotient R W a b :=
+  (latticeQuotientEquiv R W a b).symm.toLinearMap.comp
+    ((LinearMap.pi fun i ↦ f.comp (LinearMap.proj i)).comp
+      (latticeQuotientEquiv R V a b).toLinearMap)
+
+@[simp]
+theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : Finset.Ico a b) :
+    latticeQuotientEquiv R W a b (latticeQuotientMap f a b x) k =
+      f (latticeQuotientEquiv R V a b x k) := by
+  simp [latticeQuotientMap]
+
+end Maps
+
 section BaseChange
 
 variable (R V A : Type*) [CommRing R] [AddCommGroup V] [Module R V]
@@ -553,5 +574,34 @@ theorem latticeQuotientBaseChange_split_tmul {a b c : ℤ} (hab : a ≤ b) (hbc 
   simpa using latticeQuotientBaseChange_split R V A hab hbc (x ⊗ₜ[R] q)
 
 end BaseChange
+
+section Tower
+
+variable (R V A : Type*) [CommRing R] [AddCommGroup V] [Module R V]
+  [CommRing A] [Algebra R A]
+
+open TensorProduct.AlgebraTensorModule
+
+variable (B : Type*) [Ring B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+
+/-- Comparing windows twice agrees with comparing them over the composite algebra. -/
+theorem latticeQuotientBaseChange_trans (a b : ℤ)
+    (x : B ⊗[A] (A ⊗[R] latticeQuotient R V a b)) :
+    latticeQuotientMap (cancelBaseChange R A B B V).toLinearMap a b
+      (latticeQuotientBaseChange A (A ⊗[R] V) B a b
+        (((latticeQuotientBaseChange R V A a b).baseChange A B _ _) x)) =
+    latticeQuotientBaseChange R V B a b (cancelBaseChange R A B B (latticeQuotient R V a b) x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul r y =>
+    induction y using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul s z =>
+      apply (latticeQuotientEquiv B (B ⊗[R] V) a b).injective
+      funext k
+      simp only [latticeQuotientEquiv_map, LinearEquiv.baseChange_tmul,
+        latticeQuotientEquiv_baseChange_tmul, LinearEquiv.coe_toLinearMap, cancelBaseChange_tmul]
+
+end Tower
 
 end TauCeti.HahnModule

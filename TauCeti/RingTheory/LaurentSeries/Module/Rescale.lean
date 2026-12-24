@@ -186,5 +186,26 @@ theorem rescale_localizedCompletionEquiv_tmul_of (q : Sˣ) (a : ℤ) (p : S⸨X�
   rw [localizedCompletionEquiv_tmul_of, localizedCompletionEquiv_tmul_of, rescale_smul,
     latticeRescale_apply]
 
+variable {U : Type*} [AddCommGroup U] [Module S U] {W}
+
+/-- A coefficient map intertwines the dilations on the two lattices. -/
+theorem latticeMap_rescale (f : W →ₗ[S] U) (q : Sˣ) (a : ℤ)
+    (x : powerSeriesLattice S W a) :
+    latticeMap f a (latticeRescale W q a x) = latticeRescale U q a (latticeMap f a x) := by
+  apply Subtype.ext
+  apply (of S).symm.injective
+  ext i
+  simp only [latticeMap_apply, latticeRescale_apply, LinearMap.coeff_hahnModuleMap,
+    coeff_rescale, map_smul]
+
+/-- On any finite window, changing coefficients commutes with dilation. -/
+theorem latticeQuotientMap_rescale (f : W →ₗ[S] U) (q : Sˣ) (a b : ℤ)
+    (x : latticeQuotient S W a b) :
+    latticeQuotientMap f a b (latticeQuotientRescale W q a b x) =
+      latticeQuotientRescale U q a b (latticeQuotientMap f a b x) := by
+  apply (latticeQuotientEquiv S U a b).injective
+  funext k
+  simp only [latticeQuotientEquiv_map, latticeQuotientEquiv_rescale, map_smul]
+
 end Windows
 end TauCeti.HahnModule

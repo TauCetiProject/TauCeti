@@ -287,4 +287,39 @@ theorem toBaseChangeJetLimit_X_smul (a : ℤ) (x : powerSeriesLattice A (A ⊗[R
     (latticeQuotientBaseChange_shift R V A a (a + n) _).symm)
   rw [toBaseChangeJetLimit_apply, latticeJet_smul, latticeQuotientShift_apply]
 
+variable {R V A}
+
+/-- Passing to a jet commutes with coefficient maps. -/
+theorem latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R] W)
+    (a : ℤ) (n : ℕ) (x : powerSeriesLattice R V a) :
+    latticeJet R W a n (latticeMap f a x) =
+      latticeQuotientMap f a (a + n) (latticeJet R V a n x) := by
+  apply (latticeQuotientEquiv R W a (a + n)).injective
+  funext k
+  rw [latticeQuotientEquiv_map, latticeJet_apply, latticeJet_apply,
+    latticeQuotientEquiv_mk, latticeQuotientEquiv_mk]
+  simp only [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
+
+variable (R V A)
+
+open TensorProduct.AlgebraTensorModule
+
+variable (B : Type*) [CommRing B] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+
+/-- Each component of the completed comparison respects a tower of coefficient rings. -/
+theorem toBaseChangeJetLimit_trans (a : ℤ)
+    (x : powerSeriesLattice B (B ⊗[A] (A ⊗[R] V)) a) (n : ℕ) :
+    (baseChangeJetTower R V B a).limπ n (toBaseChangeJetLimit R V B a
+      (latticeMap (cancelBaseChange R A B B V).toLinearMap a x)) =
+    cancelBaseChange R A B B (latticeQuotient R V a (a + n))
+      (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).symm
+        ((baseChangeJetTower A (A ⊗[R] V) B a).limπ n
+          (toBaseChangeJetLimit A (A ⊗[R] V) B a x))) := by
+  apply (latticeQuotientBaseChange R V B a (a + n)).injective
+  rw [toBaseChangeJetLimit_apply, ← latticeQuotientBaseChange_trans R V A B, latticeJet_map]
+  refine congrArg (latticeQuotientMap _ _ _)
+    ((toBaseChangeJetLimit_apply A (A ⊗[R] V) B a x n).symm.trans ?_)
+  exact congrArg (latticeQuotientBaseChange A (A ⊗[R] V) B a (a + n))
+    (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).apply_symm_apply _).symm
+
 end TauCeti.HahnModule
