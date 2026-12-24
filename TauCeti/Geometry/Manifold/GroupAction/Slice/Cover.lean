@@ -180,6 +180,8 @@ theorem isotropy_eq_bot_of_isLocalDiffeomorph_smul {K : Type*} [TopologicalSpace
     (contMDiff_of_contMDiff_smul_slice hσ.contMDiff).contMDiffOn isOpen_univ (mem_univ y)).1
       (hσ (1, y))).1
   rw [isotropy_fundamental_smul, h1]
-  exact LieSubalgebra.toSubmodule_injective (Submodule.map_bot _)
+  refine (LieSubalgebra.eq_bot_iff _).2 fun _ hξ ↦ ?_
+  obtain ⟨η, hη, rfl⟩ := (LieSubalgebra.mem_map _ _ _).1 hξ
+  rw [(LieSubalgebra.mem_bot η).1 hη, map_zero]
 
 end TauCeti

@@ -32,6 +32,10 @@ formulas glue by `MeasureTheory.tsum_fiber_comparison_of_forall_mem_exists_isOpe
 
 * `IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber`: the integral of `g` is the integral of its
   fibre sums.
+* `MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict`: the same over a
+  measurable set on which `f` restricts to a measurable embedding matching the measures.
+* `MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict`: the fibre sums over such a set are
+  measurable.
 -/
 
 public section
@@ -41,28 +45,32 @@ open scoped ENNReal
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
-/-- **One sheet.** If `f` restricts to a measurable embedding of the measurable set `D`, on whose
-measurable subsets `μ s = ν (f '' s)`, then the integral of `g` over `D` is the integral of the
-fibre sums of `g` over `D`, which form a measurable function. -/
-private theorem measurable_tsum_fiber_and_setLIntegral_eq {f : X → Y} {D : Set X}
-    (hD : MeasurableSet D) (hf : MeasurableEmbedding (D.domRestrict f)) {μ : Measure X}
-    {ν : Measure Y} (h : ∀ s ⊆ D, MeasurableSet s → μ s = ν (f '' s)) {g : X → ℝ≥0∞}
-    (hg : Measurable g) :
-    Measurable (fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x) ∧
-      ∫⁻ x in D, g x ∂μ = ∫⁻ y, ∑' x : ↥(D ∩ f ⁻¹' {y}), g x ∂ν := by
+/-- If `f` restricts to a measurable embedding of the set `D`, then the sums over the fibres of
+`f` in `D` of a measurable function `g : X → [0, ∞]` form a measurable function. -/
+theorem MeasurableEmbedding.measurable_tsum_fiber_of_domRestrict {f : X → Y} {D : Set X}
+    (hf : MeasurableEmbedding (D.domRestrict f)) {g : X → ℝ≥0∞} (hg : Measurable g) :
+    Measurable fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x := by
   -- The fibre sum over `D` is `g` read on `f '' D` and extended by `0`.
-  have hsum : (fun y ↦ ∑' x : ↥(D ∩ f ⁻¹' {y}), g x) =
-      extend (D.domRestrict f) (fun x : D ↦ g x) 0 :=
-    funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g)
-  have hmeas := hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
-  refine ⟨hsum ▸ hmeas, ?_⟩
+  rw [funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g)]
+  exact hf.measurable_extend (hg.comp measurable_subtypeVal) measurable_zero
+
+/-- **Change of variables on one sheet.** If `f` restricts to a measurable embedding of the
+measurable set `D`, on whose measurable subsets `μ s = ν (f '' s)`, then the integral of `g` over
+`D` is the integral of the sums of `g` over the fibres of `f` in `D`. -/
+theorem MeasurableEmbedding.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict {f : X → Y}
+    {D : Set X} (hf : MeasurableEmbedding (D.domRestrict f)) (hD : MeasurableSet D)
+    {μ : Measure X} {ν : Measure Y} (h : ∀ s ⊆ D, MeasurableSet s → μ s = ν (f '' s))
+    (g : X → ℝ≥0∞) :
+    ∫⁻ x in D, g x ∂μ = ∫⁻ y, ∑' x : ↥(D ∩ f ⁻¹' {y}), g x ∂ν := by
   -- The measures `μ` and `ν` pull back to the same measure on `D`.
   have hcomap : μ.comap (Subtype.val : D → X) = ν.comap (D.domRestrict f) := by
     ext s hs
     rw [(MeasurableEmbedding.subtypeVal hD).comap_apply, hf.comap_apply,
       h _ (Subtype.coe_image_subset D s) ((MeasurableEmbedding.subtypeVal hD).measurableSet_image.2
         hs), image_image, domRestrict_eq, image_comp, image_image]
-  rw [hsum, ← lintegral_subtype_comap hD, hcomap,
+  -- The fibre sum over `D` is `g` read on `f '' D` and extended by `0`.
+  rw [funext ((injOn_iff_injective.2 hf.injective).tsum_fiber_eq_extend g),
+    ← lintegral_subtype_comap hD, hcomap,
     ← setLIntegral_eq_of_support_subset (s := range (D.domRestrict f)) (fun y hy ↦ ?_),
     ← hf.map_comap, hf.lintegral_map]
   · exact lintegral_congr fun x ↦ (hf.injective.extend_apply (fun x : D ↦ g x) 0 x).symm
@@ -104,8 +112,9 @@ theorem IsLocalHomeomorph.lintegral_eq_lintegral_tsum_fiber [TopologicalSpace X]
   have hemb : MeasurableEmbedding (t'.domRestrict e) :=
     e.isOpenEmbedding_restrict.measurableEmbedding.comp
       (htm'.measurableEmbedding_inclusion (ht'.trans (ht.trans inter_subset_left)))
-  obtain ⟨hm, hint⟩ := measurable_tsum_fiber_and_setLIntegral_eq htm' hemb (μ := μ) (ν := ν)
-    (fun s hs ↦ hPs s (hs.trans (ht'.trans ht))) hg
+  have hm := hemb.measurable_tsum_fiber_of_domRestrict hg
+  have hint := hemb.setLIntegral_eq_lintegral_tsum_fiber_of_domRestrict htm' (μ := μ) (ν := ν)
+    (fun s hs ↦ hPs s (hs.trans (ht'.trans ht))) g
   have hcongr := hN.tsum_fiber_congr_ae_set (ht'.trans ht) ht hae g
   have heq := (setLIntegral_congr hae).symm.trans (hint.trans (lintegral_congr_ae hcongr))
   rw [one_mul, one_mul]

@@ -75,6 +75,7 @@ abbrev ProperSMul.freeLocusOpens : Opens M :=
   (⟨TauCeti.freeLocus G M, ProperSMul.isOpen_freeLocus I I'⟩ : Opens M).invariantCore G
 
 /-- The points of the open submanifold `ProperSMul.freeLocusOpens` are those of the free locus. -/
+@[simp]
 theorem ProperSMul.coe_freeLocusOpens :
     (ProperSMul.freeLocusOpens I G I' M : Set M) = TauCeti.freeLocus G M :=
   congrArg SetLike.coe
