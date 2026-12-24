@@ -124,7 +124,7 @@ private theorem moment_norms_le_add_of_approx {g : ℕ → Ω → E} {δ : ℝ�
       (add_le_add le_rfl (add_le_add (hfg n le_rfl) (hfg 0 (Nat.zero_le n))))
   · let R (u : ℕ → Ω → E) := fun ω ↦ Φ _
       (fun i : Fin n ↦ (u (i + 1) - u i) ω)
-    have he : R f = R g + (R f - R g) := by abel
+    have he : R f = R g + (R f - R g) := (add_sub_cancel _ _).symm
     calc
       _ ≤ eLpNorm (R g) p μ + eLpNorm (R f - R g) p μ := by
         simpa only [← he] using (eLpNorm_add_le (f := R g) (g := R f - R g) hp)
@@ -214,9 +214,7 @@ theorem MartingaleOnCover.le_of_moment_finite_tests
       rw [Real.dist_eq, dist_eq_norm]
       calc
         _ ≤ ∑ i : Fin k, ‖(x - y) i‖ := hΦlip k x y
-        _ ≤ Finset.univ.card • ‖x - y‖ :=
-          Finset.sum_le_card_nsmul _ _ _ fun i _ ↦ norm_le_pi_norm (x - y) i
-        _ = (k : ℝ) * ‖x - y‖ := by simp
+        _ ≤ (k : ℝ) * ‖x - y‖ := by simpa using Pi.sum_norm_apply_le_norm (x - y)
     exact hl.continuous
   have ha (δ : ℝ≥0∞) (hδ : δ ≠ 0) :=
     moment_approx_norms Φ hΦnonneg hΦzero hΦlip h hf hp hp_top hΦc hL hδ

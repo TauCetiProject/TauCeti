@@ -127,8 +127,7 @@ errors, for `1 ≤ p`. No measurability assumptions are needed. -/
 theorem eLpNorm_sub_sub_le (hp : 1 ≤ p) (f g u v : α → E) :
     eLpNorm ((f - u) - (g - v)) p μ ≤
       eLpNorm (f - g) p μ + eLpNorm (u - v) p μ := by
-  have he : (f - u) - (g - v) = (f - g) - (u - v) := by abel
-  rw [he]
+  rw [sub_sub_sub_comm]
   exact eLpNorm_sub_le hp
 
 /-- The `Lᵖ` seminorm of a difference changes by at most the sum of the endpoint errors,
@@ -136,7 +135,7 @@ for `1 ≤ p`. -/
 theorem eLpNorm_sub_le_add_endpoint_errors (hp : 1 ≤ p) (f g u v : α → E) :
     eLpNorm (f - u) p μ ≤ eLpNorm (g - v) p μ +
       (eLpNorm (f - g) p μ + eLpNorm (u - v) p μ) := by
-  have he : f - u = (g - v) + ((f - u) - (g - v)) := by abel
+  have he : f - u = (g - v) + ((f - u) - (g - v)) := (add_sub_cancel _ _).symm
   calc
     _ ≤ eLpNorm (g - v) p μ + eLpNorm ((f - u) - (g - v)) p μ := by
       conv_lhs => rw [he]
