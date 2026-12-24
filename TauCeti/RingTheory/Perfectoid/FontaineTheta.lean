@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.AdicCompletion.Perfection
 public import TauCeti.RingTheory.Perfectoid.Untilt
 public import TauCeti.RingTheory.WittVector.Primitive.Quotient
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -207,6 +208,19 @@ theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : WittVector p (Pre
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h
   exact IsAdicComplete.le_jacobson _ (mem_span_singleton_self _)
 
+/-- If the kernel of Fontaine's map is principal, every distinguished element of the
+kernel generates it. -/
+theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ η : WittVector p (PreTilt A p)}
+    (hξ : RingHom.ker (fontaineTheta A p) = span {ξ})
+    (hη : η ∈ RingHom.ker (fontaineTheta A p)) (hd : η.IsDistinguished) :
+    RingHom.ker (fontaineTheta A p) = span {η} := by
+  have h₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
+    (hξ ▸ mem_span_singleton_self ξ : ξ ∈ RingHom.ker (fontaineTheta A p))
+  rw [hξ] at hη ⊢
+  obtain ⟨y, rfl⟩ := mem_span_singleton'.mp hη
+  exact (span_singleton_mul_left_unit
+    ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson h₀ y).mp hd).1 ξ).symm
+
 /-- **Fontaine's map modulo `p`.** For every `x : W(A♭)`, `θ x` agrees modulo `p` with the sharp
 `(x₀)♯` of its zeroth Witt coordinate: both reduce to the zeroth coordinate of `x₀` in `A ⧸ p`. -/
 theorem natCast_dvd_fontaineTheta_sub_untilt (x : WittVector p (PreTilt A p)) :
@@ -350,9 +364,8 @@ theorem exists_ker_fontaineTheta_eq_span_p_add_teichmuller_mul {ϖ : A♭}
   have hξ₀_dvd : ϖ ∣ ((p : WittVector p A♭) + teichmuller p ϖ * α).coeff 0 :=
     mem_span_p_teichmuller_iff.mp
       (add_mem (subset_span (by simp)) (mul_mem_right _ _ (subset_span (by simp))))
-  have hξ_reg : (p : WittVector p A♭) + teichmuller p ϖ * α ∈ (WittVector p A♭)⁰ :=
-    hξ.mem_nonZeroDivisors (Ideal.le_radical (mem_span_singleton.mpr hξ₀_dvd))
-  refine ⟨α, hξ, hξ_reg, le_antisymm (ker_fontaineTheta_le_span hreg hbij.1 hξ hξ₀_dvd hker) ?_⟩
+  refine ⟨α, hξ, hξ.mem_nonZeroDivisors,
+    le_antisymm (ker_fontaineTheta_le_span hreg hbij.1 hξ hξ₀_dvd hker) ?_⟩
   exact span_le.mpr (Set.singleton_subset_iff.mpr hker)
 
 /-- Transport `(π)`-adic completeness, regularity, and bijectivity of relative Frobenius along an

@@ -18,8 +18,9 @@ and its flow `ψ` carries every point into `W`. Its **skeleton** (or core) is th
 whose forward trajectory stays in `W`,
 `𝔠 = ⋂_{t > 0} ψ_{-t}(W)`. It is a compact, `Z`-invariant set, and the Liouville flow moves every
 other point off to infinity: its complement is the cylindrical end over the ideal contact boundary,
-and for a Weinstein manifold the skeleton is the union of the stable manifolds of the zeros of `Z`
-(neither description is treated here).
+and for a Weinstein manifold the skeleton is the union of the stable manifolds of the zeros of `Z`.
+The first description is not treated here; for the second, with stable sets, see
+`TauCeti.IsWeinstein.liouvilleSkeleton_eq_biUnion`.
 
 Here the skeleton is defined directly from the vector field, with no reference to a domain:
 `TauCeti.liouvilleSkeleton Z` is the set of points whose forward trajectory under the flow of `Z`
@@ -47,6 +48,8 @@ the other.
   continuous function tends to `+∞` lies off the skeleton.
 * `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
   skeleton.
+* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory converges lies in
+  the skeleton of a complete `C¹` vector field.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
@@ -62,6 +65,9 @@ the other.
 * `TauCeti.IsLiouvilleCompletion.isCompact_liouvilleSkeleton`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_subset_interior`: the skeleton of a completion
   of `W` is compact and lies in the interior of `W`.
+* `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_notMem_interior`,
+  `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_mem_frontier`: points outside the
+  interior of `W`, in particular its boundary points, lie off the skeleton of a completion.
 
 ## References
 
@@ -75,7 +81,7 @@ the other.
 public section
 
 open Filter Set Topology
-open scoped Manifold
+open scoped Manifold NNReal
 
 namespace TauCeti
 
@@ -124,6 +130,17 @@ theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (
     x ∈ liouvilleSkeleton Z :=
   ⟨{x}, isCompact_singleton, fun t _ ↦
     flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
+
+/-- **A point whose forward trajectory converges lies in the skeleton** of a complete `C¹` vector
+field: the trajectory on `[0, ∞)`, together with its limit, is compact. -/
+theorem mem_liouvilleSkeleton_of_tendsto (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) {p : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) :
+    x ∈ liouvilleSkeleton Z := by
+  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x), Tendsto.isCompact_insert_range_of_cocompact
+    ?_ ((hc.isMIntegralCurve_flowOf hZ x).continuous.comp NNReal.continuous_coe),
+    fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
+  rw [cocompact_eq_atTop]
+  exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
 
 variable [CompleteSpace E]
 
@@ -285,6 +302,19 @@ theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
   have := h.flowOf_neg_mem_interior hZ (h.isCompleteVectorField hZ)
     ((h.mem_liouvilleSkeleton_iff hZ).1 hx 1 zero_le_one) one_pos
   rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z] at this
+
+/-- Points outside the interior of the Liouville domain of a completion, in particular its
+boundary points, lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_notMem_interior (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ interior W) :
+    x ∉ liouvilleSkeleton Z :=
+  fun hx' ↦ hx (h.liouvilleSkeleton_subset_interior hZ hx')
+
+/-- The boundary points of the Liouville domain of a completion lie off the skeleton. -/
+theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∈ frontier W) :
+    x ∉ liouvilleSkeleton Z :=
+  h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hx)
 
 end IsLiouvilleCompletion
 

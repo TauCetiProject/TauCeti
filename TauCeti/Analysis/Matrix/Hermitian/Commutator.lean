@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Lie.Subalgebra
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Matrix.Frobenius
 import Mathlib.Analysis.InnerProductSpace.Spectrum
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
 # The commutator map of a Hermitian matrix is diagonalizable
@@ -21,9 +24,11 @@ Hermitian (symmetric when `𝕜 = ℝ`), `ad X` is symmetric for the Frobenius i
 then span all matrices (`Matrix.IsHermitian.iSup_eigenspace_mulLeft_sub_mulRight_eq_top`): `ad X`
 is diagonalizable on the whole matrix algebra.
 
-For a real symmetric `X` in the Lie algebra of a closed matrix group stable under transposition,
-this is the diagonalizability of `ad X` used to decompose the Lie algebra into the restricted root
-spaces of a maximal abelian subspace of symmetric matrices.
+The same holds on any Lie subalgebra `L` of the matrices containing `X`
+(`Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`), since `L` is invariant under `ad X`. For a real
+symmetric `X` in the Lie algebra of a closed matrix group stable under transposition, this is the
+diagonalizability of `ad X` used to decompose the Lie algebra into the restricted root spaces of a
+maximal abelian subspace of symmetric matrices.
 
 The statements are purely algebraic; the inner product, from `open scoped Matrix.Norms.Frobenius`,
 appears only in the symmetry statement and in the proofs.
@@ -58,5 +63,28 @@ theorem iSup_eigenspace_mulLeft_sub_mulRight_eq_top (hX : X.IsHermitian) :
     ⨆ μ : 𝕜, Module.End.eigenspace (LinearMap.mulLeft 𝕜 X - LinearMap.mulRight 𝕜 X) μ = ⊤ :=
   Submodule.orthogonal_eq_bot_iff.1
     hX.isSymmetric_mulLeft_sub_mulRight.orthogonalComplement_iSup_eigenspaces_eq_bot
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable [DecidableEq n] {L : LieSubalgebra 𝕜 (Matrix n n 𝕜)}
+
+/-- **The adjoint action of a Hermitian element of a Lie algebra of matrices is diagonalizable**:
+for `X ∈ L` Hermitian, the eigenspaces of `ad X` span `L`. On all matrices this is
+`Matrix.IsHermitian.iSup_eigenspace_mulLeft_sub_mulRight_eq_top`. -/
+theorem iSup_eigenspace_ad_eq_top {X : L} (hX : (X : Matrix n n 𝕜).IsHermitian) :
+    ⨆ μ : 𝕜, Module.End.eigenspace (LieAlgebra.ad 𝕜 L X) μ = ⊤ := by
+  have hmem (Y) (hY : Y ∈ L.toSubmodule) :
+      (LinearMap.mulLeft 𝕜 (X : Matrix n n 𝕜) - LinearMap.mulRight 𝕜 (X : Matrix n n 𝕜)) Y ∈
+        L.toSubmodule := by
+    rw [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, ← Ring.lie_def]
+    exact L.lie_mem X.property hY
+  have had : LieAlgebra.ad 𝕜 L X = LinearMap.restrict _ hmem := by
+    refine LinearMap.ext fun Y ↦ Subtype.ext ?_
+    rw [LieAlgebra.ad_apply, LieSubalgebra.coe_bracket, Ring.lie_def]
+    -- `L` and `L.toSubmodule` have the same elements, so `Y` is an element of the latter.
+    exact (LinearMap.coe_restrict_apply (p := L.toSubmodule) hmem Y).symm
+  rw [had]
+  exact Module.End.genEigenspace_restrict_eq_top (k := 1) hmem
+    hX.iSup_eigenspace_mulLeft_sub_mulRight_eq_top
 
 end Matrix.IsHermitian
