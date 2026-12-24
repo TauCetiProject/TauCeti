@@ -7,19 +7,24 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.ZeroLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.PullbackClass
-public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Cover
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Sections through theta coordinates of the same type
 
-Let `π : A' ⟶ X` be a morphism over a valuation ring `O` with fraction field `ℂ`, and let complex
-points `φ' z` of `A'` lie over the points `φ z` of `X`. Let `N` on `X` and `M` on `A'` be line
-bundles with theta coordinates of the same positive type `D` along `φ` and `φ'`, with `M` a
-projective embedding, and let `ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m` for a morphism `ν` of `A'`
-acting as multiplication by `n` on the points. Then `π` has a section `σ` through the points
-`φ' z` along which `M` pulls back to `N`.
+Let `π : A' ⟶ X` be a morphism over a valuation ring `O` with fraction field `ℂ`, with `X` reduced
+and separated over `O`, and let complex points `φ' z` of `A'` lie over the points `φ z` of `X`,
+both analytic in `z` and periodic under a full lattice, with the `φ z` dense in `X`. Let `N` on `X`
+and `M` on `A'` be line bundles with theta coordinates of the same positive type `D` along `φ` and
+`φ'`, for sections without common zero, with `M` a projective embedding over `O`; so `A'` is proper
+over `O` and `π` is universally closed. Suppose that the translations by the dual lattice act on `X`
+and `A'`, compatibly with `π`, `φ` and `φ'`, and lift to `N`, as in the cover lemma
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`,
+and that `ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m`, `0 < m`, for a morphism `ν` of `A'` acting as
+multiplication by `n` on the points, where `n` is a unit in `O` that maps the dual lattice into the
+lattice. Then `π` has a section `σ` through the points `φ' z` along which `M` pulls back to `N`.
 
 ## Main results
 
@@ -53,15 +58,15 @@ variable {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ]
 coordinates `θ` of positive type `D` along an analytic family of complex points `φ z`, periodic
 under `L` and dense in the reduced scheme `X`, with the translation lifts `Λ a` of
 `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`.
-Let `π : A' ⟶ X` be universally closed over `O`, let `φ' z` be an analytic family of complex
-points of `A'` over the `φ z`, and let `M` on `A'` have theta coordinates `θ'` of the same type
+Let `π : A' ⟶ X` be a morphism over `O`, let `φ' z` be an analytic family of complex points of `A'`
+over the `φ z`, periodic under `L`, and let `M` on `A'` have theta coordinates `θ'` of the same type
 `D` along `φ'`, for sections `s'` whose projective map is a closed immersion. Let `ν` act as
 multiplication by `n` and `T a` as translation by `a` on the points `φ' z`, with `T a` over the
 translation `g a` of `X`, and let `w : ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m`. If `X` is separated
 over `O`, then `π` has a section `σ` with `φ z ≫ σ = φ' z` along which `M` pulls back to `N`. -/
 theorem exists_section_of_hasThetaCoordinates [IsReduced X] [IsSeparated (X ↘ Spec (.of O))]
     (hφ : ∀ z, IsAnalyticFamilyAt φ z) (hL : ∀ (l : L) (z : V), φ (z + l) = φ z)
-    (h : HasThetaCoordinates N.obj s (fun z ↦ (φ z).val) D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
+    (h : HasThetaCoordinates N.obj s (fun z ↦ (φ z).val) D θ)
     (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)
     (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
     (hD : D.IsPositive) {n : ℕ} (hn : IsUnit (n : O))
@@ -70,18 +75,16 @@ theorem exists_section_of_hasThetaCoordinates [IsReduced X] [IsSeparated (X ↘ 
     (hΛ : ∀ a ∈ D.riemannForm.dualSubmodule L, (g a).IsSectionLift N.obj N.obj (Λ a))
     (hg : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ z, (φ z).val ≫ g a = (φ (z + a)).val)
     (hu : ∀ a ∈ D.riemannForm.dualSubmodule L, ∃ u : O, ∀ t, u • Λ a (Λ (-a) t) = t)
-    (π : A' ⟶ X) [UniversallyClosed π] [π.IsOver (Spec (.of O))]
-    (hπ : ∀ z, (φ' z).val ≫ π = (φ z).val)
+    (π : A' ⟶ X) [π.IsOver (Spec (.of O))] (hπ : ∀ z, (φ' z).val ≫ π = (φ z).val)
     (hφ' : ∀ z, IsAnalyticFamilyAt φ' z) (hL' : ∀ (l : L) (z : V), φ' (z + l) = φ' z)
     (hs' : ⨆ b, M.obj.nonvanishingLocus (s' b) = ⊤)
     [IsClosedImmersion (M.projectiveMap s'
       ((Scheme.ΓSpecIso (.of O)).inv ≫ (A' ↘ Spec (.of O)).appTop).hom hs')]
-    (h' : HasThetaCoordinates M.obj s' (fun z ↦ (φ' z).val) D θ') (hθ' : ∀ z, ∃ b, θ' z b ≠ 0)
+    (h' : HasThetaCoordinates M.obj s' (fun z ↦ (φ' z).val) D θ')
     (ν : A' ⟶ A') (hν : ∀ z, (φ' z).val ≫ ν = (φ' (n • z)).val) {T : V → (A' ⟶ A')}
     (hT : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ z, (φ' z).val ≫ T a = (φ' (z + a)).val)
     (hTπ : ∀ a ∈ D.riemannForm.dualSubmodule L, T a ≫ π = π ≫ g a)
-    {N' Nν Mν : A'.Modules} [SheafOfModules.isInvertible A' N']
-    [SheafOfModules.isInvertible A' Nν] [SheafOfModules.isInvertible A' Mν]
+    {N' Nν Mν : A'.Modules}
     {Φπ : Γ(N.obj, ⊤) → Γ(N', ⊤)} (hΦπ : π.IsSectionLift N.obj N' Φπ)
     {Φ₁ : Γ(N', ⊤) → Γ(Nν, ⊤)} (hΦ₁ : ν.IsSectionLift N' Nν Φ₁)
     {Φ₂ : Γ(M.obj, ⊤) → Γ(Mν, ⊤)} (hΦ₂ : ν.IsSectionLift M.obj Mν Φ₂)
@@ -89,40 +92,27 @@ theorem exists_section_of_hasThetaCoordinates [IsReduced X] [IsSeparated (X ↘ 
     (w : Nν ⊗ TauCeti.tensorPow M.obj m ≅ Mν ⊗ TauCeti.tensorPow N' m) :
     ∃ σ : X ⟶ A', (∀ z, (φ z).val ≫ σ = (φ' z).val) ∧
       LineBundleClass.pullback σ (.mk M) = .mk N ∧ σ ≫ π = 𝟙 X := by
-  classical
-  -- sections `t b` of `N` with theta evaluation `γ * θ'_b`
-  obtain ⟨b₀, hb₀⟩ := hθ' 0
-  obtain ⟨γ, hγ, hex, hW⟩ := exists_ne_zero_forall_iSup_nonvanishingLocus_le hφ hL h hθ hd hD hn
-    hnL hΛ hg hu (f := fun b z ↦ θ' z b) (fun b ↦ h'.mem_thetaSpace b)
-    ⟨b₀, fun h0 ↦ hb₀ (congrFun h0 0)⟩
-  choose t ht using hex
-  -- the sections `t b` have no common zero
-  have htop : ⨆ b, N.obj.nonvanishingLocus (t b) = ⊤ := by
-    have hle := hW t ht _ (le_iSup fun b ↦ N.obj.nonvanishingLocus (t b)) fun a ha ↦
-      preimage_iSup_nonvanishingLocus_le hφ' hL' hd π hπ h hθ hs h' hθ' hs'
-      (fun b z ↦ congrFun (ht b) z) ν hν (hnL a ha) (T a) (hT a ha) (g a) (hTπ a ha) hΦπ hΦ₁
-      hΦ₂ hm w
-    rw [hs] at hle
-    exact top_le_iff.1 hle
+  -- `A'` is a closed subscheme of a projective space over `O`, so `π` is universally closed
+  have : UniversallyClosed (π ≫ X ↘ Spec (.of O)) := by
+    rw [comp_over π, ← M.projectiveMap_appTop_toSpecCoeff s' hs' (A' ↘ Spec (.of O)),
+      ← Proj.over_polynomial]
+    infer_instance
+  have : UniversallyClosed π := .of_comp_of_isSeparated π (X ↘ Spec (.of O))
+  -- sections `t b` of `N` with theta evaluation `γ * θ'_b` and without common zero
+  obtain ⟨γ, t, hγ, ht, htop⟩ := exists_thetaEval_eq_mul_iSup_eq_top hφ hL h hs hd hD hn hnL hΛ hg
+    hu π hπ hφ' hL' h' hs' ν hν hT hTπ hΦπ hΦ₁ hΦ₂ hm w
   -- a common vector `γ * θ'_b` of homogeneous coordinates of `φ z` for the `t b` and of `φ' z`
   -- for the `s' b` gives `σ` with `σ ≫ (projective map of s') = (projective map of t)`
-  have hcoeff {Y : Scheme.{0}} [Y.Over (Spec (.of O))] (x : Points (R := ℂ) (Y ↘ Spec (.of O))) :
-      x.val.appTop.hom.comp ((Scheme.ΓSpecIso (.of O)).inv ≫ (Y ↘ Spec (.of O)).appTop).hom =
-        ((Scheme.ΓSpecIso (.of O)).inv ≫ (Spec.algebraMap O ℂ).appTop).hom := by
-    calc _ = ((Scheme.ΓSpecIso (.of O)).inv ≫ (x.val ≫ Y ↘ Spec (.of O)).appTop).hom := by
-          rw [Scheme.Hom.comp_appTop, ← CommRingCat.hom_comp, Category.assoc]
-      _ = _ := by rw [x.property]
-  have hγu : IsUnit ((Scheme.ΓSpecIso (.of ℂ)).inv γ) := (IsUnit.mk0 γ hγ).map _
   obtain ⟨σ, hσ, hσφ⟩ := N.exists_comp_projectiveMap_eq_of_dense M
     ((Scheme.ΓSpecIso (.of O)).inv ≫ (X ↘ Spec (.of O)).appTop).hom
     ((Scheme.ΓSpecIso (.of O)).inv ≫ (A' ↘ Spec (.of O)).appTop).hom htop hs'
     (x := fun z ↦ (φ z).val) (y := fun z ↦ (φ' z).val)
     (v := fun z b ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (γ * θ' z b))
     (hd.mono (by rintro _ ⟨z, rfl⟩; exact Set.mem_iUnion.2 ⟨z, _, rfl⟩))
-    (fun z ↦ (hcoeff (φ z)).trans (hcoeff (φ' z)).symm)
+    (fun z ↦ by rw [Scheme.Hom.appTop_comp_coeff, Scheme.Hom.appTop_comp_coeff, (φ z).property,
+      (φ' z).property])
     (fun z ↦ by simpa [ht] using h.isHomogeneousCoordinates_thetaEval z t)
-    (fun z ↦ by simpa only [map_mul, IsUnit.unit_spec] using
-      (h'.isHomogeneousCoordinates z).units_mul hγu.unit)
+    fun z ↦ h'.isHomogeneousCoordinates_mul z hγ
   refine ⟨σ, hσφ, InvertibleSheaf.pullback_mk_eq_of_comp_projectiveMap_eq σ hσ, ?_⟩
   -- `σ` lies over `O`, and `σ ≫ π` fixes the dense points `φ z`
   have hσO : σ ≫ A' ↘ Spec (.of O) = X ↘ Spec (.of O) := by

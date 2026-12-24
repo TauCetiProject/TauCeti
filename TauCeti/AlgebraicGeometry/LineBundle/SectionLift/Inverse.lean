@@ -11,8 +11,10 @@ public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 # Inverse lifts of sections
 
 A lift `Φ` of an isomorphism `f` to sections has a lift of the inverse of `f` that is a two-sided
-inverse of `Φ`. For a family of automorphisms `g a` with `g 0 = 𝟙` and `g a ≫ g (-a) = 𝟙`, this
-gives lifts `Λ a` with `Λ a (Λ (-a) t) = t`, the hypothesis on lifts of translations of
+inverse of `Φ`. Let `g a` be a family of automorphisms, for `a` in a set closed under negation and
+without nonzero elements `a` with `2 • a = 0`, such that `g 0 = 𝟙` and `g a ≫ g (-a) = 𝟙`. If each
+`g a` has a lift, then there are lifts `Λ a` with `Λ a (Λ (-a) t) = t`, the hypothesis on lifts of
+translations of
 `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`
 with the scalar `1`.
 
@@ -42,17 +44,14 @@ theorem exists_isSectionLift_leftInverse_rightInverse {f : X' ⟶ X} {f' : X ⟶
     (by rw [h₁]; exact isSectionLift_id M)
   obtain ⟨Ψ', -, hΨ'Ψ⟩ := hΨ.exists_isSectionLift_comp_eq (g := f) (Θ := id)
     (by rw [h₂]; exact isSectionLift_id M')
-  have hΦΨ' (s : Γ(M, ⊤)) : Ψ' s = Φ s := by
-    have h := hΨ'Ψ (Φ s)
-    rw [hΨΦ s] at h
-    exact h
-  exact ⟨Ψ, hΨ, hΨΦ, fun t ↦ by rw [← hΦΨ']; exact hΨ'Ψ t⟩
+  exact ⟨Ψ, hΨ, hΨΦ, Function.LeftInverse.rightInverse_of_injective hΨΦ
+    (Function.LeftInverse.injective hΨ'Ψ)⟩
 
 /-- **Lifts of a family of automorphisms with inverse pairs.** Let `g a`, for `a` in a set `S`
 closed under negation and without elements of order `2`, be automorphisms of `X` with `g 0 = 𝟙`
 and `g a ≫ g (-a) = 𝟙`, each with a lift to the sections of `M`. Then there are lifts `Λ a` of the
 `g a` with `Λ a (Λ (-a) t) = t` for every section `t`. -/
-theorem exists_forall_isSectionLift_apply_neg {V : Type*} [AddCommGroup V]
+theorem exists_forall_isSectionLift_apply_neg {V : Type*} [AddGroup V]
     {S : Set V} (hS : ∀ a ∈ S, -a ∈ S) (hS2 : ∀ a ∈ S, 2 • a = 0 → a = 0) {g : V → (X ⟶ X)}
     (hg0 : g 0 = 𝟙 X) (hgg : ∀ a ∈ S, g a ≫ g (-a) = 𝟙 X)
     (hΛ : ∀ a ∈ S, ∃ Φ : Γ(M, ⊤) → Γ(M, ⊤), (g a).IsSectionLift M M Φ) :

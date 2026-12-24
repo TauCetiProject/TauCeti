@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Cover
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Isomorphism
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.Dense
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
@@ -13,32 +14,38 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 /-!
 # Common zeros of sections with prescribed theta evaluation are stable under translation
 
-Let `N` be a line bundle on `X` with theta coordinates `θ` of type `D` along complex points `φ z`,
-and let `M` be a line bundle on `A'` with theta coordinates `θ'` of the same type `D` along
-complex points `φ' z` that a morphism `π : A' ⟶ X` maps to `φ z`. Let `t b` be sections of `N`
-whose theta evaluations are `γ * θ'_b`. Given a morphism `ν` of `A'` that acts on the points as
-multiplication by `n`, a translation `T` of `A'` by `z₀` with `n • z₀` in the lattice, lying over
-a morphism `g` of `X`, and an isomorphism `ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m`, the common
-zero locus of the sections `t b` is stable under `g`.
+Let `N` be a line bundle on `X` with theta coordinates `θ` of type `D` along complex points `φ z`
+with dense image, and let `M` be a line bundle on `A'` with theta coordinates `θ'` of the same type
+`D` along complex points `φ' z`, analytic in `z` and periodic under the lattice, that a universally
+closed morphism `π : A' ⟶ X` maps to `φ z`; both for sections without common zero. Let `t b` be
+sections of `N` whose theta evaluations are `γ * θ'_b`. Given a morphism `ν` of `A'` that acts on
+the points as multiplication by `n`, a translation `T` of `A'` by `z₀` with `n • z₀` in the
+lattice, lying over a morphism `g` of `X`, and an isomorphism
+`ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m` with `0 < m`, the preimage under `g` of the common zero
+locus of the sections `t b` contains that locus.
 
-The proof runs on the reduced closure `Γ` of the points `φ' z`. There the sections
+If moreover `X` lies over a valuation ring `O` with fraction field `ℂ`, the type `D` is positive,
+`φ` is analytic and periodic, and the translations of `X` by the dual lattice lift to `N`, then the
+cover lemma
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`
+gives such sections `t b` for some `γ ≠ 0`, and by this stability they have no common zero.
+
+The proof runs on the reduced closure `Γ` of the points `φ' z` in `A'`. The sections
 `X_{ib} = w (ν^* π^* s_i ⊗ s'_b ^ m)` and `Y_{jb} = ν^* s'_j ⊗ (π^* t_b) ^ m` of
-`Q = ν^* M ⊗ (π^* N) ^ m` satisfy `X_{ib} ⊗ T^* Y_{jb'} = T^* X_{ib'} ⊗ Y_{jb}` up to the
-nonvanishing loci, as their theta evaluations agree; at a point of `Γ` over a common zero `x` of the
-`t b`, the sections `Y_{jb}` vanish, so the `T^* Y_{jb'}` vanish too, that is the `t b'` vanish at
-`g x`.
+`Q = ν^* M ⊗ (π^* N) ^ m` on `A'` are such that `X_{ib} ⊗ T^* Y_{jb'}` and `Y_{jb} ⊗ T^* X_{ib'}`
+have the same nonvanishing locus after pullback to `Γ`, as their theta evaluations agree; at a point
+of `Γ` over a common zero `x` of the `t b`, the sections `Y_{jb}` vanish, so the `T^* Y_{jb'}`
+vanish too, that is the `t b'` vanish at `g x`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.surjective_of_dense_subset_range`: a universally closed morphism
-  whose image contains a dense set is surjective.
-* `TauCeti.AlgebraicGeometry.iSup_preimage_le_of_preimage_inf_eq`: the topological step, from the
+* `TauCeti.AlgebraicGeometry.preimage_iSup_le_of_preimage_inf_eq`: the topological step, from the
   identities between the loci of the `X_{ib}` and `Y_{jb}` on `Γ` to the stability of the common
   zero locus.
-* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_eval_tmulRight_of_iso`: evaluations of the
-  sections of `Q` at the points `φ' z`, with their values on `X_{ib}` and `Y_{jb}`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_iSup_nonvanishingLocus_le`: the union of
   the loci where the `t b` do not vanish contains its preimage under `g`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_thetaEval_eq_mul_iSup_eq_top`: sections
+  `t b` of `N` without common zero and with theta evaluations `γ * θ'_b`, `γ ≠ 0`.
 
 ## References
 
@@ -54,24 +61,17 @@ universe u
 
 open CategoryTheory AlgebraicGeometry MonoidalCategory
 
-/-- A universally closed morphism whose image contains a dense set is surjective: its image is
-closed. -/
-theorem AlgebraicGeometry.Scheme.Hom.surjective_of_dense_subset_range {Y X : Scheme.{u}}
-    (f : Y ⟶ X) [UniversallyClosed f] {S : Set X} (hS : Dense S) (h : S ⊆ Set.range f) :
-    Function.Surjective f := fun x ↦
-  closure_minimal h f.isClosedMap.isClosed_range (hS.closure_eq ▸ Set.mem_univ x)
-
 namespace TauCeti.AlgebraicGeometry
 
 variable {ι κ : Type*}
 
 /-- **The topological step.** Let `p : Γ ⟶ A'`, `π : A' ⟶ X` with `p ≫ π` surjective, and
 `ν`, `T` morphisms of `A'` with `T ≫ π = π ≫ g`. Let the opens `S i` cover `X` and the opens
-`S' b` cover `A'`. If on `Γ` the loci `X_{ib} = p⁻¹ (ν⁻¹ π⁻¹ S i ⊓ S' b)` and
-`Y_{jb} = p⁻¹ (ν⁻¹ S' j ⊓ π⁻¹ W b)` satisfy `X_{ib} ⊓ T⁻¹ Y_{jb'} = Y_{jb} ⊓ T⁻¹ X_{ib'}`, then
-the union of the `W b` contains its preimage under `g`: over a point outside it every `Y_{jb}`
-vanishes, so every `T⁻¹ Y_{jb'}` does. -/
-theorem iSup_preimage_le_of_preimage_inf_eq {Γ A' X : Scheme.{u}} (p : Γ ⟶ A') (π : A' ⟶ X)
+`S' b` cover `A'`, and let `X_{ib} = ν⁻¹ π⁻¹ S i ⊓ S' b` and `Y_{jb} = ν⁻¹ S' j ⊓ π⁻¹ W b`, opens
+of `A'`. If `p⁻¹ X_{ib} ⊓ (p ≫ T)⁻¹ Y_{jb'} = p⁻¹ Y_{jb} ⊓ (p ≫ T)⁻¹ X_{ib'}` on `Γ`, then the union
+of the `W b` contains its preimage under `g`: a point of `Γ` over a point outside the union lies in
+no `p⁻¹ Y_{jb}`, so in no `(p ≫ T)⁻¹ Y_{jb'}`. -/
+theorem preimage_iSup_le_of_preimage_inf_eq {Γ A' X : Scheme.{u}} (p : Γ ⟶ A') (π : A' ⟶ X)
     (ν T : A' ⟶ A') (g : X ⟶ X) (hTπ : T ≫ π = π ≫ g) (hsurj : Function.Surjective (p ≫ π))
     {S : ι → X.Opens} (hS : ⨆ i, S i = ⊤) {S' : κ → A'.Opens} (hS' : ⨆ b, S' b = ⊤)
     {W : κ → X.Opens}
@@ -108,21 +108,20 @@ variable {X A' : Scheme.{0}} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ
   {s : ι → Γ(N, ⊤)} {s' : κ → Γ(M, ⊤)} {D : AppellHumbertData L} {θ : V → ι → ℂ}
   {θ' : V → κ → ℂ}
 
-omit [SheafOfModules.isInvertible X N] [SheafOfModules.isInvertible A' M] in
 /-- **Evaluations on `ν^* M ⊗ (π^* N) ^ m`.** In the setting of
 `TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_iSup_nonvanishingLocus_le`, there are
 homogeneous coordinates `ev z` of the points `φ' z` for all sections of `Q = ν^* M ⊗ (π^* N) ^ m`
 and a constant `c` such that `X_{ib} = w (ν^* π^* s_i ⊗ s'_b ^ m)` evaluates to
 `c * θ_i (n • z) * θ'_b (z) ^ m` and `Y_{jb} = ν^* s'_j ⊗ (π^* t_b) ^ m` to
 `θ'_j (n • z) * (γ * θ'_b z) ^ m`. -/
-theorem exists_eval_tmulRight_of_iso (hφ' : ∀ z, IsAnalyticFamilyAt φ' z)
+private theorem exists_eval_tmulRight_of_iso (hφ' : ∀ z, IsAnalyticFamilyAt φ' z)
     (hL : ∀ (l : L) (z : V), φ' (z + l) = φ' z) (π : A' ⟶ X) (hπ : ∀ z, (φ' z).val ≫ π = φ z)
-    (h : HasThetaCoordinates N s φ D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
-    (h' : HasThetaCoordinates M s' (fun z ↦ (φ' z).val) D θ') (hθ' : ∀ z, ∃ b, θ' z b ≠ 0)
+    (h : HasThetaCoordinates N s φ D θ) (hs : ⨆ i, N.nonvanishingLocus (s i) = ⊤)
+    (h' : HasThetaCoordinates M s' (fun z ↦ (φ' z).val) D θ')
+    (hs' : ⨆ b, M.nonvanishingLocus (s' b) = ⊤)
     {t : κ → Γ(N, ⊤)} {γ : ℂ} (ht : ∀ b z, h.thetaEval (t b) z = γ * θ' z b)
     {n : ℕ} (ν : A' ⟶ A') (hν : ∀ z, (φ' z).val ≫ ν = (φ' (n • z)).val)
-    {N' Nν Mν : A'.Modules} [SheafOfModules.isInvertible A' N']
-    [SheafOfModules.isInvertible A' Mν]
+    {N' Nν Mν : A'.Modules}
     {Φπ : Γ(N, ⊤) → Γ(N', ⊤)} (hΦπ : π.IsSectionLift N N' Φπ)
     {Φ₁ : Γ(N', ⊤) → Γ(Nν, ⊤)} (hΦ₁ : ν.IsSectionLift N' Nν Φ₁)
     {Φ₂ : Γ(M, ⊤) → Γ(Mν, ⊤)} (hΦ₂ : ν.IsSectionLift M Mν Φ₂)
@@ -136,6 +135,10 @@ theorem exists_eval_tmulRight_of_iso (hφ' : ∀ z, IsAnalyticFamilyAt φ' z)
       ∀ j b z, ev z (Scheme.Modules.tmulRight Mν
         (Scheme.Modules.tensorPowSection (Φπ (t b)) m) (Φ₂ (s' j))) =
           θ' (n • z) j * (γ * θ' z b) ^ m := by
+  have := hΦπ.isInvertible
+  have := hΦ₂.isInvertible
+  have hθ := h.exists_ne_zero hs
+  have hθ' := h'.exists_ne_zero hs'
   -- multiplication by `n` on `V`
   let A : V →L[ℂ] V := (n : ℂ) • ContinuousLinearMap.id ℂ V
   have hAz (z : V) : A z = n • z := by simp [A, Nat.cast_smul_eq_nsmul]
@@ -190,33 +193,32 @@ theorem preimage_iSup_nonvanishingLocus_le (hφ' : ∀ z, IsAnalyticFamilyAt φ'
     (hL : ∀ (l : L) (z : V), φ' (z + l) = φ' z)
     (hd : Dense (Set.range fun z ↦ φ z (IsLocalRing.closedPoint ℂ)))
     (π : A' ⟶ X) [UniversallyClosed π] (hπ : ∀ z, (φ' z).val ≫ π = φ z)
-    (h : HasThetaCoordinates N s φ D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
-    (hs : ⨆ i, N.nonvanishingLocus (s i) = ⊤)
-    (h' : HasThetaCoordinates M s' (fun z ↦ (φ' z).val) D θ') (hθ' : ∀ z, ∃ b, θ' z b ≠ 0)
+    (h : HasThetaCoordinates N s φ D θ) (hs : ⨆ i, N.nonvanishingLocus (s i) = ⊤)
+    (h' : HasThetaCoordinates M s' (fun z ↦ (φ' z).val) D θ')
     (hs' : ⨆ b, M.nonvanishingLocus (s' b) = ⊤)
     {t : κ → Γ(N, ⊤)} {γ : ℂ} (ht : ∀ b z, h.thetaEval (t b) z = γ * θ' z b)
     {n : ℕ} (ν : A' ⟶ A') (hν : ∀ z, (φ' z).val ≫ ν = (φ' (n • z)).val)
     {z₀ : V} (hz₀ : n • z₀ ∈ L) (T : A' ⟶ A') (hT : ∀ z, (φ' z).val ≫ T = (φ' (z + z₀)).val)
     (g : X ⟶ X) (hTπ : T ≫ π = π ≫ g)
-    {N' Nν Mν : A'.Modules} [SheafOfModules.isInvertible A' N']
-    [SheafOfModules.isInvertible A' Nν] [SheafOfModules.isInvertible A' Mν]
+    {N' Nν Mν : A'.Modules}
     {Φπ : Γ(N, ⊤) → Γ(N', ⊤)} (hΦπ : π.IsSectionLift N N' Φπ)
     {Φ₁ : Γ(N', ⊤) → Γ(Nν, ⊤)} (hΦ₁ : ν.IsSectionLift N' Nν Φ₁)
     {Φ₂ : Γ(M, ⊤) → Γ(Mν, ⊤)} (hΦ₂ : ν.IsSectionLift M Mν Φ₂)
     {m : ℕ} (hm : 0 < m) (w : Nν ⊗ TauCeti.tensorPow M m ≅ Mν ⊗ TauCeti.tensorPow N' m) :
     g ⁻¹ᵁ (⨆ b, N.nonvanishingLocus (t b)) ≤ ⨆ b, N.nonvanishingLocus (t b) := by
+  have := hΦπ.isInvertible
+  have := hΦ₁.isInvertible
+  have := hΦ₂.isInvertible
   -- the reduced closure `Γ` of the points `φ' z`, which `p ≫ π` maps onto `X`
   obtain ⟨Γ, p, e', hp, -, hpe, hdense⟩ :=
     Scheme.exists_reduced_closure_of_family fun z ↦ (φ' z).val
-  have hsurj := (p ≫ π).surjective_of_dense_subset_range hd (by
-    rintro _ ⟨z, rfl⟩
-    refine ⟨(e' z : Spec (.of ℂ) ⟶ Γ) (IsLocalRing.closedPoint ℂ), ?_⟩
-    change (p ≫ π) _ = φ z _
-    rw [← hπ z, ← hpe z]
-    rfl)
+  have hφp (z : V) (x : Spec (.of ℂ)) : (p ≫ π) (e' z x) = φ z x := by
+    rw [← Scheme.Hom.comp_apply, ← Category.assoc, hpe, hπ]
+  have : IsDominant (p ≫ π) := ⟨hd.mono <| Set.range_subset_iff.2 fun z ↦ ⟨_, hφp z _⟩⟩
   obtain ⟨ev, c, hev, hX, hY⟩ :=
-    exists_eval_tmulRight_of_iso hφ' hL π hπ h hθ h' hθ' ht ν hν hΦπ hΦ₁ hΦ₂ w
-  refine iSup_preimage_le_of_preimage_inf_eq p π ν T g hTπ hsurj hs hs' fun i b j b' ↦ ?_
+    exists_eval_tmulRight_of_iso hφ' hL π hπ h hs h' hs' ht ν hν hΦπ hΦ₁ hΦ₂ w
+  refine preimage_iSup_le_of_preimage_inf_eq p π ν T g hTπ (p ≫ π).surjective hs hs'
+    fun i b j b' ↦ ?_
   -- the identity of products of evaluations, from `n • z₀ ∈ L`, on the loci of `X i b`, `Y j b`
   have key := Scheme.Modules.preimage_inf_preimage_nonvanishingLocus_eq hdense p (p ≫ T)
     (ev₁ := fun z u ↦ (Scheme.ΓSpecIso (.of ℂ)).inv (ev z u))
@@ -236,5 +238,53 @@ theorem preimage_iSup_nonvanishingLocus_le (hφ' : ∀ z, IsAnalyticFamilyAt φ'
   simpa only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
     Scheme.Modules.nonvanishingLocus_tensorPowSection _ hm, hΦ₁.nonvanishingLocus_apply,
     hΦ₂.nonvanishingLocus_apply, hΦπ.nonvanishingLocus_apply] using key
+
+/-- **Sections without common zero with prescribed theta evaluations.** Let `X` be a scheme over a
+valuation ring `O` with fraction field `ℂ`, and let `N` have theta coordinates `θ` of positive type
+`D` along an analytic family of complex points `φ z` of `X`, dense and periodic under `L`, for
+sections `s i` without common zero, with the translation lifts `Λ a` of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`.
+Let `θ'` be theta coordinates of the same type `D` for sections `s' b` of `M` on `A'` without common
+zero, along points `φ' z` over the `φ z`, with the data of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.preimage_iSup_nonvanishingLocus_le` for the
+translations by all `a` in the dual lattice. Then for some `γ ≠ 0` there are sections `t b` of `N`
+without common zero whose theta evaluations are `γ * θ'_b`. -/
+theorem exists_thetaEval_eq_mul_iSup_eq_top {O : Type} [CommRing O] [IsDomain O] [ValuationRing O]
+    [Algebra O ℂ] [IsFractionRing O ℂ] [X.Over (Spec (.of O))] [Finite ι] [Finite κ]
+    {φ : V → Points (R := ℂ) (X ↘ Spec (.of O))}
+    (hφ : ∀ z, IsAnalyticFamilyAt φ z) (hL : ∀ (l : L) (z : V), φ (z + l) = φ z)
+    (h : HasThetaCoordinates N s (fun z ↦ (φ z).val) D θ)
+    (hs : ⨆ i, N.nonvanishingLocus (s i) = ⊤)
+    (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
+    (hD : D.IsPositive) {n : ℕ} (hn : IsUnit (n : O))
+    (hnL : ∀ a ∈ D.riemannForm.dualSubmodule L, n • a ∈ L)
+    {g : V → (X ⟶ X)} {Λ : V → Γ(N, ⊤) → Γ(N, ⊤)}
+    (hΛ : ∀ a ∈ D.riemannForm.dualSubmodule L, (g a).IsSectionLift N N (Λ a))
+    (hg : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ z, (φ z).val ≫ g a = (φ (z + a)).val)
+    (hu : ∀ a ∈ D.riemannForm.dualSubmodule L, ∃ u : O, ∀ t, u • Λ a (Λ (-a) t) = t)
+    (π : A' ⟶ X) [UniversallyClosed π] (hπ : ∀ z, (φ' z).val ≫ π = (φ z).val)
+    (hφ' : ∀ z, IsAnalyticFamilyAt φ' z) (hL' : ∀ (l : L) (z : V), φ' (z + l) = φ' z)
+    (h' : HasThetaCoordinates M s' (fun z ↦ (φ' z).val) D θ')
+    (hs' : ⨆ b, M.nonvanishingLocus (s' b) = ⊤)
+    (ν : A' ⟶ A') (hν : ∀ z, (φ' z).val ≫ ν = (φ' (n • z)).val) {T : V → (A' ⟶ A')}
+    (hT : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ z, (φ' z).val ≫ T a = (φ' (z + a)).val)
+    (hTπ : ∀ a ∈ D.riemannForm.dualSubmodule L, T a ≫ π = π ≫ g a) {N' Nν Mν : A'.Modules}
+    {Φπ : Γ(N, ⊤) → Γ(N', ⊤)} (hΦπ : π.IsSectionLift N N' Φπ)
+    {Φ₁ : Γ(N', ⊤) → Γ(Nν, ⊤)} (hΦ₁ : ν.IsSectionLift N' Nν Φ₁)
+    {Φ₂ : Γ(M, ⊤) → Γ(Mν, ⊤)} (hΦ₂ : ν.IsSectionLift M Mν Φ₂)
+    {m : ℕ} (hm : 0 < m) (w : Nν ⊗ TauCeti.tensorPow M m ≅ Mν ⊗ TauCeti.tensorPow N' m) :
+    ∃ (γ : ℂ) (t : κ → Γ(N, ⊤)), γ ≠ 0 ∧ (∀ b z, h.thetaEval (t b) z = γ * θ' z b) ∧
+      ⨆ b, N.nonvanishingLocus (t b) = ⊤ := by
+  obtain ⟨b₀, hb₀⟩ := h'.exists_ne_zero hs' 0
+  obtain ⟨γ, hγ, hex, hW⟩ := exists_ne_zero_forall_iSup_nonvanishingLocus_le hφ hL h
+    (h.exists_ne_zero hs) hd hD hn hnL hΛ hg hu (f := fun b z ↦ θ' z b) h'.mem_thetaSpace
+    ⟨b₀, fun h0 ↦ hb₀ (congrFun h0 0)⟩
+  choose t ht using hex
+  have ht' (b : κ) (z : V) : h.thetaEval (t b) z = γ * θ' z b := congrFun (ht b) z
+  -- the union of the nonvanishing loci of the `t b` contains its preimages under the `g a`
+  exact ⟨γ, t, hγ, ht', top_unique <| hs.ge.trans <|
+    hW t ht _ (le_iSup fun b ↦ N.nonvanishingLocus (t b)) fun a ha ↦
+      preimage_iSup_nonvanishingLocus_le hφ' hL' hd π hπ h hs h' hs' ht' ν hν (hnL a ha) (T a)
+        (hT a ha) (g a) (hTπ a ha) hΦπ hΦ₁ hΦ₂ hm w⟩
 
 end TauCeti.AlgebraicGeometry.HasThetaCoordinates

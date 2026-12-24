@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Basic
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 
 /-!
 # Ample classes from projective maps

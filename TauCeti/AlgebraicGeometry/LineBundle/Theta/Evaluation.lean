@@ -44,6 +44,9 @@ section with the translate of the theta evaluation.
   coordinate section `s i` is `θ_i`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mul_apply`: the theta evaluation is the
   quotient by the coordinate sections, times `θ`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_eq_mul_of_comp`: if the coordinate
+  sections of one system are among those of another, with proportional coordinates, the theta
+  evaluations are proportional.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mem_thetaSpace`: the theta evaluation
   of a section in the span of the coordinate sections over the base ring is a theta function of
   type `D`.
@@ -149,6 +152,24 @@ theorem thetaEval_mul_apply (h : HasThetaCoordinates M s φ D θ) {z : V}
       θ z i * (Scheme.ΓSpecIso (.of ℂ)).hom (Ψ t) := by
   rw [thetaEval_def, ← map_mul, (h.isHomogeneousCoordinates z).eval_mul_apply hΨ, map_mul,
     Iso.inv_hom_id_apply]
+
+/-- **Theta evaluations for nested coordinate sections.** Let `θ₁` be theta coordinates for
+sections `s₁ i` and `θ₂` theta coordinates for sections `s₂ j` of the same sheaf `M`, along the
+same family of points, with `s₂ (k i) = s₁ i` and `θ₂ z (k i) = u z * θ₁ z i`. If some `θ₁ z i`
+is nonzero, then the theta evaluation of every section for `θ₂` at `z` is `u z` times its theta
+evaluation for `θ₁`. -/
+theorem thetaEval_eq_mul_of_comp {D₁ D₂ : AppellHumbertData L}
+    {s₁ : ι → Γ(M, ⊤)} {κ : Type*} {s₂ : κ → Γ(M, ⊤)} {θ₁ : V → ι → ℂ} {θ₂ : V → κ → ℂ}
+    (h₁ : HasThetaCoordinates M s₁ φ D₁ θ₁) (h₂ : HasThetaCoordinates M s₂ φ D₂ θ₂)
+    (k : ι → κ) (hk : ∀ i, s₂ (k i) = s₁ i) (u : V → ℂ) (hu : ∀ z i, θ₂ z (k i) = u z * θ₁ z i)
+    {z : V} (hz : ∃ i, θ₁ z i ≠ 0) (t : Γ(M, ⊤)) :
+    h₂.thetaEval t z = u z * h₁.thetaEval t z := by
+  obtain ⟨i, hi⟩ := hz
+  have key := h₁.thetaEval_mul_apply (h₂.isHomogeneousCoordinates z).isSectionLift_eval t i
+  rw [← hk, Scheme.Hom.IsHomogeneousCoordinates.eval_section, Iso.inv_hom_id_apply, hu,
+    ← h₂.thetaEval_def] at key
+  refine mul_left_cancel₀ hi ?_
+  linear_combination -key
 
 /-- The theta evaluations at `z` of any family of sections are homogeneous coordinates of the point
 `φ z` for that family. -/

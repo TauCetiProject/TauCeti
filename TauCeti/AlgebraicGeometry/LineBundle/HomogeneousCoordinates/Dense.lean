@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Nonvanishing loci from homogeneous coordinates at a dense family of points

@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
-public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-public import TauCeti.AlgebraicGeometry.LineBundle.Power
-public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 
 /-!
@@ -20,8 +17,6 @@ classes satisfy the parallelogram law, pullback along the multiplication `[d]` m
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.pullback_hom`: the parallelogram law
-  passes to pullbacks along homomorphisms.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.mem_pairingKernel_pow_of_pow_mem`:
   if `a ^ n` is in the kernel of the pairing of `c`, then `a` is in that of `c ^ n`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_leftTranslation_objTensorPow`:
@@ -50,16 +45,6 @@ open _root_.AlgebraicGeometry
 universe u
 
 variable {S : Scheme.{u}} {G : Over S} [GrpObj G]
-
-/-- **The parallelogram law along homomorphisms.** If the class `c` on `G` satisfies the
-parallelogram law, so does its pullback along a homomorphism `f : H ⟶ G`. -/
-lemma LineBundleClass.ParallelogramLaw.pullback_hom {H : Over S} [GrpObj H] (f : H ⟶ G)
-    [IsMonHom f] {c : LineBundleClass G.left} (hc : c.ParallelogramLaw) :
-    (LineBundleClass.pullback f.left c).ParallelogramLaw := by
-  refine (LineBundleClass.parallelogramLaw_iff _).2 fun T x y ↦ ?_
-  simp only [LineBundleClass.pullback_comp, ← Over.comp_left, MonObj.mul_comp, GrpObj.div_comp,
-    MonObj.one_comp]
-  exact (LineBundleClass.parallelogramLaw_iff c).1 hc T (x ≫ f) (y ≫ f)
 
 /-- **Kernels of the pairing of powers.** For a class `c` with the parallelogram law on a
 commutative group object, if `a ^ n` is in the kernel of the pairing of `c`, then `a` is in the
