@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDescent
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.EquivalenceRelation
 public import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation
 
@@ -39,8 +40,10 @@ presentation over `Ell/B`; a finite étale surjective rigidifier is an example. 
 classified by an arrow to `V`, whose morphism of bases `δ_X ⟶ 𝕄(𝒫, δ)` is composed with `π`. Two
 arrows to `V` with the same `𝒫`-structure, but possibly different `δ`-structures, have the same
 image in the quotient (`ModuliProblem.RelRepData.base_comp_doubleQuotientπ_eq`), since together
-they are classified by an arrow to `𝕄(𝒫, δ, δ)`. Hence the composite does not depend on the
-choice of a point of `δ_X` over a point of `S`, and descends along the fppf covering `δ_X ⟶ S`.
+they are classified by an arrow to `𝕄(𝒫, δ, δ)`. Since `δ_X ⟶ S` is an fppf covering, the universal
+`𝒫`-structure on `V` covers `𝒫` fppf-locally
+(`ModuliProblem.RelRepData.isFppfLocallyPullback_fst_homEquiv_id`), so `π` descends to an invariant
+of every `𝒫`-structure (`ModuliProblem.descInvariant`), which is the classifying morphism.
 
 The classifying morphism can be computed from any local rigidification: for an arrow
 `g : W ⟶ X` of `Ell/B` and any `δ`-structure `d` on `W`, the composite `g.base ≫ toDoubleQuotient α`
@@ -302,31 +305,12 @@ theorem base_comp_doubleQuotientπ_eq_iff [IsAffine V.base] [IsFinite (D.rep V).
     rw [R.homEquiv_comp]
     exact hσ.symm.trans (Functor.Monoidal.tensorObj_map_apply_fst _ _).symm
 
--- pulling back `rigidification` along a morphism `T ⟶ δ_X` of schemes over `X.base` gives an arrow
--- classifying the pullback of `α` to `T`
-private lemma fst_homEquiv_rigidification {X : EllObj B} (α : P.obj (op X)) {T : Over X.base}
-    (k : T ⟶ D.rep X) :
-    (R.homEquiv (X.baseChangeFunctor.map k ≫ D.rigidification R α)).1 =
-      P.map (X.baseChangeFunctorHom T).op α := by
-  rw [R.homEquiv_comp, Functor.Monoidal.tensorObj_map_apply_fst, homEquiv_rigidification,
-    ← Functor.map_comp_apply, ← op_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom]
-
--- two points `g₁ g₂` of `δ_X` over the same point of `X.base` are two `δ`-structures on one base
--- change of `X`, with the same pullback of `α`, so they have the same image in the quotient
-private lemma rigidification_base_comp_eq {X : EllObj B} (α : P.obj (op X)) {Z : Scheme.{u}}
-    (g₁ g₂ : Z ⟶ (D.rep X).left) (h : g₁ ≫ (D.rep X).hom = g₂ ≫ (D.rep X).hom) :
-    g₁ ≫ (D.rigidification R α).base ≫ D.doubleQuotientπ R =
-      g₂ ≫ (D.rigidification R α).base ≫ D.doubleQuotientπ R := by
-  let T : Over X.base := Over.mk (g₁ ≫ (D.rep X).hom)
-  have e := D.base_comp_doubleQuotientπ_eq R
-    (a₁ := X.baseChangeFunctor.map (Over.homMk g₁ : T ⟶ D.rep X) ≫ D.rigidification R α)
-    (a₂ := X.baseChangeFunctor.map (Over.homMk g₂ h.symm : T ⟶ D.rep X) ≫ D.rigidification R α)
-    (by rw [fst_homEquiv_rigidification, fst_homEquiv_rigidification])
-  rw [EllObj.comp_base, EllObj.comp_base, EllObj.baseChangeFunctor_map_base,
-    EllObj.baseChangeFunctor_map_base] at e
-  -- `(Over.homMk gᵢ _).left` is `gᵢ`, and the base of the base change of `X` to `T` is `Z`, by
-  -- definition; `rw` cannot reassociate across these two spellings of the same object
-  exact (Category.assoc _ _ _).symm.trans (e.trans (Category.assoc _ _ _))
+-- the projection to the quotient agrees on two lifts of the same `𝒫`-structure to `V`
+private lemma base_comp_doubleQuotientπ_eq_of_map_eq {W : EllObj B} (k l : W ⟶ V)
+    (h : P.map k.op (R.homEquiv (𝟙 V)).1 = P.map l.op (R.homEquiv (𝟙 V)).1) :
+    k.base ≫ D.doubleQuotientπ R = l.base ≫ D.doubleQuotientπ R :=
+  D.base_comp_doubleQuotientπ_eq R <| by
+    rwa [map_fst_homEquiv_id, map_fst_homEquiv_id] at h
 
 variable (hf : D.HasProperty @Flat) (hl : D.HasProperty @LocallyOfFinitePresentation)
   (hs : D.HasProperty @Surjective)
@@ -339,19 +323,8 @@ bases with the projection to the quotient descends along the fppf covering `δ_X
 characterised by `comp_toDoubleQuotient`. -/
 noncomputable def toDoubleQuotient {X : EllObj B} (α : P.obj (op X)) :
     X.base ⟶ D.doubleQuotient R :=
-  have := D.hasProperty_iff.mp hf X
-  have := D.hasProperty_iff.mp hl X
-  have := D.hasProperty_iff.mp hs X
-  EffectiveEpi.desc (D.rep X).hom ((D.rigidification R α).base ≫ D.doubleQuotientπ R)
-    (D.rigidification_base_comp_eq R α)
-
-private lemma rep_hom_comp_toDoubleQuotient {X : EllObj B} (α : P.obj (op X)) :
-    (D.rep X).hom ≫ D.toDoubleQuotient R hf hl hs α =
-      (D.rigidification R α).base ≫ D.doubleQuotientπ R :=
-  have := D.hasProperty_iff.mp hf X
-  have := D.hasProperty_iff.mp hl X
-  have := D.hasProperty_iff.mp hs X
-  EffectiveEpi.fac _ _ (D.rigidification_base_comp_eq R α)
+  descInvariant (D.doubleQuotientπ R) (D.base_comp_doubleQuotientπ_eq_of_map_eq R)
+    (fun _ ↦ D.isFppfLocallyPullback_fst_homEquiv_id R hf hl hs) X α
 
 /-- **The classifying morphism is computed by any local rigidification.** Let `α` be a
 `𝒫`-structure on `X`, let `g : W ⟶ X` be an arrow of `Ell/B`, and let `d` be any `δ`-structure on
@@ -360,26 +333,9 @@ private lemma rep_hom_comp_toDoubleQuotient {X : EllObj B} (α : P.obj (op X)) :
 theorem comp_toDoubleQuotient {X W : EllObj B} (α : P.obj (op X)) (g : W ⟶ X)
     (d : Q.obj (op W)) :
     g.base ≫ D.toDoubleQuotient R hf hl hs α =
-      (R.homEquiv.symm (P.map g.op α, d)).base ≫ D.doubleQuotientπ R := by
-  -- `W` is the base change of `X` along `g.base`, and `d` is classified by a morphism `k` from
-  -- `g.base` to the scheme `δ_X` of `δ`-structures on `X`
-  let e := EllObj.isoBaseChange g
-  let k : Over.mk g.base ⟶ D.rep X := (D.representableBy X).homEquiv.symm (Q.map e.inv.op d)
-  have hk : k.left ≫ (D.rep X).hom = g.base := Over.w k
-  have h := D.base_comp_doubleQuotientπ_eq R
-    (a₁ := R.homEquiv.symm (P.map g.op α, d))
-    (a₂ := e.hom ≫ X.baseChangeFunctor.map k ≫ D.rigidification R α)
-    ((congrArg Prod.fst (R.homEquiv.apply_symm_apply _)).trans (by
-      rw [R.homEquiv_comp, Functor.Monoidal.tensorObj_map_apply_fst,
-        fst_homEquiv_rigidification, ← Functor.map_comp_apply, ← op_comp,
-        EllObj.isoBaseChange_hom_comp]))
-  refine (congrArg (· ≫ D.toDoubleQuotient R hf hl hs α) hk.symm).trans ?_
-  rw [Category.assoc, rep_hom_comp_toDoubleQuotient, h, EllObj.comp_base, EllObj.comp_base,
-    EllObj.isoBaseChange_hom_base, EllObj.baseChangeFunctor_map_base]
-  -- `𝟙 W.base ≫ k.left` is `k.left`, whose source is `W.base` only up to the definition of the base
-  -- change of `X` along `g.base`, so the identity is removed by a term
-  exact (Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ D.doubleQuotientπ R) (Category.id_comp _).symm)
+      (R.homEquiv.symm (P.map g.op α, d)).base ≫ D.doubleQuotientπ R :=
+  base_comp_descInvariant _ (D.base_comp_doubleQuotientπ_eq_of_map_eq R) _ g _ <|
+    (map_fst_homEquiv_id R _).trans (congrArg Prod.fst (R.homEquiv.apply_symm_apply _))
 
 /-- **Naturality of the classifying morphism.** For an arrow `f : Y ⟶ X` of `Ell/B` and a
 `𝒫`-structure `α` on `X`, the classifying morphism of the pullback `f^* α` is `f.base` followed by
@@ -387,18 +343,8 @@ the classifying morphism of `α`. In particular isomorphic `𝒫`-structures on 
 have the same classifying morphism. -/
 @[simp]
 theorem toDoubleQuotient_map {X Y : EllObj B} (f : Y ⟶ X) (α : P.obj (op X)) :
-    D.toDoubleQuotient R hf hl hs (P.map f.op α) = f.base ≫ D.toDoubleQuotient R hf hl hs α := by
-  have := D.hasProperty_iff.mp hf Y
-  have := D.hasProperty_iff.mp hl Y
-  have := D.hasProperty_iff.mp hs Y
-  refine (cancel_epi (D.rep Y).hom).mp ?_
-  have h₁ := D.comp_toDoubleQuotient R hf hl hs (P.map f.op α)
-    (Y.baseChangeFunctorHom (D.rep Y)) (D.universal Y)
-  have h₂ := D.comp_toDoubleQuotient R hf hl hs α
-    (Y.baseChangeFunctorHom (D.rep Y) ≫ f) (D.universal Y)
-  rw [EllObj.baseChangeFunctorHom_base] at h₁
-  rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, op_comp, Functor.map_comp_apply] at h₂
-  exact h₁.trans (h₂.symm.trans (Category.assoc _ _ _))
+    D.toDoubleQuotient R hf hl hs (P.map f.op α) = f.base ≫ D.toDoubleQuotient R hf hl hs α :=
+  (descInvariant_naturality _ (D.base_comp_doubleQuotientπ_eq_of_map_eq R) _ f α).symm
 
 /-- **The classifying morphism of a classified structure.** The `𝒫`-structure classified by an
 arrow `h : W ⟶ V` of `Ell/B` has classifying morphism `h.base` followed by the projection
@@ -406,10 +352,8 @@ arrow `h : W ⟶ V` of `Ell/B` has classifying morphism `h.base` followed by the
 `𝒫`-structure on `V`. -/
 theorem toDoubleQuotient_fst_homEquiv {W : EllObj B} (h : W ⟶ V) :
     D.toDoubleQuotient R hf hl hs (R.homEquiv h).1 = h.base ≫ D.doubleQuotientπ R := by
-  have h' := D.comp_toDoubleQuotient R hf hl hs (R.homEquiv h).1 (𝟙 W) (R.homEquiv h).2
-  rw [EllObj.id_base, Category.id_comp, op_id, Functor.map_id_apply] at h'
-  exact h'.trans
-    (congrArg (fun a : W ⟶ V ↦ a.base ≫ D.doubleQuotientπ R) (R.homEquiv.symm_apply_apply h))
+  rw [← map_fst_homEquiv_id, toDoubleQuotient_map]
+  exact h.base ≫= descInvariant_self _ (D.base_comp_doubleQuotientπ_eq_of_map_eq R) _
 
 /-- The classifying morphism of a `𝒫`-structure on `X = (E/S)` is a morphism of `B`-schemes from
 `S` to the quotient. -/
@@ -418,15 +362,13 @@ theorem toDoubleQuotient_doubleQuotientStructureMap [IsAffine V.base] [IsFinite 
     [Flat (D.rep V).hom] [LocallyOfFinitePresentation (D.rep V).hom] (hP : P.IsRigid)
     {X : EllObj B} (α : P.obj (op X)) :
     D.toDoubleQuotient R hf hl hs α ≫ D.doubleQuotientStructureMap R hP = X.structureMap := by
-  have := D.hasProperty_iff.mp hf X
-  have := D.hasProperty_iff.mp hl X
-  have := D.hasProperty_iff.mp hs X
-  refine (cancel_epi (D.rep X).hom).mp ?_
-  rw [← Category.assoc, rep_hom_comp_toDoubleQuotient]
-  exact (Category.assoc _ _ _).trans <|
-    (congrArg ((D.rigidification R α).base ≫ ·)
-      (D.doubleQuotientπ_doubleQuotientStructureMap R hP)).trans <|
-    (D.rigidification R α).base_structureMap.trans (EllObj.baseChangeFunctor_obj_structureMap _ _)
+  refine congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
+    (t := fun _ α ↦ D.toDoubleQuotient R hf hl hs α ≫ D.doubleQuotientStructureMap R hP)
+    (u := fun X _ ↦ X.structureMap) (fun _ ↦ D.isFppfLocallyPullback_fst_homEquiv_id R hf hl hs)
+    (fun p a ↦ ?_) (fun p _ ↦ p.base_structureMap) ?_) X) α
+  · rw [toDoubleQuotient_map, Category.assoc]
+  · rw [toDoubleQuotient_fst_homEquiv, EllObj.id_base, Category.id_comp,
+      doubleQuotientπ_doubleQuotientStructureMap]
 
 /-! ### Universality for affine targets -/
 
@@ -452,8 +394,7 @@ include ht
 -- along `g`
 private lemma base_comp_invariant {W : EllObj B} (g : W ⟶ V) :
     g.base ≫ t V (R.homEquiv (𝟙 V)).1 = t W (R.homEquiv g).1 := by
-  rw [R.homEquiv_eq g, Functor.Monoidal.tensorObj_map_apply_fst]
-  exact ht g _
+  rw [ht, map_fst_homEquiv_id]
 
 private lemma rep_hom_comp_invariant :
     (D.rep V).hom ≫ t V (R.homEquiv (𝟙 V)).1 =
@@ -486,19 +427,12 @@ invariant is the invariant of that structure. -/
 @[reassoc (attr := simp)]
 theorem toDoubleQuotient_doubleQuotientDesc {X : EllObj B} (a : P.obj (op X)) :
     D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht = t X a := by
-  have := D.hasProperty_iff.mp hf X
-  have := D.hasProperty_iff.mp hl X
-  have := D.hasProperty_iff.mp hs X
-  refine (cancel_epi (D.rep X).hom).mp ?_
-  rw [← Category.assoc, rep_hom_comp_toDoubleQuotient]
-  -- the source of `D.rep X` is the base of the base change of `X` only by unfolding, so the
-  -- equations are composed as terms
-  exact (Category.assoc _ _ _).trans <|
-    (congrArg ((D.rigidification R a).base ≫ ·)
-      (D.doubleQuotientπ_doubleQuotientDesc R t ht)).trans <|
-    (base_comp_invariant R t ht _).trans <|
-    (congrArg (t _) (congrArg Prod.fst (D.homEquiv_rigidification R a))).trans <|
-    (ht _ a).symm.trans (congrArg (· ≫ t X a) (EllObj.baseChangeFunctorHom_base _))
+  refine congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
+    (t := fun _ a ↦ D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht)
+    (fun _ ↦ D.isFppfLocallyPullback_fst_homEquiv_id R hf hl hs) (fun p a ↦ ?_) ht ?_) X) a
+  · rw [toDoubleQuotient_map, Category.assoc]
+  · rw [toDoubleQuotient_fst_homEquiv, EllObj.id_base, Category.id_comp,
+      doubleQuotientπ_doubleQuotientDesc]
 
 end Desc
 

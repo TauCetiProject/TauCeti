@@ -137,40 +137,16 @@ with its distinguished cyclic subgroup. -/
 theorem isFppfLocallyPullback_gammaOneLevelThreeCyclic
     (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0) {X : EllObj B} (a : (gammaZero B N).obj (op X)) :
     IsFppfLocallyPullback (gammaOneLevelThreeCyclic B N) a := by
+  -- on an fppf cover the subgroup has a generator, whose structure is covered by the rigidifier
   obtain ⟨𝒰, h𝒰⟩ := exists_cover_gammaOneToGammaZero a
-  let D := gammaNaiveRelRepData (B := B) (N := 3)
-  let Y (i : 𝒰.I₀) := X.baseChangeFunctor.obj (Over.mk (𝒰.f i))
-  have (i : 𝒰.I₀) : Surjective (D.rep (Y i)).hom :=
-    D.hasProperty_iff.mp (hasProperty_surjective_gammaNaiveRelRepData h₃) (Y i)
-  -- refine `𝒰` by the schemes of level-three bases, each an fppf cover of its base
-  let 𝒲 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base :=
-    𝒰.bind fun i ↦ .singleton _ (D.rep (Y i)).hom.singleton_mem_fppfPrecoverage
-  refine (isFppfLocallyPullback_iff _ a).mpr ⟨𝒲, ?_⟩
-  rintro ⟨i, ⟨⟩⟩
+  refine .of_cover 𝒰 fun i ↦ ?_
   obtain ⟨b, hb⟩ := h𝒰 i
-  let f := (Y i).baseChangeFunctorHom (D.rep (Y i))
-  let q := f ≫ X.baseChangeFunctorHom (Over.mk (𝒰.f i))
-  -- compared as schemes over `X.base`, so that the sources of the two morphisms need not agree
-  -- syntactically
-  have hq : Over.mk q.base = Over.mk (𝒲.f ⟨i, ⟨⟩⟩) := by
-    rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctorHom_base]
-    -- the component of `𝒲` is `(D.rep (Y i)).hom ≫ 𝒰.f i` by definition of `bind` and
-    -- `singleton`, and `(Over.mk (𝒰.f i)).hom` is `𝒰.f i`; the codomain of `(D.rep (Y i)).hom` is
-    -- the base of a base change, which is `𝒰.X i` only by unfolding, so neither `Over.mk_hom` nor
-    -- the simp lemmas of `bind` and `singleton` rewrite it, and the two sides are compared by
-    -- definition
-    rfl
-  -- classify the pull-back of the generator `b` together with the universal level-three basis
-  let k := D.rigidification (gammaOneLevelThreeRepresentableBy B N) b
-  have hk : (gammaZero B N).map k.op (gammaOneLevelThreeCyclic B N) =
-      (gammaZero B N).map (f ≫ X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a := by
-    rw [← gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
-      RelRepData.homEquiv_rigidification, NatTrans.naturality_apply, hb, op_comp,
-      Functor.map_comp_apply]
-  rw [← hq]
-  refine ⟨(EllObj.isoBaseChange q).inv ≫ k, ?_⟩
-  rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,
-    EllObj.isoBaseChange_inv_comp]
+  have h := (gammaNaiveRelRepData.isFppfLocallyPullback_fst_homEquiv_id
+    (gammaOneLevelThreeRepresentableBy B N) hasProperty_flat_gammaNaiveRelRepData
+    hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData
+    (hasProperty_surjective_gammaNaiveRelRepData h₃) b).map (gammaOneToGammaZero B N)
+  rwa [hb, gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst, op_id,
+    Functor.map_id_apply] at h
 
 /-- Two scheme-valued invariants of cyclic subgroups, natural under change of families,
 agree everywhere if they agree on the universal pointed curve with full level three. -/

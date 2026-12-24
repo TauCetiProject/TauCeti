@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
 import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
 
 /-!
@@ -20,11 +20,17 @@ scheme which agrees on any two lifts of the same structure descends to an invari
 and its value on `(V, s)` is `u` (`ModuliProblem.descInvariant_self`). It is the only one with these
 properties, since two natural invariants of `P` are equal as soon as they agree on `(V, s)`
 (`ModuliProblem.invariant_ext_of_isFppfLocallyPullback`).
+
+Being fppf-locally a pull-back of `s` can be checked on an fppf covering
+(`ModuliProblem.IsFppfLocallyPullback.of_cover`). The main source of covering structures is a
+rigidifier: if `Q` is relatively representable, flat, surjective and locally of finite presentation,
+and `V` represents the simultaneous problem `(P, Q)`, then the universal `P`-structure on `V` covers
+`P` (`ModuliProblem.RelRepData.isFppfLocallyPullback_fst_homEquiv_id`).
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory Limits Opposite
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory Opposite
 
 universe u
 
@@ -49,6 +55,61 @@ theorem isFppfLocallyPullback_iff {X : EllObj B} (a : P.obj (op X)) :
         ∃ k : X.baseChangeFunctor.obj (Over.mk (𝒰.f i)) ⟶ V,
           P.map k.op s = P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a :=
   Iff.rfl
+
+/-- A morphism of moduli problems carries structures which are fppf-locally pull-backs of `s` to
+structures which are fppf-locally pull-backs of the image of `s`. -/
+theorem IsFppfLocallyPullback.map {P' : ModuliProblem B} (η : P ⟶ P') {X : EllObj B}
+    {a : P.obj (op X)} (h : IsFppfLocallyPullback s a) :
+    IsFppfLocallyPullback (η.app _ s) (η.app _ a) := by
+  obtain ⟨𝒰, h𝒰⟩ := h
+  refine ⟨𝒰, fun i ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h𝒰 i
+  exact ⟨k, by rw [← NatTrans.naturality_apply, hk, NatTrans.naturality_apply]⟩
+
+/-- A structure is fppf-locally a pull-back of `s` if its pull-backs to the members of an fppf cover
+of the base are. -/
+theorem IsFppfLocallyPullback.of_cover {X : EllObj B} {a : P.obj (op X)}
+    (𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage X.base)
+    (h : ∀ i, IsFppfLocallyPullback s (P.map (X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a)) :
+    IsFppfLocallyPullback s a := by
+  choose 𝒱 h𝒱 using h
+  refine ⟨𝒰.bind 𝒱, fun ⟨i, j⟩ ↦ ?_⟩
+  obtain ⟨k, hk⟩ := h𝒱 i j
+  rw [← Functor.map_comp_apply, ← op_comp] at hk
+  let q := (X.baseChangeFunctor.obj (Over.mk (𝒰.f i))).baseChangeFunctorHom
+    (Over.mk ((𝒱 i).f j)) ≫ X.baseChangeFunctorHom (Over.mk (𝒰.f i))
+  -- compared as schemes over `X.base`, so that the sources of the two morphisms need not agree
+  -- syntactically
+  have hq : Over.mk q.base = Over.mk ((𝒰.bind 𝒱).f ⟨i, j⟩) := by
+    rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, EllObj.baseChangeFunctorHom_base]
+    -- the component of `𝒰.bind 𝒱` is `(𝒱 i).f j ≫ 𝒰.f i` by definition; the codomain of
+    -- `(𝒱 i).f j` is the base of a base change, which is `𝒰.X i` only by unfolding, so the two
+    -- sides are compared by definition
+    rfl
+  rw [← hq]
+  refine ⟨(EllObj.isoBaseChange q).inv ≫ k, ?_⟩
+  rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,
+    EllObj.isoBaseChange_inv_comp]
+
+namespace RelRepData
+
+variable {Q : ModuliProblem B} (D : Q.RelRepData) (R : (P ⊗ Q).RepresentableBy V)
+
+/-- **A rigidifier covers a moduli problem.** Let `Q` be relatively representable, flat, surjective
+and locally of finite presentation over `Ell/B`, and let `V` represent the simultaneous problem
+`(P, Q)`. Then every `P`-structure is fppf-locally a pull-back of the universal `P`-structure on
+`V`: over the scheme of `Q`-structures on `X` it is classified by `RelRepData.rigidification`. -/
+theorem isFppfLocallyPullback_fst_homEquiv_id (hf : D.HasProperty @Flat)
+    (hl : D.HasProperty @LocallyOfFinitePresentation) (hs : D.HasProperty @Surjective)
+    {X : EllObj B} (a : P.obj (op X)) : IsFppfLocallyPullback (R.homEquiv (𝟙 V)).1 a := by
+  have := D.hasProperty_iff.mp hf X
+  have := D.hasProperty_iff.mp hl X
+  have := D.hasProperty_iff.mp hs X
+  refine ⟨.singleton _ (D.rep X).hom.singleton_mem_fppfPrecoverage, fun _ ↦
+    ⟨D.rigidification R a, ?_⟩⟩
+  exact (map_fst_homEquiv_id R _).trans (congrArg Prod.fst (D.homEquiv_rigidification R a))
+
+end RelRepData
 
 section Descent
 

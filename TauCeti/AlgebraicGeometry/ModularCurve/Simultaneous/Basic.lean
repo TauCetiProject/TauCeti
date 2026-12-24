@@ -44,6 +44,8 @@ projection `U_{𝒫_U} ⟶ U` is cartesian.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.tensorRepresentableBy_homEquiv`: the
   bijection of `tensorRepresentableBy` pulls back the two universal level structures.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.map_fst_homEquiv_id`: over an object representing
+  `(𝒫, 𝒬)`, the `𝒫`-structure classified by an arrow is the pull-back of the universal one.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.mono_pullback_lift`: for a rigid `𝒫`, the
   projections forgetting `𝒬₂` and `𝒬₁` induce a monomorphism from the base of the object
   representing `(𝒫, 𝒬₁, 𝒬₂)` to the fibre product over `B` of the bases of the objects
@@ -66,6 +68,12 @@ namespace TauCeti.AlgebraicGeometry
 namespace ModuliProblem
 
 variable {B : Scheme.{u}} {P Q : ModuliProblem B}
+
+/-- Let `V` represent the simultaneous problem `(𝒫, 𝒬)`. The pull-back along `g : W ⟶ V` of the
+universal `𝒫`-structure on `V` is the `𝒫`-structure classified by `g`. -/
+theorem map_fst_homEquiv_id {V W : EllObj B} (R : (P ⊗ Q).RepresentableBy V) (g : W ⟶ V) :
+    P.map g.op (R.homEquiv (𝟙 V)).1 = (R.homEquiv g).1 := by
+  rw [R.homEquiv_eq g, Functor.Monoidal.tensorObj_map_apply_fst]
 
 namespace RelRepData
 
