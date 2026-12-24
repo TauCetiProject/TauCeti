@@ -83,7 +83,7 @@ theorem finrank_charEigenspace_units_teichmullerCharacter_inv
       nrComplexPlaces F := by
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
   have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
-  have : Nontrivial Gal(L/F) := hζ.nontrivial_gal_of_not_exists_isPrimitiveRoot hF
+  have : Nontrivial Gal(L/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
   refine finrank_charEigenspace_units_eq_nrComplexPlaces_of_injective ?_
   rw [← MonoidHom.ker_eq_bot_iff, ker_teichmullerCharacter, MonoidHom.ker_eq_bot_iff]
   exact inv_injective.comp ((Units.map_injective (algebraMap (ZMod p) _).injective).comp
@@ -105,7 +105,7 @@ theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
   classical
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
   have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
-  have : Nontrivial Gal(L/F) := hζ.nontrivial_gal_of_not_exists_isPrimitiveRoot hF
+  have : Nontrivial Gal(L/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
   have hmap : Function.Injective (Units.map (algebraMap (ZMod p) k : ZMod p →* k)) :=
     Units.map_injective (algebraMap (ZMod p) k).injective
   have hinj : Function.Injective
@@ -141,7 +141,7 @@ theorem finrank_charEigenspace_units_inv_autToPow_of_coprime_discr (hp : p ≠ 2
   have hF : ¬ ∃ x : F, IsPrimitiveRoot x p := by
     have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
     have : FiniteDimensional F L := Module.Finite.of_restrictScalars_finite ℚ F L
-    refine hζ.nontrivial_gal_iff_not_exists_isPrimitiveRoot.1
+    refine hζ.nontrivial_aut_iff_not_exists_isPrimitiveRoot.1
       (Finite.one_lt_card_iff_nontrivial.1 ?_)
     rw [IsGalois.card_aut_eq_finrank, hdeg]
     omega

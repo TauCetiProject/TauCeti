@@ -13,7 +13,6 @@ import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.Algebra.Module.ZMod.TensorProduct
 import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -40,7 +39,7 @@ therefore larger by one than its rank in characteristic zero.
 
 ## Main results
 
-* `TauCeti.NumberField.Units.finrank_charEigenspace_units_of_isPrimitiveRoot`,
+* `TauCeti.NumberField.Units.finrank_charEigenspace_units_eq_add_of_isPrimitiveRoot`,
   `TauCeti.NumberField.Units.finrank_charEigenspace_units_of_not_exists_isPrimitiveRoot`: the
   multiplicity of a nontrivial character in the units modulo `p`, when `L` contains a primitive
   `p`-th root of unity and when it does not.
@@ -121,20 +120,14 @@ private theorem exists_span_eq_top_and_mem_charEigenspace_torsion_units [Fact p.
         v ∈ ((ofMulDistribMulAction (L ≃ₐ[K] L)
           (𝓞 L)ˣ).torsionSubrepresentation.toRepresentation.baseChange k).charEigenspace
             ((Units.map (algebraMap (ZMod p) k : ZMod p →* k)).comp (hζ.autToPow K)) := by
-  have hp : p.Prime := Fact.out
   obtain ⟨μ, hμ⟩ := (Subgroup.isCyclic_iff_exists_zpowers_eq (torsion L)).1 inferInstance
   have hμt : μ ∈ torsion L := hμ.le (Subgroup.mem_zpowers μ)
   set T := (ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ).torsionSubrepresentation
   let t₀ : T.toSubmodule := ⟨Additive.ofMul μ, mem_torsionSubrepresentation_units.2 hμt⟩
   refine ⟨1 ⊗ₜ t₀, fun h0 ↦ ?_, eq_top_iff.2 fun x _ ↦ ?_, ?_⟩
-  · -- otherwise `μ`, and with it every torsion unit, would be a `p`-th power
-    refine (torsion_le_range_powMonoidHom_iff hp).1 (hμ ▸ Subgroup.zpowers_le.2
-      ((quotSMulTop_mk_eq_zero_iff p μ).1 ?_)) ⟨ζ, hζ⟩
-    by_contra hne
-    refine one_tmul_ne_zero_of_nsmul_eq_zero (n := p) (k := k) (fun y ↦ ?_) hne ?_
-    · rw [← natCast_zsmul]
-      exact Module.mem_annihilator.1 (QuotSMulTop.mem_annihilator (Additive (𝓞 L)ˣ) (p : ℤ)) y
-    · simpa using congrArg ((Submodule.mkQ _ ∘ₗ T.toSubmodule.subtype).lTensor k) h0
+  · -- the class of `μ` is already nonzero in the units modulo `p`-th powers
+    refine one_tmul_mk_ne_zero_of_zpowers_eq_torsion (k := k) hζ hμ ?_
+    simpa using congrArg ((Submodule.mkQ _ ∘ₗ T.toSubmodule.subtype).lTensor k) h0
   · induction x with
     | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
     | tmul a t =>
@@ -203,7 +196,7 @@ characteristic `p`, where the prime `p` does not divide the order of `Aut(L/K)`.
 a nontrivial character `χ : Aut(L/K) →* kˣ` in `k ⊗[ℤ] (𝓞 L)ˣ` is its multiplicity in the
 permutation module `k[S_∞(L)]` of the infinite places, plus one if `χ` is the character by which
 `Aut(L/K)` acts on `ζ`. The extra term is the class of the roots of unity. -/
-theorem finrank_charEigenspace_units_of_isPrimitiveRoot [Fact p.Prime] {ζ : L}
+theorem finrank_charEigenspace_units_eq_add_of_isPrimitiveRoot [Fact p.Prime] {ζ : L}
     (hζ : IsPrimitiveRoot ζ p) (hG : ¬ p ∣ Nat.card (L ≃ₐ[K] L)) (χ : (L ≃ₐ[K] L) →* kˣ)
     (hχ : χ ≠ 1)
     [Decidable (χ = (Units.map (algebraMap (ZMod p) k : ZMod p →* k)).comp (hζ.autToPow K))] :
@@ -249,8 +242,9 @@ theorem finrank_charEigenspace_units_eq_nrComplexPlaces_add [Fact p.Prime]
       nrComplexPlaces F +
         if χ = (Units.map (algebraMap (ZMod p) k : ZMod p →* k)).comp (hζ.autToPow F)
           then 1 else 0 := by
-  rw [finrank_charEigenspace_units_of_isPrimitiveRoot hζ (by rwa [IsGalois.card_aut_eq_finrank]) χ
-      hχ, finrank_charEigenspace_ofMulAction_infinitePlace_eq_nrComplexPlaces hodd]
+  rw [finrank_charEigenspace_units_eq_add_of_isPrimitiveRoot hζ
+      (by rwa [IsGalois.card_aut_eq_finrank]) χ hχ,
+    finrank_charEigenspace_ofMulAction_infinitePlace_eq_nrComplexPlaces hodd]
 
 /-- **The multiplicity of an odd character in the units modulo `p`, without `p`-th roots of unity.**
 Let `L/F` be a finite Galois extension of number fields whose degree is prime to `p`, such that `L`

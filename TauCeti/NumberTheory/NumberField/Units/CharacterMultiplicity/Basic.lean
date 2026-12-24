@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.BaseChange
 import TauCeti.Algebra.TensorProduct.CommonOverfield

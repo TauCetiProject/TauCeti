@@ -75,7 +75,7 @@ those components.
   `Representation.finrank_charEigenspace_of_span_singleton_eq_top`: on a line with character `ψ`,
   the `χ`-eigenspace has dimension `1` if `χ = ψ` and `0` otherwise.
 * `Representation.IntertwiningMap.finrank_charEigenspace_eq_add`: over a field in which `#G` is
-  invertible, `dim V^χ` is additive in short exact sequences.
+  invertible, `dim V^χ` is additive in short exact sequences with finite-dimensional middle term.
 * `Representation.charSum_apply_mem`, `Representation.charSum_apply_of_mem`,
   `Representation.charSum_comp_charSum`: `S_χ` lands in `V^χ`, is `#G` on `V^χ`, and squares to
   `#G • S_χ`.
@@ -419,7 +419,7 @@ theorem exact_charEigenspaceMap (hG : IsUnit (Nat.card G : k)) {f : Intertwining
 
 /-- **Multiplicities are additive in short exact sequences.** Over a field in which `#G` is
 invertible, the dimensions of the `χ`-eigenspaces in a short exact sequence `0 → V → W → U → 0`
-satisfy `dim W^χ = dim V^χ + dim U^χ`. -/
+with `W` finite-dimensional satisfy `dim W^χ = dim V^χ + dim U^χ`. -/
 theorem finrank_charEigenspace_eq_add {K V W U : Type*} [Field K] [AddCommGroup V] [Module K V]
     [AddCommGroup W] [Module K W] [FiniteDimensional K W] [AddCommGroup U] [Module K U]
     {ρ : Representation K G V} {σ : Representation K G W} {τ : Representation K G U}

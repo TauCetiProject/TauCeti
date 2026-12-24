@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.TorsionBy
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Flat.Equalizer
-import TauCeti.LinearAlgebra.TensorProduct.Torsion
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.BaseChange.InvertibleOrder
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
@@ -27,9 +27,10 @@ For a representation `ρ` over a commutative ring `R`, a linear character `χ : 
 `R`-algebra `A`, write `χ_A : G →* Aˣ` for the composite of `χ` with `Rˣ → Aˣ`. The `χ_A`-eigenspace
 of `A ⊗[R] ρ` is the space of invariants of the scalar extension of the twist of `ρ` by `χ⁻¹`
 (`Representation.charEigenspace_baseChange_eq_invariants_charTwist`), so the results on invariants
-under scalar extension apply to eigenspaces: the rank of the eigenspace is unchanged by an injective
-extension of domains, and, for a lattice over a local ring in which `#G` is invertible, by any
-extension at all, in particular by reduction to the residue field.
+under scalar extension apply to eigenspaces: for a finitely generated group `G`, the rank of the
+eigenspace is unchanged by an injective extension of domains, and, for a finite group `G` and a
+lattice over a local ring in which `#G` is invertible, by any extension at all, in particular by
+reduction to the residue field.
 
 A representation on a finitely generated module with torsion behaves differently: the eigenspace of
 the reduction also sees the torsion. Let `V` be a finitely generated module over a principal ideal
@@ -46,13 +47,15 @@ group modulo `p` with its multiplicity in characteristic zero.
 
 * `Representation.isIrreducible_baseChange_ofLinearCharacter`: the base change of the line of a
   linear character to any field extension is irreducible.
-* `Representation.finrank_charEigenspace_baseChange`: the rank of an eigenspace is unchanged by an
-  injective extension of domains; `Representation.finrank_charEigenspace_baseChange_tower` is the
-  form for a tower `R → A → B` and a character with values in `A`.
+* `Representation.finrank_charEigenspace_baseChange`: for a finitely generated group, the rank of an
+  eigenspace is unchanged by an injective extension of domains;
+  `Representation.finrank_charEigenspace_baseChange_tower` is the form for a tower `R → A → B` and a
+  character with values in `A`.
 * `Representation.finrank_charEigenspace_baseChange_of_isUnit`: the rank of an eigenspace of a
   lattice over a local ring in which `#G` is invertible is unchanged by any extension of scalars.
-* `Representation.finrank_charEigenspace_baseChange_eq_of_isTorsion`: over a domain containing
-  `R`, an equivariant surjection with torsion kernel preserves the ranks of eigenspaces.
+* `Representation.finrank_charEigenspace_baseChange_eq_of_isTorsion`: for a finitely
+  generated group, over a domain containing `R`, an equivariant surjection with torsion kernel
+  preserves the ranks of eigenspaces.
 * `Representation.finrank_charEigenspace_baseChange_eq_add`,
   `Representation.finrank_charEigenspace_baseChange_eq_add_torsion`: the reduction formula with its
   torsion term, for an extension of a lattice by a torsion module and for a finitely generated
@@ -151,20 +154,16 @@ theorem finrank_charEigenspace_baseChange_eq_of_isTorsion [Monoid.FG G] {f : Int
       finrank A ((σ.baseChange A).charEigenspace χ) := by
   let E := FractionRing A
   have : FaithfulSMul R E := .trans R A E
-  have := TauCeti.subsingleton_tensorProduct_of_isTorsion (K := E) hT
+  have : Nontrivial R := (algebraMap R A).domain_nontrivial
+  have : Subsingleton (E ⊗[R] T) := Module.IsTorsion'.subsingleton_tensorProduct
+    (S := nonZeroDivisors R) (fun r hr ↦ IsUnit.mk0 _ <| (map_ne_zero_iff _
+      (FaithfulSMul.algebraMap_injective R E)).2 <| nonZeroDivisors.ne_zero hr) hT
   -- over the fraction field the torsion disappears, so `g` becomes an equivalence
-  have hexact : Function.Exact (f.baseChange E) (g.baseChange E) := by
-    simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-      lTensor_exact E h hg
   have hinj : Function.Injective (g.baseChange E) := by
     refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-    obtain ⟨y, rfl⟩ := (hexact x).1 hx
+    obtain ⟨y, rfl⟩ := (IntertwiningMap.baseChange_exact h hg E x).1 hx
     rw [Subsingleton.elim y 0, map_zero]
-  have hsurj : Function.Surjective (g.baseChange E) := by
-    simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-      LinearMap.lTensor_surjective E hg
-  have e : (ρ.baseChange E).Equiv (σ.baseChange E) :=
-    .mk (.ofBijective (g.baseChange E).toLinearMap ⟨hinj, hsurj⟩) (g.baseChange E).isIntertwining'
+  let e := (g.baseChange E).ofBijective ⟨hinj, IntertwiningMap.baseChange_surjective hg E⟩
   rw [← finrank_charEigenspace_baseChange_tower (B := E) ρ,
     ← finrank_charEigenspace_baseChange_tower (B := E) σ,
     (e.charEigenspaceEquiv _).finrank_eq]
@@ -191,14 +190,9 @@ theorem finrank_charEigenspace_baseChange_eq_add [Module.Finite R V] [Module.Fre
   have hinj : Function.Injective (f.baseChange k) := by
     simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
       LinearMap.lTensor_injective_of_exact_of_flat g.toLinearMap hg f.toLinearMap hf h k
-  have hsurj : Function.Surjective (g.baseChange k) := by
-    simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-      LinearMap.lTensor_surjective k hg
-  have hexact : Function.Exact (f.baseChange k) (g.baseChange k) := by
-    simpa only [IntertwiningMap.coe_baseChange, LinearMap.baseChange_eq_lTensor] using
-      lTensor_exact k h hg
   rw [IntertwiningMap.finrank_charEigenspace_eq_add _ (by simpa using hG.map (algebraMap O k))
-      hinj hsurj hexact,
+      hinj (IntertwiningMap.baseChange_surjective hg k)
+      (IntertwiningMap.baseChange_exact h hg k),
     add_comm, finrank_charEigenspace_baseChange_eq_of_isTorsion hg h hT,
     ← finrank_charEigenspace_baseChange_of_isUnit (A := k) hG,
     ((baseChangeTowerEquiv (B := k) (A := O) σ).charEigenspaceEquiv _).finrank_eq]
