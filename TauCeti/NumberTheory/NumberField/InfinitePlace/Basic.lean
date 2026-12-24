@@ -95,6 +95,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   degree less the real places counts the complex places, for any number field.
 * `NumberField.InfinitePlace.nrRealPlaces_add_nrComplexPlaces_pos`: a number field has at least
   one infinite place.
+* `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
+  monotone in the values at the infinite places.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -399,6 +401,15 @@ theorem IsTotallyReal.nontrivial_ringHom_real [IsTotallyReal K]
   refine ⟨⟨hφ.embedding, hψ.embedding, fun h ↦ hφψ (RingHom.ext fun x ↦ ?_)⟩⟩
   rw [← hφ.coe_embedding_apply, ← hψ.coe_embedding_apply, h]
 
+/-- The absolute norm is monotone in the values at the infinite places: if `w x ≤ w y` at every
+infinite place `w`, then `|N x| ≤ |N y|` for the norm `N` to `ℚ`. -/
+theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
+    (h : ∀ w : InfinitePlace K, w x ≤ w y) :
+    |(Algebra.norm ℚ x : ℝ)| ≤ |(Algebra.norm ℚ y : ℝ)| := by
+  rw [← Rat.cast_abs, ← Rat.cast_abs, ← prod_eq_abs_norm, ← prod_eq_abs_norm]
+  exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
+    fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
+
 end NumberField
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
@@ -550,3 +561,13 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
   simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField
+
+namespace NumberField.InfinitePlace
+
+/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
+theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
+    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
+  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
+    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+end NumberField.InfinitePlace
