@@ -51,7 +51,8 @@ field of `F`, the tame Hurwitz formula for `F / F^H` reads
   in `k`, the residue extensions of `F / F^H` are separable.
 * `TauCeti.Place.ramificationIdx_fixedField`: `e(Q ∣ Q ∩ F^H) = |H ∩ I_Q|` for a finite group `H`,
   if the residue extension at `Q` is separable.
-* `TauCeti.Place.isTame_fixedField`: every place is then tame over `F^H`.
+* `TauCeti.Place.isTame_fixedField`: for a finite group `H` of order invertible in `k`, every
+  place is tame over `F^H`.
 * `TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`: the Hurwitz genus
   formula for `F / F^H` when every place is tame.
 

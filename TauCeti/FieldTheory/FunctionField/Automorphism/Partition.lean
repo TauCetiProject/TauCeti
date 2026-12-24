@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
 -- Non-public, in the proofs only: the count of a partition of a finite subgroup, the partition of
 -- a generalized dihedral group, and the genus of the fixed fields of conjugate groups.
 import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.Algebra.Group.SquareRoot
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
@@ -118,10 +119,9 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
   have : Finite U := Nat.finite_of_card_ne_zero hU.pos.ne'
   by_cases hwU : w ∈ U
   · -- Then `U` has exponent two and odd order, so it is trivial and both sides are `3 g(F)`.
-    have hbot : U = ⊥ := U.eq_bot_iff_forall.2 fun u hu ↦ orderOf_eq_one_iff.1 <|
-      Nat.eq_one_of_dvd_coprimes (Nat.coprime_two_left.2 hU)
-        (orderOf_dvd_of_pow_eq_one (sq_eq_one_of_mem_of_conj_eq_inv hwU hinv hu))
-        (U.orderOf_dvd_natCard hu)
+    have hbot : U = ⊥ := U.eq_bot_iff_forall.2 fun u hu ↦
+      congrArg Subtype.val ((mul_self_eq_one_iff_of_odd_card hU (g := ⟨u, hu⟩)).1
+        (Subtype.ext (by simpa [sq] using sq_eq_one_of_mem_of_conj_eq_inv hwU hinv hu)))
     obtain rfl : w = 1 := Subgroup.mem_bot.1 (hbot ▸ hwU)
     rw [hbot, Subgroup.zpowers_one_eq_bot, sup_bot_eq, fixedField_bot,
       genus_eq_of_ringEquiv (RingEquiv.refl k) topEquiv.toRingEquiv

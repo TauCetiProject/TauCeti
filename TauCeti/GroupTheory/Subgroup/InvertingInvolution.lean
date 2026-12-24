@@ -42,7 +42,7 @@ variable {G : Type*} [Group G] {U : Subgroup G} {w : G}
 theorem mem_normalizer_of_conj_eq_inv (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹) :
     w ∈ normalizer (U : Set G) := by
   refine mem_normalizer_iff.2 fun x ↦ ⟨fun hx ↦ hinv x hx ▸ inv_mem hx, fun hx ↦ ?_⟩
-  -- The conjugate of `x` is that of its own inverse, which lies in `U`.
+  -- The inverse of `w * x * w⁻¹` lies in `U` and has the same conjugate as `x`, so it is `x`.
   have h := hinv _ (inv_mem hx)
   rw [inv_inv] at h
   exact mul_left_cancel (mul_right_cancel h) ▸ inv_mem hx
@@ -59,13 +59,11 @@ theorem mul_sq_eq_sq_of_conj_eq_inv (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹
 conjugate to `w` by an element of `U`. -/
 theorem exists_conj_eq_mul_of_conj_eq_inv (hinv : ∀ u ∈ U, w * u * w⁻¹ = u⁻¹)
     (hU : Odd (Nat.card U)) {u : G} (hu : u ∈ U) : ∃ v ∈ U, v * w * v⁻¹ = w * u := by
-  -- Conjugate by the inverse of the square root `v = u ^ ((|U| + 1) / 2)` of `u`.
-  obtain ⟨k, hk⟩ := hU
-  have hv : u ^ (k + 1) * u ^ (k + 1) = u := by
-    rw [← pow_add, show k + 1 + (k + 1) = Nat.card U + 1 by omega, pow_succ,
-      orderOf_dvd_iff_pow_eq_one.1 (U.orderOf_dvd_natCard hu), one_mul]
-  refine ⟨(u ^ (k + 1))⁻¹, inv_mem (pow_mem hu _), ?_⟩
-  rw [inv_inv, ← mul_inv_eq_iff_eq_mul.1 (hinv _ (pow_mem hu _)), mul_assoc, hv]
+  -- Conjugate by the inverse of the square root `v` of `u` in `U`.
+  obtain ⟨v, hv⟩ := hU.coprime_two_right.pow_left_bijective.2 (⟨u, hu⟩ : U)
+  have hvu : (v : G) * v = u := by simpa [sq] using congrArg Subtype.val hv
+  refine ⟨(v : G)⁻¹, inv_mem v.property, ?_⟩
+  rw [inv_inv, ← mul_inv_eq_iff_eq_mul.1 (hinv _ v.property), mul_assoc, hvu]
 
 /-- **The partition of a generalized dihedral group**: if the involution `w ∉ U` conjugates `U` by
 inversion, every nonidentity element of `U ⊔ zpowers w` lies in exactly one of the subgroups `U`,
