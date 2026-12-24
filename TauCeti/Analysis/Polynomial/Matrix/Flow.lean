@@ -39,6 +39,19 @@ variable {G ι : Type*} [Fintype ι] [DecidableEq ι]
 
 namespace Polynomial
 
+/-- A homomorphism into a group takes the value of an additive flow at zero to one. -/
+theorem map_flow_zero {A H : Type*} [AddZeroClass A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) : ρ (u 0) = 1 := by
+  exact map_zero_eq_one_of_map_add_eq_mul_of_isUnit (u := fun t ↦ ρ (u t))
+    (fun s t ↦ by rw [hm, map_mul]) (Group.isUnit _)
+
+/-- A homomorphism into a group takes negation of the flow parameter to inversion. -/
+theorem map_flow_neg {A H : Type*} [AddGroup A] [MulOne G] [Group H]
+    (ρ : G →* H) {u : A → G} (hm : ∀ s t, u (s + t) = u s * u t) (t : A) :
+    ρ (u (-t)) = (ρ (u t))⁻¹ := by
+  exact (⟨fun t ↦ ρ (u t), map_flow_zero ρ hm, fun s t ↦ by rw [hm, map_mul]⟩ :
+    AddChar A H).map_neg_eq_inv t
+
 section Representation
 
 variable [MulOne G] {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {u : ℝ → G}

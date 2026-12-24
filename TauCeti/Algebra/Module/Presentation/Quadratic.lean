@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import TauCeti.LinearAlgebra.Exact
 public import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
+import Mathlib.RingTheory.LocalProperties.ProjectiveDimension
+import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.Ideal.RegularPrincipal
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Decomposition
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Fiber
 
 /-!
 # Quadratic presentations
@@ -36,6 +42,12 @@ the presentation into a square matrix. This applies to `ℤ_p[G]` for a finite a
 a finite algebra over the local ring `ℤ_p`. Over a general ring it fails: for a non-principal
 ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentation of rank one, but
 `R ⧸ I` is not quadratically presented.
+
+Over the same rings, a finitely presented module `N` of projective dimension at most one is
+quadratically presented. Write `N` as a quotient of `R^n`. The kernel `K` is finite projective, of
+rank at most `n` at every prime. Its sum with a finite projective module of rank `n - rank K` has
+constant rank `n`, and gives a square presentation. Over an arbitrary ring this applies after
+localization at a prime, so the zeroth Fitting ideal of `N` is locally principal.
 
 ## Main definitions
 
@@ -67,6 +79,12 @@ ideal `I` of a Dedekind domain, `I → R → R ⧸ I → 0` is such a presentati
 * `TauCeti.isQuadraticallyPresented_of_finite_maximalSpectrum`: over a ring with finitely many
   maximal ideals, a presentation by finite flat modules of the same constant rank yields a
   quadratic presentation.
+* `TauCeti.IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one`: over a ring with finitely
+  many maximal ideals, a finitely presented module of projective dimension at most one is
+  quadratically presented.
+* `TauCeti.isPrincipal_map_fittingIdeal_of_hasProjectiveDimensionLE_one`: the zeroth Fitting ideal
+  of a finitely presented module of projective dimension at most one becomes principal in the
+  localization at each prime.
 * `TauCeti.QuadraticPresentation.det_extension_rel`,
   `TauCeti.QuadraticPresentation.exists_extension`: an extension of quadratically presented
   modules of sizes `n` and `m` is quadratically presented, with size `n + m` and relation
@@ -392,6 +410,60 @@ theorem isQuadraticallyPresented_of_finite_maximalSpectrum [Finite (MaximalSpect
   obtain ⟨b₁⟩ := Module.nonempty_basis_of_flat_of_finrank_eq R P₁ r fun 𝔪 ↦
     (finrank_quotient_tensorProduct_eq_rankAtStalk P₁ 𝔪).trans (h₁ 𝔪)
   exact .of_exact b₁ b₀ hf hπ
+
+section ProjectiveDimension
+
+universe v
+
+open CategoryTheory
+
+/-- **Projective dimension at most one gives a square presentation.** Let `S` be a ring with
+finitely many maximal ideals. A finitely presented `S`-module `M` of projective dimension at most
+one is quadratically presented. -/
+theorem IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one {S : Type*} {M : Type v}
+    [CommRing S] [Finite (MaximalSpectrum S)] [Small.{v} S]
+    [AddCommGroup M] [Module S M] [Module.FinitePresentation S M]
+    (hpd : HasProjectiveDimensionLE (ModuleCat.of S M) 1) : IsQuadraticallyPresented S M := by
+  obtain ⟨F, _, _, _, _, π, hπ⟩ := Module.exists_finite_presentation S M
+  -- the kernel `K` is finite projective, of rank at most that of `F` at every prime
+  have hK := (π.hasProjectiveDimensionLE_succ_iff_ker hπ 0).mp hpd
+  have : Module.Projective S (LinearMap.ker π) :=
+    (IsProjective.iff_projective _).mpr (projective_iff_hasProjectiveDimensionLT_one.mpr hK)
+  have : Module.Finite S (LinearMap.ker π) :=
+    Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker π hπ)
+  have := Module.finitePresentation_of_projective S (LinearMap.ker π)
+  have hF (p : PrimeSpectrum S) : rankAtStalk (R := S) F p = Module.finrank S F := by
+    simp [rankAtStalk_eq_finrank_of_free]
+  have hk (p : PrimeSpectrum S) :
+      rankAtStalk (R := S) (LinearMap.ker π) p ≤ Module.finrank S F :=
+    (LinearMap.finrank_le_finrank_of_injective (LocalizedModule.map_injective p.asIdeal.primeCompl
+      _ (LinearMap.ker π).subtype_injective)).trans_eq (hF p)
+  -- pad `K` by a projective module of rank `rank F - rank K`: the relations `K × Q → F` are square
+  let r := (rankLocallyConstant S (LinearMap.ker π)).map (Module.finrank S F - ·)
+  refine isQuadraticallyPresented_of_finite_maximalSpectrum
+    (f := (LinearMap.ker π).subtype ∘ₗ LinearMap.fst S _ (PrimeSpectrum.ClopenGlued r))
+    (LinearMap.fst_surjective.comp_exact_iff_exact.mpr π.exact_subtype_ker_map) hπ
+    (fun 𝔪 ↦ hF 𝔪.toPrimeSpectrum) fun 𝔪 ↦ ?_
+  simp [rankAtStalk_prod, r, Nat.add_sub_cancel' (hk _)]
+
+/-- The zeroth Fitting ideal of a finitely presented module of projective dimension at most one is
+locally principal: its extension to the localization at each prime is principal. -/
+theorem isPrincipal_map_fittingIdeal_of_hasProjectiveDimensionLE_one {S : Type*} {M : Type v}
+    [CommRing S] [Small.{v} S] [AddCommGroup M] [Module S M] [Module.FinitePresentation S M]
+    (hpd : HasProjectiveDimensionLE (ModuleCat.of S M) 1) (P : Ideal S) [P.IsPrime] :
+    ((fittingIdeal S M 0).map (algebraMap S (Localization.AtPrime P))).IsPrincipal := by
+  have : Small.{v} (Localization P.primeCompl) := small_of_surjective Localization.mkHom_surjective
+  have : Small.{v} (LocalizedModule P.primeCompl M) :=
+    small_of_surjective (IsLocalizedModule.mk'_surjective P.primeCompl
+      (LocalizedModule.mkLinearMap P.primeCompl M))
+  let e := Shrink.linearEquiv.{v} (Localization P.primeCompl) (LocalizedModule P.primeCompl M)
+  have := Module.FinitePresentation.of_equiv e.symm
+  have hP := ModuleCat.localizedModule_hasProjectiveDimensionLE 1 P.primeCompl (ModuleCat.of S M)
+  rw [← Submonoid.fittingIdeal_localizedModule]
+  exact ((IsQuadraticallyPresented.of_hasProjectiveDimensionLE_one hP).of_equiv
+    e).isPrincipal_fittingIdeal
+
+end ProjectiveDimension
 
 section Extension
 

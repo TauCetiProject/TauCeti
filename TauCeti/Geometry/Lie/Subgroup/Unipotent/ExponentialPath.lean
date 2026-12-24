@@ -46,13 +46,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- A unipotent element `g` of a real algebraic subgroup `H` is the time-one value
 of a continuous unipotent one-parameter subgroup in the identity component of `H`. -/
-theorem exists_unipotent_path_of_algebraic
+theorem exists_unipotent_flow_of_isAlgebraicSet
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
       (H : Set (GeneralLinearGroup ι ℝ))) (hg : g ∈ H) (hn : IsNilpotent (g.val - 1)) :
     ∃ φ : ContinuousMonoidHom (Multiplicative ℝ) (GeneralLinearGroup ι ℝ),
       φ (Multiplicative.ofAdd 1) = g ∧ (∀ t, IsNilpotent ((φ t).val - 1)) ∧
       φ.toMonoidHom.range ≤ H.ambientConnectedComponentOfOne := by
-  obtain ⟨X, hX, hu⟩ := exists_unipotent_exp_path hn
+  obtain ⟨X, hX, hu⟩ := hn.exists_expUnit_eq
   let φ := expUnitHom X
   let f : ℝ → GeneralLinearGroup ι ℝ := φ ∘ Multiplicative.ofAdd
   have hf : Continuous f := φ.continuous.comp continuous_ofAdd
@@ -64,8 +64,8 @@ theorem exists_unipotent_path_of_algebraic
     rw [heval, heval, heval, expUnit_add_smul]
   have hn' (n : ℕ) : f n = g ^ n := by
     rw [heval, expUnit_natCast_smul, hX]
-  have hsub : range f ⊆ (H : Set (GeneralLinearGroup ι ℝ)) := by
-    rintro _ ⟨t, rfl⟩
+  have hsub : ∀ t, f t ∈ H := by
+    intro t
     have he : matrixCoordinates (MonoidHom.id (GeneralLinearGroup ι ℝ)) =
         fun a ↦ Function.uncurry a.val := by
       funext a
@@ -78,25 +78,23 @@ theorem exists_unipotent_path_of_algebraic
     · apply (infinite_range_of_injective (Nat.cast_injective (R := ℝ))).mono
       rintro _ ⟨n, rfl⟩
       exact Set.mem_preimage.mpr ((hn' n).symm ▸ H.pow_mem hg n)
-  have hcc : range f ⊆ (H.ambientConnectedComponentOfOne : Set (GeneralLinearGroup ι ℝ)) := by
-    rw [Subgroup.coe_ambientConnectedComponentOfOne]
-    exact (isPreconnected_range hf).subset_connectedComponentIn ⟨0, hf₀⟩ hsub
   have hφ (t : Multiplicative ℝ) : IsNilpotent ((φ t).val - 1) := by
     obtain ⟨s, rfl⟩ := Multiplicative.ofAdd.surjective t
     rw [show φ (Multiplicative.ofAdd s) = expUnit (s • X) by simp only [φ, expUnitHom_apply]]
     exact hu s
   refine ⟨φ, hf₁, hφ, ?_⟩
   rintro _ ⟨s, rfl⟩
-  exact hcc ⟨s.toAdd, by simp [f]⟩
+  simpa [f] using
+    Subgroup.mem_ambientConnectedComponentOfOne_of_continuous hf hsub hf₀ s.toAdd
 
 /-- A unipotent element of a real algebraic matrix subgroup belongs to
 a connected unipotent subgroup of its identity component. -/
-theorem exists_connected_unipotent_subgroup_of_algebraic
+theorem exists_connected_unipotent_subgroup_of_isAlgebraicSet
     (hH : IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
       (H : Set (GeneralLinearGroup ι ℝ))) (hg : g ∈ H) (hn : IsNilpotent (g.val - 1)) :
     ∃ X : Subgroup (GeneralLinearGroup ι ℝ), g ∈ X ∧ X ≤ H.ambientConnectedComponentOfOne ∧
       ConnectedSpace X ∧ ∀ x ∈ X, IsNilpotent (x.val - 1) := by
-  obtain ⟨φ, hφ, hu, hsub⟩ := exists_unipotent_path_of_algebraic hH hg hn
+  obtain ⟨φ, hφ, hu, hsub⟩ := exists_unipotent_flow_of_isAlgebraicSet hH hg hn
   have : ConnectedSpace (Multiplicative ℝ) :=
     Multiplicative.ofAdd.surjective.connectedSpace continuous_ofAdd
   refine ⟨φ.toMonoidHom.range, ⟨_, hφ⟩, hsub,

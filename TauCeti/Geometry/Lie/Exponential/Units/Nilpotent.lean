@@ -30,7 +30,8 @@ namespace TauCeti
 
 /-- Each unipotent unit is the exponential of an element whose real multiples
 also exponentiate to unipotent units. -/
-theorem exists_unipotent_exp_path {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+theorem _root_.IsNilpotent.exists_expUnit_eq {R : Type*}
+    [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
     {g : Rˣ} (hn : IsNilpotent (g.val - 1)) :
     ∃ X : R, expUnit X = g ∧ ∀ t : ℝ, IsNilpotent ((expUnit (t • X)).val - 1) := by
   refine ⟨IsNilpotent.log g.val, hn.expUnit_log, fun t ↦ ?_⟩

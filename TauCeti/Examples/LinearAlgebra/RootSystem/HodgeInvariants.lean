@@ -110,7 +110,7 @@ example (b : P.Base) [P.flip.IsReduced] : b.hodgeDiamond (normOneTorusAction P) 
 
 /-- For the norm-one torus of a quadratic extension, `π₁_Γ` is `ℤ/2` and `μ^♯` is the class of `μ`
 modulo `2`. In particular the integral invariant of `μ = 1` is not zero. -/
-example :
+theorem exists_coinvariants_normOneTorusAction_equiv :
     ∃ e : Coinvariants (P.fundamentalGroupRepresentation (normOneTorusAction P)) ≃ₗ[ℤ] ZMod 2,
       (∀ x : ℤ, e (P.hodgeSharp (normOneTorusAction P) x) = x) ∧
         P.hodgeSharp (normOneTorusAction P) 1 ≠ 0 := by

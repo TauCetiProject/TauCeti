@@ -88,25 +88,24 @@ theorem IsPolynomialPath.exists_polynomial_linearMap [Finite ι] {Q : ℝ → ι
     ∃ p : ℝ[X], p.natDegree ≤ d ∧ ∀ t, p.eval t = f (Q t) := by
   classical
   let _ := Fintype.ofFinite ι
-  let w : ι → ℝ := fun i ↦ f (Pi.single i 1)
+  let w : ι → ℝ := fun i ↦ f (fun j ↦ if i = j then 1 else 0)
   obtain ⟨p, hp, he⟩ := hQ.exists_polynomial_dotProduct (IsPolynomialPath.const w)
   refine ⟨p, hp, fun t ↦ ?_⟩
-  rw [he, _root_.dotProduct]
-  conv_rhs => rw [pi_eq_sum_univ' (Q t), map_sum]
-  simp only [map_smul, smul_eq_mul, w]
+  rw [he, f.pi_apply_eq_sum_univ]
+  simp only [_root_.dotProduct, smul_eq_mul, w]
 
-/-- If a path in a subspace has polynomial coordinates in the ambient space,
-it has the same degree bound in any basis of the subspace. -/
-theorem IsPolynomialPath.basis_repr [Finite ι] {E : Type*}
-    [AddCommGroup E] [Module ℝ E] {W : Submodule ℝ E} {v : ℝ → W}
-    (e : E ≃ₗ[ℝ] (ι → ℝ)) (hv : IsPolynomialPath d (fun t ↦ e (v t).val))
-    (b : Module.Basis σ ℝ W) :
+/-- If a path has polynomial coordinates under an injective linear map, its
+coordinates in any basis have the same degree bound. -/
+theorem IsPolynomialPath.basis_repr [Finite ι] {W : Type*}
+    [AddCommGroup W] [Module ℝ W] {v : ℝ → W}
+    (e : W →ₗ[ℝ] (ι → ℝ)) (he : Function.Injective e)
+    (hv : IsPolynomialPath d (fun t ↦ e (v t))) (b : Module.Basis σ ℝ W) :
     IsPolynomialPath d (fun t i ↦ b.repr (v t) i) := by
+  obtain ⟨g, hg⟩ := e.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.mpr he)
   refine ⟨fun i ↦ ?_⟩
-  obtain ⟨f, hf⟩ := (b.coord i).exists_extend
-  obtain ⟨p, hp, he⟩ := hv.exists_polynomial_linearMap (f.comp e.symm.toLinearMap)
+  obtain ⟨p, hp, h⟩ := hv.exists_polynomial_linearMap ((b.coord i).comp g)
   refine ⟨p, hp, fun t ↦ ?_⟩
-  rw [he, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rw [← Module.Basis.coord_apply, ← hf, LinearMap.comp_apply, Submodule.subtype_apply]
+  rw [h, LinearMap.comp_apply, ← LinearMap.comp_apply g e, hg, LinearMap.id_apply,
+    Module.Basis.coord_apply]
 
 end TauCeti.Polynomial
