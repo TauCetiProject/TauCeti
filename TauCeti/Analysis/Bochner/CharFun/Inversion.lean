@@ -14,7 +14,6 @@ import TauCeti.Analysis.Bochner.BochnerTheorem
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -245,12 +244,12 @@ theorem charFunDensity_eq_of_eq_withDensity [IsFiniteMeasure μ] (h : Integrable
     (fun x ↦ charFunDensity_nonneg x) hf₀ ((eq_withDensity_charFunDensity h).symm.trans hμ)
 
 /-- The mass of a set under a finite measure with integrable characteristic function is the integral
-of the inversion density over the set. -/
+of the inversion density over the set. The set need not be measurable. -/
 theorem measureReal_eq_setIntegral_charFunDensity [IsFiniteMeasure μ] (h : Integrable (charFun μ))
-    {s : Set ℝ} (hs : NullMeasurableSet s) : μ.real s = ∫ x in s, charFunDensity μ x := by
+    (s : Set ℝ) : μ.real s = ∫ x in s, charFunDensity μ x := by
   conv_lhs => rw [eq_withDensity_charFunDensity h]
-  exact TauCeti.MeasureTheory.measureReal_withDensity_ofReal (ae_of_all _ charFunDensity_nonneg)
-    hs continuous_charFunDensity.aemeasurable
+  rw [withDensity_real_apply', integral_eq_lintegral_of_nonneg_ae
+    (ae_of_all _ charFunDensity_nonneg) continuous_charFunDensity.aestronglyMeasurable]
 
 /-- The mass of `[u, v]` under a finite measure with integrable characteristic function differs
 from the integral of another inversion density over `[u, v]` by at most `v - u` times `(2π)⁻¹` times
@@ -259,7 +258,7 @@ theorem abs_measureReal_Icc_sub_integral_charFunDensity_le [IsFiniteMeasure μ] 
     (hμ : Integrable (charFun μ)) (hμ' : Integrable (charFun μ')) {u v : ℝ} (huv : u ≤ v) :
     |μ.real (Set.Icc u v) - ∫ x in u..v, charFunDensity μ' x| ≤
       (2 * π)⁻¹ * (∫ t, ‖charFun μ t - charFun μ' t‖) * (v - u) := by
-  rw [measureReal_eq_setIntegral_charFunDensity hμ nullMeasurableSet_Icc,
+  rw [measureReal_eq_setIntegral_charFunDensity hμ,
     TauCeti.intervalIntegral.integral_Icc_eq_intervalIntegral huv,
     ← intervalIntegral.integral_sub (continuous_charFunDensity.intervalIntegrable _ _)
       (continuous_charFunDensity.intervalIntegrable _ _), ← Real.norm_eq_abs,

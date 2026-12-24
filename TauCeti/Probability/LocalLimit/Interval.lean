@@ -24,10 +24,10 @@ then
 
 `a i * ρ i [x, x + h] - h g ((x - b i) / a i) → 0`
 
-uniformly in `x` and in bounded `h ≥ 0`, where `g` is the continuous density of `ν` given by
-Fourier inversion, `MeasureTheory.Measure.charFunDensity`. The characteristic functions of
-`μ i` need not be integrable, and `ρ i` need not have a density. For `ν = 0` the conclusion is that
-`a i * ρ i [x, x + h] → 0` uniformly.
+uniformly in `x` and in bounded `h ≥ 0`, where `g` is the Fourier inversion function
+`MeasureTheory.Measure.charFunDensity` of `ν`: the continuous density of `ν` if `ν` is finite, and
+`0` otherwise. The characteristic functions of `μ i` need not be integrable, and `ρ i` need not have
+a density. For `ν = 0` the conclusion is that `a i * ρ i [x, x + h] → 0` uniformly.
 
 This is the analytic half of Stone's local limit theorem. The probabilistic half checks the
 hypothesis on the characteristic functions; see `TauCeti.Probability.localLimit_nonlattice` for
@@ -75,9 +75,10 @@ variable {μ : ι → Measure ℝ} [∀ i, IsFiniteMeasure (μ i)]
 
 /-- The error of the local approximation at the scale `A`: if the characteristic function of
 `μ` smoothed by the Pólya law of parameter `T A` is within `2 π κ` of that of `ν` in `L¹`, the
-density of `ν` is at most `G` and oscillates by at most `κ` over distances `(H + s) / A`, and the
-intervals of length `H / A` have `μ`-mass at most `C / A`, then the error on intervals of length
-`h / A` with `0 ≤ h ≤ H` is at most `C (4 / (π T s)) + 2 s G + 2 κ (H + 2 s)`. -/
+inversion function of `ν` is at most `G` and oscillates by at most `κ` over distances
+`(H + s) / A`, and the intervals of length `H / A` have `μ`-mass at most `C / A`, then the error on
+intervals of length `h / A` with `0 ≤ h ≤ H` is at most
+`C (4 / (π T s)) + 2 s G + 2 κ (H + 2 s)`. -/
 private theorem abs_mul_measureReal_Icc_sub_le (μ : Measure ℝ) [IsFiniteMeasure μ]
     (hν : Integrable (charFun ν)) {A s T H κ G C : ℝ} (hA : 0 < A) (hs : 0 < s) (hT : 0 < T)
     (hκ : (2 * π)⁻¹ * ∫ t, ‖charFun (μ ∗ polyaMeasure (T * A)) t - charFun ν t‖ ≤ κ)
@@ -184,7 +185,8 @@ such as the laws of partial sums, let `a i → ∞` be scales and `b i` centres,
 integrable characteristic function. Suppose that for every `T > 0` the characteristic functions of
 the images of `ρ i` under `x ↦ (x - b i) / a i`, cut off to `(-T a i, T a i]`, converge to that of
 `ν` in `L¹`. Then `a i * ρ i [x, x + h] - h g ((x - b i) / a i) → 0`, where `g` is the inversion
-density of `ν`, uniformly in `x` and in `h` in bounded subsets of `[0, ∞)`. -/
+function `ν.charFunDensity`, uniformly in `x` and in `h` in bounded subsets of `[0, ∞)`. If `ν` is
+finite, `g` is its continuous density; otherwise `g = 0`. -/
 theorem eventually_abs_mul_measureReal_Icc_sub_charFunDensity_le {ρ : ι → Measure ℝ}
     [∀ i, IsFiniteMeasure (ρ i)] {b : ι → ℝ} (ha : Tendsto a l atTop)
     (hν : Integrable (charFun ν))

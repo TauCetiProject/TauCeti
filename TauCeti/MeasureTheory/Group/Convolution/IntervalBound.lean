@@ -35,10 +35,13 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   function dominated by `C` times the indicator of `[a, b]` is at most `C * B`.
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_conv_of_measure_Icc_le`: the convolution of a
   finite measure with a measure of uniformly bounded interval masses is locally finite.
-* `MeasureTheory.Measure.measureReal_Icc_mul_le_conv_real_Icc` and
+* `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc`,
+  `MeasureTheory.Measure.measureReal_Icc_mul_le_conv_real_Icc` and
   `MeasureTheory.Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le`: the mass of an interval
   under `μ ∗ ρ` against the masses under `μ` of the interval shortened or lengthened by `r`, up to
-  the mass of `ρ` outside `[-r, r]`; the second needs the uniform bound for `μ`.
+  the mass of `ρ` outside `[-r, r]`; the last needs the uniform bound for `μ`.
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_conv`: a measure whose convolution with a
+  nonzero s-finite measure is locally finite is itself locally finite.
 * `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if the masses under `μ ∗ ρ` of the
   intervals near `[y, y + d]` are close to `γ` times their lengths, so is the mass of `[y, y + d]`
   under `μ`.
@@ -95,13 +98,34 @@ theorem isLocallyFiniteMeasure_conv_of_measure_Icc_le {ρ η : Measure ℝ} [IsF
 /-- Widening `[a, b]` by `r` on both sides absorbs a perturbation of size at most `r`: the mass of
 `[a, b]` under `μ` times the mass of `[-r, r]` under `ρ` is at most the mass of `[a - r, b + r]`
 under `μ ∗ ρ`. -/
-theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ρ] (a b r : ℝ) :
-    μ.real (Icc a b) * ρ.real (Icc (-r) r) ≤ (μ ∗ ρ).real (Icc (a - r) (b + r)) := by
-  rw [conv, map_measureReal_apply (by fun_prop) measurableSet_Icc, ← measureReal_prod_prod]
-  refine measureReal_mono fun p hp ↦ ?_
+theorem measure_Icc_mul_le_conv_Icc (μ ρ : Measure ℝ) [SFinite ρ] (a b r : ℝ) :
+    μ (Icc a b) * ρ (Icc (-r) r) ≤ (μ ∗ ρ) (Icc (a - r) (b + r)) := by
+  rw [conv, map_apply (by fun_prop) measurableSet_Icc, ← prod_prod]
+  refine measure_mono fun p hp ↦ ?_
   obtain ⟨⟨h₁, h₂⟩, h₃, h₄⟩ := hp
   exact ⟨by linarith, by linarith⟩
+
+/-- The bound `MeasureTheory.Measure.measure_Icc_mul_le_conv_Icc` for real-valued masses, when
+`μ ∗ ρ` is locally finite. -/
+theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [SFinite ρ]
+    [IsLocallyFiniteMeasure (μ ∗ ρ)] (a b r : ℝ) :
+    μ.real (Icc a b) * ρ.real (Icc (-r) r) ≤ (μ ∗ ρ).real (Icc (a - r) (b + r)) := by
+  simp only [measureReal_def, ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono isCompact_Icc.measure_ne_top (measure_Icc_mul_le_conv_Icc μ ρ a b r)
+
+/-- If `μ ∗ ρ` is locally finite and `ρ` is nonzero, then `μ` is locally finite. -/
+theorem isLocallyFiniteMeasure_of_conv (μ ρ : Measure ℝ) [SFinite ρ] [NeZero ρ]
+    [IsLocallyFiniteMeasure (μ ∗ ρ)] : IsLocallyFiniteMeasure μ := by
+  -- Some interval `[-n, n]` has positive mass under `ρ`.
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ρ (Icc (-(n : ℝ)) n) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne ρ (measure_univ_eq_zero.1 ?_)
+    refine measure_mono_null (fun x _ ↦ ?_) (measure_iUnion_null h)
+    obtain ⟨n, hn⟩ := exists_nat_ge |x|
+    exact mem_iUnion.2 ⟨n, abs_le.1 hn⟩
+  refine ⟨fun x ↦ ⟨Icc (x - 1) (x + 1), Icc_mem_nhds (by linarith) (by linarith), ?_⟩⟩
+  exact ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top isCompact_Icc.measure_ne_top
+    (measure_Icc_mul_le_conv_Icc μ ρ (x - 1) (x + 1) n)) hn
 
 /-- A perturbation of size at most `r` moves the mass of `[a, b]` inside `[a - r, b + r]`, and a
 larger one contributes at most `C` times its probability, when `C` bounds the masses of all
@@ -131,13 +155,15 @@ theorem conv_real_Icc_le_of_forall_measureReal_Icc_le {μ ρ : Measure ℝ} [IsL
 /-- **Removing the smoothing.** Let `ρ` be a probability law with mass at most `τ` outside
 `[-r, r]`, and let `C` bound the `μ`-masses of the intervals of length `d`. If every subinterval
 `[u, v]` of `[y - r, y + d + r]` has mass within `κ (v - u)` of `(v - u) γ` under `μ ∗ ρ`, then
-`[y, y + d]` has mass within `C τ + 2 r γ + κ (d + 2 r)` of `d γ` under `μ`. -/
-theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsFiniteMeasure μ]
-    [IsProbabilityMeasure ρ] {r τ C κ γ d y : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
+`[y, y + d]` has mass within `C τ + 2 r γ + κ (d + 2 r)` of `d γ` under `μ`. The measure `μ` may
+be infinite, as long as `μ ∗ ρ` is locally finite. -/
+theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    [IsLocallyFiniteMeasure (μ ∗ ρ)] {r τ C κ γ d y : ℝ} (hr : 0 ≤ r) (hd : 0 ≤ d)
     (hρ : ρ.real (Icc (-r) r)ᶜ ≤ τ) (hC : ∀ c, μ.real (Icc c (c + d)) ≤ C)
     (hconv : ∀ u v, u ≤ v → y - r ≤ u → v ≤ y + d + r →
       |(μ ∗ ρ).real (Icc u v) - (v - u) * γ| ≤ κ * (v - u)) :
     |μ.real (Icc y (y + d)) - d * γ| ≤ C * τ + 2 * r * γ + κ * (d + 2 * r) := by
+  have := isLocallyFiniteMeasure_of_conv μ ρ
   have hC₀ : 0 ≤ C := measureReal_nonneg.trans (hC 0)
   have hτ : C * ρ.real (Icc (-r) r)ᶜ ≤ C * τ := by gcongr
   have hτ₀ : 0 ≤ C * τ := (mul_nonneg hC₀ measureReal_nonneg).trans hτ

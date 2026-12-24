@@ -25,10 +25,10 @@ characteristic function is a product.
 
 Covering an interval by balls of radius `ε` bounds the mass of `[x, y]` for every `x ≤ y`, with
 `(y - x) / 2 + ε` in place of `ε`
-(`MeasureTheory.Measure.measureReal_Icc_le_integral_norm_charFun`). For measures `ρ i` and scales
-`a i`, if the characteristic functions of `ρ i`, cut off to `(-T a i, T a i]` for one `T > 0`,
-converge in `L¹` to an integrable function, then the intervals of length `H / a i` have `ρ i`-mass
-at most `C / a i`, uniformly in their position
+(`MeasureTheory.Measure.measureReal_Icc_le_integral_norm_charFun`). For finite measures
+`ρ i` and real scales `a i`, if the characteristic functions of `ρ i`, cut off to
+`(-T a i, T a i]` for one `T > 0`, converge in `L¹` to an integrable function, then there is a
+constant `C` such that eventually `a i * ρ i [c, c + H / a i] ≤ C` for every `c`
 (`Filter.Tendsto.exists_eventually_mul_measureReal_Icc_le`).
 
 The proof smooths `μ` with the Fejér kernel `T / 2 * sinc (T * (x - v) / 2) ^ 2`. Its integral

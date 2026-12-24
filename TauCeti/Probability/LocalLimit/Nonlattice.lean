@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Law
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.CentralLimitTheorem
-import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Probability.Distributions.Gaussian.CharFun
@@ -52,7 +51,8 @@ at most `2 T √n ηⁿ` plus a Gaussian tail.
 With an infinite second moment, let `φ` be the characteristic function of `X 0`. For every `M`,
 `|φ(t)|² ≤ 1 - M t²` for small `|t|`. With `M = 1` this holds for `|t| < δ₀`, so for `T < δ₀` and
 every `δ > 0` it bounds `|φ|` by some `η < 1` on `δ ≤ |t| ≤ T`, whether or not the law is lattice.
-Hence `∫_{|t| ≤ T} |φ(t)|ⁿ dt ≤ √(2π / (n M)) + 2 T ηⁿ` with `M` as large as we like. By Esseen's
+Hence `∫_{|t| ≤ T} |φ(t)|ⁿ dt ≤ √(2π / (n M)) + 2 T ηⁿ` with `M` as large as we like
+(`TauCeti.Probability.exists_forall_tendsto_sqrt_mul_integral_norm_charFun_pow`). By Esseen's
 concentration inequality this integral, for a small `T`, bounds `P(Sₙ ∈ [x, x + h])` up to a factor
 that depends only on `H` and `T`.
 
@@ -61,8 +61,6 @@ that depends only on `H` and `T`.
 * `TauCeti.Probability.localLimit_nonlattice`: Stone's local limit theorem at the scale `√n`.
 * `TauCeti.Probability.eventually_sqrt_mul_measureReal_sum_mem_Icc_le_of_not_memLp`: with an
   infinite second moment, `√n · P(Sₙ ∈ [x, x + h]) → 0` uniformly, for lattice laws as well.
-* `TauCeti.Probability.exists_forall_tendsto_sqrt_mul_integral_norm_charFun_pow`: for a law with an
-  infinite second moment, `√n ∫_{-T}^{T} |φ(t)|ⁿ dt → 0` for all small `T`.
 
 ## References
 
@@ -108,45 +106,6 @@ private theorem eventually_abs_sqrt_mul_measureReal_sum_mem_Icc_sub_le (hindep :
     (by simpa only [Function.comp_apply, hφ] using hlim) H hε] with n hn x h hh
   have h₁ := hn x h hh
   rwa [map_measureReal_apply_of_aemeasurable (hS n) measurableSet_Icc] at h₁
-
-/-- **Decay of the powers of a characteristic function near `0`.** If a probability measure on `ℝ`
-has an infinite second moment and characteristic function `φ`, then there is `δ₀ > 0` such that
-`√n ∫_{-T}^{T} |φ(t)|ⁿ dt → 0` for every `T ∈ [0, δ₀)`. The law may be a lattice law; `δ₀` depends
-on it, since `|φ|` returns to `1` at nonzero frequencies for a lattice law. -/
-theorem exists_forall_tendsto_sqrt_mul_integral_norm_charFun_pow {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (hμ : ¬ MemLp id 2 μ) :
-    ∃ δ₀ > 0, ∀ T, 0 ≤ T → T < δ₀ →
-      Tendsto (fun n : ℕ ↦ √n * ∫ t in -T..T, ‖charFun μ t‖ ^ n) atTop (𝓝 0) := by
-  -- On `|t| < δ₀` we have `‖φ t‖ ^ 2 ≤ 1 - t ^ 2`.
-  obtain ⟨δ₀, hδ₀, hφ₀⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ 1
-  refine ⟨δ₀, hδ₀, fun T hT hTδ ↦ tendsto_order.2 ⟨fun c hc ↦ .of_forall fun n ↦ hc.trans_le ?_,
-    fun ε hε ↦ ?_⟩⟩
-  · exact mul_nonneg (Real.sqrt_nonneg _)
-      (intervalIntegral.integral_nonneg (neg_le_self hT) fun _ _ ↦ by positivity)
-  -- Near `0`, `‖φ t‖ ^ 2 ≤ 1 - M t ^ 2`, for `M` as large as we like.
-  set ε' := ε / (2 * π) with hε'
-  have hε'₀ : 0 < ε' := by positivity
-  obtain ⟨δ, hδ, hnear⟩ := exists_mul_sq_le_one_sub_norm_charFun_sq hμ (2 / (π * ε' ^ 2))
-  have hfar (t : ℝ) (h₁ : δ ≤ |t|) (h₂ : |t| ≤ T) : ‖charFun μ t‖ ≤ √(1 - δ ^ 2) := by
-    refine Real.le_sqrt_of_sq_le ?_
-    have h₃ := hφ₀ t (h₂.trans_lt hTδ)
-    have h₄ : δ ^ 2 ≤ t ^ 2 := by
-      rw [← sq_abs t]
-      gcongr
-    linarith
-  have hη : √(1 - δ ^ 2) < 1 := (Real.sqrt_lt' one_pos).2 (by linarith [pow_pos hδ 2])
-  have hpow := (tendsto_sqrt_mul_pow_of_lt_one (Real.sqrt_nonneg _) hη).const_mul (2 * T)
-  rw [mul_zero] at hpow
-  filter_upwards [eventually_ne_atTop 0, hpow.eventually (gt_mem_nhds (half_pos hε))] with n hn hηn
-  have hint := integral_norm_pow_le_sqrt_add measurable_charFun (by positivity) hT
-    (Real.sqrt_nonneg _) hnear hfar hn
-  have hgauss := inv_two_pi_mul_sqrt_mul_sqrt_eq hε'₀ hn
-  rw [inv_mul_eq_iff_eq_mul₀ (by positivity)] at hgauss
-  calc _ ≤ √n * (√(2 * π / (n * (2 / (π * ε' ^ 2)))) + 2 * T * √(1 - δ ^ 2) ^ n) := by gcongr
-    _ = ε / 2 + 2 * T * (√n * √(1 - δ ^ 2) ^ n) := by
-        rw [mul_add, hgauss, hε']
-        field_simp
-    _ < ε := by linarith
 
 /-- **Interval probabilities of sums with an infinite second moment.** If the summands are
 independent and identically distributed but not square integrable, then
