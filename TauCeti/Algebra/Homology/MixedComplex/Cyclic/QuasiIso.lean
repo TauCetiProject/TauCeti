@@ -27,6 +27,9 @@ the colimit of the `F_p`, and in an abelian category in which colimits indexed b
 homology commutes with this colimit. This is the bounded-below column filtration argument of the
 classical proof. The exactness of sequential colimits holds for instance for modules over a ring.
 
+For mixed complexes which vanish in negative degrees, the induction on the degree through Connes'
+`SBI` sequence does work, and it needs no exactness of colimits.
+
 ## Main definitions
 
 * `TauCeti.MixedComplex.cyclicTrunc`: the subcomplex `F_p CC(M)` of the first `p` columns, with
@@ -50,6 +53,8 @@ classical proof. The exactness of sequential colimits holds for instance for mod
   quasi-isomorphisms on every `F_p`.
 * `TauCeti.MixedComplex.quasiIso_cyclicMap`: a quasi-isomorphism of mixed complexes induces a
   quasi-isomorphism of cyclic complexes, that is, isomorphisms on cyclic homology.
+* `TauCeti.MixedComplex.quasiIso_cyclicMap_of_isZero`: the same for mixed complexes which vanish in
+  negative degrees, in any abelian category with countable coproducts.
 * `TauCeti.MixedComplex.quasiIso_of_quasiIso_cyclicMap`: conversely, a morphism inducing a
   quasi-isomorphism of cyclic complexes is a quasi-isomorphism, in any abelian category with
   countable coproducts.
@@ -546,6 +551,46 @@ theorem quasiIso_cyclicMap [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape �
   exact quasiIso_of_isColimit M.isColimitCyclicTruncCocone N.isColimitCyclicTruncCocone
     (cyclicTruncDiagramMap f) (cyclicMap f) fun p ↦ (cyclicTruncToCyclic_naturality f p).symm
 
+/-- The map induced by a morphism of mixed complexes on the short complexes
+`(M, b) ⟶ CC(M) ⟶ CC(M)[2]`. -/
+private noncomputable abbrev cyclicShortComplexMap (f : M ⟶ N) :
+    M.cyclicShortComplex ⟶ N.cyclicShortComplex where
+  τ₁ := f.hom
+  τ₂ := cyclicMap f
+  τ₃ := HomologicalComplex.restrictionMap (cyclicMap f) _
+  comm₁₂ := toCyclic_naturality f
+  comm₂₃ := cyclicS_naturality f
+
+/-- **Quasi-isomorphism invariance of cyclic homology, for mixed complexes which vanish in negative
+degrees.** In this case no exactness of colimits is needed: cyclic homology is determined by
+`b`-homology through Connes' `SBI` sequence, by induction on the degree. -/
+theorem quasiIso_cyclicMap_of_isZero (hM : ∀ n < 0, IsZero (M.complex.X n))
+    (hN : ∀ n < 0, IsZero (N.complex.X n)) {f : M ⟶ N} (hf : quasiIso C f) :
+    QuasiIso (cyclicMap f) := by
+  have hf' : QuasiIso (cyclicShortComplexMap f).τ₁ := hf
+  have h (k : ℕ) : ∀ n : ℤ, n < k → IsIso (HomologicalComplex.homologyMap (cyclicMap f) n) := by
+    induction k with
+    | zero =>
+      exact fun n hn ↦ ⟨0, (M.isZero_cyclic_homology_of_neg hM hn).eq_of_src _ _,
+        (N.isZero_cyclic_homology_of_neg hN hn).eq_of_src _ _⟩
+    | succ k ih =>
+      intro n hn
+      have h₃ (i : ℤ) (hi : i ≤ n + 1) :
+          IsIso (HomologicalComplex.homologyMap (cyclicShortComplexMap f).τ₃ i) := by
+        have := ih (i - 2) (by push_cast at hn; lia)
+        have h := ChainComplex.homologyMap_restrictionMap_restrictionAddHomologyIso_hom (-2)
+          (cyclicMap f) i (i - 2) (sub_eq_add_neg i 2).symm
+        rw [← Iso.eq_comp_inv] at h
+        rw [h]
+        infer_instance
+      refine HomologicalComplex.HomologySequence.isIso_homologyMap_τ₂ (cyclicShortComplexMap f)
+        M.cyclicShortComplex_shortExact N.cyclicShortComplex_shortExact n (fun i hi ↦ ?_)
+        inferInstance (h₃ n (by lia)) fun _ _ ↦ inferInstance
+      have := h₃ i (by rw [ComplexShape.down_Rel] at hi; lia)
+      infer_instance
+  rw [quasiIso_iff]
+  exact fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2 (h (n + 1).toNat n (by lia))
+
 /-- A morphism of mixed complexes inducing a quasi-isomorphism of cyclic complexes is a
 quasi-isomorphism: by Connes' `SBI` sequence, `b`-homology is determined by `CC` and its
 renumbering `CC[2]`. -/
@@ -555,14 +600,8 @@ theorem quasiIso_of_quasiIso_cyclicMap {f : M ⟶ N} (hf : QuasiIso (cyclicMap f
       (ComplexShape.embeddingDown'Add 1 (-2))) :=
     (HomologicalComplex.quasiIso_restrictionMap_iff_of_surjective _
       (ComplexShape.embeddingDown'Add_f_surjective 1 _) (cyclicMap f)).2 hf
-  let φ : M.cyclicShortComplex ⟶ N.cyclicShortComplex :=
-    { τ₁ := f.hom
-      τ₂ := cyclicMap f
-      τ₃ := HomologicalComplex.restrictionMap (cyclicMap f) _
-      comm₁₂ := toCyclic_naturality f
-      comm₂₃ := cyclicS_naturality f }
-  exact HomologicalComplex.HomologySequence.quasiIso_τ₁ φ M.cyclicShortComplex_shortExact
-    N.cyclicShortComplex_shortExact hf this
+  exact HomologicalComplex.HomologySequence.quasiIso_τ₁ (cyclicShortComplexMap f)
+    M.cyclicShortComplex_shortExact N.cyclicShortComplex_shortExact hf this
 
 /-- A morphism of mixed complexes is a quasi-isomorphism if and only if it induces a
 quasi-isomorphism of cyclic complexes, in an abelian category with countable coproducts in which

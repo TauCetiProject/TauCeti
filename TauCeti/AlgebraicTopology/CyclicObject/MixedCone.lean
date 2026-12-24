@@ -89,7 +89,8 @@ variable [HasBinaryBiproducts C]
 
 /-- The mixed cone of a precyclic object `X`: the mapping cone of `1 - T : (X, b') ⟶ (X, b)`,
 extended by zero to negative degrees, with the operator `B` given by the norm `N`. -/
-@[implicit_reducible]
+-- The body is exposed so that the results on `MixedComplex.cofiber` apply to the mixed cone.
+@[expose, implicit_reducible]
 noncomputable def mixedCone : MixedComplex C :=
   .cofiber (extendMap X.oneSubCyclicOperatorHom e) (extendMap X.cyclicNormHom e)
     X.extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom
@@ -269,6 +270,8 @@ lemma isZero_mixedCone_X_of_isZero (h : ∀ n, IsZero (X.obj n)) (i : ℤ) :
 variable {X}
 
 /-- The map of mixed cones induced by a morphism of precyclic objects. -/
+-- The body is exposed so that the results on `MixedComplex.cofiberMap` apply.
+@[expose]
 noncomputable def mixedConeMap (f : X ⟶ Y) : X.mixedCone ⟶ Y.mixedCone :=
   MixedComplex.cofiberMap _ _ _ _ (extendMap (barComplexMap f) e)
     (extendMap (hochschildComplexMap f) e)
@@ -425,6 +428,8 @@ variable [HasBinaryBiproducts C]
 
 /-- The comparison from the mixed cone of a cyclic object to its mixed complex,
 `(x, y) ↦ x + (1 - T) s y`. -/
+-- The body is exposed so that the results on `MixedComplex.cofiberToOfContraction` apply.
+@[expose]
 noncomputable def mixedConeComparison : X.toPrecyclic.mixedCone ⟶ X.mixedComplex :=
   MixedComplex.cofiberToOfContraction ..
 
