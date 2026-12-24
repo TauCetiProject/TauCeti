@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.Dobrushin
-import Mathlib.LinearAlgebra.Matrix.Notation
 
 /-!
 # Dobrushin's contraction and submultiplicativity on small state spaces
@@ -66,23 +65,9 @@ theorem dobrushinCoeff_lazyBool : lazyBool.dobrushinCoeff = 1 / 2 := by
 /-- The column-minimum bound `1 - 1/2` of the lazy kernel on two states is attained: each
 column has least entry `1/4`. -/
 theorem one_sub_sum_iInf_lazyBool_real_singleton :
-    1 - ∑ z, ⨅ x, (lazyBool x).real {z} = lazyBool.dobrushinCoeff := by
-  have hcol (z : Bool) : ⨅ x, (lazyBool x).real {z} = 1 / 4 := by
-    have hval (x : Bool) : (lazyBool x).real {z} = if x = z then 3 / 4 else 1 / 4 := by
-      have hfin (μ : Measure Bool) [IsFiniteMeasure μ] : ((2⁻¹ : ℝ≥0∞) • μ) {z} ≠ ∞ := by
-        rw [smul_apply, smul_eq_mul]
-        exact ENNReal.mul_ne_top (by simp) (measure_ne_top _ _)
-      rw [lazyBool_apply, measureReal_add_apply (hfin _) (hfin _), measureReal_ennreal_smul_apply,
-        measureReal_ennreal_smul_apply]
-      cases x <;> cases z <;> simp [uniformOn_univ, Measure.real] <;> norm_num
-    refine le_antisymm ((ciInf_le (Set.finite_range _).bddBelow (!z)).trans_eq ?_)
-      (le_ciInf fun x ↦ ?_)
-    · rw [hval]
-      simp
-    rw [hval]
-    split_ifs <;> norm_num
-  rw [dobrushinCoeff_lazyBool, Fintype.sum_bool, hcol, hcol]
-  norm_num
+    1 - ∑ z, ⨅ x, (lazyBool x).real {z} = lazyBool.dobrushinCoeff :=
+  (Kernel.dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul
+    ENNReal.inv_two_add_inv_two lazyBool_apply).symm
 
 /-! ### Contraction -/
 
@@ -95,7 +80,8 @@ theorem not_tvDist_bind_div_two_le_dobrushinCoeff_mul :
       (Kernel.const Bool uniformBool).dobrushinCoeff *
         (tvDist (uniformBool + uniformBool) uniformBool / 2) := by
   have h₀ : (Kernel.const Bool uniformBool).dobrushinCoeff = 0 :=
-    (Kernel.tvBetweenStarts_one_eq_zero_iff _).2 fun _ _ ↦ rfl
+    (Kernel.tvBetweenStarts_one_eq_zero_iff _).2 fun _ _ ↦ by
+      rw [Kernel.const_apply, Kernel.const_apply]
   have h₁ : (uniformBool + uniformBool).bind (Kernel.const Bool uniformBool) =
       uniformBool + uniformBool := by
     rw [Measure.const_comp, add_apply, measure_univ, one_add_one_eq_two, two_smul]
@@ -109,11 +95,12 @@ theorem not_tvDist_bind_div_two_le_dobrushinCoeff_mul :
 theorem dobrushinCoeff_id_bool : (Kernel.id : Kernel Bool Bool).dobrushinCoeff = 1 := by
   -- `Kernel.id` is defined as the deterministic kernel of `id`.
   rw [Kernel.id]
-  exact Kernel.dobrushinCoeff_deterministic _ (x := false) (y := true) Bool.false_ne_true
+  exact Kernel.dobrushinCoeff_deterministic_eq_one_of_ne _ (x := false) (y := true)
+    Bool.false_ne_true
 
 /-- For the identity kernel on two states the contraction is an equality, with coefficient `1`:
 no factor below `1` bounds it. -/
-theorem tvDist_bind_id (μ ν : Measure Bool) :
+theorem tvDist_bind_id_div_two_eq_dobrushinCoeff_mul (μ ν : Measure Bool) :
     tvDist (μ.bind (Kernel.id : Kernel Bool Bool)) (ν.bind Kernel.id) / 2 =
       (Kernel.id : Kernel Bool Bool).dobrushinCoeff * (tvDist μ ν / 2) := by
   rw [dobrushinCoeff_id_bool, one_mul, Measure.id_comp, Measure.id_comp]
@@ -138,18 +125,19 @@ abbrev sendToTwo : Kernel (Fin 3) (Fin 3) := Kernel.deterministic ![2, 2, 0] (.o
 /-- The deterministic kernel `mergeTwo` has Dobrushin coefficient `1`: it keeps `0` and `1`
 apart. -/
 theorem dobrushinCoeff_mergeTwo : mergeTwo.dobrushinCoeff = 1 :=
-  Kernel.dobrushinCoeff_deterministic _ (x := 0) (y := 1) (by decide)
+  Kernel.dobrushinCoeff_deterministic_eq_one_of_ne _ (x := 0) (y := 1) (by decide)
 
 /-- The deterministic kernel `sendToTwo` has Dobrushin coefficient `1`: it keeps `0` and `2`
 apart. -/
 theorem dobrushinCoeff_sendToTwo : sendToTwo.dobrushinCoeff = 1 :=
-  Kernel.dobrushinCoeff_deterministic _ (x := 0) (y := 2) (by decide)
+  Kernel.dobrushinCoeff_deterministic_eq_one_of_ne _ (x := 0) (y := 2) (by decide)
 
 /-- The kernel `sendToTwo ∘ₖ mergeTwo` sends every state to `2`, so it has Dobrushin
 coefficient `0`. -/
 theorem dobrushinCoeff_sendToTwo_comp_mergeTwo : (sendToTwo ∘ₖ mergeTwo).dobrushinCoeff = 0 := by
   rw [Kernel.deterministic_comp_deterministic, Kernel.tvBetweenStarts_one_eq_zero_iff]
   intro x y
+  rw [Kernel.deterministic_apply, Kernel.deterministic_apply]
   fin_cases x <;> fin_cases y <;> rfl
 
 /-- Submultiplicativity can be strict: the coefficient `0` of `sendToTwo ∘ₖ mergeTwo` is below
