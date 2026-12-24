@@ -16,17 +16,17 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.TrivialAction
 /-!
 # Locally trivial characters of the absolute Galois group of a number field
 
-Let `K` be a number field. A continuous homomorphism from `G_K` to a discrete monoid that is
-trivial on the decomposition groups at almost all finite places is trivial. In cohomological terms,
+Let `K` be a number field. A continuous homomorphism from `G_K` to a `T₁` monoid that is trivial
+on the decomposition groups at almost all finite places is trivial. In cohomological terms,
 `Sha¹(K, A) = 0` for every discrete abelian group `A` with trivial action of `G_K`, for example for
 `A = ℤ/n`.
 
-The kernel of such a homomorphism `χ` is an open normal subgroup of `G_K`. Its fixed field `E` is a
-finite Galois extension of `K`. If `χ` is trivial on the decomposition group at `v`, then `E`
-embeds into `K_v`, so the
-decomposition groups of `E/K` above `v` are trivial, so `v` splits completely in `E`. By Bauer's
-criterion (`IntermediateField.le_iff_eventually_splitCompletely_imp_splitCompletely`), an extension
-in which almost all places split completely is trivial.
+The kernel of such a homomorphism `χ` is a closed normal subgroup of `G_K`. Its fixed field is a
+union of finite Galois extensions `F` of `K`. If `χ` is trivial on the decomposition group at `v`,
+then `F` embeds into `K_v`, so the decomposition groups of `F/K` above `v` are trivial, so `v`
+splits completely in `F`. By Bauer's criterion
+(`IntermediateField.le_iff_eventually_splitCompletely_imp_splitCompletely`), a finite extension in
+which almost all places split completely is trivial.
 
 The localization maps are those of Mathlib's `ContinuousCohomology.tateShafarevich`, along
 `G_{K_v} → G_K`. The infinite places are not needed: with them the kernel can only become smaller.
@@ -34,7 +34,7 @@ The localization maps are those of Mathlib's `ContinuousCohomology.tateShafarevi
 ## Main results
 
 * `ContinuousMonoidHom.eq_one_of_forall_absoluteGaloisGroup_map_eq_one`: a continuous
-  homomorphism from `G_K` to a discrete monoid that is trivial on almost all decomposition
+  homomorphism from `G_K` to a `T₁` monoid that is trivial on almost all decomposition
   groups is trivial.
 * `TopRep.tateShafarevich_one_eq_bot_of_notMem`: a class in `H¹(G_K, A)`, for the
   trivial action on a discrete `A`, that vanishes at almost all finite places is zero.
@@ -50,6 +50,7 @@ The localization maps are those of Mathlib's `ContinuousCohomology.tateShafarevi
 public section
 
 open IsDedekindDomain NumberField
+open scoped IntermediateField
 
 namespace TauCeti.ClassFieldTheory
 
@@ -60,37 +61,45 @@ universe u
 variable {K : Type u} [Field K] [NumberField K]
 
 /-- **A homomorphism that is trivial on almost all decomposition groups is trivial.** Let `χ` be a
-continuous homomorphism from the absolute Galois group of a number field `K` to a discrete monoid,
-for example the multiplicative monoid of a discrete ring. If `χ` is trivial on the image of
-`G_{K_v}` for every finite place `v` outside a finite set `S`, then `χ` is trivial. -/
+continuous homomorphism from the absolute Galois group of a number field `K` to a monoid with a `T₁`
+topology, for example a discrete monoid or `GLₙ(ℚ_p)`. If `χ` is trivial on the image of `G_{K_v}`
+for every finite place `v` outside a finite set `S`, then `χ` is trivial. -/
 theorem _root_.ContinuousMonoidHom.eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*}
-    [Monoid A] [TopologicalSpace A] [DiscreteTopology A] (χ : Field.absoluteGaloisGroup K →ₜ* A)
+    [Monoid A] [TopologicalSpace A] [T1Space A] (χ : Field.absoluteGaloisGroup K →ₜ* A)
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hχ : ∀ v ∉ S, ∀ g : Field.absoluteGaloisGroup (v.adicCompletion K),
       χ (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) g) = 1) : χ = 1 := by
-  -- The kernel of `χ` is an open normal subgroup. Its fixed field `E` is a finite Galois extension
-  -- of `K`.
+  -- The kernel of `χ` is a closed normal subgroup. Its fixed field `E` is Galois over `K`.
   let ψ : Gal(AlgebraicClosure K/K) →* A := χ.toMonoidHom
-  have hψ : IsOpen (ψ.ker : Set Gal(AlgebraicClosure K/K)) :=
-    (MonoidHom.continuous_iff_isOpen_ker ψ).1 χ.continuous
+  have hψ : IsClosed (ψ.ker : Set Gal(AlgebraicClosure K/K)) :=
+    isClosed_singleton.preimage χ.continuous
   have : ψ.ker.Normal := ψ.normal_ker
   let E : IntermediateField K (AlgebraicClosure K) := IntermediateField.fixedField ψ.ker
-  have hE : E.fixingSubgroup = ψ.ker := IntermediateField.fixingSubgroup_fixedField_of_isOpen hψ
-  have : FiniteDimensional K E := IntermediateField.finiteDimensional_fixedField_of_isOpen hψ
-  have : IsGalois K E := ⟨⟩
-  have : NumberField E := NumberField.of_module_finite K E
+  have hE : E.fixingSubgroup = ψ.ker := InfiniteGalois.fixingSubgroup_fixedField ⟨ψ.ker, hψ⟩
   have : NumberField (⊥ : IntermediateField K (AlgebraicClosure K)) :=
     NumberField.of_module_finite K _
-  -- Outside `S` every place splits completely in `E`, so `E ≤ K` by Bauer's criterion.
   have hbot : E ≤ ⊥ := by
-    refine (IntermediateField.le_iff_eventually_splitCompletely_imp_splitCompletely E ⊥).2 ?_
+    intro x hx
+    -- `x` lies in a finite Galois extension `F` of `K` inside `E`.
+    have : FiniteDimensional K K⟮x⟯ :=
+      IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
+    let F : IntermediateField K (AlgebraicClosure K) :=
+      IntermediateField.normalClosure K K⟮x⟯ (AlgebraicClosure K)
+    have hFE : F ≤ E := IntermediateField.normalClosure_le_iff_of_normal.2 <|
+      IntermediateField.adjoin_simple_le_iff.2 hx
+    have : IsGalois K F := ⟨⟩
+    have : NumberField F := NumberField.of_module_finite K F
+    suffices hF : F ≤ ⊥ from
+      hF (IntermediateField.le_normalClosure _ (IntermediateField.mem_adjoin_simple_self K x))
+    -- Outside `S` every place splits completely in `F`, so `F ≤ K` by Bauer's criterion.
+    refine (IntermediateField.le_iff_eventually_splitCompletely_imp_splitCompletely F ⊥).2 ?_
     filter_upwards [S.eventually_cofinite_notMem] with v hv _
-    obtain ⟨j⟩ := E.nonempty_algHom_of_forall_absoluteGaloisGroup_map (L := v.adicCompletion K)
-      fun g x hx ↦ (IntermediateField.mem_fixingSubgroup_iff E _).1
-        (hE.ge (MonoidHom.mem_ker.2 (hχ v hv g))) x hx
-    obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (R := 𝓞 K) (B := 𝓞 E) v
+    obtain ⟨j⟩ := F.nonempty_algHom_of_forall_absoluteGaloisGroup_map (L := v.adicCompletion K)
+      fun g y hy ↦ (IntermediateField.mem_fixingSubgroup_iff E _).1
+        (hE.ge (MonoidHom.mem_ker.2 (hχ v hv g))) y (hFE hy)
+    obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (R := 𝓞 K) (B := 𝓞 F) v
     have : w.asIdeal.LiesOver v.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.1 hw
-    exact (NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K E v.asIdeal w.asIdeal).2
+    exact (NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K F v.asIdeal w.asIdeal).2
       (j.stabilizer_eq_bot_of_algHom_adicCompletion (w := w))
   have hker : ψ.ker = ⊤ := by
     rw [← hE, le_bot_iff.1 hbot, IntermediateField.fixingSubgroup_bot]

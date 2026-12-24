@@ -658,11 +658,11 @@ theorem H1EquivOfSmulEqSelf_explicitRes1 (htriv : ∀ (g : G) (m : M), g • m =
     Additive.toMul (H1EquivOfSmulEqSelf (fun (s : S) (m : M) ↦ htriv s m)
         (explicitRes1 G M S x)) =
       (Additive.toMul (H1EquivOfSmulEqSelf htriv x)).comp
-        (ContinuousMonoidHom.subgroupSubtype S) := by
-  induction x using QuotientAddGroup.induction_on with
-  | _ c =>
-    ext s
-    simp [explicitRes1_mk, cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+        (ContinuousMonoidHom.subgroupSubtype S) :=
+  ContinuousMonoidHom.ext fun s ↦ Multiplicative.toAdd.injective <|
+    H1EquivOfSmulEqSelf_explicitMap1 htriv (fun (s : S) (m : M) ↦ htriv s m)
+      (ContinuousMonoidHom.subgroupSubtype S) (AddMonoidHom.id M) continuous_id
+      (ContinuousMonoidHom.id_subgroupSubtype_smul M S) x s
 
 /-- Restriction on explicit `H¹` is the compatible-pair pullback along the inclusion of the
 subgroup with the identity on the coefficients, the degree-one counterpart of
