@@ -20,8 +20,8 @@ root takes values in `(-1, 0)`. For a root `αᵢ` this file studies the set
 (`RootPairing.Base.affineRootLevels`). For `f ∈ W_ext` it is the half-line `{k | m ≤ k}` for an
 integer `m` (`RootPairing.Base.exists_affineRootLevels_eq_Ici`), because `αᵢ` takes its values on
 `f(-A)` strictly between two consecutive integers `-m` and `1 - m`
-(`RootPairing.Base.exists_forall_root'_apply_neg_mem_Ioo`). For `f = 1` the integer `m` is `1` for a
-positive root and `0` for a negative one.
+(`RootPairing.exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup`). For `f = 1` the
+integer `m` is `1` for a positive root and `0` for a negative one.
 
 These sets describe the intersections of root groups with conjugates of an Iwahori subgroup. Let
 `G` be a split group over a discretely valued field with ring of integers `𝒪` and uniformizer
@@ -123,32 +123,14 @@ section LinearOrder
 variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] [Nonempty ι] [P.IsCrystallographic]
   [P.IsReduced] [P.IsIrreducible] {b} {i : ι} {f : N ≃ᵃ[R] N} {x : N} {k : ℤ}
 
-/-- **On the image of the base alcove under an element of the extended affine Weyl group, a root
-takes its values strictly between two consecutive integers `-m` and `1 - m`.** -/
-theorem exists_forall_root'_apply_neg_mem_Ioo (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
-    ∃ m : ℤ, ∀ x ∈ fundamentalAlcove P b, P.root' i (f (-x)) ∈ Ioo (-m : R) (1 - m) := by
-  obtain ⟨j, n, hj⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf i
-  obtain ⟨l, hl⟩ := exists_intCast_lt_root'_lt (P := P) (b := b) j
-  refine ⟨l + 1 - n, fun x hx ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := hl x hx
-  rw [hj, map_neg]
-  push_cast
-  constructor <;> linarith
-
-/-- An element of the extended affine Weyl group carries the base alcove off all root
-hyperplanes. -/
-theorem root'_apply_neg_ne_intCast (hf : f ∈ P.extendedAffineWeylGroup)
-    (hx : x ∈ fundamentalAlcove P b) (i : ι) (k : ℤ) : P.root' i (f (-x)) ≠ k :=
-  P.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup hf (fun j l h ↦
-    root'_ne_intCast_of_mem_fundamentalAlcove hx j (-l) (by simp [← h])) i k
-
 /-- For an element `f` of the extended affine Weyl group, `k` is a level of `αᵢ` on `f(-A)` as soon
 as `αᵢ + k` is nonnegative at one point of `f(-A)`. -/
 theorem mem_affineRootLevels_iff_of_mem (hf : f ∈ P.extendedAffineWeylGroup)
     (hx : x ∈ fundamentalAlcove P b) :
     k ∈ b.affineRootLevels i f ↔ 0 ≤ P.root' i (f (-x)) + k := by
   refine ⟨fun h ↦ h x hx, fun h y hy ↦ ?_⟩
-  obtain ⟨m, hm⟩ := exists_forall_root'_apply_neg_mem_Ioo (b := b) hf i
+  obtain ⟨m, hm⟩ :=
+    exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup (b := b) hf i
   have hmk : m - 1 < k := by
     have : (m : R) - 1 < k := by linarith [(hm x hx).2]
     exact_mod_cast this
@@ -178,7 +160,8 @@ theorem affineRootLevels_subset_Ici {c : ℤ}
 /-- **For an element of the extended affine Weyl group the levels of a root form a half-line.** -/
 theorem exists_affineRootLevels_eq_Ici (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
     ∃ m : ℤ, b.affineRootLevels i f = Ici m := by
-  obtain ⟨m, hm⟩ := exists_forall_root'_apply_neg_mem_Ioo (b := b) hf i
+  obtain ⟨m, hm⟩ :=
+    exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup (b := b) hf i
   refine ⟨m, (affineRootLevels_subset_Ici fun x hx ↦ (hm x hx).2).antisymm fun k hk ↦ ?_⟩
   have : (m : R) ≤ k := by exact_mod_cast mem_Ici.1 hk
   exact mem_affineRootLevels.2 fun x hx ↦ by linarith [(hm x hx).1]
@@ -211,7 +194,7 @@ theorem affineRootLevels_one_of_isPos (hi : b.IsPos i) : b.affineRootLevels i 1 
 theorem mem_affineRootLevels_reflectionPerm_self (hf : f ∈ P.extendedAffineWeylGroup) :
     k ∈ b.affineRootLevels (P.reflectionPerm i i) f ↔ -k ∉ b.affineRootLevels i f := by
   obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
-  have hne := root'_apply_neg_ne_intCast hf hx i k
+  have hne := root'_apply_neg_ne_intCast_of_mem_extendedAffineWeylGroup hf hx i k
   rw [mem_affineRootLevels_iff_of_mem hf hx, mem_affineRootLevels_iff_of_mem hf hx,
     root'_reflectionPerm_self, LinearMap.neg_apply, not_le, Int.cast_neg]
   exact ⟨fun h ↦ by linarith [lt_of_le_of_ne (by linarith) hne], fun h ↦ by linarith⟩

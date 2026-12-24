@@ -445,7 +445,7 @@ theorem isShrunken_coweightAffineHom_mul_iff {z : N ≃ᵃ[R] N} (g : P.Aut)
       -- on `g z(-A)`.
       rw [Base.affineRootLevels_one_of_isPos hxi] at hsub
       have hle := Base.mem_affineRootLevels.1 (hsub self_mem_Ici) v₀ hv₀
-      have hne := Base.root'_apply_neg_ne_intCast hz hv₀ i (-1)
+      have hne := root'_apply_neg_ne_intCast_of_mem_extendedAffineWeylGroup hz hv₀ i (-1)
       push_cast at hle hne
       refine mem_shrunkenSet.1 (h v₀ hv₀) _ ((mem_posRoots P b _).2 hxi) ?_
       rw [hval]
