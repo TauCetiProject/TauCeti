@@ -229,6 +229,7 @@ theorem hasWeakFDerivOn_of_forall_hasCompactSupport (hu : LocallyIntegrableOn u 
   have hΦu (n : ℕ) : HasWeakFDerivOn μ Ω (fun x ↦ Φ n (u x))
       fun x ↦ (fderiv ℝ (Φ n) (u x)).comp (D x) := by
     refine (hasWeakFDerivOn_iff_coordinates (Module.finBasis ℝ F)).2 fun i ↦ ?_
+    rw [← LinearMap.coe_toContinuousLinearMap' ((Module.finBasis ℝ F).coord i)]
     set L : F →L[ℝ] ℝ := ((Module.finBasis ℝ F).coord i).toContinuousLinearMap
     refine (h (fun y ↦ L (Φ n y)) (L.contDiff.comp ((hΦ n).of_le (by simp)))
       ((hΦc n).comp_left (map_zero L)) (by rw [hΦ0, map_zero])).congr_ae_deriv
