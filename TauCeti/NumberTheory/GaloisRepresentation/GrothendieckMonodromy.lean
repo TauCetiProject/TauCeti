@@ -11,8 +11,8 @@ import Mathlib.Analysis.Matrix.Normed
 import TauCeti.GroupTheory.Index.PowRoot
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.NumberTheory.Padics.SmallHom
-import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 import TauCeti.RepresentationTheory.Exp.PadicInt
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -48,8 +48,8 @@ of `I_K` with an automorphism of `V` that intertwines it with its Frobenius conj
 
 ## Main results
 
-* `TauCeti.exists_isOpen_forall_apply_eq_one`: an open subgroup of inertia acts through the `ℓ`-adic
-  tame character.
+* `TauCeti.exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one`: an open subgroup
+  of inertia acts through the `ℓ`-adic tame character.
 * `TauCeti.exists_hasExpMonodromy_of_semiconjBy`: existence of the monodromy operator for a
   representation of inertia with a Frobenius intertwiner.
 * `TauCeti.exists_hasExpMonodromy_inertiaSubgroup`: existence of the monodromy operator.
@@ -137,6 +137,12 @@ end Small
 
 variable (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ])
 
+/-- Conjugation by an element of `G_K` is continuous on inertia. -/
+private theorem continuous_conjNormal (w : Field.absoluteGaloisGroup K) :
+    Continuous (MulAut.conjNormal w : inertiaSubgroup K ≃* inertiaSubgroup K) := by
+  rw [← ContinuousAut.toMulAut_conjNormal, ContinuousAut.coe_toMulAut]
+  exact map_continuous _
+
 /-! ### Uniqueness of the monodromy and the conjugation relation -/
 
 section Unique
@@ -166,7 +172,7 @@ theorem _root_.Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_s
   rw [← LinearMap.smul_comp]
   refine hN.comp_eq_smul_comp hN (φ := (MulAut.conjNormal w).toMonoidHom) ?_ (fun σ ↦ ?_)
     fun J hJ ↦ ?_
-  · exact ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
+  · exact continuous_conjNormal w
   · simp [← Module.End.mul_eq_comp, ← map_mul]
   · obtain ⟨σ, hσ, hu⟩ := exists_isUnit_algebraMap_inertiaPadicTameCharacter (E := E) hℓ T J hJ
     refine ⟨σ, hσ, hu, ?_⟩
@@ -186,8 +192,8 @@ variable {E V : Type*} [NormedField E] [NormedAlgebra ℚ_[ℓ] E] [AddCommGroup
 representation of `I_K` on a finite-dimensional vector space over a normed extension of `ℚ_ℓ`,
 continuous in each vector. There is an open subgroup `J` of `I_K` such that `ρ σ = 1` for each
 `σ ∈ J` with trivial `ℓ`-adic tame character. -/
-theorem exists_isOpen_forall_apply_eq_one {ρ : Representation E (inertiaSubgroup K) V}
-    (hρ : ∀ v, Continuous (ρ · v)) :
+theorem exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one
+    {ρ : Representation E (inertiaSubgroup K) V} (hρ : ∀ v, Continuous (ρ · v)) :
     ∃ J : Subgroup (inertiaSubgroup K), IsOpen (J : Set (inertiaSubgroup K)) ∧
       ∀ σ ∈ J, inertiaPadicTameCharacter K hℓ σ = 1 → ρ σ = 1 := by
   classical
@@ -234,24 +240,19 @@ theorem exists_hasExpMonodromy_of_semiconjBy [Module ℚ V]
   have := IsModuleTopology.toContinuousSMul E V
   have := IsModuleTopology.toContinuousAdd E V
   have : T2Space V := ModuleTopology.t2Space (Module.finBasis E V)
-  obtain ⟨J, hJ, hJρ⟩ := exists_isOpen_forall_apply_eq_one hℓ hρ
+  obtain ⟨J, hJ, hJρ⟩ :=
+    exists_isOpen_forall_apply_eq_one_of_inertiaPadicTameCharacter_eq_one hℓ hρ
   have hker : ∀ σ ∈ J, inertiaTameCoordinate K hℓ T σ = 1 → ρ σ = 1 := fun σ hσ h ↦
     hJρ σ hσ ((inertiaTameCoordinate_eq_one_iff hℓ T).1 h)
-  have hc : Continuous (MulAut.conjNormal φ : inertiaSubgroup K ≃* inertiaSubgroup K) :=
-    ((continuous_const.mul continuous_subtypeVal).mul continuous_const).subtype_mk _
   simp only [← toAdd_inertiaTameCoordinate hℓ T]
   -- Shrink `J` to the elements whose conjugate by `φ` is also in `J`.
   refine Representation.exists_hasExpMonodromy (t := inertiaTameCoordinate K hℓ T)
     (J := J ⊓ J.comap (MulAut.conjNormal φ).toMonoidHom) hρ (inertiaTameCoordinate_surjective hℓ T)
-    (hJ.inter (hJ.preimage hc)) (fun σ hσ ↦ hker σ hσ.1) fun σ hσ ↦ ?_
+    (hJ.inter (hJ.preimage (continuous_conjNormal φ))) (fun σ hσ ↦ hker σ hσ.1) fun σ hσ ↦ ?_
   -- Conjugation by a Frobenius lift is the `q`-th power map modulo the kernel of `t`.
-  have hconj : inertiaPadicTameCharacter K hℓ (MulAut.conjNormal φ σ) =
-      inertiaPadicTameCharacter K hℓ σ ^ Nat.card 𝓀[K] :=
-    (congrArg (inertiaPadicTameCharacter K hℓ) (Subtype.ext (MulAut.conjNormal_apply φ σ))).trans
-      (hφ.inertiaPadicTameCharacter_conj σ.property)
   have hτ : ρ (MulAut.conjNormal φ σ * (σ ^ Nat.card 𝓀[K])⁻¹) = 1 := by
     refine hJρ _ (J.mul_mem hσ.2 (J.inv_mem (J.pow_mem hσ.1 _))) ?_
-    rw [map_mul, map_inv, map_pow, hconj, mul_inv_cancel]
+    rw [map_mul, map_inv, map_pow, hφ.inertiaPadicTameCharacter_conjNormal, mul_inv_cancel]
   have hpow : ρ (MulAut.conjNormal φ σ) = ρ σ ^ Nat.card 𝓀[K] := by
     rw [← inv_mul_cancel_right (MulAut.conjNormal φ σ) (σ ^ Nat.card 𝓀[K]), map_mul, hτ, one_mul,
       map_pow]

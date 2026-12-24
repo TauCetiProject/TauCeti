@@ -229,8 +229,7 @@ theorem isoOfExpMonodromy_apply {ρ : Representation E W V} {N : Module.End E V}
     (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasExpMonodromy τ' N) {c : E}
     (hc : ∀ w, τ' w = τ w + (1 - (q : E) ^ (deg w).toAdd) * c) (v : V) :
     isoOfExpMonodromy hτ hτ0 hτ' hτ0' h h' hc v = exp (-c • N) v := by
-  rw [isoOfExpMonodromy, Iso.coe_ofBijective]
-  rfl
+  rw [isoOfExpMonodromy, Iso.coe_ofBijective, Hom.coe_mk, Representation.IntertwiningMap.coe_mk]
 
 end Coboundary
 

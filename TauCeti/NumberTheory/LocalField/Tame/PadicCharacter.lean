@@ -56,6 +56,8 @@ generator of each `ℤ_ℓ(1)`; the Frobenius twist is not visible in it.
   Galois action on `ℤ_ℓ(1)`, for a prime `ℓ`.
 * `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conj`: conjugation by an arithmetic
   Frobenius lift raises it to the `q`-th power.
+* `TauCeti.IsArithFrobeniusLift.inertiaPadicTameCharacter_conjNormal`: the same result, for the
+  automorphism `MulAut.conjNormal` of inertia.
 * `TauCeti.nonempty_continuousMulEquiv_piPadicInt`: tame inertia `I_K/P_K` is isomorphic, as a
   topological group, to `∏_{ℓ ≠ p} ℤ_ℓ`.
 
@@ -178,6 +180,16 @@ theorem IsArithFrobeniusLift.inertiaPadicTameCharacter_conj {φ : Gal(AlgebraicC
   have : NeZero ℓ := ⟨ne_zero_of_coprime_ringChar hℓ⟩
   rw [inertiaPadicTameCharacter_apply, inertiaTameCharacter_conj, hφ.smul_eq_pow, map_pow,
     inertiaPadicTameCharacter_apply]
+
+/-- Conjugation by an arithmetic Frobenius lift `φ`, as the automorphism `MulAut.conjNormal φ` of
+inertia, is the `q`-th power on the `ℓ`-adic tame character. -/
+theorem IsArithFrobeniusLift.inertiaPadicTameCharacter_conjNormal {φ : Field.absoluteGaloisGroup K}
+    (hφ : IsArithFrobeniusLift K φ) (σ : inertiaSubgroup K) :
+    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal φ σ) =
+      inertiaPadicTameCharacter K hℓ σ ^ Nat.card 𝓀[K] :=
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
+  (congrArg _ (Subtype.ext (MulAut.conjNormal_apply φ σ))).trans
+    (hφ.inertiaPadicTameCharacter_conj σ.property)
 
 /-! ### Tame inertia as a product of `ℓ`-adic integers -/
 

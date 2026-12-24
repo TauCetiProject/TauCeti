@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.LinearAlgebra.End.Exp

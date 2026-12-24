@@ -27,9 +27,11 @@ times the coordinate of `σ`.
 ## Main results
 
 * `TauCeti.inertiaTameCoordinate_surjective`: the tame coordinate is surjective.
-* `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`: conjugation multiplies it by the cyclotomic
+* `TauCeti.inertiaPadicTameCharacter_conjNormal`, `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`:
+  conjugation multiplies the `ℓ`-adic tame character and the tame coordinate by the cyclotomic
   character.
-* `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: it is not zero on an open subgroup.
+* `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: each open subgroup of inertia contains an
+  element at which it is not zero.
 * `TauCeti.exists_isUnit_algebraMap_inertiaPadicTameCharacter`: in a commutative `ℚ_ℓ`-algebra, its
   image takes a unit value on each open subgroup.
 * `TauCeti.toAdd_inertiaTameCoordinate_eq_mul`: the dependence on the choice of `T`.
@@ -77,22 +79,30 @@ theorem inertiaTameCoordinate_surjective : Function.Surjective (inertiaTameCoord
   exact ((ContinuousAddMonoidHom.surjective_toMultiplicative_iff _).2 <| by
     simpa using T.surjective).comp (inertiaPadicTameCharacter_surjective K hℓ)
 
+variable {hℓ} in
+/-- Conjugation by `w ∈ G_K` multiplies the `ℓ`-adic tame character, with values in the
+`ℤ_ℓ`-module `ℤ_ℓ(1)`, by the cyclotomic character of `w`. -/
+theorem inertiaPadicTameCharacter_conjNormal (w : Field.absoluteGaloisGroup K)
+    (σ : inertiaSubgroup K) :
+    inertiaPadicTameCharacter K hℓ (MulAut.conjNormal w σ) =
+      .ofAdd ((localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) •
+        (inertiaPadicTameCharacter K hℓ σ).toAdd) := by
+  rw [localCyclotomicCharacter_apply]
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` by definition.
+  exact (congrArg _ (Subtype.ext (MulAut.conjNormal_apply w σ))).trans <|
+    (inertiaPadicTameCharacter_conj w σ.property).trans <|
+      congrArg Multiplicative.ofAdd (galoisRepresentation_apply_eq_smul (F := K) _ _)
+
 /-- **Conjugation by `w ∈ G_K` multiplies the tame coordinate by the cyclotomic character** of
 `w`. -/
 theorem toAdd_inertiaTameCoordinate_conjNormal (w : Field.absoluteGaloisGroup K)
     (σ : inertiaSubgroup K) :
     (inertiaTameCoordinate K hℓ T (MulAut.conjNormal w σ)).toAdd =
       (localCyclotomicCharacter ℓ K w : ℤ_[ℓ]) * (inertiaTameCoordinate K hℓ T σ).toAdd := by
-  have h : MulAut.conjNormal w σ =
-      ⟨w * σ * w⁻¹, (inertiaSubgroup_normal K).conj_mem σ σ.property w⟩ :=
-    Subtype.ext (MulAut.conjNormal_apply w σ)
-  have h' := inertiaPadicTameCharacter_conj (hℓ := hℓ) w σ.property
-  rw [toAdd_inertiaTameCoordinate, h]
-  refine (congrArg (fun x ↦ T (Multiplicative.toAdd x)) h').trans ?_
-  refine (congrArg T (galoisRepresentation_apply_eq_smul (F := K) _ _)).trans ?_
-  rw [map_smul, smul_eq_mul, toAdd_inertiaTameCoordinate, localCyclotomicCharacter_apply]
+  rw [toAdd_inertiaTameCoordinate, inertiaPadicTameCharacter_conjNormal, toAdd_ofAdd, map_smul,
+    smul_eq_mul, toAdd_inertiaTameCoordinate]
 
-/-- The tame coordinate is not zero on an open subgroup of inertia. -/
+/-- Each open subgroup of inertia contains an element at which the tame coordinate is not zero. -/
 theorem exists_toAdd_inertiaTameCoordinate_ne_zero {J : Subgroup (inertiaSubgroup K)}
     (hJ : IsOpen (J : Set (inertiaSubgroup K))) :
     ∃ σ ∈ J, (inertiaTameCoordinate K hℓ T σ).toAdd ≠ 0 := by

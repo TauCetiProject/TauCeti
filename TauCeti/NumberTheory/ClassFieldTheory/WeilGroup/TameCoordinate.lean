@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
 import Mathlib.Tactic.LinearCombination
+import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
 /-!
@@ -37,8 +38,8 @@ representations, `ρ(w) = exp (τ_Φ(w) N) r(w)`.
 * `TauCeti.ClassFieldTheory.coe_localCyclotomicCharacter_weilToAbsolute`: `χ(w) = q ^ deg w`.
 * `TauCeti.ClassFieldTheory.weilTameCoordinate_mul`: the cocycle relation.
 * `TauCeti.ClassFieldTheory.continuous_weilTameCoordinate`: continuity for the Weil topology.
-* `TauCeti.ClassFieldTheory.exists_weilTameCoordinate_ne_zero`: `τ_Φ` is not zero on the inertia
-  elements of an open subgroup.
+* `TauCeti.ClassFieldTheory.exists_weilTameCoordinate_ne_zero`: each open subgroup contains an
+  element of inertia at which `τ_Φ` is not zero.
 * `TauCeti.ClassFieldTheory.exists_isUnit_algebraMap_weilTameCoordinate`: in a commutative
   `ℚ_ℓ`-algebra, its image takes a unit value at such elements.
 * `TauCeti.ClassFieldTheory.weilTameCoordinate_eq_mul`: the dependence on `T`.
@@ -73,19 +74,13 @@ theorem coe_localCyclotomicCharacter_weilToAbsolute (hℓ : ℓ.Coprime (ringCha
     ((localCyclotomicCharacter ℓ K (weilToAbsolute K w) : ℤ_[ℓ]) : ℚ_[ℓ]) =
       (Nat.card 𝓀[K] : ℚ_[ℓ]) ^ (weilDegree K w).toAdd := by
   obtain ⟨Φ, hΦ⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-  obtain ⟨σ, hσ⟩ := exists_eq_inertiaToWeil_mul_zpow (weilDegree_eq_ofAdd_one_iff.2 hΦ) w
-  -- The left side is a homomorphism `f : W_K → ℚ_ℓ`, trivial on inertia and equal to `q` at `Φ`.
-  let f : WeilGroup K →* ℚ_[ℓ] := (PadicInt.Coe.ringHom (p := ℓ) : ℤ_[ℓ] →* ℚ_[ℓ]).comp <|
-    (Units.coeHom ℤ_[ℓ]).comp <|
-      (localCyclotomicCharacter ℓ K : _ →* ℤ_[ℓ]ˣ).comp (weilToAbsolute K)
-  have hf (x : WeilGroup K) :
-      f x = ((localCyclotomicCharacter ℓ K (weilToAbsolute K x) : ℤ_[ℓ]) : ℚ_[ℓ]) := rfl
-  have hfσ : f (inertiaToWeil K σ) = 1 := by
-    simp [hf, localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ σ.property]
-  have hfΦ : f Φ = Nat.card 𝓀[K] := by
-    rw [hf, hΦ.coe_localCyclotomicCharacter ℓ hℓ, PadicInt.coe_natCast]
-  calc _ = f (inertiaToWeil K σ * Φ ^ (weilDegree K w).toAdd) := by rw [← hσ, hf]
-    _ = _ := by simp only [map_mul, map_zpow, hfσ, hfΦ, one_mul]
+  -- `χ` is trivial on inertia, so it is the unramified character with value `χ(Φ) = q` at `Φ`.
+  have h := DFunLike.congr_fun (GaloisRep.eq_weilUnramifiedCharacter _
+    ((localCyclotomicCharacter ℓ K : _ →* ℤ_[ℓ]ˣ).comp (weilToAbsolute K))
+    (fun _ hw ↦ localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hw) hΦ rfl) w
+  have h' := congrArg (Units.map (PadicInt.Coe.ringHom (p := ℓ) : ℤ_[ℓ] →* ℚ_[ℓ])) h
+  simpa [map_zpow, Units.val_zpow_eq_zpow_val, Units.ext_iff,
+    -localCyclotomicCharacter_apply, hΦ.coe_localCyclotomicCharacter ℓ hℓ] using h'
 
 /-! ### The tame coordinate -/
 
