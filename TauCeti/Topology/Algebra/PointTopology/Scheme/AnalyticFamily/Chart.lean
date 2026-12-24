@@ -348,13 +348,14 @@ dimension one over `Spec K`, and `t` a regular function on an open `U` with nonz
 at a `K`-point `x`: some point `y` with values in the dual numbers `K[ε]`, reducing to `x` modulo
 `ε`, has nonzero `ε`-part at `t`. Then `z ↦ t(z)` is a chart at `x`, a homeomorphism from an open
 neighbourhood of `x` onto an open subset of `K`, and its inverse is an analytic family of points at
-every point of the target: every regular function is analytic in the coordinate `t`. The point `x`
-lies in `U`, since at a point outside `U` the value of `t` is `0`. -/
+every point of the target: every regular function is analytic in the coordinate `t`. The underlying
+points of the source lie in `U`; for `x` this holds since at a point outside `U` the value of `t` is
+`0`. -/
 theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X.Opens}
     {t : Γ(X, U)} (ht : ∃ y : Points (R := K[ε]) f, mapAlgHom (fstHom K K K) y = x ∧
       (y.val.sectionValue t).snd ≠ 0) :
     ∃ e : OpenPartialHomeomorph (Points (R := K) f) K, x ∈ e.source ∧
-      (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
+      (∀ z ∈ e.source, z.val (closedPoint K) ∈ U ∧ e z = z.val.sectionValue t) ∧
         ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
   obtain ⟨y, rfl, hyt⟩ := ht
   -- `y` factors through `U`, since the value of `t` at `y` is not the junk value `0`, so `x` does
@@ -374,20 +375,22 @@ theorem exists_openPartialHomeomorph_sectionValue {x : Points (R := K) f} {U : X
       rw [Fintype.sum_unique]
       exact mul_ne_zero (fun h ↦ hc (funext fun _ ↦ h)) hyt⟩
   let u := ContinuousLinearEquiv.funUnique Unit K K
-  exact ⟨e.transHomeomorph u.toHomeomorph, hxe, fun p hp ↦ (he p hp).right (), fun w hw ↦
-    (han (u.symm w) hw).comp_analyticAt ((u.symm : K →L[K] Unit → K).analyticAt w)⟩
+  exact ⟨e.transHomeomorph u.toHomeomorph, hxe,
+    fun p hp ↦ ⟨(he p hp).left, (he p hp).right ()⟩, fun w hw ↦
+      (han (u.symm w) hw).comp_analyticAt ((u.symm : K →L[K] Unit → K).analyticAt w)⟩
 
 /-- **Analytic charts on a smooth curve.** On a scheme smooth of relative dimension one over
 `Spec K`, every `K`-point `x` lies in the source of a chart given by a regular function `t` on an
-open neighbourhood `U` of the underlying point of `x`: a homeomorphism `z ↦ t(z)` from an open
+open `U` containing the underlying points of the source: a homeomorphism `z ↦ t(z)` from an open
 neighbourhood of `x` onto an open subset of `K`, whose inverse is an analytic family of points at
 every point of the target. -/
 theorem exists_openPartialHomeomorph_isAnalyticFamilyAt (x : Points (R := K) f) :
     ∃ (U : X.Opens) (t : Γ(X, U)) (e : OpenPartialHomeomorph (Points (R := K) f) K),
-      x.val (closedPoint K) ∈ U ∧ x ∈ e.source ∧ (∀ z ∈ e.source, e z = z.val.sectionValue t) ∧
-        ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
-  obtain ⟨U, t, y, hU, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
+      x ∈ e.source ∧
+        (∀ z ∈ e.source, z.val (closedPoint K) ∈ U ∧ e z = z.val.sectionValue t) ∧
+          ∀ w ∈ e.target, IsAnalyticFamilyAt e.symm w := by
+  obtain ⟨U, t, y, -, hy, hyt⟩ := exists_sectionValue_snd_ne_zero one_ne_zero x
   obtain ⟨e, he⟩ := exists_openPartialHomeomorph_sectionValue ⟨y, hy, hyt⟩
-  exact ⟨U, t, e, hU, he⟩
+  exact ⟨U, t, e, he⟩
 
 end TauCeti.SchemePointTopology

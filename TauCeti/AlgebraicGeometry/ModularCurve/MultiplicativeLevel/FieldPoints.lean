@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChang
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FieldPoints.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Points
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
-public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Basic
+public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.PrimitiveRoot
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.Algebra.Module.ZMod.Val
@@ -31,6 +31,11 @@ point group.
 For a unit `a` modulo `N`, the diamond operator precomposes the embedding with the power
 map `ζ ↦ ζ^a`. Pullback along a change of variables transports the marked points by the
 inverse coordinate change. These comparisons include levels one through three.
+
+Over any field with a primitive `N`-th root of unity `ζ`, evaluation at `ζ` identifies the level
+structures with the points of exact order `N`
+(`WeierstrassCurve.multiplicativeLevelEquivExactOrder`), and the diamond operator of `a` multiplies
+the point by `a`.
 
 ## References
 
@@ -156,5 +161,69 @@ theorem equivVariableChange_multiplicativeLevelPointsEquiv_map (C : VariableChan
   simp only [Category.assoc, ← toEllObjVariableChangeIso_hom_total,
     EllipticCurveGeom.muHomPullback_left_torsionι_assoc, EllObj.Hom.toEllObj_hom_base,
     GroupScheme.diagonalizableBaseChangeMap_id, Category.id_comp]
+
+/-! ### Evaluation at a primitive root of unity -/
+
+section PrimitiveRoot
+
+omit [IsSepClosed F]
+
+variable {ζ : F} (hζ : IsPrimitiveRoot ζ N)
+
+/-- **Multiplicative levels as points of exact order `N`.** Over a field with a primitive `N`-th
+root of unity `ζ`, evaluation at `ζ` identifies the multiplicative level structures on an elliptic
+Weierstrass equation with its points of exact order `N`. -/
+noncomputable def multiplicativeLevelEquivExactOrder :
+    (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj) ≃
+      {P : W.toAffine.Point // addOrderOf P = N} :=
+  (((multiplicativeLevelIsoGammaOne hζ.isPrimitiveSection).app (op W.toEllObj)).toEquiv.trans
+    (gammaOneEquiv W.toEllObj)).trans <|
+    (W.toEllipticCurveGeomPointsMulEquiv.toEquiv.trans Multiplicative.toAdd).subtypeEquiv
+      fun P ↦ by
+        rw [EllipticCurveGeom.isOfExactOrder_iff_isOfNaiveExactOrder
+            hζ.isPrimitiveSection.natCast_residueField_ne_zero,
+          EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq,
+          ← W.toEllipticCurveGeomPointsMulEquiv.orderOf_eq, ← orderOf_ofAdd_eq_addOrderOf]
+        simp only [Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ofAdd_toAdd]
+
+/-- `multiplicativeLevelEquivExactOrder` evaluates the immersion `μ_N ↪ E[N]` at `ζ`. -/
+theorem symm_ofAdd_coe_multiplicativeLevelEquivExactOrder
+    (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
+    W.toEllipticCurveGeomPointsMulEquiv.symm
+        (.ofAdd (W.multiplicativeLevelEquivExactOrder hζ α).val) =
+      (GroupScheme.muPointsMulEquiv F N).symm hζ.toRootsOfUnity ≫
+        (multiplicativeLevelEquiv W.toEllObj α).val ≫ W.toEllipticCurveGeom.torsionι N := by
+  have h := gammaOneEquiv_multiplicativeLevelIsoGammaOne_hom_app hζ.isPrimitiveSection
+    W.toEllObj α
+  rw [toEllObj_structureMap, GroupScheme.muSectionPullback_id] at h
+  rw [← h, MulEquiv.symm_apply_eq]
+  simp only [multiplicativeLevelEquivExactOrder, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, ofAdd_toAdd, Iso.toEquiv_fun, Iso.app_hom]
+
+/-- Over a separably closed field, `multiplicativeLevelEquivExactOrder` evaluates the embedding
+of the group of roots of unity into the point group at `ζ`. -/
+theorem coe_multiplicativeLevelEquivExactOrder [IsSepClosed F]
+    (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
+    (W.multiplicativeLevelEquivExactOrder hζ α).val =
+      (W.multiplicativeLevelPointsEquiv hζ.neZero'.out α).val (.ofMul hζ.toRootsOfUnity) := by
+  rw [multiplicativeLevelPointsEquiv_apply, toMul_ofMul, Category.assoc,
+    ← symm_ofAdd_coe_multiplicativeLevelEquivExactOrder, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+
+/-- The diamond operator of a unit `a` modulo `N` multiplies the value at `ζ` by `a`. -/
+@[simp]
+theorem coe_multiplicativeLevelEquivExactOrder_multiplicativeLevelDiamondHom_app (a : (ZMod N)ˣ)
+    (α : (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj)) :
+    (W.multiplicativeLevelEquivExactOrder hζ
+      ((multiplicativeLevelDiamondHom a).app (op W.toEllObj) α)).val =
+        (a : ZMod N).val • (W.multiplicativeLevelEquivExactOrder hζ α).val := by
+  have := (multiplicativeLevelEquiv W.toEllObj α).property.1
+  apply Multiplicative.ofAdd.injective
+  apply W.toEllipticCurveGeomPointsMulEquiv.symm.injective
+  rw [ofAdd_nsmul, map_pow, symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
+    symm_ofAdd_coe_multiplicativeLevelEquivExactOrder,
+    multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app, Category.assoc,
+    ← Category.assoc, GroupScheme.comp_muPow, MonObj.pow_comp]
+
+end PrimitiveRoot
 
 end WeierstrassCurve
