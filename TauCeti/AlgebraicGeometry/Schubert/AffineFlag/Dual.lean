@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 public import TauCeti.AlgebraicGeometry.Grassmannian.Dual
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
-import all TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.RingTheory.Grassmannian.Annihilator
 
@@ -59,11 +58,14 @@ theorem flagGrassmannianProductDualIso_hom_π (i : Fin n) :
     (flagGrassmannianProductDualIso h).hom.left ≫
       flagGrassmannianProductπ R (Module.Dual R M) r i =
         flagGrassmannianProductπ R M q i.rev ≫ (schemeDualIso (h i)).hom := by
-  have he := IsLimit.conePointUniqueUpToIso_hom_comp
-    (Fan.isLimitOfEquiv _ (flagGrassmannianProductIsLimit R M q) Fin.revPerm
-      (fun i ↦ (Over.isoMk (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i))).symm))
-    (flagGrassmannianProductIsLimit R (Module.Dual R M) r) (Discrete.mk i)
-  exact congrArg Over.Hom.left he
+  unfold flagGrassmannianProductDualIso
+  refine (congrArg Over.Hom.left (IsLimit.conePointUniqueUpToIso_hom_comp _ _
+    (Discrete.mk i))).trans ?_
+  simp only [Fan.mk_π_app, fan_mk_proj, Over.comp_left, Iso.symm_inv, Over.homMk_left]
+  exact congrArg (flagGrassmannianProductπ R M q i.rev ≫ ·)
+    (Over.isoMk_hom_left (f := Over.mk (toSpec R M (q i.rev)))
+      (g := Over.mk (toSpec R (Module.Dual R M) (r i)))
+      (schemeDualIso (h i)) (schemeDualIso_hom_toSpec (h i)))
 
 /-- The inverse product isomorphism recovers each factor by the coannihilator isomorphism. -/
 @[reassoc (attr := simp)]
@@ -75,7 +77,8 @@ theorem flagGrassmannianProductDualIso_inv_π (i : Fin n) :
 
 /-- The point of the dual product is the family of annihilators in reverse order. -/
 @[simp↓]
-theorem flagGrassmannianProductHomEquiv_comp_dualIso {A : Type u} [CommRing A] [Algebra R A]
+theorem flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductDualIso_hom
+    {A : Type u} [CommRing A] [Algebra R A]
     (g : Over.mk (Spec.algebraMap R A) ⟶ flagGrassmannianProduct R M q) (i : Fin n) :
     flagGrassmannianProductHomEquiv (g ≫ (flagGrassmannianProductDualIso h).hom) i =
       baseChangeDualEquiv A (h i) (flagGrassmannianProductHomEquiv g i.rev) := by
@@ -85,7 +88,8 @@ theorem flagGrassmannianProductHomEquiv_comp_dualIso {A : Type u} [CommRing A] [
 
 /-- The inverse on ambient points takes the coannihilators in reverse order. -/
 @[simp↓]
-theorem flagGrassmannianProductHomEquiv_comp_dualIso_inv {A : Type u} [CommRing A] [Algebra R A]
+theorem flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductDualIso_inv
+    {A : Type u} [CommRing A] [Algebra R A]
     (g : Over.mk (Spec.algebraMap R A) ⟶ flagGrassmannianProduct R (Module.Dual R M) r)
     (i : Fin n) :
     flagGrassmannianProductHomEquiv (g ≫ (flagGrassmannianProductDualIso h).inv) i.rev =
@@ -97,7 +101,7 @@ theorem flagGrassmannianProductHomEquiv_comp_dualIso_inv {A : Type u} [CommRing 
 /-- The closed incidence ideal of the dual flag pulls back to the original incidence ideal
 under product duality. Thus this comparison also preserves all nilpotent incidence conditions. -/
 @[simp]
-theorem comap_flagIncidence_dualIso :
+theorem comap_flagIncidence_flagGrassmannianProductDualIso_hom :
     (flagIncidence R (Module.Dual R M) r).comap (flagGrassmannianProductDualIso h).hom.left =
       flagIncidence R M q := by
   let π := (flagGrassmannianProduct R M q).hom
@@ -109,7 +113,8 @@ theorem comap_flagIncidence_dualIso :
   rw [← hg, ← Scheme.IdealSheafData.comap_comp, ← Over.comp_left,
     comap_flagIncidence, comap_flagIncidence]
   congr 2
-  simp only [flagGrassmannianProductHomEquiv_comp_dualIso, incidenceLocus_baseChangeDualEquiv]
+  simp only [flagGrassmannianProductHomEquiv_comp_flagGrassmannianProductDualIso_hom,
+    incidenceLocus_baseChangeDualEquiv]
   let I (i j : Fin n) := (flagGrassmannianProductHomEquiv g i).incidenceLocus
     (flagGrassmannianProductHomEquiv g j)
   change (⨆ (i : Fin n) (j : Fin n) (_ : i < j), I j.rev i.rev) =
@@ -129,18 +134,20 @@ noncomputable def flagSchemeDualIso :
   let I := flagIncidence R M q
   let J := flagIncidence R (Module.Dual R M) r
   have : IsIso e := (Over.forget _).map_isIso (flagGrassmannianProductDualIso h).hom
-  have hle : J ≤ I.map e := Scheme.IdealSheafData.le_map_iff_comap_le.mpr
-    (comap_flagIncidence_dualIso h).le
+  have hcomap : J.comap e = I := comap_flagIncidence_flagGrassmannianProductDualIso_hom h
+  have hle : J ≤ I.map e := Scheme.IdealSheafData.le_map_iff_comap_le.mpr hcomap.le
   have : IsIso (I.subschemeMap J e hle) :=
-    J.isIso_subschemeMap_of_comap_eq e (comap_flagIncidence_dualIso h)
+    J.isIso_subschemeMap_of_comap_eq e hcomap
       (by rw [Set.range_eq_univ.mpr e.surjective]; exact Set.subset_univ _)
-  -- The flag schemes have the incidence subschemes as their underlying schemes.
-  let iso : I.subscheme ≅ J.subscheme := asIso (I.subschemeMap J e hle)
+  let iso := flagSchemeIsoSubscheme R M q ≪≫ asIso (I.subschemeMap J e hle) ≪≫
+    (flagSchemeIsoSubscheme R (Module.Dual R M) r).symm
   refine Over.isoMk iso ?_
-  exact (congrArg (iso.hom ≫ ·) (Over.w (flagSchemeι R (Module.Dual R M) r)).symm).trans <|
-    (I.subschemeMap_subschemeι_assoc J e hle _).trans <|
-    (congrArg (I.subschemeι ≫ ·) (Over.w (flagGrassmannianProductDualIso h).hom)).trans
-      (Over.w (flagSchemeι R M q))
+  rw [← Over.w (flagSchemeι R (Module.Dual R M) r),
+    ← flagSchemeIsoSubscheme_hom_subschemeι_assoc R (Module.Dual R M) r]
+  simp only [iso, Iso.trans_hom, Iso.symm_hom, asIso_hom, Category.assoc, Iso.inv_hom_id_assoc]
+  rw [I.subschemeMap_subschemeι_assoc J e hle]
+  rw [Over.w (flagGrassmannianProductDualIso h).hom, flagSchemeIsoSubscheme_hom_subschemeι_assoc,
+    Over.w]
 
 /-- Annihilator duality restricts the product duality to the flag incidence subschemes. -/
 @[reassoc (attr := simp)]
@@ -148,9 +155,11 @@ theorem flagSchemeDualIso_hom_flagSchemeι :
     (flagSchemeDualIso h).hom ≫ flagSchemeι R (Module.Dual R M) r =
       flagSchemeι R M q ≫ (flagGrassmannianProductDualIso h).hom := by
   apply Over.OverMorphism.ext
-  exact (flagIncidence R M q).subschemeMap_subschemeι (flagIncidence R (Module.Dual R M) r)
-    (flagGrassmannianProductDualIso h).hom.left
-    (Scheme.IdealSheafData.le_map_iff_comap_le.mpr (comap_flagIncidence_dualIso h).le)
+  rw [Over.comp_left, Over.comp_left,
+    ← flagSchemeIsoSubscheme_hom_subschemeι R (Module.Dual R M) r]
+  simp only [flagSchemeDualIso, Over.isoMk_hom_left, Iso.trans_hom, Iso.symm_hom, asIso_hom,
+    Category.assoc, Iso.inv_hom_id_assoc, Scheme.IdealSheafData.subschemeMap_subschemeι,
+    flagSchemeIsoSubscheme_hom_subschemeι_assoc]
 
 /-- The projections from the dual flag classify the annihilators of the reversed flag steps. -/
 @[reassoc (attr := simp)]
@@ -172,7 +181,7 @@ theorem flagSchemeDualIso_inv_π (i : Fin n) :
 
 /-- On points over any test algebra, flag duality takes the annihilators in reverse order. -/
 @[simp↓]
-theorem flagSchemeHomEquiv_comp_dualIso {A : Type u} [CommRing A] [Algebra R A]
+theorem flagSchemeHomEquiv_comp_flagSchemeDualIso_hom {A : Type u} [CommRing A] [Algebra R A]
     (g : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R M q) (i : Fin n) :
     (flagSchemeHomEquiv (g ≫ (flagSchemeDualIso h).hom)).val i =
       baseChangeDualEquiv A (h i) ((flagSchemeHomEquiv g).val i.rev) := by
@@ -182,7 +191,7 @@ theorem flagSchemeHomEquiv_comp_dualIso {A : Type u} [CommRing A] [Algebra R A]
 
 /-- The inverse on points recovers each original subbundle by taking the coannihilator. -/
 @[simp↓]
-theorem flagSchemeHomEquiv_comp_dualIso_inv {A : Type u} [CommRing A] [Algebra R A]
+theorem flagSchemeHomEquiv_comp_flagSchemeDualIso_inv {A : Type u} [CommRing A] [Algebra R A]
     (g : Over.mk (Spec.algebraMap R A) ⟶ flagScheme R (Module.Dual R M) r) (i : Fin n) :
     (flagSchemeHomEquiv (g ≫ (flagSchemeDualIso h).inv)).val i.rev =
       (baseChangeDualEquiv A (h i)).symm ((flagSchemeHomEquiv g).val i) := by
@@ -193,7 +202,8 @@ theorem flagSchemeHomEquiv_comp_dualIso_inv {A : Type u} [CommRing A] [Algebra R
 /-- Forgetting steps commutes with annihilator duality when the retained indices are reversed
 in both rank lists. -/
 @[reassoc]
-theorem flagSchemeForget_comp_dualIso {m : ℕ} {e : Fin m → Fin n} (he : Monotone e) :
+theorem flagSchemeForget_comp_flagSchemeDualIso_hom {m : ℕ} {e : Fin m → Fin n}
+    (he : Monotone e) :
     flagSchemeForget R M q he ≫
       (flagSchemeDualIso (q := q ∘ e) (r := r ∘ Fin.rev ∘ e ∘ Fin.rev)
         (fun i p ↦ by simpa [Function.comp_def] using h (e i.rev).rev p)).hom =
@@ -204,10 +214,14 @@ theorem flagSchemeForget_comp_dualIso {m : ℕ} {e : Fin m → Fin n} (he : Mono
   · simp only [Over.w]
   · intro i
     simp only [Over.comp_left, Category.assoc, flagSchemeDualIso_hom_π,
-      flagSchemeForget_π_assoc, flagSchemeForget_π]
-    -- Both composites retain step `e i.rev`; the two reversals on the right cancel.
-    congr 2 <;> simp
-    congr 1 <;> simp
+      flagSchemeForget_π_assoc, flagSchemeForget_π, Function.comp_apply]
+    have hπ (j k : Fin n) (hjk : j = k.rev) :
+        flagSchemeπ R M q j ≫
+          (schemeDualIso (fun p ↦ by simpa only [hjk] using h k p)).hom =
+        flagSchemeπ R M q k.rev ≫ (schemeDualIso (h k)).hom := by
+      subst j
+      rfl
+    exact hπ (e i.rev) (e i.rev).rev (Fin.rev_rev _).symm
 
 variable {S : Type u} [CommRing S] [Algebra R S] {V : Type u} [AddCommGroup V]
   [Module S V] [Module R V] [IsScalarTower R S V] [Module.Finite S V] [Module.Projective S V]

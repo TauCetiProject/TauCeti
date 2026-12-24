@@ -487,6 +487,18 @@ noncomputable def flagSchemeι : flagScheme R M q ⟶ flagGrassmannianProduct R 
   transitionSchemeι R M q (fun p : {p : Fin n × Fin n // p.1 < p.2} ↦ p.val.1) (fun p ↦ p.val.2)
     fun _ ↦ 1
 
+/-- The underlying flag scheme is the closed subscheme cut out by the flag incidence ideal. -/
+noncomputable def flagSchemeIsoSubscheme :
+    (flagScheme R M q).left ≅ (flagIncidence R M q).subscheme :=
+  Iso.refl _
+
+/-- The comparison with the incidence subscheme identifies the two closed immersions. -/
+@[reassoc (attr := simp)]
+theorem flagSchemeIsoSubscheme_hom_subschemeι :
+    (flagSchemeIsoSubscheme R M q).hom ≫ (flagIncidence R M q).subschemeι =
+      (flagSchemeι R M q).left :=
+  Category.id_comp _
+
 /-- The ideal of the closed immersion of the flag scheme is the incidence ideal. -/
 theorem ker_flagSchemeι : (flagSchemeι R M q).left.ker = flagIncidence R M q :=
   ker_transitionSchemeι R M q _ _ _
