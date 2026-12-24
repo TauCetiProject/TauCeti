@@ -55,7 +55,7 @@ theorem exists_fgComoduleCat_injective_hom [Module.Projective R C] (P : Submodul
     fun m hm ↦ ⟨t ⟨m, hPN hm⟩, ?_⟩⟩
   · exact t.symm.injective (Subcomodule.subtype_injective N (by
       simpa only [Hom.comp_apply, transportInvHom_apply] using hab))
-  · change Subcomodule.subtype N (transportInvHom t (t ⟨m, hPN hm⟩)) = m
-    rw [transportInvHom_apply, t.symm_apply_apply, Subcomodule.subtype_apply]
+  · rw [Hom.coe_toLinearMap, Hom.comp_apply, transportInvHom_apply, t.symm_apply_apply,
+      Subcomodule.subtype_apply]
 
 end TauCeti.Comodule

@@ -104,6 +104,29 @@ private noncomputable def lTensorCoactHom :
 
 variable [Module.Flat R C]
 
+/-- Auxiliary. The inclusion of `Ind_f M` into `M ⊗ C`, corestricted along `f`, is injective. -/
+private theorem injective_corestrictHom_subtype_induced :
+    letI := Corestrict (M := induced f M) f
+    letI := Corestrict (M := M ⊗[R] C) f
+    Function.Injective (corestrictHom f (Subcomodule.subtype (induced f M))) := by
+  let _ := Corestrict (M := induced f M) f
+  let _ := Corestrict (M := M ⊗[R] C) f
+  intro a b h
+  simp only [corestrictHom_apply] at h
+  exact Subcomodule.subtype_injective (induced f M) h
+
+include hl in
+/-- Auxiliary. The map `m ↦ ∑ m₀ ⊗ j m₁` takes its values in the image of that inclusion. -/
+private theorem lTensorCoactHom_mem_range (m : M) :
+    letI := Corestrict (M := induced f M) f
+    letI := Corestrict (M := M ⊗[R] C) f
+    lTensorCoactHom hr m ∈ LinearMap.range
+      (corestrictHom f (Subcomodule.subtype (induced f M))).toLinearMap :=
+  letI := Corestrict (M := induced f M) f
+  letI := Corestrict (M := M ⊗[R] C) f
+  ⟨⟨_, lTensor_coact_mem_induced hl m⟩,
+    (corestrictHom_apply ..).trans (Subcomodule.subtype_apply ..)⟩
+
 /-- **The section of evaluation.** Let `j : D → C` be a linear map that commutes with the left and
 the right coaction of `D` and with the counits. Then `m ↦ ∑ m₀ ⊗ j m₁` is a morphism of
 `D`-comodules from `M` to the induced comodule `Ind_f M`. -/
@@ -116,8 +139,7 @@ noncomputable def inducedSection :
   haveI : Module.Flat R D :=
     .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
   (lTensorCoactHom hr).codRestrictOfInjective (corestrictHom f (Subcomodule.subtype (induced f M)))
-    (Subcomodule.subtype_injective _) fun m ↦
-      ⟨⟨_, lTensor_coact_mem_induced hl m⟩, Subcomodule.subtype_apply ..⟩
+    injective_corestrictHom_subtype_induced (lTensorCoactHom_mem_range hl hr)
 
 @[simp]
 theorem coe_inducedSection_apply (m : M) :
@@ -129,8 +151,8 @@ theorem coe_inducedSection_apply (m : M) :
     .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
   exact (Subcomodule.subtype_apply _ _).symm.trans <|
     (lTensorCoactHom hr).codRestrictOfInjective_comp_apply
-      (corestrictHom f (Subcomodule.subtype (induced f M))) (Subcomodule.subtype_injective _)
-      (fun m ↦ ⟨⟨_, lTensor_coact_mem_induced hl m⟩, Subcomodule.subtype_apply ..⟩) m
+      (corestrictHom f (Subcomodule.subtype (induced f M)))
+      injective_corestrictHom_subtype_induced (lTensorCoactHom_mem_range hl hr) m
 
 /-- **Naturality of the section in the coefficient comodule.** For a morphism of `D`-comodules
 `h : M → M'`, the section of `M` followed by `Ind_f h` is `h` followed by the section of `M'`. -/
@@ -192,15 +214,19 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   let _ : Comodule R D Y := Comodule.Corestrict (M := Y) f
   have : Module.Flat R D := .of_retract j f (comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
   -- The section factors through `Y`.
-  have hs (m : M) : s m ∈ LinearMap.range (Comodule.corestrictHom (M := Y) f k).toLinearMap :=
-    hsk ⟨m, rfl⟩
+  have hs (m : M) : s m ∈ LinearMap.range (Comodule.corestrictHom (M := Y) f k).toLinearMap := by
+    obtain ⟨y, hy⟩ := hsk (LinearMap.mem_range_self s.toLinearMap m)
+    exact ⟨y, by rw [Comodule.corestrictHom_toLinearMap, hy, Comodule.Hom.coe_toLinearMap]⟩
+  have hk' : Function.Injective (Comodule.corestrictHom (M := Y) f k) := fun a b h ↦ by
+    simp only [Comodule.corestrictHom_apply] at h
+    exact hk h
   let i : Comodule.Hom R D M Y :=
-    s.codRestrictOfInjective (Comodule.corestrictHom (M := Y) f k) hk hs
+    s.codRestrictOfInjective (Comodule.corestrictHom (M := Y) f k) hk' hs
   let p : Comodule.Hom R D Y M :=
     (Comodule.inducedEval f).comp (Comodule.corestrictHom (M := Y) f k)
   have hpi (m : M) : p (i m) = m := by
     have hi : Comodule.corestrictHom (M := Y) f k (i m) = s m :=
-      s.codRestrictOfInjective_comp_apply (Comodule.corestrictHom (M := Y) f k) hk hs m
+      s.codRestrictOfInjective_comp_apply (Comodule.corestrictHom (M := Y) f k) hk' hs m
     rw [Comodule.Hom.comp_apply, hi]
     exact Comodule.inducedEval_inducedSection hl hr hc m
   refine ⟨Y, ⟨⟨ObjectProperty.homMk i, ObjectProperty.homMk p, ?_⟩⟩⟩
