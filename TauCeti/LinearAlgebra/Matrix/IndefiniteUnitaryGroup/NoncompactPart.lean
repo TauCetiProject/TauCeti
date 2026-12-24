@@ -42,9 +42,10 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   compact part (equivalently, have zero noncompact part) are those with no entries between indices
   of different signs, among them the diagonal matrices; both parts are invariant under injective
   relabelling of signs.
-* `Matrix.commute_diagonal_compactPart`, `Matrix.commute_diagonal_iff_compactPart_eq`: for labels
-  in a ring without zero divisors, the matrices commuting with `diagonal d` are those that are their
-  own compact part for `d`.
+* `Matrix.commute_diagonal_compactPart`, `Matrix.commute_diagonal_iff_compactPart_eq`: over a
+  commutative semiring with cancellation by nonzero elements, the matrices commuting with
+  `diagonal d` are those that are their own compact part for `d`; `commute_diagonal_compactPart`
+  needs only commutativity.
 * `Matrix.compactPart_mul_of_compactPart_eq_left`,
   `Matrix.noncompactPart_mul_of_compactPart_eq_left`,
   `Matrix.compactPart_mul_of_compactPart_eq_right`,
@@ -234,14 +235,15 @@ theorem noncompactPart_comp {β : Type*} [DecidableEq β] [Zero R] {f : α → �
     noncompactPart ε (diagonal d) = 0 :=
   noncompactPart_eq_zero_iff.2 fun _ _ h ↦ diagonal_apply_ne d fun hij ↦ h (hij ▸ rfl)
 
-/-- The compact part of `A` for labels `d` in the ring of entries commutes with `diagonal d`. -/
+/-- Over a commutative semiring, the compact part of `A` for labels `d` commutes with
+`diagonal d`. -/
 theorem commute_diagonal_compactPart [Fintype n] [DecidableEq n]
     [NonUnitalNonAssocCommSemiring R] [DecidableEq R] (d : n → R) (A : Matrix n n R) :
     Commute (diagonal d) (compactPart d A) :=
   TauCeti.commute_diagonal_of_apply_eq_zero fun i j h ↦ by simp [h]
 
-/-- Over a ring without zero divisors, a matrix commutes with `diagonal d` exactly when it is its
-own compact part for the labels `d`. -/
+/-- Over a commutative semiring with cancellation by nonzero elements, a matrix commutes with
+`diagonal d` exactly when it is its own compact part for the labels `d`. -/
 theorem commute_diagonal_iff_compactPart_eq [Fintype n] [DecidableEq n]
     [NonUnitalNonAssocCommSemiring R] [DecidableEq R] [IsLeftCancelMulZero R] {d : n → R}
     {A : Matrix n n R} : Commute (diagonal d) A ↔ compactPart d A = A := by
