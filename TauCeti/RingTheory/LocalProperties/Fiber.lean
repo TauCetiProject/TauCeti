@@ -27,8 +27,8 @@ fields can be replaced by any family of modules `P i` such that every maximal id
 `m • P i ≠ P i` for some `i` (`Module.subsingleton_iff_forall_subsingleton_tensorProduct`,
 `LinearMap.surjective_iff_forall_surjective_lTensor`).
 
-Bijectivity is detected only on the fibres at all primes, and under more hypotheses: a linear map
-from a finite module to a finite projective module is bijective iff it is bijective on every fibre
+For bijectivity, more hypotheses are needed: a linear map from a finite module to a finite
+projective module is bijective iff it is bijective on every fibre
 (`LinearMap.bijective_iff_forall_bijective_lTensor_residueField`). Indeed, a surjection onto a
 projective module splits, so its kernel is a finite direct summand of the source whose fibres are
 the kernels of the fibre maps. Thus a map between finite projective modules, for instance a bilinear
@@ -83,8 +83,9 @@ theorem subsingleton_iff_forall_subsingleton_tensorProduct {ι : Type*} {P : ι 
 theorem subsingleton_iff_forall_subsingleton_residueField_tensorProduct [Module.Finite R M] :
     Subsingleton M ↔ ∀ p : PrimeSpectrum R, Subsingleton (p.asIdeal.ResidueField ⊗[R] M) :=
   subsingleton_iff_forall_subsingleton_tensorProduct fun m hm ↦
-    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_ker_algebraMap
-      m.ker_algebraMap_residueField.ge⟩
+    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_annihilator fun r hr ↦
+      Module.mem_annihilator.mpr fun x ↦ by
+        rw [Algebra.smul_def, RingHom.mem_ker.mp (m.ker_algebraMap_residueField.ge hr), zero_mul]⟩
 
 /-- A faithful finite module has nonzero fibre `κ(p) ⊗[R] M` at every prime `p`. -/
 theorem finrank_residueField_pos_of_faithfulSMul [Module.Finite R M] [FaithfulSMul R M]
@@ -152,8 +153,10 @@ theorem surjective_iff_forall_surjective_lTensor_residueField (f : M →ₗ[R] N
     Function.Surjective f ↔
       ∀ p : PrimeSpectrum R, Function.Surjective (f.lTensor p.asIdeal.ResidueField) :=
   surjective_iff_forall_surjective_lTensor (fun m hm ↦
-    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_ker_algebraMap
-      m.ker_algebraMap_residueField.ge⟩) f
+    ⟨⟨m, hm.isPrime⟩, Ideal.smul_top_ne_top_of_le_annihilator fun r hr ↦
+      Module.mem_annihilator.mpr fun x ↦ by
+        rw [Algebra.smul_def, RingHom.mem_ker.mp (m.ker_algebraMap_residueField.ge hr),
+          zero_mul]⟩) f
 
 /-- A linear map from a finite module to a finite projective module is bijective iff it is
 bijective on the fibre at every prime. -/

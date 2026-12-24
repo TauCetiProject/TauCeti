@@ -19,8 +19,8 @@ Let `A` be a commutative Banach ring, with Berkovich spectrum `M(A)` and complet
 change `ℋ(x) ⊗[A] M → ℋ(x) ⊗[A] N` is surjective for every `x ∈ M(A)`
 (`LinearMap.surjective_iff_forall_surjective_baseChange_berkovichResidueField`). A finite module is
 zero iff all its fibres `ℋ(x) ⊗[A] N` are zero
-(`TauCeti.Spectrum.subsingleton_iff_forall_subsingleton_tensorProduct`), and a subset of a module
-with finite quotient by its span generates the module iff its image spans every fibre
+(`Module.subsingleton_iff_forall_subsingleton_berkovichResidueField_tensorProduct`), and a subset of
+a module with finite quotient by its span generates the module iff its image spans every fibre
 (`Set.span_eq_top_iff_forall_span_image_eq_top_berkovichResidueField`).
 
 The norm of `A` need not be nonarchimedean, and the modules carry no topology. Completeness of `A`
@@ -45,18 +45,12 @@ variable {A M N : Type*} [NormedCommRing A] [HasSummableGeomSeries A]
 private theorem exists_smul_top_residueField_ne_top (m : Ideal A) (hm : m.IsMaximal) :
     ∃ x : Spectrum A, m • (⊤ : Submodule A x.toMulRingSeminorm.ResidueField) ≠ ⊤ := by
   obtain ⟨x, rfl⟩ := m.exists_ker_toMulRingSeminorm_eq
-  refine ⟨x, Ideal.smul_top_ne_top_of_le_ker_algebraMap fun a ha ↦ ?_⟩
-  rw [RingHom.mem_ker, MulRingSeminorm.algebraMap_residueField_apply, ← RingHom.mem_ker,
+  refine ⟨x, Ideal.smul_top_ne_top_of_le_annihilator fun a ha ↦
+    Module.mem_annihilator.mpr fun y ↦ ?_⟩
+  rw [Algebra.smul_def, mul_eq_zero_of_left]
+  rw [MulRingSeminorm.algebraMap_residueField_apply, ← RingHom.mem_ker,
     MulRingSeminorm.ker_residueMap]
   exact ha
-
-/-- A finite module over a normed commutative ring with summable geometric series, for example a
-commutative Banach ring, is zero iff its base change to the completed residue field of every point
-of the Berkovich spectrum is zero. -/
-theorem subsingleton_iff_forall_subsingleton_tensorProduct [Module.Finite A N] :
-    Subsingleton N ↔
-      ∀ x : Spectrum A, Subsingleton (x.toMulRingSeminorm.ResidueField ⊗[A] N) :=
-  Module.subsingleton_iff_forall_subsingleton_tensorProduct exists_smul_top_residueField_ne_top
 
 end TauCeti.Spectrum
 
@@ -64,6 +58,16 @@ open TauCeti
 
 variable {A M N : Type*} [NormedCommRing A] [HasSummableGeomSeries A]
   [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+
+/-- A finite module over a normed commutative ring with summable geometric series, for example a
+commutative Banach ring, is zero iff its base change to the completed residue field of every point
+of the Berkovich spectrum is zero. -/
+theorem Module.subsingleton_iff_forall_subsingleton_berkovichResidueField_tensorProduct
+    [Module.Finite A N] :
+    Subsingleton N ↔
+      ∀ x : Spectrum A, Subsingleton (x.toMulRingSeminorm.ResidueField ⊗[A] N) :=
+  Module.subsingleton_iff_forall_subsingleton_tensorProduct
+    TauCeti.Spectrum.exists_smul_top_residueField_ne_top
 
 /-- **Surjectivity is detected on the completed residue fields.** Let `A` be a normed
 commutative ring with summable geometric series, for example a commutative Banach ring. An

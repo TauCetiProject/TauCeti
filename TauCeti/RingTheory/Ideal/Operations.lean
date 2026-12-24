@@ -65,8 +65,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
   module over `R`.
-* `Ideal.smul_top_ne_top_of_le_ker_algebraMap`: if `I` acts as zero on a nontrivial `R`-algebra
-  `S`, then `I • S ≠ S`.
+* `Ideal.smul_top_ne_top_of_le_annihilator`: if `I` annihilates a nontrivial `R`-module `M`,
+  then `I • M ≠ M`.
 * `Ideal.span_range_fin_two_eq_top_iff`: a pair generates the unit ideal exactly when its entries
   are coprime.
 * `Ideal.mem_span_pair_sq`: the elements of `(u, v)²` are the binary quadratic forms in `u, v`.
@@ -224,6 +224,13 @@ theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} [L.IsTwoSided] (h : L ⊔ B
   rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
   exact sup_eq_left.mpr hBC
 
+/-- If an ideal `I` of `R` annihilates a nontrivial `R`-module `M`, then `I • M ≠ M`. -/
+theorem smul_top_ne_top_of_le_annihilator {M : Type*} [AddCommMonoid M] [Module R M]
+    [Nontrivial M] (h : I ≤ Module.annihilator R M) : I • (⊤ : Submodule R M) ≠ ⊤ := by
+  have hbot : I • (⊤ : Submodule R M) = ⊥ := eq_bot_iff.mpr <| Submodule.smul_le.mpr
+    fun r hr x _ ↦ by simp [Module.mem_annihilator.mp (h hr) x]
+  exact hbot.trans_ne bot_ne_top
+
 end Mul
 
 section CommSemiring
@@ -262,14 +269,6 @@ theorem smul_top_eq_top_of_isIdempotentElem {I : Ideal R} (hI : IsIdempotentElem
     I • (⊤ : Submodule R I) = ⊤ := by
   apply Submodule.map_injective_of_injective I.injective_subtype
   rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_subtype, Ideal.smul_eq_mul, hI.eq]
-
-/-- If an ideal `I` of `R` acts as zero on a nontrivial `R`-algebra `S`, then `I • S ≠ S`. -/
-theorem smul_top_ne_top_of_le_ker_algebraMap {S : Type*} [Semiring S] [Algebra R S]
-    [Nontrivial S] {I : Ideal R} (h : I ≤ RingHom.ker (algebraMap R S)) :
-    I • (⊤ : Submodule R S) ≠ ⊤ := by
-  have hbot : I • (⊤ : Submodule R S) = ⊥ := eq_bot_iff.mpr <| Submodule.smul_le.mpr
-    fun r hr s _ ↦ by simp [Algebra.smul_def, RingHom.mem_ker.mp (h hr)]
-  exact hbot.trans_ne bot_ne_top
 
 /-- The two entries of a pair generate the unit ideal exactly when they are coprime. -/
 theorem span_range_fin_two_eq_top_iff (v : Fin 2 → R) :
