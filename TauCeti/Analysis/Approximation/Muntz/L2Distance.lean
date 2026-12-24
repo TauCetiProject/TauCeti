@@ -30,9 +30,11 @@ determinant formula.
 
 ## Main results
 
-* `TauCeti.memLp_two_rpow_Ioo`: for `λ > -1/2` the power `x ^ λ` is in `L²(0, 1)`.
 * `TauCeti.iInf_integral_sq_rpow_sub_sum`: for `q > -1/2` and distinct `λₖ > -1/2`,
   `⨅ c, ∫₀¹ (x ^ q - ∑ₖ cₖ x ^ λₖ) ^ 2 = (2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`.
+* `TauCeti.exists_eLpNorm_rpow_sub_lt_iff_prod`: some combination of the `x ^ λₖ`, `k ∈ s`, is
+  within `ε` of `x ^ q` in the `L²[0, 1]` seminorm if and only if this squared distance is less
+  than `ε ^ 2`.
 
 ## References
 
@@ -54,12 +56,6 @@ open MeasureTheory Set Finset Matrix
 open scoped InnerProductSpace ENNReal
 
 namespace TauCeti
-
-/-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1)`. -/
-theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
-    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
-  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
-    (by rw [ENNReal.toReal_ofNat]; linarith)
 
 /-- The `L²(0, 1)` inner product of two powers with exponents greater than `-1/2`. -/
 private theorem inner_toLp_rpow {α β : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β) :
@@ -183,5 +179,37 @@ theorem iInf_integral_sq_rpow_sub_sum {ι : Type*} [Fintype ι] {q : ℝ} (hq : 
   refine mul_left_cancel₀ hdet ?_
   rw [← hcompl]
   ring
+
+/-- **Approximation of a power by finitely many powers.** For `q > -1/2`, distinct exponents
+`λₖ > -1/2` and `ε > 0`, some combination of the `x ^ λₖ`, `k ∈ s`, is within `ε` of `x ^ q` in
+the `L²[0, 1]` seminorm if and only if
+`(2q + 1)⁻¹ ∏_{k ∈ s} ((q - λₖ) / (q + λₖ + 1)) ^ 2 < ε ^ 2`. -/
+theorem exists_eLpNorm_rpow_sub_lt_iff_prod {ι : Type*} {q : ℝ} (hq : -1 / 2 < q) {lam : ι → ℝ}
+    (hlam : ∀ k, -1 / 2 < lam k) (hinj : Function.Injective lam) (s : Finset ι) {ε : ℝ}
+    (hε : 0 < ε) :
+    (∃ c : ι → ℝ, eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2
+        (volume.restrict (Icc 0 1)) < ENNReal.ofReal ε) ↔
+      (2 * q + 1)⁻¹ * ∏ k ∈ s, ((q - lam k) / (q + lam k + 1)) ^ 2 < ε ^ 2 := by
+  rw [← restrict_Ioo_eq_restrict_Icc]
+  -- The `L²` seminorm of the error is the square root of an integral over `[0, 1]`.
+  have hnorm (c : ι → ℝ) : eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2
+        (volume.restrict (Ioo 0 1)) < ENNReal.ofReal ε ↔
+      ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k : s, c k * x ^ lam k) ^ 2 < ε ^ 2 := by
+    have hF : MemLp (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1)) :=
+      (memLp_two_rpow_Ioo hq).sub
+        (memLp_finsetSum _ fun k _ ↦ (memLp_two_rpow_Ioo (hlam k)).const_mul (c k))
+    have hs (x : ℝ) := s.sum_coe_sort fun k ↦ c k * x ^ lam k
+    simp_rw [hs]
+    rw [← L2.norm_sq_eq_intervalIntegral_sq_of_ae_eq zero_le_one hF.coeFn_toLp,
+      sq_lt_sq₀ (norm_nonneg _) hε.le,
+      ← Lp.eNorm_toLp hF, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hε]
+  have hbdd : BddBelow (range fun c : s → ℝ ↦
+      ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2) :=
+    ⟨0, forall_mem_range.2 fun _ ↦
+      intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _⟩
+  rw [← s.prod_coe_sort, ← iInf_integral_sq_rpow_sub_sum hq (fun k : s ↦ hlam k)
+    (hinj.comp Subtype.val_injective), ciInf_lt_iff hbdd,
+    (Subtype.val_injective.surjective_comp_right (γ := ℝ)).exists]
+  exact exists_congr hnorm
 
 end TauCeti

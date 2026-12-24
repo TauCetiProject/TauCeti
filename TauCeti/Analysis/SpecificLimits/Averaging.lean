@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 
 /-!
 # Averaging iterations with step sizes of divergent sum
@@ -55,18 +55,11 @@ theorem tendsto_prod_range_one_sub_of_not_summable {α : ℕ → ℝ} (h0 : ∀�
     (h1 : ∀ᶠ t in atTop, α t ≤ 1) (hα : ¬Summable α) :
     Tendsto (fun t ↦ ∏ s ∈ range t, (1 - α s)) atTop (𝓝 0) := by
   obtain ⟨T, hT⟩ := eventually_atTop.1 (h0.and h1)
-  -- From time `T` on, `0 ≤ 1 - α s ≤ exp (-α s)`, and the exponents sum to `-∞`.
-  have htail : Tendsto (fun t ↦ ∏ s ∈ range t, (1 - α (T + s))) atTop (𝓝 0) := by
-    have hsum : Tendsto (fun t ↦ ∑ s ∈ range t, α (T + s)) atTop atTop :=
-      (not_summable_iff_tendsto_nat_atTop_of_nonneg fun s ↦ (hT _ (Nat.le_add_right T s)).1).1
-        (by simpa only [add_comm _ T] using (summable_nat_add_iff T).not.2 hα)
-    refine squeeze_zero
-      (fun t ↦ prod_nonneg fun s _ ↦ sub_nonneg.2 (hT _ (Nat.le_add_right T s)).2) (fun t ↦ ?_)
-      (Real.tendsto_exp_neg_atTop_nhds_zero.comp hsum)
-    calc ∏ s ∈ range t, (1 - α (T + s)) ≤ ∏ s ∈ range t, Real.exp (-α (T + s)) :=
-          prod_le_prod₀ (fun s _ ↦ sub_nonneg.2 (hT _ (Nat.le_add_right T s)).2) fun s _ ↦
-            Real.one_sub_le_exp_neg _
-      _ = Real.exp (-∑ s ∈ range t, α (T + s)) := by rw [← Real.exp_sum, sum_neg_distrib]
+  -- From time `T` on, all steps are in `[0, 1]` and their sum still diverges.
+  have htail : Tendsto (fun t ↦ ∏ s ∈ range t, (1 - α (T + s))) atTop (𝓝 0) :=
+    ((hasProd_one_sub_zero_iff (fun s ↦ (hT _ (Nat.le_add_right T s)).1)
+      fun s ↦ (hT _ (Nat.le_add_right T s)).2).2 <| .inr <| by
+        simpa only [add_comm _ T] using (summable_nat_add_iff T).not.2 hα).tendsto_prod_nat
   have h := htail.const_mul (∏ s ∈ range T, (1 - α s))
   rw [mul_zero] at h
   refine (tendsto_add_atTop_iff_nat T).1 (h.congr fun t ↦ ?_)

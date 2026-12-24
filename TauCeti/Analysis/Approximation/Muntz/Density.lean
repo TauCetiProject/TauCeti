@@ -12,9 +12,10 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Approximation.Muntz.L2Distance
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
-import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.MeasureTheory.Function.Lp.PolynomialDensity
 import TauCeti.MeasureTheory.Function.Lp.SpanClosure
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The full Müntz theorem in `L²[0, 1]`
@@ -54,58 +55,6 @@ namespace TauCeti
 
 variable {ι : Type*} {lam : ι → ℝ} {q : ℝ}
 
-/-- For `a, b > 0` the terms `4ab / (a + b) ^ 2` and `a / (a ^ 2 + 1)` are summable together. -/
-private theorem summable_mul_div_add_sq_iff {a : ι → ℝ} (ha : ∀ k, 0 < a k) {b : ℝ} (hb : 0 < b) :
-    Summable (fun k ↦ 4 * a k * b / (a k + b) ^ 2) ↔ Summable fun k ↦ a k / (a k ^ 2 + 1) := by
-  refine ⟨fun h ↦ .of_nonneg_of_le (fun k ↦ ?_) (fun k ↦ ?_) (h.mul_left ((1 + b ^ 2) / (2 * b))),
-    fun h ↦ .of_nonneg_of_le (fun k ↦ ?_) (fun k ↦ ?_) (h.mul_left (4 * b * (1 + (b ^ 2)⁻¹)))⟩
-  · have := ha k
-    positivity
-  · have := ha k
-    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_nonneg (mul_pos this hb).le (sq_nonneg (a k - b)),
-      mul_nonneg (mul_pos this hb).le (sq_nonneg (a k * b)), mul_pos this hb]
-  · have := ha k
-    positivity
-  · have := ha k
-    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
-    have h1 : a k ^ 2 + 1 ≤ (1 + (b ^ 2)⁻¹) * (a k + b) ^ 2 := by
-      have h2 : (b ^ 2)⁻¹ * b ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
-      have h3 : 0 < (b ^ 2)⁻¹ := by positivity
-      nlinarith [mul_pos this hb, mul_nonneg h3.le (sq_nonneg (a k)),
-        mul_nonneg h3.le (mul_pos this hb).le, sq_nonneg b]
-    calc 4 * a k * b * (a k ^ 2 + 1) ≤ 4 * a k * b * ((1 + (b ^ 2)⁻¹) * (a k + b) ^ 2) := by gcongr
-      _ = _ := by ring
-
-/-- Approximation of `x ^ q` in `L²[0, 1]` by combinations of the `x ^ λₖ`, `k ∈ s`, within `ε`,
-in terms of the squared distance. -/
-private theorem exists_eLpNorm_rpow_sub_lt_iff_prod (hq : -1 / 2 < q) (hlam : ∀ k, -1 / 2 < lam k)
-    (hinj : Function.Injective lam) (s : Finset ι) {ε : ℝ} (hε : 0 < ε) :
-    (∃ c : ι → ℝ, eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2
-        (volume.restrict (Ioo 0 1)) < ENNReal.ofReal ε) ↔
-      (2 * q + 1)⁻¹ * ∏ k ∈ s, ((q - lam k) / (q + lam k + 1)) ^ 2 < ε ^ 2 := by
-  classical
-  -- The `L²` seminorm of the error is the square root of an integral over `[0, 1]`.
-  have hnorm (c : ι → ℝ) : eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2
-        (volume.restrict (Ioo 0 1)) < ENNReal.ofReal ε ↔
-      ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k : s, c k * x ^ lam k) ^ 2 < ε ^ 2 := by
-    have hF : MemLp (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Ioo 0 1)) :=
-      (memLp_two_rpow_Ioo hq).sub
-        (memLp_finsetSum _ fun k _ ↦ (memLp_two_rpow_Ioo (hlam k)).const_mul (c k))
-    have hs (x : ℝ) := s.sum_coe_sort fun k ↦ c k * x ^ lam k
-    simp_rw [hs]
-    rw [← L2.norm_sq_eq_intervalIntegral_sq_of_ae_eq zero_le_one hF.coeFn_toLp,
-      sq_lt_sq₀ (norm_nonneg _) hε.le,
-      ← Lp.eNorm_toLp hF, ← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff hε]
-  rw [← s.prod_coe_sort, ← iInf_integral_sq_rpow_sub_sum hq (fun k : s ↦ hlam k)
-    (hinj.comp Subtype.val_injective)]
-  simp_rw [hnorm]
-  refine ⟨fun ⟨c, hc⟩ ↦ (ciInf_le ⟨0, ?_⟩ fun k : s ↦ c k).trans_lt hc, fun h ↦ ?_⟩
-  · rintro _ ⟨c, rfl⟩
-    exact intervalIntegral.integral_nonneg zero_le_one fun x _ ↦ sq_nonneg _
-  · obtain ⟨c, hc⟩ := exists_lt_of_ciInf_lt h
-    exact ⟨fun k ↦ if hk : k ∈ s then c ⟨k, hk⟩ else 0, by simpa using hc⟩
-
 /-- **Powers in the closed span of powers.** For `q > -1/2` and distinct exponents `λₖ > -1/2`,
 the power `x ^ q` is an `L²[0, 1]` limit of finite combinations of the `x ^ λₖ` if and only if `q`
 is one of the `λₖ` or `∑ₖ (2λₖ + 1) / ((2λₖ + 1) ^ 2 + 1) = ∞`. -/
@@ -115,10 +64,9 @@ theorem forall_exists_eLpNorm_rpow_sub_lt_iff (hq : -1 / 2 < q) (hlam : ∀ k, -
         eLpNorm (fun x ↦ x ^ q - ∑ k ∈ s, c k * x ^ lam k) 2 (volume.restrict (Icc 0 1)) <
           ENNReal.ofReal ε) ↔
       q ∈ range lam ∨ ¬Summable fun k ↦ (2 * lam k + 1) / ((2 * lam k + 1) ^ 2 + 1) := by
-  rw [← restrict_Ioo_eq_restrict_Icc]
   have hb : 0 < 2 * q + 1 := by linarith
   have ha k : 0 < 2 * lam k + 1 := by linarith [hlam k]
-  set u : ι → ℝ := fun k ↦ 4 * (2 * lam k + 1) * (2 * q + 1) / (2 * lam k + 1 + (2 * q + 1)) ^ 2
+  set u : ι → ℝ := fun k ↦ 4 * (2 * q + 1) * ((2 * lam k + 1) / (2 * lam k + 1 + (2 * q + 1)) ^ 2)
   have hu k : ((q - lam k) / (q + lam k + 1)) ^ 2 = 1 - u k := by
     have : q + lam k + 1 ≠ 0 := by linarith [hlam k]
     have h2 : 2 * lam k + 1 + (2 * q + 1) = 2 * (q + lam k + 1) := by ring
@@ -131,12 +79,13 @@ theorem forall_exists_eLpNorm_rpow_sub_lt_iff (hq : -1 / 2 < q) (hlam : ∀ k, -
   have hu1 k : u k ≤ 1 := by linarith [hu k, sq_nonneg ((q - lam k) / (q + lam k + 1))]
   have hu1_iff : (∃ k, u k = 1) ↔ q ∈ range lam := exists_congr fun k ↦ by
     have : q + lam k + 1 ≠ 0 := by linarith [hlam k]
-    rw [← sub_eq_zero, ← neg_eq_zero, neg_sub, ← hu k, sq_eq_zero_iff, div_eq_zero_iff,
-      or_iff_left this, sub_eq_zero, eq_comm]
-  rw [← summable_mul_div_add_sq_iff ha hb, ← hu1_iff, ← hasProd_one_sub_zero_iff hu0 hu1]
-  have hanti : Antitone fun s : Finset ι ↦ ∏ k ∈ s, (1 - u k) := fun s t hst ↦
-    prod_le_prod_of_subset_of_le_one₀ hst (fun k _ ↦ sub_nonneg.2 (hu1 k))
-      fun k _ _ ↦ sub_le_self _ (hu0 k)
+    rw [eq_comm (a := u k), ← sub_eq_zero, ← hu k]
+    simp [this, sub_eq_zero, eq_comm (a := q)]
+  rw [← summable_div_add_sq_iff (fun k ↦ (ha k).le) hb,
+    ← summable_mul_left_iff (a := 4 * (2 * q + 1)) (by positivity), ← hu1_iff,
+    ← hasProd_one_sub_zero_iff hu0 hu1]
+  have hanti : Antitone fun s : Finset ι ↦ ∏ k ∈ s, (1 - u k) :=
+    prod_anti_set_of_le_one₀ (fun k ↦ sub_nonneg.2 (hu1 k)) fun k ↦ sub_le_self _ (hu0 k)
   have hprod (s : Finset ι) : 0 ≤ ∏ k ∈ s, (1 - u k) := prod_nonneg fun k _ ↦ sub_nonneg.2 (hu1 k)
   have key {ε : ℝ} (hε : 0 < ε) (s : Finset ι) :=
     exists_eLpNorm_rpow_sub_lt_iff_prod hq hlam hinj s hε
