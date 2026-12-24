@@ -21,7 +21,8 @@ commutativity, and the ultrametric inequality give
 `v (x ^ n - y ^ n) ≤ v (x - y) * c ^ (n - 1)`.
 
 This estimate controls the nonlinear terms of a power series on sufficiently deep inputs; for
-instance, it shows that the logarithm is an isometry on the deep units of a local field.
+instance, it shows that the logarithm is an isometry on the deep units of a local field. For
+elements of valuation one it extends to every integer exponent (`Valuation.map_zpow_sub_zpow_le`).
 
 The exact formulas here say that the `n`-th power of a principal unit `1 + x` with
 `v x < v n` has distance `v n * v x` from one, so that powers whose exponent has valuation one
@@ -162,6 +163,26 @@ from one, including negative powers. -/
       v.map_one_add_pow_sub_one hx (n + 1) hn]
 
 end DivisionRing
+
+section DivisionRingGroupWithZero
+
+variable {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedCommGroupWithZero Γ₀]
+
+/-- Integer powers, including negative ones, do not increase the distance between two elements
+of valuation one. -/
+theorem map_zpow_sub_zpow_le (v : Valuation K Γ₀) {x y : K} (hx : v x = 1) (hy : v y = 1)
+    (n : ℤ) : v (x ^ n - y ^ n) ≤ v (x - y) := by
+  have hpow (m : ℕ) : v (x ^ m - y ^ m) ≤ v (x - y) := by
+    simpa using v.map_pow_sub_pow_le hx.le hy.le m
+  obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg
+  · simpa using hpow m
+  have hx0 : x ≠ 0 := v.ne_zero_iff.mp (by simp [hx])
+  have hy0 : y ≠ 0 := v.ne_zero_iff.mp (by simp [hy])
+  rw [zpow_neg, zpow_neg, zpow_natCast, zpow_natCast,
+    inv_sub_inv' (pow_ne_zero m hx0) (pow_ne_zero m hy0)]
+  simpa [hx, hy, v.map_sub_swap (y ^ m)] using hpow m
+
+end DivisionRingGroupWithZero
 
 section Field
 

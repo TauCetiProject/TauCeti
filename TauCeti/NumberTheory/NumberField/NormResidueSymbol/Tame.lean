@@ -9,10 +9,10 @@ public import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Basic
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
-import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Tame
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # The norm-residue symbol at a place not dividing `n`
@@ -50,36 +50,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {K : Type} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))
 
-/-- For a `v`-adic unit `t`, the image of `s / t` in `K_v` is a principal unit exactly when `s` and
-`t` are congruent modulo the maximal ideal. -/
-private theorem unitsMap_div_mem_unitFiltration_one_iff {s t : Kˣ}
-    (ht : v.valuation K (t : K) = 1) :
-    Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom (s / t) ∈
-        unitFiltration (v.adicCompletion K) 1 ↔ v.valuation K ((s : K) - t) < 1 := by
-  have hst : v.valuation K ((s / t : K) - 1) = v.valuation K ((s : K) - t) := by
-    rw [div_sub_one t.ne_zero, map_div₀, ht, div_one]
-  rw [v.mem_unitFiltration_adicCompletion_iff, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass, ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub,
-    v.valuedAdicCompletion_algebraMap, v.valuedAdicCompletion_algebraMap,
-    Nat.cast_one, ← lt_one_iff_le_exp_neg_one, Units.val_div_eq_div_val, hst, map_div₀, ht,
-    div_one, and_iff_right_iff_imp]
-  intro h
-  rw [← ht] at h ⊢
-  simpa using Valuation.map_add_eq_of_lt_left _ h
-
-/-- The normalized valuation of the image of `a` in `K_v` is the order of `a` at `v`. -/
-private theorem toAdd_normalizedValuation_unitsMap (a : Kˣ) :
-    (normalizedValuation (v.adicCompletion K)
-      (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a)).toAdd =
-        (v.valuation K).ord (a : K) := by
-  rw [Valuation.ord_def, ← WithZero.log_inv, ← v.coe_normalizedValuation_unitsMap_algebraMap a]
-  exact (WithZero.log_exp _).symm
-
-/-- The tame unit of two elements of `Kˣ` is a `v`-adic unit. -/
-private theorem valuation_tameUnit (a b : Kˣ) :
-    v.valuation K ((v.valuation K).tameUnit b a : K) = 1 :=
-  (Valuation.mem_unitGroup_iff ..).mp ((v.valuation K).tameUnit_mem_unitGroup b a)
-
 /-- **The tame congruence at a finite place.** Let `v` be a finite place not dividing `n`, and let
 `c = (-1) ^ (v(b) v(a)) * b ^ v(a) * a ^ (-v(b))` be the tame unit `Valuation.tameUnit` of `b` and
 `a`. The norm-residue symbol `(a, b)_v` is the unique `n`-th root of unity of `K` congruent to
@@ -92,30 +62,23 @@ theorem normResidueSymbolAtFinitePlace_eq_iff (hn : (n : 𝓞 K) ∉ v.asIdeal) 
   have hp : ¬ ringChar 𝓀[v.adicCompletion K] ∣ n :=
     fun h ↦ hn (v.ringChar_residueField_adicCompletion_dvd_iff.mp h)
   have h := normResidueSymbol_eq_iff_mul_inv_pow_mem_unitFiltration_one hp
-    (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a)
-    (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom b)
+    (Units.map (algebraMap K (v.adicCompletion K) : K →* _) a)
+    (Units.map (algebraMap K (v.adicCompletion K) : K →* _) b)
     (restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n ζ)
   have hneg : (-1 : (v.adicCompletion K)ˣ) =
-      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom (-1) := by ext; simp
+      Units.map (algebraMap K (v.adicCompletion K) : K →* _) (-1) := by ext; simp
   have hζ : (restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n ζ : (v.adicCompletion K)ˣ) =
-      Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom ζ := by ext; simp
+      Units.map (algebraMap K (v.adicCompletion K) : K →* _) ζ := by ext; simp
   -- The local tame congruence is read on the global elements `ζ` and `c`.
-  simp only [toAdd_normalizedValuation_unitsMap, hneg, hζ, ← map_zpow, ← map_mul, ← map_pow,
-    ← map_inv, ← div_eq_mul_inv, v.natCard_residueField_adicCompletion_eq_absNorm,
+  simp only [v.toAdd_normalizedValuation_unitsMap_algebraMap, hneg, hζ, ← map_zpow, ← map_mul,
+    ← map_pow, ← map_inv, ← div_eq_mul_inv, v.natCard_residueField_adicCompletion_eq_absNorm,
     mul_comm ((v.valuation K).ord (a : K)), ← Valuation.tameUnit_def] at h
-  rw [← Units.val_pow_eq_pow_val, ← unitsMap_div_mem_unitFiltration_one_iff v, ← h,
-    ← v.restrictRootsOfUnity_normResidueSymbolAtFinitePlace,
+  have hres := v.restrictRootsOfUnity_normResidueSymbolAtFinitePlace (n := n) a b
+  simp only [RingHom.toMonoidHom_eq_coe] at hres
+  rw [← Units.val_pow_eq_pow_val, ← v.unitsMap_algebraMap_div_mem_unitFiltration_one_iff, ← h,
+    ← hres,
     (restrictRootsOfUnity_injective _ n (algebraMap K (v.adicCompletion K)).injective).eq_iff]
-  rw [Units.val_pow_eq_pow_val, map_pow, valuation_tameUnit, one_pow]
-
-/-- Congruence modulo `v` to a `v`-adic unit is preserved by integral powers. -/
-private theorem valuation_zpow_sub_zpow_lt_one {s t : Kˣ} (ht : v.valuation K (t : K) = 1)
-    (h : v.valuation K ((s : K) - t) < 1) (k : ℤ) :
-    v.valuation K (((s ^ k : Kˣ) : K) - (t ^ k : Kˣ)) < 1 := by
-  rw [← unitsMap_div_mem_unitFiltration_one_iff v ht] at h
-  rw [← unitsMap_div_mem_unitFiltration_one_iff v (by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, ht,
-    one_zpow]), ← div_zpow, map_zpow]
-  exact zpow_mem h k
+  rw [Units.val_pow_eq_pow_val, map_pow, Valuation.valuation_tameUnit, one_pow]
 
 /-- The power residue symbol at a place not dividing `n` is congruent to a power. -/
 private theorem valuation_powerResidueSymbol_sub_pow_lt_one (hn : (n : 𝓞 K) ∉ v.asIdeal) (r : 𝓞 K) :
@@ -138,20 +101,19 @@ theorem coe_normResidueSymbolAtFinitePlace_eq_powerResidueSymbol (hn : (n : 𝓞
     (hr : v.valuation K (algebraMap (𝓞 K) K r - (v.valuation K).tameUnit b a) < 1) :
     ((v.normResidueSymbolAtFinitePlace n a b : Kˣ) : K) = algebraMap (𝓞 K) K
       (Ideal.powerResidueSymbol v.asIdeal n (Ideal.Quotient.mk v.asIdeal r)) := by
-  have hc := v.valuation_tameUnit a b
+  have hc := (v.valuation K).valuation_tameUnit b a
   have hrv : v.valuation K (algebraMap (𝓞 K) K r) = 1 := by
     rw [← hc] at hr ⊢
     simpa using Valuation.map_add_eq_of_lt_left _ hr
-  have hr0 : algebraMap (𝓞 K) K r ≠ 0 := fun h ↦ by simp [h] at hrv
   have hrmem : Ideal.Quotient.mk v.asIdeal r ≠ 0 := by
     rwa [Ne, Ideal.Quotient.eq_zero_iff_mem, ← v.valuation_eq_one_iff_notMem (K := K)]
   have hμ : algebraMap (𝓞 K) K
       (Ideal.powerResidueSymbol v.asIdeal n (Ideal.Quotient.mk v.asIdeal r)) ^ n = 1 := by
     rw [← map_pow, Ideal.powerResidueSymbol_pow_eq_one hrmem, map_one]
   have h1 := v.valuation_powerResidueSymbol_sub_pow_lt_one hn r
-  have h2 := v.valuation_zpow_sub_zpow_lt_one (s := Units.mk0 _ hr0) hc hr
-    (((Ideal.absNorm v.asIdeal - 1) / n : ℕ) : ℤ)
-  simp only [zpow_natCast, Units.val_pow_eq_pow_val, Units.val_mk0] at h2
+  have h2 := ((v.valuation K).map_zpow_sub_zpow_le hrv hc
+    ((Ideal.absNorm v.asIdeal - 1) / n : ℕ)).trans_lt hr
+  simp only [zpow_natCast] at h2
   rw [(v.normResidueSymbolAtFinitePlace_eq_iff hn a b (rootsOfUnity.mkOfPowEq _ hμ)).mpr
     (by simpa using Valuation.map_add_lt _ h1 h2), rootsOfUnity.coe_mkOfPowEq]
 
@@ -170,9 +132,13 @@ theorem coe_normResidueSymbolAtFinitePlace_of_notMem_right (hn : (n : 𝓞 K) �
       (by rwa [Ne, Ideal.Quotient.eq_zero_iff_mem]), map_one]
   set μ := rootsOfUnity.mkOfPowEq _ hμ
   have h1 := v.valuation_powerResidueSymbol_sub_pow_lt_one hn x
-  have h2 := v.valuation_zpow_sub_zpow_lt_one (s := (μ : Kˣ))
-    (t := b ^ ((Ideal.absNorm v.asIdeal - 1) / n)) (by simp [hbv])
-    (by simpa [μ, ← hb] using h1) ((v.valuation K).ord (a : K))
+  have ht : v.valuation K ((b : K) ^ ((Ideal.absNorm v.asIdeal - 1) / n)) = 1 := by simp [hbv]
+  have hμt : v.valuation K (((μ : Kˣ) : K) - (b : K) ^ ((Ideal.absNorm v.asIdeal - 1) / n)) < 1 :=
+    by simpa [μ, ← hb] using h1
+  have hμ1 : v.valuation K ((μ : Kˣ) : K) = 1 :=
+    ((v.valuation K).map_eq_of_sub_lt (hμt.trans_eq ht.symm)).trans ht
+  have h2 := ((v.valuation K).map_zpow_sub_zpow_le hμ1 ht
+    ((v.valuation K).ord (a : K))).trans_lt hμt
   have hc : (v.valuation K).tameUnit b a = b ^ (v.valuation K).ord (a : K) :=
     (v.valuation K).tameUnit_coe_left ⟨b, (Valuation.mem_unitGroup_iff ..).mpr hbv⟩ a
   rw [(v.normResidueSymbolAtFinitePlace_eq_iff hn a b (μ ^ (v.valuation K).ord (a : K))).mpr]

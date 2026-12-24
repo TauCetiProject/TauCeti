@@ -19,8 +19,8 @@ For an integer `a` and an odd natural number `b`, the ideal-theoretic power resi
 
 ## Main results
 
-* `Ideal.powerResidueSymbolIdeal_two_natCast_rat`: the comparison with the Jacobi symbol. No
-  coprimality is assumed: both symbols vanish when `a` and `b` have a common factor.
+* `Ideal.powerResidueSymbolIdeal_natCast_two_eq_jacobiSym`: the comparison with the Jacobi symbol.
+  No coprimality is assumed: both symbols vanish when `a` and `b` have a common factor.
 -/
 
 public section
@@ -32,8 +32,8 @@ open scoped NumberTheorySymbols
 namespace Ideal
 
 /-- At an odd prime `p`, the quadratic residue symbol over `ℚ` is the Legendre symbol. -/
-private theorem powerResidueSymbol_two_natCast_rat (a : ℤ) {p : ℕ} [Fact p.Prime] (hp : p ≠ 2)
-    [(span {(p : 𝓞 ℚ)}).IsMaximal] :
+private theorem powerResidueSymbol_natCast_two_eq_legendreSym (a : ℤ) {p : ℕ} [Fact p.Prime]
+    (hp : p ≠ 2) [(span {(p : 𝓞 ℚ)}).IsMaximal] :
     powerResidueSymbol (span {(p : 𝓞 ℚ)}) 2 (a : 𝓞 ℚ ⧸ span {(p : 𝓞 ℚ)}) = legendreSym p a := by
   have hN : absNorm (span {(p : 𝓞 ℚ)}) = p :=
     RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
@@ -51,8 +51,9 @@ private theorem powerResidueSymbol_two_natCast_rat (a : ℤ) {p : ℕ} [Fact p.P
 
 /-- **The quadratic residue symbol over `ℚ` is the Jacobi symbol**: `(a / (b))_2 = J(a | b)` for
 an integer `a` and an odd natural number `b`. -/
-theorem powerResidueSymbolIdeal_two_natCast_rat (a : ℤ) {b : ℕ} (hb : Odd b) :
-    powerResidueSymbolIdeal (span {(b : 𝓞 ℚ)}) 2 (a : 𝓞 ℚ ⧸ span {(b : 𝓞 ℚ)}) = J(a | b) := by
+theorem powerResidueSymbolIdeal_natCast_two_eq_jacobiSym (a : ℤ) {b : ℕ} (hb : Odd b) :
+    powerResidueSymbolIdeal (span {(b : 𝓞 ℚ)}) 2 (a : 𝓞 ℚ ⧸ span {(b : 𝓞 ℚ)}) =
+      J(a | b) := by
   induction b using Nat.recOnMul with
   | zero => simp at hb
   | one =>
@@ -63,7 +64,8 @@ theorem powerResidueSymbolIdeal_two_natCast_rat (a : ℤ) {b : ℕ} (hb : Odd b)
     have : (span {(p : 𝓞 ℚ)}).IsMaximal := isMaximal_of_prime_absNorm <| by
       rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
     rw [powerResidueSymbolIdeal_of_isMaximal, ← jacobiSym.legendreSym.to_jacobiSym]
-    exact powerResidueSymbol_two_natCast_rat a (by rintro rfl; exact absurd hb (by decide))
+    exact powerResidueSymbol_natCast_two_eq_legendreSym a
+      (by rintro rfl; exact absurd hb (by decide))
   | mul m k ihm ihk =>
     obtain ⟨hm, hk⟩ := Nat.odd_mul.mp hb
     rw [Nat.cast_mul, ← span_singleton_mul_span_singleton,
