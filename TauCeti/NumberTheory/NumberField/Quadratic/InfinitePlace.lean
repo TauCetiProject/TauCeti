@@ -50,8 +50,6 @@ the place of either of its two complex embeddings `σ`. Hence its norm and trace
 * `TauCeti.NumberField.abs_norm_eq_norm_sq_of_finrank_eq_two`,
   `TauCeti.NumberField.trace_eq_two_mul_re_of_finrank_eq_two`: the norm and the trace of an
   imaginary quadratic field through a complex embedding.
-* `TauCeti.NumberField.one_le_norm_of_finrank_eq_two`: a nonzero algebraic integer of an imaginary
-  quadratic field has absolute value at least one under either complex embedding.
 -/
 
 public section
@@ -144,13 +142,6 @@ theorem abs_norm_eq_norm_sq_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (�
   rw [← Rat.cast_abs, ← prod_eq_abs_norm, Fintype.prod_eq_single (InfinitePlace.mk σ)
     fun w hw ↦ (hw (infinitePlace_eq_mk_of_finrank_eq_two hK σ w)).elim, apply,
     IsTotallyComplex.mult_eq]
-
-/-- In an imaginary quadratic field a nonzero algebraic integer `x` has `1 ≤ |σ x|` for either
-complex embedding `σ`, since `|σ x|² = |N(x)|` is a nonzero integer. -/
-theorem one_le_norm_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (σ : K →+* ℂ) {x : 𝓞 K}
-    (hx : x ≠ 0) : 1 ≤ ‖σ x‖ := by
-  simpa only [InfinitePlace.apply] using InfinitePlace.one_le_of_lt_one (w := InfinitePlace.mk σ)
-    hx fun w hw ↦ (hw (infinitePlace_eq_mk_of_finrank_eq_two hK σ w)).elim
 
 /-- In an imaginary quadratic field the trace of `x` is `2 Re (σ x)`, for either complex
 embedding `σ`. -/

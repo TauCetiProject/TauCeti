@@ -17,8 +17,10 @@ The unit group of a quadratic algebra modulo `2` has order `1`, `2` or `3`, in t
 ramified and inert cases respectively (`card_periodMatrixGroup_zmod_two`). These are the orders
 of the corresponding multiplication matrix groups, before quotienting by the image of the integral
 units. So a product over the group is its value at the identity in the split case
-(`finprod_periodMatrixGroup_zmod_two_of_ne_zero`), and in the ramified case, where `ω² = a`, the
-product of the values at the identity and at the matrix `!![a + 1, a; 1, a + 1]` of `(a + 1) + ω`
+(`finprod_periodMatrixGroup_zmod_two_of_eq_zero_of_ne_zero`). In the ramified case, where `ω² = a`,
+the group consists of the identity and the matrix `!![a + 1, a; 1, a + 1]` of `(a + 1) + ω`, so a
+product over the group of a function `f` of the bottom row of the matrix is
+`f (0, 1) * f (1, a + 1)`
 (`finprod_periodMatrixGroup_zmod_two_of_eq_zero`). For the Gaussian and Eisenstein integer
 algebras, every residue unit lifts to an actual integral unit
 (`units_map_zmod_two_gaussian_surjective`, `units_map_zmod_two_eisenstein_surjective`). Thus their
@@ -80,8 +82,9 @@ theorem units_map_zmod_two_eisenstein_surjective :
 
 /-- **The split case modulo `2`.** If `ω² = ω` modulo `2`, the multiplication-matrix group is
 trivial, so a product over it is its value at the identity. -/
-theorem finprod_periodMatrixGroup_zmod_two_of_ne_zero {α : Type*} [CommMonoid α] {a b : ZMod 2}
-    (ha : a = 0) (hb : b ≠ 0) (f : periodMatrixGroup a b → α) : ∏ᶠ M, f M = f 1 := by
+theorem finprod_periodMatrixGroup_zmod_two_of_eq_zero_of_ne_zero {α : Type*} [CommMonoid α]
+    {a b : ZMod 2} (ha : a = 0) (hb : b ≠ 0) (f : periodMatrixGroup a b → α) :
+    ∏ᶠ M, f M = f 1 := by
   have hcard : Nat.card (periodMatrixGroup a b) = 1 := by
     rw [card_periodMatrixGroup_zmod_two]
     simp [ha, hb]
