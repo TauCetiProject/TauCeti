@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
