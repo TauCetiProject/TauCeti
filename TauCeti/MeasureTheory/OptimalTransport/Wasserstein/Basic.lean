@@ -38,9 +38,11 @@ primal Kantorovich problem of `TauCeti.transportCost` for the cost `edist ^ p`.
 The two-variable transport identities below assume joint measurability of the ground extended
 distance, `Measurable fun z : X × X ↦ edist z.1 z.2`. This is not automatic for an abstract
 `WeakPseudoEMetricSpace` sitting on an unrelated measurable space, and it is exactly what is needed
-to move the objective along a pushforward. When the topology is induced by the ground distance,
-Mathlib's `measurable_edist` supplies this on a second countable Borel space. The same hypothesis is
-what makes the objective computable at all, since
+to move the objective along the pushforward of an arbitrary coupling. The graph-plan bound
+`TauCeti.wassersteinEDist_map_le` moves it only along the graph plan, and asks for almost
+everywhere strong measurability for that plan alone. When the topology is induced by the ground
+distance, Mathlib's `measurable_edist` supplies joint measurability on a second countable Borel
+space. That hypothesis is what makes the objective computable at all, since
 `MeasureTheory.eLpNorm` is `∞` for a function that is not almost-everywhere strongly measurable:
 that is why the two endpoint readings at `p = 0` and `p = ∞` and the transport-cost bridge ask for
 it, even though no pushforward is involved. The pure finite-moment results use only
@@ -216,13 +218,16 @@ theorem wassersteinEDist_le (hπ : IsCoupling π μ ν) (p : ℝ≥0∞) :
 
 /-- **The displacement bound.** The Wasserstein distance from a law to its pushforward along a
 map is at most the `L^p` seminorm of the displacement `x ↦ edist x (T x)`: the graph plan of `T`
-couples the two measures, and its objective is exactly that seminorm. -/
+couples the two measures, and its objective is exactly that seminorm. Here `T` is almost
+everywhere measurable, and the ground distance is almost everywhere strongly measurable for the
+graph plan. -/
 theorem wassersteinEDist_map_le {T : X → X}
-    (hd : Measurable fun z : X × X ↦ edist z.1 z.2) (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
+    (hd : AEStronglyMeasurable (fun z : X × X ↦ edist z.1 z.2) (graphPlan T μ))
+    (hT : AEMeasurable T μ) (p : ℝ≥0∞) :
     wassersteinEDist p μ (μ.map T) ≤ eLpNorm (fun x ↦ edist x (T x)) p μ := by
   refine (wassersteinEDist_le (isCoupling_graphPlan_map hT) p).trans_eq ?_
-  rw [graphPlan_def,
-    eLpNorm_map_measure hd.aestronglyMeasurable (aemeasurable_prodMk_self hT)]
+  rw [graphPlan_def] at hd ⊢
+  rw [eLpNorm_map_measure hd (aemeasurable_prodMk_self hT)]
   exact eLpNorm_congr_ae (.of_forall fun x ↦ by
     simp only [Function.comp_apply])
 
