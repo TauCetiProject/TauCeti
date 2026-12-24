@@ -20,8 +20,8 @@ law, even when that law is not stationary. This identity is the algebraic input 
 reversal of the forward equation.
 
 The diagonal generally differs from that of `Q`. Reversal is the conjugated transpose `D⁻¹ Qᵀ D`,
-where `D` is the diagonal matrix of the masses and `D⁻¹` that of their inverses, with its diagonal
-lowered by the relative velocities `(p ᵥ* Q) i / p i`
+where `D` is the diagonal matrix of the masses and `D⁻¹` that of their inverses, with the relative
+velocity `(p ᵥ* Q) i / p i`, of either sign, subtracted from its diagonal entry `i`
 (`Matrix.reversedRate_eq_diagonal_inv_mul_transpose_mul_sub`); these are the row sums of
 `D⁻¹ Qᵀ D` (`Matrix.sum_diagonal_inv_mul_transpose_mul_apply`). At a stationary law with nonzero
 masses they vanish, and reversal is the conjugated transpose itself
@@ -145,8 +145,9 @@ theorem reversedRate_apply_self_of_vecMul_eq_zero (Q : Matrix S S R) {p : S → 
 
 /-- **Reversal as a corrected conjugated transpose.** With `D⁻¹` the diagonal matrix of the
 inverse masses `p⁻¹`, `Q.reversedRate p = D⁻¹ Qᵀ D - diagonal ((p ᵥ* Q) / p)`: reversal is the
-conjugated transpose with its diagonal lowered by the relative velocity `(p ᵥ* Q) i / p i`. No row
-sums of `Q` are needed, and since division by zero gives zero, no mass needs to be nonzero. -/
+conjugated transpose with the relative velocity `(p ᵥ* Q) i / p i`, of either sign, subtracted
+from its diagonal entry `i`. No row sums of `Q` are needed, and since division by zero gives zero,
+no mass needs to be nonzero. -/
 theorem reversedRate_eq_diagonal_inv_mul_transpose_mul_sub (Q : Matrix S S R) (p : S → R) :
     Q.reversedRate p = diagonal p⁻¹ * Qᵀ * diagonal p - diagonal ((p ᵥ* Q) / p) := by
   ext i j
