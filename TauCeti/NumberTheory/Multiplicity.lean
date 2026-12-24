@@ -72,8 +72,8 @@ so the product of the `p` conjugates of `η` is `η ^ (1 + a + ⋯ + a ^ (p - 1)
 * `Nat.multiplicity_two_pow_two_pow_sub_one_of_mod_four_eq_three`: for `q ≡ 3 mod 4`,
   `v₂(q ^ (2 ^ (k + 1)) - 1) = v₂(q + 1) + k + 1`.
 * `Nat.two_pow_dvd_three_pow_sub_one_iff`: `2 ^ r ∣ 3 ^ r - 1` exactly for `r ∈ {0, 1, 2, 4}`.
-* `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when `a ≡ 1 (mod p)`, and
-  `a ≡ 1 (mod 4)` if `p = 2`.
+* `Int.not_sq_dvd_geom_sum`, `Nat.not_sq_dvd_geom_sum`: `p ^ 2 ∤ 1 + a + ⋯ + a ^ (p - 1)` when
+  `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`.
 * `Nat.geom_sum_not_dvd_prime_pow`: when `1 < a`, `a ≡ 1 (mod p)`, and `a ≡ 1 (mod 4)` if `p = 2`,
   the geometric sum `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime).
 * `TauCeti.exists_modEq_pow_sub_one_eq_mul`: the lift with `b ^ n - 1 = p ^ k * c`, `p ∤ c`.
@@ -189,23 +189,30 @@ theorem two_pow_dvd_three_pow_sub_one_iff {r : ℕ} :
     omega
 
 /-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
-`1 + a + ⋯ + a ^ (p - 1)`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
-theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4]) :
-    ¬p ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := by
+`1 + a + ⋯ + a ^ (p - 1)`, for an integer `a`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
+theorem _root_.Int.not_sq_dvd_geom_sum {a : ℤ} (ha : a ≡ 1 [ZMOD p])
+    (h2 : p = 2 → a ≡ 1 [ZMOD 4]) : ¬(p : ℤ) ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := by
   rcases hp.out.eq_two_or_odd' with rfl | hodd
   · have h4 : a % 4 = 1 := h2 rfl
-    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero, pow_one]
+    simp only [Finset.sum_range_succ, Finset.range_one, Finset.sum_singleton, pow_zero, pow_one,
+      Nat.cast_ofNat]
     omega
   -- for odd `p`, Mathlib's `emultiplicity_geom_sum₂_eq_one` gives the valuation `1`
   intro h
   have hpZ : _root_.Prime (p : ℤ) := Nat.prime_iff_prime_int.mp hp.out
-  have hxy : (p : ℤ) ∣ (a : ℤ) - 1 := by simpa using Nat.modEq_iff_dvd.1 ha.symm
+  have hxy : (p : ℤ) ∣ a - 1 := ha.symm.dvd
   have hx : ¬(p : ℤ) ∣ a := fun hpa ↦ hpZ.not_dvd_one ((dvd_sub_right hpa).1 hxy)
   have hv := emultiplicity_geom_sum₂_eq_one hpZ hodd hxy hx
   simp only [one_pow, mul_one] at hv
-  have h' : (p : ℤ) ^ 2 ∣ ∑ i ∈ Finset.range p, (a : ℤ) ^ i := by exact_mod_cast h
-  rw [pow_dvd_iff_le_emultiplicity, hv] at h'
-  exact absurd h' (by norm_num)
+  rw [pow_dvd_iff_le_emultiplicity, hv] at h
+  exact absurd h (by norm_num)
+
+/-- If `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then `p ^ 2` does not divide
+`1 + a + ⋯ + a ^ (p - 1)`. The condition at `p = 2` is needed: `1 + 3 = 4`. -/
+theorem not_sq_dvd_geom_sum {a : ℕ} (ha : a ≡ 1 [MOD p]) (h2 : p = 2 → a ≡ 1 [MOD 4]) :
+    ¬p ^ 2 ∣ ∑ i ∈ Finset.range p, a ^ i := fun h ↦
+  Int.not_sq_dvd_geom_sum (Int.natCast_modEq_iff.2 ha) (fun hp2 ↦ Int.natCast_modEq_iff.2 (h2 hp2))
+    (by exact_mod_cast h)
 
 /-- If `1 < a`, `a ≡ 1 (mod p)`, and moreover `a ≡ 1 (mod 4)` when `p = 2`, then the geometric sum
 `1 + a + ⋯ + a ^ (p - 1)` divides no prime power `l ^ k` (`l` prime). -/

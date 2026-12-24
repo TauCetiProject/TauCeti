@@ -10,10 +10,10 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.NumberTheory.Multiplicity
 import TauCeti.RingTheory.Bezout.LinearCongruence
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.NumberTheory.Multiplicity
 
 /-!
 # Reduced integer solutions to linear congruences
@@ -167,13 +167,7 @@ theorem eq_two_and_dvd_of_forall_not_dvd {p : ℕ} [Fact p.Prime] {m : ℕ} {k l
     exact ⟨rfl, by simpa only [Nat.cast_ofNat] using h1, n, rfl,
       by simpa only [Nat.cast_ofNat] using h2⟩
   · -- For odd `p` the sum `1 + k + ⋯ + k ^ (p - 1)` is divisible by `p` exactly once.
-    have hpk' : ¬ (p : ℤ) ∣ k := fun h ↦ hp.not_dvd_one (by
-      have := dvd_sub h hpk
-      rwa [sub_sub_cancel] at this)
-    have h := emultiplicity_geom_sum₂_eq_one (y := 1) hp hodd hpk hpk'
-    simp only [geom_sum₂_with_one] at h
-    refine absurd hpS2 (emultiplicity_lt_iff_not_dvd.mp ?_)
-    rw [h]
-    exact_mod_cast Nat.one_lt_two
+    exact absurd hpS2 (Int.not_sq_dvd_geom_sum (Int.modEq_iff_dvd.2 hpk).symm fun h ↦
+      absurd (h ▸ hodd) (by decide))
 
 end Int
