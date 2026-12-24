@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CovariantDerivative.ValueSpan
+public import TauCeti.NumberTheory.ModularForms.Derivative.ValueSpan
 
 /-!
 # Examples for actual value spans
