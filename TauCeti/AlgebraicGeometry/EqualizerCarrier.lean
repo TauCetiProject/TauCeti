@@ -9,7 +9,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Underlying points of equalizers of schemes over a base
@@ -40,8 +39,6 @@ they differ.
   equalizer of a point and the point given by a section is the set where they agree.
 * `TauCeti.AlgebraicGeometry.range_equalizer_ι_left_of_section`: the image of the equalizer of
   two sections is the set of points of the base at which they agree.
-* `TauCeti.AlgebraicGeometry.left_apply_eq_iff_of_isPullback`: the base changes of two sections
-  along `f` agree at a point exactly when the sections agree at its image under `f`.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_forall_ne`: two sections have empty equalizer
   exactly when they agree at no point of the base.
 * `TauCeti.AlgebraicGeometry.isEmpty_equalizer_iff_ne`: over a field, two points of a scheme
@@ -187,24 +184,6 @@ theorem isEmpty_equalizer_iff_forall_ne {X : Over S} (Q R : 𝟙_ (Over S) ⟶ X
     IsEmpty (equalizer Q R).left ↔ ∀ s, Q.left s ≠ R.left s := by
   rw [← Set.range_eq_empty_iff, range_equalizer_ι_left_of_section, Set.eq_empty_iff_forall_notMem]
   rfl
-
-/-- **Where the base changes of two sections agree.** Let `G'` be the base change of `G` along
-`f : S' ⟶ S`, with projection `g`, and let the sections `x'` and `y'` of `G'` lie over the sections
-`x` and `y` of `G`. Then `x'` and `y'` take the same value at a point `s'` of `S'` exactly when `x`
-and `y` take the same value at `f s'`. -/
-theorem left_apply_eq_iff_of_isPullback {G : Over S} {G' : Over S'} {f : S' ⟶ S}
-    {g : G'.left ⟶ G.left} (hg : IsPullback g G'.hom G.hom f) {x y : 𝟙_ (Over S) ⟶ G}
-    {x' y' : 𝟙_ (Over S') ⟶ G'} (hx : x'.left ≫ g = f ≫ x.left) (hy : y'.left ≫ g = f ≫ y.left)
-    (s' : S') : x'.left s' = y'.left s' ↔ x.left (f s') = y.left (f s') := by
-  -- both sides say that the sections agree after restriction to `Spec κ(s')`
-  obtain ⟨p⟩ : Nonempty (Spec (S'.residueField s')) := inferInstance
-  have h : (S'.fromSpecResidueField s' ≫ f) ≫ x.left = (S'.fromSpecResidueField s' ≫ f) ≫ y.left ↔
-      x.left (f (S'.fromSpecResidueField s' p)) = y.left (f (S'.fromSpecResidueField s' p)) :=
-    comp_eq_comp_iff_of_section (f := G.hom) (Over.w x) (Over.w y) _ p
-  rw [Scheme.fromSpecResidueField_apply, Category.assoc, Category.assoc, ← hx, ← hy] at h
-  rw [left_apply_eq_iff_comp_eq, ← h]
-  refine ⟨fun e ↦ ?_, fun e ↦ Over.hom_ext_of_isPullback hg (by simpa using e)⟩
-  simpa using congrArg (fun k ↦ k.left ≫ g) e
 
 /-- **Equalizers of points over a field.** Over a field `K`, two `K`-points of a scheme over
 `Spec K` have empty equalizer exactly when they are distinct: `Spec K` has a single point, and
