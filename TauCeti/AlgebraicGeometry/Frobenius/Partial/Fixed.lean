@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.RelativeSpec.Coequalizer
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.RingTheory.Etale.PartialFrobenius.Descent
+import TauCeti.RingTheory.PartialFrobenius.Fixed
 
 /-!
 # Functions fixed by the partial Frobenius
