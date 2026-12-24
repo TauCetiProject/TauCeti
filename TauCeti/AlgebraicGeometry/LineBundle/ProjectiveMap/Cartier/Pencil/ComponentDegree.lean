@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Pencil
 # Pencils from component degrees
 
 For a reduced preconnected divisor, the criterion uses growth of global sections
-and nonpositive degree on a locally finite closed cover by proper integral curves.
+and nonpositive degree on a closed cover by proper integral curves.
 -/
 
 public section
@@ -34,7 +34,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 /-- A reduced, preconnected effective Cartier divisor is a fibre of a pencil if the
 space of sections grows and the associated line bundle has nonpositive degree on a
-locally finite closed cover of the divisor by proper integral curves. -/
+closed cover of the divisor by proper integral curves. -/
 theorem exists_projectiveMap_of_finrank_lt_of_cover
     (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
     (L : InvertibleSheaf X) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
@@ -43,7 +43,7 @@ theorem exists_projectiveMap_of_finrank_lt_of_cover
     {ι : Type v} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ I.subscheme)
     [∀ i, (Y i).Over (Spec (.of k))] [∀ i, IsIntegral (Y i)]
     [∀ i, IsProper (Y i ↘ Spec (.of k))] [∀ i, RelativeDimensionLE 1 (Y i ↘ Spec (.of k))]
-    (hc : ∀ i, IsClosed (Set.range (f i))) (hl : LocallyFinite fun i ↦ Set.range (f i))
+    (hc : ∀ i, IsClosed (Set.range (f i)))
     (hcover : ∀ x : I.subscheme, ∃ i, x ∈ Set.range (f i))
     (hd : ∀ i, ((InvertibleSheaf.pullback (f i)).obj
       ((InvertibleSheaf.pullback I.subschemeι).obj L)).eulerDegree k ≤ 0)
@@ -61,7 +61,7 @@ theorem exists_projectiveMap_of_finrank_lt_of_cover
     -- By pullback_obj_obj the section in hz is also a section of the pulled back line bundle.
     let N := (InvertibleSheaf.pullback I.subschemeι).obj L
     exact N.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
-      f k hc hl hcover hd _ hz
+      f k hc hcover hd _ hz
   obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hI hL
   have hsup : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
     rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι,

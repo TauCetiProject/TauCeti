@@ -66,7 +66,7 @@ theorem exists_projectiveMap_prod_of_finrank_lt
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   exact exists_projectiveMap_of_finrank_lt_of_cover k L hD hL
     (Y := fun i ↦ (J i).subscheme) f
-    (fun i ↦ (f i).isClosedEmbedding.isClosed_range) (locallyFinite_of_finite _)
+    (fun i ↦ (f i).isClosedEmbedding.isClosed_range)
     (exists_mem_range_inclusion_prod J) hd h
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

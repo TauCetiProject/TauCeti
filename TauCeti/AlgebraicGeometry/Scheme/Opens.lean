@@ -11,7 +11,6 @@ public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.CategoryTheory.Thin
-import TauCeti.Topology.LocallyFinite.ClosedCover
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
 
@@ -793,19 +792,28 @@ lemma Scheme.Hom.preimage_eq_bot_iff_disjoint_range (U : Y.Opens) :
   rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_bot,
     Set.preimage_eq_empty_iff, disjoint_comm]
 
-/-- An open that contains or misses each member of a locally finite closed cover is closed. -/
+/-- An open with quasi-compact inclusion is closed if it contains or misses each member
+of a closed cover. In fact, the cover makes the open stable under specialization. -/
 lemma Scheme.Opens.isClosed_of_preimage_eq_bot_or_top {ι : Type*} {Z : ι → Scheme.{u}}
     (g : ∀ i, Z i ⟶ Y)
-    (hc : ∀ i, IsClosed (Set.range (g i))) (hl : LocallyFinite fun i ↦ Set.range (g i))
+    (hc : ∀ i, IsClosed (Set.range (g i)))
     (hcover : ∀ y : Y, ∃ i, y ∈ Set.range (g i))
-    (U : Y.Opens) (hU : ∀ i, g i ⁻¹ᵁ U = ⊥ ∨ g i ⁻¹ᵁ U = ⊤) :
+    (U : Y.Opens) [QuasiCompact U.ι] (hU : ∀ i, g i ⁻¹ᵁ U = ⊥ ∨ g i ⁻¹ᵁ U = ⊤) :
     IsClosed (U : Set Y) := by
-  apply hl.isClosed_of_forall_subset_or_disjoint hc
-  · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hcover x)
-  intro i
+  rw [← U.range_ι]
+  apply IsClosedMap.isClosed_range
+  rw [isClosedMap_iff_specializingMap]
+  intro x y hxy
+  obtain ⟨i, hi⟩ := hcover (U.ι x)
+  have hx : U.ι x ∈ (U : Set Y) := x.property
   rcases hU i with h | h
-  · exact Or.inr ((Scheme.Hom.preimage_eq_bot_iff_disjoint_range _ _).mp h)
-  · exact Or.inl ((Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp h)
+  · exact (Set.disjoint_left.mp ((Scheme.Hom.preimage_eq_bot_iff_disjoint_range _ _).mp h)
+      hi hx).elim
+  have hy := ((Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp h)
+    ((hc i).stableUnderSpecialization hxy hi)
+  rw [← U.range_ι] at hy
+  obtain ⟨z, rfl⟩ := hy
+  exact ⟨z, U.ι.isOpenEmbedding.isInducing.specializes_iff.mp hxy, rfl⟩
 
 /-- The maps on sections induced by `f` and its section `s` compose to the identity
 on any pair of opens on which both maps restrict. -/
