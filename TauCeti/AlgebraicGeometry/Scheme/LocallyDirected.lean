@@ -122,8 +122,8 @@ theorem compactSpace_colimit_iff [∀ j, CompactSpace (F.obj j)] :
     CompactSpace ↥(colimit F) ↔ ∃ j, IsIso (colimit.ι F j) := by
   refine ⟨fun _ ↦ ?_, fun ⟨j, _⟩ ↦ (colimit.ι F j).homeomorph.compactSpace⟩
   obtain ⟨j, g, hg⟩ := exists_comp_ι_eq F (𝟙 (colimit F))
-  exact ⟨j, g, by rw [← cancel_mono (colimit.ι F j), Category.assoc, hg, Category.comp_id,
-    Category.id_comp], hg⟩
+  have : IsSplitEpi (colimit.ι F j) := .mk' ⟨g, hg⟩
+  exact ⟨j, isIso_of_mono_of_isSplitEpi _⟩
 
 end Directed
 

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
+import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
 # Filtrations of a functor by affine pieces that are open and closed in each other
@@ -158,14 +159,15 @@ theorem ker_transition_eq {i j : J} (h : i ≤ j) {ε : E.coordinateRing j}
 /-- The transition map of a piece to itself is the identity. -/
 @[simp]
 theorem transition_refl (j : J) : E.transition (le_refl j) = 𝟙 _ :=
-  (E.corepresentableBy j).homOfNatTrans_id
+  (E.corepresentableBy j).homEquiv.injective <| Subtype.ext <| by
+    rw [← Category.comp_id (E.transition _), homEquiv_transition_comp]
 
 /-- Transition maps compose. -/
 @[reassoc (attr := simp)]
 theorem transition_comp_transition {i j k : J} (hij : i ≤ j) (hjk : j ≤ k) :
-    E.transition hjk ≫ E.transition hij = E.transition (hij.trans hjk) :=
-  ((E.corepresentableBy i).homOfNatTrans_comp (E.corepresentableBy j) (E.corepresentableBy k)
-    (Subfunctor.homOfLe (E.piece.monotone hij)) (Subfunctor.homOfLe (E.piece.monotone hjk))).symm
+    E.transition hjk ≫ E.transition hij = E.transition (hij.trans hjk) := by
+  rw [transition, transition, transition, ← Functor.CorepresentableBy.homOfNatTrans_comp,
+    Subfunctor.homOfLe_comp_homOfLe]
 
 /-- The spectra of the coordinate rings, as schemes over `Spec R`, with the inclusions of the
 pieces as transition maps. -/

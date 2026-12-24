@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Sublattice
 public import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Data.SetLike.Fintype
 
 /-!
 # Normal subgroups that are open in a given subgroup
@@ -76,8 +77,6 @@ theorem isOpen_subgroupOf_relOpenNormal (N : P.relOpenNormal) :
 above it. -/
 theorem finite_Ici_relOpenNormal [CompactSpace P] (N : P.relOpenNormal) : (Set.Ici N).Finite := by
   have := quotient_finite_of_isOpen _ (isOpen_subgroupOf_relOpenNormal N)
-  have : Finite (Subgroup (P ⧸ (N : Subgroup Γ).subgroupOf P)) :=
-    .of_injective _ SetLike.coe_injective
   have : Finite (Set.Ici ((N : Subgroup Γ).subgroupOf P)) :=
     .of_equiv _ (QuotientGroup.comapMk'OrderIso ((N : Subgroup Γ).subgroupOf P)).toEquiv
   refine Set.Finite.of_finite_image (f := fun M ↦ (M : Subgroup Γ).subgroupOf P)

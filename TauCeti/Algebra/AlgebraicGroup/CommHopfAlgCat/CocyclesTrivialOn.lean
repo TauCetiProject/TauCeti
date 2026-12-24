@@ -119,22 +119,19 @@ theorem universalCrossedCocycle_infCocyclesTrivialOn (N : Subgroup Γ) :
         e.coe_homEquiv_eq_map_universalCrossedCocycle (CommAlgCat.quotientMk _)
 
 /-- **Triviality on `N` is an open and closed condition on the cocycles trivial on `N'`.** Let `T`
-be a subfunctor of the crossed cocycles that are trivial on `N'`, corepresented by `A`. If `N` acts
-trivially on `H` and the relative index of `N'` in `N` is invertible in `k`, then one idempotent of
-`A` cuts out the elements of `T` that are trivial on `N`. -/
+be a subfunctor of the crossed cocycles that are trivial on `N'`, corepresented by `A`. If `H` is of
+finite type over `k`, `N` acts trivially on `H` and the relative index of `N'` in `N` is invertible
+in `k`, then one idempotent of `A` cuts out the elements of `T` that are trivial on `N`. -/
 theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k H]
     {N' N : Subgroup Γ} (hT : T ≤ cocyclesTrivialOn ρ N') (hN : N ≤ ρ.ker)
     (hu : IsUnit (N'.relIndex N : k)) :
     ∃ ε : A, IsIdempotentElem ε ∧ ∀ ⦃B : CommAlgCat.{w'} k⦄ (g : A ⟶ B),
       (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔ g.hom ε = 0 := by
   -- The universal cocycle restricts to a homomorphism on `N`, since `N` acts trivially.
-  let f : N →* WithConv (H →ₐ[k] A) :=
-    { toFun n := e.universalCrossedCocycle n
-      map_one' := e.universalCrossedCocycle.apply_one
-      map_mul' m n := by
-        rw [Subgroup.coe_mul, CrossedCocycle.apply_mul,
-          MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN m.property)), MulAut.one_apply] }
-  have hf (n : N) : f n = e.universalCrossedCocycle n := rfl
+  let f : N →* WithConv (H →ₐ[k] A) := CrossedCocycle.equivMonoidHom <|
+    (e.universalCrossedCocycle.comap N.subtype).map (.id _) fun n x ↦ by
+      simp [MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN n.property))]
+  have hf (n : N) : f n = e.universalCrossedCocycle n := by simp [f]
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦ by
     rw [MonoidHom.mem_ker, hf]
     exact crossedCocycleFunctor.mem_trivialOn_iff.1 (hT A e.universalCrossedCocycle_mem) n

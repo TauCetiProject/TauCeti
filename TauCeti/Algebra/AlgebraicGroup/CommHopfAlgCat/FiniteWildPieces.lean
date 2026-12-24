@@ -27,9 +27,9 @@ ones, by
 `CategoryTheory.Functor.CorepresentableBy.exists_isIdempotentElem_mem_cocyclesTrivialOn_iff`. If the
 pieces are represented by affine schemes, the results on `TauCeti.AffineClopenFiltration` apply:
 the pieces are open and closed in their union, and for compact `P` the union is the disjoint union
-of affine strata. The stratum of `N` is the locus where the wild cutoff
-(`TauCeti.CrossedCocycle.wildCutoff`), here the subgroup of `P` on which the cocycle is trivial, is
-equal to `N`.
+of affine strata. If `P` is moreover normal in `Γ`, the stratum of `N` is the locus where the wild
+cutoff (`TauCeti.CrossedCocycle.wildCutoff`), here the subgroup of `P` on which the cocycle is
+trivial, is equal to `N`.
 
 The results are stated for the crossed cocycles in a subfunctor `T` of the functor of all crossed
 cocycles. A continuity condition is an example of such a subfunctor, and `T = ⊤` gives all crossed
@@ -44,8 +44,8 @@ cocycles. If `T` itself is represented by an affine scheme, then so are all the 
 
 * `TauCeti.CommHopfAlgCat.mem_iSup_wildFiltration_piece_iff`: a cocycle lies in the union of the
   pieces when it is trivial on some open subgroup of `P` that is normal in `Γ`.
-* `TauCeti.CommHopfAlgCat.ι_mem_range_stratumι_wildFiltration_iff`: the stratum of `N` is the locus
-  where the wild cutoff is `N`.
+* `TauCeti.CommHopfAlgCat.ι_mem_range_stratumι_wildFiltration_iff`: for compact `P` that is
+  normal in `Γ`, the stratum of `N` is the locus where the wild cutoff is `N`.
 
 ## References
 
@@ -137,10 +137,11 @@ theorem mem_iSup_wildFiltration_piece_iff {B : CommAlgCat.{u} k}
   exact (exists_congr fun N ↦ mem_wildFiltration_piece_iff hP hPk e).trans
     (exists_and_left.trans (and_congr_right' OrderDual.exists))
 
-/-- **The strata are the loci of constant wild cutoff.** A prime `x` of the coordinate ring of the
-piece `N` lies in the stratum of `N` when `N` is the wild cutoff in `P` of the universal cocycle
-modulo `x`. The wild cutoff is taken for the action on points itself, `pointsAction ρ _`, which is
-trivial on `P`. So it is the subgroup of the elements of `P` at which the cocycle is trivial. -/
+/-- **The strata are the loci of constant wild cutoff.** Let `P` be compact and normal in `Γ`. A
+prime `x` of the coordinate ring of the piece `N` lies in the stratum of `N` exactly when `N` is the
+wild cutoff in `P` of the universal cocycle modulo `x`. The wild cutoff is taken for the action on
+points itself, `pointsAction ρ _`, which is trivial on `P`. So it is the subgroup of the elements of
+`P` at which the cocycle is trivial. -/
 theorem ι_mem_range_stratumι_wildFiltration_iff [CompactSpace P] [P.Normal] (N : P.relOpenNormal)
     (x : PrimeSpectrum (A N)) :
     ((wildFiltration T hP hPk e).ι (.toDual N)).left x ∈
