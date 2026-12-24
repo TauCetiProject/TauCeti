@@ -11,8 +11,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 /-!
 # Differences of integrals under a dominated difference
 
-If `‖u - v‖ ≤ g` almost everywhere with `g` integrable, then `‖∫ u - ∫ v‖ ≤ ∫ g`. Only the
-difference is dominated: `u` and `v` need not be integrable.
+If `u` and `v` are almost everywhere strongly measurable and `‖u - v‖ ≤ g` almost everywhere with
+`g` integrable, then `‖∫ u - ∫ v‖ ≤ ∫ g`. Only the difference is dominated: `u` and `v` need not be
+integrable.
 
 ## Main results
 

@@ -30,8 +30,8 @@ close, uniformly in `z`, to
 where `p_t(x, y)` is Mathlib's `gaussianPDFReal x t y`, the Gaussian density of mean `x` and
 variance `t` at `y`. It is the likelihood ratio, at time `a` and position `w`, of a Brownian motion
 of variance `σ²` conditioned to be at `y` at time `1`. Consequently the conditioned mean of a
-function of the first `k n` steps bounded by `1` is close to its free mean weighted by this ratio,
-uniformly in the function.
+function of the first `k n` steps, almost everywhere measurable and bounded by `1` almost everywhere
+for the free law, is close to its free mean weighted by this ratio, uniformly in the function.
 
 The hypothesis `a < 1` cannot be dropped: at `k n = n` and `z = b n` the ratio is
 `1 / P(S n = b n)`, which tends to infinity, while the limit density has variance `0` and is `0`.
@@ -209,8 +209,9 @@ end IntegerLaw
 /-- **The first steps of a conditioned walk, compared with a weighted free walk.** Let `μ` be a
 probability measure and `f` an integer function of a letter, square integrable with mean `m` and
 variance `σ²`, whose law has maximal span one. Let `k n / n → a < 1` and `(b n - n m) / √n → y`. For
-large `n`, for every almost everywhere measurable `G` with `|G| ≤ 1` that depends only on the first
-`k n` of `n` independent letters `x i` of law `μ`, the mean of `G` conditioned on
+large `n`, for every function `G` of `n` independent letters `x i` of law `μ` that is almost
+everywhere measurable, satisfies `|G| ≤ 1` almost everywhere, both for the law of the independent
+letters, and depends only on the first `k n` of them, the mean of `G` conditioned on
 `∑ i, f (x i) = b n` differs by at most `ε` from the free mean of `G` weighted by
 `p_{(1 - a) σ²}(w, y) / p_{σ²}(0, y)`, where `w = (∑ i < k n, f (x i) - k n m) / √n` and `p_t(x, y)`
 is `gaussianPDFReal x t y`. -/
@@ -220,7 +221,8 @@ theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace
     (hk : Tendsto (fun n : ℕ ↦ (k n : ℝ) / n) atTop (𝓝 a))
     (hb : Tendsto (fun n : ℕ ↦ (b n - n * ∫ x, (f x : ℝ) ∂μ) / √(n : ℝ)) atTop (𝓝 y)) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ G : (Fin n → α) → ℝ,
-      AEMeasurable G (Measure.pi fun _ ↦ μ) → (∀ x, |G x| ≤ 1) →
+      AEMeasurable G (Measure.pi fun _ ↦ μ) →
+      (∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ μ, |G x| ≤ 1) →
       DependsOn G {i | (i : ℕ) < k n} →
       |∫ x, G x ∂(Measure.pi fun _ : Fin n ↦ μ)[|{x | ∑ i, f (x i) = b n}] -
         ∫ x, G x * (gaussianPDFReal
@@ -269,8 +271,8 @@ theorem eventually_abs_integral_cond_sum_eq_sub_le {α : Type*} [MeasurableSpace
   simp only [hcastS]
   rw [hcond, ← Real.norm_eq_abs]
   refine ((hmeas R).norm_integral_sub_integral_le_of_norm_sub_le (hmeas D) (integrable_const ε)
-    (.of_forall fun x ↦ ?_)).trans_eq (by simp)
+    (hG1.mono fun x hx ↦ ?_)).trans_eq (by simp)
   rw [← mul_sub, norm_mul]
-  exact (mul_le_mul (hG1 x) (hn _) (abs_nonneg _) zero_le_one).trans_eq (one_mul ε)
+  exact (mul_le_mul hx (hn _) (abs_nonneg _) zero_le_one).trans_eq (one_mul ε)
 
 end TauCeti.Probability

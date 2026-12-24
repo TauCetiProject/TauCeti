@@ -25,9 +25,9 @@ is the depth-first word of the Bienaymé–Galton–Watson tree conditioned to h
 (`MeasureTheory.Measure.map_degrees_sizeConditionedLaw`).
 
 Let `X n` be the linear interpolation of `W j / (σ √n)` at the times `j / n`. This file compares the
-path `X n` stopped at a fixed time `a < 1` under the conditioning with the same path for
-independent letters: for every function `F` on `C([0, 1], ℝ)` bounded by `1`, the conditioned mean
-of `F (stopAt a (X n))` is close to the free mean of
+path `X n` stopped at a fixed time `a < 1` under the conditioning with the same path for independent
+letters: for every function `F` on `C([0, 1], ℝ)` such that `|F (stopAt a (X n))| ≤ 1` almost surely
+for independent letters, the conditioned mean of `F (stopAt a (X n))` is close to the free mean of
 
 `F (stopAt a (X n)) p_{1-a}(X n a, 0) / p_1(0, 0)`,
 
@@ -95,42 +95,45 @@ scale of the path. -/
 private theorem abs_integral_mul_lukasiewiczPath_sub_le
     (hint : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) {n : ℕ} {a : I} {c : ℝ} (hc : 0 ≤ c)
     {D : ℝ → ℝ} {L : ℝ≥0} (hL : LipschitzWith L D)
-    {G : (Fin n → ℕ) → ℝ} (hG : ∀ x, |G x| ≤ 1) :
+    {G : (Fin n → ℕ) → ℝ} (hG : ∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ ν, |G x| ≤ 1) :
     |∫ x, G x * D ((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ / c)
           ∂Measure.pi (fun _ : Fin n ↦ ν) -
         ∫ x, G x * D (interpolate n (fun j ↦ (List.ofFn x).lukasiewiczPath j / c) a)
           ∂Measure.pi (fun _ : Fin n ↦ ν)| ≤ L * ((∫ k : ℕ, |(k : ℝ) - 1| ∂ν) / c) := by
   obtain ⟨hWint, hW⟩ := integrable_abs_lukasiewiczPath_sub_and_integral_le (n := n) hint
     (Nat.floor_le_ceil ((n : ℝ) * a)) (Nat.ceil_le_floor_add_one _)
-  have hbound (x : Fin n → ℕ) : ‖G x * D ((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ / c) -
+  have hbound (x : Fin n → ℕ) (hx : |G x| ≤ 1) :
+      ‖G x * D ((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ / c) -
       G x * D (interpolate n (fun j ↦ (List.ofFn x).lukasiewiczPath j / c) a)‖ ≤
       L * (|((List.ofFn x).lukasiewiczPath ⌈(n : ℝ) * a⌉₊ : ℝ) -
         (List.ofFn x).lukasiewiczPath ⌊(n : ℝ) * a⌋₊| / c) := by
     rw [← mul_sub, norm_mul]
-    refine (mul_le_mul (hG x) (hL.norm_sub_le _ _) (norm_nonneg _) zero_le_one).trans ?_
+    refine (mul_le_mul hx (hL.norm_sub_le _ _) (norm_nonneg _) zero_le_one).trans ?_
     rw [one_mul, Real.norm_eq_abs, abs_sub_comm]
     refine mul_le_mul_of_nonneg_left ((abs_interpolate_apply_sub_ceil_le _ _ _).trans_eq ?_)
       L.coe_nonneg
     rw [← sub_div, abs_div, abs_of_nonneg hc]
   refine (AEStronglyMeasurable.norm_integral_sub_integral_le_of_norm_sub_le .of_discrete
-    .of_discrete ((hWint.div_const c).const_mul (L : ℝ)) (.of_forall hbound)).trans ?_
+    .of_discrete ((hWint.div_const c).const_mul (L : ℝ)) (hG.mono hbound)).trans ?_
   rw [integral_const_mul, integral_div]
   gcongr
 
 /-- **The Łukasiewicz bridge before time `a < 1`, with the density at a grid point.** Let `ν` be a
-probability measure on `ℕ` of mean `1`, finite variance `σ² > 0` and span `1`, and let
-`W x j` be the Łukasiewicz path of the word `x` of length `n` at time `j`, divided by `σ √n`. For
-large `n`, for every `F` with `|F| ≤ 1`, the mean of `F` at the interpolated path stopped at `a`,
-for independent letters conditioned on having sum `n - 1`, differs by at most `ε` from its mean for
-independent letters weighted by `p_{1-a}(W x ⌈n a⌉, 0) / p_1(0, 0)`, where `p_t(x, y)` is
-`gaussianPDFReal x t y`. A variance `Var[·; ν]` that is infinite is `0` by convention, so `hvar`
-contains the finiteness. No measurability of `F` is needed, since the words are countably many. -/
+probability measure on `ℕ` of mean `1`, finite variance `σ² > 0` and span `1`, and let `W x j` be
+the Łukasiewicz path of the word `x` of length `n` at time `j`, divided by `σ √n`. For large `n`,
+for every `F` whose value at the interpolated path stopped at `a` is at most `1` in absolute value
+almost surely for independent letters, the mean of this value for independent letters conditioned on
+having sum `n - 1` differs by at most `ε` from its mean for independent letters weighted by
+`p_{1-a}(W x ⌈n a⌉, 0) / p_1(0, 0)`, where `p_t(x, y)` is `gaussianPDFReal x t y`. A variance
+`Var[·; ν]` that is infinite is `0` by convention, so `hvar` contains the finiteness. No
+measurability of `F` is needed, since the words are countably many. -/
 theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.offspringMean = 1)
     (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hspan : ν.offspringSpan = 1) {a : I}
     (ha : (a : ℝ) < 1) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ F : C(I, ℝ) → ℝ, (∀ f, |F f| ≤ 1) →
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ F : C(I, ℝ) → ℝ,
       let W : (Fin n → ℕ) → ℕ → ℝ := fun x j ↦
         (List.ofFn x).lukasiewiczPath j / (√(Var[fun k : ℕ ↦ (k : ℝ); ν]) * √(n : ℝ))
+      (∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ ν, |F (stopAt a (interpolate n (W x)))| ≤ 1) →
       |∫ x, F (stopAt a (interpolate n (W x)))
           ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + 1 = n}] -
         ∫ x, F (stopAt a (interpolate n (W x))) *
@@ -163,7 +166,7 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
       hL2.sub (memLp_const (1 : ℝ))) ha hceil hend
   simp only [hstep, hstepvar, mul_zero, sub_zero] at hcmp
   intro ε hε
-  filter_upwards [hcmp ε hε] with n hn F hF W
+  filter_upwards [hcmp ε hε] with n hn F W hF
   -- The path stopped at `a` depends only on the first `⌈n a⌉` letters.
   have hdep : DependsOn (fun x ↦ F (stopAt a (interpolate n (W x))))
       {i : Fin n | (i : ℕ) < ⌈(n : ℝ) * a⌉₊} :=
@@ -177,22 +180,24 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le_ceil (hmean : ν.o
     omega
   have hratio (w : ℝ) := gaussianPDFReal_toNNReal_mul_div hvar (1 - (a : ℝ)) 1 (w / √(n : ℝ)) 0 0 0
   simp only [one_mul, zero_div, Real.toNNReal_one, div_div, mul_comm √(n : ℝ)] at hratio
-  have h := hn _ .of_discrete (fun x ↦ hF (stopAt a (interpolate n (W x)))) hdep
+  have h := hn _ .of_discrete hF hdep
   simpa only [hevent, hratio, ← Int.cast_sum, ← List.lukasiewiczPath_ofFn] using h
 
 /-- **The Łukasiewicz bridge before time `a < 1`.** Let `ν` be a probability measure on `ℕ` of mean
 `1`, finite variance `σ² > 0` and span `1`, and let `X x` be the linear interpolation of the
 Łukasiewicz path of the word `x` of length `n`, divided by `σ √n` and run at speed `n`. For large
-`n`, for every `F` with `|F| ≤ 1`, the mean of `F (stopAt a (X x))` for independent letters
-conditioned on having sum `n - 1` differs by at most `ε` from its mean for independent letters
-weighted by `p_{1-a}(X x a, 0) / p_1(0, 0)`, where `p_t(x, y)` is `gaussianPDFReal x t y`. This
-weight is the density of `TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`. -/
+`n`, for every `F` with `|F (stopAt a (X x))| ≤ 1` for almost every word `x` of independent letters,
+the mean of `F (stopAt a (X x))` for independent letters conditioned on having sum `n - 1` differs
+by at most `ε` from its mean for independent letters weighted by `p_{1-a}(X x a, 0) / p_1(0, 0)`,
+where `p_t(x, y)` is `gaussianPDFReal x t y`. This weight is the density of
+`TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`. -/
 theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le (hmean : ν.offspringMean = 1)
     (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (hspan : ν.offspringSpan = 1) {a : I}
     (ha : (a : ℝ) < 1) :
-    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ F : C(I, ℝ) → ℝ, (∀ f, |F f| ≤ 1) →
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ F : C(I, ℝ) → ℝ,
       let X : (Fin n → ℕ) → C(I, ℝ) := fun x ↦ interpolate n fun j ↦
         (List.ofFn x).lukasiewiczPath j / (√(Var[fun k : ℕ ↦ (k : ℝ); ν]) * √(n : ℝ))
+      (∀ᵐ x ∂Measure.pi fun _ : Fin n ↦ ν, |F (stopAt a (X x))| ≤ 1) →
       |∫ x, F (stopAt a (X x)) ∂(Measure.pi fun _ : Fin n ↦ ν)[|{x | ∑ i, x i + 1 = n}] -
         ∫ x, F (stopAt a (X x)) *
           (gaussianPDFReal (X x a) (1 - (a : ℝ)).toNNReal 0 / gaussianPDFReal 0 1 0)
@@ -217,9 +222,9 @@ theorem eventually_abs_integral_stopAt_lukasiewiczPath_sub_le (hmean : ν.offspr
     simpa using (h.const_div_atTop (∫ k : ℕ, |(k : ℝ) - 1| ∂ν)).const_mul (L : ℝ)
   intro ε hε
   filter_upwards [hceil (ε / 2) (half_pos hε), hsmall.eventually_le_const (half_pos hε),
-    eventually_gt_atTop 0] with n hn hnL hn0 F hF X
+    eventually_gt_atTop 0] with n hn hnL hn0 F X hF
   have hc : 0 < s * √(n : ℝ) := mul_pos hs (sqrt_pos.2 (Nat.cast_pos.2 hn0))
   exact (abs_sub_le _ _ _).trans ((add_le_add (hn F hF) ((abs_integral_mul_lukasiewiczPath_sub_le
-    hint hc.le hL fun x ↦ hF (stopAt a (X x))).trans hnL)).trans_eq (add_halves ε))
+    hint hc.le hL hF).trans hnL)).trans_eq (add_halves ε))
 
 end TauCeti.Probability
