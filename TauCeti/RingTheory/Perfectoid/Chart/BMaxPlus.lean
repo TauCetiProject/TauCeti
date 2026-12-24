@@ -510,15 +510,6 @@ theorem exists_natCast_pow_mul_extendedCoord_eq_add (i : c.adicBasisIndex hϖ) (
     c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem ((c.SB ε).algebraMap_mem ν) M)]
   simp only [algebraMap_S_eq]
 
-omit [IsDomain (PreTilt A p)] in
-include hE in
-/-- `z` divides `ξ - p b` for some `b ∈ A_inf`. -/
-theorem exists_z_dvd_xi_sub_natCast_mul :
-    ∃ b : WittVector p (PreTilt A p), c.z ∣ xi p ε - p * b := by
-  obtain ⟨u, hu⟩ := hE
-  exact ⟨u, by rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
-               exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _⟩
-
 include hξ hE in
 /-- Let `δ ∈ S` divide `ξ - p b` for some `b ∈ A_inf`. For every `y ∈ S_B` and all large enough
 `m`, there are `s ∈ S` and `w ∈ S_B` with `p ^ m * y = s + δ * w`. -/
