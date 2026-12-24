@@ -397,17 +397,13 @@ theorem sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotange
   -- A cutoff is nonzero only where the covector of its factor is.
   have hξ : χ (q₁ p.1 ξ / d) ≠ 0 → ξ ≠ 0 := fun h h0 ↦ h (by simp [h0, hq₁0])
   have hη : χ (q₂ p.2 η / d) ≠ 0 → η ≠ 0 := fun h h0 ↦ h (by simp [h0, hq₂0])
-  -- Both blocks on pure tensors; the second ones have `-b`, `-b'` in place of `b`, `b'`. There the
-  -- lifts of `-b`, `-b'` are evaluated on the pure tensor directly, rather than first pulling the
-  -- sign out with `sectionConicCutoffSndCotangentSymbol_neg`.
+  -- Both blocks on pure tensors; the second ones have `-b`, `-b'` in place of `b`, `b'`.
   refine (comp_eq_smul_of_apply_tmul (g := b p.2 η) (g' := b' p.2 η) (k := (-b) p.2 η)
     (k' := (-b') p.2 η)
     (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def])
     (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def])
-    (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def,
-      -sectionConicCutoffSndCotangentSymbol_neg])
-    (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def,
-      -sectionConicCutoffSndCotangentSymbol_neg])
+    (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def])
+    (fun u w ↦ by simp [← hξ_def, ← hη_def, ← hd_def])
     (fun _ ↦ by simp only [Pi.neg_apply, LinearMap.neg_apply])
     (fun _ ↦ by simp only [Pi.neg_apply, LinearMap.neg_apply])
     (smul_apply_apply_eq_of_ne_zero fun h ↦ ha p.1 ξ (hξ h))

@@ -25,7 +25,8 @@ metrics (`TauCeti.HermitianSum`):
 `A_χ† A_χ ≥ (q₁ + q₂) / 2` and `A_χ A_χ† ≥ (q₁ + q₂) / 2`
 
 in the Loewner order on the endomorphisms of a fibre
-(`TauCeti.half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`). These bounds
+(`TauCeti.add_div_two_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol` and
+`TauCeti.add_div_two_smul_id_le_sectionExternalProductCotangentSymbol_comp_adjoint`). These bounds
 only need `q₁` and `q₂` to be nonnegative and to vanish at the zero covector. For `q₁ = |ξ|²` and
 `q₂ = |η|²` the right-hand sides are `|ζ|² / 2`, for the length of the covector `ζ = (ξ, η)` in the
 product metric, so `A_χ` is bounded below uniformly on the unit cosphere bundle, with a constant
@@ -41,9 +42,11 @@ scalar is at least `max q₁ q₂ ≥ (q₁ + q₂) / 2` (`TauCeti.ConicCutoff.a
 
 * `TauCeti.adjoint_sectionExternalProductCotangentSymbol`: the adjoint of the cut-off external
   product, for arbitrary `a` and `b`.
-* `TauCeti.adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id`: for normalized factors,
+* `TauCeti.adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id`,
+  `TauCeti.sectionExternalProductCotangentSymbol_comp_adjoint_eq_smul_id`: for normalized factors,
   `A_χ† A_χ` and `A_χ A_χ†` are the scalar `c₁² q₁ + c₂² q₂`.
-* `TauCeti.half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`: both are at
+* `TauCeti.add_div_two_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`,
+  `TauCeti.add_div_two_smul_id_le_sectionExternalProductCotangentSymbol_comp_adjoint`: both are at
   least `(q₁ + q₂) / 2`.
 
 ## References
@@ -93,15 +96,13 @@ theorem inner_sectionConicCutoffFstCotangentSymbol_sectionSymbolAdjoint_left
     (w : ExternalTensor ℂ E₁ F₀ p) (v : ExternalTensor ℂ E₀ F₀ p) :
     inner ℂ (sectionConicCutoffFstCotangentSymbol F₀ χ q₁ q₂ (sectionSymbolAdjoint V₀ V₁ a) p ζ w)
         v = inner ℂ w (sectionConicCutoffFstCotangentSymbol F₀ χ q₁ q₂ a p ζ v) := by
-  -- The identity for the algebraic tensor products, which are the fibres of the bundles.
-  have h (c : ℝ) (A : E₀ p.1 →ₗ[ℂ] E₁ p.1) (w : E₁ p.1 ⊗[ℂ] F₀ p.2) (v : E₀ p.1 ⊗[ℂ] F₀ p.2) :
-      inner ℂ (((c : ℂ) • (LinearMap.adjoint A).rTensor (F₀ p.2)) w) v =
-        inner ℂ w (((c : ℂ) • A.rTensor (F₀ p.2)) v) := by
-    rw [← LinearMap.adjoint_rTensor, LinearMap.smul_apply, LinearMap.smul_apply, inner_smul_left,
-      inner_smul_right, Complex.conj_ofReal, LinearMap.adjoint_inner_left]
-  rw [sectionConicCutoffFstCotangentSymbol_def, sectionConicCutoffFstCotangentSymbol_def,
+  rw [sectionConicCutoffFstCotangentSymbol_eq_smul, sectionConicCutoffFstCotangentSymbol_eq_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
+    Complex.conj_ofReal, sectionLiftFstCotangentSymbol_def, sectionLiftFstCotangentSymbol_def,
     sectionSymbolAdjoint_eq]
-  exact h _ _ w v
+  -- The fibre-level identity; `exact` rather than `rw`, because the factors of the fibres of
+  -- `ExternalTensor` are pullback fibres, equal to the fibres of `E₀` and `F₀` only definitionally.
+  exact congrArg (_ * ·) (ExternalTensor.inner_rTensor_adjoint_left _ w v)
 
 omit [∀ x, FiniteDimensional ℂ (E₁ x)] in
 /-- The adjoint of the cut-off lift of `b` from the second factor is the cut-off lift of `b†`:
@@ -113,15 +114,12 @@ theorem inner_sectionConicCutoffSndCotangentSymbol_sectionSymbolAdjoint_left
     (w : ExternalTensor ℂ E₀ F₁ p) (v : ExternalTensor ℂ E₀ F₀ p) :
     inner ℂ (sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ (sectionSymbolAdjoint W₀ W₁ b) p ζ w)
         v = inner ℂ w (sectionConicCutoffSndCotangentSymbol E₀ χ q₁ q₂ b p ζ v) := by
-  -- The identity for the algebraic tensor products, which are the fibres of the bundles.
-  have h (c : ℝ) (B : F₀ p.2 →ₗ[ℂ] F₁ p.2) (w : E₀ p.1 ⊗[ℂ] F₁ p.2) (v : E₀ p.1 ⊗[ℂ] F₀ p.2) :
-      inner ℂ (((c : ℂ) • (LinearMap.adjoint B).lTensor (E₀ p.1)) w) v =
-        inner ℂ w (((c : ℂ) • B.lTensor (E₀ p.1)) v) := by
-    rw [← LinearMap.adjoint_lTensor, LinearMap.smul_apply, LinearMap.smul_apply, inner_smul_left,
-      inner_smul_right, Complex.conj_ofReal, LinearMap.adjoint_inner_left]
-  rw [sectionConicCutoffSndCotangentSymbol_def, sectionConicCutoffSndCotangentSymbol_def,
+  rw [sectionConicCutoffSndCotangentSymbol_eq_smul, sectionConicCutoffSndCotangentSymbol_eq_smul,
+    LinearMap.smul_apply, LinearMap.smul_apply, inner_smul_left, inner_smul_right,
+    Complex.conj_ofReal, sectionLiftSndCotangentSymbol_def, sectionLiftSndCotangentSymbol_def,
     sectionSymbolAdjoint_eq]
-  exact h _ _ w v
+  -- The fibre-level identity, applied with `exact` as in the `Fst` case.
+  exact congrArg (_ * ·) (ExternalTensor.inner_lTensor_adjoint_left _ w v)
 
 /-- **The adjoint of the cut-off external product.** For the orthogonal sums of the tensor product
 metrics, the adjoint of `A_χ(a, a†, b, b†)` is `A_χ(a†, a, -b, -b†)`: the transpose conjugate of
@@ -157,11 +155,11 @@ theorem adjoint_sectionExternalProductCotangentSymbol
     inner_add_left, inner_neg_left, inner_sub_right, inner_add_right]
   linear_combination ha + ha' + hb - hb'
 
-/-- **The square of the cut-off external product of normalized factors.** Suppose that `q₁` and `q₂`
-vanish at the zero covector and that `a† a = a a† = q₁` and `b† b = b b† = q₂` at nonzero covectors.
-For the orthogonal sums of the tensor product metrics, the cut-off external product
-`A_χ = A_χ(a, a†, b, b†)` satisfies `A_χ† A_χ = A_χ A_χ† = c₁² q₁ + c₂² q₂` at every covector `ζ`
-with components `ξ` and `η`, for the cutoffs `c₁ = χ(q₁(x, ξ) / (q₁(x, ξ) + q₂(y, η)))` and
+/-- **The square `A_χ† A_χ` of the cut-off external product of normalized factors.** Suppose that
+`q₁` and `q₂` vanish at the zero covector and that `a† a = a a† = q₁` and `b† b = b b† = q₂` at
+nonzero covectors. For the orthogonal sums of the tensor product metrics, the cut-off external
+product `A_χ = A_χ(a, a†, b, b†)` satisfies `A_χ† A_χ = c₁² q₁ + c₂² q₂` at every covector `ζ` with
+components `ξ` and `η`, for the cutoffs `c₁ = χ(q₁(x, ξ) / (q₁(x, ξ) + q₂(y, η)))` and
 `c₂ = χ(q₂(y, η) / (q₁(x, ξ) + q₂(y, η)))`. -/
 theorem adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
@@ -187,7 +185,36 @@ theorem adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id
           q₁ p.1 (prodCotangentFst p ζ) +
         χ (q₂ p.2 (prodCotangentSnd p ζ) /
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
-          q₂ p.2 (prodCotangentSnd p ζ) : ℝ) : ℂ) • LinearMap.id ∧
+          q₂ p.2 (prodCotangentSnd p ζ) : ℝ) : ℂ) • LinearMap.id := by
+  have h := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁ q₂
+    hq₁0 hq₂0 ha ha' hb hb' p ζ
+  rw [hS, adjoint_sectionExternalProductCotangentSymbol]
+  refine LinearMap.ext fun w ↦ (HermitianSum.toProd (𝕜 := ℂ) p).injective ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul] using
+    LinearMap.congr_fun h (HermitianSum.toProd p w)
+
+/-- **The square `A_χ A_χ†` of the cut-off external product of normalized factors.** Under the
+hypotheses of `TauCeti.adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id`, the cut-off
+external product `A_χ = A_χ(a, a†, b, b†)` also satisfies `A_χ A_χ† = c₁² q₁ + c₂² q₂`. -/
+theorem sectionExternalProductCotangentSymbol_comp_adjoint_eq_smul_id
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → sectionSymbolAdjoint V₀ V₁ a x ξ ∘ₗ a x ξ =
+      (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ sectionSymbolAdjoint V₀ V₁ a x ξ =
+      (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → sectionSymbolAdjoint W₀ W₁ b y η ∘ₗ b y η =
+      (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ sectionSymbolAdjoint W₀ W₁ b y η =
+      (q₂ y η : ℂ) • LinearMap.id)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    {S : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) p →ₗ[ℂ]
+      HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁) p}
+    (hS : S = (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+      sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap) :
     S ∘ₗ LinearMap.adjoint S =
       ((χ (q₁ p.1 (prodCotangentFst p ζ) /
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
@@ -195,33 +222,24 @@ theorem adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id
         χ (q₂ p.2 (prodCotangentSnd p ζ) /
             (q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ))) ^ 2 *
           q₂ p.2 (prodCotangentSnd p ζ) : ℝ) : ℂ) • LinearMap.id := by
-  have h := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁ q₂
-    hq₁0 hq₂0 ha ha' hb hb' p ζ
   -- The factors `a†`, `a`, `-b`, `-b†` are normalized as well.
-  have h' := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁
+  have h := sectionExternalProductCotangentSymbol_comp_sectionExternalProductCotangentSymbol χ q₁
     q₂ hq₁0 hq₂0 ha' ha (b := -b) (b' := -sectionSymbolAdjoint W₀ W₁ b)
     (fun y η hη ↦ by simpa using hb y η hη) (fun y η hη ↦ by simpa using hb' y η hη) p ζ
-  rw [neg_neg, neg_neg] at h'
+  rw [neg_neg, neg_neg] at h
   rw [hS, adjoint_sectionExternalProductCotangentSymbol]
-  refine ⟨LinearMap.ext fun w ↦ (HermitianSum.toProd (𝕜 := ℂ) p).injective ?_,
-    LinearMap.ext fun w ↦ (HermitianSum.toProd (𝕜 := ℂ) p).injective ?_⟩
-  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, map_smul] using
-        LinearMap.congr_fun h (HermitianSum.toProd p w)
-  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      LinearMap.smul_apply, LinearMap.id_apply, map_smul] using
-        LinearMap.congr_fun h' (HermitianSum.toProd p w)
+  refine LinearMap.ext fun w ↦ (HermitianSum.toProd (𝕜 := ℂ) p).injective ?_
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, map_smul] using
+    LinearMap.congr_fun h (HermitianSum.toProd p w)
 
-/-- **Lower bounds for the cut-off external product of normalized factors.** Suppose that `q₁` and
-`q₂` vanish at the zero covector and are nonnegative, and that `a† a = a a† = q₁` and
-`b† b = b b† = q₂` at nonzero covectors, for instance `q₁ = |ξ|²` and `q₂ = |η|²`. For the
-orthogonal sums of the tensor product metrics, the cut-off external product
-`A_χ = A_χ(a, a†, b, b†)` satisfies
-
-`A_χ† A_χ ≥ (q₁ + q₂) / 2` and `A_χ A_χ† ≥ (q₁ + q₂) / 2`
-
-at every covector of `M₁ × M₂`. The constant `1 / 2` does not depend on `χ`. -/
-theorem half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol
+/-- **The lower bound for `A_χ† A_χ`, for the cut-off external product of normalized factors.**
+Suppose that `q₁` and `q₂` vanish at the zero covector and are nonnegative, and that
+`a† a = a a† = q₁` and `b† b = b b† = q₂` at nonzero covectors, for instance `q₁ = |ξ|²` and
+`q₂ = |η|²`. For the orthogonal sums of the tensor product metrics, the cut-off external product
+`A_χ = A_χ(a, a†, b, b†)` satisfies `A_χ† A_χ ≥ (q₁ + q₂) / 2` at every covector of `M₁ × M₂`. The
+constant `1 / 2` does not depend on `χ`. -/
+theorem add_div_two_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol
     (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
     (hq₁ : ∀ x ξ, 0 ≤ q₁ x ξ) (hq₂ : ∀ y η, 0 ≤ q₂ y η)
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
@@ -241,16 +259,43 @@ theorem half_add_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol
       sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
         (sectionSymbolAdjoint W₀ W₁ b) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap) :
     (((q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)) / 2 : ℝ) : ℂ) •
-        LinearMap.id ≤ LinearMap.adjoint S ∘ₗ S ∧
-      (((q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)) / 2 : ℝ) : ℂ) •
-        LinearMap.id ≤ S ∘ₗ LinearMap.adjoint S := by
-  obtain ⟨h, h'⟩ := adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id
-    χ q₁ q₂ hq₁0 hq₂0 ha ha' hb hb' ζ hS
+        LinearMap.id ≤ LinearMap.adjoint S ∘ₗ S := by
   have hle := χ.add_le_two_mul (hq₁ p.1 (prodCotangentFst p ζ)) (hq₂ p.2 (prodCotangentSnd p ζ))
-  rw [h, h']
-  exact ⟨smul_le_smul_of_nonneg_right (Complex.real_le_real.2 (by linarith))
-      (LinearMap.nonneg_iff_isPositive.2 LinearMap.isPositive_id),
-    smul_le_smul_of_nonneg_right (Complex.real_le_real.2 (by linarith))
-      (LinearMap.nonneg_iff_isPositive.2 LinearMap.isPositive_id)⟩
+  rw [adjoint_comp_sectionExternalProductCotangentSymbol_eq_smul_id χ q₁ q₂ hq₁0 hq₂0 ha ha' hb hb'
+    ζ hS]
+  exact smul_le_smul_of_nonneg_right (Complex.real_le_real.2 (by linarith))
+    (LinearMap.nonneg_iff_isPositive.2 LinearMap.isPositive_id)
+
+/-- **The lower bound for `A_χ A_χ†`, for the cut-off external product of normalized factors.**
+Under the hypotheses of
+`TauCeti.add_div_two_smul_id_le_adjoint_comp_sectionExternalProductCotangentSymbol`, the cut-off
+external product `A_χ = A_χ(a, a†, b, b†)` also satisfies `A_χ A_χ† ≥ (q₁ + q₂) / 2` at every
+covector of `M₁ × M₂`. -/
+theorem add_div_two_smul_id_le_sectionExternalProductCotangentSymbol_comp_adjoint
+    (hq₁0 : ∀ x, q₁ x 0 = 0) (hq₂0 : ∀ y, q₂ y 0 = 0)
+    (hq₁ : ∀ x ξ, 0 ≤ q₁ x ξ) (hq₂ : ∀ y η, 0 ≤ q₂ y η)
+    {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
+    {b : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → F₀ y →ₗ[ℂ] F₁ y}
+    (ha : ∀ x ξ, ξ ≠ 0 → sectionSymbolAdjoint V₀ V₁ a x ξ ∘ₗ a x ξ =
+      (q₁ x ξ : ℂ) • LinearMap.id)
+    (ha' : ∀ x ξ, ξ ≠ 0 → a x ξ ∘ₗ sectionSymbolAdjoint V₀ V₁ a x ξ =
+      (q₁ x ξ : ℂ) • LinearMap.id)
+    (hb : ∀ y η, η ≠ 0 → sectionSymbolAdjoint W₀ W₁ b y η ∘ₗ b y η =
+      (q₂ y η : ℂ) • LinearMap.id)
+    (hb' : ∀ y η, η ≠ 0 → b y η ∘ₗ sectionSymbolAdjoint W₀ W₁ b y η =
+      (q₂ y η : ℂ) • LinearMap.id)
+    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) p →L[ℝ] ℝ)
+    {S : HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) p →ₗ[ℂ]
+      HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁) p}
+    (hS : S = (HermitianSum.toProd p).symm.toLinearMap ∘ₗ
+      sectionExternalProductCotangentSymbol χ q₁ q₂ a (sectionSymbolAdjoint V₀ V₁ a) b
+        (sectionSymbolAdjoint W₀ W₁ b) p ζ ∘ₗ (HermitianSum.toProd p).toLinearMap) :
+    (((q₁ p.1 (prodCotangentFst p ζ) + q₂ p.2 (prodCotangentSnd p ζ)) / 2 : ℝ) : ℂ) •
+        LinearMap.id ≤ S ∘ₗ LinearMap.adjoint S := by
+  have hle := χ.add_le_two_mul (hq₁ p.1 (prodCotangentFst p ζ)) (hq₂ p.2 (prodCotangentSnd p ζ))
+  rw [sectionExternalProductCotangentSymbol_comp_adjoint_eq_smul_id χ q₁ q₂ hq₁0 hq₂0 ha ha' hb hb'
+    ζ hS]
+  exact smul_le_smul_of_nonneg_right (Complex.real_le_real.2 (by linarith))
+    (LinearMap.nonneg_iff_isPositive.2 LinearMap.isPositive_id)
 
 end TauCeti
