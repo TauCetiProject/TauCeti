@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
-import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.RepresentationTheory.SU2.Adjoint
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
@@ -91,11 +90,7 @@ theorem transverse_twist_smul (ε : Twist r) (x : ThreeTorusHolonomy r ζ) :
 instance : SMulCommClass (Twist r) (ConjAct (SU r)) (ThreeTorusHolonomy r ζ) where
   smul_comm ε u x := by
     apply ThreeTorusHolonomy.ext
-    · simp only [longitudinal_twist_smul, longitudinal_conjAct_smul, smul_mul']
-      have hz : ε.1.val ∈ MulAction.fixedPoints (ConjAct (SU r)) (SU r) := by
-        rw [ConjAct.fixedPoints_eq_center]
-        exact ε.1.property
-      rw [MulAction.mem_fixedPoints.mp hz u]
+    · exact smul_comm ε.1 u x.longitudinal
     · simp only [transverse_twist_smul, transverse_conjAct_smul, smul_comm ε.2]
 
 /-- Lifted triples modulo simultaneous conjugation, retaining central changes of lifts. -/
@@ -108,6 +103,7 @@ theorem longitudinal_mem_center (x : ThreeTorusHolonomy r ζ) (hζ : IsPrimitive
   (conjAct_smul_relationSet_eq_self_iff hζ x.transverse _).mp x.fixed
 
 /-- The longitudinal component is unchanged by a change of frame in the primitive case. -/
+@[simp]
 theorem conjAct_smul_longitudinal (x : ThreeTorusHolonomy r ζ) (hζ : IsPrimitiveRoot ζ r)
     (u : ConjAct (SU r)) : u • x.longitudinal = x.longitudinal := by
   have hx := x.longitudinal_mem_center hζ
@@ -115,6 +111,7 @@ theorem conjAct_smul_longitudinal (x : ThreeTorusHolonomy r ζ) (hζ : IsPrimiti
   exact MulAction.mem_fixedPoints.mp hx u
 
 /-- For primitive commutator the entire triple has exactly the central stabilizer. -/
+@[simp]
 theorem stabilizer_conjAct (x : ThreeTorusHolonomy r ζ) (hζ : IsPrimitiveRoot ζ r) :
     MulAction.stabilizer (ConjAct (SU r)) x = Subgroup.center (ConjAct (SU r)) := by
   rw [← stabilizer_conjAct_relationSet_eq_center hζ x.transverse]
@@ -122,6 +119,7 @@ theorem stabilizer_conjAct (x : ThreeTorusHolonomy r ζ) (hζ : IsPrimitiveRoot 
   simp [MulAction.mem_stabilizer_iff, ThreeTorusHolonomy.ext_iff, x.conjAct_smul_longitudinal hζ u]
 
 /-- Equality of longitudinal holonomies detects simultaneous conjugacy. -/
+@[simp]
 theorem mk_eq_mk_iff (hζ : IsPrimitiveRoot ζ r) (x y : ThreeTorusHolonomy r ζ) :
     (Quotient.mk _ x : Classes r ζ) = Quotient.mk _ y ↔ x.longitudinal = y.longitudinal := by
   rw [eq_comm, MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
@@ -167,6 +165,7 @@ theorem classesEquivCenter_smul (hζ : IsPrimitiveRoot ζ r) (ε : Twist r) (q :
     exact Subtype.ext (longitudinal_twist_smul ε x)
 
 /-- A twist fixes a class precisely when it is purely transverse. -/
+@[simp]
 theorem twist_smul_eq_self_iff (hζ : IsPrimitiveRoot ζ r) (ε : Twist r) (q : Classes r ζ) :
     ε • q = q ↔ ε.1 = 1 := by
   rw [← (classesEquivCenter hζ).injective.eq_iff, classesEquivCenter_smul, mul_eq_right]
@@ -177,15 +176,18 @@ theorem existsUnique_longitudinal_twist (hζ : IsPrimitiveRoot ζ r) (p q : Clas
   simp only [← (classesEquivCenter hζ).injective.eq_iff, classesEquivCenter_smul]
   exact ⟨_, div_mul_cancel _ _, fun _ h => eq_div_iff_mul_eq'.mpr h⟩
 
+private theorem natCard_center (r : ℕ) [NeZero r] : Nat.card (Z r) = r := by
+  let e := _root_.Matrix.specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin r)
+  rw [Nat.card_congr e.toEquiv, Fintype.card_fin, Complex.card_rootsOfUnity]
+
 /-- The order of the class set for a primitive transverse commutator.
 In particular the odd rank-two model has two classes. -/
 theorem natCard_classes [NeZero r] (hζ : IsPrimitiveRoot ζ r) :
     Nat.card (Classes r ζ) = r := by
-  let e := _root_.Matrix.specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin r)
-  rw [Nat.card_congr (classesEquivCenter hζ), Nat.card_congr e.toEquiv, Fintype.card_fin]
-  exact hζ.card_rootsOfUnity
+  rw [Nat.card_congr (classesEquivCenter hζ), natCard_center]
 
 /-- All transverse twists, and only those, form the stabilizer. -/
+@[simp]
 theorem stabilizer_twist (hζ : IsPrimitiveRoot ζ r) (q : Classes r ζ) :
     MulAction.stabilizer (Twist r) q =
       (⊥ : Subgroup (Z r)).prod (⊤ : Subgroup (Fin 1 → Z r × Z r)) := by
@@ -194,16 +196,13 @@ theorem stabilizer_twist (hζ : IsPrimitiveRoot ζ r) (q : Classes r ζ) :
 
 /-- There are three independent central twists, giving eight sign changes in rank two. -/
 theorem natCard_twist (r : ℕ) [NeZero r] : Nat.card (Twist r) = r ^ 3 := by
-  let e := _root_.Matrix.specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin r)
-  have hc := (Nat.card_congr e.toEquiv).trans (Complex.card_rootsOfUnity _)
-  simp [Twist, Nat.card_prod, Nat.card_fun, hc, pow_succ, mul_assoc]
+  simp [Twist, Nat.card_prod, Nat.card_fun, natCard_center, pow_succ, mul_assoc]
 
 /-- Every class has a stabilizer of order `r²`, hence four in the odd rank-two case. -/
 theorem natCard_stabilizer_twist [NeZero r] (hζ : IsPrimitiveRoot ζ r) (q : Classes r ζ) :
     Nat.card (MulAction.stabilizer (Twist r) q) = r ^ 2 := by
   rw [stabilizer_twist hζ, Nat.card_congr (Subgroup.prodEquiv _ _).toEquiv]
-  have hc := (Nat.card_congr (classesEquivCenter hζ).symm).trans (natCard_classes hζ)
-  simp [Nat.card_prod, Nat.card_fun, hc, sq]
+  simp [Nat.card_prod, Nat.card_fun, natCard_center, sq]
 
 /-- Every odd rank-two triple is conjugate to a quaternion pair with first lift `±1`. -/
 theorem exists_conjAct_smul_eq_quaternion (x : ThreeTorusHolonomy 2 (-1)) :
