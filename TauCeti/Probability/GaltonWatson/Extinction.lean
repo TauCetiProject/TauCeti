@@ -41,6 +41,8 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
   `extinctionProb_le_one`, `pgf_extinctionProb`).
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
+* `MeasureTheory.Measure.apply_singleton_zero_ne_zero_of_offspringMean_le_one`: if `m ≤ 1`
+  and `ν` is not the point mass at `1`, then `ν` charges `0`.
 * `TauCeti.Probability.tendsto_iterate_pgf_zero_nhdsLT_one`: if `0 < m ≤ 1` and `ν` is not the
   point mass at `1`, the iterates `f^[n] 0` tend to `1` from below.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
@@ -149,6 +151,16 @@ infinite mean has `m > 1`. -/
 theorem extinctionProb_eq_one_iff : ν.extinctionProb = 1 ↔ ν.offspringMean ≤ 1 ∧ ν {1} ≠ 1 := by
   rw [← isLeast_pgf_eq_self_one_iff]
   exact ⟨fun h => h ▸ isLeast_extinctionProb, fun h => isLeast_extinctionProb.unique h⟩
+
+/-- A critical or subcritical offspring law other than the point mass at `1` charges `0`: its
+population dies out, so some individual has no child. -/
+theorem apply_singleton_zero_ne_zero_of_offspringMean_le_one (hm : ν.offspringMean ≤ 1)
+    (h1 : ν {1} ≠ 1) : ν {0} ≠ 0 := by
+  intro h0
+  have hfix : pgf id ν 0 = 0 := by rw [pgf_zero, measureReal_def, h0, ENNReal.toReal_zero]
+  have hle := (isLeast_extinctionProb (ν := ν)).2 ⟨le_rfl, zero_le_one, hfix⟩
+  rw [extinctionProb_eq_one_iff.2 ⟨hm, h1⟩] at hle
+  exact absurd hle (by norm_num)
 
 /-- If a critical or subcritical offspring law has nonzero mean and is not the point mass at `1`,
 the iterates of its generating function at zero tend to `1` from below. -/

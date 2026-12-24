@@ -33,7 +33,8 @@ preserves filtered colimits indexed in the universe of its source, with no const
 universe of the ring (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`): followed by the
 forgetful functor it is the forgetful functor followed by the universe lift of types
 (`ModuleCat.uliftFunctorForgetIso`), and the forgetful functor of modules preserves filtered
-colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them.
+colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them. Lifting twice is
+naturally lifting once (`ModuleCat.uliftFunctorCompIso`).
 -/
 
 public section
@@ -120,6 +121,31 @@ instance uliftFunctor_preservesFilteredColimitsOfSize :
     have : ReflectsColimitsOfShape J (forget (ModuleCat.{max w' w} R)) :=
       reflectsColimitsOfShape_of_reflectsIsomorphisms
     exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
+
+/-- Lifting the universe of a module twice is lifting it once, naturally in the module. -/
+def uliftFunctorCompIso :
+    uliftFunctor.{w, u} R ⋙ uliftFunctor.{w', max u w} R ≅ uliftFunctor.{max w w', u} R :=
+  NatIso.ofComponents (fun _ ↦ LinearEquiv.toModuleIso
+    ((ULift.moduleEquiv.trans ULift.moduleEquiv).trans ULift.moduleEquiv.symm)) (by
+    intro X Y g
+    ext x
+    -- Both composites lower `x` through the two lifts, apply `g`, and lift once.
+    rfl)
+
+/-- The forward map of `ModuleCat.uliftFunctorCompIso` lowers both lifts and lifts once. -/
+@[simp]
+theorem uliftFunctorCompIso_hom_app_apply (X : ModuleCat.{u} R)
+    (x : (uliftFunctor.{w', max u w} R).obj ((uliftFunctor.{w, u} R).obj X)) :
+    dsimp% (uliftFunctorCompIso (R := R)).hom.app X x = ULift.up x.down.down :=
+  (rfl)
+
+/-- The inverse map of `ModuleCat.uliftFunctorCompIso` lowers the lift and lifts twice. -/
+@[simp]
+theorem uliftFunctorCompIso_inv_app_apply (X : ModuleCat.{u} R)
+    (x : (uliftFunctor.{max w w', u} R).obj X) :
+    dsimp% (uliftFunctorCompIso.{u, v, w, w'} (R := R)).inv.app X x =
+      ULift.up (ULift.up x.down) :=
+  (rfl)
 
 end ModuleCat
 
