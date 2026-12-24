@@ -23,10 +23,13 @@ conditions in the sequence `f 0` injective, `f 0` surjective, `f 1` injective, `
 
 * `TauCeti.forall_bijective_iff_forall_bijectiveUpTo`: `∀ n, Bijective (f n)` is equivalent to
   `∀ r, BijectiveUpTo f r`.
+* `TauCeti.bijectiveUpTo_iff_of_comm`: `BijectiveUpTo` is invariant under bijections of the
+  sources and targets commuting with the maps.
 
 ## Provenance
 
 Adapted from `New.Variety.BijectiveUpTo` and `New.Variety.allBijective_iff_forall_bijectiveUpTo`
+(and `TauCeti.bijectiveUpTo_iff_of_comm` from `New.Variety.BijectiveUpTo.congr`)
 in `grh/src/Lib/General/Algebra/LongExactSequences.lean` of `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from bundled `AddCommGrpCat` morphisms to
@@ -83,5 +86,20 @@ theorem forall_bijective_iff_forall_bijectiveUpTo {f : ∀ n : ℕ, A n → B n}
     (∀ n, Bijective (f n)) ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   ⟨fun h _ n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
     fun h n ↦ ⟨(h (2 * n + 2)).injective (by omega), (h (2 * n + 2)).surjective (by omega)⟩⟩
+
+/-- `BijectiveUpTo` is invariant under bijections `u` of the sources and `v` of the targets that
+commute with the maps: if `v n ∘ f n = f' n ∘ u n` for all `n`, then `f` and `f'` satisfy the same
+conditions. -/
+theorem bijectiveUpTo_iff_of_comm {A' B' : ℕ → Type*} {f : ∀ n : ℕ, A n → B n}
+    {f' : ∀ n : ℕ, A' n → B' n} (u : ∀ n, A n → A' n) (v : ∀ n, B n → B' n)
+    (hu : ∀ n, Bijective (u n)) (hv : ∀ n, Bijective (v n))
+    (h : ∀ n x, v n (f n x) = f' n (u n x)) {r : ℕ} :
+    BijectiveUpTo f r ↔ BijectiveUpTo f' r := by
+  have key (n : ℕ) : v n ∘ f n = f' n ∘ u n := funext (h n)
+  have hi (n : ℕ) : Injective (f n) ↔ Injective (f' n) := by
+    rw [← (hv n).injective.of_comp_iff, key, Injective.of_comp_iff' _ (hu n)]
+  have hs (n : ℕ) : Surjective (f n) ↔ Surjective (f' n) := by
+    rw [← Surjective.of_comp_iff' (hv n), key, Surjective.of_comp_iff _ (hu n).surjective]
+  simp only [bijectiveUpTo_def, hi, hs]
 
 end TauCeti

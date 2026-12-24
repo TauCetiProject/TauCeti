@@ -74,8 +74,7 @@ source naturality `RingHom.extComparisonSemilinearMap_natural`, and bijectivity 
 For bounded-degree and `Type`-valued functor comparisons, this file also provides:
 
 * transport of `TauCeti.BijectiveUpTo` across commuting isomorphisms
-  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_of_iso`,
-  `CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
+  (`CategoryTheory.Functor.bijectiveUpTo_extComparison_iff_of_iso`);
 * the stepwise four-lemma along morphisms of short exact sequences
   (`CategoryTheory.Functor.bijectiveUpTo_extComparison_X₃_of_shortExact`);
 * the free-functor comparison morphism `ℤ[Y'] ⟶ φ ⋙ ℤ[Y]`
@@ -645,29 +644,6 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
   omega
 
 
-/-- Transporting `TauCeti.BijectiveUpTo` for `extComparison` across isomorphisms `e : M ≅ N` and
-`e' : M' ≅ N'` commuting with the comparison maps `α` and `α'`. -/
-lemma bijectiveUpTo_extComparison_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
-    (e : M ≅ N) (e' : M' ≅ N') {α : M' ⟶ φ ⋙ M} {α' : N' ⟶ φ ⋙ N}
-    (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ}
-    (h : TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r) :
-    TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r := by
-  rw [TauCeti.bijectiveUpTo_def]
-  intro n
-  have hcomp : ∀ x, (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n)
-        (extComparison.{t, t'} φ β α' n x) =
-      extComparison.{t, t'} φ β α n ((TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n) x) :=
-    fun x ↦ by
-      simp only [TauCeti.extAddEquivOfIso_apply, Iso.symm_inv, Iso.refl_hom, Ext.comp_mk₀_id]
-      exact mk₀_comp_extComparison.{t, t'} φ β hsq x
-  have hL := (TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n).bijective
-  have hR := (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n).bijective
-  refine ⟨fun hn x₁ x₂ hx ↦ hL.injective (h.injective hn (by rw [← hcomp, ← hcomp, hx])),
-    fun hn y ↦ ?_⟩
-  obtain ⟨x, hx⟩ := ((h.surjective hn).comp hL.surjective)
-    (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n y)
-  exact ⟨x, hR.injective ((hcomp x).trans hx)⟩
-
 /-- `TauCeti.BijectiveUpTo` for `extComparison` is invariant across commuting isomorphisms
 `e : M ≅ N` and `e' : M' ≅ N'`. -/
 lemma bijectiveUpTo_extComparison_iff_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ F')
@@ -675,11 +651,13 @@ lemma bijectiveUpTo_extComparison_iff_of_iso (φ : C' ⥤ C) (β : φ ⋙ F ⟶ 
     (hsq : e'.hom ≫ α' = α ≫ φ.whiskerLeft e.hom) {r : ℕ} :
     TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α n : _ → _)) r ↔
       TauCeti.BijectiveUpTo (fun n ↦ (extComparison.{t, t'} φ β α' n : _ → _)) r :=
-  ⟨bijectiveUpTo_extComparison_of_iso φ β e e' hsq,
-   bijectiveUpTo_extComparison_of_iso φ β e.symm e'.symm (by
-     rw [Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq, ← Category.assoc, hsq,
-       Category.assoc, ← Functor.whiskerLeft_comp, Iso.hom_inv_id]
-     simp)⟩
+  (TauCeti.bijectiveUpTo_iff_of_comm (fun n ↦ TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n)
+    (fun n ↦ TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n)
+    (fun n ↦ (TauCeti.extAddEquivOfIso e.symm (Iso.refl F) n).bijective)
+    (fun n ↦ (TauCeti.extAddEquivOfIso e'.symm (Iso.refl F') n).bijective)
+    fun n x ↦ by
+      simp only [TauCeti.extAddEquivOfIso_apply, Iso.symm_inv, Iso.refl_hom, Ext.comp_mk₀_id]
+      exact mk₀_comp_extComparison.{t, t'} φ β hsq x).symm
 
 /-- Stepwise four-lemma for `extComparison` along a morphism of short exact sequences:
 `r + 1` conditions of `TauCeti.BijectiveUpTo` on the middle terms and `r` on the left terms yield

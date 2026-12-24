@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.FiberPower
 public import TauCeti.Logic.Function.BijectiveUpTo
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -51,7 +52,10 @@ For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides
 
 * the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
   points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
-  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`; and
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`;
+* for `q : L ⟶ V`, the identification of the points of the image of `q` with `m + 1` witnesses
+  for the graph of `L ⟶ im q` with the fibre power `TauCeti.CategoryTheory.Limits.fiberPower q`
+  (`CategoryTheory.Witnessed.functorGraphToRangeIso`); and
 * the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
   relation-preserving maps, together with its pullback property for graph relations
   (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
@@ -209,6 +213,80 @@ lemma functorOneGraphIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (A :
 lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A)
     (i : Fin 1) :
     ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
+  (rfl)
+
+/-- A witness of a point for the graph of the corestriction `L ⟶ im q` of `q : L ⟶ V` maps under
+`q` to the base point. -/
+private lemma app_snd_eq_fst_of_graph_toRange {V L : C ⥤ Type w} {q : L ⟶ V} {A : C} {m : ℕ}
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) m).obj A) (i : Fin m) :
+    q.app A (x.val.snd i) = x.val.fst.val :=
+  (Subfunctor.toRange_app_val _ _).symm.trans
+    (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (x.property i)))
+
+/-- Pointwise, a point of the image of `q : L ⟶ V` with `m + 1` witnesses for the graph of
+`L ⟶ im q` is a family of `m + 1` points of `L` with a common image under `q`. -/
+private def graphToRangeEquiv {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C) :
+    (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A ≃
+      { e : Fin (m + 1) → L.obj A // ∀ i k, q.app A (e i) = q.app A (e k) } where
+  toFun x := ⟨x.val.snd, fun i k ↦ (app_snd_eq_fst_of_graph_toRange x i).trans
+    (app_snd_eq_fst_of_graph_toRange x k).symm⟩
+  invFun e := ⟨(⟨q.app A (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
+    (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext ((Subfunctor.toRange_app_val _ _).trans
+      (e.property i 0)))⟩
+  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (app_snd_eq_fst_of_graph_toRange x 0)) rfl)
+  right_inv _ := rfl
+
+open TauCeti.CategoryTheory.Limits in
+/-- For `q : L ⟶ V`, the points of the image of `q` with `m + 1` witnesses for the graph of the
+corestriction `L ⟶ im q` form the `(m + 1)`-fold fibre power `L ×_V ⋯ ×_V L`: forget the base
+point, which is the common image of the witnesses. -/
+noncomputable def functorGraphToRangeIso {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) :
+    functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1) ≅ fiberPower q (Fin (m + 1)) :=
+  NatIso.ofComponents
+    (fun A ↦ ((graphToRangeEquiv q m A).trans (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso)
+    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
+      (fiberPowerObjEquiv q (Fin (m + 1)) B).injective (Subtype.ext (funext fun i ↦ by
+        have hfamily (A : C)
+            (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) :
+            fiberPowerObjEquiv q (Fin (m + 1)) A (((graphToRangeEquiv q m A).trans
+              (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso.hom x) =
+              graphToRangeEquiv q m A x :=
+          Equiv.apply_symm_apply _ _
+        -- both sides are `L.map f` of the `i`-th witness of `x`
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberPowerObjEquiv_map_val,
+          hfamily, hfamily]
+        exact functor_map_apply_snd _ f x i))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The `i`-th projection of the fibre-power point `functorGraphToRangeIso q m` attaches to a
+witnessed point is its `i`-th witness. -/
+@[simp]
+theorem ι_functorGraphToRangeIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) (i : Fin (m + 1)) :
+    ((Multiequalizer.ι (fiberPowerIndex q (Fin (m + 1))) i).app A
+      ((functorGraphToRangeIso q m).hom.app A x)).down = x.val.snd i :=
+  (fiberPowerObjEquiv_apply_val q (Fin (m + 1)) A _ i).symm.trans
+    (congrArg (fun e ↦ e.val i)
+      ((fiberPowerObjEquiv q (Fin (m + 1)) A).apply_symm_apply (graphToRangeEquiv q m A x)))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The base point of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power is the common image of its family, written as the image of the member with index `0`. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.fst.val =
+      q.app A ((fiberPowerObjEquiv q (Fin (m + 1)) A y).val 0) :=
+  (rfl)
+
+open TauCeti.CategoryTheory.Limits in
+/-- The witnesses of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power are the members of its family. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) (i : Fin (m + 1)) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.snd i =
+      (fiberPowerObjEquiv q (Fin (m + 1)) A y).val i :=
   (rfl)
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
