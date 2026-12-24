@@ -128,7 +128,8 @@ private theorem hasParameters_step (hG : ∀ (g : G) (a : A), residue A (g • a
   have : Module.Finite C' C := moduleFinite_of_finite_residueField C' C N
   let x (j : ι) : C := ⟨y j, fun g ↦ hy g g.property j⟩
   have hx : span (Set.range x) = maximalIdeal C := h x fun _ ↦ rfl
-  have hfix (n : N) (j : ι) (hj : j ≠ i) : n • x j = x j := Subtype.ext (hyN n j hj)
+  have hfix (n : N) (j : ι) (hj : j ≠ i) : n • x j = x j :=
+    Subtype.ext ((hsmul n (x j)).trans (hyN n j hj))
   obtain ⟨I, hI⟩ := exists_span_range_eq_map_sup_span (R := C') hfix
   have := isRegularLocalRing_of_maximalIdeal_eq (G := N) (hx.symm.trans hI) hres
   refine ⟨this, fun z hz ↦ span_range_eq_maximalIdeal (G := N) hx
@@ -168,9 +169,10 @@ private theorem hasParameters_supportedOn [∀ i, Fintype (H i)]
     have hbot (g : supportedOn H (∅ : Finset ι)) : g = 1 :=
       Subtype.ext <| funext fun i ↦ mem_supportedOn.1 g.property i (by simp)
     have : SMulCommClass (supportedOn H (∅ : Finset ι)) A A := ⟨fun g a b ↦ by simp [hbot g]⟩
-    have : Algebra.IsInvariant A A (supportedOn H (∅ : Finset ι)) := ⟨fun a _ ↦ ⟨a, rfl⟩⟩
+    have : Algebra.IsInvariant A A (supportedOn H (∅ : Finset ι)) :=
+      ⟨fun a _ ↦ ⟨a, Algebra.algebraMap_self_apply a⟩⟩
     have hA : HasParameters A x := ⟨inferInstance, fun z hz ↦ by
-      rwa [show z = x from funext hz]⟩
+      rwa [show z = x from funext fun j ↦ by simpa using hz j]⟩
     simpa using hA.of_ringEquiv (ringEquivFixedPoints A A (supportedOn H (∅ : Finset ι))).symm
       fun r ↦ by
         obtain ⟨a, rfl⟩ := (ringEquivFixedPoints A A (supportedOn H (∅ : Finset ι))).surjective r
