@@ -120,4 +120,38 @@ theorem substituteInvariants_mulLast (n : ℕ) :
   AlgHom.ext fun f ↦ Subtype.ext <| tupleEval_univTuple_injective <| by
     rw [tupleEval_substituteInvariants, tupleEval_mergeInvariants, FreeGroup.lift_comp_mulLast]
 
+/-- A reindexing followed by a substitution of words is the substitution of the reindexed words. -/
+@[simp]
+theorem substituteInvariants_reindexInvariants (s : κ → FreeGroup ι) (ζ : τ → κ)
+    (f : tupleInvariants O C τ) :
+    substituteInvariants s (reindexInvariants ζ f) = substituteInvariants (s ∘ ζ) f := by
+  rw [← substituteInvariants_of_comp, substituteInvariants_substituteInvariants]
+  exact congrArg (substituteInvariants · f) (funext fun _ ↦ FreeGroup.lift_apply_of)
+
+/-- A substitution of words followed by a reindexing renames the letters of the words. -/
+@[simp]
+theorem reindexInvariants_substituteInvariants (ζ : κ → ι) (t : τ → FreeGroup κ)
+    (f : tupleInvariants O C τ) :
+    reindexInvariants ζ (substituteInvariants t f) =
+      substituteInvariants (FreeGroup.lift (FreeGroup.of ∘ ζ) ∘ t) f := by
+  rw [← substituteInvariants_of_comp, substituteInvariants_substituteInvariants]
+
+/-- The substitution of words after the multiplication of the last two coordinates is the
+substitution of the words in which the last two letters are multiplied. -/
+@[simp]
+theorem substituteInvariants_mergeInvariants {n : ℕ} (s : Fin (n + 2) → FreeGroup ι)
+    (f : tupleInvariants O C (Fin (n + 1))) :
+    substituteInvariants s (mergeInvariants f) =
+      substituteInvariants (FreeGroup.lift s ∘ FreeGroup.mulLast n) f := by
+  rw [← substituteInvariants_mulLast, substituteInvariants_substituteInvariants]
+
+/-- The multiplication of the last two coordinates after a substitution of words is the
+substitution of the words with the product of the last two letters. -/
+@[simp]
+theorem mergeInvariants_substituteInvariants {n : ℕ} (t : τ → FreeGroup (Fin (n + 1)))
+    (f : tupleInvariants O C τ) :
+    mergeInvariants (substituteInvariants t f) =
+      substituteInvariants (FreeGroup.lift (FreeGroup.mulLast n) ∘ t) f := by
+  rw [← substituteInvariants_mulLast, substituteInvariants_substituteInvariants]
+
 end TauCeti.HopfAlgebra

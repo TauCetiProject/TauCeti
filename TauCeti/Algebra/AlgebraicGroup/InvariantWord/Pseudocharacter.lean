@@ -152,29 +152,47 @@ def ofPointInvariants (s : Fin n → Q) :
     ((Pi.evalAlgHom O _ (.of O (⨂[O] _ : Fin n, C))).comp
       (pointInvariants O C Q n).val)).codRestrict _ fun F ↦ apply_univTuple_mem F s
 
+/-- The invariant function `ofPointInvariants s F` is the value of `F` at the universal tuple of
+points of `H` with the components `s` in `Q`. -/
+theorem coe_ofPointInvariants (s : Fin n → Q) (F : pointInvariants O C Q n) :
+    (ofPointInvariants s F).val = F.val (.of O (⨂[O] _ : Fin n, C)) fun i ↦
+      SemidirectProduct.mk (univTuple O C (Fin n) i) (s i) :=
+  (rfl)
+
 /-- The value of `ofPointInvariants s F` at a tuple `x` of points of `H` is the value of `F` at the
 tuple `(x, s)` of points of `H × Q`. -/
 @[simp]
 theorem tupleEval_ofPointInvariants (s : Fin n → Q) (F : pointInvariants O C Q n)
     (R : CommAlgCat.{max u v} O) (x : Fin n → WithConv (C →ₐ[O] R)) :
     tupleEval x (ofPointInvariants s F).val =
-      F.val R fun i ↦ SemidirectProduct.mk (x i) (s i) :=
-  tupleEval_apply_univTuple F s R x
+      F.val R fun i ↦ SemidirectProduct.mk (x i) (s i) := by
+  rw [coe_ofPointInvariants]
+  exact tupleEval_apply_univTuple F s R x
 
 /-- The two comparison homomorphisms give the identity on `O[Hⁿ]^H`. -/
 @[simp]
 theorem ofPointInvariants_toPointInvariants (s : Fin n → Q) (f : tupleInvariants O C (Fin n)) :
     ofPointInvariants s (toPointInvariants f) = f :=
   Subtype.ext <| tupleEval_univTuple_injective <|
-    tupleEval_ofPointInvariants s (toPointInvariants f) (.of O (⨂[O] _ : Fin n, C)) _
+    (tupleEval_ofPointInvariants s (toPointInvariants f) (.of O (⨂[O] _ : Fin n, C)) _).trans
+      (toPointInvariants_apply f _ _)
 
 /-- The other composite of the comparison homomorphisms does not change the values at the tuples
 with the components `s` in `Q`. -/
 theorem toPointInvariants_ofPointInvariants_apply (s : Fin n → Q) (F : pointInvariants O C Q n)
     (R : CommAlgCat.{max u v} O) (x) (hx : ∀ i, (x i).right = s i) :
     (toPointInvariants (ofPointInvariants s F)).val R x = F.val R x :=
-  (tupleEval_ofPointInvariants s F R fun i ↦ (x i).left).trans <|
-    congrArg (F.val R) <| funext fun i ↦ SemidirectProduct.ext rfl (hx i).symm
+  (toPointInvariants_apply _ R x).trans <|
+    (tupleEval_ofPointInvariants s F R fun i ↦ (x i).left).trans <|
+      congrArg (F.val R) <| funext fun i ↦ SemidirectProduct.ext rfl (hx i).symm
+
+/-- If `Q` is trivial, a natural function is the natural function of its value at the universal
+tuple. -/
+@[simp]
+theorem toPointInvariants_ofPointInvariants [Subsingleton Q] (s : Fin n → Q)
+    (F : pointInvariants O C Q n) : toPointInvariants (ofPointInvariants s F) = F :=
+  Subtype.ext <| funext fun R ↦ funext fun x ↦
+    toPointInvariants_ofPointInvariants_apply s F R x fun _ ↦ Subsingleton.elim _ _
 
 variable (O C Q n) in
 /-- **The two forms of invariant functions agree.** If `Q` is trivial, the invariant functions in
@@ -182,8 +200,7 @@ the tensor power of `C` are the natural invariant functions on tuples of points.
 def pointInvariantsEquiv [Subsingleton Q] :
     tupleInvariants O C (Fin n) ≃ₐ[O] pointInvariants O C Q n :=
   AlgEquiv.ofAlgHom toPointInvariants (ofPointInvariants 1)
-    (AlgHom.ext fun F ↦ Subtype.ext <| funext fun R ↦ funext fun x ↦
-      toPointInvariants_ofPointInvariants_apply 1 F R x fun _ ↦ Subsingleton.elim _ _)
+    (AlgHom.ext (toPointInvariants_ofPointInvariants 1))
     (AlgHom.ext (ofPointInvariants_toPointInvariants 1))
 
 /-- The isomorphism is the comparison homomorphism to the natural functions. -/
@@ -210,6 +227,23 @@ theorem toPointInvariants_substituteInvariants {m : ℕ} (t : Fin m → FreeGrou
       congrArg (tupleEval · f.val) <| funext fun i ↦ (congrArg SemidirectProduct.left
         (SemidirectProduct.freeGroupLift_mk (fun j ↦ (x j).left) (fun j ↦ (x j).right) (t i))).symm
 
+/-- The comparison homomorphism commutes with the reindexing of the coordinates. -/
+@[simp]
+theorem toPointInvariants_reindexInvariants {m : ℕ} (ζ : Fin m → Fin n)
+    (f : tupleInvariants O C (Fin m)) :
+    toPointInvariants (Q := Q) (reindexInvariants ζ f) =
+      InvariantWordAlgebra.reindex _ _ _ ζ (toPointInvariants f) := by
+  rw [← substituteInvariants_of_comp, toPointInvariants_substituteInvariants,
+    InvariantWordAlgebra.substitute_of_comp]
+
+/-- The comparison homomorphism sends the pullback along the multiplication of the last two
+coordinates to the substitution of the product of the last two letters. -/
+@[simp]
+theorem toPointInvariants_mergeInvariants {m : ℕ} (f : tupleInvariants O C (Fin (m + 1))) :
+    toPointInvariants (Q := Q) (mergeInvariants f) =
+      InvariantWordAlgebra.substitute _ _ _ (FreeGroup.mulLast m) (toPointInvariants f) := by
+  rw [← substituteInvariants_mulLast, toPointInvariants_substituteInvariants]
+
 /-- If `h` is the pullback of `f` along the words `t` on the tuples with the components `s` in `Q`,
 then this holds for the functions in the tensor powers of `C`. -/
 theorem substituteInvariants_ofPointInvariants {m : ℕ} (s : Fin n → Q)
@@ -224,6 +258,26 @@ theorem substituteInvariants_ofPointInvariants {m : ℕ} (s : Fin n → Q)
         (tupleEval_ofPointInvariants s h R _).symm
     exact congrArg (f.val R) <| funext fun i ↦
       (SemidirectProduct.freeGroupLift_mk (univTuple O C (Fin n)) s (t i)).symm
+
+/-- The value at the universal tuple commutes with the substitution of words. -/
+@[simp]
+theorem ofPointInvariants_substitute {m : ℕ} (s : Fin n → Q) (t : Fin m → FreeGroup (Fin n))
+    (f : pointInvariants O C Q m) :
+    ofPointInvariants s (InvariantWordAlgebra.substitute _ _ _ t f) =
+      substituteInvariants t (ofPointInvariants (FreeGroup.lift s ∘ t) f) :=
+  (substituteInvariants_ofPointInvariants s t f _ fun R x _ ↦
+    (InvariantWordAlgebra.substitute_apply _ _ _ t f R x).symm).symm
+
+/-- The value at the universal tuple commutes with the reindexing of the coordinates. -/
+@[simp]
+theorem ofPointInvariants_reindex {m : ℕ} (s : Fin n → Q) (ζ : Fin m → Fin n)
+    (f : pointInvariants O C Q m) :
+    ofPointInvariants s (InvariantWordAlgebra.reindex _ _ _ ζ f) =
+      reindexInvariants ζ (ofPointInvariants (s ∘ ζ) f) := by
+  have e : FreeGroup.lift s ∘ FreeGroup.of ∘ ζ = s ∘ ζ :=
+    funext fun _ ↦ FreeGroup.lift_apply_of
+  rw [← InvariantWordAlgebra.substitute_of_comp, ofPointInvariants_substitute, e,
+    substituteInvariants_of_comp]
 
 end Comparison
 
@@ -247,12 +301,11 @@ def universal : Pseudocharacter O C Γ (WordAlgebra O C Γ) where
   toAlgHom _ := AlgHom.pi fun γ ↦ (InvariantWordAlgebra.ι _ _ _ 1 γ).comp toPointInvariants
   toAlgHom_reindexInvariants ζ f γ := by
     simp only [AlgHom.pi_apply, AlgHom.comp_apply]
-    rw [← substituteInvariants_of_comp, toPointInvariants_substituteInvariants,
-      InvariantWordAlgebra.substitute_of_comp, InvariantWordAlgebra.ι_reindex]
+    rw [toPointInvariants_reindexInvariants, InvariantWordAlgebra.ι_reindex]
   toAlgHom_mergeInvariants f γ := by
     simp only [AlgHom.pi_apply, AlgHom.comp_apply]
-    rw [← substituteInvariants_mulLast, toPointInvariants_substituteInvariants,
-      InvariantWordAlgebra.ι_substitute, FreeGroup.lift_comp_mulLast]
+    rw [toPointInvariants_mergeInvariants, InvariantWordAlgebra.ι_substitute,
+      FreeGroup.lift_comp_mulLast]
 
 variable {O C Γ} {n : ℕ}
 
@@ -275,9 +328,9 @@ function in the tensor power that `F` gives. -/
 @[simp]
 theorem universal_ofPointInvariants (s : Fin n → Unit) (F : pointInvariants O C Unit n)
     (γ : Fin n → Γ) :
-    (universal O C Γ).toAlgHom n (ofPointInvariants s F) γ = InvariantWordAlgebra.ι _ _ _ 1 γ F :=
-  InvariantWordAlgebra.ι_comp_eq γ id _ _ fun R x _ ↦
-    toPointInvariants_ofPointInvariants_apply s F R x fun _ ↦ Subsingleton.elim _ _
+    (universal O C Γ).toAlgHom n (ofPointInvariants s F) γ =
+      InvariantWordAlgebra.ι _ _ _ 1 γ F := by
+  rw [universal_apply, toPointInvariants_ofPointInvariants]
 
 /-- Each element of the word algebra is a value of the universal pseudocharacter. -/
 theorem exists_universal_eq (b : WordAlgebra O C Γ) :
