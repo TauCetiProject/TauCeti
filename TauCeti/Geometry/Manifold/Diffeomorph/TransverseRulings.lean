@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Diffeomorph.Family
 import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The diffeomorphism built from two transverse rulings by intersecting leaves
@@ -141,7 +142,7 @@ theorem apply_eq (hu : IsLeafParametrization I JB KS n p b u) (z : S) : p (u z) 
   hu.range_eq.subset (mem_range_self z)
 
 /-- The tangent vectors of a parametrized leaf of `p` lie in the kernel of `dp`. -/
-theorem mfderiv_mfderiv_apply (hu : IsLeafParametrization I JB KS n p b u) (z : S)
+theorem mfderiv_mfderiv_apply_eq_zero (hu : IsLeafParametrization I JB KS n p b u) (z : S)
     (ξ : TangentSpace KS z) : mfderiv I JB p (u z) (mfderiv KS I u z ξ) = 0 :=
   LinearMap.mem_ker.1 ((hu.range_mfderiv_eq z).le ⟨ξ, rfl⟩)
 
@@ -264,7 +265,8 @@ theorem isLocalDiffeomorph_comp (h : IsTransverseRulingPair I JA JB n q p)
   have hinj : Injective (mfderiv KS JA (q ∘ u) z) :=
     (injective_iff_map_eq_zero _).2 fun ξ hξ ↦
       (injective_iff_map_eq_zero _).1 (hu.injective_mfderiv z) ξ
-        (h.eq_zero_of_mfderiv_eq_zero _ _ ((hd ξ).symm.trans hξ) (hu.mfderiv_mfderiv_apply z ξ))
+        (h.eq_zero_of_mfderiv_eq_zero _ _ ((hd ξ).symm.trans hξ)
+          (hu.mfderiv_mfderiv_apply_eq_zero z ξ))
   -- A tangent vector `α` of `A` is `dq ζ` for some `ζ ∈ ker dp`, and `ζ` is tangent to the leaf.
   have hsurj : Surjective (mfderiv KS JA (q ∘ u) z) := fun α ↦ by
     obtain ⟨ζ, hζ⟩ := (h.bijective_mfderiv_prodMk hn0 (u z)).2 (α, 0)
@@ -350,10 +352,13 @@ theorem preimage_inter_preimage_eq_singleton (z : S) (w : T) :
 
 /-- The inverse of the intersection diffeomorphism follows the leaves of the two rulings through
 `x` to the seeds. -/
+@[simp]
 theorem intersectionDiffeomorph_symm_apply (x : X) :
     (h.intersectionDiffeomorph hu hv hn).symm x =
       ((h.leafDiffeomorph hu hn).symm (q x), (h.swap.leafDiffeomorph hv hn).symm (p x)) := by
   refine (h.intersectionDiffeomorph hu hv hn).injective ?_
+  -- `Diffeomorph.injective` states the goal through the coercion of the underlying `Equiv`;
+  -- restate it with the diffeomorphism's own coercion, the form `apply_symm_apply` rewrites.
   change h.intersectionDiffeomorph hu hv hn _ = h.intersectionDiffeomorph hu hv hn _
   rw [Diffeomorph.apply_symm_apply, h.eq_intersectionDiffeomorph_iff,
     ← h.leafDiffeomorph_apply hu hn, ← h.swap.leafDiffeomorph_apply hv hn]
@@ -420,8 +425,7 @@ theorem isLeafParametrization_left (w : T) :
   have hslice (z : S) (ξ : TangentSpace KS z) :
       mfderiv KS I (fun z ↦ F (z, w)) z ξ =
         mfderiv (KS.prod KT) I F (z, w) ((ξ, 0) : TangentSpace KS z × TangentSpace KT w) :=
-    ((mfderiv_prod_eq_add_apply (hF (z, w))).trans
-      ((congrArg (_ + ·) (map_zero _)).trans (add_zero _))).symm
+    (MDifferentiableAt.mfderiv_apply_inl_eq_of_eventuallyEq (hF (z, w)) .rfl ξ).symm
   refine ⟨hcont, fun z z' hz ↦ congrArg Prod.fst (F.injective hz),
     h.range_intersectionDiffeomorph_left hu hv hn w, fun z ↦ ?_, fun z ↦ le_antisymm ?_ ?_⟩
   · refine (injective_iff_map_eq_zero _).2 fun ξ hξ ↦ ?_
@@ -539,6 +543,7 @@ theorem isLeafParametrization_fst_prodMk (z : S) :
 
 /-- For the rulings of a product by its slices, with the slices through `(z₀, w₀)` as seeds, the
 intersection diffeomorphism is the identity. -/
+@[simp]
 theorem isTransverseRulingPair_fst_snd_intersectionDiffeomorph_apply [FiniteDimensional 𝕂 ES]
     [FiniteDimensional 𝕂 ET] [IsManifold KS n S] [IsManifold KT n T] [BoundarylessManifold KS S]
     [BoundarylessManifold KT T] (hn : 1 ≤ n)

@@ -165,8 +165,8 @@ theorem abs_integralTopForm_mpullback_le [CompactSpace C] (hu : ContMDiff I' I �
 
 /-! ### Closed curves with exact pairing are constant -/
 
-/-- **The pairing with a nonconstant pseudoholomorphic curve is positive.** Let `u` be a smooth
-pseudoholomorphic map from a compact surface `C`, oriented so that the frames `(e, j e)` are
+/-- **The pairing with a pseudoholomorphic curve of nonzero differential is positive.** Let `u` be a
+smooth pseudoholomorphic map from a compact surface `C`, oriented so that the frames `(e, j e)` are
 positive, and let `θ` tame `J` along `u`: `θ(v, J v) > 0` for every nonzero tangent vector `v` at a
 point of the image. If the differential of `u` is nonzero at some point, then `∫_C u^* θ > 0`. -/
 theorem integralTopForm_mpullback_pos [CompactSpace C] (hu : ContMDiff I' I ∞ u)

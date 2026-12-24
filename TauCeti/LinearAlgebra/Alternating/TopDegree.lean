@@ -39,7 +39,8 @@ A nonzero top-degree form vanishes exactly on the linearly dependent families
 (`AlternatingMap.map_eq_zero_iff_not_linearIndependent`): a linearly independent family of the
 right size is a basis, on which a nonzero form does not vanish. In dimension two this says that
 `ω (u, w) = 0` for a nonzero `u` exactly when `w` is a multiple of `u`
-(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`).
+(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`), and every vector is a linear combination of
+two vectors on which `ω` does not vanish (`AlternatingMap.mem_span_pair_of_map_ne_zero`).
 
 An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
 basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
@@ -252,5 +253,18 @@ theorem map_eq_zero_iff_exists_smul_eq (hV : finrank K V = 2) {ω : V [⋀^Fin 2
   have := Module.finite_of_finrank_eq_succ hV
   rw [map_eq_zero_iff_not_linearIndependent (by simp [hV]) hω, LinearIndependent.pair_iff' hu]
   simp only [not_forall, not_not]
+
+/-- **Two vectors on which an area form does not vanish span the plane.** On a space of dimension
+two, if an alternating form `ω` of degree two does not vanish on `(u, w)`, then every vector is a
+linear combination of `u` and `w`. -/
+theorem mem_span_pair_of_map_ne_zero (hV : finrank K V = 2) (ω : V [⋀^Fin 2]→ₗ[K] K) {u w : V}
+    (h : ω ![u, w] ≠ 0) (v : V) : v ∈ Submodule.span K {u, w} := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have hli : LinearIndependent K ![u, w] := by
+    by_contra hli
+    exact h (ω.map_linearDependent _ hli)
+  have hspan := hli.span_eq_top_of_card_eq_finrank' (by rw [hV, Fintype.card_fin])
+  rw [Matrix.range_cons_cons_empty] at hspan
+  exact hspan ▸ Submodule.mem_top
 
 end AlternatingMap
