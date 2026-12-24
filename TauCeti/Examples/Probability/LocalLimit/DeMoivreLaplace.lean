@@ -16,10 +16,12 @@ and its fair-coin form `TauCeti.Probability.tendsto_sqrt_mul_map_cast_binomial_t
 
 * Inside the window `|k - n p| ≤ A √n` the ratio of `P(Bin(n, p) = k)` to the normal density `g`
   with mean `n p` and variance `n p (1 - p)` tends to `1`, here for `p = 3/10` and `A = 3`.
-* The window cannot be dropped. At the edge `k = n` of the range, `P(Bin(n, p) = n) = pⁿ` and
-  `pⁿ / g(n) = √(2π n p (1 - p)) · (p exp ((1 - p) / (2p)))ⁿ`, which tends to `0` when
-  `1/2 ≤ p`, because then `p exp ((1 - p) / (2p)) < 1`; symmetrically at `k = 0` when `p ≤ 1/2`.
-  So for every `p` the ratio does not tend to `1` uniformly over `0 ≤ k ≤ n`
+* The window cannot be dropped. At the edge `k = n` of the range, `P(Bin(n, p) = n) = pⁿ` and,
+  for `0 < p < 1`, `pⁿ / g(n) = √(2π n p (1 - p)) · (p exp ((1 - p) / (2p)))ⁿ`, which tends to
+  `0` when `1/2 ≤ p < 1`, because then `p exp ((1 - p) / (2p)) < 1`. For `p = 1` the variance is
+  `0`, so `g` is the zero function and the ratio is `0`. Symmetrically, the ratio at `k = 0`
+  tends to `0` when `p ≤ 1/2`, the case `p = 0` again by a zero density. So for every `p` the
+  ratio does not tend to `1` uniformly over `0 ≤ k ≤ n`
   (`TauCeti.Examples.DeMoivreLaplace.tendsto_binomial_real_self_div_gaussianPDFReal` and
   `TauCeti.Examples.DeMoivreLaplace.tendsto_binomial_real_zero_div_gaussianPDFReal`).
 * The hypothesis `0 < p` cannot be dropped: for `p = 0` the variance is `0`, the normal density
