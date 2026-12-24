@@ -26,8 +26,8 @@ to the vacuum scalar and the Chowla–Selberg unit.
 The CM lattice `New.Parameters.cmCurve` and its period `New.Parameters.cmPeriod` in
 `src/New/Derivatives/Vacuum/TightFrames.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). Here the lattice is obtained from main's
-`PeriodPair.exists_isCMLattice_smul` applied to the period pair of `ω`.
+descended from https://github.com/lsernau/grh-lean). Here the lattice is the normalised multiple
+`PeriodPair.exists_isCMLattice_smul_periodPair_cmOmega` of the period pair of `ω`.
 -/
 
 public section
@@ -46,37 +46,22 @@ theorem exists_isCMLattice_mem_lattice_iff (hd : d % 4 = 3) :
     ∃ (L : PeriodPair) (t a₁ Ω₀ : ℂ), L.IsCMLattice d t a₁ ∧ Ω₀ ≠ 0 ∧
       (∀ z, z ∈ L.lattice ↔ ∃ m n : ℤ, z = (m + n * cmOmega d) * Ω₀) ∧
       ZLattice.covolume L.lattice = ‖Ω₀‖ ^ 2 * (√(d : ℝ) / 2) := by
-  have him : 0 < (cmOmega d).im := by
-    rw [im_cmOmega]
-    exact div_pos (Real.sqrt_pos.mpr (by exact_mod_cast (by omega : 0 < d))) two_pos
-  set τ : UpperHalfPlane := ⟨cmOmega d, him⟩
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, d + 1 = 4 * k := ⟨(d + 1) / 4, by omega⟩
-  have hsq : cmOmega d * cmOmega d = cmOmega d - k := by
-    rw [← sq, cmOmega_sq]
-    have : ((d : ℂ) + 1) = 4 * k := by exact_mod_cast hk
-    rw [this]
-    ring
-  obtain ⟨c, t, a₁, h⟩ := τ.periodPair.exists_isCMLattice_smul (d := d) fun l hl ↦ by
-    obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
-    refine mem_lattice.mpr ⟨m + n, -(m * k), ?_⟩
-    simp only [UpperHalfPlane.periodPair_ω₁, UpperHalfPlane.periodPair_ω₂, τ]
-    push_cast
-    linear_combination (-(m : ℂ)) * hsq
+  obtain ⟨c, t, a₁, h⟩ := exists_isCMLattice_smul_periodPair_cmOmega hd
   refine ⟨_, t, a₁, c, h, c.ne_zero, fun z ↦ ?_, ?_⟩
   · rw [lattice_smul, Submodule.mem_map]
     constructor
     · rintro ⟨l, hl, rfl⟩
       obtain ⟨m, n, rfl⟩ := mem_lattice.mp hl
       refine ⟨n, m, ?_⟩
-      simp [τ]
+      simp
       ring
     · rintro ⟨m, n, rfl⟩
       refine ⟨m + n * cmOmega d, mem_lattice.mpr ⟨n, m, ?_⟩, ?_⟩
-      · simp [τ]
+      · simp
         ring
       · simp
         ring
   · rw [covolume_lattice_smul, UpperHalfPlane.covolume_lattice_periodPair]
-    simp [τ]
+    simp
 
 end PeriodPair

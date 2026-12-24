@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 public import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg.Conjugate
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
-import TauCeti.NumberTheory.NumberField.Quadratic.Model
+import TauCeti.NumberTheory.NumberField.IntegralSqrt
 
 /-!
 # The Chowla–Selberg unit of the CM Taylor scale
@@ -51,51 +51,19 @@ namespace TauCeti.OneSidedBound.Parameters
 
 variable (P : Parameters)
 
-/-- `ω = (1 + √-d) / 2` is an algebraic integer when `d ≡ 3 (mod 4)`: it is a root of
-`X² - X + (d + 1) / 4`. -/
-theorem _root_.TauCeti.isIntegral_cmOmega {d : ℕ} (hd : d % 4 = 3) : IsIntegral ℤ (cmOmega d) := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, d + 1 = 4 * k := ⟨(d + 1) / 4, by omega⟩
-  refine ⟨Polynomial.X ^ 2 - Polynomial.X + Polynomial.C (k : ℤ), by monicity!, ?_⟩
-  have hk' : (d : ℂ) + 1 = 4 * k := by exact_mod_cast hk
-  simp only [Polynomial.eval₂_add, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow,
-    Polynomial.eval₂_X, Polynomial.eval₂_natCast, map_natCast, cmOmega_sq]
-  linear_combination (-1 / 4 : ℂ) * hk'
-
 /-- Every integer of the quadratic base `ℚ(√-d)` is `m + n ω` in `ℂ`, with `m n : ℤ` and
 `ω = (1 + √-d) / 2`. -/
 theorem exists_coe_ringOfIntegers_baseField_eq (x : 𝓞 P.baseField) :
     ∃ m n : ℤ, ((x : P.baseField) : ℂ) = m + n * cmOmega P.d := by
   have hd := P.d_mod_eight
-  have hsq : ¬ IsSquare (-(P.d : ℤ)) := fun ⟨r, hr⟩ ↦ by
-    nlinarith [P.prime_d.pos, mul_self_nonneg r]
-  have : Fact (¬ IsSquare (-(P.d : ℤ))) := ⟨hsq⟩
-  have hsf : Squarefree (-(P.d : ℤ)) :=
-    Int.squarefree_natAbs.mp (by simpa using P.prime_d.squarefree)
-  have hd4 : -(P.d : ℤ) % 4 = 1 := by omega
-  set e := QuadraticAlgebra.sqrtEmbedding (((-(P.d : ℤ)) : ℤ) : ℚ)
-  -- `x` is the image of an element `z` of the model `ℚ(√-d)` under `√-d ↦ sqrtRadicand (-d)`.
-  have hle : P.baseField ≤ e.fieldRange := by
-    rw [baseField_eq_adjoin]
-    exact IntermediateField.adjoin_simple_le_iff.mpr
-      (e.mem_fieldRange.mpr ⟨QuadraticAlgebra.omega, by
-        simpa [e] using QuadraticAlgebra.sqrtEmbedding_omega (((-(P.d : ℤ)) : ℤ) : ℚ)⟩)
-  obtain ⟨z, hz⟩ := hle (x : P.baseField).property
-  replace hz : e z = ((x : P.baseField) : ℂ) := hz
-  have hint : IsIntegral ℤ z := by
-    have h := (RingOfIntegers.isIntegral_coe x).map (IntermediateField.val P.baseField)
-    rw [IntermediateField.coe_val, ← hz] at h
-    exact (isIntegral_algHom_iff (e.restrictScalars ℤ) e.toRingHom.injective).mp h
-  obtain ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ :=
-    (QuadraticAlgebra.isIntegral_iff_of_mod_four_eq_one hsf hd4 z).mp hint
-  refine ⟨m, n, ?_⟩
-  rw [← hz, QuadraticAlgebra.sqrtEmbedding_apply, cmOmega_def,
-    QuadraticAlgebra.sqrtRadicand_of_nonpos (by push_cast; linarith [P.prime_d.pos])]
-  have hre : (z.re : ℂ) = m + z.im := by exact_mod_cast (by linarith : z.re = m + z.im)
-  have him : (z.im : ℂ) = n / 2 := by
-    rw [eq_div_iff two_ne_zero]
-    exact_mod_cast (by linarith : z.im * 2 = n)
-  rw [hre, him]
-  push_cast [neg_neg]
+  have h := QuadraticOrder.apply_coe_mem_complexOrder P.finrank_baseField
+    (by rw [P.discr_baseField]; omega) (algebraMap P.baseField ℂ) x
+  rw [QuadraticOrder.mem_complexOrder_iff, P.discr_baseField,
+    complexGenerator_eq_cmOmega_sub (by omega)] at h
+  obtain ⟨m, k, hmk⟩ := h
+  refine ⟨m - k * ((P.d + 1) / 2 : ℕ), k, ?_⟩
+  rw [IntermediateField.algebraMap_apply] at hmk
+  rw [hmk, Int.cast_sub, Int.cast_mul, Int.cast_natCast]
   ring
 
 /-- In `ℂ`, the element `(1 + √-d) / 2` of the quadratic base is `ω`. -/
@@ -116,12 +84,9 @@ theorem exists_algebraMap_ringOfIntegers_baseField_iff (z : ℂ) :
     obtain ⟨m, n, h⟩ := P.exists_coe_ringOfIntegers_baseField_eq y
     exact ⟨m, n, h⟩
   · rintro ⟨m, n, rfl⟩
-    have hint : IsIntegral ℤ ((1 + P.baseRoot) / 2 : P.baseField) := by
-      refine (isIntegral_algHom_iff ((IsScalarTower.toAlgHom ℚ P.baseField ℂ).restrictScalars ℤ)
-        (algebraMap P.baseField ℂ).injective).mp ?_
-      simpa only [AlgHom.coe_restrictScalars', IsScalarTower.coe_toAlgHom',
-        IntermediateField.algebraMap_apply, coe_one_add_baseRoot_div_two] using
-        (isIntegral_cmOmega (by have := P.d_mod_eight; omega))
+    have hint : IsIntegral ℤ ((1 + P.baseRoot) / 2 : P.baseField) :=
+      isIntegral_one_add_div_two_of_sq_eq P.baseRoot_sq_eq_algebraMap
+        (by have := P.d_mod_eight; omega)
     refine ⟨m + n * ⟨_, hint⟩, ?_⟩
     rw [← P.coe_one_add_baseRoot_div_two]
     -- the coercion from the integers of the base is its algebra map
