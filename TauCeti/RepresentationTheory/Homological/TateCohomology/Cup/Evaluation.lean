@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
 public import TauCeti.RepresentationTheory.Rep.Ihom
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Connecting.Evaluation
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Delta
 
 /-!
@@ -85,14 +86,11 @@ theorem cupEv_zero_right (M N : Rep k G) (f : ((ihom M).obj N).ρ.invariants) (p
     (x : tateCohomology M p) :
     cupEv M N p 0 p (add_zero p) x (H0π _ f) =
       (tateCohomologyFunctor p).map (Representation.linHom.invariantsEquivRepHom M N f) x := by
-  have hev : Rep.tensorInvariant M f ≫ evHom M N =
-      Representation.linHom.invariantsEquivRepHom M N f :=
-    Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext <|
-      Rep.tensorInvariant_comp_ihom_ev_app_hom_apply M N f
   rw [cupEv_apply, cup_zero_right, cupH0_H0π]
   exact (ConcreteCategory.congr_hom ((tateCohomologyFunctor p).map_comp
     (Rep.tensorInvariant M f) (evHom M N)) x).symm.trans
-    (congrArg (fun φ : M ⟶ N ↦ (tateCohomologyFunctor p).map φ x) hev)
+    (congrArg (fun φ : M ⟶ N ↦ (tateCohomologyFunctor p).map φ x)
+      (Rep.tensorInvariant_comp_ihom_ev_app M N f))
 
 /-- The pairing is natural in the second representation. -/
 theorem cupEv_map_right (M : Rep k G) {N N' : Rep k G} (φ : N ⟶ N') (p q r : ℤ) (h : p + q = r)
@@ -123,44 +121,8 @@ theorem cupEv_map_left {M M' : Rep k G} (φ : M ⟶ M') (N : Rep k G) (p q r : �
 
 /- Proof of `cupEv_δ_left` for `S : 0 → M₁ → M₂ → M₃ → 0` with dual `S'`. Both sides come from
 `z = x ∪ y` in `Ĥⁿ(G, M₃ ⊗ Homₖ(M₁, N))`, through the connecting maps of `S ⊗ Homₖ(M₁, N)` and of
-`M₃ ⊗ S'`. The kernel sequence of `M₂ ⊗ Homₖ(M₂, N) → M₃ ⊗ Homₖ(M₁, N)` maps to both sequences, and
-on its kernel the evaluation of `M₂` is the sum of those of `M₁` and `M₃`
-(`ShortComplex.Exact.rep_comp_ihom_ev_app_add_comp_ihom_ev_app`). So the two images of `z` in
-`Ĥⁿ⁺¹(G, N)` are opposite to each other (`map_δ_add_map_δ_eq_zero`). -/
-
-/-- The connecting maps of `M₃ ⊗ S'` and of `S ⊗ Homₖ(M₁, N)`, followed by the evaluations, are
-opposite to each other. -/
-private theorem map_evHom_δ_add_map_evHom_δ {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
-    {r : S.X₂.V →ₗ[k] S.X₁.V} (hr : Function.LeftInverse r S.f.hom) (N : Rep k G) (n : ℤ)
-    (h₁ : ((S.ihomShortComplex N).map (tensorLeft S.X₃)).ShortExact)
-    (h₂ : (S.map (tensorRight ((ihom S.X₁).obj N))).ShortExact)
-    (z : tateCohomology (S.X₃ ⊗ (ihom S.X₁).obj N) n) :
-    (tateCohomologyFunctor (n + 1)).map (evHom S.X₃ N) (_root_.TateCohomology.δ h₁ n z) +
-      (tateCohomologyFunctor (n + 1)).map (evHom S.X₁ N) (_root_.TateCohomology.δ h₂ n z) = 0 := by
-  have := hS.epi_g
-  let U := S.ihomShortComplex N
-  have : Epi (S.g ▷ U.X₂) := (shortExact_map_tensorRight_of_leftInverse hS.exact U.X₂ hr).epi_g
-  have : Epi (S.X₃ ◁ U.g) := h₁.epi_g
-  have := h₁.mono_f
-  have := h₂.mono_f
-  let P : S.X₂ ⊗ U.X₂ ⟶ S.X₃ ⊗ U.X₃ := S.g ▷ U.X₂ ≫ S.X₃ ◁ U.g
-  have : Epi P := epi_comp _ _
-  let R := ShortComplex.kernelSequence P
-  let a : R ⟶ U.map (tensorLeft S.X₃) := ShortComplex.homMk
-    (h₁.exact.lift (R.f ≫ S.g ▷ U.X₂) ((Category.assoc _ _ _).trans R.zero))
-    (S.g ▷ U.X₂) (𝟙 _) (h₁.exact.lift_f _ _) (Category.comp_id _).symm
-  let b : R ⟶ S.map (tensorRight U.X₃) := ShortComplex.homMk
-    (h₂.exact.lift (R.f ≫ S.X₂ ◁ U.g) ((Category.assoc _ _ _).trans
-      ((congrArg (R.f ≫ ·) (whisker_exchange S.g U.g)).trans R.zero)))
-    (S.X₂ ◁ U.g) (𝟙 _) (h₂.exact.lift_f _ _)
-    ((whisker_exchange S.g U.g).trans (Category.comp_id _).symm)
-  -- `a.τ₃` and `b.τ₃` are identities by construction.
-  have hz : (tateCohomologyFunctor n).map (𝟙 (S.X₃ ⊗ (ihom S.X₁).obj N)) z = z :=
-    ConcreteCategory.congr_hom ((tateCohomologyFunctor n).map_id _) z
-  exact map_δ_add_map_δ_eq_zero (TauCeti.kernelSequence_shortExact P) h₁ h₂ a b
-    (evHom S.X₃ N) (evHom S.X₁ N) (evHom S.X₂ N)
-    (hS.exact.rep_comp_ihom_ev_app_add_comp_ihom_ev_app hr N R.f
-      a.τ₁ b.τ₁ a.comm₁₂ b.comm₁₂) n hz hz
+`M₃ ⊗ S'`. After evaluation, the two images of `z` in `Ĥⁿ⁺¹(G, N)` are opposite to each other
+(`map_ihom_ev_app_δ_add_map_ihom_ev_app_δ_eq_zero`). -/
 
 /-- The pairing with a connecting map in the first variable, through the cup product in
 `M₃ ⊗ Homₖ(M₁, N)`. -/
@@ -215,7 +177,8 @@ theorem cupEv_δ_left {S : ShortComplex (Rep k G)} (hS : S.ShortExact)
   have hε : ∀ t : tateCohomology N (p + q + 1), (-p.negOnePow) • p.negOnePow • t = -t := fun t ↦ by
     rw [Units.neg_smul, Int.negOnePow_smul_negOnePow_smul]
   exact (cupEv_δ_left_eq_map hS hr N h₂ x y).trans <|
-    (eq_neg_of_add_eq_zero_right (map_evHom_δ_add_map_evHom_δ hS hr N (p + q) h₁ h₂ _)).trans <|
+    (eq_neg_of_add_eq_zero_right
+        (map_ihom_ev_app_δ_add_map_ihom_ev_app_δ_eq_zero hS hr N (p + q) h₁ h₂ _)).trans <|
       (hε _).symm.trans (congrArg ((-p.negOnePow) • ·)
         (cupEv_δ_right_eq_map hs N hS' h₁ x y).symm)
 

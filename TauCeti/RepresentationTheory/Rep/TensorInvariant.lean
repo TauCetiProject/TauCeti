@@ -131,6 +131,16 @@ theorem tensorInvariant_comp_ihom_ev_app_hom_apply (M N : Rep.{u} k G)
     ((LinearMap.congr_fun (ihom_ev_app_hom M N) (m ⊗ₜ[k] f.val)).trans
       (TensorProduct.lift.tmul _ _))
 
+/-- For an invariant `f` of `Homₖ(M, N)`, the morphism `m ↦ m ⊗ f` followed by evaluation is the
+morphism of representations `M ⟶ N` given by `f`. -/
+@[simp]
+theorem tensorInvariant_comp_ihom_ev_app (M N : Rep.{u} k G)
+    (f : ((ihom M).obj N).ρ.invariants) :
+    tensorInvariant M f ≫ (ihom.ev M).app N =
+      Representation.linHom.invariantsEquivRepHom M N f :=
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext <|
+    tensorInvariant_comp_ihom_ev_app_hom_apply M N f
+
 /-- Tensoring `M` with an invariant of `N`, tensoring the result on the right by `P`, and
 reassociating puts that invariant between the two original factors. -/
 @[reassoc]
