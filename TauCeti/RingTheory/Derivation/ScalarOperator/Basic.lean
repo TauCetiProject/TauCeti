@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.OreExtension.Degree
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.RingTheory.Derivation.Matrix.Connection
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Eliminating a first-order system to a scalar differential equation
@@ -67,8 +68,9 @@ section Elimination
 
 variable {m : ℕ} {M : Type*} [AddCommGroup M] [Module D.OperatorRing M]
 
-/-- For a unit upper Hessenberg matrix `A`, the coordinate `i + 1` of `(D + A) y` is `yᵢ` plus an
-expression in the coordinates of `y` after the `i`-th. -/
+/-- For a unit upper Hessenberg matrix `A`, the coordinate `i + 1` of `(D + A) y` is the coordinate
+`i` of `(D + A') (y₁, …, yₘ)`, where `A'` is `A` without its first row and column, plus `y₀` if
+`i = 0`. -/
 theorem matrixConnection_apply_succ {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (hA : A.IsUnitUpperHessenberg) (y : Fin (m + 1) → M) (i : Fin m) :
     D.matrixConnection A y i.succ = (if (i : ℕ) = 0 then y 0 else 0) +
@@ -238,9 +240,8 @@ theorem coeff_eliminationVector (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) (i : 
       by_cases h : k = m <;> simp [h, pow_succ]
     | succ i =>
       rw [Fin.cons_succ, ih _ i (by simp at hk; omega)]
-      simp only [Fin.val_succ]
-      congr 1
-      exact propext (by omega)
+      have hik : (i.succ : ℕ) + k = m + 1 ↔ i + k = m := by rw [Fin.val_succ]; omega
+      simp only [hik]
 
 /-- The scalar operator of a matrix of order `m + 1` has degree at most `m + 1`, with coefficient `1`
 in that degree. -/
@@ -284,7 +285,8 @@ private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (
     simp only [smul_eq_mul, coeff_add, finsetSum_coeff, hsum]
     rw [coeff_X_mul_succ, h0, D.coeff_eliminationVector A 0 (by simp), ite_eq_left (by simp),
       ← Matrix.trace_submatrix_succ A]
-    simp [pow_succ]
+    have hD : D ((-1) ^ (m + 1)) = 0 := by simp
+    rw [AlgHom.id_apply, D.toSigmaDerivation_apply, hD]
     ring
 
 /-- The coefficient of the scalar operator after the leading one is the trace of the matrix. -/
@@ -307,9 +309,10 @@ theorem scalarOperator_fin_two (a b d : B) :
     rw [eliminationVector_eq_cons, Fin.cons_zero, matrixConnection_apply, Fin.sum_univ_one, h,
       ← Fin.last_zero, eliminationVector_last, smul_eq_mul, smul_eq_mul, mul_one, mul_one]
   rw [scalarOperator_def, matrixConnection_apply, Fin.sum_univ_two, h0, h1]
-  simp only [smul_eq_mul, mul_neg, mul_add, OperatorRing.X_mul_C, map_add, map_sub, C_mul]
-  simp [add_mul, sq]
-  abel
+  simp only [smul_eq_mul, mul_neg, mul_add, OperatorRing.X_mul_C, map_add, map_sub, C_mul,
+    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one]
+  noncomm_ring
 
 end Degree
 

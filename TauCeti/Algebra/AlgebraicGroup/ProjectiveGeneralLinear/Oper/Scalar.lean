@@ -97,14 +97,13 @@ theorem exists_matrixGauge_eq_of_pointGauge_eq (hm : IsLeftRegular ((m + 1 : ℕ
       exact Units.ext (by simpa using this.symm)
   set s := UpperTriangularGroup.diag ⟨g, hg⟩ 0
   -- so `g` is a scalar times an upper unitriangular matrix `u`
-  have hs : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ ∈ Subgroup.center (GL (Fin (m + 1)) B) :=
-    GeneralLinearGroup.center_eq_range_scalar (n := Fin (m + 1)) (R := B) ▸ ⟨s⁻¹, rfl⟩
   have hu : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g ∈
       upperUnitriangularGroup (Fin (m + 1)) B := by
     rw [GeneralLinearGroup.scalar_commute, map_inv, ← diagGL_const]
     exact (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨g, hg⟩ _).2
       (funext hdiag)
-  refine ⟨_, hu, by rw [map_mul, (pointOfMatrix_eq_one_iff _).2 hs, one_mul], ?_⟩
+  refine ⟨_, hu, by
+    rw [map_mul, (pointOfMatrix_eq_one_iff _).2 (scalar_mem_center s⁻¹), one_mul], ?_⟩
   -- it carries `A` to `A' + c'` for a scalar `c'`, which vanishes by comparison of the traces
   have hc' : D.matrixGauge (GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g) A =
       A' + scalar (Fin (m + 1)) (c - D ↑s⁻¹ * ↑(s⁻¹)⁻¹) := by

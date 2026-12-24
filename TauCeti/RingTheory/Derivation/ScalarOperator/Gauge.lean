@@ -92,12 +92,13 @@ theorem scalarOperator_matrixGauge {g : GL (Fin (m + 1)) B}
     D.matrixConnection_eliminationVector hA]
   simp [Pi.single_apply, (UpperUnitriangularGroup.mem_iff.1 hg).apply_diag, ← mul_assoc, ← pow_add]
 
-/-- The elimination operators `P₀, …, Pₘ` are linearly independent over `B`, because `Pᵢ` has
-no terms of degree above `m - i` and its coefficient in that degree is a sign. -/
+/-- A matrix `N` over `B` is determined by the vector `N P`, where `P = (P₀, …, Pₘ)` is the
+elimination vector of `A`. In other words, the operators `Pᵢ` are linearly independent over `B`. -/
 theorem map_C_smul_eliminationVector_injective (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     Function.Injective fun N : Matrix (Fin (m + 1)) (Fin (m + 1)) B ↦
       N.map (C : B → D.OperatorRing) • D.eliminationVector A := by
   intro N N' h
+  -- `Pᵢ` has degree at most `m - i`, and its coefficient in that degree is a sign
   ext i j
   refine sub_eq_zero.1 (forall_eq_zero_of_sum_mul_eq_zero
     (of fun k l : Fin (m + 1) ↦ coeff (D.eliminationVector A k) l.rev) OrderDual.toDual
@@ -166,7 +167,7 @@ theorem existsUnique_matrixGauge_eq (hA : A.IsUnitUpperHessenberg)
   have hg : u' * u⁻¹ ∈ upperUnitriangularGroup (Fin (m + 1)) B := mul_mem hu' (inv_mem hu)
   have hP : (u' * u⁻¹ : GL (Fin (m + 1)) B).val.map (C : B → D.OperatorRing) •
       D.eliminationVector A = D.eliminationVector A' := by
-    rw [hPu, hPu', ← mul_smul, ← coe_CRingHom, ← Matrix.map_mul]
+    rw [hPu, hPu', ← mul_smul, ← matrixMap_C_mul]
     simp
   refine ⟨u' * u⁻¹, ⟨hg, ?_⟩, ?_⟩
   · refine D.eq_of_eliminationVector_eq_of_scalarOperator_eq (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
@@ -211,9 +212,8 @@ theorem scalarOperator_rowCompanion (q : Fin (m + 1) → B) :
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hsign : ((-1 : B) ^ (j.rev : ℕ)) ^ 2 = 1 := by simp [← pow_mul]
     have hm : (-1 : B) ^ m = (-1) ^ (j : ℕ) * (-1) ^ (j.rev : ℕ) := by
-      rw [← pow_add]
+      rw [← pow_add, Fin.val_rev]
       congr 1
-      simp
       omega
     rw [rowCompanion_apply_zero, smul_eq_mul, C_mul_neg_X_pow_eq_monomial, ← C_neg_one_pow,
       C_mul_monomial, C_mul_X_pow_eq_monomial, hm]

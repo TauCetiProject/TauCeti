@@ -315,9 +315,11 @@ the scalar. -/
 theorem matrixGauge_scalar (u : Aˣ) (M : Matrix n n A) :
     D.matrixGauge (Matrix.GeneralLinearGroup.scalar n u) M =
       M - Matrix.scalar n (D u * ↑u⁻¹) := by
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, matrixRightLogDeriv_scalar,
-    Matrix.GeneralLinearGroup.coe_scalar, (Matrix.scalar_commute _ (Commute.all _) M).eq,
-    Matrix.mul_assoc, ← Matrix.GeneralLinearGroup.coe_scalar, Units.mul_inv, Matrix.mul_one]
+  have hM : (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) * M =
+      M * (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) :=
+    (Matrix.scalar_commute _ (Commute.all _) M).eq
+  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, matrixRightLogDeriv_scalar, hM,
+    Units.mul_inv_cancel_right]
 
 /-- **Left group action law for `Derivation.matrixGauge`**:
 `D.matrixGauge (h * g) M = D.matrixGauge h (D.matrixGauge g M)`. -/

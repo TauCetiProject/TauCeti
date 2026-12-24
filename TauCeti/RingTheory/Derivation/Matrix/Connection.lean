@@ -87,9 +87,13 @@ theorem matrixConnection_matrixGauge (g : Matrix.GeneralLinearGroup ι B) (A : M
   have hA : D.matrixGauge g A * (g : Matrix ι ι B) =
       (g : Matrix ι ι B) * A - (g : Matrix ι ι B).map D := by
     rw [D.matrixGauge_eq_iff.1 rfl, sub_sub_cancel]
-  rw [matrixConnection_def, hX, ← mul_smul, ← coe_CRingHom, ← Matrix.map_mul, hA,
-    Matrix.map_sub _ (map_sub _), Matrix.map_mul, sub_smul, mul_smul,
-    matrixConnection_def, smul_add, coe_CRingHom]
+  have hAy : (D.matrixGauge g A).map (C : B → D.OperatorRing) •
+      (g : Matrix ι ι B).map (C : B → D.OperatorRing) • y =
+      (g : Matrix ι ι B).map (C : B → D.OperatorRing) • A.map (C : B → D.OperatorRing) • y -
+        ((g : Matrix ι ι B).map D).map (C : B → D.OperatorRing) • y := by
+    rw [← mul_smul, ← matrixMap_C_mul, hA, Matrix.map_sub _ (map_sub C), sub_smul, matrixMap_C_mul,
+      mul_smul]
+  rw [matrixConnection_def, matrixConnection_def, hX, hAy, smul_add]
   abel
 
 section Map

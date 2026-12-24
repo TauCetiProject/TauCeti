@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -504,7 +505,11 @@ def CRingHom : R →+* OreExtension σ δ where
 @[simp]
 theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 
-theorem coe_CRingHom : ⇑(CRingHom (σ := σ) (δ := δ)) = C := (rfl)
+/-- Regarding matrices of coefficients as matrices over the Ore extension is multiplicative. -/
+theorem matrixMap_C_mul {l m n : Type*} [Fintype m] (M : Matrix l m R) (N : Matrix m n R) :
+    (M * N).map (C : R → OreExtension σ δ) = M.map C * N.map C := by
+  have hC : ⇑(CRingHom : R →+* OreExtension σ δ) = C := funext CRingHom_eq_C
+  rw [← hC, Matrix.map_mul]
 
 /-- The inclusion of the constants is multiplicative on powers. -/
 theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by

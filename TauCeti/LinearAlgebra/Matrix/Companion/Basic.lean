@@ -97,10 +97,7 @@ theorem rowCompanion_eq_submatrix (q : Fin n → R) :
   have hj := j.isLt
   simp only [Matrix.rowCompanion_apply, submatrix_apply, transpose_apply, Matrix.companion_apply,
     Function.comp_apply, Fin.rev_rev, Fin.val_rev]
-  congr 1
-  · exact propext (by omega)
-  · congr 1
-    exact propext (by omega)
+  split_ifs <;> first | rfl | omega
 
 @[simp]
 theorem map_rowCompanion {S : Type*} [Zero S] [One S] (f : R → S) (h₀ : f 0 = 0) (h₁ : f 1 = 1)
