@@ -42,6 +42,9 @@ bilinear by construction and symmetric by `TauCeti.SimplicialMesh.sipgForm_comm`
 * `TauCeti.SimplicialMesh.HasGradTrace.two_mul_sipgFlux_le` bounds the consistency term
   by the gradient energy of the first argument and the jump energy of the second.
 
+* `TauCeti.SimplicialMesh.HasGradTrace.sum_avgNormalDeriv_sq_le` bounds the averaged normal
+  derivatives, weighted by the facet diameters, by the gradient energy.
+
 * `TauCeti.SimplicialMesh.sipgForm_coercive`: if the gradients of polynomials of degree at most
   `k` satisfy the discrete trace inequality `h_F ‖∇q·n‖²_F ≤ c² ‖∇q‖²_K` on every facet
   (`TauCeti.SimplicialMesh.HasGradTrace`) and `η₀ > (d + 1) c²`, then
@@ -151,6 +154,53 @@ theorem HasGradTrace.two_mul_sipgFlux_le (htr : M.HasGradTrace k c) (hd : 2 ≤ 
   rw [sipgFlux_eq_sum_normalDerivPoly, brokenGradientForm_apply, jumpForm_apply]
   simpa only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, Nat.cast_add, Nat.cast_one, ← Finset.mul_sum, mul_assoc] using hs
+
+/-- The discrete trace inequality bounds the weighted facet averages of the normal
+derivatives by the broken gradient, with one trace contribution per facet of each cell. -/
+theorem HasGradTrace.sum_avgNormalDeriv_sq_le (htr : M.HasGradTrace k c)
+    {v : M.CellPolynomials} (hv : v ∈ M.brokenPoly k) :
+    (∑ i, ∑ a, M.faceWeight i a * ((M.cell i).faceOpposite a).cellDiam *
+      ((M.cell i).faceOpposite a).polynomialL2 (M.avgNormalDeriv i a v)
+        (M.avgNormalDeriv i a v)) ≤
+      (d + 1) * c ^ 2 * M.brokenGradientForm v v := by
+  -- Compare each average with the one-sided trace terms from its two orientations.
+  let T (p : Fin M.numCells × Fin (d + 1)) :=
+    ((M.cell p.1).faceOpposite p.2).cellDiam * ((M.cell p.1).faceOpposite p.2).polynomialL2
+      ((M.cell p.1).normalDerivPoly p.2 (v p.1)) ((M.cell p.1).normalDerivPoly p.2 (v p.1))
+  have hT (p) : 0 ≤ T p :=
+    mul_nonneg (Affine.Simplex.cellDiam_nonneg _) (Affine.Simplex.polynomialL2_self_nonneg _ _)
+  have hsum := M.sum_elim_neighborFacet_le T hT
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at hsum
+  have htrace := Finset.sum_le_sum (s := Finset.univ) fun i _ ↦
+    Finset.sum_le_sum (s := Finset.univ) fun a _ ↦
+      M.hasGradTrace_def.mp htr i a (v i)
+        ((MvPolynomial.mem_restrictTotalDegree _ _ _).2 (M.mem_brokenPoly.mp hv i))
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    ← Finset.mul_sum, ← brokenGradientForm_apply, Nat.cast_add, Nat.cast_one,
+    ← mul_assoc] at htrace
+  refine (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_).trans
+    (hsum.trans htrace)
+  cases hq : M.neighborFacet i a with
+  | none =>
+    have hb := M.neighborFacet_eq_none_iff.mp hq
+    simp only [Option.elim_none, T, M.faceWeight_of_isBoundaryFacet hb, one_mul,
+      M.avgNormalDeriv_of_isBoundaryFacet v hb, le_refl]
+  | some q =>
+    obtain ⟨j, b⟩ := q
+    have hn := M.neighbor_eq_some_of_neighborFacet_eq_some hq
+    set F := (M.cell i).faceOpposite a with hF
+    let D := (M.cell i).normalDerivPoly a
+    have hTq : T (j, b) = F.cellDiam * F.polynomialL2 (D (v j)) (D (v j)) := by
+      simp only [T, D, hF, Affine.Simplex.cellDiam_def,
+        M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hq,
+        M.normalDerivPoly_eq_neg_of_neighborFacet_eq_some hq, map_neg, Pi.neg_apply,
+        neg_mul_neg, Affine.Simplex.polynomialL2_apply]
+    have hs := mul_nonneg F.cellDiam_nonneg (F.polynomialL2_self_nonneg (D (v i) - D (v j)))
+    rw [Option.elim_some, hTq, M.faceWeight_of_neighbor_eq_some hn,
+      M.avgNormalDeriv_of_neighbor_eq_some v hn]
+    simp only [T, D, map_add, map_sub, map_smul, LinearMap.add_apply, LinearMap.sub_apply,
+      LinearMap.smul_apply, smul_eq_mul] at hs ⊢
+    linear_combination hs / 8
 
 /-- **Coercivity of the symmetric interior penalty form** (Ern–Guermond, Lemma 38.6).
 For a penalty above `(d + 1) c²` the lower bound is a positive multiple of the squared
