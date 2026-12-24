@@ -49,7 +49,7 @@ variable {F : Type*} [Field F] (u : F)
 /-- The class of the candidate is `{v, w} + {-1, h}`. -/
 theorem coe_toK2_candidate :
     (SymbolCandidate.toK2 (candidate u) : MilnorK (curve u).FunctionField) =
-    ofUnit (v u) * ofUnit (w u) + ofUnit (-1) * ofUnit (h u) := by
+    ofUnit (freyV u) * ofUnit (freyW u) + ofUnit (-1) * ofUnit (freyH u) := by
   rw [candidate_def, map_add, Submodule.coe_add, SymbolCandidate.coe_toK2_single,
     SymbolCandidate.coe_toK2_single, one_zsmul, one_zsmul]
 
@@ -64,12 +64,13 @@ private theorem milnorSpecialization_toK2_candidate {a : F} (hab : (curve u).Non
     {t : (curve u).FunctionFieldˣ} (ht : P.ord (t : (curve u).FunctionField) = 1) :
     P.milnorSpecialization ht (SymbolCandidate.toK2 (candidate u)) =
       MilnorK.map (algebraMap F P.ResidueField) (ofUnit (-1) * ofUnit c) := by
-  have hw : P.valuation ((w u : (curve u).FunctionField) - algebraMap F _ ((1 : Fˣ) : F)) < 1 := by
+  have hw :
+      P.valuation ((freyW u : (curve u).FunctionField) - algebraMap F _ ((1 : Fˣ) : F)) < 1 := by
     rw [hP]
-    simpa using valuation_w_sub_one_lt_one u hab (mt eq_neg_iff_add_eq_zero.1 ha)
-  have hh : P.valuation ((h u : (curve u).FunctionField) - algebraMap F _ (c : F)) < 1 := by
+    simpa using valuation_freyW_sub_one_lt_one u hab (mt eq_neg_iff_add_eq_zero.1 ha)
+  have hh : P.valuation ((freyH u : (curve u).FunctionField) - algebraMap F _ (c : F)) < 1 := by
     rw [hP, hc, ← add_zero (u * (a + 1))]
-    exact valuation_h_sub_lt_one u hab ha'
+    exact valuation_freyH_sub_lt_one u hab ha'
   have hw₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 hw
   have hh₀ := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hh
   rw [coe_toK2_candidate, map_add, map_mul, map_mul,
