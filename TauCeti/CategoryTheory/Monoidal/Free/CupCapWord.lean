@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Free.CircleCentral
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.CupCapWord
 import TauCeti.CategoryTheory.Monoidal.Category
-import all TauCeti.CategoryTheory.Monoidal.Free.SelfDuality
 
 /-!
 # Morphisms of the free self-duality as words in cups and caps
@@ -141,15 +140,11 @@ private theorem isCupCapWord_lift_map {X Y : signature.FreeMonoidal} (f : X ⟶ 
     rw [FreeMonoidal.lift_map_rightUnitor_inv]
     exact isCupCapWord_inv_of_comp_eq V (Iso.rightUnitor_hom_whiskerRight_comp_hom _)
   | coupon g =>
-    rw [FreeMonoidal.lift_map_coupon]
-    -- By definition, the two generating coupons are the coevaluation and evaluation of `V`.
     have h := wordTensorPowIso_of_tensor_of V r
-    cases g with
-    | cup =>
-      exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ _ ≫ _ ≫ k.hom) h).trans
+    cases g <;> simp only [FreeMonoidal.lift_map_coupon, liftCoupon_cup, liftCoupon_cap]
+    · exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ _ ≫ _ ≫ k.hom) h).trans
         (tensorPowCup_def V r).symm)).mpr (.cup r)
-    | cap =>
-      exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ k.inv ≫ _ ≫ _) h).trans
+    · exact (congrArg (IsCupCapWord V) ((congrArg (fun k ↦ k.inv ≫ _ ≫ _) h).trans
         (tensorPowCap_def V r).symm)).mpr (.cap r)
   | comp f g hf hg =>
     rw [Functor.map_comp]
