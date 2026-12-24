@@ -635,7 +635,8 @@ theorem padicIntUnitsEquivZModUnitsProd_padicUnitsSection (δ : (ZMod (p ^ padic
 
 /-- Continuous homomorphisms from `ℤ_pˣ` to a torsion-free Hausdorff monoid are determined by their
 value at any unit whose powers have `1 + qℤ_p` in their closure, such as a topological generator of
-`1 + qℤ_p` or of `ℤ_pˣ`. -/
+`1 + qℤ_p` or of `ℤ_pˣ`. The closure condition cannot be dropped: all homomorphisms agree at
+`γ = 1`, but the second component of `padicIntUnitsEquivZModUnitsProd p` is not trivial. -/
 theorem continuousMonoidHom_ext_units_padicInt_of_unitsPrincipal_le {A : Type*} [Monoid A]
     [IsMulTorsionFree A] [TopologicalSpace A] [T2Space A] {γ : ℤ_[p]ˣ}
     (hγ : unitsPrincipal p (padicUnitsDepth p) ≤ (Subgroup.zpowers γ).topologicalClosure)
@@ -655,7 +656,9 @@ theorem continuousMonoidHom_ext_units_padicInt_of_unitsPrincipal_le {A : Type*} 
 
 /-- **Uniqueness of the decomposition.** A continuous homomorphism
 `ℤ_pˣ → (ℤ/qℤ)ˣ × ℤ_p` whose first component is reduction modulo `q` and which sends
-`γ = exp q` to an element with second component `1` is `padicIntUnitsEquivZModUnitsProd p`. -/
+`γ = exp q` to an element with second component `1` is `padicIntUnitsEquivZModUnitsProd p`. Both
+conditions are needed: replacing one component of that map by the trivial homomorphism keeps the
+condition on the other. -/
 theorem eq_padicIntUnitsEquivZModUnitsProd
     (e : ℤ_[p]ˣ →ₜ* (ZMod (p ^ padicUnitsDepth p))ˣ × Multiplicative ℤ_[p])
     (he : ∀ x, (e x).1 = PadicInt.unitsToZModPow (padicUnitsDepth p) x)
