@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.LinearAlgebra.Basis.Basic
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Map
 
 /-!
 # The Frobenius–Perron character of a transitive ℤ₊-ring
@@ -207,10 +208,7 @@ theorem spectralRadius_leftMulMatrix [DecidableEq ι] {χ : R →+* ℝ} (hχ : 
   -- The coordinates of `x * b j` are nonnegative.
   have hN (j l : ι) : 0 ≤ (leftMulReal b x)ᵀ j l := by
     rw [transpose_apply, leftMulReal_apply, Int.cast_nonneg_iff]
-    conv_rhs => rw [← b.sum_repr x]
-    simp only [Finset.sum_mul, smul_mul_assoc, map_sum, map_zsmul, sum_apply,
-      smul_apply, smul_eq_mul]
-    exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hx i) (hb i j l)
+    exact b.repr_mul_nonneg hb hx (b.repr_self_nonneg j) l
   have hNχ : (leftMulReal b x)ᵀ *ᵥ (fun l ↦ χ (b l)) = χ x • fun l ↦ χ (b l) := by
     ext j
     simp only [mulVec, dotProduct, transpose_apply, leftMulReal_apply, Pi.smul_apply, smul_eq_mul,
