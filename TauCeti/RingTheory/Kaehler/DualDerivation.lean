@@ -85,6 +85,17 @@ theorem dualDerivation_apply_of_kaehlerD_eq [DecidableEq ι]
     b.dualDerivation i (s j) = if j = i then 1 else 0 := by
   simp [hs, Finsupp.single_apply, eq_comm]
 
+/-- If `b` is the basis `ds_i` of exact differentials, `∂_i s_i = 1`. -/
+theorem dualDerivation_apply_self_of_kaehlerD_eq
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) (i : ι) : b.dualDerivation i (s i) = 1 := by
+  simp [hs]
+
+/-- If `b` is the basis `ds_i` of exact differentials, `∂_i s_j = 0` for `i ≠ j`. -/
+theorem pairwise_dualDerivation_apply_eq_zero
+    (hs : ∀ i, KaehlerDifferential.D R A (s i) = b i) :
+    Pairwise fun i j ↦ b.dualDerivation i (s j) = 0 := fun i j h ↦ by
+  simp [hs, h.symm]
+
 /-- If `b` is the basis `ds_i` of exact differentials, a derivation `∂_i` dual to `b` kills the
 value at `s_k` of any derivation `∂_j` dual to `b`, which is `0` or `1`. -/
 theorem dualDerivation_apply_dualDerivation_apply_of_kaehlerD_eq

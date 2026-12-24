@@ -24,12 +24,15 @@ operator is invertible as soon as its constant term is, by `PowerSeries.isUnit_i
 
 * `PowerSeries.endEquiv A S`: the ring isomorphism from power series over `Module.End A S` to
   `Module.End A⟦X⟧ S⟦X⟧`.
+* `AlgHom.mapPowerSeries φ`: the change of coefficients along a homomorphism `φ` of `A`-algebras, as
+  a homomorphism of `A⟦X⟧`-algebras.
 
 ## Main results
 
 * `PowerSeries.linearMap_ext_C`: an `A⟦X⟧`-linear map between power series rings is determined by
   its values on the constant series.
-* `PowerSeries.coeff_endEquiv_apply`, `PowerSeries.coeff_endEquiv_C`: the formula for the action.
+* `PowerSeries.coeff_endEquiv_apply`, `PowerSeries.coeff_endEquiv_apply_C`: the formula for the
+  action.
 * `PowerSeries.commute_endEquiv`: series with commuting coefficients act by commuting operators.
 -/
 
@@ -43,6 +46,12 @@ namespace PowerSeries
 
 variable {A S T : Type*} [CommSemiring A] [CommSemiring S] [Algebra A S] [CommSemiring T]
   [Algebra A T]
+
+/-- Let `S` be an algebra over an `R`-algebra `A`. Then `R` acts on `S⟦X⟧` through `A⟦X⟧`. -/
+instance isScalarTower_powerSeries {R : Type*} [CommSemiring R] [Algebra R A] [Algebra R S]
+    [IsScalarTower R A S] : IsScalarTower R A⟦X⟧ S⟦X⟧ :=
+  .of_algebraMap_eq fun r ↦ by
+    rw [algebraMap_apply, algebraMap_apply, algebraMap_C, ← IsScalarTower.algebraMap_apply]
 
 /-- An `A⟦X⟧`-linear map between power series rings is determined by its values on the constant
 series. No continuity is assumed. -/
@@ -103,9 +112,7 @@ def endEquiv : (Module.End A S)⟦X⟧ ≃+* Module.End A⟦X⟧ S⟦X⟧ where
     { toFun s := coeff n (f (C s))
       map_add' s t := by simp
       map_smul' a s := by
-        have : C (a • s) = (C a : A⟦X⟧) • (C s : S⟦X⟧) := by
-          simp [Algebra.smul_def, algebraMap_apply'']
-        rw [this, map_smul, Algebra.smul_def, algebraMap_apply'', map_C, coeff_C_mul,
+        rw [← C_smul_C, map_smul, Algebra.smul_def, algebraMap_apply'', map_C, coeff_C_mul,
           RingHom.id_apply, Algebra.smul_def] }
   left_inv Φ := by
     ext n s
@@ -113,8 +120,7 @@ def endEquiv : (Module.End A S)⟦X⟧ ≃+* Module.End A⟦X⟧ S⟦X⟧ where
     exact coeff_endAction_C Φ s n
   right_inv f := linearMap_ext_C fun s ↦ by
     ext n
-    rw [coeff_endAction_C, coeff_mk]
-    rfl
+    rw [coeff_endAction_C, coeff_mk, LinearMap.coe_mk, AddHom.coe_mk]
   map_mul' Φ Ψ := linearMap_ext_C fun s ↦ by
     ext n
     simp only [mul_apply_eq_comp, coeff_endAction_C, coeff_endAction Φ, coeff_mul,
@@ -130,7 +136,7 @@ theorem coeff_endEquiv_apply (Φ : (Module.End A S)⟦X⟧) (f : S⟦X⟧) (n : 
 
 /-- On a constant series, a power series of operators acts coefficientwise. -/
 @[simp]
-theorem coeff_endEquiv_C (Φ : (Module.End A S)⟦X⟧) (s : S) (n : ℕ) :
+theorem coeff_endEquiv_apply_C (Φ : (Module.End A S)⟦X⟧) (s : S) (n : ℕ) :
     coeff n (endEquiv A S Φ (C s)) = coeff n Φ s :=
   coeff_endAction_C Φ s n
 
@@ -138,7 +144,7 @@ theorem coeff_endEquiv_C (Φ : (Module.End A S)⟦X⟧) (s : S) (n : ℕ) :
 @[simp]
 theorem coeff_endEquiv_symm_apply (f : Module.End A⟦X⟧ S⟦X⟧) (s : S) (n : ℕ) :
     coeff n ((endEquiv A S).symm f) s = coeff n (f (C s)) := by
-  rw [← coeff_endEquiv_C, RingEquiv.apply_symm_apply]
+  rw [← coeff_endEquiv_apply_C, RingEquiv.apply_symm_apply]
 
 /-- The constant term of the action is the action of the constant term. -/
 @[simp]
@@ -172,3 +178,27 @@ theorem commute_endEquiv {Φ Ψ : (Module.End A S)⟦X⟧}
   exact sum_congr rfl fun p _ ↦ h p.2 p.1
 
 end PowerSeries
+
+namespace AlgHom
+
+open PowerSeries
+
+variable {A S T : Type*} [CommSemiring A] [CommSemiring S] [Algebra A S] [CommSemiring T]
+  [Algebra A T]
+
+/-- The map `S⟦X⟧ → T⟦X⟧` applying a homomorphism `φ : S → T` of `A`-algebras to every coefficient,
+as a homomorphism of `A⟦X⟧`-algebras. `PowerSeries.mapAlgHom φ` is the same map as a homomorphism of
+`A`-algebras. -/
+def mapPowerSeries (φ : S →ₐ[A] T) : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧ where
+  toRingHom := PowerSeries.map (φ : S →+* T)
+  commutes' a := by
+    ext n
+    simp [algebraMap_apply'']
+
+/-- `AlgHom.mapPowerSeries φ` is the change of coefficients `PowerSeries.map φ`. -/
+@[simp]
+theorem mapPowerSeries_apply (φ : S →ₐ[A] T) (f : S⟦X⟧) :
+    φ.mapPowerSeries f = PowerSeries.map (φ : S →+* T) f :=
+  (rfl)
+
+end AlgHom

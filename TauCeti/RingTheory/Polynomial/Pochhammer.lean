@@ -220,15 +220,15 @@ theorem pow_mul_pow_eq_descPochhammer_eval {R : Type*} [Ring R] {a b : R}
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [pow_succ, ← mul_assoc, ih, mul_assoc, add_mul, mul_assoc a b a, h,
-        (Nat.cast_commute n a).eq, mul_assoc, ← mul_add a, Nat.cast_succ, add_right_comm, add_assoc]
+      rw [pow_succ, ← mul_assoc, ih]
+      simp only [Nat.cast_succ, mul_add, add_mul, mul_assoc, h, (Nat.cast_commute n a).eq]
+      abel
   induction n with
   | zero => simp
   | succ n ih =>
-    apply add_right_cancel (b := (n : R) * (descPochhammer R n).eval (a * b))
-    rw [← mul_descPochhammer_eval, ← ih, ← mul_assoc (a * b), key, mul_add, add_mul,
-      ← (Nat.cast_commute n (a ^ n)).eq, mul_assoc (n : R), pow_succ, pow_succ']
-    simp only [mul_assoc]
+    rw [eq_sub_of_add_eq (mul_descPochhammer_eval n (a * b)).symm, ← ih, ← mul_assoc (a * b), key]
+    simp only [pow_succ a, pow_succ' b, mul_add, add_mul, mul_assoc, (Nat.cast_commute n _).eq]
+    abel
 
 /-- The descending Pochhammer polynomial at a square-zero element keeps only its linear term:
 `ε (ε - 1) ⋯ (ε - n) = (-1) ^ n n! ε`. -/

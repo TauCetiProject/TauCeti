@@ -33,8 +33,9 @@ If the `T_i` are nonzerodivisors, the automorphisms `γ_i` form a `q`-framing of
 coordinates `T_i` (`TauCeti.QFraming.ofDerivations`), whose `q`-derivatives are `∇_i = u_i ∂_i`. The
 `u_i` commute with each other, and with `∂_j` for `j ≠ i`. So multiplying the coefficient of
 `dT_J` by `∏_{i ∈ J} u_i` is an isomorphism from the Koszul complex of the `∂_i` on `S⟦X⟧` to that
-of the `∇_i` (`TauCeti.QFraming.ofDerivationsKoszulIso`), and it is the identity modulo `h`: over
-`ℚ`, the framed `q`-de Rham complex is the constant deformation of the de Rham complex.
+of the `∇_i` (`TauCeti.QFraming.ofDerivationsKoszulIso`), and it is the identity modulo `h`. When
+the `∂_i` are dual to a basis `dT_i` of `Ω[S⁄A]`, as in `TauCeti.QFraming.ofFormallyEtale`, this is
+the comparison of the framed `q`-de Rham complex with the de Rham complex.
 
 ## Main definitions
 
@@ -69,14 +70,6 @@ open Finset Function PowerSeries
 open scoped Nat nonZeroDivisors
 
 namespace Derivation
-
-/-- The constant series `D` of operators acts on `S⟦X⟧` as the coefficientwise extension of the
-derivation `D`. -/
-theorem endEquiv_C_apply {A S : Type*} [CommSemiring A] [CommSemiring S] [Algebra A S]
-    (D : Derivation A S S) (f : S⟦X⟧) :
-    endEquiv A S (C (D : Module.End A S)) f = D.mapCoeffsPowerSeries f := by
-  ext n
-  rw [coeff_endEquiv_C_apply, coeff_mapCoeffsPowerSeries, coeFn_coe]
 
 variable {A S : Type*} [CommSemiring A] [CommRing S] [Algebra A S] [Algebra ℚ S]
 
@@ -114,8 +107,8 @@ private theorem constantCoeff_unitSeries : constantCoeff (unitSeries D t) = 1 :=
 private theorem endEquiv_scalingSeries_C (s : S) :
     endEquiv A S (scalingSeries D t) (C s) = rescale t (D.formalTaylor s) := by
   ext n
-  rw [coeff_endEquiv_C, scalingSeries, coeff_mk, LinearMap.smul_apply, mulLeft_pow_mul_pow_apply,
-    coeff_rescale, coeff_formalTaylor, mul_smul_comm]
+  rw [coeff_endEquiv_apply_C, scalingSeries, coeff_mk, LinearMap.smul_apply,
+    mulLeft_pow_mul_pow_apply, coeff_rescale, coeff_formalTaylor, mul_smul_comm]
 
 /-- The endomorphism underlying `Derivation.qScaling`. -/
 private def scalingHom : S⟦X⟧ →ₐ[A⟦X⟧] S⟦X⟧ :=
@@ -213,7 +206,7 @@ theorem coeff_qDerivUnit_apply (f : S⟦X⟧) (n : ℕ) :
 theorem coeff_qDerivUnit_C (s : S) (n : ℕ) :
     coeff n ((D.qDerivUnit t : Module.End A⟦X⟧ S⟦X⟧) (C s)) =
       ((n + 1)! : ℚ)⁻¹ • (t ^ n * D^[n] s) := by
-  rw [val_qDerivUnit, coeff_endEquiv_C, unitSeries, coeff_mk, LinearMap.smul_apply,
+  rw [val_qDerivUnit, coeff_endEquiv_apply_C, unitSeries, coeff_mk, LinearMap.smul_apply,
     mulLeft_pow_mul_pow_apply]
 
 /-- `Derivation.qDerivUnit D t` is the identity modulo `X`. -/
@@ -289,13 +282,6 @@ section Family
 variable {ι : Type*} {d : ι → Derivation A S S} {t : ι → S}
   (hd : Pairwise fun i j ↦ Commute (d i : Module.End A S) (d j))
 include hd
-
-omit [Algebra ℚ S] in
-/-- The coefficientwise extensions of commuting derivations to `S⟦X⟧` commute. -/
-theorem pairwise_commute_endEquiv_C :
-    Pairwise fun i j ↦ Commute (endEquiv A S (C (d i : Module.End A S)))
-      (endEquiv A S (C (d j : Module.End A S))) :=
-  fun _ _ h ↦ ((hd h).map C).map (endEquiv A S)
 
 /-- The units attached to coordinates with commuting dual derivations commute. -/
 theorem pairwise_commute_qDerivUnit (hne : Pairwise fun i j ↦ d i (t j) = 0) :
