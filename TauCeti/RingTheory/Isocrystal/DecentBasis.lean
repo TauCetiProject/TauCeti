@@ -149,7 +149,7 @@ variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι 
 
 /-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `π ^ a i`, then it acts
 on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`. -/
-theorem repr_iterate {x : V} (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
+theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
   conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
@@ -166,13 +166,13 @@ variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L
 /-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
 `Φ ^ r x = d • x`, where `v d = v π ^ c`, has no coordinate at a basis vector `e i` on which
 `Φ ^ r` acts by a power `π ^ a i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
     (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
     e.repr x i = 0 := by
   -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
   -- `xᵢ = 0`.
-  have h := repr_iterate (x := x) (fun i _ ↦ he i) i
+  have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
@@ -182,7 +182,7 @@ theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x)
 /-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
 `Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
 `π ^ a i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
   repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
@@ -212,7 +212,7 @@ omit [Fintype ι] in
 /-- Let `σ` preserve a valuation `v` with `v π ≠ 1`, and let `π ≠ 0`. If `Φ ^ r` is diagonal on
 `e` with entries `π ^ a i`, then the matrix of `Φ` has no entry linking basis vectors with
 different exponents. -/
-theorem basis_toMatrix_comp_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x)
+theorem basis_toMatrix_comp_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x)
     (hπ : π ≠ 0) (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
     (hjk : a j ≠ a k) : e.toMatrix (Φ ∘ e) j k = 0 := by
   have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by

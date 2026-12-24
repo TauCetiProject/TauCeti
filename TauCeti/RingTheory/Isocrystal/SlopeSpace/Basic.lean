@@ -165,8 +165,8 @@ end Map
 section Bilinear
 
 /-- If `σ` fixes `π`, an equation `Φ ^ r x = π ^ (r q) • x` persists for every multiple of `r`. -/
-private theorem exists_iterate_eq_zpow_smul_of_dvd (hσπ : σ π = π) {r n : ℕ} {a : ℤ} {x : V} (hrn : r ∣ n)
-    (ha : (a : ℚ) = r * q) (hx : Φ^[r] x = π ^ a • x) :
+private theorem exists_iterate_eq_zpow_smul_of_dvd (hσπ : σ π = π) {r n : ℕ} {a : ℤ}
+    {x : V} (hrn : r ∣ n) (ha : (a : ℚ) = r * q) (hx : Φ^[r] x = π ^ a • x) :
     ∃ c : ℤ, (c : ℚ) = n * q ∧ Φ^[n] x = π ^ c • x := by
   obtain ⟨m, rfl⟩ := hrn
   exact ⟨a * m, by push_cast; rw [ha]; ring, iterate_mul_apply_eq_zpow_smul hσπ hx m⟩
@@ -251,7 +251,8 @@ theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Mod
     rw [Nat.mul_div_cancel' (Finset.dvd_prod_of_mem r hj)] at h
     simpa only [e, Basis.mk_apply] using h
   have hcoord (j : t) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
-    simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using repr_iterate he j
+    simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using
+      repr_iterate (f w) he j
   -- By minimality of the support, `Ψ ^ N w` is a multiple of `w`.
   have hw : Ψ^[N] w = (σ^[N] (g w i) * π ^ b i * (g w i)⁻¹) • w := by
     refine hg ((hv.eq_smul_of_support_subset (mem_range_self g _) (fun j hj ↦ ?_) hi).trans ?_)

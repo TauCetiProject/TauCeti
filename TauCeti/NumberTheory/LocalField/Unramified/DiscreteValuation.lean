@@ -136,6 +136,7 @@ theorem map_maximalIdeal_breve :
     mapValueGroupWithZero_breve_surjective
 
 /-- The map `E → Breve E` on an element of `𝒪[E]` is the inclusion of its image in `𝒪[Breve E]`. -/
+@[simp]
 theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
     algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x :=
   (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
