@@ -48,6 +48,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
   `tsupport g ×ˢ tsupport f`.
 * `IsClosed.tsupport_subset_iff`: a function has topological support in a closed set `s` exactly
   when it vanishes off `s`, with multiplicative version `IsClosed.mulTSupport_subset_iff`.
+* `TauCeti.tsupport_subset_of_tendsto`: a pointwise limit of functions vanishing off a closed set
+  has topological support in that set.
 * `TauCeti.disjoint_tsupport_iff_eventuallyEq`: a set is disjoint from the topological support of
   `f` exactly when `f` vanishes near it, with multiplicative version
   `TauCeti.disjoint_mulTSupport_iff_eventuallyEq`.
@@ -185,6 +187,16 @@ off `s`. -/]
 theorem IsClosed.mulTSupport_subset_iff {Y M : Type*} [TopologicalSpace Y] [One M] {f : Y → M}
     {s : Set Y} (hs : IsClosed s) : mulTSupport f ⊆ s ↔ ∀ x ∉ s, f x = 1 :=
   hs.closure_subset_iff.trans Function.mulSupport_subset_iff'
+
+open scoped Topology in
+/-- A pointwise limit of functions that vanish off a closed set `s` has topological support in `s`.
+-/
+theorem TauCeti.tsupport_subset_of_tendsto {ι X M : Type*} [TopologicalSpace X]
+    [TopologicalSpace M] [T2Space M] [Zero M] {l : Filter ι} [l.NeBot] {s : Set X}
+    (hs : IsClosed s) {f : ι → X → M} {g : X → M} (hf : ∀ i, ∀ x ∉ s, f i x = 0)
+    (hg : ∀ x, Filter.Tendsto (fun i ↦ f i x) l (𝓝 (g x))) : tsupport g ⊆ s :=
+  hs.tsupport_subset_iff.2 fun x hx ↦
+    tendsto_nhds_unique (hg x) (tendsto_const_nhds.congr fun i ↦ (hf i x hx).symm)
 
 namespace Continuous
 

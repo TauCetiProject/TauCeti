@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import TauCeti.Geometry.Manifold.Boundary.Interior
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -68,8 +67,6 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
   and the retraction are `C^k`.
 * `TauCeti.SmoothCollar.isClosed_image_depth_le`: the part of a collar of depth at most `t < 1` is
   closed when the boundary is compact and `M` is Hausdorff.
-* `TauCeti.SmoothCollar.symm_apply_collar`: the inverse of a diffeomorphism carrying one collar to
-  another carries the second back to the first.
 
 The local smooth collars, defined near single boundary points, are
 `TauCeti.IsProductCollarChart.diffeomorphProd`.
@@ -524,22 +521,6 @@ instance : Unique (SmoothCollar n k M) where
   uniq _ := ext fun p ↦ isEmptyElim p.1
 
 end Empty
-
-section Diffeomorph
-
-variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (n + 1)) M']
-  {φ : M ≃ₘ^k⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ M'}
-
-/-- The inverse of a diffeomorphism carrying the collar `c` to the collar `c'` carries `c'`
-to `c`. -/
-theorem symm_apply_collar {c : SmoothCollar n k M} {c' : SmoothCollar n k M'}
-    (hc : ∀ p, φ (c p) = c' (φ.restrictBoundary p.1, p.2))
-    (p : ↥((𝓡∂ (n + 1)).boundary M') × normalIioOpens 1) :
-    φ.symm (c' p) = c (φ.symm.restrictBoundary p.1, p.2) := by
-  rw [← φ.symm_apply_apply (c _), hc, Diffeomorph.restrictBoundary_symm,
-    Diffeomorph.apply_symm_apply]
-
-end Diffeomorph
 
 end SmoothCollar
 
