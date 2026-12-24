@@ -376,6 +376,17 @@ theorem twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty (h : H.hatDomains �
   have : IsEmpty (H.hatDomains χ x y) := by rw [h]; infer_instance
   exact finsum_of_isEmpty _
 
+/-- When exactly one domain `D` is counted, the twisted coefficient is the monomial of its label. -/
+theorem twistedHatCoefficient_of_hatDomains_eq_singleton {D : Region → ℤ}
+    (h : H.hatDomains χ x y = {D}) :
+    H.twistedHatCoefficient r χ x y =
+      single (Multiplicative.ofAdd ⟨r.label x y D, r.label_mem_periodicDomains_of_mem_hatDomains
+        (h ▸ Set.mem_singleton D)⟩) 1 := by
+  let : Unique (H.hatDomains χ x y) :=
+    { default := ⟨D, h ▸ Set.mem_singleton D⟩
+      uniq := fun E => Subtype.ext (Set.mem_singleton_iff.mp (h ▸ E.property)) }
+  exact finsum_unique _
+
 /-- When exactly two distinct domains `D₁` and `D₂` are counted, the twisted coefficient is the
 sum of the two monomials of their labels. -/
 theorem twistedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
