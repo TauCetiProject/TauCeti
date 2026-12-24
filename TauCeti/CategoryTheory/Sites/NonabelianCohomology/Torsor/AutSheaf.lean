@@ -182,10 +182,14 @@ acts on it by evaluation. The body is exposed because its sheaf is that of `P` b
   map_smul _ _ f x p := map_isomApply f x p
   coversTop := P.coversTop
   bijective U := by
+    -- The action is only being defined, so its values are restated in terms of `isomApply`.
     refine ⟨fun ⟨x, p⟩ ⟨y, q⟩ h ↦ ?_, fun ⟨q, p⟩ ↦ ⟨(isomMk p q, p), ?_⟩⟩
     · obtain ⟨h₁, rfl⟩ := Prod.ext_iff.1 h
-      exact Prod.ext (((isomApply_eq_iff.1 h₁).trans (isomMk_isomApply y p))) rfl
-    · exact Prod.ext (isomApply_isomMk p q) rfl
+      change isomApply x p = isomApply y p at h₁
+      rw [isomApply_eq_iff, isomMk_isomApply] at h₁
+      rw [h₁]
+    · change (isomApply (isomMk p q) p, p) = (q, p)
+      rw [isomApply_isomMk]
 
 /-- The torsor under `Aut(P)` given by `P` has the same underlying sheaf as `P`. It is not a `simp`
 lemma, because it would rewrite the types of the sections in the lemmas about `P.autTorsor`. -/
@@ -266,7 +270,8 @@ def isoAutSheafOfSection : G ≅ P.autSheaf :=
       -- Both sides are values of composites, by definition.
       change P.mulEquivOfSection V (s.val V) (G.obj.map f g) =
         P.autSheaf.obj.map f (P.mulEquivOfSection U (s.val U) g)
-      rw [autSheaf_map_apply, mulEquivOfSection_apply, mulEquivOfSection_apply, map_isomMk, P.map_smul, s.property f]
+      rw [autSheaf_map_apply, mulEquivOfSection_apply, mulEquivOfSection_apply, map_isomMk,
+        P.map_smul, s.property f]
 
 /-- The automorphism of `P` given by a section `g` of `G` sends `g • s` to `s`. -/
 @[simp]
@@ -279,6 +284,8 @@ lemma isoAutSheafOfSection_hom_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
 lemma isoAutSheafOfSection_inv_hom_app {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) :
     (P.isoAutSheafOfSection s).inv.hom.app U x =
       P.sdiv (s.val U) (isomApply (P := P) (Q := P) x (s.val U)) :=
+  -- On sections, the inverse of `isoAutSheafOfSection` is that of `mulEquivOfSection`, by
+  -- definition.
   (P.mulEquivOfSection U (s.val U)).symm_apply_eq.2 <| isomApply_eq_iff.1 <| by
     rw [isomApply_smul, sdiv_smul]
 
@@ -303,6 +310,7 @@ def autSheafRestrictIso :
       (isomSheafRestrictIso_hom_hom_app_isomComp K F)).toGrpIso)
     fun f ↦ by
       ext x
+      -- The underlying maps of sets are those of `isomSheafRestrictIso`, by definition.
       exact NatTrans.naturality_apply (isomSheafRestrictIso P P K F).hom.hom f x
 
 /-- The comparison `autSheafRestrictIso` keeps the values of automorphisms. -/

@@ -101,12 +101,17 @@ def ofIsoFunctorIsoTwistFunctor :
     (fun S ↦ (asIso (P.ofIsoToTwist s S) : ofIso _ S ≅ P.autBitorsor.twist S))
     fun {S S'} φ ↦ by
       ext U (t : S.sheaf.obj.obj U)
+      -- `ofIsoFunctor` keeps the morphism `φ`, and `ofIsoToTwist` sends `t` to `isomMk t s`, by
+      -- definition.
+      change isomMk (P := S') (Q := P) (φ.hom.hom.app U t) (s.val U) =
+        (P.autBitorsor.twistMap φ).hom.hom.app U (isomMk (P := S) (Q := P) t (s.val U))
       exact (P.autBitorsor.twistMap_hom_hom_app_isomMk φ t (s.val U)).symm
 
 -- This is not `@[simp]`: `simp` rewrites the types of the sections with `twistFunctor_obj`, so
 -- the left-hand side is not in simp normal form.
 /-- The comparison `ofIsoFunctorIsoTwistFunctor` sends `t` to the isomorphism `t ↦ s`. -/
-lemma ofIsoFunctorIsoTwistFunctor_hom_app_hom_hom_app {S : Torsor G} {U : Cᵒᵖ} (t : S.sheaf.obj.obj U) :
+lemma ofIsoFunctorIsoTwistFunctor_hom_app_hom_hom_app {S : Torsor G} {U : Cᵒᵖ}
+    (t : S.sheaf.obj.obj U) :
     ((P.ofIsoFunctorIsoTwistFunctor s).hom.app S).hom.hom.app U t =
       isomMk (P := S) (Q := P) t (s.val U) :=
   (rfl)

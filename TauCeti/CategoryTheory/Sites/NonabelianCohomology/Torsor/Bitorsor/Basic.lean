@@ -285,7 +285,10 @@ lemma twistMap_hom_hom_app_isomMk (φ : S ⟶ S') {U : Cᵒᵖ} (s : S.sheaf.obj
 def twistFunctor : Torsor G ⥤ Torsor H where
   obj S := B.twist S
   map φ := B.twistMap φ
-  map_id S := Torsor.hom_ext <| by simp [twist_sheaf]
+  map_id S := Torsor.hom_ext <| by
+    rw [twistMap_hom, isomSheafMap_id]
+    -- The sheaf of `B.twist S` is `isomSheaf S B.left`, by definition.
+    rfl
   map_comp φ φ' := Torsor.hom_ext <| by
     rw [comp_hom, twistMap_hom, twistMap_hom, twistMap_hom, ← isomSheafMap_comp, Category.comp_id]
 

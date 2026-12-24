@@ -409,7 +409,11 @@ private def isomOverHom (x : (isomSheaf P Q).obj.obj (op U)) :
 private lemma bijective_isomOverHom :
     Function.Bijective (isomOverHom : (isomSheaf P Q).obj.obj (op U) → _) := by
   refine ⟨fun x y h ↦ isom_ext fun V f p ↦ ?_, fun ψ ↦ ?_⟩
-  · exact congrArg (fun k ↦ k.hom.hom.app (op (Over.mk f.unop)) p) h
+  · -- The value of `isomOverHom x` over `f` is that of the restriction of `x` along `f`, by
+    -- definition.
+    change (isomOverHom x).hom.hom.app (op (Over.mk f.unop)) p =
+      (isomOverHom y).hom.hom.app (op (Over.mk f.unop)) p
+    rw [h]
   · -- `p ↦ (p ↦ ψ p)` is an invariant morphism on the slice site, so it is a global section.
     let F := ((Over.forget U).sheafPushforwardContinuous (Type w) (J.over U) J).obj (isomSheaf P Q)
     let f : (P.restrict (J.over U) (Over.forget U)).sheaf ⟶ F := ObjectProperty.homMk
@@ -425,6 +429,8 @@ private lemma bijective_isomOverHom :
         (isomMk_smul_smul (P := P) (Q := Q) (U := op V.unop.left) g _ _)
     refine ⟨s.val (op (Over.mk (𝟙 U))), hom_ext ?_⟩
     ext V p
+    -- By definition, `isomOverHom x` has at `p` the value of the restriction of `x`, sections of
+    -- `F` restrict like those of `isomSheaf P Q`, and `f p` is `isomMk p (ψ p)`.
     exact isomApply_eq_iff.2
       ((s.property (Over.homMk V.unop.hom : V.unop ⟶ Over.mk (𝟙 U)).op).trans (hs V p).symm)
 
