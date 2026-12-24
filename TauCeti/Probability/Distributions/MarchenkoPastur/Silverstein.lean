@@ -258,7 +258,7 @@ private lemma integral_inv_one_add_eq [IsProbabilityMeasure ν] (hm : 0 < m.im) 
     ((integrable_ofReal_div_one_add_ofReal_mul hm.ne').const_mul _), integral_const_mul]
   simp
 
-/-- For `Im z > 0` and `0 ≤ Im m`, Silverstein'm equation is equivalent to
+/-- For `Im z > 0` and `0 ≤ Im m`, Silverstein's equation is equivalent to
 `y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`. In particular, for `Im z > 0` the latter equation has no real
 solutions `m`. -/
 theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure ν]
@@ -284,7 +284,7 @@ theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure
     apply mul_left_cancel₀ hm0
     linear_combination h + mul_inv_cancel₀ hm0
 
-/-- If `ν` lives on `[0, ∞)`, then every solution `m` of Silverstein'm equation at `z` satisfies
+/-- If `ν` lives on `[0, ∞)`, then every solution `m` of Silverstein's equation at `z` satisfies
 `0 ≤ Im (z m)`. -/
 theorem IsSilversteinSolution.im_mul_nonneg [IsProbabilityMeasure ν]
     (h : IsSilversteinSolution ν y z m) (hν : ∀ᵐ t ∂ν, 0 ≤ t) : 0 ≤ (z * m).im := by

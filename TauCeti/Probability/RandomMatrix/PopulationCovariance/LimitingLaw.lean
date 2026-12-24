@@ -274,7 +274,9 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_mul
   have hX : (A n).map f * Matrix.of (fun (i : Fin (p n)) (j : Fin n) ↦ f (x (i, j) ω)) =
       (A n * Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω).map f := by
     rw [Matrix.map_mul]
-    congr 1
+    refine congrArg _ ?_
+    ext i j
+    simp only [Matrix.map_apply, Matrix.of_apply]
   simp only [hX, sampleCovariance_map, spectralMeasure_map]
 
 open scoped MatrixOrder in

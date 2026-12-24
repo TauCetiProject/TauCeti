@@ -33,11 +33,11 @@ moment assumptions, and proves that it depends continuously on `ν` and `y`.
 
 The equation is used in the form `y ∫ (1 + t s)⁻¹ dν(t) = y - 1 - z s`. For `Im s ≥ 0` the two forms
 are equivalent (`TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`), and a
-point `s` of the closed half-plane which satisfies the second one is
-automatically in the open half-plane. For `t ≥ 0` the kernel `(1 + t s)⁻¹` is bounded by
-`|z| / Im z` on the closed region `0 ≤ Im (z s)`, which contains all solutions, and there its
-integral is jointly continuous in `s` and `ν`. So cluster points of approximate solutions are
-solutions, and uniqueness gives convergence. This compactness argument proves
+point `s` of the closed half-plane which satisfies the second one is automatically in the open
+half-plane. For `t ≥ 0` the kernel `(1 + t s)⁻¹` is bounded by `|z| / Im z` on the closed region
+`0 ≤ Im (z s)`, which contains all solutions, and there its integral is jointly continuous in `s`
+and `ν`. So cluster points of approximate solutions are solutions, and uniqueness gives convergence.
+This compactness argument proves
 
 * existence of a solution for every `ν` on `[0, ∞)`, by approximation with laws supported on
   `[1 / k, k]`, which have finite second moment;
