@@ -168,8 +168,9 @@ theorem mixedDifference_update_mul [DecidableEq ι] (f : G → A) (a : ι → G)
     refine congrArg _ (prod_congr rfl fun j hj ↦ ?_)
     rw [Function.update_of_ne (by simpa using hj)]
   simp only [mixedDifference_eq_linearCombination, Fintype.prod_option, Option.elim]
-  rw [h, h, h, (MonoidAlgebra.of ℤ G).map_mul, ← map_add, ← map_add, ← MonoidAlgebra.coeff_add,
-    ← MonoidAlgebra.coeff_add]
-  exact congrArg _ (congrArg _ (by ring))
+  have hring (x y p : MonoidAlgebra ℤ G) :
+      (x * y - 1) * p = (x - 1) * p + (y - 1) * p + (y - 1) * ((x - 1) * p) := by ring
+  rw [h, h, h, (MonoidAlgebra.of ℤ G).map_mul, hring, MonoidAlgebra.coeff_add,
+    MonoidAlgebra.coeff_add, map_add, map_add]
 
 end TauCeti
