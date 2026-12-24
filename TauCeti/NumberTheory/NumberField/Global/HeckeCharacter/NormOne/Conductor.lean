@@ -181,7 +181,9 @@ theorem coe_circleNormOneAutomorphicCharacter_apply_of_toFiniteIdele_eq_one {Φ 
     ((circleNormOneAutomorphicCharacter ν hprin).val x : ℂ) =
       ∏ w, InfinitePlace.Completion.extensionEmbedding w
         (w.ideleInfiniteCoord x.val : w.Completion) ^ Φ.weightToDefault e w := by
-  rw [coe_circleNormOneAutomorphicCharacter_apply, hw x hx,
-    coe_normOneWeightCharacter_apply_eq_prod_weightToDefault]
+  rw [coe_circleNormOneAutomorphicCharacter_apply, hw x hx, normOneWeightCharacter_def,
+    GlobalNumberFields.normOneWeightCharacter_apply]
+  exact (map_prod Circle.coeHom _ _).trans (Finset.prod_congr rfl fun w _ ↦
+    (Circle.coe_zpow _ _).trans (congrArg (· ^ _) (InfinitePlace.coe_normOneCircleCoord w x)))
 
 end TauCeti.CMType
