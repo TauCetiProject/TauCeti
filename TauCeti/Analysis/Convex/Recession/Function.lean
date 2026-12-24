@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Recession.Basic
 public import TauCeti.Analysis.Convex.Recession.Constant
 public import TauCeti.Analysis.Convex.SupportFunction
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.Analysis.Convex.DirectionalDerivative
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
@@ -495,17 +496,36 @@ theorem _root_.Convex.forall_isBounded_setOf_le_iff_recessionFunction_pos
 
 end Bounded
 
-/-- Along the line through `x` in the direction `d`, the one-variable recession constant of a lower
-semicontinuous convex real function is its recession function at `d`. -/
+/-- Along the line through `x` in the direction `d`, the one-variable recession constant of a convex
+real function is its recession function at `d`. No topology on the space is needed. -/
 theorem _root_.ConvexOn.recessionConstant_line_eq_recessionFunction [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {f : E → ℝ}
-    (hf : ConvexOn ℝ univ f) (hlsc : LowerSemicontinuous f) (x d : E) :
+    {f : E → ℝ} (hf : ConvexOn ℝ univ f) (x d : E) :
     recessionConstant (fun t ↦ f (x + t • d)) = recessionFunction (fun y ↦ (f y : EReal)) d := by
-  have hcp := hf.closedProperConvex_coe hlsc
-  have h := hcp.convex_epigraph.tendsto_recessionFunction hcp.lowerSemicontinuous
-    (EReal.coe_ne_top (f x)) d
-  refine recessionConstant_eq_of_tendsto <|
-    tendsto_div_atTop_of_tendsto_sub_const_div (c := f x) (h.congr fun t ↦ ?_)
-  rw [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
+  -- Pulled back to the plane through `x` and `y` in the direction `d`, the function is continuous,
+  -- so its slopes from `x` tend to the recession function of the pullback.
+  have key (y : E) : recessionConstant (fun t ↦ f (x + t • d)) =
+      recessionFunction (fun p : ℝ × ℝ ↦ (f (x + p.1 • (y - x) + p.2 • d) : EReal)) (0, 1) := by
+    have hconv : ConvexOn ℝ univ fun p : ℝ × ℝ ↦ f (x + p.1 • (y - x) + p.2 • d) := by
+      refine ⟨convex_univ, fun p _ q _ a b ha hb hab ↦ ?_⟩
+      convert hf.2 (mem_univ (x + p.1 • (y - x) + p.2 • d))
+        (mem_univ (x + q.1 • (y - x) + q.2 • d)) ha hb hab using 2
+      obtain rfl := eq_sub_of_add_eq hab
+      simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      module
+    have hcp := hconv.closedProperConvex_coe hconv.locallyLipschitz.continuous.lowerSemicontinuous
+    have h := hcp.convex_epigraph.tendsto_recessionFunction hcp.lowerSemicontinuous
+      (x := 0) (EReal.coe_ne_top _) (0, 1)
+    refine recessionConstant_eq_of_tendsto <|
+      tendsto_div_atTop_of_tendsto_sub_const_div (c := f x) (h.congr fun t ↦ ?_)
+    simp [← EReal.coe_sub, ← EReal.coe_mul, div_eq_inv_mul]
+  refine le_antisymm ?_ (recessionFunction_le_iff.2 fun y _ ↦ ?_)
+  · rw [key x]
+    refine recessionFunction_le_iff.2 fun p _ ↦ ?_
+    simpa [add_smul, add_assoc] using sub_le_recessionFunction
+      (f := fun y ↦ (f y : EReal)) (x := x + p.2 • d) (EReal.coe_ne_top _) d
+  · rw [key y]
+    simpa using sub_le_recessionFunction
+      (f := fun p : ℝ × ℝ ↦ (f (x + p.1 • (y - x) + p.2 • d) : EReal)) (x := (1, 0))
+      (EReal.coe_ne_top _) (0, 1)
 
 end TauCeti
