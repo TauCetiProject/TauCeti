@@ -95,6 +95,13 @@ theorem openSectionsFunctor_map_apply
     (s : (openSectionsFunctor R U).obj F) :
     (openSectionsFunctor R U).map φ s = φ.val.app (op U) s := (rfl)
 
+/-- On stalks at `x`, `SheafOfModules.stalkFunctor` is given by the `R_x`-linear stalk map
+`PresheafOfModules.stalkMapCommRing` of a morphism of sheaves of modules. -/
+theorem stalkFunctor_map_apply
+    {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)} (φ : F ⟶ G)
+    (t : (stalkFunctor R x).obj F) :
+    (stalkFunctor R x).map φ t = PresheafOfModules.stalkMapCommRing (S := R.obj) x φ.val t := (rfl)
+
 /-- The germ at `x` of a section of an `R`-module over an open neighbourhood `U` of `x`, as a map
 into `SheafOfModules.stalkFunctor R x` that is semilinear along `R(U) → R_x`. -/
 noncomputable def germ (hx : x ∈ U) :
@@ -134,7 +141,8 @@ theorem stalkFunctor_map_germ {F G : SheafOfModules.{u} (TauCeti.SheafOfModules.
     (φ : F ⟶ G) (hx : x ∈ U) (s : (openSectionsFunctor R U).obj F) :
     (stalkFunctor R x).map φ (F.germ hx s) = G.germ hx ((openSectionsFunctor R U).map φ s) := by
   rw [germ_apply, germ_apply]
-  exact PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s
+  exact (stalkFunctor_map_apply φ _).trans
+    (PresheafOfModules.stalkMapCommRing_germ (S := R.obj) x φ.val U hx s)
 
 /-- Restricting to the same open is the identity. -/
 @[simp]
