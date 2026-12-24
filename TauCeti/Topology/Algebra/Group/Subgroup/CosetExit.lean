@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Pointwise
-public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.MetricSpace.Basic
 public import Mathlib.Topology.Connected.Basic
 import TauCeti.Topology.Algebra.Monoid
@@ -31,7 +30,7 @@ public section
 open Set Filter
 open scoped Pointwise Topology
 
-namespace Subgroup
+namespace TauCeti
 
 variable {G Y ι : Type*} [Group G] [TopologicalSpace G] [ContinuousMul G]
   {U : Subgroup G} {W : Set G} {l : Filter ι} {g : ι → G}
@@ -41,17 +40,14 @@ lie in any given identity neighborhood times the subgroup. -/
 theorem eventually_mul_mem_mul_of_isCompact (hg : Tendsto g l (𝓝 1)) (hw : W ∈ 𝓝 1)
     {K : Set U} (hk : IsCompact K) :
     ∀ᶠ i in l, ∀ u ∈ K, u.val * g i ∈ W * (U : Set G) := by
-  let V := interior W * (U : Set G)
-  have ho : IsOpen V := isOpen_interior.mul_right
-  have hc : Continuous (fun p : U × G ↦ p.1.val * p.2) := by fun_prop
-  have hs : K ×ˢ ({1} : Set G) ⊆ (fun p : U × G ↦ p.1.val * p.2) ⁻¹' V := by
-    rintro ⟨u, y⟩ ⟨_, rfl : y = 1⟩
-    exact ⟨1, mem_interior_iff_mem_nhds.mpr hw, u.val, u.property, by simp⟩
-  obtain ⟨S, T, _, ht, hs, h1, h⟩ :=
-    generalized_tube_lemma hk isCompact_singleton (ho.preimage hc) hs
-  filter_upwards [hg.eventually (ht.mem_nhds (h1 (mem_singleton 1)))] with i hi
-  exact fun u hu ↦ mul_subset_mul interior_subset Subset.rfl (h (show (u, g i) ∈ S ×ˢ T from
-    ⟨hs hu, hi⟩))
+  refine hg.eventually (hk.eventually_forall_of_forall_eventually
+    (P := fun y (u : U) ↦ u.val * y ∈ W * (U : Set G)) fun u _ ↦ ?_)
+  have hc : Continuous (fun p : G × U ↦ p.2.val * p.1) := by fun_prop
+  have hu : u.val * 1 ∈ interior W * (U : Set G) :=
+    ⟨1, mem_interior_iff_mem_nhds.mpr hw, u.val, u.property, by simp⟩
+  exact (hc.continuousAt (x := (1, u))).eventually
+    (mem_of_superset (isOpen_interior.mul_right.mem_nhds hu)
+      (mul_subset_mul interior_subset Subset.rfl))
 
 variable [MetricSpace Y] {q : G → Y}
 
@@ -114,21 +110,20 @@ theorem exists_pos_le_dist_of_isPreconnected (hq : Continuous q)
 moves each `g i` outside `W * U`. The last length before the first exit tends to
 infinity. At the next length some word moves `g i` a uniform positive distance from
 the identity coset. The set `B` need not contain the identity. -/
-theorem exists_coset_exit_scale (hq : Continuous q)
+theorem exists_tendsto_atTop_and_le_dist_of_eventually_notMem_mul (hq : Continuous q)
     (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U) {B : Set U} (hb : IsCompact B)
     (hw : IsCompact W) (hw1 : W ∈ 𝓝 1) (hg : Tendsto g l (𝓝 1))
     (he : ∀ᶠ i in l, ∃ n : ℕ, ∃ u ∈ B ^ n, u.val * g i ∉ W * (U : Set G)) :
     ∃ (T : ι → ℕ) (δ : ℝ), Tendsto T l atTop ∧ 0 < δ ∧ ∀ᶠ i in l,
       (∀ n ≤ T i, ∀ u ∈ B ^ n, u.val * g i ∈ W * (U : Set G)) ∧
-      ∃ u ∈ B ^ (T i + 1), δ ≤ dist (q 1) (q (u.val * g i)) := by
-  classical
+      ∃ u ∈ B ^ (T i + 1), u.val * g i ∉ W * (U : Set G) ∧
+        δ ≤ dist (q 1) (q (u.val * g i)) := by
   let E (i : ι) (n : ℕ) := ∃ u ∈ B ^ n, u.val * g i ∉ W * (U : Set G)
-  let N (i : ι) := if h : ∃ n, E i n then Nat.find h else 0
+  let N (i : ι) := sInf {n | E i n}
   have hmin : ∀ᶠ i in l, E i (N i) ∧ ∀ n < N i, ¬ E i n := by
     filter_upwards [he] with i hi
-    have h : ∃ n, E i n := hi
-    simp only [N, dite_eq_left h]
-    exact ⟨Nat.find_spec h, fun _ hn ↦ Nat.find_min h hn⟩
+    change Set.Nonempty {n | E i n} at hi
+    exact ⟨Nat.sInf_mem hi, fun _ hn ↦ Nat.notMem_of_lt_sInf hn⟩
   have hn : Tendsto N l atTop := by
     let : ContinuousMul U := U.toSubmonoid.continuousMul
     refine tendsto_atTop.2 fun n ↦ ?_
@@ -142,10 +137,7 @@ theorem exists_coset_exit_scale (hq : Continuous q)
   obtain ⟨δ, hd, hdist⟩ := exists_pos_le_dist_of_notMem_mul hq hsep
     ((hb.image continuous_subtypeVal).mul hw) hw1
   let T := fun i ↦ N i - 1
-  have ht : Tendsto T l atTop := by
-    refine tendsto_atTop.2 fun n ↦ ?_
-    filter_upwards [hn.eventually (eventually_ge_atTop (n + 1))] with i hi
-    exact Nat.le_sub_one_of_lt hi
+  have ht : Tendsto T l atTop := (tendsto_sub_atTop_nat 1).comp hn
   refine ⟨T, δ, ht, hd, ?_⟩
   filter_upwards [hmin, hn.eventually (eventually_gt_atTop 0)] with i hi hi'
   have hN : N i = T i + 1 := by dsimp [T]; omega
@@ -154,10 +146,10 @@ theorem exists_coset_exit_scale (hq : Continuous q)
     exact hi.2 n (by omega) ⟨u, hu, hx⟩
   obtain ⟨u, hu, hx⟩ := hi.1
   rw [hN] at hu
-  refine ⟨hlow, u, hu, hdist _ ?_ hx⟩
+  refine ⟨hlow, u, hu, hx, hdist _ ?_ hx⟩
   rw [pow_succ'] at hu
   obtain ⟨v, hv, w, hw', rfl⟩ := hu
   rw [Subgroup.coe_mul, mul_assoc, mul_assoc]
   exact mul_mem_mul (mem_image_of_mem _ hv) (hlow _ le_rfl _ hw')
 
-end Subgroup
+end TauCeti
