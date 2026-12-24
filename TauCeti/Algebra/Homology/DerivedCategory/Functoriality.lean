@@ -29,9 +29,15 @@ These comparisons satisfy the associativity and unit laws of a pseudofunctor
 `CategoryTheory.Functor.mapDerivedCategoryCompIso_right_unitality`): if two comparisons agree on
 the abelian level, so do the induced comparisons on derived categories, where an identification
 of an exact functor with the identity induces one of its derived functor with the identity
-through Mathlib's `CategoryTheory.Functor.mapDerivedCategoryIdIso`, described on objects placed
-in any degree by `CategoryTheory.Functor.mapDerivedCategoryIdIso_hom_app_singleFunctor_obj'`.
+by `CategoryTheory.NatIso.mapDerivedCategoryToId`. On objects placed in a single degree, the
+comparison is induced by the original identification in that degree.
 This is the coherence used for derived restriction of module sheaves to nested open subschemes.
+
+A morphism of complexes `f : K ⟶ F(K')` induces a morphism `Q(K) ⟶ F'(Q(K'))` in the derived
+category. An identity law `f ≫ τ = 𝟙` for `τ : F ⟶ 𝟭`, or a composition law along an isomorphism
+`H ≅ F ⋙ G`, between such morphisms of complexes passes to the induced morphisms
+(`CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app`,
+`CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq`).
 -/
 
 public section
@@ -93,6 +99,38 @@ lemma mapDerivedCategory_inv (α : F ≅ G) :
 instance (α : F ≅ G) : NatTrans.CommShift (mapDerivedCategory α).hom ℤ :=
   inferInstanceAs (NatTrans.CommShift (NatTrans.mapDerivedCategory α.hom) ℤ)
 
+section ToId
+
+variable {T : C₁ ⥤ C₁} [T.Additive] [PreservesFiniteLimits T] [PreservesFiniteColimits T]
+  (α : T ≅ 𝟭 C₁)
+
+/-- An identification of an exact endofunctor with the identity induces one on the
+derived category, using the comparison for the derived functor of the identity. -/
+noncomputable def mapDerivedCategoryToId : T.mapDerivedCategory ≅ 𝟭 _ :=
+  mapDerivedCategory α ≪≫ Functor.mapDerivedCategoryIdIso C₁
+
+/-- The forward comparison first applies the derived transformation induced by `α.hom`. -/
+@[simp]
+lemma mapDerivedCategoryToId_hom :
+    (mapDerivedCategoryToId α).hom =
+      NatTrans.mapDerivedCategory α.hom ≫ (Functor.mapDerivedCategoryIdIso C₁).hom := by
+  simp [mapDerivedCategoryToId]
+
+/-- The inverse comparison ends with the derived transformation induced by `α.inv`. -/
+@[simp]
+lemma mapDerivedCategoryToId_inv :
+    (mapDerivedCategoryToId α).inv =
+      (Functor.mapDerivedCategoryIdIso C₁).inv ≫ NatTrans.mapDerivedCategory α.inv := by
+  simp [mapDerivedCategoryToId]
+
+/-- The induced identification with the identity commutes with shifts. -/
+instance mapDerivedCategoryToId_commShift :
+    NatTrans.CommShift (mapDerivedCategoryToId α).hom ℤ := by
+  rw [mapDerivedCategoryToId_hom]
+  infer_instance
+
+end ToId
+
 end CategoryTheory.NatIso
 
 namespace CategoryTheory.Functor
@@ -108,6 +146,52 @@ lemma mapDerivedCategoryIdIso_hom_app_singleFunctor_obj' (X : C₁) (n : ℤ) :
     mapDerivedCategorySingleFunctor_hom_app,
     HomologicalComplex.singleMapHomologicalComplex_id_hom_app, singleFunctorIsoCompQ_hom_app,
     singleFunctorIsoCompQ_inv_app]
+
+end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+/-- On an object placed in degree `n`, the derived comparison induced by a transformation
+to the identity acts by the original component placed in degree `n`. -/
+lemma mapDerivedCategory_comp_mapDerivedCategoryIdIso_hom_app_singleFunctor_obj
+    {F : C₁ ⥤ C₁} [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    (τ : F ⟶ 𝟭 C₁) (X : C₁) (n : ℤ) :
+    (mapDerivedCategory τ ≫ (Functor.mapDerivedCategoryIdIso C₁).hom).app
+        ((singleFunctor C₁ n).obj X) =
+      (F.mapDerivedCategorySingleFunctor n).hom.app X ≫ (singleFunctor C₁ n).map (τ.app X) := by
+  rw [comp_app, mapDerivedCategory_app_singleFunctor_obj_assoc,
+    Functor.mapDerivedCategoryIdIso_hom_app_singleFunctor_obj', Iso.inv_hom_id_app]
+  -- The identity functor fixes X definitionally inside the target of the stalk map.
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
+end CategoryTheory.NatTrans
+
+namespace CategoryTheory.NatIso
+
+variable {T : C₁ ⥤ C₁} [T.Additive] [PreservesFiniteLimits T] [PreservesFiniteColimits T]
+  (α : T ≅ 𝟭 C₁)
+
+/-- On a complex `K`, the induced identification with the identity is the localization of the
+termwise identification `α`, up to the identification of the derived functor on complexes. -/
+lemma mapDerivedCategoryToId_hom_app_Q_obj (K : CochainComplex C₁ ℤ) :
+    (mapDerivedCategoryToId α).hom.app (Q.obj K) =
+      T.mapDerivedCategoryFactors.hom.app K ≫
+        Q.map ((NatTrans.mapHomologicalComplex α.hom (.up ℤ)).app K ≫
+          (Functor.mapHomologicalComplexIdIso _ _).hom.app K) := by
+  simp [NatTrans.mapDerivedCategory_app_Q_obj, Functor.mapDerivedCategoryIdIso_hom_app]
+
+/-- On an object placed in degree `n`, the induced identification with the identity is the
+component of `α` placed in degree `n`. -/
+lemma mapDerivedCategoryToId_hom_app_singleFunctor_obj (X : C₁) (n : ℤ) :
+    (mapDerivedCategoryToId α).hom.app ((singleFunctor C₁ n).obj X) =
+      (T.mapDerivedCategorySingleFunctor n).hom.app X ≫
+        (singleFunctor C₁ n).map (α.hom.app X) := by
+  rw [mapDerivedCategoryToId_hom]
+  exact NatTrans.mapDerivedCategory_comp_mapDerivedCategoryIdIso_hom_app_singleFunctor_obj _ X n
+
+end CategoryTheory.NatIso
+
+namespace CategoryTheory.Functor
 
 section Comp
 
@@ -134,6 +218,73 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
   simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj, this]
 
 end Comp
+
+section ImageComplexes
+
+/-! ### Morphisms into images of complexes
+
+A morphism of complexes `f : K ⟶ F(K')` induces the morphism
+`Q.map f ≫ F.mapDerivedCategoryFactors.inv.app K' : Q(K) ⟶ F'(Q(K'))` in the derived category.
+The two lemmas below transport an identity law and a composition law for such morphisms, stated
+on complexes, to the derived category. -/
+
+/-- Let `τ : F ⟶ 𝟭 C₁` be a natural transformation from an exact functor to the identity, and
+`f : K ⟶ F(K)` a morphism of complexes whose composite with `τ` is the identity. Then the induced
+morphism `Q(K) ⟶ F'(Q(K))` in the derived category, followed by the derived `τ` and Mathlib's
+identification `mapDerivedCategoryIdIso`, is the identity. -/
+lemma Q_map_comp_mapDerivedCategoryIdIso_hom_app {F : C₁ ⥤ C₁}
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F] (τ : F ⟶ 𝟭 C₁)
+    {K : CochainComplex C₁ ℤ} (f : K ⟶ (F.mapHomologicalComplex (.up ℤ)).obj K)
+    (hf : f ≫ (NatTrans.mapHomologicalComplex τ (.up ℤ)).app K = 𝟙 K) :
+    (Q.map f ≫ F.mapDerivedCategoryFactors.inv.app K) ≫
+      (NatTrans.mapDerivedCategory τ).app (Q.obj K) ≫
+        (mapDerivedCategoryIdIso C₁).hom.app _ = 𝟙 (Q.obj K) := by
+  have hf' : f ≫ (NatTrans.mapHomologicalComplex τ (.up ℤ)).app K ≫
+      (mapHomologicalComplexIdIso C₁ (.up ℤ)).hom.app K = 𝟙 K := by
+    rw [reassoc_of% hf]
+    ext
+    simp
+  rw [NatTrans.mapDerivedCategory_app_Q_obj, mapDerivedCategoryIdIso_hom_app]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
+  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp, hf',
+    CategoryTheory.Functor.map_id]
+
+variable {F : C₁ ⥤ C₂} {G : C₂ ⥤ C₃} {H : C₁ ⥤ C₃}
+  [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+  [H.Additive] [PreservesFiniteLimits H] [PreservesFiniteColimits H]
+
+/-- Let `e : H ≅ F ⋙ G` be an isomorphism of exact functors, and let `f : K ⟶ G(K')`,
+`f' : K' ⟶ F(K'')` and `g : K ⟶ H(K'')` be morphisms of complexes such that `g` followed by `e`
+is `f` followed by `G(f')`. Then the morphism `Q(K) ⟶ H'(Q(K''))` induced by `g` is the one
+induced by `f`, followed by `G'` of the one induced by `f'`, the comparison
+`mapDerivedCategoryCompIso` and the derived `e⁻¹`. -/
+lemma Q_map_comp_mapDerivedCategoryFactors_inv_app_eq (e : H ≅ F ⋙ G)
+    {K : CochainComplex C₃ ℤ} {K' : CochainComplex C₂ ℤ} {K'' : CochainComplex C₁ ℤ}
+    (f : K ⟶ (G.mapHomologicalComplex (.up ℤ)).obj K')
+    (f' : K' ⟶ (F.mapHomologicalComplex (.up ℤ)).obj K'')
+    (g : K ⟶ (H.mapHomologicalComplex (.up ℤ)).obj K'')
+    (hg : g ≫ (NatTrans.mapHomologicalComplex e.hom (.up ℤ)).app K'' =
+      f ≫ (G.mapHomologicalComplex (.up ℤ)).map f') :
+    Q.map g ≫ H.mapDerivedCategoryFactors.inv.app K'' =
+      (Q.map f ≫ G.mapDerivedCategoryFactors.inv.app K') ≫
+        G.mapDerivedCategory.map (Q.map f' ≫ F.mapDerivedCategoryFactors.inv.app K'') ≫
+          (mapDerivedCategoryCompIso F G).hom.app _ ≫
+            (NatTrans.mapDerivedCategory e.inv).app (Q.obj K'') := by
+  have hg' : g = f ≫ (G.mapHomologicalComplex (.up ℤ)).map f' ≫
+      (NatTrans.mapHomologicalComplex e.inv (.up ℤ)).app K'' := by
+    rw [← reassoc_of% hg]
+    ext n : 1
+    simp
+  rw [mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj, hg']
+  simp only [CategoryTheory.Functor.map_comp, Category.assoc]
+  rw [← CategoryTheory.Functor.map_comp_assoc _ (F.mapDerivedCategoryFactors.inv.app K''),
+    Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
+  have h := G.mapDerivedCategoryFactors.inv.naturality f'
+  dsimp only [Functor.comp_obj, Functor.comp_map] at h
+  rw [← reassoc_of% h, Iso.inv_hom_id_app_assoc]
+
+end ImageComplexes
 
 section Associativity
 

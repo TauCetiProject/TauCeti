@@ -74,6 +74,10 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
 closed interval counts every integer at most twice.
 
+A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
+sum of the distances from a real family that is not bounded above to one that is bounded above is
+infinite.
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -91,6 +95,7 @@ closed interval counts every integer at most twice.
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
+* `ENNReal.tsum_prod_inv_pow_natAbs_lt_top`: `∑' x : ι → ℤ, ∏ i, q⁻¹ ^ |x i| < ∞` for `q > 1`.
 * `ENNReal.tsum_finprod_eq_iSup_prod_tsum`: if `w v (x₀ v) = 1` for all `v`, the sum over the
   families `p` differing from `x₀` at finitely many indices of `∏ᶠ v, w v (p v)` is
   `⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x`.
@@ -117,6 +122,8 @@ closed interval counts every integer at most twice.
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 * `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
   representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
+* `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
+  when `f` is not bounded above and `g` is.
 
 ## Provenance
 
@@ -140,6 +147,16 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   have hfin : ∑' i, f i ≠ ∞ := by rwa [h.tsum_eq]
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
+
+/-- A family of nonnegative reals whose `ℝ≥0∞` sum `∑' x, ofReal (g x)` is at most `ofReal B`,
+with `B ≥ 0`, is summable with sum at most `B`. -/
+theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → ℝ}
+    (hg : ∀ x, 0 ≤ g x) {B : ℝ} (hB : 0 ≤ B) (h : ∑' x, ENNReal.ofReal (g x) ≤ ENNReal.ofReal B) :
+    Summable g ∧ ∑' x, g x ≤ B := by
+  have hs :=
+    CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
+  simp only [ENNReal.toReal_ofReal (hg _)] at hs
+  exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
 
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
@@ -390,6 +407,16 @@ theorem ENNReal.prod_tsum {ι : Type*} [Fintype ι] {κ : ι → Type*}
   let e := (Fintype.equivFin ι).symm
   rw [← e.prod_comp, ENNReal.prod_tsum_fin, ← (Equiv.piCongrLeft κ e).tsum_eq]
   exact tsum_congr fun x ↦ Fintype.prod_equiv e _ _ fun j ↦ by rw [Equiv.piCongrLeft_apply_apply]
+
+/-- The sum over `x ∈ ℤ^ι` of `∏ i, q⁻¹ ^ |x i|`, a product of two-sided geometric series, is finite
+for `q > 1`. -/
+theorem ENNReal.tsum_prod_inv_pow_natAbs_lt_top {ι : Type*} [Fintype ι] {q : ℝ≥0∞} (hq : 1 < q) :
+    ∑' x : ι → ℤ, ∏ i, q⁻¹ ^ (x i).natAbs < ∞ := by
+  have h : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, hq])
+  rw [← ENNReal.prod_tsum fun (_ : ι) (k : ℤ) ↦ q⁻¹ ^ k.natAbs]
+  exact ENNReal.prod_lt_top fun _ _ ↦ h
 
 /-- **Products of sums over almost trivial families.** Let `w v : X v → ℝ≥0∞` be weights with
 `w v (x₀ v) = 1` for every index `v`. Then the sum, over the families `p` that differ from `x₀`
@@ -662,5 +689,23 @@ theorem sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [Ne
   refine add_le_add_left (tsum_comp_le_tsum_of_injective
     (f := fun q : ℤ ↦ a + M + q * M) (fun q r hqr ↦ ?_) f) _
   simpa [NeZero.ne M] using hqr
+
+/-- The `p`-th power sum of the distances from a real family that is not bounded above to one that
+is bounded above is infinite, for every `0 ≤ p`. -/
+theorem tsum_edist_rpow_eq_top_of_not_bddAbove {ι : Type*} {f g : ι → ℝ} {p : ℝ} (hp : 0 ≤ p)
+    (hf : ¬ BddAbove (Set.range f)) (hg : BddAbove (Set.range g)) :
+    ∑' i, edist (f i) (g i) ^ p = ∞ := by
+  obtain ⟨G, hG⟩ := hg
+  by_contra h
+  -- Off the finitely many indices with distance at least one, `f` stays below `G + 1`.
+  refine hf (Filter.isBoundedUnder_of_eventually_le (a := G + 1) ?_).bddAbove_range_of_cofinite
+  refine Filter.mem_of_superset
+    (ENNReal.finite_const_le_of_tsum_ne_top h one_ne_zero).compl_mem_cofinite fun i hi ↦ ?_
+  have hlt : edist (f i) (g i) < ENNReal.ofReal 1 := by
+    rw [ENNReal.ofReal_one]
+    exact lt_of_not_ge fun h1 ↦
+      hi <| (ENNReal.one_rpow p).symm.trans_le (ENNReal.rpow_le_rpow h1 hp)
+  rw [edist_lt_ofReal, Real.dist_eq] at hlt
+  exact Set.mem_ofPred.2 <| by linarith [hG ⟨i, rfl⟩, (abs_lt.1 hlt).2]
 
 end TauCeti

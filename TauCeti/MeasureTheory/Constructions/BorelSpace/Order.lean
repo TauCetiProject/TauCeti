@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.VectorMeasure.Basic
 
 import Mathlib.Order.Cofinal
 import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
 
 /-!
 # Measurability and measure extensionality on ordered Borel spaces
@@ -45,6 +46,8 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
 * `TauCeti.measurableSet_le_of_preorder` and `TauCeti.measurableSet_lt_of_preorder` give
   measurability of the sets where one measurable function is weakly or strictly below another
   in a second-countable preorder with measurable open sets and closed order graph.
+* `TauCeti.aemeasurable_iSup_of_forall_biSup_le`: over a directed index whose filter `atTop` is
+  countably generated, a supremum is almost everywhere measurable when its running suprema are.
 * `TauCeti.measurable_abs_of_measurableNeg`: the absolute value is measurable on a linearly
   ordered additive group with measurable negation whose open sets are measurable.
 * `MeasureTheory.Measure.nullSingletonClass_map_abs`: the law of `|X|` has null singletons when
@@ -53,11 +56,21 @@ soon as the open sets are measurable (`TauCeti.measurable_abs_of_measurableNeg`)
   their masses on those intervals, without a finite-total-mass assumption.
 * `MeasureTheory.VectorMeasure.ext_of_Iic`: vector measures are determined by their values on the
   initial intervals and on the whole space.
+* `MeasureTheory.VectorMeasure.ext_of_Ioc`: vector measures are determined by their values on the
+  intervals `(a, b]` and on the bottom element, if any.
+
+## Provenance
+
+`MeasureTheory.VectorMeasure.ext_of_Ioc` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/FiniteVariation/VectorMeasure.lean` by Rémy Degenne, declaration `ext_of_Ioc`. The
+proof here is different.
 -/
 
 public section
 
-open Set Topology
+open Filter Set Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -95,6 +108,24 @@ theorem measurable_iSup_of_isRightContinuous {ι β : Type*} [CompleteLinearOrde
     obtain ⟨i, hi⟩ := lt_iSup_iff.1 (mem_preimage.1 hx)
     exact Filter.mem_of_superset ((hf i x).preimage_mem_nhdsWithin (isOpen_Ioi.mem_nhds hi))
       fun y hy ↦ hy.trans_le (le_iSup (fun i ↦ f i y) i)
+
+/-- Let the index `ι` be a directed order whose filter `atTop` is countably generated. The supremum
+of a family of functions indexed by `ι`, with values in a complete second-countable linear order, is
+almost everywhere measurable as soon as its running suprema `⨆ t ≤ T, f t` are. The index need not
+be countable. -/
+theorem aemeasurable_iSup_of_forall_biSup_le {ι Ω β : Type*} [Preorder ι] [IsDirectedOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] [CompleteLinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β] [BorelSpace β]
+    [MeasurableSpace Ω] {μ : MeasureTheory.Measure Ω} {f : ι → Ω → β}
+    (hf : ∀ T, AEMeasurable (fun ω ↦ ⨆ t ≤ T, f t ω) μ) :
+    AEMeasurable (fun ω ↦ ⨆ t, f t ω) μ := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  obtain ⟨u, -, -, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
+  replace h : (fun ω ↦ ⨆ t, f t ω) = fun ω ↦ ⨆ n, ⨆ t ≤ u n, f t ω := by
+    simpa only [funext_iff, iSup_apply] using h
+  rw [h]
+  exact AEMeasurable.iSup fun n ↦ hf (u n)
 
 /-- The absolute value on a linearly ordered additive group with measurable negation and an
 order-closed, second-countable topology whose open sets are measurable is measurable. Unlike
@@ -182,5 +213,40 @@ theorem ext_of_Iic {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
     (h : ∀ a, μ (Iic a) = ν (Iic a)) (huniv : μ univ = ν univ) : μ = ν :=
   ext_of_generateFrom (range Iic) (forall_mem_range.2 h)
     (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Iic α)) isPiSystem_Iic huniv
+
+/-- Two vector measures on a second-countable linear order which agree on all intervals `(a, b]`
+and on the bottom element, if any, are equal. -/
+theorem ext_of_Ioc {α M : Type*} [TopologicalSpace α] [MeasurableSpace α]
+    [SecondCountableTopology α] [LinearOrder α] [OrderTopology α] [BorelSpace α]
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
+    (h : ∀ a b, a ≤ b → μ (Ioc a b) = ν (Ioc a b)) (hbot : μ botSet = ν botSet) : μ = ν := by
+  refine ext_of_generateFrom _ ?_ (BorelSpace.measurable_eq.trans (borel_eq_generateFrom_Ioc α))
+    (isPiSystem_Ioc id id) ?_
+  · rintro _ ⟨a, b, hab, rfl⟩
+    exact h a b hab.le
+  rcases isEmpty_or_nonempty α with hα | hα
+  · simp [univ_eq_empty_iff.2 hα]
+  -- the complement of the bottom element is the increasing union of intervals `(v n, u n]`
+  obtain ⟨u, u_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop α
+  obtain ⟨v, v_anti, hv⟩ := exists_seq_antitone_tendsto_atTop_atBot α
+  have hU : ⋃ n, Ioc (v n) (u n) = univ \ botSet := by
+    ext x
+    simp only [mem_iUnion, mem_Ioc, Set.mem_sdiff, mem_univ, true_and]
+    refine ⟨fun ⟨n, hn⟩ ↦ notMem_botSet_of_lt hn.1, fun hx ↦ ?_⟩
+    obtain ⟨y, hy⟩ : ∃ y, y < x := by simpa [botSet, IsBot] using hx
+    exact ((hv.eventually_le_atBot y).and (hu.eventually_ge_atTop x)).exists.imp
+      fun n hn ↦ ⟨hn.1.trans_lt hy, hn.2⟩
+  have hm : Monotone fun n ↦ Ioc (v n) (u n) := v_anti.Ioc u_mono
+  have hIoc (n : ℕ) : μ (Ioc (v n) (u n)) = ν (Ioc (v n) (u n)) := by
+    rcases le_total (v n) (u n) with hn | hn
+    · exact h _ _ hn
+    · simp [Ioc_eq_empty_of_le hn]
+  rw [← of_add_of_sdiff measurableSet_botSet .univ (subset_univ _),
+    ← of_add_of_sdiff measurableSet_botSet .univ (subset_univ _), hbot, ← hU]
+  congr 1
+  refine tendsto_nhds_unique
+    (tendsto_vectorMeasure_iUnion_atTop_nat hm fun n ↦ measurableSet_Ioc) ?_
+  simp_rw [hIoc]
+  exact tendsto_vectorMeasure_iUnion_atTop_nat hm fun n ↦ measurableSet_Ioc
 
 end MeasureTheory.VectorMeasure
