@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.RingTheory.Flat.CategoryTheory
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Tensor
 import TauCeti.Algebra.Category.ModuleCat.Flat.Homology
 import TauCeti.Algebra.Homology.ModuleCat.Basic
@@ -49,23 +50,6 @@ open CategoryTheory Limits MonoidalCategory
 open scoped TensorProduct
 
 namespace HomologicalComplex
-
-section Preserves
-
-variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D] {I : Type*}
-  {c : ComplexShape I} (K : HomologicalComplex C c) (n : I) [K.HasHomology n]
-
-/-- A functor that preserves the left homology of `K` in degree `n` preserves the cokernel of the
-boundaries `K.toCycles (c.prev n) n`. -/
--- Not an instance: for `F = tensorRight M` on modules it sends the instance search, which finds the
--- colimits preserved by a left adjoint, into the homology API until the search times out.
-theorem preservesColimit_parallelPair_toCycles (F : C ⥤ D) [F.PreservesZeroMorphisms]
-    [F.PreservesLeftHomologyOf (K.sc n)] :
-    PreservesColimit (parallelPair (K.toCycles (c.prev n) n) 0) F :=
-  -- `K.toCycles (c.prev n) n` is the map `f'` of the chosen left homology data of `K.sc n`
-  ShortComplex.LeftHomologyData.IsPreservedBy.f' (h := (K.sc n).leftHomologyData) (F := F)
-
-end Preserves
 
 section Map
 

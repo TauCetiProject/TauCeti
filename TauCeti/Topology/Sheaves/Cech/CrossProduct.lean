@@ -15,7 +15,9 @@ For a topological space `X` and a commutative ring `R`, the Čech cohomology `H^
 constant coefficients is the Čech cohomology `TauCeti.Topology.cechCohomology` of the sheaf `R_X`
 of locally constant `R`-valued functions (`TauCeti.Topology.constCechCohomology`). A continuous map
 `f : X ⟶ Y` pulls classes back, `f^* : H^n(Y; R) ⟶ H^n(X; R)`, through the morphism `R_Y ⟶ f_* R_X`
-that composes a locally constant function with `f` (`TopCat.Hom.constCechPullback`). Pullback is
+that composes a locally constant function with `f` (`TopCat.Hom.constCechPullback`). On the classes
+of an open cover it is computed by the pullback of cochains, refined along any cover of `X` that
+refines the inverse image (`TopCat.Hom.constCechPullback_toCechCohomology`). Pullback is
 contravariantly functorial, `(𝟙 X)^* = 𝟙` and `(f ≫ g)^* = g^* ≫ f^*`
 (`TopCat.Hom.constCechPullback_id`, `TopCat.Hom.constCechPullback_comp`,
 `TopCat.Hom.constCechPullback_comp_apply`), and a homomorphism of
@@ -100,6 +102,30 @@ theorem constCechPullback_eq (n : ℕ) :
       (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
         (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) :=
   (rfl)
+
+/-- **Pullback on the classes of a cover.** Let `U` be an open cover of `Y`, and `φ` a refinement of
+the inverse-image cover `f⁻¹ U` by an open cover `W` of `X`. The pullback along `f` of the class on
+`Y` of a class `a` of `U` is the class on `X` of the image of `a` under the pullback of cochains
+along `f` followed by the refinement `φ`. -/
+theorem constCechPullback_toCechCohomology {ι ν : Type u} {U : ι → Opens Y} (hU : IsOpenCover U)
+    {W : ν → Opens X} (hW : IsOpenCover W)
+    (φ : FormalCoproduct.mk ν W ⟶ FormalCoproduct.mk ι fun i ↦ (Opens.map f).obj (U i)) {n : ℕ}
+    (a : (cechAlgebraComplex U (locallyConstantAlgCatPresheaf Y R)).homology n) :
+    (f.constCechPullback R n).hom
+        (((TauCeti.Topology.toCechCohomology (ModuleCat.{u} R) n U hU).app
+          (locallyConstantAlgCatPresheaf Y R ⋙
+            forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))).hom a) =
+      ((TauCeti.Topology.toCechCohomology (ModuleCat.{u} R) n W hW).app
+          (locallyConstantAlgCatPresheaf X R ⋙
+            forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))).hom
+        ((HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U
+          (locallyConstantAlgCatPresheaf X R ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))
+          (isIso_piComparison_opens_map f U)
+          (Functor.whiskerRight (f.locallyConstantAlgCatComap R)
+            (forget₂ (AlgCat.{u} R) (ModuleCat.{u} R))) ≫ cechComplexMap _ φ) n).hom a) := by
+  rw [constCechPullback_eq]
+  exact ConcreteCategory.congr_hom
+    (toCechCohomology_app_comp_cechCohomologyPullback_of_refinement f n _ hU hW φ) a
 
 /-- **Pullback along the identity** is the identity. -/
 @[simp]
