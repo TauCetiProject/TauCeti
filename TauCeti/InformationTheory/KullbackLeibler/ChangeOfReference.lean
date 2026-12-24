@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+import TauCeti.InformationTheory.KullbackLeibler.Basic
 
 /-!
 # Changing the reference measure of a relative entropy
@@ -32,6 +33,10 @@ marginals.
   for `γ` absolutely continuous with respect to both `π` and `R`.
 * `TauCeti.llr_ae_eq_llr_sub_llr`: the same rule for the reversed ratio,
   `llr π γ = llr π R - llr γ R`, `γ`-almost everywhere.
+* `TauCeti.integrable_llr_iff_of_klDiv_ne_top`: if `γ ≪ π` and `klDiv γ R` is finite, then
+  `llr π γ` is `γ`-integrable exactly when `llr π R` is.
+* `TauCeti.integrable_llr_of_le_smul`: if `γ ≪ π`, `γ ≤ c • R` for a finite measure `R`, and
+  `llr π R` is `R`-integrable, then `llr π γ` is `γ`-integrable.
 * `TauCeti.klDiv_eq_klDiv_add_klDiv`: the Pythagorean identity.
 
 ## References
@@ -43,7 +48,7 @@ marginals.
 public section
 
 open MeasureTheory InformationTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -77,6 +82,25 @@ theorem llr_ae_eq_llr_sub_llr [SigmaFinite γ] [SigmaFinite π] [SigmaFinite R] 
   filter_upwards [llr_add_llr hγπ hγR, neg_llr hγπ] with x hx hneg
   rw [← hneg, Pi.sub_apply, ← hx, Pi.add_apply, Pi.neg_apply]
   ring
+
+/-- Let `γ ≪ π` have finite relative entropy from `R`. Then the reversed log-likelihood ratio
+`llr π γ` is `γ`-integrable exactly when `llr π R` is. No relation between `π` and `R` is
+needed. -/
+theorem integrable_llr_iff_of_klDiv_ne_top [SigmaFinite γ] [SigmaFinite π] [SigmaFinite R]
+    (hγπ : γ ≪ π) (hkl : klDiv γ R ≠ ∞) :
+    Integrable (llr π γ) γ ↔ Integrable (llr π R) γ := by
+  obtain ⟨hγR, hint⟩ := klDiv_ne_top_iff.1 hkl
+  rw [integrable_congr (llr_ae_eq_llr_sub_llr hγπ hγR)]
+  exact ⟨fun h ↦ by simpa using h.add hint, fun h ↦ h.sub hint⟩
+
+/-- **Integrability of a reversed log-likelihood ratio under domination.** Let `R` be a finite
+measure with `llr π R` integrable under `R`, and let `γ ≪ π` with `γ ≤ c • R`. Then `llr π γ` is
+integrable under `γ`. -/
+theorem integrable_llr_of_le_smul [SigmaFinite π] [IsFiniteMeasure R] {c : ℝ≥0} (hγπ : γ ≪ π)
+    (hγR : γ ≤ c • R) (hint : Integrable (llr π R) R) : Integrable (llr π γ) γ :=
+  have : IsFiniteMeasure γ := isFiniteMeasure_of_le (c • R) hγR
+  (integrable_llr_iff_of_klDiv_ne_top hγπ (klDiv_ne_top_of_le_smul hγR)).2
+    (hint.smul_measure_nnreal.mono_measure hγR)
 
 /-- **Csiszár's Pythagorean identity.** Let `γ ≪ π ≪ R` be finite measures such that `llr π R` is
 integrable against both `γ` and `π`, with the same integral. Then
