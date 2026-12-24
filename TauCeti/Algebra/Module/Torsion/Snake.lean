@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.Algebra.Module.Torsion.Map
 public import TauCeti.LinearAlgebra.Exact
+public import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Length
 
 /-!
@@ -70,9 +71,8 @@ class of `l` in `Λ ⧸ rΛ`, so this class does not depend on the representativ
 * `LinearMap.orbitRelQuotientTorsionByδ_eq`, `LinearMap.quotSMulTop_mk_eq_mk_of_smul_eq`: the
   connecting map of an orbit space sends `[β]` to the class of `l` when `r • β = f l`, and this
   class is independent of the representative `β`.
-* `LinearMap.injective_orbitRelQuotientTorsionByδ`,
-  `LinearMap.surjective_orbitRelQuotientTorsionByδ`: the connecting map of an orbit space is
-  injective (resp. surjective) when multiplication by `r` is injective (resp. surjective) on `E`.
+* `LinearMap.injective_orbitRelQuotientTorsionByδ`: the connecting map of an orbit space is
+  injective when multiplication by `r` is injective on `E`.
 * `LinearMap.orbitRelQuotientTorsionByδEquiv_symm_mk`: the inverse of the connecting isomorphism
   of an orbit space sends the class of `l` to the class of `β` when `r • β = f l`.
 * `LinearMap.orbitRelQuotientTorsionByδ_torsionByMap`: naturality of the connecting map of orbit
@@ -307,12 +307,6 @@ theorem injective_orbitRelQuotientTorsionByδ (hr : Injective fun v : E ↦ r �
     Injective (f.orbitRelQuotientTorsionByδ hf r) :=
   injective_torsionByδ _ hf _ hr
 
-/-- The connecting map of an orbit space is surjective when multiplication by `r` is surjective on
-`E`, as for a real vector space and `r ≠ 0`. -/
-theorem surjective_orbitRelQuotientTorsionByδ (hr : Surjective fun v : E ↦ r • v) :
-    Surjective (f.orbitRelQuotientTorsionByδ hf r) :=
-  surjective_torsionByδ _ hf _ hr
-
 /-- **The connecting isomorphism of an orbit space** `(E / f(Λ))[r] ≃ Λ ⧸ rΛ`, when
 multiplication by `r` is bijective on `E`: for a lattice `Λ` in a real vector space `E` and
 `r ≠ 0`, the `r`-torsion points of the torus `E / Λ` are the lattice modulo `r`. -/
@@ -347,10 +341,9 @@ induces an additive map `E / f(Λ) → E' / f'(Λ')` of orbit spaces. On `r`-tor
 corresponds to `ψ` modulo `r`. -/
 theorem orbitRelQuotientTorsionByδ_torsionByMap {Λ' E' : Type*} [AddCommGroup Λ'] [AddCommGroup E']
     {f' : Λ' →ₗ[ℤ] E'} (hf' : Injective f') {φ : E →ₗ[ℤ] E'} {ψ : Λ →ₗ[ℤ] Λ'}
-    (hle : range f ≤ (range f').comap φ) (h : ∀ l, φ (f l) = f' (ψ l))
-    (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
-    f'.orbitRelQuotientTorsionByδ hf' r
-        (torsionByMap r ((range f).orbitRelQuotientMap (range f') φ hle).toIntLinearMap x) =
+    (h : ∀ l, φ (f l) = f' (ψ l)) (x : torsionBy ℤ (AddAction.orbitRel.Quotient (range f) E) r) :
+    f'.orbitRelQuotientTorsionByδ hf' r (torsionByMap r ((range f).orbitRelQuotientMap (range f') φ
+        (range_le_comap_range_of_comp_eq (LinearMap.ext h))).toIntLinearMap x) =
       QuotSMulTop.map r ψ (f.orbitRelQuotientTorsionByδ hf r x) :=
   LinearMap.congr_fun (torsionByδ_comp_torsionByMap (r := r) (exact_orbitRelQuotientMkHom_range f)
     hf (range f).orbitRelQuotientMkHom_surjective (exact_orbitRelQuotientMkHom_range f') hf'

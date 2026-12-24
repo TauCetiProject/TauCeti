@@ -43,8 +43,9 @@ torus `X_Ω`. It fixes every `N`-torsion point of `X_Ω` exactly when `M ≡ 1 m
 basis of `X_Ω[N]` above. For `N ≥ 3` such an `M` is the identity
 (`TauCeti.SiegelFamily.eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq`): an element of
 `Sp_{2g}(ℤ)` fixing `Ω` and every `N`-torsion point of `X_Ω`, with `N ≥ 3`, is the identity, by
-Minkowski's lemma (`TauCeti.SiegelUpperHalfSpace.eq_one_of_smul_eq_self_of_map_eq_one`). The bound is sharp: for
-`g ≥ 1`, the element `-1` fixes every point of `H_g` and every `2`-torsion point of every fibre
+Minkowski's lemma (`TauCeti.SiegelUpperHalfSpace.eq_one_of_smul_eq_self_of_map_eq_one`). The
+bound is sharp: for `g ≥ 1`, some element `M ≠ 1` (for instance `-1`) fixes every point of `H_g`
+and every `2`-torsion point of every fibre
 (`TauCeti.SiegelFamily.exists_ne_one_forall_smul_eq_self_and_two_torsion`).
 
 ## Main definitions
@@ -64,8 +65,9 @@ Minkowski's lemma (`TauCeti.SiegelUpperHalfSpace.eq_one_of_smul_eq_self_of_map_e
   `N`-torsion of `X_Ω` pointwise exactly when it is congruent to `1` modulo `N`.
 * `TauCeti.SiegelFamily.eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq`: for `N ≥ 3`, an
   element fixing `Ω` and the `N`-torsion of `X_Ω` is the identity.
-* `TauCeti.SiegelFamily.exists_ne_one_forall_smul_eq_self_and_two_torsion`: at level two, `-1`
-  fixes every point of `H_g` and the `2`-torsion of every fibre.
+* `TauCeti.SiegelFamily.exists_ne_one_forall_smul_eq_self_and_two_torsion`: at level two, some
+  element `M ≠ 1` (for instance `-1`) fixes every point of `H_g` and the `2`-torsion of every
+  fibre.
 
 ## References
 
@@ -98,9 +100,8 @@ variable {g : ℕ}
 at `M · Ω`. -/
 theorem range_siegelPeriod_le_comap (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
     LinearMap.range (siegelPeriod Ω) ≤
-      (LinearMap.range (siegelPeriod (M • Ω))).comap (siegelFiberCocycle M Ω).toIntLinearMap := by
-  rintro _ ⟨l, rfl⟩
-  exact ⟨siegelLatticeRepresentation M l, siegelPeriod_smul M Ω l⟩
+      (LinearMap.range (siegelPeriod (M • Ω))).comap (siegelFiberCocycle M Ω).toIntLinearMap :=
+  LinearMap.range_le_comap_range_of_comp_eq (LinearMap.ext fun l ↦ (siegelPeriod_smul M Ω l).symm)
 
 /-- **The fibre map** of `M = [[A, B], [C, D]]` in `Sp_{2g}(ℤ)`: the additive map from the fibre
 over `Ω` to the fibre over `M · Ω` induced by the complex linear map `z ↦ (C Ω + D)⁻ᵀ z`
@@ -175,11 +176,11 @@ private theorem torsionEquiv_torsionByMap_of_mk {M : symplecticGroup (Fin g) ℤ
   simp only [torsionEquiv, LinearMap.orbitRelQuotientTorsionByδEquiv_apply, fiberMap]
   exact (siegelPeriod Ω).orbitRelQuotientTorsionByδ_torsionByMap (injective_siegelPeriod Ω) _
     (injective_siegelPeriod (M • Ω)) (φ := (siegelFiberCocycle M Ω).toIntLinearMap)
-    (ψ := siegelLatticeRepresentation M) (range_siegelPeriod_le_comap M Ω)
+    (ψ := siegelLatticeRepresentation M)
     (fun l ↦ by rw [AddMonoidHom.coe_toIntLinearMap]; exact (siegelPeriod_smul M Ω l).symm) x
 
-/-- **Equivariance of the torsion identification**: on `N`-torsion, the fibre map of `M` from `X_Ω` to
-`X_{M · Ω}` is the lattice action `ρ(M) = M⁻ᵀ` modulo `N`. -/
+/-- **Equivariance of the torsion identification**: on `N`-torsion, the fibre map of `M` from
+`X_Ω` to `X_{M · Ω}` is the lattice action `ρ(M) = M⁻ᵀ` modulo `N`. -/
 theorem torsionEquiv_torsionByMap_fiberMap (M : symplecticGroup (Fin g) ℤ)
     (Ω : SiegelUpperHalfSpace g) (x : torsionBy ℤ (fiber Ω) (N : ℤ)) :
     torsionEquiv N (M • Ω) (torsionByMap (N : ℤ) (fiberMap M Ω).toIntLinearMap x) =
@@ -189,7 +190,8 @@ theorem torsionEquiv_torsionByMap_fiberMap (M : symplecticGroup (Fin g) ℤ)
 /-! ### Torsion and stabilizers -/
 
 /-- Over a fixed point `Ω` of `M`, the point `x` of the fibre is fixed by `M` exactly when it is
-fixed by the automorphism `[z] ↦ [(C Ω + D)⁻ᵀ z]` of `X_Ω` (`TauCeti.torusFamilyFiberLinearPart`). -/
+fixed by the automorphism `[z] ↦ [(C Ω + D)⁻ᵀ z]` of `X_Ω`
+(`TauCeti.torusFamilyFiberLinearPart`). -/
 private theorem smul_fiberHomeomorph_eq_iff {M : symplecticGroup (Fin g) ℤ}
     {Ω : SiegelUpperHalfSpace g} (hM : M • Ω = Ω) (x : fiber Ω) :
     M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph Ω x ↔
@@ -228,6 +230,7 @@ theorem forall_smul_fiberHomeomorph_eq_iff {M : symplecticGroup (Fin g) ℤ}
     rw [h, LinearMap.id_apply, (torsionEquiv N Ω).injective.eq_iff] at h'
     exact (coe_torsionByMap_apply _ _ _).symm.trans (congrArg Subtype.val h')
 
+omit [NeZero N] in
 variable {N} in
 /-- **Fixing the `N`-torsion with `N ≥ 3` leaves no nontrivial automorphisms**: an element of
 `Sp_{2g}(ℤ)` that fixes `Ω` and every `N`-torsion point of the fibre `X_Ω`, for `N ≥ 3`, is the
@@ -237,11 +240,12 @@ theorem eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq (hN : 3 ≤ N)
     (h : ∀ x ∈ torsionBy ℤ (fiber Ω) (N : ℤ),
       M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph Ω x) :
     M = 1 :=
+  have : NeZero N := ⟨by omega⟩
   eq_one_of_smul_eq_self_of_map_eq_one hN hM ((forall_smul_fiberHomeomorph_eq_iff N hM).1 h)
 
-/-- **The level-two exception.** For `g ≥ 1`, the element `-1 ≠ 1` of `Sp_{2g}(ℤ)` fixes every
-point of `H_g` and every `2`-torsion point of every fibre of the Siegel family. So the bound
-`3 ≤ N` in
+/-- **The level-two exception.** For `g ≥ 1`, some element `M ≠ 1` of `Sp_{2g}(ℤ)` fixes every
+point of `H_g` and every `2`-torsion point of every fibre of the Siegel family; mathematically,
+`-1` is such an element. So the bound `3 ≤ N` in
 `TauCeti.SiegelFamily.eq_one_of_smul_eq_self_of_forall_smul_fiberHomeomorph_eq` is sharp. -/
 theorem exists_ne_one_forall_smul_eq_self_and_two_torsion [NeZero g] :
     ∃ M : symplecticGroup (Fin g) ℤ, M ≠ 1 ∧ ∀ Ω : SiegelUpperHalfSpace g, M • Ω = Ω ∧

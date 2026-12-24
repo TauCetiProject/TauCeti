@@ -212,12 +212,7 @@ theorem map_siegelLatticeMap_eq_one_iff {R : Type*} [Ring R] (f : ℤ →+* R)
     (siegelLatticeMap M).map f = 1 ↔ M.map f = 1 := by
   have h := congrArg (·.map f) (siegelLatticeMap_mul_transpose hM)
   simp only [Matrix.map_mul, Matrix.map_one _ f.map_zero f.map_one, transpose_map] at h
-  constructor
-  · intro hρ
-    rw [hρ, one_mul, transpose_eq_one] at h
-    exact h
-  · intro h1
-    rwa [h1, transpose_one, mul_one] at h
+  exact (eq_one_iff_eq_one_of_mul_eq_one h).trans transpose_eq_one
 
 /-- For unimodular `M`, the lattice action `ρ(M)` is unimodular. -/
 theorem isUnit_det_siegelLatticeMap {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}

@@ -9,6 +9,9 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.QuotSMulTop
+import Mathlib.RingTheory.ZMod
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 /-!
 # Matrices acting on `Rⁿ` modulo an element
@@ -36,36 +39,26 @@ multiplication by `A` induces the identity of `QuotSMulTop r (n → R)` if and o
 every entry of `A - 1`. -/
 theorem quotSMulTop_map_mulVecLin_eq_id_iff (A : Matrix n n R) (r : R) :
     QuotSMulTop.map r A.mulVecLin = LinearMap.id ↔ ∀ i j, r ∣ (A - 1) i j := by
-  -- Both sides say that `(A - 1) *ᵥ v` lies in `r • Rⁿ` for every `v`.
-  have hsub (v : n → R) : A *ᵥ v - v = (A - 1) *ᵥ v := by rw [sub_mulVec, one_mulVec]
-  constructor
-  · intro h i j
-    have hj := LinearMap.congr_fun h (Submodule.Quotient.mk (Pi.single j 1))
-    rw [QuotSMulTop.map_apply_mk, mulVecLin_apply, LinearMap.id_apply,
-      Submodule.Quotient.eq, hsub, Submodule.mem_smul_pointwise_iff_exists] at hj
-    obtain ⟨b, -, hb⟩ := hj
-    refine ⟨b i, ?_⟩
-    have hi := congrFun hb i
-    rw [mulVec_single_one, Pi.smul_apply, smul_eq_mul, col_apply] at hi
-    exact hi.symm
-  · intro h
-    choose B hB using h
-    have hA : A - 1 = r • of B := by
-      ext i j
-      simp [hB i j]
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)
-    have hv := Submodule.smul_mem_pointwise_smul (of B *ᵥ v) r (⊤ : Submodule R (n → R)) trivial
-    rw [← smul_mulVec, ← hA, ← hsub] at hv
-    simpa [Submodule.Quotient.eq] using hv
+  -- Both sides say that the range of `v ↦ (A - 1) *ᵥ v` lies in `r • Rⁿ`.
+  have hmap : QuotSMulTop.map r A.mulVecLin = LinearMap.id ↔
+      LinearMap.range (A - 1).mulVecLin ≤ r • (⊤ : Submodule R (n → R)) := by
+    refine ⟨?_, fun h ↦ Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)⟩
+    · rintro h _ ⟨v, rfl⟩
+      simpa [Submodule.Quotient.eq, sub_mulVec] using
+        LinearMap.congr_fun h (Submodule.Quotient.mk v)
+    · simpa [Submodule.Quotient.eq, sub_mulVec] using h ⟨v, rfl⟩
+  rw [hmap, ← Submodule.ideal_span_singleton_smul,
+    LinearMap.range_le_smul_top_iff_forall_toMatrix_mem (Pi.basisFun R n) (Pi.basisFun R n)]
+  simp only [LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin, Ideal.mem_span_singleton]
 
 /-- **An integral matrix acts trivially on `ℤⁿ ⧸ Nℤⁿ` exactly when it reduces to `1` modulo
 `N`.** -/
 theorem quotSMulTop_map_mulVecLin_eq_id_iff_map_eq_one (A : Matrix n n ℤ) (N : ℕ) :
     QuotSMulTop.map (N : ℤ) A.mulVecLin = LinearMap.id ↔
       A.map (Int.castRingHom (ZMod N)) = 1 := by
-  rw [quotSMulTop_map_mulVecLin_eq_id_iff, ← Matrix.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← sub_eq_zero (b := (1 : Matrix n n (ZMod N)) i j)]
-  rcases eq_or_ne i j with rfl | hij <;> simp [*]
+  rw [quotSMulTop_map_mulVecLin_eq_id_iff]
+  simp_rw [← Ideal.mem_span_singleton, ← ZMod.ker_intCastRingHom]
+  refine (forall_mem_ker_iff_map_eq_zero (f := Int.castRingHom (ZMod N))).trans ?_
+  rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_sub, map_one, sub_eq_zero]
 
 end Matrix
