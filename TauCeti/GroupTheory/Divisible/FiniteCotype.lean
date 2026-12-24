@@ -127,9 +127,14 @@ theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientSum_prod_quotient [Fact 
   have hD : (maxDivisible A).IsDivisible := isDivisible_maxDivisible A
   obtain ⟨e, he, -⟩ := hD.exists_addEquiv_prod_quotient
   have := AddSubgroup.isDivisible_iff_isDivisibleBy.mp hD
-  have : Finite (maxDivisible A)[p] :=
-    Finite.of_injective _ (injective_torsionByMap (r := (p : ℤ))
-      (f := (maxDivisible A).subtype.toIntLinearMap) (maxDivisible A).subtype_injective)
+  have : Finite (maxDivisible A)[p] := by
+    have : Finite (Submodule.torsionBy ℤ A p) :=
+      Finite.of_equiv A[p] (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _)
+    have : Finite (Submodule.torsionBy ℤ (maxDivisible A) p) :=
+      Finite.of_injective _ (injective_torsionByMap (r := (p : ℤ))
+        (f := (maxDivisible A).subtype.toIntLinearMap) (maxDivisible A).subtype_injective)
+    exact Finite.of_equiv _
+      (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _).symm
   obtain ⟨e₁, -⟩ := (hA.to_addSubgroup (maxDivisible A)).exists_addEquiv_ratCirclePrimarySum
     (Module.finBasis (ZMod p) (maxDivisible A)[p])
   let f := e₁.trans <| Finsupp.addEquivFunOnFinite.trans <|

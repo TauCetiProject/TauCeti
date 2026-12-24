@@ -75,9 +75,10 @@ theorem finite_torsionBy_pow {A : Type*} [AddCommGroup A] (n : ℕ) [Finite A[n]
     Finite A[(n ^ k : ℕ)] := by
   have : Finite (torsionBySet ℤ A (Ideal.span {(n : ℤ)})) := by
     rw [torsionBySet_ideal_span_singleton_eq]
-    exact ‹Finite A[n]›
+    exact Finite.of_equiv A[n] (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _)
   have := Ideal.FG.finite_torsionBySet_pow (M := A) (fg_span_singleton (n : ℤ)) k
   rw [Ideal.span_singleton_pow, torsionBySet_ideal_span_singleton_eq, ← Nat.cast_pow] at this
-  exact this
+  exact Finite.of_equiv _
+    (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _).symm
 
 end Nat
