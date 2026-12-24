@@ -23,7 +23,10 @@ indistinguishable representative is selected on the raw filtration. This gives m
 continuous finite-variation terms for stochastic change-of-variables formulas without
 requiring the signed integrand to be nonnegative or continuous.
 
-The increasing paths are supplied as native `StieltjesFunction`s. The interval `(a,t]`
+Strong progressivity is proved for a process `A` with increasing right-continuous paths and the
+measures `TauCeti.stieltjesMeasureOfMono (A · ω)`, on any time order whose closed intervals are
+compact, such as `ℕ`, `ℝ≥0` or `ℝ`. On a dense order the increasing paths may instead be supplied as
+native `StieltjesFunction`s, and the measures are Mathlib's. The interval `(a,t]`
 excludes an initial atom and retains terminal jumps. Continuity of the integral requires
 continuity of the integrator only on `(a,∞)`; the progressivity result permits jumps everywhere.
 
@@ -35,29 +38,41 @@ continuity of the integrator only on `(a,∞)`; the progressivity result permits
 
 public section
 
-open MeasureTheory ProbabilityTheory Set Filter TopologicalSpace
+open MeasureTheory ProbabilityTheory Set Filter TauCeti TopologicalSpace
 open scoped Topology NNReal
 
 namespace MeasureTheory
 
 variable {Ω R E : Type*} {mΩ : MeasurableSpace Ω}
   [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
-  [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] [DenselyOrdered R]
+  [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {ℱ : Filtration R mΩ} {f : Ω → StieltjesFunction R} {H : R → Ω → E}
+  {ℱ : Filtration R mΩ} {A : R → Ω → ℝ} {H : R → Ω → E}
+
+/-- Pathwise Bochner integration over `(a, t]` against the Stieltjes measures of an adapted process
+with increasing right-continuous paths preserves strong progressivity. The time order may have
+gaps. Neither pathwise integrability nor sample moments are needed. -/
+theorem IsStronglyProgressive.setIntegral_stieltjesMeasureOfMono
+    (hH : IsStronglyProgressive ℱ H) (hA : Adapted ℱ A) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (a : R) :
+    IsStronglyProgressive ℱ
+      (fun t ω ↦ ∫ u in Ioc a t, H u ω ∂(stieltjesMeasureOfMono (A · ω))) := by
+  refine hH.integral_Ioc_kernel (fun ω ↦ stieltjesMeasureOfMono (A · ω)) a
+    (hA.measurable_restrict_stieltjesMeasureOfMono_Ioc hA_mono hA_rc a) fun T ↦ ?_
+  have (ω : Ω) : IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc a T)) :=
+    isFiniteMeasure_restrict.2 measure_Ioc_lt_top.ne
+  exact Kernel.isSFiniteKernel_of_isFiniteMeasure _
 
 /-- Pathwise Bochner integration against an adapted increasing right-continuous process
 preserves strong progressivity. Neither pathwise integrability nor sample moments are
 needed for this measurability assertion. -/
-theorem IsStronglyProgressive.setIntegral_stieltjesFunction
+theorem IsStronglyProgressive.setIntegral_stieltjesFunction [DenselyOrdered R]
+    {f : Ω → StieltjesFunction R}
     (hH : IsStronglyProgressive ℱ H) (hf : Adapted ℱ (fun t ω ↦ f ω t)) (a : R) :
     IsStronglyProgressive ℱ (fun t ω ↦ ∫ u in Ioc a t, H u ω ∂(f ω).measure) := by
-  refine hH.integral_Ioc_kernel (fun ω ↦ (f ω).measure) a
-    (fun T ↦ hf.measurable_restrict_measure_Ioc a T) fun T ↦ ?_
-  have : ∀ ω, IsFiniteMeasure ((f ω).measure.restrict (Ioc a T)) := fun ω ↦ by
-    constructor
-    simp [StieltjesFunction.measure_Ioc]
-  exact Kernel.isSFiniteKernel_of_isFiniteMeasure _
+  simpa only [StieltjesFunction.stieltjesMeasureOfMono_eq, StieltjesFunction.toMeasure_eq_measure]
+    using hH.setIntegral_stieltjesMeasureOfMono hf (fun ω ↦ (f ω).mono)
+      (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.2 (f ω).right_continuous) a
 
 end MeasureTheory
 

@@ -31,7 +31,7 @@ namespace MeasureTheory.StronglyAdapted
 variable {Ω : Type*} {m : MeasurableSpace Ω}
   {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
   [CompactIccSpace R] [MeasurableSpace R] [BorelSpace R]
-  [SecondCountableTopology R] [DenselyOrdered R]
+  [SecondCountableTopology R]
   {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
   {ℱ : Filtration R m} {X : R → Ω → E} {a b : R}
 
