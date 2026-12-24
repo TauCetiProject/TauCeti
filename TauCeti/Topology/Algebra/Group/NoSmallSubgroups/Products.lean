@@ -69,15 +69,7 @@ property. -/
 theorem hasNoSmallSubgroups_multiplicative_iff {A : Type*} [AddGroup A] [TopologicalSpace A] :
     HasNoSmallSubgroups (Multiplicative A) ↔ HasNoSmallAddSubgroups A := by
   rw [hasNoSmallSubgroups_iff_forall_zpow_mem, hasNoSmallSubgroups_iff_forall_zsmul_mem]
-  constructor
-  · rintro ⟨U, hU, hpow⟩
-    refine ⟨Multiplicative.ofAdd ⁻¹' U, continuous_ofAdd.continuousAt.preimage_mem_nhds
-      (by simpa using hU), fun x hx ↦ ofAdd_eq_one.mp (hpow _ fun n ↦ ?_)⟩
-    simpa only [mem_preimage, ofAdd_zsmul] using hx n
-  · rintro ⟨U, hU, hsmul⟩
-    refine ⟨Multiplicative.toAdd ⁻¹' U, continuous_toAdd.continuousAt.preimage_mem_nhds
-      (by simpa using hU), fun x hx ↦ toAdd_eq_zero.mp (hsmul _ fun n ↦ ?_)⟩
-    simpa only [mem_preimage, toAdd_zpow] using hx n
+  exact Iff.rfl
 
 /-- A real normed vector group has no small subgroups in any dimension. -/
 theorem hasNoSmallSubgroups_multiplicative_of_normedSpace (E : Type*) [NormedAddCommGroup E]
