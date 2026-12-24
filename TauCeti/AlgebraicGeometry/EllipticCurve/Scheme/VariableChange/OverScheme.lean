@@ -72,8 +72,7 @@ private theorem map_of_eq_comp {A B : Type u} [CommRing A] [CommRing B] {V V' : 
   subst h
   refine ⟨map_variableChange V' C ψ, ?_⟩
   rw [Category.assoc, hC, eqToHom_refl, Category.id_comp,
-    projModelVariableChangeIso_hom_projModelBaseChange_assoc, eqToHom_trans_assoc, eqToHom_refl,
-    Category.id_comp]
+    projModelBaseChange_projModelVariableChangeIso_hom_assoc]
 
 -- Transport of an equation `j ≫ m = C ≫ j'` along equalities of Weierstrass curves.
 private theorem exists_eq_comp_of_eq {A : Type u} [CommRing A] {V₁ V₂ V₁' V₂' : WeierstrassCurve A}
@@ -211,17 +210,6 @@ private theorem hom_ext_localι {Y : Scheme.{u}} {m₁ m₂ : X ⟶ Y}
   rw [← hfac]
   simp only [Category.assoc, h V]
 
--- A change of variables inducing an isomorphism over `S` induces its base change along `φ`.
-private theorem projModelBaseChange_comp_variableChange {A : Type u} [CommRing A]
-    {C : VariableChange Γ(S, ⊤)} (h : C • W' = W) (φ : Γ(S, ⊤) →+* A)
-    (h' : C.map φ • W'.map φ = W.map φ) :
-    W.projModelBaseChange φ ≫ eqToHom (congrArg projModel h.symm) ≫
-        (W'.projModelVariableChangeIso C).hom =
-      eqToHom (congrArg projModel h'.symm) ≫
-        ((W'.map φ).projModelVariableChangeIso (C.map φ)).hom ≫ W'.projModelBaseChange φ := by
-  subst h
-  simp [projModelVariableChangeIso_hom_projModelBaseChange]
-
 -- Over every point `g : Spec A ⟶ S`, a change of variables inducing `m` over `S` induces `m`.
 private theorem localι_comp_of_eq {A : Type u} [CommRing A] {φ : Γ(S, ⊤) →+* A}
     {g : Spec (.of A) ⟶ S} (hg : g ≫ S.toSpecΓ = Spec.map (CommRingCat.ofHom φ)) (m : X ⟶ X')
@@ -306,11 +294,10 @@ theorem existsUnique_hom_comp_eq_comp_projModelVariableChangeIso_hom (e : X ≅ 
     VariableChange.eq_of_forall_affineOpens_map_eq _ _ fun U ↦
     (uniq U (localι_comp_of_eq hX hX' _ e.hom he h' hC')).trans (hCU U).symm⟩
   -- over every affine open, both sides are induced by the restriction of `C`
-  have H := hCs U
-  rw [← hCU U] at H
-  obtain ⟨h₁, h₂⟩ := H
+  obtain ⟨h₁, h₂⟩ := (hCU U).symm ▸ hCs U
+  subst hW
   rw [← Category.assoc, h₂, Category.assoc, Category.assoc, localι_fst, localι_fst_assoc,
-    projModelBaseChange_comp_variableChange hW (resAffine U) h₁]
+    eqToHom_refl, Category.id_comp, projModelBaseChange_projModelVariableChangeIso_hom]
 
 end Global
 
