@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Grade
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Indicator
 import TauCeti.Data.Fin.FlagRange
+import TauCeti.Order.Chain
 import TauCeti.Order.Grade
 
 /-!

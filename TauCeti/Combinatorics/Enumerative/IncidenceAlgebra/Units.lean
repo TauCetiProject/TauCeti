@@ -40,7 +40,7 @@ cancelled on the left, so `g` is a two-sided inverse.
   inverse of a unit.
 * `IncidenceAlgebra.instIsDedekindFiniteMonoid`: if one-sided inverses in `R` are two-sided, for
   instance if `R` is commutative or a division ring, then so are those in the incidence algebra. For
-  this `R` may be a semiring with cancellative addition.
+  this `R` may be a semiring, provided that its addition is cancellative.
 * `IncidenceAlgebra.tfae_isUnit`: over a division ring, the existence of a left inverse, of a right
   inverse and of a two-sided inverse, and `f(a, a) ≠ 0` for all `a`, are equivalent.
 
@@ -162,8 +162,9 @@ theorem inverse_apply_of_ne (f : IncidenceAlgebra R α) {a b : α} (hab : a ≠ 
 
 end Ring
 
-/-- If one-sided inverses in `R` are two-sided, for instance if `R` is commutative or a division
-ring, then one-sided inverses in the incidence algebra are two-sided. -/
+/-- Let addition in the semiring `R` be cancellative, as it is in every ring. If one-sided inverses
+in `R` are two-sided, for instance if `R` is commutative or a division ring, then one-sided inverses
+in the incidence algebra are two-sided. -/
 instance instIsDedekindFiniteMonoid [Semiring R] [IsCancelAdd R] [IsDedekindFiniteMonoid R] :
     IsDedekindFiniteMonoid (IncidenceAlgebra R α) where
   mul_eq_one_symm {f g} h := by

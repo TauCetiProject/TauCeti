@@ -29,8 +29,6 @@ the saturated chains from `a` to `b`, in the form of a `RelSeries` of the coveri
   sequence from `⊥` to `⊤`.
 * `TauCeti.natCard_flag_Icc_eq_natCard_relSeries`: a finite interval `[a, b]` with `a ≤ b` has as
   many maximal chains as there are saturated chains from `a` to `b`.
-* `TauCeti.natCard_flag_Icc_bot_top`: a bounded order has as many maximal chains as its interval
-  `[⊥, ⊤]`.
 -/
 
 public section
@@ -95,11 +93,5 @@ theorem natCard_flag_Icc_eq_natCard_relSeries {α : Type*} [PartialOrder α] {a 
   · obtain ⟨n, f, h0, hlast, hf, rfl⟩ := s.exists_rangeFin_eq
     exact ⟨⟨⟨n, fun i => f i, fun i => hcov.2 (hf i)⟩, congrArg Subtype.val h0,
       congrArg Subtype.val hlast⟩, rfl⟩
-
-/-- A bounded order has as many maximal chains as its interval `[⊥, ⊤]`. -/
-@[simp]
-theorem natCard_flag_Icc_bot_top (α : Type*) [Preorder α] [BoundedOrder α] :
-    Nat.card (Flag (Set.Icc (⊥ : α) ⊤)) = Nat.card (Flag α) :=
-  Nat.card_congr <| Flag.map <| (Set.orderIsoOfEq _ _ Set.Icc_bot_top).trans OrderIso.Set.univ
 
 end TauCeti
