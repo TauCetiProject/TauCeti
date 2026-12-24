@@ -39,41 +39,6 @@ open TauCeti.AlgebraicGeometry (FiniteLocallyFreeSheaf)
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (I : X.IdealSheafData)
 
-/-- If imposing vanishing along a closed subscheme strictly lowers the dimension
-of global sections, some section of the vector bundle restricts nontrivially. -/
-theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (E : FiniteLocallyFreeSheaf X)
-    (h : Module.finrank k (Cohomology (E.obj ⊗ I.sheaf) 0) <
-      Module.finrank k (Cohomology E.obj 0)) :
-    ∃ s : Γ(E.obj, ⊤), I.subschemeι.pullbackSectionsLE E.obj ⊤ ⊤ I.subschemeι.preimage_top.ge s ≠
-      0 := by
-  have : FiniteDimensional k (Cohomology E.obj 0) :=
-    Module.finite_of_finrank_pos (Nat.zero_le _ |>.trans_lt h)
-  let j := I.tensorSheafι E.obj
-  have := finite_cohomology_zero_of_mono k j
-  by_contra! hz
-  apply h.not_ge
-  apply LinearMap.finrank_le_finrank_of_surjective (f := cohomologyMapBaseLinear k X j 0)
-  intro x
-  let s := cohomologyZeroBaseLinearEquiv k X E.obj x
-  have he := hz s
-  rw [Scheme.Hom.pullbackSectionsLE_top, Scheme.Hom.pullbackSections_apply,
-    ← I.tensorPushforwardSubschemeHom_unit, Scheme.Modules.Hom.comp_app,
-    Scheme.Modules.Hom.comp_app] at he
-  have hi := (ConcreteCategory.bijective_of_isIso
-    ((I.tensorPushforwardSubschemeHom E.obj).app ⊤)).injective
-  obtain ⟨a, ha⟩ := (exact_sections (I.shortExact_tensor_toPushforwardSubscheme E.obj)
-    ((ρ_ E.obj).inv.app ⊤ s)).mp (hi (he.trans (map_zero _).symm))
-  refine ⟨(cohomologyZeroBaseLinearEquiv k X _).symm a, ?_⟩
-  apply (cohomologyZeroBaseLinearEquiv k X E.obj).injective
-  rw [cohomologyZeroBaseLinearEquiv_naturality, LinearEquiv.apply_symm_apply]
-  dsimp only [j]
-  rw [I.tensorSheafι_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  -- The target of the first arrow is E ⊗ 𝟙. Rewriting the functor map alone
-  -- would also transport the section a in its dependent source.
-  change (E.obj ◁ I.sheafι).app ⊤ a = _ at ha
-  rw [ha]
-  exact (ρ_ E.obj).modules_inv_hom_id_app_apply ⊤ s
-
 /-- The difference of Euler characteristics of a vector bundle and its twist by an
 ideal sheaf computes the Euler characteristic on the closed subscheme, provided the
 cohomology of the restriction vanishes at the truncation degree. -/

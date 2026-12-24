@@ -161,5 +161,51 @@ theorem exists_section_toSpecCoeff_ker_eq_iSup (i : J) :
     exact h₂.trans h₁.symm
   exact (b.le_ker_comp σ).trans_eq ((congrArg Scheme.Hom.ker he).trans I.ker_subschemeι)
 
-
 end AlgebraicGeometry.Proj
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : X.IdealSheafData}
+
+/-- A base-point-free pair gives a map to the projective line with the zero scheme
+of its first member as the fibre above a section of the base. -/
+theorem exists_projectiveMap_of_sup_eq_top (u z : Γ(L.obj, ⊤)) (hu : L.zeroIdealSheaf u = I)
+    (hz : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤)
+    {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R)) :
+    ∃ (s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤))
+      (hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤),
+      s ⟨0⟩ = u ∧ s ⟨1⟩ = z ∧ L.zeroIdealSheaf (s ⟨0⟩) = I ∧
+      L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc ≫
+        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f ∧
+      ∃ σ : Spec (.of R) ⟶ Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R),
+        σ ≫ Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = 𝟙 _ ∧
+          σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf
+            (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) 1, inferInstance⟩
+            (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) ∧
+          σ.ker.comap (L.projectiveMap s
+            ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
+  let s : ULift.{u} (Fin 2) → Γ(L.obj, ⊤) := fun j ↦ if j.down = 0 then u else z
+  have hc : ⨆ j, L.obj.nonvanishingLocus (s j) = ⊤ := by
+    refine top_unique (hz.ge.trans (sup_le ?_ ?_))
+    · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 0)
+    · exact le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
+  refine ⟨s, hc, rfl, rfl, hu, L.projectiveMap_appTop_toSpecCoeff s hc f, ?_⟩
+  obtain ⟨σ, hσ, hk⟩ := Proj.exists_section_toSpecCoeff_ker_eq_iSup
+    (R := R) (ULift.up 1 : ULift.{u} (Fin 2))
+  let A := MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R
+  have he : σ.ker = zeroIdealSheaf ⟨Proj.twistingSheaf A 1, inferInstance⟩
+      (Proj.polynomialCoordinateSection ⊤ ⟨0⟩) := by
+    rw [hk]
+    apply le_antisymm
+    · refine iSup_le fun ⟨⟨j⟩, hj⟩ ↦ ?_
+      fin_cases j
+      · exact le_rfl
+      · exact (hj rfl).elim
+    · exact le_iSup_of_le ⟨⟨0⟩, by decide⟩ le_rfl
+  refine ⟨σ, hσ, he, ?_⟩
+  rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate]
+  exact hu
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

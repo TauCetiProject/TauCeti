@@ -157,16 +157,6 @@ theorem exists_imageIdealSheaf_twistedToUnit_eq_of_iso (A B : InvertibleSheaf X)
   exact ⟨ψ, by rw [heq, Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e,
     Scheme.IdealSheafData.sheafιUnit_def, Scheme.IdealSheafData.imageIdealSheaf_sheafι]⟩
 
-/-- The ideal of a Cartier divisor cancels its associated line bundle. -/
-theorem _root_.AlgebraicGeometry.Scheme.IdealSheafData.nonempty_tensor_sheaf_iso_unit
-    (I : X.IdealSheafData)
-    (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
-    (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹) :
-    Nonempty (L.obj ⊗ I.sheaf ≅ 𝟙_ X.Modules) := by
-  rw [← hI.toInvertibleSheaf_obj,
-    ← ObjectProperty.tensorObj_obj (SheafOfModules.isInvertible X) L hI.toInvertibleSheaf,
-    ← LineBundleClass.mk_eq_one_iff, LineBundleClass.mk_tensorObj, hL, mul_inv_cancel]
-
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
 needed. -/
