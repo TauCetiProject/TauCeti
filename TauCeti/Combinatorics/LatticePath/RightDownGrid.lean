@@ -217,14 +217,6 @@ private theorem toLatticeQuiver_obj_ofLatticeQuiver {w : LatticeQuiver} (hx : 0 
 
 variable {u v : RightDownGrid}
 
-/-- Reflection is injective on paths: a path of the grid is determined by its vertices. -/
-private theorem mapPath_injective (u v : RightDownGrid) :
-    Function.Injective (toLatticeQuiver.mapPath : Path u v → Path _ _) := fun p q h ↦ by
-  have h' := congrArg Path.vertices h
-  rw [Prefunctor.vertices_mapPath, Prefunctor.vertices_mapPath] at h'
-  exact ArrowWalk.vertices_injective (Q := fun a b : RightDownGrid ↦ a ⟶ b)
-    (List.map_injective_iff.2 toLatticeQuiver_obj_injective h')
-
 /-- Every path of the lattice quiver between reflected points is the reflection of a path of the
 grid. -/
 private theorem mapPath_surjective (u v : RightDownGrid) :
@@ -258,18 +250,14 @@ private theorem mapPath_surjective (u v : RightDownGrid) :
 to the paths of the north-east lattice quiver between the reflections of `u` and `v`. -/
 noncomputable def pathEquivLatticeQuiver (u v : RightDownGrid) :
     Path u v ≃ Path (toLatticeQuiver.obj u) (toLatticeQuiver.obj v) :=
-  Equiv.ofBijective toLatticeQuiver.mapPath ⟨mapPath_injective u v, mapPath_surjective u v⟩
+  Equiv.ofBijective toLatticeQuiver.mapPath
+    ⟨toLatticeQuiver.mapPath_injective toLatticeQuiver_obj_injective, mapPath_surjective u v⟩
 
 /-- `TauCeti.RightDownGrid.pathEquivLatticeQuiver` reflects a path arrow by arrow. -/
 @[simp]
 theorem pathEquivLatticeQuiver_apply (p : Path u v) :
     pathEquivLatticeQuiver u v p = toLatticeQuiver.mapPath p :=
   (rfl)
-
-/-- A point lies on a path of the grid exactly when its reflection lies on the reflected path. -/
-theorem mem_vertices_iff_mem_vertices_mapPath (p : Path u v) {z : RightDownGrid} :
-    z ∈ p.vertices ↔ toLatticeQuiver.obj z ∈ (toLatticeQuiver.mapPath p).vertices := by
-  rw [Prefunctor.vertices_mapPath, List.mem_map_of_injective toLatticeQuiver_obj_injective]
 
 /-- **The reflection to lattice paths.** The paths of the grid from `u` to `v` correspond to the
 north-east lattice paths that start at the reflection of `u` and finish at the reflection of `v`,
@@ -283,7 +271,8 @@ theorem exists_equiv_latticePath (u v : RightDownGrid) :
     ← equivProd_toLatticeQuiver_obj u, ← equivProd_toLatticeQuiver_obj v]
   refine ⟨(pathEquivLatticeQuiver u v).trans (pathEquivLatticePath _ _), fun P z ↦ ?_⟩
   rw [Equiv.trans_apply, coe_pathEquivLatticePath_apply, pathEquivLatticeQuiver_apply,
-    mem_vertices_iff_mem_vertices_mapPath, Path.mem_vertices_iff_exists_toLatticePath_vertex,
+    ← toLatticeQuiver.mem_vertices_mapPath_iff toLatticeQuiver_obj_injective,
+    Path.mem_vertices_iff_exists_toLatticePath_vertex,
     equivProd_toLatticeQuiver_obj]
 
 /-- Along a path of the grid the horizontal coordinate increases weakly and the height decreases
@@ -359,7 +348,8 @@ private theorem rightHeight_monotone (p : Path u v) : Monotone (rightHeight p) :
 /-- A path of the grid is determined by the heights of its right steps. -/
 private theorem rightHeight_injective : Function.Injective (rightHeight : Path u v → _) :=
   fun p q h ↦ by
-  refine mapPath_injective u v (Path.eq_of_eastHeight_eq fun x hux hxv ↦ ?_)
+  refine toLatticeQuiver.mapPath_injective toLatticeQuiver_obj_injective
+    (Path.eq_of_eastHeight_eq fun x hux hxv ↦ ?_)
   simp only [toLatticeQuiver_obj_x] at hux hxv
   have hk : v.x - 1 - x.toNat < v.x - u.x := by omega
   have hpq := congrArg (fun f ↦ (f ⟨_, hk⟩ : ℕ)) h
