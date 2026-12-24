@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.HomogeneousCoordinates
-import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Sections that separate the points of a scheme over a base
@@ -101,47 +100,6 @@ section Mono
 
 variable {R I : Type u} [CommRing R] {s : I → Γ(L.obj, ⊤)} {f : X ⟶ Spec (.of R)}
 
-/-- At a point of the locus where `s i` does not vanish the ratios are homogeneous coordinates. -/
-theorem isHomogeneousCoordinates_appLE_sectionRatio {T : Scheme.{u}} {x : T ⟶ X} {i : I}
-    (hx : ⊤ ≤ x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :
-    x.IsHomogeneousCoordinates L.obj s
-      fun j ↦ x.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hx (L.sectionRatio s i j) := by
-  -- `s i` pulls back to a nowhere vanishing section, so `x^* L` is trivial
-  obtain ⟨v, hv⟩ := x.exists_isHomogeneousCoordinates L (by
-    rw [LineBundleClass.pullback_mk]
-    have hΦ := x.isSectionLift_of_iso (M := L.obj) (M' := ((InvertibleSheaf.pullback x).obj L).obj)
-      (eqToIso (InvertibleSheaf.pullback_obj_obj x L).symm)
-    exact LineBundleClass.mk_eq_one_of_top_le_nonvanishingLocus _
-      (hx.trans_eq (hΦ.nonvanishingLocus_apply (s i)).symm)) s
-  have hvi : IsUnit (v i) := by
-    refine T.toRingedSpace.isUnit_of_isUnit_germ ⊤ _ fun t _ ↦ (T.mem_basicOpen_top (v i) t).1 ?_
-    rw [← hv.preimage_nonvanishingLocus i]
-    exact hx (TopologicalSpace.Opens.mem_top t)
-  convert hv.units_mul hvi.unit⁻¹ using 2 with j
-  rw [hv.apply_eq_appLE_sectionRatio_mul hx j, mul_left_comm, IsUnit.val_inv_mul, mul_one]
-
-/-- Two points of `X` with the same image in projective space have the same ratios of
-coordinates. -/
-theorem appLE_sectionRatio_eq_of_comp_projectiveMap_eq (c : R →+* Γ(X, ⊤))
-    (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤) {T : Scheme.{u}} {x y : T ⟶ X}
-    (hxy : x ≫ L.projectiveMap s c hcover = y ≫ L.projectiveMap s c hcover) {i : I}
-    (hx : ⊤ ≤ x ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) (hy : ⊤ ≤ y ⁻¹ᵁ L.obj.nonvanishingLocus (s i))
-    (j : I) :
-    x.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hx (L.sectionRatio s i j) =
-      y.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hy (L.sectionRatio s i j) := by
-  -- the ratio is pulled back from projective space
-  have key {z : T ⟶ X} (hz : ⊤ ≤ z ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :=
-    Scheme.Hom.appLE_comp_appLE z (L.projectiveMap s c hcover)
-      (Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X i))
-      (L.obj.nonvanishingLocus (s i)) ⊤ (L.projectiveMap_preimage_basicOpen s c hcover i).ge hz
-  have hr := L.projectiveMap_appLE_awayXRatio s c hcover i j
-  have h (z : T ⟶ X) (hz : ⊤ ≤ z ⁻¹ᵁ L.obj.nonvanishingLocus (s i)) :
-      z.appLE (L.obj.nonvanishingLocus (s i)) ⊤ hz (L.sectionRatio s i j) =
-        (z ≫ L.projectiveMap s c hcover).appLE _ ⊤ _ _ :=
-    (congrArg _ hr.symm).trans (ConcreteCategory.congr_hom (key hz) _)
-  rw [h x hx, h y hy]
-  exact ConcreteCategory.congr_hom (Scheme.Hom.congr_appLE _ hxy _ _ _ _) _
-
 /-- **Separation of points over an affine base.** Over `Spec R`, sections without common zero
 separate the points of `X` exactly when their projective map is a monomorphism. -/
 theorem separatesPointsOver_iff_mono_projectiveMap
@@ -174,7 +132,7 @@ theorem separatesPointsOver_iff_mono_projectiveMap
   have hy : ⊤ ≤ (ι ≫ y) ⁻¹ᵁ L.obj.nonvanishingLocus (s i) := by
     rw [Scheme.Hom.comp_preimage, ← hW]
     simp [ι]
-  have hratio := appLE_sectionRatio_eq_of_comp_projectiveMap_eq c hcover
+  have hratio := L.appLE_sectionRatio_eq_of_comp_projectiveMap_eq s c hcover
     (x := ι ≫ x) (y := ι ≫ y) (by simp only [Category.assoc, c, hxy]) hx hy
   refine h.eq_of_isHomogeneousCoordinates (by simp only [Category.assoc, hf])
     (isHomogeneousCoordinates_appLE_sectionRatio hx) ?_
