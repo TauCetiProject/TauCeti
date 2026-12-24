@@ -9,10 +9,9 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Chebyshev
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Ring.Units
-
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # Quantum integers at a loop parameter and roots of unity
@@ -43,8 +42,6 @@ This file derives from it the dictionary between the vanishing of quantum intege
 -/
 
 public section
-
-open Polynomial
 
 namespace TauCeti
 
@@ -92,21 +89,11 @@ theorem exists_qInt_eq_zero_iff (K : Type*) [Field K] [IsAlgClosed K] [CharZero 
         δ = (ζ : K) + ((ζ⁻¹ : Kˣ) : K) := by
   constructor
   · rintro ⟨n, hn, h⟩
-    -- `δ = ζ + ζ⁻¹` for a root `ζ` of `X² - δ X + 1`, which is nonzero since the roots multiply
-    -- to `1`.
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (C 1 * X ^ 2 + C (-δ) * X + C 1)
-      (by rw [degree_quadratic one_ne_zero]; decide)
-    have hz' : z * z - δ * z + 1 = 0 := by
-      simp only [IsRoot, eval_add, eval_mul, eval_C, eval_pow, eval_X] at hz
-      linear_combination hz
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      simp at hz'
+    obtain ⟨z, hz⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero δ 1
+    obtain ⟨hz0, htr⟩ := sq_sub_mul_add_one_eq_zero_iff.mp hz
     set ζ := Units.mk0 z hz0
     have hδ : δ = (ζ : K) + ((ζ⁻¹ : Kˣ) : K) := by
-      simp only [ζ, Units.val_mk0, Units.val_inv_eq_inv_val]
-      field_simp
-      linear_combination -hz'
+      simpa only [ζ, Units.val_mk0, Units.val_inv_eq_inv_val] using htr
     have hn0 : (n : K) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
     have hζ₁ : ζ ≠ 1 := by
       rintro hζ

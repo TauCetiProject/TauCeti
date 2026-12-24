@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Markoff.Rotation
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.FieldTheory.IsAlgClosed.Basic
@@ -148,11 +149,11 @@ private theorem natAbs_trace_resultant_le (hn : 0 < n) (k : Fin 3 → ℕ) :
 
 /-- The characteristic obstruction from a nonzero Markoff triple of traces of powers
 of one primitive root. -/
-private theorem markoff_char_bound_of_tracePolys {ζ : K} (hn : 0 < n)
+private theorem markoff_char_bound_of_tracePolys (p : ℕ) [CharP K p] {ζ : K} (hn : 0 < n)
     (hζ : IsPrimitiveRoot ζ n) (k : Fin 3 → ℕ)
     (hx : aeval ζ ∘ tracePolys n k ≠ 0)
     (hm : aeval ζ ∘ tracePolys n k ∈ markoffHurwitzSet 3 1 0) :
-    ∃ m : ℕ, 0 < m ∧ m ≤ 20 ^ n.totient ∧ (m : K) = 0 := by
+    ∃ m : ℕ, 0 < m ∧ m ≤ 20 ^ n.totient ∧ p ∣ m := by
   let r := resultant (cyclotomic n ℤ) (traceForm n k)
   have hr : (r : K) = 0 := by
     dsimp only [r]
@@ -161,10 +162,7 @@ private theorem markoff_char_bound_of_tracePolys {ζ : K} (hn : 0 < n)
     rw [aeval_traceForm, mem_markoffHurwitzSet_iff_markoffHurwitzForm_eq.mp hm]
   refine ⟨r.natAbs, Int.natAbs_pos.mpr (trace_resultant_ne_zero hn hζ k hx),
     natAbs_trace_resultant_le hn k, ?_⟩
-  rw [Nat.cast_natAbs]
-  rcases le_total 0 r with h | h
-  · rw [abs_of_nonneg h, hr]
-  · rw [abs_of_nonpos h, Int.cast_neg, hr, neg_zero]
+  exact Int.natCast_dvd.mp ((CharP.intCast_eq_zero_iff K p r).mp hr)
 
 /-! ### The three eigenvalues -/
 
@@ -176,18 +174,15 @@ private theorem exists_eigenvalue_of_mapsTo_rotation {s : Set (Fin 3 → K)}
       0 < orderOf μ ∧ orderOf μ ≤ 2 * s.ncard := by
   let f := algebraMap K (AlgebraicClosure K)
   obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (f (x i)) 1
-  have hne : μ ≠ 0 := by rintro rfl; simp at hμ
-  refine ⟨μ, ?_, ?_⟩
-  · apply mul_right_cancel₀ hne
-    rw [add_mul, inv_mul_cancel₀ hne]
-    linear_combination -hμ
+  obtain ⟨hne, htr⟩ := sq_sub_mul_add_one_eq_zero_iff.mp hμ
+  refine ⟨μ, htr, ?_⟩
   by_cases ha : x i ^ 2 = 4
   · -- A repeated root is ±1, independently of the order of its Jordan block.
     have ha' : f (x i) ^ 2 = 4 := by rw [← map_pow, ha, map_ofNat]
     have hp : μ ^ 2 = 1 := by
-      apply sub_eq_zero.mp
+      apply (sub_inv_eq_zero_iff hne).mp
       apply sq_eq_zero_iff.mp
-      linear_combination (μ ^ 2 + 1 + f (x i) * μ) * hμ + μ ^ 2 * ha'
+      rw [← sq_sub_four_eq_sub_inv_sq hμ, ha', sub_self]
     have hs' := Set.ncard_pos hs |>.mpr ⟨x, hx⟩
     exact ⟨(isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, hp⟩).orderOf_pos,
       (orderOf_le_of_pow_eq_one (by decide) hp).trans (by omega)⟩
@@ -232,10 +227,9 @@ theorem ringChar_pos_and_le_of_mapsTo_markoffHurwitzRotation {s : Set (Fin 3 →
     simpa only [hk, comp_apply, f, hμ] using! aeval_tracePolys hn hζ.pow_eq_one k i
   have hne : f ∘ x ≠ 0 := fun h ↦ hx0 (funext fun i ↦ f.injective (by
     simpa using congrFun h i))
-  obtain ⟨m, hm0, hmle, hmz⟩ := markoff_char_bound_of_tracePolys hn hζ k
+  obtain ⟨m, hm0, hmle, hd⟩ := markoff_char_bound_of_tracePolys (ringChar K) hn hζ k
     (he ▸ hne) (he.symm ▸ (by simpa using comp_mem_markoffHurwitzSet hm f :
       f ∘ x ∈ markoffHurwitzSet 3 1 0))
-  have hd : ringChar K ∣ m := ringChar.dvd (f.injective (by simpa using hmz))
   exact ⟨Nat.pos_of_dvd_of_pos hd hm0, (Nat.le_of_dvd hm0 hd).trans (hmle.trans
     (Nat.pow_le_pow_right (by decide) ((Nat.totient_le N).trans hN)))⟩
 

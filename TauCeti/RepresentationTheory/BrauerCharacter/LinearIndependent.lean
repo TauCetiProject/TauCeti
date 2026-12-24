@@ -9,12 +9,12 @@ public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.Algebra.MonoidAlgebra.Cyclic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.RepresentationTheory.Character.LinearIndependent
 import TauCeti.RepresentationTheory.CharacterTable.Values
 import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
 # Linear independence of the irreducible Brauer characters
@@ -93,11 +93,8 @@ theorem ker_lift_rootsOfUnity_le [CharZero L] (τ : rootsOfUnity m k ≃* rootsO
   simp only [MonoidHom.coe_comp, Function.comp_apply, Units.coeHom_apply, Subgroup.coe_subtype,
     MulEquiv.coe_toMonoidHom] at hx ⊢
   -- `P` vanishes at `τ ζ`, so it is a multiple of the cyclotomic polynomial, which vanishes at `ζ`.
-  obtain ⟨Q, rfl⟩ : cyclotomic n ℤ ∣ P := by
-    rw [cyclotomic_eq_minpoly hζL hn]
-    exact minpoly.isIntegrallyClosed_dvd (hζL.isIntegral hn) hx
-  rw [map_mul, aeval_def, eval₂_eq_eval_map, map_cyclotomic, (hζk.isRoot_cyclotomic hn).eq_zero,
-    zero_mul]
+  have : NeZero n := ⟨hn.ne'⟩
+  exact hζk.aeval_eq_zero_of_aeval_eq_zero hζL hx
 
 /-- **The irreducible Brauer characters are linearly independent.** Let `k` be a field of
 characteristic `p` containing a primitive `m`-th root of unity, `G` a finite group, and `τ` an

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Frobenius.Fixed
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # The `q`-power map on the nonsingular points of a nodal cubic
@@ -128,11 +129,8 @@ theorem map_frobeniusAlgHom_eq_zsmul (hΔ : W.Δ = 0) (hc₄ : W.c₄ ≠ 0) {K 
     obtain ⟨t, ht⟩ := hsplit.1 hs
     have hα : algebraMap F K t ^ 2 + (W⁄K).a₁ * algebraMap F K t -
         (3 * algebraMap F K x₀ + (W⁄K).a₂) = 0 := by
-      have := congrArg (algebraMap F K) ht
-      simp only [_root_.map_add, _root_.map_mul, _root_.map_pow, _root_.map_neg, map_ofNat,
-        one_mul, _root_.map_zero] at this
-      simp only [WeierstrassCurve.baseChange, map_a₁, map_a₂]
-      linear_combination this
+      simpa [WeierstrassCurve.baseChange, sub_eq_add_neg, map_ofNat] using
+        congrArg (algebraMap F K) ht
     rw [frobeniusTrace_eq_one_of_splits W hΔ hc₄ hs, Nat.card_eq_fintype_card]
     exact map_frobeniusAlgHom_eq_zsmul_of_isSingular (hsing K) hα (hnode K hα) (hK x₀) (hK y₀)
       (.inl ⟨rfl, hK t⟩) P
@@ -141,21 +139,15 @@ theorem map_frobeniusAlgHom_eq_zsmul (hΔ : W.Δ = 0) (hc₄ : W.c₄ ≠ 0) {K 
     rw [frobeniusTrace_eq_neg_one_of_not_splits W hΔ hs, Nat.card_eq_fintype_card]
     let L := AlgebraicClosure K
     let ι := IsScalarTower.toAlgHom F K L
-    obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
-      (C 1 * X ^ 2 + C (W⁄L).a₁ * X + C (-(3 * algebraMap F L x₀ + (W⁄L).a₂)))
-      (by rw [degree_quadratic one_ne_zero]; decide)
-    replace hα : α ^ 2 + (W⁄L).a₁ * α - (3 * algebraMap F L x₀ + (W⁄L).a₂) = 0 := by
-      simpa [sub_eq_add_neg] using hα
+    obtain ⟨α, hα⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (-(W⁄L).a₁)
+      (-(3 * algebraMap F L x₀ + (W⁄L).a₂))
+    rw [neg_mul, sub_neg_eq_add, ← sub_eq_add_neg] at hα
     have hαq : α ^ Fintype.card F = -(W⁄L).a₁ - α := by
-      have ha₁ : (W⁄L).a₁ = algebraMap F L W.a₁ := by simp [WeierstrassCurve.baseChange]
-      have ha₂ : (W⁄L).a₂ = algebraMap F L W.a₂ := by simp [WeierstrassCurve.baseChange]
-      have := TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root
-        (b := W.a₁) (c := -(3 * x₀ + W.a₂)) (L := L) (α := α)
-        (fun ⟨t, ht⟩ ↦ hs (hsplit.2 ⟨t, by linear_combination ht⟩))
-        (by
-          simp only [_root_.map_neg, _root_.map_add, _root_.map_mul, map_ofNat, ← ha₁, ← ha₂]
-          linear_combination hα)
-      rwa [← ha₁] at this
+      simp only [WeierstrassCurve.baseChange, map_a₁]
+      refine TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root
+        (c := -(3 * x₀ + W.a₂)) ?_ ?_
+      · simpa only [one_mul] using mt hsplit.mpr hs
+      · simpa [WeierstrassCurve.baseChange, sub_eq_add_neg, map_ofNat] using hα
     have hL := map_frobeniusAlgHom_eq_zsmul_of_isSingular (hsing L) hα (hnode L hα) (hK x₀) (hK y₀)
       (.inr ⟨rfl, hαq⟩) (map ι P)
     -- `ι` commutes with the `q`-power maps and is injective on points

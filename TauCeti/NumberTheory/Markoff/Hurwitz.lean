@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import TauCeti.NumberTheory.Markoff.Basic
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.Group.Subgroup.Actions
 import Mathlib.Algebra.Group.Units.Equiv
 import Mathlib.Data.Int.Order.Units
 import Mathlib.Tactic.Ring
@@ -404,6 +405,7 @@ theorem mem_markoffHurwitzSet_iff_of_mem_orbit_markoffHurwitzUnsignedGroup
     {a k : R} {x y : Fin n → R} (hy : y ∈ MulAction.orbit (markoffHurwitzUnsignedGroup n a) x) :
     y ∈ markoffHurwitzSet n a k ↔ x ∈ markoffHurwitzSet n a k := by
   obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp hy
+  rw [Subgroup.smul_def, Equiv.Perm.smul_def]
   exact apply_mem_markoffHurwitzSet_iff (markoffHurwitzUnsignedGroup_le_markoffHurwitzGroup n a
     g.property)
 
@@ -411,10 +413,18 @@ theorem mem_markoffHurwitzSet_iff_of_mem_orbit_markoffHurwitzUnsignedGroup
 theorem eq_zero_iff_of_mem_orbit_markoffHurwitzUnsignedGroup {a : R} {x y : Fin (n + 2) → R}
     (hy : y ∈ MulAction.orbit (markoffHurwitzUnsignedGroup (n + 2) a) x) :
     y = 0 ↔ x = 0 := by
-  have h : markoffHurwitzUnsignedGroup (n + 2) a ≤ MulAction.stabilizer _ (0 : Fin (n + 2) → R) :=
-    markoffHurwitzUnsignedGroup_le_iff.mpr ⟨fun i ↦ markoffHurwitzMove_zero a i, fun _ ↦ rfl⟩
+  have h : markoffHurwitzUnsignedGroup (n + 2) a ≤
+      MulAction.stabilizer _ (0 : Fin (n + 2) → R) := by
+    refine markoffHurwitzUnsignedGroup_le_iff.mpr ⟨fun i ↦ ?_, fun σ ↦ ?_⟩
+    · rw [MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def, markoffHurwitzMovePerm_apply,
+        markoffHurwitzMove_zero]
+    · rw [MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def]
+      ext j
+      simp [Equiv.piCongrLeft'_apply]
   obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp hy
-  have hg : g • (0 : Fin (n + 2) → R) = 0 := h g.property
+  have hg : g • (0 : Fin (n + 2) → R) = 0 := by
+    rw [Subgroup.smul_def]
+    exact MulAction.mem_stabilizer_iff.mp (h g.property)
   simpa only [hg] using smul_left_cancel_iff g (x := x) (y := 0)
 
 end TauCeti
