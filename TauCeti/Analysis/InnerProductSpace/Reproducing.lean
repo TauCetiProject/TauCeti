@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Normed.Module.Dual.Interpolation
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Scalar reproducing kernels and minimal-norm interpolation
@@ -196,20 +197,15 @@ theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace
     [SeparableSpace V] (h : ∀ v, Continuous fun x ↦ kerFun H x v) : SeparableSpace H := by
   obtain ⟨D, hD, hDdense⟩ := exists_countable_dense V
   have := hD.to_subtype
-  set s : Set H := ⋃ v : D, range fun x ↦ kerFun H x v
-  have hs : IsSeparable s := .iUnion fun v ↦ isSeparable_range (h v)
-  -- Every kernel section is a limit of kernel sections at values in `D`.
-  have hsub : {kerFun H x v | (x) (v)} ⊆ ((span 𝕜 s).topologicalClosure : Set H) := by
-    rintro _ ⟨x, v, rfl⟩
-    have hv : v ∈ closure D := hDdense.closure_eq ▸ mem_univ v
-    refine closure_mono (subset_span (R := 𝕜)) (map_mem_closure (kerFun H x).continuous hv ?_)
-    exact fun w hw ↦ mem_iUnion.2 ⟨⟨w, hw⟩, x, rfl⟩
-  have htop : (⊤ : Submodule 𝕜 H) ≤ (span 𝕜 s).topologicalClosure :=
-    kerFun_dense H ▸ topologicalClosure_minimal _ (span_le.2 hsub)
-      (span 𝕜 s).isClosed_topologicalClosure
-  refine isSeparable_univ_iff.1 ((hs.span (R := 𝕜)).closure.mono fun f _ ↦ ?_)
-  rw [← topologicalClosure_coe]
-  exact htop trivial
+  have hs : IsSeparable (⋃ v : D, range fun x ↦ kerFun H x (v : V)) :=
+    .iUnion fun v ↦ isSeparable_range (h v)
+  refine hs.separableSpace_of_dense_span (R := 𝕜) (dense_iff_topologicalClosure_eq_top.2 ?_)
+  -- Restricting the values to `D` keeps the closed span of all kernel sections.
+  rw [hDdense.denseRange_subtypeVal.topologicalClosure_span_iUnion_range_comp_eq
+    (L := fun v x ↦ kerFun H x v) fun x ↦ (kerFun H x).continuous, ← kerFun_dense H]
+  congr 2
+  ext
+  simpa [eq_comm] using exists_comm
 
 end Separable
 

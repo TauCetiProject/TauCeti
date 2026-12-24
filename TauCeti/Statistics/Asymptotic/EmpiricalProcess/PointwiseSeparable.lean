@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import TauCeti.Analysis.InnerProductSpace.Reproducing
-import Mathlib.Topology.Sequences
+import TauCeti.Topology.Order.IsLUB
 
 /-!
 # Pointwise separable classes of functions
@@ -15,9 +14,11 @@ import Mathlib.Topology.Sequences
 A class of functions `f : T → X → Y` indexed by `T` is pointwise separable when a countable
 subfamily approximates every member pointwise: for every `t` there is a sequence `s j` in a fixed
 countable set `T₀ ⊆ T` with `f (s j) x → f t x` at every `x`. This is the sufficient measurability
-condition of empirical process theory: suprema over the class are suprema over the countable
-subfamily `T₀`, so they are measurable whenever the members are, and the expectations and
-probabilities of uniform deviations over the class make sense without outer integrals.
+condition of empirical process theory: for real-valued classes, suprema over the class are suprema
+over the countable subfamily `T₀`, so they are measurable whenever the members are, and the
+expectations and probabilities of uniform deviations over the class make sense without outer
+integrals. The same holds for values in any conditionally complete linear order whose half-lines
+`(-∞, a]` are closed (for measurability: with its order topology, second countable and Borel).
 
 ## Main definitions
 
@@ -27,9 +28,13 @@ probabilities of uniform deviations over the class make sense without outer inte
 ## Main results
 
 * `TauCeti.IsPointwiseSeparable.exists_countable_iSup_eq`: the pointwise supremum over a pointwise
-  separable class is the supremum over a single countable subfamily.
+  separable class of real-valued functions, or more generally of functions valued in a
+  conditionally complete linear order with closed half-lines `(-∞, a]`, is the supremum over a
+  single countable subfamily.
 * `TauCeti.IsPointwiseSeparable.measurable_iSup`: the pointwise supremum of a pointwise separable
-  class of measurable functions is measurable.
+  class of measurable real-valued functions, or more generally of measurable functions valued in a
+  conditionally complete linear order with a second-countable order topology and its Borel
+  σ-algebra, is measurable.
 * `TauCeti.IsPointwiseSeparable.of_forall_tendsto`, `TauCeti.IsPointwiseSeparable.comp`: pointwise
   separability passes to classes built from the members by operations preserving pointwise limits,
   such as composing with continuous maps (a loss applied to a score) and reparametrizing the
@@ -39,8 +44,10 @@ probabilities of uniform deviations over the class make sense without outer inte
 * `TauCeti.isPointwiseSeparable_of_continuous`: a class indexed by a separable Fréchet–Urysohn
   space (for instance a separable metric space) whose members depend continuously on the index at
   every point is pointwise separable.
-* `RKHS.isPointwiseSeparable_coe`: every set of functions of a reproducing kernel Hilbert space with
-  continuous kernel sections on a separable space, such as a closed ball, is pointwise separable.
+* `RKHS.isPointwiseSeparable_coe`: every set of functions of a separable reproducing kernel Hilbert
+  space, such as a closed ball, is pointwise separable. The space is separable when its domain and
+  its value space are separable and its kernel sections are continuous
+  (`RKHS.separableSpace_of_continuous_kerFun`).
 * `TauCeti.isPointwiseSeparable_indicator_Iic`: the half-line indicators `1_{(-∞, t]}`, `t ∈ ℝ`,
   are pointwise separable; `TauCeti.not_isPointwiseSeparable_indicator_singleton`: the singleton
   indicators of an uncountable type are not.
@@ -112,8 +119,9 @@ section iSup
 
 variable [ConditionallyCompleteLinearOrder Y] {f : T → X → Y}
 
-/-- The pointwise supremum over a pointwise separable class is the supremum over one countable
-subfamily, the same at every point. -/
+/-- The pointwise supremum over a pointwise separable class, with values in a conditionally
+complete linear order whose half-lines `(-∞, a]` are closed (such as `ℝ`), is the supremum over one
+countable subfamily, the same at every point. Unbounded and empty suprema are included. -/
 theorem IsPointwiseSeparable.exists_countable_iSup_eq [ClosedIicTopology Y]
     (hf : IsPointwiseSeparable f) :
     ∃ T₀ : Set T, T₀.Countable ∧ ∀ x, ⨆ t, f t x = ⨆ t : T₀, f t x := by
@@ -121,22 +129,15 @@ theorem IsPointwiseSeparable.exists_countable_iSup_eq [ClosedIicTopology Y]
   refine ⟨T₀, hT₀, fun x ↦ ?_⟩
   rw [← sSup_range, ← sSup_range]
   -- The values over `T₀` lie among all values, and every value is a limit of values over `T₀`.
-  have hAB : range (fun t : T₀ ↦ f t x) ⊆ range fun t ↦ f t x := by
-    rintro _ ⟨t, rfl⟩
-    exact ⟨t, rfl⟩
-  have hBA : range (fun t ↦ f t x) ⊆ closure (range fun t : T₀ ↦ f t x) := by
-    rintro _ ⟨t, rfl⟩
-    obtain ⟨s, hsT₀, hst⟩ := hs t
-    exact mem_closure_of_tendsto (hst x) (Eventually.of_forall fun j ↦ ⟨⟨s j, hsT₀ j⟩, rfl⟩)
-  by_cases hbdd : BddAbove (range fun t : T₀ ↦ f t x)
-  · rcases (range fun t : T₀ ↦ f t x).eq_empty_or_nonempty with hA | hA
-    · rw [hA, closure_empty, subset_empty_iff] at hBA
-      rw [hA, hBA]
-    · exact ((isLUB_iff_of_subset_of_subset_closure hAB hBA).1
-        (isLUB_csSup hA hbdd)).sSup_eq
-  · rw [csSup_of_not_bddAbove hbdd, csSup_of_not_bddAbove fun hB ↦ hbdd (hB.mono hAB)]
+  refine csSup_eq_of_subset_of_subset_closure
+    (range_comp_subset_range ((↑) : T₀ → T) fun t ↦ f t x) ?_
+  rintro _ ⟨t, rfl⟩
+  obtain ⟨s, hsT₀, hst⟩ := hs t
+  exact mem_closure_of_tendsto (hst x) (Eventually.of_forall fun j ↦ ⟨⟨s j, hsT₀ j⟩, rfl⟩)
 
-/-- The pointwise supremum of a pointwise separable class of measurable functions is measurable. -/
+/-- The pointwise supremum of a pointwise separable class of measurable functions is measurable,
+for values in a conditionally complete linear order with a second-countable order topology and its
+Borel σ-algebra, such as `ℝ`. -/
 theorem IsPointwiseSeparable.measurable_iSup [MeasurableSpace X] [OrderTopology Y]
     [SecondCountableTopology Y] [MeasurableSpace Y] [BorelSpace Y] (hf : IsPointwiseSeparable f)
     (hm : ∀ t, Measurable (f t)) : Measurable fun x ↦ ⨆ t, f t x := by
@@ -152,22 +153,13 @@ is the pointwise limit of the indicators at rationals decreasing to `t`. -/
 theorem isPointwiseSeparable_indicator_Iic :
     IsPointwiseSeparable fun (t x : ℝ) ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x := by
   refine ⟨range ((↑) : ℚ → ℝ), countable_range _, fun t ↦ ?_⟩
-  choose q hq using fun j : ℕ ↦
-    exists_rat_btwn (lt_add_of_pos_right t (Nat.one_div_pos_of_nat (n := j)))
-  have hqt : Tendsto (fun j ↦ (q j : ℝ)) atTop (𝓝 t) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_
-      (fun j ↦ (hq j).1.le) (fun j ↦ (hq j).2.le)
-    simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_add t
+  obtain ⟨q, -, hq, hqt⟩ := Real.exists_seq_rat_strictAnti_tendsto t
   refine ⟨fun j ↦ q j, fun j ↦ mem_range_self _, fun x ↦ ?_⟩
-  dsimp only
+  refine (tendsto_indicator_const_apply_iff_eventually _ (1 : ℝ) x).2 ?_
   rcases le_or_gt x t with hxt | hxt
-  · have hx : ∀ j, x ∈ Iic (q j : ℝ) := fun j ↦ hxt.trans (hq j).1.le
-    simp only [indicator_of_mem (hx _), indicator_of_mem (show x ∈ Iic t from hxt)]
-    exact tendsto_const_nhds
-  · rw [indicator_of_notMem (show x ∉ Iic t from not_le.2 hxt)]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hqt.eventually (gt_mem_nhds hxt)] with j hj
-    rw [indicator_of_notMem (show x ∉ Iic (q j : ℝ) from not_le.2 hj)]
+  · exact .of_forall fun j ↦ iff_of_true (mem_Iic.2 (hxt.trans (hq j).le)) (mem_Iic.2 hxt)
+  · filter_upwards [hqt.eventually (gt_mem_nhds hxt)] with j hj
+    exact iff_of_false (mt mem_Iic.1 (not_le.2 hj)) (mt mem_Iic.1 (not_le.2 hxt))
 
 /-- The singleton indicators `1_{{t}}` of an uncountable type are not pointwise separable: at a
 point `t` outside a countable `T₀`, every indicator of a point of `T₀` vanishes, while the indicator
@@ -179,10 +171,8 @@ theorem not_isPointwiseSeparable_indicator_singleton [Uncountable T] :
     by_contra! h
     exact not_countable (countable_univ_iff.1 (hT₀.mono fun t _ ↦ h t))
   obtain ⟨s, hsT₀, hst⟩ := hs t
-  have hzero : ∀ j, ({s j} : Set T).indicator (fun _ ↦ (1 : ℝ)) t = 0 := fun j ↦
-    indicator_of_notMem (fun h ↦ ht (by rw [mem_singleton_iff.1 h]; exact hsT₀ j)) _
-  have := tendsto_nhds_unique (hst t) (by simpa only [hzero] using tendsto_const_nhds)
-  simp at this
+  obtain ⟨j, hj⟩ := ((tendsto_indicator_const_apply_iff_eventually _ (1 : ℝ) t).1 (hst t)).exists
+  exact ht (by rw [mem_singleton_iff.1 (hj.2 (mem_singleton t))]; exact hsT₀ j)
 
 end TauCeti
 
@@ -191,16 +181,14 @@ namespace RKHS
 open TauCeti
 
 variable {𝕜 H X V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-  [CompleteSpace V] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  [RKHS 𝕜 H X V] [TopologicalSpace X] [SeparableSpace X] [SeparableSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [RKHS 𝕜 H X V] [SeparableSpace H]
 
-/-- In a reproducing kernel Hilbert space on a separable space, with values in a separable space
-and kernel sections `x ↦ kerFun H x v` continuous in `x`, every set of functions of the space is
-a pointwise separable class. For a scalar kernel, continuity of `(x, y) ↦ kernel H x y` suffices
-(`RKHS.continuous_kernel_iff_continuous_kerFun`). -/
-theorem isPointwiseSeparable_coe (h : ∀ v, Continuous fun x ↦ kerFun H x v) (s : Set H) :
+/-- In a separable reproducing kernel Hilbert space, every set of functions of the space is a
+pointwise separable class: norm convergence implies pointwise convergence. The space is separable
+when its domain and its value space are separable and its kernel sections `x ↦ kerFun H x v` are
+continuous (`RKHS.separableSpace_of_continuous_kerFun`). -/
+theorem isPointwiseSeparable_coe (s : Set H) :
     IsPointwiseSeparable fun (f : s) (x : X) ↦ (f : H) x := by
-  have := separableSpace_of_continuous_kerFun h
   have : SeparableSpace s := (IsSeparable.of_separableSpace s).separableSpace
   exact isPointwiseSeparable_of_continuous fun x ↦
     (continuous_eval_const x).comp continuous_subtypeVal
