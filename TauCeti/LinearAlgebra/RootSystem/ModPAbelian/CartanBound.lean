@@ -290,7 +290,7 @@ private theorem eq_zero_DH_of_fork (hn : 3 < n)
 
 /-- In type `D^ℍ`, consider a path that starts at the last node. Then `c` vanishes from there to the
 current node, as long as that is not a node of the fork. -/
-private theorem eq_zero_DH_of_last (hn : 3 < n) (hm : (m : ℕ) + 1 = n) (hcm : c m = 0)
+private theorem eq_zero_DH_of_last (hm : (m : ℕ) + 1 = n) (hcm : c m = 0)
     (h : ReflTransGen (Step (CartanMatrix.D n) c) m a) (j : Fin n) (haj : a ≤ j)
     (hj : 2 ≤ (j : ℕ)) : c j = 0 := by
   refine eq_zero_of_reflTransGen (S := fun l : Fin n ↦ {j : Fin n | l ≤ j ∧ 2 ≤ (j : ℕ)}) ?_
@@ -307,7 +307,7 @@ private theorem eq_zero_DH_of_last_of_lt_two (hn : 3 < n) (htwo : ∀ x : A, 2 �
     (hrow : ∑ j, CartanMatrix.D n s j • c j = 0)
     (h : ReflTransGen (Step (CartanMatrix.D n) c) m a) : c a = 0 := by
   have hc (j : Fin n) (hj : 2 ≤ (j : ℕ)) : c j = 0 :=
-    eq_zero_DH_of_last hn hm hcm h j (by simp only [Fin.le_def]; omega) hj
+    eq_zero_DH_of_last hm hcm h j (by simp only [Fin.le_def]; omega) hj
   have hcs : c s = 0 := by
     refine htwo _ ?_
     have := smul_eq_zero_of_row hrow (l' := s) fun j hj hj' ↦ hc j ?_
@@ -364,7 +364,7 @@ private theorem eq_zero_of_reflTransGen_step (t : ModPAbelianType) (ht : t.dynki
     · by_cases ha : (a : ℕ) < 2
       · obtain ⟨htwo, s, hs, hrow⟩ := hfork n rfl hm' ha
         exact eq_zero_DH_of_last_of_lt_two ht htwo hm' (hc m hm h1) ha hs hrow h
-      · exact eq_zero_DH_of_last ht hm' (hc m hm h1) h a le_rfl (not_lt.mp ha)
+      · exact eq_zero_DH_of_last hm' (hc m hm h1) h a le_rfl (not_lt.mp ha)
 
 private theorem mem_cocharacterNodes_of_eq_DH {t : ModPAbelianType} {n : ℕ} (h : t = DH n)
     {i : Fin t.dynkinType.rank} : i ∈ t.cocharacterNodes ↔ (i : ℕ) < 2 := by
@@ -378,9 +378,8 @@ private theorem mem_testNodes_of_eq_DH {t : ModPAbelianType} {n : ℕ} (h : t = 
 
 private theorem cartanMatrix_of_eq_DH {t : ModPAbelianType} {n : ℕ} (h : t = DH n)
     (i j : Fin t.dynkinType.rank) : t.dynkinType.cartanMatrix i j =
-      if (i : ℕ) = j then 2 else if n ≤ 2 then 0 else if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1
-      else if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else if (i : ℕ) + 1 = j ∧ (i : ℕ) ≥ 2 then -1
-      else if (j : ℕ) + 1 = i ∧ (j : ℕ) ≥ 2 then -1 else 0 := by
+      if i = j then 2 else if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
+        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
   subst h
   simp only [dynkinType_DH, DynkinType.cartanMatrix_D]
   exact cartanMatrix_D_apply _ _

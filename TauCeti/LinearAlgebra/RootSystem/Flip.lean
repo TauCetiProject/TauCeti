@@ -442,8 +442,7 @@ theorem weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (y 
 /-- **The pairing of weights and coweights is Weyl-invariant**, for the two actions identified by
 `RootPairing.weylGroupFlipEquiv`. -/
 theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w : P.weylGroup) (x : M)
-    (y : N) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • y) = P.toLinearMap x y := by
-  rw [weylGroupFlipEquiv_smul]
-  exact (Equiv.toLinearMap_weightEquiv _ x _).trans (by simp)
+    (y : N) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • y) = P.toLinearMap x y :=
+  Equiv.toLinearMap_weightEquiv_autFlip (w : P.Aut) x y
 
 end RootPairing

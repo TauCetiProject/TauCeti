@@ -222,13 +222,14 @@ theorem sum_range_chainEntry_mul_affine {R : Type*} [NonAssocRing R] {n m : ℕ}
 
 /-! ### The rows of the Cartan matrix of type `D` -/
 
-/-- The entries of the Cartan matrix of type `D` in terms of the values of the indices. -/
+/-- An entry of `CartanMatrix.D n` is `2` on the diagonal, `-1` at the edges of the diagram and `0`
+otherwise, with the edge condition written as a single disjunction. -/
 theorem cartanMatrix_D_apply {n : ℕ} (i j : Fin n) :
-    CartanMatrix.D n i j =
-      if (i : ℕ) = j then 2 else if n ≤ 2 then 0 else if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1
-      else if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else if (i : ℕ) + 1 = j ∧ (i : ℕ) ≥ 2 then -1
-      else if (j : ℕ) + 1 = i ∧ (j : ℕ) ≥ 2 then -1 else 0 := by
-  simp only [CartanMatrix.D, of_apply, Fin.ext_iff]
+    CartanMatrix.D n i j = if i = j then 2 else
+      if ¬ n ≤ 2 ∧ ((i.val = 2 ∧ j.val < 2) ∨ (j.val = 2 ∧ i.val < 2) ∨
+        (i.val + 1 = j.val ∧ 2 ≤ i.val) ∨ (j.val + 1 = i.val ∧ 2 ≤ j.val)) then -1 else 0 := by
+  simp only [CartanMatrix.D, of_apply]
+  split_ifs <;> omega
 
 /-- The rows of the Cartan matrix of type `D` at the two fork nodes `0` and `1`, which are joined
 only to the branch node `2`. -/

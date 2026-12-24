@@ -122,8 +122,7 @@ theorem finite_testGaps [Finite ι] : (L.testGaps ω μ lam S).Finite := by
 /-- If some weight in the orbits lies in `S`, then the infimum of the gaps of `S` is attained. -/
 theorem isLeast_sInf_testGaps [Finite ι] (h : (L.testGaps ω μ lam S).Nonempty) :
     IsLeast (L.testGaps ω μ lam S) (sInf (L.testGaps ω μ lam S)) :=
-  have hbdd := (L.finite_testGaps ω μ lam S).bddBelow
-  ⟨Int.csInf_mem h hbdd, fun _ hz ↦ csInf_le hbdd hz⟩
+  h.isLeast_csInf (L.finite_testGaps ω μ lam S)
 
 /-- If the test weights are dominant and `lam ≤ μ` is dominant, then the gaps are nonnegative. -/
 theorem nonneg_of_mem_testGaps [Finite ι] (hω : ∀ i ∈ L.testNodes, ω i ∈ dominantChamber P b)
