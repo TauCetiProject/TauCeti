@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # `L²` pairings, membership and pointwise bounds
@@ -44,13 +45,10 @@ theorem MeasureTheory.L2.mul_norm_sq_le_re_inner_of_ae {𝕜 E : Type*} [RCLike 
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {f g : Lp E 2 μ} {c : ℝ}
     (h : ∀ᵐ x ∂μ, c * ‖f x‖ ^ 2 ≤ RCLike.re ⟪g x, f x⟫_𝕜) :
     c * ‖f‖ ^ 2 ≤ RCLike.re ⟪g, f⟫_𝕜 := by
-  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜) f, L2.inner_def, L2.inner_def,
-    ← integral_re (L2.integrable_inner f f), ← integral_re (L2.integrable_inner g f),
-    ← integral_const_mul]
-  refine integral_mono_ae ((L2.integrable_inner f f).re.const_mul c)
-    (L2.integrable_inner g f).re ?_
-  filter_upwards [h] with x hx
-  rwa [inner_self_eq_norm_sq]
+  rw [← Lp.integral_norm_sq_eq_norm_sq, ← integral_const_mul, L2.inner_def,
+    ← integral_re (L2.integrable_inner g f)]
+  exact integral_mono_ae (((Lp.memLp f).integrable_norm_pow two_ne_zero).const_mul c)
+    (L2.integrable_inner g f).re h
 
 namespace TauCeti
 
