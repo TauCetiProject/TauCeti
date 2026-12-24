@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NahmSeries.BlochClass
 public import TauCeti.NumberTheory.NahmSeries.CoordinateRing
 import Mathlib.Algebra.Group.Submonoid.Units
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Subring.AdjoinInv
 
 /-!
@@ -200,16 +199,11 @@ section Evaluation
 
 open NahmCoordinateRing (eval)
 
-private theorem ringHom_eval (f : R →+* S) (x : NahmCoordinateRing ℤ A ε) :
-    f (eval ℤ s x) = eval ℤ (s.map f) x := by
-  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_toRingHom] using
-    DFunLike.congr_fun (NahmCoordinateRing.comp_eval f.toIntAlgHom s) x
-
 /-- Integral evaluation followed by inclusion agrees with evaluation in the ambient ring. -/
 @[simp]
 theorem coe_eval (x : NahmCoordinateRing ℤ A ε) :
     (eval ℤ (solution s hΔ) x : R) = eval ℤ s x := by
-  rw [← Subring.subtype_apply, ringHom_eval, solution_map_subtype]
+  rw [← Subring.subtype_apply, NahmCoordinateRing.ringHom_eval, solution_map_subtype]
 
 /-- Without extra denominators the model is exactly the image of the universal coordinate
 ring under evaluation. -/
@@ -305,7 +299,7 @@ theorem solution_map : (solution s hΔ).map (map s hΔ hu f ht hd) = solution t 
 theorem map_eval (x : NahmCoordinateRing ℤ A ε) :
     map s hΔ hu f ht hd (NahmCoordinateRing.eval ℤ (solution s hΔ) x) =
       NahmCoordinateRing.eval ℤ (solution t hu) x := by
-  rw [ringHom_eval, solution_map]
+  rw [NahmCoordinateRing.ringHom_eval, solution_map]
 
 /-- Transport of the doubled integral Bloch class under the same map of models. -/
 -- Give the model-specific target priority over the general signed-equation map rule.

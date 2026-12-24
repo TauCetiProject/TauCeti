@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.NumberTheory.Nahm.Clearing
 public import TauCeti.NumberTheory.NahmSeries.Equations
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # The coordinate ring of nondegenerate Nahm solutions
@@ -54,6 +55,7 @@ gives an isomorphism of coordinate rings (`TauCeti.NahmCoordinateRing.reindex`).
   by their values on the universal solution.
 * `TauCeti.NahmCoordinateRing.solution_map_eval`: evaluation at `s` sends the universal solution
   to `s`.
+* `TauCeti.NahmCoordinateRing.ringHom_eval`: evaluation over ℤ commutes with ring homomorphisms.
 * `TauCeti.NahmCoordinateRing.not_exists_eval_two_zmod_five`: the degenerate solution `z = 2` of
   `1 - z = z ^ 2` over `ZMod 5` has no evaluation.
 
@@ -254,6 +256,13 @@ theorem comp_eval (f : S →ₐ[k] T) (s : NondegenerateNahmSolution A ε S) :
     f.comp (eval k s) = eval k (s.map f) := by
   ext i
   simp
+
+/-- Evaluation over ℤ commutes with ring homomorphisms of the target rings. -/
+theorem ringHom_eval (f : S →+* T) (s : NondegenerateNahmSolution A ε S)
+    (x : NahmCoordinateRing ℤ A ε) :
+    f (eval ℤ s x) = eval ℤ (s.map f) x := by
+  simpa only [AlgHom.comp_apply, RingHom.toIntAlgHom_apply, RingHom.toIntAlgHom_toRingHom] using
+    DFunLike.congr_fun (comp_eval f.toIntAlgHom s) x
 
 variable (k A ε S) in
 /-- **The universal property of the coordinate ring.** `k`-algebra homomorphisms from
