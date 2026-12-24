@@ -10,7 +10,9 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Dual.Line
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The positive ball of a Hermitian matrix
@@ -99,10 +101,9 @@ theorem exists_mem_positiveBall_symm_eq_smul {H : Matrix n n 𝕜}
     ext <;> simp [hc]
   -- the form is multiplied by `c * star c = ‖c‖ ^ 2`
   have hscale (c : 𝕜) : re ((c • x) ⬝ᵥ H *ᵥ star (c • x)) = ‖c‖ ^ 2 * re (x ⬝ᵥ H *ᵥ star x) := by
-    have : (c • x) ⬝ᵥ H *ᵥ star (c • x) = ((‖c‖ ^ 2 : ℝ) : 𝕜) * (x ⬝ᵥ H *ᵥ star x) := by
-      simp only [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, star_def,
-        ofReal_pow, ← mul_conj]
-      ring
+    have := Hᵀ.comp_smul_dotProduct_mulVec_smul (starRingEnd 𝕜) c x
+    simp only [TauCeti.starRingEnd_comp_eq_star, dotProduct_transpose_mulVec, RCLike.conj_mul,
+      ← ofReal_pow] at this
     rw [this, re_ofReal_mul]
   refine ⟨_, ?_, _, inv_ne_zero hc, hb⟩
   rw [mem_positiveBall, hb, hscale]

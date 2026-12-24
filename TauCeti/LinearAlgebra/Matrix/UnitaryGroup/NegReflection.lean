@@ -32,8 +32,10 @@ negative reflection unless `2 = 0`; the statement that needs `B (u, u) ≠ 0` sa
   negative reflection.
 * `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: `H (-R)` is positive definite when
   `B (u, u) > 0` and `B (y, y) < 0` for every `y ≠ 0` with `B (u, y) = 0`.
-* `Matrix.IsNegReflection.exists_eq_neg_val_reflection`: conversely, a negative reflection `J`
-  with `H J` positive definite is `-R` for the reflection `R` in a vector `u` with `B (u, u) > 0`.
+* `Matrix.IsNegReflection.exists_eq_neg_val_reflection`: a partial converse in characteristic
+  other than `2`. A negative reflection `J` with `H J` positive definite is `-R` for the
+  reflection `R` in a vector `u` with `B (u, u) > 0`; negativity of `B` on the orthogonal
+  complement of `u` is not part of the conclusion.
 
 ## References
 
@@ -105,8 +107,9 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [StarRing K]
 
 /-- **Negative reflections with a positive form.** Let `H` be Hermitian and `J` a negative
 reflection with `H J` positive definite. Then `J = -R` for the reflection `R` in a vector `u` with
-`uᴴ H u > 0` (`Matrix.unitaryGroupOf.reflection`). This is the converse of
-`Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`. -/
+`uᴴ H u > 0` (`Matrix.unitaryGroupOf.reflection`). The field must have characteristic other than
+`2`. This is a partial converse of `Matrix.unitaryGroupOf.posDef_mul_neg_val_reflection`: it does
+not conclude that `B` is negative on the nonzero vectors orthogonal to `u`. -/
 theorem exists_eq_neg_val_reflection [PartialOrder K] [NeZero (2 : K)]
     {H J : Matrix n n K} (hH : H.IsHermitian) (hJ : J.IsNegReflection)
     (hHJ : (H * J).PosDef) :
