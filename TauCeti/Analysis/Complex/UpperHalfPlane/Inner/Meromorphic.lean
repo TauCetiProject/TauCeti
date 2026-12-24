@@ -29,7 +29,7 @@ statement about orders only needs `θ` to be meromorphic on `ℂ`):
   (`TauCeti.IsUpperHalfPlaneInner.meromorphicOrderAt_conj`), so the poles of `θ` are the
   conjugates of its zeros, with the same multiplicities;
 * `θ` is analytic on the closed upper half-plane, with modulus `1` on `ℝ`
-  (`TauCeti.IsUpperHalfPlaneInner.analyticAt`,
+  (`TauCeti.IsUpperHalfPlaneInner.analyticAt_of_meromorphicNFOn`,
   `TauCeti.IsUpperHalfPlaneInner.norm_ofReal_eq_one`): it has neither zeros nor poles on `ℝ`.
 
 The zeros of a meromorphic inner function in `ℂ₊` do not accumulate in `ℂ`: each compact set
@@ -162,8 +162,7 @@ theorem meromorphicOrderAt_ne_top (hθ : IsUpperHalfPlaneInner θ) (hm : Meromor
     meromorphicOrderAt θ z ≠ ⊤ := by
   obtain ⟨w, hw, hw0⟩ := hθ.exists_ne_zero
   refine hm.exists_meromorphicOrderAt_ne_top_iff_forall.1 ⟨w, ?_⟩ z
-  have ha := hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hw)
-  rw [ha.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.2 hw0]
+  rw [(hθ.analyticAt hw).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.2 hw0]
   exact WithTop.zero_ne_top
 
 /-- A meromorphic inner function has order `0` at each real point. -/
@@ -199,12 +198,12 @@ theorem eq_inv_conj (z : ℂ) : θ z = (conj (θ (conj z)))⁻¹ := by
 
 /-- A meromorphic inner function in normal form is analytic at each point of the closed upper
 half-plane. -/
-theorem analyticAt {z : ℂ} (hz : 0 ≤ z.im) : AnalyticAt ℂ θ z := by
+theorem analyticAt_of_meromorphicNFOn {z : ℂ} (hz : 0 ≤ z.im) : AnalyticAt ℂ θ z := by
   rcases hz.eq_or_lt with hz | hz
   · rw [← (hm (mem_univ z)).meromorphicOrderAt_nonneg_iff_analyticAt,
       ← show (z.re : ℂ) = z from Complex.ext rfl hz,
       hθ.meromorphicOrderAt_ofReal (meromorphicOn_univ.1 hm.meromorphicOn)]
-  · exact hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
+  · exact hθ.analyticAt hz
 
 /-- A meromorphic inner function in normal form has modulus `1` at every real point. In particular
 it has neither zeros nor poles on `ℝ`. -/
@@ -231,8 +230,7 @@ theorem existsUnique_meromorphicNFOn (hθ : IsMeromorphicInner θ) :
   refine ⟨toMeromorphicNFOn Θ univ, ⟨meromorphicNFOn_toMeromorphicNFOn Θ univ, fun z hz ↦ ?_⟩,
     fun Φ ⟨hΦ, hθΦ⟩ ↦ ?_⟩
   · -- `Θ` is analytic at the points of the upper half-plane, so its value there is unchanged.
-    have ha : AnalyticAt ℂ Θ z := (hθ.1.differentiableOn.congr fun w hw ↦ (hθΘ hw).symm).analyticAt
-      (isOpen_upperHalfPlaneSet.mem_nhds hz)
+    have ha : AnalyticAt ℂ Θ z := (hθΘ.isUpperHalfPlaneInner_iff.1 hθ.1).analyticAt hz
     rw [hθΘ hz, toMeromorphicNFOn_eq_toMeromorphicNFAt hΘ' (mem_univ z),
       toMeromorphicNFAt_eq_self.2 ha.meromorphicNFAt]
   · refine funext fun w ↦ hΦ.eqOn_of_isPreconnected (meromorphicNFOn_toMeromorphicNFOn Θ univ)

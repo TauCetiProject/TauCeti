@@ -83,6 +83,10 @@ theorem differentiableOn (hθ : IsUpperHalfPlaneInner θ) :
     DifferentiableOn ℂ θ upperHalfPlaneSet :=
   hθ.1
 
+/-- An inner function is analytic at each point of the open upper half-plane. -/
+theorem analyticAt (hθ : IsUpperHalfPlaneInner θ) {z : ℂ} (hz : 0 < z.im) : AnalyticAt ℂ θ z :=
+  hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
+
 /-- The boundary function of an inner function has modulus `1` almost everywhere. -/
 theorem ae_norm_upperHalfPlaneBoundaryFun (hθ : IsUpperHalfPlaneInner θ) :
     ∀ᵐ x : ℝ, ‖upperHalfPlaneBoundaryFun θ x‖ = 1 :=

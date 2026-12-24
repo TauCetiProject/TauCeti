@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.Complex.HermiteBiehler
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Meromorphic
+import TauCeti.Analysis.Complex.Conformal.Reflection.Principle
 import TauCeti.Analysis.Complex.DivisorFactorization
 import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.PrescribedZeros
-import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.Meromorphic.Divisor
 
@@ -122,7 +122,7 @@ private theorem exists_clear_poles (hθ : IsUpperHalfPlaneInner θ) (hm : Meromo
     omega
   refine ⟨P, toMeromorphicNFOn (θ * P) univ, fun z ↦ (hP z (mem_univ z)).differentiableAt,
     fun z ↦ (hQa z (mem_univ z)).differentiableAt, fun z hz ↦ ?_, ?_⟩
-  · have ha := hθ.analyticAt hm hz
+  · have ha := hθ.analyticAt_of_meromorphicNFOn hm hz
     have h0 : 0 ≤ D z := by
       simpa [hDz] using ha.meromorphicOrderAt_nonneg
     refine ⟨(hP z (mem_univ z)).analyticOrderAt_eq_zero.1 ?_, ?_⟩
@@ -158,7 +158,13 @@ theorem IsMeromorphicInner.exists_isHermiteBiehler (hθ : IsMeromorphicInner θ)
     have h : Real.exp (g x).re * ‖P x‖ = ‖P x‖ := by
       simpa [hQn, norm_mul, norm_exp] using congrArg norm (hQg x).symm
     exact (Real.exp_eq_one_iff _).1 ((mul_eq_right₀ (norm_ne_zero_iff.2 (hP0 x))).1 h)
-  have hgc := hg.conj_apply_conj_eq_neg hre
+  have hgc (z : ℂ) : conj (g (conj z)) = -g z := by
+    -- `I * g` is real on `ℝ`, so it commutes with conjugation.
+    have h := apply_conj_eq_conj_of_real_on_axis (f := fun w ↦ I * g w) (x := 0) isOpen_univ
+      isPreconnected_univ (mapsTo_univ _ _) (mem_univ _) (hg.const_mul I).differentiableOn
+      (fun w _ hw ↦ by simpa [conj_eq_iff_re.1 (conj_eq_iff_im.2 hw)] using hre w.re) (mem_univ z)
+    have h' : g (conj z) = -conj (g z) := mul_left_cancel₀ I_ne_zero (by simpa using h)
+    simp [h']
   have hH0 (z : ℂ) (hz : 0 ≤ z.im) : P z * cexp (-g z / 2) ≠ 0 :=
     mul_ne_zero (hPQ z hz).1 (exp_ne_zero _)
   have hquot (z : ℂ) (hz : 0 < z.im) :

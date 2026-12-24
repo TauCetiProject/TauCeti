@@ -77,7 +77,8 @@ theorem not_isMeromorphicInner_cexp_neg_I_div :
   have hc : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 1) := by
     have h0 : ContinuousAt (fun y : ℝ ↦ ‖Θ (y * I)‖) 0 :=
       (ContinuousAt.comp (f := fun y : ℝ ↦ (y : ℂ) * I)
-        (by simpa using (hi.analyticAt hΘ (z := 0) (by simp)).continuousAt) (by fun_prop)).norm
+        (by simpa using (hi.analyticAt_of_meromorphicNFOn hΘ (z := 0) (by simp)).continuousAt)
+        (by fun_prop)).norm
     have h1 : ‖Θ 0‖ = 1 := by simpa using hi.norm_ofReal_eq_one hΘ 0
     simpa [h1] using h0.tendsto.mono_left nhdsWithin_le_nhds
   have hz : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 0) := by
