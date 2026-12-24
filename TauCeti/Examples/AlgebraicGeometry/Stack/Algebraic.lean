@@ -7,7 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.SchemeOverSpf.FunctorOfPoints
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
-public import Mathlib.RingTheory.AdicCompletion.Completeness
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Flat.Ideal
 
 /-!
@@ -60,10 +61,8 @@ private lemma nonempty_of_smoothAtlas_ofSpf [Nontrivial A] {I : Ideal A} (hI : I
     {U : Scheme.{u}} {α : Scheme.fppfTopology.yoneda.obj U ⟶ spfSheaf A}
     (ha : SmoothAtlas (X := (ofSheaf (spfSheaf A)).toSchPseudofunctor) (U := U) (ofSheafMap α)) :
     Nonempty U := by
-  have : Nontrivial (A ⧸ I) := by
-    refine Ideal.Quotient.nontrivial_iff.2 fun h ↦ ?_
-    have : IsAdicComplete (⊤ : Ideal A) A := h ▸ hI.isAdicComplete
-    exact not_subsingleton A this.toIsHausdorff.subsingleton
+  have : Nontrivial (A ⧸ I) :=
+    Ideal.Quotient.nontrivial_iff.2 hI.isAdicComplete.toIsHausdorff.ne_top
   let T := Spec (.of (A ⧸ I))
   let x : T := Nonempty.some inferInstance
   obtain ⟨L, _, _, y, -⟩ := Spaces.SurjectiveOnPoints.iff_forall_exists.1
@@ -130,7 +129,6 @@ theorem not_exists_smoothAtlas_ofSpf_powerSeries (k : Type u) [CommRing k] [Nont
     ¬ ∃ (U : Scheme.{u}) (a : (ofScheme U).toSchPseudofunctor ⟶
       (ofSheaf (spfSheaf k⟦X⟧)).toSchPseudofunctor), SmoothAtlas a :=
   have : IsAdicRing k⟦X⟧ := ⟨_, Submodule.fg_span_singleton _, hX, inferInstance⟩
-  not_exists_smoothAtlas_ofSpf (mem_nonZeroDivisors_iff_right.2 fun _ hf ↦
-    PowerSeries.mul_X_cancel (hf.trans (zero_mul _).symm)) hX
+  not_exists_smoothAtlas_ofSpf (MvPowerSeries.X_mem_nonZeroDivisors (i := ())) hX
 
 end TauCeti.AlgebraicGeometry

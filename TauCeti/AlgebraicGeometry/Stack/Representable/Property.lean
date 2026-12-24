@@ -235,10 +235,11 @@ theorem representableProperty_ofSheafMap_iff {P : MorphismProperty SchemePreshea
   · let s : Scheme.fppfTopology.yoneda.obj T ⟶ G := ⟨t⟩
     obtain ⟨φ, hφ, hfst⟩ := key s
     refine ⟨?_, ?_⟩
-    · exact ((isRepresentableBySpace_ofSheaf_iff _).1
-        ((isRepresentableBySpace_iff_of_isEquivalence φ).2
-          ((isRepresentableBySpaces_iff _).1 h.isRepresentableBySpaces (ofSheafMap s)))).of_iso
-            (hsq s).isoPullback
+    · refine Spaces.IsAlgebraicSpace.of_iso (hsq s).isoPullback
+        ((isRepresentableBySpace_ofPresheaf_iff _).1 ?_)
+      rw [← ofSheaf_toSchPseudofunctor]
+      exact (isRepresentableBySpace_iff_of_isEquivalence φ).2
+        ((isRepresentableBySpaces_iff _).1 h.isRepresentableBySpaces (ofSheafMap s))
     · rw [← (hsq s).isoPullback_inv_snd, P.cancel_left_of_respectsIso]
       exact ((representableProperty_iff _ _).1 h).2 _ φ _ hφ hfst
   · obtain ⟨s, rfl⟩ := exists_ofSheafMap_eq y

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.SchemeOverSpf.Basic
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
-public import Mathlib.CategoryTheory.RestrictedYoneda
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!

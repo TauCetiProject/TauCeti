@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Morphism
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Quotient
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Schemes over a formal spectrum
@@ -130,22 +131,16 @@ theorem mem_range_toSpec_iff (hI : IsAdic I) {f : W ⟶ Spec (.of A)} :
     f ∈ Set.range (toSpec (W := W) (A := A)) ↔ Set.range f ⊆ PrimeSpectrum.zeroLocus I := by
   let φ : A →+* (ofScheme.obj W).presheaf.obj (op ⊤) :=
     ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom
-  -- `φ a` is invertible at `x` exactly when `f x` lies in the basic open set of `a`.
-  have hφ (a : A) (x : W) : a ∈ (f x).asIdeal ↔ x ∉ W.basicOpen (φ a) := by
-    have h : f ⁻¹ᵁ PrimeSpectrum.basicOpen a = W.basicOpen (φ a) := by
-      rw [← basicOpen_eq_of_affine (R := .of A), Scheme.preimage_basicOpen_top]
-      -- By definition, `φ a` is `f.appTop` applied to the global function of `a`.
-      rfl
-    -- By definition, the points of the basic open set of `a` are the primes not containing `a`.
-    rw [← h]
-    exact not_not.symm
+  -- `φ a` vanishes at `x` exactly when `a` lies in the prime `f x`.
+  have hφ (a : A) (x : W) :
+      a ∈ (f x).asIdeal ↔ W.toLocallyRingedSpace.Γevaluation x (φ a) = 0 := by
+    rw [← f.ker_Γevaluation_residueFieldMap x, Scheme.Γevaluation_naturality, RingHom.mem_ker]
+    rfl
   have hcont : ContinuousOnAffines (ofScheme.obj W) A φ ↔
       Set.range f ⊆ PrimeSpectrum.zeroLocus I :=
     (continuousOnAffines_iff_residue hI φ).trans
-      ⟨fun h _ ⟨x, hx⟩ a ha ↦ hx ▸ (hφ a x).2
-          ((LocallyRingedSpace.Γevaluation_eq_zero_iff_notMem_basicOpen _ x _).1 (h a ha x)),
-        fun h a ha x ↦ (LocallyRingedSpace.Γevaluation_eq_zero_iff_notMem_basicOpen _ x _).2
-          ((hφ a x).1 (h ⟨x, rfl⟩ ha))⟩
+      ⟨fun h _ ⟨x, hx⟩ a ha ↦ hx ▸ (hφ a x).2 (h a ha x),
+        fun h a ha x ↦ (hφ a x).1 (h ⟨x, rfl⟩ ha)⟩
   refine ⟨?_, fun h ↦ ⟨homOfContinuousOnAffines φ (hcont.2 h), ?_⟩⟩
   · rintro ⟨g, rfl⟩
     refine hcont.1 ?_
