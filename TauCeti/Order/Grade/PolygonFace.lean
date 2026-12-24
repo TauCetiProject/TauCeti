@@ -13,9 +13,10 @@ public import TauCeti.Order.Grade.FlagVector
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.Basic
 
 /-!
-# The face lattice of a polygon
+# The face poset of a polygon
 
 For `m ≥ 1` this file defines the poset `TauCeti.PolygonFace m` of faces of an `m`-gon: the empty
 face `⊥`, the `m` vertices, the `m` edges and the whole polygon `⊤`. The vertices and the edges are
@@ -238,7 +239,7 @@ theorem grade_vertex (i : Fin m) : grade ℕ (vertex i) = 1 := (rfl)
 @[simp]
 theorem grade_edge (i : Fin m) : grade ℕ (edge i) = 2 := (rfl)
 
-/-- The face lattice of a polygon has rank `3`. -/
+/-- The face poset of a polygon has rank `3`. -/
 @[simp]
 theorem grade_top : grade ℕ (⊤ : PolygonFace m) = 3 := (rfl)
 
@@ -250,7 +251,7 @@ theorem grade_eq_one_iff {x : PolygonFace m} : grade ℕ x = 1 ↔ ∃ i, vertex
 theorem grade_eq_two_iff {x : PolygonFace m} : grade ℕ x = 2 ↔ ∃ i, edge i = x := by
   cases x <;> simp
 
-/-- Every vertex is an atom of the face lattice. -/
+/-- Every vertex is an atom of the face poset. -/
 @[simp]
 theorem isAtom_vertex (i : Fin m) : IsAtom (vertex i) :=
   bot_covBy_iff.1 ((covBy_iff_lt_covBy_grade (𝕆 := ℕ)).2 ⟨bot_lt_vertex i, by simp⟩)
@@ -260,7 +261,7 @@ theorem vertex_covBy_edge {i j : Fin m} : vertex i ⋖ edge j ↔ i = j ∨ i = 
   rw [covBy_iff_lt_covBy_grade (𝕆 := ℕ)]
   simp
 
-/-- Every edge is a coatom of the face lattice. -/
+/-- Every edge is a coatom of the face poset. -/
 @[simp]
 theorem isCoatom_edge (i : Fin m) : IsCoatom (edge i) :=
   covBy_top_iff.1 ((covBy_iff_lt_covBy_grade (𝕆 := ℕ)).2 ⟨edge_lt_top i, by simp⟩)
@@ -284,9 +285,6 @@ theorem flagF_singleton_two : flagF (PolygonFace m) {2} = m := by
 /-- In an `m`-gon with `m ≥ 2` there are `2 * m` pairs of an edge and a vertex on it. -/
 @[simp]
 theorem flagF_pair_one_two (hm : 2 ≤ m) : flagF (PolygonFace m) {1, 2} = 2 * m := by
-  have hne (i : Fin m) : i + 1 ≠ i := by
-    simp
-    omega
   rw [flagF_pair _ one_lt_two]
   let f : Fin m × Bool →
       {p : PolygonFace m × PolygonFace m // p.1 < p.2 ∧ grade ℕ p.1 = 1 ∧ grade ℕ p.2 = 2} :=
@@ -295,8 +293,8 @@ theorem flagF_pair_one_two (hm : 2 ≤ m) : flagF (PolygonFace m) {1, 2} = 2 * m
   have hf : f.Bijective := by
     refine ⟨?_, ?_⟩
     · rintro ⟨i, b⟩ ⟨j, c⟩ h
-      have hi := hne i
-      have hj := hne j
+      have hi := add_one_ne_self hm i
+      have hj := add_one_ne_self hm j
       cases b <;> cases c <;> simp [f] at h <;> grind
     · rintro ⟨⟨x, y⟩, hxy, hx, hy⟩
       obtain ⟨i, rfl⟩ := grade_eq_one_iff.1 hx
