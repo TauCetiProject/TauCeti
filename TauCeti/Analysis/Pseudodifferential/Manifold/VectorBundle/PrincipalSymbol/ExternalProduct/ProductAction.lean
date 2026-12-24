@@ -87,38 +87,6 @@ section Fibre
 variable (Φ₀ : IsometricBundleAction ℂ V₀ E₀ G₁) (Φ₁ : IsometricBundleAction ℂ V₁ E₁ G₁)
   (Ψ₀ : IsometricBundleAction ℂ W₀ F₀ G₂) (Ψ₁ : IsometricBundleAction ℂ W₁ F₁ G₂)
 
-/-- The fibre map of the external tensor product of two isometric actions is the algebraic tensor
-product of their fibre maps. -/
-private theorem externalTensor_apply_eq_map (g : G₁ × G₂) (p : M₁ × M₂)
-    (u : ExternalTensor ℂ E₀ F₀ (g⁻¹ • p)) :
-    Φ₀.externalTensor Ψ₀ g p u =
-      (TensorProduct.map (Φ₀ g.1 p.1).toLinearMap (Ψ₀ g.2 p.2).toLinearMap :
-        ExternalTensor ℂ E₀ F₀ (g⁻¹ • p) →ₗ[ℂ] ExternalTensor ℂ E₀ F₀ p) u := by
-  rw [IsometricBundleAction.externalTensor_apply]
-  exact ExternalTensor.mapIsometry_apply (p := (g.1⁻¹ • p.1, g.2⁻¹ • p.2)) (q := p)
-    (Φ₀ g.1 p.1) (Ψ₀ g.2 p.2) u
-
-/-- The algebraic tensor product of the inverse fibre maps inverts the fibre map of the external
-tensor product of two isometric actions. -/
-private theorem map_symm_externalTensor_apply (g : G₁ × G₂) (p : M₁ × M₂)
-    (u : ExternalTensor ℂ E₀ F₀ (g⁻¹ • p)) :
-    (TensorProduct.map (Φ₀.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap
-        (Ψ₀.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap :
-        ExternalTensor ℂ E₀ F₀ p →ₗ[ℂ] ExternalTensor ℂ E₀ F₀ (g⁻¹ • p))
-      (Φ₀.externalTensor Ψ₀ g p u) = u := by
-  rw [externalTensor_apply_eq_map]
-  have h₁ : (Φ₀.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap ∘ₗ
-      (Φ₀ g.1 p.1).toLinearMap = LinearMap.id :=
-    LinearMap.ext (Φ₀.linearIsometryEquiv_symm_apply_apply g.1 p.1)
-  have h₂ : (Ψ₀.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap ∘ₗ
-      (Ψ₀ g.2 p.2).toLinearMap = LinearMap.id :=
-    LinearMap.ext (Ψ₀.linearIsometryEquiv_symm_apply_apply g.2 p.2)
-  have h := TensorProduct.map_comp (Φ₀.linearIsometryEquiv g.1 p.1).symm.toLinearEquiv.toLinearMap
-    (Ψ₀.linearIsometryEquiv g.2 p.2).symm.toLinearEquiv.toLinearMap (Φ₀ g.1 p.1).toLinearMap
-    (Ψ₀ g.2 p.2).toLinearMap
-  rw [h₁, h₂, TensorProduct.map_id] at h
-  exact (DFunLike.congr_fun h u).symm
-
 /-- Let `S'` and `S` be linear maps between the fibres of the direct sums over `g⁻¹ • p` and `p`. If
 conjugation by the componentwise algebraic tensor products of the fibre maps and of their inverses
 takes `S'` to `S`, then the actions on the orthogonal sums intertwine `S'` and `S`. -/
@@ -157,8 +125,8 @@ private theorem hermitianSum_externalTensor_apply_toProd_symm (g : G₁ × G₂)
             ExternalTensor ℂ E₁ F₁ p →ₗ[ℂ] ExternalTensor ℂ E₁ F₁ (g⁻¹ • p))
         (Φ₀.externalTensor Ψ₀ g p (HermitianSum.toProd _ w).1,
           Φ₁.externalTensor Ψ₁ g p (HermitianSum.toProd _ w).2) = HermitianSum.toProd _ w :=
-    Prod.ext (map_symm_externalTensor_apply Φ₀ Ψ₀ g p _)
-      (map_symm_externalTensor_apply Φ₁ Ψ₁ g p _)
+    Prod.ext (map_linearIsometryEquiv_symm_externalTensor_apply Φ₀ Ψ₀ g p _)
+      (map_linearIsometryEquiv_symm_externalTensor_apply Φ₁ Ψ₁ g p _)
   refine Eq.trans ?_ (congrArg _ (congrArg S' hw)).symm
   exact Prod.ext (externalTensor_apply_eq_map Φ₁ Ψ₀ g p _) (externalTensor_apply_eq_map Φ₀ Ψ₁ g p _)
 

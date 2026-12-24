@@ -111,9 +111,10 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
 omit [CompactSpace M₁] [CompactSpace M₂] [NeZero (n₁ + n₂)] in
 /-- `A_χ(a, a†, b, b†)` is a smooth homogeneous symbol between the two direct sums. This is
 `TauCeti.sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols`
-for the real smooth structures of the external tensor products restricted from their complex ones;
-the statement does not involve these structures. -/
-theorem mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint
+for the real smooth structures of the external tensor products restricted from their complex ones,
+which, unlike that lemma, it does not take as hypotheses; the statement does not involve these
+structures. -/
+theorem sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols_real
     (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
     {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
@@ -393,8 +394,9 @@ private theorem
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n₁) (m := n₂) (M := M₁) (N := M₂) ∞
   -- Move sections of the source by `g⁻¹`, as the averaging theorem asks.
   choose σ hσ using fun g u ↦ hmove g⁻¹ u
-  have hs := mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint χ
-    hk hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
+  have hs :=
+    sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols_real χ hk
+      hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
   obtain ⟨Q, hQ, hQs, hQG⟩ := exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq
     (IG := IG₁.prod IG₂)
     (ρ := (Diffeomorph.prodCongrProdEuclideanHom ℝ n₁ n₂ M₁ M₂ ∞).comp (ρ₁.prodMap ρ₂))

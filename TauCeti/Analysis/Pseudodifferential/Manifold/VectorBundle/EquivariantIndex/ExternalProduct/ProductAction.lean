@@ -25,8 +25,9 @@ sums
 of external tensor products through the tensor products of the factor actions. This file proves the
 equivariant quantization of the cut-off external product `A_χ = A_χ(a, a†, b, b†)`
 (`TauCeti.sectionExternalProductCotangentSymbol`) and the comparison of its equivariant index with
-that of an approximated Fredholm operator for this product action. Every hypothesis on the group
-action is a hypothesis on one of the two factors.
+that of an approximated Fredholm operator for this product action. The smoothness of the product
+action and the equivariance of the external products `A` and `A_χ` follow from hypotheses on the
+two factors; the invariance of the measure on `M₁ × M₂` under `G₁ × G₂` remains a hypothesis.
 
 * There is an elliptic classical operator `R` of order `m` with principal symbol `A_χ` that
   commutes with the action of `G₁ × G₂`. For the direct sums without a Hermitian structure this is
@@ -52,7 +53,7 @@ tensor products of those of the factors.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_hermitianSum_externalTensor`:
   the cut-off external product of equivariant elliptic symbols is the principal symbol of an
   elliptic operator that commutes with `G₁ × G₂`.
-* `TauCeti.exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_externalTensor`:
+* `TauCeti.exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_hermitianSum_externalTensor`:
   a closed equivariant Fredholm operator approximated by classical operators positive relative to
   the uncut external product has the equivariant index of every such quantization.
 
@@ -108,6 +109,10 @@ variable {n₁ n₂ : ℕ} {M₁ M₂ : Type*} [TopologicalSpace M₁] [ChartedS
 
 include hΦ₀ hΦ₁ hΨ₀ hΨ₁
 
+-- This is the composite `(hΦ₀.externalTensor hΨ₀).hermitianSum (hΦ₁.externalTensor hΨ₁)`, stated
+-- once in this small context. It occurs in the public statement of the comparison theorem below;
+-- with the composite written out at its occurrences there, the elaboration of that theorem, in its
+-- larger context of instance hypotheses, exceeds the default heartbeat limit.
 /-- The product action of `G₁ × G₂` on the orthogonal sum `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` over `M₁ × M₂` is
 smooth in trivializations when the actions of `G₁` on `E₀`, `E₁` and of `G₂` on `F₀`, `F₁` are. This
 is the smoothness from which the strong continuity of the representations below is derived. -/
@@ -212,8 +217,8 @@ theorem exists_sectionClassicalPrincipalSymbol_eq_and_apply_eq_hermitianSum_exte
         (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))
         (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
         (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁)) m :=
-    mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint χ hk hq₁
-      hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
+    sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols_real χ hk
+      hq₁ hq₂ hq₁pos hq₂pos ha hb hE₀ hE₁ hF₀ hF₁
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n₁) ∞ G₁ M₁ :=
     ContMDiffSMul.contMDiffConstSMul IG₁
   have : ContMDiffConstSMul 𝓘(ℝ, CoordinateSpace n₂) ∞ G₂ M₂ :=
@@ -286,7 +291,7 @@ This is
 `TauCeti.exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re_inner_uncut_pos`
 for the product action. The smoothness of that action, and the equivariance of the two external
 products, follow from the hypotheses on the factors. -/
-theorem exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_externalTensor
+theorem exists_pos_equivariantIndex_eq_of_re_inner_uncut_pos_hermitianSum_externalTensor
     {m : ℝ} (hm : 0 < m)
     {T : sectionChartSobolevSpace he ψ t ρ hρ β m →L[ℂ]
       LpSection ℂ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)

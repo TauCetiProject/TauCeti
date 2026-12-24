@@ -565,6 +565,10 @@ theorem exists_sectionChartSobolevEquivariantIndex_eq_of_re_inner_uncut_pos
     have h₀ := hAG g x ζ ((Φ.linearIsometryEquiv g x).symm w)
     have h₁ := hAχG g x ζ ((Φ.linearIsometryEquiv g x).symm w)
     rw [Φ.apply_linearIsometryEquiv_symm_apply] at h₀ h₁
+    -- The general theorem states invariance through `κF g x`, `κE g x` and `(α g).symm x`. By
+    -- definition these are `Ψ g x`, the inverse of `Φ.linearIsometryEquiv g x` and `g⁻¹ • x`; the
+    -- last reduction holds since the bodies of `Diffeomorph.smulMonoidHom` and
+    -- `Diffeomorph.constSmul` are exposed.
     change Ψ g x (H τ (g⁻¹ • x) (ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace (n₁ + n₂))
       𝓘(ℝ, CoordinateSpace (n₁ + n₂)) (g • ·) (g⁻¹ • x))) ((Φ.linearIsometryEquiv g x).symm w)) =
         H τ x ζ w

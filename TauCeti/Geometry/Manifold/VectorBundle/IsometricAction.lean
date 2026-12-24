@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Algebra.LieGroup
-public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Prod
 public import TauCeti.Topology.VectorBundle.IsometricAction.HermitianSum
 
@@ -104,12 +103,6 @@ theorem isContMDiff_iff : Φ.IsContMDiff IG I n ↔
 theorem IsContMDiff.of_le {m : ℕ∞ω} (h : Φ.IsContMDiff IG I n) (hmn : m ≤ n) :
     Φ.IsContMDiff IG I m :=
   fun t _ t' _ v ↦ (h t t' v).of_le hmn
-
-variable (IG I n) in
-/-- For a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`. -/
-theorem _root_.contMDiff_inv_smul [LieGroup IG n G] [ContMDiffSMul IG I n G M] :
-    ContMDiff (IG.prod I) I n fun p : G × M ↦ p.1⁻¹ • p.2 :=
-  ((contMDiff_inv IG n).comp contMDiff_fst).smul contMDiff_snd
 
 /-- The inverses `E x → E (g⁻¹ • x)` of the fibre maps of a `C^n` isometric action are `C^n` in
 trivializations, jointly in the group element and the point. -/
@@ -228,6 +221,10 @@ theorem IsContMDiff.prod (h₁ : Φ₁.IsContMDiff IG I n) (h₂ : Φ₂.IsContM
   refine ContMDiffOn.congr (h.mono ?_) fun p _ ↦ ?_
   · exact fun _ hp ↦ ⟨hp.2, hp.1⟩
   · simp only [prod_apply]
+    -- `ContinuousLinearMap.prodMap` applies `A p` and `B p` to the two components by definition,
+    -- and `(Φ₁ g x).toContinuousLinearMap` has the same values as `Φ₁ g x`. The lemma
+    -- `ContinuousLinearMap.coe_prodMap'` does not unify with this goal, which is stated on the
+    -- fibres of the Whitney sum `E₁ ×ᵇ E₂` rather than on the products `E₁ x × E₂ x`.
     rfl
 
 /-- The componentwise action on the orthogonal sum of two Hermitian bundles is `C^n` when both
