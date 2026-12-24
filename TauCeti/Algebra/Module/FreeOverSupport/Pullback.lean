@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.Algebra.Module.FreeOverSupport.Superfluous
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -16,8 +18,7 @@ import TauCeti.LinearAlgebra.Span.Basic
 For surjections `M₁ → M ← M₂` of modules free of the same rank over their scheme-theoretic
 supports, the fibre product is free of that rank over its support if and only if
 `Ann M = Ann M₁ + Ann M₂`, provided the target annihilator lies in the Jacobson radical.
-For nonzero common targets this generalizes the local-ring criterion in
-`Module.isFreeOverSupport_pullback_iff_annihilator_le`.
+Over a local ring the criterion also holds when the common target is zero.
 The proof composes a presentation of the first factor with its surjection to the common target.
 It lifts this composite to the second factor and uses the superfluous kernel of the second
 surjection to show that the lift is surjective.
@@ -80,5 +81,42 @@ theorem IsFreeOverSupport.pullback_iff_annihilator_eq_of_le_jacobson
   rw [h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ hM hf hg hI]
   exact ⟨fun h ↦ le_antisymm h (sup_le (f.annihilator_le_of_surjective hf)
     (g.annihilator_le_of_surjective hg)), fun h ↦ h.le⟩
+
+/-- **Freeness of fibre products over their supports** (Breuil–Herzig–Hu–Morra–Schraen,
+Lemma 8.3.8). Over a local ring, let `M₁`, `M₂`, `M` be free of rank `r` over their supports and
+`f : M₁ ↠ M`, `g : M₂ ↠ M` surjective. Then the fibre product `M₁ ×_M M₂` is free of rank `r` over
+its support if and only if `Ann(M) ⊆ Ann(M₁) + Ann(M₂)`. -/
+theorem isFreeOverSupport_pullback_iff_annihilator_le [IsLocalRing R]
+    (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r) (h : IsFreeOverSupport R M r)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) :
+    IsFreeOverSupport R (f.pullback g) r ↔
+      annihilator R M ≤ annihilator R M₁ ⊔ annihilator R M₂ := by
+  rcases subsingleton_or_nontrivial M with hM | hM
+  · constructor
+    · intro hP
+      obtain ⟨p, hp⟩ := hP.exists_span_eq_top
+      exact annihilator_le_sup_of_span_pullback_eq_top h₁ h₂ hf hp
+    · intro hle
+      obtain ⟨u, hu⟩ := h₁.exists_span_eq_top
+      obtain ⟨w, hw⟩ := h₂.exists_span_eq_top
+      exact isFreeOverSupport_pullback_of_span_eq_top h₁ h₂ h hf hu hw (Subsingleton.elim _ _) hle
+  · have hann : annihilator R M ≤ IsLocalRing.maximalIdeal R :=
+      IsLocalRing.le_maximalIdeal fun h' ↦ not_subsingleton M (annihilator_eq_top_iff.mp h')
+    exact h₁.pullback_iff_annihilator_le_of_le_jacobson h₂ h hf hg
+      (hann.trans (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge)
+
+/-- **Freeness of fibre products over their supports** (Breuil–Herzig–Hu–Morra–Schraen,
+Lemma 8.3.8), with the annihilator condition as an equality. Over a local ring, let `M₁`, `M₂`, `M`
+be free of rank `r` over their supports and `f : M₁ ↠ M`, `g : M₂ ↠ M` surjective. Then the fibre
+product `M₁ ×_M M₂` is free of rank `r` over its support if and only if
+`Ann(M) = Ann(M₁) + Ann(M₂)`. -/
+theorem isFreeOverSupport_pullback_iff_annihilator_eq [IsLocalRing R]
+    (h₁ : IsFreeOverSupport R M₁ r) (h₂ : IsFreeOverSupport R M₂ r) (h : IsFreeOverSupport R M r)
+    (hf : Function.Surjective f) (hg : Function.Surjective g) :
+    IsFreeOverSupport R (f.pullback g) r ↔
+      annihilator R M = annihilator R M₁ ⊔ annihilator R M₂ := by
+  rw [isFreeOverSupport_pullback_iff_annihilator_le h₁ h₂ h hf hg]
+  exact ⟨fun hle ↦ le_antisymm hle (sup_le (f.annihilator_le_of_surjective hf)
+    (g.annihilator_le_of_surjective hg)), le_of_eq⟩
 
 end Module

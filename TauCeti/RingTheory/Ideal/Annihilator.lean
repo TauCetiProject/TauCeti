@@ -34,9 +34,20 @@ annihilators annihilates the ambient module.
   ring kills a nonzero element.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
+* `LinearMap.annihilator_smul_top_le_ker`: the target annihilator times the source lies in the
+  kernel.
 -/
 
 public section
+
+/-- Every linear map kills the multiples of its source by the annihilator of its target. -/
+theorem LinearMap.annihilator_smul_top_le_ker {R M N : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) :
+    Module.annihilator R N • ⊤ ≤ f.ker := by
+  have hzero : Module.annihilator R N • (⊤ : Submodule R N) = ⊥ := by
+    rw [← Submodule.annihilator_top, Submodule.annihilator_smul]
+  simpa only [hzero, LinearMap.ker] using
+    Submodule.smul_top_le_comap_smul_top (Module.annihilator R N) f
 
 /-- In a reduced Noetherian ring, every ideal `J` together with its annihilator contains a
 nonzerodivisor: some element of `J.annihilator ⊔ J` is regular on `R`. -/
