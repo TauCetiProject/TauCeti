@@ -13,7 +13,8 @@ public import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 For an invariant `y` of a representation `N`, this file constructs the morphism of
 representations `M ⟶ M ⊗ N` that sends `m` to `m ⊗ₜ y`. It also records its additivity,
 linearity, naturality in both representations, and compatibility with the associator and
-braiding, as well as restriction along arbitrary homomorphisms of groups.
+braiding, as well as restriction along arbitrary homomorphisms of groups. For an invariant `f` of
+`Homₖ(M, N)`, the morphism followed by evaluation is `f`.
 -/
 
 public noncomputable section
@@ -118,6 +119,29 @@ theorem tensorInvariant_comp_associator (N : Rep k G) {P : Rep k G}
     rw [tensorInvariant_hom_apply, Representation.IntertwiningMap.lTensor_apply,
       tensorInvariant_hom_apply]
     exact Representation.TensorProduct.assoc_apply M.ρ N.ρ P.ρ m n z
+
+/-- For an invariant `f` of `Homₖ(M, N)`, the morphism `m ↦ m ⊗ f` followed by evaluation is `f`. -/
+@[simp↓]
+theorem tensorInvariant_comp_ihom_ev_app_hom_apply (M N : Rep.{u} k G)
+    (f : ((ihom M).obj N).ρ.invariants) (m : M) :
+    (tensorInvariant M f ≫ (ihom.ev M).app N : M ⟶ N).hom m =
+      DFunLike.coe (F := M.V →ₗ[k] N.V) f.val m :=
+  (congrArg ((ihom.ev M).app N : M ⊗ (ihom M).obj N ⟶ N).hom
+    (tensorInvariant_hom_apply M f m)).trans
+    ((LinearMap.congr_fun (ihom_ev_app_hom M N) (m ⊗ₜ[k] f.val)).trans
+      ((TensorProduct.uncurry_apply (LinearMap.id (R := k) (M := M.V →ₗ[k] N.V)).flip m
+        f.val).trans ((LinearMap.flip_apply _ _ _).trans
+          (LinearMap.congr_fun (LinearMap.id_apply f.val) m))))
+
+/-- For an invariant `f` of `Homₖ(M, N)`, the morphism `m ↦ m ⊗ f` followed by evaluation is the
+morphism of representations `M ⟶ N` given by `f`. -/
+@[simp]
+theorem tensorInvariant_comp_ihom_ev_app (M N : Rep.{u} k G)
+    (f : ((ihom M).obj N).ρ.invariants) :
+    tensorInvariant M f ≫ (ihom.ev M).app N =
+      Representation.linHom.invariantsEquivRepHom M N f :=
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext <|
+    tensorInvariant_comp_ihom_ev_app_hom_apply M N f
 
 /-- Tensoring `M` with an invariant of `N`, tensoring the result on the right by `P`, and
 reassociating puts that invariant between the two original factors. -/
