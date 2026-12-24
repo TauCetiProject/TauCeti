@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.RingHom
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -23,9 +22,6 @@ For an `R`-algebra `S`, the module structure `(algebraMap R S).toModule` is the 
 finiteness for it, as in hypotheses stated for `f.toModule` with `f : R →+* S`, follows from the
 instance `Module.Finite R S`.
 
-If the extension of an ideal along a ring homomorphism is finitely generated, then it is the
-extension of a finitely generated ideal contained in the given one.
-
 ## Main results
 
 * `Module.Finite.compHom_iff_of_surjective`: scalar pullback along a surjective ring homomorphism
@@ -36,8 +32,6 @@ extension of a finitely generated ideal contained in the given one.
   `(algebraMap R S).toModule`.
 * `Submodule.FG.restrictScalars_sup`, `Submodule.FG.restrictScalars_map`: finite generation over
   `R` of `A`-submodules passes to sups and to images under `A`-linear maps.
-* `Ideal.exists_fg_map_eq_of_fg_map`: a finitely generated extension of an ideal is the extension of
-  a finitely generated ideal contained in it.
 -/
 
 public section
@@ -92,14 +86,3 @@ theorem restrictScalars_map [AddCommMonoid M'] [Module R M'] [Module A M'] [IsSc
   exact hN.map _
 
 end Submodule.FG
-
-/-- If the extension of an ideal `I` along a ring homomorphism is finitely generated, then it is the
-extension of a finitely generated ideal contained in `I`. -/
-theorem Ideal.exists_fg_map_eq_of_fg_map {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
-    {I : Ideal R} (hI : (I.map f).FG) : ∃ J ≤ I, J.FG ∧ J.map f = I.map f := by
-  classical
-  rw [Ideal.map, Ideal.span] at hI
-  obtain ⟨T, hT, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 hI
-  obtain ⟨T', hT', rfl⟩ := Finset.subset_set_image_iff.1 hT
-  refine ⟨Ideal.span T', Ideal.span_le.2 hT', ⟨T', rfl⟩, ?_⟩
-  rw [Ideal.map_span, ← Finset.coe_image, Ideal.map, Ideal.span, Ideal.span, hspan]

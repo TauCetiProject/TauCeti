@@ -50,6 +50,8 @@ An algebra equivalence `e` restricts to a linear equivalence `AlgEquiv.idealMapE
 ideal `I` of the source ring onto its image `I.map e`.
 A finitely generated submodule of an extended ideal lies in the image of every coefficient
 subalgebra containing a suitable finite set of coefficients.
+If the extension of an ideal is finitely generated, then it is the extension of a finitely generated
+ideal contained in the given one (`Ideal.exists_fg_map_eq_of_fg_map`).
 
 If `t ∈ I` and `r • I ≤ (t)`, then `I` extends to the principal ideal `(f t)` along every ring
 homomorphism `f` for which `f r` is a unit. An ideal extended along a ring homomorphism into a
@@ -184,6 +186,17 @@ theorem mem_map_span_singleton {R S : Type*} [Semiring R] [Semiring S]
     z ∈ (Ideal.span {x}).map f ↔ ∃ b : S, z = b * f x := by
   rw [map_span, Set.image_singleton, mem_span_singleton']
   simp_rw [eq_comm]
+
+/-- If the extension of an ideal `I` along a ring homomorphism is finitely generated, then it is the
+extension of a finitely generated ideal contained in `I`. -/
+theorem exists_fg_map_eq_of_fg_map {R S : Type*} [Semiring R] [Semiring S] {f : R →+* S}
+    {I : Ideal R} (hI : (I.map f).FG) : ∃ J ≤ I, J.FG ∧ J.map f = I.map f := by
+  classical
+  rw [Ideal.map, Ideal.span] at hI
+  obtain ⟨T, hT, hspan⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).1 hI
+  obtain ⟨T', hT', rfl⟩ := Finset.subset_set_image_iff.1 hT
+  refine ⟨span T', span_le.2 hT', ⟨T', rfl⟩, ?_⟩
+  rw [map_span, ← Finset.coe_image, Ideal.map, Ideal.span, Ideal.span, hspan]
 
 /-- A ring homomorphism that kills every element of `s` carries `I ⊔ Ideal.span s` to the
 extension of `I`. -/
