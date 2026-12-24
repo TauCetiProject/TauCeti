@@ -438,6 +438,10 @@ theorem incl_comp_proj (p : Σ a, X.basis a) : incl X p ≫ proj X p = 𝟙 _ :=
   rw [Subsingleton.elim i j]
   simp [incl_apply, proj_apply, Matrix.mul_apply]
 
+/-- The projection onto the only summand of `simple a` is the identity. -/
+theorem proj_simple (a : ι) : proj (simple P a) ⟨a, default⟩ = 𝟙 (simple P a) := by
+  simpa only [incl_simple, Category.id_comp] using incl_comp_proj (X := simple P a) ⟨a, default⟩
+
 section Change
 
 variable (P Q : PreFSymbols R N)
@@ -521,16 +525,8 @@ def simpleBiconeIsBilimit (X : Model P) : X.simpleBicone.IsBilimit :=
 /-- Every object of the model is the biproduct of copies of the simple objects, one for each of its
 basis vectors, with components the projections `TauCeti.FSymbols.Model.proj` and inclusions
 `TauCeti.FSymbols.Model.incl`. -/
-def isoBiproduct (X : Model P) : X ≅ ⨁ fun p : Σ a, X.basis a ↦ simple P p.1 where
-  hom := biproduct.lift (proj X)
-  inv := biproduct.desc (incl X)
-  hom_inv_id := by rw [biproduct.lift_desc, sum_proj_comp_incl]
-  inv_hom_id := by
-    refine biproduct.hom_ext' _ _ fun p ↦ biproduct.hom_ext _ _ fun q ↦ ?_
-    by_cases h : p = q
-    · subst h
-      simp
-    · simp [biproduct.ι_π_ne _ h, incl_comp_proj_of_ne h]
+def isoBiproduct (X : Model P) : X ≅ ⨁ fun p : Σ a, X.basis a ↦ simple P p.1 :=
+  biproduct.uniqueUpToIso _ X.simpleBiconeIsBilimit
 
 @[simp]
 theorem isoBiproduct_hom (X : Model P) : X.isoBiproduct.hom = biproduct.lift (proj X) :=

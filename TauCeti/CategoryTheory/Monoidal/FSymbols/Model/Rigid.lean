@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Duality
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
+public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
 /-!
 # Rigidity of the model of F-symbols
@@ -24,7 +25,8 @@ the sum of the standard pairings over the basis vectors of `X`.
 * `TauCeti.FSymbols.IsDuality.scalar`: the units `s_a`.
 * `TauCeti.FSymbols.IsDuality.simplePairing`: the standard pairing of `simple a` and `simple ā`.
 * `TauCeti.FSymbols.Model.dualObj`: the dual object, with the inclusions
-  `TauCeti.FSymbols.Model.dualIncl` of its simple summands.
+  `TauCeti.FSymbols.Model.dualIncl` and projections `TauCeti.FSymbols.Model.dualProj` of its simple
+  summands; it is their biproduct (`TauCeti.FSymbols.Model.dualBiconeIsBilimit`).
 * `TauCeti.FSymbols.Model.simpleIsoDualObj`: `simple ā` is the dual object of `simple a`.
 * `TauCeti.FSymbols.IsDuality.exactPairing`: the pairing of an object with its dual object.
 * `TauCeti.FSymbols.IsDuality.rigidCategory`: the model is rigid.
@@ -35,6 +37,8 @@ the sum of the standard pairings over the basis vectors of `X`.
   vector the pairing is the standard one, and
   `TauCeti.FSymbols.IsDuality.dualIncl_tensorHom_incl_evaluation_of_ne`: on the summands of two
   different basis vectors it is zero.
+* `TauCeti.FSymbols.IsDuality.exactPairing_evaluation` and
+  `TauCeti.FSymbols.IsDuality.exactPairing_coevaluation`: the pairing as a sum.
 * `TauCeti.FSymbols.IsDuality.simpleIsoDualObj_hom_whiskerRight_evaluation`: the pairing of
   `simple a` with its dual object is the standard pairing;
   `TauCeti.FSymbols.IsDuality.exactPairing_simple_coevaluation` is the same for the coevaluation.
@@ -171,6 +175,25 @@ theorem dualIncl_eq_incl {bar : ι → ι} (h : Function.Involutive bar) (X : Mo
       incl (X.dualObj bar) ⟨bar p.1, cast (congrArg X.basis (h p.1).symm) p.2⟩ :=
   (rfl)
 
+/-- The projection of the dual object of `X` onto the summand spanned by a basis vector `p` of
+`X`. -/
+def dualProj {bar : ι → ι} (h : Function.Involutive bar) (X : Model P) (p : Σ a, X.basis a) :
+    X.dualObj bar ⟶ simple P (bar p.1) :=
+  proj (X.dualObj bar) ⟨bar p.1, cast (congrArg X.basis (h p.1).symm) p.2⟩
+
+/-- The defining formula of `TauCeti.FSymbols.Model.dualProj`. -/
+theorem dualProj_eq_proj {bar : ι → ι} (h : Function.Involutive bar) (X : Model P)
+    (p : Σ a, X.basis a) :
+    X.dualProj h p =
+      proj (X.dualObj bar) ⟨bar p.1, cast (congrArg X.basis (h p.1).symm) p.2⟩ :=
+  (rfl)
+
+/-- The projection onto a summand of the dual object is a retraction of its inclusion. -/
+@[reassoc (attr := simp)]
+theorem dualIncl_comp_dualProj {bar : ι → ι} (h : Function.Involutive bar) (X : Model P)
+    (p : Σ a, X.basis a) : X.dualIncl h p ≫ X.dualProj h p = 𝟙 _ :=
+  incl_comp_proj _
+
 /-- By the definition of `simple`, both sides are subtypes of a one-point type, for the conditions
 `b = bar a` and `bar b = a`. -/
 private def simpleBasisEquivDualObj {bar : ι → ι} (h : Function.Involutive bar) (a b : ι) :
@@ -194,6 +217,13 @@ theorem simpleIsoDualObj_hom {bar : ι → ι} (h : Function.Involutive bar) (a 
   rw [simpleIsoDualObj, isoOfEquiv_hom_apply_of_subsingleton, dualIncl_eq_incl, incl_apply]
   exact (ite_eq_left (congrArg (Sigma.mk _) (Subsingleton.elim _ _))).symm
 
+/-- The inverse of the identification of `simple (bar a)` with the dual object of `simple a` is the
+projection onto its only summand. -/
+theorem simpleIsoDualObj_inv {bar : ι → ι} (h : Function.Involutive bar) (a : ι) :
+    (simpleIsoDualObj (P := P) h a).inv = (simple P a).dualProj h ⟨a, default⟩ := by
+  rw [← cancel_epi (simpleIsoDualObj h a).hom, Iso.hom_inv_id, simpleIsoDualObj_hom,
+    dualIncl_comp_dualProj]
+
 end Model
 
 end CommSemiring
@@ -214,14 +244,20 @@ private def dualBasisEquiv {bar : ι → ι} (h : Function.Involutive bar) (X : 
   right_inv q := Sigma.ext (h q.1) (cast_heq _ _)
 
 /-- The dual object of `X` as a bicone over the objects `simple (bar p.1)`, for the basis vectors
-`p` of `X`, with inclusions `TauCeti.FSymbols.Model.dualIncl`. -/
-private def dualBicone {bar : ι → ι} (h : Function.Involutive bar) (X : Model P) :
-    Bicone fun p : Σ a, X.basis a ↦ simple P (bar p.1) :=
-  (X.dualObj bar).simpleBicone.whisker (dualBasisEquiv h X)
+`p` of `X`. -/
+@[expose, simps]
+def dualBicone {bar : ι → ι} (h : Function.Involutive bar) (X : Model P) :
+    Bicone fun p : Σ a, X.basis a ↦ simple P (bar p.1) where
+  pt := X.dualObj bar
+  π := X.dualProj h
+  ι := X.dualIncl h
+  -- By definition these are the projections and inclusions of `simpleBicone`, reindexed.
+  ι_π := by exact ((X.dualObj bar).simpleBicone.whisker (dualBasisEquiv h X)).ι_π
 
-private def dualBiconeIsBilimit {bar : ι → ι} (h : Function.Involutive bar) (X : Model P) :
+/-- `TauCeti.FSymbols.Model.dualBicone` is a biproduct. -/
+def dualBiconeIsBilimit {bar : ι → ι} (h : Function.Involutive bar) (X : Model P) :
     (X.dualBicone h).IsBilimit :=
-  (Bicone.whiskerIsBilimitIff _ _).symm (X.dualObj bar).simpleBiconeIsBilimit
+  (Bicone.whiskerIsBilimitIff _ (dualBasisEquiv h X)).symm (X.dualObj bar).simpleBiconeIsBilimit
 
 end Model
 
@@ -302,6 +338,17 @@ theorem exactPairing_coevaluation (X : Model P.toPreFSymbols) :
   -- As above, the inclusions of the two bicones are the given ones by definition.
   X.simpleBiconeIsBilimit.exactPairing_coevaluation (X.dualBiconeIsBilimit h.involutive)
 
+/-- The evaluation of the pairing of `X` with its dual object is the sum over the basis vectors of
+`X` of the evaluations of the standard pairings. -/
+theorem exactPairing_evaluation (X : Model P.toPreFSymbols) :
+    @ExactPairing.evaluation _ _ _ X (X.dualObj bar) (h.exactPairing X) =
+      ∑ p : Σ a, X.basis a, (X.dualProj h.involutive p ⊗ₘ proj X p) ≫
+        @ExactPairing.evaluation _ _ _ (simple P.toPreFSymbols p.1)
+          (simple P.toPreFSymbols (bar p.1)) (h.simplePairing p.1) :=
+  let _ (p : Σ a, X.basis a) := h.simplePairing p.1
+  -- As above, for the projections of the two bicones.
+  X.simpleBiconeIsBilimit.exactPairing_evaluation (X.dualBiconeIsBilimit h.involutive)
+
 /-- The coevaluation of the pairing of `simple a` with its dual object is that of the standard
 pairing, under the identification of the dual object with `simple (bar a)`. -/
 theorem exactPairing_simple_coevaluation (a : ι) :
@@ -327,18 +374,21 @@ theorem simpleIsoDualObj_hom_whiskerRight_evaluation (a : ι) :
   rw [simpleIsoDualObj_hom, ← MonoidalCategory.tensorHom_id, ← incl_simple]
   exact h.dualIncl_tensorHom_incl_evaluation _ ⟨a, default⟩
 
-/-- **The model of F-symbols is rigid** if the labels have an involution for which the zigzag
-scalars are units. The right and the left dual of an object are its dual object. -/
+/-- The model of F-symbols is right rigid if the labels have an involution for which the zigzag
+scalars are units. The right dual of an object is its dual object. -/
 @[expose, instance_reducible]
-def rigidCategory : RigidCategory (Model P.toPreFSymbols) where
+def rightRigidCategory : RightRigidCategory (Model P.toPreFSymbols) where
   rightDual X :=
     { rightDual := X.dualObj bar
       exact := h.exactPairing X }
-  leftDual X :=
-    { leftDual := X.dualObj bar
-      exact :=
-        let _ := h.exactPairing (X.dualObj bar)
-        exactPairingCongrRight (X.dualObjDualObjIso h.involutive).symm }
+
+/-- **The model of F-symbols is rigid** if the labels have an involution for which the zigzag
+scalars are units. The right and the left dual of an object are its dual object; the pairing for
+the left dual comes from the isomorphism of an object with its double dual. -/
+@[expose, instance_reducible]
+def rigidCategory : RigidCategory (Model P.toPreFSymbols) :=
+  let _ := h.rightRigidCategory
+  rigidCategoryOfIsoDoubleRightDual fun X ↦ (X.dualObjDualObjIso h.involutive).symm
 
 /-- The right dual of `X` in `TauCeti.FSymbols.IsDuality.rigidCategory` is its dual object, with the
 pairing `TauCeti.FSymbols.IsDuality.exactPairing`. -/
