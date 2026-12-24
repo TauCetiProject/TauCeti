@@ -71,8 +71,9 @@ theorem out_mk_mem_iff (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈
   obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
   rw [h_out, hD γ g k hk]
 
-/-- **Every `g ∉ D` lies in `e(γ) x_c K` for exactly one class `c` and one `γ`**, when `Γ` acts
-freely on the cosets `g K` with `g ∉ D`. -/
+/-- **Every `g ∉ D` lies in `e(γ) x_c K` for exactly one class `c` and one `γ`**, when `D` is stable
+under `e(Γ)` on the left and `K` on the right and `Γ` acts freely on the cosets `g K` with `g ∉ D`.
+-/
 theorem existsUnique_mem (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D)
     (h_free : ∀ g ∉ D, ∀ γ, g⁻¹ * e γ * g ∈ K → γ = 1) {g : G} (hg : g ∉ D) :
     ∃! p : ClassOff e K D × Γ, g⁻¹ * (e p.2 * p.1.val.out) ∈ K := by
@@ -89,7 +90,8 @@ theorem existsUnique_mem (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g �
     simpa [h_out, mul_assoc] using mul_mem h (inv_mem hk)
   simp [eq_inv_of_mul_eq_one_left h_one]
 
-/-- An element of `D` lies in no `e(γ) x_c K`. -/
+/-- When `D` is stable under `e(Γ)` on the left and `K` on the right, an element of `D` lies in no
+`e(γ) x_c K`. -/
 theorem notMem_of_mem (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D) {g : G} (hg : g ∈ D)
     (c : ClassOff e K D) (γ : Γ) : g⁻¹ * (e γ * c.val.out) ∉ K := fun h ↦
   c.property <| by
@@ -141,10 +143,11 @@ private theorem exists_finset_forall_mem_iff [Fintype (ClassOff e K D)]
 
 /-- **Trace formula for a free action.** Let `ι` identify `M` with the `F : G → W` that are
 equivariant along `e`, zero on `D` and right `K`-invariant, with `W` finite-dimensional. Suppose
-that `Γ` acts freely on the cosets `g K` with `g ∉ D` and that the complement of `D` meets finitely
-many double cosets. If `f : G → A` is right `K`-invariant and supported on finitely many cosets and
-`T` acts by `(T ψ)(x) = ∑_{q ∈ G ⧸ K} f q · ψ (x q)`, then
-`tr T = ∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(γ)`, summed over the classes `c` off `D` and `γ ∈ Γ`. -/
+that `D` is stable under `e(Γ)` on the left and `K` on the right, that `Γ` acts freely on the cosets
+`g K` with `g ∉ D`, and that the complement of `D` meets finitely many double cosets. If
+`f : G → A` is right `K`-invariant and supported on finitely many cosets and `T` acts by
+`(T ψ)(x) = ∑_{q ∈ G ⧸ K} f q · ψ (x q)`, then `tr T = ∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(γ)`, summed
+over the classes `c` off `D` and `γ ∈ Γ`. -/
 theorem trace_eq_finsum_classOff [Module.Finite A W] (ι : M →ₗ[A] G → W)
     (hι_injective : Injective ι)
     (hι_range : ∀ F : G → W, F ∈ range ι ↔
