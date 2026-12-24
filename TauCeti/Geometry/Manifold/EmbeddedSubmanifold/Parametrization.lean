@@ -145,21 +145,6 @@ theorem ker_one_sub_fderiv_comp_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ 
   ext v
   simp
 
-/-- The range of the derivative of a local parametrization consists of tangent directions
-of `A`. -/
-theorem range_fderiv_subset_tangentConeAt (h : IsLocalParametrization 𝕜 r ψ ρ T O A)
-    (ht : t ∈ T) : ((fderiv 𝕜 ψ t).range : Set E) ⊆ tangentConeAt 𝕜 A (ψ t) := by
-  rintro _ ⟨v, rfl⟩
-  by_cases hψ : DifferentiableAt 𝕜 ψ t
-  swap
-  · simpa [fderiv_zero_of_not_differentiableAt hψ] using
-      zero_mem_tangentConeAt (𝕜 := 𝕜) (subset_closure (h.apply_mem ht).1)
-  have hv : v ∈ tangentConeAt 𝕜 T t := by
-    rw [tangentConeAt_of_mem_nhds (h.isOpen_source.mem_nhds ht)]
-    exact mem_univ v
-  exact tangentConeAt_mono (h.image_eq ▸ inter_subset_left)
-    (hψ.hasFDerivAt.hasFDerivWithinAt.mapsTo_tangent_cone hv)
-
 /-- **The tangent space in a parametrization.** The range of the derivative of a local
 parametrization is the tangent cone of the parametrized set. -/
 theorem coe_range_fderiv (h : IsLocalParametrization 𝕜 r ψ ρ T O A) (hr : r ≠ 0) (ht : t ∈ T) :
