@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Symplectic.AlmostComplex
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
 # The complex structure on the tangent space of a Shimura conjugacy class
@@ -190,8 +190,8 @@ theorem eq_almostComplexStructure_iff (hh : HasShimuraAdjointHodgeTypes h)
 theorem finrank_orbitTangentSpace (hh : HasShimuraAdjointHodgeTypes h) :
     Module.finrank ℝ (OrbitTangentSpace h) =
       2 * Module.finrank ℂ (adjointHodgeComponent h (-1) 1) := by
-  rw [hh.orbitTangentSpaceEquiv.finrank_eq, ← Module.finrank_mul_finrank ℝ ℂ,
-    Complex.finrank_real_complex, (Submodule.quotientEquivOfIsCompl _ _
+  rw [hh.orbitTangentSpaceEquiv.finrank_eq, finrank_real_eq_two_mul_finrank_complex,
+    (Submodule.quotientEquivOfIsCompl _ _
       hh.isCompl_adjointHodgeComponent_F_zero.symm).finrank_eq]
 
 /-- The tangent space at `h` is zero exactly when there is no component of type `(-1, 1)`. -/
@@ -219,13 +219,13 @@ theorem orbitTangentMap_mk (f : K ⟶ H) (h : H ⟶ CommHopfAlgCat.of ℝ S) (X 
       Submodule.Quotient.mk (Derivation.dualCotangentMap f.hom X) := by
   rw [orbitTangentMap, Submodule.mapQ_apply]
 
-/-- A schematically dominant homomorphism, that is, one with injective coordinate map, induces a
-surjection on tangent spaces. -/
-theorem orbitTangentMap_surjective_of_injective (f : K ⟶ H) (hf : Function.Injective f.hom)
+/-- A group homomorphism with surjective differential induces a surjection on tangent spaces. -/
+theorem orbitTangentMap_surjective (f : K ⟶ H)
+    (hf : Function.Surjective (Derivation.dualCotangentMap f.hom))
     (h : H ⟶ CommHopfAlgCat.of ℝ S) : Function.Surjective (orbitTangentMap f h) := fun y ↦ by
   induction y using Submodule.Quotient.induction_on with
   | _ Y =>
-    obtain ⟨X, rfl⟩ := f.dualCotangentMap_surjective_of_injective hf Y
+    obtain ⟨X, rfl⟩ := hf Y
     exact ⟨Submodule.Quotient.mk X, orbitTangentMap_mk f h X⟩
 
 /-- The map of tangent spaces induced by a group homomorphism is complex linear. -/
