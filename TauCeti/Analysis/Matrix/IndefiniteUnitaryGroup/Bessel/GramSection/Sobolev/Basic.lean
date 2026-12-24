@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.MeanSquare
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Sobolev.MeanSquare
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.Matrix
 import TauCeti.Analysis.Sobolev.Trace.Ball
 import TauCeti.Analysis.Normed.Module.Bases.NormBounds

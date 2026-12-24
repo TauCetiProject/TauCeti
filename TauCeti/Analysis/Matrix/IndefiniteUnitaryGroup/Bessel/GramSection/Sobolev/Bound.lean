@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Sobolev
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Sobolev.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ConvolutionDeriv
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.SchurBound
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
