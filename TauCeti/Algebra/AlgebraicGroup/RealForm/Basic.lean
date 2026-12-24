@@ -91,28 +91,15 @@ real coordinate ring. -/
 noncomputable def pointsEquiv :
     WithConv (H →ₐ[ℂ] ℂ) ≃ₜ* WithConv (F.coordinateRing →ₐ[ℝ] ℂ) :=
   F.equiv.mapDomainContinuousMulEquiv.trans
-    { (AlgHom.baseChangePointsMulEquiv (k := ℝ) (K := ℂ) (A := F.coordinateRing)
-        (R := ℂ)).symm with
-      continuous_toFun := by
-        refine (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).continuous.congr
-          fun x ↦ ?_
-        exact (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).eq_symm_apply.mp
-          (by rw [PointTopology.coe_baseChangeConvHomeomorph_symm]; simp)
-      continuous_invFun := by
-        have h := (PointTopology.baseChangeConvHomeomorph ℝ ℂ F.coordinateRing ℂ).symm.continuous
-        rwa [PointTopology.coe_baseChangeConvHomeomorph_symm] at h }
+    (PointTopology.baseChangePointsContinuousMulEquiv (k := ℝ) (K := ℂ) (A := F.coordinateRing)
+      (R := ℂ)).symm
 
 /-- The restriction of a complex point to the real coordinate ring evaluates it on the elements
 `1 ⊗ a` of the complexification. -/
 @[simp]
 theorem pointsEquiv_apply (x : WithConv (H →ₐ[ℂ] ℂ)) (a : F.coordinateRing) :
     (F.pointsEquiv x).ofConv a = x.ofConv (F.equiv (1 ⊗ₜ a)) := by
-  -- `pointsEquiv` is a composite whose second factor is an anonymous structure built from
-  -- `baseChangePointsMulEquiv.symm`; `simp` does not see through that structure, so unfold it here.
-  change ((AlgHom.baseChangePointsMulEquiv (k := ℝ) (K := ℂ) (A := F.coordinateRing)
-    (R := ℂ)).symm (F.equiv.mapDomainContinuousMulEquiv x)).ofConv a = _
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgEquiv.mapDomainContinuousMulEquiv_apply]
-  simp
+  simp [pointsEquiv]
 
 /-- The extension of a complex point of the real coordinate ring to `H` evaluates on the elements
 `1 ⊗ a` of the complexification as the point does on `a`. -/
