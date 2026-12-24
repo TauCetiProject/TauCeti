@@ -152,6 +152,8 @@ original number; this builds unit parameters from positive reals.
   `1 / √(1 + t²)`.
 * `Real.sqrt_one_add_sq_sub_one_le_abs`: for every real `t`, `√(1 + t²) - 1 ≤ |t|`.
 * `Real.sqrt_one_add_sq_sub_one_le_sq_div_two`: for every real `t`, `√(1 + t²) - 1 ≤ t² / 2`.
+* `Real.two_mul_one_sub_inv_sqrt_one_add_sq_le_sq`: for every real `t`,
+  `2 (1 - (√(1 + t²))⁻¹) ≤ t²`.
 * `Real.sqrt_sq_add_sq_sub_mem_Icc`: for `t, ε ≥ 0`, `0 ≤ √(t² + ε²) - ε ≤ t`.
 * `Real.abs_sqrt_one_add_sq_sub_sqrt_one_add_sq_le`: for all reals `a` and `b`,
   `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`.
@@ -770,6 +772,20 @@ theorem sqrt_sq_add_sq_sub_mem_Icc {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 ≤ ε) 
 theorem sqrt_one_add_sq_sub_one_le_sq_div_two (t : ℝ) : √(1 + t ^ 2) - 1 ≤ t ^ 2 / 2 := by
   rw [sub_le_iff_le_add']
   exact sqrt_one_add_le (by linarith [sq_nonneg t])
+
+/-- The defect `1 - 1 / √(1 + t²)` is at most quadratic: `2 (1 - (√(1 + t²))⁻¹) ≤ t²`. -/
+theorem two_mul_one_sub_inv_sqrt_one_add_sq_le_sq (t : ℝ) :
+    2 * (1 - (√(1 + t ^ 2))⁻¹) ≤ t ^ 2 := by
+  have hu := one_le_sqrt_one_add_sq t
+  have ht : t ^ 2 = √(1 + t ^ 2) ^ 2 - 1 := by rw [sq_sqrt (by positivity)]; ring
+  generalize √(1 + t ^ 2) = u at hu ht ⊢
+  -- With `u = √(1 + t²) ≥ 1`, the difference is `(u - 1)² (u + 2) / u ≥ 0`.
+  have key : t ^ 2 - 2 * (1 - u⁻¹) = (u - 1) ^ 2 * (u + 2) / u := by
+    rw [ht]
+    field_simp
+    ring
+  have : 0 ≤ (u - 1) ^ 2 * (u + 2) / u := by positivity
+  linarith
 
 /-- The modular `√(1 + t²) - 1` is locally Lipschitz with a sharp linear modulus:
 `|√(1 + a²) - √(1 + b²)| ≤ |a - b| (|a| + |b|) / 2`. -/
