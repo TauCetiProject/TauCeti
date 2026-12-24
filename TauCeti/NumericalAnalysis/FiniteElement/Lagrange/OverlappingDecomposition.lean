@@ -21,19 +21,21 @@ vanish on every cell outside `S j`.
 
 This file proves the properties of this splitting that involve only the fine mesh.
 
-* The local spaces span `V_h` as soon as every node inside `Ω` has all cells around it in one of
-  the subdomains (`TauCeti.SimplicialMesh.iSup_localLagrangeSubmoduleW1p0`).
-* Let `θ_j` be a partition of unity on `Ω` with `|θ_j| ≤ 1`, with `θ_j` zero on the cells outside
-  `S j` and `L`-Lipschitz on the others, and let every cell belong to at most `N` subdomains. On a
-  mesh with `h_K ≤ σ ρ_K`, every `u ∈ V_h` is a sum of functions `u_j ∈ V_j` with
-  `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`
+* For `p < ∞` and positive degree, the local spaces span `V_h` as soon as every node inside `Ω` has
+  all cells around it in one of the subdomains
+  (`TauCeti.SimplicialMesh.iSup_localLagrangeSubmoduleW1p0`).
+* Let `p = 2`, and let the dimension and the degree be positive. Let `θ_j` be a partition of unity
+  on `Ω` with `|θ_j| ≤ 1`, with `θ_j` zero on the cells outside `S j` and `L`-Lipschitz on the
+  others, and let every cell belong to at most `N` subdomains. On a mesh with `h_K ≤ σ ρ_K`, every
+  `u ∈ V_h` is a sum of functions `u_j ∈ V_j` with `∑_j ‖∇u_j‖² ≤ C N (‖∇u‖² + L² ‖u‖²)`
   (`TauCeti.SimplicialMesh.exists_sum_eq_and_sum_norm_gradient_sq_le`). The functions `u_j` are the
   nodal interpolants of `θ_j u`, so that only the values of `θ_j` at the nodes inside `Ω` matter,
   and `C` depends only on the dimension, the degree and `σ`. When neighbouring subdomains overlap by
   a width `δ`, one can take `L` proportional to `1/δ`.
 
-Conversely `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²` for all `u_j ∈ V_j`, by the general estimate
-`TauCeti.SimplicialMesh.norm_gradient_sum_sq_le` for functions on the mesh.
+Conversely, for `p = 2` and at most `N` subdomains per cell, `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²` for all
+`u_j ∈ V_j`, by the general estimate `TauCeti.SimplicialMesh.norm_gradient_sum_sq_le` for functions
+on the mesh.
 
 In the abstract theory of additive Schwarz preconditioners the last two estimates bound the
 spectrum of the preconditioned operator from below and from above. For the two-level method the

@@ -16,11 +16,13 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 /-!
 # Cellwise sums of energies on a simplicial mesh
 
-The squared `L²` norm of a function on the open domain of a simplicial mesh is the sum of the
-squared `L²` norms of its restrictions to the open cells. This file proves this for a family of
-local representatives (`TauCeti.SimplicialMesh.norm_sq_eq_sum_of_ae_eq`) and for the value and the
-weak gradient of a function in `W^{1,2}` (`TauCeti.SimplicialMesh.norm_value_sq_eq_sum`,
-`TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum`).
+On a simplicial mesh of positive dimension, the squared `L²` norm of a function on the open mesh
+domain is the sum of the squared `L²` norms of its restrictions to the open cells. This file proves
+this for a family of local representatives (`TauCeti.SimplicialMesh.norm_sq_eq_sum_of_ae_eq`) and
+for the value and the weak gradient of a function in `W^{1,2}`
+(`TauCeti.SimplicialMesh.norm_value_sq_eq_sum`, `TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum`).
+In dimension zero a mesh may repeat a cell, and the first two identities fail. The identity for the
+gradient holds in every dimension, because in dimension zero all gradients are zero.
 
 As a consequence, the energy of a sum of functions `u_j`, of which at most `N` have a nonzero
 gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`

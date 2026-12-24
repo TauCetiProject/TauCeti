@@ -13,11 +13,12 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 /-!
 # Nodal interpolation of products with a cutoff function
 
-The product of a Lagrange finite element function `v` with a cutoff function `θ` need not belong to
-the same finite element space. Its nodal interpolant `I_h(θ v)`, the Lagrange function with the
-values `θ(a) v(a)` at the global nodes `a`, does, and it is bilinear in `θ` and `v`. This file
-defines it (`TauCeti.SimplicialMesh.nodalMul`) and proves that it is stable in the energy seminorm:
-on a cell `K` with `h_K ≤ σ ρ_K`, if `θ` is `L`-Lipschitz on `K`, then for every point `x` of `K`
+The product of a Lagrange finite element function `v` of positive degree with a cutoff function `θ`
+need not belong to the same finite element space. Its nodal interpolant `I_h(θ v)`, the Lagrange
+function with the values `θ(a) v(a)` at the global nodes `a`, does, and it is bilinear in `θ` and
+`v`. This file defines it (`TauCeti.SimplicialMesh.nodalMul`) and proves that it is stable in the
+energy seminorm: on a cell `K` with `h_K ≤ σ ρ_K`, if `θ` is `L`-Lipschitz on `K`, then for every
+point `x` of `K`
 
 `‖∇ I_h(θ v)‖_{Lᵖ(K)} ≤ |θ(x)| ‖∇v‖_{Lᵖ(K)} + C L ‖v‖_{Lᵖ(K)}`
 
