@@ -67,6 +67,8 @@ readings.
 * `TauCeti.exists_contDiffOn_homotopy_of_continuous_homotopy`: smooth ends of a continuous
   homotopy of elliptic symbols are joined by a jointly smooth homotopy of elliptic symbols, as
   close to the continuous one as required.
+* `TauCeti.contDiffOn_chartCotangentSymbol_add_sum_smul`: a finite combination of fixed smooth
+  symbols with coefficients smooth in a real parameter has jointly smooth readings.
 
 The readings in charts and frames are `Bundle.Trivialization.chartFrameReading`.
 
@@ -227,7 +229,7 @@ omit [NormedSpace ℂ V] [VectorBundle ℂ V E] [FiniteDimensional ℂ V] [Finit
 functions `wᵢ`, the readings of `p ↦ a + ∑ᵢ wᵢ(p) sᵢ` in all trivializations, read in every chart
 of the maximal atlas, are jointly smooth in the parameter, the position and the nonzero
 frequency. -/
-private theorem contDiffOn_chartCotangentSymbol_add_sum_smul {ι : Type*} (I : Finset ι)
+theorem contDiffOn_chartCotangentSymbol_add_sum_smul {ι : Type*} (I : Finset ι)
     (a : sectionHomogeneousCotangentSymbols n V E W F m)
     (s : ι → sectionHomogeneousCotangentSymbols n V E W F m) {w : ι → ℝ → ℝ}
     (hw : ∀ i, ContDiff ℝ ∞ (w i)) (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
@@ -441,33 +443,23 @@ private theorem exists_contDiffOn_homotopy_of_bijective_smul_add_smul {L : ℕ}
   have h₁ (p : ℝ) (hp : 1 ≤ p) : b p = a (L + 1) := by
     simpa only [hb, Complex.coe_algebraMap] using add_sum_smoothTransition_smul_sub_of_le
       (R := ℂ) a (le_mul_of_one_le_right (by positivity) hp)
-  -- Every `p ∈ [0, 1]` lies on a segment `[j / (L + 1), (j + 1) / (L + 1)]`, where the family is a
-  -- point of the straight line from `a j` to `a (j + 1)`.
-  have hseg (p : ℝ) (hp : p ∈ Icc (0 : ℝ) 1) : ∃ j ≤ L, (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1) ∧
+  -- Every value is a point of the straight line from some `a j` to `a (j + 1)`.
+  have hseg (p : ℝ) : ∃ j ≤ L, (p ∈ Icc (0 : ℝ) 1 → (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) ∧
       ∃ τ ∈ Icc (0 : ℝ) 1, b p = ((1 - τ : ℝ) : ℂ) • a j + (τ : ℂ) • a (j + 1) := by
-    have hp0 : 0 ≤ (L + 1 : ℝ) * p := mul_nonneg (by positivity) hp.1
-    obtain ⟨j, hj⟩ : ∃ j, j = min ⌊(L + 1 : ℝ) * p⌋₊ L := ⟨_, rfl⟩
-    have hjp : (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1) := by
-      refine ⟨hj ▸ (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le hp0), ?_⟩
-      rcases min_cases ⌊(L + 1 : ℝ) * p⌋₊ L with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hj, h]
-      · exact (Nat.lt_floor_add_one _).le
-      · simpa using mul_le_of_le_one_right (by positivity : (0 : ℝ) ≤ L + 1) hp.2
-    refine ⟨j, hj ▸ min_le_right _ _, hjp, Real.smoothTransition ((L + 1 : ℝ) * p - j),
-      ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, ?_⟩
-    simpa only [hb, Complex.coe_algebraMap] using
-      add_sum_smoothTransition_smul_sub_of_mem_Icc (R := ℂ) a (hj ▸ min_le_right _ L) hjp
+    obtain ⟨j, hj, hjp, τ, hτ, h⟩ :=
+      exists_add_sum_smoothTransition_smul_sub_eq (R := ℂ) a L ((L + 1 : ℝ) * p)
+    exact ⟨j, hj, fun hp ↦ hjp ⟨mul_nonneg (by positivity) hp.1,
+      mul_le_of_le_one_right (by positivity) hp.2⟩, τ, hτ, by
+        simpa only [hb, Complex.coe_algebraMap] using h⟩
   refine ⟨b, h₀, h₁, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦
     contDiffOn_chartCotangentSymbol_add_sum_smul _ _ _ (fun i ↦ Real.smoothTransition.contDiff.comp
       ((contDiff_const.mul contDiff_id).sub contDiff_const)) t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀,
-    fun p x ξ hξ ↦ ?_, hseg⟩
-  -- Outside `[0, 1]` the family is `a 0` or `a (L + 1)`, the ends of the first and last segments.
-  rcases le_or_gt p 0 with hp0 | hp0
-  · simpa [h₀ p hp0] using ha 0 (Nat.zero_le L) 0 ⟨le_rfl, zero_le_one⟩ x ξ hξ
-  rcases le_or_gt 1 p with hp1 | hp1
-  · simpa [h₁ p hp1] using ha L le_rfl 1 ⟨zero_le_one, le_rfl⟩ x ξ hξ
-  obtain ⟨j, hj, -, τ, hτ, hbp⟩ := hseg p ⟨hp0.le, hp1.le⟩
-  simpa only [hbp, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply] using
-    ha j hj τ hτ x ξ hξ
+    fun p x ξ hξ ↦ ?_, fun p hp ↦ ?_⟩
+  · obtain ⟨j, hj, -, τ, hτ, hbp⟩ := hseg p
+    simpa only [hbp, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply] using
+      ha j hj τ hτ x ξ hξ
+  · obtain ⟨j, hj, hjp, h⟩ := hseg p
+    exact ⟨j, hj, hjp hp, h⟩
 
 /-- **Jointly smooth homotopies from continuous ones.** Let `p ↦ H p`, `p ∈ [0, 1]`, be a family of
 linear maps `H p (x, ξ) : E_x → F_x` indexed by covectors, positively homogeneous of degree `m` and

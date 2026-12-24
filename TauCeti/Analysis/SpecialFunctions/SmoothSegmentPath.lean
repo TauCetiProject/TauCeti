@@ -41,7 +41,9 @@ with prescribed limits at `±∞`.
   combination `(1 - ψ(x - j)) a j + ψ(x - j) a (j + 1)` for `x ∈ [j, j + 1]`, so it runs along the
   smooth paths of the segments from `a j` to `a (j + 1)` one after the other. It equals `a 0` for
   `x ≤ 0` and `a (L + 1)` for `x ≥ L + 1` (`TauCeti.add_sum_smoothTransition_smul_sub_of_nonpos`
-  and `TauCeti.add_sum_smoothTransition_smul_sub_of_le`).
+  and `TauCeti.add_sum_smoothTransition_smul_sub_of_le`). So every value of the path is a
+  combination `(1 - τ) a j + τ a (j + 1)` with `τ ∈ [0, 1]`
+  (`TauCeti.exists_add_sum_smoothTransition_smul_sub_eq`).
 -/
 
 public section
@@ -206,6 +208,30 @@ theorem add_sum_smoothTransition_smul_sub_of_mem_Icc {L j : ℕ} (hj : j ≤ L) 
   rw [← Finset.sum_range_add_sum_Ico _ (Nat.lt_succ_of_le hj), Finset.sum_range_succ, hlt, hgt,
     map_sub, map_one, sub_smul, one_smul, smul_sub]
   abel
+
+/-- Every value of the smooth path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` through the
+points `a 0, …, a (L + 1)` is a combination `(1 - τ) a j + τ a (j + 1)` of two consecutive points
+with `τ ∈ [0, 1]`, where `x ∈ [j, j + 1]` when `x ∈ [0, L + 1]`. -/
+theorem exists_add_sum_smoothTransition_smul_sub_eq (L : ℕ) (x : ℝ) :
+    ∃ j ≤ L, (x ∈ Icc (0 : ℝ) (L + 1) → x ∈ Icc (j : ℝ) (j + 1)) ∧ ∃ τ ∈ Icc (0 : ℝ) 1,
+      a 0 + ∑ i ∈ Finset.range (L + 1),
+        algebraMap ℝ R (Real.smoothTransition (x - i)) • (a (i + 1) - a i) =
+      algebraMap ℝ R (1 - τ) • a j + algebraMap ℝ R τ • a (j + 1) := by
+  -- Outside `[0, L + 1]` the path is at one of its ends.
+  rcases lt_or_ge x 0 with hx0 | hx0
+  · exact ⟨0, L.zero_le, fun h ↦ absurd h.1 hx0.not_ge, 0, ⟨le_rfl, zero_le_one⟩, by
+      simpa using add_sum_smoothTransition_smul_sub_of_nonpos (R := R) a L hx0.le⟩
+  rcases lt_or_ge (L + 1 : ℝ) x with hxL | hxL
+  · exact ⟨L, le_rfl, fun h ↦ absurd h.2 hxL.not_ge, 1, ⟨zero_le_one, le_rfl⟩, by
+      simpa using add_sum_smoothTransition_smul_sub_of_le (R := R) a hxL.le⟩
+  obtain ⟨j, hj⟩ : ∃ j, j = min ⌊x⌋₊ L := ⟨_, rfl⟩
+  have hjx : x ∈ Icc (j : ℝ) (j + 1) := by
+    refine ⟨hj ▸ (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le hx0), ?_⟩
+    rcases min_cases ⌊x⌋₊ L with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hj, h]
+    exacts [(Nat.lt_floor_add_one _).le, hxL]
+  exact ⟨j, hj ▸ min_le_right _ _, fun _ ↦ hjx, Real.smoothTransition (x - j),
+    ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
+    add_sum_smoothTransition_smul_sub_of_mem_Icc a (hj ▸ min_le_right _ L) hjx⟩
 
 end Polygonal
 
