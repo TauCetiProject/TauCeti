@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
+import TauCeti.RingTheory.RamificationInertia.Bijective
+import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
 # The local degree of a completion is `e · f`
@@ -91,17 +93,15 @@ omit [Finite (B ⧸ w.asIdeal)] in
 theorem inertiaDeg_eq_one_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
     w.asIdeal.inertiaDeg R = 1 := by
-  -- `K_v → L_w` is surjective, hence so are `𝒪_v → 𝒪_w` and the map of residue fields
+  -- `K_v → L_w` is surjective, hence so is `𝒪_v → 𝒪_w`
   have hsurj : Function.Surjective
       (algebraMap (v.adicCompletionIntegers K) (w.adicCompletionIntegers L)) := by
     rw [algebraMap_adicCompletionIntegersExtensionAlgebra]
     exact adicCompletionIntegersExtension_surjective_of_surjective K L v w
       (adicCompletionExtension_bijective_of_finrank_eq_one v w h1).2
-  rw [← finrank_residueField_adicCompletionIntegers (K := K) (L := L) v w]
-  refine Module.finrank_of_bijective_algebraMap ⟨FaithfulSMul.algebraMap_injective _ _, fun z ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective z
-  obtain ⟨x, rfl⟩ := hsurj y
-  exact ⟨IsLocalRing.residue _ x, IsLocalRing.ResidueField.algebraMap_residue x⟩
+  rw [← finrank_residueField_adicCompletionIntegers (K := K) (L := L) v w,
+    ← TauCeti.IsLocalRing.inertiaDeg_maximalIdeal]
+  exact Ideal.inertiaDeg_eq_one_of_surjective hsurj _
 
 omit [Finite (B ⧸ w.asIdeal)] in
 /-- With local degree `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order. -/
