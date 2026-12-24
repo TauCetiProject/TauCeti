@@ -522,6 +522,11 @@ theorem map_comp (g : R' →+* R'') (f : R →+* R') :
   ext
   simp
 
+/-- Applying two coefficient maps in succession applies their composite. -/
+theorem map_map (g : R' →+* R'') (f : R →+* R') (x : BigWittVector S R) :
+    map g (map f x) = map (g.comp f) x := by
+  rw [map_comp, RingHom.comp_apply]
+
 theorem map_injective (f : R →+* R') (hf : Injective f) :
     Injective (map f : BigWittVector S R → BigWittVector S R') :=
   fun _ _ h ↦ ext fun n ↦ hf (by simpa using congrArg (coeff · n) h)

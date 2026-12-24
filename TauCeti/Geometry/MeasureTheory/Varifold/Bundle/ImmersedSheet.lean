@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Projection
 
