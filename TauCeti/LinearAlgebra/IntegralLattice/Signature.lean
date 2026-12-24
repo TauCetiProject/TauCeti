@@ -285,6 +285,11 @@ theorem isDegenerate_iff_not_nondegenerate : L.IsDegenerate ↔ ¬L.form.Nondege
   have := L.finiteDimensional
   simp only [IsDegenerate, radical, LinearMap.BilinForm.nondegenerate_iff_ker_eq_bot]
 
+/-- The null index vanishes exactly when the bilinear form is nondegenerate. -/
+theorem sigNull_eq_zero_iff_nondegenerate : L.sigNull = 0 ↔ L.form.Nondegenerate := by
+  rw [← not_iff_not, ← isDegenerate_iff_not_nondegenerate, isDegenerate_iff_sigNull_pos,
+    Nat.pos_iff_ne_zero]
+
 /-- The null index vanishes exactly when the determinant is nonzero. -/
 theorem sigNull_eq_zero_iff_determinant_ne_zero : L.sigNull = 0 ↔ L.determinant ≠ 0 := by
   rw [determinant_ne_zero_iff, ← not_iff_not, ← isDegenerate_iff_not_nondegenerate,

@@ -39,6 +39,9 @@ the parity and level results below separate empty and nonempty index types.
   characteristic vector of `I_ι`.
 * `TauCeti.IntegralLattice.integralNorm_sum_unitLatticeBasis`: the all-ones vector of `I_ι` has
   norm `#ι`.
+* `TauCeti.IntegralLattice.isUnimodular_unitLattice_orthogonalSum_neg`,
+  `TauCeti.IntegralLattice.signature_unitLattice_orthogonalSum_neg`: the standard lattice
+  `I_{r,s} = I_ι ⊕ -I_κ` is unimodular of signature `(#ι, 0, #κ)`.
 
 ## References
 
@@ -256,6 +259,33 @@ theorem integralNorm_sum_unitLatticeBasis :
     (unitLattice ι).integralNorm (∑ i, unitLatticeBasis ι i) = Fintype.card ι := by
   classical
   simp [integralNorm_apply, Finset.card_univ]
+
+/-! ### The standard lattices `I_{r,s}` -/
+
+section Signed
+
+variable (κ : Type*) [Fintype κ]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is unimodular. -/
+theorem isUnimodular_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsUnimodular :=
+  (isUnimodular_orthogonalSum_iff _ _).mpr
+    ⟨isUnimodular_unitLattice ι, (isUnimodular_neg_iff _).mpr (isUnimodular_unitLattice κ)⟩
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is odd when `ι` is nonempty. -/
+theorem not_isEven_unitLattice_orthogonalSum_neg [Nonempty ι] :
+    ¬((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven := by
+  rw [isEven_orthogonalSum_iff]
+  exact fun h ↦ not_isEven_unitLattice ι h.1
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` has signature `(#ι, 0, #κ)`. -/
+theorem signature_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).signature =
+      (Fintype.card ι, 0, Fintype.card κ) := by
+  simp [signature_orthogonalSum, sigPos_neg, sigNeg_neg, sigPos_unitLattice, sigNeg_unitLattice,
+    sigNull_unitLattice]
+
+end Signed
 
 end IntegralLattice
 

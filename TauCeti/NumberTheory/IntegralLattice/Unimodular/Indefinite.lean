@@ -57,30 +57,6 @@ namespace TauCeti.IntegralLattice
 
 universe u v
 
-/-! ### The standard odd lattices `I_{r,s}` -/
-
-section Standard
-
-variable (ι κ : Type*) [Fintype ι] [Fintype κ]
-
-private theorem isUnimodular_unitLattice_orthogonalSum_neg :
-    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsUnimodular :=
-  (isUnimodular_orthogonalSum_iff _ _).mpr
-    ⟨isUnimodular_unitLattice ι, (isUnimodular_neg_iff _).mpr (isUnimodular_unitLattice κ)⟩
-
-private theorem not_isEven_unitLattice_orthogonalSum_neg [Nonempty ι] :
-    ¬((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven := by
-  rw [isEven_orthogonalSum_iff]
-  exact fun h ↦ not_isEven_unitLattice ι h.1
-
-private theorem signature_unitLattice_orthogonalSum_neg :
-    ((unitLattice ι).orthogonalSum (-unitLattice κ)).signature =
-      (Fintype.card ι, 0, Fintype.card κ) := by
-  simp [signature_orthogonalSum, sigPos_neg, sigNeg_neg, sigPos_unitLattice, sigNeg_unitLattice,
-    sigNull_unitLattice]
-
-end Standard
-
 variable {V : Type u} {W : Type v} [AddCommGroup V] [Module ℚ V] [AddCommGroup W] [Module ℚ W]
 
 /-- **An odd indefinite unimodular lattice is isotropic over `ℚ`.** It lies in the genus of the
@@ -109,28 +85,6 @@ private theorem IsUnimodular.not_anisotropic_norm {L : IntegralLattice V} (hL : 
   intro haniso
   refine hx₀ (f.injective ((haniso (f x) ?_).trans (map_zero f).symm))
   rw [norm_apply, f.map_app, hx]
-
-/-- In a basis of a rank-one lattice representing a unit `δ`, the Gram matrix is `(δ)`: a vector
-`x = k • b 0` has norm `k² · B(b 0, b 0) = δ`, which forces `k² = 1`. -/
-private theorem gramMatrix_eq_of_integralNorm_eq {L : IntegralLattice V} (b : Basis (Fin 1) ℤ L)
-    {δ : ℤ} (hδ : IsUnit δ) {x : L} (hx : L.integralNorm x = δ) :
-    L.gramMatrix b = Matrix.of fun _ _ ↦ δ := by
-  obtain ⟨k, rfl⟩ : ∃ k : ℤ, x = k • b 0 := ⟨b.repr x 0, by simpa using (b.sum_repr x).symm⟩
-  simp only [integralNorm_apply, map_smul, LinearMap.smul_apply, smul_eq_mul] at hx
-  have hkk : k * k = 1 := Int.isUnit_mul_self (isUnit_of_mul_isUnit_left (hx ▸ hδ))
-  ext i j
-  rw [Subsingleton.elim i 0, Subsingleton.elim j 0, gramMatrix_apply, Matrix.of_apply]
-  linear_combination hx - L.integralForm (b 0) (b 0) * hkk
-
-/-- Two rank-one lattices that represent the same unit are isometric: both have Gram matrix `(δ)`
-in a basis. -/
-private theorem nonempty_isometry_of_finrank_eq_one {L : IntegralLattice V} {M : IntegralLattice W}
-    (hL : finrank ℤ L = 1) (hM : finrank ℤ M = 1) {δ : ℤ} (hδ : IsUnit δ) {x : L} {y : M}
-    (hx : L.integralNorm x = δ) (hy : M.integralNorm y = δ) : Nonempty (Isometry L M) := by
-  let bL := Module.finBasisOfFinrankEq ℤ L hL
-  let bM := Module.finBasisOfFinrankEq ℤ M hM
-  exact ⟨Isometry.ofGramMatrixEq bL bM ((gramMatrix_eq_of_integralNorm_eq bL hδ hx).trans
-    (gramMatrix_eq_of_integralNorm_eq bM hδ hy).symm)⟩
 
 /-- The sign `ε` of the line split off in the induction: `ε = 1` when `t₊ ≥ 2`, and `ε = -1`
 otherwise. -/
