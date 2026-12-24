@@ -15,7 +15,6 @@ import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Shift ratios of the formal Nahm series and their values at roots of unity
@@ -28,9 +27,10 @@ denominators `(q; q)_n`, so `F_A` cannot be evaluated at a root of unity `q`. It
 
 can: their coefficients are Laurent polynomials in `q` with integer coefficients, for negative
 entries of `a` too. This file constructs `R_a` over every commutative ring and at every unit `q`,
-and computes the orbit products `∏ s < m, σ_j ^ s R_{e_j} = R_{m e_j}` at a primitive `m`-th root of
-unity `ζ`, in a ring without zero divisors. Here `e_j` is the unit vector of `j`, and `σ_j` is the
-shift by `e_j`.
+and computes the orbit products `∏ s < m, σ_j ^ s R_{e_j} = R_{m e_j}` at every root `ζ` of the
+cyclotomic polynomial `Φ_m`. In a domain these include the primitive `m`-th roots of unity
+(`IsPrimitiveRoot.isRoot_cyclotomic`). Here `e_j` is the unit vector of `j`, and `σ_j` is the shift
+by `e_j`.
 
 The `q`-difference system of `F_A` gives the equations
 
@@ -40,8 +40,7 @@ The `q`-difference system of `F_A` gives the equations
 They determine the family `R` over every commutative ring, and they show by induction on the degree
 that its coefficients lie in `ℤ[q, q⁻¹]`.
 
-For the values at a primitive `m`-th root of unity `ζ` let `m > 0`, and let the ring have no zero
-divisors. At `q = ζ` the iterated equation loses all its middle terms, since the Gaussian binomials
+For the values at a root `ζ` of `Φ_m` let `m > 0`. At `q = ζ` the iterated equation loses all its middle terms, since the Gaussian binomials
 `[m k]_ζ` with `0 < k < m` vanish, and the same uniqueness gives `R_{m a}(t, ζ) = R_a(t ^ m, 1)`.
 The units `U_j = R_{m e_j}(t, ζ)` solve the signed Nahm equations with deformation parameters
 `t j ^ m`.
@@ -60,9 +59,9 @@ The units `U_j = R_{m e_j}(t, ζ)` solve the signed Nahm equations with deformat
   specialization along ring homomorphisms.
 * `Matrix.IsSymm.nahmShiftRatio_nsmul`: the orbit product telescopes.
 * `Matrix.IsSymm.sum_gaussianBinomial_mul_nahmShiftRatio`: the iterated `q`-difference equation.
-* `Matrix.IsSymm.nahmShiftRatio_nsmul_eq_expand`: `R_{m a}(t, ζ) = R_a(t ^ m, 1)` at a primitive
-  `m`-th root of unity `ζ` in a ring without zero divisors, for `m > 0`.
-* `Matrix.IsSymm.one_sub_nahmShiftRatio_nsmul_single_eq_prod`: under the same hypotheses the orbit
+* `Matrix.IsSymm.nahmShiftRatio_nsmul_eq_expand`: `R_{m a}(t, ζ) = R_a(t ^ m, 1)` at a root `ζ` of
+  `Φ_m`, for `m > 0`.
+* `Matrix.IsSymm.one_sub_nahmShiftRatio_nsmul_single_eq_prod`: at a root of `Φ_m` the orbit
   products solve the deformed signed Nahm equations.
 
 ## References
@@ -341,49 +340,50 @@ theorem nahmShiftRatio_nsmul_add {m : ℕ} (hq : q ^ m = 1) (a b : ι → ℤ) :
   rw [Pi.smul_apply, nsmul_eq_mul, _root_.zpow_mul, zpow_natCast, hq, _root_.one_zpow]
 
 variable {q} in
-/-- At a primitive `m`-th root of unity `q` in a ring without zero divisors, the shift ratios at `m`
-times the unit vectors satisfy the equations
+/-- At a root `q` of the cyclotomic polynomial `Φ_m`, for instance at a primitive `m`-th root of
+unity in a domain, the shift ratios at `m` times the unit vectors satisfy the equations
 `1 - R_{m e_j} = (-1) ^ A j j * t j ^ m * R_{m A_{*, j}}`. -/
-theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] [NoZeroDivisors R] {m : ℕ}
-    (hq : IsPrimitiveRoot q m) (hm : m ≠ 0) (j : ι) :
+theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (j : ι) :
     1 - hA.nahmShiftRatio q (m • Pi.single j 1) =
       C (((-1) ^ A j j : Rˣ) : R) * X j ^ m * hA.nahmShiftRatio q (m • A.col j) := by
-  cases subsingleton_or_nontrivial R
-  · exact MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _
-  have := NoZeroDivisors.to_isDomain R
-  have hq' : IsPrimitiveRoot (q : R) m := IsPrimitiveRoot.coe_units_iff.2 hq
-  have hchoose : q ^ m.choose 2 = (-1) ^ (m + 1) := by
-    ext
-    have := hq'.prod_range_pow_eq_neg_one_pow (Nat.pos_of_ne_zero hm)
-    rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, ← Nat.choose_two_right] at this
-    simpa using this
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
+  have hchoose : q ^ m.choose 2 = (-1) ^ (m + 1) := Units.ext (by
+    simpa using pow_choose_two_eq_neg_one_pow_of_isRoot_cyclotomic hq)
   have hbase : (-q) ^ m * q ^ m.choose 2 = -1 := by
-    rw [hchoose, neg_pow, hq.pow_eq_one, mul_one, ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
+    rw [hchoose, neg_pow, hqm, mul_one, ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
   have hsign : ((-q) ^ A j j) ^ m * (q ^ A j j) ^ m.choose 2 = (-1) ^ A j j := by
     rw [zpow_pow_eq_of_pow_eq rfl, zpow_pow_eq_of_pow_eq rfl, ← _root_.mul_zpow, hbase]
-  -- At a primitive `m`-th root of unity only the first and the last term of the sum survive.
-  have h := sum_gaussianBinomial_mul_nahmShiftRatio hA q j m
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
+  obtain _ | m := m
+  · -- `Φ_0 = 1` has a root only in the zero ring.
+    have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using hq.symm)
+    exact MvPowerSeries.ext fun _ ↦ Subsingleton.elim _ _
+  -- At a root of `Φ_m` only the first and the last term of the sum survive.
+  have h := sum_gaussianBinomial_mul_nahmShiftRatio hA q j (m + 1)
   rw [Finset.sum_range_succ, Finset.sum_range_succ', Finset.sum_eq_zero fun k hk ↦ by
-    rw [hq'.gaussianBinomial_eq_zero k.succ_ne_zero (by simpa using hk), zero_mul, map_zero,
-      zero_mul, zero_mul], hsign, gaussianBinomial_self] at h
+    rw [gaussianBinomial_eq_zero_of_isRoot_cyclotomic hq k.succ_ne_zero (by simpa using hk),
+      zero_mul, map_zero, zero_mul, zero_mul], hsign, gaussianBinomial_self] at h
   rw [← h]
   simp
 
 variable {q} in
-/-- **Root orbits.** At a primitive `m`-th root of unity `ζ` in a ring without zero divisors,
-`R_{m a}(t, ζ) = R_a(t ^ m, 1)`, where `t ^ m` replaces every variable by its `m`-th power. -/
-theorem nahmShiftRatio_nsmul_eq_expand [NoZeroDivisors R] {m : ℕ} (hq : IsPrimitiveRoot q m)
+/-- **Root orbits.** At a root `ζ` of the cyclotomic polynomial `Φ_m` with `m > 0`, for instance at
+a primitive `m`-th root of unity in a domain, `R_{m a}(t, ζ) = R_a(t ^ m, 1)`, where `t ^ m` replaces
+every variable by its `m`-th power. -/
+theorem nahmShiftRatio_nsmul_eq_expand {m : ℕ} (hq : (Polynomial.cyclotomic m R).IsRoot (q : R))
     (hm : m ≠ 0) (a : ι → ℤ) :
     hA.nahmShiftRatio q (m • a) = expand m hm (hA.nahmShiftRatio (1 : Rˣ) a) := by
   classical
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
   refine congrFun (eq_of_torusScale_cocycle (q := (1 : Rˣ))
     (s := fun j ↦ C (((-1) ^ A j j : Rˣ) : R) * X j ^ m) (v := A.col)
     (F := fun a ↦ hA.nahmShiftRatio q (m • a))
     (G := fun a ↦ expand m hm (hA.nahmShiftRatio (1 : Rˣ) a)) (by simp [hm]) (fun a b ↦ ?_)
-    (by simp) (one_sub_nahmShiftRatio_nsmul_single hA hq hm) (fun a b ↦ ?_) (by simp)
+    (by simp) (one_sub_nahmShiftRatio_nsmul_single hA hq) (fun a b ↦ ?_) (by simp)
     fun j ↦ ?_) a
-  · rw [torusScale_one_left, RingHom.id_apply, nahmShiftRatio_nsmul_add hA hq.pow_eq_one]
+  · rw [torusScale_one_left, RingHom.id_apply, nahmShiftRatio_nsmul_add hA hqm]
   · rw [nahmShiftRatio_add, torusScale_one_left, RingHom.id_apply, map_mul, RingHom.id_apply]
   · rw [← map_one (expand m hm), ← map_sub, one_sub_nahmShiftRatio_single, map_mul, map_mul,
       expand_C, expand_X]
@@ -439,12 +439,12 @@ theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m 
   rw [freeAbelianPiCharEquiv_symm_apply_ofAdd] at h
   simpa [χ] using h.symm
 
-/-- **The orbit products solve the deformed signed Nahm equations.** At a primitive `m`-th root of
-unity `q` in a ring without zero divisors the units `U_i = R_{m e_i}` satisfy
-`1 - U_j = (-1) ^ A j j * t j ^ m * ∏ i, U_i ^ A j i`. For `m = 1` and `q = 1` the variables
-themselves are the deformation parameters. -/
-theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] [NoZeroDivisors R] {m : ℕ}
-    (hq : IsPrimitiveRoot q m) (hm : m ≠ 0) (j : ι) :
+/-- **The orbit products solve the deformed signed Nahm equations.** At a root `q` of the
+cyclotomic polynomial `Φ_m`, for instance at a primitive `m`-th root of unity in a domain, the units
+`U_i = R_{m e_i}` satisfy `1 - U_j = (-1) ^ A j j * t j ^ m * ∏ i, U_i ^ A j i`. For `m = 1` and
+`q = 1` the variables themselves are the deformation parameters. -/
+theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] {m : ℕ}
+    (hq : (Polynomial.cyclotomic m R).IsRoot (q : R)) (j : ι) :
     1 - hA.nahmShiftRatio q (m • Pi.single j 1) =
       ((nahmSign A j : ℤ) : MvPowerSeries ι R) * (X j ^ m *
         ((∏ i, hA.nahmShiftRatioUnit q (m • Pi.single i 1) ^ A j i : (MvPowerSeries ι R)ˣ) :
@@ -452,8 +452,10 @@ theorem one_sub_nahmShiftRatio_nsmul_single_eq_prod [DecidableEq ι] [NoZeroDivi
   have hs : C (((-1) ^ A j j : Rˣ) : R) = ((nahmSign A j : ℤ) : MvPowerSeries ι R) := by
     rw [nahmSign_apply]
     rcases (A j j).even_or_odd with h | h <;> simp [h.neg_one_zpow]
-  rw [one_sub_nahmShiftRatio_nsmul_single hA hq hm, hs, mul_assoc, ← val_nahmShiftRatioUnit,
-    nahmShiftRatioUnit_nsmul_eq_prod hA hq.pow_eq_one]
+  have hqm : q ^ m = 1 := Units.ext (by
+    simpa [sub_eq_zero] using hq.dvd (Polynomial.cyclotomic.dvd_X_pow_sub_one m R))
+  rw [one_sub_nahmShiftRatio_nsmul_single hA hq, hs, mul_assoc, ← val_nahmShiftRatioUnit,
+    nahmShiftRatioUnit_nsmul_eq_prod hA hqm]
   simp only [col_apply, hA.apply]
 
 end Fintype

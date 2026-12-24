@@ -229,8 +229,9 @@ theorem coeff_torusScale_mem {S : Type*} [SetLike S R] [SubmonoidClass S R] {s :
   rw [coeff_torusScale]
   exact mul_mem ((Submonoid.ofClass s).val_mem_of_mem_units (zpow_mem hu _)) hf
 
-/-- A multiplicative cocycle for the `q`-shifts has constant coefficients `1` if it does so at the
-unit vectors. -/
+/-- In finitely many variables, let `F` be a normalized multiplicative cocycle for the `q`-shifts,
+that is `F (a + b) = F a * σ^a (F b)` and `F 0 = 1`. If `F` has constant coefficient `1` at the unit
+vectors, it does so at every vector. -/
 theorem constantCoeff_eq_one_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {q : Rˣ}
     {F : (σ → ℤ) → MvPowerSeries σ R} (hF : ∀ a b, F (a + b) = F a * torusScale q a (F b))
     (h0 : F 0 = 1) (h1 : ∀ j, constantCoeff (F (Pi.single j 1)) = 1) (a : σ → ℤ) :
@@ -248,8 +249,8 @@ end CommSemiring
 
 variable {σ R : Type*} [CommRing R]
 
-/-- **Integrality of a cocycle.** Let `F` be a multiplicative cocycle for the `q`-shifts, that is
-`F (a + b) = F a * σ^a (F b)`, with `1 - F e_j = s_j * F (v_j)` at every unit vector `e_j`, where
+/-- **Integrality of a cocycle.** In finitely many variables, let `F` be a normalized multiplicative
+cocycle for the `q`-shifts, that is `F (a + b) = F a * σ^a (F b)` and `F 0 = 1`, with `1 - F e_j = s_j * F (v_j)` at every unit vector `e_j`, where
 the series `s_j` have no constant term. Then all coefficients of all `F a` lie in every subring that
 contains `q`, `q⁻¹` and the coefficients of the `s_j`. Negative entries of `a` are included. -/
 theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subring R} {q : Rˣ}
@@ -300,8 +301,9 @@ theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subrin
     (coeff_mul_mem_of_lt (hs0 j) (fun m _ ↦ hs j m) fun m hm ↦
       ih m (Finsupp.degree_strictMono hm) _)
 
-/-- **Uniqueness of a cocycle.** A multiplicative cocycle `F` for the `q`-shifts is determined by
-the equations `1 - F e_j = s_j * F (v_j)` at the unit vectors `e_j`, where the series `s_j` have no
+/-- **Uniqueness of a cocycle.** In finitely many variables, a normalized multiplicative cocycle
+`F` for the `q`-shifts, that is `F (a + b) = F a * σ^a (F b)` and `F 0 = 1`, is determined by the
+equations `1 - F e_j = s_j * F (v_j)` at the unit vectors `e_j`, where the series `s_j` have no
 constant term. There is no hypothesis on the unit `q`. -/
 theorem eq_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {q : Rˣ}
     {s : σ → MvPowerSeries σ R} {v : σ → σ → ℤ} (hs0 : ∀ j, constantCoeff (s j) = 0)
