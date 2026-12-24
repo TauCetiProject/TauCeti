@@ -22,8 +22,6 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 
 ## Main declarations
 
-* `ModuleCat.ExtendScalars.one_tmul_tmul`: `1 ⊗ (t ⊗ m) = f' t ⊗ (1 ⊗ m)` in an iterated
-  extension of scalars.
 * `ModuleCat.extendScalarsSquareIso`: the isomorphism
   `extendScalars i ⋙ extendScalars f' ≅ extendScalars f ⋙ extendScalars j`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
@@ -46,17 +44,6 @@ namespace ModuleCat
 
 variable {R₁ R₂ R₃ R₄ : Type u} [CommRing R₁] [CommRing R₂] [CommRing R₃] [CommRing R₄]
   (i : R₁ →+* R₂) (f' : R₂ →+* R₄) (f : R₁ →+* R₃) (j : R₃ →+* R₄) (hsq : f'.comp i = j.comp f)
-
-omit hsq in
-/-- In an iterated extension of scalars, `1 ⊗ (t ⊗ m) = f' t ⊗ (1 ⊗ m)`. -/
-theorem ExtendScalars.one_tmul_tmul (M : ModuleCat.{u} R₁) (t : R₂) (m : M) :
-    TensorProduct.tmul R₂ (M := (restrictScalars f').obj (of R₄ R₄))
-        (N := (extendScalars i).obj M) (1 : R₄) (t ⊗ₜ[R₁, i] m) =
-      TensorProduct.tmul R₂ (M := (restrictScalars f').obj (of R₄ R₄))
-        (N := (extendScalars i).obj M) (f' t) ((1 : R₂) ⊗ₜ[R₁, i] m) :=
-  -- `t ⊗ m = t • (1 ⊗ m)`, and `t` moves across the outer tensor sign as `f' t`.
-  (congrArg (fun x : (extendScalars i).obj M ↦ (1 : R₄) ⊗ₜ[R₂, f'] x)
-    (ExtendScalars.smul_one_tmul i t m).symm).trans (ExtendScalars.one_tmul_smul f' _ t _)
 
 /-- Extension of scalars around a commutative square of rings `f' ∘ i = j ∘ f`:
 `R₄ ⊗_{R₂,f'} (R₂ ⊗_{R₁,i} M) ≅ R₄ ⊗_{R₃,j} (R₃ ⊗_{R₁,f} M)`, both being `R₄ ⊗_{R₁} M`. -/
