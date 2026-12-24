@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.IsPrimePow
+public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
@@ -25,7 +26,7 @@ an element, with their multiplicities, to those of its image. Mathlib's
 
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
-* `UniqueFactorizationMonoid.isPrimePow_iff_card_toFinset_normalizedFactors_eq_one`: a normalized
+* `UniqueFactorizationMonoid.isPrimePow_iff_card_primeFactors_eq_one`: a normalized
   element is a prime power if and only if it has exactly one distinct normalized factor.
 * `UniqueFactorizationMonoid.normalizedFactors_map_of_forall_mem`: a monoid homomorphism
   preserves the factor multiset of a nonzero element if each factor maps to a normalized
@@ -55,15 +56,18 @@ theorem card_normalizedFactors_eq_one_iff {a : α} :
 
 /-- A normalized element is a positive power of a prime exactly when it has one distinct
 normalized factor. Normalization rules out an extra unit multiplying the power. -/
-theorem isPrimePow_iff_card_toFinset_normalizedFactors_eq_one {α : Type*}
+theorem isPrimePow_iff_card_primeFactors_eq_one {α : Type*}
     [CommMonoidWithZero α] [StrongNormalizationMonoid α] [UniqueFactorizationMonoid α]
-    [DecidableEq α] {a : α} (ha : normalize a = a) :
-    IsPrimePow a ↔ (normalizedFactors a).toFinset.card = 1 := by
+    {a : α} (ha : normalize a = a) :
+    IsPrimePow a ↔ (primeFactors a).card = 1 := by
+  classical
   constructor
   · rintro ⟨p, n, hp, hn, rfl⟩
-    rw [normalizedFactors_of_irreducible_pow hp.irreducible, Multiset.toFinset_replicate,
-      ite_eq_right hn.ne', Finset.card_singleton]
+    rw [primeFactors_pow _ hn.ne', ← toFinset_normalizedFactors,
+      normalizedFactors_irreducible hp.irreducible, Multiset.toFinset_singleton,
+      Finset.card_singleton]
   · intro h
+    rw [← toFinset_normalizedFactors] at h
     obtain ⟨p, hp⟩ := Finset.card_eq_one.mp h
     have hm : p ∈ normalizedFactors a := Multiset.mem_toFinset.mp (by simp [hp])
     have ha₀ : a ≠ 0 := by rintro rfl; simp at hm

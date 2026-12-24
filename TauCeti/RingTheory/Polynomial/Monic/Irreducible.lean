@@ -322,31 +322,28 @@ theorem exists_monic_mul_eq_irreducible_map {f : R[X]} (hf : f.Monic) (hdeg : f.
   obtain ⟨q, rfl⟩ := hf.dvd_of_fraction_map_dvd_fraction_map hgm (hg ▸ hGdvd)
   exact ⟨g, q, hgm, hgm.of_mul_monic_left hf, rfl, hg ▸ hGirr⟩
 
-/- The monic divisor lift follows `Polynomial.Monic.exists_monic_mul_eq_irreducible_map` in
-`TauCeti.RingTheory.Polynomial.Monic.Irreducible` at commit
-`dd52af8c45f683a861d0755dbbd31cd765edca17`. -/
 /-- A monic polynomial over an integrally closed domain is a prime power over the fraction
 field exactly when it is a positive power of a monic irreducible over the domain. -/
 theorem isPrimePow_map_fraction_map_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
     (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]} (hP : P.Monic) :
     IsPrimePow (P.map (algebraMap R K)) ↔
       ∃ (g : R[X]) (n : ℕ), g.Monic ∧ Irreducible g ∧ 0 < n ∧ g ^ n = P := by
-  classical
   constructor
-  · rintro ⟨f, n, hf, hn, he⟩
-    have hm := monic_normalize hf.ne_zero
-    have hpow : normalize f ^ n = P.map (algebraMap R K) := by
-      rw [← coe_normalizeHom, ← map_pow, he, coe_normalizeHom, (hP.map _).normalize_eq_self]
-    obtain ⟨g, hg⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K hP
-      (hpow ▸ dvd_pow_self (normalize f) hn.ne')
-    rw [hm.leadingCoeff, C_1, mul_one] at hg
-    have hinj := IsFractionRing.injective R K
-    have hgm : g.Monic := Polynomial.monic_of_injective hinj (by rw [hg]; exact hm)
-    refine ⟨g, n, hgm, (hgm.irreducible_iff_irreducible_map_fraction_map (K := K)).mpr ?_,
-      hn, map_injective _ hinj ?_⟩
-    · rw [hg, irreducible_normalize_iff]
-      exact hf.irreducible
-    · rw [Polynomial.map_pow, hg, hpow]
+  · intro h
+    have hdeg : P.natDegree ≠ 0 := fun h₀ =>
+      h.ne_one (by rw [eq_one_of_monic_natDegree_zero hP h₀, Polynomial.map_one])
+    obtain ⟨g, q, hgm, -, hgq, hgi⟩ := hP.exists_monic_mul_eq_irreducible_map K hdeg
+    obtain ⟨f, n, hf, hn, he⟩ := h
+    have hdvd : g.map (algebraMap R K) ∣ f ^ n := by
+      rw [he, ← hgq, Polynomial.map_mul]
+      exact dvd_mul_right _ _
+    have hassoc := hgi.associated_of_dvd hf.irreducible (hgi.prime.dvd_of_dvd_pow hdvd)
+    refine ⟨g, n, hgm, hgm.irreducible_iff_irreducible_map_fraction_map.mpr hgi,
+      hn, map_injective _ (IsFractionRing.injective R K) ?_⟩
+    rw [Polynomial.map_pow]
+    apply eq_of_monic_of_associated ((hgm.map _).pow n) (hP.map _)
+    rw [← he]
+    exact hassoc.pow_pow
   · rintro ⟨g, n, hg, hi, hn, rfl⟩
     rw [Polynomial.map_pow]
     exact ⟨_, n, irreducible_iff_prime.mp
