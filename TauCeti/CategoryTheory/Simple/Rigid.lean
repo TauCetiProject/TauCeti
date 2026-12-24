@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Pivotal.Basic
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Simple.Classes
 
@@ -13,7 +14,8 @@ public import TauCeti.CategoryTheory.Simple.Classes
 
 In a rigid monoidal abelian category with additive tensor product the right dual of a simple
 object is simple (`TauCeti.simple_rightDual`), so duality acts on the simple isomorphism classes:
-`TauCeti.SimpleClasses.dual` sends the class of `X` to the class of `Xᘁ`. In a finite semisimple
+`TauCeti.SimpleClasses.dual` sends the class of `X` to the class of `Xᘁ`. A pivotal structure makes
+this action an involution (`TauCeti.SimpleClasses.dual_dual_of_pivotal`). In a finite semisimple
 rigid category with simple tensor unit this action is an involution
 (`TauCeti.SimpleClasses.dual_dual`, in `TauCeti/CategoryTheory/Semisimple/Rigid.lean`).
 
@@ -65,6 +67,19 @@ dual of the representative of `S`. -/
 theorem eq_dual_iff (S T : SimpleClasses C) : T = S.dual ↔ Nonempty (T.repr ≅ S.reprᘁ) := by
   rw [eq_iff_nonempty_iso]
   exact ⟨fun ⟨e⟩ ↦ ⟨e ≪≫ dualReprIso S⟩, fun ⟨e⟩ ↦ ⟨e ≪≫ (dualReprIso S).symm⟩⟩
+
+/-- Right duality distinguishes simple classes: taking left mates recovers the originals. -/
+theorem dual_injective : Function.Injective (dual (C := C)) := by
+  intro S T h
+  obtain ⟨e⟩ := (eq_dual_iff T S.dual).mp h
+  -- The left dual of a right dual is the original object by `leftDual_rightDual`.
+  exact (eq_iff_nonempty_iso _ _).mpr ⟨(e.symm ≪≫ S.dualReprIso).leftAdjointMate⟩
+
+/-- In a pivotal category, taking the dual twice preserves each simple class. -/
+@[simp] theorem dual_dual_of_pivotal [PivotalCategory C] (S : SimpleClasses C) :
+    S.dual.dual = S := by
+  rw [eq_comm, eq_dual_iff, nonempty_iso_rightDual_comm]
+  exact ⟨S.dualReprIso⟩
 
 /-- There are no nonzero morphisms from a simple unit object to the right dual of a simple object
 whose class is not that of the unit: by Frobenius reciprocity they correspond to morphisms from the
