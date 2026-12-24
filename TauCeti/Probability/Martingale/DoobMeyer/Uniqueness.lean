@@ -14,10 +14,10 @@ import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Measure.Stieltjes.Convex
-import TauCeti.Probability.Kernel.Composition.Swap
-import TauCeti.Probability.Kernel.Finite
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.Stieltjes.Doleans
 
 /-!
 # Uniqueness of the Doob–Meyer decomposition
@@ -53,10 +53,10 @@ measures (`ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono`), for every
 `f (N b) - 1 ≤ ∫_{(⊥, b]} f' (N s) dA(s) - ∫_{(⊥, b]} f' (N s) dB(s)`.
 
 The process `f' (N)` is bounded and predictable. Since `A - B` is a martingale, the two integrals
-have the same expectation: this is the martingale property for the processes `1_{(s, t] × F}` with
-`F ∈ 𝓕_s`, and these generate the predictable σ-algebra. So `E[f (N b) - 1] ≤ 0`. As `f - 1 ≥ 0`,
-with equality only at `0`, this gives `N b = 0` almost surely. Right-continuity then gives the
-equality at all times simultaneously.
+have the same expectation, because the Doléans measures of `A` and `B` agree on predictable sets
+(`MeasureTheory.Martingale.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq`). So
+`E[f (N b) - 1] ≤ 0`. As `f - 1 ≥ 0`, with equality only at `0`, this gives `N b = 0` almost surely.
+Right-continuity then gives the equality at all times simultaneously.
 
 The usual proofs identify the jumps of `N` at predictable times, or use an exact change of variables
 formula, which involves the left limits of `N`. Here convexity makes the present value of `N`
@@ -65,16 +65,11 @@ sufficient, so neither predictable times nor left limits appear.
 ## Provenance
 
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
-`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne:
-
-* file `BrownianMotion/StochasticIntegral/DoobMeyerUniqueness.lean` by Rémy Degenne, declarations
-  `ae_eq_top_of_martingale_sub`, `indistinguishable_of_martingale_sub`, `doob_meyer_unique` and
-  `doob_meyer_unique_of_integrable`. The bounded test function `x ^ 2 / (1 + x ^ 2)` and the exact
-  increment formula of that file are replaced here by a convex function and an inequality;
-* file `BrownianMotion/StochasticIntegral/DoleansMeasureOfMono.lean` by Rémy Degenne, declarations
-  `doleansMeasureOfMono_trim_eq_of_martingale` and
-  `integral_integral_stieltjesMeasureOfMono_eq_of_martingale`, for the comparison of the expected
-  integrals of predictable processes.
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/DoobMeyerUniqueness.lean` by Rémy Degenne, declarations
+`ae_eq_top_of_martingale_sub`, `indistinguishable_of_martingale_sub`, `doob_meyer_unique` and
+`doob_meyer_unique_of_integrable`. The bounded test function `x ^ 2 / (1 + x ^ 2)` and the exact
+increment formula of that file are replaced here by a convex function and an inequality.
 
 ## References
 
@@ -88,172 +83,13 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 public section
 
 open Filter ProbabilityTheory Set TauCeti
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory
 
 variable {ι Ω : Type*} {mΩ : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [CompactIccSpace ι]
   {P : Measure Ω} {𝓕 : Filtration ι mΩ} {A B : ι → Ω → ℝ}
-
-/-! ### Expected integrals of predictable processes up to a fixed time -/
-
-section Kernel
-
-variable [MeasurableSpace ι] [BorelSpace ι]
-
-/-- The Stieltjes measures of the paths of a process, restricted to `(⊥, b]`, as a kernel. -/
-private lemma exists_kernel_stieltjesMeasureOfMono (hA : ∀ t, Measurable (A t))
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (b : ι) :
-    ∃ κ : Kernel Ω ι, IsSFiniteKernel κ ∧
-      ∀ ω, κ ω = (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b) := by
-  have hfin (ω : Ω) :
-      IsFiniteMeasure ((stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b)) :=
-    isFiniteMeasure_restrict.2 (by simp [(hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)])
-  have hIoc (s t : ι) : Measurable fun ω ↦
-      (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b) (Ioc s t) := by
-    simp_rw [Measure.restrict_apply measurableSet_Ioc, Ioc_inter_Ioc,
-      fun ω ↦ (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)]
-    exact ((hA _).sub (hA _)).ennreal_ofReal
-  have hmeas : Measurable fun ω ↦ (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b) := by
-    refine .measure_of_isPiSystem ((BorelSpace.measurable_eq).trans (borel_eq_generateFrom_Ioc ι))
-      (isPiSystem_Ioc id id) ?_ ?_
-    · rintro _ ⟨s, t, -, rfl⟩
-      exact hIoc s t
-    · simpa [Measure.restrict_apply measurableSet_Ioc] using hIoc ⊥ b
-  let κ : Kernel Ω ι := ⟨_, hmeas⟩
-  have : ∀ ω, IsFiniteMeasure (κ ω) := hfin
-  exact ⟨κ, κ.isSFiniteKernel_of_isFiniteMeasure, fun _ ↦ rfl⟩
-
-omit [OrderBot ι] in
-/-- If `A - B` is a martingale, then the expected masses which `dA` and `dB` give to `(s, b]` agree
-on the events known at time `s`. -/
-private lemma Martingale.setLIntegral_stieltjesMeasureOfMono_Ioc_eq [SigmaFiniteFiltration P 𝓕]
-    (hAB : Martingale (A - B) 𝓕 P)
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hA_int : ∀ t, Integrable (A t) P)
-    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
-    (hB_int : ∀ t, Integrable (B t) P) (s b : ι) {F : Set Ω} (hF : MeasurableSet[𝓕 s] F) :
-    ∫⁻ ω in F, stieltjesMeasureOfMono (A · ω) (Ioc s b) ∂P
-      = ∫⁻ ω in F, stieltjesMeasureOfMono (B · ω) (Ioc s b) ∂P := by
-  rcases le_or_gt b s with hbs | hsb
-  · simp [Ioc_eq_empty_of_le hbs]
-  have key {X : ι → Ω → ℝ} (hX_mono : ∀ ω, Monotone (X · ω))
-      (hX_rc : ∀ ω, IsRightContinuous (X · ω)) (hX_int : ∀ t, Integrable (X t) P) :
-      ∫⁻ ω in F, stieltjesMeasureOfMono (X · ω) (Ioc s b) ∂P
-        = ENNReal.ofReal (∫ ω in F, X b ω ∂P - ∫ ω in F, X s ω ∂P) := by
-    simp_rw [fun ω ↦ (hX_mono ω).stieltjesMeasureOfMono_Ioc (hX_rc ω)]
-    rw [← integral_sub (hX_int b).integrableOn (hX_int s).integrableOn]
-    exact (ofReal_integral_eq_lintegral_ofReal
-      ((hX_int b).integrableOn.sub (hX_int s).integrableOn)
-      (ae_of_all _ fun ω ↦ sub_nonneg.2 (hX_mono ω hsb.le))).symm
-  have hmart := hAB.setIntegral_eq hsb.le hF
-  simp only [Pi.sub_apply] at hmart
-  rw [integral_sub (hA_int s).integrableOn (hB_int s).integrableOn,
-    integral_sub (hA_int b).integrableOn (hB_int b).integrableOn] at hmart
-  rw [key hA_mono hA_rc hA_int, key hB_mono hB_rc hB_int]
-  congr 1
-  linarith
-
-omit [CompactIccSpace ι] in
-/-- The masses which the measure `C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dX_t(ω)]` gives to the generators of
-the predictable σ-algebra and to the whole space. -/
-private lemma swapCompProd_stieltjesMeasureOfMono_apply [SFinite P] (ξ : Kernel Ω ι)
-    [IsSFiniteKernel ξ] {X : ι → Ω → ℝ} {b : ι}
-    (hξ : ∀ ω, ξ ω = (stieltjesMeasureOfMono (X · ω)).restrict (Ioc ⊥ b)) :
-    (∀ F, MeasurableSet F → (P.swapCompProd ξ) ({⊥} ×ˢ F) = 0) ∧
-    (∀ s F, MeasurableSet F → (P.swapCompProd ξ) (Ioi s ×ˢ F)
-      = ∫⁻ ω in F, stieltjesMeasureOfMono (X · ω) (Ioc s b) ∂P) ∧
-    (P.swapCompProd ξ) univ = ∫⁻ ω, stieltjesMeasureOfMono (X · ω) (Ioc ⊥ b) ∂P := by
-  have hprod {S : Set ι} (hS : MeasurableSet S) {F : Set Ω} (hF : MeasurableSet F) :
-      (P.swapCompProd ξ) (S ×ˢ F)
-        = ∫⁻ ω in F, stieltjesMeasureOfMono (X · ω) (S ∩ Ioc ⊥ b) ∂P := by
-    rw [Measure.swapCompProd_prod _ _ hS hF]
-    simp_rw [hξ, Measure.restrict_apply hS]
-  refine ⟨fun F hF ↦ ?_, fun s F hF ↦ ?_, ?_⟩
-  · simp [hprod (measurableSet_singleton ⊥) hF]
-  · simp_rw [hprod measurableSet_Ioi hF, inter_comm, Ioc_inter_Ioi, bot_sup_eq]
-  · rw [← univ_prod_univ, hprod .univ .univ]
-    simp
-
-/-- If `A - B` is a martingale, then the measures `C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dA_t(ω)]` and
-`C ↦ E[∫_{(⊥, b]} 1_C(t, ω) dB_t(ω)]` are finite and agree on the predictable σ-algebra. -/
-private lemma Martingale.trim_swapCompProd_eq [SigmaFiniteFiltration P 𝓕] [SFinite P]
-    (hAB : Martingale (A - B) 𝓕 P)
-    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_rc : ∀ ω, IsRightContinuous (A · ω))
-    (hA_int : ∀ t, Integrable (A t) P)
-    (hB_mono : ∀ ω, Monotone (B · ω)) (hB_rc : ∀ ω, IsRightContinuous (B · ω))
-    (hB_int : ∀ t, Integrable (B t) P) {b : ι}
-    (κ η : Kernel Ω ι) [IsSFiniteKernel κ] [IsSFiniteKernel η]
-    (hκ : ∀ ω, κ ω = (stieltjesMeasureOfMono (A · ω)).restrict (Ioc ⊥ b))
-    (hη : ∀ ω, η ω = (stieltjesMeasureOfMono (B · ω)).restrict (Ioc ⊥ b)) :
-    IsFiniteMeasure (P.swapCompProd κ) ∧ IsFiniteMeasure (P.swapCompProd η) ∧
-    (P.swapCompProd κ).trim 𝓕.predictable_le_prod
-      = (P.swapCompProd η).trim 𝓕.predictable_le_prod := by
-  obtain ⟨hκ_bot, hκ_Ioi, hκ_univ⟩ := swapCompProd_stieltjesMeasureOfMono_apply (P := P) κ hκ
-  obtain ⟨hη_bot, hη_Ioi, hη_univ⟩ := swapCompProd_stieltjesMeasureOfMono_apply (P := P) η hη
-  have heq (s : ι) {F : Set Ω} (hF : MeasurableSet[𝓕 s] F) :=
-    hAB.setLIntegral_stieltjesMeasureOfMono_Ioc_eq hA_mono hA_rc hA_int hB_mono hB_rc hB_int s b hF
-  have huniv : (P.swapCompProd κ) univ = (P.swapCompProd η) univ := by
-    simpa [hκ_univ, hη_univ] using heq ⊥ .univ
-  have hκ_fin : IsFiniteMeasure (P.swapCompProd κ) := by
-    refine ⟨?_⟩
-    simp_rw [hκ_univ, fun ω ↦ (hA_mono ω).stieltjesMeasureOfMono_Ioc (hA_rc ω)]
-    exact ((hA_int b).sub (hA_int ⊥)).lintegral_lt_top
-  refine ⟨hκ_fin, ⟨huniv ▸ measure_lt_top _ _⟩, ?_⟩
-  refine ext_of_generate_finite _ rfl 𝓕.isPiSystem_predictable_generators ?_ ?_
-  · rintro _ (⟨F, hF, rfl⟩ | ⟨s, F, hF, rfl⟩)
-    · have hS := measurableSet_predictable_singleton_bot_prod hF
-      rw [trim_measurableSet_eq _ hS, trim_measurableSet_eq _ hS, hκ_bot F (𝓕.le _ _ hF),
-        hη_bot F (𝓕.le _ _ hF)]
-    · have hS := measurableSet_predictable_Ioi_prod hF
-      rw [trim_measurableSet_eq _ hS, trim_measurableSet_eq _ hS, hκ_Ioi s F (𝓕.le _ _ hF),
-        hη_Ioi s F (𝓕.le _ _ hF), heq s hF]
-  · rw [trim_measurableSet_eq _ .univ, trim_measurableSet_eq _ .univ, huniv]
-
-omit [SecondCountableTopology ι] [CompactIccSpace ι] in
-/-- The expectation of the integrals of a bounded predictable process against a kernel is an
-integral over the predictable σ-algebra. -/
-private lemma IsStronglyPredictable.integral_integral_kernel_eq [SFinite P] {H : ι → Ω → ℝ}
-    (hH : IsStronglyPredictable 𝓕 H) {C : ℝ} (hC : ∀ t ω, |H t ω| ≤ C)
-    (ξ : Kernel Ω ι) [IsSFiniteKernel ξ] [IsFiniteMeasure (P.swapCompProd ξ)] :
-    Integrable (fun ω ↦ ∫ t, H t ω ∂ξ ω) P ∧
-    ∫ ω, ∫ t, H t ω ∂ξ ω ∂P
-      = ∫ p, Function.uncurry H p ∂(P.swapCompProd ξ).trim 𝓕.predictable_le_prod := by
-  have hHm : StronglyMeasurable (Function.uncurry H) :=
-    hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
-  have hint : Integrable (Function.uncurry H) (P.swapCompProd ξ) :=
-    .of_bound hHm.aestronglyMeasurable C (ae_of_all _ fun p ↦ hC p.1 p.2)
-  refine ⟨by simpa using hint.integral_swapCompProd, ?_⟩
-  rw [← integral_trim _ hH.stronglyMeasurable_uncurry, Measure.integral_swapCompProd hint]
-  simp
-
-/-- If `A - B` is a martingale, then a bounded predictable process has the same expected integral
-over `(⊥, b]` against `dA` and against `dB`. The pathwise integrals are integrable. -/
-private lemma Martingale.integral_setIntegral_stieltjesMeasureOfMono_eq
-    [SigmaFiniteFiltration P 𝓕] (hAB : Martingale (A - B) 𝓕 P)
-    (hA : ∀ t, Measurable (A t)) (hA_mono : ∀ ω, Monotone (A · ω))
-    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
-    (hB : ∀ t, Measurable (B t)) (hB_mono : ∀ ω, Monotone (B · ω))
-    (hB_rc : ∀ ω, IsRightContinuous (B · ω)) (hB_int : ∀ t, Integrable (B t) P)
-    {H : ι → Ω → ℝ} (hH : IsStronglyPredictable 𝓕 H) {C : ℝ} (hC : ∀ t ω, |H t ω| ≤ C) (b : ι) :
-    Integrable (fun ω ↦ ∫ t in Ioc ⊥ b, H t ω ∂stieltjesMeasureOfMono (A · ω)) P ∧
-    Integrable (fun ω ↦ ∫ t in Ioc ⊥ b, H t ω ∂stieltjesMeasureOfMono (B · ω)) P ∧
-    ∫ ω, ∫ t in Ioc ⊥ b, H t ω ∂stieltjesMeasureOfMono (A · ω) ∂P
-      = ∫ ω, ∫ t in Ioc ⊥ b, H t ω ∂stieltjesMeasureOfMono (B · ω) ∂P := by
-  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  obtain ⟨κ, _, hκ⟩ := exists_kernel_stieltjesMeasureOfMono hA hA_mono hA_rc b
-  obtain ⟨η, _, hη⟩ := exists_kernel_stieltjesMeasureOfMono hB hB_mono hB_rc b
-  obtain ⟨_, _, htrim⟩ :=
-    hAB.trim_swapCompProd_eq hA_mono hA_rc hA_int hB_mono hB_rc hB_int κ η hκ hη
-  obtain ⟨hIκ, hκ_eq⟩ := hH.integral_integral_kernel_eq (P := P) hC κ
-  obtain ⟨hIη, hη_eq⟩ := hH.integral_integral_kernel_eq (P := P) hC η
-  simp_rw [← hκ, ← hη]
-  exact ⟨hIκ, hIη, by rw [hκ_eq, hη_eq, htrim]⟩
-
-end Kernel
-
-/-! ### Uniqueness -/
 
 /-- A predictable martingale `A - B` which starts at `0`, where `A` and `B` have nondecreasing
 right-continuous paths, vanishes almost surely at each time. -/
@@ -265,8 +101,9 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
     (h_bot : A ⊥ =ᵐ[P] B ⊥) (b : ι) :
     A b =ᵐ[P] B b := by
   borelize ι
-  have hB (t : ι) : Measurable (B t) := by
-    simpa using (hA t).sub ((hAB.stronglyAdapted t).mono (𝓕.le t)).measurable
+  have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
+  have hB (t : ι) : Measurable (B t) :=
+    (hAB.stronglyMeasurable_of_sub (fun t ↦ (hA t).stronglyMeasurable) t).measurable
   have hB_int (t : ι) : Integrable (B t) P := by simpa using (hA_int t).sub (hAB.integrable t)
   have hderiv : deriv (fun x : ℝ ↦ √(1 + x ^ 2)) = fun x ↦ x / √(1 + x ^ 2) :=
     funext fun x ↦ (Real.hasDerivAt_sqrt_one_add_sq x).deriv
@@ -278,9 +115,16 @@ private lemma Martingale.ae_eq_of_isStronglyPredictable_sub [SigmaFiniteFiltrati
   have hH : IsStronglyPredictable 𝓕 fun t ω ↦ (A - B) t ω / √(1 + (A - B) t ω ^ 2) :=
     hAB_pred.continuous_comp (g := fun x : ℝ ↦ x / √(1 + x ^ 2))
       (hderiv ▸ hC1.continuous_deriv_one)
-  obtain ⟨hIA, hIB, heq⟩ := hAB.integral_setIntegral_stieltjesMeasureOfMono_eq hA hA_mono hA_rc
-    hA_int hB hB_mono hB_rc hB_int hH (C := 1)
-    (fun t ω ↦ by simpa [add_comm] using Real.abs_div_sqrt_sq_add_le_one zero_le_one _) b
+  have hbound (t : ι) (ω : Ω) : ‖(A - B) t ω / √(1 + (A - B) t ω ^ 2)‖ ≤ 1 := by
+    rw [Real.norm_eq_abs, add_comm]
+    exact Real.abs_div_sqrt_sq_add_le_one zero_le_one _
+  have hHm := hH.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
+  have hIA := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hA hA_mono hA_rc
+    ((hA_int b).sub (hA_int ⊥)) hHm.aestronglyMeasurable hbound
+  have hIB := Measure.integrable_setIntegral_Ioc_stieltjesMeasureOfMono hB hB_mono hB_rc
+    ((hB_int b).sub (hB_int ⊥)) hHm.aestronglyMeasurable hbound
+  have heq := hAB.integral_setIntegral_Ioc_stieltjesMeasureOfMono_eq hA hA_mono hA_rc
+    (fun t ↦ (hA_int t).sub (hA_int ⊥)) hB_mono hB_rc hH hbound ⊥ b
   -- The pathwise inequality, whose right side has expectation `0`.
   have hpath : ∀ᵐ ω ∂P, √(1 + (A b ω - B b ω) ^ 2) - 1 ≤
       (∫ t in Ioc ⊥ b, (A - B) t ω / √(1 + (A - B) t ω ^ 2) ∂stieltjesMeasureOfMono (A · ω))

@@ -23,9 +23,10 @@ Let `a` and `b` be monotone right-continuous functions on a linear order, and le
 `f (n t) - f (n s) ≤ ∫_{(s, t]} f' (n u) da(u) - ∫_{(s, t]} f' (n u) db(u)`,
 
 where `da` and `db` are the Stieltjes measures of `a` and `b`
-(`ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono`). For continuous `a` and `b` this is
-the chain rule, with equality. In general there is an error at each jump of `n`: the integrand is
-the derivative of `f` at the value *after* the jump, and convexity gives
+(`ConvexOn.sub_le_setIntegral_deriv_stieltjesMeasureOfMono`). On an index without gaps, such as
+`ℝ≥0`, and for continuous `a` and `b`, this is the chain rule, with equality. In general there is an
+error at each jump of `n` and at each gap of the index across which `n` changes: the integrand is
+the derivative of `f` at the value *after* the change, and convexity gives
 `f y - f x ≤ f' y * (y - x)`. The integrand is thus a function of the present value of `n` only. An
 exact chain rule would also involve the left limits of `n` and, on an index with gaps, its values
 at predecessors.
