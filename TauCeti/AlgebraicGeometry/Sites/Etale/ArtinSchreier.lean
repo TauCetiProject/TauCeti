@@ -66,19 +66,8 @@ theorem exists_etale_specMap_artinSchreier_root (R : CommRingCat.{u}) (p : ℕ)
     (hchar : (p : R) = 0) (a : R) :
     ∃ (B : CommRingCat.{u}) (f : R ⟶ B), Etale (Spec.map f) ∧ Surjective (Spec.map f) ∧
       ∃ b : B, b ^ p - b = f a := by
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      0, Subsingleton.elim _ _⟩
-  by_cases hp0 : p = 0
-  · subst p
-    exact ⟨R, 𝟙 R, by rw [Spec.map_id]; infer_instance, by rw [Spec.map_id]; infer_instance,
-      1 - a, by simp⟩
-  have hp : 1 < p := by
-    by_contra! h
-    obtain rfl : p = 1 := by omega
-    simp at hchar
   obtain ⟨S, _, _, _, _, _, x, hx⟩ :=
-    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq hp hchar (fun _ : Unit ↦ a)
+    TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq hchar (fun _ : Unit ↦ a)
   let B := CommRingCat.of S
   let f : R ⟶ B := CommRingCat.ofHom (algebraMap R S)
   have heta : Etale (Spec.map f) := (HasRingHomProperty.Spec_iff (P := @Etale)).mpr

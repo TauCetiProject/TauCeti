@@ -17,7 +17,7 @@ import TauCeti.RingTheory.Etale.AdjoinRoot
 /-!
 # Simultaneous Artin–Schreier equations
 
-A finite family of equations `xᵢ ^ q - xᵢ = bᵢ` with `q > 1` zero in the base ring has
+A finite family of equations `xᵢ ^ q - xᵢ = bᵢ` with `q` zero in the base ring has
 a solution over a single faithfully flat finite étale algebra. In particular one can solve
 an additive Frobenius equation on all entries of a matrix on the same cover.
 
@@ -60,15 +60,23 @@ theorem exists_faithfullyFlat_finite_etale_forall_aeval_eq_zero {R : Type u} [Co
     AdjoinRoot.aeval_algHom_eq_zero (f (e.symm (e i))) (φ (e i))
 
 /-- Simultaneously solve finitely many Artin–Schreier equations over a faithfully flat
-finite étale algebra. The exponent can be any integer greater than one vanishing in `R`. -/
+finite étale algebra. The exponent can be any natural number vanishing in `R`. -/
 theorem exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq {R : Type u} [CommRing R]
-    {ι : Type*} [Finite ι] {q : ℕ} (hq : 1 < q) (hc : (q : R) = 0) (b : ι → R) :
+    {ι : Type*} [Finite ι] {q : ℕ} (hc : (q : R) = 0) (b : ι → R) :
     ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Module.Finite R S) (_ : Algebra.Etale R S), ∃ x : ι → S,
         ∀ i, x i ^ q - x i = algebraMap R S (b i) := by
   rcases subsingleton_or_nontrivial R with h | h
   · exact ⟨R, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
       b, fun _ ↦ Subsingleton.elim _ _⟩
+  by_cases hq0 : q = 0
+  · subst q
+    exact ⟨R, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+      fun i ↦ 1 - b i, fun i ↦ by simp⟩
+  have hq1 : q ≠ 1 := by
+    rintro rfl
+    simp at hc
+  have hq : 1 < q := by omega
   let f := fun i ↦ X ^ q - X - C (b i)
   have hm (i : ι) : (f i).Monic := monic_X_pow_sub_X_sub_C (b i) hq
   have hs (i : ι) : (f i).Separable := by

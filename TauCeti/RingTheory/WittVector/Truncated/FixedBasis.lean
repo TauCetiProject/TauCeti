@@ -43,7 +43,7 @@ universe u v
 
 namespace TruncatedWittVector
 
-variable {p a m : ℕ} [hp : Fact p.Prime] {R : Type u} [CommRing R] [CharP R p]
+variable {p a m : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [CharP R p]
 
 /-- Solve a finite family of additive Frobenius equations in the last Witt coordinate
 over a common faithfully flat finite étale cover. The solutions vanish under truncation,
@@ -70,7 +70,7 @@ theorem exists_etale_map_iterateFrobenius_sub_self_eq_of_truncate_eq_zero
   choose b hb using hV
   obtain ⟨S, _, _, _, _, _, x, hx⟩ :=
     TauCeti.exists_faithfullyFlat_finite_etale_forall_pow_sub_self_eq
-      (Nat.one_lt_pow ha hp.out.one_lt) (by simp [ha]) (fun i ↦ oneEquiv p R (b i))
+      (q := p ^ a) (by simp [ha]) (fun i ↦ oneEquiv p R (b i))
   have : CharP S p := charP_of_injective_algebraMap' R p
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, fun i ↦ iterateVerschiebung 1 m ((oneEquiv p S).symm (x i)), fun i ↦ ⟨?_, ?_⟩⟩
