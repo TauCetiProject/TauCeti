@@ -123,7 +123,7 @@ theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
   Units.val_mk0 _
 
 /-- The linear polynomial `X - a`, viewed as a unit in the function field. -/
-theorem val_polyUnit_X_sub_C (a : K) :
+theorem coe_polyUnit_X_sub_C (a : K) :
     (polyUnit (Polynomial.X - Polynomial.C a) (Polynomial.X_sub_C_ne_zero a) : RatFunc K) =
       X - C a := by
   rw [coe_polyUnit, map_sub, algebraMap_X, algebraMap_C]

@@ -537,6 +537,6 @@ variable {K : Type*} [Field K] (a : K) (m : ℤ)
 theorem ord_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
     P.ord (↑(polyUnit (Polynomial.X - Polynomial.C a) (Polynomial.X_sub_C_ne_zero a) ^ m) :
       RatFunc K) = m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C a) := by
-  rw [Units.val_zpow_eq_zpow_val, P.ord_zpow, val_polyUnit_X_sub_C]
+  rw [Units.val_zpow_eq_zpow_val, P.ord_zpow, coe_polyUnit_X_sub_C]
 
 end TauCeti.RatFunc

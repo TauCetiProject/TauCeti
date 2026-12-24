@@ -477,11 +477,11 @@ theorem rescale_C (q : Kˣ) (c : K) : rescale q (C c) = C c :=
   (rescale q).commutes c
 
 /-- Rescaling the linear factor as a unit. -/
-theorem val_rescale_polyUnit_X_sub_C (q : Kˣ) (a : K) :
+theorem coe_rescale_polyUnit_X_sub_C (q : Kˣ) (a : K) :
     (Units.map (rescale q : RatFunc K →* RatFunc K)
       (polyUnit (Polynomial.X - Polynomial.C a) (Polynomial.X_sub_C_ne_zero a)) : RatFunc K) =
       _root_.RatFunc.C (q : K) * _root_.RatFunc.X - _root_.RatFunc.C a := by
-  rw [Units.coe_map, val_polyUnit_X_sub_C]
+  rw [Units.coe_map, coe_polyUnit_X_sub_C]
   simp
 
 /-- Rescaling a polynomial inside `RatFunc K` substitutes `q * X` for `X`. -/

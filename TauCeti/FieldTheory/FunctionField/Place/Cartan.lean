@@ -158,14 +158,6 @@ theorem diagGL_mem_integers (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j 
     (d := fun l ↦ ↑(d l)) (zero_mem P.integers)).mpr
       (fun l ↦ P.mem_integers_iff_ord_nonneg.mpr (hd l)) j k
 
-/-- A diagonal matrix with one integral factor and all other entries one is integral. -/
-theorem diagGL_mulSingle_mem_integers (hx : 0 ≤ P.ord x) (j k : ι) :
-    (D (Pi.mulSingle i x)).val j k ∈ P.integers := by
-  refine P.diagGL_mem_integers _ (fun l ↦ ?_) j k
-  by_cases h : l = i
-  · simpa [h] using hx
-  simp [h]
-
 /-- The order of the determinant drops by the order of the divisor of one column. -/
 theorem ord_det_mul_diagGL_mulSingle_inv (A : GL ι F) :
     P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by

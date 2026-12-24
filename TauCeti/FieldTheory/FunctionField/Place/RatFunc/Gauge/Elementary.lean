@@ -48,12 +48,18 @@ def elementaryGaugeTransform : GL (Fin n) (RatFunc K) :=
   (MatrixDifferenceSystem.gauge
     (σ := (rescale q).toRingHom) ⟨n, A⟩ (D (Pi.mulSingle i (U ^ m)))).matrix
 
+/-- The elementary transform is the matrix of the diagonal gauge on the difference system. -/
+theorem elementaryGaugeTransform_eq_gauge_matrix :
+    elementaryGaugeTransform i q a m A =
+      (MatrixDifferenceSystem.gauge
+        (σ := (rescale q).toRingHom) ⟨n, A⟩ (D (Pi.mulSingle i (U ^ m)))).matrix := by rfl
+
 /-- The two diagonal factors of the elementary gauge in the chosen coordinate. -/
 theorem elementaryGaugeTransform_def :
     elementaryGaugeTransform i q a m A =
       D (Pi.mulSingle i (Units.map (rescale q : RatFunc K →* RatFunc K) (U ^ m))) * A *
         (D (Pi.mulSingle i (U ^ m)))⁻¹ := by
-  rw [elementaryGaugeTransform, MatrixDifferenceSystem.gauge_matrix,
+  rw [elementaryGaugeTransform_eq_gauge_matrix, MatrixDifferenceSystem.gauge_matrix,
     RingHom.unitsMap_mapMatrix_diagGL]
   -- Both coercions to monoid homomorphisms evaluate by applying the same algebra equivalence.
   have h : ((rescale q).toRingHom : RatFunc K →* RatFunc K) =
@@ -68,18 +74,18 @@ theorem elementaryGaugeTransform_def :
   simp [elementaryGaugeTransform_def]
 
 /-- Successive transformations at the same coordinate and point add their exponents. -/
-theorem elementaryGaugeTransform_elementaryGaugeTransform (m' : ℤ) :
+@[simp] theorem elementaryGaugeTransform_elementaryGaugeTransform (m' : ℤ) :
     elementaryGaugeTransform i q a m (elementaryGaugeTransform i q a m' A) =
       elementaryGaugeTransform i q a (m + m') A := by
   simp only [elementaryGaugeTransform_def, _root_.zpow_add, map_mul, Pi.mulSingle_mul,
     _root_.mul_inv_rev, mul_assoc]
 
-@[simp] theorem elementaryGaugeTransform_neg_elementaryGaugeTransform :
+theorem elementaryGaugeTransform_neg_elementaryGaugeTransform :
     elementaryGaugeTransform i q a (-m) (elementaryGaugeTransform i q a m A) = A := by
   rw [elementaryGaugeTransform_elementaryGaugeTransform, neg_add_cancel,
     elementaryGaugeTransform_zero]
 
-@[simp] theorem elementaryGaugeTransform_elementaryGaugeTransform_neg :
+theorem elementaryGaugeTransform_elementaryGaugeTransform_neg :
     elementaryGaugeTransform i q a m (elementaryGaugeTransform i q a (-m) A) = A := by
   rw [elementaryGaugeTransform_elementaryGaugeTransform, add_neg_cancel,
     elementaryGaugeTransform_zero]
@@ -92,7 +98,7 @@ theorem det_elementaryGaugeTransform :
   rw [elementaryGaugeTransform_def, ← val_det_apply, det_diagGL_mulSingle_mul_mul_inv,
     map_zpow, div_zpow, div_eq_mul_inv, div_eq_mul_inv]
   simp only [Units.val_mul, Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val,
-    val_rescale_polyUnit_X_sub_C, val_polyUnit_X_sub_C, val_det_apply]
+    coe_rescale_polyUnit_X_sub_C, coe_polyUnit_X_sub_C, val_det_apply]
   ring
 
 /-- The Smith type is unchanged at every finite place away from the two affected points. -/
@@ -108,7 +114,7 @@ theorem cartanExponents_elementaryGaugeTransform_of_ne (P : Place K (RatFunc K))
 /-- The elementary transformation moves the Smith type from `a` to `a/q` provided
 `A G(X)⁻¹` at `a` and `A` at `a/q` are integral isomorphisms.
 If the points coincide these conditions force the exponent to vanish. -/
-theorem cartanExponents_elementaryGaugeTransform
+theorem cartanExponents_adicOfIrreducible_elementaryGaugeTransform_eq_zero_and_eq
     (hA : (A * (D (Pi.mulSingle i (U ^ m)))⁻¹).cartanExponents
       pt(a).integers = 0)
     (hB : A.cartanExponents pt(a / q).integers = 0) :
