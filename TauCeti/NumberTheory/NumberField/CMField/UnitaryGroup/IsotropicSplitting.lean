@@ -50,6 +50,7 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.gramForm_k_col_k_col`: the columns of `k` are pairwise orthogonal.
 * `TauCeti.IsotropicSplitting.infiniteSplitting_kCoord` and its five companions: the coordinates
   of the adelic frames are the rational coordinates read through the frames, `kCoord x`,
   `lCoord x` and `x₀⁻¹ ιCoord x`.
@@ -155,6 +156,14 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
+
+/-- **The columns of the frame `k` are pairwise orthogonal** for the form of `V`. -/
+theorem gramForm_k_col_k_col (i j : p) : V.gramForm (D.k.col i) (D.k.col j) = 0 := by
+  have h := congrFun (congrFun D.gram_kk i) j
+  rw [Matrix.mul_mul_apply, Matrix.zero_apply] at h
+  -- The row `i` of `kᴴ` is `star (k.col i)` and the row `j` of `kᵀ` is `k.col j`.
+  rw [FramedHermitianSpace.gramForm_apply]
+  exact h
 
 /-! ### The adelic frames -/
 

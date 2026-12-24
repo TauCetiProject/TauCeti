@@ -59,6 +59,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   stated theta values.
 * `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_quotientMean`: if moreover `μ` is a right-invariant
   probability measure, `θ₀(ev_D f)` is the mean of the theta values of `f` along the frame `k`.
+* `TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le`: `‖θ(f) - θ₀(ev_D f)‖` is at most a bound
+  for the differences `‖θ(f) - θ(ϱ(x⁻¹ k b) f)‖`, for a probability measure `μ`.
 * `TauCeti.IsotropicSplitting.apply_dataHeisenbergRep_zeroTerm_of_exists`,
   `TauCeti.IsotropicSplitting.zeroTerm_eq_zero_of_not_exists`: for any `θ`, `θ₀` and `μ`, `ev_D`
   has the stated theta values whenever some bounded map has them, and is `0` otherwise.
@@ -93,7 +95,10 @@ Ported from `src/Lib/Weil/MixedModel/ZeroTerm.lean` (the zero term and the slice
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional of `V` and the measure to be the Haar probability measure; here `θ` is any lattice
-invariant form and `μ` any measure, finite or right-invariant where needed.
+invariant form and `μ` any measure, finite or right-invariant where needed. The bound
+`TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le` is adapted from
+`New.SiegelWeil.norm_theta_sub_zeroTerm_le` in `src/New/OneLift/FalseLifts/HyperbolicPlaneStep.lean`
+of the same repository and commit, where the splitting is that of `Hom(W′, V)` along one plane.
 -/
 
 public section
@@ -635,6 +640,22 @@ theorem apply_zeroTerm_eq_quotientMean [IsProbabilityMeasure μ] [μ.IsAddRightI
   simp only [HeisenbergDatum.Representation.zero_apply, map_zero, zero_add] at h
   rw [AddSubgroup.quotientMean_eq_integral_out _ μ]
   exact h
+
+omit [IsFiniteMeasure μ] in
+/-- **`θ` minus `θ₀` at the zero term is bounded by the differences along `k`**: for a probability
+measure `μ`, if `‖θ(f) - θ(ϱ(x⁻¹ k b) f)‖ ≤ B` for every `b ∈ 𝔸^p`, then
+`‖θ(f) - θ₀(ev_D f)‖ ≤ B`. -/
+theorem norm_sub_apply_zeroTerm_le [IsProbabilityMeasure μ] (f : W.spaceOfData s) {B : ℝ}
+    (hB : ∀ b, ‖θ f - θ (W.dataHeisenbergRep s (D.kVec b) f)‖ ≤ B) :
+    ‖θ f - θ₀ (D.zeroTerm W μ θ θ₀ f)‖ ≤ B := by
+  have h := D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀ f 0
+  simp only [HeisenbergDatum.Representation.zero_apply, map_zero] at h
+  have h_mean : D.kMean W μ hθ f = (W.dataHeisenbergRep s).isotropicMean μ
+      (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f := by
+    rw [kMean_apply, HeisenbergDatum.Representation.isotropicMean_apply]
+  rw [h, h_mean, ← _root_.sub_apply]
+  exact (W.dataHeisenbergRep s).norm_sub_isotropicMean_apply_le μ
+    (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f hB
 
 end IsotropicSplitting
 
