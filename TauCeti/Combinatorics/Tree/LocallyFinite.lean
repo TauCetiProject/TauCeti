@@ -43,6 +43,8 @@ vertices that are actually reached, is a random locally finite tree.
 
 * `TauCeti.isAddress_append`: the vertex set is prefix-closed, and `u ++ [j]` is a vertex exactly
   when `u` is one and `1 ≤ j ≤ d u` (`TauCeti.isAddress_append_singleton`).
+* `TauCeti.isAddress_iff_of_forall_prefix_eq`: whether `u` is an address is determined by the
+  degrees at the addresses among its proper prefixes.
 * `TauCeti.isAddress_prune` and `TauCeti.prune_eq_self`: `prune` preserves addresses and is the
   identity on canonical degree functions.
 * `TauCeti.prune_eq_prune_iff`: two degree functions have the same pruning exactly when they agree
@@ -147,6 +149,20 @@ checked against the degree of the prefix before it. -/
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
   simp [isAddress_append]
 
+/-- If `d` has the value of `d'` at every address of `d'` that is a proper prefix of `u`, then `u`
+is an address of both degree functions or of neither. -/
+theorem isAddress_iff_of_forall_prefix_eq {d d' : List ℕ → ℕ} {u : List ℕ}
+    (h : ∀ v, v <+: u → v ≠ u → IsAddress d' v → d v = d' v) : IsAddress d u ↔ IsAddress d' u := by
+  induction u using List.reverseRecOn with
+  | nil => simp
+  | append_singleton u j ih =>
+    have hu : u <+: u ++ [j] := List.prefix_append u [j]
+    rw [isAddress_append_singleton, isAddress_append_singleton,
+      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
+    by_cases hd : IsAddress d' u
+    · rw [h u hu (by simp) hd]
+    · simp [hd]
+
 /-- A canonical degree function vanishes off its addresses. -/
 theorem IsCanonical.eq_zero_of_not_isAddress {d : List ℕ → ℕ} (hd : IsCanonical d) {u : List ℕ}
     (hu : ¬IsAddress d u) : d u = 0 := by
@@ -184,12 +200,8 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
 
 /-- `prune d` has the same addresses as `d`. -/
 @[simp] theorem isAddress_prune (d : List ℕ → ℕ) (u : List ℕ) :
-    IsAddress (prune d).val u ↔ IsAddress d u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    rw [isAddress_append_singleton, isAddress_append_singleton, ih, val_prune_apply]
-    by_cases hu : IsAddress d u <;> simp [hu]
+    IsAddress (prune d).val u ↔ IsAddress d u :=
+  isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ by simp [hv]
 
 /-- `prune` is the identity on canonical degree functions. -/
 @[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
@@ -213,12 +225,8 @@ theorem prune_eq_prune_iff {d d' : List ℕ → ℕ} :
     have hu' : IsAddress d' u := by rwa [← isAddress_prune, ← h, isAddress_prune]
     simpa [hu, hu'] using congrArg (fun T : LocallyFiniteTree ↦ T.val u) h
   · intro h
-    have haddr (u : List ℕ) : IsAddress d u ↔ IsAddress d' u := by
-      induction u using List.reverseRecOn with
-      | nil => simp
-      | append_singleton u j ih =>
-        rw [isAddress_append_singleton, isAddress_append_singleton, ← ih]
-        exact and_congr_right fun hu ↦ by rw [h u hu]
+    have haddr (u : List ℕ) : IsAddress d u ↔ IsAddress d' u :=
+      (isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ (h v hv).symm).symm
     ext u
     by_cases hu : IsAddress d u
     · simp [hu, (haddr u).1 hu, h u hu]
@@ -450,15 +458,8 @@ a vertex of both trees or of neither. -/
 theorem isVertex_iff_of_forall_prefix_val_eq {S : LocallyFiniteTree} {u : List ℕ}
     (h : ∀ v, v <+: u → v ≠ u → T.IsVertex v → S.val v = T.val v) :
     S.IsVertex u ↔ T.IsVertex u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    have hu : u <+: u ++ [j] := List.prefix_append u [j]
-    rw [isVertex_append_singleton, isVertex_append_singleton,
-      ih fun v hv hne ↦ h v (hv.trans hu) fun hvu ↦ hne (hv.eq_of_length_le (by simp [hvu]))]
-    by_cases hT : T.IsVertex u
-    · rw [h u hu (by simp) hT]
-    · simp [hT]
+  simp only [isVertex_iff] at h ⊢
+  exact isAddress_iff_of_forall_prefix_eq h
 
 /-- If `S` has the degree of `T` at every vertex of `T` that is a prefix of `u`, then `S` and `T`
 have the same degree at `u`, whether or not `u` is a vertex. -/

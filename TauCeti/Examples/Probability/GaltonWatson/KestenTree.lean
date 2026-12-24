@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
 public import TauCeti.Probability.GaltonWatson.KestenTree
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: Kesten's tree
@@ -17,8 +19,9 @@ Worked values for the law `MeasureTheory.Measure.kestenLaw ν` of Kesten's tree.
 
 * One child per vertex, `ν = δ₁`: Kesten's tree is the ray, like the BGW tree.
 * Degenerate means: `kestenLaw ν` is zero for `ν = δ₀`, and for every `ν` of infinite mean.
-* Critical binary branching, `ν = ½ δ₀ + ½ δ₂`: the truncation at height `1` is the cherry almost
-  surely, twice its probability for the BGW tree, and it is never the one-vertex tree.
+* Critical binary branching, `ν = ½ δ₀ + ½ δ₂`, which is `GaltonWatsonLocalLimit.binary`: the
+  truncation at height `1` is the cherry almost surely, twice its probability for the BGW tree, and
+  it is never the one-vertex tree.
 * The supercritical law `ν = ½ δ₁ + ½ δ₂`, of mean `3/2`: the root has one child with probability
   `1/3`, and not `1/2` as in the BGW tree. This tree never dies out, so conditioning it to survive
   does not give Kesten's tree.
@@ -40,6 +43,7 @@ Worked values for the law `MeasureTheory.Measure.kestenLaw ν` of Kesten's tree.
 public section
 
 open MeasureTheory Measure ProbabilityTheory TauCeti TauCeti.PlaneTree
+open TauCeti.Examples.GaltonWatsonLocalLimit (binary offspringMean_binary)
 open scoped ENNReal NNReal
 
 namespace TauCeti.Examples.KestenTree
@@ -66,41 +70,30 @@ section Binary
 -- With offspring law `½ δ₀ + ½ δ₂`, the truncation of Kesten's tree at height `1` is the cherry
 -- `node [leaf, leaf]` almost surely: size biasing doubles its probability `½` for the BGW tree.
 example :
-    kestenLaw ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2)
-      {T : LocallyFiniteTree | T.truncate 1 = node () [node () [], node () []]} = 1 := by
-  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul ENNReal.inv_two_add_inv_two
-    (dirac 0) (dirac 2)
-  have hm : offspringMean ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) = 1 := by
-    simp [ENNReal.inv_mul_cancel]
-  rw [kestenLaw_truncate (by simp [hm]) (by simp [hm]), bgwLaw_truncate _ (by simp), hm]
+    kestenLaw binary {T : LocallyFiniteTree | T.truncate 1 = node () [node () [], node () []]} =
+      1 := by
+  rw [kestenLaw_truncate (by simp [offspringMean_binary]) (by simp [offspringMean_binary]),
+    bgwLaw_truncate _ (by simp), offspringMean_binary]
   norm_num [ENNReal.mul_inv_cancel]
 
 -- The one-vertex tree has no vertex at depth `1`, so it is never the truncation at height `1`.
 example :
-    kestenLaw ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2)
-      {T : LocallyFiniteTree | T.truncate 1 = leaf ()} = 0 := by
-  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul ENNReal.inv_two_add_inv_two
-    (dirac 0) (dirac 2)
-  have hm : offspringMean ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) = 1 := by
-    simp [ENNReal.inv_mul_cancel]
-  rw [kestenLaw_truncate (by simp [hm]) (by simp [hm]),
+    kestenLaw binary {T : LocallyFiniteTree | T.truncate 1 = leaf ()} = 0 := by
+  rw [kestenLaw_truncate (by simp [offspringMean_binary]) (by simp [offspringMean_binary]),
     generationSize_eq_zero_of_height_lt (by simp)]
   simp
 
 -- With offspring law `½ δ₀ + ½ δ₂`, the first step of the spine is `(2, 1)` with probability `½`,
 -- and the subtree at the other child of the root is independently a leaf with probability `½`.
 example :
-    spinalLaw ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) {x | x.1 0 = (2, 1) ∧
+    spinalLaw binary {x | x.1 0 = (2, 1) ∧
       LocallyFiniteTree.child (prune (spinalDegrees x.1 x.2)) 2 = (leaf ()).toLocallyFinite} =
       2⁻¹ * 2⁻¹ := by
-  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul ENNReal.inv_two_add_inv_two
-    (dirac 0) (dirac 2)
-  have hm : offspringMean ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) = 1 := by
-    simp [ENNReal.inv_mul_cancel]
   have hoff : (Finset.Icc 1 2).erase 1 = {2} := by decide
-  have h := spinalLaw_setOf_forall_eq_and_foldl_child_mem (hm ▸ one_ne_zero)
-    (hm ▸ ENNReal.one_ne_top) 1 (fun _ ↦ (2, 1)) fun _ _ ↦ {(leaf ()).toLocallyFinite}
-  simpa [hoff, hm, bgwLaw_singleton, spineStepLaw_singleton] using h
+  have h := spinalLaw_setOf_forall_eq_and_foldl_child_mem (offspringMean_binary ▸ one_ne_zero)
+    (offspringMean_binary ▸ ENNReal.one_ne_top) 1 (fun _ ↦ (2, 1))
+    fun _ _ ↦ {(leaf ()).toLocallyFinite}
+  simpa [hoff, offspringMean_binary, bgwLaw_singleton, spineStepLaw_singleton] using h
 
 -- With offspring law `½ δ₁ + ½ δ₂`, of mean `3/2`, the root of Kesten's tree has one child with
 -- probability `1 · ½ / (3/2) = 1/3`.
