@@ -80,19 +80,11 @@ theorem group_mul_mul_group_inv_mem_vonNeumannAlgebra (g : G) {x : H →L[ℂ] H
   rintro _ ⟨a, rfl⟩
   exact ⟨α g a, by rw [P.isUnitary.star_eq_inv, P.coefficient_action]⟩
 
-private noncomputable def implementingUnitary : G →* (H ≃ₗᵢ[ℂ] H) :=
-  Unitary.linearIsometryEquiv.toMonoidHom.comp P.isUnitary.toUnitaryMonoidHom
-
-private theorem conjStarAlgEquiv_apply (g : G) (x : H →L[ℂ] H) :
-    (P.implementingUnitary g).conjStarAlgEquiv x = P.group g * x * P.group g⁻¹ := by
-  simp [implementingUnitary, Unitary.conjStarAlgEquiv_unitaryLinearIsometryEquiv,
-    P.isUnitary.star_eq_inv]
-
 private theorem mapsTo_vonNeumannAlgebra (g : G) :
-    Set.MapsTo (P.implementingUnitary g).conjStarAlgEquiv
+    Set.MapsTo (P.isUnitary.toLinearIsometryEquivMonoidHom g).conjStarAlgEquiv
       (P.vonNeumannAlgebra : Set _) (P.vonNeumannAlgebra : Set _) := by
   intro x hx
-  rw [P.conjStarAlgEquiv_apply]
+  rw [P.isUnitary.conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply]
   exact P.group_mul_mul_group_inv_mem_vonNeumannAlgebra g hx
 
 /-- The action of `G` on the von Neumann algebra `π(A)''` of a covariant pair implemented by its
@@ -100,13 +92,15 @@ unitary group: `τ_g(x) = U_g x U_g⁻¹`. It extends the C⋆-action along the 
 representation, `CovariantRepresentation.vonNeumannAction_coefficient`. -/
 noncomputable def vonNeumannAction :
     G →* (P.vonNeumannAlgebra.toStarSubalgebra ≃⋆ₐ[ℂ] P.vonNeumannAlgebra.toStarSubalgebra) :=
-  P.vonNeumannAlgebra.spatialAction P.implementingUnitary P.mapsTo_vonNeumannAlgebra
+  P.vonNeumannAlgebra.spatialAction P.isUnitary.toLinearIsometryEquivMonoidHom
+    P.mapsTo_vonNeumannAlgebra
 
 /-- The implemented action conjugates by the group operators. -/
 @[simp]
 theorem coe_vonNeumannAction_apply (g : G) (x : P.vonNeumannAlgebra.toStarSubalgebra) :
     (P.vonNeumannAction g x : H →L[ℂ] H) = P.group g * x * P.group g⁻¹ := by
-  rw [vonNeumannAction, VonNeumannAlgebra.coe_spatialAction_apply, P.conjStarAlgEquiv_apply]
+  rw [vonNeumannAction, VonNeumannAlgebra.coe_spatialAction_apply,
+    P.isUnitary.conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply]
 
 /-- The implemented action extends the C⋆-action: `τ_g(π(a)) = π(α_g a)`. -/
 @[simp]
@@ -119,13 +113,11 @@ theorem vonNeumannAction_coefficient (g : G) (a : A) :
 `π(A)''` and every vector `v`, the orbit `g ↦ τ_g(x) v` is norm continuous. Continuity of inversion
 in `G` is not needed. -/
 theorem continuous_vonNeumannAction_apply_apply (x : P.vonNeumannAlgebra.toStarSubalgebra)
-    (v : H) : Continuous fun g => (P.vonNeumannAction g x : H →L[ℂ] H) v := by
-  have hcont (w : H) : Continuous fun g => P.implementingUnitary g w := by
-    refine (P.continuous_orbit w).congr fun g => ?_
-    rw [← LinearIsometryEquiv.coe_coe'']
-    simp [implementingUnitary]
-  exact (ContinuousLinearMapStrongStar.continuous_toCLM_apply v).comp
-    (P.vonNeumannAlgebra.continuous_ofCLM_spatialAction P.implementingUnitary
-      P.mapsTo_vonNeumannAlgebra hcont x)
+    (v : H) : Continuous fun g => (P.vonNeumannAction g x : H →L[ℂ] H) v :=
+  (ContinuousLinearMapStrongStar.continuous_toCLM_apply v).comp
+    (P.vonNeumannAlgebra.continuous_ofCLM_spatialAction
+      P.isUnitary.toLinearIsometryEquivMonoidHom P.mapsTo_vonNeumannAlgebra
+      (fun w => P.isUnitary.continuous_toLinearIsometryEquivMonoidHom_apply
+        (P.continuous_orbit w)) x)
 
 end TauCeti.CStarAction.CovariantRepresentation
