@@ -22,16 +22,13 @@ is flat in the bracket form (`TauCeti.ModuleConnection.IsFlat`).
   with the correction term `Λ_p`, and a flat connection carries `Λ_p(D, E)` to `Λ_p(∇_D, ∇_E)`.
   Together with the `p`-linearity `TauCeti.ModuleConnection.pCurvature_smul`, this makes `ψ`
   a `p`-linear map from derivations to `A`-linear endomorphisms.
-* `TauCeti.ModuleConnection.IsFlat.commute_pCurvature_evalDerivation` and
-  `TauCeti.ModuleConnection.IsFlat.commute_pCurvature_evalDerivation_pPow`: `ψ(D)` commutes
-  with `∇_D` and with `∇_{D^[p]}`.
+* `TauCeti.ModuleConnection.IsFlat.commute_evalDerivation_pCurvature`: the values of `ψ` are
+  horizontal, `⁅∇_E, ψ(D)⁆ = 0`. In particular `ψ(D)` commutes with `∇_D` and with `∇_{D^[p]}`.
+* `TauCeti.ModuleConnection.IsFlat.commute_pCurvature`: the values of `ψ` commute with each other.
 * `TauCeti.ModuleConnection.IsFlat.pCurvature_eq_sum_smul`: if `Ω[A⁄R]` has a finite basis of
   exact differentials `ds_i`, with dual derivations `∂_i`, then
   `ψ(D) = ∑ i, D(s_i)^p • ψ(∂_i)`, where `ψ(∂_i) = (∇_{∂_i})^p`
   (`TauCeti.ModuleConnection.pCurvature_dualDerivation_restrictScalars`).
-* `TauCeti.ModuleConnection.IsFlat.commute_pCurvature` and
-  `TauCeti.ModuleConnection.IsFlat.commute_evalDerivation_pCurvature`: in such coordinates the
-  values of `ψ` commute with each other and are horizontal, `⁅∇_E, ψ(D)⁆ = 0`.
 
 Flatness is needed for additivity: on `𝔽_2[x, y]` the connection `d + x dy` is not flat, and
 `ψ(∂_x + ∂_y) = x^2 + 1` while `ψ(∂_x) + ψ(∂_y) = x^2`.
@@ -52,6 +49,73 @@ variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   {c : ModuleConnection (KaehlerDifferential.D R A) M}
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+section Horizontality
+
+variable (p : ℕ) [ExpChar A p]
+
+/-- **The `p`-curvature is horizontal** (Katz, (5.2.3)). For any flat connection `c`, the
+`p`-curvature `ψ(D)` commutes with every covariant derivative `∇_E`. -/
+theorem IsFlat.commute_evalDerivation_pCurvature (hc : c.IsFlat)
+    (D E : Derivation R A A) :
+    Commute (c.evalDerivation E) ((c.pCurvature p D).restrictScalars R) := by
+  obtain _ | ⟨hp⟩ := ‹ExpChar A p›
+  · simp
+  · by_cases hsub : Subsingleton M
+    · ext m
+      exact Subsingleton.elim _ _
+    · have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hsub
+      have hchar : CharP (Module.End R M) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
+        ext m
+        simp [← Nat.cast_smul_eq_nsmul A p]
+      have : ExpChar (Module.End R M) p := ExpChar.prime hp
+      have had : ∀ k : ℕ,
+          (LieAlgebra.ad R (Module.End R M) (c.evalDerivation D) ^ k) (c.evalDerivation E) =
+            c.evalDerivation ((LieAlgebra.ad R (Derivation R A A) D ^ k) E) := by
+        intro k
+        induction k with
+        | zero => simp
+        | succ k ih =>
+          rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp,
+            LieAlgebra.ad_apply, LieAlgebra.ad_apply, hc.evalDerivation_lie]
+      have hpow := had p
+      rw [show p = p ^ 1 from (pow_one p).symm,
+        TauCeti.LieAlgebra.ad_pow_expChar_pow_apply p (c.evalDerivation D) (c.evalDerivation E) 1,
+        pow_one, ← Derivation.ad_pPow p D, LieAlgebra.ad_apply, hc.evalDerivation_lie,
+        Ring.lie_def] at hpow
+      change c.evalDerivation E * (c.pCurvature p D).restrictScalars R =
+        (c.pCurvature p D).restrictScalars R * c.evalDerivation E
+      rw [pCurvature_restrictScalars, mul_sub, sub_mul]
+      rw [← sub_eq_zero] at hpow ⊢
+      rw [← neg_eq_zero, ← hpow]
+      abel
+
+/-- **The values of the `p`-curvature commute** (Katz, (5.2.2)): the `p`-curvatures of a flat
+connection along any two derivations commute. -/
+theorem IsFlat.commute_pCurvature (hc : c.IsFlat) (D E : Derivation R A A) :
+    Commute (c.pCurvature p D) (c.pCurvature p E) := by
+  -- `ψ(D)` commutes with `∇_E` and `∇_{E^[p]}`, hence with `ψ(E) = (∇_E)^p - ∇_{E^[p]}`.
+  have h : Commute ((c.pCurvature p E).restrictScalars R)
+      ((c.pCurvature p D).restrictScalars R) := by
+    rw [pCurvature_restrictScalars (D := E)]
+    exact ((hc.commute_evalDerivation_pCurvature p D E).pow_left p).sub_left
+      (hc.commute_evalDerivation_pCurvature p D (E.pPow p))
+  apply LinearMap.restrictScalars_injective R
+  rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.restrictScalars_comp,
+    LinearMap.restrictScalars_comp]
+  exact h.symm.eq
+
+/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_D` (Katz, (5.2.1)). -/
+theorem IsFlat.commute_pCurvature_evalDerivation (hc : c.IsFlat) (D : Derivation R A A) :
+    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation D) :=
+  (hc.commute_evalDerivation_pCurvature p D D).symm
+
+/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_{D^[p]}` (Katz, (5.2.1)). -/
+theorem IsFlat.commute_pCurvature_evalDerivation_pPow (hc : c.IsFlat) (D : Derivation R A A) :
+    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation (D.pPow p)) :=
+  (hc.commute_evalDerivation_pCurvature p D (D.pPow p)).symm
+
+end Horizontality
 
 section Structure
 
@@ -90,18 +154,6 @@ theorem IsFlat.commute_evalDerivation_pPow (hc : c.IsFlat) (D : Derivation R A A
   rw [← lie_skew, ← Derivation.pMap_eq_pPow (R := R) p, RestrictedLieAlgebra.pMap_lie_self,
     neg_zero]
 
-/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_D` (Katz, (5.2.1)). -/
-theorem IsFlat.commute_pCurvature_evalDerivation (hc : c.IsFlat) (D : Derivation R A A) :
-    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation D) := by
-  rw [pCurvature_restrictScalars]
-  exact ((Commute.refl _).pow_left p).sub_left (hc.commute_evalDerivation_pPow p D).symm
-
-/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_{D^[p]}` (Katz, (5.2.1)). -/
-theorem IsFlat.commute_pCurvature_evalDerivation_pPow (hc : c.IsFlat) (D : Derivation R A A) :
-    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation (D.pPow p)) := by
-  rw [pCurvature_restrictScalars]
-  exact ((hc.commute_evalDerivation_pPow p D).pow_left p).sub_left (Commute.refl _)
-
 end Structure
 
 /-! ### Coordinates -/
@@ -130,94 +182,6 @@ theorem IsFlat.pCurvature_eq_sum_smul [Fintype ι] (hc : c.IsFlat) (D : Derivati
   conv_lhs => rw [← Module.Basis.sum_smul_dualDerivation hs D]
   simp only [hc.pCurvature_sum p, pCurvature_smul]
 
-/-- The `p`-curvatures of a flat connection along two coordinate derivations commute. -/
-theorem IsFlat.commute_pCurvature_dualDerivation (hc : c.IsFlat) (i j : ι) :
-    Commute (c.pCurvature p (b.dualDerivation i)) (c.pCurvature p (b.dualDerivation j)) := by
-  obtain _ | ⟨hp⟩ := ‹ExpChar A p›
-  · simp
-  · have : Fact p.Prime := ⟨hp⟩
-    apply LinearMap.restrictScalars_injective R
-    rw [Module.End.mul_eq_comp, Module.End.mul_eq_comp, LinearMap.restrictScalars_comp,
-      LinearMap.restrictScalars_comp, pCurvature_dualDerivation_restrictScalars c hs,
-      pCurvature_dualDerivation_restrictScalars c hs]
-    exact ((hc.commute_evalDerivation_of_lie_eq_zero
-      (Module.Basis.lie_dualDerivation_eq_zero hs i j)).pow_pow p p).eq
-
-/-- **The values of the `p`-curvature commute** (Katz, (5.2.2)). If `Ω[A⁄R]` has a finite basis of
-exact differentials, the `p`-curvatures of a flat connection along any two derivations commute. -/
-theorem IsFlat.commute_pCurvature [Finite ι] (hc : c.IsFlat) (D E : Derivation R A A) :
-    Commute (c.pCurvature p D) (c.pCurvature p E) := by
-  cases nonempty_fintype ι
-  rw [hc.pCurvature_eq_sum_smul hs p D, hc.pCurvature_eq_sum_smul hs p E]
-  exact Commute.sum_left _ _ _ fun i _ ↦ Commute.sum_right _ _ _ fun j _ ↦
-    ((hc.commute_pCurvature_dualDerivation hs p i j).smul_left _).smul_right _
-
-/-- The `p`-curvature of a flat connection along a coordinate derivation is horizontal. -/
-theorem IsFlat.commute_evalDerivation_pCurvature_dualDerivation [Finite ι] (hc : c.IsFlat)
-    (E : Derivation R A A) (i : ι) :
-    Commute (c.evalDerivation E) ((c.pCurvature p (b.dualDerivation i)).restrictScalars R) := by
-  obtain _ | ⟨hp⟩ := ‹ExpChar A p›
-  · simp
-  · have : Fact p.Prime := ⟨hp⟩
-    cases nonempty_fintype ι
-    have hj (j : ι) : Commute (c.evalDerivation (b.dualDerivation j))
-        ((c.pCurvature p (b.dualDerivation i)).restrictScalars R) := by
-      rw [pCurvature_dualDerivation_restrictScalars c hs]
-      exact (hc.commute_evalDerivation_of_lie_eq_zero
-        (Module.Basis.lie_dualDerivation_eq_zero hs j i)).pow_right p
-    -- Write `∇_E = ∑ j, E (s j) • ∇_{∂_j}`; the `A`-linear `ψ(∂_i)` commutes with each term.
-    rw [← Module.Basis.sum_smul_dualDerivation hs E, map_sum]
-    refine Commute.sum_left _ _ _ fun j _ ↦ ?_
-    ext m
-    have h := congr($((hj j).eq) m)
-    simp only [mul_apply_eq_comp, LinearMap.restrictScalars_apply] at h
-    simp only [mul_apply_eq_comp, map_smul, LinearMap.smul_apply,
-      LinearMap.restrictScalars_apply, h]
-
 end Coordinates
-
-section Horizontality
-
-variable [ExpChar A p]
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- **The `p`-curvature is horizontal** (Katz, (5.2.3)). For any flat connection `c`, the
-`p`-curvature `ψ(D)` commutes with every covariant derivative `∇_E`. -/
-theorem IsFlat.commute_evalDerivation_pCurvature (hc : c.IsFlat)
-    (D E : Derivation R A A) :
-    Commute (c.evalDerivation E) ((c.pCurvature p D).restrictScalars R) := by
-  obtain _ | ⟨hp⟩ := ‹ExpChar A p›
-  · simp
-  · by_cases hsub : Subsingleton M
-    · ext m
-      exact Subsingleton.elim _ _
-    · have : Nontrivial M := not_subsingleton_iff_nontrivial.mp hsub
-      have hchar : CharP (Module.End R M) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-        ext m
-        simp [← Nat.cast_smul_eq_nsmul A p]
-      have : ExpChar (Module.End R M) p := ExpChar.prime hp
-      have had : ∀ k : ℕ,
-          (LieAlgebra.ad R (Module.End R M) (c.evalDerivation D) ^ k) (c.evalDerivation E) =
-            c.evalDerivation ((LieAlgebra.ad R (Derivation R A A) D ^ k) E) := by
-        intro k
-        induction k with
-        | zero => simp
-        | succ k ih =>
-          rw [pow_succ', mul_apply_eq_comp, ih, pow_succ', mul_apply_eq_comp,
-            LieAlgebra.ad_apply, LieAlgebra.ad_apply, hc.evalDerivation_lie]
-      have hpow := had p
-      rw [show p = p ^ 1 from (pow_one p).symm,
-        TauCeti.LieAlgebra.ad_pow_expChar_pow_apply p (c.evalDerivation D) (c.evalDerivation E) 1,
-        pow_one, ← Derivation.ad_pPow p D, LieAlgebra.ad_apply, hc.evalDerivation_lie,
-        Ring.lie_def] at hpow
-      change c.evalDerivation E * (c.pCurvature p D).restrictScalars R =
-        (c.pCurvature p D).restrictScalars R * c.evalDerivation E
-      rw [pCurvature_restrictScalars, mul_sub, sub_mul]
-      rw [← sub_eq_zero] at hpow ⊢
-      rw [← neg_eq_zero, ← hpow]
-      abel
-
-end Horizontality
 
 end TauCeti.ModuleConnection

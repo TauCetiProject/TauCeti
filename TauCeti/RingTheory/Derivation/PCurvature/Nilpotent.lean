@@ -20,8 +20,10 @@ assumption), Katz's filtration definition ([Kat70, Definition 5.6]) is recovered
 `isNilpotentPCurvature_iff_exists_horizontal_filtration`.
 
 This file develops the basic API for `IsNilpotentPCurvature` and constructs the canonical
-decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodule A M`, defined by
-`F^0 = ⊤` and `F^{i+1} = ⨆ D, (F^i).map (c.pCurvature p D)`.
+decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodule A M`, given by
+`F^0 = ⊤` and `F^{i+1} = ⨆ D, (F^i).map (c.pCurvature p D)`. It is `Module.End.wordRange` for the
+family `c.pCurvature p`, so its minimality and its description as a span are
+`Module.End.wordRange_le` and `Module.End.wordRange_eq_span`.
 
 ## Main definitions
 
@@ -43,13 +45,9 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
 * `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_injective`,
   `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_surjective`: closure under
   horizontal subobjects and quotients.
-* `TauCeti.ModuleConnection.pCurvatureFiltration_le`: minimality of `pCurvatureFiltration` among
-  filtrations starting at `⊤` and shifted by every `p`-curvature operator.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_of_filtration`: a filtration with `F 0 = ⊤` and
   `F ν = ⊥` that every `p`-curvature operator shifts down one step implies
   `IsNilpotentPCurvature p ν`.
-* `TauCeti.ModuleConnection.pCurvatureFiltration_eq_span`: span characterization of
-  `pCurvatureFiltration c p k`.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_bot_iff`: `F^ν = ⊥ ↔ IsNilpotentPCurvature p ν`.
 * `TauCeti.ModuleConnection.evalDerivation_mem_pCurvatureFiltration`: for any flat connection,
   every `F^i` is horizontal.
@@ -159,10 +157,15 @@ theorem IsNilpotentPCurvature.of_horizontal_surjective
 variable (c p)
 
 /-- The canonical decreasing **`p`-curvature filtration** on `M`: `F^0 = ⊤` and
-`F^{i+1} = ⨆ D, (F^i).map (c.pCurvature p D)`. -/
-noncomputable def pCurvatureFiltration : ℕ → Submodule A M
-  | 0 => ⊤
-  | i + 1 => ⨆ D : Derivation R A A, (pCurvatureFiltration i).map (c.pCurvature p D)
+`F^{i+1} = ⨆ D, (F^i).map (c.pCurvature p D)`. It is the filtration `Module.End.wordRange` of the
+family of all `p`-curvature operators. -/
+noncomputable def pCurvatureFiltration : ℕ → Submodule A M :=
+  Module.End.wordRange (c.pCurvature p)
+
+/-- The `p`-curvature filtration is `Module.End.wordRange` for the family of all `p`-curvature
+operators. -/
+theorem pCurvatureFiltration_def :
+    c.pCurvatureFiltration p = Module.End.wordRange (c.pCurvature p) := (rfl)
 
 /-- The zeroth step of `pCurvatureFiltration` is `⊤`. -/
 @[simp]
@@ -173,80 +176,11 @@ theorem pCurvatureFiltration_succ (i : ℕ) :
     c.pCurvatureFiltration p (i + 1) =
       ⨆ D : Derivation R A A, (c.pCurvatureFiltration p i).map (c.pCurvature p D) := (rfl)
 
-/-- Every `p`-curvature operator maps `F^i` into `F^{i+1}`. -/
-theorem map_pCurvature_le_pCurvatureFiltration_succ (i : ℕ) (D : Derivation R A A) :
-    (c.pCurvatureFiltration p i).map (c.pCurvature p D) ≤ c.pCurvatureFiltration p (i + 1) :=
-  le_iSup (fun E : Derivation R A A ↦ (c.pCurvatureFiltration p i).map (c.pCurvature p E)) D
-
-/-- The canonical `p`-curvature filtration is decreasing (`F^{i+1} ≤ F^i`). -/
-theorem pCurvatureFiltration_succ_le (i : ℕ) :
-    c.pCurvatureFiltration p (i + 1) ≤ c.pCurvatureFiltration p i := by
-  induction i with
-  | zero => exact le_top
-  | succ i ih =>
-    rw [pCurvatureFiltration_succ, pCurvatureFiltration_succ]
-    exact iSup_mono fun D ↦ Submodule.map_mono ih
-
-/-- The canonical `p`-curvature filtration is antitone. -/
-theorem pCurvatureFiltration_antitone : Antitone (c.pCurvatureFiltration p) :=
-  antitone_nat_of_succ_le (c.pCurvatureFiltration_succ_le p)
-
-/-- `pCurvatureFiltration` is the smallest filtration starting at `⊤` that every `p`-curvature
-operator shifts by one step. -/
-theorem pCurvatureFiltration_le {ν : ℕ} (F : ℕ → Submodule A M) (h0 : F 0 = ⊤)
-    (hshift : ∀ i < ν, ∀ D : Derivation R A A, (F i).map (c.pCurvature p D) ≤ F (i + 1)) :
-    ∀ i ≤ ν, c.pCurvatureFiltration p i ≤ F i := by
-  intro i hi
-  induction i with
-  | zero => rw [pCurvatureFiltration_zero, h0]
-  | succ i ih =>
-    rw [pCurvatureFiltration_succ]
-    exact iSup_le fun D ↦ (Submodule.map_mono (ih (by omega))).trans (hshift i (by omega) D)
-
-/-- Membership of iterated `p`-curvature products in `pCurvatureFiltration`. -/
-theorem prod_pCurvature_mem_pCurvatureFiltration (l : List (Derivation R A A)) (m : M) :
-    (l.map (c.pCurvature p)).prod m ∈ c.pCurvatureFiltration p l.length := by
-  induction l with
-  | nil => simp
-  | cons D l ih =>
-    simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons] using
-      c.map_pCurvature_le_pCurvatureFiltration_succ p l.length D (Submodule.mem_map_of_mem ih)
-
-/-- Span characterization of `pCurvatureFiltration c p k`: it is the `A`-submodule spanned
-by all `k`-fold products `(l.map (c.pCurvature p)).prod m`. -/
-theorem pCurvatureFiltration_eq_span (k : ℕ) :
-    c.pCurvatureFiltration p k =
-      Submodule.span A {y : M | ∃ (l : List (Derivation R A A)) (m : M),
-        l.length = k ∧ y = (l.map (c.pCurvature p)).prod m} := by
-  apply le_antisymm
-  · induction k with
-    | zero =>
-      intro m _
-      exact Submodule.subset_span ⟨[], m, rfl, by simp⟩
-    | succ k ih =>
-      rw [pCurvatureFiltration_succ, iSup_le_iff]
-      intro D
-      refine le_trans (Submodule.map_mono ih) ?_
-      rw [Submodule.map_span_le]
-      rintro _ ⟨l, m, hl, rfl⟩
-      refine Submodule.subset_span ⟨D :: l, m, by simp [hl], ?_⟩
-      simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp]
-  · rw [Submodule.span_le]
-    rintro _ ⟨l, m, hl, rfl⟩
-    rw [← hl]
-    exact c.prod_pCurvature_mem_pCurvatureFiltration p l m
-
 /-- `pCurvatureFiltration p ν = ⊥` if and only if `c` has nilpotent `p`-curvature of exponent
 `≤ ν`. -/
 theorem pCurvatureFiltration_eq_bot_iff (ν : ℕ) :
-    c.pCurvatureFiltration p ν = ⊥ ↔ c.IsNilpotentPCurvature p ν := by
-  rw [pCurvatureFiltration_eq_span, eq_bot_iff, Submodule.span_le, isNilpotentPCurvature_iff]
-  constructor
-  · intro h l hl
-    ext m
-    simpa using h ⟨l, m, hl, rfl⟩
-  · rintro h _ ⟨l, m, hl, rfl⟩
-    simp [h l hl]
+    c.pCurvatureFiltration p ν = ⊥ ↔ c.IsNilpotentPCurvature p ν :=
+  Module.End.wordRange_eq_bot_iff _ ν
 
 /-- **Filtration shift implies nilpotence** ([Kat70, Corollary 5.5], [Kat72, (3.1.2)–(3.1.3)]):
 if `F : ℕ → Submodule A M` satisfies `F 0 = ⊤`, `F ν = ⊥`, and every `p`-curvature operator
@@ -257,7 +191,7 @@ theorem isNilpotentPCurvature_of_filtration {ν : ℕ} (F : ℕ → Submodule A 
     (hshift : ∀ i < ν, ∀ D : Derivation R A A, (F i).map (c.pCurvature p D) ≤ F (i + 1)) :
     c.IsNilpotentPCurvature p ν := by
   rw [← pCurvatureFiltration_eq_bot_iff, eq_bot_iff, ← hν]
-  exact c.pCurvatureFiltration_le p F h0 hshift ν le_rfl
+  exact Module.End.wordRange_le h0 hshift le_rfl
 
 /-- For any flat connection, every step of `pCurvatureFiltration` is **horizontal** (stable under
 all covariant derivatives `c.evalDerivation E`). -/
@@ -274,13 +208,13 @@ theorem evalDerivation_mem_pCurvatureFiltration (hc : c.IsFlat) (i : ℕ) (E : D
           (c.pCurvatureFiltration p i).map (c.pCurvature p D)) hm
       (fun D y hy ↦ ?_) (by simp) (fun x y ihx ihy ↦ ?_)
     · rcases hy with ⟨z, hz, rfl⟩
-      have hcomm := hc.commute_evalDerivation_pCurvature (p := p) D E
+      have hcomm := hc.commute_evalDerivation_pCurvature p D E
       have heq : c.evalDerivation E (c.pCurvature p D z) =
           c.pCurvature p D (c.evalDerivation E z) := by
         simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply] using
           LinearMap.congr_fun hcomm.eq z
       rw [heq]
-      exact c.map_pCurvature_le_pCurvatureFiltration_succ p i D (Submodule.mem_map_of_mem (ih hz))
+      exact Module.End.map_wordRange_le (c.pCurvature p) i D (Submodule.mem_map_of_mem (ih hz))
     · rw [map_add]
       exact Submodule.add_mem _ ihx ihy
 
@@ -296,10 +230,10 @@ theorem isNilpotentPCurvature_iff_exists_horizontal_filtration (hc : c.IsFlat) (
         (∀ i < ν, ∀ D : Derivation R A A, (F i).map (c.pCurvature p D) ≤ F (i + 1)) := by
   constructor
   · intro hnilp
-    refine ⟨c.pCurvatureFiltration p, c.pCurvatureFiltration_antitone p,
+    refine ⟨c.pCurvatureFiltration p, Module.End.antitone_wordRange _,
       c.pCurvatureFiltration_zero p, (c.pCurvatureFiltration_eq_bot_iff p ν).mpr hnilp,
       fun i E m hm ↦ c.evalDerivation_mem_pCurvatureFiltration p hc i E hm,
-      fun i _ D ↦ c.map_pCurvature_le_pCurvatureFiltration_succ p i D⟩
+      fun i _ D ↦ Module.End.map_wordRange_le (c.pCurvature p) i D⟩
   · rintro ⟨F, _, h0, hν, _, hshift⟩
     exact isNilpotentPCurvature_of_filtration c p F h0 hν hshift
 
