@@ -30,7 +30,8 @@ when the map
   `K ×_C C_{x/} ⟶ (K ⋆ Δ[0]) ×_C C_{x/}`
 
 induced by the inclusion of `K` is a weak homotopy equivalence. The vertex `x` is `κ`-compact
-(`SSet.IsCardinalCompact`) when this holds for all colimit cocones of `κ`-filtered diagrams.
+(`SSet.IsCardinalCompact`) when `C` has `κ`-filtered colimits (`SSet.HasCardinalFilteredColimits`)
+and this holds for all colimit cocones of `κ`-filtered diagrams.
 
 The target of this map has the homotopy type of `Map_C(x, colim p)`: its fibre over the cone point
 is the left mapping space from `x` to the vertex of the cocone, and the inclusion of this fibre is
@@ -39,9 +40,8 @@ of the cone point into `K ⋆ Δ[0]` is right anodyne. Thus for a `κ`-compact `
 homotopy equivalence from `K ×_C C_{x/}`, the colimit of the spaces `Map_C(x, p k)`, to
 `Map_C(x, colim p)` (`SSet.IsCardinalCompact.exists_isWeakHomotopyEquivalence_leftMappingSpace`).
 
-The definition is made for every simplicial set `C` and every cardinal `κ`, and it tests the
-preservation of those `κ`-filtered colimits that exist in `C`. The existence of these colimits is
-the separate condition `SSet.HasCardinalFilteredColimits`.
+The definition is made for every simplicial set `C` and every cardinal `κ`. As the existence of
+`κ`-filtered colimits is part of it, a simplicial set without them has no `κ`-compact vertices.
 
 ## Main declarations
 
@@ -78,17 +78,19 @@ open modelCategoryQuillen
 
 variable {C K : SSet.{u}} {κ κ' : Cardinal.{w}}
 
-/-- A vertex `x` of a simplicial set `C` is *`κ`-compact* if, for every diagram `p : K ⟶ C` indexed
-by a `κ`-filtered simplicial set `K` whose simplices form a `w`-small type and every colimit cocone
-`q : K ⋆ Δ[0] ⟶ C` of `p`, the map `K ×_C C_{x/} ⟶ (K ⋆ Δ[0]) ×_C C_{x/}` induced by the inclusion
-of `K` is a weak homotopy equivalence.
+/-- A vertex `x` of a simplicial set `C` is *`κ`-compact* if `C` has `κ`-filtered colimits and, for
+every diagram `p : K ⟶ C` indexed by a `κ`-filtered simplicial set `K` whose simplices form a
+`w`-small type and every colimit cocone `q : K ⋆ Δ[0] ⟶ C` of `p`, the map
+`K ×_C C_{x/} ⟶ (K ⋆ Δ[0]) ×_C C_{x/}` induced by the inclusion of `K` is a weak homotopy
+equivalence.
 
-The notion is meant for a regular cardinal `κ` and a quasicategory `C` with `κ`-filtered colimits
-(`SSet.HasCardinalFilteredColimits`). The projection `C_{x/} ⟶ C` is then the left fibration
-classified by `Map_C(x, -)`, and the condition says that `Map_C(x, -)` preserves `κ`-filtered
-colimits. The existence of colimits is not part of the definition, which only tests the colimits
-that exist in `C`. -/
+The notion is meant for a regular cardinal `κ` and a quasicategory `C`. The projection
+`C_{x/} ⟶ C` is then the left fibration classified by `Map_C(x, -)`, and the second condition says
+that `Map_C(x, -)` preserves `κ`-filtered colimits. -/
 class IsCardinalCompact (x : C _⦋0⦌) (κ : Cardinal.{w}) : Prop where
+  /-- The simplicial set `C` has `κ`-filtered colimits. -/
+  hasCardinalFilteredColimits : C.HasCardinalFilteredColimits κ
+  /-- Mapping out of `x` preserves the colimits of `κ`-filtered diagrams. -/
   isWeakHomotopyEquivalence_map ⦃K : SSet.{u}⦄ [Small.{w} (Σ n : ℕ, K _⦋n⦌)]
     [K.IsCardinalFiltered κ] ⦃p : K ⟶ C⦄ ⦃c : (coslice p) _⦋0⦌⦄ (hc : coslice.IsColimit p c) :
     IsWeakHomotopyEquivalence
@@ -98,6 +100,9 @@ class IsCardinalCompact (x : C _⦋0⦌) (κ : Cardinal.{w}) : Prop where
 `κ'`-filtered simplicial set is `κ`-filtered. -/
 lemma IsCardinalCompact.of_le (x : C _⦋0⦌) [IsCardinalCompact x κ] (h : κ ≤ κ') :
     IsCardinalCompact x κ' where
+  hasCardinalFilteredColimits :=
+    have : C.HasCardinalFilteredColimits κ := hasCardinalFilteredColimits x
+    .of_le C h
   isWeakHomotopyEquivalence_map K _ _ _ _ hc :=
     have := IsCardinalFiltered.of_le K h
     isWeakHomotopyEquivalence_map κ hc
@@ -106,9 +111,10 @@ lemma IsCardinalCompact.of_le (x : C _⦋0⦌) [IsCardinalCompact x κ] (h : κ 
 quasicategory, then `x` is `κ`-compact exactly when `y` is. -/
 theorem Edge.IsEquivalence.isCardinalCompact_iff [Quasicategory C] {x y : C _⦋0⦌} {e : Edge x y}
     (he : e.IsEquivalence) : IsCardinalCompact x κ ↔ IsCardinalCompact y κ :=
-  ⟨fun _ ↦ ⟨fun _ _ _ _ _ hc ↦ (comma.isWeakHomotopyEquivalence_map_iff_of_isEquivalence he _ _).1
-      (IsCardinalCompact.isWeakHomotopyEquivalence_map κ hc)⟩,
-    fun _ ↦ ⟨fun _ _ _ _ _ hc ↦
+  ⟨fun _ ↦ ⟨IsCardinalCompact.hasCardinalFilteredColimits x, fun _ _ _ _ _ hc ↦
+      (comma.isWeakHomotopyEquivalence_map_iff_of_isEquivalence he _ _).1
+        (IsCardinalCompact.isWeakHomotopyEquivalence_map κ hc)⟩,
+    fun _ ↦ ⟨IsCardinalCompact.hasCardinalFilteredColimits y, fun _ _ _ _ _ hc ↦
       (comma.isWeakHomotopyEquivalence_map_iff_of_isEquivalence he _ _).2
         (IsCardinalCompact.isWeakHomotopyEquivalence_map κ hc)⟩⟩
 
@@ -194,7 +200,7 @@ section compactObjects
 variable (C κ)
 
 /-- The full subcategory of a simplicial set `C`, typically a quasicategory with `κ`-filtered
-colimits, on its `κ`-compact vertices. -/
+colimits, on its `κ`-compact vertices. It is empty if `C` does not have `κ`-filtered colimits. -/
 def compactObjects : C.Subcomplex :=
   C.fullEnhancedSubcategory (IsCardinalCompact · κ)
 
@@ -305,7 +311,8 @@ theorem IsCardinalCompact.finite_of_nerve_set {α : Type u} (t : Set α)
 
 /-- The set of all natural numbers is not an `ℵ₀`-compact vertex of the nerve of the subsets of
 `ℕ`, ordered by inclusion: it is the directed union of its finite subsets, none of which contains
-it. -/
+it. This nerve has `ℵ₀`-filtered colimits, since every family of subsets has a union
+(`SSet.hasCardinalFilteredColimits_nerve_iff`), so it is their preservation that fails. -/
 theorem not_isCardinalCompact_nerve_set_nat :
     ¬ (nerve (Set ℕ)).IsCardinalCompact (nerveEquiv.symm Set.univ) Cardinal.aleph0.{w} :=
   fun _ ↦ Set.infinite_univ (IsCardinalCompact.finite_of_nerve_set.{w} (Set.univ : Set ℕ))
