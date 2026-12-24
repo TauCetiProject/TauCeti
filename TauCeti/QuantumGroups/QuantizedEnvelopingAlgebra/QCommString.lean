@@ -7,7 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
-import Mathlib.Tactic
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.Ring
 
 /-!
 # The `q`-commutator string of a weight vector under `Eᵢ`
