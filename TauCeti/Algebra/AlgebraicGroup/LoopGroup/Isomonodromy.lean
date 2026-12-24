@@ -21,8 +21,9 @@ included, to groupoids (`TauCeti.HopfAlgebra.isomonodromyGroupoidFunctor`): an a
 the gauge groupoid functor (`TauCeti.HopfAlgebra.isomonodromyGroupoidToGauge`), which is fully
 faithful over every `R` by `Derivation.IsomonodromyGroupoid.fullyFaithfulToGaugeGroupoid`.
 
-For the functor of opers this is the presheaf of groupoids underlying the groupoid `Isom_Op` of
-Frenkel and Gaitsgory.
+For the functor of opers on the trivial torsor
+(`TauCeti.HopfAlgebra.operIsomonodromyGroupoidFunctor`) this is the groupoid `Isom_Op` of Frenkel
+and Gaitsgory before opers are identified along oper isomorphisms.
 
 ## Main definitions
 
@@ -97,7 +98,7 @@ lemma gauge_isomonodromyGroupoidFunctor_map {R S : CommAlgCat.{w} k} (f : R ⟶ 
 
 /-- **The comparison with the gauge groupoid functor**: over `R` it is the fully faithful functor
 `Derivation.IsomonodromyGroupoid.toGaugeGroupoid`, sending a parameter to its connection. -/
-@[expose] noncomputable def isomonodromyGroupoidToGauge :
+noncomputable def isomonodromyGroupoidToGauge :
     isomonodromyGroupoidFunctor c hc ⟶ gaugeGroupoidFunctor k H where
   app R := IsomonodromyGroupoid.toGaugeGroupoid (relativeLaurentSeriesDerivation k R) (c R)
   naturality _ _ f := IsomonodromyGroupoid.map_comp_toGaugeGroupoid _ _ _ (hc f)
@@ -106,5 +107,21 @@ lemma isomonodromyGroupoidToGauge_app (R : CommAlgCat.{w} k) :
     (isomonodromyGroupoidToGauge c hc).app R =
       IsomonodromyGroupoid.toGaugeGroupoid (relativeLaurentSeriesDerivation k R) (c R) :=
   (rfl)
+
+/-- The comparison sends a parameter to its connection. -/
+@[simp]
+lemma isomonodromyGroupoidToGauge_app_obj_objEquiv (R : CommAlgCat.{w} k) (x : F.obj R) :
+    ((isomonodromyGroupoidToGauge c hc).app R).obj
+        (IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R) (c R) x) =
+      GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R) (c R x) :=
+  IsomonodromyGroupoid.toGaugeGroupoid_obj_objEquiv x
+
+/-- The comparison does not change the gauge transformations. -/
+@[simp]
+lemma gauge_isomonodromyGroupoidToGauge_app_map (R : CommAlgCat.{w} k)
+    {a b : (isomonodromyGroupoidFunctor c hc).obj R} (g : a ⟶ b) :
+    GaugeGroupoid.gauge (((isomonodromyGroupoidToGauge c hc).app R).map g) =
+      IsomonodromyGroupoid.gauge g :=
+  IsomonodromyGroupoid.gauge_toGaugeGroupoid_map g
 
 end TauCeti.HopfAlgebra

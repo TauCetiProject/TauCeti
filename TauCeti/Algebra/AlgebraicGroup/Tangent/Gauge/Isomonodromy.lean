@@ -22,8 +22,9 @@ gauge groupoid (`Derivation.IsomonodromyGroupoid.toGaugeGroupoid`) is fully fait
 construction, and it is an equivalence exactly when every connection is isomorphic to a member of
 the family. Parameters `x ≠ y` with `c x = c y` remain distinct objects, joined by the arrow `1`.
 
-For the family of opers this is the groupoid `Isom_Op` of Frenkel and Gaitsgory, whose arrows need
-not preserve the oper structures; see `TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy`.
+For the family of opers on the trivial torsor this is the groupoid `Isom_Op` of Frenkel and
+Gaitsgory before opers are identified along oper isomorphisms. Its arrows need not preserve the oper
+structures; see `TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy`.
 
 ## Main definitions
 
@@ -78,6 +79,13 @@ def objEquiv : X ≃ D.IsomonodromyGroupoid c := Equiv.refl _
 /-- The gauge transformation labelling an arrow of the isomonodromy groupoid. -/
 noncomputable def gauge {a b : D.IsomonodromyGroupoid c} (f : a ⟶ b) : WithConv (H →ₐ[R] B) :=
   GaugeGroupoid.gauge f.hom
+
+/-- The arrow of the gauge groupoid underlying an arrow of the isomonodromy groupoid has the same
+gauge transformation. -/
+@[simp]
+theorem gauge_hom {a b : D.IsomonodromyGroupoid c} (f : a ⟶ b) :
+    GaugeGroupoid.gauge f.hom = gauge f :=
+  (rfl)
 
 /-- An arrow `a ⟶ b` carries the connection of `a` to that of `b`. -/
 @[simp]
@@ -171,6 +179,13 @@ theorem toGaugeGroupoid_obj_objEquiv (x : X) :
   (rfl)
 
 @[simp]
+theorem objEquiv_symm_toGaugeGroupoid_obj (a : D.IsomonodromyGroupoid c) :
+    (GaugeGroupoid.objEquiv D).symm ((toGaugeGroupoid D c).obj a) =
+      c ((objEquiv D c).symm a) := by
+  obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a
+  simp
+
+@[simp]
 theorem gauge_toGaugeGroupoid_map {a b : D.IsomonodromyGroupoid c} (f : a ⟶ b) :
     GaugeGroupoid.gauge ((toGaugeGroupoid D c).map f) = gauge f :=
   (rfl)
@@ -241,6 +256,12 @@ theorem reindex_obj_objEquiv (y : Y) :
   (rfl)
 
 @[simp]
+theorem objEquiv_symm_reindex_obj (a : D.IsomonodromyGroupoid c') :
+    (objEquiv D c).symm ((reindex D u hu).obj a) = u ((objEquiv D c').symm a) := by
+  obtain ⟨y, rfl⟩ := (objEquiv D c').surjective a
+  simp
+
+@[simp]
 theorem gauge_reindex_map {a b : D.IsomonodromyGroupoid c'} (f : a ⟶ b) :
     gauge ((reindex D u hu).map f) = gauge f :=
   gauge_homMk _ _
@@ -303,6 +324,12 @@ noncomputable def map : D.IsomonodromyGroupoid c ⥤ D'.IsomonodromyGroupoid c' 
 theorem map_obj_objEquiv (x : X) :
     (map φ hφ u hu).obj (objEquiv D c x) = objEquiv D' c' (u x) :=
   (rfl)
+
+@[simp]
+theorem objEquiv_symm_map_obj (a : D.IsomonodromyGroupoid c) :
+    (objEquiv D' c').symm ((map φ hφ u hu).obj a) = u ((objEquiv D c).symm a) := by
+  obtain ⟨x, rfl⟩ := (objEquiv D c).surjective a
+  simp
 
 /-- Base change sends the gauge transformation `g` to `φ ∘ g`. -/
 @[simp]
