@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Generator
 public import TauCeti.RingTheory.Morita.Bimodule
 public import TauCeti.RingTheory.Morita.FiniteProjective.Basic
+public import TauCeti.RingTheory.Morita.ModCat
 public import TauCeti.RingTheory.Morita.Progenerator
 
 /-!
@@ -25,10 +26,11 @@ following holds:
 This collects, as one list of equivalent conditions, the descriptions of Morita equivalence proved
 separately: through finitely generated projective modules
 (`TauCeti.exists_linear_finiteProjectiveModules_equivalence_iff_isMoritaEquivalent`) and through
-invertible bimodules (`TauCeti.isMoritaEquivalent_iff_exists_invertible_bimodule`), both deduced
-from the Morita theorem for preadditive categories, and through progenerators and full matrix
-corners (`TauCeti.isMoritaEquivalent_iff_exists_matrix_corner`). The separators of `ModuleCat A`
-are its generators in the sense of modules (`ModuleCat.isSeparator_iff_isGenerator`).
+invertible bimodules (`TauCeti.isMoritaEquivalent_iff_exists_invertible_bimodule`) and through
+full matrix corners (`TauCeti.isMoritaEquivalent_iff_exists_matrix_corner`), all deduced from the
+Morita theorem for preadditive categories, and through progenerators
+(`TauCeti.isMoritaEquivalent_iff_exists_progenerator`). The separators of `ModuleCat A` are its
+generators in the sense of modules (`ModuleCat.isSeparator_iff_isGenerator`).
 
 ## Main results
 
@@ -93,7 +95,11 @@ theorem isMoritaEquivalent_tfae (R : Type*) [CommRing R] (A : Type u) [Ring A] [
       exact ⟨.of A P, ‹_›, ‹_›, ModuleCat.isSeparator_of_isGenerator _, hf⟩
     · exact ⟨P, inferInstance, inferInstance, inferInstance, inferInstance, ‹_›, ‹_›,
         ModuleCat.isGenerator_of_isSeparator hP, hf⟩
-  tfae_have 4 ↔ 1 := (isMoritaEquivalent_iff_exists_matrix_corner R A B).symm
+  tfae_have 4 ↔ 1 := by
+    rw [isMoritaEquivalent_iff_exists_matrix_corner]
+    refine ⟨fun ⟨n, h⟩ ↦ ⟨n + 1, n.succ_pos, h⟩, fun ⟨n, hn, h⟩ ↦ ?_⟩
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn.ne'
+    exact ⟨n, h⟩
   tfae_have 1 ↔ 5 := isMoritaEquivalent_iff_exists_invertible_bimodule R A B
   tfae_finish
 
