@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Congruence
 
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
-import TauCeti.RingTheory.Ideal.Quotient.Units
 
 /-!
 # Reduction modulo the finite part of a modulus
@@ -228,22 +227,6 @@ theorem coe_finiteUnitsMap {𝔪 𝔫 : Modulus K} (h : 𝔪.finitePart ∣ 𝔫
       Ideal.Quotient.factor (Ideal.le_of_dvd h)
         (x : (𝓞 K) ⧸ 𝔫.finitePart) := by
   rfl
-
-/-- The transition map is the map on units induced by the reduction between the quotients. -/
-theorem finiteUnitsMap_eq_units_map {𝔪 𝔫 : Modulus K} (h : 𝔪.finitePart ∣ 𝔫.finitePart)
-    (x : ((𝓞 K) ⧸ 𝔫.finitePart)ˣ) :
-    finiteUnitsMap h x = Units.map (Ideal.Quotient.factor (Ideal.le_of_dvd h) :
-      (𝓞 K) ⧸ 𝔫.finitePart →* (𝓞 K) ⧸ 𝔪.finitePart) x :=
-  Units.ext (coe_finiteUnitsMap h x)
-
-/-- A residue unit modulo `𝔫.finitePart` with value the residue of `α` reduces to one modulo
-`𝔪.finitePart` exactly when `α - 1 ∈ 𝔪.finitePart`. -/
-theorem finiteUnitsMap_eq_one_iff_sub_one_mem {𝔪 𝔫 : Modulus K}
-    (h : 𝔪.finitePart ∣ 𝔫.finitePart) {a : ((𝓞 K) ⧸ 𝔫.finitePart)ˣ} {α : 𝓞 K}
-    (ha : (a : (𝓞 K) ⧸ 𝔫.finitePart) = Ideal.Quotient.mk 𝔫.finitePart α) :
-    finiteUnitsMap h a = 1 ↔ α - 1 ∈ 𝔪.finitePart :=
-  Ideal.Quotient.units_eq_one_iff_sub_one_mem <| by
-    rw [coe_finiteUnitsMap, ha, Ideal.Quotient.factor_mk]
 
 /-- Reducing a global unit commutes with passage to a smaller finite part. -/
 @[simp]

@@ -81,7 +81,7 @@ variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p]
 /-! ### The moduli `pⁿ 𝔣` -/
 
 /-- The modulus `pⁿ 𝔣` of `K`: the product of the modulus `(pⁿ)` with `𝔣`. -/
-def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
+@[expose] def rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : Modulus K :=
   Modulus.spanNat K (p ^ n) * 𝔣
 
 theorem rayTowerModulus_def (𝔣 : Modulus K) (n : ℕ) :
@@ -106,12 +106,6 @@ theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
   rw [rayTowerModulus_def, Modulus.mul_infinitePart, Modulus.spanNat_infinitePart]
   -- The product of moduli forms this union with `Classical.decEq`, so we pass that instance.
   exact @Finset.empty_union _ (Classical.decEq _) 𝔣.infinitePart
-
-/-- The finite part of `pⁿ 𝔣` is the product of the ideal `(pⁿ)` with the finite part of `𝔣`. -/
-@[simp]
-theorem rayTowerModulus_finitePart (𝔣 : Modulus K) (n : ℕ) :
-    (rayTowerModulus p 𝔣 n).finitePart = Ideal.span {(p : 𝓞 K) ^ n} * 𝔣.finitePart := by
-  rw [rayTowerModulus_def, Modulus.mul_finitePart, Modulus.spanNat_finitePart, Nat.cast_pow]
 
 /-- `𝔣` divides `pⁿ 𝔣`. -/
 theorem dvd_rayTowerModulus (𝔣 : Modulus K) (n : ℕ) : 𝔣 ∣ rayTowerModulus p 𝔣 n :=

@@ -22,7 +22,7 @@ to `p`. At each level `n` of the tower of moduli `pⁿ 𝔣`, the kernel of the 
 
 is exact. The left map `rayTowerUnitsRayClass` sends the class of `u` to the ray class of `(α)` for
 any `α` in `𝓞 K` that is `1` modulo the finite part of `𝔣`, is `u` modulo `pⁿ`, and is positive at
-the real places of `𝔣`; it is the case `𝔫 = pⁿ 𝔣`, `𝔪 = 𝔣`, `I = (pⁿ)` of
+the real places of `𝔣`; it is the case `𝔮 = (pⁿ)`, `𝔪 = 𝔣` of
 `TauCeti.GlobalNumberFields.coprimeResidueRayClass`. Such `α` exist, even
 totally positive, and generate an ideal prime to `pⁿ 𝔣`
 (`exists_rayTower_coe_eq_span_singleton_and_mk_eq`). These maps commute with the transition maps of
@@ -33,7 +33,8 @@ limit sequence itself is not proved here).
 ## Main definitions
 
 * `TauCeti.ClassFieldTheory.rayTowerUnitsRayClass`: the homomorphism
-  `(𝓞 K ⧸ pⁿ)ˣ →* RayClassGroup (rayTowerModulus p 𝔣 n)`.
+  `(𝓞 K ⧸ pⁿ)ˣ →* RayClassGroup (rayTowerModulus p 𝔣 n)`. Units modulo `pⁿ` are the residue units
+  `(𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ` of the modulus `(pⁿ)`.
 
 ## Main results
 
@@ -67,11 +68,12 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [NumberField K] (p : ℕ) [NeZero p] (𝔣 : Modulus K)
 
-omit [NeZero p] in
-/-- For `𝔣` prime to `p`, the ideal `(pⁿ)` is coprime to the finite part of `𝔣`. -/
-theorem isCoprime_span_pow_finitePart (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
-    (n : ℕ) : IsCoprime (Ideal.span {(p : 𝓞 K) ^ n}) 𝔣.finitePart :=
-  Ideal.span_singleton_pow (p : 𝓞 K) n ▸ hcop.pow_left
+/-- For `𝔣` prime to `p`, the finite part of the modulus `(pⁿ)` is coprime to that of `𝔣`. -/
+theorem isCoprime_spanNat_pow_finitePart
+    (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ) :
+    IsCoprime (Modulus.spanNat K (p ^ n)).finitePart 𝔣.finitePart := by
+  rw [Modulus.spanNat_pow_finitePart]
+  exact hcop.pow_left
 
 /-- **The ray class of a unit modulo `pⁿ` at level `n` of the tower.** For `𝔣` prime to `p`, the
 class in `Cl_{pⁿ 𝔣}` of a unit `u` modulo `pⁿ` is the ray class of the residue unit of `pⁿ 𝔣` that
@@ -79,52 +81,44 @@ reduces to `u` modulo `pⁿ` and to one modulo the finite part of `𝔣`: the ra
 `α ≡ u mod pⁿ` that is `1` modulo the finite part of `𝔣` and positive at the real places of `𝔣`
 (`idealClass_eq_rayTowerUnitsRayClass`). -/
 def rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ) :
-    (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ →* RayClassGroup (rayTowerModulus p 𝔣 n) :=
-  coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
-    (isCoprime_span_pow_finitePart p 𝔣 hcop n)
+    (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ →* RayClassGroup (rayTowerModulus p 𝔣 n) :=
+  coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n)
 
-/-- `rayTowerUnitsRayClass` at level `n` is `coprimeResidueRayClass` for the decomposition of the
-finite part of `pⁿ 𝔣` as the product of `(pⁿ)` and the finite part of `𝔣`. -/
+/-- `rayTowerUnitsRayClass` at level `n` is `coprimeResidueRayClass` for the moduli `(pⁿ)` and
+`𝔣`. -/
 theorem rayTowerUnitsRayClass_eq_coprimeResidueRayClass
     (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ) :
     rayTowerUnitsRayClass p 𝔣 hcop n =
-      coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
-        (isCoprime_span_pow_finitePart p 𝔣 hcop n) :=
+      coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n) :=
   (rfl)
 
 /-- **Exactness at `Cl_{pⁿ 𝔣}`.** For `𝔣` prime to `p`, the image of `rayTowerUnitsRayClass` at
 level `n` is the kernel of the transition map `Cl_{pⁿ 𝔣} → Cl_𝔣`. -/
 theorem range_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
     (n : ℕ) :
-    (rayTowerUnitsRayClass p 𝔣 hcop n).range = (classMap (dvd_rayTowerModulus p 𝔣 n)).ker := by
-  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
-  exact range_coprimeResidueRayClass _ (rayTowerModulus_infinitePart p 𝔣 n).subset _ _
+    (rayTowerUnitsRayClass p 𝔣 hcop n).range = (classMap (dvd_rayTowerModulus p 𝔣 n)).ker :=
+  range_coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n) (by simp)
 
 /-- **Exactness at the units modulo `pⁿ`.** For `𝔣` prime to `p`, the kernel of
 `rayTowerUnitsRayClass` at level `n` is the image in `(𝓞 K ⧸ pⁿ)ˣ` of the units of `𝓞 K` congruent
 to one modulo `𝔣`. -/
 theorem ker_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
     (n : ℕ) :
-    (rayTowerUnitsRayClass p 𝔣 hcop n).ker =
-      (unitsCongruenceSubgroup 𝔣).map
-        (Units.map (Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) : 𝓞 K →* _)) := by
-  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
-  exact ker_coprimeResidueRayClass (dvd_rayTowerModulus p 𝔣 n)
-    (rayTowerModulus_infinitePart p 𝔣 n).subset _ _
+    (rayTowerUnitsRayClass p 𝔣 hcop n).ker = (unitsCongruenceSubgroup 𝔣).map
+      (Units.map (Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart : 𝓞 K →* _)) :=
+  ker_coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n) (by simp)
 
 /-- **The unit kernels commute with the transition maps of the tower.** For `𝔣` prime to `p` and
 `m ≤ n`, the transition map `Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` carries the class of a unit modulo `pⁿ` to the
 class of its reduction modulo `pᵐ`. -/
 @[simp]
 theorem classMap_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
-    {m n : ℕ} (hmn : m ≤ n) (u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ) :
+    {m n : ℕ} (hmn : m ≤ n) (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
     classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 hmn) (rayTowerUnitsRayClass p 𝔣 hcop n u) =
-      rayTowerUnitsRayClass p 𝔣 hcop m
-        (Units.map (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
-          (pow_dvd_pow (p : 𝓞 K) hmn)) :
-            𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n} →* 𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ m}) u) := by
-  simp only [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
-  exact classMap_coprimeResidueRayClass _ _ _ _ _ _ u
+      rayTowerUnitsRayClass p 𝔣 hcop m (finiteUnitsMap (Modulus.dvd_iff.mp
+        (Modulus.spanNat_dvd_spanNat_iff.mpr (pow_dvd_pow p hmn))).1 u) :=
+  classMap_coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n)
+    (rayTowerModulus_dvd_rayTowerModulus p 𝔣 hmn) u
 
 /-- **The left map is the ray class of a principal ideal.** Let `𝔣` be prime to `p`. If an
 integral ideal prime to `pⁿ 𝔣` is generated by some `α` that is `1` modulo the finite part of `𝔣`
@@ -135,24 +129,23 @@ theorem idealClass_eq_rayTowerUnitsRayClass
     {J : integralIdealsPrimeTo (rayTowerModulus p 𝔣 n)} {α : 𝓞 K}
     (hJ : (J : Ideal (𝓞 K)) = Ideal.span {α})
     (hpos : ∀ w ∈ 𝔣.infinitePart, 0 < InfinitePlace.embedding_of_isReal w.property (α : K))
-    (hα : α - 1 ∈ 𝔣.finitePart)
-    {u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ}
-    (hu : Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) α = u) :
-    idealClass (rayTowerModulus p 𝔣 n) J = rayTowerUnitsRayClass p 𝔣 hcop n u := by
-  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
-  exact idealClass_eq_coprimeResidueRayClass _ _ hJ
-    (fun w hw ↦ hpos w (rayTowerModulus_infinitePart p 𝔣 n ▸ hw)) hα hu
+    (hα : α - 1 ∈ 𝔣.finitePart) {u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ}
+    (hu : Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart α = u) :
+    idealClass (rayTowerModulus p 𝔣 n) J = rayTowerUnitsRayClass p 𝔣 hcop n u :=
+  idealClass_eq_coprimeResidueRayClass (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n) hJ
+    (fun w hw ↦ hpos w ((rayTowerModulus_infinitePart p 𝔣 n).subset hw)) hα hu
 
 /-- **Generators with a prescribed residue exist at each level.** For `𝔣` prime to `p`, every unit
 `u` modulo `pⁿ` is the residue of some totally positive `α` in `𝓞 K` congruent to one modulo the
 finite part of `𝔣` and generating a nonzero ideal prime to `pⁿ 𝔣`. -/
 theorem exists_rayTower_coe_eq_span_singleton_and_mk_eq
     (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) {n : ℕ}
-    (u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ) :
+    (u : (𝓞 K ⧸ (Modulus.spanNat K (p ^ n)).finitePart)ˣ) :
     ∃ (J : integralIdealsPrimeTo (rayTowerModulus p 𝔣 n)) (α : 𝓞 K),
       (J : Ideal (𝓞 K)) = Ideal.span {α} ∧ IsTotallyPositive (α : K) ∧
-        α - 1 ∈ 𝔣.finitePart ∧ Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) α = u :=
+        α - 1 ∈ 𝔣.finitePart ∧
+          Ideal.Quotient.mk (Modulus.spanNat K (p ^ n)).finitePart α = u :=
   exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq
-    (rayTowerModulus_finitePart p 𝔣 n) (isCoprime_span_pow_finitePart p 𝔣 hcop n) u
+    (isCoprime_spanNat_pow_finitePart p 𝔣 hcop n) u
 
 end TauCeti.ClassFieldTheory

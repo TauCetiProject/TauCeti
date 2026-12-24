@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
 import TauCeti.RingTheory.Ideal.Quotient.DedekindDomain
-import TauCeti.RingTheory.Ideal.Quotient.Units
 
 /-!
 # Moduli without archimedean conditions and their residue-unit quotients
@@ -79,8 +78,9 @@ theorem unitsCongruenceSubgroup_eq_ker_of_infinitePart_eq_empty {𝔪 : Modulus 
 theorem mem_unitsCongruenceSubgroup_iff_of_infinitePart_eq_empty {𝔪 : Modulus K}
     (h : 𝔪.infinitePart = ∅) {u : (𝓞 K)ˣ} :
     u ∈ unitsCongruenceSubgroup 𝔪 ↔ (u : 𝓞 K) - 1 ∈ 𝔪.finitePart := by
-  rw [unitsCongruenceSubgroup_eq_ker_of_infinitePart_eq_empty h, MonoidHom.mem_ker]
-  exact Ideal.Quotient.units_eq_one_iff_sub_one_mem (by rw [Units.coe_map, MonoidHom.coe_ofClass])
+  rw [unitsCongruenceSubgroup_eq_ker_of_infinitePart_eq_empty h, MonoidHom.mem_ker, Units.ext_iff,
+    Units.coe_map, MonoidHom.coe_ofClass, Units.val_one,
+    ← map_one (Ideal.Quotient.mk 𝔪.finitePart), Ideal.Quotient.eq]
 
 /-- Membership in `unitsCongruenceSubgroup (Modulus.ofIdeal I hI)` is `u - 1 ∈ I`. -/
 theorem mem_unitsCongruenceSubgroup_ofIdeal_iff {I : Ideal (𝓞 K)} (hI : I ≠ ⊥) {u : (𝓞 K)ˣ} :
