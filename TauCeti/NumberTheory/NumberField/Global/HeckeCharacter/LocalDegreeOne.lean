@@ -4,11 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Norm
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # Base change of Hecke characters at places of local degree one
@@ -60,20 +59,6 @@ theorem finiteComponent_baseChange_of_finrank_eq_one (χ : HeckeCharacter E)
       (Units.map (algebraMap (w.adicCompletion E) (u.adicCompletion L)).toMonoidHom x) = x from
     (TauCeti.Algebra.normUnits_unitsMap_algebraMap _ x).trans (by rw [h1, pow_one])]
 
-/-- With local degree one, `E_w → L_u` matches the steps of the unit filtrations. -/
-theorem map_mem_unitFiltration_iff_of_finrank_eq_one (n : ℕ) (x : (w.adicCompletion E)ˣ) :
-    Units.map (adicCompletionExtension E L w u).toMonoidHom x ∈
-        TauCeti.unitFiltration (u.adicCompletion L) n ↔
-      x ∈ TauCeti.unitFiltration (w.adicCompletion E) n := by
-  have hsub : adicCompletionExtension E L w u (x : w.adicCompletion E) - 1 =
-      adicCompletionExtension E L w u ((x : w.adicCompletion E) - 1) := by
-    rw [map_sub, map_one]
-  simp only [mem_unitFiltration_adicCompletion_iff, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass]
-  rw [hsub,
-    valued_adicCompletionExtension_of_finrank_eq_one w u h1,
-    valued_adicCompletionExtension_of_finrank_eq_one w u h1]
-
 open TauCeti.GlobalNumberFields in
 /-- With local degree one, the conductor exponent at `u` of a base change is the conductor exponent
 at `w`. -/
@@ -83,7 +68,7 @@ theorem conductorExponent_baseChange_of_finrank_eq_one (χ : HeckeCharacter E) :
   rw [HeckeCharacter.conductorExponent_le_iff, HeckeCharacter.conductorExponent_le_iff]
   refine ⟨fun h x hx ↦ ?_, fun h y hy ↦ ?_⟩
   · rw [← finiteComponent_baseChange_of_finrank_eq_one u h1]
-    exact h _ ((map_mem_unitFiltration_iff_of_finrank_eq_one u h1 n x).2 hx)
+    exact h _ ((map_mem_unitFiltration_iff_of_finrank_eq_one w u h1 n x).2 hx)
   · -- `y` is the image of a unit of `E_w`, since `E_w → L_u` is an isomorphism
     obtain ⟨x, rfl⟩ : ∃ x : (w.adicCompletion E)ˣ,
         Units.map (adicCompletionExtension E L w u).toMonoidHom x = y :=
@@ -91,6 +76,6 @@ theorem conductorExponent_baseChange_of_finrank_eq_one (χ : HeckeCharacter E) :
         Units.ext <| (congr_fun (coe_adicCompletionExtensionEquiv w u h1) _).symm.trans
           ((adicCompletionExtensionEquiv w u h1).apply_symm_apply _)⟩
     rw [finiteComponent_baseChange_of_finrank_eq_one u h1]
-    exact h x ((map_mem_unitFiltration_iff_of_finrank_eq_one u h1 n x).1 hy)
+    exact h x ((map_mem_unitFiltration_iff_of_finrank_eq_one w u h1 n x).1 hy)
 
 end IsDedekindDomain.HeightOneSpectrum

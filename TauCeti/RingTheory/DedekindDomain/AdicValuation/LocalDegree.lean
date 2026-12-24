@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
+public import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # The local degree of a completion is `e · f`
@@ -32,6 +33,8 @@ of Dedekind domains evaluates as the global degree `[L : K]`.
   `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension_of_finrank_eq_one`: when
   `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order and `K_v → L_w`
   preserves the valuation.
+* `IsDedekindDomain.HeightOneSpectrum.map_mem_unitFiltration_iff_of_finrank_eq_one`: when
+  `[L_w : K_v] = 1`, `K_v → L_w` matches the steps of the unit filtrations.
 
 ## References
 
@@ -87,10 +90,9 @@ theorem inertiaDeg_eq_one_of_finrank_eq_one
 theorem natCard_quotient_eq_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
     Nat.card (B ⧸ w.asIdeal) = Nat.card (R ⧸ v.asIdeal) := by
-  have := natCard_residueField_adicCompletion_eq_pow_inertiaDeg (K := K) (L := L) v w
-  rwa [inertiaDeg_eq_one_of_finrank_eq_one v w h1, pow_one,
-    ← Nat.card_congr (v.residueFieldEquivAdicCompletion (K := K)).toEquiv,
-    ← Nat.card_congr (w.residueFieldEquivAdicCompletion (K := L)).toEquiv] at this
+  rw [← Submodule.cardQuot_apply, ← Submodule.cardQuot_apply,
+    ← Ideal.cardQuot_pow_inertiaDeg_of_finite v.asIdeal w.asIdeal,
+    inertiaDeg_eq_one_of_finrank_eq_one v w h1, pow_one]
 
 /-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` preserves the
 valuation. -/
@@ -98,5 +100,21 @@ theorem valued_adicCompletionExtension_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (x : v.adicCompletion K) :
     Valued.v (v.adicCompletionExtension K L w x) = Valued.v x := by
   rw [valued_adicCompletionExtension, ramificationIdx_eq_one_of_finrank_eq_one v w h1, pow_one]
+
+/-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` matches the steps of the
+unit filtrations. -/
+theorem map_mem_unitFiltration_iff_of_finrank_eq_one [Finite (R ⧸ v.asIdeal)]
+    (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (n : ℕ)
+    (x : (v.adicCompletion K)ˣ) :
+    Units.map (v.adicCompletionExtension K L w).toMonoidHom x ∈
+        TauCeti.unitFiltration (w.adicCompletion L) n ↔
+      x ∈ TauCeti.unitFiltration (v.adicCompletion K) n := by
+  have hsub : v.adicCompletionExtension K L w (x : v.adicCompletion K) - 1 =
+      v.adicCompletionExtension K L w ((x : v.adicCompletion K) - 1) := by
+    rw [map_sub, map_one]
+  simp only [mem_unitFiltration_adicCompletion_iff, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass]
+  rw [hsub, valued_adicCompletionExtension_of_finrank_eq_one v w h1,
+    valued_adicCompletionExtension_of_finrank_eq_one v w h1]
 
 end IsDedekindDomain.HeightOneSpectrum
