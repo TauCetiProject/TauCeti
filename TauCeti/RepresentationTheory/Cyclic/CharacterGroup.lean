@@ -15,8 +15,10 @@ import TauCeti.GroupTheory.FixedSubgroup.Lang
 # Twisted conjugacy classes of character groups
 
 Let `X` and `U` be commutative groups, `s` an automorphism of `X` and `φ` an endomorphism of `U`.
-The group `X →* U` carries the endomorphism `b ↦ φ ∘ b ∘ s⁻¹`. If `X` is the character group of a
-split torus `T` and `U = Lˣ`, this is the group of points `T(L)` with a Frobenius endomorphism.
+The group `X →* U` carries the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` (`MonoidHom.conjComp s φ`), and the
+dual `Hom(X, ℤ)` carries the automorphism `λ ↦ λ ∘ s⁻¹` (`MulEquiv.intDualAddEquiv s`). If `X` is
+the character group of a split torus `T` and `U = Lˣ`, then `X →* U` is the group of points `T(L)`
+with a Frobenius endomorphism.
 
 Let `o : U →* ℤ` be a `φ`-invariant homomorphism, for instance the normalized valuation of `L`.
 Composition with `o` sends `b : X →* U` to the element `x ↦ o (b x)` of the dual `X^∨ = Hom(X, ℤ)`,
@@ -35,8 +37,6 @@ and `b` is a value of the Lang map of the `n`-th iterate of the endomorphism of 
 
 ## Main definitions
 
-* `MonoidHom.conjComp s φ`: the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of `X →* U`.
-* `MulEquiv.intDualAddEquiv s`: the automorphism `λ ↦ λ ∘ s⁻¹` of `X^∨`.
 * `MonoidHom.conjCompClassesEquivCoinvariants`: the bijection from the twisted conjugacy classes of
   `X →* U` to the coinvariants of `s` on `X^∨`.
 * `MulEquiv.intDualAverage`: the average of an element of `X^∨` under `s`, in `X^∨ ⊗ ℚ`.
@@ -58,88 +58,13 @@ public section
 
 open Function Representation TensorProduct
 
-namespace MulEquiv
-
-variable {X : Type*} [CommGroup X] (s : X ≃* X)
-
-/-- The automorphism `λ ↦ λ ∘ s⁻¹` of the dual `Hom(X, ℤ)` of a commutative group `X`, for an
-automorphism `s` of `X`. -/
-def intDualAddEquiv : Module.Dual ℤ (Additive X) ≃+ Module.Dual ℤ (Additive X) :=
-  s.toAdditive.toIntLinearEquiv.symm.dualMap.toAddEquiv
-
-@[simp]
-theorem intDualAddEquiv_apply_ofMul (l : Module.Dual ℤ (Additive X)) (x : X) :
-    s.intDualAddEquiv l (.ofMul x) = l (.ofMul (s.symm x)) :=
-  (rfl)
-
-@[simp]
-theorem intDualAddEquiv_symm_apply_ofMul (l : Module.Dual ℤ (Additive X)) (x : X) :
-    s.intDualAddEquiv.symm l (.ofMul x) = l (.ofMul (s x)) :=
-  (rfl)
-
-/-- The iterates of `λ ↦ λ ∘ s⁻¹` are `λ ↦ λ ∘ s⁻ⁿ`. -/
-@[simp]
-theorem iterate_intDualAddEquiv_apply_ofMul (n : ℕ) (l : Module.Dual ℤ (Additive X)) (x : X) :
-    s.intDualAddEquiv^[n] l (.ofMul x) = l (.ofMul (s.symm^[n] x)) := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih => rw [iterate_succ_apply', intDualAddEquiv_apply_ofMul, ih, iterate_succ_apply]
-
-/-- If the `n`-th iterate of `s` is the identity, so is the `n`-th iterate of `λ ↦ λ ∘ s⁻¹`. -/
-theorem isPeriodicPt_intDualAddEquiv {n : ℕ} (hs : ∀ x, IsPeriodicPt s n x)
-    (l : Module.Dual ℤ (Additive X)) : IsPeriodicPt s.intDualAddEquiv n l :=
-  LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, iterate_intDualAddEquiv_apply_ofMul,
-      ((hs _).to_leftInverse (LeftInverse.iterate s.symm_apply_apply n)).eq]
-
-end MulEquiv
-
 namespace MonoidHom
 
 variable {X U : Type*} [CommGroup X] [CommGroup U]
 
-section ConjComp
-
-variable (s : X ≃* X) (φ : U →* U)
-
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. -/
-def conjComp : (X →* U) →* (X →* U) :=
-  (compHom φ).comp (compHom' s.symm.toMonoidHom)
-
-@[simp]
-theorem conjComp_apply_apply (b : X →* U) (x : X) : conjComp s φ b x = φ (b (s.symm x)) :=
-  (rfl)
-
-/-- The iterates of `b ↦ φ ∘ b ∘ s⁻¹` are `b ↦ φⁿ ∘ b ∘ s⁻ⁿ`. -/
-@[simp]
-theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
-    (conjComp s φ)^[n] b x = φ^[n] (b (s.symm^[n] x)) := by
-  induction n generalizing x with
-  | zero => rfl
-  | succ n ih =>
-    rw [iterate_succ_apply', conjComp_apply_apply, ih, ← iterate_succ_apply' φ,
-      ← iterate_succ_apply s.symm]
-
-end ConjComp
-
 section Classes
 
 variable {s : X ≃* X} {φ : U →* U} {o : U →* Multiplicative ℤ}
-
-/-- If `o` is `φ`-invariant, `b ↦ o ∘ b` intertwines `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
-theorem toAdd_toIntDual_conjComp (ho : o.comp φ = o) (b : X →* U) :
-    (toIntDual o (conjComp s φ b)).toAdd =
-      s.intDualAddEquiv (toIntDual o b).toAdd :=
-  LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, toAdd_toIntDual_apply_ofMul, conjComp_apply_apply,
-      ← MonoidHom.comp_apply, ho, MulEquiv.intDualAddEquiv_apply_ofMul,
-      toAdd_toIntDual_apply_ofMul]
-
-/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
-theorem conjComp_ofIntDual (u : U) (l : Module.Dual ℤ (Additive X)) :
-    conjComp s φ (ofIntDual u (.ofAdd l)) =
-      ofIntDual (φ u) (.ofAdd (s.intDualAddEquiv l)) :=
-  MonoidHom.ext fun x ↦ by simp
 
 /-- **The Lang map on homomorphisms with values in the kernel of `o`.** Let `X` be projective over
 `ℤ` and `sⁿ = 1`, and suppose that every element of the kernel of `o` has the form `z / φⁿ z`.
@@ -277,18 +202,6 @@ theorem dualTensorHom_intDualAverage_apply {n : ℕ} (hn : n ≠ 0) {l : Module.
 section Map
 
 variable {s} {Y : Type*} [CommGroup Y] {t : Y ≃* Y} {f : X →* Y}
-
-/-- If `f : X →* Y` intertwines `s` with `t`, the dual map of `f` intertwines `λ ↦ λ ∘ t⁻¹` with
-`λ ↦ λ ∘ s⁻¹`. -/
-theorem dualMap_intDualAddEquiv (hf : Semiconj f s t) (l : Module.Dual ℤ (Additive Y)) :
-    f.toAdditive.toIntLinearMap.dualMap (t.intDualAddEquiv l) =
-      s.intDualAddEquiv (f.toAdditive.toIntLinearMap.dualMap l) :=
-  LinearMap.ext fun x ↦ by
-    have hx : t.symm (f x.toMul) = f (s.symm x.toMul) := by
-      rw [MulEquiv.symm_apply_eq, ← hf.eq, MulEquiv.apply_symm_apply]
-    rw [← ofMul_toMul x, LinearMap.dualMap_apply, intDualAddEquiv_apply_ofMul,
-      LinearMap.dualMap_apply, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
-      MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul, intDualAddEquiv_apply_ofMul, hx]
 
 /-- **Naturality of the average.** If `f : X →* Y` intertwines `s` with `t` and `λ` is periodic
 under `t`, the dual map of `f` carries the average of `λ` to the average of `λ ∘ f`. -/

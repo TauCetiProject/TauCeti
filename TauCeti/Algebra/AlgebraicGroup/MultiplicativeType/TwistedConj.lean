@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
+import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
 
 /-!
 # Twisted conjugacy classes of a torus which splits over the coefficient field

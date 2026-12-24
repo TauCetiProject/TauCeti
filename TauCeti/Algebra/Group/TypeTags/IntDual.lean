@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Dual.Defs
 
 /-!
@@ -21,18 +22,28 @@ If `X` is the character group of a split torus `T` over a field `L` and `U = Lˣ
 from `X` to `U` are the points of `T`, the dual is the group of cocharacters, and the second map
 sends `λ` to the point `λ(u)`.
 
+An automorphism `s` of `X` acts on the dual by `λ ↦ λ ∘ s⁻¹`. Together with an endomorphism `φ` of
+`U` it gives the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. The
+two maps above are compatible with these actions.
+
 ## Main definitions
 
 * `MonoidHom.intDualMulEquiv`: the isomorphism from `X →* Multiplicative ℤ` to `Hom(X, ℤ)`.
 * `MonoidHom.toIntDual o`: the homomorphism `b ↦ o ∘ b` from `X →* U` to `Hom(X, ℤ)`.
 * `MonoidHom.ofIntDual u`: the homomorphism from `Hom(X, ℤ)` to `X →* U` sending `λ` to
   `x ↦ u ^ λ(x)`.
+* `MulEquiv.intDualAddEquiv s`: the automorphism `λ ↦ λ ∘ s⁻¹` of `Hom(X, ℤ)`.
+* `MonoidHom.conjComp s φ`: the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of `X →* U`.
 
 ## Main results
 
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
 * `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
+* `MulEquiv.dualMap_intDualAddEquiv`: the dual map of a homomorphism which intertwines two
+  automorphisms intertwines their actions on the duals.
+* `MonoidHom.toAdd_toIntDual_conjComp`, `MonoidHom.conjComp_ofIntDual`: `toIntDual o`, for a
+  `φ`-invariant `o`, and `ofIntDual` carry `b ↦ φ ∘ b ∘ s⁻¹` and `λ ↦ λ ∘ s⁻¹` to each other.
 -/
 
 public section
@@ -118,5 +129,102 @@ theorem ofIntDual_comp (u : U) (l : Module.Dual ℤ (Additive Y)) (f : X →* Y)
     (ofIntDual u (.ofAdd l)).comp f =
       ofIntDual u (.ofAdd (f.toAdditive.toIntLinearMap.dualMap l)) :=
   MonoidHom.ext fun x ↦ by simp
+
+end MonoidHom
+
+namespace MulEquiv
+
+variable {X : Type*} [CommGroup X] (s : X ≃* X)
+
+/-- The automorphism `λ ↦ λ ∘ s⁻¹` of the dual `Hom(X, ℤ)` of a commutative group `X`, for an
+automorphism `s` of `X`. -/
+def intDualAddEquiv : Module.Dual ℤ (Additive X) ≃+ Module.Dual ℤ (Additive X) :=
+  s.toAdditive.toIntLinearEquiv.symm.dualMap.toAddEquiv
+
+@[simp]
+theorem intDualAddEquiv_apply_ofMul (l : Module.Dual ℤ (Additive X)) (x : X) :
+    s.intDualAddEquiv l (.ofMul x) = l (.ofMul (s.symm x)) :=
+  (rfl)
+
+@[simp]
+theorem intDualAddEquiv_symm_apply_ofMul (l : Module.Dual ℤ (Additive X)) (x : X) :
+    s.intDualAddEquiv.symm l (.ofMul x) = l (.ofMul (s x)) :=
+  (rfl)
+
+/-- The iterates of `λ ↦ λ ∘ s⁻¹` are `λ ↦ λ ∘ s⁻ⁿ`. -/
+@[simp]
+theorem iterate_intDualAddEquiv_apply_ofMul (n : ℕ) (l : Module.Dual ℤ (Additive X)) (x : X) :
+    s.intDualAddEquiv^[n] l (.ofMul x) = l (.ofMul (s.symm^[n] x)) := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih => rw [iterate_succ_apply', intDualAddEquiv_apply_ofMul, ih, iterate_succ_apply]
+
+/-- If the `n`-th iterate of `s` is the identity, so is the `n`-th iterate of `λ ↦ λ ∘ s⁻¹`. -/
+theorem isPeriodicPt_intDualAddEquiv {n : ℕ} (hs : ∀ x, IsPeriodicPt s n x)
+    (l : Module.Dual ℤ (Additive X)) : IsPeriodicPt s.intDualAddEquiv n l :=
+  LinearMap.ext fun x ↦ by
+    rw [← ofMul_toMul x, iterate_intDualAddEquiv_apply_ofMul,
+      ((hs _).to_leftInverse (LeftInverse.iterate s.symm_apply_apply n)).eq]
+
+variable {s} {Y : Type*} [CommGroup Y] {t : Y ≃* Y} {f : X →* Y}
+
+/-- If `f : X →* Y` intertwines `s` with `t`, the dual map of `f` intertwines `λ ↦ λ ∘ t⁻¹` with
+`λ ↦ λ ∘ s⁻¹`. -/
+theorem dualMap_intDualAddEquiv (hf : Semiconj f s t) (l : Module.Dual ℤ (Additive Y)) :
+    f.toAdditive.toIntLinearMap.dualMap (t.intDualAddEquiv l) =
+      s.intDualAddEquiv (f.toAdditive.toIntLinearMap.dualMap l) :=
+  LinearMap.ext fun x ↦ by
+    have hx : t.symm (f x.toMul) = f (s.symm x.toMul) := by
+      rw [MulEquiv.symm_apply_eq, ← hf.eq, MulEquiv.apply_symm_apply]
+    rw [← ofMul_toMul x, LinearMap.dualMap_apply, intDualAddEquiv_apply_ofMul,
+      LinearMap.dualMap_apply, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul, intDualAddEquiv_apply_ofMul, hx]
+
+end MulEquiv
+
+namespace MonoidHom
+
+variable {X U : Type*} [CommGroup X] [CommGroup U]
+
+section ConjComp
+
+variable (s : X ≃* X) (φ : U →* U)
+
+/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of the group of homomorphisms from `X` to `U`. -/
+def conjComp : (X →* U) →* (X →* U) :=
+  (compHom φ).comp (compHom' s.symm.toMonoidHom)
+
+@[simp]
+theorem conjComp_apply_apply (b : X →* U) (x : X) : conjComp s φ b x = φ (b (s.symm x)) :=
+  (rfl)
+
+/-- The iterates of `b ↦ φ ∘ b ∘ s⁻¹` are `b ↦ φⁿ ∘ b ∘ s⁻ⁿ`. -/
+@[simp]
+theorem iterate_conjComp_apply_apply (n : ℕ) (b : X →* U) (x : X) :
+    (conjComp s φ)^[n] b x = φ^[n] (b (s.symm^[n] x)) := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    rw [iterate_succ_apply', conjComp_apply_apply, ih, ← iterate_succ_apply' φ,
+      ← iterate_succ_apply s.symm]
+
+variable {s φ} {o : U →* Multiplicative ℤ}
+
+/-- If `o` is `φ`-invariant, `b ↦ o ∘ b` intertwines `b ↦ φ ∘ b ∘ s⁻¹` with `λ ↦ λ ∘ s⁻¹`. -/
+theorem toAdd_toIntDual_conjComp (ho : o.comp φ = o) (b : X →* U) :
+    (toIntDual o (conjComp s φ b)).toAdd =
+      s.intDualAddEquiv (toIntDual o b).toAdd :=
+  LinearMap.ext fun x ↦ by
+    rw [← ofMul_toMul x, toAdd_toIntDual_apply_ofMul, conjComp_apply_apply,
+      ← MonoidHom.comp_apply, ho, MulEquiv.intDualAddEquiv_apply_ofMul,
+      toAdd_toIntDual_apply_ofMul]
+
+/-- The endomorphism `b ↦ φ ∘ b ∘ s⁻¹` sends `x ↦ u ^ λ(x)` to `x ↦ φ(u) ^ (λ ∘ s⁻¹)(x)`. -/
+theorem conjComp_ofIntDual (u : U) (l : Module.Dual ℤ (Additive X)) :
+    conjComp s φ (ofIntDual u (.ofAdd l)) =
+      ofIntDual (φ u) (.ofAdd (s.intDualAddEquiv l)) :=
+  MonoidHom.ext fun x ↦ by simp
+
+end ConjComp
 
 end MonoidHom

@@ -10,9 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
-public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
