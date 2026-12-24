@@ -96,7 +96,8 @@ theorem mu_subtype_eq_of_add_sum (p : α → Prop) [DecidablePred p]
     by_cases hle : a ≤ b
     · have hmap : (Ioc a b).map (Function.Embedding.subtype p) = {x ∈ Ioc (a : α) b | p x} := by
         ext x
-        simp only [mem_map, mem_Ioc, mem_filter, Function.Embedding.subtype_apply]
+        simp only [mem_map, mem_Ioc, mem_filter, Function.Embedding.subtype_apply,
+          ← Subtype.coe_lt_coe, ← Subtype.coe_le_coe]
         exact ⟨fun ⟨y, hy, hyx⟩ => hyx ▸ ⟨hy, y.property⟩, fun ⟨hx, hp⟩ => ⟨⟨x, hp⟩, hx, rfl⟩⟩
       rw [ite_eq_right (Subtype.coe_injective.ne hab), Icc_eq_cons_Ioc (Subtype.coe_le_coe.2 hle),
         filter_cons, ite_eq_left a.property, sum_cons, ← hmap, sum_map] at key
@@ -105,7 +106,7 @@ theorem mu_subtype_eq_of_add_sum (p : α → Prop) [DecidablePred p]
       have hax := (mem_Ioc.1 hx).1
       exact ih _ (hn ▸ card_Icc_lt_card_Icc_left hle hax le_rfl) x
         (fun y hy => hG y ((Subtype.coe_le_coe.2 hax.le).trans hy)) rfl
-    · have hle' : ¬(a : α) ≤ b := hle
+    · have hle' : ¬(a : α) ≤ b := Subtype.coe_le_coe.not.2 hle
       have h := hG a le_rfl
       rw [Ioc_eq_empty (mt le_of_lt hle'), filter_empty, sum_empty, add_zero] at h
       rw [h, apply_eq_zero_of_not_le hle, apply_eq_zero_of_not_le hle']
@@ -206,7 +207,7 @@ private theorem sum_avoidingMu_pow_add_sum (p : α → Prop) [DecidablePred p] [
     simp only [avoidingMu_apply, implies_true, and_true, ite_eq_left_iff]
     exact fun h => (apply_eq_zero_of_not_le (fun hle => h (lt_of_le_of_ne hle hxb)) _).symm
   have htel := sum_range_succ' (fun m => (-1) ^ m * (avoidingMu 𝕜 p b ^ (m + 1)) x b) N
-  rw [sum_range_succ, hlast, mul_zero, add_zero, zero_add, pow_one, hone, pow_zero,
+  simp only [sum_range_succ _ N, hlast, hone, mul_zero, add_zero, zero_add, pow_one, pow_zero,
     one_mul] at htel
   rw [hshift, htel, add_right_comm, ← sum_add_distrib]
   simp [pow_succ]
