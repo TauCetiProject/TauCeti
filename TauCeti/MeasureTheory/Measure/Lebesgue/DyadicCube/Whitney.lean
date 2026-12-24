@@ -40,6 +40,11 @@ A point of a noncentral Whitney cube determines its scale and its shape
 places each coordinate of a Whitney cube in a unit interval depending only on its shape
 (`TauCeti.div_mem_Ico_of_mem_dyadicCube_whitneyPosition`).
 
+In finite dimension a frequency none of whose coordinates has absolute value `2 ^ k` is not on
+the frontier of the central cube of radius `2 ^ k`, and similarly for the shells
+(`TauCeti.notMem_frontier_dyadicFrequencyCube`, `TauCeti.notMem_frontier_dyadicFrequencyShell`):
+such frequencies are continuity points of the corresponding frequency projections.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
@@ -437,5 +442,37 @@ theorem eq_and_eq_of_mem_dyadicCube_whitneyPosition {s s' : ι → Fin 4}
   have h := (existsUnique_mem_dyadicCube_whitneyPosition_nonzero hx).unique
     (y₁ := (j, s)) (y₂ := (k, s')) ⟨hs, hj⟩ ⟨hs', hk⟩
   exact ⟨congrArg Prod.fst h, congrArg Prod.snd h⟩
+
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` is not on the frontier of the central cube of
+radius `2 ^ k`: it lies either in its interior or in the interior of its complement. -/
+theorem notMem_frontier_dyadicFrequencyCube [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k) : x ∉ frontier (dyadicFrequencyCube (ι := ι) k) := by
+  have hne : -(2 : ℝ) ^ k ≠ (2 : ℝ) ^ k := by
+    have := zpow_pos (two_pos : (0 : ℝ) < 2) k
+    linarith
+  rintro ⟨hcl, hint⟩
+  rw [dyadicFrequencyCube, closure_pi_set, closure_Ico hne] at hcl
+  apply hint
+  rw [dyadicFrequencyCube, interior_pi_set finite_univ, interior_Ico]
+  intro i _
+  obtain ⟨hlo, hhi⟩ := hcl i (mem_univ i)
+  have hi := hx i
+  rw [Ne, abs_eq (zpow_pos two_pos k).le, not_or] at hi
+  exact ⟨lt_of_le_of_ne hlo (Ne.symm hi.2), lt_of_le_of_ne hhi hi.1⟩
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- A frequency off the faces `ξᵢ = ±2 ^ k` and `ξᵢ = ±2 ^ (k + 1)` is not on the frontier
+of the cubic shell between these radii. -/
+theorem notMem_frontier_dyadicFrequencyShell [Finite ι] {k : ℤ} {x : ι → ℝ}
+    (hx : ∀ i, |x i| ≠ (2 : ℝ) ^ k ∧ |x i| ≠ (2 : ℝ) ^ (k + 1)) :
+    x ∉ frontier (dyadicFrequencyShell (ι := ι) k) := by
+  intro h
+  rw [dyadicFrequencyShell, sdiff_eq] at h
+  rcases frontier_inter_subset _ _ h with h | h
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).2) h.1
+  · exact notMem_frontier_dyadicFrequencyCube (fun i ↦ (hx i).1)
+      (by simpa only [frontier_compl] using h.2)
 
 end TauCeti

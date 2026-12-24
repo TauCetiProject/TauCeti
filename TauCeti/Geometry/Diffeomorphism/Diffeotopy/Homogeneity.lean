@@ -85,29 +85,24 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
   have : IsManifold I m M := .of_le (le_self_add.trans hmn)
   have : IsManifold I 1 M := .of_le ((by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m).trans
     (le_self_add.trans hmn))
-  set e := extChartAt I x with he
+  have : IsManifold I 2 M := .of_le (one_add_one_eq_two (R := ℕ∞ω) ▸
+    (add_le_add_left (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m) 1).trans hmn)
+  let e := extChartAt I x
   -- A bump function `ρ` around `e x`, supported in the chart target and in the image of `U`.
   obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I)
     BoundarylessManifold.isInteriorPoint (hU.mem_nhds hx)
   filter_upwards [extChartAt_source_mem_nhds (I := I) x,
-    (continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds (e x) (half_pos ρ.rIn_pos))]
+    (continuousAt_extChartAt x).preimage_mem_nhds (ball_mem_nhds (e x) ρ.rIn_pos)]
     with y hys hyr
-  -- The vector field `ρ • d` in the chart, with `ρ = 1` on the inner ball of `ρ`.
-  set d : E := e y - e x with hd
-  have hdr : ‖d‖ < ρ.rIn / 2 := by rwa [mem_preimage, mem_ball, dist_eq_norm] at hyr
-  have hv := contMDiff_bumpChartField d hmn hρt
+  -- The vector field `ρ • (e y - e x)` in the chart, with `ρ = 1` on the inner ball of `ρ`.
+  have hv := contMDiff_bumpChartField (e y - e x) hmn hρt
   have hL := isCompact_extChartAt_symm_image_closedBall hρt
-  refine ⟨compactlySupportedFlowDiffeotopy hm hv hL (fun z hz ↦ bumpChartField_eq_zero d hz) 1,
+  refine ⟨compactlySupportedFlowDiffeotopy hm hv hL (fun z hz ↦ bumpChartField_eq_zero _ hz) 1,
     _, hL, hρU, compactlySupportedFlowDiffeotopy_eqOn_compl hm hv hL _ 1, ?_⟩
-  -- The segment `s ↦ e.symm (e x + s • d)` is the flow line of `x`.
-  have h1 := maximalIntegralCurve_bumpChartField_extChartAt_symm d hm hmn hρt (c := e x) (t := 1)
-    (by rw [sub_self, norm_zero, zero_add, abs_one, one_mul]; linarith [ρ.rIn_pos])
-  rw [he, extChartAt_to_inv] at h1
   rw [Diffeotopy.final_apply, compactlySupportedFlowDiffeotopy_apply]
   dsimp only
-  rw [Set.Icc.coe_one, one_mul, h1]
-  simp only [one_smul, hd, he, add_sub_cancel]
-  exact e.left_inv hys
+  rw [Set.Icc.coe_one, one_mul]
+  exact maximalIntegralCurve_bumpChartField_extChartAt_sub hρt hys hyr
 
 /-- **Homogeneity lemma.** For two points `x` and `y` of a preconnected open subset `U` of a
 finite-dimensional Hausdorff boundaryless manifold, some diffeotopy fixing everything outside a
@@ -155,6 +150,7 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
       ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
         (∃ K ⊆ V, IsCompact K ∧ ∀ z ∉ K, v z = 0) ∧ flowOf v 1 x = y := by
   let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   let e := extChartAt I x
   obtain ⟨ρ, hρ, hKV⟩ :=
     exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint hV
@@ -167,13 +163,9 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
     contMDiff_bumpChartField d (n := ∞) (by simp) hρ
   have hK : IsCompact (e.symm '' closedBall (e x) ρ.rOut) :=
     isCompact_extChartAt_symm_image_closedBall hρ
-  have hd : ‖e x - e x‖ + |(1 : ℝ)| * ‖d‖ < ρ.rIn := by
-    simpa only [sub_self, norm_zero, abs_one, one_mul, zero_add] using (mem_ball_iff_norm.1 hyr)
-  have hflow := maximalIntegralCurve_bumpChartField_extChartAt_symm d
-    (m := ⊤) (n := ∞) (by simp) (by simp) hρ hd
   refine ⟨v, hv, ⟨_, hKV, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
-  rw [e.left_inv (mem_extChartAt_source x), one_smul, add_sub_cancel, e.left_inv hys] at hflow
-  simpa only [flowOf_apply, v] using hflow
+  rw [flowOf_apply]
+  exact maximalIntegralCurve_bumpChartField_extChartAt_sub hρ hys hyr
 
 /-- On a preconnected Hausdorff boundaryless smooth manifold of finite dimension, any point
 `y` is reached from `x` by the time-one flow of a compactly supported smooth vector field.
