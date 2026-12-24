@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -71,12 +70,6 @@ constant bound alone.
 
 * `tendsto_integral_of_norm_le_of_support_subset`: bounded convergence for functions that are
   uniformly bounded and vanish outside a fixed set of finite measure.
-
-## Equality in the reverse Fatou lemma
-
-* `ae_limsup_eq_of_tendsto_integral`: if `limsup u n ≤ f` almost everywhere for functions `u n`
-  dominated by an almost everywhere convergent sequence whose integrals converge to that of its
-  limit, then convergence of `∫ u n` to `∫ f` forces `limsup u n = f` almost everywhere.
 -/
 
 public section
@@ -415,55 +408,5 @@ theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddComm
     fun i ↦ setIntegral_eq_integral_of_forall_compl_eq_zero fun _ ↦ hF0 i
 
 end BoundedSupport
-
-section LimsupEquality
-
-/-- **The equality case of the reverse Fatou lemma.** Let `u n ≤ v n` be integrable, let `v n`
-converge almost everywhere to `g`, and suppose that `limsup u n ≤ f` almost everywhere, in the
-sense that `u n` is eventually below each number above `f`. If `∫ u n → ∫ f` and `∫ v n → ∫ g`, with
-`f` and `g` integrable, then `limsup u n = f` almost everywhere. -/
-theorem ae_limsup_eq_of_tendsto_integral {α : Type*} {m : MeasurableSpace α} {μ : Measure α}
-    {u v : ℕ → α → ℝ} {f g : α → ℝ} (hu : ∀ n, Integrable (u n) μ) (hv : ∀ n, Integrable (v n) μ)
-    (hf : Integrable f μ) (hg : Integrable g μ) (huv : ∀ n, u n ≤ᵐ[μ] v n)
-    (hvg : ∀ᵐ a ∂μ, Tendsto (fun n ↦ v n a) atTop (𝓝 (g a)))
-    (huf : ∀ᵐ a ∂μ, ∀ c > f a, ∀ᶠ n in atTop, u n a < c)
-    (hiu : Tendsto (fun n ↦ ∫ a, u n a ∂μ) atTop (𝓝 (∫ a, f a ∂μ)))
-    (hiv : Tendsto (fun n ↦ ∫ a, v n a ∂μ) atTop (𝓝 (∫ a, g a ∂μ))) :
-    ∀ᵐ a ∂μ, limsup (fun n ↦ u n a) atTop = f a := by
-  have hvu (n : ℕ) : Integrable (fun a ↦ v n a - u n a) μ := (hv n).sub (hu n)
-  have hgf : Integrable (fun a ↦ g a - f a) μ := hg.sub hf
-  -- Fatou's lemma for the nonnegative differences `v n - u n`.
-  have hfatou : ∫⁻ a, liminf (fun n ↦ ENNReal.ofReal (v n a - u n a)) atTop ∂μ
-      ≤ ENNReal.ofReal (∫ a, (g a - f a) ∂μ) := by
-    refine (lintegral_liminf_le' fun n ↦ (hvu n).aemeasurable.ennreal_ofReal).trans_eq ?_
-    have h (n : ℕ) : ∫⁻ a, ENNReal.ofReal (v n a - u n a) ∂μ
-        = ENNReal.ofReal (∫ a, v n a ∂μ - ∫ a, u n a ∂μ) := by
-      rw [← integral_sub (hv n) (hu n), ofReal_integral_eq_lintegral_ofReal (hvu n)
-        ((huv n).mono fun a ha ↦ sub_nonneg.2 ha)]
-    simp only [h, integral_sub hg hf]
-    exact (ENNReal.tendsto_ofReal (hiv.sub hiu)).liminf_eq
-  have hle : ∀ᵐ a ∂μ, ENNReal.ofReal (g a - f a)
-      ≤ liminf (fun n ↦ ENNReal.ofReal (v n a - u n a)) atTop := by
-    filter_upwards [hvg, huf] with a hva hua using hva.ofReal_sub_le_liminf hua
-  -- The positive part of `g - f` has at most the integral of `g - f`, so `f ≤ g`.
-  have hpos : ∫⁻ a, ENNReal.ofReal (g a - f a) ∂μ = ENNReal.ofReal (∫ a, max (g a - f a) 0 ∂μ) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hgf.pos_part (.of_forall fun _ ↦ le_max_right _ _)]
-    simp [ENNReal.ofReal_max]
-  have hint : 0 ≤ ∫ a, (g a - f a) ∂μ := by
-    rw [integral_sub hg hf]
-    exact sub_nonneg.2 (le_of_tendsto_of_tendsto' hiu hiv fun n ↦
-      integral_mono_ae (hu n) (hv n) (huv n))
-  have hmax : ∫ a, (g a - f a) ∂μ = ∫ a, max (g a - f a) 0 ∂μ :=
-    le_antisymm (integral_mono hgf hgf.pos_part fun _ ↦ le_max_left _ _)
-      ((ENNReal.ofReal_le_ofReal_iff hint).1 (hpos ▸ (lintegral_mono_ae hle).trans hfatou))
-  have hfg := (integral_eq_iff_of_ae_le hgf hgf.pos_part
-    (.of_forall fun _ ↦ le_max_left _ _)).1 hmax
-  have heq := ae_eq_of_ae_le_of_lintegral_le hle (by simp [hpos])
-    (AEMeasurable.liminf fun n ↦ (hvu n).aemeasurable.ennreal_ofReal)
-    (hfatou.trans_eq (by rw [hpos, hmax]))
-  filter_upwards [hvg, huf, hfg, heq] with a hva hua ha hla
-  exact hva.limsup_eq_of_liminf_ofReal_sub_le (sub_nonneg.1 (ha ▸ le_max_right _ _)) hua hla.ge
-
-end LimsupEquality
 
 end TauCeti.MeasureTheory

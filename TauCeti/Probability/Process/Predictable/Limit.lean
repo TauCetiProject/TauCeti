@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
-import TauCeti.MeasureTheory.Integral.Bochner.Convergence
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Process.Indistinguishable
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
@@ -63,7 +63,7 @@ Francesco Chotuck and Raphael Coelho, declarations `IsStronglyPredictable.limsup
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set TauCeti.MeasureTheory
+open Filter MeasureTheory ProbabilityTheory Set TauCeti
 open scoped Topology
 
 namespace Dense
