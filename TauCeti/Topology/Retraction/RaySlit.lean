@@ -317,24 +317,6 @@ private theorem cylinderRayFun_eq_infty_iff {t : I} : cylinderRayFun t = ∞ ↔
   · rintro rfl
     exact cylinderRayFun_one
 
-private theorem cylinderRay_point_coe (t : I) :
-    cylinderRayFun t = ((0, cylinderRadius t) : HalfCylinder) ∨ cylinderRayFun t = ∞ := by
-  by_cases h : (t : ℝ) < 1
-  · left; exact cylinderRayFun_of_lt h
-  · right
-    have ht1 : t = 1 := not_lt_top_iff.mp h
-    rw [ht1, cylinderRayFun_one]
-
-/-- The radial coordinate of the half-cylinder ray exceeds `N` once `t > 1 - 1 / N`. -/
-private theorem lt_cylinderRadius_of_one_sub_lt {t : I} {N : ℝ} (hN : 0 < N)
-    (hlt : (t : ℝ) < 1) (ht : 1 - 1 / N < (t : ℝ)) : N < (cylinderRadius t : ℝ) := by
-  rw [cylinderRadius_of_lt hlt]
-  have hden : 0 < 1 - (t : ℝ) := sub_pos.mpr hlt
-  rw [lt_div_iff₀ hden]
-  have h1 : 1 - (t : ℝ) < 1 / N := by linarith
-  calc N * (1 - (t : ℝ)) < N * (1 / N) := mul_lt_mul_of_pos_left h1 hN
-    _ = 1 := mul_one_div_cancel hN.ne'
-
 /-- The compactified ray tends to infinity at parameter `1`. -/
 private theorem cylinderRayFun_tendsto_infty :
     Tendsto cylinderRayFun (𝓝 (1 : I)) (𝓝 ∞) := by
@@ -362,7 +344,9 @@ private theorem cylinderRayFun_tendsto_infty :
     exact OnePoint.coe_ne_infty x hx.symm
   have hlt : (t : ℝ) < 1 := unitInterval.lt_one_iff_ne_one.mpr hne
   rw [cylinderRayFun_of_lt hlt, OnePoint.coe_injective.eq_iff] at hx
-  have hrad : N < (cylinderRadius t : ℝ) := lt_cylinderRadius_of_one_sub_lt hNpos hlt ht
+  have hrad : N < (cylinderRadius t : ℝ) := by
+    rw [cylinderRadius_of_lt hlt]
+    exact (lt_one_div hNpos (sub_pos.mpr hlt)).mpr (sub_lt_comm.mp ht)
   have hR : R < (cylinderRadius t : ℝ) - 1 := by linarith
   rw [← hx]
   simp only [cylinderBase, Prod.dist_eq]
@@ -425,13 +409,10 @@ private theorem cylinder_finiteRay :
   rw [Path.mem_finiteRay]
   constructor
   · rintro ⟨t, ht⟩
-    rw [cylinderRay_apply] at ht
-    rcases cylinderRay_point_coe t with h | h
-    · rw [h, OnePoint.coe_injective.eq_iff] at ht
-      rw [← ht]
-      rfl
-    · rw [h] at ht
-      exact absurd ht.symm (OnePoint.coe_ne_infty x)
+    rw [cylinderRay_apply, cylinderRayFun_of_lt (Path.lt_one_of_apply_eq_coe cylinderRay ht),
+      OnePoint.coe_injective.eq_iff] at ht
+    rw [← ht]
+    rfl
   · intro hx
     have hxr : 1 ≤ (x.2 : ℝ) := x.2.property
     have hxpos : 0 < (x.2 : ℝ) := lt_of_lt_of_le zero_lt_one hxr
@@ -525,22 +506,18 @@ private theorem cylinderB_isClosed : IsClosed cylinderB := by
     isClosed_eq continuous_fst continuous_const
   exact (h1.union h2).union h3
 
+private theorem cylinderB_eq :
+    cylinderB = (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
+      (cylinderBoundary ∪ cylinderRay.finiteRay) := by
+  ext b
+  simp only [mem_cylinderB, Set.mem_preimage, Set.mem_union, mem_cylinderBoundary,
+    cylinder_finiteRay, Set.mem_ofPred_eq, cylinderQ_apply,
+    AddCircle.ofUnitInterval_eq_zero_iff (p := 1)]
+
 private theorem cylinderB_subset :
     cylinderB ⊆ (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
-      (cylinderBoundary ∪ cylinderRay.finiteRay) := by
-  intro b hb
-  rw [Set.mem_preimage, Set.mem_union]
-  rw [mem_cylinderB] at hb
-  rcases hb with hb1 | (hb0 | hb1')
-  · left
-    rw [mem_cylinderBoundary, cylinderQ_apply]
-    exact hb1
-  · right
-    rw [cylinder_finiteRay, Set.mem_ofPred_eq, cylinderQ_apply, hb0,
-      AddCircle.ofUnitInterval_zero]
-  · right
-    rw [cylinder_finiteRay, Set.mem_ofPred_eq, cylinderQ_apply, hb1',
-      AddCircle.ofUnitInterval_one]
+      (cylinderBoundary ∪ cylinderRay.finiteRay) :=
+  cylinderB_eq.le
 
 private theorem cylinderQ_isQuotientMap :
     IsQuotientMap (cylinderQ : CutHalfCylinder → HalfCylinder) := by
@@ -555,22 +532,7 @@ private theorem cylinderQ_isQuotientMap :
 private theorem cylinderQ_preimage_image_B_subset :
     (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
         ((cylinderQ : CutHalfCylinder → HalfCylinder) '' cylinderB) ⊆ cylinderB := by
-  intro y hy
-  simp only [Set.mem_preimage, Set.mem_image] at hy
-  obtain ⟨b, hb, hqb⟩ := hy
-  simp only [cylinderQ_apply, Prod.ext_iff] at hqb
-  obtain ⟨hf, hr⟩ := hqb
-  rw [mem_cylinderB] at hb ⊢
-  rcases hb with hrb | hb
-  · left
-    have hrv : (b.2 : ℝ) = (y.2 : ℝ) :=
-      congrArg (fun z : Set.Ici (1 : ℝ) => (z : ℝ)) hr
-    rw [← hrv]
-    exact hrb
-  · right
-    exact (AddCircle.ofUnitInterval_eq_zero_iff (p := 1)).mp (by
-      rw [← hf]
-      rcases hb with h | h <;> simp [h])
+  rw [cylinderB_eq, Set.preimage_image_preimage]
 
 private theorem cylinderQ_injOn_compl_B :
     Set.InjOn (cylinderQ : CutHalfCylinder → HalfCylinder) cylinderBᶜ := by
@@ -596,20 +558,8 @@ private theorem cylinderQ_image_boundary :
     (cylinderQ : CutHalfCylinder → HalfCylinder) ''
         (cylinderB ∩ (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹' cylinderBoundary) =
       cylinderBoundary := by
-  ext x
-  constructor
-  · rintro ⟨b, ⟨_, hbnd⟩, rfl⟩
-    exact hbnd
-  · intro hx
-    rw [mem_cylinderBoundary] at hx
-    obtain ⟨t, ht⟩ := AddCircle.surjective_ofUnitInterval (p := 1) x.1
-    refine ⟨(t, x.2), ⟨?_, ?_⟩, ?_⟩
-    · rw [mem_cylinderB]
-      exact Or.inl hx
-    · rw [Set.mem_preimage, mem_cylinderBoundary, cylinderQ_apply]
-      exact hx
-    · rw [cylinderQ_apply, Prod.ext_iff]
-      exact ⟨ht, rfl⟩
+  rw [Set.inter_eq_right.mpr fun b hb => (mem_cylinderB b).mpr (Or.inl (by simpa using hb)),
+    Set.image_preimage_eq _ cylinderQ_isQuotientMap.surjective]
 
 private theorem cylinderQ_compatible_boundary :
     ∀ (b : cylinderB), cylinderQ (b : CutHalfCylinder) ∈ cylinderBoundary →
