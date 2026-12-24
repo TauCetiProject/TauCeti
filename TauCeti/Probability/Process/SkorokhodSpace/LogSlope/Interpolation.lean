@@ -20,7 +20,7 @@ Without monotonicity, targets fixing zero and converging pointwise to the identi
 time changes of vanishing log-slope that eventually agree with them there
 (`Finset.exists_tendsto_logSlope_eventually_eqOn`). This applies to the infima of the upper level
 sets of monotone functions converging to a strictly increasing one
-(`Finset.exists_tendsto_logSlope_apply_eq_csInf`).
+(`Finset.exists_tendsto_logSlope_eventually_apply_eq_csInf`).
 
 The construction follows the finite grid argument of S. N. Ethier and T. G. Kurtz,
 *Markov Processes: Characterization and Convergence*, Wiley, 1986, Chapter 3, Proposition 5.3
@@ -137,7 +137,7 @@ at the points of a dense set. On any finite set `F` of times, some time changes 
 tend to zero eventually send each nonzero `u ∈ F` to the infimum of the times `s` with
 `g u ≤ z i s`. The time `0` is excluded because time changes fix it, while that infimum may be
 positive for `u = 0`. -/
-theorem Finset.exists_tendsto_logSlope_apply_eq_csInf {Y : Type*} [LinearOrder Y]
+theorem Finset.exists_tendsto_logSlope_eventually_apply_eq_csInf {Y : Type*} [LinearOrder Y]
     [TopologicalSpace Y] [OrderClosedTopology Y] {z : ι → ℝ≥0 → Y} {g : ℝ≥0 → Y} {S : Set ℝ≥0}
     (F : Finset ℝ≥0) (hz : ∀ᶠ i in l, Monotone (z i)) (hS : Dense S)
     (hzg : ∀ t ∈ S, Tendsto (fun i ↦ z i t) l (𝓝 (g t))) (hg : StrictMono g) :

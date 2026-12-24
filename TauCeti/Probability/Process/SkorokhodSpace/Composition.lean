@@ -239,8 +239,8 @@ theorem _root_.Filter.Tendsto.cadlagComp_of_strictMono (hx : Tendsto x l (𝓝 x
   obtain ⟨v, p, hp0, hpT, hp, hosc⟩ :=
     (x₀.isCadlag.comp_strictMono hsm hy₀).exists_partition_edist_lt hδ3 (T + 1)
   rw [bot_eq_zero'] at hp0
-  obtain ⟨m, hm, he⟩ := (Finset.univ.image p).exists_tendsto_logSlope_apply_eq_csInf hz dense_univ
-    (fun t _ ↦ hzy t) hsm
+  obtain ⟨m, hm, he⟩ := (Finset.univ.image p).exists_tendsto_logSlope_eventually_apply_eq_csInf
+    hz dense_univ (fun t _ ↦ hzy t) hsm
   have hinit : ∀ᶠ i in l, Icc (z i 0) (y₀ 0) ⊆ {s | edist (x₀ s) (x₀ (y₀ 0)) < δ / 3} :=
     ((hzy 0).Icc tendsto_const_nhds).eventually
       (eventually_smallSets_subset.2 (hx₀.eventually (Metric.eball_mem_nhds _ hδ3)))
