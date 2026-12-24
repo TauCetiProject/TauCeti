@@ -139,7 +139,8 @@ lemma barMap_id (x : Fin (a.len + 1) → M) : barMap (𝟙 a) x = x := by
 lemma barMap_comp (f : a ⟶ b) (g : b ⟶ c) (x : Fin (c.len + 1) → M) :
     barMap (f ≫ g) x = barMap f (barMap g x) := by
   ext j
-  rw [barMap_apply, barMap_apply, prod_map_intRange_periodicExtension_barMap, comp_apply, comp_apply]
+  rw [barMap_apply, barMap_apply, prod_map_intRange_periodicExtension_barMap, comp_apply,
+    comp_apply]
 
 /-- Morphisms of `Λ_∞` with the same image in `Λ` act in the same way on tuples. -/
 lemma barMap_eq_of_homRel {f g : a ⟶ b} (h : homRel f g) (x : Fin (b.len + 1) → M) :

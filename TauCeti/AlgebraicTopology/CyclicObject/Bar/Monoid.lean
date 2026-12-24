@@ -69,8 +69,8 @@ def cyclicBar : ConnesCyclicObject (Type u) :=
       map_id _ := ConcreteCategory.hom_ext _ _ fun x ↦ by
         rw [TypeCat.ofHom_apply, types_id_apply, unop_id, barMap_id]
       map_comp f g := ConcreteCategory.hom_ext _ _ fun x ↦ by
-        rw [types_comp_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply, unop_comp,
-          barMap_comp] }
+        rw [types_comp_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply,
+          unop_comp, barMap_comp] }
     fun _ _ _ _ h ↦ ConcreteCategory.hom_ext _ _ fun x ↦ by
       rw [TypeCat.ofHom_apply, TypeCat.ofHom_apply]
       exact barMap_eq_of_homRel h x

@@ -104,7 +104,9 @@ lemma prod_map_intRange_add [CommMonoid M] {f : ℤ → M} {d : ℕ} (hf : Perio
   obtain ⟨k, -, q, rfl⟩ := Int.exists_lt_eq_add_mul hd a
   have hk : Periodic (fun i : ℕ ↦ f i) d := fun i ↦ by simpa using hf i
   have hq : Periodic f (d * q) := by simpa [mul_comm] using hf.int_mul q
-  rw [add_right_comm, hq.map_intRange_add_add, ← Nat.cast_add, Int.prod_map_range_natCast,
-    Finset.prod_Ico_add_of_periodic hk, Finset.prod_range]
+  rw [add_right_comm, hq.map_intRange_add_add, Int.prod_map_range, Int.Ico_eq_finset_map,
+    Finset.prod_map, ← Finset.prod_range (fun i : ℕ ↦ f i), ← Finset.prod_Ico_add_of_periodic hk k,
+    Finset.prod_Ico_eq_prod_range]
+  simp
 
 end Function.Periodic

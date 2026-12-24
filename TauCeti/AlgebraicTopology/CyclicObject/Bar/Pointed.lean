@@ -218,7 +218,8 @@ to every entry of a tuple. -/
 def reducedCyclicBarMap (φ : P →*₀ Q) : reducedCyclicBar P ⟶ reducedCyclicBar Q :=
   ConnesCyclicObject.homMk (fun a ↦ reducedCyclicBarMapApp φ a.unop) fun _ _ f ↦
     hom_ext fun x ↦ by
-      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply, Function.comp_apply]
+      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply,
+        Function.comp_apply]
       -- The next lemmas cannot be used to rewrite, as the lengths of `a` and `toCyclic.obj a` agree
       -- only up to unfolding.
       exact (congrArg _ (map_toCyclic_map_mk f x)).trans <|
@@ -301,7 +302,8 @@ def cyclicBarWithZeroIso :
   ConnesCyclicObject.isoMk
     (fun a ↦ Pointed.Iso.mk (Equiv.ofBijective _ (cyclicBarWithZeroApp_bijective M a.unop)) rfl)
     fun a b f ↦ Pointed.Hom.ext (funext fun y ↦ by
-      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply, Function.comp_apply]
+      rw [Pointed.Hom.comp_toFun', Pointed.Hom.comp_toFun', Function.comp_apply,
+        Function.comp_apply]
       rcases y with _ | x
       · -- Both `typeToPointed.map g` and `cyclicBarWithZeroApp` send `none` to the basepoint by
         -- definition.
