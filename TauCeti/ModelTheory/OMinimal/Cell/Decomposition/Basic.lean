@@ -1,0 +1,229 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Order.Setoid.Partition
+public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
+public import TauCeti.ModelTheory.OMinimal.Cell.Basic
+import Mathlib.Order.Fin.Tuple
+import TauCeti.Geometry.RealAlgebraic.Stack.Band
+
+/-!
+# Cell decompositions of an o-minimal structure
+
+Let `S` be an o-minimal structure on `R`. A *cell decomposition* of `Rⁿ⁺¹` is a finite partition of
+`Rⁿ⁺¹` into cells of `S` whose projections, forgetting coordinate `0`, form a cell decomposition of
+`Rⁿ`; the decomposition of `R⁰` is `{R⁰}`. So the cells of a decomposition are arranged in cylinders
+over the cells of the decomposition one dimension below.
+
+Cell decompositions of `Rⁿ⁺¹` are built from those of `Rⁿ` by choosing a *definable stack* over each
+cell `C`: finitely many continuous definable functions `θ₀ < ⋯ < θₖ₋₁` on `C`. The graphs of the
+`θᵢ` and the bands between consecutive graphs are the cells of the new decomposition that lie
+over `C`.
+
+## Main definitions
+
+* `TauCeti.OMinimalStructure.IsCellDecomposition`: cell decompositions of `Rⁿ`.
+* `TauCeti.OMinimalStructure.IsDefinableStack`: finitely many continuous definable functions on a
+  subset of `Rⁿ`, strictly ordered at each point.
+
+## Main results
+
+* `TauCeti.OMinimalStructure.IsCellDecomposition.finite`,
+  `TauCeti.OMinimalStructure.IsCellDecomposition.isPartition`,
+  `TauCeti.OMinimalStructure.IsCellDecomposition.exists_isCell`: a cell decomposition is a finite
+  partition into cells.
+* `TauCeti.OMinimalStructure.IsCellDecomposition.biUnion_stackCells`: the graphs and bands of
+  definable stacks over the cells of a decomposition of `Rⁿ` form a decomposition of `Rⁿ⁺¹`.
+
+## References
+
+L. van den Dries, *Tame Topology and o-minimal Structures*, London Mathematical Society Lecture
+Note Series 248, Cambridge University Press, 1998, Chapter 3, §2.
+-/
+
+public section
+
+open Set
+
+namespace TauCeti.OMinimalStructure
+
+variable {R : Type*} [LinearOrder R] [TopologicalSpace R] {S : OMinimalStructure R} {n d k : ℕ}
+
+/-- `S.IsCellDecomposition n 𝒟` says that the set `𝒟` of subsets of `Rⁿ` is a **cell decomposition**
+of `Rⁿ` (van den Dries, Chapter 3, (2.10)). -/
+inductive IsCellDecomposition (S : OMinimalStructure R) :
+    (n : ℕ) → Set (Set (Fin n → R)) → Prop
+  /-- The one-point space `R⁰` has the cell decomposition `{R⁰}`. -/
+  | zero : IsCellDecomposition S 0 {univ}
+  /-- A finite partition of `Rⁿ⁺¹` into cells whose images under `Fin.tail` form a cell
+  decomposition of `Rⁿ` is a cell decomposition. -/
+  | succ {n : ℕ} {𝒟 : Set (Set (Fin (n + 1) → R))} :
+      𝒟.Finite → Setoid.IsPartition 𝒟 → (∀ C ∈ 𝒟, ∃ d, IsCell S (n + 1) d C) →
+      IsCellDecomposition S n (image Fin.tail '' 𝒟) → IsCellDecomposition S (n + 1) 𝒟
+
+/-- The only cell decomposition of `R⁰` is `{R⁰}`. -/
+@[simp]
+theorem isCellDecomposition_zero_iff {𝒟 : Set (Set (Fin 0 → R))} :
+    S.IsCellDecomposition 0 𝒟 ↔ 𝒟 = {univ} :=
+  ⟨by rintro ⟨⟩; rfl, by rintro rfl; exact .zero⟩
+
+/-- A cell decomposition of `Rⁿ⁺¹` is a finite partition into cells whose projections form a cell
+decomposition of `Rⁿ`. -/
+theorem isCellDecomposition_succ_iff {𝒟 : Set (Set (Fin (n + 1) → R))} :
+    S.IsCellDecomposition (n + 1) 𝒟 ↔ 𝒟.Finite ∧ Setoid.IsPartition 𝒟 ∧
+      (∀ C ∈ 𝒟, ∃ d, S.IsCell (n + 1) d C) ∧ S.IsCellDecomposition n (image Fin.tail '' 𝒟) :=
+  ⟨by rintro ⟨⟩; exact ⟨‹_›, ‹_›, ‹_›, ‹_›⟩, fun h => .succ h.1 h.2.1 h.2.2.1 h.2.2.2⟩
+
+namespace IsCellDecomposition
+
+variable {𝒟 : Set (Set (Fin n → R))}
+
+/-- A cell decomposition has finitely many cells. -/
+theorem finite (h : S.IsCellDecomposition n 𝒟) : 𝒟.Finite := by
+  cases h with
+  | zero => exact finite_singleton _
+  | succ h => exact h
+
+/-- The cells of a cell decomposition of `Rⁿ` partition `Rⁿ`. -/
+theorem isPartition (h : S.IsCellDecomposition n 𝒟) : Setoid.IsPartition 𝒟 := by
+  cases h with
+  | zero =>
+    exact ⟨fun h => empty_ne_univ (mem_singleton_iff.1 h), fun a => ⟨univ, by simp, by simp⟩⟩
+  | succ _ h => exact h
+
+/-- The members of a cell decomposition are cells. -/
+theorem exists_isCell (h : S.IsCellDecomposition n 𝒟) {C : Set (Fin n → R)} (hC : C ∈ 𝒟) :
+    ∃ d, S.IsCell n d C := by
+  cases h with
+  | zero => exact ⟨0, mem_singleton_iff.1 hC ▸ .zero⟩
+  | succ _ _ h => exact h C hC
+
+/-- The members of a cell decomposition are definable. -/
+theorem definable (h : S.IsCellDecomposition n 𝒟) {C : Set (Fin n → R)} (hC : C ∈ 𝒟) :
+    S.Definable n C :=
+  (h.exists_isCell hC).elim fun _ => IsCell.definable
+
+/-- The members of a cell decomposition are nonempty. -/
+theorem nonempty (h : S.IsCellDecomposition n 𝒟) {C : Set (Fin n → R)} (hC : C ∈ 𝒟) :
+    C.Nonempty :=
+  Setoid.nonempty_of_mem_partition h.isPartition hC
+
+/-- Every point lies in a member of a cell decomposition. -/
+theorem exists_mem (h : S.IsCellDecomposition n 𝒟) (x : Fin n → R) : ∃ C ∈ 𝒟, x ∈ C :=
+  mem_sUnion.1 (h.isPartition.sUnion_eq_univ ▸ mem_univ x)
+
+/-- The projections of the cells of a cell decomposition of `Rⁿ⁺¹` form a cell decomposition of
+`Rⁿ`. -/
+theorem image_tail {𝒟 : Set (Set (Fin (n + 1) → R))} (h : S.IsCellDecomposition (n + 1) 𝒟) :
+    S.IsCellDecomposition n (image Fin.tail '' 𝒟) :=
+  (isCellDecomposition_succ_iff.1 h).2.2.2
+
+end IsCellDecomposition
+
+/-- `S.IsDefinableStack C θ` says that `θ₀, …, θₖ₋₁` are continuous definable functions on `C ⊆ Rⁿ`
+with `θ₀ < ⋯ < θₖ₋₁` at each point of `C`. Their graphs and the bands between consecutive graphs are
+the cells `TauCeti.stackCells` over `C`. -/
+structure IsDefinableStack (S : OMinimalStructure R) (C : Set (Fin n → R))
+    (θ : Fin k → (Fin n → R) → R) : Prop where
+  /-- Each function of the stack is definable on `C`. -/
+  definableFunOn : ∀ i, S.DefinableFunOn (θ i) C
+  /-- Each function of the stack is continuous on `C`. -/
+  continuousOn : ∀ i, ContinuousOn (θ i) C
+  /-- The functions of the stack are strictly ordered at each point of `C`. -/
+  strictMono : ∀ x ∈ C, StrictMono fun i => θ i x
+
+namespace IsDefinableStack
+
+variable {C D : Set (Fin n → R)} {θ : Fin k → (Fin n → R) → R}
+
+/-- A definable stack over `C` restricts to a definable stack over each definable subset. -/
+theorem mono (h : S.IsDefinableStack C θ) (hD : S.Definable n D) (hDC : D ⊆ C) :
+    S.IsDefinableStack D θ :=
+  ⟨fun i => (h.definableFunOn i).mono hD hDC, fun i => (h.continuousOn i).mono hDC,
+    fun x hx => h.strictMono x (hDC hx)⟩
+
+/-- The stack with no functions is a definable stack. -/
+theorem of_fin_zero (θ : Fin 0 → (Fin n → R) → R) : S.IsDefinableStack C θ :=
+  ⟨fun i => i.elim0, fun i => i.elim0, fun _ _ i => i.elim0⟩
+
+/-- A continuous definable function below all functions of a definable stack extends the stack. -/
+theorem finCons (h : S.IsDefinableStack C θ) {f : (Fin n → R) → R} (hf : S.DefinableFunOn f C)
+    (hfc : ContinuousOn f C) (hlt : ∀ x ∈ C, ∀ i, f x < θ i x) :
+    S.IsDefinableStack C (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) :=
+  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx => by
+    rw [show (fun i => (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) i x) =
+      Fin.cons (f x) (θ · x) from
+        Fin.comp_cons (fun g : (Fin n → R) → R => g x) f θ, Fin.strictMono_cons]
+    exact ⟨hlt x hx, h.strictMono x hx⟩⟩
+
+/-- The graphs and bands of a definable stack over a cell are cells. -/
+theorem exists_isCell (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)
+    {E : Set (Fin (n + 1) → R)} (hE : E ∈ stackCells C fun i => C.domRestrict (θ i)) :
+    ∃ e, S.IsCell (n + 1) e E := by
+  obtain ⟨i, rfl⟩ | ⟨j, rfl⟩ := mem_stackCells.1 hE
+  · rw [image_cylinder_sectionSet_domRestrict]
+    exact ⟨d, hC.graph _ (h.definableFunOn i) (h.continuousOn i)⟩
+  · obtain ⟨l, hl⟩ : ∃ l : Option ((Fin n → R) → R), ∀ f, f ∈ l ↔ ∃ i, i.succ = j ∧ θ i = f := by
+      cases j using Fin.cases with
+      | zero => exact ⟨none, by simp⟩
+      | succ i => exact ⟨some (θ i), by simp⟩
+    obtain ⟨u, hu⟩ : ∃ u : Option ((Fin n → R) → R),
+        ∀ f, f ∈ u ↔ ∃ i, i.castSucc = j ∧ θ i = f := by
+      cases j using Fin.lastCases with
+      | last => exact ⟨none, by simp⟩
+      | cast i => exact ⟨some (θ i), by simp⟩
+    refine ⟨d + 1, ?_⟩
+    convert hC.band l u ?_ ?_ ?_ using 1
+    · ext x
+      rw [mem_image_cylinder]
+      have hm (x : C) : Monotone fun i => C.domRestrict (θ i) x :=
+        (h.strictMono x x.property).monotone
+      simp only [hl, hu]
+      refine ⟨fun ⟨hx, hz⟩ => ?_, fun ⟨hx, h₁, h₂⟩ =>
+        ⟨hx, (mem_sectorSet_iff_of_monotone hm).2 ⟨by simpa using h₁, by simpa using h₂⟩⟩⟩
+      rw [mem_sectorSet_iff_of_monotone hm] at hz
+      exact ⟨hx, by simpa using hz.1, by simpa using hz.2⟩
+    · simp only [hl]
+      rintro _ ⟨i, -, rfl⟩
+      exact ⟨h.definableFunOn i, h.continuousOn i⟩
+    · simp only [hu]
+      rintro _ ⟨i, -, rfl⟩
+      exact ⟨h.definableFunOn i, h.continuousOn i⟩
+    · simp only [hl, hu]
+      rintro _ ⟨i, rfl, rfl⟩ _ ⟨i', hi', rfl⟩ y hy
+      exact h.strictMono y hy (Fin.castSucc_lt_castSucc_iff.1 (hi' ▸ i.castSucc_lt_succ))
+
+end IsDefinableStack
+
+/-- The graphs and bands of definable stacks over the cells of a cell decomposition of `Rⁿ` form a
+cell decomposition of `Rⁿ⁺¹`. -/
+theorem IsCellDecomposition.biUnion_stackCells [Nonempty R] [DenselyOrdered R] [NoMinOrder R]
+    [NoMaxOrder R] {𝒟 : Set (Set (Fin n → R))} (h : S.IsCellDecomposition n 𝒟)
+    {k : Set (Fin n → R) → ℕ} {θ : ∀ C : Set (Fin n → R), Fin (k C) → (Fin n → R) → R}
+    (hθ : ∀ C ∈ 𝒟, S.IsDefinableStack C (θ C)) :
+    S.IsCellDecomposition (n + 1) (⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i)) := by
+  have hmono (C) (hC : C ∈ 𝒟) (x : C) : StrictMono fun i => C.domRestrict (θ C i) x :=
+    (hθ C hC).strictMono x x.property
+  have hcell : ∀ E ∈ ⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i),
+      ∃ d, S.IsCell (n + 1) d E := fun E hE => by
+    obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 hE
+    obtain ⟨d, hd⟩ := h.exists_isCell hC
+    exact (hθ C hC).exists_isCell hd hE
+  refine .succ (h.finite.biUnion fun C _ => finite_stackCells _ _) ?_ hcell ?_
+  · refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty
+      (pairwiseDisjoint_biUnion_stackCells h.isPartition.pairwiseDisjoint fun C hC x =>
+        (hmono C hC x).injective) (fun y => ?_) fun h₀ => ?_
+    · have hy : y ∈ ⋃₀ ⋃ C ∈ 𝒟, stackCells C fun i => C.domRestrict (θ C i) := by
+        rw [sUnion_biUnion_stackCells fun C hC x => (hmono C hC x).monotone,
+          h.isPartition.sUnion_eq_univ]
+        trivial
+      simpa only [mem_sUnion] using hy
+    · obtain ⟨d, hd⟩ := hcell ∅ h₀
+      exact not_nonempty_empty hd.nonempty
+  · rwa [image_image_tail_iUnion_stackCells hmono]
+
+end TauCeti.OMinimalStructure

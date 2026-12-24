@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.MeasureTheory.SetAlgebra
 public import Mathlib.Order.WithBot
 import Mathlib.Data.Set.Piecewise
+import Mathlib.Logic.Equiv.Fin.Rotate
+import TauCeti.Data.Set.Card
 
 /-!
 # O-minimal structures
@@ -50,6 +53,8 @@ first factor are read in `Fin.append` coordinates.
   definable set over a point `x` is definable.
 * `TauCeti.OMinimalStructure.Definable.setOf_cons_mem`: the vertical fibre `{t | Fin.cons t y ∈ A}`
   of a definable set over a point `y` is definable.
+* `TauCeti.OMinimalStructure.Definable.setOf_le_encard`: the points over which the vertical fibre of
+  a definable set has at least `k` elements form a definable set.
 * `TauCeti.OMinimalStructure.definable_singleton`, `TauCeti.OMinimalStructure.definable_of_finite`:
   points, hence finite sets, are definable, so definability allows parameters from `R`.
 * `TauCeti.OMinimalStructure.DefinableMapOn.definable_image`,
@@ -339,6 +344,13 @@ theorem Definable.image_comp {s : Set (Fin n → R)} (hs : S.Definable n s)
   exact ((hs.preimage_comp_castLE h).inter
     (Definable.iInter fun j => S.definable_setOf_eq _ _ _)).image_comp_addNat
 
+/-- For a definable `s`, the condition `Fin.cons (x i) (x ∘ ι) ∈ s` on `x` is definable: coordinate
+`i` of `x` is used as the height and the coordinates `ι` as the point of the base. -/
+theorem Definable.setOf_cons_comp_mem {s : Set (Fin (n + 1) → R)} (hs : S.Definable (n + 1) s)
+    (i : Fin m) (ι : Fin n → Fin m) :
+    S.Definable m {x | (Fin.cons (x i) (x ∘ ι) : Fin (n + 1) → R) ∈ s} := by
+  simpa only [preimage, Fin.comp_cons] using hs.preimage_comp (Fin.cons i ι)
+
 /-- A set is definable if and only if its preimage under a permutation of coordinates is. -/
 theorem definable_preimage_comp_equiv_iff {s : Set (Fin n → R)} (e : Fin n ≃ Fin m) :
     S.Definable m ((· ∘ e) ⁻¹' s) ↔ S.Definable n s := by
@@ -464,6 +476,21 @@ theorem Definable.preimage_append {s : Set (Fin (m + n) → R)} (hs : S.Definabl
 theorem Definable.setOf_cons_const {p : (Fin (n + 1) → R) → Prop}
     (hp : S.Definable (n + 1) {z | p z}) (c : R) : S.Definable n {x | p (Fin.cons c x)} := by
   simpa using ((S.definable_setOf_eq_const 0 c).inter hp).exists_cons (p := fun z => z 0 = c ∧ p z)
+
+/-- For a definable `s`, the points `x` whose vertical fibre `{t | Fin.cons t x ∈ s}` has at least
+`k` elements form a definable set. -/
+theorem Definable.setOf_le_encard {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) (k : ℕ) :
+    S.Definable n {x | (k : ℕ∞) ≤ {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.encard} := by
+  induction k generalizing n with
+  | zero => simp
+  | succ k ih =>
+    have h := (hs.inter (ih ((hs.setOf_cons_comp_mem 0 fun j => j.succ.succ).inter
+      (S.definable_setOf_lt 1 0)))).exists_cons
+    convert h using 1
+    ext x
+    simp only [mem_ofPred_eq, natCast_add_one_le_encard_iff_exists_mem]
+    rfl
 
 end Points
 
@@ -651,6 +678,17 @@ theorem definableFunOn_iff {f : (Fin m → R) → R} :
   · rintro ⟨x, hx, rfl⟩
     simpa using hx
 
+/-- A function is definable on `A` exactly when its graph, read with the value as coordinate `0`, is
+definable. -/
+theorem definableFunOn_iff_tail {f : (Fin m → R) → R} {A : Set (Fin m → R)} :
+    S.DefinableFunOn f A ↔
+      S.Definable (m + 1) {z | Fin.tail z ∈ A ∧ z 0 = f (Fin.tail z)} := by
+  rw [definableFunOn_iff, ← definable_preimage_comp_equiv_iff (finRotate (m + 1))]
+  have h (z : Fin (m + 1) → R) : Fin.init (z ∘ finRotate (m + 1)) = Fin.tail z := by
+    ext i
+    simp [Fin.init, Fin.tail]
+  simp [preimage, h]
+
 /-- Every function is definable on the empty set. -/
 @[simp]
 theorem definableFunOn_empty (f : (Fin m → R) → R) : S.DefinableFunOn f ∅ :=
@@ -705,6 +743,12 @@ coordinate `0`, is definable on that cylinder. -/
 theorem comp_tail (hf : S.DefinableFunOn f A) :
     S.DefinableFunOn (fun x => f (Fin.tail x)) {x : Fin (m + 1) → R | Fin.tail x ∈ A} :=
   definableFunOn_def.mpr (definableFunOn_def.mp hf).comp_tail
+
+/-- A function definable on `A`, applied to a selection `z ∘ ι` of coordinates of `z`, is definable
+on the set of `z` with `z ∘ ι ∈ A`. -/
+theorem comp_reindex {l : ℕ} (hf : S.DefinableFunOn f A) (ι : Fin m → Fin l) :
+    S.DefinableFunOn (fun z => f (z ∘ ι)) {z | z ∘ ι ∈ A} :=
+  hf.comp (definableMapOn_precomp (hf.definable.preimage_comp ι) ι) fun _ hz => hz
 
 end DefinableFunOn
 
