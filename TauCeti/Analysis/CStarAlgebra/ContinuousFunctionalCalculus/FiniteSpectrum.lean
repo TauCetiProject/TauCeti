@@ -10,6 +10,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unital
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 public import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
 
 /-!
 # The continuous functional calculus of an element with finite spectrum
@@ -123,14 +124,9 @@ theorem mem_range_algebraMap_of_forall_isStarProjection
   nontriviality B
   obtain ⟨c, hc⟩ := Complex.nonempty_spectrum a
   -- `p` is the spectral projection of `a` at the point `c` of its spectrum.
-  let f : ℂ → ℂ := fun t ↦ if t = c then 1 else 0
+  let f : ℂ → ℂ := ({c} : Set ℂ).indicator 1
   have hf : ContinuousOn f (spectrum ℂ a) := hfin.continuousOn f
-  have hp : IsStarProjection (cfc f a) := by
-    refine ⟨?_, ?_⟩
-    · rw [IsIdempotentElem, ← cfc_mul f f a hf hf]
-      exact cfc_congr fun t _ ↦ by by_cases ht : t = c <;> simp [f, ht]
-    · rw [isSelfAdjoint_iff, ← cfc_star]
-      exact cfc_congr fun t _ ↦ by by_cases ht : t = c <;> simp [f, ht]
+  have hp : IsStarProjection (cfc f a) := isStarProjection_cfc_indicator a {c}
   have hspec := cfc_map_spectrum f a ha hf
   refine ⟨c, (CFC.eq_algebraMap_of_spectrum_subset_singleton a c fun t ht ↦ ?_).symm⟩
   rcases h _ hp with h0 | h1
@@ -138,7 +134,8 @@ theorem mem_range_algebraMap_of_forall_isStarProjection
     simp [h0] at h1
   · have ht' : f t ∈ spectrum ℂ (cfc f a) := hspec ▸ ⟨t, ht, rfl⟩
     by_contra htc
-    simp [h1, f, show t ≠ c from htc] at ht'
+    rw [show f t = 0 from Set.indicator_of_notMem htc 1, h1] at ht'
+    simp at ht'
 
 /-- A finite-dimensional C⋆-algebra consists of scalars exactly when `0` and `1` are its only star
 projections. The zero algebra is included. -/
