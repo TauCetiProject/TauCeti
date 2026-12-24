@@ -415,4 +415,16 @@ theorem IsPrimitiveIdempotents.apply_eq_dualEigenmatrix {rel : X → X → Fin (
     simp [hne.symm]
   · simp
 
+/-- Class sums in the adjacency basis are the spectral weights times the first
+eigenmatrix. The weight of an eigenspace is the trace against its projector. -/
+theorem inner_adjMat_eq_vecMul_eigenmatrix {rel : X → X → Fin (d + 1)}
+    (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (B : Matrix X X ℝ) :
+    (fun i ↦ ⟪adjMat rel i, B⟫) = (fun j ↦ (E j * B).trace) ᵥ* eigenmatrix rel E := by
+  funext i
+  rw [(adjMat_eq_sum_and_eq_sum_adjMat h hE i).1, sum_inner, vecMul_apply_eq_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [real_inner_smul_left, frobenius_inner_eq_trace_conjTranspose_mul,
+    conjTranspose_eq_transpose_of_trivial, hE.transpose_eq_self h, mul_comm]
+
 end TauCeti
