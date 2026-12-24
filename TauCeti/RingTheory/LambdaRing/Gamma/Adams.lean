@@ -47,8 +47,7 @@ functions, whose homogeneous components are torsion-free
 
 ## Main results
 
-* `TauCeti.PreLambdaStructure.IsLine.gamma_adams`: `sₙ l = (l - 1)ⁿ - (-1)ⁿ` for a line element `l`,
-  if `1` is a line element.
+* `TauCeti.PreLambdaStructure.IsLine.gamma_adams`: `sₙ l = (l - 1)ⁿ - (-1)ⁿ` for a line element `l`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams`: `ψᵏ (sₘ x) = ∑ₙ cₙ sₙ x`, where `cₙ` are
   the coefficients of `((1 + T)ᵏ - 1)ᵐ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams_sub_pow_mul_mem`: its leading term,
@@ -94,17 +93,24 @@ theorem _root_.TauCeti.PreLambdaHom.map_gamma_adams {S : Type*} [CommRing S]
   have h := f.gamma.map_adams n x
   rwa [f.coe_gamma] at h
 
-/-- The Adams operations of the γ-structure on a line element, when `1` is a line element too:
-`sₙ l = (l - 1)ⁿ - (-1)ⁿ`. -/
-theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (h1 : Λ.IsLine 1) (n : ℕ) :
+/-- The Adams operations of the γ-structure on a line element: `sₙ l = (l - 1)ⁿ - (-1)ⁿ`. -/
+theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (n : ℕ) :
     Λ.gamma.adams n l = (l - 1) ^ n - (-1) ^ n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  -- `l = (l - 1) - (0 - 1)`, a difference of line elements of the γ-structure
-  have h := map_sub (Λ.gamma.adams n) (l - 1) (0 - 1)
-  rwa [(hl.isLine_gamma_sub_one h1).adams_eq_pow hn,
-    (Λ.isLine_zero.isLine_gamma_sub_one h1).adams_eq_pow hn, sub_sub_sub_cancel_right, sub_zero,
+  -- for the variable `x` of `ℤ[x]`, where `1` is a line element too, `x = (x - 1) - (0 - 1)` is a
+  -- difference of line elements of the γ-structure
+  have h1 := isLine_mvPolynomial_one (σ := Unit) (isLine_binomial_one (R := ℤ))
+  have hX := isLine_mvPolynomial_X (isLine_binomial_one (R := ℤ)) ()
+  have h := map_sub (((binomial ℤ).mvPolynomial Unit).gamma.adams n) (MvPolynomial.X () - 1) (0 - 1)
+  rw [(hX.isLine_gamma_sub_one h1).adams_eq_pow hn,
+    ((isLine_zero _).isLine_gamma_sub_one h1).adams_eq_pow hn, sub_sub_sub_cancel_right, sub_zero,
     zero_sub] at h
+  -- as `γʲ l = l` for `j ≥ 1`, `sₙ l` is the same integer polynomial in `l` for every line element
+  rw [adams_eq_aeval_lambdaAdamsPoly] at h ⊢
+  simp only [hl.gamma_lambda_succ, hX.gamma_lambda_succ] at h ⊢
+  simpa [MvPolynomial.comp_aeval_apply] using
+    congrArg (MvPolynomial.eval₂Hom (Int.castRingHom R) fun _ => l).toIntAlgHom h
 
 open Polynomial
 
@@ -125,7 +131,7 @@ private theorem IsSpecial.adams_gamma_adams_of_isLine (hΛ : Λ.IsSpecial) {l : 
   have h1 := h (l - 1)
   have h2 := h (-1)
   rw [sum_def] at h1 h2 ⊢
-  simp only [hl.gamma_adams hΛ.isLine_one, smul_sub, sum_sub_distrib, h1, h2,
+  simp only [hl.gamma_adams, smul_sub, sum_sub_distrib, h1, h2,
     ← hΛ.coe_adamsRingHom hk, map_sub, map_pow, map_one, map_neg]
   simp [hΛ.coe_adamsRingHom hk, hl.adams_eq_pow hk, hk]
 
