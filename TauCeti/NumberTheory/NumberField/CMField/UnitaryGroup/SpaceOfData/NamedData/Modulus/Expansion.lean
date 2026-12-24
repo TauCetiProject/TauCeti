@@ -16,11 +16,11 @@ import TauCeti.Algebra.Group.AddChar.Valuation
 Let `E` be a CM field with Weil data `W`, `𝔪` a conjugation-free modulus with support `S`,
 represented by a finite idele `t`, `R_𝔪 = Ô / 𝔪 Ô` its residues, `ψ_𝔪` the primitive character of
 `R_𝔪`, and `D_a = modDatum (δ_a) vac` the datum modulo `𝔪` of the point mass `δ_a` at `a ∈ R_𝔪ⁿ`
-and the Fock vacuum. A finite translate `ϱ_f(x) vac` of the vacuum with `t x^*` integral is
-`∑_a c_a D_a`, with coefficients that are units for every valuation of `ℂ`. As `t` is a local unit
-away from `S`, `x` is integral away from the conjugates of the places of `S`, so up to an integral
-translation, which moves the vacuum by a unit, `x` is the conjugate of the part above `S` of
-`t⁻¹ u` for an integral `u`, whose translate of the vacuum is the datum of the character
+and the Fock vacuum. For a given valuation `v` of `ℂ`, a finite translate `ϱ_f(x) vac` of the
+vacuum with `t x^*` integral is `∑_a c_a D_a` with coefficients of valuation `1`. As `t` is a local
+unit away from `S`, `x` is integral away from the conjugates of the places of `S`, so up to an
+integral translation, which moves the vacuum by a unit, `x` is the conjugate of the part above `S`
+of `t⁻¹ u` for an integral `u`, whose translate of the vacuum is the datum of the character
 `x ↦ ψ_𝔪(x·u)`.
 
 Combined with Fourier inversion on the standard space of data
@@ -28,7 +28,7 @@ Combined with Fourier inversion on the standard space of data
 finite sums of translates (`TauCeti.WeilData.valuation_le_one_of_eq_sum_semichar_smul`), this
 writes `N ^ r φ`, for `φ` with periodic entire theta function and integral finite-point values,
 as `∑_{i,a} c_i d_{i,a} D_a` where `c_i` times every finite-point value of the vacuum is integral
-and every `d_{i,a}` is a unit. Hence for every linear form `L` one datum `D_a` dominates:
+and every `d_{i,a}` has valuation `1`. Hence for every linear form `L` one datum `D_a` dominates:
 `v(N ^ r L(φ) ev(ϱ(finVec y) vac)) ≤ v(L(D_a))`.
 
 ## Main results
@@ -87,10 +87,9 @@ theorem dataHeisenbergRep_finVec_dataVacuum_eq_sum (u : ι → integralAdeles (�
   rw [← W.modDatum_completedIdealAddChar_dotProduct_vacuum h𝔪 ht, modDatum_eq_sum_single]
 
 include ht in
-/-- A finite translate `ϱ_f(x) vac` of the vacuum, where `t x^*` is integral, is a combination of
-the data of the point masses modulo `𝔪` with coefficients that are units for every valuation.
-Since `t` is a local unit away from the support of `𝔪`, `x` is integral away from the conjugates
-of those places. -/
+/-- For a valuation `v` of `ℂ`, a finite translate `ϱ_f(x) vac` of the vacuum, where `t x^*` is
+integral, is a combination of the data of the point masses modulo `𝔪` with coefficients of
+valuation `1`. -/
 theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation ℂ Γ₀) (x : ι → 𝔸ᶠ[E])
     (hx : ∀ i, ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * star (x i) ∈ integralAdeles (𝓞 E) E) :
@@ -98,6 +97,8 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
       W.finHeisenbergOp ε x (W.dataVacuum ε) =
         ∑ a, c a • W.modDatum (ε := ε) h𝔪 (Pi.single a 1) ReproducingModel.vacuum := by
   set e := indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
+  -- Since `t` is a local unit away from the support of `𝔪`, `x` is integral away from the
+  -- conjugates of those places.
   have hw (i : ι) : (1 - star e) * x i ∈ integralAdeles (𝓞 E) E := by
     have h := NumberField.IsCMField.star_mem_integralAdeles_iff.2
       (one_sub_indicatorOne_mul_mem_integralAdeles_of_toFractionalIdeal_eq 𝔪.finitePart_ne_bot ht
@@ -133,9 +134,9 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
     rw [smul_smul, smul_smul]
 
 include ht in
-/-- A translate `ϱ(finVec(α⁻¹ y)) vac` of the vacuum, where `δ y ∈ 𝔞₀ⁿ` and `t = star δ`, is a
-combination of the data of the point masses modulo `𝔪` with coefficients that are units for every
-valuation. -/
+/-- For a valuation `v` of `ℂ`, a translate `ϱ(finVec(α⁻¹ y)) vac` of the vacuum, where
+`δ y ∈ 𝔞₀ⁿ` and `t = star δ`, is a combination of the data of the point masses modulo `𝔪` with
+coefficients of valuation `1`. -/
 theorem exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum {Γ₀ : Type*}
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation ℂ Γ₀) {δ : E}
     (htδ : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = star (algebraMap E 𝔸ᶠ[E] δ))
