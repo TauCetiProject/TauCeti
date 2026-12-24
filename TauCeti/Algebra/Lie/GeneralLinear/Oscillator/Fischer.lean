@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
+public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer.Complement
 
 /-!
@@ -72,6 +73,8 @@ noncomputable section
 namespace TauCeti
 
 open MvPolynomial Finset Matrix
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {K : Type*} {σ : Type*} {p : σ → Prop} [DecidablePred p]
 
@@ -240,42 +243,12 @@ theorem fockColLower_eq_zero_of_isKHighest {α : Type*} [Preorder α] {l : I' �
       IsKHighest (fockColHom K ε ε') ε' l (ν + Pi.single a 1 - Pi.single b 1)
         (fockColLower K ε ε' a b P) → fockColLower K ε ε' a b P = 0)
     (a b : I') (hab : ε' a ≠ ε' b) : fockColLower K ε ε' a b P = 0 := by
-  obtain ⟨hw, hr⟩ := isKHighest_iff.1 hP
-  have hcomm (x z a b : I') (hxz : ε' x = ε' z) (hab : ε' a ≠ ε' b) :
-      fockColHom K ε ε' (single x z 1) (fockColLower K ε ε' a b P) =
-        fockColLower K ε ε' a b (fockColHom K ε ε' (single x z 1) P) +
-          ((if z = a then fockColLower K ε ε' x b P else 0) -
-            if b = x then fockColLower K ε ε' a z P else 0) := by
-    have h := LinearMap.congr_fun (fockColHom_single_mul_fockColLower_sub (ε := ε) hxz hab) P
-    simp only [LinearMap.sub_apply, LinearMap.zero_apply, mul_apply_eq_comp,
-      apply_ite (fun f : Module.End K (MvPolynomial (I × I') K) ↦ f P)] at h
-    rw [← h]
-    abel
-  suffices h : ∀ q : I' × I', ε' q.1 ≠ ε' q.2 → fockColLower K ε ε' q.1 q.2 P = 0 from h (a, b) hab
-  intro q
-  -- the same order as for the rows
-  let f : I' × I' → αᵒᵈ × α := fun q ↦ (OrderDual.toDual (l q.1), l q.2)
-  refine (Finite.wellFounded_of_trans_of_irrefl (InvImage (· < ·) f)).induction
-    (C := fun q : I' × I' ↦ ε' q.1 ≠ ε' q.2 → fockColLower K ε ε' q.1 q.2 P = 0) q ?_
-  rintro ⟨a, b⟩ ih hab
-  refine hzero a b hab (isKHighest_iff.2 ⟨fun x ↦ ?_, fun x z hxz hlt ↦ ?_⟩)
-  · rw [hcomm x x a b rfl hab, hw x, map_smul]
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.single_apply, add_smul, sub_smul, ite_smul,
-      one_smul, zero_smul, eq_comm (a := b)]
-    split_ifs <;> subst_vars <;> abel
-  · rw [hcomm x z a b hxz hab, hr x z hxz hlt, map_zero, zero_add]
-    have h1 : z = a → fockColLower K ε ε' x b P = 0 := fun h ↦ by
-      subst h
-      exact ih (x, b) (Prod.mk_lt_mk_iff_left.2 (OrderDual.toDual_lt_toDual.2 hlt))
-        (show ε' x ≠ ε' b by rwa [hxz])
-    have h2 : b = x → fockColLower K ε ε' a z P = 0 := fun h ↦ by
-      subst h
-      exact ih (a, z) (Prod.mk_lt_mk_iff_right.2 hlt) (show ε' a ≠ ε' z by rwa [← hxz])
-    split_ifs with ha hb hb
-    · rw [h1 ha, h2 hb, sub_zero]
-    · rw [h1 ha, sub_zero]
-    · rw [h2 hb, zero_sub, neg_zero]
-    · rw [sub_zero]
+  apply rename_injective _ Prod.swap_injective
+  rw [rename_swap_fockColLower, map_zero]
+  refine fockRowLower_eq_zero_of_isKHighest (isKHighest_fockColHom_iff.1 hP)
+    (fun a b hab h ↦ ?_) a b hab
+  rw [← rename_swap_fockColLower] at h ⊢
+  rw [hzero a b hab (isKHighest_fockColHom_iff.2 h), map_zero]
 
 end Field
 
@@ -305,6 +278,28 @@ theorem fischerRe_oscRaise_mul_oscLower {i i' : σ} (h : p i ↔ p i') (Q P : Mv
   rw [mul_apply_eq_comp, mul_apply_eq_comp, fischerRe_oscRaise_left, fischerRe_oscLower_left]
   simp only [h]
   split_ifs <;> ring
+
+/-- The orthogonal complement of a space containing the images of the compact lowering operators
+and of the `E a a - ν a` consists of `K`-highest vectors of weight `ν`, for any action `ρ` whose
+compact matrix units `E a b` map the orthogonal complement of `G` into that of `N` whenever
+`E b a` maps `N` into `G`. -/
+private theorem isKHighest_of_mem_orthogonalDegreeLE_aux {ι α : Type*} [Fintype ι] [DecidableEq ι]
+    [LT α] {j : ℤ} {ρ : Matrix ι ι K →ₗ⁅K⁆ Module.End K (MvPolynomial σ K)} {η : ι → Bool}
+    (hmaps : ∀ a b, η a = η b → ∀ N G : Submodule K (MvPolynomial σ K),
+      (∀ Q ∈ N, ρ (single b a 1) Q ∈ G) →
+        Set.MapsTo (ρ (single a b 1)) (orthogonalDegreeLE j G) (orthogonalDegreeLE j N))
+    {G : Submodule K (MvPolynomial σ K)} {Q : MvPolynomial σ K} {l : ι → α} {ν : ι → K}
+    (hQ : Q ∈ orthogonalDegreeLE j G)
+    (hlower : ∀ a b, η a = η b → l b < l a → ∀ P, ρ (single b a 1) P ∈ G)
+    (hdiag : ∀ a P, ρ (single a a 1) P - ν a • P ∈ G) :
+    IsKHighest ρ η l ν Q := by
+  refine isKHighest_iff.2 ⟨fun a ↦ ?_, fun a b hab hl ↦ ?_⟩
+  · have hst : ∀ P ∈ G, ρ (single a a 1) P ∈ G := fun P hP ↦
+      (G.sub_mem_iff_left (G.smul_mem _ hP)).1 (hdiag a P)
+    exact sub_eq_zero.1 (eq_zero_of_mem_orthogonalDegreeLE
+      (sub_mem (hmaps a a rfl G G hst hQ) (Submodule.smul_mem _ _ hQ)) (hdiag a Q))
+  · exact eq_zero_of_mem_orthogonalDegreeLE (G := ⊤)
+      (hmaps a b hab ⊤ G (fun P _ ↦ hlower a b hab hl P) hQ) Submodule.mem_top
 
 section Fock
 
@@ -378,16 +373,9 @@ theorem isKHighest_fockRowHom_of_mem_orthogonalDegreeLE {α : Type*} [LT α] {j 
     {ν : I → K} (hQ : Q ∈ orthogonalDegreeLE j G)
     (hlower : ∀ a b, ε a = ε b → l b < l a → ∀ P, fockRowHom K ε ε' (single b a 1) P ∈ G)
     (hdiag : ∀ a P, fockRowHom K ε ε' (single a a 1) P - ν a • P ∈ G) :
-    IsKHighest (fockRowHom K ε ε') ε l ν Q := by
-  refine isKHighest_iff.2 ⟨fun a ↦ ?_, fun a b hab hl ↦ ?_⟩
-  · have hst : ∀ P ∈ G, fockRowHom K ε ε' (single a a 1) P ∈ G := fun P hP ↦
-      (G.sub_mem_iff_left (G.smul_mem _ hP)).1 (hdiag a P)
-    exact sub_eq_zero.1 (eq_zero_of_mem_orthogonalDegreeLE
-      (sub_mem (mapsTo_fockRowHom_single_orthogonalDegreeLE rfl hst hQ)
-        (Submodule.smul_mem _ _ hQ)) (hdiag a Q))
-  · exact eq_zero_of_mem_orthogonalDegreeLE (G := ⊤)
-      (mapsTo_fockRowHom_single_orthogonalDegreeLE hab (fun P _ ↦ hlower a b hab hl P) hQ)
-      Submodule.mem_top
+    IsKHighest (fockRowHom K ε ε') ε l ν Q :=
+  isKHighest_of_mem_orthogonalDegreeLE_aux
+    (fun _ _ hab _ _ hN ↦ mapsTo_fockRowHom_single_orthogonalDegreeLE hab hN) hQ hlower hdiag
 
 /-! #### The columns -/
 
@@ -458,16 +446,9 @@ theorem isKHighest_fockColHom_of_mem_orthogonalDegreeLE {α : Type*} [LT α] {j 
     {ν : I' → K} (hQ : Q ∈ orthogonalDegreeLE j G)
     (hlower : ∀ a b, ε' a = ε' b → l b < l a → ∀ P, fockColHom K ε ε' (single b a 1) P ∈ G)
     (hdiag : ∀ a P, fockColHom K ε ε' (single a a 1) P - ν a • P ∈ G) :
-    IsKHighest (fockColHom K ε ε') ε' l ν Q := by
-  refine isKHighest_iff.2 ⟨fun a ↦ ?_, fun a b hab hl ↦ ?_⟩
-  · have hst : ∀ P ∈ G, fockColHom K ε ε' (single a a 1) P ∈ G := fun P hP ↦
-      (G.sub_mem_iff_left (G.smul_mem _ hP)).1 (hdiag a P)
-    exact sub_eq_zero.1 (eq_zero_of_mem_orthogonalDegreeLE
-      (sub_mem (mapsTo_fockColHom_single_orthogonalDegreeLE rfl hst hQ)
-        (Submodule.smul_mem _ _ hQ)) (hdiag a Q))
-  · exact eq_zero_of_mem_orthogonalDegreeLE (G := ⊤)
-      (mapsTo_fockColHom_single_orthogonalDegreeLE hab (fun P _ ↦ hlower a b hab hl P) hQ)
-      Submodule.mem_top
+    IsKHighest (fockColHom K ε ε') ε' l ν Q :=
+  isKHighest_of_mem_orthogonalDegreeLE_aux
+    (fun _ _ hcd _ _ hN ↦ mapsTo_fockColHom_single_orthogonalDegreeLE hcd hN) hQ hlower hdiag
 
 end Fock
 
