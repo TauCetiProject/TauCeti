@@ -243,7 +243,8 @@ private theorem map_res_cup_of_add_one (N₂ : Rep k H) {p q r : ℤ} (h : p + q
   have hD : D.ShortExact :=
     dimensionShiftDownSES_shortExact N₂
   have := hD.mono_f
-  obtain ⟨s, hs⟩ := exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N₂)
+  obtain ⟨s, hs, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse
+    (rightInverse_indBotCounit N₂)
   -- The connecting map of `N₁ ⊗ D` in degree `r` is the tensored downward shift, an isomorphism.
   have hinj : Function.Injective (_root_.TateCohomology.δ
       (haveI := hD.epi_g; shortExact_map_tensorLeft_of_leftInverse hD.exact N₁ hs) r) := by
