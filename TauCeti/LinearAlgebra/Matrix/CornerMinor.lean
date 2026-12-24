@@ -42,8 +42,9 @@ vector and `w` is the geometric vector `(1, t, …, t ^ n)`.
 * `Matrix.det_eq_mul_det_submatrix_castSucc_of_row` and
   `Matrix.det_eq_mul_det_submatrix_castSucc_of_col`: the determinant of a matrix whose last row,
   or whose last column, vanishes off the diagonal is the corner entry times the corner minor.
-* `Matrix.det_eq_mul_det_submatrix_sub_of_row`: the two-term expansion of the determinant of a
-  matrix whose last row vanishes outside its last two entries.
+* `Matrix.det_eq_mul_det_submatrix_sub_of_row` and
+  `Matrix.det_eq_mul_det_submatrix_sub_of_col`: the two-term expansion of the determinant of a
+  matrix whose last row, or whose last column, vanishes outside its last two entries.
 * `Matrix.det_eq_det_submatrix_castSucc_of_apply_last`: the determinant of a matrix whose last
   row is that of the identity is its corner minor.
 * `Matrix.det_updateCol_last_single`: replacing the last column by the last standard basis vector
@@ -252,6 +253,16 @@ theorem det_eq_mul_det_submatrix_castSucc_of_col (A : Matrix (Fin (n + 1)) (Fin 
     A.det = A (Fin.last n) (Fin.last n) * (A.submatrix Fin.castSucc Fin.castSucc).det := by
   rw [← det_transpose A, det_eq_mul_det_submatrix_castSucc_of_row Aᵀ h,
     transpose_apply, ← transpose_submatrix, det_transpose]
+
+/-- Laplace expansion along the last column of a matrix whose last column vanishes outside its last
+two entries. -/
+theorem det_eq_mul_det_submatrix_sub_of_col (A : Matrix (Fin (n + 2)) (Fin (n + 2)) R)
+    (h : ∀ i : Fin n, A i.castSucc.castSucc (Fin.last (n + 1)) = 0) :
+    A.det = A (Fin.last (n + 1)) (Fin.last (n + 1)) * (A.submatrix Fin.castSucc Fin.castSucc).det -
+      A (Fin.last n).castSucc (Fin.last (n + 1)) *
+        (A.submatrix (Fin.last n).castSucc.succAbove Fin.castSucc).det := by
+  rw [← det_transpose A, det_eq_mul_det_submatrix_sub_of_row Aᵀ h]
+  simp only [transpose_apply, ← transpose_submatrix, det_transpose]
 
 /-- The determinant of a matrix whose last row is that of the identity is its corner minor. -/
 theorem det_eq_det_submatrix_castSucc_of_apply_last {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R}

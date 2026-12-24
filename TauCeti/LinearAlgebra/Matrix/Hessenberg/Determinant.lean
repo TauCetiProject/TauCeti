@@ -126,11 +126,6 @@ theorem det_cutSeq_eq_sum_powerset (T : Finset ℕ) (n : ℕ) (e : ℕ → ℕ �
     · rw [insert_sdiff_insert, sdiff_insert_of_notMem hmT,
         prod_cutSeq_insert_of_forall_lt fun t ht ↦ hm t (mem_powerset.1 hY ht), mul_assoc]
 
-/-- If `g` is `1` on `T`, the product of `-g` over `T \ Y` is a sign. -/
-private theorem prod_neg_sdiff_eq {T : Finset ℕ} (Y : Finset ℕ) {g : ℕ → R}
-    (hg : ∀ t ∈ T, g t = 1) : ∏ t ∈ T \ Y, -g t = (-1) ^ #(T \ Y) := by
-  rw [prod_neg, prod_eq_one fun t ht ↦ hg t (mem_sdiff.1 ht).1, mul_one]
-
 /-- The unit case of `Finset.det_cutSeq_eq_sum_powerset`: if moreover `e t t = 1` for `t ∈ T`, then
 the determinant of `[e sᵢ sⱼ₊₁]`, with `s` the cut sequence of `T`, is the sum over `Y ⊆ T` of
 `(-1) ^ #(T \ Y)` times the product of the values of `e` at consecutive terms of the cut sequence of
@@ -140,7 +135,9 @@ theorem det_cutSeq_eq_sum_powerset_of_eq_one (T : Finset ℕ) (n : ℕ) (e : ℕ
     (Matrix.of fun i j : Fin (#T + 1) => e (T.cutSeq n i.castSucc) (T.cutSeq n j.succ)).det =
       ∑ Y ∈ T.powerset, (-1 : R) ^ #(T \ Y) *
         ∏ i : Fin (#Y + 1), e (Y.cutSeq n i.castSucc) (Y.cutSeq n i.succ) := by
-  simp only [det_cutSeq_eq_sum_powerset T n e h0, prod_neg_sdiff_eq _ h1]
+  rw [det_cutSeq_eq_sum_powerset T n e h0]
+  refine sum_congr rfl fun Y _ ↦ ?_
+  rw [prod_eq_pow_card fun t ht ↦ by rw [h1 t (mem_sdiff.1 ht).1]]
 
 end Finset
 
@@ -177,10 +174,11 @@ theorem det_unitHessenberg {k : ℕ} (f : ℕ → ℕ → R) (h1 : ∀ i, 1 ≤ 
     (Matrix.of fun i j : Fin (k + 1) => f i (j + 1)).det =
       ∑ Y ∈ (Icc 1 k).powerset, (-1 : R) ^ (k - #Y) *
         ∏ i : Fin (#Y + 1), f (Y.cutSeq (k + 1) i.castSucc) (Y.cutSeq (k + 1) i.succ) := by
-  rw [det_hessenberg f h0]
+  rw [← det_cutSeq_Icc_one, det_cutSeq_eq_sum_powerset_of_eq_one _ _ _
+    (fun t ht ↦ h1 t (mem_Icc.1 ht).1 (mem_Icc.1 ht).2)
+    fun t ht t' ht' hlt ↦ h0 t t' (mem_Icc.1 ht').1 hlt (mem_Icc.1 ht).2]
   refine sum_congr rfl fun Y hY ↦ ?_
-  rw [prod_neg_sdiff_eq Y fun t ht ↦ h1 t (mem_Icc.1 ht).1 (mem_Icc.1 ht).2,
-    card_sdiff_of_subset (mem_powerset.1 hY), Nat.card_Icc, Nat.add_sub_cancel]
+  rw [card_sdiff_of_subset (mem_powerset.1 hY), Nat.card_Icc, Nat.add_sub_cancel]
 
 end TauCeti
 
