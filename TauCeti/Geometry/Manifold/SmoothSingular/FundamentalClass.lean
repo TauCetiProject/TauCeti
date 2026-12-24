@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Torus
 import TauCeti.Geometry.Manifold.SmoothSingular.CrossLoop
+import TauCeti.Geometry.Manifold.SmoothSingular.Loop
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
@@ -230,7 +231,7 @@ private theorem closedFormHomologyPeriod_mul_integralTopForm_sphere
       s * d * closedFormHomologyPeriod σ (sphereIntFundamentalClass n) := by
     rw [closedFormHomologyPeriod_mpullback, hc, map_zsmul, zsmul_eq_mul]
     push_cast
-    rfl
+    ring
   have key := closedFormHomologyPeriod_mul_integralTopForm_comm o c
     (closedForms.mpullback f hf (n + 1) σ) η
   rw [hint, hper] at key
@@ -297,24 +298,7 @@ private theorem closedFormHomologyPeriod_wedge_intFundamentalClass_prod_orientat
       p θ β _)).trans ?_
   rw [zsmul_eq_mul]
   push_cast
-  rfl
-
-/-- The form `vol ∧ dt` on the product of the torus `∏ ℝ / pᵢℤ`, `i < n`, with the circle
-`ℝ / pₙℤ` has integral `∏ pᵢ` for the product orientation. -/
-private theorem integralTopForm_wedge_torusVolumeForm_timeForm (p : Fin (n + 1) → ℝ)
-    [∀ i, Fact (0 < p i)] :
-    integralTopForm ((torusOrientation fun i : Fin n ↦ p i.castSucc).prod
-        (AddCircle.orientation (p (Fin.last n))))
-      (SmoothForm.wedge
-        (SmoothForm.mpullback Prod.fst contMDiff_fst (torusVolumeForm fun i : Fin n ↦ p i.castSucc))
-        (SmoothForm.mpullback Prod.snd contMDiff_snd (AddCircle.timeForm (p (Fin.last n))))).val =
-      ∏ i, p i := by
-  rw [← mpullback_piSnoc_torusVolumeForm, ← integralTopForm_torusVolumeForm p,
-    SmoothForm.coe_mpullback]
-  exact (Diffeomorph.piSnoc (fun _ ↦ 𝓘(ℝ))
-    (fun i ↦ AddCircle (p i)) ∞).toHomeomorph.isOpenEmbedding
-      |>.integralTopForm_mpullback_of_isOrientationPreservingAt
-        (isOrientationPreservingAt_piSnoc_torusOrientation p ∞) (by simp)
+  ring
 
 /-! ### The formula in every positive dimension -/
 
@@ -475,7 +459,7 @@ theorem exists_closedFormHomologyPeriod_eq_mul_integralTopForm (hW : finrank ℝ
   rw [closedFormHomologyPeriod_sphereIntFundamentalClass, hσ, mul_one, mul_one] at key
   rw [key]
   push_cast
-  rfl
+  ring
 
 /-- **A closed top form has zero period on a fundamental class exactly when its integral
 vanishes.** -/

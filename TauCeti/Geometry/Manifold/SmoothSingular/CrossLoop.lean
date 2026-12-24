@@ -34,10 +34,10 @@ the two signs cancel, and the period is the product of the periods of the two fa
 `⟨[pr₁^* θ ∧ pr₂^* β], y × [γ]⟩ = ⟨[θ], y⟩ ∫_γ β`
 
 (`TauCeti.closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_loopClass`). The last factor
-is the period of `β` on `[γ]` (`TauCeti.closedFormHomologyPeriod_loopClass`). For the circuit class
-of the circle `ℝ / pℤ` it is the integral of `β` over the circle
-(`AddCircle.closedFormHomologyPeriod_fundamentalClass`,
-`AddCircle.closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_fundamentalClass`).
+is the period of `β` on `[γ]` (`TauCeti.closedFormHomologyPeriod_loopClass`, in
+`TauCeti.Geometry.Manifold.SmoothSingular.Loop`). For the circuit class of the circle `ℝ / pℤ` it is
+the integral of `β` over the circle
+(`AddCircle.closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_fundamentalClass`).
 
 ## References
 
@@ -213,39 +213,6 @@ private theorem singularHomologyCrossBilinear_loopClass_eq_zsmul
 
 variable [FiniteDimensional ℝ E'] [T2Space N] [SigmaCompactSpace N] [IsManifold J ∞ N]
 
-/-- **The period of a one-form on a loop is its line integral.** For a closed one-form `β` of `N`
-and a smooth loop `ℓ`, the period of `β` on the class of `ℓ` is the integral of `β` along `ℓ`. -/
-theorem closedFormHomologyPeriod_loopClass (hγ : ContMDiff 𝓘(ℝ) J ∞ γ)
-    (hℓ : ∀ t : unitInterval, ℓ t = γ t) (β : closedForms J N 1) :
-    closedFormHomologyPeriod β
-        (H₁AddEquivHomology ℤ (TopCat.of N) (loopClass ℤ (X := TopCat.of N) ℓ)) =
-      pathIntegral β.val.val γ 0 1 := by
-  have hγ₀₁ : γ 1 = γ 0 := by
-    simpa using (hℓ 1).symm.trans ((ℓ.target.trans ℓ.source.symm).trans (hℓ 0))
-  -- The smooth simplex of `γ` is a cycle lying over the `1`-simplex of `ℓ`.
-  have hd : (((smoothSingularSubcomplex J N : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d 1 0).hom
-      (((smoothSingularSubcomplex J N : SSet).ιChainComplex (R := ModuleCat.of ℤ ℤ)
-        (SmoothSimplex.ofCurve hγ)).hom 1) = 0 := by
-    rw [← ConcreteCategory.comp_apply, SSet.ιChainComplex_d]
-    simp [Fin.sum_univ_two, hγ₀₁]
-  let b := ((smoothSingularSubcomplex J N : SSet).chainComplex (ModuleCat.of ℤ ℤ)).moduleCatCyclesMk
-    _ 0 (ChainComplex.next_nat_succ 0) hd
-  have hb : (((smoothSingularSubcomplex J N : SSet).chainComplex
-      (ModuleCat.of ℤ ℤ)).iCycles 1).hom b = _ := HomologicalComplex.iCycles_moduleCatCyclesMk ..
-  let ιN := SSet.chainComplexMap (smoothSingularSubcomplex J N).ι (ModuleCat.of ℤ ℤ)
-  have hsimplex : (SmoothSimplex.ofCurve hγ).val =
-      TopCat.simplex₁ (X := TopCat.of N) ℓ.toContinuousMap := by
-    rw [SmoothSimplex.coe_ofCurve]
-    exact congrArg _ (ContinuousMap.ext fun t ↦ (hℓ t).symm)
-  rw [H₁AddEquivHomology_loopClass _ ((HomologicalComplex.cyclesMap ιN 1).hom b)
-    ((congrArg (fun u ↦ u.hom b) (HomologicalComplex.cyclesMap_i ιN 1)).trans
-      ((congrArg _ hb).trans ((chainComplexMap_ι_f_ιChainComplex _ _ 1).trans
-        (congrArg (simplexChain · 1) hsimplex))))]
-  refine (congrArg (closedFormHomologyPeriod β) (congrArg (fun u ↦ u.hom b)
-    (HomologicalComplex.homologyπ_naturality ιN 1)).symm).trans ?_
-  refine (closedFormHomologyPeriod_homologyMap_ι_homologyπ β b).trans ?_
-  rw [hb, integrationCochain_ιChainComplex, one_smul, SmoothSimplex.integral_ofCurve]
-
 variable [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M]
 
 /-- **The periods on the cross product with a loop.** Let `z` be a smooth `n`-cycle of `M` and let
@@ -340,38 +307,6 @@ open TauCeti
 
 variable (p : ℝ) [Fact (0 < p)]
 
-/-- The circuit `t ↦ [t p]` is a smooth curve. -/
-private theorem contMDiff_coe_mul :
-    ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ fun t : ℝ ↦ ((p * t : ℝ) : AddCircle p) :=
-  (AddCircle.isLocalDiffeomorph_coe p ∞).contMDiff.comp (contMDiff_const.mul contMDiff_id)
-
-omit [Fact (0 < p)] in
-/-- The loop of the circuit class is the circuit `t ↦ [t p]`. -/
-private theorem zsmulLoop_zero_one_apply (t : unitInterval) :
-    zsmulLoop p 0 1 t = ((p * (t : ℝ) : ℝ) : AddCircle p) := by
-  rw [zsmulLoop_zero_apply_eq_coe, Int.cast_one, one_mul]
-
-/-- The line integral of a one-form along the circuit `t ↦ [t p]` is its integral over the
-circle. -/
-private theorem pathIntegral_coe_mul_eq_integralTopForm (β : SmoothForm 𝓘(ℝ) (AddCircle p) ℝ 1) :
-    pathIntegral β.val (fun t : ℝ ↦ ((p * t : ℝ) : AddCircle p)) 0 1 =
-      integralTopForm (AddCircle.orientation p) β.val := by
-  have hc : IsCompact (_root_.tsupport (α := ℝ [⋀^Fin 1]→L[ℝ] ℝ) β.val) :=
-    isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)
-  have h := pathIntegral_comp_of_contDiff (β.isSmoothForm.of_le (by simp))
-    ((AddCircle.isLocalDiffeomorph_coe p ∞).contMDiff.of_le (by simp)) (σ := fun t ↦ p * t)
-    (contDiff_const.mul contDiff_id) 0 1
-  rw [← pathIntegral_coe_add_period_eq_integralTopForm p
-    (β.isSmoothForm.integrableTopForm hc (Module.Basis.singleton (Fin 1) ℝ)) 0, zero_add]
-  simpa [Function.comp_def] using h
-
-/-- **The period of a one-form on the circuit class is its integral over the circle.** -/
-theorem closedFormHomologyPeriod_fundamentalClass (β : closedForms 𝓘(ℝ) (AddCircle p) 1) :
-    closedFormHomologyPeriod β (fundamentalClass p) =
-      integralTopForm (AddCircle.orientation p) β.val.val := by
-  rw [fundamentalClass_def, closedFormHomologyPeriod_loopClass (contMDiff_coe_mul p)
-    (zsmulLoop_zero_one_apply p), pathIntegral_coe_mul_eq_integralTopForm]
-
 variable {E H : Type*} {M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [T2Space M] [SigmaCompactSpace M] [IsManifold I ∞ M] {n : ℕ}
@@ -391,6 +326,8 @@ theorem closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_fundamental
           rfl y (fundamentalClass p)) =
       closedFormHomologyPeriod θ y * integralTopForm (AddCircle.orientation p) β.val.val := by
   rw [fundamentalClass_def, closedFormHomologyPeriod_wedge_singularHomologyCrossBilinear_loopClass
-    (contMDiff_coe_mul p) (zsmulLoop_zero_one_apply p), pathIntegral_coe_mul_eq_integralTopForm]
+    (γ := fun t : ℝ ↦ ((p * t : ℝ) : AddCircle p))
+    ((contMDiff_coe p ∞).comp (contMDiff_const.mul contMDiff_id)) (zsmulLoop_zero_one_apply p),
+    pathIntegral_coe_mul_eq_integralTopForm]
 
 end AddCircle

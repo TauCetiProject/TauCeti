@@ -36,9 +36,10 @@ every class pulled back from `Y` along the projection vanishes on it.
 On cycles the cross product is computed by the shuffle product of chains
 `TopCat.singularChainsCross`, a bilinear map: `[z] × [z']` is the class of any cycle lying over the
 shuffle product of the chains of `z` and `z'` (`TopCat.singularHomologyCrossBilinear_homologyπ`).
-With a `1`-simplex `y`, the shuffle product of a `p`-simplex `x` is the signed sum
-`∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the `p + 1` simplices of the prism `Δ[p] × Δ[1]`
-(`TopCat.singularChainsCross_simplexChain_one`).
+On a pair of singular simplices it is the shuffle chain of `Δ[p] × Δ[q]` pushed forward along the
+map classifying the pair (`TopCat.singularChainsCross_simplexChain`). With a `1`-simplex `y`, the
+shuffle product of a `p`-simplex `x` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the
+`p + 1` simplices of the prism `Δ[p] × Δ[1]` (`TopCat.singularChainsCross_simplexChain_one`).
 
 In bidegree `(1, 1)` this is explicit. For singular `1`-simplices `x` of `A` and `y` of `B`, the
 shuffle product `(s₁ x, s₀ y) - (s₀ x, s₁ y)` (`TopCat.shuffleChainOneOne`) is a cycle when the
@@ -268,6 +269,25 @@ def singularChainsCross (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n) :
 
 variable {k}
 
+/-- **The cross product of two singular simplices.** The cross product of the chains of a singular
+`p`-simplex `x` of `X` and a singular `q`-simplex `y` of `Y` is the shuffle chain of
+`Δ[p] × Δ[q]` (`SSet.shuffleChain`), pushed forward along the map classifying the pair `(x, y)`,
+with the coefficient identification `k ⊗ k ≅ k`. -/
+theorem singularChainsCross_simplexChain {p q n : ℕ} (h : p + q = n) (x : (toSSet.obj X) _⦋p⦌)
+    (y : (toSSet.obj Y) _⦋q⦌) :
+    singularChainsCross k X Y p q n h (simplexChain x 1) (simplexChain y 1) =
+      (SSet.shuffleChain (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ _) p q n h ≫
+        (SSet.chainComplexMap ((SSet.yonedaEquiv.symm x ⊗ₘ SSet.yonedaEquiv.symm y) ≫
+          Functor.LaxMonoidal.μ toSSet X Y) (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ _)).f n ≫
+        (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
+          (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom
+        ((1 : k) ⊗ₜ (1 : k)) :=
+  -- The chains of `singularChains k` unfold to those of `TopCat.toSSet`, so the left side is by
+  -- definition the image of `1 ⊗ 1` under the tensor product of the two simplex inclusions.
+  congrArg (fun f ↦ (f ≫ (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
+      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom ((1 : k) ⊗ₜ (1 : k)))
+    (ιChainComplex_tensorHom_ιChainComplex_shuffle_f (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) x y h)
+
 /-- **The shuffle product with a `1`-simplex.** The cross product of a singular `p`-simplex `x`
 with a singular `1`-simplex `y` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the `p + 1`
 nondegenerate simplices of the prism `Δ[p] × Δ[1]`, where `sᵣ` is a degeneracy and
@@ -281,18 +301,11 @@ theorem singularChainsCross_simplexChain_one {p : ℕ} (x : (toSSet.obj X) _⦋p
             (toSSet.obj Y).map (SSet.stdSimplex.objEquiv
               (SSet.stdSimplex.objMk₁.{w} r.succ.castSucc)).op y) :
             (toSSet.obj X ⊗ toSSet.obj Y) _⦋p + 1⦌)) (1 : k) := by
-  have h := congrArg (fun f ↦ (f ≫ (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-          (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f (p + 1)).hom
-        ((1 : k) ⊗ₜ (1 : k)))
-    (ιChainComplex_tensorHom_ιChainComplex_shuffle_f (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) x y
-      (n := p + 1) rfl)
-  rw [SSet.shuffleChain_right_interval] at h
-  simp only [Category.assoc, Preadditive.sum_comp, Preadditive.zsmul_comp,
-    SSet.ι_chainComplexMap_f_assoc, SSet.ιChainComplex_chainComplexFunctor_map_app_f] at h
-  rw [ModuleCat.hom_sum, LinearMap.sum_apply] at h
-  -- The chains of `singularChains k` unfold to those of `TopCat.toSSet`, so `h` computes the left
-  -- side by definition of the tensor product of morphisms.
-  refine h.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
+  rw [singularChainsCross_simplexChain, SSet.shuffleChain_right_interval]
+  simp only [Preadditive.sum_comp, Preadditive.zsmul_comp,
+    SSet.ι_chainComplexMap_f_assoc, SSet.ιChainComplex_chainComplexFunctor_map_app_f]
+  rw [ModuleCat.hom_sum, LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [ModuleCat.hom_zsmul, LinearMap.smul_apply]
   refine congrArg _ ?_
   rw [ModuleCat.hom_comp, LinearMap.comp_apply]
@@ -408,11 +421,15 @@ theorem singularChainsCross_simplexChain_one_one (x : (toSSet.obj (of A)) _⦋1�
       SimplexCategory.σ (1 : Fin 2) := by
     ext i : 3
     fin_cases i <;> rfl
+  -- After folding the vertex maps into the degeneracies `SimplicialObject.σ`, the two sides differ
+  -- only in writing the degree of the prism simplices as `1 + 1` instead of `2`.
   refine (singularChainsCross_simplexChain_one x y).trans <| (Fin.sum_univ_two _).trans <|
     (add_comm _ _).trans <| (congrArg₂ (· + ·) ?_ ?_).trans (sub_eq_add_neg _ _).symm
-  · rw [show (-1 : ℤ) ^ (1 + ((1 : Fin 2) : ℕ)) = 1 from rfl, one_smul, h₀]
+  · rw [show (-1 : ℤ) ^ (1 + ((1 : Fin 2) : ℕ)) = 1 by norm_num, one_smul, h₀,
+      ← SimplicialObject.σ]
     rfl
-  · rw [show (-1 : ℤ) ^ (1 + ((0 : Fin 2) : ℕ)) = -1 from rfl, neg_one_smul, h₁]
+  · rw [show (-1 : ℤ) ^ (1 + ((0 : Fin 2) : ℕ)) = -1 by norm_num, neg_one_smul, h₁,
+      ← SimplicialObject.σ]
     rfl
 
 /-- The shuffle product of two singular `1`-simplices whose chains are cycles is a cycle. -/
