@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
-public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram
 
 /-!
