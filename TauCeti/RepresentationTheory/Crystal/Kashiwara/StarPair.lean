@@ -170,11 +170,11 @@ private theorem zero (hx : c'.ε i x = 0) : IsString c' i 0 x x := zero_iff.2 �
 private theorem succ (hs : IsString c' i n x₀ x) (hy : c'.f i x = some y) :
     IsString c' i (n + 1) x₀ y := succ_iff.2 ⟨x, hs, hy⟩
 
-private theorem ε_eq (hs : IsString c' i n x₀ x) : c'.ε i x = ((n : ℤ) : WithBot ℤ) :=
-  mod_cast c'.ε_of_iterate_f_eq_some_of_ε_eq_zero hs.2 hs.1
+private theorem ε_eq (hs : IsString c' i n x₀ x) : c'.ε i x = ((n : ℤ) : WithBot ℤ) := by
+  rw [c'.ε_of_iterate_f_eq_some hs.2, hs.1, zero_add, WithBot.coe_natCast]
 
-private theorem wt_eq (hs : IsString c' i n x₀ x) : c'.wt x = c'.wt x₀ - n • D.root i :=
-  c'.wt_of_iterate_f_eq_some hs.2
+private theorem wt_eq (hs : IsString c' i n x₀ x) : c'.wt x = c'.wt x₀ - n • D.root i := by
+  simpa using wt_of_fWord_eq_some ((c'.fWord_replicate n i x₀).trans hs.2)
 
 private theorem φ_eq (hs : IsString c' i n x₀ x) :
     c'.φ i x = ((D.pairing (c'.wt x₀) (D.coroot i) - n : ℤ) : WithBot ℤ) := by
@@ -184,7 +184,7 @@ private theorem φ_eq (hs : IsString c' i n x₀ x) :
   ring
 
 private theorem iterate_e (hs : IsString c' i n x₀ x) : Option.iterate (c'.e i) n x = some x₀ :=
-  c'.iterate_e_eq_some_iff.2 hs.2
+  (Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c'.e_eq_some_iff).2 hs.2
 
 private theorem unique (hs : IsString c' i n x₀ x) (hs' : IsString c' i m y₀ x) :
     n = m ∧ x₀ = y₀ := by
@@ -223,7 +223,7 @@ private theorem isSome_iterate_e_iff (j : ι) (n : ℕ) (x : B) :
 private theorem exists_isString (i : ι) (x : B) : ∃ n x₀, IsString c' i n x₀ x := by
   obtain ⟨n, hn⟩ := h.symm.exists_ε_eq i x
   obtain ⟨x₀, hx₀⟩ := Option.isSome_iff_exists.1 ((h.symm.isSome_iterate_e_iff i n x).2 hn.ge)
-  have hx := c'.iterate_e_eq_some_iff.1 hx₀
+  have hx := (Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c'.e_eq_some_iff).1 hx₀
   refine ⟨n, x₀, ?_, hx⟩
   obtain ⟨m, hm⟩ := h.symm.exists_ε_eq i x₀
   have h1 := c'.ε_of_iterate_f_eq_some hx

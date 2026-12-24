@@ -55,11 +55,7 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.wt_of_f_eq_some`, `TauCeti.KashiwaraCrystal.ε_of_f_eq_some`,
   `TauCeti.KashiwaraCrystal.φ_of_e_eq_some`, `TauCeti.KashiwaraCrystal.φ_of_f_eq_some`: the
   shifts of weights and string functions along the root operators.
-* `TauCeti.KashiwaraCrystal.iterate_e_eq_some_iff`: `eᵢⁿ` and `fᵢⁿ` are partial inverses.
-* `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`,
-  `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some_of_ε_eq_zero`: the string function `εᵢ` along
-  `fᵢⁿ`.
-* `TauCeti.KashiwaraCrystal.wt_of_iterate_f_eq_some`: the weight along `fᵢⁿ`.
+* `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`: the string function `εᵢ` along `fᵢⁿ`.
 * `TauCeti.KashiwaraCrystal.e_eq_none_of_φ_eq_bot`,
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
@@ -180,28 +176,10 @@ theorem ext {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) (he : c.e = d.e) (h
   cases c; cases d
   simp_all
 
-/-- Powers of `eᵢ` and `fᵢ` are partial inverses. -/
-theorem iterate_e_eq_some_iff {n : ℕ} {x y : B} :
-    Option.iterate (c.e i) n x = some y ↔ Option.iterate (c.f i) n y = some x :=
-  Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.e_eq_some_iff
-
 /-- If `fᵢⁿ x = y` then `εᵢ y = εᵢ x + n`. -/
 theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.ε i y = c.ε i x + (n : WithBot ℤ) := by
   rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
-
-/-- If `fᵢⁿ x = y` and `εᵢ x = 0`, then `εᵢ y = n`. -/
-theorem ε_of_iterate_f_eq_some_of_ε_eq_zero {n : ℕ} {x y : B}
-    (h : Option.iterate (c.f i) n x = some y) (hx : c.ε i x = 0) :
-    c.ε i y = (n : WithBot ℤ) := by
-  rw [c.ε_of_iterate_f_eq_some h, hx, zero_add]
-
-/-- If `fᵢⁿ x = y` then `wt y = wt x - n αᵢ`. -/
-theorem wt_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
-    c.wt y = c.wt x - n • D.root i := by
-  rw [sub_eq_add_neg, ← smul_neg]
-  exact Option.eq_add_nsmul_of_iterate_eq_some
-    (fun _ _ h => (c.wt_of_f_eq_some h).trans (sub_eq_add_neg _ _)) h
 
 end Basic
 
