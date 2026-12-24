@@ -69,7 +69,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   `neg_reducedPoissonBracket`, `reducedPoissonBracket_mul_left`,
   `reducedPoissonBracket_mul_right`, `reducedPoissonBracket_jacobi`: `C^∞(X)` is a Poisson algebra.
 * `reducedPoissonBracket_self`: the reduced bracket is alternating, `{F, F} = 0`.
-* `reducedPoissonBracket_zero_left`, `reducedPoissonBracket_zero_right`: the bracket with `0`.
+* `reducedPoissonBracket_const_left`, `reducedPoissonBracket_const_right`: constants are central
+  for the reduced bracket, with the case `0` as `reducedPoissonBracket_zero_left` and
+  `reducedPoissonBracket_zero_right`.
 * `levelVanishingLieIdealQuotientEquiv_lie`: the identification with `C^∞(M)^G / I_Z` carries
   the Lie bracket of the quotient to the reduced bracket.
 
@@ -298,23 +300,37 @@ theorem neg_reducedPoissonBracket (hσ : σ.IsNondegenerate) :
   · rw [h.reducedPoissonBracket_of_notMem hF, h.reducedPoissonBracket_of_notMem (hF ∘ And.symm),
       neg_zero]
 
+/-- **Constants are central for the reduced bracket**: the bracket with a constant function on the
+right is `0`. -/
+@[simp]
+theorem reducedPoissonBracket_const_right (hσ : σ.IsNondegenerate) (r : ℝ) :
+    h.reducedPoissonBracket c F (fun _ ↦ r) = 0 := by
+  by_cases hF : F ∈ h.reducedSmoothFunctions c
+  · obtain ⟨f, hf, hfG, hF⟩ := hF
+    ext q
+    rw [h.reducedPoissonBracket_eq_poissonBracket_out hσ (f₂ := fun _ ↦ r) hf hfG hF
+      contMDiff_const (fun _ _ ↦ rfl) (fun _ ↦ rfl), Pi.zero_apply]
+    exact poissonBracket_const_right σ f r (q.out : M)
+  · exact h.reducedPoissonBracket_of_notMem_left hF
+
+/-- **Constants are central for the reduced bracket**: the bracket with a constant function on the
+left is `0`. -/
+@[simp]
+theorem reducedPoissonBracket_const_left (hσ : σ.IsNondegenerate) (r : ℝ) :
+    h.reducedPoissonBracket c (fun _ ↦ r) F = 0 := by
+  rw [← h.neg_reducedPoissonBracket hσ, h.reducedPoissonBracket_const_right hσ, neg_zero]
+
 /-- The reduced bracket with `0` on the right is `0`. -/
 @[simp]
 theorem reducedPoissonBracket_zero_right (hσ : σ.IsNondegenerate) :
     h.reducedPoissonBracket c F 0 = 0 := by
-  by_cases hF : F ∈ h.reducedSmoothFunctions c
-  · obtain ⟨f, hf, hfG, hF⟩ := hF
-    ext q
-    rw [h.reducedPoissonBracket_eq_poissonBracket_out hσ (f₂ := fun _ ↦ 0) hf hfG hF
-      contMDiff_const (fun _ _ ↦ rfl) (fun _ ↦ Pi.zero_apply _), Pi.zero_apply]
-    exact poissonBracket_const_right σ f 0 (q.out : M)
-  · exact h.reducedPoissonBracket_of_notMem_left hF
+  simpa only [Pi.zero_def] using h.reducedPoissonBracket_const_right hσ 0
 
 /-- The reduced bracket with `0` on the left is `0`. -/
 @[simp]
 theorem reducedPoissonBracket_zero_left (hσ : σ.IsNondegenerate) :
     h.reducedPoissonBracket c 0 F = 0 := by
-  rw [← h.neg_reducedPoissonBracket hσ, h.reducedPoissonBracket_zero_right hσ, neg_zero]
+  simpa only [Pi.zero_def] using h.reducedPoissonBracket_const_left hσ 0
 
 /-- The reduced bracket is additive in its first argument. -/
 theorem reducedPoissonBracket_add_left (hσ : σ.IsNondegenerate)
