@@ -216,6 +216,13 @@ theorem isUnit_of_mem_range_cast {R : Type*} [MonoidWithZero R] [HasDistribNeg R
 theorem sign_eq_self (s : SignType) : sign s = s := by
   cases s <;> rfl
 
+/-- The cast of signs into an additive group with one of characteristic zero is injective. -/
+theorem coe_injective {R : Type*} [AddGroupWithOne R] [CharZero R] :
+    Function.Injective ((↑) : SignType → R) := fun a b h ↦ by
+  have hcast (s : SignType) : ((s : ℤ) : R) = s := by cases s <;> simp
+  exact (by decide : Function.Injective ((↑) : SignType → ℤ))
+    (Int.cast_injective (α := R) (by rw [hcast, hcast, h]))
+
 /-- The image of a sign in a type with zero, one and negation is `-1`, `0` or `1`. -/
 theorem coe_eq_neg_one_or_eq_zero_or_eq_one {R : Type*} [Zero R] [One R] [Neg R] (s : SignType) :
     (s : R) = -1 ∨ (s : R) = 0 ∨ (s : R) = 1 := by

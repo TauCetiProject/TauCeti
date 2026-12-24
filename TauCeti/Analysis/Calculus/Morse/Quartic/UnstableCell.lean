@@ -159,6 +159,14 @@ theorem continuousOn_quarticCellTime : ContinuousOn quarticCellTime (Ioo (-1) 1)
   have h : ∀ x ∈ Ioo (-1 : ℝ) 1, 1 - x ^ 2 ≠ 0 := fun x hx ↦ by nlinarith [hx.1, hx.2]
   exact ((continuousOn_const.sub (continuousOn_pow 2)).log h).neg.div_const 2
 
+/-- On `(-1, 1)` the arrival time is strictly increasing in the absolute value. -/
+theorem quarticCellTime_lt_quarticCellTime_iff {x y : ℝ} (hx : |x| < 1) (hy : |y| < 1) :
+    quarticCellTime x < quarticCellTime y ↔ |x| < |y| := by
+  have hx' : 0 < 1 - x ^ 2 := by nlinarith [abs_nonneg x, sq_abs x]
+  have hy' : 0 < 1 - y ^ 2 := by nlinarith [abs_nonneg y, sq_abs y]
+  rw [quarticCellTime_apply, quarticCellTime_apply, div_lt_div_iff_of_pos_right two_pos,
+    neg_lt_neg_iff, Real.log_lt_log_iff hy' hx', sub_lt_sub_iff_left, sq_lt_sq]
+
 /-- For `c = ±1` and `s ≥ 0`, the point `c √(1 - e^{-2s})` has arrival time `s`. -/
 theorem quarticCellTime_mul_sqrt {c : ℝ} (hc : |c| = 1) {s : ℝ} (hs : 0 ≤ s) :
     quarticCellTime (c * √(1 - Real.exp (-(2 * s)))) = s := by
@@ -191,6 +199,11 @@ theorem quarticCellTimeEReal_ne_bot (x : ℝ) : quarticCellTimeEReal x ≠ ⊥ :
   by_cases h : |x| = 1
   · simp [quarticCellTimeEReal_of_abs_eq_one h]
   · simp [quarticCellTimeEReal_of_abs_ne_one h]
+
+/-- The extended arrival time depends only on the absolute value of the coordinate. -/
+@[simp]
+theorem quarticCellTimeEReal_abs (x : ℝ) : quarticCellTimeEReal |x| = quarticCellTimeEReal x := by
+  simp only [quarticCellTimeEReal, abs_abs, quarticCellTime_apply, sq_abs]
 
 /-- The extended arrival time is continuous on `[-1, 1]`: the arrival time tends to `⊤` at `±1`. -/
 theorem continuousOn_quarticCellTimeEReal : ContinuousOn quarticCellTimeEReal (Icc (-1) 1) := by
@@ -355,6 +368,25 @@ theorem isSeparationMatrix_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : 
     (h : (y, D) ∈ quarticCompactifiedCell ι) :
     IsSeparationMatrix fun i j : {i // |y i| = 1} ↦ D i j :=
   (of_mem_quarticCompactifiedCell h).2.2
+
+/-- At a point `(y, D)` of the compactified unstable cell, the whole matrix `D` is an extended
+separation matrix. -/
+theorem isSeparationMatrix_snd_of_mem_quarticCompactifiedCell {x : (ι → ℝ) × (ι → ι → EReal)}
+    (hx : x ∈ quarticCompactifiedCell ι) : IsSeparationMatrix x.2 := by
+  refine closure_minimal (t := Prod.snd ⁻¹' {D | IsSeparationMatrix D}) ?_
+    (isClosed_setOf_isSeparationMatrix.preimage continuous_snd) hx
+  rintro _ ⟨y, -, rfl⟩
+  exact isSeparationMatrix_separationMatrix _
+
+/-- Reindexing a point of the compactified unstable cell along any map of index types gives a point
+of the compactified unstable cell. -/
+theorem comp_mem_quarticCompactifiedCell {κ : Type*} (f : κ → ι)
+    {x : (ι → ℝ) × (ι → ι → EReal)} (hx : x ∈ quarticCompactifiedCell ι) :
+    ((fun k ↦ x.1 (f k)), fun k l ↦ x.2 (f k) (f l)) ∈ quarticCompactifiedCell κ := by
+  refine map_mem_closure (f := fun x : (ι → ℝ) × (ι → ι → EReal) ↦
+    ((fun k ↦ x.1 (f k)), fun k l ↦ x.2 (f k) (f l))) (by fun_prop) hx ?_
+  rintro _ ⟨y, hy, rfl⟩
+  exact ⟨fun k ↦ y (f k), fun k _ ↦ hy (f k) trivial, Prod.ext rfl (funext₂ fun k l ↦ by simp)⟩
 
 /-- The matrix with the entries of `E` between coordinates at `±1` and the differences of extended
 arrival times elsewhere. -/
