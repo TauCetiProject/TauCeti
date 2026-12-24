@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.RingTheory.Almost.Flat
 public import TauCeti.RingTheory.Pure.Basic
+import Mathlib.LinearAlgebra.LeftExact
+import TauCeti.LinearAlgebra.TensorProduct.LeftComm
 
 /-!
 # Almost pure linear maps
@@ -28,12 +30,13 @@ Tensoring with the flat idempotent module `m~ = m ⊗[R] m` reduces almost purit
 Through it the purity API transfers: almost purity can be tested on finitely presented modules,
 is independent of the universe of the test modules, and is closed under composition.
 
-Almost pure maps are invertible up to `m` against finitely presented cokernels. If `M → N → Q → 0`
-is exact, `M → N` is almost pure and `Q` is finitely presented, then for every `η ∈ m` there is
-`h : Q → N` with `g ∘ h = η • id`: the extension splits up to every element of `m`. In
-the classical setup this is the splitting of pure injections with finitely presented cokernel.
-Finally, an algebra `T` over `R` whose almostification is faithfully flat has almost pure
-structure map `R → T`, the almost analogue of the purity of faithfully flat ring maps.
+Linear maps out of finitely presented modules lift along the cokernel of an almost pure map, up to
+`m`. If `M → N → Q → 0` is exact with `M → N` almost pure, then for every finitely presented `P`
+the map `Hom(P, N) → Hom(P, Q)` is almost surjective. In particular, if `Q` is finitely presented,
+then for every `η ∈ m` there is `h : Q → N` with `g ∘ h = η • id`: the extension splits up to every
+element of `m`. In the classical setup this is the splitting of pure injections with finitely
+presented cokernel. Finally, an algebra `T` over `R` whose almostification is faithfully flat has
+almost pure structure map `R → T`, the almost analogue of the purity of faithfully flat ring maps.
 
 ## Main definitions
 
@@ -57,8 +60,10 @@ structure map `R → T`, the almost analogue of the purity of faithfully flat ri
   almost pure maps are closed under composition, and if `g ∘ f` is almost pure then so is `f`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul`: the
   equational form of almost purity, for an exact sequence `M → N → Q → 0` and any linear map.
-* `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul_id`: an almost pure map with
-  finitely presented cokernel splits up to every element of `m`.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul`: if `M → N → Q → 0` is exact and
+  `M → N` is almost pure, then linear maps from a finitely presented module to `Q` lift to `N` up to
+  every element of `m`; `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul_id`: an almost
+  pure map with finitely presented cokernel splits up to every element of `m`.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_algebraLinearMap`: an algebra with faithfully flat
   almostification has almost pure structure map.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_of_isAlmostZero`: every map out of an almost zero
@@ -105,11 +110,9 @@ exchange of the factors `P` and `m~`. -/
 private theorem isAlmostZero_ker_lTensor_iff_injective {f : M →ₗ[R] N} (P : Type*) [AddCommGroup P]
     [_root_.Module R P] : S.IsAlmostZero (LinearMap.ker (f.lTensor P)) ↔
       Function.Injective ((f.lTensor S.tilde).lTensor P) := by
-  have : (f.lTensor P).lTensor S.tilde = (TensorProduct.leftComm R P S.tilde N).toLinearMap ∘ₗ
-      (f.lTensor S.tilde).lTensor P ∘ₗ (TensorProduct.leftComm R S.tilde P M).toLinearMap := by
-    ext; simp
-  simp only [isAlmostZero_ker_iff_lTensor_injective, this, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, EquivLike.injective_comp, EquivLike.comp_injective]
+  rw [isAlmostZero_ker_iff_lTensor_injective, LinearMap.lTensor_lTensor_eq_leftComm]
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp,
+    EquivLike.comp_injective]
 
 /-- **Almost purity is purity after tensoring with `m~`.** Since `m~ ⊗[R] M` models `(M^a)_!`,
 this says that `f` is almost pure iff `f^a_!` is pure. -/
@@ -216,35 +219,45 @@ theorem IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul (hf : S.IsAlmost
   · rw [map_sub, map_smul, ← LinearMap.lTensor_comp_apply, hfg.linearMap_comp_eq_zero,
       LinearMap.lTensor_zero, LinearMap.zero_apply, sub_zero]
 
+/-- **Lifting along almost pure maps up to `m`** (André, Lemme A.4.1). If `M → N → Q → 0` is exact
+and `M → N` is almost pure, then for every finitely presented module `P` the map
+`Hom(P, N) → Hom(P, Q)` is almost surjective: for every `φ : P → Q` and `η ∈ m` there is a linear
+map `h : P → N` with `g ∘ h = η • φ`. -/
+theorem IsAlmostPure.exists_comp_eq_smul {P : Type*} [AddCommGroup P] [_root_.Module R P]
+    [_root_.Module.FinitePresentation R P] (hf : S.IsAlmostPure f) (hfg : Function.Exact f g)
+    (hg : Function.Surjective g) (φ : P →ₗ[R] Q) {η : R} (hη : η ∈ S.ideal) :
+    ∃ h : P →ₗ[R] N, g ∘ₗ h = η • φ := by
+  -- Present `P` as the cokernel of `ρ : Rᵐ → Rⁿ`, through `π : Rⁿ → P`. Linear maps out of `Rⁿ`
+  -- are the elements of `(Rⁿ)* ⊗ −`, and precomposition with `ρ` is `ρ* ⊗ −`.
+  obtain ⟨n, m, π, ρ, hπ, hρπ⟩ := _root_.Module.FinitePresentation.exists_fin' R P
+  have hz : ρ.dualMap.rTensor Q ((dualTensorHomEquiv R (Fin n → R) Q).symm (φ ∘ₗ π)) = 0 := by
+    refine dualTensorHom_bijective.1 ?_
+    simpa [LinearMap.lcomp_apply', LinearMap.comp_assoc, hρπ.linearMap_comp_eq_zero] using
+      LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := Q) ρ)
+        ((dualTensorHomEquiv R _ Q).symm (φ ∘ₗ π))
+  obtain ⟨y, hy₀, hy⟩ :=
+    hf.exists_rTensor_eq_zero_and_lTensor_eq_smul hfg hg ρ.dualMap hz hη
+  -- The map `ψ : Rⁿ → N` given by `y` vanishes on the relations and lifts `η • φ ∘ π`.
+  set ψ := dualTensorHom R (Fin n → R) N y
+  have hψ : ψ ∘ₗ ρ = 0 := by
+    simpa [LinearMap.lcomp_apply', hy₀] using
+      (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := N) ρ) y).symm
+  have hgψ : g ∘ₗ ψ = η • (φ ∘ₗ π) := by
+    simpa [hy] using
+      (LinearMap.congr_fun (dualTensorHom_comp_lTensor (M := Fin n → R) g) y).symm
+  -- So `ψ` factors through `P`, and the factorisation is the required map.
+  obtain ⟨h, hh⟩ := (LinearMap.exact_lcomp_of_exact_of_surjective N hρπ hπ ψ).mp hψ
+  rw [LinearMap.lcomp_apply'] at hh
+  exact ⟨h, (LinearMap.cancel_right hπ).mp <| by
+    rw [LinearMap.comp_assoc, hh, hgψ, LinearMap.smul_comp]⟩
+
 /-- **Almost pure maps split up to `m` against finitely presented cokernels** (André, Lemme A.4.1).
 If `M → N → Q → 0` is exact, `M → N` is almost pure and `Q` is finitely presented, then for every
 `η ∈ m` there is a linear map `h : Q → N` with `g ∘ h = η • id`. -/
 theorem IsAlmostPure.exists_comp_eq_smul_id [_root_.Module.FinitePresentation R Q]
     (hf : S.IsAlmostPure f) (hfg : Function.Exact f g) (hg : Function.Surjective g) {η : R}
-    (hη : η ∈ S.ideal) : ∃ h : Q →ₗ[R] N, g ∘ₗ h = η • LinearMap.id := by
-  -- Present `Q` as the cokernel of `ρ : Rᵐ → Rⁿ`, through `π : Rⁿ → Q`. Linear maps out of `Rⁿ`
-  -- are the elements of `(Rⁿ)* ⊗ −`, and precomposition with `ρ` is `ρ* ⊗ −`.
-  obtain ⟨n, m, π, ρ, hπ, hρπ⟩ := _root_.Module.FinitePresentation.exists_fin' R Q
-  have hz : ρ.dualMap.rTensor Q ((dualTensorHomEquiv R (Fin n → R) Q).symm π) = 0 := by
-    refine dualTensorHom_bijective.1 ?_
-    simpa [LinearMap.lcomp_apply', hρπ.linearMap_comp_eq_zero] using LinearMap.congr_fun
-      (dualTensorHom_comp_rTensor_dualMap (P := Q) ρ) ((dualTensorHomEquiv R _ Q).symm π)
-  obtain ⟨y, hy₀, hy⟩ :=
-    hf.exists_rTensor_eq_zero_and_lTensor_eq_smul hfg hg ρ.dualMap hz hη
-  -- The map `ψ : Rⁿ → N` given by `y` vanishes on the relations and lifts `η • π`.
-  set ψ := dualTensorHom R (Fin n → R) N y
-  have hψ : ψ ∘ₗ ρ = 0 := by
-    simpa [LinearMap.lcomp_apply', hy₀] using
-      (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap (P := N) ρ) y).symm
-  have hgψ : g ∘ₗ ψ = η • π := by
-    simpa [hy] using
-      (LinearMap.congr_fun (dualTensorHom_comp_lTensor (M := Fin n → R) g) y).symm
-  -- So `ψ` factors through `Q`, and the factorisation is the required map.
-  have hle : LinearMap.ker π ≤ LinearMap.ker ψ := by
-    rw [hρπ.linearMap_ker_eq, LinearMap.range_le_ker_iff, hψ]
-  refine ⟨(LinearMap.ker π).liftQ ψ hle ∘ₗ (π.quotKerEquivOfSurjective hπ).symm.toLinearMap, ?_⟩
-  refine (LinearMap.cancel_right hπ).mp (LinearMap.ext fun x ↦ ?_)
-  simpa [LinearMap.quotKerEquivOfSurjective_symm_apply] using LinearMap.congr_fun hgψ x
+    (hη : η ∈ S.ideal) : ∃ h : Q →ₗ[R] N, g ∘ₗ h = η • LinearMap.id :=
+  hf.exists_comp_eq_smul hfg hg LinearMap.id hη
 
 /-- **Almost faithfully flat algebras are almost pure.** If `T` is an `R`-algebra whose
 almostification is faithfully flat, then the structure map `R → T` is almost pure. This is the
@@ -264,11 +277,8 @@ theorem isAlmostPure_algebraLinearMap {T : Type u} [Ring T] [Algebra R T]
     LinearMap.isPure_of_comp_eq_id (g := (TensorProduct.rid R T).symm.toLinearMap ∘ₗ
       LinearMap.mul' R T) (by ext; simp)
   have hinj : Function.Injective (u.lTensor T) := by
-    have : u.lTensor T = (TensorProduct.leftComm R P T T).toLinearMap ∘ₗ
-        ((Algebra.linearMap R T).lTensor T).lTensor P ∘ₗ
-          (TensorProduct.leftComm R T P R).toLinearMap := by
-      ext; simp [u]
-    simp only [this, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp,
+    rw [LinearMap.lTensor_lTensor_eq_leftComm]
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp,
       EquivLike.comp_injective]
     exact hsplit.lTensor_injective P
   -- Hence `T ⊗ K → T ⊗ (P ⊗ R)` vanishes, and flatness makes its kernel `T ⊗ K` almost zero.
