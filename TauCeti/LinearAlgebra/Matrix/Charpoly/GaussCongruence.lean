@@ -17,8 +17,8 @@ For a square integer matrix `A` and a natural number `m`, the integer
 `∑_{d ∣ m} μ(d) tr (A ^ (m / d))` is divisible by `m`. For a `1 × 1` matrix this is the necklace
 congruence `Int.natCast_dvd_sum_divisors_moebius_mul_pow`.
 
-The proof takes the logarithmic derivative of `det (1 - X A)`, which by Newton's identities is the
-generating series of the traces, and compares it with the integral Euler product
+The proof takes the logarithmic derivative of `f = det (1 - X A)`: by Newton's identities,
+`-X f' / f = ∑_{k ≥ 1} tr (A ^ k) X ^ k`. It compares this series with the integral Euler product
 `det (1 - X A) = ∏_{r ≥ 1} (1 - X ^ r) ^ (-e r)`.
 
 ## Main results

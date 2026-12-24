@@ -19,14 +19,14 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 Let `P` be a monic integer polynomial, `q` a natural number, `N_r = virtualCurveCount q hP r` the
 virtual curve counts, and `M_r = ∑_{d ∣ r} μ(r / d) N_d` their Möbius sums. If `P` is the Weil
 polynomial of a curve over a field with `q` elements, then `M_r` is `r` times the number of places
-of degree `r` of the curve. So the counts must satisfy: `0 ≤ N_r`, `N_d ≤ N_r` for `d ∣ r`,
-`0 ≤ M_r` and `r ∣ M_r`. These are the conditions of `TauCeti.IsJacobianCompatible`. This file does
-not prove the statements about curves, and compatibility does not claim that a curve with these
-counts exists.
+of degree `r` of the curve. So the counts must satisfy, for every positive `r`: `0 ≤ N_r`,
+`N_d ≤ N_r` for `d ∣ r`, `0 ≤ M_r` and
+`r ∣ M_r`. These are the conditions of `TauCeti.IsJacobianCompatible`. This file does not prove
+the statements about curves, and compatibility does not claim that a curve with these counts exists.
 
 The divisibility `r ∣ M_r` holds for every monic `P`, by the Gauss congruence for traces of powers
-of integer matrices. Moreover `N_r = ∑_{d ∣ r} M_d`, so compatibility is equivalent to the
-nonnegativity of the Möbius sums.
+of integer matrices. Moreover `N_r = ∑_{d ∣ r} M_d` for positive `r`, so compatibility is
+equivalent to the nonnegativity of the Möbius sums.
 
 ## Main results
 
@@ -86,7 +86,7 @@ exist. See `isJacobianCompatible_iff_moebius_nonneg` for a criterion. -/
 structure IsJacobianCompatible (q : ℕ) (hP : P.Monic) : Prop where
   /-- The curve counts of positive index are nonnegative. -/
   nonneg : ∀ r, 0 < r → 0 ≤ virtualCurveCount q hP r
-  /-- The curve counts are monotone for divisibility. -/
+  /-- The curve counts of positive index are monotone for divisibility. -/
   le_of_dvd : ∀ d r, 0 < r → d ∣ r → virtualCurveCount q hP d ≤ virtualCurveCount q hP r
   /-- The Möbius sums of the curve counts are nonnegative. -/
   moebius_nonneg : ∀ r, 0 < r → 0 ≤ ∑ d ∈ r.divisors, μ (r / d) * virtualCurveCount q hP d
@@ -115,17 +115,14 @@ theorem isJacobianCompatible_iff_moebius_nonneg {q : ℕ} {hP : P.Monic} :
 
 /-- The monic polynomial `1`, with virtual curve counts `q ^ r + 1`, is Jacobian compatible at
 every natural number `q`. -/
+@[simp]
 theorem isJacobianCompatible_monic_one (q : ℕ) : IsJacobianCompatible q monic_one := by
   refine isJacobianCompatible_iff_moebius_nonneg.2 fun r _ ↦ ?_
-  have hpow (x : ℕ) : 0 ≤ ∑ d ∈ r.divisors, μ d * (x : ℤ) ^ (r / d) := by
-    have h := List.natCast_mul_card_isLyndon_eq_sum_moebius (α := Fin x) r
-    rw [Nat.card_fin] at h
-    rw [← h]
-    positivity
   simp only [virtualCurveCount_monic_one]
   rw [Nat.sum_divisors_apply_div_left r fun a b ↦ μ a * ((q : ℤ) ^ b + 1)]
   simp only [mul_add, sum_add_distrib]
-  exact add_nonneg (hpow q) (by simpa using hpow 1)
+  exact add_nonneg (List.sum_divisors_moebius_mul_pow_nonneg q r)
+    (by simpa using List.sum_divisors_moebius_mul_pow_nonneg 1 r)
 
 /-- `(X ^ 2 - 2) ^ 2` is not Jacobian compatible at `2`: its second curve count is `-3`. -/
 example (hP : ((X ^ 2 - C 2) ^ 2 : ℤ[X]).Monic) : ¬ IsJacobianCompatible 2 hP := by
