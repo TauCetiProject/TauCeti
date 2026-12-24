@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Basic
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.Components
 import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.FactorCritical
-import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.PerfectMatching
 import TauCeti.Combinatorics.SimpleGraph.Matching.GallaiEdmonds.TutteBerge
 
 /-!
@@ -20,10 +20,10 @@ of `G[D]` and matches `C` internally. Each component of `G[D]` has exactly one v
 inside the component, either unmatched or paired with a vertex of `A`.
 
 Call these vertices of `D` the exceptions. Every component of `G[D]` is odd, so it needs an
-exception. The number of such components is at least the number of odd components of `G − A`,
-since a component lying entirely in `C` has a perfect matching. By Tutte–Berge equality at `A`,
-this lower bound already accounts for all unmatched vertices and all partners of vertices of
-`A`. Thus each component has just one exception and every partner of a vertex of `A` lies in `D`.
+exception. These components are exactly the odd components of `G − A`
+(`SimpleGraph.numOddComponents_gallaiEdmondsA`). By Tutte–Berge equality at `A`, their number
+already accounts for all unmatched vertices and all partners of vertices of `A`. Thus each
+component has just one exception and every partner of a vertex of `A` lies in `D`.
 
 ## References
 
@@ -40,40 +40,6 @@ open Set
 namespace SimpleGraph
 
 variable {V : Type*} [Finite V] {G : SimpleGraph V} {M : G.Subgraph}
-
-/-- Every odd component of `G − A` contains a component of `G[D]`: otherwise the matching
-on `C` would match all its vertices internally. -/
-private lemma numOddComponents_gallaiEdmondsA_le_card (G : SimpleGraph V) :
-    G.numOddComponents G.gallaiEdmondsA ≤
-      Nat.card (G.induce G.gallaiEdmondsD).ConnectedComponent := by
-  let H := (⊤ : G.Subgraph).deleteVerts G.gallaiEdmondsA
-  have hsub : G.gallaiEdmondsD ⊆ H.verts := by
-    intro x hx
-    have hxA := Set.disjoint_left.mp disjoint_gallaiEdmondsD_gallaiEdmondsA hx
-    simpa [H] using hxA
-  let f : G.induce G.gallaiEdmondsD →g H.coe :=
-    ⟨inclusion hsub, fun {x y} hxy ↦ by
-      have hx := hsub x.property
-      have hy := hsub y.property
-      simp [H] at hx hy
-      simpa [H, hx, hy] using hxy⟩
-  obtain ⟨N, hN, hNC⟩ := G.exists_isMatching_verts_eq_gallaiEdmondsC
-  have hcov : H.coe.oddComponents ⊆ ConnectedComponent.map f '' univ := by
-    intro c hc
-    by_contra hmiss
-    have hC : Subtype.val '' c.supp ⊆ N.verts := by
-      rintro _ ⟨x, hx, rfl⟩
-      rw [hNC, mem_gallaiEdmondsC_iff]
-      refine ⟨fun hD ↦ hmiss ?_, by simpa [H] using x.property⟩
-      exact ⟨_, mem_univ _, (ConnectedComponent.map_mk f ⟨x, hD⟩).trans ((c.mem_supp_iff x).mp hx)⟩
-    have he := hN.even_ncard_of_forall_adj_mem hC fun _ _ hx hxy ↦ by
-      by_contra hy
-      have hyA := ConnectedComponent.mem_of_mem_image_val_supp_of_adj hx hy hxy.adj_sub
-      exact Set.disjoint_left.mp disjoint_gallaiEdmondsA_gallaiEdmondsC hyA (hNC ▸ hxy.snd_mem)
-    rw [ncard_image_of_injective _ Subtype.val_injective] at he
-    exact (Nat.not_even_iff_odd.mpr hc) he
-  rw [numOddComponents_def, ← ncard_univ]
-  exact (ncard_le_ncard hcov).trans (ncard_image_le (toFinite _))
 
 namespace Subgraph
 
@@ -133,7 +99,7 @@ private lemma gallaiEdmonds_exceptions (hM : M.IsMaximumMatching) :
     apply (ncard_union_le _ _).trans
     rw [ncard_range_of_injective hinj, Nat.card_coe_set_eq,
       ncard_compl_verts_add_ncard_gallaiEdmondsA hM, hsurj, ncard_univ]
-    exact numOddComponents_gallaiEdmondsA_le_card G
+    exact G.numOddComponents_gallaiEdmondsA.le
   have heq : Subtype.val '' T = M.vertsᶜ ∪ range p := by
     apply eq_of_subset_of_ncard_le hsub
     rw [ncard_image_of_injective _ Subtype.val_injective]
