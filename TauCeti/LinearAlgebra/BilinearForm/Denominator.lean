@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.RingTheory.Finiteness.Bilinear
+import Mathlib.RingTheory.FractionalIdeal.Operations
 import Mathlib.RingTheory.Ideal.Colon
 import Mathlib.RingTheory.PrincipalIdealDomain
 
@@ -54,40 +56,13 @@ theorem exists_int_eq_ratFormDenominator_mul (x y : X) :
 
 /-- On a finitely generated lattice the values of a form have a common denominator. -/
 theorem ratFormDenominator_pos [Module.Finite ℤ X] : 0 < ratFormDenominator b := by
-  classical
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := ℤ) (M := X)
-  let n : ℕ := ∏ p ∈ s ×ˢ s, (b p.1 p.2).den
-  have hn : n ≠ 0 := Finset.prod_ne_zero_iff.2 fun p _ => (b p.1 p.2).den_ne_zero
-  refine Nat.pos_of_ne_zero fun h0 => hn ?_
-  suffices h : (ratFormDenominator b : ℤ) ∣ n by simpa [h0] using h
-  rw [ratFormDenominator_dvd_iff]
-  have hx (x : X) : x ∈ Submodule.span ℤ (s : Set X) := hs ▸ Submodule.mem_top
-  intro x y
-  induction hx x, hx y using Submodule.span_induction₂ with
-  | mem_mem x y hx hy =>
-    obtain ⟨c, hc⟩ : (b x y).den ∣ n :=
-      Finset.dvd_prod_of_mem (fun p : X × X => (b p.1 p.2).den) (Finset.mk_mem_product hx hy)
-    refine ⟨c * (b x y).num, ?_⟩
-    have h := Rat.den_mul_eq_num (b x y)
-    rw [hc]
-    push_cast
-    rw [← h]
-    ring
-  | zero_left y _ => exact ⟨0, by simp⟩
-  | zero_right x _ => exact ⟨0, by simp⟩
-  | add_left x y z _ _ _ h h' =>
-    obtain ⟨u, hu⟩ := h
-    obtain ⟨w, hw⟩ := h'
-    exact ⟨u + w, by rw [Int.cast_add, hu, hw, map_add, LinearMap.add_apply, mul_add]⟩
-  | add_right x y z _ _ _ h h' =>
-    obtain ⟨u, hu⟩ := h
-    obtain ⟨w, hw⟩ := h'
-    exact ⟨u + w, by rw [Int.cast_add, hu, hw, map_add, mul_add]⟩
-  | smul_left r x y _ _ h =>
-    obtain ⟨u, hu⟩ := h
-    exact ⟨r * u, by rw [Int.cast_mul, hu, map_smul, LinearMap.smul_apply, zsmul_eq_mul]; ring⟩
-  | smul_right r x y _ _ h =>
-    obtain ⟨u, hu⟩ := h
-    exact ⟨r * u, by rw [Int.cast_mul, hu, map_smul, zsmul_eq_mul]; ring⟩
+  -- The values of `b` generate a finitely generated submodule of `ℚ`, that is, a fractional ideal.
+  obtain ⟨a, ha, h⟩ := FractionalIdeal.isFractional_of_fg (S := nonZeroDivisors ℤ)
+    ((Module.Finite.fg_top (R := ℤ) (M := X)).map₂ b Module.Finite.fg_top)
+  have hdvd : (ratFormDenominator b : ℤ) ∣ a := (ratFormDenominator_dvd_iff b).2 fun x y => by
+    obtain ⟨z, hz⟩ := h _ (Submodule.apply_mem_map₂ b Submodule.mem_top Submodule.mem_top)
+    exact ⟨z, by simpa using hz⟩
+  refine Nat.pos_of_ne_zero fun h0 => nonZeroDivisors.ne_zero ha ?_
+  simpa [h0] using hdvd
 
 end LinearMap

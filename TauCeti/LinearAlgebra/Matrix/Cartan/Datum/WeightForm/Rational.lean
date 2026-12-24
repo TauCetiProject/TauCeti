@@ -169,20 +169,18 @@ theorem ratFormDenominator_rankOneForm_one :
     ring
 
 /-- The weight form of `SL₂`, from `(μ, ν) = μν/2`. -/
-noncomputable def slTwoWeightForm : slTwo.WeightForm :=
-  .ofRational (rankOneForm 1) (fun _ _ => by simp [mul_comm]) fun _ _ => by
-    simp [simpleTorus_def]
+noncomputable def slTwoWeightForm : slTwo.WeightForm := rankOneWeightForm _ _ _
 
 /-- For `SL₂` the least scale is `2`. -/
 @[simp]
 theorem slTwoWeightForm_scale : slTwoWeightForm.scale = 2 :=
-  (WeightForm.ofRational_scale ..).trans ratFormDenominator_rankOneForm_one
+  (rankOneWeightForm_scale ..).trans ratFormDenominator_rankOneForm_one
 
 /-- For `SL₂` the integer form is `(μ, ν) ↦ μν`. -/
 @[simp]
 theorem slTwoWeightForm_form (μ ν : Dual ℤ ℤ) : slTwoWeightForm.form μ ν = μ 1 * ν 1 := by
-  rw [← Int.cast_inj (α := ℚ), slTwoWeightForm, WeightForm.ofRational_form,
-    ratFormDenominator_rankOneForm_one, rankOneForm_apply]
+  rw [← Int.cast_inj (α := ℚ), slTwoWeightForm, rankOneWeightForm_form,
+    ratFormDenominator_rankOneForm_one]
   push_cast
   ring
 
