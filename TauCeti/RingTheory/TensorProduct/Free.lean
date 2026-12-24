@@ -32,8 +32,8 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
   bijective if `u` carries a basis of `U` over `R` to a basis of `T` over `S`.
 * `Algebra.TensorProduct.basis_repr_rTensor`, `Algebra.TensorProduct.basis_repr_map`: the
   coordinates of `(φ ⊗ id) x` are `φ` applied to the coordinates of `x`.
-* `Algebra.TensorProduct.map_toLin_basis`: the endomorphism with a given matrix in these bases is
-  natural in the algebra.
+* `Algebra.TensorProduct.rTensor_toLin_basis`, `Algebra.TensorProduct.map_toLin_basis`: the linear
+  map with a given matrix in these bases is natural in the algebra.
 * `TauCeti.Algebra.leftMulMatrix_rTensor`: the matrix of multiplication by `x` in these bases is
   natural in the algebra.
 * `Algebra.TensorProduct.basis_toMatrix_basis`: the change-of-basis matrix between two
@@ -86,16 +86,28 @@ theorem basis_repr_map {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [
     (basis A' b).repr (map φ (AlgHom.id R C) x) i = φ ((basis A b).repr x i) := by
   simpa only [AlgHom.rTensor_toLinearMap_apply] using basis_repr_rTensor b φ x i
 
-/-- The endomorphism of `A ⊗[R] C` with matrix `M` in the basis `1 ⊗ bᵢ` is natural in `A`: after
-`φ ⊗ id` it is the endomorphism of `A' ⊗[R] C` with matrix `M.map φ`. -/
+/-- The linear map `A ⊗[R] M → A ⊗[R] N` with matrix `X` in the bases `1 ⊗ bᵢ` and `1 ⊗ cⱼ` is
+natural in `A`: after `φ ⊗ id` it is the linear map `A' ⊗[R] M → A' ⊗[R] N` with matrix
+`X.map φ`. -/
+theorem rTensor_toLin_basis {R A A' M N ι κ : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [CommSemiring A'] [Algebra R A'] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Finite κ]
+    (b : Module.Basis ι R M) (c : Module.Basis κ R N) (φ : A →ₐ[R] A') (X : Matrix κ ι A)
+    (y : A ⊗[R] M) :
+    φ.toLinearMap.rTensor N (Matrix.toLin (basis A b) (basis A c) X y) =
+      Matrix.toLin (basis A' b) (basis A' c) (X.map φ) (φ.toLinearMap.rTensor M y) := by
+  refine (basis A' c).ext_elem fun i ↦ ?_
+  rw [basis_repr_rTensor, Matrix.repr_toLin, Matrix.repr_toLin]
+  simp only [Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, basis_repr_rTensor]
+
+/-- The endomorphism of `A ⊗[R] C` with matrix `M` in the basis `1 ⊗ bᵢ` is natural in `A`:
+`Algebra.TensorProduct.rTensor_toLin_basis` for the algebra map `φ ⊗ id`. -/
 theorem map_toLin_basis {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [CommSemiring A'] [Algebra R A'] [Semiring C] [Algebra R C] [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι R C) (φ : A →ₐ[R] A') (M : Matrix ι ι A) (y : A ⊗[R] C) :
     map φ (AlgHom.id R C) (Matrix.toLin (basis A b) (basis A b) M y) =
       Matrix.toLin (basis A' b) (basis A' b) (M.map φ) (map φ (AlgHom.id R C) y) := by
-  refine (basis A' b).ext_elem fun i ↦ ?_
-  rw [basis_repr_map, Matrix.repr_toLin, Matrix.repr_toLin]
-  simp only [Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, basis_repr_map]
+  simpa only [AlgHom.rTensor_toLinearMap_apply] using rTensor_toLin_basis b b φ M y
 
 /-- The change-of-basis matrix between the base-changed bases `1 ⊗ bᵢ` and `1 ⊗ b'ⱼ` of
 `A ⊗[R] M` is the image in `A` of the change-of-basis matrix between `b` and `b'`. -/
