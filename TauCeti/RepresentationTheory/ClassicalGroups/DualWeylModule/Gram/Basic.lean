@@ -209,6 +209,18 @@ theorem star_evalVector_dotProduct_gramMatrix_mulVec_eq_weylKernel [StarRing R]
   -- Star on a function is pointwise application of `starRingEnd`.
   rfl
 
+variable (R N) in
+/-- The Gram matrix of the empty shape is the `1 × 1` identity matrix. -/
+@[simp]
+theorem gramMatrix_bot : gramMatrix R N ⊥ = 1 := by
+  -- Both tableaux are the unique one of the empty shape; evaluate the kernel identity there.
+  ext T U
+  rw [Unique.eq_default T, Unique.eq_default U, one_apply_eq]
+  have hm : (⊥ : YoungDiagram).colLen 0 ≤ 0 := by simp [YoungDiagram.colLen_bot]
+  have hk := weylKernel_eq_dotProduct_gramMatrix_mulVec (R := R) (N := N) hm 0 0
+  simpa [weylKernel_def, YoungDiagram.rowLen_bot, YoungDiagram.colLen_bot, evalVector_apply,
+    bideterminant_eq_one_of_colLen_eq_zero, dotProduct, mulVec] using hk.symm
+
 /-- **Uniqueness of the Gram matrix.** Over an infinite integral domain, for instance `ℤ`, the
 Gram matrix is the only matrix `A` with `K(x, y) = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all `N × n` matrices
 `x` and `y`: the evaluation vectors span the Weyl module over the field of fractions. -/
