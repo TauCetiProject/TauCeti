@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Psi
-import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Admissible distributions: growth of finite order

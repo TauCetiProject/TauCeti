@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.Padics.Distribution.Admissible.ClassC
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Derivative
 
-import TauCeti.NumberTheory.Padics.Basic
-
 /-!
 # The Amice–Vélu–Vishik theorem
 
@@ -56,9 +54,11 @@ is `log (1 + T) ^ n` (`TauCeti.LocallyAnalyticDistribution.amiceTransform_iterat
   **Amice–Vélu–Vishik theorem**.
 * `TauCeti.LocallyAnalyticDistribution.existsUnique_classC_extension_iff`: the same theorem for
   functionals on `C^r(ℤ_p, K)`.
-* `TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero` and
-  `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: the `n`-th
-  derivatives of nonzero bounded measures, such as `dⁿδ₀`, show that the threshold is sharp.
+* `TauCeti.LocallyAnalyticDistribution.iterate_derivative_mem_admissible_iff`: the `n`-th
+  derivative of a nonzero bounded measure, such as `dⁿδ₀`, has order exactly `n`. As it vanishes on
+  the locally polynomial functions of degree less than `n`
+  (`TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero`), the threshold is
+  sharp.
 
 ## References
 
@@ -90,9 +90,9 @@ variable {r : ℝ} {N : ℕ∞} {μ ν : LocallyAnalyticDistribution p K}
 
 /-! ### Uniqueness -/
 
-/-- **A distribution of order `r` is determined by its Taylor polynomials.** An `r`-admissible
-distribution vanishing on the locally polynomial functions of degree at most `N` is zero, if
-`⌊r⌋ ≤ N`. -/
+/-- **A distribution of order `r` is determined by its values on the locally polynomial functions
+of degree at most `N`**, if `⌊r⌋ ≤ N`: an `r`-admissible distribution vanishing on these test
+functions is zero. -/
 theorem eq_zero_of_mem_admissible_of_forall_locallyPolynomial (hN : (⌊r⌋₊ : ℕ∞) ≤ N)
     (hμ : μ ∈ admissible p K r)
     (h0 : ∀ f ∈ locallyPolynomial p K K N, (μ : Module.Dual K (LocallyAnalytic p K K)) f = 0) :
@@ -322,14 +322,6 @@ theorem existsUnique_classC_extension_iff {r : ℝ≥0} (hN : (⌊r⌋₊ : ℕ�
       (hνu _ ⟨ofClassCDual_mem_admissible L', hL'⟩)⟩
 
 /-! ### Sharpness of the threshold -/
-
-/-- The iterated transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` vanishes on the locally polynomial
-functions of degree at most `N`, for `N < n`. -/
-theorem coe_iterate_derivative_apply_eq_zero [NeZero (p : K)]
-    (μ : LocallyAnalyticDistribution p K) {n : ℕ} (hn : N < n)
-    {f : LocallyAnalytic p K K} (hf : f ∈ locallyPolynomial p K K N) :
-    (derivative^[n] μ : Module.Dual K (LocallyAnalytic p K K)) f = 0 := by
-  simp [iterate_derivative_apply_eq_zero hn hf]
 
 attribute [local instance] neZero_natCast_p in
 /-- **The `n`-th derivative of a nonzero bounded measure has order exactly `n`.** If `μ ≠ 0` has
