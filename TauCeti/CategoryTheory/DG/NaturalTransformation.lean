@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.DG.Functor.Basic
 public import TauCeti.CategoryTheory.DG.FullSubcategory
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
-public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
+public import TauCeti.CategoryTheory.Enriched.NaturalTransformation.Composition
 public import TauCeti.CategoryTheory.Enriched.NaturalTransformation.Inverse
 
 /-!
@@ -254,31 +254,12 @@ noncomputable instance : Category (DGFunctor R C D) where
   Hom F G := DGNatTrans F.toEnrichedFunctor G.toEnrichedFunctor
   id F := DGNatTrans.id F.toEnrichedFunctor
   comp α β := DGNatTrans.comp α β
-  id_comp := by
-    intro F G α
-    apply GradedNatTrans.ext
-    funext X
-    simp [DGNatTrans.comp_app, DGNatTrans.id_app, eHomEquiv]
-    rfl
-  comp_id := by
-    intro F G α
-    apply GradedNatTrans.ext
-    funext X
-    simp [DGNatTrans.comp_app, DGNatTrans.id_app, eHomEquiv]
-    rfl
-  assoc := by
-    intro F G H I α β γ
-    apply GradedNatTrans.ext
-    funext X
-    simp only [DGNatTrans.comp_app, eHomEquiv]
-    -- Composition of unit-shaped components reduces to ordinary composition in `Z⁰`.
-    change (ForgetEnrichment.homOf _ (α.app X) ≫
-        ForgetEnrichment.homOf _ (β.app X)) ≫
-        ForgetEnrichment.homOf _ (γ.app X) =
-      ForgetEnrichment.homOf _ (α.app X) ≫
-        (ForgetEnrichment.homOf _ (β.app X) ≫
-          ForgetEnrichment.homOf _ (γ.app X))
-    exact Category.assoc _ _ _
+  id_comp := fun α => by
+    simpa only [DGNatTrans.id, DGNatTrans.comp] using UnitGradedNatTrans.id_comp α
+  comp_id := fun α => by
+    simpa only [DGNatTrans.id, DGNatTrans.comp] using UnitGradedNatTrans.comp_id α
+  assoc := fun α β γ => by
+    simpa only [DGNatTrans.comp] using UnitGradedNatTrans.comp_assoc α β γ
 
 namespace DGFunctor
 
