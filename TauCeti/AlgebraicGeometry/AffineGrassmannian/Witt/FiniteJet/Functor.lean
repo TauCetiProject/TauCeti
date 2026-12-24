@@ -25,11 +25,12 @@ file studies the functor of rigidified lattices and the map which forgets the tr
 Two rigidifications of the same lattice differ by a unique element of `GL_n(W_h(A))`
 (`TauCeti.RigidifiedLattice.existsUnique_op_smul_eq_iff`), compatibly with base change
 (`TauCeti.AffineGrassmannian.RigidifiedWittLattice.map_op_smul`). Every lattice has a rigidification
-locally on `Spec A`, because it is locally free over the Witt vectors. So the rigidified lattices
-form a torsor over the Witt vector affine Grassmannian under `A ↦ GL_n(W_h(A))`, and the same holds
-over the bounded piece of the lattices of determinant `p ^ N`.
+locally on `Spec A`, because it is locally free over the Witt vectors. So the map which forgets the
+trivialization is locally surjective, with simply transitive actions of the groups `GL_n(W_h(A))` on
+its nonempty fibres, and the same holds over the bounded piece of the lattices of determinant
+`p ^ N`.
 
-For `N < h`, the total space of the torsor over this bounded piece is the perfection of an affine
+For `N < h`, the space of rigidified lattices of determinant `p ^ N` is the perfection of an affine
 scheme of finite type over `𝔽_p`. Following Zhu, a lattice of determinant `p ^ N` with its
 rigidification is a pair `(A, γ)` of matrices over `W_h` with `A * γ = A`, and these pairs are
 described by equations in their Witt coordinates

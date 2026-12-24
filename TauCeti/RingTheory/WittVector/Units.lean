@@ -250,9 +250,7 @@ Jacobson radical of `𝕎 R`. -/
 theorem ker_constantCoeff_le_jacobson :
     RingHom.ker (constantCoeff (p := p) (R := R)) ≤ Ring.jacobson (𝕎 R) := fun x hx ↦
   Ring.mem_jacobson_iff.mpr fun y ↦ isUnit_iff_isUnit_coeff_zero.mpr <| by
-    rw [← constantCoeff_apply, map_add, map_mul, (RingHom.mem_ker).mp hx, zero_mul, zero_add,
-      map_one]
-    exact isUnit_one
+    simp [← constantCoeff_apply, RingHom.mem_ker.mp hx]
 
 /-- In characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`. -/
 theorem p_mem_jacobson : (p : 𝕎 R) ∈ Ring.jacobson (𝕎 R) :=

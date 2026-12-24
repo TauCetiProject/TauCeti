@@ -27,12 +27,13 @@ determinant `p ^ N` with a trivialization of their reduction over the truncated 
 A matrix over `W_h(R)` is the family of the Witt coordinates of its entries, so matrices over `W_h`
 are the points of an affine space, with a generic matrix over its coordinate ring
 (`TruncatedWittVector.genericMatrix`). The Witt coordinates `det₀, …, det_{h-1}` of the determinant
-and those of `A * γ - A` are polynomials in these coordinates. The equations `det₀ = ⋯ = det_{N-1} = 0`, the invertibility of `det_N`, and for
-pairs the equation `A * γ = A` and the invertibility of the determinant of `γ`, define finitely
-presented algebras over any base ring `k`. On perfect algebras of characteristic `p` their points
-are the determinant locus and the pairs `(A, γ)`. For `k = 𝔽_p`, maps to a perfect ring factor
-uniquely through the perfection. On rings that are not perfect the models need not describe the
-locus of matrices with determinant `p ^ N` times a unit.
+and those of the entries of `A * γ` are polynomials in these coordinates. The equations
+`det₀ = ⋯ = det_{N-1} = 0`, the invertibility of `det_N`, and for pairs the equality of the Witt
+coordinates of the entries of `A * γ` and `A` and the invertibility of the determinant of `γ`,
+define finitely presented algebras over any base ring `k`. On perfect algebras of characteristic `p`
+their points are the determinant locus and the pairs `(A, γ)`. For `k = 𝔽_p`, maps to a perfect ring
+factor uniquely through the perfection. On rings that are not perfect the models need not describe
+the locus of matrices with determinant `p ^ N` times a unit.
 
 ## Main definitions
 

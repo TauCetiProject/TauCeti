@@ -85,7 +85,7 @@ noncomputable def IsLocalization.Away.quotientAlgHomEquiv :
     (L →ₐ[k] S) ≃ {φ : A →ₐ[k] S // I ≤ RingHom.ker (φ : A →+* S) ∧ IsUnit (φ f)} :=
   (algHomEquiv (Ideal.Quotient.mk I f)).trans <|
     ((Ideal.Quotient.liftₐEquiv k I).symm.subtypeEquiv fun φ ↦ by
-      rw [Ideal.Quotient.liftₐEquiv_symm_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk]).trans <|
+      simp [Ideal.Quotient.liftₐEquiv_symm_apply]).trans <|
     Equiv.subtypeSubtypeEquivSubtypeInter _ fun φ : A →ₐ[k] S ↦ IsUnit (φ f)
 
 variable {I f}

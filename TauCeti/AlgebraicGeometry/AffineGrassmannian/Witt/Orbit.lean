@@ -22,9 +22,9 @@ lattice by `g ∈ GL ι (W(R)[1/p])`, and correspond to the cosets of `GL ι (W(
 
 A general lattice need not be free. This file proves that it is free *locally on `Spec R`*: there
 are `f₁, …, f_r` generating the unit ideal of `R` such that the base change of `Λ` to each
-`W(R_{f_i})` is free, and so is a translate of the standard lattice. In other words, the quotient of
-`GL_ι(W(-)[1/p])` by `GL_ι(W(-))` is, locally for the Zariski topology, the Witt vector affine
-Grassmannian. The corresponding statement for lattices in Laurent series is
+`W(R_{f_i})` is free, and so is a translate of the standard lattice. In other words, the map
+`g ↦ g • W(-)^ι` from `GL_ι(W(-)[1/p])` to lattices is surjective locally on `Spec R`. The
+corresponding statement for lattices in Laurent series is
 `TauCeti.ProjectiveLattice.exists_finset_span_eq_top_GL_smul_standard_eq_baseChange`.
 
 ## Main results

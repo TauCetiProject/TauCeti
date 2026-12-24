@@ -56,31 +56,28 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
     [CommRing C] [Algebra A B] [Algebra A C] (hA : isPerfectFpAlgebra p (.of A))
     (hB : isPerfectFpAlgebra p (.of B)) (hC : isPerfectFpAlgebra p (.of C)) :
     isPerfectFpAlgebra p (.of (B ⊗[A] C)) := by
-  have h0 : (p : B ⊗[A] C) = 0 := by
-    rw [← map_natCast (algebraMap A (B ⊗[A] C)), show (p : A) = 0 from hA.2, map_zero]
-  refine ⟨?_, h0⟩
+  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp hA
+  have : PerfectRing B p := (isPerfectFpAlgebra_iff.mp hB).1
+  have : PerfectRing C p := (isPerfectFpAlgebra_iff.mp hC).1
+  refine isPerfectFpAlgebra_iff.mpr ⟨?_, by
+    rw [← map_natCast (algebraMap A (B ⊗[A] C)), hA0, map_zero]⟩
   rcases subsingleton_or_nontrivial (B ⊗[A] C) with h | h
   · exact .of_subsingleton _ p
   -- `A` maps to the nontrivial ring `B ⊗[A] C`, so it has characteristic `p`.
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
-  have : PerfectRing A p := hA.1
-  have : PerfectRing B p := hB.1
-  have : PerfectRing C p := hC.1
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   exact Algebra.TensorProduct.perfectRing p
 
 /-- A localization of a perfect ring with `p = 0` is perfect. -/
 theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [CommRing A]
     [CommRing B] [Algebra A B] (M : Submonoid A) [IsLocalization M B]
     (hA : isPerfectFpAlgebra p (.of A)) : isPerfectFpAlgebra p (.of B) := by
-  have h0 : (p : B) = 0 := by
-    rw [← map_natCast (algebraMap A B), show (p : A) = 0 from hA.2, map_zero]
-  refine ⟨?_, h0⟩
+  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp hA
+  refine isPerfectFpAlgebra_iff.mpr ⟨?_, by rw [← map_natCast (algebraMap A B), hA0, map_zero]⟩
   rcases subsingleton_or_nontrivial A with h | h
   · have := (algebraMap A B).codomain_trivial
     exact .of_subsingleton _ p
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
-  have : PerfectRing A p := hA.1
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   exact IsLocalization.perfectRing p M B
 
 instance : (isPerfectFpAlgebra.{u} p).IsClosedUnderIsomorphisms where
