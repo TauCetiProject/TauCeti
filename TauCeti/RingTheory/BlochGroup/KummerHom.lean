@@ -58,7 +58,8 @@ regulator, which descends the values on the Bloch group to `F(ζ)`.
 * `TauCeti.kummerValueOfPow_fiveTerm`: the five-term relation of Kummer values.
 * `TauCeti.preBloch.kummerHom_blochC`: if `F` has at least three elements, the universal torsion
   class goes to `P_ζ(0)`.
-* `TauCeti.preBloch.powerClassMap_kummerHom`: naturality in `F` and `E`.
+* `TauCeti.preBloch.powerClassMap_kummerHom`,
+  `TauCeti.extendedPreBloch.powerClassMap_kummerHom`: naturality in `F` and `E`.
 * `TauCeti.preBloch.powerClassMap_kummerHom_eq_nsmul`,
   `TauCeti.extendedPreBloch.powerClassMap_kummerHom_eq_nsmul`: the action of the `F`-endomorphisms
   of `E`.
@@ -433,19 +434,21 @@ theorem kummerHom_ofPreBloch (hn : Odd n) (hζ : ζ ^ n = 1)
     kummerHom hn hζ hE (ofPreBloch F z) = preBloch.kummerHom hζ hE z :=
   DFunLike.congr_fun (kummerHom_comp_ofPreBloch hn hζ hE) z
 
-/-- **Naturality of the Kummer homomorphism** on the extended pre-Bloch group, for a homomorphism
-`g : E →ₐ[F] E'` of extensions of `F`. Every element of `F` has an `n`-th root in `E`, and hence, by
-`g`, also in `E'`. -/
-theorem powerClassMap_kummerHom {E' : Type*} [Field E'] [Algebra F E'] (hn : Odd n)
-    (hζ : ζ ^ n = 1) (hE : ∀ a : F, ∃ x : E, x ^ n = algebraMap F E a) (g : E →ₐ[F] E')
-    (z : extendedPreBloch F) :
+/-- **Naturality of the Kummer homomorphism** on the extended pre-Bloch group. For a commutative
+square of fields formed by `f : F →+* F'` and `g : E →+* E'`, the Kummer homomorphisms at `ζ` and
+`g ζ` are compatible with the map of extended pre-Bloch groups induced by `f` and the map of power
+classes induced by `g`. Every element of `F` has an `n`-th root in `E`, and every element of `F'`
+has one in `E'`. -/
+theorem powerClassMap_kummerHom {F' E' : Type*} [Field F'] [Field E'] [Algebra F' E'] (hn : Odd n)
+    (hζ : ζ ^ n = 1) (hE : ∀ a : F, ∃ x : E, x ^ n = algebraMap F E a) {f : F →+* F'}
+    {g : E →+* E'} (hfg : g.comp (algebraMap F E) = (algebraMap F' E').comp f)
+    (hE' : ∀ a : F', ∃ x : E', x ^ n = algebraMap F' E' a) (z : extendedPreBloch F) :
     (powerClassMap n (Units.map (g : E →* E'))).toAdditive (kummerHom hn hζ hE z) =
-      kummerHom hn (by rw [← map_pow, hζ, map_one] : g ζ ^ n = 1)
-        (fun a => (hE a).elim fun x hx => ⟨g x, by rw [← map_pow, hx, g.commutes]⟩) z :=
+      kummerHom hn (by rw [← map_pow, hζ, map_one] : g ζ ^ n = 1) hE' (map f z) :=
   DFunLike.congr_fun (hom_ext (f := (powerClassMap n _).toAdditive.comp (kummerHom hn hζ hE))
-    fun X => by
-      simpa using powerClassMap_projKummerValueOfPow (f := RingHom.id F) (g := (g : E →+* E'))
-        (X := X) hζ (by ext; simp) fun a _ => ⟨hE a, hE (1 - a)⟩) z
+    (g := (kummerHom hn _ hE').comp (map f)) fun X => by
+      simpa using powerClassMap_projKummerValueOfPow (X := X) hζ hfg
+        fun a _ => ⟨hE a, hE (1 - a)⟩) z
 
 /-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer homomorphism at `ζ ^ a` is
 `b` times the Kummer homomorphism at `ζ`. -/
@@ -464,8 +467,11 @@ theorem powerClassMap_kummerHom_eq_nsmul (hn : Odd n) (hζ : ζ ^ n = 1)
     (hσ : σ ζ = ζ ^ a) (hab : a * b ≡ 1 [MOD n]) (z : extendedPreBloch F) :
     (powerClassMap n (Units.map (σ : E →* E))).toAdditive (kummerHom hn hζ hE z) =
       b • kummerHom hn hζ hE z := by
-  rw [powerClassMap_kummerHom hn hζ hE σ]
-  simp only [hσ]
+  have h := powerClassMap_kummerHom hn hζ hE (f := RingHom.id F) (g := (σ : E →+* E))
+    (by ext; simp) hE z
+  rw [map_id, AddMonoidHom.id_apply, AlgHom.toRingHom_toMonoidHom] at h
+  rw [h]
+  simp only [RingHom.coe_coe, hσ]
   exact kummerHom_pow_eq_nsmul_of_mul_modEq_one hn hζ hE hab z
 
 end extendedPreBloch

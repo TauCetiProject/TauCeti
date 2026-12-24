@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.BlochGroup.KummerSymbol
+public import TauCeti.RingTheory.BlochGroup.KummerHom
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -65,14 +66,12 @@ example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 25) [Algebra
       ¬∃ f : extendedPreBloch (ZMod 5) →+ Additive (powerClassQuotient Eˣ 2),
         ∀ X : ZMod 5, f (extendedPreBloch.mk _ (.of (X : OnePoint (ZMod 5)))) =
           ofMul (kummerValueOfPow 2 (-1 : E) X) := by
-  have : CharP E 5 := charP_of_injective_algebraMap (algebraMap (ZMod 5) E).injective 5
-  have hE (a : ZMod 5) : ∃ x : E, x ^ 2 = algebraMap (ZMod 5) E a := by
-    rcases eq_or_ne a 0 with rfl | ha
-    · exact ⟨0, by simp⟩
-    obtain ⟨x, hx⟩ := (FiniteField.isSquare_iff (by rw [ringChar.eq E 5]; decide)
-      ((map_ne_zero (algebraMap (ZMod 5) E)).2 ha)).2
-      (by rw [hcard, ← map_pow, show a ^ (25 / 2) = 1 by decide +revert, map_one])
-    exact ⟨x, by rw [sq, hx]⟩
+  have hdeg : 2 ∣ Module.finrank (ZMod 5) E := by
+    have h := Module.natCard_eq_pow_finrank (K := ZMod 5) (V := E)
+    rw [Nat.card_eq_fintype_card, hcard, Nat.card_zmod] at h
+    exact (Nat.pow_right_injective (by decide : 2 ≤ 5) (h : 5 ^ 2 = _)).dvd
+  have hE (a : ZMod 5) : ∃ x : E, x ^ 2 = algebraMap (ZMod 5) E a :=
+    (FiniteField.exists_pow_eq_algebraMap_iff Nat.prime_two).2 (.inr hdeg)
   refine ⟨hE, fun ⟨f, hf⟩ => ?_⟩
   have h2 : (2 : ZMod 5) ≠ 0 := by decide
   -- The five-term element of `(2, 1)` is `[2] - [1] + [2⁻¹]`.
@@ -90,6 +89,7 @@ example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 25) [Algebra
   have hx1 : x ^ 2 ≠ 1 := by
     rw [hx, ← map_one (algebraMap (ZMod 5) E)]
     exact (algebraMap (ZMod 5) E).injective.ne (by decide)
+  have : CharP E 5 := charP_of_injective_algebraMap (algebraMap (ZMod 5) E).injective 5
   have h := kummerValue_mul_kummerValue_inv (IsPrimitiveRoot.neg_one 5 (by decide))
     (Units.mk0 x hx0) hx1
   rw [Units.val_inv_eq_inv_val, Units.val_mk0, ← kummerValueOfPow_eq_kummerValue (by simp) hx hw,
