@@ -18,8 +18,8 @@ group at every base point. These are exactly the conditions for the functor
 
 * it is faithful and full because, in a groupoid, the morphisms `a ⟶ b` form a torsor under the
   automorphism group of `a` as soon as there is one, and `f` is bijective on these groups
-  (`ContinuousMap.IsWeakHomotopyEquivalence.bijective_fundamentalGroupMap`) and on the existence of paths
-  (`ContinuousMap.IsWeakHomotopyEquivalence.joined_iff`);
+  (`ContinuousMap.IsWeakHomotopyEquivalence.fundamentalGroup_map_bijective`) and on the existence
+  of paths (`ContinuousMap.IsWeakHomotopyEquivalence.joined_iff`);
 * it is essentially surjective because every point of `Y` is joined by a path to a point of the
   image of `f`.
 
@@ -31,7 +31,7 @@ inverse, such as a CW approximation.
 
 ## Main results
 
-* `ContinuousMap.IsWeakHomotopyEquivalence.bijective_fundamentalGroupMap`: a weak homotopy
+* `ContinuousMap.IsWeakHomotopyEquivalence.fundamentalGroup_map_bijective`: a weak homotopy
   equivalence induces a bijection of fundamental groups at every base point.
 * `ContinuousMap.IsWeakHomotopyEquivalence.isEquivalence_fundamentalGroupoidMap`: a weak homotopy
   equivalence induces an equivalence of fundamental groupoids.
@@ -47,7 +47,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {f : C(X, Y)}
 
 /-- A weak homotopy equivalence induces a bijection of fundamental groups at every base point. This
 is `ContinuousMap.IsWeakHomotopyEquivalence.mapOfEq_bijective` for `FundamentalGroup.map`. -/
-theorem bijective_fundamentalGroupMap (hf : f.IsWeakHomotopyEquivalence) (x : X) :
+theorem fundamentalGroup_map_bijective (hf : f.IsWeakHomotopyEquivalence) (x : X) :
     Function.Bijective (FundamentalGroup.map f x) := by
   rw [← FundamentalGroup.mapOfEq_rfl]
   exact hf.mapOfEq_bijective rfl
@@ -57,7 +57,7 @@ the fundamental groupoid. -/
 private theorem bijective_mapEnd (hf : f.IsWeakHomotopyEquivalence) (a : FundamentalGroupoid X) :
     Function.Bijective ((FundamentalGroupoid.map f).mapEnd a) :=
   -- `FundamentalGroup.map` is defined as `mapEnd` at `.mk a.as`, which is `a`.
-  hf.bijective_fundamentalGroupMap a.as
+  hf.fundamentalGroup_map_bijective a.as
 
 /-- **A weak homotopy equivalence induces an equivalence of fundamental groupoids.** For a weak
 homotopy equivalence `f : X → Y`, the functor `Π₁(X) ⥤ Π₁(Y)` induced by `f` is an equivalence of

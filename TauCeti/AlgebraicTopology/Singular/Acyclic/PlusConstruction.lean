@@ -155,7 +155,7 @@ theorem IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff
     (g.comp f).IsPlusConstruction x P ↔ f.IsPlusConstruction x P := by
   rw [isPlusConstruction_iff, isPlusConstruction_iff, hg.isAcyclicMap_comp_iff,
     FundamentalGroup.map_comp, MonoidHom.ker_comp_of_injective _ _
-      (hg.bijective_fundamentalGroupMap (f x)).injective]
+      (hg.fundamentalGroup_map_bijective (f x)).injective]
 
 /-! ### The trivial subgroup and the whole fundamental group -/
 
@@ -163,7 +163,7 @@ theorem IsWeakHomotopyEquivalence.isPlusConstruction_comp_iff
 base point. -/
 theorem IsWeakHomotopyEquivalence.isPlusConstruction_bot (hf : f.IsWeakHomotopyEquivalence)
     (x : X) : f.IsPlusConstruction x ⊥ :=
-  ⟨hf.isAcyclicMap, (MonoidHom.ker_eq_bot_iff _).2 (hf.bijective_fundamentalGroupMap x).injective⟩
+  ⟨hf.isAcyclicMap, (MonoidHom.ker_eq_bot_iff _).2 (hf.fundamentalGroup_map_bijective x).injective⟩
 
 /-- The identity is a plus construction relative to the trivial subgroup. -/
 theorem isPlusConstruction_id (x : X) : (ContinuousMap.id X).IsPlusConstruction x ⊥ :=

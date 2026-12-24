@@ -271,9 +271,9 @@ theorem range_fundamentalGroupMap_proj :
       rw [MappingPathSpace.proj_apply, proj_apply]
       exact congrArg Prod.fst (endpointHomeomorph_val f y z)
   rw [← hr]
+  have hq := (MappingPathSpace.isWeakHomotopyEquivalence_proj f).fundamentalGroup_map_bijective
   exact range_eq_ker_of_comp (p := p.hom) (MappingPathSpace.comp_proj_homotopic_endpoint f) e
-    (h.isWeakHomotopyEquivalence.bijective_fundamentalGroupMap e).surjective
-    ((MappingPathSpace.isWeakHomotopyEquivalence_proj f).bijective_fundamentalGroupMap _).surjective
+    (h.isWeakHomotopyEquivalence.fundamentalGroup_map_bijective e).surjective (hq _).surjective
     (TopCat.range_fundamentalGroupMap_fiberι hp (h e))
 
 /-- Let `e'` be the point of the homotopy fibre obtained from `e` by concatenating the constant
@@ -318,7 +318,7 @@ theorem ker_fundamentalGroupMap_proj_le_center :
   have hT' : T.IsWeakHomotopyEquivalence :=
     .of_homotopic .id ⟨(transport_refl_homotopicWith f y).symm.some.toHomotopy⟩
   have hT : Function.Injective (FundamentalGroup.map T e) :=
-    (hT'.bijective_fundamentalGroupMap e).injective
+    (hT'.fundamentalGroup_map_bijective e).injective
   have hTc : FundamentalGroup.map T e c ∈ (FundamentalGroup.map (proj f y) (T e)).ker := by
     have h : proj f y (T e) = proj f y e := DFunLike.congr_fun (proj_comp_transport f _) e
     rw [← FundamentalGroup.ker_mapOfEq _ h, MonoidHom.mem_ker, ← FundamentalGroup.mapOfEq_rfl,

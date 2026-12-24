@@ -148,7 +148,7 @@ theorem isPerfect_ker_fundamentalGroupMap (hf : f.IsAcyclicMap) (x : X) :
 groups.** -/
 theorem isWeakHomotopyEquivalence_iff (hf : f.IsAcyclicMap) :
     f.IsWeakHomotopyEquivalence ↔ ∀ x, Function.Injective (FundamentalGroup.map f x) := by
-  refine ⟨fun h x ↦ (h.bijective_fundamentalGroupMap x).injective, fun h ↦
+  refine ⟨fun h x ↦ (h.fundamentalGroup_map_bijective x).injective, fun h ↦
     (isWeakHomotopyEquivalence_iff_forall_mappingPathFiber f).2 fun y ↦ ?_⟩
   -- The fundamental group of the homotopy fibre is perfect and commutative, hence trivial.
   have := hf.isAcyclicSpace y
