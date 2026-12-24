@@ -88,6 +88,11 @@ abbrev HopfLinkSurgeryHomology (s : Fin 2 → ℤ) : Type :=
 def mergeVariables : MvPolynomial (Fin 2) (ZMod 2) →+* Polynomial (ZMod 2) :=
   (aeval fun _ => Polynomial.X : MvPolynomial (Fin 2) (ZMod 2) →ₐ[ZMod 2] _).toRingHom
 
+/-- `mergeVariables p` is the evaluation `p(U, U)`. -/
+theorem mergeVariables_apply (p : MvPolynomial (Fin 2) (ZMod 2)) :
+    mergeVariables p = aeval (fun _ => Polynomial.X) p := by
+  rw [mergeVariables, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
 @[simp]
 theorem mergeVariables_X (q : Fin 2) : mergeVariables (X q) = Polynomial.X :=
   aeval_X _ q

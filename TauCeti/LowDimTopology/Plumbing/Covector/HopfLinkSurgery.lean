@@ -130,17 +130,14 @@ theorem hopfLinkSurgeryCovector_of_notMem (n : Fin 2 → ℤ) {S : Finset (Fin 2
 /-- At every vertex, each characteristic covector is matched with exactly one `s`. -/
 theorem hopfLinkSurgeryCovector_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
     Function.Bijective (hopfLinkSurgeryCovector n S) := by
+  -- Both reparametrizations of `s` act on the two coordinates by equivalences of `ℤ`.
+  have key (e₀ e₁ : ℤ ≃ ℤ) : Function.Bijective fun s : Fin 2 → ℤ => ![e₀ (s 0), e₁ (s 1)] :=
+    ((finTwoArrowEquiv ℤ).trans ((e₀.prodCongr e₁).trans (finTwoArrowEquiv ℤ).symm)).bijective
   by_cases h : 1 ∈ S
   · rw [funext (hopfLinkSurgeryCovector_of_mem n h)]
-    refine (twoVertexCovector_bijective n).comp (Function.bijective_iff_has_inverse.2
-      ⟨fun t => ![t 0, n 1 - t 1], fun s => ?_, fun s => ?_⟩) <;>
-    · ext q
-      fin_cases q <;> simp
+    exact (twoVertexCovector_bijective n).comp (key (Equiv.refl ℤ) (Equiv.subLeft (n 1)))
   · rw [funext (hopfLinkSurgeryCovector_of_notMem n h)]
-    refine (twoVertexCovector_bijective n).comp (Function.bijective_iff_has_inverse.2
-      ⟨fun t => ![t 0 + 1, -t 1], fun s => ?_, fun s => ?_⟩) <;>
-    · ext q
-      fin_cases q <;> simp
+    exact (twoVertexCovector_bijective n).comp (key (Equiv.subRight 1) (Equiv.neg ℤ))
 
 /-- The additive map underlying the comparison at the vertex `S`: the towers componentwise, then
 the reindexing of the summands by the covectors `hopfLinkSurgeryCovector n S s`. -/
@@ -155,11 +152,20 @@ private def hopfLinkSurgeryVertexAddMap (n : Fin 2 → ℤ) (S : Finset (Fin 2))
 private theorem hopfLinkSurgeryVertexAddMap_apply (n : Fin 2 → ℤ) (S : Finset (Fin 2))
     (x : HopfLinkSurgeryVertex S) (s : Fin 2 → ℤ) :
     hopfLinkSurgeryVertexAddMap n S x (hopfLinkSurgeryCovector n S s) = hopfLinkTower _ (x s) := by
-  rw [hopfLinkSurgeryVertexAddMap, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-    AddEquiv.coe_toAddMonoidHom, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
-    Equiv.ofBijective_symm_apply_apply, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
-    ← finsuppLEquivDirectSum_apply PlumbingCoefficient, LinearEquiv.apply_symm_apply,
+  simp only [hopfLinkSurgeryVertexAddMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply, Equiv.ofBijective_symm_apply_apply,
+    LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
+  rw [← finsuppLEquivDirectSum_apply PlumbingCoefficient, LinearEquiv.apply_symm_apply,
     DirectSum.map_apply, LinearMap.toAddMonoidHom_coe]
+
+private theorem hopfLinkSurgeryVertexAddMap_smul (n : Fin 2 → ℤ) (S : Finset (Fin 2))
+    (p : MvPolynomial (Fin 2) (ZMod 2)) (x : HopfLinkSurgeryVertex S) :
+    hopfLinkSurgeryVertexAddMap n S (p • x) =
+      mergeVariables p • hopfLinkSurgeryVertexAddMap n S x :=
+  Finsupp.ext fun K => by
+    obtain ⟨s, rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
+    rw [smul_apply, hopfLinkSurgeryVertexAddMap_apply, hopfLinkSurgeryVertexAddMap_apply,
+      DirectSum.smul_apply, LinearMap.map_smulₛₗ]
 
 private theorem hopfLinkSurgeryVertexAddMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
     Function.Bijective (hopfLinkSurgeryVertexAddMap n S) :=
@@ -174,12 +180,11 @@ def hopfLinkSurgeryVertexMap (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
     HopfLinkSurgeryVertex S →ₛₗ[mergeVariables]
       (twoVertexPlumbing n).characteristicVectors →₀ PlumbingCoefficient where
   __ := hopfLinkSurgeryVertexAddMap n S
-  map_smul' p x := Finsupp.ext fun K => by
-    obtain ⟨s, rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
-    change hopfLinkSurgeryVertexAddMap n S (p • x) _ =
-      (mergeVariables p • hopfLinkSurgeryVertexAddMap n S x) _
-    rw [smul_apply, hopfLinkSurgeryVertexAddMap_apply, hopfLinkSurgeryVertexAddMap_apply,
-      DirectSum.smul_apply, LinearMap.map_smulₛₗ]
+  map_smul' := hopfLinkSurgeryVertexAddMap_smul n S
+
+private theorem coe_hopfLinkSurgeryVertexMap (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
+    ⇑(hopfLinkSurgeryVertexMap n S) = hopfLinkSurgeryVertexAddMap n S :=
+  rfl
 
 /-- The coefficient of the covector matched with `s` is the value in the tower of the component
 at `s`. -/
@@ -194,13 +199,12 @@ theorem hopfLinkSurgeryVertexMap_lof (n : Fin 2 → ℤ) (S : Finset (Fin 2)) (s
     hopfLinkSurgeryVertexMap n S (DirectSum.lof (MvPolynomial (Fin 2) (ZMod 2)) _ _ s c) =
       Finsupp.single (hopfLinkSurgeryCovector n S s) (hopfLinkTower _ c) := by
   classical
-  refine Finsupp.ext fun K => ?_
-  obtain ⟨s', rfl⟩ := (hopfLinkSurgeryCovector_bijective n S).2 K
-  rw [hopfLinkSurgeryVertexMap_apply]
-  rcases eq_or_ne s s' with rfl | h
-  · rw [Finsupp.single_eq_same, DirectSum.lof_apply]
-  · rw [Finsupp.single_eq_of_ne' ((hopfLinkSurgeryCovector_bijective n S).1.ne h),
-      DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ h.symm, map_zero]
+  simp only [coe_hopfLinkSurgeryVertexMap, hopfLinkSurgeryVertexAddMap, AddMonoidHom.comp_apply,
+    DirectSum.lof_eq_of, DirectSum.map_of, LinearMap.toAddMonoidHom_coe,
+    LinearEquiv.coe_toLinearMap]
+  rw [← DirectSum.lof_eq_of PlumbingCoefficient, finsuppLEquivDirectSum_symm_lof]
+  simp only [AddEquiv.coe_toAddMonoidHom, Finsupp.domCongr_apply, Finsupp.equivMapDomain_single,
+    Equiv.ofBijective_apply]
 
 /-- The comparison at every vertex is bijective. -/
 theorem hopfLinkSurgeryVertexMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
@@ -296,7 +300,7 @@ theorem hopfLinkTowerExponent_sub_eq_faceExponent_zero (n : Fin 2 → ℤ) {S : 
   · have hl := natCast_characteristicLowerFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] 0
     have hu := natCast_characteristicUpperFaceExponent_twoVertexCovector_univ n
-      ![s 0 - 1, -s 1] (Finset.mem_univ 0)
+      ![s 0 - 1, -s 1] 0
     simp only [hopfLinkSurgeryCovector_of_notMem n (Finset.notMem_empty 1), Finset.compl_empty,
       hopfLinkSurgeryIndex_empty, sub_zero, Matrix.cons_val_zero, Matrix.cons_val_one] at hl hu ⊢
     constructor <;> split_ifs <;> omega
@@ -326,7 +330,7 @@ theorem hopfLinkTowerExponent_sub_eq_faceExponent_one (n : Fin 2 → ℤ) {S : F
   · have hl := natCast_characteristicLowerFaceExponent_twoVertexCovector_univ n
       ![s 0 - 1, -s 1] 1
     have hu := natCast_characteristicUpperFaceExponent_twoVertexCovector_univ n
-      ![s 0 - 1, -s 1] (Finset.mem_univ 1)
+      ![s 0 - 1, -s 1] 1
     simp only [Finset.compl_empty, hopfLinkSurgeryIndex_empty, sub_self, Matrix.cons_val_zero,
       Matrix.cons_val_one] at hl hu ⊢
     constructor <;> split_ifs <;> omega

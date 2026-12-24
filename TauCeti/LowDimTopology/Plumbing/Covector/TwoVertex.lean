@@ -149,8 +149,9 @@ theorem characteristicLowerFaceExponent_twoVertexCovector_singleton (n t : Fin 2
 
 /-- The upper face of the edge `[K_t, {v}]` has exponent `max(0, t_v)`. -/
 theorem characteristicUpperFaceExponent_twoVertexCovector_singleton (n t : Fin 2 → ℤ)
-    {v : Fin 2} (hv : v ∈ ({v} : Finset (Fin 2))) :
-    (twoVertexPlumbing n).characteristicUpperFaceExponent (twoVertexCovector n t) 0 {v} hv =
+    (v : Fin 2) :
+    (twoVertexPlumbing n).characteristicUpperFaceExponent (twoVertexCovector n t) 0 {v}
+        (Finset.mem_singleton_self v) =
       (t v).toNat := by
   simp
   omega
@@ -169,9 +170,9 @@ theorem natCast_characteristicLowerFaceExponent_twoVertexCovector_univ (n t : Fi
 /-- The upper face of the square `[K_t, {v₀, v₁}]` in the direction `v` has exponent
 `max(0, -t₀, -t₁, -(t₀ + t₁ + 1)) - max(-t_v, -(t₀ + t₁ + 1))`. -/
 theorem natCast_characteristicUpperFaceExponent_twoVertexCovector_univ (n t : Fin 2 → ℤ)
-    {v : Fin 2} (hv : v ∈ Finset.univ) :
+    (v : Fin 2) :
     ((twoVertexPlumbing n).characteristicUpperFaceExponent (twoVertexCovector n t) 0
-        Finset.univ hv : ℤ) =
+        Finset.univ (Finset.mem_univ v) : ℤ) =
       max (max 0 (-t 1)) (max (-t 0) (-(t 0 + t 1 + 1))) -
         max (-t v) (-(t 0 + t 1 + 1)) := by
   rw [characteristicUpperFaceExponent_natCast, characteristicCubeWeight_twoVertexCovector_univ,
