@@ -115,8 +115,11 @@ private theorem exists_abs_sub_le_of_neighborFacet (hp : p ≠ ⊤) (k : ℕ) (�
         T (W1p.restrictL (M.cellOpen_le_domainOpens i)
           (u - (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k q)).val)) =
         q.val x - r.val x := by
-    rw [← map_sub, ← map_sub, sub_sub_sub_cancel_left, ← coe_lagrangeEquivW1p_sub,
-      ← map_sub]
+    have hqr : (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k q)).val -
+        (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k r)).val =
+        (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k (q - r))).val := by
+      simp only [map_sub, Submodule.coe_sub]
+    rw [← map_sub, ← map_sub, sub_sub_sub_cancel_left, hqr]
     exact hrep _ (q - r).property _ (M.value_restrictL_lagrangeOfPolynomial_ae (q - r) i)
   rw [← h₃]
   refine (abs_sub _ _).trans ((add_le_add h₂ h₁).trans_eq ?_)
@@ -242,8 +245,11 @@ private theorem exists_cellNorm_sub_le_sum (hp : p ≠ ⊤) (hk : 0 < k) (σ : �
     exact hnode M hσ hM (hL ⟨x, hx⟩) u q i ha
   rw [show ((n + 1 : ℕ) : ℝ) / p.toReal = e by
     rw [he, ENNReal.toReal_div, ENNReal.toReal_one]; push_cast; ring] at h
-  rw [coe_lagrangeEquivW1p_sub, mul_assoc C₂, mul_left_comm _ C₁, ← mul_assoc C₂,
-    Finset.mul_sum] at h
+  have hsub : (M.lagrangeEquivW1p k p (v - M.lagrangeOfPolynomial k (q i))).val =
+      (M.lagrangeEquivW1p k p v).val -
+        (M.lagrangeEquivW1p k p (M.lagrangeOfPolynomial k (q i))).val := by
+    simp only [map_sub, Submodule.coe_sub]
+  rw [hsub, mul_assoc C₂, mul_left_comm _ C₁, ← mul_assoc C₂, Finset.mul_sum] at h
   -- The powers of the comparable diameters cancel.
   have hsum : ∑ j ∈ S, (M.cell i).cellDiam ^ e * ((M.cell j).cellDiam ^ (-e) * Y j) ≤
       κ ^ e * ∑ j ∈ S, Y j := by

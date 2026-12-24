@@ -239,13 +239,6 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
-/-- The Sobolev version of a difference of Lagrange functions is the difference of their Sobolev
-versions in `W^{1,p}` of the open mesh domain. -/
-theorem coe_lagrangeEquivW1p_sub (v w : M.lagrangeSpace k) :
-    (M.lagrangeEquivW1p k p (v - w) : W1p volume M.domainOpens p) =
-      M.lagrangeEquivW1p k p v - M.lagrangeEquivW1p k p w := by
-  simp only [map_sub, Submodule.coe_sub]
-
 /-- The Sobolev version of a Lagrange function does not depend on the degree at which it is
 taken. -/
 theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpace k) :

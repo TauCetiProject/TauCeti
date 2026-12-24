@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
-public import TauCeti.NumericalAnalysis.FiniteElement.CellNorm
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Norm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
