@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Unimodular
 public import TauCeti.RingTheory.LocalRing.Basic
+import Mathlib.LinearAlgebra.Transvection.Basic
 
 /-!
 # Bass stable range of a ring
@@ -54,6 +55,10 @@ This file develops the ring-theoretic properties of `HasStableRangeLE`:
   subset of cardinality at least `s`.
 * `TauCeti.HasStableRangeLE.exists_add_smul_dotProduct_eq_one`: the same shortening in
   coordinates, with a functional vanishing at the shortened coordinate.
+* `TauCeti.HasStableRangeLE.exists_sum_add_mul_mul_eq_one`: shortening a unimodular vector of
+  `Rⁿ × N`, for any module `N`, into `Rⁿ`.
+* `TauCeti.HasStableRangeLE.exists_equiv_apply_zero_eq_one`: an automorphism of `Rⁿ⁺¹ × N` fixing
+  the coordinate in `N` makes the first coordinate of a unimodular vector equal to `1`.
 * `TauCeti.hasStableRangeLE_iff_forall_le`: equivalence with shortening all rows of length at least
   `s + 1` (Vaserstein).
 * `TauCeti.HasStableRangeLE.mono`: monotonicity in the bound `s`.
@@ -329,6 +334,62 @@ theorem HasStableRangeLE.exists_add_smul_dotProduct_eq_one {R ι : Type*} [Ring 
   rw [dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ i₀, ← hb]
   simp only [ext, ↓reduceDIte, mul_zero, zero_add]
   exact Finset.sum_congr rfl fun i _ => by simp [i.property]
+
+/-- **Shortening a unimodular vector.** In stable range at most `r ≤ n`, a unimodular vector `v` of
+`Rⁿ × N` becomes unimodular in `Rⁿ`, with a functional given by `u`, after adding to its component
+in `Rⁿ` a multiple `q v.2 • c` depending linearly on its component in `N`. -/
+theorem HasStableRangeLE.exists_sum_add_mul_mul_eq_one {R N : Type*} [Ring R] [AddCommGroup N]
+    [Module R N] {n r : ℕ} (hR : HasStableRangeLE R r) (hr : r ≤ n)
+    {v : (Fin n → R) × N} (hv : Module.IsUnimodular R v) :
+    ∃ (q : N →ₗ[R] R) (c u : Fin n → R), ∑ i, (v.1 i + q v.2 * c i) * u i = 1 := by
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.1 hv
+  let q : N →ₗ[R] R := f ∘ₗ LinearMap.inr R _ N
+  have hfq : ∑ i, v.1 i * f (fun j ↦ if i = j then 1 else 0, 0) + q v.2 = 1 := by
+    have h := (f ∘ₗ LinearMap.inl R (Fin n → R) N).pi_apply_eq_sum_univ v.1
+    simp only [LinearMap.comp_apply, LinearMap.inl_apply, smul_eq_mul] at h
+    rw [← h, LinearMap.comp_apply, LinearMap.inr_apply, ← map_add, Prod.fst_add_snd, hf]
+  obtain ⟨c, hc⟩ := hR.exists_isUnimodular_add_mul (ι := Fin n) (by simpa using hr)
+    (a := v.1) (d := q v.2) (Module.isUnimodular_pi_iff.2
+      ⟨Sum.elim (fun i ↦ f (fun j ↦ if i = j then 1 else 0, 0)) 1, by simpa using hfq⟩)
+  obtain ⟨u, hu⟩ := Module.isUnimodular_pi_iff.1 hc
+  exact ⟨q, c, u, hu⟩
+
+/-- **Normalising a unimodular vector.** In stable range at most `r ≤ n`, a linear automorphism of
+`Rⁿ⁺¹ × N` fixing the coordinate in `N` makes the first coordinate of a given unimodular vector
+equal to `1`. -/
+theorem HasStableRangeLE.exists_equiv_apply_zero_eq_one {R N : Type*} [Ring R] [AddCommGroup N]
+    [Module R N] {n r : ℕ} (hR : HasStableRangeLE R r) (hr : r ≤ n)
+    {v : (Fin (n + 1) → R) × N} (hv : Module.IsUnimodular R v) :
+    ∃ e : ((Fin (n + 1) → R) × N) ≃ₗ[R] ((Fin (n + 1) → R) × N),
+      (∀ x, (e x).2 = x.2) ∧ (e v).1 0 = 1 := by
+  -- move the first coordinate of `v` to the complement of `Rⁿ`
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.1 hv
+  let g : (Fin n → R) × (R × N) →ₗ[R] (Fin (n + 1) → R) × N :=
+    ((Fin.consLinearEquiv R fun _ ↦ R).toLinearMap ∘ₗ
+      (LinearMap.fst R R N ∘ₗ LinearMap.snd R _ _).prod (LinearMap.fst R _ _)).prod
+      (LinearMap.snd R R N ∘ₗ LinearMap.snd R _ _)
+  obtain ⟨q', c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one hr
+    (v := (Fin.tail v.1, (v.1 0, v.2)))
+    (Module.isUnimodular_of_apply_eq_one (f := f ∘ₗ g) (by simpa [g, Fin.consLinearEquiv] using hf))
+  -- a first transvection shortens the first coordinate and the component in `N` into the last `n`
+  -- coordinates, on which the functional `u` then takes the value `1`; a second one corrects the
+  -- first coordinate by a multiple of this functional
+  let q : (Fin (n + 1) → R) × N →ₗ[R] R :=
+    q' ∘ₗ (LinearMap.proj 0).prodMap LinearMap.id
+  let s : (Fin (n + 1) → R) × N →ₗ[R] R :=
+    (∑ i : Fin n, (LinearMap.proj i.succ ∘ₗ LinearMap.fst R _ N).smulRight (u i)).smulRight
+      (1 - v.1 0)
+  have hqa (x : (Fin (n + 1) → R) × N) : q x = q' (x.1 0, x.2) := by simp [q]
+  have hsa (x : (Fin (n + 1) → R) × N) : s x = (∑ i, x.1 (Fin.succ i) * u i) * (1 - v.1 0) := by
+    simp [s]
+  have hq : q (Fin.cons 0 c, 0) = 0 := by
+    simp [hqa, ← Prod.zero_eq_mk]
+  have hs : s (Pi.single 0 1, 0) = 0 := by simp [hsa]
+  refine ⟨(LinearEquiv.transvection hq).trans (LinearEquiv.transvection hs), fun x ↦ ?_, ?_⟩
+  · simp [LinearMap.transvection.apply]
+  · have hu' : ∑ i : Fin n, (v.1 i.succ + q' (v.1 0, v.2) * c i) * u i = 1 := by
+      simpa [Fin.tail] using hu
+    simp [LinearMap.transvection.apply, hsa, hqa, hu']
 
 /-- **Vaserstein's first theorem:** `HasStableRangeLE R s` holds if and only if every unimodular
 `(m + 1)`-row of length `m ≥ s` can be shortened to a unimodular `m`-row. -/

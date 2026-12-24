@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.WordComplex
 public import TauCeti.LinearAlgebra.Unimodular.List.Basic
 public import TauCeti.RingTheory.StableRange
-import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Unimodular
 
 /-!
@@ -221,24 +220,6 @@ private theorem isWordExactAt_of_apply_zero_eq_one {v : (Fin (n + 1) → R) × N
   · rw [List.map_map]
     exact (List.map_congr_left fun x hx ↦ hιφ x (hl.1 x hx).1).trans (List.map_id l)
 
-/-- **Shortening a unimodular vector.** In stable range at most `r ≤ n`, a unimodular vector `v` of
-`Rⁿ × N` becomes unimodular in `Rⁿ`, with a functional given by `u`, after adding to its component
-in `Rⁿ` a multiple `q v.2 • c` depending linearly on its component in `N`. -/
-private theorem HasStableRangeLE.exists_sum_add_mul_mul_eq_one (hR : HasStableRangeLE R r)
-    (hr : r ≤ n) {v : (Fin n → R) × N} (hv : Module.IsUnimodular R v) :
-    ∃ (q : N →ₗ[R] R) (c u : Fin n → R), ∑ i, (v.1 i + q v.2 * c i) * u i = 1 := by
-  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.1 hv
-  let q : N →ₗ[R] R := f ∘ₗ LinearMap.inr R _ N
-  have hfq : ∑ i, v.1 i * f (fun j ↦ if i = j then 1 else 0, 0) + q v.2 = 1 := by
-    have h := (f ∘ₗ LinearMap.inl R (Fin n → R) N).pi_apply_eq_sum_univ v.1
-    simp only [LinearMap.comp_apply, LinearMap.inl_apply, smul_eq_mul] at h
-    rw [← h, LinearMap.comp_apply, LinearMap.inr_apply, ← map_add, Prod.fst_add_snd, hf]
-  obtain ⟨c, hc⟩ := hR.exists_isUnimodular_add_mul (ι := Fin n) (by simpa using hr)
-    (a := v.1) (d := q v.2) (Module.isUnimodular_pi_iff.2
-      ⟨Sum.elim (fun i ↦ f (fun j ↦ if i = j then 1 else 0, 0)) 1, by simpa using hfq⟩)
-  obtain ⟨u, hu⟩ := Module.isUnimodular_pi_iff.1 hc
-  exact ⟨q, c, u, hu⟩
-
 variable (R n N) in
 /-- Moving the first coordinate of `Rⁿ⁺¹` to the complement: `Rⁿ⁺¹ × N ≃ Rⁿ × (R × N)`. -/
 private def splitZero : ((Fin (n + 1) → R) × N) ≃ₗ[R] (Fin n → R) × (R × N) :=
@@ -248,36 +229,6 @@ private def splitZero : ((Fin (n + 1) → R) × N) ≃ₗ[R] (Fin n → R) × (R
 private theorem splitZero_apply (x : (Fin (n + 1) → R) × N) :
     splitZero R N n x = (Fin.tail x.1, (x.1 0, x.2)) := by
   simp [splitZero, Fin.consLinearEquiv]
-
-/-- **Normalising a unimodular vector.** In stable range at most `r ≤ n`, a linear automorphism of
-`Rⁿ⁺¹ × N` fixing the coordinate in `N` makes the first coordinate of a given unimodular vector
-equal to `1`. -/
-private theorem HasStableRangeLE.exists_equiv_apply_zero_eq_one (hR : HasStableRangeLE R r)
-    (hr : r ≤ n) {v : (Fin (n + 1) → R) × N} (hv : Module.IsUnimodular R v) :
-    ∃ e : ((Fin (n + 1) → R) × N) ≃ₗ[R] ((Fin (n + 1) → R) × N),
-      (∀ x, (e x).2 = x.2) ∧ (e v).1 0 = 1 := by
-  obtain ⟨q', c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one hr
-    ((splitZero R N n).isUnimodular_apply_iff.2 hv)
-  -- a first transvection shortens the first coordinate and the component in `N` into the last `n`
-  -- coordinates, on which the functional `u` then takes the value `1`; a second one corrects the
-  -- first coordinate by a multiple of this functional
-  let q : (Fin (n + 1) → R) × N →ₗ[R] R :=
-    q' ∘ₗ LinearMap.snd R _ _ ∘ₗ (splitZero R N n).toLinearMap
-  let s : (Fin (n + 1) → R) × N →ₗ[R] R :=
-    (∑ i : Fin n, (LinearMap.proj i.succ ∘ₗ LinearMap.fst R _ N).smulRight (u i)).smulRight
-      (1 - v.1 0)
-  have hqa (x : (Fin (n + 1) → R) × N) : q x = q' (x.1 0, x.2) := by
-    simp [q, splitZero_apply]
-  have hsa (x : (Fin (n + 1) → R) × N) : s x = (∑ i, x.1 (Fin.succ i) * u i) * (1 - v.1 0) := by
-    simp [s]
-  have hq : q (Fin.cons 0 c, 0) = 0 := by
-    simp [hqa, ← Prod.zero_eq_mk]
-  have hs : s (Pi.single 0 1, 0) = 0 := by simp [hsa]
-  refine ⟨(LinearEquiv.transvection hq).trans (LinearEquiv.transvection hs), fun x ↦ ?_, ?_⟩
-  · simp [LinearMap.transvection.apply]
-  · have hu' : ∑ i : Fin n, (v.1 i.succ + q' (v.1 0, v.2) * c i) * u i = 1 := by
-      simpa [splitZero_apply, Fin.tail] using hu
-    simp [LinearMap.transvection.apply, hsa, hqa, hu']
 
 /-- The inductive step for lists completed by a nonempty list. -/
 private theorem HasStableRangeLE.isWordExactAt_cons (hR : HasStableRangeLE R r) (hr : r ≤ n)

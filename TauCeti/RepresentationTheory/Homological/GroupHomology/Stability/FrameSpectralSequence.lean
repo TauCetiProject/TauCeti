@@ -10,7 +10,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
 public import TauCeti.RingTheory.Jacobson.Semilocal
+public import TauCeti.RingTheory.StableRange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.StableRange
+import TauCeti.RingTheory.StableRange.Semilocal
 
 /-!
 # The spectral sequence of `GL_n` acting on the frame complex over a semilocal ring
@@ -35,7 +38,9 @@ file identifies its first page and a range in which its abutment vanishes.
 * **The abutment.** The frame complex is exact in every degree `p < n`
   (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the hyperhomology vanishes in every
   degree `< n` (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`). This holds over every
-  semilocal ring, commutative or not.
+  semilocal ring, commutative or not, and over a ring of Bass stable range at most `r` in the
+  degrees `i` with `i + r ≤ n`
+  (`TauCeti.HasStableRangeLE.isZero_groupHyperhomology_frameSystem`).
 
 When every residue field of `R` is infinite, the Nesterenko–Suslin property, that
 `g ↦ diag(g, 1)` induces isomorphisms `H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))`, then rewrites the
@@ -50,6 +55,8 @@ first page as `E¹_(p,q) ≅ H_q(GL_{n-p}(R))`.
 ## Main results
 
 * `TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`: `E¹_(p,q) = 0` for `p > n`.
+* `TauCeti.HasStableRangeLE.isZero_groupHyperhomology_frameSystem`: over a ring of Bass stable
+  range at most `r`, `H_i(GL_n(R); C) = 0` for `i + r ≤ n`.
 * `TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`: over a semilocal ring,
   `H_i(GL_n(R); C) = 0` for `i < n`.
 
@@ -134,13 +141,23 @@ theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u}
   exact (groupHomology.functor k _ q).map_isZero
     ((Rep.isZero_ofMulAction_of_isEmpty).of_iso ((frameSystem R m).chainComplexXIso k p))
 
+/-- **Vanishing of the abutment in the stable range.** Over a ring of Bass stable range at most `r`,
+the group hyperhomology of `GL(Rᵐ)` with coefficients in the augmented frame complex of `Rᵐ`
+vanishes in every degree `i` with `i + r ≤ card m`, the complex being exact in the degrees
+`≤ i`. -/
+theorem HasStableRangeLE.isZero_groupHyperhomology_frameSystem {R : Type u} [Ring R] {r : ℕ}
+    (hR : HasStableRangeLE R r) {m : Type u} [Fintype m] [DecidableEq m] {i : ℕ}
+    (hi : i + r ≤ Fintype.card m) :
+    IsZero (((frameSystem R m).chainComplex k).groupHyperhomology i) :=
+  HomologicalComplex.isZero_groupHyperhomology_of_exactAt _ i fun _ hj ↦
+    hR.frameSystem_chainComplex_exactAt k (by omega)
+
 /-- **Vanishing of the abutment.** Over a semilocal ring, the group hyperhomology of `GL(Rᵐ)` with
 coefficients in the augmented frame complex of `Rᵐ` vanishes in every degree below the rank
 `card m`, the complex being exact in those degrees. -/
 theorem isZero_groupHyperhomology_frameSystem_of_lt {R : Type u} [Ring R] [IsSemilocalRing R]
     {m : Type u} [Fintype m] [DecidableEq m] {i : ℕ} (hi : i < Fintype.card m) :
     IsZero (((frameSystem R m).chainComplex k).groupHyperhomology i) :=
-  HomologicalComplex.isZero_groupHyperhomology_of_exactAt _ i fun _ hj ↦
-    frameSystem_chainComplex_exactAt_of_lt k (hj.trans_lt hi)
+  (hasStableRangeLE_one_of_isSemilocalRing R).isZero_groupHyperhomology_frameSystem hi
 
 end TauCeti
