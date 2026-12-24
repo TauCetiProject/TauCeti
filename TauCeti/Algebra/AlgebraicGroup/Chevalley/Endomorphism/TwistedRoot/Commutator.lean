@@ -306,8 +306,8 @@ theorem twistedNorm_mem_sup_fixedSubgroup_inf_subsystemPoints_of_mem_closure {g 
       (hmem γ v)).symm
   refine F.twistedNorm_mem_of_mem_closure (fun a ha b hb i hi j hj =>
     D.commute_iterate_of_mem_closure_rootPair hF hρ hcent
-      (Subgroup.closure_mono Set.inter_subset_left ha)
-      (Subgroup.closure_mono Set.inter_subset_left hb) hi hj) ?_ hg
+      (Subgroup.subset_closure (Set.inter_subset_left ha))
+      (Subgroup.subset_closure (Set.inter_subset_left hb)) hi hj) ?_ hg
   rintro _ ⟨⟨u, rfl⟩ | ⟨u, rfl⟩, ha⟩
   · exact Subgroup.mem_sup_left ⟨D.twistedNorm_rootSubgroupPoints_mem_fixedSubgroup hF hpos ha,
       D.twistedNorm_rootSubgroupPoints_mem_subsystemPoints hF _ u⟩
