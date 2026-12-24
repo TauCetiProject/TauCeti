@@ -74,14 +74,17 @@ def restrictHom : submoduleStabilizer S →* Isometry (L.restrict S) (L.restrict
     ext x : 1
     obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
     rw [restrictOfMapEq_apply, carrierEquiv_one_apply]
-    exact congrArg _ (Subtype.ext (carrierEquiv_one_apply _))
+    refine congrArg _ (Subtype.ext ?_)
+    rw [LinearEquiv.ofSubmodules_apply, Subgroup.coe_one, carrierEquiv_one_apply]
   map_mul' g h := by
     apply carrierEquiv_injective
     ext x : 1
     obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
     rw [restrictOfMapEq_apply, carrierEquiv_mul_apply, restrictOfMapEq_apply,
       restrictOfMapEq_apply]
-    exact congrArg _ (Subtype.ext (carrierEquiv_mul_apply g.val h.val _))
+    refine congrArg _ (Subtype.ext ?_)
+    rw [LinearEquiv.ofSubmodules_apply, Subgroup.coe_mul, carrierEquiv_mul_apply,
+      LinearEquiv.ofSubmodules_apply, LinearEquiv.ofSubmodules_apply]
 
 @[simp] theorem restrictHom_apply (g : submoduleStabilizer S) (x : S) :
     (restrictHom S g).carrierEquiv (L.restrictCarrierEquiv S x) =
@@ -97,12 +100,15 @@ theorem mem_ker_restrictHom_iff (g : submoduleStabilizer S) :
   · intro hg x hx
     have h := restrictHom_apply S g ⟨x, hx⟩
     rw [hg, carrierEquiv_one_apply] at h
-    exact congrArg Subtype.val ((L.restrictCarrierEquiv _).injective h.symm)
+    have he := congrArg Subtype.val ((L.restrictCarrierEquiv _).injective h.symm)
+    rw [LinearEquiv.ofSubmodules_apply] at he
+    exact he
   · intro hg
     apply carrierEquiv_injective
     ext x : 1
     obtain ⟨x, rfl⟩ := (L.restrictCarrierEquiv S).surjective x
     rw [restrictHom_apply, carrierEquiv_one_apply]
-    exact congrArg _ (Subtype.ext (hg x x.property))
+    refine congrArg _ (Subtype.ext ?_)
+    rw [LinearEquiv.ofSubmodules_apply, hg x x.property]
 
 end TauCeti.IntegralLattice.Isometry

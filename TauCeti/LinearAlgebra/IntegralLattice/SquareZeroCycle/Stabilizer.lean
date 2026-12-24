@@ -86,26 +86,26 @@ def rotationStabilizer : Subgroup (Isometry L L) where
     g ∈ C.rotationStabilizer ↔ ∃ k : ZMod n, ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k) :=
   Iff.rfl
 
+private theorem shift_unique {g : Isometry L L} {k l : ZMod n}
+    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k))
+    (hl : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + l)) : k = l := by
+  apply C.linearIndependent.injective
+  simpa only [zero_add] using (hk 0).symm.trans (hl 0)
+
 /-- The rotation of the components, in the multiplicative copy of `ℤ/n`. -/
 noncomputable def rotationHom : C.rotationStabilizer →* Multiplicative (ZMod n) where
   toFun g := .ofAdd g.property.choose
   map_one' := by
     apply Multiplicative.toAdd.injective
-    -- Unwrap the multiplicative identity to compare shifts in ZMod.
-    change (1 : C.rotationStabilizer).property.choose = 0
-    apply C.linearIndependent.injective
-    simpa using ((1 : C.rotationStabilizer).property.choose_spec 0).symm
+    simp only [toAdd_ofAdd, toAdd_one]
+    refine C.shift_unique (1 : C.rotationStabilizer).property.choose_spec fun i ↦ ?_
+    rw [Subgroup.coe_one, Isometry.carrierEquiv_one_apply, add_zero]
   map_mul' g h := by
     apply Multiplicative.toAdd.injective
-    -- Multiplication of the wrapped shifts is addition of their representatives.
-    change (g * h).property.choose = g.property.choose + h.property.choose
-    apply C.linearIndependent.injective
-    have H := (g * h).property.choose_spec 0
-    -- Subgroup multiplication is definitionally multiplication of the ambient isometries.
-    change (g.val * h.val).carrierEquiv (C.comp 0) = _ at H
-    rw [Isometry.carrierEquiv_mul_apply, h.property.choose_spec,
-      g.property.choose_spec, zero_add, zero_add, add_comm] at H
-    exact H.symm
+    simp only [toAdd_ofAdd, toAdd_mul]
+    refine C.shift_unique (g * h).property.choose_spec fun i ↦ ?_
+    rw [Subgroup.coe_mul, Isometry.carrierEquiv_mul_apply, h.property.choose_spec,
+      g.property.choose_spec, add_assoc, add_comm h.property.choose]
 
 /-- The rotation records the shift on every component. -/
 @[simp] theorem carrierEquiv_comp_eq_comp_add_rotationHom (g : C.rotationStabilizer) (i : ZMod n) :
@@ -121,9 +121,7 @@ theorem rotationHom_eq_ofAdd_iff (g : C.rotationStabilizer) (k : ZMod n) :
   · intro h
     apply Multiplicative.toAdd.injective
     simp only [toAdd_ofAdd]
-    apply C.linearIndependent.injective
-    simpa only [zero_add] using
-      (C.carrierEquiv_comp_eq_comp_add_rotationHom g 0).symm.trans (h 0)
+    exact C.shift_unique (C.carrierEquiv_comp_eq_comp_add_rotationHom g) h
 
 theorem toAdd_rotationHom_mk (g : Isometry L L) (k : ZMod n)
     (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
