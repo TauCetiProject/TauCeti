@@ -99,17 +99,6 @@ section Sum
 
 variable [P.IsReduced]
 
-/-- If a root is the sum of two roots, then each summand is neither that root nor its negative. -/
-theorem root_ne_and_root_ne_neg_of_root_eq_add [CharZero R] {i j k : ι}
-    (hk : P.root k = P.root i + P.root j) :
-    P.root i ≠ P.root k ∧ P.root i ≠ -P.root k := by
-  have hadd : P.root i + P.root j ∈ Set.range P.root := ⟨k, hk⟩
-  have hlin := P.linearIndependent_of_add_mem_range_root' hadd
-  refine ⟨fun h ↦ P.ne_zero j (by simpa [hk] using h), fun h ↦ ?_⟩
-  have hrel : (2 : R) • P.root i + (1 : R) • P.root j = 0 := by
-    rw [one_smul, two_smul, add_assoc, ← hk, h, neg_add_cancel]
-  exact one_ne_zero (hlin.eq_zero_of_pair hrel).2
-
 omit [IsDomain R] [NeZero (2 : R)] in
 /-- If a root `γ = α + β` is the sum of two roots, then `α + γ` is not zero. The coefficient ring
 need not be a domain. -/
@@ -123,6 +112,14 @@ theorem root_add_root_ne_zero_of_root_eq_add [CharZero R] {α β γ : ι}
   rcases IsReduced.eq_or_eq_neg (P := P) β α fun hlin ↦
       one_ne_zero (LinearIndependent.pair_symm_iff.mp hlin |>.eq_zero_of_pair hrel).2 with e | e <;>
     norm_num [e] at hpair
+
+omit [IsDomain R] in
+/-- If a root is the sum of two roots, then each summand is neither that root nor its negative. -/
+theorem root_ne_and_root_ne_neg_of_root_eq_add [CharZero R] {i j k : ι}
+    (hk : P.root k = P.root i + P.root j) :
+    P.root i ≠ P.root k ∧ P.root i ≠ -P.root k :=
+  ⟨fun h ↦ P.ne_zero j (by simpa [hk] using h), fun h ↦
+    P.root_add_root_ne_zero_of_root_eq_add hk (by rw [h, neg_add_cancel])⟩
 
 omit [NeZero (2 : R)] in
 /-- The sum of the initial and last roots of a double chain is twice its middle root,

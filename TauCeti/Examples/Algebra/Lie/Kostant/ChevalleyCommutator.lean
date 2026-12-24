@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.A.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.B.RankTwo
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.RankTwo
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.RootString
 import TauCeti.LinearAlgebra.RootSystem.RankTwo
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
@@ -52,37 +53,20 @@ local notation "P" => typeASimplyConnectedRootDatum 2
 local notation "α" => typeASimpleIndex 2 0
 local notation "β" => typeASimpleIndex 2 1
 
-private theorem a2_simple_add_nsmul_notMem {i j : Fin 2} (hij : i ≠ j) {n : ℕ}
-    (hn : ¬(n : ℤ) ≤ -(A 2).cartanMatrix j i) :
-    (P).root (typeASimpleIndex 2 j) + n • (P).root (typeASimpleIndex 2 i) ∉
-      Set.range (P).root := by
-  have h := (root_simpleIndex_add_nsmul_mem_range_iff (t := .A 2) (ht := by simp) hij n).not.mpr hn
-  simp only [simplyConnectedRootDatum_A, simpleIndex_A] at h
-  exact h
-
-private theorem simple_add_highest_notMem :
-    (P).root α + (P).root typeA2HighestRootIndex ∉ Set.range (P).root := by
-  convert a2_simple_add_nsmul_notMem (i := 0) (j := 1) (n := 2) (by decide)
-    (by rw [cartanMatrix_A_two_eq]; decide) using 2
-  rw [root_typeA2HighestRootIndex]
-  abel
-
-private theorem simple_add_highest_notMem' :
-    (P).root β + (P).root typeA2HighestRootIndex ∉ Set.range (P).root := by
-  convert a2_simple_add_nsmul_notMem (i := 1) (j := 0) (n := 2) (by decide)
-    (by rw [cartanMatrix_A_two_eq]; decide) using 2
-  rw [root_typeA2HighestRootIndex]
-  abel
-
 /-- The sum of the two simple roots of type `A₂` is a root, and no longer sum is one. -/
 theorem isRootSumCase_a2_simple : (P).IsRootSumCase α β .single :=
   isRootSumCase_single_iff.mpr
-    ⟨typeA2HighestRootIndex, root_typeA2HighestRootIndex, simple_add_highest_notMem,
-      simple_add_highest_notMem'⟩
+    ⟨typeA2HighestRootIndex, root_typeA2HighestRootIndex,
+      root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+        root_typeA2HighestRootIndex,
+      root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+        (root_typeA2HighestRootIndex.trans (add_comm _ _))⟩
 
 /-- The sum of the first simple root and the highest root of type `A₂` is no root. -/
 theorem isRootSumCase_a2_simple_highest : (P).IsRootSumCase α typeA2HighestRootIndex .none :=
-  isRootSumCase_none_iff.mpr simple_add_highest_notMem
+  isRootSumCase_none_iff.mpr <|
+    root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+      root_typeA2HighestRootIndex
 
 /-- The structure constant of the two simple roots of type `A₂` is a sign. -/
 theorem natAbs_structConst_a2_simple (c : (P).ChevalleyConstants) :
@@ -112,12 +96,17 @@ subgroup of the highest root with parameter `N α β t u`. -/
 theorem commutatorElement_a2_simple :
     ⁅x[α](t), x[β](u)⁆ = x[typeA2HighestRootIndex]((c.structConst α β : A) * (t * u)) :=
   commutatorElement_kostantToralRootSubgroupPoints_of_no_double c y ρ M hM hnil b wt A t u
-    root_typeA2HighestRootIndex simple_add_highest_notMem simple_add_highest_notMem'
+    root_typeA2HighestRootIndex
+    (root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+      root_typeA2HighestRootIndex)
+    (root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+      (root_typeA2HighestRootIndex.trans (add_comm _ _)))
 
 /-- The root subgroups of the first simple root and of the highest root of type `A₂` commute. -/
 theorem commute_a2_simple_highest : Commute x[α](t) x[typeA2HighestRootIndex](u) :=
   commute_kostantToralRootSubgroupPoints_of_notMem c y ρ M hM hnil b wt A t u
-    simple_add_highest_notMem
+    (root_add_notMem_of_root_eq_add pairing_typeASimplyConnectedRootDatum_comm
+      root_typeA2HighestRootIndex)
     (have := c.isReduced; (P).root_add_root_ne_zero_of_root_eq_add root_typeA2HighestRootIndex)
 
 end TypeATwo
