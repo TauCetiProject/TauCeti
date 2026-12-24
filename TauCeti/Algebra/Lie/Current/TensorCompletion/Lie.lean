@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Current.TensorCompletion.Basic
 public import TauCeti.Algebra.Lie.HahnModule.Topology
+public import Mathlib.Algebra.Lie.TransferInstance
 import TauCeti.Algebra.Lie.BaseChange.HahnModule
 
 /-!
@@ -44,11 +45,9 @@ section LieRing
 
 variable (R L : Type*) [CommRing R] [LieRing L] [Module R L]
 
-/-- The bracket of compatible families corresponds to coefficient convolution. -/
-instance orderCompletionBracket :
-    Bracket (currentOrderTower R L).lim (currentOrderTower R L).lim where
-  bracket x y := (orderCompletionEquivHahnModule R L).symm
-    ⁅orderCompletionEquivHahnModule R L x, orderCompletionEquivHahnModule R L y⁆
+/-- The convolution bracket makes the order completion a Lie ring. -/
+instance orderCompletionLieRing : LieRing (currentOrderTower R L).lim :=
+  (orderCompletionEquivHahnModule R L).toLinearEquiv.toAddEquiv.lieRing
 
 /-- The coefficient homeomorphism preserves the bracket. -/
 @[simp]
@@ -66,22 +65,6 @@ theorem hahnModuleToOrderCompletion_lie (x y : _root_.HahnModule ℤ R L) :
   simp only [← orderCompletionEquivHahnModule_symm_apply, orderCompletionEquivHahnModule_lie,
     ContinuousLinearEquiv.apply_symm_apply]
 
-/-- The convolution bracket makes the order completion a Lie ring. -/
-instance orderCompletionLieRing : LieRing (currentOrderTower R L).lim where
-  add_lie x y z := by
-    apply (orderCompletionEquivHahnModule R L).injective
-    simp [add_lie]
-  lie_add x y z := by
-    apply (orderCompletionEquivHahnModule R L).injective
-    simp [lie_add]
-  lie_self x := by
-    apply (orderCompletionEquivHahnModule R L).injective
-    simp
-  leibniz_lie x y z := by
-    apply (orderCompletionEquivHahnModule R L).injective
-    simp only [orderCompletionEquivHahnModule_lie, map_add]
-    exact leibniz_lie _ _ _
-
 /-- Joint continuity of the bracket for the inverse limit topology. -/
 theorem continuous_lie_orderCompletion :
     Continuous fun p : (currentOrderTower R L).lim × (currentOrderTower R L).lim ↦
@@ -95,26 +78,24 @@ end LieRing
 variable (R L : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
 
 /-- The Lie algebra of completed currents, with the original inverse limit module structure. -/
-instance orderCompletionLieAlgebra : LieAlgebra R (currentOrderTower R L).lim where
-  lie_smul r x y := by
-    apply (orderCompletionEquivHahnModule R L).injective
-    simp [lie_smul]
+instance orderCompletionLieAlgebra : LieAlgebra R (currentOrderTower R L).lim :=
+  (orderCompletionEquivHahnModule R L).toLinearEquiv.lieAlgebra
 
 /-- The coefficient homeomorphism as a Lie algebra equivalence. -/
 def orderCompletionLieEquivHahnModule :
-    (currentOrderTower R L).lim ≃ₗ⁅R⁆ _root_.HahnModule ℤ R L where
-  __ := (orderCompletionEquivHahnModule R L).toLinearEquiv
-  map_lie' := orderCompletionEquivHahnModule_lie R L _ _
+    (currentOrderTower R L).lim ≃ₗ⁅R⁆ _root_.HahnModule ℤ R L :=
+  (orderCompletionEquivHahnModule R L).toLinearEquiv.lieEquiv R
 
 @[simp]
 theorem orderCompletionLieEquivHahnModule_apply (x : (currentOrderTower R L).lim) :
     orderCompletionLieEquivHahnModule R L x = orderCompletionEquivHahnModule R L x :=
-  (rfl)
+  (orderCompletionEquivHahnModule R L).toLinearEquiv.lieEquiv_apply x
 
 @[simp]
 theorem orderCompletionLieEquivHahnModule_symm_apply (x : _root_.HahnModule ℤ R L) :
     (orderCompletionLieEquivHahnModule R L).symm x = hahnModuleToOrderCompletion R L x :=
-  orderCompletionEquivHahnModule_symm_apply R L x
+  ((orderCompletionEquivHahnModule R L).toLinearEquiv.lieEquiv_symm_apply x).trans
+    (orderCompletionEquivHahnModule_symm_apply R L x)
 
 /-- The Lie homomorphism sending a tensor current to its compatible quotient classes. -/
 def toOrderCompletion : currentAlgebra R L →ₗ⁅R⁆ (currentOrderTower R L).lim where
@@ -132,6 +113,14 @@ theorem coe_toOrderCompletion :
       ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R L) :=
   (rfl)
 
+/-- Taking compatible order classes preserves the tensor-current bracket. -/
+@[simp]
+theorem toLimQuotients_lie (u v : currentAlgebra R L) :
+    ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R L) ⁅u, v⁆ =
+      ⁅ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R L) u,
+        ModuleTower.toLimQuotients _ (orderSubmodule_natCast_antitone R L) v⁆ := by
+  simpa only [coe_toOrderCompletion] using (toOrderCompletion R L).map_lie u v
+
 /-- The tensor-current Lie homomorphism factors through the coefficient comparison. -/
 theorem toOrderCompletion_eq_comp :
     ⇑(toOrderCompletion R L) =
@@ -141,25 +130,21 @@ theorem toOrderCompletion_eq_comp :
 
 /-- The Lie homomorphism to the completion induces the order topology on tensor currents. -/
 theorem isInducing_toOrderCompletion : IsInducing (toOrderCompletion R L) := by
-  rw [toOrderCompletion_eq_comp]
-  exact (isInducing_hahnModuleToOrderCompletion R L).comp
-    (isInducing_tensorProductToHahnModule R L)
+  rw [coe_toOrderCompletion]
+  exact isInducing_toLimQuotients R L
 
 /-- The tensor-current map into the inverse limit is a uniform embedding for free coefficients. -/
 theorem isUniformEmbedding_toOrderCompletion [Module.Free R L] :
     IsUniformEmbedding (toOrderCompletion R L) := by
-  rw [toOrderCompletion_eq_comp]
-  exact (isUniformEmbedding_hahnModuleToOrderCompletion R L).comp
-    (isUniformEmbedding_tensorProductToHahnModule R L)
+  rw [coe_toOrderCompletion]
+  exact isUniformEmbedding_toLimQuotients R L
 
 /-- For free coefficients the tensor-current Lie homomorphism fills the completion
 exactly in finite rank. -/
 theorem toOrderCompletion_surjective_iff [Module.Free R L] :
     Function.Surjective (toOrderCompletion R L) ↔ Module.Finite R L := by
-  rw [← EquivLike.comp_surjective (toOrderCompletion R L) (orderCompletionEquivHahnModule R L)]
-  simpa only [Function.comp_def, coe_toOrderCompletion,
-    orderCompletionEquivHahnModule_toLimQuotients]
-    using (_root_.HahnModule.tensorProductToHahnModule_int_surjective_iff (R := R) (V := L))
+  rw [coe_toOrderCompletion]
+  exact toLimQuotients_surjective_iff R L
 
 /-- Tensor currents are dense in the inverse limit. -/
 theorem denseRange_toOrderCompletion : DenseRange (toOrderCompletion R L) := by
