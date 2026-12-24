@@ -40,10 +40,6 @@ Householder reduction to Hessenberg form repeats column by column.
 * `Matrix.unitaryGroupOf.exists_reflection_mulVec_eq_single`: the case of all indices, in which
   some reflector maps `x` to a multiple `γ` of the `i₀`-th coordinate vector, with
   `|γ|² = ‖x‖₂²`.
-* `Matrix.unitaryGroupOf.val_reflection_one_mem_unitary`: the reflector is unitary.
-* `Matrix.unitaryGroupOf.reflection_one_mulVec_eq_self`,
-  `Matrix.unitaryGroupOf.reflection_one_mulVec_single`: the reflector in `v` fixes the vectors
-  vanishing wherever `v` does not, in particular the coordinate vectors `e_j` with `v j = 0`.
 
 ## References
 
@@ -57,44 +53,7 @@ open scoped Matrix ComplexOrder
 
 namespace Matrix.unitaryGroupOf
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-section Field
-
-variable {K : Type*} [Field K] [StarRing K]
-
-/-- The matrix of a Householder reflector is unitary. -/
-theorem val_reflection_one_mem_unitary (v : n → K) :
-    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) ∈
-      unitary (Matrix n n K) := by
-  have h : ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *
-      ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) = 1 := by
-    rw [← Units.val_mul, ← Subgroup.coe_mul, reflection_mul_reflection]
-    simp
-  rw [Unitary.mem_iff, star_eq_conjTranspose, conjTranspose_val_reflection_one]
-  exact ⟨h, h⟩
-
-/-- A Householder reflector fixes every vector `w` that vanishes wherever the direction `v` of the
-reflector does not, since such a `w` is orthogonal to `v`. -/
-theorem reflection_one_mulVec_eq_self {v w : n → K} (h : ∀ i, v i = 0 ∨ w i = 0) :
-    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *ᵥ w = w :=
-  reflection_mulVec_of_dotProduct_eq_zero _ v <| by
-    rw [one_mulVec]
-    exact Finset.sum_eq_zero fun i _ ↦ by rcases h i with h | h <;> simp [h]
-
-/-- A Householder reflector whose direction `v` vanishes at `j` fixes the multiples of the `j`-th
-coordinate vector. -/
-theorem reflection_one_mulVec_single {v : n → K} {j : n} (hvj : v j = 0) (c : K) :
-    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *ᵥ Pi.single j c =
-      Pi.single j c :=
-  reflection_one_mulVec_eq_self fun l ↦ by
-    by_cases hl : l = j
-    · exact Or.inl (hl ▸ hvj)
-    · exact Or.inr (by simp [hl])
-
-end Field
-
-variable {𝕜 : Type*} [RCLike 𝕜]
+variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **Householder reflectors introduce zeros.** Let `r = ‖x‖₂` and let `ω` be a phase with
 `conj ω * x i₀ = |x i₀|`. The reflector in `x + ω r e_{i₀}` sends `x` to `-ω r e_{i₀}`. -/
