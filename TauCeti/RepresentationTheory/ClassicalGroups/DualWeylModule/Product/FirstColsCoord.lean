@@ -28,8 +28,10 @@ coefficient map `familyMvPolynomialSubst A B` followed by left row multiplicatio
 
 Taking the jet pairing (`MvPolynomial.jetPairing`) against the multi-place standard bideterminant
 of weight `μ : Φ → YoungDiagram` transfers left row multiplication to its transpose adjoint
-(`MvPolynomial.jetPairing_prodMvPolynomialMulLeft`), yielding the Schur-matrix relation for both
-the unnormalized pairings (`TauCeti.DualWeylModule.firstColsJetPairing`) over any commutative ring
+(`MvPolynomial.jetPairing_prodMvPolynomialMulLeft`, proved in
+`TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution`), yielding the
+Schur-matrix relation for both the unnormalized pairings
+(`TauCeti.DualWeylModule.firstColsJetPairing`) over any commutative ring
 and the hook-number-normalized coordinates (`TauCeti.DualWeylModule.firstColsCoord`) over any
 field.
 
@@ -44,8 +46,6 @@ field.
 
 ## Main results
 
-* `MvPolynomial.jetPairing_prodMvPolynomialMulLeft`: transpose adjointness of
-  `Matrix.prodMvPolynomialMulLeft` in the jet pairing.
 * `TauCeti.inFirstCols_comp_familyMvPolynomialSubst_fromBlocks`: factorization of
   `familyMvPolynomialSubst A (fromBlocks 1 0 0 B)` through `inFirstCols`.
 * `TauCeti.DualWeylModule.firstColsJetPairing_familyMvPolynomialSubst_fromBlocks` and
@@ -61,8 +61,13 @@ Adapted and generalized from `New.Rows.inFirstCols`, `New.Rows.firstColsCoord`,
 `src/New/OneLift/ComparisonOperator/DeterminantProducts.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC), where the results were stated over `ℂ`; here
-`inFirstCols` and `jetPairing_prodMvPolynomialMulLeft` hold over any commutative semiring,
+`inFirstCols` holds over any commutative semiring,
 `firstColsJetPairing` over any commutative ring, and `firstColsCoord` over any field.
+The port's chain rule `MvPolynomial.pderiv_prodMvPolynomialMulLeft` and its adjointness
+consequence `MvPolynomial.jetPairing_prodMvPolynomialMulLeft` also hold over any commutative
+semiring; they live beside their single-place versions in
+`TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft` and
+`TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution`.
 -/
 
 public section
@@ -70,82 +75,6 @@ public section
 noncomputable section
 
 open Matrix MvPolynomial Finset
-
-namespace MvPolynomial
-
-/-- Partial derivative of a multi-place left matrix substitution `Matrix.prodMvPolynomialMulLeft z`
-along variable `⟨τ, a, j⟩`. -/
-theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
-    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
-    {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
-    (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) (a : m τ) (j : n τ) :
-    pderiv ⟨τ, a, j⟩ (Matrix.prodMvPolynomialMulLeft z q) =
-      ∑ b : m' τ, C (z τ b a) * Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q) := by
-  classical
-  induction q using MvPolynomial.induction_on with
-  | C r => simp
-  | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, mul_add, Finset.sum_add_distrib]
-  | mul_X q p hq =>
-    rcases p with ⟨τ', b', j'⟩
-    rw [map_mul, Derivation.leibniz, hq, prodMvPolynomialMulLeft_X]
-    simp only [smul_eq_mul]
-    have hX : pderiv ⟨τ, a, j⟩ (∑ a' : m τ', C (z τ' b' a') * X ⟨τ', a', j'⟩) =
-        ∑ b : m' τ, C (z τ b a) *
-          Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ (X ⟨τ', b', j'⟩)) := by
-      simp only [map_sum, Derivation.leibniz, pderiv_C, pderiv_X]
-      by_cases hτ : τ = τ'
-      · subst hτ
-        by_cases hj : j = j'
-        · subst hj
-          simp [smul_eq_mul, Pi.single_apply]
-        · simp [Sigma.ext_iff, hj]
-      · simp [Sigma.ext_iff, hτ]
-    rw [hX, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, prodMvPolynomialMulLeft_X]
-    ring
-
-/-- Multi-place left multiplication `Matrix.prodMvPolynomialMulLeft z` is adjoint in the jet
-pairing to `Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`. -/
-theorem jetPairing_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
-    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
-    {R : Type*} [CommSemiring R] (p : MvPolynomial (Σ τ : Φ, m τ × n τ) R)
-    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) :
-    jetPairing p (Matrix.prodMvPolynomialMulLeft z q : MvPowerSeries (Σ τ : Φ, m τ × n τ) R) =
-      jetPairing (Matrix.prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ) p)
-        (q : MvPowerSeries (Σ τ : Φ, m' τ × n τ) R) := by
-  induction p using MvPolynomial.induction_on generalizing q with
-  | C r =>
-    have h₀ : constantCoeff (Matrix.prodMvPolynomialMulLeft z q) = constantCoeff q := by
-      have hev : eval (0 : (Σ τ : Φ, m τ × n τ) → R) (Matrix.prodMvPolynomialMulLeft z q) =
-          eval (0 : (Σ τ : Φ, m' τ × n τ) → R) q := by
-        induction q using MvPolynomial.induction_on with
-        | C c => simp
-        | add q₁ q₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-        | mul_X q₁ i _ => simp
-      simpa only [eval_zero] using hev
-    rw [← algebraMap_eq (R := R), AlgHom.commutes, algebraMap_eq, algebraMap_eq,
-      jetPairing_C, jetPairing_C, ← MvPowerSeries.coeff_zero_eq_constantCoeff,
-      ← MvPowerSeries.coeff_zero_eq_constantCoeff, MvPolynomial.coeff_coe,
-      MvPolynomial.coeff_coe, ← MvPolynomial.constantCoeff_eq, ← MvPolynomial.constantCoeff_eq, h₀]
-  | add p₁ p₂ h₁ h₂ =>
-    simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | mul_X p idx hp =>
-    rcases idx with ⟨τ, a, j⟩
-    rw [jetPairing_mul_X, MvPowerSeries.pderiv_coe, pderiv_prodMvPolynomialMulLeft,
-      map_mul, prodMvPolynomialMulLeft_X, Finset.mul_sum]
-    simp only [Matrix.transpose_apply, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      map_sum, map_mul, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      MvPolynomial.coe_C, ← MvPowerSeries.smul_eq_C_mul, map_smul, hp,
-      smul_eq_mul, mul_left_comm, ← smul_eq_mul, ← LinearMap.smul_apply, ← map_smul,
-      smul_eq_C_mul, ← MvPowerSeries.pderiv_coe, ← jetPairing_mul_X]
-    congr 1
-    rw [mul_assoc, mul_comm (C (z τ b a)), mul_assoc]
-
-end MvPolynomial
 
 namespace TauCeti
 

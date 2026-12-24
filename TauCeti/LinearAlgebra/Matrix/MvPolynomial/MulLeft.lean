@@ -55,6 +55,9 @@ This is the action of matrices on the rows of the polynomial model of the dual W
   `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
   `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
   `Matrix.prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
+* `MvPolynomial.pderiv_prodMvPolynomialMulLeft`: the chain rule for
+  `Matrix.prodMvPolynomialMulLeft`, the multi-place analogue of
+  `Matrix.pderiv_mvPolynomialMulLeft`.
 -/
 
 public section
@@ -293,3 +296,46 @@ theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {m m' n : Φ → Type*} [∀
   exact AlgHom.congr_fun h f
 
 end Matrix
+
+namespace MvPolynomial
+
+open Matrix Finset
+
+/-- Partial derivative of a multi-place left matrix substitution `Matrix.prodMvPolynomialMulLeft z`
+along variable `⟨τ, a, j⟩`.
+
+Provenance: developed for the first-column coordinates port whose attribution is
+recorded in `TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.FirstColsCoord`
+(grh-lean revision `72fead1`, Apache 2.0); moved here beside
+`Matrix.pderiv_mvPolynomialMulLeft` and the `Matrix.prodMvPolynomialMulLeft` family. -/
+theorem pderiv_prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
+    {R : Type*} [CommSemiring R] (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R)
+    (q : MvPolynomial (Σ τ : Φ, m' τ × n τ) R) (τ : Φ) (a : m τ) (j : n τ) :
+    pderiv ⟨τ, a, j⟩ (Matrix.prodMvPolynomialMulLeft z q) =
+      ∑ b : m' τ, C (z τ b a) * Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ q) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C r => simp
+  | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, mul_add, Finset.sum_add_distrib]
+  | mul_X q p hq =>
+    rcases p with ⟨τ', b', j'⟩
+    rw [map_mul, Derivation.leibniz, hq, prodMvPolynomialMulLeft_X]
+    simp only [smul_eq_mul]
+    have hX : pderiv ⟨τ, a, j⟩ (∑ a' : m τ', C (z τ' b' a') * X ⟨τ', a', j'⟩) =
+        ∑ b : m' τ, C (z τ b a) *
+          Matrix.prodMvPolynomialMulLeft z (pderiv ⟨τ, b, j⟩ (X ⟨τ', b', j'⟩)) := by
+      simp only [map_sum, Derivation.leibniz, pderiv_C, pderiv_X]
+      by_cases hτ : τ = τ'
+      · subst hτ
+        by_cases hj : j = j'
+        · subst hj
+          simp [smul_eq_mul, Pi.single_apply]
+        · simp [Sigma.ext_iff, hj]
+      · simp [Sigma.ext_iff, hτ]
+    rw [hX, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, prodMvPolynomialMulLeft_X]
+    ring
+
+end MvPolynomial
