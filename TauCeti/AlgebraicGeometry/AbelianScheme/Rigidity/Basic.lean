@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.Rigidity.Fiber
-import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
+import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -116,34 +116,6 @@ theorem eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
   eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app hA
     A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver]
     (one_comp_toOverHom_div f g) (by simpa only [fiberι_comp_div_eq_section_iff] using h))
-
-/-- Two homomorphisms of abelian schemes that agree after base change to a field-valued point
-agree after base change to the residue field at its image. -/
-private theorem baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq {K : Type u} [Field K]
-    (x : Spec (.of K) ⟶ S) {f g : A ⟶ B}
-    (h : (baseChangeFunctor x).map f = (baseChangeFunctor x).map g) :
-    (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =
-      (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map g := by
-  let s := x (IsLocalRing.closedPoint K)
-  let q := Spec.map (S.descResidueField (S.stalkClosedPointTo x))
-  have hq : q ≫ S.fromSpecResidueField s = x :=
-    S.descResidueField_stalkClosedPointTo_fromSpecResidueField K x
-  have : Surjective q := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
-  have : Flat q := inferInstanceAs (Flat (Spec.map (S.descResidueField (S.stalkClosedPointTo x))))
-  have : QuasiCompact q :=
-    inferInstanceAs (QuasiCompact (Spec.map (S.descResidueField (S.stalkClosedPointTo x))))
-  apply toOverHom_injective
-  simp only [toOverHom_baseChangeFunctor_map]
-  apply (Over.pullback q).map_injective
-  let e := Over.pullbackComp q (S.fromSpecResidueField s)
-  have h' : (Over.pullback (q ≫ S.fromSpecResidueField s)).map (toOverHom f) =
-      (Over.pullback (q ≫ S.fromSpecResidueField s)).map (toOverHom g) := by
-    rw [hq]
-    exact (toOverHom_baseChangeFunctor_map x f).symm.trans
-      ((congrArg (fun k ↦ toOverHom k) h).trans (toOverHom_baseChangeFunctor_map x g))
-  apply (cancel_epi (e.hom.app A.toOver)).mp
-  exact (e.hom.naturality (toOverHom f)).symm.trans
-    ((congrArg (· ≫ e.hom.app B.toOver) h').trans (e.hom.naturality (toOverHom g)))
 
 /-- Over a preconnected reduced base, restriction to a field-valued fibre is injective on
 homomorphisms of abelian schemes. In particular, geometric fibres can test equality. -/

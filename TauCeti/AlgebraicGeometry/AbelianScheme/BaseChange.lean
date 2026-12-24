@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 
 /-!
 # Base change of commutative abelian schemes and their global functions
@@ -36,6 +37,10 @@ over a field with constant global functions: the structure morphism of `A` is pr
 with geometrically connected fibres, hence geometrically integral, so the global functions of `A`
 are constant
 (`AlgebraicGeometry.Scheme.Hom.isIso_app_of_universallyClosed_of_geometricallyIntegral`).
+
+Finally, two homomorphisms of abelian schemes over any base that agree after base change to a
+field-valued point agree after base change to the residue field at its image
+(`AbelianScheme.baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq`).
 
 ## References
 
@@ -103,6 +108,36 @@ theorem appTop_eq_of_comp_snd_eq {K : Type u} [Field K] (A : AbelianScheme (Spec
   have : IsIso A.toOver.hom.appTop :=
     A.toOver.hom.isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
   AlgebraicGeometry.appTop_eq_of_comp_snd_eq A.toOver.hom g h φ
+
+/-- Two homomorphisms of abelian schemes over any base `S` that agree after base change to a
+field-valued point `x : Spec K ⟶ S` agree after base change to the residue field at the image
+of `x`: the base change along `x` is the base change along the faithfully flat
+`Spec K ⟶ Spec κ(s)`, and pullback along it is faithful. -/
+theorem baseChange_map_fromSpecResidueField_eq_of_baseChange_map_eq {K : Type u} [Field K]
+    (x : Spec (.of K) ⟶ S) {A B : AbelianScheme S} {f g : A ⟶ B}
+    (h : (baseChangeFunctor x).map f = (baseChangeFunctor x).map g) :
+    (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =
+      (baseChangeFunctor (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map g := by
+  let s := x (IsLocalRing.closedPoint K)
+  let q := Spec.map (S.descResidueField (S.stalkClosedPointTo x))
+  have hq : q ≫ S.fromSpecResidueField s = x :=
+    S.descResidueField_stalkClosedPointTo_fromSpecResidueField K x
+  have : Surjective q := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
+  have : Flat q := inferInstanceAs (Flat (Spec.map (S.descResidueField (S.stalkClosedPointTo x))))
+  have : QuasiCompact q :=
+    inferInstanceAs (QuasiCompact (Spec.map (S.descResidueField (S.stalkClosedPointTo x))))
+  apply toOverHom_injective
+  simp only [toOverHom_baseChangeFunctor_map]
+  apply (Over.pullback q).map_injective
+  let e := Over.pullbackComp q (S.fromSpecResidueField s)
+  have h' : (Over.pullback (q ≫ S.fromSpecResidueField s)).map (toOverHom f) =
+      (Over.pullback (q ≫ S.fromSpecResidueField s)).map (toOverHom g) := by
+    rw [hq]
+    exact (toOverHom_baseChangeFunctor_map x f).symm.trans
+      ((congrArg (fun k ↦ toOverHom k) h).trans (toOverHom_baseChangeFunctor_map x g))
+  apply (cancel_epi (e.hom.app A.toOver)).mp
+  exact (e.hom.naturality (toOverHom f)).symm.trans
+    ((congrArg (· ≫ e.hom.app B.toOver) h').trans (e.hom.naturality (toOverHom g)))
 
 end AbelianScheme
 
