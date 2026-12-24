@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.PointConjugation
 import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
-# Pinnings with the same torus and Borel subgroup are conjugate by a point of the torus
+# Conjugacy of pinnings by the points of the torus
 
 Let `P` be a pinning (`TauCeti.Pinning`) of a reductive group `G = Spec H` over a ring `R` with
 connected spectrum, with torus `T` and Borel subgroup `B`. An `R`-point `t` of `T` acts on the
@@ -24,10 +24,17 @@ The values of the simple roots at the points of the torus form a homomorphism
   at both. So the points that carry `P` to a given pinning, if there are any, form a coset of the
   kernel of `simpleRootValues`, the subgroup of the points at which every simple root has the
   value `1`.
-* If the simple roots are linearly independent over `ℤ` in the character lattice and the unit group
-  `Rˣ` is divisible, then `simpleRootValues` is surjective: a character of the sublattice which the
-  simple roots generate extends to the whole lattice. Hence the action is transitive: every pinning
-  with torus `T` and Borel subgroup `B` is the transport of `P` along conjugation by a point of `T`.
+* Some point of `T` carries `P` to its rescaling by a family `c` of units exactly when the values
+  of `c` at the simple roots are in the image of `simpleRootValues`. Since every pinning with torus
+  `T` and Borel subgroup `B` is a rescaling of `P`, the action is transitive exactly when
+  `simpleRootValues` is surjective.
+
+For a split maximal torus and any closed subgroup `B`, the map `simpleRootValues` is surjective if
+the unit group `Rˣ` is divisible and the simple roots are linearly independent over `ℤ` in the
+character lattice: a character of the sublattice which the simple roots generate extends to the
+whole lattice. For an arbitrary `B` the simple roots can be dependent: in `SL₂`, with `B` the whole
+group, they are `α` and `-α`. The independence for the Borel subgroup of a pinning is not proved
+here.
 
 The unit group of an algebraically closed field is divisible
 (`TauCeti.IsAlgClosed.unitsIsRootableByNat`). Divisibility cannot be omitted: over `ℚ` the simple
@@ -42,8 +49,12 @@ the parametrized tori, which includes their coordinate maps and not only their d
 * `TauCeti.SplitMaximalTorus.exists_charOfPoint_eq_of_isSimpleRoot`: there is a point of the torus
   with prescribed values of the simple roots. Equivalently, `simpleRootValues` is surjective
   (`TauCeti.SplitMaximalTorus.simpleRootValues_surjective`).
-* `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq`: two pinnings with the same torus and
-  the same Borel subgroup are conjugate by a point of the torus.
+* `TauCeti.Pinning.exists_comapOfIso_innerConjugationIso_eq_rescale_iff`: a pinning is conjugate to
+  its rescaling by a family of units, by a point of the torus, exactly when these units are the
+  values of the simple roots at a point.
+* `TauCeti.Pinning.forall_exists_comapOfIso_innerConjugationIso_eq_iff`: all the pinnings with the
+  same torus and the same Borel subgroup are conjugate by points of the torus exactly when
+  `simpleRootValues` is surjective.
 * `TauCeti.Pinning.setOf_comapOfIso_innerConjugationIso_eq`: the points of the torus that carry one
   pinning to another form a coset of the kernel of `simpleRootValues`.
 
@@ -137,19 +148,36 @@ theorem comapOfIso_innerConjugationIso_eq_comapOfIso_innerConjugationIso_iff
   rw [comapOfIso_innerConjugationIso, comapOfIso_innerConjugationIso, rescale_eq_rescale_iff]
   simp [funext_iff]
 
-/-- **Two pinnings with the same torus and the same Borel subgroup are conjugate by a point of the
-torus**, if the unit group of the base ring is divisible, for example over an algebraically closed
-field, and the simple roots are linearly independent over `ℤ` in the character lattice. The
-equality of the tori includes that of their coordinate maps. -/
-theorem exists_comapOfIso_innerConjugationIso_eq [IsRootableBy Rˣ ℕ]
-    (h : LinearIndepOn ℤ id {α | P.torus.IsSimpleRoot P.borel α})
-    (htorus : P.torus = Q.torus) (hborel : P.borel = Q.borel) :
-    ∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R),
+/-- **A pinning is conjugate to its rescaling by a family `c` of units, by a point of the torus,
+exactly when the values of `c` at the simple roots are the values of the simple roots at a point of
+the torus.** -/
+theorem exists_comapOfIso_innerConjugationIso_eq_rescale_iff (P : Pinning R H r)
+    (c : (ULift.{u} (Fin r) →₀ ℤ) → Rˣ) :
+    (∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R),
       P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom t)) =
-        Q := by
-  obtain ⟨c, rfl⟩ := exists_rescale_eq htorus hborel
-  obtain ⟨t, ht⟩ := SplitMaximalTorus.exists_charOfPoint_eq_of_isSimpleRoot h c
-  exact ⟨t, ((P.rescale_eq_comapOfIso_innerConjugationIso_iff t c).mpr ht).symm⟩
+        P.rescale c) ↔
+      (fun α : {α // P.torus.IsSimpleRoot P.borel α} ↦ c α.val) ∈
+        Set.range (P.torus.simpleRootValues P.borel) := by
+  refine exists_congr fun t ↦ ?_
+  rw [eq_comm, rescale_eq_comapOfIso_innerConjugationIso_iff]
+  simp [funext_iff]
+
+/-- **The points of the torus act transitively on the pinnings with a given torus and Borel subgroup
+exactly when the simple roots take all families of units as values.** The equality of the tori
+includes that of their coordinate maps. For a sufficient condition see
+`TauCeti.SplitMaximalTorus.simpleRootValues_surjective`. -/
+theorem forall_exists_comapOfIso_innerConjugationIso_eq_iff (P : Pinning R H r) :
+    (∀ Q : Pinning R H r, P.torus = Q.torus → P.borel = Q.borel →
+      ∃ t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] R),
+        P.comapOfIso (H.innerConjugationIso (BialgHom.mapDomain P.torus.coordinateMap.hom t)) =
+          Q) ↔
+      Function.Surjective (P.torus.simpleRootValues P.borel) := by
+  refine ⟨fun h c ↦ ?_, fun h Q htorus hborel ↦ ?_⟩
+  · obtain ⟨t, ht⟩ := (P.exists_comapOfIso_innerConjugationIso_eq_rescale_iff
+      (Function.extend Subtype.val c 1)).mp (h _ (rescale_torus P _).symm (rescale_borel P _).symm)
+    exact ⟨t, ht.trans (funext fun α ↦ Subtype.val_injective.extend_apply _ _ α)⟩
+  · obtain ⟨c, rfl⟩ := exists_rescale_eq htorus hborel
+    exact (P.exists_comapOfIso_innerConjugationIso_eq_rescale_iff c).mpr (h _)
 
 /-- **The points of the torus that carry a pinning `P` to a pinning `Q` form a coset** of the
 subgroup of the points at which every simple root has the value `1`: if `t` is one of them, the
