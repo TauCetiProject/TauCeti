@@ -168,7 +168,7 @@ Indeed, in a ring with two elements `2 = 0 ≠ 1`, so the relations `a = 1` and 
 `b` to be odd. Then reduction modulo two makes both relations vanish, so the quotient surjects onto
 `𝔽₂[G]`, which is infinite or has at least four elements. -/
 theorem natCard_quotient_span_one_sub_natCast_ne_two {G : Type*} [Monoid G] [Nontrivial G]
-    (a b : ℕ) :
+    {a b : ℕ} :
     Nat.card (MonoidAlgebra ℤ_[2] G ⧸ Ideal.span
       {single (1 : G) (1 : ℤ_[2]) - a, single (1 : G) (1 : ℤ_[2]) - b}) ≠ 2 := by
   classical
@@ -185,9 +185,9 @@ theorem natCard_quotient_span_one_sub_natCast_ne_two {G : Type*} [Monoid G] [Non
     simpa [hcardJ] using card_nsmul_eq_zero' (x := (1 : MonoidAlgebra ℤ_[2] G ⧸ J))
   have hodd {n : ℕ} (hn : single (1 : G) (1 : ℤ_[2]) - n ∈ J) : Odd n := by
     by_contra h
-    obtain ⟨m, rfl⟩ := Nat.not_odd_iff_even.mp h
     have h1 := (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).mpr hn
-    rw [← one_def, map_one, map_natCast, Nat.cast_add, ← two_mul, h2, zero_mul] at h1
+    rw [← one_def, map_one, map_natCast,
+      natCast_eq_zero_of_even_of_two_eq_zero (Nat.not_odd_iff_even.mp h) h2] at h1
     exact one_ne_zero h1
   let f : MonoidAlgebra ℤ_[2] G →+* MonoidAlgebra (ZMod 2) G :=
     _root_.MonoidAlgebra.mapRingHom G PadicInt.toZMod

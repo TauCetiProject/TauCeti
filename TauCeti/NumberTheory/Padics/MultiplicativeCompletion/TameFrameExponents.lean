@@ -275,8 +275,8 @@ two-generator quotient of `ℤ_2[Aut_K(L)]` also has order two.
 Indeed, whatever the exponents, this quotient does not have order two
 (`TauCeti.MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two`). This shows that the
 generating hypothesis of `exists_tameFrame_exponents` cannot be omitted. -/
-theorem not_exists_tameFrame_exponents_one_one (L : Type*) [Field L]
-    (K : Type*) [Field K] [Algebra K L] [Nontrivial (L ≃ₐ[K] L)]
+theorem not_exists_tameFrame_exponents_one_one (L : Type*) [CommSemiring L]
+    (K : Type*) [CommSemiring K] [Algebra K L] [Nontrivial (L ≃ₐ[K] L)]
     (hfinite : Finite (pPowerRootsOfUnity 2 L))
     (hq : localRootOfUnityOrder 2 L hfinite = 2) :
     ¬ ∃ a b : ℕ,
@@ -286,7 +286,7 @@ theorem not_exists_tameFrame_exponents_one_one (L : Type*) [Field L]
         {single (1 : L ≃ₐ[K] L) (1 : ℤ_[2]) - a,
           single (1 : L ≃ₐ[K] L) (1 : ℤ_[2]) - b}) = localRootOfUnityOrder 2 L hfinite := by
   rintro ⟨a, b, -, -, hcard⟩
-  exact MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two a b (hcard.trans hq)
+  exact MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two (hcard.trans hq)
 
 /-- The identity pair on the unramified quadratic extension `ℚ₂(ζ₃)/ℚ₂` does not admit sharp
 tame-frame exponents. This is the concrete rejection test showing that the generating hypothesis
