@@ -15,6 +15,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.GroupTheory.QuotientGroup.Map
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # The completed group algebra of a profinite group
@@ -71,6 +72,8 @@ commutative exactly when `Γ` is (`isMulCommutative_iff`).
 
 * `TauCeti.completedGroupAlgebra.ext`, `TauCeti.completedGroupAlgebra.proj_surjective`: the
   inverse-limit description.
+* `TauCeti.completedGroupAlgebra.existsUnique_forall_proj_eq`: the inverse limit can be computed
+  over any cofinal family of open normal subgroups.
 * `TauCeti.completedGroupAlgebra.surjective_of_isClosed_of_exists_proj_eq`: a map from a compact
   space into `R[[Γ]]` that hits every element at every level through closed sets is surjective.
 * `TauCeti.completedGroupAlgebra.proj_lift`, `TauCeti.completedGroupAlgebra.algHom_ext`: the
@@ -281,6 +284,34 @@ theorem algHom_ext {g₁ g₂ : A →ₐ[R] completedGroupAlgebra R Γ}
   AlgHom.ext fun a ↦ ext fun U ↦ AlgHom.congr_fun (h U) a
 
 end Lift
+
+variable {R Γ} in
+/-- **The completed group algebra is the limit over any cofinal family of levels**: if every open
+normal subgroup of `Γ` contains a member of `𝒦`, then every family of elements of the group algebras
+`R[Γ ⧸ K]`, `K ∈ 𝒦`, that is compatible along the quotient maps is the family of projections of
+exactly one element of `R[[Γ]]`. -/
+theorem existsUnique_forall_proj_eq {𝒦 : Set (OpenNormalSubgroup Γ)}
+    (hcof : ∀ U : OpenNormalSubgroup Γ, ∃ K ∈ 𝒦, K ≤ U)
+    (x : ∀ K : 𝒦, MonoidAlgebra R (Γ ⧸ K.val.toSubgroup))
+    (hx : ∀ ⦃K L : 𝒦⦄ (hKL : K.val ≤ L.val),
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hKL) (x K) = x L) :
+    ∃! y : completedGroupAlgebra R Γ, ∀ K : 𝒦, proj R Γ K.val y = x K := by
+  choose k hk hkU using hcof
+  -- The image of `x K` at a level `U` does not depend on the member `K ≤ U` of `𝒦`.
+  have key {U : OpenNormalSubgroup Γ} {K L : 𝒦} (hK : K.val ≤ U) (hL : L.val ≤ U) :
+      MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hK) (x K) =
+        MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE hL) (x L) := by
+    have hM := hkU (K.val ⊓ L.val)
+    rw [← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_left),
+      ← hx (K := ⟨_, hk (K.val ⊓ L.val)⟩) (hM.trans inf_le_right)]
+    simp only [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+  refine ⟨mk R Γ (fun U ↦ MonoidAlgebra.mapDomain (QuotientGroup.mapOfLE (hkU U)) (x ⟨k U, hk U⟩))
+    fun U V hUV ↦ ?_, fun K ↦ ?_, fun y hy ↦ ext fun U ↦ ?_⟩
+  · rw [MonoidAlgebra.mapDomain_mapDomain, ← MonoidHom.coe_comp, QuotientGroup.mapOfLE_comp]
+    exact key _ _
+  · rw [proj_mk]
+    exact hx (K := ⟨k K.val, hk K.val⟩) (hkU K.val)
+  · rw [proj_mk, ← hy, mapDomain_mapOfLE_proj]
 
 /-- The group elements inside the completed group algebra: `γ` goes to the family of the basis
 elements at its classes in the quotients `Γ ⧸ U`. This is the analogue of `MonoidAlgebra.of`;
