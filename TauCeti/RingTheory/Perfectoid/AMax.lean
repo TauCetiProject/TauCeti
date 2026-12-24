@@ -516,8 +516,8 @@ theorem natCast_mul_divP (ε : S) (a : WittVector p S)
 theorem eq_divP_iff (ε : S) (a : WittVector p S)
     (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε}) (y : AMax p ε) :
     y = divP p ε a ha ↔ (p : AMax p ε) * y = algebraMap (WittVector p S) (AMax p ε) a := by
-  refine ⟨fun h ↦ h ▸ natCast_mul_divP p ε a ha, fun h ↦ isSMulRegular_natCast p ε ?_⟩
-  simp only [smul_eq_mul, h, natCast_mul_divP]
+  rw [← natCast_mul_divP p ε a ha]
+  exact (isSMulRegular_natCast p ε).eq_iff.symm
 
 /-- `AMax.divP` at `a = ξ` is `ξ / p`. -/
 @[simp]
@@ -543,8 +543,8 @@ theorem frobenius_divP_teichmuller (ε : S) (ϖ : S)
   refine isSMulRegular_natCast p ε ?_
   simp only [smul_eq_mul]
   rw [natCast_mul_frobenius_divP, WittVector.frobenius_teichmuller, map_pow,
-    ← natCast_mul_divP p ε _ hϖ, mul_pow, ← mul_assoc, ← pow_succ',
-    Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
+    ← natCast_mul_divP p ε _ hϖ, mul_pow, ← mul_assoc,
+    mul_pow_sub_one (Fact.out : p.Prime).ne_zero]
 
 /-- Universal property of `A_max`: when `ξ` is regular modulo `p` in `W(S)`, any ring homomorphism
 `f : W(S) →+* R` into a `p`-adically complete ring `R` together with `x : R` satisfying
