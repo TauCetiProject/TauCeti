@@ -51,11 +51,9 @@ expansions.
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, §11.7(ii)–(iii), <https://dlmf.nist.gov/11.7>.
-* I. S. Gradshteyn and I. M. Ryzhik, *Table of Integrals, Series, and Products*, 6.811.1 and
-  6.813.1–6.813.2.
-* W. Magnus, F. Oberhettinger and R. P. Soni, *Formulas and Theorems for the Special Functions of
-  Mathematical Physics*, Springer, 1966, §3.10.3.
+* *NIST Digital Library of Mathematical Functions*, §11.7(ii), <https://dlmf.nist.gov/11.7#ii>.
+* I. S. Gradshteyn and I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed.,
+  6.813.2.
 -/
 
 public section
