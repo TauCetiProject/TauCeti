@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 public import TauCeti.Analysis.Normed.Module.TypeCotype.PhaseGrid
 public import TauCeti.Analysis.Normed.Module.TypeCotype.SignGrid
 
-import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Analysis.Normed.Lp.PiLp.ENNReal
 import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Probability.RandomSums.UnitRandomization
 
@@ -35,7 +35,10 @@ The proof runs through the block minimum constant `γ(n)` of
 * **The grids.** The sign grid embeds `ℓ¹_{m+1}` isometrically in `ℓ∞_{2^m}` over `ℝ`, and the
   phase grid embeds it in `ℓ∞_{3^m}` with distortion `2` over `ℂ`, so `γ(2 ^ m)` and `γ(3 ^ m)`
   decay like `(m + 1) ^ (1/p - 1)`.
-* **Summation.** The `j`-th largest length of a tuple is at most `γ(j)` times its random norm
+* **Summation.** For a unit law the `j`-th largest length of a tuple is at most `γ(j)` times
+  its random norm (`TauCeti.TypeCotype.iInf_enorm_mul_le_blockMinimum_mul`, with the scalar
+  moment as a factor for a general law), so the sum of the `q`-th powers of the lengths is at
+  most `∑_{1 ≤ j ≤ n} γ(j) ^ q` times the `q`-th power of the random norm
   (`TauCeti.TypeCotype.sum_enorm_mul_rpow_le`). Submultiplicativity gives `γ(n) ≤ γ(M) ^ k` on
   `[M ^ k, M ^ (k + 1))`, and the `q`-th powers sum to a geometric series
   (`TauCeti.TypeCotype.sum_range_blockMinimum_rpow_le`). Once `γ(J ^ m) ≤ J⁻¹` and
@@ -111,14 +114,15 @@ private theorem exists_linearMap_Lp_norm_eq [Fact (1 ≤ r)] (hg : SymmetricLaw 
 /-- Blocks whose random norms are all at least `c` times the random norm of their concatenation
 span a copy of the supremum space `ℓ∞_M` inside `Lʳ`, with distortion at most `c⁻¹`; the type
 constants of `ℓ∞_M` are therefore at most `c⁻¹` times those of `E`. -/
-private theorem coe_mul_typeAt_pi_le [Fact (1 ≤ p)] [Fact (1 ≤ r)] [SigmaFinite ν]
+private theorem coe_mul_typeAt_pi_le [Fact (1 ≤ p)] [SigmaFinite ν]
     (hg : SymmetricLaw 𝕜 id g) (hpr : p ≤ r) (hr : r ≠ ∞) (hrs : r ≤ s)
     {ι : Type*} [Fintype ι] (x : Fin M → ι → E) {c : ℝ≥0}
     (hx₀ : lawNorm g r (Function.uncurry x) ≠ 0) (hx : lawNorm g r (Function.uncurry x) ≠ ∞)
     (hc : ∀ k, c * lawNorm g r (Function.uncurry x) ≤ lawNorm g r (x k)) :
     c * typeAt (Fin M → 𝕜) ν p s n ≤ typeAt E ν p s n := by
   have := hg.isNegInvariant
-  have hr₁ : (1 : ℝ≥0∞) ≤ r := Fact.out
+  have hr₁ : (1 : ℝ≥0∞) ≤ r := (Fact.out : 1 ≤ p).trans hpr
+  have : Fact (1 ≤ r) := ⟨hr₁⟩
   obtain rfl | hc₀ := eq_or_ne c 0
   · simp
   set H := lawNorm g r (Function.uncurry x)
@@ -169,14 +173,12 @@ private theorem coe_mul_typeAt_pi_le [Fact (1 ≤ p)] [Fact (1 ≤ r)] [SigmaFin
 /-- **Supremum blocks from the block minimum constant.** For a field-symmetric probability law
 `g` over `ℝ` or `ℂ`, moments `1 ≤ p ≤ r < ∞` and `r ≤ s`, the block minimum constant `γ(M)` at
 moment `r` bounds the type constants of the supremum space `ℓ∞_M` against those of `E`:
-`γ(M) τ(p, ℓ∞_M; s) ≤ τ(p, E; s)` at every length, for every coefficient law `ν`. Nearly extremal
-blocks span `ℓ∞_M` in `Lʳ(E)` with distortion close to `γ(M)⁻¹`, and `Lʳ(E)` inherits the type
-constants of `E`. -/
-theorem blockMinimum_mul_typeAt_pi_le [Fact (1 ≤ p)] [Fact (1 ≤ r)] [SigmaFinite ν]
+`γ(M) τ(p, ℓ∞_M; s) ≤ τ(p, E; s)` at every length, for every coefficient law `ν`. -/
+theorem blockMinimum_mul_typeAt_pi_le [Fact (1 ≤ p)] [SigmaFinite ν]
     (hg : SymmetricLaw 𝕜 id g) (hpr : p ≤ r) (hr : r ≠ ∞) (hrs : r ≤ s) :
     blockMinimum E g r M * typeAt (Fin M → 𝕜) ν p s n ≤ typeAt E ν p s n := by
   have := hg.isNegInvariant
-  have hr₁ : (1 : ℝ≥0∞) ≤ r := Fact.out
+  have hr₁ : (1 : ℝ≥0∞) ≤ r := (Fact.out : 1 ≤ p).trans hpr
   obtain rfl | hM := eq_or_ne M 0
   · simp [typeAt_of_subsingleton]
   refine ENNReal.mul_le_of_forall_lt fun c hc t ht ↦ ?_
@@ -208,15 +210,13 @@ variable {E : Type*} [NormedAddCommGroup E] {r : ℝ≥0∞} {p s : ℝ}
 
 /-- **The real sign grid bounds the block minimum constant.** For a real normed space,
 `1 ≤ p` and moments `p ≤ r < ∞`, `r ≤ s`, the block minimum constant of `2 ^ m` blocks at
-moment `r` satisfies `γ(2 ^ m) (m + 1) ^ (1 - 1 / p) ≤ τ(p, E; s)` at length `m + 1`: the
-coordinate vectors of `ℓ¹_{m+1}` embed isometrically in `ℓ∞_{2^m}`. -/
+moment `r` satisfies `γ(2 ^ m) (m + 1) ^ (1 - 1 / p) ≤ τ(p, E; s)` at length `m + 1`. -/
 theorem blockMinimum_mul_rpow_le_typeAt_rademacherMeasure [NormedSpace ℝ E] (hp : 1 ≤ p)
     (hpr : ENNReal.ofReal p ≤ r) (hr : r ≠ ∞) (hrs : r ≤ ENNReal.ofReal s) (m : ℕ) :
     blockMinimum E rademacherMeasure r (2 ^ m) * ENNReal.ofReal ((m + 1 : ℝ) ^ (1 - 1 / p)) ≤
       typeAt E rademacherMeasure (.ofReal p) (.ofReal s) (m + 1) := by
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp₁⟩
-  have : Fact (1 ≤ r) := ⟨hp₁.trans hpr⟩
   have hs : 0 < s := zero_lt_one.trans_le (ENNReal.one_le_ofReal.1 ((hp₁.trans hpr).trans hrs))
   calc
     _ ≤ blockMinimum E rademacherMeasure r (2 ^ m) *
@@ -228,15 +228,13 @@ theorem blockMinimum_mul_rpow_le_typeAt_rademacherMeasure [NormedSpace ℝ E] (h
 /-- **The complex phase grid bounds the block minimum constant.** For a complex normed space,
 `1 ≤ p` and moments `p ≤ r < ∞`, `r ≤ s`, the block minimum constant of `3 ^ m` blocks at
 moment `r` for uniform phases satisfies `γ(3 ^ m) (m + 1) ^ (1 - 1 / p) / 2 ≤ τ(p, E; s)` at
-length `m + 1`: the coordinate vectors of `ℓ¹_{m+1}` embed in `ℓ∞_{3^m}` with distortion
-`sec (π / 3) = 2`. -/
+length `m + 1`. -/
 theorem blockMinimum_mul_rpow_div_two_le_typeAt_phaseLaw [NormedSpace ℂ E] (hp : 1 ≤ p)
     (hpr : ENNReal.ofReal p ≤ r) (hr : r ≠ ∞) (hrs : r ≤ ENNReal.ofReal s) (m : ℕ) :
     blockMinimum E phaseLaw r (3 ^ m) * ENNReal.ofReal ((m + 1 : ℝ) ^ (1 - 1 / p) / 2) ≤
       typeAt E phaseLaw (.ofReal p) (.ofReal s) (m + 1) := by
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨hp₁⟩
-  have : Fact (1 ≤ r) := ⟨hp₁.trans hpr⟩
   have hs : 0 < s := zero_lt_one.trans_le (ENNReal.one_le_ofReal.1 ((hp₁.trans hpr).trans hrs))
   calc
     _ ≤ blockMinimum E phaseLaw r (3 ^ m) *
@@ -249,88 +247,10 @@ theorem blockMinimum_mul_rpow_div_two_le_typeAt_phaseLaw [NormedSpace ℂ E] (hp
 
 end Grid
 
-section Rearrangement
+section Summation
 
 variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {g : Measure 𝕜} [IsProbabilityMeasure g] [g.IsNegInvariant] {r : ℝ≥0∞}
-
-/-- **Decreasing rearrangement of the lengths.** For a sign-symmetric probability law over `ℝ`
-or `ℂ` with finite `r`-th moment and `1 ≤ r`, the `j`-th largest norm of a coordinate of a tuple,
-times the scalar moment, is at most `γ(j)` times the random norm of the tuple. Summing `q`-th
-powers bounds the `ℓ^q` norm of the tuple by the random norm with the multiplier
-`(∑_{j ≤ n} γ(j) ^ q) ^ (1 / q)`. -/
-theorem sum_enorm_mul_rpow_le (hr : 1 ≤ r) (hg : MemLp id r g) {q : ℝ} (hq : 0 ≤ q) {n : ℕ}
-    (x : Fin n → E) :
-    ∑ i, (‖x i‖ₑ * eLpNorm id r g) ^ q ≤
-      (∑ j ∈ Finset.range n, blockMinimum E g r (j + 1) ^ q) * lawNorm g r x ^ q := by
-  set σ := Tuple.sortDesc fun i ↦ ‖x i‖
-  have hσ : Antitone ((fun i ↦ ‖x i‖) ∘ σ) := Tuple.antitone_sortDesc _
-  rw [← Equiv.sum_comp σ, Finset.sum_mul,
-    ← Fin.sum_univ_eq_sum_range (fun j ↦ blockMinimum E g r (j + 1) ^ q * lawNorm g r x ^ q)]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  rw [← ENNReal.mul_rpow_of_nonneg _ _ hq]
-  refine ENNReal.rpow_le_rpow ?_ hq
-  -- The first `j + 1` coordinates in decreasing order all have norm at least that of the last.
-  let e : Fin (j + 1) ↪ Fin n := (Fin.castLEEmb j.isLt).trans σ.toEmbedding
-  refine le_trans ?_ (iInf_enorm_mul_le_blockMinimum_mul hr (Nat.succ_ne_zero j) x e
-    (hg.lawNorm_ne_top _))
-  gcongr
-  refine le_iInf fun k ↦ eNorm_le_iff_norm_le.2 (hσ ?_)
-  exact Fin.le_iff_val_le_val.2 (Nat.lt_succ_iff.1 k.isLt)
-
-/-- **Dyadic summation of the block minimum constants.** For a sign-symmetric probability law
-over `ℝ` or `ℂ`, `1 ≤ r`, `0 ≤ q` and `M ≥ 2`, the `q`-th powers of the block minimum constants
-satisfy `∑_{j ≤ n} γ(j) ^ q ≤ M (1 - M γ(M) ^ q)⁻¹` for every `n`: submultiplicativity gives
-`γ(j) ≤ γ(M) ^ k` on `[M ^ k, M ^ (k + 1))`, and the sum is a geometric series. -/
-theorem sum_range_blockMinimum_rpow_le (hr : 1 ≤ r) {M : ℕ} (hM : 2 ≤ M) {q : ℝ} (hq : 0 ≤ q)
-    (n : ℕ) :
-    ∑ j ∈ Finset.range n, blockMinimum E g r (j + 1) ^ q ≤
-      M * (1 - M * blockMinimum E g r M ^ q)⁻¹ := by
-  set γ := blockMinimum E g r
-  have hM₀ : M ≠ 0 := by omega
-  have hpow (k : ℕ) : γ (M ^ k) ≤ γ M ^ k := by
-    induction k with
-    | zero => simpa using blockMinimum_le_one hr one_ne_zero
-    | succ k ih =>
-      rw [pow_succ, pow_succ]
-      exact (blockMinimum_mul_le hr (pow_ne_zero k hM₀) hM₀).trans (by gcongr)
-  -- On `[M ^ k, M ^ (k + 1))` the constants are at most `γ(M) ^ k`.
-  have hterm (j : ℕ) : γ (j + 1) ^ q ≤ (γ M ^ q) ^ Nat.log M (j + 1) := by
-    calc
-      _ ≤ (γ M ^ Nat.log M (j + 1)) ^ q := by
-        gcongr
-        exact (blockMinimum_antitone hr (Nat.pow_log_le_self M j.succ_ne_zero)).trans (hpow _)
-      _ = _ := by
-        rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-          ← ENNReal.rpow_mul, mul_comm]
-  have hcard (k : ℕ) :
-      ((Finset.range n).filter fun j ↦ Nat.log M (j + 1) = k).card ≤ M ^ (k + 1) := by
-    refine (Finset.card_le_card fun j hj ↦ ?_).trans (Finset.card_range _).le
-    rw [Finset.mem_filter] at hj
-    rw [Finset.mem_range, ← hj.2]
-    exact (Nat.lt_succ_self j).trans (Nat.lt_pow_succ_log_self (by omega) _)
-  calc
-    _ ≤ ∑ j ∈ Finset.range n, (γ M ^ q) ^ Nat.log M (j + 1) := Finset.sum_le_sum fun j _ ↦ hterm j
-    _ = ∑ k ∈ Finset.range n, ∑ j ∈ (Finset.range n).filter fun j ↦ Nat.log M (j + 1) = k,
-        (γ M ^ q) ^ Nat.log M (j + 1) := by
-      refine (Finset.sum_fiberwise_of_maps_to (g := fun j ↦ Nat.log M (j + 1))
-        (fun j hj ↦ ?_) _).symm
-      rw [Finset.mem_range] at hj ⊢
-      exact (Nat.log_lt_self M j.succ_ne_zero).trans_le hj
-    _ = ∑ k ∈ Finset.range n, ∑ _ ∈ (Finset.range n).filter fun j ↦ Nat.log M (j + 1) = k,
-        (γ M ^ q) ^ k :=
-      Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun _ hj ↦ by
-        rw [(Finset.mem_filter.1 hj).2]
-    _ ≤ ∑ k ∈ Finset.range n, (M : ℝ≥0∞) * (M * γ M ^ q) ^ k := by
-      refine Finset.sum_le_sum fun k _ ↦ ?_
-      rw [Finset.sum_const, nsmul_eq_mul, mul_pow, ← mul_assoc, ← pow_succ']
-      gcongr
-      exact_mod_cast hcard k
-    _ ≤ M * ∑' k, ((M : ℝ≥0∞) * γ M ^ q) ^ k := by
-      rw [← Finset.mul_sum]
-      gcongr
-      exact sum_le_tsum _
-    _ = _ := by rw [ENNReal.tsum_geometric]
 
 /-- If `J ^ m` blocks, `J ≥ 2`, `m ≠ 0`, have block minimum constant at most `J⁻¹`, then for
 `q ≥ m + 2` the sum of the `q`-th powers of all block minimum constants is at most `J ^ q`. -/
@@ -376,7 +296,7 @@ private theorem sum_range_blockMinimum_rpow_le_rpow (hr : 1 ≤ r) {J m : ℕ} (
     _ = (J : ℝ≥0∞) ^ ((m + 2 : ℕ) : ℝ) := by rw [ENNReal.rpow_natCast, pow_add]
     _ ≤ _ := ENNReal.rpow_le_rpow_of_exponent_le hJ₁.le (by exact_mod_cast hq)
 
-end Rearrangement
+end Summation
 
 section Cotype
 
@@ -407,13 +327,9 @@ theorem cot_le_of_blockMinimum_pow_le (hg : IsUnitLaw g) (hr : 1 ≤ r) {J m : �
   refine (hmem.cot_le_iff (by simp)).2 fun n x ↦ ?_
   -- The `q`-th power of the `ℓ^q` norm is the sum of the `q`-th powers of the lengths.
   have hlq : ENNReal.ofReal ‖WithLp.toLp (ENNReal.ofReal q) x‖ ^ q = ∑ i, ‖x i‖ₑ ^ q := by
-    have h := PiLp.norm_rpow_eq_sum (by rwa [ENNReal.toReal_ofReal hq₀.le])
+    have h := PiLp.ofReal_norm_rpow_eq_sum (by rwa [ENNReal.toReal_ofReal hq₀.le])
       (WithLp.toLp (ENNReal.ofReal q) x)
-    rw [ENNReal.toReal_ofReal hq₀.le] at h
-    rw [ENNReal.ofReal_rpow_of_nonneg (PiLp.norm_nonneg' _) hq₀.le, h,
-      ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [PiLp.toLp_apply, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq₀.le, ofReal_norm]
+    simpa [ENNReal.toReal_ofReal hq₀.le] using h
   rw [← ENNReal.rpow_le_rpow_iff hq₀, hlq, ENNReal.mul_rpow_of_nonneg _ _ hq₀.le]
   have h := sum_enorm_mul_rpow_le hr hmem hq₀.le x
   simp only [hone, mul_one] at h
