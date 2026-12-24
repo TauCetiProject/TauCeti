@@ -531,15 +531,13 @@ theorem _root_.Units.eq_one_or_eq_neg_one_of_zmodUnits_two
 /-- At odd `p`, the finite factor `Δ = (ℤ/pℤ)ˣ` has order `p - 1`. -/
 theorem natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
     Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ = p - 1 := by
-  rw [padicUnitsDepth_of_ne_two hp, pow_one, Nat.card_eq_fintype_card, ZMod.card_units_eq_totient,
-    Nat.totient_prime Fact.out]
+  rw [padicUnitsDepth_of_ne_two hp, pow_one, Nat.card_eq_fintype_card, ZMod.card_units]
 
 /-- At odd `p`, the order `p - 1` of the finite factor `Δ` is a unit of `ℤ_p`. -/
 theorem isUnit_natCard_zmodUnits_of_ne_two (hp : p ≠ 2) :
     IsUnit (Nat.card (ZMod (p ^ padicUnitsDepth p))ˣ : ℤ_[p]) := by
-  rw [natCard_zmodUnits_of_ne_two hp, PadicInt.isUnit_iff, PadicInt.norm_natCast_eq_one_iff,
-    Nat.coprime_self_sub_right (Fact.out : p.Prime).one_lt.le]
-  exact Nat.coprime_one_right p
+  rw [padicUnitsDepth_of_ne_two hp, pow_one]
+  exact PadicInt.isUnit_natCard_units_zmod
 
 /-! ### The decomposition `ℤ_pˣ ≃ (ℤ/qℤ)ˣ × ℤ_p` -/
 
