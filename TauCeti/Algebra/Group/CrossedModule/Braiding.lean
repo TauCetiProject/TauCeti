@@ -21,7 +21,8 @@ It is **symmetric** when `{x, y} * {y, x} = 1`. Braided crossed modules model br
 categorical groups, and symmetric ones model Picard categories (Joyal–Street). A braiding is what
 makes the Galois cohomology of a crossed module commutative: a braiding compatible with the
 Galois action makes `H⁰` a commutative group, and a symmetric one is the structure behind
-Borovoi's abelian group law on `H¹`.
+Borovoi's abelian group law on `H¹`, constructed in
+`TauCeti/RepresentationTheory/Homological/ContCohomology/Nonabelian/CrossedModule/Braided.lean`.
 
 This file builds two basic examples:
 
@@ -57,6 +58,12 @@ cokernel is commutative.
 
 * `TauCeti.CrossedModule.Braiding.apply_boundary_mul_boundary_mul`: the braiding of
   `∂ a * x` and `∂ c * y` in terms of the braiding of `x` and `y`.
+* `TauCeti.CrossedModule.Braiding.apply_boundary_mul_left`,
+  `TauCeti.CrossedModule.Braiding.apply_boundary_mul_right`,
+  `TauCeti.CrossedModule.Braiding.apply_inv_left`, `TauCeti.CrossedModule.Braiding.apply_inv_right`:
+  the braiding of a product with a boundary and of an inverse.
+* `TauCeti.CrossedModule.Braiding.apply_mul_act`: conjugation by `{x, y}` is the action of the
+  commutator of `x` and `y`.
 * `TauCeti.CrossedModule.Braiding.act_eq_self_of_mem_ker`: a braided crossed module acts
   trivially on the kernel of its boundary.
 * `TauCeti.CrossedModule.Braiding.subsingleton_of_surjective`: a crossed module with surjective
@@ -159,6 +166,33 @@ theorem apply_boundary_mul_boundary_mul (a c : T) (x y : H) :
   simp only [apply_mul_left, apply_mul_right, apply_boundary_left, apply_boundary_right,
     act_boundary, act_boundary_mul]
   group
+
+/-- The braiding of `∂ a * x` and `y` is `a * {x, y} * y • a⁻¹`. -/
+theorem apply_boundary_mul_left (a : T) (x y : H) :
+    B (M.boundary a * x) y = a * B x y * M.act y a⁻¹ := by
+  simpa using B.apply_boundary_mul_boundary_mul a 1 x y
+
+/-- The braiding of `x` and `∂ b * y` is `x • b * {x, y} * b⁻¹`. -/
+theorem apply_boundary_mul_right (x : H) (b : T) (y : H) :
+    B x (M.boundary b * y) = M.act x b * B x y * b⁻¹ := by
+  simpa using B.apply_boundary_mul_boundary_mul 1 b x y
+
+/-- The braiding of `x⁻¹` and `y` is `x⁻¹ • {x, y}⁻¹`. -/
+theorem apply_inv_left (x y : H) : B x⁻¹ y = M.act x⁻¹ (B x y)⁻¹ := by
+  have h := B.apply_mul_left x⁻¹ x y
+  rw [inv_mul_cancel, apply_one_left, eq_comm, mul_eq_one_iff_eq_inv] at h
+  rw [map_inv (M.act x⁻¹), h, inv_inv]
+
+/-- The braiding of `x` and `y⁻¹` is `y⁻¹ • {x, y}⁻¹`. -/
+theorem apply_inv_right (x y : H) : B x y⁻¹ = M.act y⁻¹ (B x y)⁻¹ := by
+  have h := B.apply_mul_right x y y⁻¹
+  rw [mul_inv_cancel, apply_one_right, eq_comm, mul_eq_one_iff_inv_eq] at h
+  rw [h, map_inv, MulAut.inv_apply_self]
+
+/-- Conjugation by the braiding `{x, y}` is the action of the commutator of `x` and `y`. -/
+theorem apply_mul_act (x y h : H) (t : T) :
+    B x y * M.act h t = M.act (x * y * x⁻¹ * y⁻¹ * h) t * B x y := by
+  rw [← boundary_apply B, act_boundary_mul, inv_mul_cancel_right]
 
 /-- A braided crossed module acts trivially on the kernel of its boundary. In particular a
 crossed module whose target acts nontrivially on the kernel of its boundary has no braiding. -/

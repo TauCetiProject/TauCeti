@@ -17,7 +17,6 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!

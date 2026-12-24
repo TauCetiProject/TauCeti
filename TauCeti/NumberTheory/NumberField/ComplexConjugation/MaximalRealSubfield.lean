@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+import TauCeti.Algebra.Star.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -86,6 +87,13 @@ with `m > 2` is not real. Conversely, for every root of unity `x` the element
   generates `K = K⁺(η)` over the maximal real subfield.
 * `NumberField.add_inv_mem_maximalRealSubfield_of_pow_eq_one`: for a root of unity `x`, the element
   `x + x⁻¹` lies in the maximal real subfield.
+* `TauCeti.star_apply_mul_apply_of_aeval_eq_zero`: every embedding `φ : L →+* ℂ` satisfies
+  `star (φ α) * φ α = φ (algebraMap E L a)` for a root `α` of a polynomial over `E` whose complex
+  roots satisfy `star r * r = σ a`.
+* `NumberField.toSubfield_adjoin_add_div_le_maximalRealSubfield`: over a totally real base `E`,
+  the field `E(α + a / α)` is real.
+* `NumberField.toSubfield_adjoin_add_inv_le_maximalRealSubfield`: the case of a root of unity
+  `x`: over a totally real base `k`, the field `k(x + x⁻¹)` is real.
 
 ## References
 
@@ -377,5 +385,67 @@ theorem add_inv_mem_maximalRealSubfield_of_pow_eq_one {K : Type*} [Field K] {x :
   intro φ
   have hφ : φ x ^ n = 1 := by rw [← map_pow, hx, map_one]
   simp [Complex.inv_eq_conj (Complex.norm_eq_one_of_pow_eq_one hφ hn), add_comm]
+
+end NumberField
+
+open Polynomial NumberField
+open scoped ComplexConjugate
+
+namespace TauCeti
+
+/-- If `α : L` is a root of a nonzero polynomial `P : E[X]` whose complex roots under every
+embedding `σ : E →+* ℂ` satisfy `star r * r = σ a`, then every embedding `φ : L →+* ℂ` satisfies
+`star (φ α) * φ α = φ (algebraMap E L a)`. -/
+theorem star_apply_mul_apply_of_aeval_eq_zero {E L : Type*} [Field E] [Field L] [Algebra E L]
+    {P : E[X]} (hP : P ≠ 0) {α : L} (hα : aeval α P = 0) {a : E}
+    (ha : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, star r * r = σ a) (φ : L →+* ℂ) :
+    star (φ α) * φ α = φ (algebraMap E L a) := by
+  have hmem : φ α ∈ (P.map (φ.comp (algebraMap E L))).roots := by
+    rw [Polynomial.mem_roots_map_of_injective (φ.comp (algebraMap E L)).injective hP,
+      ← hom_eval₂, ← aeval_def, hα, map_zero]
+  exact ha (φ.comp (algebraMap E L)) (φ α) hmem
+
+end TauCeti
+
+namespace NumberField
+
+/-- Let `E` be a totally real field, `L` a field extension of `E`, and `α : L` a root of a nonzero
+polynomial `P : E[X]` all of whose complex roots `r`, under every complex embedding
+`σ : E →+* ℂ`, satisfy `star r * r = σ a`. Then `E(α + a / α)` lies in the maximal real subfield
+of `L`. -/
+theorem toSubfield_adjoin_add_div_le_maximalRealSubfield {E L : Type*} [Field E]
+    [IsTotallyReal E] [Field L] [Algebra E L]
+    {P : E[X]} (hP : P ≠ 0) {α : L} (hα : aeval α P = 0) {a : E}
+    (ha : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, star r * r = σ a) :
+    (IntermediateField.adjoin E {α + algebraMap E L a / α}).toSubfield ≤
+      maximalRealSubfield L := by
+  have hbase (c : E) : algebraMap E L c ∈ maximalRealSubfield L :=
+    (mem_maximalRealSubfield_iff _).mpr fun φ ↦
+      RingHom.congr_fun (IsTotallyReal.complexEmbedding_isReal (φ.comp (algebraMap E L))) c
+  rw [IntermediateField.adjoin_toSubfield, Subfield.closure_le, Set.union_subset_iff,
+    Set.range_subset_iff, Set.singleton_subset_iff]
+  refine ⟨hbase, (mem_maximalRealSubfield_iff _).mpr fun φ ↦ ?_⟩
+  have hreal := (mem_maximalRealSubfield_iff _).mp (hbase a) φ
+  have hconj := TauCeti.star_eq_div_of_star_mul_self_eq
+    (TauCeti.star_apply_mul_apply_of_aeval_eq_zero hP hα ha φ)
+  rw [map_add, map_div₀, star_add, star_div₀, hreal, hconj]
+  rcases eq_or_ne (φ (algebraMap E L a)) 0 with h0 | h0
+  · have hα0 : φ α = 0 := by simpa [h0] using hconj
+    simp [h0, hα0]
+  · rw [div_div_cancel₀ h0, add_comm]
+
+/-- **`k(x + x⁻¹)` is real over a totally real base.** If `K` is an extension of a totally real
+field `k` and `x ∈ K` is a root of unity, the field `k(x + x⁻¹)` lies in the maximal real subfield
+of `K`: this is the case `a = 1` of `toSubfield_adjoin_add_div_le_maximalRealSubfield`. -/
+theorem toSubfield_adjoin_add_inv_le_maximalRealSubfield {k K : Type*} [Field k]
+    [IsTotallyReal k] [Field K] [Algebra k K] {x : K} {n : ℕ} (hn : n ≠ 0) (hx : x ^ n = 1) :
+    (IntermediateField.adjoin k {x + x⁻¹}).toSubfield ≤ maximalRealSubfield K := by
+  have ha (σ : k →+* ℂ) (r : ℂ) (hr : r ∈ ((X ^ n - C 1 : k[X]).map σ).roots) :
+      star r * r = σ 1 := by
+    have h : r ^ n = 1 := by simpa [sub_eq_zero] using (mem_roots'.mp hr).2
+    rw [map_one, Complex.star_def, Complex.conj_mul', Complex.norm_eq_one_of_pow_eq_one h hn,
+      Complex.ofReal_one, one_pow]
+  simpa only [map_one, one_div] using toSubfield_adjoin_add_div_le_maximalRealSubfield
+    (X_pow_sub_C_ne_zero (Nat.pos_of_ne_zero hn) 1) (α := x) (by simp [hx]) ha
 
 end NumberField

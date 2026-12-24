@@ -111,20 +111,20 @@ theorem coe_goeMatrix_apply_eq_re_gaussianEnsemble_one (n : ℕ) (g : Fin n × F
 /-- The continuous ℝ-linear map building the GUE (`β = 2`) complex Hermitian matrix. -/
 def gueMatrix (n : ℕ) :
     (Fin n × Fin n → ℝ) →L[ℝ] selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ) :=
-  LinearMap.toContinuousLinearMap
-    { toFun g := ⟨gaussianEnsemble 2 n g,
-        Matrix.isHermitian_iff_isSelfAdjoint.mp (isHermitian_gaussianEnsemble 2 n g)⟩
-      map_add' g₁ g₂ := Subtype.ext (gaussianEnsemble_add g₁ g₂)
-      map_smul' c g := Subtype.ext (gaussianEnsemble_smul c g) }
+  (gaussianEnsembleCLM 2 n).codRestrict _ fun g ↦ by
+    rw [coe_gaussianEnsembleCLM]
+    exact Matrix.isHermitian_iff_isSelfAdjoint.mp (isHermitian_gaussianEnsemble 2 n g)
 
 /-- Defining formula for `TauCeti.Probability.gueMatrix`. -/
 theorem gueMatrix_def (n : ℕ) (g : Fin n × Fin n → ℝ) :
     gueMatrix n g = ⟨gaussianEnsemble 2 n g,
-      Matrix.isHermitian_iff_isSelfAdjoint.mp (isHermitian_gaussianEnsemble 2 n g)⟩ := (rfl)
+      Matrix.isHermitian_iff_isSelfAdjoint.mp (isHermitian_gaussianEnsemble 2 n g)⟩ :=
+  Subtype.ext congr($(coe_gaussianEnsembleCLM 2 n) g)
 
 /-- Underlying complex matrix of `TauCeti.Probability.gueMatrix`. -/
 @[simp] theorem coe_gueMatrix (n : ℕ) (g : Fin n × Fin n → ℝ) :
-    (gueMatrix n g : Matrix (Fin n) (Fin n) ℂ) = gaussianEnsemble 2 n g := (rfl)
+    (gueMatrix n g : Matrix (Fin n) (Fin n) ℂ) = gaussianEnsemble 2 n g := by
+  rw [gueMatrix_def]
 
 /-- Real coordinates of `TauCeti.Probability.gueMatrix` in `TauCeti.hermitianCoordinates`. -/
 theorem hermitianCoordinates_gueMatrix (n : ℕ) (g : Fin n × Fin n → ℝ) (ij : Fin n × Fin n) :
@@ -235,7 +235,8 @@ theorem gaussianEnsembleLaw_eq_map_gueMeasure {β : ℕ} (hβ : β ≠ 1) (n : �
     gaussianEnsembleLaw β n = (gueMeasure n).map Subtype.val := by
   rw [gaussianEnsembleLaw_def, gueMeasure_def,
     Measure.map_map measurable_subtypeVal (measurable_gueMatrix n)]
-  exact congrArg (Measure.map · _) (funext (gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ))
+  exact congrArg (Measure.map · _) (funext fun g ↦
+    (gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ g).trans (coe_gueMatrix n g).symm)
 
 /-- The ambient `β = 2` law is the subtype-coercion pushforward of `gueMeasure`. -/
 theorem gaussianEnsembleLaw_two_eq_map_gueMeasure (n : ℕ) :
