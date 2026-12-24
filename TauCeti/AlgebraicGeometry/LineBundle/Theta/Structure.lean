@@ -47,6 +47,8 @@ the conditions can be met.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_add_left_eq_mul` and
   `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_zero_left_eq_one`: the characters of a theta
   structure form a bicharacter.
+* `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_neg_left_eq_apply_neg_right`: the symmetry
+  `c (-s) t = c s (-t)` of the characters.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_eq_smul_of_intertwines`: a map that
   intertwines the shifts `U s` of the coordinates sends `X' s` to `a • X s` for one `a : R`.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.exists_pullback_iso_of_intertwines`: for a lift `T`
@@ -163,6 +165,13 @@ theorem apply_add_left_eq_mul (h : IsThetaStructure Lg z L X c) (s t u : H) :
 /-- The character of a theta structure indexed by `0` is trivial. -/
 theorem apply_zero_left_eq_one (h : IsThetaStructure Lg z L X c) (t : H) : c 0 t = 1 := by
   rw [← neg_neg t, h.apply_neg_eq_swap, AddChar.map_zero_eq_one]
+
+/-- The characters of a theta structure satisfy `c (-s) t = c s (-t)`. -/
+theorem apply_neg_left_eq_apply_neg_right (h : IsThetaStructure Lg z L X c) (s t : H) :
+    c (-s) t = c s (-t) := by
+  calc c (-s) t = c (-s) (-(-t)) := by rw [neg_neg]
+    _ = c (-t) (-s) := h.apply_neg_eq_swap _ _
+    _ = c s (-t) := h.apply_neg_eq_swap _ _
 
 /-- The sum of the `U (-l)`, `l ∈ Lg`, sends every coordinate into the line through `X 0`. -/
 theorem sum_neg_apply_mem_span_singleton (h : IsThetaStructure Lg z L X c)

@@ -21,22 +21,20 @@ theta evaluation of that type. If a section `ω` of `M'` is fixed by lifts of th
 theta function `F` of type `D`; and `Λ' t = r • ω` as soon as `t` has theta evaluation `r • F`,
 because theta evaluation along a dense family is injective on a reduced scheme.
 
-Together with
-`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_span_apply_eq` this shows that, over a
-valuation ring, the trace over the `c`-torsion of a section of `[c]^* M` is the pull-back of a
-section in the span of the coordinates: the step of AbelianSchemesWithThetaStructures 6.4 that
-passes the spanning from the arc to its special fibre.
+So a section of `M'` fixed by the lifts `Ψ l`, for instance a trace over the `c`-torsion,
+satisfies the hypothesis `hω` of
+`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_span_apply_eq`, which then makes it the
+image under `Λ'` of a section in the span of the coordinates. This is used to pass spanning to the
+special fibre through the pull-back along `[c]`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_pullback_of_isSectionLift`: theta
-  evaluation along pulled-back theta coordinates.
-* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_thetaSpace_forall_apply_eq`
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_thetaSpace_forall_apply_eq`: a section
+  fixed by the lifts of the translations by `c⁻¹ • l` behaves like the image of a theta function.
 
 ## Provenance
 
-Written for AbelianSchemesWithThetaStructures 6.4 in the ShortGRH roadmap, after
-`New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta` and the periodicity step of
+After `New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta` and the periodicity step of
 `New.ThetaObject.TorusModel.sum_pullSections_translation_mem_map_span` in
 `src/Lib/Shimura/IntegralModel/UniversalFamily.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
@@ -51,30 +49,6 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.HasThetaCoordinates
 
 open SchemePointTopology
-
-section Pullback
-
-variable {X X' : Scheme.{0}} {V V' : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  [NormedAddCommGroup V'] [NormedSpace ℂ V'] {L : Submodule ℤ V} {L' : Submodule ℤ V'}
-  {M : X.Modules} {ι : Type*} {s : ι → Γ(M, ⊤)} {φ : V → (Spec (.of ℂ) ⟶ X)}
-  {D : AppellHumbertData L} {θ : V → ι → ℂ} {f : X' ⟶ X} {M' : X'.Modules}
-  {Λ' : Γ(M, ⊤) → Γ(M', ⊤)} {φ' : V' → (Spec (.of ℂ) ⟶ X')}
-
-/-- Along the pulled-back theta coordinates, the theta evaluation of `Λ' t` at `w` is that of `t`
-at `A w`, when the coordinates `θ` have no common zero. -/
-theorem thetaEval_pullback_of_isSectionLift (h : HasThetaCoordinates M s φ D θ)
-    (hΛ' : f.IsSectionLift M M' Λ') (A : V' →L[ℂ] V) (hA : Set.MapsTo A L' L)
-    (hf : ∀ w, φ' w ≫ f = φ (A w)) (hθ : ∀ z, ∃ i, θ z i ≠ 0) (t : Γ(M, ⊤)) (w : V') :
-    (h.pullback_of_isSectionLift hΛ' A hA hf).thetaEval (Λ' t) w = h.thetaEval t (A w) := by
-  have h' := h.pullback_of_isSectionLift hΛ' A hA hf
-  obtain ⟨κ, -, hκ⟩ := exists_thetaEval_apply_eq_mul hΛ' h h' (⇑A) hf
-  obtain ⟨i, hi⟩ := hθ (A w)
-  have h1 := hκ (s i) w
-  rw [show h'.thetaEval (Λ' (s i)) w = θ (A w) i from h'.thetaEval_section i w,
-    h.thetaEval_section] at h1
-  rw [hκ, (mul_eq_right₀ hi).1 h1.symm, one_mul]
-
-end Pullback
 
 variable {O : Type} [CommRing O] [Algebra O ℂ] {X : Scheme.{0}} [X.Over (Spec (.of O))]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {L : Submodule ℤ V}
