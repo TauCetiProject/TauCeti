@@ -107,7 +107,7 @@ private theorem exists_contMDiff_eventuallyEq_of_mem_Ioo {n : ℕ∞} {a b d : �
       (∀ x, a < r x → r x < b → x ∈ U ∧ a < ρ x ∧ ρ x < b ∧ r =ᶠ[𝓝 x] ρ) ∧
       ∀ x ∉ V, (x ∈ U → a < ρ x) → a < r x := by
   obtain ⟨χ, hχ, hχmono, hχ1, hχd, hχid⟩ :=
-    exists_contDiff_monotone_eq_self_of_mem_Icc ha hab.le hbd
+    exists_contDiff_monotone_truncation ha hab.le hbd
   have hχa (s : ℝ) (hs : s ≤ a) : χ s ≤ a :=
     (hχmono hs).trans_eq (hχid a (left_mem_Icc.2 hab.le))
   have hχb (s : ℝ) (hs : b ≤ s) : b ≤ χ s :=

@@ -22,7 +22,7 @@ values in `[-1, 1]`. The bound `r < 1` is necessary: a nondecreasing function eq
 `[R, ∞)` is at most `1`, which excludes `r > 1`, and for `r = 1` its derivative at `1` would be
 `1` from the left and `0` from the right. After an affine change of variable it gives a smooth
 nondecreasing function equal to the identity on an interval `[a, b]` and constant below `c < a` and
-above `d > b` (`TauCeti.exists_contDiff_monotone_eq_self_of_mem_Icc`).
+above `d > b` (`TauCeti.exists_contDiff_monotone_truncation`).
 
 Composed with the signed coordinate of a collar of a two-sided hypersurface, such a function,
 extended by `±1` on the two sides, is a smooth defining function of the hypersurface with no
@@ -104,7 +104,7 @@ theorem exists_contDiff_monotone_odd_truncation {r R : ℝ} (hrR : r < R) (hR : 
 /-- **A smooth monotone function that is the identity on an interval and constant away from it.**
 For `c < a ≤ b < d` there is a smooth nondecreasing function equal to `c` on `(-∞, c]`, to the
 identity on `[a, b]` and to `d` on `[d, ∞)`. -/
-theorem exists_contDiff_monotone_eq_self_of_mem_Icc {a b c d : ℝ} (hca : c < a) (hab : a ≤ b)
+theorem exists_contDiff_monotone_truncation {a b c d : ℝ} (hca : c < a) (hab : a ≤ b)
     (hbd : b < d) :
     ∃ χ : ℝ → ℝ, ContDiff ℝ ∞ χ ∧ Monotone χ ∧ (∀ r ≤ c, χ r = c) ∧ (∀ r, d ≤ r → χ r = d) ∧
       ∀ r ∈ Icc a b, χ r = r := by
