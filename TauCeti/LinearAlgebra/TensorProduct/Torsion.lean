@@ -32,7 +32,8 @@ used in Hurewicz theorems modulo a class of abelian groups.
 
 If an ideal `I` kills one factor and the other factor `X` satisfies `I • X = X`, the tensor
 product vanishes. This is how modules killed by an idempotent ideal `m` are seen to be killed by
-`m ⊗ -` in almost mathematics.
+`m ⊗ -` in almost mathematics. Likewise `K ⊗[R] M = 0` for a torsion module `M` over a commutative
+ring `R` contained in a field `K` (`TauCeti.subsingleton_tensorProduct_of_isTorsion`).
 
 For an ideal `I` of `R` and an `R`-algebra `S`, scalar extension sends `I`-power torsion to
 `IS`-power torsion, where `IS` is the extended ideal `I.map (algebraMap R S)`: if `J` kills `m`,
@@ -170,6 +171,18 @@ theorem subsingleton_tensorProduct_of_isTorsionBySet_left {I : Ideal R}
     Subsingleton (M ⊗[R] N) :=
   have := subsingleton_tensorProduct_of_isTorsionBySet_right hN hM
   (TensorProduct.comm R M N).toEquiv.subsingleton
+
+/-- **Extending scalars to a field kills torsion**: if `R` is a commutative ring contained in a
+field `K` and every element of `M` is killed by a non-zero-divisor of `R`, then `K ⊗[R] M = 0`. -/
+theorem subsingleton_tensorProduct_of_isTorsion {R K M : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] [AddCommGroup M] [Module R M] (hM : Module.IsTorsion R M) :
+    Subsingleton (K ⊗[R] M) := by
+  have : Nontrivial R := (algebraMap R K).domain_nontrivial
+  have hK := Module.IsTorsion'.baseChange hM K
+  refine subsingleton_of_forall_eq 0 fun x ↦ ?_
+  obtain ⟨⟨_, r, hr, rfl⟩, hx⟩ := @hK x
+  have hr' : algebraMap R K r ≠ 0 := by simpa using nonZeroDivisors.ne_zero hr
+  exact (smul_eq_zero_iff_right hr').1 hx
 
 end TauCeti
 

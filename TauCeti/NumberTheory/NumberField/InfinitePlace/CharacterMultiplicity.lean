@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
 
@@ -52,6 +53,16 @@ theorem stabilizer_le_ker_iff_isComplex_comap {N : Type*} [Monoid N] {χ : Gal(L
   refine ⟨fun h ↦ not_isReal_iff_isComplex.1 fun hr ↦ hodd w hr h, fun h ↦ ?_⟩
   rw [IsUnramified.stabilizer_eq_bot (isUnramified_iff.2 (Or.inr h))]
   exact bot_le
+
+/-- **A faithful character is odd at every ramified infinite place.** If `L` is totally complex and
+`χ` is an injective character of `Gal(L/F)`, then `χ` is not trivial on the stabilizer of any
+infinite place of `L` above a real place of `F`. -/
+theorem not_stabilizer_le_ker_of_injective [IsGalois F L] [IsTotallyComplex L] {N : Type*}
+    [Monoid N] {χ : Gal(L/F) →* N} (hχ : Function.Injective χ) {w : InfinitePlace L}
+    (hw : (w.comap (algebraMap F L)).IsReal) : ¬ stabilizer Gal(L/F) w ≤ χ.ker := by
+  rw [(MonoidHom.ker_eq_bot_iff χ).2 hχ, le_bot_iff, ← isUnramified_iff_stabilizer_eq_bot,
+    isUnramified_iff, not_or, not_isReal_iff_isComplex, not_isComplex_iff_isReal]
+  exact ⟨IsTotallyComplex.isComplex w, hw⟩
 
 end NumberField.InfinitePlace
 
