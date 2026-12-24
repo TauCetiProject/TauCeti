@@ -32,8 +32,6 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 * `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`,
   `IsIdempotentElem.val_cutGL_mul_smul`, `IsIdempotentElem.val_cutGL_mul_one_sub_smul`: the cut of
   `g` acts as `g` on `e`-scaled vectors and matrices and as the identity on `(1 - e)`-scaled ones.
-* `Matrix.mul_eq_mul_smul_add_one_sub_smul`: if `X` agrees with `g` on `e • K`, fixes
-  `(1 - e) • K`, and `g * K = K * γ`, then `X * K = K * (e • γ + (1 - e) • 1)`.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
   constants are.
 * `IsIdempotentElem.val_mul_cutGL_inv_mul`: patching `c` and `d` along `e` gives
@@ -63,7 +61,8 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
   `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.cutGL`;
   `Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean`,
-  `New.Exchange.AgreesOnClosure.actsOnFrame`, commit `72fead102f663d5c7a407964a13dc0cf9d977207`),
+  `New.Exchange.AgreesOnClosure.closurePart_self`,
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207`),
   <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -126,15 +125,15 @@ theorem val_cutGL_mulVec_one_sub_smul (he : IsIdempotentElem e) (g : GL n A) (v 
 @[simp↓]
 theorem val_cutGL_mul_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
     (K : Matrix n p A) :
-    (he.cutGL g).val * (e • K) = g.val * (e • K) := by
-  simp [Matrix.add_mul, Matrix.smul_mul, smul_add, smul_smul, he.eq, he.mul_one_sub_self]
+    (he.cutGL g).val * (e • K) = g.val * (e • K) :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_smul g (K.col j)
 
 /-- On matrices of the form `(1 - e) • K` the cut of `g` along `e` acts as the identity. -/
 @[simp↓]
 theorem val_cutGL_mul_one_sub_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
     (K : Matrix n p A) :
-    (he.cutGL g).val * ((1 - e) • K) = (1 - e) • K := by
-  simp [Matrix.add_mul, Matrix.smul_mul, smul_add, smul_smul, he.one_sub_mul_self, he.one_sub.eq]
+    (he.cutGL g).val * ((1 - e) • K) = (1 - e) • K :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_one_sub_smul g (K.col j)
 
 /-- If addition and multiplication by constants are continuous on `A`, then cutting along an
 idempotent is continuous. -/
@@ -232,23 +231,6 @@ theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A)
     sub_sub_cancel, add_comm ((1 - e) • _), h]
 
 end IsIdempotentElem
-
-namespace Matrix
-
-/-- If `X` agrees with `g` on `e • K`, fixes `(1 - e) • K`, and `g * K = K * γ`, then `X` acts on
-`K` by `e • γ + (1 - e) • 1`. For an idempotent `e`, the first hypothesis holds when `X` and `g`
-have the same cut along `e` (`IsIdempotentElem.val_cutGL_mul_smul`). -/
-theorem mul_eq_mul_smul_add_one_sub_smul {A n p : Type*} [CommRing A] [Fintype n] [Fintype p]
-    [DecidableEq p] {e : A} {X g : Matrix n n A} {K : Matrix n p A} {γ : Matrix p p A}
-    (h_e : X * (e • K) = g * (e • K)) (hstab : X * ((1 - e) • K) = (1 - e) • K)
-    (hg : g * K = K * γ) :
-    X * K = K * (e • γ + (1 - e) • 1) := by
-  calc X * K = X * (e • K) + X * ((1 - e) • K) := by rw [← Matrix.mul_add]; congr 1; module
-    _ = K * (e • γ + (1 - e) • 1) := by
-      rw [h_e, hstab]
-      simp only [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, hg]
-
-end Matrix
 
 namespace Matrix.GeneralLinearGroup
 
