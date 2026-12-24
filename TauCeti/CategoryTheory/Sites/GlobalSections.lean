@@ -11,7 +11,6 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.GlobalSections
-public import Mathlib.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Adjunction.Additive
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
