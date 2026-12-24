@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.StableRange
 import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 
 /-!
 # Unimodular vectors of `Rⁿ × N` in the stable range
@@ -63,13 +64,11 @@ theorem HasStableRangeLE.exists_equiv_apply_eq_one (hR : HasStableRangeLE R r)
     ∃ e : ((ι → R) × N) ≃ₗ[R] ((ι → R) × N), (∀ x, (e x).2 = x.2) ∧ (e v).1 i₀ = 1 := by
   classical
   -- move the coordinate `i₀` of `v` to the complement
-  let split : (ι → R) ≃ₗ[R] R × ({i // i ≠ i₀} → R) := (Equiv.funSplitAt i₀ R).toLinearEquiv
-    ⟨fun _ _ ↦ by ext <;> simp, fun _ _ ↦ by ext <;> simp⟩
   let e₀ : ((ι → R) × N) ≃ₗ[R] ({i // i ≠ i₀} → R) × (R × N) :=
-    ((split.trans (LinearEquiv.prodComm R _ _)).prodCongr
+    ((LinearEquiv.piSplitAt i₀ (Pi.single i₀ 1) (by simp)).prodCongr
       (LinearEquiv.refl R N)).trans (LinearEquiv.prodAssoc R _ _ _)
-  have he₀ (x : (ι → R) × N) : e₀ x = (fun i ↦ x.1 i.val, (x.1 i₀, x.2)) := by
-    simp [e₀, split, Equiv.toLinearEquiv]
+  have he₀ (x : (ι → R) × N) : e₀ x = (fun i ↦ x.1 i.val, (x.1 i₀, x.2)) :=
+    Prod.ext (funext fun i ↦ by simp [e₀, Pi.single_eq_of_ne i.property]) (by simp [e₀])
   obtain ⟨q', c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one
     (by rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]; omega) (e₀.isUnimodular_apply_iff.2 hv)
   rw [he₀] at hu
