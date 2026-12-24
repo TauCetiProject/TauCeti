@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.Algebra.Category.Ring.TestRing
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
+public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.PartitionDescent
 
 import TauCeti.CategoryTheory.Types.Basic
@@ -51,8 +53,15 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   `Hom(B, -)|_Test` bijective at every test ring is corepresented by `B`.
 * `TauCeti.TestRingCat.cohomology Λ Y n`: the cohomology `Hⁿ_Λ(Y)` of a functor on rings, and
   `TauCeti.TestRingCat.cohomologyMap Λ u n` the pull-back along `u : X ⟶ Y`.
+* `TauCeti.TestRingCat.cohomologyFunctorOfAntitone Λ hV n`: the direct system `a ↦ Hⁿ_Λ(V a)` of
+  an antitone family of subfunctors, and `TauCeti.TestRingCat.cohomologyMapFromPreimage Λ hV u n`
+  the pull-back `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` along `u : X ⟶ Y`, natural in `a`.
 * `TauCeti.TestRingCat.IsCohomologyEquiv Λ u`: `u` is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.HasDenseImage Λ u`: `u` has dense image for `Λ`.
+* `TauCeti.TestRingCat.moduleCohomology Φ Y n`: for a ring `S` and a coefficient functor
+  `Φ : TestRingCat ⥤ ModuleCat S`, the `S`-module `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)`, with the
+  pull-back `TauCeti.TestRingCat.moduleCohomologyMap Φ f n` along `f : X ⟶ Y` and the functor
+  `TauCeti.TestRingCat.moduleCohomologyFunctor Φ n`.
 
 ## Main results
 
@@ -62,6 +71,13 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   inclusion of test rings into rings, for `Λ` in a universe containing `TestRingCat`.
 * `TauCeti.TestRingCat.isCohomologyEquiv_of_bijective`: a map bijective at every test ring is a
   `Λ`-equivalence.
+* `TauCeti.TestRingCat.isCohomologyEquiv_of_fromPreimage`: `u : X ⟶ Y` is a `Λ`-equivalence if it is
+  one over a subfunctor of `Y` containing every point of `Y` on test rings.
+* `TauCeti.TestRingCat.subsingleton_cohomology_of_subsingleton`: a functor whose points on test
+  rings lie over the zero ring has no cohomology.
+* `TauCeti.TestRingCat.HasDenseImage.preimage`: density of a subfunctor pulls back along any map.
+* `TauCeti.TestRingCat.isCohomologyEquiv_of_hasDenseImage`: a map injective at every test ring with
+  dense image is a `Λ`-equivalence.
 * `TauCeti.TestRingCat.subsingleton_ext_of_bijective` and
   `TauCeti.TestRingCat.bijective_ext_mk₀_of_bijective`: if a functor `T` on test rings maps to
   `Hom(B, -)|_Test` for a test ring `B` by a map bijective at every test ring, then for every
@@ -93,7 +109,7 @@ public section
 
 open CategoryTheory Abelian Opposite
 
-universe t t' w u
+universe t t' w u v
 
 namespace TauCeti.TestRingCat
 
@@ -136,7 +152,7 @@ theorem hasPartitions_locallyConstant :
 corepresented by `B`: maps of test rings are the ring maps between them. -/
 noncomputable def corepresentableByUliftCoyoneda (B : TestRingCat.{u}) :
     (CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj)).CorepresentableBy B :=
-  ((Functor.CorepresentableBy.equivUliftCoyonedaIso _ _).symm (Iso.refl _)).whiskerLeft
+  (Functor.CorepresentableBy.uliftCoyoneda (op B.obj)).whiskerLeft
     CommRingCat.isTestRing.fullyFaithfulι
 
 /-- The corepresentation of `Hom(B, -)|_Test` by `B` sends a map of test rings to the underlying
@@ -148,8 +164,7 @@ lemma corepresentableByUliftCoyoneda_homEquiv (B : TestRingCat.{u}) {C : TestRin
     DFunLike.coe (F := (B ⟶ C) ≃ ULift.{w} (B.obj ⟶ C.obj))
       (corepresentableByUliftCoyoneda.{w} B).homEquiv f = ULift.up f.hom := by
   rw [corepresentableByUliftCoyoneda, Functor.CorepresentableBy.whiskerLeft_homEquiv]
-  -- The corepresentation of `Hom(B, -)` by `B` itself classifies a ring map by itself.
-  rfl
+  exact Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply _ _
 
 /-- The functor `Hom(B, -)` on rings represented by a test ring `B`, restricted to test rings, is
 corepresentable. -/
@@ -209,6 +224,47 @@ lemma cohomologyMap_comp (u : X ⟶ Y) (v : Y ⟶ Z) (n : ℕ) :
     Functor.whiskerLeft_comp, Functor.whiskerRight_comp, ← Ext.mk₀_comp_mk₀,
     Ext.comp_assoc_of_first_deg_zero]
 
+/-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
+restriction maps. -/
+@[expose, simps]
+noncomputable def cohomologyFunctorOfAntitone {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (n : ℕ) : α ⥤ AddCommGrpCat.{t} where
+  obj a := .of (cohomology.{t} Λ (V a).toFunctor n)
+  map f := AddCommGrpCat.ofHom (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n)
+  map_id a := by
+    have h : Subfunctor.homOfLe (hV (𝟙 a).le) = 𝟙 (V a).toFunctor := by
+      ext
+      rfl
+    rw [h, cohomologyMap_id]
+    exact AddCommGrpCat.ofHom_id
+  map_comp f g := by
+    rw [← Subfunctor.homOfLe_comp_homOfLe (hV g.le) (hV f.le), cohomologyMap_comp,
+      AddCommGrpCat.ofHom_comp]
+
+/-- Pull-back along `u : X ⟶ Y` over the members of an antitone family of subfunctors `V a ⊆ Y`, as
+a natural transformation `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` of direct systems. -/
+@[expose, simps]
+noncomputable def cohomologyMapFromPreimage {α : Type*} [Preorder α] {V : α → Subfunctor Y}
+    (hV : Antitone V) (u : X ⟶ Y) (n : ℕ) :
+    cohomologyFunctorOfAntitone.{t} Λ hV n ⟶
+      cohomologyFunctorOfAntitone.{t} Λ
+        (show Antitone fun a ↦ (V a).preimage u from
+          fun _ b h ↦ (V b).preimage_mono (hV h) u) n where
+  app a := AddCommGrpCat.ofHom (cohomologyMap Λ ((V a).fromPreimage u) n)
+  naturality a b f := by
+    -- the maps `u⁻¹(V a) ⟶ V a` commute with the inclusions
+    have hsq : (V b).fromPreimage u ≫ Subfunctor.homOfLe (hV f.le) =
+        Subfunctor.homOfLe ((V b).preimage_mono (hV f.le) u) ≫ (V a).fromPreimage u := by
+      rw [← cancel_mono (V a).ι, Category.assoc, Category.assoc, Subfunctor.homOfLe_ι,
+        Subfunctor.fromPreimage_ι, Subfunctor.fromPreimage_ι, ← Category.assoc,
+        Subfunctor.homOfLe_ι]
+    rw [cohomologyFunctorOfAntitone_map, cohomologyFunctorOfAntitone_map]
+    -- the objects of both direct systems are `AddCommGrpCat.of` of the cohomology groups by
+    -- definition, so `AddCommGrpCat.ofHom_comp` applies up to unfolding them
+    refine (AddCommGrpCat.ofHom_comp _ _).symm.trans
+      ((congrArg AddCommGrpCat.ofHom ?_).trans (AddCommGrpCat.ofHom_comp _ _))
+    rw [← cohomologyMap_comp, ← cohomologyMap_comp, hsq]
+
 /-- A map `u : X ⟶ Y` of functors on rings is a *`Λ`-equivalence* if the pull-back
 `u* : Hⁿ_Λ(Y) ⟶ Hⁿ_Λ(X)` is bijective in every degree `n`. -/
 def IsCohomologyEquiv (u : X ⟶ Y) : Prop :=
@@ -220,6 +276,11 @@ lemma isCohomologyEquiv_iff_isExtEquivFor (u : X ⟶ Y) :
     IsCohomologyEquiv.{t} Λ u ↔ IsExtEquivFor.{t} (locallyConstant Λ)
       (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft u) AddCommGrpCat.free) :=
   (isExtEquivFor_iff _).symm
+
+/-- Unfolds `TauCeti.TestRingCat.IsCohomologyEquiv`. -/
+lemma isCohomologyEquiv_iff (u : X ⟶ Y) :
+    IsCohomologyEquiv.{t} Λ u ↔ ∀ n, Function.Bijective (cohomologyMap.{t} Λ u n) :=
+  Iff.rfl
 
 /-- `Λ`-equivalences compose. -/
 lemma IsCohomologyEquiv.comp {u : X ⟶ Y} {v : Y ⟶ Z} (hu : IsCohomologyEquiv.{t} Λ u)
@@ -235,6 +296,22 @@ lemma isCohomologyEquiv_of_bijective (u : X ⟶ Y)
   have := (FunctorToTypes.isIso_iff_bijective (CommRingCat.isTestRing.ι.whiskerLeft u)).2 hu
   rw [isCohomologyEquiv_iff_isExtEquivFor]
   exact isExtEquivFor_of_isIso _
+
+/-- If a subfunctor `V ⊆ Y` contains every point of `Y` with values in a test ring, a map
+`u : X ⟶ Y` is a `Λ`-equivalence as soon as the induced map `u⁻¹(V) ⟶ V` is. -/
+lemma isCohomologyEquiv_of_fromPreimage {V : Subfunctor Y}
+    (hV : ∀ (A : TestRingCat.{u}) (y : Y.obj A.obj), y ∈ V.obj A.obj) {u : X ⟶ Y}
+    (h : IsCohomologyEquiv.{t} Λ (V.fromPreimage u)) : IsCohomologyEquiv.{t} Λ u := by
+  have hι := isCohomologyEquiv_of_bijective.{t} Λ V.ι fun A ↦
+    ⟨Subtype.val_injective, fun y ↦ ⟨⟨y, hV A y⟩, rfl⟩⟩
+  have hι' := isCohomologyEquiv_of_bijective.{t} Λ (V.preimage u).ι fun A ↦
+    ⟨Subtype.val_injective, fun x ↦ ⟨⟨x, hV A _⟩, rfl⟩⟩
+  -- `u⁻¹(V) ⟶ X ⟶ Y` is `u⁻¹(V) ⟶ V ⟶ Y`, a composite of `Λ`-equivalences
+  have hcomp := h.comp Λ hι
+  rw [Subfunctor.fromPreimage_ι, isCohomologyEquiv_iff_isExtEquivFor, Functor.whiskerLeft_comp,
+    Functor.whiskerRight_comp] at hcomp
+  rw [isCohomologyEquiv_iff_isExtEquivFor] at hι' ⊢
+  exact (hι'.comp_iff_right _).1 hcomp
 
 /-- **Functors on test rings isomorphic to `Hom(B, -)|_Test` have no higher Ext.** If a functor
 on test rings `T` maps to the functor `Hom(B, -)|_Test` represented by a test ring `B` by a map `q`
@@ -273,6 +350,15 @@ theorem subsingleton_cohomology_of_bijective {B : TestRingCat.{u}}
     (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A.obj)) (n : ℕ) :
     Subsingleton (cohomology.{t} Λ Y (n + 1)) :=
   subsingleton_ext_of_bijective (locallyConstant Λ) (CommRingCat.isTestRing.ι.whiskerLeft q) hq n
+
+/-- If every point of `Y` with values in a test ring lies over the zero ring, then `Y` has no
+cohomology: `Hⁿ_Λ(Y) = 0`. -/
+theorem subsingleton_cohomology_of_subsingleton
+    (h : ∀ A : TestRingCat.{u}, Y.obj A.obj → Subsingleton A.obj) (n : ℕ) :
+    Subsingleton (cohomology.{t} Λ Y n) := by
+  let _ := HasExt.standard ((CommRingCat.isTestRing.ι ⋙ Y).Elements ⥤ AddCommGrpCat.{max w u})
+  exact (hasPartitions_locallyConstant Λ).subsingleton_ext_free_of_subsingleton_ring
+    (CommRingCat.isTestRing.ι ⋙ Y) (fun c hc ↦ h c hc) n
 
 /-- **`H⁰_Λ` of functors on rings isomorphic to `Hom(B, -)` on test rings.** If a functor on rings
 `Y` maps to the functor `Hom(B, -)` represented by a test ring `B` by a map `q` that is bijective
@@ -344,6 +430,21 @@ lemma HasDenseImage.of_surjective (u : X ⟶ Y)
   rw [hasDenseImage_iff, Subfunctor.range_eq_top]
   exact Subfunctor.isDenseFor_top _
 
+variable {Λ} in
+/-- Density of a subfunctor pulls back along any map: if the inclusion of `V ⊆ Y` has dense image,
+then so has the inclusion of its preimage under any `u : X ⟶ Y`. -/
+lemma HasDenseImage.preimage {V : Subfunctor Y} (h : HasDenseImage.{t} Λ V.ι) (u : X ⟶ Y) :
+    HasDenseImage.{t} Λ (V.preimage u).ι := by
+  rw [hasDenseImage_iff] at h ⊢
+  -- on test rings the image of the inclusion of `u⁻¹(V)` is the preimage of the image of `V`
+  have h_range : Subfunctor.range (CommRingCat.isTestRing.ι.whiskerLeft (V.preimage u).ι) =
+      (Subfunctor.range (CommRingCat.isTestRing.ι.whiskerLeft V.ι)).preimage
+        (CommRingCat.isTestRing.ι.whiskerLeft u) := by
+    ext A x
+    simp
+  rw [h_range]
+  exact h.preimage _
+
 end Cohomology
 
 /-- `LC_Λ` has Zariski descent for the inclusion of test rings into rings: it has partitions
@@ -360,5 +461,88 @@ theorem hasZariskiDescent_locallyConstant (Λ : Type (max (u + 1) w)) [AddCommGr
       have : IsTestRing (CommRingCat.isTestRing.ι.obj A) :=
         (CommRingCat.isTestRing_iff _).1 A.property
       simpa using IsTestRing.exists_isIdempotentElem_dvd_mul a b
+
+section ModuleCohomology
+
+open TauCeti.Abelian
+
+variable {S : Type*} [Ring S] (Φ : TestRingCat.{u} ⥤ ModuleCat.{v} S)
+  [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{v})]
+
+/-- The cohomology `Hⁿ(Y, Φ) = Extⁿ(ℤ[Y|_Test], Φ)` of a functor on rings `Y` with coefficients in a
+module-valued functor `Φ` on test rings, an `S`-module through the action of `S` on `Φ`. -/
+abbrev moduleCohomology (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) : Type t :=
+  ExtWithAction (Functor.moduleScalarAction Φ)
+    ((CommRingCat.isTestRing.ι ⋙ Y) ⋙ AddCommGrpCat.free) n
+
+variable {X Y Z : CommRingCat.{u} ⥤ Type v}
+
+/-- The pull-back `f* : Hⁿ(Y, Φ) →ₗ[S] Hⁿ(X, Φ)` along a map `f : X ⟶ Y` of functors on rings:
+precomposition with the map `ℤ[X|_Test] ⟶ ℤ[Y|_Test]` induced by `f`. -/
+noncomputable def moduleCohomologyMap (f : X ⟶ Y) (n : ℕ) :
+    moduleCohomology.{t} Φ Y n →ₗ[S] moduleCohomology.{t} Φ X n :=
+  ExtWithAction.precompLinearMap _
+    (Ext.mk₀ (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft f) AddCommGrpCat.free))
+    (zero_add n)
+
+/-- The pull-back along `f` composes the underlying `Ext` class with the class of degree `0` of
+the map `ℤ[X|_Test] ⟶ ℤ[Y|_Test]` induced by `f`. -/
+@[simp]
+lemma toExt_moduleCohomologyMap (f : X ⟶ Y) (n : ℕ) (x : moduleCohomology.{t} Φ Y n) :
+    ExtWithAction.toExt _ (moduleCohomologyMap Φ f n x) =
+      (Ext.mk₀ (Functor.whiskerRight (CommRingCat.isTestRing.ι.whiskerLeft f)
+        AddCommGrpCat.free)).comp (ExtWithAction.toExt _ x) (zero_add n) :=
+  ExtWithAction.toExt_precompLinearMap _ _ _ x
+
+/-- Pulling back along the identity is the identity. -/
+@[simp]
+lemma moduleCohomologyMap_id (Y : CommRingCat.{u} ⥤ Type v) (n : ℕ) :
+    moduleCohomologyMap.{t} Φ (𝟙 Y) n = LinearMap.id := by
+  rw [moduleCohomologyMap, Functor.whiskerLeft_id', Functor.whiskerRight_id',
+    ExtWithAction.precompLinearMap_mk₀_id]
+
+/-- Pulling back along `f ≫ g` is pulling back along `g`, then along `f`. -/
+lemma moduleCohomologyMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ) :
+    moduleCohomologyMap.{t} Φ (f ≫ g) n =
+      (moduleCohomologyMap Φ f n).comp (moduleCohomologyMap Φ g n) := by
+  unfold moduleCohomologyMap
+  rw [Functor.whiskerLeft_comp, Functor.whiskerRight_comp,
+    ExtWithAction.precompLinearMap_mk₀_comp]
+
+/-- Pulling back along `g`, then along `f`, is pulling back along `f ≫ g`. -/
+lemma moduleCohomologyMap_moduleCohomologyMap (f : X ⟶ Y) (g : Y ⟶ Z) (n : ℕ)
+    (x : moduleCohomology.{t} Φ Z n) :
+    moduleCohomologyMap Φ f n (moduleCohomologyMap Φ g n x) =
+      moduleCohomologyMap Φ (f ≫ g) n x := by
+  rw [moduleCohomologyMap_comp, LinearMap.comp_apply]
+
+/-- The cohomology `Y ↦ Hⁿ(Y, Φ)` as a functor on the opposite category of functors on rings. -/
+@[expose, simps]
+noncomputable def moduleCohomologyFunctor (n : ℕ) :
+    (CommRingCat.{u} ⥤ Type v)ᵒᵖ ⥤ ModuleCat.{t} S where
+  obj Y := ModuleCat.of S (moduleCohomology.{t} Φ Y.unop n)
+  map f := ModuleCat.ofHom (moduleCohomologyMap Φ f.unop n)
+  map_id Y := by
+    ext : 1
+    exact moduleCohomologyMap_id Φ Y.unop n
+  map_comp f g := by
+    ext : 1
+    exact moduleCohomologyMap_comp Φ g.unop f.unop n
+
+end ModuleCohomology
+
+/-- A map of functors on rings that is injective at every test ring and has dense image is a
+`Λ`-equivalence, for `Λ` in a universe containing `TestRingCat.{u}`. -/
+theorem isCohomologyEquiv_of_hasDenseImage (Λ : Type (max (u + 1) w)) [AddCommGroup Λ]
+    [HasExt.{t} (TestRingCat.{u} ⥤ AddCommGrpCat.{max (u + 1) w})]
+    {X Y : CommRingCat.{u} ⥤ Type (max (u + 1) w)} (u : X ⟶ Y)
+    (hu : ∀ A : TestRingCat.{u}, Function.Injective (u.app A.obj))
+    (h : HasDenseImage.{t} Λ u) : IsCohomologyEquiv.{t} Λ u := by
+  have : Mono (CommRingCat.isTestRing.ι.whiskerLeft u) :=
+    (NatTrans.mono_iff_mono_app _).2 fun A ↦ (mono_iff_injective _).2 (hu A)
+  rw [isCohomologyEquiv_iff_isExtEquivFor]
+  exact (isExtEquivFor_map_iff_of_range_eq
+    ((Functor.whiskeringRight _ _ _).obj AddCommGrpCat.free) _ rfl).2
+    ((hasDenseImage_iff Λ u).1 h).isExtEquivFor
 
 end TauCeti.TestRingCat

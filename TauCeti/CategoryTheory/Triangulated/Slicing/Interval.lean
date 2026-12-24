@@ -139,19 +139,29 @@ theorem interval_eq_P_of_forall {φ : ℝ} (hφ : φ ∈ I)
   exact s.interval_iff.2 ⟨F, fun i ↦
     mem_singleton_iff.2 (h _ (hF i) _ (F.mem_factor i) (F.not_isZero_factor i))⟩
 
+/-- The objects with phases in `I` for `f • s` are those with phases in `f ⁻¹' I` for `s`. -/
+@[simp]
+theorem interval_smul (f : CircleDeg1Liftˣ) (I : Set ℝ) :
+    (f • s).interval I = s.interval (f ⁻¹' I) := by
+  ext E
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  have hf : StrictMonoOn f (range F.phase) :=
+    (CircleDeg1Lift.toOrderIso f).strictMono.strictMonoOn _
+  have hQ : ∀ i, (f • s).P (f (F.phase i)) (F.factor i) := fun i ↦ by
+    simpa only [P_smul_apply_apply] using F.mem_factor i
+  rw [(f • s).interval_iff_forall_phase_mem (F.mapPhase f hf hQ),
+    s.interval_iff_forall_phase_mem F]
+  simpa only [HNFiltration.mapPhase_phase, mem_preimage, finCongr_apply] using
+    (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ f (F.phase i) ∈ I)
+
 /-- Shifting a slicing by `c` translates its interval subcategories by `c`,
 written in the normal form of `Set.image_add_right`. -/
 @[simp]
 theorem interval_shift (c : ℝ) (I : Set ℝ) :
     (s.shift c).interval I = s.interval ((· + -c) ⁻¹' I) := by
-  ext E
-  obtain ⟨F⟩ := s.nonempty_hnFiltration E
-  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
-  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
-  rw [(s.shift c).interval_iff_forall_phase_mem (F.mapPhase (· - c) hf hQ),
-    s.interval_iff_forall_phase_mem F]
-  simp only [HNFiltration.mapPhase_phase, mem_preimage, sub_eq_add_neg]
-  exact (finCongr (F.mapPhase_n _ hf hQ)).forall_congr_right (q := fun i ↦ F.phase i + -c ∈ I)
+  rw [← neg_neg c, ← translate_smul, interval_smul, neg_neg]
+  exact congrArg s.interval (Set.ext fun x ↦ by
+    rw [mem_preimage, mem_preimage, CircleDeg1Lift.translate_apply, add_comm])
 
 /-- Nested translation preimages on `s.interval` combine by adding their offsets. -/
 @[simp]

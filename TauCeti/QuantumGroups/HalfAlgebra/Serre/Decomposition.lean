@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.OreExtension.Nilpotent
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Kernel
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The decomposition of the Serre half algebra along a simple generator
@@ -45,6 +46,9 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 * `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow`: the case `C = ker Rᵢ`.
 * `TauCeti.eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero`: such a sum vanishes only if every
   `cₙ` does.
+* `TauCeti.isRightRegular_halfSerreGenerator`: right multiplication by `θᵢ` is injective, provided
+  the geometric sums and the quantum factorials of the Serre lengths are nonzero. For generic `qᵢ`
+  the geometric sums are nonzero (`TauCeti.geom_sum_cartanBraiding_self_ne_zero`).
 
 ## References
 
@@ -285,6 +289,15 @@ theorem eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero {i : I}
   · exact eq_zero_of_sum_range_eq_zero hfac hgeom N c hc hsum n hn
   · exact Finsupp.notMem_support_iff.mp fun h => hn (mem_range.mp (hN h))
 
+omit [DecidableEq I] in
+/-- The geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, are nonzero for generic `qᵢ`. -/
+theorem geom_sum_cartanBraiding_self_ne_zero {i : I}
+    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (n : ℕ) :
+    ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0 := by
+  rw [cartanBraiding_self]
+  exact fun h => (hi.pow (by decide : 0 < 2)).pow_ne_one n.succ_pos
+    (pow_eq_one_of_geom_sum_eq_zero h)
+
 /-! ### The decomposition -/
 
 variable (D q) in
@@ -323,5 +336,25 @@ theorem halfSerreDecomposition_symm_mul_halfSerreGenerator_pow (i : I)
     (halfSerreDecomposition D q hfac i hgeom).symm (c * halfSerreGenerator D q i ^ n) =
       Finsupp.single n ⟨c, hc⟩ := by
   rw [LinearEquiv.symm_apply_eq, halfSerreDecomposition_apply, Finsupp.sum_single_index (by simp)]
+
+omit [DecidableEq I] in
+include hfac in
+/-- Right multiplication by `θᵢ` is injective on the Serre half algebra, provided the quantum
+factorials in `hfac` and the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, are nonzero: under
+the decomposition `H = ⊕ₙ Cᵢ θᵢⁿ` it is the shift of the exponents by one. -/
+theorem isRightRegular_halfSerreGenerator (i : I)
+    (hgeom : ∀ n, ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0) :
+    IsRightRegular (halfSerreGenerator D q i) := by
+  classical
+  let e := halfSerreDecomposition D q hfac i hgeom
+  have h (c) : e c * halfSerreGenerator D q i = e (c.mapDomain (· + 1)) := by
+    simp only [e, halfSerreDecomposition_apply]
+    rw [Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul]), Finsupp.sum_mul]
+    simp only [pow_succ, mul_assoc]
+  intro x y hxy
+  obtain ⟨c, rfl⟩ := e.surjective x
+  obtain ⟨c', rfl⟩ := e.surjective y
+  simp only [h] at hxy
+  rw [Finsupp.mapDomain_injective (add_left_injective 1) (e.injective hxy)]
 
 end TauCeti
