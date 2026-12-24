@@ -106,11 +106,17 @@ theorem isCocharacterStable_iff_forall_conjugate_mem :
           (CommAlgCat.of R (LaurentPolynomial A)) := by
   refine ⟨fun hI A _ _ g hg ↦ hI.conjugate_mem hg, fun h x hx n ↦ ?_⟩
   -- Conjugate the universal point of the subgroup, the quotient map `H → H ⧸ I`.
-  have hc := h _ _ (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup (.of R H) I)
+  let q : WithConv (H →ₐ[R] H ⧸ I.toIdeal) := toConv (Ideal.Quotient.mkₐ R I.toIdeal)
+  have hq : q ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I
+      (CommAlgCat.of R (H ⧸ I.toIdeal)) := by
+    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+    intro y hy
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
+  have hc := h _ q hq
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hc
-  have hn := congrArg (fun p : LaurentPolynomial _ ↦ p.coeff n) (hc x hx)
+  have hn := congrArg (fun p : LaurentPolynomial (H ⧸ I.toIdeal) ↦ p.coeff n) (hc x hx)
   simp only [coeff_conjugate] at hn
-  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff (.of R H) I).mp hn
+  exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hn)
 
 /-- **A stable closed subgroup is normalized by the points of the cocharacter**: conjugation by
 `l(t)`, for a unit `t` of the value algebra, preserves its points. -/

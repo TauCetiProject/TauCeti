@@ -66,6 +66,13 @@ section Field
 
 variable {k : Type u} [Field k]
 
+/-- The quotient of `O(SL₂)` by the zero Hopf ideal is reduced: it is isomorphic to the smooth
+coordinate algebra of `SL₂`. -/
+private theorem isReduced_quotient_bot :
+    IsReduced (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) ⊥) :=
+  (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr <|
+    isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
+
 /-- **Reduced closed overgroups of the standard Borel subgroup of `SL₂`.** Over a field, a
 reduced closed subgroup scheme of `SL₂` containing the upper-triangular subgroup `B` is either
 `B` or the whole group. Containment of closed subgroups is the reversed inequality of their
@@ -89,8 +96,9 @@ theorem eq_definingHopfIdeal_or_eq_bot_of_le
       fun q hq ↦ (mem_definingPointsSubgroup_iff k q).mpr ?_))
     rw [← hP]
     exact Subgroup.mem_map_of_mem e.toMonoidHom hq
-  · refine Or.inr (HopfIdeal.eq_bot_of_quotientPointsSubgroup_eq_top (K := K)
-      (eq_top_iff.mpr fun q _ ↦ ?_))
+  · have := isReduced_quotient_bot (k := k)
+    refine Or.inr (le_bot_iff.mp (HopfIdeal.le_of_quotientPointsSubgroup_le (K := K)
+      fun q _ ↦ ?_))
     obtain ⟨q', hq', hqq'⟩ := Subgroup.mem_map.mp (hP ▸ Subgroup.mem_top (e q) : e q ∈ P)
     rwa [e.injective hqq'] at hq'
 
@@ -106,7 +114,7 @@ theorem isReduced_and_le_definingHopfIdeal_iff
   rintro (rfl | rfl)
   · exact ⟨isReduced_of_smoothCommHopfAlgProperty
       (SpecialLinear.UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2), le_rfl⟩
-  · exact ⟨(CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr inferInstance, bot_le⟩
+  · exact ⟨isReduced_quotient_bot, bot_le⟩
 
 /-- **In characteristic zero, every closed overgroup of the standard Borel subgroup of `SL₂` is
 `B` or `SL₂`.** By Cartier's theorem the quotient coordinate algebra is smooth, hence reduced, so

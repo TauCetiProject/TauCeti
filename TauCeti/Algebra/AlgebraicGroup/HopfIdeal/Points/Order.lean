@@ -86,8 +86,12 @@ theorem _root_.TauCeti.HopfIdeal.le_iff_forall_quotientPointsSubgroup_le
     I ≤ J ↔ ∀ A : CommAlgCat.{v} R,
       quotientPointsSubgroup H J A ≤ quotientPointsSubgroup H I A := by
   refine ⟨fun h A ↦ quotientPointsSubgroup_le_of_le H h A, fun h x hx ↦ ?_⟩
-  exact (universalPoint_apply_eq_zero_iff H J).mp <| (mem_quotientPointsSubgroup_iff H I _ _).mp
-    (h _ (universalPoint_mem_quotientPointsSubgroup H J)) x hx
+  let A := CommAlgCat.of R (CommHopfAlgCat.quotient H J)
+  let q := toConv (AlgHom.id R (CommHopfAlgCat.quotient H J))
+  have hq := h A (quotientPointsHom_mem_quotientPointsSubgroup H J A q)
+  have hz := (mem_quotientPointsSubgroup_iff H I A _).mp hq x hx
+  rw [quotientPointsHom_apply_apply] at hz
+  exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz)
 
 /-- Equality of the subgroups of points on every value algebra determines a Hopf ideal,
 including its infinitesimal structure. -/

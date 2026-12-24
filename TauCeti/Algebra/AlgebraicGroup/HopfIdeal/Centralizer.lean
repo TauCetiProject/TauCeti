@@ -23,7 +23,7 @@ The condition is the functorial one: `g` centralizes `L` exactly when its image 
 with every point of `L(A)`, for every commutative `R`-algebra `A`
 (`TauCeti.HopfIdeal.mem_centralizerPoints_iff_forall_commute`). Commuting with the rational points
 of `L` alone is weaker: for `L = μ_p` over a field of characteristic `p` the only rational point
-is the identity. One value algebra decides it, namely `H ⧸ J` with the universal point of `L`,
+is the identity. One value algebra decides it, namely `H ⧸ J` with the tautological point of `L`,
 and the subgroup is defined by that single condition.
 
 The points centralizing the whole group are the central points
@@ -36,8 +36,8 @@ normalizing point centralizes `L` exactly when the endomorphism of `L` it induce
 
 * `TauCeti.HopfIdeal.centralizerPoints`: the subgroup of rational points centralizing the closed
   subgroup cut out by a Hopf ideal.
-* `TauCeti.HopfIdeal.mem_centralizerPoints_iff_commute_universalPoint`: membership as commuting
-  with the universal point of the subgroup.
+* `TauCeti.HopfIdeal.mem_centralizerPoints_iff_commute_mkₐ`: membership as commuting with the
+  tautological point.
 * `TauCeti.HopfIdeal.mem_centralizerPoints_iff`: membership in coordinates.
 * `TauCeti.HopfIdeal.commute_mapValue_of_mem_centralizerPoints` and
   `TauCeti.HopfIdeal.mem_centralizerPoints_iff_forall_commute`: membership on points.
@@ -62,21 +62,21 @@ universe u v w
 variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
 
 /-- The rational points of an affine group `G = Spec H` centralizing the closed subgroup `L` cut
-out by the Hopf ideal `J`: the points whose image in `G(H ⧸ J)` commutes with the universal
+out by the Hopf ideal `J`: the points whose image in `G(H ⧸ J)` commutes with the tautological
 point of `L`, the quotient map `H → H ⧸ J`. This is the group of rational points of the
 centralizer functor of `L`. -/
 noncomputable def centralizerPoints (J : HopfIdeal R H) : Subgroup (WithConv (H →ₐ[R] R)) :=
-  (Subgroup.centralizer {CommHopfAlgCat.universalPoint (.of R H) J}).comap
+  (Subgroup.centralizer {toConv (Ideal.Quotient.mkₐ R J.toIdeal)}).comap
     (AlgHom.mapValue (H := H) (Algebra.ofId R (H ⧸ J.toIdeal)))
 
 variable {J : HopfIdeal R H} {g : WithConv (H →ₐ[R] R)}
 
 /-- A rational point centralizes the closed subgroup `L` cut out by `J` exactly when its image
-commutes with the universal point of `L`, with values in `H ⧸ J`. -/
-theorem mem_centralizerPoints_iff_commute_universalPoint :
+commutes with the tautological point of `L`, with values in `H ⧸ J`. -/
+theorem mem_centralizerPoints_iff_commute_mkₐ :
     g ∈ J.centralizerPoints ↔
       Commute (AlgHom.mapValue (H := H) (Algebra.ofId R (H ⧸ J.toIdeal)) g)
-        (CommHopfAlgCat.universalPoint (.of R H) J) := by
+        (toConv (Ideal.Quotient.mkₐ R J.toIdeal)) := by
   rw [centralizerPoints, Subgroup.mem_comap, Subgroup.mem_centralizer_iff, commute_iff_eq]
   simp only [Set.mem_singleton_iff, forall_eq, eq_comm]
 
@@ -84,12 +84,12 @@ theorem mem_centralizerPoints_iff_commute_universalPoint :
 it fixes every function modulo `J`. -/
 theorem mem_centralizerPoints_iff :
     g ∈ J.centralizerPoints ↔ ∀ x, HopfAlgebra.pointConjugationAlgHom g x - x ∈ J := by
-  -- Conjugating the universal point precomposes the quotient map with the coordinate map.
-  rw [mem_centralizerPoints_iff_commute_universalPoint, commute_iff_eq, ← mul_inv_eq_iff_eq_mul,
+  -- Conjugating the tautological point precomposes the quotient map with the coordinate map.
+  rw [mem_centralizerPoints_iff_commute_mkₐ, commute_iff_eq, ← mul_inv_eq_iff_eq_mul,
     ← HopfAlgebra.comp_pointConjugationAlgHom, ofConv_toConv, toConv_injective.eq_iff,
     AlgHom.ext_iff]
   refine forall_congr' fun x ↦ ?_
-  rw [AlgHom.comp_apply, ← sub_eq_zero, ← map_sub, CommHopfAlgCat.universalPoint_apply_eq_zero_iff]
+  rw [AlgHom.comp_apply, mkₐ_eq_mkₐ_iff]
 
 /-- A larger Hopf ideal cuts out a smaller closed subgroup, which more rational points
 centralize. -/
@@ -125,9 +125,13 @@ theorem mem_centralizerPoints_iff_forall_commute :
         x ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) J A →
           Commute (AlgHom.mapValue (H := H) (Algebra.ofId R A) g) x := by
   refine ⟨fun hg A x hx ↦ commute_mapValue_of_mem_centralizerPoints hg hx,
-    fun h ↦ mem_centralizerPoints_iff_commute_universalPoint.mpr
-      (h (CommAlgCat.of R (CommHopfAlgCat.quotient (.of R H) J)) _
-        (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup (.of R H) J))⟩
+    fun h ↦ mem_centralizerPoints_iff_commute_mkₐ.mpr
+      (h (CommAlgCat.of R (H ⧸ J.toIdeal)) _ ?_)⟩
+  -- The tautological point of `L`, with values in `H ⧸ J`, is a point of `L`.
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  intro y hy
+  rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr (mem_toIdeal.mpr hy)
 
 /-- Every rational point centralizes the trivial subgroup. -/
 @[simp]
@@ -143,7 +147,7 @@ theorem centralizerPoints_bot :
   ext g
   refine ⟨fun hg ↦ HopfAlgebra.mem_center.mpr
       ((HopfAlgebra.isCentralPoint_def g).mpr fun B _ _ φ h ↦ ?_),
-    fun hg ↦ mem_centralizerPoints_iff_commute_universalPoint.mpr
+    fun hg ↦ mem_centralizerPoints_iff_commute_mkₐ.mpr
       ((HopfAlgebra.mem_center.mp hg).commute_mapValue _ _)⟩
   rw [Subsingleton.elim φ (Algebra.ofId R B)]
   exact commute_mapValue_of_mem_centralizerPoints hg

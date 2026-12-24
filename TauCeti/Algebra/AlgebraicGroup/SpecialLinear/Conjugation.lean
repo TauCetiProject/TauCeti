@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Projective
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Conjugation from the special linear group to the projective general linear group
@@ -140,7 +139,7 @@ The equality is of defining Hopf ideals, so also detects nonreduced central subg
 theorem kernelHopfIdeal_conjugationMap {k : Type u} [Field k] :
     CommHopfAlgCat.kernelHopfIdeal (conjugationMap n k) =
       CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n) := by
-  -- Follow the kernel argument for `ProjectiveGeneralLinear.conjugationMap`.
+  -- Follow the universal-point kernel argument for `ProjectiveGeneralLinear.conjugationMap`.
   have hmem : ∀ (A : CommAlgCat.{u} k)
       (g : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k n) A),
       g ∈ CommHopfAlgCat.quotientPointsSubgroup _
@@ -151,9 +150,24 @@ theorem kernelHopfIdeal_conjugationMap {k : Type u} [Field k] :
       ← map_centerPointsSubgroup_pointsMulEquiv_eq_center n A]
     exact ⟨fun ⟨g', hg', h⟩ => (pointsMulEquiv (R := k) n).injective h ▸ hg',
       fun hg => Subgroup.mem_map_of_mem _ hg⟩
-  -- Compare the points with values in all algebras, rather than only field-valued points, which
-  -- would lose the infinitesimal structure.
-  exact HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext (hmem A)
+  apply le_antisymm
+  · -- Test the kernel ideal on the generic point of the represented centre, rather than
+    -- only on field-valued points, which would lose its infinitesimal structure.
+    let A : CommAlgCat.{u} k := CommAlgCat.of k (coordinateHopfAlgebra k n ⧸
+      (CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n)).toIdeal)
+    let q : HopfAlgebra.points (R := k) (H := coordinateHopfAlgebra k n) A :=
+      toConv (Ideal.Quotient.mkₐ k _)
+    have hq : q ∈ CommHopfAlgCat.centerPointsSubgroup _ A :=
+      (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ A q).mpr fun y hy =>
+        Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
+    intro x hx
+    have hx0 := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ A q).mp
+      ((hmem A q).mpr hq) x hx
+    exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hx0)
+  · rw [CommHopfAlgCat.centerDefiningIdeal_le_iff,
+      CommHopfAlgCat.isCentral_iff_forall_isCentralPoint]
+    intro A g hg
+    exact (CommHopfAlgCat.mem_centerPointsSubgroup_iff _ A g).mp ((hmem A g).mp hg)
 
 /-- Conjugation from `SLₙ` to `PGLₙ` is surjective on algebraically closed field-valued points,
 in every characteristic and also in rank zero. -/

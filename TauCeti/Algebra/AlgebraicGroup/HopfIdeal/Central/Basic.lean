@@ -365,19 +365,22 @@ theorem IsCentral.map_mkQuotient_comul_eq {H : _root_.CommHopfAlgCat.{v} R}
         (Coalgebra.comul (R := R) x) =
       TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id
         (TensorProduct.comm R H H (Coalgebra.comul (R := R) x)) := by
-  -- The quotient morphism is the universal point of the closed subgroup cut out by `I`.
-  let g := CommHopfAlgCat.universalPoint H I
+  let A : CommAlgCat.{v} R := CommAlgCat.of R (CommHopfAlgCat.quotient H I)
+  -- The quotient morphism is the tautological point of the closed subgroup cut out by `I`.
+  let g : HopfAlgebra.points (R := R) (H := H) A :=
+    toConv (CommHopfAlgCat.mkQuotient H I).hom.toAlgHom
+  have hg : g ∈ CommHopfAlgCat.quotientPointsSubgroup H I A :=
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff H I A g).mpr fun h hh ↦
+      (CommHopfAlgCat.mkQuotient_eq_zero_iff H I h).mpr hh
   have hmap : (Algebra.TensorProduct.map g.ofConv (AlgHom.id R H)).toLinearMap =
       TensorProduct.map (CommHopfAlgCat.mkQuotient H I).hom.toLinearMap LinearMap.id :=
     TensorProduct.ext' fun a b ↦ by
-      simp only [g, CommHopfAlgCat.ofConv_universalPoint, AlgHom.toLinearMap_apply,
-        Algebra.TensorProduct.map_tmul,
+      simp only [g, AlgHom.toLinearMap_apply, Algebra.TensorProduct.map_tmul,
         TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.id_apply, BialgHom.coe_toAlgHom,
         CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom]
   rw [← hmap, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply]
   exact (HopfAlgebra.isCentralPoint_iff_forall_map_comul_eq g).mp
-    (CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup H I hI _
-      (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup H I)) x
+    (CommHopfAlgCat.isCentralPoint_of_mem_quotientPointsSubgroup H I hI A hg) x
 
 end HopfIdeal
 

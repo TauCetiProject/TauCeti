@@ -82,18 +82,21 @@ theorem centralizerHopfIdeal_diagonalTorusCoordinateMap :
       (diagonalTorusCoordinateMap_surjective R n)
   let C := BialgHom.centralizerHopfIdeal (diagonalTorusCoordinateMap (R := R) (N := n)).hom
   -- The quotient map by the centralizer ideal is a point killing that ideal, hence diagonal.
-  let A := CommHopfAlgCat.quotient (coordinateHopfAlgebra R n) C
+  let A := coordinateHopfAlgebra R n ⧸ C.toIdeal
   let g : WithConv (coordinateHopfAlgebra R n →ₐ[R] A) :=
-    CommHopfAlgCat.universalPoint (coordinateHopfAlgebra R n) C
-  have hg : C.toIdeal ≤ RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) := fun y hy ↦
-    RingHom.mem_ker.mpr <| (CommHopfAlgCat.universalPoint_apply_eq_zero_iff _ C).mpr
-      (HopfIdeal.mem_toIdeal.mp hy)
+    toConv (Ideal.Quotient.mkₐ R C.toIdeal)
+  have hg : C.toIdeal ≤ RingHom.ker (g.ofConv : coordinateHopfAlgebra R n →+* A) := fun y hy ↦ by
+    rw [RingHom.mem_ker, RingHom.coe_coe, ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact hy
   have hmem : g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n)
       (diagonalTorusDefiningIdeal R n) (CommAlgCat.of R A) :=
     (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff R n A g).mpr
       (isDiag_pointsMulEquiv_of_centralizerHopfIdeal_le_ker (A := A) hg)
-  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff _ C).mp
-    ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ (CommAlgCat.of R A) g).mp hmem x hx)
+  have hx0 :=
+    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ (CommAlgCat.of R A) g).mp hmem x hx
+  rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hx0
+  exact HopfIdeal.mem_toIdeal.mp hx0
 
 /-- **The points of the centralizer of the diagonal torus of `GL_n` are the points of the
 torus**, over every value algebra. -/

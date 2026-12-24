@@ -61,10 +61,9 @@ noncomputable def parabolicWeightFiltration (a : ℤ) :
     (CommHopfAlgCat.mkQuotient (.of R H) (parabolicDefiningHopfIdeal l)).hom.toCoalgHom
   Subcomodule.ofSubmodule (l.weightFiltration V a) fun v hv ↦ by
     rw [Comodule.corestrict_coact_apply]
-    have h := l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V
-      (universalPoint_mem_parabolic l) a (Submodule.tmul_mem_baseChange_of_mem 1 hv)
-    rw [CommHopfAlgCat.ofConv_universalPoint] at h
-    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp h
+    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp
+      (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V (toConv_mkQuotient_mem_parabolic l) a
+        (Submodule.tmul_mem_baseChange_of_mem 1 hv))
 
 -- Use the subcomodule simplification rules before simplifying the corestriction maps.
 /-- The underlying submodule of the parabolic step is the filtration step at the same cutoff. -/
@@ -93,10 +92,9 @@ noncomputable def leviWeightSpace (a : ℤ) :
     (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toCoalgHom
   Subcomodule.ofSubmodule (l.cocharacterWeightSpace V a) fun v hv ↦ by
     rw [Comodule.corestrict_coact_apply]
-    have h := l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V
-      (universalPoint_mem_levi l) a (Submodule.tmul_mem_baseChange_of_mem 1 hv)
-    rw [CommHopfAlgCat.ofConv_universalPoint] at h
-    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp h
+    exact (Submodule.endOfPoint_one_tmul_mem_baseChange_iff _ _).mp
+      (l.mapsTo_baseChange_cocharacterWeightSpace_of_mem_levi V (toConv_mkQuotient_mem_levi l) a
+        (Submodule.tmul_mem_baseChange_of_mem 1 hv))
 
 /-- The Levi subcomodule has the original weight space as its underlying submodule. -/
 @[simp↓]

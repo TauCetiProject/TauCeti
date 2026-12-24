@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Levi.Decomposition
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # The kernel of the represented weight-parabolic limit
@@ -148,15 +147,45 @@ theorem mem_weightUnipotentInParabolicPointsSubgroup_iff_limit_eq_one
     rw [← coe_weightParabolicPointsIso_hom_app_apply R w g]
     exact hpUnipotent
 
+private theorem hopfIdeal_le_of_quotientGenericPoint_mem
+    (H : _root_.CommHopfAlgCat.{u} R) (I J : HopfIdeal R H)
+    (h : CommHopfAlgCat.quotientPointsHom H J
+        (CommAlgCat.of R (CommHopfAlgCat.quotient H J))
+        (toConv (AlgHom.id R (CommHopfAlgCat.quotient H J))) ∈
+      CommHopfAlgCat.quotientPointsSubgroup H I
+        (CommAlgCat.of R (CommHopfAlgCat.quotient H J))) :
+    I ≤ J := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at h
+  intro x hx
+  have hx0 := h x hx
+  rw [CommHopfAlgCat.quotientPointsHom_apply_apply, ofConv_toConv,
+    AlgHom.id_apply] at hx0
+  exact HopfIdeal.mem_toIdeal.mpr (Ideal.Quotient.eq_zero_iff_mem.mp hx0)
+
 /-- The scheme-theoretic kernel of the represented weight-parabolic limit is the represented
 weight-unipotent subgroup, as an equality of Hopf ideals in the parabolic coordinate algebra. -/
 theorem kernelHopfIdeal_weightParabolicLimitCoordinateMap (w : Fin N → ℤ) :
     CommHopfAlgCat.kernelHopfIdeal (weightParabolicLimitCoordinateMap R w) =
       weightUnipotentInParabolicHopfIdeal R w := by
-  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun g ↦ ?_
-  rw [mem_weightUnipotentInParabolicPointsSubgroup_iff_limit_eq_one,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
-  exact (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff _ _ _).symm
+  apply le_antisymm
+  · apply hopfIdeal_le_of_quotientGenericPoint_mem R
+      (weightParabolicCoordinateHopfAlgebra R w)
+      (CommHopfAlgCat.kernelHopfIdeal (weightParabolicLimitCoordinateMap R w))
+      (weightUnipotentInParabolicHopfIdeal R w)
+    apply (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff
+      (weightParabolicLimitCoordinateMap R w) _ _).mp
+    rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    apply (mem_weightUnipotentInParabolicPointsSubgroup_iff_limit_eq_one R w _ _).mp
+    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ _
+  · apply hopfIdeal_le_of_quotientGenericPoint_mem R
+      (weightParabolicCoordinateHopfAlgebra R w)
+      (weightUnipotentInParabolicHopfIdeal R w)
+      (CommHopfAlgCat.kernelHopfIdeal (weightParabolicLimitCoordinateMap R w))
+    apply (mem_weightUnipotentInParabolicPointsSubgroup_iff_limit_eq_one R w _ _).mpr
+    rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    apply (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff
+      (weightParabolicLimitCoordinateMap R w) _ _).mpr
+    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ _
 
 /-- The scheme-theoretic kernel of the weight-parabolic limit is canonically the represented
 weight-unipotent group scheme. -/

@@ -81,11 +81,12 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
 
 /-- The universal point of the closed subgroup defined by the Levi ideal lies in the dynamic
 Levi. -/
-theorem universalPoint_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :
-    CommHopfAlgCat.universalPoint (.of R H) (leviDefiningHopfIdeal l) ∈
+theorem toConv_mkQuotient_mem_levi (l : H →ₐc[R] LaurentPolynomial R) :
+    toConv (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toAlgHom ∈
       levi (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) l := by
-  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R _)]
-  exact CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ _
+  rw [← quotientPointsSubgroup_leviDefiningHopfIdeal l (.of R _),
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+  exact fun h ↦ (CommHopfAlgCat.mkQuotient_eq_zero_iff (.of R H) _ h).mpr
 
 /-- Restriction to the dynamic Levi sends the constant Laurent coefficient of a function's
 conjugation family to the restriction of the function itself. -/
@@ -97,10 +98,9 @@ theorem _root_.BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_a
         (conjugationCoeff l 0 h) =
       (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom h := by
   -- Evaluate the limit at the universal Levi point.
-  have hc := congrArg (fun p ↦ p.ofConv h) (limit_of_mem_levi (universalPoint_mem_levi l))
+  have hc := congrArg (fun p ↦ p.ofConv h) (limit_of_mem_levi (toConv_mkQuotient_mem_levi l))
   rw [limit_apply_eq_coeff_conjugate, coeff_conjugate] at hc
-  simpa only [conjugationCoeff_apply, CommHopfAlgCat.ofConv_universalPoint,
-    BialgHom.coe_toAlgHom] using hc
+  simpa only [conjugationCoeff_apply, ofConv_toConv, BialgHom.coe_toAlgHom] using hc
 
 /-- The same restriction formula for quotient classes, in the normal form of
 `CommHopfAlgCat.mkQuotient_apply` and `conjugationCoeff_apply`. -/

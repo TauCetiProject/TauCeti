@@ -75,11 +75,19 @@ lies in the center ideal. -/
 private theorem mem_centerDefiningIdeal_of_ker {x : coordinateHopfAlgebra k n}
     (hx : weightCocharacter (R := k) (N := n) (fun _ ↦ 1) x = 0) :
     x ∈ CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n) := by
-  obtain ⟨f, hf⟩ := (mem_centerPointsSubgroup_iff_exists_scalarTorusPoints (k := k) n _ _).mp
-    (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ _)
+  let I := CommHopfAlgCat.centerDefiningIdeal (coordinateHopfAlgebra k n)
+  let A : CommAlgCat.{u} k := CommAlgCat.of k (coordinateHopfAlgebra k n ⧸ I.toIdeal)
+  let q : WithConv (coordinateHopfAlgebra k n →ₐ[k] A) :=
+    toConv (Ideal.Quotient.mkₐ k I.toIdeal)
+  have hq : q ∈ CommHopfAlgCat.centerPointsSubgroup (coordinateHopfAlgebra k n) A := by
+    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+    intro y hy
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
+  obtain ⟨f, hf⟩ := (mem_centerPointsSubgroup_iff_exists_scalarTorusPoints n A q).mp hq
   rw [← weightCocharacterPoints_const_one, ← mapDomain_weightCocharacter] at hf
-  rw [← CommHopfAlgCat.universalPoint_apply_eq_zero_iff, ← hf, BialgHom.mapDomain_apply_apply, hx,
-    map_zero]
+  have hqx : q.ofConv x = 0 := by
+    rw [← hf, BialgHom.mapDomain_apply_apply, hx, map_zero]
+  exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hqx)
 
 /-- **The center of `GLₙ` is its scalar subgroup**: a coordinate function lies in the center
 ideal exactly when it vanishes on scalar matrices. -/
