@@ -55,13 +55,13 @@ of the ideals of those `ν`.
   `TauCeti.AffineGrassmannian.HasWittRelativePosition.hasWittRelativePositionLE_iff_majorizes`: over
   a nonzero ring with `p = 0`, the relative position is unique up to permutation, and it determines
   the bounds which hold.
-* `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring, relative
-  position zero is equality.
+* `TauCeti.AffineGrassmannian.hasWittRelativePosition_zero_iff`: over a perfect ring with
+  `p = 0`, relative position zero is equality.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_natCast_iff`: relative to the
   standard lattice, a natural bound is a bound on the type of the quotient.
 * `TauCeti.AffineGrassmannian.hasWittRelativePositionLE_standard_diagonal_iff`,
   `TauCeti.AffineGrassmannian.hasWittRelativePosition_standard_diagonal_iff`: the standard lattice
-  and `diag(p^ν) W(A)^ι` over a nonzero ring.
+  and `diag(p^ν) W(A)^ι` over a nonzero ring with `p = 0`.
 
 ## References
 
