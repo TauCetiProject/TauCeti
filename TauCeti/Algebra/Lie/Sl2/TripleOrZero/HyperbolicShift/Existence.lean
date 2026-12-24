@@ -163,6 +163,47 @@ private theorem shift_lie_eq_zero {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n
     t.apply_toEnd_f_pow_apply_eq_zero hinv hp hu le_rfl (by tauto)]
   simp
 
+/-- For a hyperbolic pair `u, v` of primitive vectors of weight `n`, the shift operator fixes `u`. -/
+private theorem shift_lie_left {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ} {u v : M}
+    (t : IsSl2TripleOrZero h e f)
+    (hu : u ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
+      (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
+    (hv : v ∈ (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
+    (huu : B u ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) u) = 0)
+    (huv : B u ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) v) = 1) :
+    ⁅shift hB f n u v, u⁆ = u := by
+  rw [shift_lie hB t (Submodule.mem_inf.mp hu).2 hv hu, huv, huu]
+  simp
+
+/-- For a hyperbolic pair `u, v` of primitive vectors of weight `n`, the shift operator negates
+`v`. -/
+private theorem shift_lie_right {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ} {u v : M}
+    (t : IsSl2TripleOrZero h e f)
+    (hu : u ∈ (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
+    (hv : v ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
+      (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
+    (hvv : B v ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) v) = 0)
+    (huv : B u ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) v) = 1) :
+    ⁅shift hB f n u v, v⁆ = -v := by
+  -- By `hB` and invariance, the coefficient of `v` is `γ_n(u, v) = 1`.
+  have hc : (-1) ^ n * (ε * B v ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) u)) = 1 := by
+    refine Eq.trans ?_ huv
+    rw [hB _ u, LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant
+      B.lieInvariant_skewAdjointLieSubalgebra, mul_left_comm]
+  rw [shift_lie hB t hu (Submodule.mem_inf.mp hv).2 hv, hvv, hc, zero_smul, zero_sub, one_smul]
+
+/-- The shift operator maps the primitive vectors of weight `n` into the span of `u` and `v`. -/
+private theorem shift_lie_mem_span {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ} {u v : M}
+    (t : IsSl2TripleOrZero h e f)
+    (hu : u ∈ (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))
+    (hv : v ∈ (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) {p : M}
+    (hp : p ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
+      (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K)) :
+    ⁅shift hB f n u v, p⁆ ∈ Submodule.span K {u, v} := by
+  rw [shift_lie hB t hu hv hp]
+  exact sub_mem (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+    (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+
 /-- **Hyperbolic shifts from hyperbolic pairs.** Let `(h, e, f)` be a zero-inclusive triple of
 skew-adjoint endomorphisms for a symmetric or alternating form `B`. If for every `n ∈ J` the form
 `γ_n(u, v) = B(u, fⁿ v)` on the primitive vectors of weight `n` has a hyperbolic pair, then there is
@@ -208,19 +249,12 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
       fun p hp ↦ ?_⟩
     · simpa [h] using huv n hn
     · simpa [h] using huv n hn
-    · rw [hy hn (u n).property, shift_lie hBε t (hu n) (hv n) (u n).property, huv n hn, huu n hn]
-      simp
-    · -- By `hBε` and invariance, the coefficient of `v` is `γ_n(u, v) = 1`.
-      have hc : (-1) ^ n * (ε * B (v n)
-          ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) (u n : M))) = 1 := by
-        refine Eq.trans ?_ (huv n hn)
-        rw [hBε _ (u n : M), LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant
-          B.lieInvariant_skewAdjointLieSubalgebra, mul_left_comm]
-      rw [hy hn (v n).property, shift_lie hBε t (hu n) (hv n) (v n).property, hvv n hn, hc,
-        zero_smul, zero_sub, one_smul]
-    · rw [hy hn hp, shift_lie hBε t (hu n) (hv n) hp]
-      exact sub_mem (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
-        (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+    · rw [hy hn (u n).property,
+        shift_lie_left hBε t (u n).property (hv n) (huu n hn) (huv n hn)]
+    · rw [hy hn (v n).property,
+        shift_lie_right hBε t (hu n) (v n).property (hvv n hn) (huv n hn)]
+    · rw [hy hn hp]
+      exact shift_lie_mem_span hBε t (hu n) (hv n) hp
   · rw [sum_lie]
     exact Finset.sum_eq_zero fun k hk ↦
       shift_lie_eq_zero hBε t (hu k) (hv k) hp fun h ↦ hn (h ▸ hk)
