@@ -32,10 +32,13 @@ The weight `λ` need not be dominant: `V(λ) = 0` otherwise.
 
 ## Main results
 
+For `D` of finite type and `q` generic:
+
 * `TauCeti.QuantizedEnvelopingAlgebra.sub_weightAction_longestElement_mem_closure_of_ne_bot`:
   the weights of `V(λ)` lie in `w₀λ + Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.length_le_of_list_prod_f_smul_highestVector_ne_zero`:
-  the `F`-words that do not kill `u_λ` have length at most `Σ eᵢ`.
+  the `F`-words that do not kill `u_λ` have length at most `Σ eᵢ`,
+  where `λ - w₀λ = Σ eᵢαᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finite_irreducibleIntegrable`: **`V(λ)` is
   finite-dimensional**.
 

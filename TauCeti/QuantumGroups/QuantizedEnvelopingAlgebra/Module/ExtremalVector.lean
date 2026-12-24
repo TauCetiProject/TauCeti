@@ -18,8 +18,8 @@ extremal weights `wλ` of a module with highest weight `λ` are weights.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: the weights
-  of an integrable module are stable under the Weyl group.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: if all `qᵢ`
+  are generic, the weights of an integrable module are stable under the Weyl group.
 
 ## References
 
