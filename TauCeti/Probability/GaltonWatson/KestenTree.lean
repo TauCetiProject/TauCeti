@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.Spine
 public import TauCeti.Probability.GaltonWatson.SpineStep
 public import TauCeti.Probability.GaltonWatson.Tree
-import TauCeti.MeasureTheory.MeasurableSpace.Analytic
+import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.Probability.ProductMeasure
 
 /-!
