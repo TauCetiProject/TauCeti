@@ -5,20 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Finsupp.Supported
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+/-!
+# Native weak forms and their actual-function carrier
 
-/-! # Native weak forms and their actual-function carrier -/
+Vector-valued weak forms have holomorphic rows, the representation-valued modular
+transformation law, and exponential bounds above a positive height on each vertical strip.
+They form a complex submodule of functions, the domain for principal-part extraction.
+
+See Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+arXiv:1310.4458, Definition 2.1, for the transformation law and the weak cusp condition.
+-/
 
 noncomputable section
 
 public section
 
 open UpperHalfPlane Matrix
-open scoped BigOperators MatrixGroups Manifold ModularForm
+open scoped MatrixGroups Manifold
 
 namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
@@ -40,7 +47,7 @@ def NativeWeak {d : ℕ} (k : ℤ) (ρ : Rep d) (F : Values d) : Prop :=
     a ≤ τ.re → τ.re ≤ b → C ≤ τ.im → ‖F τ j‖ ≤ A * Real.exp (B * τ.im)
 
 /-- Characterize native weak membership by its three defining fields. -/
-theorem NativeWeak.iff_fields {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d} :
+theorem nativeWeak_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d} :
     NativeWeak k ρ F ↔
   (∀ j, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun τ => F τ j) ∧
   (∀ (γ : SL(2, ℤ)) (τ : ℍ), F (γ • τ) =
@@ -79,7 +86,8 @@ theorem NativeWeak.smul_eq {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
         ((ρ γ : Matrix (Fin d) (Fin d) ℂ) *ᵥ F τ) :=
   hF.2.1 γ τ
 
-/-- Every component of a native weak form has exponential growth on closed strips. -/
+/-- Each component has an exponential bound on a closed vertical strip above a positive
+height. The constants may depend on the strip and the height. -/
 theorem NativeWeak.exists_strip_exp_bound
     {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
     (hF : NativeWeak k ρ F) (j : Fin d) (a b C : ℝ) (hC : 0 < C) :
@@ -91,6 +99,15 @@ theorem NativeWeak.exists_strip_exp_bound
 representation `ρ`. -/
 def ExactWeakCarrier {d : ℕ} (k : ℤ) (ρ : Rep d)
     (W : Submodule ℂ (Values d)) : Prop := ∀ F, F ∈ W ↔ NativeWeak k ρ F
+
+/-- Specify the weak-form carrier by membership of actual functions. -/
+theorem exactWeakCarrier_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {W : Submodule ℂ (Values d)} :
+    ExactWeakCarrier k ρ W ↔ ∀ F, F ∈ W ↔ NativeWeak k ρ F := Iff.rfl
+
+private theorem exp_mul_le_abs_mul_exp {A B B' y : ℝ} (hy : 0 ≤ y) (hB : B ≤ B') :
+    A * Real.exp (B * y) ≤ |A| * Real.exp (B' * y) :=
+  mul_le_mul (le_abs_self A) (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hB hy))
+    (Real.exp_pos _).le (abs_nonneg A)
 
 /-- Read membership in an exact actual weak carrier. -/
 theorem ExactWeakCarrier.mem_iff {d : ℕ} {k : ℤ} {ρ : Rep d}
@@ -111,70 +128,48 @@ private theorem nativeWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {F G : Values d}
   rcases hG with ⟨hGd, hGc, hGg⟩
   refine ⟨fun j ↦ (hFd j).add (hGd j), ?_, ?_⟩
   · intro γ τ
-    rw [Pi.add_apply, hFc γ τ, hGc γ τ]
-    let a : ℂ := (((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
-      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) ^ k
-    let M : Matrix (Fin d) (Fin d) ℂ := ρ γ
-    change a • (M *ᵥ F τ) + a • (M *ᵥ G τ) = a • (M *ᵥ (F τ + G τ))
-    rw [Matrix.mulVec_add, smul_add]
+    simp only [Pi.add_apply, hFc γ τ, hGc γ τ, Matrix.mulVec_add, smul_add]
   · intro j a b C hC
     obtain ⟨AF, BF, hF⟩ := hFg j a b C hC
     obtain ⟨AG, BG, hG⟩ := hGg j a b C hC
     refine ⟨|AF| + |AG|, |BF| + |BG|, fun τ ha hb hτ ↦ ?_⟩
     have him : 0 ≤ τ.im := le_of_lt τ.im_pos
-    have hBF : BF * τ.im ≤ (|BF| + |BG|) * τ.im :=
-      mul_le_mul_of_nonneg_right
-        ((le_abs_self BF).trans (le_add_of_nonneg_right (abs_nonneg BG))) him
-    have hBG : BG * τ.im ≤ (|BF| + |BG|) * τ.im :=
-      mul_le_mul_of_nonneg_right
-        ((le_abs_self BG).trans (le_add_of_nonneg_left (abs_nonneg BF))) him
+    have hBF : BF ≤ |BF| + |BG| :=
+      (le_abs_self BF).trans (le_add_of_nonneg_right (abs_nonneg BG))
+    have hBG : BG ≤ |BF| + |BG| :=
+      (le_abs_self BG).trans (le_add_of_nonneg_left (abs_nonneg BF))
     calc
       ‖(F + G) τ j‖ ≤ ‖F τ j‖ + ‖G τ j‖ := norm_add_le _ _
       _ ≤ AF * Real.exp (BF * τ.im) + AG * Real.exp (BG * τ.im) :=
         add_le_add (hF τ ha hb hτ) (hG τ ha hb hτ)
       _ ≤ |AF| * Real.exp ((|BF| + |BG|) * τ.im) +
-          |AG| * Real.exp ((|BF| + |BG|) * τ.im) := by
-        apply add_le_add
-        · exact mul_le_mul (le_abs_self AF) (Real.exp_le_exp.mpr hBF)
-            (Real.exp_pos _).le (abs_nonneg AF)
-        · exact mul_le_mul (le_abs_self AG) (Real.exp_le_exp.mpr hBG)
-            (Real.exp_pos _).le (abs_nonneg AG)
+          |AG| * Real.exp ((|BF| + |BG|) * τ.im) :=
+        add_le_add (exp_mul_le_abs_mul_exp him hBF) (exp_mul_le_abs_mul_exp him hBG)
       _ = (|AF| + |AG|) * Real.exp ((|BF| + |BG|) * τ.im) := by ring
 
 private theorem nativeWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} (c : ℂ) {F : Values d}
     (hF : NativeWeak k ρ F) : NativeWeak k ρ (c • F) := by
   rcases hF with ⟨hFd, hFc, hFg⟩
   refine ⟨fun j ↦ by
+    -- Write scalar multiplication pointwise in the function-product form used by MDiff.mul.
     change MDifferentiable 𝓘(ℂ) 𝓘(ℂ) ((fun _ : ℍ ↦ c) * fun τ ↦ F τ j)
     exact mdifferentiable_const.mul (hFd j), ?_, ?_⟩
   · intro γ τ
-    rw [Pi.smul_apply, hFc γ τ]
-    let a : ℂ := (((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 0 : ℂ) * (τ : ℂ) +
-      ((γ : Matrix (Fin 2) (Fin 2) ℤ) 1 1 : ℂ)) ^ k
-    let M : Matrix (Fin d) (Fin d) ℂ := ρ γ
-    change c • (a • (M *ᵥ F τ)) = a • (M *ᵥ (c • F τ))
-    rw [Matrix.mulVec_smul]
-    simp only [smul_smul]
-    rw [mul_comm c]
+    simp only [Pi.smul_apply, hFc γ τ, Matrix.mulVec_smul, smul_comm c _]
   · intro j a b C hC
     obtain ⟨A, B, hF⟩ := hFg j a b C hC
     refine ⟨‖c‖ * |A|, |B|, fun τ ha hb hτ ↦ ?_⟩
     have him : 0 ≤ τ.im := le_of_lt τ.im_pos
-    have hB : B * τ.im ≤ |B| * τ.im :=
-      mul_le_mul_of_nonneg_right (le_abs_self B) him
     calc
-      ‖(c • F) τ j‖ = ‖c‖ * ‖F τ j‖ := by
-        change ‖c * F τ j‖ = _
-        exact norm_mul c (F τ j)
+      ‖(c • F) τ j‖ = ‖c‖ * ‖F τ j‖ := by rw [Pi.smul_apply, Pi.smul_apply, norm_smul]
       _ ≤ ‖c‖ * (A * Real.exp (B * τ.im)) :=
         mul_le_mul_of_nonneg_left (hF τ ha hb hτ) (norm_nonneg c)
       _ ≤ ‖c‖ * (|A| * Real.exp (|B| * τ.im)) := by
         exact mul_le_mul_of_nonneg_left
-          (mul_le_mul (le_abs_self A) (Real.exp_le_exp.mpr hB)
-            (Real.exp_pos _).le (abs_nonneg A)) (norm_nonneg c)
+          (exp_mul_le_abs_mul_exp him (le_abs_self B)) (norm_nonneg c)
       _ = (‖c‖ * |A|) * Real.exp (|B| * τ.im) := by ring
 
-/-- The actual weak-form dictionary is closed under the complex vector-space operations. -/
+/-- The weak forms of weight `k` and representation `ρ` form a complex submodule. -/
 theorem weakSpace_exists {d : ℕ} (k : ℤ) (ρ : Rep d) :
     ∃ W : Submodule ℂ (Values d), ExactWeakCarrier k ρ W := by
   let W : Submodule ℂ (Values d) := {

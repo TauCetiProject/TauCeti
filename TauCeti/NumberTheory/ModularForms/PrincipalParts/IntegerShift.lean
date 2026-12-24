@@ -6,10 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
-import all TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
 
-/-! # Rowwise changes of exponent and finite principal-part coordinates -/
+/-!
+# Rowwise changes of exponent and finite principal-part coordinates
+
+Exponents for a fixed diagonal translation matrix can vary by integers in each row.
+These changes translate Laurent coefficients and identify the finite windows that
+contribute to the new principal part. The kernel of the inclusive map consists of
+forms holomorphic in the gauge whose exponent has increased by one in each row.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458, §2.2, equation (12), and §3.2, equation (23).
+-/
 
 noncomputable section
 
@@ -28,6 +38,7 @@ def Exponent.addRows {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ
       Complex.exp_two_pi_mul_I, one_zpow, mul_one]))
 
 /-- The value of the shifted exponent in a row. -/
+@[simp]
 theorem Exponent.addRows_value {d : ℕ} {ρ : Rep d}
     (e : Exponent ρ) (s : Fin d → ℤ) (j : Fin d) :
     (e.addRows s).value j = e.value j + s j := by
@@ -35,7 +46,8 @@ theorem Exponent.addRows_value {d : ℕ} {ρ : Rep d}
   rfl
 
 /-- Opposite row increments recover the original exponent. -/
-theorem Exponent.addRows_neg {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ) :
+@[simp]
+theorem Exponent.addRows_addRows_neg {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ) :
     (e.addRows s).addRows (-s) = e := by
   have hv : ((e.addRows s).addRows (-s)).value = e.value := by
     funext j
@@ -43,47 +55,25 @@ theorem Exponent.addRows_neg {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d
   cases e
   simpa only [Exponent.addRows, Exponent.mk.injEq] using hv
 
-/-- The previous all-rows shift is the constant-one case. -/
-theorem Exponent.addRows_one {d : ℕ} {ρ : Rep d} (e : Exponent ρ) :
-    e.addRows 1 = e.shift := by
-  unfold Exponent.addRows Exponent.shift
-  congr 1
-  funext j
-  simp
-
 /-- The shifted gauge is obtained by multiplication by the corresponding q-power. -/
 theorem gaugeFunction_addRows {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ)
     (F : Values d) (j : Fin d) :
     gaugeFunction (e.addRows s) F j =
       (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ) ^ (-s j) * gaugeFunction e F j := by
-  rw [gaugeFunction_eq_exponentGauge, gaugeFunction_eq_exponentGauge]
-  have h : (1 : ℂ) * e.value j - (e.addRows s).value j = (-s j : ℤ) := by
-    rw [Exponent.addRows_value]
-    push_cast
-    ring
+  simp only [gaugeFunction_def]
   have he := TauCeti.UpperHalfPlane.exponentGauge_pnat_mul (t := 1) (h := 1)
     (r := e.value j) (s := (e.addRows s).value j) (d := -s j)
-    (f := fun τ ↦ F τ j) (by simpa using h)
+    (f := fun τ ↦ F τ j) (by simp)
   funext τ
   simpa [Pi.mul_apply, Pi.pow_apply] using congrFun he τ
 
 /-- Recover the original gauge by undoing the signed q-power on each row. -/
-theorem gaugeFunction_addRows_inverse {d : ℕ} {ρ : Rep d}
+theorem qParam_zpow_mul_gaugeFunction_addRows {d : ℕ} {ρ : Rep d}
     (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d) (j : Fin d) :
     (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ) ^ (s j) *
       gaugeFunction (e.addRows s) F j = gaugeFunction e F j := by
-  simpa only [Pi.neg_apply, neg_neg, Exponent.addRows_neg] using
+  simpa only [Pi.neg_apply, neg_neg, Exponent.addRows_addRows_neg] using
     (gaugeFunction_addRows (e.addRows s) (-s) F j).symm
-
-/-- Undoing the shifted gauge's exponential factor recovers the same actual function. -/
-theorem restoreGauge_addRows {d : ℕ} {ρ : Rep d}
-    (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d) (j : Fin d) (τ : ℍ) :
-    Complex.exp (2 * Real.pi * Complex.I * (e.addRows s).value j * τ) *
-      gaugeFunction (e.addRows s) F j τ = F τ j := by
-  rw [gaugeFunction_eq_exponentGauge]
-  simpa only [Complex.ofReal_one, div_one] using
-    TauCeti.UpperHalfPlane.exp_mul_exponentGauge 1 ((e.addRows s).value j)
-      (fun z ↦ F z j) τ
 
 /-- Multiplication by the integral q-power translates coefficients. Meromorphy of the
 original gauged row suffices even when only that one row is being considered. -/
@@ -94,7 +84,7 @@ theorem gaugeCoeff_addRows {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d �
   let Q : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam 1 τ
   have hq : AnalyticAt ℂ (cuspFunction 1 Q) 0 :=
     TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
-  unfold gaugeCoeff
+  simp only [gaugeCoeff_def]
   rw [gaugeFunction_addRows, TauCeti.UpperHalfPlane.laurentQExpansion_mul
     (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zpow hq.meromorphicAt (-s j)) hm,
     TauCeti.UpperHalfPlane.laurentQExpansion_zpow hq.meromorphicAt,
@@ -102,26 +92,58 @@ theorem gaugeCoeff_addRows {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d �
     TauCeti.UpperHalfPlane.qExpansion_qParam one_pos, HahnSeries.ofPowerSeries_X,
     ← RatFunc.single_zpow, HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
 
-/-- The main principal map after a branch shift reads the displaced old Laurent coefficient. -/
-theorem principalMap_addRows_apply {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ)
+/-- The shifted principal part in one row reads a translated old Laurent coefficient. -/
+theorem principalPart_addRows_apply {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (s : Fin d → ℤ)
+    (F : Values d) (j : Fin d)
+    (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) (r : ℕ) :
+    principalPart (e.addRows s) F j r = gaugeCoeff e F j (-(r : ℤ) + s j) := by
+  rw [principalPart_apply, gaugeCoeff_addRows e s F j hm]
+
+/-- An exact map reads the translated coefficient of the actual input function. -/
+theorem ExactPrincipalMap.addRows_apply {d : ℕ} {ρ : Rep d} {e : Exponent ρ} {s : Fin d → ℤ}
     {W : Submodule ℂ (Values d)} {P : W →ₗ[ℂ] PrincipalParts d}
     (hP : ExactPrincipalMap (e.addRows s) W P) (F : W) (j : Fin d)
     (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F.val j)) 0) (r : ℕ) :
     P F j r = gaugeCoeff e F.val j (-(r : ℤ) + s j) := by
-  rw [ExactPrincipalMap] at hP
-  rw [hP F, principalPart_apply]
-  exact gaugeCoeff_addRows e s F.val j hm _
+  rw [hP.apply F, principalPart_addRows_apply e s F.val j hm]
 
-/-- The new full principal part vanishes beyond the translated bound. -/
-theorem principalMap_addRows_eq_zero_of_lt {d : ℕ} {ρ : Rep d}
-    (e : Exponent ρ) (s : Fin d → ℤ) {W : Submodule ℂ (Values d)}
-    {P : W →ₗ[ℂ] PrincipalParts d} (hP : ExactPrincipalMap (e.addRows s) W P)
-    (F : W) (j : Fin d) (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F.val j)) 0)
-    {b : ℤ} (hb : ∀ n < b, gaugeCoeff e F.val j n = 0) {r : ℕ}
-    (hr : s j - b < (r : ℤ)) :
-    P F j r = 0 := by
-  rw [principalMap_addRows_apply e s hP F j hm r]
+/-- Each gauged Laurent row has a lower bound on its nonzero coefficient indices. -/
+theorem exists_gaugeCoeff_eq_zero_of_lt {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+    (F : Values d) (j : Fin d) :
+    ∃ b : ℤ, ∀ n < b, gaugeCoeff e F j n = 0 := by
+  obtain ⟨N, hN⟩ :=
+    TauCeti.UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction 1
+      (gaugeFunction e F j)
+  refine ⟨-(N : ℤ), fun n hn ↦ ?_⟩
+  rw [gaugeCoeff_def]
+  exact TauCeti.UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn
+
+/-- The new principal part vanishes beyond the translated lower bound of the old row. -/
+theorem principalPart_addRows_eq_zero_of_lt {d : ℕ} {ρ : Rep d}
+    (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d) (j : Fin d)
+    (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0)
+    {b : ℤ} (hb : ∀ n < b, gaugeCoeff e F j n = 0) {r : ℕ}
+    (hr : s j - b < (r : ℤ)) : principalPart (e.addRows s) F j r = 0 := by
+  rw [principalPart_addRows_apply e s F j hm r]
   exact hb _ (by omega)
+
+/-- The old and shifted principal parts admit compatible lower bounds in every row. -/
+theorem exists_principalPart_addRows_eq_zero_of_lt {d : ℕ} {ρ : Rep d}
+    (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d) :
+    ∃ b : Fin d → ℤ, (∀ j n, n < b j → gaugeCoeff e F j n = 0) ∧
+      ∀ (j : Fin d) (r : ℕ), s j - b j < (r : ℤ) →
+        principalPart (e.addRows s) F j r = 0 := by
+  choose b hb using fun j ↦ exists_gaugeCoeff_eq_zero_of_lt e F j
+  choose c hc using fun j ↦ exists_gaugeCoeff_eq_zero_of_lt (e.addRows s) F j
+  refine ⟨fun j ↦ min (b j) (c j + s j), ?_, ?_⟩
+  · intro j n hn
+    exact hb j n (hn.trans_le (min_le_left _ _))
+  · intro j r hr
+    rw [principalPart_apply]
+    apply hc j
+    have h := min_le_right (b j) (c j + s j)
+    dsimp only at hr
+    omega
 
 /-- Translate new principal-part degrees to the inclusive old Laurent window. -/
 def rowWindowIndex (N : ℕ) (s : ℤ) : Fin (N + 1) ≃ Set.Icc (s - (N : ℤ)) s where
@@ -137,16 +159,19 @@ def rowWindowIndex (N : ℕ) (s : ℤ) : Fin (N + 1) ≃ Set.Icc (s - (N : ℤ))
   right_inv n := by
     apply Subtype.ext
     have hu := n.property.2
+    -- Subtype extensionality leaves the composite of the two index formulas on values.
     change s - (↑(s - n.val).toNat : ℤ) = n.val
     omega
 
 /-- The forward index map subtracts the recorded degree from the branch increment. -/
+@[simp]
 theorem rowWindowIndex_apply (N : ℕ) (s : ℤ) (r : Fin (N + 1)) :
     (rowWindowIndex N s r).val = s - r.val := by
   unfold rowWindowIndex
   rfl
 
 /-- The inverse index map subtracts the old Laurent index from the branch increment. -/
+@[simp]
 theorem rowWindowIndex_symm_apply (N : ℕ) (s : ℤ) (n : Set.Icc (s - (N : ℤ)) s) :
     ((rowWindowIndex N s).symm n).val = (s - n.val).toNat := by
   unfold rowWindowIndex
@@ -160,6 +185,7 @@ def rowWindowCoordinates {d : ℕ} (N : ℕ) (s : Fin d → ℤ) :
     (rowWindowIndex N (s j)).symm
 
 /-- Read each old coefficient at its translated index. -/
+@[simp]
 theorem rowWindowCoordinates_apply {d N : ℕ} (s : Fin d → ℤ)
     (c : (j : Fin d) → Set.Icc (s j - (N : ℤ)) (s j) → ℂ)
     (j : Fin d) (r : Fin (N + 1)) :
@@ -167,71 +193,61 @@ theorem rowWindowCoordinates_apply {d N : ℕ} (s : Fin d → ℤ)
   unfold rowWindowCoordinates
   rfl
 
-/-- Reading the new coordinates of the actual map equals reindexing the old row windows. -/
-theorem principalCoordinates_addRows {d N : ℕ} {ρ : Rep d}
-    (e : Exponent ρ) (s : Fin d → ℤ) {W : Submodule ℂ (Values d)}
-    {P : W →ₗ[ℂ] PrincipalParts d} (hP : ExactPrincipalMap (e.addRows s) W P)
-    (F : W) (hm : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e F.val j)) 0) :
-    ((principalPartCoordinates d N).comp P) F =
-      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff e F.val j n.val) := by
+/-- Shifted finite coordinates reindex the original coefficients row by row. -/
+theorem principalPartCoordinates_addRows {d N : ℕ} {ρ : Rep d}
+    (e : Exponent ρ) (s : Fin d → ℤ) (F : Values d)
+    (hm : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) :
+    principalPartCoordinates d N (principalPart (e.addRows s) F) =
+      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff e F j n.val) := by
   funext j r
-  rw [LinearMap.comp_apply, principalPartCoordinates_apply, rowWindowCoordinates_apply,
-    rowWindowIndex_apply, principalMap_addRows_apply e s hP F j (hm j)]
+  rw [principalPartCoordinates_apply, rowWindowCoordinates_apply,
+    rowWindowIndex_apply, principalPart_addRows_apply e s F j (hm j)]
   congr 1
   omega
 
-/-- On the actual weak carrier, the existing cusp-regularity proof supplies every row. -/
-theorem principalCoordinates_addRows_of_weak {d N : ℕ} {k : ℤ} {ρ : Rep d}
-    (e : Exponent ρ) (s : Fin d → ℤ) {W : Submodule ℂ (Values d)}
-    {P : W →ₗ[ℂ] PrincipalParts d} (hP : ExactPrincipalMap (e.addRows s) W P)
-    (F : W) (hF : NativeWeak k ρ F.val) :
-    ((principalPartCoordinates d N).comp P) F =
-      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff e F.val j n.val) :=
-  principalCoordinates_addRows e s hP F (hF.meromorphicAt_gauge e)
-
-/-- Increasing the chosen exponent by one shifts every gauged Laurent coefficient down by one:
-the new coefficient at `n` is the old coefficient at `n + 1`. -/
-theorem gaugeCoeff_shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
-    {F : Values d} (j : Fin d)
-    (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) (n : ℤ) :
-    gaugeCoeff e.shift F j n = gaugeCoeff e F j (n + 1) := by
-  rw [← Exponent.addRows_one]
-  simpa using gaugeCoeff_addRows e 1 F j hm n
+/-- For a native weak form, shifted degrees from zero through N read the
+old Laurent coefficients in the inclusive windows from s j - N to s j. -/
+theorem principalPartCoordinates_addRows_of_nativeWeak {d N : ℕ} {k : ℤ} {ρ : Rep d}
+    (e : Exponent ρ) (s : Fin d → ℤ) {F : Values d} (hF : NativeWeak k ρ F) :
+    principalPartCoordinates d N (principalPart (e.addRows s) F) =
+      rowWindowCoordinates N s (fun j n ↦ gaugeCoeff e F j n.val) :=
+  principalPartCoordinates_addRows e s F (hF.meromorphicAt_gauge e)
 
 /-- The index-zero boundary moves across an exponent shift: vanishing through degree zero
 is equivalent to vanishing in strictly negative degrees after the shift. -/
-theorem gaugeCoeff_nonpos_iff_shift_neg {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+theorem forall_nonpos_gaugeCoeff_eq_zero_iff_shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     {F : Values d} (j : Fin d)
     (hm : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) :
     (∀ n, n ≤ 0 → gaugeCoeff e F j n = 0) ↔
-      (∀ n, n < 0 → gaugeCoeff e.shift F j n = 0) := by
+      (∀ n, n < 0 → gaugeCoeff (e.addRows 1) F j n = 0) := by
   constructor
   · intro h n hn
-    rw [gaugeCoeff_shift e j hm n]
+    rw [gaugeCoeff_addRows e 1 F j hm n, Pi.one_apply]
     exact h (n + 1) (by omega)
   · intro h n hn
     have hx := h (n - 1) (by omega)
-    rw [gaugeCoeff_shift e j hm (n - 1)] at hx
+    rw [gaugeCoeff_addRows e 1 F j hm (n - 1), Pi.one_apply] at hx
     simpa only [sub_add_cancel] using hx
 
-/-- The degree-zero-inclusive principal-part kernel is exactly the
-gauged-holomorphic carrier for the exponent shifted by one. -/
-theorem principalPart_kernel_eq_shift_holomorphic {d : ℕ} {k : ℤ} {ρ : Rep d}
+/-- If the kernel of an exact principal-part map consists of weak forms, it equals the
+preimage of the carrier for which increasing every row exponent by one gives a holomorphic
+gauge. In particular the weak-form hypothesis holds for any subspace of weak forms. -/
+theorem ExactPrincipalMap.ker_eq_comap {d : ℕ} {k : ℤ} {ρ : Rep d}
     (e : Exponent ρ) (W : Submodule ℂ (Values d))
     (P : W →ₗ[ℂ] PrincipalParts d) (H : Submodule ℂ (Values d))
-    (hW : ∀ F ∈ W, NativeWeak k ρ F) (hP : ExactPrincipalMap e W P)
-    (hH : ∀ F : W, F.val ∈ H ↔ HolomorphicWeak k ρ e.shift F.val) :
+    (hW : ∀ F ∈ P.ker, NativeWeak k ρ F.val) (hP : ExactPrincipalMap e W P)
+    (hH : ∀ F : W, F.val ∈ H ↔ HolomorphicWeak k ρ (e.addRows 1) F.val) :
     P.ker = H.comap W.subtype := by
   ext F
-  rw [LinearMap.mem_ker, Submodule.mem_comap]
-  change P F = 0 ↔ F.val ∈ H
-  rw [hP F, hH F]
-  have hNative : NativeWeak k ρ F.val := hW F.val F.property
+  rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply, hP.apply F, hH F,
+    holomorphicWeak_iff]
   constructor
   · intro hzero
+    have hNative := hW F (LinearMap.mem_ker.mpr ((hP.apply F).trans hzero))
     refine ⟨hNative, ?_⟩
     intro j n hn
-    apply (gaugeCoeff_nonpos_iff_shift_neg e j (hNative.meromorphicAt_gauge e j)).mp ?_ n hn
+    have hshift := forall_nonpos_gaugeCoeff_eq_zero_iff_shift e j (hNative.meromorphicAt_gauge e j)
+    apply hshift.mp ?_ n hn
     intro r hr
     let m : ℕ := (-r).toNat
     have hm : (m : ℤ) = -r := Int.toNat_of_nonneg (by omega)
@@ -239,12 +255,38 @@ theorem principalPart_kernel_eq_shift_holomorphic {d : ℕ} {k : ℤ} {ρ : Rep 
       simpa only [principalPart_apply, Pi.zero_apply, zero_apply] using
         congrArg (fun p : PrincipalParts d ↦ p j m) hzero
     rwa [hm, neg_neg] at hcoeff
-  · rintro ⟨_hNative, hneg⟩
+  · rintro ⟨hNative, hneg⟩
     funext j
     apply Finsupp.ext
     intro m
-    rw [principalPart_apply]
-    exact (gaugeCoeff_nonpos_iff_shift_neg e j (hNative.meromorphicAt_gauge e j)).mpr (hneg j)
-      (-(m : ℤ)) (by omega)
+    rw [principalPart_apply, Pi.zero_apply, zero_apply]
+    have hshift := forall_nonpos_gaugeCoeff_eq_zero_iff_shift e j (hNative.meromorphicAt_gauge e j)
+    exact hshift.mpr (hneg j) (-(m : ℤ)) (by omega)
+
+/-- The exponent −1 for the trivial scalar representation. -/
+def scalarNegOneExponent : Exponent (1 : Rep 1) := scalarZeroExponent.addRows (-1)
+
+/-- The unique row of the negative-one exponent has value −1. -/
+@[simp]
+theorem scalarNegOneExponent_value (j : Fin 1) : scalarNegOneExponent.value j = -1 := by
+  simp [scalarNegOneExponent]
+
+/-- A scalar constant has zero inclusive principal part in the exponent −1 gauge. -/
+theorem principalPart_scalarNegOneExponent_const (c : ℂ) :
+    principalPart scalarNegOneExponent (fun _ _ ↦ c) = 0 := by
+  funext j
+  apply Finsupp.ext
+  intro r
+  have h := congrArg (fun p : PrincipalParts 1 ↦ p j (r + 1))
+    (principalPart_scalarZeroExponent_const c)
+  simp only [principalPart_apply] at h
+  rw [scalarNegOneExponent, principalPart_addRows_apply scalarZeroExponent (-1) _ j
+    ((nativeWeak_scalar_const c).meromorphicAt_gauge scalarZeroExponent j),
+    Pi.zero_apply, zero_apply]
+  have hr : -(r : ℤ) + (-1 : Fin 1 → ℤ) j = -((r + 1 : ℕ) : ℤ) := by
+    simp only [Pi.neg_apply, Pi.one_apply]
+    omega
+  rw [hr, h]
+  simp
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms

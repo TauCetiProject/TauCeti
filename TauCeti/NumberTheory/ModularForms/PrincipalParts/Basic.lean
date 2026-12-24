@@ -10,17 +10,28 @@ public import TauCeti.NumberTheory.ModularForms.PrincipalParts.NativeWeak
 import all TauCeti.NumberTheory.ModularForms.PrincipalParts.NativeWeak
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
-public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 
 /-!
-# Actual weak-form and principal-part carriers
+# Exponents and principal parts of vector-valued modular forms
 
-This file constructs the genuine submodules of vector-valued weak and
-gauged-holomorphic modular forms.  It does not assert the analytic index,
-existence of a bijective exponent, a polynomial basis, or duality.
+An exponent diagonalizes the translation matrix of the representation. Its exponential
+gauge makes each row periodic, so the coefficients of nonpositive degree give an inclusive
+principal part. The file gives the coefficient and finite-cutoff APIs, the linear
+principal-part map, and the gauged-holomorphic submodule. The weak submodule itself is
+constructed in `NativeWeak`.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458, §2.2, equation (12), and §3.2, equation (23). The latter retains
+  the constant coefficient as well as the negative coefficients.
+* P. Bantay and T. Gannon, *Vector-valued modular functions for the modular group and the
+  hypergeometric equation*, arXiv:0705.2467, §2, equations (2.2)–(2.4).
+  Their exponent gauge at weight zero is the same, with a strictly negative principal part.
 -/
 
 noncomputable section
@@ -33,9 +44,11 @@ open scoped BigOperators MatrixGroups Manifold ModularForm
 namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
 /-- A choice of complex exponents diagonalizing the translation matrix of `ρ`. -/
+@[ext]
 structure Exponent {d : ℕ} (ρ : Rep d) where
   /-- The chosen exponent for each component. -/
   value : Fin d → ℂ
+  /-- The prescribed diagonal matrix is the action of the modular translation. -/
   t_eq : ((ρ ModularGroup.T : GL (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ) =
     Matrix.diagonal (fun j => Complex.exp (2 * Real.pi * Complex.I * value j))
 
@@ -45,14 +58,19 @@ abbrev PrincipalParts (d : ℕ) := Fin d → (ℕ →₀ ℂ)
 /-- The component of `F` after removing the exponential prescribed by `e`. -/
 def gaugeFunction {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F : Values d) (j : Fin d) : ℍ → ℂ :=
-  fun τ => Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)) * F τ j
+  TauCeti.UpperHalfPlane.exponentGauge 1 (e.value j) (fun τ ↦ F τ j)
 
-/-- Identify the width-one gauge with the existing upper-half-plane gauge. -/
-theorem gaugeFunction_eq_exponentGauge {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
-    (F : Values d) (j : Fin d) :
+/-- The row gauge uses the existing exponent gauge at width one. -/
+theorem gaugeFunction_def {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (F : Values d) (j : Fin d) :
     gaugeFunction e F j =
       TauCeti.UpperHalfPlane.exponentGauge 1 (e.value j) (fun τ ↦ F τ j) := by
-  funext τ
+  rw [gaugeFunction]
+
+/-- Evaluate the width-one gauge as an exponential times the original row. -/
+theorem gaugeFunction_apply {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+    (F : Values d) (j : Fin d) (τ : ℍ) :
+    gaugeFunction e F j τ =
+      Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)) * F τ j := by
   rw [gaugeFunction, TauCeti.UpperHalfPlane.exponentGauge_apply]
   push_cast
   rw [div_one]
@@ -63,6 +81,13 @@ theorem gaugeFunction_eq_exponentGauge {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
 def gaugeCoeff {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F : Values d) (j : Fin d) (n : ℤ) : ℂ :=
   (TauCeti.UpperHalfPlane.laurentQExpansion 1 (gaugeFunction e F j)).coeff n
+
+/-- A gauged row coefficient is the corresponding coefficient of its Laurent expansion. -/
+theorem gaugeCoeff_def {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+    (F : Values d) (j : Fin d) (n : ℤ) :
+    gaugeCoeff e F j n =
+      (TauCeti.UpperHalfPlane.laurentQExpansion 1 (gaugeFunction e F j)).coeff n := by
+  rw [gaugeCoeff]
 
 /-- Principal parts whose Laurent exponents lie between `-N` and `0` in every row. -/
 abbrev PrincipalPartsAtCutoff (d N : ℕ) :=
@@ -75,6 +100,7 @@ def principalPartCoordinates (d N : ℕ) : PrincipalParts d →ₗ[ℂ] (Fin d �
   map_smul' _ _ := rfl
 
 /-- The truncated coordinate is the coefficient at the designated degree. -/
+@[simp]
 theorem principalPartCoordinates_apply {d N : ℕ} (P : PrincipalParts d)
     (j : Fin d) (r : Fin (N + 1)) :
     principalPartCoordinates d N P j r = P j r.val := by
@@ -90,6 +116,7 @@ def principalPartCutoffEquiv (d N : ℕ) :
         (LinearEquiv.piCongrLeft' ℂ (fun _ ↦ ℂ) Fin.equivSubtype.symm))
 
 /-- In the supported space, the forward map reads the same coefficient at each degree. -/
+@[simp]
 theorem principalPartCutoffEquiv_apply {d N : ℕ} (P : PrincipalPartsAtCutoff d N)
     (j : Fin d) (r : Fin (N + 1)) :
     principalPartCutoffEquiv d N P j r = (P j : ℕ →₀ ℂ) r.val := by
@@ -97,6 +124,7 @@ theorem principalPartCutoffEquiv_apply {d N : ℕ} (P : PrincipalPartsAtCutoff d
   rfl
 
 /-- At each retained degree, the reconstructed principal part recovers the given coordinate. -/
+@[simp]
 theorem principalPartCutoffEquiv_symm_apply {d N : ℕ}
     (c : Fin d → Fin (N + 1) → ℂ) (j : Fin d) (r : Fin (N + 1)) :
     ((principalPartCutoffEquiv d N).symm c j : ℕ →₀ ℂ) r.val = c j r := by
@@ -114,6 +142,7 @@ def principalPart {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (F : Values d) : Prin
   fun j => TauCeti.UpperHalfPlane.principalPart 1 (gaugeFunction e F j)
 
 /-- Evaluate the actual principal part at a row and a nonnegative degree. -/
+@[simp]
 theorem principalPart_apply {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F : Values d) (j : Fin d) (r : ℕ) :
     principalPart e F j r = gaugeCoeff e F j (-(r : ℤ)) := by
@@ -124,33 +153,45 @@ def ExactPrincipalMap {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (W : Submodule ℂ (Values d)) (P : W →ₗ[ℂ] PrincipalParts d) : Prop :=
   ∀ F, P F = principalPart e F.val
 
+/-- Specify an exact principal-part map by its action on submodule elements. -/
+theorem exactPrincipalMap_iff {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+    (W : Submodule ℂ (Values d)) (P : W →ₗ[ℂ] PrincipalParts d) :
+    ExactPrincipalMap e W P ↔ ∀ F, P F = principalPart e F.val := Iff.rfl
+
 /-- Evaluate an exact linear principal-part map on its actual input function. -/
 theorem ExactPrincipalMap.apply {d : ℕ} {ρ : Rep d} {e : Exponent ρ}
     {W : Submodule ℂ (Values d)} {P : W →ₗ[ℂ] PrincipalParts d}
     (hP : ExactPrincipalMap e W P) (F : W) : P F = principalPart e F.val := hP F
 
-private theorem gaugeFunction_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (j : Fin d) :
+/-- Gauging the zero function gives the zero row. -/
+@[simp]
+theorem gaugeFunction_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (j : Fin d) :
     gaugeFunction e (0 : Values d) j = 0 := by
-  rw [gaugeFunction_eq_exponentGauge]
+  rw [gaugeFunction]
   exact TauCeti.UpperHalfPlane.exponentGauge_zero 1 (e.value j)
 
-private theorem gaugeFunction_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+/-- Gauging a sum gives the sum of the gauged rows. -/
+theorem gaugeFunction_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (F G : Values d) (j : Fin d) :
     gaugeFunction e (F + G) j = gaugeFunction e F j + gaugeFunction e G j := by
-  simp only [gaugeFunction_eq_exponentGauge]
+  simp only [gaugeFunction]
   exact TauCeti.UpperHalfPlane.exponentGauge_add 1 (e.value j)
     (fun τ ↦ F τ j) (fun τ ↦ G τ j)
 
-private theorem gaugeFunction_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+/-- Gauging a scalar multiple commutes with the scalar. -/
+theorem gaugeFunction_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (c : ℂ) (F : Values d) (j : Fin d) :
     gaugeFunction e (c • F) j = c • gaugeFunction e F j := by
-  simp only [gaugeFunction_eq_exponentGauge]
+  simp only [gaugeFunction]
   exact TauCeti.UpperHalfPlane.exponentGauge_smul 1 (e.value j) c (fun τ ↦ F τ j)
 
 private theorem gaugeFunction_mdifferentiable {d : ℕ} {k : ℤ} {ρ : Rep d}
     (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (gaugeFunction e F j) := by
-  apply MDifferentiable.mul ?_ (hF.1 j)
+  rw [show gaugeFunction e F j = fun τ : ℍ ↦
+    Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)) * F τ j from
+    funext (gaugeFunction_apply e F j)]
+  apply MDifferentiable.mul ?_ (hF.mdifferentiable j)
   apply Complex.differentiable_exp.mdifferentiable.comp
   exact mdifferentiable_const.mul mdifferentiable_const |>.mul mdifferentiable_const |>.mul
     mdifferentiable_coe
@@ -158,10 +199,10 @@ private theorem gaugeFunction_mdifferentiable {d : ℕ} {k : ℤ} {ρ : Rep d}
 private theorem gaugeFunction_periodic {d : ℕ} {k : ℤ} {ρ : Rep d}
     (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
     Function.Periodic (gaugeFunction e F j ∘ ofComplex) 1 := by
-  rw [gaugeFunction_eq_exponentGauge]
+  rw [gaugeFunction]
   apply (TauCeti.UpperHalfPlane.periodic_exponentGauge_comp_ofComplex_iff one_ne_zero).mpr
   intro τ
-  have hT := congrFun (hF.2.1 ModularGroup.T τ) j
+  have hT := congrFun (hF.smul_eq ModularGroup.T τ) j
   rw [e.t_eq] at hT
   simp only [Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul] at hT
   rw [UpperHalfPlane.modular_T_smul] at hT
@@ -195,15 +236,9 @@ private theorem isBigO_exp_of_periodic_strip (f : ℍ → ℂ)
     linarith
   have him : τ₀.im = τ.im := by simp [τ₀]
   have heq : f τ₀ = f τ := by
-    have hp : Function.Periodic (f ∘ ofComplex) (-(n : ℝ)) := by
+    have hp : Function.Periodic (f ∘ ofComplex) (((-(n : ℝ)) : ℝ) : ℂ) := by
       simpa using hper.int_mul (-n)
-    have hpc := hp (τ : ℂ)
-    simp only [Function.comp_apply] at hpc
-    rwa [show (τ : ℂ) + (-(n : ℝ) : ℂ) = (τ₀ : ℂ) by
-      simp only [τ₀]
-      rw [coe_vadd]
-      simpa using add_comm (τ : ℂ) (-(n : ℝ) : ℂ),
-      ofComplex_apply, ofComplex_apply] at hpc
+    exact TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff.mp hp τ
   rw [← heq]
   have hb := hbound τ₀ hre0 hre1 (by simpa [him] using hτ)
   calc
@@ -251,18 +286,16 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
     (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
     ∃ A B : ℝ, ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → 1 ≤ τ.im →
       ‖gaugeFunction e F j τ‖ ≤ A * Real.exp (B * τ.im) := by
-  obtain ⟨A, B, hbound⟩ := hF.2.2 j 0 1 1 one_pos
+  obtain ⟨A, B, hbound⟩ := hF.exists_strip_exp_bound j 0 1 1 one_pos
   let A' : ℝ := |A| * Real.exp (2 * Real.pi * |(e.value j).im|)
   let B' : ℝ := |B| + 2 * Real.pi * |(e.value j).re|
   refine ⟨A', B', fun τ hre0 hre1 him ↦ ?_⟩
   have him0 : 0 ≤ τ.im := le_trans zero_le_one him
   have hexp := gaugeFunction_exp_factor_bound e j τ hre0 hre1
-  have hB : B * τ.im ≤ |B| * τ.im :=
-    mul_le_mul_of_nonneg_right (le_abs_self B) him0
   calc
     ‖gaugeFunction e F j τ‖ =
         ‖Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ))‖ * ‖F τ j‖ := by
-      simp [gaugeFunction]
+      rw [gaugeFunction_apply, norm_mul]
     _ ≤ Real.exp (2 * Real.pi * |(e.value j).im| +
           (2 * Real.pi * |(e.value j).re|) * τ.im) *
         (A * Real.exp (B * τ.im)) := by
@@ -272,8 +305,7 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
           (2 * Real.pi * |(e.value j).re|) * τ.im) *
         (|A| * Real.exp (|B| * τ.im)) := by
       exact mul_le_mul_of_nonneg_left
-        (mul_le_mul (le_abs_self A) (Real.exp_le_exp.mpr hB)
-          (Real.exp_pos _).le (abs_nonneg A)) (Real.exp_pos _).le
+        (exp_mul_le_abs_mul_exp him0 (le_abs_self B)) (Real.exp_pos _).le
     _ = A' * Real.exp (B' * τ.im) := by
       have harg : B' * τ.im = |B| * τ.im +
           (2 * Real.pi * |(e.value j).re|) * τ.im := by
@@ -284,27 +316,25 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
       rw [Real.exp_add]
       ring
 
-private theorem gaugeFunction_meromorphic {d : ℕ} {k : ℤ} {ρ : Rep d}
-    (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
+/-- A native weak form has a meromorphic gauged row at the cusp. -/
+theorem NativeWeak.meromorphicAt_gauge {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
+    (hF : NativeWeak k ρ F) (e : Exponent ρ) (j : Fin d) :
     MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0 := by
   obtain ⟨A, B, hbound⟩ := gaugeFunction_strip_bound e hF j
   refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp one_pos
     (gaugeFunction_periodic e hF j) (.of_forall fun τ ↦ gaugeFunction_mdifferentiable e hF j τ)
     (isBigO_exp_of_periodic_strip _ (gaugeFunction_periodic e hF j) hbound)
 
-/-- A native weak form has a meromorphic gauged row at the cusp. -/
-theorem NativeWeak.meromorphicAt_gauge {d : ℕ} {k : ℤ} {ρ : Rep d} {F : Values d}
-    (hF : NativeWeak k ρ F) (e : Exponent ρ) (j : Fin d) :
-    MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0 :=
-  gaugeFunction_meromorphic e hF j
-
-private theorem gaugeCoeff_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+/-- Every coefficient of a gauged zero row vanishes. -/
+@[simp]
+theorem gaugeCoeff_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (j : Fin d) (n : ℤ) : gaugeCoeff e (0 : Values d) j n = 0 := by
   unfold gaugeCoeff
   rw [gaugeFunction_zero]
   simp
 
-private theorem gaugeCoeff_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+/-- Gauged Laurent coefficients are additive on meromorphic rows. -/
+theorem gaugeCoeff_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     {F G : Values d} (j : Fin d)
     (hF : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0)
     (hG : MeromorphicAt (cuspFunction 1 (gaugeFunction e G j)) 0) (n : ℤ) :
@@ -314,7 +344,8 @@ private theorem gaugeCoeff_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     hF hG]
   rfl
 
-private theorem gaugeCoeff_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
+/-- Gauged Laurent coefficients commute with scalars on meromorphic rows. -/
+theorem gaugeCoeff_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (c : ℂ) {F : Values d} (j : Fin d)
     (hF : MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) (n : ℤ) :
     gaugeCoeff e (c • F) j n = c • gaugeCoeff e F j n := by
@@ -323,6 +354,28 @@ private theorem gaugeCoeff_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     hF]
   rfl
 
+/-- Inclusive principal parts add when both gauged inputs are meromorphic in every row. -/
+theorem principalPart_add {d : ℕ} {ρ : Rep d} (e : Exponent ρ) {F G : Values d}
+    (hF : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0)
+    (hG : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e G j)) 0) :
+    principalPart e (F + G) = principalPart e F + principalPart e G := by
+  funext j
+  apply Finsupp.ext
+  intro r
+  simpa only [Pi.add_apply, add_apply, principalPart_apply] using
+    gaugeCoeff_add e j (hF j) (hG j) (-(r : ℤ))
+
+/-- Inclusive principal parts commute with scalars on functions with meromorphic gauged rows. -/
+theorem principalPart_smul {d : ℕ} {ρ : Rep d} (e : Exponent ρ) (c : ℂ) {F : Values d}
+    (hF : ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) :
+    principalPart e (c • F) = c • principalPart e F := by
+  funext j
+  apply Finsupp.ext
+  intro r
+  simpa only [Pi.smul_apply, smul_apply, principalPart_apply] using
+    gaugeCoeff_smul e c j (hF j) (-(r : ℤ))
+
+/-- Extraction is complex-linear on a space whose gauged rows are meromorphic at the cusp. -/
 theorem principalPart_linearization {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (W : Submodule ℂ (Values d))
     (hW : ∀ F ∈ W, ∀ j, MeromorphicAt (cuspFunction 1 (gaugeFunction e F j)) 0) :
@@ -344,18 +397,39 @@ theorem principalPart_linearization {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
   funext j
   apply Finsupp.ext
   intro r
-  change TauCeti.UpperHalfPlane.principalMap 1 (V j) (hV j) ((G j).rangeRestrict F) r =
-    principalPart e F.val j r
-  rw [TauCeti.UpperHalfPlane.principalMap_apply, principalPart_apply]
+  simp only [Q, LinearMap.pi_apply, LinearMap.comp_apply,
+    TauCeti.UpperHalfPlane.principalMap_apply, principalPart_apply, gaugeCoeff_def]
+  -- Restricting a map to its range gives the same function after coercion.
   rfl
 
 /-- A native weak form whose gauged Laurent coefficients vanish in negative degrees. -/
 def HolomorphicWeak {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ) (Y : Values d) : Prop :=
   NativeWeak k ρ Y ∧ ∀ j n, n < 0 → gaugeCoeff e Y j n = 0
 
+/-- A weak form is gauged-holomorphic when every negative gauged coefficient vanishes. -/
+theorem holomorphicWeak_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ} {F : Values d} :
+    HolomorphicWeak k ρ e F ↔ NativeWeak k ρ F ∧ ∀ j n, n < 0 → gaugeCoeff e F j n = 0 :=
+  Iff.rfl
+
+/-- A gauged-holomorphic weak form satisfies the native weak conditions. -/
+theorem HolomorphicWeak.nativeWeak {d : ℕ} {k : ℤ} {ρ : Rep d}
+    {e : Exponent ρ} {F : Values d} (hF : HolomorphicWeak k ρ e F) : NativeWeak k ρ F :=
+  (holomorphicWeak_iff.mp hF).1
+
+/-- Every negative gauged coefficient of a gauged-holomorphic weak form vanishes. -/
+theorem HolomorphicWeak.gaugeCoeff_eq_zero {d : ℕ} {k : ℤ} {ρ : Rep d}
+    {e : Exponent ρ} {F : Values d} (hF : HolomorphicWeak k ρ e F) (j : Fin d)
+    {n : ℤ} (hn : n < 0) : gaugeCoeff e F j n = 0 :=
+  (holomorphicWeak_iff.mp hF).2 j n hn
+
 /-- A submodule whose elements are exactly the gauged-holomorphic weak forms. -/
 def ExactHolomorphicCarrier {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ)
     (H : Submodule ℂ (Values d)) : Prop := ∀ Y, Y ∈ H ↔ HolomorphicWeak k ρ e Y
+
+/-- Specify the gauged-holomorphic carrier by membership of actual functions. -/
+theorem exactHolomorphicCarrier_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
+    {H : Submodule ℂ (Values d)} :
+    ExactHolomorphicCarrier k ρ e H ↔ ∀ F, F ∈ H ↔ HolomorphicWeak k ρ e F := Iff.rfl
 
 /-- Read membership in an exact gauged-holomorphic carrier. -/
 theorem ExactHolomorphicCarrier.mem_iff {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
@@ -371,18 +445,21 @@ private theorem holomorphicWeak_zero {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Expon
 private theorem holomorphicWeak_add {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
     {F G : Values d} (hF : HolomorphicWeak k ρ e F)
     (hG : HolomorphicWeak k ρ e G) : HolomorphicWeak k ρ e (F + G) := by
-  refine ⟨nativeWeak_add hF.1 hG.1, ?_⟩
+  refine ⟨nativeWeak_add hF.nativeWeak hG.nativeWeak, ?_⟩
   intro j n hn
-  rw [gaugeCoeff_add e j (hF.1.meromorphicAt_gauge e j)
-    (hG.1.meromorphicAt_gauge e j) n, hF.2 j n hn, hG.2 j n hn, add_zero]
+  rw [gaugeCoeff_add e j (hF.nativeWeak.meromorphicAt_gauge e j)
+    (hG.nativeWeak.meromorphicAt_gauge e j) n,
+    hF.gaugeCoeff_eq_zero j hn, hG.gaugeCoeff_eq_zero j hn, add_zero]
 
 private theorem holomorphicWeak_smul {d : ℕ} {k : ℤ} {ρ : Rep d} {e : Exponent ρ}
     (c : ℂ) {F : Values d} (hF : HolomorphicWeak k ρ e F) :
     HolomorphicWeak k ρ e (c • F) := by
-  refine ⟨nativeWeak_smul c hF.1, ?_⟩
+  refine ⟨nativeWeak_smul c hF.nativeWeak, ?_⟩
   intro j n hn
-  rw [gaugeCoeff_smul e c j (hF.1.meromorphicAt_gauge e j) n, hF.2 j n hn, smul_zero]
+  rw [gaugeCoeff_smul e c j (hF.nativeWeak.meromorphicAt_gauge e j) n,
+    hF.gaugeCoeff_eq_zero j hn, smul_zero]
 
+/-- The gauged-holomorphic weak forms for an exponent form a complex submodule. -/
 theorem holomorphicSpace_exists {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent ρ) :
     ∃ H : Submodule ℂ (Values d), ExactHolomorphicCarrier k ρ e H := by
   let H : Submodule ℂ (Values d) := {
@@ -394,30 +471,14 @@ theorem holomorphicSpace_exists {d : ℕ} (k : ℤ) (ρ : Rep d) (e : Exponent �
   exact ⟨H, fun F ↦ Iff.rfl⟩
 
 
-/-- Shifting every chosen exponent by one preserves the prescribed translation matrix. -/
-def Exponent.shift {d : ℕ} {ρ : Rep d} (e : Exponent ρ) : Exponent ρ where
-  value j := e.value j + 1
-  t_eq := by
-    rw [e.t_eq]
-    apply Matrix.ext
-    intro i j
-    simp only [Matrix.diagonal_apply]
-    split_ifs with hij
-    · subst j
-      rw [mul_add, Complex.exp_add]
-      norm_num [Complex.exp_two_pi_mul_I]
-    · rfl
-
-/-- The zero actual function has zero inclusive principal part in every exponential gauge. -/
+/-- The zero function has zero inclusive principal part in every exponential gauge. -/
 @[simp]
 theorem principalPart_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ) :
     principalPart e (0 : Values d) = 0 := by
   funext j
   apply Finsupp.ext
   intro m
-  change principalPart e (0 : Values d) j m = 0
-  simpa only [principalPart_apply, gaugeCoeff] using
-    gaugeCoeff_zero e j (-(m : ℤ))
+  rw [principalPart_apply, Pi.zero_apply, zero_apply, gaugeCoeff_zero]
 
 /-- The zero exponent for the trivial scalar representation. -/
 def scalarZeroExponent : Exponent (1 : Rep 1) where
@@ -426,14 +487,12 @@ def scalarZeroExponent : Exponent (1 : Rep 1) where
     ext i j
     simp
 
-/-- The exponent minus one for the same trivial scalar representation. -/
-def scalarMinusOneExponent : Exponent (1 : Rep 1) where
-  value _ := -1
-  t_eq := by
-    ext i j
-    simp [Complex.exp_neg, Complex.exp_two_pi_mul_I]
+/-- The trivial scalar representation has zero exponent in its unique row. -/
+@[simp]
+theorem scalarZeroExponent_value (j : Fin 1) : scalarZeroExponent.value j = 0 := by
+  rw [scalarZeroExponent]
 
-/-- A scalar constant is an actual weak form of weight zero for the trivial representation. -/
+/-- Scalar constants are weak forms of weight zero for the trivial representation. -/
 theorem nativeWeak_scalar_const (c : ℂ) :
     NativeWeak 0 (1 : Rep 1) (fun _ _ ↦ c) := by
   refine ⟨fun _ ↦ mdifferentiable_const, ?_, ?_⟩
@@ -443,35 +502,17 @@ theorem nativeWeak_scalar_const (c : ℂ) :
     exact ⟨‖c‖, 0, fun τ _ha _hb _hτ ↦ by simp⟩
 
 /-- The inclusive convention retains the constant coefficient at exponent zero. -/
-theorem principalPart_scalar_const_zero (c : ℂ) :
-    principalPart scalarZeroExponent (fun _ _ ↦ c) = fun _ ↦ Finsupp.single 0 c := by
+theorem principalPart_scalarZeroExponent_const (c : ℂ) :
+    principalPart scalarZeroExponent (fun _ _ ↦ c) =
+      fun _ ↦ Finsupp.single 0 c := by
   funext j
   apply Finsupp.ext
   intro m
   simp only [principalPart_apply, gaugeCoeff]
   rw [show gaugeFunction scalarZeroExponent (fun _ _ ↦ c) j = fun _ ↦ c by
     funext τ
-    simp [gaugeFunction, scalarZeroExponent]]
+    simp [gaugeFunction_apply]]
   rw [TauCeti.UpperHalfPlane.laurentQExpansion_const]
   simp [HahnSeries.coeff_single, Finsupp.single_apply]
-
-/-- The same actual constant function has no principal part in the exponent minus-one gauge. -/
-theorem principalPart_scalar_const_minus_one (c : ℂ) :
-    principalPart scalarMinusOneExponent (fun _ _ ↦ c) = 0 := by
-  have hg : ∀ j : Fin 1, gaugeFunction scalarMinusOneExponent (fun _ _ ↦ c) j =
-      c • fun τ : ℍ ↦ Function.Periodic.qParam 1 τ := by
-    intro j
-    funext τ
-    simp [gaugeFunction, scalarMinusOneExponent, Function.Periodic.qParam, mul_comm]
-  funext j
-  apply Finsupp.ext
-  intro m
-  simp only [principalPart_apply, gaugeCoeff, hg]
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_smul
-    (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1).meromorphicAt,
-    TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt
-      (TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1),
-    TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
-  simp [show -(m : ℤ) ≠ 1 by omega]
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms
