@@ -40,10 +40,7 @@ matching. -/
 theorem normalVelocity_contactScatter {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (hM : IsContactMatching ε Z) {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) :
     normalVelocity d ε (contactScatter d ε Z) i j = -normalVelocity d ε Z i j := by
-  have hij : contactPartner ε Z i ≠ i := by
-    rw [contactPartner_eq_of_mem hM h]
-    exact (mk_mem_contactPairs.1 h).1.symm
-  have hν := partnerNormal_eq_zero_or_norm_eq_one (d := d) hij
+  have hν := partnerNormal_eq_zero_or_norm_eq_one (d := d) ε Z i
   rw [partnerNormal_def, contactPartner_eq_of_mem hM h] at hν
   have hp := contactScatter_pair (d := d) hM h
   simp only [Prod.ext_iff] at hp

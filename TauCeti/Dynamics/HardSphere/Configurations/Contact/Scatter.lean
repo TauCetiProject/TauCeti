@@ -77,11 +77,12 @@ theorem scatter_partnerNormal_contactPartner {ε : ℝ} {Z : Fin N → X × Eucl
   rw [partnerNormal, contactPartner_involutive hM i, contactNormal_swap, scatter_neg,
     partnerNormal]
 
-/-- The normal of a particle at contact with its partner is `0` or a unit vector, for every
-diameter `ε`. -/
-theorem partnerNormal_eq_zero_or_norm_eq_one {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
-    {i : Fin N} (hi : contactPartner ε Z i ≠ i) :
-    partnerNormal d ε Z i = 0 ∨ ‖partnerNormal d ε Z i‖ = 1 := by
+/-- A partner normal is `0` or a unit vector, for every diameter `ε`. It is `0` for a particle
+that is its own partner. -/
+theorem partnerNormal_eq_zero_or_norm_eq_one (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (i : Fin N) : partnerNormal d ε Z i = 0 ∨ ‖partnerNormal d ε Z i‖ = 1 := by
+  by_cases hi : contactPartner ε Z i = i
+  · exact Or.inl (by rw [partnerNormal, hi, contactNormal_def, sub_self, shortLift_zero, smul_zero])
   have hdist := (mk_mem_contactPairs.1 (mk_contactPartner_mem_contactPairs_of_ne hi)).2
   rcases lt_or_ge 0 ε with hε | hε
   · rcases lt_or_ge (ENNReal.ofReal ε) (radius d X) with hρ | hρ
@@ -185,7 +186,7 @@ theorem matchingVelocityScatter_contactPartner_involutive {ε : ℝ}
     Involutive (matchingVelocityScatter (contactPartner ε Z) (partnerNormal d ε Z)) :=
   matchingVelocityScatter_involutive _ (contactPartner_involutive hM) _
     (fun i _ ↦ scatter_partnerNormal_contactPartner hM i)
-    fun _ hi ↦ partnerNormal_eq_zero_or_norm_eq_one hi
+    fun i _ ↦ partnerNormal_eq_zero_or_norm_eq_one ε Z i
 
 /-- **The contact scattering is an involution**, for every diameter `ε`. -/
 @[simp]
