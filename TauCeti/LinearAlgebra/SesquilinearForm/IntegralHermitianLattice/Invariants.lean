@@ -347,7 +347,7 @@ theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Finty
       ext y
       have hmemL (v : V) : v ∈ L.carrier ↔ ∀ i, b'.repr v i ∈ Set.range (algebraMap R K) := by
         rw [← b'.mem_span_range_iff_forall_repr_mem, b.span_range_extendOfIsFullLattice]
-      rw [mem_dual_iff_forall_mem_span (b.span_range_extendOfIsFullLattice (K := K)),
+      rw [mem_dual_iff_of_span_eq (b.span_range_extendOfIsFullLattice (K := K)),
         Set.forall_mem_range, Submodule.mem_comap, LinearMap.restrictScalars_apply, hmemL]
       simp only [hgψ, b', Basis.extendOfIsFullLattice_apply]
       exact forall_congr' fun i ↦ Subring.mem_one_submodule_iff.symm.trans Submodule.mem_one
