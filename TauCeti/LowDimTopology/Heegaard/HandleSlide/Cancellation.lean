@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Contraction.Linear.BlockElimination
 public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Equiv
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.NewGenerator
+public import TauCeti.LowDimTopology.Heegaard.InlPrecedes
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 
 /-!
@@ -27,15 +28,16 @@ same homology.
 admissible, the hat differential has coefficient one from each generator of `K` to its partner in
 `L` (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_handleSlideSwapGenerator`). Order
 `K` by declaring `g < g'` when some domain from `g` to `g'` avoiding the basepoints is nonnegative
-and nonzero on the old regions. This is transitive, since such domains add, and irreflexive, since a
-domain from `g` to itself avoiding the basepoints is periodic and restricts to a periodic domain of
-the original diagram, which weak admissibility forces to vanish when it is nonnegative. A domain
-counted by the hat differential from `g` to the partner of `g' ≠ g`, minus the rectangle joining
-`g'` to its partner, is a domain from `g` to `g'` with the same coefficients on the old regions.
-Those coefficients are nonnegative, and they are not all zero: a domain which vanishes on the old
-regions vanishes on the bigon cut off by the slide too, so it is supported on the strips, and the
-pairs of points of `α₂` used by its two generators, through a copy or on `α₂` itself, agree; within
-`K` this determines which of the two is used through its copy. So the coefficient vanishes unless
+and nonzero on the old regions (`TauCeti.HeegaardRegionSystem.InlPrecedes`). This is transitive,
+since such domains add, and irreflexive, since a domain from `g` to itself avoiding the basepoints
+is periodic and restricts to a periodic domain of the original diagram, which weak admissibility
+forces to vanish when it is nonnegative. A domain counted by the hat differential from `g` to the
+partner of `g' ≠ g`, minus the rectangle joining `g'` to its partner, is a domain from `g` to `g'`
+with the same coefficients on the old regions. Those coefficients are nonnegative, and they are not
+all zero: a domain which vanishes on the old regions vanishes on the bigon cut off by the slide
+too, so it is supported on the strips, and the pairs of points of `α₂` used by its two generators,
+through a copy or on `α₂` itself, agree; within `K` this determines which of the two is used
+through its copy. So the coefficient vanishes unless
 `g < g'`, and the pivot block of the hat differential from the chains on `K` to the coefficients on
 `L` is bijective
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide`).
@@ -60,6 +62,14 @@ differential of the original diagram in `TauCeti.LowDimTopology.Heegaard.HandleS
 
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide`: the
   pivot block of the hat differential at the pairs of new generators is bijective.
+
+## Implementation notes
+
+This follows the cancellation for finger moves in
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Cancellation`
+(`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.fingerMoveTipContraction`), with the same order on
+generators and the same block Gaussian elimination, and with the rectangles along `α₂` in place of
+the tip of the finger.
 
 ## References
 
@@ -86,29 +96,6 @@ variable [DecidableEq Point] {a c : Point} {h : H.IsHandleSlideArc a c}
 
 section Order
 
-/-- `g` precedes `g'` when some domain from `g` to `g'` avoiding the basepoints is nonnegative and
-nonzero on the old regions. -/
-private def SlidePrecedes (g g' : (H.handleSlide h).Generator) : Prop :=
-  ∃ D, (H.handleSlide h).IsDomainBetween g g' D ∧
-    (∀ z, D ((H.handleSlide h).basepoint z) = 0) ∧ 0 ≤ D ∘ Sum.inl ∧ D ∘ Sum.inl ≠ 0
-
-private theorem SlidePrecedes.trans {g g' g'' : (H.handleSlide h).Generator}
-    (h₁ : SlidePrecedes g g') (h₂ : SlidePrecedes g' g'') : SlidePrecedes g g'' := by
-  obtain ⟨D, hD, hz, h0, hne⟩ := h₁
-  obtain ⟨E, hE, hz', h0', -⟩ := h₂
-  refine ⟨D + E, hD.add hE, fun z => by rw [Pi.add_apply, hz z, hz' z, add_zero], ?_,
-    fun h => hne ?_⟩
-  · rw [Pi.add_comp]
-    exact add_nonneg h0 h0'
-  · rw [Pi.add_comp] at h
-    exact ((add_eq_zero_iff_of_nonneg_left h0 h0').mp h).1
-
-private theorem WeaklyAdmissible.not_slidePrecedes_self (hW : H.WeaklyAdmissible)
-    (g : (H.handleSlide h).Generator) : ¬SlidePrecedes g g := by
-  rintro ⟨D, hD, hz, h0, hne⟩
-  exact hne (weaklyAdmissible_iff.mp hW _
-    ((mem_periodicDomains_handleSlide_iff h).mp (isDomainBetween_self_iff.mp ⟨hD, hz⟩)).2 h0)
-
 /-- A domain supported on the strips has opposite corners at a point of `α₂` and at its copy: both
 are read off from the same two strips. -/
 private theorem alphaArcBoundary_inl_add_inr {D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ}
@@ -116,19 +103,9 @@ private theorem alphaArcBoundary_inl_add_inr {D : Region ⊕ {q // H.alpha q = H
     (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inl x.val) +
       (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr x) = 0 := by
   have hl (r : Region) : D (Sum.inl r) = 0 := congrFun hD r
-  have hleft : D (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 := by
-    by_cases hx : x.val = H.alphaNext c
-    · obtain ⟨x, hxC⟩ := x
-      simp only at hx
-      subst hx
-      simpa using hc
-    · simp [hx, hl]
-  simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-    handleSlide_alphaLeft, handleSlide_alphaRight,
-    h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
-    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr,
-    H.handleSlideAlphaNext_symm_inl_of_ne (h.ne_alphaNext x.property), handleSlideAlphaLeft_inl,
-    handleSlideAlphaRight_inl, hleft, hl]
+  rw [alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq h D x.property,
+    alphaArcBoundary_alphaBoundary_handleSlide_inr h D x,
+    H.apply_handleSlideAlphaLeft_inr_eq_zero hD hc x, hl, hl, hl]
   ring
 
 /-- The corners at the points of `α₂` and at their copies of a domain from `g` to `g'` which
@@ -215,11 +192,11 @@ private theorem WeaklyAdmissible.hatCoefficient_handleSlideSwapEquiv (hW : H.Wea
 /-- A domain counted by the hat differential from a generator `g` of the source family to the
 partner of another one `g'`, minus the rectangle joining `g'` to its partner, makes `g` precede
 `g'`. -/
-private theorem slidePrecedes_of_hatCoefficient_ne_zero
+private theorem inlPrecedes_of_hatCoefficient_ne_zero
     (χ' : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ)
     {g g' : handleSlideSourceGenerators h} (hgg' : g ≠ g')
     (hc : (H.handleSlide h).hatCoefficient χ' g (handleSlideSwapEquiv h g') ≠ 0) :
-    SlidePrecedes (g : (H.handleSlide h).Generator) g' := by
+    (H.handleSlide h).InlPrecedes g g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hc
   obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   obtain ⟨p, q, hp, hq, hpq⟩ := mem_handleSlideSourceGenerators.mp g'.property
@@ -228,7 +205,8 @@ private theorem slidePrecedes_of_hatCoefficient_ne_zero
   have hinl : (D + -H.handleSlideRectangle p q) ∘ Sum.inl = D ∘ Sum.inl := by
     ext r
     simp
-  exact ⟨_, hE, fun z => by simpa using hz z, by rw [hinl]; exact fun r => hD0 (Sum.inl r),
+  exact inlPrecedes_iff.mpr ⟨_, hE, fun z => by simpa using hz z,
+    by rw [hinl]; exact fun r => hD0 (Sum.inl r),
     fun h0 => hgg' (Subtype.ext
       (eq_of_isDomainBetween_of_comp_inl_eq_zero g.property g'.property hE h0))⟩
 
@@ -243,15 +221,17 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_handleSlide (hW : H.Wea
       (Sum.elim χ 1)).blockEliminationPivot (handleSlideSourceGenerators h)
         (handleSlideTargetGenerators h)) := by
   let r (g g' : handleSlideSourceGenerators h) : Prop :=
-    SlidePrecedes (g : (H.handleSlide h).Generator) g'
-  have : IsTrans _ r := ⟨fun _ _ _ => SlidePrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_slidePrecedes_self (g : (H.handleSlide h).Generator)⟩
+    (H.handleSlide h).InlPrecedes g g'
+  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
+  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self
+    (fun _ hQ => ((mem_periodicDomains_handleSlide_iff h).mp hQ).2)
+    (g : (H.handleSlide h).Generator)⟩
   refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r)
     (handleSlideSwapEquiv h) (fun g => ?_) (fun g g' hgg' h => ?_)
   · rw [hatDifferential_single_apply, one_mul, hW.hatCoefficient_handleSlideSwapEquiv χ g]
     exact isUnit_one
   · rw [hatDifferential_single_apply, one_mul] at h
-    exact slidePrecedes_of_hatCoefficient_ne_zero _ hgg' h
+    exact inlPrecedes_of_hatCoefficient_ne_zero _ hgg' h
 
 variable (hW : H.WeaklyAdmissible) (h) (χ : Region → ℤ)
   (hd : (H.handleSlide h).hatDifferential (Sum.elim χ 1) ∘ₗ

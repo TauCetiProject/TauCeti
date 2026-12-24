@@ -187,8 +187,8 @@ private theorem sum_cornerRegion_handleSlide_inl
 /-- The regions to the left of the copied arcs, weighted by a function `f`, are the old regions to
 the right of the arcs of `α₂`, except that the bigon `Sum.inr c` takes the place of `R` to the left
 of the arc of `α₁'` from the copy of `alphaNext c`. -/
-theorem sum_handleSlideAlphaLeft_inr [Fintype Point]
-    (f : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) :
+theorem sum_handleSlideAlphaLeft_inr {M : Type*} [AddCommGroup M] [Fintype Point]
+    (f : Region ⊕ {q // H.alpha q = H.alpha c} → M) :
     ∑ q : {q // H.alpha q = H.alpha c}, f (H.handleSlideAlphaLeft c (Sum.inr q)) =
       ∑ q : {q // H.alpha q = H.alpha c}, f (Sum.inl (H.alphaRight q)) +
         (f (Sum.inr ⟨c, rfl⟩) - f (Sum.inl (H.alphaLeft a))) := by

@@ -86,11 +86,7 @@ theorem sum_alphaArcBoundary_alphaBoundary_handleSlide_inr [Fintype Point]
     ∑ q : {q // H.alpha q = H.alpha c},
         (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
       D (Sum.inl (H.alphaLeft a)) - D (Sum.inr ⟨c, rfl⟩) := by
-  simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-    handleSlide_alphaLeft, handleSlide_alphaRight,
-    h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
-    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr,
-    Finset.sum_sub_distrib]
+  simp only [alphaArcBoundary_alphaBoundary_handleSlide_inr h, Finset.sum_sub_distrib]
   rw [sum_handleSlideAlphaLeft_inr h, H.sum_alphaNext_symm fun q =>
     D (H.handleSlideRightRegion a c q)]
   ring
@@ -120,8 +116,8 @@ theorem hatDomains_handleSlideGenerator_eq_empty
     (χ' : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) (x : H.Generator)
     (hg : g ∉ Set.range (handleSlideGenerator h)) :
     (H.handleSlide h).hatDomains χ' (handleSlideGenerator h x) g = ∅ := by
-  rw [← compl_union_handleSlideGenerators, Set.notMem_compl_iff,
-    mem_union_handleSlideGenerators_iff] at hg
+  rw [← compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators, Set.notMem_compl_iff,
+    mem_handleSlideSourceGenerators_union_handleSlideTargetGenerators_iff] at hg
   obtain ⟨p, hp⟩ := hg
   obtain ⟨z, hz⟩ := hR
   refine Set.eq_empty_of_forall_notMem fun D hD => ?_
@@ -187,7 +183,8 @@ theorem WeaklyAdmissible.domLCongr_comp_hatDifferential_handleSlide (hW : H.Weak
         (· ∈ handleSlideTargetGenerators h) = 0 := by
     ext ⟨g, hg⟩
     have hg' : g ∉ Set.range (handleSlideGenerator h) := by
-      rw [← compl_union_handleSlideGenerators, Set.notMem_compl_iff]
+      rw [← compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators,
+        Set.notMem_compl_iff]
       exact Or.inr hg
     simp [hatCoefficient_eq_zero_of_hatDomains_eq_empty
       (hatDomains_handleSlideGenerator_eq_empty hR (Sum.elim χ 1) x hg')]
@@ -236,6 +233,23 @@ theorem WeaklyAdmissible.hatHomologyHandleSlideEquiv_mk
   dsimp only
   rw [hz, hdz]
   simp
+
+/-- The inverse isomorphism of hat homologies sends the class of a cycle `z` of the new diagram to
+the class of its projection by the cancellation of the new generators, read on the old
+generators. -/
+@[simp]
+theorem WeaklyAdmissible.hatHomologyHandleSlideEquiv_symm_mk
+    (z : LinearMap.ker ((H.handleSlide h).hatDifferential (Sum.elim χ 1))) :
+    (hW.hatHomologyHandleSlideEquiv h hR hd).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨(Finsupp.domLCongr (R := ZMod 2)
+          (handleSlideGeneratorComplEquiv h)).symm ((hW.handleSlideContraction h χ hd).proj z),
+        LinearMap.map_mem_ker_of_comp_eq _
+          ((Finsupp.domLCongr (handleSlideGeneratorComplEquiv h)).symm_comp_eq_comp_symm_iff.2
+            (hW.domLCongr_comp_hatDifferential_handleSlide h hR))
+          (LinearMap.map_mem_ker_of_comp_eq _
+            (hW.handleSlideContraction h χ hd).proj_comp_dM z.property)⟩ := by
+  rw [hatHomologyHandleSlideEquiv, LinearEquiv.symm_trans_apply,
+    handleSlideContractionHomologyEquiv_symm_mk, LinearEquiv.homologyEquiv_symm_mk]
 
 include hW in
 /-- **The stable hat invariant is unchanged by a handle slide through a basepoint region** of a

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Contraction.Linear.BlockElimination
 public import TauCeti.Algebra.Homology.Contraction.Linear.Homology.Equiv
 public import TauCeti.LowDimTopology.Heegaard.FingerMove.Tip
+public import TauCeti.LowDimTopology.Heegaard.InlPrecedes
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 
 /-!
@@ -33,7 +34,8 @@ exactly the old ones (`TauCeti.HeegaardRegionSystem.compl_union_fingerMoveTipGen
 differential has coefficient one from each generator of `K` to its partner in `L`
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`).
 Order `K` by declaring `g < g'` when some domain from `g` to `g'` avoiding the basepoints is
-nonnegative and nonzero on the old regions. This is transitive, since such domains add, and
+nonnegative and nonzero on the old regions (`TauCeti.HeegaardRegionSystem.InlPrecedes`, in
+`TauCeti.LowDimTopology.Heegaard.InlPrecedes`). This is transitive, since such domains add, and
 irreflexive, since a domain from `g` to itself avoiding the basepoints is periodic and restricts
 to a periodic domain of the original diagram, which weak admissibility forces to vanish when it is
 nonnegative. A domain counted by the hat differential from `g` to the partner of `g' ≠ g`, minus
@@ -89,35 +91,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 
-section Order
-
-variable {H hP}
-
-/-- `g` precedes `g'` when some domain from `g` to `g'` avoiding the basepoints is nonnegative and
-nonzero on the old regions. -/
-private def TipPrecedes (g g' : (H.fingerMove hP).Generator) : Prop :=
-  ∃ D, (H.fingerMove hP).IsDomainBetween g g' D ∧
-    (∀ z, D ((H.fingerMove hP).basepoint z) = 0) ∧ 0 ≤ D ∘ Sum.inl ∧ D ∘ Sum.inl ≠ 0
-
-private theorem TipPrecedes.trans {g g' g'' : (H.fingerMove hP).Generator}
-    (h : TipPrecedes g g') (h' : TipPrecedes g' g'') : TipPrecedes g g'' := by
-  obtain ⟨D, hD, hz, h0, hne⟩ := h
-  obtain ⟨E, hE, hz', h0', -⟩ := h'
-  refine ⟨D + E, hD.add hE, fun z => by rw [Pi.add_apply, hz z, hz' z, add_zero], ?_,
-    fun h => hne ?_⟩
-  · rw [Pi.add_comp]
-    exact add_nonneg h0 h0'
-  · rw [Pi.add_comp] at h
-    exact ((add_eq_zero_iff_of_nonneg_left h0 h0').mp h).1
-
-private theorem WeaklyAdmissible.not_tipPrecedes_self (hW : H.WeaklyAdmissible)
-    (g : (H.fingerMove hP).Generator) : ¬TipPrecedes g g := by
-  rintro ⟨D, hD, hz, h0, hne⟩
-  exact hne (weaklyAdmissible_iff.mp hW _
-    (H.mem_periodicDomains_fingerMove_iff.mp (isDomainBetween_self_iff.mp ⟨hD, hz⟩)).2 h0)
-
-end Order
-
 section Cancellation
 
 variable [DecidableEq Region] [Fintype Point] [Fintype Region] {H hP}
@@ -135,10 +108,10 @@ private theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipEquiv (hW : H.Weakl
 
 /-- A domain counted by the hat differential from a generator `g` using the second new point to
 the partner of another one `g'`, minus the tip of the finger, makes `g` precede `g'`. -/
-private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 → ℤ)
+private theorem inlPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 → ℤ)
     {g g' : H.fingerMoveTipGenerators hP 1} (hgg' : g ≠ g')
     (h : (H.fingerMove hP).hatCoefficient χ' g (H.fingerMoveTipEquiv hP 1 0 g') ≠ 0) :
-    TipPrecedes (g : (H.fingerMove hP).Generator) g' := by
+    (H.fingerMove hP).InlPrecedes g g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero h
   obtain ⟨hD, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   set T : Region ⊕ Fin 2 → ℤ := Pi.single (Sum.inr 1) 1
@@ -152,7 +125,7 @@ private theorem tipPrecedes_of_hatCoefficient_ne_zero (χ' : Region ⊕ Fin 2 �
   have hinl : (D + -T) ∘ Sum.inl = D ∘ Sum.inl := by
     ext r
     simp [T]
-  refine ⟨D + -T, hE, fun z => by simpa [T] using hz z,
+  refine inlPrecedes_iff.mpr ⟨D + -T, hE, fun z => by simpa [T] using hz z,
     by rw [hinl]; exact fun r => hD0 (Sum.inl r), fun h0 => hgg' (Subtype.ext ?_)⟩
   -- A domain between two generators using the same new point is the transport of its
   -- restriction to the old regions, here zero.
@@ -176,15 +149,16 @@ theorem WeaklyAdmissible.bijective_blockEliminationPivot_fingerMove (hW : H.Weak
       (H.fingerMoveEuler P χ e)).blockEliminationPivot (H.fingerMoveTipGenerators hP 1)
         (H.fingerMoveTipGenerators hP 0)) := by
   let r (g g' : H.fingerMoveTipGenerators hP 1) : Prop :=
-    TipPrecedes (g : (H.fingerMove hP).Generator) g'
-  have : IsTrans _ r := ⟨fun _ _ _ => TipPrecedes.trans⟩
-  have : Std.Irrefl r := ⟨fun g => hW.not_tipPrecedes_self (g : (H.fingerMove hP).Generator)⟩
+    (H.fingerMove hP).InlPrecedes g g'
+  have : IsTrans _ r := ⟨fun _ _ _ => InlPrecedes.trans⟩
+  have : Std.Irrefl r := ⟨fun g => hW.not_inlPrecedes_self
+    (fun _ hQ => (H.mem_periodicDomains_fingerMove_iff.mp hQ).2) (g : (H.fingerMove hP).Generator)⟩
   refine LinearMap.bijective_blockEliminationPivot_of_isUnit_of_lt (r := r)
     (H.fingerMoveTipEquiv hP 1 0) (fun g => ?_) (fun g g' hgg' h => ?_)
   · rw [hatDifferential_single_apply, one_mul, hW.hatCoefficient_fingerMoveTipEquiv χ e g]
     exact isUnit_one
   · rw [hatDifferential_single_apply, one_mul] at h
-    exact tipPrecedes_of_hatCoefficient_ne_zero _ hgg' h
+    exact inlPrecedes_of_hatCoefficient_ne_zero _ hgg' h
 
 variable (hW : H.WeaklyAdmissible) (hP) (χ : Region → ℤ) (e : ℤ)
   (hd : (H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ

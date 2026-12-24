@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+public import TauCeti.LowDimTopology.Heegaard.AlphaPosition
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.HatDifferential
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Nice
 
@@ -23,13 +23,14 @@ generators, which use a copy on `α₁'`.
 `α₂`, and `p ≠ q`, since the two points lie on different `β`-curves. Its partner uses the copy of
 `q` on `α₁'` and `p` on `α₂`, and the same points on the other `α`-curves
 (`TauCeti.HeegaardRegionSystem.handleSlideSwapGenerator`). Order the points of `α₂` along the curve
-from `alphaNext c` to `c` (`TauCeti.HeegaardRegionSystem.alphaPosition`). The new generators for
+from `alphaNext c` to `c` (`TauCeti.HeegaardRegionSystem.alphaPosition`, in
+`TauCeti.LowDimTopology.Heegaard.AlphaPosition`). The new generators for
 which `p` comes before `q` form the source family
 (`TauCeti.HeegaardRegionSystem.handleSlideSourceGenerators`), those for which `q` comes before `p`
 the target family (`TauCeti.HeegaardRegionSystem.handleSlideTargetGenerators`), and passing to the
 partner is a bijection between the two (`TauCeti.HeegaardRegionSystem.handleSlideSwapEquiv`). The
 generators in neither family are exactly the old ones
-(`TauCeti.HeegaardRegionSystem.compl_union_handleSlideGenerators`,
+(`TauCeti.HeegaardRegionSystem.compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators`,
 `TauCeti.HeegaardRegionSystem.handleSlideGeneratorComplEquiv`).
 
 **A rectangle joins each pair.** When `p` comes before `q`, the strips along the `α₂`-arcs from `p`
@@ -51,8 +52,6 @@ is a nonnegative periodic domain of the original diagram, hence zero.
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.alphaPosition`: the position of a point along `α₂`, counted
-  from `alphaNext c`.
 * `TauCeti.HeegaardRegionSystem.handleSlideRectangle`: the sum of the strips along the `α₂`-arcs
   from `p` to `q`.
 * `TauCeti.HeegaardRegionSystem.handleSlideSwapGenerator`: the partner of a new generator.
@@ -97,56 +96,55 @@ universe u v w
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   (H : HeegaardRegionSystem n Point Region Basepoint)
 
-section Position
+section Corners
 
-variable {c : Point}
+variable [DecidableEq Point] {c : Point}
 
-/-- The position of a point `q` of the `α`-curve through `c`, counted along the curve from
-`alphaNext c`, which has position `0`; the last point is `c`. -/
-noncomputable def alphaPosition (q : {q // H.alpha q = H.alpha c}) : ℕ :=
-  have := H.pointFintype
-  (H.alphaNext.cycleIterateEquiv (H.alphaNext c) (H.alphaNext.minimalPeriod_pos _)).symm
-    ⟨q, (H.alphaNext_isCycleOn (H.alpha c)).2 (by simp) q.property⟩
+/-- A function vanishing on the old regions and on the bigon cut off from `R` vanishes on the region
+to the left of every copied arc, which is one of these. -/
+theorem apply_handleSlideAlphaLeft_inr_eq_zero {M : Type*} [Zero M]
+    {D : Region ⊕ {q // H.alpha q = H.alpha c} → M} (hD : D ∘ Sum.inl = 0)
+    (hc : D (Sum.inr ⟨c, rfl⟩) = 0) (x : {q // H.alpha q = H.alpha c}) :
+    D (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 := by
+  by_cases hx : x.val = H.alphaNext c
+  · obtain ⟨x, hxC⟩ := x
+    simp only at hx
+    subst hx
+    simpa using hc
+  · rw [H.handleSlideAlphaLeft_inr_of_ne hx]
+    exact congrFun hD _
 
-/-- Distinct points of an `α`-curve have distinct positions. -/
-theorem alphaPosition_injective : Injective (H.alphaPosition (c := c)) := by
-  intro p q hpq
-  simpa [alphaPosition, Fin.val_inj, Subtype.ext_iff] using hpq
+variable {H} {a : Point} (h : H.IsHandleSlideArc a c)
+include h
 
-@[simp]
-theorem alphaPosition_inj {p q : {q // H.alpha q = H.alpha c}} :
-    H.alphaPosition p = H.alphaPosition q ↔ p = q :=
-  H.alphaPosition_injective.eq_iff
+/-- The corner along the `α`-curves of a domain `D` of the new diagram at a point `x` of `α₂`, read
+off from the old regions to the left of the two arcs of `α₂` at `x` and the regions to their
+right. -/
+theorem alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) {x : Point} (hx : H.alpha x = H.alpha c) :
+    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inl x) =
+      D (Sum.inl (H.alphaLeft (H.alphaNext.symm x))) -
+          D (H.handleSlideRightRegion a c (H.alphaNext.symm x)) -
+        (D (Sum.inl (H.alphaLeft x)) - D (H.handleSlideRightRegion a c x)) := by
+  simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
+    handleSlide_alphaLeft, handleSlide_alphaRight,
+    H.handleSlideAlphaNext_symm_inl_of_ne (h.ne_alphaNext hx), handleSlideAlphaLeft_inl,
+    handleSlideAlphaRight_inl]
 
-/-- The position increases by one along every `α`-arc of the curve but the one starting at `c`. -/
-theorem alphaPosition_eq_symm_add_one {q : {q // H.alpha q = H.alpha c}}
-    (hq : q.val ≠ H.alphaNext c) :
-    H.alphaPosition q =
-      H.alphaPosition (c := c) ⟨H.alphaNext.symm q, by simp [q.property]⟩ + 1 := by
-  have := H.pointFintype
-  have h := H.alphaNext.cycleIterateEquiv_symm_apply_right_val (H.alphaNext c)
-    (H.alphaNext.minimalPeriod_pos _) ⟨H.alphaNext.symm q,
-      (H.alphaNext_isCycleOn (H.alpha c)).2 (by simp) (by simp [q.property])⟩ (by simpa using hq)
-  simpa [alphaPosition] using h
+/-- The corner along the `α`-curves of a domain `D` of the new diagram at the copy of a point `q`
+of `α₂`, read off from the regions to the left and right of the two arcs of `α₁'` at the copy. -/
+theorem alphaArcBoundary_alphaBoundary_handleSlide_inr
+    (D : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ) (q : {q // H.alpha q = H.alpha c}) :
+    (H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary D) (Sum.inr q) =
+      D (Sum.inl (H.alphaRight q)) - D (H.handleSlideRightRegion a c q) -
+        (D (H.handleSlideAlphaLeft c (Sum.inr q)) -
+          D (H.handleSlideRightRegion a c (H.alphaNext.symm q))) := by
+  rw [alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
+    handleSlide_alphaLeft, handleSlide_alphaRight,
+    h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
+    h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr]
 
-/-- The point `alphaNext c` comes first. -/
-@[simp]
-theorem alphaPosition_alphaNext :
-    H.alphaPosition (c := c) ⟨H.alphaNext c, by simp⟩ = 0 := by
-  have := H.pointFintype
-  exact (H.alphaNext.cycleIterateEquiv_symm_eq_zero_iff (H.alphaNext c)
-    (H.alphaNext.minimalPeriod_pos _) _).mpr rfl
-
-/-- The point `c` comes last. -/
-theorem alphaPosition_le_self (q : {q // H.alpha q = H.alpha c}) :
-    H.alphaPosition q ≤ H.alphaPosition ⟨c, rfl⟩ := by
-  have := H.pointFintype
-  have h := H.alphaNext.cycleIterateEquiv_symm_le_symm_apply_symm (H.alphaNext c)
-    (H.alphaNext.minimalPeriod_pos _)
-    ⟨q, (H.alphaNext_isCycleOn (H.alpha c)).2 (by simp) q.property⟩
-  simpa [alphaPosition] using h
-
-end Position
+end Corners
 
 section Rectangle
 
@@ -177,7 +175,7 @@ theorem handleSlideRectangle_inr (r : {q // H.alpha q = H.alpha c}) :
 @[simp]
 theorem handleSlideRectangle_inr_self : H.handleSlideRectangle p q (Sum.inr ⟨c, rfl⟩) = 0 := by
   rw [handleSlideRectangle_inr, ite_eq_right]
-  exact fun h => absurd h.2 (H.alphaPosition_le_self q).not_gt
+  exact fun h => absurd h.2 (H.alphaPosition_le_alphaPosition_self q).not_gt
 
 /-- The rectangle is a nonnegative domain. -/
 theorem handleSlideRectangle_nonneg : 0 ≤ H.handleSlideRectangle p q := by
@@ -197,19 +195,15 @@ private theorem handleSlideRectangle_rightRegion (r : {q // H.alpha q = H.alpha 
   by_cases hrc : r = c
   · subst hrc
     rw [handleSlideRightRegion_self, handleSlideRectangle_inl, ite_eq_right]
-    exact fun h => absurd h.2 (H.alphaPosition_le_self q).not_gt
+    exact fun h => absurd h.2 (H.alphaPosition_le_alphaPosition_self q).not_gt
   · rw [H.handleSlideRightRegion_of_ne hr hrc, handleSlideRectangle_inr]
 
 /-- The rectangle vanishes on the region to the left of every copied arc, which is an old region or
 the bigon cut off from `R`. -/
 private theorem handleSlideRectangle_alphaLeft_inr (x : {q // H.alpha q = H.alpha c}) :
-    H.handleSlideRectangle p q (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 := by
-  by_cases hx : x.val = H.alphaNext c
-  · obtain ⟨x, hxC⟩ := x
-    simp only at hx
-    subst hx
-    simp
-  · simp [hx]
+    H.handleSlideRectangle p q (H.handleSlideAlphaLeft c (Sum.inr x)) = 0 :=
+  H.apply_handleSlideAlphaLeft_inr_eq_zero (funext (H.handleSlideRectangle_inl p q))
+    (H.handleSlideRectangle_inr_self p q) x
 
 /-- Passing a point `r` of `α₂`, the multiplicity of the rectangle on the strips goes up at `p`
 and down at `q`. -/
@@ -227,7 +221,7 @@ private theorem handleSlideRectangle_rightRegion_sub
   · obtain ⟨r, hrC⟩ := r
     simp only at hr
     subst hr
-    have h₁ := H.alphaPosition_le_self q
+    have h₁ := H.alphaPosition_le_alphaPosition_self q
     simp only [Equiv.symm_apply_apply, alphaPosition_alphaNext]
     split_ifs <;> omega
   · rw [H.alphaPosition_eq_symm_add_one hr]
@@ -248,10 +242,8 @@ theorem alphaArcBoundary_alphaBoundary_handleSlideRectangle
   · by_cases hx : H.alpha x = H.alpha c
     · have hsub := H.handleSlideRectangle_rightRegion_sub a hpq ⟨x, hx⟩
       dsimp only at hsub
-      simp only [alphaArcBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-        handleSlide_alphaLeft, handleSlide_alphaRight,
-        H.handleSlideAlphaNext_symm_inl_of_ne (h.ne_alphaNext hx), handleSlideAlphaLeft_inl,
-        handleSlideAlphaRight_inl, handleSlideRectangle_inl]
+      rw [alphaArcBoundary_alphaBoundary_handleSlide_inl_of_alpha_eq h _ hx,
+        handleSlideRectangle_inl, handleSlideRectangle_inl]
       simp only [Subtype.ext_iff] at hsub
       simp only [Pi.add_apply, Pi.sub_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte,
         Sum.inl.injEq]
@@ -263,11 +255,8 @@ theorem alphaArcBoundary_alphaBoundary_handleSlideRectangle
         simp [hxp, hxq, h.alpha_ne]
       · simp [hxp, hxq, hxa, hx]
   · have hsub := H.handleSlideRectangle_rightRegion_sub a hpq x
-    rw [alphaArcBoundary_apply, alphaBoundary_apply, alphaBoundary_apply, handleSlide_alphaNext,
-      handleSlide_alphaLeft, handleSlide_alphaRight,
-      h.handleSlideAlphaLeft_handleSlideAlphaNext_symm_inr,
-      h.handleSlideAlphaRight_handleSlideAlphaNext_symm_inr, handleSlideAlphaRight_inr,
-      handleSlideRectangle_alphaLeft_inr, handleSlideRectangle_inl]
+    rw [alphaArcBoundary_alphaBoundary_handleSlide_inr h, handleSlideRectangle_alphaLeft_inr,
+      handleSlideRectangle_inl]
     simp only [Pi.add_apply, Pi.sub_apply, Pi.single_apply, reduceCtorEq, ↓reduceIte,
       Sum.inr.injEq]
     omega
@@ -436,7 +425,7 @@ theorem disjoint_handleSlideSourceGenerators_handleSlideTargetGenerators :
 
 /-- A generator of the new diagram using a copy belongs to one of the two families: the copy it
 uses is not that of its point on `α₂`, since both lie on the same `β`-curve. -/
-theorem mem_union_handleSlideGenerators_iff :
+theorem mem_handleSlideSourceGenerators_union_handleSlideTargetGenerators_iff :
     g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h ↔
       ∃ p, (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p := by
   refine ⟨?_, fun ⟨p, hp⟩ => ?_⟩
@@ -457,11 +446,12 @@ theorem mem_union_handleSlideGenerators_iff :
 
 variable (h) in
 /-- **The old generators are the generators using no copy.** -/
-theorem compl_union_handleSlideGenerators :
+theorem compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators :
     (handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)ᶜ =
       Set.range (handleSlideGenerator h) := by
   ext g
-  rw [Set.mem_compl_iff, mem_union_handleSlideGenerators_iff, Set.mem_range]
+  rw [Set.mem_compl_iff, mem_handleSlideSourceGenerators_union_handleSlideTargetGenerators_iff,
+    Set.mem_range]
   constructor
   · intro hg
     have hl (i : Fin n) : ∃ q, (g.2 i : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q := by
@@ -487,7 +477,8 @@ noncomputable def handleSlideGeneratorComplEquiv :
     H.Generator ≃ ((handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)ᶜ :
       Set (H.handleSlide h).Generator) :=
   (Equiv.ofInjective _ (handleSlideGenerator_injective h)).trans
-    (Equiv.subtypeEquivRight fun g => by rw [compl_union_handleSlideGenerators])
+    (Equiv.subtypeEquivRight fun g => by
+      rw [compl_handleSlideSourceGenerators_union_handleSlideTargetGenerators])
 
 @[simp]
 theorem coe_handleSlideGeneratorComplEquiv_apply (x : H.Generator) :
@@ -528,23 +519,62 @@ private theorem handleSlideSwapGenerator_eq_of_eq {g' : (H.handleSlide h).Genera
   exact (handleSlideSwapGenerator_eq hp' hq' _ _).trans
     (handleSlideSwapGenerator_handleSlideSwapGenerator hp hq)
 
-private theorem exists_swap_of_mem_source (g : handleSlideSourceGenerators h) :
-    ∃ g' : handleSlideTargetGenerators h, ∀ (p q : {q // H.alpha q = H.alpha c})
-      (hp : (g.val.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p)
-      (hq : (g.val.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val),
-      g'.val = handleSlideSwapGenerator g.val hp hq := by
-  obtain ⟨p, q, hp, hq, hpq⟩ := g.property
-  exact ⟨⟨handleSlideSwapGenerator g.val hp hq, q, p, by simp, by simp, hpq⟩,
-    fun _ _ => handleSlideSwapGenerator_eq hp hq⟩
+/-- A generator of one of the two families uses the copy of a point of `α₂` and a point of `α₂`. -/
+private theorem exists_of_mem_union
+    (hg : g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h) :
+    ∃ p q : {q // H.alpha q = H.alpha c},
+      (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p ∧
+        (g.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val := by
+  rcases hg with ⟨p, q, hp, hq, -⟩ | ⟨p, q, hp, hq, -⟩ <;> exact ⟨p, q, hp, hq⟩
 
-private theorem exists_swap_of_mem_target (g : handleSlideTargetGenerators h) :
-    ∃ g' : handleSlideSourceGenerators h, ∀ (p q : {q // H.alpha q = H.alpha c})
-      (hp : (g.val.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p)
-      (hq : (g.val.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val),
-      g'.val = handleSlideSwapGenerator g.val hp hq := by
-  obtain ⟨p, q, hp, hq, hpq⟩ := g.property
-  exact ⟨⟨handleSlideSwapGenerator g.val hp hq, q, p, by simp, by simp, hpq⟩,
-    fun _ _ => handleSlideSwapGenerator_eq hp hq⟩
+/-- The partner of a generator of one of the two families, without naming the points it uses. -/
+private noncomputable def handleSlidePartner (g : (H.handleSlide h).Generator)
+    (hg : g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h) :
+    (H.handleSlide h).Generator :=
+  handleSlideSwapGenerator g (exists_of_mem_union hg).choose_spec.choose_spec.1
+    (exists_of_mem_union hg).choose_spec.choose_spec.2
+
+private theorem handleSlidePartner_eq
+    (hg : g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)
+    (hp : (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p)
+    (hq : (g.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val) :
+    handleSlidePartner g hg = handleSlideSwapGenerator g hp hq :=
+  handleSlideSwapGenerator_eq _ _ hp hq
+
+/-- The partner exchanges the roles of the two points of `α₂` that a generator uses. -/
+private theorem handleSlidePartner_mem
+    {r : {q // H.alpha q = H.alpha c} → {q // H.alpha q = H.alpha c} → Prop}
+    (hg : g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)
+    (hr : ∃ p q : {q // H.alpha q = H.alpha c},
+      (g.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p ∧
+        (g.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val ∧ r p q) :
+    ∃ p q : {q // H.alpha q = H.alpha c},
+      ((handleSlidePartner g hg).2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) =
+          Sum.inr p ∧
+        ((handleSlidePartner g hg).2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) =
+          Sum.inl q.val ∧ r q p := by
+  obtain ⟨p, q, hp, hq, hpq⟩ := hr
+  rw [handleSlidePartner_eq hg hp hq]
+  exact ⟨q, p, by simp, by simp, hpq⟩
+
+/-- The partner of the partner of a generator is the generator. -/
+private theorem handleSlidePartner_handleSlidePartner
+    (hg : g ∈ handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h)
+    (hg' : handleSlidePartner g hg ∈
+      handleSlideSourceGenerators h ∪ handleSlideTargetGenerators h) :
+    handleSlidePartner (handleSlidePartner g hg) hg' = g := by
+  obtain ⟨p, q, hp, hq⟩ := exists_of_mem_union hg
+  obtain ⟨p', q', hp', hq'⟩ := exists_of_mem_union hg'
+  rw [handleSlidePartner_eq hg' hp' hq']
+  exact handleSlideSwapGenerator_eq_of_eq (handleSlidePartner_eq hg hp hq) hp' hq'
+
+private theorem handleSlidePartner_mem_target (g : handleSlideSourceGenerators h) :
+    handleSlidePartner g.val (Or.inl g.property) ∈ handleSlideTargetGenerators h :=
+  handleSlidePartner_mem (r := fun p q => H.alphaPosition p < H.alphaPosition q) _ g.property
+
+private theorem handleSlidePartner_mem_source (g : handleSlideTargetGenerators h) :
+    handleSlidePartner g.val (Or.inr g.property) ∈ handleSlideSourceGenerators h :=
+  handleSlidePartner_mem (r := fun p q => H.alphaPosition q < H.alphaPosition p) _ g.property
 
 variable (h) in
 /-- **The pairing of the new generators.** Exchanging the two points of `α₂` that a generator uses,
@@ -552,36 +582,30 @@ one through its copy on `α₁'` and one on `α₂` itself, identifies the two f
 generators. -/
 noncomputable def handleSlideSwapEquiv :
     handleSlideSourceGenerators h ≃ handleSlideTargetGenerators h where
-  toFun g := (exists_swap_of_mem_source g).choose
-  invFun g := (exists_swap_of_mem_target g).choose
-  left_inv g := by
-    obtain ⟨p, q, hp, hq, -⟩ := g.property
-    obtain ⟨p', q', hp', hq', -⟩ := (exists_swap_of_mem_source g).choose.property
-    exact Subtype.ext (((exists_swap_of_mem_target _).choose_spec _ _ hp' hq').trans
-      (handleSlideSwapGenerator_eq_of_eq
-        ((exists_swap_of_mem_source g).choose_spec _ _ hp hq) hp' hq'))
-  right_inv g := by
-    obtain ⟨p, q, hp, hq, -⟩ := g.property
-    obtain ⟨p', q', hp', hq', -⟩ := (exists_swap_of_mem_target g).choose.property
-    exact Subtype.ext (((exists_swap_of_mem_source _).choose_spec _ _ hp' hq').trans
-      (handleSlideSwapGenerator_eq_of_eq
-        ((exists_swap_of_mem_target g).choose_spec _ _ hp hq) hp' hq'))
+  toFun g := ⟨_, handleSlidePartner_mem_target g⟩
+  invFun g := ⟨_, handleSlidePartner_mem_source g⟩
+  left_inv g := Subtype.ext
+    (handleSlidePartner_handleSlidePartner _ (Or.inr (handleSlidePartner_mem_target g)))
+  right_inv g := Subtype.ext
+    (handleSlidePartner_handleSlidePartner _ (Or.inl (handleSlidePartner_mem_source g)))
 
 /-- The pairing sends a generator to its partner. -/
 theorem coe_handleSlideSwapEquiv_apply (g : handleSlideSourceGenerators h)
     (hp : (g.val.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p)
     (hq : (g.val.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val) :
     (handleSlideSwapEquiv h g : (H.handleSlide h).Generator) =
-      handleSlideSwapGenerator g.val hp hq :=
-  (exists_swap_of_mem_source g).choose_spec _ _ hp hq
+      handleSlideSwapGenerator g.val hp hq := by
+  simp only [handleSlideSwapEquiv, Equiv.coe_fn_mk]
+  exact handleSlidePartner_eq _ hp hq
 
 /-- The inverse of the pairing sends a generator to its partner. -/
 theorem coe_handleSlideSwapEquiv_symm_apply (g : handleSlideTargetGenerators h)
     (hp : (g.val.2 (H.alpha a) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inr p)
     (hq : (g.val.2 (H.alpha c) : Point ⊕ {q // H.alpha q = H.alpha c}) = Sum.inl q.val) :
     ((handleSlideSwapEquiv h).symm g : (H.handleSlide h).Generator) =
-      handleSlideSwapGenerator g.val hp hq :=
-  (exists_swap_of_mem_target g).choose_spec _ _ hp hq
+      handleSlideSwapGenerator g.val hp hq := by
+  simp only [handleSlideSwapEquiv, Equiv.coe_fn_symm_mk]
+  exact handleSlidePartner_eq _ hp hq
 
 end Families
 
