@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.FieldTheory.FunctionField.Divisor.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.RingTheory.PowerSeries.EulerTransform
@@ -296,16 +297,12 @@ theorem pointCount_eq_finsum (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
       Nat.one_le_iff_ne_zero.mp (P.one_le_degree_of_isFunctionField hF)⟩
   have hfin : {P : Place k F | P.degree ∣ r}.Finite :=
     (Place.finite_setOf_degree_le hF r).subset fun P hP ↦ Nat.le_of_dvd (Nat.pos_of_ne_zero hr) hP
-  rw [finsum_mem_eq_finite_toFinset_sum _ hfin, pointCount_def,
-    ← Finset.sum_fiberwise_of_maps_to (g := Place.degree) (t := r.divisors) fun P hP ↦
-      Nat.mem_divisors.mpr ⟨hfin.mem_toFinset.mp hP, hr⟩]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  -- The places of degree `d ∣ r` are those of the finite set with degree `d`.
-  have hset : {P : Place k F | P.degree = d} = ↑({P ∈ hfin.toFinset | P.degree = d}) := by
-    ext P
-    simp only [Set.mem_ofPred_eq, Finset.coe_filter, Set.Finite.mem_toFinset]
-    exact ⟨fun h ↦ ⟨h ▸ Nat.dvd_of_mem_divisors hd, h⟩, And.right⟩
-  rw [Finset.sum_congr rfl fun P hP ↦ (Finset.mem_filter.mp hP).2, Finset.sum_const, smul_eq_mul,
-    placeCount_def, hset, Set.ncard_coe_finset, mul_comm]
+  have hdiv : {P : Place k F | P.degree ∣ r} = Place.degree ⁻¹' (r.divisors : Set ℕ) :=
+    Set.ext fun P ↦ by simp [hr]
+  -- Group the places by degree; the places of degree `d` contribute `d B_d`.
+  rw [hdiv, ← finsum_mem_fiberwise _ _ _ ((hdiv ▸ hfin).subset Set.inter_subset_left),
+    finsum_mem_congr rfl fun d _ ↦ (finsum_mem_congr (g := fun _ ↦ d) rfl fun _ hP ↦ hP).trans
+      (Set.finsum_mem_const _ d), finsum_mem_coe_finset, pointCount_def]
+  exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_eq_mul, placeCount_def, mul_comm]; rfl
 
 end TauCeti

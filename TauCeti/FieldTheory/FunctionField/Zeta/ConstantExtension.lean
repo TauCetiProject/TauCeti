@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.FiniteField
 public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 
 /-!
@@ -34,7 +35,7 @@ extension of `k` of degree `r` is not made here.
 
 ## Main results
 
-* `TauCeti.pointCount_eq_pointCount_mul_finrank_of_constantCompositum_eq_top`:
+* `TauCeti.pointCount_eq_pointCount_finrank_mul_of_constantCompositum_eq_top`:
   `N_n(F · k') = N_{[k' : k] n}(F)`.
 * `TauCeti.placeCount_one_eq_pointCount_of_constantCompositum_eq_top`: `F · k'` has
   `N_{[k' : k]}(F)` rational places.
@@ -61,7 +62,7 @@ variable [Finite k']
 field of `F`, and `F' = F · k'` for a finite extension `k' / k`, then
 `N_n(F' / k') = N_{[k' : k] n}(F / k)` for every `n`, where `N` is the weighted place count
 `TauCeti.pointCount`. -/
-theorem pointCount_eq_pointCount_mul_finrank_of_constantCompositum_eq_top
+theorem pointCount_eq_pointCount_finrank_mul_of_constantCompositum_eq_top
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     (h : constantCompositum F k' F' = ⊤) (n : ℕ) :
     pointCount k' F' n = pointCount k F (Module.finrank k k' * n) := by
@@ -71,30 +72,19 @@ theorem pointCount_eq_pointCount_mul_finrank_of_constantCompositum_eq_top
   have hF' := hF.of_constantCompositum_eq_top h
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  have hr : Module.finrank k k' ≠ 0 := Module.finrank_pos.ne'
   have hS' : {P' : Place k' F' | P'.degree ∣ n}.Finite :=
     (Place.finite_setOf_degree_le hF' n).subset fun P' hP' ↦
       Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hP'
-  have hS : {P : Place k F | P.degree ∣ Module.finrank k k' * n}.Finite :=
-    (Place.finite_setOf_degree_le hF _).subset fun P hP ↦
-      Nat.le_of_dvd (Nat.pos_of_ne_zero (mul_ne_zero hr hn)) hP
-  rw [pointCount_eq_finsum hF', pointCount_eq_finsum hF, finsum_mem_eq_finite_toFinset_sum _ hS',
-    finsum_mem_eq_finite_toFinset_sum _ hS]
-  -- Sort the places of `F'` with degree dividing `n` by the place of `F` below them.
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun P' : Place k' F' ↦ P'.restrict k F)
-    (t := hS.toFinset) fun P' hP' ↦ hS.mem_toFinset.mpr
-      ((Place.degree_dvd_iff_of_constantCompositum_eq_top hF hex h P' n).mp
-        (hS'.mem_toFinset.mp hP'))]
-  refine Finset.sum_congr rfl fun P hP ↦ ?_
-  -- Every place over `P` has degree dividing `n`, so the fibre is all of the places over `P`.
-  have hfib := Place.finite_setOf_restrict_eq_of_constantCompositum_eq_top hF h P
-  rw [← Place.finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top hF hex h P,
-    finsum_mem_eq_finite_toFinset_sum _ hfib]
-  refine Finset.sum_congr (Finset.ext fun P' ↦ ?_) fun _ _ ↦ rfl
-  simp only [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  refine ⟨And.right, fun hP' ↦ ⟨?_, hP'⟩⟩
-  rw [Place.degree_dvd_iff_of_constantCompositum_eq_top hF hex h P' n, hP']
-  exact hS.mem_toFinset.mp hP
+  -- A place of `F'` has degree dividing `n` exactly when the place below it has degree dividing
+  -- `[k' : k] n`.
+  have hpre : {P' : Place k' F' | P'.degree ∣ n} =
+      (·.restrict k F) ⁻¹' {P : Place k F | P.degree ∣ Module.finrank k k' * n} :=
+    Set.ext fun P' ↦ Place.degree_dvd_iff_of_constantCompositum_eq_top hF hex h P' n
+  -- Sort these places by the place of `F` below them; the degrees over `P` add up to `deg P`.
+  rw [pointCount_eq_finsum hF', pointCount_eq_finsum hF, hpre,
+    ← finsum_mem_fiberwise _ _ _ ((hpre ▸ hS').subset Set.inter_subset_left)]
+  exact finsum_mem_congr rfl fun P _ ↦
+    Place.finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top hF hex h P
 
 /-- **The rational places of a constant field extension**: if `k` is finite and the exact
 constant field of `F`, and `F' = F · k'` for a finite extension `k' / k` of degree `r`, then
@@ -104,6 +94,6 @@ theorem placeCount_one_eq_pointCount_of_constantCompositum_eq_top (hF : IsFuncti
     (hex : IsIntegrallyClosedIn k F) (h : constantCompositum F k' F' = ⊤) :
     placeCount k' F' 1 = pointCount k F (Module.finrank k k') := by
   rw [← pointCount_one,
-    pointCount_eq_pointCount_mul_finrank_of_constantCompositum_eq_top hF hex h, mul_one]
+    pointCount_eq_pointCount_finrank_mul_of_constantCompositum_eq_top hF hex h, mul_one]
 
 end TauCeti

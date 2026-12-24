@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Fibre
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 
@@ -105,17 +106,16 @@ theorem ncard_setOf_restrict_eq_eq_gcd_of_constantCompositum_eq_top (hF : IsFunc
     letI := isAlgebraic_of_constantCompositum_eq_top (k := k) (k' := k') h
     {P' : Place k' F' | P'.restrict k F = P}.ncard = Nat.gcd P.degree (Module.finrank k k') := by
   let := isAlgebraic_of_constantCompositum_eq_top (k := k) (k' := k') h
-  have hfin := finite_setOf_restrict_eq_of_constantCompositum_eq_top hF h P
   have hd := P.one_le_degree_of_isFunctionField hF
   have hpos : 0 < P.degree / Nat.gcd P.degree (Module.finrank k k') :=
     Nat.div_pos (Nat.gcd_le_left _ hd) (Nat.gcd_pos_of_pos_left _ hd)
   -- The places over `P` all have degree `deg P / gcd(deg P, [k' : k])` and degrees adding up to
   -- `deg P`.
   have hsum := finsum_degree_restrict_eq_degree_of_constantCompositum_eq_top hF hex h P
-  rw [finsum_mem_eq_finite_toFinset_sum _ hfin, Finset.sum_congr rfl fun P' hP' ↦ by
-    rw [degree_eq_div_gcd_of_constantCompositum_eq_top hF hex h P',
-      (Set.Finite.mem_toFinset _).mp hP'], Finset.sum_const, smul_eq_mul,
-    ← Set.ncard_eq_toFinset_card _ hfin] at hsum
+  rw [finsum_mem_congr (g := fun _ ↦ P.degree / Nat.gcd P.degree (Module.finrank k k')) rfl
+    fun P' (hP' : P'.restrict k F = P) ↦ by
+      rw [degree_eq_div_gcd_of_constantCompositum_eq_top hF hex h P', hP'],
+    Set.finsum_mem_const, smul_eq_mul] at hsum
   refine Nat.eq_of_mul_eq_mul_right hpos ?_
   rw [hsum, Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)]
 
