@@ -37,7 +37,8 @@ free outside a null set (`TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`): every
 stabilizer contains an element of finite order other than `1`
 (`TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`), which moves some point
 because the action is effective. At a locally free point the stabilizer is discrete, hence finite;
-at any other point an element of finite order fixes it and moves another point.
+any other point is fixed by an element of order two
+(`TauCeti.Lie.exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot`).
 
 ## Main results
 
@@ -47,8 +48,8 @@ at any other point an element of finite order fixes it and moves another point.
   kernel of the infinitesimal action form a null set.
 * `TauCeti.Lie.isNullSet_setOf_isotropy_ne_bot`: for an effective action, the points with
   nontrivial isotropy algebra form a null set.
-* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for an effective action,
-  a nontrivial stabilizer contains an element of finite order other than `1`.
+* `TauCeti.Lie.exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot`: for a smooth action of a
+  compact Lie group, a nontrivial stabilizer contains an element of finite order other than `1`.
 * `TauCeti.Lie.isNullSet_setOf_stabilizer_ne_bot`: for an effective action, the points with
   nontrivial stabilizer form a null set.
 
@@ -140,13 +141,12 @@ theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [F
 omit [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] in
 include I I' in
 variable (I) in
-/-- **Nontrivial stabilizers of effective actions contain nontrivial elements of finite order.**
-For an effective smooth action of a compact Lie group on a Hausdorff manifold without boundary, a
-point with nontrivial stabilizer is fixed by an element `g ≠ 1` of finite order. If the isotropy
-algebra of the point is trivial, its stabilizer is finite; otherwise some element of finite order
-fixes the point and moves another one. -/
+/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
+a compact Lie group on a Hausdorff manifold without boundary, a point with nontrivial stabilizer is
+fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
+stabilizer is finite; otherwise an element of order two fixes the point. -/
 theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
-    [FaithfulSMul G M] {x : M} (hx : stabilizer G x ≠ ⊥) :
+    {x : M} (hx : stabilizer G x ≠ ⊥) :
     ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
@@ -158,13 +158,8 @@ theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
     obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
     exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
       fun h ↦ hg (Subtype.ext h), g.property⟩
-  · obtain ⟨ξ, hξ, hξ0⟩ := (Submodule.ne_bot_iff _).1
-      (mt (LieSubalgebra.toSubmodule_eq_bot _).1 hiso)
-    obtain ⟨g, hg, hgx, y, hgy⟩ :=
-      exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy (M := M) hξ fun h ↦ hξ0 <| by
-        rwa [← InfinitesimalAction.mem_ker_toLinearMap_iff,
-          InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Submodule.mem_bot] at h
-    exact ⟨g, hg, fun h ↦ hgy (by rw [h, one_smul]), hgx⟩
+  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
+    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
 
 include I in
 variable (I) in

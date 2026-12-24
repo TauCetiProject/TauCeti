@@ -170,7 +170,7 @@ private theorem exists_mpullback_eq_and_liouvilleMeasure_univ_eq [FaithfulSMul G
   have hnull : IsNullSet IZ {z : Z | stabilizer G z ≠ ⊥} :=
     Lie.isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range I (i := i)
       (f := fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
-      (fun g x ↦ by rw [h.apply_smul_eq]) hiG hi.isEmbedding.injective
+      (fun g x ↦ by rw [h.apply_smul_eq]) hiG
       (fun z ↦ h.toIsMomentMap.contMDiff_toContinuousLinearMap.mdifferentiable h0 _) hid
       fun z ↦ (hker z).ge
   obtain ⟨hfin, hvol⟩ := hα.liouvilleMeasure_lt_top_and_weightedIntegral_volumeForm_eq

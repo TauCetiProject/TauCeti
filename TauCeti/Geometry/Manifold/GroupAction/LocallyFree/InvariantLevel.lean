@@ -10,7 +10,6 @@ import TauCeti.Analysis.Normed.Module.CompactGroupAction
 import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
-import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
@@ -59,7 +58,7 @@ on the level does not follow from the one on `M`.
 
 public section
 
-open Filter Function MulAction Set Topology
+open Filter MulAction Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -164,13 +163,13 @@ include I in
 variable (I) in
 /-- **Effective actions are free almost everywhere on regular levels.** Let a compact commutative
 Lie group `G`, such as a torus, act smoothly and effectively on a connected manifold `M`, let `f`
-be a `G`-invariant map on `M`, and let `i : Z → M` be an injective `G`-equivariant map whose
-tangent images contain the kernels of `df`, such as a regular level of `f`. Then the points of `Z`
-with nontrivial stabilizer form a null set of `Z`. -/
+be a `G`-invariant map on `M`, and let `i : Z → M` be a `G`-equivariant map whose tangent images
+contain the kernels of `df`, such as the inclusion of a regular level of `f`. Then the points of
+`Z` with nontrivial stabilizer form a null set of `Z`. -/
 theorem isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range [IsMulCommutative G]
     [FaithfulSMul G M] [LieGroup I ∞ G] [ContMDiffSMul I I' ∞ G M] [ContMDiffSMul I IZ ∞ G Z]
     (hfg : ∀ (g : G) (x : M), f (g • x) = f x)
-    (hiG : ∀ (g : G) (z : Z), i (g • z) = g • i z) (hinj : Injective i)
+    (hiG : ∀ (g : G) (z : Z), i (g • z) = g • i z)
     (hf : ∀ z, MDifferentiableAt I' IP f (i z)) (hi : MDifferentiable IZ I' i)
     (hker : ∀ z, (mfderiv I' IP f (i z)).ker ≤ (mfderiv IZ I' i z).range) :
     IsNullSet IZ {z : Z | stabilizer G z ≠ ⊥} := by
@@ -183,9 +182,9 @@ theorem isNullSet_setOf_stabilizer_ne_bot_of_ker_mfderiv_le_range [IsMulCommutat
     filter_upwards [mem_interior_iff_mem_nhds.1 hz] with z' hz'
     rw [← hiG, hz']
   · -- A nontrivial stabilizer contains an element of finite order other than `1`.
-    obtain ⟨g, hg, hg1, hgz⟩ := exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := I')
-      ((TauCeti.MulAction.stabilizer_eq_of_injective i hinj (hiG · z)).trans_ne hz)
-    exact mem_iUnion₂.2 ⟨g, ⟨hg, hg1⟩, hinj ((hiG g z).trans hgz)⟩
+    obtain ⟨g, hg, hg1, hgz⟩ :=
+      exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot I (I' := IZ) hz
+    exact mem_iUnion₂.2 ⟨g, ⟨hg, hg1⟩, hgz⟩
 
 end Lie
 
