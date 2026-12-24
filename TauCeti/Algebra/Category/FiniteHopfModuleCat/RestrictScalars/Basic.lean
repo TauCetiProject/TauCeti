@@ -55,7 +55,7 @@ def restrictScalarsEquiv (M : FiniteHopfModuleCat k H') : (restrictScalars g).ob
 
 /-- `restrictScalarsEquiv` is the identification for the underlying object of the category of all
 modules. -/
-theorem restrictScalarsEquiv_eq (M : FiniteHopfModuleCat k H') :
+theorem restrictScalarsEquiv_def (M : FiniteHopfModuleCat k H') :
     restrictScalarsEquiv g M = HopfModuleCat.restrictScalarsEquiv g M.obj :=
   (rfl)
 
@@ -69,28 +69,32 @@ keeps `restrictScalarsEquiv`, for which `restrictScalarsEquiv_smul` and `restric
 are stated. -/
 theorem restrictScalarsEquiv_apply (M : FiniteHopfModuleCat k H')
     (m : (restrictScalars g).obj M) :
-    restrictScalarsEquiv g M m = cast (restrictScalars_obj_carrier g M) m :=
-  HopfModuleCat.restrictScalarsEquiv_apply g M.obj m
+    restrictScalarsEquiv g M m = cast (restrictScalars_obj_carrier g M) m := by
+  rw [restrictScalarsEquiv_def]
+  exact HopfModuleCat.restrictScalarsEquiv_apply g M.obj m
 
 /-- The inverse of `restrictScalarsEquiv` is the identity on the common carrier. -/
 theorem restrictScalarsEquiv_symm_apply (M : FiniteHopfModuleCat k H') (m : M) :
-    (restrictScalarsEquiv g M).symm m = cast (restrictScalars_obj_carrier g M).symm m :=
-  HopfModuleCat.restrictScalarsEquiv_symm_apply g M.obj m
+    (restrictScalarsEquiv g M).symm m = cast (restrictScalars_obj_carrier g M).symm m := by
+  rw [restrictScalarsEquiv_def]
+  exact HopfModuleCat.restrictScalarsEquiv_symm_apply g M.obj m
 
 /-- An element `x` of `H` acts on the restriction of `M` as `g x`. -/
 @[simp]
 theorem restrictScalarsEquiv_smul (M : FiniteHopfModuleCat k H') (x : H)
     (m : (restrictScalars g).obj M) :
-    restrictScalarsEquiv g M (x • m) = g x • restrictScalarsEquiv g M m :=
-  HopfModuleCat.restrictScalarsEquiv_smul g M.obj x m
+    restrictScalarsEquiv g M (x • m) = g x • restrictScalarsEquiv g M m := by
+  rw [restrictScalarsEquiv_def]
+  exact HopfModuleCat.restrictScalarsEquiv_smul g M.obj x m
 
 /-- Restriction of scalars keeps the underlying function of a morphism. -/
 @[simp]
 theorem restrictScalarsEquiv_map {M N : FiniteHopfModuleCat k H'} (f : M ⟶ N)
     (m : (restrictScalars g).obj M) :
     restrictScalarsEquiv g N (((restrictScalars g).map f).hom.hom m) =
-      f.hom.hom (restrictScalarsEquiv g M m) :=
-  HopfModuleCat.restrictScalarsEquiv_map g f.hom m
+      f.hom.hom (restrictScalarsEquiv g M m) := by
+  rw [restrictScalarsEquiv_def, restrictScalarsEquiv_def]
+  exact HopfModuleCat.restrictScalarsEquiv_map g f.hom m
 
 instance : (restrictScalars g).Additive :=
   inferInstanceAs (ObjectProperty.lift _
@@ -113,7 +117,7 @@ def restrictScalarsCompIso :
 
 /-- `restrictScalarsCompIso` is the comparison of the lift to the full subcategory with the lifted
 functor. -/
-theorem restrictScalarsCompIso_eq :
+theorem restrictScalarsCompIso_def :
     restrictScalarsCompIso g = (HopfModuleCat.isFinite k H).liftCompιIso
       (ObjectProperty.ι (HopfModuleCat.isFinite k H') ⋙ HopfModuleCat.restrictScalars g)
       fun M => ((restrictScalars g).obj M).property :=

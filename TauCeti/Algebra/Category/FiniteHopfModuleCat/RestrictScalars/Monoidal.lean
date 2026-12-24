@@ -54,7 +54,7 @@ instance restrictScalarsMonoidal : (restrictScalars (g : H →ₐ[k] H')).Monoid
 
 /-- The comparison with restriction of scalars for all modules is monoidal. -/
 instance : NatTrans.IsMonoidal (restrictScalarsCompIso (g : H →ₐ[k] H')).hom := by
-  rw [restrictScalarsCompIso_eq]
+  rw [restrictScalarsCompIso_def]
   exact ObjectProperty.isMonoidal_liftCompιIso_hom (HopfModuleCat.isFinite k H)
     (ObjectProperty.ι (HopfModuleCat.isFinite k H') ⋙
       HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) _
@@ -70,7 +70,7 @@ theorem restrictScalarsEquiv_μ_tmul (M N : FiniteHopfModuleCat k H') (m : (𝓕
       Functor.LaxMonoidal.μ (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) M.obj N.obj :=
     ObjectProperty.lift_ι_comp_μ_hom (HopfModuleCat.isFinite k H) (HopfModuleCat.isFinite k H')
       (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) (fun M => ((𝓕).obj M).property) M N
-  rw [h, restrictScalarsEquiv_eq, restrictScalarsEquiv_eq, restrictScalarsEquiv_eq]
+  rw [h, restrictScalarsEquiv_def, restrictScalarsEquiv_def, restrictScalarsEquiv_def]
   exact HopfModuleCat.restrictScalarsEquiv_μ_tmul g M.obj N.obj m n
 
 /-- The inverse of the comparison of tensor products is the identity on pure tensors. -/
@@ -83,7 +83,7 @@ theorem δ_restrictScalarsEquiv_symm_tmul (M N : FiniteHopfModuleCat k H') (m : 
       Functor.OplaxMonoidal.δ (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) M.obj N.obj :=
     ObjectProperty.lift_ι_comp_δ_hom (HopfModuleCat.isFinite k H) (HopfModuleCat.isFinite k H')
       (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) (fun M => ((𝓕).obj M).property) M N
-  rw [h, restrictScalarsEquiv_eq, restrictScalarsEquiv_eq, restrictScalarsEquiv_eq]
+  rw [h, restrictScalarsEquiv_def, restrictScalarsEquiv_def, restrictScalarsEquiv_def]
   exact HopfModuleCat.δ_restrictScalarsEquiv_symm_tmul g M.obj N.obj m n
 
 /-- The comparison of unit objects is the identity of `k`. -/
@@ -97,7 +97,7 @@ theorem trivialEquiv_restrictScalarsEquiv_ε
       Functor.LaxMonoidal.ε (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) :=
     ObjectProperty.lift_ι_comp_ε_hom (HopfModuleCat.isFinite k H) (HopfModuleCat.isFinite k H')
       (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) (fun M => ((𝓕).obj M).property)
-  rw [h, restrictScalarsEquiv_eq]
+  rw [h, restrictScalarsEquiv_def]
   exact HopfModuleCat.trivialEquiv_restrictScalarsEquiv_ε g y
 
 /-- The inverse of the comparison of unit objects is the identity of `k`. -/
@@ -110,7 +110,7 @@ theorem trivialEquiv_restrictScalars_η (y : (𝓕).obj (𝟙_ (FiniteHopfModule
       Functor.OplaxMonoidal.η (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) :=
     ObjectProperty.lift_ι_comp_η_hom (HopfModuleCat.isFinite k H) (HopfModuleCat.isFinite k H')
       (HopfModuleCat.restrictScalars (g : H →ₐ[k] H')) (fun M => ((𝓕).obj M).property)
-  rw [h, restrictScalarsEquiv_eq]
+  rw [h, restrictScalarsEquiv_def]
   exact HopfModuleCat.trivialEquiv_restrictScalars_η g y
 
 end FiniteHopfModuleCat

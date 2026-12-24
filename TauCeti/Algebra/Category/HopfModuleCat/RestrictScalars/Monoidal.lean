@@ -30,6 +30,7 @@ vector spaces.
 public noncomputable section
 
 open CategoryTheory MonoidalCategory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -51,34 +52,44 @@ private def tensorComparison (M N : HopfModuleCat k H') :
   (tensorEquiv k H ((𝓕).obj M) ((𝓕).obj N)) ≪≫ₗ TensorProduct.congr (𝓮 M) (𝓮 N) ≪≫ₗ
     (tensorEquiv k H' M N).symm ≪≫ₗ (𝓮 (M ⊗ N)).symm
 
+private theorem tensorComparison_apply (M N : HopfModuleCat k H')
+    (x : (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H)) :
+    tensorComparison g M N x = (𝓮 (M ⊗ N)).symm ((tensorEquiv k H' M N).symm
+      (TensorProduct.congr (𝓮 M) (𝓮 N) (tensorEquiv k H ((𝓕).obj M) ((𝓕).obj N) x))) := rfl
+
 private theorem tensorEquiv_tensorComparison (M N : HopfModuleCat k H')
     (x : (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H)) :
     tensorEquiv k H' M N (𝓮 (M ⊗ N) (tensorComparison g M N x)) =
       TensorProduct.congr (𝓮 M) (𝓮 N) (tensorEquiv k H ((𝓕).obj M) ((𝓕).obj N) x) := by
-  refine (congrArg (tensorEquiv k H' M N) ((𝓮 (M ⊗ N)).apply_symm_apply _)).trans ?_
-  exact (tensorEquiv k H' M N).apply_symm_apply _
+  rw [tensorComparison_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 private theorem tensorComparison_smul (M N : HopfModuleCat k H') (a : H)
     (x : (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H)) :
     tensorComparison g M N (a • x) = a • tensorComparison g M N x := by
   apply (𝓮 (M ⊗ N)).injective
   apply (tensorEquiv k H' M N).injective
-  rw [tensorEquiv_tensorComparison, restrictScalarsEquiv_smul]
+  rw [tensorEquiv_tensorComparison, restrictScalarsEquiv_smul, BialgHom.coe_toAlgHom]
   refine (congrArg _ (tensorEquiv_smul k H _ _ a x)).trans
     (Eq.trans ?_ (tensorEquiv_smul k H' M N (g a) _).symm)
-  rw [tensorAction_apply, tensorAction_apply, tensorEquiv_tensorComparison]
-  -- `TensorProduct.congr` has the underlying map of `TensorProduct.map` by definition, and the
-  -- coercions of `g` to a linear map as an algebra map and as a coalgebra map are equal by
-  -- definition.
-  refine (map_tensorPairAction k (φ := (g : H →ₗ[k] H')) (ψ := (g : H →ₗ[k] H'))
-    (f := (𝓮 M).toLinearMap) (g := (𝓮 N).toLinearMap) (restrictScalarsEquiv_smul _ M)
-    (restrictScalarsEquiv_smul _ N) _ _).trans ?_
-  exact congrArg (fun t => tensorPairAction k M N t _) (CoalgHomClass.map_comp_comul_apply g a)
+  have hg (M : HopfModuleCat k H') (b : H) (m : (𝓕).obj M) :
+      (𝓮 M).toLinearMap (b • m) = (g : H →ₗ[k] H') b • (𝓮 M).toLinearMap m := by
+    rw [LinearEquiv.coe_toLinearMap, restrictScalarsEquiv_smul, BialgHom.coe_toAlgHom,
+      BialgHom.coe_toLinearMap]
+  have hc (y : (𝓕).obj M ⊗[k] (𝓕).obj N) : TensorProduct.congr (𝓮 M) (𝓮 N) y =
+      TensorProduct.map (𝓮 M).toLinearMap (𝓮 N).toLinearMap y := by
+    rw [← TensorProduct.toLinearMap_congr, LinearEquiv.coe_toLinearMap]
+  rw [tensorAction_apply, tensorAction_apply, tensorEquiv_tensorComparison, hc, hc,
+    ← CoalgHomClass.map_comp_comul_apply]
+  exact map_tensorPairAction k (hg M) (hg N) _ _
 
 /-- `tensorComparison` as an `H`-linear equivalence. -/
 private def tensorLinearEquiv (M N : HopfModuleCat k H') :
     (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H) ≃ₗ[H] ((𝓕).obj (M ⊗ N)) :=
   { tensorComparison g M N with map_smul' := tensorComparison_smul g M N }
+
+private theorem tensorLinearEquiv_apply (M N : HopfModuleCat k H')
+    (x : (((𝓕).obj M) ⊗ ((𝓕).obj N) : HopfModuleCat k H)) :
+    tensorLinearEquiv g M N x = tensorComparison g M N x := rfl
 
 /-- The comparison isomorphism `Res M ⊗ Res N ≅ Res (M ⊗ N)`. -/
 private def tensorIso (M N : HopfModuleCat k H') :
@@ -89,8 +100,7 @@ private theorem tensorIso_apply (M N : HopfModuleCat k H')
     (x : ((𝓕).obj M ⊗ (𝓕).obj N : HopfModuleCat k H)) :
     (tensorIso g M N).hom.hom x = tensorComparison g M N x := by
   have h := congrArg (fun f => f.hom x) (LinearEquiv.toModuleIso_hom (tensorLinearEquiv g M N))
-  -- `tensorLinearEquiv` has the underlying function of `tensorComparison` by definition.
-  exact h
+  exact h.trans (tensorLinearEquiv_apply g M N x)
 
 private theorem tensorIso_tmul (M N : HopfModuleCat k H') (m : ((𝓕).obj M))
     (n : ((𝓕).obj N)) :
@@ -107,29 +117,33 @@ private def unitComparison :
       ((𝓕).obj (𝟙_ (HopfModuleCat k H'))) :=
   (trivialEquiv k H) ≪≫ₗ (trivialEquiv k H').symm ≪≫ₗ (𝓮 (𝟙_ (HopfModuleCat k H'))).symm
 
+private theorem unitComparison_apply (y : (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H)) :
+    unitComparison g y =
+      (𝓮 (𝟙_ (HopfModuleCat k H'))).symm ((trivialEquiv k H').symm (trivialEquiv k H y)) := rfl
+
 private theorem trivialEquiv_unitComparison
     (y : (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H)) :
     trivialEquiv k H' (𝓮 (𝟙_ (HopfModuleCat k H')) (unitComparison g y)) =
       trivialEquiv k H y := by
-  refine (congrArg (trivialEquiv k H')
-    ((𝓮 (𝟙_ (HopfModuleCat k H'))).apply_symm_apply _)).trans ?_
-  exact (trivialEquiv k H').apply_symm_apply _
+  rw [unitComparison_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
 
 private theorem unitComparison_smul (a : H)
     (y : (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H)) :
     unitComparison g (a • y) = a • unitComparison g y := by
   apply (𝓮 (𝟙_ (HopfModuleCat k H'))).injective
   apply (trivialEquiv k H').injective
-  rw [trivialEquiv_unitComparison, restrictScalarsEquiv_smul]
+  rw [trivialEquiv_unitComparison, restrictScalarsEquiv_smul, BialgHom.coe_toAlgHom]
   refine (trivialEquiv_smul k H a y).trans (Eq.trans ?_ (trivialEquiv_smul k H' (g a) _).symm)
-  rw [trivialEquiv_unitComparison]
-  -- `g a` for `g` as an algebra map and as a coalgebra map is the same element of `H'`.
-  exact congrArg (· * trivialEquiv k H y) (CoalgHomClass.counit_comp_apply g a).symm
+  rw [trivialEquiv_unitComparison, CoalgHomClass.counit_comp_apply]
 
 /-- `unitComparison` as an `H`-linear equivalence. -/
 private def unitLinearEquiv :
     (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H) ≃ₗ[H] ((𝓕).obj (𝟙_ (HopfModuleCat k H'))) :=
   { unitComparison g with map_smul' := unitComparison_smul g }
+
+private theorem unitLinearEquiv_apply
+    (y : (𝟙_ (HopfModuleCat k H) : HopfModuleCat k H)) :
+    unitLinearEquiv g y = unitComparison g y := rfl
 
 /-- The comparison isomorphism `𝟙 ≅ Res 𝟙`. -/
 private def unitIso : 𝟙_ (HopfModuleCat k H) ≅ ((𝓕).obj (𝟙_ (HopfModuleCat k H'))) :=
@@ -140,9 +154,8 @@ private theorem trivialEquiv_unitIso
     trivialEquiv k H' (𝓮 (𝟙_ (HopfModuleCat k H')) ((unitIso g).hom.hom y)) =
       trivialEquiv k H y := by
   have h := congrArg (fun f => f.hom y) (LinearEquiv.toModuleIso_hom (unitLinearEquiv g))
-  -- `unitLinearEquiv` has the underlying function of `unitComparison` by definition.
-  exact (congrArg (fun z => trivialEquiv k H' (𝓮 (𝟙_ (HopfModuleCat k H')) z)) h).trans
-    (trivialEquiv_unitComparison g y)
+  exact (congrArg (fun z => trivialEquiv k H' (𝓮 (𝟙_ (HopfModuleCat k H')) z))
+    (h.trans (unitLinearEquiv_apply g y))).trans (trivialEquiv_unitComparison g y)
 
 /-- **Restriction of scalars along a map of bialgebras is a monoidal functor.** -/
 @[no_expose]
