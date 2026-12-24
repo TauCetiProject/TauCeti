@@ -9,8 +9,9 @@ public import Mathlib.Order.Grade
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Grade
+import Mathlib.Data.Finset.Interval
 import Mathlib.Data.Nat.Log
-import Mathlib.Data.Set.Card
+import Mathlib.Order.Interval.Set.Card
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Finset
 import TauCeti.Order.Grade
 import TauCeti.Order.Hom.Set
@@ -101,8 +102,8 @@ private theorem exists_log_ncard_eq (hP : IsSimplicialPoset P) {s t : P} (hst : 
   subst ht
   obtain ⟨u, rfl⟩ : s ∈ Set.range f := hf ▸ ⟨bot_le, hst⟩
   have hlog (v : Finset (Fin k)) : Nat.log 2 (Set.Icc ⊥ (f v)).ncard = #v := by
-    rw [← h0, f.ncard_Icc_apply (hf ▸ Set.ordConnected_Icc) bot_le, Nat.log_pow one_lt_two,
-      bot_eq_empty, card_empty, Nat.sub_zero]
+    rw [← h0, f.ncard_Icc_apply (hf ▸ Set.ordConnected_Icc), Set.ncard_Icc,
+      card_Icc_finset bot_le, Nat.log_pow one_lt_two, bot_eq_empty, card_empty, Nat.sub_zero]
   exact ⟨k, f, u, rfl, rfl, hlog u, hlog univ⟩
 
 /-- The grading of a simplicial poset by `ℕ`: the grade of `t` is the number `k` for which `[⊥, t]`
