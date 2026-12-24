@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.RoundCone
 
 /-!
@@ -86,19 +87,13 @@ private theorem mul_le_symbol_form {ρ c θ π σ : ℝ} (hρ : 0 < ρ) (hc : 0 
     (k y : EuclideanSpace ℝ (Fin n)) :
     (θ - c * ‖k‖) * (π ^ 2 / (ρ * c ^ 2) + ρ * ‖y‖ ^ 2) + θ * σ ^ 2 ≤
       θ * (π ^ 2 / (ρ * c ^ 2) + ρ * ‖y‖ ^ 2 + σ ^ 2) + 2 * π * ⟪k, y⟫ := by
-  have h₁ : |π * ⟪k, y⟫| ≤ |π| * (‖k‖ * ‖y‖) := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm k y) (abs_nonneg π)
-  have h₂ : 2 * (|π| * ‖y‖) ≤ c * (π ^ 2 / (ρ * c ^ 2) + ρ * ‖y‖ ^ 2) := by
-    have h : c * (π ^ 2 / (ρ * c ^ 2) + ρ * ‖y‖ ^ 2) - 2 * (|π| * ‖y‖) =
-        (|π| - ρ * c * ‖y‖) ^ 2 / (ρ * c) := by
-      rw [sub_sq, sq_abs]
-      field_simp
-      ring
-    have : 0 ≤ (|π| - ρ * c * ‖y‖) ^ 2 / (ρ * c) := by positivity
-    linarith
-  have h₃ := mul_le_mul_of_nonneg_left h₂ (norm_nonneg k)
-  nlinarith [neg_abs_le (π * ⟪k, y⟫)]
+  have h := (abs_le.1 (abs_two_mul_mul_re_inner_le (𝕜 := ℝ) π k y
+    (inv_pos.2 (mul_pos hρ hc)))).1
+  have h' : c * ‖k‖ * (π ^ 2 / (ρ * c ^ 2) + ρ * ‖y‖ ^ 2) =
+      ‖k‖ * ((ρ * c)⁻¹ * π ^ 2 + (ρ * c)⁻¹⁻¹ * ‖y‖ ^ 2) := by
+    field_simp
+  rw [RCLike.re_to_real, ← h'] at h
+  linarith
 
 /-- For every covector there is a nonzero variation on which the quadratic form of the symbol is a
 positive multiple of `ζ (1, v) - c |ζ'|`. -/
@@ -296,11 +291,9 @@ theorem det_quasilinearSystem_symbol_eq_zero_iff (hU : (U.1, U.2.2) ∈ e.domain
 cone of speed `c'` about the velocity `w` dominates the Euler system when `c + |v - w| ≤ c'`. -/
 theorem dominates_quasilinearSystem_of_le (hU : (U.1, U.2.2) ∈ e.domain) {c' : ℝ}
     {w : EuclideanSpace ℝ (Fin n)} (h : e.soundSpeed (U.1, U.2.2) + ‖U.2.1 - w‖ ≤ c') :
-    (e.quasilinearSystem n).Dominates (stateEquiv n U) c' w := by
-  have hd : (e.quasilinearSystem n).Dominates (stateEquiv n U) (e.soundSpeed (U.1, U.2.2)) U.2.1 :=
-    ((e.quasilinearSystem n).dominates_iff _ _ _).2
-      ⟨e.soundSpeed_pos hU, fun ζ hζ ↦ (posSemidef_quasilinearSystem_symbol_iff hU ζ).2 hζ⟩
-  exact QuasilinearSystem.Dominates.mono _ hd (by rwa [norm_sub_rev])
+    (e.quasilinearSystem n).Dominates (stateEquiv n U) c' w :=
+  (e.quasilinearSystem n).dominates_of_posSemidef_symbol (e.soundSpeed_pos hU)
+    (fun ζ ↦ (posSemidef_quasilinearSystem_symbol_iff hU ζ).2) h
 
 /-- **The sound cone is the least dominating cone.** In space dimension `n ≥ 1`, at an admissible
 state `U = (ρ, v, s)` of sound speed `c`, the round cone of speed `c'` about the velocity `w`

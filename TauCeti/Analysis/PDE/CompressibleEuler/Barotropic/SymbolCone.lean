@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Symmetrizer
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.RoundCone
 
 /-!
@@ -53,6 +54,7 @@ least dominating cone.
 public section
 
 open Set Matrix ContinuousLinearMap
+open EuclideanSpace (consEquivL)
 open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler.BarotropicEquationOfState
@@ -63,13 +65,13 @@ variable {n : ℕ} {e : BarotropicEquationOfState} {U : ℝ × EuclideanSpace �
 
 /-- The quadratic form of the symbol of the barotropic system at the variation `(r, y)`, for the
 spatial covector `k`: with `z = c r / ρ` it is `ζ (1, v) (z² + |y|²) + 2 c z ⟪k, y⟫`. -/
-private theorem dotProduct_symbol_mulVec_barotropicStateEquiv (hU : U.1 ∈ e.domain)
+private theorem dotProduct_symbol_mulVec_consEquivL (hU : U.1 ∈ e.domain)
     {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ} {k : EuclideanSpace ℝ (Fin n)}
     (hk : ∀ i, ζ (0, EuclideanSpace.single i 1) = k i)
     (hζ : ∀ w, ζ (1, w) = ζ (1, 0) + ⟪k, w⟫) (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-    (barotropicStateEquiv n Y).ofLp ⬝ᵥ
-        (e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ *ᵥ
-          (barotropicStateEquiv n Y).ofLp =
+    (consEquivL ℝ n Y).ofLp ⬝ᵥ
+        (e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ *ᵥ
+          (consEquivL ℝ n Y).ofLp =
       ζ (1, U.2) * ((e.soundSpeed U.1 * Y.1 / U.1) ^ 2 + ‖Y.2‖ ^ 2) +
         2 * e.soundSpeed U.1 * (e.soundSpeed U.1 * Y.1 / U.1) * ⟪k, Y.2⟫ := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).ne'
@@ -88,13 +90,9 @@ geometric means the mixed term is at most `c |k| (z² + |y|²)`. -/
 private theorem mul_le_symbol_form {c : ℝ} (hc : 0 ≤ c) (θ z : ℝ)
     (k y : EuclideanSpace ℝ (Fin n)) :
     (θ - c * ‖k‖) * (z ^ 2 + ‖y‖ ^ 2) ≤ θ * (z ^ 2 + ‖y‖ ^ 2) + 2 * c * z * ⟪k, y⟫ := by
-  have h₁ : |z * ⟪k, y⟫| ≤ |z| * (‖k‖ * ‖y‖) := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm k y) (abs_nonneg z)
-  have h₂ : 2 * (|z| * ‖y‖) ≤ z ^ 2 + ‖y‖ ^ 2 := by
-    nlinarith [sq_nonneg (|z| - ‖y‖), sq_abs z]
-  have h₃ := mul_le_mul_of_nonneg_left h₂ (mul_nonneg hc (norm_nonneg k))
-  have h₄ := mul_le_mul_of_nonneg_left ((neg_abs_le _).trans' (neg_le_neg h₁)) hc
+  have h := mul_le_mul_of_nonneg_left (abs_le.1 (abs_two_mul_mul_re_inner_le (𝕜 := ℝ) z k y
+    one_pos)).1 hc
+  simp only [RCLike.re_to_real, inv_one, one_mul] at h
   linarith
 
 /-- For every covector there is a nonzero variation on which the quadratic form of the symbol is a
@@ -126,20 +124,20 @@ private theorem exists_symbol_form_eq (hU : U.1 ∈ e.domain) (θ : ℝ)
 barotropic Euler system at `ζ` is positive semidefinite exactly when `c |ζ'| ≤ ζ (1, v)`. -/
 theorem posSemidef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    ((e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ).PosSemidef ↔
+    ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ).PosSemidef ↔
       e.soundSpeed U.1 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ≤ ζ (1, U.2) := by
   obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
   rw [hnorm, posSemidef_iff_dotProduct_mulVec]
   constructor
   · rintro ⟨-, h⟩
     obtain ⟨Y, -, a, ha, hY⟩ := exists_symbol_form_eq hU (ζ (1, U.2)) k
-    have h₀ := h (barotropicStateEquiv n Y).ofLp
-    rw [star_trivial, dotProduct_symbol_mulVec_barotropicStateEquiv hU hk hζ, hY] at h₀
+    have h₀ := h (consEquivL ℝ n Y).ofLp
+    rw [star_trivial, dotProduct_symbol_mulVec_consEquivL hU hk hζ, hY] at h₀
     linarith [nonneg_of_mul_nonneg_right h₀ ha]
   · refine fun h ↦ ⟨QuasilinearSystem.isHermitian_symbol _ _ _, fun x ↦ ?_⟩
-    obtain ⟨Y, rfl⟩ : ∃ Y, x = (barotropicStateEquiv n Y).ofLp :=
-      ⟨(barotropicStateEquiv n).symm (WithLp.toLp 2 x), by simp⟩
-    rw [star_trivial, dotProduct_symbol_mulVec_barotropicStateEquiv hU hk hζ]
+    obtain ⟨Y, rfl⟩ : ∃ Y, x = (consEquivL ℝ n Y).ofLp :=
+      ⟨(consEquivL ℝ n).symm (WithLp.toLp 2 x), by simp⟩
+    rw [star_trivial, dotProduct_symbol_mulVec_consEquivL hU hk hζ]
     exact (mul_nonneg (sub_nonneg.2 h) (by positivity)).trans
       (mul_le_symbol_form (e.soundSpeed_pos hU).le _ _ k Y.2)
 
@@ -147,7 +145,7 @@ theorem posSemidef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
 barotropic Euler system at `ζ` is positive definite exactly when `c |ζ'| < ζ (1, v)`. -/
 theorem posDef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    ((e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ).PosDef ↔
+    ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ).PosDef ↔
       e.soundSpeed U.1 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ < ζ (1, U.2) := by
   obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
   have hρ : 0 < U.1 := e.domain_subset hU
@@ -156,13 +154,13 @@ theorem posDef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
   constructor
   · rintro ⟨-, h⟩
     obtain ⟨Y, hY₀, a, ha, hY⟩ := exists_symbol_form_eq hU (ζ (1, U.2)) k
-    have h₀ := h (x := (barotropicStateEquiv n Y).ofLp) (by simpa using hY₀)
-    rw [star_trivial, dotProduct_symbol_mulVec_barotropicStateEquiv hU hk hζ, hY] at h₀
+    have h₀ := h (x := (consEquivL ℝ n Y).ofLp) (by simpa using hY₀)
+    rw [star_trivial, dotProduct_symbol_mulVec_consEquivL hU hk hζ, hY] at h₀
     linarith [pos_of_mul_pos_right h₀ ha.le]
   · refine fun h ↦ ⟨QuasilinearSystem.isHermitian_symbol _ _ _, fun x hx ↦ ?_⟩
-    obtain ⟨Y, rfl⟩ : ∃ Y, x = (barotropicStateEquiv n Y).ofLp :=
-      ⟨(barotropicStateEquiv n).symm (WithLp.toLp 2 x), by simp⟩
-    rw [star_trivial, dotProduct_symbol_mulVec_barotropicStateEquiv hU hk hζ]
+    obtain ⟨Y, rfl⟩ : ∃ Y, x = (consEquivL ℝ n Y).ofLp :=
+      ⟨(consEquivL ℝ n).symm (WithLp.toLp 2 x), by simp⟩
+    rw [star_trivial, dotProduct_symbol_mulVec_consEquivL hU hk hζ]
     refine (mul_pos (sub_pos.2 h) ?_).trans_le (mul_le_symbol_form hc.le _ _ k Y.2)
     have hY : Y ≠ 0 := by
       rintro rfl
@@ -183,18 +181,18 @@ private theorem sum_smul_materialCoefficient_eq (k : EuclideanSpace ℝ (Fin n))
   let b : Fin 2 → ℝ × EuclideanSpace ℝ (Fin n) :=
     ![(-U.1, 0), (0, -((e.soundSpeed U.1 ^ 2 / U.1) • k))]
   let c : Fin 2 → ℝ × EuclideanSpace ℝ (Fin n) := ![(0, k), (1, 0)]
-  let B : Matrix (Fin (n + 1)) (Fin 2) ℝ := .of fun i j ↦ barotropicStateEquiv n (b j) i
-  let C : Matrix (Fin 2) (Fin (n + 1)) ℝ := .of fun j i ↦ barotropicStateEquiv n (c j) i
+  let B : Matrix (Fin (n + 1)) (Fin 2) ℝ := .of fun i j ↦ consEquivL ℝ n (b j) i
+  let C : Matrix (Fin 2) (Fin (n + 1)) ℝ := .of fun j i ↦ consEquivL ℝ n (c j) i
   have hB (x : Fin 2 → ℝ) :
-      B *ᵥ x = (barotropicStateEquiv n (x 0 • b 0 + x 1 • b 1)).ofLp := by
+      B *ᵥ x = (consEquivL ℝ n (x 0 • b 0 + x 1 • b 1)).ofLp := by
     funext i
     simp [B, mulVec, dotProduct, Fin.sum_univ_two, mul_comm]
   have hC (Y : ℝ × EuclideanSpace ℝ (Fin n)) :
-      C *ᵥ (barotropicStateEquiv n Y).ofLp = ![⟪k, Y.2⟫, Y.1] := by
+      C *ᵥ (consEquivL ℝ n Y).ofLp = ![⟪k, Y.2⟫, Y.1] := by
     funext j
-    refine (barotropicStateEquiv_dotProduct (c j) Y).trans ?_
+    refine (consEquivL_dotProduct (c j) Y).trans ?_
     fin_cases j <;> simp [c]
-  refine ⟨B, C, matrix_ext_barotropicStateEquiv fun Y ↦ ?_, ?_⟩
+  refine ⟨B, C, matrix_ext_consEquivL fun Y ↦ ?_, ?_⟩
   · rw [sum_smul_materialCoefficient_mulVec, sub_mulVec, smul_mulVec, one_mulVec,
       ← mulVec_mulVec, hC, hB]
     simp only [← WithLp.ofLp_smul, ← WithLp.ofLp_sub, ← map_smul, ← map_sub]
@@ -203,7 +201,7 @@ private theorem sum_smul_materialCoefficient_eq (k : EuclideanSpace ℝ (Fin n))
     · simp [b, mul_comm]
     · simp [b, smul_smul, mul_div_assoc, mul_comm]
   · ext j l
-    refine (barotropicStateEquiv_dotProduct (c j) (b l)).trans ?_
+    refine (consEquivL_dotProduct (c j) (b l)).trans ?_
     fin_cases j <;> fin_cases l <;> simp [b, c, real_inner_smul_right]
 
 /-- **The characteristic speeds of the barotropic Euler system.** In space dimension `n ≥ 1`, at an
@@ -213,7 +211,7 @@ the material speed `ζ (1, v)`, with multiplicity `n - 1`, and the sound speeds
 `ζ (1, v) ± c |ζ'|`. -/
 theorem det_quasilinearSystem_symbol_sub_smul [NeZero n] (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) (r : ℝ) :
-    ((e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ - r • e.symmetrizer U).det =
+    ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ - r • e.symmetrizer U).det =
       e.soundSpeed U.1 ^ 2 / U.1 ^ 2 * ((ζ (1, U.2) - r) ^ (n - 1) * ((ζ (1, U.2) - r) ^ 2 -
         e.soundSpeed U.1 ^ 2 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ^ 2)) := by
   obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
@@ -221,7 +219,7 @@ theorem det_quasilinearSystem_symbol_sub_smul [NeZero n] (hU : U.1 ∈ e.domain)
   have hn : 0 < n := NeZero.pos n
   obtain ⟨B, C, hBC, hCB⟩ := sum_smul_materialCoefficient_eq (e := e) (U := U) k
   have hfactor :
-      (e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ - r • e.symmetrizer U =
+      (e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ - r • e.symmetrizer U =
         e.symmetrizer U * (Matrix.scalar (Fin (n + 1)) (ζ (1, U.2) - r) - B * C) := by
     rw [quasilinearSystem_symbol hU]
     simp only [hk]
@@ -243,7 +241,7 @@ at `ζ` is singular exactly when `ζ` lies on the sound sheet `|ζ (1, v)| = c |
 dimension at least two, on the material sheet `ζ (1, v) = 0`. -/
 theorem det_quasilinearSystem_symbol_eq_zero_iff (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    ((e.quasilinearSystem n).symbol (barotropicStateEquiv n U) ζ).det = 0 ↔
+    ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ).det = 0 ↔
       |ζ (1, U.2)| = e.soundSpeed U.1 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ∨
         2 ≤ n ∧ ζ (1, U.2) = 0 := by
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).ne'
@@ -273,17 +271,16 @@ cone of speed `c'` about the velocity `w` dominates the barotropic Euler system 
 `c + |v - w| ≤ c'`. -/
 theorem dominates_quasilinearSystem_of_le (hU : U.1 ∈ e.domain) {c' : ℝ}
     {w : EuclideanSpace ℝ (Fin n)} (h : e.soundSpeed U.1 + ‖U.2 - w‖ ≤ c') :
-    (e.quasilinearSystem n).Dominates (barotropicStateEquiv n U) c' w :=
-  QuasilinearSystem.Dominates.mono _ ((QuasilinearSystem.dominates_iff _ _ _ _).2
-    ⟨e.soundSpeed_pos hU, fun ζ ↦ (posSemidef_quasilinearSystem_symbol_iff hU ζ).2⟩)
-    (by rwa [norm_sub_rev])
+    (e.quasilinearSystem n).Dominates (consEquivL ℝ n U) c' w :=
+  (e.quasilinearSystem n).dominates_of_posSemidef_symbol (e.soundSpeed_pos hU)
+    (fun ζ ↦ (posSemidef_quasilinearSystem_symbol_iff hU ζ).2) h
 
 /-- **The sound cone is the least dominating cone.** In space dimension `n ≥ 1`, at an admissible
 state `U = (ρ, v)` of sound speed `c`, the round cone of speed `c'` about the velocity `w`
 dominates the barotropic Euler system exactly when `c + |v - w| ≤ c'`. -/
 theorem dominates_quasilinearSystem_iff [NeZero n] (hU : U.1 ∈ e.domain) (c' : ℝ)
     (w : EuclideanSpace ℝ (Fin n)) :
-    (e.quasilinearSystem n).Dominates (barotropicStateEquiv n U) c' w ↔
+    (e.quasilinearSystem n).Dominates (consEquivL ℝ n U) c' w ↔
       e.soundSpeed U.1 + ‖U.2 - w‖ ≤ c' :=
   (e.quasilinearSystem n).dominates_iff_of_posSemidef_symbol_iff (e.soundSpeed_pos hU)
     (posSemidef_quasilinearSystem_symbol_iff hU) c' w
@@ -293,13 +290,13 @@ variable (e) in
 vector. -/
 noncomputable def acousticalConeMap (n : ℕ) (u : EuclideanSpace ℝ (Fin (n + 1))) :
     ℝ × EuclideanSpace ℝ (Fin n) :=
-  (e.soundSpeed (u 0), ((barotropicStateEquiv n).symm u).2)
+  (e.soundSpeed (u 0), ((consEquivL ℝ n).symm u).2)
 
 /-- The acoustical cone map sends the vector of a barotropic state to its sound speed and
 velocity. -/
 @[simp]
-theorem acousticalConeMap_barotropicStateEquiv (U : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.acousticalConeMap n (barotropicStateEquiv n U) = (e.soundSpeed U.1, U.2) := by
+theorem acousticalConeMap_consEquivL (U : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.acousticalConeMap n (consEquivL ℝ n U) = (e.soundSpeed U.1, U.2) := by
   simp [acousticalConeMap]
 
 /-- The acoustical cone map is continuous on the admissible states. -/
@@ -315,8 +312,8 @@ theorem dominates_acousticalConeMap {u : EuclideanSpace ℝ (Fin (n + 1))}
     (hu : u ∈ e.stateDomain n) :
     (e.quasilinearSystem n).Dominates u (e.acousticalConeMap n u).1
       (e.acousticalConeMap n u).2 := by
-  obtain ⟨U, rfl⟩ := (barotropicStateEquiv n).surjective u
-  rw [acousticalConeMap_barotropicStateEquiv]
+  obtain ⟨U, rfl⟩ := (consEquivL ℝ n).surjective u
+  rw [acousticalConeMap_consEquivL]
   exact dominates_quasilinearSystem_of_le (by simpa using hu) (by simp)
 
 end TauCeti.CompressibleEuler.BarotropicEquationOfState
