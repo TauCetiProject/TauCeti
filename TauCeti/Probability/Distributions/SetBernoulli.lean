@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Binomial
 public import Mathlib.Probability.Distributions.SetBernoulli
+public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Bernoulli.Uniform
 public import TauCeti.Probability.StochasticOrder.UpperSets
 import Mathlib.Probability.Independence.InfinitePi
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.Tail.InfinitePi
 
 /-!
@@ -170,6 +173,78 @@ theorem setBernoulli_real_setOf_subset_and_disjoint (p : I) {A B : Finset ι}
     setBer(u, p).real {s | (A : Set ι) ⊆ s ∧ Disjoint (B : Set ι) s} =
       (p : ℝ) ^ #A * (1 - p : ℝ) ^ #B := by
   simp [measureReal_def, setBernoulli_setOf_subset_and_disjoint p hA hB hAB]
+
+/-! ### Restrictions to disjoint sets and the number of elements -/
+
+/-- The parts of the random set of `setBer(u, p)` in two disjoint sets `D` and `F` are
+independent. -/
+theorem indepFun_inter_setBernoulli (p : I) {D F : Set ι} (hDF : Disjoint D F) :
+    IndepFun (· ∩ D) (· ∩ F) setBer(u, p) := by
+  -- On the product of Bernoulli laws, `{i | x i} ∩ D` is read off the restriction of `x` to `D`.
+  have hψ (D : Set ι) : Measurable fun y : D → Prop ↦ {i | ∃ h : i ∈ D, y ⟨i, h⟩} := by
+    refine Measurable.of_mem fun a ↦ ?_
+    by_cases ha : a ∈ D
+    · simpa [ha] using measurable_pi_apply (⟨a, ha⟩ : D)
+    · simp [ha]
+  have hcomp (D : Set ι) : (fun y : D → Prop ↦ {i | ∃ h : i ∈ D, y ⟨i, h⟩}) ∘ D.domRestrict =
+      fun x : ι → Prop ↦ {i | x i} ∩ D := by
+    funext x
+    ext i
+    simp [and_comm]
+  have h := (TauCeti.Probability.indepFun_domRestrict_infinitePi
+    (fun i : ι ↦ Ber(i ∈ u, False, p)) hDF).comp (hψ D) (hψ F)
+  rw [hcomp, hcomp] at h
+  rw [indepFun_iff_measure_inter_preimage_eq_mul] at h ⊢
+  intro A B hA hB
+  have hmeas (D : Set ι) {A : Set (Set ι)} (hA : MeasurableSet A) :
+      MeasurableSet ((· ∩ D) ⁻¹' A) :=
+    (measurable_id.inter measurable_const) hA
+  rw [setBernoulli_eq_map, map_apply measurable_setOfPred ((hmeas D hA).inter (hmeas F hB)),
+    map_apply measurable_setOfPred (hmeas D hA), map_apply measurable_setOfPred (hmeas F hB)]
+  exact h A B hA hB
+
+section Countable
+
+variable [Countable ι]
+
+/-- An event that depends only on the part of a set in a finite set `F` is measurable. -/
+theorem _root_.Set.Finite.measurableSet_setOf_inter {F : Set ι} (hF : F.Finite)
+    {P : Set ι → Prop} (hP : ∀ s, P (s ∩ F) ↔ P s) : MeasurableSet {s : Set ι | P s} := by
+  have heq : {s : Set ι | P s} = (· ∩ F) ⁻¹' {t | t ⊆ F ∧ P t} := by
+    ext s
+    simp [hP]
+  rw [heq]
+  exact (measurable_id.inter measurable_const)
+    (hF.finite_subsets.subset (t := {t | t ⊆ F ∧ P t}) fun _ ht ↦ ht.1).measurableSet
+
+/-- The number of elements of the random set of `setBer(u, p)`, for a finite set `u`, has the
+binomial law `Bin(u.ncard, p)`. -/
+theorem map_ncard_setBernoulli {u : Set ι} (hu : u.Finite) (p : I) :
+    setBer(u, p).map Set.ncard = Bin(u.ncard, p) :=
+  Measure.ext_of_singleton fun k ↦ by
+    rw [map_ncard_setBernoulli_singleton hu, binomial_singleton]
+
+/-- The number of elements of the random set of `setBer(u, p)` in a finite set `F` has the binomial
+law `Bin((u ∩ F).ncard, p)`. -/
+theorem map_ncard_inter_setBernoulli {F : Set ι} (hF : F.Finite) (p : I) :
+    setBer(u, p).map (fun s ↦ (s ∩ F).ncard) = Bin((u ∩ F).ncard, p) := by
+  have : Finite F := hF
+  have hval (s : Set ι) : (Subtype.val ⁻¹' s : Set F).ncard = (s ∩ F).ncard := by
+    rw [← Set.ncard_image_of_injective _ Subtype.val_injective, Subtype.image_preimage_coe,
+      Set.inter_comm]
+  have hpre : Measurable fun s : Set ι ↦ (Subtype.val ⁻¹' s : Set F) :=
+    measurable_set_iff.2 fun i ↦ measurable_set_mem (i : ι)
+  have hcomp : (fun s : Set ι ↦ (s ∩ F).ncard) =
+      Set.ncard ∘ fun s : Set ι ↦ (Subtype.val ⁻¹' s : Set F) := by
+    funext s
+    simp [hval]
+  have hlaw := map_preimage_setBernoulli (u := u) (Function.Embedding.subtype (· ∈ F)) p
+  rw [Function.Embedding.coe_subtype] at hlaw
+  rw [hcomp, ← map_map (measurable_of_countable _) hpre, hlaw,
+    map_ncard_setBernoulli (Set.toFinite _)]
+  simp [hval]
+
+end Countable
 
 /-! ### The monotone coupling -/
 
