@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.HomogeneousIdeal
 import TauCeti.Algebra.AlgebraicGroup.Tangent.KrullDimension
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
@@ -243,10 +244,10 @@ theorem one_le_topologicalKrullDim_range_projectiveOrbitMap [IrreducibleSpace (P
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hw
   let φ : Module.Dual k M := ψ ∘ₗ (k ∙ m).mkQ
   have hmem (x : Spec (.of H)) : matrixCoefficient (C := H) φ m ∈ x.asIdeal ↔
-      projectiveOrbitMap (H := H) m hm x ∉
-        Proj.basicOpen _ (SymmetricAlgebra.ι k (Module.Dual k M) φ) := by
-    rw [← Scheme.Hom.mem_preimage, projectiveOrbitMap_preimage_basicOpen_ι, basicOpen_eq_of_affine]
-    exact ((PrimeSpectrum.mem_basicOpen _ x).not.trans not_not).symm
+      SymmetricAlgebra.ι k (Module.Dual k M) φ ∈
+        (projectiveOrbitMap (H := H) m hm x).asHomogeneousIdeal := by
+    rw [mem_projectiveOrbitMap_iff m hm x one_pos
+      (SymmetricAlgebra.ι_mem_homogeneousSubmodule k _ φ), orbitCoordinates_ι]
   -- The coefficient of `φ` at `m` vanishes at the identity, since `φ m = 0`.
   have hone : matrixCoefficient (C := H) φ m ∈ (Bialgebra.augmentationPoint k H).asIdeal := by
     simp [φ, counit_matrixCoefficient,

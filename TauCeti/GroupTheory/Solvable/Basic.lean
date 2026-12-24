@@ -232,8 +232,9 @@ theorem _root_.Subgroup.isSolvable_of_forall_conj_mem {G : Type*} [Group G] {K S
     [Group.IsSolvable S] (g : G) (h : ∀ x ∈ K, g⁻¹ * x * g ∈ S) : Group.IsSolvable K := by
   let ψ : K →* S := ((MulAut.conj g⁻¹).toMonoidHom.comp K.subtype).codRestrict S
     fun x ↦ by simpa using h x x.property
-  exact Group.isSolvable_of_isSolvable_injective (f := ψ) fun x y hxy ↦
-    Subtype.ext ((MulAut.conj g⁻¹).injective (congrArg Subtype.val hxy))
+  exact Group.isSolvable_of_isSolvable_injective (f := ψ)
+    ((MonoidHom.injective_codRestrict _ _ _).mpr
+      ((MulAut.conj g⁻¹).injective.comp K.subtype_injective))
 
 /-- Two solvable subgroups generate a solvable subgroup when the first normalizes the second. -/
 theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]

@@ -181,8 +181,7 @@ theorem _root_.LieIdeal.traceForm_map_eq_zero_of_forall_isNilpotent {L' : Type*}
     rw [LieModule.isNilpotent_iff_forall' (R := R)]
     intro z
     have hz : toEnd R I M z = toEnd R L' M z :=
-      LinearMap.ext fun m ↦ by
-        rw [toEnd_apply_apply, LieIdeal.coe_bracket_of_module, toEnd_apply_apply]
+      LieSubalgebra.toEnd_eq R L' M I.toLieSubalgebra (x := z)
     rw [hz, htoEnd]
     exact hI z z.property
   have h := I.traceForm_eq_zero_of_mem_of_isNilpotent (M := M) hx y

@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Bas
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Functorial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Tangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
@@ -48,17 +47,17 @@ open CategoryTheory TauCeti
 
 namespace BialgHom
 
-universe u
-
-variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
-  {σ : Type u} [Finite σ]
+universe u v w
 
 /-- **A cocharacter that is trivial on no root.** Let `π` be the coordinate map of a homomorphism
-from a split torus of finite rank to an affine group. The torus has a cocharacter, here a
-homomorphism `ψ` from the characters to `ℤ`, that does not vanish on any nontrivial weight of the
-adjoint representation. -/
-theorem exists_cocharacter_forall_ne_one
-    (π : H →ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup σ)) :
+from a split torus of finite rank to an affine group over a commutative ring whose cotangent space
+at the identity is finite projective, for instance a group of finite type over a field. The torus
+has a cocharacter, here a homomorphism `ψ` from the characters to `ℤ`, that does not vanish on any
+nontrivial weight of the adjoint representation. -/
+theorem exists_cocharacter_forall_ne_one {R : Type u} {H : Type v} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] {σ : Type w} [Finite σ]
+    (π : H →ₐc[R] MonoidAlgebra R (SplitTorus.characterGroup σ)) :
     ∃ ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ,
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, ψ χ ≠ 1 := by
   classical
@@ -73,6 +72,9 @@ theorem exists_cocharacter_forall_ne_one
     hc _ (Finset.mem_image_of_mem m (hfin.mem_toFinset.mpr hχ)) ?_⟩
   rw [dotProduct_comm, dotProduct, ← SplitTorus.pairing_ofAdd_cocharEquiv_symm,
     DiagonalizableGroup.pairing_def, ofAdd_toAdd, h, toAdd_one]
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+  {σ : Type u} [Finite σ]
 
 /-- **The centralizer of a split torus of a connected group is the centralizer of a cocharacter** in
 characteristic zero. The torus is given by the coordinate map `π` of a homomorphism to the group,

@@ -18,9 +18,10 @@ import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Dimension
+import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Stabilizer.Solvable
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Borel.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Connected
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.ClosedOrbit
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Kernel
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.Topology.KrullDimension.Irreducible
 
@@ -41,7 +42,7 @@ facts bound its dimension.
   `SL₂ ⟶ G` with central kernel. The group `SL₂(k)` is not solvable, so it fixes no point of `Z`,
   since the stabilizers are conjugates of the solvable group `B(k)`. A closed orbit of `SL₂` in `Z`
   therefore has positive dimension
-  (`IsSl2Triple.exists_isClosed_range_projectiveOrbitMap_subset`).
+  (`BialgHom.exists_isClosed_range_projectiveOrbitMap_subset`).
 
 So the Weyl group has at least two elements. If it has two, then `Z` has dimension one and is a
 closed orbit of `SL₂`, that is, a projective line.
@@ -95,7 +96,8 @@ private theorem two_le_card_weylGroup_and_nonempty_iso_projectiveLine
   let : Comodule k (SpecialLinear.coordinateHopfAlgebra k 2) M :=
     Comodule.Corestrict t.sl2CoordinateMap.hom.toCoalgHom
   obtain ⟨m', hm', hclosed', hsub, hne⟩ :=
-    t.exists_isClosed_range_projectiveOrbitMap_subset m hm hclosed
+    t.sl2CoordinateMap.hom.exists_isClosed_range_projectiveOrbitMap_subset
+      t.not_isSolvable_range_mapDomain_sl2CoordinateMap m hm hclosed
   have hone := Comodule.one_le_topologicalKrullDim_range_projectiveOrbitMap
     (H := SpecialLinear.coordinateHopfAlgebra k 2) m' hm' hne
   refine ⟨hH.add_one_le_card_weylGroup_of_le_topologicalKrullDim T m hm hclosed 1

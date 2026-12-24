@@ -89,10 +89,9 @@ theorem killingForm_eq_zero_of_mem_lieSubalgebra_unipotentRadical (C : HopfIdeal
   let _ : Comodule k H (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
     Derivation.adjointComodule
   have hact : LieModule.toEnd k _ (Module.Dual k (Bialgebra.CotangentSpace k H)) (φ z) =
-      Comodule.differential (R := k) (H := H) (C.quotientLieHom (B := k) z) :=
-    LinearMap.ext fun v ↦ by
-      rw [LieModule.toEnd_apply_apply, Derivation.differential_adjointComodule, ← hφ,
-        LieEquiv.symm_apply_apply]
+      Comodule.differential (R := k) (H := H) (C.quotientLieHom (B := k) z) := by
+    rw [← hφ z, Derivation.cotangentDualLieEquiv_apply,
+      differential_adjointComodule_cotangentLinearEquiv, LieAlgebra.ad]
   rw [hact]
   exact isNilpotent_differential_of_mem_lieSubalgebra
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp
