@@ -46,7 +46,7 @@ totalization shifts of Joël Riou in `Mathlib.Algebra.Homology.BifunctorShift`.
   `TauCeti.derivedTensorShift₂Iso_hom_app_comp_leftUnitor`: compatibility with the unitors.
 * `TauCeti.derivedTensorShift₁Iso_zero_hom_app_app`,
   `TauCeti.derivedTensorShift₂Iso_zero_hom_app_app`: the shift by `0`.
-* `DerivedCategory.derivedTensorCommShift`, `DerivedCategory.derivedTensorFlipObjCommShift`:
+* `DerivedCategory.derivedTensorObjCommShift`, `DerivedCategory.derivedTensorFlipObjCommShift`:
   coherent shifts in the second and first variables, respectively.
 * `TauCeti.derivedTensorCommShift₂Int`: the signed interchange law.
 
@@ -405,7 +405,7 @@ private lemma _root_.CochainComplex.derivedTensorShift₂Iso_comp_model
 
 /-- Derived tensoring with a fixed left factor commutes with shifts by the signed
 second-variable comparison. -/
-instance derivedTensorCommShift (X : DerivedCategory D) :
+instance derivedTensorObjCommShift (X : DerivedCategory D) :
     ((derivedTensor D).obj X).CommShift ℤ where
   commShiftIso n := (derivedTensorShift₂Iso D n).app X
   commShiftIso_zero := by

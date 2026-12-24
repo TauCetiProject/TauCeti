@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.Algebra.Order.Antidiag.Prod
-import Mathlib.Basic.Denumerable
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Exactness and reindexing for tensor products of graded objects
@@ -67,8 +67,10 @@ facts about these coproducts which are used to compare homology of tensor produc
   in degree `n` is the coproduct of the terms `Y q` with `S (n - q)`
   (`CategoryTheory.GradedObject.Monoidal.tensorObjIsoSigmaOfIsoTensorUnitOfIsZero`).
 * For an additive group `I`, left tensoring that preserves pair sums with constant right factor
-  `𝟙_ C` preserves all `I`-indexed coproducts (`preservesColimitsOfShape_discrete_tensorLeft`).
-  For `ℤ` this includes the triple sums (`hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃`).
+  `𝟙_ C` preserves all `I`-indexed coproducts
+  (`TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃`).
+  For infinite `I` this includes the triple sums
+  (`hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃`).
 * The inclusions of summands of a tensor product with equal bidegrees agree up to the
   identification of the summands (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_ιTensorObj`),
   and the unitors of graded objects act on the summands of bidegrees `(0, j)` and `(j, 0)` by the
@@ -749,7 +751,8 @@ variable [MonoidalCategory C]
 
 /-- If tensoring on the left by `M` preserves the pair sums with constant right factor `𝟙_ C`,
 it preserves all coproducts indexed by `I`. -/
-lemma preservesColimitsOfShape_discrete_tensorLeft [AddGroup I] (M : C)
+lemma _root_.TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃
+    [AddGroup I] (M : C)
     [H : ∀ U, HasGoodTensorTensor₂₃ (fun _ : I ↦ M) U (fun _ ↦ 𝟙_ C)] :
     PreservesColimitsOfShape (Discrete I) (tensorLeft M) := by
   let A := {p : I × I // p.1 + p.2 = 0}
@@ -766,16 +769,25 @@ lemma preservesColimitsOfShape_discrete_tensorLeft [AddGroup I] (M : C)
   refine preservesColimit_of_iso_diagram _ (K₁ := J) (Discrete.natIso fun p ↦ ?_)
   exact (ρ_ (U (e p.as))) ≪≫ K.mapIso (eqToIso (by simp))
 
-/-- For integer gradings, preservation of pair sums with constant right factor `𝟙_ C`
-by the components of `W` suffices for fourfold tensor extensionality. -/
-lemma hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ (W X Y Z : GradedObject ℤ C)
+/-- For an infinite grading group, if tensoring on the left by each component of `W` preserves the
+pair sums with constant right factor `𝟙_ C`, it preserves the triple sums. This is the
+`HasTensor₄ObjExt` hypothesis of fourfold tensor extensionality (`tensorObj₄_ext`), which also
+requires `HasGoodTensorTensor₂₃ X Y Z`. -/
+lemma hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ [AddGroup I] [Infinite I]
+    (W X Y Z : GradedObject I C)
     [H : ∀ U, HasGoodTensorTensor₂₃ W U (fun _ ↦ 𝟙_ C)] : HasTensor₄ObjExt W X Y Z := by
   intro i j
-  let B := {p : ℤ × ℤ × ℤ // p.1 + p.2.1 + p.2.2 = j}
-  have : Infinite B := Infinite.of_injective (fun k : ℤ ↦
-    (⟨(k, -k, j), by simp⟩ : B)) fun _ _ h ↦ congrArg (fun p : B ↦ p.val.1) h
-  obtain ⟨e⟩ : Nonempty (ℤ ≃ B) := nonempty_equiv_of_countable
-  have := preservesColimitsOfShape_discrete_tensorLeft (I := ℤ) (W i) (H := fun U _ ↦ H U i)
+  -- The first two coordinates determine a triple with sum `j`, and `I × I` has as many elements
+  -- as `I`.
+  let f : I × I ≃ {p : I × I × I // p.1 + p.2.1 + p.2.2 = j} :=
+    ⟨fun q ↦ ⟨(q.1, q.2, -(q.1 + q.2) + j), add_neg_cancel_left _ _⟩,
+      fun p ↦ (p.val.1, p.val.2.1), fun _ ↦ rfl,
+      fun p ↦ Subtype.ext (Prod.ext rfl (Prod.ext rfl (neg_add_eq_of_eq_add p.property.symm)))⟩
+  obtain ⟨g⟩ : Nonempty (I ≃ I × I) :=
+    Cardinal.eq.1 (by simp [Cardinal.mul_eq_self (Cardinal.aleph0_le_mk I)])
+  let e := g.trans f
+  have := TauCeti.preservesColimitsOfShape_discrete_tensorLeft_of_hasGoodTensorTensor₂₃
+    (I := I) (W i) (H := fun U _ ↦ H U i)
   have := preservesColimitsOfShape_of_equiv (Discrete.equivalence e) (tensorLeft (W i))
   infer_instance
 

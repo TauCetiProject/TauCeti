@@ -29,7 +29,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [(KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
 
 /-- The derived tensor product is triangulated in the second variable. -/
-public instance DerivedCategory.derivedTensor_isTriangulated (X : DerivedCategory C) :
+public instance DerivedCategory.derivedTensor_obj_isTriangulated (X : DerivedCategory C) :
     ((derivedTensor C).obj X).IsTriangulated := by
   obtain ⟨P, _, ⟨i⟩⟩ := exists_isKFlat_Q_obj_iso X
   have := (isTriangulated_iff_of_iso

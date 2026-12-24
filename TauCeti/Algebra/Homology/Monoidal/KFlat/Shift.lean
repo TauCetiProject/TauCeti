@@ -125,17 +125,21 @@ lemma kFlatTensorShiftIso_commShift (K : CochainComplex C ℤ) [K.IsKFlat] (m : 
   have h := (F.commShift_commShiftIso₁_hom_iff K m).mpr
     (fun Y n ↦ F.commShift₂_comm .int K Y m n)
   have hQ := Q.commShift_commShiftIso_hom m (C := CochainComplex C ℤ)
-  have e : whiskerLeft Q (K.kFlatTensorShiftIso m).hom =
-      (K⟦m⟧).kFlatTensorModelIso.hom ≫
-        whiskerRight (F.commShiftIso₁ K m).hom Q ≫
-        (Functor.associator _ _ _).hom ≫ whiskerLeft (F.obj K) (Q.commShiftIso m).hom ≫
-        (Functor.associator _ _ _).inv ≫
-        whiskerRight K.kFlatTensorModelIso.inv _ ≫ (Functor.associator _ _ _).hom := by
-    ext A
-    simp [F, kFlatTensorShiftIso_hom_app_Q, commShiftIso_map₂CochainComplex_flip_hom_app]
-  have : NatTrans.CommShift (whiskerLeft Q (K.kFlatTensorShiftIso m).hom) ℤ := by
-    rw [e]
+  have : NatTrans.CommShift (Localization.Lifting.iso Q (quasiIso C (.up ℤ))
+      ((F.obj K ⋙ Q) ⋙ CategoryTheory.shiftFunctor (DerivedCategory C) m)
+      (K.kFlatTensor ⋙ CategoryTheory.shiftFunctor (DerivedCategory C) m)).hom ℤ := by
+    rw [Localization.Lifting.compRight_iso, ← kFlatTensorModelIso_eq_liftingIso]
+    convert (inferInstance : NatTrans.CommShift ((Functor.associator _ _ _).inv ≫
+      whiskerRight K.kFlatTensorModelIso.hom
+        (CategoryTheory.shiftFunctor (DerivedCategory C) m)) ℤ) using 1
+    ext
+    simp
+  have : NatTrans.CommShift (Localization.Lifting.iso Q (quasiIso C (.up ℤ))
+      (F.obj (K⟦m⟧) ⋙ Q) (K⟦m⟧).kFlatTensor).hom ℤ := by
+    rw [← kFlatTensorModelIso_eq_liftingIso]
     infer_instance
-  exact natTrans_commShift_of_whiskerLeft Q
+  rw [kFlatTensorShiftIso, Localization.liftNatIso_hom]
+  dsimp only [Iso.trans_hom, isoWhiskerRight_hom, isoWhiskerLeft_hom, Iso.symm_hom]
+  exact NatTrans.CommShift.liftNatTrans ..
 
 end CochainComplex
