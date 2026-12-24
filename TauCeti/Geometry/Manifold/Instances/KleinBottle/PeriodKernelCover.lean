@@ -21,8 +21,8 @@ exact, the *period-kernel cover*: a connected component of the covering space of
 primitives of `dt` (`TauCeti.PrimitiveSpace`).
 
 **Periods of loops.** A path of `C` from `x` to `g +ᵥ x` projects to a loop of `K`
-(`TauCeti.KleinBottle.AbelianCover.projLoop`), whose monodromy on the fibre of `C` is the deck
-transformation `g` (`TauCeti.KleinBottle.AbelianCover.monodromy_projLoop`). Its period is the
+(`IsAddQuotientCoveringMap.projLoop`), whose monodromy on the fibre of `C` is the deck
+transformation `g` (`IsAddQuotientCoveringMap.monodromy_projLoop`). Its period is the
 change of height `g.1` (`TauCeti.KleinBottle.AbelianCover.periodHom_timeForm_projLoop`). So the
 *section loop* `a`, the projection of `s ↦ (s, 0)`, has period `1`, and the *fibre loop* `b`, the
 projection of `y ↦ (0, y)`, has period `0`
@@ -104,18 +104,13 @@ integrates, along the loop traced by a path of the cover from `x` to `g +ᵥ x`,
 height `g.1` of that path. -/
 theorem periodHom_timeForm_projLoop {x : AbelianCover} {g : ℤ × ZMod 2} (Γ : Path x (g +ᵥ x)) :
     periodHom (SmoothMappingTorus.timeForm conjCircleDiffeomorph).val (toKleinBottle x)
-      (Additive.ofMul (projLoop Γ)) = g.1 := by
-  have hp : ContMDiff _ _ 2 toKleinBottle :=
-    isLocalDiffeomorph_toKleinBottle.contMDiff.of_le (by simp)
-  rw [periodHom_apply, toMul_ofMul, projLoop_toPath, Path.Homotopic.Quotient.mk_cast,
-    pathClassIntegral_cast, Path.Homotopic.Quotient.mk_map Γ ⟨toKleinBottle, hp.continuous⟩,
-    ← pathClassIntegral_mpullback hp (SmoothMappingTorus.isSmoothForm_timeForm _)
-      (SmoothMappingTorus.mextDeriv_timeForm _),
-    pathClassIntegral_mk_eq_sub_of_isPrimitiveOn
-      ((SmoothMappingTorus.isSmoothForm_timeForm _).mpullback hp)
-      ((SmoothMappingTorus.isSmoothForm_timeForm _).mextDeriv_mpullback_eq_zero
-        (SmoothMappingTorus.mextDeriv_timeForm _) hp)
-      isPrimitiveOn_height Γ fun _ ↦ mem_univ _, height_vadd]
+      (Additive.ofMul (isAddQuotientCoveringMap_toKleinBottle.projLoop Γ)) = g.1 := by
+  rw [periodHom_apply, toMul_ofMul, IsAddQuotientCoveringMap.projLoop_toPath,
+    Path.Homotopic.Quotient.mk_cast, pathClassIntegral_cast,
+    pathClassIntegral_mk_map_eq_sub_of_isPrimitiveOn_mpullback
+      (isLocalDiffeomorph_toKleinBottle.contMDiff.mdifferentiable (by simp))
+      (SmoothMappingTorus.isSmoothForm_timeForm _) (SmoothMappingTorus.mextDeriv_timeForm _)
+      isPrimitiveOn_height Γ, height_vadd]
   ring
 
 /-- The section loop has period `1`. -/
@@ -196,30 +191,6 @@ theorem toPrimitiveSpace_eq_toPrimitiveSpace_iff {x x' : AbelianCover} :
     rw [toPrimitiveSpace_vadd]
     exact PrimitiveSpace.ext (by simp) (by simp)
 
-/-- **The image of the abelian cover is a component** of the space of local primitives of the time
-form: a copy of the period-kernel cover. -/
-theorem range_toPrimitiveSpace (x : AbelianCover) :
-    range toPrimitiveSpace = connectedComponent (toPrimitiveSpace x) := by
-  have hsub : range toPrimitiveSpace ⊆ connectedComponent (toPrimitiveSpace x) :=
-    (isPreconnected_range continuous_toPrimitiveSpace).subset_connectedComponent (mem_range_self x)
-  refine hsub.antisymm fun e he ↦ ?_
-  -- A point of the cover over the projection of `e`, whose image differs from `e` by a period.
-  obtain ⟨y, hy⟩ := toKleinBottle_surjective (PrimitiveSpace.proj _ e)
-  have hye := connectedComponent_eq (hsub (mem_range_self y))
-  rw [hye] at he
-  obtain ⟨n, hn⟩ : PrimitiveSpace.value _ e - height y ∈ AddSubgroup.zmultiples (1 : ℝ) := by
-    rw [← SmoothMappingTorus.range_periodHom_timeForm conjCircleDiffeomorph
-      (PrimitiveSpace.proj _ e)]
-    simpa using (PrimitiveSpace.mem_connectedComponent_iff_sub_mem_range_periodHom
-      (SmoothMappingTorus.isSmoothForm_timeForm _) (SmoothMappingTorus.mextDeriv_timeForm _)
-      (⟨toPrimitiveSpace y, by simpa using hy⟩ :
-        PrimitiveSpace.proj _ ⁻¹' {PrimitiveSpace.proj _ e})
-      ⟨e, mem_preimage.2 (mem_singleton _)⟩).1 he
-  refine ⟨((n, 0) : ℤ × ZMod 2) +ᵥ y, PrimitiveSpace.ext (by simp [hy]) ?_⟩
-  rw [value_toPrimitiveSpace, height_vadd]
-  simp only [zsmul_one] at hn
-  linarith
-
 /-- **The abelian cover covers the period-kernel cover**: the map to the space of local primitives
 of the time form is a covering map, whose fibres are the orbits of `0 × ℤ/2`
 (`TauCeti.KleinBottle.AbelianCover.toPrimitiveSpace_eq_toPrimitiveSpace_iff`). -/
@@ -227,6 +198,12 @@ theorem isCoveringMap_toPrimitiveSpace : IsCoveringMap toPrimitiveSpace :=
   PrimitiveSpace.isCoveringMap_graph_of_isPrimitiveOn_mpullback
     (SmoothMappingTorus.isSmoothForm_timeForm _) (SmoothMappingTorus.mextDeriv_timeForm _)
     isCoveringMap_toKleinBottle isLocalDiffeomorph_toKleinBottle (by simp) isPrimitiveOn_height
+
+/-- **The image of the abelian cover is a component** of the space of local primitives of the time
+form: a copy of the period-kernel cover. -/
+theorem range_toPrimitiveSpace (x : AbelianCover) :
+    range toPrimitiveSpace = connectedComponent (toPrimitiveSpace x) :=
+  isCoveringMap_toPrimitiveSpace.range_eq_connectedComponent x
 
 end AbelianCover
 

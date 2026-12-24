@@ -34,7 +34,8 @@ connected manifold, so there the periods do not depend on the base point
 A covering local diffeomorphism `p : X → M` on which the pulled-back form has a global primitive
 `h` maps to the space of local primitives by `x ↦ (p x, h x)`; this map is continuous
 (`TauCeti.PrimitiveSpace.continuous_graph_of_isPrimitiveOn_mpullback`) and a covering map
-(`TauCeti.PrimitiveSpace.isCoveringMap_graph_of_isPrimitiveOn_mpullback`).
+(`TauCeti.PrimitiveSpace.isCoveringMap_graph_of_isPrimitiveOn_mpullback`), so for preconnected `X`
+its image is a connected component (`IsCoveringMap.range_eq_connectedComponent`).
 
 ## References
 
@@ -347,21 +348,6 @@ variable {E H M F E' H' X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : RoughForm I M F 1}
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   [TopologicalSpace X] [ChartedSpace H' X] {n : WithTop ℕ∞} {p : X → M} {h : X → F}
-
-/-- **A global primitive upstairs maps into the space of local primitives.** If `p : X → M` is a
-`C^n` local diffeomorphism (`n ≠ 0`) and `h` is a primitive of the pullback `p^* φ` on all of `X`,
-then `x ↦ (p x, h x)` is a continuous map into `PrimitiveSpace φ`: near each point it runs along
-the graph of the primitive of `φ` obtained from `h` through a local inverse of `p`. -/
-theorem continuous_graph_of_isPrimitiveOn_mpullback [IsManifold I 1 M]
-    (hp : IsLocalDiffeomorph I' I n p) (hn : n ≠ 0)
-    (hh : IsPrimitiveOn (mpullback I' I p φ) h univ) :
-    Continuous fun x ↦ graph φ (fun _ ↦ h x) (p x) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  have hx := hp x
-  refine continuousAt_of_eventually_value_eq (by simpa using hx.contMDiffAt.continuousAt)
-    (hx.isPrimitiveOn_comp_localInverse hn hh) (by simp [hx.localInverse_mem_source]) ?_
-  filter_upwards [hx.localInverse.open_target.mem_nhds hx.localInverse_mem_target] with y hy
-  simp [hx.localInverse_left_inv hy]
 
 /-- **A cover carrying a global primitive covers the space of local primitives.** If `p : X → M`
 is a covering map and a `C^n` local diffeomorphism (`n ≠ 0`), and `h` is a primitive of the
