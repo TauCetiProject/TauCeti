@@ -23,6 +23,8 @@ terms of polynomial expressions against a varying scale, as in
   common factor.
 * `Valuation.map_sub_mul_le`: the ultrametric bound on a difference, with both terms weighted by a
   common factor.
+* `Valuation.map_le_map_sum_of_distinct_val`: if the terms of nonzero value of a finite sum have
+  pairwise distinct values, each term has value at most that of the sum.
 -/
 
 public section
@@ -41,6 +43,21 @@ theorem map_sum_mul_le {ι : Type*} {s : Finset ι} {f : ι → R} {c B : Γ₀}
 theorem map_sub_mul_le {x y : R} {c B : Γ₀} (hx : v x * c ≤ B) (hy : v y * c ≤ B) :
     v (x - y) * c ≤ B :=
   (mul_le_mul_left (v.map_sub x y) c).trans ((max_mul ..).trans_le (max_le hx hy))
+
+/-- If the terms of nonzero value of a finite sum have pairwise distinct values, each term has
+value at most that of the sum: the term of largest value is unique, so it carries the value of the
+sum. -/
+theorem map_le_map_sum_of_distinct_val {ι : Type*} {s : Finset ι} {f : ι → R}
+    (hdistinct : ∀ i ∈ s, ∀ j ∈ s, v (f i) ≠ 0 → v (f i) = v (f j) → i = j)
+    {i : ι} (hi : i ∈ s) : v (f i) ≤ v (∑ j ∈ s, f j) := by
+  classical
+  obtain ⟨j, hj, hmax⟩ := Finset.exists_max_image s (fun i ↦ v (f i)) ⟨i, hi⟩
+  rcases eq_or_ne (v (f j)) 0 with h0 | h0
+  · exact (hmax i hi).trans (h0 ▸ zero_le)
+  refine (hmax i hi).trans (v.map_sum_eq_of_lt hj fun k hk ↦ ?_).ge
+  rw [Finset.mem_sdiff, Finset.mem_singleton] at hk
+  exact lt_of_le_of_ne (hmax k hk.1) fun hkj ↦
+    hk.2 (hdistinct k hk.1 j hj (hkj.trans_ne h0) hkj)
 
 end Valuation
 
