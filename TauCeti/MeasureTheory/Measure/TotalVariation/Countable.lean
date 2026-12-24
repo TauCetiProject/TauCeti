@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
-import TauCeti.Algebra.Order.BigOperators.RationalWeights
+import TauCeti.Analysis.Convex.StdSimplex.Dense
 import TauCeti.MeasureTheory.Measure.Bool
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
@@ -76,7 +76,7 @@ probability measures is at most two, not one.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -341,6 +341,25 @@ section RationalWeights
 
 variable {α : Type*} [MeasurableSpace α]
 
+/-- On a finite type, the sum of the Dirac masses with positive rational weights gives every point
+a positive rational mass, whether or not points are measurable. -/
+private theorem Measure.exists_rat_measureReal_singleton_sum_smul_dirac [Fintype α] {w : α → ℚ}
+    (hw : ∀ x, 0 < w x) (x : α) :
+    ∃ q : ℚ, 0 < q ∧ (∑ y, ENNReal.ofReal (w y) • dirac y : Measure α).real {x} = q := by
+  have hw' (y : α) : (0 : ℝ) ≤ w y := by exact_mod_cast (hw y).le
+  -- The mass that `dirac y` gives to `{x}` is `0` or `1`, whether or not `{x}` is measurable.
+  choose b hb using fun y ↦ show ∃ b : ℚ, 0 ≤ b ∧ (dirac y {x}).toReal = b by
+    rcases dirac_apply_eq_zero_or_one (a := y) (s := {x}) with h | h
+    exacts [⟨0, by simp [h]⟩, ⟨1, by simp [h]⟩]
+  have hbx : b x = 1 := by
+    rw [← Rat.cast_inj (α := ℝ), ← (hb x).2, dirac_apply_of_mem (Set.mem_singleton x)]
+    simp
+  refine ⟨∑ y, w y * b y, Finset.sum_pos' (fun y _ ↦ mul_nonneg (hw y).le (hb y).1)
+    ⟨x, Finset.mem_univ x, by simp [hbx, hw x]⟩, ?_⟩
+  rw [measureReal_def, FunLike.coe_sum, Finset.sum_apply, ENNReal.toReal_sum fun y _ ↦ by
+    simp [ENNReal.mul_eq_top]]
+  simp [hb, hw', -dirac_apply]
+
 /-- **Positive rational weights.** On a finite type, every probability measure is approximated in
 total variation by probability measures giving every point a positive rational mass, including the
 points of mass `0`. Any σ-algebra is allowed; if `{x}` is not measurable, its mass is the outer
@@ -355,10 +374,29 @@ theorem Measure.exists_rat_tvDist_lt [Finite α] (μ : Measure α) [IsProbabilit
   have hc1 : ∑ x, c x = 1 := by simpa using (congrArg (· Set.univ) hc).symm
   have hctop (x : α) : c x ≠ ∞ :=
     ENNReal.sum_ne_top.1 (hc1 ▸ ENNReal.one_ne_top) x (Finset.mem_univ x)
-  obtain ⟨w, hw0, hw1, hw⟩ := TauCeti.exists_rat_weights_of_sum_eq_one (c := fun x ↦ (c x).toReal)
-    (fun x ↦ ENNReal.toReal_nonneg)
-    (by rw [← ENNReal.toReal_sum fun x _ ↦ hctop x, hc1, ENNReal.toReal_one])
-    (show 0 < ε / 4 by positivity)
+  have hsum : ∑ x, (c x).toReal = 1 := by
+    rw [← ENNReal.toReal_sum fun x _ ↦ hctop x, hc1, ENNReal.toReal_one]
+  -- Positive rational weights are dense in the simplex, so some of them lose less than the
+  -- proportion `ε / 4` of each nonzero mass.
+  obtain ⟨w, hw0, hw1, hw⟩ : ∃ w : α → ℚ, (∀ x, 0 < w x) ∧ ∑ x, w x = 1 ∧
+      ∀ x, (1 - ε / 4) * (c x).toReal ≤ w x := by
+    have hnear : ∀ᶠ p : α → ℝ in 𝓝 fun x ↦ (c x).toReal,
+        ∀ x, 0 < (c x).toReal → (1 - ε / 4) * (c x).toReal < p x :=
+      Filter.eventually_all.2 fun x ↦ Filter.eventually_imp_distrib_left.2 fun hx ↦
+        (continuous_apply x).continuousAt.eventually_const_lt (by nlinarith)
+    obtain ⟨_, ⟨k, hk, rfl⟩, hkc⟩ := ((mem_closure_iff_frequently.1 <|
+      TauCeti.stdSimplex_subset_closure_natCast_div_sum α <|
+        Convexity.StdSimplex.mem_range_toFun_comp_weights_iff.2
+          ⟨fun x ↦ ENNReal.toReal_nonneg, hsum⟩).and_eventually hnear).exists
+    have : Nonempty α :=
+      Finset.univ_nonempty_iff.1 (Finset.nonempty_of_sum_ne_zero (hsum.trans_ne one_ne_zero))
+    obtain ⟨hw0, hw1⟩ := TauCeti.mem_openStdSimplex_iff_sum_eq_one.1
+      (TauCeti.natCast_div_sum_mem_openStdSimplex (R := ℚ) hk)
+    refine ⟨_, hw0, hw1, fun x ↦ ?_⟩
+    rcases ENNReal.toReal_nonneg.eq_or_lt with h | h
+    · rw [← h, mul_zero]
+      exact_mod_cast (hw0 x).le
+    · simpa using (hkc x h).le
   have hw0' (x : α) : (0 : ℝ) ≤ w x := by exact_mod_cast (hw0 x).le
   let ν : Measure α := ∑ x, ENNReal.ofReal (w x) • dirac x
   have hν : IsProbabilityMeasure ν := by
@@ -371,21 +409,9 @@ theorem Measure.exists_rat_tvDist_lt [Finite α] (μ : Measure α) [IsProbabilit
     rw [smul_smul, ← ENNReal.ofReal_toReal (hctop x), ← ENNReal.ofReal_mul' ENNReal.toReal_nonneg]
     gcongr
     exact hw x
-  refine ⟨ν, hν, fun x ↦ ?_, ?_⟩
-  · -- The mass that `dirac y` gives to `{x}` is `0` or `1`, whether or not `{x}` is measurable.
-    choose b hb using fun y ↦ show ∃ b : ℚ, 0 ≤ b ∧ (dirac y {x}).toReal = b by
-      rcases dirac_apply_eq_zero_or_one (a := y) (s := {x}) with h | h
-      exacts [⟨0, by simp [h]⟩, ⟨1, by simp [h]⟩]
-    have hbx : b x = 1 := by
-      rw [← Rat.cast_inj (α := ℝ), ← (hb x).2, dirac_apply_of_mem (Set.mem_singleton x)]
-      simp
-    refine ⟨∑ y, w y * b y, Finset.sum_pos' (fun y _ ↦ mul_nonneg (hw0 y).le (hb y).1)
-      ⟨x, Finset.mem_univ x, by simp [hbx, hw0 x]⟩, ?_⟩
-    rw [measureReal_def, FunLike.coe_sum, Finset.sum_apply, ENNReal.toReal_sum fun y _ ↦ by
-      simp [ENNReal.mul_eq_top]]
-    simp [hb, hw0', -dirac_apply]
-  · rw [tvDist_comm]
-    linarith [tvDist_div_two_le_of_smul_le hle]
+  refine ⟨ν, hν, exists_rat_measureReal_singleton_sum_smul_dirac hw0, ?_⟩
+  rw [tvDist_comm]
+  linarith [tvDist_div_two_le_of_smul_le hle]
 
 end RationalWeights
 
