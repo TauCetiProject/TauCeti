@@ -390,7 +390,6 @@ theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlg
     (map f) (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr hdeg)),
     hcyc', ?_⟩
   rw [← cohomologyMap_inverseCartier, ← hfix, DGAlgHom.cohomologyMap_mk]
-  exact congrArg _ (Subtype.ext (DGAlgHom.cyclesMap_apply_coe (map f) ⟨ω, hcyc⟩).symm)
   exact congrArg _ (Subtype.ext ((map f).cyclesMap_apply_coe ⟨ω, hcyc⟩).symm)
 
 end Naturality
