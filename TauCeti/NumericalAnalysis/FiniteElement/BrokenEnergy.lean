@@ -38,7 +38,7 @@ variable {d : ℕ} [NeZero d] (M : SimplicialMesh d)
 
 /-- If the partial derivatives vanish on each cell and the jump vanishes on each
 facet, the cell polynomials are zero. The exterior polynomial on the boundary is zero. -/
-theorem eq_zero_of_gradient_and_jump_eq_zero {v : Fin M.numCells → MvPolynomial (Fin d) ℝ}
+theorem eq_zero_of_pderiv_eq_zero_of_jumpPoly_eq_zero {v : Fin M.numCells → MvPolynomial (Fin d) ℝ}
     (hg : ∀ i l, EqOn (polynomialEvalₗ (Fin d) (pderiv l (v i))) 0 (M.cell i).closedInterior)
     (hj : ∀ i a, EqOn (polynomialEvalₗ (Fin d) (M.jumpPoly v i a)) 0
       ((M.cell i).faceOpposite a).closedInterior) :
@@ -68,7 +68,7 @@ theorem eq_zero_of_gradient_and_jump_eq_zero {v : Fin M.numCells → MvPolynomia
 /-- The broken gradient energy plus the weighted jump penalty vanishes precisely at
 zero. Each orientation of an interior facet may have its own positive weight. In dimension
 one the facet integrals use counting measure. -/
-theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
+theorem sum_setIntegral_pderiv_sq_add_jumpPoly_sq_eq_zero_iff
     {w : Fin M.numCells → Fin (d + 1) → ℝ} (hw : ∀ i a, 0 < w i a)
     (v : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
     (∑ i, ∑ l, ∫ x in (M.cell i).closedInterior,
@@ -85,7 +85,7 @@ theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
         | apply mul_nonneg (hw _ _).le
         | exact integral_nonneg fun _ ↦ sq_nonneg _) only [add_eq_zero_iff_of_nonneg_left,
       Finset.sum_eq_zero_iff_of_nonneg, Finset.mem_univ, forall_const] at h
-    apply M.eq_zero_of_gradient_and_jump_eq_zero
+    apply M.eq_zero_of_pderiv_eq_zero_of_jumpPoly_eq_zero
     · intro i l
       apply ((M.cell i).setIntegral_sq_eq_zero_iff
         (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn).mp
@@ -96,8 +96,6 @@ theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
         (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn).mp
       exact (mul_eq_zero.mp (h.2 i a)).resolve_left (hw i a).ne'
   · rintro rfl
-    have h (i a) : M.jumpPoly 0 i a = 0 := by
-      simpa only [sub_self] using M.jumpPoly_sub 0 0 i a
-    simp [h]
+    simp
 
 end TauCeti.SimplicialMesh

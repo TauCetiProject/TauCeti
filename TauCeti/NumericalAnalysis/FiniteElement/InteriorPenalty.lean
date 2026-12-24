@@ -177,6 +177,11 @@ theorem jumpPoly_sub (u w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fi
   cases h : M.neighbor i a <;>
     simp only [jumpPoly, h, Option.elim_none, Option.elim_some, Pi.sub_apply] <;> ring
 
+/-- The zero family of cell polynomials has zero jump on every facet. -/
+@[simp]
+theorem jumpPoly_zero (i : Fin M.numCells) (a : Fin (d + 1)) : M.jumpPoly 0 i a = 0 := by
+  simpa only [sub_self] using M.jumpPoly_sub 0 0 i a
+
 /-- The average of the normal derivative is additive in the broken polynomial. -/
 theorem avgNormalDeriv_add (u w : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells)
     (a : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) :
