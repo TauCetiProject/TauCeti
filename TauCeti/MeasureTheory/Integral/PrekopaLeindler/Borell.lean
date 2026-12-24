@@ -123,13 +123,13 @@ private theorem rpow_le_exp {u : ℝ} (hu : 1 ≤ u) :
 
 /-- Chebyshev's inequality for a seminorm: the mass outside the `p`-ball of radius `9 ^ (1 / q)`
 times the `L^q` norm of `p` is at most `1 / 9`. For `q = ∞` the radius is the `L^∞` norm itself. -/
-private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) (hp : Measurable p) {q : ℝ≥0∞}
+private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) {q : ℝ≥0∞}
     (hq : q ≠ 0) (hσ0 : eLpNorm p q μ ≠ 0) (hσ : eLpNorm p q μ ≠ ∞) :
     μ (p.closedBall 0 (9 ^ (1 / q.toReal) * (eLpNorm p q μ).toReal))ᶜ ≤ 9⁻¹ := by
   rcases eq_or_ne q ∞ with rfl | hq'
   · refine (measure_mono_null (fun x hx ↦ ?_)
       (ae_iff.1 (ae_le_eLpNormEssSup (f := p) (μ := μ)))).trans_le zero_le
-    rw [eLpNorm_exponent_top hp.aestronglyMeasurable] at hx hσ
+    rw [eLpNorm_exponent_top (aestronglyMeasurable_of_eLpNorm_ne_top hσ)] at hx hσ
     simpa [Real.eNorm_eq_ofReal (apply_nonneg p x), ENNReal.lt_ofReal_iff_toReal_lt hσ] using hx
   set σ := eLpNorm p q μ
   set K : ℝ := 9 ^ (1 / q.toReal)
@@ -153,11 +153,11 @@ private theorem measure_compl_closedBall_le (p : Seminorm ℝ E) (hp : Measurabl
           one_div_mul_cancel hq0.ne', Real.rpow_one, ENNReal.ofReal_ofNat]
 
 omit [AddCommGroup E] [Module ℝ E] in
-/-- A measurable set of probability at least `8 / 9` has positive measure, and its complement has
-at most `1 / 8` of its measure. -/
+/-- A null-measurable set of probability at least `8 / 9` has positive measure, and its complement
+has at most `1 / 8` of its measure. -/
 private theorem measure_ne_zero_and_measure_compl_div_le [IsProbabilityMeasure μ] {A : Set E}
-    (hA : MeasurableSet A) (hAc : μ Aᶜ ≤ 9⁻¹) : μ A ≠ 0 ∧ μ Aᶜ / μ A ≤ 8⁻¹ := by
-  have hcompl := measureReal_add_measureReal_compl (μ := μ) hA
+    (hA : NullMeasurableSet A μ) (hAc : μ Aᶜ ≤ 9⁻¹) : μ A ≠ 0 ∧ μ Aᶜ / μ A ≤ 8⁻¹ := by
+  have hcompl := measureReal_add_measureReal_compl₀ (μ := μ) hA
   rw [probReal_univ] at hcompl
   have hAc' : μ.real Aᶜ ≤ 9⁻¹ := by
     simpa [measureReal_def] using ENNReal.toReal_mono (by simp) hAc
@@ -170,12 +170,11 @@ private theorem measure_ne_zero_and_measure_compl_div_le [IsProbabilityMeasure �
 
 /-- **Exponential tails of seminorms.** Let `μ` be a probability measure with the
 Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
-measure, let `p` be a measurable seminorm, and let `q ∈ (0, ∞]`. Then
+measure, let `p` be a seminorm, and let `q ∈ (0, ∞]`. Then
 `μ {x | t * ‖p‖_{L^q(μ)} < p x} ≤ exp (1 - t / 9 ^ (1 / q))` for every real `t`. The constant
 `9 ^ (1 / q)` is `3` for `q = 2`, and `1` for `q = ∞`. -/
 theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm ℝ E)
-    (hp : Measurable p) (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞}
-    (hq : q ≠ 0) (t : ℝ) :
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : q ≠ 0) (t : ℝ) :
     μ {x | ENNReal.ofReal t * eLpNorm p q μ < ENNReal.ofReal (p x)} ≤
       ENNReal.ofReal (Real.exp (1 - t / 9 ^ (1 / q.toReal))) := by
   set σ := eLpNorm p q μ
@@ -193,12 +192,13 @@ theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm 
     refine (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hae)).trans_le (by positivity)
     simp only [mem_ofPred_eq, hσ0, mul_zero, ENNReal.ofReal_pos] at hx
     simpa using hx.ne'
-  have hball (r : ℝ) : MeasurableSet (p.closedBall 0 r) := by
+  have hp := (aestronglyMeasurable_of_eLpNorm_ne_top hσ).aemeasurable
+  have hball (r : ℝ) : NullMeasurableSet (p.closedBall 0 r) μ := by
     rw [closedBall_zero_eq]
-    exact hp measurableSet_Iic
+    exact hp.nullMeasurableSet_preimage measurableSet_Iic
   set A := p.closedBall 0 (K * σ.toReal)
   obtain ⟨hA0, hratio⟩ :=
-    measure_ne_zero_and_measure_compl_div_le (hball _) (measure_compl_closedBall_le p hp hq hσ0 hσ)
+    measure_ne_zero_and_measure_compl_div_le (hball _) (measure_compl_closedBall_le p hq hσ0 hσ)
   -- Apply Borell's lemma to the dilate `(t / K) • A`, which is the `p`-ball of radius `t * σ`.
   have hu : 1 ≤ t / K := (one_le_div hK).2 ht
   have hsmul : (t / K) • A = p.closedBall 0 (t * σ.toReal) := by
@@ -213,8 +213,8 @@ theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (p : Seminorm 
     ((div_le_one (by linarith)).2 (by linarith))
   calc μ {x | ENNReal.ofReal t * σ < ENNReal.ofReal (p x)} = μ ((t / K) • A)ᶜ := by rw [hset]
     _ ≤ μ A * (μ Aᶜ / μ A) ^ ((t / K + 1) / 2) :=
-        hPL.measure_compl_smul_le hu (hball _).nullMeasurableSet
-          (by rw [hsmul]; exact (hball _).nullMeasurableSet) (p.convex_closedBall 0 _)
+        hPL.measure_compl_smul_le hu (hball _) (by rw [hsmul]; exact hball _)
+          (p.convex_closedBall 0 _)
           (fun x hx ↦ p.neg_mem_closedBall_zero.2 hx) hA0 (measure_ne_top μ A)
     _ ≤ 1 * 8⁻¹ ^ ((t / K + 1) / 2) := by
         gcongr
@@ -231,16 +231,25 @@ variable {E : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : M
 
 /-- **Exponential tails of linear functionals.** Let `μ` be a probability measure with the
 Prékopa–Leindler property at every weight in `[0, 1]`, for instance a log-concave probability
-measure, let `ℓ` be a measurable linear functional, and let `q ∈ (0, ∞]`. Then
+measure, let `ℓ` be a linear functional, and let `q ∈ (0, ∞]`. Then
 `μ {x | t * ‖ℓ‖_{L^q(μ)} < |ℓ x|} ≤ exp (1 - t / 9 ^ (1 / q))` for every real `t`. For `q = 2` the
 bound is `exp (1 - t / 3)`, the `ψ₁` tail estimate for `ℓ` in terms of its `L²` norm. -/
 theorem measure_setOf_mul_eLpNorm_lt_le [IsProbabilityMeasure μ] (ℓ : E →ₗ[ℝ] ℝ)
-    (hℓ : Measurable ℓ) (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ)
-    {q : ℝ≥0∞} (hq : q ≠ 0) (t : ℝ) :
+    (hμ : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → μ.HasPrekopaLeindler θ) {q : ℝ≥0∞} (hq : q ≠ 0) (t : ℝ) :
     μ {x | ENNReal.ofReal t * eLpNorm ℓ q μ < ‖ℓ x‖ₑ} ≤
       ENNReal.ofReal (Real.exp (1 - t / 9 ^ (1 / q.toReal))) := by
-  have h := ((normSeminorm ℝ ℝ).comp ℓ).measure_setOf_mul_eLpNorm_lt_le hℓ.norm hμ hq t
-  simpa only [Seminorm.coe_comp, coe_normSeminorm, Function.comp_def, ofReal_norm,
-    eLpNorm_norm _ hℓ.aestronglyMeasurable] using h
+  by_cases hℓ : AEStronglyMeasurable ℓ μ
+  · have h := ((normSeminorm ℝ ℝ).comp ℓ).measure_setOf_mul_eLpNorm_lt_le hμ hq t
+    simpa only [Seminorm.coe_comp, coe_normSeminorm, Function.comp_def, ofReal_norm,
+      eLpNorm_norm _ hℓ] using h
+  -- Otherwise `‖ℓ‖_{L^q(μ)} = ∞`, so the set is empty for `t > 0`, and the bound is `≥ 1` else.
+  rw [eLpNorm_of_not_aestronglyMeasurable hℓ]
+  rcases le_or_gt t 0 with ht | ht
+  · refine prob_le_one.trans ?_
+    rw [← ENNReal.ofReal_one]
+    exact ENNReal.ofReal_le_ofReal (Real.one_le_exp (by
+      have : t / 9 ^ (1 / q.toReal) ≤ 0 := div_nonpos_of_nonpos_of_nonneg ht (by positivity)
+      linarith))
+  · simp [ENNReal.mul_top (ENNReal.ofReal_pos.2 ht).ne']
 
 end LinearMap
