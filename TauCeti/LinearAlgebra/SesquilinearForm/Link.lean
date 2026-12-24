@@ -21,7 +21,8 @@ exchanging the negative coordinates between the two copies turns this relation i
 isotropic subspace for the double of the corresponding positive form.
 
 The reduced relation, its invariance under automorphisms acting trivially on `Aᗮ/A` and its
-isotropy hold over any commutative ring; the dimension count and the isometry need a field.
+isotropy hold over any commutative ring; the dimension count, the equality of the relation with its
+own orthogonal and the isometry need a field.
 
 This construction and coordinate exchange are used for Bessel links in lsernau/grh-lean,
 revision `72fead1`, `grh/src/New/Spanning/Unfolding/Link.lean` (`New.Filling.linkIsometry`).
@@ -147,6 +148,39 @@ theorem finrank_isometryLink [FiniteDimensional K V] {τ : K ≃+* K}
   rw [hc] at he
   dsimp only [D, E] at hd hl
   -- The dimension of the intersection `E` cancels between the source and kernel dimensions.
+  omega
+
+/-- **The link is a Lagrangian.** For a left-separating form `B` and an isotropic subspace `A`, if
+`r` realizes `Aᗮ/A` as `X` and carries `B` to the form `C`, the link is its own orthogonal for the
+double of `C`. -/
+theorem isometryLink_eq_orthogonalBilin_doubled [FiniteDimensional K V] {τ : K ≃+* K}
+    (B : V →ₛₗ[τ.toRingHom] V →ₗ[K] K) {A : Submodule K V}
+    (r : A.orthogonalBilin B →ₗ[K] X) (g : B.isometryGroup) {C : X →ₛₗ[τ.toRingHom] X →ₗ[K] K}
+    (hB : B.SeparatingLeft) (hA : A ≤ A.orthogonalBilin B) (hr : Function.Surjective r)
+    (hker : r.ker = A.comap (A.orthogonalBilin B).subtype)
+    (hform : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) :
+    B.isometryLink A r g.val = (B.isometryLink A r g.val).orthogonalBilin C.doubled := by
+  have : FiniteDimensional K X := FiniteDimensional.of_surjective r hr
+  -- A vector of `Aᗮ` orthogonal to `Aᗮ` lies in `A`, so `C` is left-separating.
+  have hC : C.SeparatingLeft := by
+    intro z hz
+    obtain ⟨x, rfl⟩ := hr z
+    have hle : A.orthogonalBilin B ≤ (A ⊔ K ∙ (x : V)).orthogonalBilin B := by
+      rw [orthogonalBilin_sup]
+      refine le_inf le_rfl fun y hy v hv ↦ ?_
+      obtain ⟨c, rfl⟩ := mem_span_singleton.1 hv
+      rw [map_smulₛₗ, LinearMap.smul_apply, ← hform x ⟨y, hy⟩, hz, smul_zero]
+    have h₁ := A.finrank_add_finrank_orthogonalBilin hB
+    have h₂ := (A ⊔ K ∙ (x : V)).finrank_add_finrank_orthogonalBilin hB
+    have h₃ := finrank_mono hle
+    have hx : A = A ⊔ K ∙ (x : V) := eq_of_le_of_finrank_le le_sup_left (by omega)
+    rw [← LinearMap.mem_ker, hker, mem_comap, coe_subtype]
+    exact hx.ge (mem_sup_right (mem_span_singleton_self _))
+  refine eq_of_le_of_finrank_eq (B.isometryLink_le_orthogonalBilin_doubled r g hform) ?_
+  have h := (B.isometryLink A r g.val).finrank_add_finrank_orthogonalBilin
+    (C.separatingLeft_doubled_iff.2 hC)
+  rw [finrank_prod, B.finrank_isometryLink r g hB hA hr hker] at h
+  rw [B.finrank_isometryLink r g hB hA hr hker]
   omega
 
 /-- When the middle form is the difference of two forms with anisotropic sum, exchange the
