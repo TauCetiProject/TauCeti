@@ -60,6 +60,6 @@ theorem finite_orbit_groupLike (x : GroupLike L (L ⊗[K] A)) :
   have hli : LinearIndependent L fun z : MulAction.orbit (L ≃ₐ[K] L) x ↦
       (⟨z.val.val, hmem z⟩ : LinearMap.range (N.subtype.baseChange L)) :=
     .of_comp (Submodule.subtype _) (linearIndep_groupLikeVal.comp _ Subtype.val_injective)
-  exact @Set.toFinite _ _ hli.finite
+  exact Set.finite_coe_iff.mp hli.finite
 
 end TauCeti.ScalarAut

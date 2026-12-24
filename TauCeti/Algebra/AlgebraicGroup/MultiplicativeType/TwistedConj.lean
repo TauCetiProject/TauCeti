@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
@@ -47,6 +46,8 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: some power `σⁿ` with `n ≠ 0` acts
   trivially on `X`.
+* `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
+  a cocharacter with a character is an average over the powers of `σ`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
   cocharacters are invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
@@ -120,6 +121,14 @@ noncomputable abbrev cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGro
     RationalCocharacterGroup k L H :=
   (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAverage l
 
+/-- If `σⁿ` fixes `λ` and `n ≠ 0`, the average of `λ` is the sum of the `σⁱ λ` for `i < n`, divided
+by `n`. -/
+theorem cocharacterAverage_eq {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0) {l : CocharacterGroup k L H}
+    (hl : IsPeriodicPt (cocharacterAut H σ) n l) :
+    cocharacterAverage σ l =
+      (∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l) ⊗ₜ (n : ℚ)⁻¹ :=
+  MulEquiv.intDualAverage_eq _ hn hl
+
 /-- The average of a cocharacter over the powers of `σ` is invariant under `σ`. -/
 @[simp]
 theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L)
@@ -133,6 +142,31 @@ theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L
     LinearMap.ext fun q ↦ Representation.trivial_apply ℤ σ q
   rw [rationalCocharacterRepresentation_def, tprod_apply, h, htriv, ← LinearMap.rTensor_def]
   exact MulEquiv.rTensor_intDualAddEquiv_intDualAverage _ l
+
+/-- If `σⁿ` fixes the characters and `n ≠ 0`, the pairing of the average of `λ` with a character `χ`
+is the average of the values of `λ` at the `σʲ χ` for `j < n`. -/
+theorem dualTensorHom_cocharacterAverage_apply {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0)
+    (hσ : ∀ χ : CharacterGroup k L H,
+      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ)
+    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
+    dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) =
+      (∑ j ∈ Finset.range n, l (.ofMul (σ ^ j • χ)) : ℤ) / n := by
+  have hsymm : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).symm =
+      MulDistribMulAction.toMulEquiv _ σ⁻¹ :=
+    MulEquiv.ext fun χ ↦ by
+      rw [MulDistribMulAction.toMulEquiv_symm_apply, MulDistribMulAction.toMulEquiv_apply]
+  -- as the average is invariant, `χ` can be replaced by `σ⁻¹ χ`
+  rw [← rationalCocharacterRepresentation_cocharacterAverage,
+    dualTensorHom_rationalCocharacterRepresentation_apply,
+    MulEquiv.dualTensorHom_intDualAverage_apply _ hn (MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ l),
+    ← Finset.sum_range_reflect, hsymm]
+  -- reversing the sum over a period turns `σ⁻¹` into `σ`
+  refine congrArg (fun m : ℤ ↦ (m : ℚ) / n) (Finset.sum_congr rfl fun j hj ↦
+    congrArg (fun x ↦ l (.ofMul x)) ?_)
+  have hj' : n - 1 - j + 1 + j = n := by grind
+  rw [MulDistribMulAction.iterate_toMulEquiv_apply, smul_smul, ← pow_succ, inv_pow,
+    inv_smul_eq_iff, smul_smul, ← pow_add, hj',
+    MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)]
 
 /-- The average of cocharacters is additive if the group of characters is finitely generated. -/
 theorem cocharacterAverage_add [Group.FG (CharacterGroup k L H)] (σ : L ≃ₐ[k] L)
@@ -324,9 +358,8 @@ theorem rationalCocharacterRepresentation_newtonCocharacter
 theorem newtonCocharacter_eq_zero_of_inv (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹)
     (c : (σ : L →ₐ[k] L).TwistedConjClasses H) : newtonCocharacter hsplit ho c = 0 := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  have h : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAddEquiv =
-    AddEquiv.neg _ := cocharacterAut_eq_neg_of_inv hinv
-  rw [newtonCocharacter_mk, cocharacterAverage, MulEquiv.intDualAverage_eq _ two_ne_zero (by
+  have h := cocharacterAut_eq_neg_of_inv hinv
+  rw [newtonCocharacter_mk, cocharacterAverage_eq two_ne_zero (by
     rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, iterate_one, h]
     simp), Finset.sum_range_succ, Finset.sum_range_one, h]
   simp

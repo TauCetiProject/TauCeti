@@ -134,31 +134,14 @@ theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
     · have hsucc : σ • σ ^ i • w = σ ^ (i + 1) • w := by
         rw [pow_succ']
         exact (mul_smul σ (σ ^ i) w).symm
-      rw [iterate_succ_apply', h w hw, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
-        ScalarAut.smul_smulₛₗ, map_smul, hsucc, Comodule.endOfPoint_eq_smul_of_mem_weightSpace _
-          (Comodule.smul_mem_groupLikeWeightSpace (σ ^ (i + 1)) hw), smul_smul, Units.val_mul,
-        val_splitPointsMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass]
-
-/-- If `σⁿ` fixes the characters, the average of a cocharacter `λ` is computed by the values of `λ`
-at the `σʲ χ` for `1 ≤ j ≤ n`. -/
-private theorem sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage {n : ℕ} (hn : n ≠ 0)
-    (hσ : ∀ χ : CharacterGroup k L H,
-      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ)
-    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
-    ((∑ j ∈ Finset.range n, l (.ofMul (σ ^ (j + 1) • χ)) : ℤ) : ℚ) =
-      n * dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
-  rw [MulEquiv.dualTensorHom_intDualAverage_apply _ hn
-      (MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ l),
-    mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), ← Finset.sum_range_reflect]
-  -- reversing the sum over a period turns `σ` into `σ⁻¹`
-  refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ congrArg (fun x ↦ l (.ofMul x)) ?_)
-  have hsymm : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).symm =
-      MulDistribMulAction.toMulEquiv _ σ⁻¹ :=
-    MulEquiv.ext fun χ ↦ by
-      rw [MulDistribMulAction.toMulEquiv_symm_apply, MulDistribMulAction.toMulEquiv_apply]
-  have hj' : j + (n - 1 - j + 1) = n := by grind
-  rw [hsymm, MulDistribMulAction.iterate_toMulEquiv_apply, inv_pow, eq_inv_smul_iff, smul_smul,
-    ← pow_add, hj', MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)]
+      have hΦ : (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)
+          ((N : L) • σ ^ i • w) = σ N • Comodule.endOfPoint V b.ofConv (σ ^ (i + 1) • w) := by
+        rw [LinearMap.comp_apply, ScalarAut.semilinearMap_apply, ScalarAut.smul_smulₛₗ, map_smul,
+          hsucc]
+      rw [iterate_succ_apply', h w hw, hΦ, Comodule.endOfPoint_eq_smul_of_mem_weightSpace _
+        (Comodule.smul_mem_groupLikeWeightSpace (σ ^ (i + 1)) hw)]
+      simp only [smul_smul, Units.val_mul, val_splitPointsMulEquiv_apply, Units.coe_map,
+        MonoidHom.coe_ofClass]
 
 /-- **The Newton cocharacter gives the slopes of all representations.** Let `T = Spec H` be an
 affine group over `k` which splits over `L`, with finitely generated group of characters over `L`.
@@ -187,7 +170,14 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
     rw [Module.Basis.unitsSMul_apply]
     exact Submodule.smul_mem _ _ (he i).1
   refine ⟨s, e.unitsSMul z, χ, n, a, Nat.pos_of_ne_zero hn, hw, fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [newtonCocharacter_mk, ← sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage hn hσ, ← hN i]
+  · have hinv (l : CocharacterGroup k L H) :
+        dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (σ • χ i)) =
+          dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (χ i)) := by
+      conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
+        dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
+    rw [newtonCocharacter_mk, ← hinv, dualTensorHom_cocharacterAverage_apply hn hσ,
+      mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
+    simp only [a, hN, pow_succ, mul_smul]
   · rw [h i _ (hw i), Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ, (he i).2,
       smul_smul, smul_smul]
     have hzi : N i * (Units.map (σ : L →* L))^[n] (z i) = π ^ a i * z i := by

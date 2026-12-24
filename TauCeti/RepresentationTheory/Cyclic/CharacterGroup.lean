@@ -207,7 +207,9 @@ theorem ker_toIntDual_subset_range_commutatorMap [Module.Projective ℤ (Additiv
       exact ⟨.ofMul z, by simp [(hf z).trans hz]⟩)
   let c : X →* U := MonoidHom.toAdditive.symm c'.toAddMonoidHom
   have hc : f.comp c = b := MonoidHom.ext fun x ↦ by
-    simpa [c] using congr(($hc' (.ofMul x)).toMul)
+    simpa only [c, comp_apply, toAdditive_symm_apply_apply, LinearMap.toAddMonoidHom_coe,
+      LinearMap.comp_apply, AddMonoidHom.coe_toIntLinearMap, toAdditive_apply_apply,
+      toMul_ofMul] using congr(($hc' (.ofMul x)).toMul)
   refine ⟨c, MonoidHom.ext fun x ↦ ?_⟩
   rw [commutatorMap_apply, div_apply, iterate_conjComp_apply_apply,
     ((hs x).to_leftInverse (LeftInverse.iterate s.symm_apply_apply n)).eq, ← hc, comp_apply, hf,
@@ -306,14 +308,7 @@ theorem intDualAverage_add {l m : Module.Dual ℤ (Additive X)}
 theorem rTensor_intDualAddEquiv_intDualAverage (l : Module.Dual ℤ (Additive X)) :
     s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.rTensor ℚ (s.intDualAverage l) =
       s.intDualAverage l := by
-  have h (x : ℚ ⊗[ℤ] Module.Dual ℤ (Additive X)) :
-      s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.rTensor ℚ (TensorProduct.comm ℤ ℚ _ x) =
-        TensorProduct.comm ℤ ℚ _
-          (s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.baseChange ℚ x) := by
-    induction x with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul q m => simp
-  rw [intDualAverage, h]
+  rw [intDualAverage, LinearMap.rTensor_comm, ← LinearMap.baseChange_eq_lTensor]
   exact congrArg _ (MonoidHom.baseChange_newtonPoint_constVAddHom _ l)
 
 /-- If `sⁿ λ = λ`, the pairing of the average of `λ` with `x` is the average of `λ(s⁻ⁱ x)` over

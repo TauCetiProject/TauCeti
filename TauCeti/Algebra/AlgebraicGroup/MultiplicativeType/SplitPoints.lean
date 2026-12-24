@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.RationalCocharacter
 public import TauCeti.RepresentationTheory.Cyclic.CharacterGroup
 
 /-!
@@ -28,9 +29,6 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 ## Main definitions
 
-* `TauCeti.MultiplicativeType.CharacterGroup`, `TauCeti.MultiplicativeType.CocharacterGroup`,
-  `TauCeti.MultiplicativeType.RationalCocharacterGroup`: the groups `X`, `Hom(X, ℤ)` and
-  `Hom(X, ℤ) ⊗ ℚ` of characters, cocharacters and rational cocharacters over `L`.
 * `TauCeti.MultiplicativeType.SplitsOver`: the condition that the group-like elements span
   `L ⊗[k] H`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv`: the isomorphism from the group of points
@@ -54,23 +52,6 @@ section Defs
 
 variable (k L H : Type*) [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
   [HopfAlgebra k H]
-
-/-- The group of characters over `L` of the affine group `Spec H` over `k`: the group-like elements
-of `L ⊗[k] H`. -/
-abbrev CharacterGroup : Type _ :=
-  GroupLike L (L ⊗[k] H)
-
-/-- The group `Hom(X, ℤ)`, for the group `X` of characters over `L` of the affine group `Spec H`
-over `k`. If `Spec H` is a torus which splits over `L`, this is its group of cocharacters
-over `L`. -/
-abbrev CocharacterGroup : Type _ :=
-  Module.Dual ℤ (Additive (CharacterGroup k L H))
-
-/-- The group `Hom(X, ℤ) ⊗ ℚ`, for the group `X` of characters over `L` of the affine group `Spec H`
-over `k`. If `Spec H` is a torus which splits over `L`, this is its group of rational cocharacters
-over `L`. -/
-abbrev RationalCocharacterGroup : Type _ :=
-  CocharacterGroup k L H ⊗[ℤ] ℚ
 
 /-- The affine group `Spec H` over `k` **splits over** `L`: the group-like elements span
 `L ⊗[k] H`. If `L` has no zero divisors and `L ⊗[k] H` is torsion-free over `L`, for instance if `L`
@@ -133,7 +114,9 @@ theorem splitPointsMulEquiv_comp_mapValue (σ : L ≃ₐ[k] L) :
     | tmul a h => simp
   have h := hσ (σ⁻¹ • χ).val
   rw [← ScalarAut.val_smul, smul_inv_smul] at h
-  simpa using h
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
+    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
+    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul] using h
 
 end Frobenius
 

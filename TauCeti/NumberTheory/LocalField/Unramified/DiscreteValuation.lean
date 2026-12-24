@@ -41,8 +41,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
   `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of
   `Breve E` and are not squares in `Breve E`.
-* `TauCeti.MaxUnramifiedCompletion.ordHom_algebraMap`: uniformizers of `E` have normalized
-  valuation `1` in `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.ordHom_algebraMap_of_isUniformizer`: uniformizers of `E` have
+  normalized valuation `1` in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -210,7 +210,7 @@ theorem ordHom_eq_one_iff {u : (Breve E)ˣ} :
     Valuation.discreteNormalization_eq_one_iff]
 
 /-- The uniformizers of `E` have normalized valuation `1` in `Breve E`. -/
-theorem ordHom_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
+theorem ordHom_algebraMap_of_isUniformizer {π : Eˣ} (hπ : IsUniformizer E π) :
     ordHom E (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
   refine Multiplicative.toAdd.injective ?_
   rw [toAdd_ordHom_apply, Units.coe_map, MonoidHom.coe_ofClass]
@@ -221,7 +221,8 @@ variable (E) in
 theorem ordHom_surjective : Function.Surjective (ordHom E) := by
   obtain ⟨π, hπ⟩ := exists_isUniformizer E
   exact fun m ↦ ⟨Units.map (algebraMap E (Breve E) : E →* Breve E) π ^ m.toAdd, by
-    rw [map_zpow, ordHom_algebraMap hπ, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]⟩
+    rw [map_zpow, ordHom_algebraMap_of_isUniformizer hπ, ← ofAdd_zsmul, smul_eq_mul, mul_one,
+      ofAdd_toAdd]⟩
 
 end TauCeti.MaxUnramifiedCompletion
 

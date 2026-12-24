@@ -111,7 +111,7 @@ theorem torusKottwitzEquiv_symm_mk {π : Eˣ} (hπ : IsUniformizer E π)
         (Coinvariants.mk (cocharacterAut H (frobenius E)).zpowersRepresentation l) =
       .mk _ (pointOfCocharacter hsplit (Units.map (algebraMap E (Breve E) : E →* Breve E) π)
         (.ofAdd l)) :=
-  twistedConjClassesEquivCoinvariants_symm_mk hsplit _ _ _ (ordHom_algebraMap hπ) l
+  twistedConjClassesEquivCoinvariants_symm_mk hsplit _ _ _ (ordHom_algebraMap_of_isUniformizer hπ) l
 
 end Kottwitz
 
@@ -161,7 +161,8 @@ theorem isSlopeCocharacter_torusNewtonPoint (V : Type*) [AddCommGroup V] [Module
     IsSlopeCocharacter V (frobenius E) (algebraMap E (Breve E) π) b
       (torusNewtonPoint hsplit (.mk _ b)) :=
   isSlopeCocharacter_newtonCocharacter hsplit ordHom_comp_frobenius
-    (fun _ hn ↦ ker_ordHom_subset_range_commutatorMap_iterate hn) (ordHom_algebraMap hπ) b
+    (fun _ hn ↦ ker_ordHom_subset_range_commutatorMap_iterate hn)
+    (ordHom_algebraMap_of_isUniformizer hπ) b
 
 /-! ### Frobenius acting by inversion -/
 
