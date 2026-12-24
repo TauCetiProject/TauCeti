@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
 # Upper triangular gauge transformations of connection matrices
@@ -23,7 +23,9 @@ entries. Upper unitriangular matrices preserve the trace and the unit upper Hess
 
 * `Derivation.isUpperTriangular_matrixRightLogDeriv`, `Derivation.matrixRightLogDeriv_apply_self`:
   the right logarithmic derivative of an upper triangular matrix.
-* `Derivation.trace_matrixGauge`: the trace of a gauge transform by an upper triangular matrix.
+* `Derivation.trace_matrixRightLogDeriv_upperTriangular`,
+  `Derivation.trace_matrixGauge_of_mem_upperUnitriangularGroup`: its trace, and the invariance of the
+  trace of a connection matrix under upper unitriangular gauge transformations.
 * `Derivation.isUpperHessenberg_matrixGauge`, `Derivation.matrixGauge_apply_succ`: gauge transforms
   of upper Hessenberg matrices, and their subdiagonal entries.
 * `Derivation.isUnitUpperHessenberg_matrixGauge`: gauge transforms of unit upper Hessenberg matrices
@@ -59,12 +61,11 @@ theorem matrixRightLogDeriv_apply_self (g : upperTriangularGroup ι B) (i : ι) 
   rw [Units.eq_mul_inv_iff_mul_eq, UpperTriangularGroup.diag_apply_val]
   simpa using h.symm
 
-/-- The trace of a connection matrix changes under an upper triangular gauge transformation by the
+/-- The trace of the right logarithmic derivative of an upper triangular matrix is the sum of the
 logarithmic derivatives of its diagonal entries. -/
-theorem trace_matrixGauge (g : upperTriangularGroup ι B) (A : Matrix ι ι B) :
-    (D.matrixGauge g A).trace = A.trace -
+theorem trace_matrixRightLogDeriv_upperTriangular (g : upperTriangularGroup ι B) :
+    (D.matrixRightLogDeriv (g : GL ι B)).trace =
       ∑ i, D (UpperTriangularGroup.diag g i) * ↑(UpperTriangularGroup.diag g i)⁻¹ := by
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, trace_sub, trace_units_conj]
   simp only [trace, diag_apply, matrixRightLogDeriv_apply_self]
 
 /-- The trace of a connection matrix is invariant under upper unitriangular gauge
@@ -74,7 +75,9 @@ theorem trace_matrixGauge_of_mem_upperUnitriangularGroup {g : GL ι B}
     (D.matrixGauge g A).trace = A.trace := by
   have hg' := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg
   have hd := (UpperTriangularGroup.diag_eq_one_iff (g := ⟨g, hg'⟩)).2 hg
-  simpa [hd] using D.trace_matrixGauge ⟨g, hg'⟩ A
+  have h := D.trace_matrixRightLogDeriv_upperTriangular ⟨g, hg'⟩
+  rw [D.trace_matrixGauge, h, hd]
+  simp
 
 variable [SuccOrder ι]
 

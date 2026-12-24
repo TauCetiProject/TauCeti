@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.RingTheory.Derivation.Basic
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 

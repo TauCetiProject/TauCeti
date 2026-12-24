@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Module
 public import TauCeti.Algebra.OreExtension.Degree
-public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Connection
 
 /-!
 # Eliminating a first-order system to a scalar differential equation
@@ -27,20 +25,17 @@ Here monic of degree `m + 1` means that the coefficient of `Xᵐ⁺¹` is `1` an
 vanish; if `B` is nontrivial, the degree is then exactly `m + 1`.
 
 The operators live in the ring `D.OperatorRing` of differential operators `∑ bᵢ Xⁱ` over `B`, in
-which `X b = b X + b'`. The systems are considered for vectors with entries in any left module `M`
-over this ring. For `M = B` the variable `X` acts by `D`, and for `M = D.OperatorRing` the vector
+which `X b = b X + b'`. The connection operator `y ↦ y' + A y` (`Derivation.matrixConnection`) is
+considered for vectors with entries in any left module `M` over this ring. For `M = B` the variable `X` acts by `D`, and for `M = D.OperatorRing` the vector
 `(P₀, …, Pₘ)` is itself the universal solution of the equations of positive index.
 
 ## Main definitions
 
-* `Derivation.matrixConnection D A`: the connection operator `y ↦ y' + A y`.
 * `Derivation.eliminationVector D A`: the operators `(P₀, …, Pₘ)`, with `Pₘ = 1`.
 * `Derivation.scalarOperator D A`: the scalar operator `L`.
 
 ## Main results
 
-* `Derivation.matrixConnection_matrixGauge`: the gauge transform of `A` by `g` corresponds to
-  conjugating the connection operator by `g`.
 * `Derivation.forall_matrixConnection_succ_eq_zero_iff`: the equations of positive index are
   equivalent to `yᵢ = Pᵢ yₘ`.
 * `Derivation.matrixConnection_eq_zero_iff`: the solutions of the system are the vectors
@@ -65,70 +60,6 @@ open scoped Matrix.Module
 namespace Derivation
 
 variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivation R B B)
-
-/-- Regarding matrices over `B` as matrices of differential operators is multiplicative. -/
-theorem OperatorRing.map_C_mul {l m n : Type*} [Fintype m] (N : Matrix l m B) (N' : Matrix m n B) :
-    (N * N').map (C : B → D.OperatorRing) = N.map C * N'.map C := by
-  have hC : ⇑(CRingHom : B →+* D.OperatorRing) = C := funext CRingHom_eq_C
-  rw [← hC, Matrix.map_mul]
-
-section Connection
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {M : Type*} [AddCommGroup M] [Module D.OperatorRing M]
-
-/-- The connection operator `D + A` on vectors with entries in a left module `M` over the
-differential operators, where `D` acts through `X`: the `i`-th entry of the image of `y` is
-`X • yᵢ + ∑ⱼ Aᵢⱼ • yⱼ`. For `M = B` this is the operator `y ↦ y' + A y`
-(`Derivation.matrixConnection_eq`). -/
-def matrixConnection (A : Matrix ι ι B) : (ι → M) →+ (ι → M) where
-  toFun y := (X : D.OperatorRing) • y + A.map (C : B → D.OperatorRing) • y
-  map_zero' := by simp
-  map_add' y z := by simp only [smul_add]; abel
-
-theorem matrixConnection_def (A : Matrix ι ι B) (y : ι → M) :
-    D.matrixConnection A y = (X : D.OperatorRing) • y + A.map (C : B → D.OperatorRing) • y :=
-  (rfl)
-
-theorem matrixConnection_apply (A : Matrix ι ι B) (y : ι → M) (i : ι) :
-    D.matrixConnection A y i =
-      (X : D.OperatorRing) • y i + ∑ j, (C (A i j) : D.OperatorRing) • y j := by
-  simp [matrixConnection_def]
-
-/-- On vectors with entries in `B`, the connection operator is `y ↦ y' + A y`. -/
-theorem matrixConnection_eq (A : Matrix ι ι B) (y : ι → B) :
-    D.matrixConnection A y = D ∘ y + A.mulVec y := by
-  ext i
-  simp [matrixConnection_apply, Matrix.mulVec, dotProduct]
-
-/-- The connection operator commutes with maps of modules over the differential operators. -/
-theorem matrixConnection_comp {M' : Type*} [AddCommGroup M'] [Module D.OperatorRing M']
-    (f : M →ₗ[D.OperatorRing] M') (A : Matrix ι ι B) (y : ι → M) :
-    D.matrixConnection A (f ∘ y) = f ∘ D.matrixConnection A y := by
-  ext i
-  simp [matrixConnection_apply]
-
-/-- **Gauge equivariance**: the connection operator of the gauge transform `g A g⁻¹ - (Dg) g⁻¹`
-is the conjugate `g (D + A) g⁻¹`. -/
-theorem matrixConnection_matrixGauge (g : Matrix.GeneralLinearGroup ι B) (A : Matrix ι ι B)
-    (y : ι → M) :
-    D.matrixConnection (D.matrixGauge g A) ((g : Matrix ι ι B).map (C : B → D.OperatorRing) • y) =
-      (g : Matrix ι ι B).map (C : B → D.OperatorRing) • D.matrixConnection A y := by
-  have hX : (X : D.OperatorRing) • (g : Matrix ι ι B).map (C : B → D.OperatorRing) • y =
-      (g : Matrix ι ι B).map (C : B → D.OperatorRing) • (X : D.OperatorRing) • y +
-        ((g : Matrix ι ι B).map D).map (C : B → D.OperatorRing) • y := by
-    ext i
-    simp only [Pi.smul_apply, Pi.add_apply, Matrix.Module.smul_apply, Finset.smul_sum,
-      Matrix.map_apply, ← Finset.sum_add_distrib, ← mul_smul, OperatorRing.X_mul_C, add_smul]
-  have hA : D.matrixGauge g A * (g : Matrix ι ι B) =
-      (g : Matrix ι ι B) * A - (g : Matrix ι ι B).map D := by
-    rw [D.matrixGauge_eq_iff.1 rfl, sub_sub_cancel]
-  rw [matrixConnection_def, hX, ← mul_smul, ← OperatorRing.map_C_mul, hA,
-    Matrix.map_sub _ (map_sub C), OperatorRing.map_C_mul, sub_smul, mul_smul,
-    matrixConnection_def, smul_add]
-  abel
-
-end Connection
 
 /-! ### Elimination -/
 
@@ -316,7 +247,7 @@ in that degree. -/
 theorem coeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {k : ℕ} (hk : m < k) :
     coeff (D.scalarOperator A) k = if k = m + 1 then 1 else 0 := by
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-  rw [scalarOperator_def, ← OperatorRing.C_neg_one_pow, coeff_C_mul,
+  rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul,
     D.coeff_matrixConnection_zero (fun i k hk ↦ D.coeff_eliminationVector A i hk) (by omega)]
   by_cases h : k = m <;> simp [h, ← mul_pow]
 
@@ -360,13 +291,13 @@ private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (
 @[simp]
 theorem coeff_scalarOperator_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     coeff (D.scalarOperator A) m = A.trace := by
-  rw [scalarOperator_def, ← OperatorRing.C_neg_one_pow, coeff_C_mul,
+  rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul,
     coeff_matrixConnection_eq_trace, ← mul_assoc, ← mul_pow]
   simp
 
-/-- The scalar operator of a system of order two: eliminating `y₁ = -(y₂' + d y₂)` from
-`y₁' + a y₁ + b y₂ = 0` gives `y₂'' + (a + d) y₂' + (d' + a d - b) y₂ = 0`. For `d = -a` this is
-`y₂'' = (b + a² + a') y₂`, without a first-order term. -/
+/-- The scalar operator of a system of order two: eliminating `y₀ = -(y₁' + d y₁)` from
+`y₀' + a y₀ + b y₁ = 0` gives `y₁'' + (a + d) y₁' + (d' + a d - b) y₁ = 0`. For `d = -a` this is
+`y₁'' = (b + a² + a') y₁`, without a first-order term. -/
 theorem scalarOperator_fin_two (a b d : B) :
     D.scalarOperator !![a, b; 1, d] = X ^ 2 + C (a + d) * X + C (D d + a * d - b) := by
   have h1 : D.eliminationVector !![a, b; 1, d] 1 = 1 := D.eliminationVector_last _
@@ -388,13 +319,6 @@ section Map
 
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {D} {D' : Derivation R B' B'}
   (φ : B →ₐ[R] B') (hφ : ∀ b, φ (D b) = D' (φ b))
-
-/-- The connection operator is natural in the coefficient algebra. -/
-theorem map_matrixConnection {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι B)
-    (y : ι → D.OperatorRing) (i : ι) :
-    OperatorRing.map φ hφ (D.matrixConnection A y i) =
-      D'.matrixConnection (A.map φ) (OperatorRing.map φ hφ ∘ y) i := by
-  simp [matrixConnection_apply]
 
 /-- The elimination vector is natural in the coefficient algebra. -/
 theorem map_eliminationVector {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :

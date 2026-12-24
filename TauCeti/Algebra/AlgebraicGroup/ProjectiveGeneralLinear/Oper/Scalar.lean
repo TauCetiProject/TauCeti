@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Gauge
+import TauCeti.Data.Fin.Adjacent
 
 /-!
 # `PGLₙ`-opers as scalar differential operators
@@ -148,8 +149,8 @@ theorem IsOper.exists_pointGauge_eq_tangentOfMatrix [Invertible ((m + 1 : ℕ) :
         D.pointGauge (pointOfMatrix (m + 1) g) d = tangentOfMatrix (m + 1) A := by
   obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective (m + 1) d
   obtain ⟨hA, hu⟩ := isOper_tangentOfMatrix_iff.1 hd
-  have hu' (j : Fin m) : IsUnit (A j.succ j.castSucc) := by
-    simpa using hu (not_isMax_of_lt j.castSucc_lt_last)
+  have hu' : ∀ j : Fin m, IsUnit (A j.succ j.castSucc) :=
+    (Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j))).1 hu
   -- a diagonal matrix normalizes the subdiagonal entries
   let g : upperTriangularGroup (Fin (m + 1)) B :=
     UpperTriangularGroup.diagonalHom (Fin.partialProd fun j ↦ (hu' j).unit⁻¹)
@@ -158,7 +159,9 @@ theorem IsOper.exists_pointGauge_eq_tangentOfMatrix [Invertible ((m + 1 : ℕ) :
     refine isUnitUpperHessenberg_fin_succ_iff.2
       ⟨D.isUpperHessenberg_matrixGauge g.property hA, fun j ↦ ?_⟩
     have := D.matrixGauge_apply_succ g hA (not_isMax_of_lt j.castSucc_lt_last)
-    simpa [A', g, Fin.partialProd_succ, Fin.orderSucc_castSucc] using this
+    rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom, mul_comm (Fin.partialProd _ _),
+      Fin.partialProd_right_inv] at this
+    exact this.trans (hu' j).val_inv_mul
   -- a scalar matrix removes the trace
   set c := ⅟((m + 1 : ℕ) : B) * A'.trace
   refine ⟨g, g.property, A' + scalar (Fin (m + 1)) (-c),

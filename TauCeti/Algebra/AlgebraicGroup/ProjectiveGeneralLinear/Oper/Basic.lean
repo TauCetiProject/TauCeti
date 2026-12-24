@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Fin.Adjacent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -176,12 +177,9 @@ unit. -/
 @[simp]
 theorem isOper_tangentOfMatrix_two_iff {A : Matrix (Fin 2) (Fin 2) B} :
     IsOper (tangentOfMatrix (R := R) 2 A) ↔ IsUnit (A 1 0) := by
-  rw [isOper_tangentOfMatrix_iff, isUpperHessenberg_fin_iff]
-  refine ⟨fun h ↦ h.2 (not_isMax_of_lt Fin.zero_lt_one),
-    fun h ↦ ⟨fun i j hij ↦ by omega, fun j hj ↦ ?_⟩⟩
-  obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j) (by rintro rfl; exact hj isMax_top)
-  obtain rfl := Fin.fin_one_eq_zero j
-  exact h
+  rw [isOper_tangentOfMatrix_iff, Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j)),
+    Fin.forall_fin_one, Fin.succ_zero_eq_one, Fin.castSucc_zero]
+  exact and_iff_right (isUpperHessenberg_fin_iff.2 fun i j hij ↦ by omega)
 
 @[simp]
 theorem isOper_operTangent (q : B) : IsOper (operTangent R q) := by
@@ -196,8 +194,7 @@ theorem IsOper.mapValue {n : ℕ} {C : Type*} [CommRing C] [Algebra R C]
     (φ : B →ₐ[R] C) : IsOper (Derivation.mapValue φ d) := by
   obtain ⟨A, hA, hu, rfl⟩ := hd
   rw [mapValue_tangentOfMatrix, isOper_tangentOfMatrix_iff]
-  exact ⟨isUpperHessenberg_iff.2 fun i j h ↦ by simp [isUpperHessenberg_iff.1 hA h],
-    fun j hj ↦ (hu hj).map φ⟩
+  exact ⟨hA.map (map_zero φ), fun j hj ↦ (hu hj).map φ⟩
 
 /-! ### Upper triangular gauge transformations -/
 
@@ -232,7 +229,9 @@ theorem isOper_pointGauge_iff {n : ℕ} {g : GL (Fin n) B} (hg : g ∈ upperTria
       (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) B)} :
     IsOper (D.pointGauge (pointOfMatrix n g) d) ↔ IsOper d := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.pointGauge hg⟩
-  simpa [← Derivation.pointGauge_mul, ← map_mul] using h.pointGauge (D := D) (inv_mem hg)
+  have h' := h.pointGauge (D := D) (inv_mem hg)
+  rwa [← Derivation.pointGauge_mul, ← map_mul, inv_mul_cancel, map_one,
+    Derivation.pointGauge_one] at h'
 
 /-- **Gauge transformations to canonical form.** The matrix `[[s, x], [0, 1]]` carries the
 `PGL₂`-connection `[[a, b], [ψ, c]]` to `[[0, q], [1, 0]]` exactly when `ψ = s`,

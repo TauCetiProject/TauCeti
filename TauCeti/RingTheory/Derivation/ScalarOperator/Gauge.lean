@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Gauge classes of Hessenberg matrices and scalar differential operators
@@ -118,15 +119,6 @@ section NormalForm
 
 variable {m : ℕ} {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
 
-private theorem neg_X_pow (k : ℕ) :
-    (-X : D.OperatorRing) ^ k = C ((-1) ^ k) * X ^ k := by
-  rw [neg_pow, OperatorRing.C_neg_one_pow]
-
-private theorem coeff_sum_C_mul_X_pow (c : Fin (m + 1) → B) (l : Fin (m + 1)) :
-    coeff (∑ j : Fin (m + 1), C (c j) * (X : D.OperatorRing) ^ (j.rev : ℕ)) l.rev = c l := by
-  simp only [C_mul_X_pow_eq_monomial, finsetSum_coeff, coeff_monomial, ← Fin.ext_iff,
-    Fin.rev_inj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-
 /-- The coefficients of the elimination operators `Pᵢ` in the family `(-X)ᵐ, …, -X, 1` form an
 upper unitriangular matrix. -/
 theorem exists_eliminationVector_eq (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
@@ -147,12 +139,14 @@ theorem exists_eliminationVector_eq (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
   rw [Matrix.Module.smul_apply, hU.coe_toGL]
   conv_lhs => rw [eq_sum_fin_monomial hdeg, ← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Fin.revPerm_apply, map_apply, of_apply, smul_eq_mul, neg_X_pow, ← mul_assoc, ← C_mul,
-    mul_right_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, C_mul_X_pow_eq_monomial]
+  have hsign : ((-1 : B) ^ (j.rev : ℕ)) ^ 2 = 1 := by simp [← pow_mul]
+  rw [Fin.revPerm_apply, map_apply, of_apply, smul_eq_mul, C_mul_neg_X_pow_eq_monomial]
+  congr 1
+  linear_combination -coeff (D.eliminationVector A i) j.rev * hsign
 
 /-- A unit upper Hessenberg matrix is determined by its elimination vector and its scalar
 operator. -/
-theorem eq_of_eliminationVector_eq (hA : A.IsUnitUpperHessenberg)
+theorem eq_of_eliminationVector_eq_of_scalarOperator_eq (hA : A.IsUnitUpperHessenberg)
     (hA' : A'.IsUnitUpperHessenberg) (hP : D.eliminationVector A = D.eliminationVector A')
     (hL : D.scalarOperator A = D.scalarOperator A') : A = A' := by
   have h := D.matrixConnection_eliminationVector hA
@@ -172,10 +166,10 @@ theorem existsUnique_matrixGauge_eq (hA : A.IsUnitUpperHessenberg)
   have hg : u' * u⁻¹ ∈ upperUnitriangularGroup (Fin (m + 1)) B := mul_mem hu' (inv_mem hu)
   have hP : (u' * u⁻¹ : GL (Fin (m + 1)) B).val.map (C : B → D.OperatorRing) •
       D.eliminationVector A = D.eliminationVector A' := by
-    rw [hPu, hPu', ← mul_smul, ← OperatorRing.map_C_mul]
+    rw [hPu, hPu', ← mul_smul, ← coe_CRingHom, ← Matrix.map_mul]
     simp
   refine ⟨u' * u⁻¹, ⟨hg, ?_⟩, ?_⟩
-  · refine D.eq_of_eliminationVector_eq (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
+  · refine D.eq_of_eliminationVector_eq_of_scalarOperator_eq (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
     · rw [D.eliminationVector_matrixGauge hg hA, hP]
     · rw [D.scalarOperator_matrixGauge hg hA, h]
   · rintro g ⟨hgN, rfl⟩
@@ -210,25 +204,29 @@ theorem eliminationVector_rowCompanion (q : Fin (m + 1) → B) :
 theorem scalarOperator_rowCompanion (q : Fin (m + 1) → B) :
     D.scalarOperator (rowCompanion q) =
       X ^ (m + 1) + ∑ j : Fin (m + 1), C ((-1) ^ (j : ℕ) * q j) * X ^ (j.rev : ℕ) := by
-  have hsign (j : Fin (m + 1)) :
-      (-1 : B) ^ m * (q j * (-1) ^ (j.rev : ℕ)) = (-1) ^ (j : ℕ) * q j := by
-    rw [mul_left_comm, ← pow_add, show m + j.rev = j + 2 * j.rev by simp; omega, pow_add, pow_mul,
-      neg_one_sq, one_pow, mul_one, mul_comm]
   rw [scalarOperator_def, eliminationVector_rowCompanion, matrixConnection_apply, mul_add,
     Finset.mul_sum]
   congr 1
-  · rw [Fin.rev_zero, Fin.val_last, neg_pow (X : D.OperatorRing), smul_eq_mul,
-      ((Commute.neg_one_right (X : D.OperatorRing)).pow_right m).left_comm, ← mul_assoc,
-      ← pow_add, (Even.add_self m).neg_one_pow, one_mul, pow_succ']
+  · rcases m.even_or_odd with hm | hm <;> simp [hm.neg_pow, pow_succ']
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [rowCompanion_apply_zero, neg_X_pow, smul_eq_mul, ← OperatorRing.C_neg_one_pow,
-      ← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul, mul_assoc, hsign]
+    have hsign : ((-1 : B) ^ (j.rev : ℕ)) ^ 2 = 1 := by simp [← pow_mul]
+    have hm : (-1 : B) ^ m = (-1) ^ (j : ℕ) * (-1) ^ (j.rev : ℕ) := by
+      rw [← pow_add]
+      congr 1
+      simp
+      omega
+    rw [rowCompanion_apply_zero, smul_eq_mul, C_mul_neg_X_pow_eq_monomial, ← C_neg_one_pow,
+      C_mul_monomial, C_mul_X_pow_eq_monomial, hm]
+    congr 1
+    linear_combination (-1) ^ (j : ℕ) * q j * hsign
 
 /-- The coefficients of the scalar operator of a companion matrix below the leading one. -/
 theorem coeff_scalarOperator_rowCompanion (q : Fin (m + 1) → B) (j : Fin (m + 1)) :
     coeff (D.scalarOperator (rowCompanion q)) j.rev = (-1) ^ (j : ℕ) * q j := by
-  rw [scalarOperator_rowCompanion, coeff_add, D.coeff_sum_C_mul_X_pow, X_pow_eq_monomial,
-    coeff_monomial, ite_eq_right (by simp; omega), zero_add]
+  rw [scalarOperator_rowCompanion, coeff_add, X_pow_eq_monomial, coeff_monomial,
+    ite_eq_right (by simp; omega), zero_add]
+  simp only [C_mul_X_pow_eq_monomial, finsetSum_coeff, coeff_monomial, ← Fin.ext_iff,
+    Fin.rev_inj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 variable (m) in
 /-- **The companion matrix of a scalar operator** `L = Xᵐ⁺¹ + ∑ lₖ Xᵏ`: the matrix of order `m + 1`

@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.LinearAlgebra.Trace.Nilpotent
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.Derivation.Determinant
-import TauCeti.RingTheory.Derivation.Matrix
+import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
 # Trace-power polynomials of a Lie module

@@ -125,11 +125,6 @@ instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
   smul_assoc a P b := by
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
 
-/-- The signs of the ring of differential operators are constants. -/
-theorem C_neg_one_pow {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
-    (D : Derivation R A A) (k : ℕ) : (C ((-1) ^ k) : D.OperatorRing) = (-1) ^ k := by
-  rw [← CRingHom_eq_C, map_pow, map_neg, map_one]
-
 section Map
 
 variable {A' : Type*} [CommSemiring A'] [Algebra R A'] {D} {D' : Derivation R A' A'}
@@ -153,6 +148,15 @@ coefficient. -/
 @[simp]
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
   coeff_mapAlgHom ..
+
+/-- The actions of the differential operators on `A` and on `A'` are compatible: a homomorphism `φ`
+which commutes with the derivations carries `P • a` to the action of the image of `P` on `φ a`. -/
+theorem map_smul_map (P : D.OperatorRing) (a : A) : map φ hφ P • φ a = φ (P • a) := by
+  induction P using induction_on_mul generalizing a with
+  | C b => simp [C_smul]
+  | X => simp [hφ]
+  | add P Q hP hQ => simp [add_smul, hP, hQ]
+  | mul P Q hP hQ => rw [map_mul, mul_smul, hQ, hP, mul_smul]
 
 end Map
 

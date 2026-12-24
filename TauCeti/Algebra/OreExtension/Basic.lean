@@ -504,6 +504,12 @@ def CRingHom : R →+* OreExtension σ δ where
 @[simp]
 theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 
+theorem coe_CRingHom : ⇑(CRingHom (σ := σ) (δ := δ)) = C := (rfl)
+
+/-- The inclusion of the constants is multiplicative on powers. -/
+theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by
+  rw [← CRingHom_eq_C, map_pow, CRingHom_eq_C]
+
 theorem CRingHom_injective : Function.Injective (CRingHom (σ := σ) (δ := δ)) :=
   monomial_injective 0
 
@@ -829,6 +835,15 @@ theorem coeff_neg (p : OreExtension τ ε) (n : ℕ) : coeff (-p) n = -coeff p n
 theorem coeff_sub (p q : OreExtension τ ε) (n : ℕ) :
     coeff (p - q) n = coeff p n - coeff q n := by
   simp [sub_eq_add_neg]
+
+/-- The signs of an Ore extension are constants. -/
+theorem C_neg_one_pow (n : ℕ) : C (σ := τ) (δ := ε) ((-1) ^ n) = (-1) ^ n := by
+  rw [C_pow, map_neg, C_one]
+
+/-- The monomials in `-X`: `a (-X)ⁿ = (a (-1)ⁿ) Xⁿ`. -/
+theorem C_mul_neg_X_pow_eq_monomial (a : S) (n : ℕ) :
+    C a * (-X) ^ n = monomial (σ := τ) (δ := ε) n (a * (-1) ^ n) := by
+  rw [neg_pow, ← C_neg_one_pow, ← mul_assoc, ← C_mul, C_mul_X_pow_eq_monomial]
 
 end Ring
 
