@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
-import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.EquivalenceRelation
 
 /-!
 # The kernel pair of a represented homogeneous quotient

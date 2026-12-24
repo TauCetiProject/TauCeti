@@ -319,8 +319,7 @@ theorem isIso_π_of_subschemeι_comp_mulBy_one
   have : Epi Q.π := Flat.epi_of_flat_of_surjective _
   exact isIso_of_epi_of_isSplitMono Q.π
 
-include h
-
+include h in
 /-- Away from the residue characteristics dividing an integer `n` that kills the subgroup, the
 quotient projection is étale. -/
 theorem etale_π (hn : ∀ s : S, (n : S.residueField s) ≠ 0) : Etale Q.π := by
@@ -330,15 +329,6 @@ theorem etale_π (hn : ∀ s : S, (n : S.residueField s) ≠ 0) : Etale Q.π := 
     (ker_torsionι_le_of_subschemeι_comp_mulBy h)
   exact MorphismProperty.of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     Q.isKernelPair ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ inferInstance
-
-/-- For a family over a field of characteristic zero and a subgroup killed by some `n ≠ 0`, the
-quotient projection is étale. -/
-theorem etale_π_of_charZero [NeZero n] {k : Type u} [Field k] [CharZero k]
-    (b : S ⟶ Spec (.of k)) : Etale Q.π := by
-  apply Q.etale_π h
-  intro s
-  let φ := (Spec.preimage (S.fromSpecResidueField s ≫ b)).hom
-  exact (map_intCast φ n) ▸ (map_ne_zero (f := φ)).mpr (Int.cast_ne_zero.mpr (NeZero.ne n))
 
 end FactorMulBy
 

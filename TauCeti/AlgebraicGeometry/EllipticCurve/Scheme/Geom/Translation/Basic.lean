@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.EquivalenceRelation
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!

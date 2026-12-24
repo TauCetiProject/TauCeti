@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Degree
+import TauCeti.AlgebraicGeometry.GroupScheme.CharZero
 import TauCeti.AlgebraicGeometry.GroupScheme.TranslationQuotient
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 
@@ -19,7 +20,8 @@ scheme for the descended group law (`SubgroupQuotient.toCommGrp`), and the quoti
 homomorphism (`SubgroupQuotient.projectionHom`). Its scheme-theoretic kernel is the closed subscheme
 (`SubgroupQuotient.isPullback_subschemeι_projectionHom`). The projection is an isogeny
 (`SubgroupQuotient.isIsogeny_projectionHom`) whose degree at a point of the base is the rank of the
-closed subscheme there (`SubgroupQuotient.degree_projectionHom`).
+closed subscheme there (`SubgroupQuotient.degree_projectionHom`). In characteristic zero it is étale
+(`SubgroupQuotient.etale_π_of_charZero`).
 -/
 
 public section
@@ -82,6 +84,13 @@ theorem isPullback_subschemeι_projectionHom :
 theorem isIsogeny_projectionHom : GroupScheme.IsIsogeny Q.projectionHom.hom := by
   rw [GroupScheme.isIsogeny_iff, projectionHom_left]
   exact ⟨Q.isFinite, Q.flat, Q.surjective⟩
+
+/-- If the residue fields of the base have characteristic zero, the quotient projection is étale. -/
+theorem etale_π_of_charZero (hS : ∀ s : S, CharZero (S.residueField s)) : Etale Q.π := by
+  have : LocallyOfFinitePresentation Q.projectionHom.hom.hom.hom.left := by
+    rw [projectionHom_left]
+    exact Q.locallyOfFinitePresentation
+  simpa only [projectionHom_left] using Q.isIsogeny_projectionHom.etale_of_charZero hS
 
 /-- The degree of the quotient projection at a point of the base is the rank of the subgroup
 scheme there. -/

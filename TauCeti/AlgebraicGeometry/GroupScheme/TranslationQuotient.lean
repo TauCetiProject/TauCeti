@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.CategoryTheory.EffectiveEpi.Over
 import TauCeti.AlgebraicGeometry.Pullback.Over
 import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation.EquivalenceRelation
 
 /-!
 # Quotients of group schemes by translations

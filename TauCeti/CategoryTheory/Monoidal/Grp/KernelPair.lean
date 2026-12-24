@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
@@ -90,24 +89,11 @@ theorem isPullback_one_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M
     (q : M ⟶ X) (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) :
     IsPullback i (toUnit K) q (η[M] ≫ q) := by
   have : Mono i := mono_of_isKernelPair_rightTranslationAlong i q h
-  refine IsPullback.of_isLimit'
-    ⟨comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i q h.w.symm⟩ ?_
-  have hl (s : PullbackCone q (η[M] ≫ q)) : ∃ c : s.pt ⟶ K, c ≫ i = s.fst := by
-    obtain ⟨c, hc⟩ :=
-      (comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong i q h 1 s.fst).1
-      (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
-    exact ⟨c, by simpa using hc⟩
-  exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
-    (fun s ↦ Subsingleton.elim _ _) fun s m hm _ ↦
-      (cancel_mono i).mp (hm.trans (hl s).choose_spec.symm)
-
-/-- The first projection and right translation along a monomorphism into a group object are jointly
-monic. -/
-theorem jointlyMono₂_rightTranslationAlong (i : K ⟶ G) [Mono i] :
-    JointlyMono₂ (fst G K) (rightTranslationAlong i) := by
-  refine ⟨fun _ f g h₁ h₂ ↦ CartesianMonoidalCategory.hom_ext _ _ h₁ ?_⟩
-  simpa only [comp_rightTranslationAlong, h₁, mul_right_inj, ← Category.assoc,
-    cancel_mono] using h₂
+  refine IsPullback.mk' (comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i q h.w.symm)
+    (fun _ _ _ hφ _ ↦ (cancel_mono i).mp hφ) fun T a b hab ↦ ?_
+  obtain ⟨c, hc⟩ := (comp_eq_iff_exists_mul_comp_of_isKernelPair_rightTranslationAlong i q h 1 a).1
+    (by simpa [Hom.one_def, Subsingleton.elim b (toUnit T)] using hab.symm)
+  exact ⟨c, by simpa using hc, Subsingleton.elim _ _⟩
 
 /-- The square with maps `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` is a kernel pair of `q : G ⟶ X` if
 and only if the first projection and translation along `i` form one. -/

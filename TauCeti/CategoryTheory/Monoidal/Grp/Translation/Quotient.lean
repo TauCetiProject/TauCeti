@@ -9,26 +9,20 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.EffectiveEpi.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
-public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.CategoryTheory.EffectiveEpi.CartesianMonoidal
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Commutative group objects on translation quotients
 
-Let `i : H ⟶ G` be a morphism into a monoid object of a cartesian monoidal category. Right
-translation along `i` is the morphism `G ⊗ H ⟶ G`, `(x, c) ↦ x · i c`
-(`TauCeti.rightTranslationAlong`). Together with the first projection it relates `a` to `b` when
-`b = a · i c` for some `c`. It is an internal equivalence relation when `G` and `H` are group
-objects and `i` is a monomorphism and a homomorphism; the fibre product it needs is `(G ⊗ H) ⊗ H`,
-the pullback of the first projection `G ⊗ H ⟶ G` along translation.
-
-Let `p : G ⟶ Q` have this translation relation as kernel pair. If `G` is a commutative group object,
-the square of `p` is an effective epimorphism and its cube an epimorphism, then the commutative
-group structure descends to `Q`; no group structure on `H` is needed.
+Let `i : H ⟶ G` be a morphism into a commutative group object of a cartesian monoidal category, and
+let `p : G ⟶ Q` be a morphism whose kernel pair is the first projection and right translation along
+`i`, `(x, c) ↦ x · i c` (`TauCeti.rightTranslationAlong`). If the square of `p` is an effective
+epimorphism and its cube an epimorphism, then the commutative group structure descends to `Q`
+(`TauCeti.exists_commGrpObj_of_isKernelPair_rightTranslationAlong`); no group structure on `H` is
+needed.
 -/
 
 public section
@@ -40,47 +34,6 @@ universe v u
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {H G Q : C}
-
-section Translation
-
-variable [MonObj G] (i : H ⟶ G)
-
-variable {i} in
-/-- The translation relation of `i` relates `a` to `b` exactly when `b = a * i c` for a point `c`
-of `H`. -/
-theorem ofPairHom_rightTranslationAlong_iff {T : C} {a b : T ⟶ G} :
-    CategoryTheory.Rel.ofPairHom (fst G H) (rightTranslationAlong i) T a b ↔
-      ∃ c : T ⟶ H, a * (c ≫ i) = b := by
-  rw [CategoryTheory.Rel.ofPairHom_iff]
-  constructor
-  · rintro ⟨r, rfl, rfl⟩
-    exact ⟨r ≫ snd G H, by simp⟩
-  · rintro ⟨c, rfl⟩
-    exact ⟨lift a c, lift_fst _ _, lift_comp_rightTranslationAlong i a c⟩
-
-end Translation
-
-section EquivalenceRelation
-
-variable [GrpObj G] [GrpObj H] (i : H ⟶ G) [IsMonHom i] [Mono i]
-
-/-- Translation along a monomorphism of group objects `i : H ⟶ G` and the first projection form
-an internal equivalence relation on `G`. -/
-theorem isEquivalenceRelation_rightTranslationAlong :
-    IsEquivalenceRelation (fst G H) (rightTranslationAlong i) := by
-  have : HasPullback (rightTranslationAlong i) (fst G H) :=
-    (isPullback_fst_whiskerRight (rightTranslationAlong i) H).hasPullback
-  refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨jointlyMono₂_rightTranslationAlong i,
-    fun T ↦ ⟨fun a ↦ ofPairHom_rightTranslationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
-      fun hab hbd ↦ ?_⟩⟩
-  · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
-    exact ofPairHom_rightTranslationAlong_iff.2 ⟨c⁻¹, by simp [GrpObj.inv_comp]⟩
-  · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
-    obtain ⟨c', rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hbd
-    exact ofPairHom_rightTranslationAlong_iff.2
-      ⟨c * c', by simp [MonObj.mul_comp, _root_.mul_assoc]⟩
-
-end EquivalenceRelation
 
 section Operations
 

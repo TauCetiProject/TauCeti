@@ -54,15 +54,12 @@ scheme-theoretic stabilizer, on arbitrary test schemes. -/
 theorem isPullback_toOrbit_rightTranslationAlong_incl :
     IsPullback (fst G (stabilizer G x)).left (rightTranslationAlong (stabilizer.incl G x)).left
       (toOrbit G x) (toOrbit G x) := by
-  have h := stabilizer.isPullback_rightTranslationAlong_incl G x
-  have h' := PullbackCone.isLimitOfFactors _ _ (orbitInclusion G x)
-    (orbitProjection G x) (orbitProjection G x)
-    (orbitProjection_inclusion G x) (orbitProjection_inclusion G x) h.cone h.isLimit
-  have hh : IsPullback (fst G (stabilizer G x)) (rightTranslationAlong (stabilizer.incl G x))
-      (orbitProjection G x) (orbitProjection G x) :=
-    IsPullback.of_isLimit' ⟨(cancel_mono (orbitInclusion G x)).mp (by
-      simpa only [Category.assoc, orbitProjection_inclusion] using h.w)⟩ h'
-  simpa only [Over.forget_map, orbitProjection_left] using hh.map (Over.forget _)
+  have h : IsKernelPair (orbitProjection G x ≫ orbitInclusion G x) (fst G (stabilizer G x))
+      (rightTranslationAlong (stabilizer.incl G x)) := by
+    simpa only [orbitProjection_inclusion] using
+      stabilizer.isPullback_rightTranslationAlong_incl G x
+  simpa only [Over.forget_map, orbitProjection_left] using
+    (IsKernelPair.cancel_right_of_mono h).map (Over.forget _)
 
 /-- The fibre of the orbit projection over its base point is the actual stabilizer. -/
 theorem isPullback_toOrbit_stabilizer :

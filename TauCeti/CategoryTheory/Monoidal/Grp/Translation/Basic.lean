@@ -225,6 +225,11 @@ noncomputable def rightTranslationAlong : G ⊗ H ⟶ G :=
 projection under `i`. -/
 theorem rightTranslationAlong_def : rightTranslationAlong i = fst G H * (snd G H ≫ i) := (rfl)
 
+/-- Translation along the trivial morphism is the first projection. -/
+@[simp]
+theorem rightTranslationAlong_one : rightTranslationAlong (1 : H ⟶ G) = fst G H := by
+  simp [rightTranslationAlong_def]
+
 /-- Composing with translation along `i` multiplies the first component by the image of the second
 component under `i`. -/
 @[reassoc (attr := simp)]
