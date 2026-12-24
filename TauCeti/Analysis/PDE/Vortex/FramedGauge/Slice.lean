@@ -114,7 +114,7 @@ theorem exists_mem_nhds_forall_eq_one_of_gaugeAdjoint_smul_eq (hk : 3 ≤ k)
       ∃ F, expGauge hs F = u ∧ ∀ z, |continuousRep F z| ≤ ε := by
     rw [← AddChar.map_zero_eq_one (expGauge hs), ← (isOpenEmbedding_expGauge hs).map_nhds_eq,
       eventually_map]
-    have hT := tendstoUniformly_continuousRep (finrank_real_complex_lt_two_mul hs)
+    have hT := tendstoUniformly_continuousRep
       (0 : realSubmodule ℂ (zero_le_one.trans hs.le))
     rw [Metric.tendstoUniformly_iff] at hT
     filter_upwards [hT ε hε] with F hF
@@ -123,13 +123,13 @@ theorem exists_mem_nhds_forall_eq_one_of_gaugeAdjoint_smul_eq (hk : 3 ≤ k)
   refine ⟨_, hU, _, hN, fun y hy u hu hcoul ↦ ?_⟩
   obtain ⟨F, rfl, hF⟩ := hu
   have hd := finrank_real_complex_lt_two_mul hs
-  have hφ := continuousRep_mem_realSobolevFunctions hd F
+  have hφ := continuousRep_mem_realSobolevFunctions F
   -- The phase `F` is `C²` and square integrable.
   have hφ2 : ContDiff ℝ 2 (continuousRep F) := by
     have hk' : (3 : ℝ) ≤ k := by exact_mod_cast hk
     exact contDiff_of_mem_realSobolevFunctions
       (finrank_real_complex_add_two_mul_lt_two_mul (n := 2) (by push_cast; linarith)) hφ
-      (continuous_continuousRep hd F)
+      (continuous_continuousRep F)
   have h0 := huniq y.continuous (differentiable_apply hk y 0) (differentiable_apply hk y 1) hy hφ2
     (memLp_of_mem_realSobolevFunctions hφ) hF (by simpa only [coe_expGauge_smul] using hcoul)
   rw [continuousRep_injective hd (h0.trans (map_zero _).symm), AddChar.map_zero_eq_one]

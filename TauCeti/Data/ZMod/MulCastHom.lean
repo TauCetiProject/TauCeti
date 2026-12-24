@@ -38,6 +38,10 @@ characters.
 * `ZMod.mulCastHom_injective`: multiplication by `k ≠ 0` is injective.
 * `ZMod.val_natCast_mul_val`: the residue `k x` modulo `m * k` of a residue `x` modulo `m` has
   value `k * x.val`.
+* `ZMod.val_mulCastHom`: the same for the multiplication by `k`.
+* `ZMod.intCast_natCast_mul_eq_mulCastHom`, `ZMod.val_intCast_natCast_mul`: the class modulo
+  `m * k` of an integer `k a` is the multiple by `k` of the class of `a` modulo `m`, and its value
+  is `k` times the value of `a` modulo `m`.
 * `ZMod.exact_mulCastHom_castHom`: exactness of `ZMod m → ZMod n → ZMod k`.
 * `ZMod.mulCastHom_mulCastHom`: two successive multiplications compose to one.
 * `ZMod.castHom_mulCastHom_eq_mulCastHom_castHom`: the reductions commute with the
@@ -103,6 +107,30 @@ theorem val_natCast_mul_val {k : ℕ} (hn : n = m * k) (x : ZMod m) :
       rw [hn, mul_comm m]
       exact Nat.mul_lt_mul_of_pos_left x.val_lt hk)
 
+/-- The value `(k a).val` of the multiple `k a` modulo `n = m * k` of `a` modulo `m` is
+`k * a.val`. -/
+@[simp]
+theorem val_mulCastHom (a : ZMod m) : (mulCastHom k h a).val = k * a.val := by
+  rcases eq_zero_or_neZero m with rfl | _
+  · -- modulo `0`, the value is multiplicative
+    obtain rfl : n = 0 := by simpa using h.symm
+    obtain ⟨a, rfl⟩ := intCast_surjective a
+    rw [mulCastHom_intCast, val_mul', val_natCast, Nat.mod_zero, mul_comm]
+  · rw [mulCastHom_apply, cast_eq_val, ← Nat.cast_mul, mul_comm a.val, val_natCast_mul_val h.symm]
+
+/-- The class modulo `n = m * k` of the integer `k a` is the multiple by `k` of the class of `a`
+modulo `m`. -/
+theorem intCast_natCast_mul_eq_mulCastHom (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n) = mulCastHom k h (a : ZMod m) := by
+  rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]
+
+include h in
+/-- The least nonnegative representative of the integer `k a` modulo `n = m * k` is `k` times that
+of `a` modulo `m`. -/
+theorem val_intCast_natCast_mul (a : ℤ) :
+    (((k : ℤ) * a : ℤ) : ZMod n).val = k * (a : ZMod m).val := by
+  rw [intCast_natCast_mul_eq_mulCastHom k h, val_mulCastHom]
+
 /-- Multiplication by `1` is the identity. -/
 @[simp]
 theorem mulCastHom_one : mulCastHom 1 (mul_one m) = AddMonoidHom.id (ZMod m) :=
@@ -153,15 +181,15 @@ theorem exact_mulCastHom_castHom :
   rw [map_intCast, intCast_zmod_eq_zero_iff_dvd]
   constructor
   · rintro ⟨c, rfl⟩
-    exact ⟨c, by rw [mulCastHom_intCast, Int.cast_mul, Int.cast_natCast, mul_comm]⟩
+    exact ⟨c, (intCast_natCast_mul_eq_mulCastHom k h c).symm⟩
   · rintro ⟨x, hx⟩
     obtain ⟨a, rfl⟩ := intCast_surjective x
-    have hx' : ((a * k : ℤ) : ZMod n) = b := by
-      rw [Int.cast_mul, Int.cast_natCast, ← mulCastHom_intCast k h]
+    have hx' : ((k * a : ℤ) : ZMod n) = b := by
+      rw [intCast_natCast_mul_eq_mulCastHom k h]
       exact hx
     rw [intCast_eq_intCast_iff_dvd_sub] at hx'
     have hk : (k : ℤ) ∣ n := by exact_mod_cast Dvd.intro_left m h
-    simpa using (hk.trans hx').add (dvd_mul_left (k : ℤ) a)
+    simpa using (hk.trans hx').add (dvd_mul_right (k : ℤ) a)
 
 /-- The reductions commute with the multiplications: reducing `k * a` modulo `n'` is `k` times the
 reduction of `a` modulo `m'`, for `m' * k = n'`. Both divisibilities are hypotheses, so that any

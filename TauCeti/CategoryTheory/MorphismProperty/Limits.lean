@@ -56,6 +56,9 @@ functors preserving the relevant pushouts or pullbacks.
   under isomorphism passes from an iterated pullback to the pullback along the composite.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
   property holds for successive base changes exactly when it holds for the composite.
+* `CategoryTheory.MorphismProperty.overPullbackMap_homMk_iff`: the base change along `t` of
+  `q : X ⟶ Y`, viewed as a morphism `Over.mk q ⟶ Over.mk (𝟙 Y)`, has an isomorphism-invariant
+  property exactly when `pullback.snd q t` does.
 * `CategoryTheory.MorphismProperty.exists_overPullback_comp_iff`: existence of a morphism
   satisfying the property is equivalent for composite and successive base changes.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp`: base change of an over-category
@@ -176,6 +179,17 @@ theorem overPullbackMap_comp_iff {S T U : C} (P : MorphismProperty C) [P.Respect
     P ((Over.pullback a).map ((Over.pullback b).map f)).left ↔
       P ((Over.pullback (a ≫ b)).map f).left :=
   P.overPullbackMap_comp_eq_iff f rfl
+
+/-- Viewing `q : X ⟶ Y` as a morphism `Over.mk q ⟶ Over.mk (𝟙 Y)` over `Y`, its base change along
+`t` satisfies an isomorphism-invariant property exactly when the second projection
+`pullback.snd q t` does. -/
+theorem overPullbackMap_homMk_iff (P : MorphismProperty C) [P.RespectsIso] {T : C} (q : X ⟶ Y)
+    (t : T ⟶ Y) [HasPullbacksAlong t] :
+    P ((Over.pullback t).map (Over.homMk q : Over.mk q ⟶ Over.mk (𝟙 Y))).left ↔
+      P (pullback.snd q t) := by
+  rw [← P.cancel_right_of_respectsIso _ (pullback.snd (𝟙 Y) t)]
+  congr!
+  simp
 
 section Against
 

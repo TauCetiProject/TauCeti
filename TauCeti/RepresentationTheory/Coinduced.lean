@@ -92,6 +92,20 @@ theorem resCoindHomEquiv_symm_hom_apply {k : Type u} {G : Type v} {H : Type w}
     ((resCoindHomEquiv.{t, u, v, w} φ B A).symm f).hom b = (f.hom b).val 1 :=
   rfl
 
+/-- The hom-set bijection of restriction–coinduction along a monoid homomorphism sends
+`f : Res_φ B ⟶ A` to its adjunct `Rep.resCoindToHom φ B A f`. -/
+theorem resCoindAdjunction_homEquiv_apply {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Monoid G] [Monoid H] (φ : G →* H)
+    (B : Rep.{max w t} k H) (A : Rep.{max w t} k G) (f : res φ B ⟶ A) :
+    (resCoindAdjunction.{t} k φ).homEquiv B A f = resCoindToHom φ B A f := by
+  -- Both sides have the same adjunct `f`: the counit evaluates at `1`.
+  rw [← Equiv.eq_symm_apply, Adjunction.homEquiv_counit]
+  refine Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun b ↦ ?_))
+  rw [Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.toLinearMap_apply, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply, resCoindAdjunction_counit_app_hom_apply,
+    resMap_hom_apply, resCoindToHom_hom_apply_coe, map_one, one_apply_eq_self]
+
 variable {G : Type v} [Group G]
 
 /-- Subgroup coinduction preserves homology of short complexes of representations. -/
@@ -197,6 +211,12 @@ theorem coindSupport_mk_inv_mem_iff {f : σ.coindV H.subtype} {g : G} :
   simp only [Subgroup.subtype_apply, inv_mul_cancel_right] at hcov
   intro hg
   exact hx (hcov.trans (by rw [hg, map_zero]))
+
+/-- A coinduced function vanishes at `g` if its support is contained in a set which does not contain
+the coset of `g⁻¹`. -/
+theorem coindV_apply_eq_zero_of_coindSupport_subset {f : σ.coindV H.subtype} {U : Set (G ⧸ H)}
+    (hfU : coindSupport f ⊆ U) {g : G} (hg : (↑g⁻¹ : G ⧸ H) ∉ U) : f.val g = 0 :=
+  of_not_not fun h ↦ hg (hfU (coindSupport_mk_inv_mem_iff.2 h))
 
 /-- Quotient support is the image of ordinary function support under the inverse coset map. -/
 theorem coindSupport_def (f : σ.coindV H.subtype) :

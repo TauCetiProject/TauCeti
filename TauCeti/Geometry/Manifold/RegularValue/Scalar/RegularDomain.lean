@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Exhaustion
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 import TauCeti.Geometry.Manifold.Sard.Basic
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 
 /-!
 # Compact regular sublevels around a compact set
@@ -77,9 +78,8 @@ theorem _root_.IsCompact.exists_isRegularValue_isCompact_setOfPred_le {K : Set M
   obtain ⟨b, hb⟩ := (hK.image f.contMDiff.continuous).bddAbove
   obtain ⟨c, hreg, hbc, -⟩ := (f.contMDiff.dense_isRegularValue (by simp)).exists_between
     (lt_add_one b)
-  refine ⟨f, c, hreg, ?_, fun x hx ↦ (hb (mem_image_of_mem f hx)).trans_lt hbc⟩
-  exact (hp.isCompact_preimage isCompact_Icc).of_isClosed_subset
-    (isClosed_le f.contMDiff.continuous continuous_const) fun x (hx : f x ≤ c) ↦ ⟨hf0 x, hx⟩
+  exact ⟨f, c, hreg, hp.isCompact_preimage_Iic ⟨0, forall_mem_range.2 hf0⟩ c,
+    fun x hx ↦ (hb (mem_image_of_mem f hx)).trans_lt hbc⟩
 
 end Neighbourhood
 

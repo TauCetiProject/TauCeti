@@ -12,6 +12,7 @@ public import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 public import TauCeti.RingTheory.MvPolynomial.Cartier
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -24,10 +25,13 @@ For a commutative ring `R`, a nonempty finite type `σ` and `ϖ : R`, the **poly
 which adjoins `n`-th roots of the coordinates and of the parameter. Its target, regarded as a
 module over its source, is the **root stage** `TauCeti.PolystableBlock.RootStage σ n ϖ`.
 
-For nonempty `σ` the block with parameter `ϖ` is free over `R` on the monomials whose exponents
-have minimum zero. Grouping these exponents by their class modulo `n` and modulo the diagonal
-`(1, …, 1)` decomposes the root stage into submodules over the base, and the summand of the
-trivial class is the image of the base. The **projection trace**
+For nonempty `σ` the block is a free `R`-module, and it is reduced when `R` is. Both are instances
+below, deduced from the fact that `∏ X_i` is the leading monomial of the relation.
+
+Every element of the block is represented by monomials whose exponents have minimum zero. Grouping
+these exponents by their class modulo `n` and modulo the diagonal `(1, …, 1)` decomposes the root
+stage into submodules over the base, and the summand of the trivial class is the image of the base.
+The **projection trace**
 `TauCeti.PolystableBlock.projectionTrace n ϖ : RootStage σ n ϖ → PolystableBlock R σ (ϖ ^ n)`
 is the projection onto that summand: on a monomial with exponent `n • d + (k, …, k)`, `k < n`, it
 gives `ϖ ^ k X ^ d` (`TauCeti.PolystableBlock.projectionTrace_toRootStage_mk_monomial`), and it
@@ -145,6 +149,54 @@ theorem smul_toRootStage (a : PolystableBlock R σ (ϖ ^ n)) (b : PolystableBloc
 /-- The product of the coordinates is the parameter in the block. -/
 theorem mk_prod_X : (π ϖ) (∏ i : σ, (X i : P)) = (π ϖ) (C ϖ) :=
   Ideal.Quotient.eq.2 (Ideal.subset_span rfl)
+
+/-! ### Freeness and reducedness -/
+
+/-- For the lexicographic order the leading term of `∏ X_i - ϖ` is the squarefree monomial
+`∏ X_i`, so this relation is a Gröbner basis. -/
+private theorem isGroebnerBasis_lex [LinearOrder σ] [Nonempty σ] [Nontrivial R] :
+    MonomialOrder.lex.IsGroebnerBasis {Φ ϖ} (Ideal.span {Φ ϖ}) ∧
+      MonomialOrder.lex.Monic (Φ ϖ) ∧ ∀ i, MonomialOrder.lex.degree (Φ ϖ) i ≤ 1 := by
+  have hprod : (∏ i : σ, X i : P) = monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ 1) 1 := by
+    simpa using prod_X_pow_eq_monomial_equivFunOnFinite_symm (R := R) (σ := σ) 1
+  have hdeg : MonomialOrder.lex.degree (∏ i : σ, X i : P) =
+      Finsupp.equivFunOnFinite.symm fun _ ↦ 1 := by
+    classical rw [hprod, MonomialOrder.degree_monomial, ite_eq_right one_ne_zero]
+  have hlt : MonomialOrder.lex.toSyn (MonomialOrder.lex.degree (C ϖ : P)) <
+      MonomialOrder.lex.toSyn (MonomialOrder.lex.degree (∏ i : σ, X i : P)) := by
+    rw [MonomialOrder.degree_C, map_zero, MonomialOrder.toSyn_lt_iff_ne_zero, hdeg, ne_eq,
+      EmbeddingLike.map_eq_zero_iff]
+    exact fun h ↦ by simpa using DFunLike.congr_fun h (Classical.arbitrary σ)
+  have hmonic : MonomialOrder.lex.Monic (Φ ϖ) := by
+    rw [MonomialOrder.Monic, MonomialOrder.leadingCoeff_sub_of_lt hlt, hprod]
+    exact MonomialOrder.monic_monomial_one
+  refine ⟨MonomialOrder.isGroebnerBasis_singleton ?_, hmonic, fun i ↦ ?_⟩
+  · rw [hmonic.leadingCoeff_eq_one]
+    exact one_mem _
+  · simp [MonomialOrder.degree_sub_of_lt hlt, hdeg]
+
+/-- The block in at least one variable is free over the coefficient ring. -/
+instance [Nonempty σ] : Module.Free R (PolystableBlock R σ ϖ) := by
+  cases subsingleton_or_nontrivial R
+  · infer_instance
+  · let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
+    obtain ⟨hG, hmonic, -⟩ := isGroebnerBasis_lex (σ := σ) ϖ
+    refine .of_basis (hG.basisQuotient ?_)
+    rintro _ rfl -
+    simp [hmonic.leadingCoeff_eq_one]
+
+/-- The block in at least one variable over a reduced ring is reduced. -/
+instance [Nonempty σ] [IsReduced R] : IsReduced (PolystableBlock R σ ϖ) := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R (PolystableBlock R σ ϖ)
+    infer_instance
+  · let : LinearOrder σ := .lift' _ (Fintype.equivFin σ).injective
+    obtain ⟨hG, hmonic, hdeg⟩ := isGroebnerBasis_lex (σ := σ) ϖ
+    refine (Ideal.isRadical_iff_quotient_reduced _).1 (hG.isRadical ?_ ?_)
+    · rintro _ rfl -
+      simp [hmonic.leadingCoeff_eq_one]
+    · rintro _ rfl -
+      exact hdeg
 
 /-! ### The projection trace -/
 

@@ -59,6 +59,8 @@ also contains every element of `K₀` that is trivial at all the `wᵢ`.
   distinct and pairwise non-conjugate, the reduction is surjective, already on the elements
   supported on the places and their conjugates. This follows from the lifting of local integral
   components (`TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`).
+* `TauCeti.integralAdelicUnitaryGroup.residueProj_apply_eq_one_apply_iff`: an entry of the reduction
+  at `w` is that of `1` exactly when the entry of `g_w - 1` has valuation `< 1`.
 * `TauCeti.integralAdelicUnitaryGroup.residueProj_eq_one_of_mem_supportedOn`,
   `TauCeti.integralAdelicUnitaryGroup.residuePi_eq_one_of_mem_supportedOn`: an integral point
   supported on `S` reduces to `1` outside `S`.
@@ -156,17 +158,19 @@ theorem integralUnitsReduction_det (w : HeightOneSpectrum (𝓞 E))
     GeneralLinearGroup.map_det]
   simp
 
-/-- `g ∈ K₀` reduces to `1` at `w` exactly when every entry of `g_w - 1` lies in the maximal ideal
-of `𝒪_w`, that is has valuation `< 1`. -/
-theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
-    {g : integralAdelicUnitaryGroup E ι} :
-    residueProj E ι w g = 1 ↔
-      ∀ i j, Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+/-- An entry of the reduction of `g ∈ K₀` at `w` is that of `1` exactly when the corresponding
+entry of `g_w - 1` lies in the maximal ideal of `𝒪_w`, that is has valuation `< 1`. -/
+theorem residueProj_apply_eq_one_apply_iff {w : HeightOneSpectrum (𝓞 E)}
+    {g : integralAdelicUnitaryGroup E ι} (i j : ι) :
+    (residueProj E ι w g : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j =
+        (1 : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j ↔
+      Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
         (1 : Matrix ι ι (w.adicCompletion E)) i j) < 1 := by
-  rw [residueProj_apply, ← map_one (GeneralLinearGroup.map (residue (w.adicCompletionIntegers E))),
-    GeneralLinearGroup.ext_iff]
-  refine forall₂_congr fun i j ↦ ?_
-  rw [GeneralLinearGroup.map_apply, GeneralLinearGroup.map_apply]
+  have h1 : (1 : Matrix ι ι (ResidueField (w.adicCompletionIntegers E))) i j =
+      residue (w.adicCompletionIntegers E) ((1 : Matrix ι ι (w.adicCompletionIntegers E)) i j) :=
+    (Matrix.ext_iff.mpr (Matrix.map_one (residue (w.adicCompletionIntegers E)) (map_zero _)
+      (map_one _)) i j).symm
+  rw [h1, residueProj_apply, GeneralLinearGroup.map_apply]
   -- `𝒪_w` is by definition the valuation subring of the valuation `Valued.v` of `E_w`.
   refine (Valuation.residue_eq_residue_iff_sub_lt_one
     (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰)).trans ?_
@@ -174,6 +178,17 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
   rcases eq_or_ne i j with rfl | hij
   · simp
   · simp [one_apply_ne hij]
+
+/-- `g ∈ K₀` reduces to `1` at `w` exactly when every entry of `g_w - 1` lies in the maximal ideal
+of `𝒪_w`, that is has valuation `< 1`. -/
+theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
+    {g : integralAdelicUnitaryGroup E ι} :
+    residueProj E ι w g = 1 ↔
+      ∀ i j, Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+        (1 : Matrix ι ι (w.adicCompletion E)) i j) < 1 := by
+  rw [GeneralLinearGroup.ext_iff]
+  exact forall₂_congr fun i j ↦ by
+    simpa only [Units.val_one] using residueProj_apply_eq_one_apply_iff i j
 
 /-- The reductions of an integral unitary matrix at conjugate places have the same order. -/
 theorem orderOf_residueProj_conjPlace (g : integralAdelicUnitaryGroup E ι)

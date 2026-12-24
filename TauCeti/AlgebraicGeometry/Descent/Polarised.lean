@@ -77,16 +77,10 @@ theorem ModuleDatum.pullback_mk_eq_mk_of_iso_descentData {D : DescentDatum p X} 
       ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
     LineBundleClass.pullback q (LineBundleClass.mk L') = LineBundleClass.mk L := by
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
-  -- `isoApp e ()` is an isomorphism of quasi-coherent sheaves from the pullback of `L'` along `q`
-  -- to the sheaf carrying `φ.descentData hq`. Its underlying source and target are identified with
-  -- `q^* L'` and `L` by `qcohPseudofunctor_map_toFunctor_obj_obj` and `descentData_obj_obj`. What
-  -- remains holds by unfolding: `q.op.toLoc.as.unop` is `q`, and `InvertibleSheaf.toQuasicoherent`
-  -- only forgets invertibility, so the underlying sheaf of its value at `L'` is `L'.obj`.
+  -- `InvertibleSheaf.toQuasicoherent` only forgets invertibility, so the underlying sheaf of its
+  -- value at `L'` is `L'.obj`.
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj q L') ≪≫
-    eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj q.op.toLoc
-      ((InvertibleSheaf.toQuasicoherent T).obj L')).symm ≪≫
-    (SheafOfModules.isQuasicoherent X.left.ringCatSheaf).ι.mapIso
-      (Pseudofunctor.DescentData.isoApp e ()) ≪≫ eqToIso (φ.descentData_obj_obj hq ())⟩
+    qcohPullbackIsoOfToDescentDataIso e () ≪≫ eqToIso (φ.descentData_obj_obj hq ())⟩
 
 /-- **Polarised descent, with the polarisation.** Along a surjective, flat and quasi-compact
 `p : S' ⟶ S`, let `D` be a descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on
