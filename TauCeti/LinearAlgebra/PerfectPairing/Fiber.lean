@@ -39,10 +39,7 @@ theorem isPerfPair_iff_forall_residueField [Module.Finite R M] [Module.Finite R 
       ∀ x : PrimeSpectrum R, (p.baseChangePairing x.asIdeal.ResidueField).IsPerfPair := by
   refine ⟨fun _ x => inferInstance, fun h => .of_bijective p ?_⟩
   refine (bijective_iff_forall_bijective_lTensor_residueField p).mpr fun x => ?_
-  have hx := (h x).bijective_left
-  rw [baseChangePairing_eq_baseChangeEvaluation_comp,
-    ← TauCeti.Module.Dual.baseChangeEvaluationEquiv_toLinearMap, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective] at hx
-  rwa [← baseChange_eq_lTensor]
+  rw [← baseChange_eq_lTensor, ← bijective_baseChangePairing_iff]
+  exact (h x).bijective_left
 
 end LinearMap
