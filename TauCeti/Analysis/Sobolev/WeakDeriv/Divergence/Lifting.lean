@@ -58,17 +58,10 @@ theorem hasWeakDivergenceOn_iff_inner_gradientTestFunctionLp [CompleteSpace E]
   have hv : ⟪v, gradientTestFunctionLp 2 φ⟫_ℝ = ∫ x, ⟪v x, ∇ (φ : E → ℝ) x⟫_ℝ ∂μ := by
     rw [L2.inner_def]
     refine (integral_congr_ae ?_).trans
-      (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_)
-    · filter_upwards [gradientTestFunctionLp_apply_ae (mu := μ) 2 φ] with x hx
-      rw [hx]
-    · rw [Function.notMem_support.1 fun h ↦ hx (support_gradient_testFunction_subset φ h),
-        inner_zero_right]
-  have hq : ⟪q, testFunctionLp 2 φ⟫_ℝ = ∫ x, φ x • q x ∂μ := by
-    rw [L2.inner_def, ← setIntegral_smul_eq_integral_smul (w := ⇑q) φ]
-    refine integral_congr_ae ?_
-    filter_upwards [testFunctionLp_apply_ae (mu := μ) 2 φ] with x hx
-    simp [hx]
-  simp only [hv, hq, smul_eq_mul]
+      (φ.setIntegral_inner_gradient_eq_integral_inner_gradient v φ.tsupport_subset)
+    filter_upwards [gradientTestFunctionLp_apply_ae (mu := μ) 2 φ] with x hx
+    rw [hx]
+  simp only [hv, Lp.inner_testFunctionLp, smul_eq_mul]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
