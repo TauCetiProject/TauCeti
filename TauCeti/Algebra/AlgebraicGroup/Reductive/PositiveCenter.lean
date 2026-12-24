@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.PositiveProjection
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Center.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
@@ -87,14 +88,14 @@ extends the homomorphism `z ↦ exp (log z)` of `Z(ℂ)`. -/
 def centerPositiveProjection :
     WithConv (H.obj →ₐ[ℂ] ℂ) →* Subgroup.center (WithConv (H.obj →ₐ[ℂ] ℂ)) :=
   (centerEquiv H).toMonoidHom.comp (RealCharacterSpace.positiveProjection ℂ
-    hH.span_groupLike_quotient_centerDefiningIdeal_eq_top
-    hH.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+    hH.linearlyReductive.span_groupLike_quotient_centerDefiningIdeal_eq_top
+    hH.linearlyReductive.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
     hH.isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one)
 
 private theorem centerPositiveProjection_apply (x : WithConv (H.obj →ₐ[ℂ] ℂ)) :
     hH.centerPositiveProjection x = centerEquiv H (RealCharacterSpace.positiveProjection ℂ
-      hH.span_groupLike_quotient_centerDefiningIdeal_eq_top
-      hH.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+      hH.linearlyReductive.span_groupLike_quotient_centerDefiningIdeal_eq_top
+      hH.linearlyReductive.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
       hH.isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one x) := by
   simp [centerPositiveProjection]
 
@@ -104,8 +105,8 @@ theorem coe_centerPositiveProjection (x : WithConv (H.obj →ₐ[ℂ] ℂ)) :
     (hH.centerPositiveProjection x : WithConv (H.obj →ₐ[ℂ] ℂ)) =
       BialgHom.mapDomain (mkQuotient H.obj (centerDefiningIdeal H.obj)).hom
         (RealCharacterSpace.positiveProjection ℂ
-          hH.span_groupLike_quotient_centerDefiningIdeal_eq_top
-          hH.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+          hH.linearlyReductive.span_groupLike_quotient_centerDefiningIdeal_eq_top
+          hH.linearlyReductive.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
           hH.isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one x) := by
   rw [centerPositiveProjection_apply, coe_centerEquiv]
 
@@ -115,7 +116,8 @@ theorem coe_centerPositiveProjection_mapDomain_mkQuotient
     (hH.centerPositiveProjection (BialgHom.mapDomain
       (mkQuotient H.obj (centerDefiningIdeal H.obj)).hom z) : WithConv (H.obj →ₐ[ℂ] ℂ)) =
       BialgHom.mapDomain (mkQuotient H.obj (centerDefiningIdeal H.obj)).hom
-        (RealCharacterSpace.expPoint ℂ hH.span_groupLike_quotient_centerDefiningIdeal_eq_top
+        (RealCharacterSpace.expPoint ℂ
+          hH.linearlyReductive.span_groupLike_quotient_centerDefiningIdeal_eq_top
           (RealCharacterSpace.logNorm _ _ ℂ z)) := by
   rw [coe_centerPositiveProjection, RealCharacterSpace.positiveProjection_mapDomain]
 
@@ -171,8 +173,8 @@ theorem isCompact_setOf_centerPositiveProjection_eq_one :
     IsCompact {z : Subgroup.center (WithConv (H.obj →ₐ[ℂ] ℂ)) |
       hH.centerPositiveProjection z = 1} := by
   convert (RealCharacterSpace.isCompact_setOf_positiveProjection_mapDomain_eq_one (K := ℂ)
-    hH.span_groupLike_quotient_centerDefiningIdeal_eq_top
-    hH.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+    hH.linearlyReductive.span_groupLike_quotient_centerDefiningIdeal_eq_top
+    hH.linearlyReductive.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
     hH.isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one).image
       continuous_centerEquiv using 1
   ext z
