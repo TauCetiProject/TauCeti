@@ -59,9 +59,22 @@ def positiveHopfLinkArcPair : PerfectMatching (Fin 2 × Fin 4) :=
     (swap (0, 2) (1, 0) * swap (1, 2) (0, 0) * swap (0, 3) (1, 3) * swap (1, 1) (0, 1))
     (by decide) (by decide)
 
+/-- The arc partner prescribed by `positiveHopfLinkArcPair`. -/
+@[simp] theorem positiveHopfLinkArcPair_val (p : Fin 2 × Fin 4) :
+    positiveHopfLinkArcPair.val p =
+      ((swap (0, 2) (1, 0) * swap (1, 2) (0, 0) * swap (0, 3) (1, 3) *
+        swap (1, 1) (0, 1)) : Equiv.Perm (Fin 2 × Fin 4)) p := by
+  rw [positiveHopfLinkArcPair, PerfectMatching.val_mk]
+
 /-- The crossing slots of the positive Hopf link at which the strands leave the crossing. -/
 def positiveHopfLinkOutgoing (p : Fin 2 × Fin 4) : Bool :=
   decide (p = (0, 2) ∨ p = (0, 3) ∨ p = (1, 1) ∨ p = (1, 2))
+
+/-- The defining equation for the outgoing crossing slots of the positive Hopf link. -/
+@[simp] theorem positiveHopfLinkOutgoing_apply (p : Fin 2 × Fin 4) :
+    positiveHopfLinkOutgoing p =
+      decide (p = (0, 2) ∨ p = (0, 3) ∨ p = (1, 1) ∨ p = (1, 2)) :=
+  (rfl)
 
 private theorem positiveHopfLinkOutgoing_arcPair (p : Fin 2 × Fin 4) :
     positiveHopfLinkOutgoing (positiveHopfLinkArcPair.val p) = !positiveHopfLinkOutgoing p := by
@@ -89,6 +102,14 @@ def positiveHopfLinkPDCode : OrientedPDCode 2 where
   crossinglessComponents := 0
   card_crossinglessComponents := rfl
 
+/-- The positive Hopf link code has no crossing-free components. -/
+@[simp] theorem positiveHopfLinkPDCode_crossinglessComponentCount :
+    positiveHopfLinkPDCode.crossinglessComponentCount = 0 := (rfl)
+
+/-- The positive Hopf link code has no crossing-free component orientations. -/
+@[simp] theorem positiveHopfLinkPDCode_crossinglessComponents :
+    positiveHopfLinkPDCode.crossinglessComponents = 0 := (rfl)
+
 /-- The half-edges of the positive Hopf link code are numbered by their crossing slots. -/
 theorem positiveHopfLinkPDCode_crossing (i : Fin 2) (slot : Fin 4) :
     positiveHopfLinkPDCode.crossing i slot = crossingSlotEquiv 2 (i, slot) := by
@@ -108,10 +129,12 @@ theorem positiveHopfLinkPDCode_orientation_apply (p : Fin 2 × Fin 4) :
   congrArg positiveHopfLinkOutgoing ((crossingSlotEquiv 2).symm_apply_apply p)
 
 /-- The over-strand choices of the positive Hopf link code. -/
+@[simp]
 theorem positiveHopfLinkPDCode_overPair : positiveHopfLinkPDCode.overPair = ![false, true] :=
   (rfl)
 
 /-- Both crossings of the positive Hopf link are positive. -/
+@[simp]
 theorem positiveHopfLinkPDCode_crossingSign (i : Fin 2) :
     positiveHopfLinkPDCode.crossingSign i = 1 := by
   rw [crossingSign_eq_one_iff, positiveHopfLinkPDCode_crossing, positiveHopfLinkPDCode_crossing,
@@ -148,20 +171,27 @@ private theorem slotParity_positiveHopfLinkPDCode_edgePair (h : Fin (4 * 2)) :
   revert p
   decide
 
-/-- The two strands at the upper crossing of the positive Hopf link belong to different
-components: the slot parity is constant along arcs and through crossings. -/
-theorem positiveHopfLinkPDCode_overComponent_zero_ne :
-    positiveHopfLinkPDCode.overComponent 0 ≠ positiveHopfLinkPDCode.underComponent 0 := by
-  rw [overComponent_def, underComponent_def, positiveHopfLinkPDCode_crossing,
-    positiveHopfLinkPDCode_crossing]
+private theorem overComponent_ne_underComponent_of_slotParity {n : ℕ}
+    (D : OrientedPDCode n)
+    (hD : ∀ i slot, D.crossing i slot = crossingSlotEquiv n (i, slot))
+    (hedge : ∀ h, slotParity (D.edgePair.val h) = slotParity h) (i : Fin n) :
+    D.overComponent i ≠ D.underComponent i := by
+  -- Slot parity descends to components because both crossing turns and arcs preserve it.
+  rw [overComponent_def, underComponent_def, hD, hD]
   intro h
-  have h' := congrArg (positiveHopfLinkPDCode.liftCrossingComponent slotParity
-    (slotParity_crossingTurn _ positiveHopfLinkPDCode_crossing)
-    slotParity_positiveHopfLinkPDCode_edgePair) (Sum.inl_injective h)
+  have h' := congrArg (D.liftCrossingComponent slotParity
+    (slotParity_crossingTurn D hD) hedge) (Sum.inl_injective h)
   rw [liftCrossingComponent_crossingComponentOfHalfEdge,
     liftCrossingComponent_crossingComponentOfHalfEdge, slotParity_crossingSlotEquiv,
-    slotParity_crossingSlotEquiv, positiveHopfLinkPDCode_overPair] at h'
-  exact absurd h' (by decide)
+    slotParity_crossingSlotEquiv] at h'
+  cases hpair : D.overPair i <;> simp [hpair] at h'
+
+/-- The two strands at the upper crossing of the positive Hopf link belong to different
+components. -/
+theorem positiveHopfLinkPDCode_overComponent_zero_ne :
+    positiveHopfLinkPDCode.overComponent 0 ≠ positiveHopfLinkPDCode.underComponent 0 :=
+  overComponent_ne_underComponent_of_slotParity positiveHopfLinkPDCode
+    positiveHopfLinkPDCode_crossing slotParity_positiveHopfLinkPDCode_edgePair 0
 
 /-- The over-strand at the lower crossing of the positive Hopf link is the under-strand at the
 upper one: they are joined by an arc. -/
@@ -220,9 +250,19 @@ theorem overLinkingNumber_positiveHopfLinkPDCode_swap :
 def virtualHopfLinkArcPair : PerfectMatching (Fin 1 × Fin 4) :=
   PerfectMatching.mk (swap (0, 0) (0, 2) * swap (0, 1) (0, 3)) (by decide) (by decide)
 
+/-- The arc partner prescribed by `virtualHopfLinkArcPair`. -/
+@[simp] theorem virtualHopfLinkArcPair_val (p : Fin 1 × Fin 4) :
+    virtualHopfLinkArcPair.val p =
+      ((swap (0, 0) (0, 2) * swap (0, 1) (0, 3)) : Equiv.Perm (Fin 1 × Fin 4)) p := by
+  rw [virtualHopfLinkArcPair, PerfectMatching.val_mk]
+
 /-- The crossing slots of the virtual Hopf link at which the strands leave the crossing. -/
 def virtualHopfLinkOutgoing (p : Fin 1 × Fin 4) : Bool :=
   decide (p.2 = 1 ∨ p.2 = 2)
+
+/-- The defining equation for the outgoing crossing slots of the virtual Hopf link. -/
+@[simp] theorem virtualHopfLinkOutgoing_apply (p : Fin 1 × Fin 4) :
+    virtualHopfLinkOutgoing p = decide (p.2 = 1 ∨ p.2 = 2) := (rfl)
 
 private theorem virtualHopfLinkOutgoing_arcPair (p : Fin 1 × Fin 4) :
     virtualHopfLinkOutgoing (virtualHopfLinkArcPair.val p) = !virtualHopfLinkOutgoing p := by
@@ -250,6 +290,14 @@ def virtualHopfLinkPDCode : OrientedPDCode 1 where
   crossinglessComponents := 0
   card_crossinglessComponents := rfl
 
+/-- The virtual Hopf link code has no crossing-free components. -/
+@[simp] theorem virtualHopfLinkPDCode_crossinglessComponentCount :
+    virtualHopfLinkPDCode.crossinglessComponentCount = 0 := (rfl)
+
+/-- The virtual Hopf link code has no crossing-free component orientations. -/
+@[simp] theorem virtualHopfLinkPDCode_crossinglessComponents :
+    virtualHopfLinkPDCode.crossinglessComponents = 0 := (rfl)
+
 /-- The half-edges of the virtual Hopf link code are numbered by their crossing slots. -/
 theorem virtualHopfLinkPDCode_crossing (i : Fin 1) (slot : Fin 4) :
     virtualHopfLinkPDCode.crossing i slot = crossingSlotEquiv 1 (i, slot) := by
@@ -269,10 +317,12 @@ theorem virtualHopfLinkPDCode_orientation_apply (p : Fin 1 × Fin 4) :
   congrArg virtualHopfLinkOutgoing ((crossingSlotEquiv 1).symm_apply_apply p)
 
 /-- The strand through slots `1` and `3` is over at the crossing of the virtual Hopf link. -/
+@[simp]
 theorem virtualHopfLinkPDCode_overPair (i : Fin 1) : virtualHopfLinkPDCode.overPair i = true :=
   (rfl)
 
 /-- The crossing of the virtual Hopf link is positive. -/
+@[simp]
 theorem virtualHopfLinkPDCode_crossingSign (i : Fin 1) :
     virtualHopfLinkPDCode.crossingSign i = 1 := by
   rw [crossingSign_eq_one_iff, virtualHopfLinkPDCode_crossing, virtualHopfLinkPDCode_crossing,
@@ -291,17 +341,9 @@ private theorem slotParity_virtualHopfLinkPDCode_edgePair (h : Fin (4 * 1)) :
 
 /-- The two strands at the crossing of the virtual Hopf link belong to different components. -/
 theorem virtualHopfLinkPDCode_overComponent_ne :
-    virtualHopfLinkPDCode.overComponent 0 ≠ virtualHopfLinkPDCode.underComponent 0 := by
-  rw [overComponent_def, underComponent_def, virtualHopfLinkPDCode_crossing,
-    virtualHopfLinkPDCode_crossing]
-  intro h
-  have h' := congrArg (virtualHopfLinkPDCode.liftCrossingComponent slotParity
-    (slotParity_crossingTurn _ virtualHopfLinkPDCode_crossing)
-    slotParity_virtualHopfLinkPDCode_edgePair) (Sum.inl_injective h)
-  rw [liftCrossingComponent_crossingComponentOfHalfEdge,
-    liftCrossingComponent_crossingComponentOfHalfEdge, slotParity_crossingSlotEquiv,
-    slotParity_crossingSlotEquiv, virtualHopfLinkPDCode_overPair] at h'
-  exact absurd h' (by decide)
+    virtualHopfLinkPDCode.overComponent 0 ≠ virtualHopfLinkPDCode.underComponent 0 :=
+  overComponent_ne_underComponent_of_slotParity virtualHopfLinkPDCode
+    virtualHopfLinkPDCode_crossing slotParity_virtualHopfLinkPDCode_edgePair 0
 
 /-- The over-strand component of the virtual Hopf link has over-linking number `1` with the
 other component. -/
@@ -312,8 +354,8 @@ theorem overLinkingNumber_virtualHopfLinkPDCode :
   rw [overLinkingNumber_def, Finset.sum_filter, Fin.sum_univ_one]
   simp [virtualHopfLinkPDCode_crossingSign]
 
-/-- **The over-linking number of a non-planar code depends on the order of the components**: in
-the virtual Hopf link the under-strand component never passes over the other one, so its
+/-- **The over-linking number of a non-planar code can depend on the order of the components**:
+in the virtual Hopf link the under-strand component never passes over the other one, so its
 over-linking number with it is `0`, while `overLinkingNumber_virtualHopfLinkPDCode` gives `1` in
 the other order. -/
 theorem overLinkingNumber_virtualHopfLinkPDCode_swap :

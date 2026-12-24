@@ -39,8 +39,10 @@ component with itself, so it keeps the over-linking number of any two distinct c
   `TauCeti.OrientedPDCode.overLinkingNumber_inr_right`: crossing-free circles do not link.
 * `TauCeti.OrientedPDCode.overLinkingNumber_relabel`: invariance under relabelling.
 * `TauCeti.OrientedPDCode.overLinkingNumber_mirror`: the mirror negates and swaps.
-* `TauCeti.OrientedPDCode.overLinkingNumber_reidemeisterOne`: invariance of the over-linking
-  number of two distinct components under the first Reidemeister move.
+* `TauCeti.OrientedPDCode.overLinkingNumber_reidemeisterOne_eq`: the change under a first
+  Reidemeister move, including the self-crossing case.
+* `TauCeti.OrientedPDCode.overLinkingNumber_reidemeisterOne`: invariance for two distinct
+  components.
 
 ## References
 
@@ -111,23 +113,9 @@ section Relabel
 
 variable (D : OrientedPDCode n) (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
 
-/-- Relabelling transports the crossing-bearing component of every half-edge to that of its
-image. -/
-theorem relabelComponentEquiv_inl_crossingComponentOfHalfEdge (x : Fin (4 * n)) :
-    D.relabelComponentEquiv half cross (.inl (D.crossingComponentOfHalfEdge x)) =
-      .inl ((D.relabel half cross).crossingComponentOfHalfEdge (half x)) :=
-  D.apply_crossingComponentOfHalfEdge (fun c ↦ D.relabelComponentEquiv half cross (.inl c))
-    (fun y ↦ .inl ((D.relabel half cross).crossingComponentOfHalfEdge (half y)))
-    (fun y ↦ by
-      have hy : half (D.edgePair.val y) = (D.relabel half cross).edgePair.val (half y) := by
-        simp
-      rw [hy, crossingComponentOfHalfEdge_edgePair])
-    (fun y ↦ by
-      rw [← componentOfOutgoing_def, relabelComponentEquiv_componentOfOutgoing,
-        ← inl_crossingComponentOfHalfEdge, relabelOutgoingEquiv_apply]) x
-
 /-- The over-strand component of a relabelled crossing is the transported over-strand component
 at the old crossing name. -/
+@[simp]
 theorem overComponent_relabel (i : Fin m) :
     (D.relabel half cross).overComponent i =
       D.relabelComponentEquiv half cross (D.overComponent (cross.symm i)) := by
@@ -136,6 +124,7 @@ theorem overComponent_relabel (i : Fin m) :
 
 /-- The under-strand component of a relabelled crossing is the transported under-strand
 component at the old crossing name. -/
+@[simp]
 theorem underComponent_relabel (i : Fin m) :
     (D.relabel half cross).underComponent i =
       D.relabelComponentEquiv half cross (D.underComponent (cross.symm i)) := by
@@ -160,20 +149,8 @@ section Mirror
 
 variable (D : OrientedPDCode n)
 
-/-- Mirroring keeps the crossing-bearing component of every half-edge. -/
-theorem mirrorComponentEquiv_inl_crossingComponentOfHalfEdge (x : Fin (4 * n)) :
-    D.mirrorComponentEquiv (.inl (D.crossingComponentOfHalfEdge x)) =
-      .inl (D.mirror.crossingComponentOfHalfEdge x) :=
-  D.apply_crossingComponentOfHalfEdge (fun c ↦ D.mirrorComponentEquiv (.inl c))
-    (fun y ↦ .inl (D.mirror.crossingComponentOfHalfEdge y))
-    (fun y ↦ by
-      have hy : D.edgePair.val y = D.mirror.edgePair.val y := by simp
-      rw [hy, crossingComponentOfHalfEdge_edgePair])
-    (fun y ↦ by
-      rw [← componentOfOutgoing_def, mirrorComponentEquiv_componentOfOutgoing,
-        ← inl_crossingComponentOfHalfEdge, mirrorOutgoingEquiv_apply]) x
-
 /-- The over-strand of a mirrored crossing is the old under-strand. -/
+@[simp]
 theorem overComponent_mirror (i : Fin n) :
     D.mirror.overComponent i = D.mirrorComponentEquiv (D.underComponent i) := by
   cases h : D.overPair i <;>
@@ -181,6 +158,7 @@ theorem overComponent_mirror (i : Fin n) :
       mirrorComponentEquiv_inl_crossingComponentOfHalfEdge]
 
 /-- The under-strand of a mirrored crossing is the old over-strand. -/
+@[simp]
 theorem underComponent_mirror (i : Fin n) :
     D.mirror.underComponent i = D.mirrorComponentEquiv (D.overComponent i) := by
   cases h : D.overPair i <;>
@@ -207,6 +185,7 @@ variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
 
 /-- After a first Reidemeister move, the over-strand of an old crossing still belongs to the
 transported old over-strand component. -/
+@[simp]
 theorem overComponent_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).overComponent i.castSucc =
       D.reidemeisterOneComponentEquiv h b (D.overComponent i) := by
@@ -214,19 +193,22 @@ theorem overComponent_reidemeisterOne_castSucc (i : Fin n) :
 
 /-- After a first Reidemeister move, the under-strand of an old crossing still belongs to the
 transported old under-strand component. -/
+@[simp]
 theorem underComponent_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).underComponent i.castSucc =
       D.reidemeisterOneComponentEquiv h b (D.underComponent i) := by
   simp [underComponent]
 
-/-- Both strands of the new kink crossing belong to the component of the cut arc. -/
+/-- The over-strand of the new kink crossing belongs to the transported component of the cut arc. -/
+@[simp]
 theorem overComponent_reidemeisterOne_last :
     (D.reidemeisterOne h b).overComponent (Fin.last n) =
       D.reidemeisterOneComponentEquiv h b (.inl (D.crossingComponentOfHalfEdge h)) := by
   rw [← Equiv.symm_apply_eq]
   simp [overComponent]
 
-/-- Both strands of the new kink crossing belong to the component of the cut arc. -/
+/-- The under-strand of the new kink crossing belongs to the transported component of the cut arc. -/
+@[simp]
 theorem underComponent_reidemeisterOne_last :
     (D.reidemeisterOne h b).underComponent (Fin.last n) =
       D.reidemeisterOneComponentEquiv h b (.inl (D.crossingComponentOfHalfEdge h)) := by
@@ -234,9 +216,28 @@ theorem underComponent_reidemeisterOne_last :
   simp [underComponent]
 
 open Classical in
-/-- **The first Reidemeister move keeps over-linking numbers of distinct components.** The new
-kink crossing joins the cut component to itself, and every old crossing keeps its strands and
-its sign. For `a = c` it can fail: a kink on `a` changes the self-crossing count by its sign. -/
+/-- A first Reidemeister move changes only the self-over-linking number of the cut component, by
+the sign of the new crossing. -/
+theorem overLinkingNumber_reidemeisterOne_eq (a c : D.Component) :
+    (D.reidemeisterOne h b).overLinkingNumber (D.reidemeisterOneComponentEquiv h b a)
+        (D.reidemeisterOneComponentEquiv h b c) =
+      D.overLinkingNumber a c +
+        if (.inl (D.crossingComponentOfHalfEdge h) : D.Component) = a ∧
+            (.inl (D.crossingComponentOfHalfEdge h) : D.Component) = c then
+          if b then 1 else -1
+        else 0 := by
+  -- Old crossings contribute the original sum; the new crossing contributes only when both
+  -- selected components are the cut component.
+  rw [overLinkingNumber, overLinkingNumber, Finset.sum_filter, Finset.sum_filter,
+    Fin.sum_univ_castSucc]
+  simp only [overComponent_reidemeisterOne_castSucc, underComponent_reidemeisterOne_castSucc,
+    crossingSign_reidemeisterOne_castSucc, overComponent_reidemeisterOne_last,
+    underComponent_reidemeisterOne_last, crossingSign_reidemeisterOne_last,
+    Equiv.apply_eq_iff_eq]
+
+open Classical in
+/-- **The first Reidemeister move keeps over-linking numbers of distinct components.** For
+`a = c` it can fail: a kink on `a` changes the self-crossing count by its sign. -/
 theorem overLinkingNumber_reidemeisterOne {a c : D.Component} (hac : a ≠ c) :
     (D.reidemeisterOne h b).overLinkingNumber (D.reidemeisterOneComponentEquiv h b a)
         (D.reidemeisterOneComponentEquiv h b c) =
@@ -244,11 +245,7 @@ theorem overLinkingNumber_reidemeisterOne {a c : D.Component} (hac : a ≠ c) :
   have hlast : ¬((.inl (D.crossingComponentOfHalfEdge h) : D.Component) = a ∧
       (.inl (D.crossingComponentOfHalfEdge h) : D.Component) = c) :=
     fun hx ↦ hac (hx.1.symm.trans hx.2)
-  rw [overLinkingNumber, overLinkingNumber, Finset.sum_filter, Finset.sum_filter,
-    Fin.sum_univ_castSucc]
-  simp only [overComponent_reidemeisterOne_castSucc, underComponent_reidemeisterOne_castSucc,
-    crossingSign_reidemeisterOne_castSucc, overComponent_reidemeisterOne_last,
-    underComponent_reidemeisterOne_last, Equiv.apply_eq_iff_eq, hlast, ↓reduceIte, add_zero]
+  rw [D.overLinkingNumber_reidemeisterOne_eq h b, ite_eq_right hlast, add_zero]
 
 end ReidemeisterOne
 
