@@ -410,7 +410,9 @@ theorem zpowers_levelKummer_eq_top {ζ : rootsOfUnity d K} (hζ : IsPrimitiveRoo
   intro x hx
   rw [IntermediateField.mem_restrict, level_one, IntermediateField.mem_bot] at hx
   obtain ⟨f, hf⟩ := hx
-  rw [← show algebraMap K⸨X⸩ (level K d) f = x from Subtype.ext hf, σ.commutes]
+  have hx' : algebraMap K⸨X⸩ (level K d) f = x :=
+    Subtype.ext ((IntermediateField.coe_algebraMap_apply _ f).trans hf)
+  rw [← hx', σ.commutes]
 
 end FixedField
 

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LaurentSeries.Puiseux.FiniteExtension
 public import TauCeti.RingTheory.Polynomial.Factors
 
 import TauCeti.FieldTheory.GaloisGroups.Stabilizer
+import TauCeti.FieldTheory.Perfect
 
 /-!
 # Conjugate roots of polynomials over the Laurent-series field
@@ -70,7 +71,7 @@ theorem LaurentSeries.nodup_aroots_of_irreducible {K : Type*} [Field K] [CharZer
     {P : K⸨X⸩[X]} (hP : Irreducible P) {L : Type*} [CommRing L] [IsDomain L] [Algebra K⸨X⸩ L] :
     (P.aroots L).Nodup :=
   have : CharZero K⸨X⸩ := HahnSeries.charZero
-  nodup_roots hP.separable.map
+  hP.nodup_aroots L
 
 namespace puiseuxField
 
