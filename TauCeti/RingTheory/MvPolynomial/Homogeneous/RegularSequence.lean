@@ -29,10 +29,12 @@ The polynomial ring is the symmetric algebra of `σ →₀ k`, and the results a
 
 ## Main results
 
-* `MvPolynomial.isRegular_of_ringKrullDim_quotient_add_length_le`: forms of positive degree cutting
-  the dimension down by their number are a regular sequence.
-* `MvPolynomial.isRegular_of_finite_quotient`: at most `n` forms of positive degree in `n` variables
-  with a finite-dimensional quotient are a regular sequence.
+* `TauCeti.MvPolynomial.isRegular_of_ringKrullDim_quotient_add_length_le`: forms of positive degree
+  cutting the dimension down by their number are a regular sequence.
+* `TauCeti.MvPolynomial.isRegular_of_finite_quotient`: at most `n` forms of positive degree in `n`
+  variables with a finite-dimensional quotient are a regular sequence.
+* `TauCeti.MvPolynomial.isRegular_ofFn_of_finite_quotient`: the same for a finite family of
+  forms, in the order given by any enumeration of the indices.
 
 ## References
 
@@ -42,9 +44,9 @@ The polynomial ring is the symmetric algebra of `σ →₀ k`, and the results a
 
 public section
 
-open RingTheory.Sequence
+open MvPolynomial RingTheory.Sequence
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
 variable {k σ : Type*} [Field k] [Fintype σ] {rs : List (MvPolynomial σ k)}
 
@@ -83,4 +85,15 @@ theorem isRegular_of_finite_quotient (hrs : ∀ r ∈ rs, ∃ d, 0 < d ∧ r.IsH
       ≤ 0 + (rs.length : WithBot ℕ∞) := by gcongr
     _ ≤ Fintype.card σ := by rw [zero_add]; exact_mod_cast hlen
 
-end MvPolynomial
+/-- **A homogeneous system of parameters is a regular sequence**, for a family of forms: over a
+field, at most `n` forms `gᵢ` of positive degree in `n` variables with a finite-dimensional quotient
+are a regular sequence, in the order given by any enumeration `e` of the indices. -/
+theorem isRegular_ofFn_of_finite_quotient {ι : Type*} {m : ℕ} {g : ι → MvPolynomial σ k}
+    (e : Fin m ≃ ι) (hg : ∀ i, ∃ d, 0 < d ∧ (g i).IsHomogeneous d) (hm : m ≤ Fintype.card σ)
+    [hfin : Module.Finite k (MvPolynomial σ k ⧸ Ideal.span (Set.range g))] :
+    IsRegular (MvPolynomial σ k) (List.ofFn (g ∘ e)) := by
+  rw [← EquivLike.range_comp g e, ← Ideal.ofList_ofFn] at hfin
+  exact isRegular_of_finite_quotient (List.forall_mem_ofFn_iff.mpr fun i ↦ hg (e i))
+    (by rwa [List.length_ofFn])
+
+end TauCeti.MvPolynomial

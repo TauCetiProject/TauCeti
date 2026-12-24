@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.BigOperators
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.HilbertFunction
 public import TauCeti.RingTheory.MvPolynomial.Initial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
-import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.RegularSequence
-import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.RegularSequence
@@ -28,9 +25,9 @@ import TauCeti.RingTheory.Regular.RegularSequence
 Let `k` be a field and `f₁, …, fₙ` polynomials in `n` variables, of total degrees `d₁, …, dₙ`. The
 *leading form* of `fᵢ` is its homogeneous component of degree `dᵢ`. If the leading forms generate an
 ideal with finite-dimensional quotient, then `k[x₁, …, xₙ] ⧸ (f₁, …, fₙ)` is finite-dimensional, of
-dimension `d₁ ⋯ dₙ` (`MvPolynomial.finrank_quotient_eq_prod_totalDegree`). Over an algebraically
-closed field this counts the common zeros of the `fᵢ` with multiplicity, and over any extension
-field it bounds their number.
+dimension `d₁ ⋯ dₙ` (`TauCeti.MvPolynomial.finrank_quotient_eq_prod_totalDegree`). Over an
+algebraically closed field this counts the common zeros of the `fᵢ` with multiplicity, and over any
+extension field it bounds their number.
 
 The hypothesis says that the system has no solutions at infinity, and it cannot be dropped: `xy - 1`
 and `xy + y - 2` have the single common zero `(1, 1)`, not four, and both leading forms are `xy`.
@@ -42,24 +39,28 @@ The variables and the equations are indexed by finite types `σ` and `ι` of the
 
 ## Main results
 
-* `MvPolynomial.hilbertFunction_span_range_eq_coeff`: the Hilbert function of the quotient by `n`
-  forms of degrees `dᵢ`, when it is finite-dimensional, is the coefficient sequence of
+* `TauCeti.MvPolynomial.hilbertFunction_span_range_eq_coeff`: the Hilbert function of the quotient
+  by `n` forms of degrees `dᵢ`, when it is finite-dimensional, is the coefficient sequence of
   `∏ᵢ (1 + X + ⋯ + X ^ (dᵢ - 1))`.
-* `MvPolynomial.finrank_quotient_eq_prod_of_isHomogeneous`: such a quotient has dimension `∏ᵢ dᵢ`.
-* `MvPolynomial.weightInitialIdeal_span_range_eq`: if the leading forms of the `fᵢ` have a
+* `TauCeti.MvPolynomial.finrank_quotient_eq_prod_of_isHomogeneous`: such a quotient has dimension
+  `∏ᵢ dᵢ`.
+* `TauCeti.MvPolynomial.weightInitialIdeal_span_range_eq`: if the leading forms of the `fᵢ` have a
   finite-dimensional quotient, they generate the ideal of leading forms of `(f₁, …, fₙ)`.
-* `MvPolynomial.finrank_quotient_eq_prod_totalDegree`: Bézout's theorem.
-* `MvPolynomial.finsum_mem_pointMultiplicity_eq_prod_totalDegree`: over an algebraically closed
-  field the multiplicities of the common zeros add up to `∏ᵢ dᵢ`.
-* `MvPolynomial.finite_zeroLocus_and_ncard_le_prod_totalDegree`: over any extension field there are
-  at most `∏ᵢ dᵢ` common zeros.
+* `TauCeti.MvPolynomial.finrank_quotient_eq_prod_totalDegree`: Bézout's theorem.
+* `TauCeti.MvPolynomial.finsum_mem_pointMultiplicity_eq_prod_totalDegree`: over an algebraically
+  closed field the multiplicities of the common zeros add up to `∏ᵢ dᵢ`.
+* `TauCeti.MvPolynomial.finite_zeroLocus_and_ncard_le_prod_totalDegree`: over any extension field
+  there are at most `∏ᵢ dᵢ` common zeros.
 
 ## Implementation notes
 
-The leading forms are a regular sequence (`MvPolynomial.isRegular_of_finite_quotient`), which gives
-their Hilbert function. Regularity also shows that they generate the ideal of all leading forms of
-`(f₁, …, fₙ)` (`Ideal.weightInitialIdeal_ofList`, for the weight `1`), and passing to that ideal
-does not change the dimension of the quotient (`Ideal.finrank_quotient_weightInitialIdeal`).
+When all the degrees are positive, the leading forms are a regular sequence
+(`TauCeti.MvPolynomial.isRegular_of_finite_quotient`), which gives their Hilbert function.
+Regularity also shows that they generate the ideal of all leading forms of `(f₁, …, fₙ)`
+(`RingTheory.Sequence.IsWeaklyRegular.weightInitialIdeal_ofList`, for the weight `1`). If some
+degree is zero, the hypothesis forces one of the `fᵢ` to be a nonzero constant; both ideals are then
+the unit ideal, and this case is handled separately. In both cases passing to the ideal of leading
+forms does not change the dimension of the quotient (`Ideal.finrank_quotient_weightInitialIdeal`).
 
 ## References
 
@@ -71,61 +72,28 @@ public section
 
 open MvPolynomial
 
-namespace MvPolynomial
+namespace TauCeti.MvPolynomial
 
 variable {k σ ι : Type*} [Field k]
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-/-- If the Hilbert function of a homogeneous ideal `I` is the coefficient sequence of a
-polynomial `q`, the dimension of the quotient by `I` is `q(1)`, the sum of the coefficients. -/
-private theorem finrank_quotient_eq_eval_one [Finite σ] {I : Ideal (MvPolynomial σ k)}
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) {q : Polynomial ℤ}
-    (hq : ∀ s, (I.hilbertFunction s : ℤ) = q.coeff s) :
-    (Module.finrank k (MvPolynomial σ k ⧸ I) : ℤ) = q.eval 1 := by
-  classical
-  let V := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
-  have hV (s : ℕ) : (Module.finrank k (V s) : ℤ) = q.coeff s := by
-    rw [← hq s, Ideal.hilbertFunction_def]
-  have hfin : {s | V s ≠ ⊥}.Finite := by
-    refine q.support.finite_toSet.subset fun s hs ↦ Polynomial.mem_support_iff.mpr ?_
-    rw [← hV s, Nat.cast_ne_zero]
-    exact Submodule.finrank_eq_zero.not.mpr hs
-  have hsupp : (Function.support fun s ↦ Module.finrank k (V s)) ⊆ q.support := fun s hs ↦
-    Polynomial.mem_support_iff.mpr (hV s ▸ Nat.cast_ne_zero.mpr hs)
-  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal
-      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI) hfin,
-    finsum_eq_sum_of_support_subset _ hsupp, Polynomial.eval_eq_sum, Polynomial.sum_def]
-  push_cast
-  exact Finset.sum_congr rfl fun s _ ↦ by rw [hV s, one_pow, mul_one]
-
 variable {g : ι → MvPolynomial σ k} {d : ι → ℕ}
 
-/-- A form of degree zero that is not zero generates the unit ideal. -/
-private theorem span_range_eq_top_of_isHomogeneous_zero {i : ι} (hi : (g i).IsHomogeneous 0)
-    (hi0 : g i ≠ 0) : Ideal.span (Set.range g) = ⊤ := by
-  refine Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨i, rfl⟩) ?_
-  rw [hi.eq_C_constantCoeff] at hi0 ⊢
-  exact (IsUnit.mk0 _ (C_ne_zero.mp hi0)).map C
+/-- If the Hilbert function of the quotient by forms of degrees `dᵢ` is the coefficient sequence of
+`∏ᵢ (1 + X + ⋯ + X ^ (dᵢ - 1))`, the dimension of the quotient is `∏ᵢ dᵢ`. -/
+private theorem finrank_quotient_eq_prod_of_hilbertFunction_eq [Finite σ] [Fintype ι]
+    (hg : ∀ i, (g i).IsHomogeneous (d i))
+    (h : ∀ s, ((Ideal.span (Set.range g)).hilbertFunction s : ℤ) =
+      (∏ i, ∑ j ∈ Finset.range (d i), Polynomial.X ^ j : Polynomial ℤ).coeff s) :
+    Module.finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range g)) = ∏ i, d i := by
+  have hhom : (Ideal.span (Set.range g)).IsHomogeneous (homogeneousSubmodule σ k) :=
+    Ideal.homogeneous_span _ _ (Set.forall_mem_range.mpr fun i ↦
+      ⟨d i, (mem_homogeneousSubmodule _ _).mpr (hg i)⟩)
+  simpa [Polynomial.eval_prod, Polynomial.eval_finsetSum, ← Nat.cast_prod] using
+    hhom.finrank_quotient_eq_eval_one h
 
 variable [Fintype σ] [Fintype ι]
-
-/-- Forms of positive degree, as many as there are variables, with a finite-dimensional quotient
-are a weakly regular sequence in any order. -/
-private theorem isWeaklyRegular_ofFn_of_finite_quotient (hcard : Fintype.card ι = Fintype.card σ)
-    (hg : ∀ i, (g i).IsHomogeneous (d i)) (hd : ∀ i, 0 < d i)
-    [Module.Finite k (MvPolynomial σ k ⧸ Ideal.span (Set.range g))]
-    (e : Fin (Fintype.card ι) ≃ ι) :
-    RingTheory.Sequence.IsWeaklyRegular (MvPolynomial σ k) (List.ofFn (g ∘ e)) := by
-  have hspan : Ideal.ofList (List.ofFn (g ∘ e)) = Ideal.span (Set.range g) := by
-    rw [Ideal.ofList_ofFn, EquivLike.range_comp]
-  have : Module.Finite k (MvPolynomial σ k ⧸ Ideal.ofList (List.ofFn (g ∘ e))) := by
-    rwa [hspan]
-  refine (isRegular_of_finite_quotient ?_ ?_).toIsWeaklyRegular
-  · intro r hr
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hr
-    exact ⟨d (e i), hd _, hg _⟩
-  · rw [List.length_ofFn, hcard]
 
 /-- The Hilbert function of a complete intersection of forms of positive degree. -/
 private theorem hilbertFunction_span_range_eq_coeff_of_pos
@@ -142,10 +110,11 @@ private theorem hilbertFunction_span_range_eq_coeff_of_pos
     (by
       intro p hp
       obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hp
-      exact hg (e i))
+      exact (mem_homogeneousSubmodule _ _).mpr (hg (e i)))
     (by
       rw [List.map_ofFn]
-      exact isWeaklyRegular_ofFn_of_finite_quotient hcard hg hd e)
+      exact (isRegular_ofFn_of_finite_quotient e (fun i ↦ ⟨d i, hd i, hg i⟩)
+        hcard.le).toIsWeaklyRegular)
   have hspan : Ideal.ofList ((List.ofFn fun i ↦ (g (e i), d (e i))).map Prod.fst) =
       Ideal.span (Set.range g) := by
     rw [List.map_ofFn, Ideal.ofList_ofFn]
@@ -168,17 +137,6 @@ private theorem hilbertFunction_span_range_eq_coeff_of_pos
   simp only [map_prod, map_sum, map_pow, Polynomial.coeToPowerSeries.ringHom_apply,
     Polynomial.coe_X]
 
-/-- Forms of positive degree, as many as there are variables, with a finite-dimensional quotient:
-the dimension of the quotient is the product of the degrees. -/
-private theorem finrank_quotient_eq_prod_of_pos (hcard : Fintype.card ι = Fintype.card σ)
-    (hg : ∀ i, (g i).IsHomogeneous (d i)) (hd : ∀ i, 0 < d i)
-    [Module.Finite k (MvPolynomial σ k ⧸ Ideal.span (Set.range g))] :
-    Module.finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range g)) = ∏ i, d i := by
-  have h := finrank_quotient_eq_eval_one
-    (Ideal.homogeneous_span _ _ (Set.forall_mem_range.mpr fun i ↦ ⟨d i, hg i⟩))
-    (hilbertFunction_span_range_eq_coeff_of_pos hcard hg hd)
-  simpa [Polynomial.eval_prod, Polynomial.eval_finsetSum, ← Nat.cast_prod] using h
-
 /-- Forms, as many as there are variables, with a finite-dimensional quotient: either one of them
 is a nonzero constant, or all their degrees are positive. -/
 private theorem exists_degree_eq_zero_and_ne_zero_or_forall_pos
@@ -193,13 +151,15 @@ private theorem exists_degree_eq_zero_and_ne_zero_or_forall_pos
   have key (c : ℕ) (hc : 0 < c) :
       Module.finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range g)) =
         ∏ i, if d i = 0 then c else d i := by
-    refine finrank_quotient_eq_prod_of_pos hcard (fun i ↦ ?_) fun i ↦ ?_
-    · split_ifs with hi
+    have hg' (i : ι) : (g i).IsHomogeneous (if d i = 0 then c else d i) := by
+      split_ifs with hi
       · exact h0 i hi ▸ isHomogeneous_zero σ k c
       · exact hg i
-    · split_ifs with hi
-      · exact hc
-      · exact Nat.pos_of_ne_zero hi
+    refine finrank_quotient_eq_prod_of_hilbertFunction_eq hg'
+      (hilbertFunction_span_range_eq_coeff_of_pos hcard hg' fun i ↦ ?_)
+    split_ifs with hi
+    · exact hc
+    · exact Nat.pos_of_ne_zero hi
   refine ((key 1 one_pos).symm.trans (key 2 two_pos)).not_lt
     (Finset.prod_lt_prod₀ (fun i _ ↦ ?_) (fun i _ ↦ ?_) ⟨i₀, Finset.mem_univ _, ?_⟩)
   · split_ifs <;> omega
@@ -216,7 +176,8 @@ theorem hilbertFunction_span_range_eq_coeff (hcard : Fintype.card ι = Fintype.c
     ((Ideal.span (Set.range g)).hilbertFunction s : ℤ) =
       (∏ i, ∑ j ∈ Finset.range (d i), Polynomial.X ^ j : Polynomial ℤ).coeff s := by
   obtain ⟨i, hi, hi0⟩ | hd := exists_degree_eq_zero_and_ne_zero_or_forall_pos hcard hg
-  · rw [span_range_eq_top_of_isHomogeneous_zero (hi ▸ hg i) hi0,
+  · rw [(hi ▸ hg i : (g i).IsHomogeneous 0).eq_top_of_mem hi0
+        (Ideal.subset_span (Set.mem_range_self i)),
       Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])]
     simp
   · exact hilbertFunction_span_range_eq_coeff_of_pos hcard hg hd s
@@ -226,14 +187,8 @@ are variables, whose quotient is finite-dimensional. The dimension of the quotie
 theorem finrank_quotient_eq_prod_of_isHomogeneous (hcard : Fintype.card ι = Fintype.card σ)
     (hg : ∀ i, (g i).IsHomogeneous (d i))
     [Module.Finite k (MvPolynomial σ k ⧸ Ideal.span (Set.range g))] :
-    Module.finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range g)) = ∏ i, d i := by
-  obtain ⟨i, hi, hi0⟩ | hd := exists_degree_eq_zero_and_ne_zero_or_forall_pos hcard hg
-  · rw [span_range_eq_top_of_isHomogeneous_zero (hi ▸ hg i) hi0,
-      Finset.prod_eq_zero (Finset.mem_univ i) hi]
-    have : Subsingleton (MvPolynomial σ k ⧸ (⊤ : Ideal (MvPolynomial σ k))) :=
-      Ideal.Quotient.subsingleton_iff.mpr rfl
-    exact Module.finrank_zero_of_subsingleton
-  · exact finrank_quotient_eq_prod_of_pos hcard hg hd
+    Module.finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range g)) = ∏ i, d i :=
+  finrank_quotient_eq_prod_of_hilbertFunction_eq hg (hilbertFunction_span_range_eq_coeff hcard hg)
 
 variable {f : ι → MvPolynomial σ k}
 
@@ -249,10 +204,10 @@ theorem weightInitialIdeal_span_range_eq (hcard : Fintype.card ι = Fintype.card
       (f i).totalDegree := homogeneousComponent_isHomogeneous _ _
   obtain ⟨i, hi, hi0⟩ | hd := exists_degree_eq_zero_and_ne_zero_or_forall_pos hcard hg
   · -- Some `f i` is a nonzero constant, and both ideals are the unit ideal.
-    rw [span_range_eq_top_of_isHomogeneous_zero (g := f)
-        ((totalDegree_zero_iff_isHomogeneous σ).mp hi) fun h ↦ hi0 (by rw [h, map_zero]),
-      span_range_eq_top_of_isHomogeneous_zero
-        (g := fun i ↦ homogeneousComponent (f i).totalDegree (f i)) (hi ▸ hg i) hi0]
+    rw [((totalDegree_zero_iff_isHomogeneous σ).mp hi).eq_top_of_mem
+        (fun h ↦ hi0 (by rw [h, map_zero])) (Ideal.subset_span (Set.mem_range_self i)),
+      (hi ▸ hg i : (homogeneousComponent (f i).totalDegree (f i)).IsHomogeneous 0).eq_top_of_mem
+        hi0 (Ideal.subset_span (Set.mem_range_self i))]
     simp
   · -- Otherwise the leading forms are a regular sequence.
     let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
@@ -260,8 +215,10 @@ theorem weightInitialIdeal_span_range_eq (hcard : Fintype.card ι = Fintype.card
         List.ofFn ((fun i ↦ homogeneousComponent (f i).totalDegree (f i)) ∘ e) := by
       rw [List.map_ofFn]
       exact congrArg List.ofFn (funext fun i ↦ weightInitialForm_one_weight _)
-    have h := Ideal.weightInitialIdeal_ofList (w := (1 : σ → ℕ)) (fs := List.ofFn (f ∘ e))
-      (hmap ▸ isWeaklyRegular_ofFn_of_finite_quotient hcard hg hd e)
+    have hreg := (isRegular_ofFn_of_finite_quotient e (fun i ↦ ⟨_, hd i, hg i⟩)
+      hcard.le).toIsWeaklyRegular
+    rw [← hmap] at hreg
+    have h := hreg.weightInitialIdeal_ofList
     rwa [hmap, Ideal.ofList_ofFn, Ideal.ofList_ofFn, EquivLike.range_comp,
       EquivLike.range_comp] at h
 
@@ -308,4 +265,4 @@ theorem finite_zeroLocus_and_ncard_le_prod_totalDegree (K : Type*) [Field K] [Al
   rw [← h, ← Nat.card_coe_set_eq, Nat.card_congr (Ideal.zeroLocusEquivAlgHom _)]
   exact card_algHom_le_finrank k _ K
 
-end MvPolynomial
+end TauCeti.MvPolynomial

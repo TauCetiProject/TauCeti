@@ -78,8 +78,10 @@ the sum of the products of the components of complementary degrees
 The top component of a nonzero polynomial is nonzero
 (`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
-(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). With no variables every homogeneous
-polynomial of positive degree is zero (`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
+(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). Over a field, an ideal containing a
+nonzero form of degree zero is the unit ideal (`hp.eq_top_of_mem`). With no variables every
+homogeneous polynomial of positive degree is zero
+(`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
 and in finitely many variables a degree-`n` homogeneous polynomial has at most `card σ ^ n`
 monomials (`MvPolynomial.card_support_le_pow_of_isHomogeneous`). Furthermore,
 a submodule contains `homogeneousSubmodule σ R d` iff it contains every degree-`d` monomial
@@ -634,6 +636,14 @@ theorem IsHomogeneous.eq_C_constantCoeff {p : MvPolynomial σ R} (hp : p.IsHomog
     p = C (constantCoeff p) := by
   rw [constantCoeff_eq, ← totalDegree_eq_zero_iff_eq_C]
   rwa [totalDegree_zero_iff_isHomogeneous]
+
+/-- Over a field, an ideal containing a nonzero homogeneous polynomial of degree `0` is the unit
+ideal. -/
+theorem IsHomogeneous.eq_top_of_mem {K : Type*} [Semifield K] {I : Ideal (MvPolynomial σ K)}
+    {p : MvPolynomial σ K} (hp : p.IsHomogeneous 0) (hp0 : p ≠ 0) (hpI : p ∈ I) : I = ⊤ := by
+  refine Ideal.eq_top_of_isUnit_mem _ hpI ?_
+  rw [hp.eq_C_constantCoeff] at hp0 ⊢
+  exact (IsUnit.mk0 _ (C_ne_zero.mp hp0)).map C
 
 /-- In a single variable, every homogeneous polynomial of degree `d` is a scalar multiple of the
 unique degree-`d` monomial `monomial (Finsupp.single default d) 1`. -/

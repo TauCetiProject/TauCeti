@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
@@ -70,6 +71,8 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   in the ideal.
 * `Ideal.hilbertFunction_eq_zero_iff`: in finitely many variables, `H(I; s) = 0` exactly when
   every form of degree `s` lies in `I`.
+* `Ideal.IsHomogeneous.finrank_quotient_eq_eval_one`: if the Hilbert function of a homogeneous
+  ideal is the coefficient sequence of a polynomial `q`, the quotient has dimension `q(1)`.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -151,6 +154,29 @@ theorem hilbertFunction_eq_zero_iff [Finite σ] {I : Ideal (MvPolynomial σ k)} 
     I.hilbertFunction s = 0 ↔ ∀ p ∈ homogeneousSubmodule σ k s, p ∈ I := by
   rw [hilbertFunction_def, Submodule.finrank_eq_zero,
     TauCeti.GradedAlgebra.quotientPiece_eq_bot_iff]
+
+/-- If the Hilbert function of a homogeneous ideal `I` in finitely many variables is the
+coefficient sequence of a polynomial `q`, the dimension of the quotient by `I` is `q(1)`, the sum
+of the coefficients. -/
+theorem IsHomogeneous.finrank_quotient_eq_eval_one [Finite σ] {S : Type*} [Semiring S]
+    [CharZero S] {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    {q : Polynomial S} (hq : ∀ s, (I.hilbertFunction s : S) = q.coeff s) :
+    (Module.finrank k (MvPolynomial σ k ⧸ I) : S) = q.eval 1 := by
+  classical
+  let V := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
+  have hV (s : ℕ) : (Module.finrank k (V s) : S) = q.coeff s := by
+    rw [← hq s, hilbertFunction_def]
+  have hfin : {s | V s ≠ ⊥}.Finite := by
+    refine q.support.finite_toSet.subset fun s hs ↦ Polynomial.mem_support_iff.mpr ?_
+    rw [← hV s, Nat.cast_ne_zero]
+    exact Submodule.finrank_eq_zero.not.mpr hs
+  have hsupp : (Function.support fun s ↦ Module.finrank k (V s)) ⊆ q.support := fun s hs ↦
+    Polynomial.mem_support_iff.mpr (hV s ▸ Nat.cast_ne_zero.mpr hs)
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal
+      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI) hfin,
+    finsum_eq_sum_of_support_subset _ hsupp, Polynomial.eval_eq_sum, Polynomial.sum_def]
+  push_cast
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [hV s, one_pow, mul_one]
 
 /-- **Uniqueness of the Hilbert polynomial**: two polynomials whose values agree with the Hilbert
 function of `I` in all large degrees are equal. This holds for every ideal. -/

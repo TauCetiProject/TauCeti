@@ -144,25 +144,6 @@ theorem map_evalRingHom_one_weightReesIdeal :
     simpa using hpI
   · simp
 
-variable (I w) in
-/-- The special fibre of the family: setting `t = 0` in the Rees ideal gives the weight-initial
-ideal of `I`. -/
-@[simp]
-theorem map_constantCoeff_weightReesIdeal :
-    (I.weightReesIdeal w).map Polynomial.constantCoeff = I.weightInitialIdeal w := by
-  rw [weightReesIdeal_eq_span, map_span, weightInitialIdeal_def]
-  refine le_antisymm (span_le.mpr ?_) (span_mono ?_)
-  · rintro _ ⟨_, ⟨n, p, hpI, hp, rfl⟩, rfl⟩
-    rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization hp]
-    rcases (mem_weightFiltration_iff_weightedTotalDegree_le.mp hp).lt_or_eq with hlt | rfl
-    · rw [weightedHomogeneousComponent_eq_zero _ _ hlt]
-      exact zero_mem _
-    · exact subset_span ⟨p, hpI, weightInitialForm_def w p⟩
-  · rintro _ ⟨p, hp, rfl⟩
-    refine ⟨_, ⟨_, p, hp, mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl, rfl⟩, ?_⟩
-    rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization
-      (mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl), weightInitialForm_def]
-
 /-- For a member `p` of `I` of weight at most `n`, the component of `p` of weight `n` lies in the
 weight-initial ideal: it is the initial form of `p`, or zero. -/
 theorem weightedHomogeneousComponent_mem_weightInitialIdeal {p : MvPolynomial σ R} (hpI : p ∈ I)
@@ -172,6 +153,22 @@ theorem weightedHomogeneousComponent_mem_weightInitialIdeal {p : MvPolynomial σ
   · rw [weightedHomogeneousComponent_eq_zero _ _ hlt]
     exact zero_mem _
   · exact weightInitialForm_def w p ▸ weightInitialForm_mem_weightInitialIdeal w hpI
+
+variable (I w) in
+/-- The special fibre of the family: setting `t = 0` in the Rees ideal gives the weight-initial
+ideal of `I`. -/
+@[simp]
+theorem map_constantCoeff_weightReesIdeal :
+    (I.weightReesIdeal w).map Polynomial.constantCoeff = I.weightInitialIdeal w := by
+  rw [weightReesIdeal_eq_span, map_span]
+  refine le_antisymm (span_le.mpr ?_) (weightInitialIdeal_def I w ▸ span_mono ?_)
+  · rintro _ ⟨_, ⟨n, p, hpI, hp, rfl⟩, rfl⟩
+    rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization hp]
+    exact weightedHomogeneousComponent_mem_weightInitialIdeal hpI hp
+  · rintro _ ⟨p, hp, rfl⟩
+    refine ⟨_, ⟨_, p, hp, mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl, rfl⟩, ?_⟩
+    rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization
+      (mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl), weightInitialForm_def]
 
 /-- A weighted homogeneous polynomial of weight `n` lies in the weight-initial ideal of `I`
 exactly when it is the component of weight `n` of a member of `I` of weight at most `n`. The

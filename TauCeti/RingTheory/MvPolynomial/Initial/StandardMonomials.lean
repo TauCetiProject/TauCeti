@@ -50,7 +50,7 @@ namespace MonomialOrder
 /-- An ideal and its weight-initial ideal have the same standard monomials for a monomial order
 that compares weights first. -/
 @[simp]
-theorem standardMonomials_weightInitialIdeal {σ R : Type*} [CommRing R] (m : MonomialOrder σ)
+theorem standardMonomials_weightInitialIdeal {σ R : Type*} [CommSemiring R] (m : MonomialOrder σ)
     (w : σ → ℕ) (I : Ideal (MvPolynomial σ R)) :
     (m.weightRefinement w).standardMonomials (I.weightInitialIdeal w) =
       (m.weightRefinement w).standardMonomials I := by
@@ -87,7 +87,7 @@ variable {σ k : Type*} [Field k]
 
 /-- Over a field, the quotient by an ideal and the quotient by its weight-initial ideal are
 isomorphic vector spaces: both have the common standard monomials as a basis. The isomorphism is
-not canonical, and it is not multiplicative. -/
+not canonical, and it need not be multiplicative. -/
 theorem nonempty_quotient_weightInitialIdeal_linearEquiv (I : Ideal (MvPolynomial σ k))
     (w : σ → ℕ) :
     Nonempty ((MvPolynomial σ k ⧸ I.weightInitialIdeal w) ≃ₗ[k] (MvPolynomial σ k ⧸ I)) := by
@@ -101,6 +101,7 @@ theorem nonempty_quotient_weightInitialIdeal_linearEquiv (I : Ideal (MvPolynomia
 
 /-- Over a field, the quotient by the weight-initial ideal of `I` is finite-dimensional exactly
 when the quotient by `I` is. -/
+@[simp]
 theorem finite_quotient_weightInitialIdeal_iff {I : Ideal (MvPolynomial σ k)} {w : σ → ℕ} :
     Module.Finite k (MvPolynomial σ k ⧸ I.weightInitialIdeal w) ↔
       Module.Finite k (MvPolynomial σ k ⧸ I) :=
