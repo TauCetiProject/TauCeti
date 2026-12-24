@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 public import TauCeti.Geometry.Manifold.Multivector.Bivector
 public import TauCeti.Geometry.Manifold.VectorField.Constant
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Examples: brackets of bivector fields on vector spaces
@@ -48,9 +49,12 @@ theorem constWedge_poissonBracket_apply (u v : E) (ℓ₁ ℓ₂ : E →L[ℝ] �
 /-- The value of the constant bivector field `∂_u ∧ ∂_v` on two covectors. -/
 theorem constWedge_apply (u v z : E) (α : Fin 2 → (E →L[ℝ] ℝ)) :
     constWedge u v z α = α 0 u * α 1 v - α 1 u * α 0 v := by
-  rw [← constWedge_poissonBracket_apply u v (α 0) (α 1) z, poissonBracket_apply]
-  -- What remains after `simp` is `NormedSpace.fromTangentSpace z w = w`, true by definition.
-  refine congrArg _ (funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)) <;> ext w <;> simp <;> rfl
+  have h (ℓ : E →L[ℝ] ℝ) : mvfderiv 𝓘(ℝ, E) ℓ z = ℓ :=
+    ContinuousLinearMap.ext fun w ↦
+      (mvfderiv_eq_fderiv_apply ℓ z w).trans (DFunLike.congr_fun ℓ.fderiv w)
+  rw [← constWedge_poissonBracket_apply u v (α 0) (α 1) z, poissonBracket_apply,
+    ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, h, h]
+  exact congrArg _ (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))
 
 /-- Exchanging `u` and `v` changes the sign of `∂_u ∧ ∂_v`. -/
 theorem constWedge_swap (u v : E) : constWedge v u = -constWedge u v := by
