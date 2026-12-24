@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Double
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Linear.Basic
@@ -22,11 +23,11 @@ complexes induced by a commutative square. It also compares the two-term complex
 with the termwise image under a functor `F` of the two-term complex of `g`, and computes the
 homology of the two-term complex: it is a kernel of `g` in degree `i₀`, a cokernel of `g` in
 degree `i₁`, and zero in every other degree; so the two-term complex of an isomorphism is
-acyclic. Nothing depends on the shape `c`.
+acyclic. It is moreover contractible. Nothing depends on the shape `c`.
 
 The structural maps and `HomologicalComplex.doubleMap` need zero morphisms and a zero object; the
-degreewise splitting and the acyclicity of the two-term complex of an isomorphism need a preadditive
-category with a zero object.
+degreewise splitting, and the acyclicity and contractibility of the two-term complex of an
+isomorphism, need a preadditive category with a zero object.
 
 ## Main definitions
 
@@ -47,6 +48,10 @@ category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.doubleHomotopyToZero`: the null-homotopy of the identity of the two-term
+  complex of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
+  (`HomologicalComplex.doubleHomotopyToZero_hom`) and zero otherwise
+  (`HomologicalComplex.doubleHomotopyToZero_hom_eq_zero`).
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -316,8 +321,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   {X₀ X₁ : C} (g : X₀ ⟶ X₁) [IsIso g] {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
   (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁)
 
-include h
-
+include h in
 /-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is acyclic. -/
 theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
   have : IsIso ((double g hi₀₁).d i₀ i₁) := by
@@ -335,6 +339,40 @@ theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
       ShortComplex.exact_iff_epi _ (double_d_eq_zero₀ g hi₀₁ _ _ h.symm)]
     exact inferInstanceAs (Epi ((double g hi₀₁).d i₀ k))
   exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
+
+open scoped Classical in
+/-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is contractible, by the inverse
+of `g`. -/
+noncomputable def doubleHomotopyToZero : Homotopy (𝟙 (double g hi₀₁)) 0 where
+  hom i j :=
+    if hij : i = i₁ ∧ j = i₀ then
+      ((double g hi₀₁).XIsoOfEq hij.1).hom ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫
+        (doubleXIso₀ g hi₀₁).inv ≫ ((double g hi₀₁).XIsoOfEq hij.2.symm).hom
+    else 0
+  zero i j hij := dite_eq_right fun ⟨hi, hj⟩ ↦ hij (by rwa [hi, hj])
+  comm k := by
+    by_cases h₀ : k = i₀
+    · subst h₀
+      rw [dNext_eq _ hi₀₁]
+      simp [prevD, h, double_d g hi₀₁ h]
+    by_cases h₁ : k = i₁
+    · subst h₁
+      rw [prevD_eq _ hi₀₁]
+      simp [dNext, double_d_eq_zero₀ g hi₀₁ _ _ h.symm, double_d g hi₀₁ h]
+    exact (isZero_double_X g hi₀₁ k h₀ h₁).eq_of_src _ _
+
+/-- The null-homotopy of the identity of the two-term complex of an isomorphism `g` is `g⁻¹` from
+degree `i₁` to degree `i₀`. -/
+@[simp]
+theorem doubleHomotopyToZero_hom : (doubleHomotopyToZero g hi₀₁ h).hom i₁ i₀ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv := by
+  simp [doubleHomotopyToZero]
+
+/-- The other components of the null-homotopy of the identity of the two-term complex of an
+isomorphism vanish. -/
+theorem doubleHomotopyToZero_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleHomotopyToZero g hi₀₁ h).hom i j = 0 := by
+  simp only [doubleHomotopyToZero, dite_eq_right hij]
 
 end Acyclic
 
