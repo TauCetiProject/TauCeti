@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.DotConjugation
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Representation
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.GroupTheory.Coxeter.Matsumoto
+import TauCeti.LinearAlgebra.Pi.Swap
 import TauCeti.RepresentationTheory.KLR.Basis
 import Mathlib.Tactic.Ring
 
@@ -22,10 +23,20 @@ representation the resulting intertwiner acts by a variable swap followed by mul
 by the crossing factor, with the factor taken to be one on equal colours. The three factors
 in a braid each come from a different pair of the three input strands.
 
-These identities apply in the cyclotomic quotients as well. In particular the equal-colour
-reflection is the swap term of the equal-colour Hecke generator in Rouquier,
-*Quiver Hecke algebras and 2-Lie algebras*, Theorem 3.12. Over the finite support of
-a content, the formulas apply for arbitrary colour sets.
+The intertwiners transpose dot polynomials and sequence idempotents. On a source sequence their
+square is the idempotent if the two colours agree, and otherwise the quadratic parameter `Q`
+evaluated at the two dots. They satisfy the braid and distant-commutation relations, so their
+product along a reduced word depends only on the permutation. All of this is proved for finitely
+many colours over any commutative coefficient ring. Applying the quotient map gives the same
+identities in the cyclotomic quotients; that consequence is not stated here.
+
+## References
+
+* S.-J. Kang, M. Kashiwara and M. Kim, *Symmetric quiver Hecke algebras and R-matrices of quantum
+  affine algebras*, arXiv:1304.0323, §1.3.1 and Lemma 1.3.1. The intertwiner there is the negative
+  of the one here on equal colours, and agrees with it on distinct colours.
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, Theorem 3.12. The equal-colour
+  reflection is the swap term of the equal-colour Hecke generator there.
 -/
 
 public section
@@ -45,12 +56,18 @@ def intertwiner (P : Parameters A k) (r : Fin (n - 1)) : QuiverHeckeAlgebra P n 
   psi r * (1 - sameColorIdempotent P r) +
     (1 + (y (strand r) - y (strandSucc r)) * psi r) * sameColorIdempotent P r
 
+/-- Unfolds the crossing intertwiner to its defining formula. -/
+theorem intertwiner_def (r : Fin (n - 1)) :
+    intertwiner P r = psi r * (1 - sameColorIdempotent P r) +
+      (1 + (y (strand r) - y (strandSucc r)) * psi r) * sameColorIdempotent P r :=
+  (rfl)
+
 /-- The intertwiner on a fixed source sequence. -/
 @[simp]
 theorem intertwiner_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     intertwiner P r * e i =
       if i (strand r) = i (strandSucc r) then reflection r i else psi r * e i := by
-  rw [intertwiner, add_mul, mul_assoc, sub_mul, one_mul, sameColorIdempotent_mul_e,
+  rw [intertwiner_def, add_mul, mul_assoc, sub_mul, one_mul, sameColorIdempotent_mul_e,
     mul_assoc, sameColorIdempotent_mul_e]
   simp only [mk_eq_strand, mk_eq_strandSucc]
   split_ifs <;> simp [reflection_def, mk_eq_strand, mk_eq_strandSucc]
@@ -76,8 +93,7 @@ theorem polynomialRepresentation_intertwiner_single
   rw [intertwiner_mul_e]
   by_cases hi : i (strand r) = i (strandSucc r)
   · have hs : i ∘ transposition r = i := by
-      rw [transposition_eq_swap]
-      exact funext (Equiv.apply_swap_eq_self hi)
+      rw [transposition_eq_swap, comp_swap_eq_self_iff.mpr hi]
     simp only [hi, ↓reduceIte, hs, map_one, one_mul, reflection_def,
       mk_eq_strand, mk_eq_strandSucc, map_mul, map_add, map_sub,
       mul_apply_eq_comp, he, LinearMap.add_apply, LinearMap.sub_apply,
@@ -91,39 +107,29 @@ theorem polynomialRepresentation_intertwiner_single
   · simp [hi, ρ, mul_apply_eq_comp, polynomialCrossing_apply_of_ne,
       transposition_eq_swap]
 
-private theorem eq_of_polynomialRepresentation_single_eq {x z : QuiverHeckeAlgebra P n}
-    (h : ∀ [LinearOrder I] (i : Fin n → I) (p : MvPolynomial (Fin n) k),
-      polynomialRepresentation P n P.crossingFactor
-          (fun a b _ => P.crossingFactor_mul_rename_swap a b) x (Pi.single i p) =
-        polynomialRepresentation P n P.crossingFactor
-          (fun a b _ => P.crossingFactor_mul_rename_swap a b) z (Pi.single i p)) :
-    x = z := by
-  let : LinearOrder I := LinearOrder.lift' _ (Fintype.equivFin I).injective
-  apply eq_of_forall_mul_e_eq
-  intro i
-  apply polynomialRepresentation_crossingFactor_injective
-  apply LinearMap.ext
-  intro f
-  simpa only [map_mul, mul_apply_eq_comp, polynomialRepresentation_e_apply] using h i (f i)
-
 /-- Moving a polynomial through the intertwiner transposes its dot variables. -/
 theorem intertwiner_mul_orderedProdEval (r : Fin (n - 1)) (p : MvPolynomial (Fin n) k) :
     intertwiner P r * orderedProdEval y p =
       orderedProdEval y (rename (transposition r) p) * intertwiner P r := by
+  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
   apply eq_of_polynomialRepresentation_single_eq
-  intro _ i f
+  intro i f
   simp only [map_mul, mul_apply_eq_comp, polynomialRepresentation_orderedProdEval_y_apply,
     ← Pi.single_smul, polynomialRepresentation_intertwiner_single, smul_eq_mul]
   congr 1
   ac_rfl
+
+/-- Moving a dot through the intertwiner transposes its strand. -/
+theorem intertwiner_mul_y (r : Fin (n - 1)) (t : Fin n) :
+    intertwiner P r * y t = y (transposition r t) * intertwiner P r := by
+  simpa using intertwiner_mul_orderedProdEval (P := P) r (X t)
 
 /-- The coloured intertwiner has left support on the transposed sequence. -/
 theorem e_mul_intertwiner_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     e (i ∘ transposition r) * (intertwiner P r * e i) = intertwiner P r * e i := by
   rw [intertwiner_mul_e]
   by_cases hi : i (strand r) = i (strandSucc r)
-  · rw [ite_eq_left hi, transposition_eq_swap, show i ∘ Equiv.swap (strand r) (strandSucc r) = i
-      from funext (Equiv.apply_swap_eq_self hi)]
+  · rw [ite_eq_left hi, transposition_eq_swap, comp_swap_eq_self_iff.mpr hi]
     exact e_mul_reflection (by simpa only [mk_eq_strand, mk_eq_strandSucc] using hi)
   · rw [ite_eq_right hi]
     simpa only [mk_eq_strand, mk_eq_strandSucc, transposition_eq_swap] using
@@ -156,8 +162,7 @@ theorem intertwiner_sq_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
   rw [pow_two, mul_assoc, ← e_mul_intertwiner_mul_e r i, ← mul_assoc]
   by_cases hi : i (strand r) = i (strandSucc r)
   · have hs : i ∘ transposition r = i := by
-      rw [transposition_eq_swap]
-      exact funext (Equiv.apply_swap_eq_self hi)
+      rw [transposition_eq_swap, comp_swap_eq_self_iff.mpr hi]
     rw [hs, intertwiner_mul_e, ite_eq_left hi, ite_eq_left hi]
     exact reflection_mul_self (by simpa only [mk_eq_strand, mk_eq_strandSucc] using hi)
   · have hs : (i ∘ transposition r) (strand r) ≠ (i ∘ transposition r) (strandSucc r) := by
@@ -175,8 +180,9 @@ theorem intertwiner_sq_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
 theorem intertwiner_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) :
     intertwiner P r * intertwiner P s * intertwiner P r =
       intertwiner P s * intertwiner P r * intertwiner P s := by
+  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
   apply eq_of_polynomialRepresentation_single_eq
-  intro _ i f
+  intro i f
   have hab := strand_ne_strandSucc r
   have hb := strand_eq_strandSucc_of_succ h
   have hbc : strandSucc r ≠ strandSucc s := hb ▸ strand_ne_strandSucc s
@@ -193,8 +199,9 @@ theorem intertwiner_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) :
 theorem commute_intertwiner {r s : Fin (n - 1)} (h : (r : ℕ) + 2 ≤ s ∨ (s : ℕ) + 2 ≤ r) :
     Commute (intertwiner P r) (intertwiner P s) := by
   rw [commute_iff_eq]
+  let : LinearOrder I := IsWellOrder.linearOrder WellOrderingRel
   apply eq_of_polynomialRepresentation_single_eq
-  intro _ i f
+  intro i f
   have hdisjoint := nodup_strand_strandSucc_strand_strandSucc h
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, List.nodup_nil,
     or_false, not_or, and_true] at hdisjoint
