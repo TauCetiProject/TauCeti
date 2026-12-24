@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -201,14 +202,30 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
 /-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
 theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
     (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
-  have ht : X.stalkSubring x = ⊤ :=
-    Scheme.Hom.stalkSubringOver_eq_top_of_coheight_eq_zero (𝟙 X) hx
-  have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
-    fun a ↦ ⟨⟨a, ht ▸ trivial⟩, rfl⟩
-  rw [← Submodule.span_eq (localLattice E x)]
-  rw [localLattice_def, LinearMap.coe_range]
-  rw [← Submodule.restrictScalars_span _ _ hsur, span_range_stalkToGenericFiber_eq_top,
-    Submodule.restrictScalars_top]
+  rw [← Submodule.span_eq (localLattice E x), localLattice_def, LinearMap.coe_range]
+  exact X.span_stalkSubring_eq_top_of_coheight_eq_zero hx
+    (span_range_stalkToGenericFiber_eq_top E x)
+
+section
+open Module
+variable (E : FiniteLocallyFreeSheaf X)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- Local lattices are free over the stalk subring, giving bases adapted to a point. -/
+instance free_localLattice (x : X) : Module.Free (X.stalkSubring x) (E.localLattice x) := by
+  rw [localLattice_def]
+  exact Module.Free.of_equiv (LinearEquiv.ofInjective _ (E.stalkToGenericFiber_injective x))
+
+variable {ι : Type*}
+
+/-- At any point a given generic basis can be replaced by one spanning the local lattice. -/
+theorem exists_basis_localLattice_eq_span (x : X)
+    (b : Basis ι X.functionField ((genericFiber X).obj E).obj) :
+    ∃ c : Basis ι X.functionField ((genericFiber X).obj E).obj,
+      E.localLattice x = Submodule.span (X.stalkSubring x) (Set.range c) := by
+  exact (E.localLattice x).exists_basis_eq_span b
+
+end
 
 /-! ### Regular extension and isomorphism criteria -/
 
