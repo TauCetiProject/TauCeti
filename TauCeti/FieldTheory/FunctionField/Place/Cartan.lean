@@ -145,20 +145,33 @@ theorem cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
 
 open Matrix.GeneralLinearGroup
 
-variable (P : Place K F) (i : Fin n) (x : Fˣ)
-
 local notation "D" => Matrix.GeneralLinearGroup.diagonal
 
+section
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] (P : Place K F) (i : ι) (x : Fˣ)
+
 /-- A diagonal matrix with one integral factor and all other entries one is integral. -/
-theorem diagGL_mulSingle_mem_integers (hx : 0 ≤ P.ord x) (j k : Fin n) :
+theorem diagGL_mulSingle_mem_integers (hx : 0 ≤ P.ord x) (j k : ι) :
     (D (Pi.mulSingle i x)).val j k ∈ P.integers := by
   rw [GeneralLinearGroup.coe_diagonal_apply]
   refine (Matrix.diagonal_mem_matrix_iff (S := (P.integers : Set F))
-    (d := fun l ↦ ↑((Pi.mulSingle i x : Fin n → Fˣ) l)) (zero_mem P.integers)).mpr ?_ j k
+    (d := fun l ↦ ↑((Pi.mulSingle i x : ι → Fˣ) l)) (zero_mem P.integers)).mpr ?_ j k
   intro l
   by_cases h : l = i
   · simpa [h] using P.mem_integers_iff_ord_nonneg.mpr hx
   simp [h]
+
+/-- The order of the determinant drops by the order of the divisor of one column. -/
+theorem ord_det_mul_diagGL_mulSingle_inv (A : GL ι F) :
+    P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by
+  have h := det_diagGL_mulSingle_mul_mul_inv i i x 1 A
+  simp only [Pi.mulSingle_one, map_one, one_mul] at h
+  rw [← val_det_apply, h, Units.val_div_eq_div_val, val_det_apply,
+    P.ord_div A.det_ne_zero x.ne_zero]
+
+end
+
+variable (P : Place K F) (i : Fin n) (x : Fˣ)
 
 /-- A diagonal change in one coordinate by a local unit has trivial Smith type. -/
 theorem cartanExponents_diagGL_mulSingle_of_ord_eq_zero (hx : P.ord x = 0) :
@@ -237,14 +250,6 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero_and_eq
     rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _ (by ext; simp [hi]),
       cartanExponents_mul_of_cartanExponents_eq_zero_right _ hQ,
       Q.cartanExponents_diagGL_mulSingle, P.cartanExponents_diagGL_mulSingle, he]
-
-/-- The order of the determinant drops by the order of the divisor of one column. -/
-theorem ord_det_mul_diagGL_mulSingle_inv :
-    P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by
-  have h := det_diagGL_mulSingle_mul_mul_inv i i x 1 A
-  simp only [Pi.mulSingle_one, map_one, one_mul] at h
-  rw [← val_det_apply, h, Units.val_div_eq_div_val, val_det_apply,
-    P.ord_div A.det_ne_zero x.ne_zero]
 
 /-- Dividing the distinguished column by `x` gives an integral isomorphism if the resulting
 entries are integral and the determinant of the original matrix has the order of `x`. -/
