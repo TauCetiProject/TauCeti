@@ -72,11 +72,6 @@ theorem infinitePart_untwistedModulus (c : ℕ) :
     (D.untwistedModulus c).infinitePart = ∅ :=
   Modulus.ofIdeal_infinitePart _ _
 
-/-- The ideal of `ϖ ^ c` is the twist modulus of the trivial twist. -/
-theorem finitePart_untwistedModulus_eq_twistModulus (c : ℕ) :
-    (D.untwistedModulus c).finitePart = D.twistModulus (m := 1) 1 c := by
-  rw [finitePart_untwistedModulus, twistModulus_one]
-
 variable [IsCMField (P.hostField (22 * D.e))]
 
 /-- The modulus `ϖ ^ c` is conjugation-free: no chosen auxiliary place is the conjugate of a
@@ -97,10 +92,9 @@ abbrev RowChoice : Type :=
       (principalUnitaryLevel E D.FlatIndex (span {D.auxiliaryLevelFactor} ^ 2)) ×
     (InfinitePlace E → Fin D.reducedHalfGap → Fin (2 * 2 ^ D.e) → D.FlatIndex)
 
-/-- A chosen invertible matrix over `E` whose columns, moved by the representative of the class
-`i.1`, are integral, with entries small at every complex embedding
-(`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`); its rows are
-`shortRows i`. -/
+/-- An invertible matrix over `E` whose transpose, multiplied on the left by the inverse of the
+representative of the class `i.1`, is integral, with entries small at every complex embedding
+(`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`). -/
 def shortRows (i : D.RowChoice) : Matrix D.FlatIndex D.FlatIndex E :=
   ((finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le
     (Nat.mul_ne_zero P.prime_d.ne_zero (P.q₁_pos _).ne') D.natCast_d_mul_q₁_mem_differentIdeal
@@ -207,19 +201,19 @@ over `U(S)`, for a measure `ν′`, of the carrier `carrierForm` (theta function
 times the kernel modulo `ϖ²` of `S` and `W′` (theta functional `θ′`) with characters `υ ^ m` and
 `carrierAutomorphicCharacter j`, finite datum `matrixTraceChar Λ` and polynomial `P · P♭`, at
 `(x, (g, 1, h♭))` with `h♭` the representative of the class. Here `P = paddedMinorProd j` on the
-padded `W_j`, and `P♭ = ∏_τ ∏_k det(η_{τ,k} y♭_τ)` on `W♭` pairs the rows `i.2.2 τ k` of
-`shortRows i.2` at `τ` with the `6m+1 × 2m` block `y♭_τ` of the variables in the columns of
-sign `1`. -/
+padded `W_j`, and the paired determinant product `P♭ = ∏_τ ∏_k det(η_{τ,k} y♭_τ)` on `W♭`
+(`pairedDetProd`) pairs the rows `η_{τ,k}` of `shortRows i.2` at `τ` listed by `i.2.2 τ k` with
+the `6m+1 × 2m` block `y♭_τ` of the variables in the columns of sign `1`. -/
 def choiceFn (j : ℕ)
-    (θ : W.spaceOfData (pairSigns (WeilData.carrierSigns (2 ^ D.e))
+    (θ : W.spaceOfData (pairSigns (carrierSigns (2 ^ D.e))
       fun _ : Fin (2 ^ D.e) ↦ -1) →L[ℂ] ℂ)
     [MeasurableSpace (adelicUnitaryGroup (P.hostField (22 * D.e)) fun _ : Fin (2 ^ D.e) ↦ -1)]
     (ν : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) fun _ : Fin (2 ^ D.e) ↦ -1))
-    (θ' : W.spaceOfData (pairSigns (D.firstFactorSigns j) (WeilData.carrierSigns (2 ^ D.e))) →L[ℂ]
+    (θ' : W.spaceOfData (pairSigns (D.firstFactorSigns j) (carrierSigns (2 ^ D.e))) →L[ℂ]
       ℂ)
     [MeasurableSpace
-      (adelicUnitaryGroup (P.hostField (22 * D.e)) (WeilData.carrierSigns (2 ^ D.e)))]
-    (ν' : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) (WeilData.carrierSigns (2 ^ D.e))))
+      (adelicUnitaryGroup (P.hostField (22 * D.e)) (carrierSigns (2 ^ D.e)))]
+    (ν' : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) (carrierSigns (2 ^ D.e))))
     (i : D.ChoiceIndex j)
     (g : adelicUnitaryGroup (P.hostField (22 * D.e))
       fun c : Fin (3 ^ D.e') ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c) : ℂ :=
@@ -227,24 +221,23 @@ def choiceFn (j : ℕ)
     W.modKernel (normOneAutomorphicRestriction W.υ ^ 2 ^ D.e) (D.carrierAutomorphicCharacter W j)
       h₄ h₇ θ' (D.isConjFree_untwistedModulus 2) (W.matrixTraceChar ht i.1)
       (rename (Prod.map id (Prod.map Sum.inl id)) (D.paddedMinorProd W j) *
-        ∏ τ : InfinitePlace (P.hostField (22 * D.e)), ∏ k : Fin D.reducedHalfGap,
-          ((((D.shortRows i.2).map τ.embedding).submatrix (i.2.2 τ k) id).map C *
-            Matrix.of fun r c ↦ X (τ, Sum.inr r, Sum.inl c)).det)
+        pairedDetProd Sum.inr Sum.inl fun τ k ↦
+          ((D.shortRows i.2).map τ.embedding).submatrix (i.2.2 τ k) id)
       (y, sumHom _ (D.padSigns j) 1
         (sumHom _ _ (Sum.elim (fun _ ↦ -1) fun _ ↦ 1) (g, 1), ofFinite _ 1 (Quotient.out i.2.1)))
     ∂ν'
 
 /-- The defining formula of `choiceFn`. -/
 theorem choiceFn_def (j : ℕ)
-    (θ : W.spaceOfData (pairSigns (WeilData.carrierSigns (2 ^ D.e))
+    (θ : W.spaceOfData (pairSigns (carrierSigns (2 ^ D.e))
       fun _ : Fin (2 ^ D.e) ↦ -1) →L[ℂ] ℂ)
     [MeasurableSpace (adelicUnitaryGroup (P.hostField (22 * D.e)) fun _ : Fin (2 ^ D.e) ↦ -1)]
     (ν : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) fun _ : Fin (2 ^ D.e) ↦ -1))
-    (θ' : W.spaceOfData (pairSigns (D.firstFactorSigns j) (WeilData.carrierSigns (2 ^ D.e))) →L[ℂ]
+    (θ' : W.spaceOfData (pairSigns (D.firstFactorSigns j) (carrierSigns (2 ^ D.e))) →L[ℂ]
       ℂ)
     [MeasurableSpace
-      (adelicUnitaryGroup (P.hostField (22 * D.e)) (WeilData.carrierSigns (2 ^ D.e)))]
-    (ν' : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) (WeilData.carrierSigns (2 ^ D.e))))
+      (adelicUnitaryGroup (P.hostField (22 * D.e)) (carrierSigns (2 ^ D.e)))]
+    (ν' : Measure (adelicUnitaryGroup (P.hostField (22 * D.e)) (carrierSigns (2 ^ D.e))))
     (i : D.ChoiceIndex j)
     (g : adelicUnitaryGroup (P.hostField (22 * D.e))
       fun c : Fin (3 ^ D.e') ↦ descentCutSign ((3 ^ D.e' + 1 - 2 ^ D.e) + j - 1) c) :
@@ -254,9 +247,8 @@ theorem choiceFn_def (j : ℕ)
           (D.carrierAutomorphicCharacter W j) h₄ h₇ θ' (D.isConjFree_untwistedModulus 2)
           (W.matrixTraceChar ht i.1)
           (rename (Prod.map id (Prod.map Sum.inl id)) (D.paddedMinorProd W j) *
-            ∏ τ : InfinitePlace (P.hostField (22 * D.e)), ∏ k : Fin D.reducedHalfGap,
-              ((((D.shortRows i.2).map τ.embedding).submatrix (i.2.2 τ k) id).map C *
-                Matrix.of fun r c ↦ X (τ, Sum.inr r, Sum.inl c)).det)
+            pairedDetProd Sum.inr Sum.inl fun τ k ↦
+              ((D.shortRows i.2).map τ.embedding).submatrix (i.2.2 τ k) id)
           (y, sumHom _ (D.padSigns j) 1
             (sumHom _ _ (Sum.elim (fun _ ↦ -1) fun _ ↦ 1) (g, 1),
               ofFinite _ 1 (Quotient.out i.2.1)))

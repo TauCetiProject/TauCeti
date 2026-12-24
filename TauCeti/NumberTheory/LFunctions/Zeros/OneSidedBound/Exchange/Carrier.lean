@@ -8,12 +8,15 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MatchedPoly
 
 /-!
 # The carrier of the third exchange and its coefficients
 
 Let `E` be a CM field with Weil data `W`, containing primitive fourth and seventh roots of unity.
 
+* `TauCeti.OneSidedBound.carrierSigns`, `TauCeti.OneSidedBound.carrierPoly`: the signs of the
+  space `S` of signature `(2m, m)` and the polynomial `∏_τ det(y⁻_τ) ^ (2m)`.
 * `TauCeti.WeilData.carrierForm`: the carrier `φ°`, the theta lift of the constant function `1`
   from `U(I_m⁻)` to `U(S)`, `S` of signature `(2m, m)`, with characters `υ ^ m` and `1`, trivial
   modulus and the polynomial `∏_τ det(y⁻_τ) ^ (2m)` in the `m × m` blocks `y⁻_τ` of the variables in
@@ -37,13 +40,7 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField MeasureTheory
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing
 
-namespace TauCeti.WeilData
-
-open adelicUnitaryGroup
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  [DecidableEq (InfinitePlace E)]
+namespace TauCeti.OneSidedBound
 
 /-- The signs of the space `S` of signature `(2m, m)`: `1` on `2m` and `-1` on `m` indices. -/
 def carrierSigns (m : ℕ) : Fin (2 * m) ⊕ Fin m → ℤˣ := Sum.elim 1 fun _ ↦ -1
@@ -54,23 +51,34 @@ def carrierSigns (m : ℕ) : Fin (2 * m) ⊕ Fin m → ℤˣ := Sum.elim 1 fun _
 /-- The last `m` signs of `S` are `-1`. -/
 @[simp] theorem carrierSigns_inr (m : ℕ) (a : Fin m) : carrierSigns m (.inr a) = -1 := (rfl)
 
-/-- The polynomial `∏_τ det(y⁻_τ) ^ (2m)` in the variables of `Hom(I_m⁻, S)`, with `y⁻_τ` the
-`m × m` block of the variables in the rows of sign `-1`. -/
-def carrierPoly (m : ℕ) : MvPolynomial (InfinitePlace E × (Fin (2 * m) ⊕ Fin m) × Fin m) ℂ :=
-  ∏ τ : InfinitePlace E,
-    (Matrix.of fun a b : Fin m ↦ MvPolynomial.X (τ, Sum.inr a, b)).det ^ (2 * m)
+variable {E : Type} [Field E] [NumberField E]
 
-omit [IsCMField E] [DecidableEq (InfinitePlace E)] in
+/-- The polynomial `∏_τ det(y⁻_τ) ^ (2m)` in the variables of `Hom(I_m⁻, S)`, with `y⁻_τ` the
+`m × m` minor of the variables in the rows of sign `-1`. -/
+def carrierPoly (m : ℕ) : MvPolynomial (InfinitePlace E × (Fin (2 * m) ⊕ Fin m) × Fin m) ℂ :=
+  ∏ τ : InfinitePlace E, variableMinor τ (Sum.inr : Fin m → Fin (2 * m) ⊕ Fin m) id ^ (2 * m)
+
 /-- The defining formula of `carrierPoly`. -/
 theorem carrierPoly_def (m : ℕ) :
-    carrierPoly (E := E) m = ∏ τ : InfinitePlace E,
-      (Matrix.of fun a b : Fin m ↦ MvPolynomial.X (τ, Sum.inr a, b)).det ^ (2 * m) := (rfl)
+    carrierPoly (E := E) m =
+      ∏ τ : InfinitePlace E, variableMinor τ (Sum.inr : Fin m → Fin (2 * m) ⊕ Fin m) id ^ (2 * m) :=
+  (rfl)
+
+end TauCeti.OneSidedBound
+
+namespace TauCeti.WeilData
+
+open adelicUnitaryGroup OneSidedBound
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  [DecidableEq (InfinitePlace E)]
 
 /-- **The carrier** `φ°(x) = ∫ θ_{υ^m, 1}[1, ∏_τ det(y⁻_τ) ^ (2m)](g, x) dν(g)`: the theta lift of
 the constant function `1` from `U(I_m⁻)` to the space `S` of signature `(2m, m)`, with trivial
 modulus. For the quotient measure `ν` of `U(I_m⁻)` it is the carrier of the third exchange. -/
 def carrierForm (m : ℕ)
-    (θ : W.spaceOfData (pairSigns (WeilData.carrierSigns m) (fun _ : Fin m ↦ -1)) →L[ℂ] ℂ)
+    (θ : W.spaceOfData (pairSigns (carrierSigns m) (fun _ : Fin m ↦ -1)) →L[ℂ] ℂ)
     [MeasurableSpace (adelicUnitaryGroup E fun _ : Fin m ↦ -1)]
     (ν : Measure (adelicUnitaryGroup E fun _ : Fin m ↦ -1))
     (x : adelicUnitaryGroup E (carrierSigns m)) : ℂ :=
@@ -79,7 +87,7 @@ def carrierForm (m : ℕ)
 
 /-- The defining formula of `carrierForm`. -/
 theorem carrierForm_def (m : ℕ)
-    (θ : W.spaceOfData (pairSigns (WeilData.carrierSigns m) (fun _ : Fin m ↦ -1)) →L[ℂ] ℂ)
+    (θ : W.spaceOfData (pairSigns (carrierSigns m) (fun _ : Fin m ↦ -1)) →L[ℂ] ℂ)
     [MeasurableSpace (adelicUnitaryGroup E fun _ : Fin m ↦ -1)]
     (ν : Measure (adelicUnitaryGroup E fun _ : Fin m ↦ -1))
     (x : adelicUnitaryGroup E (carrierSigns m)) :
