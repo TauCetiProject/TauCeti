@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
@@ -77,8 +78,8 @@ private theorem rpow_mul_setIntegral_eq_integral_rescaled {ν a : ℝ}
   have hε : 0 < ε := sub_pos.2 ha
   set C := Set.pi univ fun _ : ι ↦ Icc (-π) π
   set f : (ι → ℝ) → ℝ := fun ω ↦ (a - 2 * ∑ k, cos (ω k)) ^ (-(ν + d / 2))
-  have hpow : sqrt ε ^ Fintype.card ι = ε ^ (d / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hε.le, one_div_mul_eq_div]
+  have hpow : sqrt ε ^ Fintype.card ι = ε ^ (d / 2) :=
+    Real.pow_sqrt_eq_rpow hε.le (Fintype.card ι)
   -- the change of variables `ω = √ε η` contributes the Jacobian `√ε ^ d = ε ^ (d / 2)`
   have hJ : 0 < ε ^ (d / 2) := Real.rpow_pos_of_pos hε _
   have hsub : ∫ ω in C, f ω = ε ^ (d / 2) * ∫ η, C.indicator f (sqrt ε • η) := by
@@ -207,10 +208,10 @@ theorem tendsto_latticeMaternVariance_pi {ν : ℝ} (hν : 0 < ν) :
       simp only [p, d]; ring, show 2 * p / 2 = p by ring] at hint
     -- `(4π) ^ (d / 2) = 2 ^ d π ^ (d / 2)` and `(2π) ^ d = 2 ^ d π ^ (d / 2) π ^ (d / 2)`
     have h4 : (4 * π) ^ (d / 2) = 2 ^ d * π ^ (d / 2) := by
-      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num,
-        ← Real.rpow_mul (by norm_num), mul_div_cancel₀ d two_ne_zero]
+      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, show (4 : ℝ) = 2 ^ 2 by norm_num,
+        Real.sq_rpow_div_two (by norm_num) d]
     have h2 : (2 * π) ^ d = 2 ^ d * (π ^ (d / 2) * π ^ (d / 2)) := by
-      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, ← Real.rpow_add Real.pi_pos, add_halves]
+      rw [Real.mul_rpow (by norm_num) Real.pi_pos.le, ← Real.rpow_div_two_sq Real.pi_pos.le d, sq]
     rw [hint, Real.rpow_neg (by positivity), h4, h2]
     have hP : 0 < π ^ (d / 2) := Real.rpow_pos_of_pos Real.pi_pos _
     have hG : 0 < Real.Gamma (ν + d / 2) := Real.Gamma_pos_of_pos (by positivity)
