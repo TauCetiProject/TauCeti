@@ -52,51 +52,42 @@ open scoped Real Matrix
 
 namespace TauCeti
 
-/-- A shifted exponential series that converges on the open upper half-plane, with coefficients
-vanishing below `n₀`, converges absolutely at every positive height. -/
-private lemma summable_norm_mul_exp_of_pos {a : ℤ → ℂ} {r y : ℝ} {n₀ : ℤ} {f : ℂ → ℂ} (hy : 0 < y)
-    (hf : ∀ τ, 0 < τ.im → HasSum (fun n : ℤ ↦ a n * cexp (2 * π * I * (n + r) * τ)) (f τ))
-    (ha : ∀ n < n₀, a n = 0) :
-    Summable fun n : ℤ ↦ ‖a n‖ * Real.exp (-(2 * π * (n + r) * y)) :=
-  summable_norm_mul_exp_of_summable_mul_cexp ha
-    (hf ((y / 2 : ℝ) * I) (by simpa using half_pos hy)).summable
-    (by simpa using (half_lt_self hy).le)
-
-/-- **Finiteness of the horocycle supremum.** If the components of `F` have shifted expansions on
-the upper half-plane with coefficients vanishing below `n₀ i`, then `‖F‖` is bounded on the
-horocycle segment `x + iy₀`, `|x| ≤ 1/2`, for every `y₀ > 0`. -/
+/-- **Finiteness of the horocycle supremum.** If the components of `F` have shifted expansions
+`F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the horizontal line `Im τ = y₀`, then `‖F‖` is bounded
+on the horocycle segment `x + iy₀`, `|x| ≤ 1/2`. -/
 theorem bddAbove_range_norm_apply_add_mul_I {ι : Type*} [Fintype ι] {F : ℂ → ι → ℂ}
-    {a : ι → ℤ → ℂ} {r : ι → ℝ} {n₀ : ι → ℤ} {y₀ : ℝ} (hy₀ : 0 < y₀)
-    (hF : ∀ i τ, 0 < τ.im →
-      HasSum (fun n : ℤ ↦ a i n * cexp (2 * π * I * (n + r i) * τ)) (F τ i))
-    (ha : ∀ i, ∀ n < n₀ i, a i n = 0) :
+    {a : ι → ℤ → ℂ} {r : ι → ℝ} {y₀ : ℝ}
+    (hF : ∀ i (x : ℝ),
+      HasSum (fun n : ℤ ↦ a i n * cexp (2 * π * I * (n + r i) * (x + y₀ * I))) (F (x + y₀ * I) i)) :
     BddAbove (Set.range fun t : Set.Icc (-(1 / 2) : ℝ) (1 / 2) ↦ ‖F (t + y₀ * I)‖) := by
   refine ⟨∑ i, ∑' n, ‖a i n‖ * Real.exp (-(2 * π * (n + r i) * y₀)), ?_⟩
   rintro _ ⟨t, rfl⟩
   have hnonneg (i : ι) : 0 ≤ ∑' n, ‖a i n‖ * Real.exp (-(2 * π * (n + r i) * y₀)) :=
     tsum_nonneg fun n ↦ by positivity
   refine (pi_norm_le_iff_of_nonneg (sum_nonneg fun i _ ↦ hnonneg i)).2 fun i ↦ ?_
-  refine ((hF i _ (by simpa using hy₀)).norm_le_of_bounded
-    (summable_norm_mul_exp_of_pos hy₀ (hF i) (ha i)).hasSum fun n ↦ ?_).trans
+  have hterm (x : ℝ) (n : ℤ) : ‖a i n * cexp (2 * π * I * (n + r i) * (x + y₀ * I))‖ =
+      ‖a i n‖ * Real.exp (-(2 * π * (n + r i) * y₀)) := by
+    rw [norm_mul_cexp, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
+  -- convergence of a series in `ℂ` is absolute
+  have habs : Summable fun n : ℤ ↦ ‖a i n‖ * Real.exp (-(2 * π * (n + r i) * y₀)) := by
+    simpa only [hterm 0] using summable_norm_iff.2 (hF i 0).summable
+  exact ((hF i t).norm_le_of_bounded habs.hasSum fun n ↦ (hterm t n).le).trans
     (single_le_sum (fun i _ ↦ hnonneg i) (mem_univ i))
-  rw [norm_mul_cexp, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
 
 /-- **Coefficient bound from the horocycle supremum.** If the components of `F` have shifted
-expansions `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the upper half-plane with coefficients
-vanishing below `n₀ i`, then for every `y₀ > 0` each coefficient satisfies
-`‖a i n‖ ≤ M₀ exp(2π(n + r i)y₀)`, where `M₀` is the supremum of `‖F‖` on the horocycle segment
-`x + iy₀`, `|x| ≤ 1/2`. -/
+expansions `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the horizontal line `Im τ = y₀`, then each
+coefficient satisfies `‖a i n‖ ≤ M₀ exp(2π(n + r i)y₀)`, where `M₀` is the supremum of `‖F‖` on
+the horocycle segment `x + iy₀`, `|x| ≤ 1/2`. -/
 theorem norm_le_iSup_norm_mul_exp {ι : Type*} [Fintype ι] {F : ℂ → ι → ℂ}
-    {a : ι → ℤ → ℂ} {r : ι → ℝ} {n₀ : ι → ℤ} {y₀ : ℝ} (hy₀ : 0 < y₀)
-    (hF : ∀ i τ, 0 < τ.im →
-      HasSum (fun n : ℤ ↦ a i n * cexp (2 * π * I * (n + r i) * τ)) (F τ i))
-    (ha : ∀ i, ∀ n < n₀ i, a i n = 0) (i : ι) (n : ℤ) :
+    {a : ι → ℤ → ℂ} {r : ι → ℝ} {y₀ : ℝ}
+    (hF : ∀ i (x : ℝ),
+      HasSum (fun n : ℤ ↦ a i n * cexp (2 * π * I * (n + r i) * (x + y₀ * I))) (F (x + y₀ * I) i))
+    (i : ι) (n : ℤ) :
     ‖a i n‖ ≤ (⨆ t : Set.Icc (-(1 / 2) : ℝ) (1 / 2), ‖F (t + y₀ * I)‖) *
       Real.exp (2 * π * (n + r i) * y₀) :=
-  norm_le_mul_exp_of_hasSum_mul_cexp (f := fun τ ↦ F τ i) (c := -(1 / 2))
-    (fun t ↦ hF i _ (by simpa using hy₀)) (summable_norm_mul_exp_of_pos hy₀ (hF i) (ha i))
+  norm_le_mul_exp_of_hasSum_mul_cexp (f := fun τ ↦ F τ i) (c := -(1 / 2)) (hF i)
     (fun t ht ↦ (norm_le_pi_norm _ i).trans
-      (le_ciSup (bddAbove_range_norm_apply_add_mul_I hy₀ hF ha) ⟨t, ht.1, by linarith [ht.2]⟩)) n
+      (le_ciSup (bddAbove_range_norm_apply_add_mul_I hF) ⟨t, ht.1, by linarith [ht.2]⟩)) n
 
 /-- On the strip `h₁ ≤ Im z ≤ h₂` above `y₀`, the vector `F z` is at most the retained part
 `A U` plus the tail `δ M`, when `M` bounds every coefficient at height `y₀`. -/
@@ -175,7 +166,8 @@ theorem iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι]
     have hz₂ : (-((t : ℂ) + y₀ * I)⁻¹).im ≤ y₀⁻¹ := by
       have h := im_neg_inv_le_inv_im (w := t + y₀ * I) (him.symm ▸ hy₀.le)
       rwa [him] at h
-    have hz := norm_apply_le_mul_add_mul hr₀ hM₀ hU₀ ha hN (norm_le_iSup_norm_mul_exp hy₀ hF ha)
+    have hz := norm_apply_le_mul_add_mul hr₀ hM₀ hU₀ ha hN
+      (norm_le_iSup_norm_mul_exp fun i x ↦ hF i _ (by simpa using hy₀))
       hA hδ hU hz₁ hz₂ fun i ↦ hF i _ ((hy₀.trans hr₀).trans_le hz₁)
     have hτ : y₀ ^ k ≤ ‖(t : ℂ) + y₀ * I‖ ^ k := by
       gcongr
@@ -210,7 +202,8 @@ theorem norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι] [Non
     (hU : ∀ i, ∀ n ∈ Ico (n₀ i) (N i), ‖a i n‖ * Real.exp (-(2 * π * (n + r i) * y)) ≤ U)
     {x : ℝ} (hx : x ∈ Set.Icc (-(1 / 2) : ℝ) (1 / 2)) :
     ‖F (x + y₀ * I)‖ ≤ (y₀ ^ k)⁻¹ * s * A * U / (1 - (y₀ ^ k)⁻¹ * s * δ) :=
-  (le_ciSup (bddAbove_range_norm_apply_add_mul_I hy₀ hF ha) ⟨x, hx⟩).trans
+  (le_ciSup (bddAbove_range_norm_apply_add_mul_I fun i x ↦ hF i _ (by simpa using hy₀))
+    ⟨x, hx⟩).trans
     (iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec hy₀ hy₀' hF ha hN hS hs hA hδ hσδ hU₀ hU)
 
 end TauCeti

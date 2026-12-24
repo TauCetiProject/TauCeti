@@ -26,7 +26,7 @@ line into bounds for its coefficients and for its truncation errors at greater h
 * `TauCeti.summable_norm_mul_exp_of_summable_mul_cexp`: a series with coefficients vanishing
   below some index that converges at one point converges absolutely at every height at least
   as large.
-* `TauCeti.norm_le_mul_exp_of_hasSum_mul_cexp`: if the series converges absolutely on the line
+* `TauCeti.norm_le_mul_exp_of_hasSum_mul_cexp`: if the series converges on the line
   `Im τ = y` to a function bounded by `M` on one period of that line, then
   `‖aₙ‖ ≤ M exp(2π(n + r)y)`. This is Fourier coefficient extraction in the periodic gauge
   `exp(-2πirx)`.
@@ -82,7 +82,7 @@ theorem summable_norm_mul_exp_of_summable_mul_cexp {n₀ : ℤ} (ha : ∀ n < n�
     simp
 
 /-- **Coefficient bound from one period of a horizontal line.** Let a shifted exponential series
-converge absolutely on the line `Im τ = y`, with sum `f`. If `‖f‖ ≤ M` on the points `x + iy`
+converge on the line `Im τ = y`, with sum `f`. If `‖f‖ ≤ M` on the points `x + iy`
 with `x ∈ [c, c + 1)`, then `‖aₙ‖ ≤ M exp(2π(n + r)y)` for every `n`.
 
 The coefficient `aₙ exp(-2π(n + r)y)` is the `n`-th Fourier coefficient of the periodic gauge
@@ -90,13 +90,15 @@ The coefficient `aₙ exp(-2π(n + r)y)` is the `n`-th Fourier coefficient of th
 theorem norm_le_mul_exp_of_hasSum_mul_cexp {f : ℂ → ℂ} {y M c : ℝ}
     (hf : ∀ x : ℝ, HasSum (fun n : ℤ ↦ a n * cexp (2 * π * I * (n + r) * (x + y * I)))
       (f (x + y * I)))
-    (habs : Summable fun n : ℤ ↦ ‖a n‖ * Real.exp (-(2 * π * (n + r) * y)))
     (hM : ∀ x ∈ Set.Ico c (c + 1), ‖f (x + y * I)‖ ≤ M) (n : ℤ) :
     ‖a n‖ ≤ M * Real.exp (2 * π * (n + r) * y) := by
   set b : ℤ → ℂ := fun m ↦ a m * (Real.exp (-(2 * π * (m + r) * y)) : ℂ) with hb_def
   have hbn (m : ℤ) : ‖b m‖ = ‖a m‖ * Real.exp (-(2 * π * (m + r) * y)) := by
     rw [hb_def, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-  have hb : Summable fun m ↦ ‖b m‖ := by simpa only [hbn] using habs
+  -- convergence of a series in `ℂ` is absolute
+  have hb : Summable fun m ↦ ‖b m‖ := by
+    simpa only [hbn, norm_mul_cexp, add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
+      using (summable_norm_iff.2 (hf 0).summable)
   have hcoeff := fourierCoeffOn_tsum_mul_cexp zero_lt_one hb (2 * π * I * r) n
   -- translation by one multiplies `f` by the unimodular factor `exp(2πir)`
   have hper : Function.Periodic (fun x : ℝ ↦ ‖f (x + y * I)‖) 1 := fun x ↦ by
