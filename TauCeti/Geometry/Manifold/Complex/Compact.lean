@@ -27,10 +27,17 @@ the affine charts of projective space, this shows that a hyperplane section of a
 variety meets each of its connected components of positive dimension.
 
 On a compact connected complex manifold every holomorphic function is constant, so evaluation at a
-point identifies the holomorphic functions `M → F` with `F`.
+point identifies the holomorphic functions `M → F` with `F`. For continuously differentiable maps
+the preferred chart at each point is enough for the maximum modulus principle, so constancy holds
+with no compatibility between the charts: `ContMDiff.exists_eq_const_of_compactSpace` does not
+assume `IsManifold I 1 M`, unlike Mathlib's `MDifferentiable.exists_eq_const_of_compactSpace`.
 
 ## Main results
 
+* `ContMDiffAt.norm_eventually_eq_of_isLocalMax`: the maximum modulus principle for a map that is
+  complex `C^1` at a point, without `IsManifold`.
+* `ContMDiff.exists_eq_const_of_compactSpace`: a complex `C^1` map on a compact connected space
+  charted on a boundaryless model is constant, without `IsManifold`.
 * `MDifferentiableOn.eq_empty_of_injOn_of_isCompact_of_isOpen`: a compact open set on which a
   holomorphic map is injective is empty, on a complex manifold without isolated points.
 * `MDifferentiable.isEmpty_of_injective`: a compact complex manifold without isolated points with an
@@ -41,8 +48,50 @@ point identifies the holomorphic functions `M → F` with `F`.
 
 public section
 
-open Set
-open scoped Manifold ContDiff
+open Filter Set
+open scoped Manifold ContDiff Topology
+
+section Charted
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → F}
+
+/-- **Maximum modulus principle.** If `f` is complex `C^1` at `c` and `‖f z‖` has a local maximum
+at `c`, then `‖f z‖` is constant near `c`. Only the preferred chart at `c` is used, so the charts
+of `M` need not be compatible. -/
+theorem ContMDiffAt.norm_eventually_eq_of_isLocalMax {c : M} (hf : ContMDiffAt I 𝓘(ℂ, F) 1 f c)
+    (hc : IsLocalMax (norm ∘ f) c) : ∀ᶠ y in 𝓝 c, ‖f y‖ = ‖f c‖ := by
+  have hsymm : map (extChartAt I c).symm (𝓝 (extChartAt I c c)) = 𝓝 c := by
+    rw [← map_extChartAt_symm_nhdsWithin_range (I := I) c, I.range_eq_univ, nhdsWithin_univ]
+  have hd : ContDiffAt ℂ 1 (f ∘ (extChartAt I c).symm) (extChartAt I c c) := by
+    simpa [I.range_eq_univ, contDiffWithinAt_univ] using (contMDiffAt_iff.1 hf).2
+  have hd' : ∀ᶠ y in 𝓝 (extChartAt I c c), DifferentiableAt ℂ (f ∘ (extChartAt I c).symm) y :=
+    (hd.eventually (by simp)).mono fun y hy ↦ hy.differentiableAt (by simp)
+  rw [← hsymm, eventually_map]
+  simpa using Complex.norm_eventually_eq_of_isLocalMax hd' (by
+    simpa only [IsLocalMax, IsMaxFilter, ← hsymm, eventually_map, Function.comp_apply,
+      extChartAt_to_inv] using hc)
+
+/-- A complex `C^1` map from a compact connected space charted on a boundaryless model to a complex
+normed space is constant. The charts of `M` need not be compatible. -/
+theorem ContMDiff.exists_eq_const_of_compactSpace [CompactSpace M] [PreconnectedSpace M]
+    (hf : ContMDiff I 𝓘(ℂ, F) 1 f) : ∃ v : F, f = Function.const M v := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨b⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  -- The set where `‖f - f b‖` is maximal is closed and open, and `f - f b` vanishes at `b`.
+  have hg : ContMDiff I 𝓘(ℂ, F) 1 fun x ↦ f x - f b := hf.sub contMDiff_const
+  obtain ⟨c, -, hc⟩ := isCompact_univ.exists_isMaxOn ⟨b, mem_univ b⟩ hg.continuous.norm.continuousOn
+  have hS : IsClopen {x | ‖f x - f b‖ = ‖f c - f b‖} := by
+    refine ⟨isClosed_eq hg.continuous.norm continuous_const, isOpen_iff_mem_nhds.2 fun x hx ↦ ?_⟩
+    exact ((hg x).norm_eventually_eq_of_isLocalMax (Eventually.of_forall fun y ↦
+      (hc (mem_univ y)).trans_eq hx.symm)).mono fun y hy ↦ hy.trans hx
+  have hu (x : M) : ‖f x - f b‖ = ‖f c - f b‖ := eq_univ_iff_forall.1 (hS.eq_univ ⟨c, rfl⟩) x
+  refine ⟨f b, funext fun x ↦ sub_eq_zero.1 (norm_eq_zero.1 ((hu x).trans ?_))⟩
+  rw [← hu b, sub_self, norm_zero]
+
+end Charted
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
