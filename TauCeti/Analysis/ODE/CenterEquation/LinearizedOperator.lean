@@ -208,8 +208,10 @@ end DegenerateEndWeight
 
 /-! ### The zeroth-order term along a degenerate tail -/
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ → E}
-  {B : ℝ → E →L[ℝ] E} {c a K : ℝ}
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {γ : ℝ → E}
+  {B : ℝ → E →L[ℝ] E} {K : ℝ}
 
 /-- If a bounded family `B` sends `γ` to `-γ'`, then `γ' = O(γ)` along every filter. -/
 theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K)
@@ -217,6 +219,11 @@ theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K)
   IsBigO.of_bound K (Eventually.of_forall fun s ↦ by
     rw [← norm_neg, ← hBγ]
     exact (B s).le_of_opNorm_le (hBK s) _)
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {γ : ℝ → E}
+  {B : ℝ → E →L[ℝ] E} {c a K : ℝ}
 
 /-- **The longitudinal part of the linearization along a degenerate tail is controlled by the tail
 weight.** Let `γ = u_s` be `C¹` and never vanish, with the fold estimates `s⁻² = O(‖γ s‖)` and
