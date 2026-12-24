@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ArrowEnd
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Endomorphism
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Homothety
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Isogeny
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 
 /-!
@@ -79,9 +80,8 @@ equivalent to the cyclic residue-ring condition. -/
 theorem isAddCyclic_ker_idealIsogeny_and_degree_eq_iff (hJ : IsUnit J) (N : ℕ) :
     IsAddCyclic (idealIsogeny hL hM hIJ).ker ∧ (idealIsogeny hL hM hIJ).degree = N ↔
       Nonempty (O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) := by
-  rw [TauCeti.Isogeny.ker_eq_map_ker_toPointHom, ← TauCeti.Isogeny.card_ker_toPointHom_eq_degree,
-    toPointHom_idealIsogeny, ← ((WeierstrassCurve.Affine.Point.equivBaseChangeSelf
-      L.weierstrassCurve.toAffine).addSubgroupMap (idealPointHom hL hM hIJ).ker).isAddCyclic]
+  rw [TauCeti.Isogeny.isAddCyclic_ker_iff, Hom.pointMapHom_ofIsogeny_eq_toPointHom,
+    ← TauCeti.Isogeny.card_ker_toPointHom_eq_degree, toPointHom_idealIsogeny]
   exact isAddCyclic_ker_idealPointHom_and_natCard_eq_iff hL hM hIJ hJ N
 
 /-- The unit level on a single period pair gives the identity isogeny. -/

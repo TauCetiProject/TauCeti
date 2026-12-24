@@ -120,6 +120,12 @@ theorem IsPerfectMatching.apply_ne {f : Equiv.Perm α} (hf : IsPerfectMatching f
     f a ≠ a :=
   hf.2 a
 
+/-- Every point has minimal period `2` under a perfect matching. -/
+@[simp]
+theorem IsPerfectMatching.minimalPeriod_eq_two {f : Equiv.Perm α} (hf : IsPerfectMatching f)
+    (a : α) : Function.minimalPeriod f a = 2 :=
+  Function.minimalPeriod_eq_prime (hf.1 a) (hf.2 a)
+
 /-- If `b` is not the partner of `a` in a perfect matching, then the partner of `b` is not
 `a`. -/
 theorem IsPerfectMatching.apply_ne_of_ne_apply {f : Equiv.Perm α} (hf : IsPerfectMatching f)

@@ -33,8 +33,12 @@ alphabets `Fin d`.
 
 ## Main results
 
+* `MvPowerSeries.ext_killCompl`: a series is determined by its restrictions to sets of variables
+  that together contain every finite set of variables.
 * `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
   its restrictions to the initial segments `Fin d`.
+* `MvPowerSeries.ext_killCompl_sumMap_finValEmbedding`: a series in the variables `ℕ ⊕ ℕ` is
+  determined by its restrictions to the finite alphabets `Fin d ⊕ Fin d`.
 * `MvPowerSeries.exists_forall_killCompl_finValEmbedding_eq`: every compatible family of series in
   the variables `Fin d` consists of the restrictions of a series in the variables `ℕ`.
 * `MvPowerSeries.killCompl_liftFin`: setting the variables `x_d, x_(d+1), …` to zero in the lift
@@ -50,15 +54,43 @@ open Finsupp
 
 variable {R A : Type*} [CommSemiring R]
 
+/-- **A power series is determined by its restrictions to large enough sets of variables**: let
+`e i : σ i ↪ τ` be embeddings such that every finite set of variables lies in the range of one of
+them. Two series that agree once all variables outside the range of `e i` are set to zero, for every
+`i`, are equal, since every monomial involves only finitely many variables. -/
+theorem ext_killCompl {ι τ : Type*} {σ : ι → Type*} (e : ∀ i, σ i ↪ τ)
+    (he : ∀ s : Finset τ, ∃ i, (s : Set τ) ⊆ Set.range (e i)) {p q : MvPowerSeries τ R}
+    (h : ∀ i, killCompl (e i) p = killCompl (e i) q) : p = q := by
+  ext v
+  obtain ⟨i, hi⟩ := he v.support
+  rw [← embDomain_comapDomain hi, ← coeff_killCompl, ← coeff_killCompl, h]
+
 /-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
 variables**: two series that agree once all but the first `d` variables are set to zero, for
-every `d`, are equal, since every monomial involves only finitely many variables. -/
+every `d`, are equal. -/
 theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
     (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
     p = q := by
-  ext s
-  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [← coeff_killCompl, ← coeff_killCompl, h]
+  refine ext_killCompl (fun d => Fin.valEmbedding (n := d)) (fun s => ?_) h
+  obtain ⟨d, hd⟩ := s.exists_nat_subset_range
+  exact ⟨d, fun i hi => ⟨⟨i, Finset.mem_range.mp (hd hi)⟩, rfl⟩⟩
+
+/-- **A power series in two copies of the variables `ℕ` is determined by its restrictions to
+finitely many variables of each**: two series that agree once all but the first `d` variables of
+each copy are set to zero, for every `d`, are equal. -/
+theorem ext_killCompl_sumMap_finValEmbedding {p q : MvPowerSeries (ℕ ⊕ ℕ) R}
+    (h : ∀ d, killCompl ((Fin.valEmbedding (n := d)).sumMap (Fin.valEmbedding (n := d))) p =
+      killCompl (Fin.valEmbedding.sumMap Fin.valEmbedding) q) :
+    p = q := by
+  refine ext_killCompl (fun d => (Fin.valEmbedding (n := d)).sumMap Fin.valEmbedding)
+    (fun s => ?_) h
+  obtain ⟨d, hd⟩ := (s.image (Sum.elim id id)).exists_nat_subset_range
+  have hlt {v : ℕ ⊕ ℕ} (hv : v ∈ s) : Sum.elim id id v < d :=
+    Finset.mem_range.mp (hd (Finset.mem_image_of_mem _ hv))
+  refine ⟨d, ?_⟩
+  rintro (i | j) hv
+  · exact ⟨Sum.inl ⟨i, hlt hv⟩, rfl⟩
+  · exact ⟨Sum.inr ⟨j, hlt hv⟩, rfl⟩
 
 /-- **Every compatible family of power series in the variables `Fin d` comes from a power series in
 the variables `ℕ`.** If setting the variables `x_d, …, x_(e-1)` to zero turns `p e` into `p d` for

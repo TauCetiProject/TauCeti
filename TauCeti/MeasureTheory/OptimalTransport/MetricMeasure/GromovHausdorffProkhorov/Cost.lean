@@ -34,8 +34,8 @@ count through the Hausdorff term.
   space are measurable, its Lévy–Prokhorov term is at most the sum of the two Lévy–Prokhorov
   terms (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`).
 * Isometric embeddings `T`, `S` into any common space with measurable open sets induce a metric
-  coupling whose cost is at most the cost computed in that space
-  (`TauCeti.ghpCost_of_isometry_le`), so allowing arbitrary common spaces would not lower the
+  coupling whose cost is the cost computed in that space
+  (`TauCeti.ghpCost_of_isometry`), so allowing arbitrary common spaces would not lower the
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
@@ -127,19 +127,17 @@ theorem IsMetricCoupling.ne_top_of_ghpCost_ne_top [PseudoMetricSpace X] [Measura
   exact (hf.ne_top_iff (edist_ne_top x x) (edist_ne_top y₀ y)).2 hy₀.ne
 
 /-- **Common isometric embeddings.** Isometric embeddings `T` and `S` into a common space whose
-open sets are measurable induce a metric coupling whose cost is at most the Hausdorff edistance of
-the images plus the Lévy–Prokhorov edistance of the pushed measures, for a.e.-measurable `T`
-and `S`. -/
-theorem ghpCost_of_isometry_le [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+open sets are measurable induce a metric coupling whose cost is the Hausdorff edistance of the
+images plus the Lévy–Prokhorov edistance of the pushed measures, for a.e.-measurable `T` and
+`S`. -/
+theorem ghpCost_of_isometry [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
     [MeasurableSpace Y] [PseudoEMetricSpace Z] [MeasurableSpace Z] [OpensMeasurableSpace Z]
     {T : X → Z} {S : Y → Z} (hT : Isometry T) (hS : Isometry S) {μ : Measure X} {ν : Measure Y}
     (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
-    ghpCost (IsMetricCoupling.of_isometry hT hS) μ ν ≤
+    ghpCost (IsMetricCoupling.of_isometry hT hS) μ ν =
       hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) := by
-  rw [ghpCost_def]
-  refine add_le_add ?_ ?_
-  · rw [IsMetricCoupling.hausdorffEDist_range_inl_inr, hausdorffEDist_range_eq_max]
-  · exact levyProkhorovEDist_map_inl_inr_le_of_isometry hT hS hTm hSm
+  rw [ghpCost_def, IsMetricCoupling.hausdorffEDist_range_inl_inr, hausdorffEDist_range_eq_max,
+    levyProkhorovEDist_map_inl_inr_of_isometry hT hS hTm hSm]
 
 /-- For the coupling of `X` with itself by its own distance, the Hausdorff term vanishes and the
 cost is the Lévy–Prokhorov edistance of the two measures. -/
