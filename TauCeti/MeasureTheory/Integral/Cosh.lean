@@ -134,17 +134,9 @@ private theorem hasDerivAt_log_sub_log_div_sqrt (hb : 0 < b) (hab : b < a) (u : 
 private theorem tendsto_log_sub_log_div (hb : 0 < b) (c d r : ℝ) :
     Tendsto (fun u ↦ (Real.log (b * Real.exp u + c) - Real.log (b * Real.exp u + d)) / r)
       atTop (𝓝 0) := by
-  have h (c : ℝ) : Tendsto (fun u ↦ b * Real.exp u + c) atTop atTop :=
-    tendsto_atTop_add_const_right _ _ (Real.tendsto_exp_atTop.const_mul_atTop hb)
-  have hq : Tendsto (fun u ↦ 1 + (c - d) / (b * Real.exp u + d)) atTop (𝓝 1) := by
-    simpa using ((h d).const_div_atTop (c - d)).const_add 1
-  have hl := ((Real.continuousAt_log one_ne_zero).tendsto.comp hq).div_const r
-  rw [Real.log_one, zero_div] at hl
-  refine hl.congr' ?_
-  filter_upwards [(h c).eventually_gt_atTop 0, (h d).eventually_gt_atTop 0] with u hc hd
-  rw [Function.comp_apply, ← Real.log_div hc.ne' hd.ne']
-  congr 2
-  field [hd.ne']
+  simpa [Function.comp_def] using
+    (((Real.tendsto_log_comp_add_sub_log c).sub (Real.tendsto_log_comp_add_sub_log d)).comp
+      (Real.tendsto_exp_atTop.const_mul_atTop hb)).div_const r
 
 /-- For `0 ≤ b < a`, `∫₀^∞ du / (a + b cosh u) = log ((a + R) / b) / R` with `R = √(a² - b²)`.
 For `b = 0` both sides are `0`: the integral of a nonzero constant over `(0, ∞)` diverges. -/
