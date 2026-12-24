@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Braided.Centralizer
 public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorMu
 
@@ -21,15 +20,11 @@ interchange `tensorμ`). It need not be braided for the componentwise braiding o
 `G.obj X₂` centralizes every `F.obj X₁` in the sense of `TauCeti.braidedCentralizer`, that is,
 the double braiding of `F.obj X₁` and `G.obj X₂` is the identity.
 
-The key identity is `TauCeti.tensorμ_comp_tensorHom_braiding`: interchanging and then braiding
-the two pairs of factors separately is braiding the two tensor products past each other and then
-interchanging, provided the outer factors `A` and `B'` of `(A ⊗ B) ⊗ (A' ⊗ B')` centralize each
-other. The two sides differ exactly by the double braiding of `A` and `B'`.
+The general identity `TauCeti.tensorμ_comp_tensorHom_braiding` gives the needed interaction
+between the interchange and the braidings when the two outer factors centralize each other.
 
 ## Main declarations
 
-* `TauCeti.tensorμ_comp_tensorHom_braiding`: the interchange commutes with the braidings when the
-  outer factors centralize each other;
 * `CategoryTheory.Functor.prodTensorLaxBraided` and `CategoryTheory.Functor.prodTensorBraided`:
   the lax braided, respectively braided, structure of `F.prod G ⋙ tensor C` when the images of
   `F` and `G` centralize each other.
@@ -39,22 +34,6 @@ other. The two sides differ exactly by the double braiding of `A` and `B'`.
 
 open CategoryTheory MonoidalCategory BraidedCategory Functor.LaxMonoidal
 
-namespace TauCeti
-
-variable {C : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
-
-/-- If `B'` centralizes `A`, interchanging `(A ⊗ B) ⊗ (A' ⊗ B')` and then braiding `A` past `A'`
-and `B` past `B'` is braiding `A ⊗ B` past `A' ⊗ B'` and then interchanging. -/
-@[reassoc]
-theorem tensorμ_comp_tensorHom_braiding {A B A' B' : C} (h : braidedCentralizer B' A) :
-    tensorμ A B A' B' ≫ ((β_ A A').hom ⊗ₘ (β_ B B').hom) =
-      (β_ (A ⊗ B) (A' ⊗ B')).hom ≫ tensorμ A' B' A B := by
-  have h' : (β_ B' A).hom = (β_ A B').inv := by
-    rw [← cancel_epi (β_ A B').hom, braidedCentralizer_iff.mp h, Iso.hom_inv_id]
-  simp [tensorμ, h', tensorHom_def]
-
-end TauCeti
-
 namespace CategoryTheory.Functor
 
 open TauCeti
@@ -63,29 +42,21 @@ variable {C : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
 variable {C₁ C₂ : Type*} [Category C₁] [MonoidalCategory C₁] [BraidedCategory C₁]
   [Category C₂] [MonoidalCategory C₂] [BraidedCategory C₂]
 
-/-- The braiding condition for `F.prod G ⋙ tensor C` when the images of `F` and `G` centralize
-each other. -/
-theorem μ_prod_comp_tensor_comp_map_braiding (F : C₁ ⥤ C) (G : C₂ ⥤ C) [F.LaxBraided]
-    [G.LaxBraided] (h : ∀ X Y, braidedCentralizer (G.obj Y) (F.obj X)) (X Y : C₁ × C₂) :
-    μ (F.prod G ⋙ tensor C) X Y ≫ (F.prod G ⋙ tensor C).map (β_ X Y).hom =
-      (β_ ((F.prod G ⋙ tensor C).obj X) ((F.prod G ⋙ tensor C).obj Y)).hom ≫
-        μ (F.prod G ⋙ tensor C) Y X := by
-  simp only [Functor.comp_obj, Functor.comp_map, comp_μ, tensor_μ, Functor.prod_obj,
-    Functor.prod_map, tensor_map, Category.assoc, Functor.prod_μ_fst, Functor.prod_μ_snd,
-    prodBraided_braiding, Iso.prod_hom, tensor_obj, tensorHom_comp_tensorHom,
-    Functor.LaxBraided.braided]
-  rw [← tensorHom_comp_tensorHom, tensorμ_comp_tensorHom_braiding_assoc (h X.1 Y.2)]
-
 /-- If every `G.obj Y` centralizes every `F.obj X`, then `(X, Y) ↦ F.obj X ⊗ G.obj Y` is a lax
 braided functor from `C₁ × C₂`, with the componentwise braiding. -/
 abbrev prodTensorLaxBraided (F : C₁ ⥤ C) (G : C₂ ⥤ C) [F.LaxBraided] [G.LaxBraided]
     (h : ∀ X Y, braidedCentralizer (G.obj Y) (F.obj X)) : (F.prod G ⋙ tensor C).LaxBraided where
-  braided := μ_prod_comp_tensor_comp_map_braiding F G h
+  braided X Y := by
+    simp only [Functor.comp_obj, Functor.comp_map, comp_μ, tensor_μ, Functor.prod_obj,
+      Functor.prod_map, tensor_map, Category.assoc, Functor.prod_μ_fst, Functor.prod_μ_snd,
+      prodBraided_braiding, Iso.prod_hom, tensor_obj, tensorHom_comp_tensorHom,
+      Functor.LaxBraided.braided]
+    rw [← tensorHom_comp_tensorHom, tensorμ_comp_tensorHom_braiding_assoc (h X.1 Y.2)]
 
 /-- If every `G.obj Y` centralizes every `F.obj X`, then `(X, Y) ↦ F.obj X ⊗ G.obj Y` is a braided
 functor from `C₁ × C₂`, with the componentwise braiding. -/
 abbrev prodTensorBraided (F : C₁ ⥤ C) (G : C₂ ⥤ C) [F.Braided] [G.Braided]
     (h : ∀ X Y, braidedCentralizer (G.obj Y) (F.obj X)) : (F.prod G ⋙ tensor C).Braided where
-  braided := μ_prod_comp_tensor_comp_map_braiding F G h
+  braided := (prodTensorLaxBraided F G h).braided
 
 end CategoryTheory.Functor
