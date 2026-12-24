@@ -175,7 +175,9 @@ theorem baseChangeMap_includeLeft_injective
     Function.Injective (toBialgHom (baseChangeMap (K := K) (includeLeft H L))) := by
   apply Function.Injective.of_comp
     (f := toBialgHom (baseChangeTensorProductIso K H L).hom)
-  have h := includeLeft_injective (baseChange (K := K) H) (baseChange (K := K) L)
+  have h : Function.Injective (toBialgHom
+      (includeLeft (baseChange (K := K) H) (baseChange (K := K) L))) :=
+    Bialgebra.TensorProduct.includeLeft_injective
   rw [← baseChangeMap_includeLeft_comp_baseChangeTensorProductIso_hom K H L,
     toBialgHom_comp] at h
   exact h
@@ -186,7 +188,9 @@ theorem baseChangeMap_includeRight_injective
     Function.Injective (toBialgHom (baseChangeMap (K := K) (includeRight H L))) := by
   apply Function.Injective.of_comp
     (f := toBialgHom (baseChangeTensorProductIso K H L).hom)
-  have h := includeRight_injective (baseChange (K := K) H) (baseChange (K := K) L)
+  have h : Function.Injective (toBialgHom
+      (includeRight (baseChange (K := K) H) (baseChange (K := K) L))) :=
+    Bialgebra.TensorProduct.includeRight_injective
   rw [← baseChangeMap_includeRight_comp_baseChangeTensorProductIso_hom K H L,
     toBialgHom_comp] at h
   exact h

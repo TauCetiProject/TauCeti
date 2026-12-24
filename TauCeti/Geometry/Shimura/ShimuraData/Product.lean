@@ -486,6 +486,13 @@ theorem isSpecial_prod_iff {x : (prod D E).Point} :
       SpecialPair.inclusion_mapPoint, SpecialPair.inclusion_mapPoint, hP, hQ, prodPointEquiv_apply]
   exact hx ▸ (isSpecial_ofTorus _).mapPoint _
 
+/-- The point of a product with given components is special exactly when both components are. -/
+@[simp]
+theorem isSpecial_prodPointEquiv_symm_iff {p : D.Point × E.Point} :
+    IsSpecial (prodPointEquiv.symm p) ↔ IsSpecial p.1 ∧ IsSpecial p.2 := by
+  rw [isSpecial_prod_iff, prodFst_mapPoint_prodPointEquiv_symm,
+    prodSnd_mapPoint_prodPointEquiv_symm]
+
 end PureDatum
 
 end

@@ -124,7 +124,8 @@ theorem projectRight_comp_includeRight :
 /-- The left inclusion is injective, since the left projection retracts it. -/
 theorem includeLeft_injective :
     Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
-  Function.LeftInverse.injective (g := projectLeft) (DFunLike.congr_fun projectLeft_comp_includeLeft)
+  Function.LeftInverse.injective (g := projectLeft)
+    (DFunLike.congr_fun projectLeft_comp_includeLeft)
 
 /-- The right inclusion is injective, since the right projection retracts it. -/
 theorem includeRight_injective :

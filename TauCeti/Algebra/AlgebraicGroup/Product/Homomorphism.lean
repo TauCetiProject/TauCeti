@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Product
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # Homomorphisms out of a product of affine groups
@@ -55,13 +56,11 @@ theorem mapDomain_projectLeft_mul_projectRight (φ : Q →ₐc[R] H₁ ⊗[R] H�
       BialgHom.mapDomain (projectRight.comp φ) (BialgHom.mapDomain includeRight y) =
       BialgHom.mapDomain φ y := by
   let e := pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)
-  have hy : e.symm (BialgHom.mapDomain includeLeft y, 1) *
-      e.symm (1, BialgHom.mapDomain includeRight y) = y := by
-    rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, ← pointsMulEquiv_apply]
-    exact e.symm_apply_apply y
-  have h := congrArg (BialgHom.mapDomain φ) hy
-  rw [map_mul, ← mapDomain_projectLeft, ← mapDomain_projectRight, ← BialgHom.mapDomain_apply,
-    ← BialgHom.mapDomain_apply] at h
+  have h := ((BialgHom.mapDomain φ).comp e.symm.toMonoidHom).apply_mk_one_mul_apply_one_mk
+    (BialgHom.mapDomain includeLeft y) (BialgHom.mapDomain includeRight y)
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom] at h
+  rw [← pointsMulEquiv_apply, e.symm_apply_apply, ← mapDomain_projectLeft,
+    ← mapDomain_projectRight, ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply] at h
   simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using h
 
 /-- The images of the two factors under a homomorphism out of a product group commute. -/
@@ -69,13 +68,12 @@ theorem commute_mapDomain_projectLeft_projectRight (φ : Q →ₐc[R] H₁ ⊗[R
     (y : WithConv (H₁ →ₐ[R] A)) (z : WithConv (H₂ →ₐ[R] A)) :
     Commute (BialgHom.mapDomain (projectLeft.comp φ) y)
       (BialgHom.mapDomain (projectRight.comp φ) z) := by
-  have hl := mapDomain_projectLeft (H₂ := H₂) y
-  have hr := mapDomain_projectRight (H₁ := H₁) z
-  rw [← BialgHom.mapDomain_apply] at hl hr
-  rw [BialgHom.mapDomain_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, hl, hr]
-  exact ((MonoidHom.commute_inl_inr _ _).map
-    (pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)).symm).map _
+  have h := (MonoidHom.commute_apply_mk_one_apply_one_mk
+    (pointsMulEquiv (R := R) (H₁ := H₁) (H₂ := H₂) (A := A)).symm.toMonoidHom y z).map
+      (BialgHom.mapDomain φ)
+  rw [MulEquiv.coe_toMonoidHom, ← mapDomain_projectLeft, ← mapDomain_projectRight,
+    ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply] at h
+  simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using h
 
 end Restriction
 

@@ -28,8 +28,9 @@ morphisms in `FiniteTypeCommHopfAlgCat`. The points of the finite-type product a
 with pairs of points by the existing product-points equivalence from
 `TauCeti.Algebra.AlgebraicGroup.Product`.
 
-The coordinate inclusions are injective over any commutative base ring, since the counit
-projections retract them. Over a field,
+The coordinate inclusions are injective over any commutative base ring by
+`Bialgebra.TensorProduct.includeLeft_injective` and
+`Bialgebra.TensorProduct.includeRight_injective`. Over a field,
 `HopfIdeal.eq_augmentation_of_comap_includeLeft_of_comap_includeRight` shows that a closed
 subgroup of a product is trivial when both projection images are trivial, by identifying its
 Hopf ideal with the augmentation ideal.
@@ -195,20 +196,6 @@ theorem includeRight_comp_tensorProductCongr_inv
     includeRight H' K' ≫ (tensorProductCongr e f).inv = f.inv ≫ includeRight H K := by
   simpa only [← tensorProductCongr_symm, Iso.symm_hom] using
     includeRight_comp_tensorProductCongr_hom e.symm f.symm
-
-/-- The left coordinate inclusion is injective over any commutative base ring: applying
-the counit to the right tensor factor gives a retraction. -/
-theorem includeLeft_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeLeft H K)) :=
-  -- The abbreviation `includeLeft` bundles this bialgebra morphism.
-  Bialgebra.TensorProduct.includeLeft_injective
-
-/-- The right coordinate inclusion is injective over any commutative base ring: applying
-the counit to the left tensor factor gives a retraction. -/
-theorem includeRight_injective (H K : FiniteTypeCommHopfAlgCat.{u, v} R) :
-    Function.Injective (toBialgHom (includeRight H K)) :=
-  -- The abbreviation `includeRight` bundles this bialgebra morphism.
-  Bialgebra.TensorProduct.includeRight_injective
 
 variable (A : CommAlgCat.{w} R)
 

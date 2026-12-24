@@ -61,8 +61,8 @@ theorem kernelHopfIdeal_map_centerQuotientι :
   refine (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff
     (centerQuotientTensorMap H K) A g).symm.trans
       (Iff.trans ?_ (CommHopfAlgCat.mem_centerPointsSubgroup_iff ..).symm)
-  rw [← BialgHom.mapDomain_apply, HopfAlgebra.isCentralPoint_tensorProduct_iff, ← mapDomain_centerQuotientι_eq_one_iff,
-    ← mapDomain_centerQuotientι_eq_one_iff,
+  rw [← BialgHom.mapDomain_apply, HopfAlgebra.isCentralPoint_tensorProduct_iff,
+    ← mapDomain_centerQuotientι_eq_one_iff, ← mapDomain_centerQuotientι_eq_one_iff,
     ← map_eq_one_iff _ (AffineGroup.Product.pointsMulEquiv (R := k) (H₁ := H.centerQuotient.obj)
       (H₂ := K.centerQuotient.obj) (A := A)).injective,
     AffineGroup.Product.pointsMulEquiv_apply, Prod.mk_eq_one]
