@@ -34,7 +34,9 @@ preconnected when the ambient space is preconnected (`RetractionExhaustion.isPre
 and simply connected when the ambient space is simply connected
 (`RetractionExhaustion.isSimplyConnected_stage`). A `RetractionExhaustion` is assembled from a
 compact exhaustion with closed stages and, for each stage, a locally finite closed cover with
-compatible piece retractions (`RetractionExhaustion.ofLocallyFiniteClosedCover`). In a
+compatible piece retractions (`RetractionExhaustion.ofLocallyFiniteClosedCover`; the returned
+exhaustion has stages `K n` and base point `x₀`, recorded by its `_exhaustion`, `_stage` and
+`_basepoint` simp lemmas). In a
 noncompact space, the open interiors of the closed stages of a compact exhaustion with closed
 stages are the stages of a `SimplyConnectedExhaustion` once each interior is simply connected
 (`CompactExhaustion.toSimplyConnectedExhaustion`). In a simply connected noncompact space, weak
@@ -289,7 +291,8 @@ theorem basepoint_mem_interior (E : RetractionExhaustion X) (n : ℕ) :
 of `X` with closed stages, and for each stage `n` let `Z n i` be a locally finite family of closed
 subsets of `X` which, together with `K n`, covers `X`. Let `r n i : C(Z n i, K n)` be maps into
 `K n` which agree on overlaps and fix `Z n i ∩ K n` pointwise. The returned `RetractionExhaustion`
-has underlying exhaustion `K` and base point `x₀ ∈ interior (K 0)`; its retraction fields are
+has underlying exhaustion `K` (so its stages are `K n`, see `_exhaustion` and `_stage`) and base
+point `x₀ ∈ interior (K 0)`; its retraction fields are
 obtained by applying `IsClosed.exists_retraction_of_locallyFinite_closed_cover` to each stage, so
 the existence of a retraction of `X` onto each `K n` fixing it pointwise is guaranteed by the cover
 and piece maps. Agreement of these retractions with the piece maps `r n i` is not recorded in the
@@ -326,6 +329,21 @@ theorem ofLocallyFiniteClosedCover_exhaustion (K : CompactExhaustion X)
     {x₀ : X} (hx₀ : x₀ ∈ interior (K 0)) :
     (ofLocallyFiniteClosedCover K hKclosed Z hZclosed hfin hcover r hrcompat hr hx₀).exhaustion =
       K :=
+  (rfl)
+
+@[simp]
+theorem ofLocallyFiniteClosedCover_stage (K : CompactExhaustion X)
+    (hKclosed : ∀ n, IsClosed (K n))
+    {ι : ℕ → Type*} (Z : ∀ n, ι n → Set X)
+    (hZclosed : ∀ n i, IsClosed (Z n i)) (hfin : ∀ n, LocallyFinite (Z n))
+    (hcover : ∀ n x, x ∈ K n ∨ ∃ i, x ∈ Z n i)
+    (r : ∀ n i, C(Z n i, K n))
+    (hrcompat : ∀ n i j (x : X) (hxi : x ∈ Z n i) (hxj : x ∈ Z n j),
+      r n i ⟨x, hxi⟩ = r n j ⟨x, hxj⟩)
+    (hr : ∀ n i (x : Z n i), (x : X) ∈ K n → (r n i x : X) = x)
+    {x₀ : X} (hx₀ : x₀ ∈ interior (K 0)) (n : ℕ) :
+    (ofLocallyFiniteClosedCover K hKclosed Z hZclosed hfin hcover r hrcompat hr hx₀).stage n =
+      K n :=
   (rfl)
 
 @[simp]
