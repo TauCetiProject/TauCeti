@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
 public import TauCeti.Geometry.Manifold.ModelWithCorners.Small
 import Mathlib.Topology.Instances.Shrink
+import TauCeti.Geometry.Manifold.Complex.Diffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -18,6 +19,7 @@ target. A Lindelöf reference surface, in particular a compact one, is small in 
 `ModelWithCorners.small_of_lindelof`. Pulling back the target's holomorphic atlas along the inverse
 shrink homeomorphism gives a biholomorphism to a target in the specified universe. Composing the
 marking with this biholomorphism preserves orientation and transports marked equivalence.
+It also preserves the smooth almost complex structure pulled back to the reference surface.
 
 ## Main declarations
 
@@ -27,6 +29,8 @@ marking with this biholomorphism preserves orientation and transports marked equ
   original marking to the transported one.
 * `TauCeti.MarkedRiemannSurface.retargetUniverseDiffeomorph_symm_marking` says that the inverse
   biholomorphism recovers the original marking pointwise.
+* `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_retargetUniverse`: retargeting preserves
+  the almost complex structure realized by the marking.
 * `TauCeti.MarkedRiemannSurface.retargetUniverse_equivalent_iff`: retargeting preserves and
   reflects marked equivalence.
 * `TauCeti.MarkedRiemannSurface.retargetUniverseQuotientEquiv` gives the equivalence of the marked
@@ -111,6 +115,21 @@ theorem retargetUniverseDiffeomorph_symm_marking (X : MarkedRiemannSurface.{v} o
     X.retargetUniverseDiffeomorph.{v, w}.symm ((X.retargetUniverse.{v, w}).marking x) =
       X.marking x := by
   rw [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply]
+
+variable [IsManifold I ∞ S] in
+/-- Retargeting preserves the smooth almost complex structure realized by the marking. -/
+@[simp]
+theorem pullbackComplexStructure_retargetUniverse (X : MarkedRiemannSurface.{v} o) :
+    (X.retargetUniverse.{v, w}).pullbackComplexStructure = X.pullbackComplexStructure := by
+  let f := X.retargetUniverseDiffeomorph.{v, w}
+  have hmarking : (X.retargetUniverse.{v, w}).marking.toRestrictScalarsSelfModel =
+      X.marking.toRestrictScalarsSelfModel.trans (f.restrictScalarsSelf ℝ) := by
+    refine Diffeomorph.ext fun x ↦ ?_
+    simpa only [Diffeomorph.coe_toRestrictScalarsSelfModel, Diffeomorph.coe_trans,
+      Function.comp_apply, Diffeomorph.coe_restrictScalarsSelf] using
+      (X.retargetUniverseDiffeomorph_marking.{v, w} x).symm
+  rw [pullbackComplexStructure_def, pullbackComplexStructure_def, hmarking,
+    SmoothAlmostComplexStructure.pullback_trans, f.pullback_ofComplexManifold_restrictScalarsSelf]
 
 /-- Changing both target universes preserves and reflects smooth marked equivalence. -/
 @[simp]
