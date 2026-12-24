@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.LocalRing.Pointwise
 import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.LinearAlgebra.Dimension.FixedSubmodule
-import TauCeti.RingTheory.Ideal.Cotangent.Span
+import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
 /-!
 # The cotangent representation of a group acting on a local ring
@@ -90,10 +90,10 @@ theorem cotangentRepresentation_comp_subtype
   obtain ⟨x, rfl⟩ := Ideal.toCotangent_surjective _ v
   simp [Subgroup.smul_def]
 
-/-- **Diagonal actions on parameters.** Let `x` be a minimal finite family of generators of the
-maximal ideal. If `g` multiplies each `x i` by some `c i`, then the fixed space of `g` in the
-cotangent space has codimension the number of indices `i` for which `c i` has residue different from
-`1`. -/
+/-- **Diagonal actions on parameters.** Let `G` act on a local ring, trivially on the residue field,
+and let `x` be a minimal finite family of generators of the maximal ideal. If `g` multiplies each
+`x i` by some `c i`, then the fixed space of `g` in the cotangent space has codimension the number
+of indices `i` for which `c i` has residue different from `1`. -/
 theorem finrank_quotient_fixedSubmodule_cotangentRepresentation
     (h : ∀ (g : G) (a : A), residue A (g • a) = residue A a) {ι : Type*} [Finite ι] {x : ι → A}
     (hx : Ideal.span (Set.range x) = maximalIdeal A)
@@ -106,10 +106,8 @@ theorem finrank_quotient_fixedSubmodule_cotangentRepresentation
   have hmem (i : ι) : x i ∈ maximalIdeal A := hx ▸ Ideal.subset_span ⟨i, rfl⟩
   have hfg : (maximalIdeal A).FG := hx ▸ Submodule.fg_span (Set.finite_range x)
   let v (i : ι) : CotangentSpace A := (maximalIdeal A).toCotangent ⟨x i, hmem i⟩
-  have hspan : Submodule.span (ResidueField A) (Set.range v) = ⊤ := by
-    rw [← (Submodule.restrictScalars_injective A _ _).eq_iff,
-      Submodule.restrictScalars_span A _ residue_surjective, Submodule.restrictScalars_top]
-    exact (Ideal.span_range_toCotangent_eq_top_iff _ _ hmem).2 (hx ▸ le_sup_left)
+  have hspan : Submodule.span (ResidueField A) (Set.range v) = ⊤ :=
+    Ideal.span_range_toCotangent_eq_top (f := fun i ↦ ⟨x i, hmem i⟩) hx
   refine LinearMap.finrank_quotient_fixedSubmodule_of_basis
     (basisOfTopLeSpanOfCardEqFinrank v hspan.ge (by
       rw [← Nat.card_eq_fintype_card, hcard,
