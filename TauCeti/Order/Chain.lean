@@ -18,7 +18,8 @@ import Mathlib.Order.Bounds.Basic
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
-element of a finite chain is least.
+element of a finite chain is least. Well-foundedness can replace finiteness: a nonempty chain has a
+greatest element if `>` is well-founded, and a least element if `<` is well-founded.
 
 For these extremum results (`IsChain.exists_isGreatest`, `IsChain.exists_isLeast` and
 `Finset.exists_max_image_of_forall_comparable`) the order is an arbitrary reflexive transitive `≤`
@@ -40,6 +41,8 @@ respectively. Together with the membership indicator at `x`, they sum to `k`.
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
 * `IsChain.exists_isLeast`: a nonempty finite chain has a least element.
+* `IsChain.exists_isLeast_of_wellFoundedLT`, `IsChain.exists_isGreatest_of_wellFoundedGT`: ends of
+  chains under well-foundedness hypotheses.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.exists_embedding_mem_iff_subset`: for each set `F` in a finite chain strictly above `I`,
   choose a representative outside `I` that first appears at `F`.
@@ -80,6 +83,18 @@ theorem exists_isLeast (hchain : IsChain (· ≤ ·) s) (hfin : s.Finite) (hne :
   exact ⟨a, hmin.prop, fun b hb => (hchain.total hmin.prop hb).elim id (hmin.le_of_le hb)⟩
 
 end IsChain
+
+/-- In a well-founded order every nonempty chain has a least element. -/
+theorem IsChain.exists_isLeast_of_wellFoundedLT {α : Type*} [Preorder α] [WellFoundedLT α]
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsLeast C a := by
+  obtain ⟨a, ha⟩ := exists_minimal_of_wellFoundedLT (· ∈ C) hne
+  exact ⟨a, ha.prop, fun x hx => (hC.total ha.prop hx).elim id (ha.le_of_le hx)⟩
+
+/-- In an order with well-founded `>` every nonempty chain has a greatest element. -/
+theorem IsChain.exists_isGreatest_of_wellFoundedGT {α : Type*} [Preorder α] [WellFoundedGT α]
+    {C : Set α} (hC : IsChain (· ≤ ·) C) (hne : C.Nonempty) : ∃ a, IsGreatest C a := by
+  obtain ⟨a, ha⟩ := exists_maximal_of_wellFoundedGT (· ∈ C) hne
+  exact ⟨a, ha.prop, fun x hx => (hC.total hx ha.prop).elim id (ha.le_of_ge hx)⟩
 
 /-- The supremum of a finite chain is bottom or belongs to the chain. -/
 theorem IsChain.sSup_eq_bot_or_mem {α : Type*} [PartialOrder α] [OrderBot α] [OrderSupSet α]
