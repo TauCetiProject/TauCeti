@@ -22,14 +22,14 @@ and a Lipschitz estimate `‖f g - f 1‖ ≤ M * ‖g - 1‖` at the identity (
 Combining this with the polynomial covering bound
 `Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le` (and its right-invariant counterpart) yields:
 
-* `Matrix.unitaryGroupOf.measure_setOf_norm_sub_one_le_integral_sq`: for any measure `ν` and map
+* `Matrix.unitaryGroupOf.measureSetOfNormSubOneLeIntegralSq`: for any measure `ν` and map
   `j : S → unitaryGroupOf J`, `ν {s | ‖j s - 1‖ ≤ (2 * M)⁻¹} ≤ ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν`.
-* `Matrix.unitaryGroupOf.measure_setOf_norm_le_mul_integral_sq` and
-  `Matrix.unitaryGroupOf.measure_setOf_norm_le_mul_integral_sq_of_isMulRightInvariant`: for every
+* `Matrix.unitaryGroupOf.measureSetOfNormLeMulIntegralSq` and
+  `Matrix.unitaryGroupOf.measureSetOfNormLeMulIntegralSqOfIsMulRightInvariant`: for every
   `R : ℝ`, `ν {s | ‖j s‖ ≤ R} ≤ (1 + 4 * M * R ^ 2) ^ d * ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν`, where
   `d = Module.finrank ℝ (Matrix n n 𝕜)`.
-* `Matrix.unitaryGroupOf.integral_inv_integral_sq_mul_div_norm_pow_le` and
-  `Matrix.unitaryGroupOf.integral_inv_integral_sq_mul_div_norm_pow_le_of_isMulRightInvariant`: for
+* `Matrix.unitaryGroupOf.integralInvIntegralSqMulDivNormPowLe` and
+  `Matrix.unitaryGroupOf.integralInvIntegralSqMulDivNormPowLeOfIsMulRightInvariant`: for
   every integer `c > 2 * d`, multiplying `(2 / ‖j s‖) ^ c` by the formal degree
   `(∫ t, ‖f (j t)‖ ^ 2 ∂ν)⁻¹` cancels the `L²` norm of `f ∘ j`, yielding the uniform tail bound
   `∫ s, (∫ t, ‖f (j t)‖ ^ 2 ∂ν)⁻¹ * (2 / ‖j s‖) ^ c ∂ν ≤`
@@ -64,7 +64,7 @@ variable {𝕜 n S E : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 satisfies `1 ≤ ‖f 1‖` and `‖f g - f 1‖ ≤ M * ‖g - 1‖`, then `2⁻¹ ≤ ‖f g‖` on the ball
 `‖g - 1‖ ≤ (2 * M)⁻¹`, so `ν {s | ‖j s - 1‖ ≤ (2 * M)⁻¹} ≤ ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν` whenever
 `s ↦ ‖f (j s)‖ ^ 2` is `ν`-integrable. -/
-theorem measure_setOf_norm_sub_one_le_integral_sq (ν : Measure S) (j : S → unitaryGroupOf J)
+theorem measureSetOfNormSubOneLeIntegralSq (ν : Measure S) (j : S → unitaryGroupOf J)
     {f : unitaryGroupOf J → E} {M : ℝ} (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
     (hint : Integrable (fun s : S ↦ ‖f (j s)‖ ^ 2) ν) :
@@ -88,7 +88,7 @@ theorem measure_setOf_norm_sub_one_le_integral_sq (ν : Measure S) (j : S → un
 
 /-- Deduce the formal-degree-weighted inverse-norm tail bound from a radius-`2` ball bound and an
 unweighted inverse-norm integral bound. -/
-theorem integral_inv_integral_sq_mul_div_norm_pow_le_of_bounds
+theorem integralInvIntegralSqMulDivNormPowLeOfBounds
     (ν : Measure S) (j : S → unitaryGroupOf J) {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M)
     {c : ℕ} (hc : 2 * finrank ℝ (Matrix n n 𝕜) < c)
     (hball : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ 2} ≤
@@ -154,7 +154,7 @@ unitary matrix, `ν` a left-invariant measure on `S`, and `j : S →* unitaryGro
 `s ↦ ‖f (j s)‖ ^ 2` is `ν`-integrable, then for every `R : ℝ`,
 `ν {s | ‖j s‖ ≤ R} ≤ (1 + 4 * M * R ^ 2) ^ d * ∫ s, 4 * ‖f (j s)‖ ^ 2 ∂ν`, where
 `d = finrank ℝ (Matrix n n 𝕜)`. -/
-theorem measure_setOf_norm_le_mul_integral_sq (ν : Measure S) [ν.IsMulLeftInvariant]
+theorem measureSetOfNormLeMulIntegralSq (ν : Measure S) [ν.IsMulLeftInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
     {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
@@ -176,11 +176,11 @@ theorem measure_setOf_norm_le_mul_integral_sq (ν : Measure S) [ν.IsMulLeftInva
     simp only [one_mul] at hcov
     rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
     exact hcov.trans (mul_le_mul_right
-      (measure_setOf_norm_sub_one_le_integral_sq ν j hf1 hlip hint) _)
+      (measureSetOfNormSubOneLeIntegralSq ν j hf1 hlip hint) _)
 
 /-- **Ball-measure bound from a Lipschitz matrix coefficient (right-invariant).** Right-invariant
-counterpart of `Matrix.unitaryGroupOf.measure_setOf_norm_le_mul_integral_sq`. -/
-theorem measure_setOf_norm_le_mul_integral_sq_of_isMulRightInvariant
+counterpart of `Matrix.unitaryGroupOf.measureSetOfNormLeMulIntegralSq`. -/
+theorem measureSetOfNormLeMulIntegralSqOfIsMulRightInvariant
     (ν : Measure S) [ν.IsMulRightInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
     {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
@@ -203,7 +203,7 @@ theorem measure_setOf_norm_le_mul_integral_sq_of_isMulRightInvariant
     simp only [mul_one] at hcov
     rw [show 1 + 2 * R ^ 2 / (2 * M)⁻¹ = 1 + 4 * M * R ^ 2 by rw [div_inv_eq_mul]; ring] at hcov
     exact hcov.trans (mul_le_mul_right
-      (measure_setOf_norm_sub_one_le_integral_sq ν j hf1 hlip hint) _)
+      (measureSetOfNormSubOneLeIntegralSq ν j hf1 hlip hint) _)
 
 /-- **Formal-degree-weighted inverse-norm tail bound (left-invariant).** Let `J` be a unitary
 matrix, `ν` a left-invariant measure on `S`, `j : S →* unitaryGroupOf J`, and
@@ -211,7 +211,7 @@ matrix, `ν` a left-invariant measure on `S`, `j : S →* unitaryGroupOf J`, and
 `s ↦ ‖f (j s)‖ ^ 2` integrable. Then for every integer `c > 2 * finrank ℝ (Matrix n n 𝕜)`,
 `∫ s, (∫ t, ‖f (j t)‖ ^ 2 ∂ν)⁻¹ * (2 / ‖j s‖) ^ c ∂ν ≤`
 `4 * 2 ^ c * (3 * (1 + 16 * M)) ^ d * (c / (c - 2 * d))`. -/
-theorem integral_inv_integral_sq_mul_div_norm_pow_le (ν : Measure S) [ν.IsMulLeftInvariant]
+theorem integralInvIntegralSqMulDivNormPowLe (ν : Measure S) [ν.IsMulLeftInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
     {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
     (hlip : ∀ g : unitaryGroupOf J, ‖f g - f 1‖ ≤ M * ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖)
@@ -221,13 +221,13 @@ theorem integral_inv_integral_sq_mul_div_norm_pow_le (ν : Measure S) [ν.IsMulL
         (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c ∂ν ≤
       4 * 2 ^ c * (3 * (1 + 16 * M)) ^ finrank ℝ (Matrix n n 𝕜) *
         ((c : ℝ) / (c - 2 * finrank ℝ (Matrix n n 𝕜))) :=
-  integral_inv_integral_sq_mul_div_norm_pow_le_of_bounds ν j hM hc
-    (measure_setOf_norm_le_mul_integral_sq ν hJ j hM hf1 hlip hint 2)
+  integralInvIntegralSqMulDivNormPowLeOfBounds ν j hM hc
+    (measureSetOfNormLeMulIntegralSq ν hJ j hM hf1 hlip hint 2)
     (integral_div_norm_pow_le ν hJ j hc)
 
 /-- **Formal-degree-weighted inverse-norm tail bound (right-invariant).** Right-invariant
-counterpart of `Matrix.unitaryGroupOf.integral_inv_integral_sq_mul_div_norm_pow_le`. -/
-theorem integral_inv_integral_sq_mul_div_norm_pow_le_of_isMulRightInvariant
+counterpart of `Matrix.unitaryGroupOf.integralInvIntegralSqMulDivNormPowLe`. -/
+theorem integralInvIntegralSqMulDivNormPowLeOfIsMulRightInvariant
     (ν : Measure S) [ν.IsMulRightInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J)
     {f : unitaryGroupOf J → E} {M : ℝ} (hM : 0 ≤ M) (hf1 : 1 ≤ ‖f 1‖)
@@ -238,8 +238,8 @@ theorem integral_inv_integral_sq_mul_div_norm_pow_le_of_isMulRightInvariant
         (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c ∂ν ≤
       4 * 2 ^ c * (3 * (1 + 16 * M)) ^ finrank ℝ (Matrix n n 𝕜) *
         ((c : ℝ) / (c - 2 * finrank ℝ (Matrix n n 𝕜))) :=
-  integral_inv_integral_sq_mul_div_norm_pow_le_of_bounds ν j hM hc
-    (measure_setOf_norm_le_mul_integral_sq_of_isMulRightInvariant ν hJ j hM hf1 hlip hint 2)
+  integralInvIntegralSqMulDivNormPowLeOfBounds ν j hM hc
+    (measureSetOfNormLeMulIntegralSqOfIsMulRightInvariant ν hJ j hM hf1 hlip hint 2)
     (integral_div_norm_pow_le_of_isMulRightInvariant ν hJ j hc)
 
 end InvariantBounds
