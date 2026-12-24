@@ -60,11 +60,13 @@ section Field
 
 variable {k : Type*} [Field k] {H : Subgroup SL(2, k)}
 
-/-- Rescaling a matrix with no zero in its first row by diagonal matrices on both sides reaches
-every matrix with no zero in its first row and the same product of diagonal entries. -/
+/-- If every element of `k` is a square, a subgroup containing the torus and a matrix with no zero
+in its first row contains every matrix with no zero in its first row and the same product of
+diagonal entries. -/
 private theorem mem_of_mul_eq (hsq : ∀ x : k, IsSquare x) (hT : diagonalTorus k 2 ≤ H)
     {g h : SL(2, k)} (hg : g ∈ H) (hg0 : g 0 0 ≠ 0) (hg1 : g 0 1 ≠ 0)
     (hh0 : h 0 0 ≠ 0) (hh1 : h 0 1 ≠ 0) (hgh : h 0 0 * h 1 1 = g 0 0 * g 1 1) : h ∈ H := by
+  -- Rescale `g` by diagonal matrices on both sides.
   obtain ⟨u, hu⟩ := hsq (h 0 0 * h 0 1 / (g 0 0 * g 0 1))
   have hu0 : u ≠ 0 := by
     rintro rfl
@@ -97,8 +99,9 @@ private theorem mem_of_mul_eq (hsq : ∀ x : k, IsSquare x) (hT : diagonalTorus 
     field_simp
     linear_combination hgh
 
-/-- A subgroup containing the torus and all matrices with no zero in the first row whose diagonal
-entries multiply to `P` also contains the quotients of pairs of such matrices. -/
+/-- If a subgroup contains every matrix with no zero in its first row whose diagonal entries
+multiply to `P`, then for all nonzero `x` and `y` it contains a matrix with first row
+`(x P / y + 1 - P, y - x)` and lower-right entry `1 - P + P y / x`, a quotient of two of them. -/
 private theorem exists_mem_of_forall_mem {P : k}
     (hP : ∀ h : SL(2, k), h 0 0 ≠ 0 → h 0 1 ≠ 0 → h 0 0 * h 1 1 = P → h ∈ H) {x y : k}
     (hx : x ≠ 0) (hy : y ≠ 0) :

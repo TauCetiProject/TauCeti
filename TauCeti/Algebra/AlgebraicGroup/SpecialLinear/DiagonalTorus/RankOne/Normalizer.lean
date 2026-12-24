@@ -143,8 +143,8 @@ theorem mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff
         simp [-map_mul, M, h₁, h₂])
       rwa [map_inv, inv_inv] at hinv
 
-/-- Multiplying a diagonal point of `SL₂` by `w⁻¹` gives a point of the normalizer of the diagonal
-torus. -/
+/-- The product of the universal point of the diagonal torus and `w⁻¹` is a point of the normalizer
+of the diagonal torus. -/
 private theorem universalPoint_mul_mem_normalizer :
     CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2) (diagonalTorusDefiningIdeal 1 k) *
         (AlgHom.mapValue (Algebra.ofId k _) (weylPoint k))⁻¹ ∈
