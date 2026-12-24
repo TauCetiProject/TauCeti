@@ -281,8 +281,8 @@ theorem IsSRGWith.srgEigenvalues_compl (h : G.IsSRGWith n k ℓ μ) (htop : G �
     ring
   constructor <;> rw [srgEigenvalueR_def, srgEigenvalueS_def, hdisc, hlinear] <;> ring
 
-/-- Evaluating the restricted eigenvalue polynomial at the degree gives
-`n μ = (k - r)(k - s)`. -/
+/-- For a strongly regular graph on at least two vertices with parameters `(n, k, ℓ, μ)`,
+`n μ = (k - r)(k - s)`, where `r = srgEigenvalueR k ℓ μ` and `s = srgEigenvalueS k ℓ μ`. -/
 theorem IsSRGWith.mul_mu_eq_sub_srgEigenvalueR_mul_sub_srgEigenvalueS [Nontrivial V]
     (h : G.IsSRGWith n k ℓ μ) :
     (n : ℝ) * μ = (k - srgEigenvalueR k ℓ μ) * (k - srgEigenvalueS k ℓ μ) := by
