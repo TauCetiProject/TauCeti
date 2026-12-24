@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.NormalForm.LevelSet
 
 /-!
@@ -32,33 +33,7 @@ open scoped Manifold InnerProductSpace
 
 namespace TauCeti.Examples.LevelSet
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {x : V}
-
-omit [InnerProductSpace ℝ V] in
-/-- The level set of `y ↦ ‖y‖²` through `x` is the sphere of radius `‖x‖` centred at `0`. -/
-theorem preimage_norm_sq_singleton (x : V) :
-    (fun y : V ↦ ‖y‖ ^ 2) ⁻¹' {‖x‖ ^ 2} = sphere 0 ‖x‖ := by
-  ext y
-  rw [mem_preimage, mem_singleton_iff, mem_sphere_zero_iff_norm,
-    pow_left_inj₀ (norm_nonneg y) (norm_nonneg x) two_ne_zero]
-
-/-- The kernel of the derivative of `y ↦ ‖y‖²` at `x` is the orthogonal complement of the line
-through `x`. -/
-theorem ker_fderiv_norm_sq (x : V) :
-    (fderiv ℝ (fun y : V ↦ ‖y‖ ^ 2) x).ker = (ℝ ∙ x)ᗮ := by
-  ext v
-  simp [fderiv_norm_sq_apply, Submodule.mem_orthogonal_singleton_iff_inner_right]
-
-/-- At `x ≠ 0`, the derivative of `y ↦ ‖y‖²` has a continuous linear right inverse. -/
-theorem hasRightInverse_fderiv_norm_sq (hx : x ≠ 0) :
-    (fderiv ℝ (fun y : V ↦ ‖y‖ ^ 2) x).HasRightInverse := by
-  refine .of_surjective_of_finiteDimensional fun c ↦ ⟨(c / (2 * ‖x‖ ^ 2)) • x, ?_⟩
-  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  simp only [fderiv_norm_sq_apply, map_smul, smul_apply, innerSL_apply_apply,
-    real_inner_self_eq_norm_sq, smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
-  field_simp
-
-variable [CompleteSpace V]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V] {x : V}
 
 /-- In a real Hilbert space, an analytic chart centred at `x ≠ 0` flattens the sphere through `x`
 centred at `0` onto the orthogonal complement of the line through `x`. -/
@@ -69,7 +44,7 @@ theorem exists_isSliceChart_sphere_norm (hx : x ≠ 0) :
     ((contDiff_norm_sq ℝ (E := V) (n := ⊤)).contMDiff.contMDiffOn).exists_isSliceChart_preimage
       isOpen_univ (mem_univ x) le_top (by
         rw [mfderiv_eq_fderiv]
-        exact hasRightInverse_fderiv_norm_sq (V := V) hx)
+        exact hasRightInverse_fderiv_norm_sq (E := V) hx)
   refine ⟨φ, hxφ, hφ0, ?_⟩
   rw [mfderiv_eq_fderiv, preimage_norm_sq_singleton] at hφ
   -- `mfderiv_eq_fderiv` only inserts the identification of the tangent spaces with `V` and `ℝ`.
