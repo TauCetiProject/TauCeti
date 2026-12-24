@@ -90,7 +90,7 @@ variable {T : LpSection 𝕜 F₀ V₀ 2 μ →ₗ.[𝕜] LpSection 𝕜 F₁ V�
 and `S` whose Hermitian dilations have finite-dimensional kernels and eigenbases `b` and `c`, the
 kernel of `K` is `(ker T ⊗ ker S) × (ker T† ⊗ ker S†)`: it consists of the pairs of sums of
 pointwise tensors `x ⊠ y` and `x' ⊠ y'` of kernel vectors
-(`HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
+(`HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_symm_apply`). -/
 def kerLpSectionExternalProductBlockEquiv :
     (b.lpSectionExternalProductBlock c lam mu).ker ≃ₗ[𝕜]
       ((T.ker ⊗[𝕜] S.ker) × (T†.ker ⊗[𝕜] S†.ker)) :=
@@ -98,23 +98,30 @@ def kerLpSectionExternalProductBlockEquiv :
     (congrArg LinearPMap.ker lpSectionExternalProductBlock_eq_arrowCongr)).trans
       (kerArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc)
 
-/-- The inverse of `HilbertBasis.kerLpSectionExternalProductBlockEquiv` sends `(x ⊗ y, x' ⊗ y')`
-to the pair of pointwise tensors `(x ⊠ y, x' ⊠ y')`. -/
+/-- The inverse of `HilbertBasis.kerLpSectionExternalProductBlockEquiv` includes the components of
+`p` into `L²(V₀) ⊗ L²(W₀)` and `L²(V₁) ⊗ L²(W₁)` and reads them as `L²` sections over `M × N`
+through `TauCeti.LpSection.completedTensorProdEquiv`, so that `(x ⊗ y, x' ⊗ y')` goes to the pair
+of pointwise tensors `(x ⊠ y, x' ⊠ y')`. -/
 @[simp]
-theorem coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul (x : T.ker) (y : S.ker)
-    (x' : T†.ker) (y' : S†.ker) :
-    ((kerLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm (x ⊗ₜ y, x' ⊗ₜ y') :
+theorem coe_kerLpSectionExternalProductBlockEquiv_symm_apply
+    (p : (T.ker ⊗[𝕜] S.ker) × (T†.ker ⊗[𝕜] S†.ker)) :
+    ((kerLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm p :
         WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
           LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))) =
-      WithLp.toLp 2 (LpSection.prodTmul (x : LpSection 𝕜 F₀ V₀ 2 μ) (y : LpSection 𝕜 G₀ W₀ 2 ν),
-        LpSection.prodTmul (x' : LpSection 𝕜 F₁ V₁ 2 μ) (y' : LpSection 𝕜 G₁ W₁ 2 ν)) := by
+      WithLp.toLp 2
+        (completedTensorProdEquiv ((TensorProduct.map T.ker.subtype S.ker.subtype p.1 :
+            LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 G₀ W₀ 2 ν) :
+              Completion (LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 G₀ W₀ 2 ν)),
+          completedTensorProdEquiv ((TensorProduct.map T†.ker.subtype S†.ker.subtype p.2 :
+            LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 G₁ W₁ 2 ν) :
+              Completion (LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 G₁ W₁ 2 ν))) := by
   simp [kerLpSectionExternalProductBlockEquiv]
 
 /-- **The kernel of the adjoint of the external product block on `L²` sections.** Under the
 hypotheses of `HilbertBasis.kerLpSectionExternalProductBlockEquiv`, the kernel of `K†` is
 `(ker T† ⊗ ker S) × (ker T ⊗ ker S†)`: it consists of the pairs of sums of pointwise tensors
 `x' ⊠ y` and `x ⊠ y'` of kernel vectors
-(`HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
+(`HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply`). -/
 def kerAdjointLpSectionExternalProductBlockEquiv :
     (b.lpSectionExternalProductBlock c lam mu)†.ker ≃ₗ[𝕜]
       ((T†.ker ⊗[𝕜] S.ker) × (T.ker ⊗[𝕜] S†.ker)) :=
@@ -122,17 +129,23 @@ def kerAdjointLpSectionExternalProductBlockEquiv :
     (congrArg (fun K ↦ K†.ker) lpSectionExternalProductBlock_eq_arrowCongr)).trans
       (kerAdjointArrowCongrExternalProductBlockEquiv _ _ hT hTd hS hSd hb hc)
 
-/-- The inverse of `HilbertBasis.kerAdjointLpSectionExternalProductBlockEquiv` sends
-`(x' ⊗ y, x ⊗ y')` to the pair of pointwise tensors `(x' ⊠ y, x ⊠ y')`. -/
+/-- The inverse of `HilbertBasis.kerAdjointLpSectionExternalProductBlockEquiv` includes the
+components of `p` into `L²(V₁) ⊗ L²(W₀)` and `L²(V₀) ⊗ L²(W₁)` and reads them as `L²` sections over
+`M × N` through `TauCeti.LpSection.completedTensorProdEquiv`, so that `(x' ⊗ y, x ⊗ y')` goes to the
+pair of pointwise tensors `(x' ⊠ y, x ⊠ y')`. -/
 @[simp]
-theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul (x' : T†.ker) (y : S.ker)
-    (x : T.ker) (y' : S†.ker) :
-    ((kerAdjointLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm
-        (x' ⊗ₜ y, x ⊗ₜ y') :
+theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply
+    (p : (T†.ker ⊗[𝕜] S.ker) × (T.ker ⊗[𝕜] S†.ker)) :
+    ((kerAdjointLpSectionExternalProductBlockEquiv hT hTd hS hSd hb hc).symm p :
         WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
           LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν))) =
-      WithLp.toLp 2 (LpSection.prodTmul (x' : LpSection 𝕜 F₁ V₁ 2 μ) (y : LpSection 𝕜 G₀ W₀ 2 ν),
-        LpSection.prodTmul (x : LpSection 𝕜 F₀ V₀ 2 μ) (y' : LpSection 𝕜 G₁ W₁ 2 ν)) := by
+      WithLp.toLp 2
+        (completedTensorProdEquiv ((TensorProduct.map T†.ker.subtype S.ker.subtype p.1 :
+            LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 G₀ W₀ 2 ν) :
+              Completion (LpSection 𝕜 F₁ V₁ 2 μ ⊗[𝕜] LpSection 𝕜 G₀ W₀ 2 ν)),
+          completedTensorProdEquiv ((TensorProduct.map T.ker.subtype S†.ker.subtype p.2 :
+            LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 G₁ W₁ 2 ν) :
+              Completion (LpSection 𝕜 F₀ V₀ 2 μ ⊗[𝕜] LpSection 𝕜 G₁ W₁ 2 ν))) := by
   simp [kerAdjointLpSectionExternalProductBlockEquiv]
 
 end HilbertBasis

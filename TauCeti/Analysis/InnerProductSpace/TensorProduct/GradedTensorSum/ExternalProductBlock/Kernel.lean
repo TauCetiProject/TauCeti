@@ -74,8 +74,8 @@ variable {ι κ 𝕜 V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜]
 /-- **The kernel of the external product block.** Let `A` and `B` be closed densely defined
 operators whose Hermitian dilations have eigenbases `b` and `c` and finite-dimensional kernels.
 The kernel of their external product block `K`, transported along unitaries `U` and `U'` of its
-source and target, is `(ker A ⊗ ker B) × (ker A† ⊗ ker B†)`. For the action on pure tensors see
-`HilbertBasis.coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul`. -/
+source and target, is `(ker A ⊗ ker B) × (ker A† ⊗ ker B†)`, through the inclusions of the kernels
+(`HilbertBasis.coe_kerArrowCongrExternalProductBlockEquiv_symm_apply`). -/
 def kerArrowCongrExternalProductBlockEquiv :
     ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
         U'.toContinuousLinearEquiv.toLinearEquiv).ker ≃ₗ[𝕜]
@@ -96,8 +96,7 @@ def kerArrowCongrExternalProductBlockEquiv :
 
 /-- The inverse of `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends
 `(x ⊗ y, x' ⊗ y')` to `U (x ⊗ y, x' ⊗ y')`. -/
-@[simp]
-theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x : A.ker) (y : B.ker)
+private theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x : A.ker) (y : B.ker)
     (x' : A†.ker) (y' : B†.ker) :
     ((kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
         (x ⊗ₜ y, x' ⊗ₜ y') : X₀) =
@@ -114,11 +113,64 @@ theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x : A.ker) (
   simpa [LinearIsometryEquiv.symm_apply_eq, WithLp.ext_iff, Prod.ext_iff,
     ← WithLp.toLp_add] using congrArg WithLp.fst h
 
+/-- The inverse of `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends `p` to `U` of the
+pair of the images of `p.1` and `p.2` under the inclusions of the kernels. -/
+@[simp]
+theorem coe_kerArrowCongrExternalProductBlockEquiv_symm_apply
+    (p : (A.ker ⊗[𝕜] B.ker) × (A†.ker ⊗[𝕜] B†.ker)) :
+    ((kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm p : X₀) =
+      U (WithLp.toLp 2
+        (((TensorProduct.map A.ker.subtype B.ker.subtype p.1 : V₀ ⊗[𝕜] W₀) :
+            Completion (V₀ ⊗[𝕜] W₀)),
+          ((TensorProduct.map A†.ker.subtype B†.ker.subtype p.2 : V₁ ⊗[𝕜] W₁) :
+            Completion (V₁ ⊗[𝕜] W₁)))) := by
+  -- Both sides are linear in `p`, and they agree on pairs with one pure tensor and one zero.
+  have h : (Submodule.subtype _).comp
+      (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.toLinearMap =
+    U.toLinearEquiv.toLinearMap ∘ₗ
+      (WithLp.linearEquiv 2 𝕜 (Completion (V₀ ⊗[𝕜] W₀) × Completion (V₁ ⊗[𝕜] W₁))).symm.toLinearMap
+        ∘ₗ ((Completion.toComplₗᵢ.toLinearMap ∘ₗ
+            TensorProduct.map A.ker.subtype B.ker.subtype).prodMap
+          (Completion.toComplₗᵢ.toLinearMap ∘ₗ
+            TensorProduct.map A†.ker.subtype B†.ker.subtype)) := by
+    ext x y
+    · simpa using coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul U U' hA hAd hB hBd
+        hb hc x y 0 0
+    · simpa using coe_kerArrowCongrExternalProductBlockEquiv_symm_apply_tmul U U' hA hAd hB hBd
+        hb hc 0 0 x y
+  simpa using congr($h p)
+
+/-- `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends `z` to a pair whose first component
+includes into the first component of `U⁻¹ z`. -/
+@[simp]
+theorem coe_map_subtype_kerArrowCongrExternalProductBlockEquiv_apply_fst
+    (z : ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv).ker) :
+    ((TensorProduct.map A.ker.subtype B.ker.subtype
+        (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc z).1 : V₀ ⊗[𝕜] W₀) :
+      Completion (V₀ ⊗[𝕜] W₀)) = (U.symm z).fst := by
+  obtain ⟨p, rfl⟩ :=
+    (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.surjective z
+  simp
+
+/-- `HilbertBasis.kerArrowCongrExternalProductBlockEquiv` sends `z` to a pair whose second
+component includes into the second component of `U⁻¹ z`. -/
+@[simp]
+theorem coe_map_subtype_kerArrowCongrExternalProductBlockEquiv_apply_snd
+    (z : ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv).ker) :
+    ((TensorProduct.map A†.ker.subtype B†.ker.subtype
+        (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc z).2 : V₁ ⊗[𝕜] W₁) :
+      Completion (V₁ ⊗[𝕜] W₁)) = (U.symm z).snd := by
+  obtain ⟨p, rfl⟩ :=
+    (kerArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.surjective z
+  simp
+
 /-- **The kernel of the adjoint of the external product block.** Under the hypotheses of
 `HilbertBasis.kerArrowCongrExternalProductBlockEquiv`, the kernel of the adjoint of the external
 product block `K`, transported along unitaries `U` and `U'` of its source and target, is
-`(ker A† ⊗ ker B) × (ker A ⊗ ker B†)`. For the action on pure tensors see
-`HilbertBasis.coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul`. -/
+`(ker A† ⊗ ker B) × (ker A ⊗ ker B†)`, through the inclusions of the kernels
+(`HilbertBasis.coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply`). -/
 def kerAdjointArrowCongrExternalProductBlockEquiv :
     ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
         U'.toContinuousLinearEquiv.toLinearEquiv)†.ker ≃ₗ[𝕜]
@@ -139,8 +191,7 @@ def kerAdjointArrowCongrExternalProductBlockEquiv :
 
 /-- The inverse of `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends
 `(x' ⊗ y, x ⊗ y')` to `U' (x' ⊗ y, x ⊗ y')`. -/
-@[simp]
-theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x' : A†.ker)
+private theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x' : A†.ker)
     (y : B.ker) (x : A.ker) (y' : B†.ker) :
     ((kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm
         (x' ⊗ₜ y, x ⊗ₜ y') : X₁) =
@@ -156,5 +207,58 @@ theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul (x' : 
     LinearIsometryEquiv.symm_apply_eq] at h
   simpa [LinearIsometryEquiv.symm_apply_eq, WithLp.ext_iff, Prod.ext_iff,
     ← WithLp.toLp_add] using congrArg WithLp.snd h
+
+/-- The inverse of `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends `p` to `U'` of
+the pair of the images of `p.1` and `p.2` under the inclusions of the kernels. -/
+@[simp]
+theorem coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply
+    (p : (A†.ker ⊗[𝕜] B.ker) × (A.ker ⊗[𝕜] B†.ker)) :
+    ((kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm p : X₁) =
+      U' (WithLp.toLp 2
+        (((TensorProduct.map A†.ker.subtype B.ker.subtype p.1 : V₁ ⊗[𝕜] W₀) :
+            Completion (V₁ ⊗[𝕜] W₀)),
+          ((TensorProduct.map A.ker.subtype B†.ker.subtype p.2 : V₀ ⊗[𝕜] W₁) :
+            Completion (V₀ ⊗[𝕜] W₁)))) := by
+  -- Both sides are linear in `p`, and they agree on pairs with one pure tensor and one zero.
+  have h : (Submodule.subtype _).comp
+      (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.toLinearMap =
+    U'.toLinearEquiv.toLinearMap ∘ₗ
+      (WithLp.linearEquiv 2 𝕜 (Completion (V₁ ⊗[𝕜] W₀) × Completion (V₀ ⊗[𝕜] W₁))).symm.toLinearMap
+        ∘ₗ ((Completion.toComplₗᵢ.toLinearMap ∘ₗ
+            TensorProduct.map A†.ker.subtype B.ker.subtype).prodMap
+          (Completion.toComplₗᵢ.toLinearMap ∘ₗ
+            TensorProduct.map A.ker.subtype B†.ker.subtype)) := by
+    ext x y
+    · simpa using coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul U U' hA hAd hB
+        hBd hb hc x y 0 0
+    · simpa using coe_kerAdjointArrowCongrExternalProductBlockEquiv_symm_apply_tmul U U' hA hAd hB
+        hBd hb hc 0 0 x y
+  simpa using congr($h p)
+
+/-- `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends `z` to a pair whose first
+component includes into the first component of `U'⁻¹ z`. -/
+@[simp]
+theorem coe_map_subtype_kerAdjointArrowCongrExternalProductBlockEquiv_apply_fst
+    (z : ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv)†.ker) :
+    ((TensorProduct.map A†.ker.subtype B.ker.subtype
+        (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc z).1 :
+          V₁ ⊗[𝕜] W₀) : Completion (V₁ ⊗[𝕜] W₀)) = (U'.symm z).fst := by
+  obtain ⟨p, rfl⟩ :=
+    (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.surjective z
+  simp
+
+/-- `HilbertBasis.kerAdjointArrowCongrExternalProductBlockEquiv` sends `z` to a pair whose second
+component includes into the second component of `U'⁻¹ z`. -/
+@[simp]
+theorem coe_map_subtype_kerAdjointArrowCongrExternalProductBlockEquiv_apply_snd
+    (z : ((b.externalProductBlock c lam mu).arrowCongr U.toContinuousLinearEquiv.toLinearEquiv
+        U'.toContinuousLinearEquiv.toLinearEquiv)†.ker) :
+    ((TensorProduct.map A.ker.subtype B†.ker.subtype
+        (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc z).2 :
+          V₀ ⊗[𝕜] W₁) : Completion (V₀ ⊗[𝕜] W₁)) = (U'.symm z).snd := by
+  obtain ⟨p, rfl⟩ :=
+    (kerAdjointArrowCongrExternalProductBlockEquiv U U' hA hAd hB hBd hb hc).symm.surjective z
+  simp
 
 end HilbertBasis

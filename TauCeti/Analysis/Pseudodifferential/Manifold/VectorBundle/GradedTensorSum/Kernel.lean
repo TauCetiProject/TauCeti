@@ -187,7 +187,7 @@ elliptic classical formal adjoints `P'` and `Q'`. The kernel of the external pro
 `K : L²(E ⊠ E₂) ⊕ L²(F ⊠ F₂) → L²(F ⊠ E₂) ⊕ L²(E ⊠ F₂)` is `(ker P ⊗ ker Q) × (ker P' ⊗ ker Q')`,
 the kernels being taken on smooth sections: it consists of the pairs of sums of pointwise tensors
 `u₀ ⊠ v₀` and `u₁ ⊠ v₁` of smooth solutions
-(`coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
+(`coe_kerLpSectionExternalProductBlockEquiv_symm_apply`). -/
 def kerLpSectionExternalProductBlockEquiv :
     (v.lpSectionExternalProductBlock w lam mu).ker ≃ₗ[ℂ]
       ((LinearMap.ker P ⊗[ℂ] LinearMap.ker Q) × (LinearMap.ker P' ⊗[ℂ] LinearMap.ker Q')) :=
@@ -216,31 +216,42 @@ def kerLpSectionExternalProductBlockEquiv :
       (hQ'e.kerAdjointSectionChartSobolevRealizationEquiv hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂
         t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hE₂ hQ hQ' hQQ' hm₂)))
 
-/-- The inverse of `kerLpSectionExternalProductBlockEquiv` sends `(u₀ ⊗ v₀, u₁ ⊗ v₁)` to the classes
-in `L²` of the pointwise tensors `(u₀ ⊠ v₀, u₁ ⊠ v₁)`. -/
+/-- The inverse of `kerLpSectionExternalProductBlockEquiv` takes the classes in `L²` of the smooth
+solutions in the components of `p`, and reads the resulting elements of `L²(E) ⊗ L²(E₂)` and
+`L²(F) ⊗ L²(F₂)` as `L²` sections over `M × N` through
+`TauCeti.LpSection.completedTensorProdEquiv`. So `(u₀ ⊗ v₀, u₁ ⊗ v₁)` goes to the classes in `L²`
+of the pointwise tensors `(u₀ ⊠ v₀, u₁ ⊠ v₁)`. -/
 @[simp]
-theorem coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul (u₀ : LinearMap.ker P)
-    (v₀ : LinearMap.ker Q) (u₁ : LinearMap.ker P') (v₁ : LinearMap.ker Q') :
+theorem coe_kerLpSectionExternalProductBlockEquiv_symm_apply
+    (p : (LinearMap.ker P ⊗[ℂ] LinearMap.ker Q) × (LinearMap.ker P' ⊗[ℂ] LinearMap.ker Q')) :
     ((hPe.kerLpSectionExternalProductBlockEquiv hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ hQe hQ' hQ'e
-        hQQ' hm₂₀).symm (u₀ ⊗ₜ v₀, u₁ ⊗ₜ v₁) :
+        hQQ' hm₂₀).symm p :
       WithLp 2 (LpSection ℂ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) 2 (μ.prod ν) ×
         LpSection ℂ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) 2 (μ.prod ν))) =
       WithLp.toLp 2
-        (LpSection.prodTmul (ContMDiffSection.toLp 2 μ u₀.val) (ContMDiffSection.toLp 2 ν v₀.val),
-          LpSection.prodTmul (ContMDiffSection.toLp 2 μ u₁.val)
-            (ContMDiffSection.toLp 2 ν v₁.val)) := by
+        (LpSection.completedTensorProdEquiv ((TensorProduct.map
+            ((ContMDiffSection.toLp 2 μ).comp (LinearMap.ker P).subtype)
+            ((ContMDiffSection.toLp 2 ν).comp (LinearMap.ker Q).subtype) p.1 :
+              LpSection ℂ V E 2 μ ⊗[ℂ] LpSection ℂ V₂ E₂ 2 ν) :
+            Completion (LpSection ℂ V E 2 μ ⊗[ℂ] LpSection ℂ V₂ E₂ 2 ν)),
+          LpSection.completedTensorProdEquiv ((TensorProduct.map
+            ((ContMDiffSection.toLp 2 μ).comp (LinearMap.ker P').subtype)
+            ((ContMDiffSection.toLp 2 ν).comp (LinearMap.ker Q').subtype) p.2 :
+              LpSection ℂ W F 2 μ ⊗[ℂ] LpSection ℂ W₂ F₂ 2 ν) :
+            Completion (LpSection ℂ W F 2 μ ⊗[ℂ] LpSection ℂ W₂ F₂ 2 ν))) := by
+  obtain ⟨p₁, p₂⟩ := p
   simp only [kerLpSectionExternalProductBlockEquiv, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply,
-    TensorProduct.congr_symm, TensorProduct.congr_tmul,
-    HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul,
-    coe_kerSectionChartSobolevRealizationEquiv_symm_apply,
-    coe_kerAdjointSectionChartSobolevRealizationEquiv_symm_apply]
+    TensorProduct.congr_symm, HilbertBasis.coe_kerLpSectionExternalProductBlockEquiv_symm_apply]
+  -- In each component, compare two linear maps out of a tensor product on pure tensors.
+  congr 4 <;> rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply] <;>
+    exact LinearMap.congr_fun (TensorProduct.ext' fun _ _ ↦ by simp) _
 
 /-- **The kernel of the adjoint of the external product block of two elliptic operators.** Under the
 hypotheses of `TauCeti.IsSectionClassicalElliptic.kerLpSectionExternalProductBlockEquiv`, the kernel
 of `K†` is `(ker P' ⊗ ker Q) × (ker P ⊗ ker Q')`, the kernels being taken on smooth sections: it
 consists of the pairs of sums of pointwise tensors `u₁ ⊠ v₀` and `u₀ ⊠ v₁` of smooth solutions
-(`coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul`). -/
+(`coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply`). -/
 def kerAdjointLpSectionExternalProductBlockEquiv :
     (v.lpSectionExternalProductBlock w lam mu)†.ker ≃ₗ[ℂ]
       ((LinearMap.ker P' ⊗[ℂ] LinearMap.ker Q) × (LinearMap.ker P ⊗[ℂ] LinearMap.ker Q')) :=
@@ -269,25 +280,37 @@ def kerAdjointLpSectionExternalProductBlockEquiv :
       (hQ'e.kerAdjointSectionChartSobolevRealizationEquiv hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂
         t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hE₂ hQ hQ' hQQ' hm₂)))
 
-/-- The inverse of `kerAdjointLpSectionExternalProductBlockEquiv` sends `(u₁ ⊗ v₀, u₀ ⊗ v₁)` to the
-classes in `L²` of the pointwise tensors `(u₁ ⊠ v₀, u₀ ⊠ v₁)`. -/
+/-- The inverse of `kerAdjointLpSectionExternalProductBlockEquiv` takes the classes in `L²` of the
+smooth solutions in the components of `p`, and reads the resulting elements of `L²(F) ⊗ L²(E₂)` and
+`L²(E) ⊗ L²(F₂)` as `L²` sections over `M × N` through
+`TauCeti.LpSection.completedTensorProdEquiv`. So `(u₁ ⊗ v₀, u₀ ⊗ v₁)` goes to the classes in `L²`
+of the pointwise tensors `(u₁ ⊠ v₀, u₀ ⊠ v₁)`. -/
 @[simp]
-theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul (u₁ : LinearMap.ker P')
-    (v₀ : LinearMap.ker Q) (u₀ : LinearMap.ker P) (v₁ : LinearMap.ker Q') :
+theorem coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply
+    (p : (LinearMap.ker P' ⊗[ℂ] LinearMap.ker Q) × (LinearMap.ker P ⊗[ℂ] LinearMap.ker Q')) :
     ((hPe.kerAdjointLpSectionExternalProductBlockEquiv hv hw hE hP hP' hP'e hPP' hm₀ hE₂ hQ hQe hQ'
-        hQ'e hQQ' hm₂₀).symm (u₁ ⊗ₜ v₀, u₀ ⊗ₜ v₁) :
+        hQ'e hQQ' hm₂₀).symm p :
       WithLp 2 (LpSection ℂ (ProjectiveTensor ℂ W V₂) (ExternalTensor ℂ F E₂) 2 (μ.prod ν) ×
         LpSection ℂ (ProjectiveTensor ℂ V W₂) (ExternalTensor ℂ E F₂) 2 (μ.prod ν))) =
       WithLp.toLp 2
-        (LpSection.prodTmul (ContMDiffSection.toLp 2 μ u₁.val) (ContMDiffSection.toLp 2 ν v₀.val),
-          LpSection.prodTmul (ContMDiffSection.toLp 2 μ u₀.val)
-            (ContMDiffSection.toLp 2 ν v₁.val)) := by
+        (LpSection.completedTensorProdEquiv ((TensorProduct.map
+            ((ContMDiffSection.toLp 2 μ).comp (LinearMap.ker P').subtype)
+            ((ContMDiffSection.toLp 2 ν).comp (LinearMap.ker Q).subtype) p.1 :
+              LpSection ℂ W F 2 μ ⊗[ℂ] LpSection ℂ V₂ E₂ 2 ν) :
+            Completion (LpSection ℂ W F 2 μ ⊗[ℂ] LpSection ℂ V₂ E₂ 2 ν)),
+          LpSection.completedTensorProdEquiv ((TensorProduct.map
+            ((ContMDiffSection.toLp 2 μ).comp (LinearMap.ker P).subtype)
+            ((ContMDiffSection.toLp 2 ν).comp (LinearMap.ker Q').subtype) p.2 :
+              LpSection ℂ V E 2 μ ⊗[ℂ] LpSection ℂ W₂ F₂ 2 ν) :
+            Completion (LpSection ℂ V E 2 μ ⊗[ℂ] LpSection ℂ W₂ F₂ 2 ν))) := by
+  obtain ⟨p₁, p₂⟩ := p
   simp only [kerAdjointLpSectionExternalProductBlockEquiv, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply,
-    TensorProduct.congr_symm, TensorProduct.congr_tmul,
-    HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul,
-    coe_kerSectionChartSobolevRealizationEquiv_symm_apply,
-    coe_kerAdjointSectionChartSobolevRealizationEquiv_symm_apply]
+    TensorProduct.congr_symm,
+    HilbertBasis.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply]
+  -- In each component, compare two linear maps out of a tensor product on pure tensors.
+  congr 4 <;> rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply] <;>
+    exact LinearMap.congr_fun (TensorProduct.ext' fun _ _ ↦ by simp) _
 
 include hv hw hE hP hPe hP' hP'e hPP' hm₀ hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀ in
 /-- The external product block `K` of two elliptic operators of positive orders has closed range in
@@ -347,8 +370,8 @@ theorem coe_kerLpSectionExternalProductBlockEquivTensorCoker_symm_apply_tmul
     TensorProduct.congr_symm, TensorProduct.congr_tmul, LinearEquiv.refl_symm,
     LinearEquiv.refl_apply, LinearEquiv.symm_symm]
   rw [Submodule.quotientEquivOfIsCompl_apply_mk_right,
-    Submodule.quotientEquivOfIsCompl_apply_mk_right,
-    coe_kerLpSectionExternalProductBlockEquiv_symm_apply_tmul]
+    Submodule.quotientEquivOfIsCompl_apply_mk_right]
+  simp
 
 /-- **The cokernel of the external product block in terms of kernels and cokernels.** Let `P` and
 `Q` be elliptic classical pseudodifferential operators of positive orders, between bundles with
@@ -401,9 +424,7 @@ private theorem cokerLpSectionExternalProductBlockEquiv_symm_apply_mk_ker_tmul
     LinearEquiv.refl_apply, LinearEquiv.symm_symm]
   rw [Submodule.quotientEquivOfIsCompl_apply_mk_right,
     Submodule.quotientEquivOfIsCompl_apply_mk_right]
-  exact (LinearPMap.cokerEquivKerAdjoint_symm_apply _ _ _).trans (congrArg _
-    (hPe.coe_kerAdjointLpSectionExternalProductBlockEquiv_symm_apply_tmul hv hw hE hP hP' hP'e hPP'
-      hm₀ hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀ u₁ v₀ u₀ v₁))
+  exact (LinearPMap.cokerEquivKerAdjoint_symm_apply _ _ _).trans (congrArg _ (by simp))
 
 include hv hw hP hP' hPP' hQ hQ' hQQ' in
 /-- For `Q v₀ = 0` and `P u₀ = 0`, the pair `(P a ⊠ v₀, u₀ ⊠ Q c)` is the image under `K` of
