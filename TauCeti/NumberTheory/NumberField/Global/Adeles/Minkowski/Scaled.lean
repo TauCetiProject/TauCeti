@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.RingTheory.Complex
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TotallyComplex
 
 /-!
@@ -151,11 +152,9 @@ private theorem mem_mixedLattice_finiteFrame_iff (P : GL ι 𝔸ᶠ[K]) {z : ι 
 
 private theorem det_finiteFrame (P : GL ι 𝔸ᶠ[K]) :
     det (finiteFrame P) = IdeleGroup.ofFiniteIdele (𝓞 K) K (det P⁻¹) := by
-  refine Units.ext (Prod.ext ?_ ?_)
-  · rw [IdeleGroup.coe_ofFiniteIdele, val_det_apply, ← RingHom.coe_fst, RingHom.map_det,
-      RingHom.mapMatrix_apply, map_fst_finiteFrame, Matrix.det_one, RingHom.coe_fst]
-  · rw [IdeleGroup.coe_ofFiniteIdele, ← map_snd_finiteFrame P, GeneralLinearGroup.map_det,
-      Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_snd]
+  -- `finiteFrame P` is `(1, P⁻¹)` read in `GL ι 𝔸[K]`, the type of `det_prodEquivGL_symm_adeleRing`
+  exact (det_prodEquivGL_symm_adeleRing ((1 : GL ι K∞), P⁻¹)).trans
+    (by rw [map_one, map_one, one_mul])
 
 open scoped Classical in
 /-- The covolume of the lattice of infinite components of `(1, P⁻¹)`. -/
