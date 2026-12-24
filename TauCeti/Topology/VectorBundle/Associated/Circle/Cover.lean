@@ -57,6 +57,9 @@ If instead the `Fⱼ` have no common zero outside an invariant open set `V ⊆ X
 
 ## Main results
 
+* `exists_subMulAction_singularCohomologyMap_characterFirstChernClass_eq_zero`, in the
+  namespace `TauCeti.PrincipalBundle`: the class `c₁(χⱼ)` vanishes on the associated bundle of the
+  invariant open set where a function of weight `χⱼ` does not vanish.
 * `singularCohomologyAlgHom_projHom_list_prod_characterFirstChernClass_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle`: the product of the first Chern classes of the weights of finitely
   many equivariant functions without common zero pulls back to zero on the associated bundle.
@@ -80,10 +83,6 @@ noncomputable section
 
 open Bundle CategoryTheory MonoidalCategory DirectSum Topology
 
--- The integral cohomology rings in unit coefficients are formed with the `ℤ`-linear structure of a
--- category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
-attribute [local instance 1100] ModuleCat.instLinear
-
 namespace TauCeti.PrincipalBundle
 
 variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
@@ -91,18 +90,19 @@ variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace 
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {X : Type} [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
 
-/-- The invariant open sets `Uⱼ = {Fⱼ ≠ 0}` of functions `Fⱼ` of weights `χⱼ`, `j ∈ l`, on whose
-associated bundles `P ×_G Uⱼ` the first Chern classes `c₁(χⱼ)` pull back to zero: the phase
-`Fⱼ / ‖Fⱼ‖` is a circle-valued map of weight `χⱼ` on `Uⱼ`. -/
-private theorem exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero {ι : Type*}
-    (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι} (hF : ∀ j ∈ l, Continuous (F j))
+/-- **Equivariant functions trivialize the lines of their weights where they do not vanish.** For
+continuous functions `Fⱼ : X → ℂ` of weights `χⱼ`, `Fⱼ (g • x) = χⱼ(g) Fⱼ(x)`, `j ∈ l`, the sets
+`Uⱼ = {Fⱼ ≠ 0}` are invariant and open, and the first Chern class `c₁(χⱼ)` pulls back to zero on
+the associated bundle `P ×_G Uⱼ`: the phase `Fⱼ / ‖Fⱼ‖` is a circle-valued map of weight `χⱼ` on
+`Uⱼ`. -/
+theorem exists_subMulAction_singularCohomologyMap_characterFirstChernClass_eq_zero
+    {ι : Type*} (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι}
+    (hF : ∀ j ∈ l, Continuous (F j))
     (hFχ : ∀ j ∈ l, ∀ (g : G) (x : X), F j (g • x) = χ j g * F j x) :
     ∃ U : ι → SubMulAction G X, (∀ j ∈ l, IsOpenEmbedding (U j).subtype) ∧
       (∀ j ∈ l, (U j : Set X) = {x | F j x ≠ 0}) ∧
-      ∀ j ∈ l, TopCat.singularCohomologyAlgHom (AssociatedBundle.projHom G P (U j))
-        (DirectSum.of _ 2
-          ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P (χ j)))) =
-        0 := by
+      ∀ j ∈ l, TopCat.singularCohomologyMap (AssociatedBundle.projHom G P (U j)) 2
+        (characterFirstChernClass P (χ j)) = 0 := by
   classical
   -- Off `l` the pieces are irrelevant; take the whole space there.
   let U (j : ι) : SubMulAction G X :=
@@ -120,11 +120,31 @@ private theorem exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero {ι
     have hmem (x : U j) : F j x ≠ 0 := by
       have := x.property
       rwa [← SetLike.mem_coe, hU j hj] at this
-    have hzero := singularCohomologyMap_projHom_characterFirstChernClass_eq_zero P (χ j)
+    exact singularCohomologyMap_projHom_characterFirstChernClass_eq_zero P (χ j)
       (s := fun x : U j ↦ u x)
       (hu.comp_continuous continuous_subtypeVal hmem) fun g x ↦ huχ g x (hmem x)
-    rw [TopCat.singularCohomologyAlgHom_of, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
-      hzero, map_zero, map_zero]
+
+-- The integral cohomology rings in unit coefficients are formed with the `ℤ`-linear structure of a
+-- category of modules, as is the codomain of `TopCat.uliftIntegralCohomologyEquiv`.
+attribute [local instance 1100] ModuleCat.instLinear
+
+/-- The pieces of
+`exists_subMulAction_singularCohomologyMap_characterFirstChernClass_eq_zero`, with the
+vanishing read in the integral cohomology ring. -/
+private theorem exists_subMulAction_singularCohomologyAlgHom_projHom_eq_zero {ι : Type*}
+    (χ : ι → G →ₜ* Circle) {F : ι → X → ℂ} {l : List ι} (hF : ∀ j ∈ l, Continuous (F j))
+    (hFχ : ∀ j ∈ l, ∀ (g : G) (x : X), F j (g • x) = χ j g * F j x) :
+    ∃ U : ι → SubMulAction G X, (∀ j ∈ l, IsOpenEmbedding (U j).subtype) ∧
+      (∀ j ∈ l, (U j : Set X) = {x | F j x ≠ 0}) ∧
+      ∀ j ∈ l, TopCat.singularCohomologyAlgHom (AssociatedBundle.projHom G P (U j))
+        (DirectSum.of _ 2
+          ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (characterFirstChernClass P (χ j)))) =
+        0 := by
+  obtain ⟨U, hUemb, hU, hzero⟩ :=
+    exists_subMulAction_singularCohomologyMap_characterFirstChernClass_eq_zero P χ hF hFχ
+  refine ⟨U, hUemb, hU, fun j hj ↦ ?_⟩
+  rw [TopCat.singularCohomologyAlgHom_of, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
+    hzero j hj, map_zero, map_zero]
 
 /-- **A product of lines of characters killed by equivariant functions without common zero.** Let
 `P` be a principal `G`-bundle over `B`, let `X` carry a continuous action of `G`, and let
