@@ -51,12 +51,10 @@ theorem meromorphicOrderAt_nonneg_of_le_radius {𝕜 E : Type*} [RCLike 𝕜] [N
     simpa using (p.hasFPowerSeriesOnBall hp.radius_pos).comp_sub c
   have han : AnalyticOnNhd 𝕜 (fun w ↦ p.sum (w - c)) (eball c r) :=
     hs.analyticOnNhd.mono (eball_subset_eball hr)
-  have hfs : f =ᶠ[𝓝 c] fun w ↦ p.sum (w - c) := by
-    obtain ⟨ρ, hρ⟩ := hp
-    filter_upwards [eball_mem_nhds c hρ.r_pos] with w hw
-    simpa using hρ.sum (y := w - c) (by simpa [eDist_eq_eNorm_sub] using hw)
+  have hfs : f =ᶠ[𝓝 c] fun w ↦ p.sum (w - c) :=
+    hp.eventually_hasSum_sub.mono fun _ hw ↦ hw.tsum_eq.symm
   rw [meromorphicOrderAt_congr <| hf.eventuallyEq_of_isPreconnected
-    (fun w hw ↦ (han w hw).meromorphicAt) isPreconnected_eball
+    han.meromorphicOn isPreconnected_eball
     (mem_eball_self (pos_of_gt (mem_eball.mp hz))) hz (hfs.filter_mono nhdsWithin_le_nhds)]
   exact (han z hz).meromorphicOrderAt_nonneg
 

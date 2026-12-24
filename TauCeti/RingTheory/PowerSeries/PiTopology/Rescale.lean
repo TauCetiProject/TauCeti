@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.RingTheory.PowerSeries.Nonneg
 import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.Rescale
 

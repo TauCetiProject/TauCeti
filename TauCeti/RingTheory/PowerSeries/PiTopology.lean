@@ -225,10 +225,9 @@ theorem multipliable_of_tendsto_order_sub_one {g : ι → R⟦X⟧}
     (h : Filter.Tendsto (fun i ↦ (g i - 1).order) Filter.cofinite (𝓝 ⊤)) : Multipliable g := by
   have hfin (n : ℕ) : {i | ¬(n : ℕ∞) < (g i - 1).order}.Finite :=
     Filter.eventually_cofinite.mp (ENat.tendsto_nhds_top_iff_natCast_lt.mp h n)
-  refine (hasProd_of_X_pow_dvd_sub_one (fun n ↦ (hfin n).toFinset) fun n i hi ↦
-    X_pow_dvd_iff.mpr fun m hm ↦ coeff_of_lt_order m ?_).multipliable
-  have hlt : (n : ℕ∞) < (g i - 1).order := by simpa using hi
-  exact (Nat.cast_le.mpr (Nat.lt_succ_iff.mp hm)).trans_lt hlt
+  refine (hasProd_of_X_pow_dvd_sub_one (fun n ↦ (hfin n).toFinset) fun n i hi ↦ ?_).multipliable
+  rw [X_pow_dvd_iff, ← nat_le_order_iff, Nat.cast_add_one, ENat.natCast_add_one_le_iff]
+  simpa using hi
 
 /-- **Infinite products from a scaling equation.** If `F` has constant coefficient one and
 `F(X) = Z(r X) F(r X)`, where the powers of `r` tend to zero, then the partial products
