@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.MapEquiv
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Units
 

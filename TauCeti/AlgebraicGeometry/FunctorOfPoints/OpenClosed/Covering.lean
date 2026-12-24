@@ -91,14 +91,11 @@ theorem jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup {ι : Type*}
 theorem JointlySurjectiveZariski.exists_mem_of_isField {ι : Type*} {U : ι → Subfunctor F}
     (hU : JointlySurjectiveZariski U) {K : CommAlgCat.{u} R} (hK : IsField K)
     (x : F.obj (op (op K))) : ∃ i, x ∈ (U i).obj (op (op K)) := by
-  have := hK.nontrivial
-  obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff _ _).1
-    ((jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).1 hU) K x
-    (⊥ : Ideal K) (Ring.isField_iff_maximal_bot.1 hK)
-  obtain ⟨b, hb⟩ := hK.mul_inv_cancel ha
-  have := (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1
-    (h K (𝟙 K) (by rw [CategoryTheory.Functor.map_id]; exact .of_mul_eq_one b hb))
-  rwa [CategoryTheory.Functor.map_id_apply] at this
+  let := hK.toField
+  have : IsLocalRing ((forget₂ (CommAlgCat.{u} R) CommRingCat.{u}).obj K) :=
+    inferInstanceAs (IsLocalRing K)
+  exact (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).1
+    (((jointlySurjectiveZariski_iff_isZariskiLocallyTop_iSup U).1 hU).mem_of_isLocalRing x)
 
 /-- Open subfunctors `U i` that together contain every point with values in a field have a union
 that is Zariski-locally everything on commutative `R`-algebras. -/

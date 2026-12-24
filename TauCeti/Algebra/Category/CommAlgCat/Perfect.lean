@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Perfect.Colimit
+import TauCeti.Algebra.Category.Ring.Perfect
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.Localization
-import TauCeti.RingTheory.Perfect.TensorProduct
 
 /-!
 # Perfect algebras of characteristic `p`
@@ -148,21 +148,12 @@ theorem isPerfectFpAlgebra.tensorProduct (hA : isPerfectFpAlgebra p A) (B C : Ty
     [CommRing C] [Algebra R B] [Algebra A B] [Algebra A C] [IsScalarTower R A B]
     (hB : PerfectRing B p) (hC : PerfectRing C p) :
     isPerfectFpAlgebra p (of R (B ⊗[A] C)) := by
-  have h0 : (p : B ⊗[A] C) = 0 := by
-    rw [← map_natCast (algebraMap A (B ⊗[A] C)), hA.natCast_eq_zero, map_zero]
-  refine isPerfectFpAlgebra_iff.2 ⟨?_, h0⟩
-  rcases subsingleton_or_nontrivial (B ⊗[A] C) with _ | _
-  · exact .of_subsingleton _ p
-  have := hA.perfectRing
-  have hp {T : Type w} [CommRing T] (g : T →+* B ⊗[A] C) (h : (p : T) = 0) : CharP T p :=
-    have := g.domain_nontrivial
-    (CharP.charP_iff_prime_eq_zero Fact.out).2 h
-  have := hp (algebraMap A _) hA.natCast_eq_zero
-  have := hp Algebra.TensorProduct.includeLeftRingHom
-    (by rw [← map_natCast (algebraMap A B), hA.natCast_eq_zero, map_zero])
-  have := hp (Algebra.TensorProduct.includeRight : C →ₐ[A] B ⊗[A] C).toRingHom
-    (by rw [← map_natCast (algebraMap A C), hA.natCast_eq_zero, map_zero])
-  exact Algebra.TensorProduct.perfectRing p
+  have hp (T : Type w) [CommRing T] [Algebra A T] : (p : T) = 0 := by
+    rw [← map_natCast (algebraMap A T), hA.natCast_eq_zero, map_zero]
+  exact isPerfectFpAlgebra_iff.2 <| TauCeti.isPerfectFpAlgebra_iff.1 <|
+    TauCeti.isPerfectFpAlgebra.tensorProduct (A := A)
+      (TauCeti.isPerfectFpAlgebra_iff.2 ⟨hA.perfectRing, hA.natCast_eq_zero⟩)
+      (TauCeti.isPerfectFpAlgebra_iff.2 ⟨hB, hp B⟩) (TauCeti.isPerfectFpAlgebra_iff.2 ⟨hC, hp C⟩)
 
 end Prime
 
@@ -177,7 +168,7 @@ variable (p : ℕ) (R : Type u) [CommRing R]
 /-- The category of perfect commutative `R`-algebras of characteristic `p`, as a full subcategory of
 the commutative `R`-algebras. The zero ring is included. -/
 abbrev PerfectFpAlgCat : Type _ :=
-  (isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory
+  (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).FullSubcategory
 
 variable {p R}
 
@@ -251,7 +242,7 @@ characteristic `p`. -/
 noncomputable abbrev perfectRestrictScalars {S : Type v} [CommRing S] (f : R →+* S) :
     PerfectFpAlgCat.{w} p S ⥤ PerfectFpAlgCat.{w} p R :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ restrictScalars f) fun A ↦
-    (isPerfectFpAlgebra_restrictScalarsObj_iff f).2 A.property
+    (CommAlgCat.isPerfectFpAlgebra_restrictScalarsObj_iff f).2 A.property
 
 section StructureMap
 
@@ -279,7 +270,8 @@ theorem perfectStructureMap_comp_map {T T' : PerfectFpAlgCat.{w} p S.obj} (φ : 
 variable (S) in
 /-- A perfect `R`-algebra `S` of characteristic `p`, as a perfect algebra over itself. -/
 abbrev PerfectFpAlgCat.self : PerfectFpAlgCat.{w} p S.obj :=
-  ⟨of S.obj S.obj, isPerfectFpAlgebra_iff.2 ⟨S.property.perfectRing, S.property.natCast_eq_zero⟩⟩
+  ⟨of S.obj S.obj, CommAlgCat.isPerfectFpAlgebra_iff.2
+    ⟨S.property.perfectRing, S.property.natCast_eq_zero⟩⟩
 
 variable (S) in
 /-- The structure map `S → S` of `S` as an algebra over itself is an isomorphism. -/
@@ -302,7 +294,7 @@ theorem exists_iso_perfectRestrictScalars_obj {B : PerfectFpAlgCat.{w} p R} (φ 
       (e : B ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T),
       φ ≫ e.hom = perfectStructureMap T := by
   let := (φ.hom.hom : S.obj →+* B.obj).toAlgebra
-  exact ⟨⟨of S.obj B.obj, isPerfectFpAlgebra_iff.2
+  exact ⟨⟨of S.obj B.obj, CommAlgCat.isPerfectFpAlgebra_iff.2
       ⟨B.property.perfectRing, B.property.natCast_eq_zero⟩⟩,
     ObjectProperty.isoMk _ (isoRestrictScalarsObjOfHom (algebraMap R S.obj) B.obj
       (φ.hom.hom : S.obj →+* B.obj) φ.hom.hom.comp_algebraMap),
@@ -345,7 +337,7 @@ variable (p) in
 private noncomputable def perfectionObj (A : CommAlgCat.{w} R) : PerfectFpAlgCat.{w} p R :=
   letI := ((perfectionRingHom p A).comp (algebraMap R A)).toAlgebra
   ⟨of R (ColimitPerfection (A ⧸ Ideal.span {(p : A)}) p (Ideal.Quotient.natCast_singleton_self p)),
-    isPerfectFpAlgebra_iff.2
+    CommAlgCat.isPerfectFpAlgebra_iff.2
       ⟨ColimitPerfection.perfectRing _ _ _, ColimitPerfection.natCast_eq_zero⟩⟩
 
 variable (p) in
@@ -382,19 +374,20 @@ variable (p R) in
 /-- **The perfection** of an `R`-algebra `A`: the colimit of `A ⧸ p` along `x ↦ x ^ p`, a perfect
 `R`-algebra of characteristic `p`. -/
 noncomputable def perfection : CommAlgCat.{w} R ⥤ PerfectFpAlgCat.{w} p R :=
-  Adjunction.leftAdjointOfEquiv (G := (isPerfectFpAlgebra.{w} (R := R) p).ι) perfectionHomEquiv
-    fun A _ _ g h ↦ (Category.assoc (toPerfectionObj p A) h.hom g.hom).symm
+  Adjunction.leftAdjointOfEquiv (G := (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).ι)
+    perfectionHomEquiv fun A _ _ g h ↦ (Category.assoc (toPerfectionObj p A) h.hom g.hom).symm
 
 variable (p R) in
 /-- Perfection is left adjoint to the inclusion of the perfect `R`-algebras of characteristic `p`
 into all `R`-algebras. -/
 noncomputable def perfectionAdjunction :
-    perfection.{w} p R ⊣ (isPerfectFpAlgebra.{w} (R := R) p).ι :=
-  Adjunction.adjunctionOfEquivLeft (G := (isPerfectFpAlgebra.{w} (R := R) p).ι) perfectionHomEquiv _
+    perfection.{w} p R ⊣ (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).ι :=
+  Adjunction.adjunctionOfEquivLeft (G := (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).ι)
+    perfectionHomEquiv _
 
 /-- The perfect `R`-algebras of characteristic `p` form a reflective subcategory of the
 `R`-algebras, with reflector the perfection. -/
-noncomputable instance : Reflective (isPerfectFpAlgebra.{w} (R := R) p).ι where
+noncomputable instance : Reflective (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).ι where
   L := perfection p R
   adj := perfectionAdjunction p R
 
@@ -415,7 +408,7 @@ theorem perfectionRingEquiv_unit_app_hom_apply (A : CommAlgCat.{w} R) (a : A) :
       ColimitPerfection.of _ p _ (Ideal.Quotient.mk _ a) := by
   have h : (perfectionAdjunction p R).unit.app A = toPerfectionObj p A :=
     (Adjunction.adjunctionOfEquivLeft_unit_app
-      (G := (isPerfectFpAlgebra.{w} (R := R) p).ι) perfectionHomEquiv _ A).trans
+      (G := (CommAlgCat.isPerfectFpAlgebra.{w} (R := R) p).ι) perfectionHomEquiv _ A).trans
         (Category.comp_id (toPerfectionObj p A))
   rw [h]
   -- `perfectionRingEquiv p A` is the identity and `toPerfectionObj p A` is defined by this formula.
