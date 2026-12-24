@@ -15,6 +15,7 @@ import Mathlib.Data.Rat.Floor
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Order.Floor.Semiring
 
 /-!
 # Ceilings and floors of quotients by a step
@@ -40,9 +41,7 @@ floor index `⌊x / (W / n)⌋₊` at `n - 1` keeps the right endpoint `W` insid
 preserving `[k * (W / n), (k + 1) * (W / n)]` for all `x ∈ [0, W]`. Similarly, `max 1 ⌈t⌉₊` gives
 a positive cell count bounded by `t + 1` for `t ≥ 0`, and strictly below `t + 1` whenever `t > 0`.
 In an ordered ring, the integers `a ≤ k ≤ ⌊y⌋₊` number at most `(y + 1 − a)⁺`, which bounds a sum
-of terms at most `M ≥ 0` over them by `(y + 1 − a)⁺ M`. In an ordered semiring with ordered
-subtraction, for `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most
-`y - z + 1`.
+of terms at most `M ≥ 0` over them by `(y + 1 − a)⁺ M`.
 In an ordered field, grouping `i < n` into blocks of length `H > 0` gives
 `∑ i < n, ⌊i / H⌋ = H (q choose 2) + ρ q` for `n = H q + ρ`, so a bound
 `c ∑ i < n, ⌊i / H⌋ ≤ n x` with `c > 0` forces `n < H (⌊2 x / c⌋₊ + 2)`. This counts the slopes
@@ -78,8 +77,6 @@ lying under a line above a block lower polygon.
   `max 1 ⌈t⌉₊ < t + 1` for `0 < t`, and `max 1 ⌈t⌉₊ ≤ t + 1` for `0 ≤ t`.
 * `TauCeti.sum_Icc_floor_le_max_mul`: a sum of terms at most `M ≥ 0` over the integers
   `a ≤ k ≤ y` is at most `(y + 1 − a)⁺ M`, for `y ≥ 0`.
-* `TauCeti.card_Ioo_floor_ceil_le`: the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊`
-  number at most `y - z + 1`, for `z ≤ y`.
 * `TauCeti.lt_mul_floor_add_two_of_mul_sum_range_div_le`: if `c > 0` and
   `c ∑ i < n, ⌊i / H⌋ ≤ n x`, then `n < H (⌊2 x / c⌋₊ + 2)`.
 * `TauCeti.natFloor_one_div_pos`: `0 < ⌊1 / δ⌋₊` for `0 < δ ≤ 1`.
@@ -124,26 +121,11 @@ theorem natCast_ceil_div_lt_mul_ceil_div {R : Type*} [Semifield R] [LinearOrder 
 strictly less than `(t - s) / τ + 1`. This holds for both ordinary and truncated subtraction. -/
 theorem natCast_ceil_div_sub_ceil_div_lt [Sub K] [OrderedSub K] (hτ : 0 ≤ τ) (hst : s ≤ t) :
     ((⌈t / τ⌉₊ - ⌈s / τ⌉₊ : ℕ) : K) < (t - s) / τ + 1 := by
-  -- For `t < 0` both ceilings vanish.
-  rcases lt_or_ge t 0 with ht | ht
-  · rw [Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg ht.le hτ), Nat.zero_sub,
-      Nat.cast_zero]
-    exact add_pos_of_nonneg_of_pos
-      (div_nonneg (le_tsub_of_add_le_left ((add_zero s).trans_le hst)) hτ) zero_lt_one
-  have hle : ⌈s / τ⌉₊ ≤ ⌈t / τ⌉₊ := Nat.ceil_mono (div_le_div_of_nonneg_right hst hτ)
-  have hdiv : t / τ ≤ (t - s) / τ + s / τ := by
-    rw [← add_div]
+  have h : t / τ - s / τ ≤ (t - s) / τ := by
+    rw [tsub_le_iff_right, ← add_div]
     exact div_le_div_of_nonneg_right le_tsub_add hτ
-  apply (add_lt_add_iff_right (⌈s / τ⌉₊ : K)).mp
-  calc
-    ((⌈t / τ⌉₊ - ⌈s / τ⌉₊ : ℕ) : K) + ⌈s / τ⌉₊ = (⌈t / τ⌉₊ : K) := by
-      rw [← Nat.cast_add, Nat.sub_add_cancel hle]
-    _ < t / τ + 1 := Nat.ceil_lt_add_one (div_nonneg ht hτ)
-    _ ≤ (t - s) / τ + s / τ + 1 := by gcongr
-    _ ≤ (t - s) / τ + 1 + ⌈s / τ⌉₊ := by
-      rw [add_right_comm]
-      gcongr
-      exact Nat.le_ceil _
+  exact (natCast_ceil_sub_lt_sub_add_one (div_le_div_of_nonneg_right hst hτ)
+    (Nat.le_ceil _)).trans_le (by gcongr)
 
 /-- For a step `τ > 0`, an index `n` lies in `[⌈s / τ⌉₊, ⌈t / τ⌉₊)` exactly when the multiple
 `n τ` lies in `[s, t)`. -/
@@ -289,26 +271,6 @@ theorem natCast_max_one_ceil_le_add_one {t : R} (ht : 0 ≤ t) :
   rcases ht.eq_or_lt with rfl | ht
   · simp
   · exact (natCast_max_one_ceil_lt_add_one ht).le
-
-/-- For `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most
-`y - z + 1`. For `y ≤ 0` there are none. This holds for both ordinary and truncated subtraction. -/
-theorem card_Ioo_floor_ceil_le [Sub R] [OrderedSub R] {y z : R} (hzy : z ≤ y) :
-    ((Finset.Ioo ⌊z⌋₊ ⌈y⌉₊).card : R) ≤ y - z + 1 := by
-  rw [Nat.card_Ioo, Nat.sub_sub]
-  rcases le_or_gt ⌈y⌉₊ (⌊z⌋₊ + 1) with h | h
-  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero]
-    exact add_nonneg (le_tsub_of_add_le_left ((add_zero z).trans_le hzy)) zero_le_one
-  · have hy : 0 ≤ y := (Nat.ceil_pos.1 (Nat.zero_lt_of_lt h)).le
-    apply (add_le_add_iff_right ((⌊z⌋₊ + 1 : ℕ) : R)).mp
-    calc
-      ((⌈y⌉₊ - (⌊z⌋₊ + 1) : ℕ) : R) + (⌊z⌋₊ + 1 : ℕ) = ⌈y⌉₊ := by
-        rw [← Nat.cast_add, Nat.sub_add_cancel h.le]
-      _ ≤ y + 1 := (Nat.ceil_lt_add_one hy).le
-      _ ≤ y - z + z + 1 := by gcongr; exact le_tsub_add
-      _ ≤ y - z + 1 + (⌊z⌋₊ + 1 : ℕ) := by
-        rw [add_right_comm, Nat.cast_add_one]
-        gcongr
-        exact (Nat.lt_floor_add_one z).le
 
 end Semiring
 
