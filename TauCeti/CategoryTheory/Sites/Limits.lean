@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PreservesSheafification
 public import Mathlib.CategoryTheory.Sites.Whiskering
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
 # Limits and the functor induced on sheaves
@@ -136,10 +137,8 @@ theorem preservesColimitsOfShape_of_presheafToSheaf_comp {A B K : Type*} [Catego
     let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
       Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
         D.rightUnitor
-    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
     have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
-      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
-        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
+      TauCeti.preservesColimit_comp_of_preservesColimit (presheafToSheaf J A) T
     exact preservesColimit_of_iso_diagram T e
 
 section ColimitComparison
