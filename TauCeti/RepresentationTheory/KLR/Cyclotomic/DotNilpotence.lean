@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 import TauCeti.Algebra.Module.GradedModule.Internal
@@ -13,14 +12,10 @@ import TauCeti.Algebra.Module.GradedModule.Internal
 /-!
 # Nilpotence of cyclotomic dots
 
-For homogeneous parameters over a commutative ring, the dots in the cyclotomic quotient
-are nilpotent, with a common positive exponent for all strand positions. Although the degree
-of a dot depends on the colour of its strand, it is positive on every sequence idempotent.
-Finite generation of the quotient bounds its nonzero degrees from above.
-
-The fixed-content result works for arbitrary colour types. In type A this is the
-nilpotence needed to evaluate power series in the dots in the reverse direction of the
-Brundan–Kleshchev isomorphism.
+For a finite colour type and homogeneous parameters over a commutative ring, the dots in the
+cyclotomic quotient are nilpotent, with a common positive exponent for all strand positions.
+Although the degree of a dot depends on the colour of its strand, it is positive on every
+sequence idempotent. Finite generation of the quotient bounds its nonzero degrees from above.
 
 ## References
 
@@ -83,27 +78,5 @@ theorem isNilpotent_mkAlgHom_y_of_isHomogeneous (hP : P.IsHomogeneous) (r : Fin 
   ⟨N, hN r⟩
 
 end CyclotomicQuiverHeckeAlgebra
-
-namespace ContentCyclotomicQuiverHeckeAlgebra
-
-open CyclotomicQuiverHeckeAlgebra
-
-variable {I k : Type*} [DecidableEq I] [CommRing k]
-  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {ν : I →₀ ℕ}
-
-/-- Every dot of the fixed-content cyclotomic algebra with homogeneous parameters is
-nilpotent, even for an infinite colour type. -/
-theorem isNilpotent_compress_mkAlgHom_y (hP : P.IsHomogeneous) (r : Fin ν.degree) :
-    IsNilpotent (((isIdempotentElem_mkAlgHom_contentIdempotent
-      (P := P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
-      (Λ := fun c => Λ c) (ν.subtypeDomain (· ∈ ν.support))).compress
-        (mkAlgHom (y r))) : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) := by
-  simpa only [IsIdempotentElem.compressAlgHom_apply] using
-    (isNilpotent_mkAlgHom_y_of_isHomogeneous
-      (hP.restrict (Function.Embedding.subtype (· ∈ ν.support))) r).map
-        ((isIdempotentElem_mkAlgHom_contentIdempotent _).compressAlgHom k
-          (isMulCentral_mkAlgHom_contentIdempotent _))
-
-end ContentCyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR
