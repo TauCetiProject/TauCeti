@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.FixingSubgroupModel
 public import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.FieldTheory.Normal.FixedField
 
 /-!
 # The map of absolute Galois groups induced by a field extension
@@ -96,7 +97,7 @@ noncomputable section
 
 namespace TauCeti
 
-open IntermediateField
+open _root_.IntermediateField
 
 variable {K : Type*} [Field K] {L : Type*} [Field L] [Algebra K L]
 
@@ -275,10 +276,9 @@ theorem absoluteGaloisGroup_mapOfAlgebra_commutes (g : Field.absoluteGaloisGroup
 
 variable {K L} in
 /-- **A field that is fixed by the image of `G_L` embeds into `L`**: let `E/K` be
-separable. If every
-automorphism in the image of `Field.absoluteGaloisGroup.mapOfAlgebra K L` fixes the intermediate
-field `E` of `Kᵃˡᵍ/K`, then `E` embeds into `L` over `K`. The extension `L/K` need not be
-algebraic. -/
+separable. If every automorphism in the image of `Field.absoluteGaloisGroup.mapOfAlgebra K L` fixes
+the intermediate field `E` of `Kᵃˡᵍ/K`, then `E` embeds into `L` over `K`. The extension `L/K` need
+not be algebraic. -/
 theorem nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra
     (E : IntermediateField K (AlgebraicClosure K)) [Algebra.IsSeparable K E]
     (hE : ∀ (g : Field.absoluteGaloisGroup L), ∀ x ∈ E,
@@ -288,28 +288,16 @@ theorem nonempty_algHom_of_forall_absoluteGaloisGroup_mapOfAlgebra
   let φ : E →ₐ[K] AlgebraicClosure L :=
     (IsScalarTower.toAlgHom K (AlgebraicClosure K) (AlgebraicClosure L)).comp E.val
   let R : L →ₐ[K] AlgebraicClosure L := IsScalarTower.toAlgHom K L (AlgebraicClosure L)
-  -- The image of `E` in `Lᵃˡᵍ` is separable over `L` and fixed by `G_L`. So its minimal
-  -- polynomial has only one root, hence degree one.
+  -- The image of `E` in `Lᵃˡᵍ` is separable over `L` and fixed by `G_L`, so it lies in `L`.
   have hR (x : E) : φ x ∈ R.range := by
-    have hK : IsSeparable K (φ x) := by
-      rw [IsSeparable, minpoly.algHom_eq φ φ.injective]
-      exact Algebra.IsSeparable.isSeparable K x
-    have hsep : IsSeparable L (φ x) := hK.tower_top L
+    have hsep : IsSeparable L (φ x) :=
+      ((Algebra.IsSeparable.isSeparable K x).map (f := φ) φ.injective).tower_top L
     have hfix (g : Field.absoluteGaloisGroup L) :
         DFunLike.coe (F := Gal(AlgebraicClosure L/L)) g (φ x) = φ x :=
       (absoluteGaloisGroup_mapOfAlgebra_commutes K L g x).symm.trans
         (congrArg (algebraMap (AlgebraicClosure K) (AlgebraicClosure L)) (hE g x x.property))
-    have hdeg : (minpoly L (φ x)).natDegree = 1 := by
-      rw [← Polynomial.card_rootSet_eq_natDegree (K := AlgebraicClosure L) hsep
-        (IsAlgClosed.splits _)]
-      refine Fintype.card_eq_one_iff.2 ⟨⟨φ x, Polynomial.mem_rootSet.2
-        ⟨minpoly.ne_zero hsep.isIntegral, minpoly.aeval _ _⟩⟩, fun ⟨z, hz⟩ ↦ Subtype.ext ?_⟩
-      have hz' : minpoly L z = minpoly L (φ x) :=
-        (minpoly.eq_of_irreducible_of_monic (minpoly.irreducible hsep.isIntegral)
-          (Polynomial.mem_rootSet.1 hz).2 (minpoly.monic hsep.isIntegral)).symm
-      obtain ⟨g, rfl⟩ := Normal.minpoly_eq_iff_mem_orbit (E := AlgebraicClosure L) |>.1 hz'
-      exact hfix g
-    exact minpoly.natDegree_eq_one_iff.1 hdeg
+    obtain ⟨y, hy⟩ := mem_range_algebraMap_of_isSeparable_of_fixed hsep hfix
+    exact ⟨y, hy⟩
   exact ⟨((AlgEquiv.ofInjective R R.injective).symm : R.range →ₐ[K] L).comp
     (φ.codRestrict R.range hR)⟩
 

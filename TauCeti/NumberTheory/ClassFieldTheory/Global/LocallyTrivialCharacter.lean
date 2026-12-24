@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Homological.ContCohomology.Sha
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.Topology.Instances.ZMod
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Chebotarev.Bauer.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.TrivialAction
