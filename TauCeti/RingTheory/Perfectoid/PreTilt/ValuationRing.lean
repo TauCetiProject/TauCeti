@@ -15,7 +15,6 @@ public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.RingTheory.AdicCompletion.Perfection
-import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # The tilt of a `p`-adically complete valuation ring
