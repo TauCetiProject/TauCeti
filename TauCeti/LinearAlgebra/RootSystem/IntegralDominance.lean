@@ -29,7 +29,9 @@ element of the class lies below one of them. Applied to `P.flip` and `b.flip`, t
 dominant coweights in one class modulo the coroot lattice, which index the Schubert varieties in one
 component of an affine Grassmannian.
 
-All results are stated over every Archimedean ordered coefficient ring, such as `ℤ` or `ℝ`.
+The results on differences of dominant weights and on generators hold over every ordered coefficient
+ring. Those on natural multiples of the shift and on integral root dominance need an Archimedean
+ring, such as `ℤ` or `ℝ`.
 
 No root-spanning hypothesis is needed: central character directions are retained, and the
 result also applies to a root-free datum. In particular the weight module
@@ -64,9 +66,52 @@ namespace RootPairing
 
 open TauCeti
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Archimedean R]
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
   [Finite ι] [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+
+/-- Every weight is a difference of two dominant weights in the same module, even when roots do not
+span the module. -/
+theorem exists_mem_dominantChamber_sub_eq (x : M) :
+    ∃ μ ∈ dominantChamber P b, ∃ ν ∈ dominantChamber P b, μ - ν = x := by
+  -- Shift by the multiple `c` of the sum of the positive roots, for `c` at least every `|⟨x, αᵢ^∨⟩|`.
+  let c : R := ∑ i ∈ b.support, |P.coroot' i x|
+  have hc : 0 ≤ c := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
+  refine ⟨x + c • twoWeylVector P b, (mem_dominantChamber P b _).mpr fun i hi ↦ ?_,
+    c • twoWeylVector P b, (mem_dominantChamber P b _).mpr fun i hi ↦ ?_,
+    add_sub_cancel_right _ _⟩
+  · have hi' : |P.coroot' i x| ≤ c :=
+      Finset.single_le_sum (f := fun i ↦ |P.coroot' i x|) (fun _ _ ↦ abs_nonneg _) hi
+    rw [map_add, map_smul, coroot'_twoWeylVector P b hi, smul_eq_mul]
+    linarith [neg_abs_le (P.coroot' i x)]
+  · rw [map_smul, coroot'_twoWeylVector P b hi, smul_eq_mul]
+    positivity
+
+/-- The dominant weights span the entire weight module, not merely its root span, over every ring of
+scalars `S`, such as `ℤ`. -/
+@[simp]
+theorem span_dominantChamber_eq_top {S : Type*} [Ring S] [Module S M] :
+    Submodule.span S (dominantChamber P b) = ⊤ := by
+  apply top_unique
+  intro x _
+  obtain ⟨μ, hμ, ν, hν, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b x
+  exact Submodule.sub_mem _ (Submodule.subset_span hμ) (Submodule.subset_span hν)
+
+/-- A weight module finitely generated over a ring `S` has a finite set of dominant generators. For
+`S = ℤ` these may be used as highest weights without losing any central or isogeny-lattice
+directions. -/
+theorem exists_finset_dominantChamber_span_eq_top (S : Type*) [Ring S] [Module S M]
+    [Module.Finite S M] :
+    ∃ s : Finset M, ↑s ⊆ dominantChamber P b ∧ Submodule.span S (s : Set M) = ⊤ := by
+  have hfg : (Submodule.span S (dominantChamber P b)).FG := by
+    rw [P.span_dominantChamber_eq_top b]
+    exact Module.Finite.fg_top
+  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp hfg
+  exact ⟨s, hs, hspan.symm.trans (P.span_dominantChamber_eq_top b)⟩
+
+section Archimedean
+
+variable [Archimedean R]
 
 /-- Adding a sufficiently large nonnegative multiple of the sum of positive roots makes
 a weight dominant, over an Archimedean ordered ring such as `ℤ` or `ℝ`. The shift stays in the
@@ -88,17 +133,6 @@ theorem exists_mem_dominantChamber_rootLE (x : M) :
   refine ⟨_, hn, ?_⟩
   rw [rootLE_iff_sub_mem_posRootCone, add_sub_cancel_left, twoWeylVector_def]
   exact nsmul_mem (sum_root_mem_posRootCone_of_subset P b subset_rfl) n
-
-/-- Every weight is a difference of two dominant weights in the same module, even when roots do not
-span the module. -/
-theorem exists_mem_dominantChamber_sub_eq (x : M) :
-    ∃ μ ∈ dominantChamber P b, ∃ ν ∈ dominantChamber P b, μ - ν = x := by
-  obtain ⟨n, hn⟩ := P.exists_add_nsmul_twoWeylVector_mem_dominantChamber b x
-  refine ⟨x + n • twoWeylVector P b, hn, n • twoWeylVector P b, ?_, by abel⟩
-  rw [mem_dominantChamber]
-  intro i hi
-  simp only [map_nsmul, coroot'_twoWeylVector P b hi, nsmul_eq_mul]
-  positivity
 
 /-- **Two weights have a common dominant upper bound exactly when they differ by an element of the
 root lattice.** The two weights need not be dominant. -/
@@ -129,26 +163,6 @@ theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan 
     ((Submodule.Quotient.eq _).mp hy.symm)
   exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxz)⟩, hxz, hyz⟩
 
-/-- The dominant weights span the entire weight module, not merely its root span, over every ring of
-scalars `S`, such as `ℤ`. -/
-@[simp]
-theorem span_dominantChamber_eq_top {S : Type*} [Ring S] [Module S M] :
-    Submodule.span S (dominantChamber P b) = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨μ, hμ, ν, hν, rfl⟩ := P.exists_mem_dominantChamber_sub_eq b x
-  exact Submodule.sub_mem _ (Submodule.subset_span hμ) (Submodule.subset_span hν)
-
-/-- A weight module finitely generated over a ring `S` has a finite set of dominant generators. For
-`S = ℤ` these may be used as highest weights without losing any central or isogeny-lattice
-directions. -/
-theorem exists_finset_dominantChamber_span_eq_top (S : Type*) [Ring S] [Module S M]
-    [Module.Finite S M] :
-    ∃ s : Finset M, ↑s ⊆ dominantChamber P b ∧ Submodule.span S (s : Set M) = ⊤ := by
-  have hfg : (Submodule.span S (dominantChamber P b)).FG := by
-    rw [P.span_dominantChamber_eq_top b]
-    exact Module.Finite.fg_top
-  obtain ⟨s, hs, hspan⟩ := Submodule.fg_span_iff_fg_span_finset_subset _ |>.mp hfg
-  exact ⟨s, hs, hspan.symm.trans (P.span_dominantChamber_eq_top b)⟩
+end Archimedean
 
 end RootPairing
