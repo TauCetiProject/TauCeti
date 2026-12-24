@@ -69,10 +69,14 @@ fields determine each other, as in Crainic–Fernandes–Marcut, Theorem 2.8.
 
 ## Implementation notes
 
-`TauCeti.MultivectorField.IsPoisson` is the vanishing of the Jacobiator, a pointwise condition,
-rather than the Jacobi identity on smooth functions on all of `M`. On a non-Hausdorff manifold the
-global smooth functions can have too few differentials at a point to detect the Jacobiator there,
-so the Jacobi identity on them would be a weaker condition.
+The Jacobiator, and so `TauCeti.MultivectorField.IsPoisson`, is currently defined only on
+finite-dimensional, Hausdorff, boundaryless manifolds, as the multivector field of a
+multiderivation (`AlternatingMap.toMultivectorField`). There `IsPoisson` is equivalent to the
+Jacobi identity on smooth functions (`TauCeti.MultivectorField.isPoisson_iff_jacobi`). It is stated
+as the vanishing of the Jacobiator, a pointwise condition, so that a later definition of the
+Jacobiator in coordinates can extend it beyond this setting. There the Jacobi identity on global
+smooth functions no longer suffices: on a non-Hausdorff manifold these functions can have too few
+differentials at a point to detect the Jacobiator.
 -/
 
 public section
