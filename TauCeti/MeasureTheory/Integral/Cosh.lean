@@ -34,15 +34,15 @@ open MeasureTheory Set
 open Real in
 /-- The exponential weight after division by `cosh (b x)` preserves integrability on the
 closed strip `|Re(z)| ≤ |b|`, including its boundary. -/
-theorem MeasureTheory.Integrable.div_cosh_mul_exp {μ : Measure ℝ} {f : ℝ → ℝ}
+theorem MeasureTheory.Integrable.div_cosh_mul_exp {μ : Measure ℝ} {f : ℝ → ℂ}
     (hi : Integrable f μ) {b : ℝ} {z : ℂ} (hz : |z.re| ≤ |b|) :
-    Integrable (fun x : ℝ ↦ ((f x / cosh (b * x) : ℝ) : ℂ) * Complex.exp (z * x)) μ := by
+    Integrable (fun x : ℝ ↦ f x / (cosh (b * x) : ℂ) * Complex.exp (z * x)) μ := by
   have hm := hi.aemeasurable
   refine (hi.norm.mul_const 2).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
   have hle : cosh (z.re * x) ≤ cosh (b * x) := by
     rw [cosh_le_cosh, abs_mul, abs_mul]
     exact mul_le_mul_of_nonneg_right hz (abs_nonneg x)
-  rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.norm_real, norm_div,
+  rw [norm_mul, Complex.norm_exp_mul_ofReal, norm_div, Complex.norm_real,
     Real.norm_of_nonneg (cosh_pos _).le]
   calc
     _ ≤ ‖f x‖ / cosh (b * x) * (2 * cosh (b * x)) :=

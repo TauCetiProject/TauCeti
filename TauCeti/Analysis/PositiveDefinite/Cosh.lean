@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosh
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.EulerCosineProd
 import TauCeti.Probability.Distributions.Laplace.Basic
 
 /-!
@@ -45,16 +45,6 @@ theorem isPositiveDefiniteSub_sq_div_sq_add_sq (c : ℝ) :
   simp only [← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Complex.ofReal_one,
     ← Complex.ofReal_add, ← Complex.ofReal_div, Complex.ofReal_inj]
   rw [inv_pow, sq_abs, inv_mul_eq_div, one_add_div (pow_ne_zero 2 hc), one_div, inv_div]
-
--- The centered Laplace law at scale 1/c gives the values 1 at zero and 1/2 at c.
-example {c : ℝ} (hc : 0 < c) :
-    MeasureTheory.charFun (Probability.laplaceMeasure 0 c⁻¹) 0 = 1 := by
-  simp [Probability.charFun_laplaceMeasure (inv_pos.mpr hc)]
-
-example {c : ℝ} (hc : 0 < c) :
-    MeasureTheory.charFun (Probability.laplaceMeasure 0 c⁻¹) c = 1 / 2 := by
-  rw [Probability.charFun_laplaceMeasure (inv_pos.mpr hc)]
-  simp [hc.ne', one_add_one_eq_two]
 
 /-- A quotient of quadratic Euler factors with ordered scales is positive definite. -/
 theorem isPositiveDefiniteSub_one_add_sq_div_one_add_sq {a b : ℝ} (h : |a| ≤ |b|) :
