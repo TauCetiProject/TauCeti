@@ -21,17 +21,18 @@ Its three basic properties are proved here.
   against the Poisson reference law on a window `W` on which `μ` has no atoms, `A ⊆ W` is
   measurable and `ψ` is measurable with `E ∑_{ξ ∈ X ∩ A} |ψ(X ∖ {ξ}, ξ)| < ∞`, then
   `E[∑_{ξ ∈ X ∩ A} ψ(X ∖ {ξ}, ξ) - ∫_A ψ(X, ξ) λ*(X, ξ) dμ(ξ)] = 0`, with `λ* = papangelou f`.
-  For `ψ = ∇_θ log λ*_θ` at the true parameter this is the mean-zero property of the
-  pseudo-score. The proof is the Georgii–Nguyen–Zessin formula, restricted to `A` and with the
-  integrals in the point and in the configuration exchanged.
+  Suppose the intensities are positive and differentiable near the true parameter, their
+  integrals are finite and differentiation under the integral is valid. Taking
+  `ψ = ∂ᵢ log λ*_θ` at that parameter then gives the mean-zero property of the pseudo-score
+  component by component.
 * **Concavity.** For an exponential family `λ_θ(x, ξ) = b(x, ξ) e^{⟪θ, t(x, ξ)⟫}` suppose that
   for every `θ`, `ξ ↦ λ_θ(x, ξ)` is a.e. measurable on `A` and has finite integral over `A`.
   Then `θ ↦ log PL(λ_θ; x)` is concave. Here the logarithm is that
   of the real number `PL(λ_θ; x)`, so it is `0` where `PL(λ_θ; x) = 0`; this happens for every `θ`
   at once, when `b(x ∖ {ξ}, ξ) = 0` for some `ξ ∈ x ∩ A`.
 * **The Poisson case.** For a constant-in-`x` intensity `ρ` and `x ⊆ W` with `μ W ≠ ∞`,
-  the pseudolikelihood on `W` is `e^{-μ(W)}` times the Poisson density
-  `poissonConfigDensity μ W ρ x`.
+  the pseudolikelihood on `W` is `e^{-μ(W)}` times the formula `poissonConfigDensity μ W ρ x`.
+  Its interpretation as a density uses the hypotheses of `poissonConfigLaw_withDensity_eq`.
 
 ## Main definitions
 
@@ -41,7 +42,7 @@ Its three basic properties are proved here.
 
 ## Main statements
 
-* `TauCeti.pseudolikelihood_score_mean_zero`: the pseudo-score has mean zero.
+* `TauCeti.pseudolikelihood_score_mean_zero`: the mean-zero identity for scalar test functions.
 * `TauCeti.concaveOn_log_pseudolikelihood`: concavity of the log-pseudolikelihood of an
   exponential family.
 * `TauCeti.pseudolikelihood_poisson`: the Poisson case.
@@ -78,7 +79,8 @@ section ExpFamily
 variable {E : Type*} [Inner ℝ E]
 
 /-- The exponential-family conditional intensity `b(x, ξ) e^{⟪θ, t(x, ξ)⟫}` with base intensity
-`b`, sufficient statistic `t` and parameter `θ`. -/
+`b`, local statistic `t` and parameter `θ`. For a configuration statistic `T`, the usual choice
+is the change `t(x, ξ) = T(x ∪ {ξ}) - T(x)`. -/
 def expFamilyIntensity (b : Finset S → S → ℝ≥0) (t : Finset S → S → E) (θ : E)
     (x : Finset S) (ξ : S) : ℝ≥0 :=
   b x ξ * (Real.exp ⟪θ, t x ξ⟫).toNNReal
@@ -147,70 +149,6 @@ variable [MeasurableEq S] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X 
   {μ : Measure S} {W A : Set S} [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)]
   {f : Finset S → ℝ≥0}
 
-omit [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] in
-/-- For a measurable density, `ξ ↦ φ(y, ξ) λ*(y, ξ)` is measurable for every configuration `y`. -/
-private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S → S → ℝ≥0}
-    (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1) (y : Finset S) :
-    Measurable fun ξ ↦ (φ y ξ : ℝ) * papangelou f y ξ := by
-  exact (hφ.comp (measurable_id.prodMk measurable_const)).coe_nnreal_real.mul
-    (measurable_papangelou_point hf y).coe_nnreal_real
-
-/-- The score identity for a nonnegative `φ`: both terms are integrable, the integral over `A`
-is integrable for almost every outcome, and the two expectations agree. -/
-private theorem integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : A ⊆ W)
-    (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
-    {φ : Finset S → S → ℝ≥0} (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1)
-    (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞) :
-    Integrable (fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ)) P ∧
-      Integrable (fun ω ↦ ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ) P ∧
-      (∀ᵐ ω ∂P, IntegrableOn (fun ξ ↦ (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ) A μ) ∧
-      ∫ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ) ∂P =
-        ∫ ω, ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ ∂P := by
-  rcases eq_or_ne (μ W) ∞ with hW | hW
-  · simp [hX.eq_zero_of_measure_eq_top hW]
-  have : IsFiniteMeasure (μ.restrict A) :=
-    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hW (measure_mono hAW))
-  have hXm : Measurable X := (hasConfigDensity_iff.1 hX).1
-  have hg : Measurable fun z : S × Finset S ↦ (φ z.2 z.1 : ℝ≥0∞) := hφ.coe_nnreal_ennreal
-  have hL := lintegral_sum_filter_erase_eq_of_hasConfigDensity hAm hAW hf hX hher
-    (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg
-  rw [hL] at hint
-  have hU : Measurable fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) := by
-    simp_rw [Finset.sum_filter]
-    exact (measurable_sum_erase (g := fun ξ y ↦ if ξ ∈ A then (φ y ξ : ℝ≥0∞) else 0)
-      (Measurable.ite (hAm.preimage measurable_fst) hg measurable_const)).comp hXm
-  have hJ' : Measurable fun y ↦ ∫⁻ ξ in A, (φ y ξ : ℝ≥0∞) * papangelou f y ξ ∂μ :=
-    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
-      (measurable_mul_papangelou_toConfig hf (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg
-        n).lintegral_prod_left'
-  have hJ : Measurable fun ω ↦ ∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ :=
-    hJ'.comp hXm
-  -- the real integrands are the real parts of the extended ones
-  have he (y : Finset S) (ξ : S) : ((φ y ξ : ℝ≥0∞) * papangelou f y ξ).toReal =
-      (φ y ξ : ℝ) * papangelou f y ξ := by
-    simp
-  have hu (ω : Ω) : ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ) =
-      (∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞)).toReal := by
-    rw [ENNReal.toReal_sum fun _ _ ↦ ENNReal.coe_ne_top]
-    simp
-  have hv (ω : Ω) : ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ =
-      (∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ).toReal := by
-    rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity)
-      (measurable_coe_mul_papangelou hf hφ (X ω)).aestronglyMeasurable]
-    congr 1
-    refine lintegral_congr fun ξ ↦ ?_
-    rw [← he, ENNReal.ofReal_toReal (by finiteness)]
-  simp_rw [hu, hv]
-  refine ⟨integrable_toReal_of_lintegral_ne_top hU.aemeasurable (hL ▸ hint),
-    integrable_toReal_of_lintegral_ne_top hJ.aemeasurable hint, ?_, ?_⟩
-  · filter_upwards [ae_lt_top hJ hint] with ω hω
-    simp_rw [← he]
-    exact integrable_toReal_of_lintegral_ne_top
-      ((measurable_coe_mul_papangelou hf hφ (X ω)).ennreal_ofReal.aemeasurable.congr
-        (.of_forall fun ξ ↦ by simp)) hω.ne
-  · rw [integral_toReal hU.aemeasurable (ae_lt_top hU (hL ▸ hint)),
-      integral_toReal hJ.aemeasurable (ae_lt_top hJ hint), hL]
-
 /-- **The pseudolikelihood score has mean zero** (Georgii–Nguyen–Zessin). If `X` has a
 measurable hereditary density `f` against the Poisson reference law on a window `W` on which `μ`
 has no atoms, `A ⊆ W` is measurable and `ψ` is measurable with
@@ -226,13 +164,13 @@ theorem pseudolikelihood_score_mean_zero (hAm : MeasurableSet A) (hAW : A ⊆ W)
   have hfin {φ : Finset S → S → ℝ≥0} (h : ∀ y ξ, (φ y ξ : ℝ≥0∞) ≤ ‖ψ y ξ‖ₑ) :
       ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞ :=
     ne_top_of_le_ne_top hint (lintegral_mono fun _ ↦ Finset.sum_le_sum fun _ _ ↦ h _ _)
-  obtain ⟨hup, hvp, haep, heqp⟩ := integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+  obtain ⟨hup, hvp, haep, heqp⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
     (φ := fun y ξ ↦ (ψ y ξ).toNNReal) hψ.real_toNNReal (hfin fun y ξ ↦ by
-      rw [Real.eNorm_eq_ofReal_abs]
+      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ), Real.eNorm_eq_ofReal_abs]
       exact ENNReal.ofReal_le_ofReal (le_abs_self _))
-  obtain ⟨hun, hvn, haen, heqn⟩ := integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+  obtain ⟨hun, hvn, haen, heqn⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
     (φ := fun y ξ ↦ (-ψ y ξ).toNNReal) hψ.neg.real_toNNReal (hfin fun y ξ ↦ by
-      rw [Real.eNorm_eq_ofReal_abs]
+      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ), Real.eNorm_eq_ofReal_abs]
       exact ENNReal.ofReal_le_ofReal (neg_le_abs _))
   have hd (r : ℝ) : (r.toNNReal : ℝ) - ((-r).toNNReal : ℝ) = r := by
     rw [Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
@@ -317,10 +255,11 @@ theorem concaveOn_log_pseudolikelihood (μ : Measure S) (A : Set S) [DecidablePr
 
 end Concavity
 
-/-- **The Poisson case.** For the conditional intensity `λ(x, ξ) = ρ(ξ)` of the Poisson process
-with intensity `ρ · μ`, a window `W` of finite measure and a configuration `x ⊆ W`, the
-pseudolikelihood on `W` is `e^{-μ(W)}` times the Poisson density
-`poissonConfigDensity μ W ρ x = e^{μ(W) - ∫_W ρ dμ} ∏_{ξ ∈ x} ρ(ξ)`. -/
+/-- **The Poisson case.** For `λ(x, ξ) = ρ(ξ)`, a window `W` of finite measure and `x ⊆ W`,
+the pseudolikelihood on `W` is `e^{-μ(W)}` times the formula `poissonConfigDensity μ W ρ x`.
+When equality on `S` is measurable, `μ` has no atoms on `W` and `ρ` is a.e. measurable there,
+`poissonConfigLaw_withDensity_eq` identifies this formula as the density of the configuration
+law for `ρ · μ` against the Poisson reference law. -/
 theorem pseudolikelihood_poisson (μ : Measure S) {W : Set S} [DecidablePred (· ∈ W)]
     (hW : μ W ≠ ∞) (ρ : S → ℝ≥0) {x : Finset S} (hx : (x : Set S) ⊆ W) :
     pseudolikelihood (fun _ ξ ↦ ρ ξ) μ W x =
