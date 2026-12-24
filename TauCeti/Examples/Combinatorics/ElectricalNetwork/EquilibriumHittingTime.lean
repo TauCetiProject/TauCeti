@@ -38,7 +38,7 @@ open TauCeti ElectricalNetwork
 /-- The weights of the weighted triangle are `3, 4, 6`: the loop at `2` counts once. -/
 theorem weight_triangle : triangle.weight = ![3, 4, 6] := by
   funext x
-  fin_cases x <;> norm_num [weight_def, Fin.sum_univ_three, triangle_cond]
+  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_three, triangle_cond]
 
 /-- The equilibrium potential `P_·(τ_0 < τ_2)` on the weighted triangle is `(1, 1/4, 0)`. -/
 theorem hitBefore_triangle_zero_two : triangle.hitBefore {0} {2} = ![1, 1 / 4, 0] := by

@@ -36,8 +36,8 @@ nor Kac's formula.
 
 ## Main results
 
-* `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top_of_forall_reachable`: if every vertex can
-  reach a set `B`, every mean hitting time `E_x τ_B` is finite;
+* `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top_of_forall_reachable`: if every vertex of a
+  finite network can reach a set `B`, every mean hitting time `E_x τ_B` is finite;
   `TauCeti.ElectricalNetwork.meanHittingTime_walk_ne_top` is the case of one target vertex on a
   preconnected network.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight`: the current of
@@ -69,9 +69,10 @@ namespace TauCeti.ElectricalNetwork
 variable {V : Type*} [Fintype V] [MeasurableSpace V] [MeasurableSingletonClass V]
   (N : ElectricalNetwork V) {x : V} {B : Set V}
 
-/-- If every vertex can reach a set `B`, the walk started at any vertex reaches `B` in finite mean
-time. -/
-theorem meanHittingTime_walk_ne_top_of_forall_reachable
+omit [Fintype V] in
+/-- On a finite network in which every vertex can reach a set `B`, the walk started at any vertex
+reaches `B` in finite mean time. -/
+theorem meanHittingTime_walk_ne_top_of_forall_reachable [Finite V]
     (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
     N.walk.meanHittingTime (Measure.dirac x) B ≠ ⊤ := by
   refine Kernel.meanHittingTime_dirac_ne_top (fun y => ?_) x
@@ -79,9 +80,10 @@ theorem meanHittingTime_walk_ne_top_of_forall_reachable
   obtain ⟨n, hn⟩ := (Kernel.reaches_def y b).1 (N.reaches_walk_of_reachable hyb)
   exact ⟨n, hn.trans_le (measure_mono (Set.singleton_subset_iff.2 hb))⟩
 
-/-- On a preconnected network, in particular on a connected one, the walk started at any vertex
-reaches any vertex `b` in finite mean time. -/
-theorem meanHittingTime_walk_ne_top (hN : N.graph.Preconnected) (x b : V) :
+omit [Fintype V] in
+/-- On a finite preconnected network, in particular on a finite connected one, the walk started at
+any vertex reaches any vertex `b` in finite mean time. -/
+theorem meanHittingTime_walk_ne_top [Finite V] (hN : N.graph.Preconnected) (x b : V) :
     N.walk.meanHittingTime (Measure.dirac x) {b} ≠ ⊤ :=
   N.meanHittingTime_walk_ne_top_of_forall_reachable (fun v => ⟨b, rfl, hN v b⟩) x
 
@@ -97,7 +99,7 @@ theorem sum_cond_mul_toReal_meanHittingTime_sub_eq_weight (hx : x ∉ B)
   have h := Kernel.toReal_meanHittingTime_dirac_of_notMem hx hfin
   simp_rw [measureReal_def, N.toReal_walk_apply_singleton hpos, div_mul_eq_mul_div,
     ← Finset.sum_div] at h
-  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_def]
+  simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, ← weight_eq_sum]
   rw [h]
   field_simp
   ring
