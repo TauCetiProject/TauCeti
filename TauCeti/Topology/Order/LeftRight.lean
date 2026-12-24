@@ -64,6 +64,8 @@ order has a countable such `D`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
+* `TopologicalSpace.exists_countable_forall_lt_exists_mem_Ico`: every second countable linear order
+  with the order topology has a countable set meeting every nonempty interval `[s, t)`.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
 -/
@@ -313,6 +315,19 @@ theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : T
   let ⟨D, hDc, hD⟩ := exists_countable_dense ι
   ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
     hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+
+/-- A second countable linear order with the order topology has a countable set meeting every
+nonempty interval `[s, t)`. Such a set contains every point which has a successor. -/
+theorem TopologicalSpace.exists_countable_forall_lt_exists_mem_Ico (ι : Type*)
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] :
+    ∃ D : Set ι, D.Countable ∧ ∀ s t, s < t → ∃ d ∈ D, d ∈ Ico s t := by
+  obtain ⟨D, hDc, hD⟩ := exists_countable_dense ι
+  refine ⟨D ∪ {s | ∃ t, s ⋖ t}, hDc.union countable_setOfPred_covBy_right, fun s t hst ↦ ?_⟩
+  by_cases hcov : s ⋖ t
+  · exact ⟨s, Or.inr ⟨t, hcov⟩, le_rfl, hst⟩
+  · obtain ⟨d, hdD, hd⟩ := hD.exists_mem_open isOpen_Ioo
+      ((not_covBy_iff_exists_mem_Ioo hst).1 hcov)
+    exact ⟨d, Or.inl hdD, Ioo_subset_Ico_self hd⟩
 
 end OpenTarget
 
