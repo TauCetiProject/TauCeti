@@ -52,6 +52,8 @@ imaginary form `i α` of the Seiberg–Witten equations.
 * `TauCeti.SpinCStructure.exists_norm_sobolevQuadraticTwoFormSelfDualPolarL_le`,
   `TauCeti.SpinCStructure.exists_norm_sobolevQuadraticTwoFormSelfDual_le`: the bounds.
 * `TauCeti.SpinCStructure.hasStrictFDerivAt_sobolevQuadraticTwoFormSelfDual`,
+  `TauCeti.SpinCStructure.hasFDerivAt_sobolevQuadraticTwoFormSelfDual`,
+  `TauCeti.SpinCStructure.fderiv_sobolevQuadraticTwoFormSelfDual`,
   `TauCeti.SpinCStructure.contDiff_sobolevQuadraticTwoFormSelfDual`: the derivative and smoothness.
 * `TauCeti.SpinCStructure.sobolevQuadraticTwoFormSelfDual_eq_of_smul_of_norm_eq_one`: invariance
   under multiplication by functions with values in the unit circle.
@@ -188,7 +190,7 @@ theorem sobolevQuadraticTwoFormSelfDual_smul (c : ℝ) (ψ : P.sobolevSpace r) :
 theorem exists_norm_sobolevQuadraticTwoFormSelfDualPolarL_le :
     ∃ C, 0 < C ∧ ∀ ψ φ : P.sobolevSpace r,
       ‖s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ φ‖ ≤ C * ‖ψ‖ * ‖φ‖ :=
-  P.exists_norm_sobolevBilinOfFinrankLtTwoMulL_le P P' _ hr
+  (s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr).isBoundedBilinearMap.bound
 
 /-- **The quadratic bound** `‖q(ψ)‖_{H^r} ≤ C ‖ψ‖²_{H^r}`, for a constant `C`. -/
 theorem exists_norm_sobolevQuadraticTwoFormSelfDual_le :
@@ -202,6 +204,19 @@ theorem hasStrictFDerivAt_sobolevQuadraticTwoFormSelfDual (ψ : P.sobolevSpace r
       (s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ) ψ :=
   ContinuousLinearMap.hasStrictFDerivAt_inv_two_smul_apply_self_of_symm _
     (sobolevQuadraticTwoFormSelfDualPolarL_comm (s := s) (P := P) P' hr) ψ
+
+/-- **The derivative of `q` on `H^r`** at `ψ` is `φ ↦ q'(ψ, φ)`. -/
+theorem hasFDerivAt_sobolevQuadraticTwoFormSelfDual (ψ : P.sobolevSpace r) :
+    HasFDerivAt (s.sobolevQuadraticTwoFormSelfDual P P' hr)
+      (s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ) ψ :=
+  (hasStrictFDerivAt_sobolevQuadraticTwoFormSelfDual P' hr ψ).hasFDerivAt
+
+/-- The Fréchet derivative of `q` on `H^r` at `ψ` is `φ ↦ q'(ψ, φ)`. -/
+@[simp]
+theorem fderiv_sobolevQuadraticTwoFormSelfDual (ψ : P.sobolevSpace r) :
+    fderiv ℝ (s.sobolevQuadraticTwoFormSelfDual P P' hr) ψ =
+      s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr ψ :=
+  (hasFDerivAt_sobolevQuadraticTwoFormSelfDual P' hr ψ).fderiv
 
 /-- **The map `q` is smooth on `H^r`.** -/
 theorem contDiff_sobolevQuadraticTwoFormSelfDual {n : ℕ∞ω} :

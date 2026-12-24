@@ -663,13 +663,6 @@ theorem toDistribution_sobolevBilinOfFinrankLtTwoMulL (hs : finrank ℝ E < 2 * 
     ((A.toDistribution_sobolevMapCLM _ Q.contMDiff α).trans
       (by rw [hα, mapCLM_ofSection _ hu])) hβ
 
-/-- **The bilinear bound**: for `n < 2 s`, the map induced by `Q` satisfies
-`‖Q(α, β)‖_{H^s} ≤ C ‖α‖_{H^s} ‖β‖_{H^s}` for a constant `C`. -/
-theorem exists_norm_sobolevBilinOfFinrankLtTwoMulL_le (hs : finrank ℝ E < 2 * s) :
-    ∃ C, 0 < C ∧ ∀ (α : A.sobolevSpace s) (β : A'.sobolevSpace s),
-      ‖A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs α β‖ ≤ C * ‖α‖ * ‖β‖ :=
-  (A.sobolevBilinOfFinrankLtTwoMulL A' A₂ Q hs).isBoundedBilinearMap.bound
-
 /-- If the fibrewise bilinear map `Q : W × W → W₂` is symmetric, so is the bilinear map it induces
 on `H^s` sections. -/
 theorem sobolevBilinOfFinrankLtTwoMulL_comm
