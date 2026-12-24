@@ -34,8 +34,9 @@ trivial, every relative class comes from `πₙ(X, a₀)`; the relative Hurewicz
 absolute one (`TauCeti.RelHomotopyGroup.hurewicz_ofHomotopyGroup`), and the absolute Hurewicz
 theorem for `A` and `X` (`HomotopyGroup.bijective_hurewicz`), together with exactness of the
 homology sequence of the pair at `Hₙ(X; ℤ)`, shows that a class in the kernel comes from
-`πₙ(A, a₀)`, hence is trivial in `πₙ(X, A, a₀)`. For `n ≥ 3` the relative Hurewicz theorem only
-needs `A` to be simply connected; that case is not covered here.
+`πₙ(A, a₀)`, hence is trivial in `πₙ(X, A, a₀)`. The relative Hurewicz theorem without these
+hypotheses, modulo the action of `π₁(A, a₀)`, is proved in
+`TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ActionQuotient`.
 
 The injectivity diagram chase only requires the preceding homotopy group of `A` to vanish,
 the absolute Hurewicz map of `A` to be surjective, and that of `X` to be injective. The criterion

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.BasedAut
 import Mathlib.GroupTheory.GroupAction.Blocks
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # The dominant representative of a Weyl orbit
@@ -37,6 +39,8 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
   exactly when they lie in one Weyl orbit.
 * `RootPairing.dominantRepresentative_map_smul`: equivariance under automorphisms, and
   `RootPairing.dominantRepresentative_smul_of_mem_basedAut` for those preserving the base.
+* `RootPairing.mk_rootSpan_dominantRepresentative`: a weight and its dominant representative agree
+  modulo the span of the roots.
 * `RootPairing.dominantRepresentative_neg`: the representative of `-x` is `-w₀` applied to that of
   `x`.
 * `RootPairing.dominantRepresentative_baseChange_tmul`: for a root datum over `ℤ`, taking the
@@ -50,7 +54,7 @@ coweights, for instance of the geometric conjugacy class of a cocharacter of a r
 
 public section
 
-open MulAction TauCeti
+open MulAction TauCeti TensorProduct
 
 namespace RootPairing
 
@@ -74,6 +78,15 @@ theorem dominantRepresentative_mem_dominantChamber (x : M) :
   (existsUnique_mem_orbit_inter_dominantChamber P b x).choose_spec.1.2
 
 variable {P b}
+
+/-- A weight and its dominant representative agree modulo the span of the roots. -/
+@[simp]
+theorem mk_rootSpan_dominantRepresentative (x : M) :
+    (Submodule.Quotient.mk (P.dominantRepresentative b x) : M ⧸ P.rootSpan R) =
+      Submodule.Quotient.mk x := by
+  obtain ⟨w, hw⟩ := mem_orbit_iff.mp (P.dominantRepresentative_mem_orbit b x)
+  rw [← hw]
+  exact weylGroup.mk_rootSpan_smul w x
 
 /-- **Characterization of the dominant representative**: it is the dominant weight in the Weyl
 orbit. -/
@@ -175,8 +188,6 @@ theorem dominantRepresentative_neg [CharZero R] (x : M) :
 
 section BaseChange
 
-open TensorProduct
-
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
   [P.IsReduced] (b : P.Base) [Module.Free ℤ N] [Module.Finite ℤ N]
 
@@ -205,5 +216,22 @@ theorem dominantRepresentative_baseChange_tmul {a : ℚ} (ha : 0 ≤ a) (x : M) 
     exact ih₁ _
 
 end BaseChange
+
+section CorootSpan
+
+variable {ι R S M N : Type*} [CommRing R] [CommRing S] [LinearOrder S] [Algebra R S]
+  [FaithfulSMul R S] [IsDomain S] [IsOrderedAddMonoid S] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] [Module.Free R M] [Module.Finite R M] [Finite ι]
+  {P : RootPairing ι R M N} [(P.flip.baseChange S).IsCrystallographic]
+  [(P.flip.baseChange S).IsReduced] {b : (P.flip.baseChange S).Base}
+
+/-- A coweight over `S` and its dominant representative have the same image in `S ⊗ (N ⧸ RΦ^∨)`. -/
+@[simp]
+theorem baseChange_mkQ_corootSpan_dominantRepresentative (x : S ⊗[R] N) :
+    (P.corootSpan R).mkQ.baseChange S ((P.flip.baseChange S).dominantRepresentative b x) =
+      (P.corootSpan R).mkQ.baseChange S x := by
+  rw [← rootSpan_flip, baseChange_mkQ_rootSpan_eq_iff, mk_rootSpan_dominantRepresentative]
+
+end CorootSpan
 
 end RootPairing
