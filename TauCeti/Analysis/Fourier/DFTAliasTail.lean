@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Analysis.Complex.Taylor.GeometricRemainder
 
 /-!
 # Certified alias bounds for the discrete Fourier transform
@@ -73,10 +74,10 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
     · exact fun _ ↦ norm_nonneg _
     · intro n
       rw [fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ n]
-      exact by
-        simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, mul_comm, mul_left_comm,
-          mul_assoc] using Complex.norm_taylorCoeff_smul_pow_le H ρ M r hρ hH hM n
-          (r : ℂ) (by simp only [norm_real, Real.norm_eq_abs, abs_of_pos hr, le_refl])
+      simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, sub_zero, smul_smul,
+        mul_comm, mul_left_comm, mul_assoc] using
+        hH.norm_taylorSeries_term_le hρ hM n (z := (r : ℂ))
+          (by simp [abs_of_pos hr])
   have hs_neg_tail : Summable fun n : ℕ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) (-((n : ℤ) + 1))‖ := by
     have hzero (n : ℕ) :
@@ -136,9 +137,10 @@ theorem norm_normalizedDFT_sub_taylorCoeff_le
     (fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ)
     (fourierCoeff_circleRestriction_neg H ρ r hH hr hrρ)
     (fun n ↦ by
-      simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, mul_comm, mul_left_comm,
-        mul_assoc] using Complex.norm_taylorCoeff_smul_pow_le H ρ M r hρ hH hM n
-        (r : ℂ) (by simp only [norm_real, Real.norm_eq_abs, abs_of_pos hr, le_refl])))
+      simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, sub_zero, smul_smul,
+        mul_comm, mul_left_comm, mul_assoc] using
+        hH.norm_taylorSeries_term_le hρ hM n (z := (r : ℂ))
+          (by simp [abs_of_pos hr])))
 
 end
 
