@@ -104,6 +104,8 @@ theorem lipschitzSimplexCompAffine_lipschitzSimplexCompAffine {k : ℕ}
   simp [← StdSimplex.comp_affineMapMk]
 
 /-- A face of an affine restriction is the affine restriction to the remaining vertices. -/
+-- Not a simp lemma: `Subfunctor.toFunctor_obj` rewrites the types inside the left-hand side first,
+-- so the `simpNF` linter rejects it.
 theorem δ_lipschitzSimplexCompAffine
     (σ : (lipschitzSingularSubcomplex Y).obj (.op ⦋n⦌))
     (v : Fin (m + 2) → StdSimplex ℝ (Fin (n + 1))) (i : Fin (m + 2)) :
