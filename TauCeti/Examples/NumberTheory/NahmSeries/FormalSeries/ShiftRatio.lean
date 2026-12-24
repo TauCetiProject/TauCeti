@@ -52,7 +52,7 @@ theorem nahmShiftRatio_zero_left_single (q : Rˣ) (j : ι) :
 theorem nahmShiftRatio_zero_left_neg_single_mul (q : Rˣ) (j : ι) :
     (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio q (-Pi.single j 1) *
       (1 - C ((q⁻¹ : Rˣ) : R) * X j) = 1 := by
-  have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio_mul_neg q (-Pi.single j 1)
+  have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio_mul_torusScale_neg q (-Pi.single j 1)
   rw [neg_neg, nahmShiftRatio_zero_left_single, map_sub, map_one, torusScale_X] at h
   simpa using h
 
@@ -62,7 +62,8 @@ theorem nahmShiftRatio_zero_left_two_nsmul_single (j : ι) :
       1 - X j ^ 2 := by
   rw [IsSymm.nahmShiftRatio_nsmul, Finset.prod_range_succ, Finset.prod_range_one,
     nahmShiftRatio_zero_left_single]
-  simp
+  simp only [zero_smul, torusScale_zero, RingHom.id_apply, one_smul, map_sub, map_one, torusScale_X,
+    Pi.single_eq_same, zpow_one, Units.val_neg, Units.val_one, map_neg]
   ring
 
 /-- For `A = 1` the shift ratio at a unit vector is the inverse of `1 - q * t j`. -/
@@ -125,7 +126,8 @@ theorem coeff_nahmShiftRatio_two_one_one_one (q : Rˣ) :
     simp
   rw [← sub_sub_cancel 1 (IsSymm.nahmShiftRatio _ q (Pi.single 0 1)), h₀, hcol, map_sub, mul_assoc,
     coeff_C_mul, X_def, coeff_add_monomial_mul, c₂, coeff_one, ite_eq_right (by simp)]
-  simp
+  simp only [of_apply, cons_val', cons_val_zero, cons_val_fin_one, zpow_ofNat, even_two,
+    Even.neg_pow, Units.val_pow_eq_pow_val]
   ring
 
 end TauCeti.Examples

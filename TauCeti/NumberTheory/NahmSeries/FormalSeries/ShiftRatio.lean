@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -123,16 +124,17 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
     (fun n ↦ LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow n.succ_ne_zero)
     (mul_invOfUnit (formalNahmSeries A q) 1 (by simp))
   have hq' : ((q⁻¹ : Kˣ) : K) ∈ φ.range :=
-    ⟨_, by simpa only [_root_.zpow_neg_one] using Units.map_val_zpow hq (-1)⟩
+    RingHom.mem_range.2 ⟨_, by simpa only [_root_.zpow_neg_one] using Units.map_val_zpow hq (-1)⟩
   -- The quotients over the fraction field have coefficients in `ℤ[T;T⁻¹]`.
   have hex (a : ι → ℤ) : ∃ f : MvPowerSeries ι ℤ[T;T⁻¹], MvPowerSeries.map φ f =
       torusScale q a (formalNahmSeries A q) * invOfUnit (formalNahmSeries A q) 1 := by
-    choose u hu using coeff_mem_of_torusScale_cocycle (S := φ.range) (q := q) ⟨_, hq⟩ hq'
+    have hmem := coeff_mem_of_torusScale_cocycle (S := φ.range) (RingHom.mem_range.2 ⟨_, hq⟩) hq'
       (s := fun j ↦ C (((-q) ^ A j j : Kˣ) : K) * X j) (v := A.col)
       (F := fun a ↦ torusScale q a (formalNahmSeries A q) * invOfUnit (formalNahmSeries A q) 1)
       (by simp) (fun j n ↦ by
         rw [coeff_C_mul, coeff_X, ← hneg]
-        exact mul_mem ⟨_, rfl⟩ (by split_ifs <;> simp)) h₁ h₂ h₃ a
+        exact mul_mem (RingHom.mem_range_self _ _) (by split_ifs <;> simp)) h₁ h₂ h₃ a
+    choose u hu using fun n ↦ RingHom.mem_range.1 (hmem n)
     let f : MvPowerSeries ι ℤ[T;T⁻¹] := u
     have hf (n : ι →₀ ℕ) : coeff n f = u n := coeff_apply f n
     exact ⟨f, MvPowerSeries.ext fun n ↦ by rw [coeff_map, hf, hu]⟩
@@ -147,9 +149,10 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
 
 /-- The *shift ratio* `R_a(t, q)` of the formal Nahm series `F_A` of a symmetric integral matrix
 `A`, for an integer vector `a` and any unit `q` of a commutative ring. It is the specialization at
-`q` of a power series over `ℤ[T;T⁻¹]`, and equals `σ^a F_A / F_A` wherever `F_A` satisfies its
-`q`-difference system (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity, where `F_A` has
-poles, `R_a` is still defined. It is characterized by `eq_nahmShiftRatio_iff`. -/
+`q` of a power series over `ℤ[T;T⁻¹]`, and equals `σ^a F_A / F_A` when every `1 - q ^ n` with `n > 0`
+is a unit (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity the denominators `(q; q)_n` of
+`F_A` are not invertible, but `R_a` is still defined. It is characterized by
+`eq_nahmShiftRatio_iff`. -/
 noncomputable def nahmShiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ)
     (a : ι → ℤ) : MvPowerSeries ι R :=
   MvPowerSeries.map (LaurentPolynomial.eval₂ (Int.castRingHom R) q)
@@ -237,7 +240,7 @@ theorem nahmShiftRatio_add_single [DecidableEq ι] (a : ι → ℤ) (j : ι) :
   linear_combination -hA.nahmShiftRatio q a * h
 
 /-- The inverse of `R_a` is `σ^a R_{-a}`. -/
-theorem nahmShiftRatio_mul_neg (a : ι → ℤ) :
+theorem nahmShiftRatio_mul_torusScale_neg (a : ι → ℤ) :
     hA.nahmShiftRatio q a * torusScale q a (hA.nahmShiftRatio q (-a)) = 1 := by
   rw [← nahmShiftRatio_add, add_neg_cancel, nahmShiftRatio_zero]
 
@@ -262,8 +265,7 @@ theorem nahmShiftRatio_inv [DecidableEq ι] (a : ι → ℤ) :
       ext i
       simp [Matrix.one_apply, Pi.single_apply, ← add_sub_assoc]
     have hu (k : ℤ) : (-q⁻¹) ^ k = -((-q) ^ (1 - k) * q⁻¹) := by
-      rw [← inv_neg, _root_.inv_zpow, _root_.zpow_sub, zpow_one, mul_right_comm, neg_mul,
-        mul_inv_cancel, neg_mul, one_mul, neg_neg]
+      rw [← mul_neg, ← inv_neg, ← _root_.zpow_sub_one, _root_.inv_zpow', sub_sub_cancel_left]
     have h := nahmShiftRatio_add_single hB q (-Pi.single j 1) j
     simp only [neg_add_cancel, nahmShiftRatio_zero, hcol, Matrix.sub_apply, Matrix.one_apply_eq,
       Pi.neg_apply, Pi.single_eq_same, _root_.zpow_neg_one] at h
@@ -293,11 +295,10 @@ private theorem nahmShiftRatio_nsmul_single_add_nsmul_col [DecidableEq ι] (j : 
   simp only [Units.val_mul, Units.val_pow_eq_pow_val, map_mul]
   ring
 
-/-- The `m`-fold iterate of the `q`-difference equation of the variable `t j`. The equation says
-that `F_A` is fixed by `σ_j + M`, where `M = (-q) ^ A j j * t j * σ^{A_{*, j}}`, and the two
-operators satisfy `σ_j M = q M σ_j`. So `F_A` is fixed by
-`(σ_j + M) ^ m = ∑ k ≤ m, [m k]_q M ^ k σ_j ^ (m - k)`, and dividing by `F_A` gives this sum. It
-holds at every unit `q`. -/
+/-- The `m`-fold iterate of the `q`-difference equation of the variable `t j`: at every unit `q`,
+`∑ k ≤ m, [m k]_q ((-q) ^ A j j) ^ k (q ^ A j j) ^ (k choose 2) t j ^ k R_{(m - k) e_j + k A_{*, j}}`
+is `1`. Where every `1 - q ^ n` with `n > 0` is a unit, this is the expansion of
+`(σ_j + M) ^ m F_A = F_A` divided by `F_A`, with `M = (-q) ^ A j j * t j * σ^{A_{*, j}}`. -/
 theorem sum_gaussianBinomial_mul_nahmShiftRatio [DecidableEq ι] (j : ι) (m : ℕ) :
     ∑ k ∈ Finset.range (m + 1), C (gaussianBinomial (q : R) m k *
         (((-q) ^ A j j) ^ k * (q ^ A j j) ^ k.choose 2 : Rˣ)) * X j ^ k *
@@ -355,11 +356,10 @@ theorem one_sub_nahmShiftRatio_nsmul_single [DecidableEq ι] [NoZeroDivisors R] 
     have := hq'.prod_range_pow_eq_neg_one_pow (Nat.pos_of_ne_zero hm)
     rw [Finset.prod_pow_eq_pow_sum, Finset.sum_range_id, ← Nat.choose_two_right] at this
     simpa using this
+  have hbase : (-q) ^ m * q ^ m.choose 2 = -1 := by
+    rw [hchoose, neg_pow, hq.pow_eq_one, mul_one, ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
   have hsign : ((-q) ^ A j j) ^ m * (q ^ A j j) ^ m.choose 2 = (-1) ^ A j j := by
-    have hcomm (u : Rˣ) (k : ℤ) (n : ℕ) : (u ^ k) ^ n = (u ^ n) ^ k := by
-      simpa only [zpow_natCast] using _root_.zpow_comm u k n
-    rw [hcomm, hcomm, ← _root_.mul_zpow, hchoose, neg_pow, hq.pow_eq_one, mul_one,
-      ← pow_add, Odd.neg_one_pow ⟨m, by ring⟩]
+    rw [zpow_pow_eq_of_pow_eq rfl, zpow_pow_eq_of_pow_eq rfl, ← _root_.mul_zpow, hbase]
   -- At a primitive `m`-th root of unity only the first and the last term of the sum survive.
   have h := sum_gaussianBinomial_mul_nahmShiftRatio hA q j m
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
@@ -391,7 +391,7 @@ theorem nahmShiftRatio_nsmul_eq_expand [NoZeroDivisors R] {m : ℕ} (hq : IsPrim
 
 /-- The shift ratio `R_a` as a unit of the power series ring, with inverse `σ^a R_{-a}`. -/
 noncomputable def nahmShiftRatioUnit (a : ι → ℤ) : (MvPowerSeries ι R)ˣ :=
-  Units.mkOfMulEqOne _ _ (nahmShiftRatio_mul_neg hA q a)
+  Units.mkOfMulEqOne _ _ (nahmShiftRatio_mul_torusScale_neg hA q a)
 
 /-- The underlying power series of `nahmShiftRatioUnit`. -/
 @[simp]
