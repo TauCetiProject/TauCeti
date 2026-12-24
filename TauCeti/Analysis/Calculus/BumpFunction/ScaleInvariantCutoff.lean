@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
 
 /-!
@@ -90,8 +91,6 @@ theorem exists_contDiff_cutoff_norm_mul_norm_fderiv_le {ρ η : ℝ} (hρ : 0 < 
         (-(deriv ψ ‖x‖ • fderiv ℝ (fun x : E ↦ ‖x‖) x)) x :=
       ((hψ.differentiable (by simp) ‖x‖).hasDerivAt.comp_hasFDerivAt x
         ((contDiffAt_norm ℝ (n := 1) hx).differentiableAt one_ne_zero).hasFDerivAt).const_sub 1
-    have hnorm : ‖fderiv ℝ (fun x : E ↦ ‖x‖) x‖ ≤ 1 := by
-      simpa using norm_fderiv_le_of_lipschitz ℝ (x₀ := x) (lipschitzWith_one_norm (E := E))
     rw [hd.fderiv, norm_neg, norm_smul,
       Real.norm_of_nonneg (deriv_logCutoffProfile_nonneg hε h2 _)]
     calc ‖x‖ * (deriv ψ ‖x‖ * ‖fderiv ℝ (fun x : E ↦ ‖x‖) x‖)
@@ -99,6 +98,7 @@ theorem exists_contDiff_cutoff_norm_mul_norm_fderiv_le {ρ η : ℝ} (hρ : 0 < 
           gcongr
           · exact div_nonneg logCutoffConst_pos.le (by positivity)
           · exact deriv_logCutoffProfile_le hε h4 (norm_nonneg x)
+          · exact norm_fderiv_norm_le x
       _ = logCutoffConst / Real.log (ρ / ε) := by field_simp
       _ ≤ η := hεη
 

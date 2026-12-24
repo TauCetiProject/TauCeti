@@ -105,9 +105,13 @@ private theorem exists_pos_forall_le_inner_fderiv {q : ℝ × E → E} (hq : Con
   -- The bilinear forms `⟪Dq_t(x) v, w⟫` are uniformly coercive at `x = 0`, then for `x` near `0`.
   let b : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ := fun p ↦
     (innerSL ℝ).comp (fderiv ℝ (fun x ↦ q (p.1, x)) p.2)
+  have hb_apply (p : ℝ × E) (v w : E) :
+      b p v w = ⟪fderiv ℝ (fun x ↦ q (p.1, x)) p.2 v, w⟫ := by
+    simp [b]
   have hb : Continuous b := continuous_const.clm_comp hD
   obtain ⟨c, hc, hc0⟩ := hT.exists_pos_forall_mul_norm_sq_le (b := fun t ↦ b (t, 0))
-    (hb.comp (Continuous.prodMk_left 0)).continuousOn hpos
+    (hb.comp (Continuous.prodMk_left 0)).continuousOn
+    fun t ht v hv ↦ by simpa only [hb_apply] using hpos t ht v hv
   have hev := hT.eventually_forall_mul_norm_sq_le (L := univ) hb.continuousOn (mem_univ 0)
     (half_lt_self hc) hc0
   rw [nhdsWithin_univ] at hev
@@ -126,7 +130,7 @@ private theorem exists_pos_forall_le_inner_fderiv {q : ℝ × E → E} (hq : Con
       simpa [h0 t ht] using this
     calc ‖q (t, x) - x‖ ≤ ‖q (t, x)‖ + ‖x‖ := norm_sub_le _ _
       _ ≤ (max L 0 + 1) * ‖x‖ := by linarith
-  · exact hball x (mem_ball_zero_iff.2 ((hx.trans (min_le_left _ _)).trans_lt
+  · simpa only [hb_apply] using hball x (mem_ball_zero_iff.2 ((hx.trans (min_le_left _ _)).trans_lt
       (half_lt_self hρ))) t ht v
 
 /-- **Cutting a family of germs off towards the identity.** Let `q t` be a `C¹` family of maps

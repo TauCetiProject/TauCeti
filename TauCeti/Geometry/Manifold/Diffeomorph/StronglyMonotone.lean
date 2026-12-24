@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Manifold.Diffeomorph
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.FDeriv.StronglyMonotone
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
@@ -23,8 +23,9 @@ monotone, `c ‖x - y‖² ≤ ⟪f x - f y, x - y⟫`, so it expands distances 
 `TauCeti.Analysis.Calculus.FDeriv.StronglyMonotone`). If `E` is a Hilbert space
 and `f` is `C^n`, `1 ≤ n`, then `f` is a `C^n` diffeomorphism of `E`
 (`ContDiff.exists_diffeomorph_coe_eq_of_le_inner_fderiv`): its derivatives are invertible
-(`ContinuousLinearMap.isInvertible_of_coercive`), so its range is open, and its range is closed
-because `f` is continuous and expands distances (`AntilipschitzWith.isClosed_range_of_continuous`).
+(`ContinuousLinearMap.isInvertible_of_coercive`), so `f` is a local diffeomorphism and its range is
+open, and its range is closed because `f` is continuous and expands distances
+(`AntilipschitzWith.isClosed_range_of_continuous`).
 
 Unlike a perturbation of the identity (`LipschitzWith.idAddDiffeomorph`), such a map need not be
 close to the identity: the condition is convex in `f`, so it is suited to interpolating between
@@ -57,21 +58,17 @@ theorem _root_.ContDiff.exists_diffeomorph_coe_eq_of_le_inner_fderiv {n : ℕ∞
   have hd := hf.differentiable (zero_lt_one.trans_le hn).ne'
   have hexp := mul_norm_sub_le_norm_sub_of_le_inner_fderiv hd h
   choose e he using fun x ↦ (fderiv ℝ f x).isInvertible_of_coercive hc (by simpa using h x)
-  have hopen : IsOpenMap f := isOpenMap_of_hasStrictFDerivAt_equiv (f' := e) fun x ↦ by
-    rw [he]
-    exact hf.contDiffAt.hasStrictFDerivAt_fderiv (zero_lt_one.trans_le hn).ne'
+  have hloc : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) n f := fun x ↦
+    isLocalDiffeomorphAt_of_fderiv_eq hf.contDiffOn isOpen_univ (mem_univ x) hn (he x)
   have hanti : AntilipschitzWith (Real.toNNReal c⁻¹) f := .of_le_mul_dist fun x y ↦ by
     rw [Real.coe_toNNReal _ (inv_nonneg.2 hc.le), dist_eq_norm, dist_eq_norm, le_inv_mul_iff₀ hc]
     exact hexp x y
   have hsurj : Function.Surjective f := by
     rw [← range_eq_univ]
     exact IsClopen.eq_univ ⟨hanti.isClosed_range_of_continuous hf.continuous,
-      hopen.isOpen_range⟩ (range_nonempty f)
-  let φ : E ≃ₜ E := (Equiv.ofBijective f ⟨hanti.injective, hsurj⟩).toHomeomorphOfContinuousOpen
-    hf.continuous hopen
-  exact ⟨⟨φ.toEquiv, hf.contMDiff, (φ.contDiff_symm (f₀' := e) (fun x ↦ by
-    rw [he]
-    exact (hd x).hasFDerivAt) hf).contMDiff⟩, rfl⟩
+      hloc.isOpen_range⟩ (range_nonempty f)
+  exact ⟨hloc.diffeomorphOfBijective ⟨hanti.injective, hsurj⟩,
+    hloc.coe_diffeomorphOfBijective _⟩
 
 /-- There is a smooth diffeomorphism of `E` which scales the closed ball of radius `ρ` by a given
 factor `κ ∈ (0, 1]` and is the identity off the open ball of radius `ρ' > ρ`. -/
