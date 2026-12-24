@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.LocalLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.CompletedLattice
+
+/-!
+# Extension of horizontal maps from completed local data
+
+On an integral locally Noetherian scheme of dimension at most one, the scalar extensions of
+a rational horizontal map at codimension-one points detect whether it extends regularly.
+-/
+
+public section
+
+open CategoryTheory
+open scoped AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.RationalDifferenceConnection
+
+open _root_.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+universe u
+
+variable {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X] {σ : X ≅ X}
+  (hX : ∀ y : X, Order.coheight y ≤ 1) {E F : RationalDifferenceConnection σ}
+
+include hX
+
+/-- A rational horizontal map extends uniquely iff the extended generic maps preserve
+the completed lattices at codimension-one points. -/
+theorem existsUnique_toWithRationalHom_map_eq_iff_map_completedLocalLattice_le
+    (f : (toWithRationalHom σ).obj E ⟶ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ⟶ F, (toWithRationalHom σ).map φ = f) ↔
+      ∀ p : CodimensionOnePoint X,
+        (E.bundle.completedLocalLattice p).map
+          (((WithRationalHom.fiberMap f).hom.hom.restrictScalars (X.stalkSubring p)).baseChange
+            (X.completedStalkSubring p)) ≤ F.bundle.completedLocalLattice p := by
+  rw [existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint hX]
+  refine forall_congr' fun p ↦ ?_
+  exact (map_completedLocalLattice_le_iff (p : X) (WithRationalHom.fiberMap f)).symm
+
+/-- A rational horizontal isomorphism extends uniquely iff the extended generic maps
+carry the completed lattices onto the target lattices at codimension-one points. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_map_completedLocalLattice_eq
+    (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
+    (∃! φ : E ≅ F, (toWithRationalHom σ).mapIso φ = e) ↔
+      ∀ p : CodimensionOnePoint X,
+        (E.bundle.completedLocalLattice p).map
+          (((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring p)).baseChange
+            (X.completedStalkSubring p)) = F.bundle.completedLocalLattice p := by
+  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦
+    (map_completedLocalLattice_eq_iff p (WithRationalHom.fiberMap e.hom)).symm
+
+end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

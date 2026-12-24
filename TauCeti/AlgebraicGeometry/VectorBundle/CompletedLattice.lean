@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
+public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.RingTheory.AdicCompletion.Flat.Basic
+public import TauCeti.RingTheory.AdicCompletion.Submodule
+
+/-!
+# Completed local lattices of vector bundles
+
+We extend the generic fiber by scalars to the completed local ring. Its distinguished
+submodule is the completion of the local lattice. Faithful flatness detects regularity.
+-/
+
+public section
+
+open CategoryTheory
+open scoped AlgebraicGeometry TensorProduct
+
+universe u
+
+namespace AlgebraicGeometry.Scheme
+
+variable (X : Scheme.{u}) [IsIntegral X] (x : X)
+
+instance isLocalRing_stalkSubring : IsLocalRing (X.stalkSubring x) :=
+  (X.stalkSubringEquiv x).isLocalRing
+
+instance isNoetherianRing_stalkSubring [IsLocallyNoetherian X] :
+    IsNoetherianRing (X.stalkSubring x) :=
+  isNoetherianRing_of_ringEquiv _ (X.stalkSubringEquiv x)
+
+/-- The maximal-ideal completion of the local ring viewed inside the function field. -/
+abbrev completedStalkSubring :=
+  AdicCompletion (IsLocalRing.maximalIdeal (X.stalkSubring x)) (X.stalkSubring x)
+
+end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry
+
+variable {X : Scheme.{u}} [IsIntegral X] (E : FiniteLocallyFreeSheaf X) (x : X)
+
+/-- The span of the local lattice in the scalar extension of the generic fiber. -/
+noncomputable def completedLocalLattice :
+    Submodule (X.completedStalkSubring x)
+      (X.completedStalkSubring x ⊗[X.stalkSubring x] ((genericFiber X).obj E).obj) :=
+  (E.localLattice x).baseChange _
+
+variable [IsLocallyNoetherian X]
+
+/-- The completed lattice is canonically the adic completion of the original lattice. -/
+noncomputable def completedLocalLatticeEquiv :
+    AdicCompletion (IsLocalRing.maximalIdeal (X.stalkSubring x)) (E.localLattice x) ≃ₗ[
+      X.completedStalkSubring x] E.completedLocalLattice x := by
+  have := Submodule.IsLattice.finite X.functionField (E.localLattice x)
+  exact (E.localLattice x).adicCompletionEquivBaseChange _
+
+variable {E} {F : FiniteLocallyFreeSheaf X}
+
+/-- A generic map carries one completed lattice into the other exactly when it preserves
+the original lattices. -/
+theorem map_completedLocalLattice_le_iff
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
+    (E.completedLocalLattice x).map
+      ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) ≤
+        F.completedLocalLattice x ↔ ∀ v ∈ E.localLattice x, f.hom v ∈ F.localLattice x := by
+  unfold completedLocalLattice
+  rw [← Submodule.baseChange_map, Submodule.baseChange_le_iff, Submodule.map_le_iff_le_comap]
+  rfl
+
+/-- Equality of the image with the target lattice can also be tested after completion. -/
+theorem map_completedLocalLattice_eq_iff
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
+    (E.completedLocalLattice x).map
+      ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) =
+        F.completedLocalLattice x ↔
+      (E.localLattice x).map (f.hom.hom.restrictScalars (X.stalkSubring x)) = F.localLattice x := by
+  unfold completedLocalLattice
+  rw [← Submodule.baseChange_map, Submodule.baseChange_inj]
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
