@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.InfinitelyDivisible.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -34,8 +33,7 @@ In terms of the characteristic function `φ` of `μ`, the stability relation for
 reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is stable with index
 `2` and a nondegenerate Cauchy law is stable with index `1`. Taking moduli removes the centering:
 `‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for `n ≥ 1`. This extends to nonnegative real exponents by
-continuity, so the index alone determines the modulus of `φ` up to a scale:
-`‖φ(t)‖ = exp (-c |t| ^ α)` for some `c > 0`.
+continuity.
 
 ## Main definitions
 
@@ -61,8 +59,7 @@ continuity, so the index alone determines the modulus of `φ` up to a scale:
 * `TauCeti.IsStableLawWithIndex.index_pos`: the index of a stable law is positive.
 * `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`: `‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for
   real `r ≥ 0`, where `φ` is the characteristic function of a stable law with index `α`.
-* `TauCeti.IsStableLawWithIndex.exists_norm_charFun_eq`: the characteristic function of a stable
-  law with index `α` has modulus `exp (-c |t| ^ α)` for some `c > 0`.
+* `TauCeti.IsStableLawWithIndex.index_unique`: a law is stable with at most one index.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
   with index `2`.
 * `TauCeti.isStableLawWithIndex_one_cauchyMeasure`: a Cauchy law with nonzero scale is stable
@@ -320,20 +317,21 @@ theorem IsStableLawWithIndex.norm_charFun_rpow_mul (h : IsStableLawWithIndex α 
   · simp [h0, Real.zero_rpow (inv_ne_zero hα.ne')]
   · rw [hpow h0]
 
-/-- **The modulus of a stable characteristic function.** If `μ` is stable with index `α`, then
-`‖φ(t)‖ = exp (-c |t| ^ α)` for some `c > 0`, where `φ` is the characteristic function of `μ`. -/
-theorem IsStableLawWithIndex.exists_norm_charFun_eq (h : IsStableLawWithIndex α μ) :
-    ∃ c > 0, ∀ t : ℝ, ‖charFun μ t‖ = Real.exp (-(c * |t| ^ α)) := by
+/-! ### Uniqueness of the index -/
+
+/-- A law is stable with at most one index. -/
+theorem IsStableLawWithIndex.index_unique {α' : ℝ} (h : IsStableLawWithIndex α μ)
+    (h' : IsStableLawWithIndex α' μ) : α = α' := by
   have := h.isProbabilityMeasure
-  have hα := h.index_pos
-  have hpos : 0 < ‖charFun μ 1‖ :=
-    norm_pos_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero 1)
-  have habs (t : ℝ) : ‖charFun μ t‖ = ‖charFun μ 1‖ ^ (|t| ^ α) := by
-    rw [← h.norm_charFun_rpow_mul (by positivity), Real.rpow_rpow_inv (abs_nonneg t) hα.ne',
-      mul_one, Measure.norm_charFun_abs]
-  refine ⟨-Real.log ‖charFun μ 1‖,
-    neg_pos.2 (Real.log_neg hpos (h.isStableLaw.norm_charFun_lt_one one_ne_zero)), fun t ↦ ?_⟩
-  rw [habs, Real.rpow_def_of_pos hpos, neg_mul, neg_neg]
+  obtain ⟨b, hb⟩ := h.exists_iidSumLaw_eq_map two_pos
+  obtain ⟨b', hb'⟩ := h'.exists_iidSumLaw_eq_map two_pos
+  -- The law of a sum of two independent draws determines the factor `2 ^ (1 / α)`.
+  have heq : ((2 : ℕ) : ℝ) ^ α⁻¹ = ((2 : ℕ) : ℝ) ^ α'⁻¹ :=
+    (eq_and_eq_of_affineMap_eq (μ := μ.toProbabilityMeasure) h.not_isDegenerate
+      (by positivity) (by positivity) (ProbabilityMeasure.toMeasure_injective
+        (by simpa only [toMeasure_affineMap, Measure.coe_toProbabilityMeasure] using
+          hb.symm.trans hb'))).1
+  exact inv_injective ((Real.rpow_right_inj (by norm_num) (by norm_num)).1 heq)
 
 /-! ### Examples -/
 

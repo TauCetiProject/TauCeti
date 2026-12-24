@@ -10,8 +10,6 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Probability.IdentDistrib
-public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import Mathlib.MeasureTheory.Measure.LevyConvergence
@@ -71,8 +69,6 @@ convolution and affine closure follow from convolution-power algebra.
   inner product space, symmetrized sums of draws from a probability law converge in distribution
   to the difference of two independent draws from a probability law `ν` exactly when these moduli
   converge to `‖charFun ν t‖` for every `t`.
-* `ProbabilityTheory.iIndepFun.map_sum_range_eq_iidSumLaw`: the sum `X 0 + ⋯ + X (n - 1)` of
-  independent identically distributed random variables has law `iidSumLaw (P.map (X 0)) n`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
@@ -143,17 +139,6 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
-
-/-- For independent identically distributed `X 0, X 1, …`, the sum `X 0 + ⋯ + X (n - 1)` has the
-law of the sum of `n` independent draws from the law of `X 0`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.map_sum_range_eq_iidSumLaw [MeasurableAdd₂ α]
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → α} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) :
-    P.map (fun ω ↦ ∑ i ∈ Finset.range n, X i ω) = iidSumLaw (P.map (X 0)) n := by
-  have := hindep.isProbabilityMeasure
-  simpa [iidSumLaw_eq_convolutionPower, Finset.sum_fn] using
-    (hindep.hasLaw_finset_sum_convolutionPower
-      (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) (Finset.range n)).map_eq
 
 /-- The sum law of finitely many draws from a finite measure is finite. -/
 instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :

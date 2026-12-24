@@ -8,8 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
-import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -34,7 +33,7 @@ variance is finite. The exponent `θ α` can be any number less than `α`. The u
 
 Stability gives `r > 1` with `‖ψ(r t)‖ = ‖ψ(t)‖ ^ 2`, namely `r = 2 ^ (1 / α)`. For large `n` and
 `t` in a compact set without `0`, this and the uniform convergence give
-`‖φ(r u)‖ ≤ ‖φ(u)‖ ^ κ` at `u = t / a n`, for a given `κ < 2`. Since `a` is unbounded and
+`‖φ(r u)‖ ≤ ‖φ(u)‖ ^ κ` at `u = t / a n`, for a given `κ < 2`. Since `|a n| → ∞` and
 `|a (n + 1)| = O(|a n|)`, one compact set of `t` is enough to reach every small `u ≠ 0`. Iterating,
 `‖φ(r ^ k u)‖ ≤ ‖φ(u)‖ ^ (κ ^ k)` as long as `|r ^ k u| ≤ δ`. A frequency `t` with
 `1 ≤ |t| ≤ δ |a n|` is `r ^ k s` with `1 ≤ |s| ≤ r`, where `‖φ(s / a n)‖ ^ n ≤ η < 1`, so
@@ -82,10 +81,9 @@ private theorem tendsto_norm_charFun_div_pow (t : ℝ) :
 
 /-- The norming constants are eventually nonzero. -/
 private theorem eventually_ne_zero (hν : IsStableLaw ν) :
-    ∀ᶠ n in atTop, a n ≠ 0 := by
-  filter_upwards [(tendsto_norm_charFun_div_pow h 1).eventually_ne
-    (hν.norm_charFun_lt_one one_ne_zero).ne] with n hn h0
-  simp [h0] at hn
+    ∀ᶠ n in atTop, a n ≠ 0 :=
+  ((tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate
+    (tendsto_norm_charFun_div_pow h)).eventually_gt_atTop 0).mono fun _ ↦ abs_pos.1
 
 /-- The norming constants satisfy `|a (n + 1)| ≤ K |a n|` for large `n`. -/
 private theorem exists_eventually_abs_succ_le (hν : IsStableLaw ν) :
@@ -115,31 +113,6 @@ private theorem exists_eventually_abs_succ_le (hν : IsStableLaw ν) :
   rw [← pow_mul]
   exact pow_le_pow_of_le_one (norm_nonneg _) (norm_charFun_le_one _) (by omega)
 
-/-- The norming constants are unbounded. -/
-private theorem frequently_lt_abs (hν : IsStableLaw ν) (M : ℝ) :
-    ∃ᶠ n in atTop, M < |a n| := by
-  have := hν.isProbabilityMeasure
-  intro hM
-  simp only [not_lt] at hM
-  -- Otherwise `‖φ(v)‖ ^ n = ‖φ((v a n) / a n)‖ ^ n` stays away from `0`, so `‖φ(v)‖ = 1`.
-  have hφ (v : ℝ) : ‖charFun μ v‖ = 1 := by
-    obtain ⟨m, hm0, hm⟩ := (isCompact_closedBall (0 : ℝ) (|v| * M)).exists_forall_le'
-      (f := fun s ↦ ‖charFun ν s‖) (by fun_prop)
-      fun s _ ↦ norm_pos_iff.2 (hν.isInfinitelyDivisible.charFun_ne_zero s)
-    have hlow :=
-      (isCompact_closedBall (0 : ℝ) (|v| * M)).eventually_forall_mem_of_tendsto_prod_nhds
-        (f := fun n t ↦ ‖charFun μ (t / a n)‖ ^ n) isOpen_Ioi (fun t _ ↦ h t)
-        (fun t ht ↦ (half_lt_self hm0).trans_le (hm t ht))
-    by_contra hv
-    refine (half_pos hm0).not_ge (ge_of_tendsto (tendsto_pow_atTop_nhds_zero_of_lt_one
-      (norm_nonneg _) ((norm_charFun_le_one v).lt_of_ne hv)) ?_)
-    filter_upwards [hM, eventually_ne_zero h hν, hlow] with n hn han hnm
-    simpa [han] using (hnm (v * a n) (by
-      rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_mul]; gcongr)).le
-  refine (hν.norm_charFun_lt_one one_ne_zero).ne
-    (tendsto_nhds_unique (tendsto_norm_charFun_div_pow h 1) ?_)
-  simp [hφ]
-
 /-- There is `K` such that every small `u ≠ 0` is `t / a n` with `1 ≤ |t| ≤ K` and `n` as large as
 prescribed. -/
 private theorem exists_forall_eventually_exists_abs_mul_mem (hν : IsStableLaw ν) :
@@ -154,7 +127,9 @@ private theorem exists_forall_eventually_exists_abs_mul_mem (hν : IsStableLaw �
   filter_upwards [hsmall, self_mem_nhdsWithin] with u hu hu0
   -- Take the first `n ≥ N₁` with `|u a n| ≥ 1`.
   have hex : ∃ k, 1 ≤ |u * a (N₁ + k)| := by
-    obtain ⟨n, hn, hna⟩ := frequently_atTop.1 (frequently_lt_abs h hν |u|⁻¹) N₁
+    have ha := tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate
+      (tendsto_norm_charFun_div_pow h)
+    obtain ⟨n, hna, hn⟩ := ((ha.eventually_gt_atTop |u|⁻¹).and (eventually_ge_atTop N₁)).exists
     refine ⟨n - N₁, ?_⟩
     rw [Nat.add_sub_cancel' hn, abs_mul]
     exact ((inv_lt_iff_one_lt_mul₀' (abs_pos.2 hu0)).1 hna).le
