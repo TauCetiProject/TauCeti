@@ -51,28 +51,6 @@ namespace PowerSeries
 
 variable {S : Type*} [CommRing S] [Algebra ℚ S] {R : Subring S}
 
-omit [Algebra ℚ S] in
-/-- The binomial expansion of `(1 + n ^ (j + 1) Y) ^ n` with the factor `n ^ (j + 2)` of every
-nonconstant term pulled out. -/
-private theorem one_add_pow_mul_pow_eq (n j : ℕ) (Y : S⟦X⟧) :
-    (1 + (n : S⟦X⟧) ^ (j + 1) * Y) ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * (Y + ∑ i ∈ range (n - 1),
-      C ((n.choose (i + 2) * n ^ (i * (j + 1) + j) : ℕ) : S) * Y ^ (i + 2)) := by
-  rcases n with _ | k
-  · simp
-  rw [add_comm, add_pow, sum_range_succ', sum_range_succ', Nat.add_sub_cancel, mul_add, mul_sum]
-  have hterm : ∀ i ∈ range k, (((k + 1 : ℕ) : S⟦X⟧) ^ (j + 1) * Y) ^ (i + 1 + 1) *
-      1 ^ (k + 1 - (i + 1 + 1)) * ((k + 1).choose (i + 1 + 1) : S⟦X⟧) =
-      ((k + 1 : ℕ) : S⟦X⟧) ^ (j + 2) *
-        (C (((k + 1).choose (i + 2) * (k + 1) ^ (i * (j + 1) + j) : ℕ) : S) * Y ^ (i + 2)) := by
-    intro i _
-    rw [map_natCast, Nat.cast_mul, Nat.cast_pow, one_pow, mul_one]
-    generalize ((k + 1 : ℕ) : S⟦X⟧) = m
-    ring
-  rw [sum_congr rfl hterm]
-  simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.choose_one_right, zero_add,
-    pow_one, Nat.cast_one]
-  ring
-
 /-- **One root.** If `g ∈ X R⟦X⟧`, the binomial `n`-th root of `1 + n ^ (j + 2) g` is
 `1 + n ^ (j + 1) Y` for some `Y ∈ X R⟦X⟧`. -/
 private theorem exists_binomialPow_inv_eq_one_add_pow_mul {g : S⟦X⟧} (hg₀ : constantCoeff g = 0)

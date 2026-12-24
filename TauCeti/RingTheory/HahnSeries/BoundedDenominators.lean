@@ -45,6 +45,11 @@ The proof clears one prime factor `p` of the denominator at a time: reducing an 
 modulo `p` lands in the Hahn series over the domain `R ⧸ (p)`, which have no nonzero nilpotent
 elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
 
+A power series `f`, read as a Hahn or Laurent series through `HahnSeries.ofPowerSeries`, has
+bounded denominators exactly when one non-zero-divisor clears the denominators of all its
+coefficients (`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff`), so the root property applies
+to power series too.
+
 ## Main definitions
 
 * `HahnSeries.HasBoundedDenominators R x`: some non-zero-divisor of `R` makes every coefficient of
@@ -63,6 +68,11 @@ elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
 * `HahnSeries.hasBoundedDenominators_single_of_mem_bot`: over `ℤ`, a monomial with coefficient in
   the prime subfield, such as a rational constant, has bounded denominators.
 * `HahnSeries.HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow`: the root property.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff`: bounded denominators of a power series,
+  read as a Hahn series, in terms of its coefficients.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow`: the root property
+  for power series: a power series some power of which is integral has bounded denominators
+  exactly when it is integral.
 
 ## References
 
@@ -265,5 +275,32 @@ theorem HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow {x : A⟦�
     rw [← map_mul, this]
 
 end Domain
+
+section PowerSeries
+
+variable [Semiring Γ] [PartialOrder Γ] [IsStrictOrderedRing Γ]
+
+/-- A power series, read as a Hahn series, has bounded denominators exactly when one
+non-zero-divisor `d` makes all its coefficients `d • coeff n f` integral. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {f : PowerSeries A} : (ofPowerSeries Γ A f).HasBoundedDenominators R ↔
+      ∃ d ∈ nonZeroDivisors R, ∀ n, IsInteger R (d • PowerSeries.coeff n f) := by
+  rw [ofPowerSeries_apply, hasBoundedDenominators_embDomain_iff, hasBoundedDenominators_iff]
+  simp only [coeff_toPowerSeries_symm]
+
+/-- **The root property for power series.** Over a unique factorization domain `R`, let `f` be a
+power series some power `f ^ n`, `n ≠ 0`, of which has integral coefficients. Then `f` has bounded
+denominators exactly when it has integral coefficients. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow [CommRing R] [IsDomain R]
+    [UniqueFactorizationMonoid R] [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A]
+    {f : PowerSeries A} {n : ℕ} (hn : n ≠ 0)
+    (hfn : ∀ k, IsInteger R (PowerSeries.coeff k (f ^ n))) :
+    (ofPowerSeries Γ A f).HasBoundedDenominators R ↔ ∀ k, IsInteger R (PowerSeries.coeff k f) := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hasBoundedDenominators_ofPowerSeries_iff.mpr
+    ⟨1, one_mem _, fun k ↦ by simpa using hf k⟩⟩
+  rw [ofPowerSeries_apply, hasBoundedDenominators_embDomain_iff] at hf
+  exact hf.isInteger_coeff_of_isInteger_coeff_pow hn fun k ↦ by simpa [← map_pow] using hfn k
+
+end PowerSeries
 
 end HahnSeries
