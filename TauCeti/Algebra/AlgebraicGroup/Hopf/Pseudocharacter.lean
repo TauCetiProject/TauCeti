@@ -100,13 +100,13 @@ variable {N : Type*} [CommSemiring N] [Bialgebra O N] {r : C →ₐc[O] N} {Γ A
 /-- The restriction of a relative pseudocharacter to the functions that are invariant under
 conjugation by all of `H`. -/
 def toPseudocharacter (Θ : RelativePseudocharacter r Γ A) : Pseudocharacter O C Γ A :=
-  Θ.restrict fun _ ↦ tupleInvariants_le_tupleInvariantsAlong r
+  Θ.restrict fun _ ↦ r.tupleInvariants_le_tupleInvariantsAlong
 
 @[simp]
 theorem toPseudocharacter_apply (Θ : RelativePseudocharacter r Γ A) {n : ℕ}
-    (f : tupleInvariantsAlong (BialgHom.id O C) (Fin n)) (γ : Fin n → Γ) :
+    (f : (BialgHom.id O C).tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ) :
     Θ.toPseudocharacter.toAlgHom n f γ = Θ.toAlgHom n
-      (Subalgebra.inclusion (tupleInvariants_le_tupleInvariantsAlong r) f) γ :=
+      (Subalgebra.inclusion (r.tupleInvariants_le_tupleInvariantsAlong) f) γ :=
   restrict_apply _ _ _ _
 
 /-- The restriction of the relative pseudocharacter of a homomorphism `ρ` is the pseudocharacter

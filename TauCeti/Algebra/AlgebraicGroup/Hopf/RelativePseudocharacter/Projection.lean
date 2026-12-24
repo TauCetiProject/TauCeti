@@ -122,7 +122,7 @@ theorem HasProjection.comap (h : Θ.HasProjection hp η) (f : Γ' →* Γ) :
 theorem HasProjection.restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
     {hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x)}
     {Θ : RelativePseudocharacter r' Γ A} (h : Θ.HasProjection hp' η)
-    (hr : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n)) :
+    (hr : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n)) :
     (Θ.restrict hr).HasProjection hp η := fun n q γ ↦ by
   rw [restrict_apply, inclusion_componentIdempotent hp hp']
   exact h n q γ

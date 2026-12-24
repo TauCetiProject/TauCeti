@@ -50,7 +50,7 @@ of the preimage of `q` under `H^ι → Q^ι`. Here `p` is the map of the project
 coordinate algebras. By the hypothesis `hp` the projection is trivial on `N`, so `e_q` is invariant
 under conjugation by `N`. -/
 def componentIdempotent (hp : ∀ x, r (p x) = algebraMap O N (Coalgebra.counit x)) (q : ι → Q) :
-    tupleInvariantsAlong r ι :=
+    r.tupleInvariantsAlong ι :=
   ⟨tprod O fun i ↦ p (ConstantGroup.delta O Q (q i)),
     mem_tupleInvariantsAlong_iff.mpr fun S _ _ g x ↦ by
       have h (i : ι) : BialgHom.mapDomain p
@@ -81,14 +81,14 @@ theorem tupleEval_componentIdempotent (q : ι → Q) (x : ι → WithConv (C →
 /-- The inclusion of algebras of invariant functions preserves the component idempotents. -/
 theorem inclusion_componentIdempotent {N' : Type*} [CommSemiring N'] [Bialgebra O N']
     {r' : C →ₐc[O] N'} (hp' : ∀ x, r' (p x) = algebraMap O N' (Coalgebra.counit x))
-    (h : tupleInvariantsAlong r ι ≤ tupleInvariantsAlong r' ι) (q : ι → Q) :
+    (h : r.tupleInvariantsAlong ι ≤ r'.tupleInvariantsAlong ι) (q : ι → Q) :
     Subalgebra.inclusion h (componentIdempotent hp q) = componentIdempotent hp' q :=
   (rfl)
 
 /-- The functions `e_q` for all tuples `q` are complete orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_componentIdempotent [Fintype Q] :
     CompleteOrthogonalIdempotents
-      (componentIdempotent hp : (ι → Q) → tupleInvariantsAlong r ι) := by
+      (componentIdempotent hp : (ι → Q) → r.tupleInvariantsAlong ι) := by
   have hδ := ConstantGroup.completeOrthogonalIdempotents_map_delta O Q
     (p : ConstantGroup.coordinateRing O Q →+* C)
   refine CompleteOrthogonalIdempotents.iff_ortho_complete.mpr

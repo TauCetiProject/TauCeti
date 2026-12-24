@@ -15,10 +15,10 @@ Evaluation on a universal tuple defines invariants for every finite index type. 
 and multiplication of the last two entries induce pullbacks on the invariant algebras.
 
 The group that conjugates can be different from the group of the tuples. For a homomorphism
-`N → H` of affine groups, `tupleInvariantsAlong` is the algebra `O[H^ι]^N` of functions that are
-invariant under conjugation by `N`. The main example is the identity component of `H`. The algebra
-`tupleInvariants` is the case of the identity of `H`. The pullbacks `reindexInvariants` and
-`mergeInvariants` are defined for all homomorphisms `N → H`.
+`N → H` of affine groups, `BialgHom.tupleInvariantsAlong` is the algebra `O[H^ι]^N` of functions
+that are invariant under conjugation by `N`. The main example is the identity component of `H`.
+The algebra `tupleInvariants` is the case of the identity of `H`. The pullbacks
+`reindexInvariants` and `mergeInvariants` are defined for all homomorphisms `N → H`.
 -/
 
 public section
@@ -142,7 +142,7 @@ variable {N : Type x} [CommSemiring N] [Bialgebra O N]
 by `N`, for the homomorphism `N → H` of affine groups with the map `r` on coordinate algebras: the
 conjugate of the universal tuple by the image of the universal point of `N` has the same value as
 the universal tuple. -/
-def tupleInvariantsAlong (r : C →ₐc[O] N) (ι : Type w) [Fintype ι] [DecidableEq ι] :
+def _root_.BialgHom.tupleInvariantsAlong (r : C →ₐc[O] N) (ι : Type w) [Fintype ι] [DecidableEq ι] :
     Subalgebra O (⨂[O] _ : ι, C) :=
   AlgHom.equalizer
     (tupleEval fun i ↦
@@ -157,7 +157,7 @@ variable {r : C →ₐc[O] N}
 
 /-- The value of a function in `O[H^ι]^N` does not change when the tuple is conjugated by the image
 of a point of `N`. -/
-theorem tupleEval_conj_mapDomain {f : ⨂[O] _ : ι, C} (hf : f ∈ tupleInvariantsAlong r ι)
+theorem tupleEval_conj_mapDomain {f : ⨂[O] _ : ι, C} (hf : f ∈ r.tupleInvariantsAlong ι)
     (g : WithConv (N →ₐ[O] S)) (x : ι → WithConv (C →ₐ[O] S)) :
     tupleEval (fun i ↦ BialgHom.mapDomain r g * x i * (BialgHom.mapDomain r g)⁻¹) f =
       tupleEval x f := by
@@ -186,7 +186,7 @@ theorem tupleEval_conj_mapDomain {f : ⨂[O] _ : ι, C} (hf : f ∈ tupleInvaria
 its values at tuples over each commutative `O`-algebra do not change under conjugation by the points
 of `N`. -/
 theorem mem_tupleInvariantsAlong_iff {f : ⨂[O] _ : ι, C} :
-    f ∈ tupleInvariantsAlong r ι ↔
+    f ∈ r.tupleInvariantsAlong ι ↔
       ∀ (S : Type (max u v w x)) [CommSemiring S] [Algebra O S] (g : WithConv (N →ₐ[O] S))
         (x : ι → WithConv (C →ₐ[O] S)),
         tupleEval (fun i ↦ BialgHom.mapDomain r g * x i * (BialgHom.mapDomain r g)⁻¹) f =
@@ -197,34 +197,34 @@ theorem mem_tupleInvariantsAlong_iff {f : ⨂[O] _ : ι, C} :
 
 /-- A function that is invariant under conjugation by `N` is invariant under conjugation by each
 group `N'` that maps to `N`. -/
-theorem tupleInvariantsAlong_le_comp {N' : Type*} [CommSemiring N'] [Bialgebra O N']
-    (s : N →ₐc[O] N') : tupleInvariantsAlong r ι ≤ tupleInvariantsAlong (s.comp r) ι :=
+theorem _root_.BialgHom.tupleInvariantsAlong_le_comp {N' : Type*} [CommSemiring N'] [Bialgebra O N']
+    (s : N →ₐc[O] N') : r.tupleInvariantsAlong ι ≤ (s.comp r).tupleInvariantsAlong ι :=
   fun _ hf ↦ mem_tupleInvariantsAlong_iff.mpr fun S _ _ g x ↦ by
     simpa only [BialgHom.mapDomain_comp, MonoidHom.comp_apply] using
       tupleEval_conj_mapDomain hf (BialgHom.mapDomain s g) x
 
 /-- The pullback `O[H^κ]^N → O[H^ι]^N` along the map `H^ι → H^κ` selecting coordinates `ζ`. -/
-def reindexInvariants (ζ : κ → ι) : tupleInvariantsAlong r κ →ₐ[O] tupleInvariantsAlong r ι :=
-  ((fiberwiseMul (A := fun _ : ι ↦ C) ζ).comp (tupleInvariantsAlong r κ).val).codRestrict _
+def reindexInvariants (ζ : κ → ι) : r.tupleInvariantsAlong κ →ₐ[O] r.tupleInvariantsAlong ι :=
+  ((fiberwiseMul (A := fun _ : ι ↦ C) ζ).comp (r.tupleInvariantsAlong κ).val).codRestrict _
     fun f ↦ mem_tupleInvariantsAlong_iff.mpr fun S _ _ g x ↦ by
       simp only [AlgHom.comp_apply, tupleEval_fiberwiseMul]
       exact tupleEval_conj_mapDomain f.property g (x ∘ ζ)
 
-theorem coe_reindexInvariants (ζ : κ → ι) (f : tupleInvariantsAlong r κ) :
+theorem coe_reindexInvariants (ζ : κ → ι) (f : r.tupleInvariantsAlong κ) :
     (reindexInvariants ζ f : ⨂[O] _ : ι, C) =
       fiberwiseMul (A := fun _ : ι ↦ C) ζ f.val := by
   rw [reindexInvariants, AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.val_apply]
 
 /-- The value of a reindexed function is the value at the reindexed tuple. -/
 @[simp]
-theorem tupleEval_reindexInvariants (ζ : κ → ι) (f : tupleInvariantsAlong r κ)
+theorem tupleEval_reindexInvariants (ζ : κ → ι) (f : r.tupleInvariantsAlong κ)
     (x : ι → WithConv (C →ₐ[O] S)) :
     tupleEval x (reindexInvariants ζ f : ⨂[O] _ : ι, C) = tupleEval (x ∘ ζ) f.val := by
   rw [coe_reindexInvariants, tupleEval_fiberwiseMul]
 
 @[simp]
 theorem reindexInvariants_id :
-    reindexInvariants (id : ι → ι) = AlgHom.id O (tupleInvariantsAlong r ι) :=
+    reindexInvariants (id : ι → ι) = AlgHom.id O (r.tupleInvariantsAlong ι) :=
   AlgHom.ext fun f ↦ Subtype.ext <| by
     rw [coe_reindexInvariants, AlgHom.id_apply]
     exact AlgHom.congr_fun (fiberwiseMul_id O fun _ : ι ↦ C) f.val
@@ -239,16 +239,16 @@ theorem reindexInvariants_comp (ζ : κ → ι) (ξ : τ → κ) :
 
 @[simp]
 theorem reindexInvariants_reindexInvariants (ζ : κ → ι) (ξ : τ → κ)
-    (f : tupleInvariantsAlong r τ) :
+    (f : r.tupleInvariantsAlong τ) :
     reindexInvariants ζ (reindexInvariants ξ f) = reindexInvariants (ζ ∘ ξ) f :=
   (AlgHom.congr_fun (reindexInvariants_comp ζ ξ) f).symm
 
 /-- The inclusion of invariant algebras for two groups that act by conjugation commutes with the
 reindexing of coordinates. -/
 theorem inclusion_reindexInvariants {N' : Type*} [CommSemiring N'] [Bialgebra O N']
-    {r' : C →ₐc[O] N'} (hκ : tupleInvariantsAlong r κ ≤ tupleInvariantsAlong r' κ)
-    (hι : tupleInvariantsAlong r ι ≤ tupleInvariantsAlong r' ι) (ζ : κ → ι)
-    (f : tupleInvariantsAlong r κ) :
+    {r' : C →ₐc[O] N'} (hκ : r.tupleInvariantsAlong κ ≤ r'.tupleInvariantsAlong κ)
+    (hι : r.tupleInvariantsAlong ι ≤ r'.tupleInvariantsAlong ι) (ζ : κ → ι)
+    (f : r.tupleInvariantsAlong κ) :
     Subalgebra.inclusion hι (reindexInvariants ζ f) =
       reindexInvariants ζ (Subalgebra.inclusion hκ f) :=
   Subtype.ext <| by
@@ -266,9 +266,9 @@ private theorem mapValue_contractNth (x : Fin (n + 2) → WithConv (C →ₐ[O] 
 
 /-- The pullback `O[Hⁿ⁺¹]^N → O[Hⁿ⁺²]^N` along the multiplication of the last two coordinates. -/
 def mergeInvariants :
-    tupleInvariantsAlong r (Fin (n + 1)) →ₐ[O] tupleInvariantsAlong r (Fin (n + 2)) :=
+    r.tupleInvariantsAlong (Fin (n + 1)) →ₐ[O] r.tupleInvariantsAlong (Fin (n + 2)) :=
   ((tupleEval (Fin.contractNth (Fin.last n).castSucc (· * ·) (univTuple O C (Fin (n + 2))))).comp
-    (tupleInvariantsAlong r (Fin (n + 1))).val).codRestrict _ fun f ↦
+    (r.tupleInvariantsAlong (Fin (n + 1))).val).codRestrict _ fun f ↦
       mem_tupleInvariantsAlong_iff.mpr fun S _ _ g x ↦ by
         simp only [AlgHom.comp_apply, map_tupleEval, mapValue_contractNth,
           mapValue_tupleEval_univTuple]
@@ -277,7 +277,7 @@ def mergeInvariants :
         exact congrArg (tupleEval · f.val) (Fin.comp_contractNth (· * ·) (· * ·)
           (map_mul (MulAut.conj (BialgHom.mapDomain r g))) (Fin.last n).castSucc x).symm
 
-theorem coe_mergeInvariants (f : tupleInvariantsAlong r (Fin (n + 1))) :
+theorem coe_mergeInvariants (f : r.tupleInvariantsAlong (Fin (n + 1))) :
     (mergeInvariants f : ⨂[O] _ : Fin (n + 2), C) =
       tupleEval (Fin.contractNth (Fin.last n).castSucc (· * ·) (univTuple O C (Fin (n + 2))))
         f.val := by
@@ -285,7 +285,7 @@ theorem coe_mergeInvariants (f : tupleInvariantsAlong r (Fin (n + 1))) :
 
 /-- The value of a merged function is the value at the tuple with merged last entries. -/
 @[simp]
-theorem tupleEval_mergeInvariants (f : tupleInvariantsAlong r (Fin (n + 1)))
+theorem tupleEval_mergeInvariants (f : r.tupleInvariantsAlong (Fin (n + 1)))
     (x : Fin (n + 2) → WithConv (C →ₐ[O] S)) :
     tupleEval x (mergeInvariants f : ⨂[O] _ : Fin (n + 2), C) =
       tupleEval (Fin.contractNth (Fin.last n).castSucc (· * ·) x) f.val := by
@@ -296,9 +296,9 @@ theorem tupleEval_mergeInvariants (f : tupleInvariantsAlong r (Fin (n + 1)))
 multiplication of the last two coordinates. -/
 theorem inclusion_mergeInvariants {N' : Type*} [CommSemiring N'] [Bialgebra O N']
     {r' : C →ₐc[O] N'}
-    (h : tupleInvariantsAlong r (Fin (n + 1)) ≤ tupleInvariantsAlong r' (Fin (n + 1)))
-    (h' : tupleInvariantsAlong r (Fin (n + 2)) ≤ tupleInvariantsAlong r' (Fin (n + 2)))
-    (f : tupleInvariantsAlong r (Fin (n + 1))) :
+    (h : r.tupleInvariantsAlong (Fin (n + 1)) ≤ r'.tupleInvariantsAlong (Fin (n + 1)))
+    (h' : r.tupleInvariantsAlong (Fin (n + 2)) ≤ r'.tupleInvariantsAlong (Fin (n + 2)))
+    (f : r.tupleInvariantsAlong (Fin (n + 1))) :
     Subalgebra.inclusion h' (mergeInvariants f) =
       mergeInvariants (Subalgebra.inclusion h f) :=
   Subtype.ext <| by
@@ -314,7 +314,7 @@ variable (O C ι) in
 by `H`: the conjugate of the universal tuple by the universal point has the same value as the
 universal tuple. -/
 abbrev tupleInvariants : Subalgebra O (⨂[O] _ : ι, C) :=
-  tupleInvariantsAlong (BialgHom.id O C) ι
+  (BialgHom.id O C).tupleInvariantsAlong ι
 
 /-- The value of an invariant function does not change when the tuple is conjugated by a point. -/
 theorem tupleEval_conj {f : ⨂[O] _ : ι, C} (hf : f ∈ tupleInvariants O C ι)
@@ -334,22 +334,22 @@ theorem mem_tupleInvariants_iff {f : ⨂[O] _ : ι, C} :
 
 /-- A function that is invariant under conjugation by `H` is invariant under conjugation by each
 group `N` that maps to `H`. -/
-theorem tupleInvariants_le_tupleInvariantsAlong {N : Type*} [CommSemiring N] [Bialgebra O N]
-    (r : C →ₐc[O] N) : tupleInvariants O C ι ≤ tupleInvariantsAlong r ι := by
+theorem _root_.BialgHom.tupleInvariants_le_tupleInvariantsAlong {N : Type*} [CommSemiring N]
+    [Bialgebra O N] (r : C →ₐc[O] N) : tupleInvariants O C ι ≤ r.tupleInvariantsAlong ι := by
   simpa only [BialgHom.comp_id] using
-    tupleInvariantsAlong_le_comp (ι := ι) (r := BialgHom.id O C) r
+    BialgHom.tupleInvariantsAlong_le_comp (ι := ι) (r := BialgHom.id O C) r
 
 /-- For an isomorphism `N ≃ H`, conjugation by `N` and conjugation by `H` have the same
 invariants. -/
 theorem tupleInvariantsAlong_eq_of_bijective {N : Type*} [CommSemiring N] [Bialgebra O N]
     {r : C →ₐc[O] N} (hr : Bijective r) :
-    tupleInvariantsAlong r ι = tupleInvariants O C ι := by
+    r.tupleInvariantsAlong ι = tupleInvariants O C ι := by
   let e := BialgEquiv.ofBijective r hr
   have he : e.toBialgHom = r := BialgHom.ext fun _ ↦ BialgEquiv.ofBijective_apply r hr _
   have h : e.symm.toBialgHom.comp r = BialgHom.id O C := by
     simpa only [he] using e.symm_comp
-  refine le_antisymm ?_ (tupleInvariants_le_tupleInvariantsAlong r)
-  simpa only [h] using tupleInvariantsAlong_le_comp (ι := ι) (r := r) e.symm.toBialgHom
+  refine le_antisymm ?_ (r.tupleInvariants_le_tupleInvariantsAlong)
+  simpa only [h] using BialgHom.tupleInvariantsAlong_le_comp (ι := ι) (r := r) e.symm.toBialgHom
 
 end Invariants
 

@@ -68,13 +68,13 @@ of Quast. -/
 structure RelativePseudocharacter (r : C →ₐc[O] N) (Γ A : Type*) [Mul Γ] [Semiring A]
     [Algebra O A] where
   /-- The function on `Γⁿ` of an `N`-invariant function on `Hⁿ`. -/
-  toAlgHom (n : ℕ) : tupleInvariantsAlong r (Fin n) →ₐ[O] ((Fin n → Γ) → A)
+  toAlgHom (n : ℕ) : r.tupleInvariantsAlong (Fin n) →ₐ[O] ((Fin n → Γ) → A)
   /-- Compatibility with the reindexing of coordinates. -/
   toAlgHom_reindexInvariants {m n : ℕ} (ζ : Fin m → Fin n)
-    (f : tupleInvariantsAlong r (Fin m)) (γ : Fin n → Γ) :
+    (f : r.tupleInvariantsAlong (Fin m)) (γ : Fin n → Γ) :
     toAlgHom n (reindexInvariants ζ f) γ = toAlgHom m f (γ ∘ ζ)
   /-- Compatibility with the multiplication of the last two coordinates. -/
-  toAlgHom_mergeInvariants {n : ℕ} (f : tupleInvariantsAlong r (Fin (n + 1)))
+  toAlgHom_mergeInvariants {n : ℕ} (f : r.tupleInvariantsAlong (Fin (n + 1)))
     (γ : Fin (n + 2) → Γ) :
     toAlgHom (n + 2) (mergeInvariants f) γ =
       toAlgHom (n + 1) f (Fin.contractNth (Fin.last n).castSucc (· * ·) γ)
@@ -96,7 +96,7 @@ variable [Mul Γ]
 
 /-- Two relative pseudocharacters are equal when all their values are equal. -/
 theorem ext_apply {Θ Θ' : RelativePseudocharacter r Γ A}
-    (h : ∀ n (f : tupleInvariantsAlong r (Fin n)) (γ : Fin n → Γ),
+    (h : ∀ n (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ),
       Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) :
     Θ = Θ' :=
   RelativePseudocharacter.ext (funext fun n ↦ AlgHom.ext fun f ↦ funext (h n f))
@@ -105,7 +105,7 @@ theorem ext_apply {Θ Θ' : RelativePseudocharacter r Γ A}
 one-point space `H⁰` is the image of the scalar that this function is. -/
 @[simp]
 theorem toAlgHom_zero_apply (Θ : RelativePseudocharacter r Γ A)
-    (f : tupleInvariantsAlong r (Fin 0)) (γ : Fin 0 → Γ) :
+    (f : r.tupleInvariantsAlong (Fin 0)) (γ : Fin 0 → Γ) :
     Θ.toAlgHom 0 f γ =
       algebraMap O A (isEmptyAlgEquiv (R := O) (Fin 0) (fun _ ↦ C) f.val) := by
   have hf : f = algebraMap O _ (isEmptyAlgEquiv (R := O) (Fin 0) (fun _ ↦ C) f.val) :=
@@ -121,7 +121,7 @@ def map (φ : A →ₐ[O] B) (Θ : RelativePseudocharacter r Γ A) : RelativePse
 
 @[simp]
 theorem map_apply (φ : A →ₐ[O] B) (Θ : RelativePseudocharacter r Γ A)
-    (f : tupleInvariantsAlong r (Fin n)) (γ : Fin n → Γ) :
+    (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ) :
     (Θ.map φ).toAlgHom n f γ = φ (Θ.toAlgHom n f γ) :=
   (rfl)
 
@@ -138,7 +138,7 @@ theorem map_map (ψ : B →ₐ[O] D) (φ : A →ₐ[O] B) (Θ : RelativePseudoch
 invariant under conjugation by `N`, when these functions are also invariant under conjugation
 by `N'`. -/
 def restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
-    (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
     (Θ : RelativePseudocharacter r' Γ A) : RelativePseudocharacter r Γ A where
   toAlgHom n := (Θ.toAlgHom n).comp (Subalgebra.inclusion (h n))
   toAlgHom_reindexInvariants {m n} ζ f γ := by
@@ -150,14 +150,14 @@ def restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] 
 
 @[simp]
 theorem restrict_apply {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
-    (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
-    (Θ : RelativePseudocharacter r' Γ A) (f : tupleInvariantsAlong r (Fin n)) (γ : Fin n → Γ) :
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
+    (Θ : RelativePseudocharacter r' Γ A) (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ) :
     (Θ.restrict h).toAlgHom n f γ = Θ.toAlgHom n (Subalgebra.inclusion (h n) f) γ :=
   (rfl)
 
 /-- Restriction to the same algebra of invariant functions changes nothing. -/
 @[simp]
-theorem restrict_self (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r (Fin n))
+theorem restrict_self (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r.tupleInvariantsAlong (Fin n))
     (Θ : RelativePseudocharacter r Γ A) : Θ.restrict h = Θ :=
   ext_apply fun _ f γ ↦ by rw [restrict_apply, Subalgebra.inclusion_self, AlgHom.id_apply]
 
@@ -165,8 +165,8 @@ theorem restrict_self (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvari
 @[simp]
 theorem restrict_restrict {N' N'' : Type*} [CommSemiring N'] [Bialgebra O N'] [CommSemiring N'']
     [Bialgebra O N''] {r' : C →ₐc[O] N'} {r'' : C →ₐc[O] N''}
-    (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
-    (h' : ∀ n, tupleInvariantsAlong r' (Fin n) ≤ tupleInvariantsAlong r'' (Fin n))
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
+    (h' : ∀ n, r'.tupleInvariantsAlong (Fin n) ≤ r''.tupleInvariantsAlong (Fin n))
     (Θ : RelativePseudocharacter r'' Γ A) :
     (Θ.restrict h').restrict h = Θ.restrict fun n ↦ (h n).trans (h' n) :=
   ext_apply fun _ f γ ↦ by
@@ -176,7 +176,7 @@ theorem restrict_restrict {N' N'' : Type*} [CommSemiring N'] [Bialgebra O N'] [C
 coefficients. -/
 @[simp]
 theorem map_restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
-    (φ : A →ₐ[O] B) (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (φ : A →ₐ[O] B) (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
     (Θ : RelativePseudocharacter r' Γ A) : (Θ.restrict h).map φ = (Θ.map φ).restrict h :=
   ext_apply fun _ f γ ↦ by simp
 
@@ -194,7 +194,7 @@ def comap (h : Γ' →* Γ) (Θ : RelativePseudocharacter r Γ A) : RelativePseu
 
 @[simp]
 theorem comap_apply (h : Γ' →* Γ) (Θ : RelativePseudocharacter r Γ A)
-    (f : tupleInvariantsAlong r (Fin n)) (γ : Fin n → Γ') :
+    (f : r.tupleInvariantsAlong (Fin n)) (γ : Fin n → Γ') :
     (Θ.comap h).toAlgHom n f γ = Θ.toAlgHom n f (h ∘ γ) := by
   simp [comap]
 
@@ -211,7 +211,7 @@ theorem comap_comap (h' : Γ'' →* Γ') (h : Γ' →* Γ) (Θ : RelativePseudoc
 homomorphism `Γ' → Γ`. -/
 @[simp]
 theorem comap_restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
-    (f : Γ' →* Γ) (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (f : Γ' →* Γ) (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
     (Θ : RelativePseudocharacter r' Γ A) : (Θ.restrict h).comap f = (Θ.comap f).restrict h :=
   ext_apply fun _ g γ ↦ by simp
 
@@ -233,13 +233,13 @@ variable (r) in
 /-- The relative pseudocharacter `Θₙ(f)(γ) = f(ρ(γ))` of a homomorphism `ρ` into the points of
 `H`. -/
 def ofHom (ρ : Γ →* WithConv (C →ₐ[O] A)) : RelativePseudocharacter r Γ A where
-  toAlgHom n := AlgHom.pi fun γ ↦ (tupleEval (ρ ∘ γ)).comp (tupleInvariantsAlong r (Fin n)).val
+  toAlgHom n := AlgHom.pi fun γ ↦ (tupleEval (ρ ∘ γ)).comp (r.tupleInvariantsAlong (Fin n)).val
   toAlgHom_reindexInvariants ζ f γ := by simp [Function.comp_assoc]
   toAlgHom_mergeInvariants f γ := by
     simp [Fin.comp_contractNth (· * ·) (· * ·) (map_mul ρ)]
 
 @[simp]
-theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A)) (f : tupleInvariantsAlong r (Fin n))
+theorem ofHom_apply (ρ : Γ →* WithConv (C →ₐ[O] A)) (f : r.tupleInvariantsAlong (Fin n))
     (γ : Fin n → Γ) : (ofHom r ρ).toAlgHom n f γ = tupleEval (ρ ∘ γ) f.val :=
   (rfl)
 
@@ -269,7 +269,7 @@ theorem comap_ofHom (h : Γ' →* Γ) (ρ : Γ →* WithConv (C →ₐ[O] A)) :
 pseudocharacter of the same homomorphism. -/
 @[simp]
 theorem restrict_ofHom {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C →ₐc[O] N'}
-    (h : ∀ n, tupleInvariantsAlong r (Fin n) ≤ tupleInvariantsAlong r' (Fin n))
+    (h : ∀ n, r.tupleInvariantsAlong (Fin n) ≤ r'.tupleInvariantsAlong (Fin n))
     (ρ : Γ →* WithConv (C →ₐ[O] A)) : (ofHom r' ρ).restrict h = ofHom r ρ :=
   ext_apply fun _ f γ ↦ by simp
 
