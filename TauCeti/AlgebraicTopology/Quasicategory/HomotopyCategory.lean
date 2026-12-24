@@ -366,9 +366,7 @@ lemma _root_.SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff {V : SSet.{u}}
   rfl
 
 /-- The functor from the homotopy category of `V` to the opposite of the homotopy category of
-`V.op` which sends a vertex to itself and the class of an edge to the class of the opposite edge.
-Its body is exposed because the statement of `toOp_map_homMk` uses its values on vertices. -/
-@[expose]
+`V.op` which sends a vertex to itself and the class of an edge to the class of the opposite edge. -/
 def toOp (V : SSet.{u}) : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
   Truncated.HomotopyCategory.lift (fun x ↦ .op (mk (V.opObjEquiv.symm x)))
     (fun e ↦ (homMk (Edge.ofTruncated e).op).op)
@@ -378,22 +376,28 @@ def toOp (V : SSet.{u}) : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
 @[simp]
 lemma toOp_obj_mk {V : SSet.{u}} (x : V _⦋0⦌) :
     (toOp V).obj (mk x) = .op (mk (V.opObjEquiv.symm x)) :=
-  rfl
+  (rfl)
 
+/-- The functor `toOp` sends the class of an edge to the class of the opposite edge, up to the
+identifications `toOp_obj_mk` of the endpoints. -/
 @[simp]
 lemma toOp_map_homMk {V : SSet.{u}} {x y : V _⦋0⦌} (e : Edge x y) :
-    (toOp V).map (homMk e) = (homMk e.op).op :=
+    (toOp V).map (homMk e) =
+      eqToHom (toOp_obj_mk x) ≫ (homMk e.op).op ≫ eqToHom (toOp_obj_mk y).symm := by
   -- By definition `homMk e` is the truncated class of `e.toTruncated`, and passing from `e` to
   -- `e.toTruncated` and back by `Edge.ofTruncated` gives `e`.
-  Truncated.HomotopyCategory.lift_map_homMk _ _ _
-    (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
-    e.toTruncated
+  have h : (toOp V).map (homMk e) = (homMk e.op).op :=
+    Truncated.HomotopyCategory.lift_map_homMk _ _ _
+      (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+      e.toTruncated
+  exact h.trans ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 /-- Two edges with the same class in the homotopy category have opposites with the same class in
 the homotopy category of the opposite simplicial set. -/
 lemma homMk_op_congr {V : SSet.{u}} {x y : V _⦋0⦌} {e e' : Edge x y} (h : homMk e = homMk e') :
     homMk e.op = homMk e'.op :=
-  Quiver.Hom.op_inj (by rw [← toOp_map_homMk, h, toOp_map_homMk])
+  Quiver.Hom.op_inj <| by
+    simpa only [toOp_map_homMk, cancel_epi, cancel_mono] using congrArg (toOp V).map h
 
 end HomotopyCategory
 

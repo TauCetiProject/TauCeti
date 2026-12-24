@@ -118,18 +118,11 @@ private lemma ev_eComp_id_tensor_edge (f : X ⟶ Y) {v v' : ((ihom Y.obj).obj Z.
           (((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).map
             (eComp SSet X.obj Y.obj Z.obj)).edge) =
       ((ihom.ev Y.obj).app Z.obj).app _ (Y.obj.σ 0 (f.hom.app _ x), e.edge) := by
-  have h : X.obj ◁ eComp SSet X.obj Y.obj Z.obj ≫ (ihom.ev X.obj).app Z.obj =
-      compTranspose X.obj Y.obj Z.obj := by
-    -- The simplicial enrichment uses internal-hom composition.
-    change X.obj ◁ MonoidalClosed.comp X.obj Y.obj Z.obj ≫ (ihom.ev X.obj).app Z.obj = _
-    rw [MonoidalClosed.comp_eq, whiskerLeft_curry_ihom_ev_app]
-  rw [compTranspose_eq] at h
-  have hσ := ConcreteCategory.congr_hom (NatTrans.congr_app h (Opposite.op ⦋1⦌))
-    ((X.obj.σ 0 x,
-      ((Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).tensor e).edge) :
-      (X.obj ⊗ (((ihom X.obj).obj Y.obj) ⊗ ((ihom Y.obj).obj Z.obj))) _⦋1⦌)
   rw [← σ_naturality_apply]
-  exact hσ
+  -- By definition, `eComp` is internal-hom composition, and evaluating the degenerate edge at `f`
+  -- on a `1`-simplex of `X` applies `f` to it.
+  exact ihom_ev_app_app_comp_app (X.obj.σ 0 x)
+    (Edge.id (unitHomEquiv ((ihom X.obj).obj Y.obj) (eHomEquiv SSet f.hom))).edge e.edge
 
 /-- The computation behind `homotopyCategoryFunctor_map_whiskerRight`, for `2`-morphisms given by
 edges and with the composites replaced by arbitrary maps `h` and `h'`. -/

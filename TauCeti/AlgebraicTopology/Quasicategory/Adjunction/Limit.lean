@@ -26,48 +26,14 @@ public section
 
 universe w u
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MorphismProperty Simplicial
-  SSet SSet.QCat SSet.Homotopy SSet.Edge
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Simplicial
+  SSet SSet.QCat SSet.Homotopy
 
 namespace CategoryTheory.Bicategory.Adjunction
 
 open SSet.slice
 
 variable {C D : QCat.{u}} {F : C ⟶ D} {G : D ⟶ C} (adj : Bicategory.Adjunction F G)
-
-section coneComparison
-
-variable {C' D' : SSet.{u}} [C'.Quasicategory] [D'.Quasicategory]
-  {F' : C' ⟶ D'} {G' : D' ⟶ C'} (e : ∀ x : C' _⦋0⦌, Edge x (G'.app _ (F'.app _ x)))
-
-private lemma isIso_restrictionClass_image {K L : SSet.{u}} {p : K ⟶ D'} {q : L ⟶ D'}
-    (i : L ⟶ K) (hi : i ≫ p = q) (x : C' _⦋0⦌)
-    (hp : IsIso (coneComparison G' p (F'.app _ x) (e x)))
-    (hq : IsIso (coneComparison G' q (F'.app _ x) (e x)))
-    (h : IsIso (restrictionClass i hi (F'.app _ x))) :
-    IsIso (restrictionClass (p := p ≫ G') (q := q ≫ G') i
-      (by rw [← Category.assoc, hi]) x) := by
-  apply (isIso_comp_left_iff (coneComparison G' p (F'.app _ x) (e x)) _).1
-  rw [coneComparison_comp_restrictionClass G' (F'.app _ x) i hi (e x)]
-  infer_instance
-
-private lemma isLimit_map_of_comparison {K : SSet.{u}} {p : K ⟶ D'} {c : (slice p) _⦋0⦌}
-    (hc : IsLimit p c)
-    (hbase : ∀ x : C' _⦋0⦌, IsIso (coneComparison G' p (F'.app _ x) (e x)))
-    (hcone : ∀ x : C' _⦋0⦌, IsIso (coneComparison G' (objEquiv c).val (F'.app _ x) (e x))) :
-    IsLimit (p ≫ G') ((map (𝟙 K) G' (by simp)).app _ c) := by
-  let i := join.inr Δ[0] K
-  let p' := (objEquiv c).val
-  have hp' : i ≫ p' = p := (objEquiv c).property
-  rw [isLimit_iff_forall_isIso_restrictionClass] at hc
-  have he : p' ≫ G' = (objEquiv ((map (p := p) (q := p ≫ G') (𝟙 K) G' (by simp)).app _ c)).val := by
-    rw [objEquiv_map_app_coe, join.map_id, Category.id_comp]
-  rw [isLimit_iff_rlp_map_inr, ← rlp_map_iff_of_eq i (𝟙 C') he
-    (by rw [Category.comp_id, ← Category.assoc, hp']),
-    rlp_map_iff_forall_isIso_restrictionClass i (by rw [← Category.assoc, hp'])]
-  exact fun x ↦ isIso_restrictionClass_image e i hp' x (hcone x) (hbase x) (hc (F'.app _ x))
-
-end coneComparison
 
 include adj in
 /-- **Right adjoints of quasicategories preserve limits.** The image of a limit cone of
@@ -78,7 +44,7 @@ theorem rightAdjoint_isLimit_map {K : SSet.{u}} {p : K ⟶ D.obj} {c : (slice p)
   obtain ⟨H, hH⟩ := homotopyClass₂_surjective (f := 𝟙 C) (g := F ≫ G) adj.unit
   -- The edges `H.component x` have the endpoints expected here: the value of `𝟙 C` at `x` is `x`,
   -- and that of `F ≫ G` is the value of `G` at `F x`, by definition.
-  exact isLimit_map_of_comparison H.component hc
+  exact isLimit_map_of_isIso_coneComparison G.hom H.component hc
     (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH p)
     (adj.isIso_coneComparison_of_homotopyClass₂_eq_unit H hH (objEquiv c).val)
 
@@ -92,8 +58,8 @@ theorem leftAdjoint_isColimit_map {K : SSet.{u}} {p : K ⟶ C.obj} {c : (coslice
   obtain ⟨J, hJ⟩ := homotopyClass₂_surjective (f := G ≫ F) (g := 𝟙 D) adj.counit
   -- The edges `J.op.component x` have the endpoints expected here because `opFunctor` preserves
   -- identities and composites by definition.
-  exact isLimit_map_of_comparison (F' := opFunctor.map G.hom) (G' := opFunctor.map F.hom)
-    J.op.component ((coslice.isColimit_iff_isLimit_op c).1 hc)
+  exact isLimit_map_of_isIso_coneComparison (opFunctor.map F.hom) J.op.component
+    ((coslice.isColimit_iff_isLimit_op c).1 hc)
     (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
     (adj.isIso_coneComparison_op_of_homotopyClass₂_eq_counit J hJ _)
 

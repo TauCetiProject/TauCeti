@@ -23,7 +23,9 @@ the diagram: restriction to its initial end is a trivial fibration.
 
 A functor also acts on cones. Following this action by transport of the apex along an edge
 gives `SSet.slice.coneComparison`, which commutes with restriction of the diagram
-(`SSet.slice.coneComparison_comp_restrictionClass`).
+(`SSet.slice.coneComparison_comp_restrictionClass`). A functor preserves a limit cone when these
+comparisons are invertible for the cone and for its base diagram
+(`SSet.slice.isLimit_map_of_isIso_coneComparison`).
 -/
 
 public section
@@ -150,6 +152,12 @@ lemma _root_.SSet.Homotopy.diagramTransportClass_eq_id {p : K ⟶ C} (H : Homoto
   rw [e₀, e₁, restrictionClass_id, Category.id_comp] at h
   exact h
 
+/-- Transport along the homotopy given by a degenerate edge of the internal hom is the identity. -/
+@[simp]
+lemma _root_.SSet.Homotopy.diagramTransportClass_ihomEdgeEquiv_id (p : K ⟶ C) (x : C _⦋0⦌) :
+    diagramTransportClass (ihomEdgeEquiv p p (Edge.id _)) x = 𝟙 _ :=
+  diagramTransportClass_eq_id _ (ihomEdgeEquiv_id_h p) x
+
 /-- A two-simplex of diagrams compares transport along its long side with transport
 along its two successive sides. -/
 lemma _root_.SSet.Homotopy.diagramTransportClass_comp {q r : K ⟶ C} (H₀₁ : Homotopy p q)
@@ -228,7 +236,7 @@ lemma _root_.SSet.Homotopy.diagramTransportClass_eq_of_homMk_eq {q : K ⟶ C} (H
   have hs := diagramTransportClass_comp_of_homMk_comp_eq H N J (by
     dsimp only [N]
     rw [Equiv.symm_apply_apply, HomotopyCategory.homMk_id, Category.comp_id, h]) x
-  rw [diagramTransportClass_eq_id N (ihomEdgeEquiv_id_h _) x, Category.comp_id] at hs
+  rw [diagramTransportClass_ihomEdgeEquiv_id, Category.comp_id] at hs
   exact hs
 
 /-- Transport of cones commutes with restriction of the diagram shape. -/
@@ -462,6 +470,39 @@ lemma coneComparison_comp_restrictionClass (i : L ⟶ K) {q : L ⟶ C} (h : i �
       restrictionClass i h c ≫ coneComparison g q c e := by
   rw [coneComparison_def, coneComparison_def, Category.assoc,
     transportClass_comp_restrictionClass, restrictionClass_comp_pushforwardClass_assoc]
+
+variable {p c} in
+/-- If restriction of cones with apex `c` is invertible, so is restriction of cones on the image
+diagrams with apex `x`, provided the comparisons for both diagrams are invertible. -/
+private lemma isIso_restrictionClass_of_isIso_coneComparison (i : L ⟶ K) {q : L ⟶ C}
+    (h : i ≫ p = q) (e : Edge x (g.app _ c)) (hp : IsIso (coneComparison g p c e))
+    (hq : IsIso (coneComparison g q c e)) (hi : IsIso (restrictionClass i h c)) :
+    IsIso (restrictionClass (p := p ≫ g) (q := q ≫ g) i (by rw [← Category.assoc, h]) x) := by
+  apply (isIso_comp_left_iff (coneComparison g p c e) _).1
+  rw [coneComparison_comp_restrictionClass g c i h e]
+  infer_instance
+
+variable {p} in
+/-- **A criterion for preservation of a limit.** Suppose that every vertex `x` of `D` has an edge
+to the image of some vertex `y x` of `C`, such that applying `g` to cones with apex `y x` and
+transporting the apex to `x` is invertible, both for the diagram `p` and for the diagram
+underlying a limit cone on `p`. Then `g` preserves this limit cone. -/
+lemma isLimit_map_of_isIso_coneComparison {y : D _⦋0⦌ → C _⦋0⦌}
+    (e : ∀ x, Edge x (g.app _ (y x))) {s : (slice p) _⦋0⦌} (hs : IsLimit p s)
+    (hbase : ∀ x, IsIso (coneComparison g p (y x) (e x)))
+    (hcone : ∀ x, IsIso (coneComparison g (objEquiv s).val (y x) (e x))) :
+    IsLimit (p ≫ g) ((map (𝟙 K) g (by simp)).app _ s) := by
+  let i := join.inr Δ[0] K
+  let p' := (objEquiv s).val
+  have hp' : i ≫ p' = p := (objEquiv s).property
+  rw [isLimit_iff_forall_isIso_restrictionClass] at hs
+  have he : p' ≫ g = (objEquiv ((map (p := p) (q := p ≫ g) (𝟙 K) g (by simp)).app _ s)).val := by
+    rw [objEquiv_map_app_coe, join.map_id, Category.id_comp]
+  rw [isLimit_iff_rlp_map_inr, ← rlp_map_iff_of_eq i (𝟙 D) he
+    (by rw [Category.comp_id, ← Category.assoc, hp']),
+    rlp_map_iff_forall_isIso_restrictionClass i (by rw [← Category.assoc, hp'])]
+  exact fun x ↦
+    isIso_restrictionClass_of_isIso_coneComparison g i hp' (e x) (hcone x) (hbase x) (hs (y x))
 
 end coneComparison
 
