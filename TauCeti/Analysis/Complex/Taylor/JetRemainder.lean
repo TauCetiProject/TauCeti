@@ -40,7 +40,8 @@ theorem hasSum_iteratedDeriv_taylorRemainder
       (fun n : ℕ ↦ ((n + N)! : ℂ)⁻¹ •
         (((n + N).descFactorial j : ℂ) * (q - c) ^ (n + N - j)) • iteratedDeriv (n + N) H c)
       (iteratedDeriv j H q - iteratedDeriv j
-        (fun z : ℂ ↦ ∑ n ∈ Finset.range N, (z - c) ^ n • ((n ! : ℂ)⁻¹ • iteratedDeriv n H c)) q) := by
+        (fun z : ℂ ↦ ∑ n ∈ Finset.range N,
+          (z - c) ^ n • ((n ! : ℂ)⁻¹ • iteratedDeriv n H c)) q) := by
   rw [TauCeti.iteratedDeriv_sum_range_pow_sub_smul]
   simpa only [smul_comm _ ((_ : ℂ)⁻¹)] using
     (hasSum_nat_add_iff' N).mpr (hasSum_iteratedDeriv_taylorSeries hH hq j)
