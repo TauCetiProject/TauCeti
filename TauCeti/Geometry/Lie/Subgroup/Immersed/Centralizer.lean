@@ -165,15 +165,15 @@ end LieIdeal
 
 namespace TauCeti.Lie
 
-omit [SecondCountableTopology G] in
-/-- **Normal connected subgroups of a semisimple Lie group are closed.** In a connected Lie group
-with semisimple Lie algebra, every normal connected immersed Lie subgroup is closed. -/
-theorem IsImmersedLieSubgroup.isClosed_of_normal [PreconnectedSpace G]
-    [IsSemisimple ℝ (LeftInvariantDerivation I G)] {K : Subgroup G}
-    (hK : IsImmersedLieSubgroup (I := I) K) [hn : K.Normal] : IsClosed (K : Set G) := by
+/-- **Normal connected subgroups of a semisimple Lie group are closed.** In a second-countable Lie
+group with semisimple Lie algebra, every normal connected immersed Lie subgroup is closed. The group
+itself need not be connected; if it is, second countability is automatic
+(`LieGroup.secondCountableTopology_of_preconnectedSpace`). -/
+theorem IsImmersedLieSubgroup.isClosed_of_normal [IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    {K : Subgroup G} (hK : IsImmersedLieSubgroup (I := I) K) [K.Normal] :
+    IsClosed (K : Set G) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : SecondCountableTopology G := LieGroup.secondCountableTopology_of_preconnectedSpace I ∞
-  obtain ⟨𝔞, h𝔞⟩ := hK.normal_iff_exists_lieIdeal.mp hn
+  obtain ⟨𝔞, h𝔞⟩ := exists_lieIdeal_eq_lieSubalgebraOfSubgroup_of_normal (I := I) K
   rw [← hK.integralLeafSubgroup_lieSubalgebraOfSubgroup, ← h𝔞]
   exact 𝔞.isClosed_integralLeafSubgroup
 
