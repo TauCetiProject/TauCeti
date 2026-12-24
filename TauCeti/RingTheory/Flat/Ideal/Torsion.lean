@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.Algebra.Module.Torsion.Map
+public import TauCeti.RingTheory.QuotSMulTop
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Flat.Hom
@@ -41,7 +44,7 @@ noncomputable def FG.tensorTorsionBySetEquiv :
     (P ⧸ I • (⊤ : Submodule R P)) ⊗[R ⧸ I] torsionBySet R Q I ≃ₗ[R ⧸ I]
       torsionBySet R (P ⊗[R] Q) I := by
   have : Module.FinitePresentation R (R ⧸ I) :=
-    Module.finitePresentation_of_surjective I.mkQ I.mkQ_surjective (by rw [ker_mkQ]; exact hI)
+    Module.FinitePresentation.quotient hI
   let e := LinearEquiv.ofBijective _ (quotient_tensor_bijective (M := P) I
     (N := torsionBySet R Q I) fun r hr x ↦
       torsionBySet_isTorsionBySet _ (x := x) (a := ⟨r, hr⟩))
@@ -64,5 +67,20 @@ theorem FG.coe_tensorTorsionBySetEquiv_mk_tmul (p : P) (q : torsionBySet R Q I) 
     LinearEquiv.trans_apply, quotientScalarEquiv_tmul,
     Submodule.mkQ_rTensor_ofBijective_symm_mk_tmul]
   simp [lTensorHomToHomLTensor_apply, he]
+
+/-- The ideal-torsion comparison commutes with maps in both tensor factors. -/
+theorem FG.tensorTorsionBySetEquiv_map
+    {P' Q' : Type*} [AddCommGroup P'] [Module R P'] [AddCommGroup Q'] [Module R Q']
+    [Module.Flat R P'] (f : P →ₗ[R] P') (g : Q →ₗ[R] Q')
+    (x : (P ⧸ I • (⊤ : Submodule R P)) ⊗[R ⧸ I] torsionBySet R Q I) :
+    hI.tensorTorsionBySetEquiv P' Q' (TensorProduct.map (I.mapQSMulTop f) (g.torsionByIdeal I) x) =
+      (TensorProduct.map f g).torsionByIdeal I (hI.tensorTorsionBySetEquiv P Q x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul p q =>
+    obtain ⟨p, rfl⟩ := Submodule.Quotient.mk_surjective _ p
+    apply Subtype.ext
+    simp only [TensorProduct.map_tmul, Ideal.mapQSMulTop_mk, LinearMap.coe_torsionByIdeal_apply,
+      FG.coe_tensorTorsionBySetEquiv_mk_tmul]
 
 end Ideal

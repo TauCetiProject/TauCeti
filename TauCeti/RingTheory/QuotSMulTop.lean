@@ -48,6 +48,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
 
 ## Main definitions
 
+* `QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop_map`: reduction of tensors is natural in
+  both factors.
 * `Ideal.mapQSMulTop`: the `R ⧸ I`-linear map `M ⧸ I • M → N ⧸ I • N` induced by `f : M →ₗ[R] N`.
 * `Ideal.quotSMulTopSelfEquiv`: the `R ⧸ I`-linear equivalence `(R ⧸ I • ⊤) ≃ₗ[R ⧸ I] R ⧸ I`.
 * `QuotSMulTop.quotSpanSingletonSMulTopEquiv`: the `R ⧸ (x)`-linear equivalence
@@ -389,6 +391,19 @@ theorem tensorQuotSMulTopEquivQuotSMulTop_tmul_mk
   simp only [tensorQuotSMulTopEquivQuotSMulTop, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_eq, LinearEquiv.lTensor_tmul, equivTensorQuot_mk,
     TensorProduct.assoc_symm_tmul]
+
+open scoped TensorProduct in
+/-- Moving reduction from the right factor to the tensor product commutes with both maps. -/
+theorem tensorQuotSMulTopEquivQuotSMulTop_map (r : R)
+    {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    (f : M →ₗ[R] M') (g : N →ₗ[R] N') (x : M ⊗[R] QuotSMulTop r N) :
+    tensorQuotSMulTopEquivQuotSMulTop r M' N' (TensorProduct.map f (map r g) x) =
+      map r (TensorProduct.map f g) (tensorQuotSMulTopEquivQuotSMulTop r M N x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul m n =>
+    obtain ⟨n, rfl⟩ := Submodule.Quotient.mk_surjective _ n
+    simp [map_apply_mk]
 
 end QuotSMulTop
 

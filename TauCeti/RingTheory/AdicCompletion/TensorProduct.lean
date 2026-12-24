@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
+public import TauCeti.LinearAlgebra.TensorProduct.Torsion
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.Algebra.Module.Torsion.Map
-public import TauCeti.RingTheory.Flat.IdealTorsion
+public import TauCeti.RingTheory.Flat.Ideal.Torsion
 public import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 
@@ -65,27 +65,23 @@ theorem tensorQuotSMulTopEquiv_map (f : P →ₗ[R] P') (g : Q →ₗ[R] Q')
     tensorQuotSMulTopEquiv r P' Q' (TensorProduct.map f (QuotSMulTop.map r g) x) =
       QuotSMulTop.map r (AdicCompletion.map (Ideal.span {r}) (TensorProduct.map f g))
         (tensorQuotSMulTopEquiv r P Q x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul p q =>
-    obtain ⟨q, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    simp [QuotSMulTop.map_apply_mk, AdicCompletion.map_of]
+  simp only [tensorQuotSMulTopEquiv, LinearEquiv.trans_apply, LinearEquiv.ofBijective_apply,
+    QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop_map]
+  obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _
+    (QuotSMulTop.tensorQuotSMulTopEquivQuotSMulTop r P Q x)
+  rw [← hy]
+  simp [QuotSMulTop.map_apply_mk, AdicCompletion.map_of]
 
 /-- If every vector of the second reduction is killed by some power of an ideal,
 the same holds for the reduction of the completed tensor product. -/
 theorem primaryComponent_quotSMulTop_tensorProduct_eq_top (P : Type*) [AddCommGroup P]
     [Module R P] {I : Ideal R} (h : I.primaryComponent (QuotSMulTop r Q) = ⊤) :
     I.primaryComponent (QuotSMulTop r (AdicCompletion (Ideal.span {r}) (P ⊗[R] Q))) = ⊤ := by
-  apply top_unique
-  intro y hy
-  clear hy
+  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
   let e := tensorQuotSMulTopEquiv r P Q
   obtain ⟨x, rfl⟩ := e.surjective y
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add]; exact add_mem hx hy
-  | tmul p q =>
-    exact I.primaryComponent_map_mem (e.toLinearMap ∘ₗ TensorProduct.mk R P _ p)
-      ⟨q, by rw [h]; exact mem_top⟩
+  exact I.primaryComponent_map_mem e.toLinearMap
+    ⟨x, by rw [I.primaryComponent_tensorProduct_eq_top P h]; exact mem_top⟩
 
 end AdicCompletion
 
@@ -119,7 +115,7 @@ theorem coe_tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_mk_tmul
 
 variable {P' Q' : Type*} [AddCommGroup P'] [Module R P'] [AddCommGroup Q'] [Module R Q']
 
-/-- Naturality of the socle comparison, in particular for actions on the factors. -/
+/-- Naturality of the ideal-torsion comparison, in particular for actions on the factors. -/
 theorem tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_map [Module.Flat R P']
     (f : P →ₗ[R] P') (g : Q →ₗ[R] Q')
     (x : (P ⧸ I • (⊤ : Submodule R P)) ⊗[R ⧸ I] torsionBySet R (QuotSMulTop r Q) I) :
@@ -128,14 +124,10 @@ theorem tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_map [Module.Flat R P']
       (QuotSMulTop.map r (AdicCompletion.map (Ideal.span {r})
         (TensorProduct.map f g))).torsionByIdeal I
           (hI.tensorTorsionBySetQuotSMulTopAdicCompletionEquiv r P Q x) := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul p q =>
-    obtain ⟨p, rfl⟩ := Submodule.Quotient.mk_surjective _ p
-    apply Subtype.ext
-    simpa only [TensorProduct.map_tmul, Ideal.mapQSMulTop_mk, LinearMap.coe_torsionByIdeal_apply,
-      coe_tensorTorsionBySetQuotSMulTopAdicCompletionEquiv_mk_tmul] using
-      tensorQuotSMulTopEquiv_map r f g (p ⊗ₜ[R] (q : QuotSMulTop r Q))
+  apply Subtype.ext
+  simp only [tensorTorsionBySetQuotSMulTopAdicCompletionEquiv, LinearEquiv.trans_apply,
+    tensorTorsionBySetEquiv_map, LinearEquiv.coe_ofLinearMap,
+    LinearMap.coe_torsionByIdeal_apply, LinearEquiv.coe_toLinearMap, tensorQuotSMulTopEquiv_map]
 
 /-- Suppose every element of `Q / rQ` is killed by some power of `I` and the target has
 no `r`-torsion. Then injectivity of `f` follows from injectivity of its reduction on

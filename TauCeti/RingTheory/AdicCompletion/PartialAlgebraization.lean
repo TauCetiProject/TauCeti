@@ -19,7 +19,7 @@ import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
-import TauCeti.RingTheory.Flat.Ideal
+import TauCeti.RingTheory.Flat.Ideal.Basic
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
 
 /-!

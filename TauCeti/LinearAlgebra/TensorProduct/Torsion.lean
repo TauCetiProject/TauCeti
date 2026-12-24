@@ -32,7 +32,9 @@ If an ideal `I` kills one factor and the other factor `X` satisfies `I • X = X
 product vanishes. This is how modules killed by an idempotent ideal `m` are seen to be killed by
 `m ⊗ -` in almost mathematics.
 
-For an ideal `I` of `R` and an `R`-algebra `S`, scalar extension sends `I`-power torsion to
+Tensoring on the left by any module preserves ideal-power torsion
+(`Ideal.primaryComponent_tensorProduct_eq_top`). For an ideal `I` of `R` and an `R`-algebra `S`,
+scalar extension sends `I`-power torsion to
 `IS`-power torsion, where `IS` is the extended ideal `I.map (algebraMap R S)`: if `J` kills `m`,
 then `JS` kills `1 ⊗ m`. Conversely, for finitely generated `I`, flat scalar extension of a module
 without `I`-power torsion has no `IS`-power torsion.
@@ -158,6 +160,17 @@ theorem subsingleton_tensorProduct_of_isTorsionBySet_left {I : Ideal R}
   (TensorProduct.comm R M N).toEquiv.subsingleton
 
 end TauCeti
+
+open TensorProduct Submodule in
+/-- Tensoring an `I`-power torsion module with any module preserves `I`-power torsion. -/
+theorem Ideal.primaryComponent_tensorProduct_eq_top {R : Type*} [CommRing R] (I : Ideal R)
+    (P : Type*) [AddCommMonoid P] [Module R P] {Q : Type*} [AddCommMonoid Q] [Module R Q]
+    (h : I.primaryComponent Q = ⊤) :
+    I.primaryComponent (P ⊗[R] Q) = ⊤ := by
+  refine eq_top_iff'.mpr fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => exact add_mem hx hy
+  | tmul p q => exact I.primaryComponent_map_mem (TensorProduct.mk R P Q p) ⟨q, h ▸ mem_top⟩
 
 namespace TauCeti
 

@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Data.ENat.LeastBound
-import TauCeti.RingTheory.Flat.Ideal
+import TauCeti.RingTheory.Flat.Ideal.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 
 /-!

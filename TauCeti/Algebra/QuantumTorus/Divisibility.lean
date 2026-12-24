@@ -11,7 +11,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Degree
 
 import TauCeti.Algebra.MonoidAlgebra.Twisted.CosetBasis
 import TauCeti.Algebra.Polynomial.Laurent.SeparatedIntersection
-import TauCeti.RingTheory.Flat.Ideal
+import TauCeti.RingTheory.Flat.Ideal.Basic
 
 /-!
 # Simultaneous divisibility by separated Laurent factors in a quantum torus
