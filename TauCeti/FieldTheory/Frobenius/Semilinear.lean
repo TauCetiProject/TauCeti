@@ -69,6 +69,8 @@ private theorem mem_span_of_isIntegral {ι : Type*} {t : ι → L} (ht : IsTrans
   have hσ (c : D) : σ c = c ^ Nat.card K := by simp [σ]
   -- `ψ` as a semilinear map over `D`
   let F : L →ₛₗ[σ] L := { ψ with map_smul' := fun c a ↦ by simp [Algebra.smul_def, hψ, hσ] }
+  have hF (y : L) : F y = ψ y := rfl
+  have hfix : fixedPoints F = {y | ψ y = y} := Set.ext fun y ↦ by simp [IsFixedPt, hF]
   have : Finite ι := finite_of_isTranscendenceBasis ht
   have : IsScalarTower D (MvPolynomial ι D) L := .of_algebraMap_eq fun c ↦ by simp [halg]
   have hinj : Injective (algebraMap (MvPolynomial ι D) L) := by
@@ -83,18 +85,20 @@ private theorem mem_span_of_isIntegral {ι : Type*} {t : ι → L} (ht : IsTrans
   have : FiniteDimensional (FractionRing (MvPolynomial ι D)) L :=
     Algebra.finite_of_essFiniteType_of_isAlgebraic
   -- the iterates `ψ ^ n x` span a finite-dimensional space, to which Lang's lemma applies
-  obtain ⟨m, hm⟩ := MvPolynomial.exists_forall_iterate_exists_monic (φ := ψ)
-    (σ := σ) (MvPolynomial.ringHom_ext (fun c ↦ by simp [halg, hψ, hσ]) fun i ↦ by simp [halg, htψ]) hx
+  obtain ⟨m, hm⟩ := MvPolynomial.exists_forall_iterate_exists_monic (φ := ψ) (σ := σ)
+    (MvPolynomial.ringHom_ext (fun c ↦ by simp [halg, hψ, hσ]) fun i ↦ by simp [halg, htψ]) hx
   let W : Submodule D L := Submodule.span D (Set.range fun n ↦ ψ^[n] x)
   have hWF : W ≤ W.comap F := by
     rw [Submodule.span_le]
     rintro _ ⟨n, rfl⟩
-    exact Submodule.subset_span ⟨n + 1, iterate_succ_apply' ψ n x⟩
+    rw [Submodule.comap_coe, Set.mem_preimage, hF, ← iterate_succ_apply' ψ n x]
+    exact Submodule.subset_span ⟨n + 1, rfl⟩
   have : FiniteDimensional D W := Module.Finite.iff_fg.2 <|
     MvPolynomial.fg_span_of_forall_exists_monic_of_isFractionRing (ι := ι)
       (F := FractionRing (MvPolynomial ι D)) m (by rintro _ ⟨j, rfl⟩; exact hm j)
-  exact LinearMap.le_span_fixedPoints_of_injective hσ (F := F) ψ.injective hWF
-    (Submodule.subset_span ⟨0, rfl⟩)
+  rw [← hfix]
+  exact LinearMap.le_span_fixedPoints_of_injective hσ
+    (fun a b h ↦ ψ.injective (by rwa [← hF, ← hF])) hWF (Submodule.subset_span ⟨0, rfl⟩)
 
 /-- The case of a finitely generated field with a transcendence basis of fixed elements. -/
 private theorem mem_adjoin_of_isTranscendenceBasis {ι : Type*} {t : ι → L}

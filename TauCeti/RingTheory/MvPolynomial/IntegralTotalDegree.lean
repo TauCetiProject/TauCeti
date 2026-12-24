@@ -305,7 +305,7 @@ theorem exists_forall_iterate_exists_monic {R : Type*} [CommRing R] [CommRing B]
     obtain ⟨Q, hQ, hQm, hQb⟩ := ih
     refine ⟨Q.map (map σ), hQ.map _, fun i ↦ ?_, ?_⟩
     · rw [Polynomial.coeff_map]
-      exact (Finset.sup_mono (support_map_subset _ _)).trans (hQm i)
+      exact (totalDegree_map_le _ _).trans (hQm i)
     · rw [Polynomial.eval₂_map, Function.iterate_succ_apply', ← h, ← Polynomial.hom_eval₂, hQb,
         map_zero]
 
