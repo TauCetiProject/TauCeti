@@ -96,7 +96,7 @@ theorem nonempty_algEquiv_quaternion_iff {x y : ℝ} :
   constructor
   · rintro ⟨e⟩
     -- `ℍ[ℝ,x,y]` embeds in the division ring `ℍ[ℝ]`, so it has no zero divisors.
-    have : IsDomain ℍ[ℝ,x,y] := e.toRingEquiv.isDomain
+    have : IsDomain ℍ[ℝ,x,y] := e.toRingEquiv.toMulEquiv.isDomain
     -- A square root `s` of a nonnegative parameter gives `(s + i)(s - i) = 0` or
     -- `(s + j)(s - j) = 0`.
     by_contra hneg

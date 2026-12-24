@@ -38,6 +38,9 @@ Compactness enters only through Frostman's lemma.
 * `TauCeti.le_dimH_of_capacity_ne_zero`: a set of nonzero `s`-capacity has dimension at least `s`.
 * `TauCeti.capacity_ne_zero_of_lt_dimH`: a compact set has nonzero `t`-capacity for every
   `t < dimH K`.
+* `IsCompact.exists_isProbabilityMeasure_energy_lt_top`: a compact set of positive
+  `s`-dimensional Hausdorff measure carries a probability measure of finite `t`-energy for every
+  `t < s`.
 * `TauCeti.dimH_eq_iSup_capacity`: the dimension of a compact set is the supremum of the
   exponents of nonzero capacity.
 
@@ -94,6 +97,22 @@ theorem capacity_ne_zero_of_lt_dimH (hK : IsCompact K) {t : ℝ} (ht : ENNReal.o
   refine capacity_ne_zero_iff.2 ⟨μ[|K], this, ?_, ?_⟩
   · rw [cond_apply hK.measurableSet, inter_compl_self, measure_empty, mul_zero]
   · exact (energy_cond_le μ K t).trans_lt (ENNReal.div_lt_top hE (pow_ne_zero 2 hμK))
+
+/-- For each `t < s`, a compact set of positive `s`-dimensional Hausdorff measure in a
+finite-dimensional real normed space carries a Borel probability measure of finite `t`-energy.
+The Hausdorff measure of the set may be infinite. -/
+theorem _root_.IsCompact.exists_isProbabilityMeasure_energy_lt_top (hK : IsCompact K) {s t : ℝ}
+    (hts : t < s) (h : μH[s] K ≠ 0) :
+    ∃ μ : Measure E, IsProbabilityMeasure μ ∧ μ K = 1 ∧ energy t μ < ∞ := by
+  have hcap : capacity t K ≠ 0 := by
+    rcases lt_or_ge t 0 with ht | ht
+    · exact capacity_ne_zero_of_nonpos ht.le (nonempty_of_measure_ne_zero h)
+    · exact capacity_ne_zero_of_lt_dimH hK <|
+        ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht).2 hts).trans_le <|
+          (ENNReal.ofReal_eq_coe_nnreal (ht.trans hts.le)).trans_le <|
+            le_dimH_of_hausdorffMeasure_ne_zero (d := ⟨s, ht.trans hts.le⟩) h
+  obtain ⟨μ, hμ, hμK, hE⟩ := capacity_ne_zero_iff.1 hcap
+  exact ⟨μ, hμ, (prob_compl_eq_zero_iff hK.measurableSet).1 hμK, hE⟩
 
 /-- **Capacitary dimension.** The Hausdorff dimension of a compact subset `K` of a
 finite-dimensional real normed space is the supremum of the real exponents `s` with
