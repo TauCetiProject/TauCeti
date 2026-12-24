@@ -33,7 +33,9 @@ which contributes a constant to the energy. An update preserves the configuratio
 (`Matrix.asyncUpdate_eq_bitFlip_of_mul_localField_neg`).
 Thus for symmetric weights with nonnegative self-coupling at the updated unit, every update
 that changes the configuration strictly lowers the energy
-(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`).
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`). If the weights and thresholds are integers,
+then `sᵢ hᵢ` is an integer, so such an update lowers the energy by at least `2`
+(`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_add_two_le`).
 
 ## References
 
@@ -155,6 +157,19 @@ theorem asyncUpdate_eq_update (i : ι) (x : ι → Bool) :
 
 end
 
+/-- With integer weights and thresholds, the spin of a unit times its local field is an
+integer. -/
+private theorem exists_spin_mul_localField_eq_intCast (W : Matrix ι ι ℤ) (θ : ι → ℤ)
+    (x : ι → Bool) (i : ι) :
+    ∃ n : ℤ, spin x i * (W.map ((↑) : ℤ → ℝ)).localField (fun j ↦ (θ j : ℝ)) x i = n := by
+  have hs (j : ι) : spin x j = ((if x j then -1 else 1 : ℤ) : ℝ) := by
+    rw [spin_def]
+    split <;> simp
+  refine ⟨(if x i then -1 else 1) *
+    (∑ j, W i j * (if x j then -1 else 1) + θ i), ?_⟩
+  simp only [localField_def, mulVec, dotProduct, map_apply, hs]
+  norm_cast
+
 variable [DecidableEq ι] {W : Matrix ι ι ℝ}
 
 /-- For symmetric weights, the energy difference for a flip uses the field before the flip,
@@ -179,5 +194,23 @@ theorem IsSymm.hopfieldEnergy_asyncUpdate_lt (hW : W.IsSymm) (θ : ι → ℝ)
   rw [W.asyncUpdate_eq_bitFlip_of_mul_localField_neg θ i x h, ← sub_neg,
     hW.hopfieldEnergy_bitFlip_sub θ, sub_neg, mul_assoc]
   exact mul_lt_mul_of_pos_left (h.trans_le hdiag) zero_lt_two
+
+/-- With integer weights and thresholds, symmetric weights and a nonnegative self-coupling at
+`i`, an update of unit `i` that changes the configuration lowers the energy by at least `2`. -/
+theorem IsSymm.hopfieldEnergy_asyncUpdate_add_two_le {W : Matrix ι ι ℤ} (hW : W.IsSymm)
+    (θ : ι → ℤ) (i : ι) (hdiag : 0 ≤ W i i) (x : ι → Bool)
+    (hx : (W.map ((↑) : ℤ → ℝ)).asyncUpdate (fun j ↦ (θ j : ℝ)) i x ≠ x) :
+    (W.map ((↑) : ℤ → ℝ)).hopfieldEnergy (fun j ↦ (θ j : ℝ))
+        ((W.map ((↑) : ℤ → ℝ)).asyncUpdate (fun j ↦ (θ j : ℝ)) i x) + 2 ≤
+      (W.map ((↑) : ℤ → ℝ)).hopfieldEnergy (fun j ↦ (θ j : ℝ)) x := by
+  have hneg := lt_of_not_ge (mt (asyncUpdate_eq_self_iff _ _ i x).mpr hx)
+  have hflip := (hW.map ((↑) : ℤ → ℝ)).hopfieldEnergy_bitFlip_sub (fun j ↦ (θ j : ℝ)) i x
+  rw [asyncUpdate_eq_bitFlip_of_mul_localField_neg _ _ i x hneg]
+  obtain ⟨n, hn⟩ := exists_spin_mul_localField_eq_intCast W θ x i
+  rw [hn] at hneg
+  have hn1 : (n : ℝ) ≤ -1 := Int.cast_le_neg_one_of_neg (Int.cast_lt_zero.mp hneg)
+  have hdiag' : (0 : ℝ) ≤ W i i := by exact_mod_cast hdiag
+  rw [mul_assoc, hn, map_apply] at hflip
+  linarith
 
 end Matrix
