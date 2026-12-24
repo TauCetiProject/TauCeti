@@ -246,10 +246,7 @@ theorem height_lt_height_add_of_not_isFiberGenericPoint (f : X ⟶ Y) [f.IsOver 
     have h := (height_le_topologicalKrullDim (f.asFiber z)).trans
       (RelativeDimensionLE.topologicalKrullDim_fiber_le (d := n) (f := f) (f z))
     exact_mod_cast h
-  have hfin : height x < ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_lt_top _
-  calc height x < height z := height_strictMono hlt hfin
+  calc height x < height z := height_strictMono hlt (height_ne_top k x).lt_top
     _ = height (f x) + height (f.asFiber z) := by
       rw [height_eq_height_add_height_asFiber k f z, ← hfz]
     _ ≤ height (f x) + n := by gcongr
@@ -277,12 +274,9 @@ theorem PureRelativeDimension.comp_of_generalizingMap {Z : Scheme.{u}} [Z.Over (
   rw [height_eq_height_add_of_isFiberGenericPoint k f n hfx,
     height_eq_height_add_of_isFiberGenericPoint k g n' hgx, ← Scheme.Hom.comp_apply,
     add_assoc] at h1
-  have hfin : height ((f ≫ g) x) ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
   have h2 : height ((f ≫ g).asFiber x) = ((n + n' : ℕ) : ℕ∞) := by
     rw [add_comm n n', Nat.cast_add]
-    exact ((WithTop.add_left_inj hfin).mp h1).symm
+    exact ((WithTop.add_left_inj (height_ne_top k _)).mp h1).symm
   rw [← height_eq_topologicalKrullDim_closure_singleton, h2]
   norm_cast
 

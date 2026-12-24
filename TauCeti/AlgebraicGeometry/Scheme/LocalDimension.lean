@@ -381,10 +381,7 @@ theorem coheight_apply_eq_coheight_of_residueDegree_ne_zero {Y : Scheme.{u}}
   have h := coheight_add_height_eq_topologicalKrullDim k (f x)
   rw [height_apply_eq_height_of_residueDegree_ne_zero k f hx, ← hdim,
     ← coheight_add_height_eq_topologicalKrullDim k x] at h
-  have hfin : Order.height x ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
-  exact WithTop.add_right_cancel hfin (by exact_mod_cast h)
+  exact WithTop.add_right_cancel (height_ne_top k x) (by exact_mod_cast h)
 
 include k in
 /-- On a scheme locally of finite type over a field and pure of dimension `d`, the local
@@ -427,10 +424,7 @@ theorem finite_preimage_singleton_of_height_eq {Y : Scheme.{u}} [Y.Over (Spec (.
     have hlt : (b : X) < a := ⟨hab, fun hba ↦ hne (hab.antisymm hba).eq⟩
     have hb : Order.height (b : X) = Order.height y := h b b.property
     have ha : Order.height (a : X) = Order.height y := h a a.property
-    have hfin : Order.height (b : X) < ⊤ := by
-      rw [height_eq_toNat_trdeg_residueField k]
-      exact ENat.natCast_lt_top _
-    exact (Order.height_strictMono hlt hfin).ne (hb.trans ha.symm)
+    exact (Order.height_strictMono hlt (height_ne_top k _).lt_top).ne (hb.trans ha.symm)
   have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
     inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
   have : IsLocallyNoetherian (f.fiber y) :=
@@ -470,8 +464,7 @@ theorem exists_isFinite_morphismRestrict_of_height_add_one {Y : Scheme.{u}}
     exact absurd h (by norm_cast; omega)
   have hspec := (genericPoint_spec X).specializes (Set.mem_univ x)
   have hlt : x < genericPoint X := ⟨hspec, fun h ↦ hne (h.antisymm hspec).eq⟩
-  have := Order.height_strictMono hlt (by
-    rw [height_eq_toNat_trdeg_residueField k]; exact ENat.natCast_lt_top _)
+  have := Order.height_strictMono hlt (height_ne_top k x).lt_top
   rw [hgen X hX] at this
   rw [hy]
   exact Order.le_of_lt_add_one this
