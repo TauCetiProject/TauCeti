@@ -67,7 +67,7 @@ endomorphism induces on `Hⁿ(X, U F)`. In degree `0` it is the identity of the 
 * `TauCeti.Topology.equiv₀_moduleCohomologyForgetComparison_hom_app_toRightDerivedZero`: in degree
   `0` the comparison is the identity on global sections.
 
-For an arbitrary ring, `TauCeti.Topology.derivedGlobalSectionsForgetIso` also compares
+For an arbitrary ring, `TopCat.derivedGlobalSectionsForgetIso` also compares
 the bounded below derived global-sections functors after forgetting the module structure.
 The comparison respects the derived-functor units. This is the bounded-below form of the
 change-of-rings comparison in HodgeConjecture PR 184,
@@ -766,22 +766,28 @@ instance isRightDerivedFunctor_mapDerivedCategoryPlus_forget_Γ :
 
 end
 
+end TauCeti.Topology
+
+namespace TopCat
+
 variable (X : TopCat.{u}) (R : Type u) [Ring R]
-  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
+  [HasDerivedCategory (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))]
   [HasDerivedCategory (ModuleCat.{u} R)]
-  [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}]
 
 /-- Forgetting module structures commutes with bounded below derived global sections.
 This is the canonical comparison induced by the ordinary global-sections square. -/
 def derivedGlobalSectionsForgetIso :
-    (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R)).rightDerivedFunctorPlus ⋙
+    (CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X)
+        (ModuleCat.{u} R)).rightDerivedFunctorPlus ⋙
         (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}).mapDerivedCategoryPlus ≅
       (sheafCompose (Opens.grothendieckTopology X)
         (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).mapDerivedCategoryPlus ⋙
-          (Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlus :=
+          (CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X)
+            AddCommGrpCat.{u}).rightDerivedFunctorPlus :=
   Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso _ _ _ _
-    (Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
+    (CategoryTheory.Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
       (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) isTerminalTop)
 
 /-- The comparison respects the homotopy-category units and the ordinary
@@ -789,22 +795,22 @@ commutation of global sections with forgetting coefficients. -/
 @[reassoc (attr := simp)]
 lemma derivedGlobalSectionsForgetIso_hom_fac :
     Functor.rightDerivedFunctorPlusMapDerivedCategoryPlusUnith
-        (Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+        (CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X) (ModuleCat.{u} R))
         (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ≫
       whiskerLeft DerivedCategory.Plus.Qh (derivedGlobalSectionsForgetIso X R).hom =
     whiskerRight
       (Functor.mapHomotopyCategoryPlusCompIso
-        (Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
+        (CategoryTheory.Sheaf.ΓCompIsoSheafComposeCompΓ (Opens.grothendieckTopology X)
           (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) isTerminalTop) ≪≫
         (Functor.mapHomotopyCategoryPlusCompIso (Iso.refl
           (sheafCompose (Opens.grothendieckTopology X)
             (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}) ⋙
-              Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}))).symm).hom
+              CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}))).symm).hom
       DerivedCategory.Plus.Qh ≫
         Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith
           (sheafCompose (Opens.grothendieckTopology X)
             (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u}))
-          (Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}) := by
+          (CategoryTheory.Sheaf.Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}) := by
   dsimp only [derivedGlobalSectionsForgetIso]
   rw [Functor.rightDerivedFunctorPlusCompMapDerivedCategoryPlusIsoOfIso_hom]
   ext K
@@ -813,4 +819,4 @@ lemma derivedGlobalSectionsForgetIso_hom_fac :
     Functor.mapDerivedCategoryPlusRightDerivedFunctorPlusUnith_app]
   rfl
 
-end TauCeti.Topology
+end TopCat
