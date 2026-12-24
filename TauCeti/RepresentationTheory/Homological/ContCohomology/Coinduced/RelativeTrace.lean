@@ -203,29 +203,27 @@ theorem relativeTrace_mapHom_surjective (hVU : V ≤ U) (hV : IsOpen (V : Set G)
       relativeTrace U V A hsmul (mapHom φ hφ f) := fun f => by
   choose s hs using hsurj
   -- `r x` represents the right coset `U * x`
-  let r (x : G) : G := ((x⁻¹ : G) : G ⧸ U).out⁻¹
-  have hr (u : U) (x : G) : r (u * x) = r x :=
-    congrArg (fun y : G ⧸ U => y.out⁻¹) (QuotientGroup.eq.2 (by simp))
-  have hrU (x : G) : x * (r x)⁻¹ ∈ U := by
-    obtain ⟨u, hu⟩ := QuotientGroup.mk_out_eq_mul U x⁻¹
-    simp [r, hu]
+  obtain ⟨T, hT, -⟩ := U.exists_isComplement_right 1
+  let r (x : G) : G := (hT.equiv x).snd
+  have hr (u : U) (x : G) : r (u * x) = r x := by simp only [r, hT.equiv_mul_left]
   -- on `U * r x` take the function supported on `V * r x` whose value at `r x` lifts `f (r x)`
   let k (x : G) : B := single G V B hV (r x) (s (f (r x))) x
   have hk (v : V) (x : G) : k (v * x) = v • k x := by
     simp only [k, hr ⟨v, hVU v.property⟩ x, apply_mul]
   refine ⟨mk G V B k (isLocallyConstant_of_apply_mul hV hk) hk, ext fun g => ?_⟩
-  -- only the coset of `u = g * (r g)⁻¹` contributes to the trace inside `U`
-  let u : U := ⟨g * (r g)⁻¹, hrU g⟩
-  have hu : ((u⁻¹ : U) : G) * g = r g := by simp [u]
+  -- write `g = u * r g`; only the coset of `u` contributes to the trace inside `U`
+  let u : U := (hT.equiv g).fst
+  have hug : (u : G) * r g = g := hT.equiv_fst_mul_equiv_snd g
+  have hu : ((u⁻¹ : U) : G) * g = r g := by rw [Subgroup.coe_inv, inv_mul_eq_iff_eq_mul, hug]
   rw [relativeTrace_apply, trace_eq_inv_smul_apply _ u⁻¹ fun y hy => ?_]
   · rw [restrictHom_apply, coe_smul, mapHom_apply, mk_apply, hu, inv_inv]
     have hrr : r (r g) = r g := (congrArg r hu).symm.trans (hr u⁻¹ g)
     simp only [k, hrr, single_apply_self, hs]
-    rw [← apply_mul, inv_mul_cancel_right]
+    rw [← apply_mul, hug]
   · rw [restrictHom_apply, coe_smul, mapHom_apply, mk_apply]
     simp only [k, hr]
     rw [single_apply_of_notMem hV _ fun h => hy ?_, _root_.map_zero]
-    simpa [Subgroup.mem_subgroupOf, u, mul_assoc] using h
+    rwa [inv_inv, Subgroup.mem_subgroupOf, Subgroup.coe_mul, eq_mul_inv_of_mul_eq hug, ← mul_assoc]
 
 end Surjective
 
@@ -253,7 +251,8 @@ end SeparatelyContinuousMul
 
 /-- Relative trace after the transitivity equivalence is pointwise coinduction of
 the trace inside `U`. This equation connects the relative trace to coefficient maps. -/
-theorem relativeTrace_transEquiv [IsTopologicalGroup G] (hVU : V ≤ U) (hU : IsCompact (closure (U : Set G)))
+theorem relativeTrace_transEquiv [IsTopologicalGroup G] (hVU : V ≤ U)
+    (hU : IsCompact (closure (U : Set G)))
     (f : DiscreteCoind G U (DiscreteCoind U (V.subgroupOf U) A)) :
     relativeTrace U V A hsmul
         (transEquiv (Subgroup.map_subgroupOf_eq_of_le hVU) hsmul hU f) =

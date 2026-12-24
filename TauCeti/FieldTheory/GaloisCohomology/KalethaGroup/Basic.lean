@@ -99,10 +99,8 @@ instance : PartialOrder (Index F) where
 
 theorem le_def {i j : Index F} : i ≤ j ↔ i.field ≤ j.field ∧ i.exponent ∣ j.exponent := Iff.rfl
 
-/-- The pair `(F, 1)`. -/
-instance : OrderBot (Index F) where
-  bot := ⟨⊥, 1, by simp⟩
-  bot_le _ := ⟨bot_le, one_dvd _⟩
+/-- The pair `(F, 1)` is an index. -/
+instance : Nonempty (Index F) := ⟨⟨⊥, 1, by simp⟩⟩
 
 /-- Two pairs are dominated by the compositum of the fields and the product of the exponents. -/
 instance : IsDirectedOrder (Index F) where

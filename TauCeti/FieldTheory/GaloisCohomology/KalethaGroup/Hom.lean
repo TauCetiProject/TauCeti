@@ -121,8 +121,8 @@ theorem levelHomEquiv_precomp_transition {i j : Index F} (h : i ≤ j)
   exact CoindQuotient.invariantHomEquiv_precomp_relativeTrace j.isOpen_subgroup
     (Index.subgroup_le h) (kummerCoeffPow F h.2) ψ
 
-/-- **Naturality of (3.3) in `Z`**: composition with an equivariant homomorphism `f : Z → Z'` on both
-sides. -/
+/-- **Naturality of (3.3) in `Z`**: composition with an equivariant homomorphism `f : Z → Z'` on
+both sides. -/
 theorem levelHomEquiv_postcomp {N' : Type*} [AddCommGroup N']
     [DistribMulAction (AbsoluteGaloisGroup F) N'] (i : Index F) (f : N →+[AbsoluteGaloisGroup F] N')
     (ψ : H0 (AbsoluteGaloisGroup F) (InternalHom (AbsoluteGaloisGroup F) (Level i) N)) :
