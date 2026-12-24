@@ -62,6 +62,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
 * `IsSl2Triple.existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e`: the normal form for an
   arbitrary `sl₂` triple.
+* `IsSl2Triple.eq_of_expGauge_sub_expGauge_mem_ker_ad_e`: two gauge transforms of a connection that
+  agree modulo `B ⊗ ker (ad e)` come from the same element, so the action is free.
 * `IsSl2Triple.eq_normalFormGauge`: the characterization of the gauge element.
 * `IsSl2Triple.normalForm_eq_self_of_sub_mem_ker_ad_e` and `IsSl2Triple.normalForm_normalForm`: a
   connection in `δ + f + B ⊗ ker (ad e)` is its own normal form, so taking the normal form is
@@ -166,6 +168,23 @@ theorem existsUnique_mem_layer_two_expGauge_sub_mem_ker_ad_e (t : IsSl2Triple h 
   exact existsUnique_mem_baseChange_expGauge_sub_mem hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
     (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
     (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha
+
+/-- **Gauge transforms that agree modulo the centralizer of `e`.** Let `a - f` have nonnegative
+weight, and let `x` and `y` have weight at least `2`. If the gauge transforms of `δ + a` by `exp x`
+and `exp y` differ by an element of `B ⊗ ker (ad e)`, then `x = y`. In particular `exp x` fixes
+`δ + a` only if `x = 0`. -/
+theorem eq_of_expGauge_sub_expGauge_mem_ker_ad_e (t : IsSl2Triple h e f) {B : Type*}
+    [CommRing B] [Algebra K B] (δ : Derivation K B B) {a x y : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+    (hx : x ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hy : y ∈ ((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B)
+    (hxy : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a -
+      (Lie.Derivation.ofDerivation 𝔤 δ).expGauge y a ∈ (ad K 𝔤 e).ker.baseChange B) :
+    x = y := by
+  obtain ⟨M, N, hM, hN⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  exact eq_of_expGauge_sub_expGauge_mem_baseChange hM hN t.f_mem_ofEigenspaceAd_layer_neg_two
+    (fun i _ b hb ↦ t.exists_mem_layer_add_lie_mem_ker_ad_e hb)
+    (fun y ↦ t.eq_zero_of_mem_layer_two_of_lie_mem_ker_ad_e) δ ha hx hy hxy
 
 /-! ### The gauge element and the normal form -/
 

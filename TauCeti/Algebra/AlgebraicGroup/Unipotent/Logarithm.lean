@@ -102,6 +102,10 @@ bijection from `Lie(N)(A)`, inside the tangent vectors `Lie(G)(A)`, onto the sub
 * `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv` and
   `TauCeti.unipotentCommHopfAlgProperty.coe_expLieSubalgebraEquiv_symm`: this exponential and
   logarithm in terms of those of `N`.
+* `TauCeti.unipotentCommHopfAlgProperty.baseChangePointsMulEquiv_mapDomain_expValuePointEquiv` and
+  `TauCeti.unipotentCommHopfAlgProperty.baseChangePointsMulEquiv_expLieSubalgebraEquiv`: a
+  homomorphism from a unipotent group to an affine group `G`, in particular the inclusion of `N`,
+  carries the exponential of a tangent vector to the exponential in `G` of its image.
 * `TauCeti.unipotentCommHopfAlgProperty.mapValue_expLieSubalgebraEquiv` and
   `TauCeti.unipotentCommHopfAlgProperty.mapValue_expLieSubalgebraEquiv_symm`: their naturality in
   `A`.
@@ -417,21 +421,30 @@ theorem mapValue_expValuePointEquiv_symm {B : Type x} [CommRing B] [Algebra k B]
 variable {K : Type x} [CommRing K] [HopfAlgebra k K] [Algebra ℚ (A ⊗[k] K)]
   (hK : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k K)) (f : H →ₐc[k] K)
 
+omit hH in
+/-- **A homomorphism from a unipotent group commutes with the exponential.** Let `f` be the
+comorphism of a homomorphism from a unipotent group to an arbitrary affine group `G`. The point of
+the base change `G_A` attached to the image of the exponential of an `A`-valued tangent vector `d`
+is the exponential of the extension of the image of `d` to a tangent vector of `G_A`. -/
+theorem baseChangePointsMulEquiv_mapDomain_expValuePointEquiv
+    (d : Derivation k K (Bialgebra.CounitAlgebra k K A)) :
+    AlgHom.baseChangePointsMulEquiv (BialgHom.mapDomain f (expValuePointEquiv hK A d)) =
+      toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv (derivationComp f d))
+        (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hK f d)) := by
+  simp only [f.tangentBaseChangeLieEquiv_derivationComp]
+  rw [f.baseChangePointsMulEquiv_mapDomain, baseChangePointsMulEquiv_expValuePointEquiv,
+    BialgHom.mapDomain_apply, ofConv_toConv,
+    (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp]
+
 /-- **Naturality of the exponential on points in an algebra.** A homomorphism of unipotent groups
 carries the exponential of an `A`-valued tangent vector to the exponential of its image under
 the differential: `f ∘ exp = exp ∘ df`. -/
 theorem mapDomain_expValuePointEquiv (d : Derivation k K (Bialgebra.CounitAlgebra k K A)) :
     BialgHom.mapDomain f (expValuePointEquiv hK A d) =
       expValuePointEquiv hH A (derivationComp f d) := by
-  apply WithConv.ext
-  ext h
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_apply, expValuePointEquiv_apply,
-    expValuePointEquiv_apply]
-  simp only [f.tangentBaseChangeLieEquiv_derivationComp]
-  rw [← (Bialgebra.TensorProduct.map (BialgHom.id A A) f).expPoint_comp
-    (tangentBaseChangeLieEquiv d)
-    (exists_iterate_leftInvariantDerivation_baseChange_eq_zero hK A _)]
-  simp
+  apply (AlgHom.baseChangePointsMulEquiv (k := k) (K := A) (A := H) (R := A)).injective
+  rw [baseChangePointsMulEquiv_mapDomain_expValuePointEquiv,
+    baseChangePointsMulEquiv_expValuePointEquiv]
 
 /-- **Naturality of the logarithm on points in an algebra.** The differential of a homomorphism
 of unipotent groups carries the logarithm of an `A`-point to the logarithm of its image:
@@ -528,6 +541,29 @@ theorem coe_expLieSubalgebraEquiv_symm
     CategoryTheory.Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_symm_apply]
   refine congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 ?_)
   rw [LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_apply]
+
+omit [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] in
+include hJ in
+/-- The left-invariant vector field on `G_B` of a `B`-valued tangent vector of a closed unipotent
+subgroup is locally nilpotent. -/
+theorem exists_iterate_leftInvariantDerivation_baseChange_lieSubalgebra_eq_zero
+    (y : J.lieSubalgebra (B := B)) (x : B ⊗[k] H) :
+    ∃ n, (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv
+      (y : Derivation k H (Bialgebra.CounitAlgebra k H B))))^[n] x = 0 := by
+  rw [← J.quotientLieHom_quotientLieEquiv_symm y, HopfIdeal.quotientLieHom_apply]
+  exact exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hJ _ _ x
+
+/-- **The exponential of a closed unipotent subgroup is the exponential of the ambient group.** The
+point of the base change `G_B` attached to the exponential of a tangent vector `y` of `N` is the
+exponential of the extension of `y`, as a tangent vector of `G`, to a tangent vector of `G_B`. -/
+theorem baseChangePointsMulEquiv_expLieSubalgebraEquiv [Algebra ℚ (B ⊗[k] H)]
+    (y : J.lieSubalgebra (B := B)) :
+    AlgHom.baseChangePointsMulEquiv (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
+      toConv (Bialgebra.expPoint (tangentBaseChangeLieEquiv
+          (y : Derivation k H (Bialgebra.CounitAlgebra k H B)))
+        (exists_iterate_leftInvariantDerivation_baseChange_lieSubalgebra_eq_zero hJ y)) := by
+  rw [coe_expLieSubalgebraEquiv, baseChangePointsMulEquiv_mapDomain_expValuePointEquiv]
+  simp only [← HopfIdeal.quotientLieHom_apply, HopfIdeal.quotientLieHom_quotientLieEquiv_symm]
 
 /-- The exponential of the zero tangent vector is the identity point. -/
 @[simp]

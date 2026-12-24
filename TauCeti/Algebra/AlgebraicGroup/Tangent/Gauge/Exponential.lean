@@ -216,24 +216,20 @@ theorem pointGauge_expPoint
     ← Bialgebra.expPoint_apply, ← Bialgebra.expPoint_apply,
     Bialgebra.taylorExp_leftInvariantDerivation_apply, Bialgebra.leftInvariantDerivation_apply,
     ← hG] at key
+  have hpt (y : H) : G.toLinearMap (1 ⊗ₜ[R] y) =
+      toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap y := by
+    rw [ofConv_toConv, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
+      AlgHom.baseChangePointsMulEquiv_symm_apply, ofConv_toConv]
   have hval (E : Derivation R H (Bialgebra.CounitAlgebra R H B)) (y : H) :
-      Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B
-          (tangentBaseChangeLieEquiv E (1 ⊗ₜ[R] y)) =
-        Bialgebra.CounitAlgebra.algEquivSelf R H B (E y) := by
-    rw [tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply, one_mul]
+      ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
+          (tangentBaseChangeLieEquiv E).toLinearMap) (1 ⊗ₜ[R] y) =
+        toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ E.toLinearMap) y := by
+    rw [ofConv_toConv, LinearMap.comp_apply, LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+      AlgEquiv.toLinearMap_apply, coeFn_coe, coeFn_coe, tangentBaseChangeLieEquiv_tmul,
+      AlgEquiv.apply_symm_apply, one_mul]
   -- Both terms are convolutions over `B ⊗ H`, and these restrict to convolutions over `H`.
-  have h1 := LinearMap.apply_tensorComponent_comul_one_tmul G.toLinearMap
-    ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
-      (tangentBaseChangeLieEquiv A).toLinearMap)
-    (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
-    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A.toLinearMap))
-    (AlgHom.baseChangePointsMulEquiv_symm_apply _) (hval A) h
-  have h2 := LinearMap.apply_tensorComponent_comul_one_tmul
-    ((Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B).toLinearMap ∘ₗ
-      (tangentBaseChangeLieEquiv A').toLinearMap) G.toLinearMap
-    (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ A'.toLinearMap))
-    (toConv (AlgHom.baseChangePointsMulEquiv.symm (toConv G)).ofConv.toLinearMap)
-    (hval A') (AlgHom.baseChangePointsMulEquiv_symm_apply _) h
+  have h1 := LinearMap.apply_tensorComponent_comul_one_tmul _ _ _ _ hpt (hval A) h
+  have h2 := LinearMap.apply_tensorComponent_comul_one_tmul _ _ _ _ (hval A') hpt h
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply,
     coeFn_coe] at h1 h2
   rw [h1, h2] at key
@@ -306,15 +302,9 @@ theorem pointGauge_mapDomain_expValuePointEquiv (f : H →ₐc[k] K) (D : Deriva
     D.pointGauge (BialgHom.mapDomain f (expValuePointEquiv hK B y)) A =
       D.tangentLieDerivation.expGauge (derivationComp f y) A := by
   let : Algebra ℚ (B ⊗[k] H) := ((algebraMap k (B ⊗[k] H)).comp (algebraMap ℚ k)).toAlgebra
-  have hfy := exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hK f y
-  rw [← D.pointGauge_expPoint hfy hy]
-  congr 1
-  rw [MulEquiv.eq_symm_apply, f.baseChangePointsMulEquiv_mapDomain,
-    baseChangePointsMulEquiv_expValuePointEquiv, BialgHom.mapDomain_apply, ofConv_toConv,
-    (Bialgebra.TensorProduct.map (BialgHom.id B B) f).expPoint_comp _ _
-      (by rwa [← f.tangentBaseChangeLieEquiv_derivationComp])]
-  congr 2
-  exact (f.tangentBaseChangeLieEquiv_derivationComp y).symm
+  rw [← D.pointGauge_expPoint
+      (exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero hK f y) hy,
+    ← baseChangePointsMulEquiv_mapDomain_expValuePointEquiv, MulEquiv.symm_apply_apply]
 
 /-- **The gauge action of a closed unipotent subgroup.** Let `N` be the closed unipotent subgroup of
 `G` cut out by the Hopf ideal `J`, and let `y` in `Lie(N)(B)` be `ad`-nilpotent in `Lie(G)(B)`. The

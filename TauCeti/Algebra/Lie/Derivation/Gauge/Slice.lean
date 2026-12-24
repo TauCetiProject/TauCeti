@@ -45,9 +45,13 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   gauge transforms.
 * `LieDerivation.expGauge_sub_mem_layer_zero_iff`: a gauge transformation by `exp x`, for `x` in
   layer `d`, preserves the connections `D + a` with `a - f` in layer `0`.
+* `LieDerivation.eq_of_expGauge_sub_expGauge_mem`: two gauge transforms of `D + a` that agree modulo
+  the slice come from the same element, so the action is free and the slice meets each orbit at most
+  once.
 * `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`: the slice theorem.
-* `TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff` and
-  `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous two statements after
+* `TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff`,
+  `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
+  `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
 * `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
 
@@ -136,6 +140,47 @@ theorem expGauge_sub_mem_layer_zero_iff (hD : ∀ i, ∀ x ∈ F.layer i, D x �
   refine ⟨fun h ↦ ?_, key hx hxn⟩
   simpa using key (neg_mem hx) (by rw [map_neg]; exact hxn.neg) h
 
+/-- If bracketing with `f`, an element of layer `-d` with `d ≤ 0`, is injective from layer `d` to
+`L ⧸ V`, then layer `d` vanishes: it contains `f`, which commutes with itself. -/
+private theorem eq_zero_of_mem_layer_of_nonpos (hd : d ≤ 0) (hf : f ∈ F.layer (-d))
+    {V : Submodule A L} (hinj : ∀ y ∈ F.layer d, ⁅y, f⁆ ∈ V → y = 0) {y : L} (hy : y ∈ F.layer d) :
+    y = 0 := by
+  have hf0 : f = 0 := hinj f (F.antitone (by omega) hf) (by simp)
+  exact hinj y hy (by simp [hf0])
+
+/-- **Gauge transforms that agree modulo the slice.** Let `D`, `F`, `f` and `V` be as in the slice
+theorem `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`, and let `a - f` lie in layer `0`.
+If the gauge transforms of `D + a` by `exp x` and `exp y`, with `x` and `y` in layer `d`, differ by
+an element of `V`, then `x = y`. For `y = 0` this says that `exp x` fixes `D + a` only if
+`x = 0`. -/
+theorem eq_of_expGauge_sub_expGauge_mem {M N : ℤ} (hM : F.layer M = ⊤)
+    (hN : F.layer N = ⊥) (hD : ∀ i, ∀ x ∈ F.layer i, D x ∈ F.layer i)
+    (hf : f ∈ F.layer (-d)) {V : Submodule A L}
+    (hsurj : ∀ i, 0 ≤ i → ∀ b ∈ F.layer i, ∃ y ∈ F.layer (i + d), b + ⁅y, f⁆ ∈ V)
+    (hinj : ∀ y ∈ F.layer d, ⁅y, f⁆ ∈ V → y = 0) {a : L} (ha : a - f ∈ F.layer 0) {x y : L}
+    (hx : x ∈ F.layer d) (hy : y ∈ F.layer d) (hxy : D.expGauge x a - D.expGauge y a ∈ V) :
+    x = y := by
+  obtain hd | hd := le_or_gt d 0
+  · rw [eq_zero_of_mem_layer_of_nonpos hd hf hinj hx, eq_zero_of_mem_layer_of_nonpos hd hf hinj hy]
+  have hnil {x : L} (hx : x ∈ F.layer d) : IsNilpotent (LieAlgebra.ad K L x) :=
+    F.isNilpotent_ad_of_mem_layer K hd hx hM hN
+  have key (k : ℕ) : x - y ∈ F.layer (d + k) := by
+    induction k with
+    | zero => simpa using sub_mem hx hy
+    | succ k ih =>
+      have hr := D.expGauge_sub_expGauge_sub_lie_mem_layer hD hd.le hf ha hx hy (hnil hx)
+        (hnil hy) (m := d + k) ih
+      obtain ⟨z, hz, hrz⟩ := hsurj _ (by omega) _ hr
+      have hxyz : x - y - z = 0 := by
+        refine hinj _ (sub_mem (sub_mem hx hy) (F.antitone (by omega) hz)) ?_
+        convert sub_mem hxy hrz using 1
+        rw [sub_lie (x - y)]
+        abel
+      rw [sub_eq_zero.1 hxyz]
+      exact F.antitone (by push_cast; omega) hz
+  -- A layer of large enough index vanishes.
+  exact sub_eq_zero.1 (by simpa [hN] using F.antitone (by omega : N ≤ d + N.toNat) (key N.toNat))
+
 /-- **The slice theorem for the exponential gauge action.** Let `D` preserve the layers of `F`,
 which has a full and a vanishing layer, let `f` lie in layer `-d`, and let `V` be transverse to
 bracketing with `f` (hypotheses `hsurj` and `hinj`). Then every connection `D + a` with `a - f` in
@@ -146,50 +191,32 @@ theorem existsUnique_mem_layer_expGauge_sub_mem {M N : ℤ} (hM : F.layer M = �
     (hsurj : ∀ i, 0 ≤ i → ∀ b ∈ F.layer i, ∃ y ∈ F.layer (i + d), b + ⁅y, f⁆ ∈ V)
     (hinj : ∀ y ∈ F.layer d, ⁅y, f⁆ ∈ V → y = 0) {a : L} (ha : a - f ∈ F.layer 0) :
     ∃! x, x ∈ F.layer d ∧ D.expGauge x a - f ∈ V := by
+  refine existsUnique_of_exists_of_unique ?_ fun x y ⟨hx, hxV⟩ ⟨hy, hyV⟩ ↦
+    D.eq_of_expGauge_sub_expGauge_mem hM hN hD hf hsurj hinj ha hx hy
+      (by simpa using sub_mem hxV hyV)
   obtain hd | hd := le_or_gt d 0
-  · -- Here `f` lies in layer `d` and commutes with itself, so `f = 0`, and layer `d` vanishes.
-    have hf0 : f = 0 := hinj f (F.antitone (by omega) hf) (by simp)
-    have h0 (y : L) (hy : y ∈ F.layer d) : y = 0 := hinj y hy (by simp [hf0])
-    refine ⟨0, ⟨zero_mem _, ?_⟩, fun y hy ↦ h0 y hy.1⟩
-    simp [h0 _ (F.antitone hd ha)]
+  · refine ⟨0, zero_mem _, ?_⟩
+    simp [eq_zero_of_mem_layer_of_nonpos hd hf hinj (F.antitone hd ha)]
   have hnil {x : L} (hx : x ∈ F.layer d) : IsNilpotent (LieAlgebra.ad K L x) :=
     F.isNilpotent_ad_of_mem_layer K hd hx hM hN
+  -- Improve `x` one layer at a time.
+  have key (k : ℕ) : ∃ x ∈ F.layer d, ∃ b ∈ F.layer k, D.expGauge x a - f - b ∈ V := by
+    induction k with
+    | zero => exact ⟨0, zero_mem _, a - f, by simpa using ha, by simp⟩
+    | succ k ih =>
+      obtain ⟨x, hx, b, hb, hxb⟩ := ih
+      obtain ⟨y, hy, hby⟩ := hsurj k (by positivity) b hb
+      have hy' : y ∈ F.layer d := F.antitone (by omega) hy
+      have hr := D.expGauge_sub_expGauge_sub_lie_mem_layer hD hd.le hf ha (add_mem hx hy') hx
+        (hnil (add_mem hx hy')) (hnil hx) (m := k + d) (by simpa using hy)
+      refine ⟨x + y, add_mem hx hy', _, F.antitone (by push_cast; omega) hr, ?_⟩
+      convert add_mem hxb hby using 1
+      rw [add_sub_cancel_left]
+      abel
+  obtain ⟨x, hx, b, hb, hxb⟩ := key N.toNat
   -- A layer of large enough index vanishes.
-  have hbot {i : ℤ} (hi : N ≤ i) {z : L} (hz : z ∈ F.layer i) : z = 0 := by
-    simpa [hN] using F.antitone hi hz
-  refine existsUnique_of_exists_of_unique ?_ ?_
-  · -- Improve `x` one layer at a time.
-    have key (k : ℕ) : ∃ x ∈ F.layer d, ∃ b ∈ F.layer k, D.expGauge x a - f - b ∈ V := by
-      induction k with
-      | zero => exact ⟨0, zero_mem _, a - f, by simpa using ha, by simp⟩
-      | succ k ih =>
-        obtain ⟨x, hx, b, hb, hxb⟩ := ih
-        obtain ⟨y, hy, hby⟩ := hsurj k (by positivity) b hb
-        have hy' : y ∈ F.layer d := F.antitone (by omega) hy
-        have hr := D.expGauge_sub_expGauge_sub_lie_mem_layer hD hd.le hf ha (add_mem hx hy') hx
-          (hnil (add_mem hx hy')) (hnil hx) (m := k + d) (by simpa using hy)
-        refine ⟨x + y, add_mem hx hy', _, F.antitone (by push_cast; omega) hr, ?_⟩
-        convert add_mem hxb hby using 1
-        rw [add_sub_cancel_left]
-        abel
-    obtain ⟨x, hx, b, hb, hxb⟩ := key N.toNat
-    exact ⟨x, hx, by simpa [hbot (Int.self_le_toNat N) hb] using hxb⟩
-  · rintro x y ⟨hx, hxV⟩ ⟨hy, hyV⟩
-    have key (k : ℕ) : x - y ∈ F.layer (d + k) := by
-      induction k with
-      | zero => simpa using sub_mem hx hy
-      | succ k ih =>
-        have hr := D.expGauge_sub_expGauge_sub_lie_mem_layer hD hd.le hf ha hx hy (hnil hx)
-          (hnil hy) (m := d + k) ih
-        obtain ⟨z, hz, hrz⟩ := hsurj _ (by omega) _ hr
-        have hxyz : x - y - z = 0 := by
-          refine hinj _ (sub_mem (sub_mem hx hy) (F.antitone (by omega) hz)) ?_
-          convert sub_mem (sub_mem hxV hyV) hrz using 1
-          rw [sub_lie (x - y)]
-          abel
-        rw [sub_eq_zero.1 hxyz]
-        exact F.antitone (by push_cast; omega) hz
-    exact sub_eq_zero.1 (hbot (by omega) (key N.toNat))
+  have hb0 : b = 0 := by simpa [hN] using F.antitone (Int.self_le_toNat N) hb
+  exact ⟨x, hx, by simpa [hb0] using hxb⟩
 
 end LieDerivation
 
@@ -251,6 +278,46 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
   · rw [LieFiltration.baseChange_layer]
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
 
+omit [Algebra ℚ K] in
+/-- The hypotheses of the slice theorem on the derivation, on `f` and on `V` pass to a flat
+extension of scalars `B` and the derivation `δ ⊗ 1`. -/
+private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submodule K 𝔤}
+    (hsurj : ∀ i, 0 ≤ i → ∀ b ∈ F.layer i, ∃ y ∈ F.layer (i + d), b + ⁅y, f⁆ ∈ V)
+    (hinj : ∀ y ∈ F.layer d, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B]
+    [Module.Flat K B] (δ : Derivation K B B) :
+    (∀ i, ∀ x ∈ (F.baseChange B).layer i,
+      Lie.Derivation.ofDerivation 𝔤 δ x ∈ (F.baseChange B).layer i) ∧
+    (1 : B) ⊗ₜ[K] f ∈ (F.baseChange B).layer (-d) ∧
+    (∀ i, 0 ≤ i → ∀ b ∈ (F.baseChange B).layer i, ∃ y ∈ (F.baseChange B).layer (i + d),
+      b + ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B) ∧
+    ∀ y ∈ (F.baseChange B).layer d, ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B → y = 0 := by
+  simp only [LieFiltration.baseChange_layer]
+  exact ⟨fun _ _ hx ↦ Lie.Derivation.ofDerivation_mem_baseChange δ hx,
+    Submodule.tmul_mem_baseChange_of_mem _ hf,
+    fun i hi _ hb ↦ exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
+    fun _ hy hyV ↦ eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
+
+/-- **Gauge transforms that agree modulo the slice, after extension of scalars.** Let `F`, `f` and
+`V` in a Lie algebra `𝔤` over `K` satisfy the hypotheses of
+`LieDerivation.eq_of_expGauge_sub_expGauge_mem`, let `δ` be a derivation of a flat commutative
+`K`-algebra `B`, and let `a - f` lie in the extension of layer `0`. If the gauge transforms of
+`δ + a` by `exp x` and `exp y`, with `x` and `y` in the extension of layer `d`, differ by an element
+of `B ⊗ V`, then `x = y`. -/
+theorem eq_of_expGauge_sub_expGauge_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤)
+    (hN : F.layer N = ⊥) (hf : f ∈ F.layer (-d)) {V : Submodule K 𝔤}
+    (hsurj : ∀ i, 0 ≤ i → ∀ b ∈ F.layer i, ∃ y ∈ F.layer (i + d), b + ⁅y, f⁆ ∈ V)
+    (hinj : ∀ y ∈ F.layer d, ⁅y, f⁆ ∈ V → y = 0) {B : Type*} [CommRing B] [Algebra K B]
+    [Module.Flat K B] (δ : Derivation K B B) {a x y : B ⊗[K] 𝔤}
+    (ha : a - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B) (hx : x ∈ (F.layer d).baseChange B)
+    (hy : y ∈ (F.layer d).baseChange B)
+    (hxy : (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a -
+      (Lie.Derivation.ofDerivation 𝔤 δ).expGauge y a ∈ V.baseChange B) :
+    x = y := by
+  rw [← F.baseChange_layer B] at ha hx hy
+  obtain ⟨hD, hfB, hsurjB, hinjB⟩ := slice_hypotheses_baseChange hf hsurj hinj δ
+  exact LieDerivation.eq_of_expGauge_sub_expGauge_mem _ (F.baseChange_layer_eq_top B hM)
+    (F.baseChange_layer_eq_bot B hN) hD hfB hsurjB hinjB ha hx hy hxy
+
 /-- **The slice theorem after extension of scalars.** Let `F`, `f` and `V` in a Lie algebra `𝔤` over
 `K` satisfy the hypotheses of `LieDerivation.existsUnique_mem_layer_expGauge_sub_mem`, and let `δ`
 be a derivation of a flat commutative `K`-algebra `B`. Then every connection `δ + a` with
@@ -265,14 +332,9 @@ theorem existsUnique_mem_baseChange_expGauge_sub_mem {M N : ℤ} (hM : F.layer M
     ∃! x, x ∈ (F.layer d).baseChange B ∧
       (Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a - 1 ⊗ₜ f ∈ V.baseChange B := by
   rw [← F.baseChange_layer B] at ha ⊢
-  refine LieDerivation.existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
-    (F.baseChange_layer_eq_bot B hN) (fun i x hx ↦ ?_) ?_ (fun i hi b hb ↦ ?_)
-    (fun y hy hyV ↦ ?_) ha
-  all_goals simp only [LieFiltration.baseChange_layer] at *
-  · exact Lie.Derivation.ofDerivation_mem_baseChange δ hx
-  · exact Submodule.tmul_mem_baseChange_of_mem _ hf
-  · exact exists_mem_baseChange_add_lie_mem (hsurj i hi) hb
-  · exact eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV
+  obtain ⟨hD, hfB, hsurjB, hinjB⟩ := slice_hypotheses_baseChange hf hsurj hinj δ
+  exact LieDerivation.existsUnique_mem_layer_expGauge_sub_mem _ (F.baseChange_layer_eq_top B hM)
+    (F.baseChange_layer_eq_bot B hN) hD hfB hsurjB hinjB ha
 
 /-- **Naturality in the differential algebra.** A map `g : B → B'` of `K`-algebras with derivations
 carries the gauge transform of `a` by `exp x`, for `x` in the extension of a layer of positive

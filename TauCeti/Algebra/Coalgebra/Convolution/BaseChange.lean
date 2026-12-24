@@ -60,9 +60,12 @@ comultiplication of `1 ⊗ c` with `F₂` and then with `F₁` gives the value o
 theorem apply_tensorComponent_comul_one_tmul (F₁ F₂ : S ⊗[R] C →ₗ[S] S)
     (G₁ G₂ : WithConv (C →ₗ[R] S)) (h₁ : ∀ c, F₁ (1 ⊗ₜ c) = G₁ c) (h₂ : ∀ c, F₂ (1 ⊗ₜ c) = G₂ c)
     (c : C) :
-    F₁ (tensorComponent F₂ (Coalgebra.comul (1 ⊗ₜ[R] c))) = (G₁ * G₂) c :=
-  (LinearMap.congr_fun (convMul_eq_comp_tensorComponent (toConv F₁) (toConv F₂))
-    (1 ⊗ₜ[R] c)).symm.trans (map_convMul_apply_one_tmul (RingHom.id S) _ _ G₁ G₂ h₁ h₂ c)
+    F₁ (tensorComponent F₂ (Coalgebra.comul (1 ⊗ₜ[R] c))) = (G₁ * G₂) c := by
+  have h := map_convMul_apply_one_tmul (RingHom.id S) (toConv F₁) (toConv F₂) G₁ G₂
+    (fun c ↦ by rw [RingHom.id_apply, ofConv_toConv, h₁])
+    (fun c ↦ by rw [RingHom.id_apply, ofConv_toConv, h₂]) c
+  rwa [RingHom.id_apply, convMul_eq_comp_tensorComponent, ofConv_toConv, ofConv_toConv,
+    LinearMap.comp_apply, LinearMap.comp_apply] at h
 
 /-- **Scalar extension of linear maps is multiplicative for convolution.** -/
 @[simp]
