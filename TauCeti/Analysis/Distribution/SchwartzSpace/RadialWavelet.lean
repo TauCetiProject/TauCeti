@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.SchwartzSpace.NormalizedDilation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.MeasureTheory.Integral.Bochner.Set
@@ -28,6 +29,9 @@ below, not on the specific definitions:
   transform `𝓕 ψ` is real-valued, nonnegative, radial, supported in the annulus
   `{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`, and satisfies the continuous Calderón reproducing normalization
   `∫ t in Ioi 0, (𝓕 ψ (t • ξ)) ^ 2 / t = 1` for every `ξ ≠ 0`; in particular `∫ ψ = 0`.
+
+Dilating the bump gives, for every `r > 0`, a Schwartz function with integral `1` and topological
+support in `closedBall 0 r` (`TauCeti.exists_integral_eq_one_and_tsupport_subset_closedBall`).
 
 ## References
 
@@ -130,6 +134,20 @@ theorem integral_normalizedRadialBump : ∫ x : V, normalizedRadialBump V x = 1 
   obtain ⟨-, -, -, hint, -, -⟩ := radialBumpProfile_spec V
   simp_rw [normalizedRadialBump_apply]
   rw [integral_complex_ofReal, hint, Complex.ofReal_one]
+
+/-- For every `r > 0` there is a Schwartz function with integral `1` and topological support in
+`closedBall 0 r`. -/
+theorem exists_integral_eq_one_and_tsupport_subset_closedBall {r : ℝ} (hr : 0 < r) :
+    ∃ φ : 𝓢(V, ℂ), ∫ x, φ x = 1 ∧ tsupport φ ⊆ closedBall 0 r := by
+  have hr' : r⁻¹ ≠ 0 := by positivity
+  refine ⟨|r⁻¹ ^ Module.finrank ℝ V| • (normalizedRadialBump V).dilate hr', ?_,
+    closure_minimal (fun x hx ↦ ?_) isClosed_closedBall⟩
+  · rw [SchwartzMap.integral_abs_smul_dilate, integral_normalizedRadialBump]
+  · have h : r⁻¹ • x ∈ Function.support (normalizedRadialBump V) :=
+      Function.mem_support.2 fun h0 ↦ Function.mem_support.1 hx (by simp [h0])
+    rw [support_normalizedRadialBump, mem_ball_zero_iff, norm_smul,
+      Real.norm_of_nonneg (by positivity), ← div_eq_inv_mul, div_lt_iff₀ hr] at h
+    exact mem_closedBall_zero_iff.2 (by linarith)
 
 /-- The unnormalized even 1D radial profile, with support contained in
 `{s | 1 / 2 ≤ |s| ∧ |s| ≤ 2}`. -/
