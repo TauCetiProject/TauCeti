@@ -73,9 +73,8 @@ theorem exact_mapQ_mulLeft_pow_add (hI : I ^ n = span {a}) (m : ℕ) :
       (Submodule.factor (pow_le_pow_right (I := I) (n.le_add_right m))) := by
   rw [LinearMap.exact_iff, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id,
     Submodule.range_mapQ]
-  have hr : LinearMap.range (LinearMap.mulLeft B a) = span {a} := by
-    ext x
-    simp [mem_span_singleton', mul_comm]
+  -- `LinearMap.mulLeft B a` is by definition the map `LinearMap.mul B B a` of `Ideal.range_mul'`.
+  have hr : LinearMap.range (LinearMap.mulLeft B a) = span {a} := range_mul' a
   rw [hr, hI]
 
 end CommRing

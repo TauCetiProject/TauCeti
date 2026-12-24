@@ -56,7 +56,9 @@ The plus carrier and its localization `B_dR` are `ℚ_p`-algebras, through `ℤ_
 integral perfectoid ring every generator of the kernel of `θ` on the plus carrier is a
 nonzerodivisor, and `B_dR⁺ → B_dR` is injective
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span`,
-`TauCeti.Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective`).
+`TauCeti.Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective`); it becomes a unit in
+`B_dR`
+(`TauCeti.Perfectoid.IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span`).
 The plus carrier also has a rational-algebra structure and is complete for its extended
 Fontaine kernel when the localized kernel is finitely generated, in particular over a
 complete perfectoid field and over an integral perfectoid ring. For a characteristic-zero
@@ -525,6 +527,18 @@ theorem Perfectoid.IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlu
   rw [isRegular_iff_mem_nonZeroDivisors, ← span_singleton_mem_spanSubmonoid_nonZeroDivisors_iff]
     at hreg ⊢
   rwa [← ht, ker_fontaineThetaBDeRhamPlus_eq_span A p hξ]
+
+variable {p A} in
+/-- A generator of the kernel of `θ` on `B_dR⁺(A)`, for a nonzero integral perfectoid ring `A`,
+becomes a unit in `B_dR(A)`. -/
+theorem Perfectoid.IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span
+    {t : BDeRhamPlus A p} (ht : RingHom.ker (fontaineThetaBDeRhamPlus A p) = span {t}) :
+    IsUnit (algebraMap (BDeRhamPlus A p) (BDeRham A p) t) := by
+  obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)
+  have hdvd : t ∣ toBDeRhamPlus A p ξ := mem_span_singleton.mp <| by
+    rw [← ht, ker_fontaineThetaBDeRhamPlus_eq_span A p hξ]
+    exact mem_span_singleton_self _
+  exact isUnit_of_dvd_unit (map_dvd _ hdvd) (isUnit_algebraMap_toBDeRhamPlus A p hξ)
 
 /-- For a nonzero integral perfectoid ring `A`, the map `B_dR⁺(A) → B_dR(A)` is injective. -/
 theorem Perfectoid.IsIntegralPerfectoid.algebraMap_bDeRhamPlus_injective :

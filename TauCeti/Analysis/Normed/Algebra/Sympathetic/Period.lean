@@ -27,13 +27,14 @@ Vector Spaces
 and Fontaine's map gives a morphism `θ : B_dR⁺ ⟶ 𝕍¹`.
 
 If the closed unit ball `C°` of `C` is `p`-adically complete, then the ring `B_dR⁺(C)` is defined
-and acts on `B_dR⁺` and `B_m` by natural endomorphisms. Suppose moreover that `C` is
-itself perfectoid, for instance complete and algebraically closed
+and acts on `B_dR⁺`, `B_m` and `B_dR` by natural endomorphisms. Suppose moreover that `C` is itself
+perfectoid, for instance complete and algebraically closed
 (`TauCeti.Perfectoid.isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic`). Then the kernel
 of `θ` on `B_dR⁺(C)` has a generator `t`
 (`TauCeti.Perfectoid.IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span`,
 `TauCeti.ker_fontaineThetaBDeRhamPlus_eq_span`). Its image in every `B_dR⁺(Λ°)` is a nonzerodivisor
-generating the kernel of `θ`, which yields short exact sequences of Vector Spaces
+generating the kernel of `θ`, and `t` acts invertibly on `B_dR`. This yields short exact sequences
+of Vector Spaces
 
 * `0 ⟶ B_dR⁺ --t^n--> B_dR⁺ ⟶ B_n ⟶ 0`,
 * `0 ⟶ B_dR⁺ --t--> B_dR⁺ --θ--> 𝕍¹ ⟶ 0`,
@@ -54,7 +55,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
   `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowTheta`: the maps `θ` from `B_dR⁺` and from
   `B_m`, `m ≠ 0`, to `𝕍¹`.
 * `TauCeti.SympatheticVectorSpace.bDeRhamPlusAction`,
-  `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowAction`: the actions of `B_dR⁺(C)`.
+  `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowAction`,
+  `TauCeti.SympatheticVectorSpace.bDeRhamAction`: the actions of `B_dR⁺(C)`.
 * `TauCeti.SympatheticVectorSpace.bDeRhamPlusQuotientPowMul`: the map `B_m ⟶ B_{n + m}` given by
   multiplication by an element of `(ker θ)^n`.
 
@@ -70,6 +72,8 @@ As `B_1 ≅ 𝕍¹`, the last sequence exhibits `B_m` as an iterated extension o
   `TauCeti.SympatheticVectorSpace.shortExact_bDeRhamPlusAction_theta`,
   `TauCeti.SympatheticVectorSpace.shortExact_bDeRhamPlusQuotientPowMul_factor`: the three short
   exact sequences.
+* `TauCeti.SympatheticVectorSpace.isIso_bDeRhamAction`: a generator of the kernel of `θ` acts on
+  `B_dR` as an isomorphism.
 
 ## References
 
@@ -120,6 +124,7 @@ theorem bDeRhamPlusResidue_algebraMap_padic (x : ℚ_[p]) :
 
 /-- Fontaine's map `θ : B_dR⁺(Λ°) → Λ` commutes with scalars from `ℚ_p`, which act on `Λ` through
 `C`. -/
+@[simp]
 theorem bDeRhamPlusResidue_smul (a : ℚ_[p]) (x : BDeRhamPlus (powerBoundedSubring Λ) p) :
     bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ (a • x) =
       algebraMap ℚ_[p] C a • bDeRhamPlusResidue (powerBoundedSubring Λ) p Λ x := by
@@ -409,6 +414,22 @@ noncomputable def bDeRhamPlusQuotientPowAction (m : ℕ) :
   map_add' a b := End.ext <| NatTrans.ext <| funext fun Λ ↦ ModuleCat.hom_ext <|
     LinearMap.ext fun x ↦ by simp [add_mul]
 
+variable (p C) in
+/-- **The action of `B_dR⁺(C)` on `B_dR`** by natural endomorphisms. -/
+noncomputable def bDeRhamAction :
+    BDeRhamPlus (powerBoundedSubring C) p →+* End (bDeRham.{u, v} p C) where
+  toFun b := .of
+    { app Λ := ModuleCat.ofHom (LinearMap.mulLeft ℚ_[p]
+        (algebraMap _ (BDeRham (powerBoundedSubring Λ) p)
+          (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b)))
+      naturality Λ Λ' f := by
+        ext x
+        simp }
+  map_one' := by ext; simp
+  map_mul' a b := by ext; simp
+  map_zero' := by ext; simp
+  map_add' a b := by ext; simp [add_mul]
+
 /-- `b ∈ B_dR⁺(C)` acts on `B_dR⁺(Λ)` as multiplication by its image. -/
 @[simp]
 theorem bDeRhamPlusAction_asHom_app (b : BDeRhamPlus (powerBoundedSubring C) p)
@@ -423,6 +444,22 @@ theorem bDeRhamPlusQuotientPowAction_asHom_app (m : ℕ)
     (bDeRhamPlusQuotientPowAction p C m b).asHom.app Λ = ModuleCat.ofHom
       (LinearMap.mulLeft ℚ_[p]
         (Ideal.Quotient.mk _ (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b))) := (rfl)
+
+/-- `b ∈ B_dR⁺(C)` acts on `B_dR(Λ)` as multiplication by its image. -/
+@[simp]
+theorem bDeRhamAction_asHom_app (b : BDeRhamPlus (powerBoundedSubring C) p)
+    (Λ : SympatheticAlgebra.{u, v} p C) :
+    (bDeRhamAction p C b).asHom.app Λ = ModuleCat.ofHom
+      (LinearMap.mulLeft ℚ_[p] (algebraMap _ (BDeRham (powerBoundedSubring Λ) p)
+        (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) b))) := (rfl)
+
+/-- The inclusion `B_dR⁺ ⟶ B_dR` commutes with the actions of `B_dR⁺(C)`. -/
+@[reassoc]
+theorem bDeRhamPlusAction_comp_toBDeRham (b : BDeRhamPlus (powerBoundedSubring C) p) :
+    (bDeRhamPlusAction.{u, v} p C b).asHom ≫ bDeRhamPlusToBDeRham p C =
+      bDeRhamPlusToBDeRham p C ≫ (bDeRhamAction p C b).asHom := by
+  ext Λ x
+  simp
 
 /-- The quotient map `B_dR⁺ ⟶ B_m` commutes with the actions of `B_dR⁺(C)`. -/
 @[reassoc]
@@ -519,7 +556,7 @@ theorem bDeRhamPlusToQuotientPow_comp_mul {n : ℕ} {b : BDeRhamPlus (powerBound
   simp
 
 /-- The composite `B_m ⟶ B_{n + m} ⟶ B_n` is zero. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem bDeRhamPlusQuotientPowMul_comp_factor_eq_zero {n : ℕ}
     {b : BDeRhamPlus (powerBoundedSubring C) p}
     (hb : b ∈ RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring C) p) ^ n) (m : ℕ) :
@@ -590,6 +627,15 @@ theorem shortExact_bDeRhamPlusQuotientPowMul_factor (n m : ℕ) :
     ModuleCat.shortComplex_shortExact _ (exact_mapQ_mulLeft_pow_add (ker_pow_eq_span ht Λ n) m)
       (mapQ_mulLeft_pow_add_injective (isRegular_map_pow ht Λ n).left (ker_pow_eq_span ht Λ n) m)
       (Ideal.Quotient.factor_surjective (Ideal.pow_le_pow_right (Nat.le_add_right n m)))
+
+include ht in
+/-- **A generator `t` of the kernel of `θ` on `B_dR⁺(C)` acts on `B_dR` as an isomorphism.** -/
+theorem isIso_bDeRhamAction : IsIso (bDeRhamAction.{u, v} p C t).asHom :=
+  (NatTrans.isIso_iff_isIso_app _).mpr fun Λ ↦ (ConcreteCategory.isIso_iff_bijective _).mpr <| by
+    rw [bDeRhamAction_asHom_app]
+    exact IsUnit.isUnit_iff_mulLeft_bijective.mp <|
+      IsIntegralPerfectoid.isUnit_algebraMap_of_ker_fontaineThetaBDeRhamPlus_eq_span
+        (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)
 
 end Exact
 

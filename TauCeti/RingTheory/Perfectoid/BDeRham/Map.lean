@@ -146,6 +146,12 @@ theorem bDeRhamPlusMap_algebraMap_padic (f : R →+* S) (x : ℚ_[p]) :
         bDeRhamPlusMap_toBDeRhamPlus, WittVector.map_padicIntHom]
   exact congr($this x)
 
+/-- `bDeRhamPlusMap p f` commutes with scalars from `ℚ_p`. -/
+@[simp]
+theorem bDeRhamPlusMap_smul (f : R →+* S) (a : ℚ_[p]) (x : BDeRhamPlus R p) :
+    bDeRhamPlusMap p f (a • x) = a • bDeRhamPlusMap p f x := by
+  simp [Algebra.smul_def]
+
 /-- `bDeRhamPlusMap p f` as a homomorphism of `ℚ_p`-algebras. -/
 noncomputable def bDeRhamPlusMapₐ (f : R →+* S) : BDeRhamPlus R p →ₐ[ℚ_[p]] BDeRhamPlus S p :=
   { bDeRhamPlusMap p f with commutes' := bDeRhamPlusMap_algebraMap_padic p f }
@@ -290,12 +296,22 @@ theorem bDeRhamMap_algebraMap (x : BDeRhamPlus R p) :
       algebraMap (BDeRhamPlus S p) (BDeRham S p) (bDeRhamPlusMap p f x) :=
   IsLocalization.map_eq _ _
 
+/-- `bDeRhamMap p f hf` is `ℚ_p`-linear: it fixes the constants `ℚ_p → B_dR`. -/
+@[simp]
+theorem bDeRhamMap_algebraMap_padic (x : ℚ_[p]) :
+    bDeRhamMap p f hf (algebraMap ℚ_[p] (BDeRham R p) x) = algebraMap ℚ_[p] (BDeRham S p) x := by
+  simp [IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus R p) (BDeRham R p),
+    IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus S p) (BDeRham S p)]
+
+/-- `bDeRhamMap p f hf` commutes with scalars from `ℚ_p`. -/
+@[simp]
+theorem bDeRhamMap_smul (a : ℚ_[p]) (x : BDeRham R p) :
+    bDeRhamMap p f hf (a • x) = a • bDeRhamMap p f hf x := by
+  simp [Algebra.smul_def]
+
 /-- `bDeRhamMap p f hf` as a homomorphism of `ℚ_p`-algebras. -/
 noncomputable def bDeRhamMapₐ : BDeRham R p →ₐ[ℚ_[p]] BDeRham S p :=
-  { bDeRhamMap p f hf with
-    commutes' := fun x ↦ by
-      simp [IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus R p) (BDeRham R p),
-        IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus S p) (BDeRham S p)] }
+  { bDeRhamMap p f hf with commutes' := bDeRhamMap_algebraMap_padic p f hf }
 
 @[simp]
 theorem bDeRhamMapₐ_apply (x : BDeRham R p) : bDeRhamMapₐ p f hf x = bDeRhamMap p f hf x := (rfl)

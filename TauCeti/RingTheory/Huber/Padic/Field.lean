@@ -42,8 +42,8 @@ maximalIdeal ℤ_[p]` typechecks against the expected `Ideal ↥(PadicInt.subrin
   `ℚ_[p]`-algebra `A` with `‖1‖ = 1`, in particular of `ℚ_[p]`.
 * `TauCeti.Huber.Padic.isLocalization_away_natCast_powerBoundedSubring`: if moreover `A` is
   commutative and ultrametric, then `A = A°[1/p]`.
-* `TauCeti.Huber.Padic.fact_not_isUnit_natCast_powerBoundedSubring`: `p` is not a unit of `C°` for
-  an ultrametric normed extension `C` of `ℚ_[p]`.
+* `TauCeti.Huber.Padic.fact_not_isUnit_natCast_powerBoundedSubring`: for such an `A`, the prime `p`
+  is not a unit of `A°`.
 * `TauCeti.Huber.Padic.isAdicHom_algebraMap`: the inclusion `ℤ_[p] → ℚ_[p]` is adic although
   its source is not Tate.
 
@@ -137,13 +137,21 @@ instance isLocalization_away_natCast_powerBoundedSubring (A : Type*) [Seminormed
   (powerBoundedSubring A).isLocalizationAway_of_isOpen (isOpen_powerBoundedSubring _) _
     (by simpa using h.isTopologicallyNilpotent) (by simpa using h.isUnit)
 
-/-- `p` is not a unit of the power-bounded subring `C°` of an ultrametric normed extension `C` of
-`ℚ_[p]`. This is the standing hypothesis of Mathlib's `PreTilt` and `WittVector.fontaineTheta`. -/
-instance fact_not_isUnit_natCast_powerBoundedSubring {C : Type*} [NormedField C]
-    [IsUltrametricDist C] [NormedAlgebra ℚ_[p] C] : Fact ¬IsUnit (p : powerBoundedSubring C) where
+/-- `p` is not a unit of the power-bounded subring `A°` of an ultrametric commutative normed
+`ℚ_[p]`-algebra `A` with `‖1‖ = 1`. This is the standing hypothesis of Mathlib's `PreTilt` and
+`WittVector.fontaineTheta`. -/
+instance fact_not_isUnit_natCast_powerBoundedSubring {A : Type*} [SeminormedCommRing A]
+    [NormOneClass A] [IsUltrametricDist A] [NormedAlgebra ℚ_[p] A] :
+    Fact ¬IsUnit (p : powerBoundedSubring A) where
   out h := by
-    have h1 := powerBoundedSubring.isUnit_iff_norm_eq_one.mp h
-    exact norm_natCast_p_lt_one.ne (by simpa using h1)
+    -- If `v ∈ A°` is inverse to `p`, then `1 = v * p` is topologically nilpotent.
+    obtain ⟨v, hv⟩ := h.exists_left_inv
+    have h1 : IsTopologicallyNilpotent ((v : A) * p) :=
+      (mem_powerBoundedSubring.mp v.property).isTopologicallyNilpotent_mul
+        (isPseudoUniformizer_natCast A).isTopologicallyNilpotent
+    rw [show (v : A) * p = 1 by simpa using congrArg Subtype.val hv] at h1
+    have h2 : Filter.Tendsto (fun _ : ℕ ↦ (1 : ℝ)) Filter.atTop (𝓝 0) := by simpa using h1.norm
+    exact one_ne_zero (tendsto_const_nhds_iff.mp h2)
 
 end Padic
 

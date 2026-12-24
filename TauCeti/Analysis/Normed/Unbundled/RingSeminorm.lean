@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.Algebra.Algebra.Hom
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Bounds, infima, and scalar homogeneity for ring seminorms
@@ -138,14 +139,13 @@ theorem isNonarchimedean_of_isPowMul_of_forall_natCast_le_one (μ : RingSeminorm
             (apply_nonneg μ _) (by positivity)
       _ = M ^ n := by
           rw [mul_one, ← pow_add, Nat.add_sub_cancel' (Finset.mem_range_succ_iff.mp hk)]
-  by_contra! h
-  have hM1 : 0 < M := hM0.lt_of_ne' fun h0 ↦
-    h.not_ge (by simpa [h0] using hbound 1 le_rfl)
-  obtain ⟨n, hn⟩ := Real.exists_natCast_add_one_lt_pow_of_one_lt ((one_lt_div hM1).mpr h)
-  rw [div_pow, lt_div_iff₀ (pow_pos hM1 n)] at hn
-  refine hn.not_ge (hbound n (Nat.one_le_iff_ne_zero.mpr ?_))
-  rintro rfl
-  simp at hn
+  rcases hM0.eq_or_lt with h0 | hM1
+  · simpa [← h0] using hbound 1 le_rfl
+  refine (div_le_one hM1).mp <| Real.le_one_of_forall_pow_le_mul_rpow (C := 1) (s := 1) fun n ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn1
+  · simp
+  · rw [div_pow, div_le_iff₀ (pow_pos hM1 n), one_mul, Real.rpow_one, add_comm (1 : ℝ)]
+    exact hbound n hn1
 
 end CommRing
 
