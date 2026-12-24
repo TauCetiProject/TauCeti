@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Vec
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Kronecker
 
@@ -64,6 +65,10 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
   Kronecker product in the general linear group.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_smul`,
+  `TauCeti.adelicUnitaryGroup.matrixAt_finitePart_onHom_ofFinite_smul`: this finite part acts on
+  `n′ × n` matrices by `x ↦ k′ x k⁻¹`, and on their components at a finite place `w` by
+  `x_w ↦ k′_w x_w k_w⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
   `k, k′ ∈ K₀`, `x ↦ k′ x k⁻¹` lies in `K₀`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_hom`,
@@ -97,6 +102,11 @@ descends from https://github.com/lsernau/grh-lean).
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of the same repository and commit;
 `TauCeti.FramedHermitianSpace.homTargetScaling`, its counterpart for the splittings of maps out of
 `T`, is added here.
+
+`TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_smul` and its form at a place are adapted
+from `New.leftMul` in `src/New/OneLift/FalseLifts/BottomOfTower.lean` of the same repository and
+commit (Copyright 2026 Anthropic, PBC). There the action is a representation `leftMul`; here it is
+that of `TauCeti.adelicUnitaryGroup.finitePart` and `TauCeti.adelicUnitaryGroup.onHom`.
 -/
 
 public section
@@ -458,6 +468,38 @@ theorem coe_finitePart_onHom_ofFinite_eq_kroneckerHom (k : finiteAdelicUnitaryGr
   ext : 1
   rw [coe_finitePart_onHom_ofFinite, GeneralLinearGroup.coe_kroneckerHom,
     GeneralLinearGroup.coe_inverseTranspose, Subgroup.coe_inv]
+
+/-- The finite part of the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices is
+`x ↦ k′ x k⁻¹`. -/
+theorem finitePart_onHom_ofFinite_smul (k : finiteAdelicUnitaryGroup E n)
+    (k' : finiteAdelicUnitaryGroup E n') (x : n' × n → 𝔸ᶠ[E]) :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x =
+      Function.uncurry (((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
+        Matrix.of (Function.curry x) *
+          (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
+  rw [Subgroup.smul_def, Units.smul_def, coe_finitePart_onHom_ofFinite, Matrix.smul_eq_mulVec]
+  -- `x` is the vector of the matrix `Matrix.of (Function.curry x)`, by `Function.uncurry_curry`.
+  exact (kronecker_mulVec_uncurry _ (Matrix.of (Function.curry x)) _).trans
+    (by rw [transpose_transpose])
+
+/-- At a finite place `w`, the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices
+is `x_w ↦ k′_w x_w k_w⁻¹`. -/
+theorem matrixAt_finitePart_onHom_ofFinite_smul (w : HeightOneSpectrum (𝓞 E))
+    (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
+    (x : n' × n → 𝔸ᶠ[E]) :
+    FiniteAdeleRing.matrixAt w
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x) =
+      (finiteAdelicUnitaryGroup.proj E n' w k' : Matrix n' n' (w.adicCompletion E)) *
+        FiniteAdeleRing.matrixAt w x *
+          (finiteAdelicUnitaryGroup.proj E n w k⁻¹ : Matrix n n (w.adicCompletion E)) := by
+  have hmap (X : Matrix n' n 𝔸ᶠ[E]) : FiniteAdeleRing.matrixAt w (Function.uncurry X) =
+      X.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) := by
+    ext i j
+    simp [Function.uncurry]
+  rw [finitePart_onHom_ofFinite_smul, hmap, Matrix.map_mul, Matrix.map_mul, ← hmap (Matrix.of _),
+    finiteAdelicUnitaryGroup.proj_eq_map, finiteAdelicUnitaryGroup.proj_eq_map]
+  -- The two sides differ by `Function.uncurry_curry x` and by the matrix of `GL.map`.
+  rfl
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/

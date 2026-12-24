@@ -16,7 +16,7 @@ Let `E` be a CM field and `G(s)`, `G(s′)` adelic unitary groups, acting on `n�
 `x ↦ h x g⁻¹` (`TauCeti.adelicUnitaryGroup.onHom`). For finite points `g = (1, k)`, `h = (1, k′)`
 the finite part of this action is the invertible matrix `k′ ⊗ (k⁻¹)ᵀ`. Its cut along a set of
 finite places stable under conjugation is the action of the cuts of `k` and `k′`, and it is
-integral at the places where `k` and `k′` are.
+integral at the places where `k` and `k′` are, and `1` at the places where both are `1`.
 
 ## Main results
 
@@ -24,10 +24,13 @@ integral at the places where `k` and `k′` are.
   the finite part of `x ↦ k′ x k⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralOn`: its integrality at a set
   of places.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_supportedOn`: it is supported where
+  `k` and `k′` are.
 
 ## Attribution
 
-The last statement is adapted from `New.G.onHom_atPlace_mem` in
+`TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralOn` is adapted from
+`New.G.onHom_atPlace_mem` in
 `src/Lib/Weil/DualPair/FiniteAction.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean).
@@ -75,6 +78,19 @@ theorem finitePart_onHom_ofFinite_mem_integralOn {B : Set (HeightOneSpectrum (�
     ← finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hB] at hk hk' ⊢
   rw [cut_finitePart_onHom_ofFinite]
   exact finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hk hk'
+
+/-- If `k` and `k′` are supported on `T`, so is `x ↦ k′ x k⁻¹`. -/
+theorem finitePart_onHom_ofFinite_mem_supportedOn {T : Set (HeightOneSpectrum (𝓞 E))}
+    {k : finiteAdelicUnitaryGroup E n} (hk : k ∈ finiteAdelicUnitaryGroup.supportedOn E n T)
+    {k' : finiteAdelicUnitaryGroup E n'} (hk' : k' ∈ finiteAdelicUnitaryGroup.supportedOn E n' T) :
+    finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) ∈
+      finiteAdelicUnitaryGroup.supportedOn E (n' × n) T := by
+  rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff] at hk hk' ⊢
+  intro w hw
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_finitePart_onHom_ofFinite_eq_kroneckerHom,
+    map_kroneckerHom]
+  simp only [map_inverseTranspose, ← finiteAdelicUnitaryGroup.proj_eq_map, hk w hw, hk' w hw,
+    map_one, Prod.mk_one_one]
 
 end adelicUnitaryGroup
 

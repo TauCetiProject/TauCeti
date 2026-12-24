@@ -32,8 +32,13 @@ are built, such as the embedding of `GL_n(E_w)` in the finite adelic unitary gro
 trivial at complementary sets of places
 (`IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`).
 
+A finite adelic `m × r` matrix written as a vector `x` indexed by `m × r` has the component
+`IsDedekindDomain.FiniteAdeleRing.matrixAt v x` in `M_{m × r}(K_v)`.
+
 ## Main definitions
 
+* `IsDedekindDomain.FiniteAdeleRing.matrixAt`: the component at `v` of a finite adelic matrix
+  written as a vector indexed by pairs.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionMatrix K v`: the multiplicative map
   `M_n(K_v) → M_n(𝔸ᶠ)` placing a matrix at `v`, with the identity matrix at the other places.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL K v`: the induced group homomorphism
@@ -67,6 +72,13 @@ trivial at complementary sets of places
 * A. Weil, *Basic Number Theory*, Chapter IV, §1.
 * V. Platonov and A. Rapinchuk, *Algebraic Groups and Number Theory*, Academic Press (1994),
   §5.1.
+
+## Attribution
+
+`IsDedekindDomain.FiniteAdeleRing.matrixAt` is adapted from `New.matrixAt` in
+`src/New/OneLift/FalseLifts/BottomOfTower.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -87,6 +99,18 @@ theorem matrix_ext {m n : Type*} {X Y : Matrix m n (FiniteAdeleRing R K)}
     (h : ∀ v : HeightOneSpectrum R, X.map (proj K v) = Y.map (proj K v)) : X = Y :=
   Matrix.ext fun i j ↦ FiniteAdeleRing.ext K fun v ↦ by
     simpa using congr_fun₂ (h v) i j
+
+/-- The component at a finite place `v` of a finite adelic `m × r` matrix, written as a vector
+indexed by `m × r`. -/
+def matrixAt {m r : Type*} (v : HeightOneSpectrum R) (x : m × r → FiniteAdeleRing R K) :
+    Matrix m r (v.adicCompletion K) :=
+  Matrix.of fun i b ↦ x (i, b) v
+
+/-- The entries of the component `x_v` are the components at `v` of the entries of `x`. -/
+@[simp]
+theorem matrixAt_apply {m r : Type*} (v : HeightOneSpectrum R) (x : m × r → FiniteAdeleRing R K)
+    (i : m) (b : r) : matrixAt v x i b = x (i, b) v :=
+  (rfl)
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 

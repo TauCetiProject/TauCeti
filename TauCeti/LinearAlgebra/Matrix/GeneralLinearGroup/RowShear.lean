@@ -43,8 +43,6 @@ vectors. Its determinant is that of the block `u.submatrix ι id`.
 * `Matrix.exists_rowShear_of_mem_hyperplaneFixingSubgroup`: lifting the hyperplane-fixing subgroup
   over the residue field of a local ring to invertible row shears.
 * `Matrix.det_completeColumns`: `det (completeColumns ι u) = det (u.submatrix ι id)`.
-* `Matrix.det_toSquareBlock_eq_det_submatrix`: the determinant of the block of a labelling whose
-  block `true` is the range of `ι`.
 
 ## Attribution
 
@@ -89,6 +87,7 @@ theorem det_rowShear [Fintype m] [Fintype r] (v : r → R) (l : m → R) :
     dotProduct_extend_zero ι.injective]
 
 /-- The block of a row shear on the range of `ι` is `1 + v (l ∘ ι)`. -/
+@[simp]
 theorem rowShear_apply_embedding [DecidableEq r] (v : r → R) (l : m → R) (a b : r) :
     rowShear ι v l (ι a) (ι b) = (1 + vecMulVec v (l ∘ ι)) a b := by
   simp [rowShear_def, Matrix.one_apply, vecMulVec_apply, ι.injective.extend_apply]
@@ -145,21 +144,13 @@ theorem blockTriangular_rowShear (v : r → R) {l : m → R} (hl : ∀ j ∉ Set
   have hj' : j ∉ Set.range ι := fun h ↦ by simp [(hb j).2 h] at hj
   rw [rowShear_apply_of_notMem_right ι v l a hj', hl j hj', mul_zero]
 
-/-- The determinant of the block `true` of a labelling `b` whose block `true` is the range of `ι`
-is the determinant of `M.submatrix ι ι`. -/
-theorem det_toSquareBlock_eq_det_submatrix [Fintype m] [Fintype r] [DecidableEq r]
-    (M : Matrix m m R) {b : m → Bool} (hb : ∀ i, b i = true ↔ i ∈ Set.range ι) :
-    (M.toSquareBlock b true).det = (M.submatrix ι ι).det := by
-  rw [toSquareBlock_def]
-  convert (det_submatrix_eq_of_range_eq ι.injective (s := {i | b i = true})
-    (Set.ext fun i ↦ (hb i).symm) M).symm
-
-/-- The determinant of the block `true` of a row shear, for a labelling whose block `true` is the
-range of `ι`, is `det (1 + v (l ∘ ι))`. -/
+/-- The determinant of the block `x` of a row shear, for a labelling whose block `x` is the range of
+`ι`, is `det (1 + v (l ∘ ι))`. -/
 theorem det_toSquareBlock_rowShear [Fintype m] [Fintype r] [DecidableEq r] (v : r → R)
-    (l : m → R) {b : m → Bool} (hb : ∀ i, b i = true ↔ i ∈ Set.range ι) :
-    ((rowShear ι v l).toSquareBlock b true).det = (1 + vecMulVec v (l ∘ ι)).det := by
-  rw [det_toSquareBlock_eq_det_submatrix ι _ hb]
+    (l : m → R) {α : Type*} [DecidableEq α] {b : m → α} {x : α}
+    (hb : ∀ i, b i = x ↔ i ∈ Set.range ι) :
+    ((rowShear ι v l).toSquareBlock b x).det = (1 + vecMulVec v (l ∘ ι)).det := by
+  rw [det_toSquareBlock_eq_det_submatrix ι.injective _ hb]
   congr 1
   ext a c
   exact rowShear_apply_embedding ι v l a c
@@ -191,6 +182,7 @@ noncomputable def completeColumns (u : Matrix m r R) : Matrix m m R :=
   Matrix.of fun i j ↦ Function.extend ι (u i) (fun j ↦ (1 : Matrix m m R) i j) j
 
 /-- The columns of `completeColumns ι u` at the range of `ι` are those of `u`. -/
+@[simp]
 theorem completeColumns_apply_embedding (u : Matrix m r R) (i : m) (a : r) :
     completeColumns ι u i (ι a) = u i a := by
   simp [completeColumns, ι.injective.extend_apply]
@@ -204,9 +196,10 @@ theorem completeColumns_apply_of_notMem (u : Matrix m r R) (i : m) {j : m}
 theorem completeColumns_mul_submatrix_one [Fintype m] (u : Matrix m r R) :
     completeColumns ι u * (1 : Matrix m m R).submatrix id ι = u := by
   ext i a
-  simp [Matrix.mul_apply, Matrix.one_apply, completeColumns_apply_embedding]
+  simp [Matrix.mul_apply, Matrix.one_apply]
 
 /-- Completing the columns of the identity on the range of `ι` gives the identity. -/
+@[simp]
 theorem completeColumns_submatrix_one :
     completeColumns ι ((1 : Matrix m m R).submatrix id ι) = 1 := by
   ext i j
