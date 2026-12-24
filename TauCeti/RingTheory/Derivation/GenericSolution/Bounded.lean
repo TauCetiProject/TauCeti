@@ -321,6 +321,11 @@ theorem coe_boundedSolutionsQuotientEquiv_apply
     (boundedSolutionsQuotientEquiv f).val v = f.val (Submodule.Quotient.mk v) :=
   coe_genericSolutionsComp_apply _ _ f v
 
+@[simp]
+theorem coe_boundedSolutionsQuotientEquiv_symm_apply_mk (f : boundedSolutions F D) (v : V) :
+    (boundedSolutionsQuotientEquiv.symm f).val (Submodule.Quotient.mk v) = f.val v := by
+  rw [← coe_boundedSolutionsQuotientEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- The map of maximally bounded quotients induced by a horizontal map. -/
 def boundedQuotientMap (g : V →ₗ[F] W) (hg : ∀ v, g (D v) = E (g v)) :
     V ⧸ boundedKernel F D →ₗ[F] W ⧸ boundedKernel F E :=
@@ -330,6 +335,23 @@ def boundedQuotientMap (g : V →ₗ[F] W) (hg : ∀ v, g (D v) = E (g v)) :
 theorem boundedQuotientMap_mk (g : V →ₗ[F] W) (hg : ∀ v, g (D v) = E (g v)) (v : V) :
     boundedQuotientMap g hg (Submodule.Quotient.mk v) = Submodule.Quotient.mk (g v) :=
   (rfl)
+
+/-- The identity induces the identity on the maximally bounded quotient. -/
+@[simp]
+theorem boundedQuotientMap_id :
+    boundedQuotientMap (F := F) (D := D) (E := D) LinearMap.id (fun _ ↦ rfl) = LinearMap.id := by
+  ext v
+  simp
+
+/-- The map of maximally bounded quotients induced by a composite is the composite of the induced
+maps. -/
+theorem boundedQuotientMap_comp {X : Type*} [AddCommGroup X] [Module F X] {G : X →+ X}
+    (g : V →ₗ[F] W) (hg : ∀ v, g (D v) = E (g v)) (g' : W →ₗ[F] X)
+    (hg' : ∀ w, g' (E w) = G (g' w)) :
+    boundedQuotientMap (g' ∘ₗ g) (fun v ↦ by simp [hg, hg']) =
+      boundedQuotientMap g' hg' ∘ₗ boundedQuotientMap g hg := by
+  ext v
+  simp
 
 /-- The induced map of maximally bounded quotients is horizontal. -/
 theorem boundedQuotientMap_boundedQuotientDifferential (g : V →ₗ[F] W)
@@ -392,8 +414,14 @@ noncomputable def boundedSolutionsEquivDual :
 @[simp]
 theorem boundedSolutionsEquivDual_apply_mk (f : boundedSolutions F D) (v : V) :
     hD.boundedSolutionsEquivDual hF f (Submodule.Quotient.mk v) = constantCoeff (f.val v) := by
-  obtain ⟨g, rfl⟩ := boundedSolutionsQuotientEquiv.surjective f
   simp [boundedSolutionsEquivDual]
+
+@[simp]
+theorem constantCoeff_boundedSolutionsEquivDual_symm_apply (l : Dual F (V ⧸ boundedKernel F D))
+    (v : V) :
+    constantCoeff (((hD.boundedSolutionsEquivDual hF).symm l).val v) =
+      l (Submodule.Quotient.mk v) := by
+  rw [← hD.boundedSolutionsEquivDual_apply_mk hF, LinearEquiv.apply_symm_apply]
 
 /-- **The bounded solutions are the open-disc solutions of the maximally bounded quotient**: every
 solution of the quotient is bounded, and the bounded solutions of `V` factor through it. -/
@@ -406,8 +434,14 @@ noncomputable def boundedSolutionsEquivOpenDiscQuotient :
 @[simp]
 theorem coe_boundedSolutionsEquivOpenDiscQuotient_apply_mk (f : boundedSolutions F D) (v : V) :
     (hD.boundedSolutionsEquivOpenDiscQuotient hF f).val (Submodule.Quotient.mk v) = f.val v := by
-  obtain ⟨g, rfl⟩ := boundedSolutionsQuotientEquiv.surjective f
   simp [boundedSolutionsEquivOpenDiscQuotient]
+
+@[simp]
+theorem coe_boundedSolutionsEquivOpenDiscQuotient_symm_apply
+    (g : openDiscSolutions F (boundedQuotientDifferential F D)) (v : V) :
+    ((hD.boundedSolutionsEquivOpenDiscQuotient hF).symm g).val v =
+      g.val (Submodule.Quotient.mk v) := by
+  rw [← hD.coe_boundedSolutionsEquivOpenDiscQuotient_apply_mk hF, LinearEquiv.apply_symm_apply]
 
 /-- **The dimension of the maximally bounded quotient is that of the space of bounded
 solutions.** -/

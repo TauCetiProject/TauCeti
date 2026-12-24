@@ -60,7 +60,7 @@ namespace TauCeti
 
 namespace AmiceField
 
-open IsConvolutionRing WithAbs
+open WithAbs
 
 variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [IsDiscreteValuationRing 𝒪[K]] [CharZero K]
@@ -79,16 +79,6 @@ theorem norm_coeff_genericTaylor_le (f : AmiceField K) (n : ℕ) :
   rw [nsmul_right_injective n.factorial_ne_zero h]
   exact (IsUltrametricDist.norm_zsmul_le _ _).trans (norm_ofAbs_apply_le f _)
 
-/-- The derivation `d/dt` does not increase the Gauss norm. -/
-theorem norm_deriv_le (f : AmiceField K) : ‖f′‖ ≤ ‖f‖ := by
-  have h := factorial_nsmul_coeff_genericTaylor f 1
-  rw [Nat.factorial_one, one_smul, Function.iterate_one] at h
-  exact h ▸ norm_coeff_genericTaylor_le f 1
-
-/-- The derivation `d/dt` of the Amice field is bounded. -/
-theorem exists_norm_deriv_le : ∃ C, ∀ f : AmiceField K, ‖f′‖ ≤ C * ‖f‖ :=
-  ⟨1, fun f ↦ (one_mul ‖f‖).symm ▸ norm_deriv_le f⟩
-
 /-- **The unit object over the Amice field has bounded solutions.** -/
 theorem hasBoundedSolutions_deriv :
     HasBoundedSolutions (AmiceField K)
@@ -99,39 +89,6 @@ theorem hasBoundedSolutions_deriv :
       ⟨‖f‖, Set.forall_mem_range.2 (norm_coeff_genericTaylor_le f)⟩
 
 /-! ### The logarithmic module -/
-
-variable (K) in
-/-- The element `t⁻¹` of the Amice field. -/
-noncomputable def invT : AmiceField K :=
-  toAbs _ (monomial (-1) 1)
-
-omit [CharZero K] in
-@[simp]
-theorem ofAbs_invT : ofAbs (invT K) = monomial (-1) 1 :=
-  (rfl)
-
-omit [CharZero K] in
-/-- `(d/dt)ⁿ t⁻¹ = (-1)ⁿ n! t⁻ⁿ⁻¹`. -/
-theorem ofAbs_iterate_deriv_invT (n : ℕ) :
-    ofAbs ((⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] (invT K)) =
-      (monomial (-1 - n) ((-1) ^ n * (n ! : K)) : AmiceRing K) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ofAbs_deriv, ih, derivative_monomial, Nat.factorial_succ,
-      zsmul_eq_mul]
-    congr 1
-    · push_cast; ring
-    · push_cast; ring
-
-omit [CharZero K] in
-/-- The norm of `(d/dt)ⁿ t⁻¹` is `‖n!‖`. -/
-theorem norm_iterate_deriv_invT (n : ℕ) :
-    ‖(⇑(Differential.deriv : Derivation ℤ (AmiceField K) (AmiceField K)))^[n] (invT K)‖ =
-      ‖(n ! : K)‖ := by
-  rw [norm_eq_laurentGaussNorm, ofAbs_iterate_deriv_invT, coe_monomial,
-    laurentGaussNorm_single zero_le_one]
-  simp
 
 variable (K) in
 /-- The operator of the **logarithmic module** over the Amice field: the extension of the unit

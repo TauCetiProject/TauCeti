@@ -84,6 +84,7 @@ theorem constantCoeff_formalTaylor (D : Derivation R A A) (a : A) :
 
 /-- Differentiating the Taylor expansion of `a` in the formal variable gives the Taylor expansion
 of `D a`. -/
+@[simp]
 theorem derivative_formalTaylor (D : Derivation R A A) (a : A) :
     PowerSeries.derivative (D.formalTaylor a) = D.formalTaylor (D a) := by
   have h (b : A) : D.formalTaylor b = PowerSeries.mk fun n ↦ (n.factorial : ℚ)⁻¹ • D^[n] b := by

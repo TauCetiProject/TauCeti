@@ -92,6 +92,7 @@ theorem constantCoeff_genericTaylor (a : B) : constantCoeff (genericTaylor B a) 
   Derivation.constantCoeff_formalTaylor _ a
 
 /-- The generic Taylor map is horizontal: it intertwines the derivation of `B` with `d/dX`. -/
+@[simp]
 theorem derivative_genericTaylor (a : B) :
     derivative (genericTaylor B a) = genericTaylor B a′ :=
   Derivation.derivative_formalTaylor _ a
@@ -279,6 +280,23 @@ theorem coe_genericSolutionsComp_apply (g : M →ₗ[B] N) (hg : ∀ m, g (D m) 
     (f : genericSolutions S E) (m : M) :
     (genericSolutionsComp S g hg f).val m = f.val (g m) :=
   (rfl)
+
+/-- Pullback of generic solutions along the identity is the identity. -/
+@[simp]
+theorem genericSolutionsComp_id :
+    genericSolutionsComp (D := D) (E := D) S LinearMap.id (fun _ ↦ rfl) = LinearMap.id := by
+  ext f m : 3
+  simp
+
+/-- Pullback of generic solutions along a composite is the composite of the pullbacks, in the
+opposite order. -/
+theorem genericSolutionsComp_comp {P : Type*} [AddCommGroup P] [Module B P] {G : P →+ P}
+    (g : M →ₗ[B] N) (hg : ∀ m, g (D m) = E (g m)) (g' : N →ₗ[B] P)
+    (hg' : ∀ n, g' (E n) = G (g' n)) :
+    genericSolutionsComp S (g' ∘ₗ g) (fun m ↦ by simp [hg, hg']) =
+      genericSolutionsComp S g hg ∘ₗ genericSolutionsComp S g' hg' := by
+  ext f m : 3
+  simp
 
 /-- Pullback of generic solutions along a surjective horizontal map is injective. -/
 theorem genericSolutionsComp_injective {g : M →ₗ[B] N} (hg : ∀ m, g (D m) = E (g m))
