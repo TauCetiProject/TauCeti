@@ -91,20 +91,15 @@ theorem whiskerModuleCoeff_extendScalars_comp_scalarExtensionForgetIso {C' : Typ
         (scalarExtensionForgetIso Φ' V).hom =
       φ.whiskerLeft (scalarExtensionForgetIso Φ V).hom ≫
         whiskerModuleCoeff (tensorLeft (ModuleCat.of S V)) β := by
-  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext ?_)
-  exact TauCeti.TensorAlong.addHom_ext (f := algebraMap S V) fun v y ↦ by
-    rw [TauCeti.TensorAlong.tmul_def]
-    -- Both sides are evaluated componentwise at `c`: this unfolds `NatTrans.comp_app`,
-    -- `whiskerModuleCoeff` and `forget₂`, leaving `Q.map (β.app c)` for `Q` the scalar extension
-    -- on the left and `tensorLeft` on the right. The unfolding is definitional only, since the
-    -- left components act on `TensorAlong`, which `simp` does not identify with `extendScalars`.
-    refine (congrArg (fun x ↦ (scalarExtensionForgetIso Φ' V).hom.app c x)
-      (ModuleCat.ExtendScalars.map_tmul (algebraMap S V) (β.app c) v y)).trans ?_
-    refine (scalarExtensionForgetIso_hom_app_tmul Φ' V c v _).trans ?_
-    refine (ModuleCat.MonoidalCategory.whiskerLeft_apply (ModuleCat.of S V) (β.app c) v y
-      ).symm.trans ?_
-    exact congrArg (fun x ↦ (tensorLeft (ModuleCat.of S V)).map (β.app c) x)
-      (scalarExtensionForgetIso_hom_app_tmul Φ V (φ.obj c) v y).symm
+  let G := Functor.isoWhiskerRight
+    (ModuleCat.extendScalarsCompRestrictScalarsIso (algebraMap S V) ≪≫
+      (curriedTensor (ModuleCat.{w} S)).mapIso
+        (ModuleCat.restrictScalarsAlgebraMapIso (R := S) (S := V) V))
+    (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})
+  -- The components at `c` are those of `G`, up to identity associators, so the square is the
+  -- naturality of `G` at `β.app c`.
+  refine NatTrans.ext (funext fun c ↦ ?_)
+  exact G.hom.naturality (β.app c)
 
 /-- Natural isomorphism cancelling the intermediate base change `V`:
 `M ⊗[V] (Φ.scalarExtension V) ≅ M ⊗[S] Φ` as abelian-group functors, sending
