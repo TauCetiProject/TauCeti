@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.DiagonalFrame
 public import TauCeti.RingTheory.DiscreteValuationRing.ColumnReduction
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -137,11 +138,9 @@ private theorem exists_updateCol_mem_of_not_isUnit
       ∃ E ∈ (integralFixedSL F).toSubmonoid.map (SpecialLinearGroup.map (n := ι) s),
         (E : Matrix ι ι R) = (1 : Matrix ι ι R).updateCol i a := by
   obtain ⟨t, htk, ht⟩ := exists_units_coe_zpow_eq hφ hπ hπφ
-  have hWθ : ¬IsUnit (W.map θ) := by
-    rw [Matrix.isUnit_iff_isUnit_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      (hθ _).mpr ((IsLocalRing.mem_maximalIdeal _).mpr (mt (Matrix.isUnit_iff_isUnit_det W).mpr
-        hW))]
-    exact not_isUnit_zero
+  have : IsLocalHom θ :=
+    ⟨fun x hx ↦ by_contra fun h ↦ hx.ne_zero ((hθ x).mpr ((IsLocalRing.mem_maximalIdeal x).mpr h))⟩
+  have hWθ : ¬IsUnit (W.map θ) := (Matrix.isUnit_map_iff θ W).not.mpr hW
   obtain ⟨a, i, hker, hai, hnorm, hk, hfix⟩ :=
     exists_mem_ker_of_not_isUnit_mul_diagonal_zpow (t := t) hF hφ hθφ ht hc
       (N := N) (W := W) (k := k) hWθ <| by
