@@ -54,6 +54,56 @@ end
 
 section
 
+open NumberField Representation TauCeti.DualWeylModule
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  (Φ : CMType E) {n : ℕ} (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+  [∀ τ, DecidableEq (BoundedSSYT n (μ τ))] {F : Type*} [CommRing F] (j : ℂ →+* F)
+  (P : InfinitePlace E → Prop) [DecidablePred P]
+
+local notation "X" => FramedHermitianSpace.standard E (Fin n)
+local notation "ρ" => Φ.schurWeightRep n μ e
+
+/-- The coordinates of the values of a coinduced function, after `j`. -/
+def padicValues (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E (Fin n)) : (∀ τ, BoundedSSYT n (μ τ)) → F :=
+  fun i ↦ j ((φ.val g).coords i)
+
+@[simp]
+theorem padicValues_apply (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E (Fin n)) (i : ∀ τ, BoundedSSYT n (μ τ)) :
+    Φ.padicValues μ e j φ g i = j ((φ.val g).coords i) :=
+  (rfl)
+
+/-- The `p`-adic values of a coinduced function, with the coordinates split into those at the
+places with `P` and the others. -/
+def splitValues (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    (∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F :=
+  fun i ↦ Φ.padicValues μ e j φ g ((Equiv.piEquivPiSubtypeProd P _).symm i)
+
+@[simp]
+theorem splitValues_apply (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E (Fin n)) (i) :
+    Φ.splitValues μ e j P φ g i = j ((φ.val g).coords ((Equiv.piEquivPiSubtypeProd P _).symm i)) :=
+  Φ.padicValues_apply μ e j φ g _
+
+/-- The split function is the p-adic value composed with the inverse coordinate split. -/
+theorem splitValues_def (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    Φ.splitValues μ e j P φ g = Φ.padicValues μ e j φ g ∘
+      (Equiv.piEquivPiSubtypeProd P _).symm := by
+  unfold splitValues
+  rfl
+
+end TauCeti.CMType
+
+end
+
+section
+
 open Matrix NumberField Representation TauCeti.DualWeylModule
 open TauCeti.finiteAdelicUnitaryGroup
 
@@ -77,16 +127,6 @@ def padicWeightRep :
 theorem padicWeightRep_apply (g : finiteAdelicUnitaryGroup E (Fin n)) :
     Φ.padicWeightRep μ e p j g = prodSchurRep (R := F) (N := fun _ ↦ n) μ e
       (padicComponents p σ g) :=
-  (rfl)
-
-/-- The coordinates of the values of a coinduced function, after `j`. -/
-def padicValues (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (g : finiteAdelicUnitaryGroup E (Fin n)) : (∀ τ, BoundedSSYT n (μ τ)) → F :=
-  fun i ↦ j ((φ.val g).coords i)
-
-theorem padicValues_apply (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (g : finiteAdelicUnitaryGroup E (Fin n)) (i : ∀ τ, BoundedSSYT n (μ τ)) :
-    Φ.padicValues μ e j φ g i = j ((φ.val g).coords i) :=
   (rfl)
 
 /-- **Rational points act through the `p`-adic weight.** After `j`, a rational point `γ` acts on the
@@ -150,26 +190,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n μ e
 local notation "σ" => fun τ : InfinitePlace E ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ))
-
-/-- The `p`-adic values of a coinduced function, with the coordinates split into those at the
-places with `P` and the others. -/
-def splitValues (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    (∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F :=
-  fun i ↦ Φ.padicValues μ e j φ g ((Equiv.piEquivPiSubtypeProd P _).symm i)
-
-theorem splitValues_apply (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (g : finiteAdelicUnitaryGroup E (Fin n)) (i) :
-    Φ.splitValues μ e j P φ g i = j ((φ.val g).coords ((Equiv.piEquivPiSubtypeProd P _).symm i)) :=
-  Φ.padicValues_apply μ e j φ g _
-
-/-- The split function is the p-adic value composed with the inverse coordinate split. -/
-theorem splitValues_def (φ : coindV (X).finiteRationalEmbedding ((X).coefficientRep ρ))
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    Φ.splitValues μ e j P φ g = Φ.padicValues μ e j φ g ∘
-      (Equiv.piEquivPiSubtypeProd P _).symm := by
-  unfold splitValues
-  rfl
 
 /-- The `p`-adic weight is the Kronecker product of its parts at the places with `P` and at the
 others. -/
@@ -242,6 +262,51 @@ end
 
 section
 
+open NumberField TauCeti TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
+
+namespace RingEquiv
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {F : Type*} [CommRing F]
+  (j : ℂ ≃+* F) (P : InfinitePlace E → Prop) [DecidablePred P] (ν : {τ // P τ} → YoungDiagram)
+  (μ : InfinitePlace E → YoungDiagram)
+
+/-- The function of the combined weight, with diagrams `ν` at the places with `P` and `μ` at the
+others, whose coordinates are `j⁻¹` of those of `φ'`. -/
+def weylCoordOfPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
+      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
+    (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    WeylCoord (fun _ : InfinitePlace E ↦ n) (Function.extend Subtype.val ν μ) :=
+  (WeylCoord.toCoords _ _).symm fun x ↦ j.symm (φ' g (combineCoordEquiv P n ν μ x))
+
+/-- The coordinates of `weylCoordOfPadic` recover the original p-adic function after applying
+`j`. -/
+@[simp]
+theorem coords_weylCoordOfPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
+      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
+    (g : finiteAdelicUnitaryGroup E (Fin n)) (x) :
+    j ((j.weylCoordOfPadic P ν μ φ' g).coords x) = φ' g (combineCoordEquiv P n ν μ x) := by
+  rw [weylCoordOfPadic, ← WeylCoord.toCoords_apply, LinearEquiv.apply_symm_apply,
+    RingEquiv.apply_symm_apply]
+
+/-- If `φ'` transforms on the right under `K` by `j ∘ θ'`, so does `j.weylCoordOfPadic P ν μ φ'`
+by `θ'`. -/
+theorem weylCoordOfPadic_mul {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (θ' : K →* ℂ)
+    (φ' : finiteAdelicUnitaryGroup E (Fin n) →
+      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
+    (hφ' : ∀ g (u : K), φ' (g * u) = j (θ' u) • φ' g) (g : finiteAdelicUnitaryGroup E (Fin n))
+    (u : K) :
+    j.weylCoordOfPadic P ν μ φ' (g * u) = θ' u • j.weylCoordOfPadic P ν μ φ' g := by
+  rw [weylCoordOfPadic, weylCoordOfPadic, ← map_smul, hφ']
+  congr 1
+  ext x
+  simp
+
+end RingEquiv
+
+end
+
+section
+
 open Matrix NumberField Representation TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
 open scoped Kronecker
 
@@ -256,63 +321,30 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 
-/-- The function of the combined weight, with diagrams `ν` at the places with `P` and `μ` at the
-others, whose coordinates are `j⁻¹` of those of `φ'`. -/
-def ofPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
-      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    WeylCoord (fun _ : InfinitePlace E ↦ n) (Function.extend Subtype.val ν μ) :=
-  (WeylCoord.toCoords _ _).symm fun x ↦ j.symm (φ' g (combineCoordEquiv P n ν μ x))
-
-omit [DecidableEq (InfinitePlace E)] [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))] in
-/-- The coordinates of `ofPadic` recover the original p-adic function after applying `j`. -/
-@[simp]
-theorem coords_ofPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
-      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
-    (g : finiteAdelicUnitaryGroup E (Fin n)) (x) :
-    j ((ofPadic j P ν μ φ' g).coords x) = φ' g (combineCoordEquiv P n ν μ x) := by
-  rw [ofPadic, ← WeylCoord.toCoords_apply, LinearEquiv.apply_symm_apply, RingEquiv.apply_symm_apply]
-
 /-- **Coinduced functions from `p`-adic equivariant functions.** If the rational points act on the
 values of `φ'` through the Kronecker product of the `p`-adic weights of `ν` and `μ`, then the
 function of the combined weight with coordinates `j⁻¹ ∘ φ'` is coinduced. -/
-theorem ofPadic_mem_coindV (φ' : finiteAdelicUnitaryGroup E (Fin n) →
+theorem weylCoordOfPadic_mem_coindV (φ' : finiteAdelicUnitaryGroup E (Fin n) →
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
     (hφ' : ∀ (γ : unitaryGroupOf (X).gram) g, φ' ((X).finiteRationalEmbedding γ * g) =
       ((Φ.padicWeightRepOn p j.toRingHom P ν (fun τ ↦ e τ)
           ((X).finiteRationalEmbedding γ)).val ⊗ₖ
         (Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)
           ((X).finiteRationalEmbedding γ)).val) *ᵥ φ' g) :
-    ofPadic j P ν μ φ' ∈ coindV (X).finiteRationalEmbedding
+    j.weylCoordOfPadic P ν μ φ' ∈ coindV (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e)) := by
   rw [Φ.mem_coindV_iff_padic (Function.extend Subtype.val ν μ) e p j.toRingHom]
   intro γ g
-  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, coords_ofPadic]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.coords_weylCoordOfPadic]
   rw [coe_padicWeightRep_extend, submatrix_mulVec_equiv, hφ']
   ext x
   simp [Function.comp_def]
 
-omit [DecidableEq (InfinitePlace E)] [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))] in
-/-- If `φ'` transforms on the right under `K` by `j ∘ θ'`, so does `ofPadic j P ν μ φ'` by `θ'`. -/
-theorem ofPadic_mul {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (θ' : K →* ℂ)
-    (φ' : finiteAdelicUnitaryGroup E (Fin n) →
-      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
-    (hφ' : ∀ g (u : K), φ' (g * u) = j (θ' u) • φ' g) (g : finiteAdelicUnitaryGroup E (Fin n))
-    (u : K) : ofPadic j P ν μ φ' (g * u) = θ' u • ofPadic j P ν μ φ' g := by
-  rw [ofPadic, ofPadic, ← map_smul, hφ']
-  congr 1
-  ext x
-  simp
-
 /-- **Forms of a level from `p`-adic equivariant functions.** If `φ'` is equivariant for the
 rational points through the Kronecker product of the `p`-adic weights of `ν` and `μ`, and transforms
 on the right under `K` by `j ∘ θ'` for a character `θ'` trivial on an open subgroup `U ≤ K`, then
-`ofPadic j P ν μ φ'` is a form of level `(K, θ')` and of the combined weight. -/
-theorem ofPadic_mem_algebraicModularFormsOfLevel
+`j.weylCoordOfPadic P ν μ φ'` is a form of level `(K, θ')` and of the combined weight. -/
+theorem weylCoordOfPadic_mem_algebraicModularFormsOfLevel
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (θ' : K →* ℂ)
     (U : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n))) (hUK : ∀ u ∈ U, u ∈ K)
     (hθ' : ∀ u : K, (u : finiteAdelicUnitaryGroup E (Fin n)) ∈ U → θ' u = 1)
@@ -324,7 +356,7 @@ theorem ofPadic_mem_algebraicModularFormsOfLevel
           ((X).finiteRationalEmbedding γ)).val ⊗ₖ
         (Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)
           ((X).finiteRationalEmbedding γ)).val) *ᵥ φ' g)) :
-    ⟨ofPadic j P ν μ φ', Φ.ofPadic_mem_coindV p j P ν μ e φ' fun γ g ↦ by
+    ⟨j.weylCoordOfPadic P ν μ φ', Φ.weylCoordOfPadic_mem_coindV p j P ν μ e φ' fun γ g ↦ by
       simpa using hφ' γ g 1⟩ ∈
       (X).algebraicModularFormsOfLevel
         (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e) K θ' := by
@@ -332,8 +364,8 @@ theorem ofPadic_mem_algebraicModularFormsOfLevel
     simpa using hφ' 1 g u
   refine ((X).mem_algebraicModularFormsOfLevel_iff _).2
     ⟨((X).mem_algebraicModularForms_iff _).2 ⟨U, fun u hu g ↦ ?_⟩,
-      fun u g ↦ ofPadic_mul j P ν μ θ' φ' hmul g u⟩
-  have h := ofPadic_mul j P ν μ θ' φ' hmul g ⟨u, hUK u hu⟩
+      fun u g ↦ j.weylCoordOfPadic_mul P ν μ θ' φ' hmul g u⟩
+  have h := j.weylCoordOfPadic_mul P ν μ θ' φ' hmul g ⟨u, hUK u hu⟩
   rwa [hθ' _ hu, one_smul] at h
 
 end TauCeti.CMType

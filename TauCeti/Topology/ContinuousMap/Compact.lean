@@ -166,19 +166,20 @@ theorem norm_evalCLM {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]
 /-- A continuous function on a compact space in the closure of the span of a set `S` of continuous
 functions is a uniform limit of linear combinations of any set of functions containing those of
 `S`. -/
-theorem ofFun_mem_closure_span_of_mem_topologicalClosure {X k : Type*}
-    [TopologicalSpace X] [CompactSpace X] [NormedField k] {S : Set C(X, k)} {S' : Set (X → k)}
-    (hS : ∀ ψ ∈ S, ⇑ψ ∈ S') {φ : X → k} (hφc : Continuous φ)
-    (hφ : ⟨φ, hφc⟩ ∈ (Submodule.span k S).topologicalClosure) :
+theorem ofFun_mem_closure_span_of_mem_topologicalClosure {X R M : Type*}
+    [TopologicalSpace X] [CompactSpace X] [Semiring R] [UniformSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module R M] [ContinuousConstSMul R M] {S : Set C(X, M)}
+    {S' : Set (X → M)} (hS : ∀ ψ ∈ S, ⇑ψ ∈ S') {φ : X → M} (hφc : Continuous φ)
+    (hφ : ⟨φ, hφc⟩ ∈ (Submodule.span R S).topologicalClosure) :
     UniformFun.ofFun φ ∈
-      _root_.closure (UniformFun.ofFun '' (Submodule.span k S' : Set (X → k))) := by
-  have hc : Continuous fun f : C(X, k) ↦ UniformFun.ofFun ⇑f :=
+      _root_.closure (UniformFun.ofFun '' (Submodule.span R S' : Set (X → M))) := by
+  have hc : Continuous fun f : C(X, M) ↦ UniformFun.ofFun ⇑f :=
     ContinuousMap.isUniformEmbedding_uniformFunOfFun.uniformContinuous.continuous
-  have hle : Submodule.span k S ≤
-      (Submodule.span k S').comap (FunLike.coeLinearMap k C(X, k)) :=
+  have hle : Submodule.span R S ≤
+      (Submodule.span R S').comap (FunLike.coeLinearMap R C(X, M)) :=
     Submodule.span_le.2 fun ψ hψ ↦ Submodule.subset_span (hS ψ hψ)
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hφ
-  exact map_mem_closure (f := fun f : C(X, k) ↦ UniformFun.ofFun ⇑f) hc hφ
+  exact map_mem_closure (f := fun f : C(X, M) ↦ UniformFun.ofFun ⇑f) hc hφ
     fun f hf ↦ ⟨⇑f, hle hf, rfl⟩
 
 end ContinuousMap
