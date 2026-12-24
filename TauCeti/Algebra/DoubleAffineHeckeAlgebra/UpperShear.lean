@@ -87,7 +87,7 @@ private def shearHom : H →ₐ[k] H := lift ((D).shearData c (-m))
 private theorem shearHom_π : shearHom q t n c m (D).π = ↑(U ^ (-m)) * ((D).π : H) := by
   simp only [shearHom, lift_π, CyclicData.shearData, Units.val_mul]
 
-private theorem shearHom_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+private theorem shearHom_zpow_algebraMap_mul_X (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
     shearHom q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) =
       ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) := by
   apply Units.map_val_zpow
@@ -99,7 +99,7 @@ private theorem shearHom_comp :
   apply hom_ext
   · simp [shearHom, CyclicData.shearData]
   · simp [shearHom, CyclicData.shearData]
-  · simp only [AlgHom.comp_apply, shearHom_π, map_mul, shearHom_zpow_cX]
+  · simp only [AlgHom.comp_apply, shearHom_π, map_mul, shearHom_zpow_algebraMap_mul_X]
     rw [neg_add_rev, zpow_add, Units.val_mul, mul_assoc]
 
 private theorem shearHom_zero : shearHom q t n c 0 = AlgHom.id k H := by
@@ -171,17 +171,17 @@ theorem upperShear_zpow_X (i : Fin (n + 1)) (r : ℤ) :
 
 /-- The shear fixes every integral power of a coordinate scaled by any scalar unit. -/
 @[simp]
-theorem upperShear_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+theorem upperShear_zpow_algebraMap_mul_X (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
     upperShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) =
       ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r) := by
-  rw [upperShear_apply, shearHom_zpow_cX]
+  rw [upperShear_apply, shearHom_zpow_algebraMap_mul_X]
 
 /-- The shear fixes the inverse of a power, the simp normal form of the factor in `upperShear_π`. -/
 @[simp]
-theorem upperShear_inv_zpow_cX (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+theorem upperShear_inv_zpow_algebraMap_mul_X (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
     upperShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r)⁻¹ =
       ↑((Units.map (algebraMap k H : k →* H) b * (D).X i) ^ r)⁻¹ := by
-  simpa only [zpow_neg] using upperShear_zpow_cX q t n c m b i (-r)
+  simpa only [zpow_neg] using upperShear_zpow_algebraMap_mul_X q t n c m b i (-r)
 
 /-- All integral powers of the finite generators are fixed. -/
 @[simp]
