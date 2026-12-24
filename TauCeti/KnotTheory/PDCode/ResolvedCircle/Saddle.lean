@@ -22,15 +22,11 @@ a resolution saddle on indexed circle tensors.
 More generally, if only one circle of `t` passes through each crossing at which `s` and `t`
 differ, the circle of a half-edge in `s` determines its circle in `t`
 (`TauCeti.PDCode.coarseningResolvedCircleMap`). This compares states two crossings apart around a
-face of the cube of resolutions. For two merges on different pairs of source circles,
-`TauCeti.PDCode.saddleResolvedCircleMap_comp_comm_of_circlesAt_ne` derives the merge
-conditions on the second edges and shows that the two composites agree.
+face of the cube of resolutions.
 
 ## References
 
 * M. Khovanov, *A categorification of the Jones polynomial*, Duke Math. J. 101 (2000), §2.
-* D. Bar-Natan, *Khovanov’s homology for tangles and cobordisms*, Geom. Topol. 9 (2005),
-  §2.6 and proof of Proposition 3.4 (distant saddles).
 -/
 
 public section
@@ -240,55 +236,5 @@ theorem saddleResolvedCircleMap_eq_coarseningResolvedCircleMap :
   · simp
 
 end Coarsening
-
-section Distant
-
-variable {c' : Fin n}
-
-include hst ht in
-/-- A saddle with one target circle at `c` preserves two distinct circles at `c'`
-if at least one of them avoids `c` in the source state. -/
-theorem card_circlesAt_eq_two_of_not_subset
-    (hs : #(D.circlesAt s c') = 2)
-    (h : ¬D.circlesAt s c' ⊆ D.circlesAt s c) :
-    #(D.circlesAt t c') = 2 := by
-  refine (D.card_circlesAt_eq_two_iff t c').2 fun he ↦ h ?_
-  have he' : D.saddleCircleMap hst ht ⟦D.crossing c' 0⟧ =
-      D.saddleCircleMap hst ht ⟦D.crossing c' 2⟧ := by
-    simpa only [saddleCircleMap_mk] using he
-  rcases (D.saddleCircleMap_eq_iff hst ht _ _).1 he' with he' | ⟨h₀, h₂⟩
-  · exact ((D.card_circlesAt_eq_two_iff s c').1 hs he').elim
-  · rw [D.circlesAt_eq_pair]
-    exact Finset.insert_subset_iff.mpr ⟨h₀, Finset.singleton_subset_iff.mpr h₂⟩
-
-/-- Two merges involving different pairs of source circles remain merges in either order.
-Their composites agree on all resolved circles, including crossing-free labels.
-In particular this applies to merges on disjoint pairs of source circles. -/
-theorem saddleResolvedCircleMap_comp_comm_of_circlesAt_ne
-    {v u : Fin n → Bool} (hsv : ∀ j, j ≠ c' → s j = v j)
-    (htu : ∀ j, j ≠ c' → t j = u j) (hvu : ∀ j, j ≠ c → v j = u j)
-    (hc : s c ≠ t c) (hc' : s c' ≠ v c')
-    (hs : #(D.circlesAt s c) = 2) (hs' : #(D.circlesAt s c') = 2)
-    (hd : D.circlesAt s c ≠ D.circlesAt s c') :
-    ∃ (htc : #(D.circlesAt t c) = 1) (hvc' : #(D.circlesAt v c') = 1)
-      (huc' : #(D.circlesAt u c') = 1) (huc : #(D.circlesAt u c) = 1),
-      D.saddleResolvedCircleMap htu huc' ∘ D.saddleResolvedCircleMap hst htc =
-        D.saddleResolvedCircleMap hvu huc ∘ D.saddleResolvedCircleMap hsv hvc' := by
-  have hne : c ≠ c' := by
-    rintro rfl
-    exact hd rfl
-  have htc := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hst hc hs
-  have hvc' := D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hsv hc' hs'
-  have htc' := D.card_circlesAt_eq_two_of_not_subset hst htc hs' fun h ↦
-    hd (Finset.eq_of_subset_of_card_le h (hs.trans hs'.symm).le).symm
-  have hvc := D.card_circlesAt_eq_two_of_not_subset hsv hvc' hs fun h ↦
-    hd (Finset.eq_of_subset_of_card_le h (hs'.trans hs.symm).le)
-  have htu' : t c' ≠ u c' := by rwa [← hst c' hne.symm, ← hvu c' hne.symm]
-  have hvu' : v c ≠ u c := by rwa [← hsv c hne, ← htu c hne]
-  refine ⟨htc, hvc', D.card_circlesAt_eq_one_of_card_circlesAt_eq_two htu htu' htc',
-    D.card_circlesAt_eq_one_of_card_circlesAt_eq_two hvu hvu' hvc, ?_⟩
-  exact D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
-
-end Distant
 
 end TauCeti.PDCode

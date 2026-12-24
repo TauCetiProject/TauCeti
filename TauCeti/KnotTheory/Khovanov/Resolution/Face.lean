@@ -87,12 +87,19 @@ private theorem forall_card_circlesAt_eq_one_of_eq_of_ne {t t' : Fin n → Bool}
     exact absurd (h j hjc hjc') hj
 
 /-- **Associativity.** If both routes around a face merge twice, the two composite merges agree:
-both multiply the factors on each circle of `u` coming from the circles of `s` on it. -/
+both multiply the factors on each circle of `u` coming from the circles of `s` on it. The second
+terminal merge count is derived from the other three counts. -/
 theorem resolutionMergeMap_comp_resolutionMergeMap_comm
     (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2)
-    (hs' : #(D.circlesAt s c') = 2) (ht₂ : #(D.circlesAt t₂ c) = 2) :
-    (D.resolutionMergeMap ht₁u hc₁' ht₁ R).comp (D.resolutionMergeMap hst₁ hc₁ hs R) =
-      (D.resolutionMergeMap ht₂u hc₂' ht₂ R).comp (D.resolutionMergeMap hst₂ hc₂ hs' R) := by
+    (hs' : #(D.circlesAt s c') = 2) :
+    ∃ ht₂ : #(D.circlesAt t₂ c) = 2,
+      (D.resolutionMergeMap ht₁u hc₁' ht₁ R).comp (D.resolutionMergeMap hst₁ hc₁ hs R) =
+        (D.resolutionMergeMap ht₂u hc₂' ht₂ R).comp (D.resolutionMergeMap hst₂ hc₂ hs' R) := by
+  have h₁ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₁ hc₁).mp hs
+  have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₁u hc₁').mp ht₁
+  have h₃ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mp hs'
+  have ht₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₂u hc₂').mpr (by omega)
+  refine ⟨ht₂, ?_⟩
   simp only [resolutionMergeMap_def, fiberwiseMul_comp]
   congr 1
   exact D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
