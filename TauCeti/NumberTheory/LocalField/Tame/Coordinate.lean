@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
-import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
 
 /-!
 # The tame coordinate of inertia
@@ -30,6 +30,8 @@ times the coordinate of `σ`.
 * `TauCeti.toAdd_inertiaTameCoordinate_conjNormal`: conjugation multiplies it by the cyclotomic
   character.
 * `TauCeti.exists_toAdd_inertiaTameCoordinate_ne_zero`: it is not zero on an open subgroup.
+* `TauCeti.exists_isUnit_algebraMap_inertiaPadicTameCharacter`: in a commutative `ℚ_ℓ`-algebra, its
+  image takes a unit value on each open subgroup.
 * `TauCeti.toAdd_inertiaTameCoordinate_eq_mul`: the dependence on the choice of `T`.
 
 ## References
@@ -49,21 +51,17 @@ variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- **The tame coordinate** of inertia: the `ℓ`-adic tame character `I_K → ℤ_ℓ(1)` followed by an
 isomorphism `T : ℤ_ℓ(1) ≃ ℤ_ℓ`. -/
-noncomputable def inertiaTameCoordinate : inertiaSubgroup K →ₜ* Multiplicative ℤ_[ℓ] where
-  toMonoidHom := (AddMonoidHom.toMultiplicative (T : _ →+ ℤ_[ℓ])).comp
-    (inertiaPadicTameCharacter K hℓ).toMonoidHom
-  continuous_toFun := by
-    have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) :=
-      Module.Finite.equiv T.symm
-    exact continuous_ofAdd.comp <| T.toLinearMap.continuous_of_finite_of_compactSpace.comp <|
-      continuous_toAdd.comp (inertiaPadicTameCharacter K hℓ).continuous
+noncomputable def inertiaTameCoordinate : inertiaSubgroup K →ₜ* Multiplicative ℤ_[ℓ] :=
+  have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) := .equiv T.symm
+  let f := T.toLinearMap.toContinuousLinearMapOfFiniteOfCompactSpace
+  f.toContinuousAddMonoidHom.toMultiplicative.comp (inertiaPadicTameCharacter K hℓ)
 
 variable {K}
 
 /-- The tame coordinate is the image under `T` of the `ℓ`-adic tame character. -/
 theorem toAdd_inertiaTameCoordinate (σ : inertiaSubgroup K) :
-    (inertiaTameCoordinate K hℓ T σ).toAdd = T (inertiaPadicTameCharacter K hℓ σ).toAdd :=
-  (rfl)
+    (inertiaTameCoordinate K hℓ T σ).toAdd = T (inertiaPadicTameCharacter K hℓ σ).toAdd := by
+  simp [inertiaTameCoordinate]
 
 /-- The tame coordinate and the `ℓ`-adic tame character have the same kernel. -/
 @[simp]
@@ -71,10 +69,13 @@ theorem inertiaTameCoordinate_eq_one_iff {σ : inertiaSubgroup K} :
     inertiaTameCoordinate K hℓ T σ = 1 ↔ inertiaPadicTameCharacter K hℓ σ = 1 := by
   rw [← toAdd_eq_zero, toAdd_inertiaTameCoordinate, T.map_eq_zero_iff, toAdd_eq_zero]
 
-theorem inertiaTameCoordinate_surjective :
-    Function.Surjective (inertiaTameCoordinate K hℓ T) := fun y ↦ by
-  obtain ⟨σ, hσ⟩ := inertiaPadicTameCharacter_surjective K hℓ (.ofAdd (T.symm y.toAdd))
-  exact ⟨σ, Multiplicative.toAdd.injective <| by simp [toAdd_inertiaTameCoordinate, hσ]⟩
+/-- **The tame coordinate is surjective**: each `ℓ`-adic integer is the tame coordinate of an
+element of inertia. -/
+theorem inertiaTameCoordinate_surjective : Function.Surjective (inertiaTameCoordinate K hℓ T) := by
+  have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure K)) := .equiv T.symm
+  rw [inertiaTameCoordinate, ContinuousMonoidHom.coe_comp]
+  exact ((ContinuousAddMonoidHom.surjective_toMultiplicative_iff _).2 <| by
+    simpa using T.surjective).comp (inertiaPadicTameCharacter_surjective K hℓ)
 
 /-- **Conjugation by `w ∈ G_K` multiplies the tame coordinate by the cyclotomic character** of
 `w`. -/
@@ -103,6 +104,16 @@ theorem exists_toAdd_inertiaTameCoordinate_ne_zero {J : Subgroup (inertiaSubgrou
   refine ⟨σ ^ n, hσn, ?_⟩
   rw [map_pow, hσ, toAdd_pow, toAdd_ofAdd, nsmul_one]
   exact Nat.cast_ne_zero.2 hn.ne'
+
+/-- The `ℓ`-adic tame character, followed by `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and the map to a commutative
+`ℚ_ℓ`-algebra `E`, takes a unit value on each open subgroup of inertia. -/
+theorem exists_isUnit_algebraMap_inertiaPadicTameCharacter {E : Type*} [CommRing E]
+    [Algebra ℚ_[ℓ] E] (J : Subgroup (inertiaSubgroup K))
+    (hJ : IsOpen (J : Set (inertiaSubgroup K))) :
+    ∃ σ ∈ J, IsUnit (algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) := by
+  obtain ⟨σ, hσ, h⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T hJ
+  rw [toAdd_inertiaTameCoordinate] at h
+  exact ⟨σ, hσ, (IsUnit.mk0 _ (PadicInt.coe_ne_zero.2 h)).map (algebraMap ℚ_[ℓ] E)⟩
 
 /-- Two isomorphisms `T, T' : ℤ_ℓ(1) ≃ ℤ_ℓ` give tame coordinates that differ by the factor
 `T' (T⁻¹ 1)`. -/

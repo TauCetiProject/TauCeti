@@ -26,9 +26,9 @@ is an instance argument `[Module ℚ V]`; an additive group has at most one.
 
 The main results are:
 
-* `MonoidHom.padicInt_coe_apply_eq_exp_smul_log`: the identity when multiplication in `E`, the
-  scalar action of `ℚ_[ℓ]` on `E`, addition in `V` and the scalar action of `E` on `V` are
-  continuous and `V` is Hausdorff, assuming only that `x ↦ h x v` is continuous for each `v : V`;
+* `MonoidHom.padicInt_coe_apply_eq_exp_smul_log`: the identity when the scalar action of
+  `ℚ_[ℓ]` on `E`, addition in `V` and the scalar action of `E` on `V` are continuous and `V` is
+  Hausdorff, assuming only that `x ↦ h x v` is continuous for each `v : V`;
 * `MonoidHom.padicInt_coe_apply_eq_exp_smul_log_of_isModuleTopology`: the case of a free
   `E`-module `V` with its module topology, over a Hausdorff topological ring `E`; over a field
   every `V` is free. Continuity of `h` for any of the usual topologies on `GL_E(V)` implies

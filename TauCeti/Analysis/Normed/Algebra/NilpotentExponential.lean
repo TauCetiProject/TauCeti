@@ -131,12 +131,8 @@ theorem continuous_exp_smul_apply {E V : Type*} [CommRing E]
     [TopologicalSpace E] [AddCommGroup V] [Module E V] [Module ℚ V] [TopologicalSpace V]
     [ContinuousAdd V] [ContinuousSMul E V] {N : Module.End E V}
     (hN : IsNilpotent N) (v : V) : Continuous fun x : E ↦ exp (x • N) v := by
+  let : Algebra ℚ (Module.End E V) := .ofModule smul_mul_assoc mul_smul_comm
   obtain ⟨n, hn⟩ := hN
-  have h (x : E) : exp (x • N) v =
-      ∑ i ∈ range n, x ^ i • ((i.factorial : ℚ)⁻¹ • (N ^ i) v) := by
-    rw [exp_eq_sum (k := n) (by rw [smul_pow, hn, smul_zero]), LinearMap.sum_apply]
-    exact sum_congr rfl fun i _ ↦ by
-      rw [LinearMap.smul_apply, smul_pow, LinearMap.smul_apply, smul_comm]
   -- Multiplication on `E` need not be continuous, so treat `x ^ i • w` as an iterated action.
   have hpow (i : ℕ) (w : V) : Continuous fun x : E ↦ x ^ i • w := by
     induction i with
@@ -144,7 +140,8 @@ theorem continuous_exp_smul_apply {E V : Type*} [CommRing E]
     | succ i ih =>
       simp only [pow_succ', mul_smul]
       exact continuous_id.smul ih
-  simp only [h]
+  simp only [TauCeti.exp_smul_eq_sum_smul_dividedPower hn, LinearMap.sum_apply,
+    LinearMap.smul_apply]
   exact continuous_finsetSum _ fun i _ ↦ hpow i _
 
 /-- The finite logarithm is continuous on the elements `u` with `(u - 1) ^ n = 0` for a fixed

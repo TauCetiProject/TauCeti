@@ -86,22 +86,11 @@ theorem hasExpMonodromy_expRep (D : WeilDeligneParameter E W V deg q) :
   ⟨D.isNilpotent_N, D.r.ker, D.isOpen_ker, fun w hw ↦ by
     rw [expRep_apply, MonoidHom.mem_ker.mp hw, mul_one]⟩
 
-/-- The Weil action conjugates `exp (a • N)` to `exp ((q ^ deg w * a) • N)`. -/
-theorem r_mul_exp_smul_N (D : WeilDeligneParameter E W V deg q) (a : E) (w : W) :
-    D.r w * exp (a • D.N) = exp (((q : E) ^ (deg w).toAdd * a) • D.N) * D.r w := by
-  refine (Module.End.commute_exp_left_of_commute (D.isNilpotent_N.smul _)
-    (D.isNilpotent_N.smul _) ?_).symm
-  rw [LinearMap.comp_smul, ← Module.End.mul_eq_comp (D.r w), D.r_mul_N, LinearMap.smul_comp,
-    smul_smul, mul_comm, Module.End.mul_eq_comp]
-
 /-- The representation of the transport of a parameter along `e` is the conjugate by `e`. -/
 theorem expRep_transport (D : WeilDeligneParameter E W V deg q) (e : V ≃ₗ[E] V') (w : W) :
     (D.transport e).expRep hτ w = e.conjAlgEquiv E (D.expRep hτ w) := by
-  refine LinearMap.ext fun v ↦ ?_
-  have h : e.toLinearMap ∘ₗ exp (τ w • D.N) = exp (τ w • (D.transport e).N) ∘ₗ e.toLinearMap :=
-    (Module.End.comp_exp_eq_exp_comp_iff (D.isNilpotent_N.smul _)
-      ((D.transport e).isNilpotent_N.smul _)).2 (by ext; simp)
-  simpa [LinearEquiv.conjAlgEquiv_apply] using (LinearMap.congr_fun h (D.r w (e.symm v))).symm
+  rw [expRep_apply, expRep_apply, transport_r, transport_N, map_mul,
+    IsNilpotent.map_exp (D.isNilpotent_N.smul _), map_smul]
 
 /-- Multiplying the cocycle `τ` by a scalar `a` is the same as rescaling the monodromy by `a`. -/
 theorem expRep_rescale (D : WeilDeligneParameter E W V deg q) {τ' : W → E}
@@ -206,15 +195,16 @@ private theorem exp_mul_ofExpMonodromy_r {ρ : Representation E W V} {N : Module
     (hc : ∀ w, τ' w = τ w + (1 - (q : E) ^ (deg w).toAdd) * c) (w : W) :
     exp (-c • N) * (ofExpMonodromy hτ hτ0 h).r w =
       (ofExpMonodromy hτ' hτ0' h').r w * exp (-c • N) := by
-  have hadd (a b : E) : exp (a • N) * exp (b • N) = exp ((a + b) • N) := by
-    rw [add_smul, exp_add_of_commute (((Commute.refl N).smul_left a).smul_right b)
-      (h.isNilpotent.smul a) (h.isNilpotent.smul b)]
-  have h1 := (ofExpMonodromy hτ hτ0 h).r_mul_exp_smul_N (-c) w
+  -- The Weil action scales `N` by `q ^ deg w`.
+  have h1 := (SemiconjBy.nilpotentExp_smul_right
+    (((ofExpMonodromy hτ hτ0 h).r_mul_N w).trans (smul_mul_assoc _ _ _).symm)
+    (ofExpMonodromy hτ hτ0 h).isNilpotent_N (-c)).eq
   have h2 : (ofExpMonodromy hτ' hτ0' h').r w =
       exp ((-((1 - (q : E) ^ (deg w).toAdd) * c)) • N) * (ofExpMonodromy hτ hτ0 h).r w := by
-    rw [ofExpMonodromy_r_apply, ofExpMonodromy_r_apply, ← mul_assoc, hadd, hc, neg_add_rev]
+    rw [ofExpMonodromy_r_apply, ofExpMonodromy_r_apply, ← mul_assoc,
+      ← h.isNilpotent.exp_add_smul, hc, neg_add_rev]
   rw [ofExpMonodromy_N] at h1
-  rw [h2, mul_assoc, h1, ← mul_assoc, hadd]
+  rw [h2, mul_assoc, h1, ← mul_assoc, ← h.isNilpotent.exp_add_smul]
   congr 3
   ring
 

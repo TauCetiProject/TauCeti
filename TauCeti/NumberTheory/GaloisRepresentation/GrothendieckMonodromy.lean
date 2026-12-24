@@ -141,18 +141,7 @@ variable (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ
 
 section Unique
 
-variable {E V : Type*} [CommRing E] [Algebra ℚ_[ℓ] E]
-
-/-- The `ℓ`-adic tame character, followed by `T : ℤ_ℓ(1) ≃ ℤ_ℓ` and the map to `E`, takes a unit
-value on each open subgroup of inertia. -/
-theorem exists_isUnit_algebraMap_inertiaPadicTameCharacter (J : Subgroup (inertiaSubgroup K))
-    (hJ : IsOpen (J : Set (inertiaSubgroup K))) :
-    ∃ σ ∈ J, IsUnit (algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) := by
-  obtain ⟨σ, hσ, h⟩ := exists_toAdd_inertiaTameCoordinate_ne_zero hℓ T hJ
-  rw [toAdd_inertiaTameCoordinate] at h
-  exact ⟨σ, hσ, (IsUnit.mk0 _ (PadicInt.coe_ne_zero.2 h)).map (algebraMap ℚ_[ℓ] E)⟩
-
-variable [AddCommGroup V] [Module E V] [Module ℚ V]
+variable {E V : Type*} [CommRing E] [Algebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V] [Module ℚ V]
 
 /-- **Uniqueness of the monodromy.** A representation of the inertia group has at most one
 exponential monodromy for the `ℓ`-adic tame character. -/
@@ -256,13 +245,13 @@ theorem exists_hasExpMonodromy_of_semiconjBy [Module ℚ V]
     (J := J ⊓ J.comap (MulAut.conjNormal φ).toMonoidHom) hρ (inertiaTameCoordinate_surjective hℓ T)
     (hJ.inter (hJ.preimage hc)) (fun σ hσ ↦ hker σ hσ.1) fun σ hσ ↦ ?_
   -- Conjugation by a Frobenius lift is the `q`-th power map modulo the kernel of `t`.
+  have hconj : inertiaPadicTameCharacter K hℓ (MulAut.conjNormal φ σ) =
+      inertiaPadicTameCharacter K hℓ σ ^ Nat.card 𝓀[K] :=
+    (congrArg (inertiaPadicTameCharacter K hℓ) (Subtype.ext (MulAut.conjNormal_apply φ σ))).trans
+      (hφ.inertiaPadicTameCharacter_conj σ.property)
   have hτ : ρ (MulAut.conjNormal φ σ * (σ ^ Nat.card 𝓀[K])⁻¹) = 1 := by
-    refine hker _ (J.mul_mem hσ.2 (J.inv_mem (J.pow_mem hσ.1 _)))
-      (Multiplicative.toAdd.injective ?_)
-    rw [map_mul, map_inv, map_pow, toAdd_mul, toAdd_inv, toAdd_pow,
-      toAdd_inertiaTameCoordinate_conjNormal,
-      hφ.coe_localCyclotomicCharacter ℓ hℓ, nsmul_eq_mul, toAdd_one,
-      add_neg_cancel]
+    refine hJρ _ (J.mul_mem hσ.2 (J.inv_mem (J.pow_mem hσ.1 _))) ?_
+    rw [map_mul, map_inv, map_pow, hconj, mul_inv_cancel]
   have hpow : ρ (MulAut.conjNormal φ σ) = ρ σ ^ Nat.card 𝓀[K] := by
     rw [← inv_mul_cancel_right (MulAut.conjNormal φ σ) (σ ^ Nat.card 𝓀[K]), map_mul, hτ, one_mul,
       map_pow]

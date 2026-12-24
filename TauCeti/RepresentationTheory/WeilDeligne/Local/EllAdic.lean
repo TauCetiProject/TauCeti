@@ -71,31 +71,6 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ])
   {Φ : WeilGroup K} (hΦ : weilDegree K Φ = .ofAdd 1)
 
-/-! ### The tame coordinate with values in a coefficient field -/
-
-section Coefficients
-
-variable (E : Type*) [Field E] [Algebra ℚ_[ℓ] E]
-
-/-- The cocycle relation for the tame coordinate with values in an extension `E` of `ℚ_ℓ`. -/
-theorem algebraMap_weilTameCoordinate_mul (w w' : WeilGroup K) :
-    algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ (w * w')) =
-      algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) +
-        (Nat.card 𝓀[K] : E) ^ (weilDegree K w).toAdd *
-          algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w') := by
-  rw [weilTameCoordinate_mul, PadicInt.coe_add, PadicInt.coe_mul,
-    coe_localCyclotomicCharacter_weilToAbsolute hℓ, map_add, map_mul, map_zpow₀, map_natCast]
-
-/-- Each open subgroup of the Weil group has an element of inertia at which the tame coordinate
-with values in `E` is not zero. -/
-theorem exists_algebraMap_weilTameCoordinate_ne_zero (U : Subgroup (WeilGroup K))
-    (hU : IsOpen (U : Set (WeilGroup K))) :
-    ∃ w ∈ U, weilDegree K w = 1 ∧ algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) ≠ 0 := by
-  obtain ⟨w, hw, hdeg, h⟩ := exists_weilTameCoordinate_ne_zero hℓ T hΦ hU
-  exact ⟨w, hw, hdeg, (map_ne_zero _).2 (PadicInt.coe_ne_zero.2 h)⟩
-
-end Coefficients
-
 /-! ### Grothendieck's theorem for the Weil group -/
 
 variable {E V : Type*} [NormedField E] [NormedAlgebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V]
@@ -123,9 +98,12 @@ theorem exists_hasExpMonodromy_weilGroup (hρ : ∀ v, Continuous (ρ · v)) :
 of `ℚ_ℓ` has exponential monodromy exactly when it is continuous in each vector. -/
 theorem exists_hasExpMonodromy_weilGroup_iff :
     (∃ N, ρ.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w)) N) ↔
-      ∀ v, Continuous (ρ · v) :=
-  ⟨fun ⟨_, h⟩ ↦ h.continuous_apply <| (continuous_algebraMap ℚ_[ℓ] E).comp <|
-    continuous_subtypeVal.comp (continuous_weilTameCoordinate hℓ T hΦ),
+      ∀ v, Continuous (ρ · v) := by
+  have := IsModuleTopology.toContinuousSMul E V
+  have := IsModuleTopology.toContinuousAdd E V
+  exact ⟨fun ⟨_, h⟩ ↦ h.continuous_apply <| Continuous.continuousAt <|
+    (continuous_algebraMap ℚ_[ℓ] E).comp <|
+      continuous_subtypeVal.comp (continuous_weilTameCoordinate hℓ T hΦ),
     exists_hasExpMonodromy_weilGroup hℓ T hΦ⟩
 
 /-! ### The equivalence -/
@@ -157,11 +135,6 @@ theorem ellAdicEquiv_apply (w : WeilGroup K) :
       IsNilpotent.exp (algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w) • D.N) * D.r w := by
   rw [coe_ellAdicEquiv, WeilDeligneParameter.expRep_apply]
 
-/-- The `ℓ`-adic representation and the Weil–Deligne parameter agree at `Φ`. -/
-theorem ellAdicEquiv_apply_self :
-    (ellAdicEquiv hℓ T hΦ D : Representation E (WeilGroup K) V) Φ = D.r Φ := by
-  simp
-
 /-- The monodromy operator of the `ℓ`-adic representation of a parameter `(r, N)` is `N`. -/
 theorem hasExpMonodromy_ellAdicEquiv :
     (ellAdicEquiv hℓ T hΦ D : Representation E (WeilGroup K) V).HasExpMonodromy
@@ -175,8 +148,9 @@ theorem ellAdicEquiv_symm_mk {N : Module.End E V} (hρ : ∀ v, Continuous (ρ �
     (h : ρ.HasExpMonodromy (fun w ↦ algebraMap ℚ_[ℓ] E (weilTameCoordinate hℓ T hΦ w)) N) :
     (ellAdicEquiv hℓ T hΦ).symm ⟨ρ, hρ⟩ =
       WeilDeligneParameter.ofExpMonodromy (algebraMap_weilTameCoordinate_mul hℓ T hΦ E)
-        (exists_algebraMap_weilTameCoordinate_ne_zero hℓ T hΦ E) h :=
-  WeilDeligneParameter.expRepEquiv_symm_mk _ _ h
+        (exists_algebraMap_weilTameCoordinate_ne_zero hℓ T hΦ E) h := by
+  rw [ellAdicEquiv, Equiv.symm_trans_apply, Equiv.subtypeEquivRight_symm_apply,
+    WeilDeligneParameter.expRepEquiv_symm_mk _ _ h]
 
 /-- **The monodromy operator is zero exactly when the `ℓ`-adic representation has open kernel**,
 that is, when it is also continuous for the discrete topology of `E`. -/
@@ -184,8 +158,8 @@ theorem N_eq_zero_iff_isOpen_ker : D.N = 0 ↔
     IsOpen ((ellAdicEquiv hℓ T hΦ D : Representation E (WeilGroup K) V).ker :
       Set (WeilGroup K)) :=
   (hasExpMonodromy_ellAdicEquiv hℓ T hΦ D).eq_zero_iff_isOpen_ker fun U hU ↦
-    (exists_algebraMap_weilTameCoordinate_ne_zero hℓ T hΦ E U hU).imp
-      fun _ hw ↦ ⟨hw.1, hw.2.2.isUnit⟩
+    (exists_isUnit_algebraMap_weilTameCoordinate hℓ T hΦ E U hU).imp
+      fun _ hw ↦ ⟨hw.1, hw.2.2⟩
 
 /-- **Compatibility with linear equivalences**: the `ℓ`-adic representation of the transport of a
 parameter along `e` is the conjugate by `e`. For `V' = V` this is the equivariance for the action of
