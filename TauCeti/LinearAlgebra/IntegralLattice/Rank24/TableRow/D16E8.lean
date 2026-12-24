@@ -235,18 +235,20 @@ theorem mem_niemeierD16E8_carrier_iff_checkerboard
     mem_checkerboardPlusCarrier_iff 16 (by decide), checkerboardLattice_carrier]
   exact or_and_right.symm
 
+/-- The form of the table lattice `D₁₆ E₈` is the sum of the `D₁₆` and `E₈` root-lattice forms on
+the two components. -/
+private theorem niemeierD16E8_form_apply
+    (x y : ∀ i, Fin (RootfulNiemeierType.d16e8.componentType i).rank → ℚ) :
+    niemeierD16E8.form x y =
+      ((D 16).rootLattice (isSimplyLaced_D 16)).form (x ⟨0, by decide⟩) (y ⟨0, by decide⟩) +
+        (E8.rootLattice isSimplyLaced_E8).form (x ⟨1, by decide⟩) (y ⟨1, by decide⟩) := by
+  rw [RootfulNiemeierType.lattice_form, pi_form]
+  exact (LinearMap.BilinForm.pi_apply _ x y).trans (Fin.sum_univ_two _)
+
 /-- The adjoined table glue vector has squared norm four. -/
 theorem form_d16e8GlueVector_self :
     niemeierD16E8.form d16e8GlueVector d16e8GlueVector = 4 := by
-  rw [RootfulNiemeierType.lattice_form]
-  have hsum : RootfulNiemeierType.d16e8.rootLattice.form d16e8GlueVector d16e8GlueVector =
-      ((D 16).rootLattice (isSimplyLaced_D 16)).form
-        (d16e8GlueVector ⟨0, by decide⟩) (d16e8GlueVector ⟨0, by decide⟩) +
-      (E8.rootLattice isSimplyLaced_E8).form
-        (d16e8GlueVector ⟨1, by decide⟩) (d16e8GlueVector ⟨1, by decide⟩) := by
-    rw [pi_form]
-    exact (LinearMap.BilinForm.pi_apply _ d16e8GlueVector d16e8GlueVector).trans
-      (Fin.sum_univ_two _)
+  have hsum := niemeierD16E8_form_apply d16e8GlueVector d16e8GlueVector
   simp only [Fin.mk_zero'] at hsum
   rw [hsum, d16e8GlueVector_zero, d16e8GlueVector_one]
   -- The zero vector in the E₈ summand still has its table component type.
@@ -299,12 +301,7 @@ noncomputable def d16e8OrthogonalSumIsometry :
       ((checkerboardPlusLattice 16 (by decide)).orthogonalSum typeE₈RootLattice) where
   toLinearEquiv := d16e8AmbientEquiv
   map_app' x y := by
-    have hsum : niemeierD16E8.form x y =
-        ((D 16).rootLattice (isSimplyLaced_D 16)).form (x ⟨0, by decide⟩) (y ⟨0, by decide⟩) +
-          (E8.rootLattice isSimplyLaced_E8).form (x ⟨1, by decide⟩) (y ⟨1, by decide⟩) := by
-      rw [RootfulNiemeierType.lattice_form, pi_form]
-      exact (LinearMap.BilinForm.pi_apply _ x y).trans (Fin.sum_univ_two _)
-    rw [hsum, rootLattice_E8]
+    rw [niemeierD16E8_form_apply, rootLattice_E8]
     simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
       d16e8AmbientEquiv_apply, orthogonalSum_form, checkerboardPlusLattice_form]
     -- The product form evaluates to the sum of the component forms, and the component types of
@@ -331,6 +328,24 @@ theorem d16e8OrthogonalSumIsometry_apply
       (rootLatticeIsometryCheckerboard 16 (by decide) (isSimplyLaced_D 16) (x ⟨0, by decide⟩),
         x ⟨1, by decide⟩) :=
   (rfl)
+
+/-- The inverse of `d16e8OrthogonalSumIsometry` reads simple-root coordinates on the `D₁₆`
+component through the inverse of the checkerboard isometry. -/
+@[simp]
+theorem d16e8OrthogonalSumIsometry_symm_apply_zero (p : (Fin 16 → ℚ) × (Fin 8 → ℚ)) :
+    d16e8OrthogonalSumIsometry.symm p 0 =
+      (rootLatticeIsometryCheckerboard 16 (by decide) (isSimplyLaced_D 16)).symm p.1 := by
+  apply EquivLike.injective (rootLatticeIsometryCheckerboard 16 (by decide) (isSimplyLaced_D 16))
+  rw [IntegralLattice.Isometry.apply_symm_apply]
+  exact congrArg Prod.fst ((d16e8OrthogonalSumIsometry_apply _).symm.trans
+    (d16e8OrthogonalSumIsometry.apply_symm_apply p))
+
+/-- The inverse of `d16e8OrthogonalSumIsometry` keeps the coordinates of the `E₈` component. -/
+@[simp]
+theorem d16e8OrthogonalSumIsometry_symm_apply_one (p : (Fin 16 → ℚ) × (Fin 8 → ℚ)) :
+    d16e8OrthogonalSumIsometry.symm p ⟨1, by decide⟩ = p.2 :=
+  congrArg Prod.snd ((d16e8OrthogonalSumIsometry_apply _).symm.trans
+    (d16e8OrthogonalSumIsometry.apply_symm_apply p))
 
 /-- **The isometry group of the table lattice `D₁₆ E₈` has order
 `2¹⁵ · 16! · 696729600 = 477676405704303732326400000`**, the order of `O(D₁₆⁺) × O(E₈)`: the lattice

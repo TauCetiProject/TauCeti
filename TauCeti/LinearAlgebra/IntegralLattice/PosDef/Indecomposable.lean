@@ -141,28 +141,30 @@ theorem orthComponents_integralForm_orthogonalSum {L : IntegralLattice V} {M : I
 
 namespace Isometry
 
-/-- An isometry of orthogonal sums mapping each summand onto the corresponding summand is an
-orthogonal sum of isometries. -/
-private theorem exists_eq_orthogonalSum_of_map_eq {X Y : Type*} [AddCommGroup X] [Module ℚ X]
-    [AddCommGroup Y] [Module ℚ Y] {L : IntegralLattice V} {M : IntegralLattice W}
-    {L' : IntegralLattice X} {M' : IntegralLattice Y}
-    (φ : Isometry (L.orthogonalSum M) (L'.orthogonalSum M'))
-    (hA : (LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
-      LinearMap.range (orthogonalSumInl L' M'))
-    (hC : (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
-      LinearMap.range (orthogonalSumInr L' M')) :
-    ∃ (f : Isometry L L') (g : Isometry M M'), φ = f.orthogonalSum g := by
-  refine φ.exists_eq_orthogonalSum (fun a ↦ ?_) (fun b ↦ ?_)
-  · obtain ⟨a', ha'⟩ : φ.carrierEquiv (orthogonalSumInl L M a) ∈
-        LinearMap.range (orthogonalSumInl L' M') :=
-      hA ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ a)
-    rw [← ha', orthogonalSumSnd_inl]
-  · obtain ⟨b', hb'⟩ : φ.carrierEquiv (orthogonalSumInr L M b) ∈
-        LinearMap.range (orthogonalSumInr L' M') :=
-      hC ▸ Submodule.mem_map_of_mem (LinearMap.mem_range_self _ b)
-    rw [← hb', orthogonalSumFst_inr]
-
 variable {L : IntegralLattice V}
+
+/-- An isometry of `L ⊕ M`, for indecomposable positive definite `L` and `M`, permutes the two
+summands: it maps each summand onto itself, or exchanges them. -/
+private theorem map_range_orthogonalSumInl_eq_or {M : IntegralLattice W} (hL : L.IsPosDef)
+    (hM : M.IsPosDef) (hLi : L.integralForm.IsOrthIndecomposable ⊤)
+    (hMi : M.integralForm.IsOrthIndecomposable ⊤)
+    (φ : Isometry (L.orthogonalSum M) (L.orthogonalSum M)) :
+    ((LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInl L M) ∧
+      (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInr L M)) ∨
+    ((LinearMap.range (orthogonalSumInl L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInr L M) ∧
+      (LinearMap.range (orthogonalSumInr L M)).map φ.carrierEquiv.toLinearMap =
+        LinearMap.range (orthogonalSumInl L M)) := by
+  have hN : (L.orthogonalSum M).IsPosDef := (isPosDef_orthogonalSum_iff L M).mpr ⟨hL, hM⟩
+  -- `φ` permutes the orthogonal components of `L ⊕ M`, which are its two summands.
+  have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
+    (L.orthogonalSum M).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
+    φ.toIntegralFormIsometryEquiv
+  rwa [toLinearEquiv_toIntegralFormIsometryEquiv,
+    orthComponents_integralForm_orthogonalSum hL hM hLi hMi, Set.image_pair,
+    Set.pair_eq_pair_iff] at himage
 
 /-- **An isometry of `L ⊕ M` preserves the summands when they are not isometric.** For positive
 definite orthogonally indecomposable lattices `L` and `M` admitting no isometry `L ≅ M`, every
@@ -171,19 +173,11 @@ theorem mem_range_orthogonalSumHom {M : IntegralLattice W} (hL : L.IsPosDef) (hM
     (hLi : L.integralForm.IsOrthIndecomposable ⊤) (hMi : M.integralForm.IsOrthIndecomposable ⊤)
     (hLM : IsEmpty (Isometry L M)) (φ : Isometry (L.orthogonalSum M) (L.orthogonalSum M)) :
     φ ∈ (orthogonalSumHom L M).range := by
-  have hN : (L.orthogonalSum M).IsPosDef := (isPosDef_orthogonalSum_iff L M).mpr ⟨hL, hM⟩
-  -- `φ` permutes the orthogonal components of `L ⊕ M`, which are its two summands.
-  have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
-    (L.orthogonalSum M).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
-    φ.toIntegralFormIsometryEquiv
-  rw [toLinearEquiv_toIntegralFormIsometryEquiv,
-    orthComponents_integralForm_orthogonalSum hL hM hLi hMi, Set.image_pair,
-    Set.pair_eq_pair_iff] at himage
-  rcases himage with ⟨hA, hC⟩ | ⟨hA, hC⟩
-  · obtain ⟨f, g, rfl⟩ := exists_eq_orthogonalSum_of_map_eq φ hA hC
+  rcases map_range_orthogonalSumInl_eq_or hL hM hLi hMi φ with ⟨hA, hC⟩ | ⟨hA, hC⟩
+  · obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_eq hA hC
     exact ⟨(f, g), orthogonalSumHom_apply L M (f, g)⟩
   -- An exchange of the summands followed by the commutativity isometry would give `L ≅ M`.
-  · obtain ⟨f, -, -⟩ := exists_eq_orthogonalSum_of_map_eq (φ.trans (orthogonalSumComm L M))
+  · obtain ⟨f, -, -⟩ := exists_eq_orthogonalSum_of_map_range_eq (φ.trans (orthogonalSumComm L M))
       (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hA,
         map_range_orthogonalSumInr_orthogonalSumComm])
       (by rw [carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp, hC,
@@ -198,7 +192,7 @@ private theorem mem_range_orthogonalSumHom_of_map_eq
     (hC : (LinearMap.range (orthogonalSumInr L L)).map φ.carrierEquiv.toLinearMap =
       LinearMap.range (orthogonalSumInr L L)) :
     φ ∈ (orthogonalSumHom L L).range := by
-  obtain ⟨f, g, rfl⟩ := exists_eq_orthogonalSum_of_map_eq φ hA hC
+  obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum_of_map_range_eq hA hC
   exact ⟨(f, g), orthogonalSumHom_apply L L (f, g)⟩
 
 /-- **An isometry of `L ⊕ L` preserves or exchanges the two summands.** For a positive definite
@@ -209,15 +203,7 @@ theorem mem_range_orthogonalSumHom_or_mul_orthogonalSumComm_mem (hL : L.IsPosDef
     (φ : Isometry (L.orthogonalSum L) (L.orthogonalSum L)) :
     φ ∈ (orthogonalSumHom L L).range ∨
       φ * orthogonalSumComm L L ∈ (orthogonalSumHom L L).range := by
-  have hN : (L.orthogonalSum L).IsPosDef := (isPosDef_orthogonalSum_iff L L).mpr ⟨hL, hL⟩
-  -- `φ` permutes the orthogonal components of `L ⊕ L`, which are its two summands.
-  have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
-    (L.orthogonalSum L).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
-    φ.toIntegralFormIsometryEquiv
-  rw [toLinearEquiv_toIntegralFormIsometryEquiv,
-    orthComponents_integralForm_orthogonalSum hL hL hLi hLi, Set.image_pair,
-    Set.pair_eq_pair_iff] at himage
-  rcases himage with ⟨hA, hC⟩ | ⟨hA, hC⟩
+  rcases map_range_orthogonalSumInl_eq_or hL hL hLi hLi φ with ⟨hA, hC⟩ | ⟨hA, hC⟩
   · exact Or.inl (mem_range_orthogonalSumHom_of_map_eq φ hA hC)
   · refine Or.inr (mem_range_orthogonalSumHom_of_map_eq _ ?_ ?_) <;>
       rw [mul_def, carrierEquiv_trans, LinearEquiv.coe_trans, Submodule.map_comp]
