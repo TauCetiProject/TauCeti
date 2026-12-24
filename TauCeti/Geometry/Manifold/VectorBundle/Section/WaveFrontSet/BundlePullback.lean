@@ -631,11 +631,12 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
     continuous_snd.comp ((Trivial.homeomorphProd Y ℝ).continuous.comp
       (hε.continuous.clm_bundle_apply hu))
   refine (mapCLM_ofSection (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
-    (Pullback.contMDiff_dual_comp f hε) huf).trans ?_
-  rw [pullback_congr (f := f) (mapCLM_ofSection hε hu), pullback_ofSection hεu]
+    (Pullback.contMDiff_dual_comp f hε) (huf.locallyIntegrableSection I)).trans ?_
+  rw [pullback_congr (f := f) (mapCLM_ofSection hε (hu.locallyIntegrableSection J)),
+    pullback_ofSection hεu]
   · rfl
   · intro p hp
-    rw [← mapCLM_ofSection hε hu] at hp
+    rw [← mapCLM_ofSection hε (hu.locallyIntegrableSection J)] at hp
     exact hT p (waveFrontSet_mapCLM_subset hε _ hp)
 
 end TauCeti.BundleDistribution
