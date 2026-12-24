@@ -63,16 +63,13 @@ theorem exists_isMorse_sublevel_eq_of_contMDiffOn (hf : Continuous f)
   -- Below `m` the functions `h` and `f` have the same sublevels.
   have hle {x : M} (hx : h x ≤ m) : f x ≤ m := not_lt.1 fun hm ↦ (hlt x hm).not_ge hx
   have hreg : ∀ a ∈ S, IsRegularValue I 𝓘(ℝ) h a := by
-    refine fun a ha ↦ isRegularValue_iff_notMem_image_criticalPoints.2 ?_
-    rintro ⟨x, hcrit, hx⟩
+    refine fun a ha ↦ isRegularValue_iff.2 fun x hx ↦ ?_
     have ham : a < m := (hSb a ha).trans_lt hbm
     have hfx : f x = a := (heq (hle (hx.trans_le ham.le))).symm.trans hx
     have hnear : h =ᶠ[𝓝 x] f := by
       filter_upwards [(isOpen_lt hf continuous_const).mem_nhds (hfx.trans_lt ham)] with y hy
       exact heq (le_of_lt hy)
-    refine isRegularValue_iff_notMem_image_criticalPoints.1 (hS a ha) ⟨x, ?_, hfx⟩
-    rw [mem_criticalPoints, ← hnear.mvfderiv_eq]
-    exact mem_criticalPoints.1 hcrit
+    exact ((hS a ha).isRegularPoint hfx).congr_of_eventuallyEq hnear
   obtain ⟨g, hg, hgh, hgS⟩ :=
     exists_isMorse_isRegularValue_sublevel_eq hh hh.continuous.isProperMap hδ S hreg
   refine ⟨g, hg, fun x hx ↦ ?_, fun a ha ↦ ?_⟩

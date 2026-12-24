@@ -29,9 +29,10 @@ positive dimension: its minimum set is the diagonal copy of `M` formed by the co
 This file replaces `E` by Morse functions on the closed manifold `Mⁿ⁺¹` with the same carriers. If
 `a` is a regular value of `E` below the cut-off, there is a Morse function `f` on `Mⁿ⁺¹`, as close
 to `E` on `{E ≤ a}` as desired, with `{f < a} = {E < a}` and `{f ≤ a} = {E ≤ a}`
-(`TauCeti.Manifold.exists_isMorse_cyclicDiscreteEnergy`). So the Morse complexes of strict sublevels
-of functions on closed manifolds apply to the energy carriers, with no manifold with boundary. In
-particular the closed carrier `{E ≤ a}` has the homotopy type of a finite CW complex
+(`TauCeti.Manifold.exists_isMorse_sublevel_eq_cyclicDiscreteEnergy`). So the Morse complexes of
+strict sublevels of functions on closed manifolds apply to the energy carriers, with no manifold
+with boundary. In particular the closed carrier `{E ≤ a}` has the homotopy type of a finite CW
+complex
 (`TauCeti.Manifold.finiteCWType_setOf_cyclicDiscreteEnergy_le`).
 
 The approximations are used together, along the maps `ιⁿ : (q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)` that
@@ -39,7 +40,7 @@ repeat the base vertex. With all steps equal to `1` these maps are defined on th
 and preserve the energy. By Sard's theorem the energies on all the `Mⁿ⁺¹` have a common regular
 value `t` in every interval below `r² / 2`, and for it there are Morse functions `fₙ` on `Mⁿ⁺¹` with
 `{fₙ < t} = {E < t}`, so that `ιⁿ` maps `{fₙ < t}` into `{fₙ₊₁ < t}`
-(`TauCeti.Manifold.exists_isMorse_forall_cyclicDiscreteEnergy_one`).
+(`TauCeti.Manifold.exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one`).
 
 ## References
 
@@ -72,9 +73,9 @@ manifold whose tangent balls of radius `r` are normal domains, let the steps `τ
 `δ > 0` there is a Morse function `f` on the closed manifold `Mⁿ⁺¹`, within `δ` of `E` on
 `{E ≤ a}`, for which `a` is a regular value, whose strict sublevel `{f < a}` is the energy carrier
 `{E < a}` and whose closed sublevel `{f ≤ a}` is `{E ≤ a}`. -/
-theorem exists_isMorse_cyclicDiscreteEnergy (hr : ∀ x : M, IsNormalDomain I M x (ball 0 r))
-    {τ : Fin (n + 1) → ℝ} (hτ : ∀ i, 0 < τ i) {a c : ℝ} (hc : ∀ i, 2 * c * τ i ≤ r ^ 2)
-    (hac : a < c)
+theorem exists_isMorse_sublevel_eq_cyclicDiscreteEnergy
+    (hr : ∀ x : M, IsNormalDomain I M x (ball 0 r)) {τ : Fin (n + 1) → ℝ} (hτ : ∀ i, 0 < τ i)
+    {a c : ℝ} (hc : ∀ i, 2 * c * τ i ≤ r ^ 2) (hac : a < c)
     (ha : IsRegularValue (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ)
       (cyclicDiscreteEnergy (X := M) τ) a) {δ : ℝ} (hδ : 0 < δ) :
     ∃ f : (Fin (n + 1) → M) → ℝ,
@@ -111,7 +112,7 @@ interval `(a, b)` with `2 b ≤ r²` contains a common regular value `t` of the 
 closed manifolds `Mⁿ⁺¹`, and there are Morse functions `f n` on `Mⁿ⁺¹`, within `δ` of `E` on
 `{E ≤ t}` and with regular value `t`, whose strict and closed sublevels at `t` are those of `E`. The
 map `(q₀, …, qₙ) ↦ (q₀, q₀, q₁, …, qₙ)` sends `{f n < t}` into `{f (n + 1) < t}`. -/
-theorem exists_isMorse_forall_cyclicDiscreteEnergy_one
+theorem exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one
     (hr : ∀ x : M, IsNormalDomain I M x (ball 0 r)) {a b : ℝ} (hab : a < b) (hb : 2 * b ≤ r ^ 2)
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ t ∈ Ioo a b, ∃ f : ∀ n, (Fin (n + 1) → M) → ℝ, ∀ n,
@@ -130,9 +131,10 @@ theorem exists_isMorse_forall_cyclicDiscreteEnergy_one
     (fun n ↦ continuous_cyclicDiscreteEnergy (X := M) (1 : Fin (n + 1) → ℝ))
     (fun n ↦ cyclicDiscreteEnergyStrictSublevel_def (X := M) (1 : Fin (n + 1) → ℝ) b ▸
       contMDiffOn_cyclicDiscreteEnergy_strictSublevel hr (fun _ ↦ one_pos) (hb' n))
-    hab le_rfl
+    hab
   choose f hf hft hlt hle hfδ using fun n ↦
-    exists_isMorse_cyclicDiscreteEnergy hr (τ := 1) (fun _ ↦ one_pos) (hb' n) ht.2 (hreg n) hδ
+    exists_isMorse_sublevel_eq_cyclicDiscreteEnergy hr (τ := 1) (fun _ ↦ one_pos) (hb' n) ht.2
+      (hreg n) hδ
   refine ⟨t, ht, f, fun n ↦ ⟨hreg n, hf n, hft n, hlt n, hle n, hfδ n, ?_⟩⟩
   rw [hlt n, hlt (n + 1)]
   intro q hq

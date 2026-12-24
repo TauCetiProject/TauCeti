@@ -16,7 +16,7 @@ possibly different dimensions, have common regular values, and these are dense
 (`TauCeti.dense_setOf_forall_isRegularPoint`). The maps are only required to be smooth at the points
 of given sets `s i`, and only the points of these sets are then regular.
 
-For real functions which are smooth below a level `c`, every interval below `c` contains a common
+For real functions which are smooth below a level `b`, every interval `(a, b)` contains a common
 regular value (`TauCeti.exists_mem_Ioo_forall_isRegularValue_of_contMDiffOn`). This is used for
 sequences of energies on the finite-dimensional approximations of a path or loop space, which are
 to be cut at the same level.
@@ -68,16 +68,16 @@ theorem dense_setOf_forall_isRegularPoint
   exact hy (mem_iUnion.2 ⟨i, x, ⟨hx, hreg⟩, hxy⟩)
 
 /-- **Common regular values below a level.** Let `f i` be countably many continuous functions on
-boundaryless Lindelöf manifolds, possibly of different dimensions, each smooth on `{f i < c}`. Every
-interval `(a, b)` with `b ≤ c` contains a common regular value of all of them. -/
+boundaryless Lindelöf manifolds, possibly of different dimensions, each smooth on `{f i < b}`. Every
+interval `(a, b)` contains a common regular value of all of them. -/
 theorem exists_mem_Ioo_forall_isRegularValue_of_contMDiffOn [∀ i, IsManifold (I i) ∞ (M i)]
-    {f : ∀ i, M i → ℝ} {a b c : ℝ} (hf : ∀ i, Continuous (f i))
-    (hfc : ∀ i, ContMDiffOn (I i) 𝓘(ℝ) ∞ (f i) {x | f i x < c}) (hab : a < b) (hbc : b ≤ c) :
+    {f : ∀ i, M i → ℝ} {a b : ℝ} (hf : ∀ i, Continuous (f i))
+    (hfc : ∀ i, ContMDiffOn (I i) 𝓘(ℝ) ∞ (f i) {x | f i x < b}) (hab : a < b) :
     ∃ t ∈ Ioo a b, ∀ i, IsRegularValue (I i) 𝓘(ℝ) (f i) t := by
   obtain ⟨t, ht, hab'⟩ := (dense_setOf_forall_isRegularPoint (J := 𝓘(ℝ)) (k := ∞) (by simp)
     fun i x hx ↦ (hfc i).contMDiffAt
       ((isOpen_lt (hf i) continuous_const).mem_nhds hx)).exists_between hab
   exact ⟨t, hab', fun i ↦ isRegularValue_iff.2 fun x hx ↦
-    ht i x (hx.trans_lt (hab'.2.trans_le hbc)) hx⟩
+    ht i x (hx.trans_lt hab'.2) hx⟩
 
 end TauCeti

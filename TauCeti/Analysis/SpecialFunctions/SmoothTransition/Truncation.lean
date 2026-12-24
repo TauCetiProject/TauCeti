@@ -12,7 +12,7 @@ import Mathlib.Order.Monotone.Union
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
-# Smooth truncations of the identity
+# A smooth monotone truncation of the identity
 
 `TauCeti.exists_contDiff_odd_truncation` gives, for `r < R` with `0 < R`, a smooth odd function
 equal to the identity on `[-r, r]` and to `±1` on `±[R, ∞)`. When moreover `r < 1` the function
@@ -29,11 +29,6 @@ critical point near it.
 The function is `t + a t (1 - t) - a (-t) (1 + t)`, where `a` is a smooth nondecreasing step from
 `0` on `(-∞, r]` to `1` on `[R, ∞)`. It is odd, and on `[0, ∞)` it equals `1 - (1 - a t) (1 - t)`,
 which is nondecreasing as long as `R ≤ 1`.
-
-The one-sided form `TauCeti.exists_contDiff_truncation_above` keeps the identity on a whole ray
-`(-∞, m]` and is constant, equal to `w`, on `[w, ∞)`, for any `m < w`. Composed with a function that
-is smooth only below a level, it gives a globally smooth function with the same sublevels at `m` and
-below.
 -/
 
 public section
@@ -103,27 +98,5 @@ theorem exists_contDiff_monotone_odd_truncation {r R : ℝ} (hrR : r < R) (hR : 
   · rw [← neg_neg t, hodd, hone (-t) (by linarith)]
   · rw [← neg_neg t, hodd, neg_lt_zero]
     exact hpos (-t) (by linarith)
-
-/-- **A smooth truncation of the identity from above.** For `m < w` there is a smooth function equal
-to the identity on `(-∞, m]`, greater than `m` on `(m, ∞)`, and equal to `w` on `[w, ∞)`. -/
-theorem exists_contDiff_truncation_above {m w : ℝ} (hmw : m < w) :
-    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ (∀ t ≤ m, φ t = t) ∧ (∀ t, m < t → m < φ t) ∧
-      ∀ t, w ≤ t → φ t = w := by
-  let σ : ℝ → ℝ := fun t ↦ Real.smoothTransition ((t - m) / (w - m))
-  have hσ : ContDiff ℝ ∞ σ :=
-    Real.smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const _)
-  refine ⟨fun t ↦ t + σ t * (w - t), contDiff_id.add (hσ.mul (contDiff_const.sub contDiff_id)),
-    fun t ht ↦ ?_, fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · have : σ t = 0 := Real.smoothTransition.zero_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
-    simp [this]
-  · -- The value is a convex combination of `t` and `w`, both greater than `m`.
-    have h := convex_Ioi m ht hmw (sub_nonneg.2 (Real.smoothTransition.le_one ((t - m) / (w - m))))
-      (Real.smoothTransition.nonneg _) (sub_add_cancel 1 _)
-    simp only [smul_eq_mul, mem_Ioi] at h
-    linarith [h, show t + σ t * (w - t) = (1 - σ t) * t + σ t * w by ring]
-  · have : σ t = 1 := Real.smoothTransition.one_of_one_le
-      ((one_le_div (by linarith)).2 (by linarith))
-    simp [this]
 
 end TauCeti
