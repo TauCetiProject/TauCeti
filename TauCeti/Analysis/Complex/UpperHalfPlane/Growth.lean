@@ -144,8 +144,10 @@ theorem isBigO_exp_of_periodic_of_strip_bound {h : ℝ} {f : ℍ → ℂ} (hh : 
     simpa only [Function.comp_apply, hτ₀, ofComplex_apply] using hper.int_mul n (τ₀ : ℂ)
   have h₁ : (n : ℝ) * h ≤ τ.re := (le_div_iff₀ hh).mp (Int.floor_le _)
   have h₂ : τ.re < (n + 1) * h := (div_lt_iff₀ hh).mp (Int.lt_floor_add_one _)
-  rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le]
-  simpa [τ₀] using hbound τ₀ (by simp [τ₀]; linarith) (by simp [τ₀]; linarith)
-    (by simpa [τ₀] using hτ)
+  have hre : τ₀.re = τ.re - n * h := by
+    rw [UpperHalfPlane.vadd_re, sub_eq_neg_add]
+  have him : τ₀.im = τ.im := UpperHalfPlane.vadd_im _ _
+  rw [hfτ, Real.norm_of_nonneg (Real.exp_pos _).le, ← him]
+  exact hbound τ₀ (by rw [hre]; linarith) (by rw [hre]; linarith) (him ▸ hτ)
 
 end TauCeti.UpperHalfPlane

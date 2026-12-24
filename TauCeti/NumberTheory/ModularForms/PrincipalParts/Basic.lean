@@ -309,20 +309,11 @@ theorem add (hF : IsVectorWeakForm k ρ F) (hG : IsVectorWeakForm k ρ G) :
     obtain ⟨A₁, B₁, h₁⟩ := hF.exists_bound j a b C hC
     obtain ⟨A₂, B₂, h₂⟩ := hG.exists_bound j a b C hC
     refine ⟨|A₁| + |A₂|, max B₁ B₂, fun τ ha hb hCτ ↦ ?_⟩
-    have him : 0 ≤ τ.im := hC.le.trans hCτ
-    have e₁ : Real.exp (B₁ * τ.im) ≤ Real.exp (max B₁ B₂ * τ.im) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_left _ _) him)
-    have e₂ : Real.exp (B₂ * τ.im) ≤ Real.exp (max B₁ B₂ * τ.im) :=
-      Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_max_right _ _) him)
     calc ‖(F + G) τ j‖ ≤ ‖F τ j‖ + ‖G τ j‖ := norm_add_le _ _
       _ ≤ A₁ * Real.exp (B₁ * τ.im) + A₂ * Real.exp (B₂ * τ.im) :=
         add_le_add (h₁ τ ha hb hCτ) (h₂ τ ha hb hCτ)
       _ ≤ |A₁| * Real.exp (max B₁ B₂ * τ.im) + |A₂| * Real.exp (max B₁ B₂ * τ.im) := by
-        exact add_le_add
-          ((mul_le_mul_of_nonneg_right (le_abs_self A₁) (Real.exp_pos _).le).trans
-            (mul_le_mul_of_nonneg_left e₁ (abs_nonneg _)))
-          ((mul_le_mul_of_nonneg_right (le_abs_self A₂) (Real.exp_pos _).le).trans
-            (mul_le_mul_of_nonneg_left e₂ (abs_nonneg _)))
+        gcongr <;> first | exact le_abs_self _ | exact le_max_left _ _ | exact le_max_right _ _
       _ = (|A₁| + |A₂|) * Real.exp (max B₁ B₂ * τ.im) := by ring
 
 /-- Weak forms are closed under scalar multiplication. -/
@@ -337,8 +328,7 @@ theorem smul (hF : IsVectorWeakForm k ρ F) (c : ℂ) : IsVectorWeakForm k ρ (c
     obtain ⟨A, B, h⟩ := hF.exists_bound j a b C hC
     refine ⟨‖c‖ * |A|, B, fun τ ha hb hCτ ↦ ?_⟩
     rw [Pi.smul_apply, Pi.smul_apply, norm_smul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left ((h τ ha hb hCτ).trans
-      (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)) (norm_nonneg c)
+    grw [h τ ha hb hCτ, le_abs_self A]
 
 end IsVectorWeakForm
 
@@ -347,7 +337,7 @@ theorem isVectorWeakForm_const {ρ : SL(2, ℤ) →* GL ι ℂ} {v : ι → ℂ}
     (hv : ∀ γ, (ρ γ : Matrix ι ι ℂ) *ᵥ v = v) : IsVectorWeakForm 0 ρ fun _ ↦ v where
   mdifferentiable _ := mdifferentiable_const
   slash_eq γ j := by
-    rw [show (fun _ : ℍ ↦ v j) = Function.const ℍ (v j) from rfl, ModularForm.is_invariant_const]
+    rw [Function.const_def (y := v j), ModularForm.is_invariant_const]
     funext _
     simp [hv]
   exists_bound j _ _ _ _ := ⟨‖v j‖, 0, fun _ _ _ _ ↦ by simp⟩
@@ -411,8 +401,7 @@ theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExp
   calc ‖cexp (-(2 * π * I * η j * τ))‖ * ‖F τ j‖
       ≤ (Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im)) *
           (|A| * Real.exp (B * τ.im)) :=
-        mul_le_mul hexp ((hAB τ h0 h1 hC).trans (mul_le_mul_of_nonneg_right (le_abs_self A)
-          (Real.exp_pos _).le)) (norm_nonneg _) (by positivity)
+        by grw [hexp, hAB τ h0 h1 hC, le_abs_self A]
     _ = |A| * Real.exp (2 * π * |(η j).im|) * Real.exp ((B + 2 * π * (η j).re) * τ.im) := by
       rw [add_mul, Real.exp_add]
       ring
