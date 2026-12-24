@@ -21,7 +21,7 @@ point `w` in the open unit disc satisfying
 In particular, singular measures and measures without full support are allowed.
 
 Pushing a circle measure forward by a disc automorphism transports the interior zeros of its
-field (`Complex.circleBarycenterField_map_smul_eq_zero_iff`).
+field (`MeasureTheory.Measure.circleBarycenterField_map_smul_eq_zero_iff`).
 Pushing the measure forward by circle inversion and conjugating `w` conjugates the field value
 for every complex parameter `w` (`MeasureTheory.Measure.circleBarycenterField_map_inv`).
 
@@ -207,7 +207,7 @@ theorem integral_unitDiscAut_smul_circle_eq_zero_iff (e : unitDiscAut) (μ : Mea
 
 /-- After pushforward by the disc automorphism `g`, the conformal-barycenter field vanishes
 at `g • w` exactly when the original field vanishes at `w`. -/
-theorem _root_.Complex.circleBarycenterField_map_smul_eq_zero_iff
+theorem _root_.MeasureTheory.Measure.circleBarycenterField_map_smul_eq_zero_iff
     (μ : Measure Circle) (g : unitDiscAut) (w : UnitDisc) :
     (μ.map (g • ·)).circleBarycenterField ((g • w : UnitDisc) : ℂ) = 0 ↔
       μ.circleBarycenterField (w : ℂ) = 0 := by

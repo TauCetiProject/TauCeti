@@ -28,10 +28,10 @@ conjugation of the barycenter field gives the postcomposition law.
 * `Homeomorph.douadyEarle_precomp_inv` and `Homeomorph.douadyEarle_postcomp_inv` give
   precomposition and postcomposition by boundary inversion, respectively.
 * `Homeomorph.douadyEarle_naturality_star` gives the combined law for complex conjugation.
+* `Homeomorph.douadyEarle_refl` and `Homeomorph.douadyEarle_smul` recover the identity and disc
+  automorphisms from their boundary actions.
 * `Complex.UnitDisc.circleBarycenterField_harmonicMeasure_self` gives the barycenter equation
   for harmonic measure at its base point.
-* `Complex.UnitDisc.douadyEarle_refl` and `Complex.UnitDisc.douadyEarle_smul` recover the identity
-  and disc automorphisms from their boundary actions.
 
 ## References
 
@@ -101,7 +101,7 @@ theorem douadyEarle_naturality (φ : Circle ≃ₜ Circle) (g h : unitDiscAut) (
   have hg : Measurable (fun ζ : Circle ↦ g • ζ) := measurable_const_smul g
   have hh : Measurable (fun ζ : Circle ↦ h • ζ) := measurable_const_smul h
   rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map hg (hφ.comp hh), ← Measure.map_map hφ hh,
-    UnitDisc.map_smul_harmonicMeasure, Complex.circleBarycenterField_map_smul_eq_zero_iff]
+    UnitDisc.map_smul_harmonicMeasure, Measure.circleBarycenterField_map_smul_eq_zero_iff]
   exact circleBarycenterField_douadyEarle φ (h • z)
 
 /-- Precomposing a circle homeomorphism by inversion conjugates the input of its interior
@@ -146,6 +146,10 @@ namespace Complex.UnitDisc
   rw [← z.integral_harmonicMeasure_smul e (fun ζ : Circle ↦ (ζ : ℂ)), he]
   simpa only [pow_one, UnitDisc.coe_zero] using (0 : UnitDisc).integral_harmonicMeasure_pow 1
 
+end Complex.UnitDisc
+
+namespace Homeomorph
+
 /-- The Douady–Earle extension of the identity is the identity on the open disc. -/
 @[simp] theorem douadyEarle_refl (z : UnitDisc) : (Homeomorph.refl Circle).douadyEarle z = z := by
   rw [Homeomorph.douadyEarle_eq_iff, Homeomorph.refl_apply, Measure.map_id]
@@ -157,7 +161,7 @@ action. -/
     (Homeomorph.smul g).douadyEarle z = g • z := by
   have hsmul : ((Homeomorph.smul g : Circle ≃ₜ Circle) : Circle → Circle) = fun ζ ↦ g • ζ :=
     funext (Homeomorph.smul_apply g)
-  rw [Homeomorph.douadyEarle_eq_iff, hsmul, map_smul_harmonicMeasure]
+  rw [Homeomorph.douadyEarle_eq_iff, hsmul, UnitDisc.map_smul_harmonicMeasure]
   exact (g • z).circleBarycenterField_harmonicMeasure_self
 
-end Complex.UnitDisc
+end Homeomorph
