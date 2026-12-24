@@ -123,7 +123,7 @@ theorem toLinearMap_le_of_mem_orbit_weylGroup {x y : M} {c d : N} (hx : x ∈ do
   obtain ⟨w, rfl⟩ := hy
   exact (P.toLinearMap_apply_le_of_rootConeLE b
     (P.rootConeLE_weylGroup_smul_of_mem_dominantChamber b hx w)
-    ((mem_dominantChamber P.flip b.flip c).mp hc)).trans
+    ((mem_dominantChamber_flip_iff P b c).mp hc)).trans
     (P.flip.toLinearMap_apply_le_of_rootConeLE b.flip hcd ((mem_dominantChamber P b x).mp hx))
 
 end OrderedRing
@@ -155,7 +155,7 @@ theorem mem_convexHull_orbit_weylGroup_of_rootConeLE {χ μ : M} (hμ : μ ∈ d
   obtain ⟨u, hu⟩ := exists_mem_dominantChamber_of_finite_weylGroup P.flip b.flip c
   obtain ⟨w, rfl⟩ := (weylGroupFlipEquiv P).surjective u
   have hc : ∀ i ∈ b.support, 0 ≤ P.root' i (weylGroupFlipEquiv P w • c) :=
-    fun i hi ↦ (mem_dominantChamber P.flip b.flip _).mp hu i hi
+    (mem_dominantChamber_flip_iff P b _).mp hu
   have key (x : M) := P.toLinearMap_smul_weylGroupFlipEquiv_smul w x c
   refine ⟨w⁻¹ • χ, MulAction.mem_orbit _ _, ?_⟩
   rw [LinearMap.flip_apply, LinearMap.flip_apply]

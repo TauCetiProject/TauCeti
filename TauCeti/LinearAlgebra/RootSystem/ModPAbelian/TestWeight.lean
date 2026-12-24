@@ -237,7 +237,7 @@ theorem testGaps_coroot'_eq_neg_one_nonempty (hω : L.IsMinusculeTestFamily ω) 
     (P.flip.dominantRepresentative_mem_dominantChamber b.flip (-P.coroot α))
     (by simpa [rootLE_iff_sub_mem_posRootCone] using hle)
   obtain ⟨u, hu⟩ := P.flip.dominantRepresentative_mem_orbit b.flip (-P.coroot α)
-  exact P.flip.ne_zero α (neg_eq_zero.mp ((smul_eq_zero_iff_eq u).mp (hu.trans h0)))
+  exact P.ne_zero' α (neg_eq_zero.mp ((smul_eq_zero_iff_eq u).mp (hu.trans h0)))
 
 /-- **The root bound is attained**: `j_α` is the least gap of a weight `χ` with
 `⟨χ, α^∨⟩ = -1`. -/
@@ -273,12 +273,11 @@ theorem rootTangentBound_eq_saturatedStringLength (hω : L.IsMinusculeTestFamily
   have hmem : lam ∈ P.flip.saturatedSet b.flip μ :=
     (mem_saturatedSet_iff_rootLE fun i hi ↦ Int.eq_ofNat_of_zero_le
       ((RootPairing.mem_dominantChamber _ _ _).mp hlam i hi)).mpr hle
-  have hroot : P.flip.root α = P.coroot α := rfl
   obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hω.rootTangentBound_nonneg hlam hle α)
   rw [hn, Nat.cast_inj]
   refine eq_of_forall_le_iff fun m ↦ ?_
-  rw [← dominantRepresentative_sub_nsmul_root_rootLE_iff hmem, ← Nat.cast_le (α := ℤ), ← hn,
-    hω.le_rootTangentBound_iff hμ hlam hle α m.cast_nonneg, natCast_zsmul, hroot]
+  rw [← dominantRepresentative_sub_nsmul_root_rootLE_iff hmem, flip_root, ← Nat.cast_le (α := ℤ),
+    ← hn, hω.le_rootTangentBound_iff hμ hlam hle α m.cast_nonneg, natCast_zsmul]
 
 end IsMinusculeTestFamily
 

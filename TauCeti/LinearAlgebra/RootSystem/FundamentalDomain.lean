@@ -329,7 +329,7 @@ theorem _root_.RootPairing.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne {
     refine ⟨j, hj, hjx, le_trans ?_ hle⟩
     rw [P.reflection_apply, map_sub, LinearMap.sub_apply, LinearMap.map_smul₂, smul_eq_mul]
     exact (le_sub_self_iff _).mpr
-      (mul_nonpos_of_nonpos_of_nonneg hneg.le ((mem_dominantChamber _ _ _).mp hc i hi))
+      (mul_nonpos_of_nonpos_of_nonneg hneg.le ((mem_dominantChamber_flip_iff _ _ _).mp hc i hi))
 
 end OrderedRing
 

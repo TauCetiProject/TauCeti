@@ -297,7 +297,7 @@ variable {L}
 /-- A coweight of mod `p` abelian type is dominant. -/
 theorem mem_dominantChamber_of_mem_modPAbelianCoweights {y : Y}
     (hy : y ∈ L.modPAbelianCoweights) : y ∈ dominantChamber P.flip b.flip :=
-  (mem_dominantChamber _ _ _).mpr fun i hi ↦ (L.mem_modPAbelianCoweights.mp hy).1 ⟨i, hi⟩
+  (mem_dominantChamber_flip_iff _ _ _).mpr fun i hi ↦ (L.mem_modPAbelianCoweights.mp hy).1 ⟨i, hi⟩
 
 /-- Outside the nodes of the family, a coweight of mod `p` abelian type pairs with the simple roots
 to at most the values of any dominant coweight. -/
@@ -305,7 +305,7 @@ theorem root'_le_root'_of_notMem_cocharacterNodes {μ ν : Y} (hμ : μ ∈ L.mo
     (hν : ν ∈ dominantChamber P.flip b.flip) {i : b.support} (hi : i ∉ L.cocharacterNodes) :
     P.root' i μ ≤ P.root' i ν :=
   ((L.mem_modPAbelianCoweights.mp hμ).2 i hi).trans_le
-    ((mem_dominantChamber _ _ _).mp hν i i.property)
+    ((mem_dominantChamber_flip_iff _ _ _).mp hν i i.property)
 
 /-- **The fundamental coweights at the nodes of the family are of mod `p` abelian type.** -/
 theorem mem_modPAbelianCoweights_of_root'_eq [DecidableEq ι] {y : Y} {i : b.support}

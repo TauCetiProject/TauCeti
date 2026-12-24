@@ -415,7 +415,7 @@ private theorem reflTransGen_step_of_coroot'_eq_one (hmin : P.IsMinuscule ω)
     · exact absurd ((hωm a h).symm.trans ha) zero_ne_one
   have hyg' : g ≤ P.toLinearMap (y + P.root i) lam := by
     rw [map_add, LinearMap.add_apply]
-    exact hyg.trans (le_add_of_nonneg_right ((mem_dominantChamber _ _ _).mp hlam i hi))
+    exact hyg.trans (le_add_of_nonneg_right ((mem_dominantChamber_flip_iff _ _ _).mp hlam i hi))
   have hrow : ∑ j, b.cartanMatrix ⟨i, hi⟩ j • c j = 0 := by
     rw [← cartanDifferential_root, ← add_sub_cancel_left y (P.root i), map_sub,
       H _ (add_root_mem_orbit_weylGroup hy hyi) hyg', H y hy hyg, sub_zero]
@@ -653,7 +653,7 @@ private theorem eq_zero_of_forall_cartanDifferential_eq_zero
     exact H _ hj' _ (mem_orbit_self _) (by rwa [← hxd, hω.cartanDifferential_eq x hj'])
   · obtain rfl | hx1 := hx1
     · exact hxm.trans_le hvg
-    · exact (le_add_of_nonneg_right ((mem_dominantChamber _ _ _).mp hlam _
+    · exact (le_add_of_nonneg_right ((mem_dominantChamber_flip_iff _ _ _).mp hlam _
         (L.node.symm ⟨k, m⟩).property)).trans hx1
   · rw [← L.cartanMatrix_mulVec_node_symm, hrow]
     obtain rfl | hx1 := hx1
@@ -749,7 +749,7 @@ theorem exists_rootTangentBound_le_of_mem_testGaps (hω : L.IsMinusculeTestFamil
     · rw [map_add, h1, root_coroot'_eq_pairing, pairing_same]
       norm_num
     · rw [map_add, LinearMap.add_apply]
-      exact le_add_of_nonneg_right ((RootPairing.mem_dominantChamber _ _ _).mp hlam i i.property)
+      exact le_add_of_nonneg_right ((mem_dominantChamber_flip_iff _ _ _).mp hlam i i.property)
 
 /-- **The Cartan bound is the minimum of root bounds**: for `H = ∑ᵢ cᵢ ⊗ αᵢ^∨ ≠ 0`,
 
