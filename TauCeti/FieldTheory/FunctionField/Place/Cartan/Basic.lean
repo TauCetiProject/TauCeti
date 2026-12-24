@@ -58,24 +58,19 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F] {n : ℕ}
 
 open Matrix.GeneralLinearGroup
 
-/-- The Smith exponents of an invertible diagonal matrix with nondecreasing
-diagonal-entry orders are the individual orders. -/
-theorem cartanExponents_diagGL (P : Place K F) {d : Fin n → Fˣ}
-    (hd : Monotone fun i ↦ P.ord (d i)) :
-    (GeneralLinearGroup.diagonal d).cartanExponents P.integers = fun i ↦ P.ord (d i) := by
+/-- The Smith exponents of an invertible diagonal matrix are its sorted orders. -/
+theorem cartanExponents_diagGL (P : Place K F) (d : Fin n → Fˣ) :
+    (GeneralLinearGroup.diagonal d).cartanExponents P.integers =
+      (fun i ↦ P.ord (d i)) ∘ Tuple.sort (fun i ↦ P.ord (d i)) := by
   obtain ⟨t, ht⟩ := P.exists_isUniformizer
   obtain ⟨ϖ, hϖ, hπ⟩ := P.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer ht
   choose u hu using fun i ↦ P.exists_eq_zpow_mul_unit ht (d i).ne_zero
-  have he : GeneralLinearGroup.diagonal d =
-      GeneralLinearGroup.diagonal (fun i ↦ Units.mk0 t ht.ne_zero ^ P.ord (d i)) *
-        GeneralLinearGroup.map (algebraMap P.integers F) (GeneralLinearGroup.diagonal u) := by
-    rw [map_diagGL, ← map_mul]
-    congr 1
-    funext i
-    apply Units.ext
-    simpa only [Pi.mul_apply, Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0,
-      Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.algebraMap_apply] using hu i
-  rw [he, cartanExponents_mul_map_right, cartanExponents_diagGL_zpow hϖ hπ hd]
+  refine Eq.trans ?_ (cartanExponents_diagGL_zpow_mul_unit hϖ hπ (fun i ↦ P.ord (d i)) u)
+  congr 2
+  funext i
+  apply Units.ext
+  simpa only [Units.val_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0,
+    Units.coe_map, MonoidHom.coe_ofClass, ValuationSubring.algebraMap_apply] using hu i
 
 variable {k k' E : Type*} [Field k] [Field k'] [Field E]
   [Algebra k F] [Algebra k' E] (P : Place k F) (Q : Place k' E)
@@ -98,15 +93,19 @@ theorem cartanExponents_map_of_ord (f : F →+* E) {e : ℕ}
   obtain ⟨τ, hτ, hρ⟩ := Q.exists_irreducible_algebraMap_eq_mk0_of_isUniformizer hs
   obtain ⟨u, hu⟩ := Q.exists_eq_zpow_mul_unit hs ((map_ne_zero f).mpr ht.ne_zero)
   rw [hf, P.isUniformizer_iff_ord_eq_one.mp ht, mul_one, zpow_natCast] at hu
-  have hcomp := (f.comp_restrict P.integers Q.integers hf').symm
+  have hcomp : f.comp (algebraMap P.integers F) = (algebraMap Q.integers E).comp φ := by
+    apply RingHom.ext
+    intro x
+    rw [RingHom.comp_apply, RingHom.comp_apply, ValuationSubring.algebraMap_apply,
+      ValuationSubring.algebraMap_apply, RingHom.coe_restrict_apply]
   refine g.cartanExponents_map_of_associated_pow φ f hcomp hϖ hτ (e := e) ?_
   symm
   refine ⟨u, ?_⟩
   apply IsFractionRing.injective Q.integers E
   rw [map_mul, map_pow, hρ, Units.val_mk0]
-  have hx : algebraMap Q.integers E (φ ϖ) = f (algebraMap P.integers F ϖ) :=
-    DFunLike.congr_fun hcomp.symm ϖ
-  rw [hx, hπ, Units.val_mk0]
+  have hx : algebraMap Q.integers E (φ ϖ) = f (algebraMap P.integers F ϖ) := by
+    rw [← RingHom.comp_apply, ← hcomp, RingHom.comp_apply]
+  rw [hx, hπ, Units.val_mk0, ValuationSubring.algebraMap_apply]
   exact hu.symm
 
 end BaseChange
