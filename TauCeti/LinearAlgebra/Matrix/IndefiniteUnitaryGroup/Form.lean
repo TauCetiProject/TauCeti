@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
-public import TauCeti.LinearAlgebra.SesquilinearForm.Signature
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
@@ -23,7 +21,6 @@ restrictions to subspaces, orthogonal complements and isometry groups are availa
 ## Main definitions
 
 * `TauCeti.Matrix.indefiniteForm`: the form, as a sesquilinear map.
-* `TauCeti.Matrix.indefiniteHermitianSpace`: over a field, the hermitian space it defines.
 
 ## Main results
 
@@ -38,8 +35,6 @@ public section
 open LieAlgebra.Orthogonal Matrix
 
 namespace TauCeti.Matrix
-
-section CommRing
 
 variable (p q R : Type*) [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [CommRing R]
   [StarRing R]
@@ -87,21 +82,5 @@ theorem indefiniteUnitaryGroup.indefiniteForm_mulVec_mulVec (g : indefiniteUnita
         (((g : GL (p ⊕ q) R) : Matrix (p ⊕ q) (p ⊕ q) R) *ᵥ w) = indefiniteForm p q R z w := by
   rw [indefiniteForm_apply, indefiniteForm_apply,
     mem_unitaryGroupOf_iff_forall_dotProduct.1 g.property]
-
-end CommRing
-
-section Field
-
-variable (p q K : Type*) [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q] [Field K]
-  [StarRing K]
-
-/-- The hermitian space `K^(p ⊕ q)` with the form of signature `(p, q)`. -/
-noncomputable abbrev indefiniteHermitianSpace :
-    SignedHermitianSpace K (p ⊕ q → K) (starRingEnd K) 1 where
-  form := indefiniteForm p q K
-  form_swap z w := by rw [one_smul, indefiniteForm_swap]
-  separatingLeft := separatingLeft_indefiniteForm
-
-end Field
 
 end TauCeti.Matrix

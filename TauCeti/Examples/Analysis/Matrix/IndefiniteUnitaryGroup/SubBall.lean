@@ -32,6 +32,19 @@ namespace TauCeti.SubBallExamples
 
 /-! ### Dimension zero -/
 
+/-- A point of the ball is a sub-ball of dimension zero. -/
+example {𝕜 q : Type*} [RCLike 𝕜] [Fintype q] [DecidableEq q]
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) : IsSubBall 0 {w} :=
+  isSubBall_zero_iff.2 ⟨w, rfl⟩
+
+/-- The stabilizer of a point of the ball is conjugate to the stabilizer of the centre. -/
+example {𝕜 q : Type*} [RCLike 𝕜] [Fintype q] [DecidableEq q]
+    (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
+    ∃ γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜, MulAction.stabilizer _ w =
+      (ProjectiveIndefiniteUnitaryGroup.originStabilizer 𝕜 q).map (MulAut.conj γ).toMonoidHom := by
+  simpa only [MulAction.stabilizer_singleton] using
+    (isSubBall_zero_iff.2 ⟨w, rfl⟩).exists_stabilizer_eq_map_conj_originStabilizer
+
 /-- The group `PU(1, 0)` is trivial: it acts faithfully on a ball with one point. -/
 example {𝕜 : Type*} [RCLike 𝕜] :
     Subsingleton (ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 0) 𝕜) :=
@@ -41,7 +54,7 @@ example {𝕜 : Type*} [RCLike 𝕜] :
 /-! ### A sub-ball which is not centred at the origin -/
 
 /-- The subspace `z₁ = z₀ / 2`. -/
-def halfPlane : Submodule ℂ (Fin 1 ⊕ Fin 2 → ℂ) where
+def offCenterPlane : Submodule ℂ (Fin 1 ⊕ Fin 2 → ℂ) where
   carrier := {z | z (Sum.inr 0) = z (Sum.inl 0) / 2}
   add_mem' {x y} hx hy := by
     rw [mem_ofPred_eq] at hx hy ⊢
@@ -51,53 +64,56 @@ def halfPlane : Submodule ℂ (Fin 1 ⊕ Fin 2 → ℂ) where
     rw [mem_ofPred_eq] at hx ⊢
     rw [Pi.smul_apply, Pi.smul_apply, hx, smul_eq_mul, smul_eq_mul, mul_div_assoc]
 
-theorem mem_halfPlane_iff {z : Fin 1 ⊕ Fin 2 → ℂ} :
-    z ∈ halfPlane ↔ z (Sum.inr 0) = z (Sum.inl 0) / 2 :=
+theorem mem_offCenterPlane_iff {z : Fin 1 ⊕ Fin 2 → ℂ} :
+    z ∈ offCenterPlane ↔ z (Sum.inr 0) = z (Sum.inl 0) / 2 :=
   Iff.rfl
 
 /-- The form is `(3/4) ‖z₀‖² - ‖z₂‖²` on the subspace `z₁ = z₀ / 2`. -/
-theorem re_indefiniteForm_self_of_mem_halfPlane {z : Fin 1 ⊕ Fin 2 → ℂ} (hz : z ∈ halfPlane) :
+theorem re_indefiniteForm_self_of_mem_offCenterPlane {z : Fin 1 ⊕ Fin 2 → ℂ}
+    (hz : z ∈ offCenterPlane) :
     RCLike.re (indefiniteForm (Fin 1) (Fin 2) ℂ z z) =
       3 / 4 * ‖z (Sum.inl 0)‖ ^ 2 - ‖z (Sum.inr 1)‖ ^ 2 := by
   rw [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re,
-    Fin.sum_univ_one, Fin.sum_univ_two, mem_halfPlane_iff.1 hz, norm_div, Complex.norm_ofNat]
+    Fin.sum_univ_one, Fin.sum_univ_two, mem_offCenterPlane_iff.1 hz, norm_div, Complex.norm_ofNat]
   ring
 
-theorem subBall_halfPlane :
-    subBall halfPlane = {w : ball (0 : EuclideanSpace ℂ (Fin 2)) 1 |
+theorem subBall_offCenterPlane :
+    subBall offCenterPlane = {w : ball (0 : EuclideanSpace ℂ (Fin 2)) 1 |
       (w : EuclideanSpace ℂ (Fin 2)) 0 = 1 / 2} := by
   ext w
-  simp [mem_halfPlane_iff]
+  simp [mem_offCenterPlane_iff]
 
-theorem finrank_halfPlane : finrank ℂ halfPlane = 2 := by
-  let e : halfPlane ≃ₗ[ℂ] (Fin 2 → ℂ) :=
+theorem finrank_offCenterPlane : finrank ℂ offCenterPlane = 2 := by
+  let e : offCenterPlane ≃ₗ[ℂ] (Fin 2 → ℂ) :=
     { toFun z := ![(z : Fin 1 ⊕ Fin 2 → ℂ) (Sum.inl 0), (z : Fin 1 ⊕ Fin 2 → ℂ) (Sum.inr 1)]
-      invFun c := ⟨Sum.elim (fun _ ↦ c 0) ![c 0 / 2, c 1], by simp [mem_halfPlane_iff]⟩
+      invFun c := ⟨Sum.elim (fun _ ↦ c 0) ![c 0 / 2, c 1], by simp [mem_offCenterPlane_iff]⟩
       map_add' x y := by ext i; fin_cases i <;> simp
       map_smul' c x := by ext i; fin_cases i <;> simp
       left_inv z := by
         ext (i | i)
         · simp [Fin.fin_one_eq_zero i]
         · fin_cases i
-          · simpa using (mem_halfPlane_iff.1 z.property).symm
+          · simpa using (mem_offCenterPlane_iff.1 z.property).symm
           · simp
       right_inv c := by ext i; fin_cases i <;> simp }
   rw [e.finrank_eq, finrank_fin_fun]
 
 /-- The form has signature `(1, 1)` on the subspace `z₁ = z₀ / 2`. -/
-theorem hasSignature_halfPlane :
-    ((indefiniteForm (Fin 1) (Fin 2) ℂ).domRestrict₁₂ halfPlane halfPlane).HasSignature 1 1 := by
+theorem hasSignature_offCenterPlane :
+    ((indefiniteForm (Fin 1) (Fin 2) ℂ).domRestrict₁₂
+      offCenterPlane offCenterPlane).HasSignature 1 1 := by
   refine hasSignature_one_iff.2 ⟨subBall_nonempty_iff.2
-    ⟨Sum.elim (1 : Fin 1 → ℂ) ![1 / 2, 0], by simp [mem_halfPlane_iff], ?_⟩, finrank_halfPlane⟩
-  rw [re_indefiniteForm_self_of_mem_halfPlane (by simp [mem_halfPlane_iff])]
+    ⟨Sum.elim (1 : Fin 1 → ℂ) ![1 / 2, 0], by simp [mem_offCenterPlane_iff], ?_⟩,
+    finrank_offCenterPlane⟩
+  rw [re_indefiniteForm_self_of_mem_offCenterPlane (by simp [mem_offCenterPlane_iff])]
   norm_num
 
 /-- The section `{w₁ = 1/2}` of the ball of dimension two is a sub-ball of dimension one. -/
 theorem isSubBall_apply_zero_eq_half :
     IsSubBall 1 {w : ball (0 : EuclideanSpace ℂ (Fin 2)) 1 |
       (w : EuclideanSpace ℂ (Fin 2)) 0 = 1 / 2} := by
-  rw [← subBall_halfPlane, isSubBall_subBall_iff]
-  exact hasSignature_halfPlane
+  rw [← subBall_offCenterPlane, isSubBall_subBall_iff]
+  exact hasSignature_offCenterPlane
 
 /-- The sub-ball `{w₁ = 1/2}` does not contain the centre of the ball. -/
 example : indefiniteUnitaryGroup.origin ∉ {w : ball (0 : EuclideanSpace ℂ (Fin 2)) 1 |

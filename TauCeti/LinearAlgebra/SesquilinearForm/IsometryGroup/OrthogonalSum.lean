@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Isometries of an orthogonal direct sum
@@ -23,8 +24,6 @@ itself. So the stabilizer of `W` in the isometry group of `B` is `U(W) × U(Wᗮ
 
 ## Main results
 
-* `LinearMap.map_orthogonalBilin_of_mem_isometryGroup`: isometries commute with orthogonal
-  complements.
 * `LinearMap.isometryGroupProdHom_injective`: the homomorphism is injective.
 * `LinearMap.mem_range_isometryGroupProdHom_iff`: its range is the stabilizer of `W`.
 -/
@@ -32,25 +31,6 @@ itself. So the stabilizer of `W` in the isometry group of `B` is `U(W) × U(Wᗮ
 public section
 
 namespace LinearMap
-
-section Semiring
-
-variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
-  [Module R N] {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] N}
-
-/-- An isometry maps the orthogonal complement of `W` onto the orthogonal complement of the image
-of `W`. -/
-theorem map_orthogonalBilin_of_mem_isometryGroup {g : M ≃ₗ[R] M} (hg : g ∈ B.isometryGroup)
-    (W : Submodule R M) :
-    (W.orthogonalBilin B).map (g : M →ₗ[R] M) = (W.map (g : M →ₗ[R] M)).orthogonalBilin B := by
-  ext y
-  rw [Submodule.mem_map_equiv]
-  simp only [Submodule.mem_orthogonalBilin, Submodule.mem_map, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, LinearEquiv.coe_toLinearMap]
-  refine forall₂_congr fun x _ ↦ ?_
-  rw [← mem_isometryGroup_iff.1 hg, g.apply_symm_apply]
-
-end Semiring
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
   {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] N} {W : Submodule R M}
@@ -130,7 +110,8 @@ theorem mem_range_isometryGroupProdHom_iff (hB : B.IsRefl) (hW : IsCompl W (W.or
     · refine ⟨(p.1 : W ≃ₗ[R] W).symm ⟨x, hx⟩, Submodule.coe_mem _, ?_⟩
       simp
   · intro h
-    have h' := (map_orthogonalBilin_of_mem_isometryGroup g.property W).trans (by rw [h])
+    have h' := ((g : M ≃ₗ[R] M).map_orthogonalBilin (eQ := LinearMap.id)
+      Function.injective_id (mem_isometryGroup_iff.1 g.property) W).trans (by rw [h])
     refine ⟨(⟨(g : M ≃ₗ[R] M).ofSubmodules _ _ h, mem_isometryGroup_iff.2 fun x y ↦ ?_⟩,
       ⟨(g : M ≃ₗ[R] M).ofSubmodules _ _ h', mem_isometryGroup_iff.2 fun x y ↦ ?_⟩), ?_⟩
     · exact mem_isometryGroup_iff.1 g.property x y

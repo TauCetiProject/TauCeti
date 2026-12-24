@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.HomogeneousSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Basic
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Isometry
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basic
 
@@ -27,8 +28,8 @@ pairs of an isometry of `W` and an isometry of `Wᗮ`. Since `subBall W` determi
 
 ## Main results
 
-* `TauCeti.re_indefiniteForm_self_neg_of_apply_eq_zero`: a nonzero vector orthogonal to a positive
-  vector is negative.
+* `TauCeti.re_indefiniteForm_self_neg_of_mem_orthogonalBilin`: the form is negative definite on
+  `Wᗮ`.
 * `TauCeti.isCompl_orthogonalBilin_indefiniteForm`: `V = W ⊕ Wᗮ`.
 * `TauCeti.mk_mem_stabilizer_subBall_iff`: `[g]` stabilizes `subBall W` exactly when `g W = W`.
 * `TauCeti.stabilizer_subBall_eq_map`: the stabilizer of `subBall W` in `PU(1, q)` is the image of
@@ -57,35 +58,6 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
 
 /-! ### The orthogonal complement of a subspace of signature `(1, m)` -/
 
-/-- **A nonzero vector orthogonal to a positive vector is negative**, for the form of signature
-`(1, q)`. -/
-theorem re_indefiniteForm_self_neg_of_apply_eq_zero {p z : Fin 1 ⊕ q → 𝕜}
-    (hp : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 p p)) (h : indefiniteForm (Fin 1) q 𝕜 p z = 0)
-    (hz : z ≠ 0) : RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) < 0 := by
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq hp
-  let z' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ z (Sum.inr i)
-  -- Up to scaling `p = (1, w)`, so that `z₀ = ⟪w, z'⟫` with `‖w‖ < 1`.
-  have hz0 : z (Sum.inl 0) = inner 𝕜 (w : EuclideanSpace 𝕜 q) z' := by
-    rw [← hw, LinearMap.map_smulₛₗ₂, smul_eq_mul, mul_eq_zero, map_eq_zero, or_iff_right h0,
-      indefiniteForm_apply_eq_sum, sub_eq_zero] at h
-    simpa [z', PiLp.inner_apply, mul_comm] using h
-  have hz' : 0 < ‖z'‖ := by
-    refine norm_pos_iff.2 fun h' ↦ hz (funext fun i ↦ ?_)
-    rcases i with i | i
-    · rw [Fin.fin_one_eq_zero i, hz0, h', inner_zero_right, Pi.zero_apply]
-    · exact congrArg (fun x : EuclideanSpace 𝕜 q ↦ x i) h'
-  have hlt : ‖z (Sum.inl 0)‖ < ‖z'‖ := by
-    rw [hz0]
-    calc _ ≤ ‖(w : EuclideanSpace 𝕜 q)‖ * ‖z'‖ := norm_inner_le_norm _ _
-      _ < 1 * ‖z'‖ := by
-        gcongr
-        exact mem_ball_zero_iff.1 w.property
-      _ = ‖z'‖ := one_mul _
-  rw [indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re,
-    Fin.sum_univ_one, sub_neg]
-  calc ‖z (Sum.inl 0)‖ ^ 2 < ‖z'‖ ^ 2 := by gcongr
-    _ = _ := EuclideanSpace.norm_sq_eq z'
-
 /-- The form of signature `(1, q)` is negative definite on the orthogonal complement of a subspace
 containing a positive vector. -/
 theorem re_indefiniteForm_self_neg_of_mem_orthogonalBilin (hW : (subBall W).Nonempty)
@@ -98,8 +70,13 @@ theorem re_indefiniteForm_self_neg_of_mem_orthogonalBilin (hW : (subBall W).None
 complement for the form of signature `(1, q)`. -/
 theorem isCompl_orthogonalBilin_indefiniteForm (hW : (subBall W).Nonempty) :
     IsCompl W (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜)) := by
-  refine (indefiniteHermitianSpace (Fin 1) q 𝕜).isCompl_orthogonalBilin
-    (((indefiniteHermitianSpace (Fin 1) q 𝕜).separatingLeft_domRestrict_iff W).2 ?_)
+  let H := SignedHermitianSpace.ofMatrix (indefiniteDiagonal (Fin 1) q 𝕜)
+    isHermitian_indefiniteDiagonal (Nondegenerate.of_det_ne_zero
+      ((isUnit_iff_isUnit_det _).1 isUnit_indefiniteDiagonal).ne_zero).separatingLeft
+  have hH : H.form = indefiniteForm (Fin 1) q 𝕜 := SignedHermitianSpace.ofMatrix_form _ _ _
+  rw [← hH]
+  refine H.isCompl_orthogonalBilin ((H.separatingLeft_domRestrict_iff W).2 ?_)
+  rw [hH]
   refine Submodule.disjoint_def.2 fun z hz hz' ↦ ?_
   by_contra h0
   have h := re_indefiniteForm_self_neg_of_mem_orthogonalBilin hW hz' h0
@@ -121,6 +98,7 @@ noncomputable def unitaryProdHom (hW : (subBall W).Nonempty) :
       (isCompl_orthogonalBilin_indefiniteForm hW))
 
 /-- The matrix of a pair `(e, e')` sends `x + x'`, for `x ∈ W` and `x' ∈ Wᗮ`, to `e x + e' x'`. -/
+@[simp]
 theorem unitaryProdHom_mulVec_add (hW : (subBall W).Nonempty)
     (p : ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).isometryGroup ×
       ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂
@@ -133,6 +111,31 @@ theorem unitaryProdHom_mulVec_add (hW : (subBall W).Nonempty)
           W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜)) x' := by
   rw [← unitaryGroupOf.equivIsometryGroup_apply, unitaryProdHom, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply, LinearMap.isometryGroupProdHom_apply_add]
+
+/-- The matrix of a pair `(e, e')` acts on `W` as `e`. -/
+@[simp]
+theorem unitaryProdHom_mulVec_left (hW : (subBall W).Nonempty)
+    (p : ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).isometryGroup ×
+      ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂
+        (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜))
+        (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜))).isometryGroup)
+    (x : W) :
+    (unitaryProdHom hW p : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ (x : Fin 1 ⊕ q → 𝕜) =
+      (p.1 : W ≃ₗ[𝕜] W) x := by
+  simpa using unitaryProdHom_mulVec_add hW p x 0
+
+/-- The matrix of a pair `(e, e')` acts on `Wᗮ` as `e'`. -/
+@[simp]
+theorem unitaryProdHom_mulVec_right (hW : (subBall W).Nonempty)
+    (p : ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂ W W).isometryGroup ×
+      ((indefiniteForm (Fin 1) q 𝕜).domRestrict₁₂
+        (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜))
+        (W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜))).isometryGroup)
+    (x' : W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜)) :
+    (unitaryProdHom hW p : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ (x' : Fin 1 ⊕ q → 𝕜) =
+      (p.2 : W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜) ≃ₗ[𝕜]
+        W.orthogonalBilin (indefiniteForm (Fin 1) q 𝕜)) x' := by
+  simpa using unitaryProdHom_mulVec_add hW p 0 x'
 
 /-- The homomorphism `U(W) × U(Wᗮ) → U(1, q)` is injective. -/
 theorem unitaryProdHom_injective (hW : (subBall W).Nonempty) :
@@ -149,7 +152,11 @@ theorem mem_range_unitaryProdHom_iff (hW : (subBall W).Nonempty)
       (Fin 1 ⊕ q → 𝕜) ≃ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) : (Fin 1 ⊕ q → 𝕜) →ₗ[𝕜] (Fin 1 ⊕ q → 𝕜)) =
         GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W := by
     rw [Units.smul_def, Submodule.pointwise_smul_def]
-    exact congrArg (W.map ·) (LinearMap.ext fun x ↦ unitaryGroupOf.equivIsometryGroup_apply _ g x)
+    congr 1
+    refine LinearMap.ext fun x ↦ ?_
+    rw [LinearEquiv.coe_toLinearMap, unitaryGroupOf.equivIsometryGroup_apply,
+      DistribSMul.toLinearMap_apply, Module.End.smul_def, GeneralLinearGroup.toLin_apply,
+      mulVecLin_apply]
   rw [← hg, ← LinearMap.mem_range_isometryGroupProdHom_iff isRefl_indefiniteForm
     (isCompl_orthogonalBilin_indefiniteForm hW)]
   simp only [MonoidHom.mem_range, unitaryProdHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
@@ -161,7 +168,7 @@ theorem mk_mem_stabilizer_subBall_iff (hW : (subBall W).Nonempty)
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈ MulAction.stabilizer _ (subBall W) ↔
       GeneralLinearGroup.toLin (g : GL (Fin 1 ⊕ q) 𝕜) • W = W := by
   rw [MulAction.mem_stabilizer_iff, mk_smul_subBall,
-    subBall_inj ((nonempty_subBall_toLin_smul_iff g).2 hW)]
+    subBall_inj ((subBall_toLin_smul_nonempty_iff g).2 hW)]
 
 /-- **The stabilizer of a sub-ball** in `PU(1, q)` is the image of `U(W) × U(Wᗮ)`. -/
 theorem stabilizer_subBall_eq_map (hW : (subBall W).Nonempty) :
