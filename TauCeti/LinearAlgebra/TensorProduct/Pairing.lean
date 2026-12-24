@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Matrix
 
 /-!
 # Pairings with coefficients in a tensor product
@@ -93,29 +92,6 @@ theorem bijective_of_bijective_tensorPairing
   exact (Function.Bijective.of_comp_iff _ (AlgebraTensorModule.rid A R X).bijective).mp hb
 
 end
-
-end LinearMap
-
-section
-
-variable {A R M : Type*} [CommSemiring A] [CommSemiring R] [Algebra A R]
-  [AddCommMonoid M] [Module A M] {ι κ : Type*} [Fintype ι] [DecidableEq ι]
-  [Fintype κ] [DecidableEq κ]
-
-/-- In finite product coordinates, a tensorized matrix acts by the same row sums,
-with scalar multiplication in place of multiplication. -/
-theorem Matrix.piLeft_rTensor_mulVecLin (P : Matrix κ ι R) (z : (ι → R) ⊗[A] M) (i : κ) :
-    piLeft A M (fun _ : κ ↦ R) ((P.mulVecLin.restrictScalars A).rTensor M z) i =
-      ∑ j, P i j • piLeft A M (fun _ : ι ↦ R) z j := by
-  induction z with
-  | tmul x m =>
-    simp only [LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply,
-      piLeft_tmul, Matrix.mulVec, dotProduct, sum_tmul, smul_tmul', smul_eq_mul]
-  | add _ _ hx hy => simp only [map_add, Pi.add_apply, hx, hy, smul_add, Finset.sum_add_distrib]
-
-end
-
-namespace LinearMap
 
 variable {A R X Y M : Type*} [CommRing A] [CommRing R] [Algebra A R]
   [AddCommGroup X] [Module R X] [Module A X] [IsScalarTower A R X]

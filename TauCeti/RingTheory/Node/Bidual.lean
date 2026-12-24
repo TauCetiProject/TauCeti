@@ -59,26 +59,6 @@ local notation "d" => (coordY γ δ s t - algebraMap A R t)
 local notation "cJ" => (Subtype.mk c (coordX_sub_mem_sectionIdeal γ δ s t) : J)
 local notation "dJ" => (Subtype.mk d (coordY_sub_mem_sectionIdeal γ δ s t) : J)
 
-/-- The signed generators in the ordered ideal presentation, as elements of `J`. -/
-theorem sectionIdealPresentation_eq (z : Fin 2 → R) :
-    sectionIdealPresentation γ δ s t z = z 0 • cJ - z 1 • dJ := by
-  apply Subtype.ext
-  simp [mul_comm]
-
-/-- Evaluating the ideal presentation against `-ε` and the negative inclusion gives `Φ z`. -/
-theorem sectionMatrix_mulVecLin (z : Fin 2 → R) :
-    (Φ).mulVecLin z =
-      ![-ε (sectionIdealPresentation γ δ s t z), -(sectionIdealPresentation γ δ s t z : R)] := by
-  rw [Matrix.mulVecLin_apply, sectionMatrix_def]
-  ext i
-  fin_cases i
-  · rw [sectionIdealPresentation_eq, map_sub, map_smul, map_smul,
-      sectionDualGenerator_coordX_sub, sectionDualGenerator_coordY_sub]
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    ring
-  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-    ring
-
 private theorem span_signed_sectionDual_eq_top :
     Submodule.span R (Set.range ![-ε, -(J).subtype]) = ⊤ := by
   rw [← Fintype.range_linearCombination, LinearMap.range_eq_top]
