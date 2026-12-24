@@ -11,9 +11,11 @@ public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.InnerProductSpace.Spectral.Projection
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.IndepSet
+import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 
 /-!
 # The sign lemma of Bai on split graphs
@@ -40,6 +42,9 @@ of the Grone–Merris inequality that handles split graphs.
 ## Main results
 
 * `SimpleGraph.IsClique.apply_nonpos_of_mem_pointSpectralSubspace`: Bai's sign lemma.
+* `SimpleGraph.IsIndepSet.finrank_pointSpectralSubspace`: the span `W` has dimension `#K`.
+* `SimpleGraph.IsIndepSet.existsUnique_mem_pointSpectralSubspace`: a vector of `W` is determined
+  by its entries on `K`, and these can be prescribed arbitrarily.
 
 ## References
 
@@ -50,7 +55,7 @@ of the Grone–Merris inequality that handles split graphs.
 
 public section
 
-open Finset Matrix Module.End
+open Finset Matrix Module.End EuclideanSpace
 open scoped InnerProductSpace
 
 namespace SimpleGraph
@@ -82,18 +87,11 @@ private noncomputable def splitPath (s : ℝ) :
 private def splitWeight (s : ℝ) (u v : V) : ℝ :=
   (1 - s) * (if H.Adj u v then 1 else 0) + s * (if (splitTop K).Adj u v then 1 else 0)
 
-private theorem lapMatrix_mulVec_apply_eq_sum (G : SimpleGraph V) [DecidableRel G.Adj]
-    (x : V → ℝ) (u : V) :
-    (G.lapMatrix ℝ *ᵥ x) u = ∑ v, (if G.Adj u v then 1 else 0) * (x u - x v) := by
-  rw [lapMatrix_mulVec_apply', neighborFinset_eq_filter, sum_filter]
-  exact sum_congr rfl fun v _ ↦ by split_ifs <;> simp
-
 private theorem splitPath_apply (s : ℝ) (x : EuclideanSpace ℝ V) (u : V) :
     splitPath H K s x u = ∑ v, splitWeight H K s u v * (x u - x v) := by
-  have h (A : Matrix V V ℝ) : toEuclideanCLM (𝕜 := ℝ) A x u = (A *ᵥ x.ofLp) u := rfl
-  simp only [splitPath]
-  simp only [add_apply, smul_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, h,
-    lapMatrix_mulVec_apply_eq_sum, mul_sum, ← sum_add_distrib, splitWeight]
+  simp only [splitPath, add_apply, smul_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
+    ofLp_toEuclideanCLM, ← laplacian_adjMatrix, TauCeti.WeightedGraph.laplacian_mulVec_apply,
+    adjMatrix_apply, mul_sum, ← sum_add_distrib, splitWeight]
   exact sum_congr rfl fun v _ ↦ by ring
 
 private theorem isSymmetric_splitPath (s : ℝ) :
@@ -121,13 +119,6 @@ private theorem splitWeight_of_notMem (hKc : H.IsIndepSet (K : Set V)ᶜ) {s : �
   simp [splitWeight, this, splitTop, hu, hv]
 
 omit [Fintype V] in
-private theorem splitWeight_nonneg {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (u v : V) :
-    0 ≤ splitWeight H K s u v := by
-  have := hs.1; have := hs.2
-  unfold splitWeight
-  split_ifs <;> nlinarith
-
-omit [Fintype V] in
 private theorem splitWeight_le_one {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (u v : V) :
     splitWeight H K s u v ≤ 1 := by
   have := hs.1; have := hs.2
@@ -144,38 +135,6 @@ private theorem splitWeight_pos {s : ℝ} (hs : s ∈ Set.Ioc (0 : ℝ) 1) {u v 
 
 /-! ### Quadratic form bounds -/
 
-omit [DecidableEq V] in
-private theorem inner_eq_sum (x y : EuclideanSpace ℝ V) : ⟪x, y⟫_ℝ = ∑ u, x u * y u := by
-  simp [PiLp.inner_apply, mul_comm]
-
-/-- The vectors vanishing on `K`. -/
-private def vanishOn (K : Finset V) : Submodule ℝ (EuclideanSpace ℝ V) where
-  carrier := {x | ∀ k ∈ K, x k = 0}
-  add_mem' ha hb k hk := by simp [ha k hk, hb k hk]
-  zero_mem' := by simp
-  smul_mem' c x hx k hk := by simp [hx k hk]
-
-omit [Fintype V] [DecidableEq V] in
-private theorem mem_vanishOn {x : EuclideanSpace ℝ V} : x ∈ vanishOn K ↔ ∀ k ∈ K, x k = 0 :=
-  Iff.rfl
-
-omit [DecidableEq V] in
-/-- The vectors vanishing on `K` form a space of dimension at least `n - #K`. -/
-private theorem card_sub_card_le_finrank_vanishOn :
-    Fintype.card V - #K ≤ Module.finrank ℝ (vanishOn K) := by
-  classical
-  let b := EuclideanSpace.basisFun V ℝ
-  let f : (Kᶜ : Finset V) → EuclideanSpace ℝ V := fun v ↦ b.toBasis v
-  have hf : LinearIndependent ℝ f := b.toBasis.linearIndependent.comp _ Subtype.val_injective
-  have hle : Submodule.span ℝ (Set.range f) ≤ vanishOn K := by
-    rw [Submodule.span_le]
-    rintro _ ⟨⟨v, hv⟩, rfl⟩ k hk
-    have : k ≠ v := fun h ↦ (mem_compl.1 hv) (h ▸ hk)
-    simp [f, b, this]
-  have := Submodule.finrank_mono hle
-  rw [finrank_span_eq_card hf, Fintype.card_coe, card_compl] at this
-  exact this
-
 /-- For `u ∉ K`, the weights at `u` add up to `(1 - s) d(u) + s #K`. -/
 private theorem sum_splitWeight_of_notMem (s : ℝ) {u : V} (hu : u ∉ K) :
     ∑ v, splitWeight H K s u v = (1 - s) * H.degree u + s * #K := by
@@ -187,11 +146,12 @@ private theorem sum_splitWeight_of_notMem (s : ℝ) {u : V} (hu : u ∉ K) :
 
 /-- On the vectors vanishing on `K`, the form of `splitPath H K s` is at most
 `(1 - s) δ + s #K` times the squared norm, when `Kᶜ` is independent with degrees at most `δ`. -/
-private theorem inner_splitPath_le_of_mem_vanishOn (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ}
-    (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
-    {x : EuclideanSpace ℝ V} (hx : x ∈ vanishOn K) :
+private theorem inner_splitPath_le_of_mem_vanishingOn (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ}
+    (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {s : ℝ} (hs : s ≤ 1)
+    {x : EuclideanSpace ℝ V} (hx : x ∈ vanishingOn ℝ (K : Set V)) :
     ⟪splitPath H K s x, x⟫_ℝ ≤ ((1 - s) * δ + s * #K) * ‖x‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_eq_sum, inner_eq_sum, mul_sum]
+  rw [mem_vanishingOn] at hx
+  simp only [← real_inner_self_eq_norm_sq, ← ofLp_dotProduct_ofLp, dotProduct, mul_sum]
   refine sum_le_sum fun u _ ↦ ?_
   by_cases hu : u ∈ K
   · simp [hx u hu]
@@ -206,7 +166,7 @@ private theorem inner_splitPath_le_of_mem_vanishOn (hKc : H.IsIndepSet (K : Set 
   rw [hrow, sum_splitWeight_of_notMem s hu]
   have hxx := mul_self_nonneg (x u)
   nlinarith [mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hout u hu)
-    (sub_nonneg.2 hs.2)) hxx]
+    (sub_nonneg.2 hs)) hxx]
 
 omit [Fintype V] [DecidableEq V] in
 private theorem sum_sum_sub_mul (x : EuclideanSpace ℝ V) (T : Finset V) :
@@ -220,7 +180,6 @@ private theorem card_mul_le_inner_splitTop {x : EuclideanSpace ℝ V} (hx : ∑ 
       ⟪toEuclideanCLM (𝕜 := ℝ) ((splitTop K).lapMatrix ℝ) x, x⟫_ℝ := by
   classical
   set S : Finset V := Kᶜ
-  have h (A : Matrix V V ℝ) (u : V) : toEuclideanCLM (𝕜 := ℝ) A x u = (A *ᵥ x.ofLp) u := rfl
   -- An edge of the complete split graph is a pair of distinct vertices not both in `S`.
   have hterm (u v : V) : (if (splitTop K).Adj u v then (1 : ℝ) else 0) * (x u - x v) * x u =
       (x u - x v) * x u - if u ∈ S then (if v ∈ S then (x u - x v) * x u else 0) else 0 := by
@@ -240,8 +199,10 @@ private theorem card_mul_le_inner_splitTop {x : EuclideanSpace ℝ V} (hx : ∑ 
   have hform : ⟪toEuclideanCLM (𝕜 := ℝ) ((splitTop K).lapMatrix ℝ) x, x⟫_ℝ =
       (Fintype.card V * ∑ u, x u ^ 2 - (∑ u, x u) ^ 2) -
         (#S * ∑ u ∈ S, x u ^ 2 - (∑ u ∈ S, x u) ^ 2) := by
-    rw [inner_eq_sum, ← card_univ, ← sum_sum_sub_mul, ← sum_sum_sub_mul]
-    simp only [h, lapMatrix_mulVec_apply_eq_sum, sum_mul, hterm, sum_sub_distrib]
+    rw [← ofLp_dotProduct_ofLp, dotProduct, ← card_univ, ← sum_sum_sub_mul, ← sum_sum_sub_mul]
+    simp only [ofLp_toEuclideanCLM, ← laplacian_adjMatrix,
+      TauCeti.WeightedGraph.laplacian_mulVec_apply, adjMatrix_apply, sum_mul, hterm,
+      sum_sub_distrib]
     congr 1
     simp [sum_ite_mem]
   have hS : ∑ u ∈ S, x u ^ 2 ≤ ∑ u, x u ^ 2 :=
@@ -251,7 +212,7 @@ private theorem card_mul_le_inner_splitTop {x : EuclideanSpace ℝ V} (hx : ∑ 
     have := card_le_univ K
     push_cast [this]
     ring
-  rw [hform, hx, ← real_inner_self_eq_norm_sq, inner_eq_sum]
+  rw [hform, hx, ← real_inner_self_eq_norm_sq, ← ofLp_dotProduct_ofLp, dotProduct]
   simp only [← sq]
   have := sum_nonneg fun u (_ : u ∈ S) ↦ sq_nonneg (x u)
   nlinarith [sq_nonneg (∑ u ∈ S, x u), Nat.cast_nonneg (α := ℝ) #S]
@@ -278,25 +239,26 @@ private theorem splitEig_one : splitEig H K 1 = (splitTop K).lapEigenvalues := b
 
 /-- **The eigenvalue at index `#K` stays below the threshold.** If `Kᶜ` is independent with
 degrees at most `δ`, the eigenvalue of `splitPath H K s` at index `#K` is at most
-`(1 - s) δ + s #K`: the form is at most that on the `(n - #K)`-dimensional space of vectors
-vanishing on `K` (Courant–Fischer). -/
+`(1 - s) δ + s #K` for `s ≤ 1`. -/
 private theorem splitEig_le (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ}
-    (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
+    (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {s : ℝ} (hs : s ≤ 1)
     (hc : #K < Fintype.card V) :
     splitEig H K s ⟨#K, hc⟩ ≤ (1 - s) * δ + s * #K := by
+  -- Courant–Fischer: the form is at most `(1 - s) δ + s #K` on the `(n - #K)`-dimensional space
+  -- of vectors vanishing on `K`.
   obtain ⟨W, hW, hWle⟩ :=
     (isSymmetric_splitPath H K s).exists_submodule_forall_unit_eigenvalue_le_re_inner
       finrank_euclideanSpace ⟨#K, hc⟩
-  have hU := card_sub_card_le_finrank_vanishOn (K := K)
+  have hU := finrank_vanishingOn (𝕜 := ℝ) K
   obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Submodule.inf_ne_bot_of_finrank_lt (V := W) (W := vanishOn K)
-      (by rw [finrank_euclideanSpace, hW]; simp only at hU ⊢; omega))
+    (Submodule.inf_ne_bot_of_finrank_lt (V := W) (W := vanishingOn ℝ (K : Set V))
+      (by rw [finrank_euclideanSpace, hW, hU]; simp only; omega))
   obtain ⟨hzW, hzU⟩ := Submodule.mem_inf.1 hz
   set x : EuclideanSpace ℝ V := (‖z‖⁻¹ : ℝ) • z
   have hx1 : ‖x‖ = 1 := by simp [x, norm_smul, hz0]
   have h1 := hWle x (W.smul_mem (‖z‖⁻¹ : ℝ) hzW) hx1
-  have h2 := inner_splitPath_le_of_mem_vanishOn hKc hout hs
-    ((vanishOn K).smul_mem (‖z‖⁻¹ : ℝ) hzU)
+  have h2 := inner_splitPath_le_of_mem_vanishingOn hKc hout hs
+    ((vanishingOn ℝ (K : Set V)).smul_mem (‖z‖⁻¹ : ℝ) hzU)
   rw [hx1] at h2
   simp only [RCLike.re_to_real, ContinuousLinearMap.coe_coe] at h1
   unfold splitEig
@@ -319,25 +281,41 @@ private theorem card_lt_splitEig_one {v₀ : V} (hv₀ : v₀ ∉ K) {i : Fin (F
   push_cast at this
   linarith
 
-/-- **The eigenvalue at index `#K - 1` stays above the threshold.** Let `K` be a clique whose
-complement is independent with degrees at most `δ < ν_{#K}` (index `i`, `i + 1 = #K`), and let
-some vertex lie outside `K`. Then the eigenvalue of `splitPath H K s` at index `i` exceeds
-`(1 - s) δ + s #K` for `0 ≤ s ≤ 1`. For `s < 1` the form is at least `(1 - s) ν_{#K} + s #K` on
-the span of the eigenvectors of `H` with eigenvalue at least `ν_{#K}`, which is orthogonal to the
-all-ones vector; for `s = 1`, the clique `K ∪ {v}` of the complete split graph applies. -/
+/-- The vectors of a spectral subspace of `splitPath H K s` avoiding `0` sum to `0`. -/
+private theorem sum_eq_zero_of_mem_pointSpectralSubspace_splitPath {s : ℝ} {Ω : Set ℝ}
+    (hΩ : 0 ∉ Ω) {x : EuclideanSpace ℝ V}
+    (hx : x ∈ pointSpectralSubspace (splitPath H K s).toLinearMap Ω) : ∑ u, x u = 0 := by
+  -- The all-ones vector lies in the kernel, hence is orthogonal to `x`.
+  have h1 : (WithLp.toLp 2 (fun _ ↦ (1 : ℝ)) : EuclideanSpace ℝ V) ∈
+      pointSpectralSubspace (splitPath H K s).toLinearMap {0} := by
+    rw [pointSpectralSubspace_singleton, mem_eigenspace_iff]
+    ext u
+    simp [splitPath_apply]
+  have := ((isSymmetric_splitPath H K s).isOrtho_pointSpectralSubspace
+    (Set.disjoint_singleton_right.2 hΩ)).inner_eq hx h1
+  rw [← ofLp_dotProduct_ofLp] at this
+  simpa [dotProduct] using this
+
+/-- **The eigenvalue at index `#K - 1` stays above the threshold.** If the vertices outside `K`
+have degrees at most `δ`, where `δ < ν_{#K}` (index `i`, `i + 1 = #K`), and some vertex lies
+outside `K`, then the eigenvalue of `splitPath H K s` at index `i` exceeds `(1 - s) δ + s #K`
+for `0 ≤ s ≤ 1`. -/
 private theorem lt_splitEig {δ : ℝ}
     (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {v₀ : V} (hv₀ : v₀ ∉ K)
     {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i) {s : ℝ}
     (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     (1 - s) * δ + s * #K < splitEig H K s i := by
+  -- For `s = 1`, the clique `K ∪ {v₀}` of the complete split graph applies.
   rcases eq_or_lt_of_le hs.2 with rfl | hs1
   · have := card_lt_splitEig_one (H := H) hv₀ hi
     linarith
+  -- For `s < 1`, the form is at least `(1 - s) ν_{#K} + s #K` on the span `W₁` of the
+  -- eigenvectors of `H` with eigenvalue at least `ν_{#K}`, which is orthogonal to the all-ones
+  -- vector.
   set ν := H.lapEigenvalues i
-  set L := toEuclideanLin (H.lapMatrix ℝ)
-  have hL : L.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr (H.isHermitian_lapMatrix ℝ)
-  have hLev : hL.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := by
-    rw [lapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues]
+  set L := (splitPath H K 0).toLinearMap
+  have hL : L.IsSymmetric := isSymmetric_splitPath H K 0
+  have hLev : hL.eigenvalues finrank_euclideanSpace = H.lapEigenvalues := splitEig_zero
   set W₁ := pointSpectralSubspace L (Set.Ici ν)
   have hν : 0 < ν := lt_of_le_of_lt ((Nat.cast_nonneg _).trans (hout v₀ hv₀)) hδ
   have hdim : (i : ℕ) + 1 ≤ Module.finrank ℝ W₁ := by
@@ -351,23 +329,11 @@ private theorem lt_splitEig {δ : ℝ}
     simpa using hL.le_re_inner_apply_self_of_pointSpectrumIn
       (fun y hy ↦ map_pointSpectralSubspace_le (Submodule.mem_map_of_mem hy))
       (pointSpectrumIn_pointSpectralSubspace _ _) hx
-  -- The all-ones vector lies in the kernel, hence is orthogonal to `W₁`.
-  have hsum (x : EuclideanSpace ℝ V) (hx : x ∈ W₁) : ∑ u, x u = 0 := by
-    have h1 : (WithLp.toLp 2 (fun _ ↦ (1 : ℝ)) : EuclideanSpace ℝ V) ∈
-        pointSpectralSubspace L {0} := by
-      rw [pointSpectralSubspace_singleton, mem_eigenspace_iff]
-      ext u
-      have : (L (WithLp.toLp 2 fun _ ↦ (1 : ℝ))) u = (H.lapMatrix ℝ *ᵥ fun _ ↦ 1) u := rfl
-      rw [this, show (fun _ : V ↦ (1 : ℝ)) = 1 from rfl]
-      simpa using congrFun (H.lapMatrix_mulVec_one_eq_zero ℝ) u
-    have := (hL.isOrtho_pointSpectralSubspace
-      (Set.disjoint_singleton_right.2 (by simpa using hν.not_ge))).inner_eq hx h1
-    rw [inner_eq_sum] at this
-    simpa using this
   obtain ⟨x, hxW, hx1, hxle⟩ :=
     (isSymmetric_splitPath H K s).exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
       finrank_euclideanSpace i W₁ hdim
-  have hJ := card_mul_le_inner_splitTop (K := K) (hsum x hxW)
+  have hJ := card_mul_le_inner_splitTop (K := K)
+    (sum_eq_zero_of_mem_pointSpectralSubspace_splitPath (by simpa using hν.not_ge) hxW)
   have hH := hform x hxW
   rw [hx1] at hJ hH
   have hdecomp : ⟪splitPath H K s x, x⟫_ℝ =
@@ -386,6 +352,11 @@ variable (H K) in
 private noncomputable def splitSpace (δ s : ℝ) : Submodule ℝ (EuclideanSpace ℝ V) :=
   pointSpectralSubspace (splitPath H K s).toLinearMap (Set.Ioi ((1 - s) * δ + s * #K))
 
+private theorem splitSpace_zero {δ : ℝ} :
+    splitSpace H K δ 0 = pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ) := by
+  rw [splitSpace, splitPath_zero]
+  simp
+
 section Space
 
 variable (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
@@ -402,7 +373,7 @@ private theorem lt_splitEig_iff (j : Fin (Fintype.card V)) :
   by_contra hj
   have := (isSymmetric_splitPath H K s).eigenvalues_antitone finrank_euclideanSpace
     (show (⟨#K, hc⟩ : Fin (Fintype.card V)) ≤ j from Fin.le_def.2 (by simp only; omega))
-  have := splitEig_le hKc hout hs hc
+  have := splitEig_le hKc hout hs.2 hc
   unfold splitEig at *
   linarith
 
@@ -434,18 +405,21 @@ private theorem lt_inner_splitPath {x : EuclideanSpace ℝ V} (hx : x ∈ splitS
   nlinarith
 
 /-- The top eigenspace meets the vectors vanishing on `K` only in `0`. -/
-private theorem disjoint_splitSpace_vanishOn : Disjoint (splitSpace H K δ s) (vanishOn K) :=
+private theorem disjoint_splitSpace_vanishingOn :
+    Disjoint (splitSpace H K δ s) (vanishingOn ℝ (K : Set V)) :=
   Submodule.disjoint_def.2 fun _ hx hxU ↦ by_contra fun hx0 ↦
     (lt_inner_splitPath hKc hout hv₀ hi hδ hs hx hx0).not_ge
-      (inner_splitPath_le_of_mem_vanishOn hKc hout hs hxU)
+      (inner_splitPath_le_of_mem_vanishingOn hKc hout hs.2 hxU)
 
 /-- The top eigenspace and the vectors vanishing on `K` together span the space. -/
-private theorem splitSpace_sup_vanishOn : splitSpace H K δ s ⊔ vanishOn K = ⊤ := by
+private theorem splitSpace_sup_vanishingOn :
+    splitSpace H K δ s ⊔ vanishingOn ℝ (K : Set V) = ⊤ := by
   refine Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) ?_)
-  have h := Submodule.finrank_sup_add_finrank_inf_eq (splitSpace H K δ s) (vanishOn K)
-  rw [(disjoint_splitSpace_vanishOn hKc hout hv₀ hi hδ hs).eq_bot, finrank_bot,
+  have h := Submodule.finrank_sup_add_finrank_inf_eq (splitSpace H K δ s)
+    (vanishingOn ℝ (K : Set V))
+  rw [(disjoint_splitSpace_vanishingOn hKc hout hv₀ hi hδ hs).eq_bot, finrank_bot,
     finrank_splitSpace hKc hout hv₀ hi hδ hs] at h
-  have := card_sub_card_le_finrank_vanishOn (K := K)
+  have := finrank_vanishingOn (𝕜 := ℝ) K
   have := card_le_univ K
   rw [finrank_euclideanSpace]
   omega
@@ -457,9 +431,9 @@ private theorem eq_sum_of_mem_splitSpace {w : K → EuclideanSpace ℝ V}
     (hw : ∀ k, w k ∈ splitSpace H K δ s) (hwK : ∀ k : K, ∀ j ∈ K, w k j = if j = k then 1 else 0)
     {z : EuclideanSpace ℝ V} (hz : z ∈ splitSpace H K δ s) : z = ∑ k : K, z k • w k := by
   rw [← sub_eq_zero]
-  refine Submodule.disjoint_def.1 (disjoint_splitSpace_vanishOn hKc hout hv₀ hi hδ hs) _
-    (Submodule.sub_mem _ hz (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hw k))) ?_
-  intro j hj
+  refine Submodule.disjoint_def.1 (disjoint_splitSpace_vanishingOn hKc hout hv₀ hi hδ hs) _
+    (Submodule.sub_mem _ hz (Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (hw k)))
+    (mem_vanishingOn.2 fun j hj ↦ ?_)
   simp only [PiLp.sub_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul]
   rw [sub_eq_zero, eq_comm]
   simp only [hwK _ j hj, mul_ite, mul_one, mul_zero]
@@ -471,20 +445,11 @@ omit hKc hi hδ in
 /-- The top eigenspace is orthogonal to the all-ones vector. -/
 private theorem sum_eq_zero_of_mem_splitSpace {x : EuclideanSpace ℝ V}
     (hx : x ∈ splitSpace H K δ s) : ∑ u, x u = 0 := by
-  have hT := isSymmetric_splitPath H K s
   have hθ : 0 ≤ (1 - s) * δ + s * #K := by
     have := (Nat.cast_nonneg _).trans (hout v₀ hv₀)
     have := hs.1; have := hs.2
     positivity
-  have h1 : (WithLp.toLp 2 (fun _ ↦ (1 : ℝ)) : EuclideanSpace ℝ V) ∈
-      pointSpectralSubspace (splitPath H K s).toLinearMap {0} := by
-    rw [pointSpectralSubspace_singleton, mem_eigenspace_iff]
-    ext u
-    simp [splitPath_apply]
-  have := (hT.isOrtho_pointSpectralSubspace
-    (Set.disjoint_singleton_right.2 (by simpa using hθ))).inner_eq hx h1
-  rw [inner_eq_sum] at this
-  simpa using this
+  exact sum_eq_zero_of_mem_pointSpectralSubspace_splitPath (by simpa using hθ) hx
 
 end Space
 
@@ -509,6 +474,7 @@ private theorem splitPath_apply_eq_sum (hs : s ∈ Set.Icc (0 : ℝ) 1)
   conv_lhs => rw [eq_sum_of_mem_splitSpace hKc hout hv₀ hi hδ hs hw hwK hmem]
   simp [Finset.sum_apply]
 
+omit hv₀ in
 include hK in
 /-- **Sign propagation** (Brouwer–Haemers, proof of Lemma 3.11.4). For `0 < s ≤ 1`, if the
 vectors `w k` of the top eigenspace that are the indicators of `k` on `K` are nonpositive outside
@@ -518,7 +484,7 @@ private theorem splitVec_neg (hs : s ∈ Set.Ioc (0 : ℝ) 1) (hw : ∀ k, w k �
     (hle : ∀ k : K, ∀ v ∉ K, w k v ≤ 0) (k : K) {v : V} (hv : v ∉ K) : w k v < 0 := by
   have hs' : s ∈ Set.Icc (0 : ℝ) 1 := ⟨hs.1.le, hs.2⟩
   refine (hle k v hv).lt_of_ne fun h0 ↦ ?_
-  have hsum := splitPath_apply_eq_sum hKc hout hv₀ hi hδ hs' hw hwK k v
+  have hsum := splitPath_apply_eq_sum hKc hout hv hi hδ hs' hw hwK k v
   -- The entry at `v` of the image of `w k` is `-wₛ(v, k) < 0`.
   have hyv : splitPath H K s (w k) v = -splitWeight H K s v k := by
     rw [splitPath_apply, h0, Fintype.sum_eq_single (k : V) fun u hu ↦ ?_]
@@ -534,7 +500,7 @@ private theorem splitVec_neg (hs : s ∈ Set.Ioc (0 : ℝ) 1) (hw : ∀ k, w k �
     · rw [hjk, h0, mul_zero]
     have hjk' : (j : V) ≠ k := fun h ↦ hjk (Subtype.ext h)
     refine mul_nonneg_of_nonpos_of_nonpos ?_ (hle j v hv)
-    have hsum0 := sum_eq_zero_of_mem_splitSpace hout hv₀ hs' (hw k)
+    have hsum0 := sum_eq_zero_of_mem_splitSpace hout hv hs' (hw k)
     have hrow : splitPath H K s (w k) j = ∑ u, (1 - splitWeight H K s j u) * w k u := by
       rw [splitPath_apply, hwK k j j.property, ite_eq_right hjk']
       simp only [zero_sub, mul_neg, sub_mul, one_mul, sum_sub_distrib, hsum0, zero_sub,
@@ -551,15 +517,16 @@ private theorem splitVec_neg (hs : s ∈ Set.Ioc (0 : ℝ) 1) (hw : ∀ k, w k �
   have := sum_nonneg fun j (_ : j ∈ univ) ↦ hterm j
   linarith
 
+omit hv₀ in
 /-- **The base point** (Brouwer–Haemers, proof of Lemma 3.11.4). For the complete split graph
-(`s = 1`), the vectors `w k` of the top eigenspace that are the indicators of `k` on `K` equal
-`-1 / (n - #K)` outside `K`; in particular they are negative there. -/
+(`s = 1`), the vectors `w k` of the top eigenspace that are the indicators of `k` on `K` are
+negative outside `K`. -/
 private theorem splitVec_one_neg (hw : ∀ k, w k ∈ splitSpace H K δ 1)
     (hwK : ∀ k : K, ∀ j ∈ K, w k j = if j = k then 1 else 0) (k : K) {v : V} (hv : v ∉ K) :
     w k v < 0 := by
   have hs : (1 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
-  have hsum := splitPath_apply_eq_sum hKc hout hv₀ hi hδ hs hw hwK k v
-  have hsum0 := sum_eq_zero_of_mem_splitSpace hout hv₀ hs (hw k)
+  have hsum := splitPath_apply_eq_sum hKc hout hv hi hδ hs hw hwK k v
+  have hsum0 := sum_eq_zero_of_mem_splitSpace hout hv hs (hw k)
   have hJ (u w' : V) : splitWeight H K 1 u w' = if (splitTop K).Adj u w' then 1 else 0 := by
     simp [splitWeight]
   -- On `K`, the image of `w k` is `n` times `w k`.
@@ -582,7 +549,8 @@ private theorem splitVec_one_neg (hw : ∀ k, w k ∈ splitSpace H K δ 1)
     simp only [hadj, ← sum_filter, filter_mem_eq_inter, univ_inter, sum_sub_distrib, sum_const,
       nsmul_eq_mul]
     simp [filter_eq']
-  have hc : #K < Fintype.card V := card_lt_univ_of_notMem hv₀
+  -- Comparing both expressions at `v` gives `w_k(v) = -1 / (n - #K)`.
+  have hc : #K < Fintype.card V := card_lt_univ_of_notMem hv
   simp only [hyj, hwK _ _ (Subtype.property _)] at hsum
   rw [hyv, Fintype.sum_eq_single k fun j hj ↦ by
     simp [show (j : V) ≠ k from fun h ↦ hj (Subtype.ext h)]] at hsum
@@ -617,7 +585,7 @@ private theorem continuous_splitEig_apply (j : Fin (Fintype.card V)) :
       convert (continuous_splitPath (H := H) (K := K)) using 1
       funext x
       ext y
-      rfl) finrank_euclideanSpace
+      simp [LinearMap.coe_toContinuousLinearMap']) finrank_euclideanSpace
   exact (continuous_apply j).comp this
 
 private theorem starProjection_sum_single_apply (δ s : ℝ) (a : K → ℝ) (j : K) :
@@ -632,11 +600,11 @@ variable (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.
   (hδ : δ < H.lapEigenvalues i)
 include hKc hout hv₀ hi hδ
 
-/-- The block of the projection onto the top eigenspace is invertible: a vector supported on `K`
-and orthogonal to the top eigenspace is orthogonal to everything, since the top eigenspace and the
-vectors vanishing on `K` span the space. -/
+/-- The block of the projection onto the top eigenspace is invertible. -/
 private theorem det_splitBlock_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     (splitBlock H K δ s).det ≠ 0 := by
+  -- A vector supported on `K` and orthogonal to the top eigenspace is orthogonal to everything,
+  -- since the top eigenspace and the vectors vanishing on `K` span the space.
   intro hdet
   obtain ⟨a, ha0, ha⟩ := Matrix.exists_mulVec_eq_zero_iff.2 hdet
   set W := splitSpace H K δ s
@@ -653,7 +621,7 @@ private theorem det_splitBlock_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1
     rw [starProjection_sum_single_apply, ha, Pi.zero_apply]
   -- The vector `P y` vanishes on `K` and `y` vanishes off `K`, so `⟪P y, y⟫ = 0`.
   have hinner : ⟪W.starProjection y, y⟫_ℝ = 0 := by
-    rw [inner_eq_sum]
+    rw [← ofLp_dotProduct_ofLp, dotProduct]
     refine sum_eq_zero fun u _ ↦ ?_
     by_cases hu : u ∈ K
     · rw [hPy ⟨u, hu⟩, zero_mul]
@@ -663,19 +631,19 @@ private theorem det_splitBlock_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1
     rw [hinner, RCLike.re_to_real, eq_comm, sq_eq_zero_iff, norm_eq_zero] at this
     rw [Submodule.starProjection_apply, this, Submodule.coe_zero]
   have hyW : y ∈ Wᗮ := (Submodule.starProjection_apply_eq_zero_iff W).1 hP0
-  have hyU : y ∈ (vanishOn K)ᗮ := by
+  have hyU : y ∈ (vanishingOn ℝ (K : Set V))ᗮ := by
     rw [Submodule.mem_orthogonal]
     intro x hx
-    rw [inner_eq_sum]
+    rw [← ofLp_dotProduct_ofLp, dotProduct]
     refine sum_eq_zero fun u _ ↦ ?_
     by_cases hu : u ∈ K
-    · rw [hx u hu, zero_mul]
+    · rw [mem_vanishingOn.1 hx u hu, zero_mul]
     · rw [hyout u hu, mul_zero]
   have hy0 : y = 0 := by
     have := Submodule.mem_inf.2 ⟨hyW, hyU⟩
-    rwa [Submodule.inf_orthogonal, splitSpace_sup_vanishOn hKc hout hv₀ hi hδ hs,
+    rwa [Submodule.inf_orthogonal, splitSpace_sup_vanishingOn hKc hout hv₀ hi hδ hs,
       Submodule.top_orthogonal_eq_bot, Submodule.mem_bot] at this
-  exact ha0 (funext fun k ↦ by rw [← hyK, hy0]; rfl)
+  exact ha0 (funext fun k ↦ by simp [← hyK, hy0])
 
 omit hKc hout hv₀ hi hδ in
 /-- The vector `splitVec H K δ s k` lies in the top eigenspace. -/
@@ -694,96 +662,63 @@ private theorem splitVec_apply_of_mem {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
   rw [h, Matrix.one_apply]
   simp [Subtype.ext_iff]
 
-/-- Inside the spectral gap at `s`, the top eigenspace is the positive spectral subspace of
-`splitPath H K s - θ₀`. -/
-private theorem splitSpace_eq_pointSpectralSubspace_sub {s θ₀ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
+/-- Inside the spectral gap at `s`, the top eigenspace is the spectral subspace above `θ₀`. -/
+private theorem splitSpace_eq_pointSpectralSubspace_Ioi {s θ₀ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
     (h1 : (1 - s) * δ + s * #K < θ₀) (h2 : θ₀ < splitEig H K s i) :
-    splitSpace H K δ s = pointSpectralSubspace
-      (splitPath H K s - θ₀ • ContinuousLinearMap.id ℝ _).toLinearMap (Set.Ioi 0) := by
+    splitSpace H K δ s = pointSpectralSubspace (splitPath H K s).toLinearMap (Set.Ioi θ₀) := by
   have hT := isSymmetric_splitPath H K s
-  have hA : (splitPath H K s - θ₀ • ContinuousLinearMap.id ℝ _).toLinearMap =
-      (splitPath H K s).toLinearMap - θ₀ • LinearMap.id := by
-    simp
-  have hsub := pointSpectralSubspace_sub_smul_id (𝕜 := ℝ) (A := (splitPath H K s).toLinearMap)
-    (Ω := Set.Ioi 0) θ₀
-  rw [RCLike.ofReal_real_eq_id, id] at hsub
-  rw [hA, hsub, splitSpace,
-    hT.pointSpectralSubspace_eq_eigenvectorSpan finrank_euclideanSpace,
+  rw [splitSpace, hT.pointSpectralSubspace_eq_eigenvectorSpan finrank_euclideanSpace,
     hT.pointSpectralSubspace_eq_eigenvectorSpan finrank_euclideanSpace]
   congr 1
   ext j
-  simp only [Set.mem_ofPred_eq, Set.mem_Ioi, Set.mem_preimage, sub_pos]
+  simp only [Set.mem_ofPred_eq, Set.mem_Ioi]
   have hiff := lt_splitEig_iff hKc hout hv₀ hi hδ hs j
-  unfold splitEig at hiff h2
-  constructor
-  · intro h
-    have := hT.eigenvalues_antitone finrank_euclideanSpace
-      (show j ≤ i from Fin.le_def.2 (by have := hiff.1 h; omega))
-    linarith
-  · exact fun h ↦ h1.trans h
+  refine ⟨fun h ↦ ?_, fun h ↦ h1.trans h⟩
+  have : splitEig H K s i ≤ splitEig H K s j := hT.eigenvalues_antitone finrank_euclideanSpace
+    (show j ≤ i from Fin.le_def.2 (by have := hiff.1 h; omega))
+  exact h2.trans_le this
 
-/-- Inside the spectral gap at `s`, the operator `splitPath H K s - θ₀` is invertible. -/
-private theorem isUnit_splitPath_sub {s θ₀ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
+/-- Inside the spectral gap at `s`, `θ₀` is not an eigenvalue of `splitPath H K s`. -/
+private theorem not_hasEigenvalue_splitPath {s θ₀ : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1)
     (h1 : (1 - s) * δ + s * #K < θ₀) (h2 : θ₀ < splitEig H K s i) :
-    IsUnit (splitPath H K s - θ₀ • ContinuousLinearMap.id ℝ _) := by
+    ¬HasEigenvalue (splitPath H K s).toLinearMap θ₀ := by
+  intro h
   have hT := isSymmetric_splitPath H K s
-  have hne (j : Fin (Fintype.card V)) : splitEig H K s j ≠ θ₀ := by
-    have hiff := lt_splitEig_iff hKc hout hv₀ hi hδ hs j
-    by_cases hj : (j : ℕ) < #K
-    · have := hT.eigenvalues_antitone finrank_euclideanSpace
-        (show j ≤ i from Fin.le_def.2 (by omega))
-      unfold splitEig at h2 ⊢
-      linarith
-    · have := mt hiff.1 hj
-      linarith
-  refine ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap.2 ((LinearMap.isUnit_iff_ker_eq_bot
-    _).2 (ContinuousLinearMap.ker_sub_smul_id_eq_bot_of_not_hasEigenvalue ?_))
-  have hsing := pointSpectralSubspace_singleton (𝕜 := ℝ) (A := (splitPath H K s).toLinearMap)
-    (μ := θ₀)
-  rw [RCLike.ofReal_real_eq_id, id] at hsing
-  rw [hasEigenvalue_iff, not_not, ← hsing,
-    hT.pointSpectralSubspace_eq_eigenvectorSpan finrank_euclideanSpace]
-  have hempty : {j | hT.eigenvalues finrank_euclideanSpace j ∈ ({θ₀} : Set ℝ)} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun j hj ↦ hne j hj
-  rw [hempty, hT.eigenvectorSpan_empty]
+  obtain ⟨j, hj⟩ := hT.exists_eigenvalues_eq finrank_euclideanSpace h
+  replace hj : splitEig H K s j = θ₀ :=
+    (by simpa using hj : hT.eigenvalues finrank_euclideanSpace j = θ₀)
+  by_cases hjK : (j : ℕ) < #K
+  · have : splitEig H K s i ≤ splitEig H K s j := hT.eigenvalues_antitone finrank_euclideanSpace
+      (show j ≤ i from Fin.le_def.2 (by omega))
+    linarith
+  · have := mt (lt_splitEig_iff hKc hout hv₀ hi hδ hs j).1 hjK
+    linarith
 
-/-- The orthogonal projection onto the top eigenspace depends continuously on `s ∈ [0, 1]`. Near
-`s₀` the top eigenspace is the positive spectral subspace of `splitPath H K s - θ₀` for a fixed
-`θ₀` inside the spectral gap at `s₀`, and these projections depend smoothly on `s`. -/
-private theorem continuousWithinAt_starProjection_splitSpace {s₀ : ℝ}
-    (hs₀ : s₀ ∈ Set.Icc (0 : ℝ) 1) :
-    ContinuousWithinAt (fun s ↦ (splitSpace H K δ s).starProjection) (Set.Icc 0 1) s₀ := by
-  set θ : ℝ → ℝ := fun s ↦ (1 - s) * δ + s * #K
-  have hθ : Continuous θ := by fun_prop
-  set θ₀ := (θ s₀ + splitEig H K s₀ i) / 2
-  have hgap := lt_splitEig hout hv₀ hi hδ hs₀
-  set N := {s | θ s < θ₀} ∩ {s | θ₀ < splitEig H K s i}
-  have hN : IsOpen N := (isOpen_lt hθ continuous_const).inter
-    (isOpen_lt continuous_const (continuous_splitEig_apply i))
-  have hs₀N : s₀ ∈ N := ⟨by simp only [Set.mem_ofPred_eq, θ₀]; linarith,
-    by simp only [Set.mem_ofPred_eq, θ₀]; linarith⟩
-  set A : ℝ → EuclideanSpace ℝ V →L[ℝ] EuclideanSpace ℝ V :=
-    fun s ↦ splitPath H K s - θ₀ • ContinuousLinearMap.id ℝ _
-  have hself (s : ℝ) : IsSelfAdjoint (A s) :=
-    ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr
-      (ContinuousLinearMap.isSymmetric_sub_smul_id (isSymmetric_splitPath H K s) (by simp))
-  have hAd : ContDiffOn ℝ 0 A (N ∩ Set.Icc 0 1) := by
-    have : ContDiff ℝ 0 A := by
-      unfold A splitPath
-      fun_prop
-    exact this.contDiffOn
-  have hcont := (hAd.starProjection_pointSpectralSubspace_Ioi_zero (fun s _ ↦ hself s)
-    fun s hs ↦ isUnit_splitPath_sub hKc hout hv₀ hi hδ hs.2 hs.1.1 hs.1.2).continuousOn
-  have hset : N ∩ Set.Icc 0 1 ∈ nhdsWithin s₀ (Set.Icc 0 1) :=
-    Set.inter_comm _ _ ▸ inter_mem_nhdsWithin _ (hN.mem_nhds hs₀N)
-  refine ((hcont.congr fun s hs ↦ ?_) s₀ ⟨hs₀N, hs₀⟩).mono_of_mem_nhdsWithin hset
-  rw [splitSpace_eq_pointSpectralSubspace_sub hKc hout hv₀ hi hδ hs.2 hs.1.1 hs.1.2]
+/-- The orthogonal projection onto the top eigenspace depends continuously on `s ∈ [0, 1]`. -/
+private theorem continuousOn_starProjection_splitSpace :
+    ContinuousOn (fun s ↦ (splitSpace H K δ s).starProjection) (Set.Icc 0 1) := by
+  -- The midpoint `c s` of the spectral gap at `s` is a continuous threshold inside the gap.
+  set c : ℝ → ℝ := fun s ↦ ((1 - s) * δ + s * #K + splitEig H K s i) / 2
+  have hgap (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+      (1 - s) * δ + s * #K < c s ∧ c s < splitEig H K s i := by
+    have := lt_splitEig hout hv₀ hi hδ hs
+    constructor <;> simp only [c] <;> linarith
+  have hA : ContDiffOn ℝ 0 (splitPath H K) (Set.Icc 0 1) :=
+    (contDiff_zero.2 continuous_splitPath).contDiffOn
+  have hc : ContDiffOn ℝ 0 c (Set.Icc 0 1) := by
+    have := continuous_splitEig_apply (H := H) (K := K) i
+    exact (contDiff_zero.2 (by fun_prop)).contDiffOn
+  refine (hA.starProjection_pointSpectralSubspace_Ioi hc (fun s _ ↦ isSelfAdjoint_splitPath H K s)
+    fun s hs ↦ not_hasEigenvalue_splitPath hKc hout hv₀ hi hδ hs (hgap s hs).1
+      (hgap s hs).2).continuousOn.congr fun s hs ↦ ?_
+  simp only
+  rw [splitSpace_eq_pointSpectralSubspace_Ioi hKc hout hv₀ hi hδ hs (hgap s hs).1 (hgap s hs).2]
 
 /-- Each entry of `splitVec H K δ s k` depends continuously on `s ∈ [0, 1]`. -/
 private theorem continuousOn_splitVec_apply (k : K) (v : V) :
     ContinuousOn (fun s ↦ splitVec H K δ s k v) (Set.Icc 0 1) := by
   intro s₀ hs₀
-  have hP := continuousWithinAt_starProjection_splitSpace hKc hout hv₀ hi hδ hs₀
+  have hP := continuousOn_starProjection_splitSpace hKc hout hv₀ hi hδ s₀ hs₀
   have hB : ContinuousWithinAt (splitBlock H K δ) (Set.Icc 0 1) s₀ :=
     continuousWithinAt_pi.2 fun j ↦ continuousWithinAt_pi.2 fun k ↦
       (EuclideanSpace.proj (j : V)).continuous.continuousAt.comp_continuousWithinAt
@@ -814,9 +749,7 @@ in the span `W` of the Laplacian eigenvectors with eigenvalue above `δ`. If `w`
 `K`, then it is nonpositive outside `K`.
 
 Equivalently, writing `W` as the column space of `[[I], [X]]` in the blocks of `K` and its
-complement, `X ≤ 0` entrywise. The proof deforms `H` into the complete split graph `J` with clique
-`K` along the weighted graphs `(1 - s) H + s J`, whose spectral gap at index `#K` persists, and
-follows the sign of `X` from `s = 1`, where `X = -1 / (n - #K)`, back to `s = 0`. -/
+complement, `X ≤ 0` entrywise. -/
 theorem IsClique.apply_nonpos_of_mem_pointSpectralSubspace (hK : H.IsClique (K : Set V))
     (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ)
     {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i)
@@ -835,7 +768,7 @@ theorem IsClique.apply_nonpos_of_mem_pointSpectralSubspace (hK : H.IsClique (K :
       splitVec H K δ s k j = if j = k then 1 else 0 :=
     splitVec_apply_of_mem hKc hout hv hi hδ hs k hj
   have hF1 : F 1 < 0 :=
-    (sup'_lt_iff hne).2 fun p _ ↦ splitVec_one_neg hKc hout hv hi hδ (fun k ↦ splitVec_mem _ k)
+    (sup'_lt_iff hne).2 fun p _ ↦ splitVec_one_neg hKc hout hi hδ (fun k ↦ splitVec_mem _ k)
       (hvec 1 ⟨zero_le_one, le_rfl⟩) p.2 (mem_compl.1 p.1.property)
   -- By the intermediate value theorem, `F` cannot become positive on `[0, 1]`: at a zero of `F`
   -- in `(0, 1]` all entries outside `K` are nonpositive, hence negative.
@@ -848,18 +781,55 @@ theorem IsClique.apply_nonpos_of_mem_pointSpectralSubspace (hK : H.IsClique (K :
     have hle : ∀ k : K, ∀ u ∉ K, splitVec H K δ s k u ≤ 0 := fun k u hu ↦
       hFs ▸ le_sup' (fun p : (Kᶜ : Finset V) × K ↦ splitVec H K δ s p.2 p.1)
         (mem_univ (⟨u, mem_compl.2 hu⟩, k))
-    have hneg := (sup'_lt_iff hne).2 fun p _ ↦ splitVec_neg hK hKc hout hv hi hδ
+    have hneg := (sup'_lt_iff hne).2 fun p _ ↦ splitVec_neg hK hKc hout hi hδ
       ⟨lt_of_le_of_ne hs.1 (Ne.symm hs0), hs.2⟩ (fun k ↦ splitVec_mem _ k) (hvec s hs) hle p.2
       (v := p.1) (mem_compl.1 p.1.property)
     exact hneg.ne hFs
   have hs0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
-  have hw0 : w ∈ splitSpace H K δ 0 := by
-    rw [splitSpace, splitPath_zero]
-    simpa using hw
+  have hw0 : w ∈ splitSpace H K δ 0 := by rwa [splitSpace_zero]
   rw [eq_sum_of_mem_splitSpace hKc hout hv hi hδ hs0 (fun k ↦ splitVec_mem _ k) (hvec 0 hs0) hw0]
   simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul]
   exact sum_nonpos fun k _ ↦ mul_nonpos_of_nonneg_of_nonpos (hwK k k.property)
     ((le_sup' (fun p : (Kᶜ : Finset V) × K ↦ splitVec H K δ 0 p.2 p.1)
       (mem_univ (⟨v, mem_compl.2 hv⟩, k))).trans hF0)
+
+/-- Let `Kᶜ` be an independent set of `H` with `#K < n`, and suppose that every vertex outside `K`
+has degree at most `δ`, where `δ < ν_{#K}` (the Laplacian eigenvalue at index `i`, `i + 1 = #K`).
+Then the span of the Laplacian eigenvectors with eigenvalue above `δ` has dimension `#K`. -/
+theorem IsIndepSet.finrank_pointSpectralSubspace (hKc : H.IsIndepSet (K : Set V)ᶜ) {δ : ℝ}
+    (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {i : Fin (Fintype.card V)} (hi : (i : ℕ) + 1 = #K)
+    (hδ : δ < H.lapEigenvalues i) (hc : #K < Fintype.card V) :
+    Module.finrank ℝ (pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ)) =
+      #K := by
+  obtain ⟨v₀, -, hv₀⟩ := exists_mem_notMem_of_card_lt_card (s := K) (t := univ) (by simpa)
+  rw [← splitSpace_zero]
+  exact finrank_splitSpace hKc hout hv₀ hi hδ ⟨le_rfl, zero_le_one⟩
+
+/-- Let `Kᶜ` be an independent set of `H` with `#K < n`, and suppose that every vertex outside `K`
+has degree at most `δ`, where `δ < ν_{#K}` (the Laplacian eigenvalue at index `i`, `i + 1 = #K`).
+Then for every `a : V → ℝ` there is exactly one vector in the span of the Laplacian eigenvectors
+with eigenvalue above `δ` that agrees with `a` on `K`. -/
+theorem IsIndepSet.existsUnique_mem_pointSpectralSubspace (hKc : H.IsIndepSet (K : Set V)ᶜ)
+    {δ : ℝ} (hout : ∀ v ∉ K, (H.degree v : ℝ) ≤ δ) {i : Fin (Fintype.card V)}
+    (hi : (i : ℕ) + 1 = #K) (hδ : δ < H.lapEigenvalues i) (hc : #K < Fintype.card V)
+    (a : V → ℝ) :
+    ∃! w : EuclideanSpace ℝ V,
+      w ∈ pointSpectralSubspace (toEuclideanLin (H.lapMatrix ℝ)) (Set.Ioi δ) ∧
+        ∀ k ∈ K, w k = a k := by
+  obtain ⟨v₀, -, hv₀⟩ := exists_mem_notMem_of_card_lt_card (s := K) (t := univ) (by simpa)
+  have hs0 : (0 : ℝ) ∈ Set.Icc (0 : ℝ) 1 := ⟨le_rfl, zero_le_one⟩
+  have hvec (k : K) (j : V) (hj : j ∈ K) : splitVec H K δ 0 k j = if j = k then 1 else 0 :=
+    splitVec_apply_of_mem hKc hout hv₀ hi hδ hs0 k hj
+  rw [← splitSpace_zero]
+  refine ⟨∑ k : K, a k • splitVec H K δ 0 k,
+    ⟨Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (splitVec_mem 0 k), fun j hj ↦ ?_⟩,
+    fun z hz ↦ ?_⟩
+  · simp only [WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul, hvec _ j hj,
+      mul_ite, mul_one, mul_zero]
+    rw [Fintype.sum_eq_single ⟨j, hj⟩ fun k hk ↦ by
+      simp [show j ≠ k from fun h ↦ hk (Subtype.ext h.symm)]]
+    simp
+  · rw [eq_sum_of_mem_splitSpace hKc hout hv₀ hi hδ hs0 (fun k ↦ splitVec_mem 0 k) hvec hz.1]
+    exact sum_congr rfl fun k _ ↦ by rw [hz.2 k k.property]
 
 end SimpleGraph
