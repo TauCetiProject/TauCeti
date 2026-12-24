@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 
 /-!
 # Minuscule weights of a root datum
@@ -100,41 +100,18 @@ theorem IsMinuscule.add_root_mem_orbit_weylGroup_iff (hx : P.IsMinuscule x) {y :
 /-- **Induction on the Weyl orbit of a dominant minuscule weight.** A property of weights that holds
 for the dominant minuscule weight `x`, and that passes from `y + αᵢ` to `y` whenever `αᵢ` is a
 simple root with `⟨y, αᵢ^∨⟩ = -1`, holds on the whole Weyl orbit of `x`: every weight of the orbit
-is raised to `x` by adding simple roots, without leaving the orbit. -/
+is raised to `x` by adding simple roots, without leaving the orbit. For a dominant weight that need
+not be minuscule, see `RootPairing.orbit_weylGroup_induction`. -/
 @[elab_as_elim]
 theorem IsMinuscule.orbit_induction [Finite ι] (hx : P.IsMinuscule x)
     (hdom : x ∈ dominantChamber P b) {p : M → Prop} (self : p x)
     (raise : ∀ y ∈ MulAction.orbit P.weylGroup x, ∀ i ∈ b.support, P.coroot' i y = -1 →
       p (y + P.root i) → p y) {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) : p y := by
-  have := b.isReduced
-  have := P.finite_weylGroup_of_base b
-  have : Finite (MulAction.orbit P.weylGroup x) := Finite.finite_mulAction_orbit x
-  -- Raising increases the sum of the values on the positive coroots, and the orbit is finite.
-  let r (u v : MulAction.orbit P.weylGroup x) : Prop :=
-    posCorootSum P b (v : M) < posCorootSum P b (u : M)
-  have : IsTrans _ r := ⟨fun _ _ _ h₁ h₂ ↦ h₂.trans h₁⟩
-  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
-  have hwf : WellFounded r := Finite.wellFounded_of_trans_of_irrefl r
-  suffices h : ∀ u : MulAction.orbit P.weylGroup x, p u from h ⟨y, hy⟩
-  intro u
-  induction u using hwf.induction with
-  | _ u ih =>
-  obtain ⟨u, hu⟩ := u
-  by_cases hud : u ∈ dominantChamber P b
-  · -- The only dominant weight of the orbit is `x`.
-    have hux : u = x := subsingleton_orbit_inter_dominantChamber P b x ⟨hu, hud⟩
-      ⟨MulAction.mem_orbit_self x, hdom⟩
-    exact hux ▸ self
-  obtain ⟨i, hi, hlt⟩ : ∃ i ∈ b.support, P.coroot' i u < 0 := by
-    simpa only [mem_dominantChamber, not_forall, not_le, exists_prop] using hud
-  obtain ⟨w, rfl⟩ := hu
-  have hi1 : P.coroot' i (w • x) = -1 :=
-    le_antisymm (Int.le_sub_one_of_lt hlt) (abs_le.mp (hx.smul w i)).1
-  have hsum : posCorootSum P b (w • x) < posCorootSum P b (w • x + P.root i) := by
-    have h := posCorootSum_reflection P b hi (w • x)
-    rw [reflection_apply, hi1, neg_one_smul, sub_neg_eq_add] at h
-    omega
-  exact raise _ ⟨w, rfl⟩ i hi hi1 (ih ⟨_, add_root_mem_orbit_weylGroup ⟨w, rfl⟩ hi1⟩ hsum)
+  refine P.orbit_weylGroup_induction b hdom self (fun y hy i hi hneg ih ↦ ?_) hy
+  have hyi : P.coroot' i y = -1 :=
+    le_antisymm (Int.le_sub_one_of_lt hneg) (abs_le.mp (hx.of_mem_orbit hy i)).1
+  rw [reflection_apply, hyi, neg_one_smul, sub_neg_eq_add] at ih
+  exact raise y hy i hi hyi ih
 
 /-- **The second largest value of a dominant coweight on a minuscule orbit**: let `x` be a dominant
 minuscule weight and `c` a dominant coweight. For every weight `y ≠ x` in the Weyl orbit of `x`,
@@ -144,16 +121,9 @@ theorem IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne [Finite ι] (hx
     (hy : y ∈ MulAction.orbit P.weylGroup x) (hyx : y ≠ x) :
     ∃ i ∈ b.support, P.coroot' i x = 1 ∧
       P.toLinearMap y c ≤ P.toLinearMap x c - P.root' i c := by
-  revert hyx
-  refine hx.orbit_induction hdom (absurd rfl) (fun y _ i hi hyi ih _ ↦ ?_) hy
-  have hadd : P.toLinearMap (y + P.root i) c = P.toLinearMap y c + P.root' i c := by
-    rw [map_add, LinearMap.add_apply]
-  by_cases h : y + P.root i = x
-  · refine ⟨i, hi, ?_, by rw [← h, hadd, add_sub_cancel_right]⟩
-    rw [← h, map_add, hyi, root_coroot'_eq_pairing, pairing_same]
-    norm_num
-  · obtain ⟨j, hj, hj1, hle⟩ := ih h
-    exact ⟨j, hj, hj1, (le_add_of_nonneg_right ((mem_dominantChamber _ _ _).mp hc i hi)).trans
-      (hadd ▸ hle)⟩
+  obtain ⟨i, hi, hpos, hle⟩ := P.exists_toLinearMap_le_reflection_of_mem_orbit_of_ne b hdom hc hy hyx
+  have hxi : P.coroot' i x = 1 := le_antisymm (abs_le.mp (hx i)).2 hpos
+  refine ⟨i, hi, hxi, ?_⟩
+  rwa [reflection_apply, hxi, one_smul, map_sub, LinearMap.sub_apply] at hle
 
 end RootPairing
