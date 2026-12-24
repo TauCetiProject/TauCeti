@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Descent
 public import TauCeti.Topology.Algebra.ConstMulAction
-public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Coarse quotients of conjugate Fuchsian groups

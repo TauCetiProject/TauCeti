@@ -15,8 +15,8 @@ import TauCeti.Topology.Algebra.GroupAction.Orbit.Limit
 Let a topological group `G` act on a space `X`. A monotone family of subgroups `H i` of `G`, the
 levels, gives a tower of orbit spaces `X ⧸ H i` with transition maps `X ⧸ H i → X ⧸ H j` for
 `i ≤ j` (`TauCeti.levelTower`). This file shows that `X` is the inverse limit of the tower when the
-action is continuous, `X` is a T0 space, and the levels are open subgroups which form a
-neighbourhood basis of `1`, any two containing a third, one of them being compact.
+action is continuous, `X` is a T0 space, any two indices have a common lower bound, and the levels
+are open subgroups which form a neighbourhood basis of `1`, one of them being compact.
 
 The statements about points and continuous maps behind this, which need no category theory, are in
 `TauCeti.Topology.Algebra.GroupAction.Orbit.Limit`. The space `X` need not be Hausdorff.

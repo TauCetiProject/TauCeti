@@ -85,13 +85,6 @@ theorem coe_levelTower_map (hmono : Monotone H) {i j : ι} (f : i ⟶ j) :
       Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) (hmono f.le)) :=
   rfl
 
-/-- The transition maps of the tower of orbit spaces send the `H i`-orbit of a point to its
-`H j`-orbit. -/
-theorem levelTower_map_mk (hmono : Monotone H) {i j : ι} (f : i ⟶ j) (x : X) :
-    (levelTower X hmono).map f (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) =
-      (Quotient.mk _ x : MulAction.orbitRel.Quotient (H j) X) :=
-  rfl
-
 /-- The cone on the tower of orbit spaces with point `X`, given by the projections
 `X → X ⧸ H i`. -/
 @[expose] def levelTowerCone (hmono : Monotone H) : Cone (levelTower X hmono) where

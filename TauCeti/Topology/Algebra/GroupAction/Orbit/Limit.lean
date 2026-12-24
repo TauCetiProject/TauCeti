@@ -31,9 +31,9 @@ into a functor to `TopCat` in `TauCeti.Topology.Algebra.GroupAction.LevelTower.B
 
 ## Main results
 
-* `TauCeti.MulAction.isInducing_pi_mk`, `TauCeti.MulAction.isEmbedding_pi_mk`,
-  `TauCeti.MulAction.continuous_iff_forall_continuous_mk`: the topology of `X` in terms of the
-  orbit spaces.
+* `TauCeti.MulAction.isInducing_pi_mk`, `TauCeti.MulAction.continuous_iff_forall_continuous_mk`:
+  the topology of `X` in terms of the orbit spaces. If `X` is T0, the inducing map to their product
+  is an embedding (`Topology.IsInducing.isEmbedding`).
 * `TauCeti.MulAction.inseparable_of_forall_mk_eq`: points with the same orbits are inseparable.
 * `TauCeti.MulAction.exists_forall_mk_eq`: a compatible family of orbits comes from a point.
 * `TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`: a compatible family of continuous
@@ -56,7 +56,8 @@ variable [TopologicalSpace X]
 
 /-- **The topology of `X` is induced from the orbit spaces.** For a continuous action of `G` on `X`
 and a family of subgroups `H i`, every neighbourhood of `1` containing one of them, the map from `X`
-to the product of the orbit spaces `X ⧸ H i` is inducing. -/
+to the product of the orbit spaces `X ⧸ H i` is inducing. If `X` is T0 it is an embedding, by
+`Topology.IsInducing.isEmbedding`. -/
 theorem isInducing_pi_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X] :
     IsInducing fun (x : X) i ↦ (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) := by
   refine isInducing_iff_nhds.2 fun x ↦ le_antisymm ?_ fun U hU ↦ ?_
@@ -80,13 +81,6 @@ theorem inseparable_of_forall_mk_eq (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H 
     (h : ∀ i, (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) = Quotient.mk _ y) :
     Inseparable x y :=
   (isInducing_pi_mk hbasis).inseparable_iff.1 (.of_eq (funext h))
-
-/-- **A T0 space embeds into the product of its orbit spaces**, for a continuous action of `G` and
-a family of subgroups `H i` such that every neighbourhood of `1` contains one of them. -/
-theorem isEmbedding_pi_mk (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) [ContinuousSMul G X]
-    [T0Space X] :
-    IsEmbedding fun (x : X) i ↦ (Quotient.mk _ x : MulAction.orbitRel.Quotient (H i) X) :=
-  (isInducing_pi_mk hbasis).isEmbedding
 
 /-- **Continuity is detected on the orbit spaces.** For a continuous action of `G` on `X` and a
 family of subgroups `H i`, every neighbourhood of `1` containing one of them, a map to `X` is
