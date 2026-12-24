@@ -80,6 +80,17 @@ theorem verschiebung_coeff_one (n : ℕ) (x : TruncatedWittVector p (n + 1) R) :
     (verschiebung (n + 1) x).coeff 1 = x.coeff 0 := by
   rw [← Fin.succ_zero_eq_one, verschiebung_coeff_succ]
 
+/-- A Witt vector of length `n + 1` is a Verschiebung exactly when its initial coordinate is
+zero. -/
+theorem coeff_zero_eq_zero_iff_exists_verschiebung {n : ℕ} {x : TruncatedWittVector p (n + 1) R} :
+    x.coeff 0 = 0 ↔ ∃ y, verschiebung n y = x := by
+  refine ⟨fun h ↦ ⟨mk p fun i ↦ x.coeff i.succ, ext fun i ↦ ?_⟩, ?_⟩
+  · cases i using Fin.cases with
+    | zero => rw [verschiebung_coeff_zero, h]
+    | succ i => rw [verschiebung_coeff_succ, coeff_mk]
+  · rintro ⟨y, rfl⟩
+    exact verschiebung_coeff_zero n y
+
 /-- Verschiebung shifts the ghost components and multiplies them by `p`. -/
 @[simp]
 theorem ghostComponent_succ_verschiebung (n : ℕ) (x : TruncatedWittVector p n R) (i : Fin n) :
