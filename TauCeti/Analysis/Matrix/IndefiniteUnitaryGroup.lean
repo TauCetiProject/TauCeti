@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -44,9 +45,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * For invertible `A` over a Hausdorff commutative topological ring with continuous star,
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
-  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
-  `U(p, q)` locally compact and second countable, and makes `U(diag s)` locally compact for
-  every sign vector `s`.
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`). Over `ℝ` or `ℂ`, `unitaryGroupOf A` is
+  locally compact and second countable for every `A`, by the instances in
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable`.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
@@ -86,9 +87,6 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
-* `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
-  `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
-  is locally compact and second countable.
 * `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
   `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
 
@@ -422,19 +420,6 @@ theorem isCompact_center {𝕜 : Type*} [RCLike 𝕜] :
   rw [SetLike.mem_coe, mem_range_fromBlocksHom_iff]
   ext i j
   simp [Matrix.toBlocks₂₁]
-
-/-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
-(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
-instance instLocallyCompactSpace {𝕜 : Type*} [RCLike 𝕜] :
-    LocallyCompactSpace (indefiniteUnitaryGroup p q 𝕜) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).locallyCompactSpace
-
-/-- `U(p, q)` over `ℝ` or `ℂ` is second countable, being a subspace of the matrices. -/
-instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
-    SecondCountableTopology (indefiniteUnitaryGroup p q 𝕜) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
 
