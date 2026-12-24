@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.RingTheory.Flat.Equalizer
 
 /-!
 # Coinvariants of a braided coaction
@@ -232,18 +233,6 @@ private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : ρ.c
 
 end Height
 
-/-- Tensoring with a flat module preserves equalizers: if the image of `i` is the equalizer of `f`
-and `g`, then every tensor on which `f ⊗ id` and `g ⊗ id` agree is in the image of `i ⊗ id`. -/
-private theorem exists_rTensor_eq_of_rTensor_eq {R K M N P : Type*} [CommRing R]
-    [AddCommGroup K] [Module R K] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-    [AddCommGroup P] [Module R P] [Module.Flat R P] {i : K →ₗ[R] M} {f g : M →ₗ[R] N}
-    (hi : ∀ y, f y = g y ↔ y ∈ Set.range i) {t : M ⊗[R] P} (h : f.rTensor P t = g.rTensor P t) :
-    ∃ s : K ⊗[R] P, i.rTensor P s = t := by
-  have hexact : Function.Exact i (f - g) := fun y ↦ by
-    rw [LinearMap.sub_apply, sub_eq_zero, hi]
-  exact (Module.Flat.rTensor_exact P hexact t).mp
-    (by rw [LinearMap.rTensor_sub, LinearMap.sub_apply, h, sub_self])
-
 section Bijective
 
 variable {R G H B : Type*} [CommRing R] [AddCommMonoid G] [DecidableEq G]
@@ -307,12 +296,17 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
       (heightProj N).lTensor H (coact ρ x) := by
   let : Ring H := Algebra.semiringToRing R
   let : Ring B := Algebra.semiringToRing R
-  have hmem (y : H) : coact ρ y = (TensorProduct.mk R H B).flip 1 y ↔
-      y ∈ Set.range ρ.coinvariants.val.toLinearMap := by
-    have : y ∈ ρ.coinvariants ↔ coact ρ y = y ⊗ₜ 1 := by
-      rw [mem_coinvariants_iff, BraidedTensorProduct.ext_iff, toTensorProduct_tmul, coact_apply]
-    simpa using this.symm
-  refine exists_rTensor_eq_of_rTensor_eq hmem ?_
+  have hmem : Subalgebra.toSubmodule ρ.coinvariants =
+      LinearMap.eqLocus (coact ρ) ((TensorProduct.mk R H B).flip 1) := by
+    ext y
+    rw [Subalgebra.mem_toSubmodule, mem_coinvariants_iff, BraidedTensorProduct.ext_iff,
+      toTensorProduct_tmul, ← coact_apply]
+    rfl
+  change (heightProj N).lTensor H (coact ρ x) ∈ LinearMap.range
+    (TensorProduct.AlgebraTensorModule.rTensor R B (Subalgebra.toSubmodule ρ.coinvariants).subtype)
+  rw [hmem, ← Module.Flat.eqLocus_rTensor_eq]
+  simp only [LinearMap.mem_eqLocus, TensorProduct.AlgebraTensorModule.coe_rTensor,
+    LinearMap.restrictScalars_self]
   -- Coassociativity compares `ρ ⊗ id` with `id ⊗ Δ` on the part of height `N`.
   have h1 (t : H ⊗[R] B) : TensorProduct.assoc R H B B
       ((coact ρ).rTensor B ((heightProj N).lTensor H t)) =
