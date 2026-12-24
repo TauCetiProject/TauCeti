@@ -31,7 +31,9 @@ The product with its projections is a limit cone (`prod.binaryFanIsLimit`). Toge
 terminal trivial abelian variety this makes `AbelianVariety K` a cartesian monoidal category
 (`TauCeti.AlgebraicGeometry.AbelianVariety.cartesianMonoidalCategory`, via Mathlib's
 `CategoryTheory.CartesianMonoidalCategory.ofChosenFiniteProducts`) whose tensor product is `prod`,
-with the induced symmetric braiding. Mathlib's cartesian monoidal API thus supplies the product
+with the induced symmetric braiding; its unit is the trivial abelian variety
+(`TauCeti.AlgebraicGeometry.AbelianVariety.tensorUnit_eq`), and `A ⊗ B` has the dimension and
+tangent space computed above (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_tensorObj`). Mathlib's cartesian monoidal API thus supplies the product
 `f ⊗ₘ g` of homomorphisms, the associator and the braiding. On underlying group schemes `f ⊗ₘ g` is
 the induced map of fibre products
 (`TauCeti.AlgebraicGeometry.AbelianVariety.toOverHom_tensorHom`), so a property of morphisms of
@@ -40,7 +42,8 @@ schemes stable under base change and composition passes to it
 shows that a factor of dimension zero (more generally, a terminal one) can be dropped
 (`prod.isIso_fst_of_isTerminal`, `prod.isIso_snd_of_isTerminal`). The base change of a product
 along a field extension is the product of the base changes (`prod.baseChangeIso`), since the
-pullback functor preserves binary products.
+pullback functor preserves binary products; the companion lemmas describe its inverse and the
+base change of a pairing (`prod.baseChange_lift_comp_baseChangeIso_hom`).
 
 The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
 with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
@@ -376,6 +379,25 @@ lemma tensorObj_toScheme (A B : AbelianVariety K) :
     (A ⊗ B).toScheme = pullback A.toOver.hom B.toOver.hom :=
   prod_toScheme A B
 
+/-- The unit of the cartesian monoidal structure on abelian varieties is the trivial abelian
+variety. -/
+@[simp]
+lemma tensorUnit_eq : 𝟙_ (AbelianVariety K) = trivial K :=
+  by rfl
+
+/-- The dimension of a tensor product of abelian varieties is the sum of their dimensions. -/
+@[simp]
+lemma dim_tensorObj (A B : AbelianVariety K) : (A ⊗ B).dim = A.dim + B.dim :=
+  dim_prod A B
+
+/-- The tangent space of a tensor product of abelian varieties has the sum of the dimensions of
+the tangent spaces of the factors. -/
+@[simp]
+lemma finrank_tangentSpace_tensorObj (A B : AbelianVariety K) :
+    Module.finrank K (A ⊗ B).TangentSpace =
+      Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace :=
+  finrank_tangentSpace_prod A B
+
 /-- The morphism over `Spec K` underlying a tensor product of homomorphisms is the tensor product
 of the underlying morphisms of group schemes, that is, the induced map of fibre products. -/
 @[simp]
@@ -483,6 +505,31 @@ lemma baseChangeIso_hom_snd (A B : AbelianVariety K) (L : Type u) [Field L] [Alg
     (baseChangeIso A B L).hom ≫ snd (A.baseChange L) (B.baseChange L) =
       Hom.baseChange (snd A B) L := by
   rw [baseChangeIso, asIso_hom, lift_snd]
+
+/-- The inverse of the base-change isomorphism of a product, followed by the base change of the
+first projection, is the first projection. -/
+@[reassoc (attr := simp)]
+lemma baseChangeIso_inv_fst (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (baseChangeIso A B L).inv ≫ Hom.baseChange (fst A B) L =
+      fst (A.baseChange L) (B.baseChange L) := by
+  rw [Iso.inv_comp_eq, baseChangeIso_hom_fst]
+
+/-- The inverse of the base-change isomorphism of a product, followed by the base change of the
+second projection, is the second projection. -/
+@[reassoc (attr := simp)]
+lemma baseChangeIso_inv_snd (A B : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :
+    (baseChangeIso A B L).inv ≫ Hom.baseChange (snd A B) L =
+      snd (A.baseChange L) (B.baseChange L) := by
+  rw [Iso.inv_comp_eq, baseChangeIso_hom_snd]
+
+/-- Under the base-change isomorphism of a product, the base change of a pairing is the pairing
+of the base changes. -/
+@[reassoc (attr := simp)]
+lemma baseChange_lift_comp_baseChangeIso_hom {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B)
+    (L : Type u) [Field L] [Algebra K L] :
+    Hom.baseChange (lift f g) L ≫ (baseChangeIso A B L).hom =
+      lift (Hom.baseChange f L) (Hom.baseChange g L) := by
+  apply hom_ext <;> simp [← Hom.baseChange_comp]
 
 section
 
