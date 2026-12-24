@@ -243,8 +243,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
   -- everything is now a statement about the exponents of `p`
   have hv {x : ℕ} (hx : x ≠ 0) (k : ℕ) : p ^ k ∣ x ↔ k ≤ x.factorization p :=
     hp.pow_dvd_iff_le_factorization hx
-  have hv₁ {x : ℕ} (hx : x ≠ 0) : p ∣ x ↔ 1 ≤ x.factorization p := by
-    simpa using hv hx 1
+  have hv₁ {x : ℕ} (hx : x ≠ 0) : p ∣ x ↔ 1 ≤ x.factorization p := by simpa using hv hx 1
   have hN₁' := fun h => (hv₁ hN).1 (hN₁ p hp ((hv₁ hD).2 h))
   have hN₂' := fun h h' => (hv hN 2).1 (hN₂ p hp ((hv₁ hD).2 h) ((hv₁ h₄).2 h'))
   split_ifs at hrad with hpR
@@ -265,7 +264,8 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
     -- as `p ∤ 6`, it divides `x₄`, `x₆` or `D`
     have hdiv : 1 ≤ x₄.factorization p ∨ 1 ≤ x₆.factorization p ∨ 1 ≤ D.factorization p := by
       rw [← hv₁ h₄, ← hv₁ h₆, ← hv₁ hD]
-      simpa [hp.dvd_mul, hp.not_dvd_six_of_five_le h5, or_assoc] using Nat.dvd_of_mem_primeFactors hpR
+      simpa [hp.dvd_mul, hp.not_dvd_six_of_five_le h5, or_assoc]
+        using Nat.dvd_of_mem_primeFactors hpR
     simp only [h2, h3, ite_false]
     omega
   · -- a prime not dividing `6 x₄ x₆ D` does not divide `x₄`

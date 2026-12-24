@@ -59,7 +59,8 @@ are the affine points `(x, y)` with `x, y ∈ 𝔪`, since the singular point of
 * `WeierstrassCurve.Δ_mem_maximalIdeal_sq_of_isSingular`: over a local ring, a solution
   reducing to a singular point forces `Δ ∈ 𝔪²`.
 * `WeierstrassCurve.exists_associated_sq_Δ_of_isSingular`: over a nontrivial pre-valuation ring,
-  for instance a valuation ring, a solution reducing to a nonsplit node forces `Δ` to be a unit times a square.
+  for instance a valuation ring, a solution reducing to a nonsplit node forces `Δ` to be a unit
+  times a square.
 * `WeierstrassCurve.mem_maximalIdeal_of_isSingular`: over a local ring, if the reduction is
   singular at the origin, a point reducing to a singular point has coordinates in `𝔪`.
 * `WeierstrassCurve.a₆_mem_maximalIdeal_sq_of_isSingular`: over a local ring, if the
@@ -196,11 +197,12 @@ private theorem exists_associated_sq_Δ_of_a₆_eq_zero (W : WeierstrassCurve R)
 
 /-- **A solution reducing to a nonsplit node forces `Δ` to be a unit times a square.** Over a
 nontrivial pre-valuation ring, that is, one in which any two elements are comparable under
-divisibility (for instance a valuation ring), suppose that the node polynomial (`WeierstrassCurve.nodePolynomial`) does not split
-over the residue field. Then `c₄` is a unit (`WeierstrassCurve.map_c₄_ne_zero_of_not_splits`),
-so a singular point of the reduced curve is a node, and its tangent directions are not rational. If
-an integral solution `(x, y)` reduces to a singular point, then `Δ` is associated to the square of
-an element; for a discrete valuation with normalized additive valuation `ord`, `ord(Δ)` is even. -/
+divisibility (for instance a valuation ring), suppose that the node polynomial
+(`WeierstrassCurve.nodePolynomial`) does not split over the residue field. Then `c₄` is a unit
+(`WeierstrassCurve.map_c₄_ne_zero_of_not_splits`), so a singular point of the reduced curve is a
+node, and its tangent directions are not rational. If an integral solution `(x, y)` reduces to a
+singular point, then `Δ` is associated to the square of an element; for a discrete valuation with
+normalized additive valuation `ord`, `ord(Δ)` is even. -/
 theorem exists_associated_sq_Δ_of_isSingular (W : WeierstrassCurve R) {x y : R}
     (h : W.toAffine.Equation x y)
     (hs : (W.map (residue R)).toAffine.IsSingular (residue R x) (residue R y))
