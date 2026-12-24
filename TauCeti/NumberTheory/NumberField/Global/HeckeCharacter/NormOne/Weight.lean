@@ -133,6 +133,16 @@ theorem HasWeightTamePart.apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
   refine h.apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ ?_
   simp [show (⟨_, hx'⟩ : integralUnits (𝓞 E) E) = 1 from Subtype.ext hx]
 
+/-- A character of weight `e` for the CM type `Φ` is, at norm-one ideles with trivial finite
+part, the product of the powers `Φ.weightToDefault e` of the coordinates read through the
+embeddings `w.embedding`. -/
+theorem HasWeightTamePart.coe_apply_of_toFiniteIdele_eq_one {χ : U →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
+    (χ x : ℂ) = ∏ w, InfinitePlace.Completion.extensionEmbedding w
+      (w.ideleInfiniteCoord x.val : w.Completion) ^ Φ.weightToDefault e w := by
+  rw [h.apply_of_toFiniteIdele_eq_one x hx,
+    coe_normOneWeightCharacter_apply_eq_prod_weightToDefault]
+
 /-- The trivial character has weight `0` and trivial tame part. -/
 theorem hasWeightTamePart_one : Φ.HasWeightTamePart (Q := Q) 0 1 1 := by
   intro x hx
