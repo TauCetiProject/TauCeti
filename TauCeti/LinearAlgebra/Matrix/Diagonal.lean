@@ -65,6 +65,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `v i` is nonzero.
 * `Matrix.isUnit_det_diagonal_iff`: the determinant of `diagonal v` is a unit exactly when every
   `v i` is a unit.
+* `Matrix.inv_inv_diagonal_mul`: `((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v` when every `v i` is
+  a unit.
 * `TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_of_apply_eq_zero`,
   `TauCeti.mul_diagonal_eq_diagonal_mul_iff`: a possibly rectangular `g` satisfies
@@ -354,6 +356,13 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
 theorem isUnit_det_diagonal_iff {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     {v : n → R} : IsUnit (diagonal v).det ↔ ∀ i, IsUnit (v i) := by
   rw [← isUnit_iff_isUnit_det, isUnit_diagonal, Pi.isUnit_iff]
+
+/-- For any square matrix `A` and diagonal matrix `diagonal v` whose diagonal entries are units,
+`((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v`. -/
+theorem inv_inv_diagonal_mul {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {v : n → R} (hv : ∀ i, IsUnit (v i)) (A : Matrix n n R) :
+    ((diagonal v)⁻¹ * A)⁻¹ = A⁻¹ * diagonal v := by
+  rw [mul_inv_rev, nonsing_inv_nonsing_inv _ (isUnit_det_diagonal_iff.2 hv)]
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
 scaled by the entries of `d`. The matrix `U` may be rectangular and singular.
