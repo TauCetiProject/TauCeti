@@ -196,6 +196,32 @@ theorem matchingCount_bot (k : ℕ) :
     exact congrArg Set.ncard
       (Set.eq_empty_iff_forall_notMem.2 fun M ⟨hM, h⟩ ↦ hk (by simp [← h, hM]))
 
+/-- A set of pairwise disjoint edges of `G` is the edge set of a matching of `G`. -/
+private theorem exists_isMatching_edgeSet_eq [DecidableEq V] {G : SimpleGraph V}
+    {t : Set (Sym2 V)} (ht : t ⊆ G.edgeSet) (hdisj : t.PairwiseDisjoint Sym2.toFinset) :
+    ∃ M : G.Subgraph, M.IsMatching ∧ M.edgeSet = t := by
+  let M : G.Subgraph :=
+    { verts := {v | ∃ e ∈ t, v ∈ e}
+      Adj a b := s(a, b) ∈ t
+      adj_sub h := G.mem_edgeSet.1 (ht h)
+      edge_vert h := ⟨_, h, Sym2.mem_mk_left _ _⟩
+      symm := ⟨fun _ _ h ↦ by rwa [Sym2.eq_swap]⟩ }
+  have hadj (a b : V) : M.Adj a b ↔ s(a, b) ∈ t := Iff.rfl
+  have hverts (v : V) : v ∈ M.verts ↔ ∃ e ∈ t, v ∈ e := Iff.rfl
+  have hM : M.edgeSet = t := by
+    ext e
+    induction e using Sym2.ind with
+    | _ a b => rw [Subgraph.mem_edgeSet, hadj]
+  refine ⟨M, fun v hv ↦ ?_, hM⟩
+  obtain ⟨e, he, hv⟩ := (hverts v).1 hv
+  obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
+  refine ⟨w, (hadj v w).2 he, fun w' hw' ↦ ?_⟩
+  replace hw' : s(v, w') ∈ t := (hadj v w').1 hw'
+  by_contra hne
+  have hne' : s(v, w') ≠ s(v, w) := fun h ↦ hne (Sym2.congr_right.1 h)
+  exact Finset.disjoint_left.1 (hdisj hw' he hne')
+    (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _)) (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
+
 open scoped Finset in
 /-- On a graph with finitely many edges, `m_k` is the number of sets of `k` edges of `G` that
 cover `2 k` vertices, that is, of sets of `k` pairwise disjoint edges. The right-hand side is
@@ -225,33 +251,15 @@ theorem matchingCount_eq_card_filter_powersetCard [DecidableEq V] (G : SimpleGra
       rw [← Set.ncard_coe_finset, hverts, hM.ncard_verts, Set.ncard_eq_toFinset_card _ hfin]
   · -- `k` edges covering `2 k` vertices are pairwise disjoint, so they form a matching.
     rintro ⟨t, ⟨⟨hsub, rfl⟩, hcov⟩, rfl⟩
-    have ht (e : Sym2 V) (he : e ∈ t) : e ∈ G.edgeSet := mem_edgeFinset.1 (hsub he)
+    have ht : (t : Set (Sym2 V)) ⊆ G.edgeSet := fun e he ↦ mem_edgeFinset.1 (hsub he)
+    have hsum : ∑ e ∈ t, #e.toFinset = 2 * #t := by
+      rw [Finset.sum_congr rfl fun e he ↦
+        Sym2.card_toFinset_of_not_isDiag e (G.not_isDiag_of_mem_edgeSet (ht he))]
+      simp [mul_comm]
     have hdisj : (t : Set (Sym2 V)).PairwiseDisjoint Sym2.toFinset := by
-      rw [← Finset.card_biUnion_eq_sum_card_iff, hcov,
-        Finset.sum_congr rfl fun e he ↦ Sym2.card_toFinset_of_not_isDiag e
-          (G.not_isDiag_of_mem_edgeSet (ht e he)), Finset.sum_const, smul_eq_mul, mul_comm]
-    let M : G.Subgraph :=
-      { verts := {v | ∃ e ∈ t, v ∈ e}
-        Adj a b := s(a, b) ∈ t
-        adj_sub h := G.mem_edgeSet.1 (ht _ h)
-        edge_vert h := ⟨_, h, Sym2.mem_mk_left _ _⟩
-        symm := ⟨fun _ _ h ↦ by rwa [Sym2.eq_swap]⟩ }
-    have hadj (a b : V) : M.Adj a b ↔ s(a, b) ∈ t := Iff.rfl
-    have hverts (v : V) : v ∈ M.verts ↔ ∃ e ∈ t, v ∈ e := Iff.rfl
-    have hM : M.edgeSet = t := by
-      ext e
-      induction e using Sym2.ind with
-      | _ a b => rw [Subgraph.mem_edgeSet, hadj, Finset.mem_coe]
-    refine ⟨M, ⟨fun v hv ↦ ?_, by rw [hM, Set.ncard_coe_finset]⟩, hM⟩
-    obtain ⟨e, he, hv⟩ := (hverts v).1 hv
-    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
-    refine ⟨w, (hadj v w).2 he, fun w' hw' ↦ ?_⟩
-    replace hw' : s(v, w') ∈ t := (hadj v w').1 hw'
-    by_contra hne
-    have hne' : s(v, w') ≠ s(v, w) := fun h ↦ hne (Sym2.congr_right.1 h)
-    exact Finset.disjoint_left.1
-      (hdisj (Finset.mem_coe.2 hw') (Finset.mem_coe.2 he) hne')
-      (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _)) (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
+      rw [← Finset.card_biUnion_eq_sum_card_iff, hcov, hsum]
+    obtain ⟨M, hM, hMt⟩ := exists_isMatching_edgeSet_eq ht hdisj
+    exact ⟨M, ⟨hM, by rw [hMt, Set.ncard_coe_finset]⟩, hMt⟩
 
 /-! ### Coefficients, degree and leading coefficient -/
 
