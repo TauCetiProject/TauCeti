@@ -41,8 +41,10 @@ noncomputable def tensorRegularHomEquiv :
 theorem tensorRegularHomEquiv_symm_apply
     (f : of M.left M.left ⟶ (M.tensorFunctor h).obj (of M.right M.right)) :
     (tensorRegularHomEquiv h).symm f = rid ℤ M.right M.carrier (f.hom.hom 1) := by
-  simp [tensorRegularHomEquiv, ModuleCat.homSelfLinearEquiv_apply]
-  rfl
+  let X := (M.tensorFunctor h).obj (of M.right M.right)
+  -- The induced-category equivalence sends f to the underlying module map f.hom.
+  change rid ℤ M.right M.carrier (ModuleCat.homSelfLinearEquiv ℕ X.obj f.hom) = _
+  rw [ModuleCat.homSelfLinearEquiv_apply]
 
 @[simp]
 theorem tensorRegularHomEquiv_apply (m : M.carrier) (x : M.left) :

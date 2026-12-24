@@ -83,10 +83,6 @@ variable (h : M.FiniteLeft)
 private abbrev freeObj : Comma (M.tensorFunctor h) (𝟭 _) :=
   ⟨of M.right M.right, (M.tensorFunctor h).obj (of M.right M.right), 𝟙 _⟩
 
-private theorem indecomposable_sourceObj : Indecomposable (sourceObj h) :=
-  indecomposable_of_epi_of_left_regular (F := M.tensorFunctor h)
-    (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0)
-
 private def projectivePresentation :
     Presentation M (atSink (M.tensorFunctor h) (of M.left M.left)) (freeObj h) := by
   let F := M.tensorFunctor h
@@ -98,13 +94,16 @@ private def projectivePresentation :
       (fst_map_bijective_of_id F (of M.right M.right) Y))
   let e : (X ⟶ Y) ≃+ (X.right ⟶ Y.right) := AddEquiv.ofBijective (snd F (𝟭 _)).mapAddHom
     (snd_map_bijective_of_isInitial hz.isInitial (F.map_isZero hz).isInitial)
+  -- The additive equivalence projects a comma morphism to its right component.
+  have he (f : X ⟶ Y) : e f = f.right := rfl
   refine ⟨sinkEnd h, (regularEnd M.right).trans r.symm,
     (tensorRegularHomEquiv h).trans e.symm, ?_, ?_⟩
   · intro a x
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_smul]
-    have hl := sinkEnd_right h (MulOpposite.op a)
-    exact (congrArg₂ (fun f g ↦ f ≫ g) hl (e.apply_symm_apply (tensorRegularHomEquiv h x))).symm
+    -- Project the composite and evaluate the inverse on the tensor map.
+    change _ = e ((sinkEnd h (MulOpposite.op a)).asHom ≫ e.symm (tensorRegularHomEquiv h x))
+    rw [he, Comma.comp_right, sinkEnd_right, ← he, e.apply_symm_apply]
   · intro b x
     let f := (r.symm (regularEnd M.right (MulOpposite.op b))).asHom
     have hl : f.left = (regularEnd M.right (MulOpposite.op b)).asHom :=
@@ -114,8 +113,9 @@ private def projectivePresentation :
     have hr : F.map f.left = f.right := by simpa [Y, freeObj, F] using f.w
     apply e.injective
     rw [AddEquiv.trans_apply, e.apply_symm_apply, tensorRegularHomEquiv_op_smul]
-    exact (congrArg₂ (fun g k ↦ g ≫ k) (e.apply_symm_apply (tensorRegularHomEquiv h x))
-      (hr.symm.trans (congrArg F.map hl))).symm
+    -- The right scalar in the presentation acts by the lift f.
+    change _ = e (e.symm (tensorRegularHomEquiv h x) ≫ f)
+    rw [he, Comma.comp_right, ← he, e.apply_symm_apply, ← hr, hl]
 
 section
 
@@ -129,7 +129,6 @@ local notation "A" => sourceObj h₁
 local notation "B" => sourceObj h₂
 
 private def reflectedEnd : M.leftᵐᵒᵖ ≃+* End ((T).obj A) := by
-  have : Epi (A).hom := inferInstanceAs (Epi (0 : (G).obj (of M.left M.left) ⟶ 0))
   let := normalEpiOfEpi (A).hom
   refine (sourceEnd h₁).trans (RingEquiv.ofBijective ((T).mapEndRingHom A) ?_)
   rw [Functor.mapEndRingHom_bijective_iff]
@@ -206,9 +205,7 @@ private theorem reflected_source_index (hr : M.FiniteRight)
     (indecomposableIndexEquiv _ ((finite_indecomposable_rightDual_iff h hr).mpr hf)
       (toSkeleton ⟨_, hi⟩)).val + 2 = Nat.card (M.IndecomposableClasses h) := by
   have hs := indecomposable_sourceObj h
-  have he : Epi (sourceObj h).hom :=
-    inferInstanceAs (Epi (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0))
-  have hp := (indecomposableIndexEquiv_pos_iff_epi h hf hs).mpr he
+  have hp := (indecomposableIndexEquiv_pos_iff_epi h hf hs).mpr inferInstance
   have hd := reflectionIndexEquiv_add_of_le h hf 1 (toSkeleton ⟨_, hs⟩) hp
   rw [reflectionIndexEquiv_apply, rightDualIterateIndecomposableEquiv_succ_apply h hf 0,
     rightDualIterateIndecomposableEquiv_zero] at hd
@@ -216,7 +213,7 @@ private theorem reflected_source_index (hr : M.FiniteRight)
   rw [← heq]
   exact (congrArg Nat.succ hd).trans
     (indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hs
-      (by simp [sourceObj, Prod.ext_iff]))
+      (dimensionVector_sourceObj h))
 
 private def reflectPresentation
     (hd : ∀ i : ℕ, (rightDual^[i] M).FiniteLeft ∧ (rightDual^[i] M).FiniteRight) (k : ℕ)
@@ -280,14 +277,12 @@ theorem nonempty_iso_rightDualIterate_card :
   have hs := finiteRight_of_finite_indecomposable h₁ hf₁
   have hf₂ := (finite_indecomposable_rightDual_iff h₁ hs).mpr hf₁
   have h₂ := M.rightDual.finiteLeft_rightDual_iff.mpr hs
-  have he : Epi (sourceObj h₁).hom := inferInstanceAs
-    (Epi (0 : (M.rightDual.tensorFunctor h₁).obj (of M.left M.left) ⟶ 0))
   have hx := (M.rightDual.tensorAdjunction h₁ hs).indecomposable_commaSinkReflection_obj_of_epi
     (indecomposable_sourceObj h₁)
   have hy := indecomposable_sourceObj h₂
   have ix := reflected_source_index h₁ hf₁ hs hx
   have iy := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h₂ hf₂ hy
-    (by simp [sourceObj, Prod.ext_iff])
+    (dimensionVector_sourceObj h₂)
   have iy' := iy.trans ((Nat.card_congr (rightDualIndecomposableEquiv h₁ hs)).symm.trans ix.symm)
   rw [Nat.card_congr (rightDualIndecomposableEquiv h hr), ← ix,
     Function.iterate_succ_apply, Function.iterate_succ_apply]

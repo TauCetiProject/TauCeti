@@ -39,6 +39,19 @@ noncomputable section
 abbrev sourceObj : Comma (M.tensorFunctor h) (𝟭 _) :=
   ⟨of M.right M.right, 0, 0⟩
 
+/-- The regular object at the source is indecomposable. -/
+theorem indecomposable_sourceObj : Indecomposable (sourceObj h) :=
+  indecomposable_of_epi_of_left_regular (F := M.tensorFunctor h)
+    (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0)
+
+@[simp]
+theorem dimensionVector_sourceObj : (sourceObj h).dimensionVector = (1, 0) := by
+  simp [sourceObj, Prod.ext_iff]
+
+instance : Epi (sourceObj h).hom :=
+  -- The structure map of the source object has zero target.
+  inferInstanceAs (Epi (0 : (M.tensorFunctor h).obj (of M.right M.right) ⟶ 0))
+
 private def sourceProjection :
     End (sourceObj h) ≃+* End (of M.right M.right) := by
   have hz : IsZero (sourceObj h).right := isZero_zero _
@@ -56,6 +69,12 @@ theorem sourceEnd_left (b : M.rightᵐᵒᵖ) :
   simpa only [sourceEnd, RingEquiv.trans_apply, sourceProjection, RingEquiv.ofBijective_apply,
     Functor.mapEndRingHom_apply_asHom, fst_map] using
       congrArg End.asHom ((sourceProjection h).apply_symm_apply (regularEnd M.right b))
+
+@[simp]
+theorem sourceEnd_symm_apply (f : End (sourceObj h)) :
+    (sourceEnd h).symm f = MulOpposite.op (f.asHom.left.hom.hom 1) := by
+  rw [sourceEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
+    sourceProjection, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom, fst_map]
 
 private def sinkProjection :
     End (atSink (M.tensorFunctor h) (of M.left M.left)) ≃+* End (of M.left M.left) := by
@@ -76,6 +95,12 @@ theorem sinkEnd_right (a : M.leftᵐᵒᵖ) :
   simpa only [sinkEnd, RingEquiv.trans_apply, sinkProjection, RingEquiv.ofBijective_apply,
     Functor.mapEndRingHom_apply_asHom, snd_map] using
       congrArg End.asHom ((sinkProjection h).apply_symm_apply (regularEnd M.left a))
+
+@[simp]
+theorem sinkEnd_symm_apply (f : End (atSink (M.tensorFunctor h) (of M.left M.left))) :
+    (sinkEnd h).symm f = MulOpposite.op (f.asHom.right.hom.hom 1) := by
+  rw [sinkEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
+    sinkProjection, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom, snd_map]
 
 end
 
@@ -99,12 +124,9 @@ theorem nonempty_ringEquiv_right_left_rightDualIterate (k : ℕ)
     (hk : k + 1 = Nat.card (M.IndecomposableClasses h)) :
     Nonempty (M.right ≃+* (rightDual^[k] M).left) := by
   have hf := Nat.finite_of_card_ne_zero (hk.symm.trans_ne (Nat.succ_ne_zero _))
-  let F := M.tensorFunctor h
-  let X := sourceObj h
-  have hX : Indecomposable X :=
-    indecomposable_of_epi_of_left_regular (F := F) (0 : F.obj (of M.right M.right) ⟶ 0)
+  have hX := indecomposable_sourceObj h
   have hi := indecomposableIndexEquiv_add_one_eq_card_of_dimensionVector_eq_source h hf hX
-    (by simp [X, sourceObj, Prod.ext_iff])
+    (dimensionVector_sourceObj h)
   obtain ⟨e⟩ := nonempty_ringEquiv_end_mulOpposite_left_rightDualIterate
     h hf hX k (Nat.succ.inj (hk.trans hi.symm))
   exact ⟨RingEquiv.unop ((sourceEnd h).trans e)⟩
