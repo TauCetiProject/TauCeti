@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
@@ -201,12 +202,6 @@ theorem upperDensity_le_exp_mul_densityRatio [IsFiniteMeasureOnCompacts V] (hW :
           (one_le_exp (mul_nonneg Λ.coe_nonneg hσ.1.le)))
     _ ≤ _ := monotoneOn_exp_mul_densityRatio hW hδ ⟨hσ.1, hσ.2.trans hρ.2⟩ hρ hσ.2.le
 
-/-- The factors `e^{-a}` and `e^a` cancel in `ℝ≥0∞`. -/
-private theorem ofReal_exp_neg_mul_ofReal_exp_mul (a : ℝ) (b : ℝ≥0∞) :
-    ENNReal.ofReal (exp (-a)) * (ENNReal.ofReal (exp a) * b) = b := by
-  rw [← mul_assoc, ← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add, neg_add_cancel, exp_zero,
-    ENNReal.ofReal_one, one_mul]
-
 /-- Near a point `x ∈ W` at which `‖δV‖ ≤ Λ ‖V‖` on all small balls, the bound holds on the balls
 of radius below some `ρ₀ > 0` with `B_ρ₀(x) ⊆ W`. -/
 private theorem exists_pos_ball_subset_forall_firstVariationMass_le (hx : x ∈ W)
@@ -234,7 +229,7 @@ theorem hasDensity_upperDensity [IsFiniteMeasureOnCompacts V] (hx : x ∈ W)
   have hL := ENNReal.Tendsto.mul hexp (Or.inl one_ne_zero) hg (Or.inr ENNReal.one_ne_top)
   rw [one_mul] at hL
   have hd : (weight V).HasDensity k x _ := Measure.hasDensity_iff.2 <| hL.congr fun ρ ↦
-    ofReal_exp_neg_mul_ofReal_exp_mul _ _
+    ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
   rwa [hd.upperDensity_eq]
 
 /-- **Finiteness of the density.** If `x ∈ W` and `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for all small
@@ -505,7 +500,7 @@ theorem le_weight_ball_of_le_upperDensity [IsFiniteMeasureOnCompacts V] (hW : ba
         mul_assoc _ _ _
     _ ≤ ENNReal.ofReal (exp (-(Λ * ρ))) * (ENNReal.ofReal (exp (Λ * ρ)) * weight V (ball x ρ)) :=
         by gcongr
-    _ = weight V (ball x ρ) := ofReal_exp_neg_mul_ofReal_exp_mul _ _
+    _ = weight V (ball x ρ) := ENNReal.ofReal_exp_neg_mul_ofReal_exp_mul _ _
 
 /-- **The density is at least `1` on the support** (Simon, *Lectures on Geometric Measure
 Theory*, 17.9, for rectifiable varifolds). Let `U ⊆ W` be open, with `‖δV‖(B) ≤ Λ ‖V‖(B)` for
