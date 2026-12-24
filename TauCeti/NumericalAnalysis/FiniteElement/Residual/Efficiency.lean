@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
-import TauCeti.Analysis.BoundedVariation.Simplex
+import Mathlib.Geometry.Euclidean.Volume.Basic
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Geometry.Euclidean.Altitude
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
@@ -251,19 +252,10 @@ private theorem Setting.abs_residual_le (H : Setting σ Lam k M D q a f u uh) {m
 private theorem eq_of_range_points_subset {i j : Fin M.numCells}
     (h : range (M.cell i).points ⊆ range (M.cell j).points) : i = j := by
   by_contra hij
-  have hv : M.cellVertices i = M.cellVertices j :=
-    Finset.eq_of_subset_of_card_le (by rwa [← Finset.coe_subset, coe_cellVertices,
-      coe_cellVertices]) (by simp)
-  have hr : range (M.cell i).points = range (M.cell j).points := by
-    rw [← coe_cellVertices, hv, coe_cellVertices]
-  have hK : (M.cell i).closedInterior = (M.cell j).closedInterior := by
-    rw [← Affine.Simplex.convexHull_eq_closedInterior, hr,
-      Affine.Simplex.convexHull_eq_closedInterior]
-  have hd : Disjoint (M.cell i).interior (M.cell j).interior := M.disjoint_interior hij
-  rw [← (M.cell i).coe_cellOpen_eq_interior (M.affineSpan_cell_eq_top i),
-    ← (M.cell j).coe_cellOpen_eq_interior (M.affineSpan_cell_eq_top j),
-    Affine.Simplex.coe_cellOpen, Affine.Simplex.coe_cellOpen, hK, disjoint_self] at hd
-  exact ((M.cell j).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty hd
+  have hK : (M.cell i).closedInterior ⊆ (M.cell j).closedInterior := by
+    simpa only [Affine.Simplex.convexHull_eq_closedInterior] using convexHull_mono (𝕜 := ℝ) h
+  exact ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin).ne_empty
+    ((M.disjoint_interior_closedInterior hij).eq_bot_of_le (interior_mono hK))
 
 /-- A function vanishing on the boundary facets vanishes on the frontier of the mesh domain. -/
 private theorem eqOn_zero_frontier {v : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -456,14 +448,13 @@ private theorem setIntegral_normalFluxJump_eq (D : Fin M.numCells → Matrix (Fi
         polynomialEvalₗ (Fin d) (M.normalFluxJump D q j c) x * v x ∂μHE[d - 1] =
       ∫ x in ((M.cell i).faceOpposite b).closedInterior,
         polynomialEvalₗ (Fin d) (M.normalFluxJump D q i b) x * v x ∂μHE[d - 1] := by
-  have h₁ : M.neighbor i b = some j := by rw [neighbor_def, h, Option.map_some]
-  have h₂ : M.neighbor j c = some i := by
-    rw [neighbor_def, M.neighborFacet_eq_some_symm h, Option.map_some]
+  have h₁ := M.neighbor_eq_some_of_neighborFacet_eq_some h
+  have h₂ := M.neighbor_eq_some_of_neighborFacet_eq_some (M.neighborFacet_eq_some_symm h)
   simp only [M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h,
     polynomialEvalₗ_normalFluxJump D q h₁, polynomialEvalₗ_normalFluxJump D q h₂,
     M.facetNormal_eq_neg_of_neighborFacet_eq_some h]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [normalComp_def, PiLp.neg_apply, neg_mul, Finset.sum_neg_distrib]
+  simp only [normalComp_neg_dir]
   ring
 
 /-- If `v` vanishes on every facet other than `(i, b)` and its partner, testing the jumps with `v`
@@ -484,19 +475,18 @@ private theorem sum_setIntegral_normalFluxJump_eq (D : Fin M.numCells → Matrix
   simp only [setIntegral_normalFluxJump_eq D q h]
   ring
 
-omit [NeZero d] in
 /-- The volume of a cell is at most its diameter times the measure of a facet. -/
-private theorem measureReal_le_cellDiam_mul [NeZero d] (hd : 2 ≤ d)
+private theorem measureReal_le_cellDiam_mul
     (K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (b : Fin (d + 1)) :
     volume.real K.closedInterior ≤
       K.cellDiam * μHE[d - 1].real (K.faceOpposite b).closedInterior := by
-  have h := K.natCast_mul_measureReal_closedInterior finrank_euclideanSpace_fin hd b
   obtain ⟨c, hc⟩ := exists_ne b
   have hh : K.height b ≤ K.cellDiam := (K.height_le_dist hc.symm).trans
     (K.dist_le_cellDiam (K.point_mem_closedInterior _) (K.point_mem_closedInterior _))
-  calc volume.real K.closedInterior ≤ d * volume.real K.closedInterior :=
-        le_mul_of_one_le_left measureReal_nonneg (by exact_mod_cast one_le_two.trans hd)
-    _ ≤ _ := by rw [h]; gcongr
+  rw [← K.volume_eq_volume_real_closedInterior finrank_euclideanSpace_fin, K.volume_eq b,
+    Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior]
+  exact mul_le_mul_of_nonneg_right ((mul_le_of_le_one_left (K.height_pos b).le
+    d.cast_inv_le_one).trans hh) measureReal_nonneg
 
 /-- If a simplex shares a facet with a shape-regular simplex, its diameter is at least that of the
 latter up to the shape constant. -/
@@ -517,11 +507,9 @@ omit [NeZero d] in
 /-- Closed simplices have finite Hausdorff measure in their dimension. -/
 private theorem euclideanHausdorffMeasure_closedInterior_ne_top {n : ℕ}
     (K : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) n) : μHE[n] K.closedInterior ≠ ⊤ := by
-  have h := (memLp_one_iff_integrable.1
-    (K.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-      (f := fun _ ↦ (1 : ℝ)) continuousOn_const 1))
-  rw [integrable_const_iff_isFiniteMeasure one_ne_zero, isFiniteMeasure_restrict] at h
-  exact h
+  simpa [lt_top_iff_ne_top] using
+    K.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior
+      (f := fun _ ↦ (1 : ℝ)) continuousOn_const
 
 /-- A function vanishing on every face that does not contain the interior facet `(i, b)` vanishes on
 all cells and facets other than those containing it, and on the frontier. -/
@@ -546,7 +534,7 @@ private theorem eqOn_zero_of_facet_bubble {i j : Fin M.numCells} {b c : Fin (d +
     by_cases hli : l = i
     · simp [hli]
     · have h₁ := M.neighbor_eq_some_iff.2 ⟨hli, hsub⟩
-      rw [neighbor_def, h, Option.map_some, Option.some_inj] at h₁
+      rw [M.neighbor_eq_some_of_neighborFacet_eq_some h, Option.some_inj] at h₁
       simp [← h₁]
   · have hne := M.neighborFacet_eq_none_iff.2 he
     refine hfacet l e (fun h' ↦ ?_) (fun h' ↦ ?_) <;> obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 h'
@@ -634,7 +622,7 @@ private theorem Setting.adjacent (H : Setting σ Lam k M D q a f u uh) {i j : Fi
   · rw [← he]
     exact (M.cell l).closedInterior_faceOpposite_subset_closedInterior e
   · rw [← Real.sqrt_mul (M.cell l).cellDiam_nonneg, ← he]
-    exact Real.sqrt_le_sqrt (measureReal_le_cellDiam_mul H.two_le _ e)
+    exact Real.sqrt_le_sqrt (measureReal_le_cellDiam_mul _ e)
 
 /-- The bound of the jump over an interior facet by the two adjacent cells. -/
 private theorem exists_setting_normalFluxJump_le_pair (d : ℕ) [NeZero d] (k : ℕ) (σ : ℝ) {Lam : ℝ}
@@ -696,15 +684,17 @@ private theorem exists_setting_cellResidual_le_dataOsc (d : ℕ) [NeZero d] (k :
           C * ((∫ x in (M.cell i).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2) +
             (M.cell i).cellDiam ^ 2 * dataOsc (k - 1) (M.cell i) f) := by
   obtain ⟨C, hC0, hC⟩ := exists_setting_cellResidual_le d k σ hLam
-  refine ⟨C, hC0, fun {M D q a f u uh} H i ↦ le_of_forall_pos_le_add fun ε hε ↦ ?_⟩
-  have hc : 0 ≤ C * (M.cell i).cellDiam ^ 2 := by positivity
-  obtain ⟨p, hp, hlt⟩ := exists_setIntegral_sub_sq_lt_dataOsc_add (l := k - 1) (M.cell i) f
-    (by positivity : 0 < ε / (C * (M.cell i).cellDiam ^ 2 + 1))
-  have h1 := mul_le_mul_of_nonneg_left hlt.le hc
-  have h2 : C * (M.cell i).cellDiam ^ 2 * (ε / (C * (M.cell i).cellDiam ^ 2 + 1)) ≤ ε := by
-    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-    nlinarith
-  linarith [hC H i p hp]
+  refine ⟨C, hC0, fun {M D q a f u uh} H i ↦ ?_⟩
+  -- The bound for every polynomial `p` passes to the infimum over `p`.
+  have hmap := Monotone.map_ciInf_of_continuousAt
+    (f := fun t : ℝ ↦ C * ((∫ x in (M.cell i).closedInterior, ‖W1p.gradient (u - uh) x‖ ^ 2) +
+      (M.cell i).cellDiam ^ 2 * t))
+    (g := fun p : polynomialsDegLE (Fin d) (k - 1) ↦
+      ∫ x in (M.cell i).closedInterior, (f x - (p : EuclideanSpace ℝ (Fin d) → ℝ) x) ^ 2)
+    (by fun_prop) (fun s t hst ↦ by dsimp only; gcongr)
+    ⟨0, forall_mem_range.2 fun _ ↦ integral_nonneg fun _ ↦ sq_nonneg _⟩
+  rw [dataOsc_def]
+  exact (le_ciInf fun p : polynomialsDegLE (Fin d) (k - 1) ↦ hC H i p p.property).trans_eq hmap.symm
 
 /-- **The flux jumps.** On a facet the jump of the normal flux is bounded by the energy norm of the
 error and the data oscillation on the facet patch. -/
@@ -734,7 +724,7 @@ private theorem exists_setting_normalFluxJump_le (d : ℕ) [NeZero d] (k : ℕ) 
   | some p =>
     have hsub : ({i, p.1} : Finset _) ⊆ M.facetPatch i :=
       Finset.insert_subset (M.self_mem_facetPatch i) (Finset.singleton_subset_iff.2
-        (M.mem_facetPatch.2 (Or.inr ⟨b, by rw [neighbor_def, h, Option.map_some]⟩)))
+        (M.mem_facetPatch.2 (Or.inr ⟨b, M.neighbor_eq_some_of_neighborFacet_eq_some h⟩)))
     refine (hC₂ H h).trans ?_
     rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left ?_ hC₂0

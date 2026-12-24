@@ -95,13 +95,6 @@ theorem dataOsc_le {p : EuclideanSpace ℝ (Fin d) → ℝ} (hp : p ∈ polynomi
       ∫ x in K.closedInterior, (f x - (p : EuclideanSpace ℝ (Fin d) → ℝ) x) ^ 2)
     ⟨0, by rintro _ ⟨_, rfl⟩; exact integral_nonneg fun _ ↦ sq_nonneg _⟩ ⟨p, hp⟩
 
-/-- Some admissible polynomial attains the data oscillation up to any positive error. -/
-theorem exists_setIntegral_sub_sq_lt_dataOsc_add {ε : ℝ} (hε : 0 < ε) :
-    ∃ p ∈ polynomialsDegLE (Fin d) l,
-      ∫ x in K.closedInterior, (f x - p x) ^ 2 < dataOsc l K f + ε := by
-  obtain ⟨p, hp⟩ := exists_lt_of_ciInf_lt (lt_add_of_pos_right (dataOsc l K f) hε)
-  exact ⟨p, p.property, hp⟩
-
 variable {f} in
 /-- The oscillation of a polynomial of the comparison degree vanishes. -/
 theorem dataOsc_eq_zero_of_mem_polynomialsDegLE (hf : f ∈ polynomialsDegLE (Fin d) l) :

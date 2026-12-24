@@ -176,16 +176,11 @@ theorem sum_setIntegral_normalComp_eq_sum_normalFluxJump
       simp [hv0 ((M.neighborFacet_eq_none_iff.1 h).closedInterior_subset_frontier hx)]
   have hint (p : Fin M.numCells × Fin (d + 1)) (s : Fin d → MvPolynomial (Fin d) ℝ)
       (n : EuclideanSpace ℝ (Fin d)) : IntegrableOn (fun x ↦ normalComp s n x * v x)
-        ((M.cell p.1).faceOpposite p.2).closedInterior μHE[d - 1] := by
-    have hsub := ((M.cell p.1).closedInterior_faceOpposite_subset_closedInterior p.2).trans
-      (M.closedInterior_subset_domain p.1)
-    have hc : Continuous fun x ↦ normalComp s n x := by
-      simp only [normalComp_def]
-      exact continuous_finsetSum _ fun l _ ↦
-        continuous_const.mul ((s l).contDiff_polynomialEvalₗ (n := 0)).continuous
-    exact memLp_one_iff_integrable.1 (((M.cell p.1).faceOpposite p.2)
-      |>.memLp_euclideanHausdorffMeasure_of_continuousOn_closedInterior
-        (hc.continuousOn.mul (hv.mono hsub)) 1)
+        ((M.cell p.1).faceOpposite p.2).closedInterior μHE[d - 1] :=
+    Affine.Simplex.integrableOn_euclideanHausdorffMeasure_of_continuousOn_closedInterior _
+      ((continuous_normalComp s n).continuousOn.mul (hv.mono
+        (((M.cell p.1).closedInterior_faceOpposite_subset_closedInterior p.2).trans
+          (M.closedInterior_subset_domain p.1))))
   have hjump (p : Fin M.numCells × Fin (d + 1)) :
       ∫ x in ((M.cell p.1).faceOpposite p.2).closedInterior,
           polynomialEvalₗ (Fin d) (M.normalFluxJump D q p.1 p.2) x * v x ∂μHE[d - 1] =
@@ -194,12 +189,11 @@ theorem sum_setIntegral_normalComp_eq_sum_normalFluxJump
     cases h : M.neighborFacet p.1 p.2 with
     | none => simp [normalFluxJump_eq_zero D q (M.neighborFacet_eq_none_iff.1 h)]
     | some r =>
-      have hn : M.neighbor p.1 p.2 = some r.1 := by rw [neighbor_def, h, Option.map_some]
-      simp only [polynomialEvalₗ_normalFluxJump D q hn, sub_mul, Option.elim_some]
+      simp only [polynomialEvalₗ_normalFluxJump D q (M.neighbor_eq_some_of_neighborFacet_eq_some h),
+        sub_mul, Option.elim_some]
       rw [integral_sub (hint p _ _) (hint p _ _), sub_eq_add_neg, ← integral_neg]
       simp only [g, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h,
-        M.facetNormal_eq_neg_of_neighborFacet_eq_some h]
-      simp [normalComp_def]
+        M.facetNormal_eq_neg_of_neighborFacet_eq_some h, normalComp_neg_dir, neg_mul]
   have hcomm := M.sum_elim_neighborFacet_comm fun p _ ↦ g p
   rw [← Fintype.sum_prod_type' (f := fun i a ↦ g (i, a)), ← Fintype.sum_prod_type' (f := fun i a ↦
     ∫ x in ((M.cell i).faceOpposite a).closedInterior,

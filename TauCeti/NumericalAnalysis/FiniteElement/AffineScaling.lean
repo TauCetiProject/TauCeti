@@ -16,6 +16,7 @@ import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Affine scaling between the reference simplex and a cell
@@ -339,10 +340,11 @@ theorem measureReal_closedInterior_eq :
     volume.real K.closedInterior =
       |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
         volume.real (fullSimplex n) := by
-  rw [← K.cellMap_image_fullSimplex, coe_cellMap_eq_comp, image_comp, measureReal_def,
-    measureReal_def, image_add_right, measure_preimage_add_right,
-    ← ContinuousLinearEquiv.coe_coe, Measure.addHaar_image_continuousLinearMap, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (abs_nonneg _)]
+  have hdet : (K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det =
+      LinearMap.det K.cellMap.linear :=
+    congrArg LinearMap.det (LinearMap.ext K.cellJacobian_apply)
+  rw [← K.cellMap_image_fullSimplex, measureReal_def, Measure.addHaar_image_affineMap,
+    ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _), hdet, measureReal_def]
 
 /-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
 to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is
