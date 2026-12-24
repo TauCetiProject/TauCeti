@@ -103,6 +103,23 @@ theorem periodInvariantsFilter_sup (ρ : Representation F G V) (l₁ l₂ : Filt
     ρ.periodInvariantsFilter B E (l₁ ⊔ l₂) =
       ρ.periodInvariantsFilter B E l₁ ⊓ ρ.periodInvariantsFilter B E l₂ := by ext x; simp
 
+/-- An `F`-linear map that intertwines `ρ₁` and `ρ₂` at `l`-almost every `g` sends
+`l`-invariant periods of `ρ₁` to `l`-invariant periods of `ρ₂` after base change to `B`. -/
+theorem baseChange_mem_periodInvariantsFilter {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    {l : Filter G} {f : V₁ →ₗ[F] V₂} (hf : ∀ᶠ g in l, ∀ v, f (ρ₁ g v) = ρ₂ g (f v))
+    {x : B ⊗[F] V₁} (hx : x ∈ ρ₁.periodInvariantsFilter B E l) :
+    f.baseChange B x ∈ ρ₂.periodInvariantsFilter B E l := by
+  rw [mem_periodInvariantsFilter_iff] at hx ⊢
+  filter_upwards [hx, hf] with g hg hfg
+  -- At such `g`, base change of `f` commutes with the two period actions.
+  have key (y : B ⊗[F] V₁) :
+      ρ₂.periodAction B g (f.baseChange B y) = f.baseChange B (ρ₁.periodAction B g y) := by
+    induction y using TensorProduct.inductionOn with
+    | tmul b v => simp [hfg]
+    | add y z hy hz => simp [hy, hz]
+  rw [key, hg]
+
 variable (B E) in
 /-- Fontaine's comparison map `B ⊗[E] D_{B,l}(V) → B ⊗[F] V` for periods fixed along `l`. -/
 def periodComparisonFilter (ρ : Representation F G V) (l : Filter G) :
@@ -247,9 +264,9 @@ theorem periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis
     -- The `R`-action on `V` preserves the periods, hence their `B`-span.
     have hc (a : R) : Set.MapsTo ((c a).toLinearMap.baseChange B)
         (Submodule.span B (P : Set (B ⊗[F] V))) (Submodule.span B (P : Set (B ⊗[F] V))) :=
-      Submodule.mapsTo_span fun y hy ↦ (σ.mem_periodInvariantsFilter_iff _).2 <| by
-        filter_upwards [(σ.mem_periodInvariantsFilter_iff _).1 hy] with g hg
-        rw [periodAction_baseChange, hg]
+      Submodule.mapsTo_span fun _ hy ↦ baseChange_mem_periodInvariantsFilter
+        (f := (c a).toLinearMap) (.of_forall fun g v ↦ congr($((c a).isIntertwining' g) v))
+        (SetLike.mem_coe.1 hy)
     have h1 (v : V) : (1 : B) ⊗ₜ[F] v ∈ Submodule.span B (P : Set (B ⊗[F] V)) := by
       have hvs : v ∈ Submodule.span R (s : Set V) := hs ▸ Submodule.mem_top
       induction hvs using Submodule.span_induction with

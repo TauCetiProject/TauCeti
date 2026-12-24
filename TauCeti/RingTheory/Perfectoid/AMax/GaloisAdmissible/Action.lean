@@ -107,6 +107,7 @@ def frobGal (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BM
   BMaxAwayPeriod.frobeniusAlgHom ℓ (periodRootSystem ℓ) ^ m * bMaxGaloisAlgHom ℓ s
 
 /-- Evaluation of the Frobenius–Galois algebra map. -/
+@[simp]
 theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
     frobGal ℓ m s x =
       (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ m) (bMaxGaloisAction ℓ s x) := by
@@ -122,6 +123,55 @@ theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl
       congrFun (congrArg (fun k : BMax ℓ → BMax ℓ ↦ k^[m])
         (funext (BMaxAwayPeriod.frobeniusAlgHom_apply ℓ (periodRootSystem ℓ)))) _
     _ = _ := (congrFun (RingHom.coe_pow f m) _).symm
+
+variable (ℓ) in
+/-- The scalar-linear Galois action of `1` is the identity. -/
+theorem bMaxGaloisAlgHom_one : bMaxGaloisAlgHom ℓ 1 = 1 :=
+  AlgHom.ext fun x ↦ by
+    rw [bMaxGaloisAlgHom_apply, map_one, RingHom.one_def, RingHom.id_apply, AlgHom.one_apply]
+
+/-- The scalar-linear Galois action is multiplicative. -/
+theorem bMaxGaloisAlgHom_mul (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :
+    bMaxGaloisAlgHom ℓ (s * t) = bMaxGaloisAlgHom ℓ s * bMaxGaloisAlgHom ℓ t :=
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.mul_apply, bMaxGaloisAlgHom_apply, bMaxGaloisAlgHom_apply, bMaxGaloisAlgHom_apply,
+      map_mul, RingHom.mul_def, RingHom.comp_apply]
+
+/-- Powers of Frobenius commute with the Galois action on `B_max`. -/
+theorem frobenius_pow_bMaxGaloisAction (n : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (y : BMax ℓ) :
+    (BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ n) (bMaxGaloisAction ℓ s y) =
+      bMaxGaloisAction ℓ s ((BMaxAwayPeriod.frobenius ℓ (periodRootSystem ℓ) ^ n) y) := by
+  induction n with
+  | zero => rw [pow_zero, RingHom.one_def, RingHom.id_apply, RingHom.id_apply]
+  | succ n ih =>
+    rw [pow_succ', RingHom.mul_def, RingHom.comp_apply, RingHom.comp_apply, ih,
+      bMaxGaloisAction_apply, bMaxGaloisAction_apply, BMaxAwayPeriod.frobenius_mapMonoidHom]
+
+variable (ℓ) in
+/-- `φ ^ 0 ∘ 1` is the identity. -/
+theorem frobGal_zero_one : frobGal ℓ 0 1 = 1 :=
+  AlgHom.ext fun x ↦ by
+    rw [frobGal_apply, pow_zero, map_one, RingHom.one_def, RingHom.id_apply, RingHom.id_apply,
+      AlgHom.one_apply]
+
+/-- `(φ ^ m ∘ s) ∘ (φ ^ n ∘ t) = φ ^ (m + n) ∘ (s * t)`, since Frobenius commutes with the Galois
+action. -/
+theorem frobGal_mul (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) :
+    frobGal ℓ m s * frobGal ℓ n t = frobGal ℓ (m + n) (s * t) :=
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.mul_apply, frobGal_apply, frobGal_apply, frobGal_apply,
+      ← frobenius_pow_bMaxGaloisAction n s, pow_add, map_mul, RingHom.mul_def, RingHom.mul_def,
+      RingHom.comp_apply, RingHom.comp_apply]
+
+/-- Composing two operators `φ ^ m (s) ⊗ a` and `φ ^ n (t) ⊗ b` of `B_max ⊗ V`. -/
+theorem map_frobGal_map_frobGal (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)
+    (a b : V →ₗ[ℤ_[ℓ]] V) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
+    TensorProduct.map (frobGal ℓ m s).toLinearMap a
+        (TensorProduct.map (frobGal ℓ n t).toLinearMap b x) =
+      TensorProduct.map (frobGal ℓ (m + n) (s * t)).toLinearMap (a ∘ₗ b) x := by
+  rw [← frobGal_mul, ← LinearMap.comp_apply, ← TensorProduct.map_comp]
+  congr 2
 
 /-- The action of `g` on `B_max ⊗ V` through `j` is `frobGal ℓ 0 (j g) ⊗ ρ g`. -/
 theorem periodAction_bMaxAction_apply (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))

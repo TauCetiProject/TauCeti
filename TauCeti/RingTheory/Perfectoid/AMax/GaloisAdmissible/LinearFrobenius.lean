@@ -31,6 +31,8 @@ Weil–Deligne representation.
   potentially `B_max`-admissible.
 * `TauCeti.GaloisRep.IsLinearFrob.baseChange_apply`: maps out of a potentially `B_max`-admissible
   representation that are equivariant at `s` and near `1` intertwine the linear Frobenius operators.
+* `TauCeti.GaloisRep.IsLinearFrob.mul`, `TauCeti.GaloisRep.IsLinearFrob.pow`: for `Γ` a group,
+  linear Frobenius operators compose along `(s, m) * (t, n) = (s * t, m + n)`.
 * `TauCeti.GaloisRep.isKilledBy_iff_exists`: `IsKilledBy` without the choice of `linearFrob`.
 
 ## References
@@ -106,9 +108,16 @@ theorem baseChange_mem_potentialPeriods
     (hf : ∀ᶠ g in (𝓝 1).comap j, ∀ v, f (ρ g v) = ρ' g (f v))
     {d : BMax ℓ ⊗[ℤ_[ℓ]] V} (hd : d ∈ potentialPeriods j ρ) :
     f.baseChange (BMax ℓ) d ∈ potentialPeriods j ρ' := by
-  rw [mem_potentialPeriods_iff] at hd ⊢
-  exact (hd.and hf).mono fun g hg ↦
-    (baseChange_map_frobGal_apply hg.2 0 d).symm.trans (congrArg (f.baseChange (BMax ℓ)) hg.1)
+  let := bMaxAction j
+  have := smulCommClass_bMaxAction j
+  -- Potential periods are the period invariants along `(𝓝 1).comap j` for `bMaxAction j`.
+  have hd' := (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
+    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).1 hd
+  exact (Perfectoid.mem_dPcris_iff _ (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
+    (isPrimitiveRootSystem_periodRootSystem ℓ)) j).2 <|
+    (ρ'.mem_periodInvariantsFilter_iff (E := ℤ_[ℓ]) _).1 <|
+      Representation.baseChange_mem_periodInvariantsFilter hf
+        ((ρ.mem_periodInvariantsFilter_iff _).2 hd')
 
 /-- **The linear Frobenius is natural**: if `V` is potentially `B_max`-admissible, a map
 `f : V → W` that is equivariant at `s` and for the `g` with `j g` near `1` intertwines a linear
@@ -134,6 +143,56 @@ theorem isLinearFrob_one : IsLinearFrob j ρ 1 0 1 := fun d _ ↦ by
   let := bMaxAction j
   have := smulCommClass_bMaxAction j
   rw [← periodAction_bMaxAction_apply, Representation.periodAction_one_apply, one_apply_eq_self]
+
+section Group
+
+variable {G : Type*} [Group G]
+
+/-- For `t` in a group, `φ ^ n (j t) ⊗ ρ t` preserves the potential periods: it conjugates the
+open subgroups near `1` into each other. -/
+theorem map_frobGal_mem_potentialPeriods {j : G →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
+    {ρ : Representation ℤ_[ℓ] G V} (t : G) (n : ℕ) {d : BMax ℓ ⊗[ℤ_[ℓ]] V}
+    (hd : d ∈ potentialPeriods j ρ) :
+    TensorProduct.map (frobGal ℓ n (j t)).toLinearMap (ρ t) d ∈ potentialPeriods j ρ := by
+  rw [mem_potentialPeriods_iff] at hd ⊢
+  -- Conjugation by `t` maps `(𝓝 1).comap j` to itself.
+  have hconj : Tendsto (fun g ↦ t⁻¹ * g * t) ((𝓝 1).comap j) ((𝓝 1).comap j) := by
+    have hc : Tendsto (fun x ↦ (j t)⁻¹ * x * j t) (𝓝 1) (𝓝 1) := by
+      exact (by fun_prop : Continuous fun x : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ ↦
+        (j t)⁻¹ * x * j t).tendsto' 1 1 (by simp)
+    have hj : j ∘ (fun g ↦ t⁻¹ * g * t) = (fun x ↦ (j t)⁻¹ * x * j t) ∘ j := by
+      ext1 g; simp
+    exact tendsto_comap_iff.2 (hj ▸ hc.comp tendsto_comap)
+  filter_upwards [hconj.eventually hd] with g hg
+  calc TensorProduct.map (frobGal ℓ 0 (j g)).toLinearMap (ρ g)
+        (TensorProduct.map (frobGal ℓ n (j t)).toLinearMap (ρ t) d)
+      = TensorProduct.map (frobGal ℓ n (j t)).toLinearMap (ρ t)
+          (TensorProduct.map (frobGal ℓ 0 (j (t⁻¹ * g * t))).toLinearMap (ρ (t⁻¹ * g * t)) d) := by
+        rw [map_frobGal_map_frobGal, map_frobGal_map_frobGal, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, ← map_mul, ← map_mul, zero_add,
+          add_zero, show t * (t⁻¹ * g * t) = g * t by group]
+    _ = _ := by rw [hg]
+
+/-- Linear Frobenius operators compose: if `β` is one of `(s, m)` and `β'` one of `(t, n)`, then
+`β * β'` is one of `(s * t, m + n)`. -/
+theorem IsLinearFrob.mul {j : G →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
+    {ρ : Representation ℤ_[ℓ] G V} {s t : G} {m n : ℕ}
+    {β β' : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V)} (hβ : IsLinearFrob j ρ s m β)
+    (hβ' : IsLinearFrob j ρ t n β') : IsLinearFrob j ρ (s * t) (m + n) (β * β') := fun d hd ↦ by
+  rw [mul_apply_eq_comp, hβ' d hd, hβ _ (map_frobGal_mem_potentialPeriods t n hd),
+    map_frobGal_map_frobGal, ← Module.End.mul_eq_comp, ← map_mul, ← map_mul]
+
+/-- Powers of a linear Frobenius: if `β` is one of `(s, m)`, then `β ^ k` is one of
+`(s ^ k, m * k)`. -/
+theorem IsLinearFrob.pow {j : G →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)}
+    {ρ : Representation ℤ_[ℓ] G V} {s : G} {m : ℕ}
+    {β : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V)} (hβ : IsLinearFrob j ρ s m β) (k : ℕ) :
+    IsLinearFrob j ρ (s ^ k) (m * k) (β ^ k) := by
+  induction k with
+  | zero => rw [pow_zero, mul_zero, pow_zero]; exact isLinearFrob_one j ρ
+  | succ k ih => rw [pow_succ, mul_add, mul_one, pow_succ]; exact ih.mul hβ
+
+end Group
 
 variable {R : Type*} [Semiring R] [Module R V] [SMulCommClass R ℤ_[ℓ] V]
 
