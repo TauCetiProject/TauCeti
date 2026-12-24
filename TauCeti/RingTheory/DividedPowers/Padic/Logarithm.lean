@@ -14,7 +14,15 @@ import Mathlib.Tactic.LinearCombination
 
 We sum the images of the divided powers along a ring homomorphism. This covers both
 the completion map of a principal envelope and the identity on a completed ideal envelope.
-The double series proof below generalizes the principal envelope argument.
+
+The series `∑ n ≥ 0, (-1)^n n! γ_{n+1}(x)` converges in a complete `K`-adic target
+whenever `K` contains the image of a nonzero natural number `q`. Modulo `K^k`, the
+first `q^k` terms suffice. This includes every prime-adic completion, even at `2`.
+
+`DividedPowers.map_logOneAdd` gives naturality under divided-power morphisms with
+compatible continuous maps on the targets. In a separated target,
+`DividedPowers.logOneAdd_add_add_mul` gives the functional equation
+`log ((1 + x) (1 + y)) = log (1 + x) + log (1 + y)`.
 -/
 
 public noncomputable section
@@ -39,22 +47,26 @@ theorem logOneAdd_def (x : I) :
     γ.logOneAdd ι x = ∑' n : ℕ, ι ((-1 : D) ^ n * (n.factorial : D) * γ.dpow (n + 1) x) :=
   (rfl)
 
+@[simp]
+theorem logOneAdd_zero : γ.logOneAdd ι 0 = 0 := by
+  simp [logOneAdd_def, γ.dpow_eval_zero (Nat.succ_ne_zero _)]
+
 end
 
-variable [UniformSpace Dhat] [IsUniformAddGroup Dhat] [CompleteSpace Dhat] {p : ℕ}
-  (h : IsAdic (Ideal.span {(p : Dhat)})) (hp : p ≠ 0)
+variable [UniformSpace Dhat] [IsUniformAddGroup Dhat] [CompleteSpace Dhat]
+  {K : Ideal Dhat} (h : IsAdic K) {q : ℕ} (hq : q ≠ 0) (hqK : (q : Dhat) ∈ K)
 
-include h hp in
+include h hq hqK in
 /-- The logarithmic series converges in a complete adic target. -/
 theorem hasSum_logOneAdd (x : I) :
     HasSum (fun n : ℕ ↦ ι ((-1 : D) ^ n * (n.factorial : D) * γ.dpow (n + 1) x))
       (γ.logOneAdd ι x) := by
   apply Summable.hasSum
   simpa only [map_mul, map_pow, map_neg, map_one, map_natCast, mul_assoc, mul_left_comm] using
-    h.summable_natCast_factorial_mul hp (Ideal.mem_span_singleton_self (p : Dhat))
+    h.summable_natCast_factorial_mul hq hqK
       (fun n ↦ (-1 : Dhat) ^ n * ι (γ.dpow (n + 1) x))
 
-include h hp in
+include h hq hqK in
 /-- A continuous map commuting with a divided-power morphism preserves the logarithm. -/
 theorem map_logOneAdd {D' E : Type*} [CommRing D'] [CommRing E] [TopologicalSpace E]
     [T2Space E] {J : Ideal D'} {γ' : DividedPowers J} (ι' : D' →+* E)
@@ -65,10 +77,21 @@ theorem map_logOneAdd {D' E : Type*} [CommRing D'] [CommRing E] [TopologicalSpac
   symm
   rw [logOneAdd_def]
   apply HasSum.tsum_eq
-  refine ((γ.hasSum_logOneAdd ι h hp x).map g hg).congr_fun fun n ↦ ?_
+  refine ((γ.hasSum_logOneAdd ι h hq hqK x).map g hg).congr_fun fun n ↦ ?_
   simp only [Function.comp_apply, ← RingHom.comp_apply, comm]
   simp only [RingHom.comp_apply, map_mul, map_pow, map_neg, map_one, map_natCast,
     hf.map_dpow x.property]
+
+include h hq hqK in
+/-- Modulo `K^k`, any partial sum with at least `q^k` terms represents the logarithm. -/
+theorem logOneAdd_sub_sum_mem [T2Space Dhat] (x : I) {k N : ℕ} (hN : q ^ k ≤ N) :
+    γ.logOneAdd ι x - ι (∑ n ∈ range N,
+      (-1 : D) ^ n * (n.factorial : D) * γ.dpow (n + 1) x) ∈ K ^ k := by
+  have hs := h.tsum_natCast_factorial_mul_sub_sum_mem hq hqK
+    (fun n ↦ (-1 : Dhat) ^ n * ι (γ.dpow (n + 1) x))
+    (h.summable_natCast_factorial_mul hq hqK _) hN
+  simpa only [logOneAdd_def, map_sum, map_mul, map_pow, map_neg, map_one, map_natCast,
+    mul_assoc, mul_left_comm] using hs
 
 variable {γ ι}
 
@@ -116,15 +139,14 @@ end
 
 variable [T2Space Dhat] [IsTopologicalRing Dhat]
 
-include h hp
+include h hq hqK
 
 /-- `∑ i, (-1)^(i + j) (i + j)! γ_i(x)` is `(-1)^j j!` times the inverse of `(1 + x)^(j + 1)`. -/
 private theorem one_add_pow_mul_tsum_invTerm {x : D} (hx : x ∈ I)
     (j : ℕ) :
     (1 + ι x) ^ (j + 1) * ∑' i, invTerm γ ι x j i = (-1) ^ j * (j.factorial : Dhat) := by
   have hs (j : ℕ) : HasSum (invTerm γ ι x j) (∑' i, invTerm γ ι x j i) :=
-    (h.summable_natCast_factorial_add_mul hp
-      (Ideal.mem_span_singleton_self (p : Dhat)) j _).hasSum
+    (h.summable_natCast_factorial_add_mul hq hqK j _).hasSum
   induction j with
   | zero =>
     have h := (hasSum_nat_add_iff' 1).mpr (hs 0)
@@ -157,11 +179,11 @@ private def logDoubleTerm (γ : DividedPowers I) (ι : D →+* Dhat) (w x : D) (
 
 omit [T2Space Dhat] [IsTopologicalRing Dhat] in
 private theorem summable_logDoubleTerm (w x : D) : Summable (logDoubleTerm γ ι w x) := by
-  have : NonarchimedeanRing Dhat := h ▸ (Ideal.span {(p : Dhat)}).nonarchimedean
+  have : NonarchimedeanRing Dhat := h ▸ K.nonarchimedean
   refine NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero ?_
   refine h.hasBasis_nhds_zero.tendsto_right_iff.mpr fun k _ ↦ ?_
   refine Filter.eventually_cofinite.mpr
-    (((Set.finite_Iic (p ^ k)).prod (Set.finite_Iic (p ^ k))).subset ?_)
+    (((Set.finite_Iic (q ^ k)).prod (Set.finite_Iic (q ^ k))).subset ?_)
   rintro ⟨j, i⟩ hji
   by_contra hle
   simp only [Set.mem_prod, Set.mem_Iic, not_and_or, not_le] at hle
@@ -169,28 +191,27 @@ private theorem summable_logDoubleTerm (w x : D) : Summable (logDoubleTerm γ ι
   refine hji ?_
   simp only [logDoubleTerm, hn, logCoeff, SetLike.mem_coe]
   exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _
-    (Ideal.natCast_factorial_mem_pow _ hp
-      (Ideal.mem_span_singleton_self _) (by omega)))
+    (Ideal.natCast_factorial_mem_pow _ hq hqK (by omega)))
 
 omit [T2Space Dhat] in
 /-- The logarithmic series written with the coefficients `logCoeff`, indexed from `0`. -/
 private theorem hasSum_logCoeff_mul (x : I) :
     HasSum (fun n ↦ logCoeff Dhat n * ι (γ.dpow n x)) (logOneAdd γ ι x) := by
   refine (hasSum_nat_add_iff' 1).mp ?_
-  simpa [logCoeff, mul_assoc] using hasSum_logOneAdd γ ι h hp x
+  simpa [logCoeff, mul_assoc] using hasSum_logOneAdd γ ι h hq hqK x
 
 /-- Summing the double family along antidiagonals gives the logarithm of `1 + (w + x)`. -/
 private theorem hasSum_logDoubleTerm_add {w x : D} (hw : w ∈ I)
     (hx : x ∈ I) :
     HasSum (logDoubleTerm γ ι w x) (logOneAdd γ ι ⟨w + x, add_mem hw hx⟩) := by
-  have hF := (summable_logDoubleTerm h hp (γ := γ) (ι := ι) w x).hasSum
+  have hF := (summable_logDoubleTerm h hq hqK (γ := γ) (ι := ι) w x).hasSum
   have h1 : HasSum (logDoubleTerm γ ι w x ∘ Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd)
       (∑' ji, logDoubleTerm γ ι w x ji) := (Equiv.hasSum_iff _).mpr hF
   have hsum : HasSum (fun n : ℕ ↦ ∑ c : Finset.antidiagonal n, logDoubleTerm γ ι w x (c : ℕ × ℕ))
       (∑' ji, logDoubleTerm γ ι w x ji) :=
     h1.sigma fun n ↦ hasSum_fintype (fun c : Finset.antidiagonal n ↦ logDoubleTerm γ ι w x c)
   have he : ∑' ji, logDoubleTerm γ ι w x ji = logOneAdd γ ι ⟨w + x, add_mem hw hx⟩ := by
-    have hs := hasSum_logCoeff_mul (γ := γ) (ι := ι) h hp ⟨w + x, add_mem hw hx⟩
+    have hs := hasSum_logCoeff_mul (γ := γ) (ι := ι) h hq hqK ⟨w + x, add_mem hw hx⟩
     refine hsum.unique (hs.congr_fun fun n ↦ ?_)
     rw [Finset.sum_coe_sort (Finset.antidiagonal n) (logDoubleTerm γ ι w x),
       Finset.sum_congr rfl fun c hc ↦ by rw [logDoubleTerm, Finset.mem_antidiagonal.mp hc],
@@ -206,11 +227,10 @@ private theorem hasSum_logDoubleTerm_succ {x y : D} (hx : x ∈ I)
   have hw : ι (γ.dpow (j + 1) ((1 + x) * y)) =
       (1 + ι x) ^ (j + 1) * ι (γ.dpow (j + 1) y) := by
     rw [γ.dpow_mul hy, map_mul, map_pow, map_add, map_one]
-  have hs := (h.summable_natCast_factorial_add_mul hp
-      (Ideal.mem_span_singleton_self (p : Dhat)) j
+  have hs := (h.summable_natCast_factorial_add_mul hq hqK j
     fun i ↦ (-1) ^ (i + j) * ι (γ.dpow i x)).hasSum.mul_left
       (ι (γ.dpow (j + 1) ((1 + x) * y)))
-  have hS := one_add_pow_mul_tsum_invTerm (γ := γ) (ι := ι) h hp hx j
+  have hS := one_add_pow_mul_tsum_invTerm (γ := γ) (ι := ι) h hq hqK hx j
   simp only [invTerm] at hS
   convert hs.congr_fun fun i ↦ ?_ using 1
   · rw [hw]
@@ -223,30 +243,52 @@ omit [IsTopologicalRing Dhat] in
 variable (γ ι) in
 /-- **The functional equation of the logarithm.** For `x` and `y` in the divided-power
 ideal, `log ((1 + x) (1 + y)) = log (1 + x) + log (1 + y)`
-in the complete `p`-adic target. This holds for every prime, including `2`. -/
+in the complete separated `K`-adic target. -/
 theorem logOneAdd_add_add_mul (x y : I) :
     logOneAdd γ ι (x + y + (x : D) • y) = logOneAdd γ ι x + logOneAdd γ ι y := by
-  have : NonarchimedeanRing Dhat := h ▸ (Ideal.span {(p : Dhat)}).nonarchimedean
+  have : NonarchimedeanRing Dhat := h ▸ K.nonarchimedean
   -- Write `x + y + x y = w + x` with `w = (1 + x) y`, expand `γ_n(w + x)` binomially and sum the
   -- resulting double family first along antidiagonals, then column by column.
   have hw : (1 + (x : D)) * y ∈ I := Ideal.mul_mem_left _ _ y.property
-  have hF := hasSum_logDoubleTerm_add (γ := γ) (ι := ι) h hp hw x.property
-  have hcol := hF.prod_fiberwise fun j ↦ ((summable_logDoubleTerm h hp (γ := γ) (ι := ι)
+  have hF := hasSum_logDoubleTerm_add (γ := γ) (ι := ι) h hq hqK hw x.property
+  have hcol := hF.prod_fiberwise fun j ↦ ((summable_logDoubleTerm h hq hqK (γ := γ) (ι := ι)
     ((1 + (x : D)) * y) x).prod_factor j).hasSum
   have h0 : ∑' i, logDoubleTerm γ ι ((1 + (x : D)) * y) x (0, i) = logOneAdd γ ι x := by
-    refine ((hasSum_logCoeff_mul (γ := γ) (ι := ι) h hp x).congr_fun fun i ↦ ?_).tsum_eq
+    refine ((hasSum_logCoeff_mul (γ := γ) (ι := ι) h hq hqK x).congr_fun fun i ↦ ?_).tsum_eq
     rw [logDoubleTerm, zero_add, γ.dpow_zero hw, one_mul]
   have hsum : HasSum (fun j ↦ ∑' i, logDoubleTerm γ ι ((1 + (x : D)) * y) x (j, i))
       (logOneAdd γ ι x + logOneAdd γ ι y) := by
     refine (hasSum_nat_add_iff' 1).mp ?_
     simpa only [Finset.range_one, Finset.sum_singleton, h0, add_sub_cancel_left,
-      (hasSum_logDoubleTerm_succ (γ := γ) (ι := ι) h hp x.property y.property _).tsum_eq] using
-      hasSum_logOneAdd γ ι h hp y
+      (hasSum_logDoubleTerm_succ (γ := γ) (ι := ι) h hq hqK x.property y.property _).tsum_eq] using
+      hasSum_logOneAdd γ ι h hq hqK y
   rw [← hcol.unique hsum]
   congr 1
   apply Subtype.ext
   simp only [Submodule.coe_add, Submodule.coe_smul, smul_eq_mul]
   ring
+
+omit [IsTopologicalRing Dhat] in
+variable (γ ι) in
+/-- **The logarithm of a power.** If `z = (1 + x)^n - 1` for `x` in the divided-power
+ideal, then `log (1 + z) = n log (1 + x)`. -/
+theorem logOneAdd_eq_nsmul {x z : I} {n : ℕ}
+    (hzpow : (z : D) = (1 + (x : D)) ^ n - 1) :
+    γ.logOneAdd ι z = n • γ.logOneAdd ι x := by
+  induction n generalizing z with
+  | zero =>
+    rw [pow_zero, sub_self] at hzpow
+    rw [show z = 0 from Subtype.ext hzpow, logOneAdd_zero, zero_smul]
+  | succ n ih =>
+    obtain ⟨c, hc⟩ := sub_one_dvd_pow_sub_one (1 + (x : D)) n
+    have hmem : (1 + (x : D)) ^ n - 1 ∈ I := by
+      rw [hc, add_sub_cancel_left]
+      exact Ideal.mul_mem_right _ _ x.property
+    have hz : z = ⟨_, hmem⟩ + x + ((1 + (x : D)) ^ n - 1) • x := by
+      apply Subtype.ext
+      simp only [hzpow, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul]
+      ring
+    rw [hz, γ.logOneAdd_add_add_mul ι h hq hqK, ih rfl, succ_nsmul]
 
 end FunctionalEquation
 
