@@ -51,7 +51,7 @@ This follows Mathlib's construction of the monoidal structure on a full subcateg
   the left action of `C`;
 * `CategoryTheory.ObjectProperty.fullSubcategoryMonoidalLeftAction`: the restricted action of
   `C` on `P.FullSubcategory`;
-* `CategoryTheory.ObjectProperty.monoidalLeftActionRestrict`: the action on `D` of a full monoidal
+* `CategoryTheory.ObjectProperty.restrictMonoidalLeftAction`: the action on `D` of a full monoidal
   subcategory of `C`.
 -/
 
@@ -205,7 +205,7 @@ variable (D) in
 /-- The left action of `C` on `D`, restricted to a full monoidal subcategory of `C` along the
 monoidal inclusion. This is not an instance: a full monoidal subcategory `Q.FullSubcategory` already
 acts on itself by the tensor product. -/
-abbrev monoidalLeftActionRestrict (Q : ObjectProperty C) [Q.IsMonoidal] :
+abbrev restrictMonoidalLeftAction (Q : ObjectProperty C) [Q.IsMonoidal] :
     MonoidalLeftAction Q.FullSubcategory D :=
   actionOfMonoidalFunctorToEndofunctorMop (Q.ι ⋙ curriedActionMop C D)
 
@@ -213,20 +213,20 @@ variable (Q : ObjectProperty C) [Q.IsMonoidal]
 
 /-- An object of the full monoidal subcategory acts by the functor by which it acts as an object of
 `C`. -/
-theorem monoidalLeftActionRestrict_actionLeft (c : Q.FullSubcategory) :
-    letI := Q.monoidalLeftActionRestrict D
+theorem restrictMonoidalLeftAction_actionLeft (c : Q.FullSubcategory) :
+    letI := Q.restrictMonoidalLeftAction D
     actionLeft D c = actionLeft D c.obj :=
   rfl
 
 /-- A morphism of the full monoidal subcategory acts as the underlying morphism of `C`. -/
-theorem monoidalLeftActionRestrict_actionHomLeft {c c' : Q.FullSubcategory} (f : c ⟶ c') (d : D) :
-    letI := Q.monoidalLeftActionRestrict D
+theorem restrictMonoidalLeftAction_actionHomLeft {c c' : Q.FullSubcategory} (f : c ⟶ c') (d : D) :
+    letI := Q.restrictMonoidalLeftAction D
     f ⊵ₗ d = f.hom ⊵ₗ d :=
   rfl
 
 /-- The associator of the restricted action is that of the action of `C`. -/
-theorem monoidalLeftActionRestrict_actionAssocIso (c c' : Q.FullSubcategory) (d : D) :
-    letI := Q.monoidalLeftActionRestrict D
+theorem restrictMonoidalLeftAction_actionAssocIso (c c' : Q.FullSubcategory) (d : D) :
+    letI := Q.restrictMonoidalLeftAction D
     αₗ c c' d = αₗ c.obj c'.obj d := by
   ext
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,
@@ -235,8 +235,8 @@ theorem monoidalLeftActionRestrict_actionAssocIso (c c' : Q.FullSubcategory) (d 
   exact curriedActionMopMonoidal_δ_unmop_app C D c.obj c'.obj d
 
 /-- The unitor of the restricted action is that of the action of `C`. -/
-theorem monoidalLeftActionRestrict_actionUnitIso (d : D) :
-    letI := Q.monoidalLeftActionRestrict D
+theorem restrictMonoidalLeftAction_actionUnitIso (d : D) :
+    letI := Q.restrictMonoidalLeftAction D
     λₗ[Q.FullSubcategory] d = λₗ[C] d := by
   ext
   simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,

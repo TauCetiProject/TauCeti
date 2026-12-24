@@ -78,7 +78,7 @@ noncomputable abbrev tensorLeftAction :
     MonoidalLeftAction (finiteProjectiveModules A).FullSubcategory
       (finiteProjectiveModules B).FullSubcategory :=
   letI := ModuleCat.tensorLeftAction A B
-  letI := (finiteProjectiveModules A).monoidalLeftActionRestrict (ModuleCat.{u} B)
+  letI := (finiteProjectiveModules A).restrictMonoidalLeftAction (ModuleCat.{u} B)
   haveI : (finiteProjectiveModules B).IsStableUnderLeftAction
       (finiteProjectiveModules A).FullSubcategory := ⟨fun M _ hX ↦ prop_tensor hX M.property⟩
   (finiteProjectiveModules B).fullSubcategoryMonoidalLeftAction
@@ -115,7 +115,7 @@ theorem tensorLeftAction_actionAssocIso_hom_hom_hom_tmul
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).hom.hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
   letI := ModuleCat.tensorLeftAction A B
-  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).hom.hom
+  congr(($(ObjectProperty.restrictMonoidalLeftAction_actionAssocIso _ M N X.obj)).hom.hom
     (x ⊗ₜ[A] (m ⊗ₜ[A] n))).trans
       (ModuleCat.tensorLeftAction_actionAssocIso_hom_tmul M.obj N.obj X.obj x m n)
 
@@ -124,7 +124,7 @@ theorem tensorLeftAction_actionAssocIso_inv_hom_hom_tmul
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).inv.hom.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
   letI := ModuleCat.tensorLeftAction A B
-  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).inv.hom
+  congr(($(ObjectProperty.restrictMonoidalLeftAction_actionAssocIso _ M N X.obj)).inv.hom
     ((x ⊗ₜ[A] n) ⊗ₜ[A] m)).trans
       (ModuleCat.tensorLeftAction_actionAssocIso_inv_tmul M.obj N.obj X.obj x m n)
 
@@ -132,7 +132,7 @@ theorem tensorLeftAction_actionUnitIso_hom_hom_hom_tmul
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (a : A) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).hom.hom.hom (x ⊗ₜ[A] a) = a • x :=
   letI := ModuleCat.tensorLeftAction A B
-  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionUnitIso
+  congr(($(ObjectProperty.restrictMonoidalLeftAction_actionUnitIso
     (finiteProjectiveModules A) X.obj)).hom.hom (x ⊗ₜ[A] a)).trans
       (ModuleCat.tensorLeftAction_actionUnitIso_hom_tmul X.obj x a)
 
@@ -140,16 +140,16 @@ theorem tensorLeftAction_actionUnitIso_inv_hom_hom_apply
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).inv.hom.hom x = x ⊗ₜ[A] (1 : A) :=
   letI := ModuleCat.tensorLeftAction A B
-  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionUnitIso
+  congr(($(ObjectProperty.restrictMonoidalLeftAction_actionUnitIso
     (finiteProjectiveModules A) X.obj)).inv.hom x).trans
       (ModuleCat.tensorLeftAction_actionUnitIso_inv_apply X.obj x)
 
 instance (M : (finiteProjectiveModules A).FullSubcategory) :
     (actionLeft (finiteProjectiveModules B).FullSubcategory M).Additive :=
   letI := ModuleCat.tensorLeftAction A B
-  letI := (finiteProjectiveModules A).monoidalLeftActionRestrict (ModuleCat.{u} B)
+  letI := (finiteProjectiveModules A).restrictMonoidalLeftAction (ModuleCat.{u} B)
   haveI : (actionLeft (ModuleCat.{u} B) M).Additive := by
-    rw [ObjectProperty.monoidalLeftActionRestrict_actionLeft]
+    rw [ObjectProperty.restrictMonoidalLeftAction_actionLeft]
     infer_instance
   inferInstance
 
@@ -202,8 +202,8 @@ modules is computed by its lemmas in `ModuleCat`. They are not `@[simp]`, since 
 sides mention composite functors, which `simp` unfolds.
 
 A component is the preimage under the inclusion of a composite that also contains the associators
-and the components of `TauCeti.FiniteProjectiveModules.actionLeftCompιIso`. These are identities, and
-composing with an identity of modules changes nothing by definition, so the lemmas follow from
+and the components of `TauCeti.FiniteProjectiveModules.actionLeftCompιIso`. These are identities,
+and composing with an identity of modules changes nothing by definition, so the lemmas follow from
 `CategoryTheory.Functor.map_preimage` by unfolding. -/
 
 section Algebra

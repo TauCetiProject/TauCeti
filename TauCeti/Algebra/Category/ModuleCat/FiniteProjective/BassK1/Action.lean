@@ -197,8 +197,8 @@ theorem algebraicK1Transfer_map [Module.Finite A B] [Module.Projective A B]
       SplitK0.of.{u} (FiniteProjectiveModules.of A B) • x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
   rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
-    ← bassK1Equiv_bassK1Map_restrictScalars, BassK1.of_smul, ← AddMonoidHom.comp_apply, ← BassK1.map_comp,
-    BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B)]
+    ← bassK1Equiv_bassK1Map_restrictScalars, BassK1.of_smul, ← AddMonoidHom.comp_apply,
+    ← BassK1.map_comp, BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B)]
 
 /-- **Transfer after extension of scalars along a free algebra.** If an algebra `B` over a
 commutative ring `A` has a basis of `n` elements, then the composite `K₁(A) → K₁(B) → K₁(A)` is
