@@ -52,6 +52,7 @@ map (`TauCeti.BrownModel.fibrationComparison`).
 ## Main results
 
 * `TauCeti.coefficientPairing_coefficientDifferential`: it commutes with the differentials.
+* `TauCeti.coefficientPairing_mem_cubicalChainModuleGrading`: it adds degrees.
 * `TauCeti.coefficientPairing_coefficientMap`: pairing after a continuation map.
 * `TauCeti.coefficientPairing_sub_coefficientPairing`: homotopic solutions of the cocycle equation
   have chain homotopic pairings.
@@ -146,6 +147,19 @@ theorem coefficientPairing_mem_cubicalChainModuleSupportedIn {c : P → cubicalC
   exact Submodule.finsuppSum_mem _ _ _ _ fun x hx ↦
     cubicalChainPairing_mem_cubicalChainModuleSupportedIn hf _
       (hu x (Finsupp.mem_support_iff.2 hx))
+
+/-- **The pairing adds degrees**: if every chain `c x` has degree `-ind x + j`, the pairing with
+`c` sends a coefficient vector of total degree `n` to a chain of degree `n + j`. -/
+theorem coefficientPairing_mem_cubicalChainModuleGrading {ind : P → ℤ} {n j : ℤ}
+    {c : P → cubicalChainModule Y K R}
+    (hc : ∀ x, c x ∈ cubicalChainModuleGrading Y K R (-ind x + j)) (f : C(X × Y, Z))
+    {u : P →₀ cubicalChainModule X G R}
+    (hu : u ∈ rowFiniteTotalGrading (cubicalChainModuleGrading X G R) ind n) :
+    coefficientPairing c f u ∈ cubicalChainModuleGrading Z K R (n + j) := by
+  rw [coefficientPairing, Finsupp.lsum_apply]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ ?_
+  have h := cubicalChainPairing_mem f ((mem_rowFiniteTotalGrading_iff _ _).1 hu x) (hc x)
+  rwa [add_assoc, add_neg_cancel_left] at h
 
 variable [Monoid G] [TopologicalSpace G] [ContinuousMul G] [MulAction Gᵐᵒᵖ X]
   [ContinuousSMul Gᵐᵒᵖ X] [MulAction G Y] [ContinuousSMul G Y] {ind : P → ℤ}

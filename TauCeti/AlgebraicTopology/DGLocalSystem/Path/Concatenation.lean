@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Bimodule
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing.Augmentation
 public import TauCeti.Algebra.Homology.DG.Bimodule.QuasiIso
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Associator
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Homotopy
@@ -44,6 +44,8 @@ along the paths from `a` to `b`.
 
 * `TauCeti.pathChainConcat_tmul`: on pure tensors, the composition is the pairing of cubical
   chains induced by concatenation of Moore paths.
+* `TauCeti.cubicalChainModuleAugmentation_pathChainConcat_sum`: the augmentation of a
+  concatenation of path chains is the product of the augmentations.
 * `TauCeti.pathChainConcat_tmul_ofCube`: the composition concatenates cubes pointwise.
 * `TauCeti.pathChainConcat_tmul_pathChainPoint_left`: concatenating the `0`-chain of a path `γ`
   with a chain prepends `γ` to it.
@@ -101,6 +103,20 @@ theorem pathChainConcat_tmul
       cubicalChainPairing (MooreLoopSpace B b) (MooreLoopSpace B c) R
         ⟨fun p ↦ p.1.trans p.2, MoorePathBetween.continuous_trans⟩ m n :=
   cubicalChainTensorHom_tmul _ _ _ _ m n
+
+/-- **The augmentation of a concatenation of path chains**, on a finite sum of pure tensors, is the
+sum of the products of the augmentations. -/
+theorem cubicalChainModuleAugmentation_pathChainConcat_sum {Q : Type*} [Fintype Q]
+    (σ : Q → cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R)
+    (τ : Q → cubicalChainModule (MoorePathBetween B b c) (MooreLoopSpace B c) R) :
+    cubicalChainModuleAugmentation (MoorePathBetween B a c) (MooreLoopSpace B c) R
+        (pathChainConcat B a b c R (∑ z, tmul R (loopChainAlgebra B b R) (σ z) (τ z) :
+          DGBimoduleCat.tensorObj (pathChainBimodule B a b R) (pathChainBimodule B b c R))) =
+      ∑ z, cubicalChainModuleAugmentation (MoorePathBetween B a b) (MooreLoopSpace B b) R (σ z) *
+        cubicalChainModuleAugmentation (MoorePathBetween B b c) (MooreLoopSpace B c) R (τ z) := by
+  rw [DGBimoduleCat.map_sum_tmul, map_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [pathChainConcat_tmul, cubicalChainModuleAugmentation_cubicalChainPairing]
 
 /-- **The composition concatenates cubes**: on cubes `σ` of paths from `a` to `b` and `τ` of
 paths from `b` to `c`, it is the cube of the concatenations `σ(s).trans τ(t)`. -/
