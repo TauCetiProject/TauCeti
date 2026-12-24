@@ -25,11 +25,13 @@ number field `K`.
 `m₀ + ∑ i, m i ≤ S` and all `1 ≤ l ≤ R`, then, for `m₀ + ∑ i, m i ≤ S'` with `2 * S' ≤ S`, the
 diagonal series vanishes to order `S'` at the `R` points `1, …, R` of the closed unit disc: under
 the relation its formal derivatives are again diagonal series of higher order. Its coefficients are
-bounded at a radius `r > 1` on which every exponential converges, so the ultrametric Schwarz lemma
-makes its values on the closed unit disc at most `B ^ S' * r ^ L * (r ^ (R * S'))⁻¹`. If `A_m(l)`
-were nonzero, Liouville's inequality at the place of `L₀` would bound its value from below by the
-house bounds of Baker's Lemma 3. When the upper bound is the smaller one, `A_m(l) = 0` for all
-`1 ≤ l ≤ R'`, however large `R'` is.
+bounded at a radius `r > 1` with `‖ℓ o‖ * r ≤ amiceRadius p 0` for every `o`, that is, `r` scales
+each `ℓ o` into the closed disc whose radius is the convergence radius of the exponential. So the
+ultrametric Schwarz lemma makes its values on the closed unit disc at most
+`B ^ S' * r ^ L * (r ^ (R * S'))⁻¹`. If `A_m(l)` were nonzero, Liouville's inequality at the place
+of `L₀` would bound it from below by the inverse of the `[K : ℚ]`-th power of the house bound of
+Baker's Lemma 3. When the two bounds are incompatible, `A_m(l) = 0` for all `1 ≤ l ≤ R'`. The
+lower bound depends on `R'`, so this inequality limits how large `R'` may be.
 
 ## Main results
 
@@ -117,11 +119,12 @@ private theorem norm_ofScalarsSum_diagonalAuxiliarySeries_le
 /-- **An extrapolation step in Baker's p-adic method.** Let `ℓ none = β₀ + ∑ i, β i * ℓ (some i)`,
 where `exp (ℓ o)`, `β₀` and `β i` are the images of elements of a number field `K` under
 `ι₀ : K →+* L₀`, with common denominator `δ` and house bound `G ≥ δ`. Let `P` be integral of house
-at most `H`. Suppose a radius `r > 1` keeps every `ℓ o` in the exponential disc, `B ≥ 1` bounds
-`β₀` and the `β i`, and `0 ≤ μ ≤ 1` bounds each `ℓ (some i)` from below. If `A_m(l) = 0` for all
-orders `m₀ + ∑ i, m i ≤ S` and all `1 ≤ l ≤ R`, where `2 * S' ≤ S`, and the inequality
-`B ^ S' * r ^ L * bnd ^ [K : ℚ] < μ ^ S' * r ^ (R * S')` holds for the house bound
-`bnd = (L + 1) ^ (k + 2) * H * R' ^ L * (2 * L * G) ^ S' * G ^ ((k + 1) * L * R')` of Baker's
+at most `H`. Suppose `r > 1` satisfies `‖ℓ o‖ * r ≤ amiceRadius p 0` for every `o`, that is, `r`
+scales each `ℓ o` into the closed disc whose radius is the convergence radius of the exponential.
+Suppose also that `B ≥ 1` bounds `β₀` and the `β i`, and `0 ≤ μ ≤ 1` bounds each `ℓ (some i)` from
+below. If `A_m(l) = 0` for all orders `m₀ + ∑ i, m i ≤ S` and all `1 ≤ l ≤ R`, where `2 * S' ≤ S`,
+and the inequality `B ^ S' * r ^ L * bnd ^ [K : ℚ] < μ ^ S' * r ^ (R * S')` holds for the house
+bound `bnd = (L + 1) ^ (k + 2) * H * R' ^ L * (2 * L * G) ^ S' * G ^ ((k + 1) * L * R')` of Baker's
 Lemma 3, `k = Fintype.card ι`, then `A_m(l) = 0` for all orders `m₀ + ∑ i, m i ≤ S'` and all
 `1 ≤ l ≤ R'`. -/
 theorem auxiliaryValue_eq_zero_of_auxiliaryValue_eq_zero

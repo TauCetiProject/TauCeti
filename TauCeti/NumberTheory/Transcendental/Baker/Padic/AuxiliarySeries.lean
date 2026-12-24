@@ -143,12 +143,9 @@ theorem hasSum_coeff_iterate_derivative_diagonalAuxiliarySeries [TopologicalSpac
     have h₀ := ih (m₀ + 1) m (by omega)
     have h₁ := hasSum_sum (s := Finset.univ) fun i _ ↦
       ih m₀ (Function.update m i (m i + 1)) (by rw [hsum]; omega)
-    have hlin (f : A⟦X⟧) : (⇑(PowerSeries.derivative (R := A)))^[j] f =
-        ((PowerSeries.derivative (R := A)).toLinearMap ^ j) f :=
-      (pow_apply_eq_iterate (PowerSeries.derivative (R := A)).toLinearMap j f).symm
-    rw [Function.iterate_succ_apply, derivative_diagonalAuxiliarySeries hψ, hlin, map_add,
-      map_sum]
-    simpa only [← hlin, map_add, map_sum, add_mul, Finset.sum_mul, Finset.sum_const_zero,
+    rw [Function.iterate_succ_apply, derivative_diagonalAuxiliarySeries hψ, iterate_map_add,
+      PowerSeries.iterate_derivative_sum]
+    simpa only [map_add, map_sum, add_mul, Finset.sum_mul, Finset.sum_const_zero,
       add_zero] using h₀.add h₁
 
 /-- Evaluation on the common convergence disc of the exponential factors in the diagonal series. -/
@@ -212,7 +209,8 @@ theorem norm_coeff_diagonalAuxiliarySeries_mul_pow_le {p : ℕ} [Fact p.Prime] {
 
 /-- The coefficients of Baker's diagonal series on the frequency grid are bounded at a radius
 `r ≥ 1` on which every `‖ℓ o‖ * r ≤ p ^ (-1 / (p - 1))`, when the polynomials are the monomials
-`P t * X ^ t.1` with `‖P t‖ ≤ 1` and `B ≥ 1` bounds `β₀` and the `β i`. This specializes
+`P t * X ^ t.1` with `‖P t‖ ≤ 1` and `B ≥ 1` bounds `β₀` and the `β i`: the `k`-th coefficient has
+norm times `r ^ k` at most `B ^ (m₀ + ∑ i, m i) * r ^ L`. This specializes
 `TauCeti.Baker.norm_coeff_diagonalAuxiliarySeries_mul_pow_le`. -/
 theorem norm_coeff_diagonalAuxiliarySeries_monomial_mul_pow_le [DecidableEq ι]
     {p : ℕ} [Fact p.Prime] {L₀ : Type*} [NormedField L₀] [Algebra ℚ L₀] [NormedAlgebra ℚ_[p] L₀]

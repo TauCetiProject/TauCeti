@@ -40,7 +40,8 @@ This file supplies the arithmetic of `A_m(l)` (Baker's Lemmas 2 and 3):
   exponent `m₀ + ∑ i, m i + (k + 1) * L * l`, integrality when `P` is integral, and a house
   bound when `house (P t) ≤ H_P` and `1 ≤ l`.
 * `TauCeti.Baker.one_le_pow_mul_norm_auxiliaryValue`: Liouville's inequality at the place of
-  `L₀` bounds a nonzero `A_m(l)` from below by the house bound of Lemma 3.
+  `L₀` bounds a nonzero `A_m(l)` from below by the inverse of the `[K : ℚ]`-th power of the house
+  bound of Lemma 3.
 * `TauCeti.Baker.exists_auxiliaryCoefficients` (Baker's Lemma 2): Siegel's lemma over `𝓞 K`
   produces a nonzero integral coefficient family `P` of bounded house for which `A_m(l) = 0` on
   the initial grid `m o ≤ h ^ 2`, `1 ≤ l ≤ h`.
@@ -226,6 +227,15 @@ theorem ofScalarsSum_diagonalAuxiliarySeries_eq_zero_of_auxiliaryValue_eq_zero {
 end Bridge
 
 section Size
+
+private theorem one_le_of_natCast_le {δ : ℕ} {G : ℝ} (hδ : δ ≠ 0) (hδG : (δ : ℝ) ≤ G) :
+    1 ≤ G :=
+  (by exact_mod_cast Nat.pos_of_ne_zero hδ : (1 : ℝ) ≤ δ).trans hδG
+
+private theorem one_le_two_mul_natCast_mul {L : ℕ} {G : ℝ} (hL : 1 ≤ L) (hG : 1 ≤ G) :
+    1 ≤ 2 * (L : ℝ) * G := by
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  nlinarith
 
 private theorem natCast_mul_add_mul {K : Type*} [CommSemiring K] (δ a b : ℕ) (β : K) :
     (δ : K) * ((a : K) + (b : K) * β) = (δ : K) * (a : K) + (b : K) * ((δ : K) * β) := by
@@ -467,8 +477,10 @@ theorem house_pow_mul_auxiliaryValue_le {K : Type*} [Field K] [NumberField K] {�
     ring
 
 /-- **Liouville's lower bound for `A_m(l)`**: let `ι₀ : K →+* L₀` be an embedding into a normed
-field over `ℚ_[p]`, and let `P` be integral of house at most `H`. If `A_m(l) ≠ 0` for some
-`m₀ + ∑ i, m i ≤ S'` and `1 ≤ l ≤ R'`, then `1 ≤ bnd ^ [K : ℚ] * ‖ι₀ (A_m(l))‖`, where
+field over `ℚ_[p]`, let `δ ≠ 0` be a common denominator of the `αK o`, `βK i`, and `βK₀`, let
+`G ≥ δ` bound the houses of their `δ`-multiples, let `1 ≤ L`, and let `P` be integral of house at
+most `H`. If `A_m(l) ≠ 0` for some `m₀ + ∑ i, m i ≤ S'` and `1 ≤ l ≤ R'`, then
+`1 ≤ bnd ^ [K : ℚ] * ‖ι₀ (A_m(l))‖`, where
 `bnd = (L + 1) ^ (k + 2) * H * R' ^ L * (2 * L * G) ^ S' * G ^ ((k + 1) * L * R')` is the house
 bound of Baker's Lemma 3 over those orders and points, `k = Fintype.card ι`. -/
 theorem one_le_pow_mul_norm_auxiliaryValue (p : ℕ) [Fact p.Prime] {L₀ : Type*}
@@ -488,9 +500,8 @@ theorem one_le_pow_mul_norm_auxiliaryValue (p : ℕ) [Fact p.Prime] {L₀ : Type
   obtain ⟨hl₁, hlR⟩ := mem_Icc.1 hl
   set N := m₀ + ∑ i, m i + (Fintype.card ι + 1) * L * l
   have hcast : (((δ ^ N : ℕ) : ℤ) : K) = (δ : K) ^ N := by push_cast; ring
-  have hG : 1 ≤ G := (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hδ : (1 : ℝ) ≤ δ).trans hδG
-  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
-  have h2LG : 1 ≤ 2 * (L : ℝ) * G := by nlinarith
+  have hG := one_le_of_natCast_le hδ hδG
+  have h2LG := one_le_two_mul_natCast_mul hL hG
   have hH : 0 ≤ H := (house_nonneg _).trans (hP (0, fun _ ↦ 0)).2
   refine NumberField.one_le_house_pow_mul_norm_of_normedAlgebra p (c := ((δ ^ N : ℕ) : ℤ))
     (Int.natCast_ne_zero.2 (pow_ne_zero N hδ)) hne ?_ ?_ ι₀
@@ -521,15 +532,6 @@ theorem siegelEntryBound_def (k : ℕ) (G : ℝ) (L h : ℕ) :
       G ^ ((k + 1) * h ^ 2 + (k + 1) * L * h) * (L + 1) * (h : ℝ) ^ L *
         (2 * L * G) ^ ((k + 1) * h ^ 2) * G ^ ((k + 1) * L * h) :=
   (rfl)
-
-private theorem one_le_of_natCast_le {δ : ℕ} {G : ℝ} (hδ : δ ≠ 0) (hδG : (δ : ℝ) ≤ G) :
-    1 ≤ G :=
-  (by exact_mod_cast Nat.pos_of_ne_zero hδ : (1 : ℝ) ≤ δ).trans hδG
-
-private theorem one_le_two_mul_natCast_mul {L : ℕ} {G : ℝ} (hL : 1 ≤ L) (hG : 1 ≤ G) :
-    1 ≤ 2 * (L : ℝ) * G := by
-  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
-  nlinarith
 
 /-- `siegelEntryBound` is nonnegative. -/
 theorem siegelEntryBound_nonneg (k : ℕ) (G : ℝ) (L h : ℕ) :
