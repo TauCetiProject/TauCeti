@@ -53,6 +53,8 @@ that `s(x)` is a sum of at most `2m + 1` terms.
 * `TauCeti.fourierCoeffOn_periodize_bsplineWindow_ne_zero`: they do not vanish for `|k| < n'`.
 * `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le`: the bound of the aliasing
   ratios `∑_{r ≠ 0} ‖c_{k + rn'}‖ / ‖cₖ‖` for `|k| < n'`.
+* `TauCeti.tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le`: the resulting bound
+  `4 (n / (n' - n))^{2m}`, uniform over the frequencies `|k| ≤ n`, for `n < n'`.
 * `TauCeti.norm_sub_nfftApprox_bsplineWindow_le`: the error bound of the window method.
 * `TauCeti.card_filter_periodize_bsplineWindow_ne_zero_le`: locality of the window.
 
@@ -256,6 +258,24 @@ theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le {n' m : ℕ} (hm
     _ ≤ A * 4 := mul_le_mul_of_nonneg_left hpi ((even_two_mul m).pow_nonneg _)
     _ = 4 * (|(k : ℝ)| / (n' - |(k : ℝ)|)) ^ (2 * m) := by rw [mul_comm, hA]
 
+/-- **The aliasing ratios of the B-spline window on a band.** For `m ≥ 1`, `n < n'` and
+`|k| ≤ n`, the ratios `‖c_{k + rn'}‖ / ‖cₖ‖` of the Fourier coefficients of the periodized B-spline
+window sum, over `r ≠ 0`, to at most `4 (n / (n' - n))^{2m}`, uniformly in `k`. -/
+theorem tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le {n n' m : ℕ}
+    (hn : n < n') (hm : 1 ≤ m) {k : ℤ} (hk : |k| ≤ n) :
+    (∑' r : ℤ, if r = 0 then 0 else
+      ‖AddCircle.fourierCoeffOn Real.two_pi_pos
+          (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) (k + r * n')‖ /
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos
+          (periodize (2 * π) fun x ↦ (bsplineWindow n' m x : ℂ)) k‖) ≤
+      4 * ((n : ℝ) / (n' - n)) ^ (2 * m) := by
+  have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
+  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
+  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm
+    (hk.trans_lt (by exact_mod_cast hn))).trans ?_
+  gcongr
+  exact div_nonneg (abs_nonneg _) (by linarith)
+
 /-- **Error of the window method with the B-spline window.** For `n < n'` and `m ≥ 1`, the
 approximation `s` of the window method with the periodized B-spline window
 `φ(x) = M_{2m}(n' x / (2π))` differs from the trigonometric polynomial
@@ -270,7 +290,6 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · simp [bandTrigPoly_def]
   have hn' : n' ≠ 0 := by omega
-  have hnn : (0 : ℝ) < n' - n := sub_pos.2 (by exact_mod_cast hn)
   -- every frequency of the band satisfies `|k| ≤ n`, hence `|k| < n'`
   have hband {k : ℤ} (hk : k ∈ band n) : |k| ≤ n := by
     rw [mem_band] at hk
@@ -283,14 +302,9 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
       ((hband hk).trans_lt (by omega))) fh x).trans ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun k hk ↦ ?_
-  have hk : |k| ≤ n := hband hk
-  have hk' : |(k : ℝ)| ≤ n := by exact_mod_cast hk
   rw [mul_comm (‖fh k‖)]
   gcongr
-  refine (tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le hm
-    (hk.trans_lt (by omega))).trans ?_
-  gcongr
-  exact div_nonneg (abs_nonneg _) (by linarith)
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm (hband hk)
 
 /-- **Locality of the B-spline window.** For every `x`, at most `2m + 1` of the `n'` grid
 translates `Φ(x - 2πl/n')`, `l < n'`, of the periodized B-spline window are nonzero. -/
