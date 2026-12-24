@@ -213,8 +213,8 @@ theorem norm_integral_sub_integral_inv_smul_le_mul_sqrt_log_sub_elbo [IsProbabil
       ENNReal.ofReal (Real.log (p.real Set.univ) - elbo p r) := by
     rw [← elbo_add_toReal_klDiv_eq_log hrp hlog, add_sub_cancel_left,
       ENNReal.ofReal_toReal (klDiv_inv_smul_ne_top hrp (log_isWeight_eq_llr p r ▸ hlog))]
-  exact norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le (hf.mono_ac hrp)
-    (hf.smul_measure _) (hrp.ae_le hC) (ae_smul_measure hC _) hKL
+  exact norm_integral_sub_integral_le_mul_sqrt_of_klDiv_le (hf.smul_measure _)
+    (ae_smul_measure hC _) hKL
 
 end Identity
 
