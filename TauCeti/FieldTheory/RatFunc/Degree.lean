@@ -12,8 +12,7 @@ public import Mathlib.FieldTheory.RatFunc.IntermediateField
 # Degrees of polynomial fractions
 
 The integer degree of a polynomial divided by a power of another polynomial
-is the difference of the numerator and denominator degrees, and the integer degree of a power
-`f ^ n` of a nonzero rational function is `n` times that of `f` (`RatFunc.intDegree_pow`).
+is the difference of the numerator and denominator degrees.
 
 The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rational function
 `f ∈ k(t)`, read in lowest terms, is the degree of the morphism `ℙ¹ → ℙ¹` that `f` defines when
@@ -40,13 +39,6 @@ theorem intDegree_algebraMap_div_pow {r q : k[X]} (hr : r ≠ 0) (hq : q ≠ 0) 
   rw [← map_pow, RatFunc.intDegree_div (RatFunc.algebraMap_ne_zero hr)
     (RatFunc.algebraMap_ne_zero (pow_ne_zero _ hq)),
     RatFunc.intDegree_polynomial, RatFunc.intDegree_polynomial, natDegree_pow, Nat.cast_mul]
-
-/-- The integer degree of a power of a nonzero rational function. -/
-theorem intDegree_pow {f : RatFunc k} (hf : f ≠ 0) (n : ℕ) :
-    (f ^ n).intDegree = n * f.intDegree := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hf) hf, ih]; push_cast; ring
 
 /-! ### The degree of the map `ℙ¹ → ℙ¹` defined by a rational function -/
 
