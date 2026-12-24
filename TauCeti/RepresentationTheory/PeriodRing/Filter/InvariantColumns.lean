@@ -29,19 +29,19 @@ open Filter Matrix Module Submodule TensorProduct
 
 namespace Representation
 
-variable {F R B L G V I : Type*} [CommRing F] [CommRing R] [CommRing B] [Field L]
+variable {F R B L G V I : Type*} [CommSemiring F] [CommSemiring R] [CommSemiring B] [Field L]
   [Algebra F R] [Algebra F B] [Algebra F L] [Algebra R L] [Algebra B L]
   [IsScalarTower F R L] [IsScalarTower F B L] [Monoid G] [MulSemiringAction G B]
-  [MulSemiringAction G L] [SMulCommClass G F B] [AddCommGroup V] [Module F V] [Module R V]
+  [MulSemiringAction G L] [SMulCommClass G F B] [AddCommMonoid V] [Module F V] [Module R V]
   [IsScalarTower F R V] [Fintype I] [DecidableEq I]
 
 /-- Surjective period comparison over `B` supplies an invertible matrix of invariant columns
-over a field `L` when `B → L` intertwines the actions and the images of coefficients in `L`
-are fixed along the filter. -/
+over a field `L` when `B → L` intertwines the actions along the filter and the images of
+coefficients in `L` are fixed along the filter. -/
 theorem exists_gl_eventually_toMatrix_mul_map_smul_eq_of_periodComparisonFilter_surjective
     {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
     (ρ : Representation R G V) (e : Basis I R V) (l : Filter G)
-    (hB : ∀ (g : G) (b : B), algebraMap B L (g • b) = g • algebraMap B L b)
+    (hB : ∀ b : B, ∀ᶠ g in l, algebraMap B L (g • b) = g • algebraMap B L b)
     (hR : ∀ r : R, ∀ᶠ g in l, g • algebraMap R L r = algebraMap R L r)
     (h : Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B E l)) :
     ∃ U : GL I L, ∀ᶠ g in l,
@@ -59,13 +59,13 @@ theorem exists_gl_eventually_toMatrix_mul_map_smul_eq_of_periodComparisonFilter_
       filter_upwards [hx, hy] with g hg hg'
       simp only [map_add, smul_add, mulVec_add, hg, hg']
     | tmul b x =>
-      filter_upwards [eventually_all.2 fun i ↦ hR (e.repr x i)] with g hg
+      filter_upwards [eventually_all.2 fun i ↦ hR (e.repr x i), hB b] with g hg hb
       rw [periodAction_tmul, LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul]
       ext i
       have he := ((ρ g).toMatrix_mulVec_repr e e x)
       have hm := (algebraMap R L).map_mulVec ((ρ g).toMatrix e e) (e.repr x) i
       rw [he] at hm
-      simpa [c, σ, Matrix.mulVec, dotProduct, Algebra.smul_def, hB, hg,
+      simpa [c, σ, Matrix.mulVec, dotProduct, Algebra.smul_def, hb, hg,
         Finset.mul_sum, mul_assoc, mul_comm, mul_left_comm] using
         congrArg (fun t ↦ g • algebraMap B L b * t) hm.symm
   let Z : Set (I → L) :=
