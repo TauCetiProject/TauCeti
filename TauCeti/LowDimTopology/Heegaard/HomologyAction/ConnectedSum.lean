@@ -20,7 +20,8 @@ exterior algebra of the curve classes acts on the hat homology
 (`TauCeti.LowDimTopology.Heegaard.ConnectedSum.DualCurveAction`). This file compares the two
 actions. The hypotheses of the general theorem hold for this diagram by
 `twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_eq_zero` and
-`TauCeti.HeegaardRegionSystem.weaklyAdmissible_iterateSumCircleTimesSphere_iff`.
+`TauCeti.HeegaardRegionSystem.weaklyAdmissible_iterateSumCircleTimesSphere_iff`, so the comparison
+needs no hypotheses.
 
 The dual curves have classes `𝔽₂ᵏ → CurveClass`
 (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereDualClass`), which are linearly
@@ -51,26 +52,23 @@ namespace TauCeti
 
 namespace HeegaardRegionSystem
 
-variable {k : ℕ}
-
-variable (hW : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).WeaklyAdmissible)
-  {r : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).ReferenceDomains}
-  (hd : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).twistedHatDifferential r
-        (iterateSumCircleTimesSphereEuler 1 0 k) ∘ₗ
-      ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).twistedHatDifferential r
-        (iterateSumCircleTimesSphereEuler 1 0 k) = 0)
+variable {k : ℕ} (r : ((lensSpace 1 1 0).iterateSumCircleTimesSphere 0 k).ReferenceDomains)
 
 /-- **The general exterior action restricts to that of the dual curves.** Along the dual classes
 `𝔽₂ᵏ → CurveClass`, the action of the exterior algebra of the curve classes on `HF̂(#ᵏ (S¹ × S²))`
 is the action of `Λ^* 𝔽₂ᵏ` through the dual curves. -/
 theorem hatHomologyExteriorAction_map_iterateSumCircleTimesSphereDualClass_lensSpace
     (a : ExteriorAlgebra (ZMod 2) (Fin k → ZMod 2)) :
-    hW.hatHomologyExteriorAction hd
+    ((weaklyAdmissible_iterateSumCircleTimesSphere_iff _ 0 k).mpr
+        weaklyAdmissible_lensSpace).hatHomologyExteriorAction
+        (twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_eq_zero r)
         (ExteriorAlgebra.map ((lensSpace 1 1 0).iterateSumCircleTimesSphereDualClass 0 k) a) =
       hatHomologyIterateSumCircleTimesSphereLensSpaceExteriorAction k
-        (hatDifferential_comp_self_eq_zero_of_twisted hd) a := by
+        (hatDifferential_comp_self_eq_zero_of_twisted
+          (twistedHatDifferential_iterateSumCircleTimesSphere_lensSpace_comp_self_eq_zero r))
+        a := by
   refine DFunLike.congr_fun
-    (f := (hW.hatHomologyExteriorAction hd).comp (ExteriorAlgebra.map _)) ?_ a
+    (f := (WeaklyAdmissible.hatHomologyExteriorAction _ _).comp (ExteriorAlgebra.map _)) ?_ a
   exact ExteriorAlgebra.hom_ext (LinearMap.ext fun v => by simp)
 
 end HeegaardRegionSystem

@@ -32,9 +32,10 @@ broken pairs cancel within each total domain `D + E`. So for every function `F` 
 of `F(D + E)` over the broken pairs vanishes
 (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.sum_hatDomains_add_eq_zero`). For holomorphic
 curves this is the cancellation of the ends of each moduli space of index two, taken one homotopy
-class at a time. Three choices of `F` give the module structure. Let `a(D)` be the intersection
-number modulo two of the curve with `∂_α D`, let `m(D)` be an integral lift of it that is additive
-in `D`, and let `A` be the action of the curve.
+class at a time. Two choices of `F` give the chain map and its square, and a third argument, using
+reference domains, handles curves pairing to zero with the periodic domains. Let `a(D)` be the
+intersection number modulo two of the curve with `∂_α D`, let `m(D)` be an integral lift of it that
+is additive in `D`, and let `A` be the action of the curve.
 
 * `F = a` is additive, so the sum of `a(D) + a(E)` over the broken pairs vanishes: `A` is a chain
   map (`TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCurveAction_comp_hatDifferential`).
@@ -44,7 +45,7 @@ in `D`, and let `A` be the action of the curve.
 * If the curve pairs to zero with the periodic domains, then `a(D)` is the difference of the values
   of `a` at reference domains of the ends of `D`, so `A` is null-homotopic, without any hypothesis
   on the differentials
-  (`WeaklyAdmissible.exists_hatCurveAction_eq_of_forall_mem_periodicDomains`).
+  (`WeaklyAdmissible.exists_hatCurveAction_eq_of_forall_alphaPairing_eq_zero`).
 
 On homology the action therefore depends only on the class of the curve in
 `TauCeti.HeegaardRegionSystem.CurveClass`, the weights modulo those pairing to zero with the
@@ -71,7 +72,7 @@ In the namespace `TauCeti.HeegaardRegionSystem`:
 
 * `WeaklyAdmissible.hatCurveAction_comp_hatDifferential`: the action of a curve is a chain map.
 * `WeaklyAdmissible.exists_hatCurveAction_comp_self_eq`: it squares to zero up to homotopy.
-* `WeaklyAdmissible.exists_hatCurveAction_eq_of_forall_mem_periodicDomains`: it is null-homotopic
+* `WeaklyAdmissible.exists_hatCurveAction_eq_of_forall_alphaPairing_eq_zero`: it is null-homotopic
   for a curve pairing to zero with the periodic domains.
 * `IsMaslovGrading.isHomogeneous_hatHomologyExteriorAction`: the `k`-th exterior power of the curve
   classes lowers every Maslov grading by `k`.
@@ -214,7 +215,7 @@ omit hd in
 /-- **A curve pairing to zero with the periodic domains acts by zero up to homotopy.** On a
 geometric singly pointed diagram of `Y` the periodic domains are `H₂(Y; ℤ)`, so such a curve is zero
 in `H₁(Y; ℤ) / Tors` with coefficients modulo two. -/
-theorem exists_hatCurveAction_eq_of_forall_mem_periodicDomains {ζ : Point → ZMod 2}
+theorem exists_hatCurveAction_eq_of_forall_alphaPairing_eq_zero {ζ : Point → ZMod 2}
     (hζ : ∀ P ∈ H.periodicDomains, H.alphaPairing ζ P = 0) :
     ∃ h : (H.Generator →₀ ZMod 2) →ₗ[ZMod 2] H.Generator →₀ ZMod 2,
       H.hatCurveAction χ ζ = H.hatDifferential χ ∘ₗ h + h ∘ₗ H.hatDifferential χ := by
@@ -277,7 +278,7 @@ theorem hatHomologyCurveAction_apply (ζ : Point → ZMod 2) :
   (rfl)
 
 /-- **The action of a curve on the hat homology squares to zero.** -/
-theorem hatHomologyCurveAction_mul_self (ζ : Point → ZMod 2) :
+theorem hatHomologyCurveAction_mul_self_eq_zero (ζ : Point → ZMod 2) :
     hW.hatHomologyCurveAction hd ζ * hW.hatHomologyCurveAction hd ζ = 0 := by
   obtain ⟨h, hh⟩ := hW.exists_hatCurveAction_comp_self_eq hd ζ
   rw [Module.End.mul_eq_comp, hatHomologyCurveAction_apply, LinearMap.homologyMap_comp_homologyMap,
@@ -287,7 +288,7 @@ theorem hatHomologyCurveAction_mul_self (ζ : Point → ZMod 2) :
 /-- **A curve pairing to zero with the periodic domains acts by zero on the hat homology.** -/
 theorem hatHomologyCurveAction_eq_zero_of_mem_ker_periodicPairing {ζ : Point → ZMod 2}
     (hζ : ζ ∈ LinearMap.ker H.periodicPairing) : hW.hatHomologyCurveAction hd ζ = 0 := by
-  obtain ⟨h, hh⟩ := hW.exists_hatCurveAction_eq_of_forall_mem_periodicDomains (χ := χ)
+  obtain ⟨h, hh⟩ := hW.exists_hatCurveAction_eq_of_forall_alphaPairing_eq_zero (χ := χ)
     (mem_ker_periodicPairing_iff.mp hζ)
   rw [hatHomologyCurveAction_apply,
     LinearMap.homologyMap_eq_of_sub_eq _ 0 h _ _ _ (by simp) ((sub_zero _).trans hh),
@@ -313,7 +314,8 @@ noncomputable def hatHomologyExteriorAction : ExteriorAlgebra (ZMod 2) H.CurveCl
     Module.End (ZMod 2) (H.hatHomology χ (hatDifferential_comp_self_eq_zero_of_twisted hd)) :=
   ExteriorAlgebra.lift (ZMod 2) ⟨hW.hatHomologyCurveClassAction hd, fun c => by
     obtain ⟨ζ, rfl⟩ := Submodule.Quotient.mk_surjective _ c
-    simpa only [hatHomologyCurveClassAction_mk] using hW.hatHomologyCurveAction_mul_self hd ζ⟩
+    simpa only [hatHomologyCurveClassAction_mk] using
+      hW.hatHomologyCurveAction_mul_self_eq_zero hd ζ⟩
 
 /-- A curve class, as an element of degree one of the exterior algebra, acts by
 `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomologyCurveClassAction`. -/
