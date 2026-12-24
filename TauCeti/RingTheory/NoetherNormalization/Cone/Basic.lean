@@ -39,6 +39,8 @@ unit (`TauCeti.liesOnCone_smul_left_iff`, `TauCeti.isNoetherNormalization_smul_i
 ## Main definitions
 
 * `TauCeti.LiesOnCone k g v`: `v` lies on the cone of `g` over `k`.
+* `TauCeti.linForms Λ v`: the values `∑ j, Λ l j • v j` of linear forms `Λ` at a tuple `v`, with
+  `linForms_apply`, `linForms_comp` (algebra maps) and `linForms_smul` (scalars).
 * `TauCeti.IsNoetherNormalization k Λ g`: the linear forms `Λ` are a Noether normalization
   of `g`, tested on fields in a fixed universe `w`.
 
@@ -199,6 +201,33 @@ theorem LiesOnCone.aeval_eq_zero_of_transcendental {k ι A B L : Type*} [CommSem
   have hm := coeff_aeval_C_mul_X (P.map (algebraMap k A)) g m
   rw [← hQdef, hQ0, Polynomial.coeff_zero, ← map_homogeneousComponent, eval_map, ← aeval_def] at hm
   exact hm.symm
+
+section LinearForms
+
+variable {k κ ι A : Type*} [CommSemiring k] [Fintype ι] [CommSemiring A] [Algebra k A]
+
+/-- The values `Λ l (v) = ∑ j, Λ l j • v j` of the linear forms `Λ` at `v`. -/
+def linForms (Λ : κ → ι → k) (v : ι → A) : κ → A :=
+  fun l ↦ ∑ j, Λ l j • v j
+
+/-- Unfolds `linForms`. -/
+theorem linForms_apply (Λ : κ → ι → k) (v : ι → A) (l : κ) :
+    linForms Λ v l = ∑ j, Λ l j • v j :=
+  (rfl)
+
+/-- `linForms` commutes with algebra maps. -/
+theorem linForms_comp {B : Type*} [CommSemiring B] [Algebra k B] (Λ : κ → ι → k) (f : A →ₐ[k] B)
+    (v : ι → A) : linForms Λ (f ∘ v) = f ∘ linForms Λ v := by
+  funext l
+  simp only [linForms, Function.comp_apply, map_sum, map_smul]
+
+/-- `linForms` commutes with scaling. -/
+theorem linForms_smul {S : Type*} [DistribSMul S A] [SMulCommClass k S A] (Λ : κ → ι → k) (s : S)
+    (v : ι → A) : linForms Λ (s • v) = s • linForms Λ v := by
+  funext l
+  simp only [linForms, Pi.smul_apply, Finset.smul_sum, smul_comm (Λ l _) s]
+
+end LinearForms
 
 section NoetherNormalization
 

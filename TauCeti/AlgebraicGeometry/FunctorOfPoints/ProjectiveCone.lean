@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.RingTheory.NoetherNormalization.AffineChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.RingTheory.NoetherNormalization.Constant
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Unimodular
@@ -57,7 +58,7 @@ namespace TauCeti.FunctorOfPoints
 section CommRing
 
 variable {k : Type u} [CommRing k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
-  (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
+  (i : X ⟶ projSpace.presheaf k (Fin (N + 1)))
 
 /-- The point `X(κ)(y)` of a point `y` with coordinates `w` has coordinates `κ ∘ w`. -/
 theorem app_map_eq_mk {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj (op (op A))}
@@ -66,13 +67,6 @@ theorem app_map_eq_mk {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj 
     i.app _ (X.map κ.op.op y) = projSpace.mk (κ.hom ∘ w) hκw :=
   (NatTrans.naturality_apply i _ y).trans ((congrArg _ hy).trans (projSpace.map_mk κ w hw))
 
-
-/-- The universal coordinates of the affine chart `X j = 1` of the cone of `g` are unimodular. -/
-theorem span_range_coneAffineChart_coord {K : Type u} [CommRing K] [Algebra k K]
-    {g : Fin (N + 1) → K} {j : Fin (N + 1)} (hj : IsUnit (g j)) :
-    Ideal.span (Set.range (ConeAffineChart.coord (k := k) g hj)) = ⊤ :=
-  Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨j, rfl⟩)
-    (by rw [ConeAffineChart.coord_self]; exact isUnit_one)
 
 /-- The specialization of the universal point of the affine chart `X j = 1` of the cone of `g`
 to a tuple `w` on the cone with `w j` a unit is `[w]`. -/
@@ -83,7 +77,7 @@ theorem projSpace_map_specialize_mk {K : Type u} [CommRing K] [Algebra k K]
     (projSpace.{u} k (Fin (N + 1))).map
       (_root_.CommAlgCat.ofHom (ConeAffineChart.specialize hj hcone hwj))
       (projSpace.mk (A := _root_.CommAlgCat.of k (ConeAffineChart k g hj)) _
-        (span_range_coneAffineChart_coord hj)) = projSpace.mk w hw :=
+        (ConeAffineChart.span_range_coord g hj)) = projSpace.mk w hw :=
   (projSpace.map_mk _ _ _).trans (projSpace.mk_eq_mk_iff_exists_units.2
     ⟨hwj.unit, ConeAffineChart.smul_specialize_coord hj hcone hwj⟩)
 
@@ -99,10 +93,10 @@ theorem exists_app_eq_mk_coneAffineChart (hcl : IsClosedSubfunctor (Subfunctor.r
     (hj : IsUnit (g j)) :
     ∃ y : X.obj (op (op (_root_.CommAlgCat.of k (ConeAffineChart k g hj)))),
       i.app _ y = projSpace.mk (A := _root_.CommAlgCat.of k (ConeAffineChart k g hj)) _
-        (span_range_coneAffineChart_coord hj) := by
+        (ConeAffineChart.span_range_coord g hj) := by
   let D := _root_.CommAlgCat.of k (ConeAffineChart k g hj)
   let pD : (projSpace.{u} k (Fin (N + 1))).obj D :=
-    projSpace.mk (A := D) _ (span_range_coneAffineChart_coord hj)
+    projSpace.mk (A := D) _ (ConeAffineChart.span_range_coord g hj)
   let ψ : D ⟶ _root_.CommAlgCat.of k K :=
     _root_.CommAlgCat.ofHom (ConeAffineChart.specialize hj (liesOnCone_refl g) hj)
   have hψ : (projSpace.{u} k (Fin (N + 1))).map ψ pD = i.app _ η :=
@@ -172,13 +166,6 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
   rw [NatTrans.naturality_apply, hy]
   exact projSpace_map_specialize_mk hj hw hcone hwj
 
-end CommRing
-
-section Constant
-
-variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
-  {i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1))}
-
 variable (i) in
 /-- The value of `f : X ⟶ 𝔸¹` at the point of `X` with coordinates `w`, if there is one, and `0`
 otherwise. -/
@@ -201,6 +188,13 @@ private theorem coneValue_eq (hi : ∀ A, Function.Injective (i.app A)) (f : X �
       i.app _ x = projSpace.mk (A := _root_.CommAlgCat.of k C) w hw := ⟨hw, x, hx⟩
   rw [coneValue, dite_eq_left_of_eq_true (eq_true h)]
   exact congrArg (f.app _) (hi _ (h.choose_spec.choose_spec.trans hx.symm))
+
+end CommRing
+
+section Constant
+
+variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
+  {i : X ⟶ projSpace.presheaf k (Fin (N + 1))}
 
 variable [IsAlgClosed k] in
 /-- **Maps to the affine line are constant on a cone.** Let `k` be algebraically closed, let

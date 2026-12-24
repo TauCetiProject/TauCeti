@@ -51,7 +51,7 @@ injective map `κ` from its algebra to a field, homogeneous coordinates `w` of `
 coordinates `v` of `i z₀` on the cone of `κ ∘ w`. The point `z₀` itself need not lie in the locus
 of `c`. -/
 theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d N : ℕ}
-    (hX : HasAtlas X d) (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
+    (hX : HasAtlas X d) (i : X ⟶ projSpace.presheaf k (Fin (N + 1)))
     (z₀ : X.obj (op (op (.of k k)))) :
     ∃ (c : EtaleChart X d) (K : Type u) (_ : Field K) (_ : Algebra k K) (κ : c.R →ₐ[k] K)
       (w : Fin (N + 1) → c.R) (hw : Ideal.span (Set.range w) = ⊤) (n : ℕ)
@@ -67,10 +67,8 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   obtain ⟨ζ, rfl⟩ := c₀.mem_locus_obj_iff.1 hz₀
   have := c₀.isReduced_R
   have := c₀.isNoetherianRing_R
-  induction h₀ : i.app _ c₀.pt using projSpace.inductionOn with
+  induction h₀ : i.app _ c₀.pt using projSpace.inductionOn_presheaf with
   | h w₀ hw₀ => ?_
-  -- retype `hw₀` from the double opposite `(op (op c₀.R)).unop.unop` to `c₀.R`
-  replace hw₀ : Ideal.span (Set.range (w₀ : Fin (N + 1) → c₀.R)) = ⊤ := hw₀
   -- `ζ ∘ w₀` is unimodular in `k`, so some `w₀ j` is outside `ker ζ`.
   have hv : Ideal.span (Set.range (ζ.hom ∘ w₀)) = ⊤ := Ideal.span_range_comp_eq_top ζ.hom hw₀
   obtain ⟨j₀, hj₀⟩ := Module.isUnimodular_iff_exists_isUnit.mp
