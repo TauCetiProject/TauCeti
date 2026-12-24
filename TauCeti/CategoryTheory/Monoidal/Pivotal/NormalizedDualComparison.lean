@@ -17,6 +17,13 @@ This module gives its components at simple objects and uniqueness under trace no
 Monoidality is not asserted. Additivity and simple endomorphism finiteness come from the
 rigid and simple-class APIs.
 
+An explicitly supplied natural isomorphism from the double-right-dual functor to the identity
+induces an endomorphism trace (`CategoryTheory.Iso.doubleDualTraceOfNatIso`). It is cyclic and
+invariant under conjugation without assuming that the isomorphism is monoidal. The generic
+component formulas `CategoryTheory.Iso.inv_app_eq_sum_decomp` and
+`CategoryTheory.Iso.hom_app_eq_sum_decomp` reconstruct either component from any finite simple
+decomposition. Their specializations below apply to the normalized comparison.
+
 The right-dual inverse-mate formula, squared-norm identity and unit component are in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm`: see
 `TauCeti.normalizedDoubleDualIso_rightDual_hom_of_trace`,
@@ -32,6 +39,86 @@ The right-dual inverse-mate formula, squared-norm identity and unit component ar
 public section
 
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal
+open CategoryTheory.Limits
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+open CategoryTheory.Limits
+
+universe v u
+
+variable {C : Type u} [Category.{v} C]
+
+/-- The inverse component of `a : T ≅ 𝟭 C` is the sum of its components on any finite
+decomposition into simple objects. This naturality formula does not require `T` to be additive. -/
+theorem inv_app_eq_sum_decomp {T : C ⥤ C} [Preadditive C] (a : T ≅ 𝟭 C)
+    {X : C} {ι : Type*} [Fintype ι] (S : ι → C)
+    [∀ i, CategoryTheory.Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    a.inv.app X = ∑ i, SimpleClasses.decompProj S e i ≫
+      a.inv.app (SimpleClasses.classOf (S i)).repr ≫
+      T.map (SimpleClasses.decompIncl S e i) := by
+  rw [SimpleClasses.hom_eq_sum_decompProj_comp_decompIncl_comp S e (a.inv.app X)]
+  apply Finset.sum_congr rfl
+  intro i _
+  have h := a.inv.naturality (SimpleClasses.decompIncl S e i)
+  change SimpleClasses.decompIncl S e i ≫ a.inv.app X =
+    a.inv.app (SimpleClasses.classOf (S i)).repr ≫
+      T.map (SimpleClasses.decompIncl S e i) at h
+  simpa only [Category.assoc] using congrArg
+    (fun q ↦ SimpleClasses.decompProj S e i ≫ q) h
+
+/-- The forward component of `a : T ≅ 𝟭 C` is the sum of its components on any finite
+decomposition into simple objects. This is the forward form of `Iso.inv_app_eq_sum_decomp`. -/
+theorem hom_app_eq_sum_decomp {T : C ⥤ C} [Preadditive C] (a : T ≅ 𝟭 C)
+    {X : C} {ι : Type*} [Fintype ι] (S : ι → C)
+    [∀ i, CategoryTheory.Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    a.hom.app X = ∑ i, T.map (SimpleClasses.decompProj S e i) ≫
+      a.hom.app (SimpleClasses.classOf (S i)).repr ≫
+      SimpleClasses.decompIncl S e i := by
+  rw [SimpleClasses.hom_eq_sum_comp_decompProj_comp_decompIncl S e (a.hom.app X)]
+  apply Finset.sum_congr rfl
+  intro i _
+  have h := a.hom.naturality (SimpleClasses.decompProj S e i)
+  change T.map (SimpleClasses.decompProj S e i) ≫
+      a.hom.app (SimpleClasses.classOf (S i)).repr =
+    a.hom.app X ≫ SimpleClasses.decompProj S e i at h
+  simpa only [Category.assoc] using congrArg
+    (fun q ↦ q ≫ SimpleClasses.decompIncl S e i) h.symm
+
+variable [MonoidalCategory C] [RightRigidCategory C]
+
+/-- The trace on endomorphisms induced by an explicitly supplied natural isomorphism from the
+double-right-dual functor to the identity. No pivotal or monoidal compatibility of `a` is assumed. -/
+noncomputable def doubleDualTraceOfNatIso
+    (a : doubleRightDualFunctor C ≅ 𝟭 C) {X : C} (f : X ⟶ X) : 𝟙_ C ⟶ 𝟙_ C :=
+  TauCeti.doubleDualTrace (f ≫ (a.inv.app X : X ⟶ (Xᘁ : C)ᘁ))
+
+/-- The trace induced by a natural double-dual comparison is cyclic. -/
+theorem doubleDualTraceOfNatIso_comm (a : doubleRightDualFunctor C ≅ 𝟭 C)
+    {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X) :
+    a.doubleDualTraceOfNatIso (f ≫ g) = a.doubleDualTraceOfNatIso (g ≫ f) := by
+  unfold doubleDualTraceOfNatIso
+  let aX : X ⟶ (Xᘁ : C)ᘁ := a.inv.app X
+  let aY : Y ⟶ (Yᘁ : C)ᘁ := a.inv.app Y
+  change TauCeti.doubleDualTrace ((f ≫ g) ≫ aX) =
+    TauCeti.doubleDualTrace ((g ≫ f) ≫ aY)
+  rw [Category.assoc, TauCeti.doubleDualTrace_comm]
+  have h := a.inv.naturality f
+  change f ≫ aY = aX ≫ (fᘁ)ᘁ at h
+  rw [Category.assoc, ← h, ← Category.assoc]
+
+/-- The trace induced by a natural double-dual comparison is invariant under conjugation. -/
+theorem doubleDualTraceOfNatIso_conj (a : doubleRightDualFunctor C ≅ 𝟭 C)
+    {X Y : C} (e : X ≅ Y) (f : Y ⟶ Y) :
+    a.doubleDualTraceOfNatIso (e.hom ≫ f ≫ e.inv) =
+      a.doubleDualTraceOfNatIso f := by
+  simpa only [Category.assoc, Iso.inv_hom_id, Category.comp_id] using
+    a.doubleDualTraceOfNatIso_comm e.hom (f ≫ e.inv)
+
+end CategoryTheory.Iso
 
 namespace TauCeti
 
@@ -50,6 +137,43 @@ noncomputable def normalizedDoubleDualNatIso : 𝟭 C ≅ doubleRightDualFunctor
   natIsoOfSimpleClasses (F := 𝟭 C) (G := doubleRightDualFunctor C)
     (isSplitSimpleFamily_simpleClasses k)
     (fun S ↦ normalizedDoubleDualIso k S.repr)
+
+/-- The endomorphism trace induced by the normalized double-dual comparison. It uses the
+explicitly constructed natural isomorphism and does not install a pivotal structure on `C`. -/
+noncomputable def normalizedDoubleDualTrace {X : C} (f : X ⟶ X) : 𝟙_ C ⟶ 𝟙_ C :=
+  (normalizedDoubleDualNatIso k (C := C)).symm.doubleDualTraceOfNatIso f
+
+/-- The normalized double-dual trace is cyclic. -/
+theorem normalizedDoubleDualTrace_comm {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X) :
+    normalizedDoubleDualTrace k (f ≫ g) = normalizedDoubleDualTrace k (g ≫ f) :=
+  (normalizedDoubleDualNatIso k (C := C)).symm.doubleDualTraceOfNatIso_comm f g
+
+/-- The normalized double-dual trace is invariant under an isomorphic change of basis. -/
+theorem normalizedDoubleDualTrace_conj {X Y : C} (e : X ≅ Y) (f : Y ⟶ Y) :
+    normalizedDoubleDualTrace k (e.hom ≫ f ≫ e.inv) = normalizedDoubleDualTrace k f :=
+  (normalizedDoubleDualNatIso k (C := C)).symm.doubleDualTraceOfNatIso_conj e f
+
+/-- The forward normalized component is reconstructed naturally from its components on any
+finite decomposition into simple objects. -/
+theorem normalizedDoubleDualNatIso_hom_app_eq_sum_decomp
+    {X : C} {ι : Type*} [Fintype ι] (S : ι → C) [∀ i, Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    (normalizedDoubleDualNatIso k).hom.app X =
+      ∑ i, SimpleClasses.decompProj S e i ≫
+        (normalizedDoubleDualNatIso k).hom.app (SimpleClasses.classOf (S i)).repr ≫
+          (doubleRightDualFunctor C).map (SimpleClasses.decompIncl S e i) :=
+  (normalizedDoubleDualNatIso k (C := C)).symm.inv_app_eq_sum_decomp S e
+
+/-- The inverse normalized component is reconstructed naturally from its components on any
+finite decomposition into simple objects. -/
+theorem normalizedDoubleDualNatIso_inv_app_eq_sum_decomp
+    {X : C} {ι : Type*} [Fintype ι] (S : ι → C) [∀ i, Simple (S i)] [HasBiproduct S]
+    (e : X ≅ ⨁ S) :
+    (normalizedDoubleDualNatIso k).inv.app X =
+      ∑ i, (doubleRightDualFunctor C).map (SimpleClasses.decompProj S e i) ≫
+        (normalizedDoubleDualNatIso k).inv.app (SimpleClasses.classOf (S i)).repr ≫
+          SimpleClasses.decompIncl S e i :=
+  (normalizedDoubleDualNatIso k (C := C)).symm.hom_app_eq_sum_decomp S e
 
 /-- On each chosen representative the inverse is the normalized inverse. -/
 private theorem normalizedDoubleDualNatIso_inv_app (S : SimpleClasses C) :
