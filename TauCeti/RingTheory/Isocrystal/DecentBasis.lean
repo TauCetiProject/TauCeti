@@ -57,12 +57,12 @@ whether or not `σ` fixes it:
   basis may be replaced by any multiple.
 * `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
   `π ^ a i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`.
-* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
-  `π ≠ 0` and `σ` preserves a valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has
-  no coordinate at the `e i` with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with
-  `v d = v π ^ c`.
-* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `π` and `σ`,
-  `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
+* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if
+  `Φ ^ r` multiplies every member `e i` of a basis by `π ^ a i`, and if `π ≠ 0` and `σ` preserves a
+  valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i`
+  with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with `v d = v π ^ c`.
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `e`, `π` and
+  `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -163,9 +163,9 @@ theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = 
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
-`Φ ^ r x = d • x`, where `v d = v π ^ c`, has no coordinate at a basis vector `e i` on which
-`Φ ^ r` acts by a power `π ^ a i` with `a i ≠ c`. -/
+/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
+multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = d • x`, where
+`v d = v π ^ c`, has no coordinate at the `e i` with `a i ≠ c`. -/
 theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
     (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
@@ -179,9 +179,9 @@ theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π �
   exact hi (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hxi hvσ (map_zpow₀ v π _)
     hd h.symm)
 
-/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
-`Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
-`π ^ a i` with `a i ≠ c`. -/
+/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
+multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = π ^ c • x` has no
+coordinate at the `e i` with `a i ≠ c`. -/
 theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
