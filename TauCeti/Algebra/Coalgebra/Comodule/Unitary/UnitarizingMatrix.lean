@@ -47,7 +47,6 @@ positive. Rescaling `G` by `√(re (Tr G⁻¹) / re (Tr G))` produces the normal
 * `TauCeti.Comodule.eq_unitarizingMatrix_of_posDef`: uniqueness of `Ft` on a simple comodule.
 * `TauCeti.AlgebraicHaar.posDef_unitarizingMatrix`,
   `TauCeti.AlgebraicHaar.exists_transpose_unitarizingMatrix_eq`,
-  `TauCeti.AlgebraicHaar.pos_of_transpose_unitarizingMatrix_eq`,
   `TauCeti.AlgebraicHaar.trace_unitarizingMatrix_eq_trace_inv`, and
   `TauCeti.AlgebraicHaar.unitarizingMatrix_of_subsingleton`: specializations to `AlgebraicHaar A`.
 
@@ -376,18 +375,6 @@ theorem exists_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis �
       (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ := by
   simpa only [RCLike.ofReal_eq_complex_ofReal] using
     (h.posDef_unitarizingMatrix b).transpose.exists_unitary_diagonal
-
-/-- For `h : AlgebraicHaar A`, if the transpose of the unitarizing matrix of a finite basis is
-`U * D * Uᴴ` with `D` real diagonal, then the entries of `D` are positive. This is
-`Matrix.PosDef.pos_of_eq_mul_diagonal_mul_conjTranspose` with the coercion `ℝ → ℂ` written as
-`Complex.ofReal`. -/
-theorem pos_of_transpose_unitarizingMatrix_eq (h : AlgebraicHaar A) (b : Basis ι ℂ M)
-    {U : Matrix ι ι ℂ} {d : ι → ℝ}
-    (hF : (unitarizingMatrix h.toLinearMap b)ᵀ = U * diagonal (fun i ↦ (d i : ℂ)) * Uᴴ)
-    (i : ι) :
-    0 < d i :=
-  (h.posDef_unitarizingMatrix b).transpose.pos_of_eq_mul_diagonal_mul_conjTranspose (U := U)
-    (d := d) (by simpa only [RCLike.ofReal_eq_complex_ofReal] using hF) i
 
 /-- For `h : AlgebraicHaar A`, the unitarizing matrix satisfies `Tr Ft = Tr Ft⁻¹`. -/
 theorem trace_unitarizingMatrix_eq_trace_inv (h : AlgebraicHaar A) (b : Basis ι ℂ M) :

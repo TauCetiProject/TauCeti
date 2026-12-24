@@ -16,6 +16,7 @@ import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.End.DiagonalAction
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
@@ -323,7 +324,8 @@ theorem map_woronowiczCharacter_coefficientMatrix (z : ℂ) (b : Basis ι ℂ M)
   have hw (k j : ι) : h.woronowiczCharacter z ((Uᴴ.map (algebraMap ℂ A) * u) k j) =
       (d k : ℂ) ^ z * Uᴴ k j := by
     rw [h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z
-      (h.pos_of_transpose_unitarizingMatrix_eq b hF k)
+      (Complex.zero_lt_real.mp
+        (((h.posDef_unitarizingMatrix b).transpose.isUnit_and_pos_of_eq_LDL hF).2 k))
       (h.scalingMap_conjTranspose_mul_coefficientMatrix b hu hU hF k j)]
     congr 1
     simp [Matrix.mul_apply, ← Algebra.smul_def]
