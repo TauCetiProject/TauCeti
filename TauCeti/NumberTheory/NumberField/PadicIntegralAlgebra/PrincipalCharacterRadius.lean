@@ -90,6 +90,18 @@ theorem one_le_principalCharacterDepth (p : ℕ) : 1 ≤ principalCharacterDepth
   unfold principalCharacterDepth
   split_ifs <;> omega
 
+/-- For a prime `p`, the depth satisfies `1 < (p - 1) · depth`: it is `1` for odd `p` and `3` for
+`p = 2`. This is the bound above which the principal unit groups are uniform. -/
+theorem one_lt_sub_one_mul_principalCharacterDepth {p : ℕ} (hp : p.Prime) :
+    1 < (p - 1) * principalCharacterDepth p := by
+  have := hp.two_le
+  unfold principalCharacterDepth
+  split_ifs with h
+  · subst h; norm_num
+  · have : p ≠ 2 := h
+    have : 3 ≤ p := by omega
+    omega
+
 variable {K : Type*} [Field K] {p : ℕ} [Fact p.Prime] {R : Type*} [SeminormedRing R]
 
 /-- The **principal character radius** `T(κ) = sup { ‖κ(u) - 1‖ : u ∈ H_depth }` of a continuous
