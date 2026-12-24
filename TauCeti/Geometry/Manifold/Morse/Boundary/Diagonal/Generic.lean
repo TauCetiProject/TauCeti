@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
+public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.Measure.SubmersiveFamily
+import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
+
+/-!
+# Morse–Smale triples from ordered flows near the identity
+
+Let `f₀`, `f₁` and `f₂` be Morse functions on a compact boundaryless manifold `M`, with adapted
+pseudo-gradients `X₀`, `X₁` and `X₂`. The Morse cup product counts the points of the Y-slices
+`W^u_{X₀}(p) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`, under the transversality condition that `(X₀, X₁, X₂)`
+is a Morse–Smale triple (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`). The condition can
+fail: when all three pseudo-gradients are equal to `X`, the Y-slice at `p = q = r` contains `p`, and
+there the condition asks for `T_p W^s_X(p) = T_p M`, that is, for `p` to have index `0`. This file
+shows that the condition can always be reached by moving the leaves by diffeomorphisms arbitrarily
+close to the identity.
+
+**Moving one leaf.** If `(X₀, X₁)` is a Morse–Smale pair, it is enough to move `X₂`. Let `V` be
+finitely many complete smooth vector fields whose ordered flows `ψ_t = TauCeti.orderedFlowOf V t`
+move every point in all directions for `‖t‖ < ε`; on a compact manifold they exist
+(`TauCeti.exists_eventually_forall_surjective_mfderiv_orderedFlowOf`). Then `(X₀, X₁, ψ_t^* X₂)` is
+a Morse–Smale triple for almost every `t` with `‖t‖ < ε`
+(`IsMorseSmalePair.measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero`), hence for
+times `t` arbitrarily close to `0`
+(`IsMorseSmalePair.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`).
+
+**One Morse–Smale pseudo-gradient.** In particular a single Morse–Smale pseudo-gradient `X` gives
+Morse–Smale triples `(X, X, ψ_t^* X)` of Morse–Smale pseudo-gradients
+(`IsMorseSmale.exists_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`). Their
+Y-slices `W^u_X(p) ∩ W^s_X(q) ∩ ψ_t⁻¹ W^s_X(r)` are the Y-flow lines of `X` whose second leaf is
+perturbed near the vertex, by the diffeomorphism `ψ_t`.
+
+**Moving both leaves.** For arbitrary `X₀`, `X₁` and `X₂` one first moves `X₁` to make `(X₀, X₁)` a
+Morse–Smale pair and then `X₂`
+(`exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`).
+
+For the proof, `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is a submanifold of `M` when `(X₀, X₁)` is a Morse–Smale
+pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)` and `W^s_{X₁}(b)`. So
+`(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ` carries each of these
+submanifolds transversally to each stable manifold `W^s_{X₂}(c)`, and almost every map in a family
+submersive in the parameter does so, by the parametric transversality theorem
+(`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`).
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `IsMorseSmalePair.measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero`: for a
+  Morse–Smale pair `(X₀, X₁)`, almost every small time gives a Morse–Smale triple.
+* `IsMorseSmalePair.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`: times
+  arbitrarily close to zero give Morse–Smale triples.
+* `IsMorseSmale.exists_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`: the case of
+  a single Morse–Smale pseudo-gradient.
+* `exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`: the case of
+  arbitrary pseudo-gradients, moving both leaves.
+
+## References
+
+* S. Mescher, *Perturbed gradient flow trees and A∞-algebra structures in Morse cohomology*,
+  arXiv:1611.07916, §§1–5 (transversality of perturbed Y-flow lines).
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Graduate Texts in Mathematics 218,
+  Springer, 2013, Theorem 6.35 (the parametric transversality theorem).
+-/
+
+public section
+
+open Function Set Filter MeasureTheory Metric
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f f₀ f₁ f₂ : M → ℝ} {X X₀ X₁ X₂ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
+
+namespace IsAdaptedPseudoGradient
+
+/-- The map `φ` carries each intersection `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to each stable
+manifold `W^s_{X₂}(c)`. -/
+private def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (φ : M → M) :
+    Prop :=
+  ∀ ⦃a b c y : M⦄,
+    y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hX₂.flow.stableSet c →
+      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+          (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) y)).map
+            ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet c) (φ y)) = ⊤
+
+namespace IsMorseSmalePair
+
+variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
+
+/-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, σ^* X₂)` is Morse–Smale exactly when
+`σ` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of
+`X₂`. -/
+private theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
+    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) :
+    IsMorseSmaleTriple hX₀ hX₁ (hX₂.mpullback σ) ↔ IsTransverseAlongPair hX₀ hX₁ hX₂ σ := by
+  -- The tangent space of `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is the intersection of the tangent spaces, and
+  -- the differential of `σ` is invertible.
+  refine isMorseSmaleTriple_iff.trans ⟨fun H a b c y hy ↦ ?_, fun H a b c y hy ↦ ?_⟩
+  · have hc := stableSet_mpullback hX₂ σ (σ.symm c)
+    rw [σ.apply_symm_apply] at hc
+    have hy' : y ∈ hX₀.morseYSlice hX₁ (hX₂.mpullback σ) a b (σ.symm c) :=
+      (hX₀.mem_morseYSlice hX₁ _).2 ⟨hy.1.1, hy.1.2, hc ▸ hy.2⟩
+    have hT := (H hy').2
+    rw [hc, ← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ hy.1] at hT
+    exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).2 hT
+  · obtain ⟨ha, hb, hc⟩ := (hX₀.mem_morseYSlice hX₁ _).1 hy
+    rw [stableSet_mpullback hX₂ σ] at hc ⊢
+    refine ⟨isMorseSmalePair_iff.1 h ⟨ha, hb⟩, ?_⟩
+    rw [← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ ⟨ha, hb⟩]
+    exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).1 (H ⟨⟨ha, hb⟩, hc⟩)
+
+/-- In a smooth family of maps submersive in the parameter, almost every map carries the
+intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` of a Morse–Smale pair transversally to the stable
+manifolds of `X₂`. -/
+private theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair hX₀ hX₁)
+    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) {Φ : M × (Fin k → ℝ) → M}
+    (hΦ : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, Fin k → ℝ)) 𝓘(ℝ, E) ∞ Φ)
+    (hsurj : ∀ x s, Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ Φ (x, s)) s)) :
+    IsNullSet 𝓘(ℝ, Fin k → ℝ) {s | ¬ IsTransverseAlongPair hX₀ hX₁ hX₂ fun x ↦ Φ (x, s)} := by
+  -- A failure happens at a triple of critical points, of which there are finitely many.
+  refine (IsNullSet.biUnion (s := fun q : M × M × M ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1 ∩
+      hX₁.flow.stableSet q.2.1 ∩ (fun x ↦ Φ (x, s)) ⁻¹' hX₂.flow.stableSet q.2.2,
+        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+            (hX₀.flow.unstableSet q.1 ∩ hX₁.flow.stableSet q.2.1) y)).map
+              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun x ↦ Φ (x, s)) y).toLinearMap : E →ₗ[ℝ] E) :
+                Submodule ℝ E) ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₂.flow.stableSet q.2.2) (Φ (y, s))) ≠ ⊤})
+    (hf₀.finite_setOf_mfderiv_eq_zero.prod (hf₁.finite_setOf_mfderiv_eq_zero.prod
+      hf₂.finite_setOf_mfderiv_eq_zero)).countable fun q _ ↦ ?_).mono fun s hs ↦ ?_
+  · obtain ⟨a, b, c⟩ := q
+    rcases (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b).eq_empty_or_nonempty with he | hne
+    · refine (IsNullSet.iUnion (s := fun _ : Empty ↦ ∅) fun i ↦ i.elim).mono ?_
+      rintro s ⟨y, ⟨hy, -⟩, -⟩
+      exact (he.subset hy).elim
+    · -- The intersection is a submanifold; apply parametric transversality to its inclusion.
+      obtain ⟨L, -, C, hL, hval⟩ := h.exists_unstableSet_inter_stableSet_isManifold hf₀ hne
+      have : SecondCountableTopology M := ChartedSpace.secondCountable_of_sigmaCompact E M
+      have hnull := hX₂.isNullSet_setOf_exists_not_transverse_stableSet (n := ⊤) hval hΦ le_top
+        (fun u s ↦ hsurj u s) c
+      rwa [Subtype.range_coe] at hnull
+  · simp only [mem_ofPred_eq, IsTransverseAlongPair, not_forall] at hs
+    obtain ⟨a, b, c, y, hy, hne⟩ := hs
+    exact mem_biUnion (x := (a, b, c)) ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1.1,
+      hX₁.mfderiv_eq_zero_of_mem_stableSet hy.1.2, hX₂.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
+      ⟨y, hy, hne⟩
+
+/-- For a Morse–Smale pair `(X₀, X₁)`, the triple `(X₀, X₁, ψ_t^* X₂)` is Morse–Smale exactly when
+the ordered flow `ψ_t` carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the
+stable manifolds of `X₂`. -/
+private theorem isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph_iff
+    (h : IsMorseSmalePair hX₀ hX₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) (t : Fin k → ℝ) :
+    IsMorseSmaleTriple hX₀ hX₁ (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc t)) ↔
+      IsTransverseAlongPair hX₀ hX₁ hX₂ fun x ↦ orderedFlowOf V t x := by
+  rw [h.isMorseSmaleTriple_mpullback_iff hX₂ hf₀]
+  exact Iff.of_eq (congrArg _ (funext (orderedFlowDiffeomorph_apply le_top hV hc t)))
+
+/-- **Almost every ordered flow near the identity gives a Morse–Smale triple.** Let `f₀`, `f₁` and
+`f₂` be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`,
+`X₁` and `X₂` such that `(X₀, X₁)` is a Morse–Smale pair, and let `V` be finitely many complete
+smooth vector fields whose ordered flows `t ↦ orderedFlowOf V t x` have onto derivatives for all
+times in the ball `‖t‖ < ε` and all points `x`. Then the times `t` in that ball for which
+`(X₀, X₁, ψ_t^* X₂)` is not a Morse–Smale triple, `ψ_t` the ordered flow, form a Lebesgue-null
+set. -/
+theorem measure_setOf_not_isMorseSmaleTriple_mpullback_inter_ball_eq_zero
+    (h : IsMorseSmalePair hX₀ hX₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i)) {ε : ℝ}
+    (hε : ∀ t ∈ ball (0 : Fin k → ℝ) ε, ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) t)) :
+    volume ({t | ¬ IsMorseSmaleTriple hX₀ hX₁
+      (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc t))} ∩ ball 0 ε) = 0 := by
+  simp only [h.isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph_iff hX₂ hf₀ hV hc]
+  exact ContMDiff.measure_setOf_not_inter_ball_eq_zero
+    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
+    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
+    hε fun _ ↦ h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂
+
+/-- **Morse–Smale triples from ordered flows arbitrarily close to the identity.** Let `f₀`, `f₁` and
+`f₂` be Morse functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`,
+`X₁` and `X₂` such that `(X₀, X₁)` is a Morse–Smale pair, and let `V` be finitely many complete
+smooth vector fields whose ordered flows `t ↦ orderedFlowOf V t x` have onto derivatives for all
+times near `0` and all points `x`. Then `(X₀, X₁, ψ_t^* X₂)`, `ψ_t` the ordered flow, is a
+Morse–Smale triple for times `t` arbitrarily close to `0`. -/
+theorem frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph
+    (h : IsMorseSmalePair hX₀ hX₁) (hX₂ : IsAdaptedPseudoGradient f₂ X₂)
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+    (hc : ∀ i, IsCompleteVectorField (V i))
+    (hsurj : ∀ᶠ t in 𝓝 (0 : Fin k → ℝ), ∀ x,
+      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) t)) :
+    ∃ᶠ t in 𝓝 0,
+      IsMorseSmaleTriple hX₀ hX₁ (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc t)) := by
+  simp only [h.isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph_iff hX₂ hf₀ hV hc]
+  exact ContMDiff.frequently_nhds_zero_of_forall_isNullSet
+    (Φ := fun p : M × (Fin k → ℝ) ↦ orderedFlowOf V p.2 p.1)
+    ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp (contMDiff_snd.prodMk contMDiff_fst))
+    hsurj fun _ ↦ h.isNullSet_setOf_not_isTransverseAlongPair hX₂ hf₀ hf₁ hf₂
+
+end IsMorseSmalePair
+
+/-- **Morse–Smale triples of a single Morse–Smale pseudo-gradient.** Let `X` be a Morse–Smale
+pseudo-gradient adapted to a Morse function `f` on a compact boundaryless manifold `M`. There are
+finitely many complete smooth vector fields `V` on `M` such that, for times `t` arbitrarily close to
+`0`, the triple `(X, X, ψ_t^* X)` is Morse–Smale, where `ψ_t` is the ordered flow of `V` for the
+times `t` and `ψ_0` is the identity (`TauCeti.orderedFlowDiffeomorph_zero`). The pseudo-gradient
+`ψ_t^* X`, adapted to `f ∘ ψ_t`, is itself Morse–Smale for every `t`. -/
+theorem IsMorseSmale.exists_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph
+    {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) :
+    ∃ (k : ℕ) (V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x)
+      (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+        fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+      (hc : ∀ i, IsCompleteVectorField (V i)),
+      (∀ t, (hX.mpullback (orderedFlowDiffeomorph le_top hV hc t)).IsMorseSmale) ∧
+      ∃ᶠ t in 𝓝 0,
+        IsMorseSmaleTriple hX hX (hX.mpullback (orderedFlowDiffeomorph le_top hV hc t)) := by
+  obtain ⟨k, V, hV, hsurj⟩ :=
+    exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E)) (M := M)
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  have hpair : IsMorseSmalePair hX hX := (isMorseSmalePair_self_iff hX).2 h
+  exact ⟨k, V, hV, hc, fun t ↦ h.pullback (Diffeomorph.mfderiv_apply_mpullback _ (by simp) X),
+    hpair.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph hX hf hf hf hV hc hsurj⟩
+
+/-- **Morse–Smale triples from arbitrary pseudo-gradients.** Let `f₀`, `f₁` and `f₂` be Morse
+functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`, `X₁` and `X₂`.
+There are finitely many complete smooth vector fields `V` on `M` such that, for times `t`
+arbitrarily close to `0` and then for times `u` arbitrarily close to `0`, the triple
+`(X₀, ψ_t^* X₁, ψ_u^* X₂)` is Morse–Smale, where `ψ_t` is the ordered flow of `V` for the times `t`
+and `ψ_0` is the identity (`TauCeti.orderedFlowDiffeomorph_zero`). -/
+theorem exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hf₂ : IsMorse 𝓘(ℝ, E) f₂) :
+    ∃ (k : ℕ) (V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x)
+      (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
+        fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
+      (hc : ∀ i, IsCompleteVectorField (V i)),
+      ∃ᶠ t in 𝓝 0, ∃ᶠ u in 𝓝 0,
+        IsMorseSmaleTriple hX₀ (hX₁.mpullback (orderedFlowDiffeomorph le_top hV hc t))
+          (hX₂.mpullback (orderedFlowDiffeomorph le_top hV hc u)) := by
+  obtain ⟨k, V, hV, hsurj⟩ :=
+    exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E)) (M := M)
+  have hc (i : Fin k) : IsCompleteVectorField (V i) :=
+    isCompleteVectorField_of_compactSpace ((hV i).of_le (by simp))
+  exact ⟨k, V, hV, hc,
+    (hX₀.frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph hX₁ hf₀ hf₁ hV hc hsurj).mono
+      fun t h ↦ h.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph hX₂ hf₀
+        ((isMorse_comp_diffeomorph_iff _).2 hf₁) hf₂ hV hc hsurj⟩
+
+end IsAdaptedPseudoGradient
+
+end TauCeti
