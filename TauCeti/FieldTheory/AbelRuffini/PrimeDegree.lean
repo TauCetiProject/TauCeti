@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.FieldTheory.AbelRuffini
+public import TauCeti.FieldTheory.GaloisGroups.Symmetric.PrimeDegree
 
 /-!
 # Rational polynomials of prime degree with no radical roots
@@ -14,7 +14,8 @@ public import Mathlib.FieldTheory.AbelRuffini
 Let `p ∈ ℚ[X]` be irreducible of prime degree at least `5`, with exactly two nonreal complex
 roots. Complex conjugation then acts on the roots as a transposition, and an irreducible
 polynomial of prime degree whose Galois group contains a transposition has the full symmetric
-group on its roots as Galois group (`Polynomial.Gal.galActionHom_bijective_of_prime_degree'`).
+group on its roots as Galois group (`Irreducible.hasFullSymmetricGaloisGroup_of_prime_degree`),
+that is, `p.HasFullSymmetricGaloisGroup`; this part holds for every prime degree.
 The symmetric group on at least five points is not solvable, so by Mathlib's direction of the
 Abel–Ruffini theorem (`isSolvable_gal_of_irreducible`) no root of `p` in any extension
 field of `ℚ` is solvable by radicals over `ℚ`. In particular no root of `p` lies in the
@@ -59,12 +60,11 @@ theorem not_isSolvable_gal_of_prime_degree (hirr : Irreducible p) (hdeg : p.natD
     (hroots₂ : Fintype.card (p.rootSet ℂ) ≤ Fintype.card (p.rootSet ℝ) + 3) :
     ¬ Group.IsSolvable p.Gal := by
   intro h
-  have hcard : Fintype.card (p.rootSet ℂ) = p.natDegree :=
-    card_rootSet_eq_natDegree hirr.separable (IsAlgClosed.splits _)
-  refine Equiv.Perm.not_isSolvable (p.rootSet ℂ) ?_ <| Group.isSolvable_of_surjective
-    (Gal.galActionHom_bijective_of_prime_degree' hirr hdeg hroots₁ hroots₂).2
-  rw [Cardinal.mk_fintype, hcard]
-  exact_mod_cast h5
+  obtain ⟨e⟩ :=
+    (hirr.hasFullSymmetricGaloisGroup_of_prime_degree hdeg hroots₁ hroots₂).nonempty_mulEquiv
+  refine Equiv.Perm.not_isSolvable (Fin p.natDegree) ?_ <|
+    Group.isSolvable_of_surjective (f := e.toMonoidHom) e.surjective
+  simpa using h5
 
 /-- **Rational polynomials of prime degree with no radical roots.** Let `p ∈ ℚ[X]` be irreducible
 of prime degree at least `5`, with between one and three nonreal complex roots (hence exactly

@@ -45,6 +45,7 @@ travel.
 * `TauCeti.PerfectMatching α`: the type of perfect matchings of `α`.
 * `TauCeti.PerfectMatching.ofInvolutive`: the perfect matching from a fixed-point-free involution.
 * `TauCeti.PerfectMatching.congr`: transporting a perfect matching along an equivalence.
+* `TauCeti.PerfectMatching.sumCongr`: combining perfect matchings on the two summands of a sum.
 * `TauCeti.PerfectMatching.reconnect`: cutting two arcs and joining their ends the other way.
 * `TauCeti.PerfectMatching.restrict`: the perfect matching induced on the complement of an arc.
 * `TauCeti.PerfectMatching.extend`: the perfect matching obtained by adjoining an arc.
@@ -457,6 +458,46 @@ theorem congr_mul (σ τ : Equiv.Perm α) (D : PerfectMatching α) :
 theorem congr_symm (e : α ≃ β) : (congr e).symm = congr e.symm :=
   Equiv.ext fun D => by
     rw [Equiv.symm_apply_eq, congr_trans, Equiv.symm_trans_self, congr_refl]
+
+/-- Combine two perfect matchings by pairing points within each summand. -/
+def sumCongr (D : PerfectMatching α) (E : PerfectMatching β) : PerfectMatching (α ⊕ β) :=
+  .mk (Equiv.Perm.sumCongr D.val E.val)
+    (by rintro (a | b) <;> simp)
+    (by rintro (a | b) <;> simp [apply_ne])
+
+/-- The permutation of the combined matching acts separately on each summand. -/
+@[simp]
+theorem sumCongr_val (D : PerfectMatching α) (E : PerfectMatching β) :
+    (D.sumCongr E).val = Equiv.Perm.sumCongr D.val E.val := (rfl)
+
+/-- Two sums agree exactly when both component matchings agree. -/
+@[simp]
+theorem sumCongr_inj {D D' : PerfectMatching α} {E E' : PerfectMatching β} :
+    D.sumCongr E = D'.sumCongr E' ↔ D = D' ∧ E = E' := by
+  constructor
+  · intro h
+    have hp : (D.val, E.val) = (D'.val, E'.val) :=
+      Equiv.Perm.sumCongrHom_injective (by
+        simpa only [sumCongr_val, Equiv.Perm.sumCongrHom_apply] using congrArg Subtype.val h)
+    exact ⟨Subtype.ext (congrArg Prod.fst hp), Subtype.ext (congrArg Prod.snd hp)⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
+
+/-- Restricting a sum to the left summand recovers the first matching. -/
+@[simp]
+theorem restrictInl_sumCongr (D : PerfectMatching α) (E : PerfectMatching β) (h) :
+    (D.sumCongr E).restrictInl h = D := by
+  refine Subtype.ext (Equiv.ext fun a ↦ ?_)
+  rw [restrictInl_val_eq_iff]
+  simp
+
+/-- Transport along a sum of equivalences acts on each matching separately. -/
+@[simp]
+theorem congr_sumCongr {δ : Type*} (e : α ≃ γ) (f : β ≃ δ)
+    (D : PerfectMatching α) (E : PerfectMatching β) :
+    congr (Equiv.sumCongr e f) (D.sumCongr E) = (congr e D).sumCongr (congr f E) := by
+  refine Subtype.ext (Equiv.ext fun x ↦ ?_)
+  cases x <;> simp
 
 /-- A perfect matching of `α ⊕ β` containing every arc of a permutation `X` of `α` is
 `Equiv.Perm.sumCongr X π` for a perfect matching `π` of `β`. This is a converse to

@@ -53,13 +53,16 @@ map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is i
 `p ^ (-m)` tend to zero by `TauCeti.tendsto_inv_natCast_p_pow`), any element
 of `K` is carried into the closed unit ball by some power of `p`
 (`TauCeti.exists_pow_mul_norm_le_one`), and a nonzero integer `n` has norm at least
-`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; for natural numbers in a normed division
-ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
+`1 / |n|` in `K` (`TauCeti.inv_abs_le_norm_intCast`; so distinct natural numbers below `N` are
+at least `1 / N` apart, `TauCeti.inv_natCast_le_norm_natCast_sub_natCast`; for natural numbers in a
+normed division ring, `TauCeti.norm_inv_natCast_le` states `‖1 / n‖ ≤ n`).
 
 In such an algebra a natural number prime to `p` has norm `1`
-(`TauCeti.norm_natCast_eq_one_of_not_dvd`), and natural numbers congruent modulo `p ^ m` are within
-`p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed division algebra the
-same holds for their integer powers when they are prime to `p`
+(`TauCeti.norm_natCast_eq_one_of_not_dvd`), a nonzero integer `z` has norm `p⁻¹ ^ v_p(z)`
+(`TauCeti.norm_natCast_eq_inv_pow_factorization`,
+`TauCeti.norm_intCast_eq_inv_pow_factorization`), and natural numbers congruent modulo
+`p ^ m` are within `p ^ (-m)` (`Nat.ModEq.norm_natCast_sub_natCast_le`). In a normed
+division algebra the same holds for their integer powers when they are prime to `p`
 (`Nat.ModEq.norm_natCast_zpow_sub_natCast_zpow_le`).
 
 On the closed unit ball of an ultrametric seminormed `ℚ_[p]`-algebra, with no condition on
@@ -293,6 +296,31 @@ theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_one_iff]
   exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn
 
+/-- For `q` not divisible by `p`, a quotient `s / q` of natural numbers has norm at most one in a
+normed division ring over `ℚ_[p]`: it is a `p`-adic integer. -/
+theorem norm_natCast_div_natCast_le_one_of_not_dvd {L : Type*} [NormedDivisionRing L]
+    [NormedAlgebra ℚ_[p] L] {q : ℕ} (hq : ¬ p ∣ q) (s : ℕ) : ‖(s / q : L)‖ ≤ 1 := by
+  rw [norm_div, norm_natCast_eq_one_of_not_dvd hq, div_one, norm_natCast_eq_norm_padic (p := p)]
+  simpa using Padic.norm_int_le_one (p := p) s
+
+/-- A nonzero natural number `m` has norm `p⁻¹ ^ v_p(m)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_natCast_eq_inv_pow_factorization [NormOneClass K] {m : ℕ} (hm : m ≠ 0) :
+    ‖(m : K)‖ = (p : ℝ)⁻¹ ^ m.factorization p := by
+  have hp : p.Prime := Fact.out
+  have hlt : ‖(p : ℚ_[p])‖ < 1 := by
+    rw [Padic.norm_p]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
+  rw [norm_natCast_eq_norm_padic (p := p), norm_natCast_eq_pow_multiplicity hp hlt hm,
+    Nat.multiplicity_eq_factorization hp, Padic.norm_p]
+
+/-- A nonzero integer `z` has norm `p⁻¹ ^ v_p(|z|)` in a seminormed `ℚ_p`-algebra with
+`‖1‖ = 1`. -/
+theorem norm_intCast_eq_inv_pow_factorization [NormOneClass K] {z : ℤ} (hz : z ≠ 0) :
+    ‖(z : K)‖ = (p : ℝ)⁻¹ ^ z.natAbs.factorization p := by
+  rw [← norm_natCast_eq_inv_pow_factorization (K := K) (Int.natAbs_ne_zero.mpr hz)]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z <;> simp
+
 /-- Natural numbers congruent modulo `p ^ m` are within `p ^ (-m)` in a seminormed `ℚ_p`-algebra
 with `‖1‖ = 1`. -/
 theorem _root_.Nat.ModEq.norm_natCast_sub_natCast_le [NormOneClass K] {a b m : ℕ}
@@ -367,6 +395,20 @@ theorem inv_abs_le_norm_intCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*} [Semi
     [NormedAlgebra ℚ_[p] K] [NormOneClass K] (n : ℤ) : (|n| : ℝ)⁻¹ ≤ ‖(n : K)‖ := by
   rw [← norm_natAbs n, norm_natCast_eq_norm_padic (p := p), ← Int.cast_abs, ← Nat.cast_natAbs]
   exact Padic.inv_natCast_le_norm_natCast n.natAbs
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, two distinct natural numbers below `N` are at
+least `1 / N` apart. -/
+theorem inv_natCast_le_norm_natCast_sub_natCast (p : ℕ) [Fact (Nat.Prime p)] {K : Type*}
+    [SeminormedRing K] [NormedAlgebra ℚ_[p] K] [NormOneClass K] {N i j : ℕ} (hi : i < N)
+    (hj : j < N) (hij : i ≠ j) : (N : ℝ)⁻¹ ≤ ‖(i : K) - j‖ := by
+  have hij' : (i : ℤ) - j ≠ 0 := sub_ne_zero.2 fun h ↦ hij (by exact_mod_cast h)
+  have h := inv_abs_le_norm_intCast p (K := K) ((i : ℤ) - j)
+  push_cast at h
+  refine le_trans (inv_anti₀ (by exact_mod_cast abs_pos.2 hij') ?_) h
+  have : |(i : ℤ) - j| ≤ N := by
+    rw [abs_le]
+    constructor <;> omega
+  exact_mod_cast this
 
 /-- In a normed division ring that is a normed `ℚ_p`-algebra, `‖1 / n‖ ≤ n`: the inverse form of
 `Padic.inv_natCast_le_norm_natCast`. For `n = 0` the left side is `0`. -/

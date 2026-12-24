@@ -103,7 +103,7 @@ theorem inverseTranspose_mem_integralGL_iff {g : GL ι K} :
   have hmap (u : GL ι R) :
       GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.inverseTranspose u) =
         GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map (algebraMap R K) u) :=
-    GeneralLinearGroup.map_inverseTranspose (algebraMap R K) u
+    Matrix.GeneralLinearGroup.map_inverseTranspose (algebraMap R K) u
   constructor
   · rintro ⟨u, hu⟩
     exact ⟨GeneralLinearGroup.inverseTranspose u, by

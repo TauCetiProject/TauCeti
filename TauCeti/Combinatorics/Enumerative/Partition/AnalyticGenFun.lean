@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
-import Mathlib.Analysis.Complex.TaylorSeries
+public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Complex.Taylor.FormalIdentity
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
-import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 
@@ -42,6 +42,8 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.partitionGenFun_mul_eulerFunction`, `TauCeti.hasProd_partitionGenFun`: there
   `P(q) φ(q) = 1` and `P(q) = ∏_{k ≥ 1} (1 - qᵏ)⁻¹`.
 * `TauCeti.partitionGenFun_eq_exp_tsum`: there `P(q) = exp (∑_{k ≥ 1} qᵏ / (k (1 - qᵏ)))`.
+* `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
+  absolutely summable on the open unit disc.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
 * `TauCeti.norm_partitionGenFun_sub_one_le`: `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1` on the
   open unit disc.
@@ -79,18 +81,14 @@ theorem partitionGenFun_def (q : ℂ) :
 function. -/
 private theorem hasSum_inv_eulerFunction {q : ℂ} (hq : ‖q‖ < 1) :
     HasSum (fun n : ℕ ↦ (Fintype.card n.Partition : ℂ) * q ^ n) (eulerFunction q)⁻¹ := by
-  have hd : DifferentiableOn ℂ (eulerFunction : ℂ → ℂ)⁻¹ (ball 0 1) :=
-    differentiableOn_eulerFunction.inv fun x hx ↦ eulerFunction_ne_zero (mem_ball_zero_iff.1 hx)
-  have htaylor : taylorSeries (eulerFunction : ℂ → ℂ)⁻¹ 0 =
-      Nat.Partition.partCountGenFun (1 : ℂ) := by
-    rw [taylorSeries_inv analyticAt_eulerFunction_zero (by simp), taylorSeries_eulerFunction,
-      eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
+  have hF : Nat.Partition.partCountGenFun (1 : ℂ) * taylorSeries (eulerFunction : ℂ → ℂ) 0 =
+      taylorSeries (fun _ : ℂ ↦ (1 : ℂ)) 0 := by
+    rw [taylorSeries_eulerFunction, taylorSeries_const, map_one]
     exact Nat.Partition.partCountGenFun_one_mul_pentagonalSeries ℂ
-  have hana : AnalyticAt ℂ (eulerFunction : ℂ → ℂ)⁻¹ 0 :=
-    analyticAt_eulerFunction_zero.inv (by simp)
-  convert Complex.hasSum_taylorSeries_on_ball hd (mem_ball_zero_iff.2 hq) using 2 with n
-  rw [smul_comm, ← hana.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv, htaylor]
-  simp [Nat.Partition.coeff_partCountGenFun, mul_comm]
+  simpa [Nat.Partition.coeff_partCountGenFun] using
+    differentiableOn_eulerFunction.hasSum_coeff_mul_pow_of_mul_taylorSeries_eq
+      (differentiableOn_const 1) (fun w hw ↦ eulerFunction_ne_zero (mem_ball_zero_iff.1 hw)) hF
+      (mem_ball_zero_iff.2 hq)
 
 /-- On the open unit disc the series `∑ p(n) qⁿ` converges to the partition generating
 function. -/
@@ -154,6 +152,13 @@ theorem hasSum_partitionGenFun_ofReal {x : ℝ} (hx : |x| < 1) :
     exact_mod_cast (hasSum_partitionGenFun hq).summable
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_re]
   exact hs.hasSum
+
+/-- For `‖q‖ < 1` the formal partition series `∑ p(n) Xⁿ` is absolutely summable at `q`. -/
+theorem summable_norm_coeff_partCountGenFun_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
+    Summable fun n : ℕ ↦ ‖PowerSeries.coeff n (Nat.Partition.partCountGenFun (1 : ℂ)) • q ^ n‖ := by
+  have h := (hasSum_partitionGenFun_ofReal (x := ‖q‖) (by rwa [abs_norm])).summable
+  refine h.congr fun n ↦ ?_
+  simp [Nat.Partition.coeff_partCountGenFun]
 
 /-- For `0 ≤ x < 1` every term of the series `∑ p(n) xⁿ` is at most `Re P(x)`. -/
 theorem card_partition_mul_pow_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) (n : ℕ) :

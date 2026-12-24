@@ -62,6 +62,8 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRightHom_bijective`: for `N` finite and free, `N ⊗[R] (ι → R) → (ι → N)`
   is bijective for every index type `ι`, with inverse given by splitting coordinates along a basis
   (`TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord`).
+* `TensorProduct.piScalarRightHom_bijective_of_finitePresentation`: the same for `N` finitely
+  presented over a commutative ring.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -76,6 +78,11 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
   of a map between finite products assembled from blocks (`LinearMap.ofBlocks`) is assembled from
   the base-changed blocks.
+* `TensorProduct.piRight_baseChange_single_comp_proj`,
+  `TensorProduct.piRight_comp_baseChange_single`,
+  `TensorProduct.map_piRight_baseChange_range_single`: under `TensorProduct.piRight`, the base
+  changes of the coordinate idempotents, of the inclusions of the axes and of the axes themselves
+  are the corresponding maps and submodules of the product of the tensor products.
 
 ## References
 
@@ -333,6 +340,50 @@ theorem piRight_comp_baseChange_ofBlocks (f : ∀ i j, M i →ₗ[R] N j) :
 
 end OfBlocks
 
+section Single
+
+variable (A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] [Fintype ι] [DecidableEq ι]
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+
+variable {A} in
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the coordinate
+idempotent `single i ∘ proj i` to the coordinate idempotent at `i` of the product of the tensor
+products. -/
+theorem piRight_baseChange_single_comp_proj (i : ι) (x : A ⊗[R] (∀ i, M i)) :
+    piRight R A A M ((LinearMap.single R M i ∘ₗ LinearMap.proj i).baseChange A x) =
+      Pi.single i (piRight R A A M x i) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    ext j
+    rcases eq_or_ne j i with rfl | h
+    · simp
+    · simp [h]
+  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, Pi.single_add]
+
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the inclusion of the
+axis `i` to the inclusion of the axis `i` of the product of the tensor products. This is the
+linear-map form of Mathlib's `TensorProduct.piRight_symm_single`. -/
+theorem piRight_comp_baseChange_single (i : ι) :
+    (piRight R A A M).toLinearMap ∘ₗ (LinearMap.single R M i).baseChange A =
+      LinearMap.single A (fun i ↦ A ⊗[R] M i) i := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    rw [LinearMap.comp_apply, LinearMap.baseChange_tmul, LinearMap.coe_single,
+      LinearMap.coe_single, ← piRight_symm_single R A A M, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- Tensor distributivity `TensorProduct.piRight` carries the base change of the axis `i` of
+`∀ i, M i` to the axis `i` of the product of the tensor products. -/
+theorem map_piRight_baseChange_range_single (i : ι) :
+    ((LinearMap.range (LinearMap.single R M i)).baseChange A).map
+        (piRight R A A M).toLinearMap =
+      LinearMap.range (LinearMap.single A (fun i ↦ A ⊗[R] M i) i) := by
+  rw [← LinearMap.range_baseChange, ← LinearMap.range_comp, piRight_comp_baseChange_single]
+
+end Single
+
 section CommRing
 
 variable [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
@@ -384,6 +435,23 @@ theorem piRightHom_bijective_of_finitePresentation (S : Type*) [CommSemiring S] 
     (Function.Surjective.piMap fun i ↦ LinearMap.rTensor_surjective (M i) hf)
 
 end CommRing
+
+/-- **Tensoring with a finitely presented module commutes with arbitrary powers of the scalars**:
+for `N` finitely presented over `R`, `N ⊗[R] (ι → R) → (ι → N)` is bijective for every index type
+`ι`, finite or not. -/
+theorem piScalarRightHom_bijective_of_finitePresentation (R S N ι : Type*) [CommRing R]
+    [CommSemiring S] [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    [Module.FinitePresentation R N] :
+    Function.Bijective (piScalarRightHom R S N ι) := by
+  have h : ⇑(piScalarRightHom R S N ι) =
+      ⇑(LinearEquiv.piCongrRight fun _ : ι ↦ TensorProduct.rid R N) ∘
+        ⇑(piRightHom R R N fun _ : ι ↦ R) := by
+    funext t
+    induction t using TensorProduct.inductionOn with
+    | tmul n f => ext; simp
+    | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
+  rw [h]
+  exact (LinearEquiv.bijective _).comp (piRightHom_bijective_of_finitePresentation R)
 
 end TensorProduct
 

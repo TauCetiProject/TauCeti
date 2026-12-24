@@ -1,0 +1,82 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Appell.F1.Contiguous
+
+/-!
+# Joint holomorphy of the principal branch of Appell's regularized `F₁`
+
+`Complex.differentiableOn_regularizedAppellF1` gives holomorphy in all four parameters
+and both variables on `ℂ⁴ × appellDomain1`, including at the poles of `Γ(c)`. The pointwise
+form is `Complex.analyticAt_regularizedAppellF1`. For fixed `(x, y) ∈ appellDomain1`,
+one can therefore apply the identity theorem in the parameters.
+
+The shifts `Complex.regularizedAppellF1_shift_a` and
+`Complex.regularizedAppellF1_shift_c_sub_a` from `Appell.F1.Contiguous` reduce joint
+analyticity to the strip `0 < Re a < Re c` by `Complex.appellF1_shift_induction_on`.
+There `Complex.analyticOnNhd_appellF1EulerIntegral_joint` supplies joint analyticity.
+The same shifts work on a neighborhood of each point because the inequalities are strict.
+
+## References
+
+* K. Matsumoto, Appell and Lauricella hypergeometric functions, Chapter 3 of
+  *Encyclopedia of Special Functions: The Askey–Bateman Project*, Vol. II, 2020,
+  Theorem 3.4.1 (Euler integral) and Remark 3.8.3 (contiguous relations).
+-/
+
+public section
+
+open Set
+
+namespace Complex
+
+attribute [local fun_prop] analyticAt_fst analyticAt_snd
+
+/-- The principal branch of `𝐅₁` is analytic jointly in the parameters and variables at
+every point with `(x, y) ∈ appellDomain1`. -/
+theorem analyticAt_regularizedAppellF1 {p : (Fin 4 → ℂ) × (ℂ × ℂ)} (hp : p.2 ∈ appellDomain1) :
+    AnalyticAt ℂ (fun q : (Fin 4 → ℂ) × (ℂ × ℂ) =>
+      regularizedAppellF1 (q.1 0) (q.1 1) (q.1 2) (q.1 3) q.2.1 q.2.2) p := by
+  -- Induct on the values at p, allowing the parameter maps to vary after each shift.
+  suffices ∀ {a₀ b₀ b₀' c₀ : ℂ} {a b b' c : (Fin 4 → ℂ) × (ℂ × ℂ) → ℂ},
+      a p = a₀ → b p = b₀ → b' p = b₀' → c p = c₀ →
+      AnalyticAt ℂ a p → AnalyticAt ℂ b p → AnalyticAt ℂ b' p → AnalyticAt ℂ c p →
+      AnalyticAt ℂ (fun q => regularizedAppellF1 (a q) (b q) (b' q) (c q) q.2.1 q.2.2) p by
+    have h (i : Fin 4) : AnalyticAt ℂ (fun q => q.1 i) p := analyticAt_pi_iff.1 analyticAt_fst i
+    exact this rfl rfl rfl rfl (h 0) (h 1) (h 2) (h 3)
+  intro a₀ b₀ b₀' c₀
+  induction a₀, b₀, b₀', c₀ using appellF1_shift_induction_on <;>
+    rintro a b b' c rfl rfl rfl rfl ha hb hb' hc
+  case strip hpos hlt =>
+    -- The strict inequalities persist near p, where the branch equals the integral.
+    refine (AnalyticAt.fun_comp (f := fun q => (![a q, b q, b' q, c q], q.2))
+      (analyticOnNhd_appellF1EulerIntegral_joint _ (by
+        refine ⟨?_, ?_, hp⟩ <;> simp [hpos, hlt])) ?_).congr ?_
+    · refine AnalyticAt.prod (analyticAt_pi_iff.2 fun i => ?_) analyticAt_snd
+      fin_cases i <;> simp [ha, hb, hb', hc]
+    filter_upwards [continuousAt_const.eventually_lt ha.continuousAt.re hpos,
+      ha.continuousAt.re.eventually_lt hc.continuousAt.re hlt,
+      (isOpen_appellDomain1.preimage continuous_snd).mem_nhds hp] with q h₁ h₂ hq
+    simpa using (regularizedAppellF1_eq_eulerIntegral (b := b q) (b' := b' q) hq h₁ h₂).symm
+  -- In both shifts, `fun_prop` uses h₀, h₁, h₂ and `rfl` proves their value equations at p.
+  case shift_a _ h₀ h₁ h₂ =>
+    rw [funext fun q => regularizedAppellF1_shift_a (a q) (b q) (b' q) (c q) q.2.1 q.2.2]
+    fun_prop (disch := rfl)
+  case shift_c_sub_a _ _ h₀ h₁ h₂ =>
+    rw [funext fun q => regularizedAppellF1_shift_c_sub_a (a q) (b q) (b' q) (c q) q.2.1 q.2.2]
+    fun_prop (disch := rfl)
+
+/-- Joint holomorphy of the principal regularized Appell function `𝐅₁` in all four parameters
+and both variables on `ℂ⁴ × appellDomain1`. -/
+theorem differentiableOn_regularizedAppellF1 :
+    DifferentiableOn ℂ
+      (fun p : (Fin 4 → ℂ) × (ℂ × ℂ) =>
+        regularizedAppellF1 (p.1 0) (p.1 1) (p.1 2) (p.1 3) p.2.1 p.2.2)
+      (univ ×ˢ appellDomain1) :=
+  fun _ hp => (analyticAt_regularizedAppellF1 hp.2).differentiableWithinAt
+
+end Complex

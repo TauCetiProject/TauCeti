@@ -35,9 +35,11 @@ the namespace `TauCeti`): the transversality condition for continuations
 cylinder, not on its slices.
 
 For all large rates the continuation is the one computed in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Rotating`: the trajectory leaving
-the minimum `q₀ = π / 2` of `f_0` drifts by little across the window where `r` varies. Slowing
-the rate down instead, the rotation drags that trajectory along. Write `θ(t)` for the lifted angle
+`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Rotating`, where it is shown to be
+transverse (`eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi`, in the
+namespace `TauCeti.IsAdaptedPseudoGradient`): the trajectory leaving the minimum `q₀ = π / 2` of
+`f_0` drifts by little across the window where `r` varies. Slowing the rate down instead, the
+rotation drags that trajectory along. Write `θ(t)` for the lifted angle
 of the trajectory at the level `t`, so that `θ' = X (θ - π ρ(t)) / (C t (1 - t²))` with
 `θ(1/4) = π / 2`.
 
