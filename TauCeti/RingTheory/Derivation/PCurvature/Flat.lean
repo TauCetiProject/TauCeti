@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Derivation.PCurvature.Basic
 public import TauCeti.RingTheory.Kaehler.DualDerivation
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Restricted.Basic
 import TauCeti.RingTheory.Derivation.Basic
