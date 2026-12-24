@@ -24,7 +24,7 @@ Consider a commutative diagram of modules with short exact rows
 Adding the summand `N₁` to the source of `i₂` gives the map `i₂.coprod g₁ : M₂ × N₁ → N₂`,
 `(m, n) ↦ i₂ m + g₁ n`. Its cokernel is the cokernel of `i₃`
 (`Function.Exact.cokerCoprodEquiv`), so it is onto exactly when `i₃` is
-(`Function.Exact.surjective_coprod_iff`), and its kernel is an extension of the kernel of `i₃` by
+(`Function.Exact.coprod_surjective_iff`), and its kernel is an extension of the kernel of `i₃` by
 `M₁`: the sequence
 
 `0 → M₁ → ker (i₂.coprod g₁) → ker i₃ → 0`,
@@ -72,7 +72,7 @@ theorem cokerCoprodEquiv_mk (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg
     quotientComapEquivOfSupEqTop_mk]
 
 /-- For a map of short exact sequences, `(m, n) ↦ i₂ m + g₁ n` is onto exactly when `i₃` is. -/
-theorem surjective_coprod_iff (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg₂ : Surjective g₂)
+theorem coprod_surjective_iff (hg : Exact g₁ g₂) (hf₂ : Surjective f₂) (hg₂ : Surjective g₂)
     (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂) : Surjective (i₂.coprod g₁) ↔ Surjective i₃ := by
   rw [← range_eq_top, ← range_eq_top, hg.range_coprod_eq_comap hf₂ h₂]
   exact ⟨fun h ↦ comap_injective_of_surjective hg₂ (by rw [h, comap_top]),

@@ -37,10 +37,12 @@ Hence taking normal classes identifies the cokernel of the operator with moving 
 `D_N` (`TauCeti.SmoothEmbedding.cokerMovingDomainLinearizationEquiv`), and one is onto exactly when
 the other is (`TauCeti.SmoothEmbedding.movingDomainLinearization_surjective_iff`). The sequence
 `Γ(TS) → ker (D_f + df) → ker D_N → 0`, whose first map `a ↦ (df · a, -∂bar a)` is the
-infinitesimal reparametrization by the vector field `a`, is exact
-(`TauCeti.SmoothEmbedding.exact_toKerCoprod_kerCoprodToKer_movingDomainLinearization`,
-`TauCeti.SmoothEmbedding.kerCoprodToKer_movingDomainLinearization_surjective`), and its first map is
-injective (`TauCeti.SmoothEmbedding.toKerCoprod_movingDomainLinearization_injective`).
+infinitesimal reparametrization by the vector field `a` (`TauCeti.toKerMovingDomainLinearization`)
+and whose second map is `(ξ, η) ↦ [ξ]`
+(`TauCeti.SmoothEmbedding.kerMovingDomainLinearizationToKer`), is exact
+(`TauCeti.SmoothEmbedding.exact_toKerMovingDomainLinearization_kerMovingDomainLinearizationToKer`,
+`TauCeti.SmoothEmbedding.kerMovingDomainLinearizationToKer_surjective`), and its first map is
+injective (`TauCeti.toKerMovingDomainLinearization_injective`).
 
 The surface `S` need not be compact and `J` need not be integrable.
 
@@ -50,6 +52,7 @@ The surface `S` need not be compact and `J` need not be integrable.
   `f^*(TX, J) → N`.
 * `TauCeti.SmoothEmbedding.normalClassZeroOneSectionsMap`: its action on smooth `(0,1)`-forms.
 * `TauCeti.SmoothEmbedding.cokerMovingDomainLinearizationEquiv`: the identification of cokernels.
+* `TauCeti.SmoothEmbedding.kerMovingDomainLinearizationToKer`: the map `(ξ, η) ↦ [ξ]` of kernels.
 
 ## References
 
@@ -179,20 +182,6 @@ theorem exact_differentialSection_normalClassSection (x : S) :
   · rintro ⟨a, rfl⟩
     exact ⟨_, (fiberEquiv_differentialSection_apply G' f.toContMDiffMap J x a).symm⟩
 
-/-- The differential of an embedding has a continuous left inverse on each fibre. -/
-theorem hasLeftInverse_differentialSection (x : S) :
-    (differentialSection G' f.toContMDiffMap J x).HasLeftInverse := by
-  -- Read in the real bundle `f^*TX`, the differential is the injective map `mfderiv f x`.
-  obtain ⟨ℓ, hℓ⟩ := ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional
-    (f.isImmersion.mfderiv_injective (by simp) x)
-  refine ⟨(TangentSpace.complexToRealEquiv (E := ℂ) x).symm.toContinuousLinearMap.comp
-    (ℓ.comp ((Jf).fiberEquiv x :
-      (Jf).Fiber x →L[ℝ] ((f.toContMDiffMap : S → X) *ᵖ (TangentSpace I')) x)), fun v ↦ ?_⟩
-  change (TangentSpace.complexToRealEquiv x).symm
-    (ℓ ((Jf).fiberEquiv x (differentialSection G' f.toContMDiffMap J x v))) = v
-  rw [fiberEquiv_differentialSection_apply]
-  exact (congrArg _ (hℓ _)).trans ((TangentSpace.complexToRealEquiv x).symm_apply_apply v)
-
 /-! ### The exact sequences of sections and of forms -/
 
 /-- On smooth sections, the kernel of the normal class consists of the images `df · a` of vector
@@ -209,7 +198,7 @@ theorem exact_clmApplyLinearMap_normalClassSection :
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   exact ContMDiffSection.exact_clmApplyLinearMap _ _
     (f.exact_differentialSection_normalClassSection G G' J hn hdim hJ)
-    (f.hasLeftInverse_differentialSection G' J)
+    fun x ↦ differentialSection_hasLeftInverse G' _ J (f.isImmersion.mfderiv_injective hn x)
 
 /-- The normal class of a `(0,1)`-form with values in `f^*(TX, J)`, as a real linear map
 `η ↦ [η]` to the smooth `(0,1)`-forms with values in the normal bundle. -/
@@ -237,6 +226,20 @@ theorem normalClassZeroOneSectionsMap_apply (η : smoothZeroOneSections G' (Jf).
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   smoothZeroOneSectionsMap_apply _ _ η x v
 
+/-- `TauCeti.SmoothEmbedding.normalClassZeroOneSectionsMap` is the action of the bundle map
+`TauCeti.SmoothEmbedding.normalClassSection` on `(0,1)`-forms. -/
+theorem normalClassZeroOneSectionsMap_def :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    f.normalClassZeroOneSectionsMap G G' J hn hdim hJ =
+      smoothZeroOneSectionsMap (f.normalClassSection G G' J hn hdim hJ)
+        (f.normalClassSection_I_smul G G' J hn hdim hJ) :=
+  letI := f.normalSpaceFiberBundle hn hdim
+  letI := f.normalSpaceVectorBundle hn hdim
+  letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  (rfl)
+
 section ZeroOne
 
 variable {J} (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
@@ -252,21 +255,10 @@ theorem exact_normalClassZeroOneSectionsMap :
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  rw [differentialZeroOneSectionsMap_def]
+  rw [differentialZeroOneSectionsMap_def, normalClassZeroOneSectionsMap_def]
   exact exact_smoothZeroOneSectionsMap _ _ _ _
     (f.exact_differentialSection_normalClassSection G G' J hn hdim hJ)
-    (f.hasLeftInverse_differentialSection G' J)
-
-variable [I'.Boundaryless]
-
-/-- **Infinitesimal reparametrizations are injective.** For an embedding, the map
-`a ↦ (df · a, -∂bar a)` from the smooth vector fields on the domain to the kernel of the operator
-`(ξ, η) ↦ D_f ξ + df ∘ η` with moving domain is injective. -/
-theorem toKerCoprod_movingDomainLinearization_injective :
-    Function.Injective (LinearMap.toKerCoprod
-      (differentialZeroOneSectionsMap_comp_dbarSmoothL G' (f := f.toContMDiffMap) hf)) :=
-  LinearMap.toKerCoprod_injective _ (ContMDiffSection.clmApplyLinearMap_injective _ fun x ↦
-    differentialSection_injective G' _ J (f.isImmersion.mfderiv_injective (by simp) x))
+    fun x ↦ differentialSection_hasLeftInverse G' _ J (f.isImmersion.mfderiv_injective hn x)
 
 end ZeroOne
 
@@ -339,6 +331,7 @@ theorem normalClassZeroOneSectionsMap_surjective :
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   obtain ⟨s, hs⟩ := f.exists_rightInverse_normalClassSection G G' J hn hdim hJ
+  rw [normalClassZeroOneSectionsMap_def]
   exact smoothZeroOneSectionsMap_surjective _ _ s hs
 
 variable [I'.Boundaryless]
@@ -382,10 +375,11 @@ def cokerMovingDomainLinearizationEquiv :
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).cokerCoprodEquiv
-    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
-    (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
-    (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
+  (Submodule.quotEquivOfEq _ _ (by rw [movingDomainLinearization_def])).trans
+    ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).cokerCoprodEquiv
+      (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
+      (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
+      (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf))
 
 @[simp]
 theorem cokerMovingDomainLinearizationEquiv_mk (η : smoothZeroOneSections G' (Jf).Fiber) :
@@ -393,11 +387,12 @@ theorem cokerMovingDomainLinearizationEquiv_mk (η : smoothZeroOneSections G' (J
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
     f.cokerMovingDomainLinearizationEquiv G G' hn hdim hJ hf (Submodule.Quotient.mk η) =
-      Submodule.Quotient.mk (f.normalClassZeroOneSectionsMap G G' J hn hdim hJ η) :=
-  letI := f.normalSpaceFiberBundle hn hdim
-  letI := f.normalSpaceVectorBundle hn hdim
-  letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  Function.Exact.cokerCoprodEquiv_mk _ _ _ _ η
+      Submodule.Quotient.mk (f.normalClassZeroOneSectionsMap G G' J hn hdim hJ η) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  rw [cokerMovingDomainLinearizationEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    Function.Exact.cokerCoprodEquiv_mk]
 
 /-- **Regularity with moving domain is regularity of the normal operator.** Every smooth
 `(0,1)`-form with values in `f^*(TX, J)` is `D_f ξ + df ∘ η` for some `ξ` and `η` exactly when `D_N`
@@ -407,49 +402,82 @@ theorem movingDomainLinearization_surjective_iff :
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
     Function.Surjective (movingDomainLinearization G' (f := f.toContMDiffMap) hf) ↔
-      Function.Surjective (f.normalCauchyRiemannSmoothL G hn hdim hJ hf) :=
-  letI := f.normalSpaceFiberBundle hn hdim
-  letI := f.normalSpaceVectorBundle hn hdim
-  letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).surjective_coprod_iff
+      Function.Surjective (f.normalCauchyRiemannSmoothL G hn hdim hJ hf) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  rw [movingDomainLinearization_def]
+  exact (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).coprod_surjective_iff
     (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
 
-/-- **The kernel with moving domain.** The kernel of `(ξ, η) ↦ D_f ξ + df ∘ η` maps to the kernel
-of `D_N` by `(ξ, η) ↦ [ξ]`, and the kernel of this map consists of the infinitesimal
-reparametrizations `(df · a, -∂bar a)`, for `a` a smooth vector field on the domain. -/
-theorem exact_toKerCoprod_kerCoprodToKer_movingDomainLinearization :
+/-- The map `(ξ, η) ↦ [ξ]` from the kernel of the operator `(ξ, η) ↦ D_f ξ + df ∘ η` with moving
+domain to the kernel of `D_N`. -/
+def kerMovingDomainLinearizationToKer :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    Function.Exact
-      (LinearMap.toKerCoprod
-        (differentialZeroOneSectionsMap_comp_dbarSmoothL G' (f := f.toContMDiffMap) hf))
-      ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer
-        (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ
-          hf)) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  exact (f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ
-    ).exact_toKerCoprod_kerCoprodToKer _
-    (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn)) _ _
-
-/-- Every solution `ν` of `D_N ν = 0` is the normal class of some `ξ` with
-`D_f ξ + df ∘ η = 0`. -/
-theorem kerCoprodToKer_movingDomainLinearization_surjective :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    Function.Surjective
-      ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer
-        (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)) :=
+    LinearMap.ker (movingDomainLinearization G' (f := f.toContMDiffMap) hf) →ₗ[ℝ]
+      LinearMap.ker (f.normalCauchyRiemannSmoothL G hn hdim hJ hf) :=
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer_surjective
-    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ) _
+  (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer
+      (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf) ∘ₗ
+    (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker (movingDomainLinearization_def G' hf)) :
+      LinearMap.ker (movingDomainLinearization G' (f := f.toContMDiffMap) hf) →ₗ[ℝ]
+        LinearMap.ker ((linearizedCauchyRiemannSmoothL G' (f := f.toContMDiffMap) hf).coprod
+          (differentialZeroOneSectionsMap G' hf)))
+
+@[simp]
+theorem coe_kerMovingDomainLinearizationToKer_apply
+    (x : LinearMap.ker (movingDomainLinearization G' (f := f.toContMDiffMap) hf)) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    (f.kerMovingDomainLinearizationToKer G G' hn hdim hJ hf x : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (JN).Fiber⟯) =
+      (f.normalClassSection G G' J hn hdim hJ).clmApplyLinearMap x.val.1 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  rw [kerMovingDomainLinearizationToKer, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Function.Exact.coe_kerCoprodToKer_apply, LinearEquiv.coe_ofEq_apply,
+    LinearMap.restrictScalars_apply]
+
+/-- **The kernel with moving domain.** The kernel of `(ξ, η) ↦ D_f ξ + df ∘ η` maps to the kernel
+of `D_N` by `(ξ, η) ↦ [ξ]`, and the kernel of this map consists of the infinitesimal
+reparametrizations `(df · a, -∂bar a)`, for `a` a smooth vector field on the domain. -/
+theorem exact_toKerMovingDomainLinearization_kerMovingDomainLinearizationToKer :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    Function.Exact (toKerMovingDomainLinearization G' (f := f.toContMDiffMap) hf)
+      (f.kerMovingDomainLinearizationToKer G G' hn hdim hJ hf) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  rw [toKerMovingDomainLinearization_def, kerMovingDomainLinearizationToKer,
+    ← LinearEquiv.ofEq_symm (congrArg LinearMap.ker (movingDomainLinearization_def G' hf).symm)]
+  exact (LinearEquiv.conj_exact_iff_exact _ _ _).2
+    ((f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ
+      ).exact_toKerCoprod_kerCoprodToKer _
+      (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn)) _ _)
+
+/-- Every solution `ν` of `D_N ν = 0` is the normal class of some `ξ` with
+`D_f ξ + df ∘ η = 0`. -/
+theorem kerMovingDomainLinearizationToKer_surjective :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    Function.Surjective (f.kerMovingDomainLinearizationToKer G G' hn hdim hJ hf) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  rw [kerMovingDomainLinearizationToKer, LinearMap.coe_comp]
+  exact ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer_surjective
+    (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ) _).comp
+    (LinearEquiv.surjective _)
 
 end Metric
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Exact.Coprod
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.CauchyRiemann
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.RestrictScalars
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
 import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.TangentCauchyRiemann
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Torsion
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Tangential
 
@@ -34,7 +36,9 @@ The curve can also be deformed by varying the complex structure `j` of the domai
 `η = ½ j ∘ δj`. The linearized operator with moving domain is therefore
 `(ξ, η) ↦ D_f ξ + df ∘ η` (`TauCeti.movingDomainLinearization`). By the identity above it vanishes
 on the pairs `(df · a, -∂bar a)`, the infinitesimal reparametrizations
-(`TauCeti.movingDomainLinearization_differentialSection_neg_dbarSmoothL`).
+(`TauCeti.movingDomainLinearization_differentialSection_neg_dbarSmoothL_eq_zero`). Where `f` is an
+immersion, they form a copy of the smooth vector fields on `S` inside the kernel of the operator
+with moving domain (`TauCeti.toKerMovingDomainLinearization_injective`).
 
 ## Main definitions
 
@@ -42,6 +46,8 @@ on the pairs `(df · a, -∂bar a)`, the infinitesimal reparametrizations
   `TS` to `f^*(TN, J)`.
 * `TauCeti.differentialZeroOneSectionsMap`: the map `η ↦ df ∘ η` on smooth `(0,1)`-forms.
 * `TauCeti.movingDomainLinearization`: the linearized operator with moving domain.
+* `TauCeti.toKerMovingDomainLinearization`: the infinitesimal reparametrizations, as a map into its
+  kernel.
 
 ## References
 
@@ -141,6 +147,28 @@ theorem differentialSection_injective {x : S}
   have h' := congrArg ((Jf).fiberEquiv x) h
   rw [fiberEquiv_differentialSection_apply, fiberEquiv_differentialSection_apply] at h'
   exact (TangentSpace.complexToRealEquiv x).injective (hf h')
+
+/-- The differential of an immersion has a continuous left inverse on the fibres. -/
+theorem differentialSection_hasLeftInverse {x : S}
+    (hf : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) :
+    (differentialSection G f J x).HasLeftInverse := by
+  -- Read in the real bundle `f^*TN`, the differential is the injective map `mfderiv f x`.
+  refine ContinuousLinearMap.HasLeftInverse.of_comp
+    (g := ((Jf).fiberEquiv x : (Jf).Fiber x →L[ℝ] ((f : S → N) *ᵖ (TangentSpace I)) x)) ?_
+  refine ((ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hf
+    ).comp_continuousLinearEquivalence (f₀ := TangentSpace.complexToRealEquiv x)).congr
+    (ContinuousLinearMap.ext fun v ↦ ?_)
+  -- Both sides apply a composite of continuous linear maps. `rw [ContinuousLinearMap.comp_apply]`
+  -- fails on the right, whose codomain `T_{f x} N` is the fibre `(f^*TN)_x` only up to unfolding
+  -- the pullback, so `exact` unfolds the two composites instead.
+  exact fiberEquiv_differentialSection_apply G f J x v
+
+/-- For an immersion, `a ↦ df · a` is injective on smooth vector fields. -/
+theorem differentialSection_clmApplyLinearMap_injective
+    (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) :
+    Function.Injective (differentialSection G f J).clmApplyLinearMap :=
+  ContMDiffSection.clmApplyLinearMap_injective _ fun x ↦
+    differentialSection_injective G f J (hinj x)
 
 section ZeroOne
 
@@ -261,19 +289,71 @@ theorem differentialZeroOneSectionsMap_comp_dbarSmoothL :
 `(0,1)`-form `η`. The form `η` stands for a variation of the complex structure of the domain: when
 the structure `j` of `S` varies in the direction `δj`, the operator `½ (df + J ∘ df ∘ j)` varies by
 `df ∘ η` with `η = ½ j ∘ δj`. -/
-abbrev movingDomainLinearization :
+def movingDomainLinearization :
     (Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯ × smoothZeroOneSections ℂ TS) →ₗ[ℝ]
       smoothZeroOneSections G (Jf).Fiber :=
   (linearizedCauchyRiemannSmoothL G hf).coprod (differentialZeroOneSectionsMap G hf)
 
+/-- `TauCeti.movingDomainLinearization` is the sum of `D_f` and of `η ↦ df ∘ η`. -/
+theorem movingDomainLinearization_def :
+    movingDomainLinearization G hf =
+      (linearizedCauchyRiemannSmoothL G hf).coprod (differentialZeroOneSectionsMap G hf) :=
+  (rfl)
+
+@[simp]
+theorem movingDomainLinearization_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯)
+    (η : smoothZeroOneSections ℂ TS) :
+    movingDomainLinearization G hf (ξ, η) =
+      linearizedCauchyRiemannSmoothL G hf ξ + differentialZeroOneSectionsMap G hf η := by
+  rw [movingDomainLinearization_def, LinearMap.coprod_apply]
+
 /-- **Infinitesimal reparametrizations.** The linearized operator with moving domain vanishes on
 `(df · a, -∂bar a)` for every smooth vector field `a` on the domain: moving the curve along `a` is
 the same as moving the complex structure of the domain against `a`. -/
-theorem movingDomainLinearization_differentialSection_neg_dbarSmoothL
+theorem movingDomainLinearization_differentialSection_neg_dbarSmoothL_eq_zero
     (a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯) :
     movingDomainLinearization G hf
       ((differentialSection G f J).clmApplyLinearMap a, -dbarSmoothL ℂ TS a) = 0 := by
-  rw [LinearMap.coprod_apply, map_neg, ← sub_eq_add_neg, sub_eq_zero]
+  rw [movingDomainLinearization_apply, map_neg, ← sub_eq_add_neg, sub_eq_zero]
   exact (LinearMap.congr_fun (differentialZeroOneSectionsMap_comp_dbarSmoothL G hf) a).symm
+
+/-- The **infinitesimal reparametrizations** `a ↦ (df · a, -∂bar a)`, as a map from the smooth
+vector fields on the domain to the kernel of the linearized operator with moving domain. -/
+def toKerMovingDomainLinearization :
+    Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯ →ₗ[ℝ] LinearMap.ker (movingDomainLinearization G hf) :=
+  (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker (movingDomainLinearization_def G hf).symm) :
+      LinearMap.ker ((linearizedCauchyRiemannSmoothL G hf).coprod
+        (differentialZeroOneSectionsMap G hf)) →ₗ[ℝ]
+      LinearMap.ker (movingDomainLinearization G hf)) ∘ₗ
+    LinearMap.toKerCoprod (differentialZeroOneSectionsMap_comp_dbarSmoothL G hf)
+
+/-- `TauCeti.toKerMovingDomainLinearization` is `LinearMap.toKerCoprod` for the square
+`TauCeti.differentialZeroOneSectionsMap_comp_dbarSmoothL`, read in the kernel of
+`TauCeti.movingDomainLinearization`. -/
+theorem toKerMovingDomainLinearization_def :
+    toKerMovingDomainLinearization G hf =
+      (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker (movingDomainLinearization_def G hf).symm) :
+          LinearMap.ker ((linearizedCauchyRiemannSmoothL G hf).coprod
+            (differentialZeroOneSectionsMap G hf)) →ₗ[ℝ]
+          LinearMap.ker (movingDomainLinearization G hf)) ∘ₗ
+        LinearMap.toKerCoprod (differentialZeroOneSectionsMap_comp_dbarSmoothL G hf) :=
+  (rfl)
+
+@[simp]
+theorem coe_toKerMovingDomainLinearization_apply (a : Cₛ^∞⟮𝓘(ℝ, ℂ); ℂ, TS⟯) :
+    (toKerMovingDomainLinearization G hf a :
+        Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯ × smoothZeroOneSections ℂ TS) =
+      ((differentialSection G f J).clmApplyLinearMap a, -dbarSmoothL ℂ TS a) := by
+  rw [toKerMovingDomainLinearization_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_ofEq_apply, LinearMap.coe_toKerCoprod_apply, LinearMap.restrictScalars_apply]
+
+/-- **Infinitesimal reparametrizations are injective.** For an immersion, the map
+`a ↦ (df · a, -∂bar a)` into the kernel of the operator with moving domain is injective. -/
+theorem toKerMovingDomainLinearization_injective
+    (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I f x)) :
+    Function.Injective (toKerMovingDomainLinearization G hf) := by
+  rw [toKerMovingDomainLinearization_def, LinearMap.coe_comp]
+  exact (LinearEquiv.injective _).comp (LinearMap.toKerCoprod_injective _
+    (differentialSection_clmApplyLinearMap_injective G f J hinj))
 
 end TauCeti

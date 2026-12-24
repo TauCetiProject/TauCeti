@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Sections
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.LeftInverse
 
 /-!
 # Complex bundle maps acting on smooth `(0,1)`-forms

@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.MovingDomain.Basic
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Algebra.Module.SnakeLemma
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Exact
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.RiemannRoch
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Index
@@ -133,8 +132,7 @@ theorem index_linearizedCauchyRiemannSmoothL_eq_add :
   exact LinearMap.index_eq_add_of_exact
     (f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ)
     (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
-    (ContMDiffSection.clmApplyLinearMap_injective _ fun x ↦
-      differentialSection_injective G' _ J (f.isImmersion.mfderiv_injective hn x))
+    (differentialSection_clmApplyLinearMap_injective G' _ J (f.isImmersion.mfderiv_injective hn))
     (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
     (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn))
     (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
