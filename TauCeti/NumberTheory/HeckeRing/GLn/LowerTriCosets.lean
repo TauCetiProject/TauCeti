@@ -160,14 +160,6 @@ theorem disjoint_rightCoset_lowerTriRep_rightCoset_diagGL (hπ : algebraMap R K 
     Equiv.swap_apply_left, ← one_mul (transvectionUnit _ _), coe_mul_transvectionUnit_apply] at h'
   exact isUnit_iff_dvd_one.mpr (by simpa using h')
 
-omit [FaithfulSMul R K] in
-/-- `π diag(π, 1)⁻¹ = diag(1, π)`. -/
-private theorem scalar_mul_inv_diagGL_pi_one (π : Kˣ) :
-    GeneralLinearGroup.scalar (Fin 2) π * (GeneralLinearGroup.diagonal ![π, 1])⁻¹ =
-      GeneralLinearGroup.diagonal ![1, π] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [← map_inv, Matrix.mul_apply, Fin.sum_univ_two]
-
 /-- **A coset system of the `T_v` double coset.** If `ϖ R` is a maximal ideal and the residues
 modulo `ϖ` of the `α i` enumerate `R ⧸ ϖ` without repetition, then for `U` the image of `GL₂(R)`
 in `GL₂(K)` the left cosets `!![1, 0; α i, π] U` and `diag(π, 1) U` are distinct and their union
@@ -206,6 +198,9 @@ theorem isCosetSystem_diagGL [(Ideal.span {ϖ}).IsMaximal] (hπ : algebraMap R K
     by_contra hne
     have hmem : y o ∈ op (y o) • (U : Set (GL (Fin 2) K)) := mem_own_rightCoset U.toSubmonoid _
     exact Set.disjoint_left.mp (hdisj hne) hmem (h ▸ hmem)
+  have hscalar : GeneralLinearGroup.scalar (Fin 2) π * (GeneralLinearGroup.diagonal ![π, 1])⁻¹ =
+      GeneralLinearGroup.diagonal ![1, π] := (scalar_mul_inv_diagGL _ _).trans <|
+    congrArg _ <| funext <| Fin.forall_fin_two.2 ⟨by simp, by simp⟩
   -- inverted, these are left cosets of `U diag(π, 1)⁻¹ U`; translate them by the central `π`
   have h := (Subgroup.isCosetSystem_inv_of_rightCosets hcover hinj).mul_left_of_mem_normalizer
     (c := GeneralLinearGroup.scalar (Fin 2) π) (Subgroup.mem_normalizer_iff.mpr fun κ ↦ by
@@ -213,18 +208,17 @@ theorem isCosetSystem_diagGL [(Ideal.span {ϖ}).IsMaximal] (hπ : algebraMap R K
   -- `diag(1, π)` is conjugate to `diag(π, 1)` by the permutation matrix `s ∈ U` of the swap
   have hs : GeneralLinearGroup.map (algebraMap R K)
       (permutationGL (Equiv.swap (0 : Fin 2) 1)) ∈ U := MonoidHom.mem_range.mpr ⟨_, rfl⟩
-  rw [scalar_mul_inv_diagGL_pi_one, Subgroup.isCosetSystem_congr_of_mem
+  rw [hscalar, Subgroup.isCosetSystem_congr_of_mem
     (mem_doubleCoset.mpr ⟨_, hs, _, U.inv_mem hs, diagGL_one_pi_eq (R := R) π⟩)] at h
   convert h using 2 with o
   cases o with
   | none =>
     simp only [y, Option.elim_none]
-    rw [← scalar_mul_inv_diagGL_pi_one, _root_.mul_inv_rev, inv_inv,
-      GeneralLinearGroup.scalar_commute, inv_mul_cancel_right]
+    rw [← hscalar, _root_.mul_inv_rev, inv_inv, GeneralLinearGroup.scalar_commute,
+      inv_mul_cancel_right]
   | some i =>
     simp only [y, Option.elim_some]
     rw [lowerTriRep_def, _root_.mul_inv_rev, ← map_inv, transvectionUnit_inv,
-      neg_neg, ← mul_assoc, GeneralLinearGroup.scalar_commute, mul_assoc,
-      scalar_mul_inv_diagGL_pi_one]
+      neg_neg, ← mul_assoc, GeneralLinearGroup.scalar_commute, mul_assoc, hscalar]
 
 end TauCeti

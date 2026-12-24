@@ -17,9 +17,10 @@ Let `R` be a Dedekind domain with fraction field `K`, for instance the ring of i
 field, `v` a finite place, `𝒪_v ⊆ K_v` the completions, and `U` a mixed `K₀`/`K₁` level of
 `GL₂(𝔸_f)` (`IsDedekindDomain.FiniteAdeleRing.mixedLevel`). For a unit `π` of `K_v`, the **Hecke
 element** `h_v` (`IsDedekindDomain.FiniteAdeleRing.heckeElement K v π`) is `diag(π, 1)` placed at
-`v`, with `1` at every other place (`IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL`). For
-`π` a uniformizer its double coset `U h_v U` indexes the Hecke operator `T_v` at the places
-outside the level.
+`v`, with `1` at every other place (`IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionGL`). It is
+multiplicative in `π`, with determinant the idele `π` at `v`
+(`IsDedekindDomain.FiniteAdeleRing.det_heckeElement`). For `π` a uniformizer its double coset
+`U h_v U` indexes the Hecke operator `T_v` at the places outside the level.
 
 * The double coset `U h_v U` does not depend on the uniformizer: changing `π` by a unit `u` of
   `𝒪_v` multiplies `h_v` on the left by `diag(u, 1)` placed at `v`, which lies in `U`
@@ -40,7 +41,8 @@ outside the level.
 
 ## Main definitions
 
-* `IsDedekindDomain.FiniteAdeleRing.heckeElement K v π`: the element `diag(π, 1)` placed at `v`.
+* `IsDedekindDomain.FiniteAdeleRing.heckeElement K v`: the homomorphism sending `π` to the element
+  `diag(π, 1)` placed at `v`.
 
 ## Main results
 
@@ -76,10 +78,19 @@ variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 variable (K) in
 /-- The **Hecke element `h_v`** of `GL₂(𝔸_f)` at a finite place `v`, for a unit `π` of `K_v`: the
-matrix `diag(π, 1)` placed at `v`, with `1` at every other place. For `π` a uniformizer, its double
-coset under a level whose local factor at `v` is `GL₂(𝒪_v)` indexes the Hecke operator `T_v`. -/
-def heckeElement (v : HeightOneSpectrum R) (π : (v.adicCompletion K)ˣ) : GL (Fin 2) 𝔸ᶠ[R, K] :=
-  ofAdicCompletionGL K v (GeneralLinearGroup.diagonal ![π, 1])
+matrix `diag(π, 1)` placed at `v`, with `1` at every other place, as a group homomorphism in `π`.
+For `π` a uniformizer, its double coset under a level whose local factor at `v` is `GL₂(𝒪_v)`
+indexes the Hecke operator `T_v`. -/
+def heckeElement (v : HeightOneSpectrum R) : (v.adicCompletion K)ˣ →* GL (Fin 2) 𝔸ᶠ[R, K] where
+  toFun π := ofAdicCompletionGL K v (GeneralLinearGroup.diagonal ![π, 1])
+  map_one' := by
+    rw [show ![(1 : (v.adicCompletion K)ˣ), 1] = 1 from
+      funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩), map_one, map_one]
+  map_mul' π π' := by
+    rw [← map_mul, ← map_mul]
+    congr 2
+    funext i
+    fin_cases i <;> simp
 
 variable (K) in
 /-- `h_v` is `diag(π, 1)` placed at `v`. -/
@@ -101,6 +112,12 @@ theorem map_proj_heckeElement_of_ne {u v : HeightOneSpectrum R} (h : u ≠ v)
     GeneralLinearGroup.map (proj K u : 𝔸ᶠ[R, K] →+* u.adicCompletion K) (heckeElement K v π) = 1 :=
   map_proj_ofAdicCompletionGL_of_ne h _
 
+/-- The determinant of `h_v` is the finite idele with component `π` at `v` and `1` elsewhere. -/
+@[simp]
+theorem det_heckeElement (v : HeightOneSpectrum R) (π : (v.adicCompletion K)ˣ) :
+    GeneralLinearGroup.det (heckeElement K v π) = unitsOfAdicCompletion K v π := by
+  simp [heckeElement_def]
+
 /-! ### Independence of the uniformizer -/
 
 /-- **The double coset of `h_v` depends only on `π` up to units of `𝒪_v`.** If `ϖ` and `ϖ'` are
@@ -115,12 +132,18 @@ theorem doubleCoset_heckeElement_eq_of_associated {v : HeightOneSpectrum R}
         (mixedLevel K n T) =
       doubleCoset (heckeElement K v π) (mixedLevel K n T) (mixedLevel K n T) := by
   obtain ⟨u, rfl⟩ := h
-  refine doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨_,
-    ofAdicCompletionGL_diagonal_mem_mixedLevel u n T, 1, one_mem _, ?_⟩)
-  rw [mul_one, heckeElement_def, heckeElement_def, ← map_mul]
-  congr 1
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [← hπ, ← hπ', mul_comm]
+  have hu : π' = Units.map (v.adicCompletionIntegers K).subtype u * π :=
+    Units.ext (by simp [← hπ, ← hπ', mul_comm])
+  have hmem : heckeElement K v (Units.map (v.adicCompletionIntegers K).subtype u) ∈
+      mixedLevel K n T := by
+    rw [heckeElement_def]
+    convert ofAdicCompletionGL_diagonal_mem_mixedLevel u n T using 2
+    rw [map_diagGL]
+    congr 1
+    funext i
+    fin_cases i <;> simp
+  exact doubleCoset_eq_of_mem (mem_doubleCoset.2
+    ⟨_, hmem, 1, one_mem _, by rw [mul_one, hu, map_mul]⟩)
 
 /-- **The double coset of `h_v` does not depend on the uniformizer.** For uniformizers `ϖ` and `ϖ'`
 of `𝒪_v` with images `π` and `π'` in `K_v`, `h_v` for `π` and for `π'` have the same double coset
