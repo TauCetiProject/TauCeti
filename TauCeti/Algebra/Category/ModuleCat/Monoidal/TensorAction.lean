@@ -112,44 +112,50 @@ attribute [local instance] tensorLeftAction
 variable {A B}
 
 /-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` as `X ⊗ f`. -/
-theorem actionHomLeft_hom {M N : ModuleCat.{u} A} (f : M ⟶ N) (X : ModuleCat.{u} B) :
+theorem tensorLeftAction_actionHomLeft_hom {M N : ModuleCat.{u} A} (f : M ⟶ N)
+    (X : ModuleCat.{u} B) :
     (f ⊵ₗ X).hom = AlgebraTensorModule.lTensor B X f.hom :=
   rfl
 
 /-- An `A`-module `M` acts on a morphism `g` of `B`-modules as `g ⊗ M`. -/
-theorem actionHomRight_hom (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B} (g : X ⟶ Y) :
+theorem tensorLeftAction_actionHomRight_hom (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B}
+    (g : X ⟶ Y) :
     (M ⊴ₗ g).hom = AlgebraTensorModule.rTensor A M g.hom :=
   rfl
 
 /-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` by `x ⊗ m ↦ x ⊗ f m`. -/
 @[simp]
-theorem actionHomLeft_tmul {M N : ModuleCat.{u} A} (f : M ⟶ N) (X : ModuleCat.{u} B) (x : X)
+theorem tensorLeftAction_actionHomLeft_tmul {M N : ModuleCat.{u} A} (f : M ⟶ N)
+    (X : ModuleCat.{u} B) (x : X)
     (m : M) : (f ⊵ₗ X).hom (x ⊗ₜ[A] m) = x ⊗ₜ[A] f.hom m :=
-  congr($(actionHomLeft_hom f X) (x ⊗ₜ[A] m))
+  congr($(tensorLeftAction_actionHomLeft_hom f X) (x ⊗ₜ[A] m))
 
 /-- An `A`-module `M` acts on a morphism `g` of `B`-modules by `x ⊗ m ↦ g x ⊗ m`. -/
 @[simp]
-theorem actionHomRight_tmul (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B} (g : X ⟶ Y) (x : X)
+theorem tensorLeftAction_actionHomRight_tmul (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B}
+    (g : X ⟶ Y) (x : X)
     (m : M) : (M ⊴ₗ g).hom (x ⊗ₜ[A] m) = g.hom x ⊗ₜ[A] m :=
-  congr($(actionHomRight_hom M g) (x ⊗ₜ[A] m))
+  congr($(tensorLeftAction_actionHomRight_hom M g) (x ⊗ₜ[A] m))
 
 @[simp]
-theorem actionAssocIso_hom_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B) (x : X) (m : M)
+theorem tensorLeftAction_actionAssocIso_hom_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B)
+    (x : X) (m : M)
     (n : N) : (αₗ M N X).hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
   rfl
 
 @[simp]
-theorem actionAssocIso_inv_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B) (x : X) (m : M)
+theorem tensorLeftAction_actionAssocIso_inv_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B)
+    (x : X) (m : M)
     (n : N) : (αₗ M N X).inv.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
   rfl
 
 @[simp]
-theorem actionUnitIso_hom_tmul (X : ModuleCat.{u} B) (x : X) (a : A) :
+theorem tensorLeftAction_actionUnitIso_hom_tmul (X : ModuleCat.{u} B) (x : X) (a : A) :
     (λₗ[ModuleCat.{u} A] X).hom.hom (x ⊗ₜ[A] a) = a • x :=
   AlgebraTensorModule.rid_tmul (R := A) (A := B) a x
 
 @[simp]
-theorem actionUnitIso_inv_apply (X : ModuleCat.{u} B) (x : X) :
+theorem tensorLeftAction_actionUnitIso_inv_apply (X : ModuleCat.{u} B) (x : X) :
     (λₗ[ModuleCat.{u} A] X).inv.hom x = x ⊗ₜ[A] (1 : A) :=
   rfl
 
@@ -236,8 +242,9 @@ The component lemmas are not `@[simp]`: their left-hand sides mention composite 
 `simp` unfolds.
 
 Each naturality proof applies the naturality of the underlying equivalence. A module `M` acts on a
-morphism `g` as `AlgebraTensorModule.rTensor A M g.hom` (`ModuleCat.actionHomRight_hom`), and a
-composite of morphisms is a composite of maps. Both hold by definition and are used by unfolding:
+morphism `g` as `AlgebraTensorModule.rTensor A M g.hom`
+(`ModuleCat.tensorLeftAction_actionHomRight_hom`), and a composite of morphisms is a composite of
+maps. Both hold by definition and are used by unfolding:
 the sources and targets of the components are values of composite functors only up to unfolding, so
 `rw` and `simp` do not apply these equations. -/
 

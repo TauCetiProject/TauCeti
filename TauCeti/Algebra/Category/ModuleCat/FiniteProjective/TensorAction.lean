@@ -91,44 +91,49 @@ variable {A B}
 `CategoryTheory.ObjectProperty.fullSubcategoryMonoidalLeftActionStruct` already rewrite their
 left-hand sides, to a form that no longer mentions this action. -/
 
-theorem actionObj_obj (M : (finiteProjectiveModules A).FullSubcategory)
+theorem tensorLeftAction_actionObj_obj (M : (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) :
     (M ⊙ₗ X).obj = ModuleCat.of B (X.obj ⊗[A] M.obj) :=
   rfl
 
-theorem actionHomRight_hom_hom (M : (finiteProjectiveModules A).FullSubcategory)
+theorem tensorLeftAction_actionHomRight_hom_hom (M : (finiteProjectiveModules A).FullSubcategory)
     {X Y : (finiteProjectiveModules B).FullSubcategory} (f : X ⟶ Y) :
     (M ⊴ₗ f).hom.hom = AlgebraTensorModule.rTensor A M.obj f.hom.hom :=
   rfl
 
-theorem actionHomLeft_hom_hom {M N : (finiteProjectiveModules A).FullSubcategory} (f : M ⟶ N)
+theorem tensorLeftAction_actionHomLeft_hom_hom {M N : (finiteProjectiveModules A).FullSubcategory}
+    (f : M ⟶ N)
     (X : (finiteProjectiveModules B).FullSubcategory) :
     (f ⊵ₗ X).hom.hom = AlgebraTensorModule.lTensor B X.obj f.hom.hom :=
   rfl
 
-theorem actionAssocIso_hom_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
+theorem tensorLeftAction_actionAssocIso_hom_hom_hom_tmul (M N :
+    (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).hom.hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
   letI := ModuleCat.tensorLeftAction A B
   congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).hom.hom
     (x ⊗ₜ[A] (m ⊗ₜ[A] n)))
 
-theorem actionAssocIso_inv_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
+theorem tensorLeftAction_actionAssocIso_inv_hom_hom_tmul (M N :
+    (finiteProjectiveModules A).FullSubcategory)
     (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
     (αₗ M N X).inv.hom.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
   letI := ModuleCat.tensorLeftAction A B
   congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).inv.hom
     ((x ⊗ₜ[A] n) ⊗ₜ[A] m))
 
-theorem actionUnitIso_hom_hom_hom_tmul (X : (finiteProjectiveModules B).FullSubcategory)
+theorem tensorLeftAction_actionUnitIso_hom_hom_hom_tmul (X :
+    (finiteProjectiveModules B).FullSubcategory)
     (x : X.obj) (a : A) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).hom.hom.hom (x ⊗ₜ[A] a) = a • x :=
   letI := ModuleCat.tensorLeftAction A B
   congr(($(ObjectProperty.monoidalLeftActionRestrict_actionUnitIso
     (finiteProjectiveModules A) X.obj)).hom.hom (x ⊗ₜ[A] a)).trans
-      (ModuleCat.actionUnitIso_hom_tmul X.obj x a)
+      (ModuleCat.tensorLeftAction_actionUnitIso_hom_tmul X.obj x a)
 
-theorem actionUnitIso_inv_hom_hom_apply (X : (finiteProjectiveModules B).FullSubcategory)
+theorem tensorLeftAction_actionUnitIso_inv_hom_hom_apply (X :
+    (finiteProjectiveModules B).FullSubcategory)
     (x : X.obj) :
     (λₗ[(finiteProjectiveModules A).FullSubcategory] X).inv.hom.hom x = x ⊗ₜ[A] (1 : A) :=
   letI := ModuleCat.tensorLeftAction A B
@@ -192,8 +197,8 @@ functors on finitely generated projective modules with those on all modules. Its
 modules is computed by its lemmas in `ModuleCat`. They are not `@[simp]`, since their left-hand
 sides mention composite functors, which `simp` unfolds.
 
-A component is the preimage under the inclusion of a composite that also contains the associators and
-the components of `TauCeti.FiniteProjectiveModules.actionLeftCompιIso`. These are identities, and
+A component is the preimage under the inclusion of a composite that also contains the associators
+and the components of `TauCeti.FiniteProjectiveModules.actionLeftCompιIso`. These are identities, and
 composing with an identity of modules changes nothing by definition, so the lemmas follow from
 `CategoryTheory.Functor.map_preimage` by unfolding. -/
 
