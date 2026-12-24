@@ -233,23 +233,28 @@ theorem X_mul_eq_recurrence (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal
   refine ⟨?_, hp.X_mul_eq_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])⟩
   simpa using hp.X_mul_eq_of_lt_encard hμ.integrable_pow (n := 0) (by simp [hμ.encard_support])
 
+section FiniteMoments
+
+variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (hp : IsOrthogonal μ p)
+include hint hp
+
 /-- The coefficient of `x^k` in the recurrence. -/
-private theorem coeff_X_mul_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    (n k : ℕ) :
+private theorem coeff_X_mul_eq {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) (k : ℕ) :
     (X * p n).coeff k = recA p n * (p (n + 1)).coeff k + recB μ p n * (p n).coeff k +
       recC μ p n * (p (n - 1)).coeff k := by
-  rw [hp.X_mul_eq_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])]
+  rw [hp.X_mul_eq_of_lt_encard hint hn]
   simp only [coeff_add, coeff_C_mul]
 
-/-- **The coefficient form of `b_n`** (DLMF 18.2.11). For an orthogonal system of an
-orthogonality measure, `b_n = k'_n/k_n - k'_{n+1}/k_{n+1}`, where `k_n` and `k'_n` are the
-leading and the next coefficient of `p n`. -/
-theorem recB_eq_coeff (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+/-- **The coefficient form of `b_n`** (DLMF 18.2.11). For an orthogonal system of a
+measure with finite moments whose support has more than `n` points,
+`b_n = k'_n/k_n - k'_{n+1}/k_{n+1}`, where `k_n` and `k'_n` are the leading and the next
+coefficient of `p n`. -/
+theorem recB_eq_coeff {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) :
     recB μ p n = (p n).nextCoeff / (p n).leadingCoeff -
       (p (n + 1)).nextCoeff / (p (n + 1)).leadingCoeff := by
-  have hn : (p n).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
-  have hn' : (p (n + 1)).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero _)
-  have h := coeff_X_mul_eq hμ hp n n
+  have hk : (p n).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero n)
+  have hk' : (p (n + 1)).leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (hp.ne_zero _)
+  have h := coeff_X_mul_eq hint hp hn n
   -- the coefficients of `xⁿ` on both sides
   have hleft : (X * p n).coeff n = (p n).nextCoeff := by
     cases n with
@@ -266,26 +271,27 @@ theorem recB_eq_coeff (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
   field_simp
   ring
 
-/-- **The coefficient form of `c_n`** for `n ≥ 2` (DLMF 18.2.11). For an orthogonal system of an
-orthogonality measure, `c_{n+2} = (k''_{n+2} - a_{n+2} k''_{n+3} - b_{n+2} k'_{n+2}) / k_{n+1}`,
-where `k''_m` is the coefficient of `x^{m-2}` in `p m`. -/
-theorem recC_add_two_eq_coeff (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+/-- **The coefficient form of `c_n`** for `n ≥ 2` (DLMF 18.2.11). For an orthogonal system of a
+measure with finite moments whose support has more than `n + 2` points,
+`c_{n+2} = (k''_{n+2} - a_{n+2} k''_{n+3} - b_{n+2} k'_{n+2}) / k_{n+1}`, where `k''_m` is the
+coefficient of `x^{m-2}` in `p m`. -/
+theorem recC_add_two_eq_coeff {n : ℕ} (hn : ((n + 2 : ℕ) : ℕ∞) < μ.support.encard) :
     recC μ p (n + 2) = ((p (n + 2)).coeff n - recA p (n + 2) * (p (n + 3)).coeff (n + 1) -
       recB μ p (n + 2) * (p (n + 2)).nextCoeff) / (p (n + 1)).leadingCoeff := by
-  have h := coeff_X_mul_eq hμ hp (n + 2) (n + 1)
+  have h := coeff_X_mul_eq hint hp hn (n + 1)
   have h1 : (p (n + 2)).coeff (n + 1) = (p (n + 2)).nextCoeff := (hp.nextCoeff_succ (n + 1)).symm
   have h2 : (p (n + 2 - 1)).coeff (n + 1) = (p (n + 1)).leadingCoeff := hp.coeff_self (n + 1)
   rw [coeff_X_mul, h1, h2] at h
   rw [eq_div_iff (leadingCoeff_ne_zero.2 (hp.ne_zero _)), h]
   ring
 
-/-- **The coefficient form of `c_1`** (DLMF 18.2.11). For an orthogonal system of an
-orthogonality measure, `c_1 = (-a_1 k''_2 - b_1 k'_1) / k_0`, where `k''_2` is the constant
-coefficient of `p 2`. -/
-theorem recC_one_eq_coeff (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) :
+/-- **The coefficient form of `c_1`** (DLMF 18.2.11). For an orthogonal system of a measure
+with finite moments whose support has more than one point,
+`c_1 = (-a_1 k''_2 - b_1 k'_1) / k_0`, where `k''_2` is the constant coefficient of `p 2`. -/
+theorem recC_one_eq_coeff (hn : 1 < μ.support.encard) :
     recC μ p 1 = (-(recA p 1 * (p 2).coeff 0) - recB μ p 1 * (p 1).nextCoeff) /
       (p 0).leadingCoeff := by
-  have h := coeff_X_mul_eq hμ hp 1 0
+  have h := coeff_X_mul_eq hint hp (n := 1) (by exact_mod_cast hn) 0
   have h1 : (p 1).coeff 0 = (p 1).nextCoeff := (hp.nextCoeff_succ 0).symm
   have h2 : (p (1 - 1)).coeff 0 = (p 0).leadingCoeff := hp.coeff_self 0
   rw [coeff_X_mul_zero, h1, h2] at h
@@ -293,13 +299,17 @@ theorem recC_one_eq_coeff (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal �
   linear_combination -h
 
 /-- **The sum of the `b_j`** (DLMF 18.2.11_1, with the sign corrected). For an orthogonal system
-of an orthogonality measure, `∑_{j ≤ n} b_j = -k'_{n+1}/k_{n+1}`. -/
-theorem sum_recB (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ) :
+of a measure with finite moments whose support has more than `n` points,
+`∑_{j ≤ n} b_j = -k'_{n+1}/k_{n+1}`. -/
+theorem sum_recB {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard) :
     ∑ j ∈ Finset.range (n + 1), recB μ p j =
       -((p (n + 1)).nextCoeff / (p (n + 1)).leadingCoeff) := by
-  rw [Finset.sum_congr rfl fun j _ => recB_eq_coeff hμ hp j,
+  rw [Finset.sum_congr rfl fun j hj => recB_eq_coeff hint hp
+      ((Nat.cast_le.2 (Finset.mem_range_succ_iff.1 hj)).trans_lt hn),
     Finset.sum_range_sub' (fun j => (p j).nextCoeff / (p j).leadingCoeff), hp.nextCoeff_zero,
     zero_div, zero_sub]
+
+end FiniteMoments
 
 /-- **Positivity of `a_n c_{n+1}`** (DLMF 18.2.11_2). For an orthogonality measure and nonzero
 `p n`, `p (n + 1)`, `a_n c_{n+1} = a_n² h_{n+1} / h_n > 0`. -/

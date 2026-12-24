@@ -172,16 +172,17 @@ theorem IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm {p : ℕ → ℝ[X]}
       (-(X - C (recB μ p (n + 1))) * Q (n + 1) + C (recA p n) * C (recC μ p (n + 1)) * Q n) *
         hak (n + 1) + C (recC μ p (n + 1)) * Q n * hak n
 
-/-- **The squared norms from the recurrence** (Chihara, Ch. I, Theorem 4.2(b)). For an
-orthogonality measure, `h_n = h_0 β_1 ⋯ β_n`. -/
-theorem normSq_monic_eq_mul_prod (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **The squared norms from the recurrence** (Chihara, Ch. I, Theorem 4.2(b)). For a
+measure with finite moments, `h_n = h_0 β_1 ⋯ β_n`; from the size of a finite support on, both
+sides are `0`. -/
+theorem normSq_monic_eq_mul_prod (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) (n : ℕ) :
     normSq μ (monic μ) n =
       normSq μ (monic μ) 0 * ∏ k ∈ Finset.range n, beta μ (k + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [Finset.prod_range_succ, ← mul_assoc, ← ih, beta_succ,
-      mul_div_cancel₀ _ (hμ.normSq_pos (monic_ne_zero μ n)).ne']
+      mul_div_cancel_of_imp' fun h ↦ normSq_monic_eq_zero_of_le hint h n.le_succ]
 
 /-! ## The orthonormal recurrence -/
 
@@ -191,6 +192,13 @@ theorem recA_orthonormal (μ : Measure ℝ) (n : ℕ) :
     recA (orthonormal μ) n = √(beta μ (n + 1)) := by
   rw [recA_def, leadingCoeff_orthonormal, leadingCoeff_orthonormal, inv_div_inv, beta_succ,
     Real.sqrt_div (normSq_nonneg _ _ _)]
+
+/-- The squared norm of the orthonormal polynomial is `(h_n^{-1/2})² h_n`, for every measure. -/
+private theorem normSq_orthonormal_eq (μ : Measure ℝ) (n : ℕ) :
+    normSq μ (orthonormal μ) n =
+      (√(normSq μ (monic μ) n))⁻¹ ^ 2 * normSq μ (monic μ) n := by
+  rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def]
+  ring
 
 /-- The coefficient `b_n` of the orthonormal system is `α_n`, for every measure: `b_n` does not
 depend on the standardization. -/
@@ -203,20 +211,23 @@ theorem recB_orthonormal (μ : Measure ℝ) (n : ℕ) : recB μ (orthonormal μ)
     funext x
     rw [orthonormal_def, eval_mul, eval_C]
     ring
-  have hN : normSq μ (orthonormal μ) n = c ^ 2 * normSq μ (monic μ) n := by
-    rw [normSq_def, orthonormal_def, pairing_C_mul_left, pairing_C_mul_right, ← normSq_def]
-    ring
-  rw [recB_def, hX, hN, alpha_def]
+  rw [recB_def, hX, normSq_orthonormal_eq, alpha_def]
   rcases (normSq_nonneg μ (monic μ) n).eq_or_lt with h | h
   · rw [← h, mul_zero, div_zero, div_zero]
   · exact mul_div_mul_left _ _ (pow_ne_zero 2 (inv_ne_zero (Real.sqrt_pos.2 h).ne'))
 
-/-- For an orthogonality measure, the coefficient `c_{n+1}` of the orthonormal system is
-`√β_{n+1}`. -/
-theorem recC_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- The coefficient `c_{n+1}` of the orthonormal system is `√β_{n+1}`, for every measure: when
+`h_n = 0` or `h_{n+1} = 0`, both are `0`. -/
+theorem recC_orthonormal (μ : Measure ℝ) (n : ℕ) :
     recC μ (orthonormal μ) (n + 1) = √(beta μ (n + 1)) := by
-  rw [recC_succ, (orthonormal_spec hμ).2.1, (orthonormal_spec hμ).2.1, mul_one, div_one,
-    recA_orthonormal]
+  rw [recC_succ, recA_orthonormal]
+  by_cases h : beta μ (n + 1) = 0
+  · rw [h, Real.sqrt_zero, zero_mul, zero_div]
+  -- `β_{n+1} = h_{n+1} / h_n ≠ 0`, so both orthonormal polynomials have squared norm `1`
+  rw [beta_succ, ← ne_eq, div_ne_zero_iff] at h
+  have hN {m : ℕ} (hm : normSq μ (monic μ) m ≠ 0) : normSq μ (orthonormal μ) m = 1 := by
+    rw [normSq_orthonormal_eq, inv_pow, Real.sq_sqrt (normSq_nonneg _ _ _), inv_mul_cancel₀ hm]
+  rw [hN h.1, hN h.2, mul_one, div_one]
 
 /-! ## Comparison with Gram–Schmidt -/
 

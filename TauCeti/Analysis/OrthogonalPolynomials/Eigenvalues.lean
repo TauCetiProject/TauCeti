@@ -133,8 +133,8 @@ theorem charpoly_jacobiMatrix_one_alpha_beta (hint : ∀ n : ℕ, Integrable (fu
 
 /-- The *Jacobi matrix* `J_n` of a measure `μ` (Gautschi, Definition 1.30): the symmetric
 tridiagonal `n × n` matrix with the recurrence coefficients `α_0, …, α_{n-1}` of `μ` on the
-diagonal and `√β_1, …, √β_{n-1}` beside it. For an orthogonality measure it is the Jacobi matrix
-of the orthonormal system (`jacobiMatrix_orthonormal`), and its characteristic polynomial is
+diagonal and `√β_1, …, √β_{n-1}` beside it. It is the Jacobi matrix of the orthonormal system
+(`jacobiMatrix_orthonormal`), and for an orthogonality measure its characteristic polynomial is
 `monic μ n` (`charpoly_orthonormalJacobiMatrix`). -/
 noncomputable def orthonormalJacobiMatrix (μ : Measure ℝ) (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   jacobiMatrix (fun k ↦ √(beta μ (k + 1))) (alpha μ) (fun k ↦ √(beta μ k)) n
@@ -156,16 +156,16 @@ theorem isHermitian_orthonormalJacobiMatrix (μ : Measure ℝ) (n : ℕ) :
     (orthonormalJacobiMatrix μ n).IsHermitian :=
   Matrix.isHermitian_iff_isSymm.2 (isSymm_orthonormalJacobiMatrix μ n)
 
-/-- **The Jacobi matrix of the orthonormal system** (Gautschi, Definition 1.30). For an
-orthogonality measure, the Jacobi matrix `jacobiMatrix a b c n` of the recurrence coefficients of
-the orthonormal polynomials is the symmetric matrix `orthonormalJacobiMatrix μ n`. -/
-theorem jacobiMatrix_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+/-- **The Jacobi matrix of the orthonormal system** (Gautschi, Definition 1.30). For every
+measure, the Jacobi matrix `jacobiMatrix a b c n` of the recurrence coefficients of the
+orthonormal polynomials is the symmetric matrix `orthonormalJacobiMatrix μ n`. -/
+theorem jacobiMatrix_orthonormal (μ : Measure ℝ) (n : ℕ) :
     jacobiMatrix (recA (orthonormal μ)) (recB μ (orthonormal μ)) (recC μ (orthonormal μ)) n =
       orthonormalJacobiMatrix μ n := by
   refine jacobiMatrix_congr (fun k _ ↦ recA_orthonormal μ k) (fun k _ ↦ recB_orthonormal μ k)
     fun k hk _ ↦ ?_
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  exact recC_orthonormal hμ j
+  exact recC_orthonormal μ j
 
 /-- **The characteristic polynomial of the Jacobi matrix of a finite support.** For a measure with
 finite moments whose support has at least `n` points, the characteristic polynomial of the
@@ -190,12 +190,14 @@ theorem charpoly_orthonormalJacobiMatrix (hμ : IsOrthogonalityMeasure μ) (n : 
 /-! ## The zeros as eigenvalues -/
 
 /-- **The zeros are the eigenvalues of the Jacobi matrix** (Gautschi, Theorem 1.31; DLMF 18.2.18).
-For an orthogonality measure, the roots of `monic μ n`, counted with multiplicity, are the
-eigenvalues of the symmetric Jacobi matrix `orthonormalJacobiMatrix μ n`. -/
-theorem roots_monic_eq_map_eigenvalues (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+For a measure with finite moments whose support has at least `n` points, the roots of `monic μ n`,
+counted with multiplicity, are the eigenvalues of the symmetric Jacobi matrix
+`orthonormalJacobiMatrix μ n`. -/
+theorem roots_monic_eq_map_eigenvalues (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+    {n : ℕ} (hn : (n : ℕ∞) ≤ μ.support.encard) :
     (monic μ n).roots =
       Multiset.map (isHermitian_orthonormalJacobiMatrix μ n).eigenvalues Finset.univ.val := by
-  rw [← charpoly_orthonormalJacobiMatrix hμ,
+  rw [← charpoly_orthonormalJacobiMatrix_of_le_encard hint hn,
     (isHermitian_orthonormalJacobiMatrix μ n).roots_charpoly_eq_eigenvalues,
     RCLike.ofReal_real_eq_id, Function.id_comp]
 
@@ -234,7 +236,7 @@ theorem hasEigenvector_orthonormalJacobiMatrix_zeros (hμ : IsOrthogonalityMeasu
   cases n with
   | zero => exact i.elim0
   | succ n =>
-  rw [← jacobiMatrix_orthonormal hμ]
+  rw [← jacobiMatrix_orthonormal]
   refine (orthonormal_spec hμ).1.hasEigenvector_jacobiMatrix hμ ?_
   rw [IsRoot.def, orthonormal_def, eval_mul, hμ.eval_monic_zeros, mul_zero]
 
