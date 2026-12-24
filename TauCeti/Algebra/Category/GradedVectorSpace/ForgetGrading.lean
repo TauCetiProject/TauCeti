@@ -45,6 +45,8 @@ which the total spaces of finite graded vector spaces lie.
 ## Main results
 
 * `TauCeti.GradedVectorSpace.isConflationExact_finiteTotal`: forgetting the grading is exact.
+* `TauCeti.GradedVectorSpace.not_injective_map_finiteTotal`: before specializing at `q = 1`, the
+  induced map on Grothendieck groups is not injective, as it identifies all the shifts of `M`.
 * `TauCeti.GradedVectorSpace.finrank_forgetGrading`: the dimension of the forgotten class is the
   graded dimension at `q = 1`.
 * `TauCeti.GradedVectorSpace.exists_lift_conflation_finiteTotal` and
@@ -155,6 +157,26 @@ noncomputable def finiteTotalCommShift :
   rw [finiteExactStructure_def]
   exact GradedExactStructure.liftCommShift _ _ _ _ _
     (by rw [GradedExactStructure.abelian_shift]; exact shiftCompTotalIso k)
+
+/-! ### The induced map on Grothendieck groups -/
+
+/-- **Forgetting the grading identifies all the shifts of `M`**: every basis vector `[M{n}]` of the
+graded Grothendieck group is sent to the class of the total space of `M`. -/
+@[simp]
+theorem map_finiteTotal_exactK0Basis (n : ℤ) :
+    ExactK0.map.{u, u} (finiteTotal k) (isConflationExact_finiteTotal k) (exactK0Basis k n) =
+      ExactK0.of ((finiteTotal k).obj (unitFinite k)) := by
+  rw [exactK0Basis_apply, GradedExactStructure.map_shiftZPow_of_commShift.{u, u} _
+    (finiteTotalCommShift k), ExactK0.map_of]
+
+/-- **Forgetting the grading is not injective on Grothendieck groups**: it sends `[M{1}] - [M]`,
+the difference of two distinct basis vectors, to `0`. So invariance under the shift does not make
+the forgetful map an isomorphism; it becomes one after specializing at `q = 1`, by
+`TauCeti.GradedVectorSpace.forgetGradingK0Equiv`. -/
+theorem not_injective_map_finiteTotal :
+    ¬ Function.Injective
+      (ExactK0.map.{u, u} (finiteTotal k) (isConflationExact_finiteTotal k)) := fun h ↦
+  zero_ne_one ((exactK0Basis k).injective (h (by simp only [map_finiteTotal_exactK0Basis])))
 
 /-! ### Forgetting the grading at `q = 1` -/
 

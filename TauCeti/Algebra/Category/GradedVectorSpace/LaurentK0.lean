@@ -47,6 +47,8 @@ Consequently the specialization of `K₀^gr` at any `q = ε` is still free of ra
 * `TauCeti.GradedVectorSpace.unitFinite`: the one-dimensional space `M = k` in degree `0`.
 * `TauCeti.GradedVectorSpace.laurentK0Equiv`: the graded dimension
   `K₀^gr ≃ ℤ[q,q⁻¹]` of finite graded vector spaces.
+* `TauCeti.GradedVectorSpace.exactK0Basis`: the basis `[M{n}]`, `n ∈ ℤ`, of the underlying abelian
+  group.
 * `TauCeti.GradedVectorSpace.laurentSpecializationBasis`: the basis `[M]` of `K₀^gr` specialized
   at `q = ε`.
 
@@ -398,6 +400,34 @@ theorem laurentK0Equiv_of (V : (finite k).FullSubcategory) :
 theorem laurentK0Equiv_symm_apply (p : LaurentPolynomial ℤ) :
     (laurentK0Equiv k).symm p = p • LaurentK0.of.{u} (finiteExactStructure k) (unitFinite k) := by
   simp [laurentK0Equiv]
+
+/-! ### The underlying abelian group -/
+
+/-- **As an abelian group, the graded Grothendieck group of finite graded vector spaces is free on
+the classes `[M{n}]`**, `n ∈ ℤ`, of the shifts of `M = k` placed in degree `0`. -/
+noncomputable def exactK0Basis :
+    Module.Basis ℤ ℤ (ExactK0.{u} (finiteExactStructure k).toExactStructure) :=
+  (AddMonoidAlgebra.basis ℤ ℤ).map
+    ((LaurentK0.ofExactK0.{u} (finiteExactStructure k)).trans
+      (laurentK0Equiv k).toAddEquiv).symm.toIntLinearEquiv
+
+/-- The basis vector of `TauCeti.GradedVectorSpace.exactK0Basis` at `n` is `[M]` acted on by the
+`n`th power of the shift, that is, `[M{n}]`. -/
+theorem exactK0Basis_apply (n : ℤ) :
+    exactK0Basis k n =
+      GradedExactStructure.shiftZPow.{u} (finiteExactStructure k) n
+        (ExactK0.of (unitFinite k)) := by
+  apply (LaurentK0.ofExactK0.{u} (finiteExactStructure k)).injective
+  have hT : AddMonoidAlgebra.single n (1 : ℤ) = T n := by
+    rw [single_eq_C_mul_T, map_one, one_mul]
+  rw [← LaurentK0.T_smul, LaurentK0.ofExactK0_exactK0_of]
+  simp [exactK0Basis, hT]
+
+/-- The coordinate of `[V]` at `n` is the dimension of the degree-`n` piece of `V`. -/
+@[simp]
+theorem exactK0Basis_repr_of (V : (finite k).FullSubcategory) (n : ℤ) :
+    (exactK0Basis k).repr (ExactK0.of.{u} V) n = Module.finrank k (V.obj n) := by
+  simp [exactK0Basis, AddMonoidAlgebra.basis, coeff_gradedDimension]
 
 /-! ### Specializations of the graded Grothendieck group -/
 
