@@ -10,7 +10,8 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Average
 /-!
 # Adapted dyadic averages and differences
 
-For `b, f : (ι → ℝ) → 𝕜`, where `𝕜` is `ℝ` or `ℂ`, the **level-`k` adapted dyadic expectation** of `f` with respect to
+For `b, f : (ι → ℝ) → 𝕜`, where `𝕜` is `ℝ` or `ℂ`, the **level-`k` adapted dyadic
+expectation** of `f` with respect to
 `b` is `E_k^b f = E_k(b f) / E_k b`, and the **level-`k` adapted dyadic difference** is
 `D_k^b f = E_k^b f - E_{k+1}^b f`. They build the `b`-adapted dyadic square function
 `∑_k |D_k^b f|²` of the accretive `T(b)` theory. Where `E_k b` and `E_{k+1} b` do not vanish, the
