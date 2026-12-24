@@ -176,15 +176,13 @@ theorem existsUnique_longitudinal_twist (hζ : IsPrimitiveRoot ζ r) (p q : Clas
   simp only [← (classesEquivCenter hζ).injective.eq_iff, classesEquivCenter_smul]
   exact ⟨_, div_mul_cancel _ _, fun _ h => eq_div_iff_mul_eq'.mpr h⟩
 
-private theorem natCard_center (r : ℕ) [NeZero r] : Nat.card (Z r) = r := by
-  let e := _root_.Matrix.specialUnitaryGroup.centerEquivRootsOfUnity (n := Fin r)
-  rw [Nat.card_congr e.toEquiv, Fintype.card_fin, Complex.card_rootsOfUnity]
+open _root_.Matrix.specialUnitaryGroup (natCard_center)
 
 /-- The order of the class set for a primitive transverse commutator.
 In particular the odd rank-two model has two classes. -/
 theorem natCard_classes [NeZero r] (hζ : IsPrimitiveRoot ζ r) :
     Nat.card (Classes r ζ) = r := by
-  rw [Nat.card_congr (classesEquivCenter hζ), natCard_center]
+  rw [Nat.card_congr (classesEquivCenter hζ), natCard_center, Fintype.card_fin]
 
 /-- All transverse twists, and only those, form the stabilizer. -/
 @[simp]
