@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
 public import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Scalar automorphisms and weight spaces of a base-changed comodule
@@ -16,16 +17,18 @@ Let `C` be a coalgebra over `k` and `M` a `C`-comodule. An automorphism `σ` of 
 the scalar extensions `L ⊗[k] M` and `L ⊗[k] C`, compatibly with the base-changed coaction. So it
 carries the weight space of a group-like element `χ` of `L ⊗[k] C` into that of `σ • χ`.
 
-Suppose that `k` and `L` are fields and that the group-like elements span `L ⊗[k] C`, so that
-`L ⊗[k] M` is the direct sum of its weight spaces. If `σ` fixes every group-like element, then
-`L ⊗[k] M` has a basis of weight vectors which are fixed by `σ`: the weight components of the
-vectors `1 ⊗ m` are fixed by `σ`.
+Suppose that `L` is a domain and that `L ⊗[k] C` is torsion-free and spanned by its group-like
+elements, so that `L ⊗[k] M` is the direct sum of its weight spaces. If `σ` fixes every group-like
+element, then the weight components of the vectors `1 ⊗ m` are fixed by `σ`. So the weight vectors
+which are fixed by `σ` span `L ⊗[k] M`, and they contain a basis if `L` is a field.
 
 ## Main results
 
 * `TauCeti.Comodule.baseChangeCoact_smul`: the base-changed coaction is equivariant.
 * `TauCeti.Comodule.smul_mem_groupLikeWeightSpace`: `σ` maps the weight space of `χ` into that of
   `σ • χ`.
+* `TauCeti.Comodule.span_mem_groupLikeWeightSpace_and_smul_eq_eq_top`: the weight vectors which are
+  fixed by `σ` span.
 * `TauCeti.Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq`: a basis of weight vectors which
   are fixed by `σ`.
 -/
@@ -72,58 +75,47 @@ theorem smul_mem_groupLikeWeightSpace (σ : L ≃ₐ[k] L) {χ : GroupLike L (L 
 
 end CommSemiring
 
-section Field
+section Domain
 
-variable {k L C M : Type*} [Field k] [Field L] [Algebra k L] [AddCommGroup C] [Module k C]
-  [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M]
+variable {k L C M : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [AddCommGroup C]
+  [Module k C] [Coalgebra k C] [Module.IsTorsionFree L (L ⊗[k] C)] [AddCommGroup M] [Module k M]
+  [Comodule k C M]
 
 /-- Suppose that the group-like elements span `L ⊗[k] C` and that `σ` fixes them. Then the weight
 vectors of `L ⊗[k] M` which are fixed by `σ` span `L ⊗[k] M`. -/
-theorem span_mem_groupLikeWeightSpace_smul_eq
+theorem span_mem_groupLikeWeightSpace_and_smul_eq_eq_top
     (hC : Subcoalgebra.groupLikeSetSpan (R := L) (C := L ⊗[k] C) Set.univ = ⊤)
     {σ : L ≃ₐ[k] L} (hσ : ∀ χ : GroupLike L (L ⊗[k] C), σ • χ = χ) :
     letI := baseChange (R := k) (H := C) (M := M) L
     Submodule.span L {x : L ⊗[k] M | (∃ χ : GroupLike L (L ⊗[k] C),
       x ∈ GroupLike.weightSpace (M := L ⊗[k] M) χ) ∧ σ • x = x} = ⊤ := by
-  classical
   let _ := baseChange (R := k) (H := C) (M := M) L
+  let _ : DecidableEq (GroupLike L (L ⊗[k] C)) := Classical.decEq _
   let W : GroupLike L (L ⊗[k] C) → Submodule L (L ⊗[k] M) := GroupLike.weightSpace
-  have hstable (χ : GroupLike L (L ⊗[k] C)) (x : L ⊗[k] M) (hx : x ∈ W χ) :
-      ScalarAut.semilinearMap σ x ∈ W χ := by
-    rw [ScalarAut.semilinearMap_apply]
-    exact hσ χ ▸ smul_mem_groupLikeWeightSpace σ hx
-  -- the action of `σ` on the direct sum of the weight spaces
-  let T : (Π₀ χ, W χ) →+ Π₀ χ, W χ := DFinsupp.mapRange.addMonoidHom fun χ ↦
-    ((ScalarAut.semilinearMap σ).restrict (hstable χ)).toAddMonoidHom
-  let S : (Π₀ χ, W χ) →+ L ⊗[k] M := DFinsupp.sumAddHom fun χ ↦ (W χ).subtype.toAddMonoidHom
-  have hS : Function.Injective S := (iSupIndep_groupLikeWeightSpace_of_groupLikeSetSpan_eq_top
-    (M := L ⊗[k] M) hC).dfinsupp_lsum_injective
-  have hST (f : Π₀ χ, W χ) : S (T f) = σ • S f := by
-    rw [← ScalarAut.semilinearMap_apply]
-    refine DFunLike.congr_fun (f := S.comp T)
-      (g := (ScalarAut.semilinearMap (A := M) σ).toAddMonoidHom.comp S)
-      (DFinsupp.addHom_ext fun χ x ↦ ?_) f
-    simp only [S, T, AddMonoidHom.comp_apply, DFinsupp.mapRange.addMonoidHom_apply,
-      DFinsupp.mapRange_single, DFinsupp.sumAddHom_single]
-    -- both sides are `σ` applied to the vector `x`
-    rfl
+  let _ : DirectSum.Decomposition W := (isInternal_groupLikeWeightSpace hC).chooseDecomposition
   refine eq_top_iff.mpr fun x _ ↦ ?_
   induction x with
   | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
   | tmul a m =>
-    rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-    refine Submodule.smul_mem _ _ ?_
-    obtain ⟨f, hf⟩ : ∃ f, S f = 1 ⊗ₜ m := by
-      have h : (1 : L) ⊗ₜ[k] m ∈ ⨆ χ, W χ :=
-        iSup_groupLikeWeightSpace_eq_top (M := L ⊗[k] M) hC ▸ Submodule.mem_top
-      exact (Submodule.mem_iSup_iff_exists_dfinsupp _ _).mp h
-    -- the components of `1 ⊗ m` are fixed by `σ`
-    have hTf : T f = f := hS (by rw [hST, hf, ScalarAut.smul_tmul, map_one])
-    rw [← hf]
-    refine Submodule.dfinsuppSumAddHom_mem _ _ _ fun χ _ ↦
-      Submodule.subset_span ⟨⟨χ, (f χ).property⟩, ?_⟩
-    rw [← ScalarAut.semilinearMap_apply]
-    exact congr(($hTf χ : L ⊗[k] M))
+    classical
+    rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul',
+      ← DirectSum.sum_support_decompose W (1 ⊗ₜ m)]
+    refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun χ _ ↦
+      Submodule.subset_span ⟨⟨χ, SetLike.coe_mem _⟩, ?_⟩)
+    -- `σ` preserves the weight spaces and fixes `1 ⊗ m`, so it fixes the components of `1 ⊗ m`
+    have h := DirectSum.map_decompose_shift W W (ScalarAut.semilinearMap σ).toAddMonoidHom id
+      Function.injective_id (fun χ x hx ↦ by
+        rw [LinearMap.toAddMonoidHom_coe, ScalarAut.semilinearMap_apply]
+        exact hσ χ ▸ smul_mem_groupLikeWeightSpace σ hx) χ (1 ⊗ₜ m)
+    rwa [LinearMap.toAddMonoidHom_coe, ScalarAut.semilinearMap_apply,
+      ScalarAut.semilinearMap_apply, ScalarAut.smul_tmul, map_one] at h
+
+end Domain
+
+section Field
+
+variable {k L C M : Type*} [CommRing k] [Field L] [Algebra k L] [AddCommGroup C] [Module k C]
+  [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M]
 
 /-- **A basis of fixed weight vectors.** If the group-like elements span `L ⊗[k] C` and `σ` fixes
 them, then `L ⊗[k] M` has a basis of weight vectors which are fixed by `σ`. -/
@@ -134,7 +126,7 @@ theorem exists_basis_mem_groupLikeWeightSpace_smul_eq
     ∃ (s : Set (L ⊗[k] M)) (e : Module.Basis s L (L ⊗[k] M)) (χ : s → GroupLike L (L ⊗[k] C)),
       ∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] M) (χ i) ∧ σ • e i = e i := by
   let _ := baseChange (R := k) (H := C) (M := M) L
-  have hspan := (span_mem_groupLikeWeightSpace_smul_eq (M := M) hC hσ).ge
+  have hspan := (span_mem_groupLikeWeightSpace_and_smul_eq_eq_top (M := M) hC hσ).ge
   have h (i) := Module.Basis.ofSpan_subset hspan ⟨i, rfl⟩
   choose χ hχ using fun i ↦ (h i).1
   exact ⟨_, .ofSpan hspan, χ, fun i ↦ ⟨hχ i, (h i).2⟩⟩

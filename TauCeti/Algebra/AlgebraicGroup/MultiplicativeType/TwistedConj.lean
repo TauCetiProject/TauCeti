@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedConj
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
-import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Coalgebra.GroupLike.Finite
+import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
 import TauCeti.GroupTheory.GroupAction.Period
 
 /-!
@@ -46,6 +46,8 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: some power `σⁿ` with `n ≠ 0` acts
   trivially on `X`.
+* `TauCeti.MultiplicativeType.rTensor_cocharacterAut_newtonCocharacter`: Newton cocharacters are
+  invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquiv_symm_mk`: the Newton
   cocharacter of the class that corresponds to `λ` is the average of `λ`.
 * `TauCeti.MultiplicativeType.twistedConjClasses_mk_eq_mk_iff_of_inv`,
@@ -68,13 +70,12 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
-
 section Periodic
 
-variable [Group.FG (CharacterGroup k L H)]
+variable {k L : Type*} (H : Type*) [CommRing k] [CommRing L] [IsDomain L] [Algebra k L]
+  [CommRing H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
+  [Group.FG (CharacterGroup k L H)]
 
-variable (H) in
 /-- If the group of characters over `L` is finitely generated, every automorphism of `L` over `k`
 has a power, with nonzero exponent, which acts trivially on it. -/
 theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
@@ -82,28 +83,24 @@ theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
       IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ := by
   obtain ⟨n, hn, h⟩ := MulDistribMulAction.exists_forall_pow_smul_eq
     (X := CharacterGroup k L H) ScalarAut.finite_orbit_groupLike σ
-  exact ⟨n, hn, fun χ ↦ (smul_iterate_apply σ n χ).trans (h χ)⟩
+  exact ⟨n, hn, fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mpr (h χ)⟩
 
 end Periodic
 
-variable (k L H) in
-private theorem free_characterGroup [Group.FG (CharacterGroup k L H)]
-    [IsMulTorsionFree (CharacterGroup k L H)] : Module.Free ℤ (Additive (CharacterGroup k L H)) :=
-  have := IsAddTorsionFree.hasUniqueDiv (M := Additive (CharacterGroup k L H))
-  inferInstance
+variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
 
 variable (H) in
 /-- The action of an automorphism `σ` of `L` over `k` on the group `Hom(X, ℤ)` of cocharacters over
 `L`, where `X` is the group of characters over `L`: it sends `λ` to `λ ∘ σ⁻¹`. -/
 noncomputable abbrev cocharacterAut (σ : L ≃ₐ[k] L) :
     CocharacterGroup k L H ≃+ CocharacterGroup k L H :=
-  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).cocharacterAddEquiv
+  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAddEquiv
 
 /-- The action of `σ` on cocharacters is contragredient to the action on characters. -/
 theorem cocharacterAut_apply (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     cocharacterAut H σ l = (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ l :=
   LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, MulEquiv.cocharacterAddEquiv_apply_ofMul, dual_apply,
+    rw [← ofMul_toMul x, MulEquiv.intDualAddEquiv_apply_ofMul, dual_apply,
       Module.Dual.transpose_apply, LinearMap.comp_apply, ofMulDistribMulAction_apply_apply,
       toMul_ofMul, MulDistribMulAction.toMulEquiv_symm_apply]
 
@@ -113,14 +110,14 @@ theorem cocharacterAut_eq_neg_of_inv {σ : L ≃ₐ[k] L}
   refine AddEquiv.ext fun l ↦ LinearMap.ext fun x ↦ ?_
   have h : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).symm x.toMul = x.toMul⁻¹ := by
     rw [MulEquiv.symm_apply_eq, MulDistribMulAction.toMulEquiv_apply, hinv, inv_inv]
-  rw [← ofMul_toMul x, MulEquiv.cocharacterAddEquiv_apply_ofMul, h, ofMul_inv, map_neg,
+  rw [← ofMul_toMul x, MulEquiv.intDualAddEquiv_apply_ofMul, h, ofMul_inv, map_neg,
     AddEquiv.neg_apply, LinearMap.neg_apply]
 
 /-- The average of a cocharacter over `L` over the powers of an automorphism `σ` of `L` over `k`, as
 a rational cocharacter. -/
 noncomputable abbrev cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     RationalCocharacterGroup k L H :=
-  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).cocharacterAverage l
+  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAverage l
 
 variable (hsplit : SplitsOver k L H)
 
@@ -128,21 +125,22 @@ variable (hsplit : SplitsOver k L H)
 `u` in `Lˣ`. The character `χ` takes the value `u ^ λ(χ)` there. -/
 noncomputable def pointOfCocharacter (u : Lˣ) :
     Multiplicative (CocharacterGroup k L H) →* WithConv (H →ₐ[k] L) :=
-  (splitPointsMulEquiv L hsplit).symm.toMonoidHom.comp (MonoidHom.ofCocharacter u)
+  (splitPointsMulEquiv L hsplit).symm.toMonoidHom.comp (MonoidHom.ofIntDual u)
 
 @[simp]
 theorem splitPointsMulEquiv_pointOfCocharacter (u : Lˣ)
     (l : Multiplicative (CocharacterGroup k L H)) :
-    splitPointsMulEquiv L hsplit (pointOfCocharacter hsplit u l) = MonoidHom.ofCocharacter u l :=
+    splitPointsMulEquiv L hsplit (pointOfCocharacter hsplit u l) = MonoidHom.ofIntDual u l :=
   MulEquiv.apply_symm_apply _ _
 
 /-- The character `χ` takes the value `u ^ λ(χ)` at the point `λ(u)`. -/
+@[simp]
 theorem liftEquiv_pointOfCocharacter (u : Lˣ) (l : CocharacterGroup k L H)
     (χ : CharacterGroup k L H) :
     AlgHom.liftEquiv k L H L (pointOfCocharacter hsplit u (.ofAdd l)).ofConv χ.val =
       (u : L) ^ l (.ofMul χ) := by
   rw [← val_splitPointsMulEquiv_apply L hsplit, splitPointsMulEquiv_pointOfCocharacter,
-    MonoidHom.ofCocharacter_apply_apply, toAdd_ofAdd, Units.val_zpow_eq_zpow_val]
+    MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd, Units.val_zpow_eq_zpow_val]
 
 variable (o : Lˣ →* Multiplicative ℤ)
 
@@ -150,10 +148,10 @@ variable (o : Lˣ →* Multiplicative ℤ)
 homomorphism `o : Lˣ → ℤ`, such as a normalized valuation. -/
 noncomputable def cocharacterOfPoint :
     WithConv (H →ₐ[k] L) →* Multiplicative (CocharacterGroup k L H) :=
-  (MonoidHom.toCocharacter o).comp (splitPointsMulEquiv L hsplit).toMonoidHom
+  (MonoidHom.toIntDual o).comp (splitPointsMulEquiv L hsplit).toMonoidHom
 
 theorem cocharacterOfPoint_apply (b : WithConv (H →ₐ[k] L)) :
-    cocharacterOfPoint hsplit o b = MonoidHom.toCocharacter o (splitPointsMulEquiv L hsplit b) :=
+    cocharacterOfPoint hsplit o b = MonoidHom.toIntDual o (splitPointsMulEquiv L hsplit b) :=
   (rfl)
 
 @[simp]
@@ -161,7 +159,7 @@ theorem toAdd_cocharacterOfPoint_apply_ofMul (b : WithConv (H →ₐ[k] L))
     (χ : CharacterGroup k L H) :
     (cocharacterOfPoint hsplit o b).toAdd (.ofMul χ) =
       (o (splitPointsMulEquiv L hsplit b χ)).toAdd :=
-  MonoidHom.toAdd_toCocharacter_apply_ofMul o _ χ
+  MonoidHom.toAdd_toIntDual_apply_ofMul o _ χ
 
 variable {o}
 
@@ -170,7 +168,7 @@ theorem cocharacterOfPoint_pointOfCocharacter {u : Lˣ} (hu : o u = .ofAdd 1)
     (l : Multiplicative (CocharacterGroup k L H)) :
     cocharacterOfPoint hsplit o (pointOfCocharacter hsplit u l) = l := by
   rw [cocharacterOfPoint_apply, splitPointsMulEquiv_pointOfCocharacter,
-    MonoidHom.toCocharacter_ofCocharacter hu]
+    MonoidHom.toIntDual_ofIntDual hu]
 
 variable {σ : L ≃ₐ[k] L}
 
@@ -180,8 +178,17 @@ theorem toAdd_cocharacterOfPoint_mapValue (ho : o.comp (Units.map (σ : L →* L
     (cocharacterOfPoint hsplit o (AlgHom.mapValue (σ : L →ₐ[k] L) b)).toAdd =
       cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd := by
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply,
-    ← MonoidHom.toAdd_toCocharacter_conjComp ho]
-  exact congr((MonoidHom.toCocharacter o ($(splitPointsMulEquiv_comp_mapValue hsplit σ) b)).toAdd)
+    ← MonoidHom.toAdd_toIntDual_conjComp ho]
+  exact congr((MonoidHom.toIntDual o ($(splitPointsMulEquiv_comp_mapValue hsplit σ) b)).toAdd)
+
+/-- The image under `σ` of the point `λ(u)` is the point `(σ λ)(σ u)`. -/
+theorem mapValue_pointOfCocharacter (σ : L ≃ₐ[k] L) (u : Lˣ) (l : CocharacterGroup k L H) :
+    AlgHom.mapValue (σ : L →ₐ[k] L) (pointOfCocharacter hsplit u (.ofAdd l)) =
+      pointOfCocharacter hsplit (Units.map (σ : L →* L) u) (.ofAdd (cocharacterAut H σ l)) := by
+  apply (splitPointsMulEquiv L hsplit).injective
+  rw [splitPointsMulEquiv_pointOfCocharacter, ← MonoidHom.conjComp_ofIntDual,
+    ← splitPointsMulEquiv_pointOfCocharacter hsplit]
+  exact DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue hsplit σ) _
 
 section Classes
 
@@ -200,7 +207,7 @@ noncomputable def twistedConjClassesEquiv :
       (cocharacterAut H σ).zpowersRepresentation.Coinvariants :=
   (MonoidHom.TwistedConjClasses.congr (splitPointsMulEquiv L hsplit)
     (splitPointsMulEquiv_comp_mapValue hsplit σ)).trans <|
-      have := free_characterGroup k L H
+      have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))
       MonoidHom.conjCompClassesEquiv ho hsurj <|
         let ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
         ⟨n, h, hlang n hn⟩
@@ -211,7 +218,7 @@ theorem twistedConjClassesEquiv_mk (b : WithConv (H →ₐ[k] L)) :
     twistedConjClassesEquiv hsplit ho hsurj hlang (.mk _ b) =
       Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation
         (cocharacterOfPoint hsplit o b).toAdd := by
-  have := free_characterGroup k L H
+  have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup k L H))
   rw [twistedConjClassesEquiv, Equiv.trans_apply, MonoidHom.TwistedConjClasses.congr_mk,
     MonoidHom.conjCompClassesEquiv_mk, cocharacterOfPoint_apply]
 
@@ -255,8 +262,8 @@ noncomputable def newtonCocharacter :
     obtain ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
     rw [MonoidHom.toAdd_apply_mul_mul_inv_map (toAdd_cocharacterOfPoint_mapValue hsplit ho),
       add_comm (cocharacterOfPoint hsplit o b).toAdd]
-    exact MulEquiv.cocharacterAverage_add_sub _
-      ⟨n, Nat.pos_of_ne_zero hn, MulEquiv.isPeriodicPt_cocharacterAddEquiv _ h _⟩ _
+    exact MulEquiv.intDualAverage_add_sub _
+      ⟨n, Nat.pos_of_ne_zero hn, MulEquiv.isPeriodicPt_intDualAddEquiv _ h _⟩ _
 
 /-- The Newton cocharacter of the class of `b` is the average of the cocharacter of `b`. -/
 @[simp]
@@ -268,6 +275,7 @@ theorem newtonCocharacter_mk (b : WithConv (H →ₐ[k] L)) :
 /-- **The Newton cocharacter is the average of the Kottwitz invariant.** The Newton cocharacter of
 the class of points that corresponds to the class of a cocharacter `λ` is the average of `λ` over
 the powers of `σ`. -/
+@[simp]
 theorem newtonCocharacter_twistedConjClassesEquiv_symm_mk
     [IsMulTorsionFree (CharacterGroup k L H)] (hsurj : Surjective o)
     (hlang : ∀ n ≠ 0, (o.ker : Set Lˣ) ⊆ Set.range (commutatorMap (Units.map (σ : L →* L))^[n]))
@@ -279,13 +287,21 @@ theorem newtonCocharacter_twistedConjClassesEquiv_symm_mk
   rw [twistedConjClassesEquiv_symm_mk hsplit ho hsurj hlang hu, newtonCocharacter_mk,
     cocharacterOfPoint_pointOfCocharacter hsplit hu, toAdd_ofAdd]
 
+/-- **Newton cocharacters are invariant under `σ`.** -/
+theorem rTensor_cocharacterAut_newtonCocharacter (c : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    (cocharacterAut H σ).toIntLinearEquiv.toLinearMap.rTensor ℚ (newtonCocharacter hsplit ho c) =
+      newtonCocharacter hsplit ho c := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
+  rw [newtonCocharacter_mk]
+  exact MulEquiv.rTensor_intDualAddEquiv_intDualAverage _ _
+
 /-- If `σ` acts on the characters by inversion, all Newton cocharacters vanish. -/
 theorem newtonCocharacter_eq_zero_of_inv (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹)
     (c : (σ : L →ₐ[k] L).TwistedConjClasses H) : newtonCocharacter hsplit ho c = 0 := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  have h : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).cocharacterAddEquiv =
+  have h : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAddEquiv =
     AddEquiv.neg _ := cocharacterAut_eq_neg_of_inv hinv
-  rw [newtonCocharacter_mk, cocharacterAverage, MulEquiv.cocharacterAverage_eq _ two_ne_zero (by
+  rw [newtonCocharacter_mk, cocharacterAverage, MulEquiv.intDualAverage_eq _ two_ne_zero (by
     rw [IsPeriodicPt, IsFixedPt, iterate_succ_apply, iterate_one, h]
     simp), Finset.sum_range_succ, Finset.sum_range_one, h]
   simp

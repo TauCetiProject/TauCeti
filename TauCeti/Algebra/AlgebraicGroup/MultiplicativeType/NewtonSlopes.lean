@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.ScalarAut
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.PointsAction
+import TauCeti.GroupTheory.GroupAction.Period
 
 /-!
 # Slopes of representations and Newton cocharacters
@@ -67,9 +68,9 @@ variable {k L H : Type*} [Field k] [Field L] [Algebra k L] [CommRing H] [HopfAlg
 
 /-- The rational cocharacter `ν` over `L` is a **slope cocharacter** of the point `b` on the
 representation `V`, with respect to `π`: the scalar extension `L ⊗[k] V` has a basis of weight
-vectors `eᵢ`, of weights `χᵢ`, on which some iterate `Φ ^ r`, with `r > 0`, of the `σ`-semilinear map
-`Φ = b ∘ (σ ⊗ id)` acts by `Φ ^ r eᵢ = π ^ aᵢ • eᵢ` with `aᵢ = r * ⟨ν, χᵢ⟩`. So the weight vector `eᵢ`
-has the slope `⟨ν, χᵢ⟩`. -/
+vectors `eᵢ`, of weights `χᵢ`, on which some iterate `Φ ^ r`, with `r > 0`, of the `σ`-semilinear
+map `Φ = b ∘ (σ ⊗ id)` acts by `Φ ^ r eᵢ = π ^ aᵢ • eᵢ` with `aᵢ = r * ⟨ν, χᵢ⟩`. So the weight
+vector `eᵢ` has the slope `⟨ν, χᵢ⟩`. -/
 def IsSlopeCocharacter (σ : L ≃ₐ[k] L) (π : L) (b : WithConv (H →ₐ[k] L))
     (ν : RationalCocharacterGroup k L H) : Prop :=
   letI := Comodule.baseChange (R := k) (H := H) (M := V) L
@@ -136,9 +137,7 @@ theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
       rw [iterate_succ_apply', h w hw, LinearMap.comp_apply, ScalarAut.semilinearMap_apply,
         ScalarAut.smul_smulₛₗ, map_smul, hsucc, Comodule.endOfPoint_eq_smul_of_mem_weightSpace _
           (Comodule.smul_mem_groupLikeWeightSpace (σ ^ (i + 1)) hw), smul_smul, Units.val_mul,
-        val_splitPointsMulEquiv_apply, Units.coe_map]
-      -- `σ N` involves a ring homomorphism on the left and a monoid homomorphism on the right
-      rfl
+        val_splitPointsMulEquiv_apply, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- If `σⁿ` fixes the characters, the average of a cocharacter `λ` is computed by the values of `λ`
 at the `σʲ χ` for `1 ≤ j ≤ n`. -/
@@ -148,17 +147,17 @@ private theorem sum_pow_smul_eq_mul_dualTensorHom_cocharacterAverage {n : ℕ} (
     (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
     ((∑ j ∈ Finset.range n, l (.ofMul (σ ^ (j + 1) • χ)) : ℤ) : ℚ) =
       n * dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) := by
-  rw [MulEquiv.dualTensorHom_cocharacterAverage_apply _ hn hσ,
+  rw [MulEquiv.dualTensorHom_intDualAverage_apply _ hn hσ,
     mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn), ← Finset.sum_range_reflect]
   -- reversing the sum over a period turns `σ` into `σ⁻¹`
   refine congrArg _ (Finset.sum_congr rfl fun j hj ↦ congrArg (fun x ↦ l (.ofMul x)) ?_)
-  have hj' : n - 1 - j + 1 + j = n := by grind
-  have h := LeftInverse.iterate
-    (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).apply_symm_apply j χ
-  replace h := (smul_iterate_apply σ _ _).symm.trans h
-  nth_rewrite 1 [← h]
-  rw [smul_smul, ← pow_add, hj']
-  exact (smul_iterate_apply σ n _).symm.trans (hσ _)
+  have hsymm : (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).symm =
+      MulDistribMulAction.toMulEquiv _ σ⁻¹ :=
+    MulEquiv.ext fun χ ↦ by
+      rw [MulDistribMulAction.toMulEquiv_symm_apply, MulDistribMulAction.toMulEquiv_apply]
+  have hj' : j + (n - 1 - j + 1) = n := by grind
+  rw [hsymm, MulDistribMulAction.iterate_toMulEquiv_apply, inv_pow, eq_inv_smul_iff, smul_smul,
+    ← pow_add, hj', MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)]
 
 /-- **The Newton cocharacter gives the slopes of all representations.** Let `T = Spec H` be an
 affine group over `k` which splits over `L`, with finitely generated group of characters over `L`.
@@ -174,7 +173,7 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
   obtain ⟨n, hn, hσ⟩ := exists_isPeriodicPt_groupLike H σ
   obtain ⟨s, e, χ, he⟩ := Comodule.exists_basis_mem_groupLikeWeightSpace_smul_eq (M := V)
     (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mpr hsplit) (σ := σ ^ n)
-    fun χ ↦ (smul_iterate_apply σ n χ).symm.trans (hσ χ)
+    fun χ ↦ MulDistribMulAction.isPeriodicPt_toMulEquiv_iff.mp (hσ χ)
   choose N hN h using fun i ↦
     exists_iterate_endOfPoint_semilinearMap_eq_smul (V := V) hsplit ho b (χ i) n
   let a (i : s) : ℤ := (o (N i)).toAdd
@@ -195,8 +194,8 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
       rw [MonoidHom.commutatorMap_apply, div_eq_div_iff_mul_eq_mul] at this
       rw [← this, mul_comm]
     have hval : (((Units.map (σ : L →* L))^[n] (z i) : Lˣ) : L) = (σ ^ n) (z i) := by
-      rw [AlgEquiv.coe_pow]
-      exact Semiconj.iterate_right (f := Units.val) (fun _ ↦ rfl) n (z i)
+      rw [(Semiconj.iterate_right (Units.coe_map (σ : L →* L)) n).eq, MonoidHom.coe_ofClass,
+        AlgEquiv.coe_pow]
     rw [← hval, ← Units.val_mul, hzi, Units.val_mul, Units.val_zpow_eq_zpow_val]
 
 end TauCeti.MultiplicativeType

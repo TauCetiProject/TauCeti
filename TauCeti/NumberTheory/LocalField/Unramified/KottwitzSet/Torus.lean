@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NewtonSlopes
-public import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
+public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
-import TauCeti.Algebra.Ring.Frobenius.Lift
-import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 
 /-!
 # Kottwitz's set `B(T)` of an unramified torus
@@ -33,7 +30,8 @@ This file proves two theorems of Kottwitz.
   `⟨ν, χ⟩`.
 
 The bijection rests on Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of the
-valuation ring has the form `z / σⁿ z`.
+valuation ring has the form `z / σⁿ z`
+(`TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap`).
 
 If `σ` acts on `X` by inversion, as for the norm-one torus of the unramified quadratic extension of
 `E`, then `B(T)` is `X_* / 2 X_*`, although all Newton points vanish. So the Newton point does not
@@ -41,15 +39,14 @@ determine the class.
 
 ## Main definitions
 
-* `TauCeti.MaxUnramifiedCompletion.ordHom`: the normalized valuation of `Breve E` on units.
 * `TauCeti.MaxUnramifiedCompletion.torusKottwitzEquiv`: the bijection from `B(T)` to the
   coinvariants of `σ` on `X_*`.
 * `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint`: the Newton point of a class in `B(T)`.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap`: Lang's theorem for the
-  units of `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.rTensor_cocharacterAut_torusNewtonPoint`: Newton points are
+  invariant under Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint_torusKottwitzEquiv_symm_mk`: the Newton point of
   the class that corresponds to `λ` is the average of `λ`.
 * `TauCeti.MaxUnramifiedCompletion.isSlopeCocharacter_torusNewtonPoint`: the Newton point of a class
@@ -70,86 +67,13 @@ determine the class.
 public section
 
 open Function Representation ValuativeRel WithConv
-open MonoidHom (commutatorMap)
 open TauCeti.MultiplicativeType
 open scoped TensorProduct
 
 namespace TauCeti.MaxUnramifiedCompletion
 
-variable (E : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
+variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
-
-/-! ### The normalized valuation on units -/
-
-/-- **The normalized valuation of `Breve E`**, as a homomorphism from the units to `ℤ`. It has the
-value `1` at the uniformizers. -/
-noncomputable def ordHom : (Breve E)ˣ →* Multiplicative ℤ :=
-  (valuation (Breve E)).discreteNormalization.powChar (.ofAdd (-1))
-
-variable {E}
-
-/-- The value of `ordHom E` is the order for the normalized discrete valuation. -/
-theorem toAdd_ordHom_apply (u : (Breve E)ˣ) :
-    (ordHom E u).toAdd =
-      Valuation.ord (valuation (Breve E)).discreteNormalization (u : Breve E) := by
-  simp [ordHom, Valuation.ord_def]
-
-/-- The units of `Breve E` with normalized valuation `0` are those of valuation `1`. -/
-theorem ordHom_eq_one_iff {u : (Breve E)ˣ} :
-    ordHom E u = 1 ↔ valuation (Breve E) (u : Breve E) = 1 := by
-  rw [← Multiplicative.toAdd.injective.eq_iff, toAdd_ordHom_apply, toAdd_one,
-    Valuation.ord_eq_iff_valuation_eq_exp_neg _ (by simp), neg_zero, WithZero.exp_zero,
-    Valuation.discreteNormalization_eq_one_iff]
-
-/-- The normalized valuation is invariant under Frobenius. -/
-theorem ordHom_comp_frobenius :
-    (ordHom E).comp (Units.map (frobenius E : Breve E →* Breve E)) = ordHom E :=
-  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
-    rw [MonoidHom.comp_apply, toAdd_ordHom_apply, toAdd_ordHom_apply]
-    exact Valuation.ord_discreteNormalization_eq_of_valuation_eq _ (frobenius_valuation_eq _)
-
-/-- The uniformizers of `E` have normalized valuation `1` in `Breve E`. -/
-theorem ordHom_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
-    ordHom E (Units.map (algebraMap E (Breve E) : E →* Breve E) π) = .ofAdd 1 := by
-  refine Multiplicative.toAdd.injective ?_
-  rw [toAdd_ordHom_apply]
-  exact (isUniformizer_algebraMap hπ).ord_discreteNormalization
-
-variable (E) in
-/-- The normalized valuation of `Breve E` is surjective. -/
-theorem ordHom_surjective : Surjective (ordHom E) := by
-  obtain ⟨π, hπ⟩ := exists_isUniformizer E
-  exact fun m ↦ ⟨Units.map (algebraMap E (Breve E) : E →* Breve E) π ^ m.toAdd, by
-    rw [map_zpow, ordHom_algebraMap hπ, ← ofAdd_zsmul, smul_eq_mul, mul_one, ofAdd_toAdd]⟩
-
-/-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
-`Breve E` has the form `z / σⁿ z`. -/
-theorem ker_ordHom_subset_range_commutatorMap {n : ℕ} (hn : n ≠ 0) :
-    ((ordHom E).ker : Set (Breve E)ˣ) ⊆
-      Set.range (commutatorMap (Units.map (frobenius E : Breve E →* Breve E))^[n]) := by
-  intro u hu
-  have hu1 := ordHom_eq_one_iff.mp hu
-  let ι : 𝒪[Breve E] →* Breve E := 𝒪[Breve E].subtype
-  obtain ⟨w, hw⟩ : ∃ w : 𝒪[Breve E]ˣ, ι w = u :=
-    ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
-      (x := ⟨(u : Breve E), hu1.le⟩)).mpr hu1).unit, rfl⟩
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  have := breveIsAdicComplete E
-  have := breveIsDiscreteValuationRing E
-  let φ : 𝒪[Breve E] →+* 𝒪[Breve E] := integerFrobenius E
-  obtain ⟨z, hz⟩ := IsLocalRing.exists_units_map_eq_mul (φ := φ ^ n) (f := f * n) (p := p)
-    (IsNoetherian.noetherian _) (mul_ne_zero hf hn) (fun x ↦ by
-      rw [(IsLocalRing.residue 𝒪[Breve E]).map_pow_endomorphism_apply hφ, ← pow_mul]) w⁻¹
-  -- `ι` and the coercion of units intertwine the Frobenius maps
-  have hι : Semiconj ι φ (frobenius E) := coe_integerFrobenius_apply
-  have hval : Semiconj Units.val (Units.map (frobenius E : Breve E →* Breve E)) (frobenius E) :=
-    fun _ ↦ rfl
-  refine ⟨Units.map ι z, ?_⟩
-  rw [MonoidHom.commutatorMap_apply, div_eq_iff_eq_mul]
-  refine Units.ext ?_
-  rw [Units.val_mul, (hval.iterate_right n).eq, Units.coe_map, ← (hι.iterate_right n).eq,
-    ← RingHom.coe_pow, hz, ← hw, ← map_mul, Units.mul_inv_cancel_left]
 
 /-! ### The Kottwitz map -/
 
@@ -207,11 +131,19 @@ theorem torusNewtonPoint_mk (b : WithConv (H →ₐ[E] Breve E)) :
       cocharacterAverage (frobenius E) (cocharacterOfPoint hsplit (ordHom E) b).toAdd :=
   newtonCocharacter_mk hsplit _ b
 
+/-- **Newton points are invariant under Frobenius.** -/
+theorem rTensor_cocharacterAut_torusNewtonPoint (c : KottwitzSet E H) :
+    (cocharacterAut H (frobenius E)).toIntLinearEquiv.toLinearMap.rTensor ℚ
+        (torusNewtonPoint hsplit c) =
+      torusNewtonPoint hsplit c :=
+  rTensor_cocharacterAut_newtonCocharacter hsplit ordHom_comp_frobenius c
+
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
 /-- **The Newton point is the average of the Kottwitz invariant.** The Newton point of the class in
 `B(T)` that corresponds to the class of a cocharacter `λ` is the average of `λ` over the powers of
 Frobenius. -/
+@[simp]
 theorem torusNewtonPoint_torusKottwitzEquiv_symm_mk (l : CocharacterGroup E (Breve E) H) :
     torusNewtonPoint hsplit ((torusKottwitzEquiv hsplit).symm
         (Coinvariants.mk (cocharacterAut H (frobenius E)).zpowersRepresentation l)) =

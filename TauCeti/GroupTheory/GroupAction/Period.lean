@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Finiteness
-import Mathlib.GroupTheory.Index
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
+import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
 # The period of a group element along its orbit
@@ -30,7 +31,9 @@ its translate by the first factor, whose square fixes the point.
 
 Every period is positive at a point with finite orbit (`MulAction.period_pos_of_finite_orbit`). If
 `G` acts by automorphisms on a finitely generated group with finite orbits, then every `g : G` has a
-power which acts trivially (`MulDistribMulAction.exists_forall_pow_smul_eq`).
+power which acts trivially (`MulDistribMulAction.exists_forall_pow_smul_eq`). For such an action the
+iterates of the automorphism `MulDistribMulAction.toMulEquiv X g` are given by the powers of `g`
+(`MulDistribMulAction.iterate_toMulEquiv_apply`).
 -/
 
 public section
@@ -84,13 +87,24 @@ theorem mul_zpow_smul_eq_ite_of_smul_eq {G α : Type*} [Group G] [MulAction G α
 /-- Every group element has a positive period at a point with finite orbit. -/
 theorem period_pos_of_finite_orbit {G α : Type*} [Group G] [MulAction G α] {a : α}
     (ha : (orbit G a).Finite) (g : G) : 0 < period g a := by
-  have hindex : (stabilizer G a).index ≠ 0 := by
-    rw [index_stabilizer]
-    exact ((Set.ncard_pos ha).mpr (nonempty_orbit a)).ne'
-  obtain ⟨n, hn, -, h⟩ := Subgroup.exists_pow_mem_of_index_ne_zero hindex g
-  exact Nat.pos_of_dvd_of_pos (pow_smul_eq_iff_period_dvd.mp h) hn
+  rw [period_eq_minimalPeriod]
+  exact Function.minimalPeriod_pos_of_mem_periodicPts
+    ((mapsTo_smul_orbit g a).mem_periodicPts ha (MulAction.injective g).injOn (mem_orbit_self a))
 
 end MulAction
+
+/-- The iterates of the automorphism by which `g` acts are given by the powers of `g`. -/
+theorem MulDistribMulAction.iterate_toMulEquiv_apply {G X : Type*} [Group G] [Monoid X]
+    [MulDistribMulAction G X] (g : G) (n : ℕ) (x : X) :
+    (toMulEquiv X g)^[n] x = g ^ n • x := by
+  rw [← smul_iterate_apply, funext (toMulEquiv_apply X g)]
+
+/-- A point has period `n` under the automorphism by which `g` acts exactly when `g ^ n` fixes
+it. -/
+theorem MulDistribMulAction.isPeriodicPt_toMulEquiv_iff {G X : Type*} [Group G] [Monoid X]
+    [MulDistribMulAction G X] {g : G} {n : ℕ} {x : X} :
+    Function.IsPeriodicPt (toMulEquiv X g) n x ↔ g ^ n • x = x := by
+  rw [Function.IsPeriodicPt, Function.IsFixedPt, iterate_toMulEquiv_apply]
 
 /-- **Finite orbits on a finitely generated group.** If `G` acts by automorphisms on a finitely
 generated group `X` and the orbits of the elements of `X` are finite, then every element of `G` has
