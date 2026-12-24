@@ -402,6 +402,7 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   simp only [map_sum, map_zsmul]
 
 /-- A `ℤ`-basis of an abelian group generates it as an additive group. -/
+@[simp]
 theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
     AddSubgroup.closure (Set.range b) = ⊤ := by
   rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
