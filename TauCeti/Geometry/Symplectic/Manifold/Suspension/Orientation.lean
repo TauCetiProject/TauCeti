@@ -161,7 +161,7 @@ theorem mfderiv_apply_almostComplex_eq_of_orbitTorus_comp_eq
   -- The derivative of `v` at `c` is nonzero, so `v` is differentiable there.
   have hv : MDifferentiableAt I' (𝓘(ℝ).prod 𝓘(ℝ)) v c := by
     by_contra hv
-    rw [mfderiv_zero_of_not_mdifferentiableAt hv] at he
+    rw [mfderiv_zero_of_not_mdifferentiableAt hv, zero_apply] at he
     exact zero_ne_one (congrArg Prod.fst he)
   rw [(isPseudoholomorphicAt_addCircleProd_of_orbitTorus_comp_eq h hv hτv hhol
       hS).mfderiv_apply_commute, he]
