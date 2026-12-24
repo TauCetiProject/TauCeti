@@ -34,7 +34,7 @@ Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so i
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`. Likewise,
 for an `h`-periodic function an exponential bound on one vertical half-strip `0 ≤ Re τ ≤ h` is a
 bound at `i∞` (`TauCeti.UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound`), since every point
-is an integral translate of a point of the strip.
+is the translate of a point of the strip by an integer multiple of `h`.
 
 -/
 
@@ -129,9 +129,9 @@ theorem tendsto_coe_T_zpow_smul (m : ℤ) :
 
 /-- **From a strip bound to a bound at `i∞`.** Let `f` be `h`-periodic with `h > 0`. If
 `‖f τ‖ ≤ A exp (B · Im τ)` on the half-strip `0 ≤ Re τ ≤ h`, `Im τ ≥ C`, then
-`f = O(exp (B · Im τ))` at `i∞`: every point is an integral translate of a point of the strip. -/
-theorem isBigO_exp_of_periodic_of_strip_bound {h : ℝ} {f : ℍ → ℂ} (hh : 0 < h)
-    (hper : Function.Periodic (f ∘ ofComplex) h) {A B C : ℝ}
+`f = O(exp (B · Im τ))` at `i∞`. -/
+theorem isBigO_exp_of_periodic_of_strip_bound {E : Type*} [Norm E] {h : ℝ} {f : ℍ → E}
+    (hh : 0 < h) (hper : Function.Periodic (f ∘ ofComplex) h) {A B C : ℝ}
     (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ h → C ≤ τ.im → ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
     f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
   refine Asymptotics.IsBigO.of_bound A ?_

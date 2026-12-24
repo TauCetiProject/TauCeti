@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
@@ -30,9 +31,10 @@ The *inclusive principal part* `P_η F` records, in every component, the coeffic
 for `n ≥ 0`, constant term included. It is a complex-linear map
 `gaugePrincipalMap k ρ η hη : vectorWeakForms k ρ →ₗ[ℂ] (ι → ℕ →₀ ℂ)`. Its kernel is the space
 `M^(η + 1) = gaugeHolomorphicForms k ρ (η + 1) _` of weak forms with no negative coefficients in
-the gauge `η + 1` (`ker_gaugePrincipalMap`). Principal parts with pole order at most `N` form a
-finite-dimensional space with coordinates `ι → Fin (N + 1) → ℂ` (`cutoffCoordinates`), and every
-principal part has some such cutoff.
+the gauge `η + 1` (`ker_gaugePrincipalMap`). For a pole bound `N j` in each component `j`, the
+principal parts of pole order at most `N j` in component `j` form a finite-dimensional space with
+coordinates `∀ j, Fin (N j + 1) → ℂ` (`cutoffCoordinates`), and every principal part has some such
+cutoff.
 
 ## Main declarations
 
@@ -45,7 +47,7 @@ principal part has some such cutoff.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
-  order at most `N` as a finite coordinate space.
+  order at most `N j` in each component `j` as a finite coordinate space.
 
 ## References
 
@@ -185,69 +187,61 @@ theorem gaugePrincipalPart_neg_one_const (v : ι → ℂ) :
 
 /-! ### Finite cutoffs -/
 
-variable (ι) in
-/-- Principal parts of pole order at most `N`: in every component the coefficients of degree
-greater than `N` vanish. -/
-def cutoffParts (N : ℕ) : Submodule ℂ (ι → ℕ →₀ ℂ) :=
-  Submodule.pi Set.univ fun _ ↦ Finsupp.supported ℂ ℂ (Set.Iic N)
+/-- Principal parts of pole order at most `N j` in every component `j`: the coefficients of
+degree greater than `N j` vanish there. A uniform bound `n` is the case `N = fun _ ↦ n`. -/
+def cutoffParts (N : ι → ℕ) : Submodule ℂ (ι → ℕ →₀ ℂ) :=
+  Submodule.pi Set.univ fun j ↦ Finsupp.supported ℂ ℂ (Set.Iic (N j))
 
 @[simp]
-theorem mem_cutoffParts_iff {N : ℕ} {p : ι → ℕ →₀ ℂ} :
-    p ∈ cutoffParts ι N ↔ ∀ j n, N < n → p j n = 0 := by
+theorem mem_cutoffParts_iff {N : ι → ℕ} {p : ι → ℕ →₀ ℂ} :
+    p ∈ cutoffParts N ↔ ∀ j n, N j < n → p j n = 0 := by
   simp [cutoffParts, Submodule.mem_pi, Finsupp.mem_supported']
 
-/-- Every principal part has pole order at most some `N`. -/
-theorem exists_mem_cutoffParts [Finite ι] (p : ι → ℕ →₀ ℂ) : ∃ N, p ∈ cutoffParts ι N := by
-  have := Fintype.ofFinite ι
-  refine ⟨Finset.univ.sup fun j ↦ (p j).support.sup id, mem_cutoffParts_iff.mpr ?_⟩
-  intro j n hn
+/-- Every principal part has pole order at most `N j` in component `j`, for some bounds `N`. -/
+theorem exists_mem_cutoffParts (p : ι → ℕ →₀ ℂ) : ∃ N, p ∈ cutoffParts N := by
+  refine ⟨fun j ↦ (p j).support.sup id, mem_cutoffParts_iff.mpr fun j n hn ↦ ?_⟩
   by_contra h
-  exact not_le_of_gt hn ((Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr h)).trans
-    (Finset.le_sup (f := fun j ↦ (p j).support.sup id) (Finset.mem_univ j)))
+  exact not_le_of_gt hn (Finset.le_sup (f := id) (Finsupp.mem_support_iff.mpr h))
 
-/-- The coordinates of a principal part of pole order at most `N`: its coefficients of degrees
-`0, …, N` in every component, zeros included. -/
-def cutoffCoordinates (N : ℕ) : cutoffParts ι N ≃ₗ[ℂ] (ι → Fin (N + 1) → ℂ) where
-  toFun p j i := (p : ι → ℕ →₀ ℂ) j i
-  invFun c := ⟨fun j ↦ ∑ i : Fin (N + 1), Finsupp.single (i : ℕ) (c j i),
-    mem_cutoffParts_iff.mpr fun j n hn ↦ by
-      simp only [_root_.sum_apply, Finsupp.single_apply]
-      exact Finset.sum_eq_zero fun i _ ↦ by simp only [ite_eq_right_iff]; omega⟩
+/-- The coordinates of a principal part of pole order at most `N j` in component `j`: its
+coefficients of degrees `0, …, N j` there, zeros included. -/
+def cutoffCoordinates (N : ι → ℕ) : cutoffParts N ≃ₗ[ℂ] (∀ j, Fin (N j + 1) → ℂ) where
+  toFun p j := Finsupp.coordinateRestriction (R := ℂ) (N j + 1) ((p : ι → ℕ →₀ ℂ) j)
+  invFun c := ⟨fun j ↦ Finsupp.coordinateInclusion (R := ℂ) (N j + 1) (c j),
+    mem_cutoffParts_iff.mpr fun j _ hn ↦ Finsupp.coordinateInclusion_apply_of_le (c j) hn⟩
   map_add' _ _ := by
-    funext j i
-    simp only [Submodule.coe_add, Pi.add_apply, FunLike.coe_add]
+    funext j
+    simp only [Submodule.coe_add, Pi.add_apply, map_add]
   map_smul' _ _ := by
-    funext j i
-    simp only [Submodule.coe_smul, Pi.smul_apply, FunLike.coe_smul, RingHom.id_apply]
+    funext j
+    simp only [Submodule.coe_smul, Pi.smul_apply, map_smul, RingHom.id_apply]
   left_inv p := by
-    ext j n
-    simp only [_root_.sum_apply, Finsupp.single_apply]
-    by_cases hn : n ≤ N
-    · rw [Finset.sum_eq_single ⟨n, by omega⟩ (fun i _ hi ↦ by
-        simp only [ite_eq_right_iff]
-        exact fun h ↦ absurd (Fin.ext h.symm) hi) (by simp)]
-      simp
-    · rw [mem_cutoffParts_iff.mp p.property j n (by omega)]
-      exact Finset.sum_eq_zero fun i _ ↦ by simp only [ite_eq_right_iff]; omega
+    ext1
+    funext j
+    refine Finsupp.coordinateInclusion_coordinateRestriction
+      ((Finsupp.mem_supported' _ _).mpr fun n hn ↦ mem_cutoffParts_iff.mp p.property j n ?_)
+    simpa using hn
   right_inv c := by
     funext j i
-    simp [Finsupp.single_apply, Fin.val_inj]
+    simp
 
 @[simp]
-theorem cutoffCoordinates_apply {N : ℕ} (p : cutoffParts ι N) (j : ι) (i : Fin (N + 1)) :
-    cutoffCoordinates N p j i = (p : ι → ℕ →₀ ℂ) j i := (rfl)
+theorem cutoffCoordinates_apply {N : ι → ℕ} (p : cutoffParts N) (j : ι) (i : Fin (N j + 1)) :
+    cutoffCoordinates N p j i = (p : ι → ℕ →₀ ℂ) j i :=
+  Finsupp.coordinateRestriction_apply _ _ i
 
 @[simp]
-theorem coe_cutoffCoordinates_symm_apply {N : ℕ} (c : ι → Fin (N + 1) → ℂ) (j : ι)
-    (i : Fin (N + 1)) : ((cutoffCoordinates N).symm c : ι → ℕ →₀ ℂ) j i = c j i := by
-  simpa using congrFun (congrFun ((cutoffCoordinates N).apply_symm_apply c) j) i
+theorem coe_cutoffCoordinates_symm_apply {N : ι → ℕ} (c : ∀ j, Fin (N j + 1) → ℂ) (j : ι)
+    (i : Fin (N j + 1)) : ((cutoffCoordinates N).symm c : ι → ℕ →₀ ℂ) j i = c j i :=
+  Finsupp.coordinateInclusion_apply_val (c j) i
 
-instance [Finite ι] (N : ℕ) : FiniteDimensional ℂ (cutoffParts ι N) :=
+instance [Finite ι] (N : ι → ℕ) : FiniteDimensional ℂ (cutoffParts N) :=
   LinearEquiv.finiteDimensional (cutoffCoordinates N).symm
 
-/-- Principal parts of pole order at most `N` form a space of dimension `|ι| (N + 1)`. -/
-theorem finrank_cutoffParts [Fintype ι] (N : ℕ) :
-    finrank ℂ (cutoffParts ι N) = Fintype.card ι * (N + 1) := by
+/-- Principal parts of pole order at most `N j` in component `j` form a space of dimension
+`∑ j, (N j + 1)`. -/
+theorem finrank_cutoffParts [Fintype ι] (N : ι → ℕ) :
+    finrank ℂ (cutoffParts N) = ∑ j, (N j + 1) := by
   rw [(cutoffCoordinates N).finrank_eq, Module.finrank_pi_fintype]
   simp
 
@@ -435,8 +429,8 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
     (hF.meromorphicAt_cuspFunction_gaugeComponent hη j)] with τ hτ
   have h := hτ.mul_left (cexp (2 * π * I * η j * τ))
   have hval : cexp (2 * π * I * η j * τ) * gaugeComponent η F j τ = F τ j := by
-    rw [gaugeComponent_apply, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
-      one_mul]
+    simpa only [ofReal_one, div_one, gaugeComponent_def] using
+      exp_mul_exponentGauge 1 (η j) (fun τ ↦ F τ j) τ
   rw [hval] at h
   convert h using 1
   funext n
