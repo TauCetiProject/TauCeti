@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Restriction of difference modules to stable submodules
@@ -317,6 +318,32 @@ omit [Algebra R K] in
     (ModuleCat.ExtendScalars.smul_one_tmul f a v).symm).trans <|
       (map_smul c.hom.f.hom a tensor).trans (congrArg (fun x : M.carrier ↦ a • x) hone)
 
+variable (M) in
+/-- The comparison for a stable submodule is invertible exactly when its inclusion
+exhibits the ambient module as a base change. -/
+theorem isIso_restrictToSubmoduleComparison_iff
+    (hf : (algebraMap R K).comp (ρ : R →+* R) = (τ : K →+* K).comp (algebraMap R K))
+    (L : Submodule R M.carrier)
+    (hF : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : M.carrier⦄, v ∈ L → M.frobeniusEquiv.symm v ∈ L) :
+    IsIso (M.restrictToSubmoduleComparison (algebraMap R K) hf L hF hFinv) ↔
+      IsBaseChange K L.subtype := by
+  rw [← isIso_iff_of_reflects_iso _ (forget _), forget_map]
+  let c := M.restrictToSubmoduleComparison (algebraMap R K) hf L hF hFinv
+  let N := M.restrictToSubmodule (algebraMap R K) hf L hF hFinv
+  let e := ModuleCat.extendScalarsAlgebraMapIso (S := K) N.carrier
+  let φ : TensorProduct R K L →ₗ[K] M.carrier := (e.inv ≫ c.hom.f).hom
+  have he := (ConcreteCategory.isIso_iff_bijective e.inv).mp inferInstance
+  refine (ConcreteCategory.isIso_iff_bijective c.hom.f).trans ?_
+  refine (Function.Bijective.of_comp_iff _ he).symm.trans ?_
+  refine (TensorProduct.isBaseChange R L K).bijective_iff_of_comp_eq (g := L.subtype) φ ?_
+  intro v
+  have ht := M.restrictToSubmoduleComparison_tmul (algebraMap R K) hf L hF hFinv 1 v
+  -- The canonical comparison identifies the two tensor products on pure tensors.
+  change (e.inv ≫ c.hom.f) ((1 : K) ⊗ₜ[R] (v : N.carrier)) = v.val
+  erw [ModuleCat.comp_apply, ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+  exact ht.trans (one_smul _ _)
+
 omit [Algebra R K] in
 /-- The scalar extension comparison is natural for horizontal maps preserving the submodules. -/
 @[reassoc] theorem restrictToSubmoduleComparison_naturality
@@ -337,9 +364,36 @@ omit [Algebra R K] in
   simp only [comp_hom_f]
   -- The generators are typed on the underlying module of the Frobenius scalar extension.
   erw [ModuleCat.comp_apply (M.restrictToSubmoduleComparison f hf L hF hFinv).hom.f φ.hom.f,
-    ModuleCat.comp_apply, extendScalars_map_hom_f, ModuleCat.ExtendScalars.map_tmul,
+    ModuleCat.comp_apply, extendScalars_map_hom_f_tmul,
     restrictToSubmoduleComparison_tmul, restrictToSubmoduleComparison_tmul, one_smul, one_smul,
     restrictToSubmoduleMap_val]
+
+omit [Algebra R K] in
+/-- Extending scalars and composing with the comparison into the ambient module
+distinguishes maps into a stable submodule. -/
+theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
+    {N : FrobeniusModuleCat (τ : K →+* K)}
+    (f : R →+* K) (hf : f.comp (ρ : R →+* R) = (τ : K →+* K).comp f)
+    (L : Submodule R ((ModuleCat.restrictScalars f).obj N.carrier))
+    (hF : ∀ ⦃v : N.carrier⦄, v ∈ L → N.frobenius v ∈ L)
+    (hFinv : ∀ ⦃v : N.carrier⦄, v ∈ L → N.frobeniusEquiv.symm v ∈ L)
+    {P : FrobeniusModuleCat (ρ : R →+* R)} :
+    Function.Injective (fun g : P ⟶ N.restrictToSubmodule f hf L hF hFinv ↦
+      (extendScalars f hf).map g ≫ N.restrictToSubmoduleComparison f hf L hF hFinv) := by
+  let c := N.restrictToSubmoduleComparison f hf L hF hFinv
+  have eval (g : P ⟶ N.restrictToSubmodule f hf L hF hFinv) (v : P.carrier) :
+      ((extendScalars f hf).map g ≫ c).hom.f ((1 : K) ⊗ₜ[R,f] v) = (g.hom.f v).val := by
+    rw [comp_hom_f]
+    -- Unfold the restricted carrier and the extension-of-scalars morphism on pure tensors.
+    erw [ModuleCat.comp_apply, extendScalars_map_hom_f_tmul f hf g]
+    exact (restrictToSubmoduleComparison_tmul N f hf L hF hFinv 1 _).trans (one_smul _ _)
+  intro g h e
+  apply hom_ext
+  apply ConcreteCategory.ext_apply
+  intro v
+  apply Subtype.ext
+  exact (eval g v).symm.trans ((congrArg (fun φ : (extendScalars f hf).obj P ⟶ N ↦
+    φ.hom.f ((1 : K) ⊗ₜ[R,f] v)) e).trans (eval h v))
 
 end StableSubmodule
 
