@@ -15,6 +15,8 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -235,9 +237,10 @@ theorem pow_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R] [NormOneCl
 /-- If every factor `c + k`, `k < m`, of the rising factorial `(c)ₘ = c (c + 1) ⋯ (c + m - 1)`
 has norm at least `δ ≥ 0`, then `(δ / L) ^ (2L) Lᵐ ≤ ‖(c)ₘ‖` for every natural `L ≥ δ`: at most
 `2L` of the factors have norm below `L`. -/
-theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
+theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {𝕜 : Type*} [RCLike 𝕜]
+    {c : 𝕜} {δ : ℝ} (hδ : 0 ≤ δ)
     {m : ℕ} (hc : ∀ k < m, δ ≤ ‖c + k‖) {L : ℕ} (hL : δ ≤ L) :
-    (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ ‖(ascPochhammer ℂ m).eval c‖ := by
+    (δ / L) ^ (2 * L) * (L : ℝ) ^ m ≤ ‖(ascPochhammer 𝕜 m).eval c‖ := by
   classical
   obtain rfl | hδ := hδ.eq_or_lt
   · rcases L.eq_zero_or_pos with rfl | hL'
@@ -249,25 +252,22 @@ theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0
   set B := (Finset.range m).filter fun k : ℕ => ‖c + k‖ < L
   -- Factors of norm below `L` have `|re c + k| < L`, so `k` lies in an interval of `2L` integers.
   have hB : B.card ≤ 2 * L := by
+    have hcount := encard_setOf_intCast_mul_mem_Ioo_le (show (0 : ℝ) < 1 by exact one_pos)
+      (-RCLike.re c - L) (↑(2 * L : ℕ))
     have hmaps : Set.MapsTo (fun k : ℕ => (k : ℤ)) B
-        (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)) := by
+        {k : ℤ | (k : ℝ) * 1 ∈ Set.Ioo (-RCLike.re c - L) (-RCLike.re c - L + ↑(2 * L : ℕ))} := by
       intro k hk
-      have h0 : |c.re + k| ≤ ‖c + k‖ := by simpa using Complex.abs_re_le_norm (c + k)
-      have hk' : |c.re + k| < L := h0.trans_lt (Finset.mem_filter.1 hk).2
-      rw [abs_lt] at hk'
-      have h1 := Int.floor_le (-c.re)
-      have h2 := Int.lt_floor_add_one (-c.re)
-      have h3 : ((⌊-c.re⌋ - L : ℤ) : ℝ) < k := by push_cast; linarith
-      have h4 : (k : ℝ) < ((⌊-c.re⌋ + L + 1 : ℤ) : ℝ) := by push_cast; linarith
-      have h3' : ⌊-c.re⌋ - L < (k : ℤ) := by exact_mod_cast h3
-      have h4' : (k : ℤ) < ⌊-c.re⌋ + L + 1 := by exact_mod_cast h4
-      simp only [Finset.coe_Icc, Set.mem_Icc]
-      omega
-    calc B.card ≤ (Finset.Icc (⌊-c.re⌋ - L + 1) (⌊-c.re⌋ + L)).card :=
-          Finset.card_le_card_of_injOn _ hmaps fun _ _ _ _ h => by exact_mod_cast h
-      _ = 2 * L := by rw [Int.card_Icc]; omega
+      have h0 : |RCLike.re c + k| ≤ ‖c + k‖ := by simpa using RCLike.abs_re_le_norm (c + k)
+      have hk' := abs_lt.mp (h0.trans_lt (Finset.mem_filter.1 hk).2)
+      simp only [Set.mem_ofPred_eq, Set.mem_Ioo, mul_one]
+      push_cast
+      constructor <;> linarith
+    have h := (Set.encard_le_encard_of_injOn hmaps Int.ofNat_injective.injOn).trans hcount
+    rw [div_one, Nat.ceil_natCast] at h
+    rw [Set.encard_coe_eq_coe_finsetCard] at h
+    exact_mod_cast h
   have hprod : δ ^ B.card * (L : ℝ) ^ ((Finset.range m).filter fun k : ℕ => ¬‖c + k‖ < L).card ≤
-      ‖(ascPochhammer ℂ m).eval c‖ := by
+      ‖(ascPochhammer 𝕜 m).eval c‖ := by
     rw [TauCeti.ascPochhammer_eval_eq_prod_range, norm_prod, ← Finset.prod_const,
       ← Finset.prod_const, ← Finset.prod_ite]
     refine Finset.prod_le_prod₀ (fun k _ => by split_ifs <;> positivity) fun k hk => ?_
@@ -290,59 +290,47 @@ theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0
 
 /-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, the ratio
 `(a)ₛ / (b)ₛ` differs from `2⁻ˢ` by at most `s (s + K) (1 + K)ˢ / ‖b‖`, where `K = ‖2a - b‖`. -/
-theorem norm_ascPochhammer_eval_div_sub_half_pow_mul_le {a b : ℂ}
-    (hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) (s : ℕ) :
-    ‖(ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b - (1 / 2) ^ s‖ * ‖b‖ ≤
+theorem norm_ascPochhammer_eval_div_sub_half_pow_mul_le {𝕜 : Type*} [RCLike 𝕜]
+    {a b : 𝕜} (s : ℕ)
+    (hb : ∀ k < s, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) :
+    ‖(ascPochhammer 𝕜 s).eval a / (ascPochhammer 𝕜 s).eval b - (1 / 2) ^ s‖ * ‖b‖ ≤
       s * (s + ‖2 * a - b‖) * (1 + ‖2 * a - b‖) ^ s := by
-  induction s with
-  | zero => simp
-  | succ s ih =>
-    set K := ‖2 * a - b‖
-    obtain ⟨hbs, hbs1⟩ := hb s
-    have hne : b + s ≠ 0 := norm_pos_iff.1 (by linarith)
-    set x := (a + s) / (b + s)
-    set r := (ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b
-    have hK0 : 0 ≤ K := norm_nonneg _
-    have hnum : ‖2 * a - b + s‖ ≤ K + s := (norm_add_le _ _).trans_eq (by simp [K])
-    have hx : x - 1 / 2 = (2 * a - b + s) / (2 * (b + s)) := by
-      simp only [x]
-      field_simp
-      ring
-    have hx1 : ‖x - 1 / 2‖ * ‖b‖ ≤ (s + K) / 2 := by
-      rw [hx, norm_div, norm_mul, Complex.norm_two, div_mul_eq_mul_div,
-        div_le_div_iff₀ (by positivity) two_pos]
-      nlinarith [norm_nonneg b, norm_nonneg (2 * a - b + s)]
-    have hx2 : ‖x‖ ≤ 1 + K := by
-      have h : ‖x - 1 / 2‖ ≤ (s + K) / (2 * (s + 1)) := by
-        rw [hx, norm_div, norm_mul, Complex.norm_two]
-        exact div_le_div₀ (by positivity) (by linarith) (by positivity) (by linarith)
-      have h' : (s + K) / (2 * (s + 1)) ≤ (1 + K) / 2 := by
-        rw [div_le_div_iff₀ (by positivity) two_pos]
-        nlinarith [norm_nonneg (2 * a - b)]
-      calc ‖x‖ = ‖(x - 1 / 2) + 1 / 2‖ := by rw [sub_add_cancel]
-        _ ≤ ‖x - 1 / 2‖ + 1 / 2 := (norm_add_le _ _).trans (by norm_num)
-        _ ≤ 1 + K := by linarith [norm_nonneg (2 * a - b)]
-    have hsplit : (ascPochhammer ℂ (s + 1)).eval a / (ascPochhammer ℂ (s + 1)).eval b -
-        (1 / 2) ^ (s + 1) = (r - (1 / 2) ^ s) * x + (1 / 2) ^ s * (x - 1 / 2) := by
-      rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, mul_div_mul_comm]
-      ring
-    have hX : 1 ≤ (1 + K) ^ (s + 1) := one_le_pow₀ (by linarith [norm_nonneg (2 * a - b)])
-    have hhalf : ‖((1 : ℂ) / 2) ^ s‖ ≤ 1 := by
-      rw [norm_pow]
-      exact pow_le_one₀ (norm_nonneg _) (by norm_num)
-    rw [hsplit]
-    calc ‖(r - (1 / 2) ^ s) * x + (1 / 2) ^ s * (x - 1 / 2)‖ * ‖b‖
-        ≤ (‖(r - (1 / 2) ^ s) * x‖ + ‖(1 / 2) ^ s * (x - 1 / 2)‖) * ‖b‖ :=
-          mul_le_mul_of_nonneg_right (norm_add_le _ _) (norm_nonneg _)
-      _ = (‖r - (1 / 2) ^ s‖ * ‖b‖) * ‖x‖ + ‖((1 : ℂ) / 2) ^ s‖ * (‖x - 1 / 2‖ * ‖b‖) := by
-          rw [norm_mul, norm_mul]
-          ring
-      _ ≤ (s * (s + K) * (1 + K) ^ s) * (1 + K) + 1 * ((s + K) / 2) := by
-          gcongr
-      _ ≤ ((s + 1 : ℕ) : ℝ) * ((s + 1 : ℕ) + K) * (1 + K) ^ (s + 1) := by
-          push_cast
-          rw [pow_succ] at hX ⊢
-          nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ 2 * s + 1 + K) (sub_nonneg.2 hX)]
+  set K := ‖2 * a - b‖
+  let x (k : ℕ) := (a + k) / (b + k)
+  have hK : 0 ≤ K := norm_nonneg _
+  have hhalf : ‖(1 / 2 : 𝕜)‖ = 1 / 2 := by rw [norm_div, norm_one, RCLike.norm_two]
+  have hfactor (k : ℕ) (hk : k ∈ Finset.range s) :
+      ‖x k‖ ≤ 1 + K ∧ ‖x k - 1 / 2‖ * ‖b‖ ≤ s + K := by
+    obtain ⟨hb₁, hb₂⟩ := hb k (Finset.mem_range.mp hk)
+    have hne : b + k ≠ 0 := norm_pos_iff.1 (by linarith)
+    have hnum : ‖2 * a - b + k‖ ≤ K + k := (norm_add_le _ _).trans_eq (by simp [K])
+    have hx : ‖x k - 1 / 2‖ = ‖2 * a - b + k‖ / (2 * ‖b + k‖) := by
+      have heq : x k - 1 / 2 = (2 * a - b + k) / (2 * (b + k)) := by
+        dsimp [x]
+        field_simp
+        ring
+      rw [heq, norm_div, norm_mul, RCLike.norm_two]
+    constructor
+    · have h : ‖x k - 1 / 2‖ ≤ (1 + K) / 2 := by
+        rw [hx, div_le_div_iff₀ (by positivity) two_pos]
+        nlinarith [mul_le_mul_of_nonneg_left hb₂ hK]
+      have ht := norm_add_le (x k - 1 / 2) (1 / 2)
+      rw [sub_add_cancel, hhalf] at ht
+      linarith
+    · rw [hx, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+      have hks : (k : ℝ) ≤ s := by exact_mod_cast (Finset.mem_range.mp hk).le
+      nlinarith [mul_le_mul hnum hb₁ (norm_nonneg b) (by positivity)]
+  have hp := norm_prod_sub_prod_le_pow_mul_sum_norm_sub (Finset.range s)
+    (a := x) (b := fun _ => 1 / 2) (c := 1 + K) (fun k hk => (hfactor k hk).1)
+    (fun _ _ => by rw [hhalf]; linarith)
+  rw [Finset.prod_const, Finset.card_range] at hp
+  rw [ascPochhammer_eval_eq_prod_range, ascPochhammer_eval_eq_prod_range,
+    ← Finset.prod_div_distrib]
+  refine (mul_le_mul_of_nonneg_right hp (norm_nonneg b)).trans ?_
+  rw [mul_assoc, Finset.sum_mul, mul_comm (s * _ : ℝ)]
+  apply mul_le_mul (pow_le_pow_right₀ (by linarith : 1 ≤ 1 + K) (Nat.sub_le s 1)) _
+    (Finset.sum_nonneg fun _ _ => by positivity) (by positivity)
+  simpa [mul_add] using Finset.sum_le_sum (s := Finset.range s) fun k hk => (hfactor k hk).2
 
 /-- For real `a ≥ 1`, the evaluated ascending Pochhammer polynomial
 `(a)ₙ₊₁ = a (a + 1) ⋯ (a + n)` satisfies `a (n + 1)! ≤ (a)ₙ₊₁`. -/

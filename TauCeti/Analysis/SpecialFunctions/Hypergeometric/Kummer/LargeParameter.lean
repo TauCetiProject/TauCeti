@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Kummer functions for a large parameter
@@ -70,8 +71,7 @@ private theorem norm_kummer_term_add_le {a b z : ℂ} {δ : ℝ} (hδ : 0 < δ)
     (c := b + n) (m := m) (fun k _ => by simpa [add_assoc] using hbS (n + k)) hδL
   have hsplit : (ascPochhammer ℂ (m + n)).eval b =
       (ascPochhammer ℂ n).eval b * (ascPochhammer ℂ m).eval (b + n) := by
-    rw [add_comm m n, ← ascPochhammer_mul, eval_mul, eval_comp]
-    simp
+    rw [add_comm m n, TauCeti.ascPochhammer_add_eval]
   have hz : 2 * ‖z‖ / L ≤ 1 / 2 := by
     rw [div_le_iff₀ hL0]
     linarith
@@ -139,7 +139,7 @@ theorem norm_Gamma_mul_regularizedHGFun_sub_exp_le {a b z : ℂ} {R : ℝ}
   have hDs : ‖(ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b - (1 / 2) ^ s‖ ≤
       s * (s + K) * (1 + K) ^ s / ‖b‖ := by
     rw [le_div_iff₀ hb0]
-    exact TauCeti.norm_ascPochhammer_eval_div_sub_half_pow_mul_le hb s
+    exact TauCeti.norm_ascPochhammer_eval_div_sub_half_pow_mul_le s (fun k _ => hb k)
   have hs2 : (s : ℝ) ≤ 2 ^ s := by exact_mod_cast s.lt_two_pow_self.le
   have h1 : (1 : ℝ) ≤ 2 ^ s := one_le_pow₀ (by norm_num)
   have hpoly : (s : ℝ) * (s + K) ≤ (K + 1) * 4 ^ s := by

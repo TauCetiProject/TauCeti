@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LargeParameter
 
 /-!
@@ -30,7 +31,7 @@ public section
 
 namespace Complex
 
-/-- DLMF 13.20.1 with an explicit uniform constant: for fixed `κ` and `R`, there is `C` with
+/-- DLMF 13.20.1 with a uniform constant: for fixed `κ` and `R`, there is `C` with
 `‖μ‖ ‖M_{κ,μ}(z) - z^{1/2 + μ}‖ ≤ C ‖z^{1/2 + μ}‖` for all `μ` with `0 ≤ re μ` and all `‖z‖ ≤ R`.
 Thus `M_{κ,μ}(z) = z^{1/2 + μ} (1 + O(μ⁻¹))` as `μ → ∞` in the closed right half-plane, uniformly
 for `‖z‖ ≤ R`. -/
@@ -65,15 +66,12 @@ theorem exists_norm_mul_norm_whittakerM_sub_cpow_le (κ : ℂ) (R : ℝ) :
   rw [hK] at hD
   have hfac : whittakerM κ μ z - z ^ (1 / 2 + μ) =
       z ^ (1 / 2 + μ) * exp (-(z / 2)) * (Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)) := by
-    have h1 : exp (-(z / 2)) * exp (z / 2) = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
     rw [whittakerM_def]
-    linear_combination z ^ (1 / 2 + μ) * h1
+    linear_combination z ^ (1 / 2 + μ) * exp_neg_mul_exp (z / 2)
   have hexp : ‖exp (-(z / 2))‖ ≤ Real.exp (R / 2) := by
-    rw [norm_exp]
-    refine Real.exp_le_exp.2 ?_
-    have := abs_le.1 (abs_re_le_norm z)
-    simp only [neg_re, div_ofNat_re]
-    linarith
+    refine (norm_exp_le_exp_norm _).trans (Real.exp_le_exp.2 ?_)
+    rw [norm_neg, norm_div, Complex.norm_two]
+    gcongr
   have hμD : ‖μ‖ * ‖Gamma b * regularizedHGFun {a} {b} z - exp (z / 2)‖ ≤
       (K + 1) * Real.exp (4 * (1 + K) * R) := by
     calc _ ≤ ‖b‖ * ((K + 1) / ‖b‖ * Real.exp (4 * (1 + K) * R)) := by gcongr
