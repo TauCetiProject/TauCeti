@@ -10,10 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.RingTheory.TotallySplit
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # The character lattice of the Weil restriction of the multiplicative group
@@ -162,7 +160,10 @@ private theorem coe_splitPointsEquiv (g : Ω ⊗[K] WeilRestriction K B B[T;T⁻
   rw [apply_multiplicativeGroupCharacter,
     ← IsFiniteSplit.tensorProductEquivPiBaseChange_comm_apply, splitPointsEquiv, Equiv.trans_apply,
     Equiv.symm_apply_apply]
-  -- both sides evaluate the same splitting; the equivalences unfold by definition
+  simp only [Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
+    MulEquiv.val_piUnits_apply, Units.coe_mapEquiv, MulEquiv.trans_apply,
+    WithConv.symm_equiv_apply]
+  -- what remains is that `AlgEquiv.toMulEquiv` acts as the algebra equivalence
   rfl
 
 end Points
