@@ -69,6 +69,8 @@ property. -/
 theorem hasNoSmallSubgroups_multiplicative_iff {A : Type*} [AddGroup A] [TopologicalSpace A] :
     HasNoSmallSubgroups (Multiplicative A) ↔ HasNoSmallAddSubgroups A := by
   rw [hasNoSmallSubgroups_iff_forall_zpow_mem, hasNoSmallSubgroups_iff_forall_zsmul_mem]
+  -- `Multiplicative A` is a type synonym with the same sets and topology as `A`.
+  -- By definition, `1` is `0` (hence `𝓝 1` is `𝓝 0`) and for `n : ℤ`, `g ^ n` is `n • g`.
   exact Iff.rfl
 
 /-- A real normed vector group has no small subgroups in any dimension. -/
