@@ -464,8 +464,7 @@ private theorem exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero_of_
 plane with bounded derivative, whose derivative `∂_s u` is integrable on the strip `ℝ × [0, 1]`.
 For every `ε > 0`, each continuous map `v` that is uniformly close enough to `u` has a translate
 `v(· + (c, 0))` with `|c| ≤ ε` for which `v(· + (c, 0)) - u` is `L²`-orthogonal to `∂_s u` on the
-strip. When `∂_s u` vanishes almost everywhere this holds with `c = 0`; otherwise the pairing takes
-both signs for small `c` and vanishes in between. -/
+strip. -/
 theorem exists_pos_forall_exists_integral_inner_comp_add_sub_eq_zero {u : ℝ × ℝ → E}
     (hu : ContDiff ℝ 1 u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M)
     (hint : Integrable (fun z ↦ fderiv ℝ u z (1, 0)) stripMeasure) {ε : ℝ} (hε : 0 < ε) :

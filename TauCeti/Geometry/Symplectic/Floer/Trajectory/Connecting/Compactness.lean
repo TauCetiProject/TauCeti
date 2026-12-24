@@ -19,10 +19,10 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
 /-!
 # Compactness of connecting trajectories that cannot break
 
-A sequence of nonstationary connecting trajectories `u_k` of the Floer equation between the same
-orbits `x₀` and `x₁`, in a compact set in which all one-periodic orbits are nondegenerate, for a
-Hamiltonian whose suspended vector field is globally Lipschitz, so that the time-one flow is
-defined, has a
+Let `K` be a compact set on which `ω` tames the almost complex structures `J_t` and in which all
+one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field is globally
+Lipschitz, so that the time-one flow is defined. A sequence of nonstationary connecting trajectories
+`u_k` of the Floer equation in `K` between the same orbits `x₀` and `x₁` has a
 subsequence that converges to a broken trajectory, a chain of nonstationary connecting trajectories
 `x₀ = y₀ → y₁ → ⋯ → y_{ℓ + 1} = x₁`
 (`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). This file
@@ -126,10 +126,11 @@ private theorem exists_eventually_norm_sub_le_ends
   · exact (h₁ s).1 (s, t) ⟨⟨by linarith [le_max_right T₀ T₁], le_rfl⟩, ht⟩
 
 /-- **Translates that converge locally uniformly to a trajectory with the same ends converge
-uniformly.** Let `w_n` be connecting trajectories from `x₀` to `x₁` in the compact set `K`, in which
-all one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field is
-globally Lipschitz. If the `w_n` converge locally uniformly to a connecting
-trajectory `g` from `x₀` to `x₁`, then they converge uniformly on the plane. -/
+uniformly.** Let `w_n` be connecting trajectories from the orbit `x₀` to the orbit `x₁` in the
+compact set `K`, on which `ω` tames `J` and in which all one-periodic orbits are nondegenerate, for
+a Hamiltonian whose suspended vector field is globally Lipschitz. If the `w_n` converge locally
+uniformly to a connecting trajectory `g` from `x₀` to `x₁`, then they converge uniformly on the
+plane. -/
 theorem tendstoUniformly_of_tendstoLocallyUniformly
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -177,11 +178,12 @@ theorem tendstoUniformly_of_tendstoLocallyUniformly
   · exact hm (s, t) ⟨⟨hs'.le, hs.le⟩, ht⟩
 
 /-- **Compactness of connecting trajectories that cannot break.** Let `H` and `J` be smooth and
-one-periodic in time, with the suspended Hamiltonian vector field of `H` globally Lipschitz, let all
-one-periodic orbits in the compact set `K` be nondegenerate, and let
+one-periodic in time, with `J` tamed by `ω` on the compact set `K` and the suspended Hamiltonian
+vector field of `H` globally Lipschitz, let all one-periodic orbits in `K` be nondegenerate, and let
 `μ` be a function of loops with `μ y₀ + 1 ≤ μ y₁` whenever there is a nonstationary connecting
-trajectory in `K` from the orbit `y₀` to the orbit `y₁`. If `μ x₁ < μ x₀ + 2`, then every sequence
-of nonstationary connecting trajectories in `K` from `x₀` to `x₁` has a subsequence whose
+trajectory in `K` from the orbit `y₀` to the orbit `y₁`. If `x₀` and `x₁` are orbits with
+`μ x₁ < μ x₀ + 2`, then every sequence of nonstationary connecting trajectories in `K` from `x₀` to
+`x₁` has a subsequence whose
 translates, by suitable shifts in the `s` direction, converge uniformly on the plane to a
 nonstationary connecting trajectory from `x₀` to `x₁`. -/
 theorem exists_subseq_tendstoUniformly_comp_add

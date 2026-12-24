@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.Strip.Translation
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Isolation of rigid connecting trajectories modulo translation
@@ -125,23 +126,6 @@ private theorem exists_pos_forall_norm_le_mul_norm_floerSobolevOperator
     rw [hz]
   rw [map_smul, hxv, inner_smul_right, real_inner_comm, hWy, mul_zero]
 
-/-- The defect `∂_t u - X_{H_t}(u)` of a connecting trajectory in a compact set is bounded on the
-strip `ℝ × [0, 1]`. -/
-private theorem exists_forall_norm_fderiv_stdComplexLineImag_sub_le
-    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
-    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
-    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
-    ∃ B, 0 ≤ B ∧ ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 →
-      ‖fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (u z)‖ ≤ B := by
-  obtain ⟨M, hM⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
-  obtain ⟨X, hX⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod hK).exists_bound_of_continuousOn
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous.continuousOn
-  refine ⟨|M + X|, abs_nonneg _, fun z hz ↦ (norm_sub_le _ _).trans
-    ((add_le_add (((fderiv ℝ u z).unit_le_opNorm _ ?_).trans (hM z))
-      (hX (z.2, u z) ⟨hz, h.mem z⟩)).trans (le_abs_self _))⟩
-  simp [stdComplexLineImag_eq]
-
 /-- **The linearized operator is quadratically small on differences of trajectories.** If `v` is a
 connecting trajectory with the same ends as `u` and `‖v - u‖ ≤ ε` is small, then the element `x` of
 `W^{1,2}` represented by `v - u` satisfies `‖D_u x‖ ≤ A ε ‖x‖`, where `A` depends only on `u`. -/
@@ -149,7 +133,7 @@ private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t, ∀ x ∈ K, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
@@ -160,49 +144,43 @@ private theorem exists_pos_forall_norm_floerSobolevOperator_le_mul
         ((x : Lp (V × V × V) 2 stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure] jet (v - u) →
           ‖ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
             (fun _ _ ↦ 0) (fun w ↦ H w.2) u x‖ ≤ A * ε * ‖x‖ := by
-  have hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x) := fun t x hx ↦ (hJc t x hx).tames
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by norm_num)
   have hu1 := h.contDiff_nat 1
   obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
     hnd₁
   have hM := ω.memLp_floerJetCoeff hH2 (hJ.of_le one_le_two) hu1
     h.tendstoUniformly_atBot.tendstoUniformlyOn h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀ hδ₁
-  obtain ⟨B, hB, hd⟩ := h.exists_forall_norm_fderiv_stdComplexLineImag_sub_le hH2 hHper hJ hK hJt
-  obtain ⟨δ, hδ, Cq, hq⟩ :=
-    ω.exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLinearization_le
+  obtain ⟨B, hd⟩ := exists_forall_norm_le_of_tendstoUniformlyOn isCompact_Icc
+    ((continuousOn_sliceDefect (X := fun t ↦ ω.hamiltonianVectorField (H t)) isOpen_univ
+      hu1.contDiffOn
+      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH2).continuous).mono (subset_univ _))
+    hδ₀ hδ₁
+  obtain ⟨δ, hδ, A, hA, hq⟩ :=
+    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero
       (P := ℝ) (K := Icc (0 : ℝ) 1 ×ˢ K) (isCompact_Icc.prod hK)
       (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0) (Kt := H)
-      (fun _ _ ↦ hJ.contDiffAt) (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hH.contDiffAt)
-  set A := |Cq| * (2 + B)
-  have hA : 0 ≤ A := by positivity
-  refine ⟨δ, hδ, A, hA, fun v hv ε hεδ hvu x hxj ↦ ?_⟩
+      (fun _ _ ↦ hJ.contDiffAt) (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ hH.contDiffAt) B
+  refine ⟨δ, hδ, A * 2, by positivity, fun v hv ε hεδ hvu x hxj ↦ ?_⟩
   set ξ : ℝ × ℝ → V := v - u
   have hξ : ContDiff ℝ 1 ξ := (hv.contDiff_nat 1).sub hu1
   refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
   filter_upwards [coeFn_floerSobolevOperator ω hM x, hxj,
     ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z h₁ h₂ hz
   rw [h₁, h₂, floerJetCoeff_jet]
-  have hqz := hq Prod.snd u ξ z (hu1.differentiable (by simp) z)
-    (hξ.differentiable one_ne_zero z) ⟨hz.2, h.mem z⟩ ((hvu z).trans hεδ)
-  have huv : u + ξ = v := add_sub_cancel u v
-  rw [huv, hv.floerOperator_eq_zero z, h.floerOperator_eq_zero z, sub_zero, zero_sub,
-    norm_neg] at hqz
-  refine hqz.trans ?_
-  have hdz := hd z hz.2
+  have hξε : ‖ξ z‖ ≤ ε := hvu z
+  have hdz := hd z.1 z.2 hz.2
+  rw [sliceDefect_def, ← stdComplexLineImag_eq] at hdz
+  refine (hq Prod.snd u ξ z (hu1.differentiable one_ne_zero z) (hξ.differentiable one_ne_zero z)
+    ⟨hz.2, h.mem z⟩ hdz (hξε.trans hεδ) (h.floerOperator_eq_zero z)
+    ((add_sub_cancel u v).symm ▸ hv.floerOperator_eq_zero z)).trans ?_
   have hj0 : ‖ξ z‖ ≤ ‖jet ξ z‖ := StripSobolev.norm_le_norm_jet ξ z
   have hj1 : ‖fderiv ℝ ξ z stdComplexLineImag‖ ≤ ‖jet ξ z‖ := by
     rw [stdComplexLineImag_eq]
     exact StripSobolev.norm_fderiv_zero_one_le_norm_jet ξ z
-  have hξε : ‖ξ z‖ ≤ ε := hvu z
   have hε : 0 ≤ ε := (norm_nonneg _).trans hξε
-  calc _ ≤ |Cq| * (‖ξ z‖ ^ 2 * (1 + B) + ‖ξ z‖ * ‖fderiv ℝ ξ z stdComplexLineImag‖) := by
-        refine mul_le_mul (le_abs_self _) ?_ (by positivity) (abs_nonneg _)
-        gcongr
-    _ ≤ |Cq| * (ε * ‖jet ξ z‖ * (1 + B) + ε * ‖jet ξ z‖) := by
-        rw [sq]
-        gcongr
-    _ = A * ε * ‖jet ξ z‖ := by ring
-    _ = A * ε * ‖(x : Lp (V × V × V) 2 stripMeasure) z‖ := by rw [h₂]
+  calc _ ≤ A * ε * (‖jet ξ z‖ + ‖jet ξ z‖) := by gcongr
+    _ = A * 2 * ε * ‖jet ξ z‖ := by ring
+    _ = A * 2 * ε * ‖(x : Lp (V × V × V) 2 stripMeasure) z‖ := by rw [h₂]
 
 /-- **Uniqueness of rigid trajectories on the slice.** Let `u` be a nonstationary connecting
 trajectory in the compact set `K` between nondegenerate one-periodic orbits, for a Hamiltonian whose
@@ -229,7 +207,7 @@ theorem exists_pos_forall_eq_of_integral_inner_eq_zero
   obtain ⟨C, hC, hCx⟩ := h.exists_pos_forall_norm_le_mul_norm_floerSobolevOperator hns hH hHper hJ
     hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁ hker
   obtain ⟨δ, hδ, A, hA, hquad⟩ := h.exists_pos_forall_norm_floerSobolevOperator_le_mul hH hHper hJ
-    hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁
+    hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁
   refine ⟨min δ (1 / (2 * (C * A + 1))), lt_min hδ (by positivity), fun v hv hvu hslice ↦ ?_⟩
   set ε := min δ (1 / (2 * (C * A + 1)))
   have hε : 0 < ε := lt_min hδ (by positivity)

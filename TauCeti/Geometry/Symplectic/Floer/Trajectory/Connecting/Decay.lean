@@ -17,11 +17,13 @@ import TauCeti.Geometry.Symplectic.Floer.Pregluing.APriori
 /-!
 # Exponential decay of connecting trajectories
 
-A connecting trajectory `u` of the Floer equation in a compact set converges exponentially, together
-with its derivative, to its ends `x₀` and `x₁` when these one-periodic orbits are nondegenerate
+A connecting trajectory `u` of the Floer equation in a compact set `K` converges exponentially,
+together with its derivative, to its ends `x₀` and `x₁` when these are nondegenerate one-periodic
+orbits
 (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_pos_norm_sub_add_norm_fderiv_sub_le_exp`).
-Throughout, the suspended Hamiltonian vector field is assumed globally Lipschitz, so that the
-time-one flow, whose fixed points the ends are, is defined. The decay is the uniform estimate for
+Throughout, `ω` is assumed to tame `J` on the compact set `K`, and the suspended Hamiltonian vector
+field to be globally Lipschitz, so that the time-one flow, whose fixed points the ends are, is
+defined. The decay is the uniform estimate for
 Floer cylinders with thin necks and ends
 (`TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck`)
 applied to `u` alone, with an empty neck: near an end the loops of `u` are close to the orbit, and
@@ -88,11 +90,11 @@ private theorem forall_norm_sub_le_and_integral_floerEnergyDensity_le
     exact hδ
 
 /-- **Connecting trajectories converge exponentially at both ends.** Let `u` be a connecting
-trajectory in the compact set `K` between the nondegenerate one-periodic orbits `x₀` and `x₁`, for
-a Hamiltonian whose suspended vector field is globally Lipschitz. There are `κ > 0`, `C` and `R`
-such that, for `t ∈ [0, 1]`, the sum of the distances of `u(s, t)` and `du(s, t)` to the value and
-the derivative of the stationary cylinder at `x₀` is at most `C e^{-κ |s|}` for `s ≤ -R`, and
-likewise at `x₁` for `s ≥ R`. -/
+trajectory in the compact set `K`, on which `ω` tames `J`, between the nondegenerate one-periodic
+orbits `x₀` and `x₁`, for a Hamiltonian whose suspended vector field is globally Lipschitz. There
+are `κ > 0`, `C` and `R` such that, for `t ∈ [0, 1]`, the sum of the distances of `u(s, t)` and
+`du(s, t)` to the value and the derivative of the stationary cylinder at `x₀` is at most
+`C e^{-κ |s|}` for `s ≤ -R`, and likewise at `x₁` for `s ≥ R`. -/
 theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -150,8 +152,8 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
     rw [abs_of_nonneg (by linarith [hρ]), sub_zero]
 
 /-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: for a connecting
-trajectory between nondegenerate one-periodic orbits, it is at most `C e^{-κ |s|}` on the strip
-`ℝ × [0, 1]`, for some `κ > 0`. -/
+trajectory between nondegenerate one-periodic orbits, in a compact set `K` on which `ω` tames `J`,
+it is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]`, for some `κ > 0`. -/
 theorem exists_pos_norm_fderiv_apply_one_zero_le_exp
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -178,7 +180,8 @@ theorem exists_pos_norm_fderiv_apply_one_zero_le_exp
   · exact ((hle _ _).trans (le_add_of_nonneg_left (norm_nonneg _))).trans ((hdec s t ht).2 hs)
 
 /-- The infinitesimal translation `∂_s u` of a connecting trajectory between nondegenerate
-one-periodic orbits lies in every `Lᵖ`, `p ≠ 0`, of the strip `ℝ × [0, 1]`. -/
+one-periodic orbits, in a compact set `K` on which `ω` tames `J`, lies in every `Lᵖ`, `p ≠ 0`, of
+the strip `ℝ × [0, 1]`. -/
 theorem memLp_fderiv_apply_one_zero (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
@@ -198,8 +201,9 @@ theorem memLp_fderiv_apply_one_zero (h : ω.IsConnectingTrajectory H J K x₀ x�
   exact (hC z.1 z.2 hz.2).trans (le_abs_self _)
 
 /-- **The jet of the difference of two connecting trajectories with the same ends decays
-exponentially**: when the ends are nondegenerate one-periodic orbits, the value and both partial
-derivatives of `v - u` are at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]`, for some `κ > 0`. -/
+exponentially**: when the ends are nondegenerate one-periodic orbits and `ω` tames `J` on the
+compact set `K`, the value and both partial derivatives of `v - u` are at most `C e^{-κ |s|}` on the
+strip `ℝ × [0, 1]`, for some `κ > 0`. -/
 theorem exists_pos_norm_jet_sub_le_exp
     (hu : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hv : ω.IsConnectingTrajectory H J K x₀ x₁ v)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
@@ -250,8 +254,8 @@ theorem not_fderiv_apply_one_zero_ae_eq_zero (h : ω.IsConnectingTrajectory H J 
 
 /-- **The slice defect of a connecting trajectory tends uniformly to zero at both ends.** The slice
 defect `∂_t u - X_{H_t}(u)` measures the failure of the loop `u(s, ·)` to be an orbit; for a
-connecting trajectory between nondegenerate one-periodic orbits it tends to zero as `s → ±∞`,
-uniformly in `t ∈ [0, 1]`. -/
+connecting trajectory between nondegenerate one-periodic orbits, in a compact set `K` on which `ω`
+tames `J`, it tends to zero as `s → ±∞`, uniformly in `t ∈ [0, 1]`. -/
 theorem tendstoUniformlyOn_sliceDefect (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))

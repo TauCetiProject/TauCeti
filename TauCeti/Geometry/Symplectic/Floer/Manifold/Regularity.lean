@@ -131,9 +131,10 @@ theorem SymplecticForm.contDiffOn_of_isComplexLinearMap_perturbedFDeriv {V : Typ
   refine Floer.contDiffOn_of_fderiv_stdComplexLineImag_sub hU hW hJ
     (ω.contDiffOn_uncurry_hamiltonianOneForm hW hKs hKt) huW
     (fun z _ w ↦ AlmostComplexStructure.apply_apply _ w) hu fun z hz ↦ ?_
-  have h := LinearMap.congr_fun (hfl z hz) stdComplexLineReal
-  simpa [ω.perturbedFDeriv_eq_sub, stdComplexLineReal_eq, stdComplexLineImag_eq,
-    AlmostComplexStructure.product_apply] using h
+  have h := hfl z hz
+  rw [isComplexLinearMap_stdComplexLine_iff] at h
+  simpa only [ω.perturbedFDeriv_eq_sub, sub_apply, ContinuousLinearMap.coe_coe,
+    Function.uncurry_apply_pair, LinearMap.coe_toContinuousLinearMap'] using h
 
 namespace SmoothTwoForm
 

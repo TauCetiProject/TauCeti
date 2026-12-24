@@ -125,9 +125,7 @@ theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
 
 /-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
-`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. This is
-`TauCeti.exists_forall_le_mul_exp_of_eventually_le` applied to the supremum of `f (s, ·)` over
-`[0, 1]`. -/
+`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/
 theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Continuous f) {κ C R : ℝ}
     (h : ∀ s, R ≤ |s| → ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C * exp (-(κ * |s|))) :
     ∃ C', ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C' * exp (-(κ * |s|)) := by
