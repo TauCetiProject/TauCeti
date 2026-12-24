@@ -10,11 +10,11 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcateg
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Transfer
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.RingTheory.Trace.Dual
 public import TauCeti.RingTheory.Trace.RingHom
 
 import TauCeti.CategoryTheory.Adjunction.Restrict
-import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.LinearAlgebra.Dimension.Free
 
@@ -675,8 +675,7 @@ modules, along a functional `t` as in `restrictExtendScalarsAdj`. -/
 def restrictExtendScalarsFiniteProjectiveAdj :
     restrictScalarsFiniteProjective (algebraMap R S) hστ
         (RingHom.finite_algebraMap.mpr inferInstance)
-        ((congrArg (fun a : Algebra R S ↦ @Module.Projective R _ S _ a.toModule)
-          toAlgebra_algebraMap).mpr ‹_›) ⊣
+        (RingHom.projective_algebraMap.mpr inferInstance) ⊣
       extendScalarsFiniteProjective (algebraMap R S) hστ :=
   (restrictExtendScalarsAdj hστ t ht).fullSubcategory _ _
 
@@ -696,8 +695,7 @@ theorem restrictExtendScalarsFiniteProjectiveAdj_homEquiv_apply_hom
     {M : (isFiniteProjective (σ : R →+* R)).FullSubcategory}
     (φ : (restrictScalarsFiniteProjective (algebraMap R S) hστ
         (RingHom.finite_algebraMap.mpr inferInstance)
-        ((congrArg (fun a : Algebra R S ↦ @Module.Projective R _ S _ a.toModule)
-          toAlgebra_algebraMap).mpr ‹_›)).obj N ⟶ M) :
+        (RingHom.projective_algebraMap.mpr inferInstance)).obj N ⟶ M) :
     ((restrictExtendScalarsFiniteProjectiveAdj hστ t ht).homEquiv N M φ).hom =
       (restrictExtendScalarsAdj hστ t ht).homEquiv N.obj M.obj φ.hom := by
   rw [restrictExtendScalarsFiniteProjectiveAdj]

@@ -55,12 +55,13 @@ end Algebra
 
 /-- Expansion of an element of a finite separable field extension in a basis, with coefficients the
 traces of its products with the trace-dual basis. -/
+@[simp]
 theorem Module.Basis.sum_trace_mul_traceDual_smul {K L ι : Type*} [Field K] [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] [Fintype ι] [DecidableEq ι]
     (b : Module.Basis ι K L) (a : L) :
     ∑ i, Algebra.trace K L (a * b.traceDual i) • b i = a := by
-  simpa [Algebra.traceForm_apply, traceDual_def, mul_comm] using
-    LinearMap.BilinForm.sum_apply_dualBasis_smul (traceForm_nondegenerate K L) b a
+  simp only [mul_comm a, ← Algebra.traceForm_apply, traceDual_def]
+  exact LinearMap.BilinForm.sum_apply_dualBasis_smul (traceForm_nondegenerate K L) b a
 
 namespace Module.Dual
 

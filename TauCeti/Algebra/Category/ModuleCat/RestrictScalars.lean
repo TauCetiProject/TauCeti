@@ -83,6 +83,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   `R`-module.
 * `RingHom.projective_restrictScalars_of_projective`: projectivity is preserved by restriction of
   scalars along a ring homomorphism `f : R →+* S` making `S` a projective `R`-module.
+* `RingHom.projective_algebraMap`: `S` is projective through `algebraMap R S` exactly when it is
+  projective as an `R`-algebra.
 * `RingEquiv.projective_restrictScalars_iff`: projectivity is invariant under restriction of
   scalars along a ring isomorphism.
 * `RingHom.exists_restrictScalars_linearEquiv_quotient`: a quotient of the regular module
@@ -165,6 +167,13 @@ theorem finite_restrictScalars_iff_of_finite (f : R →+* S)
     -- is the local one carrying the scalar tower; the goal's is defeq but not syntactically equal.
     have hRM : Module.Finite R M := Module.Finite.trans S M
     exact hRM
+
+/-- `S` is projective for the `R`-module structure defined by `algebraMap R S` exactly when it is
+projective for that of the algebra. This is the counterpart of `RingHom.finite_algebraMap`. -/
+theorem projective_algebraMap {R : Type*} [CommRing R] [Algebra R S] :
+    (letI := (algebraMap R S).toModule; Module.Projective R S) ↔ Module.Projective R S :=
+  iff_of_eq <| congrArg (fun m : Module R S ↦ @Module.Projective R _ S _ m) <|
+    Module.ext' _ _ fun r s ↦ (Algebra.smul_def r s).symm
 
 /-- **Projectivity along a projective ring homomorphism.** If `S` is a projective `R`-module
 through `f : R →+* S`, then restriction of scalars along `f` sends every projective `S`-module to

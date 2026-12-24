@@ -120,6 +120,19 @@ private theorem contractionHomEquiv_apply {N : ModuleCat.{max v u₂} S} {M : Mo
     t.bijective_smulPairing_of_isPerfPair) (ψ ≫ (extendScalarsAlgebraMapIso M).hom).hom n).trans
       (extendScalarsContraction_restrictFunctional_apply t M (ψ n)).symm
 
+private theorem contractionHomEquiv_symm_apply {N : ModuleCat.{max v u₂} S}
+    {M : ModuleCat.{max v u₂} R} (φ : (restrictScalars (algebraMap R S)).obj N ⟶ M) (n : N) :
+    letI : Module R N := Module.compHom N (algebraMap R S)
+    haveI : IsScalarTower R S N := IsScalarTower.of_compHom R S N
+    letI g : N →ₗ[R] M := φ.hom
+    (contractionHomEquiv t N M).symm φ n = (extendScalarsAlgebraMapIso M).inv
+      (((TensorProduct.lift ((LinearMap.lsmul R M).comp t)).homTransferEquiv (A := S)
+        (t.bijective_smulPairing_lift_lsmul_comp
+          t.bijective_smulPairing_of_isPerfPair)).symm g n) :=
+  -- By definition: the inverse of a chain of equivalences is the chain of their inverses, and the
+  -- module structure on `N` is the one chosen in `contractionHomEquiv`.
+  rfl
+
 /-- Let `S` be a finite projective `R`-algebra and `t : S → R` an `R`-linear functional whose
 multiplication pairing `(a, b) ↦ t (a * b)` is perfect. Then extension of scalars is right adjoint
 to restriction of scalars, with counit `s ⊗ m ↦ t s • m`. -/
@@ -204,12 +217,9 @@ theorem restrictExtendScalarsAdj_homEquiv_apply_eq_sum {N : ModuleCat.{max v u�
   have : IsScalarTower R S N := IsScalarTower.of_compHom R S N
   rw [restrictExtendScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv]
   let g : N →ₗ[R] M := φ.hom
-  have h := t.homTransferEquiv_lift_lsmul_comp_symm_apply
-    t.bijective_smulPairing_of_isPerfPair x y hxy g n
-  -- As in `contractionHomEquiv_apply`: by definition the inverse of `contractionHomEquiv` is that
-  -- of `homTransferEquiv` followed by the comparison `S ⊗[R] M ≅ (extendScalars _).obj M`.
-  refine (congrArg (extendScalarsAlgebraMapIso M).inv h).trans ?_
-  rw [map_sum]
+  refine (contractionHomEquiv_symm_apply t φ n).trans ?_
+  rw [t.homTransferEquiv_lift_lsmul_comp_symm_apply t.bijective_smulPairing_of_isPerfPair x y hxy g,
+    map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ extendScalarsAlgebraMapIso_inv_tmul M _ _
 
 /-- The unit of the adjunction along `t` sends `n` to `∑ i, x i ⊗ y i • n`, for finite families `x`
