@@ -30,6 +30,8 @@ isomorphic to `(s → ℝ) × (t → ℤ)`.
 
 ## Main results
 
+* `Module.Basis.isOpenQuotientMap_repr_prodMk_coe`: taking some coordinates, and others modulo `p`,
+  is an open quotient map.
 * `Module.Basis.isClosed_coordAddSubgroup`: the subgroup is closed.
 
 ## References
@@ -103,6 +105,34 @@ end Coordinates
 variable {ι E : Type*} [Finite ι] [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] (v : Basis ι ℝ E)
 
+/-- Taking some coordinates, and others modulo `p`, is an open quotient map: here `σ` lists the
+indices of the coordinates kept in `ℝ`, `τ` those of the coordinates reduced modulo `p`, and all
+these indices are distinct. -/
+theorem isOpenQuotientMap_repr_prodMk_coe (p : ℝ) {κ μ : Type*} {σ : κ → ι} {τ : μ → ι}
+    (h : Function.Injective (Sum.elim σ τ)) :
+    IsOpenQuotientMap fun x : E ↦
+      ((fun k ↦ v.repr x (σ k)), fun l ↦ (v.repr x (τ l) : AddCircle p)) := by
+  have := v.finiteDimensional_of_finite
+  have := _root_.Finite.of_injective (Sum.elim σ τ) h
+  have := Finite.sum_left μ (α := κ)
+  have := Finite.sum_right κ (β := μ)
+  -- The listed coordinates form an open surjection, and reduction modulo `p` is one too.
+  let f : E →ₗ[ℝ] (κ → ℝ) × (μ → ℝ) :=
+    (LinearEquiv.sumArrowLequivProdArrow κ μ ℝ ℝ).toLinearMap ∘ₗ
+      LinearMap.funLeft ℝ ℝ (Sum.elim σ τ) ∘ₗ v.equivFun.toLinearMap
+  have hf : Function.Surjective f :=
+    (LinearEquiv.sumArrowLequivProdArrow κ μ ℝ ℝ).surjective.comp
+      ((LinearMap.funLeft_surjective_of_injective ℝ ℝ _ h).comp v.equivFun.surjective)
+  have hfo : IsOpenQuotientMap f :=
+    ⟨hf, f.continuous_of_finiteDimensional, f.isOpenMap_of_finiteDimensional hf⟩
+  have hcomp : (fun x : E ↦
+        ((fun k ↦ v.repr x (σ k)), fun l ↦ (v.repr x (τ l) : AddCircle p))) =
+      Prod.map id (Pi.map fun _ ↦ ((↑) : ℝ → AddCircle p)) ∘ f := by
+    ext x i <;> simp [f, LinearMap.funLeft_apply, LinearEquiv.sumArrowLequivProdArrow]
+  rw [hcomp]
+  exact (IsOpenQuotientMap.id.prodMap (.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk)).comp
+    hfo
+
 variable {s t : Set ι}
 
 /-- For disjoint `s` and `t`, the subgroup with free coordinates on `s`, integer coordinates on `t`
@@ -170,29 +200,11 @@ theorem repr_coordAddSubgroupEquiv_symm_of_notMem (hst : Disjoint s t) (p : (s �
 variable (s t) in
 private theorem isOpenQuotientMap_coordQuotientMap :
     IsOpenQuotientMap (v.coordQuotientMap s t) := by
-  have := v.finiteDimensional_of_finite
-  -- The coordinates outside `s ∪ t` and those on `t` form an open surjection,
-  -- and reduction modulo `1` is an open surjection too.
-  let f : E →ₗ[ℝ] (↥(s ∪ t)ᶜ → ℝ) × (t → ℝ) :=
-    ((LinearMap.funLeft ℝ ℝ (↑)).prod (LinearMap.funLeft ℝ ℝ (↑))) ∘ₗ v.equivFun.toLinearMap
-  have hf : Function.Surjective f := by
-    classical
-    intro p
-    refine ⟨v.equivFun.symm fun i ↦
-      if h : i ∈ t then p.2 ⟨i, h⟩ else if h' : i ∈ (s ∪ t)ᶜ then p.1 ⟨i, h'⟩ else 0, ?_⟩
-    ext ⟨i, hi⟩
-    · have hi' := hi
-      rw [Set.mem_compl_iff, Set.mem_union, not_or] at hi'
-      simp [f, LinearMap.funLeft_apply, hi'.1, hi'.2]
-    · simp [f, LinearMap.funLeft_apply, hi]
-  have hfo : IsOpenQuotientMap f :=
-    ⟨hf, f.continuous_of_finiteDimensional, f.isOpenMap_of_finiteDimensional hf⟩
-  have hcomp : ⇑(v.coordQuotientMap s t) =
-      Prod.map id (Pi.map fun _ ↦ ((↑) : ℝ → UnitAddCircle)) ∘ f := by
-    ext x i <;> simp [coordQuotientMap, f, LinearMap.funLeft_apply, Basis.equivFun_apply]
-  rw [hcomp]
-  exact (IsOpenQuotientMap.id.prodMap (.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk)).comp
-    hfo
+  have h : Function.Injective (Sum.elim ((↑) : ↥(s ∪ t)ᶜ → ι) ((↑) : t → ι)) :=
+    Subtype.val_injective.sumElim Subtype.val_injective fun a b hab ↦
+      a.property (hab ▸ .inr b.property)
+  simpa only [coordQuotientMap, AddMonoidHom.coe_mk, ZeroHom.coe_mk] using
+    v.isOpenQuotientMap_repr_prodMk_coe 1 h
 
 variable (s t) in
 /-- The subgroup with free coordinates on `s \ t`, integer coordinates on `t` and zero coordinates

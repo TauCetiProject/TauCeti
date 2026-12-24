@@ -78,28 +78,23 @@ subgroup is compact if and only if the subgroup spans the space. -/
 theorem compactSpace_quotient_iff_span_eq_top (H : AddSubgroup V) :
     CompactSpace (V ⧸ H) ↔ Submodule.span ℝ (H : Set V) = ⊤ := by
   refine ⟨fun _ ↦ H.span_eq_top_of_compactSpace_quotient, fun h ↦ ?_⟩
-  -- In the coordinates of a basis of `V` taken inside `H`, the integer lattice lies in `H`.
-  let b := Module.Basis.ofSpan h.ge
+  -- The coordinates of a basis of `V` taken inside `H` carry the integer lattice into `H`.
+  obtain ⟨ι, b, hbH⟩ : ∃ (ι : Set V) (b : Module.Basis ι ℝ V), ∀ i, b i ∈ H :=
+    ⟨_, .ofSpan h.ge, fun i ↦ Module.Basis.ofSpan_subset h.ge (Set.mem_range_self i)⟩
   have := FiniteDimensional.fintypeBasisIndex b
   let e := b.equivFunL
-  let H' := H.comap e.symm.toLinearEquiv.toLinearMap.toAddMonoidHom
-  have hb : (Submodule.span ℤ (Set.range (Pi.basisFun ℝ _))).toAddSubgroup ≤ H' :=
-    (Submodule.span_le (p := H'.toIntSubmodule)).2 <| Set.range_subset_iff.2 fun i ↦ by
-      have hi : e.symm (Pi.basisFun ℝ _ i) = b i := by
-        classical
-        rw [Pi.basisFun_apply]
-        exact _root_.Basis.equivFun_symm_single b i
-      change e.symm (Pi.basisFun ℝ _ i) ∈ H
-      rw [hi]
-      exact Module.Basis.ofSpan_subset h.ge (Set.mem_range_self i)
-  have := compactSpace_quotient_of_le hb
-  -- The coordinates induce a continuous surjection from the compact quotient by `H'`.
-  let g := QuotientAddGroup.map H' H e.symm.toLinearEquiv.toLinearMap.toAddMonoidHom le_rfl
-  have hg : Continuous g :=
-    (QuotientAddGroup.isQuotientMap_mk H').continuous_iff.2
-      (continuous_quotient_mk'.comp e.symm.continuous)
-  refine (show Function.Surjective g from fun x ↦ ?_).compactSpace hg
-  obtain ⟨v, rfl⟩ := QuotientAddGroup.mk_surjective x
-  exact ⟨(e v : (_ → ℝ) ⧸ H'), by simp [g]⟩
+  let f := e.symm.toLinearEquiv.toLinearMap.toAddMonoidHom
+  let Λ := (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))).toAddSubgroup
+  -- The quotient by the integer lattice is compact, hence so is the quotient by its image.
+  have : CompactSpace (V ⧸ Λ.map f) :=
+    Λ.compactSpace_quotient_map e.symm.continuous e.symm.surjective
+  refine compactSpace_quotient_of_le (H := Λ.map f) <| AddSubgroup.map_le_iff_le_comap.2 <|
+    (Submodule.span_le (p := (H.comap f).toIntSubmodule)).2 <| Set.range_subset_iff.2 fun i ↦ ?_
+  have hi : f (Pi.basisFun ℝ ι i) = b i := by
+    classical
+    rw [Pi.basisFun_apply]
+    exact _root_.Basis.equivFun_symm_single b i
+  rw [AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe, AddSubgroup.mem_comap, hi]
+  exact hbH i
 
 end AddSubgroup
