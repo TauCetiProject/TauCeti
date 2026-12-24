@@ -218,20 +218,11 @@ theorem dgMorseComplexTensorIso_hom_naturality {𝓕 𝓖 : DGLocalSystem.{uM} Y
       (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕).hom ≫
         (hX.dgMorseComplexFunctor hf hdense hθ hc
           (hX.rankOneTwist hf hdense hθ hc L S)).map ψ := by
-  have hA := (hX.barraudCorneaCocycle hf hdense hθ hc
-    S).twistedCochainComplexRestrictScalarsObjIso_hom_naturality L.twist ψ
-  have hE := eqToHom_naturality
-    (fun m : TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
-        (cubicalChainGrading (MooreLoopSpace Y y₀) R)
-        (cubicalChainDifferential (MooreLoopSpace Y y₀) R) (criticalPoints 𝓘(ℝ, E) f)
-        (fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) ↦
-      m.twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule ψ)
-    (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm
-  -- `dgMorseComplexTensorIso` is the restricted-coefficients isomorphism followed by the
-  -- identification of two equal cocycles, so the naturality square is that of the former, `hA`,
-  -- pasted with that of the latter, `hE`.
-  exact ((Category.assoc _ _ _).symm.trans (eq_whisker hA _)).trans
-    ((Category.assoc _ _ _).trans ((whisker_eq _ hE).trans (Category.assoc _ _ _).symm))
+  rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexTensorIso,
+    dgMorseComplexTensorIso]
+  exact (hX.barraudCorneaCocycle hf hdense hθ hc
+    S).twistedCochainComplexRestrictScalarsObjIso_trans_eqToIso_hom_naturality L.twist
+      (hX.barraudCorneaCocycle_rankOneTwist hf hdense hθ hc L S).symm ψ
 
 /-- The form of `dgMorseComplexTensorIso_hom_naturality` for the inverses. -/
 @[reassoc]
@@ -240,9 +231,11 @@ theorem dgMorseComplexTensorIso_inv_naturality {𝓕 𝓖 : DGLocalSystem.{uM} Y
         (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓖).inv =
       (hX.dgMorseComplexTensorIso hf hdense hθ hc S L 𝓕).inv ≫
         (hX.dgMorseComplexFunctor hf hdense hθ hc S).map (L.tensor.map ψ) :=
-  (Iso.comp_inv_eq _).2 <| ((Category.assoc _ _ _).trans <|
-    (congrArg _ (hX.dgMorseComplexTensorIso_hom_naturality hf hdense hθ hc S L ψ)).trans <|
-      Iso.inv_hom_id_assoc _ _).symm
+  -- The objects of `dgMorseComplexFunctor` agree with `dgMorseComplex` only after unfolding the
+  -- functor (`dgMorseComplexFunctor_obj`), so `rw [Iso.comp_inv_eq]` does not match, and the square
+  -- of the `hom` version is inverted as a commutative square.
+  (CommSq.mk
+    (hX.dgMorseComplexTensorIso_hom_naturality hf hdense hθ hc S L ψ).symm).horiz_inv.w.symm
 
 end Complex
 

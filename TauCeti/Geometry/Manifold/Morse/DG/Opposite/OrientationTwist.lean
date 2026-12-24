@@ -129,6 +129,10 @@ theorem zeroEquiv_negMorseRankOneTwist_chain
           (Set.equivOfEq criticalPoints_neg q) 0) w) := by
   have hloop := DFunLike.congr_fun
     (hX.morseLoopEvaluation_neg_comp_morseBrokenTrajectorySpaceNegHomeomorph hf hdense hθ q p) w
+  -- The trajectory `w` runs between the images of `p` and `q` under
+  -- `Set.equivOfEq criticalPoints_neg`, while the chain of `-X` is indexed by `q` and `p`. The
+  -- trajectory spaces agree only after unfolding `Set.equivOfEq`, so `rw` matches neither
+  -- `zeroEquiv_rankOneTwist_chain` nor `hloop`, and both are applied as terms.
   refine ((hX.neg hf).zeroEquiv_rankOneTwist_chain hf.neg _ _ _ L _ q p _).trans ?_
   rw [hX.zeroEquiv_negMorseTwistingChainSystem_chain hf hc S hpq w, mul_neg]
   refine congrArg (fun u : Rˣ ↦ -((u : R) * _)) ((congrArg L.ρ hloop).trans ?_)
@@ -364,6 +368,9 @@ theorem zeroEquiv_gauge_negMorseRankOneTwist_orientation_chain :
     exact Even.neg_one_pow ⟨(manifoldMorseIndex 𝓘(ℝ, E) f q + 1).choose 2 +
       2 * manifoldMorseIndex 𝓘(ℝ, E) f q + 2, by ring⟩
   rw [TwistingChainSystem.gauge_chain]
+  -- The chain lives on the trajectories of `-X` from `q` to `p`, while the reversed trajectory runs
+  -- between their images under `Set.equivOfEq criticalPoints_neg`. The two trajectory spaces agree
+  -- only after unfolding `Set.equivOfEq`, so `rw` does not match and the steps are terms.
   refine (zeroEquiv_smul_apply_zero _ _ _).trans ?_
   refine (congrArg (_ * ·) (zeroEquiv_negMorseRankOneTwist_orientation_chain h hf hdense K hθ hc 𝔬
     o' ho hd hpq hS)).trans ?_

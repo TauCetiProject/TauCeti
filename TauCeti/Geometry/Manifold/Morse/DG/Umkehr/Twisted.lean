@@ -253,6 +253,14 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexTwistedUmkehrHom_f_apply
     _ _ _ (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) L₀
       (N.tensor.obj ((DGLocalSystem.pullback R g hg).obj 𝓕))
         (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)) a₃
+  rw [dgMorseComplexTwistedUmkehrHom_def, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    CochainComplex.shiftFunctor_map_f']
+  -- The remaining steps are terms. The density hypotheses of the last two factors are stated
+  -- through `Set.equivOfEq criticalPoints_neg`, and their middle object is a value of
+  -- `dgMorseComplexFunctor` for one and a `dgMorseComplex` for the other, so
+  -- `HomologicalComplex.comp_f` no longer matches. The terms unfold the composites
+  -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), and `h₃'` unfolds the functor in `a₃` to
+  -- the morphism of twisted complexes (`dgMorseComplexFunctor_map`).
   refine (congrArg _ (congrArg _ (congrFun h₄' x))).trans ?_
   refine (congrArg _ (congrArg _ (congrArg _ (congrFun h₃' x)))).trans ?_
   refine (RankOneLocalSystem.restrictScalarsEquiv_tensorPullbackMulIso_hom_app_apply g hg hN 𝓕
