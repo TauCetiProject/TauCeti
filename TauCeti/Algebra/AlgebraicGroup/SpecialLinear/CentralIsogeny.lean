@@ -82,12 +82,6 @@ theorem finite_conjugationMap : (conjugationMap n R).hom.toAlgHom.Finite := by
   have : IsScalarTower R P S := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
   have hX : X.det = 1 := det_map_genericMatrix_coordinateMap R n
   have hY : X⁻¹.det = 1 := by rw [Matrix.det_nonsing_inv, hX, Ring.inverse_one]
-  -- The coordinates of `PGLₙ` pull back to the products of an entry of `X` and one of `X⁻¹`.
-  have hentry (a c : Fin (n * n)) : ∃ x : P, φ x =
-      X (finProdFinEquiv.symm a).1 (finProdFinEquiv.symm c).1 *
-        X⁻¹ (finProdFinEquiv.symm c).2 (finProdFinEquiv.symm a).2 :=
-    ⟨_, (congrFun (congrFun (map_genericMatrix_conjugationMap n R) a) c).trans
-      (ProjectiveGeneralLinear.conjugationMatrix_apply _ _ a c)⟩
   -- If `c • Z` has entries in the image for some `Z` of determinant one, then so does
   -- `cⁿ = det (c • Z)`, so `c` is integral.
   have hint {c : S} {Z : Matrix (Fin n) (Fin n) S} (hZ : Z.det = 1)
@@ -107,8 +101,7 @@ theorem finite_conjugationMap : (conjugationMap n R).hom.toAlgHom.Finite := by
   have hle := Algebra.adjoin_le (S := (integralClosure P S).restrictScalars R) (s :=
     Set.range (fun ij : Fin n × Fin n ↦ X ij.1 ij.2)) <| by
     rintro _ ⟨⟨i, j⟩, rfl⟩
-    refine hint hY (fun l m ↦ ?_) (Fin.pos i)
-    simpa using hentry (finProdFinEquiv (i, m)) (finProdFinEquiv (j, l))
+    exact hint hY (genericMatrix_mul_inv_mem_range_conjugationMap n R i j) (Fin.pos i)
   rw [adjoin_range_map_genericMatrix, top_le_iff] at hle
   have : Algebra.IsIntegral P S := ⟨fun x ↦ by
     have hx : x ∈ (integralClosure P S).restrictScalars R := hle ▸ Algebra.mem_top
