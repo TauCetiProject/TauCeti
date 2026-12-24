@@ -18,9 +18,9 @@ let `A` be a commutative `k`-algebra. A vector `z` of `A ⊗ 𝔤` is an `A`-poi
 at the level of points.
 
 The scheme structure matters if `A` is not reduced. For a torus every polynomial is invariant, so
-the cone is the origin, and its only point is `0` (`TauCeti.nilpotentConePoints_eq_singleton_zero`).
-In particular the vector `ε` of `ℚ[ε] ⊗ Lie(𝔾ₘ) = ℚ[ε]` is not a point of the cone, although `ε`
-is nilpotent in `ℚ[ε]`.
+the cone is the origin, and its only point is `0`
+(`TauCeti.nilpotentConePoints_eq_singleton_zero_of_isCocomm`). In particular the vector `ε` of
+`ℚ[ε] ⊗ Lie(𝔾ₘ) = ℚ[ε]` is not a point of the cone, although `ε` is nilpotent in `ℚ[ε]`.
 
 A vector that a point of the group scales by `c`, where `c ^ n - 1` is regular for all `n > 0`, lies
 on the cone (`TauCeti.mem_nilpotentConePoints_of_endOfPoint_eq_smul`). This is why the monodromy
@@ -42,7 +42,7 @@ scales it by the order `q` of the residue field.
 * `BialgHom.baseChange_dualCotangentMap_mem_nilpotentConePoints`: the differential of a homomorphism
   of groups maps the cone to the cone.
 * `TauCeti.mem_nilpotentConePoints_of_endOfPoint_eq_smul`: scaled vectors lie on the cone.
-* `TauCeti.nilpotentConePoints_eq_singleton_zero`: the case of a commutative group.
+* `TauCeti.nilpotentConePoints_eq_singleton_zero_of_isCocomm`: the case of a commutative group.
 
 ## References
 
@@ -164,7 +164,7 @@ variable (k H A) in
 /-- **The nilpotent cone of a commutative group.** If the coordinate Hopf algebra is cocommutative,
 then every linear function is invariant, so the cone has the single point `0` over every algebra
 `A`. The algebra `A` can have nilpotent elements. -/
-theorem nilpotentConePoints_eq_singleton_zero [Coalgebra.IsCocomm k H] :
+theorem nilpotentConePoints_eq_singleton_zero_of_isCocomm [Coalgebra.IsCocomm k H] :
     nilpotentConePoints k H A = {0} := by
   refine Set.eq_singleton_iff_unique_mem.mpr ⟨zero_mem_nilpotentConePoints k H A, fun z hz ↦ ?_⟩
   refine Module.Dual.eq_of_baseChange_eq fun φ ↦ ?_

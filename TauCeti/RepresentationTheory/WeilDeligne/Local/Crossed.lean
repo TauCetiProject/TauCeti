@@ -40,7 +40,7 @@ So the point `c (Frob ^ m)` of `G` scales `N` by `q ^ m`. An invariant polynomia
 of degree `d > 0`, then satisfies `f(N) = q ^ (m * d) * f(N)`, and `q ^ (m * d) - 1` is invertible
 in `Λ`. The conclusion is about the scheme-theoretic cone, and `Λ` can have nilpotent elements. For
 a commutative group, such as the dual group of a torus, it says that `N = 0`
-(`TauCeti.LocalCrossedWeilDeligneParameter.monodromy_eq_zero`).
+(`TauCeti.LocalCrossedWeilDeligneParameter.monodromy_eq_zero_of_isCocomm`).
 
 ## Main definitions
 
@@ -55,7 +55,8 @@ a commutative group, such as the dual group of a torus, it says that `N = 0`
 
 * `TauCeti.LocalCrossedWeilDeligneParameter.mem_nilpotentConePoints_of_forall_apply_eq_smul`: the
   eigenvalue equation implies that `N` lies on the nilpotent cone.
-* `TauCeti.LocalCrossedWeilDeligneParameter.monodromy_eq_zero`: for a commutative group `N = 0`.
+* `TauCeti.LocalCrossedWeilDeligneParameter.monodromy_eq_zero_of_isCocomm`: for a commutative group
+  `N = 0`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.smul_ofCocycle`,
   `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom_ofCocycle` and
   `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom_smul`: gauge, change of coefficients and the
@@ -168,8 +169,9 @@ variable (ρ η Λ) in
 parameter is the same as a crossed cocycle `c`, trivial on an open subgroup of inertia, and a vector
 `N` of `Λ ⊗ 𝔤` such that `Ad (c w) (w • N) = q ^ (-deg w) • N` for all `w`. In particular the
 cocycle and the monodromy determine the parameter. -/
+-- The coercion of `η` is the simp normal form of `η.toMonoidHom`; the simp lemmas below need it.
 def equivCocycleMonodromy [Finite Q] : LocalCrossedWeilDeligneParameter K ρ η Λ ≃
-    {p : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom) × (Λ ⊗[k] 𝔤) //
+    {p : CrossedCocycle ((pointsAction ρ Λ).comp (η : WeilGroup K →* Q)) × (Λ ⊗[k] 𝔤) //
       (∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p.1 (inertiaToWeil K σ) = 1) ∧
         ∀ w, semidirectAdjoint ρ Λ (p.1.toSemidirectHom w) p.2 =
           (weilUnramifiedHom K (residueCardUnit K k Λ) w : Λ) • p.2} where
@@ -201,19 +203,13 @@ theorem monodromy_equivCocycleMonodromy_symm [Finite Q] (p) :
 /-- **Parameters of a commutative group have monodromy zero**, for example those of the dual group
 of a torus. The ring `Λ` can have nilpotent elements. -/
 @[simp]
-theorem monodromy_eq_zero [Coalgebra.IsCocomm k H] (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
-    D.monodromy = 0 := by
-  simpa [nilpotentConePoints_eq_singleton_zero] using D.monodromy_mem
+theorem monodromy_eq_zero_of_isCocomm [Coalgebra.IsCocomm k H]
+    (D : LocalCrossedWeilDeligneParameter K ρ η Λ) : D.monodromy = 0 := by
+  simpa [nilpotentConePoints_eq_singleton_zero_of_isCocomm] using D.monodromy_mem
 
 /-! ### The gauge action -/
 
 section Gauge
-
-omit [CharZero k] [TopologicalSpace Q] in
-theorem mapsTo_semidirectAdjoint_inl (h : WithConv (H →ₐ[k] Λ)) :
-    Set.MapsTo (semidirectAdjoint ρ Λ (SemidirectProduct.inl h)) (nilpotentConePoints k H Λ)
-      (nilpotentConePoints k H Λ) :=
-  fun _ ↦ (semidirectAdjoint_mem_nilpotentConePoints_iff ρ _).mpr
 
 variable [DiscreteTopology Q]
 
@@ -221,12 +217,12 @@ variable [DiscreteTopology Q]
 `h • (c, N) = (h • c, Ad h N)`. -/
 instance instMulAction : MulAction (WithConv (H →ₐ[k] Λ))
     (LocalCrossedWeilDeligneParameter K ρ η Λ) where
-  smul h D := D.gauge mapsTo_semidirectAdjoint_inl h
+  smul h D := D.gauge (fun h ↦ mapsTo_semidirectAdjoint ρ (SemidirectProduct.inl h)) h
   one_smul := CrossedWeilDeligneParameter.gauge_one _
   mul_smul := CrossedWeilDeligneParameter.gauge_mul _
 
 theorem smul_eq_gauge (h : WithConv (H →ₐ[k] Λ)) (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
-    h • D = D.gauge mapsTo_semidirectAdjoint_inl h :=
+    h • D = D.gauge (fun h ↦ mapsTo_semidirectAdjoint ρ (SemidirectProduct.inl h)) h :=
   (rfl)
 
 @[simp]
