@@ -13,9 +13,7 @@ public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Data.Set.Card
 import Mathlib.Logic.Equiv.Sigma
-import TauCeti.GroupTheory.FrobeniusKernel
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
-import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -59,8 +57,6 @@ stabilizers of the points of one orbit have orders summing to `|G|`.
 * `TauCeti.sum_sum_fixedBy_eq_natCard_nsmul_sum_quotient`: Burnside's lemma with weights on the
   points, `∑ g, ∑ x ∈ X^g, f x = |G| • ∑_{orbits} f x` for `f` constant on the orbits.
 * `Subgroup.sum_card_fixedBy_quotient_nsmul`: the twisted Burnside lemma on a coset space `G ⧸ H`.
-* `TauCeti.exists_forall_smul_ne`: **Jordan's lemma**, a group acting transitively on a finite set
-  with more than one element has an element without fixed points.
 
 ## Implementation notes
 
@@ -71,11 +67,6 @@ carries `Fintype` instances for each fixed-point set, which are supplied here fr
 The twisted statements carry no division, so they hold with values in any additive commutative
 monoid, the weights acting by `•`; their normalized forms over a field are in
 `TauCeti.RepresentationTheory.Induction.DoubleCosetPairing`.
-
-Jordan's lemma generalizes `POLY/Irreducibility/HilbertFrobenius.lean` of B. Braams,
-`lean-POLY` (<https://github.com/bjbraams/lean-POLY>); see also J.-P. Serre, *On a theorem of
-Jordan*, Bull. Amer. Math. Soc. 40 (2003), 429–440, and S. Lang, *Algebra*, revised third
-edition, Springer, 2002, Chapter I, Exercise 15, p. 76.
 -/
 
 public section
@@ -242,26 +233,3 @@ theorem sum_card_fixedBy_quotient_nsmul (H : Subgroup G) {f : G → M}
       (fun h ↦ f h) (fun h ↦ f h) fun _ ↦ rfl
 
 end Subgroup
-
-namespace TauCeti
-
-/-! ### Jordan's lemma -/
-
-/-- **Jordan's lemma**: a group acting transitively on a finite set with more than one element
-has an element without fixed points. The point stabilizer has finite index even when the group
-is infinite, so Jordan's covering lemma applies. -/
-theorem exists_forall_smul_ne {G α : Type*} [Group G] [MulAction G α] [IsPretransitive G α]
-    (hα : 1 < Nat.card α) : ∃ g : G, ∀ a : α, g • a ≠ a := by
-  obtain ⟨a⟩ := Nat.card_pos_iff.mp (show 0 < Nat.card α by omega) |>.1
-  have hi := index_stabilizer_of_transitive G a
-  have : (stabilizer G a).FiniteIndex := ⟨by rw [hi]; omega⟩
-  have hne : stabilizer G a ≠ ⊤ := fun h ↦ by rw [h, Subgroup.index_top] at hi; omega
-  -- Some `g` has no conjugate in the stabilizer, so it lies in its Frobenius kernel.
-  obtain ⟨g, hg⟩ := Set.ne_univ_iff_exists_notMem _ |>.mp
-    (mt Subgroup.conjugatesOfSet_eq_univ_iff.mp hne)
-  refine ⟨g, (mem_frobeniusKernel_stabilizer_iff_of_isPretransitive.1
-    (by rw [frobeniusKernel_def]; exact Set.mem_union_right _ hg)).resolve_left ?_⟩
-  rintro rfl
-  exact hg (Group.subset_conjugatesOfSet (one_mem _))
-
-end TauCeti

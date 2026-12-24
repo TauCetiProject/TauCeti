@@ -16,10 +16,10 @@ import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 # Prime divisors of the values of a polynomial
 
 A prime `p` is a **prime divisor** of a polynomial `f ∈ ℚ[X]` if `p` divides some value `f(n)`,
-`n ∈ ℤ`, that is a nonzero integer (`Polynomial.primeDivisors`). For an integer polynomial these are
-exactly the primes modulo which it has a root (`Polynomial.mem_primeDivisors_map_iff`). An integer
-polynomial of degree at least two that is irreducible over `ℚ` misses infinitely many primes
-(`Polynomial.infinite_setOf_notMem_primeDivisors`): this is the case `K = ℚ` of
+`n ∈ ℤ`, that is a nonzero integer (`Polynomial.primeDivisors`). For a nonzero integer polynomial
+these are exactly the primes modulo which it has a root (`Polynomial.mem_primeDivisors_map_iff`). An
+integer polynomial of degree at least two that is irreducible over `ℚ` misses infinitely many
+primes (`Polynomial.infinite_setOf_notMem_primeDivisors`): this is the case `K = ℚ` of
 `TauCeti.infinite_setOf_forall_eval_notMem`, which rests on Jordan's lemma and the Chebotarev
 density theorem.
 
@@ -230,7 +230,7 @@ theorem infinite_setOf_notMem_primeDivisors {f : ℤ[X]}
   obtain ⟨n, -, k, hk⟩ := (mem_primeDivisors_map_iff_exists_eval.1 hdiv).2
   refine h𝔭 n ?_
   rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, Ideal.mem_span_singleton,
-    eval_intCast_map, Int.coe_castRingHom, Int.cast_id, hk, Int.cast_mul, Int.cast_natCast]
-  exact dvd_mul_right _ _
+    eval_intCast_map]
+  simp [hk]
 
 end Polynomial

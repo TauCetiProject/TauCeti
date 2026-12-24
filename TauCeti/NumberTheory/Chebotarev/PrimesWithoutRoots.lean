@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.FieldTheory.GaloisGroups.Orbits
-import TauCeti.GroupTheory.GroupAction.Burnside
+import TauCeti.GroupTheory.FrobeniusKernel
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -84,15 +84,17 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
   refine h𝔭E ?_
   obtain ⟨⟨Q, hQ, hQ𝔭⟩, hFrob⟩ :=
     NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔭S
-  have hover : 𝔭.asIdeal = Q.comap (algebraMap (𝓞 K) (𝓞 L)) := hQ𝔭.over
-  have hwQ : algebraMap (𝓞 K) (𝓞 L) (f.eval w) ∈ Q := by rwa [hover] at hw
+  have hwQ := (Ideal.mem_of_liesOver Q 𝔭.asIdeal _).mp hw
   rw [← eval₂_at_apply, ← eval_map, hprod, eval_prod] at hwQ
   obtain ⟨x, -, hx⟩ := (Ideal.IsPrime.prod_mem_iff (hp := hQ)).1 hwQ
   have hσQ : algebraMap (𝓞 K) (𝓞 L) w - ι (σ • x) ∈ Q := by
     have h := hFrob (algebraMap (𝓞 K) (𝓞 L) w - ι x)
-    -- `σ` sends `ι x` to `ι (σ • x)` by the definition of the action on the roots.
-    rwa [Q.sub_mem_iff_left (Ideal.pow_mem_of_mem Q (by simpa using hx) _ hFrob.card_pos),
-      map_sub, AlgHom.commutes] at h
+    have hι : (σ : Gal(L/K)) • ι x = ι (σ • x) := NumberField.RingOfIntegers.coe_injective <|
+      (NumberField.RingOfIntegers.coe_smul' (σ : Gal(L/K)) (ι x)).trans <|
+        (Gal.smul_eq_apply σ x).trans (Gal.coe_smul σ x).symm
+    erw [Q.sub_mem_iff_left (Ideal.pow_mem_of_mem Q (by simpa using hx) _ hFrob.card_pos),
+      map_sub, AlgHom.commutes, MulSemiringAction.toAlgHom_apply, hι] at h
+    exact h
   have hdiff : ι x - ι (σ • x) ∈ Q :=
     sub_sub_sub_cancel_left (ι (σ • x)) (ι x) _ ▸ Q.sub_mem hσQ (by simpa using hx)
   have hprodQ : (∏ y, ∏ z ∈ Finset.univ.erase y, (ι y - ι z)) ∈ Q := by
@@ -101,8 +103,7 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
       ⟨σ • x, Finset.mem_erase.2 ⟨hσ x, Finset.mem_univ _⟩, hdiff⟩
   rw [Finset.prod_prod_erase_sub_eq_neg_one_pow_mul_discr, ← hprod, hf.discr_map,
     Ideal.unit_mul_mem_iff_mem Q (isUnit_neg_one.pow _)] at hprodQ
-  rw [Set.mem_ofPred_eq, hover]
-  exact Ideal.mem_comap.2 hprodQ
+  exact (Ideal.mem_of_liesOver Q 𝔭.asIdeal _).mpr hprodQ
 
 /-- **Primes without a root** (Pólya–Szegő, Part VIII, Problem 100, for degree two over `ℚ`): a
 polynomial `f ∈ 𝓞_K[x]` of degree at least two that is irreducible over the number field `K` has
