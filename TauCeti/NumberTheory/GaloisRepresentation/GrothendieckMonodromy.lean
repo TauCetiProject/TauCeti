@@ -137,12 +137,6 @@ end Small
 
 variable (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃ₗ[ℤ_[ℓ]] ℤ_[ℓ])
 
-/-- Conjugation by an element of `G_K` is continuous on inertia. -/
-private theorem continuous_conjNormal (w : Field.absoluteGaloisGroup K) :
-    Continuous (MulAut.conjNormal w : inertiaSubgroup K ≃* inertiaSubgroup K) := by
-  rw [← ContinuousAut.toMulAut_conjNormal, ContinuousAut.coe_toMulAut]
-  exact map_continuous _
-
 /-! ### Uniqueness of the monodromy and the conjugation relation -/
 
 section Unique
@@ -172,7 +166,7 @@ theorem _root_.Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_s
   rw [← LinearMap.smul_comp]
   refine hN.comp_eq_smul_comp hN (φ := (MulAut.conjNormal w).toMonoidHom) ?_ (fun σ ↦ ?_)
     fun J hJ ↦ ?_
-  · exact continuous_conjNormal w
+  · exact ContinuousAut.continuous_mulAut_conjNormal w
   · simp [← Module.End.mul_eq_comp, ← map_mul]
   · obtain ⟨σ, hσ, hu⟩ := exists_isUnit_algebraMap_inertiaPadicTameCharacter (E := E) hℓ T J hJ
     refine ⟨σ, hσ, hu, ?_⟩
@@ -248,7 +242,8 @@ theorem exists_hasExpMonodromy_of_semiconjBy [Module ℚ V]
   -- Shrink `J` to the elements whose conjugate by `φ` is also in `J`.
   refine Representation.exists_hasExpMonodromy (t := inertiaTameCoordinate K hℓ T)
     (J := J ⊓ J.comap (MulAut.conjNormal φ).toMonoidHom) hρ (inertiaTameCoordinate_surjective hℓ T)
-    (hJ.inter (hJ.preimage (continuous_conjNormal φ))) (fun σ hσ ↦ hker σ hσ.1) fun σ hσ ↦ ?_
+    (hJ.inter (hJ.preimage (ContinuousAut.continuous_mulAut_conjNormal φ)))
+    (fun σ hσ ↦ hker σ hσ.1) fun σ hσ ↦ ?_
   -- Conjugation by a Frobenius lift is the `q`-th power map modulo the kernel of `t`.
   have hτ : ρ (MulAut.conjNormal φ σ * (σ ^ Nat.card 𝓀[K])⁻¹) = 1 := by
     refine hJρ _ (J.mul_mem hσ.2 (J.inv_mem (J.pow_mem hσ.1 _))) ?_
