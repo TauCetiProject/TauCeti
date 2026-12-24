@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.LinearAlgebra.Contraction
+import TauCeti.LinearAlgebra.Trace.SmulRight
 
 /-!
 # The trace of an endomorphism of a finite projective module
@@ -101,8 +102,7 @@ theorem projectiveTrace_cyclic {N : Type*} [AddCommMonoid N] [Module R N] [Modul
   induction g using induction_on_smulRight with
   | smulRight ψ m =>
     have h₁ : ψ.smulRight m ∘ₗ f = (ψ ∘ₗ f).smulRight m := by ext; simp
-    have h₂ : f ∘ₗ ψ.smulRight m = ψ.smulRight (f m) := by ext; simp
-    simp [h₁, h₂]
+    simp [h₁, comp_smulRight]
   | add g₁ g₂ h₁ h₂ => simp [add_comp, comp_add, h₁, h₂]
 
 theorem projectiveTrace_mul_comm (f g : Module.End R M) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.LinearAlgebra.BilinearForm.SelfAdjoint
 public import TauCeti.LinearAlgebra.IntegralLattice.AntipodalPairs.ModTwo
+public import TauCeti.LinearAlgebra.Trace.SmulRight
 
 /-!
 # The operator `v ⊗ v` of a class of short vectors modulo twice a lattice
@@ -143,9 +144,6 @@ theorem trace_mul_normClassOperator_mk (hmin : ∀ z : L, z ≠ 0 → n < 2 * L.
     LinearMap.trace ℚ V (A * L.normClassOperator n (Submodule.Quotient.mk v)) =
       L.form (v : V) (A v) := by
   have := L.finiteDimensional
-  have h : A * (L.form (v : V)).smulRight (v : V) = (L.form (v : V)).smulRight (A v) := by
-    ext x
-    simp
-  rw [normClassOperator_mk hmin hv, h, LinearMap.trace_smulRight]
+  rw [normClassOperator_mk hmin hv, LinearMap.trace_mul_smulRight]
 
 end TauCeti.IntegralLattice
