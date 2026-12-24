@@ -10,14 +10,16 @@ public import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Coprod
+import TauCeti.Algebra.Homology.Ext.EquivFor
 
 /-!
 # The Leray–Hirsch property of forms on a represented Hodge pair
 
-Let `k` be a field and `c = (A, A^ι)` a Hodge pair over `k`, with functor of points
+Let `k` be a commutative ring and `c = (A, A^ι)` a Hodge pair over `k`, with functor of points
 `h_c = Hom(c, -)`. A form `x ∈ ⋀_A A^ι` is a class of degree `0` on `h_c`, with coefficients in
 the exterior algebras `⋀`; multiplying by it is a class `formClass c x` of degree `0` from
-`⋀ ⊗ ℤ[h_c]` to `⋀`. This file shows that the forms in a `k`-basis of `⋀_A A^ι` have the
+`⋀ ⊗ ℤ[h_c]` to `⋀`. This file shows that the forms in a `k`-basis of `⋀_A A^ι` (over a field,
+there always is one) have the
 Leray–Hirsch property for `– ⊗ ℤ[h_c]` at every represented functor `ℤ[h_c']`: every class on
 `ℤ[h_c'] ⊗ ℤ[h_c]` is, in exactly one way, a sum of products of classes on `ℤ[h_c']` with these
 forms.
@@ -26,15 +28,15 @@ Both sides have degree `0` (free abelian functors on corepresentable functors ar
 are forms by the additive Yoneda lemma: forms on `c'` on the left, and forms on the coproduct
 `coprod c' c`, which corepresents `h_c' × h_c`, on the right. In these terms the Leray–Hirsch map
 is `TauCeti.CommAlgCat.HodgePair.formsProd`, which is bijective by
-`TauCeti.CommAlgCat.HodgePair.bijective_formsProd`.
+`TauCeti.CommAlgCat.HodgePair.formsProd_bijective`.
 
 ## Main definitions and results
 
 * `TauCeti.CommAlgCat.HodgePair.formClass c x`: the product with a form `x` on `c`, as a class of
   degree `0` from `⋀ ⊗ ℤ[h_c]` to `⋀`.
-* `TauCeti.CommAlgCat.HodgePair.bijective_lerayHirsch_formClass`: the Leray–Hirsch map of
-  `– ⊗ ℤ[h_c]` and the classes `formClass c b` of the basis `b = formsBasis c` is bijective at
-  every `ℤ[h_c']`.
+* `TauCeti.CommAlgCat.HodgePair.lerayHirsch_formClass_bijective`: the Leray–Hirsch map of
+  `– ⊗ ℤ[h_c]` and the classes `formClass c (b j)` of a `k`-basis `b` of the forms on `c` is
+  bijective at every `ℤ[h_c']`.
 
 ## Provenance
 
@@ -52,7 +54,7 @@ universe t u
 
 namespace TauCeti.CommAlgCat.HodgePair
 
-variable {k : Type u} [Field k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
+variable {k : Type u} [CommRing k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
 
 /-- The product with a form `x` on `c`, as a class of degree `0` from `⋀ ⊗ ℤ[h_c]` to `⋀`: the
 form is the morphism `ℤ[h_c] ⟶ ⋀` of the additive Yoneda lemma, followed by the wedge
@@ -73,31 +75,21 @@ theorem formClass_def (c : HodgePair.{u} k) (x : ExteriorAlgebra c.baseAlg (c.In
         exteriorMulPairing) :=
   (rfl)
 
-/-- Pulling classes back along `ℤ[h_c' × h_c] ≅ ℤ[h_c'] ⊗ ℤ[h_c]` is bijective. -/
-private lemma bijective_comp_mk₀_freeProdToTensorIso (c c' : HodgePair.{u} k) :
-    Function.Bijective (TotalExt.comp.{t} (Z := exteriorAddCommGrp) (TotalExt.mk₀
-      (Functor.freeProdToTensorIso (coyoneda.obj (op c')) (coyoneda.obj (op c))).hom)) := by
-  refine Function.bijective_iff_has_inverse.2 ⟨TotalExt.comp (TotalExt.mk₀
-    (Functor.freeProdToTensorIso (coyoneda.obj (op c')) (coyoneda.obj (op c))).inv), fun x ↦ ?_,
-    fun x ↦ ?_⟩
-  · rw [← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, Iso.inv_hom_id, TotalExt.mk₀_id_comp]
-  · rw [← TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, Iso.hom_inv_id, TotalExt.mk₀_id_comp]
-
-/-- The Leray–Hirsch class of a form `x` on `c'` and the basis form `formsBasis c j`, pulled back
-to `ℤ[h_c' × h_c]`, is the product `inl_* x * inr_* (formsBasis c j)` on `coprod c' c`. -/
+/-- The Leray–Hirsch class of a form `x` on `c'` and a form `y` on `c`, pulled back to
+`ℤ[h_c' × h_c]`, is the product `inl_* x * inr_* y` on `coprod c' c`. -/
 private lemma mk₀_comp_map_formClass (c c' : HodgePair.{u} k)
-    (j : Module.Basis.ofVectorSpaceIndex k c.baseAlg × Finset c.Index)
-    (x : ExteriorAlgebra c'.baseAlg (c'.Index → c'.baseAlg)) :
+    (x : ExteriorAlgebra c'.baseAlg (c'.Index → c'.baseAlg))
+    (y : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
     TotalExt.comp.{t} (Z := exteriorAddCommGrp) (TotalExt.mk₀
         (Functor.freeProdToTensorIso (coyoneda.obj (op c')) (coyoneda.obj (op c))).hom)
       (TotalExt.comp (TotalExt.map
           ((objectwiseTensor _).flip.obj (coyoneda.obj (op c) ⋙ AddCommGrpCat.free))
           (TotalExt.mk₀ (((Functor.CorepresentableBy.coyoneda (op c')).freeHomAddEquiv
             exteriorAddCommGrp).symm x)))
-        (formClass.{t} c (formsBasis c j))) =
+        (formClass.{t} c y)) =
       TotalExt.mk₀ (((coprodCorepresentableBy c' c).freeHomAddEquiv exteriorAddCommGrp).symm
         (ExteriorAlgebra.semilinearMap (inl c' c).mod x *
-          ExteriorAlgebra.semilinearMap (inr c' c).mod (formsBasis c j))) := by
+          ExteriorAlgebra.semilinearMap (inr c' c).mod y)) := by
   rw [TotalExt.map_mk₀, formClass, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀]
   refine congrArg TotalExt.mk₀
     (((coprodCorepresentableBy c' c).freeHomAddEquiv _).symm_apply_eq.2 ?_).symm
@@ -107,30 +99,31 @@ private lemma mk₀_comp_map_formClass (c c' : HodgePair.{u} k)
     Functor.CorepresentableBy.freeHomAddEquiv_apply, coprodCorepresentableBy_homEquiv,
     Functor.freeProdToTensorIso_hom, Functor.freeProdToTensor_app_of, FunctorToTypes.prodMk_fst,
     FunctorToTypes.prodMk_snd, Category.comp_id, Category.comp_id]
-  set y' := ((Functor.CorepresentableBy.coyoneda (op c')).freeHomAddEquiv
+  set v := ((Functor.CorepresentableBy.coyoneda (op c')).freeHomAddEquiv
     exteriorAddCommGrp).symm x
-  set y := ((Functor.CorepresentableBy.coyoneda (op c)).freeHomAddEquiv
-    exteriorAddCommGrp).symm (formsBasis c j)
-  have h₁ : y'.app (coprod c' c) (FreeAddCommGroup.of (inl c' c)) =
+  set w := ((Functor.CorepresentableBy.coyoneda (op c)).freeHomAddEquiv
+    exteriorAddCommGrp).symm y
+  have h₁ : v.app (coprod c' c) (FreeAddCommGroup.of (inl c' c)) =
       exteriorAddCommGrp.map (inl c' c) x :=
     Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of _ _ _ _
-  have h₂ : y.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)) =
-      exteriorAddCommGrp.map (inr c' c) (formsBasis c j) :=
+  have h₂ : w.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)) =
+      exteriorAddCommGrp.map (inr c' c) y :=
     Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of _ _ _ _
   -- the tensor maps act on the pure tensor of the two generators factorwise
   refine Eq.trans ?_ (exteriorMulPairing_app_tmul (coprod c' c)
-    (y'.app (coprod c' c) (FreeAddCommGroup.of (inl c' c)))
-    (y.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)))).symm
+    (v.app (coprod c' c) (FreeAddCommGroup.of (inl c' c)))
+    (w.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)))).symm
   rw [h₁, h₂, exteriorAddCommGrp_map_apply, exteriorAddCommGrp_map_apply]
 
-/-- **Leray–Hirsch for forms on a represented Hodge pair.** Over a field `k`, the Leray–Hirsch
-map of `– ⊗ ℤ[h_c]` and the products with the forms of the basis `formsBasis c` is bijective at
+/-- **Leray–Hirsch for forms on a represented Hodge pair.** If `b` is a `k`-basis of the forms on
+`c`, the Leray–Hirsch map of `– ⊗ ℤ[h_c]` and the products with the forms `b j` is bijective at
 `ℤ[h_c']` for every Hodge pair `c'`: every class on `ℤ[h_c'] ⊗ ℤ[h_c]` is, in exactly one way, a
 sum of products of classes on `ℤ[h_c']` with these forms. -/
-theorem bijective_lerayHirsch_formClass (c c' : HodgePair.{u} k) :
+theorem lerayHirsch_formClass_bijective (c c' : HodgePair.{u} k) {J : Type*}
+    (b : Module.Basis J k (ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg))) :
     Function.Bijective (TotalExt.lerayHirsch
       ((objectwiseTensor _).flip.obj (coyoneda.obj (op c) ⋙ AddCommGrpCat.free))
-      (fun j ↦ formClass.{t} c (formsBasis c j)) (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)) := by
+      (fun j ↦ formClass.{t} c (b j)) (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)) := by
   classical
   let e := coprodCorepresentableBy c' c
   have : (coyoneda.obj (op c') ⨯ coyoneda.obj (op c)).IsCorepresentable := e.isCorepresentable
@@ -145,24 +138,21 @@ theorem bijective_lerayHirsch_formClass (c c' : HodgePair.{u} k) :
       TotalExt.{t} ((coyoneda.obj (op c') ⨯ coyoneda.obj (op c)) ⋙ AddCommGrpCat.free)
         exteriorAddCommGrp :=
     (e.freeHomAddEquiv exteriorAddCommGrp).symm.trans TotalExt.addEquivOfProjective
-  let A : (⨁ _ : Module.Basis.ofVectorSpaceIndex k c.baseAlg × Finset c.Index, _) ≃+ ⨁ _, _ :=
-    DFinsupp.mapRange.addEquiv fun _ ↦ α
+  let A : (⨁ _ : J, _) ≃+ ⨁ _, _ := DFinsupp.mapRange.addEquiv fun _ ↦ α
   let LH := TotalExt.lerayHirsch
     ((objectwiseTensor _).flip.obj (coyoneda.obj (op c) ⋙ AddCommGrpCat.free))
-    (fun j ↦ formClass.{t} c (formsBasis c j)) (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)
+    (fun j ↦ formClass.{t} c (b j)) (coyoneda.obj (op c') ⋙ AddCommGrpCat.free)
   let pull := TotalExt.comp.{t} (TotalExt.mk₀ π.hom) (Z := exteriorAddCommGrp)
   -- in these terms the Leray–Hirsch map is `formsProd`
-  have key (j : Module.Basis.ofVectorSpaceIndex k c.baseAlg × Finset c.Index)
-      (x : ExteriorAlgebra c'.baseAlg (c'.Index → c'.baseAlg)) :
+  have key (j : J) (x : ExteriorAlgebra c'.baseAlg (c'.Index → c'.baseAlg)) :
       (pull.comp (LH.comp A.toAddMonoidHom)) (DirectSum.of _ j x) =
-        (β.toAddMonoidHom.comp (formsProd c' c (formsBasis c)).toAddMonoidHom)
-          (DirectSum.of _ j x) := by
+        (β.toAddMonoidHom.comp (formsProd c' c b).toAddMonoidHom) (DirectSum.of _ j x) := by
     have hA : A (DirectSum.of _ j x) = DirectSum.of _ j (α x) :=
       DFinsupp.mapRange_single (hf := fun _ ↦ map_zero α)
-    have hψ : formsProd c' c (formsBasis c) (DirectSum.of _ j x) =
+    have hψ : formsProd c' c b (DirectSum.of _ j x) =
         ExteriorAlgebra.semilinearMap (inl c' c).mod x *
-          ExteriorAlgebra.semilinearMap (inr c' c).mod (formsBasis c j) :=
-      formsProd_lof c' c _ j x
+          ExteriorAlgebra.semilinearMap (inr c' c).mod (b j) :=
+      formsProd_of c' c _ j x
     simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, LinearMap.toAddMonoidHom_coe,
       hA, hψ]
     have hα : α x = TotalExt.mk₀
@@ -172,12 +162,13 @@ theorem bijective_lerayHirsch_formClass (c c' : HodgePair.{u} k) :
       TotalExt.addEquivOfProjective_apply _
     dsimp only [LH, pull]
     rw [hα, hβ, TotalExt.lerayHirsch_of]
-    exact mk₀_comp_map_formClass c c' j x
-  have h : pull ∘ LH ∘ A = β ∘ formsProd c' c (formsBasis c) :=
+    exact mk₀_comp_map_formClass c c' x (b j)
+  have h : pull ∘ LH ∘ A = β ∘ formsProd c' c b :=
     funext (DFunLike.congr_fun (DirectSum.addHom_ext key))
-  have hb := β.bijective.comp (bijective_formsProd c' c)
+  have hb := β.bijective.comp (formsProd_bijective c' c b)
   rw [← h] at hb
   exact (Function.Bijective.of_comp_iff _ A.bijective).1
-    (((bijective_comp_mk₀_freeProdToTensorIso c c').of_comp_iff' _).1 hb)
+    ((((isExtEquivFor_iff_bijective_totalExt_mk₀_comp _).1
+      (isExtEquivFor_of_isIso π.hom)).of_comp_iff' _).1 hb)
 
 end TauCeti.CommAlgCat.HodgePair

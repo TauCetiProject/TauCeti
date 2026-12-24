@@ -9,12 +9,11 @@ public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
-public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.Algebra.DirectSum.Finsupp
 public import Mathlib.Algebra.DirectSum.Module
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basis
+import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 
 /-!
 # Coproducts of Hodge pairs
@@ -35,11 +34,11 @@ product of the functors corepresented by `P` and by `Q`.
   `TauCeti.CommAlgCat.HodgePair.coprod_hom_ext`.
 * `TauCeti.CommAlgCat.HodgePair.coprodCorepresentableBy P Q`: `coprod P Q` corepresents
   `coyoneda.obj (op P) ⨯ coyoneda.obj (op Q)`, with `coprodCorepresentableBy_homEquiv`.
-* `TauCeti.CommAlgCat.HodgePair.formsBasis X`: over a field `K`, the `K`-basis `aᵢ • e_S` of the
-  forms `⋀_A A^ι` built from a `K`-basis `a` of `A` and the wedge basis `e_S`.
-* `TauCeti.CommAlgCat.HodgePair.bijective_formsProd`: over a field, every form on `coprod P Q` is,
-  in exactly one way, a sum of products of a form on `P` with a form of the basis
-  `formsBasis Q` of the forms on `Q` (`TauCeti.CommAlgCat.HodgePair.formsProd`).
+* `TauCeti.CommAlgCat.HodgePair.formsProd P Q b`: the map `⨁_j ⋀P ⟶ ⋀(coprod P Q)` of products
+  with the forms `b j` on `Q` (`formsProd_of`).
+* `TauCeti.CommAlgCat.HodgePair.formsProd_bijective`: if `b` is a `k`-basis of the forms on `Q`,
+  every form on `coprod P Q` is, in exactly one way, a sum of products of forms on `P` with the
+  forms `b j`.
 
 ## Provenance
 
@@ -52,7 +51,7 @@ descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PB
 
 public section
 
-open CategoryTheory Limits Opposite TensorProduct
+open CategoryTheory DirectSum Limits Opposite TensorProduct
 
 universe u
 
@@ -80,12 +79,12 @@ theorem coprod_Index : (coprod P Q).Index = (P.Index ⊕ₗ Q.Index) :=
   (rfl)
 
 /-- On algebras, the inclusion `A ⟶ A ⊗[k] B`, `a ↦ a ⊗ 1`. -/
-noncomputable abbrev inlAlg : P.baseAlg ⟶ (coprod P Q).baseAlg :=
+private noncomputable abbrev inlAlg : P.baseAlg ⟶ (coprod P Q).baseAlg :=
   _root_.CommAlgCat.ofHom (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := P.baseAlg)
     (B := Q.baseAlg))
 
 /-- On algebras, the inclusion `B ⟶ A ⊗[k] B`, `b ↦ 1 ⊗ b`. -/
-noncomputable abbrev inrAlg : Q.baseAlg ⟶ (coprod P Q).baseAlg :=
+private noncomputable abbrev inrAlg : Q.baseAlg ⟶ (coprod P Q).baseAlg :=
   _root_.CommAlgCat.ofHom (Algebra.TensorProduct.includeRight (R := k) (A := P.baseAlg)
     (B := Q.baseAlg))
 
@@ -116,14 +115,18 @@ theorem inr_alg_hom_apply (b : Q.baseAlg) :
   (rfl)
 
 /-- `inl P Q` sends the basis vector `e_i` to `e_(inl i)`. -/
+@[simp]
 theorem inl_mod_single (i : P.Index) :
-    (inl P Q).mod (Pi.single i 1) = Pi.single (toLex (Sum.inl i)) 1 :=
+    (inl P Q).mod (Pi.single i 1) =
+      Pi.single (M := fun _ : (coprod P Q).Index ↦ (coprod P Q).baseAlg) (toLex (Sum.inl i)) 1 :=
   (congrArg (inl P Q).mod (Pi.basisFun_apply P.baseAlg P.Index i).symm).trans
     ((Pi.basisFun P.baseAlg P.Index).semilinearMapEquivFun_symm_apply_basis _ _ _ i)
 
 /-- `inr P Q` sends the basis vector `e_i` to `e_(inr i)`. -/
+@[simp]
 theorem inr_mod_single (i : Q.Index) :
-    (inr P Q).mod (Pi.single i 1) = Pi.single (toLex (Sum.inr i)) 1 :=
+    (inr P Q).mod (Pi.single i 1) =
+      Pi.single (M := fun _ : (coprod P Q).Index ↦ (coprod P Q).baseAlg) (toLex (Sum.inr i)) 1 :=
   (congrArg (inr P Q).mod (Pi.basisFun_apply Q.baseAlg Q.Index i).symm).trans
     ((Pi.basisFun Q.baseAlg Q.Index).semilinearMapEquivFun_symm_apply_basis _ _ _ i)
 
@@ -133,7 +136,8 @@ variable {P Q} {R : HodgePair k}
 
 /-- On algebras, the product map `A ⊗[k] B ⟶ C`, `a ⊗ b ↦ f a * g b`, of the components of
 `f : P ⟶ R` and `g : Q ⟶ R`. -/
-noncomputable abbrev coprodDescAlg (f : P ⟶ R) (g : Q ⟶ R) : (coprod P Q).baseAlg ⟶ R.baseAlg :=
+private noncomputable abbrev coprodDescAlg (f : P ⟶ R) (g : Q ⟶ R) :
+    (coprod P Q).baseAlg ⟶ R.baseAlg :=
   _root_.CommAlgCat.ofHom (Algebra.TensorProduct.productMap f.alg.hom g.alg.hom)
 
 /-- The morphism out of `coprod P Q` with components `f : P ⟶ R` and `g : Q ⟶ R`: the product
@@ -152,6 +156,7 @@ theorem coprodDesc_alg_hom_tmul (f : P ⟶ R) (g : Q ⟶ R) (a : P.baseAlg) (b :
 
 /-- `coprodDesc f g` sends the basis vector `e_j` to `f e_i` if `j = inl i` and to `g e_i` if
 `j = inr i`. -/
+@[simp]
 theorem coprodDesc_mod_single (f : P ⟶ R) (g : Q ⟶ R) (j : (coprod P Q).Index) :
     (coprodDesc f g).mod (Pi.single j 1) =
       Sum.elim (fun i ↦ f.mod (Pi.single i 1)) (fun i ↦ g.mod (Pi.single i 1)) (ofLex j) :=
@@ -159,32 +164,55 @@ theorem coprodDesc_mod_single (f : P ⟶ R) (g : Q ⟶ R) (j : (coprod P Q).Inde
       (Pi.basisFun_apply (coprod P Q).baseAlg (coprod P Q).Index j).symm).trans
     ((Pi.basisFun _ _).semilinearMapEquivFun_symm_apply_basis _ _ _ j)
 
+/-- `coprodDesc f g` sends the basis vector `e_(inl i)` to `f e_i`. -/
+@[simp]
+theorem coprodDesc_mod_single_inl (f : P ⟶ R) (g : Q ⟶ R) (i : P.Index) :
+    (coprodDesc f g).mod (Pi.single (M := fun _ : (coprod P Q).Index ↦ (coprod P Q).baseAlg)
+      (toLex (Sum.inl i)) 1) = f.mod (Pi.single i 1) :=
+  (coprodDesc_mod_single f g _).trans (Sum.elim_inl _ _ i)
+
+/-- `coprodDesc f g` sends the basis vector `e_(inr i)` to `g e_i`. -/
+@[simp]
+theorem coprodDesc_mod_single_inr (f : P ⟶ R) (g : Q ⟶ R) (i : Q.Index) :
+    (coprodDesc f g).mod (Pi.single (M := fun _ : (coprod P Q).Index ↦ (coprod P Q).baseAlg)
+      (toLex (Sum.inr i)) 1) = g.mod (Pi.single i 1) :=
+  (coprodDesc_mod_single f g _).trans (Sum.elim_inr _ _ i)
+
 @[reassoc (attr := simp)]
 theorem inl_coprodDesc (f : P ⟶ R) (g : Q ⟶ R) : inl P Q ≫ coprodDesc f g = f := by
-  refine hom_ext (_root_.CommAlgCat.hom_ext ?_) fun i ↦ ?_
-  · exact Algebra.TensorProduct.productMap_left f.alg.hom g.alg.hom
-  · rw [comp_mod_apply, inl_mod_single]
-    exact coprodDesc_mod_single f g (toLex (Sum.inl i))
+  refine hom_ext (_root_.CommAlgCat.hom_ext (AlgHom.ext fun a ↦ ?_)) fun i ↦ ?_
+  · rw [comp_alg, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, inl_alg_hom_apply,
+      coprodDesc_alg_hom_tmul, map_one, mul_one]
+  · rw [comp_mod_apply, inl_mod_single, coprodDesc_mod_single_inl]
 
 @[reassoc (attr := simp)]
 theorem inr_coprodDesc (f : P ⟶ R) (g : Q ⟶ R) : inr P Q ≫ coprodDesc f g = g := by
-  refine hom_ext (_root_.CommAlgCat.hom_ext ?_) fun i ↦ ?_
-  · exact Algebra.TensorProduct.productMap_right f.alg.hom g.alg.hom
-  · rw [comp_mod_apply, inr_mod_single]
-    exact coprodDesc_mod_single f g (toLex (Sum.inr i))
+  refine hom_ext (_root_.CommAlgCat.hom_ext (AlgHom.ext fun a ↦ ?_)) fun i ↦ ?_
+  · rw [comp_alg, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, inr_alg_hom_apply,
+      coprodDesc_alg_hom_tmul, map_one, one_mul]
+  · rw [comp_mod_apply, inr_mod_single, coprodDesc_mod_single_inr]
 
 /-- Two morphisms out of `coprod P Q` agree if they agree after `inl P Q` and after `inr P Q`. -/
+@[ext]
 theorem coprod_hom_ext {φ ψ : coprod P Q ⟶ R} (h₁ : inl P Q ≫ φ = inl P Q ≫ ψ)
     (h₂ : inr P Q ≫ φ = inr P Q ≫ ψ) : φ = ψ := by
-  refine hom_ext (_root_.CommAlgCat.hom_ext (Algebra.TensorProduct.ext ?_ ?_)) fun j ↦ ?_
-  · exact congrArg (fun h ↦ h.alg.hom) h₁
-  · exact congrArg (fun h ↦ h.alg.hom) h₂
-  · rcases j with i | i
+  -- `Algebra.TensorProduct.ext` applies because the algebra of `coprod P Q` is, by definition,
+  -- `P.baseAlg ⊗[k] Q.baseAlg`
+  refine hom_ext (_root_.CommAlgCat.hom_ext (Algebra.TensorProduct.ext
+    (AlgHom.ext fun a ↦ ?_) (AlgHom.ext fun b ↦ ?_))) fun j ↦ ?_
+  · have h := congrArg (fun h ↦ h.alg.hom a) h₁
+    simp only [comp_alg, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, inl_alg_hom_apply] at h
+    exact h
+  · have h := congrArg (fun h ↦ h.alg.hom b) h₂
+    simp only [comp_alg, _root_.CommAlgCat.hom_comp, AlgHom.comp_apply, inr_alg_hom_apply] at h
+    exact h
+  · -- the index set of `coprod P Q` is, by definition, `P.Index ⊕ₗ Q.Index`
+    obtain ⟨i | i, rfl⟩ := (toLex : P.Index ⊕ Q.Index ≃ P.Index ⊕ₗ Q.Index).surjective j
     · have h := congrArg (fun h ↦ h.mod (Pi.single i 1)) h₁
-      simp only [comp_mod_apply, inl_mod_single] at h
+      rw [comp_mod_apply, comp_mod_apply, inl_mod_single] at h
       exact h
     · have h := congrArg (fun h ↦ h.mod (Pi.single i 1)) h₂
-      simp only [comp_mod_apply, inr_mod_single] at h
+      rw [comp_mod_apply, comp_mod_apply, inr_mod_single] at h
       exact h
 
 end Desc
@@ -206,17 +234,9 @@ noncomputable def coprodCorepresentableBy :
         ((FunctorToTypes.prodMk_snd _ _).trans (inr_coprodDesc _ _)) }
   homEquiv_comp φ g := by
     dsimp only [Equiv.coe_fn_mk]
-    refine FunctorToTypes.prod_ext' _ _ _ _ _ ?_ ?_
-    · refine (FunctorToTypes.prodMk_fst _ _).trans <| (Category.assoc _ _ _).symm.trans
-        ((congrArg (· ≫ φ) (FunctorToTypes.prodMk_fst (F := coyoneda.obj (op P))
-          (G := coyoneda.obj (op Q)) (inl P Q ≫ g) (inr P Q ≫ g)).symm).trans ?_)
-      exact (NatTrans.naturality_apply
-        (Limits.prod.fst (X := coyoneda.obj (op P)) (Y := coyoneda.obj (op Q))) φ _).symm
-    · refine (FunctorToTypes.prodMk_snd _ _).trans <| (Category.assoc _ _ _).symm.trans
-        ((congrArg (· ≫ φ) (FunctorToTypes.prodMk_snd (F := coyoneda.obj (op P))
-          (G := coyoneda.obj (op Q)) (inl P Q ≫ g) (inr P Q ≫ g)).symm).trans ?_)
-      exact (NatTrans.naturality_apply
-        (Limits.prod.snd (X := coyoneda.obj (op P)) (Y := coyoneda.obj (op Q))) φ _).symm
+    -- `(coyoneda.obj _).map φ` is composition with `φ`, by definition of `coyoneda`
+    exact (congrArg₂ FunctorToTypes.prodMk (Category.assoc _ _ _).symm
+      (Category.assoc _ _ _).symm).trans (FunctorToTypes.map_prodMk φ _ _).symm
 
 /-- The corepresentation sends `φ : coprod P Q ⟶ R` to the pair `(inl P Q ≫ φ, inr P Q ≫ φ)`. -/
 theorem coprodCorepresentableBy_homEquiv {R : HodgePair k} (φ : coprod P Q ⟶ R) :
@@ -256,105 +276,115 @@ private lemma exists_semilinearMap_inl_mul_inr (S : Finset P.Index) (T : Finset 
   exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := (coprod P Q).Index) _ ⟨_, rfl⟩
     ⟨_, rfl⟩ h⟩
 
-end Forms
+/-- The `k`-linear map `⋀X ⟶ ⋀Y` of functoriality along a morphism `f : X ⟶ Y`. -/
+private noncomputable def formsMap {X Y : HodgePair k} (f : X ⟶ Y) :
+    ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg) →ₗ[k]
+      ExteriorAlgebra Y.baseAlg (Y.Index → Y.baseAlg) :=
+  (exteriorAlg.map f).hom.toLinearMap
 
-section Field
+private lemma formsMap_apply {X Y : HodgePair k} (f : X ⟶ Y)
+    (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
+    formsMap f x = ExteriorAlgebra.semilinearMap f.mod x :=
+  exteriorAlg_map_hom_apply f x
 
-open DirectSum
+/-- The products of the basis forms of `P` and of `Q` are a basis of the forms on `coprod P Q` over
+its algebra: up to signs, they are the basis forms of `coprod P Q`. -/
+private lemma exists_basis_mul : ∃ B : Module.Basis (Finset P.Index × Finset Q.Index)
+    (coprod P Q).baseAlg
+    (ExteriorAlgebra (coprod P Q).baseAlg ((coprod P Q).Index → (coprod P Q).baseAlg)),
+    ∀ S T, B (S, T) = ExteriorAlgebra.semilinearMap (inl P Q).mod
+        ((Pi.basisFun P.baseAlg P.Index).ExteriorAlgebra S) *
+      ExteriorAlgebra.semilinearMap (inr P Q).mod
+        ((Pi.basisFun Q.baseAlg Q.Index).ExteriorAlgebra T) := by
+  choose ε hε using exists_semilinearMap_inl_mul_inr P Q
+  let σ : Finset (coprod P Q).Index ≃ Finset P.Index × Finset Q.Index := Finset.sumEquiv.toEquiv
+  refine ⟨((Pi.basisFun (coprod P Q).baseAlg (coprod P Q).Index).ExteriorAlgebra.reindex
+    σ).unitsSMul fun x ↦ Units.map (Int.castRingHom _).toMonoidHom (ε x.1 x.2), fun S T ↦ ?_⟩
+  -- a unit of `ℤ` acts through its image in the algebra
+  rw [hε, Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply, Units.smul_def, Units.smul_def,
+    Units.coe_map]
+  exact Int.cast_smul_eq_zsmul _ _ _
 
-variable {K : Type u} [Field K]
+/-- The product map `⋀P ⊗[k] ⋀Q ⟶ ⋀(coprod P Q)`, `x ⊗ y ↦ inl_* x * inr_* y`, is bijective: in
+the wedge bases it is `(⨁_S A) ⊗[k] (⨁_T B) ≅ ⨁_(S, T) A ⊗[k] B`. -/
+private lemma lift_mul_bijective : Function.Bijective (TensorProduct.lift
+    ((LinearMap.mul k _).compl₁₂ (formsMap (inl P Q)) (formsMap (inr P Q)))) := by
+  obtain ⟨B, hB⟩ := exists_basis_mul P Q
+  let bP := (Pi.basisFun P.baseAlg P.Index).ExteriorAlgebra
+  let bQ := (Pi.basisFun Q.baseAlg Q.Index).ExteriorAlgebra
+  let e₁ := TensorProduct.congr (bP.repr.restrictScalars k) (bQ.repr.restrictScalars k) ≪≫ₗ
+    finsuppTensorFinsupp k k P.baseAlg Q.baseAlg _ _
+  let e₂ := B.repr.symm.restrictScalars k
+  let e := e₁ ≪≫ₗ e₂
+  -- the value of `e₁` on the product of the forms `a • e_S` and `b • e_T`
+  have he₁ (S : Finset P.Index) (T : Finset Q.Index) (a : P.baseAlg) (b : Q.baseAlg) :
+      e₁ (bP.repr.symm (Finsupp.single S a) ⊗ₜ bQ.repr.symm (Finsupp.single T b)) =
+        Finsupp.single (S, T) (a ⊗ₜ b) := by
+    simp only [e₁, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+      LinearEquiv.restrictScalars_apply, LinearEquiv.apply_symm_apply, finsuppTensorFinsupp_single]
+  suffices h : TensorProduct.lift ((LinearMap.mul k _).compl₁₂ (formsMap (inl P Q))
+      (formsMap (inr P Q))) = e.toLinearMap from h ▸ e.bijective
+  refine TensorProduct.ext' fun x y ↦ ?_
+  obtain ⟨u, rfl⟩ := bP.repr.symm.surjective x
+  obtain ⟨v, rfl⟩ := bQ.repr.symm.surjective y
+  induction u using Finsupp.induction_linear with
+  | zero => simp only [map_zero, TensorProduct.zero_tmul]
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, h₁, h₂]
+  | single S a =>
+    induction v using Finsupp.induction_linear with
+    | zero => simp only [map_zero, TensorProduct.tmul_zero]
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
+    | single T b =>
+      refine Eq.trans ?_ ((congrArg e₂ (he₁ S T a b)).trans (B.repr_symm_single _ _)).symm
+      rw [hB, TensorProduct.lift.tmul, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        formsMap_apply, formsMap_apply, bP.repr_symm_single, bQ.repr_symm_single,
+        ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_smul, smul_mul_smul_comm]
+      -- the scalars: `(a ⊗ 1) * (1 ⊗ b) = a ⊗ b`
+      exact congrArg (· • _) ((Algebra.TensorProduct.tmul_mul_tmul a 1 1 b).trans
+        (by rw [mul_one, one_mul]))
 
-/-- The `K`-basis `a_i • e_S` of the forms `⋀_A A^ι` on a Hodge pair `X = (A, A^ι)` over a field
-`K`, built from a `K`-basis `a` of `A` and the wedge basis `e_S` of `⋀_A A^ι` over `A`. -/
-noncomputable def formsBasis (X : HodgePair K) :
-    Module.Basis (Module.Basis.ofVectorSpaceIndex K X.baseAlg × Finset X.Index) K
-      (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :=
-  (Module.Basis.ofVectorSpace K X.baseAlg).smulTower (Pi.basisFun X.baseAlg X.Index).ExteriorAlgebra
-
-variable (P Q : HodgePair K)
-
-/-- The `K`-linear map `⨁_j ⋀P ⟶ ⋀(coprod P Q)` sending `x` in the summand `j` to the product of
+/-- The `k`-linear map `⨁_j ⋀P ⟶ ⋀(coprod P Q)` sending `x` in the summand `j` to the product of
 `x`, carried along `inl P Q`, with `b j`, carried along `inr P Q`. -/
 noncomputable def formsProd {J : Type*} [DecidableEq J]
     (b : J → ExteriorAlgebra Q.baseAlg (Q.Index → Q.baseAlg)) :
-    (⨁ _ : J, ExteriorAlgebra P.baseAlg (P.Index → P.baseAlg)) →ₗ[K]
+    (⨁ _ : J, ExteriorAlgebra P.baseAlg (P.Index → P.baseAlg)) →ₗ[k]
       ExteriorAlgebra (coprod P Q).baseAlg ((coprod P Q).Index → (coprod P Q).baseAlg) :=
-  DirectSum.toModule K J _ fun j ↦
-    { toFun x := ExteriorAlgebra.semilinearMap (inl P Q).mod x *
-        ExteriorAlgebra.semilinearMap (inr P Q).mod (b j)
-      map_add' x y := by rw [map_add, add_mul]
-      map_smul' r x := by
-        -- `inl P Q` is a map of `K`-algebras, so it fixes the scalars from `K`
-        rw [← algebraMap_smul P.baseAlg r x, ExteriorAlgebra.semilinearMap_smul, RingHom.id_apply,
-          smul_mul_assoc, ← algebraMap_smul (coprod P Q).baseAlg r]
-        exact congrArg (· • _) ((inl P Q).alg.hom.commutes r) }
+  DirectSum.toModule k J _ fun j ↦
+    (LinearMap.mulRight k (ExteriorAlgebra.semilinearMap (inr P Q).mod (b j))).comp
+      (formsMap (inl P Q))
 
 /-- `formsProd P Q b` sends `x` in the summand `j` to `inl_* x * inr_* (b j)`. -/
-theorem formsProd_lof {J : Type*} [DecidableEq J]
+@[simp]
+theorem formsProd_of {J : Type*} [DecidableEq J]
     (b : J → ExteriorAlgebra Q.baseAlg (Q.Index → Q.baseAlg)) (j : J)
     (x : ExteriorAlgebra P.baseAlg (P.Index → P.baseAlg)) :
-    formsProd P Q b (DirectSum.lof K J _ j x) =
+    formsProd P Q b (DirectSum.of _ j x) =
       ExteriorAlgebra.semilinearMap (inl P Q).mod x *
         ExteriorAlgebra.semilinearMap (inr P Q).mod (b j) := by
-  unfold formsProd
-  rw [DirectSum.toModule_lof]
-  -- the summand map is a bundled linear map whose underlying function is the product above
-  rfl
+  rw [formsProd, ← DirectSum.lof_eq_of k, DirectSum.toModule_lof, LinearMap.comp_apply,
+    LinearMap.mulRight_apply, formsMap_apply]
 
-open scoped Classical in
-/-- **Forms on a coproduct.** Over a field `K`, the forms on `coprod P Q` are, through
-`formsProd`, the sums of products of forms on `P` with the basis `formsBasis Q` of the forms on
-`Q`, each in one way. -/
-theorem bijective_formsProd : Function.Bijective (formsProd P Q (formsBasis Q)) := by
-  classical
-  choose ε hε using exists_semilinearMap_inl_mul_inr P Q
-  -- index the `K`-basis of `⨁_j ⋀P` by `(j, (i', S))` and that of `⋀(coprod P Q)` by
-  -- `((i', i), U)`, using the tensor product basis of `A ⊗[K] B`
-  let B₁ := (Finsupp.basis fun _ : Module.Basis.ofVectorSpaceIndex K Q.baseAlg × Finset Q.Index ↦
-    formsBasis P).map (finsuppLEquivDirectSum K _ _)
-  let a : Module.Basis _ K (coprod P Q).baseAlg :=
-    (Module.Basis.ofVectorSpace K P.baseAlg).tensorProduct (Module.Basis.ofVectorSpace K Q.baseAlg)
-  let B₂ := a.smulTower (Pi.basisFun (coprod P Q).baseAlg (coprod P Q).Index).ExteriorAlgebra
-  let σ : (Σ _ : Module.Basis.ofVectorSpaceIndex K Q.baseAlg × Finset Q.Index,
-      Module.Basis.ofVectorSpaceIndex K P.baseAlg × Finset P.Index) ≃
-      (Module.Basis.ofVectorSpaceIndex K P.baseAlg × Module.Basis.ofVectorSpaceIndex K Q.baseAlg) ×
-        Finset (coprod P Q).Index :=
-    { toFun x := ((x.2.1, x.1.1), x.2.2.disjSum x.1.2)
-      invFun y := ⟨(y.1.2, y.2.toRight), (y.1.1, y.2.toLeft)⟩
-      left_inv := by rintro ⟨⟨i, T⟩, i', S⟩; simp
-      right_inv := by rintro ⟨⟨i', i⟩, U⟩; exact Prod.ext rfl Finset.toLeft_disjSum_toRight }
-  let w : (Module.Basis.ofVectorSpaceIndex K P.baseAlg ×
-      Module.Basis.ofVectorSpaceIndex K Q.baseAlg) × Finset (coprod P Q).Index → Kˣ :=
-    fun y ↦ Units.map (Int.castRingHom K).toMonoidHom (ε (σ.symm y).2.2 (σ.symm y).1.2)
-  suffices h : formsProd P Q (formsBasis Q) = (B₁.equiv (B₂.unitsSMul w) σ).toLinearMap by
-    rw [h]
-    exact (B₁.equiv (B₂.unitsSMul w) σ).bijective
-  refine B₁.ext fun ⟨⟨i, T⟩, i', S⟩ ↦ ?_
-  rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Module.Basis.unitsSMul_apply]
-  simp only [B₁, B₂, a, w, σ, Module.Basis.map_apply, Finsupp.coe_basis,
-    finsuppLEquivDirectSum_single, formsProd_lof, formsBasis, Module.Basis.smulTower_apply,
-    ExteriorAlgebra.semilinearMap_smul, smul_mul_smul_comm, hε, Equiv.coe_fn_mk,
-    Equiv.coe_fn_symm_mk]
-  rw [Finset.toLeft_disjSum, Finset.toRight_disjSum]
-  -- `S.disjSum T` is a finset of `P.Index ⊕ Q.Index` read in `(coprod P Q).Index`, so `rw` cannot
-  -- see through the basis vector it indexes: take the value of the basis by `congrArg`, then
-  -- generalize the basis vector
-  refine Eq.trans ?_ (congrArg (_ • ·) (Module.Basis.smulTower_apply _ _ ((i', i), _)).symm)
-  dsimp only
-  generalize (Pi.basisFun (coprod P Q).baseAlg (coprod P Q).Index).ExteriorAlgebra (S.disjSum T) = e
-  -- the scalars: `(a ⊗ 1) * (1 ⊗ b) = a ⊗ b`, which is the tensor product basis vector
-  have hxy : ((inl P Q).alg.hom (Module.Basis.ofVectorSpace K P.baseAlg i') *
-      (inr P Q).alg.hom (Module.Basis.ofVectorSpace K Q.baseAlg i) : (coprod P Q).baseAlg) =
-      a (i', i) :=
-    ((Algebra.TensorProduct.tmul_mul_tmul _ _ _ _).trans (by rw [mul_one, one_mul])).trans
-      (Module.Basis.tensorProduct_apply _ _ _ _).symm
-  -- the sign: a unit of `ℤ` acts through its image in `K`
-  have hu (v : ExteriorAlgebra (coprod P Q).baseAlg ((coprod P Q).Index → (coprod P Q).baseAlg)) :
-      Units.map (Int.castRingHom K).toMonoidHom (ε S T) • v = ε S T • v := by
-    rw [Units.smul_def, Units.smul_def, Units.coe_map]
-    exact Int.cast_smul_eq_zsmul K _ v
-  exact (congrArg (· • (ε S T • e)) hxy).trans ((smul_comm _ _ _).trans (hu _).symm)
+/-- **Forms on a coproduct.** If `b` is a `k`-basis of the forms on `Q`, the forms on `coprod P Q`
+are, through `formsProd`, the sums of products of forms on `P` with the forms `b j`, each in one
+way. -/
+theorem formsProd_bijective {J : Type*} [DecidableEq J]
+    (b : Module.Basis J k (ExteriorAlgebra Q.baseAlg (Q.Index → Q.baseAlg))) :
+    Function.Bijective (formsProd P Q b) := by
+  let e := (finsuppLEquivDirectSum k (ExteriorAlgebra P.baseAlg (P.Index → P.baseAlg)) J).symm ≪≫ₗ
+    (TensorProduct.equivFinsuppOfBasisRight b).symm
+  have h : formsProd P Q b = (TensorProduct.lift ((LinearMap.mul k _).compl₁₂
+      (formsMap (inl P Q)) (formsMap (inr P Q)))).comp e.toLinearMap := by
+    refine DirectSum.linearMap_ext k fun j ↦ LinearMap.ext fun x ↦ ?_
+    have he : e (DirectSum.lof k J _ j x) = x ⊗ₜ b j := by
+      rw [← finsuppLEquivDirectSum_single, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+        TensorProduct.equivFinsuppOfBasisRight_symm_apply,
+        Finsupp.sum_single_index (TensorProduct.zero_tmul _ (b j))]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, he, DirectSum.lof_eq_of, formsProd_of, TensorProduct.lift.tmul,
+      LinearMap.compl₁₂_apply, LinearMap.mul_apply', formsMap_apply, formsMap_apply]
+  rw [h, LinearMap.coe_comp]
+  exact (lift_mul_bijective P Q).comp e.bijective
 
-end Field
+end Forms
 
 end TauCeti.CommAlgCat.HodgePair
