@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Metzler
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Topology.Order.ProjIcc
 
@@ -305,10 +306,10 @@ theorem hasDerivAt_propagator_right_apply (hQ : Continuous Q) (s t : ℝ) (i j :
 forward equation at every time `t`. -/
 theorem hasDerivAt_vecMul_propagator (hQ : Continuous Q) (p : S → ℝ) (s t : ℝ) :
     HasDerivAt (fun t ↦ p ᵥ* propagator Q s t) ((p ᵥ* propagator Q s t) ᵥ* Q t) t := by
-  rw [vecMul_vecMul, hasDerivAt_pi]
-  intro j
-  simp only [vecMul_apply_eq_sum]
-  exact HasDerivAt.fun_sum fun i _ ↦ (hasDerivAt_propagator_right_apply hQ s t i j).const_mul (p i)
+  simpa only [mulVec_transpose, mulVec_zero, add_zero, vecMul_vecMul] using
+    Matrix.hasDerivAt_mulVec_of_entries (A := fun t ↦ (propagator Q s t)ᵀ)
+      (A' := (propagator Q s t * Q t)ᵀ)
+      (fun i j ↦ hasDerivAt_propagator_right_apply hQ s t j i) (hasDerivAt_const t p)
 
 /-- **The backward equation.** For continuous rates, `s ↦ P(s, t)` has derivative
 `-Q(s) P(s, t)` at every time `s`, entry by entry. -/
