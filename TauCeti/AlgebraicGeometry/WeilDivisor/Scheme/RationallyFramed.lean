@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Core
 public import Mathlib.CategoryTheory.Discrete.Basic
+public import Mathlib.CategoryTheory.Subobject.MonoOver
+public import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
 
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
@@ -42,6 +46,8 @@ When `H¹(X, 𝒪_X)` is finite-dimensional, its Euler-characteristic degree is 
 
 * `TauCeti.AlgebraicGeometry.RationallyFramedLineBundle`: rationally framed line bundles, with
   their groupoid structure; morphisms are unique when they exist.
+* `RationallyFramedLineBundle.genericFrame` and `RationallyFramedLineBundle.ofGenericFrame`:
+  mutually inverse conversions between mono frames and generic-stalk trivializations.
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.toRationallyFramedLineBundle`: the framed sheaf
   `(𝒪_X(D), ι_D)` of a Weil divisor.
 * `RationallyFramedLineBundle.exists_nonempty_iso_toRationallyFramedLineBundle` and
@@ -54,7 +60,10 @@ When `H¹(X, 𝒪_X)` is finite-dimensional, its Euler-characteristic degree is 
   discrete groupoid of Weil divisors.
 * `TauCeti.AlgebraicGeometry.RationallyFramedLineBundle.ofIdele` and
   `RationallyFramedLineBundle.eulerDegree_toInvertibleSheaf_ofIdele`: the rationally framed line
-  bundle of an idele and its degree.
+  bundle of an idele and its degree. Every framed bundle comes from an idele
+  (`RationallyFramedLineBundle.exists_nonempty_iso_ofIdele`); two ideles give isomorphic bundles
+  exactly when their quotient is a unit idele
+  (`RationallyFramedLineBundle.nonempty_iso_ofIdele_iff`).
 
 ## References
 
@@ -64,7 +73,7 @@ When `H¹(X, 𝒪_X)` is finite-dimensional, its Euler-characteristic degree is 
 
 public section
 
-open CategoryTheory AlgebraicGeometry Order
+open CategoryTheory AlgebraicGeometry Order TopologicalSpace Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -76,87 +85,44 @@ noncomputable section
 *frame*, a monomorphism from it into the sheaf `𝒦_X` of rational functions. When `X` is integral,
 `𝒦_X` is the constant sheaf `K(X)`, and a frame amounts to a `K(X)`-linear isomorphism of the
 generic stalk of the line bundle with `K(X)`. -/
-structure RationallyFramedLineBundle (X : Scheme.{u}) [IrreducibleSpace X] where
-  /-- The underlying `𝒪_X`-module. -/
-  obj : X.Modules
-  [isInvertible : SheafOfModules.isInvertible X obj]
-  /-- The frame, an embedding of the line bundle into the rational functions. -/
-  frame : obj ⟶ Scheme.rationalFunctions X
-  [mono_frame : Mono frame]
+abbrev RationallyFramedLineBundle (X : Scheme.{u}) [IrreducibleSpace X] :=
+  Core (ObjectProperty.FullSubcategory fun L : MonoOver (Scheme.rationalFunctions X) ↦
+    SheafOfModules.isInvertible X L.obj.left)
 
 namespace RationallyFramedLineBundle
 
-attribute [instance] isInvertible mono_frame
-
 variable {X : Scheme.{u}} [IrreducibleSpace X]
 
-/-- A morphism of rationally framed line bundles: an isomorphism of the underlying modules which
-is compatible with the frames. -/
-@[ext]
-structure Hom (L L' : RationallyFramedLineBundle X) where
-  /-- The underlying isomorphism of modules. -/
-  iso : L.obj ≅ L'.obj
-  iso_hom_frame : iso.hom ≫ L'.frame = L.frame
+/-- The underlying module sheaf of a rationally framed line bundle. -/
+abbrev obj (L : RationallyFramedLineBundle X) : X.Modules := L.of.obj.obj.left
 
-attribute [reassoc (attr := simp)] Hom.iso_hom_frame
+instance isInvertible (L : RationallyFramedLineBundle X) :
+    SheafOfModules.isInvertible X L.obj := L.of.property
 
-/-- There is at most one morphism between two rationally framed line bundles, since the frame of
-the target is a monomorphism. -/
-instance (L L' : RationallyFramedLineBundle X) : Subsingleton (Hom L L') :=
-  ⟨fun φ ψ ↦ Hom.ext <| Iso.ext <| (cancel_mono L'.frame).mp <|
-    φ.iso_hom_frame.trans ψ.iso_hom_frame.symm⟩
+/-- The embedding of a rationally framed line bundle into the rational functions. -/
+abbrev frame (L : RationallyFramedLineBundle X) : L.obj ⟶ Scheme.rationalFunctions X :=
+  L.of.obj.arrow
 
-/-- Rationally framed line bundles form a groupoid, in which morphisms are unique when they
-exist. -/
-instance : Groupoid (RationallyFramedLineBundle X) where
-  Hom := Hom
-  id L := ⟨Iso.refl _, Category.id_comp _⟩
-  comp φ ψ := ⟨φ.iso ≪≫ ψ.iso, by simp⟩
-  id_comp _ := Subsingleton.elim _ _
-  comp_id _ := Subsingleton.elim _ _
-  assoc _ _ _ := Subsingleton.elim _ _
-  inv φ := ⟨φ.iso.symm, by rw [Iso.symm_hom, Iso.inv_comp_eq, φ.iso_hom_frame]⟩
-  inv_comp _ := Subsingleton.elim _ _
-  comp_inv _ := Subsingleton.elim _ _
+instance mono_frame (L : RationallyFramedLineBundle X) : Mono L.frame := inferInstance
 
 instance (L L' : RationallyFramedLineBundle X) : Subsingleton (L ⟶ L') :=
-  inferInstanceAs (Subsingleton (Hom L L'))
+  ⟨fun _ _ ↦ Core.hom_ext ((ObjectProperty.ι _).map_injective (Subsingleton.elim _ _))⟩
 
 /-- A morphism of rationally framed line bundles from an isomorphism compatible with the
 frames. -/
 def homMk {L L' : RationallyFramedLineBundle X} (e : L.obj ≅ L'.obj)
     (he : e.hom ≫ L'.frame = L.frame) : L ⟶ L' :=
-  ⟨e, he⟩
+  ⟨ObjectProperty.isoMk _ (MonoOver.isoMk e he)⟩
 
 /-- The isomorphism of modules underlying a morphism of rationally framed line bundles. -/
 def isoOfHom {L L' : RationallyFramedLineBundle X} (φ : L ⟶ L') : L.obj ≅ L'.obj :=
-  Hom.iso φ
+  (MonoOver.forget _ ⋙ Over.forget _).mapIso ((ObjectProperty.ι _).mapIso φ.iso)
 
 /-- A morphism of rationally framed line bundles is compatible with the frames. -/
 @[reassoc (attr := simp)]
 lemma isoOfHom_hom_frame {L L' : RationallyFramedLineBundle X} (φ : L ⟶ L') :
     (isoOfHom φ).hom ≫ L'.frame = L.frame :=
-  Hom.iso_hom_frame φ
-
-@[simp]
-lemma isoOfHom_homMk {L L' : RationallyFramedLineBundle X} (e : L.obj ≅ L'.obj)
-    (he : e.hom ≫ L'.frame = L.frame) : isoOfHom (homMk e he) = e :=
-  (rfl)
-
-@[simp]
-lemma isoOfHom_id (L : RationallyFramedLineBundle X) : isoOfHom (𝟙 L) = Iso.refl _ :=
-  (rfl)
-
-@[simp]
-lemma isoOfHom_comp {L L' L'' : RationallyFramedLineBundle X} (φ : L ⟶ L') (ψ : L' ⟶ L'') :
-    isoOfHom (φ ≫ ψ) = isoOfHom φ ≪≫ isoOfHom ψ :=
-  (rfl)
-
-@[simp]
-lemma isoOfHom_inv {L L' : RationallyFramedLineBundle X} (φ : L ⟶ L') :
-    isoOfHom (inv φ) = (isoOfHom φ).symm := by
-  rw [← Groupoid.inv_eq_inv]
-  rfl
+  MonoOver.w φ.iso.hom.hom
 
 /-- The line bundle underlying a rationally framed line bundle. -/
 def toInvertibleSheaf (L : RationallyFramedLineBundle X) : InvertibleSheaf X :=
@@ -165,6 +131,157 @@ def toInvertibleSheaf (L : RationallyFramedLineBundle X) : InvertibleSheaf X :=
 @[simp]
 lemma toInvertibleSheaf_obj (L : RationallyFramedLineBundle X) : L.toInvertibleSheaf.obj = L.obj :=
   (rfl)
+
+end RationallyFramedLineBundle
+
+namespace RationallyFramedLineBundle
+
+variable {X : Scheme.{u}} [IsIntegral X]
+
+private def genericFrameAddHom (L : RationallyFramedLineBundle X) :
+    L.obj.presheaf.stalk (genericPoint X) ⟶ AddCommGrpCat.of X.functionField :=
+  Limits.colimit.desc ((OpenNhds.inclusion (genericPoint X)).op ⋙ L.obj.presheaf) {
+    pt := AddCommGrpCat.of X.functionField
+    ι := {
+      app := fun U ↦
+        have : Nonempty U.unop.val := ⟨⟨_, U.unop.property⟩⟩
+        AddCommGrpCat.ofHom ((Scheme.rationalFunctionsEquiv U.unop.val).toAddMonoidHom.comp
+          (L.frame.app U.unop.val).hom)
+      naturality := by
+        intro U V i
+        have : Nonempty U.unop.val := ⟨⟨_, U.unop.property⟩⟩
+        have : Nonempty V.unop.val := ⟨⟨_, V.unop.property⟩⟩
+        ext s
+        -- Evaluate the cocone's composite functor on sections to use section naturality.
+        change Scheme.rationalFunctionsEquiv V.unop.val
+          (L.frame.app V.unop.val (L.obj.presheaf.map
+            ((OpenNhds.inclusion (genericPoint X)).map i.unop).op s)) = _
+        have : Nonempty ((OpenNhds.inclusion (genericPoint X)).obj U.unop) :=
+          ⟨⟨_, U.unop.property⟩⟩
+        have : Nonempty ((OpenNhds.inclusion (genericPoint X)).obj V.unop) :=
+          ⟨⟨_, V.unop.property⟩⟩
+        exact (congrArg (Scheme.rationalFunctionsEquiv V.unop.val)
+          (L.frame.naturality_apply ((OpenNhds.inclusion (genericPoint X)).map i.unop) s)).trans
+            (Scheme.rationalFunctionsEquiv_map
+              ((OpenNhds.inclusion (genericPoint X)).map i.unop) _) } }
+
+private lemma genericFrameAddHom_germ (L : RationallyFramedLineBundle X) (U : X.Opens)
+    (hU : genericPoint X ∈ U) (s : Γ(L.obj, U)) :
+    genericFrameAddHom L (L.obj.presheaf.germ U (genericPoint X) hU s) =
+      have : Nonempty U := ⟨⟨_, hU⟩⟩
+      Scheme.rationalFunctionsEquiv U (L.frame.app U s) := by
+  dsimp only [genericFrameAddHom, TopCat.Presheaf.germ]
+  exact DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom
+    (Limits.colimit.ι_desc
+      (F := (OpenNhds.inclusion (genericPoint X)).op ⋙ L.obj.presheaf)
+      _ (op (⟨U, hU⟩ : OpenNhds (genericPoint X))))) s
+
+private def genericFrameLinearMap (L : RationallyFramedLineBundle X) :
+    L.obj.presheaf.stalk (genericPoint X) →ₗ[X.functionField] X.functionField where
+  toAddHom := (genericFrameAddHom L).hom
+  map_smul' r m := by
+    -- Expose the additive-map projection so that the germ computation applies.
+    change genericFrameAddHom L (r • m) = r • genericFrameAddHom L m
+    obtain ⟨U, hU, r, rfl⟩ := X.presheaf.exists_germ_eq r
+    obtain ⟨V, hV, s, rfl⟩ := L.obj.presheaf.exists_germ_eq m
+    have hUV : genericPoint X ∈ U ⊓ V := ⟨hU, hV⟩
+    have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨_, hUV⟩⟩
+    rw [← X.presheaf.germ_res_apply (homOfLE inf_le_left) _ hUV r,
+      ← L.obj.presheaf.germ_res_apply (homOfLE inf_le_right) _ hUV s,
+      ← L.obj.germ_smul, genericFrameAddHom_germ, genericFrameAddHom_germ,
+      L.frame.app_smul, LinearEquiv.map_smul]
+    -- The function field is the generic local ring, and its self-action is multiplication.
+    change _ = X.presheaf.germ (U ⊓ V) (genericPoint X) hUV _ * _
+    rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+
+private lemma genericFrameLinearMap_injective (L : RationallyFramedLineBundle X) :
+    Function.Injective (genericFrameLinearMap L) := by
+  intro s t h
+  obtain ⟨U, hU, s, rfl⟩ := L.obj.presheaf.exists_germ_eq s
+  obtain ⟨V, hV, t, rfl⟩ := L.obj.presheaf.exists_germ_eq t
+  have hUV : genericPoint X ∈ U ⊓ V := ⟨hU, hV⟩
+  have : Nonempty (U ⊓ V : X.Opens) := ⟨⟨_, hUV⟩⟩
+  rw [← L.obj.presheaf.germ_res_apply (homOfLE inf_le_left) _ hUV s,
+    ← L.obj.presheaf.germ_res_apply (homOfLE inf_le_right) _ hUV t] at h ⊢
+  -- The linear map has the additive stalk map as its underlying function.
+  change genericFrameAddHom L _ = genericFrameAddHom L _ at h
+  rw [genericFrameAddHom_germ, genericFrameAddHom_germ] at h
+  have hmono : Mono L.frame := L.of.obj.property
+  have : Mono L.frame.val := @Functor.map_mono _ _ _ _ (SheafOfModules.forget _) _ _ _ L.frame hmono
+  have hst := PresheafOfModules.injective_of_mono L.frame.val (op (U ⊓ V))
+    ((Scheme.rationalFunctionsEquiv (U ⊓ V)).injective h)
+  exact congrArg (L.obj.presheaf.germ (U ⊓ V) (genericPoint X) hUV) hst
+
+/-- The generic-stalk trivialization determined by a rational frame. -/
+def genericFrame (L : RationallyFramedLineBundle X) :
+    L.obj.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField := by
+  let f := genericFrameLinearMap L
+  have hf := genericFrameLinearMap_injective L
+  have e := (Scheme.Modules.nonempty_linearEquiv_stalk_of_isInvertible L.obj
+    (genericPoint X)).some
+  have hne : f ≠ 0 := by
+    intro h
+    have : e 1 = e 0 := hf (by simp [f, h])
+    exact one_ne_zero (e.injective this)
+  exact LinearEquiv.ofBijective f ⟨hf,
+    surjective_of_ne_zero_of_finrank_eq_one (Module.finrank_self _) hne⟩
+
+/-- The generic frame sends a section's germ to its image in the rational-function sheaf. -/
+@[simp]
+theorem genericFrame_germ (L : RationallyFramedLineBundle X) (U : X.Opens) [Nonempty U]
+    (s : Γ(L.obj, U)) :
+    L.genericFrame (L.obj.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U) s) =
+      Scheme.rationalFunctionsEquiv U (L.frame.app U s) :=
+  genericFrameAddHom_germ L U _ s
+
+/-- Construct a rationally framed line bundle from a trivialization of its generic stalk.
+The body is exposed to identify its underlying module with the supplied module. -/
+@[expose]
+def ofGenericFrame (M : X.Modules) [SheafOfModules.isInvertible X M]
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
+    RationallyFramedLineBundle X :=
+  ⟨⟨MonoOver.mk (Scheme.Modules.rationalFunctionsHomOfGenericFrame M τ), ‹_›⟩⟩
+
+/-- Passing from a generic-stalk trivialization to a mono frame and back recovers it. -/
+@[simp]
+theorem genericFrame_ofGenericFrame (M : X.Modules) [SheafOfModules.isInvertible X M]
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
+    (ofGenericFrame M τ).genericFrame = τ := by
+  ext m
+  obtain ⟨U, hU, s, rfl⟩ := M.presheaf.exists_germ_eq m
+  have : Nonempty U := ⟨⟨_, hU⟩⟩
+  exact (genericFrame_germ (ofGenericFrame M τ) U s).trans
+    (Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app M τ U s)
+
+/-- Passing from a mono frame to its generic-stalk trivialization and back recovers the framed
+bundle. -/
+@[simp]
+theorem ofGenericFrame_genericFrame (L : RationallyFramedLineBundle X) :
+    ofGenericFrame L.obj L.genericFrame = L := by
+  apply congrArg Core.mk
+  apply ObjectProperty.FullSubcategory.ext
+  apply ObjectProperty.FullSubcategory.ext
+  refine CostructuredArrow.obj_ext
+    (Over.mk (Scheme.Modules.rationalFunctionsHomOfGenericFrame L.obj L.genericFrame))
+    L.of.obj.obj rfl ?_
+  -- The exposed constructor has the same module, so the remaining equation is of frames.
+  change 𝟙 L.obj ≫ L.frame = Scheme.Modules.rationalFunctionsHomOfGenericFrame L.obj L.genericFrame
+  rw [Category.id_comp]
+  apply SheafOfModules.hom_ext
+  apply PresheafOfModules.hom_ext
+  intro U
+  let V := U.unop
+  by_cases hV : Nonempty V
+  · have := hV
+    ext s
+    apply (Scheme.rationalFunctionsEquiv V).injective
+    exact (genericFrame_germ L V s).symm.trans
+      (Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app
+        L.obj L.genericFrame V s).symm
+  · ext s
+    exact TopCat.Presheaf.section_ext
+      ⟨(Scheme.rationalFunctions X).presheaf, (Scheme.rationalFunctions X).isSheaf⟩
+      V _ _ fun x hx ↦ (hV ⟨⟨x, hx⟩⟩).elim
 
 end RationallyFramedLineBundle
 
@@ -180,10 +297,9 @@ rings.
 
 The body is exposed so that the frame can be stated as `sheafι D`, whose source is `𝒪_X(D)`. -/
 @[expose]
-def toRationallyFramedLineBundle (D : SchemeWeilDivisor X) : RationallyFramedLineBundle X where
-  obj := sheaf D
-  isInvertible := (isLocallyPrincipal_of_forall_coheight_le_one hX D).isInvertible_sheaf hX
-  frame := sheafι D
+def toRationallyFramedLineBundle (D : SchemeWeilDivisor X) : RationallyFramedLineBundle X :=
+  ⟨⟨MonoOver.mk (sheafι D),
+    (isLocallyPrincipal_of_forall_coheight_le_one hX D).isInvertible_sheaf hX⟩⟩
 
 @[simp]
 lemma toRationallyFramedLineBundle_obj (D : SchemeWeilDivisor X) :
@@ -194,6 +310,14 @@ lemma toRationallyFramedLineBundle_obj (D : SchemeWeilDivisor X) :
 lemma toRationallyFramedLineBundle_frame (D : SchemeWeilDivisor X) :
     (D.toRationallyFramedLineBundle hX).frame = sheafι D :=
   (rfl)
+
+/-- Forgetting the rational frame of a divisor sheaf gives its usual invertible sheaf. -/
+@[simp]
+lemma toRationallyFramedLineBundle_toInvertibleSheaf (D : SchemeWeilDivisor X) :
+    (D.toRationallyFramedLineBundle hX).toInvertibleSheaf = toInvertibleSheaf hX D := by
+  apply ObjectProperty.FullSubcategory.ext
+  rw [RationallyFramedLineBundle.toInvertibleSheaf_obj, toRationallyFramedLineBundle_obj,
+    toInvertibleSheaf_obj]
 
 include hX in
 /-- **The framed sheaf determines the divisor.** A morphism between the framed sheaves of two Weil
@@ -241,6 +365,14 @@ def divisor (L : RationallyFramedLineBundle X) : SchemeWeilDivisor X :=
 def isoToRationallyFramedLineBundleDivisor (L : RationallyFramedLineBundle X) :
     L ≅ (L.divisor hX).toRationallyFramedLineBundle hX :=
   (exists_nonempty_iso_toRationallyFramedLineBundle hX L).choose_spec.some
+
+/-- Forgetting the rational frame identifies the line-bundle class with the class of the
+associated divisor. -/
+theorem mk_toInvertibleSheaf (L : RationallyFramedLineBundle X) :
+    LineBundleClass.mk L.toInvertibleSheaf = toLineBundleClass hX (L.divisor hX) := by
+  apply ((toLineBundleClass_eq_mk_iff hX).mpr _).symm
+  rw [SchemeWeilDivisor.toInvertibleSheaf_obj, toInvertibleSheaf_obj]
+  exact ⟨(isoOfHom (L.isoToRationallyFramedLineBundleDivisor hX).hom).symm⟩
 
 /-- The divisor of a rationally framed line bundle is the unique divisor whose framed sheaf is
 isomorphic to it. -/
@@ -319,6 +451,30 @@ theorem equivFunctionFieldDivisor_divisor_ofIdele [X.IsSeparated]
     (a : IdeleGroup k X.functionField) :
     equivFunctionFieldDivisor hex hX ((ofIdele hX k a).divisor hX) = -IdeleGroup.divisor a := by
   rw [ofIdele, divisor_toRationallyFramedLineBundle, AddEquiv.apply_symm_apply]
+
+/-- Every rationally framed line bundle on a proper curve is represented by an idele. -/
+theorem exists_nonempty_iso_ofIdele (L : RationallyFramedLineBundle X) :
+    ∃ a : IdeleGroup k X.functionField, Nonempty (L ≅ ofIdele hX k a) := by
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  let hex := UniversallyClosed.valuativeCriterion_existence (X ↘ Spec (.of k))
+  obtain ⟨a, ha⟩ := IdeleGroup.divisor_surjective
+    (-equivFunctionFieldDivisor hex hX (L.divisor hX))
+  refine ⟨a, (nonempty_iso_iff_divisor_eq hX).mpr ?_⟩
+  apply (equivFunctionFieldDivisor hex hX).injective
+  rw [equivFunctionFieldDivisor_divisor_ofIdele hX k hex, ha, neg_neg]
+
+/-- Two ideles represent isomorphic rationally framed line bundles exactly when their quotient
+is a unit idele. -/
+theorem nonempty_iso_ofIdele_iff (a b : IdeleGroup k X.functionField) :
+    Nonempty (ofIdele hX k a ≅ ofIdele hX k b) ↔
+      a / b ∈ IdeleGroup.unitIdeles k X.functionField := by
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  let hex := UniversallyClosed.valuativeCriterion_existence (X ↘ Spec (.of k))
+  rw [nonempty_iso_iff_divisor_eq hX,
+    ← (equivFunctionFieldDivisor hex hX).injective.eq_iff,
+    equivFunctionFieldDivisor_divisor_ofIdele hX k hex,
+    equivFunctionFieldDivisor_divisor_ofIdele hX k hex, neg_inj,
+    ← sub_eq_zero, ← IdeleGroup.divisor_div, IdeleGroup.divisor_eq_zero_iff]
 
 /-- **The degree of the line bundle of an idele.** On a proper curve over `k` whose
 codimension-one local rings are discrete valuation rings and whose `H¹(X, 𝒪_X)` is

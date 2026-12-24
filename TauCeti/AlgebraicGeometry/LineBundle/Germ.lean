@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 
@@ -19,6 +21,12 @@ map to the generic stalk is injective. A rational section is regular on an open 
 when it comes from the stalk at every point of that subset
 (`mem_range_genericPoint_germ_iff`). These are the uniqueness and gluing inputs for realizing a
 line bundle as a subsheaf of rational sections in the divisor--line-bundle correspondence.
+
+A linear trivialization of a module's generic stalk induces a morphism to the rational-function
+sheaf, `AlgebraicGeometry.Scheme.Modules.rationalFunctionsHomOfGenericFrame`, characterized on
+sections by
+`AlgebraicGeometry.Scheme.Modules.rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app`.
+For a line bundle this morphism is a monomorphism.
 
 The statements require only integrality; no Noetherian, dimension, or properness
 hypotheses are needed.
@@ -119,3 +127,83 @@ theorem mem_range_genericPoint_germ_iff (L : InvertibleSheaf X) {U : X.Opens}
     (fun _ _ _ hx s ↦ ConcreteCategory.congr_hom (L.obj.presheaf.germ_stalkSpecializes hx _) s) q
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+variable {X : Scheme.{u}} [IsIntegral X]
+
+noncomputable section
+
+private def genericFrameApp (M : X.Modules)
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField)
+    (U : X.Opens) [Nonempty U] :
+    M.val.obj (op U) ⟶ (Scheme.rationalFunctions X).val.obj (op U) :=
+  let x : U := ⟨genericPoint X, Scheme.genericPoint_mem U⟩
+  letI := M.moduleSectionStalk x
+  letI := M.isScalarTower_sectionStalk x
+  ModuleCat.ofHom ((Scheme.rationalFunctionsEquiv U).symm.toLinearMap.comp
+    ((τ.restrictScalars Γ(X, U)).toLinearMap.comp (M.germₗ x)))
+
+private lemma genericFrameApp_apply (M : X.Modules)
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField)
+    (U : X.Opens) [Nonempty U] (s : Γ(M, U)) :
+    genericFrameApp M τ U s = (Scheme.rationalFunctionsEquiv U).symm
+      (τ (M.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U) s)) := by
+  -- Expose the component's composite of the germ map and the two linear equivalences.
+  change (Scheme.rationalFunctionsEquiv U).symm
+    (τ (M.germₗ ⟨genericPoint X, Scheme.genericPoint_mem U⟩ s)) = _
+  rw [Scheme.Modules.germₗ_apply]
+
+private lemma genericFrameApp_naturality (M : X.Modules)
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField)
+    {U V : X.Opens} [Nonempty U] [Nonempty V] (i : V ⟶ U) (s : Γ(M, U)) :
+    genericFrameApp M τ V (M.presheaf.map i.op s) =
+      (Scheme.rationalFunctions X).presheaf.map i.op (genericFrameApp M τ U s) := by
+  apply (Scheme.rationalFunctionsEquiv V).injective
+  calc
+    _ = τ (M.presheaf.germ V (genericPoint X) (Scheme.genericPoint_mem V)
+        (M.presheaf.map i.op s)) :=
+      (congrArg (Scheme.rationalFunctionsEquiv V) (genericFrameApp_apply M τ V _)).trans
+        ((Scheme.rationalFunctionsEquiv V).apply_symm_apply _)
+    _ = τ (M.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U) s) :=
+      congrArg τ (M.presheaf.germ_res_apply i _ _ s)
+    _ = Scheme.rationalFunctionsEquiv U (genericFrameApp M τ U s) :=
+      ((congrArg (Scheme.rationalFunctionsEquiv U) (genericFrameApp_apply M τ U s)).trans
+        ((Scheme.rationalFunctionsEquiv U).apply_symm_apply _)).symm
+    _ = _ := (Scheme.rationalFunctionsEquiv_map i _).symm
+
+/-- The morphism to rational functions induced by a linear trivialization of the generic
+stalk. -/
+def rationalFunctionsHomOfGenericFrame (M : X.Modules)
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
+    M ⟶ Scheme.rationalFunctions X :=
+  Scheme.rationalFunctionsHom M (genericFrameApp M τ)
+    (fun i s ↦ genericFrameApp_naturality M τ i s)
+
+instance mono_rationalFunctionsHomOfGenericFrame (M : X.Modules) [SheafOfModules.isInvertible X M]
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField) :
+    Mono (rationalFunctionsHomOfGenericFrame M τ) :=
+  (SheafOfModules.forget _).mono_of_mono_map
+    (PresheafOfModules.mono_of_injective fun U ↦
+      Scheme.rationalFunctionsHom_app_injective M _ _ (fun V _ s t h ↦ by
+        have hst := (genericFrameApp_apply M τ V s).symm.trans
+          (h.trans (genericFrameApp_apply M τ V t))
+        exact InvertibleSheaf.germ_injective_of_isIntegral ⟨M, ‹_›⟩ (genericPoint X)
+          (Scheme.genericPoint_mem V)
+          (τ.injective ((Scheme.rationalFunctionsEquiv V).symm.injective hst))) U.unop)
+
+/-- The frame constructed from a generic-stalk trivialization evaluates a section on its germ. -/
+@[simp]
+theorem rationalFunctionsEquiv_rationalFunctionsHomOfGenericFrame_app (M : X.Modules)
+    (τ : M.presheaf.stalk (genericPoint X) ≃ₗ[X.functionField] X.functionField)
+    (U : X.Opens) [Nonempty U] (s : Γ(M, U)) :
+    Scheme.rationalFunctionsEquiv U ((rationalFunctionsHomOfGenericFrame M τ).app U s) =
+      τ (M.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U) s) := by
+  rw [rationalFunctionsHomOfGenericFrame, Scheme.rationalFunctionsHom_app, genericFrameApp_apply]
+  exact (Scheme.rationalFunctionsEquiv U).apply_symm_apply _
+
+end
+
+end AlgebraicGeometry.Scheme.Modules
