@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification.Lp
+public import TauCeti.LinearAlgebra.LinearPMap.Comap
 public import TauCeti.LinearAlgebra.LinearPMap.RestrictScalars
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.RealForm
@@ -36,9 +37,10 @@ on real ones (`Bundle.ContMDiffRiemannianMetric.complexifiedRealization_oneTmulL
 
 **The realization on real sections.** The operator `T_P` that `A` induces on the real space
 `L²(V, μ)` (`Bundle.ContMDiffRiemannianMetric.realRealization`) is the pullback of `A` along the
-inclusion `u ↦ 1 ⊗ u` of real sections into complex ones (`LinearPMap.comap`): `(u, w)` lies on
-its graph exactly when `(1 ⊗ u, 1 ⊗ w)` lies on the graph of `A`. Its graph consists of the weak
-solutions of `P u = w`, `⟪u, P a⟫ = ⟪w, a⟫` for all smooth sections `a`
+inclusion `u ↦ 1 ⊗ u` of real sections into complex ones (`LinearPMap.comap`,
+`Bundle.ContMDiffRiemannianMetric.realRealization_eq`): `(u, w)` lies on its graph exactly when
+`(1 ⊗ u, 1 ⊗ w)` lies on the graph of `A`. Its graph consists of the weak solutions of
+`P u = w`, `⟪u, P a⟫ = ⟪w, a⟫` for all smooth sections `a`
 (`Bundle.ContMDiffRiemannianMetric.mem_graph_realRealization_iff_forall_inner_eq`). It contains
 `(s, P s)` for every smooth section `s`, so it is self-adjoint
 (`Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_realRealization`, by
@@ -878,6 +880,18 @@ def _root_.Bundle.ContMDiffRiemannianMetric.realRealization :
   letI := g.continuousFiberNorm_complexification
   ((g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).restrictScalars ℝ).comap
     (g.oneTmulLp μ 2).toLinearMap (g.oneTmulLp μ 2).toLinearMap
+
+variable (P) in
+/-- The realization of `P` on real sections is the pullback (`LinearPMap.comap`) of the realization
+of `P_ℂ` along `1 ⊗ ·`. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.realRealization_eq :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    g.realRealization hμ he ψ t ρ hρ b hψ hρψ P hm =
+      ((g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).restrictScalars ℝ).comap
+        (g.oneTmulLp μ 2).toLinearMap (g.oneTmulLp μ 2).toLinearMap :=
+  (rfl)
 
 variable (P) in
 /-- **The graph of the realization on real sections.** `(u, w)` lies on the graph of the
