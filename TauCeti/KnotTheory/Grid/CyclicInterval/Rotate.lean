@@ -492,7 +492,8 @@ theorem cIco_finRotate_self (a : Fin n) : cIco (finRotate n a) a = Finset.univ.e
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, mem_cIco, ne_eq, Fin.ext_iff]
     split_ifs <;> omega
 
-/-- Moving the initial endpoint of a half-open arc to its cyclic successor removes one point. -/
+/-- Moving the initial endpoint of a nondegenerate half-open arc, `a ≠ b`, to its cyclic successor
+removes one point. -/
 theorem card_cIco_finRotate_add_one {a b : Fin n} (h : a ≠ b) :
     (cIco (finRotate n a) b).card + 1 = (cIco a b).card := by
   rw [cIco_eq_insert_cIco_finRotate h, Finset.card_insert_of_notMem (by simp)]

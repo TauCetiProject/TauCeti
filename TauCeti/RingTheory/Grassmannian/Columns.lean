@@ -131,16 +131,10 @@ theorem map_toSubmodule_ofColumns_le_iff [DecidableEq κ] {l : ℕ}
     ← LinearMap.ker_comp]
   refine ⟨fun H ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
   · -- `U ∘ α` factors through the quotient by the kernel of `V`, which is `A^l`
-    let g : (Fin l → A) →ₗ[A] Fin k → A :=
-      (LinearMap.ker (columnMap R V)).liftQ (columnMap R U ∘ₗ α) H ∘ₗ
-        ((columnMap R V).quotKerEquivOfSurjective hV').symm.toLinearMap
+    let g := (columnMap R V).liftOfSurjective hV' ⟨columnMap R U ∘ₗ α, H⟩
     refine ⟨LinearMap.toMatrix' g, fun i ↦ ?_⟩
-    have h : ((columnMap R V).quotKerEquivOfSurjective hV').symm (V i) =
-        (LinearMap.ker (columnMap R V)).mkQ (1 ⊗ₜ Pi.single i 1) := by
-      rw [LinearEquiv.symm_apply_eq]
-      simp
-    rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
-      Submodule.mkQ_apply, Submodule.liftQ_apply, LinearMap.comp_apply]
+    rw [LinearMap.toMatrix'_mulVec, ← one_smul A (V i), ← columnMap_tmul_single (R := R),
+      LinearMap.equivOfSurjective_apply, LinearMap.comp_apply]
   · have : columnMap R U ∘ₗ α = c.mulVecLin ∘ₗ columnMap R V :=
       ((Pi.basisFun R κ).baseChange A).ext fun i ↦ by
         rw [Basis.baseChange_apply, Pi.basisFun_apply, LinearMap.comp_apply, hc,

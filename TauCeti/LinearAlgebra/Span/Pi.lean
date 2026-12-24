@@ -20,7 +20,8 @@ one-coordinate families to turn coordinatewise span membership into global span 
 For a singleton index type, a family of vectors spans the product exactly when its coordinates span
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
-A ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors that span `B ^ ι`
+For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
+that span `B ^ ι`
 (`Submodule.span_range_ringHom_comp_eq_top`).
 -/
 

@@ -200,8 +200,8 @@ private theorem deformation_pow {E : Matrix J J k} (hE : ∀ s, s + 1 < r → E 
 and `φ` is a linear form of degree `j`. Its `r`th power vanishes if `T ^ a z = 0` and
 `φ T ^ b = 0` with `a + b ≤ r`, and its power `t + m + 1` does not vanish if `T ^ m z ≠ 0` and
 `φ T ^ t w ≠ 0` for some homogeneous `w`. -/
-private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) (hTr : T ^ r = 0)
-    {j : ZMod r} {z φ w : J → k} (hz : (d ⁻¹' {j + 1}).indicator z = z)
+private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) {j : ZMod r}
+    {z φ w : J → k} (hz : (d ⁻¹' {j + 1}).indicator z = z)
     (hφ : (d ⁻¹' {j}).indicator φ = φ) {a b t m : ℕ} (ha : T ^ a *ᵥ z = 0) (hb : φ ᵥ* T ^ b = 0)
     (hab : a + b ≤ r) (hw : (d ⁻¹' {j - t}).indicator w = w) (ht : φ ⬝ᵥ (T ^ t *ᵥ w) ≠ 0)
     (hm : T ^ m *ᵥ z ≠ 0) (hn : t + m + 1 < r) (hTn : T ^ (t + m + 1) = 0) :
@@ -211,10 +211,11 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) (hTr : T ^
   have hE : E ∈ weightSubmodule k d 1 := mem_weightSubmodule.2 fun x y hxy ↦ by
     refine (vecMulVec_apply z φ x y).trans ?_
     rw [← hz, ← hφ]
-    by_cases hx : d x = j + 1
+    by_cases hx : x ∈ d ⁻¹' {j + 1}
     · rw [Set.indicator_of_notMem (s := d ⁻¹' {j}) fun hy ↦ hxy ?_, mul_zero]
-      rw [hx, show d y = j from hy, add_sub_cancel_left]
-    · rw [Set.indicator_of_notMem (s := d ⁻¹' {j + 1}) hx, zero_mul]
+      rw [Set.mem_preimage, Set.mem_singleton_iff] at hx hy
+      rw [hx, hy, add_sub_cancel_left]
+    · rw [Set.indicator_of_notMem hx, zero_mul]
   -- composites through `E` twice vanish for reasons of degree
   have hEE (s : ℕ) (hs : s + 1 < r) : E * T ^ s * E = 0 := by
     have h0 : φ ⬝ᵥ (T ^ s *ᵥ z) = 0 := by
@@ -226,7 +227,7 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) (hTr : T ^
   refine ⟨C.mapMatrix T + (X : k[X]) • C.mapMatrix E,
     add_mem (map_mem_weightSubmodule hT _)
       (Submodule.smul_mem _ _ (map_mem_weightSubmodule hE _)), ?_, ?_, fun h ↦ ?_⟩
-  · rw [deformation_pow hEE le_rfl, hTr, Finset.sum_eq_zero fun s hs ↦ ?_]
+  · rw [deformation_pow hEE le_rfl, pow_eq_zero_of_le hn.le hTn, Finset.sum_eq_zero fun s hs ↦ ?_]
     · simp
     · simp only [E, mul_vecMulVec, vecMulVec_mul]
       rcases le_or_gt a (r - 1 - s) with h | h
@@ -268,7 +269,7 @@ private theorem exists_deformation_of_mulVec_eq_zero (hT : T ∈ weightSubmodule
   have hTn := pow_mem_weightSubmodule_natCast hT
   have hdx : d y - l = d x := by
     rw [← not_imp_comm.1 (mem_weightSubmodule.1 (hTn l) y x) hyx, sub_sub_cancel]
-  refine exists_deformation hT (pow_eq_zero_of_le hl.le hTl) (j := d y)
+  refine exists_deformation hT (j := d y)
     (z := (d ⁻¹' {d y + 1}).indicator w) (φ := Pi.single y 1) (w := Pi.single x 1)
     (a := r - (l + 1)) (b := l + 1) (t := l) (m := 0) ?_ (Set.indicator_single_of_mem rfl 1) ?_
     (by rw [hTl, vecMul_zero]) (by lia) (by rw [hdx, Set.indicator_single_of_mem rfl])
@@ -311,11 +312,12 @@ private theorem exists_deformation_of_mulVec_ne_zero (hT : T ∈ weightSubmodule
     have h1 : ((l + 1 + t + 1 : ℕ) : ZMod r) = 0 := by
       rw [show l + 1 + t + 1 = r by lia, ZMod.natCast_self]
     have h2 : d z = d y + 1 := by
+      rw [← Set.mem_singleton_iff, ← Set.mem_preimage]
       by_contra h
       exact hz (by rw [← hφ₁, Set.indicator_of_notMem h, Pi.zero_apply])
     push_cast at h1
     linear_combination h2 + not_imp_comm.1 (mem_weightSubmodule.1 (hTn l) y x) hyx + h1
-  obtain ⟨M, hM, hMr, hM0, hMn⟩ := exists_deformation hT (pow_eq_zero_of_le hl.le hTl)
+  obtain ⟨M, hM, hMr, hM0, hMn⟩ := exists_deformation hT
     (j := d z + t) (z := Pi.single x 1) (φ := (d ⁻¹' {d z + t}).indicator φ) (w := Pi.single z 1)
     (a := l + 1) (b := t + 1) (t := t) (m := l) (by rw [hdt, Set.indicator_single_of_mem rfl])
     (by rw [Set.indicator_indicator, Set.inter_self]) (by rw [hTl, zero_mulVec])
@@ -341,8 +343,8 @@ private theorem exists_deformation_of_pow_eq_zero
   have hdx : l + d x = d y := by
     rw [← not_imp_comm.1 (mem_weightSubmodule.1 hTn y x) hyx, sub_add_cancel]
   -- a linear form `φ₁` in the degree after that of `T ^ l x` that vanishes on the image of `T`
-  obtain ⟨φ₁, hφ₁0, hφ₁, hφ₁T⟩ := exists_vecMul_eq_zero_of_mem_weightSubmodule hT (hd (d y) _)
-    (u := T ^ l *ᵥ Pi.single x 1)
+  obtain ⟨φ₁, hφ₁0, hφ₁, hφ₁T⟩ := exists_vecMul_eq_zero_of_mem_weightSubmodule hT
+    (hd (d y) _).le (u := T ^ l *ᵥ Pi.single x 1)
     (by rw [← hdx, ← mulVec_indicator_of_mem_weightSubmodule hTn,
       Set.indicator_single_of_mem rfl])
     (fun h ↦ hyx (by simpa using congr_fun h y))

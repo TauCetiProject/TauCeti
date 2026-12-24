@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Ranks of idempotent matrices
@@ -22,10 +22,7 @@ rank of the coordinate projector of a non-empty proper set of indices
 
 Over a field, an idempotent `p` factors through a selection of its columns: `p = U Φ` and `Φ U = 1`,
 where the columns of `U` are some of the columns of `p`
-(`Matrix.exists_submatrix_mul_eq_of_isIdempotentElem`). Applied to the projection along the span of
-some vectors with given dual linear forms, this completes them to a basis and its dual basis, with
-homogeneous vectors and linear forms if the coordinates have degrees and the given vectors and
-linear forms are homogeneous (`Matrix.exists_homogeneous_complement_of_mul_eq_one`).
+(`Matrix.exists_submatrix_mul_eq_of_isIdempotentElem`).
 
 ## References
 
@@ -85,64 +82,15 @@ theorem exists_submatrix_mul_eq_of_isIdempotentElem {K : Type*} {n : Type v} [Fi
   obtain ⟨κ, a, ha, hspan, hli⟩ := exists_linearIndependent' K p.col
   have : Finite κ := .of_injective a ha
   have := Fintype.ofFinite κ
-  have h (z : n) : ∃ c : κ → K, ∑ i, c i • p.col (a i) = p.col z :=
-    (Submodule.mem_span_range_iff_exists_fun K).1 (hspan ▸ Submodule.subset_span ⟨z, rfl⟩ :
-      p.col z ∈ Submodule.span K (Set.range (p.col ∘ a)))
-  choose c hc using h
-  have h1 : p.submatrix id a * of (fun i z ↦ c z i) = p := by
-    ext x z
-    simpa [Matrix.mul_apply, mul_comm (p _ _)] using congr_fun (hc z) x
-  refine ⟨κ, inferInstance, inferInstance, a, of fun i z ↦ c z i, h1, ?_⟩
+  obtain ⟨Φ, hΦ⟩ : ∃ Φ : Matrix κ n K, p.submatrix id a * Φ = p :=
+    exists_mul_eq_of_range_le fun z ↦ by
+      rw [range_mulVecLin]
+      exact hspan ▸ Submodule.subset_span ⟨z, rfl⟩
+  refine ⟨κ, inferInstance, inferInstance, a, Φ, hΦ, ?_⟩
   -- `U (Φ U) = p U = U`, and the columns of `U` are linearly independent
   have hinj : Function.Injective (p.submatrix id a).mulVec := mulVec_injective_iff.2 hli
-  refine ext_of_mulVec_single fun i ↦ hinj ?_
-  rw [mulVec_mulVec, ← Matrix.mul_assoc, h1, one_mulVec]
-  exact congrArg (· *ᵥ _)
-    ((submatrix_mul p p id id a Function.bijective_id).symm.trans (by rw [hp.eq]))
-
-/-- Let the coordinates have degrees `d`. Homogeneous vectors `V`, the columns of a matrix, with
-dual homogeneous linear forms `Ψ`, `Ψ * V = 1`, can be completed by homogeneous vectors `U` and
-homogeneous linear forms `Φ` to a basis and its dual basis. -/
-theorem exists_homogeneous_complement_of_mul_eq_one {K X ι : Type*} {n : Type v} [Field K]
-    [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {d : n → X} {d₀ : ι → X}
-    {V : Matrix n ι K} {Ψ : Matrix ι n K} (hV : ∀ z s, d z ≠ d₀ s → V z s = 0)
-    (hΨ : ∀ s z, d z ≠ d₀ s → Ψ s z = 0) (hΨV : Ψ * V = 1) :
-    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (d₁ : κ → X) (U : Matrix n κ K)
-      (Φ : Matrix κ n K), (∀ z w, d z ≠ d₁ w → U z w = 0) ∧ (∀ w z, d z ≠ d₁ w → Φ w z = 0) ∧
-        Ψ * U = 0 ∧ Φ * V = 0 ∧ Φ * U = 1 ∧ V * Ψ + U * Φ = 1 := by
-  classical
-  -- the projection `Q = 1 - V Ψ` along the span of `V` is homogeneous
-  let Q : Matrix n n K := 1 - V * Ψ
-  have hQ (a b : n) (hab : d a ≠ d b) : Q a b = 0 := by
-    simp only [Q, Matrix.sub_apply]
-    rw [one_apply_ne fun h ↦ hab (congrArg d h), zero_sub, neg_eq_zero, Matrix.mul_apply]
-    refine Finset.sum_eq_zero fun s _ ↦ ?_
-    by_cases ha : d a = d₀ s
-    · rw [hΨ s b fun hb ↦ hab (ha.trans hb.symm), mul_zero]
-    · rw [hV a s ha, zero_mul]
-  have hΨQ : Ψ * Q = 0 := by
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
-  have hQV : Q * V = 0 := by
-    rw [Matrix.sub_mul, Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
-  have hQQ : IsIdempotentElem Q := .one_sub <| by
-    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc Ψ, hΨV, Matrix.one_mul]
-  obtain ⟨κ, _, _, a, Φ, hUΦ, hΦU⟩ := exists_submatrix_mul_eq_of_isIdempotentElem hQQ
-  have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
-    rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
-  have hΦQ : Φ = Φ * Q := by rw [← hUΦ, ← Matrix.mul_assoc, hΦU, Matrix.one_mul]
-  have hΨU : Ψ * Q.submatrix id a = 0 := by rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
-  have hΦV : Φ * V = 0 := by rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
-  have hVU : V * Ψ + Q.submatrix id a * Φ = 1 := by rw [hUΦ, add_sub_cancel]
-  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w ↦ hQ z (a w),
-    fun w z h ↦ ?_, hΨU, hΦV, hΦU, hVU⟩
-  -- the matrix with rows `Ψ` and `Φ` is the inverse of the homogeneous matrix with columns `V`, `U`
-  by_contra hw
-  refine h (eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero (gm := d) (gn := Sum.elim d₀ (d ∘ a))
-    (A := fromCols V (Q.submatrix id a)) (N := fromRows Ψ Φ) (j := .inr w) ?_ ?_ ?_ hw).symm
-  · rintro z (s | w) hz
-    · exact not_imp_comm.1 (hV z s) hz
-    · exact not_imp_comm.1 (hQ z (a w)) hz
-  · rw [fromCols_mul_fromRows, hVU]
-  · rw [fromRows_mul_fromCols, hΨV, hΨU, hΦV, hΦU, fromBlocks_one]
+  refine mul_left_cancel_of_mulVec_injective hinj ?_
+  rw [← Matrix.mul_assoc, hΦ, Matrix.mul_one]
+  exact (submatrix_mul p p id id a Function.bijective_id).symm.trans (by rw [hp.eq])
 
 end Matrix

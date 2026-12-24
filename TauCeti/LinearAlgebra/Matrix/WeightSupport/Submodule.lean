@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.WeightSupport
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
+import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
 # The grading of matrices by weights
@@ -43,12 +44,16 @@ submodules form a graded monoid.
   to the part of weight `-β + i`.
 * `Matrix.dotProduct_mulVec_eq_zero_of_mem_weightSubmodule`: the form of a matrix of weight `β`
   pairs the parts of weight `i` and `j` to zero unless `i = β + j`.
-* `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if as many
-  coordinates have weight `i` as weight `β + i` and a matrix of weight `β` kills a nonzero vector
+* `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if at least as
+  many coordinates have weight `β + i` as weight `i` and a matrix of weight `β` kills a nonzero vector
   of weight `i`, then some nonzero row vector of weight `β + i` vanishes on its image.
+* `Matrix.exists_homogeneous_complement_of_mul_eq_one`: homogeneous vectors over a field with dual
+  homogeneous linear forms can be completed to a homogeneous basis and its dual basis.
 -/
 
 public section
+
+universe v
 
 namespace Matrix
 
@@ -116,14 +121,16 @@ theorem mulVec_indicator_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n
     {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) (i : X) (v : n → R) :
     M *ᵥ (μ ⁻¹' {i}).indicator v = (μ ⁻¹' {β + i}).indicator (M *ᵥ v) := by
   ext a
-  by_cases ha : μ a = β + i
-  · rw [Set.indicator_of_mem (by exact ha)]
+  by_cases ha : a ∈ μ ⁻¹' {β + i}
+  · rw [Set.indicator_of_mem ha]
     refine mulVec_congr_of_mem_weightSubmodule hM fun b hb ↦ Set.indicator_of_mem ?_ v
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at ha ⊢
     exact (add_right_inj β).1 ((sub_eq_iff_eq_add.1 hb).symm.trans ha)
-  · rw [Set.indicator_of_notMem (by exact ha)]
+  · rw [Set.indicator_of_notMem ha]
     refine (mulVec_congr_of_mem_weightSubmodule hM (w := 0) fun b hb ↦
       Set.indicator_of_notMem (fun hi ↦ ha ?_) v).trans (congr_fun (mulVec_zero M) a)
-    rw [← hb, ← show μ b = i from hi, sub_add_cancel]
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hi ⊢
+    rw [← hb, ← hi, sub_add_cancel]
 
 /-- A matrix of weight `β`, acting on row vectors, carries the part of weight `i` to the part of
 weight `-β + i`. -/
@@ -131,14 +138,16 @@ theorem indicator_vecMul_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n
     {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) (i : X) (v : n → R) :
     (μ ⁻¹' {i}).indicator v ᵥ* M = (μ ⁻¹' {-β + i}).indicator (v ᵥ* M) := by
   ext b
-  by_cases hb : μ b = -β + i
-  · rw [Set.indicator_of_mem (by exact hb)]
+  by_cases hb : b ∈ μ ⁻¹' {-β + i}
+  · rw [Set.indicator_of_mem hb]
     refine vecMul_congr_of_mem_weightSubmodule hM fun a ha ↦ Set.indicator_of_mem ?_ v
-    rw [Set.mem_preimage, Set.mem_singleton_iff, sub_eq_iff_eq_add.1 ha, hb, add_neg_cancel_left]
-  · rw [Set.indicator_of_notMem (by exact hb)]
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hb ⊢
+    rw [sub_eq_iff_eq_add.1 ha, hb, add_neg_cancel_left]
+  · rw [Set.indicator_of_notMem hb]
     refine (vecMul_congr_of_mem_weightSubmodule hM (w := 0) fun a ha ↦
       Set.indicator_of_notMem (fun hi ↦ hb ?_) v).trans (congr_fun (zero_vecMul M) b)
-    rw [← show μ a = i from hi, sub_eq_iff_eq_add.1 ha, neg_add_cancel_left]
+    rw [Set.mem_preimage, Set.mem_singleton_iff] at hi ⊢
+    rw [← hi, sub_eq_iff_eq_add.1 ha, neg_add_cancel_left]
 
 /-- A diagonal matrix has weight `0`. -/
 theorem diagonal_mem_weightSubmodule_zero [AddGroup X] [DecidableEq n] (μ : n → X) (d : n → R) :
@@ -188,39 +197,43 @@ theorem dotProduct_mulVec_eq_zero_of_mem_weightSubmodule [AddGroup X] [Fintype n
     Set.indicator_indicator, ← Set.preimage_inter, Set.singleton_inter_eq_empty.2 h,
     Set.preimage_empty, Set.indicator_empty', dotProduct_zero]
 
-/-- Let `M` be a matrix of weight `β` over a commutative ring. If as many coordinates have weight
-`i` as weight `β + i` and `M` kills a nonzero vector of weight `i`, then some nonzero row vector of
-weight `β + i` vanishes on the image of `M`. -/
+/-- Let `M` be a matrix of weight `β` over a commutative ring. If at least as many coordinates
+have weight `β + i` as weight `i` and `M` kills a nonzero vector of weight `i`, then some nonzero
+row vector of weight `β + i` vanishes on the image of `M`. -/
 theorem exists_vecMul_eq_zero_of_mem_weightSubmodule {S : Type*} [CommRing S]
     [AddGroup X] [DecidableEq X] [Fintype n] {μ : n → X} {β : X} {M : Matrix n n S}
     (hM : M ∈ weightSubmodule S μ β) {i : X}
-    (hd : Fintype.card {x // μ x = i} = Fintype.card {x // μ x = β + i}) {u : n → S}
+    (hd : Fintype.card {x // μ x = i} ≤ Fintype.card {x // μ x = β + i}) {u : n → S}
     (hu : (μ ⁻¹' {i}).indicator u = u) (hu0 : u ≠ 0) (hMu : M *ᵥ u = 0) :
     ∃ φ : n → S, φ ≠ 0 ∧ (μ ⁻¹' {β + i}).indicator φ = φ ∧ φ ᵥ* M = 0 := by
   classical
-  replace hu (x) (hx : μ x ≠ i) : u x = 0 := by rw [← hu, Set.indicator_of_notMem hx]
-  let e := Fintype.equivOfCardEq hd.symm
-  let N : Matrix {x // μ x = β + i} {x // μ x = β + i} S := M.submatrix (↑) fun x ↦ (e x : n)
-  -- a square matrix is injective on column vectors exactly when it is injective on row vectors
-  have hN : ¬N.Nonsingular := by
-    refine fun hN ↦ hu0 ?_
-    have h : (fun x ↦ u (e x)) = 0 :=
-      (injective_iff_map_eq_zero N.mulVecLin).1
-        (mulVec_injective_iff.2 hN.linearIndependent_col) _ ?_
-    · ext x
-      by_cases hx : μ x = i
-      · simpa using congr_fun h (e.symm ⟨x, hx⟩)
-      · exact hu x hx
-    · ext x
-      refine Eq.trans ?_ (congr_fun hMu x)
-      simp only [mulVecLin_apply, mulVec, dotProduct, N, submatrix_apply]
-      rw [e.sum_comp fun y : {x // μ x = i} ↦ M x y * u y]
-      exact Fintype.sum_of_injective _ Subtype.val_injective _ (fun y ↦ M x y * u y)
-        (fun y hy ↦ by rw [hu y (by simpa using hy), mul_zero]) fun _ ↦ rfl
+  replace hu (x) (hx : μ x ≠ i) : u x = 0 := by
+    rw [← hu, Set.indicator_of_notMem (by rwa [Set.mem_preimage, Set.mem_singleton_iff])]
+  let N : Matrix {x // μ x = β + i} {x // μ x = i} S := M.submatrix (↑) (↑)
+  have hNu : (N *ᵥ fun x ↦ u x) = 0 := by
+    ext x
+    refine Eq.trans ?_ (congr_fun hMu x)
+    simp only [mulVec, dotProduct, N, submatrix_apply]
+    exact Fintype.sum_of_injective _ Subtype.val_injective _ (fun y ↦ M x y * u y)
+      (fun y hy ↦ by rw [hu y (by simpa using hy), mul_zero]) fun _ ↦ rfl
   obtain ⟨φ, hφN, hφ⟩ : ∃ φ, φ ᵥ* N = 0 ∧ φ ≠ 0 := by
     by_contra! h
-    exact hN <| .of_linearIndependent_row <| vecMul_injective_iff.1 <|
-      (injective_iff_map_eq_zero N.vecMulLinear).2 h
+    have hinj := (injective_iff_map_eq_zero N.vecMulLinear).2 h
+    obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hu0
+    have : Nontrivial S := ⟨_, _, hx₀⟩
+    -- `N` is square, so it is injective on column vectors because it is injective on row vectors
+    let e := Fintype.equivOfCardEq (hd.antisymm (card_le_of_injective S N.vecMulLinear hinj))
+    have hN : (N.submatrix e id).Nonsingular :=
+      .of_linearIndependent_row <| vecMul_injective_iff.1 fun v w hvw ↦ by
+        simp only [submatrix_vecMul_equiv, Function.comp_id] at hvw
+        exact e.symm.surjective.injective_comp_right (hinj hvw)
+    have h0 := mulVec_injective_iff.2 hN.linearIndependent_col (a₁ := fun x ↦ u x) (a₂ := 0) <| by
+      rw [mulVec_zero, ← Equiv.coe_refl, submatrix_mulVec_equiv]
+      exact congrArg (· ∘ e) hNu
+    refine hx₀ ?_
+    by_cases hx : μ x₀ = i
+    · exact congr_fun h0 ⟨x₀, hx⟩
+    · exact hu x₀ hx
   refine ⟨fun x ↦ if h : μ x = β + i then φ ⟨x, h⟩ else 0, fun h ↦ hφ ?_,
     Set.indicator_eq_self.2 fun x hx ↦ ?_, ?_⟩
   · ext x
@@ -230,8 +243,8 @@ theorem exists_vecMul_eq_zero_of_mem_weightSubmodule {S : Type*} [CommRing S]
   · ext y
     rw [Pi.zero_apply]
     by_cases hy : μ y = i
-    · refine Eq.trans ?_ (congr_fun hφN (e.symm ⟨y, hy⟩))
-      simp only [vecMul, dotProduct, N, submatrix_apply, e.apply_symm_apply]
+    · refine Eq.trans ?_ (congr_fun hφN ⟨y, hy⟩)
+      simp only [vecMul, dotProduct, N, submatrix_apply]
       exact (Fintype.sum_of_injective _ Subtype.val_injective _ _
         (fun x hx ↦ by rw [dite_eq_right (by simpa using hx), zero_mul])
         fun x ↦ by rw [dite_eq_left x.property]).symm
@@ -254,5 +267,50 @@ theorem diagonal_mul_mul_diagonal_of_mem_weightSubmodule {K : Type*} [Semifield 
   · simp [h]
   · rw [mem_weightSubmodule_iff_eq_add.mp hM a b h, map_add, mul_right_comm, ← zpow_add₀ hq,
       add_neg_cancel_comm]
+
+/-- Let the coordinates have degrees `d`. Homogeneous vectors `V`, the columns of a matrix, with
+dual homogeneous linear forms `Ψ`, `Ψ * V = 1`, can be completed by homogeneous vectors `U` and
+homogeneous linear forms `Φ` to a basis and its dual basis. -/
+theorem exists_homogeneous_complement_of_mul_eq_one {K X ι : Type*} {n : Type v} [Field K]
+    [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {d : n → X} {d₀ : ι → X}
+    {V : Matrix n ι K} {Ψ : Matrix ι n K} (hV : ∀ z s, d z ≠ d₀ s → V z s = 0)
+    (hΨ : ∀ s z, d z ≠ d₀ s → Ψ s z = 0) (hΨV : Ψ * V = 1) :
+    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (d₁ : κ → X) (U : Matrix n κ K)
+      (Φ : Matrix κ n K), (∀ z w, d z ≠ d₁ w → U z w = 0) ∧ (∀ w z, d z ≠ d₁ w → Φ w z = 0) ∧
+        Ψ * U = 0 ∧ Φ * V = 0 ∧ Φ * U = 1 ∧ V * Ψ + U * Φ = 1 := by
+  classical
+  -- the projection `Q = 1 - V Ψ` along the span of `V` is homogeneous
+  let Q : Matrix n n K := 1 - V * Ψ
+  have hQ (a b : n) (hab : d a ≠ d b) : Q a b = 0 := by
+    simp only [Q, Matrix.sub_apply]
+    rw [one_apply_ne fun h ↦ hab (congrArg d h), zero_sub, neg_eq_zero, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun s _ ↦ ?_
+    by_cases ha : d a = d₀ s
+    · rw [hΨ s b fun hb ↦ hab (ha.trans hb.symm), mul_zero]
+    · rw [hV a s ha, zero_mul]
+  have hΨQ : Ψ * Q = 0 := by
+    rw [Matrix.mul_sub, ← Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
+  have hQV : Q * V = 0 := by
+    rw [Matrix.sub_mul, Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
+  have hQQ : IsIdempotentElem Q := .one_sub <| by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc Ψ, hΨV, Matrix.one_mul]
+  obtain ⟨κ, _, _, a, Φ, hUΦ, hΦU⟩ := exists_submatrix_mul_eq_of_isIdempotentElem hQQ
+  have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
+    rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
+  have hΦQ : Φ = Φ * Q := by rw [← hUΦ, ← Matrix.mul_assoc, hΦU, Matrix.one_mul]
+  have hΨU : Ψ * Q.submatrix id a = 0 := by rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
+  have hΦV : Φ * V = 0 := by rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
+  have hVU : V * Ψ + Q.submatrix id a * Φ = 1 := by rw [hUΦ, add_sub_cancel]
+  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w ↦ hQ z (a w),
+    fun w z h ↦ ?_, hΨU, hΦV, hΦU, hVU⟩
+  -- the matrix with rows `Ψ` and `Φ` is the inverse of the homogeneous matrix with columns `V`, `U`
+  by_contra hw
+  refine h (eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero (gm := d) (gn := Sum.elim d₀ (d ∘ a))
+    (A := fromCols V (Q.submatrix id a)) (N := fromRows Ψ Φ) (j := .inr w) ?_ ?_ ?_ hw).symm
+  · rintro z (s | w) hz
+    · exact not_imp_comm.1 (hV z s) hz
+    · exact not_imp_comm.1 (hQ z (a w)) hz
+  · rw [fromCols_mul_fromRows, hVU]
+  · rw [fromRows_mul_fromCols, hΨV, hΨU, hΦV, hΦU, fromBlocks_one]
 
 end Matrix

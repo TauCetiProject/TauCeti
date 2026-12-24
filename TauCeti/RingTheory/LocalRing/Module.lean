@@ -22,6 +22,7 @@ import Mathlib.Algebra.Module.SpanRankOperations
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
@@ -127,10 +128,9 @@ theorem RingHom.span_range_eq_top_of_span_range_comp_eq_top {R S ι κ : Type*} 
     exact Submodule.mem_map.1 (hF ▸ Submodule.mem_top)
   choose M hMU hM using hM
   have hdet : IsUnit (of M).det := by
-    refine isUnit_of_map_unit f _ ?_
-    rw [RingHom.map_det, RingHom.mapMatrix_apply,
-      show (of M).map f = 1 from Matrix.ext fun j l ↦ (congr_fun (hM j) l).trans
-        one_eq_pi_single.symm, det_one]
+    have h1 : (of M).map f = 1 := Matrix.ext fun j l ↦
+      (congr_fun (hM j) l).trans one_eq_pi_single.symm
+    rw [← isUnit_det_map_iff f, h1, det_one]
     exact isUnit_one
   refine eq_top_iff.2 fun x _ ↦ ?_
   rw [← vecMul_one x, ← nonsing_inv_mul _ hdet, ← vecMul_vecMul, vecMul_eq_sum]
