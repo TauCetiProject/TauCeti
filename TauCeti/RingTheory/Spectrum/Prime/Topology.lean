@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 
+import Mathlib.Algebra.Module.Torsion.Basic
+import Mathlib.RingTheory.Finiteness.Nakayama
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -29,8 +31,11 @@ open set specializes from a minimal prime in that open set
 (`PrimeSpectrum.exists_mem_minimalPrimes_le_of_isOpen`). This is how
 generic properties, such as freeness of a module at the minimal primes of a reduced ring, are
 turned into dense subsets of the spectrum. In particular the basic open set `D(a)` of a
-nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. A basic open set
-`D(f)` is the whole spectrum exactly when `f` is a unit.
+nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conversely, in a
+Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
+(`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
+the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
+open set `D(f)` is the whole spectrum exactly when `f` is a unit.
 
 An idempotent has empty basic open set exactly when it is zero
 (`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every
@@ -226,6 +231,58 @@ theorem dense_basicOpen_of_mem_nonZeroDivisors {a : R} (ha : a ∈ nonZeroDiviso
   dense_of_forall_mem_minimalPrimes fun _ hp ↦
     Set.disjoint_right.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) ha
 
+section ReducedQuotient
+
+variable {A : Type*} [CommRing A] {a : A}
+
+/-- **Nonzerodivisors and reduced quotients.** In a Noetherian ring `A` with `A / (a)` reduced,
+`a` is a nonzerodivisor exactly when `D(a)` is dense in `Spec A`.
+
+When `A` is an algebra over a discrete valuation ring and `a` is the image of a uniformizer, `V(a)`
+is the special fibre and `D(a)` the generic fibre of `Spec A`: if the special fibre is reduced and
+the generic fibre is dense, then `A` has no `a`-torsion. Both hypotheses are needed for this
+implication. In `A = ℤ_p[x] / (p x)` the quotient by `p` is reduced, but `D(p)` lies in the proper
+closed subset `V(x)`; in `A = ℤ_p[x] / (x², p x)` the set `D(p)` is dense, but the quotient by `p`
+is not reduced. So is the Noetherian hypothesis: it makes the ideal of elements killed by a power
+of `a` finitely generated. The converse, `PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors`,
+holds in every commutative ring. -/
+theorem mem_nonZeroDivisors_iff_dense_basicOpen [IsNoetherianRing A]
+    [IsReduced (A ⧸ Ideal.span {a})] :
+    a ∈ nonZeroDivisors A ↔ Dense (basicOpen a : Set (PrimeSpectrum A)) := by
+  refine ⟨dense_basicOpen_of_mem_nonZeroDivisors, fun h ↦ ?_⟩
+  -- `I` is the ideal of elements killed by a power of `a`.
+  let I : Ideal A := Submodule.torsion' A A (Submonoid.powers a)
+  have hI {x : A} : x ∈ I ↔ ∃ n : ℕ, a ^ n * x = 0 := by
+    simp [I, Submodule.mem_torsion'_iff, Submonoid.mem_powers_iff]
+  -- An element `x` of `I` lies in every prime of `D(a)`, hence in every prime of its closure,
+  -- which is all of `Spec A`. So `x` is nilpotent; as `A / (a)` is reduced, `x ∈ (a)`.
+  have hIa {x : A} (hx : x ∈ I) : x ∈ Ideal.span {a} := by
+    obtain ⟨n, hn⟩ := hI.1 hx
+    have hnil : IsNilpotent x := by
+      rw [← mem_nilradical, ← vanishingIdeal_univ, ← h.closure_eq, vanishingIdeal_closure,
+        mem_vanishingIdeal]
+      exact fun q hq ↦ (q.isPrime.mem_or_mem (hn ▸ q.asIdeal.zero_mem)).resolve_left
+        fun h ↦ hq (q.isPrime.mem_of_pow_mem n h)
+    rw [← Ideal.Quotient.eq_zero_iff_mem]
+    exact IsReduced.eq_zero _ (hnil.map (Ideal.Quotient.mk _))
+  -- Hence `I = a • I`: if `a ^ n * (a * y) = 0` then `y ∈ I`.
+  have hle : (I : Submodule A A) ≤ Ideal.span {a} • I := fun x hx ↦ by
+    obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 (hIa hx)
+    obtain ⟨n, hn⟩ := hI.1 hx
+    rw [mul_comm]
+    exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self a)
+      (hI.2 ⟨n + 1, by rw [← hn]; ring⟩)
+  -- By Nakayama, some `r ≡ 1 mod a` kills `I`, and so kills every `x` with `x * a = 0`.
+  obtain ⟨r, hr, hrI⟩ := Submodule.exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul _ _
+    (IsNoetherian.noetherian I) hle
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 hr
+  refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ?_
+  have hxr : r * x = 0 := hrI x (hI.2 ⟨1, by rw [pow_one, mul_comm, hx]⟩)
+  calc x = r * x - c * (x * a) := by linear_combination x * hc
+    _ = 0 := by rw [hxr, hx, mul_zero, sub_zero]
+
+end ReducedQuotient
+
 /-- An idempotent has empty basic open set exactly when it is zero: an idempotent lying in every
 prime ideal is nilpotent, hence zero. -/
 theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem e) :
@@ -292,5 +349,14 @@ theorem isDomain_of_isReduced_of_irreducibleSpace (S : Type*) [CommRing S] [IsRe
   have h : (nilradical S).IsPrime := irreducibleSpace_iff_isPrime_nilradical.mp ‹_›
   rw [nilradical_eq_zero, Ideal.zero_eq_bot] at h
   exact .of_bot_isPrime S
+
+open IsLocalRing in
+/-- A prime of `R` contains the maximal ideal exactly when it is the closed point of `Spec R`,
+because the maximal ideal is maximal. -/
+theorem maximalIdeal_le_asIdeal_iff [IsLocalRing R] (x : PrimeSpectrum R) :
+    maximalIdeal R ≤ x.asIdeal ↔ x = closedPoint R := by
+  rw [PrimeSpectrum.ext_iff, closedPoint]
+  exact ⟨fun h ↦ ((maximalIdeal.isMaximal R).eq_of_le x.isPrime.ne_top h).symm,
+    fun h ↦ h.symm.le⟩
 
 end PrimeSpectrum

@@ -10,6 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fin.Tuple.Reflection
 public import TauCeti.LinearAlgebra.Graded.Multilinear
 public import TauCeti.Data.List.ProdOfFn
+public import TauCeti.Data.Nat.SeqBlock
 
 /-!
 # Signed insertion of graded multilinear maps
@@ -32,11 +33,6 @@ proves that insertion adds the degrees of the outer and inner operations.
 ## Main definitions
 
 * `MultilinearMap.evalNat`: evaluate a finite-arity map on a natural-indexed input family.
-* `TauCeti.replaceBlock`: collapse a consecutive block in a natural-indexed family.  Collapsing
-  a block of homogeneous entries to a homogeneous entry keeps the family homogeneous
-  (`TauCeti.replaceBlock_mem`), replacing a block of one entry is `Function.update`
-  (`TauCeti.replaceBlock_one`), and collapsing a block of a family in a monoid to the product of
-  its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`).
 * `TauCeti.IsComposableString`: natural-indexed arrows `aᵢ ⟶ bᵢ` forming a composable string;
   blocks of a composable string, and replacements of blocks, are composable
   (`TauCeti.IsComposableString.block`, `TauCeti.IsComposableString.replaceBlock`).
@@ -45,6 +41,14 @@ proves that insertion adds the degrees of the outer and inner operations.
 * `MultilinearMap.koszulSign`: the sign acquired by crossing the prefix inputs.
 * `MultilinearMap.signedOneSlot`: one-slot substitution scaled by the Koszul sign for supplied
   prefix degrees, correct when the prefix inputs have those degrees.
+
+## Collapsing blocks
+
+The operation `TauCeti.replaceBlock`, which collapses a consecutive block in a natural-indexed
+family, and its elementary lemmas are in `TauCeti/Data/Nat/SeqBlock.lean`.  Here, collapsing a block
+of homogeneous entries to a homogeneous entry keeps the family homogeneous
+(`TauCeti.replaceBlock_mem`), and collapsing a block of a family in a monoid to the product of its
+entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`).
 
 ## References
 
@@ -201,72 +205,6 @@ end MultilinearMap
 
 namespace TauCeti
 
-/-- Replace the block of `s` entries at position `p` of a natural-indexed family by `v`. -/
-def replaceBlock {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) : ℕ → α := fun i ↦
-  if i < p then x i else if i = p then v else x (i + s - 1)
-
-@[simp]
-theorem replaceBlock_of_lt {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) {i : ℕ} (h : i < p) :
-    replaceBlock x p s v i = x i := by simp [replaceBlock, h]
-
-@[simp]
-theorem replaceBlock_self {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) :
-    replaceBlock x p s v p = v := by simp [replaceBlock]
-
-@[simp]
-theorem replaceBlock_of_gt {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) {i : ℕ} (h : p < i) :
-    replaceBlock x p s v i = x (i + s - 1) := by
-  simp only [replaceBlock]
-  split_ifs with h₁ h₂
-  · exact absurd h₁ (by omega)
-  · exact absurd h₂ (by omega)
-  · rfl
-
-/-- Replacing a block of a family of length `n` by its last entry leaves the last entry
-of the family unchanged. -/
-theorem replaceBlock_last {α : Type*} (a : ℕ → α) {n p d : ℕ} (hpd : p + d ≤ n) :
-    replaceBlock a p d (a (p + d - 1)) (p + 1 + (n - p - d) - 1) = a (n - 1) := by
-  rcases Nat.eq_or_lt_of_le (show p ≤ p + 1 + (n - p - d) - 1 by omega) with he | hlt
-  · rw [← he, replaceBlock_self, show p + d - 1 = n - 1 by omega]
-  · rw [replaceBlock_of_gt _ _ _ _ hlt, show p + 1 + (n - p - d) - 1 + d - 1 = n - 1 by omega]
-
-/-- Replacing a block by its first entry leaves the first entry of the family unchanged. -/
-theorem replaceBlock_zero {α : Type*} (b : ℕ → α) (p d : ℕ) :
-    replaceBlock b p d (b p) 0 = b 0 := by
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · exact replaceBlock_self _ _ _ _
-  · exact replaceBlock_of_lt _ _ _ _ hp
-
-/-- A function applied entrywise commutes with replacing a block of entries. -/
-theorem apply_replaceBlock {α β : Type*} (g : α → β) (x : ℕ → α) (p s : ℕ) (v : α) (i : ℕ) :
-    g (replaceBlock x p s v i) = replaceBlock (fun j ↦ g (x j)) p s (g v) i := by
-  simp only [replaceBlock]
-  split_ifs <;> rfl
-
-/-- A function of two arguments applied entrywise to two families commutes with replacing the
-same block of entries in both. -/
-theorem apply₂_replaceBlock {α β γ : Type*} (g : α → β → γ) (x : ℕ → α) (y : ℕ → β) (p s : ℕ)
-    (v : α) (w : β) (i : ℕ) :
-    g (replaceBlock x p s v i) (replaceBlock y p s w i) =
-      replaceBlock (fun j ↦ g (x j) (y j)) p s (g v w) i := by
-  simp only [replaceBlock]
-  split_ifs <;> rfl
-
-/-- Replacing a block of one entry is updating that entry. -/
-theorem replaceBlock_one {α : Type*} (x : ℕ → α) (p : ℕ) (v : α) :
-    replaceBlock x p 1 v = Function.update x p v := by
-  funext i
-  rcases lt_trichotomy i p with h | rfl | h
-  · rw [replaceBlock_of_lt _ _ _ _ h, Function.update_of_ne h.ne]
-  · rw [replaceBlock_self, Function.update_self]
-  · rw [replaceBlock_of_gt _ _ _ _ h, Nat.add_sub_cancel, Function.update_of_ne h.ne']
-
-/-- Replacing an entry by itself does not change a family. -/
-@[simp]
-theorem replaceBlock_one_self {α : Type*} (x : ℕ → α) (p : ℕ) :
-    replaceBlock x p 1 (x p) = x := by
-  rw [replaceBlock_one, Function.update_eq_self]
-
 /-- Replacing the entry at `p` of a family by `v` changes the sum of its first `m` entries by
 `v - x p` when `p < m`, and does not change it otherwise. -/
 theorem sum_range_replaceBlock_one {β : Type*} [AddCommGroup β] (x : ℕ → β) (p : ℕ) (v : β)
@@ -389,16 +327,8 @@ theorem evalNat_replaceBlock_smul {u : ℕ} {N : Type uN}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin u ↦ A) N)
     (x : ℕ → A) {p : ℕ} (s : ℕ) (hp : p < u) (c : R) (v : A) :
     evalNat f (replaceBlock x p s (c • v)) = c • evalNat f (replaceBlock x p s v) := by
-  have hupd (w : A) : (fun i : Fin u ↦ replaceBlock x p s w i.val) =
-      Function.update (fun i : Fin u ↦ replaceBlock x p s v i.val) ⟨p, hp⟩ w := by
-    funext i
-    by_cases hi : i = ⟨p, hp⟩
-    · subst i
-      simp
-    · have h : (i : ℕ) ≠ p := by simpa [Fin.ext_iff] using hi
-      simp [replaceBlock, Function.update_of_ne hi, h]
-  rw [evalNat_def, evalNat_def, hupd (c • v), MultilinearMap.map_update_smul, ← hupd v,
-    RingHom.id_apply]
+  rw [evalNat_def, evalNat_def, replaceBlock_val_eq_update x hp s v (c • v),
+    MultilinearMap.map_update_smul, ← replaceBlock_val_eq_update x hp s v v, RingHom.id_apply]
 
 end MultilinearMap
 

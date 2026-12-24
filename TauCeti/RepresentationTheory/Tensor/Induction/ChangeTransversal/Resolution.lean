@@ -218,9 +218,8 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_changeTransversal
     (hz : z ∈ A.obj.gradedResolutionPiece n)
     (hinv : ∀ u, A.obj.gradedResolutionTopRep.ρ u z = z)
     (hdz : A.obj.gradedResolutionDifferential z = 0) :
-    ContinuousCohomology.coeffMap.{u, v, max u w}
+    (continuousCohomologyFunctor.{u, v, max u w} _ _ (Fintype.card (G ⧸ U) * n)).map
         (smoothTensorInducedChangeTransversalIso.{u, v, max v w} U hU s t A).hom.hom
-        (Fintype.card (G ⧸ U) * n)
         (smoothTensorInducedDiagonalClass.{u, v, w} U hU t A hA z hz hinv hdz) =
       smoothTensorInducedDiagonalClass.{u, v, w} U hU s A hA z hz hinv hdz := by
   let : LinearOrder (G ⧸ U) := LinearOrder.lift' _ (Fintype.equivFin (G ⧸ U)).injective
@@ -255,14 +254,14 @@ theorem smoothTensorInducedDiagonalClass_trivialF2_changeTransversal
     (hz : z ∈ (trivialF2 U).gradedResolutionPiece n)
     (hinv : ∀ u, (trivialF2 U).gradedResolutionTopRep.ρ u z = z)
     (hdz : (trivialF2 U).gradedResolutionDifferential z = 0) :
-    ContinuousCohomology.coeffMap (smoothTensorInducedTrivialF2Iso G U hU t).hom.hom
-        (Fintype.card (G ⧸ U) * n)
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U) * n)).map
+      (smoothTensorInducedTrivialF2Iso G U hU t).hom.hom
         (smoothTensorInducedDiagonalClass.{0, v, v} U hU t
           ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩
           (trivialF2_add_self U)
           z hz hinv hdz) =
-      ContinuousCohomology.coeffMap (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom
-        (Fintype.card (G ⧸ U) * n)
+      (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U) * n)).map
+        (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom
         (smoothTensorInducedDiagonalClass.{0, v, v} U hU s
           ⟨trivialF2 U, isSmoothDiscrete_trivialF2 U⟩
           (trivialF2_add_self U)
@@ -275,10 +274,9 @@ theorem smoothTensorInducedDiagonalClass_trivialF2_changeTransversal
     (smoothTensorInducedTrivialF2Iso_changeTransversal_hom G U hU s t)
   erw [ObjectProperty.FullSubcategory.comp_hom] at hcoef
   have hclass := congrArg
-    (fun c ↦ ContinuousCohomology.coeffMap
-      (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom
-      (Fintype.card (G ⧸ U) * n) c) h
-  erw [← ConcreteCategory.comp_apply, ← ContinuousCohomology.coeffMap_comp, hcoef] at hclass
+    (fun c ↦ (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U) * n)).map
+      (smoothTensorInducedTrivialF2Iso G U hU s).hom.hom c) h
+  erw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp, hcoef] at hclass
   exact hclass
 
 end TauCeti

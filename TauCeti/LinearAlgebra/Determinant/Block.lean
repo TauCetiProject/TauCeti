@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 
 /-!
 # Determinants of projected endomorphisms
@@ -16,6 +17,7 @@ determinant by the determinant of the restriction. The preservation hypothesis
 defines the restriction in each formula. The projected determinant itself is
 defined on all endomorphisms. The same formula holds for left
 composition if the endomorphism also commutes with the projection.
+Nonvanishing for every retraction detects invariance.
 -/
 
 public section
@@ -54,6 +56,15 @@ theorem blockDet_comp (A : Module.End 𝕜 E) {B : Module.End 𝕜 E} (hb : ∀ 
   rw [mul_comm, blockDet_def, blockDet_def, ← LinearMap.det_comp]
   simp only [LinearMap.comp_assoc, h]
 
+/-- Inserting an endomorphism that preserves `D` before a final map `A` multiplies the
+projected determinant by the determinant of the restriction. Only the first two maps in
+the composition must preserve `D`. The projection need not be a retraction. -/
+theorem blockDet_mul_mul_of_mapsTo (A : Module.End 𝕜 E) {T B : Module.End 𝕜 E}
+    (ht : ∀ x ∈ D, T x ∈ D) (hb : ∀ x ∈ D, B x ∈ D) :
+    π.blockDet (A * T * B) = LinearMap.det (T.restrict ht) * π.blockDet (A * B) := by
+  rw [Module.End.mul_eq_comp, blockDet_comp π _ hb, Module.End.mul_eq_comp,
+    blockDet_comp π _ ht, Module.End.mul_eq_comp, blockDet_comp π _ hb, mul_left_comm]
+
 /-- Left composition by `A` that preserves `D` and commutes with `π` multiplies the
 block determinant by `det (A.restrict ha)`. -/
 theorem blockDet_comp_left {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D)
@@ -62,5 +73,27 @@ theorem blockDet_comp_left {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D)
   rw [blockDet_def, blockDet_def, ← LinearMap.det_comp]
   congr 1
   exact LinearMap.ext fun v ↦ h _
+
+section Detection
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {D : Submodule K V}
+
+/-- Nonzero projected determinants for all retractions imply invariance. -/
+theorem mapsTo_of_forall_blockDet_ne_zero [FiniteDimensional K D] {A : Module.End K V}
+    (h : ∀ π : V →ₗ[K] D, π.comp D.subtype = LinearMap.id → blockDet π A ≠ 0) :
+    ∀ x ∈ D, A x ∈ D := by
+  intro x hx
+  by_contra hn
+  obtain ⟨π, hπ, h0⟩ := LinearMap.exists_extend_of_notMem (LinearMap.id : D →ₗ[K] D) hn 0
+  apply h π hπ
+  rw [blockDet_def, LinearMap.det_eq_zero_iff_ker_ne_bot]
+  intro hk
+  have hm : (⟨x, hx⟩ : D) ∈ LinearMap.ker (π.comp (A.comp D.subtype)) :=
+    LinearMap.mem_ker.mpr (by simpa using h0)
+  rw [hk, Submodule.mem_bot] at hm
+  have hz : x = 0 := congrArg Subtype.val hm
+  exact hn (by rw [hz, map_zero]; exact D.zero_mem)
+
+end Detection
 
 end LinearMap

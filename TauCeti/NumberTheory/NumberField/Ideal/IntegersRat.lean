@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharZero.Infinite
-public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 public import Mathlib.NumberTheory.NumberField.Basic
-public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
-public import TauCeti.Algebra.Squarefree
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
-import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
-import Mathlib.Topology.Algebra.InfiniteSum.Basic
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.RingTheory.RamificationInertia.Bijective
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
 # Local invariants over `ℤ` and over `𝓞 ℚ`
@@ -31,18 +28,17 @@ types, and the local invariants of an ideal `P` of an `𝓞 ℚ`-algebra `S`, su
 integers of a number field, can be taken relative to either base ring: the residue degree
 `P.inertiaDeg ℤ` or `P.inertiaDeg (𝓞 ℚ)`, the ramification index `P.ramificationIdx ℤ` or
 `P.ramificationIdx (𝓞 ℚ)`, and the arithmetic Frobenius condition `IsArithFrobAt ℤ σ P` or
-`IsArithFrobAt (𝓞 ℚ) σ P`; likewise the different of a number field. Statements about number
-fields over `ℚ` as a base *field* naturally produce the `𝓞 ℚ` versions, while statements about
-rational primes produce the `ℤ` versions. This file proves that they agree; the comparison lemmas
-are `simp` lemmas oriented towards the `ℤ` forms. It then states the Frobenius order and
-prime-count formulas of Galois number fields over `ℤ`, and records the absolute norms of the
-ideals of `𝓞 ℚ`, the valuations of the rational primes, and the valuations of squarefree integers
-at its primes.
+`IsArithFrobAt (𝓞 ℚ) σ P`; likewise the different ideal of any torsion-free Dedekind
+`𝓞 ℚ`-algebra. Statements about number fields over `ℚ` as a base *field* naturally produce
+the `𝓞 ℚ` versions, while statements about rational primes produce the `ℤ` versions. This
+file proves that they agree. The comparison lemmas are `simp` lemmas oriented towards the
+`ℤ` forms. It also gives the Frobenius order and prime-count formulas of Galois number fields
+over `ℤ` and a ramification criterion for primes over a ring of integers `R` of `ℚ`.
 
 ## Main results
 
 * `TauCeti.differentIdeal_ringOfIntegers_rat_eq_int`: the differents over `𝓞 ℚ`
-  and over `ℤ` agree.
+  and over `ℤ` agree for any torsion-free Dedekind `𝓞 ℚ`-algebra.
 * `Ideal.under_ringOfIntegers_rat_eq_map`: the ideal of `𝓞 ℚ` below `P` is the image of the ideal
   of `ℤ` below `P`.
 * `Ideal.inertiaDeg_ringOfIntegers_rat_eq_int`: the residue degrees over `𝓞 ℚ` and over `ℤ`
@@ -61,37 +57,12 @@ at its primes.
   exactly when that Frobenius lies in the inertia subgroup.
 * `Ideal.primesOver_under_ringOfIntegers_rat_eq`: for an ideal `Q` lying over an ideal `p` of
   `ℤ`, the primes above `Q ∩ 𝓞 ℚ` are the primes above `p`.
-* `Rat.HeightOneSpectrum.absNorm_asIdeal`: the absolute norm of a height-one prime of `𝓞 ℚ` is
-  the rational prime it corresponds to, so it is prime
-  (`Rat.HeightOneSpectrum.prime_absNorm_asIdeal`); `Rat.HeightOneSpectrum.exists_absNorm_eq` and
-  `Rat.HeightOneSpectrum.absNorm_asIdeal_injective` show every rational prime arises uniquely.
-* `Rat.HeightOneSpectrum.multiplicity_asIdeal_eq_padicValNat_absNorm`: the multiplicity of a
-  height-one prime of `𝓞 ℚ` in an ideal is the `p`-adic valuation of the ideal's absolute norm.
-* `Rat.HeightOneSpectrum.jacobiSym_absNorm_asIdeal_ne_zero`: the Jacobi symbol of an integer at
-  the rational prime of a height-one prime of `𝓞 ℚ` not containing it is nonzero.
-* `TauCeti.tsum_heightOneSpectrum_rat_eq_tsum_primes`: an unconditional series over the
-  height-one primes of `𝓞 ℚ` depending only on the absolute norm equals the corresponding series
-  over `Nat.Primes`.
-* `Rat.HeightOneSpectrum.liesOver_span_absNorm` and
-  `Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm`: an ideal lies over a height-one prime
-  `v` of `𝓞 ℚ` exactly when it lies over the rational prime of `v` in `ℤ`.
-* `Rat.HeightOneSpectrum.valuation_natGenerator` and
-  `Rat.HeightOneSpectrum.valuation_natGenerator_of_ne`: the rational prime of a height-one prime
-  `v` of `𝓞 ℚ` has valuation `exp (-1)` at `v` and `1` at every other height-one prime.
-* `Rat.HeightOneSpectrum.intValuation_intCast_le_exp_neg_iff`: the valuation of an integer at a
-  height-one prime of `𝓞 ℚ` is at most `exp (-k)` iff the `k`-th power of its prime divides it.
-* `Rat.HeightOneSpectrum.exp_neg_one_le_valuation_intCast`: a squarefree integer has valuation at
-  least `exp (-1)` at every height-one prime of `𝓞 ℚ`.
-* `IsDedekindDomain.HeightOneSpectrum.intValuation_natCast_eq_exp_neg_ramificationIdx`: at a
-  prime of a number field above the rational prime `p`, the valuation of `p` is `exp (-e)`, with
-  `e` the ramification index over `ℤ`.
-* `IsDedekindDomain.HeightOneSpectrum.intValuation_natCast_of_isUnramifiedAt`: at an unramified
-  prime above `p`, the valuation of `p` is `exp (-1)`.
-* `Rat.RingOfIntegers.ideal_span_absNorm_eq_self`: every ideal of `𝓞 ℚ` is generated by its
-  absolute norm.
-* `Rat.RingOfIntegers.absNorm_injective`: the absolute norm is injective on the ideals of `𝓞 ℚ`.
 * `Rat.RingOfIntegers.isPrincipalIdealRing`: `𝓞 ℚ` is a principal ideal ring, transported from
   `ℤ` along `Rat.ringOfIntegersEquiv`.
+* `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime
+  above an unramified rational prime in a number field has ramification index `1` over `R`.
+* `IsDedekindDomain.HeightOneSpectrum.intValuation_natCast_of_isUnramifiedAt`: the valuation
+  of a rational prime at an unramified prime of a number field above it is `exp (-1)`.
 -/
 
 public section
@@ -100,19 +71,13 @@ open scoped NumberField
 
 namespace TauCeti
 
-/-- The different of a number field over `𝓞 ℚ` agrees with its different over `ℤ`. -/
+/-- The different ideal over `𝓞 ℚ` agrees with the different ideal over `ℤ`. -/
 @[simp]
-theorem differentIdeal_ringOfIntegers_rat_eq_int {K : Type*} [Field K] [NumberField K] :
-    differentIdeal (𝓞 ℚ) (𝓞 K) = differentIdeal ℤ (𝓞 K) := by
-  apply IsFractionRing.coeSubmodule_injective (𝓞 K) K
-  rw [coeSubmodule_differentIdeal (𝓞 ℚ) ℚ, coeSubmodule_differentIdeal ℤ ℚ]
-  congr 1
-  ext x
-  simp only [Submodule.mem_traceDual, RingHom.mem_range]
-  apply forall₂_congr
-  intro a _
-  exact Rat.ringOfIntegersEquiv.toEquiv.exists_congr' fun n ↦
-    Iff.of_eq (congrArg (· = _) (Rat.ringOfIntegersEquiv_symm_apply_coe n))
+theorem differentIdeal_ringOfIntegers_rat_eq_int {B : Type*} [CommRing B] [IsDedekindDomain B]
+    [Algebra (𝓞 ℚ) B] [Module.IsTorsionFree (𝓞 ℚ) B] [Module.IsTorsionFree ℤ B] :
+    differentIdeal (𝓞 ℚ) B = differentIdeal ℤ B := by
+  exact (Rat.ringOfIntegersEquiv.symm.differentIdeal_eq_of_equiv (B := B)
+    (Subsingleton.elim _ _)).symm
 
 end TauCeti
 
@@ -210,89 +175,6 @@ end CommRing
 
 end Ideal
 
-namespace Rat.HeightOneSpectrum
-
-open IsDedekindDomain
-
-/-- The absolute norm of a height-one prime of `𝓞 ℚ` is the rational prime generating its image
-in `ℤ`. -/
-@[simp]
-theorem absNorm_asIdeal (v : HeightOneSpectrum (𝓞 ℚ)) :
-    Ideal.absNorm v.asIdeal = natGenerator v := by
-  rw [← Ideal.absNorm_map_of_ringEquiv (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)),
-    ← span_natGenerator, Ideal.absNorm_span_singleton]
-  simp
-
-/-- The absolute norm of a height-one prime of `𝓞 ℚ` is a prime number. -/
-theorem prime_absNorm_asIdeal (v : HeightOneSpectrum (𝓞 ℚ)) :
-    (Ideal.absNorm v.asIdeal).Prime := by
-  simpa [absNorm_asIdeal] using prime_natGenerator v
-
-/-- A natural number belongs to a rational prime ideal exactly when its norm divides it. -/
-@[simp]
-theorem natCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℕ} :
-    (n : 𝓞 ℚ) ∈ v.asIdeal ↔ Ideal.absNorm v.asIdeal ∣ n := by
-  rw [absNorm_asIdeal, natGenerator_dvd_iff, ← map_natCast (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)),
-    ← RingHom.coe_coe, ← Ideal.mem_comap, Ideal.comap_map_of_bijective
-      (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ) : 𝓞 ℚ →+* ℤ)
-      (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
-
-/-- A rational prime ideal whose norm `ℓ` does not divide `n` does not contain `n`. -/
-theorem natCast_notMem_asIdeal_of_absNorm_eq (n : ℕ) {v : HeightOneSpectrum (𝓞 ℚ)} {ℓ : ℕ}
-    (hv : Ideal.absNorm v.asIdeal = ℓ) (h : ¬ ℓ ∣ n) : (n : 𝓞 ℚ) ∉ v.asIdeal := fun hm ↦
-  h (hv ▸ (natCast_mem_iff_absNorm_asIdeal_dvd v).mp hm)
-
-/-- An ideal `Q` of an `𝓞 ℚ`-algebra lying over a rational prime ideal `v` whose norm does not
-divide `n` does not contain `n`. -/
-theorem natCast_notMem_of_under_eq {S : Type*} [CommRing S] [Algebra (𝓞 ℚ) S]
-    {v : HeightOneSpectrum (𝓞 ℚ)} {Q : Ideal S} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) {n : ℕ}
-    (hv : ¬Ideal.absNorm v.asIdeal ∣ n) : (n : S) ∉ Q := fun hn ↦
-  hv <| (natCast_mem_iff_absNorm_asIdeal_dvd v).mp <| by
-    rwa [← hQv, Ideal.mem_under, map_natCast]
-
-/-- An integer belongs to a rational prime ideal exactly when its norm divides it.
-
-Not `@[simp]`: simp normalizes the left-hand side with the general
-`IsDedekindDomain.HeightOneSpectrum.intCast_mem_asIdeal_iff`, stated with `rationalPrimeBelow`;
-this is its form over `𝓞 ℚ` with the absolute norm, matching
-`natCast_mem_iff_absNorm_asIdeal_dvd`. -/
-theorem intCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℤ} :
-    (n : 𝓞 ℚ) ∈ v.asIdeal ↔ (Ideal.absNorm v.asIdeal : ℤ) ∣ n := by
-  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n <;> simp [Int.natCast_dvd_natCast]
-
-/-- At a height-one prime `v` of `𝓞 ℚ` not containing the integer `a`, the Jacobi symbol `(a/p)`
-of `a` at the rational prime `p` of `v` is nonzero. -/
-theorem jacobiSym_absNorm_asIdeal_ne_zero (v : HeightOneSpectrum (𝓞 ℚ)) {a : ℤ}
-    (ha : (a : 𝓞 ℚ) ∉ v.asIdeal) : jacobiSym a (Ideal.absNorm v.asIdeal) ≠ 0 := by
-  refine jacobiSym.ne_zero ?_
-  rw [Int.gcd_eq_natAbs, Int.natAbs_natCast]
-  refine Nat.Coprime.symm ((prime_absNorm_asIdeal v).coprime_iff_not_dvd.2 fun hdvd ↦ ha ?_)
-  exact (intCast_mem_iff_absNorm_asIdeal_dvd v).2 (Int.natCast_dvd.2 hdvd)
-
-/-- An ideal lying over a height-one prime `v` of `𝓞 ℚ` also lies over the ideal of `ℤ`
-generated by the rational prime of `v`. -/
-theorem liesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ)) {S : Type*} [CommRing S]
-    [Algebra (𝓞 ℚ) S] (Q : Ideal S) [Q.LiesOver v.asIdeal] :
-    Q.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}) := by
-  have hpQ : ((Ideal.absNorm v.asIdeal : ℕ) : S) ∈ Q := by
-    simpa using (Ideal.mem_of_liesOver Q v.asIdeal _).mp
-      ((natCast_mem_iff_absNorm_asIdeal_dvd v).mpr dvd_rfl)
-  have : Fact (Ideal.absNorm v.asIdeal).Prime := ⟨prime_absNorm_asIdeal v⟩
-  have hne : Ideal.under ℤ Q ≠ ⊤ := by
-    rw [← Ideal.under_under (A := ℤ) (B := 𝓞 ℚ) Q, ← Q.over_def v.asIdeal]
-    exact Ideal.comap_ne_top _ v.isPrime.ne_top
-  rw [Ideal.liesOver_iff]
-  refine Ideal.IsMaximal.eq_of_le (Int.ideal_span_isMaximal_of_prime _) hne ?_
-  simpa [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap] using hpQ
-
-/-- Every rational prime is the absolute norm of a height-one prime of `𝓞 ℚ`. -/
-theorem exists_absNorm_eq {p : ℕ} (hp : p.Prime) :
-    ∃ v : HeightOneSpectrum (𝓞 ℚ), Ideal.absNorm v.asIdeal = p :=
-  let ⟨v, hv⟩ := (primesEquiv (R := 𝓞 ℚ)).surjective ⟨p, hp⟩
-  ⟨v, (absNorm_asIdeal v).trans (congrArg Subtype.val hv)⟩
-
-end Rat.HeightOneSpectrum
-
 namespace Rat.RingOfIntegers
 
 /-- `𝓞 ℚ` is a principal ideal ring, transported from `ℤ` along `Rat.ringOfIntegersEquiv`. -/
@@ -300,137 +182,29 @@ instance isPrincipalIdealRing : IsPrincipalIdealRing (𝓞 ℚ) :=
   IsPrincipalIdealRing.of_surjective Rat.ringOfIntegersEquiv.symm.toRingHom
     Rat.ringOfIntegersEquiv.symm.surjective
 
-/-- Every ideal of `𝓞 ℚ` is generated by its absolute norm, the `𝓞 ℚ` form of
-`Int.ideal_span_absNorm_eq_self`. -/
-@[simp]
-theorem ideal_span_absNorm_eq_self (J : Ideal (𝓞 ℚ)) :
-    Ideal.span {(Ideal.absNorm J : 𝓞 ℚ)} = J := by
-  have h := Int.ideal_span_absNorm_eq_self (J.map Rat.ringOfIntegersEquiv)
-  rw [Ideal.absNorm_map_of_ringEquiv] at h
-  have h' := congrArg (Ideal.comap (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)) h
-  rwa [← Ideal.map_symm, Ideal.map_span, Set.image_singleton, map_natCast,
-    Ideal.comap_map_of_bijective (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)
-      Rat.ringOfIntegersEquiv.bijective] at h'
-
-/-- The absolute norm is injective on the ideals of `𝓞 ℚ`: there is at most one ideal of each
-absolute norm. -/
-theorem absNorm_injective : Function.Injective (Ideal.absNorm : Ideal (𝓞 ℚ) → ℕ) :=
-  fun I J h ↦ by
-    rw [← ideal_span_absNorm_eq_self I, ← ideal_span_absNorm_eq_self J, h]
-
 end Rat.RingOfIntegers
 
 namespace Rat.HeightOneSpectrum
 
 open IsDedekindDomain
 
-/-- An ideal lying over the ideal of `ℤ` generated by the rational prime of a height-one prime
-`v` of `𝓞 ℚ` lies over `v`; the converse of `liesOver_span_absNorm`. -/
-theorem liesOver_of_liesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ)) {S : Type*} [Ring S]
-    [Algebra (𝓞 ℚ) S] (Q : Ideal S)
-    [Q.LiesOver (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)})] : Q.LiesOver v.asIdeal := by
-  rw [Ideal.liesOver_iff, Ideal.under_ringOfIntegers_rat_eq_map,
-    ← Q.over_def (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}), Ideal.map_span,
-    Set.image_singleton, map_natCast, absNorm_asIdeal, asIdeal_eq_span_natGenerator]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
 
-/-- The primes over a height-one prime of `𝓞 ℚ` are precisely the primes over its
-absolute norm in `ℤ`. -/
-theorem primesOver_eq_primesOver_span_absNorm (v : HeightOneSpectrum (𝓞 ℚ))
-    (S : Type*) [CommRing S] [Algebra (𝓞 ℚ) S] :
-    v.asIdeal.primesOver S = (Ideal.span {((Ideal.absNorm v.asIdeal : ℕ) : ℤ)}).primesOver S := by
-  ext Q
-  exact and_congr_right fun _ ↦
-    ⟨fun _ ↦ liesOver_span_absNorm v Q, fun _ ↦ liesOver_of_liesOver_span_absNorm v Q⟩
-
-/-- Distinct height-one primes of `𝓞 ℚ` have distinct absolute norms. -/
-theorem absNorm_asIdeal_injective :
-    Function.Injective fun v : HeightOneSpectrum (𝓞 ℚ) ↦ Ideal.absNorm v.asIdeal :=
-  Rat.RingOfIntegers.absNorm_injective.comp HeightOneSpectrum.asIdeal_injective
-
-/-- The multiplicity of a height-one prime `v` of `𝓞 ℚ` in an ideal `J` is the `p`-adic valuation
-of the absolute norm of `J`, where `p` is the rational prime of `v`. -/
-theorem multiplicity_asIdeal_eq_padicValNat_absNorm (v : HeightOneSpectrum (𝓞 ℚ))
-    (J : Ideal (𝓞 ℚ)) :
-    multiplicity v.asIdeal J = padicValNat (Ideal.absNorm v.asIdeal) (Ideal.absNorm J) := by
-  rw [Nat.padicValNat_def]
-  refine multiplicity_eq_of_emultiplicity_eq (emultiplicity_eq_emultiplicity_iff.2 fun k ↦ ?_)
-  -- Both ideals are generated by their absolute norms, so divisibility of ideals is divisibility
-  -- of natural numbers, read in `𝓞 ℚ ≃+* ℤ`.
-  conv_lhs => rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self J,
-    ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal]
-  rw [Ideal.span_singleton_pow, Ideal.span_singleton_dvd_span_singleton_iff_dvd, ← Nat.cast_pow,
-    ← map_dvd_iff Rat.ringOfIntegersEquiv, map_natCast, map_natCast, Int.natCast_dvd_natCast]
-
-/-- The rational prime of a height-one prime `v` of `𝓞 ℚ` is a uniformizer at `v`: its
-valuation there is `exp (-1)`. -/
-@[simp]
-theorem valuation_natGenerator (v : HeightOneSpectrum (𝓞 ℚ)) :
-    v.valuation ℚ (natGenerator v) = WithZero.exp (-1) := by
-  rw [← map_natCast (algebraMap (𝓞 ℚ) ℚ), v.valuation_of_algebraMap]
-  refine v.intValuation_singleton ?_ (asIdeal_eq_span_natGenerator v)
-  exact_mod_cast (prime_natGenerator v).ne_zero
-
-/-- The rational prime of a height-one prime `v` of `𝓞 ℚ` has valuation `1` at every other
-height-one prime of `𝓞 ℚ`. -/
-theorem valuation_natGenerator_of_ne {v w : HeightOneSpectrum (𝓞 ℚ)} (hw : w ≠ v) :
-    w.valuation ℚ (natGenerator v) = 1 := by
-  rw [← map_natCast (algebraMap (𝓞 ℚ) ℚ), w.valuation_of_algebraMap,
-    HeightOneSpectrum.intValuation_eq_one_iff, natCast_mem_iff_absNorm_asIdeal_dvd,
-    absNorm_asIdeal, Nat.prime_dvd_prime_iff_eq (prime_natGenerator w) (prime_natGenerator v)]
-  exact fun h ↦ hw (absNorm_asIdeal_injective (by simpa only [absNorm_asIdeal] using h))
-
-/-- The valuation of an integer at a height-one prime `v` of `𝓞 ℚ` is at most `exp (-k)` exactly
-when the `k`-th power of the rational prime of `v` divides it. -/
-theorem intValuation_intCast_le_exp_neg_iff (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℤ} {k : ℕ} :
-    v.intValuation (n : 𝓞 ℚ) ≤ WithZero.exp (-(k : ℤ)) ↔ (natGenerator v : ℤ) ^ k ∣ n := by
-  simp [v.intValuation_le_pow_iff_mem, asIdeal_eq_span_natGenerator v, Ideal.span_singleton_pow,
-    Ideal.mem_span_singleton, ← map_dvd_iff Rat.ringOfIntegersEquiv]
-
-/-- A squarefree integer vanishes to order at most one at every height-one prime of `𝓞 ℚ`: its
-valuation there is at least `exp (-1)`. -/
-theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℤ}
-    (hn : Squarefree n) : WithZero.exp (-1) ≤ v.valuation ℚ (n : ℚ) := by
-  rw [← map_intCast (algebraMap (𝓞 ℚ) ℚ), v.valuation_of_algebraMap]
-  apply v.exp_neg_one_le_intValuation_of_squarefree
-  exact (TauCeti.squarefree_map_iff Rat.ringOfIntegersEquiv).1 (by simpa using hn)
+/-- Let `P` be a prime of a number field `L` over a height-one prime `v` of `R`. If the rational
+prime below `v` is unramified in `L`, then `P` has ramification index `1` over `R`. -/
+theorem ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes {L : Type*} [Field L]
+    [NumberField L] [Algebra R (𝓞 L)] (v : HeightOneSpectrum R)
+    (hv : Ideal.absNorm v.asIdeal ∉ NumberField.ramifiedPrimes L) (P : Ideal (𝓞 L)) [P.IsPrime]
+    [P.LiesOver v.asIdeal] : P.ramificationIdx R = 1 := by
+  rw [NumberField.mem_ramifiedPrimes_iff, not_and, not_not] at hv
+  have := hv (prime_absNorm_asIdeal v) P inferInstance (liesOver_span_absNorm v P)
+  have := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
+  rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R),
+    P.ramificationIdx_eq_one ℤ]
 
 end Rat.HeightOneSpectrum
 
-namespace TauCeti
-
-/-- An unconditional series over the height-one primes of `𝓞 ℚ` depending only on the absolute norm
-equals the corresponding series over `Nat.Primes`. -/
-theorem tsum_heightOneSpectrum_rat_eq_tsum_primes {α : Type*} [AddCommMonoid α]
-    [TopologicalSpace α] (f : ℕ → α) :
-    (∑' v : IsDedekindDomain.HeightOneSpectrum (𝓞 ℚ), f (Ideal.absNorm v.asIdeal)) =
-      ∑' p : Nat.Primes, f p := by
-  refine (tsum_congr fun v ↦ ?_).trans
-    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).tsum_eq (fun p : Nat.Primes ↦ f p))
-  rw [Rat.HeightOneSpectrum.absNorm_asIdeal, Rat.HeightOneSpectrum.primesEquiv]
-  rfl
-
-end TauCeti
-
 namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- **The valuation of a rational prime.** At a prime `w` of a number field above the rational
-prime `p`, the valuation of `p` is `exp(-e)`, where `e` is the ramification index of `w`. -/
-theorem intValuation_natCast_eq_exp_neg_ramificationIdx {L : Type*} [Field L] [NumberField L]
-    (w : HeightOneSpectrum (𝓞 L)) {p : ℕ}
-    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] :
-    w.intValuation (p : 𝓞 L) = WithZero.exp (-(w.asIdeal.ramificationIdx ℤ : ℤ)) := by
-  have hp0 : (p : ℤ) ≠ 0 := by
-    rw [Ne, ← Ideal.span_singleton_eq_bot, w.asIdeal.over_def (Ideal.span {(p : ℤ)})]
-    exact Ideal.under_ne_bot ℤ w.ne_bot
-  have hp : p.Prime := Nat.prime_iff_prime_int.mpr <| (Ideal.span_singleton_prime hp0).mp <| by
-    rw [w.asIdeal.over_def (Ideal.span {(p : ℤ)})]
-    infer_instance
-  let v : HeightOneSpectrum ℤ := ⟨Ideal.span {(p : ℤ)},
-    (Ideal.span_singleton_prime (by exact_mod_cast hp.ne_zero)).2
-      (Nat.prime_iff_prime_int.mp hp), by simp [hp.ne_zero]⟩
-  have h := intValuation_liesOver v w (p : ℤ)
-  rw [v.intValuation_singleton (by exact_mod_cast hp.ne_zero) rfl, map_natCast] at h
-  rw [← h, ← WithZero.exp_nsmul, smul_neg, nsmul_one]
 
 /-- At an unramified prime `w` of a number field above the rational prime `p`, the valuation of
 `p` is `exp (-1)`. -/
@@ -438,8 +212,10 @@ theorem intValuation_natCast_of_isUnramifiedAt {L : Type*} [Field L] [NumberFiel
     (w : HeightOneSpectrum (𝓞 L)) {p : ℕ}
     [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] [Algebra.IsUnramifiedAt ℤ w.asIdeal] :
     w.intValuation (p : 𝓞 L) = WithZero.exp (-1) := by
-  rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx,
-    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt, Nat.cast_one]
+  have := w.isMaximal
+  have hp : p.Prime := w.asIdeal.prime_of_isMaximal_of_liesOver
+  rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx (Nat.cast_ne_zero.mpr hp.ne_zero),
+    w.asIdeal.ramificationIdx_eq_one ℤ, Nat.cast_one]
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -477,15 +253,14 @@ theorem inertiaDeg_eq_one_iff_mem_inertia (Q : Ideal (𝓞 K)) [Q.IsPrime] {σ :
 
 /-- At an unramified prime of a Galois number field, the number of primes above `p` times the
 residue degree is `[K : ℚ]`. -/
-theorem ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt [IsGalois ℚ K] {p : ℕ}
-    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
-    [Algebra.IsUnramifiedAt (𝓞 ℚ) Q] :
-    (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * Q.inertiaDeg ℤ = finrank ℚ K := by
+theorem ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt [IsGalois ℚ K] {p : Ideal ℤ}
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver p] [Algebra.IsUnramifiedAt (𝓞 ℚ) Q] :
+    (primesOver p (𝓞 K)).ncard * Q.inertiaDeg ℤ = finrank ℚ K := by
   -- Orbit–stabilizer: the primes above `p` form one orbit, and the stabilizer of the unramified
   -- prime `Q` has order its residue degree.
   rw [← inertiaDeg_ringOfIntegers_rat_eq_int,
     ← card_stabilizer_eq_inertiaDeg_of_isUnramifiedAt Q, ← Nat.card_coe_set_eq,
-    ← Algebra.IsInvariant.orbit_eq_primesOver ℤ (𝓞 K) (K ≃ₐ[ℚ] K) (span {(p : ℤ)}) Q,
+    ← Algebra.IsInvariant.orbit_eq_primesOver ℤ (𝓞 K) (K ≃ₐ[ℚ] K) p Q,
     ← Nat.card_prod, Nat.card_congr (orbitProdStabilizerEquivGroup (K ≃ₐ[ℚ] K) Q),
     IsGalois.card_aut_eq_finrank]
 

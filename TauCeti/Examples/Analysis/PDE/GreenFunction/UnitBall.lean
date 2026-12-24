@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball
+public import TauCeti.Analysis.PDE.GreenFunction.Representation.Ball.Basic
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
 
 /-!
@@ -26,7 +26,7 @@ of `1`, which does solve the Dirichlet problem, is `v - 1 / 3 = (1 - ‖x‖²) 
   is `1 / (3 ‖x‖)` outside the ball.
 * `TauCeti.Examples.UnitBallThree.setIntegral_ball_newtonianKernel_three_sub_of_norm_eq_one`: it
   is `1 / 3` on the unit sphere.
-* `TauCeti.Examples.UnitBallThree.ae_setIntegral_ballGreenKernel_three_eq`: the Green potential of
+* `TauCeti.Examples.UnitBallThree.setIntegral_ballGreenKernel_three_eq`: the Green potential of
   `1` is `v - 1 / 3`.
 -/
 
@@ -70,15 +70,15 @@ theorem setIntegral_ball_newtonianKernel_three_sub_of_norm_eq_one
 /-- **The Green potential of the unit ball of `ℝ³`.** The solution `(1 - ‖x‖²) / 6` of `-Δu = 1` in
 the unit ball, `u = 0` on the sphere, is the Newtonian potential of the ball corrected by the
 constant harmonic function `1 / 3`, the boundary value of the potential:
-`∫_B G(x, y) dy = (1 - ‖x‖²) / 6 = ∫_B Φ(x - y) dy - 1 / 3` for almost every `x ∈ B`. -/
-theorem ae_setIntegral_ballGreenKernel_three_eq :
-    ∀ᵐ x ∂(volume.restrict (ball (0 : EuclideanSpace ℝ (Fin 3)) 1)),
-      ∫ y in ball 0 1, ballGreenKernel 3 x y = (1 - ‖x‖ ^ 2) / 6 ∧
-        ∫ y in ball 0 1, ballGreenKernel 3 x y =
-          (∫ y in ball 0 1, newtonianKernel 3 (x - y)) - 1 / 3 := by
-  filter_upwards [ae_setIntegral_ballGreenKernel_eq (n := 2) (by norm_num),
-    ae_setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub (n := 2) (by norm_num)]
-    with x hx hx'
-  refine ⟨by rw [hx, PDE.ballTorsionFunction_apply]; norm_num, by rw [hx']; norm_num⟩
+`∫_B G(x, y) dy = (1 - ‖x‖²) / 6 = ∫_B Φ(x - y) dy - 1 / 3` on the closed ball. -/
+theorem setIntegral_ballGreenKernel_three_eq {x : EuclideanSpace ℝ (Fin 3)} (hx : ‖x‖ ≤ 1) :
+    ∫ y in ball 0 1, ballGreenKernel 3 x y = (1 - ‖x‖ ^ 2) / 6 ∧
+      ∫ y in ball 0 1, ballGreenKernel 3 x y =
+        (∫ y in ball 0 1, newtonianKernel 3 (x - y)) - 1 / 3 := by
+  constructor
+  · rw [setIntegral_ballGreenKernel_eq (by norm_num) hx, PDE.ballTorsionFunction_apply]
+    norm_num
+  · rw [setIntegral_ballGreenKernel_eq_setIntegral_newtonianKernel_sub (by norm_num) hx]
+    norm_num
 
 end TauCeti.Examples.UnitBallThree

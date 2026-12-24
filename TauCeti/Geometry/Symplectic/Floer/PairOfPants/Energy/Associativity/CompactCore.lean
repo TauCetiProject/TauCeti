@@ -85,7 +85,7 @@ open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ}
 
 /-- **The energy identity along the associativity family with a core perturbation, for a manifold

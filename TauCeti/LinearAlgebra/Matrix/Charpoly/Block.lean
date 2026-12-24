@@ -12,9 +12,10 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
-# The characteristic polynomial of a block-diagonal matrix
+# Characteristic polynomials of block diagonal and block triangular matrices
 
 The characteristic polynomial of the block-diagonal matrix `Matrix.blockDiagonal' A`, whose blocks
 `A i` may have different sizes, is the product of the characteristic polynomials of the blocks
@@ -40,6 +41,12 @@ If the entries of `M` vanish between different fibres of a map `b` from the indi
 type, then `M` is block diagonal along `b` and its characteristic polynomial is the product of
 those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
 `b` enters.
+
+For an injective ranking, the characteristic polynomial of a block triangular matrix is the
+product of the diagonal factors `X - C (M i i)` (`Matrix.BlockTriangular.charpoly_eq_prod_diag`).
+Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units
+(`Matrix.BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag`).
 
 ## Provenance
 
@@ -169,5 +176,32 @@ theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n
     M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
   rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b),
     reindex_blockDiagonal'_toSquareBlock M h]
+
+section BlockTriangular
+
+open Polynomial
+
+variable {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {r : n → α}
+
+/-- For an injective ranking, the characteristic polynomial of a block triangular matrix is
+the product of the linear factors given by its diagonal entries. -/
+theorem BlockTriangular.charpoly_eq_prod_diag {M : Matrix n n R}
+    (hM : M.BlockTriangular r) (hr : Function.Injective r) :
+    M.charpoly = ∏ i : n, (X - C (M i i)) := by
+  rw [charpoly, hM.charmatrix.det_eq_prod_diag hr]
+  simp only [charmatrix_apply_eq]
+
+/-- Block triangular matrices for injective rankings have coprime characteristic polynomials
+when all differences between their diagonal entries are units. -/
+theorem BlockTriangular.isCoprime_charpoly_of_isUnit_sub_diag {m β : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder β] {r' : m → β} {M : Matrix n n R} {N : Matrix m m R}
+    (hM : M.BlockTriangular r) (hr : Function.Injective r)
+    (hN : N.BlockTriangular r') (hr' : Function.Injective r')
+    (hunit : ∀ i j, IsUnit (M i i - N j j)) : IsCoprime M.charpoly N.charpoly := by
+  rw [hM.charpoly_eq_prod_diag hr, hN.charpoly_eq_prod_diag hr']
+  exact IsCoprime.prod_left fun i _ ↦ IsCoprime.prod_right fun j _ ↦
+    isCoprime_X_sub_C_of_isUnit_sub (hunit i j)
+
+end BlockTriangular
 
 end Matrix
