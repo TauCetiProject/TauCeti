@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.ObjectProperty.Biproducts
@@ -44,6 +45,8 @@ excursion data.
   always projective.
 * `TauCeti.FGComoduleCat.isMonoidal_isProjective`: the underlying module of the unit is projective,
   and a tensor product of comodules with projective underlying modules has the same property.
+* `TauCeti.FGComoduleCat.projective_tensorPow`: the tensor powers of a comodule with projective
+  underlying module have the same property.
 * `BialgHom.monoidalCorestrictProjective`: corestriction of finite projective comodules along a
   homomorphism of bialgebras is a monoidal functor.
 
@@ -136,6 +139,15 @@ instance isMonoidal_isProjective (R : Type u) [CommSemiring R] (C : Type v) [Sem
     have : Module.Projective R M := hM
     have : Module.Projective R N := hN
     exact inferInstanceAs (Module.Projective R (TensorProduct R M N))
+
+/-- The underlying module of a tensor power of a projective comodule is projective. -/
+instance projective_tensorPow {R : Type u} [CommSemiring R] {C : Type v} [Semiring C]
+    [Bialgebra R C] (X : FGComoduleCat.{u, v, u} R C) [hX : Module.Projective R X] (m : ℕ) :
+    Module.Projective R ↥(tensorPow X m) := by
+  rw [← isProjective_iff] at hX ⊢
+  induction m with
+  | zero => exact ObjectProperty.prop_unit _
+  | succ m ih => exact ObjectProperty.prop_tensor (P₁ := isProjective R C) hX ih
 
 end TauCeti.FGComoduleCat
 

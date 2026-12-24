@@ -188,7 +188,7 @@ theorem hasDerivWithinAt_log_toReal {q : ℝ → E → ℝ≥0∞} {p : E → �
     continuous_trace.comp_continuousOn <| hdc.comp
       (continuousOn_id.prodMk (hφ.isIntegralCurveOn x).continuousOn) fun r hr ↦ ⟨hr, mem_univ _⟩
   -- the logarithm of the density is `log p x` minus the integral of the divergence
-  refine ((TauCeti.intervalIntegral.hasDerivWithinAt_integral hdiv
+  refine ((hdiv.hasDerivWithinAt_integral
     (left_mem_Icc.mpr (ht.1.trans ht.2)) ht).const_sub (Real.log (p x).toReal)).congr_of_mem
     (fun s hs ↦ ?_) ht
   rw [hq s hs]
