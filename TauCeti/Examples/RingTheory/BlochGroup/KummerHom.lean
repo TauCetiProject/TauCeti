@@ -57,10 +57,10 @@ example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 4) [Algebra 
 
 local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-/-- For `𝔽₅ ⊆ 𝔽₂₅` and `n = 2`, every element of `𝔽₅` has a square root in `𝔽₂₅`, but no homomorphism
-on the extended pre-Bloch group sends `[X]` to `P_ζ(X)` for all `X ∈ 𝔽₅`. The five-term element of
-the pair `(2, 1)` gives `[2] + [2⁻¹] = 0`, while `P_ζ(2) * P_ζ(2⁻¹)` is the class of `x⁻¹` for a
-square root `x` of `2`. This `x` has order `8`, so it is not a square in `𝔽₂₅`. -/
+/-- For `𝔽₅ ⊆ 𝔽₂₅` and `n = 2`, every element of `𝔽₅` has a square root in `𝔽₂₅`, but no
+homomorphism on the extended pre-Bloch group sends `[X]` to `P_ζ(X)` for all `X ∈ 𝔽₅`. The five-term
+element of the pair `(2, 1)` gives `[2] + [2⁻¹] = 0`, while `P_ζ(2) * P_ζ(2⁻¹)` is the class of
+`x⁻¹` for a square root `x` of `2`. This `x` has order `8`, so it is not a square in `𝔽₂₅`. -/
 example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 25) [Algebra (ZMod 5) E] :
     (∀ a : ZMod 5, ∃ x : E, x ^ 2 = algebraMap (ZMod 5) E a) ∧
       ¬∃ f : extendedPreBloch (ZMod 5) →+ Additive (powerClassQuotient Eˣ 2),
