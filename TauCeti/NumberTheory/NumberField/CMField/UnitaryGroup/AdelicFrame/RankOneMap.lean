@@ -121,6 +121,12 @@ theorem rankOneMap_add_left (u u' : n' → E) (v : n → E) :
   funext p
   simp [add_mul]
 
+/-- The rank-one map of the zero target vector is zero. -/
+@[simp]
+theorem rankOneMap_zero_left (v : n → E) : S.rankOneMap (0 : n' → E) v = 0 := by
+  funext p
+  simp
+
 /-- The rank-one map is homogeneous in its target vector. -/
 theorem rankOneMap_smul_left (a : E) (u : n' → E) (v : n → E) :
     S.rankOneMap (a • u) v = a • S.rankOneMap u v := by
@@ -139,6 +145,12 @@ theorem rankOneMap_add_right (u : n' → E) (v v' : n → E) :
     S.rankOneMap u (v + v') = S.rankOneMap u v + S.rankOneMap u v' := by
   funext p
   simp [add_vecMul, mul_add]
+
+/-- The rank-one map of the zero source vector is zero. -/
+@[simp]
+theorem rankOneMap_zero_right (u : n' → E) : S.rankOneMap u (0 : n → E) = 0 := by
+  funext p
+  simp
 
 /-- The rank-one map is conjugate-homogeneous in its source vector:
 `u ⟨a v, ·⟩_S = conj(a) u ⟨v, ·⟩_S`. -/
@@ -180,8 +192,7 @@ theorem span_rankOneMap_eq_of_span_eq_top {ι q : Type*} {u : ι → n' → E}
       obtain ⟨i, rfl⟩ := hy
       exact Submodule.subset_span ⟨(i, j), rfl⟩
     | zero =>
-      have h0 : S.rankOneMap (0 : n' → E) (c j) = 0 := funext fun r ↦ by simp
-      rw [h0]
+      rw [rankOneMap_zero_left]
       exact Submodule.zero_mem _
     | add y y' _ _ hy hy' =>
       rw [rankOneMap_add_left]

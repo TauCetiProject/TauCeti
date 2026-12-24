@@ -49,6 +49,20 @@ namespace TauCeti
 
 namespace IsotropicSplitting
 
+section RankOneSum
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
+  {V : FramedHermitianSpace E s} {A₀ : Matrix n₀ n₀ E} (D : IsotropicSplitting V.gram A₀ p)
+
+/-- The sum of the rank-one maps `z_j ⟨k_j, ·⟩_V` of the columns `k_j` of the frame `k` is the
+map `Z lCoord`, with `Z` the matrix of columns `z_j`. -/
+theorem sum_rankOneMap_k_col (z : p → n' → E) :
+    ∑ j, V.rankOneMap (z j) (D.k.col j) = vec ((of fun i j ↦ z j i) * D.lCoord)ᵀ := by
+  rw [V.sum_rankOneMap_col, lCoord_def]
+
+end RankOneSum
+
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype n'] [DecidableEq n'] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {s' : n' → ℤˣ} {V : FramedHermitianSpace E s}
@@ -66,13 +80,6 @@ theorem rationalVectors_hom_mul_lCoord (z : Matrix n' p E) :
   rw [kVec_rationalVectors, homSource_k, kronecker_mulVec_vec, ← transpose_mul, ← transpose_mul,
     Matrix.mul_assoc, nonsing_inv_mul_cancel_left _ _
       ((isUnit_iff_isUnit_det _).1 T.isUnit_gram)]
-
-omit [Fintype n'] [DecidableEq n'] in
-/-- The sum of the rank-one maps `z_j ⟨k_j, ·⟩_V` of the columns `k_j` of the frame `k` is the
-map `Z lCoord`, with `Z` the matrix of columns `z_j`. -/
-theorem sum_rankOneMap_k_col (z : p → n' → E) :
-    ∑ j, V.rankOneMap (z j) (D.k.col j) = vec ((of fun i j ↦ z j i) * D.lCoord)ᵀ := by
-  rw [V.sum_rankOneMap_col, lCoord_def]
 
 /-- **The columns of the induced frame are rank-one maps**: the column `(i, j)` of the frame
 `J_T⁻¹ ⊗ lCoordᵀ` of the induced splitting of `Hom(V, T)` is the map `(J_T⁻¹)_i ⟨k_j, ·⟩_V`. -/

@@ -42,7 +42,7 @@ open Matrix NumberField
 
 namespace TauCeti.IsotropicSplitting
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
   {V : FramedHermitianSpace E s} {A₀ : Matrix n₀ n₀ E} (D : IsotropicSplitting V.gram A₀ p)
 
