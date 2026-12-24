@@ -188,6 +188,11 @@ theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
     (measurable_of_countable _).aestronglyMeasurable]
   simp
 
+/-- An offspring law of mean `1` has real mean `1`. -/
+theorem integral_natCast_eq_one_of_offspringMean_eq_one (h : ν.offspringMean = 1) :
+    ∫ k, (k : ℝ) ∂ν = 1 := by
+  rw [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, h, ENNReal.toReal_one]
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal

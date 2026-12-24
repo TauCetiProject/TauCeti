@@ -215,7 +215,7 @@ theorem weakRecordCount_forestWalk_eq_zero_iff :
     · exact forestWalk_neg_of_lt_forestLadderTime hj (hjk.trans_lt h)
 
 /-- The weak records of the walk are the first one and those of the walk after it. -/
-theorem weakRecordCount_forestWalk_add (h : forestLadderTime x ≠ 0) (k : ℕ) :
+theorem weakRecordCount_forestWalk_forestLadderTime_add (h : forestLadderTime x ≠ 0) (k : ℕ) :
     weakRecordCount (forestWalk x) (forestLadderTime x + k) =
       weakRecordCount (forestWalk (forestLadderShift x)) k + 1 := by
   rw [weakRecordCount_add_of_first (Nat.pos_of_ne_zero h)
@@ -238,7 +238,7 @@ theorem partialSups_forestWalk_eq_zero (h : weakRecordCount (forestWalk x) k = 0
 
 /-- The running maximum of the walk from its first weak record on. If there is no weak record,
 both sides are the running maximum of the walk itself. -/
-theorem partialSups_forestWalk_add (x : ℕ → ℕ) (k : ℕ) :
+theorem partialSups_forestWalk_forestLadderTime_add (x : ℕ → ℕ) (k : ℕ) :
     partialSups (forestWalk x) (forestLadderTime x + k) =
       forestWalk x (forestLadderTime x) + partialSups (forestWalk (forestLadderShift x)) k := by
   rw [partialSups_add_of_forall_lt_le fun j hj ↦ ?_]
@@ -263,7 +263,8 @@ theorem partialSups_forestWalk_eq_sum (x : ℕ → ℕ) (k : ℕ) :
     · simp [h, partialSups_forestWalk_eq_zero h]
     · rw [weakRecordCount_forestWalk_eq_zero_iff, not_or, not_lt] at h
       obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h.2
-      rw [partialSups_forestWalk_add, weakRecordCount_forestWalk_add h.1, sum_range_succ',
+      rw [partialSups_forestWalk_forestLadderTime_add,
+        weakRecordCount_forestWalk_forestLadderTime_add h.1, sum_range_succ',
         ih m (by lia) (forestLadderShift x), add_comm]
       simp only [Function.iterate_succ_apply, Function.iterate_zero_apply]
 
@@ -280,7 +281,7 @@ theorem tendsto_weakRecordCount_forestWalk
     obtain ⟨m, hm⟩ := ih (x := forestLadderShift x) fun i ↦ by
       simpa only [Function.iterate_succ_apply] using h (i + 1)
     refine ⟨forestLadderTime x + m, ?_⟩
-    rw [weakRecordCount_forestWalk_add h0]
+    rw [weakRecordCount_forestWalk_forestLadderTime_add h0]
     exact Nat.succ_le_succ hm
 
 end TauCeti

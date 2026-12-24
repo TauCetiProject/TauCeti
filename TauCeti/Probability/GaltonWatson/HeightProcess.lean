@@ -11,7 +11,6 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Analysis.Asymptotics.CompCofinite
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
-import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.WalkRecords
 import TauCeti.Probability.IndependentSeries.KolmogorovMaximal
 import TauCeti.Probability.Independence.InfinitePi
@@ -85,7 +84,7 @@ theorem measureReal_le_partialSups_forestWalk_le (hcrit : ν.offspringMean = 1)
           (heval i).hasLaw.integral_comp hgm.aestronglyMeasurable
       _ = 0 := by
         rw [integral_sub (hL2.integrable one_le_two) (integrable_const 1),
-          TauCeti.Probability.integral_natCast_eq_one_of_offspringMean_eq_one hcrit]
+          integral_natCast_eq_one_of_offspringMean_eq_one hcrit]
         simp
   have hvar (i : ℕ) : Var[X i; infinitePi fun _ : ℕ ↦ ν] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
     ((heval i).variance_fun_comp hgm.aemeasurable).trans
