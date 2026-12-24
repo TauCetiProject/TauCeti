@@ -27,6 +27,9 @@ an element, with their multiplicities, to those of its image. Mathlib's
   factor, counted with multiplicity, if and only if `a` is irreducible.
 * `UniqueFactorizationMonoid.isPrimePow_iff_card_toFinset_normalizedFactors_eq_one`: a normalized
   element is a prime power if and only if it has exactly one distinct normalized factor.
+* `UniqueFactorizationMonoid.normalizedFactors_map_of_forall_mem`: a monoid homomorphism
+  preserves the factor multiset of a nonzero element if each factor maps to a normalized
+  irreducible.
 * `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
   with multiplicative equivalences that commute with the normalizations.
 -/
@@ -68,6 +71,20 @@ theorem isPrimePow_iff_card_toFinset_normalizedFactors_eq_one {α : Type*}
     simpa only [Finset.prod_singleton] using
       TauCeti.finset_prod_pow_count_normalizedFactors ha₀ ha hp.subset
 
+/- Adapted from the proof of `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`
+in this module at commit `ace39dcd22ec4338d336f87187ccb7ba22c67cd4`. -/
+/-- A monoid homomorphism maps the normalized factors of a nonzero element to those of its
+image, with multiplicities, if it sends each such factor to a normalized irreducible. -/
+theorem normalizedFactors_map_of_forall_mem {β F : Type*} [CommMonoidWithZero β]
+    [NormalizationMonoid β] [UniqueFactorizationMonoid β] [FunLike F α β] [MonoidHomClass F α β]
+    (f : F) {a : α} (ha : a ≠ 0)
+    (hf : ∀ x ∈ normalizedFactors a, Irreducible (f x) ∧ normalize (f x) = f x) :
+    normalizedFactors (f a) = (normalizedFactors a).map f := by
+  rw [← ((prod_normalizedFactors ha).map f).normalizedFactors_eq, map_multiset_prod,
+    normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr fun x hx ↦ (hf x hx).1),
+    Multiset.map_map]
+  exact Multiset.map_congr rfl fun x hx ↦ (hf x hx).2
+
 /-- A multiplicative equivalence `f` that commutes with `normalize` maps the multiset of
 normalized factors of `a` to that of `f a`. -/
 theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
@@ -76,10 +93,8 @@ theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
     normalizedFactors (f a) = (normalizedFactors a).map f := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
-  rw [← ((prod_normalizedFactors ha).map f).normalizedFactors_eq, map_multiset_prod,
-    normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr fun x hx ↦
-      (MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx)), Multiset.map_map]
-  exact Multiset.map_congr rfl fun x hx ↦ by
-    rw [Function.comp_apply, hf, normalize_normalized_factor x hx]
+  refine normalizedFactors_map_of_forall_mem f ha fun x hx ↦
+    ⟨(MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx), ?_⟩
+  rw [hf, normalize_normalized_factor x hx]
 
 end UniqueFactorizationMonoid

@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Data.Finsupp.Multiset
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 import TauCeti.RingTheory.UniqueFactorizationDomain.SubsetProduct
 
 /-!
@@ -74,24 +75,16 @@ section FractionField
 variable [IsIntegrallyClosed R]
   (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {P : R[X]}
 
-/- The proof adapts `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv` from
-`TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors` at commit
-`ace39dcd22ec4338d336f87187ccb7ba22c67cd4`. Gauss's lemma supplies preservation of
-irreducibility in place of a multiplicative equivalence. -/
 /-- For a monic polynomial over an integrally closed domain, the monic irreducible factors
 over the fraction field are exactly the images of its normalized factors over the domain,
 including multiplicities. -/
 theorem normalizedFactors_map_fraction_map [DecidableEq K] (hP : P.Monic) :
     normalizedFactors (P.map (algebraMap R K)) =
       (normalizedFactors P).map (Polynomial.map (algebraMap R K)) := by
-  have h := (prod_normalizedFactors hP.ne_zero).map (mapRingHom (algebraMap R K))
-  simp only [coe_mapRingHom, Polynomial.map_multiset_prod] at h
-  rw [← h.normalizedFactors_eq, normalizedFactors_prod_eq _ (Multiset.forall_mem_map_iff.mpr
-    fun f hf ↦
-      (hP.monic_of_mem_normalizedFactors hf).irreducible_iff_irreducible_map_fraction_map.mp
-        (irreducible_of_normalized_factor f hf)), Multiset.map_map]
-  exact Multiset.map_congr rfl fun f hf ↦
-    ((hP.monic_of_mem_normalizedFactors hf).map _).normalize_eq_self
+  refine normalizedFactors_map_of_forall_mem (mapRingHom (algebraMap R K)) hP.ne_zero fun f hf ↦ ?_
+  have hm := hP.monic_of_mem_normalizedFactors hf
+  exact ⟨hm.irreducible_iff_irreducible_map_fraction_map.mp
+    (irreducible_of_normalized_factor f hf), (hm.map _).normalize_eq_self⟩
 
 end FractionField
 
