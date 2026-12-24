@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Module.Basic
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Polynomial.Module.TensorProduct
 
 /-!
 # Coefficients and evaluation of polynomial modules
@@ -14,6 +16,10 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
 
 * The coefficients of `s • x` are those of `x` multiplied by `s`, for every commutative semiring
   `S` acting on `M` (`PolynomialModule.coeff_smul`).
+* Mathlib's linear map `PolynomialModule.lsingle R i` is `PolynomialModule.single R i` as a function
+  (`PolynomialModule.coe_lsingle`).
+* The coefficients of `PolynomialModule.map R' φ x` are the images under `φ` of those of `x`
+  (`PolynomialModule.coeff_map`).
 * The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
   kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
   `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
@@ -28,7 +34,12 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
   identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
-  `PolynomialModule.mapLinear_comp`).
+  `PolynomialModule.mapLinear_comp`), and surjective maps to surjective maps
+  (`PolynomialModule.mapLinear_surjective`).
+* For a commutative ring `R`, the constant vectors of a generating set of `M` over `R` generate
+  `PolynomialModule R M` over `R[X]` (`PolynomialModule.span_single_zero_image_eq_top`). For a
+  finite generating family this is a surjective linear map from a finite free `R[X]`-module
+  (`PolynomialModule.fintypeLinearCombination_single_zero_surjective`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
 -/
@@ -44,6 +55,10 @@ variable {R : Type*} [CommRing R]
 section Coeff
 
 variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- The linear map `lsingle R i` sends `m` to the monomial `single R i m`. -/
+theorem coe_lsingle (i : ℕ) : ⇑(lsingle R i : M →ₗ[R] PolynomialModule R M) = single R i :=
+  rfl
 
 /-- The coefficients of `s • x` are those of `x` multiplied by `s`. -/
 @[simp]
@@ -90,6 +105,13 @@ section Map
 variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
   [AddCommGroup M''] [Module R M'']
 
+/-- The coefficients of `map R' φ x` are the images under `φ` of those of `x`. -/
+@[simp]
+theorem coeff_map (R' : Type*) [CommRing R'] [Module R' M'] (φ : M →ₗ[R] M')
+    (x : PolynomialModule R M) :
+    (map R' φ x).coeff = x.coeff.mapRange φ (map_zero φ) := by
+  simp [map]
+
 /-- `PolynomialModule.map` along an `R`-linear map `φ : M → M'`, as an `R[X]`-linear map
 `M[X] → M'[X]`. It applies `φ` to every coefficient, which commutes with the action of `R[X]`
 (`PolynomialModule.map_smul`). -/
@@ -122,6 +144,40 @@ theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | single i m => simp
 
+/-- Mapping along a surjective linear map is surjective. -/
+theorem mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ) :
+    Function.Surjective (mapLinear φ) := by
+  intro x
+  obtain ⟨y, hy⟩ := Finsupp.mapRange_surjective φ (map_zero φ) hφ x.coeff
+  exact ⟨ofCoeff R y, coeff_injective <| by rw [mapLinear_apply, coeff_map, coeff_ofCoeff, hy]⟩
+
 end Map
+
+section Span
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- The constant vectors of a generating set of `M` over `R` generate the polynomial module of `M`
+over `R[X]`. -/
+theorem span_single_zero_image_eq_top {s : Set M} (hs : Submodule.span R s = ⊤) :
+    Submodule.span R[X] (single R 0 '' s) = ⊤ := by
+  -- Mathlib's equivalence `R[X] ⊗[R] M ≃ M[X]` sends `p ⊗ m` to `p` times the constant vector `m`.
+  have h : (polynomialTensorProductLEquivPolynomialModule R M).toLinearMap =
+      LinearMap.liftBaseChange R[X] (lsingle R 0) := by
+    ext
+    simp [polynomialTensorProductLEquivPolynomialModule]
+  rw [← coe_lsingle, ← Submodule.span_span_of_tower R R[X], Submodule.span_image, hs,
+    Submodule.map_top, ← LinearMap.range_liftBaseChange, ← h, LinearEquiv.range]
+
+/-- If a finite family `m` generates `M` over `R`, every polynomial vector is an `R[X]`-linear
+combination of the constant vectors `m j`. -/
+theorem fintypeLinearCombination_single_zero_surjective {ι : Type*} [Fintype ι] {m : ι → M}
+    (hm : Submodule.span R (Set.range m) = ⊤) :
+    Function.Surjective
+      (Fintype.linearCombination R[X] fun j ↦ (single R 0 (m j) : PolynomialModule R M)) := by
+  rw [← span_range_eq_top_iff_surjective_fintypeLinearCombination,
+    ← span_single_zero_image_eq_top hm, ← Set.range_comp']
+
+end Span
 
 end PolynomialModule

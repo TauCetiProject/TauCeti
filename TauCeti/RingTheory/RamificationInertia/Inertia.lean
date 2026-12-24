@@ -32,6 +32,8 @@ cardinalities appear in arithmetic Frobenius conditions.
   `S ⧸ q` is finite.
 * `Ideal.natCard_quotient_eq_pow_inertiaDeg`: `Nat.card (S ⧸ q) = Nat.card (R ⧸ p) ^ q.inertiaDeg R`
   for maximal `q` over maximal `p` with `S` finite over `R`.
+* `Ideal.nonempty_quotient_linearEquiv_pi_inertiaDeg`: `S ⧸ q ≃ (R ⧸ p) ^ q.inertiaDeg R` as
+  `R`-modules, for maximal `q` over `p` with `S ⧸ q` finite over `R`.
 * `Ideal.absNorm_pow_inertiaDeg_of_finite`: `p.absNorm ^ q.inertiaDeg R = q.absNorm` for nonzero
   ideals `p` and `q` when `S ⧸ q` is finite.
 * `Ideal.inertiaDeg_eq_finrank_zmod`: for a maximal ideal `P` whose residue field is a
@@ -66,6 +68,19 @@ power `q.inertiaDeg R` elements. This is Mathlib's `Ideal.cardQuot_pow_inertiaDe
 theorem natCard_quotient_eq_pow_inertiaDeg [Module.Finite R S] [p.IsMaximal] [q.IsMaximal]
     [q.LiesOver p] : Nat.card (S ⧸ q) = Nat.card (R ⧸ p) ^ q.inertiaDeg R := by
   rw [← Submodule.cardQuot_apply, ← Submodule.cardQuot_apply, cardQuot_pow_inertiaDeg p q]
+
+/-- For a maximal ideal `q` of `S` over an ideal `p` of `R`, with `S ⧸ q` finite over `R`, the
+residue ring `S ⧸ q` is, as an `R`-module, a product of `q.inertiaDeg R` copies of `R ⧸ p`. -/
+theorem nonempty_quotient_linearEquiv_pi_inertiaDeg [Module.Finite R (S ⧸ q)] [q.IsMaximal]
+    [q.LiesOver p] :
+    Nonempty ((S ⧸ q) ≃ₗ[R] (Fin (q.inertiaDeg R) → R ⧸ p)) := by
+  have _ : Module.Finite (R ⧸ p) (S ⧸ q) := .of_restrictScalars_finite R _ _
+  have _ : p.IsMaximal := Quotient.maximal_of_isField p <|
+    isField_of_isIntegral_of_isField (FaithfulSMul.algebraMap_injective (R ⧸ p) (S ⧸ q))
+      ((Quotient.maximal_ideal_iff_isField_quotient q).mp inferInstance)
+  let _ : Field (R ⧸ p) := Quotient.field p
+  exact ⟨(Module.finBasisOfFinrankEq _ _
+    (inertiaDeg_eq_of_isMaximal p q).symm).equivFun.restrictScalars R⟩
 
 /-- **Absolute-norm formula for the inertia degree** for nonzero ideals `p` and `q` assuming only
 that `S ⧸ q` is finite, without assuming `[Module.Finite R S]`, `[Infinite R]`, or `[Infinite S]`.

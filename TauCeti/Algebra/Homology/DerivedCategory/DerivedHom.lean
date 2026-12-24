@@ -99,6 +99,23 @@ theorem linearHomComplexHomologyLinearEquivOfIsKInjective_symm_mk {K L : Cochain
     Category.assoc]
   rw [quotientCompQhIso_hom_naturality_assoc, Iso.inv_hom_id_app_assoc]
 
+/-- For a fixed K-injective target, precomposition on the cohomology of the linear Hom
+complex agrees with precomposition in the derived category. Neither source complex needs
+a K-injective replacement. Adapted from
+`kInjectiveDerivedHomAddEquivCohomologyClass_precomp` in
+[HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/KInjectiveHom.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Mathlib/Algebra/Homology/DerivedCategory/KInjectiveHom.lean). -/
+@[simp]
+theorem linearHomComplexHomologyLinearEquivOfIsKInjective_homologyMap_precomp
+    {K K' L : CochainComplex C ℤ} [L.IsKInjective] (f : K' ⟶ K) {n : ℤ}
+    (z : (CochainComplex.linearHomComplex R K L).homology n) :
+    linearHomComplexHomologyLinearEquivOfIsKInjective R K' L n
+        ((HomologicalComplex.homologyMap (linearHomComplexPrecomp R f L) n).hom z) =
+      Q.map f ≫ linearHomComplexHomologyLinearEquivOfIsKInjective R K L n z := by
+  simp only [linearHomComplexHomologyLinearEquivOfIsKInjective, LinearEquiv.trans_apply,
+    linearHomComplexHomologyLinearEquiv_homologyMap_precomp, LinearEquiv.ofBijective_apply,
+    Functor.coe_mapLinearMap, Linear.homCongr_apply, Iso.app_inv, Functor.map_comp,
+    Category.assoc, quotientCompQhIso_inv_naturality_assoc]
+
 /-- Transporting the identification along isomorphisms out of the derived-category images of
 `K` and of `L⟦n⟧` amounts to transporting the image of a homotopy class under `Qh`. -/
 private lemma homCongr_linearHomComplexHomologyLinearEquivOfIsKInjective

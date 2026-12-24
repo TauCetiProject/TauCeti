@@ -39,6 +39,9 @@ another simple object by a basis indexed by fusion channels.
   the tensor product is functorial.
 * `TauCeti.FSymbols.Model.associator_naturality`, `TauCeti.FSymbols.Model.leftUnitor_naturality`
   and `TauCeti.FSymbols.Model.rightUnitor_naturality`: the associator and unitors are natural.
+* `TauCeti.FSymbols.Model.associator_naturality_left`,
+  `TauCeti.FSymbols.Model.associator_naturality_middle` and
+  `TauCeti.FSymbols.Model.associator_naturality_right`: naturality of the associator in one factor.
 * `TauCeti.FSymbols.Model.triangle`: the triangle axiom, from the triangle equation of the
   F-matrices.
 
@@ -568,6 +571,24 @@ theorem associator_naturality (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f�
   simp only [comp_apply, tensorHom_tensorHom_left, tensorHom_tensorHom_right,
     associator_hom_apply, submatrix_mul_equiv, ← blockDiagonal'_mul, ← mul_kronecker_mul,
     Matrix.mul_one, Matrix.one_mul]
+
+/-- The associator is natural in the first factor. -/
+theorem associator_naturality_left (f : X₁ ⟶ Y₁) (Y Z : Model P) :
+    (f ▷ Y) ▷ Z ≫ (α_ Y₁ Y Z).hom = (α_ X₁ Y Z).hom ≫ f ▷ (Y ⊗ Z) := by
+  have h := associator_naturality f (𝟙 Y) (𝟙 Z)
+  rwa [id_tensorHom_id, tensorHom_id, tensorHom_id, tensorHom_id] at h
+
+/-- The associator is natural in the second factor. -/
+theorem associator_naturality_middle (X : Model P) (g : X₂ ⟶ Y₂) (Z : Model P) :
+    (X ◁ g) ▷ Z ≫ (α_ X Y₂ Z).hom = (α_ X X₂ Z).hom ≫ X ◁ (g ▷ Z) := by
+  have h := associator_naturality (𝟙 X) g (𝟙 Z)
+  rwa [id_tensorHom, tensorHom_id, tensorHom_id, id_tensorHom] at h
+
+/-- The associator is natural in the third factor. -/
+theorem associator_naturality_right (X Y : Model P) (h : X₃ ⟶ Y₃) :
+    (X ⊗ Y) ◁ h ≫ (α_ X Y Y₃).hom = (α_ X Y X₃).hom ≫ X ◁ (Y ◁ h) := by
+  have h' := associator_naturality (𝟙 X) (𝟙 Y) h
+  rwa [id_tensorHom_id, id_tensorHom, id_tensorHom, id_tensorHom] at h'
 
 /-- The left unitor is natural. -/
 theorem leftUnitor_naturality (f : X₁ ⟶ Y₁) :
