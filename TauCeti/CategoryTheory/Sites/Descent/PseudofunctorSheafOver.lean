@@ -652,10 +652,8 @@ lemma bijective_toGlue_app (hf : Sieve.ofArrows X f ∈ J S) (T : (Over S)ᵒᵖ
     obtain ⟨i, a, ha⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 hh
     exact Sieve.ofArrows_mk _ _ (⟨i, Over.mk a, h, ha⟩ : K)
   have hM := ((isSheaf_iff_isSheaf_of_type _ _).1 M.property).isSheafFor_ofArrows_over ρ hcov
-  refine ⟨fun m m' h ↦ hM.isSeparatedFor.ext ?_, fun s ↦ ?_⟩
-  · rintro _ _ ⟨k⟩
-    exact congrArg (fun s : GlueSection _ T ↦
-      s.val k.fst k.snd.fst k.snd.snd.val k.snd.snd.property) h
+  refine ⟨fun m m' h ↦ M.eq_of_forall_map_eq hf fun i Z r ↦ ?_, fun s ↦ ?_⟩
+  · exact congrArg (fun s : GlueSection _ T ↦ s.val i Z r.left (by simp)) h
   · obtain ⟨t, ht, -⟩ := (Presieve.isSheafFor_arrows_iff _ _).1 hM
       (fun k ↦ s.val k.fst k.snd.fst k.snd.snd.val k.snd.snd.property)
       (fun k k' W a a' h ↦ s.map_val_eq_map_val _ _ _ _ a a' (congrArg Over.Hom.left h))
