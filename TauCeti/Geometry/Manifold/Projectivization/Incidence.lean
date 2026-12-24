@@ -118,6 +118,30 @@ theorem analyticAt_projectiveIncidenceChartEquations_comp [Fintype ι] (i : Fin 
     (z.2, i.insertNth 1 z.1)).comp₂ analyticAt_snd ha
   simpa [projectiveIncidenceChartEquations_apply, eval_dehomogenize] using h
 
+open Projectivization Set
+open scoped ContDiff Manifold LinearAlgebra.Projectivization
+
+/-- A family of homogeneous equations with `C^r` coefficients is jointly `C^r` in the
+parameter and the projective point on each standard affine open. -/
+theorem contMDiffOn_projectiveIncidenceChartEquations [Fintype ι]
+    {P H B : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    [TopologicalSpace H] {J : ModelWithCorners 𝕜 P H} [TopologicalSpace B] [ChartedSpace H B]
+    {r : ℕ∞ω} {c : B → ∀ k, homogeneousSubmodule (Fin (n + 1)) 𝕜 (d k)}
+    (e : (∀ k, homogeneousSubmodule (Fin (n + 1)) 𝕜 (d k)) ≃L[𝕜] F)
+    (hc : ContMDiff J 𝓘(𝕜, F) r (e ∘ c)) (i : Fin (n + 1)) :
+    ContMDiffOn (J.prod 𝓘(𝕜, Fin n → 𝕜)) 𝓘(𝕜, ι → 𝕜) r
+      (fun x : B × ℙ 𝕜 (Fin (n + 1) → 𝕜) ↦ projectiveIncidenceChartEquations i
+        (affineChart i x.2) (c x.1)) (univ ×ˢ affineOpen i) := by
+  have h : ContDiff 𝕜 r (fun q : (Fin n → 𝕜) × F ↦
+      projectiveIncidenceChartEquations i q.1 (e.symm q.2)) :=
+    AnalyticOnNhd.contDiff fun z _ ↦
+      analyticAt_projectiveIncidenceChartEquations_comp e.symm.toContinuousLinearMap i z
+  have ha : ContMDiffOn (J.prod 𝓘(𝕜, Fin n → 𝕜)) 𝓘(𝕜, Fin n → 𝕜) r
+      (affineChart i ∘ Prod.snd) ((univ : Set B) ×ˢ affineOpen i) :=
+    (contMDiffOn_affineChart i r).comp contMDiff_snd.contMDiffOn fun _ hx ↦ hx.2
+  simpa only [Function.comp_def, ContinuousLinearEquiv.symm_apply_apply] using
+    h.contMDiff.comp_contMDiffOn (ha.prodMk_space (hc.comp contMDiff_fst).contMDiffOn)
+
 /-- The joint derivative consists of the spatial derivative and evaluation of the coefficient
 variation. The coefficient term is independent of the base family. -/
 theorem hasFDerivAt_projectiveIncidenceChartEquations_comp [Finite ι] (i : Fin (n + 1))

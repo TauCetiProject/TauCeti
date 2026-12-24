@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.LinearSlice
 public import TauCeti.Geometry.Manifold.Submersion.Split
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -44,7 +45,8 @@ variable {𝕜 E H M F : Type*} [RCLike 𝕜]
   {r : ℕ∞ω} [IsManifold I r M]
 
 /-- A local system of regular equations admits a slice chart of the expected dimension.
-The chart is defined inside the given open set, with the equations as its second component. -/
+The chart is defined inside the given open set, with the equations as its second component.
+Its target model is linearly homeomorphic to the ambient model. -/
 theorem _root_.ContMDiffOn.exists_sliceChart_of_isRegularPoint {g : M → F} {U : Set M} {x : M}
     (hg : ContMDiffOn I 𝓘(𝕜, F) r g U) (hU : IsOpen U) (hx : x ∈ U) (hr : 1 ≤ r)
     (hreg : IsRegularPoint I 𝓘(𝕜, F) g x) :
@@ -52,27 +54,22 @@ theorem _root_.ContMDiffOn.exists_sliceChart_of_isRegularPoint {g : M → F} {U 
       x ∈ e.source ∧ e.source ⊆ U ∧
       ContMDiffOn I 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) r e e.source ∧
       ContMDiffOn 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) I r e.symm e.target ∧
-      ∀ y ∈ e.source, (e y).2 = g y := by
+      (∀ y ∈ e.source, (e y).2 = g y) ∧
+      Nonempty (((Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) ≃L[𝕜] E) := by
   have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective
     (mfderiv I 𝓘(𝕜, F) g x).toLinearMap (isRegularPoint_iff.mp hreg)
   obtain ⟨φ, L, hxφ, hφ, -, hEq⟩ :=
     hg.exists_domChart_mem_maximalAtlas_of_surjective_mfderiv hU hx hr
       (isRegularPoint_iff.mp hreg)
   let A := L.trans (ContinuousLinearEquiv.prodComm 𝕜 _ _)
-  let ψ := φ.transHomeomorph (I.toHomeomorph.trans A.toHomeomorph)
-  have hs : ContMDiffOn I 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) r ψ ψ.source :=
-    A.contDiff.contMDiff.comp_contMDiffOn
-      (I.contMDiff.comp_contMDiffOn (contMDiffOn_of_mem_maximalAtlas hφ))
-  have hi : ContMDiff 𝓘(𝕜, E) I r I.symm :=
-    contMDiffOn_univ.mp (I.range_eq_univ ▸ I.contMDiffOn_symm)
-  have ht : ContMDiffOn 𝓘(𝕜, (Fin (finrank 𝕜 E - finrank 𝕜 F) → 𝕜) × F) I r ψ.symm ψ.target :=
-    (contMDiffOn_symm_of_mem_maximalAtlas hφ).comp
-      (hi.comp A.symm.contDiff.contMDiff).contMDiffOn (fun _ hy ↦ by simpa [ψ] using hy)
+  let ψ := φ.extendTrans I A.toHomeomorph
+  have hs := φ.contMDiffOn_extendTrans hφ (Ψ := A.toHomeomorph) A.contDiff.contDiffOn
+  have ht := φ.contMDiffOn_extendTrans_symm hφ (Ψ := A.toHomeomorph) A.symm.contDiff.contDiffOn
   have hsource : (ψ.restrOpen U hU).source = φ.source ∩ U := by
-    simp only [OpenPartialHomeomorph.restrOpen_source, ψ,
-      OpenPartialHomeomorph.transHomeomorph_source]
+    rw [OpenPartialHomeomorph.restrOpen_source, φ.extendTrans_source]
   -- Restriction intersects the target with the inverse chart's preimage of U.
-  refine ⟨ψ.restrOpen U hU, ?_, ?_, hs.mono ?_, ht.mono inter_subset_left, fun y hy ↦ ?_⟩
+  refine ⟨ψ.restrOpen U hU, ?_, ?_, hs.mono ?_, ht.mono inter_subset_left,
+    fun y hy ↦ ?_, ⟨A.symm⟩⟩
   · rw [hsource]
     exact ⟨hxφ, hx⟩
   · rw [hsource]
@@ -102,13 +99,10 @@ theorem exists_isSmoothEmbedding_of_local_regular_equations {s : Set M} (hr : 1 
       ContMDiffOn I 𝓘(𝕜, K × F) r e e.source ∧ ContMDiffOn 𝓘(𝕜, K × F) I r e.symm e.target ∧
       Nonempty ((K × F) ≃L[𝕜] E) := by
     obtain ⟨U, g, hU, hx, hg, hreg, heq⟩ := h x x.property
-    have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective
-      (mfderiv I 𝓘(𝕜, F) g x.val).toLinearMap (isRegularPoint_iff.mp hreg)
-    obtain ⟨e, he, hsub, hs, hi, hval⟩ := hg.exists_sliceChart_of_isRegularPoint hU hx hr hreg
-    refine ⟨e, he, isSliceChart_iff.mpr fun y hy ↦ ?_, hs, hi,
-      ⟨ContinuousLinearEquiv.ofFinrankEq ?_⟩⟩
-    · simp [heq y (hsub hy), hval y hy]
-    · rw [finrank_prod, finrank_fin_fun, Nat.sub_add_cancel hreg.finrank_le]
+    obtain ⟨e, he, hsub, hs, hi, hval, hdim⟩ :=
+      hg.exists_sliceChart_of_isRegularPoint hU hx hr hreg
+    refine ⟨e, he, isSliceChart_iff.mpr fun y hy ↦ ?_, hs, hi, hdim⟩
+    simp [heq y (hsub hy), hval y hy]
   choose e hcover he hs hi hdim using charts
   exact ⟨linearSliceChartedSpace e he hcover, isManifold_linearSliceChartedSpace e he
     (fun x _ hy ↦ (hs x).contMDiffAt ((e x).open_source.mem_nhds hy))

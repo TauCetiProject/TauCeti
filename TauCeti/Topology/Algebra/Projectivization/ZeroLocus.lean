@@ -263,6 +263,12 @@ def fullRankParameters (N : ℕ) (d : ι → ℕ) :
   ⟨(Prod.fst '' complexProjectiveBadRankLocus N d)ᶜ,
     (isClosed_image_fst_complexProjectiveBadRankLocus d).isOpen_compl⟩
 
+/-- The full-rank parameters are the complement of the projection of the bad-rank locus. -/
+theorem coe_fullRankParameters (N : ℕ) (d : ι → ℕ) :
+    (fullRankParameters N d : Set (∀ k, homogeneousSubmodule (Fin N) ℂ (d k))) =
+      (Prod.fst '' complexProjectiveBadRankLocus N d)ᶜ :=
+  (rfl)
+
 /-- Full rank can be checked at the chosen representative of each projective zero. -/
 @[simp]
 theorem mem_fullRankParameters_iff
