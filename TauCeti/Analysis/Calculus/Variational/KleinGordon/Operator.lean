@@ -1,0 +1,97 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Distribution.TestFunction.BilinearPairing
+import Mathlib.Algebra.CharP.Algebra
+
+/-!
+# Klein–Gordon and the operator of the quadratic action
+
+For a time direction `τ`, spatial directions `vᵢ` and a mass `m`, write
+`P = ∂²_τ - ∑ᵢ ∂²_{vᵢ} + m²`. On smooth compactly supported functions the operator
+of the quadratic form is `A = -P/2`. The two operators have the same kernel. The
+coefficient in the Euler expression is `2 A`.
+
+The directions are constant. Formal symmetry for the bilinear integral pairing follows
+from integration by parts and needs no independence of the directions, positivity of the
+mass or choice of boundary conditions at infinity.
+
+## References
+
+* *Quantum Field Theory - Borcherds.pdf* (121-page edition), p. 52, for the normalization
+  of the quadratic operator.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory TopologicalSpace TestFunction LineDeriv
+open scoped Distributions
+
+namespace TauCeti.KleinGordon
+
+variable {E ι 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype ι]
+  [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] {Ω : Opens E}
+  (τ : E) (v : ι → E) (m : 𝕜)
+
+/-- The massive wave operator `P` on test functions, with a positive time sign. -/
+def waveOperator : 𝓓(Ω, 𝕜) →L[𝕜] 𝓓(Ω, 𝕜) :=
+  let D := lineDerivOpCLM 𝕜 𝓓(Ω, 𝕜)
+  D τ ∘L D τ - (∑ i, D (v i) ∘L D (v i)) + m ^ 2 • ContinuousLinearMap.id 𝕜 _
+
+theorem waveOperator_apply (φ : 𝓓(Ω, 𝕜)) :
+    waveOperator τ v m φ =
+      ∂_{τ} (∂_{τ} φ) - (∑ i, ∂_{v i} (∂_{v i} φ)) + m ^ 2 • φ := by
+  simp [waveOperator]
+
+/-- The operator `A` representing the quadratic action with no prefactor in the pairing. -/
+def quadraticOperator : 𝓓(Ω, 𝕜) →L[𝕜] 𝓓(Ω, 𝕜) :=
+  -(2 : 𝕜)⁻¹ • waveOperator τ v m
+
+theorem quadraticOperator_apply (φ : 𝓓(Ω, 𝕜)) :
+    quadraticOperator τ v m φ = -(2 : 𝕜)⁻¹ • waveOperator τ v m φ :=
+  (rfl)
+
+/-- The operator in the first and second variations carries a factor of two. -/
+theorem two_smul_quadraticOperator (φ : 𝓓(Ω, 𝕜)) :
+    (2 : 𝕜) • quadraticOperator τ v m φ = -waveOperator τ v m φ := by
+  have : CharZero 𝕜 := charZero_of_injective_algebraMap (algebraMap ℝ 𝕜).injective
+  rw [quadraticOperator_apply, smul_smul, mul_neg, mul_inv_cancel₀ two_ne_zero, neg_one_smul]
+
+theorem quadraticOperator_eq_zero_iff (φ : 𝓓(Ω, 𝕜)) :
+    quadraticOperator τ v m φ = 0 ↔ waveOperator τ v m φ = 0 := by
+  have : CharZero 𝕜 := charZero_of_injective_algebraMap (algebraMap ℝ 𝕜).injective
+  simp [quadraticOperator_apply]
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] (μ : Measure E)
+  [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant]
+
+/-- Green's formula for the massive wave operator on compactly supported test functions. -/
+theorem bilinearPairing_waveOperator (φ ψ : 𝓓(Ω, 𝕜)) :
+    bilinearPairing μ φ (waveOperator τ v m ψ) =
+      -bilinearPairing μ (∂_{τ} φ) (∂_{τ} ψ) +
+        (∑ i, bilinearPairing μ (∂_{v i} φ) (∂_{v i} ψ)) +
+        m ^ 2 * bilinearPairing μ φ ψ := by
+  simp only [waveOperator_apply, map_add, map_sub, map_sum, map_smul, smul_eq_mul,
+    bilinearPairing_lineDerivOp_right, Finset.sum_neg_distrib, sub_neg_eq_add]
+
+/-- Formal symmetry of `P` for the bilinear pairing. -/
+theorem waveOperator_symm (φ ψ : 𝓓(Ω, 𝕜)) :
+    bilinearPairing μ φ (waveOperator τ v m ψ) =
+      bilinearPairing μ (waveOperator τ v m φ) ψ := by
+  simp only [waveOperator_apply, map_add, map_sub, map_sum, map_smul, add_apply,
+    sub_apply, sum_apply, smul_apply, bilinearPairing_lineDerivOp_twice]
+
+/-- Formal symmetry of `A`, also for complex fields where the pairing is bilinear. -/
+theorem quadraticOperator_symm (φ ψ : 𝓓(Ω, 𝕜)) :
+    bilinearPairing μ φ (quadraticOperator τ v m ψ) =
+      bilinearPairing μ (quadraticOperator τ v m φ) ψ := by
+  rw [quadraticOperator_apply, quadraticOperator_apply, map_smul, map_smul, smul_apply,
+    waveOperator_symm]
+
+end TauCeti.KleinGordon
