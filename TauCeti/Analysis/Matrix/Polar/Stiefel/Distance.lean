@@ -44,7 +44,7 @@ termwise from `2 (1 - (1 + s²)^(-1/2)) ≤ s²`.
 
 public section
 
-open scoped Matrix.Norms.Frobenius
+open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 namespace Matrix
 
@@ -60,7 +60,7 @@ theorem trace_transpose_mul_polarFactor_add_of_tangent
         (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹ := by
   have hH := isHermitian_conjTranspose_mul_self (X + Z)
   set N := cfc (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z)) with hN
-  have hN' : N.IsHermitian := cfc_predicate (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z))
+  have hN' : N.IsHermitian := (cfc_predicate (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z))).isHermitian
   have hS : (Xᵀ * Z)ᴴ = -(Xᵀ * Z) := by
     rw [conjTranspose_eq_transpose_of_trivial, transpose_mul, transpose_transpose,
       eq_neg_of_add_eq_zero_right hZ]
@@ -85,11 +85,18 @@ theorem frobenius_norm_polarFactor_add_sub_sq_of_tangent
       2 * ∑ i ∈ Finset.range (Fintype.card n),
         (1 - (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹) := by
   have hR := X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ
-  have htr := X.trace_transpose_mul_polarFactor_add_of_tangent hX hZ
-  rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial,
-    RCLike.re_to_real, transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hR, hX,
-    trace_sub, trace_sub, trace_sub, trace_transpose_mul_comm (X + Z).polarFactor X, htr,
-    trace_one, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+  have hRn : ‖(X + Z).polarFactor‖ ^ 2 = Fintype.card n := by
+    rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial, hR, trace_one,
+      RCLike.re_to_real]
+  have hXn : ‖X‖ ^ 2 = Fintype.card n := by
+    rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial, hX, trace_one,
+      RCLike.re_to_real]
+  have hinner : ⟪(X + Z).polarFactor, X⟫_ℝ = ∑ i ∈ Finset.range (Fintype.card n),
+      (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹ := by
+    rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_eq_transpose_of_trivial,
+      trace_transpose_mul_comm, X.trace_transpose_mul_polarFactor_add_of_tangent hX hZ]
+  rw [norm_sub_sq_real, hRn, hXn, hinner, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_range, nsmul_eq_mul, mul_one]
   ring
 
 /-- **The polar retraction moves a point by at most the step.** If `X` has orthonormal
