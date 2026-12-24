@@ -60,7 +60,11 @@ semicontinuous at points of differentiability, again with no convexity assumptio
   there is at most one subgradient;
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
-  differentiability in the effective domain is a subgradient.
+  differentiability in the effective domain is a subgradient;
+* `TauCeti.subdifferential_eq_singleton_of_hasFDerivAt` and
+  `TauCeti.subdifferential_eq_singleton_of_hasGradientAt` — for a convex function finite near a
+  point of differentiability, the subdifferential there is the singleton of the derivative,
+  respectively of the gradient.
 * `TauCeti.tendsto_snd_subdifferentialNhds` — near a point where `f` is finite nearby and
   differentiable, the subgradients tend to the gradient.
 * `ConvexOn.inner_gradient_sub_le` — a real convex function lies above its tangent plane at
@@ -169,6 +173,18 @@ theorem mem_subdifferential_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.
     div_one, hy] at hslope
   linarith
 
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has derivative `f'` at `x`, then `f'` is the only continuous linear
+subgradient of `f` at `x`. -/
+theorem subdifferential_eq_singleton_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : StrongDual ℝ E}
+    (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) :
+    subdifferential (topDualPairing ℝ E).flip f x = {f'} :=
+  eq_singleton_iff_unique_mem.2
+    ⟨mem_subdifferential_of_hasFDerivAt _ hf hbot hdom.self_of_nhds hd fun _ => rfl,
+      fun _ hu => ContinuousLinearMap.ext fun v =>
+        (hasFDerivAt_apply_eq_of_mem_subdifferential _ hu hdom hd v).symm⟩
+
 end Normed
 
 section InnerProduct
@@ -227,6 +243,17 @@ theorem gradient_toReal_mem_subdifferential (hf : Convex ℝ {p : E × ℝ | f p
     gradient (fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
   mem_subdifferential_of_hasFDerivAt (innerₗ E) hf hbot hx hd.hasFDerivAt fun v => by
     rw [← toDual_gradient, toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has gradient `y` at `x`, then `y` is the only subgradient of `f` at `x`
+for the inner product. -/
+theorem subdifferential_eq_singleton_of_hasGradientAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
+    subdifferential (innerₗ E) f x = {y} :=
+  (subsingleton_subdifferential_of_differentiableAt hdom hd.differentiableAt).eq_singleton_of_mem
+    (hd.gradient ▸
+      gradient_toReal_mem_subdifferential hf hbot hdom.self_of_nhds hd.differentiableAt)
 
 /-- **Subgradients near a point of differentiability are close to the gradient.** If `f : E → EReal`
 is finite near `x` and its real representative has gradient `y` at `x`, then the subgradients of

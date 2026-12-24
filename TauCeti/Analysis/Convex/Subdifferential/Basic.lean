@@ -50,6 +50,8 @@ convex.
   `TauCeti.mem_subdifferential_iff_forall_toReal_add_le` is the same statement between real
   representatives for an `f` that is never `⊥`, whose forward direction is
   `TauCeti.toReal_add_le_toReal_of_mem_subdifferential`;
+* `TauCeti.subdifferential_subset_subdifferential_of_le` — if `g ≤ f` and the two functions agree
+  at `x`, then `∂g(x) ⊆ ∂f(x)`;
 * `TauCeti.subdifferential_coe_const_mul` — `∂(c * g)(x) = c • ∂g(x)` for `c > 0` and a real
   function `g`, for every pairing;
 * `TauCeti.mem_subdifferential_ite_iff` — for a real function extended by `⊤` off `Ω`, a
@@ -120,6 +122,14 @@ theorem ne_top_of_mem_subdifferential (h : y ∈ subdifferential B f x) : f x �
 theorem add_le_of_mem_subdifferential (h : y ∈ subdifferential B f x) (x' : E) :
     f x + (B (x' - x) y : EReal) ≤ f x' :=
   h.2.2 x'
+
+/-- Subgradients pass to larger functions with the same value: if `g ≤ f` and `f x ≤ g x`, then
+every subgradient of `g` at `x` is a subgradient of `f` at `x`. No convexity is needed. -/
+theorem subdifferential_subset_subdifferential_of_le {g : E → EReal} (hle : g ≤ f)
+    (hx : f x ≤ g x) : subdifferential B g x ⊆ subdifferential B f x := by
+  intro y hy
+  rw [mem_subdifferential_iff, le_antisymm hx (hle x)]
+  exact ⟨hy.1, hy.2.1, fun x' ↦ (hy.2.2 x').trans (hle x')⟩
 
 /-- A function with a subgradient somewhere never takes the value `⊥`: the affine minorant
 through the subgradient is real everywhere. -/
@@ -584,9 +594,8 @@ theorem mem_subdifferential_fenchelConjugate_flip_of_le {g : F → EReal}
   let : AddCommGroup F := Module.addCommMonoidToAddCommGroup ℝ
   -- Reciprocity gives `x ∈ ∂f⋆(y)`; raising `f⋆` to `g` away from `y` keeps this subgradient.
   have h' := mem_subdifferential_fenchelConjugate_of_mem_subdifferential B h
-  have hx : x ∈ subdifferential B.flip g y := by
-    rw [mem_subdifferential_iff, le_antisymm hgy (hg y)]
-    exact ⟨h'.1, h'.2.1, fun y' => (h'.2.2 y').trans (hg y')⟩
+  have hx : x ∈ subdifferential B.flip g y :=
+    subdifferential_subset_subdifferential_of_le B.flip hg hgy h'
   simpa using mem_subdifferential_fenchelConjugate_of_mem_subdifferential B.flip hx
 
 end
