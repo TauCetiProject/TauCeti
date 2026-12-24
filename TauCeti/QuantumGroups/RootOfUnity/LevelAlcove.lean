@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
-public import TauCeti.QuantumGroups.RootOfUnity.Alcove
+public import TauCeti.QuantumGroups.RootOfUnity.Alcove.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.Chamber
 
@@ -115,15 +115,6 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [A
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] [Invertible (2 : K)] {d : ι → ℕ}
   (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ] {b : P.Base}
 
-omit [Fintype ι] [Nonempty ι] [P.IsIrreducible] in
-/-- At a dominant integral weight `x`, every simple coroot is positive on `x + ρ`: a case of
-`TauCeti.add_weylVector_mem_openDominantChamber`. -/
-private theorem coroot'_add_weylVector_pos_of_integral [Finite ι] {x : M}
-    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) :
-    ∀ i ∈ b.support, 0 < P.coroot' i (x + weylVector P b) :=
-  (mem_openDominantChamber P b _).mp <| add_weylVector_mem_openDominantChamber P b <|
-    (mem_dominantChamber P b x).mpr fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; rw [hn]; positivity
-
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number does not divide
 `ℓ`**: if every `d_β` is prime to `ℓ`, a weight lies in `C_ℓ` exactly when it is dominant
 integral and `λ + ρ` lies in the fundamental alcove of `P_ℓ`. -/
@@ -133,7 +124,8 @@ theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_coprime
       x + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
   rw [mem_levelAlcove_iff_of_not_dvd hm,
     P.mem_fundamentalAlcove_levelPairing_iff_of_coprime hd ℓ b h]
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ coroot'_add_weylVector_pos
+      (mem_dominantChamber_of_forall_exists_natCast hx) (b.isPos_of_mem_support hi), hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 /-- **`C_ℓ` is `{λ ∈ X⁺ : λ + ρ ∈ fundamentalAlcove P_ℓ}` when the lacing number divides `ℓ`**:
@@ -147,7 +139,8 @@ theorem mem_levelAlcove_iff_add_weylVector_mem_fundamentalAlcove_of_dvd (h : ∀
   have hθ' : (d b.highestRoot : K) = (b.lacingNumber : K) := by exact_mod_cast hθ
   rw [mem_levelAlcove_iff_of_dvd hm, P.mem_fundamentalAlcove_levelPairing_iff_of_dvd hd ℓ b h,
     hθ']
-  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, coroot'_add_weylVector_pos_of_integral hx, hθ⟩,
+  exact ⟨fun ⟨hx, hθ⟩ ↦ ⟨hx, fun i hi ↦ coroot'_add_weylVector_pos
+      (mem_dominantChamber_of_forall_exists_natCast hx) (b.isPos_of_mem_support hi), hθ⟩,
     fun ⟨hx, _, hθ⟩ ↦ ⟨hx, hθ⟩⟩
 
 end RootPairing.Base

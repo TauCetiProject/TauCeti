@@ -9,6 +9,8 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 -- Proof-only: a rational place forces the constant field to be exact.
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
+-- Proof-only: the places over the field of constants are the places over the base field.
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
 
 /-!
 # Weierstrass gaps
@@ -48,9 +50,13 @@ place thus lies between `0` and `g (g - 1) / 2`. It is `0` exactly when the gaps
   one-place Riemann--Roch filtration.
 * `TauCeti.Place.card_gapNumbersUpTo_add_dim`: among `1, ..., n`, the number of gaps plus
   `ℓ(nP)` is `n + 1`.
+* `TauCeti.Place.eventually_isPoleNumber`: at a place of any algebraic function field, every
+  sufficiently large integer is a pole number.
 * `TauCeti.Place.card_weierstrassGaps`: the Weierstrass gap theorem: a rational place of a
   function field with integrally closed constants and genus `g` has exactly `g` gaps.
 * `TauCeti.Place.one_mem_weierstrassGaps`: the first gap is `1`.
+* `TauCeti.Place.natCast_injOn_weierstrassGaps`: in characteristic zero or at least `2g - 1`, the
+  Weierstrass gaps are pairwise distinct in `k`.
 * `TauCeti.Place.isGap_iff_exists_mem_riemannRochSpace_ord_eq`: for a divisor `W` satisfying the
   Riemann--Roch identity, `n` is a gap at a rational place `P` exactly when some nonzero section of
   `L(W)` has order `n - 1 - W(P)` at `P`.
@@ -274,6 +280,23 @@ theorem mem_weierstrassGaps_iff (P : Place k F) (n : ℕ) :
     n ∈ P.weierstrassGaps ↔ 1 ≤ n ∧ n ≤ 2 * genus k F - 1 ∧ P.IsGap n :=
   P.mem_gapNumbersUpTo_iff n (2 * genus k F - 1)
 
+/-- **Weierstrass gaps are distinct in characteristic zero or at least `2g - 1`**: the gaps at a
+place of a function field of genus `g` lie in `1, …, 2g - 1`, so their images in `k` are pairwise
+distinct when the characteristic of `k` is zero or at least `2g - 1`. -/
+theorem natCast_injOn_weierstrassGaps (P : Place k F)
+    (hk : ringChar k = 0 ∨ 2 * genus k F - 1 ≤ ringChar k) :
+    Set.InjOn (Nat.cast : ℕ → k) P.weierstrassGaps := by
+  intro a ha b hb hab
+  rw [Finset.mem_coe, mem_weierstrassGaps_iff] at ha hb
+  have hmod : a ≡ b [MOD ringChar k] := (CharP.natCast_eq_natCast k (ringChar k)).mp hab
+  rcases hk with hk | hk
+  · rwa [hk, Nat.modEq_zero_iff] at hmod
+  -- both gaps lie in `1, …, p`, so `a - 1` and `b - 1` are congruent residues below `p`
+  have hmod' : a - 1 ≡ b - 1 [MOD ringChar k] :=
+    Nat.ModEq.add_right_cancel' 1 (by rwa [Nat.sub_add_cancel ha.1, Nat.sub_add_cancel hb.1])
+  have := hmod'.eq_of_lt_of_lt (by omega) (by omega)
+  omega
+
 /-- No integer at least `2g` is a gap: Riemann--Roch produces a function whose only pole is at
 `P`, with the prescribed order. -/
 theorem not_isGap_of_two_mul_genus_le (hF : IsFunctionField k F)
@@ -281,6 +304,20 @@ theorem not_isGap_of_two_mul_genus_le (hF : IsFunctionField k F)
     ¬ P.IsGap n := by
   rw [isGap_iff_not_isPoleNumber, not_not]
   exact P.exists_ord_eq_neg_and_forall_ne_ord_nonneg hF hex hn
+
+/-- **Every sufficiently large integer is a pole number** at a place of an algebraic function
+field, with no hypothesis on its constants. -/
+theorem eventually_isPoleNumber (hF : IsFunctionField k F) (P : Place k F) :
+    ∀ᶠ n in Filter.atTop, P.IsPoleNumber n := by
+  -- over the field of constants `k' = algebraicClosure k F` the places of `F` are those of `F / k`,
+  -- with the same orders, and there every `n ≥ 2 g` is a pole number, `g` the genus of `F / k'`
+  let e := constantsEquiv k (algebraicClosure k F) F
+  have he (Q : Place k F) (x : F) : (e Q).ord x = Q.ord x := by
+    simp only [ord_def, e, valuation_constantsEquiv]
+  refine Filter.eventually_atTop.2 ⟨2 * genus (algebraicClosure k F) F, fun n hn ↦ ?_⟩
+  obtain ⟨x, hx0, hxP, hx⟩ :=
+    (e P).exists_ord_eq_neg_and_forall_ne_ord_nonneg hF.algebraicClosure inferInstance hn
+  exact ⟨x, hx0, he P x ▸ hxP, fun Q hQ ↦ he Q x ▸ hx (e Q) (e.injective.ne hQ)⟩
 
 /-- The displayed finite set captures every gap at a place of a function field with integrally
 closed constants. -/

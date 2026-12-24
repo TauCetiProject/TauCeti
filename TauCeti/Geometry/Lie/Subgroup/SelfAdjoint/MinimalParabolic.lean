@@ -1,0 +1,680 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Dynamic
+public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.MaximalAbelian
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Normalizer
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Analysis.Matrix.Exponential.Log
+import TauCeti.Analysis.Matrix.Hermitian.Commutator
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Geometry.Lie.Subgroup.ProductNeighborhood
+import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Symmetric
+
+/-!
+# The minimal parabolic subgroup of a self-adjoint linear group
+
+Let `G` be a subgroup of `GL m ℝ`, let `𝔞` be a maximal abelian subspace of the symmetric
+part of its Lie algebra `𝔤` (`Subgroup.IsMaximalAbelianSymmetric`), and let `H₀ ∈ 𝔞`. Put
+
+* `K = G ⊓ unitarySubgroup (GL m ℝ)`, the orthogonal elements of `G`;
+* `M = G.orthogonalCentralizer 𝔞`, the elements of `K` commuting with `𝔞`;
+* `N = G.dynamicUnipotent H₀`, the `u ∈ G` with `exp (-t H₀) * u * exp (t H₀) → 1` as `t → ∞`.
+
+This file defines `P = M * exp 𝔞 * N` (`Subgroup.minimalParabolic`), which is the minimal parabolic
+subgroup attached to `𝔞` and `H₀` when `H₀` is regular (`Subgroup.IsRegularElement`), and proves its
+Langlands decomposition, for any `H₀ ∈ 𝔞`: `(k, H, u) ↦ k * exp H * u` is a homeomorphism from
+`M × 𝔞 × N` onto `P`. The group `P` is closed when `G` is, meets its image under `θ g = (g⁻¹)ᵀ` in
+`M * exp 𝔞`, and meets `K` in `M`. When `G` is stable under transposition and contains the line
+`t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G` (for instance when `G` is closed with
+finitely many components), the centralizer of `𝔞` in `G` is `M * exp 𝔞`, and `G = K * P` if
+moreover `G` is closed and `H₀` is regular. No connectedness of `G` is assumed.
+
+`P` lies in the dynamic parabolic subgroup `Q` of `H₀`. The inclusion can be strict when `H₀` is not
+regular: for `G = GL m ℝ`, `𝔞` the diagonal matrices and `H₀ = 0`, `Q` is `G` and `P` is the group
+of invertible diagonal matrices. For `GL m ℝ` and regular `H₀` the two agree, but for a disconnected
+`G` the inclusion can be strict even then: `Q` contains the elements of `K` normalizing `𝔞` and
+fixing `H₀`, and not all of these need commute with `𝔞`. This is why `P` is defined by the product
+`M * exp 𝔞 * N`.
+
+The proofs reduce to the Levi decomposition of `Q` and the polar decomposition of `GL m ℝ`. The Levi
+factor of an element of `Q` is its block-diagonal part in an eigenbasis of `H₀`, so it depends
+continuously on the element (`Subgroup.exists_continuous_dynamicLevi_factor`); for elements of `P`
+it is `k * exp H`, whose polar coordinates are `k` and `H`. For `G = K * P`, the eigenspaces of
+`ad H₀` give `𝔤 ≤ 𝔨 + Lie P`, so `K * P` contains the identity component of `G`
+(`Subgroup.exists_mul_eq_of_mem_ambientConnectedComponentOfOne`), and `G` is `K` times its identity
+component by the polar decomposition.
+
+## Main definitions
+
+* `Subgroup.minimalParabolic`: the subgroup `P = M * exp 𝔞 * N`, the minimal parabolic subgroup when
+  `H₀` is regular.
+* `Subgroup.IsMaximalAbelianSymmetric.minimalParabolicHomeomorph`: the Langlands decomposition
+  `M × 𝔞 × N ≃ₜ P`.
+
+## Main results
+
+All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
+
+* `mem_minimalParabolic`, `existsUnique_mul_expUnit_mul`: the elements of `P` are the products
+  `k * exp H * u`, with unique factors.
+* `isClosed_minimalParabolic`: `P` is closed.
+* `mem_minimalParabolic_inf_map_inverseTranspose`: `P ∩ θ P = M * exp 𝔞`.
+* `unitarySubgroup_inf_minimalParabolic`: `K ∩ P = M`.
+* `linearLieSubalgebra_le_sup_minimalParabolic`, `exists_mul_eq`: `𝔤 ≤ 𝔨 + Lie P` and `G = K * P`.
+* `exists_mul_expUnit_eq_iff_forall_commute`: the centralizer of `𝔞` in `G` is `M * exp 𝔞`.
+* `mem_minimalParabolic_of_forall_commute`, `mem_minimalParabolic_of_mem_centralizer`: `P`
+  contains the centralizer of `𝔞` in `G`, and the centre of `G`.
+
+Outside that namespace, `Subgroup.minimalParabolic_bot` computes `P` for `𝔞 = 0` and `H₀ = 0`: it is
+`K`, which shows that the maximality of `𝔞` is needed for `P` to contain the centre.
+
+## References
+
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Progress in Mathematics 140,
+  Birkhäuser, 2002, Ch. VII §§2, 7.
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Matrix.GeneralLinearGroup Module Filter Topology
+
+open scoped Matrix.Norms.L2Operator MatrixOrder
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+namespace Subgroup
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-! ### The minimal parabolic subgroup -/
+
+/-- The group `P = M * exp 𝔞 * N`, where `M = G.orthogonalCentralizer 𝔞` and
+`N = G.dynamicUnipotent H₀`. It is the **minimal parabolic subgroup** attached to `𝔞` and `H₀` only
+when `𝔞` is a maximal abelian subspace of the symmetric part of the Lie algebra of `G`
+(`Subgroup.IsMaximalAbelianSymmetric`) and `H₀` is a regular element of `𝔞`
+(`Subgroup.IsRegularElement`).
+
+The definition makes sense for all arguments, as the subgroup generated by `M`, `exp 𝔞` and `N`.
+For `𝔞` maximal abelian and any `H₀ ∈ 𝔞` it is the set of products `k * exp H * u`
+(`Subgroup.IsMaximalAbelianSymmetric.mem_minimalParabolic`), but for `H₀` not regular it need not be
+a parabolic subgroup: for `G = GL m ℝ`, `𝔞` the diagonal matrices and `H₀ = 0` it is the group of
+invertible diagonal matrices. -/
+def minimalParabolic (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ))
+    (H₀ : Matrix m m ℝ) : Subgroup (GL m ℝ) :=
+  G.orthogonalCentralizer 𝔞 ⊔ closure (TauCeti.expUnit '' (𝔞 : Set (Matrix m m ℝ))) ⊔
+    G.dynamicUnipotent H₀
+
+variable {G : Subgroup (GL m ℝ)} {𝔞 : Submodule ℝ (Matrix m m ℝ)} {H₀ : Matrix m m ℝ}
+
+/-- `P` is the subgroup generated by `M`, `exp 𝔞` and `N`. -/
+theorem minimalParabolic_def (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (Matrix m m ℝ))
+    (H₀ : Matrix m m ℝ) :
+    G.minimalParabolic 𝔞 H₀ = G.orthogonalCentralizer 𝔞 ⊔
+      closure (TauCeti.expUnit '' (𝔞 : Set (Matrix m m ℝ))) ⊔ G.dynamicUnipotent H₀ :=
+  (rfl)
+
+/-- `M` lies in `P`. -/
+theorem orthogonalCentralizer_le_minimalParabolic (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) (H₀ : Matrix m m ℝ) :
+    G.orthogonalCentralizer 𝔞 ≤ G.minimalParabolic 𝔞 H₀ :=
+  le_sup_left.trans le_sup_left
+
+/-- `N` lies in `P`. -/
+theorem dynamicUnipotent_le_minimalParabolic (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) (H₀ : Matrix m m ℝ) :
+    G.dynamicUnipotent H₀ ≤ G.minimalParabolic 𝔞 H₀ :=
+  le_sup_right
+
+/-- `exp 𝔞` lies in `P`. -/
+theorem expUnit_mem_minimalParabolic {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
+    TauCeti.expUnit H ∈ G.minimalParabolic 𝔞 H₀ :=
+  (le_sup_right.trans le_sup_left : _ ≤ G.minimalParabolic 𝔞 H₀)
+    (subset_closure (Set.mem_image_of_mem _ hH))
+
+variable (G) in
+/-- For `𝔞 = 0` and `H₀ = 0`, the group `P` is the orthogonal part of `G`. For `G = GL m ℝ` this
+misses the central `2 • 1`, so maximality of `𝔞` is needed for `P` to contain the centre. -/
+theorem minimalParabolic_bot : G.minimalParabolic ⊥ 0 = G ⊓ unitarySubgroup (GL m ℝ) := by
+  have hN : G.dynamicUnipotent 0 = ⊥ := by
+    refine (eq_bot_iff_forall _).2 fun u hu ↦ ?_
+    have h1 : u ∈ G.dynamicLevi 0 ⊓ G.dynamicUnipotent 0 :=
+      mem_inf.2 ⟨mem_dynamicLevi.2 ⟨dynamicUnipotent_le G 0 hu, Commute.zero_right _⟩, hu⟩
+    rwa [dynamicLevi_inf_dynamicUnipotent, mem_bot] at h1
+  rw [minimalParabolic_def, hN, sup_bot_eq]
+  simp
+
+namespace IsMaximalAbelianSymmetric
+
+variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+include h𝔞
+
+/-- `M * exp 𝔞` commutes with `𝔞`. -/
+private theorem commute_mul_expUnit {k : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞)
+    {H H' : Matrix m m ℝ} (hH : H ∈ 𝔞) (hH' : H' ∈ 𝔞) :
+    Commute ((k * TauCeti.expUnit H : GL m ℝ) : Matrix m m ℝ) H' := by
+  rw [Units.val_mul, TauCeti.expUnit_coe]
+  exact ((mem_orthogonalCentralizer.1 hk).2.2 H' hH').mul_left (h𝔞.commute H hH H' hH').exp_left
+
+omit h𝔞 in
+private theorem commute_expUnit {k : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞)
+    {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : Commute k (TauCeti.expUnit H) :=
+  Units.ext (by
+    simpa only [Units.val_mul, TauCeti.expUnit_coe] using
+      ((mem_orthogonalCentralizer.1 hk).2.2 H hH).exp_right.eq)
+
+/-- `M * exp 𝔞` lies in the dynamic Levi subgroup of each element of `𝔞`. -/
+theorem mul_expUnit_mem_dynamicLevi (hH₀ : H₀ ∈ 𝔞) {k : GL m ℝ}
+    (hk : k ∈ G.orthogonalCentralizer 𝔞) {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
+    k * TauCeti.expUnit H ∈ G.dynamicLevi H₀ :=
+  mem_dynamicLevi.2 ⟨G.mul_mem (mem_orthogonalCentralizer.1 hk).1 (h𝔞.expUnit_mem hH),
+    h𝔞.commute_mul_expUnit hk hH hH₀⟩
+
+/-- **`P = M * exp 𝔞 * N`**: for any `H₀ ∈ 𝔞`, regular or not, the elements of `P` are the products
+`k * exp H * u` with `k ∈ M`, `H ∈ 𝔞` and `u ∈ N`. -/
+theorem mem_minimalParabolic (hH₀ : H₀ ∈ 𝔞) {g : GL m ℝ} :
+    g ∈ G.minimalParabolic 𝔞 H₀ ↔ ∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞,
+      ∃ u ∈ G.dynamicUnipotent H₀, k * TauCeti.expUnit H * u = g := by
+  refine ⟨fun hg ↦ ?_, ?_⟩
+  · have hLQ {k H} (hk : k ∈ G.orthogonalCentralizer 𝔞) (hH : H ∈ 𝔞) :
+        k * TauCeti.expUnit H ∈ G.dynamicParabolic H₀ :=
+      dynamicLevi_le_dynamicParabolic G H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)
+    let S : Subgroup (GL m ℝ) :=
+      { carrier := {g | ∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞,
+          ∃ u ∈ G.dynamicUnipotent H₀, k * TauCeti.expUnit H * u = g}
+        one_mem' := ⟨1, one_mem _, 0, zero_mem _, 1, one_mem _, by simp⟩
+        mul_mem' := by
+          rintro _ _ ⟨k, hk, H, hH, u, hu, rfl⟩ ⟨k', hk', H', hH', u', hu', rfl⟩
+          have hn := mul_mul_inv_mem_dynamicUnipotent
+            (inv_mem (hLQ hk' hH')) hu
+          refine ⟨k * k', mul_mem hk hk', H + H', add_mem hH hH', _, mul_mem hn hu', ?_⟩
+          rw [TauCeti.expUnit_add_of_commute (h𝔞.commute H hH H' hH')]
+          have hc := (commute_expUnit hk' hH).eq
+          calc k * k' * (TauCeti.expUnit H * TauCeti.expUnit H') * _
+              = k * (k' * TauCeti.expUnit H) * TauCeti.expUnit H' *
+                ((k' * TauCeti.expUnit H')⁻¹ * u * (k' * TauCeti.expUnit H')⁻¹⁻¹ * u') := by
+                simp only [mul_assoc]
+            _ = _ := by rw [hc]; group
+        inv_mem' := by
+          rintro _ ⟨k, hk, H, hH, u, hu, rfl⟩
+          refine ⟨k⁻¹, inv_mem hk, -H, neg_mem hH, _,
+            mul_mul_inv_mem_dynamicUnipotent (hLQ hk hH) (inv_mem hu), ?_⟩
+          rw [TauCeti.expUnit_neg]
+          have hc := (commute_expUnit hk hH).inv_inv.eq
+          rw [hc]
+          group }
+    refine (sup_le (sup_le (fun k hk ↦ ?_) ((closure_le _).2 ?_)) fun u hu ↦ ?_ :
+      G.minimalParabolic 𝔞 H₀ ≤ S) hg
+    · exact ⟨k, hk, 0, zero_mem _, 1, one_mem _, by simp⟩
+    · rintro _ ⟨H, hH, rfl⟩
+      exact ⟨1, one_mem _, H, hH, 1, one_mem _, by simp⟩
+    · exact ⟨1, one_mem _, 0, zero_mem _, u, hu, by simp⟩
+  · rintro ⟨k, hk, H, hH, u, hu, rfl⟩
+    exact mul_mem (mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk)
+      (expUnit_mem_minimalParabolic hH)) (dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ hu)
+
+/-- `P` lies in the dynamic parabolic subgroup of `H₀`. The inclusion can be strict when
+`H₀` is not regular, and for disconnected `G` also when it is. -/
+theorem minimalParabolic_le_dynamicParabolic (hH₀ : H₀ ∈ 𝔞) :
+    G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic H₀ := by
+  intro g hg
+  obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
+  exact mul_mem (dynamicLevi_le_dynamicParabolic G H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH))
+    (dynamicUnipotent_le_dynamicParabolic G H₀ hu)
+
+/-- `P` lies in `G`. -/
+theorem minimalParabolic_le (hH₀ : H₀ ∈ 𝔞) : G.minimalParabolic 𝔞 H₀ ≤ G :=
+  (h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_le G H₀)
+
+/-! ### Uniqueness and topology of the Langlands decomposition -/
+
+/-- `k * exp H` in terms of the polar decomposition of `GL m ℝ`. -/
+private theorem unitaryCartanHomeomorph_apply {k : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞)
+    {H : Matrix m m ℝ} (hH : H ∈ 𝔞) :
+    unitaryCartanHomeomorph m ℝ
+      (⟨k, (mem_orthogonalCentralizer.1 hk).2.1⟩, ⟨H, h𝔞.isSelfAdjoint hH⟩) =
+        k * TauCeti.expUnit H :=
+  Units.ext (by rw [val_unitaryCartanHomeomorph_apply, Units.val_mul, TauCeti.expUnit_coe])
+
+/-- The factors of `k * exp H` with `k ∈ M` and `H ∈ 𝔞` are unique, by the polar decomposition. -/
+private theorem eq_and_eq_of_mul_expUnit_eq {k k' : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞)
+    (hk' : k' ∈ G.orthogonalCentralizer 𝔞) {H H' : Matrix m m ℝ} (hH : H ∈ 𝔞) (hH' : H' ∈ 𝔞)
+    (h : k * TauCeti.expUnit H = k' * TauCeti.expUnit H') : k = k' ∧ H = H' := by
+  rw [← h𝔞.unitaryCartanHomeomorph_apply hk hH, ← h𝔞.unitaryCartanHomeomorph_apply hk' hH',
+    (unitaryCartanHomeomorph m ℝ).injective.eq_iff, Prod.mk.injEq] at h
+  exact ⟨congrArg Subtype.val h.1, congrArg Subtype.val h.2⟩
+
+/-- **Uniqueness in the Langlands decomposition `P = M * exp 𝔞 * N`**: the factors `k ∈ M`,
+`H ∈ 𝔞` and `u ∈ N` of an element `k * exp H * u` of `P` are unique. -/
+theorem eq_and_eq_and_eq_of_mul_expUnit_mul_eq (hH₀ : H₀ ∈ 𝔞) {k k' : GL m ℝ}
+    (hk : k ∈ G.orthogonalCentralizer 𝔞) (hk' : k' ∈ G.orthogonalCentralizer 𝔞)
+    {H H' : Matrix m m ℝ} (hH : H ∈ 𝔞) (hH' : H' ∈ 𝔞) {u u' : GL m ℝ}
+    (hu : u ∈ G.dynamicUnipotent H₀) (hu' : u' ∈ G.dynamicUnipotent H₀)
+    (h : k * TauCeti.expUnit H * u = k' * TauCeti.expUnit H' * u') :
+    k = k' ∧ H = H' ∧ u = u' := by
+  -- `k * exp H` and `k' * exp H'` are both the Levi factor of the same element.
+  have hl : k' * TauCeti.expUnit H' = k * TauCeti.expUnit H :=
+    eq_of_inv_mul_mul_mem_dynamicUnipotent (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)
+      (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk' hH') hu (by rw [h, inv_mul_cancel_left]; exact hu')
+  obtain ⟨rfl, rfl⟩ := h𝔞.eq_and_eq_of_mul_expUnit_eq hk' hk hH' hH hl
+  exact ⟨rfl, rfl, mul_left_cancel h⟩
+
+/-- **The Langlands decomposition `P = M * exp 𝔞 * N`**: every element of `P` is
+`k * exp H * u` for unique `k ∈ M`, `H ∈ 𝔞` and `u ∈ N`. -/
+theorem existsUnique_mul_expUnit_mul (hH₀ : H₀ ∈ 𝔞) {g : GL m ℝ}
+    (hg : g ∈ G.minimalParabolic 𝔞 H₀) :
+    ∃! p : G.orthogonalCentralizer 𝔞 × 𝔞 × G.dynamicUnipotent H₀,
+      (p.1 : GL m ℝ) * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) * p.2.2 = g := by
+  obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
+  refine ⟨(⟨k, hk⟩, ⟨H, hH⟩, ⟨u, hu⟩), rfl, fun p hp ↦ ?_⟩
+  obtain ⟨h1, h2, h3⟩ := h𝔞.eq_and_eq_and_eq_of_mul_expUnit_mul_eq hH₀ p.1.property hk
+    p.2.1.property hH p.2.2.property hu hp
+  exact Prod.ext (Subtype.ext h1) (Prod.ext (Subtype.ext h2) (Subtype.ext h3))
+
+/-- `M * exp 𝔞` is closed: it is the image of `M × 𝔞` under the polar homeomorphism. -/
+private theorem isClosed_setOf_mul_expUnit (hG : IsClosed (G : Set (GL m ℝ))) :
+    IsClosed {g | ∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞, k * TauCeti.expUnit H = g} := by
+  have hS : IsClosed {p : unitarySubgroup (GL m ℝ) × selfAdjoint (Matrix m m ℝ) |
+      (p.1 : GL m ℝ) ∈ G.orthogonalCentralizer 𝔞 ∧ (p.2 : Matrix m m ℝ) ∈ 𝔞} :=
+    ((isClosed_orthogonalCentralizer hG 𝔞).preimage
+      (continuous_subtypeVal.comp continuous_fst)).inter
+      (𝔞.isClosed_of_finiteDimensional.preimage (continuous_subtypeVal.comp continuous_snd))
+  convert (unitaryCartanHomeomorph m ℝ).isClosedMap _ hS using 1
+  ext g
+  constructor
+  · rintro ⟨k, hk, H, hH, rfl⟩
+    exact ⟨_, ⟨hk, hH⟩, h𝔞.unitaryCartanHomeomorph_apply hk hH⟩
+  · rintro ⟨p, ⟨hk, hH⟩, rfl⟩
+    exact ⟨_, hk, _, hH, (h𝔞.unitaryCartanHomeomorph_apply hk hH).symm⟩
+
+/-- A Levi factor `L` of the dynamic parabolic subgroup of `H₀` in `GL m ℝ` sends `k * exp H * u`,
+for `k ∈ M`, `H ∈ 𝔞` and `u ∈ N`, to `k * exp H`. -/
+private theorem levi_eq_mul_expUnit (hH₀ : H₀ ∈ 𝔞)
+    {L : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀ → GL m ℝ}
+    (hL : ∀ q, L q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ ∧
+      (L q)⁻¹ * q ∈ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent H₀)
+    {k : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞) {H : Matrix m m ℝ} (hH : H ∈ 𝔞)
+    {u : GL m ℝ} (hu : u ∈ G.dynamicUnipotent H₀) {q : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀}
+    (hq : (q : GL m ℝ) = k * TauCeti.expUnit H * u) : L q = k * TauCeti.expUnit H :=
+  eq_of_inv_mul_mul_mem_dynamicUnipotent
+    (dynamicLevi_mono le_top H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)) (hL q).1
+    (dynamicUnipotent_mono le_top H₀ hu) (by rw [← hq]; exact (hL q).2)
+
+/-- **`P` is closed when `G` is**, for any `H₀ ∈ 𝔞`. -/
+theorem isClosed_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ))) (hH₀ : H₀ ∈ 𝔞) :
+    IsClosed (G.minimalParabolic 𝔞 H₀ : Set (GL m ℝ)) := by
+  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor isClosed_univ (h𝔞.isSymm H₀ hH₀)
+    (exists_mem_top_eq_exp_mul_mul_exp H₀)
+  -- `P` consists of the `q = l * u` in the dynamic parabolic subgroup of `GL m ℝ` with
+  -- `l ∈ M * exp 𝔞` and `u ∈ N`.
+  have hP : (G.minimalParabolic 𝔞 H₀ : Set (GL m ℝ)) = Subtype.val ''
+      (L ⁻¹' {g | ∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞, k * TauCeti.expUnit H = g} ∩
+        (fun q ↦ (L q)⁻¹ * q) ⁻¹' G.dynamicUnipotent H₀) := by
+    ext g
+    constructor
+    · intro hg
+      obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
+      let q : (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀ :=
+        ⟨_, dynamicParabolic_mono le_top H₀ (h𝔞.minimalParabolic_le_dynamicParabolic hH₀ hg)⟩
+      have hLq : L q = k * TauCeti.expUnit H := h𝔞.levi_eq_mul_expUnit hH₀ hL hk hH hu rfl
+      refine ⟨q, ⟨⟨k, hk, H, hH, hLq.symm⟩, ?_⟩, rfl⟩
+      rw [Set.mem_preimage, hLq, inv_mul_cancel_left]
+      exact hu
+    · rintro ⟨q, ⟨⟨k, hk, H, hH, hkH⟩, hu⟩, rfl⟩
+      exact (h𝔞.mem_minimalParabolic hH₀).2 ⟨k, hk, H, hH, _, hu, by
+        rw [hkH, mul_inv_cancel_left]⟩
+  rw [hP]
+  exact (isClosed_dynamicParabolic isClosed_univ (h𝔞.isSymm H₀ hH₀)).isClosedEmbedding_subtypeVal
+    |>.isClosedMap _ (((h𝔞.isClosed_setOf_mul_expUnit hG).preimage hLc).inter
+      ((isClosed_dynamicUnipotent hG (h𝔞.isSymm H₀ hH₀)).preimage
+        (hLc.inv.mul continuous_subtypeVal)))
+
+/-- The product `k * exp H * u` as an element of `P`. -/
+private def langlandsMap (hH₀ : H₀ ∈ 𝔞)
+    (p : G.orthogonalCentralizer 𝔞 × 𝔞 × G.dynamicUnipotent H₀) : G.minimalParabolic 𝔞 H₀ :=
+  ⟨p.1 * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) * p.2.2, (h𝔞.mem_minimalParabolic hH₀).2
+    ⟨p.1, p.1.property, p.2.1, p.2.1.property, p.2.2, p.2.2.property, rfl⟩⟩
+
+private theorem surjective_langlandsMap (hH₀ : H₀ ∈ 𝔞) :
+    Function.Surjective (h𝔞.langlandsMap hH₀) := by
+  rintro ⟨g, hg⟩
+  obtain ⟨p, hp, -⟩ := h𝔞.existsUnique_mul_expUnit_mul hH₀ hg
+  exact ⟨p, Subtype.ext hp⟩
+
+/-- The multiplication map `M × 𝔞 × N → P` is an embedding: the Levi factor is continuous, and
+`k` and `H` are its polar coordinates. -/
+private theorem isEmbedding_langlandsMap (hH₀ : H₀ ∈ 𝔞) :
+    IsEmbedding (h𝔞.langlandsMap hH₀) := by
+  obtain ⟨L, hLc, hL⟩ := exists_continuous_dynamicLevi_factor isClosed_univ (h𝔞.isSymm H₀ hH₀)
+    (exists_mem_top_eq_exp_mul_mul_exp H₀)
+  let ι : G.minimalParabolic 𝔞 H₀ → (⊤ : Subgroup (GL m ℝ)).dynamicParabolic H₀ :=
+    inclusion ((h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans
+      (dynamicParabolic_mono le_top H₀))
+  have hι : Continuous ι := continuous_subtypeVal.subtype_mk _
+  let e := (unitaryCartanHomeomorph m ℝ).symm
+  let ψ : G.minimalParabolic 𝔞 H₀ → GL m ℝ × Matrix m m ℝ × GL m ℝ := fun q ↦
+    ((e (L (ι q))).1, (e (L (ι q))).2, (L (ι q))⁻¹ * q)
+  have hψ : Continuous ψ := by
+    have h := e.continuous.comp (hLc.comp hι)
+    exact (continuous_subtypeVal.comp (continuous_fst.comp h)).prodMk
+      ((continuous_subtypeVal.comp (continuous_snd.comp h)).prodMk
+        ((hLc.comp hι).inv.mul continuous_subtypeVal))
+  refine IsEmbedding.of_comp (Continuous.subtype_mk ?_ _) hψ ?_
+  · exact ((continuous_subtypeVal.comp continuous_fst).mul (TauCeti.continuous_expUnit.comp
+      (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)))).mul
+        (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd))
+  · convert IsEmbedding.subtypeVal.prodMap
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal) using 1
+    funext p
+    have hLp : L (ι (h𝔞.langlandsMap hH₀ p)) = p.1 * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) :=
+      h𝔞.levi_eq_mul_expUnit hH₀ hL p.1.property p.2.1.property p.2.2.property rfl
+    have he := (Homeomorph.symm_apply_eq _).2
+      (h𝔞.unitaryCartanHomeomorph_apply p.1.property p.2.1.property).symm
+    have hp : (h𝔞.langlandsMap hH₀ p : GL m ℝ) =
+      p.1 * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) * p.2.2 := rfl
+    simp only [Function.comp_apply, ψ, e, hLp, he, hp, inv_mul_cancel_left, Prod.map]
+
+/-- **The Langlands decomposition of `P`** for a subgroup `G` of
+`GL m ℝ`, as a homeomorphism `M × 𝔞 × N ≃ₜ P`, `(k, H, u) ↦ k * exp H * u`. -/
+def minimalParabolicHomeomorph (hH₀ : H₀ ∈ 𝔞) :
+    G.orthogonalCentralizer 𝔞 × 𝔞 × G.dynamicUnipotent H₀ ≃ₜ G.minimalParabolic 𝔞 H₀ :=
+  (h𝔞.isEmbedding_langlandsMap hH₀).toHomeomorphOfSurjective (h𝔞.surjective_langlandsMap hH₀)
+
+/-- The Langlands homeomorphism sends `(k, H, u)` to `k * exp H * u`. -/
+@[simp]
+theorem coe_minimalParabolicHomeomorph_apply (hH₀ : H₀ ∈ 𝔞)
+    (p : G.orthogonalCentralizer 𝔞 × 𝔞 × G.dynamicUnipotent H₀) :
+    (h𝔞.minimalParabolicHomeomorph hH₀ p : GL m ℝ) =
+      p.1 * TauCeti.expUnit (p.2.1 : Matrix m m ℝ) * p.2.2 := by
+  rfl
+
+/-! ### The intersections with `K` and with the opposite group -/
+
+/-- **`P ∩ θ P = M * exp 𝔞`**, for the inverse transpose `θ g = (g⁻¹)ᵀ`. -/
+theorem mem_minimalParabolic_inf_map_inverseTranspose (hH₀ : H₀ ∈ 𝔞) {g : GL m ℝ} :
+    g ∈ G.minimalParabolic 𝔞 H₀ ⊓
+        (G.minimalParabolic 𝔞 H₀).map inverseTranspose.toMonoidHom ↔
+      ∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞, k * TauCeti.expUnit H = g := by
+  constructor
+  · rintro ⟨hg, hgθ⟩
+    obtain ⟨k, hk, H, hH, u, hu, rfl⟩ := (h𝔞.mem_minimalParabolic hH₀).1 hg
+    have hl := dynamicLevi_mono le_top H₀ (h𝔞.mul_expUnit_mem_dynamicLevi hH₀ hk hH)
+    have hP := (h𝔞.minimalParabolic_le_dynamicParabolic hH₀).trans (dynamicParabolic_mono le_top H₀)
+    have h1 : k * TauCeti.expUnit H * u ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ := by
+      rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _) (h𝔞.isSymm H₀ hH₀)]
+      exact ⟨hP hg, map_mono hP hgθ⟩
+    have h2 : u ∈
+        (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ ⊓ (⊤ : Subgroup (GL m ℝ)).dynamicUnipotent H₀ :=
+      mem_inf.2 ⟨(mul_mem_cancel_left hl).1 h1, dynamicUnipotent_mono le_top H₀ hu⟩
+    rw [dynamicLevi_inf_dynamicUnipotent, mem_bot] at h2
+    exact ⟨k, hk, H, hH, by rw [h2, mul_one]⟩
+  · rintro ⟨k, hk, H, hH, rfl⟩
+    have hP {H} (hH : H ∈ 𝔞) : k * TauCeti.expUnit H ∈ G.minimalParabolic 𝔞 H₀ :=
+      mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk)
+        (expUnit_mem_minimalParabolic hH)
+    refine mem_inf.2 ⟨hP hH, ?_⟩
+    rw [mem_map_equiv, inverseTranspose_symm]
+    convert hP (neg_mem hH) using 1
+    rw [map_mul]
+    congr 1
+    · ext1
+      rw [coe_inverseTranspose,
+        TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_orthogonalCentralizer.1 hk).2.1,
+        transpose_transpose]
+    · ext1
+      rw [coe_inverseTranspose, ← TauCeti.expUnit_neg, TauCeti.expUnit_coe, ← exp_transpose,
+        transpose_neg, h𝔞.isSymm H hH]
+
+/-- **`K ∩ P = M`**: the orthogonal elements of `P` are those of
+`M = G.orthogonalCentralizer 𝔞`. -/
+theorem unitarySubgroup_inf_minimalParabolic (hH₀ : H₀ ∈ 𝔞) :
+    unitarySubgroup (GL m ℝ) ⊓ G.minimalParabolic 𝔞 H₀ = G.orthogonalCentralizer 𝔞 := by
+  refine le_antisymm ?_ (le_inf (fun k hk ↦ (mem_orthogonalCentralizer.1 hk).2.1)
+    (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀))
+  rintro g ⟨hgK, hgP⟩
+  have hθ : inverseTranspose g = g := by
+    ext1
+    rw [coe_inverseTranspose, TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hgK,
+      transpose_transpose]
+  obtain ⟨k, hk, H, hH, rfl⟩ := (h𝔞.mem_minimalParabolic_inf_map_inverseTranspose hH₀).1
+    ⟨hgP, ⟨g, hgP, hθ⟩⟩
+  have hH1 : TauCeti.expUnit H ∈ unitarySubgroup (GL m ℝ) :=
+    (mul_mem_cancel_left (mem_orthogonalCentralizer.1 hk).2.1).1 hgK
+  -- `exp H` is orthogonal and symmetric, so `exp (-H) = exp H`, `-H = H` and `H = 0`.
+  have h1 := TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup hH1
+  rw [← TauCeti.expUnit_neg, TauCeti.expUnit_coe, TauCeti.expUnit_coe, ← exp_transpose,
+    h𝔞.isSymm H hH, (h𝔞.isHermitian hH).neg.exp_eq_exp_iff (h𝔞.isHermitian hH)] at h1
+  have h2 : (2 : ℝ) • H = 0 := by
+    rw [two_smul]
+    nth_rewrite 1 [← h1]
+    exact neg_add_cancel H
+  rwa [(smul_eq_zero.1 h2).resolve_left two_ne_zero, TauCeti.expUnit_zero, mul_one]
+
+end IsMaximalAbelianSymmetric
+
+/-! ### The decomposition `G = K * P` -/
+
+/-- For `c > 0`, an element `Z` of the Lie algebra of `G` with `H₀ * Z - Z * H₀ = c • Z`
+exponentiates into the dynamic unipotent subgroup of `H₀`: the conjugates of `exp (t • Z)` are
+`exp ((t * e^{-c s}) • Z)`. -/
+theorem expUnit_smul_mem_dynamicUnipotent {Z : Matrix m m ℝ} (hZ : Z ∈ G.linearLieAlgebra)
+    {c : ℝ} (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) (t : ℝ) :
+    TauCeti.expUnit (t • Z) ∈ G.dynamicUnipotent H₀ := by
+  refine mem_dynamicUnipotent.2 ⟨mem_linearLieAlgebra_iff.1 hZ t, ?_⟩
+  have hsemi : SemiconjBy Z (c • 1 + H₀) H₀ := by
+    rw [SemiconjBy, mul_add, mul_smul_comm, mul_one, ← h, sub_add_cancel]
+  have hconj (s : ℝ) : NormedSpace.exp ((-s) • H₀) * Z * NormedSpace.exp (s • H₀) =
+      Real.exp (-s * c) • Z := by
+    have h1 : SemiconjBy Z ((-s) • (c • 1 + H₀)) ((-s) • H₀) := by
+      rw [SemiconjBy, mul_smul_comm, hsemi.eq, smul_mul_assoc]
+    have h2 : NormedSpace.exp ((-s) • (c • (1 : Matrix m m ℝ) + H₀)) =
+        Real.exp (-s * c) • NormedSpace.exp ((-s) • H₀) := by
+      rw [smul_add, smul_smul, add_comm]
+      exact NormedSpace.exp_add_real_smul_one (A := Matrix m m ℝ) _ _
+    rw [← h1.exp_right.eq, h2, mul_smul_comm, smul_mul_assoc, mul_assoc, neg_smul,
+      Matrix.exp_neg_mul_exp, mul_one]
+  have hflow (s : ℝ) : NormedSpace.exp ((-s) • H₀) *
+      ((TauCeti.expUnit (t • Z) : GL m ℝ) : Matrix m m ℝ) * NormedSpace.exp (s • H₀) =
+        NormedSpace.exp ((t * Real.exp (-s * c)) • Z) := by
+    have h1 := congrArg Units.val (TauCeti.expUnit_units_conj (TauCeti.expUnit ((-s) • H₀)) (t • Z))
+    rw [← TauCeti.expUnit_neg, TauCeti.expUnit_coe, Units.val_mul, Units.val_mul,
+      TauCeti.expUnit_coe, TauCeti.expUnit_coe, neg_smul, neg_neg] at h1
+    rw [neg_smul, ← h1, ← neg_smul, mul_smul_comm, smul_mul_assoc, hconj, smul_smul]
+  simp only [hflow]
+  have hlim : Tendsto (fun s : ℝ ↦ (t * Real.exp (-s * c)) • Z) atTop (𝓝 0) := by
+    have h1 : Tendsto (fun s : ℝ ↦ Real.exp (-s * c)) atTop (𝓝 0) :=
+      Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.atBot_mul_const hc)
+    simpa using (h1.const_mul t).smul_const Z
+  exact ((NormedSpace.exp_continuous (𝔸 := Matrix m m ℝ)).tendsto' 0 1
+    NormedSpace.exp_zero).comp hlim
+
+namespace IsMaximalAbelianSymmetric
+
+variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
+include h𝔞
+
+/-- For `H₀` regular, the symmetric part of an element of the Lie algebra of `G` commuting with `H₀`
+lies in `𝔞`. -/
+private theorem smul_add_transpose_mem (hH₀ : G.IsRegularElement 𝔞 H₀) {Z : Matrix m m ℝ}
+    (hZ : Z ∈ G.linearLieSubalgebra) (hZT : Zᵀ ∈ G.linearLieSubalgebra) (hc : Commute Z H₀) :
+    (2⁻¹ : ℝ) • (Z + Zᵀ) ∈ 𝔞 := by
+  have hZ' := mem_linearLieSubalgebra_iff.1 hZ
+  have hcomm := hH₀.commute_of_commute Z hZ' hc
+  have hcommT (H) (hH : H ∈ 𝔞) : Commute Zᵀ H := by
+    have h1 := congrArg transpose (hcomm H hH).eq
+    rw [transpose_mul, transpose_mul, h𝔞.isSymm H hH] at h1
+    exact h1.symm
+  refine h𝔞.mem_of_forall_commute _ (mem_linearLieSubalgebra_iff.1
+    (SMulMemClass.smul_mem _ (add_mem hZ hZT))) ?_
+    fun H hH ↦ ((hcomm H hH).add_left (hcommT H hH)).smul_left _
+  rw [IsSymm, transpose_smul, transpose_add, transpose_transpose, add_comm]
+
+/-- **The Lie algebra of `G` lies in the sum of those of `K = G ∩ O(m)` and of `P`**: for a
+subgroup `G` of `GL m ℝ` stable under transposition, a maximal abelian subspace `𝔞` of the symmetric
+part of its Lie algebra and a regular element `H₀` of `𝔞`, every element of the Lie algebra of `G`
+is the sum of one of the Lie algebra of `K` and one of the Lie algebra of `P`. -/
+theorem linearLieSubalgebra_le_sup_minimalParabolic (hstar : ∀ g ∈ G, star g ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) :
+    G.linearLieSubalgebra.toSubmodule ≤
+      (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra.toSubmodule ⊔
+        (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule := by
+  set V := G.linearLieSubalgebra.toSubmodule
+  set E := (G ⊓ unitarySubgroup (GL m ℝ)).linearLieSubalgebra.toSubmodule
+  set F := (G.minimalParabolic 𝔞 H₀).linearLieSubalgebra.toSubmodule
+  have hVT (Z) (hZ : Z ∈ V) : Zᵀ ∈ V := by
+    have h := star_mem_linearLieSubalgebra hstar hZ
+    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
+  have hskew (Z) (hZ : Z ∈ V) (h : Zᵀ = -Z) : Z ∈ E :=
+    mem_linearLieSubalgebra_iff.2 (mem_linearLieAlgebra_inf_unitarySubgroup_iff.2
+      ⟨mem_linearLieSubalgebra_iff.1 hZ,
+        by rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, h]⟩)
+  have h𝔞F : 𝔞 ≤ F := fun H hH ↦
+    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
+      expUnit_mem_minimalParabolic (𝔞.smul_mem t hH)
+  have hpos (Z) (hZ : Z ∈ V) (c : ℝ) (hc : 0 < c) (h : H₀ * Z - Z * H₀ = c • Z) : Z ∈ F :=
+    mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.2 fun t ↦
+      dynamicUnipotent_le_minimalParabolic G 𝔞 H₀ (expUnit_smul_mem_dynamicUnipotent
+        (mem_linearLieSubalgebra_iff.1 hZ) hc h t)
+  set D : End ℝ (Matrix m m ℝ) := LinearMap.mulLeft ℝ H₀ - LinearMap.mulRight ℝ H₀
+  have hDV (Z) (hZ : Z ∈ V) : D Z ∈ V :=
+    G.linearLieSubalgebra.lie_mem (mem_linearLieSubalgebra_iff.2
+      (h𝔞.mem_linearLieAlgebra H₀ hH₀.mem)) hZ
+  have hV : V = ⨆ c, V ⊓ D.eigenspace c := by
+    have h := Submodule.inf_iSup_genEigenspace hDV 1
+    rwa [show ⨆ c, D.genEigenspace c 1 = ⊤ from
+      (h𝔞.isHermitian hH₀.mem).iSup_eigenspace_mulLeft_sub_mulRight_eq_top, inf_top_eq] at h
+  -- In an eigenbasis of `ad H₀` on `𝔤`, the eigenvectors with positive eigenvalue lie in the Lie
+  -- algebra of `N`; one with negative eigenvalue is `Z = (Z - Zᵀ) + Zᵀ`; and by regularity the
+  -- centralizer of `H₀` commutes with `𝔞`, so that its symmetric elements lie in `𝔞`.
+  rw [hV]
+  refine iSup_le fun c Z ⟨hZ, hZc⟩ ↦ ?_
+  replace hZc : H₀ * Z - Z * H₀ = c • Z := End.mem_eigenspace_iff.1 hZc
+  rcases lt_trichotomy c 0 with hc | rfl | hc
+  · -- `Z = (Z - Zᵀ) + Zᵀ`, and `Zᵀ` is an eigenvector of eigenvalue `-c > 0`.
+    have hZT : H₀ * Zᵀ - Zᵀ * H₀ = (-c) • Zᵀ := by
+      rw [neg_smul, (h𝔞.isSymm H₀ hH₀.mem).mul_transpose_sub_transpose_mul_eq_neg_smul hZc]
+    exact Submodule.mem_sup.2 ⟨Z - Zᵀ, hskew _ (V.sub_mem hZ (hVT Z hZ)) (by simp), Zᵀ,
+      hpos _ (hVT Z hZ) (-c) (neg_pos.2 hc) hZT, sub_add_cancel _ _⟩
+  · -- `Z` commutes with `H₀`, so with `𝔞`; its symmetric part lies in `𝔞`.
+    rw [zero_smul, sub_eq_zero] at hZc
+    have hsymm := h𝔞.smul_add_transpose_mem hH₀ hZ (hVT Z hZ) hZc.symm
+    refine Submodule.mem_sup.2 ⟨(2⁻¹ : ℝ) • (Z - Zᵀ),
+      hskew _ (V.smul_mem _ (V.sub_mem hZ (hVT Z hZ))) ?_, _, h𝔞F hsymm, ?_⟩
+    · rw [transpose_smul, transpose_sub, transpose_transpose, ← smul_neg, neg_sub]
+    · module
+  · exact Submodule.mem_sup_right (hpos Z hZ c hc hZc)
+
+/-- **`G = K * P`**: for a closed transpose-stable subgroup `G` of `GL m ℝ` containing the line
+`t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G` (which holds when `G` has finitely many
+connected components, `Subgroup.expUnit_smul_mem_of_isClosed`), a maximal abelian subspace `𝔞` of
+the symmetric part of its Lie algebra and a regular element `H₀`, every element of `G` is `k * p`
+with `k` an orthogonal element of `G` and `p` in the minimal parabolic subgroup. -/
+theorem exists_mul_eq (hG : IsClosed (G : Set (GL m ℝ))) (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
+    (hH₀ : G.IsRegularElement 𝔞 H₀) {g : GL m ℝ} (hg : g ∈ G) :
+    ∃ k ∈ G ⊓ unitarySubgroup (GL m ℝ), ∃ p ∈ G.minimalParabolic 𝔞 H₀, k * p = g := by
+  -- `g = k * exp X`, and `exp X` lies in the identity component of `G`.
+  obtain ⟨⟨k, X⟩, hkX, -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hg
+  have hXG : TauCeti.expUnit (X : Matrix m m ℝ) ∈ G.ambientConnectedComponentOfOne := by
+    have hc : Continuous fun t : ℝ ↦ TauCeti.expUnit (t • (X : Matrix m m ℝ)) :=
+      TauCeti.continuous_expUnit.comp (continuous_id.smul continuous_const)
+    simpa using mem_ambientConnectedComponentOfOne_of_continuous hc X.property (x₀ := 0)
+      (by simp) 1
+  obtain ⟨k', hk', p, hp, hkp⟩ := exists_mul_eq_of_mem_ambientConnectedComponentOfOne hG
+    (K := G ⊓ unitarySubgroup (GL m ℝ)) (isCompact_unitarySubgroup.inter_left hG)
+    inf_le_left (h𝔞.linearLieSubalgebra_le_sup_minimalParabolic hstar hH₀) hXG
+  have hk : Unitary.toUnits (k : unitaryGroup m ℝ) ∈ G ⊓ unitarySubgroup (GL m ℝ) :=
+    mem_inf.2 ⟨k.property,
+      TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property⟩
+  refine ⟨_, mul_mem hk hk', p, hp, Units.ext ?_⟩
+  rw [mul_assoc, hkp, hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply]
+
+/-- **The centralizer of `𝔞` in `G` is `M * exp 𝔞`**: for a subgroup `G` of `GL m ℝ` stable under
+transposition and containing the line `t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G`
+(which holds when `G` is closed with finitely many connected components,
+`Subgroup.expUnit_smul_mem_of_isClosed`), and a maximal abelian subspace `𝔞` of the symmetric part
+of its Lie algebra, an element of `G` commutes with `𝔞` if and only if it is `k * exp H` with
+`k ∈ M = G.orthogonalCentralizer 𝔞` and `H ∈ 𝔞`. -/
+theorem exists_mul_expUnit_eq_iff_forall_commute (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) {z : GL m ℝ} (hz : z ∈ G) :
+    (∃ k ∈ G.orthogonalCentralizer 𝔞, ∃ H ∈ 𝔞, k * TauCeti.expUnit H = z) ↔
+      ∀ H ∈ 𝔞, Commute (z : Matrix m m ℝ) H := by
+  refine ⟨?_, fun hzH ↦ ?_⟩
+  · rintro ⟨k, hk, H, hH, rfl⟩ H' hH'
+    exact h𝔞.commute_mul_expUnit hk hH hH'
+  -- The polar factors of `z` commute with `𝔞`, so the symmetric one is the exponential of an
+  -- element of `𝔞` and the orthogonal one lies in `M`.
+  obtain ⟨⟨k, X⟩, hkX, -⟩ := G.existsUnique_unitary_mul_exp hstar hexp hz
+  have hXl : (X : Matrix m m ℝ) ∈ G.linearLieAlgebra := mem_linearLieAlgebra_iff.2 X.property
+  have hXh : (X : Matrix m m ℝ).IsHermitian :=
+    Matrix.isHermitian_iff_isSelfAdjoint.2 (X : selfAdjoint (Matrix m m ℝ)).property
+  let k' : GL m ℝ := Unitary.toUnits (k : unitaryGroup m ℝ)
+  have hk'u : k' ∈ unitarySubgroup (GL m ℝ) :=
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (k : unitaryGroup m ℝ).property
+  have hzk : z = k' * TauCeti.expUnit (X : Matrix m m ℝ) := Units.ext (by
+    rw [hkX, Units.val_mul, TauCeti.expUnit_coe, Unitary.val_toUnits_apply])
+  -- `z` commutes with `𝔞`, hence so does `star z * z = exp (2 X)`.
+  have hzHs (H) (hH : H ∈ 𝔞) : Commute (star (z : Matrix m m ℝ)) H := by
+    have := (hzH H hH).star_star
+    rwa [(h𝔞.isSelfAdjoint hH).star_eq] at this
+  have hXH (H) (hH : H ∈ 𝔞) : Commute (X : Matrix m m ℝ) H := by
+    have h1 : star (z : Matrix m m ℝ) * z =
+        NormedSpace.exp ((2 : ℝ) • (X : Matrix m m ℝ)) := by
+      have hu : star ((k : unitaryGroup m ℝ) : Matrix m m ℝ) * (k : unitaryGroup m ℝ) = 1 :=
+        Unitary.coe_star_mul_self _
+      rw [hkX, star_mul, (hXh.exp.isSelfAdjoint).star_eq, mul_assoc, ← mul_assoc (star _), hu,
+        one_mul, two_smul, NormedSpace.exp_add_of_commute (Commute.refl _)]
+    have h2 : ((2 : ℝ) • (X : Matrix m m ℝ)).IsHermitian := by
+      rw [IsHermitian, conjTranspose_smul, star_trivial, hXh.eq]
+    have h3 := h2.commute_exp_iff.1 (h1 ▸ ((hzHs H hH).mul_left (hzH H hH)).symm)
+    simpa using (h3.smul_right (2⁻¹ : ℝ)).symm
+  have hX𝔞 : (X : Matrix m m ℝ) ∈ 𝔞 := h𝔞.mem_of_forall_commute _ hXl
+    ((conjTranspose_eq_transpose_of_trivial _).symm.trans hXh) hXH
+  refine ⟨k', mem_orthogonalCentralizer.2 ⟨k.property, hk'u, fun H hH ↦ ?_⟩,
+    X, hX𝔞, hzk.symm⟩
+  have h1 : (k' : Matrix m m ℝ) = z * NormedSpace.exp (-(X : Matrix m m ℝ)) := by
+    rw [hzk, Units.val_mul, TauCeti.expUnit_coe, mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
+  rw [h1]
+  exact (hzH H hH).mul_left (hXH H hH).neg_left.exp_left
+
+/-- **`P` contains the centralizer of `𝔞` in `G`**: under the hypotheses of
+`Subgroup.IsMaximalAbelianSymmetric.exists_mul_expUnit_eq_iff_forall_commute`, every element of `G`
+commuting with `𝔞` lies in `G.minimalParabolic 𝔞 H₀`, for every `H₀`. -/
+theorem mem_minimalParabolic_of_forall_commute (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) {z : GL m ℝ} (hz : z ∈ G)
+    (hzH : ∀ H ∈ 𝔞, Commute (z : Matrix m m ℝ) H) :
+    z ∈ G.minimalParabolic 𝔞 H₀ := by
+  obtain ⟨k, hk, H, hH, rfl⟩ :=
+    (h𝔞.exists_mul_expUnit_eq_iff_forall_commute hstar hexp hz).2 hzH
+  exact mul_mem (orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ hk)
+    (expUnit_mem_minimalParabolic hH)
+
+/-- **`P` contains the centre of `G`**: under the hypotheses of
+`Subgroup.IsMaximalAbelianSymmetric.mem_minimalParabolic_of_forall_commute`, every element of `G`
+in the centralizer of `G` lies in `G.minimalParabolic 𝔞 H₀`, for every `H₀`. -/
+theorem mem_minimalParabolic_of_mem_centralizer (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G) {z : GL m ℝ} (hz : z ∈ G)
+    (hzc : z ∈ centralizer (G : Set (GL m ℝ))) : z ∈ G.minimalParabolic 𝔞 H₀ :=
+  h𝔞.mem_minimalParabolic_of_forall_commute hstar hexp hz fun H hH ↦
+    (h𝔞.isHermitian hH).commute_exp_iff.1 <| by
+      rw [← TauCeti.expUnit_coe]
+      exact congrArg Units.val (mem_centralizer_iff.1 hzc _ (h𝔞.expUnit_mem hH)).symm
+
+end IsMaximalAbelianSymmetric
+
+end Subgroup

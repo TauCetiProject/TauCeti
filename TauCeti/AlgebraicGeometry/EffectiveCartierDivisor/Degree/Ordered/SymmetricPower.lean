@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.Cover
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.SymmetricPower
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.AlgebraicGeometry.Limits.SmoothCurveFiberPower
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Coproduct
 import Mathlib.AlgebraicGeometry.Pullbacks
@@ -16,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Sections
 import TauCeti.CategoryTheory.EffectiveEpi.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The symmetric power as the scheme of effective divisors
@@ -25,6 +27,7 @@ the scheme representing degree-`n` effective divisors is the invariant quotient 
 ordered power by coordinate permutations. The ordered divisor map is the quotient projection
 under this identification. In particular, permutation-invariant morphisms descend along
 that map to arbitrary targets over the base.
+In particular, products of the values of a morphism to a commutative monoid object descend.
 
 ## References
 
@@ -358,6 +361,25 @@ theorem existsUnique_orderedDivisorCover_desc {Y : Over S}
   ⟨orderedDivisorCoverDesc f e s hs, orderedDivisorCover_comp_orderedDivisorCoverDesc f e s hs,
     fun _ hd ↦ orderedDivisorCover_hom_ext f e
       (hd.trans (orderedDivisorCover_comp_orderedDivisorCoverDesc f e s hs).symm)⟩
+
+section OrderedProduct
+
+open scoped CategoryTheory.MonObj
+
+variable {n} in
+/-- The product of the values of a morphism to a commutative monoid object descends
+uniquely from ordered tuples to effective divisors. -/
+theorem existsUnique_orderedDivisorCover_comp_eq_prod {Y : Over S} [MonObj Y] [IsCommMonObj Y]
+    (a : Over.mk f ⟶ Y) :
+    ∃! b : H n ⟶ Y, orderedDivisorCover f e n ≫ b =
+      ∏ i : Fin n, tensorPow.π (Over.mk f) n i ≫ a :=
+  existsUnique_orderedDivisorCover_desc f e _ (fun σ ↦
+    (MonObj.comp_prod (tensorPow.perm (Over.mk f) σ) Finset.univ
+      (fun i ↦ tensorPow.π (Over.mk f) n i ≫ a)).trans
+      ((Finset.prod_congr rfl fun i _ ↦ tensorPow.perm_comp_π_assoc (Over.mk f) σ i a).trans
+        (Equiv.prod_comp σ (fun i ↦ tensorPow.π (Over.mk f) n i ≫ a))))
+
+end OrderedProduct
 
 end Curve
 

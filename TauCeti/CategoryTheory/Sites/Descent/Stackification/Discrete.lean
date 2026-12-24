@@ -364,17 +364,12 @@ whose component over `U` sends a descent datum to its element of `(J.plusObj P).
 (`Stackification.Obj.toPlusObjFunctor`). -/
 def stackificationDiscreteHom :
     StrongTrans (stackification.{w} J (ofPresheaf.{w'} P))
-      (ofPresheaf.{max (w + 1) w'} (J.plusObj P)) where
-  app a := (toPlusObjFunctor J P a.as.unop).toCatHom
-  -- The naturality isomorphisms compare the elements `toPlusObj` of a pulled back descent datum
-  -- and the restriction of `toPlusObj`; these are the objects of the composite functors only
-  -- after unfolding them, so `toPlusObj_pullObj` is applied by `exact`. The coherence conditions
-  -- hold because the fibres of the target are discrete.
-  naturality f := Cat.Hom.isoMk (NatIso.ofComponents
-    (fun A ↦ isoMk (by exact toPlusObj_pullObj f.as.unop A)) (fun _ ↦ Subsingleton.elim _ _))
-  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
-  naturality_id _ := by ext; exact Subsingleton.elim _ _
-  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
+      (ofPresheaf.{max (w + 1) w'} (J.plusObj P)) :=
+  strongTransMk (fun _ A ↦ toPlusObj A)
+    (fun φ ↦ eq_of_hom ((toPlusObjFunctor.{w, w', max (w + 1) w'} J P _).map φ))
+    -- The pullback of the descent datum `A` along `f` in `stackification` is `pullObj f.unop A` by
+    -- definition, so `toPlusObj_pullObj` applies to it directly.
+    fun f A ↦ toPlusObj_pullObj f.unop A
 
 /-- The component of `stackificationDiscreteHom` over `U` is `toPlusObjFunctor`. -/
 @[simp]

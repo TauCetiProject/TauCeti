@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Sort
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Identity
@@ -139,10 +141,44 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
     (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
 
+/-- Sorting diagonal valuations gives the ordered Smith type, including multiplicities. -/
+theorem cartanExponents_diagGL_zpow_sort (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (a : Fin n → ℤ) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a ∘ Tuple.sort a := by
+  have h := permutationGL_mul_diagGL_mul_inv (Tuple.sort a)⁻¹ (fun i ↦ π ^ a i)
+  rw [inv_inv, ← map_permutationGL (algebraMap R K), ← map_inv] at h
+  have hs := congrArg (fun g : GL (Fin n) K ↦ g.cartanExponents R) h
+  simp only [cartanExponents_mul_map_right, cartanExponents_mul_map_left] at hs
+  exact hs.trans (cartanExponents_diagGL_zpow hϖ hπ (Tuple.monotone_sort a))
+
 /-- The Cartan exponents of the identity matrix are all zero. -/
 @[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
   simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
+
+/-- A map of discrete valuation rings taking a uniformizer to a uniformizer preserves
+the ordered Cartan exponents over their fraction fields. -/
+theorem cartanExponents_map_of_irreducible {S L : Type*} [CommRing S] [IsDomain S]
+    [IsDiscreteValuationRing S] [Field L] [Algebra S L] [IsFractionRing S L]
+    (g : GL (Fin n) K)
+    (φ : R →+* S) (f : K →+* L) (hf : f.comp (algebraMap R K) = (algebraMap S L).comp φ)
+    (hϖ : Irreducible ϖ) (hφ : Irreducible (φ ϖ)) :
+    (map f g).cartanExponents S = g.cartanExponents R := by
+  let π := Units.mk0 (algebraMap R K ϖ) ((map_ne_zero_iff _
+    (IsFractionRing.injective R K)).mpr hϖ.ne_zero)
+  have hπ : algebraMap R K ϖ = π := rfl
+  have hτ : algebraMap S L (φ ϖ) = Units.map (f : K →* L) π := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, ← hπ]
+    simpa only [RingHom.comp_apply] using (DFunLike.congr_fun hf ϖ).symm
+  have hmap (x : GL (Fin n) R) :
+      map f (map (algebraMap R K) x) = map (algebraMap S L) (map φ x) := by
+    rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp, hf,
+      GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply]
+  obtain ⟨x, y, hg⟩ := g.exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ
+  conv_lhs => rw [hg, map_mul, map_mul, hmap, hmap, map_diagGL]
+  rw [cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+  simp_rw [map_zpow]
+  exact cartanExponents_diagGL_zpow hφ hτ (g.monotone_cartanExponents (R := R))
 
 /-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
 theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
