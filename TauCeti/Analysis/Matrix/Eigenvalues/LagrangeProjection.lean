@@ -65,19 +65,10 @@ theorem aeval_lagrangeBasis_eq_conjStarAlgAut_diagonal (hM : M.IsHermitian) (μ 
     aeval M (Lagrange.basis M.charpoly.roots.toFinset id μ) =
       conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hM.eigenvectorUnitary
         (diagonal fun i ↦ if (hM.eigenvalues i : 𝕜) = μ then 1 else 0) := by
-  set p := Lagrange.basis M.charpoly.roots.toFinset id μ with hp
-  have hdiag : aeval (RCLike.ofReal ∘ hM.eigenvalues : ι → 𝕜) p =
-      fun i ↦ if (hM.eigenvalues i : 𝕜) = μ then 1 else 0 := by
-    funext i
-    have hi : (hM.eigenvalues i : 𝕜) ∈ M.charpoly.roots.toFinset := by
-      simp [hM.roots_charpoly_eq_eigenvalues]
-    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hp, Function.comp_apply,
-      Lagrange.eval_basis_id_of_mem hi]
-  have hM' : M = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hM.eigenvectorUnitary
-      (diagonalAlgHom 𝕜 (RCLike.ofReal ∘ hM.eigenvalues)) := by
-    simpa only [diagonalAlgHom_apply] using hM.spectral_theorem
-  clear_value p
-  conv_lhs => rw [hM', aeval_algHom_apply, aeval_algHom_apply, hdiag, diagonalAlgHom_apply]
+  rw [hM.aeval_eq_conjStarAlgAut_diagonal]
+  congr 2
+  funext i
+  exact Lagrange.eval_basis_id_of_mem (by simp [hM.roots_charpoly_eq_eigenvalues])
 
 open scoped ComplexOrder in
 /-- The value at a Hermitian matrix `M` of a Lagrange basis polynomial on the distinct eigenvalues
