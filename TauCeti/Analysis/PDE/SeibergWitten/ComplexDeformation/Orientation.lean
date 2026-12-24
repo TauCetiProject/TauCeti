@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Basic
 public import TauCeti.Geometry.Symplectic.Complex.Module.DetLine
 
 /-!
-# Complex-positive frames for the complex orientation of `δ_ω`
+# Complex-positive frames for the complex orientation of `δ_ω` and other complex-linear operators
 
 On an oriented Riemannian four-manifold with a compatible almost complex structure `J` and Kähler
 form `ω`, Taubes's complex-linear deformation operator
@@ -108,8 +108,9 @@ theorem zero_mk_mem_of_mk_zero_mem
   rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]
   exact hCJ _ hg
 
-/-- **The Kähler calibration of the complex orientation of `δ_ω`.** Let `T` be an operator
-`Ω¹(M) → Ω⁰(M) × Ω⁺(M)` intertwining `J₁` and `J′`, such as `δ_ω`. Let the kernel of `T` have
+/-- **The Kähler calibration of the complex orientation of a complex-linear
+`T : Ω¹(M) → Ω⁰(M) × Ω⁺(M)`.** Let `T` be an operator `Ω¹(M) → Ω⁰(M) × Ω⁺(M)` intertwining `J₁`
+and `J′`, such as `δ_ω`, or `δ₀` on a Kähler surface. Let the kernel of `T` have
 dimension `2 n`, and let `C` be a complement of its range of dimension `2 c + 2`, stable under
 `J′` and containing `(g, 0)` for a function `g`. Put `η = (√2 / 2) g ω`, so that
 `J′(g, 0) = (0, η)`. Let `a` be a family of `n` vectors of the kernel whose complex frame
