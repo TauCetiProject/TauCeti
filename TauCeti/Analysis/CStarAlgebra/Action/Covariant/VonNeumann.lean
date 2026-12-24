@@ -117,7 +117,6 @@ theorem continuous_vonNeumannAction_apply_apply (x : P.vonNeumannAlgebra.toStarS
   (ContinuousLinearMapStrongStar.continuous_toCLM_apply v).comp
     (P.vonNeumannAlgebra.continuous_ofCLM_spatialAction
       P.isUnitary.toLinearIsometryEquivMonoidHom P.mapsTo_vonNeumannAlgebra
-      (fun w => P.isUnitary.continuous_toLinearIsometryEquivMonoidHom_apply
-        (P.continuous_orbit w)) x)
+      (by simpa using P.continuous_orbit) x)
 
 end TauCeti.CStarAction.CovariantRepresentation

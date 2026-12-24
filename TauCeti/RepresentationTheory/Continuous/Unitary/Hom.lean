@@ -65,12 +65,6 @@ theorem coe_toLinearIsometryEquivMonoidHom_apply (hπ : π.IsUnitary) (g : G) :
     ⇑(hπ.toLinearIsometryEquivMonoidHom g) = π g := by
   simp [toLinearIsometryEquivMonoidHom]
 
-/-- A continuous orbit remains continuous in the action by linear isometric equivalences. -/
-theorem continuous_toLinearIsometryEquivMonoidHom_apply [TopologicalSpace G] (hπ : π.IsUnitary)
-    {v : V} (hv : Continuous fun g => π g v) :
-    Continuous fun g => hπ.toLinearIsometryEquivMonoidHom g v := by
-  simpa only [coe_toLinearIsometryEquivMonoidHom_apply] using hv
-
 /-- Conjugation by the isometry at `g` acts on operators by `x ↦ π g * x * π g⁻¹`. -/
 @[simp]
 theorem conjStarAlgEquiv_toLinearIsometryEquivMonoidHom_apply [CompleteSpace V]
