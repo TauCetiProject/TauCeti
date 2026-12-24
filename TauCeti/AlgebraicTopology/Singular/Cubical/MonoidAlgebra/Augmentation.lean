@@ -63,8 +63,9 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleLinearMap_smul_of_apply_smul`: pushing forward along a map constant on
   the orbits is linear over the augmentation.
 * `TauCeti.cubicalChainModuleAugmentation_smul`: `ε (a · m) = ε(a) ε(m)` for a left action.
-* `TauCeti.cubicalChainModuleAugmentation_sum_smul`: the augmentation of a combination, for a left
-  action, of chains whose augmentations form a column of the identity matrix.
+* `TauCeti.cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one`: the augmentation
+  of a combination, for a left action, of chains whose augmentations form a column of the identity
+  matrix.
 * `TauCeti.cubicalChainModuleAugmentation_surjective`: `ε` is onto when `Y` has a point.
 * `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
 * `TauCeti.cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment`: on the direct
@@ -267,8 +268,9 @@ theorem cubicalChainModuleAugmentation_smul (a : normalizedCubicalChainAlgebra G
 
 /-- If the augmentations of the chains `σ z` form the column `y` of the identity matrix, the
 augmentation of `Σ_z u z • σ z`, for the left action of the chains of `G`, is that of `u y`. -/
-theorem cubicalChainModuleAugmentation_sum_smul {Q : Type*} [Fintype Q] [DecidableEq Q]
-    (u : Q → normalizedCubicalChainAlgebra G R) (σ : Q → cubicalChainModule Y H R) (y : Q)
+theorem cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (u : Q → normalizedCubicalChainAlgebra G R) (σ : Q → cubicalChainModule Y H R)
+    (y : Q)
     (hσ : ∀ z, cubicalChainModuleAugmentation Y H R (σ z) = (1 : Matrix Q Q R) z y) :
     cubicalChainModuleAugmentation Y H R (∑ z, u z • σ z) = cubicalChainAugmentation G R (u y) := by
   simp [cubicalChainModuleAugmentation_smul, hσ, Matrix.one_apply]

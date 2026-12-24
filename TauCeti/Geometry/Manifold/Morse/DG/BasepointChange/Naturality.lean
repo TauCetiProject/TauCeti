@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.CompositeChange
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Pullback
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
+import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.MarkedEvaluation.Entries
 
@@ -77,14 +78,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type uP} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
-
-/-- If `a ≫ b ≫ c = d`, and `d` and `e` agree in homology, then the composite of the maps induced by
-`a`, `b` and `c` in homology is the map induced by `e`. -/
-private theorem homologyMap_comp_comp_eq_of_comp_eq {S : Type u} [Ring S]
-    {A B C D : CochainComplex (ModuleCat.{v} S) ℤ} {a : A ⟶ B} {b : B ⟶ C} {c : C ⟶ D} {d e : A ⟶ D}
-    (h : a ≫ b ≫ c = d) {n : ℤ} (hde : homologyMap d n = homologyMap e n) :
-    homologyMap a n ≫ homologyMap b n ≫ homologyMap c n = homologyMap e n := by
-  rw [← homologyMap_comp, ← homologyMap_comp, h, hde]
 
 namespace IsAdaptedPseudoGradient
 
@@ -263,7 +256,7 @@ theorem homologyMap_dgMorseComplexBasepointHom_comp (hMS : hX.IsMorseSmale) {K :
   -- The second and third maps meet at `(DGLocalSystem.basepointChange R _ _).obj _` and at the
   -- tensor product it unfolds to, which blocks `rw [← homologyMap_comp]`, so the functoriality of
   -- homology is applied through a lemma on arbitrary composable maps.
-  exact homologyMap_comp_comp_eq_of_comp_eq hcomp huniq
+  exact (homologyMap_comp_comp_eq_of_comp_eq hcomp n).trans huniq
 
 end Homology
 

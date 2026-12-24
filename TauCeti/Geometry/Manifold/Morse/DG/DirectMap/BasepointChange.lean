@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange.Naturality
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap
 import TauCeti.Algebra.Homology.DG.Twisted.BimoduleContinuation.MixedComp
+import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing.Augmentation
 import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Augmentation
@@ -74,18 +75,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 universe u v
-
-/-- If a square `i ≫ b' = b ≫ m ≫ i'` commutes, and `d ≫ e` and `b' ≫ d'` agree in homology, then
-so do `(i ≫ d) ≫ e` and `b ≫ m ≫ i' ≫ d'`. -/
-private theorem homologyMap_comp_eq_of_square {S : Type u} [Ring S]
-    {A A' B C C' D F : CochainComplex (ModuleCat.{v} S) ℤ} {i : A ⟶ A'} {d : A' ⟶ B} {e : B ⟶ F}
-    {b : A ⟶ C} {m : C ⟶ C'} {i' : C' ⟶ D} {d' : D ⟶ F} {b' : A' ⟶ D}
-    (hsq : i ≫ b' = b ≫ m ≫ i') {n : ℤ}
-    (h : homologyMap (d ≫ e) n = homologyMap (b' ≫ d') n) :
-    homologyMap (i ≫ d) n ≫ homologyMap e n =
-      homologyMap b n ≫ homologyMap m n ≫ homologyMap (i' ≫ d') n := by
-  simp only [← homologyMap_comp, Category.assoc]
-  rw [homologyMap_comp, h, ← homologyMap_comp, reassoc_of% hsq]
 
 namespace IsAdaptedPseudoGradient
 
@@ -174,10 +163,11 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
       rw [ContinuationCocycle.compBimodule_ν, BimoduleContinuationCocycle.compContinuation_ν]
       -- The entries lie in `pathChainBimodule`, whose carrier is the module of chains in which the
       -- two lemmas on augmentations are stated, so these are applied as terms.
-      refine (cubicalChainModuleAugmentation_sum_smul _ _ y fun z ↦
+      refine (cubicalChainModuleAugmentation_sum_smul_of_augmentation_eq_one _ _ y fun z ↦
         hX₁.augmentation_barraudCorneaBasepointCocycle_ν hf₁ hdense₁ hθ hθ' hc₁ K T₁ h₁ z y).trans
-        (Eq.trans ?_ (cubicalChainModuleAugmentation_sum_op_smul _ _ x fun z ↦
-          hX₀.augmentation_barraudCorneaBasepointCocycle_ν hf₀ hdense₀ _ _ hc₀ K₀' T₀ h₀ x z).symm)
+        (Eq.trans ?_ (cubicalChainModuleAugmentation_sum_op_smul_of_augmentation_eq_one _ _ x
+          fun z ↦ hX₀.augmentation_barraudCorneaBasepointCocycle_ν hf₀ hdense₀ _ _ hc₀ K₀' T₀ h₀
+            x z).symm)
       rw [← loopChainAugmentation_def, ← loopChainAugmentation_def,
         loopChainAugmentation_morseDirectCocycle_ν, loopChainAugmentation_morseDirectCocycle_ν,
         loopChainAugmentation_morseContinuationCocycle_ν,
@@ -195,7 +185,7 @@ theorem homologyMap_dgMorseComplexDirectHom_comp_dgMorseComplexBasepointHom {Z :
   -- `DGLocalSystem.basepointChange_obj`) but not syntactically, so `rw [← homologyMap_comp]`
   -- cannot match them. The square is applied through a lemma on arbitrary composable maps, whose
   -- objects are unified by unfolding.
-  exact homologyMap_comp_eq_of_square hsq huniq
+  exact homologyMap_comp_eq_of_comp_eq_of_homologyMap_comp_eq hsq huniq
 
 end IsAdaptedPseudoGradient
 
