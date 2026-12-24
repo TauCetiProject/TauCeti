@@ -57,7 +57,7 @@ omit [IsProbabilityMeasure ν] in
 private theorem eLpNorm_synthesis (f : SimpleFunc (Fin n) E) (r : ℝ≥0∞) :
     eLpNorm (synthesis ν n f) r (Measure.pi fun _ ↦ ν) = lawNorm ν r (fun i ↦ f i) := by
   rw [synthesis, LinearMap.coe_mk, AddHom.coe_mk, lawNorm_def]
-  exact eLpNorm_congr_ae (AEEqFun.coeFn_mk _ _)
+  exact eLpNorm_aeeqFun _
 
 /-- Interpolating the length-`n` type-two bound with the type-one bound gives a type-`p`
 bound at every moment at most the conjugate exponent `q`. The coefficient law need only
@@ -70,14 +70,13 @@ theorem typeAt_le_rpow_of_typeAt_two_le [p.HolderConjugate q]
   have h₀ (f : SimpleFunc (Fin n) E) :
       eLpNorm (synthesis ν n f) ∞ (Measure.pi fun _ ↦ ν) ≤
         (1 : ℝ≥0) * eLpNorm f 1 Measure.count := by
-    rw [eLpNorm_synthesis, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm]
-    exact (lawNorm_le_typeAt_mul (fun i ↦ f i)).trans
-      (by gcongr; exact_mod_cast typeAt_one_le_one_of_ae_norm_le_one hν)
+    rw [eLpNorm_synthesis, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm, ENNReal.coe_one]
+    exact typeAt_le_iff.mp (typeAt_one_le_one_of_ae_norm_le_one hν) (fun i ↦ f i)
   have h₁ (f : SimpleFunc (Fin n) E) :
       eLpNorm (synthesis ν n f) 2 (Measure.pi fun _ ↦ ν) ≤
         C * eLpNorm f 2 Measure.count := by
     rw [eLpNorm_synthesis, eLpNorm_count_eq_enorm_toLp, ← ofReal_norm]
-    exact (lawNorm_le_typeAt_mul (fun i ↦ f i)).trans (by gcongr)
+    exact typeAt_le_iff.mp hC (fun i ↦ f i)
   refine typeAt_le_iff.mpr fun x ↦ ?_
   have h := eLpNorm_le_rpow_mul_rpow_mul_eLpNorm_of_two_le (p := p) (q := q) h₀ h₁ hq
     (SimpleFunc.ofFinite x)
