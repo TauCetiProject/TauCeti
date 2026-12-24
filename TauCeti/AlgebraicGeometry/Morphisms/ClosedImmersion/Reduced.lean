@@ -19,6 +19,9 @@ soon as it does so on points, and it is enough to know this on a dense set of po
   `g` lies in the image of `i`, the kernel of `i` is contained in the kernel of `g`.
 * `AlgebraicGeometry.IsClosedImmersion.exists_comp_eq_of_dense`: a morphism from a reduced scheme
   that maps a dense set of points into the image of a closed immersion `i` factors through `i`.
+* `AlgebraicGeometry.IsClosedImmersion.exists_comp_eq_forall_comp_eq_of_dense`: the same for a
+  dense family of points `x j` whose images under `g` come from points `y j` of the source of `i`,
+  with a factorisation that maps each `x j` to `y j`.
 * `AlgebraicGeometry.Scheme.exists_reduced_closure_of_family`: any family of morphisms from
   reduced schemes into `X` factors through a reduced closed subscheme in which the union of their
   images is dense.
@@ -56,6 +59,19 @@ theorem exists_comp_eq_of_dense [IsClosedImmersion i] [IsReduced X] {S : Set X} 
   ⟨lift i g (i.ker_le_ker_of_range_subset g
     ((g.continuous.range_subset_closure_image_dense hS).trans
       (closure_minimal h i.isClosedEmbedding.isClosed_range))), lift_fac _ _ _⟩
+
+/-- Let `x j : T j ⟶ X` be morphisms whose images are together dense in the reduced scheme `X`,
+and `y j : T j ⟶ Y` with `x j ≫ g = y j ≫ i` for a closed immersion `i`. Then `g` factors as
+`ψ ≫ i` with `x j ≫ ψ = y j` for every `j`. -/
+theorem exists_comp_eq_forall_comp_eq_of_dense [IsClosedImmersion i] [IsReduced X] {J : Type*}
+    {T : J → Scheme.{u}} {x : ∀ j, T j ⟶ X} {y : ∀ j, T j ⟶ Y}
+    (hd : Dense (⋃ j, Set.range (x j))) (h : ∀ j, x j ≫ g = y j ≫ i) :
+    ∃ ψ : X ⟶ Y, ψ ≫ i = g ∧ ∀ j, x j ≫ ψ = y j := by
+  obtain ⟨ψ, hψ⟩ := exists_comp_eq_of_dense i g hd (by
+    rintro _ ⟨_, hz, rfl⟩
+    obtain ⟨j, t, rfl⟩ := Set.mem_iUnion.1 hz
+    exact ⟨y j t, by rw [← Scheme.Hom.comp_apply, ← h j, Scheme.Hom.comp_apply]⟩)
+  exact ⟨ψ, hψ, fun j ↦ (cancel_mono i).1 (by rw [Category.assoc, hψ, h j])⟩
 
 end IsClosedImmersion
 
