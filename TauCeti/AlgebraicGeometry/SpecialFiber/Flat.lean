@@ -84,9 +84,11 @@ dense set, as they contain the generic fibre (`GeneralizingMap.dense_preimage_ge
 theorem dense_setOf_ne_closedPoint_of_generalizingMap [IsLocalRing R] (hR : maximalIdeal R ≠ ⊥)
     {toBase : X ⟶ Spec (.of R)} (h : GeneralizingMap toBase) :
     Dense {x : X | toBase x ≠ closedPoint R} := by
-  refine h.dense_preimage_genericPoint.mono fun x hx h ↦ hR ?_
-  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
-  simpa [closedPoint, PrimeSpectrum.asIdeal_bot] using congrArg PrimeSpectrum.asIdeal hx
+  refine h.dense_preimage_genericPoint.mono fun x hx hc ↦ hR ?_
+  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, hc] at hx
+  -- this is the definition of the closed point, for which Mathlib has no lemma
+  have hm : (closedPoint R).asIdeal = maximalIdeal R := rfl
+  rw [← hm, hx, PrimeSpectrum.asIdeal_bot]
 
 variable [IsDiscreteValuationRing R]
 

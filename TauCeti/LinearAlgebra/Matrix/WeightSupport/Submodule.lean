@@ -44,9 +44,9 @@ submodules form a graded monoid.
   to the part of weight `-β + i`.
 * `Matrix.dotProduct_mulVec_eq_zero_of_mem_weightSubmodule`: the form of a matrix of weight `β`
   pairs the parts of weight `i` and `j` to zero unless `i = β + j`.
-* `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if at least as
-  many coordinates have weight `β + i` as weight `i` and a matrix of weight `β` kills a nonzero vector
-  of weight `i`, then some nonzero row vector of weight `β + i` vanishes on its image.
+* `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if at least as many coordinates
+  have weight `β + i` as weight `i` and a matrix of weight `β` kills a nonzero vector of weight `i`,
+  then some nonzero row vector of weight `β + i` vanishes on its image.
 * `Matrix.exists_homogeneous_complement_of_mul_eq_one`: homogeneous vectors over a field with dual
   homogeneous linear forms can be completed to a homogeneous basis and its dual basis.
 -/

@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.LocalLift
 import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Forget
 import TauCeti.AlgebraicGeometry.SpecialFiber.Flat
 import TauCeti.Data.ZMod.Basic
-import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
 import TauCeti.RingTheory.LocalRing.Localization
@@ -80,60 +79,6 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {h r q : ℕ}
 
-/-! ### Cyclic families of matrices as one graded matrix -/
-
-section Cyclic
-
-/-- The degree on the coordinates of `⨁ i, A^q`: the `i`th summand has degree `-i`, so that a
-transition from the `(i + 1)`st to the `i`th summand has degree one. -/
-private def chainDegree (r q : ℕ) (p : Fin r × Fin q) : ZMod r := -((p.1 : ℕ) : ZMod r)
-
-private theorem card_chainDegree_fiber [NeZero r] (i : ZMod r) :
-    Fintype.card {p : Fin r × Fin q // chainDegree r q p = i} = q := by
-  have h1 : Fintype.card {s : Fin r // -((s : ℕ) : ZMod r) = i} = 1 := by
-    simp only [neg_eq_iff_eq_neg, ZMod.card_subtype_natCast_fin_val_eq]
-  exact (Fintype.card_congr (Equiv.prodSubtypeFstEquivSubtypeProd
-    (p := fun s : Fin r ↦ -((s : ℕ) : ZMod r) = i))).trans
-      (by rw [Fintype.card_prod, h1, one_mul, Fintype.card_fin])
-
-variable {A : Type*} [CommRing A]
-
-/-- For a matrix `T` of degree one, the `i`th component of `T v` is the product of the block of `T`
-from the `(i + 1)`st to the `i`th summand with the `(i + 1)`st component of `v`. -/
-private theorem mulVec_apply_of_mem {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (chainDegree r q) 1) (v : Fin r × Fin q → A) (i : Fin r)
-    (x : Fin q) : (T *ᵥ v) (i, x) =
-      ((of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ fun y ↦ v (finRotate r i, y)) x := by
-  rw [mulVec, dotProduct, Fintype.sum_prod_type, Finset.sum_eq_single (finRotate r i)]
-  · simp only [mulVec, dotProduct, of_apply]
-  · refine fun j _ hj ↦ Finset.sum_eq_zero fun y _ ↦ ?_
-    rw [mem_weightSubmodule.1 hT _ _ fun hd ↦ hj (ZMod.natCast_fin_val_injective ?_), zero_mul]
-    simp only [chainDegree] at hd
-    simp only [ZMod.natCast_finRotate]
-    linear_combination hd
-  · simp
-
-/-- The matrix of degree one with the blocks `C i` from the `(i + 1)`st to the `i`th summand. -/
-private def cyclicMatrix (C : Fin r → Matrix (Fin q) (Fin q) A) :
-    Matrix (Fin r × Fin q) (Fin r × Fin q) A :=
-  of fun p p' ↦ if p'.1 = finRotate r p.1 then C p.1 p.2 p'.2 else 0
-
-private theorem cyclicMatrix_mem (C : Fin r → Matrix (Fin q) (Fin q) A) :
-    cyclicMatrix C ∈ weightSubmodule A (chainDegree r q) 1 :=
-  mem_weightSubmodule.2 fun p p' hpp ↦ by
-    rw [cyclicMatrix, of_apply]
-    refine ite_eq_right fun hp ↦ hpp ?_
-    rw [chainDegree, chainDegree, hp, ZMod.natCast_finRotate]
-    ring
-
-/-- The block of `cyclicMatrix C` from the `(i + 1)`st to the `i`th summand is `C i`. -/
-private theorem cyclicMatrix_block (C : Fin r → Matrix (Fin q) (Fin q) A) (i : Fin r) :
-    (of fun x y ↦ cyclicMatrix C (i, x) (finRotate r i, y)) = C i := by
-  ext x y
-  simp only [cyclicMatrix, of_apply, ite_true]
-
-end Cyclic
-
 /-! ### Columns satisfying the equations of the chain -/
 
 section Column
@@ -152,17 +97,17 @@ private noncomputable def chainColumn (T : Matrix (Fin r × Fin q) (Fin r × Fin
 the `i`th component of `T ^ (n + 1) (y k)`, where `n` is the number of steps from `i + 1` to
 `s k`. -/
 private theorem mulVec_chainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (chainDegree r q) 1) (y : Fin h → Fin r × Fin q → A) (i : Fin r)
-    (k : Fin h) (x : Fin q) :
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r q) 1) (y : Fin h → Fin r × Fin q → A)
+    (i : Fin r) (k : Fin h) (x : Fin q) :
     ((of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k) x =
       (T ^ ((Grid.cIco (finRotate r i) (s k)).card + 1) *ᵥ y k) (i, x) := by
-  rw [pow_succ', ← mulVec_mulVec, mulVec_apply_of_mem hT]
+  rw [pow_succ', ← mulVec_mulVec, mulVec_apply_of_mem_weightSubmodule_cyclicBlockDegree hT]
   simp only [chainColumn, mulVec, dotProduct]
 
 /-- If `T ^ r = π`, the columns obtained from `T` satisfy the equations of the chain. -/
 private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (chainDegree r q) 1) (hTr : T ^ r = algebraMap O A π • 1)
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r q) 1) (hTr : T ^ r = algebraMap O A π • 1)
     (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
     algebraMap O A (standardChainDiag π a i k) • chainColumn T s y i k =
       (of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k := by
@@ -178,10 +123,10 @@ variable {U : Fin r → Fin h → Fin q → A} {C : Fin r → Matrix (Fin q) (Fi
 
 /-- Columns that satisfy the equations of the chain with the matrices `C` are obtained from the
 matrix with blocks `C`. -/
-private theorem chainColumn_cyclicMatrix (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+private theorem chainColumn_cyclicBlockMatrix (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
     (i : Fin r) (k : Fin h) :
-    chainColumn (cyclicMatrix C) s (fun k p ↦ U p.1 k p.2) i k = U i k := by
+    chainColumn (cyclicBlockMatrix C) s (fun k p ↦ U p.1 k p.2) i k = U i k := by
   induction hn : (Grid.cIco i (s k)).card generalizing i with
   | zero =>
     ext x
@@ -191,33 +136,34 @@ private theorem chainColumn_cyclicMatrix (hs : ∀ i k, k ∈ standardChainStep 
     have hi := ih _ (Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn))
     have h1 := hU i k
     rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi,
-      ← cyclicMatrix_block C i] at h1
+      ← cyclicBlockMatrix_block C i] at h1
     ext x
-    rw [h1, mulVec_chainColumn (cyclicMatrix_mem C), Grid.card_cIco_finRotate_add_one hik,
-      chainColumn]
+    rw [h1, mulVec_chainColumn (cyclicBlockMatrix_mem_weightSubmodule C),
+      Grid.card_cIco_finRotate_add_one hik, chainColumn]
 
 /-- The composite of the matrices `C i` once around the chain, from the index `i` to itself,
 multiplies the `k`th column at `i` by `π`. -/
-private theorem cyclicMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+private theorem cyclicBlockMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
     (i : Fin r) (k : Fin h) (x : Fin q) :
-    (cyclicMatrix C ^ r *ᵥ cyclicMatrix C ^ (Grid.cIco i (s k)).card *ᵥ fun p ↦ U p.1 k p.2)
-      (i, x) = algebraMap O A π * U i k x := by
-  have key := chainColumn_cyclicMatrix π hs hU
+    (cyclicBlockMatrix C ^ r *ᵥ cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
+      fun p ↦ U p.1 k p.2) (i, x) = algebraMap O A π * U i k x := by
+  have key := chainColumn_cyclicBlockMatrix π hs hU
   -- once around the chain from the index `s k` to itself
-  have h1 (x : Fin q) : (cyclicMatrix C ^ r *ᵥ fun p ↦ U p.1 k p.2) (s k, x) =
+  have h1 (x : Fin q) : (cyclicBlockMatrix C ^ r *ᵥ fun p ↦ U p.1 k p.2) (s k, x) =
       algebraMap O A π * U (s k) k x := by
     have h2 := congr_fun (hU (s k) k) x
     rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), ← key (finRotate r _),
-      ← cyclicMatrix_block C (s k), mulVec_chainColumn (cyclicMatrix_mem C),
+      ← cyclicBlockMatrix_block C (s k),
+      mulVec_chainColumn (cyclicBlockMatrix_mem_weightSubmodule C),
       Grid.card_cIco_finRotate_self_add_one] at h2
     exact h2.symm
   rw [mulVec_mulVec, pow_mul_comm, ← mulVec_mulVec, ← key i k, chainColumn,
     ← smul_eq_mul, ← Pi.smul_apply, ← mulVec_smul]
   refine mulVec_congr_of_mem_weightSubmodule
-    (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) _) fun ⟨j, z⟩ hj ↦ ?_
+    (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) _) fun ⟨j, z⟩ hj ↦ ?_
   obtain rfl : j = s k := ZMod.natCast_fin_val_injective <| by
-    simp only [chainDegree] at hj
+    simp only [cyclicBlockDegree] at hj
     beta_reduce
     rw [← Grid.natCast_add_card_cIco i (s k), ← hj]
     ring
@@ -225,31 +171,32 @@ private theorem cyclicMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a
 
 /-- If columns that satisfy the equations of the chain with the matrices `C` span at every index,
 then the composite of the `C i` around the chain is multiplication by `π`. -/
-private theorem cyclicMatrix_pow (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
+private theorem cyclicBlockMatrix_pow (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     (hU : ∀ i k, algebraMap O A (standardChainDiag π a i k) • U i k = C i *ᵥ U (finRotate r i) k)
     (hspan : ∀ i, Submodule.span A (Set.range (U i)) = ⊤) :
-    cyclicMatrix C ^ r = algebraMap O A π • 1 := by
+    cyclicBlockMatrix C ^ r = algebraMap O A π • 1 := by
   refine ext_of_mulVec_single fun p ↦ funext fun ⟨i, x⟩ ↦ ?_
   generalize (Pi.single p 1 : Fin r × Fin q → A) = v
   -- the `i`th component of `v` is a combination of the columns at `i`
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun A).1
     (hspan i ▸ Submodule.mem_top : (fun x ↦ v (i, x)) ∈ Submodule.span A (Set.range (U i)))
-  let w := ∑ k, c k • cyclicMatrix C ^ (Grid.cIco i (s k)).card *ᵥ fun p ↦ U p.1 k p.2
+  let w := ∑ k, c k • cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ fun p ↦ U p.1 k p.2
   have hv (z : Fin q) : v (i, z) = w (i, z) := by
-    have hw : w (i, z) = ∑ k, (c k • cyclicMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
+    have hw : w (i, z) = ∑ k, (c k • cyclicBlockMatrix C ^ (Grid.cIco i (s k)).card *ᵥ
         fun p ↦ U p.1 k p.2) (i, z) := Finset.sum_apply _ _ _
     rw [← congr_fun hc z, hw, Finset.sum_apply]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      rw [Pi.smul_apply, Pi.smul_apply, ← chainColumn_cyclicMatrix π hs hU i k, chainColumn]
-  have hvw : (cyclicMatrix C ^ r *ᵥ v) (i, x) = (cyclicMatrix C ^ r *ᵥ w) (i, x) := by
+      rw [Pi.smul_apply, Pi.smul_apply, ← chainColumn_cyclicBlockMatrix π hs hU i k, chainColumn]
+  have hvw : (cyclicBlockMatrix C ^ r *ᵥ v) (i, x) = (cyclicBlockMatrix C ^ r *ᵥ w) (i, x) := by
     refine mulVec_congr_of_mem_weightSubmodule
-      (pow_mem_weightSubmodule_natCast (cyclicMatrix_mem C) r) fun ⟨j, z⟩ hj ↦ ?_
+      (pow_mem_weightSubmodule_natCast (cyclicBlockMatrix_mem_weightSubmodule C) r)
+      fun ⟨j, z⟩ hj ↦ ?_
     obtain rfl : i = j := ZMod.natCast_fin_val_injective <| by
-      rw [ZMod.natCast_self, sub_eq_zero, chainDegree, chainDegree, neg_inj] at hj
+      rw [ZMod.natCast_self, sub_eq_zero, cyclicBlockDegree, cyclicBlockDegree, neg_inj] at hj
       exact hj
     exact hv z
   rw [hvw, smul_mulVec, one_mulVec, Pi.smul_apply, ← congr_fun hc x, mulVec_sum]
-  simp only [Finset.sum_apply, mulVec_smul, Pi.smul_apply, cyclicMatrix_pow_mulVec π hs hU,
+  simp only [Finset.sum_apply, mulVec_smul, Pi.smul_apply, cyclicBlockMatrix_pow_mulVec π hs hU,
     smul_eq_mul, Finset.mul_sum]
   exact Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _
 
@@ -288,9 +235,9 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
   choose C hC using hc
   obtain ⟨R, _, _, _, _, f, T, hf, hker, hT, hTr, hfT⟩ :=
     exists_isLocalRing_map_eq_of_pow_eq_smul_one (π := algebraMap O A π) h𝔮
-      card_chainDegree_fiber (cyclicMatrix_mem C) (by
+      card_cyclicBlockDegree_eq (cyclicBlockMatrix_mem_weightSubmodule C) (by
         rw [← IsScalarTower.algebraMap_apply]
-        exact cyclicMatrix_pow π hs' hC hU)
+        exact cyclicBlockMatrix_pow π hs' hC hU)
   let : Algebra O R := ((algebraMap A R).comp (algebraMap O A)).toAlgebra
   have : IsScalarTower O A R := .of_algebraMap_eq' rfl
   rw [← IsScalarTower.algebraMap_apply] at hTr
@@ -299,7 +246,7 @@ private theorem exists_lift_columns (ha : StrictMono a) {A k : Type u} [CommRing
   refine ⟨R, _, inferInstance, inferInstance, _, _, inferInstance, f, chainColumn T s y,
     hf, hker, fun i j x ↦ ?_, fun i ↦ ⟨_, smul_chainColumn π hs' hT hTr y i⟩⟩
   have hy : f ∘ y j = fun p ↦ U p.1 j p.2 := funext fun p ↦ Function.surjInv_eq hf _
-  rw [← chainColumn_cyclicMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
+  rw [← chainColumn_cyclicBlockMatrix π hs' hC i j, chainColumn, chainColumn, ← hfT, ← hy,
     ← AlgHom.mapMatrix_apply, ← map_pow, AlgHom.mapMatrix_apply]
   exact (f : R →+* k).map_mulVec _ _ _
 

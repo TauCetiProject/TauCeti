@@ -127,8 +127,8 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
   exact ⟨σ, fun i hi => hσ (by
     rw [Finset.prod_eq_zero (f := fun i => A (σ i) i) (Finset.mem_univ i) hi, smul_zero])⟩
 
-/-- If `B` and `C` are mutually inverse rectangular matrices over a nontrivial commutative ring, some
-bijection `e` between the columns and the rows of `B` has `B (e i) i ≠ 0` for every `i`. -/
+/-- If `B` and `C` are mutually inverse rectangular matrices over a nontrivial commutative ring,
+some bijection `e` between the columns and the rows of `B` has `B (e i) i ≠ 0` for every `i`. -/
 theorem exists_equiv_forall_ne_zero_of_mul_eq_one {m n R : Type*} [Fintype m] [Fintype n]
     [DecidableEq m] [DecidableEq n] [CommRing R] [Nontrivial R] {B : Matrix m n R}
     {C : Matrix n m R} (hBC : B * C = 1) (hCB : C * B = 1) : ∃ e : n ≃ m, ∀ i, B (e i) i ≠ 0 := by

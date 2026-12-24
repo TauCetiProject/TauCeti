@@ -40,9 +40,9 @@ every local ring `A` over `Y` that maps to `k`, in place of `κ(x)` and `𝒪_{Y
   each `Spec 𝒪_{X, x} ⟶ X` lifts along some `p : T ⟶ X` with `T` reduced.
 * `AlgebraicGeometry.Scheme.Hom.generalizingMap_of_forall_exists_lift`: a morphism `f : X ⟶ Y` is
   generalizing if each `Spec κ(x) ⟶ X` lifts to domains over `𝒪_{Y, f x}` with arbitrary kernel.
-* `AlgebraicGeometry.Scheme.Hom.universally_generalizingMap_of_forall_exists_lift`: every base change
-  of `f : X ⟶ Y` is generalizing if each `Spec k ⟶ X`, for `k` a field, lifts to domains over the
-  local rings `A` over `Y` that map to `k`, with arbitrary kernel below that of `A → k`.
+* `AlgebraicGeometry.Scheme.Hom.universally_generalizingMap_of_forall_exists_lift`: every base
+  change of `f : X ⟶ Y` is generalizing if each `Spec k ⟶ X`, for `k` a field, lifts to domains over
+  the local rings `A` over `Y` that map to `k`, with arbitrary kernel below that of `A → k`.
 -/
 
 public section
