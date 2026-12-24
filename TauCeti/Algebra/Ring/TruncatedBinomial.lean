@@ -89,14 +89,12 @@ theorem one_add_pow_mul_pow_eq {A : Type*} [Semiring A] (n j : ℕ) (y : A) :
     add_assoc, mul_add, mul_sum, mul_sum]
   congr 1
   refine congrArg₂ (· + ·) (by rw [← mul_assoc, ← pow_succ']) (sum_congr rfl fun i _ ↦ ?_)
-  -- the natural-number casts are central, so the powers of `y` can be collected on the right
-  simp only [← Nat.cast_pow, add_tsub_cancel_left]
-  rw [(Nat.cast_commute _ y).mul_pow, (Nat.cast_commute _ y).mul_pow, mul_assoc,
-    (Nat.cast_commute (n.choose (2 + i)) (y ^ 2)).symm.left_comm,
-    ((Nat.cast_commute (n ^ (j + 1)) (y ^ 2)).pow_left i).symm.left_comm,
-    ← pow_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, add_comm 2 i]
-  norm_cast
-  exact congrArg (· * y ^ (i + 2)) (congrArg Nat.cast (by ring))
+  -- the natural-number casts act as scalars, so both sides are natural multiples of a power of `y`
+  simp only [← nsmul_eq_mul, ← Nat.cast_pow, smul_pow, smul_mul_assoc, mul_smul_comm, smul_smul,
+    ← pow_add, add_tsub_cancel_left]
+  rw [add_comm 2 i]
+  congr 1
+  ring
 
 /-- The `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
 `∑_{j < r} (1 + x) ^ j = ∑_{i < k} C(r, i + 1) x ^ i + x ^ k ∑_{k ≤ i < r} C(r, i + 1) x ^ (i - k)`.
