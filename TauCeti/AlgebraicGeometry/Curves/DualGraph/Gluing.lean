@@ -47,7 +47,7 @@ variable {n : ℕ} [NeZero n]
 
 theorem reverseMulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
     (cycle n).reverseMulCoboundary c i = c (i + 1) / c i := by
-  rw [reverseMulCoboundary_apply, cycle_endpoint_one, cycle_endpoint_zero]
+  rw [reverseMulCoboundary_apply, endpoint_cycle_one, endpoint_cycle_zero]
 
 /-- A tuple of node ratios comes from a change of frames exactly when its product is one. -/
 @[simp↓] theorem mem_range_reverseMulCoboundary_cycle_iff (u : ZMod n → M) :
