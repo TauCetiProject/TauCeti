@@ -174,9 +174,17 @@ def bandit : MDP Unit Bool where
   rewardBound := 1
   abs_reward_le _ a := by cases a <;> simp
 
+/-- Every transition of the two-armed bandit returns to its only state. -/
+@[simp]
+theorem trans_bandit (s : Unit) (a : Bool) : bandit.trans s a = PMF.pure () := (rfl)
+
 /-- The rewards of the two-armed bandit are `1` for `true` and `0` for `false`. -/
 @[simp]
 theorem reward_bandit (s : Unit) (a : Bool) : bandit.reward s a = if a then 1 else 0 := (rfl)
+
+/-- The reward bound of the two-armed bandit is `1`. -/
+@[simp]
+theorem rewardBound_bandit : bandit.rewardBound = 1 := (rfl)
 
 /-- The mean reward of a weight table on the two-armed bandit is its weight on `true`. -/
 theorem meanReward_bandit (π : Unit → Bool → ℝ) (s : Unit) :
@@ -283,7 +291,7 @@ example :
         fderiv ℝ (bandit.objective 0 1) (fun _ _ ↦ 2⁻¹) (σ - fun _ _ ↦ 2⁻¹) ≤ 1 / 2 := by
   refine ⟨fun s ↦ by simp, ?_, ?_, fun σ hσ ↦ ?_⟩
   · rw [fderiv_objective_zero_discount_bandit]
-    norm_num [objective_def]
+    norm_num [meanReward_bandit]
   · rw [fderiv_objective_zero_discount_bandit]
     norm_num
   · -- The point mass at `true` is greedy for the advantage `(1/2, -1/2)`.
@@ -304,7 +312,7 @@ example (μ : Unit → ℝ) :
             (πbar - fun _ ↦ Pi.single true 1) <
           bandit.objective 0 (-1) (fun _ ↦ Pi.single false 1) -
             bandit.objective 0 (-1) (fun _ ↦ Pi.single true 1) :=
-  ⟨fun s ↦ by simp, fun πbar ↦ by norm_num [objective_def]⟩
+  ⟨fun s ↦ by simp, fun πbar ↦ by norm_num [meanReward_bandit]⟩
 
 /-- For weights `μ` of arbitrary sign, reading gradient domination with the largest directional
 derivative needs `C ≥ 0`: on the two-armed bandit with `γ = 0`, `ρ = 1`, `π` uniform, `π'` the
@@ -326,8 +334,8 @@ example :
         -1 / (1 - ((0 : ℝ≥0) : ℝ)) * fderiv ℝ (bandit.objective 0 (-1)) (fun _ _ ↦ 2⁻¹)
           ((fun _ ↦ Pi.single true 1) - fun _ _ ↦ 2⁻¹) := by
   simp only [fderiv_objective_zero_discount_bandit]
-  refine ⟨fun s ↦ by simp, fun σ hσ ↦ ?_, by norm_num [objective_def],
-    by norm_num [objective_def]⟩
+  refine ⟨fun s ↦ by simp, fun σ hσ ↦ ?_, by norm_num [meanReward_bandit],
+    by norm_num [meanReward_bandit]⟩
   simp only [Pi.neg_apply, Pi.one_apply, Pi.sub_apply,
     Pi.single_eq_of_ne (show true ≠ false by decide)]
   linarith [hσ.nonneg () true]
@@ -538,6 +546,10 @@ theorem trans_alternating (s : Bool) (a : Unit) : alternating.trans s a = PMF.pu
 /-- Every reward of the alternating chain is `0`. -/
 @[simp]
 theorem reward_alternating (s : Bool) (a : Unit) : alternating.reward s a = 0 := (rfl)
+
+/-- The reward bound of the alternating chain is `0`. -/
+@[simp]
+theorem rewardBound_alternating : alternating.rewardBound = 0 := (rfl)
 
 /-- The constant table `1` on one action is a policy, the only one of the alternating chain. -/
 theorem isChannel_one : IsChannel (fun (_ : Bool) (_ : Unit) ↦ (1 : ℝ)) where

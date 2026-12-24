@@ -181,6 +181,12 @@ theorem advantage_zero_discount (π : S → A → ℝ) (s : S) (a : A) :
     M.advantage 0 π s a = M.reward s a - M.meanReward π s := by
   simp [advantage_apply]
 
+/-- At discount `0` the averaged value of a weight table is its averaged mean reward. -/
+@[simp]
+theorem objective_zero_discount (μ : S → ℝ) (π : S → A → ℝ) :
+    M.objective 0 μ π = ∑ s, μ s * M.meanReward π s := by
+  simp [objective_def]
+
 /-! ### Identities at policies -/
 
 variable {M}
