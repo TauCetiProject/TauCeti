@@ -110,7 +110,8 @@ variable {R : Type*} [CommRing R] {σ : R →+* R}
 /-- A linear-algebraic `F`-zip (more generally, a `σ`-zip) on a finite projective `R`-module `M`
 with pullback `fr : M →ₛₗ[σ] M'` along `σ` (Wedhorn, Definitions 1.7 and 1.13): a descending
 filtration `C` on `M'` and an ascending filtration `D` on `M`, both finite, exhaustive and separated
-by direct summands, and `R`-linear graded isomorphisms `φ i : descGraded C i ≃ₗ[R] ascGraded D i`. -/
+by direct summands, and `R`-linear graded isomorphisms
+`φ i : descGraded C i ≃ₗ[R] ascGraded D i`. -/
 structure FZip [Module.Finite R M] [Module.Projective R M] (fr : M →ₛₗ[σ] M') where
   /-- `fr` exhibits `M'` as the pullback of `M` along `σ`. -/
   isPullback : fr.IsSemilinearBaseChange
