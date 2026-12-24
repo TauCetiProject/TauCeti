@@ -15,9 +15,8 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 At a point `z` in the open unit disc, the extension of a circle homeomorphism `φ` is
 the conformal barycenter of the pushforward by `φ` of harmonic measure at `z`.
-Transport of harmonic measure gives naturality under precomposition. For postcomposition,
-compose the disc automorphism with one that sends the image of the barycenter to zero.
-The composite's boundary mean vanishes by the original barycenter equation.
+Holomorphic naturality follows from transport of harmonic measure under precomposition and
+transport of the zeros of the conformal-barycenter field under postcomposition.
 For complex conjugation, transport of harmonic measure gives the precomposition law and
 conjugation of the barycenter field gives the postcomposition law.
 
@@ -102,17 +101,8 @@ theorem douadyEarle_naturality (φ : Circle ≃ₜ Circle) (g h : unitDiscAut) (
   have hg : Measurable (fun ζ : Circle ↦ g • ζ) := measurable_const_smul g
   have hh : Measurable (fun ζ : Circle ↦ h • ζ) := measurable_const_smul h
   rw [douadyEarle_eq_iff, hcomp, ← Measure.map_map hg (hφ.comp hh), ← Measure.map_map hφ hh,
-    UnitDisc.map_smul_harmonicMeasure]
-  let μ := (h • z).harmonicMeasure.map φ
-  let w := φ.douadyEarle (h • z)
-  let f := unitDiscAutEquivProd.symm (1, g • w)
-  have hf : f • (g • w) = 0 := unitDiscAutEquivProd_symm_smul_snd (1, g • w)
-  have hfg : (f * g) • w = 0 := by simpa only [mul_smul] using hf
-  apply (integral_unitDiscAut_smul_circle_eq_zero_iff f (μ.map (fun ζ ↦ g • ζ)) hf).1
-  rw [(measurableEmbedding_const_smul g).integral_map]
-  simpa only [mul_smul] using
-    (integral_unitDiscAut_smul_circle_eq_zero_iff (f * g) μ hfg).2
-      (circleBarycenterField_douadyEarle φ (h • z))
+    UnitDisc.map_smul_harmonicMeasure, Complex.circleBarycenterField_map_smul_eq_zero_iff]
+  exact circleBarycenterField_douadyEarle φ (h • z)
 
 /-- Precomposing a circle homeomorphism by inversion conjugates the input of its interior
 Douady–Earle extension. -/

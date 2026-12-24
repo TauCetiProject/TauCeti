@@ -20,6 +20,8 @@ point `w` in the open unit disc satisfying
 `∫ ζ : Circle, ((ζ : ℂ) - w) / (1 - conj w * (ζ : ℂ)) ∂μ = 0`.
 In particular, singular measures and measures without full support are allowed.
 
+Pushing a circle measure forward by a disc automorphism transports the interior zeros of its
+field (`Complex.circleBarycenterField_map_smul_eq_zero_iff`).
 Pushing the measure forward by circle inversion and conjugating `w` conjugates the field value
 for every complex parameter `w` (`MeasureTheory.Measure.circleBarycenterField_map_inv`).
 
@@ -202,6 +204,19 @@ theorem integral_unitDiscAut_smul_circle_eq_zero_iff (e : unitDiscAut) (μ : Mea
   rw [integral_unitDiscAut_smul_circle,
     (unitDiscAutEquivProd_snd_eq_iff_smul_eq_zero e w).2 he]
   simp only [mul_eq_zero, Circle.coe_ne_zero, false_or]
+
+/-- After pushforward by the disc automorphism `g`, the conformal-barycenter field vanishes
+at `g • w` exactly when the original field vanishes at `w`. -/
+theorem _root_.Complex.circleBarycenterField_map_smul_eq_zero_iff
+    (μ : Measure Circle) (g : unitDiscAut) (w : UnitDisc) :
+    (μ.map (g • ·)).circleBarycenterField ((g • w : UnitDisc) : ℂ) = 0 ↔
+      μ.circleBarycenterField (w : ℂ) = 0 := by
+  let f := unitDiscAutEquivProd.symm (1, g • w)
+  have hf : f • (g • w) = 0 := unitDiscAutEquivProd_symm_smul_snd (1, g • w)
+  have hfg : (f * g) • w = 0 := by simpa only [mul_smul] using hf
+  rw [← integral_unitDiscAut_smul_circle_eq_zero_iff f _ hf,
+    (measurableEmbedding_const_smul g).integral_map]
+  simpa only [mul_smul] using integral_unitDiscAut_smul_circle_eq_zero_iff (f * g) μ hfg
 
 /-- The boundary action of a disc automorphism is integrable against every finite circle
 measure. -/
