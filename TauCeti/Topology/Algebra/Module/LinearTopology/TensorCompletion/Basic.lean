@@ -153,7 +153,7 @@ theorem isOpen_tensorProduct_iff {P : Submodule R (V ⊗[R] W)} : IsOpen (P : Se
 /-- A linear map from `V ⊗[R] W` to a linearly topologized module is continuous exactly when, for
 every open submodule `P` of the target, it maps `U ⊗ W` and `V ⊗ T` into `P` for some open
 submodules `U` and `T`. -/
-theorem continuous_tensorProduct_iff [IsTopologicalAddGroup M] [IsLinearTopology R M]
+theorem continuous_tensorProduct_iff [ContinuousAdd M] [IsLinearTopology R M]
     {f : V ⊗[R] W →ₗ[R] M} : Continuous f ↔ ∀ P : Submodule R M, IsOpen (P : Set M) →
       ∃ (U : Submodule R V) (T : Submodule R W), IsOpen (U : Set V) ∧ IsOpen (T : Set W) ∧
         (∀ u ∈ U, ∀ w, f (u ⊗ₜ w) ∈ P) ∧ ∀ v, ∀ t ∈ T, f (v ⊗ₜ t) ∈ P := by
@@ -174,22 +174,23 @@ theorem continuous_tensorMap (f : V →L[R] V') (g : W →L[R] W') :
 
 variable (V) in
 /-- For fixed `w` the map `v ↦ v ⊗ w` is continuous. -/
-theorem continuous_tmul_const [IsTopologicalAddGroup V] (w : W) :
+theorem continuous_tmul_const [SeparatelyContinuousAdd V] (w : W) :
     Continuous fun v : V ↦ v ⊗ₜ[R] w := by
-  refine (continuous_of_continuousAt_zero ((TensorProduct.mk R V W).flip w) ?_).congr
-    fun v ↦ by simp
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_tensorProduct R V W).tendsto_right_iff]
-  exact fun p hp ↦ mem_of_superset (hp.1.mem_nhds p.1.zero_mem) fun v hv ↦ by
-    simp [(Submodule.Quotient.mk_eq_zero _).2 hv]
+  refine continuous_iff_continuousAt.2 fun v ↦
+    ((hasBasis_nhds_zero_tensorProduct R V W).nhds_of_zero _).tendsto_right_iff.2 fun p hp ↦ ?_
+  filter_upwards [(hp.1.preimage (continuous_add_const (-v))).mem_nhds (by simp)] with v' hv'
+  have h : v' - v ∈ p.1 := by simpa [sub_eq_add_neg] using hv'
+  simp [← sub_tmul, (Submodule.Quotient.eq _).2 h]
 
 variable (W) in
 /-- For fixed `v` the map `w ↦ v ⊗ w` is continuous. -/
-theorem continuous_const_tmul [IsTopologicalAddGroup W] (v : V) :
+theorem continuous_const_tmul [SeparatelyContinuousAdd W] (v : V) :
     Continuous fun w : W ↦ v ⊗ₜ[R] w := by
-  refine (continuous_of_continuousAt_zero (TensorProduct.mk R V W v) ?_).congr fun w ↦ by simp
-  rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_tensorProduct R V W).tendsto_right_iff]
-  exact fun p hp ↦ mem_of_superset (hp.2.mem_nhds p.2.zero_mem) fun w hw ↦ by
-    simp [(Submodule.Quotient.mk_eq_zero _).2 hw]
+  refine continuous_iff_continuousAt.2 fun w ↦
+    ((hasBasis_nhds_zero_tensorProduct R V W).nhds_of_zero _).tendsto_right_iff.2 fun p hp ↦ ?_
+  filter_upwards [(hp.2.preimage (continuous_add_const (-w))).mem_nhds (by simp)] with w' hw'
+  have h : w' - w ∈ p.2 := by simpa [sub_eq_add_neg] using hw'
+  simp [← tmul_sub, (Submodule.Quotient.eq _).2 h]
 
 /-- If zero is an open point of `V` and of `W`, then `V ⊗[R] W` is discrete. -/
 theorem discreteTopology_tensorProduct_of_isOpen_singleton_zero (hV : IsOpen ({0} : Set V))
@@ -484,14 +485,17 @@ theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
 
 /-- The universal property is natural in the factors: precomposing the extension of `B` with an
 induced map gives the extension of the bilinear map `(v, w) ↦ B (f v) (g w)`. -/
-theorem lift_comp_map {V' W' : Type*} [IsUniformAddGroup V] [IsUniformAddGroup W]
+theorem lift_comp_map {V' W' : Type*}
     [AddCommGroup V'] [Module R V'] [UniformSpace V'] [IsUniformAddGroup V']
     [AddCommGroup W'] [Module R W'] [UniformSpace W'] [IsUniformAddGroup W']
     (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2)
     (f : V' →L[R] V) (g : W' →L[R] W) :
     lift B hB ∘L map f g = lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) (by
-      simpa [Function.comp_def] using
-        hB.comp (f.uniformContinuous.prodMap g.uniformContinuous)) :=
+      have h : TensorProduct.lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) =
+          TensorProduct.lift B ∘ₗ TensorProduct.map (f : V' →ₗ[R] V) (g : W' →ₗ[R] W) := by
+        ext; simp
+      rw [uniformContinuous_iff_continuous_tensorLift, h, LinearMap.coe_comp]
+      exact (continuous_tensorLift hB).comp (continuous_tensorMap f g)) :=
   continuousLinearMap_ext fun v w ↦ by simp
 
 /-- The universal property is natural in the target: composing the extension of `B` with a

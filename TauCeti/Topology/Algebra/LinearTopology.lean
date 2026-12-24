@@ -71,13 +71,12 @@ theorem iInf {ι : Sort*} {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 /-- Every scalar acts continuously on a linearly topologised module. No topology on the scalars is
 involved. -/
 theorem continuousConstSMul (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
-    [TopologicalSpace M] [IsTopologicalAddGroup M] [IsLinearTopology R M] :
+    [TopologicalSpace M] [SeparatelyContinuousAdd M] [IsLinearTopology R M] :
     ContinuousConstSMul R M where
-  continuous_const_smul r :=
-    (continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom M r) <| by
-      rw [ContinuousAt, map_zero]
-      exact (tendsto_smul_zero R (fun _ ↦ r) id Filter.tendsto_id).congr fun x ↦ by simp).congr
-        fun x ↦ by simp
+  continuous_const_smul r := continuous_iff_continuousAt.2 fun x ↦ by
+    have h : Filter.Tendsto (fun y ↦ -x + y) (𝓝 x) (𝓝 0) := by
+      simpa using (continuous_const_add (-x)).tendsto x
+    simpa [ContinuousAt] using (tendsto_smul_zero R (fun _ ↦ r) _ h).const_add (r • x)
 
 end IsLinearTopology
 
