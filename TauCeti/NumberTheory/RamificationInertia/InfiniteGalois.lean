@@ -96,14 +96,12 @@ private theorem map_inertia_stabilizer_restrictNormalHom (Q : Ideal (𝓞 L)) [Q
   have : Algebra.IsInvariant (𝓞 M) (𝓞 L) H :=
     ⟨fun x hx ↦ (TauCeti.NumberField.RingOfIntegers.isInvariant
       (M := M) (L := L) (G := H)).isInvariant x hx⟩
-  exact ⟨Ideal.map_inertia_of_surjective_of_profinite _ H (Q.under (𝓞 M)) Q
-    (AlgEquiv.restrictNormalHom_surjective L)
-    (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K M L).le
-    NumberField.algebraMap_restrictNormal_smul,
-    Ideal.map_stabilizer_of_surjective_of_profinite _ H (Q.under (𝓞 M)) Q
-      (AlgEquiv.restrictNormalHom_surjective L)
-      (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K M L).le
-      NumberField.algebraMap_restrictNormal_smul⟩
+  refine ⟨Ideal.map_inertia_of_surjective_of_profinite _ H _ Q ?a ?b ?c,
+    Ideal.map_stabilizer_of_surjective_of_profinite _ H _ Q ?a ?b ?c⟩
+  · exact AlgEquiv.restrictNormalHom_surjective L
+  · exact (AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K M L).le
+  · simp only [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
+    exact NumberField.algebraMap_restrictNormal_smul
 
 /-- In a Galois extension, restriction to a normal intermediate extension takes inertia onto
 inertia, including when the upper field or the intermediate field has infinite degree. -/
