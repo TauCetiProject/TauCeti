@@ -42,19 +42,6 @@ private def phase (p : ℝ[X]) (x t : ℝ) : ℝ :=
 
 variable {f g : ℝ[X]}
 
-private theorem aeval_eq_prod_sortedRoots_getD (hf : f.Splits) (z : ℂ) :
-    aeval z f = (f.leadingCoeff : ℂ) *
-      ∏ j ∈ range f.natDegree, (z - ↑(f.sortedRoots.getD j 0)) := by
-  have hlen : f.sortedRoots.length = f.natDegree := by
-    rw [length_sortedRoots, hf.natDegree_eq_card_roots]
-  rw [(hf.map (algebraMap ℝ ℂ)).aeval_eq_prod_aroots, aroots_def, hf.roots_map]
-  rw [← coe_sortedRoots, Multiset.map_map]
-  simp only [Multiset.map_coe, Multiset.prod_coe]
-  rw [← Fin.prod_univ_fun_getElem, ← hlen, prod_range]
-  congr 1
-  refine prod_congr rfl fun i _ ↦ ?_
-  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem i.isLt]
-
 private theorem aeval_polar (hf : f.Splits) (hl : 0 < f.leadingCoeff) (x t : ℝ) (ht : 0 < t) :
     ∃ a : ℝ, 0 < a ∧ aeval ((x : ℂ) + I / t) f =
       I ^ f.natDegree * (a * Complex.exp (↑(phase f x t) * I)) := by
@@ -76,6 +63,7 @@ private theorem aeval_polar (hf : f.Splits) (hl : 0 < f.leadingCoeff) (x t : ℝ
   refine ⟨f.leadingCoeff * ∏ j ∈ range f.natDegree, ‖z - ↑(f.sortedRoots.getD j 0)‖, ?_, ?_⟩
   · exact mul_pos hl (prod_pos fun _ _ ↦ norm_pos_iff.mpr (Complex.ne_zero_of_im_pos (hpos _)))
   rw [aeval_eq_prod_sortedRoots_getD hf z]
+  simp only [Complex.coe_algebraMap]
   rw [prod_congr rfl (fun i (_ : i ∈ range f.natDegree) ↦ polar (f.sortedRoots.getD i 0))]
   simp only [prod_mul_distrib, prod_const, card_range,
     phase, Complex.ofReal_mul, Complex.ofReal_prod, Complex.ofReal_sum, sum_mul, Complex.exp_sum]
