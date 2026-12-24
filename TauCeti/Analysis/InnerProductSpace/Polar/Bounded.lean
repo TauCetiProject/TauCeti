@@ -363,6 +363,12 @@ theorem polarFactor_comp_eq_comp_polarFactor_of_mem_unitary {T T' : E →L[𝕜]
 theorem polarFactor_zero : (0 : E →L[𝕜] F).polarFactor = 0 :=
   (eq_polarFactor (by simp) fun _ _ ↦ rfl).symm
 
+/-- The polar factor of the identity is the identity. -/
+@[simp]
+theorem polarFactor_one : (1 : E →L[𝕜] E).polarFactor = 1 :=
+  (eq_polarFactor (by rw [isPositive_one.modulus_eq, ← mul_def, mul_one]) fun x hx ↦ by
+    simpa using hx).symm
+
 /-- Scaling an operator by `c` scales its polar factor by the phase `c / ‖c‖`, which is `0` when
 `c = 0`. -/
 @[simp]
