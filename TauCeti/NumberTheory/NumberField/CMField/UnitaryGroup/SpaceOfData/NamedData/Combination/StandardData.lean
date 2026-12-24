@@ -25,9 +25,9 @@ standard datum for `k` at `ℓ`, where `f` is the number of infinite places of `
 
 ## Main results
 
-* `TauCeti.WeilData.smul_schrodingerOp_integralVacuum_mem_standardData`: the datum
-  `k ^ ([E : ℚ] * #n) • (Ψ · vac°_c)` lies in the standard data `𝒟(V, k)` of the scaled vacuum
-  `c ^ #n • vac`, integral outside `T`, over the valuation ring of `v`.
+* `TauCeti.WeilData.smul_schrodingerOp_integralBoxResidueLift_integralVacuum_mem_standardData`:
+  the datum `k ^ ([E : ℚ] * #n) • (Ψ · vac°_c)` lies in the standard data `𝒟(V, k)` of the
+  scaled vacuum `c ^ #n • vac`, integral outside `T`, over the valuation ring of `v`.
 
 ## Provenance
 
@@ -65,7 +65,7 @@ applied to the integral vacuum `c ^ #n • vac`, is a standard datum of level `k
 vacuum `c ^ #n • vac` and any set `T` of finite places containing the places dividing `q`: an
 integral combination, for `v`, of translates of `c ^ #n • vac` by vectors `y` with `k y` integral
 outside `T`. -/
-theorem smul_schrodingerOp_integralVacuum_mem_standardData
+theorem smul_schrodingerOp_integralBoxResidueLift_integralVacuum_mem_standardData
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) {q k : ℕ} (hvq : v q = 1)
     (hqk : ((q * k : ℕ) : 𝓞 E) ∈ N) {Ψ : (n → O ⧸ completedIdeal E N) → ℂ}
@@ -80,10 +80,10 @@ theorem smul_schrodingerOp_integralVacuum_mem_standardData
   -- The coefficients lie in the valuation ring of `v`, which contains the roots of unity and `q⁻¹`.
   have hR (ζ : ℂ) (hζ : IsOfFinOrder ζ) : ζ ∈ v.valuationSubring.toSubring := by
     obtain ⟨m, hm, hpow⟩ := hζ.exists_pow_eq_one
+    rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff]
     exact (v.map_eq_one_of_pow_eq_one hm.ne' hpow).le
   have hqR : (q : ℂ)⁻¹ ∈ v.valuationSubring.toSubring := by
-    change v (q : ℂ)⁻¹ ≤ 1
-    rw [map_inv₀, hvq, inv_one]
+    rw [ValuationSubring.mem_toSubring, Valuation.mem_valuationSubring_iff, map_inv₀, hvq, inv_one]
   have hk : (k : 𝓞 E) * q ∈ N := by
     rw [mul_comm]
     exact_mod_cast hqk
@@ -93,7 +93,8 @@ theorem smul_schrodingerOp_integralVacuum_mem_standardData
     rw [mul_comm]
     exact_mod_cast h
   have h := W.isBoundedCombination_schrodingerOp_integralBoxResidueLift_of_mul_mem (s := s)
-    (isEmptyElim : Empty → ℂ ≃+* ℂ) hR hc hN hq hqR hk hd (B := 0) hΨ isEmptyElim
+    (isEmptyElim : Empty → ℂ ≃+* ℂ) hR hc hN hq hqR hk hd (B := 0)
+    (fun a ↦ (v.mem_valuationSubring_iff _).2 (hΨ a)) isEmptyElim
     (W.integralVacuum c s)
   have hproj : W.projOn s S (W.integralVacuum c s) = W.integralVacuum c s := by
     rw [W.integralVacuum_def, map_smul, W.projOn_dataVacuum]
