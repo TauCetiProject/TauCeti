@@ -139,7 +139,7 @@ theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
   have hG := isSelfAdjoint_greenOperator hA h
   have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
   rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
-    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
+    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hu)
     (CFC.continuousOn_cpow_spectrum hG hs) hG.isStarNormal,
     Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
   rw [Complex.arg_ofReal_of_nonneg hlam.le]

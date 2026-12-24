@@ -271,8 +271,7 @@ theorem negPow_apply_of_apply_eq_smul (s : ℝ≥0) (u : A.domain) {lam : ℝ} (
     A.negPow hA h s u = ((lam ^ (-(s : ℝ)) : ℝ) : ℂ) • (u : H) := by
   have hG := greenOperator_nonneg hA h hpos
   have hGu : A.greenOperator hA h u = ((lam⁻¹ : ℝ) : ℂ) • (u : H) := by
-    rw [A.greenOperator_apply_of_apply_eq_smul hA h u (by exact_mod_cast hlam.ne') hu,
-      Complex.ofReal_inv]
+    rw [A.greenOperator_apply_of_apply_eq_smul hA h u hu, Complex.ofReal_inv]
   rw [negPow_def, CFC.rpow_eq_cfc_real hG]
   refine ((A.isCompactOperator_greenOperator hA h).cfc_apply_of_apply_eq_smul
     (fun x : ℝ ↦ x ^ (s : ℝ)) (inv_ne_zero hlam.ne') hGu
