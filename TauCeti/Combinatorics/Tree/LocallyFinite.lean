@@ -15,6 +15,7 @@ public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Set.Card
+import TauCeti.Order.KonigLemma
 import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
@@ -533,11 +534,9 @@ theorem finite_setOf_isVertex_length (T : LocallyFiniteTree) (n : ℕ) :
 
 /-- There are finitely many vertices of depth at most `n`. -/
 theorem finite_setOf_isVertex_length_le (T : LocallyFiniteTree) (n : ℕ) :
-    {u : List ℕ | T.IsVertex u ∧ u.length ≤ n}.Finite := by
-  refine ((Finset.range (n + 1)).finite_toSet.biUnion
-    fun m _ ↦ T.finite_setOf_isVertex_length m).subset fun u hu ↦ ?_
-  simp only [Finset.coe_range, Set.mem_Iio, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
-  exact ⟨u.length, Nat.lt_succ_of_le hu.2, hu.1, rfl⟩
+    {u : List ℕ | T.IsVertex u ∧ u.length ≤ n}.Finite :=
+  TauCeti.finite_length_le_of_finite_length (U := {u | T.IsVertex u}) fun m _ ↦
+    T.finite_setOf_isVertex_length m
 
 /-- The generation size counts the vertices at depth `n`, in `ℕ∞`. -/
 theorem natCast_generationSize (n : ℕ) :
