@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.RandomField.GaussianField.Dudley
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -36,14 +35,14 @@ bound over countable sets of pairs
 centred field `f − m` with the canonical pseudometric of `f` itself, and `|m s − m t| ≤ d(s, t)`
 handles the mean, so no second pseudometric is introduced.
 
-The countable set on which the paths are controlled is the union of finite `1/(n+1)`-covers
-of `T`, which exist because a finite entropy integral makes every covering number finite. The
-modification is the limit of a measurable version of `f` along the nearest centres of these
-covers, on a measurable event of full probability on which those paths are uniformly continuous
-on the centres; it is `0` off that event. The limit is written out along the centres, rather than
-taken from Mathlib's extension of uniformly continuous functions from a dense set, because the
-sequential form is what makes each coordinate measurable. It agrees with `f t` almost surely
-because the centres converge to `t` in `L²(P)`.
+A finite entropy integral makes every covering number finite, so `T` is totally bounded for `d`
+and has a countable dense set `S`, on which the paths are controlled. On a measurable event of
+full probability, the paths of a measurable version of `f` are uniformly continuous on `S`, and
+the modification is their extension by continuity (`Dense.extend`); it is `0` off that event. For
+each `t` the extension is the limit along chosen centres in `S` within `1/(n+1)` of `t`, which
+makes each coordinate measurable, and it agrees with `f t` almost surely because the centres
+converge to `t` in `L²(P)` (`TauCeti.IsSecondOrderField.ae_eq_of_tendsto_canonicalDist`). The
+paths are bounded because `T` is totally bounded.
 
 ## References
 
@@ -113,72 +112,6 @@ theorem ae_uniformContinuousOn_of_entropyIntegral (hf : IsGaussianProcess f P)
     _ < η / 2 + η / 2 := add_lt_add hX hm
     _ = η := add_halves η
 
-/-- The limits along nearest centres of a path uniformly continuous on a set of centres. Let
-`π n t ∈ S` be within canonical distance `1/(n+1)` of `t`. If `x` is uniformly continuous on `S`
-for `d`, then `x (π n t)` converges for every `t`, and the limits form a function that is
-uniformly continuous on all of `T` for `d`. -/
-private theorem tendsto_limUnder_and_uniformContinuous (hf : IsSecondOrderField f P)
-    {S : Set T} {π : ℕ → T → T} (hπS : ∀ n t, π n t ∈ S)
-    (hπ : ∀ n t, canonicalDist f P t (π n t) ≤ 1 / (n + 1)) {x : T → ℝ}
-    (hx : ∀ η > 0, ∃ δ > 0, ∀ s ∈ S, ∀ t ∈ S, canonicalDist f P s t < δ → |x s - x t| < η) :
-    (∀ t, Tendsto (fun n ↦ x (π n t)) atTop (𝓝 (limUnder atTop fun n ↦ x (π n t)))) ∧
-      ∀ η > 0, ∃ δ > 0, ∀ s t, canonicalDist f P s t < δ →
-        |limUnder atTop (fun n ↦ x (π n s)) - limUnder atTop (fun n ↦ x (π n t))| < η := by
-  -- Two centres of the same point at levels `n` and `m` are within `1/(n+1) + 1/(m+1)`.
-  have hππ (n m : ℕ) (s t : T) : canonicalDist f P (π n s) (π m t) ≤
-      1 / (n + 1) + canonicalDist f P s t + 1 / (m + 1) := by
-    calc _ ≤ canonicalDist f P (π n s) s + (canonicalDist f P s t + canonicalDist f P t (π m t)) :=
-          (hf.canonicalDist_triangle _ _ _).trans
-            (add_le_add le_rfl (hf.canonicalDist_triangle _ _ _))
-      _ ≤ _ := by linarith [canonicalDist_comm f P (π n s) s ▸ hπ n s, hπ m t]
-  have hr (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n : ℕ in atTop, 1 / ((n : ℝ) + 1) + 1 / (n + 1) < ε := by
-    have := (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul 2).eventually
-      (gt_mem_nhds (show (2 : ℝ) * 0 < ε by simpa using hε))
-    simpa [two_mul] using this
-  have hlim (t : T) : Tendsto (fun n ↦ x (π n t)) atTop (𝓝 (limUnder atTop fun n ↦ x (π n t))) := by
-    refine CauchySeq.tendsto_limUnder (Metric.cauchySeq_iff'.mpr fun η hη ↦ ?_)
-    obtain ⟨δ, hδ, hδη⟩ := hx η hη
-    obtain ⟨N, hN⟩ := (hr δ hδ).exists_forall_of_atTop
-    refine ⟨N, fun n hn ↦ hδη _ (hπS n t) _ (hπS N t) ((hππ n N t t).trans_lt ?_)⟩
-    have : 1 / ((n : ℝ) + 1) ≤ 1 / (N + 1) :=
-      one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.succ_le_succ hn)
-    linarith [hN N le_rfl, canonicalDist_self f P t]
-  refine ⟨hlim, fun η hη ↦ ?_⟩
-  obtain ⟨δ, hδ, hδη⟩ := hx (η / 2) (half_pos hη)
-  refine ⟨δ, hδ, fun s t hst ↦ ?_⟩
-  have hev : ∀ᶠ n in atTop, |x (π n s) - x (π n t)| ≤ η / 2 := by
-    filter_upwards [hr (δ - canonicalDist f P s t) (sub_pos.mpr hst)] with n hn
-    exact (hδη _ (hπS n s) _ (hπS n t) (by linarith [hππ n n s t])).le
-  exact (le_of_tendsto (((hlim s).sub (hlim t)).abs) hev).trans_lt (half_lt_self hη)
-
-/-- If points `a n` converge to `t` for the canonical distance of a second-order field and the
-values `f (a n)` converge almost surely to `y`, then `y = f t` almost surely: convergence in
-`L²(P)` passes to an almost surely convergent subsequence. -/
-private theorem ae_eq_of_tendsto_canonicalDist (hf : IsSecondOrderField f P) {a : ℕ → T} {t : T}
-    (ha : Tendsto (fun n ↦ canonicalDist f P (a n) t) atTop (𝓝 0)) {y : Ω → ℝ}
-    (hy : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f (a n) ω) atTop (𝓝 (y ω))) : y =ᵐ[P] f t := by
-  have hL2 : Tendsto (fun n ↦ eLpNorm (f (a n) - f t) 2 P) atTop (𝓝 0) := by
-    simp only [hf.eLpNorm_sub_eq_ofReal_canonicalDist]
-    simpa using ENNReal.tendsto_ofReal ha
-  obtain ⟨ns, hns, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero hL2).exists_seq_tendsto_ae
-  filter_upwards [hae, hy] with ω hω hyω
-  exact tendsto_nhds_unique (hyω.comp hns.tendsto_atTop) hω
-
-/-- A function that is uniformly continuous for the canonical distance is bounded when `T` has
-finite covers at every radius. -/
-private theorem exists_abs_le_of_uniformContinuous
-    (hcov : ∀ ε > 0, ∃ C : Finset T, ∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε) {y : T → ℝ}
-    (hy : ∀ η > 0, ∃ δ > 0, ∀ s t, canonicalDist f P s t < δ → |y s - y t| < η) :
-    ∃ M, ∀ t, |y t| ≤ M := by
-  obtain ⟨δ, hδ, hδ1⟩ := hy 1 one_pos
-  obtain ⟨C, hC⟩ := hcov (δ / 2) (half_pos hδ)
-  refine ⟨∑ c ∈ C, |y c| + 1, fun t ↦ ?_⟩
-  obtain ⟨c, hc, htc⟩ := hC t
-  have h1 := hδ1 t c (htc.trans_lt (half_lt_self hδ))
-  have h2 := Finset.single_le_sum (fun c _ ↦ abs_nonneg (y c)) hc
-  linarith [abs_sub_abs_le_abs_sub (y t) (y c)]
-
 /-- **Continuity from finite entropy.** A Gaussian field whose entropy integral up to half the
 diameter is finite has a modification with measurable coordinates whose paths are bounded and
 uniformly continuous for the canonical pseudometric `d`. The field need not be centred. -/
@@ -188,32 +121,37 @@ theorem exists_continuous_modification_of_entropyIntegral (hf : IsGaussianProces
       ∀ ω, (∃ M, ∀ t, |f' t ω| ≤ M) ∧
         ∀ η > 0, ∃ δ > 0, ∀ s t, canonicalDist f P s t < δ → |f' s ω - f' t ω| < η := by
   have hso := hf.isSecondOrderField
-  -- Finite `1/(n+1)`-covers `C n` of `T`, nearest centres `π n t`, and their union `S`.
-  have hcov (ε : ℝ) (hε : 0 < ε) : ∃ C : Finset T, ∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε :=
-    canonicalCoveringNumber_lt_top_iff.mp
-      (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top hH hε)
-  choose C hC using fun n : ℕ ↦ hcov (1 / (n + 1)) (by positivity)
-  choose π hπC hπ using hC
-  set S : Set T := ⋃ n, (C n : Set T)
-  have hS : S.Countable := countable_iUnion fun n ↦ (C n).countable_toSet
-  have hπS (n : ℕ) (t : T) : π n t ∈ S := mem_iUnion.mpr ⟨n, hπC n t⟩
-  -- A measurable version `f₀` of `f`, equal to `f` on `S` almost surely, and a measurable event
-  -- `G` of full probability on which the paths of `f₀` are uniformly continuous on `S`.
+  let := hso.canonicalPseudoMetricSpace
+  -- `T` is totally bounded for `d`, with a countable dense `S` and centres `π n t ∈ S` near `t`.
+  have htb : TotallyBounded (univ : Set T) := Metric.totallyBounded_iff.mpr fun ε hε ↦
+    have ⟨C, hC⟩ := canonicalCoveringNumber_lt_top_iff.mp
+      (canonicalCoveringNumber_lt_top_of_entropyIntegral_lt_top hH (half_pos hε))
+    ⟨C, C.finite_toSet, fun t _ ↦ have ⟨c, hc, htc⟩ := hC t
+      mem_biUnion hc (htc.trans_lt (half_lt_self hε))⟩
+  obtain ⟨S, hS, hSd⟩ := htb.isSeparable
+  replace hSd : Dense S := fun t ↦ hSd (mem_univ t)
+  choose π hπ hπS using fun (n : ℕ) t ↦ Metric.dense_iff.mp hSd t (1 / (n + 1)) (by positivity)
+  have hπt (t : T) : Tendsto (fun n ↦ canonicalDist f P (π n t) t) atTop (𝓝 0) :=
+    squeeze_zero (fun n ↦ canonicalDist_nonneg ..) (fun n ↦ le_of_lt (hπ n t))
+      tendsto_one_div_add_atTop_nhds_zero_nat
+  -- A measurable version `f₀` of `f`, uniformly continuous on `S` on a measurable full event `G`.
   set f₀ : T → Ω → ℝ := fun t ↦ (hf.aemeasurable t).mk (f t)
   have hagree : ∀ᵐ ω ∂P, ∀ s ∈ S, f s ω = f₀ s ω :=
     (ae_ball_iff hS).mpr fun s _ ↦ (hf.aemeasurable s).ae_eq_mk
-  have hgood : ∀ᵐ ω ∂P,
-      ∀ η > 0, ∃ δ > 0, ∀ s ∈ S, ∀ t ∈ S, canonicalDist f P s t < δ → |f₀ s ω - f₀ t ω| < η := by
+  have hgood : ∀ᵐ ω ∂P, UniformContinuous fun s : S ↦ f₀ s ω := by
     filter_upwards [hagree, hf.ae_uniformContinuousOn_of_entropyIntegral hH hS] with ω h₁ h₂
-    intro η hη
+    refine Metric.uniformContinuous_iff.mpr fun η hη ↦ ?_
     obtain ⟨δ, hδ, hδη⟩ := h₂ η hη
-    exact ⟨δ, hδ, fun s hs t ht hst ↦ h₁ s hs ▸ h₁ t ht ▸ hδη s hs t ht hst⟩
+    exact ⟨δ, hδ, fun s t hst ↦
+      h₁ s s.property ▸ h₁ t t.property ▸ hδη s s.property t t.property hst⟩
   obtain ⟨G, hGae, hGm, hG⟩ := hgood.exists_measurable_mem
-  -- The modification: on `G` the limit along the centres, and `0` off `G`.
-  set f' : T → Ω → ℝ := fun t ↦ G.indicator fun ω ↦ limUnder atTop fun n ↦ f₀ (π n t) ω
-  have hext (ω : Ω) (hω : ω ∈ G) := tendsto_limUnder_and_uniformContinuous hso hπS hπ (hG ω hω)
+  -- The modification: on `G` the extension from `S`, the limit along the centres `π n t`; else `0`.
+  set f' : T → Ω → ℝ := fun t ↦ G.indicator fun ω ↦ hSd.extend (fun s : S ↦ f₀ s ω) t
   have hlim (ω : Ω) (hω : ω ∈ G) (t : T) : Tendsto (fun n ↦ f₀ (π n t) ω) atTop (𝓝 (f' t ω)) := by
-    simpa [f', indicator_of_mem hω] using (hext ω hω).1 t
+    simp only [f', indicator_of_mem hω]
+    exact (hSd.extend_spec (hG ω hω) t).comp
+      (tendsto_comap_iff.mpr (tendsto_iff_dist_tendsto_zero.mpr (hπt t)) :
+        Tendsto (fun n ↦ (⟨π n t, hπS n t⟩ : S)) atTop _)
   refine ⟨f', fun t ↦ ?_, fun t ↦ ?_, fun ω ↦ ?_⟩
   · -- Measurability: `f' t` is the pointwise limit of `1_G f₀ (π n t)`.
     refine measurable_of_tendsto_metrizable (f := fun n ↦ G.indicator (f₀ (π n t)))
@@ -221,17 +159,16 @@ theorem exists_continuous_modification_of_entropyIntegral (hf : IsGaussianProces
     by_cases hω : ω ∈ G
     · simpa [indicator_of_mem hω] using hlim ω hω t
     · simp [f', indicator_of_notMem hω]
-  · refine ae_eq_of_tendsto_canonicalDist hso (tendsto_of_tendsto_of_tendsto_of_le_of_le
-      tendsto_const_nhds tendsto_one_div_add_atTop_nhds_zero_nat (fun n ↦ canonicalDist_nonneg ..)
-      fun n ↦ canonicalDist_comm f P t (π n t) ▸ hπ n t) ?_
+  · refine hso.ae_eq_of_tendsto_canonicalDist (hπt t) ?_
     filter_upwards [hagree, hGae] with ω h₁ hω
     simpa only [h₁ _ (hπS _ t)] using hlim ω hω t
-  by_cases hω : ω ∈ G
-  swap
-  · simp only [f', indicator_of_notMem hω, sub_self, abs_zero]
-    exact ⟨⟨0, fun _ ↦ le_rfl⟩, fun η hη ↦ ⟨1, one_pos, fun _ _ _ ↦ hη⟩⟩
-  have huc : ∀ η > 0, ∃ δ > 0, ∀ s t, canonicalDist f P s t < δ → |f' s ω - f' t ω| < η := by
-    simpa only [f', indicator_of_mem hω] using (hext ω hω).2
-  exact ⟨exists_abs_le_of_uniformContinuous hcov huc, huc⟩
+  have huc : UniformContinuous fun t ↦ f' t ω := by
+    by_cases hω : ω ∈ G
+    · simpa only [f', indicator_of_mem hω] using hSd.uniformContinuous_extend (hG ω hω)
+    · simpa only [f', indicator_of_notMem hω] using uniformContinuous_const
+  -- Boundedness: the uniformly continuous image of the totally bounded `T` is bounded.
+  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.mp (htb.image huc).isBounded
+  exact ⟨⟨M, fun t ↦ hM _ (mem_image_of_mem _ (mem_univ t))⟩, fun η hη ↦
+    (Metric.uniformContinuous_iff.mp huc η hη).imp fun δ ⟨hδ, h⟩ ↦ ⟨hδ, fun s t ↦ @h s t⟩⟩
 
 end ProbabilityTheory.IsGaussianProcess

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Probability.RandomField.Basic
+import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -34,6 +35,8 @@ from it is therefore the one for second-order fields.
   distance in `L²(P)` between `f s` and `f t`.
 * `TauCeti.IsSecondOrderField.eLpNorm_sub_eq_ofReal_canonicalDist`: the same in `ℝ≥0∞`, as the
   `L²(P)` seminorm of the increment `f s − f t`.
+* `TauCeti.IsSecondOrderField.ae_eq_of_tendsto_canonicalDist`: if `d(a n, t) → 0` and the values
+  `f (a n)` converge almost surely to `y`, then `y = f t` almost surely.
 * `TauCeti.IsSecondOrderField.canonicalDist_triangle`: the triangle inequality.
 * `TauCeti.IsSecondOrderField.canonicalDist_sq_eq_variance_add`: under a probability measure,
   `d(s, t)² = Var(f s − f t) + (E f s − E f t)²`.
@@ -103,6 +106,22 @@ distance `d(s, t)`. -/
 theorem eLpNorm_sub_eq_ofReal_canonicalDist (hf : IsSecondOrderField f P) (s t : T) :
     eLpNorm (f s - f t) 2 P = ENNReal.ofReal (canonicalDist f P s t) := by
   rw [hf.canonicalDist_eq_dist, ← edist_dist, Lp.edist_toLp_toLp]
+
+open Filter Topology in
+/-- If points `a n` converge to `t` for the canonical distance of a second-order field and the
+values `f (a n)` converge almost surely to `y`, then `y = f t` almost surely: convergence in
+`L²(P)` passes to an almost surely convergent subsequence. -/
+theorem ae_eq_of_tendsto_canonicalDist (hf : IsSecondOrderField f P) {a : ℕ → T} {t : T}
+    (ha : Tendsto (fun n ↦ canonicalDist f P (a n) t) atTop (𝓝 0)) {y : Ω → ℝ}
+    (hy : ∀ᵐ ω ∂P, Tendsto (fun n ↦ f (a n) ω) atTop (𝓝 (y ω))) :
+    y =ᵐ[P] f t := by
+  have hL2 : Tendsto (fun n ↦ eLpNorm (f (a n) - f t) 2 P) atTop (𝓝 0) := by
+    simp only [hf.eLpNorm_sub_eq_ofReal_canonicalDist]
+    simpa using ENNReal.tendsto_ofReal ha
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero hL2).exists_seq_tendsto_ae
+  filter_upwards [hae, hy] with ω hω hyω
+  exact tendsto_nhds_unique (hyω.comp hns.tendsto_atTop) hω
 
 /-- The **triangle inequality** for the canonical distance of a second-order field. -/
 theorem canonicalDist_triangle (hf : IsSecondOrderField f P) (r s t : T) :
