@@ -17,6 +17,10 @@ corner by a unit. Its class modulo the ratios of units from the two sides is ind
 of both identifications. On a conductor square of a nodal curve the corner is the scheme
 of branches, so this retains separate values even at a self-intersection.
 
+The unit is 1 exactly when the identifications agree on the corner (`gluingUnit_eq_one_iff`),
+in particular for restrictions of a global isomorphism (`gluingUnit_mapIso`). It is
+multiplicative under composition (`gluingUnit_trans`).
+
 ## References
 
 * J. Milnor, *Introduction to Algebraic K-Theory*, §§2–3.
@@ -57,6 +61,7 @@ noncomputable def gluingUnit : Γ(W, ⊤)ˣ :=
       ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
       ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_spec.1
 
+/-- The comparison unit is the unique unit reconciling the two pullbacks. -/
 theorem eq_gluingUnit_iff (z : Γ(W, ⊤)ˣ) :
     z = h.gluingUnit a b ↔
       (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M ≫ globalSectionsSmul _ z =
@@ -65,12 +70,14 @@ theorem eq_gluingUnit_iff (z : Γ(W, ⊤)ˣ) :
     (globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
     Units.ext_iff]
 
+/-- The unit is 1 exactly when the two identifications agree on `W`. -/
 theorem gluingUnit_eq_one_iff :
     h.gluingUnit a b = 1 ↔
       (pullback i).map a.hom ≫ (pullbackCompIsoOfCommSq h).hom.app M =
         (pullbackCompIsoOfCommSq h).hom.app L ≫ (pullback j).map b.hom := by
   rw [eq_comm, h.eq_gluingUnit_iff, Units.val_one, globalSectionsSmul_one, Category.comp_id]
 
+/-- Restrictions of a global isomorphism have comparison unit 1. -/
 @[simp] theorem gluingUnit_mapIso (e : L ≅ M) :
     h.gluingUnit ((pullback f).mapIso e) ((pullback g).mapIso e) = 1 :=
   (h.gluingUnit_eq_one_iff _ _).mpr ((pullbackCompIsoOfCommSq h).hom.naturality e.hom)
@@ -79,13 +86,15 @@ theorem gluingUnit_eq_one_iff :
     h.gluingUnit (L := M) (Iso.refl _) (Iso.refl _) = 1 := by
   simp [gluingUnit_eq_one_iff]
 
+/-- Comparison units multiply under composition of identifications. -/
 theorem gluingUnit_trans {N : Z.Modules} [SheafOfModules.isInvertible Z N]
     (a' : (pullback f).obj M ≅ (pullback f).obj N)
     (b' : (pullback g).obj M ≅ (pullback g).obj N) :
     h.gluingUnit (a ≪≫ a') (b ≪≫ b') = h.gluingUnit a b * h.gluingUnit a' b' := by
   rw [eq_comm, h.eq_gluingUnit_iff, Iso.trans_hom, Iso.trans_hom, Functor.map_comp,
     Functor.map_comp, Units.val_mul, globalSectionsSmul_mul, Category.assoc]
-  erw [h.gluingUnit_spec_assoc a' b', ← globalSectionsSmul_naturality,
+  simp only [Functor.comp_obj]
+  rw [h.gluingUnit_spec_assoc a' b', ← globalSectionsSmul_naturality,
     h.gluingUnit_spec_assoc a b]
 
 /-- After rescaling by `x` and `y`, the residual discrepancy is `z` precisely when

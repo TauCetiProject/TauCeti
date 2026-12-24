@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Comparison
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.GluingUnit
+public import TauCeti.AlgebraicGeometry.LineBundle.Gluing.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.CompatibleGluing
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 

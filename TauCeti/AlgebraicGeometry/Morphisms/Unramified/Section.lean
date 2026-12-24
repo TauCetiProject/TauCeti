@@ -28,12 +28,16 @@ morphisms on the right. The fibres of `f` are discrete, since `f` is locally qua
 preconnected, so each of them is the single point it shares with the image of `s`; thus `s` is
 surjective.
 
+For an unramified morphism, a family of sections exhibits the source as a coproduct
+exactly when each point is covered once
+(`AlgebraicGeometry.Scheme.Hom.isIso_sigmaDesc_iff_existsUnique_section`). Over a one-point
+base this amounts to a bijection on points
+(`AlgebraicGeometry.Scheme.Hom.isIso_sigmaDesc_iff_bijective_of_subsingleton`).
+
 ## References
 
 * The Stacks Project, [Tag 024T](https://stacks.math.columbia.edu/tag/024T).
 
-A family of sections exhibits the source as a coproduct exactly when each point is
-covered once. For a one-point base this amounts to a bijection on points.
 -/
 
 public section
@@ -162,7 +166,7 @@ union of copies of the base exactly when each point lies on a unique section. -/
 theorem isIso_sigmaDesc_iff_existsUnique_section (f : X ⟶ S) [Unramified f]
     (s : ι → (S ⟶ X)) (hs : ∀ i, s i ≫ f = 𝟙 _) :
     IsIso (Sigma.desc s) ↔ ∀ x : X, ∃! i, s i (f x) = x := by
-  have hf (i : ι) (t : S) : f (s i t) = t := by rw [← comp_apply, hs]; rfl
+  have hf (i : ι) (t : S) : f (s i t) = t := by rw [← comp_apply, hs]; simp
   have hi (i : ι) (t : S) : Sigma.desc s (Sigma.ι (fun _ ↦ S) i t) = s i t := by
     rw [← comp_apply, Sigma.ι_comp_desc]
   constructor

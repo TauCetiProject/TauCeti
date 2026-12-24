@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Affine.Thickening.Iso
-public import TauCeti.AlgebraicGeometry.LineBundle.GluingPair
+public import TauCeti.AlgebraicGeometry.LineBundle.Gluing.Pair
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
 

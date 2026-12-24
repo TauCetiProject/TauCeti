@@ -339,7 +339,9 @@ theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
   refine isSplitBy_iff.mpr <| (G.hom.isIso_sigmaDesc_iff_existsUnique_section
     (fun a ↦ (φ a).left) (fun a ↦ Over.w (φ a))).mpr fun z ↦ ?_
   obtain ⟨a, s, rfl⟩ := hs z
-  have he : G.hom ((φ a).left s) = s := by rw [← Scheme.Hom.comp_apply, Over.w]; rfl
+  have he : G.hom ((φ a).left s) = s := by
+    rw [← Scheme.Hom.comp_apply, Over.w, Over.tensorUnit_hom]
+    simp
   rw [he]
   exact ⟨a, rfl, fun b hb ↦ left_apply_injective_of_forall_eq_one hφ s hb⟩
 
