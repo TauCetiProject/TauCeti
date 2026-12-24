@@ -8,11 +8,9 @@ module
 public import TauCeti.Algebra.Lie.Chevalley.Reductive
 public import Mathlib.Algebra.Lie.Basis.Basic
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
-import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Base.CartanMatrix
-import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.TensorProduct.ZSMul
 

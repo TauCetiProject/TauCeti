@@ -6,39 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Chevalley.Basis
-public import TauCeti.Algebra.Lie.Presentation.Serre.BaseChange
 public import TauCeti.Algebra.Lie.Presentation.Serre.Injective
-import TauCeti.Algebra.Lie.Basis.Reindex
-import TauCeti.Algebra.Lie.Chevalley.Existence
 import TauCeti.Algebra.Lie.Chevalley.Frame.Components
-import TauCeti.Algebra.Lie.Killing.BaseChange
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
-# Serre's presentation for an arbitrary Cartan matrix of finite type
+# Serre's presentation of the derived ideal of a rational Chevalley Lie algebra
 
-Let `CM` be a Cartan matrix of finite type, possibly decomposable, and `K` a commutative
-`ℚ`-algebra. This file proves that the Lie algebra `Matrix.ToLieAlgebra K CM` presented by Serre's
-relations is a finitely generated `K`-module with nondegenerate Killing form.
+Let `P` be a finite root datum with finitely generated cocharacter lattice, `b` a base of `P` and
+`c` a table of Chevalley constants. The derived ideal of the rational Chevalley Lie algebra
+`ℚ ⊗ ChevalleyLieAlgebra c` is presented by Serre's relations for the transposed Cartan matrix of
+`b`. The root system may be reducible, and the root datum may have a central torus.
 
-The proof goes through the Chevalley Lie algebra of a finite reduced root datum `P` with base `b`.
-Its derived ideal over `ℚ` is Killing
-(`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`).
-The root vectors of the simple roots and of their negatives form a `LieAlgebra.Basis` of it with
-matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), and Serre's theorem identifies it
-with the presentation. Every Cartan matrix of finite type is the matrix of such a base, and
-extension of scalars passes from `ℚ` to `K`.
+The derived ideal is Killing (`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`), and
+the root vectors of the simple roots and of their negatives form a `LieAlgebra.Basis` of it with
+matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), so Serre's theorem
+(`LieAlgebra.Basis.serreLiftEquiv`) applies.
 
 ## Main definitions
 
 * `RootPairing.Base.serreDerivedEquiv`: the presentation of the derived ideal by Serre's relations.
-
-## Main results
-
-* `Matrix.IsFiniteCartan.finite_toLieAlgebra` and `Matrix.IsFiniteCartan.isKilling_toLieAlgebra`:
-  for a Cartan matrix of finite type, the Lie algebra presented by Serre's relations is finitely
-  generated and Killing over every commutative `ℚ`-algebra.
 
 ## References
 
@@ -49,11 +35,8 @@ extension of scalars passes from `ℚ` to `K`.
 
 public section
 
-open LieAlgebra Module Set TauCeti TensorProduct
-open RootPairing.ChevalleyLieAlgebra
+open LieAlgebra TauCeti TensorProduct
 open scoped Matrix
-
-/-! ### Serre's presentation of the derived ideal -/
 
 namespace RootPairing.Base
 
@@ -108,49 +91,3 @@ theorem serreDerivedEquiv_symm_derivedRoot_reflectionPerm :
 end SerreDerivedEquiv
 
 end RootPairing.Base
-
-/-! ### Cartan matrices of finite type -/
-
-namespace Matrix.IsFiniteCartan
-
-variable {n : Type*} [Fintype n] [DecidableEq n] {CM : Matrix n n ℤ}
-
-private theorem finite_and_isKilling_rat (hCM : CM.IsFiniteCartan) :
-    Module.Finite ℚ (Matrix.ToLieAlgebra ℚ CM) ∧ IsKilling ℚ (Matrix.ToLieAlgebra ℚ CM) := by
-  have hdet : hCM.toSymmetrizableDatum.cartan.det ≠ 0 := by
-    rw [toSymmetrizableDatum_cartan]
-    exact (isFiniteType_iff_isFiniteCartan.2 hCM).det_ne_zero
-  -- The simply connected root datum with Cartan matrix `CM`.
-  let D := hCM.toSymmetrizableDatum.simplyConnectedCartanDatum hdet
-  have hcartan : D.cartan = CM := by
-    rw [SymmetrizableDatum.cartan_simplyConnectedCartanDatum, toSymmetrizableDatum_cartan]
-  have hD : D.IsFiniteType := by rwa [CartanDatum.isFiniteType_iff, hcartan]
-  let c := hD.base.chevalleyConstants
-  let B := (hD.base.chevalleyLieBasis c).reindex hD.toRealisation.rootPairingBaseEquiv.symm
-  have hA : B.Aᵀ = CM := by
-    have h : B.A = hD.toRealisation.matrix := by
-      rw [LieAlgebra.Basis.reindex_A, RootPairing.Base.chevalleyLieBasis_A]
-      exact hD.toRealisation.rootPairingBase_cartanMatrix_eq
-    rw [h, hD.toRealisation_matrix, Matrix.transpose_transpose, hcartan]
-  let φ := B.serreLiftEquiv hA
-  exact ⟨.equiv φ.symm.toLinearEquiv, φ.symm.isKilling⟩
-
-variable (K : Type*) [CommRing K] [Algebra ℚ K]
-
-/-- **The Lie algebra presented by Serre's relations for a Cartan matrix of finite type is finitely
-generated as a module**, over any commutative `ℚ`-algebra. -/
-theorem finite_toLieAlgebra (hCM : CM.IsFiniteCartan) :
-    Module.Finite K (Matrix.ToLieAlgebra K CM) :=
-  have := hCM.finite_and_isKilling_rat.1
-  .equiv (serreBaseChangeEquiv ℚ K CM).symm.toLinearEquiv
-
-/-- **The Lie algebra presented by Serre's relations for a Cartan matrix of finite type has
-nondegenerate Killing form**, over any commutative `ℚ`-algebra. The matrix may be decomposable. -/
-theorem isKilling_toLieAlgebra (hCM : CM.IsFiniteCartan) :
-    IsKilling K (Matrix.ToLieAlgebra K CM) :=
-  have := hCM.finite_and_isKilling_rat.1
-  have := hCM.finite_and_isKilling_rat.2
-  have := TauCeti.isKilling_baseChange ℚ K (Matrix.ToLieAlgebra ℚ CM)
-  (serreBaseChangeEquiv ℚ K CM).symm.isKilling
-
-end Matrix.IsFiniteCartan

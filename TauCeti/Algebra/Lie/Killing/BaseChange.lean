@@ -13,40 +13,27 @@ import Mathlib.Algebra.Ring.Hom.InjSurj
 /-!
 # The Killing property under base change
 
-`LieAlgebra.IsKilling R L` says that the Killing form of `L` is nonsingular. This file proves two
-kinds of base change results for a Lie algebra `L` that is free as an `R`-module.
+`LieAlgebra.IsKilling R L` says that the Killing form of `L` is nonsingular. This file proves that
+for a free Lie algebra over an integral domain the property descends along any base change
+into a second integral domain, and that an injective base change loses nothing either:
 
-* Over arbitrary commutative rings, if `L` is finite and `A` is free as an `R`-module, the property
-  ascends:
+```text
+IsKilling A (A ⊗[R] L) → IsKilling R L,  and  IsKilling A (A ⊗[R] L) ↔ IsKilling R L.
+```
 
-  ```text
-  IsKilling R L → IsKilling A (A ⊗[R] L).
-  ```
-
-* If `R` and `A` are integral domains, the property descends along any structure map, and along an
-  injective one nothing is lost either:
-
-  ```text
-  IsKilling A (A ⊗[R] L) → IsKilling R L,  and  IsKilling A (A ⊗[R] L) ↔ IsKilling R L.
-  ```
-
-Both directions are useful. The descent direction transports the Killing property *down* from a
+Both halves are useful. The descent direction transports the Killing property *down* from a
 large coefficient ring to a small one, which is what a construction over `ℚ` needs when the
 available theorem is stated over an algebraically closed field; it asks nothing of the structure
 map, so it also covers reduction `ℤ → 𝔽ₚ`. The ascent direction transports the property *up*,
 which is what a base-changed Lie algebra needs before Mathlib's `IsKilling` machinery applies to
-it. In the setting of integral domains ascent genuinely needs injectivity: the property can be lost
-under `ℤ → 𝔽ₚ`. For `A` free as an `R`-module no injectivity hypothesis is needed, over any
-commutative rings.
+it, and there injectivity is genuinely needed.
 
 The mathematical content is entirely in the Gram matrix. Mathlib's `LieModule.traceForm_baseChange`
-already says that the Killing form of `A ⊗[R] L` is the base change of the Killing form of `L`. In
-the free case `LinearMap.BilinForm.Nondegenerate.baseChange` says that the base change preserves
-nondegeneracy of a bilinear form. In the setting of integral domains
+already says that the Killing form of `A ⊗[R] L` is the base change of the Killing form of `L`, and
 `LinearMap.BilinForm.nondegenerate_of_nondegenerate_baseChange` and
-`LinearMap.BilinForm.nondegenerate_baseChange_iff` say how a base change reflects and preserves
-nondegeneracy of a bilinear form on a finite free module. What remains is to read `IsKilling` as
-nondegeneracy of the Killing form in both directions, with
+`LinearMap.BilinForm.nondegenerate_baseChange_iff` say how a base change of integral domains
+reflects and preserves nondegeneracy of a bilinear form on a finite free module. What remains is to
+read `IsKilling` as nondegeneracy of the Killing form in both directions, with
 `TauCeti.isKilling_iff_killingForm_nondegenerate`, whose reverse direction Mathlib does not already
 provide.
 
@@ -56,11 +43,6 @@ between semisimplicity and the Killing property, not the base change of the Kill
 
 ## Main declarations
 
-* `TauCeti.isKilling_baseChange_iff_nondegenerate`: over any commutative rings, the base change of a
-  finite free Lie algebra is Killing exactly when the base change of its Killing form is
-  nondegenerate.
-* `TauCeti.isKilling_baseChange`: the Killing property passes to every free base change, without
-  assuming domains.
 * `TauCeti.isKilling_of_isKilling_baseChange`: the Killing property descends along any base change
   of integral domains, in the form a consumer holding a theorem over a larger coefficient ring
   applies.
@@ -93,27 +75,6 @@ open LieAlgebra LieModule
 
 variable (R A L : Type*) [CommRing R] [CommRing A] [Algebra R A]
 variable [LieRing L] [LieAlgebra R L] [Module.Free R L]
-
-/-- The scalar extension of a finite free Lie algebra is Killing exactly when the scalar extension
-of its Killing form is nondegenerate. -/
-theorem isKilling_baseChange_iff_nondegenerate [Module.Finite R L] :
-    IsKilling A (A ⊗[R] L) ↔ ((killingForm R L).baseChange A).Nondegenerate := by
-  -- `killingForm` is Mathlib's reducible abbreviation for the trace form of the adjoint
-  -- representation, so `LieModule.traceForm_baseChange` says that the Killing form of `A ⊗[R] L`
-  -- is the base change of the Killing form of `L`. `rw` matches up to instances only, so it does
-  -- not see the abbreviation; the equation is named here at its `killingForm` spelling.
-  have hform : killingForm A (A ⊗[R] L) = (killingForm R L).baseChange A :=
-    traceForm_baseChange R L L A
-  rw [isKilling_iff_killingForm_nondegenerate, hform]
-
-/-- **The Killing property under a free base change.** If a finite free Lie algebra over a
-commutative ring `R` is Killing, then so is its scalar extension to every commutative `R`-algebra
-which is free as a module. Neither ring need be a domain. -/
-theorem isKilling_baseChange [Module.Free R A] [Module.Finite R L] [IsKilling R L] :
-    IsKilling A (A ⊗[R] L) :=
-  (isKilling_baseChange_iff_nondegenerate R A L).2
-    (((isKilling_iff_killingForm_nondegenerate R L).1 inferInstance).baseChange A)
-
 variable [IsDomain A]
 
 /-- A free Lie algebra with a Killing base change into an integral domain is finite: the base
@@ -131,7 +92,8 @@ theorem isKilling_of_isKilling_baseChange [IsDomain R] [IsKilling A (A ⊗[R] L)
   have := finite_of_isKilling_baseChange R A L
   rw [isKilling_iff_killingForm_nondegenerate]
   apply (killingForm R L).nondegenerate_of_nondegenerate_baseChange A (Module.Free.chooseBasis R L)
-  exact (isKilling_baseChange_iff_nondegenerate R A L).1 inferInstance
+  rw [← traceForm_baseChange R L L A, ← isKilling_iff_killingForm_nondegenerate]
+  infer_instance
 
 /-- **The Killing property under an injective base change.** For a free Lie algebra over an
 integral domain, and an injective structure map into a second integral domain, the base change is
@@ -143,7 +105,13 @@ theorem isKilling_baseChange_iff [FaithfulSMul R A] :
     Function.Injective.isDomain (algebraMap R A) (FaithfulSMul.algebraMap_injective R A)
   refine ⟨fun _ ↦ isKilling_of_isKilling_baseChange R A L, fun hR ↦ ?_⟩
   have := finite_of_isKilling (R := R) (L := L)
-  rw [isKilling_baseChange_iff_nondegenerate]
+  -- `killingForm` is Mathlib's reducible abbreviation for the trace form of the adjoint
+  -- representation, so `LieModule.traceForm_baseChange` says that the Killing form of `A ⊗[R] L`
+  -- is the base change of the Killing form of `L`. `rw` matches up to instances only, so it does
+  -- not see the abbreviation; the equation is named here at its `killingForm` spelling.
+  have hform : killingForm A (A ⊗[R] L) = (killingForm R L).baseChange A :=
+    traceForm_baseChange R L L A
+  rw [isKilling_iff_killingForm_nondegenerate, hform]
   exact ((killingForm R L).nondegenerate_baseChange_iff (Module.Free.chooseBasis R L)).2
     ((isKilling_iff_killingForm_nondegenerate R L).1 hR)
 
