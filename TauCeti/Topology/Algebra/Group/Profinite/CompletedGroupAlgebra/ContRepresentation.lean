@@ -201,7 +201,7 @@ theorem map_smul_eq_sum_proj (f : M →L[R] N) (U : OpenNormalSubgroup Γ)
     LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
-  rfl
+  rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply, LinearMap.smul_apply]
 
 end Level
 

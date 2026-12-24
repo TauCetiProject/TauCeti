@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Norm.GaloisAction
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.BaseChange
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContRepresentation
 import Mathlib.Topology.Algebra.Module.Compact
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Norm-compatible principal units as modules over the completed group algebra
@@ -161,7 +162,9 @@ theorem proj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.toSubgr
         (proj K p n u) :=
   (galoisRep K p ρ hρ).map_smul_eq_sum_proj _ _ (proj K p n) U
     ((principalUnitGaloisRep F (K n) p).toRepresentation.comp (QuotientGroup.lift _ (ρ n) hU))
-    (fun g v ↦ proj_galoisRep_apply K p ρ hρ g v n) x u
+    (fun g v ↦ by
+      rw [MonoidHom.comp_apply, QuotientGroup.lift_mk, ContRepresentation.toRepresentation_apply]
+      exact proj_galoisRep_apply K p ρ hρ g v n) x u
 
 /-! ### Coefficients in a finite free `ℤ_[p]`-algebra -/
 
@@ -258,7 +261,9 @@ theorem tensorProj_smul (n : ℕ) (U : OpenNormalSubgroup G) [Fintype (G ⧸ U.t
   (tensorGaloisRep K p O ρ hρ).map_smul_eq_sum_proj _ _ (tensorProj K p O n) U
     ((Representation.baseChange O (principalUnitGaloisRep F (K n) p).toRepresentation).comp
       (QuotientGroup.lift _ (ρ n) hU))
-    (fun g v ↦ tensorProj_tensorGaloisRep K p O ρ hρ n g v) x u
+    (fun g v ↦ by
+      rw [MonoidHom.comp_apply, QuotientGroup.lift_mk]
+      exact tensorProj_tensorGaloisRep K p O ρ hρ n g v) x u
 
 /-- **Character components are `O[[G]]`-stable.** If the image of `ι : Δ →* G` is central in `G`,
 for instance when `G` is commutative, then the `ω`-component of the norm limit with coefficients
