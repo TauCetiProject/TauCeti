@@ -68,8 +68,6 @@ def teichmullerLift : 𝓀[K] →*₀ 𝒪[K] := by
   let p := ringChar 𝓀[K]
   letI : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   letI : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  letI := IsTopologicalAddGroup.rightUniformSpace K
-  letI := isUniformAddGroup_of_addCommGroup (G := K)
   have h : Perfection 𝓀[K] p →*₀ 𝒪[K] := Perfection.teichmuller₀ p 𝓂[K]
   exact h.comp (PerfectionMap.id p 𝓀[K]).equiv.toMonoidWithZeroHom
 
@@ -79,8 +77,6 @@ theorem residue_teichmullerLift (a : 𝓀[K]) : residue 𝒪[K] (teichmullerLift
   let p := ringChar 𝓀[K]
   let _ : Fact p.Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
   let _ : PerfectRing 𝓀[K] p := PerfectField.toPerfectRing p
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
   exact (Perfection.mk_teichmuller₀ ((PerfectionMap.id p 𝓀[K]).equiv a)).trans
     (PerfectionMap.comp_equiv (PerfectionMap.id p 𝓀[K]) a)
 

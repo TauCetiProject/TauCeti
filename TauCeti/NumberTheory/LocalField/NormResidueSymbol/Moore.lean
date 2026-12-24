@@ -191,11 +191,10 @@ unity of `K`. -/
 theorem range_nsmul_eq_normResidueKernel_of_charP :
     (nsmulAddMonoidHom (α := SymbolGroup K) (Nat.card (CommGroup.torsion Kˣ))).range =
       normResidueKernel K := by
-  have h := isDivisible_normResidueKernel_of_charP K p
-  rw [normResidueKernel_def] at h ⊢
-  refine AddMonoidHom.range_nsmul_eq_ker _ (NeZero.ne _) (fun η ↦ ?_) h
-  rw [← toMul_eq_one, toMul_nsmul]
-  exact rootsOfUnity.pow_eq_one _
+  refine le_antisymm ?_ ((isDivisible_normResidueKernel_of_charP K p).le_maxDivisible.trans
+    (AddCommGroup.maxDivisible_le_range_nsmul (NeZero.ne _)))
+  rintro _ ⟨x, rfl⟩
+  exact nsmul_mem_normResidueKernel x
 
 end SymbolGroup
 

@@ -47,9 +47,9 @@ computations of algebraic K-groups: if `w ≠ 0` and `w A ≤ (w k) A` for every
   `TauCeti.AddCommGroup.maxDivisible_eq_divisibleSubgroup`: the stabilization criterion.
 * `TauCeti.AddCommGroup.nonempty_addEquiv_maxDivisible_prod_zmod`: the splitting
   `A ≃+ Div(A) × ℤ/w` under the stabilization criterion with cyclic quotient.
-* `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`,
-  `AddMonoidHom.range_nsmul_eq_ker`: if `h : A →+ B` has divisible kernel, then `ker h` is
-  `Div(A)`, `div A` or `w A` when `Div(B) = 0`, `div B = 0` or `w B = 0` respectively.
+* `AddMonoidHom.maxDivisible_eq_ker`, `AddMonoidHom.divisibleSubgroup_eq_ker`: if `h : A →+ B` has
+  divisible kernel, then `ker h` is `Div(A)` or `div A` when `Div(B) = 0` or `div B = 0`
+  respectively.
 
 ## References
 
@@ -335,14 +335,6 @@ theorem _root_.AddMonoidHom.divisibleSubgroup_eq_ker (h : A →+ B) (hB : divisi
   refine le_antisymm (fun x hx ↦ ?_)
     (hker.le_maxDivisible.trans maxDivisible_le_divisibleSubgroup)
   simpa [hB] using h.map_mem_divisibleSubgroup hx
-
-/-- If `w ≠ 0` kills `B`, a homomorphism `A → B` with divisible kernel has kernel `w A`. -/
-theorem _root_.AddMonoidHom.range_nsmul_eq_ker (h : A →+ B) {w : ℕ} (hw : w ≠ 0)
-    (hB : ∀ b : B, w • b = 0) (hker : h.ker.IsDivisible) :
-    (nsmulAddMonoidHom (α := A) w).range = h.ker := by
-  refine le_antisymm ?_ (hker.le_maxDivisible.trans (maxDivisible_le_range_nsmul hw))
-  rintro _ ⟨x, rfl⟩
-  rw [AddMonoidHom.mem_ker, nsmulAddMonoidHom_apply, map_nsmul, hB]
 
 end Ker
 
