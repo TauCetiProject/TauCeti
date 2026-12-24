@@ -161,10 +161,8 @@ theorem diagGL_mem_integers (d : ι → Fˣ) (hd : ∀ l, 0 ≤ P.ord (d l)) (j 
 /-- The order of the determinant drops by the order of the divisor of one column. -/
 theorem ord_det_mul_diagGL_mulSingle_inv (A : GL ι F) :
     P.ord (A * (D (Pi.mulSingle i x))⁻¹).val.det = P.ord A.val.det - P.ord x := by
-  have h := det_diagGL_mulSingle_mul_mul_inv i i x 1 A
-  simp only [Pi.mulSingle_one, map_one, one_mul] at h
-  rw [← val_det_apply, h, Units.val_div_eq_div_val, val_det_apply,
-    P.ord_div A.det_ne_zero x.ne_zero]
+  rw [← val_det_apply, map_mul, map_inv, det_diagGL_mulSingle, ← div_eq_mul_inv,
+    Units.val_div_eq_div_val, val_det_apply, P.ord_div A.det_ne_zero x.ne_zero]
 
 end
 

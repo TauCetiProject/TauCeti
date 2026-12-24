@@ -142,7 +142,7 @@ theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K
   (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
 
 /-- Permuting the diagonal entries preserves all Cartan exponents. -/
-theorem cartanExponents_diagGL_comp_perm (σ : Equiv.Perm (Fin n)) (d : Fin n → Kˣ) :
+@[simp] theorem cartanExponents_diagGL_comp_perm (σ : Equiv.Perm (Fin n)) (d : Fin n → Kˣ) :
     (GeneralLinearGroup.diagonal (d ∘ σ)).cartanExponents R =
       (GeneralLinearGroup.diagonal d).cartanExponents R := by
   have h := permutationGL_mul_diagGL_mul_inv σ⁻¹ d

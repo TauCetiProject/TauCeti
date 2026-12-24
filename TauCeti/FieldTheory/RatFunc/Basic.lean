@@ -122,12 +122,6 @@ theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
     (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
   Units.val_mk0 _
 
-/-- The linear polynomial `X - a`, viewed as a unit in the function field. -/
-theorem coe_polyUnit_X_sub_C (a : K) :
-    (polyUnit (Polynomial.X - Polynomial.C a) (Polynomial.X_sub_C_ne_zero a) : RatFunc K) =
-      X - C a := by
-  rw [coe_polyUnit, map_sub, algebraMap_X, algebraMap_C]
-
 /-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
 theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : Kˣ) :
     (X - C (u : K) : RatFunc K) = C (-(u : K)) * (1 - X / C (u : K)) := by
