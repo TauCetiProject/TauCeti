@@ -149,8 +149,8 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
 /-- The *shift ratio* `R_a(t, q)` of the formal Nahm series `F_A` of a symmetric integral matrix
 `A`, for an integer vector `a` and any unit `q` of a commutative ring. It is the specialization at
 `q` of a power series over `ℤ[T;T⁻¹]`, and equals `σ^a F_A / F_A` when every `1 - q ^ n` with
-`n > 0` is a unit (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity the denominators `(q; q)_n` of
-`F_A` are not invertible, but `R_a` is still defined. It is characterized by
+`n > 0` is a unit (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity the denominators
+`(q; q)_n` of `F_A` are not invertible, but `R_a` is still defined. It is characterized by
 `eq_nahmShiftRatio_iff`. -/
 noncomputable def nahmShiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ)
     (a : ι → ℤ) : MvPowerSeries ι R :=
@@ -298,7 +298,8 @@ private theorem nahmShiftRatio_nsmul_single_add_nsmul_col [DecidableEq ι] (j : 
   ring
 
 /-- The `m`-fold iterate of the `q`-difference equation of the variable `t j`: at every unit `q`,
-`∑ k ≤ m, [m k]_q ((-q) ^ A j j) ^ k (q ^ A j j) ^ (k choose 2) t j ^ k R_{(m - k) e_j + k A_{*, j}}`
+the sum over `k ≤ m` of
+`[m k]_q ((-q) ^ A j j) ^ k (q ^ A j j) ^ (k choose 2) t j ^ k R_{(m - k) e_j + k A_{*, j}}`
 is `1`. Where every `1 - q ^ n` with `n > 0` is a unit, this is the expansion of
 `(σ_j + M) ^ m F_A = F_A` divided by `F_A`, with `M = (-q) ^ A j j * t j * σ^{A_{*, j}}`. -/
 theorem sum_gaussianBinomial_mul_nahmShiftRatio [DecidableEq ι] (j : ι) (m : ℕ) :
