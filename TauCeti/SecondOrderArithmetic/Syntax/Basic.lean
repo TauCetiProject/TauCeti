@@ -316,6 +316,54 @@ theorem relabel_comp {α'' : Type*} {β'' : Type*} (f' : α' → α'') (g' : β'
 
 end RelabelSimp
 
+/-- Every second-order bounded formula is obtained by relabelling free variables of a bounded
+formula with finitely many free variables (`Fin k` and `Fin l`). -/
+theorem exists_relabel_fin {n s : ℕ} (φ : BoundedFormula L α β n s) :
+    ∃ (k l : ℕ) (f : Fin k → α) (g : Fin l → β) (ψ : BoundedFormula L (Fin k) (Fin l) n s),
+      φ = ψ.relabel f g := by
+  classical
+  have liftTerm {S : Finset α} (e : S ≃ Fin S.card) {m : ℕ} {t : L.Term (α ⊕ Fin m)}
+      (ht : t.varFinsetLeft ⊆ S) :
+      ∃ t' : L.Term (Fin S.card ⊕ Fin m),
+        t'.relabel (Sum.map (fun i => (e.symm i).val) id) = t := by
+    refine Term.exists_relabel_eq_iff.mpr ?_
+    rintro (a | j) ha
+    · exact ⟨Sum.inl (e ⟨a, ht (Term.mem_varFinsetLeft_iff.mpr ha)⟩), by simp⟩
+    · exact ⟨Sum.inr j, rfl⟩
+  induction φ with
+  | falsum => exact ⟨0, 0, Fin.elim0, Fin.elim0, .falsum, by simp⟩
+  | equal t₁ t₂ =>
+    let S := t₁.varFinsetLeft ∪ t₂.varFinsetLeft
+    let e := S.equivFin
+    obtain ⟨t₁', ht₁⟩ := liftTerm e Finset.subset_union_left
+    obtain ⟨t₂', ht₂⟩ := liftTerm e Finset.subset_union_right
+    exact ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0, .equal t₁' t₂', by simp [ht₁, ht₂]⟩
+  | rel R ts =>
+    let S := Finset.univ.biUnion fun i => (ts i).varFinsetLeft
+    let e := S.equivFin
+    choose ts' hts using fun i =>
+      liftTerm e (Finset.subset_biUnion_of_mem (fun j => (ts j).varFinsetLeft) (Finset.mem_univ i))
+    exact ⟨S.card, 0, fun i => (e.symm i).val, Fin.elim0, .rel R ts', by simp [hts]⟩
+  | mem t X =>
+    let e := t.varFinsetLeft.equivFin
+    obtain ⟨t', ht⟩ := liftTerm e Finset.Subset.rfl
+    cases X with
+    | inl b => exact ⟨_, 1, fun i => (e.symm i).val, fun _ => b, .mem t' (.inl 0), by simp [ht]⟩
+    | inr j => exact ⟨_, 0, fun i => (e.symm i).val, Fin.elim0, .mem t' (.inr j), by simp [ht]⟩
+  | imp _ _ ih₁ ih₂ =>
+    obtain ⟨k₁, l₁, f₁, g₁, ψ₁, rfl⟩ := ih₁
+    obtain ⟨k₂, l₂, f₂, g₂, ψ₂, rfl⟩ := ih₂
+    refine ⟨k₁ + k₂, l₁ + l₂, Fin.append f₁ f₂, Fin.append g₁ g₂,
+      .imp (ψ₁.relabel (Fin.castAdd k₂) (Fin.castAdd l₂))
+        (ψ₂.relabel (Fin.natAdd k₁) (Fin.natAdd l₁)), ?_⟩
+    simp only [relabel_imp, relabel_comp,
+      show Fin.append f₁ f₂ ∘ Fin.castAdd k₂ = f₁ from funext (Fin.append_left f₁ f₂),
+      show Fin.append f₁ f₂ ∘ Fin.natAdd k₁ = f₂ from funext (Fin.append_right f₁ f₂),
+      show Fin.append g₁ g₂ ∘ Fin.castAdd l₂ = g₁ from funext (Fin.append_left g₁ g₂),
+      show Fin.append g₁ g₂ ∘ Fin.natAdd l₁ = g₂ from funext (Fin.append_right g₁ g₂)]
+  | allN _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allN ψ, by simp⟩
+  | allS _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allS ψ, by simp⟩
+
 /-- Substitute free number variables along `σ : α → L.Term α'`, leaving bound variables and free
 set variables unchanged. -/
 def subst (σ : α → L.Term α') :

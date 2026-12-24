@@ -731,20 +731,21 @@ noncomputable scoped instance sumLStructure (M : Model N) : L.Structure (N ⊕ C
   RelMap {l} R ys :=
     ∃ xs : Fin l → N, ys = Sum.inl ∘ xs ∧ Structure.RelMap (L := L) R xs
 
-@[simp] theorem isNum_sum_iff (M : Model N) (a : N ⊕ CodedSet M) :
+@[simp] theorem oneSortedIsNum_sum_iff (M : Model N) (a : N ⊕ CodedSet M) :
     L.OneSortedIsNum (N ⊕ CodedSet M) a ↔ a.isLeft := (Iff.rfl)
-@[simp] theorem isSet_sum_iff (M : Model N) (a : N ⊕ CodedSet M) :
+@[simp] theorem oneSortedIsSet_sum_iff (M : Model N) (a : N ⊕ CodedSet M) :
     L.OneSortedIsSet (N ⊕ CodedSet M) a ↔ a.isRight := (Iff.rfl)
-@[simp] theorem isMem_sum_inl_inr_iff (M : Model N) (x : N) (X : CodedSet M) :
+@[simp] theorem oneSortedIsMem_sum_inl_inr_iff (M : Model N) (x : N) (X : CodedSet M) :
     L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inl x) (Sum.inr X) ↔ x ∈ X := (Iff.rfl)
-@[simp] theorem not_isMem_sum_inr_left (M : Model N) (X : CodedSet M) (b : N ⊕ CodedSet M) :
+@[simp] theorem not_oneSortedIsMem_sum_inr_left (M : Model N) (X : CodedSet M)
+    (b : N ⊕ CodedSet M) :
     ¬ L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inr X) b := by
   change ¬ (match (Sum.inr X : N ⊕ CodedSet M), b with | .inl x, .inr Y => x ∈ Y | _, _ => False)
   simp
-@[simp] theorem not_isMem_sum_inl_right (M : Model N) (a : N ⊕ CodedSet M) (x : N) :
+@[simp] theorem not_oneSortedIsMem_sum_inl_right (M : Model N) (a : N ⊕ CodedSet M) (x : N) :
     ¬ L.OneSortedIsMem (N ⊕ CodedSet M) a (Sum.inl x) := by
   cases a <;> · change ¬ False; simp
-theorem isMem_sum_iff (M : Model N) (a b : N ⊕ CodedSet M) :
+theorem oneSortedIsMem_sum_iff (M : Model N) (a b : N ⊕ CodedSet M) :
     L.OneSortedIsMem (N ⊕ CodedSet M) a b ↔
       ∃ (x : N) (X : CodedSet M), a = Sum.inl x ∧ b = Sum.inr X ∧ x ∈ X := by
   cases a <;> cases b <;> simp
@@ -794,7 +795,7 @@ theorem model_oneSortedSortTheory_sum (M : Model N) :
           simpa using hmem (Sum.inl x) (by simp)
   · intro l f xs _
     classical
-    simp only [isNum_sum_iff, Structure.funMap, Sum.elim_inl]
+    simp only [oneSortedIsNum_sum_iff, Structure.funMap, Sum.elim_inl]
     split_ifs <;> rfl
 
 end SumStructure
@@ -817,11 +818,11 @@ private theorem realize_toOneSortedAux_sum {α : Type u'} {β : Type v'} {γ : T
     (φ : BoundedFormula L α β n s) :
     (φ.toOneSortedAux ρFreeN ρFreeS ρN ρS).Realize w zs ↔ φ.Realize M v xs V Xs :=
   BoundedFormula.realize_toOneSortedAux (OneSorted.sumInlEmb (L := L) M) Sum.inr
-    (by simpa only [OneSorted.isNum_sum_iff, OneSorted.sumInlEmb_apply,
+    (by simpa only [OneSorted.oneSortedIsNum_sum_iff, OneSorted.sumInlEmb_apply,
       Set.mem_ofPred_eq, Set.mem_range] using
       Set.ext_iff.mp (Set.range_inl (α := N) (β := CodedSet M)).symm)
     (Set.ext_iff.mp (Set.range_inr (α := N) (β := CodedSet M)).symm)
-    (OneSorted.isMem_sum_inl_inr_iff M) ρFreeN ρFreeS ρN ρS w zs v xs V Xs
+    (OneSorted.oneSortedIsMem_sum_inl_inr_iff M) ρFreeN ρFreeS ρN ρS w zs v xs V Xs
     hfreeN hfreeS hbdN hbdS φ
 
 /-- Realization of a translated bounded formula in `N ⊕ CodedSet M` agrees with second-order
@@ -899,14 +900,14 @@ scoped instance oneSortedExtractStructure : L.Structure {a : A // L.OneSortedIsN
   letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
   Substructure.inducedStructure (S := L.oneSortedNumSubstructure A)
 
-@[simp] theorem coe_funMap_oneSortedExtract {l : ℕ} (f : L.Functions l)
+@[simp] theorem coe_funMap_oneSortedExtractStructure {l : ℕ} (f : L.Functions l)
     (xs : Fin l → {a : A // L.OneSortedIsNum A a}) :
     (Structure.funMap (L := L) f xs).val =
       Structure.funMap (L := L.oneSorted) (Sum.inl f) (Subtype.val ∘ xs) := by
   let : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
   exact (L.oneSortedNumSubstructure A).subtype.map_fun f xs
 
-@[simp] theorem relMap_oneSortedExtract {l : ℕ} (R : L.Relations l)
+@[simp] theorem relMap_oneSortedExtractStructure {l : ℕ} (R : L.Relations l)
     (xs : Fin l → {a : A // L.OneSortedIsNum A a}) :
     Structure.RelMap (L := L) R xs ↔
       Structure.RelMap (L := L.oneSorted) (Sum.inl R) (Subtype.val ∘ xs) := by
@@ -1075,10 +1076,10 @@ private theorem extract_of_elementaryEmbedding {L : FirstOrder.Language.{u, v}}
   have hcomp (a : A) : f ∘ ![a] = ![f a] := funext fun i => by rw [Fin.eq_zero i]; rfl
   have hnum (a : A) : L.OneSortedIsNum A a ↔ (f a).isLeft := by
     rw [oneSortedIsNum_def, ← f.map_rel L.oneSortedNumRel ![a], hcomp]
-    exact OneSorted.isNum_sum_iff M (f a)
+    exact OneSorted.oneSortedIsNum_sum_iff M (f a)
   have hset (a : A) : L.OneSortedIsSet A a ↔ (f a).isRight := by
     rw [oneSortedIsSet_def, ← f.map_rel L.oneSortedSetRel ![a], hcomp]
-    exact OneSorted.isSet_sum_iff M (f a)
+    exact OneSorted.oneSortedIsSet_sum_iff M (f a)
   let toFunN : {a : A // L.OneSortedIsNum A a} → N := fun x =>
     (f x.val).getLeft ((hnum x.val).mp x.property)
   let toFunS : CodedSet (L.oneSortedExtractModel A) → CodedSet M := fun X =>
@@ -1156,23 +1157,19 @@ theorem Theory.Entails.realize {L : FirstOrder.Language.{u, v}} {N : Type w} [L.
 is satisfiable if and only if every finite subtheory is satisfiable. -/
 theorem Theory.isSatisfiable_iff_isFinitelySatisfiable {L : FirstOrder.Language.{u, v}}
     (T : Theory L) : T.IsSatisfiable ↔ T.IsFinitelySatisfiable := by
-  rw [Theory.isFinitelySatisfiable_def]
-  constructor
-  · intro h T₀ hT₀
-    exact h.mono hT₀
-  · intro hfin
-    rw [← Theory.isSatisfiable_toOneSorted_iff,
-      FirstOrder.Language.Theory.isSatisfiable_iff_isFinitelySatisfiable]
-    intro S₀ hS₀
-    have hdiff : (S₀ : L.oneSorted.Theory) \ L.oneSortedSortTheory ⊆ Sentence.toOneSorted '' T :=
-      Set.sdiff_subset_iff.mpr hS₀
-    obtain ⟨t, ht_sub, ht_fin, ht_eq⟩ :=
-      Set.Finite.exists_subset_finite_image_eq S₀.finite_toSet.sdiff hdiff
-    obtain ⟨T₀, rfl⟩ := ht_fin.exists_finset_coe
-    have hS₀_sub : (S₀ : L.oneSorted.Theory) ⊆ Theory.toOneSorted (T₀ : Theory L) :=
-      Set.sdiff_subset_iff.mp (ht_eq ▸ Set.Subset.rfl)
-    exact ((Theory.isSatisfiable_toOneSorted_iff (T₀ : Theory L)).mpr
-      (hfin T₀ ht_sub)).mono hS₀_sub
+  refine ⟨Theory.IsSatisfiable.isFinitelySatisfiable, fun hfin => ?_⟩
+  rw [← Theory.isSatisfiable_toOneSorted_iff,
+    FirstOrder.Language.Theory.isSatisfiable_iff_isFinitelySatisfiable]
+  intro S₀ hS₀
+  have hdiff : (S₀ : L.oneSorted.Theory) \ L.oneSortedSortTheory ⊆ Sentence.toOneSorted '' T :=
+    Set.sdiff_subset_iff.mpr hS₀
+  obtain ⟨t, ht_sub, ht_fin, ht_eq⟩ :=
+    Set.Finite.exists_subset_finite_image_eq S₀.finite_toSet.sdiff hdiff
+  obtain ⟨T₀, rfl⟩ := ht_fin.exists_finset_coe
+  have hS₀_sub : (S₀ : L.oneSorted.Theory) ⊆ Theory.toOneSorted (T₀ : Theory L) :=
+    Set.sdiff_subset_iff.mp (ht_eq ▸ Set.Subset.rfl)
+  exact ((Theory.isSatisfiable_toOneSorted_iff (T₀ : Theory L)).mpr
+    (Theory.isFinitelySatisfiable_def.mp hfin T₀ ht_sub)).mono hS₀_sub
 
 /-- **Downward Löwenheim–Skolem theorem for extensional second-order models**: for any infinite
 cardinal `κ` with `L.card ≤ κ ≤ #(N ⊕ CodedSet M)`, `M` admits an elementary embedding from a model
