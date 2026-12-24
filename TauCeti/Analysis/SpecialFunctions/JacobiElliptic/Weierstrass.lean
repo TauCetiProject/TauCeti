@@ -35,10 +35,12 @@ cell is the double pole at `0`. So it is `a ℘ + b` with constants `a`, `b`. Th
 ## Main results
 
 * `TauCeti.nevilleTheta_s_two_mul_jacobiK_mul_eq_zero_iff`: `θ_s(2Kz|τ) = 0` exactly on `ℤτ + ℤ`.
-* `TauCeti.weierstrassP_div_two_mul_jacobiK`: `℘` in terms of `ns²`.
+* `TauCeti.weierstrassP_eq_jacobiGlaisherTau_n_s_sq` gives
+  `(2K)⁻² ℘(z) = ns²(2Kz|τ) − (1 + k²)/3` off the lattice `ℤτ + ℤ`.
+* `TauCeti.weierstrassP_div_two_mul_jacobiK` gives the same law at `z = u/(2K)` when `θ_s(u|τ) ≠ 0`.
 * `TauCeti.weierstrassP_one_half`, `TauCeti.weierstrassP_one_add_tau_div_two`,
-  `TauCeti.weierstrassP_tau_div_two`: the values `e₁`, `e₂`, `e₃` of `℘` at the half-periods.
-* `TauCeti.weierstrassP_jacobiK`: these four statements together.
+  `TauCeti.weierstrassP_tau_div_two`: the values of `(2K)⁻² ℘` at the half-periods.
+* `TauCeti.weierstrassP_jacobiK` combines the law at `u/(2K)` with the three half-period values.
 * `TauCeti.weierstrassP_add_one_half_sub`, `TauCeti.weierstrassP_add_one_add_tau_div_two_sub`,
   `TauCeti.weierstrassP_add_tau_div_two_sub`: the translates `℘(z + ωⱼ) − eⱼ` by the half-periods in
   terms of `sc²`, `sd²` and `sn²`.
