@@ -61,16 +61,22 @@ theorem isUniversalKernel_gaussianKernel_fin_zero (σ : ℝ) (K : Set (Euclidean
     simp
   exact isUniversalKernel_of_isUnit (h1 ▸ isUnit_one)
 
+/-- On two points, the Gram matrix of the Gaussian kernel is `[[1, q], [q, 1]]` with
+`q = gaussianKernel σ x y`, so its determinant is `1 - q²`. -/
+theorem det_gaussianKernel_fin_two (σ : ℝ) (x y : EuclideanSpace ℝ (Fin d)) :
+    (Matrix.of fun i j : Fin 2 ↦ gaussianKernel σ (![x, y] i) (![x, y] j)).det =
+      1 - gaussianKernel σ x y ^ 2 := by
+  rw [Matrix.det_fin_two]
+  simp [gaussianKernel_comm σ y x]
+  ring
+
 /-- On two distinct points, the Gram matrix of the Gaussian kernel with `σ ≠ 0` has positive
-determinant `1 - q²`, where `q < 1` is the value of the kernel at the pair. -/
+determinant `1 - q²` (`det_gaussianKernel_fin_two`), where `q < 1` is the value of the kernel at
+the pair (`TauCeti.gaussianKernel_lt_one`). It is a principal minor of the positive-definite
+Gaussian kernel. -/
 theorem det_gaussianKernel_fin_two_pos {σ : ℝ} (hσ : σ ≠ 0) {x y : EuclideanSpace ℝ (Fin d)}
     (hxy : x ≠ y) :
-    0 < (Matrix.of fun i j : Fin 2 ↦ gaussianKernel σ (![x, y] i) (![x, y] j)).det := by
-  have hlt := gaussianKernel_lt_one hσ hxy
-  have hpos := gaussianKernel_pos σ x y
-  rw [Matrix.det_fin_two]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    gaussianKernel_self, gaussianKernel_comm σ y x]
-  nlinarith
+    0 < (Matrix.of fun i j : Fin 2 ↦ gaussianKernel σ (![x, y] i) (![x, y] j)).det :=
+  ((posDef_gaussianKernel hσ).submatrix (Matrix.injective_pair_iff_ne.2 hxy)).det_pos
 
 end TauCeti.Examples.GaussianKernel

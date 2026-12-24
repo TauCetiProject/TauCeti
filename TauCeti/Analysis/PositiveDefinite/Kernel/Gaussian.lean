@@ -123,6 +123,7 @@ theorem gaussianKernel_zero (x y : EuclideanSpace ℝ (Fin d)) : gaussianKernel 
 
 /-- The Gaussian kernel takes the value `1` exactly on the diagonal, or everywhere when
 `σ = 0`. -/
+@[simp]
 theorem gaussianKernel_eq_one_iff {σ : ℝ} {x y : EuclideanSpace ℝ (Fin d)} :
     gaussianKernel σ x y = 1 ↔ σ = 0 ∨ x = y := by
   simp [gaussianKernel_eq_exp_neg_mul, sub_eq_zero]
