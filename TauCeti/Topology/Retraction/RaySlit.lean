@@ -286,18 +286,11 @@ abbrev CutHalfCylinder := I × Set.Ici (1 : ℝ)
 /-- The base point of the half-cylinder ray on its boundary circle. -/
 private def cylinderBase : HalfCylinder := (0, ⟨1, by simp⟩)
 
-/-- The radial coordinate `1 / (1 - t)` of the half-cylinder ray is at least `1` for `t < 1`. -/
-theorem one_le_one_div_one_sub_of_lt {t : I} (h : (t : ℝ) < 1) :
-    1 ≤ 1 / (1 - (t : ℝ)) := by
-  have ht : 0 < 1 - (t : ℝ) := sub_pos.mpr h
-  have htle : 1 - (t : ℝ) ≤ 1 := by linarith [t.property.1]
-  exact (one_le_div ht).mpr htle
-
 /-- The radial coordinate `1 / (1 - t)` of the half-cylinder ray at parameter `t < 1`, with junk
 value `1` at `t = 1`. -/
 private noncomputable def cylinderRadius (t : I) : Set.Ici (1 : ℝ) :=
   if h : (t : ℝ) < 1 then
-    ⟨1 / (1 - (t : ℝ)), one_le_one_div_one_sub_of_lt h⟩
+    ⟨1 / (1 - (t : ℝ)), one_le_one_div (sub_pos.mpr h) (sub_le_self 1 t.property.1)⟩
   else ⟨1, by simp⟩
 
 /-- The ray `t ↦ (0, 1 / (1 - t))` in the half-cylinder `S¹ × [1, ∞)`, compactified at `∞`. -/
@@ -812,7 +805,8 @@ half-cylinder with angle `0` and radius `1 / (1 - t)`. -/
 @[simp]
 theorem halfCylinderSlitModel_ray_apply_of_lt {t : I} (h : (t : ℝ) < 1) :
     halfCylinderSlitModel.ray t =
-      ↑((0, ⟨1 / (1 - (t : ℝ)), one_le_one_div_one_sub_of_lt h⟩) : HalfCylinder) := by
+      ↑((0, ⟨1 / (1 - (t : ℝ)),
+        one_le_one_div (sub_pos.mpr h) (sub_le_self 1 t.property.1)⟩) : HalfCylinder) := by
   rw [halfCylinderSlitModel_ray_apply, cylinderRayFun_of_lt h, OnePoint.coe_injective.eq_iff]
   apply Prod.ext
   · rfl
