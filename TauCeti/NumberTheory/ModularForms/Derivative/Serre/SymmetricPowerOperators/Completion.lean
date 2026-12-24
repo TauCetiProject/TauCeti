@@ -261,7 +261,7 @@ theorem symmetricPowerRecursionMatrixAt_det (n : ℕ) (b₁ b₀ : ℍ → ℂ) 
 /-- The fixed affine sampling matrix used to recover degree-`n` binary forms. -/
 def symmetricPowerEvaluationMatrix (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ :=
   Matrix.projVandermonde (fun i ↦ (i : ℂ)) 1
-/-- Projective sample coordinates after the ordered pair is acted on by `A` on the right. -/
+/-- Reversed components of `A` acting on the sample column `(1, i)ᵀ` on the left. -/
 def symmetricPowerTransformedCoordinates (A : Matrix (Fin 2) (Fin 2) ℂ) (i : ℕ) : ℂ × ℂ :=
   (A 1 0 + i * A 1 1, A 0 0 + i * A 0 1)
 /-- Evaluation matrix of the transformed degree-`n` binary monomial basis. -/
