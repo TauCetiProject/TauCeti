@@ -198,11 +198,8 @@ theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Sche
     ← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply] at h1
   have h2 := (WithTop.add_right_inj (ENat.natCast_ne_top n)).mp h1
   rw [height_eq_height_add_height_asFiber k g] at h2
-  have hfin : Order.height (g (f' x')) ≠ ⊤ := by
-    rw [height_eq_toNat_trdeg_residueField k]
-    exact ENat.natCast_ne_top _
   have h3 : Order.height (g.asFiber (f' x')) = 0 :=
-    (WithTop.add_left_inj hfin).mp (h2.trans (add_zero _).symm)
+    (WithTop.add_left_inj (height_ne_top k _)).mp (h2.trans (add_zero _).symm)
   have := (g.fiberToSpecResidueField (g (f' x'))).residueDegree_ne_zero_of_isClosed
     (Scheme.height_eq_zero_iff_isClosed_singleton.mp h3)
   rwa [Scheme.Hom.residueDegree_eq_of_comp_eq (g.fiber_fac (g (f' x'))).symm, g.fiberι_asFiber]
