@@ -46,10 +46,11 @@ pulled-back place `A'.comap f` (`ValuationSubring.IsFrob.comap`,
 and `ValuationSubring.comap_inertiaGroup_le`. A Frobenius element for `q` raises every `N`-th
 root of unity to its `q`-th power when `N` is a unit at `A`
 (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
-(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`), and at a place above a prime `q`
-the decomposition group fixes the roots of unity of order dividing `q - 1`
-(`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`). Closedness of these groups
-for a topological `Γ` is in
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`); it also fixes every unit `y` of
+`A` whose `N`-th power it fixes (`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_smul_pow_eq`).
+At a place above a prime `q` the decomposition group fixes the roots of unity of order dividing
+`q - 1` (`ValuationSubring.smul_eq_of_mem_decompositionGroup_of_pow_eq_one`).
+Closedness of these groups for a topological `Γ` is in
 `TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
@@ -349,6 +350,22 @@ the inertia group of `A` fixes every `N`-th root of unity, if `v N = 1`. -/
 theorem smul_eq_of_mem_inertiaGroup_of_pow_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
     (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
   simpa using IsFrob.smul_eq_pow_of_pow_eq_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) hN hζ
+
+/-- **Inertia fixes Kummer roots.** Let `σ` lie in the inertia group of `A` and `N` be a unit at
+`A`. If `y` has valuation `1` and `σ` fixes `y ^ N`, then `σ` fixes `y`: `σ y / y` is an `N`-th
+root of unity congruent to `1` modulo the maximal ideal of `A`. -/
+theorem smul_eq_of_mem_inertiaGroup_of_smul_pow_eq {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
+    (hN : A.valuation N = 1) {y : Ω} (hy : A.valuation y = 1) (hyN : σ • y ^ N = y ^ N) :
+    σ • y = y := by
+  have h1 := IsFrob.valuation_smul_sub_pow_lt_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) y hy.le
+  have hy0 : y ≠ 0 := fun h0 ↦ by simp [h0] at hy
+  have hζN : (σ • y / y) ^ N = 1 := by
+    rw [div_pow, ← smul_pow', hyN, div_self (pow_ne_zero _ hy0)]
+  have hζ1 : A.valuation (σ • y / y - 1) < 1 := by
+    rw [div_sub_one hy0, map_div₀, hy, div_one]
+    simpa using h1
+  have := A.valuation.eq_one_of_pow_eq_one_of_sub_one_lt_one hζN hN hζ1
+  rwa [div_eq_one_iff_eq hy0] at this
 
 /-- **The decomposition group fixes the roots of unity of order dividing `q - 1`.** If the prime
 `q` lies in the maximal ideal of `A` and `N ∣ q - 1`, every element of the decomposition group of
