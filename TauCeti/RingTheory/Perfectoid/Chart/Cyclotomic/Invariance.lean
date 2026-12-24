@@ -73,7 +73,7 @@ theorem z_mul_mu_dvd_map_sub_of_untilt_eq (ε : PreTilt (𝒪[C]) p)
     (hz : (g c.uniformizer).untilt = c.uniformizer.untilt)
     {s : WittVector p (PreTilt (𝒪[C]) p)} (hs : s ∈ c.S) :
     c.z * mu p ε ∣ WittVector.map g s - s := by
-  refine c.dvd_map_sub (WittVector.map g) (map_map_subtype_eq g hconst) ?_ hs
+  refine c.dvd_map_sub (WittVector.map g) (WittVector.map_map_subtype_eq _ g hconst) ?_ hs
   rw [c.z_def, map_teichmuller]
   exact PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq ε hε hz
 

@@ -32,9 +32,6 @@ for every `s ∈ S` whenever `δ ∣ σ z - z`. Consequently, any `τ : A →+* 
 * `TauCeti.Perfectoid.Chart.isAdicComplete_span_z`: `(z)`-adic completeness of `A_inf`, from the
   `(ϖ♭)`-adic completeness of `A♭` (the instance
   `TauCeti.Perfectoid.Chart.isAdicComplete_span_uniformizer`).
-* `TauCeti.Perfectoid.Chart.map_map_subtype_eq`: an endomorphism of `A♭` fixing
-  `frobeniusFixedSubring A♭ p f` pointwise induces an endomorphism of `A_inf` fixing `Λ`
-  pointwise.
 * `TauCeti.Perfectoid.Chart.dvd_map_sub`: if `σ : A_inf →+* A_inf` fixes `Λ` pointwise and
   `δ ∣ σ z - z`, then `δ ∣ σ s - s` for every `s ∈ S`.
 * `TauCeti.Perfectoid.Chart.map_fontaineTheta_eq_of_commute`,
@@ -70,18 +67,6 @@ theorem isAdicComplete_span_z :
   have hcoeff : c.uniformizer ∣ c.z.coeff 0 := by rw [c.z_def, teichmuller_coeff_zero]
   simpa [Set.pair_eq_singleton] using
     WittVector.isAdicComplete_span_pair_of_dvd_coeff_zero hcoeff hcoeff
-
-omit [IsAdicComplete (span {(p : A)}) A] in
-/-- If an endomorphism `g` of `A♭` fixes `frobeniusFixedSubring A♭ p f` pointwise, then
-`WittVector.map g` fixes the constants `Λ` pointwise. -/
-theorem map_map_subtype_eq (g : PreTilt A p →+* PreTilt A p)
-    (hconst : ∀ x : frobeniusFixedSubring (PreTilt A p) p f, g x = x)
-    (a : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)) :
-    WittVector.map g (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype a) =
-      WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype a := by
-  have hcomp : g.comp (frobeniusFixedSubring (PreTilt A p) p f).subtype =
-      (frobeniusFixedSubring (PreTilt A p) p f).subtype := RingHom.ext hconst
-  rw [← RingHom.comp_apply, ← WittVector.map_comp, hcomp]
 
 /-- **Divisibility along an endomorphism fixing constants.** If `σ : A_inf →+* A_inf` fixes the
 constants `Λ` pointwise and `δ ∣ σ z - z`, then `δ ∣ σ s - s` for every `s ∈ S`. -/
@@ -139,6 +124,6 @@ theorem map_fontaineTheta_eq (τ : A →+* A)
     {s : WittVector p (PreTilt A p)} (hs : s ∈ c.S) :
     τ (fontaineTheta A p s) = fontaineTheta A p s :=
   c.map_fontaineTheta_eq_of_commute τ (WittVector.map (PreTilt.map p τ))
-    (WittVector.theta_natural τ) (map_map_subtype_eq _ hconst) hz hs
+    (WittVector.theta_natural τ) (WittVector.map_map_subtype_eq _ _ hconst) hz hs
 
 end TauCeti.Perfectoid.Chart

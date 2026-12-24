@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension.Endomorphism
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Ideal.ActionCongruence
 import TauCeti.RingTheory.Perfectoid.Chart.Invariance
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
@@ -566,16 +567,12 @@ theorem algebraMap_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
   -- write `p ^ m y = s + δ w` with `s ∈ S` and `w ∈ S_B`, and apply `σ`
   obtain ⟨m, s, hs, w, -, h⟩ :=
     (c.eventually_exists_natCast_pow_mul_eq_add_mul hξ hE hδ hδξ hy).exists
-  obtain ⟨u, hu⟩ := hS s hs
-  obtain ⟨v, hv⟩ := dvd_sub_self_right.mp (hS δ hδ)
-  have h1 := congrArg σ h
-  simp only [map_mul, map_pow, map_natCast, map_add, hσ] at h1
-  have hu' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hu
-  have hv' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hv
-  simp only [map_mul, map_sub] at hu' hv'
-  refine ((BMaxPlus.isUnit_natCast p ε).pow m).dvd_mul_left.mp
-    ⟨algebraMap _ _ u + algebraMap _ _ v * σ w - w, ?_⟩
-  linear_combination h1 - h + hu' + σ w * hv'
+  refine dvd_map_sub_of_unit_mul_sub (w := algebraMap _ _ s) ?_
+    ((BMaxPlus.isUnit_natCast p ε).pow m) (by simp) ?_ ⟨w, by rw [h]; ring⟩
+  · rw [hσ]
+    exact map_dvd _ (dvd_sub_self_right.mp (hS δ hδ))
+  · rw [hσ, ← map_sub]
+    exact map_dvd _ (hS s hs)
 
 include hξ hE in
 /-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf` that

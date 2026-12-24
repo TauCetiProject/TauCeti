@@ -19,10 +19,10 @@ import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 Let `A` be a `p`-adically complete ring, `A_inf = W(A♭)`, `c` a chart over `A` whose `E` is
 associated to `ξ`, and `S_B ⊆ B⁺_max` its ring (`TauCeti.Perfectoid.Chart.SB`). Let `σ` be a ring
 endomorphism of `B⁺_max` that commutes with the Frobenius and extends a ring endomorphism `σW` of
-`A_inf` which fixes the constants of the chart, moves every element of `S` by a multiple of `E`,
-and satisfies `z ∣ σW z`. By `Chart.z_dvd_map_sub`, `z` divides `σ y - y` for `y ∈ S_B`; here this
-is sharpened to `z ν` for every `ν ∈ A_inf` that divides all `a` with `θ (φ ^ (m + 1) a) = 0` for
-all `m`.
+`A_inf` which fixes the constants of the chart and satisfies `E ∣ σW z - z` and `z ∣ σW z` (so
+that `σW` moves every element of `S` by a multiple of `E`). By `Chart.z_dvd_map_sub`, `z` divides
+`σ y - y` for `y ∈ S_B`; here this is sharpened to `z ν` for every `ν ∈ A_inf` that divides all
+`a` with `θ (φ ^ (m + 1) a) = 0` for all `m`.
 
 For a complete perfectoid field `C`, `ε ∈ 𝒪[C]♭` with `(ε ^ (1 / p))♯` a primitive `p`-th root of
 unity and `μ = [ε] - 1`, the element `ν = φ⁻¹(μ)` has this property, and the maps `σW` induced by
@@ -122,20 +122,21 @@ theorem dvd_of_map_sub_eq_z_mul (hp : (p : A) ∈ nonZeroDivisors A)
     (c.isUnit_algebraMap_fontaineTheta_iterate_frobeniusEquiv_z _).mul_right_eq_zero] at h2
   exact h2
 
-include hξ hE hS hσ in
+include hξ hE hσ in
 /-- Let `p` be a nonzerodivisor of `A` and let `σ` commute with the Frobenius of `B⁺_max` and
-extend a ring endomorphism `σW` of `A_inf` that fixes the constants of the chart, moves every
-`s ∈ S` by a multiple of `E`, and satisfies `z ∣ σW z`. Let `ν ∈ A_inf` divide every `a` with
+extend a ring endomorphism `σW` of `A_inf` that fixes the constants of the chart and satisfies
+`E ∣ σW z - z` and `z ∣ σW z`. Let `ν ∈ A_inf` divide every `a` with
 `θ (φ ^ (m + 1) a) = 0` for all `m`. Then `z ν ∣ σ y - y` for every `y ∈ S_B`. -/
 theorem z_mul_dvd_map_sub (hp : (p : A) ∈ nonZeroDivisors A) {ν : WittVector p (PreTilt A p)}
     (hν : ∀ a, (∀ m, fontaineTheta A p ((frobeniusEquiv p (PreTilt A p))^[m + 1] a) = 0) → ν ∣ a)
     (hconst : ∀ w, σW (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) =
       WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)
-    (hz : c.z ∣ σW c.z) (hφ : Function.Commute (BMaxPlus.frobenius p ε) σ) {y : BMaxPlus p ε}
-    (hy : y ∈ c.SB ε) :
+    (hEz : c.E ∣ σW c.z - c.z) (hz : c.z ∣ σW c.z)
+    (hφ : Function.Commute (BMaxPlus.frobenius p ε) σ) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (c.z * ν) ∣ σ y - y := by
   obtain ⟨b, hb⟩ := c.z_dvd_map_sub hξ hE hσ hconst hz hy
-  obtain ⟨d, rfl⟩ := c.dvd_of_map_sub_eq_z_mul hξ hE hS hσ hp hν hφ hy hb
+  obtain ⟨d, rfl⟩ := c.dvd_of_map_sub_eq_z_mul hξ hE
+    (fun s hs ↦ c.dvd_map_sub σW hconst hEz hs) hσ hp hν hφ hy hb
   exact ⟨d, by rw [hb, map_mul]; ring⟩
 
 end General
@@ -169,12 +170,11 @@ theorem z_mul_frobeniusEquiv_symm_mu_dvd_map_sub
   have := hε.neZero'
   exact c.z_mul_dvd_map_sub
     (ε.isSMulRegular_xi_of_untilt_ne_one (hε.ne_one (Fact.out : p.Prime).one_lt))
-    (c.associated_E_xi ε hε)
-    (fun s hs ↦ (dvd_mul_left c.E _).trans
-      (c.z_mul_frobeniusEquiv_symm_mu_mul_E_dvd_map_sub ε hε τ hconst hz hs))
-    hσ (mem_nonZeroDivisors_of_ne_zero (NeZero.ne _))
+    (c.associated_E_xi ε hε) hσ (mem_nonZeroDivisors_of_ne_zero (NeZero.ne _))
     (fun _ ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
-      ε hε ha) (map_map_subtype_eq _ hconst) hzz hφ hy
+      ε hε ha) (WittVector.map_map_subtype_eq _ _ hconst)
+    ((dvd_mul_left c.E _).trans
+      (c.z_mul_frobeniusEquiv_symm_mu_mul_E_dvd_map_sub ε hε τ hconst hz c.z_mem_S)) hzz hφ hy
 
 end PerfectoidField
 
