@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian
-import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import TauCeti.Geometry.Symplectic.Liouville.FloerNoEscape
 import TauCeti.Topology.FiberBundle.Separation
 
@@ -35,13 +34,13 @@ depend only on `x`, `H` and `J`.
   type, then `‖p‖ ≤ R` along `u` as soon as this holds along `x`
   (`TauCeti.CotangentBundle.norm_snd_le_of_tendsto_halfCylinder_end`).
 * **Energy.** `λ` vanishes on the zero section, so `E(u) = A_H(x) + ∫₀¹ H(t, u(b, t)) dt`
-  (`TauCeti.CotangentBundle.setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero`), and
+  (`TauCeti.CotangentBundle.setLIntegral_floerEnergyDensity_Iic_eq_of_boundary_snd_eq_zero`), and
   `E(u) ≤ A_H(x) + C` if `H ≤ C` on the zero section
-  (`TauCeti.CotangentBundle.setLIntegral_Iic_floerEnergyDensity_le_of_boundary_snd_eq_zero`).
+  (`TauCeti.CotangentBundle.setLIntegral_floerEnergyDensity_Iic_le_of_boundary_snd_eq_zero`).
 * **Action.** `-∫₀¹ H(t, u(b, t)) dt ≤ A_H(x)`
   (`TauCeti.CotangentBundle.neg_integral_boundary_le_of_boundary_snd_eq_zero`), with equality only
   if `u(s, t) = u(b, t)`
-  (`TauCeti.CotangentBundle.apply_eq_apply_boundary_of_boundary_snd_eq_zero`).
+  (`TauCeti.CotangentBundle.apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral`).
 
 As in `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.ExactLagrangian`, a half-cylinder is given as
 the restriction to `s ≤ b` of a `C²` map of the plane of period one in `t`.
@@ -70,37 +69,6 @@ variable {E HM : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 
 /-! ### Confinement -/
 
-omit [FiniteDimensional ℝ E] in
-/-- The Floer equation `∂_s u + J (∂_t u - X) = 0` on `ℝ × ℝ`, read in the complex coordinate as
-`∂_t u = J ∂_s u + X`. -/
-private theorem mfderiv_comp_equivRealProdCLM_I_eq
-    {J : SmoothAlmostComplexStructure (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)} {w : ℂ}
-    {X : (y : CotangentBundle I M) → TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) y}
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u (Complex.equivRealProdCLM w))
-    (hfloer : mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u (Complex.equivRealProdCLM w)
-        stdComplexLineReal + J (u (Complex.equivRealProdCLM w))
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u (Complex.equivRealProdCLM w)
-            stdComplexLineImag - X (u (Complex.equivRealProdCLM w))) = 0) :
-    mfderiv 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ∘ Complex.equivRealProdCLM) w (Complex.I : ℂ) =
-      J ((u ∘ Complex.equivRealProdCLM) w)
-          (mfderiv 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ∘ Complex.equivRealProdCLM) w (1 : ℂ)) +
-        X ((u ∘ Complex.equivRealProdCLM) w) := by
-  have h := (hu.hasMFDerivAt.comp w
-    (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt).mfderiv
-  -- The derivative of the composite applies the derivative of `u` to the image of the vector, by
-  -- definition.
-  have hd (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (u ∘ Complex.equivRealProdCLM) w v =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u (Complex.equivRealProdCLM w)
-        (Complex.equivRealProdCLM v) := congrArg (fun L ↦ L v) h
-  rw [hd, hd, equivRealProdCLM_one, equivRealProdCLM_I]
-  set A := mfderiv 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) u (Complex.equivRealProdCLM w)
-    stdComplexLineReal
-  -- Apply `J` to the equation and use `J² = -1`.
-  have h' := congrArg (J.almostComplexStructureAt (u (Complex.equivRealProdCLM w))) hfloer
-  simp only [← J.almostComplexStructureAt_apply] at h' ⊢
-  rw [map_add, AlmostComplexStructure.apply_apply, map_zero, ← sub_eq_add_neg, sub_eq_zero] at h'
-  exact sub_eq_iff_eq_add.1 h'.symm
-
 section Confinement
 
 variable [I.Boundaryless] [CompactSpace M] [T2Space M]
@@ -109,21 +77,21 @@ variable [I.Boundaryless] [CompactSpace M] [T2Space M]
 
 /-- **Floer half-cylinders with boundary in `{‖p‖ ≤ R}` are confined to `{‖p‖ ≤ R}`.** Let `M` be a
 closed Riemannian manifold, `R ≥ 1`, and `H` a time-dependent Hamiltonian on `T*M` which for
-`‖p‖ > R` is `H_t(q, p) = φ(‖p‖) + d(t)` for a `C²` function `φ`, for instance linear in `‖p‖`. Let
-`J_z` be almost complex structures on `T*M` which for `‖p‖ > R` are of contact type,
-`d‖p‖ ∘ J_z = λ`, and tamed by `ω = -dλ`. Let `u` be a `C²` map, `1`-periodic in its second
-coordinate, solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_t}(u)) = 0` for `s < b`. If
-`‖p‖ ≤ R` along the boundary loop `u(b, ·)`, in particular if this loop lies on the zero section,
-and the loops `u(s, ·)` converge to a loop `x` in `{‖p‖ ≤ R}` as `s → -∞`, then `‖p‖ ≤ R` along `u`
-for all `s ≤ b`. -/
+`‖p‖ > R` is `H_t(q, p) = φ(‖p‖) + d(t)` for a `C²` function `φ`, for instance linear in `‖p‖`. For
+`z = (s, t)` with `s ≤ b`, let `J_z` be almost complex structures on `T*M` which for `‖p‖ > R` are
+of contact type, `d‖p‖ ∘ J_z = λ`, and tamed by `ω = -dλ`. Let `u` be a `C²` map, `1`-periodic in
+its second coordinate, solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_t}(u)) = 0` for
+`s < b`. If `‖p‖ ≤ R` along the boundary loop `u(b, ·)`, in particular if this loop lies on the zero
+section, and the loops `u(s, ·)` converge to a loop `x` in `{‖p‖ ≤ R}` as `s → -∞`, then `‖p‖ ≤ R`
+along `u` for all `s ≤ b`. -/
 theorem norm_snd_le_of_tendsto_halfCylinder_end
     {J : ℝ × ℝ → SmoothAlmostComplexStructure (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M)}
     {R : ℝ} (hR : 1 ≤ R) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {d : ℝ → ℝ}
     (hK : ∀ t (y : CotangentBundle I M), R < ‖y.snd‖ → H t y = φ ‖y.snd‖ + d t)
-    (hcontact : ∀ w (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
+    (hcontact : ∀ w (y : CotangentBundle I M), w.1 ≤ b → R < ‖y.snd‖ → ∀ v,
       mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (fun z : CotangentBundle I M ↦ ‖z.snd‖) y (J w y v) =
         (liouvilleForm I M).val y ![v])
-    (htame : ∀ w (y : CotangentBundle I M), R < ‖y.snd‖ → ∀ v,
+    (htame : ∀ w (y : CotangentBundle I M), w.1 ≤ b → R < ‖y.snd‖ → ∀ v,
       0 ≤ (symplecticForm I M).eval₂ y v (J w y v))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
@@ -152,7 +120,8 @@ theorem norm_snd_le_of_tendsto_halfCylinder_end
   have hbound := hW.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp hZ
     (J := fun w ↦ J (Complex.equivRealProdCLM w)) (u := u ∘ Complex.equivRealProdCLM)
     (K := fun w ↦ H w.im) (b := fun w ↦ d w.im) (σ := b) (p := x) hR hφ
-    (fun w y hy ↦ ?_) (fun w y hy v ↦ ?_) (fun w y hy v ↦ htame _ y (hlt hy) v)
+    (fun w y _ hy ↦ ?_) (fun w y hw hy v ↦ ?_)
+    (fun w y hw hy v ↦ htame _ y (by simpa using hw) (hlt hy) v)
     (fun w _ ↦ ?_) (hu.continuous.comp (by fun_prop)).continuousOn (fun w _ _ ↦ ?_)
     (fun w hw _ ↦ ?_) (fun w hw ↦ ?_) (fun t ht ↦ hle (hx t ht)) (fun t ht ↦ ?_)
     (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
@@ -165,12 +134,11 @@ theorem norm_snd_le_of_tendsto_halfCylinder_end
         fun z ↦ ‖z.snd‖ := Filter.mem_of_superset
       ((isOpen_lt continuous_const continuous_norm_snd).mem_nhds (hlt hy)) fun q hq ↦ by
         exact (hr q).trans (max_eq_right (hR.trans (le_of_lt hq)))
-    rw [hev.mvfderiv_eq, hcontact _ y (hlt hy)]
+    rw [hev.mvfderiv_eq, hcontact _ y (by simpa using hw) (hlt hy)]
     simp
   · simpa using hper (Complex.equivRealProdCLM w)
   · exact (hu _).comp w Complex.equivRealProdCLM.contDiff.contMDiff.contMDiffAt
-  · exact mfderiv_comp_equivRealProdCLM_I_eq ((hu _).mdifferentiableAt two_ne_zero)
-      (hfloer _ (by simpa using hw))
+  · exact mfderiv_comp_equivRealProdCLM_I_eq (hfloer _ (by simpa using hw))
   · obtain ⟨t, ht, hut⟩ := hbper.exists_mem_Ico₀ one_pos w.im
     refine hle ?_
     have h : (u ∘ Complex.equivRealProdCLM) w = u (b, t) := by
@@ -206,7 +174,7 @@ by `ω = -dλ`. If the loops `u(s, ·)` converge in `C¹` to a loop `x` as `s �
 loop `u(b, ·)` lies on the zero section, then
 
 `E(u) = ∫_x λ - ∫₀¹ H(t, x(t)) dt + ∫₀¹ H(t, u(b, t)) dt`. -/
-theorem setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero
+theorem setLIntegral_floerEnergyDensity_Iic_eq_of_boundary_snd_eq_zero
     (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
@@ -229,17 +197,17 @@ theorem setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero
         ∫ t in 0..1, H t (u (b, t))) := by
   obtain ⟨c, hc, hc₀₁, hbc⟩ := exists_loop_eq_zeroSection (hu.of_le one_le_two) hper hb
   have h := isSymplectic_symplecticForm.isNondegenerate
-    |>.setLIntegral_Iic_floerEnergyDensity_eq_of_mpullback_eq mextDeriv_neg_liouvilleForm hH hu hper
+    |>.setLIntegral_floerEnergyDensity_Iic_eq_of_mpullback_eq mextDeriv_neg_liouvilleForm hH hu hper
       J hJ hfloer hlim (mdifferentiable_zeroSection ℝ _) contMDiff_const
       mpullback_zeroSection_neg_liouvilleForm hc hc₀₁ hbc
   rwa [NegMemClass.coe_neg, pathIntegral_neg, neg_neg] at h
 
 /-- **A uniform energy bound for Floer half-cylinders with boundary on the zero section.** Under the
 hypotheses of
-`TauCeti.CotangentBundle.setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero`, if
+`TauCeti.CotangentBundle.setLIntegral_floerEnergyDensity_Iic_eq_of_boundary_snd_eq_zero`, if
 `H(t, q, 0) ≤ C` for all `t ∈ [0, 1]` and `q`, then the energy of `u` over the half-strip is at most
 `∫_x λ - ∫₀¹ H(t, x(t)) dt + C`, which depends on `u` only through its asymptotic loop `x`. -/
-theorem setLIntegral_Iic_floerEnergyDensity_le_of_boundary_snd_eq_zero
+theorem setLIntegral_floerEnergyDensity_Iic_le_of_boundary_snd_eq_zero
     (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
@@ -264,14 +232,14 @@ theorem setLIntegral_Iic_floerEnergyDensity_le_of_boundary_snd_eq_zero
         C) := by
   obtain ⟨c, hc, hc₀₁, hbc⟩ := exists_loop_eq_zeroSection (hu.of_le one_le_two) hper hb
   have h := isSymplectic_symplecticForm.isNondegenerate
-    |>.setLIntegral_Iic_floerEnergyDensity_le_of_mpullback_eq mextDeriv_neg_liouvilleForm hH hu hper
+    |>.setLIntegral_floerEnergyDensity_Iic_le_of_mpullback_eq mextDeriv_neg_liouvilleForm hH hu hper
       J hJ hfloer hlim (mdifferentiable_zeroSection ℝ _) contMDiff_const
       mpullback_zeroSection_neg_liouvilleForm hc hc₀₁ hbc hC
   rwa [NegMemClass.coe_neg, pathIntegral_neg, neg_neg] at h
 
 /-- **The action estimate for Floer half-cylinders with boundary on the zero section.** Under the
 hypotheses of
-`TauCeti.CotangentBundle.setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero`, the action
+`TauCeti.CotangentBundle.setLIntegral_floerEnergyDensity_Iic_eq_of_boundary_snd_eq_zero`, the action
 `-∫₀¹ H(t, u(b, t)) dt` of the boundary loop is at most the action
 `∫_x λ - ∫₀¹ H(t, x(t)) dt` of the asymptotic loop. -/
 theorem neg_integral_boundary_le_of_boundary_snd_eq_zero
@@ -301,10 +269,10 @@ theorem neg_integral_boundary_le_of_boundary_snd_eq_zero
   rwa [NegMemClass.coe_neg, pathIntegral_neg, neg_neg] at h
 
 /-- **Floer half-cylinders of extremal action stay in the zero section.** Under the hypotheses of
-`TauCeti.CotangentBundle.setLIntegral_Iic_floerEnergyDensity_eq_of_boundary_snd_eq_zero`, if the
+`TauCeti.CotangentBundle.setLIntegral_floerEnergyDensity_Iic_eq_of_boundary_snd_eq_zero`, if the
 action of the asymptotic loop `x` is at most the action `-∫₀¹ H(t, u(b, t)) dt` of the boundary
 loop, so that the two are equal, then `u(s, t) = u(b, t)` on the half-strip. -/
-theorem apply_eq_apply_boundary_of_boundary_snd_eq_zero
+theorem apply_eq_apply_boundary_of_boundary_snd_eq_zero_of_le_neg_integral
     (hH : ContMDiff (𝓘(ℝ).prod (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) 𝓘(ℝ) 1 (uncurry H))
     (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
@@ -326,8 +294,8 @@ theorem apply_eq_apply_boundary_of_boundary_snd_eq_zero
     {s t : ℝ} (hs : s ≤ b) (ht : t ∈ Icc (0 : ℝ) 1) : u (s, t) = u (b, t) := by
   obtain ⟨c, hc, hc₀₁, hbc⟩ := exists_loop_eq_zeroSection (hu.of_le one_le_two) hper hb
   exact isSymplectic_symplecticForm.isNondegenerate
-    |>.apply_eq_apply_boundary_of_mpullback_eq mextDeriv_neg_liouvilleForm hH hu hper
-      J hJ hfloer hlim (mdifferentiable_zeroSection ℝ _) contMDiff_const
+    |>.apply_eq_apply_boundary_of_mpullback_eq_of_le_neg_integral mextDeriv_neg_liouvilleForm hH hu
+      hper J hJ hfloer hlim (mdifferentiable_zeroSection ℝ _) contMDiff_const
       mpullback_zeroSection_neg_liouvilleForm hc hc₀₁ hbc
       (by rwa [NegMemClass.coe_neg, pathIntegral_neg, neg_neg]) hs ht
 

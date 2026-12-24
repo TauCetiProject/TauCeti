@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.Liouville.RadialHamiltonian
 public import TauCeti.Geometry.Symplectic.Manifold.FloerMaximumPrinciple
 import TauCeti.Analysis.Complex.HorizontalStrip
@@ -82,6 +83,9 @@ homology of `T*Q` to the homology of the free loop space of `Q`.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`,
   `liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp` in the same namespace:
   the statements for half-cylinders with boundary circle in `{r ≤ R}`.
+* `TauCeti.mfderiv_comp_equivRealProdCLM_I_eq`: a solution `u : ℝ × ℝ → M` of the Floer equation
+  `∂_s u + J (∂_t u - X) = 0` solves `∂ₜu = J ∂ₛu + X` in the complex coordinate, the form of the
+  equation used here.
 * `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul`:
   the common core, for any Hamiltonians whose vector fields on `{r > R}` along the cylinder are
   multiples `c(w) X_r` with `k ∂ₛ(r ∘ u) ≤ ∂ₛc` for a `k` bounded on bands.
@@ -101,6 +105,50 @@ open Set Complex Filter
 open scoped Manifold Topology
 
 namespace TauCeti
+
+section FloerEquation
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
+
+/-- **The Floer equation in the complex coordinate.** If `u : ℝ × ℝ → M` solves the Floer equation
+`∂_s u + J (∂_t u - X) = 0` at `(ℜ w, ℑ w)`, for an almost complex structure `J` and a vector field
+`X`, then `u ∘ (ℜ, ℑ)` solves `∂_t u = J ∂_s u + X` at `w`, the form of the Floer equation in the
+no-escape theorems below. Derivatives are those of Mathlib's `mfderiv`, zero where `u` is not
+differentiable. -/
+theorem mfderiv_comp_equivRealProdCLM_I_eq {J : SmoothAlmostComplexStructure I M}
+    {u : ℝ × ℝ → M} {w : ℂ} {X : (y : M) → TangentSpace I y}
+    (hfloer : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal +
+      J (u (Complex.equivRealProdCLM w))
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineImag -
+          X (u (Complex.equivRealProdCLM w))) = 0) :
+    mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (Complex.I : ℂ) =
+      J ((u ∘ Complex.equivRealProdCLM) w)
+          (mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w (1 : ℂ)) +
+        X ((u ∘ Complex.equivRealProdCLM) w) := by
+  -- The derivative of the composite applies the derivative of `u` to the image of the vector. If
+  -- `u` is not differentiable, neither is the composite, and both derivatives vanish.
+  have hd (v : ℂ) : mfderiv 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w v =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) (Complex.equivRealProdCLM v) := by
+    by_cases hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w)
+    · exact congrArg (fun L ↦ L v) (hu.hasMFDerivAt.comp w
+        (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt).mfderiv
+    · have hu' : ¬MDifferentiableAt 𝓘(ℝ, ℂ) I (u ∘ Complex.equivRealProdCLM) w := fun h ↦ by
+        refine hu ?_
+        rw [← Complex.equivRealProdCLM.symm_apply_apply w] at h
+        simpa [Function.comp_def] using h.comp (Complex.equivRealProdCLM w)
+          (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).mdifferentiableAt
+      rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
+      rfl
+  rw [hd, hd, equivRealProdCLM_one, equivRealProdCLM_I]
+  set A := mfderiv 𝓘(ℝ, ℝ × ℝ) I u (Complex.equivRealProdCLM w) stdComplexLineReal
+  -- Apply `J` to the equation and use `J² = -1`.
+  have h' := congrArg (J.almostComplexStructureAt (u (Complex.equivRealProdCLM w))) hfloer
+  simp only [← J.almostComplexStructureAt_apply] at h' ⊢
+  rw [map_add, AlmostComplexStructure.apply_apply, map_zero, ← sub_eq_add_neg, sub_eq_zero] at h'
+  exact sub_eq_iff_eq_add.1 h'.symm
+
+end FloerEquation
 
 namespace IsLiouvilleCompletion
 
@@ -394,6 +442,18 @@ private theorem exists_cylinder_extension {r : M → ℝ} {R σ : ℝ} {p : ℝ 
     rw [hvσ _ (by simp), hvσ _ (by simpa using hs)]
     simp
 
+/-- A retraction `c` of `ℂ` onto the half-plane `ℜ w ≤ σ`, such as `w ↦ min (ℜ w) σ + i ℑ w`. It is
+the identity near each point with `ℜ w < σ`. -/
+private theorem exists_retraction_re_le (σ : ℝ) :
+    ∃ c : ℂ → ℂ, (∀ w, (c w).re ≤ σ) ∧ (∀ w, w.re ≤ σ → c w = w) ∧
+      ∀ w : ℂ, w.re < σ → c =ᶠ[𝓝 w] id := by
+  refine ⟨fun w ↦ (min w.re σ : ℝ) + w.im * Complex.I, fun w ↦ by simp, fun w hw ↦ ?_,
+    fun w hw ↦ Filter.mem_of_superset ((isOpen_lt continuous_re continuous_const).mem_nhds hw)
+      fun y hy ↦ ?_⟩
+  · simp only [min_eq_left hw, re_add_im]
+  · simp only [mem_ofPred_eq, id_eq]
+    rw [min_eq_left (le_of_lt hy), re_add_im]
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- The Floer equation at a point only depends on the map near that point. -/
 private theorem floer_eq_congr_of_eventuallyEq {v : ℂ → M} {z : ℂ} (hv : v =ᶠ[𝓝 z] u)
@@ -410,9 +470,9 @@ private theorem floer_eq_congr_of_eventuallyEq {v : ℂ → M} {z : ℂ} (hv : v
   exact key _ hv.eq_of_nhds
 
 /-- **No escape for Floer half-cylinders of Hamiltonians linear at infinity.** Let `r` be the radial
-coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, let `K_w = a(w) r + b(w)` on
-`{r > R}`, and let `J_w` be a family of almost complex structures which on `{r > R}` are of contact
-type, `dr ∘ J_w = -α`, and tamed by `ω`.
+coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and for `ℜ w ≤ σ` let
+`K_w = a(w) r + b(w)` on `{r > R}` and let `J_w` be almost complex structures which on `{r > R}` are
+of contact type, `dr ∘ J_w = -α`, and tamed by `ω`.
 
 Let `u` be a half-cylinder `(-∞, σ] × (ℝ ⧸ ℤ) → M`, a continuous map on `ℜ z ≤ σ` of period `I`.
 Suppose that at the points `w` with `ℜ w < σ` which it maps into `{r > R}`, `u` is `C²` and solves
@@ -422,11 +482,12 @@ Lagrangian in `{r ≤ R}`, and as `s → -∞` the loops `t ↦ u (s + i t)` con
 `t ∈ [0, 1]`, to a loop `p` in `{r ≤ R}`, then `u` maps the whole half-cylinder into `{r ≤ R}`. -/
 theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) {R σ : ℝ} (hR : 1 ≤ R) {p : ℝ → M}
-    (hK : ∀ w x, R < liouvilleRadialCoordinate Z W x →
+    (hK : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x →
       K w x = a w * liouvilleRadialCoordinate Z W x + b w)
-    (hJ : ∀ w x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+    (hJ : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
       mvfderiv I (liouvilleRadialCoordinate Z W) x (J w x v) = -α.val x ![v])
-    (htame : ∀ w x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J w x v))
+    (htame : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      0 ≤ ω.eval₂ x v (J w x v))
     (hper : ∀ z : ℂ, z.re ≤ σ → u (z + Complex.I) = u z)
     (hcont : ContinuousOn u {z | z.re ≤ σ})
     (hu : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
@@ -441,29 +502,40 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end (h : IsLiouvill
     (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
       (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) {z : ℂ} (hz : z.re ≤ σ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
-  -- Extend `u` by its boundary circle to a cylinder, and apply the statement for cylinders.
+  -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `a`, `b` through a retraction
+  -- onto the half-plane; then apply the statement for cylinders.
   obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
+  obtain ⟨c, hcre, hcw, hcev⟩ := exists_retraction_re_le σ
   rw [← hvu z hz]
-  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends h hZ hR hK hJ htame hvper
+  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends (J := J ∘ c) (K := K ∘ c)
+    (a := a ∘ c) (b := b ∘ c) h hZ hR (fun w x hx ↦ hK (c w) x (hcre w) hx)
+    (fun w x hx ↦ hJ (c w) x (hcre w) hx) (fun w x hx ↦ htame (c w) x (hcre w) hx) hvper
     ((h.continuous_liouvilleRadialCoordinate hZ).comp hvc)
     (fun w hw ↦ (hu w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq (hv w hw).2.2)
-    (fun w hw ↦ floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1))
-    (fun w hw ↦ ha w (hv w hw).1 (hv w hw).2.1) (fun w hw ↦ has w (hv w hw).1 (hv w hw).2.1) hp
+    (fun w hw ↦ by
+      simpa only [Function.comp_apply, hcw w (hv w hw).1.le] using
+        floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1))
+    (fun w hw ↦ (ha w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq
+      ((hcev w (hv w hw).1).fun_comp a))
+    (fun w hw ↦ by
+      rw [((hcev w (hv w hw).1).fun_comp a).fderiv_eq]
+      exact has w (hv w hw).1 (hv w hw).2.1) hp
     (fun t _ ↦ hσ _ (by simp)) hbot htop z
 
 /-- **No escape for Floer half-cylinders of radial Hamiltonians.** Under the hypotheses of
 `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end`, suppose
-instead that on `{r > R}` the Hamiltonians are `K_w = φ ∘ r + b(w)` for one `C²` function
-`φ : ℝ → ℝ`, which need not be linear, monotone, convex or concave. Then `u` maps the whole
+instead that on `{r > R}` the Hamiltonians are `K_w = φ ∘ r + b(w)` for `ℜ w ≤ σ`, for one `C²`
+function `φ : ℝ → ℝ`, which need not be linear, monotone, convex or concave. Then `u` maps the whole
 half-cylinder into `{r ≤ R}`. -/
 theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp
     (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) {R σ : ℝ}
     (hR : 1 ≤ R) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 2 φ) {p : ℝ → M}
-    (hK : ∀ w x, R < liouvilleRadialCoordinate Z W x →
+    (hK : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x →
       K w x = φ (liouvilleRadialCoordinate Z W x) + b w)
-    (hJ : ∀ w x, R < liouvilleRadialCoordinate Z W x → ∀ v,
+    (hJ : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
       mvfderiv I (liouvilleRadialCoordinate Z W) x (J w x v) = -α.val x ![v])
-    (htame : ∀ w x, R < liouvilleRadialCoordinate Z W x → ∀ v, 0 ≤ ω.eval₂ x v (J w x v))
+    (htame : ∀ w x, w.re ≤ σ → R < liouvilleRadialCoordinate Z W x → ∀ v,
+      0 ≤ ω.eval₂ x v (J w x v))
     (hper : ∀ z : ℂ, z.re ≤ σ → u (z + Complex.I) = u z)
     (hcont : ContinuousOn u {z | z.re ≤ σ})
     (hu : ∀ z : ℂ, z.re < σ → R < liouvilleRadialCoordinate Z W (u z) →
@@ -476,13 +548,19 @@ theorem liouvilleRadialCoordinate_le_of_tendsto_halfCylinder_end_of_eq_comp
     (hup : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
       (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (p t))) {z : ℂ} (hz : z.re ≤ σ) :
     liouvilleRadialCoordinate Z W (u z) ≤ R := by
-  -- Extend `u` by its boundary circle to a cylinder, and apply the statement for cylinders.
+  -- Extend `u` by its boundary circle to a cylinder, and `J`, `K`, `b` through a retraction onto
+  -- the half-plane; then apply the statement for cylinders.
   obtain ⟨v, hvc, hvper, hvu, hv, hbot, htop⟩ := exists_cylinder_extension hper hcont hσ hup
+  obtain ⟨c, hcre, hcw, -⟩ := exists_retraction_re_le σ
   rw [← hvu z hz]
-  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp h hZ hR hφ hK hJ htame
-    hvper ((h.continuous_liouvilleRadialCoordinate hZ).comp hvc)
+  exact liouvilleRadialCoordinate_le_of_tendsto_cylinder_ends_of_eq_comp (J := J ∘ c)
+    (K := K ∘ c) (b := b ∘ c) h hZ hR hφ (fun w x hx ↦ hK (c w) x (hcre w) hx)
+    (fun w x hx ↦ hJ (c w) x (hcre w) hx) (fun w x hx ↦ htame (c w) x (hcre w) hx) hvper
+    ((h.continuous_liouvilleRadialCoordinate hZ).comp hvc)
     (fun w hw ↦ (hu w (hv w hw).1 (hv w hw).2.1).congr_of_eventuallyEq (hv w hw).2.2)
-    (fun w hw ↦ floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1)) hp
+    (fun w hw ↦ by
+      simpa only [Function.comp_apply, hcw w (hv w hw).1.le] using
+        floer_eq_congr_of_eventuallyEq (hv w hw).2.2 (hF w (hv w hw).1 (hv w hw).2.1)) hp
     (fun t _ ↦ hσ _ (by simp)) hbot htop z
 
 end IsLiouvilleCompletion
