@@ -41,6 +41,8 @@ linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (
 
 ## Main results
 
+* `TauCeti.PELData.ThetaFamily.Object.TorusModel.eq_liftHom`: the linear lift is the only
+  `ℂ`-linear map with `e' (F v) = ψ (e v)`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.riemannForm_liftHom`: the linear lift pulls
   `E_B'` back to `r E_B`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_matrix_of_hom`: homomorphisms of modelled
@@ -82,11 +84,23 @@ models: the `ℂ`-linear map with `e' (F v) = ψ (e v)`. -/
 noncomputable def liftHom : V →ₗ[ℂ] V' :=
   m.isUniformization.linearLift m'.isUniformization ψ
 
+/-- The linear lift of `ψ` is that of the uniformizations of the two models. -/
+theorem liftHom_def :
+    m.liftHom m' ψ = m.isUniformization.linearLift m'.isUniformization ψ :=
+  (rfl)
+
 /-- The linear lift covers `ψ`: `e' (F v) = ψ (e v)`. -/
 @[simp]
 theorem expMap_liftHom_val (v : V) :
     (m'.expMap (m.liftHom m' ψ v)).toMul.val = (m.expMap v).toMul.val ≫ ψ.left := by
   rw [liftHom, IsUniformization.apply_linearLift, toMul_ofMul, map_val]
+
+/-- The linear lift is the only `ℂ`-linear map that covers `ψ`. -/
+theorem eq_liftHom {F : V →ₗ[ℂ] V'}
+    (hF : ∀ v, (m'.expMap (F v)).toMul.val = (m.expMap v).toMul.val ≫ ψ.left) :
+    F = m.liftHom m' ψ :=
+  m'.isUniformization.linearMap_ext fun v ↦ Additive.toMul.injective <| Subtype.ext <| by
+    rw [hF, expMap_liftHom_val]
 
 /-- The complex point of `x'` at `F w` is the image under `ψ` of the complex point of `x` at
 `w`. -/

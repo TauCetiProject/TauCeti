@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
 public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
-import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 
 /-!
 # Theta families
@@ -51,8 +50,8 @@ class has the class laws of `D`, and over a local ring its coordinates form a th
   `TauCeti.PELData.ThetaFamily.Object.separatesPointsOver`,
   `TauCeti.PELData.ThetaFamily.Object.exists_isThetaStructure`: the laws of a family pass to its
   objects.
-* `TauCeti.PELData.ThetaFamily.Object.pullback_action_add_one_mk`: over a local ring, the class
-  law at the identity point reads `c ^ 2 * β^* c = (β + 1)^* c`.
+* `TauCeti.PELData.ThetaFamily.Object.specMap_ofHom_baseHom`: the structure map of an object `x`
+  over `Spec R` induces the morphism `x ≫ τ` to `Spec 𝓞_E`.
 
 ## Implementation notes
 
@@ -249,31 +248,6 @@ theorem hasClassLaws (x : X.Object T) :
   rw [LineBundleClass.pullback_mk] at h
   exact h
 
-/-- The class law at the identity point: `c ^ 2 * β^* c = (β + 1)^* c` for the class `c` of the
-line bundle of an object over a local ring, as the Picard group of the base is trivial. -/
-theorem pullback_action_add_one_mk {B : Type u} [CommRing B] [IsLocalRing B]
-    (x : X.Object (Spec (.of B))) :
-    LineBundleClass.pullback (x.datum.action (D.beta + 1)).asHom.hom.hom.hom.left
-        (LineBundleClass.mk x.datum.lineBundle) =
-      LineBundleClass.mk x.datum.lineBundle * LineBundleClass.mk x.datum.lineBundle *
-        LineBundleClass.pullback (x.datum.action D.beta).asHom.hom.hom.hom.left
-          (LineBundleClass.mk x.datum.lineBundle) := by
-  have h := x.hasClassLaws.pullback_eq (𝟙 x.datum.toOver)
-  have h1 : LineBundleClass.pullback (1 : x.datum.toOver ⟶ x.datum.toOver).left
-      (LineBundleClass.mk x.datum.lineBundle) = 1 := by
-    rw [LineBundleClass.pullback_one_point_eq,
-      Subsingleton.elim (α := LineBundleClass (Spec (.of B))) (LineBundleClass.pullback _ _) 1,
-      LineBundleClass.pullback_one]
-  have hadd : (x.datum.action (D.beta + 1)).asHom.hom.hom.hom =
-      (x.datum.action D.beta).asHom.hom.hom.hom * 𝟙 x.datum.toOver := by
-    rw [map_add, map_one, End.add_asHom, CommGrp.add_hom_hom_hom, End.one_asHom]
-    -- the sum of homomorphisms of commutative group objects is the pointwise product
-    rfl
-  rw [LineBundleClass.pairing_def, h1, Category.id_comp, Over.id_left,
-    LineBundleClass.pullback_id] at h
-  rw [mul_one, mul_one, eq_mul_inv_iff_mul_eq, eq_mul_inv_iff_mul_eq] at h
-  rw [hadd, h]
-
 /-- The coordinates of an object separate the points of its abelian scheme over `T`. -/
 theorem separatesPointsOver (x : X.Object T) :
     x.datum.lineBundle.SeparatesPointsOver x.datum.coordinate x.datum.toOver.hom :=
@@ -329,6 +303,31 @@ noncomputable def baseHom {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))
 theorem baseHom_apply {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) (c : 𝓞 E) :
     x.baseHom c = (Spec.preimage (x ≫ τ)).hom c :=
   (rfl)
+
+/-- The structure map of an object `x` over `Spec R` induces the morphism `x ≫ τ`. -/
+@[simp]
+theorem specMap_ofHom_baseHom {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) :
+    Spec.map (CommRingCat.ofHom x.baseHom) = x ≫ τ :=
+  Spec.map_preimage (x ≫ τ)
+
+/-- Two objects over `Spec R` have the same structure map exactly when they lie over the same point
+of `Spec 𝓞_E`. -/
+theorem baseHom_eq_baseHom_iff {R : Type u} [CommRing R] {x₁ x₂ : X.Object (Spec (.of R))} :
+    x₁.baseHom = x₂.baseHom ↔ x₁ ≫ τ = x₂ ≫ τ := by
+  rw [← specMap_ofHom_baseHom, ← specMap_ofHom_baseHom, Spec.map_inj]
+  exact ⟨congrArg CommRingCat.ofHom, congrArg CommRingCat.Hom.hom⟩
+
+/-- The structure map of the pull-back of an object along `φ : R →+* R'` is that of the object
+followed by `φ`. -/
+@[simp]
+theorem baseHom_specMap_comp {R R' : Type u} [CommRing R] [CommRing R']
+    (x : X.Object (Spec (.of R))) (φ : R →+* R') :
+    baseHom (X := X) (Spec.map (CommRingCat.ofHom φ) ≫ x) = φ.comp x.baseHom := by
+  have h : Spec.map (CommRingCat.ofHom (baseHom (X := X) (Spec.map (CommRingCat.ofHom φ) ≫ x))) =
+      Spec.map (CommRingCat.ofHom (φ.comp x.baseHom)) := by
+    rw [specMap_ofHom_baseHom, CommRingCat.ofHom_comp, Spec.map_comp, specMap_ofHom_baseHom,
+      Category.assoc]
+  exact congrArg CommRingCat.Hom.hom (Spec.map_injective h)
 
 /-- **Pull-back of sections of objects.** A section of the abelian scheme of an object `x` over
 `T` pulls back along `b : T' ⟶ T` to a section of the abelian scheme of the object `b ≫ x`. -/

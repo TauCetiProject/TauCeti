@@ -118,13 +118,7 @@ theorem isHomogeneousCoordinates_appLE_sectionRatio {T : Scheme.{u}} {x : T ⟶ 
     rw [← hv.preimage_nonvanishingLocus i]
     exact hx (TopologicalSpace.Opens.mem_top t)
   convert hv.units_mul hvi.unit⁻¹ using 2 with j
-  rw [hv.apply_eq_appLE_mul hx (r := L.sectionRatio s i j) (i := i) (j := j)
-    (by
-      -- `homOfLE le_top` and `leTop` are equal morphisms of a preorder
-      have := (L.sectionRatio_smul s i j).symm
-      rw [sectionOnNonvanishing_def, sectionOnNonvanishing_def] at this
-      exact this), mul_left_comm,
-    IsUnit.val_inv_mul, mul_one]
+  rw [hv.apply_eq_appLE_sectionRatio_mul hx j, mul_left_comm, IsUnit.val_inv_mul, mul_one]
 
 /-- Two points of `X` with the same image in projective space have the same ratios of
 coordinates. -/

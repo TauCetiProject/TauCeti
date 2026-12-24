@@ -10,12 +10,12 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Coordinates
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group.Section
+import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Commutator
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.WeilPairing
-import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar.CyclotomicCharacter
 
 /-!
 # Objects of a theta family modelled on theta tori
@@ -35,7 +35,7 @@ coordinates: the lifts of the translations by `e (a)` and `e (b)` to a tensor po
 line bundle commute up to `exp (2πi m E_B (b, a))`
 (`TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_eq_smul_comp`), which is the adelic phase of
 the pairing by the frame `g` of `Y`, and the action of `κ : O →+* ℂ` on roots of unity is a unit
-of `Ô_ℚ` (`TauCeti.GlobalNumberFields.exists_zhatUnit_forall_exists_finiteAdeleAddChar`).
+of `Ô_ℚ` (`TauCeti.PolarizedPeriodMap.exists_zhatUnit_forall_exists_circleExp_riemannForm`).
 
 Over a local ring, the translations by `e (b)` for `b` in the dual of `Λ_0` lift to the line bundle
 `N` and preserve the span of the coordinates, by the theta law of the theta structure, and the
@@ -244,48 +244,6 @@ theorem dense_range_complexPointFamily [IsDomain O] [ValuationRing O] [IsFractio
   -- `IsScalarTower.toAlgHom O O ℂ` is `algebraMap O ℂ` as a ring map, by definition
   rfl
 
-/-- **The Weil pairing of a model, on roots of unity.** For `κ : O →+* ℂ` there is a unit `ε` of
-`Ô_ℚ` such that for classes `[y]`, `[z]` killed by `k` some `c : O` has image in `ℂ` the phase
-`exp (2πi k E_B (a_[z], a_[y]))` and `κ c = ψ_f (ε k ξ zᴴ y)`. -/
-theorem exists_zhatUnit_forall_exists_circleExp_riemannForm [IsDomain O] [IsIntegrallyClosed O]
-    [IsFractionRing O ℂ] (κ : O →+* ℂ) :
-    ∃ ε : (integralAdeles ℤ ℚ)ˣ, ∀ (k : ℕ) (y z : n → 𝔸ᶠ[E]), k • adelicClass y = 0 →
-      k • adelicClass z = 0 → ∃ c : O,
-        algebraMap O ℂ c = Circle.exp (2 * Real.pi * (k • m.appellHumbertData).riemannForm
-          (Y.liftPoint (adelicClass z)) (Y.liftPoint (adelicClass y))) ∧
-        (κ c : ℂ) = GlobalNumberFields.finiteAdeleAddChar E (zhatUnitsMap E ε *
-          (k * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y)))) := by
-  obtain ⟨εf, hεf⟩ := Y.exists_circleExp_riemannForm_periodPoint
-  obtain ⟨εκ, hεκ⟩ := GlobalNumberFields.exists_zhatUnit_forall_exists_finiteAdeleAddChar E κ
-  refine ⟨-(εκ * εf), fun k y z hy hz ↦ ?_⟩
-  obtain ⟨y', hy', hya⟩ := Y.exists_periodPoint_eq_liftPoint (adelicClass y)
-  obtain ⟨z', hz', hza⟩ := Y.exists_periodPoint_eq_liftPoint (adelicClass z)
-  set gy := (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (y' i)
-  set gz := (↑g⁻¹ : Matrix n n 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (z' i)
-  obtain ⟨c, hc, hκc⟩ := hεκ (-(zhatUnitsMap E εf * ((k : 𝔸ᶠ[E]) *
-    (algebraMap E 𝔸ᶠ[E] D.xi * (star gz ⬝ᵥ gy)))))
-  refine ⟨c, ?_, ?_⟩
-  · rw [hc, ← hya, ← hza, ← hεf k y' z', map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
-      nsmul_eq_mul, AppellHumbertData.riemannForm_eq_form_riemannForm, m.appellHumbertData_form]
-  -- `g⁻¹ y'` and `g⁻¹ z'` differ from `y` and `z` by integral vectors
-  have hu : -((zhatUnitsMap E εκ : 𝔸ᶠ[E]) * zhatUnitsMap E εf) ∈ integralAdeles (𝓞 E) E :=
-    neg_mem (mul_mem (zhatUnitsMap_mem_integralAdeles εκ) (zhatUnitsMap_mem_integralAdeles εf))
-  have key := D.finiteAdeleAddChar_mul_xi_dotProduct_add hu k
-    (fun i ↦ by simpa only [nsmul_eq_mul] using nsmul_mk_comp_eq_zero_iff.1 hy i)
-    (fun i ↦ by simpa only [nsmul_eq_mul] using nsmul_mk_comp_eq_zero_iff.1 hz i)
-    ((g.torsionClass_eq_adelicClass_iff _ _).1 hy')
-    ((g.torsionClass_eq_adelicClass_iff _ _).1 hz')
-  rw [add_sub_cancel, add_sub_cancel] at key
-  have e1 : (zhatUnitsMap E εκ : 𝔸ᶠ[E]) * -(zhatUnitsMap E εf * ((k : 𝔸ᶠ[E]) *
-      (algebraMap E 𝔸ᶠ[E] D.xi * (star gz ⬝ᵥ gy)))) =
-      -((zhatUnitsMap E εκ : 𝔸ᶠ[E]) * zhatUnitsMap E εf) * ((k : 𝔸ᶠ[E]) *
-        (algebraMap E 𝔸ᶠ[E] D.xi * (star gz ⬝ᵥ gy))) := by
-    ring
-  have e2 : (zhatUnitsMap E (-(εκ * εf)) : 𝔸ᶠ[E]) =
-      -((zhatUnitsMap E εκ : 𝔸ᶠ[E]) * zhatUnitsMap E εf) := by
-    simp [coe_zhatUnitsMap]
-  rw [hκc, e1, e2, key]
-
 /-- **The commutator of lifts of translations on a model.** Over a valuative arc, lifts `Φ'` and
 `Ψ'` to the `k`-th tensor power of the line bundle of the translations by the sections at `s` and
 `t` satisfy `Φ' (Ψ' σ) = c • Ψ' (Φ' σ)` on the products `σ` of coordinates, for every `c : O` whose
@@ -342,11 +300,13 @@ noncomputable def fullLevelStructure [IsDomain O] [ValuationRing O] [IsFractionR
     exact (m.levelPoint_left l).symm
   weilPairing κ := by
     have := (ValuationRing.integers O ℂ).isIntegrallyClosed
-    obtain ⟨ε, h⟩ := m.exists_zhatUnit_forall_exists_circleExp_riemannForm κ
+    obtain ⟨ε, h⟩ := Y.exists_zhatUnit_forall_exists_circleExp_riemannForm κ
     refine ⟨ε, fun k y z hy hz ↦ ?_⟩
     obtain ⟨c, hc, hκc⟩ := h k y z hy hz
     exact ⟨c, hκc, fun Φ' Ψ' hΦ' hΨ' i ↦
-      m.apply_apply_tensorPowProdSection_eq_smul_apply_apply hc hΦ' hΨ' i⟩
+      m.apply_apply_tensorPowProdSection_eq_smul_apply_apply (hc.trans (by
+        rw [map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
+          AppellHumbertData.riemannForm_eq_form_riemannForm, m.appellHumbertData_form])) hΦ' hΨ' i⟩
 
 /-- The sections of the full level structure of a model are those of the model, `e (a_t)` at
 the class `t`. -/
@@ -458,8 +418,11 @@ theorem semichar_scalarAction_add_one [IsLocalRing O] (l : Y.periodLattice) :
   -- the bundles `(N ⊗ N) ⊗ β^* N` and `(β + 1)^* N` are isomorphic
   have hcls : LineBundleClass.mk (InvertibleSheaf.tensorProduct (InvertibleSheaf.tensorProduct L L)
       Q) = LineBundleClass.mk P := by
+    -- the class of `N` is trivial along the unit section, as `O` is local
     rw [LineBundleClass.mk_tensorProduct, LineBundleClass.mk_tensorProduct, ←
-      LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, x.pullback_action_add_one_mk]
+      LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
+      x.hasClassLaws.pullback_beta_add_one
+        (Subsingleton.elim (α := LineBundleClass (Spec (.of O))) _ _)]
   obtain ⟨e₀⟩ := LineBundleClass.mk_eq_mk_iff.1 hcls
   let e : (L.obj ⊗ L.obj) ⊗ Q.obj ≅ P.obj :=
     (InvertibleSheaf.tensorProductObjIso _ _ ≪≫
