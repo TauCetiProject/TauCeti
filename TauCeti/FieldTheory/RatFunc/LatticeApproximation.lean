@@ -28,8 +28,9 @@ Laurent forms and lattices in balanced triples.
 
 The scalar approximation at zero uses the finite Laurent expansion at the rational place `X = 0`.
 The scalar statements at infinity follow from those at zero by the substitution `X ↦ X⁻¹`. The
-vector-space statements at both points are cases of `Submodule.exists_pow_smul_mem` and
-`Submodule.exists_sub_eq_zpow_smul`, which deduce them from the scalar statements.
+vector-space statements at both points are cases of `Submodule.exists_pow_smul_mem_of_span_eq_top`
+and `Submodule.exists_sub_eq_zpow_smul_of_span_eq_top`, which deduce them from the scalar
+statements.
 
 ## References
 
@@ -98,7 +99,7 @@ moved into it by a nonnegative power of `X`. -/
 theorem exists_ratFunc_X_pow_smul_mem (L : Submodule (regularSubring (0 : K)) V)
     (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) (v : V) :
     ∃ n : ℕ, (RatFunc.X : RatFunc K) ^ n • v ∈ L := by
-  refine L.exists_pow_smul_mem (fun f => ?_) hL v
+  refine L.exists_pow_smul_mem_of_span_eq_top (fun f => ?_) hL v
   obtain ⟨n, hn⟩ := f.exists_X_pow_mul_mem_regularSubring
   exact ⟨n, ⟨_, hn⟩, by rw [Algebra.algebraMap_ofSubring, Subring.subtype_apply]⟩
 
@@ -111,7 +112,7 @@ theorem exists_sub_eq_ratFunc_X_zpow_smul
     (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) (v : V) (n : ℤ) :
     ∃ a ∈ Q, ∃ w ∈ L, v - a = (RatFunc.X : RatFunc K) ^ n • w := by
-  refine exists_sub_eq_zpow_smul (fun f n => ?_) Q L hQ
+  refine exists_sub_eq_zpow_smul_of_span_eq_top (fun f n => ?_) Q L hQ
     (fun v => (L.exists_ratFunc_X_pow_smul_mem hL v).imp' (↑) fun m hm => by
       rwa [zpow_natCast]) v n
   obtain ⟨p, r, h⟩ := f.exists_sub_laurentToRatFunc_eq_X_zpow_mul n
@@ -123,7 +124,7 @@ moved into it by a power of `X⁻¹`. -/
 theorem exists_ratFunc_X_inv_pow_smul_mem (L : Submodule (Place.infty K).integers V)
     (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) (v : V) :
     ∃ n : ℕ, (RatFunc.X : RatFunc K)⁻¹ ^ n • v ∈ L := by
-  refine L.exists_pow_smul_mem (fun f => ?_) hL v
+  refine L.exists_pow_smul_mem_of_span_eq_top (fun f => ?_) hL v
   obtain ⟨n, hn⟩ := f.exists_X_inv_pow_mul_mem_integers_infty
   exact ⟨n, ⟨_, hn⟩, by rw [ValuationSubring.algebraMap_apply]⟩
 
@@ -136,7 +137,7 @@ theorem exists_sub_eq_ratFunc_X_zpow_smul_infty
     (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (hL : Submodule.span (RatFunc K) (L : Set V) = ⊤) (v : V) (n : ℤ) :
     ∃ a ∈ Q, ∃ w ∈ L, v - a = (RatFunc.X : RatFunc K) ^ n • w := by
-  refine exists_sub_eq_zpow_smul (fun f n => ?_) Q L hQ
+  refine exists_sub_eq_zpow_smul_of_span_eq_top (fun f n => ?_) Q L hQ
     (fun v => (L.exists_ratFunc_X_inv_pow_smul_mem hL v).imp' (fun m : ℕ => -(m : ℤ)) fun m hm => by
       rwa [zpow_neg, zpow_natCast, ← inv_pow]) v n
   obtain ⟨p, r, h⟩ := f.exists_sub_laurentToRatFunc_eq_X_zpow_mul_infty n

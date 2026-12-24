@@ -341,7 +341,8 @@ theorem bijective_latticeSectionsToZeroLattice_iff :
       (∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0) ∧
         ∀ x ∈ L₀, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L₀,
           x = e + (RatFunc.X : RatFunc K) • w := by
-  simpa only [zeroUniformizer_smul] using QuotSMulTop.bijective_iff
+  simpa only [zeroUniformizer_smul] using
+    QuotSMulTop.bijective_iff_of_coe_inclusion
     (coe_latticeSectionsInclZeroLattice Q L₀ L_inf) (latticeSectionsToZeroLattice_apply Q L₀ L_inf)
 
 /-- The map `E → L_∞ / T⁻¹ L_∞` is bijective when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in
@@ -352,7 +353,8 @@ theorem bijective_latticeSectionsToInftyLattice_iff :
         e = (RatFunc.X : RatFunc K)⁻¹ • w → e = 0) ∧
         ∀ x ∈ L_inf, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L_inf,
           x = e + (RatFunc.X : RatFunc K)⁻¹ • w := by
-  simpa only [inftyUniformizer_smul] using QuotSMulTop.bijective_iff
+  simpa only [inftyUniformizer_smul] using
+    QuotSMulTop.bijective_iff_of_coe_inclusion
     (coe_latticeSectionsInclInftyLattice Q L₀ L_inf)
     (latticeSectionsToInftyLattice_apply Q L₀ L_inf)
 

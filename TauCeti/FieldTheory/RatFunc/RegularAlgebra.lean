@@ -23,8 +23,9 @@ at `T = ∞`. Both are `K`-algebras, `T` is a uniformizer of `A₀` and `T⁻¹`
 
 ## Main results
 
-* `TauCeti.exists_eq_algebraMap_add_X_mul` and `TauCeti.exists_eq_algebraMap_add_X_inv_mul`: the
-  decompositions `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`.
+* `TauCeti.exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero` and
+  `TauCeti.exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty`: the decompositions
+  `A₀ = K + T A₀` and `A_∞ = K + T⁻¹ A_∞`.
 * `Submodule.ratFunc_X_smul_mem_of_regularSubring_zero` and
   `Submodule.ratFunc_X_inv_smul_mem_of_integers_infty`: modules over `A₀` are stable under `T`, and
   modules over `A_∞` under `T⁻¹`.
@@ -92,17 +93,19 @@ end SMul
 
 /-- **The residue field at zero is `K`.** Every function regular at `T = 0` is a constant plus `T`
 times a function regular at `T = 0`. -/
-theorem exists_eq_algebraMap_add_X_mul {f : RatFunc K} (hf : f ∈ regularSubring 0) :
+theorem exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero {f : RatFunc K}
+    (hf : f ∈ regularSubring 0) :
     ∃ c : K, ∃ g ∈ regularSubring (0 : K), f = algebraMap K (RatFunc K) c + RatFunc.X * g := by
   simpa only [map_zero, sub_zero, RatFunc.algebraMap_X] using
     exists_eq_algebraMap_add_X_sub_C_mul hf
 
 /-- **The residue field at infinity is `K`.** Every function regular at `T = ∞` is a constant plus
 `T⁻¹` times a function regular at `T = ∞`. -/
-theorem exists_eq_algebraMap_add_X_inv_mul {f : RatFunc K} (hf : f ∈ (Place.infty K).integers) :
+theorem exists_eq_algebraMap_add_X_inv_mul_of_mem_integers_infty {f : RatFunc K}
+    (hf : f ∈ (Place.infty K).integers) :
     ∃ c : K, ∃ g ∈ (Place.infty K).integers,
       f = algebraMap K (RatFunc K) c + RatFunc.X⁻¹ * g := by
-  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_mul
+  obtain ⟨c, g, hg, h⟩ := exists_eq_algebraMap_add_X_mul_of_mem_regularSubring_zero
     (RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff.2 hf)
   refine ⟨c, _, RatFunc.branchPointAut_swap_zero_two_mem_integers_infty_iff.2 hg, ?_⟩
   have h' := congrArg (RatFunc.branchPointAut K (swap 0 2)) h

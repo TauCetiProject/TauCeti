@@ -119,11 +119,12 @@ of `L`.
   extension and the base change of such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
-* `Submodule.exists_pow_smul_mem`: if every scalar is moved into the coefficient ring by a power
-  of `u`, then every vector is moved into a given spanning submodule by a power of `u`.
-* `Submodule.exists_sub_eq_zpow_smul`: if `F = A + uⁿ O` for all `n`, then `V = Q + uⁿ L` for all
-  `n`, where `Q` is an `A`-submodule which spans `V` over `F`, and `L` is an `O`-submodule into
-  which every vector is moved by a power of `u`.
+* `Submodule.exists_pow_smul_mem_of_span_eq_top`: if every scalar is moved into the coefficient
+  ring by a power of `u`, then every vector is moved into a given spanning submodule by a power of
+  `u`.
+* `Submodule.exists_sub_eq_zpow_smul_of_span_eq_top`: if `F = A + uⁿ O` for all `n`, then
+  `V = Q + uⁿ L` for all `n`, where `Q` is an `A`-submodule which spans `V` over `F`, and `L`
+  is an `O`-submodule into which every vector is moved by a power of `u`.
 * `Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le`: over a discrete valuation ring, a power
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
 * `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
@@ -1353,7 +1354,7 @@ variable {O F V : Type*} [CommRing O] [Field F] [Algebra O F] [AddCommGroup V] [
 
 /-- If every scalar is moved into `O` by a power of `u`, then every vector is moved into a spanning
 `O`-submodule by a power of `u`. -/
-theorem exists_pow_smul_mem [IsFractionRing O F]
+theorem exists_pow_smul_mem_of_span_eq_top [IsFractionRing O F]
     (hu : ∀ f : F, ∃ n : ℕ, ∃ r : O, u ^ n * f = algebraMap O F r) (L : Submodule O V)
     (hL : span F (L : Set V) = ⊤) (v : V) : ∃ n : ℕ, u ^ n • v ∈ L := by
   obtain ⟨c, hc, hcv⟩ := IsLattice.exists_ne_zero_smul_mem F L hL v
@@ -1369,7 +1370,7 @@ theorem exists_pow_smul_mem [IsFractionRing O F]
 /-- Let `Q` and `L` be submodules over algebras `A` and `O` in a field `F`, with `Q` spanning `V`.
 If every scalar lies in `A + uⁿ O` for all `n`, and every vector is moved into `L` by a power of
 `u`, then every vector lies in `Q + uⁿ L` for all `n`. -/
-theorem exists_sub_eq_zpow_smul {A : Type*} [CommRing A] [Algebra A F] [Module A V]
+theorem exists_sub_eq_zpow_smul_of_span_eq_top {A : Type*} [CommRing A] [Algebra A F] [Module A V]
     [IsScalarTower A F V]
     (happrox : ∀ (f : F) (n : ℤ), ∃ a : A, ∃ r : O,
       f - algebraMap A F a = u ^ n * algebraMap O F r)
