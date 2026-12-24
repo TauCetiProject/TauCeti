@@ -114,11 +114,6 @@ vanish. -/
 theorem integral_abs_inner_uniformSphereMeasure (v : E) :
     ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂uniformSphereMeasure E =
       sphereAbsMean (finrank ℝ E) * ‖v‖ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · obtain rfl := Subsingleton.elim v 0
-    simp
-  have hmeas : AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ |⟪v, (u : E)⟫|)
-      (uniformSphereMeasure E) := by fun_prop
   have hhom {r : ℝ} (hr : 0 < r) (x : E) : |⟪v, r • x⟫| = r • |⟪v, x⟫| := by
     rw [inner_smul_right, abs_mul, abs_of_pos hr, smul_eq_mul]
   have hchi : ∫ r, r ∂chiMeasure (finrank ℝ E) 1 =
@@ -128,7 +123,7 @@ theorem integral_abs_inner_uniformSphereMeasure (v : E) :
     rw [integral_abs_inner_stdGaussian, sqrt_div' _ pi_pos.le]
   calc ∫ u : sphere (0 : E) 1, |⟪v, (u : E)⟫| ∂uniformSphereMeasure E
       = (∫ r, r ∂chiMeasure (finrank ℝ E) 1)⁻¹ * ∫ x, |⟪v, x⟫| ∂stdGaussian E := by
-        rw [integral_uniformSphereMeasure_of_posHomog (f := fun x : E ↦ |⟪v, x⟫|) hmeas hhom,
+        rw [integral_uniformSphereMeasure_of_posHomog (f := fun x : E ↦ |⟪v, x⟫|) hhom,
           smul_eq_mul]
     _ = sphereAbsMean (finrank ℝ E) * ‖v‖ := by
         rw [hchi, hgauss, sphereAbsMean_def]
