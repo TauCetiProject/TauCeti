@@ -40,9 +40,9 @@ invertible.
   freeness is closed under retracts;
 * `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_exists_retract_free`: pointwise
   local characterization by retracts of finite free sheaves;
-* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_of_tensor` and
-  `AlgebraicGeometry.Scheme.Modules.isInvertible_of_rank_tensor_eq`: cancellation of a vector bundle
-  of nowhere vanishing rank from a tensor product.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isFiniteLocallyFree_of_tensor` and
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isInvertible_of_rank_tensor_eq`: cancellation of
+  a vector bundle of nowhere vanishing rank from a tensor product.
 
 ## References
 
@@ -92,6 +92,18 @@ theorem isFiniteLocallyFree_iff_forall_exists_retract_free {X : Scheme.{u}} (M :
     exact ⟨U, hxU,
       (isFiniteLocallyFree U.toScheme).prop_of_retract r (isFiniteLocallyFree_free U.toScheme I)⟩
 
+end
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+universe u
+
+open _root_.AlgebraicGeometry.Scheme.Modules
+
+noncomputable section
+
 /-- If `E` is a finite locally free sheaf of nowhere vanishing rank and `E ⊗ M` is finite locally
 free, then `M` is finite locally free. -/
 theorem isFiniteLocallyFree_of_tensor {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
@@ -100,17 +112,17 @@ theorem isFiniteLocallyFree_of_tensor {X : Scheme.{u}} (E : FiniteLocallyFreeShe
   refine isFiniteLocallyFree_of_forall_exists_open M fun x ↦ ?_
   obtain ⟨U, hxU, I, _, ⟨e⟩⟩ :=
     (isFiniteLocallyFree_iff_forall_exists_iso_free E.obj).mp E.property x
-  let F := pullback U.ι
+  let F := Scheme.Modules.pullback U.ι
   let e' : F.obj E.obj ≅ SheafOfModules.free I :=
     ((restrictFunctorIsoPullback U.ι).app E.obj).symm ≪≫ e
   -- The local basis of `E` is nonempty, since `E` has nonzero rank at `x`.
   obtain ⟨i⟩ : Nonempty I := by
     by_contra hI'
     rw [not_nonempty_iff] at hI'
-    have hz := (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero
+    have hz := (isZero_obj_iff_forall_rank_eq_zero
       ⟨F.obj E.obj, isFiniteLocallyFree_pullback U.ι E.property⟩).mp
         ((TauCeti.SheafOfModules.isZero_free I).of_iso e') ⟨x, hxU⟩
-    exact hE x ((FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply U.ι E _ ⟨x, hxU⟩).symm.trans hz)
+    exact hE x ((rank_mk_pullback_obj_apply U.ι E _ ⟨x, hxU⟩).symm.trans hz)
   -- Hence the structure sheaf is a direct summand of `E` near `x`, and `M` is one of `E ⊗ M`.
   let c := SheafOfModules.isColimitFreeCofan (R := U.toScheme.ringCatSheaf) I
   let r : Retract (SheafOfModules.unit U.toScheme.ringCatSheaf) (SheafOfModules.free I) :=
@@ -128,14 +140,14 @@ theorem isFiniteLocallyFree_of_tensor {X : Scheme.{u}} (E : FiniteLocallyFreeShe
 free of the same rank as `E`, then `M` is invertible. -/
 theorem isInvertible_of_rank_tensor_eq {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
     (hE : ∀ x, E.rank x ≠ 0) {M : X.Modules} (h : isFiniteLocallyFree X (E.obj ⊗ M))
-    (hr : ∀ x, FiniteLocallyFreeSheaf.rank ⟨_, h⟩ x = E.rank x) :
+    (hr : ∀ x, rank ⟨_, h⟩ x = E.rank x) :
     TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M := by
-  refine (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one
-    ⟨M, isFiniteLocallyFree_of_tensor E hE h⟩).mpr
+  refine (isInvertible_iff_forall_rank_eq_one ⟨M, E.isFiniteLocallyFree_of_tensor hE h⟩).mpr
     fun x ↦ Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero (hE x)) ?_
-  rw [← FiniteLocallyFreeSheaf.rank_tensor_apply, mul_one]
+  rw [← rank_tensor_apply, mul_one]
+  -- The tensor product of finite locally free sheaves is that of the underlying modules.
   exact hr x
 
 end
 
-end AlgebraicGeometry.Scheme.Modules
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

@@ -112,9 +112,9 @@ variable (D n) in
 /-- The fractional twist by `v`: the Iwahori bundle `d ↦ E(d + v)`. It is the shift functor of the
 instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`, which should be used instead
 (`shiftFunctor_eq`). -/
--- The body is exposed because `shift_obj_map`, `shift_map_hom_app` and the lemmas on
--- `shiftFunctorZero` and `shiftFunctorAdd` compare morphisms between members of `E⟦v⟧` with
--- morphisms between members of `E`; without it these statements are not type-correct.
+-- The body is exposed because `shiftFunctor_obj_obj_map`, `shiftFunctor_map_hom_app` and the
+-- lemmas on `shiftFunctorZero` and `shiftFunctorAdd` compare morphisms between members of `E⟦v⟧`
+-- with morphisms between members of `E`; without it these statements are not type-correct.
 @[expose]
 def twist (v : σ →₀ ℤ) : IwahoriBundle D n ⥤ IwahoriBundle D n :=
   ObjectProperty.lift _
@@ -133,19 +133,19 @@ theorem shiftFunctor_eq (v : σ →₀ ℤ) : shiftFunctor (IwahoriBundle D n) v
 
 /-- The members of a fractional twist: `E⟦v⟧(d) = E(d + v)`. -/
 @[simp]
-theorem shift_obj_obj (E : IwahoriBundle D n) (v d : σ →₀ ℤ) :
+theorem shiftFunctor_obj_obj_obj (E : IwahoriBundle D n) (v d : σ →₀ ℤ) :
     (E⟦v⟧).obj.obj d = E.obj.obj (d + v) :=
   Shift.translationShift_shiftFunctor_obj_obj E.obj v d
 
 /-- The maps of the chain `E⟦v⟧` are maps of the chain `E`. -/
-theorem shift_obj_map (E : IwahoriBundle D n) (v : σ →₀ ℤ) {d d' : σ →₀ ℤ} (f : d ⟶ d')
+theorem shiftFunctor_obj_obj_map (E : IwahoriBundle D n) (v : σ →₀ ℤ) {d d' : σ →₀ ℤ} (f : d ⟶ d')
     (g : d + v ⟶ d' + v) : (E⟦v⟧).obj.map f = E.obj.map g :=
   Shift.translationShift_shiftFunctor_obj_map E.obj v f g
 
 /-- The component at `d` of the fractional twist by `v` of a morphism is its component at
 `d + v`. -/
 @[simp]
-theorem shift_map_hom_app {E F : IwahoriBundle D n} (φ : E ⟶ F) (v d : σ →₀ ℤ) :
+theorem shiftFunctor_map_hom_app {E F : IwahoriBundle D n} (φ : E ⟶ F) (v d : σ →₀ ℤ) :
     (φ⟦v⟧').hom.app d = φ.hom.app (d + v) :=
   Shift.translationShift_shiftFunctor_map_app φ.hom v d
 
@@ -185,6 +185,7 @@ theorem shiftFunctorZero_inv_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ 
     ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).inv.app E).hom.app d = E.obj.map f := by
   let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
     ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).app E)
+  -- The source of `e` is `E⟦0⟧(d)`, which is `E(d + 0)` by definition (`shiftFunctor_obj_obj_obj`).
   exact E.obj.inv_eq_map_of_hom_eq_map (X := d + 0) (Y := d) e
     (shiftFunctorZero_hom_app_hom_app E (eqToHom (add_zero d))) f
 
@@ -194,6 +195,7 @@ theorem shiftFunctorAdd_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →�
     ((shiftFunctorAdd (IwahoriBundle D n) v w).inv.app E).hom.app d = E.obj.map f := by
   let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
     ((shiftFunctorAdd (IwahoriBundle D n) v w).app E)
+  -- As above, `e` is an isomorphism `E(d + (v + w)) ≅ E(d + w + v)` by definition.
   exact E.obj.inv_eq_map_of_hom_eq_map (X := d + (v + w)) (Y := d + w + v) e
     (shiftFunctorAdd_hom_app_hom_app E (eqToHom (by rw [add_comm v w, add_assoc]))) f
 
@@ -278,6 +280,7 @@ first; the comparison is the identity on each of them. -/
 private def actionShiftIso (L : InvertibleSheaf X) (v : σ →₀ ℤ) (E : IwahoriBundle D n) :
     L ⊙ₗ E⟦v⟧ ≅ (L ⊙ₗ E)⟦v⟧ :=
   ObjectProperty.isoMk _
+    -- Both chains send a map to that of `E` tensored with `L`, by definition.
     (NatIso.ofComponents (fun d ↦ Iso.refl (L.obj ⊗ E.obj.obj (d + v))) fun _ ↦
       (Category.comp_id _).trans (Category.id_comp _).symm)
 
@@ -286,44 +289,61 @@ private theorem actionShiftIso_hom_hom_app (L : InvertibleSheaf X) (v : σ →�
     (actionShiftIso L v E).hom.hom.app d = 𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
   (rfl)
 
+private theorem actionShiftIso_hom_naturality (L : InvertibleSheaf X) (v : σ →₀ ℤ)
+    {E F : IwahoriBundle D n} (φ : E ⟶ F) :
+    L ⊴ₗ φ⟦v⟧' ≫ (actionShiftIso L v F).hom = (actionShiftIso L v E).hom ≫ (L ⊴ₗ φ)⟦v⟧' := by
+  ext d : 3
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, actionHomRight_hom_app,
+    actionShiftIso_hom_hom_app, shiftFunctor_map_hom_app]
+  -- `simp` does not remove these identities, because their objects `L ⊗ E(d + v)` and
+  -- `L ⊗ F(d + v)` are only definitionally the members at `d` of `(L ⊙ₗ E)⟦v⟧` and `(L ⊙ₗ F)⟦v⟧`.
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+private theorem actionShiftIso_zero_hom (L : InvertibleSheaf X) (E : IwahoriBundle D n) :
+    (actionShiftIso L 0 E).hom ≫ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app (L ⊙ₗ E) =
+      L ⊴ₗ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app E := by
+  ext d : 3
+  let f : d + 0 ⟶ d := eqToHom (add_zero d)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, actionHomRight_hom_app,
+    actionShiftIso_hom_hom_app, shiftFunctorZero_hom_app_hom_app _ f, actionObj_obj_map]
+  -- As above, the object of this identity agrees with that of the composite only by definition.
+  exact Category.id_comp _
+
+private theorem actionShiftIso_add_hom (L : InvertibleSheaf X) (v w : σ →₀ ℤ)
+    (E : IwahoriBundle D n) :
+    (actionShiftIso L (v + w) E).hom ≫ (shiftFunctorAdd _ v w).hom.app (L ⊙ₗ E) =
+      (L ⊴ₗ (shiftFunctorAdd _ v w).hom.app E ≫ (actionShiftIso L w (E⟦v⟧)).hom) ≫
+        (actionShiftIso L v E).hom⟦w⟧' := by
+  ext d : 3
+  let f : d + (v + w) ⟶ d + w + v := eqToHom (by rw [add_comm v w, add_assoc])
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, actionHomRight_hom_app,
+    actionShiftIso_hom_hom_app, shiftFunctorAdd_hom_app_hom_app _ f, shiftFunctor_map_hom_app,
+    actionObj_obj_map]
+  -- As above, the objects of these identities agree with those of the composites only by
+  -- definition.
+  exact (Category.id_comp _).trans ((Category.comp_id _).trans (Category.comp_id _)).symm
+
 /-- Tensoring with a line bundle commutes with the fractional twists. -/
+-- The fields are statements about the functor `actionLeft _ L`, which is `L ⊙ₗ -` on objects and
+-- `L ⊴ₗ -` on morphisms by definition, and about `NatIso.ofComponents (actionShiftIso L _)`, whose
+-- component at `E` is `actionShiftIso L _ E` by definition. Each `exact` below unfolds these two;
+-- rewriting with `curriedAction_obj_map` instead leaves composites that are not type-correct at
+-- the transparency of `rw`, because their objects are still values of `actionLeft _ L`.
 @[no_expose]
 instance (L : InvertibleSheaf X) :
     (actionLeft (IwahoriBundle D n) L).CommShift (σ →₀ ℤ) where
   commShiftIso v := NatIso.ofComponents (actionShiftIso L v) fun φ ↦ by
-    ext d : 3
-    exact (Category.comp_id _).trans (Category.id_comp _).symm
+    exact actionShiftIso_hom_naturality L v φ
   commShiftIso_zero := by
     ext E : 3
     rw [Functor.CommShift.isoZero_hom_app]
     refine (Iso.eq_comp_inv ((shiftFunctorZero _ (σ →₀ ℤ)).app (L ⊙ₗ E))).mpr ?_
-    have h : (actionShiftIso L 0 E).hom ≫ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app (L ⊙ₗ E) =
-        L ⊴ₗ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app E := by
-      ext d : 3
-      let f : d + 0 ⟶ d := eqToHom (add_zero d)
-      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        actionHomRight_hom_app, actionShiftIso_hom_hom_app, shiftFunctorZero_hom_app_hom_app _ f,
-        actionObj_obj_map]
-      -- `simp` does not remove this identity, because its object `L ⊗ E(d + 0)` is only
-      -- definitionally the member at `d` of `(L ⊙ₗ E)⟦0⟧`.
-      exact Category.id_comp _
-    exact h
+    exact actionShiftIso_zero_hom L E
   commShiftIso_add v w := by
     ext E : 3
     rw [Functor.CommShift.isoAdd_hom_app, ← Category.assoc, ← Category.assoc]
     refine (Iso.eq_comp_inv ((shiftFunctorAdd _ v w).app (L ⊙ₗ E))).mpr ?_
-    have h : (actionShiftIso L (v + w) E).hom ≫ (shiftFunctorAdd _ v w).hom.app (L ⊙ₗ E) =
-        (L ⊴ₗ (shiftFunctorAdd _ v w).hom.app E ≫ (actionShiftIso L w (E⟦v⟧)).hom) ≫
-          (actionShiftIso L v E).hom⟦w⟧' := by
-      ext d : 3
-      let f : d + (v + w) ⟶ d + w + v := eqToHom (by rw [add_comm v w, add_assoc])
-      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-        actionHomRight_hom_app, actionShiftIso_hom_hom_app, shiftFunctorAdd_hom_app_hom_app _ f,
-        shift_map_hom_app, actionObj_obj_map]
-      -- As above, the objects of these identities agree with those of the composites only by
-      -- definition.
-      exact (Category.id_comp _).trans ((Category.comp_id _).trans (Category.comp_id _)).symm
-    exact h
+    exact actionShiftIso_add_hom L v w E
 
 /-- The commutation of tensoring by a line bundle with fractional twists is the identity on every
 member of the chain. -/
@@ -376,6 +396,8 @@ def actionLeftIsoShiftNeg : actionLeft (IwahoriBundle D n) L ≅
         (E.obj.map_comp_map_eq_map_comp_map _ _ _ _)))
     fun φ ↦ by
       ext d : 3
+      -- The components at `d` of `L ⊴ₗ φ` and of the twist of `φ` are `L ◁ φ(d)` and `φ(d - n·i)`
+      -- by definition (`actionHomRight_hom_app`, `shiftFunctor_map_hom_app`).
       exact actionLeftIsoShiftNegObj_hom_naturality e _ _ (φ.hom.naturality _)
 
 /-- The isomorphism `L ⊗ E(d) ≅ E(d - n·i)` for `L ≅ 𝒪_X(-Dᵢ)` identifies the inclusion

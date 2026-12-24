@@ -168,7 +168,7 @@ theorem isEffectiveCartier (hF : IsIwahoriChain D n F) (i : σ) : (D i).IsEffect
   have hE (x : X) : E.rank x = n := hF.rank_eq _ x
   have h : Scheme.Modules.isFiniteLocallyFree X (E.obj ⊗ (D i).sheaf) :=
     (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso e E'.property
-  have := Scheme.Modules.isInvertible_of_rank_tensor_eq E (fun x ↦ hE x ▸ hn) h fun x ↦ by
+  have := E.isInvertible_of_rank_tensor_eq (fun x ↦ hE x ▸ hn) h fun x ↦ by
     rw [hE, ← hF.rank_eq 0 x, FiniteLocallyFreeSheaf.rank_eq_of_iso (E := E') (F := ⟨_, h⟩) e]
   exact (D i).isEffectiveCartier_of_isInvertible_sheaf
 
@@ -257,6 +257,8 @@ theorem toFixedRank_map_eq_iff {E F : IwahoriBundle D n} {φ : E ⟶ F}
     {g : (toFixedRank D n d).obj E ⟶ (toFixedRank D n d).obj F} :
     (toFixedRank D n d).map φ = g ↔ (φ.hom.app d : E.obj.obj d ⟶ F.obj.obj d) = g.hom.hom := by
   rw [← toFixedRank_map_hom_hom]
+  -- The two sides are now the same equality of morphisms of sheaves of modules, stated between the
+  -- members `E(d)`, `F(d)` and between the values of `toFixedRank`, which are these by definition.
   exact ⟨fun h ↦ h ▸ rfl, fun h ↦ by ext : 2; exact h⟩
 
 section Period

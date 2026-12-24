@@ -112,6 +112,7 @@ theorem translationShift_shiftFunctorZero_hom_app_app (F : Γ ⥤ C) {d : Γ} (f
     ((shiftFunctorZero (Γ ⥤ C) Γ).hom.app F).app d = F.map f := by
   have h := map_comp_eqToHom_of_isThin F f (𝟙 d) (add_zero d) rfl
   rw [eqToHom_refl, Category.comp_id, F.map_id, Category.comp_id] at h
+  -- The component is the `eqToHom` in the field `zero` of `translationShift`, by definition.
   exact h.symm
 
 /-- For the translation shift, the comparison `F⟦v + w⟧ ≅ F⟦v⟧⟦w⟧` is given by the maps of `F`. -/
@@ -121,6 +122,7 @@ theorem translationShift_shiftFunctorAdd_hom_app_app (F : Γ ⥤ C) {v w d : Γ}
     ((shiftFunctorAdd (Γ ⥤ C) v w).hom.app F).app d = F.map f := by
   have h := map_comp_eqToHom_of_isThin F f (𝟙 _) (add_add_eq d v w) rfl
   rw [eqToHom_refl, Category.comp_id, F.map_id, Category.comp_id] at h
+  -- The component is the `eqToHom` in the field `add` of `translationShift`, by definition.
   exact h.symm
 
 end TauCeti.Shift
