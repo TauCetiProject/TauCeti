@@ -24,7 +24,8 @@ extensions of those of `V`:
 * the weight space of weight `a` is the image of `S ⊗[R] Vₐ`
   (`BialgHom.cocharacterWeightSpace_baseChange`);
 * the filtration step at `a` is the image of `S ⊗[R] Fᵃ V`
-  (`BialgHom.weightFiltration_baseChange`).
+  (`BialgHom.weightFiltration_baseChange`). It consists of the elements whose components of
+  weights below `a` vanish (`BialgHom.mem_baseChange_weightFiltration_iff`).
 
 The results hold over commutative semirings. Neither flatness of `S` over `R` nor finiteness of
 `V` is needed.
@@ -81,5 +82,15 @@ theorem weightFiltration_baseChange (a : ℤ) :
       (l.weightFiltration V a).baseChange S := by
   let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
   simp only [weightFiltration_def, Submodule.baseChange_iSup, cocharacterWeightSpace_baseChange]
+
+variable {S V} in
+/-- An element of `S ⊗[R] V` belongs to the scalar extension of the filtration step at `a` exactly
+when its components of weights below `a` vanish. -/
+theorem mem_baseChange_weightFiltration_iff {a : ℤ} {x : S ⊗[R] V} :
+    x ∈ (l.weightFiltration V a).baseChange S ↔
+      ∀ i < a, (l.cocharacterWeightProj V i).baseChange S x = 0 := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := V) S
+  rw [← weightFiltration_baseChange, mem_weightFiltration_iff]
+  simp only [cocharacterWeightProj_baseChange]
 
 end BialgHom
