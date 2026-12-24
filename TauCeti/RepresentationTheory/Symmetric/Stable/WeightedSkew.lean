@@ -57,6 +57,9 @@ No claim is made that the structure constants are integers or positive.
   `TauCeti.SymmetricFunction.eq_weightedSkew_iff`: `⟨f^⊥_c g, h⟩_c = ⟨g, f h⟩_c`, and this
   determines `f^⊥_c` when every weight `c(r)`, `r ≥ 1`, is a non-zero-divisor.
 * `TauCeti.SymmetricFunction.weightedSkew_of_stablePsum`: `pᵣ^⊥_c = c(r) pᵣ^⊥`.
+* `TauCeti.SymmetricFunction.mul_jackHallInner_skew_psumOrZero_left`,
+  `TauCeti.SymmetricFunction.jackHallInner_psumOrZero_mul_left`: multiplication by `p_r` and
+  `α p_r^⊥` are adjoint for the `α`-scalar product.
 * `TauCeti.SymmetricFunction.weightedSkew_of_of_apply_eq_zero`: `f^⊥_c` lowers degrees by the degree
   of `f`.
 * `TauCeti.SymmetricFunction.counit_weightedSkew_apply`: `ε(f^⊥_c x) = ⟨f, x⟩_c`.
@@ -276,6 +279,32 @@ theorem comul_weightedSkew_apply_eq_sum_tmul {ι : Type*} [DecidableEq ι] {c : 
   simp only [LinearMap.rTensor_tmul]
 
 end Weighted
+
+/-! ### Skewing by a power sum for the `α`-scalar product -/
+
+section Jack
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
+
+/-- **The adjoint of skewing by a power sum for the `α`-scalar product**:
+`α ⟨p_r^⊥ x, y⟩_α = ⟨x, p_r y⟩_α`, also for `r = 0`, where both sides vanish. -/
+theorem mul_jackHallInner_skew_psumOrZero_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
+    α * jackHallInner R α (skew R (psumOrZero R r) x) y =
+      jackHallInner R α x (psumOrZero R r * y) := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp
+  · rw [psumOrZero_of_ne_zero R hr, jackHallInner_def, ← weightedHallInner_weightedSkew,
+      weightedSkew_of_stablePsum, LinearMap.smul_apply, LinearMap.map_smul₂, smul_eq_mul]
+
+/-- **The adjoint of multiplication by a power sum for the `α`-scalar product**:
+`⟨p_r x, y⟩_α = α ⟨x, p_r^⊥ y⟩_α`, also for `r = 0`, where both sides vanish. -/
+theorem jackHallInner_psumOrZero_mul_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
+    jackHallInner R α (psumOrZero R r * x) y =
+      α * jackHallInner R α x (skew R (psumOrZero R r) y) := by
+  rw [(isSymm_jackHallInner α).eq (psumOrZero R r * x) y, ← mul_jackHallInner_skew_psumOrZero_left,
+    (isSymm_jackHallInner α).eq (skew R (psumOrZero R r) y) x]
+
+end Jack
 
 /-! ### The skewing operators for the `(q, t)`-scalar product -/
 

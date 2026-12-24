@@ -9,6 +9,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Detailed balance of matrices
@@ -18,7 +19,10 @@ indices and their weights. The corresponding diagonal matrix intertwines the mat
 and its transpose, and the matrix is self-adjoint for the pairing weighted by them. When the rows
 sum to zero, the weights form a stationary row vector. Detailed balance for given weights is
 preserved by sums, differences, scalar multiples, powers and the matrix inverse, and every diagonal
-matrix has it.
+matrix has it; scaling the weights preserves it too. Along a walk of states, detailed balance
+relates the product of the entries to the product along the reversed walk, so along a closed walk
+whose starting weight is nonzero and can be cancelled the two products agree: this is the easy
+direction of Kolmogorov's criterion.
 -/
 
 public section
@@ -48,6 +52,14 @@ theorem HasDetailedBalance.smul {S : Type*} [Mul R] [SMul S R] [SMulCommClass S 
   intro i j
   simp only [Matrix.smul_apply]
   rw [mul_smul_comm, mul_smul_comm, hasDetailedBalance_iff.mp h i j]
+
+/-- Scaling the weights preserves detailed balance. -/
+theorem HasDetailedBalance.smul_weights {S : Type*} [Mul R] [SMul S R] [IsScalarTower S R R]
+    {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π) (t : S) :
+    Q.HasDetailedBalance (t • π) := by
+  rw [hasDetailedBalance_iff]
+  intro i j
+  rw [Pi.smul_apply, Pi.smul_apply, smul_mul_assoc, smul_mul_assoc, hasDetailedBalance_iff.mp h i j]
 
 /-- Every diagonal matrix satisfies detailed balance for every weight: the off-diagonal entries
 vanish and the diagonal entries do not enter the detailed-balance equations. -/
@@ -143,6 +155,29 @@ theorem HasDetailedBalance.vecMul_eq_zero_of_mulVec_one_eq_zero [Fintype n] [Non
     simpa only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] using congrFun hQ j
   simp only [vecMul, dotProduct, Pi.zero_apply]
   rw [Finset.sum_congr rfl fun i _ ↦ (hasDetailedBalance_iff.mp h i j), ← mul_sum, hsum, mul_zero]
+
+/-- Detailed balance propagates along a walk: for a sequence of states `c` and a length `m`, the
+weight of the first state times the product of the entries along the first `m` steps equals the
+weight of the last state times the product of the entries along the same steps reversed. -/
+theorem HasDetailedBalance.mul_prod_range_eq [CommMonoid R] {Q : Matrix n n R} {π : n → R}
+    (h : Q.HasDetailedBalance π) (c : ℕ → n) (m : ℕ) :
+    π (c 0) * ∏ k ∈ range m, Q (c k) (c (k + 1)) =
+      π (c m) * ∏ k ∈ range m, Q (c (k + 1)) (c k) := by
+  have hrec := TauCeti.prod_range_mul_eq_prod_range_mul (t := fun k ↦ π (c k))
+    (a := fun k ↦ Q (c (k + 1)) (c k)) (b := fun k ↦ Q (c k) (c (k + 1)))
+    (fun k ↦ by rw [mul_comm, ← hasDetailedBalance_iff.mp h, mul_comm]) 0 m
+  simp only [zero_add] at hrec
+  rw [mul_comm, ← hrec, mul_comm]
+
+/-- **Kolmogorov's criterion, easy direction.** If a matrix has detailed balance for weights `π`
+and the weight at the start of a closed walk is nonzero, then, when nonzero factors can be
+cancelled on the left, the product of the entries along the walk equals the product of the
+entries along the reversed walk. -/
+theorem HasDetailedBalance.prod_range_eq_of_closed [CommMonoidWithZero R]
+    [IsLeftCancelMulZero R] {Q : Matrix n n R} {π : n → R} (h : Q.HasDetailedBalance π)
+    {c : ℕ → n} {m : ℕ} (hc : c m = c 0) (hπ : π (c 0) ≠ 0) :
+    ∏ k ∈ range m, Q (c k) (c (k + 1)) = ∏ k ∈ range m, Q (c (k + 1)) (c k) :=
+  mul_left_cancel₀ hπ (by rw [h.mul_prod_range_eq, hc])
 
 /-- A matrix with detailed balance for the weights `π` is self-adjoint for the weighted pairing
 `⟨f, g⟩_π = Σ_i f i * g i * π i`, that is, `⟨Q f, g⟩_π = ⟨f, Q g⟩_π`. -/
