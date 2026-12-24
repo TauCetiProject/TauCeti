@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
 import Mathlib.Algebra.Polynomial.Expand
 import TauCeti.Data.Nat.ModEq
 import TauCeti.LinearAlgebra.Matrix.Determinant.CirculantSingle
-import TauCeti.LinearAlgebra.Matrix.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.AdjoinRoot.Norm
 import TauCeti.RingTheory.Ideal.Norm.FittingIdeal
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot

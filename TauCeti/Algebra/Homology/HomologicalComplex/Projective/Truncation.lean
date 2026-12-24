@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.Embedding.CochainComplex
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
+public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
@@ -16,7 +17,8 @@ import TauCeti.Algebra.Homology.Embedding.Regrade
 import TauCeti.Algebra.Homology.Embedding.Restriction.Homotopy
 import TauCeti.Algebra.Homology.Embedding.TruncLE
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
+import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.Algebra.Homology.Split
 
 /-!
 # Cutting off a split exact end of a complex
@@ -48,6 +50,18 @@ side of the cut, has the cycles, respectively the opcycles, in the degree of the
 terms are retracts of those of `K`. For complexes of modules this preserves finite generation and
 projectivity of the terms.
 
+**Classes closed under cancellation.** Let `P` be a class of objects which is closed under
+isomorphisms and contains `X` whenever it contains `X ⊞ Y` and `Y`, for instance the finitely
+generated stably free modules. A retract of an object of `P` need not be in `P`. But if `K` vanishes
+far enough beyond the cut, then the cycles, respectively the opcycles, at the cut are obtained from
+the terms of `K` by finitely many split short exact sequences. So they are in `P` if the terms of
+`K` are (`ChainComplex.prop_cycles_of_exactAt_lt` and `ChainComplex.prop_opcycles_of_exactAt_gt`),
+and the terms of the new complex are in `P` too. Unlike for the homotopy equivalence, the bound is
+needed at the upper end as well. For instance, let `e` be an idempotent endomorphism of a finitely
+generated free module `F` whose image is not stably free. The complex `⋯ ⟶ F ⟶ F ⟶ F ⟶ 0` with
+differentials alternately `e` and `1 - e`, the last one being `e`, is exact above its lowest degree,
+and its opcycles `F / e(F)` there are projective but not stably free.
+
 ## Main results
 
 * `CochainComplex.projective_cycles_of_isLE`: the cycles of a bounded above complex exact and
@@ -57,12 +71,19 @@ projectivity of the terms.
   equivalences when the removed end is split exact.
 * `ChainComplex.exists_homotopyEquiv_of_exactAt_lt` and
   `ChainComplex.exists_homotopyEquiv_of_exactAt_gt`: the chain complex versions.
+* `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_lt`,
+  `ChainComplex.exists_homotopyEquiv_prop_of_exactAt_gt` and
+  `ChainComplex.exists_homotopyEquiv_prop_of_exactAt`: cutting off a split exact lower end, upper
+  end or both ends of a complex which is bounded at each removed end and has terms in a class closed
+  under isomorphisms and cancellation gives a complex with terms in that class.
+* `ChainComplex.exists_homotopyEquiv_prop_iff_exactAt_lt`: the criterion for a bounded complex with
+  terms in such a class to have a model with terms in the class which vanishes below `k`.
 
 ## References
 
 * B. Calmès, E. Dotto, Y. Harpaz, F. Hebestreit, M. Land, K. Moi, D. Nardin, T. Nikolaus and
   W. Steimle, *Hermitian K-theory for stable ∞-categories III: Grothendieck–Witt groups of rings*,
-  arXiv:2009.07225v4, proof of Lemma 1.1.6.
+  arXiv:2009.07225v4, proof of Lemma 1.1.6, and Remark 1.1.8.
 * @sqrt-of-2, [Tau Ceti PR #44576](https://github.com/TauCetiProject/TauCeti/pull/44576): the
   splitting of the cycles, the regrading step and the retract description of the truncated terms
   are adapted from it (its truncation lemmas assumed every term projective).
@@ -82,25 +103,16 @@ variable {C : Type*} [Category* C] [Abelian C] (K : CochainComplex C ℤ)
 `> n` and has projective terms in degrees `> n`, then its cycles in degrees `> n` are
 projective. -/
 theorem projective_cycles_of_isLE (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
-    (hP : ∀ i, n < i → Projective (K.X i)) {i : ℤ} (hi : n < i) : Projective (K.cycles i) := by
-  -- Descending induction along the sequences `0 ⟶ Zʲ ⟶ Kʲ ⟶ Zʲ⁺¹ ⟶ 0`, starting above `b`,
-  -- where the cycles vanish and so have every projective dimension.
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, i + k = max i (b + 1) := ⟨(max i (b + 1) - i).toNat, by lia⟩
-  have hZ : IsZero (K.cycles (i + k)) :=
-    (K.isZero_of_isStrictlyLE b (i + k) (by lia)).of_mono (K.iCycles _)
-  have := hZ.hasProjectiveDimensionLT_zero
-  rw [projective_iff_hasProjectiveDimensionLT_one]
-  exact hasProjectiveDimensionLT_cycles_of_add i k (fun l _ ↦ hP _ (by lia))
-    (fun l _ ↦ K.exactAt_of_isLE n _ (by lia)) 0 (hasProjectiveDimensionLT_of_ge _ 0 _ (by lia))
+    (hP : ∀ i, n < i → Projective (K.X i)) {i : ℤ} (hi : n < i) : Projective (K.cycles i) :=
+  K.projective_cycles_of_projective_homology_gt b i (fun j hj ↦ hP j (by lia))
+    (fun j hj ↦ (K.exactAt_of_isLE n j (by lia)).isZero_homology.projective)
 
 /-- If `K` is strictly bounded above, exact in degrees `> n` and has projective terms in degrees
 `> n`, then the cycles in degree `n` split off `Kⁿ`. -/
 theorem isSplitMono_iCycles_of_isLE (n b : ℤ) [K.IsStrictlyLE b] [K.IsLE n]
     (hP : ∀ i, n < i → Projective (K.X i)) : IsSplitMono (K.iCycles n) :=
-  -- The sequence `0 ⟶ Zⁿ ⟶ Kⁿ ⟶ Zⁿ⁺¹ ⟶ 0` splits since `Zⁿ⁺¹` is projective.
-  have := K.projective_cycles_of_isLE n b hP (lt_add_one n)
-  (K.shortExact_mk_iCycles_toCycles n (n + 1) rfl
-    (K.exactAt_of_isLE n (n + 1))).splittingOfProjective.isSplitMono_f
+  K.isSplitMono_iCycles_of_projective_homology_gt b n hP
+    (fun j hj ↦ (K.exactAt_of_isLE n j hj).isZero_homology.projective)
 
 /-- If the cycles in degree `n` split off `Kⁿ`, each term of the canonical truncation `K.truncLE n`
 is a retract of the corresponding term of `K`. -/
@@ -275,5 +287,148 @@ theorem exists_homotopyEquiv_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
     fun i hi ↦ ⟨M.truncGEXIso 0 (l - i) ≪≫ (eval C _ i).mapIso (E.unitIso.app K).symm⟩,
     ⟨(M.truncGE 0).XIsoOfEq (sub_self l) ≪≫ M.truncGEXIsoOpcycles 0 ≪≫ eQ⟩,
     ⟨(e.restriction (embeddingDownIntUpIntSub l)).symm.trans (.ofIso (E.unitIso.app K).symm)⟩⟩
+
+/-! ### Terms in a class closed under cancellation -/
+
+section Cancellation
+
+variable (P : ObjectProperty C) [P.IsClosedUnderIsomorphisms] [P.IsClosedUnderCancellation]
+
+/-- **Cycles above an exact lower end.** Let `K` vanish below `a`, be exact in degrees `< k` and
+have projective terms in degrees `< k`. If its terms in degrees `≤ k` belong to a class `P` closed
+under isomorphisms and cancellation, then so do its cycles in degree `k`. -/
+theorem prop_cycles_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
+    (hK : ∀ i < k, K.ExactAt i) (hproj : ∀ i < k, Projective (K.X i)) (hP : ∀ i ≤ k, P (K.X i)) :
+    P (K.cycles k) := by
+  -- Ascending induction on `j ≤ k`, starting from `min (a - 1) k`, below which `K` vanishes.
+  suffices ∀ j, min (a - 1) k ≤ j → j ≤ k →
+      P (K.cycles j) ∧ (j < k → Projective (K.cycles j)) from (this k (min_le_right _ _) le_rfl).1
+  intro j hj
+  induction j, hj using Int.leInduction with
+  | base =>
+    intro _
+    have h₀ := ha (min (a - 1) k) (by lia)
+    have h := h₀.of_mono (K.iCycles _)
+    exact ⟨P.prop_of_iso (h₀.iso h) (hP _ (min_le_right _ _)), fun _ ↦ h.projective⟩
+  | succ j _ ih =>
+    intro hjk
+    obtain ⟨hPj, hj⟩ := ih (by lia)
+    have := hj (by lia)
+    -- The sequence `0 ⟶ Zⱼ₊₁ ⟶ Kⱼ₊₁ ⟶ Zⱼ ⟶ 0` is exact, and it splits since `Zⱼ` is projective.
+    let σ := (K.shortExact_mk_iCycles_toCycles (j + 1) j (by simp)
+      (hK j (by lia))).splittingOfProjective
+    refine ⟨P.prop_X₁_of_splitting σ (hP _ hjk) hPj, fun hj' ↦ ?_⟩
+    have := hproj (j + 1) hj'
+    exact (Retract.mk _ _ σ.f_r).projective
+
+/-- If `K` is exact in degrees `> l`, has projective terms in degrees `≥ l` and projective opcycles
+in degree `l`, then its opcycles in all degrees `≥ l` are projective. -/
+theorem projective_opcycles_of_exactAt_gt (l : ℤ) [Projective (K.opcycles l)]
+    (hK : ∀ i, l < i → K.ExactAt i) (hproj : ∀ i, l ≤ i → Projective (K.X i)) {j : ℤ}
+    (hj : l ≤ j) : Projective (K.opcycles j) := by
+  induction j, hj using Int.leInduction with
+  | base => infer_instance
+  | succ j hj ih =>
+    -- The sequence `0 ⟶ Qⱼ₊₁ ⟶ Kⱼ ⟶ Qⱼ ⟶ 0` is exact, and it splits since `Qⱼ` is projective.
+    let σ := (K.shortExact_mk_fromOpcycles_pOpcycles (j + 1) j (by simp)
+      (hK _ (by lia))).splittingOfProjective
+    have := hproj j hj
+    exact (Retract.mk _ _ σ.f_r).projective
+
+/-- **Opcycles below an exact upper end.** Let `K` vanish above `b`, be exact in degrees `> l` and
+have projective terms in degrees `≥ l` and projective opcycles in degree `l`. If its terms in
+degrees `≥ l` belong to a class `P` closed under isomorphisms and cancellation, then so do its
+opcycles in degree `l`. -/
+theorem prop_opcycles_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → IsZero (K.X i))
+    [Projective (K.opcycles l)] (hK : ∀ i, l < i → K.ExactAt i)
+    (hproj : ∀ i, l ≤ i → Projective (K.X i)) (hP : ∀ i, l ≤ i → P (K.X i)) :
+    P (K.opcycles l) := by
+  -- Descending induction on `j ≥ l`, starting from `max (b + 1) l`, above which `K` vanishes.
+  suffices ∀ j ≤ max (b + 1) l, l ≤ j → P (K.opcycles j) from this l (le_max_right _ _) le_rfl
+  intro j hj
+  induction j, hj using Int.leInductionDown with
+  | base =>
+    intro _
+    have h₀ := hb (max (b + 1) l) (by lia)
+    exact P.prop_of_iso (h₀.iso (h₀.of_epi (K.pOpcycles _))) (hP _ (le_max_right _ _))
+  | pred j _ ih =>
+    intro hl
+    have := K.projective_opcycles_of_exactAt_gt l hK hproj hl
+    -- The sequence `0 ⟶ Qⱼ ⟶ Kⱼ₋₁ ⟶ Qⱼ₋₁ ⟶ 0` is exact, and it splits since `Qⱼ₋₁` is projective.
+    exact P.prop_X₃_of_splitting (K.shortExact_mk_fromOpcycles_pOpcycles j (j - 1) (by simp)
+      (hK j (by lia))).splittingOfProjective (ih (by lia)) (hP _ hl)
+
+/-- **Removing an exact lower end within a class.** If `K` vanishes below `a`, is exact in degrees
+`< k`, has projective terms in degrees `< k` and has all its terms in a class `P` closed under
+isomorphisms and cancellation, then it is homotopy equivalent to a complex with terms in `P` which
+vanishes below `k` and whose terms are retracts of those of `K`. -/
+theorem exists_homotopyEquiv_prop_of_exactAt_lt {a : ℤ} (k : ℤ) (ha : ∀ i < a, IsZero (K.X i))
+    (hK : ∀ i < k, K.ExactAt i) (hproj : ∀ i < k, Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
+    ∃ L : ChainComplex C ℤ, (∀ i < k, IsZero (L.X i)) ∧
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i, P (L.X i)) ∧
+        Nonempty (HomotopyEquiv L K) := by
+  obtain ⟨L, hL, hLK, hLK', ⟨eZ⟩, e⟩ := K.exists_homotopyEquiv_of_exactAt_lt k ha hK hproj
+  refine ⟨L, hL, hLK, fun i ↦ ?_, e⟩
+  obtain hi | rfl | hi := lt_trichotomy i k
+  · -- `P` holds for the zero object `K.X (min i (a - 1))`.
+    exact P.prop_of_iso ((ha (min i (a - 1)) (by lia)).iso (hL i hi)) (hP _)
+  · exact P.prop_of_iso eZ.symm (K.prop_cycles_of_exactAt_lt P i ha hK hproj fun j _ ↦ hP j)
+  · exact P.prop_of_iso (hLK' i hi).some.symm (hP i)
+
+/-- **Removing an exact upper end within a class.** If `K` vanishes above `b`, is exact in degrees
+`> l`, has projective terms in degrees `≥ l` and projective opcycles in degree `l`, and has all its
+terms in a class `P` closed under isomorphisms and cancellation, then it is homotopy equivalent to a
+complex with terms in `P` which vanishes above `l` and whose terms are retracts of those of `K`. -/
+theorem exists_homotopyEquiv_prop_of_exactAt_gt {b : ℤ} (l : ℤ) (hb : ∀ i, b < i → IsZero (K.X i))
+    [Projective (K.opcycles l)] (hK : ∀ i, l < i → K.ExactAt i)
+    (hproj : ∀ i, l ≤ i → Projective (K.X i)) (hP : ∀ i, P (K.X i)) :
+    ∃ L : ChainComplex C ℤ, (∀ i, l < i → IsZero (L.X i)) ∧
+      (∀ i, Nonempty (Retract (L.X i) (K.X i))) ∧ (∀ i, P (L.X i)) ∧
+        Nonempty (HomotopyEquiv L K) := by
+  obtain ⟨L, hL, hLK, hLK', ⟨eQ⟩, e⟩ := K.exists_homotopyEquiv_of_exactAt_gt l hK hproj
+  refine ⟨L, hL, hLK, fun i ↦ ?_, e⟩
+  obtain hi | rfl | hi := lt_trichotomy i l
+  · exact P.prop_of_iso (hLK' i hi).some.symm (hP i)
+  · exact P.prop_of_iso eQ.symm (K.prop_opcycles_of_exactAt_gt P i hb hK hproj fun j _ ↦ hP j)
+  · -- `P` holds for the zero object `K.X (max i (b + 1))`.
+    exact P.prop_of_iso ((hb (max i (b + 1)) (by lia)).iso (hL i hi)) (hP _)
+
+/-- **Models within a class vanishing below `k`.** Let `K` be a bounded complex with
+projective terms in degrees `< k`, all of whose terms belong to a class `P` closed under
+isomorphisms and cancellation. Then `K` is exact in degrees `< k` if and only if it is homotopy
+equivalent to a complex with terms in `P` which vanishes in degrees `< k` and above the upper bound
+`b` of `K`. -/
+theorem exists_homotopyEquiv_prop_iff_exactAt_lt {a b : ℤ} (ha : ∀ i < a, IsZero (K.X i))
+    (hb : ∀ i, b < i → IsZero (K.X i)) (k : ℤ) (hproj : ∀ i < k, Projective (K.X i))
+    (hP : ∀ i, P (K.X i)) :
+    (∃ L : ChainComplex C ℤ, (∀ i, i < k ∨ b < i → IsZero (L.X i)) ∧ (∀ i, P (L.X i)) ∧
+      Nonempty (HomotopyEquiv L K)) ↔ ∀ i < k, K.ExactAt i := by
+  refine ⟨fun ⟨L, hL, _, ⟨e⟩⟩ i hi ↦ (exactAt_iff_of_quasiIsoAt e.hom i).1
+    (.of_isZero (hL i (.inl hi))), fun hk ↦ ?_⟩
+  obtain ⟨L, hL, hLK, hLP, e⟩ := K.exists_homotopyEquiv_prop_of_exactAt_lt P k ha hk hproj hP
+  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ (hb i hi).of_mono (hLK i).some.i, hLP, e⟩
+
+/-- **Removing both exact ends within a class.** Let `K` be a bounded complex which is
+exact in degrees `< k` and in degrees `> l`, has projective terms in degrees `< k` and in degrees
+`≥ l`, and has projective opcycles in degree `l`. If its terms belong to a class `P` closed under
+isomorphisms and cancellation, then `K` is homotopy equivalent to a complex with terms in `P` which
+vanishes in degrees `< k` and in degrees `> l`. -/
+theorem exists_homotopyEquiv_prop_of_exactAt {a b : ℤ} (k l : ℤ) (ha : ∀ i < a, IsZero (K.X i))
+    (hb : ∀ i, b < i → IsZero (K.X i)) (hk : ∀ i < k, K.ExactAt i) [Projective (K.opcycles l)]
+    (hl : ∀ i, l < i → K.ExactAt i) (hproj : ∀ i, i < k ∨ l ≤ i → Projective (K.X i))
+    (hP : ∀ i, P (K.X i)) :
+    ∃ L : ChainComplex C ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧ (∀ i, P (L.X i)) ∧
+      Nonempty (HomotopyEquiv L K) := by
+  -- Cut off the upper end, then the lower end, below which the terms are still projective.
+  obtain ⟨M, hM, hMK, hMP, ⟨eM⟩⟩ := K.exists_homotopyEquiv_prop_of_exactAt_gt P l hb hl
+    (fun i hi ↦ hproj i (.inr hi)) hP
+  obtain ⟨L, hL, hLM, hLP, ⟨eL⟩⟩ := M.exists_homotopyEquiv_prop_of_exactAt_lt P k
+    (fun i hi ↦ (ha i hi).of_mono (hMK i).some.i)
+    (fun i hi ↦ (exactAt_iff_of_quasiIsoAt eM.hom i).2 (hk i hi))
+    (fun i hi ↦ have := hproj i (.inl hi); (hMK i).some.projective) hMP
+  exact ⟨L, fun i hi ↦ hi.elim (hL i) fun hi ↦ (hM i hi).of_mono (hLM i).some.i, hLP,
+    ⟨eL.trans eM⟩⟩
+
+end Cancellation
 
 end ChainComplex

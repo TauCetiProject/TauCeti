@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Etale.Basic
-public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Covering
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Separated
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+public import TauCeti.RingTheory.Etale.Coordinates
 import TauCeti.CategoryTheory.Yoneda
+import TauCeti.RingTheory.MvPolynomial.Localization.AwayProdX.Etale
 
 /-!
 # Étale charts, atlases and charting subfunctors
@@ -50,6 +50,9 @@ not treated in this file.
   open immersions `h_(R[1/r]) ⟶ h_R ⟶ F` (`TauCeti.FunctorOfPoints.IsOpenImmersion.comp`).
   Restricting to the locus where all coordinates are units gives a chart étale over a torus
   (`TauCeti.FunctorOfPoints.EtaleChart.awayProd`).
+* `TauCeti.FunctorOfPoints.EtaleChart.addConst`: the chart with the same algebra, point and locus
+  whose coordinates are shifted by constants of `k`, which keeps them étale
+  (`RingHom.Etale.aeval_add_algebraMap`).
 * `TauCeti.FunctorOfPoints.EtaleChart.ofEtale`: for an algebra `R` étale over affine space, the
   chart of `h_R` on `R` itself, whose locus is everything; and
   `TauCeti.FunctorOfPoints.EtaleChart.ofEtaleAway`: for `r ∈ R`, a localization `R[1/r]` étale
@@ -62,6 +65,9 @@ not treated in this file.
   a torus is charting if it is Zariski-locally everything; hence `h_R` is charting in itself for an
   algebra `R` étale over a torus, for instance the torus
   (`TauCeti.FunctorOfPoints.isChartingSubfunctor_top_yoneda_obj_away_prod_X`).
+* `TauCeti.FunctorOfPoints.EtaleChart.map`: a chart pushed forward along an open immersion;
+  and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
+  over a torus whose locus is everything is charting in itself.
 
 ## References
 
@@ -172,19 +178,21 @@ lemma map_locusCorepresentableBy_homEquiv_symm {A : CommAlgCat.{u} k}
     F.map (c.locusCorepresentableBy.homEquiv.symm x).op.op c.pt = x.val := by
   rw [← coe_locusCorepresentableBy_homEquiv, Equiv.apply_symm_apply]
 
+/-- The images of the coordinates of an étale chart under an étale map `g : R ⟶ R'` make `R'`
+étale over the polynomial ring. -/
+lemma etale_aeval_map {R' : CommAlgCat.{u} k} (g : c.R ⟶ R') (hg : g.hom.toRingHom.Etale) :
+    (MvPolynomial.aeval (R := k) fun i ↦ g (c.coord i)).toRingHom.Etale := by
+  rw [← MvPolynomial.comp_aeval c.coord g.hom]
+  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval hg
+
 /-! #### Restricting a chart to a basic open subset -/
 
 /-- The coordinates of an étale chart, read in a localization `R[1/r]` of its algebra, make it
 étale over the polynomial ring. -/
 lemma etale_aeval_away (r : c.R) : (MvPolynomial.aeval (R := k)
-    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale := by
-  have : (MvPolynomial.aeval (R := k)
-      fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom =
-      (algebraMap c.R (Localization.Away r)).comp
-        (MvPolynomial.aeval (R := k) c.coord).toRingHom := by
-    ext <;> simp [← IsScalarTower.algebraMap_apply]
-  rw [this]
-  exact RingHom.Etale.stableUnderComposition _ _ c.etale_aeval
+    fun i ↦ algebraMap c.R (Localization.Away r) (c.coord i)).toRingHom.Etale :=
+  c.etale_aeval_map (R' := .of k (Localization.Away r))
+    (CommAlgCat.ofHom (IsScalarTower.toAlgHom k c.R _))
     (RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway (A := Localization.Away r) r))
 
 /-- The points of `F` that come from the image of `y ∈ F(R)` in `F(R[1/r])` are those that come
@@ -283,6 +291,35 @@ lemma mem_locus_awayProd_obj_iff {A : CommAlgCat.{u} k} {x : F.obj (op (op A))} 
   rw [awayProd, mem_locus_away_obj_iff]
   simp [map_prod]
 
+/-! #### Shifting the coordinates of a chart -/
+
+/-- The chart with the coordinates of `c` shifted by constants `sᵢ ∈ k`, and the same algebra and
+point; its locus is that of `c` (`TauCeti.FunctorOfPoints.EtaleChart.locus_addConst`). -/
+@[expose] def addConst (s : Fin d → k) : EtaleChart F d where
+  R := c.R
+  coord i := c.coord i + algebraMap k c.R (s i)
+  etale_aeval := c.etale_aeval.aeval_add_algebraMap s
+  pt := c.pt
+  isOpenImmersion := c.isOpenImmersion
+
+/-- Shifting the coordinates keeps the algebra of a chart. -/
+@[simp]
+lemma addConst_R (s : Fin d → k) : (c.addConst s).R = c.R := rfl
+
+/-- The coordinates of `c.addConst s` are those of `c` shifted by `s`. -/
+@[simp]
+lemma addConst_coord (s : Fin d → k) (i : Fin d) :
+    (c.addConst s).coord i = c.coord i + algebraMap k c.R (s i) :=
+  rfl
+
+/-- Shifting the coordinates keeps the point of a chart. -/
+@[simp]
+lemma addConst_pt (s : Fin d → k) : (c.addConst s).pt = c.pt := rfl
+
+/-- Shifting the coordinates keeps the locus of a chart. -/
+@[simp]
+lemma locus_addConst (s : Fin d → k) : (c.addConst s).locus = c.locus := (rfl)
+
 end EtaleChart
 
 /-- A presheaf `F` on the affine site of `k` has an *atlas of dimension `d`* if it is separated on
@@ -336,6 +373,77 @@ theorem EtaleChart.isChartingSubfunctor_locus {F : (CommAlgCat.{u} k)ᵒᵖᵒ�
       (forget₂ (CommAlgCat.{u} k) CommRingCat.{u})) :
     IsChartingSubfunctor c.locus :=
   ⟨h, fun _ _ hP ↦ hP d c hc _ c.locusCorepresentableBy⟩
+
+/-- A presheaf with an étale chart whose coordinates are units and whose locus is everything is
+charting in itself. -/
+theorem EtaleChart.isChartingSubfunctor_top {F : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (hc : ∀ i, IsUnit (c.coord i)) (h : c.locus = ⊤) :
+    IsChartingSubfunctor (⊤ : Subfunctor F) := by
+  have := c.isChartingSubfunctor_locus hc (by
+    rw [h]
+    exact Subfunctor.isZariskiLocallyTop_top.mono fun _ _ _ ↦
+      (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _))
+  rwa [h] at this
+
+/-- An étale chart pushed forward along an open immersion `p : F ⟶ G`: the same algebra and
+coordinates, with the point moved along `p`. -/
+@[expose] noncomputable def EtaleChart.map {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : EtaleChart G d where
+  R := c.R
+  coord := c.coord
+  etale_aeval := c.etale_aeval
+  pt := p.app _ c.pt
+  isOpenImmersion := by
+    rw [← yonedaEquiv_symm_naturality_right]
+    exact c.isOpenImmersion.comp hp
+
+/-- Pushing a chart forward keeps its algebra. -/
+@[simp]
+lemma EtaleChart.map_R {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : (c.map p hp).R = c.R :=
+  rfl
+
+/-- Pushing a chart forward keeps its coordinates. -/
+@[simp]
+lemma EtaleChart.map_coord {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) : (c.map p hp).coord = c.coord :=
+  rfl
+
+/-- Pushing a chart forward moves its point along the open immersion. -/
+@[simp]
+lemma EtaleChart.map_pt {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) :
+    (c.map p hp).pt = p.app _ c.pt :=
+  rfl
+
+/-- The locus of a chart pushed forward along `p` is the image of its locus under `p`. -/
+@[simp]
+lemma EtaleChart.locus_map {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) :
+    (c.map p hp).locus = c.locus.image p := by
+  rw [locus_eq_range, locus_eq_range, ← Subfunctor.range_comp,
+    yonedaEquiv_symm_naturality_right]
+  rfl
+
+/-- A chart whose locus is everything still covers everything when pushed forward along a
+surjective open immersion, for instance an isomorphism. -/
+lemma EtaleChart.locus_map_eq_top {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    (c : EtaleChart F d) (p : F ⟶ G) (hp : IsOpenImmersion p) [Epi p] (h : c.locus = ⊤) :
+    (c.map p hp).locus = ⊤ := by
+  simp [h, Subfunctor.image_top, Subfunctor.range_eq_top]
+
+/-- An atlas transfers along an isomorphism of presheaves: separatedness passes to `G` through the
+monomorphism `G ⟶ F`, and the charts are pushed forward along `F ≅ G`. -/
+theorem HasAtlas.of_iso {F G : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ} (h : HasAtlas F d)
+    (e : F ≅ G) : HasAtlas G d where
+  isSeparated := h.isSeparated.of_mono (Functor.whiskerLeft (opOp _) e.inv)
+  exists_finite_charts := by
+    obtain ⟨S, hS, hcov⟩ := h.exists_finite_charts
+    refine ⟨(fun c ↦ c.map e.hom (.of_isIso _)) '' S, hS.image _, fun K hK x ↦ ?_⟩
+    obtain ⟨c, hc, hx⟩ := hcov K hK (e.inv.app _ x)
+    refine ⟨_, ⟨c, hc, rfl⟩, ?_⟩
+    rw [EtaleChart.locus_map]
+    exact ⟨_, hx, by simp⟩
 
 /-! ### Charts of affine schemes -/
 
@@ -472,12 +580,8 @@ theorem hasAtlas_yoneda_obj_of_span_eq_top {s : Set R} (hspan : Ideal.span s = �
 through coordinates that are units of `R` (étale over a torus) is charting in itself. -/
 theorem isChartingSubfunctor_top_yoneda_obj (x : Fin d → R)
     (hx : (MvPolynomial.aeval (R := k) x).toRingHom.Etale) (hu : ∀ i, IsUnit (x i)) :
-    IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op R))) := by
-  have := (EtaleChart.ofEtale R x hx).isChartingSubfunctor_locus hu (by
-    rw [EtaleChart.locus_ofEtale]
-    exact Subfunctor.isZariskiLocallyTop_top.mono fun _ _ _ ↦
-      (Subfunctor.mem_whiskerLeft_obj_iff _ _ _).2 (Set.mem_univ _))
-  rwa [EtaleChart.locus_ofEtale] at this
+    IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op R))) :=
+  (EtaleChart.ofEtale R x hx).isChartingSubfunctor_top hu (EtaleChart.locus_ofEtale R x hx)
 
 end Yoneda
 
@@ -495,17 +599,8 @@ theorem hasAtlas_yoneda_obj_mvPolynomial (d : ℕ) :
 torus of dimension `d`, is charting in itself. -/
 theorem isChartingSubfunctor_top_yoneda_obj_away_prod_X (d : ℕ) :
     IsChartingSubfunctor (⊤ : Subfunctor (yoneda.obj (op (CommAlgCat.of k
-      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k)))))) := by
-  let p : MvPolynomial (Fin d) k := ∏ i, MvPolynomial.X i
-  let L := Localization.Away p
-  refine isChartingSubfunctor_top_yoneda_obj _
-    (fun i ↦ algebraMap (MvPolynomial (Fin d) k) L (MvPolynomial.X i)) ?_ fun i ↦ ?_
-  · have : MvPolynomial.aeval (R := k)
-        (fun i ↦ algebraMap (MvPolynomial (Fin d) k) L (MvPolynomial.X i)) =
-        IsScalarTower.toAlgHom k (MvPolynomial (Fin d) k) L :=
-      MvPolynomial.algHom_ext fun i ↦ by simp
-    rw [this]
-    exact RingHom.etale_algebraMap.2 (Algebra.Etale.of_isLocalizationAway p)
-  · exact IsLocalization.Away.isUnit_of_dvd p (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
+      (Localization.Away (∏ i, MvPolynomial.X i : MvPolynomial (Fin d) k)))))) :=
+  isChartingSubfunctor_top_yoneda_obj _ _ (MvPolynomial.etale_aeval_algebraMap_X_away_prod_X k d)
+    (MvPolynomial.isUnit_algebraMap_X_away_prod_X k d)
 
 end TauCeti.FunctorOfPoints

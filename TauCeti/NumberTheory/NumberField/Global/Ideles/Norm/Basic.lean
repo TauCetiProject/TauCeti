@@ -371,6 +371,29 @@ theorem coe_ideleNorm_ofFiniteIdele (y : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     Finset.prod_const_one, one_mul, HeightOneSpectrum.ideleFiniteCoord_ofFiniteIdele,
     FiniteAdeleRing.coe_unitsProj_apply]
 
+/-- With finite component `1`, the idele norm is the product of the normalized absolute values of
+the infinite coordinates. -/
+theorem coe_ideleNorm_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, completionNormalizedAbsValue w ((a : InfiniteAdeleRing K) w) := by
+  have h (v : HeightOneSpectrum (𝓞 K)) :
+      ‖(v.ideleFiniteCoord (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : v.adicCompletion K)‖ = 1 := by
+    simp
+  rw [coe_ideleNorm]
+  simp only [h, finprod_one, mul_one]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  simp
+
+/-- For a totally complex field, the idele norm of an idele with infinite part `a` and finite part
+`1` is `∏_w ‖a_w‖²`. -/
+theorem coe_ideleNorm_ofInfiniteIdele_of_isTotallyComplex [IsTotallyComplex K]
+    (a : (InfiniteAdeleRing K)ˣ) :
+    ((ideleNorm (IdeleGroup.ofInfiniteIdele (𝓞 K) K a) : ℝ≥0) : ℝ) =
+      ∏ w, ‖(a : InfiniteAdeleRing K) w‖ ^ 2 := by
+  rw [coe_ideleNorm_ofInfiniteIdele]
+  exact Finset.prod_congr rfl fun w _ ↦
+    w.completionNormalizedAbsValue_of_isComplex (IsTotallyComplex.isComplex w) _
+
 /-- The finite idele norm of an everywhere-integral unit is one. -/
 @[simp]
 theorem ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits {y : (FiniteAdeleRing (𝓞 K) K)ˣ}
@@ -452,6 +475,17 @@ theorem principalSubgroup_le_ker_ideleNorm :
     IdeleGroup.principalSubgroup (𝓞 K) K ≤ (ideleNorm (K := K)).ker := by
   rintro _ ⟨x, rfl⟩
   exact ideleNorm_unitEmbedding x
+
+/-- Left multiplication by a principal idele preserves the idele norm. -/
+@[simp]
+theorem ideleNorm_principal_mul (γ : IdeleGroup.principalSubgroup (𝓞 K) K)
+    (b : IdeleGroup (𝓞 K) K) :
+    ideleNorm ((γ : IdeleGroup (𝓞 K) K) * b) = ideleNorm b := by
+  rw [map_mul, MonoidHom.mem_ker.mp (principalSubgroup_le_ker_ideleNorm γ.property), one_mul]
+
+/-- The real-valued idele norm is strictly positive. -/
+theorem coe_ideleNorm_pos (b : IdeleGroup (𝓞 K) K) : 0 < ((ideleNorm b : ℝ≥0) : ℝ) :=
+  NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (ideleNorm b).ne_zero)
 
 /-- On an idele concentrated at one finite place `v`, the idele norm is the norm of the `v`-adic
 coordinate. -/
@@ -594,6 +628,11 @@ private lemma continuous_ideleNormAux : Continuous (ideleNormAux (K := K)) := by
 theorem continuous_ideleNorm : Continuous (ideleNorm (K := K)) :=
   (MonoidHom.continuous_iff_continuous_val _).2 <|
     continuous_real_toNNReal.comp continuous_ideleNormAux
+
+/-- The real-valued idele norm `b ↦ ((ideleNorm b : ℝ≥0) : ℝ)` is continuous. -/
+theorem continuous_coe_ideleNorm :
+    Continuous (fun b : IdeleGroup (𝓞 K) K ↦ ((ideleNorm b : ℝ≥0) : ℝ)) :=
+  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleNorm)
 
 /-- The idele norm is surjective: every positive real number is the idele norm of an idele
 concentrated at a single infinite place. -/

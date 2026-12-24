@@ -10,6 +10,18 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
+import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
+import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.Modules.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
+import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Stalk
 
 /-!
 # Twisting a sheaf supported on a semilocal scheme by a vector bundle
@@ -33,6 +45,12 @@ the pushforward of a module on its scheme-theoretic support `V(Ann M)`, which is
 bundle `E` with finitely supported cokernel changes the degree of `V ⊗ E` by `rank V` times the
 change in the degree of `E`.
 
+More generally, on a scheme proper over `k`, of any dimension, the invariant
+`χ(X, E ⊗ M) - r · χ(X, M)` of a coherent sheaf `M` is unchanged along a morphism `M ⟶ N` of
+coherent sheaves bijective on stalks at all but finitely many points: its kernel and its cokernel
+have finite support, so they and their twists by `E` have no cohomology in positive degrees, and
+the Euler characteristic is additive along the two short exact sequences through the image.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.eulerCharBelow_tensor_pushforward`:
@@ -40,6 +58,10 @@ change in the degree of `E`.
 * `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`:
   `χ(X, E ⊗ M) = r · χ(X, M)` for a coherent sheaf `M` with finite support on a scheme locally of
   finite type over `k`.
+* `AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_sub_mul_eq_of_finite`:
+  `χ(X, E ⊗ M) - r · χ(X, M) = χ(X, E ⊗ N) - r · χ(X, N)` for a morphism `M ⟶ N` of coherent
+  sheaves on a scheme proper over `k`, bijective on stalks away from finitely many points, for the
+  Euler characteristics truncated at any degree `≥ 2`.
 
 ## References
 
@@ -51,7 +73,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory
 open AlgebraicGeometry.Scheme.Modules
-open TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
@@ -86,18 +108,105 @@ theorem eulerCharBelow_tensor_of_finite_support (k : Type u) [Field k] [X.Over (
     (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType]
     (hM : {x : X | Nontrivial (M.presheaf.stalk x)}.Finite) (n : ℕ) :
     eulerCharBelow k X (E.obj.obj ⊗ M) n = r * eulerCharBelow k X M n := by
-  have hM' (U : X.affineOpens) : Module.Finite Γ(X, U) Γ(M, U) :=
-    finite_sections_of_isAffineOpen M U U.property
-  -- `M` is the pushforward of a module on its scheme-theoretic support `Z = V(Ann M)`, which is
-  -- finite over `k`, hence affine with Artinian ring of global functions.
-  obtain ⟨G, ⟨e⟩⟩ := exists_iso_pushforward_subschemeι_annihilator M hM'
   have : IsLocallyArtinian (Spec (.of k)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
-  have := isFinite_subschemeι_annihilator_comp M hM' (X ↘ Spec (.of k)) hM
-  have : IsLocallyArtinian (M.annihilator hM').subscheme :=
-    .of_locallyQuasiFinite ((M.annihilator hM').subschemeι ≫ X ↘ Spec (.of k))
-  have : IsAffine (M.annihilator hM').subscheme :=
-    isAffine_of_isAffineHom ((M.annihilator hM').subschemeι ≫ X ↘ Spec (.of k))
+  -- Use the finite scheme-theoretic support and its pushforward presentation of `M`.
+  obtain ⟨Z, ι, _, _, G, _, _, -, ⟨e⟩⟩ :=
+    exists_iso_pushforward_of_finite_support M (X ↘ Spec (.of k)) hM
+  have : IsLocallyArtinian Z := .of_locallyQuasiFinite (ι ≫ X ↘ Spec (.of k))
+  have : IsAffine Z := isAffine_of_isAffineHom (ι ≫ X ↘ Spec (.of k))
   rw [eulerCharBelow_congr k (whiskerLeftIso E.obj.obj e), eulerCharBelow_congr k e,
     Scheme.Hom.eulerCharBelow_tensor_pushforward]
+
+/-- **Twisting by a vector bundle is additive up to the rank in short exact sequences.** On a
+scheme `X` proper over a field `k`, let `E` be a vector bundle of constant rank `r` and
+`0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` a short exact sequence of coherent sheaves. If the connecting maps
+`Hⁿ(X, M₃) → Hⁿ⁺¹(X, M₁)` and `Hⁿ(X, E ⊗ M₃) → Hⁿ⁺¹(X, E ⊗ M₁)` vanish, then
+`χ(X, E ⊗ M) - r · χ(X, M)`, truncated at `n + 1`, is additive along it. -/
+private theorem eulerCharBelow_tensor_sub_mul_add_of_shortExact (k : Type u) [Field k]
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))] {r : ℕ}
+    (E : FiniteLocallyFreeSheaf.FixedRank X r) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    [S.X₁.IsFinitePresentation] [S.X₂.IsFinitePresentation] (n : ℕ)
+    (hδ : cohomologyδBaseLinear k X hS n (n + 1) rfl = 0)
+    (hδE : cohomologyδBaseLinear k X (shortExact_map_tensorLeft E.obj.obj hS) n (n + 1) rfl = 0) :
+    eulerCharBelow k X (E.obj.obj ⊗ S.X₂) (n + 1) - r * eulerCharBelow k X S.X₂ (n + 1) =
+      (eulerCharBelow k X (E.obj.obj ⊗ S.X₁) (n + 1) - r * eulerCharBelow k X S.X₁ (n + 1)) +
+        (eulerCharBelow k X (E.obj.obj ⊗ S.X₃) (n + 1) - r * eulerCharBelow k X S.X₃ (n + 1)) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
+  -- The Euler characteristic is additive along a short exact sequence of coherent sheaves whose
+  -- connecting map out of the top degree of the truncation vanishes, by finiteness of cohomology.
+  have hχ (T : ShortComplex X.Modules) (hT : T.ShortExact) [T.X₁.IsFinitePresentation]
+      [T.X₂.IsFinitePresentation] (hTδ : cohomologyδBaseLinear k X hT n (n + 1) rfl = 0) :
+      eulerCharBelow k X T.X₂ (n + 1) =
+        eulerCharBelow k X T.X₁ (n + 1) + eulerCharBelow k X T.X₃ (n + 1) :=
+    eulerCharBelow_eq_add_of_cohomologyδ_eq_zero k hT n
+      (fun i _ _ ↦ finite_cohomology_of_isProper k T.X₁ i)
+      (fun i _ ↦ finite_cohomology_of_isProper k T.X₂ i) hTδ
+  -- Tensoring with the vector bundle `E` keeps the sequence short exact and coherent.
+  have h₂ : eulerCharBelow k X (E.obj.obj ⊗ S.X₂) (n + 1) =
+      eulerCharBelow k X (E.obj.obj ⊗ S.X₁) (n + 1) +
+        eulerCharBelow k X (E.obj.obj ⊗ S.X₃) (n + 1) :=
+    @hχ _ (shortExact_map_tensorLeft E.obj.obj hS)
+      (isFinitePresentation_tensorObj X E.obj.obj S.X₁)
+      (isFinitePresentation_tensorObj X E.obj.obj S.X₂) hδE
+  rw [hχ S hS hδ, h₂]
+  ring
+
+/-- **Twisting by a vector bundle away from finitely many points.** On a scheme `X` proper over a
+field `k`, of any dimension, reducible and nonreduced ones included, let `E` be a vector bundle of
+constant rank `r` and `φ : M ⟶ N` a morphism of coherent sheaves which is bijective on the stalks
+at all but finitely many points. Then
+`χ(X, E ⊗ M) - r · χ(X, M) = χ(X, E ⊗ N) - r · χ(X, N)` for the Euler characteristics truncated at
+any degree `n + 2 ≥ 2`, which are the full Euler characteristics once `n + 2` exceeds the dimension
+of `X`. The kernel and the cokernel of `φ` are supported on finitely many points, so they and their
+twists by `E` have no cohomology in positive degrees
+(`AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_succ_of_finite_support`), and twisting
+them by `E` multiplies the Euler characteristic by `r`
+(`AlgebraicGeometry.Scheme.Modules.eulerCharBelow_tensor_of_finite_support`). -/
+theorem eulerCharBelow_tensor_sub_mul_eq_of_finite (k : Type u) [Field k]
+    [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
+    {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank X r) {M N : X.Modules}
+    [M.IsFinitePresentation] [N.IsFinitePresentation] (φ : M ⟶ N)
+    (hφ : {x : X | ¬ Function.Bijective (φ.stalkₗ x)}.Finite) (n : ℕ) :
+    eulerCharBelow k X (E.obj.obj ⊗ M) (n + 2) - r * eulerCharBelow k X M (n + 2) =
+      eulerCharBelow k X (E.obj.obj ⊗ N) (n + 2) - r * eulerCharBelow k X N (n + 2) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : (image φ).IsFinitePresentation :=
+    (isPseudoCoherent_of_isLocallyNoetherian (image φ)).isFinitePresentation
+  -- The kernel and the cokernel of `φ` vanish wherever `φ` is bijective on stalks.
+  have hK : {x : X | Nontrivial ((kernel φ).presheaf.stalk x)}.Finite :=
+    hφ.subset fun x hx h ↦ (not_nontrivial_iff_subsingleton.mpr
+      (φ.subsingleton_stalk_kernel_of_injective_stalkₗ h.1)) hx
+  have hC : {x : X | Nontrivial ((cokernel φ).presheaf.stalk x)}.Finite :=
+    hφ.subset fun x hx h ↦ (not_nontrivial_iff_subsingleton.mpr
+      (φ.subsingleton_stalk_cokernel_of_surjective_stalkₗ h.2)) hx
+  have hK' := eulerCharBelow_tensor_of_finite_support k E (kernel φ) hK (n + 2)
+  have hC' := eulerCharBelow_tensor_of_finite_support k E (cokernel φ) hC (n + 2)
+  -- Twisting by `E` keeps the support finite, as it keeps zero stalks zero.
+  have hE (F : X.Modules) (hF : {x : X | Nontrivial (F.presheaf.stalk x)}.Finite) :
+      {x : X | Nontrivial ((E.obj.obj ⊗ F).presheaf.stalk x)}.Finite :=
+    hF.subset fun x hx ↦ by_contra fun h ↦ by
+      let e := TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf E.obj.obj F x
+      have : Subsingleton (TopCat.Presheaf.stalk (C := Ab.{u}) F.val.presheaf x) :=
+        (not_nontrivial_iff_subsingleton (α := F.presheaf.stalk x)).mp h
+      exact not_nontrivial_iff_subsingleton.mpr e.toEquiv.subsingleton hx
+  -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact, and their
+  -- connecting maps out of `Hⁿ⁺¹` vanish: into the kernel's `Hⁿ⁺²`, and out of the cokernel's
+  -- `Hⁿ⁺¹`, both zero, also after twisting by `E`.
+  have hK₀ := subsingleton_cohomology_succ_of_finite_support k (kernel φ) hK (n + 1)
+  have hKE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hK) (n + 1)
+  have hC₀ := subsingleton_cohomology_succ_of_finite_support k (cokernel φ) hC n
+  have hCE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hC) n
+  have h₁ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k E
+    (ShortComplex.exact_kernel φ).shortExact_factorThruImage (n + 1)
+    (LinearMap.ext fun _ ↦ @Subsingleton.elim _ hK₀ _ _)
+    (LinearMap.ext fun _ ↦ @Subsingleton.elim _ hKE _ _)
+  have h₂ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k E
+    (ShortComplex.shortExact_image_ι_cokernel_π φ) (n + 1)
+    (LinearMap.ext fun x ↦ by rw [@Subsingleton.elim _ hC₀ x 0, map_zero, LinearMap.zero_apply])
+    (LinearMap.ext fun x ↦ by rw [@Subsingleton.elim _ hCE x 0, map_zero, LinearMap.zero_apply])
+  dsimp only at h₁ h₂
+  rw [h₁, h₂, hK', hC']
+  ring
 
 end AlgebraicGeometry.Scheme.Modules

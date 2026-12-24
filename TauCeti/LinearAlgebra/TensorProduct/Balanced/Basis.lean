@@ -14,7 +14,9 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 If `M` is free as a right `A`-module with basis `b`, then `M ⊗[A] N` is the direct
 sum of copies of `N` indexed by `b`. Right modules use left actions of `Aᵐᵒᵖ`.
-The coordinate at `i` of `m ⊗ n` is `unop (b.repr m i) • n`.
+The coordinate at `i` of `m ⊗ n` is `unop (b.repr m i) • n`. The coordinates are natural in `N`
+(`Module.Basis.balancedTensorProductEquiv_map`,
+`Module.Basis.balancedTensorProductEquiv_comp_lTensor`).
 
 This identifies extension of scalars along a right-free algebra inclusion with
 finite-support coefficient vectors, without commutativity of the balancing algebra
@@ -152,6 +154,17 @@ theorem balancedTensorProductEquiv_map (f : N →ₗ[k] N')
   intro m n
   ext i
   simp [hf]
+
+/-- Tensor coordinates are natural in the left module: `lTensor k M g` applies `g` to each
+coordinate. -/
+theorem balancedTensorProductEquiv_comp_lTensor (g : N →ₗ[A] N') :
+    b.balancedTensorProductEquiv.toLinearMap ∘ₗ lTensor k M g =
+      Finsupp.mapRange.linearMap (g.restrictScalars k) ∘ₗ
+        b.balancedTensorProductEquiv.toLinearMap := by
+  have hg (a : A) (n : N) : g.restrictScalars k (a • n) = a • g.restrictScalars k n :=
+    g.map_smul a n
+  rw [← b.balancedTensorProductEquiv_map _ hg]
+  exact hom_ext fun _ _ ↦ by simp
 
 end Naturality
 

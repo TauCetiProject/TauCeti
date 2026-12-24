@@ -123,10 +123,14 @@ theorem spinorCovariantDerivative_add_mpullback_proj_realDetLiftForm_apply
         (ManifoldTotalSpace.proj SpinC P) (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
         (spinCGroup.realDetLiftForm 4 hpos a)) ψ x v =
       spinorCovariantDerivative o hQ b ρ A ψ x v + ((a.val x ![v] : ℂ) / 2 * Complex.I) • ψ x := by
+  -- The central circle acts on both half-spinor models with weight one.
+  have hk (ε : ℂ) (z : Circle) (w : SpinCHalfSpinor o hQ b ρ ε) :
+      spinCGroup.ofCircle _ hpos z • w = (z : ℂ) ^ (1 : ℤ) • w := by
+    rw [SpinCHalfSpinor.ofCircle_smul, zpow_one]
   refine Prod.ext ?_ ?_ <;>
     simp only [spinorCovariantDerivative_apply,
-      covariantDerivative_add_mpullback_proj_realDetLiftForm_apply, Prod.fst_add, Prod.snd_add,
-      Prod.smul_fst, Prod.smul_snd]
+      AssociatedBundle.covariantDerivative_add_mpullback_proj_realDetLiftForm_apply 1 (hk _),
+      Int.cast_one, one_mul, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd]
 
 /-- **Active gauge covariance of the `Spinᶜ` connection on `W`.** For a smooth map
 `u : B → U(1)`, with `u⁻¹ du = i λ_u`, translating a connection form `A` by the central lift of

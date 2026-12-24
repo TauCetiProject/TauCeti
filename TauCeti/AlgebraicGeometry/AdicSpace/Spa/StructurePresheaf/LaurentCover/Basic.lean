@@ -548,7 +548,7 @@ theorem surjective_presentationLimitMap_sub_laurentCoverOpen
   -- After rewriting `huv` with the `AddMonoidHom` coercion lemmas it is the same statement as the
   -- goal; the localisations `Localization.Away (1 * f)` and `{f * f, f, 1}` agree with
   -- `q.den`/`q.num` by `rfl`.
-  simp only [AddMonoidHom.sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
+  simp only [sub_apply, AddMonoidHom.comp_apply, AddMonoidHom.coe_fst,
     AddMonoidHom.coe_snd, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass] at huv
   exact huv
 

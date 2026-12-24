@@ -113,39 +113,6 @@ namespace RootPairing
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N]
 
-/-! ### Affine reflections acting on affine roots -/
-
-section WallPerm
-
-variable (P : RootPairing ι R M N)
-
-variable [CharZero R] [P.IsCrystallographic]
-
-/-- The affine roots under the affine reflection `s_{αⱼ₀,c}`: `(αⱼ - k) ∘ s_{αⱼ₀,c}` is the affine
-root `α_{s_{j₀} j} - (k - ⟨αⱼ, αⱼ₀^∨⟩ c)`. -/
-private noncomputable def wallPerm (j₀ : ι) (c : ℤ) (p : ι × ℤ) : ι × ℤ :=
-  (P.reflectionPerm j₀ p.1, p.2 - P.pairingIn ℤ p.1 j₀ * c)
-
-omit [CharZero R] in
-private lemma wallPerm_injective (j₀ : ι) (c : ℤ) : Function.Injective (wallPerm P j₀ c) := by
-  rintro ⟨j, k⟩ ⟨j', k'⟩ h
-  simp only [wallPerm, Prod.mk.injEq] at h
-  obtain rfl := (P.reflectionPerm j₀).injective h.1
-  simpa using h.2
-
-private lemma wallPerm_wall (j₀ : ι) (c : ℤ) :
-    wallPerm P j₀ c (j₀, c) = (P.reflectionPerm j₀ j₀, -c) := by
-  simp only [wallPerm, pairingIn_same, Prod.mk.injEq, true_and]
-  ring
-
-private lemma wallPerm_wall' (j₀ : ι) (c : ℤ) :
-    wallPerm P j₀ c (P.reflectionPerm j₀ j₀, -c) = (j₀, c) := by
-  simp only [wallPerm, reflectionPerm_self, pairingIn_reflectionPerm_self_left, pairingIn_same,
-    Prod.mk.injEq, true_and]
-  ring
-
-end WallPerm
-
 /-! ### The reflections in the walls of the fundamental alcove -/
 
 namespace Base
@@ -262,13 +229,14 @@ variable [P.IsCrystallographic]
 /-- Let `s` be the affine reflection in the hyperplane `αⱼ₀ = c`, and suppose that `s` permutes
 the positive affine roots other than the two affine roots `±(αⱼ₀ - c)` of its hyperplane. If one of
 them separates `x` from the fundamental alcove, then the other hyperplanes separating `x` correspond
-under `wallPerm` to hyperplanes separating `s x`: the wall's other affine root is not positive. -/
-private lemma mapsTo_wallPerm_sepSet_sdiff {j₀ : ι} {c : ℤ}
+under `affineRootPerm` to hyperplanes separating `s x`: the wall's other affine root is not
+positive. -/
+private lemma mapsTo_affineRootPerm_sepSet_sdiff {j₀ : ι} {c : ℤ}
     (hpres : ∀ p : ι × ℤ, p ≠ (j₀, c) → p ≠ (P.reflectionPerm j₀ j₀, -c) →
-      (IsAffinePos b (wallPerm P j₀ c p) ↔ IsAffinePos b p))
+      (IsAffinePos b (P.affineRootPerm j₀ c p) ↔ IsAffinePos b p))
     {x : N} {w : ι × ℤ} (hw : w = (j₀, c) ∨ w = (P.reflectionPerm j₀ j₀, -c))
     (hwx : w ∈ sepSet b x) :
-    ∀ p ∈ sepSet b x \ {w}, wallPerm P j₀ c p ∈ sepSet b (P.affineCoreflection j₀ c x) := by
+    ∀ p ∈ sepSet b x \ {w}, P.affineRootPerm j₀ c p ∈ sepSet b (P.affineCoreflection j₀ c x) := by
   rintro ⟨j, k⟩ ⟨hp, hpw⟩
   have hpw : (j, k) ≠ w := Set.notMem_singleton_iff.mp hpw
   have hp₁ : (j, k) ≠ (j₀, c) := by
@@ -282,11 +250,8 @@ private lemma mapsTo_wallPerm_sepSet_sdiff {j₀ : ι} {c : ℤ}
     · exact not_isAffinePos_and b j₀ c ⟨hwx.1, h ▸ hp.1⟩
     · exact hpw h
   refine ⟨(hpres _ hp₁ hp₂).mpr hp.1, ?_⟩
-  have := hp.2
-  simp only [wallPerm, root'_affineCoreflection_intCast, reflectionPerm_self,
-    ← pairingIn_reflectionPerm, pairingIn_reflectionPerm_self_right, Int.cast_sub,
-    Int.cast_mul, Int.cast_neg] at this ⊢
-  linarith
+  rw [← sub_neg, root'_affineRootPerm_sub, affineCoreflection_affineCoreflection]
+  exact sub_neg.mpr hp.2
 
 /-- **The descent step.** Let `s` be the affine reflection in the hyperplane `αⱼ₀ = c`, and suppose
 that `s` permutes the positive affine roots other than the two affine roots `±(αⱼ₀ - c)` of its
@@ -294,7 +259,7 @@ hyperplane. If that hyperplane separates `x` from the fundamental alcove, then `
 from the alcove by exactly one fewer affine root hyperplane than `x`. -/
 private lemma ncard_sepSet_affineCoreflection_add_one [Finite ι] {j₀ : ι} {c : ℤ}
     (hpres : ∀ p : ι × ℤ, p ≠ (j₀, c) → p ≠ (P.reflectionPerm j₀ j₀, -c) →
-      (IsAffinePos b (wallPerm P j₀ c p) ↔ IsAffinePos b p))
+      (IsAffinePos b (P.affineRootPerm j₀ c p) ↔ IsAffinePos b p))
     {x : N} (hx : ∀ j, ∃ n : ℤ, (n : R) < P.root' j x) {w : ι × ℤ}
     (hw : w = (j₀, c) ∨ w = (P.reflectionPerm j₀ j₀, -c))
     (hwx : w ∈ sepSet b x) :
@@ -317,36 +282,35 @@ private lemma ncard_sepSet_affineCoreflection_add_one [Finite ι] {j₀ : ι} {c
     · have := hwx.2
       simp only [root'_reflectionPerm_self, LinearMap.neg_apply, Int.cast_neg] at hlt this
       linarith
-  -- So `wallPerm` maps the hyperplanes separating `y` injectively to the other hyperplanes
+  -- So `affineRootPerm` maps the hyperplanes separating `y` injectively to the other hyperplanes
   -- separating `x`.
-  have hmaps : ∀ p ∈ sepSet b y, wallPerm P j₀ c p ∈ sepSet b x \ {w} := by
+  have hmaps : ∀ p ∈ sepSet b y, P.affineRootPerm j₀ c p ∈ sepSet b x \ {w} := by
     rintro ⟨j, k⟩ hp
     have hp₁ : (j, k) ≠ (j₀, c) := fun h ↦ hwall₁ (h ▸ hp)
     have hp₂ : (j, k) ≠ (P.reflectionPerm j₀ j₀, -c) := fun h ↦ hwall₂ (h ▸ hp)
     refine ⟨⟨(hpres _ hp₁ hp₂).mpr hp.1, ?_⟩, fun h ↦ ?_⟩
-    · have := hp.2
-      simp only [y, root'_affineCoreflection_intCast] at this
-      simp only [wallPerm, Int.cast_sub]
-      linarith
+    · rw [← sub_neg, root'_affineRootPerm_sub]
+      exact sub_neg.mpr hp.2
     · rcases hw with rfl | rfl
-      · exact hp₂ (wallPerm_injective P j₀ c (h.trans (wallPerm_wall' P j₀ c).symm))
-      · exact hp₁ (wallPerm_injective P j₀ c (h.trans (wallPerm_wall P j₀ c).symm))
+      · exact hp₂ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall' P j₀ c).symm))
+      · exact hp₁ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall P j₀ c).symm))
   have hfin := sepSet_finite b hx
-  have hle := ncard_le_ncard_of_injOn _ hmaps (wallPerm_injective P j₀ c).injOn hfin.sdiff
+  have hle := ncard_le_ncard_of_injOn _ hmaps (P.affineRootPerm j₀ c).injective.injOn hfin.sdiff
   have hge : (sepSet b x \ {w}).ncard ≤ (sepSet b y).ncard :=
-    ncard_le_ncard_of_injOn _ (mapsTo_wallPerm_sepSet_sdiff b hpres hw hwx)
-    (wallPerm_injective P j₀ c).injOn
+    ncard_le_ncard_of_injOn _ (mapsTo_affineRootPerm_sepSet_sdiff b hpres hw hwx)
+    (P.affineRootPerm j₀ c).injective.injOn
     (sepSet_finite b (P.exists_intCast_lt_root'_apply_of_mem_affineWeylGroup
       (P.affineCoreflection_mem_affineWeylGroup j₀ c) hx))
   rw [← ncard_sdiff_singleton_add_one hwx hfin]
   omega
 
 /-- A simple reflection permutes the positive affine roots other than `±αᵢ`. -/
-private lemma isAffinePos_wallPerm_simple [Finite ι] [P.IsReduced] {i : ι} (hi : i ∈ b.support)
-    {p : ι × ℤ} (hp₁ : p ≠ (i, (0 : ℤ))) (hp₂ : p ≠ (P.reflectionPerm i i, -(0 : ℤ))) :
-    IsAffinePos b (wallPerm P i 0 p) ↔ IsAffinePos b p := by
+private lemma isAffinePos_affineRootPerm_simple [Finite ι] [P.IsReduced] {i : ι}
+    (hi : i ∈ b.support) {p : ι × ℤ} (hp₁ : p ≠ (i, (0 : ℤ)))
+    (hp₂ : p ≠ (P.reflectionPerm i i, -(0 : ℤ))) :
+    IsAffinePos b (P.affineRootPerm i 0 p) ↔ IsAffinePos b p := by
   obtain ⟨j, k⟩ := p
-  simp only [wallPerm, mul_zero, sub_zero, IsAffinePos]
+  simp only [affineRootPerm_apply, mul_zero, sub_zero, IsAffinePos]
   rcases eq_or_ne k 0 with rfl | hk
   · have hj₁ : j ≠ i := fun h ↦ hp₁ (by rw [h])
     have hj₂ : j ≠ P.reflectionPerm i i := fun h ↦ hp₂ (by rw [h, neg_zero])
@@ -381,11 +345,11 @@ private lemma separatingAffineRoots_eq_sepSet {x : N} (hx : x ∈ fundamentalAlc
         (by simpa using h)
 
 /-- The reflection in the wall `θ = 1` permutes the positive affine roots other than `±(θ - 1)`. -/
-private lemma isAffinePos_wallPerm_highestRoot {p : ι × ℤ} (hp₁ : p ≠ (b.highestRoot, 1))
+private lemma isAffinePos_affineRootPerm_highestRoot {p : ι × ℤ} (hp₁ : p ≠ (b.highestRoot, 1))
     (hp₂ : p ≠ (P.reflectionPerm b.highestRoot b.highestRoot, -1)) :
-    IsAffinePos b (wallPerm P b.highestRoot 1 p) ↔ IsAffinePos b p := by
+    IsAffinePos b (P.affineRootPerm b.highestRoot 1 p) ↔ IsAffinePos b p := by
   obtain ⟨j, k⟩ := p
-  simp only [wallPerm, mul_one, IsAffinePos, b.height_reflectionPerm b.highestRoot j]
+  simp only [affineRootPerm_apply, mul_one, IsAffinePos, b.height_reflectionPerm b.highestRoot j]
   have hθ : 0 < b.height b.highestRoot := b.isPos_highestRoot
   have hlo := b.neg_height_highestRoot_le_height j
   have hhi := b.height_le_height_highestRoot j
@@ -424,15 +388,15 @@ private lemma exists_wallWord_apply_mem_closedFundamentalAlcove_aux {x : N}
   obtain ⟨k, j₀, c, hk, hpres, w, hw, hwx⟩ : ∃ (k : Option b.support) (j₀ : ι) (c : ℤ),
       b.affineSimpleReflection k = P.affineCoreflection j₀ c ∧
       (∀ p : ι × ℤ, p ≠ (j₀, c) → p ≠ (P.reflectionPerm j₀ j₀, -c) →
-        (IsAffinePos b (wallPerm P j₀ c p) ↔ IsAffinePos b p)) ∧
+        (IsAffinePos b (P.affineRootPerm j₀ c p) ↔ IsAffinePos b p)) ∧
       ∃ w, (w = (j₀, c) ∨ w = (P.reflectionPerm j₀ j₀, -c)) ∧ w ∈ sepSet b x := by
     simp only [mem_closedFundamentalAlcove, not_and_or, not_forall, not_le] at hxA
     rcases hxA with ⟨i, hi, hix⟩ | hθx
-    · refine ⟨some ⟨i, hi⟩, i, 0, by simp, fun p ↦ isAffinePos_wallPerm_simple b hi,
+    · refine ⟨some ⟨i, hi⟩, i, 0, by simp, fun p ↦ isAffinePos_affineRootPerm_simple b hi,
         (i, 0), .inl rfl, ?_, ?_⟩
       · exact .inr ⟨rfl, b.isPos_of_mem_support hi⟩
       · simpa using hix
-    · refine ⟨none, b.highestRoot, 1, by simp, fun p ↦ isAffinePos_wallPerm_highestRoot b,
+    · refine ⟨none, b.highestRoot, 1, by simp, fun p ↦ isAffinePos_affineRootPerm_highestRoot b,
         (P.reflectionPerm b.highestRoot b.highestRoot, -1), .inr rfl, .inl (by omega), ?_⟩
       simpa [root'_reflectionPerm_self] using hθx
   have hlt := ncard_sepSet_affineCoreflection_add_one b hpres hx hw hwx
@@ -494,11 +458,11 @@ theorem ncard_separatingAffineRoots_affineSimpleReflection_add_one_of_affineSimp
       rw [Base.affineSimpleRoot_none] at hky
       linarith
     simpa using ncard_sepSet_affineCoreflection_add_one b (j₀ := b.highestRoot) (c := 1)
-      (fun p ↦ isAffinePos_wallPerm_highestRoot b) hy (.inr rfl)
+      (fun p ↦ isAffinePos_affineRootPerm_highestRoot b) hy (.inr rfl)
       ⟨.inl (by omega), by simpa [root'_reflectionPerm_self] using hθy⟩
   · rw [Base.affineSimpleRoot_some] at hky
     simpa using ncard_sepSet_affineCoreflection_add_one b (j₀ := i) (c := 0)
-      (fun p ↦ isAffinePos_wallPerm_simple b hi) hy (.inl rfl)
+      (fun p ↦ isAffinePos_affineRootPerm_simple b hi) hy (.inl rfl)
       ⟨.inr ⟨rfl, b.isPos_of_mem_support hi⟩, by simpa using hky⟩
 
 section Transitivity
@@ -558,13 +522,7 @@ theorem eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove {v : N}
   -- Every root takes a value in `[-1, 1]` on the closed alcove, and a minuscule element of the
   -- coroot lattice vanishes.
   refine P.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two hv fun j ↦ ?_
-  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hv'
-  let := P.indexNeg
-  have h₁ := (root'_le_root'_highestRoot hsimple j).trans hθ
-  have h₂ := (root'_le_root'_highestRoot hsimple (-j)).trans hθ
-  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
-  rw [abs_lt]
-  constructor <;> linarith
+  exact (abs_root'_le_one_of_mem_closedFundamentalAlcove hv' j).trans_lt one_lt_two
 
 /-! ### Freeness and simple transitivity -/
 

@@ -24,7 +24,8 @@ import TauCeti.CategoryTheory.Abelian.Images
 /-!
 # Additional API for homological complexes
 
-This file records additivity of the cycles functor, that components and homology maps of a
+This file records additivity of the cycles functor and of opcycles maps
+(`HomologicalComplex.opcyclesMap_add`), that components and homology maps of a
 finite sum of morphisms of complexes are the sums of those of the summands
 (`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
 cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
@@ -60,8 +61,10 @@ monomorphism onto the kernel of the differential `Kᵢ ⟶ Kⱼ` gives a short e
 vanishing in some degree induces zero on homology there
 (`HomologicalComplex.homologyMap_eq_zero_of_f_eq_zero`), and two morphisms of complexes agreeing on
 the cycles in some degree induce the same map on homology there
-(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`). The map `K.opcyclesToCycles i j` from the
-opcycles in degree `i` to the cycles in degree `j` vanishes with the differential `K.d i j`
+(`HomologicalComplex.homologyMap_eq_of_iCycles_comp`), and so do two morphisms of complexes whose
+composites with a quasi-isomorphism in that degree do
+(`HomologicalComplex.homologyMap_eq_of_homologyMap_comp_eq`). The map `K.opcyclesToCycles i j`
+from the opcycles in degree `i` to the cycles in degree `j` vanishes with the differential `K.d i j`
 (`HomologicalComplex.opcyclesToCycles_eq_zero_of_d_eq_zero`). Constructing the bundled cycle
 sequence requires homology only in the two selected degrees.
 The exactness results additionally require homology of the cycle sequence itself.
@@ -110,7 +113,9 @@ positive degrees, to one with the same properties
 Every morphism between acyclic complexes is a quasi-isomorphism
 (`HomologicalComplex.quasiIso_of_acyclic`). A morphism of complexes that is an epimorphism in
 degree `c.prev i`, an isomorphism in degree `i` and a monomorphism in degree `c.next i` is a
-quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`).
+quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`); for
+`ℤ`-indexed cochain complexes, it suffices that the morphism be an isomorphism in degrees `i - 1`,
+`i` and `i + 1` (`CochainComplex.quasiIsoAt_of_isIso_f`).
 
 The native functorial cycles comparisons commute with cycle inclusions and homology projections.
 -/
@@ -175,6 +180,15 @@ vanishes. -/
 lemma iCycles_toCycles (i j : ι) [K.HasHomology i] [K.HasHomology j] :
     K.iCycles i ≫ K.toCycles i j = 0 := by
   rw [← cancel_mono (K.iCycles j), Category.assoc, toCycles_i, iCycles_d, zero_comp]
+
+/-- Lifting the inclusion of the cycles to the cycles gives the identity. This specialises a
+statement about the class `K.liftCycles z j _ _ ≫ K.homologyπ i` of a cycle `z` to the universal
+cycle `z = K.iCycles i`. -/
+@[simp]
+lemma liftCycles_iCycles (i j : ι) [K.HasHomology i] (hj : c.next i = j) :
+    K.liftCycles (K.iCycles i) j hj (by simp) = 𝟙 _ := by
+  rw [← cancel_mono (K.iCycles i)]
+  simp
 
 /-- The kernel of the corestricted differential `Kᵢ ⟶ Zⱼ` is the cycles in degree `i`,
 when `j` is the next degree. -/
@@ -481,6 +495,13 @@ lemma homologyMap_eq_of_iCycles_comp {f g : K ⟶ L} {i : ι} [K.HasHomology i] 
     rw [← cancel_mono (L.iCycles i), cyclesMap_i, cyclesMap_i, h]
   rw [← cancel_epi (K.homologyπ i), homologyπ_naturality, homologyπ_naturality, hc]
 
+/-- Two morphisms of complexes induce the same map on homology in degree `i` once they do after
+composition with a morphism of complexes that is a quasi-isomorphism in degree `i`. -/
+lemma homologyMap_eq_of_homologyMap_comp_eq {M : HomologicalComplex C c} {f f' : K ⟶ L}
+    (e : L ⟶ M) {i : ι} [K.HasHomology i] [L.HasHomology i] [M.HasHomology i] [he : QuasiIsoAt e i]
+    (h : homologyMap (f ≫ e) i = homologyMap (f' ≫ e) i) : homologyMap f i = homologyMap f' i := by
+  simpa only [homologyMap_comp, cancel_mono] using h
+
 /-- If the differential `K.d i j` vanishes, so does the map `K.opcyclesToCycles i j` it induces
 from the opcycles in degree `i` to the cycles in degree `j`. -/
 lemma opcyclesToCycles_eq_zero_of_d_eq_zero (K : HomologicalComplex C c) {i j : ι}
@@ -526,6 +547,12 @@ lemma cyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i]
     cyclesMap (f + g) i = cyclesMap f i + cyclesMap g i := by
   apply (cancel_mono (L.iCycles i)).1
   simp only [Preadditive.add_comp, cyclesMap_i, add_f_apply, Preadditive.comp_add]
+
+/-- Taking opcycles is additive on morphisms of complexes. -/
+@[simp]
+lemma opcyclesMap_add (f g : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    opcyclesMap (f + g) i = opcyclesMap f i + opcyclesMap g i := by
+  simp [← cancel_epi (K.pOpcycles i)]
 
 instance cyclesFunctor_additive [CategoryWithHomology C] (i : ι) :
     (cyclesFunctor C c i).Additive where
@@ -790,6 +817,20 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D]
   [HasZeroMorphisms C] [HasZeroMorphisms D]
   (F : C ⥤ D) [F.PreservesZeroMorphisms] {ι : Type*} (c : ComplexShape ι) (i : ι)
 
+/-- For a chain map into the mapped complex, the map on homology classes followed by the
+homology comparison is induced by the corresponding map on cycles. -/
+@[reassoc]
+lemma homologyπ_comp_homologyMap_comp_mapHomologyIso_hom
+    {K : HomologicalComplex C c} {L : HomologicalComplex D c}
+    [K.HasHomology i] [L.HasHomology i] [((F.mapHomologicalComplex c).obj K).HasHomology i]
+    [F.PreservesLeftHomologyOf (K.sc i)] (φ : L ⟶ (F.mapHomologicalComplex c).obj K) :
+    letI : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+    L.homologyπ i ≫ HomologicalComplex.homologyMap φ i ≫ ((K.sc i).mapHomologyIso F).hom =
+      HomologicalComplex.cyclesMap φ i ≫ ((K.sc i).mapCyclesIso F).hom ≫ F.map (K.homologyπ i) := by
+  let : ((K.sc i).map F).HasHomology := ‹((F.mapHomologicalComplex c).obj K).HasHomology i›
+  exact (HomologicalComplex.homologyπ_naturality_assoc φ i _).trans
+    (congrArg (HomologicalComplex.cyclesMap φ i ≫ ·) ((K.sc i).homologyπ_comp_mapHomologyIso_hom F))
+
 /-- Under the identification `ShortComplex.mapCyclesIso` of the cycles, `F` applied to the
 inclusion of the cycles of `K` is the inclusion of the cycles of `F` applied to `K`. This is
 `ShortComplex.mapCyclesIso_hom_iCycles` stated for the mapped complex. -/
@@ -1013,3 +1054,19 @@ lemma quasiIsoAt_of_epi_of_isIso_of_mono {C ι : Type*} [Category* C] [HasZeroMo
   exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+/-- A chain map of `ℤ`-indexed cochain complexes that is an isomorphism in degrees `i - 1`, `i`
+and `i + 1` is a quasi-isomorphism in degree `i`. -/
+lemma quasiIsoAt_of_isIso_f {C : Type*} [Category* C] [HasZeroMorphisms C]
+    {K L : CochainComplex C ℤ} (f : K ⟶ L) (i : ℤ) [K.HasHomology i] [L.HasHomology i]
+    (h : ∀ j, i - 1 ≤ j → j ≤ i + 1 → IsIso (f.f j)) : QuasiIsoAt f i := by
+  have : IsIso (f.f ((ComplexShape.up ℤ).prev i)) := by
+    rw [CochainComplex.prev]; exact h _ le_rfl (by lia)
+  have := h i (by lia) (by lia)
+  have : IsIso (f.f ((ComplexShape.up ℤ).next i)) := by
+    rw [CochainComplex.next]; exact h _ (by lia) le_rfl
+  exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono _ i
+
+end CochainComplex

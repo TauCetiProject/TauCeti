@@ -9,6 +9,7 @@ public import Mathlib.Data.Fin.Rev
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.GroupTheory.Perm.Basic
+public import TauCeti.Combinatorics.Enumerative.Descent
 public import TauCeti.GroupTheory.Perm.Fin
 public import TauCeti.RingTheory.Polynomial.Eulerian
 import Mathlib.Algebra.BigOperators.Fin
@@ -49,6 +50,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
 
 ## Main results
 
+* `Equiv.Perm.card_descentSet` — the descent set `TauCeti.descentSet σ` of the word of `σ` has
+  `σ.descentCount` elements.
 * `Equiv.Perm.descentCount_add_ascentCount` — `σ.descentCount + σ.ascentCount = n - 1`.
 * `Equiv.Perm.descentCount_eq_zero_iff` — `σ.descentCount = 0 ↔ σ = 1`.
 * `TauCeti.sum_range_eulerianNumber` — row sum `∑ q ∈ Finset.range (n + 1), A(n, q) = n!`.
@@ -74,6 +77,8 @@ so `eulerianNumber 0 0 = 1` and `eulerianNumber 0 (q + 1) = 0`; for `1 ≤ n ≤
   `TauCeti.sub_le_eulerianNumber` — power and factorial bounds on `A(n, q)`.
 * `TauCeti.coeff_eulerianPolynomial` — agreement with the coefficients of
   `TauCeti.eulerianPolynomial`.
+* `TauCeti.natDegree_eulerianPolynomial`, `TauCeti.monic_eulerianPolynomial` — the Eulerian
+  polynomial is monic of degree `n - 1`.
 
 ## References
 
@@ -132,6 +137,17 @@ theorem descentCount_eq_card_fin {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     have hsucc (i : Fin n) (h : i.val + 1 < n + 1) : (⟨i.val + 1, h⟩ : Fin (n + 1)) = i.succ :=
       Fin.ext (Fin.val_succ i).symm
     simp [hsucc]
+
+/-- The descent set of a permutation `σ`, read as the word `σ 0, …, σ (n - 1)`, has
+`σ.descentCount` elements. -/
+@[simp]
+theorem card_descentSet {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    #(TauCeti.descentSet σ) = σ.descentCount := by
+  rw [descentCount_eq_card_fin, ← card_map Fin.valEmbedding]
+  congr 1
+  ext i
+  simp only [TauCeti.mem_descentSet, mem_map, mem_filter_univ, Fin.valEmbedding_apply]
+  grind
 
 /-- The identity permutation has no descents. -/
 @[simp]
@@ -956,6 +972,25 @@ theorem eulerianPolynomial_eq_sum (n : ℕ) :
       rw [coeff_eulerianPolynomial, eulerianNumber_eq_zero_of_sub_one_lt (by omega), Nat.cast_zero]
   simpa [coeff_eulerianPolynomial] using
     (eulerianPolynomial n).as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hdeg)
+
+/-- The Eulerian polynomial `TauCeti.eulerianPolynomial n` has degree `n - 1`. -/
+@[simp]
+theorem natDegree_eulerianPolynomial (n : ℕ) : (eulerianPolynomial n).natDegree = n - 1 := by
+  refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero ?_ ?_
+  · exact Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun q hq => by
+      rw [coeff_eulerianPolynomial, eulerianNumber_eq_zero_of_sub_one_lt hq, Nat.cast_zero]
+  · rw [coeff_eulerianPolynomial]
+    exact_mod_cast (eulerianNumber_pos_iff.2 le_rfl).ne'
+
+/-- The Eulerian polynomial `TauCeti.eulerianPolynomial n` is monic: its top coefficient is
+`A(n, n - 1) = 1`. -/
+theorem monic_eulerianPolynomial (n : ℕ) : (eulerianPolynomial n).Monic := by
+  have h : eulerianNumber n (n - 1) = 1 := by
+    rcases Nat.eq_zero_or_pos n with rfl | hn
+    · exact eulerianNumber_zero_right 0
+    · simpa [eulerianNumber_zero_right] using eulerianNumber_symm hn
+  rw [Polynomial.Monic, Polynomial.leadingCoeff, natDegree_eulerianPolynomial,
+    coeff_eulerianPolynomial, h, Nat.cast_one]
 
 section Checks
 

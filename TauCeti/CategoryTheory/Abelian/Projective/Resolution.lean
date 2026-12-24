@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Augment
 public import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 public import TauCeti.Algebra.Homology.ChainComplex.Exact
 
@@ -28,6 +29,13 @@ A complex of projectives whose differentials factor through short exact sequence
 `0 ⟶ A (p + 1) ⟶ K.X p ⟶ A p ⟶ 0` is a projective resolution of `A 0`
 (`CategoryTheory.ProjectiveResolution.splice`), by the splicing lemmas of
 `TauCeti.Algebra.Homology.ChainComplex.Exact`.
+
+Conversely, dropping the degree-zero term of a projective resolution `P` of `X` gives a projective
+resolution `CategoryTheory.ProjectiveResolution.truncate` of the first syzygy, the kernel of the
+augmentation `P.π.f 0`; its complex is Mathlib's `ChainComplex.truncate` of `P.complex`, and its
+augmentation is the corestriction of `P.complex.d 1 0` to the kernel. A projective resolution of
+`X` is also one of any object isomorphic to `X`
+(`CategoryTheory.ProjectiveResolution.ofIso`).
 -/
 
 public section
@@ -123,5 +131,72 @@ theorem homotopyEquivOfComm_hom : (homotopyEquivOfComm P Q f hf).hom = f :=
 @[simp]
 theorem homotopyEquivOfComm_inv : (homotopyEquivOfComm P Q f hf).inv = lift (𝟙 X) Q P :=
   (rfl)
+
+section Truncate
+
+open Limits
+
+variable {C : Type*} [Category* C] [Abelian C] {X Y : C} (P : ProjectiveResolution X)
+
+/-- A projective resolution of `X` is a projective resolution of any object isomorphic to `X`,
+with the same complex and with augmentation followed by the isomorphism. -/
+-- The body is exposed so that the statement of `ofIso_π_f_zero` typechecks: its source
+-- `(P.ofIso e).complex.X 0` must reduce to `P.complex.X 0`.
+@[expose]
+def ofIso (e : X ≅ Y) : ProjectiveResolution Y where
+  complex := P.complex
+  projective := P.projective
+  π := P.π ≫ (ChainComplex.single₀ C).map e.hom
+
+/-- Transporting a projective resolution along an isomorphism keeps its complex. -/
+@[simp]
+theorem ofIso_complex (e : X ≅ Y) : (P.ofIso e).complex = P.complex :=
+  (rfl)
+
+/-- Transporting a projective resolution along `e` composes its augmentation with `e`. -/
+@[simp]
+theorem ofIso_π_f_zero (e : X ≅ Y) : (P.ofIso e).π.f 0 = P.π.f 0 ≫ e.hom := by
+  simp [ofIso]
+
+/-- **The syzygy resolution.** Dropping the degree-zero term of a projective resolution `P` of `X`
+gives a projective resolution `⋯ ⟶ P₂ ⟶ P₁` of the first syzygy, the kernel of the augmentation
+`P.π.f 0`, with augmentation the corestriction of `P.complex.d 1 0`. -/
+-- The body is exposed so that the statement of `truncate_π_f_zero_comp_kernel_ι` typechecks: its
+-- source `P.truncate.complex.X 0` must reduce to `P.complex.X 1`.
+@[expose]
+def truncate : ProjectiveResolution (kernel (P.π.f 0)) :=
+  have : Epi (kernel.lift (P.π.f 0) (P.complex.d 1 0) P.complex_d_comp_π_f_zero) :=
+    P.exact₀.epi_kernelLift
+  (ChainComplex.truncate.obj P.complex).toProjectiveResolution
+    (kernel.lift (P.π.f 0) (P.complex.d 1 0) P.complex_d_comp_π_f_zero)
+    ((cancel_mono (kernel.ι _)).1 (by simp)) (fun n ↦ P.projective (n + 1))
+    (by
+      -- The kernel inclusion identifies the sequence with `P₂ ⟶ P₁ ⟶ P₀`, exact at `P₁`.
+      let φ : ShortComplex.Hom (ShortComplex.mk ((ChainComplex.truncate.obj P.complex).d 1 0)
+          (kernel.lift (P.π.f 0) (P.complex.d 1 0) P.complex_d_comp_π_f_zero)
+          ((cancel_mono (kernel.ι _)).1 (by simp))) (P.complex.sc' 2 1 0) :=
+        { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := kernel.ι _ }
+      rw [ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ]
+      exact (P.complex.exactAt_iff' 2 1 0 (by simp) (by simp)).1 (P.complex_exactAt_succ 0))
+    (fun n ↦ by
+      rw [HomologicalComplex.exactAt_iff' _ (n + 2) (n + 1) n (by simp) (by simp)]
+      exact (P.complex.exactAt_iff' (n + 3) (n + 2) (n + 1) (by simp) (by simp)).1
+        (P.complex_exactAt_succ (n + 1)))
+
+/-- The complex of the syzygy resolution is the truncation of the complex of `P`. -/
+@[simp]
+theorem truncate_complex : P.truncate.complex = ChainComplex.truncate.obj P.complex :=
+  (rfl)
+
+/-- The augmentation of the syzygy resolution, followed by the kernel inclusion, is the first
+differential of `P`. -/
+@[reassoc (attr := simp)]
+theorem truncate_π_f_zero_comp_kernel_ι :
+    P.truncate.π.f 0 ≫ kernel.ι (P.π.f 0) = P.complex.d 1 0 :=
+  (congrArg (· ≫ kernel.ι (P.π.f 0))
+    (ChainComplex.toSingle₀Equiv_symm_apply_f_zero (C := ChainComplex.truncate.obj P.complex)
+      _ _)).trans (kernel.lift_ι _ _ _)
+
+end Truncate
 
 end CategoryTheory.ProjectiveResolution

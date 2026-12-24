@@ -85,19 +85,18 @@ theorem integral_sin_stableLevyMeasure (halpha : alpha ∈ Ioo 0 1) (hbeta : |be
   have halpha2 : alpha ∈ Ioo 0 2 := ⟨halpha.1, halpha.2.trans (by norm_num)⟩
   have hsin := integrable_sin_stableLevyMeasure halpha hbeta
   have hhalf := TauCeti.integral_Ioi_rpow_mul_sin halpha
-  have hneg : (∫ x in Ioi (0 : ℝ), x ^ (-(alpha + 1)) • sin (-x)) =
+  have hneg : (∫ x in Ioi (0 : ℝ), x ^ (-(alpha + 1)) * sin (-x)) =
       -(Gamma (alpha + 1))⁻¹ * (π / (2 * cos (π * alpha / 2))) := by
     calc
-      _ = ∫ x in Ioi (0 : ℝ), -(x ^ (-(alpha + 1)) • sin x) := by
+      _ = ∫ x in Ioi (0 : ℝ), -(x ^ (-(alpha + 1)) * sin x) := by
         refine setIntegral_congr_fun measurableSet_Ioi fun x _ ↦ ?_
-        rw [sin_neg]
-        simp only [smul_eq_mul, mul_neg]
-      _ = -(∫ x in Ioi (0 : ℝ), x ^ (-(alpha + 1)) • sin x) := by
+        rw [sin_neg, mul_neg]
+      _ = -(∫ x in Ioi (0 : ℝ), x ^ (-(alpha + 1)) * sin x) := by
         rw [integral_neg]
       _ = _ := by rw [hhalf]; ring
   rw [integral_stableLevyMeasure_eq halpha2 hbeta hsin]
-  rw [hhalf, hneg]
   simp only [smul_eq_mul]
+  rw [hhalf, hneg]
   have hGamma : Gamma (alpha + 1) ≠ 0 :=
     (Gamma_pos_of_pos (by linarith [halpha.1])).ne'
   have hcos : cos (π * alpha / 2) ≠ 0 := by
