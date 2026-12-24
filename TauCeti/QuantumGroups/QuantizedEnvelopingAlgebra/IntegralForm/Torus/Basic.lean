@@ -110,6 +110,33 @@ theorem groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y 
       integralToralSubalgebra K Y :=
   Algebra.subset_adjoin (Or.inr ⟨(y, c, m), rfl⟩)
 
+/-- Evaluating an element of `toralBinomialSubalgebra K` at `T = e_y` gives an element of the
+integral toral part of `K[Y]`. -/
+theorem groupAlgebraEval_mem_integralToralSubalgebra {x : K[T;T⁻¹]}
+    (hx : x ∈ toralBinomialSubalgebra K) (y : Y) :
+    groupAlgebraEval K y x ∈ integralToralSubalgebra K Y := by
+  rw [toralBinomialSubalgebra_def] at hx
+  refine Algebra.adjoin_le (S := (integralToralSubalgebra K Y).comap
+    ((groupAlgebraEval K y).restrictScalars ℤ[T;T⁻¹])) ?_ hx
+  rintro _ ((rfl | rfl) | ⟨⟨c, m⟩, rfl⟩) <;>
+    simp only [SetLike.mem_coe, Subalgebra.mem_comap, AlgHom.restrictScalars_apply]
+  · rw [laurentEval_T_one, val_groupAlgebraUnit]; exact single_mem_integralToralSubalgebra y
+  · rw [laurentEval_T, zpow_neg_one, ← groupAlgebraUnit_neg, val_groupAlgebraUnit]
+    exact single_mem_integralToralSubalgebra (-y)
+  · exact groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c m
+
+/-- When `v` is not a root of unity, for every `d ∈ ℕ` the toral binomial `[e_(d y); c choose m]` in
+the parameter `v^d` lies in the integral toral part of `K[Y]`. -/
+theorem groupAlgebraEval_toralBinomialPolynomial_pow_mem_integralToralSubalgebra
+    (hv : IsGenericQuantumParameter (laurentParameter K)) (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    groupAlgebraEval K (d • y) (toralBinomialPolynomial (laurentParameter K ^ d) c m) ∈
+      integralToralSubalgebra K Y := by
+  have h : groupAlgebraUnit K (d • y) = groupAlgebraUnit K y ^ (d : ℤ) :=
+    Units.ext (by simp [AddMonoidAlgebra.single_pow])
+  rw [groupAlgebraEval, h, ← laurentEval_comp_mapDomainAlgHom_mulRight, AlgHom.comp_apply]
+  exact groupAlgebraEval_mem_integralToralSubalgebra
+    (mapDomainAlgHom_mulRight_toralBinomialPolynomial_mem_toralBinomialSubalgebra hv d c m) y
+
 /-- **The quantum Vandermonde identity in the toral part of the integral form**, when
 `v^s ≠ v^(-s)` in `K` for `1 ≤ s ≤ m`: the element `[e_(y+z); c+d choose m]` is the sum over
 `a + b = m` of the `v^(cb-da) [e_y; c choose a] e_y^b e_(-z)^a [e_z; d choose b]`. -/
@@ -498,6 +525,12 @@ theorem integralFormTorus_eq_map :
   congr 3
   · funext y; simp
   · funext p; simp [toralBinomial_def]
+
+/-- The map `K[Y] → U`, `e_y ↦ K_y`, carries the integral toral part of `K[Y]` into `U_A`. -/
+theorem torusAlgHom_mem_integralForm {x : AddMonoidAlgebra K Y}
+    (hx : x ∈ integralToralSubalgebra K Y) :
+    torusAlgHom D (laurentParameter K) x ∈ integralForm D K :=
+  integralFormTorus_le_integralForm D (by rw [integralFormTorus_eq_map]; exact ⟨x, hx, rfl⟩)
 
 /-- **The toral spanning theorem in `U`.** For a `ℤ`-basis `b` of `Y`, `integralFormTorus D K` is
 the `ℤ[v, v⁻¹]`-span of the elements `K_(Σ_{j ∈ S} b_j) ∏_j [K_(b_j); 0 choose n_j]`, the images

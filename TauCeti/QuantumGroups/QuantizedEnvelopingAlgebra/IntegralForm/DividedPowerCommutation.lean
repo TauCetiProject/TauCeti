@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 
 /-!
@@ -15,8 +14,8 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 Let `A = ℤ[v, v⁻¹]` and let `U_R = R ⊗_A U_A` be the specialization of Lusztig's integral form at a
 commutative `A`-algebra `R`. This file proves the commutation formulas of `Eᵢ^(a)` and `Fᵢ^(b)` in
 `U_R`, in both orders. The toral factor `[Kᵢ; c choose t]`, in the parameter `vᵢ = v^(dᵢ)`, is the
-image of an element of `U_A` (`toralBinomial_pow_mem_integralForm`), so the formulas hold for every
-`R`, also when the image of `v` in `R` is a root of unity.
+element `specializedToralBinomialPow` of `U_R`, the image of an element of `U_A`. So the formulas
+hold for every `R`, also when the image of `v` in `R` is a root of unity.
 
 ## Main results
 
@@ -58,10 +57,9 @@ in the parameter `vᵢ`. -/
 theorem specializedDividedE_mul_specializedDividedF (i : ι) (a b : ℕ) :
     specializedDividedE D R i a * specializedDividedF D R i b =
       ∑ t ∈ range (min a b + 1), specializedDividedF D R i (b - t) *
-        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D
-          (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (D.coroot i)
-          (2 * t - a - b) t⟩) * specializedDividedE D R i (a - t) := by
-  simp only [specializedDividedE_def, specializedDividedF_def,
+        specializedToralBinomialPow D R (D.symmetrizer i) (D.coroot i) (2 * t - a - b) t *
+          specializedDividedE D R i (a - t) := by
+  simp only [specializedDividedE_def, specializedDividedF_def, specializedToralBinomialPow_def,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← TensorProduct.tmul_sum]
   refine congrArg _ (Subtype.ext ?_)
   simpa [D.simpleTorus_def] using quantumDividedPower_e_mul_quantumDividedPower_f (D := D)
@@ -74,10 +72,9 @@ involution. -/
 theorem specializedDividedF_mul_specializedDividedE (i : ι) (a b : ℕ) :
     specializedDividedF D R i a * specializedDividedE D R i b =
       ∑ t ∈ range (min a b + 1), specializedDividedE D R i (b - t) *
-        (1 ⊗ₜ ⟨_, toralBinomial_pow_mem_integralForm D
-          (isGenericQuantumParameter_laurentParameter K₀) (D.symmetrizer i) (-D.coroot i)
-          (2 * t - a - b) t⟩) * specializedDividedF D R i (a - t) := by
-  simp only [specializedDividedE_def, specializedDividedF_def,
+        specializedToralBinomialPow D R (D.symmetrizer i) (-D.coroot i) (2 * t - a - b) t *
+          specializedDividedF D R i (a - t) := by
+  simp only [specializedDividedE_def, specializedDividedF_def, specializedToralBinomialPow_def,
     Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← TensorProduct.tmul_sum]
   refine congrArg _ (Subtype.ext ?_)
   have h := congrArg (chevalleyInvolution D v₀)
