@@ -268,7 +268,8 @@ lemma isLeftLinear_characterFiberBaseChangeId_hom :
     ext1
     simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
       characterFiberBaseChangeId_hom_app_hom,
-      MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction_actionHomRight_hom]
+      ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
+      ObjectProperty.homMk_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeId Λ R).hom c M.obj⟩
 
 /-- The composition comparison of base change between character fibers is equivariant. -/
@@ -303,7 +304,8 @@ lemma isLeftLinear_characterFiberBaseChangeComp_hom (hfg : f ≫ g = fg) :
     simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
       Functor.LaxLeftLinear.comp_μₗ, characterFiberBaseChange_map_hom,
       characterFiberBaseChangeComp_hom_app_hom,
-      MonoidHom.relativeDiscreteCentralCharacterMonoidalLeftAction_actionHomRight_hom]
+      ObjectProperty.fullSubcategoryMonoidalLeftActionStruct_actionHomRight,
+      ObjectProperty.homMk_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeComp Λ f g fg hfg).hom c M.obj⟩
 
 end CommAlgCat

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+public import Mathlib.Algebra.Central.TensorProduct
 public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
-public import TauCeti.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.TensorProduct
 
 /-!
@@ -149,10 +149,25 @@ instance : (relativeCentralCharacterModules.{w} χ).IsClosedUnderQuotients := by
 instance : (relativeCentralCharacterModules.{w} χ).ContainsZero := by
   rw [relativeCentralCharacterModules_eq_inverseImage]; infer_instance
 
+/-- Limits of modules with the same relative strict character have that character. -/
+instance (J : Type*) [Category* J] :
+    (relativeCentralCharacterModules.{w} χ).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := by
+    rintro M ⟨p⟩
+    rw [relativeCentralCharacterModules_iff]
+    intro z m
+    have h := p.isLimit.hom_ext
+      (f := ModuleCat.ofHom (Module.End.smulLeft (M := M) ((1 : R) ⊗ₜ[k] (z : Λ))
+        (Algebra.TensorProduct.includeRight_map_center_le k R Λ ⟨z, z.property, rfl⟩)))
+      (f' := χ z • 𝟙 M) (fun j => by
+        ext n
+        simpa [Module.End.smulLeft] using
+          (relativeCentralCharacterModules_iff χ _).1 (p.prop_diag_obj j) z (p.π.app j n))
+    simpa [Module.End.smulLeft] using congrArg (fun f : M ⟶ M => f.hom m) h
+
 /-- A relative strict character property is closed under finite limits. -/
 instance : (relativeCentralCharacterModules.{w} χ).IsClosedUnderFiniteLimits where
-  isClosedUnderLimitsOfShape J _ _ := by
-    rw [relativeCentralCharacterModules_eq_inverseImage]; infer_instance
+  isClosedUnderLimitsOfShape _ _ _ := inferInstance
 
 /-- Colimits of modules with the same relative strict character have that character. -/
 instance (J : Type*) [Category* J] :
@@ -161,17 +176,14 @@ instance (J : Type*) [Category* J] :
     rintro M ⟨p⟩
     rw [relativeCentralCharacterModules_iff]
     intro z m
-    -- The colimit is spanned by the images of its components.
-    have hm := (ModuleCat.iSup_range_eq_top_of_isColimit p.isColimit).ge
-      (Submodule.mem_top (x := m))
-    induction hm using Submodule.iSup_induction' with
-    | mem j x hx =>
-      obtain ⟨n, rfl⟩ := hx
-      have hn := (relativeCentralCharacterModules_iff χ _).1 (p.prop_diag_obj j) z n
-      exact ((p.ι.app j).hom.map_smul _ n).symm.trans
-        ((congrArg (p.ι.app j).hom hn).trans ((p.ι.app j).hom.map_smul_of_tower (χ z) n))
-    | zero => rw [smul_zero, smul_zero]
-    | add x y _ _ hx hy => rw [smul_add, smul_add, hx, hy]
+    have h := p.isColimit.hom_ext
+      (f := ModuleCat.ofHom (Module.End.smulLeft (M := M) ((1 : R) ⊗ₜ[k] (z : Λ))
+        (Algebra.TensorProduct.includeRight_map_center_le k R Λ ⟨z, z.property, rfl⟩)))
+      (f' := χ z • 𝟙 M) (fun j => by
+        ext n
+        simpa [Module.End.smulLeft] using congrArg (p.ι.app j)
+          ((relativeCentralCharacterModules_iff χ _).1 (p.prop_diag_obj j) z n))
+    simpa [Module.End.smulLeft] using congrArg (fun f : M ⟶ M => f.hom m) h
 
 /-- For a constant family, given by a character `χ₀` with values in `k`, the relative condition
 says that the underlying `Λ`-module has strict central character `χ₀`. -/
