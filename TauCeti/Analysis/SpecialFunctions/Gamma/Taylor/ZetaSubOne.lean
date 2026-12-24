@@ -8,10 +8,10 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Taylor.Series
 
 /-!
@@ -60,12 +60,6 @@ public section
 open Complex Metric
 open scoped Real
 
-/-- For `‖z‖ < 2`, the point `2 + z` has positive real part. -/
-private theorem re_two_add_pos {z : ℂ} (hz : ‖z‖ < 2) : 0 < (2 + z).re := by
-  have := (abs_le.1 (Complex.abs_re_le_norm z)).1
-  simp only [add_re, re_ofNat]
-  linarith
-
 namespace TauCeti
 
 /-- For `‖z‖ < 2`,
@@ -76,8 +70,9 @@ theorem hasSum_logGamma_two_add_sub_one_sub_eulerMascheroniConstant_mul {z : ℂ
       (logGamma (2 + z) - (1 - Real.eulerMascheroniConstant) * z) := by
   have hd : DifferentiableOn ℂ
       (fun w ↦ logGamma (2 + w) - (1 - Real.eulerMascheroniConstant) * w) (ball 0 2) :=
-    (differentiableOn_logGamma.comp (by fun_prop) fun w hw ↦
-      mem_slitPlane_iff.2 (.inl (re_two_add_pos (mem_ball_zero_iff.1 hw)))).sub (by fun_prop)
+    (differentiableOn_logGamma.comp (by fun_prop) fun w hw ↦ by
+      simpa using ofReal_add_mul_mem_slitPlane (mem_ball_zero_iff.1 hw)
+        (Set.right_mem_Icc.2 zero_le_one)).sub (by fun_prop)
   have h := hd.hasSum_mul_pow_add_of_hasSum (m := 2)
     (c := fun k ↦ (-1) ^ k * (riemannZeta (k + 2) - 1) / (k + 2)) one_pos (fun w hw ↦ ?_)
     (mem_ball_zero_iff.2 hz)
@@ -110,7 +105,8 @@ theorem Gamma_one_add_eq_exp {z : ℂ} (hz : ‖z‖ < 2) :
   rw [(TauCeti.hasSum_logGamma_two_add_sub_one_sub_eulerMascheroniConstant_mul hz).tsum_eq,
     show z * (1 - Real.eulerMascheroniConstant) + (TauCeti.logGamma (2 + z) -
       (1 - Real.eulerMascheroniConstant) * z) = TauCeti.logGamma (2 + z) by ring,
-    TauCeti.exp_logGamma (mem_slitPlane_iff.2 (.inl (re_two_add_pos hz))),
+    TauCeti.exp_logGamma (by
+      simpa using ofReal_add_mul_mem_slitPlane hz (Set.right_mem_Icc.2 zero_le_one)),
     show (2 : ℂ) + z = 1 + z + 1 by ring, Gamma_add_one _ h0, inv_mul_cancel_left₀ h0]
 
 /-- For `‖z‖ < 2`, `ψ(2 + z) − (1 − γ) = ∑_{k ≥ 0} (−1)ᵏ (ζ(k + 2) − 1) z^{k+1}`. -/
@@ -118,10 +114,10 @@ theorem hasSum_digamma_two_add_sub_one_sub_eulerMascheroniConstant {z : ℂ} (hz
     HasSum (fun k : ℕ ↦ (-1) ^ k * (riemannZeta (k + 2) - 1) * z ^ (k + 1))
       (digamma (2 + z) - (1 - Real.eulerMascheroniConstant)) := by
   have hd : DifferentiableOn ℂ
-      (fun w ↦ digamma (2 + w) - (1 - Real.eulerMascheroniConstant)) (ball 0 2) := fun w hw ↦
-    (((analyticAt_digamma (ne_neg_natCast_of_re_pos
-      (re_two_add_pos (mem_ball_zero_iff.1 hw)))).differentiableAt.comp w
-        (by fun_prop)).sub_const _).differentiableWithinAt
+      (fun w ↦ digamma (2 + w) - (1 - Real.eulerMascheroniConstant)) (ball 0 2) :=
+    (TauCeti.differentiableOn_digamma_slitPlane.comp (by fun_prop) fun w hw ↦ by
+      simpa using ofReal_add_mul_mem_slitPlane (mem_ball_zero_iff.1 hw)
+        (Set.right_mem_Icc.2 zero_le_one)).sub_const _
   refine hd.hasSum_mul_pow_add_of_hasSum one_pos (fun w hw ↦ ?_) (mem_ball_zero_iff.2 hz)
   have hw1 : ‖w‖ < 1 := mem_ball_zero_iff.1 hw
   have h1 : 1 + w ≠ 0 := slitPlane_ne_zero (mem_slitPlane_of_norm_lt_one hw1)

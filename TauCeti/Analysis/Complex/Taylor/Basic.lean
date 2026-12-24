@@ -22,8 +22,10 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius. Hence a scalar power series that sums to `f` near `0` sums to `f` on
-every disc about `0` on which `f` is holomorphic
+boundary or a finite radius. Any local expansion at the centre extends to this disc
+(`HasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn`). Hence a scalar power series
+that sums to `f` near `0` sums to `f`
+on every disc about `0` on which `f` is holomorphic
 (`DifferentiableOn.hasSum_mul_pow_add_of_hasSum`). The termwise derivative of the Taylor series
 on an open disc sums to
 the derivative of the function (`Complex.hasSum_deriv_taylorSeries_on_ball`). We also record
@@ -75,6 +77,16 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
   simpa only [smul_eq_mul, TauCeti.mkPiRingSeries_eq_ofScalars] using
     hf.hasFPowerSeriesOnBall_eball hr
 
+/-- A local power series of a Banach-space-valued function extends to every open extended
+disc about the same centre on which the function is holomorphic. -/
+theorem HasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {p : FormalMultilinearSeries ℂ ℂ E} {z₀ : ℂ} {r : ℝ≥0∞}
+    (hp : HasFPowerSeriesAt f p z₀) (hf : DifferentiableOn ℂ f (eball z₀ r)) (hr : 0 < r) :
+    HasFPowerSeriesOnBall f p z₀ r := by
+  obtain ⟨_, h⟩ := hp
+  exact h.exchange_radius (hf.hasFPowerSeriesOnBall_eball hr)
+
 /-- A power series that sums to a holomorphic function on a small disc about `0` does so on every
 larger disc on which the function is holomorphic: if `f` is complex differentiable on `ball 0 r`
 and `f z = ∑ₙ cₙ z^{n+m}` for `‖z‖ < ρ`, where `0 < ρ`, then the same holds for `‖z‖ < r`. -/
@@ -91,11 +103,11 @@ theorem DifferentiableOn.hasSum_mul_pow_add_of_hasSum {f : ℂ → ℂ} {c : ℕ
     · rw [Function.comp_apply, (add_left_injective m).extend_apply]
   have hr : 0 < r := pos_of_mem_ball hz
   rw [← eball_ofReal] at hf
-  have h₁ := hf.hasFPowerSeriesOnBall_ofScalars_eball (ENNReal.ofReal_pos.2 hr)
-  have h₂ := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow (ENNReal.ofReal_pos.2 hρ)
+  have hlocal := TauCeti.hasFPowerSeriesOnBall_of_hasSum_mul_pow (ENNReal.ofReal_pos.2 hρ)
     fun w hw ↦ (hpad w).2 (h w (by rwa [eball_ofReal] at hw))
-  rw [h₁.hasFPowerSeriesAt.eq_formalMultilinearSeries h₂.hasFPowerSeriesAt] at h₁
-  have h₃ := h₁.hasSum (by rwa [eball_ofReal])
+  have hfull := hlocal.hasFPowerSeriesAt.hasFPowerSeriesOnBall_of_differentiableOn hf
+    (ENNReal.ofReal_pos.2 hr)
+  have h₃ := hfull.hasSum (by rwa [eball_ofReal])
   rw [← hpad]
   simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] using h₃
 
