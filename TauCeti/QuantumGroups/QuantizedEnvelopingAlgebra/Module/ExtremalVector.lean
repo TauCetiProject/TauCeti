@@ -212,7 +212,8 @@ theorem IsIntegrable.f_smul_eq_zero_of_isLeftDescent {w : D.weylGroup} {i : ι}
   simpa [hM.weightSpace_weightAction_sub_root_eq_bot hgen hwt h] using f_smul_mem_weightSpace hx i
 
 /-- If `λ` is a weight and all weights of `M` lie in `λ - Q⁺`, then `λ` is dominant. -/
-theorem IsIntegrable.isDominant (h : weightSpace D q M lam ≠ ⊥) : D.IsDominant lam := by
+theorem IsIntegrable.isDominant_of_weightSpace_ne_bot (h : weightSpace D q M lam ≠ ⊥) :
+    D.IsDominant lam := by
   refine D.isDominant_iff.mpr fun i => not_lt.mp fun hp => ?_
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
   have he : e D q i • x = 0 := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt
@@ -229,7 +230,8 @@ theorem IsIntegrable.e_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     e D q i • extremalMonomial D q lam ω • u = 0 := by
   rcases eq_or_ne u 0 with rfl | hu0
   · simp
-  have hlam := hM.isDominant hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
+  have hlam := hM.isDominant_of_weightSpace_ne_bot hgen hwt
+    ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
   exact hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hi
     (extremalMonomial_smul_mem_weightSpace hlam hω hu)
 
@@ -240,7 +242,8 @@ theorem IsIntegrable.f_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     f D q i • extremalMonomial D q lam ω • u = 0 := by
   rcases eq_or_ne u 0 with rfl | hu0
   · simp
-  have hlam := hM.isDominant hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
+  have hlam := hM.isDominant_of_weightSpace_ne_bot hgen hwt
+    ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
   exact hM.f_smul_eq_zero_of_isLeftDescent hgen hwt hi
     (extremalMonomial_smul_mem_weightSpace hlam hω hu)
 
