@@ -12,11 +12,11 @@ public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.Regularit
 /-!
 # The equivariant index on the Sobolev scale
 
-Let `E` and `F` be smooth complex vector bundles over a compact manifold `M`, and let a Lie group
-`G` act on the smooth sections of `E` and `F` by linear maps `σ g` and `τ g` which cover
-diffeomorphisms of `M` and depend smoothly on `g`, for instance through smooth actions of `G` on
-the two bundles. Let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of any
-real order `m` with `P ∘ σ g = τ g ∘ P`. For every real `s`, its extension
+Let `E` and `F` be smooth complex vector bundles over a compact manifold `M`, and let a locally
+compact Lie group `G` act on the smooth sections of `E` and `F` by linear maps `σ g` and `τ g` which
+cover diffeomorphisms of `M` and depend smoothly on `g`, for instance through smooth actions of `G`
+on the two bundles. Let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
+any real order `m` with `P ∘ σ g = τ g ∘ P`. For every real `s`, its extension
 `H^s(M; E) → H^{s - m}(M; F)` is a Fredholm operator which intertwines the strongly continuous
 representations of `G` on the Sobolev spaces
 (`Representation.sectionChartSobolevRepresentation`), so it has an equivariant index
@@ -133,13 +133,13 @@ theorem IsSectionClassicalElliptic.isFredholm_sectionChartSobolevIntertwiningMap
   rw [Representation.toContinuousLinearMap_sectionChartSobolevIntertwiningMap]
   exact hPe.isFredholm_sectionChartSobolevExtension hP hψ hρψ hφ hχφ s
 
-/-- **The equivariant index on the Sobolev scale.** Let a Lie group `G` act on the smooth sections
-of the bundles `E` and `F` over a compact manifold by linear maps `σ g` and `τ g` which cover
-diffeomorphisms and depend smoothly on `g`, and let `P : Γ(E) → Γ(F)` be an elliptic classical
-pseudodifferential operator of real order `m` with `P ∘ σ g = τ g ∘ P`. This is the virtual
-representation `[ker P] - [coker P]` in the representation ring of `G`, for the extension
-`H^s(M; E) → H^{s - m}(M; F)` of `P` as an intertwining map of the representations of `G` on the
-Sobolev spaces. It does not depend on `s`
+/-- **The equivariant index on the Sobolev scale.** Let a locally compact Lie group `G` act
+on the smooth sections of the bundles `E` and `F` over a compact manifold by linear maps `σ g` and
+`τ g` which cover diffeomorphisms and depend smoothly on `g`, and let `P : Γ(E) → Γ(F)` be an
+elliptic classical pseudodifferential operator of real order `m` with `P ∘ σ g = τ g ∘ P`. This is
+the virtual representation `[ker P] - [coker P]` in the representation ring of `G`, for the
+extension `H^s(M; E) → H^{s - m}(M; F)` of `P` as an intertwining map of the representations of `G`
+on the Sobolev spaces. It does not depend on `s`
 (`TauCeti.sectionChartSobolevScaleEquivariantIndex_eq`). -/
 def sectionChartSobolevScaleEquivariantIndex (s : ℝ) : contRepRing ℂ G :=
   (Representation.sectionChartSobolevIntertwiningMap he ψ t ρ hρ b hσ hψ hρψ he' φ t' χ hχ b' hτ

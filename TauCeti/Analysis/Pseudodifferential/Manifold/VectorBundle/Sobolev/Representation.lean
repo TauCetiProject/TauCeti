@@ -24,9 +24,10 @@ on `M` is assumed.
 For every real `s` the action extends to a representation of `G` by bounded operators on the
 Sobolev space `H^s(M; E)` (`Representation.sectionChartSobolevRepresentation`).
 
-* **Strong continuity.** If the group is a manifold and `(g, y) ↦ (σ g u)(y)` is smooth for every
-  smooth section `u`, as for a smooth action of a Lie group, the representation on `H^s(M; E)` is
-  strongly continuous for every real `s`
+* **Strong continuity.** If `G` is a locally compact Baire topological group which is also a
+  manifold, and `(g, y) ↦ (σ g u)(y)` is smooth for every smooth section `u`, as for a smooth action
+  of a finite-dimensional Lie group, the representation on `H^s(M; E)` is strongly continuous for
+  every real `s`
   (`Representation.continuous_sectionChartSobolevRepresentation_apply`), and the operators `σ g`
   are bounded in the norm of `H^s(M; E)` uniformly for `g` in a compact set
   (`Representation.exists_forall_norm_sectionChartReading_apply_le_of_isCompact`).
