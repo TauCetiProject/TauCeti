@@ -261,6 +261,8 @@ lemma characterFiberFamily_mapId_hom_toNatTrans_app_hom_tmul (j : LocallyDiscret
     (((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M).hom.hom
       (moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) r m) = r • m := by
   have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
+  -- `characterFiberObjectProperty F χ`.
   have h : ((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M = _ :=
     (characterFiberObjectProperty F χ).mapId_hom_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
@@ -273,6 +275,8 @@ lemma characterFiberFamily_mapId_inv_toNatTrans_app_hom_apply (j : LocallyDiscre
     (((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M).hom.hom m =
       moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) 1 m := by
   have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
+  -- `characterFiberObjectProperty F χ`.
   have h : ((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M = _ :=
     (characterFiberObjectProperty F χ).mapId_inv_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
@@ -288,6 +292,8 @@ lemma characterFiberFamily_mapComp_hom_toNatTrans_app {i j l : LocallyDiscrete J
       (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
         (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).hom.app M := by
   have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
+  -- `characterFiberObjectProperty F χ`.
   have h : ((characterFiberFamily F χ hχ).mapComp f g).hom.toNatTrans.app M = _ :=
     (characterFiberObjectProperty F χ).mapComp_hom_app f g M
   rw [h, Pseudofunctor.comp_mapComp_eq_mapComp']

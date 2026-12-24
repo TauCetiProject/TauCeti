@@ -90,30 +90,16 @@ instance (J : Type*) [Category* J] :
     (centralCharacterModules.{v} χ).IsClosedUnderLimitsOfShape J where
   limitsOfShape_le := by
     rintro M ⟨p⟩ z m
-    have h := p.isLimit.hom_ext (f := ModuleCat.ofHom (Module.End.smulLeft (M := M)
-        (z : A) z.property))
-      (f' := ModuleCat.ofHom (Module.End.smulLeft (M := M) (algebraMap R A (χ z))
-        (Set.algebraMap_mem_center _))) (fun j => by
-          apply ModuleCat.hom_ext
-          apply LinearMap.ext
-          intro n
-          simpa [Module.End.smulLeft] using p.prop_diag_obj j z (p.π.app j n))
-    exact congrArg (fun f : M ⟶ M => f.hom m) h
+    simpa using ModuleCat.smul_eq_smul_of_isLimit p.isLimit (a := (z : A))
+      (b := algebraMap R A (χ z)) (fun j n => by simpa using p.prop_diag_obj j z n) m
 
 /-- Colimits of modules with the same strict central character have that character. -/
 instance (J : Type*) [Category* J] :
     (centralCharacterModules.{v} χ).IsClosedUnderColimitsOfShape J where
   colimitsOfShape_le := by
     rintro M ⟨p⟩ z m
-    have h := p.isColimit.hom_ext
-      (f := ModuleCat.ofHom (Module.End.smulLeft (M := M) (z : A) z.property))
-      (f' := ModuleCat.ofHom (Module.End.smulLeft (M := M) (algebraMap R A (χ z))
-        (Set.algebraMap_mem_center _))) (fun j => by
-          apply ModuleCat.hom_ext
-          apply LinearMap.ext
-          intro n
-          simpa [Module.End.smulLeft] using congrArg (p.ι.app j) (p.prop_diag_obj j z n))
-    exact congrArg (fun f : M ⟶ M => f.hom m) h
+    simpa using ModuleCat.smul_eq_smul_of_isColimit p.isColimit (a := (z : A))
+      (b := algebraMap R A (χ z)) (fun j n => by simpa using p.prop_diag_obj j z n) m
 
 /-- The zero module has every strict central character. -/
 instance : (centralCharacterModules.{v} χ).ContainsZero where
