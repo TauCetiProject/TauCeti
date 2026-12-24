@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
+public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Defect.Symmetric
 public import TauCeti.RepresentationTheory.Dihedral
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.CharacterHeight
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Principal
+import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
 
 /-!
 # Heights of the characters of `S₃` and of the dihedral group of order `8`
@@ -32,14 +35,14 @@ public section
 namespace TauCeti.Examples.CharacterHeight
 
 open _root_.MonoidAlgebra TauCeti.GroupAlgebraBlockExamples TauCeti.PrincipalBlockDefectExamples
-  TauCeti.Examples.BlockDefectSymmetric
+  TauCeti.Examples.BlockDefectSymmetric TauCeti.BlockCharactersExamples
 
 variable {K : Type*} [Field K] [CharZero K]
 
 /-- A linear character has degree `1`, so `ν(χ(1)) = 0` at every prime. -/
 theorem degreeValuation_linear {G : Type*} [Group G] (p : ℕ) (χ : G →* Kˣ) :
     degreeValuation p (fun g ↦ (χ g : K)) = 0 := by
-  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, Finsupp.zero_apply]
+  rw [degreeValuation_eq (n := 1) (by simp), Nat.factorization_one, zero_apply]
 
 /-- A linear character has height `0` in every block. -/
 theorem characterHeight_linear {k G : Type*} [CommSemiring k] [Group G] (p : ℕ)
@@ -48,9 +51,10 @@ theorem characterHeight_linear {k G : Type*} [CommSemiring k] [Group G] (p : ℕ
 
 /-! ### `S₃` -/
 
+omit [CharZero K] in
 /-- The standard character of `S₃` has degree `2`. -/
 theorem character_standard_one : (standardRepresentation K (Fin 3)).character 1 = (2 : ℕ) := by
-  simp [char_standardRepresentation_fin_three]
+  simp
 
 /-- `S₃`, `p = 2`: the linear characters have defect `1`, the defect of the principal block. -/
 theorem characterDefect_two_linear (χ : S₃ →* Kˣ) :
@@ -74,6 +78,46 @@ theorem characterDefect_two_standard :
     characterDefect 2 (standardRepresentation K (Fin 3)).character = 0 := by
   rw [characterDefect_def, degreeValuation_two_standard, factorization_card_two]
 
+section Reduction
+
+variable {O : Type*} [CommRing O] [Invertible (3 : O)] (π : O →+* ZMod 2)
+
+/-- `b₀ = (1 + ρ + ρ²)/3` reduces modulo `2` to the block `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerMapRingHom_b₀ : centerMapRingHom S₃ π (b₀ O) = blockOneS₃ := by
+  have h3 : π ⅟3 = 1 := by
+    have h : π ⅟3 * 3 = 1 := by rw [← map_ofNat π 3, ← map_mul, invOf_mul_self, map_one]
+    rwa [show (3 : ZMod 2) = 1 by decide, mul_one] at h
+  refine Subtype.ext ?_
+  rw [coe_centerMapRingHom, coe_b₀, coe_blockOneS₃]
+  ext g
+  simp [h3, one_def, Finsupp.single_apply]
+
+/-- `b₁ = 1 - b₀ = (2 - ρ - ρ²)/3` reduces modulo `2` to the block `ρ + ρ²` of `𝔽₂[S₃]`. -/
+theorem centerMapRingHom_b₁ : centerMapRingHom S₃ π (b₁ O) = blockTwoS₃ := by
+  rw [b₁, map_sub, map_one, centerMapRingHom_b₀, sub_eq_iff_eq_add', blockOneS₃_add_blockTwoS₃]
+
+variable [Algebra O K]
+
+/-- `S₃`, `p = 2`: the trivial character is a character of height zero of the block `b₀`. -/
+theorem one_mem_heightZeroCharacters_b₀ :
+    (fun _ ↦ 1 : S₃ → K) ∈ heightZeroCharacters K 2 π (b₀ O : MonoidAlgebra O S₃) :=
+  mem_heightZeroCharacters_iff.2 ⟨one_mem_blockCharacters_b₀, characterHeight_linear 2 _ 1⟩
+
+/-- `S₃`, `p = 2`: the sign character is a character of height zero of the block `b₀`. -/
+theorem sign_mem_heightZeroCharacters_b₀ :
+    (fun g ↦ (signCharacter K g : K)) ∈
+      heightZeroCharacters K 2 π (b₀ O : MonoidAlgebra O S₃) :=
+  mem_heightZeroCharacters_iff.2 ⟨sign_mem_blockCharacters_b₀, characterHeight_linear 2 _ _⟩
+
+/-- `S₃`, `p = 2`: the standard character is a character of height zero of the block `b₁`. -/
+theorem character_standard_mem_heightZeroCharacters_b₁ :
+    (standardRepresentation K (Fin 3)).character ∈
+      heightZeroCharacters K 2 π (b₁ O : MonoidAlgebra O S₃) := by
+  refine mem_heightZeroCharacters_iff.2 ⟨character_standard_mem_blockCharacters_b₁, ?_⟩
+  rw [← coe_centerMapRingHom, centerMapRingHom_b₁, characterHeight_blockTwoS₃_standard]
+
+end Reduction
+
 /-- `S₃`, `p = 3`: the standard character, of degree `2`, has height `0` in the single block. -/
 theorem characterHeight_three_standard :
     characterHeight 3 (1 : MonoidAlgebra (ZMod 3) S₃)
@@ -85,13 +129,14 @@ theorem characterHeight_three_standard :
 
 /-- The dihedral group of order `8` is a `2`-group. -/
 theorem isPGroup_dihedralGroup_four : IsPGroup 2 (DihedralGroup 4) :=
-  IsPGroup.of_card (n := 3) (by rw [DihedralGroup.nat_card])
+  IsPGroup.of_card (n := 3) (by rw [DihedralGroup.nat_card]; norm_num)
 
 /-- The identity is a block idempotent of `𝔽₂[D₈]`, the only one. -/
 theorem isBlockIdempotent_one_dihedralGroup_four :
     IsBlockIdempotent (1 : Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) (DihedralGroup 4))) :=
-  isBlockIdempotent_one_of_isPGroup (p := 2) (by simp) isPGroup_dihedralGroup_four
+  isBlockIdempotent_one_of_isPGroup (p := 2) (by simp +decide) isPGroup_dihedralGroup_four
 
+omit [CharZero K] in
 /-- For `ζ` a primitive fourth root of unity, the representation of `D₈` of degree `2` attached to
 the character `i ↦ ζ ^ i` of the rotations is irreducible. -/
 theorem isIrreducible_dihedralRep_four {ζ : K} (hζ : IsPrimitiveRoot ζ 4) :
@@ -107,7 +152,8 @@ theorem isIrreducible_dihedralRep_four {ζ : K} (hζ : IsPrimitiveRoot ζ 4) :
 theorem characterHeight_dihedralRep_four (ψ : AddChar (ZMod 4) K) :
     characterHeight 2 (1 : MonoidAlgebra (ZMod 2) (DihedralGroup 4))
       (Representation.ofGL ψ.dihedralRep).character = 1 := by
-  rw [← OneMemClass.coe_one, isBlockIdempotent_one_dihedralGroup_four.characterHeight_of_isPGroup
+  rw [← OneMemClass.coe_one (Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) (DihedralGroup 4))),
+    isBlockIdempotent_one_dihedralGroup_four.characterHeight_of_isPGroup
     isPGroup_dihedralGroup_four, degreeValuation_character, Module.finrank_fin_fun,
     Nat.prime_two.factorization_self]
 

@@ -34,6 +34,8 @@ rational algebraic integer is an integer, so `χ(1)` divides `|G|`.
   `χ(1) · ∑_C ωᵪ(K_C) χ(g_C⁻¹) = |G|`.
 * `Representation.finrank_dvd_card` and `FDRep.finrank_dvd_card`: the degree of an
   irreducible representation divides the order of the group.
+* `Representation.IsAbsolutelyIrreducible.finrank_dvd_card`: the same for an absolutely irreducible
+  representation over any field of characteristic zero.
 
 ## Implementation notes
 

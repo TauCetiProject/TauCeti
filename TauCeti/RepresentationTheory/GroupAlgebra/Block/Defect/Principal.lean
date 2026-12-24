@@ -33,14 +33,18 @@ namespace TauCeti
 
 open MonoidAlgebra
 
-variable {G : Type*} [Group G] [Finite G] {p : ℕ} [Fact p.Prime]
+variable {G : Type*} [Group G] [Finite G] {p : ℕ}
 
 /-- **Nonzero augmentation forces full defect.** In characteristic `p`, a central element of `R[G]`
 with nonzero augmentation has defect `a`, where `|G|_p = p ^ a`. -/
 theorem blockDefect_eq_of_augmentation_ne_zero {R : Type*} [CommSemiring R] [CharP R p]
     {e : MonoidAlgebra R G} (he : e ∈ Subalgebra.center R (MonoidAlgebra R G))
-    (hε : augmentation R G e ≠ 0) : blockDefect p e = (Nat.card G).factorization p :=
-  blockDefect_eq_of_forall_brauerProjection_ne_zero fun S ↦
+    (hε : augmentation R G e ≠ 0) : blockDefect p e = (Nat.card G).factorization p := by
+  by_cases hp : p.Prime
+  swap
+  · rw [blockDefect_of_not_prime hp, Nat.factorization_eq_zero_of_not_prime _ hp]
+  have := Fact.mk hp
+  exact blockDefect_eq_of_forall_brauerProjection_ne_zero fun S ↦
     brauerProjection_ne_zero_of_augmentation_ne_zero S.isPGroup (center_le_conjInvariants _ he) hε
 
 /-- **The principal block has full defect**: over a field of characteristic `p` its defect is the

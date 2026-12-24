@@ -103,26 +103,30 @@ theorem blockDefect_eq_of_forall_card {p : ℕ} [hp : Fact p.Prime] {e : MonoidA
   simp only [blockDefect_def, he, ↓reduceDIte]
   rw [h _ he.choose_spec, hp.out.factorization_pow, Finsupp.single_eq_same]
 
+/-- The defect at a number `p` that is not prime is `0`. -/
+theorem blockDefect_of_not_prime {p : ℕ} (hp : ¬p.Prime) (e : MonoidAlgebra R G) :
+    blockDefect p e = 0 := by
+  simp [blockDefect_def, Nat.factorization_eq_zero_of_not_prime _ hp]
+
 /-- **The defect is at most the Sylow exponent.** Every `e ∈ R[G]`, `G` finite, satisfies
-`blockDefect p e ≤ a` where `|G|_p = p ^ a`: a defect group is a `p`-subgroup, so it lies in a
-Sylow `p`-subgroup. -/
-theorem blockDefect_le [Finite G] {p : ℕ} [hp : Fact p.Prime] (e : MonoidAlgebra R G) :
+`blockDefect p e ≤ a` where `|G|_p = p ^ a`, since the order of a defect group divides `|G|`. -/
+theorem blockDefect_le [Finite G] {p : ℕ} (e : MonoidAlgebra R G) :
     blockDefect p e ≤ (Nat.card G).factorization p := by
   rw [blockDefect_def]
   split_ifs with h
-  · obtain ⟨n, hn⟩ := IsPGroup.iff_card.1 h.choose_spec.isPGroup
-    obtain ⟨S, hS⟩ := h.choose_spec.isPGroup.exists_le_sylow
-    have hdvd := Subgroup.card_dvd_of_le hS
-    rw [hn, S.card_eq_multiplicity] at hdvd
-    rw [hn, hp.out.factorization_pow, Finsupp.single_eq_same]
-    exact (Nat.pow_dvd_pow_iff_le_right hp.out.one_lt).1 hdvd
+  · exact (Nat.factorization_le_iff_dvd Nat.card_pos.ne' Nat.card_pos.ne').2
+      (Subgroup.card_subgroup_dvd_card _) p
   · exact Nat.zero_le _
 
 /-- **Full defect from the Sylow subgroups.** If `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S` of
 the finite group `G`, then `e` has defect `a`, where `|G|_p = p ^ a`. -/
-theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ} [Fact p.Prime]
+theorem blockDefect_eq_of_forall_brauerProjection_ne_zero [Finite G] {p : ℕ}
     {e : MonoidAlgebra R G} (he : ∀ S : Sylow p G, brauerProjection (S : Subgroup G) e ≠ 0) :
     blockDefect p e = (Nat.card G).factorization p := by
+  by_cases hp : p.Prime
+  swap
+  · rw [blockDefect_of_not_prime hp, Nat.factorization_eq_zero_of_not_prime _ hp]
+  have := Fact.mk hp
   obtain ⟨S⟩ := Sylow.nonempty (p := p) (G := G)
   refine blockDefect_eq_of_forall_card
     ((isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero he).2 ⟨S, rfl⟩) fun D hD ↦ ?_
@@ -134,7 +138,7 @@ variable (R G) in
 `p`, if `G` is a `p`-group, `1` is the only block idempotent
 (`TauCeti.isBlockIdempotent_iff_eq_one_of_isPGroup`). -/
 @[simp]
-theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) [Fact p.Prime] :
+theorem blockDefect_one [Nontrivial R] [Finite G] (p : ℕ) :
     blockDefect p (1 : MonoidAlgebra R G) = (Nat.card G).factorization p :=
   blockDefect_eq_of_forall_brauerProjection_ne_zero fun _ ↦ by
     rw [brauerProjection_one]
@@ -216,12 +220,17 @@ theorem blockDefect_eq_iff_forall_sylow (hb : IsBlockIdempotent b) :
       ∀ S : Sylow p G, IsDefectGroup R p (b : MonoidAlgebra R G) S :=
   TauCeti.blockDefect_eq_iff_forall_sylow hb.isPrimitiveIdempotent_conjInvariants
 
+omit [Fact p.Prime] in
 /-- **The defect is invariant under group isomorphisms.** For a block idempotent `b` of `R[G]`,
 `R` Artinian of characteristic `p`, and an isomorphism `σ : G ≃* G'`, the image of `b` in `R[G']`
 has the defect of `b`. -/
 theorem blockDefect_domCongr {G' : Type*} [Group G'] (hb : IsBlockIdempotent b) (σ : G ≃* G') :
-    blockDefect p (domCongr R R σ (b : MonoidAlgebra R G)) =
+    blockDefect p (MonoidAlgebra.domCongr R R σ (b : MonoidAlgebra R G)) =
       blockDefect p (b : MonoidAlgebra R G) := by
+  by_cases hp : p.Prime
+  swap
+  · rw [blockDefect_of_not_prime hp, blockDefect_of_not_prime hp]
+  have := Fact.mk hp
   obtain ⟨D, hD⟩ := hb.exists_isDefectGroup p
   refine blockDefect_eq_of_forall_card (hD.domCongr_map σ) fun D' hD' ↦ ?_
   -- A defect group of `σ b` is the image of one of `b`.
