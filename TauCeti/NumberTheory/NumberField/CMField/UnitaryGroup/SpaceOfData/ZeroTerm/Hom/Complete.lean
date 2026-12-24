@@ -15,18 +15,25 @@ import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 Let `D` be a complete rational isotropic splitting of a framed hermitian space `V` of signs `s` on
 `n` over an empty core `V₀` along `p`, and let `T` be a framed hermitian space of signs `s′` on
-`n′`. Because the core is empty, the pair Weil representation `ω_{1, b}` on `Hom(V₀, T)` acts
+`n′`. Throughout, `E` contains primitive fourth and seventh roots of unity, `θ` is a bounded form
+on the data of `Hom(V, T)` invariant under the rational vectors of `Hom(V, T)`, and `μ` is a
+right-invariant measure on the quotient of the adelic `n′ × p` matrices by the rational ones, along
+which the zero terms and matrix slices are taken. Only
+`TauCeti.IsotropicSplitting.apply_homSlice_eq_of_isEmpty` differs: it needs neither the roots of
+unity nor the invariance of `μ`, but takes `μ` finite.
+
+Because the core is empty, the pair Weil representation `ω_{1, b}` on `Hom(V₀, T)` acts
 trivially on `(1, h)`, and every nonzero form `θ₀` on the data of `Hom(V₀, T)` is a theta functional
 for some finite measure on the core quotient, a point
-(`TauCeti.ReproducingModel.exists_isThetaFunctional_of_ne_zero`). So the results below assume only
-`θ₀ ≠ 0`. Consequently:
+(`TauCeti.ReproducingModel.exists_isThetaFunctional_of_ne_zero`). So the only assumption on `θ₀` in
+the results below is `θ₀ ≠ 0`. Consequently:
 
 * the adelic Levi element `m(m, 1)` together with `h ∈ G(s′)` transforms the matrix slices of `D`
   under `ω_{υ₁^|p|, b}` by `(b_{|n′|}(det m))⁻¹ · |det m|^{|n′|/2}` and the substitution
   `X ↦ h⁻¹ X m` (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi_of_isEmpty`), so
   `ω_{υ₁^|p|, b}(1, h)` acts on matrix slices by `X ↦ h⁻¹ X`
   (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`);
-* when `μ` is a right-invariant probability measure, the theta expansion of
+* when `μ` is moreover a probability measure, the theta expansion of
   `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the convergent sum
   of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over rational `n′ × p` matrices `ξ`
   (`TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`);
@@ -96,7 +103,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
 include hθ h₄ h₇ hθ₀ in
 /-- **Levi law for the matrix slices of a complete splitting.** When the core `V₀` is empty,
 `ω_{υ₁^|p|, b}(m(m, 1), h)` acts on the matrix slices of `D` by
-`(b_{|n′|}(det m))⁻¹ · |det m|^{|n′|/2}` composed with the substitution `X ↦ h⁻¹ X m`. -/
+`(b_{|n′|}(det m))⁻¹ · |det m|^{|n′|/2}` composed with the substitution `X ↦ h⁻¹ X m`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `Hom(V, T)`, `μ` is right-invariant and `θ₀ ≠ 0`. -/
 theorem homSlice_pairWeilRep_adelicLevi_of_isEmpty [IsEmpty n₀]
     (b : normOneAutomorphicCharacters E) (m : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E])
     (h : adelicUnitaryGroup E s') (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
@@ -126,7 +135,9 @@ theorem homSlice_pairWeilRep_adelicLevi_of_isEmpty [IsEmpty n₀]
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Substitution law for a complete splitting.** When the core `V₀` is empty,
-`ω_{υ₁^|p|, b}(1, h)` acts on the matrix slices of `D` by `X ↦ h⁻¹ X`. -/
+`ω_{υ₁^|p|, b}(1, h)` acts on the matrix slices of `D` by `X ↦ h⁻¹ X`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `Hom(V, T)`, `μ` is right-invariant and `θ₀ ≠ 0`. -/
 theorem homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
@@ -143,9 +154,9 @@ theorem homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
 
 omit [μ.IsAddRightInvariant] in
 include hθ in
-/-- When the core `V₀` is empty and `μ` is finite, `θ₀(f[X])` is the same for every nonzero form
-`θ₀` on the data of `Hom(V₀, T)`: it is the mean of the theta values of the translate of `f` along
-the frame `k`. -/
+/-- When the core `V₀` is empty, `μ` is finite and `θ` is invariant under the rational vectors of
+`Hom(V, T)`, `θ₀(f[X])` is the same for every nonzero form `θ₀` on the data of `Hom(V₀, T)`: it is
+the mean of the theta values of the translate of `f` along the frame `k`. -/
 theorem apply_homSlice_eq_of_isEmpty [IsEmpty n₀] [IsFiniteMeasure μ]
     {θ₀ θ₀' : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hθ₀ : θ₀ ≠ 0) (hθ₀' : θ₀' ≠ 0)
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
@@ -162,7 +173,8 @@ include hθ h₄ h₇ hθ₀ in
 /-- **Theta expansion of `ω_{υ₁^|p|, b}(1, h) f` for a complete splitting.** When the core `V₀` is
 empty and `μ` is a right-invariant probability measure, `θ(ω_{υ₁^|p|, b}(1, h) f)` is the convergent
 sum of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational `n′ × p` matrices `ξ`, for every nonzero form `θ₀` on
-the data of `Hom(V₀, T)`. -/
+the data of `Hom(V₀, T)`. Here `E` contains primitive fourth and seventh roots of unity and `θ` is
+invariant under the rational vectors of `Hom(V, T)`. -/
 theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
     [IsProbabilityMeasure μ]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
@@ -190,7 +202,9 @@ theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
 include hθ h₄ h₇ hθ₀ in
 /-- **Parabolic scaling of the zero term norm for a complete splitting.** When the core `V₀` is
 empty and `g ∈ G(s)` maps the adelic frame `k` of `D` to `k m` with `m ∈ GL_p(𝔸)`, a left factor
-`g` multiplies the norm of the zero term of `ω_{a, b}(g′, 1) f` by `√|det m|^{|n′|}`. -/
+`g` multiplies the norm of the zero term of `ω_{a, b}(g′, 1) f` by `√|det m|^{|n′|}`.
+Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `Hom(V, T)`, `μ` is right-invariant and `θ₀ ≠ 0`. -/
 theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
     (a b : normOneAutomorphicCharacters E) {g : adelicUnitaryGroup E s}
     {m : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
@@ -236,7 +250,9 @@ archimedean `r × n` matrix with `Z k′_∞ = 1`, let `θ₀′` be a nonzero f
 `δ(x) = diag(2_∞ ^ x i) ∈ GL_p(𝔸)`. There is `R : ℝ≥0` such that for all `g ∈ K`, all
 `x, u : p → ℕ` with `Z g_∞ k_∞ δ(x)_∞ = Z g_∞ k_∞ δ(u)_∞`, and all `f`,
 `‖ev_{D′}(ω_{a, b}(g · m(δ(x), 1), 1) f)‖ ≤ R · ‖f‖ · (2^{d_∞})^{|n′| ∑ u_i}`, where
-`d_∞ = #InfinitePlace(E)`. -/
+`d_∞ = #InfinitePlace(E)`. Here `E` contains primitive fourth and seventh roots of unity, `θ` is
+invariant under the rational vectors of `Hom(V, T)`, and the measure `μ′` defining `ev_{D′}` is
+right-invariant. -/
 theorem exists_norm_zeroTerm_homSource_pairWeilRep_dyadic_le
     {n₀' r : Type*} [Fintype n₀'] [DecidableEq n₀'] [Fintype r] [DecidableEq r]
     [IsEmpty n₀'] {s₀' : n₀' → ℤˣ} {V₀' : FramedHermitianSpace E s₀'}
