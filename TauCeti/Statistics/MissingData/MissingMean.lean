@@ -80,6 +80,25 @@ theorem cond_map_observe (Q : Measure (Bool × X × ℝ)) :
   rintro ⟨r, x, y⟩ (hr : r = true)
   simp [hr]
 
+/-- Under missingness at random, the mass of the observation event times the conditional
+mean of `g(X, Y)` on that event equals the integral of `π₀(X) g(X, Y)` under the full law. -/
+theorem IsMissingAtRandom.toNNReal_smul_integral_cond_eq
+    {Q : Measure (Bool × X × ℝ)} [IsFiniteMeasure Q] {π₀ : X → ℝ}
+    (hmar : IsMissingAtRandom Q π₀) (g : X × ℝ → ℝ) (hg : Measurable g)
+    (hi : Integrable (fun w ↦ g w.2) (Q[|{w | w.1 = true}])) :
+    (Q {w | w.1 = true}).toNNReal • ∫ w, g w.2 ∂(Q[|{w | w.1 = true}]) =
+      ∫ w, π₀ w.2.1 * g w.2 ∂Q := by
+  set S : Set (Bool × X × ℝ) := {w | w.1 = true}
+  have hS : MeasurableSet S := measurableSet_fst_eq_true
+  rw [Q.toNNReal_smul_integral_cond_eq_setIntegral S _ (measure_ne_top Q S),
+    ← integral_indicator hS]
+  have hi' := (integrable_indicator_iff hS).2 ((integrable_cond_iff (measure_ne_top Q S)).1 hi)
+  have hind : S.indicator (fun w ↦ g w.2) = fun w ↦ if w.1 then g w.2 else 0 := by
+    ext w
+    simp [S, indicator_apply]
+  rw [hind] at hi' ⊢
+  exact hmar.integral_ite_eq hg hi'
+
 /-- **Identification of a missing mean.** If the full-data law `Q` is missing at random with a
 propensity `π₀ ≥ δ > 0` and the response is integrable, the identified mean of the observed law
 `Q.map observe` is the full-data mean `E Y`. -/
@@ -89,7 +108,6 @@ theorem marMean_map_observe (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (hY : Integrable (fun w : Bool × X × ℝ ↦ w.2.2) Q) :
     marMean (Q.map observe) = ∫ w, w.2.2 ∂Q := by
   set S : Set (Bool × X × ℝ) := {w | w.1 = true}
-  have hS : MeasurableSet S := measurableSet_fst_eq_true
   set μ := Q[|S]
   set m : X → ℝ := fun x ↦ ∫ y, y ∂condDistrib (fun o : Bool × X × ℝ ↦ o.2.2) (fun o ↦ o.2.1) μ x
   have hm : Measurable m := (stronglyMeasurable_id.integral_kernel).measurable
@@ -116,18 +134,9 @@ theorem marMean_map_observe (Q : Measure (Bool × X × ℝ)) [IsFiniteMeasure Q]
     (ae_of_all _ fun w ↦ hhb w.2.1)
   have hkey : ∫ w, m w.2.1 * h w.2.1 ∂μ = ∫ w, w.2.2 * h w.2.1 ∂μ :=
     integral_condDistrib_smul hX hYμ hh.stronglyMeasurable hYh
-  have transfer (g : X × ℝ → ℝ) (hg : Measurable g) (hi : Integrable (fun w ↦ g w.2) μ) :
-      (Q S).toNNReal • ∫ w, g w.2 ∂μ = ∫ w, π₀ w.2.1 * g w.2 ∂Q := by
-    rw [Q.toNNReal_smul_integral_cond_eq_setIntegral S _ (measure_ne_top Q S),
-      ← integral_indicator hS]
-    have hi' := (integrable_indicator_iff hS).2 ((integrable_cond_iff (measure_ne_top Q S)).1 hi)
-    have hind : S.indicator (fun w ↦ g w.2) = fun w ↦ if w.1 then g w.2 else 0 := by
-      ext w
-      simp [S, indicator_apply]
-    rw [hind] at hi' ⊢
-    exact hmar.integral_ite_eq hg hi'
-  have hYe := transfer (fun z ↦ z.2 * h z.1) (measurable_snd.mul (hh.comp measurable_fst)) hYh
-  have hme := transfer (fun z ↦ m z.1 * h z.1)
+  have hYe := hmar.toNNReal_smul_integral_cond_eq (fun z ↦ z.2 * h z.1)
+    (measurable_snd.mul (hh.comp measurable_fst)) hYh
+  have hme := hmar.toNNReal_smul_integral_cond_eq (fun z ↦ m z.1 * h z.1)
     ((hm.comp measurable_fst).mul (hh.comp measurable_fst)) hmh
   have hinv (x : X) (a : ℝ) : π₀ x * (a * h x) = a := by
     simp only [h]
