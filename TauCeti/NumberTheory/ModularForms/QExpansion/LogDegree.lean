@@ -31,6 +31,8 @@ Jordan block of size `k`, every component of `F` has an expansion of degree less
 
 ## Main results
 
+* `TauCeti.UpperHalfPlane.apply_eq_zero_of_forall_sum_pow_mul_eq_zero`: the pointwise form, using
+  only the translates `τ + n x`, which stay at the height of `τ`.
 * `TauCeti.UpperHalfPlane.eq_zero_of_sum_pow_mul_eq_zero`: an identically vanishing polynomial
   expansion with `μ`-quasi-periodic coefficients has all coefficients zero.
 * `TauCeti.UpperHalfPlane.eq_of_sum_pow_mul_eq_sum_pow_mul`: hence the coefficients of such an
@@ -72,14 +74,14 @@ theorem apply_natCast_mul_vadd_of_vadd_eq_mul {f : ℍ → ℂ} (hf : ∀ τ, f 
     rw [hn, ← vadd_vadd, hf, ih, pow_succ]
     ring
 
-/-- **Uniqueness of polynomial expansions with quasi-periodic coefficients.** Let `x ≠ 0` and let
-each `c m` satisfy `c m (x + τ) = μ c m (τ)`. If `∑_{m < k} τ ^ m c m (τ)` vanishes on the whole
-upper half-plane, then `c m = 0` for every `m < k`. -/
-theorem eq_zero_of_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
-    (hc : ∀ m τ, c m (x +ᵥ τ) = μ * c m τ)
-    (h0 : ∀ τ : ℍ, ∑ m ∈ Finset.range k, (τ : ℂ) ^ m * c m τ = 0) {m : ℕ} (hm : m < k) :
-    c m = 0 := by
-  funext τ
+/-- **Pointwise uniqueness of polynomial expansions.** Let `x ≠ 0` and let each `c m` satisfy
+`c m (x + τ) = μ c m (τ)`. If `∑_{m < k} τ' ^ m c m (τ')` vanishes at every translate
+`τ' = n x + τ`, `n : ℕ`, then `c m (τ) = 0` for every `m < k`. -/
+theorem apply_eq_zero_of_forall_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
+    (hc : ∀ m τ, c m (x +ᵥ τ) = μ * c m τ) {τ : ℍ}
+    (h0 : ∀ n : ℕ, ∑ m ∈ Finset.range k,
+      ((((n : ℝ) * x) +ᵥ τ : ℍ) : ℂ) ^ m * c m (((n : ℝ) * x) +ᵥ τ) = 0)
+    {m : ℕ} (hm : m < k) : c m τ = 0 := by
   rcases eq_or_ne μ 0 with rfl | hμ
   · simpa [vadd_vadd] using hc m ((-x) +ᵥ τ)
   -- The values at `τ` are the coefficients of a polynomial vanishing at every `τ + n x`.
@@ -87,7 +89,7 @@ theorem eq_zero_of_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
   have hroot : ∀ n : ℕ, P.IsRoot ((τ : ℂ) + n * x) := by
     intro n
     have hsum : μ ^ n * ∑ j ∈ Finset.range k, ((τ : ℂ) + n * x) ^ j * c j τ = 0 := by
-      rw [Finset.mul_sum, ← h0 (((n : ℝ) * x) +ᵥ τ)]
+      rw [Finset.mul_sum, ← h0 n]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [apply_natCast_mul_vadd_of_vadd_eq_mul (hc j) n τ, coe_vadd]
       push_cast
@@ -105,6 +107,15 @@ theorem eq_zero_of_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
     ((Set.infinite_range_of_injective hinj).mono (Set.range_subset_iff.mpr hroot))
   simpa [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, hm] using
     congrArg (fun p : Polynomial ℂ ↦ p.coeff m) hP
+
+/-- **Uniqueness of polynomial expansions with quasi-periodic coefficients.** Let `x ≠ 0` and let
+each `c m` satisfy `c m (x + τ) = μ c m (τ)`. If `∑_{m < k} τ ^ m c m (τ)` vanishes on the whole
+upper half-plane, then `c m = 0` for every `m < k`. -/
+theorem eq_zero_of_sum_pow_mul_eq_zero (hx : x ≠ 0) {c : ℕ → ℍ → ℂ}
+    (hc : ∀ m τ, c m (x +ᵥ τ) = μ * c m τ)
+    (h0 : ∀ τ : ℍ, ∑ m ∈ Finset.range k, (τ : ℂ) ^ m * c m τ = 0) {m : ℕ} (hm : m < k) :
+    c m = 0 :=
+  funext fun _ ↦ apply_eq_zero_of_forall_sum_pow_mul_eq_zero hx hc (fun _ ↦ h0 _) hm
 
 /-- **The coefficients of a polynomial expansion are unique.** For `x ≠ 0`, two polynomial
 expansions in `τ` of the same function with `μ`-quasi-periodic coefficients have the same
