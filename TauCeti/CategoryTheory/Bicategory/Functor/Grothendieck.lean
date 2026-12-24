@@ -211,13 +211,10 @@ lemma fiberBaseChangeComp_left_unitality {c d : A} (u : c ⟶ d) (G : C.obj c �
         (F.fiberBaseChangeId c h₀).hom.as.app x ▷ (F.fiberBaseChange u G h).app x =
       (ρ_ _).hom ≫ (λ_ _).inv := by
   rw [fiberBaseChangeComp_hom_as_app, fiberBaseChangeId_hom_as_app]
-  -- The left unit law of `F`, at an arrow `e` equal to an identity.
-  have key {X Y : LocallyDiscrete (Grothendieck C)} (e : X ⟶ X) (he : e = 𝟙 X) (f : X ⟶ Y) :
-      (F.mapComp' e f f (by rw [he, Strict.id_comp])).hom ≫ (F.mapId' e he).hom ▷ F.map f =
-        (λ_ _).inv := by
-    subst he
-    simp [mapId'_eq_mapId, mapComp'_id_comp_hom]
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (key _ rfl _))
+  -- The components of `fiberBaseChange` are values of `F`, by definition, so the left unit law of
+  -- `F` is applied as a term.
+  exact (Category.assoc _ _ _).trans
+    (congrArg (_ ≫ ·) (F.mapComp'_hom_comp_mapId'_hom_whiskerRight _ rfl _))
 
 /-- **Right unit law of base change.** Splitting off base change along `𝟙 d` after base change
 along `u`, and then removing it with the unit isomorphism, is the identity. -/
@@ -228,14 +225,10 @@ lemma fiberBaseChangeComp_right_unitality {c d : A} (u : c ⟶ d) (G : C.obj c �
         (F.fiberBaseChange u G h).app x ◁ (F.fiberBaseChangeId d h₀).hom.as.app ⟨G.obj x.as⟩ =
       𝟙 _ := by
   rw [fiberBaseChangeComp_hom_as_app, fiberBaseChangeId_hom_as_app]
-  -- The right unit law of `F`, at an arrow `e` equal to an identity.
-  have key {X Y : LocallyDiscrete (Grothendieck C)} (e : Y ⟶ Y) (he : e = 𝟙 Y) (f : X ⟶ Y) :
-      (F.mapComp' f e f (by rw [he, Strict.comp_id])).hom ≫ F.map f ◁ (F.mapId' e he).hom =
-        (ρ_ _).inv := by
-    subst he
-    simp [mapId'_eq_mapId, mapComp'_comp_id_hom]
+  -- As above, the right unit law of `F` is applied as a term.
   exact (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (key _ rfl _)).trans (ρ_ _).hom_inv_id)
+    ((congrArg (_ ≫ ·) (F.mapComp'_hom_comp_whiskerLeft_mapId'_hom _ rfl _)).trans
+      (ρ_ _).hom_inv_id)
 
 end Bicategory
 

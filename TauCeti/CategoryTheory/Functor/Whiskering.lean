@@ -23,8 +23,10 @@ A bifunctor `F` which inverts the components of `η : 𝟭 ⟶ G` in its first v
 (`CategoryTheory.Functor.whiskeringLeft₂IsoOfIsIso`), for instance when `G` and `H` are
 localizations.
 
-Squares of functors which paste horizontally still do so after their vertical functors are replaced
-by isomorphic ones (`CategoryTheory.Functor.pasting_conj_app`).
+The vertical functors of squares of functors can be replaced by isomorphic ones: squares which paste
+horizontally still do so (`CategoryTheory.Iso.conj_square_pasting_app`), and a square compatible
+with comparisons of its horizontal functors with identities remains compatible with them
+(`CategoryTheory.Iso.conj_square_app_comp_eq_map_app`).
 -/
 
 public section
@@ -95,11 +97,15 @@ theorem whiskeringLeft₂IsoOfIsIso_hom_app_app (X : C) (Y : D) :
 
 end Bifunctor
 
+end CategoryTheory.Functor
+
+namespace CategoryTheory.Iso
+
 /-- Conjugating a square of functors whose horizontal functors are comparable with identities. If
 the square `σ` over the vertical functor `t` is compatible with the comparisons `c` and `d`, then so
 is the square obtained by replacing `t` by an isomorphic functor. -/
-lemma unit_conj_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X} {S : Y ⥤ Y} {t B : X ⥤ Y}
-    (I : t ≅ B) (σ : T ⋙ t ⟶ t ⋙ S) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
+lemma conj_square_app_comp_eq_map_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X}
+    {S : Y ⥤ Y} {t B : X ⥤ Y} (I : t ≅ B) (σ : T ⋙ t ⟶ t ⋙ S) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
     (h : σ.app M ≫ d.app (t.obj M) = t.map (c.app M)) :
     (I.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) ≫ d.app (B.obj M) =
       B.map (c.app M) := by
@@ -112,8 +118,9 @@ lemma unit_conj_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X} {S :
 /-- Conjugating a horizontal pasting of squares of functors. If `σ`, `σ'` are squares over the
 vertical functors `t`, `t'`, `t''` which paste to `σ''` along the comparisons `c` and `d`, then so
 do the squares obtained by replacing the vertical functors by isomorphic ones. -/
-lemma pasting_conj_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X'] [Category* X'']
-    [Category* Y] [Category* Y'] [Category* Y''] {T : X ⥤ X'} {T' : X' ⥤ X''} {T'' : X ⥤ X''}
+lemma conj_square_pasting_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X']
+    [Category* X''] [Category* Y] [Category* Y'] [Category* Y'']
+    {T : X ⥤ X'} {T' : X' ⥤ X''} {T'' : X ⥤ X''}
     {S : Y ⥤ Y'} {S' : Y' ⥤ Y''} {S'' : Y ⥤ Y''} {t B : X ⥤ Y} {t' B' : X' ⥤ Y'}
     {t'' B'' : X'' ⥤ Y''} (I : t ≅ B) (I' : t' ≅ B') (I'' : t'' ≅ B'') (σ : T ⋙ t' ⟶ t ⋙ S)
     (σ' : T' ⋙ t'' ⟶ t' ⋙ S') (σ'' : T'' ⋙ t'' ⟶ t ⋙ S'') (c : T'' ⟶ T ⋙ T')
@@ -130,4 +137,4 @@ lemma pasting_conj_app {X X' X'' Y Y' Y'' : Type*} [Category* X] [Category* X'] 
   simp only [Functor.map_comp, Category.assoc, hd, reassoc_of% h, reassoc_of% hI]
   rw [← S'.map_comp_assoc (I'.hom.app _), Iso.hom_inv_id_app, S'.map_id, Category.id_comp]
 
-end CategoryTheory.Functor
+end CategoryTheory.Iso

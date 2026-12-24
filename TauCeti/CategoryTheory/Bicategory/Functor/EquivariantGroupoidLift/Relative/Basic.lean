@@ -137,12 +137,14 @@ comparisons so that its categories are the prescribed ones. -/
 @[expose] noncomputable def total : LocallyDiscrete (RelativeParameters Γ H) ⥤ᵖ Cat.{v₂, w₂} :=
   L.joint.transport (P := fun X ↦ P.obj ⟨⟨X⟩⟩) L.fiberEquivalence
 
+@[simp]
 theorem total_obj (X : LocallyDiscrete (RelativeParameters Γ H)) :
     L.total.obj X = P.obj ⟨⟨X.as⟩⟩ :=
   rfl
 
 /-- The functors of the total pseudofunctor are those of the joint pseudofunctor, conjugated by the
 fibre comparisons. -/
+@[simp]
 theorem total_map_toFunctor {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
     (L.total.map φ.toLoc).toFunctor = (L.fiberEquivalence X).inverse ⋙
       (L.joint.map φ.toLoc).toFunctor ⋙ (L.fiberEquivalence Y).functor :=
@@ -150,6 +152,7 @@ theorem total_map_toFunctor {X Y : RelativeParameters Γ H} (φ : X ⟶ Y) :
 
 /-- The unit isomorphisms of the total pseudofunctor are the images of those of the joint
 pseudofunctor, followed by the counit of the fibre comparison. -/
+@[simp]
 theorem total_mapId'_hom_toNatTrans_app {X : RelativeParameters Γ H} (φ : X ⟶ X)
     (hφ : φ.toLoc = 𝟙 _) (M : P.obj ⟨⟨X⟩⟩) :
     (L.total.mapId' φ.toLoc hφ).hom.toNatTrans.app M =
@@ -159,6 +162,7 @@ theorem total_mapId'_hom_toNatTrans_app {X : RelativeParameters Γ H} (φ : X �
 
 /-- The composition isomorphisms of the total pseudofunctor are the images of those of the joint
 pseudofunctor, followed by the unit of the middle fibre comparison. -/
+@[simp]
 theorem total_mapComp'_hom_toNatTrans_app {X Y Z : RelativeParameters Γ H} (φ : X ⟶ Y) (ψ : Y ⟶ Z)
     (χ : X ⟶ Z) (h : φ.toLoc ≫ ψ.toLoc = χ.toLoc) (M : P.obj ⟨⟨X⟩⟩) :
     (L.total.mapComp' φ.toLoc ψ.toLoc χ.toLoc h).hom.toNatTrans.app M =
@@ -201,6 +205,8 @@ naturality isomorphism of `L.comparison` at `a`. -/
 theorem lift_comparison_naturality (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R)} (a : x ⟶ y) :
     ((L.lift R).comparison p).naturality a.toLoc =
       L.comparison.naturality ((loopInclusion R p).map a).toLoc :=
+  -- Both transformations in front of the restriction of `L.comparison` have identity components.
+  -- The arguments are given because finding them by unification is slow.
   (Pseudofunctor.pullbackCompInv_comp_naturality (Prod.sectR p (SingleObj (H.obj R)))
     (Grothendieck.ι (equivariantParameters Γ H) R) L.joint
     (Pseudofunctor.pullbackCompHom (loopInclusion R p) (wideSubcategoryInclusion _) L.joint ≫
@@ -381,7 +387,7 @@ theorem transportBaseChangeIso_id (h : (Γ.map u).toFunctor.obj p = q)
   rw [transportBaseChangeIso_hom_app, lift_transportId_hom_app, lift_transportId_hom_app]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hsq` is the
   -- unit equation of the square, written with the 2-cells of `Cat`.
-  exact Functor.unit_conj_app _ _ _ _ _ hsq
+  exact Iso.conj_square_app_comp_eq_map_app _ _ _ _ _ hsq
 
 /-- The isomorphism of transport with base change is compatible with composition in `Γ R`: at a
 composite `f ≫ g = fg`, it is the pasting of those at `f` and `g`, along the composition
@@ -412,7 +418,7 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
     transportBaseChangeIso_hom_app, lift_transportComp_inv_app, lift_transportComp_inv_app]
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
-  exact Functor.pasting_conj_app _ _ _ _ _ _ _ _ _ hpaste
+  exact Iso.conj_square_pasting_app _ _ _ _ _ _ _ _ _ hpaste
 
 end TransportBaseChange
 
@@ -432,6 +438,8 @@ class IsLinear (L : RelativeEquivariantLift P) : Prop where
 
 attribute [instance] IsLinear.isLinear_lift
 
+/-- A relative lift is linear over `k` if and only if every transport functor over every `R` is
+`k R`-linear. -/
 theorem isLinear_iff : L.IsLinear k ↔
     ∀ (R : A) (p q : Γ.obj R) (g : p ⟶ q), ((L.lift R).transport g).Linear (k R) := by
   simp only [← EquivariantGroupoidLift.isLinear_iff]

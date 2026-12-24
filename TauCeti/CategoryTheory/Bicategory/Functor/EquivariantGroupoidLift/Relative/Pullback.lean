@@ -138,6 +138,8 @@ theorem pullback_comparison_naturality {X Y : PrescribedParameters (K ⋙ Γ) (K
     (φ : X ⟶ Y) :
     (L.pullback K).comparison.naturality φ.toLoc =
       L.comparison.naturality ((prescribedParametersPre K).map φ).toLoc :=
+  -- Both transformations in front of the restriction of `L.comparison` have identity components.
+  -- The arguments are given because finding them by unification is slow.
   (Pseudofunctor.pullbackCompInv_comp_naturality (wideSubcategoryInclusion _)
     (relativeParametersPre K) L.joint
     (Pseudofunctor.pullbackCompHom (prescribedParametersPre K) (wideSubcategoryInclusion _)

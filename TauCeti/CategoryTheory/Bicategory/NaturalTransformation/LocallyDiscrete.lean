@@ -384,6 +384,7 @@ variable (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' ⥤ᵖ Cat.{v
 /-- Composing with `pullbackCompHom` does not change the naturality isomorphisms of a strong
 transformation into `Cat`: the components of `pullbackCompHom`, and of its naturality isomorphisms,
 are identities. -/
+@[simp]
 lemma pullbackCompHom_comp_naturality (θ : f.toPseudofunctor.comp (g.toPseudofunctor.comp F) ⟶ G)
     {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
     (pullbackCompHom f g F ≫ θ).naturality φ = θ.naturality φ := by
@@ -395,6 +396,7 @@ lemma pullbackCompHom_comp_naturality (θ : f.toPseudofunctor.comp (g.toPseudofu
 /-- Composing with `pullbackCompInv` does not change the naturality isomorphisms of a strong
 transformation into `Cat`: the components of `pullbackCompInv`, and of its naturality isomorphisms,
 are identities. -/
+@[simp]
 lemma pullbackCompInv_comp_naturality (θ : (f ⋙ g).toPseudofunctor.comp F ⟶ G)
     {x y : LocallyDiscrete Γ} (φ : x ⟶ y) :
     (pullbackCompInv f g F ≫ θ).naturality φ = θ.naturality φ := by
