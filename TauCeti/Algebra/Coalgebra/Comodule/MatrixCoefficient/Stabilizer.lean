@@ -40,12 +40,12 @@ variable {R : Type*} {H : Type v} {A M N : Type*} [CommRing R] [CommRing H] [Hop
   [AddCommMonoid A] [Module R A] [Comodule R H A] [AddCommMonoid M] [Module R M] [Comodule R H M]
   [AddCommGroup N] [Module R N]
 
-/-- Let the matrix coefficients of a linear form `q` form a subalgebra `B` of `H` over which `H` is
-faithfully flat. If the points that fix `q` also fix the linear map `π` to a flat module `N`, then
-all `∑ π m₍₀₎ ⊗ m₍₁₎` lie in `N ⊗ B`. -/
+/-- Let `B` be a subalgebra of `H` over which `H` is faithfully flat and which contains the matrix
+coefficients of a linear form `q`. If the points that fix `q` also fix the linear map `π` to a flat
+module `N`, then all `∑ π m₍₀₎ ⊗ m₍₁₎` lie in `N ⊗ B`. -/
 theorem rTensor_coact_mem_range_of_forall_endOfPoint [Module.Flat R N] (q : A →ₗ[R] R)
     {B : Subalgebra R H} [Module.FaithfullyFlat B H]
-    (hB : B.toSubmodule = LinearMap.range (matrixCoefficientLinear (R := R) (C := H) q))
+    (hB : LinearMap.range (matrixCoefficientLinear (R := R) (C := H) q) ≤ B.toSubmodule)
     (π : M →ₗ[R] N)
     (h : ∀ (T : Type v) [CommRing T] [Algebra R T] (c : H →ₐ[R] T),
       q.baseChange T ∘ₗ endOfPoint A c = q.baseChange T →
@@ -59,15 +59,15 @@ theorem rTensor_coact_mem_range_of_forall_endOfPoint [Module.Flat R N] (q : A �
   have hq : q.baseChange T ∘ₗ endOfPoint A g₁ = q.baseChange T ∘ₗ endOfPoint A g₂ := by
     refine LinearMap.ext_one_tmul fun a ↦ (AlgebraTensorModule.rid R T T).injective ?_
     have hb : matrixCoefficient (R := R) (C := H) q a ∈ B := by
-      rw [← Subalgebra.mem_toSubmodule, hB]
-      exact ⟨a, by simp⟩
+      exact hB ⟨a, by simp⟩
     -- By definition, `g₁ b = b ⊗ 1` and `g₂ b = 1 ⊗ b`.
     have h₂ : g₁ (matrixCoefficient (R := R) (C := H) q a) =
         g₂ (matrixCoefficient (R := R) (C := H) q a) :=
       Algebra.TensorProduct.tmul_one_eq_one_tmul (⟨_, hb⟩ : B)
-    -- `Module.Dual.baseChange` is by definition the base change followed by this unitor.
-    change Module.Dual.baseChange T q (endOfPoint A g₁ (1 ⊗ₜ a)) =
-      Module.Dual.baseChange T q (endOfPoint A g₂ (1 ⊗ₜ a))
+    have hdual : Module.Dual.baseChange T q =
+        (AlgebraTensorModule.rid R T T).toLinearMap ∘ₗ q.baseChange T :=
+      AlgebraTensorModule.ext fun _ _ ↦ by simp
+    refine (LinearMap.congr_fun hdual _).symm.trans (Eq.trans ?_ (LinearMap.congr_fun hdual _))
     rw [baseChange_endOfPoint_one_tmul, baseChange_endOfPoint_one_tmul, h₂]
   have hπ : π.baseChange T ∘ₗ endOfPoint M g₁ = π.baseChange T ∘ₗ endOfPoint M g₂ :=
     (baseChange_comp_endOfPoint_mul_inv_eq_iff π (toConv g₁) (toConv g₂)).mp

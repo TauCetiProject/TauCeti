@@ -55,9 +55,9 @@ namespace Comodule
 
 section Fixed
 
-variable {k : Type u} {H : Type v} {W N : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
-  [AddCommGroup W] [Module k W]
-  [Comodule k H W] [AddCommGroup N] [Module k N]
+variable {k : Type u} {H : Type v} {W N : Type*} [Field k] [Semiring H] [Bialgebra k H]
+  [AddCommMonoid W] [Module k W]
+  [Comodule k H W] [AddCommMonoid N] [Module k N]
 
 /-- Let `ℓ : W → N` be a linear map on a comodule over a linearly reductive Hopf algebra. If `n ⊗ 1`
 is in the image of `w ↦ ∑ ℓ w₍₀₎ ⊗ w₍₁₎`, then `n` is the value of `ℓ` at an invariant vector. -/
@@ -102,11 +102,12 @@ attribute [local instance] tensor
 /-- **Invariants of a tensor product, evaluated at a point.** Let `q : A → k` be a linear form on a
 comodule over a linearly reductive commutative Hopf algebra `H`. Let the coefficients `∑ q a₍₀₎ •
 a₍₁₎` form a subalgebra `B` of `H` over which `H` is faithfully flat. Let `π : M → N` be a
-surjective linear map on a comodule such that all `∑ π m₍₀₎ ⊗ m₍₁₎` lie in `N ⊗ B`. Then each
+surjective linear map on a comodule such that all `∑ π m₍₀₎ ⊗ m₍₁₎` lie in `N ⊗ B`. It is enough
+that every element of `B` is such a coefficient. Then each
 element of `N` is the value of `π ⊗ q` at an invariant element of `M ⊗ A`. -/
 theorem exists_mem_fixedSubcomodule_map_eq (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
     (q : A →ₗ[k] k) {B : Subalgebra k H} [Module.FaithfullyFlat B H]
-    (hB : B.toSubmodule = LinearMap.range (matrixCoefficientLinear (R := k) (C := H) q))
+    (hB : B.toSubmodule ≤ LinearMap.range (matrixCoefficientLinear (R := k) (C := H) q))
     {π : M →ₗ[k] N} (hπ : Function.Surjective π)
     (hM : ∀ m, π.rTensor H (coact (R := k) (C := H) m) ∈
       LinearMap.range (B.toSubmodule.subtype.lTensor N)) (n : N) :
@@ -129,9 +130,14 @@ theorem exists_mem_fixedSubcomodule_map_eq (hH : Coalgebra.IsLinearlyReductive.{
       TensorProduct.comm k N H (π.rTensor H (coact (R := k) (C := H) m)) :=
     (LinearMap.codRestrictOfInjective_comp_apply f _ hinj hs m).trans (by
       simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap])
-  obtain ⟨u, hu⟩ := s.surjective_liftBaseChange_of_faithfullyFlat (S := H) (by
-    convert surjective_liftBaseChange_coact (H := H) hπ using 2
-    exact congrArg _ (LinearMap.codRestrictOfInjective_comp f _ hinj hs)) (1 ⊗ₜ n)
+  obtain ⟨u, hu⟩ := s.surjective_liftBaseChange_of_faithfullyFlat_rTensor (S := H) (by
+    have hval : IsScalarTower.toAlgHom k B H = B.val := by
+      ext x
+      simp [IsScalarTower.toAlgHom_apply, Subalgebra.algebraMap_apply]
+    have hc : B.val.toLinearMap.rTensor N ∘ₗ s = f :=
+      LinearMap.codRestrictOfInjective_comp f _ hinj hs
+    rw [hval, hc]
+    exact surjective_liftBaseChange_coact (H := H) hπ) (1 ⊗ₜ n)
   -- Every element of `B ⊗ M` comes from `M ⊗ A`.
   have hz (u : B ⊗[k] M) : ∃ t : M ⊗[k] A, TensorProduct.comm k N H
       (((TensorProduct.rid k N).toLinearMap ∘ₗ TensorProduct.map π q).rTensor H
@@ -143,7 +149,7 @@ theorem exists_mem_fixedSubcomodule_map_eq (hH : Coalgebra.IsLinearlyReductive.{
       obtain ⟨t', ht'⟩ := hy
       exact ⟨t + t', by simp only [map_add, ht, ht']⟩
     | tmul b m =>
-      obtain ⟨a, ha⟩ := hB.le b.property
+      obtain ⟨a, ha⟩ := hB b.property
       rw [matrixCoefficientLinear_apply] at ha
       exact ⟨m ⊗ₜ a, by rw [comm_rTensor_tensorCoact, ha, LinearMap.liftBaseChange_tmul,
         AlgHom.rTensor_toLinearMap_apply_smul B.val, hs', Subalgebra.coe_val]⟩
@@ -167,8 +173,8 @@ theorem exists_mem_fixedSubcomodule_map_eq_of_forall_endOfPoint
       q.baseChange T ∘ₗ endOfPoint A c = q.baseChange T →
         π.baseChange T ∘ₗ endOfPoint M c = π.baseChange T) (n : N) :
     ∃ t ∈ fixedSubcomodule k H (M ⊗[k] A), TensorProduct.rid k N (TensorProduct.map π q t) = n :=
-  exists_mem_fixedSubcomodule_map_eq hH q hB hπ
-    (rTensor_coact_mem_range_of_forall_endOfPoint q hB π h) n
+  exists_mem_fixedSubcomodule_map_eq hH q hB.le hπ
+    (rTensor_coact_mem_range_of_forall_endOfPoint q hB.ge π h) n
 
 /-- **A coordinate as an invariant evaluation.** Let the commutative Hopf algebra `H` be linearly
 reductive, and let `q : A → k` be a linear form on a comodule such that the coefficients `∑ q a₍₀₎
