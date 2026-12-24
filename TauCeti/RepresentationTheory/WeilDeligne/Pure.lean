@@ -52,8 +52,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
 * `TauCeti.WeilDeligneParameter.isPure_iff_isMonodromyGrading`: with finite inertia image, a
   parameter is pure of weight `w` exactly when the weight parts of one geometric Frobenius lift are
   a monodromy grading of `N` centred at `w`.
-* `TauCeti.WeilDeligneParameter.IsPure.weightPart_eq_bot_of_le`: if the weight `w + r` occurs in
-  a pure parameter of weight `w`, so do the weights `w + r - 2 a` with `a ≤ r`.
+* `TauCeti.WeilDeligneParameter.IsPure.isMonodromyGrading`: the weight parts of a geometric
+  Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.isPure_special`: for `q ≥ 2`, `Sp(n)` is pure of weight `1 - n`.
 
 ## References
@@ -146,7 +146,14 @@ section WeightPart
 variable {D : WeilDeligneParameter E W V deg q} {Φ : W}
 
 /-- For a pure parameter of weight `w`, the weight parts of a geometric Frobenius lift are a
-monodromy grading of `N` centred at `w`. -/
+monodromy grading of `N` centred at `w`.
+
+In particular the weights which occur are symmetric about `w`
+(`Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq`), and if the weight `w + r` occurs, then the
+weights `w + r`, `w + r - 2`, …, `w - r` all occur (`Module.End.IsMonodromyGrading.eq_bot_of_le`).
+So some Weil actions have no pure completion: a geometric Frobenius lift acting by `diag(1, q²)` has
+the weights `0` and `4`, so a pure completion would have weight `w = 2`, and the weight `2` would
+occur too. -/
 theorem IsPure.isMonodromyGrading (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
     D.N.IsMonodromyGrading w fun k ↦ weightPart (q : ℝ) k (D.r Φ) :=
   (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N fun k ↦
@@ -162,17 +169,6 @@ theorem isPure_iff_isMonodromyGrading (hI : (D.r '' (deg.ker : Set W)).Finite)
   refine ⟨fun h ↦ h.isMonodromyGrading hΦ, fun h ↦ isPure_iff.2 fun Φ' hΦ' ↦ ?_⟩
   simp only [D.weightPart_r_eq_of_deg_eq hI (hΦ.trans hΦ'.symm)] at h
   exact (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N h.map_le).2 h
-
-/-- If a pure parameter of weight `w` has no part of weight `w + r - 2 a`, for some `a ≤ r`, then it
-has no part of weight `w + r`. So if the weight `w + r` occurs, then the weights `w + r`,
-`w + r - 2`, …, `w - r` all occur. Together with the symmetry of the weights about `w`
-(`Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq`) this shows that some Weil actions have no
-pure completion: a geometric Frobenius lift acting by `diag(1, q²)` has the weights `0` and `4`, so
-a pure completion would have weight `w = 2`, and the weight `2` would occur too. -/
-theorem IsPure.weightPart_eq_bot_of_le (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1))
-    {r a : ℕ} (ha : a ≤ r) (hbot : weightPart (q : ℝ) (w + r - 2 * a) (D.r Φ) = ⊥) :
-    weightPart (q : ℝ) (w + r) (D.r Φ) = ⊥ :=
-  (h.isMonodromyGrading hΦ).eq_bot_of_le ha hbot
 
 /-- A nonzero pure parameter with a geometric Frobenius lift can only exist for `q > 1`. -/
 theorem IsPure.one_lt [Nontrivial V] (h : D.IsPure w) (hΦ : deg Φ = Multiplicative.ofAdd (-1)) :
