@@ -134,8 +134,9 @@ theorem lift_mk (f : D.Point → D.FiniteAdelicPoints → Z)
 
 /-- Functions on `Sh_K(G, X)` agree when they agree on every class `[x, a]_K`. -/
 @[ext]
-theorem funext {f g : AnalyticPoints D K → Z} (h : ∀ x a, f (mk K x a) = g (mk K x a)) : f = g :=
-  _root_.funext (ind h)
+protected theorem funext {f g : AnalyticPoints D K → Z}
+    (h : ∀ x a, f (mk K x a) = g (mk K x a)) : f = g :=
+  funext (ind h)
 
 /-- **Descent of invariant functions.** An invariant function of `x` and `a` comes from exactly one
 function on `Sh_K(G, X)`. -/
@@ -143,7 +144,8 @@ theorem existsUnique_forall_mk_eq (f : D.Point → D.FiniteAdelicPoints → Z)
     (hf : ∀ (q : D.RationalPoints) (x : D.Point) (a : D.FiniteAdelicPoints), ∀ k ∈ K,
       f (q • x) (q • a * k) = f x a) :
     ∃! F : AnalyticPoints D K → Z, ∀ x a, F (mk K x a) = f x a :=
-  ⟨lift f hf, lift_mk f hf, fun _ hF ↦ funext fun x a ↦ (hF x a).trans (lift_mk f hf x a).symm⟩
+  ⟨lift f hf, lift_mk f hf, fun _ hF ↦
+    AnalyticPoints.funext fun x a ↦ (hF x a).trans (lift_mk f hf x a).symm⟩
 
 /-! ### The topology -/
 
@@ -206,7 +208,7 @@ theorem levelMap_levelMap (h : K'' ≤ K') (h' : K' ≤ K) (s : AnalyticPoints D
 /-- The change-of-level maps compose. -/
 theorem levelMap_comp_levelMap (h : K'' ≤ K') (h' : K' ≤ K) :
     levelMap h' ∘ levelMap h = levelMap (D := D) (h.trans h') :=
-  _root_.funext (levelMap_levelMap h h')
+  funext (levelMap_levelMap h h')
 
 /-- The change-of-level maps are open quotient maps; in particular they are continuous and
 surjective. -/

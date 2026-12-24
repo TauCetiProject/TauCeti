@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Shimura.AnalyticPoints.Component
+public import TauCeti.Geometry.Shimura.AnalyticPoints.DoubleCosetFiber
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 
 /-!
 # Analytic points of a Shimura datum with one point
@@ -97,14 +96,6 @@ example (T : TorusCommHopfAlgCat ℚ)
   equivDoubleCosets K
 
 /-! ### The trivial group -/
-
-/-- If `G` is the trivial group, then `X` is a single point. -/
-theorem _root_.TauCeti.Shimura.PureDatum.subsingleton_point_of_augmentation_eq_bot
-    (hD : HopfIdeal.augmentation ℚ D.G.obj.obj = ⊥) : Subsingleton D.Point :=
-  ⟨fun x y ↦ Subtype.ext <| CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
-    AlgHom.ext_of_augmentation_eq_bot _ _ <| by
-      rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation, hD,
-        CommHopfAlgCat.baseChangeHopfIdeal_bot]⟩
 
 /-- **The analytic points of the trivial group.** If `G` is the trivial group, then `Sh_K(G, X)` is
 a single point. -/

@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.GroupAction.Transitive
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
-# The topology and the rational action on a Shimura conjugacy class
+# The topology on a Shimura conjugacy class
 
 Let `X` be a conjugacy class of homomorphisms from the Deligne torus to a real affine group `G`.
 The group `G(ℝ)` with its point topology acts transitively on `X` by conjugation, and `X` carries
@@ -19,7 +19,7 @@ It does not depend on `h`: it is the orbit topology `TauCeti.orbitTopology`. The
 closed, so `X` is Hausdorff. For a pure Shimura datum this is the topology underlying the Hermitian
 symmetric structure of `X`.
 
-For a pure Shimura datum `(G, X)` the rational points `G(ℚ)` act on `X` through `G(ℚ) → G(ℝ)`.
+For a pure Shimura datum `(G, X)` the rational points `G(ℚ)` act on `X` by homeomorphisms.
 
 ## Main declarations
 
@@ -28,8 +28,8 @@ For a pure Shimura datum `(G, X)` the rational points `G(ℚ)` act on `X` throug
 * `G(ℝ)` acts continuously on `X`, and `X` is Hausdorff (instances).
 * `TauCeti.ShimuraData.ConjugacyClass.continuous_mapPoint`: homomorphisms of groups induce
   continuous maps of conjugacy classes.
-* `TauCeti.Shimura.PureDatum.RationalPoints`: the group `G(ℚ)`, with its action on `X`
-  (`TauCeti.Shimura.PureDatum.rational_smul_def`).
+* `TauCeti.Shimura.PureDatum.isOpenQuotientMap_smul`: the orbit maps for the conjugacy class of a
+  pure Shimura datum. The topology and the continuity of the action are instances there too.
 
 ## References
 
@@ -92,24 +92,10 @@ end ShimuraData.ConjugacyClass
 
 namespace Shimura.PureDatum
 
-variable (D : PureDatum)
+variable {D : PureDatum}
 
-/-- The group `G(ℚ)` of rational points of a pure Shimura datum `(G, X)`. -/
-abbrev RationalPoints : Type := WithConv (D.G.obj.obj →ₐ[ℚ] ℚ)
-
-/-- The rational points act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`. -/
-instance : MulAction D.RationalPoints D.Point :=
-  MulAction.compHom _ (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ)
-
-variable {D}
-
-/-- A rational point acts through its image in the real points. -/
-theorem rational_smul_def (γ : D.RationalPoints) (x : D.Point) :
-    γ • x = AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ • x :=
-  (rfl)
-
--- Instance search does not see through the scalar extension in the type of `D.X`, so the next three
--- instances apply the ones for conjugacy classes by name.
+-- Instance search does not see through the scalar extension in the type of `D.X`, so the next
+-- declarations apply the ones for conjugacy classes by name.
 /-- The conjugacy class of a datum carries the topology of a homogeneous space of `G(ℝ)`. -/
 instance : TopologicalSpace D.Point :=
   D.X.instTopologicalSpaceOrbit
@@ -117,10 +103,21 @@ instance : TopologicalSpace D.Point :=
 instance : T2Space D.Point :=
   D.X.instT2SpaceOrbit
 
+/-- The real points act continuously on the conjugacy class of a datum. -/
+instance : ContinuousSMul
+    (WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) D.Point :=
+  D.X.instContinuousSMulOrbit
+
+/-- Each orbit map `g ↦ g • x` is an open quotient map from the real points onto the conjugacy
+class of a datum. -/
+theorem isOpenQuotientMap_smul (x : D.Point) :
+    IsOpenQuotientMap fun g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ) ↦
+      g • x :=
+  D.X.isOpenQuotientMap_smul x
+
 /-- Rational points act on the conjugacy class of a datum by homeomorphisms. -/
 instance : ContinuousConstSMul D.RationalPoints D.Point :=
-  ⟨fun γ ↦ have := D.X.instContinuousSMulOrbit
-    continuous_const_smul (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ)⟩
+  ⟨fun γ ↦ continuous_const_smul (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ)⟩
 
 end Shimura.PureDatum
 

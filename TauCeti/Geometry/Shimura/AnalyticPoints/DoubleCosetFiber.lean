@@ -29,15 +29,15 @@ disconnected, so these pieces need not be the connected components of `Sh_K(G, X
 
 * `TauCeti.Shimura.AnalyticPoints.DoubleCosets D K`: the double cosets `G(ℚ)\G(𝔸_f)/K`.
 * `TauCeti.Shimura.AnalyticPoints.doubleCoset`: the projection `[x, a]_K ↦ G(ℚ) a K`.
-* `TauCeti.Shimura.AnalyticPoints.componentMap K a`: the map `Γ_a\X → Sh_K(G, X)`,
+* `TauCeti.Shimura.AnalyticPoints.fiberMap K a`: the map `Γ_a\X → Sh_K(G, X)`,
   `[x] ↦ [x, a]_K`.
-* `TauCeti.Shimura.AnalyticPoints.componentHomeomorph`: the decomposition for open `K`.
+* `TauCeti.Shimura.AnalyticPoints.sigmaFiberHomeomorph`: the decomposition for open `K`.
 
 ## Main results
 
-* `TauCeti.Shimura.AnalyticPoints.range_componentMap`: the image of `Γ_a\X` is the fibre over the
+* `TauCeti.Shimura.AnalyticPoints.range_fiberMap`: the image of `Γ_a\X` is the fibre over the
   double coset of `a`.
-* `TauCeti.Shimura.AnalyticPoints.isOpenEmbedding_componentMap`: for open `K`, `Γ_a\X` is an open
+* `TauCeti.Shimura.AnalyticPoints.isOpenEmbedding_fiberMap`: for open `K`, `Γ_a\X` is an open
   subspace of `Sh_K(G, X)`.
 
 ## References
@@ -99,7 +99,7 @@ theorem doubleCoset_levelMap (h : K' ≤ K) (s : AnalyticPoints D K') :
   cases s
   simp
 
-/-! ### The pieces -/
+/-! ### The fibres over the double cosets -/
 
 variable (K) in
 /-- The orbit space `Γ_a\X` is the orbit space of the stabilizer of the coset `a K`. -/
@@ -110,51 +110,51 @@ private def stabilizerHomeomorph (a : D.FiniteAdelicPoints) :
 
 variable (K) in
 /-- The map `Γ_a\X → Sh_K(G, X)`, `[x] ↦ [x, a]_K`, for `Γ_a = G(ℚ) ∩ a K a⁻¹`. -/
-def componentMap (a : D.FiniteAdelicPoints) :
+def fiberMap (a : D.FiniteAdelicPoints) :
     orbitRel.Quotient (AdelicPoints.levelArithmetic a K) D.Point → AnalyticPoints D K :=
   TauCeti.MulAction.orbitRelQuotientStabilizerMap (a : D.FiniteAdelicPoints ⧸ K) ∘
     stabilizerHomeomorph K a
 
 /-- The map `Γ_a\X → Sh_K(G, X)` sends the orbit of `x` to `[x, a]_K`. -/
 @[simp]
-theorem componentMap_mk (a : D.FiniteAdelicPoints) (x : D.Point) :
-    componentMap K a (Quotient.mk _ x) = mk K x a := by
-  rw [componentMap, Function.comp_apply, stabilizerHomeomorph, Homeomorph.Quotient.congrRight_mk,
+theorem fiberMap_mk (a : D.FiniteAdelicPoints) (x : D.Point) :
+    fiberMap K a (Quotient.mk _ x) = mk K x a := by
+  rw [fiberMap, Function.comp_apply, stabilizerHomeomorph, Homeomorph.Quotient.congrRight_mk,
     mk_def]
   exact TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk (G := D.RationalPoints)
     (a : D.FiniteAdelicPoints ⧸ K) x
 
-/-- The orbit space `Γ_a\X` embeds in `Sh_K(G, X)`. -/
-theorem componentMap_injective (a : D.FiniteAdelicPoints) :
-    Function.Injective (componentMap K a) :=
+/-- The map `Γ_a\X → Sh_K(G, X)` is injective. -/
+theorem fiberMap_injective (a : D.FiniteAdelicPoints) :
+    Function.Injective (fiberMap K a) :=
   (TauCeti.MulAction.orbitRelQuotientStabilizerMap_injective _).comp
     (stabilizerHomeomorph K a).injective
 
 /-- The image of `Γ_a\X` in `Sh_K(G, X)` is the fibre over the double coset of `a`. -/
-theorem range_componentMap (a : D.FiniteAdelicPoints) :
-    Set.range (componentMap K a) =
+theorem range_fiberMap (a : D.FiniteAdelicPoints) :
+    Set.range (fiberMap K a) =
       doubleCoset ⁻¹'
         {DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K a} := by
-  rw [componentMap, (stabilizerHomeomorph K a).surjective.range_comp,
+  rw [fiberMap, (stabilizerHomeomorph K a).surjective.range_comp,
     BalancedProduct.range_orbitRelQuotientStabilizerMap]
   ext s
   rw [Set.mem_preimage, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_singleton_iff,
     doubleCoset, Equiv.symm_apply_eq, AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk]
 
 /-- For an open level `K`, the orbit space `Γ_a\X` is an open subspace of `Sh_K(G, X)`. -/
-theorem isOpenEmbedding_componentMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
-    (a : D.FiniteAdelicPoints) : IsOpenEmbedding (componentMap K a) :=
+theorem isOpenEmbedding_fiberMap (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+    (a : D.FiniteAdelicPoints) : IsOpenEmbedding (fiberMap K a) :=
   have := QuotientGroup.discreteTopology hK
   (BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap _).comp
     (stabilizerHomeomorph K a).isOpenEmbedding
 
 /-- Let `K' ≤ K` and let `b = q a k` with `q ∈ G(ℚ)` and `k ∈ K`. The change-of-level map carries
 the piece `Γ_{b,K'}\X` to the piece `Γ_{a,K}\X` by `[x] ↦ [q⁻¹ x]`. -/
-theorem levelMap_componentMap_smul_mul (h : K' ≤ K) (q : D.RationalPoints)
+theorem levelMap_fiberMap_smul_mul (h : K' ≤ K) (q : D.RationalPoints)
     (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints} (hk : k ∈ K) (x : D.Point) :
-    levelMap h (componentMap K' (q • a * k) (Quotient.mk _ x)) =
-      componentMap K a (Quotient.mk _ (q⁻¹ • x)) := by
-  rw [componentMap_mk, componentMap_mk, levelMap_mk, mk_mul_of_mem _ _ hk,
+    levelMap h (fiberMap K' (q • a * k) (Quotient.mk _ x)) =
+      fiberMap K a (Quotient.mk _ (q⁻¹ • x)) := by
+  rw [fiberMap_mk, fiberMap_mk, levelMap_mk, mk_mul_of_mem _ _ hk,
     ← mk_smul_smul q (q⁻¹ • x) a, smul_inv_smul]
 
 /-! ### The decomposition -/
@@ -162,7 +162,7 @@ theorem levelMap_componentMap_smul_mul (h : K' ≤ K) (q : D.RationalPoints)
 /-- **The analytic points as a disjoint union of arithmetic quotients.** For an open level `K` and
 representatives `rep c` of the double cosets `c ∈ G(ℚ)\G(𝔸_f)/K`, the map `[x] ↦ [x, rep c]_K` is a
 homeomorphism from the disjoint union of the `Γ_{rep c}\X` onto `Sh_K(G, X)`. -/
-def componentHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+def sigmaFiberHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (rep : DoubleCosets D K → D.FiniteAdelicPoints)
     (hrep : ∀ c, DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K (rep c) = c) :
     (Σ c, orbitRel.Quotient (AdelicPoints.levelArithmetic (rep c) K) D.Point) ≃ₜ
@@ -175,25 +175,25 @@ def componentHomeomorph (hK : IsOpen (K : Set D.FiniteAdelicPoints))
       exact (AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk K (rep c)).symm
 
 /-- On the piece of `c` the decomposition is the map `Γ_{rep c}\X → Sh_K(G, X)`. -/
-theorem componentHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+theorem sigmaFiberHomeomorph_apply (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (rep : DoubleCosets D K → D.FiniteAdelicPoints)
     (hrep : ∀ c, DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K (rep c) = c)
     (c : DoubleCosets D K)
     (x : orbitRel.Quotient (AdelicPoints.levelArithmetic (rep c) K) D.Point) :
-    componentHomeomorph hK rep hrep ⟨c, x⟩ = componentMap K (rep c) x := by
+    sigmaFiberHomeomorph hK rep hrep ⟨c, x⟩ = fiberMap K (rep c) x := by
   have := QuotientGroup.discreteTopology hK
-  rw [componentHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply]
+  rw [sigmaFiberHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply]
   exact BalancedProduct.stabilizerHomeomorph_apply (G := D.RationalPoints) (E := D.Point)
     (fun c ↦ (rep c : D.FiniteAdelicPoints ⧸ K)) _ c _
 
 /-- The decomposition sends the orbit of `x` in the piece of `c` to `[x, rep c]_K`. -/
 @[simp]
-theorem componentHomeomorph_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
+theorem sigmaFiberHomeomorph_mk (hK : IsOpen (K : Set D.FiniteAdelicPoints))
     (rep : DoubleCosets D K → D.FiniteAdelicPoints)
     (hrep : ∀ c, DoubleCoset.mk (AdelicPoints.finiteDiagonal ℤ ℚ D.G.obj.obj).range K (rep c) = c)
     (c : DoubleCosets D K) (x : D.Point) :
-    componentHomeomorph hK rep hrep ⟨c, Quotient.mk _ x⟩ = mk K x (rep c) :=
-  (componentHomeomorph_apply hK rep hrep c _).trans (componentMap_mk _ x)
+    sigmaFiberHomeomorph hK rep hrep ⟨c, Quotient.mk _ x⟩ = mk K x (rep c) :=
+  (sigmaFiberHomeomorph_apply hK rep hrep c _).trans (fiberMap_mk _ x)
 
 end
 

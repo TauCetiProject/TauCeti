@@ -16,14 +16,15 @@ disjoint union of `E ×_G o.orbit`, indexed by the label orbits `o`. This holds 
 for discrete labels. The comparison includes each orbit's labels into `A` and keeps the point
 of `E` fixed. It commutes with every invariant projection
 from `E`, so it decomposes associated covering spaces over their base, not just their total
-spaces. Neither freeness, transitivity, nor continuity of the actions is needed.
+spaces. This decomposition needs neither freeness, transitivity, nor continuity of the actions.
 
 The algebraic construction uses Mathlib's `MulAction.selfEquivSigmaOrbits'` and Tau Ceti's
 `MulAction.orbitRelQuotientSigmaEquiv` and `MulAction.orbitRelQuotientCongr`.
 
-For discrete labels each orbit can be replaced by one label `a` and its stabilizer `G_a`: the map
-`G_a\E → E ×_G A`, `[e] ↦ [e, a]`, is an open embedding onto the classes with label in the orbit
-of `a` (`TauCeti.BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap`), and a family
+If the labels are discrete and `G` acts on `E` by homeomorphisms, each orbit can be
+replaced by one label `a` and its stabilizer `G_a`: the map `G_a\E → E ×_G A`, `[e] ↦ [e, a]`, is
+an open embedding onto the classes with label in the orbit of `a`
+(`TauCeti.BalancedProduct.isOpenEmbedding_orbitRelQuotientStabilizerMap`), and a family
 `a_i` with one label in each orbit gives a homeomorphism `⊔_i G_{a_i}\E ≃ E ×_G A`
 (`TauCeti.BalancedProduct.stabilizerHomeomorph`).
 -/

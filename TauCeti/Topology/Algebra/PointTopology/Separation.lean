@@ -131,19 +131,27 @@ form a closed set. -/
 theorem isClosed_setOf_commute_mapValue (u : WithConv (H →ₐ[k] L)) :
     IsClosed {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} := by
   let b := Module.Free.chooseBasis k L
-  -- Each coordinate of a value of `g u` or `u g` is the value of `g` at a fixed element of `H`.
+  -- Each coordinate of `∑ j, g (x j) y j` is the value of `g` at a fixed element of `H`.
+  have hsum {ι : Type _} (s : Finset ι) (x : ι → H) (y : ι → L) (i) :
+      Continuous fun g : WithConv (H →ₐ[k] k) ↦
+        b.repr (∑ j ∈ s, algebraMap k L (g (x j)) * y j) i := by
+    refine (continuous_eval_ofConv (∑ j ∈ s, b.repr (y j) i • x j)).congr fun g ↦ ?_
+    simp only [map_sum, map_smul, smul_eq_mul, ← Algebra.smul_def, sum_apply, smul_apply]
+    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+  -- By the Sweedler formula the values of `g u` and `u g` are sums of this form.
   have hleft (h : H) (i) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       b.repr ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) i := by
-    refine (continuous_eval_ofConv
-      (∑ j ∈ (ℛ k h).index, b.repr (u ((ℛ k h).right j)) i • (ℛ k h).left j)).congr fun g ↦ ?_
-    simp_rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum, sum_apply]
-    simp [Algebra.ofId_apply, ← Algebra.smul_def, mul_comm]
+    refine (hsum (ℛ k h).index (ℛ k h).left (fun j ↦ u ((ℛ k h).right j)) i).congr fun g ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
+      Function.comp_apply, Algebra.ofId_apply]
   have hright (h : H) (i) : Continuous fun g : WithConv (H →ₐ[k] k) ↦
       b.repr ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) i := by
-    refine (continuous_eval_ofConv
-      (∑ j ∈ (ℛ k h).index, b.repr (u ((ℛ k h).left j)) i • (ℛ k h).right j)).congr fun g ↦ ?_
-    simp_rw [AlgHom.convMul_apply, ← (ℛ k h).eq, map_sum, sum_apply]
-    simp [Algebra.ofId_apply, ← Algebra.smul_def, mul_comm]
+    refine (hsum (ℛ k h).index (ℛ k h).right (fun j ↦ u ((ℛ k h).left j)) i).congr fun g ↦ ?_
+    rw [AlgHom.convMul_apply, ← (ℛ k h).eq]
+    simp_rw [mul_comm (algebraMap k L _)]
+    simp only [map_sum, Algebra.TensorProduct.lift_tmul, AlgHom.mapValue_apply, AlgHom.coe_comp,
+      Function.comp_apply, Algebra.ofId_apply]
   have hset : {g : WithConv (H →ₐ[k] k) | Commute (AlgHom.mapValue (Algebra.ofId k L) g) u} =
       ⋂ (h : H) (i), {g | b.repr ((AlgHom.mapValue (Algebra.ofId k L) g * u) h) i =
         b.repr ((u * AlgHom.mapValue (Algebra.ofId k L) g) h) i} := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commensurable
-public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import Mathlib.Tactic.Group
 import TauCeti.Algebra.Group.Subgroup.Pointwise
@@ -215,23 +215,8 @@ the coset `x U` form `Γ_{x,U}`. -/
 theorem stabilizer_mk (x : FiniteAdelicPoints R K H) (U : Subgroup (FiniteAdelicPoints R K H)) :
     MulAction.stabilizer (WithConv (H →ₐ[K] K)) (x : FiniteAdelicPoints R K H ⧸ U) =
       levelArithmetic x U := by
-  ext γ
-  rw [MulAction.mem_stabilizer_iff, rational_smul_mk, eq_comm, QuotientGroup.eq,
-    mem_levelArithmetic_iff, mul_assoc]
-
-/-- Two finite adelic points have cosets in the same `G(K)`-orbit exactly when they lie in the
-same double coset of `G(K)` and `U`. -/
-theorem quotientMk_mk_eq_iff {U : Subgroup (FiniteAdelicPoints R K H)}
-    {x y : FiniteAdelicPoints R K H} :
-    (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :
-        MulAction.orbitRel.Quotient (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U)) =
-        Quotient.mk'' (y : FiniteAdelicPoints R K H ⧸ U) ↔
-      DoubleCoset.mk (finiteDiagonal R K H).range U x =
-        DoubleCoset.mk (finiteDiagonal R K H).range U y := by
-  rw [eq_comm, Quotient.eq'', MulAction.orbitRel_apply, MulAction.mem_orbit_iff, DoubleCoset.eq]
-  simp only [rational_smul_mk, QuotientGroup.eq, MonoidHom.mem_range, exists_exists_eq_and]
-  exact exists_congr fun γ ↦
-    ⟨fun h ↦ ⟨_, h, by group⟩, by rintro ⟨u, hu, rfl⟩; simpa [mul_assoc] using hu⟩
+  rw [stabilizer_quotientGroup_mk_eq_comap (finiteDiagonal R K H) (rational_smul_mk U),
+    levelArithmetic, map_conj_eq_conj_smul]
 
 variable (U : Subgroup (FiniteAdelicPoints R K H))
 
@@ -240,17 +225,14 @@ variable (U : Subgroup (FiniteAdelicPoints R K H))
 noncomputable def doubleCosetEquivOrbitRelQuotient :
     DoubleCoset.Quotient ((finiteDiagonal R K H).range : Set (FiniteAdelicPoints R K H)) U ≃
       MulAction.orbitRel.Quotient (WithConv (H →ₐ[K] K)) (FiniteAdelicPoints R K H ⧸ U) :=
-  .ofBijective (Quotient.lift (fun x ↦ Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U))
-      fun _ _ h ↦ quotientMk_mk_eq_iff.2 (Quotient.sound h))
-    ⟨by rintro ⟨x⟩ ⟨y⟩ h; exact quotientMk_mk_eq_iff.1 h,
-      by rintro ⟨⟨x⟩⟩; exact ⟨DoubleCoset.mk _ _ x, rfl⟩⟩
+  doubleCosetRangeEquivOrbitRelQuotient (finiteDiagonal R K H) (rational_smul_mk U)
 
 /-- The double coset of `x` corresponds to the orbit of the coset `x U`. (Not a simp lemma: simp
 rewrites the coercion of the range of the diagonal in the type of double cosets.) -/
 theorem doubleCosetEquivOrbitRelQuotient_mk (x : FiniteAdelicPoints R K H) :
     doubleCosetEquivOrbitRelQuotient U (DoubleCoset.mk (finiteDiagonal R K H).range U x) =
       Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U) :=
-  (rfl)
+  doubleCosetRangeEquivOrbitRelQuotient_mk _ (rational_smul_mk U) x
 
 /-- The orbit of the coset `x U` corresponds to the double coset of `x`. (Not a simp lemma, for the
 same reason as `TauCeti.AdelicPoints.doubleCosetEquivOrbitRelQuotient_mk`.) -/
@@ -258,6 +240,6 @@ theorem doubleCosetEquivOrbitRelQuotient_symm_mk (x : FiniteAdelicPoints R K H) 
     (doubleCosetEquivOrbitRelQuotient U).symm
         (Quotient.mk'' (x : FiniteAdelicPoints R K H ⧸ U)) =
       DoubleCoset.mk (finiteDiagonal R K H).range U x :=
-  (Equiv.symm_apply_eq _).2 (doubleCosetEquivOrbitRelQuotient_mk U x).symm
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk _ (rational_smul_mk U) x
 
 end TauCeti.AdelicPoints
