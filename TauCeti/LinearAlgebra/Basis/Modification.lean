@@ -10,9 +10,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.FiniteType
-import Mathlib.Algebra.Exact.Basic
-import Mathlib.Algebra.Module.Projective
-import Mathlib.LinearAlgebra.Basis.Prod
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Data.Fintype.Sum
 
 /-!
@@ -103,14 +101,6 @@ theorem exists_lift_of_ker_le [Fintype ι] [Module.Finite R M]
     (h.trans (sup_le_sup_left hk _))
   exact ⟨basisOfTopLeSpanOfCardEqFinrank v hs hr, coe_basisOfTopLeSpanOfCardEqFinrank ..⟩
 
-/-- If a map carries one basis to another, the inverse image of a coordinate submodule
-is the sum of the corresponding coordinate submodule and the kernel. -/
-theorem comap_span_image_of_apply_eq (e : Basis ι R M) (he : ∀ i, f (e i) = b i)
-    (s : Set ι) :
-    (span A (b '' s)).comap f = span R (e '' s) ⊔ f.ker := by
-  rw [← comap_map_eq, map_span, Set.image_image]
-  simp_rw [he]
-
 /-- Lift a basis and simultaneously diagonalize the inclusion of the inverse image of
 a coordinate submodule. The diagonal entry is one along the specified submodule and
 `z` along its complement. -/
@@ -124,29 +114,15 @@ theorem exists_basis_comap_span_image [Fintype ι] [Module.Finite R M]
   obtain ⟨e, he⟩ := b.exists_lift_of_ker_le f (Ideal.span_le.mpr <| Set.singleton_subset_iff.mpr hj)
     (by rw [hk, ideal_span_singleton_smul]) hr v hv
   have he' : ∀ i, f (e i) = b i := by rw [he]; exact hv
-  have hp := b.comap_span_image_of_apply_eq f e he' s
+  have hp : (span A (b '' s)).comap f = span R (e '' s) ⊔ f.ker := by
+    rw [← comap_map_eq, map_span, Set.image_image]
+    simp_rw [he']
   rw [hk] at hp
   refine ⟨e, (e.modification s z hz).map (LinearEquiv.ofEq _ _ hp.symm), he', fun i ↦ ?_⟩
   rw [Basis.map_apply]
   exact e.coe_modification_apply s z hz i
 
 variable {κ : Type*} {P : Submodule A N}
-
-/-- Combine bases of a submodule and its free quotient into an adapted basis. -/
-theorem exists_basis_sum_of_quotient (u : Basis ι A P) (v : Basis κ A (N ⧸ P)) :
-    ∃ c : Basis (ι ⊕ κ) A N, (∀ i, c (.inl i) = u i) ∧
-      ∀ j, P.mkQ (c (.inr j)) = v j := by
-  let := Free.of_basis v
-  obtain ⟨l, hl⟩ := P.mkQ.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr P.mkQ_surjective)
-  obtain ⟨e, he, he'⟩ :=
-    (LinearMap.exact_subtype_mkQ P).splitSurjectiveEquiv P.injective_subtype ⟨l, hl⟩
-  refine ⟨(u.prod v).map e.symm, fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [Basis.map_apply, Basis.prod_apply]
-    exact (LinearMap.congr_fun he (u i)).symm
-  · rw [Basis.map_apply, he', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      e.apply_symm_apply]
-    exact Basis.prod_apply_inr_snd u v j
 
 /-- A free submodule with free quotient determines a pair of bases for its inverse
 image under reduction. The quotient indices are exactly those with diagonal entry `z`. -/
@@ -161,15 +137,16 @@ theorem exists_basis_comap_of_quotient [Nontrivial A] [Finite ι] [Finite κ]
   classical
   let := Fintype.ofFinite ι
   let := Fintype.ofFinite κ
-  obtain ⟨c, hc, hc'⟩ := u.exists_basis_sum_of_quotient v
+  let c := u.sumQuot v
   have hp : span A (c '' Set.range Sum.inl) = P := by
-    rw [← Set.range_comp, show c ∘ Sum.inl = P.subtype ∘ u from funext hc,
+    rw [← Set.range_comp, show c ∘ Sum.inl = P.subtype ∘ u from funext (u.sumQuot_inl v),
       Set.range_comp, ← map_span, u.span_eq, Submodule.map_top, range_subtype]
   obtain ⟨e, d, he, hd⟩ := c.exists_basis_comap_span_image f hf hz hj hk
     ((finrank_eq_card_basis c).symm.trans hr) (Set.range Sum.inl)
   refine ⟨e, d.map (LinearEquiv.ofEq _ _ (congrArg (comap f) hp)),
-    fun i ↦ (he _).trans (hc i), fun j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [he, hc']
+    fun i ↦ (he _).trans (u.sumQuot_inl v i), fun j ↦ ?_, fun i ↦ ?_, fun j ↦ ?_⟩
+  · rw [he]
+    exact u.sumQuot_inr v j
   · rw [Basis.map_apply]
     change (d (.inl i) : M) = _
     simp [hd]
