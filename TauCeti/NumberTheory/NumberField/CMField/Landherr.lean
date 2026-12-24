@@ -33,8 +33,6 @@ every matrix over `E` in place of `diag(d)`. None of these matrices has to be in
 
 ## Main results
 
-* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`: a hermitian matrix that
-  is adelically equivalent to `diag(d)` is rationally equivalent to it.
 * `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`: **Landherr's theorem in matrix form**:
   if `X* J X = J'` over the adeles for matrices `J`, `J'` over `E` with `J` hermitian, then
   `A* J A = J'` for a matrix `A` over `E`. When `J'` is invertible, so is `A`, and `J` and `J'` are
@@ -253,7 +251,7 @@ private theorem exists_one_add_mul_eq_and_star_mul_self_eq_adele
 `E` be a CM field, `J` a hermitian matrix over `E` and `d` a family of elements of `E`, some of
 which may be zero. If `X* J X = diag(d)` for a square matrix `X` over the adeles `𝔸_∞ × 𝔸_f` of `E`,
 then `A* J A = diag(d)` for a square matrix `A` over `E`. -/
-theorem exists_conjTranspose_mul_mul_eq_diagonal {d : n → E} {J : Matrix n n E}
+private theorem exists_conjTranspose_mul_mul_eq_diagonal {d : n → E} {J : Matrix n n E}
     (hJ : J.IsHermitian) {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
     (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d := by
