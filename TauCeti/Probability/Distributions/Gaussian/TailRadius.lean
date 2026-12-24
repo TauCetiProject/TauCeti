@@ -45,7 +45,7 @@ private theorem tail_level_mem_Ioo {c : ℝ} (hc : 0 < c) (hc₁ : c ≤ 1) (x :
 
 /-- If the standard Gaussian upper tail at `p` is a fixed fraction `c ∈ (0, 1)` of the
 tail at `q`, then `p² - q² < -2 log c`. The radii may have either sign. -/
-theorem sq_sub_sq_lt_neg_two_mul_log_of_gaussian_tail_eq {p q c : ℝ}
+theorem sq_sub_sq_lt_neg_two_mul_log_of_one_sub_cdf_gaussianReal_eq_mul {p q c : ℝ}
     (hc₁ : c < 1)
     (h : 1 - cdf (gaussianReal 0 1) p = c * (1 - cdf (gaussianReal 0 1) q)) :
     p ^ 2 - q ^ 2 < -2 * Real.log c := by
@@ -68,7 +68,7 @@ theorem sq_sub_sq_lt_neg_two_mul_log_of_gaussian_tail_eq {p q c : ℝ}
 /-- At a fixed factor `c ∈ (0, 1)` between standard Gaussian upper tails, the squared-radius
 increment strictly increases with the original radius. No sign restriction on the radii is
 needed. -/
-theorem sq_sub_sq_lt_sq_sub_sq_of_gaussian_tail_eq {p₁ p₂ q₁ q₂ c : ℝ}
+theorem sq_sub_sq_lt_sq_sub_sq_of_one_sub_cdf_gaussianReal_eq_mul {p₁ p₂ q₁ q₂ c : ℝ}
     (hc₁ : c < 1) (hq : q₁ < q₂)
     (h₁ : 1 - cdf (gaussianReal 0 1) p₁ = c * (1 - cdf (gaussianReal 0 1) q₁))
     (h₂ : 1 - cdf (gaussianReal 0 1) p₂ = c * (1 - cdf (gaussianReal 0 1) q₂)) :
