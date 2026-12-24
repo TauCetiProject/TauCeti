@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.Localization.Trace
 public import TauCeti.Analysis.InnerProductSpace.Compression
-public import TauCeti.Analysis.InnerProductSpace.Spectral.RealEigenbasis
+public import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Normed.Operator.Spectrum
