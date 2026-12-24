@@ -38,22 +38,13 @@ theorem mapDomain_quotientGroupMk_apply {G A : Type*} [Group G] [AddCommMonoid A
     (f : G →₀ A) (g : G) :
     mapDomain (QuotientGroup.mk : G → G ⧸ U) f (g : G ⧸ U) = ∑ᶠ u : U, f (g * u) := by
   classical
-  induction f using Finsupp.induction_linear with
-  | zero => simp
-  | add f₁ f₂ h₁ h₂ =>
-    simp only [mapDomain_add, add_apply, h₁, h₂,
-      finsum_add_distrib (finite_support_comp_mul_subtype U f₁ g)
-        (finite_support_comp_mul_subtype U f₂ g)]
-  | single x a =>
-    simp only [mapDomain_single, single_apply]
-    split_ifs with h
-    · rw [finsum_eq_single _ (⟨g⁻¹ * x, QuotientGroup.eq.mp h⟩ : U) fun u hu ↦
-        ite_eq_right fun hx : g * u = x ↦ hu (Subtype.ext (eq_inv_mul_of_mul_eq hx))]
-      simp
-    · symm
-      refine finsum_eq_zero_of_forall_eq_zero fun u ↦
-        ite_eq_right fun hx ↦ h (QuotientGroup.eq.mpr ?_)
-      rw [inv_mul_eq_of_eq_mul hx.symm]
-      exact u.property
+  have hinj : Function.Injective fun u : U ↦ g * u :=
+    (mul_right_injective g).comp Subtype.val_injective
+  rw [mapDomain_apply_eq_sum, ← finsum_mem_range (f := f) hinj]
+  refine (finsum_mem_eq_sum_of_inter_support_eq f (Set.ext fun x ↦ ?_)).symm
+  have hx : x ∈ Set.range (fun u : U ↦ g * u) ↔ (x : G ⧸ U) = g := by
+    rw [eq_comm, QuotientGroup.eq]
+    exact ⟨by rintro ⟨u, rfl⟩; simp, fun h ↦ ⟨⟨_, h⟩, mul_inv_cancel_left g x⟩⟩
+  simp [-Set.mem_range, hx, and_comm]
 
 end Finsupp

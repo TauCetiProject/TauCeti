@@ -169,27 +169,15 @@ theorem coeff_foldedAlternatization_eq_sum_dominant
           (dotAlternatization P b f).coeff (latticeDotAction P b w ν + t) else 0 := by
   -- `f` and the sum `h` of the `N(κ) e^κ` have the same alternatization.
   set h : AddMonoidAlgebra ℤ M :=
-    ∑ κ ∈ (dotAlternatization P b f).coeff.support with κ ∈ dominantChamber P b,
-      (dotAlternatization P b f).coeff κ • single κ 1 with hh
+    ofCoeff ((dotAlternatization P b f).coeff.filter (· ∈ dominantChamber P b)) with hh
   have hJ : dotAlternatization P b f = dotAlternatization P b h := by
-    rw [hh, map_sum]
-    simp only [map_zsmul]
-    exact dotAlternatization_eq_sum P b f
-  have hcoeff (κ : M) : h.coeff κ =
-      if κ ∈ dominantChamber P b then (dotAlternatization P b f).coeff κ else 0 := by
-    rw [hh, coeff_sum, sum_apply]
-    by_cases hκ : κ ∈ (dotAlternatization P b f).coeff.support.filter (· ∈ dominantChamber P b)
-    · rw [Finset.sum_eq_single_of_mem κ hκ fun x _ hx ↦ by simp [hx]]
-      simp [(Finset.mem_filter.mp hκ).2]
-    · rw [Finset.sum_eq_zero fun x hx ↦ by simp [ne_of_mem_of_not_mem hx hκ]]
-      split_ifs with h1
-      · by_contra h2
-        exact hκ (Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr (Ne.symm h2), h1⟩)
-      · rfl
+    rw [hh, Finsupp.filter_eq_sum, ofCoeff_sum, map_sum]
+    refine (dotAlternatization_eq_sum P b f).trans (Finset.sum_congr rfl fun κ _ ↦ ?_)
+    rw [ofCoeff_single, ← map_zsmul, smul_single, smul_eq_mul, mul_one]
   have hJT : foldedAlternatization P b T f = foldedAlternatization P b T h := by
     rw [foldedAlternatization_apply, foldedAlternatization_apply, hJ]
   rw [hJT, coeff_foldedAlternatization P b T hT]
-  simp only [hcoeff]
+  simp only [hh, coeff_ofCoeff, Finsupp.filter_apply]
 
 end KacWalton
 
@@ -250,25 +238,18 @@ omit [Fintype P.weylGroup] in
 /-- The classes of the weights of a transversal are distinct. -/
 theorem injective_mk (hC : IsFreeDotTransversal P b T C) :
     Function.Injective fun ν : C ↦ ((ν : M) : M ⧸ T) := fun x y h ↦
-  Subtype.ext (hC.eq_of_sub_mem x.property y.property
-    (by simpa [sub_eq_neg_add] using QuotientAddGroup.eq.mp h.symm))
+  Subtype.ext (hC.eq_of_sub_mem x.property y.property (QuotientAddGroup.eq_iff_sub_mem.mp h))
 
 /-- For `x` and `ν` in a transversal, the coefficient of `J_T(e^x)` at the class of `ν` is `1` if
 `x = ν` and `0` otherwise. -/
 theorem coeff_foldedAlternatization_single (hC : IsFreeDotTransversal P b T C) (x ν : C) :
     (foldedAlternatization P b T (single (x : M) 1)).coeff ((ν : M) : M ⧸ T) =
       Finsupp.single x (1 : ℤ) ν := by
-  classical
-  have hmem {w : P.weylGroup}
-      (h : ((latticeDotAction P b w x : M) : M ⧸ T) = ((ν : M) : M ⧸ T)) :
-      latticeDotAction P b w x - ν ∈ T := by
-    simpa [sub_eq_neg_add] using QuotientAddGroup.eq.mp h.symm
   rw [foldedAlternatization_single, coeff_sum, sum_apply, Fintype.sum_eq_single 1 fun w hw ↦ ?_]
-  · simp only [map_one, Units.val_one, one_smul, latticeDotAction_one, coeff_single,
-      Finsupp.single_apply]
-    exact if_congr hC.injective_mk.eq_iff rfl rfl
+  · simp only [map_one, Units.val_one, one_smul, latticeDotAction_one, coeff_single]
+    exact Finsupp.single_apply_left hC.injective_mk x ν 1
   · rw [coeff_smul_apply, coeff_single, Finsupp.single_eq_of_ne', smul_zero]
-    exact fun h ↦ hw (hC.eq_one x.property ν.property (hmem h))
+    exact fun h ↦ hw (hC.eq_one x.property ν.property (QuotientAddGroup.eq_iff_sub_mem.mp h))
 
 /-- The folded alternatization of `f` vanishes when its coefficients at a transversal do. -/
 theorem foldedAlternatization_eq_zero (hC : IsFreeDotTransversal P b T C)
@@ -280,9 +261,8 @@ theorem foldedAlternatization_eq_zero (hC : IsFreeDotTransversal P b T C)
   have key {w : P.weylGroup} {y : M} (hy : latticeDotAction P b w x - y ∈ T) :
       (foldedAlternatization P b T f).coeff (y : M ⧸ T) =
         (weylSign P b w : ℤ) * (foldedAlternatization P b T f).coeff (x : M ⧸ T) := by
-    rw [← coeff_foldedAlternatization_latticeDotAction P b T hT]
-    congr 1
-    exact QuotientAddGroup.eq.mpr (by rwa [neg_add_eq_sub])
+    rw [← coeff_foldedAlternatization_latticeDotAction P b T hT,
+      QuotientAddGroup.eq_iff_sub_mem.mpr hy]
   rw [coeff_zero, zero_apply]
   obtain ⟨w, hw, hx⟩ | ⟨w, y, hyC, hy⟩ := hC.exists_mem x
   · have := key hx
@@ -316,15 +296,11 @@ private theorem foldedCoeff_weylCharacter (hC : IsFreeDotTransversal P b T C) (�
 
 private theorem surjective_foldedCoeff (hC : IsFreeDotTransversal P b T C) :
     Function.Surjective (foldedCoeff P b T C hC) := by
-  intro c
-  induction c using Finsupp.induction_linear with
-  | zero => exact ⟨0, map_zero _⟩
-  | add c d hc hd =>
-    obtain ⟨⟨f, rfl⟩, g, rfl⟩ := And.intro hc hd
-    exact ⟨f + g, map_add _ _ _⟩
-  | single ν n =>
-    refine ⟨n • ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩, ?_⟩
-    rw [map_zsmul, foldedCoeff_weylCharacter, Finsupp.smul_single, smul_eq_mul, mul_one]
+  refine fun c ↦ ⟨Finsupp.linearCombination ℤ (fun ν : C ↦
+    ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩) c, ?_⟩
+  rw [Finsupp.linearCombination_apply, map_finsuppSum]
+  simp only [map_zsmul, foldedCoeff_weylCharacter, Finsupp.smul_single, smul_eq_mul, mul_one,
+    Finsupp.sum_single]
 
 private theorem ker_foldedCoeff (hC : IsFreeDotTransversal P b T C)
     (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) :
