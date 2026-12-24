@@ -443,8 +443,8 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
     (Homeomorph.piCongrLeft (Y := fun _ ↦ ℝ) e).prodCongr (Homeomorph.refl _)
   have hσ (s) (q) : (σ s).1 q = s.1 (e.symm q) := by
     obtain ⟨j, rfl⟩ := e.surjective q
-    rw [e.symm_apply_apply]
-    exact Equiv.piCongrLeft_apply_apply (fun _ ↦ ℝ) e s.1 j
+    rw [e.symm_apply_apply, Homeomorph.coe_prodCongr, Prod.map_fst]
+    exact Homeomorph.piCongrLeft_apply_apply (Y := fun _ ↦ ℝ) e s.1 j
   have hσ0 : Tendsto σ.symm (𝓝[{s | ∀ q, 0 < s.1 q}] 0) (𝓝[{s | ∀ j, 0 < s.1 j}] 0) := by
     refine tendsto_nhdsWithin_iff.2 ⟨(σ.symm.continuous.tendsto' 0 0 ?_).mono_left
       nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun s hs j ↦ ?_⟩
