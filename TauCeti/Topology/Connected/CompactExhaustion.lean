@@ -183,14 +183,15 @@ namespace CompactExhaustion
 variable {X : Type*} [TopologicalSpace X]
 
 /-- If every stage interior `interior (K n)` of a compact exhaustion `K` is preconnected, the
-ambient space is preconnected: the interiors form a monotone cover. -/
+ambient space is preconnected: the interiors form a directed cover. -/
 theorem preconnectedSpace_of_isPreconnected_interior (K : CompactExhaustion X)
     (hInt : ∀ n, IsPreconnected (interior (K n))) : PreconnectedSpace X := by
-  refine TauCeti.preconnectedSpace_of_monotone_iUnion (fun m n hmn => ?_) hInt ?_
-  · exact interior_mono (K.subset hmn)
-  · apply Set.eq_univ_of_univ_subset
-    intro x _
-    obtain ⟨n, hn⟩ := K.exists_mem_nhds x
-    exact Set.mem_iUnion.mpr ⟨n, mem_interior_iff_mem_nhds.mpr hn⟩
+  have hmono : Monotone (fun n => interior (K n)) :=
+    fun m n hmn => interior_mono (K.subset hmn)
+  refine TauCeti.preconnectedSpace_of_directed_iUnion hmono.directed_le hInt ?_
+  apply Set.eq_univ_of_univ_subset
+  intro x _
+  obtain ⟨n, hn⟩ := K.exists_mem_nhds x
+  exact Set.mem_iUnion.mpr ⟨n, mem_interior_iff_mem_nhds.mpr hn⟩
 
 end CompactExhaustion
