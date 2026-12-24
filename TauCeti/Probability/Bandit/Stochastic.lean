@@ -178,6 +178,25 @@ theorem sum_pullCount [Fintype ι] : ∑ a, pullCount a t ω = t := by
   simpa using sum_phaseCount_of_forall_mem (A := univ) (u := 0) (t := t) (ω := ω)
     fun s _ _ ↦ mem_univ _
 
+/-- The arm `a` has at most `t` plays before round `t`. -/
+theorem pullCount_le : pullCount a t ω ≤ t := by
+  simpa [pullCount_eq_phaseCount] using phaseCount_le_sub a 0 t ω
+
+/-- If the arm `a` has more than `u` plays before round `n`, some round `t < n` plays `a` after
+exactly `u` earlier plays of `a`. -/
+theorem exists_lt_pullCount_eq_of_lt_pullCount {u n : ℕ} (h : u < pullCount a n ω) :
+    ∃ t < n, (ω t).1 = a ∧ pullCount a t ω = u := by
+  induction n with
+  | zero => simp at h
+  | succ n ih =>
+    rw [pullCount_succ] at h
+    by_cases hu : u < pullCount a n ω
+    · obtain ⟨t, ht, h⟩ := ih hu
+      exact ⟨t, ht.trans n.lt_succ_self, h⟩
+    · split_ifs at h with ha
+      · exact ⟨n, n.lt_succ_self, ha, by omega⟩
+      · omega
+
 /-- The pull count is a measurable function of the trajectory. -/
 @[fun_prop]
 theorem measurable_pullCount [MeasurableSpace ι] [MeasurableSingletonClass ι] (a : ι) (t : ℕ) :
