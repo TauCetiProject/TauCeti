@@ -349,7 +349,7 @@ theorem Fin.sum_sum_Iio_min_eq_sub_sum_abs_sub
   rw [Fin.sum_sum_min_eq, two_nsmul]
   ring
 
-variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedCancelAddMonoid K]
+variable {K : Type*} [AddCommMonoid K] [LinearOrder K]
 
 /-- The sum of pairwise minima is the sum of all proper prefix sums of the sorted tuple. -/
 theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
@@ -357,17 +357,36 @@ theorem Fin.sum_sum_Iio_min_eq_sum_prefixSum_sort (s : Fin n → K) :
       ∑ k ∈ range n, TauCeti.prefixSum k (s ∘ Tuple.sort s) := by
   let e := Tuple.sort s
   have ha : Monotone (s ∘ e) := Tuple.monotone_sort s
-  have hp (i : Fin n) : (∑ j, min (s (e i)) (s (e j))) = ∑ j, min (s (e i)) (s j) :=
-    Equiv.sum_comp e (fun j ↦ min (s (e i)) (s j))
-  have he := Fin.sum_sum_min_eq (s ∘ e)
-  simp only [Function.comp_apply, hp, Equiv.sum_comp e s] at he
-  rw [Equiv.sum_comp e (fun i ↦ ∑ j, min (s i) (s j)), Fin.sum_sum_min_eq] at he
-  rw [sum_range]
-  refine (nsmul_right_injective (M := K) (by decide : 2 ≠ 0) (add_left_cancel he)).trans ?_
-  refine sum_congr rfl fun i _ ↦ ?_
-  have h : (univ.filter fun j : Fin n ↦ j.val < i.val) = Iio i := by ext; simp
-  rw [TauCeti.prefixSum_def, h]
-  exact sum_congr rfl fun j hj ↦ min_eq_right (ha (mem_Iio.mp hj).le)
+  let f (i j : Fin n) := if j < i then min (s i) (s j) else 0
+  -- Split the pairs according to whether the sorting permutation reverses their order.
+  let g (i j : Fin n) := if j < i then f (e i) (e j) else 0
+  let h (i j : Fin n) := if j < i then f (e j) (e i) else 0
+  have he (i j : Fin n) : f (e i) (e j) = g i j + h j i := by
+    rcases lt_trichotomy j i with hj | rfl | hj
+    · simp [g, h, hj, hj.not_gt]
+    · simp [g, h, f]
+    · simp [g, h, hj, hj.not_gt]
+  have hs (i j : Fin n) : g i j + h i j = if j < i then s (e j) else 0 := by
+    by_cases hj : j < i
+    · have hm : s (e j) ≤ s (e i) := ha hj.le
+      rcases lt_or_gt_of_ne (e.injective.ne hj.ne) with H | H
+      · simp [g, h, f, hj, H, H.not_gt, min_eq_right hm]
+      · simp [g, h, f, hj, H, H.not_gt, min_eq_left hm]
+    · simp [g, h, hj]
+  have hp (i : Fin n) : (∑ j, f (e i) (e j)) = ∑ j, f (e i) j :=
+    Equiv.sum_comp e (f (e i))
+  have hu (i : Fin n) : (univ.filter fun j : Fin n ↦ j < i) = Iio i := by ext; simp
+  calc
+    _ = ∑ i, ∑ j, f (e i) (e j) := by
+      simp only [hp, Equiv.sum_comp e (fun i ↦ ∑ j, f i j)]
+      simp only [f, ← sum_filter, hu]
+    _ = ∑ i, ∑ j, (g i j + h i j) := by
+      simp only [he, sum_add_distrib]
+      rw [sum_comm (f := fun i j ↦ h j i)]
+    _ = _ := by
+      rw [sum_range]
+      simp only [hs, ← sum_filter, TauCeti.prefixSum_def, Function.comp_apply]
+      rfl
 
 variable {K : Type*} [AddCommMonoid K] [LinearOrder K] [IsOrderedAddMonoid K]
 
