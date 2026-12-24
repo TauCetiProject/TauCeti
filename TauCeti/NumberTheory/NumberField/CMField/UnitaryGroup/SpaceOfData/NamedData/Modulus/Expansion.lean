@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FinitePointIntegrality
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FourierInversion
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus.Coefficient
+import TauCeti.Algebra.Group.AddChar.Valuation
 
 /-!
 # Expanding periodic vectors in data modulo an ideal
@@ -65,15 +66,6 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {𝔪 : Modulus E} {t : (𝔸ᶠ[E])ˣ} (ht : toFractionalIdeal t = FractionalIdeal.mk0 E
     ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩)
-
-include ht in
-/-- The values of `ψ_𝔪` are units for every valuation. -/
-@[simp↓] theorem valuation_completedIdealAddChar {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation ℂ Γ₀) (b : integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
-    v (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
-      𝔪.finitePart_ne_bot ht b : ℂ) = 1 := by
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
-  rw [completedIdealAddChar_mk, valuation_selfDualAddChar]
 
 variable [DecidableEq (InfinitePlace E)] (h𝔪 : 𝔪.IsConjFree)
   {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
@@ -134,8 +126,8 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
   refine ⟨fun a ↦ k * (W.semichar z : ℂ) *
       (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff
         𝔪.finitePart_ne_bot ht (a ⬝ᵥ (Ideal.Quotient.mk _ ∘ u)) : ℂ), fun a ↦ ?_, ?_⟩
-  · rw [map_mul, map_mul, hk, valuation_semichar, W.valuation_completedIdealAddChar ht, one_mul,
-      one_mul]
+  · rw [map_mul, map_mul, hk, valuation_semichar, one_mul, one_mul]
+    exact v.map_addChar_eq_one (Circle.coeHom.compAddChar _) _
   · rw [h]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [smul_smul, smul_smul]
