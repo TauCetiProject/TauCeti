@@ -410,6 +410,17 @@ theorem diagonal_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (d : ι → ℂ
   intro i j hij
   exact Matrix.diagonal_apply_ne d fun h ↦ hij (congrArg ε h)
 
+/-- A matrix unit `single i j c` with `ε i = ε j` lies in
+`TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+theorem single_mem_blockDiagonalSubalgebra {i j : ι} (h : ε i = ε j) (c : ℂ) :
+    Matrix.single i j c ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  intro a b hab
+  rw [Matrix.single_apply]
+  split_ifs with h'
+  · exact absurd (h'.1 ▸ h'.2 ▸ h) hab
+  · rfl
+
 /-- The `ε`-compact part of any matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
 @[simp]
 theorem _root_.Matrix.compactPart_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (x : Matrix ι ι ℂ) :
