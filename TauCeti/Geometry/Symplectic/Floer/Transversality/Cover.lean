@@ -77,12 +77,12 @@ admissible variations `δ`, each with a class `d(δ)`, whose Floer sections are 
 With `Z` a compact moduli space of Floer cylinders, this neighbourhood is a set `U` meeting the
 surjectivity hypothesis `htotal` of the residual theorem
 (`mem_residual_setOf_forall_surjective_fderiv_floerSection_of_contDiff`, in the namespace
-`TauCeti.SymplecticForm`). Its other hypotheses are not supplied here and remain to be checked:
-`X` second countable, the Floer sections of class `Cⁿ` with `n` above the index of `D_x` at the
-zeros in `U`, `D_x` Fredholm at those zeros, and the bounds on the derivatives of `J` and of the
-zeroth-order terms. Once they hold, for residually many small weights every perturbed cylinder near
-`Z` is regular. The compactness of the moduli space, and the regularity of `u` and the closed
-range of finite codimension of `D_u` at each of its points, are hypotheses.
+`TauCeti.SymplecticForm`). `TauCeti.Geometry.Symplectic.Floer.Transversality.Generic` checks its
+other hypotheses for the family of the last result when `D_u` is Fredholm of index at most `0`, or
+of index at most `1` for data with bounded, uniformly continuous second derivatives, so that for
+residually many weights every perturbed cylinder near `Z` is regular.
+The compactness of the moduli space, and the regularity of `u` and the closed range of finite
+codimension of `D_u` at each of its points, are hypotheses.
 
 ## Main results
 
