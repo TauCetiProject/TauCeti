@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Option
+public import TauCeti.Combinatorics.DepthFirstForest.Basic
 public import TauCeti.Combinatorics.Digraph.Arborescence
 import Mathlib.Data.Fintype.BigOperators
 
@@ -171,33 +172,29 @@ is a root, is `y ^ #roots * ∏ v, x v ^ #children v`. For `y = 1` it is the mon
 theorem prod_elim_eq_pow_card_rootSet_mul_prod_pow_numChildren {M : Type*} [CommMonoid M]
     (p : V → Option V) (y : M) (x : V → M) :
     ∏ v, (p v).elim y x = y ^ #(rootSet p) * ∏ v, x v ^ numChildren p v := by
-  have h (o : Option V) : ∏ v with p v = o, (p v).elim y x = o.elim y x ^ #{v | p v = o} :=
-    prod_eq_pow_card fun v hv ↦ by rw [(mem_filter.1 hv).2]
-  rw [← prod_fiberwise univ p, Fintype.prod_option]
-  simp only [h, Option.elim_none, Option.elim_some, numChildren_def, rootSet]
+  rw [← prod_fiberwise' univ p fun o ↦ o.elim y x, Fintype.prod_option]
+  simp only [prod_const, Option.elim_none, Option.elim_some, numChildren_def, rootSet]
 
 omit [DecidableEq V] in
-/-- **Unique roots.** In a rooted forest every vertex descends from exactly one root. -/
+/-- **Unique roots.** In a rooted forest every vertex descends from exactly one root: exactly one of
+its ancestors, in the sense of `TauCeti.IsAncestor`, is a root. -/
 theorem IsRootedForest.existsUnique_root (hp : IsRootedForest p) (v : V) :
-    ∃! r, r ∈ rootSet p ∧ Relation.ReflTransGen (fun a b ↦ p a = some b) v r := by
+    ∃! r, r ∈ rootSet p ∧ IsAncestor p r v := by
   simp only [mem_rootSet]
   refine existsUnique_of_exists_of_unique ?_ fun r s ⟨hr, hvr⟩ ⟨hs, hvs⟩ ↦ ?_
   · induction v using (isRootedForest_iff_wellFounded.1 hp).induction with
     | _ v ih =>
       cases hv : p v with
-      | none => exact ⟨v, hv, .refl⟩
+      | none => exact ⟨v, hv, .rfl⟩
       | some u =>
         obtain ⟨r, hr, hur⟩ := ih u hv
-        exact ⟨r, hr, .head hv hur⟩
-  · -- A root has no parent, so nothing but the root itself is reached from it.
-    have hroot {a b : V} (ha : p a = none)
-        (h : Relation.ReflTransGen (fun a b ↦ p a = some b) a b) : a = b := by
-      obtain h | ⟨c, hc, -⟩ := h.cases_head
-      · exact h
-      · simp [ha] at hc
+        exact ⟨r, hr, hur.tail hv⟩
+  · -- Follow parents from `v`: one root is reached from the other, and a root has no parent.
+    rw [isAncestor_def, ← Relation.reflTransGen_swap] at hvr hvs
     obtain h | h := Relation.ReflTransGen.total_of_right_unique
       (fun a b c hb hc ↦ Option.some.inj (hb.symm.trans hc)) hvr hvs
-    exacts [hroot hr h, (hroot hs h).symm]
+    exacts [((Relation.reflTransGen_iff_eq (by simp [Function.swap, hr])).1 h).symm,
+      (Relation.reflTransGen_iff_eq (by simp [Function.swap, hs])).1 h]
 
 omit [DecidableEq V] in
 /-- A rooted forest on a nonempty vertex type has a root. -/
