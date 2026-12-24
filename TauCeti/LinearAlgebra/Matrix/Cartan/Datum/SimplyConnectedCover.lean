@@ -105,6 +105,29 @@ lemma simplyConnectedProdTorus_symmetrizer :
 lemma cartan_simplyConnectedProdTorus : (D.simplyConnectedProdTorus hdet).cartan = D.cartan := by
   simp [simplyConnectedProdTorus]
 
+@[simp]
+lemma simplyConnectedProdTorus_coweight (lam : Dual ℤ (ι → ℤ) × Dual ℤ D.centralCoweights) (i : ι) :
+    (D.simplyConnectedProdTorus hdet).coweight lam i = lam.1 (Pi.single i 1) := by
+  simp [coweight_def]
+
+@[simp]
+lemma simplyConnectedProdTorus_simpleTorus (i : ι) :
+    (D.simplyConnectedProdTorus hdet).simpleTorus i = (D.symmetrizer i • Pi.single i 1, 0) := by
+  simp [simpleTorus_def]
+
+/-- The simply connected cover times a torus has the same matrix datum. -/
+@[simp]
+theorem toSymmetrizableDatum_simplyConnectedProdTorus :
+    (D.simplyConnectedProdTorus hdet).toSymmetrizableDatum = D.toSymmetrizableDatum := by
+  simp [simplyConnectedProdTorus]
+
+/-- A weight of the simply connected cover times a torus is dominant exactly when its component in
+`Hom(ℤ^ι, ℤ)` is nonnegative on the standard basis. -/
+@[simp]
+theorem isDominant_simplyConnectedProdTorus_iff {lam : Dual ℤ (ι → ℤ) × Dual ℤ D.centralCoweights} :
+    (D.simplyConnectedProdTorus hdet).IsDominant lam ↔ ∀ i, 0 ≤ lam.1 (Pi.single i 1) := by
+  simp [isDominant_iff]
+
 /-- The central coweights of the simply connected cover times a torus are those of the torus. -/
 theorem mem_centralCoweights_simplyConnectedProdTorus {y : (ι → ℤ) × D.centralCoweights} :
     y ∈ (D.simplyConnectedProdTorus hdet).centralCoweights ↔ y.1 = 0 := by

@@ -182,6 +182,21 @@ lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 :
 lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
   simp [glTwo]
 
+@[simp]
+lemma glTwo_coweight (x : Dual ℤ (Fin 2 → ℤ)) (i : Unit) :
+    glTwo.coweight x i = x (Pi.single 0 1) - x (Pi.single 1 1) := by
+  simp [coweight_def]
+
+@[simp]
+lemma glTwo_simpleTorus (i : Unit) : glTwo.simpleTorus i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [simpleTorus_def]
+
+/-- The dominant weights of `GL₂` are the pairs `(a, b)` with `b ≤ a`. -/
+@[simp]
+lemma isDominant_glTwo_iff {x : Dual ℤ (Fin 2 → ℤ)} :
+    glTwo.IsDominant x ↔ x (Pi.single 1 1) ≤ x (Pi.single 0 1) := by
+  simp [isDominant_iff]
+
 /-! ### Two data of rank two -/
 
 section RankTwo

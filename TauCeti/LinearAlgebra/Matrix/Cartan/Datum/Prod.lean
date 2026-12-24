@@ -33,6 +33,9 @@ morphism of Cartan data requires equal index types.
   `TauCeti.SymmetrizableDatum.sum` of the matrix data.
 * `TauCeti.CartanDatum.isDominant_prod_iff`: a weight is dominant for the product exactly when both
   components are dominant.
+* `TauCeti.CartanDatum.toSymmetrizableDatum_prodTorus` and
+  `TauCeti.CartanDatum.isDominant_prodTorus_iff`: a product with a torus has the matrix datum of
+  `D`, and a weight is dominant for it exactly when its first component is dominant for `D`.
 
 ## References
 
@@ -173,6 +176,28 @@ lemma cartan_prodTorus : (D.prodTorus p).cartan = D.cartan := by
   ext i j
   rw [cartan_apply, prodTorus_pairing_apply, prodTorus_root, prodTorus_coroot]
   simp
+
+@[simp]
+lemma prodTorus_coweight (lam : X × T) (i : ι) :
+    (D.prodTorus p).coweight lam i = D.coweight lam.1 i := by
+  simp [coweight_def]
+
+@[simp]
+lemma prodTorus_simpleTorus (i : ι) : (D.prodTorus p).simpleTorus i = (D.simpleTorus i, 0) := by
+  simp [simpleTorus_def]
+
+/-- A product with a torus has the same matrix datum. -/
+@[simp]
+theorem toSymmetrizableDatum_prodTorus :
+    (D.prodTorus p).toSymmetrizableDatum = D.toSymmetrizableDatum := by
+  ext <;> simp
+
+/-- A weight is dominant for the product with a torus exactly when its first component is
+dominant. -/
+@[simp]
+theorem isDominant_prodTorus_iff {lam : X × T} :
+    (D.prodTorus p).IsDominant lam ↔ D.IsDominant lam.1 := by
+  simp [isDominant_iff]
 
 end ProdTorus
 
