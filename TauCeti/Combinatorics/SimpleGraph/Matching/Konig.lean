@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover
+public import TauCeti.Combinatorics.SimpleGraph.Matching.EdgeCover.Basic
 
 import Mathlib.Combinatorics.SimpleGraph.Hall
 import TauCeti.Combinatorics.Graph.Bipartition

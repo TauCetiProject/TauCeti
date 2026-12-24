@@ -57,7 +57,8 @@ an immersion is itself one, with no separate smoothness hypothesis
 `C^n` map into a finite-dimensional manifold gives an immersion (`Manifold.IsImmersion.prodMk`).
 Conversely, since its differential is injective, an immersion into a manifold with
 finite-dimensional model has finite-dimensional tangent spaces
-(`Manifold.IsImmersion.finiteDimensional_tangentSpace`).
+(`Manifold.IsImmersion.finiteDimensional_tangentSpace`), and over a complete field its source model
+space is complete (`Manifold.IsImmersion.completeSpace`).
 
 Reference: M. Hirsch, *Differential Topology*, Chapter 1, §3 (the local immersion
 theorem), and Chapter 8, §1 (its use in isotopy extension).
@@ -419,6 +420,15 @@ finite-dimensional model space are finite-dimensional, since the differential is
 theorem finiteDimensional_tangentSpace (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
     [FiniteDimensional 𝕜 F] : FiniteDimensional 𝕜 (TangentSpace I x) :=
   .of_injective (mfderiv I J f x).toLinearMap (hf.mfderiv_injective hn x)
+
+/-- Over a complete field, the model space of the source of a positive-regularity immersion into a
+manifold with finite-dimensional model space is complete, being finite-dimensional. The point `x`
+witnesses that the source is nonempty. -/
+theorem completeSpace [CompleteSpace 𝕜] (hf : IsImmersion I J n f) (x : M) (hn : n ≠ 0)
+    [FiniteDimensional 𝕜 F] : CompleteSpace E :=
+  -- The tangent space `TangentSpace I x` is `E` by definition.
+  have : FiniteDimensional 𝕜 E := hf.finiteDimensional_tangentSpace x hn
+  FiniteDimensional.completeSpace 𝕜 E
 
 end Manifold.IsImmersion
 

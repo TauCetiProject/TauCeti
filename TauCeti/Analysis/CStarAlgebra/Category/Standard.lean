@@ -16,8 +16,9 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 
 For an exact pairing of `X` with `Y`, the two cups are the coevaluation and the dagger of
 the evaluation. When `X` and the unit have scalar endomorphisms, standardness is
-equivalent to equality of the two cup norms. A positive rescaling makes any solution standard,
-preserving the product of the original norms.
+equivalent to equality of the two cup norms. For any solution, a positive rescaling equalizes the
+two cup norms, preserving their product; when `X` and the unit have scalar endomorphisms, this
+rescaling is standard.
 
 In a dagger monoidal C*-category, let `P` and `Q` be exact pairings of an object `X` with scalar
 endomorphisms, with right duals `Y` and `Y'`. The comparison `T = rightDualIso P Q` then has
@@ -115,16 +116,16 @@ theorem isStandard_rescale_iff (P : ExactPairing X Y)
   simp [CStarCategory.norm_smul]
   field_simp
 
-/-- An exact pairing on an object with scalar endomorphisms admits a positive real rescaling
-which is standard, provided the tensor unit also has scalar endomorphisms. -/
-theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
-    (hUnit : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
-    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+/-- Every exact pairing admits a positive real rescaling whose coevaluation and evaluation have
+equal norms. By `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_rescale` the
+rescaling keeps the product of the two norms. -/
+theorem exists_pos_norm_coevaluation_eq_norm_evaluation_rescale (P : ExactPairing X Y) :
     ∃ (r : ℝ) (hr : 0 < r),
-      (P.rescale (Units.mk0 (r : ℂ) (by exact_mod_cast hr.ne'))).IsStandard := by
+      ‖@coevaluation C _ _ X Y (P.rescale (Units.mk0 (r : ℂ) (by exact_mod_cast hr.ne')))‖ =
+        ‖@evaluation C _ _ X Y (P.rescale (Units.mk0 (r : ℂ) (by exact_mod_cast hr.ne')))‖ := by
   by_cases hzero : Limits.IsZero X
-  · refine ⟨1, one_pos, (P.isStandard_rescale_iff hUnit hX _).2 ?_⟩
-    rw [coevaluation_eq_zero_of_isZero_left hzero,
+  · refine ⟨1, one_pos, ?_⟩
+    rw [rescale_coevaluation, rescale_evaluation, coevaluation_eq_zero_of_isZero_left hzero,
       evaluation_eq_zero_of_isZero_right (isZero_right_of_isZero_left hzero)]
     simp
   have hη : 0 < ‖η_ X Y‖ := lt_of_le_of_ne (CStarCategory.norm_nonneg _)
@@ -133,9 +134,24 @@ theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
     (fun h ↦ evaluation_ne_zero hzero (CStarCategory.norm_eq_zero.mp h.symm))
   let r := Real.sqrt (‖ε_ X Y‖ / ‖η_ X Y‖)
   have hr : 0 < r := Real.sqrt_pos.2 (div_pos hε hη)
-  refine ⟨r, hr, (P.isStandard_rescale_iff hUnit hX _).2 ?_⟩
-  simp [Complex.norm_real, Real.norm_eq_abs, r, Real.sq_sqrt (div_nonneg hε.le hη.le),
-    hη.ne']
+  refine ⟨r, hr, ?_⟩
+  have hr2 : r ^ 2 * ‖η_ X Y‖ = ‖ε_ X Y‖ := by
+    rw [Real.sq_sqrt (div_nonneg hε.le hη.le), div_mul_cancel₀ _ hη.ne']
+  simp only [rescale_coevaluation, rescale_evaluation, CStarCategory.norm_smul,
+    Units.val_inv_eq_inv_val, Units.val_mk0, norm_inv, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos hr]
+  field_simp
+  linarith
+
+/-- An exact pairing on an object with scalar endomorphisms admits a positive real rescaling
+which is standard, provided the tensor unit also has scalar endomorphisms. -/
+theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
+    (hUnit : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ∃ (r : ℝ) (hr : 0 < r),
+      (P.rescale (Units.mk0 (r : ℂ) (by exact_mod_cast hr.ne'))).IsStandard := by
+  obtain ⟨r, hr, h⟩ := P.exists_pos_norm_coevaluation_eq_norm_evaluation_rescale
+  exact ⟨r, hr, (_root_.CategoryTheory.ExactPairing.isStandard_iff_norm_eq _ hUnit hX).2 h⟩
 
 section Uniqueness
 
