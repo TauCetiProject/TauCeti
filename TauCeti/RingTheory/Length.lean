@@ -260,12 +260,6 @@ theorem length_toNat_eq_length_toNat_add_length_quotient_toNat
   rw [length_eq_length_add_length_quotient U,
     ENat.toNat_add Module.length_ne_top Module.length_ne_top]
 
-/-- The part `C ⊓ S` of a submodule `S` inside `C` has the length of `S` pulled back to `C`. -/
-theorem length_inf_eq_length_comap_subtype (C S : Submodule A M) :
-    Module.length A ↥(C ⊓ S) = Module.length A ↥(S.comap C.subtype) := by
-  rw [← map_comap_subtype]
-  exact (C.equivSubtypeMap _).length_eq.symm
-
 end Submodule
 
 namespace TauCeti

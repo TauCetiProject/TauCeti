@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
-public import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.PrincipalIdealDomain.Quotient
 
 /-!
 # Passing to the exponent of a Selmer module
 
-For `ρ : G → Mₙ(O)` over a discrete valuation ring `O` with uniformizer `ϖ`, the Selmer module
-with coefficients `(O / ϖ ^ k)ⁿ` is killed by some `ϖ ^ i` with `i ≤ k`. Taking `i` least, the
-module with coefficients `(O / ϖ ^ i)ⁿ` is no shorter, and for `i ≠ 0` it has a member with a
+For `ρ : G → Mₙ(O)` over a principal ideal domain `O` with an irreducible element `ϖ`, the Selmer
+module with coefficients `(O / ϖ ^ k)ⁿ` is killed by some `ϖ ^ i` with `i ≤ k`. Taking `i` least,
+the module with coefficients `(O / ϖ ^ i)ⁿ` is no shorter, and for `i ≠ 0` it has a member with a
 value with a unit coordinate. This lets a length bound be proved only for modules with such a
 member.
 
@@ -26,9 +27,9 @@ member.
 Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC), `src/New/Congruences/Selmer/Descent.lean`:
 `New.Selmer.exists_length_selmerModule_pow_le`.
-There the Selmer module is that of a Galois representation of a number field; here it is
-`TauCeti.cocycleSelmerModule` for any map `ρ : G → Mₙ(O)` on a topological space `G` with a
-multiplication.
+There the Selmer module is that of a Galois representation of a number field over a discrete
+valuation ring; here it is `TauCeti.cocycleSelmerModule` for any map `ρ : G → Mₙ(O)` on a
+topological space `G` with a multiplication, over a principal ideal domain `O`.
 -/
 
 public section
@@ -37,14 +38,14 @@ open Module Submodule Matrix.Module
 
 namespace TauCeti
 
-variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {ϖ : O}
+variable {O : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O] {ϖ : O}
 
 variable {G : Type*} [Mul G] [TopologicalSpace G] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- **Passage to the exponent.** Let `ϖ` be a uniformizer of `O` and `ρ : G → Mₙ(O)`. For some
-`i ≤ k`, the Selmer module with coefficients `(O / ϖ ^ k)ⁿ` is no longer than the one with
-coefficients `(O / ϖ ^ i)ⁿ`, and if `i ≠ 0` the latter has a member with a value with a unit
-coordinate. -/
+/-- **Passage to the exponent.** Let `ϖ` be an irreducible element of a principal ideal domain `O`
+and `ρ : G → Mₙ(O)`. For some `i ≤ k`, the Selmer module with coefficients `(O / ϖ ^ k)ⁿ` is no
+longer than the one with coefficients `(O / ϖ ^ i)ⁿ`, and if `i ≠ 0` the latter has a member with a
+value with a unit coordinate. -/
 theorem exists_length_cocycleSelmerModule_pow_le (ρ : G → Matrix n n O) (X : Set G)
     (L : Set (G →₀ Matrix n n O)) (hϖ : Irreducible ϖ) (k : ℕ) :
     ∃ i ≤ k,

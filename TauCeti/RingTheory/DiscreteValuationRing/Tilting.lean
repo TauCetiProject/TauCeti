@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Length
 
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Length
 import TauCeti.RingTheory.DiscreteValuationRing.Polynomial
@@ -90,13 +89,13 @@ private theorem length_inf_ker_smul_sub_le_of_domRestrict (f g : M →ₗ[O] N) 
         Submodule.comap (g.domRestrict C) (LinearMap.range (f.domRestrict C)))) :
     Module.length O ↥(C ⊓ ker (a • f - g)) ≤
       Module.length O ↥(C ⊓ ker f ⊓ (C.map f).comap g) := by
-  have hker : (ker (a • f - g)).comap C.subtype = ker (a • f.domRestrict C - g.domRestrict C) := by
-    ext; simp
-  have hrhs : (ker f ⊓ (C.map f).comap g).comap C.subtype =
+  have hker : (ker (a • f - g)).submoduleOf C = ker (a • f.domRestrict C - g.domRestrict C) := by
+    ext; simp [submoduleOf]
+  have hrhs : (ker f ⊓ (C.map f).comap g).submoduleOf C =
       ker (f.domRestrict C) ⊓ (range (f.domRestrict C)).comap (g.domRestrict C) := by
-    rw [range_domRestrict]; ext; simp
-  rwa [length_inf_eq_length_comap_subtype, hker, inf_assoc, length_inf_eq_length_comap_subtype,
-    hrhs]
+    rw [range_domRestrict]; ext; simp [submoduleOf]
+  rwa [← (submoduleOfEquivInf _ C).length_eq, hker, inf_assoc,
+    ← (submoduleOfEquivInf _ C).length_eq, hrhs]
 
 private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
     (hN : Module.length O N ≠ ⊤) (a : O)
@@ -113,7 +112,8 @@ private theorem length_ker_smul_sub_le_of_quotient_le (f g : M →ₗ[O] N)
   have hker_dom (k : M →ₗ[O] N) :
       Module.length O ↥(LinearMap.ker k ⊓ M₀) =
         Module.length O ↥(LinearMap.ker (k.domRestrict M₀)) := by
-    rw [inf_comm, length_inf_eq_length_comap_subtype, LinearMap.ker_domRestrict]
+    rw [inf_comm, LinearMap.ker_domRestrict]
+    exact (submoduleOfEquivInf (ker k) M₀).length_eq.symm
   have hker_le : LinearMap.ker (a • f - g) ≤ M₀ := fun x hx ↦
     ⟨a • x, (map_smul f a x).trans (sub_eq_zero.mp hx)⟩
   have hker_eq : Module.length O (LinearMap.ker (a • f - g)) =
