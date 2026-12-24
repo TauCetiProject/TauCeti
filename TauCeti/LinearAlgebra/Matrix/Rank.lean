@@ -373,14 +373,9 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero' {K : Type*} [Field K] [Finite 
     {A : Matrix m n K} {p : ℕ} :
     A.rank ≤ p ↔ ∀ (r : Fin (p + 1) → m) (c : Fin (p + 1) → n), (A.submatrix r c).det = 0 := by
   rw [rank_le_iff_forall_det_submatrix_eq_zero]
-  refine ⟨fun h r c ↦ ?_, fun h r c ↦ h r c⟩
-  by_cases hr : Function.Injective r
-  · by_cases hc : Function.Injective c
-    · exact h ⟨r, hr⟩ ⟨c, hc⟩
-    · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp hc
-      exact det_zero_of_column_eq hne fun k ↦ by simp [hij]
-  · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp hr
-    exact det_zero_of_row_eq hne (by ext k; simp [hij])
+  exact ⟨fun h r c ↦ by_contra fun hne ↦
+    hne (h ⟨r, injective_row_indices_of_det_submatrix_ne_zero hne⟩
+      ⟨c, injective_col_indices_of_det_submatrix_ne_zero hne⟩), fun h r c ↦ h r c⟩
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
