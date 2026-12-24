@@ -34,6 +34,9 @@ representation `k[X]` that takes finitely many values is a coboundary. So the fi
 
 * `TauCeti.groupCohomology.isIso_map_stabilizerEvalHom`: for a transitive action, the map induced by
   the inclusion of the stabilizer and by the evaluation is an isomorphism.
+* `TauCeti.groupCohomology.exists_smul_sub_eq_of_finite_range`: a `1`-cocycle of any group with
+  values in the functions `X → A` that takes finitely many values at each point is a coboundary,
+  for `A` without torsion.
 * `TauCeti.groupCohomology.exists_ofMulAction_sub_eq_of_finite_range`: a `1`-cocycle of any group
   with values in `k[X]` that takes finitely many values is a coboundary, for `k` without additive
   torsion.
@@ -127,7 +130,7 @@ theorem map_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] {M : Rep.{u}
 /-- A `1`-cocycle `c` with values in the functions `X → A`, where `A` has no torsion and each
 `c · x` takes finitely many values, is the coboundary of a function `m` that vanishes at every
 point where all the `c h` vanish. -/
-private theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
+theorem exists_smul_sub_eq_of_finite_range {A G X : Type*} [AddCommGroup A]
     [IsAddTorsionFree A] [Group G] [MulAction G X] {c : G → X → A}
     (hc : ∀ g h x, c (g * h) x = c h (g⁻¹ • x) + c g x)
     (hfin : ∀ x, (Set.range fun g ↦ c g x).Finite) :

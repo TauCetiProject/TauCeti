@@ -321,7 +321,8 @@ noncomputable instance instCocharacterLatticeAddCommGroup
 /-- The zero of the geometric cocharacter lattice is that of its additive group. Without this
 instance, `0 : cocharacterLattice T` is the trivial morphism of group schemes, from
 `CategoryTheory.Grp.instZeroHom`, which is not definitionally the zero of the additive group. So a
-statement such as `Function.Exact` would not match the lemmas about linear maps. -/
+statement such as `Function.Exact` would not match the lemmas about linear maps. The two are equal
+by `cocharacterLattice_zero_eq_homMk`. -/
 noncomputable instance instCocharacterLatticeZero (T : MultiplicativeTypeCommHopfAlgCat k) :
     Zero (cocharacterLattice T) :=
   AddZeroClass.toZero
@@ -424,6 +425,23 @@ theorem characterCocharacterPairing_eq_iff_comp_eq_powEndGroupSchemeMap
         DiagonalizableGroup.powEndGroupSchemeMap (R := AlgebraicClosure k) n := by
   rw [cocharacter_comp_geometricCharacterGroupSchemeMap]
   simp
+
+/-- The zero of the geometric cocharacter lattice is the trivial morphism of group schemes. -/
+theorem cocharacterLattice_zero_eq_homMk (T : MultiplicativeTypeCommHopfAlgCat k) :
+    (0 : cocharacterLattice T) =
+      Grp.homMk (SemiCartesianMonoidalCategory.toUnit _ ≫ MonObj.one) := by
+  let z : cocharacterLattice T := Grp.homMk (SemiCartesianMonoidalCategory.toUnit _ ≫ MonObj.one)
+  -- The composites of the trivial morphism `z` with all characters agree, so its pairing, which is
+  -- additive, is constant.
+  have hz (x y : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
+      characterCocharacterPairing T x z = characterCocharacterPairing T y z := by
+    rw [characterCocharacterPairing_eq_iff_comp_eq_powEndGroupSchemeMap,
+      ← cocharacter_comp_geometricCharacterGroupSchemeMap]
+    exact (Limits.zero_comp (f := geometricCharacterGroupSchemeMap T x)).trans
+      (Limits.zero_comp (f := geometricCharacterGroupSchemeMap T y)).symm
+  refine cocharacterLattice_ext fun x ↦ ?_
+  rw [map_zero, LinearMap.zero_apply, ← characterCocharacterPairing_apply, hz x 0, map_zero,
+    LinearMap.zero_apply]
 
 /-- The character--cocharacter pairing is invariant under the diagonal absolute-Galois action. -/
 theorem characterCocharacterPairing_galois_invariant (T : MultiplicativeTypeCommHopfAlgCat k)

@@ -71,7 +71,9 @@ theorem isShortExact_iff_additiveCharacterMap
     simp only [MonoidHom.mem_ker, MonoidHom.mem_range, Function.comp_apply, toMul_ofMul,
       ofMul_eq_zero, Set.mem_range, Additive.ofMul.injective.eq_iff, Additive.toMul.exists_congr_left,
       Equiv.apply_symm_apply]
-  rw [hexact, and_comm (a := Function.Surjective _), hcoe, hcoe, Equiv.comp_injective,
-    Equiv.injective_comp, Equiv.comp_surjective, Equiv.surjective_comp]
+  rw [hexact, and_comm (a := Function.Surjective _)]
+  refine and_congr ?_ (and_congr .rfl ?_)
+  · rw [hcoe, Equiv.comp_injective, Equiv.injective_comp]
+  · rw [hcoe, Equiv.comp_surjective, Equiv.surjective_comp]
 
 end TauCeti.multiplicativeTypeCommHopfAlgProperty

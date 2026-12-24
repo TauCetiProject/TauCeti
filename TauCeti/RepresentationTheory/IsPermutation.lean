@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.Intertwining
 # Permutation representations
 
 A representation `ρ` of a monoid `G` on an `R`-module `V` is a *permutation representation* if `V`
-has a basis whose vectors are permuted by `G`. When `G` is a group this says that `ρ` is equivalent
-to the representation `R[X]` attached to some `G`-set `X` (`Representation.ofMulAction`). The
-predicate `Representation.IsPermutation` does not choose the basis, and so not `X` either.
+has a basis whose vectors are permuted by `G`. This says that `ρ` is equivalent to the
+representation `R[X]` attached to some `G`-set `X` (`Representation.ofMulAction`). The predicate
+`Representation.IsPermutation` does not choose the basis, and so not `X` either.
 
 ## Main definitions
 
@@ -126,16 +126,9 @@ theorem IsPermutation.prod (hρ : ρ.IsPermutation) (hσ : σ.IsPermutation) :
 theorem isPermutation_of_forall_eq_one [Module.Free R V] (h : ∀ g, ρ g = 1) : ρ.IsPermutation :=
   .of_basis (Module.Free.chooseBasis R V) fun g i ↦ ⟨i, by simp [h]⟩
 
-end Monoid
-
-section Group
-
-variable {R G : Type*} [Group G] {V : Type w}
-
 /-- A representation is a permutation representation exactly when it is equivalent to `R[X]` for
 some `G`-set `X`. -/
-theorem isPermutation_iff_exists_equiv_ofMulAction [Semiring R] [AddCommMonoid V] [Module R V]
-    {ρ : Representation R G V} :
+theorem isPermutation_iff_exists_equiv_ofMulAction :
     ρ.IsPermutation ↔
       ∃ (X : Type w) (_ : MulAction G X), Nonempty ((ofMulAction R G X).Equiv ρ) := by
   refine ⟨fun ⟨ι, b, hb⟩ ↦ ?_, fun ⟨X, _, ⟨e⟩⟩ ↦ (isPermutation_ofMulAction X).of_equiv e⟩
@@ -147,9 +140,7 @@ theorem isPermutation_iff_exists_equiv_ofMulAction [Semiring R] [AddCommMonoid V
     { carrier := Set.range b
       smul_mem' := fun g _ ⟨i, hi⟩ ↦ hi ▸ hsmul g (b i) ▸ hb g i }
   let c : Basis X R V := b.reindexRange
-  have hc (v : X) : c v = v := by
-    obtain ⟨_, i, rfl⟩ := v
-    exact b.reindexRange_self i
+  have hc (v : X) : c v = v := b.reindexRange_apply v
   refine ⟨X, inferInstance, ⟨.mk ((MonoidAlgebra.basis X R).equiv c (.refl _)) fun g ↦ ?_⟩⟩
   refine (MonoidAlgebra.basis X R).ext fun v ↦ ?_
   have hv (v : X) := (MonoidAlgebra.basis X R).equiv_apply v c (.refl _)
@@ -157,9 +148,15 @@ theorem isPermutation_iff_exists_equiv_ofMulAction [Semiring R] [AddCommMonoid V
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, MonoidAlgebra.basis_apply,
     ofMulAction_single, hv, SubMulAction.val_smul, hsmul]
 
+end Monoid
+
+section Group
+
+variable {R G : Type*} [Group G] {V : Type w}
+
 /-- The contragredient of the representation `R[X]` attached to a finite `G`-set `X` permutes the
 coordinate functions: `g` sends the coordinate at `x` to the coordinate at `g • x`. -/
-theorem ofMulAction_dual_dualBasis (R : Type*) [CommRing R] {X : Type*} [MulAction G X] [Finite X]
+theorem ofMulAction_dual_dualBasis (R : Type*) [CommSemiring R] {X : Type*} [MulAction G X] [Finite X]
     [DecidableEq X] (g : G) (x : X) :
     (ofMulAction R G X).dual g ((MonoidAlgebra.basis X R).dualBasis x) =
       (MonoidAlgebra.basis X R).dualBasis (g • x) := by
@@ -170,7 +167,7 @@ theorem ofMulAction_dual_dualBasis (R : Type*) [CommRing R] {X : Type*} [MulActi
 
 /-- The contragredient of a permutation representation on a finitely generated module is a
 permutation representation. -/
-theorem IsPermutation.dual [CommRing R] [AddCommGroup V] [Module R V] [Module.Finite R V]
+theorem IsPermutation.dual [CommSemiring R] [AddCommMonoid V] [Module R V] [Module.Finite R V]
     {ρ : Representation R G V} (h : ρ.IsPermutation) : ρ.dual.IsPermutation := by
   classical
   cases subsingleton_or_nontrivial R
@@ -186,8 +183,8 @@ theorem IsPermutation.dual [CommRing R] [AddCommGroup V] [Module R V] [Module.Fi
 
 /-- If a perfect pairing between two finitely generated modules is invariant under the action, then
 one of them is a permutation representation as soon as the other is. -/
-theorem IsPermutation.of_isPerfPair {W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-    [Module.Finite R V] [AddCommGroup W] [Module R W] {ρ : Representation R G V}
+theorem IsPermutation.of_isPerfPair {W : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+    [Module.Finite R V] [AddCommMonoid W] [Module R W] {ρ : Representation R G V}
     {σ : Representation R G W} (h : ρ.IsPermutation) (B : V →ₗ[R] W →ₗ[R] R) [B.IsPerfPair]
     (hB : ∀ g v w, B (ρ g v) (σ g w) = B v w) : σ.IsPermutation := by
   refine h.dual.of_equiv (Equiv.mk B.flip.toPerfPair fun g ↦ ?_).symm

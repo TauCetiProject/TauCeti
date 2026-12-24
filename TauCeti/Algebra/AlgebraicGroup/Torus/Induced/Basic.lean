@@ -112,11 +112,15 @@ theorem IsInduced.subsingleton_H1_cocharacterLattice (h : Z.IsInduced)
     (J : Subgroup (Field.absoluteGaloisGroup k)) :
     Subsingleton (ContCohomology.H1 J
       (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat Z))) := by
-  -- The action of `J` on cocharacters is by definition the restriction of the Galois
-  -- representation.
+  have hJ : Representation.ofDistribMulAction ℤ J
+      (cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat Z)) =
+        (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat Z)).comp J.subtype :=
+    MonoidHom.ext fun σ ↦ LinearMap.ext fun y ↦ by
+      rw [Representation.ofDistribMulAction_apply_apply, Subgroup.smul_def,
+        cocharacterLattice_smul_def, MonoidHom.comp_apply, Subgroup.subtype_apply]
   exact ContCohomology.subsingleton_H1_of_isPermutation ℤ
     Field.absoluteGaloisGroup.finiteIndex_of_isOpen
-    ((isInduced_iff_isPermutation_cocharacterGaloisRepresentation.1 h).comp J.subtype)
+    (hJ ▸ (isInduced_iff_isPermutation_cocharacterGaloisRepresentation.1 h).comp J.subtype)
 
 /-- Let `1 → Z → T' → T → 1` be a short exact sequence of tori with `Z` induced, and `J` a
 subgroup of the absolute Galois group. Then every `J`-invariant cocharacter of `T` is the image of a
