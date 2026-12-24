@@ -38,7 +38,8 @@ For `0 < s < t` the same bound sums `(2^j)^s (1 + 2^j r)^(-t)` over `j ∈ ℕ` 
 `u^s (1 + u)^(-t) ≤ min (u^s) ((u^s)^(-(t - s)/s))`. These are the sums of the dyadic pieces of a
 kernel with the size `(2^j)^s` at scale `2^{-j}` and rapid decay beyond it, evaluated at
 distance `r`: they give the bound `C r^(-s)` of the whole kernel. The sum over all `j ∈ ℤ` has the
-same bound: replacing `r` by `2^m r` moves the first scale from `0` to `m`, uniformly in `m`.
+same bound, by the same comparison, since `sum_min_zpow_mul_rpow_neg_le` bounds the sums over any
+finite set of integers `j`; the sum over `j ∈ ℕ` is its restriction along `ℕ ↪ ℤ`.
 For `r` bounded below by `ρ > 0`
 and `t > s` a natural number, the terms are moreover at most `ρ^(-t) (2^(s - t))^j`, a geometric
 sequence.
@@ -92,9 +93,9 @@ dyadic series.
 ## Main declarations
 
 * `TauCeti.sum_min_zpow_mul_rpow_neg_le`: the uniform bound over any finite set of scales.
-* `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
-  `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`.
-* `TauCeti.exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le`: the same bound for the sum over `j ∈ ℤ`.
+* `TauCeti.exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le`: for `0 < s < t`,
+  `∑ⱼ (2^j)^s (1 + 2^j r)^(-t) ≤ C r^(-s)` for every `r > 0`, summed over `j ∈ ℤ`.
+* `TauCeti.exists_tsum_rpow_mul_one_add_rpow_neg_le`: the same bound for the sum over `j ∈ ℕ`.
 * `TauCeti.exists_tsum_le_mul_rpow_of_rpow_mul_le`: for `0 < α < 1`, a nonnegative sequence with
   `2^{jα} gⱼ ≤ a` and `2^{jα} gⱼ ≤ b 2^j d` sums to at most `C (a + b) d^α`.
 * `TauCeti.rpow_mul_one_add_rpow_neg_le`: `(2^j)^s (1 + 2^j r)^(-N) ≤ ρ^(-N) (2^(s - N))^j` for
@@ -196,14 +197,14 @@ theorem sum_min_zpow_mul_rpow_neg_le {b δ : ℝ} (hb : 1 < b) (hδ : 0 < δ) (u
 `u^s (1 + u)^(-t) ≤ min (u^s) ((u^s)^(-δ))`, where `u^s = b^j r^s` for `b = 2^s` and
 `δ = (t - s) / s`. -/
 private theorem rpow_mul_one_add_rpow_neg_le_mul_min {s t r : ℝ} (hs : 0 < s) (hst : s < t)
-    (hr : 0 < r) (j : ℕ) :
+    (hr : 0 < r) (j : ℤ) :
     ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) ≤ r ^ (-s) *
-      min ((2 ^ s) ^ (j : ℤ) * r ^ s) (((2 ^ s) ^ (j : ℤ) * r ^ s) ^ (-((t - s) / s))) := by
+      min ((2 ^ s) ^ j * r ^ s) (((2 ^ s) ^ j * r ^ s) ^ (-((t - s) / s))) := by
   set u : ℝ := 2 ^ j * r
   have hu : 0 < u := by positivity
-  have hbj : ((2 : ℝ) ^ s) ^ (j : ℤ) * r ^ s = u ^ s := by
+  have hbj : ((2 : ℝ) ^ s) ^ j * r ^ s = u ^ s := by
     simp only [u]
-    rw [zpow_natCast, Real.rpow_pow_comm zero_le_two, Real.mul_rpow (by positivity) hr.le]
+    rw [Real.rpow_zpow_comm zero_le_two, Real.mul_rpow (by positivity) hr.le]
   have hj : ((2 : ℝ) ^ j) ^ s = r ^ (-s) * u ^ s := by
     simp only [u]
     rw [Real.mul_rpow (by positivity) hr.le, Real.rpow_neg hr.le, mul_left_comm,
@@ -220,13 +221,14 @@ private theorem rpow_mul_one_add_rpow_neg_le_mul_min {s t r : ℝ} (hs : 0 < s) 
       (Real.rpow_le_rpow_of_nonpos hu (le_add_of_nonneg_left zero_le_one) (by linarith))
       (by positivity)
 
-/-- **Dyadic sums with polynomial decay.** For `0 < s < t` there is `C ≥ 0` such that for every
-`r > 0` the series `∑ⱼ (2^j)^s (1 + 2^j r)^(-t)` over `j ∈ ℕ` converges, with sum at most
+/-- **Two-sided dyadic sums with polynomial decay.** For `0 < s < t` there is `C ≥ 0` such that
+for every `r > 0` the series `∑ⱼ (2^j)^s (1 + 2^j r)^(-t)` over `j ∈ ℤ` converges, with sum
+at most
 `C r^(-s)`. -/
-theorem exists_tsum_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (hst : s < t) :
+theorem exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (hst : s < t) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 0 < r →
-      Summable (fun j : ℕ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) ∧
-        ∑' j : ℕ, ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) ≤ C * r ^ (-s) := by
+      Summable (fun j : ℤ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) ∧
+        ∑' j : ℤ, ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) ≤ C * r ^ (-s) := by
   -- The terms are bounded by `r^(-s) min (b^j r^s) ((b^j r^s)^(-δ))`, whose finite sums are
   -- bounded uniformly in `r` by `sum_min_zpow_mul_rpow_neg_le`.
   set b : ℝ := 2 ^ s
@@ -239,69 +241,37 @@ theorem exists_tsum_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (hst :
     have := sub_pos.2 (Real.rpow_lt_one_of_one_lt_of_neg hb (by linarith : -δ < 0))
     positivity
   refine ⟨C, hC, fun r hr ↦ ?_⟩
-  set f : ℕ → ℝ := fun j ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)
+  set f : ℤ → ℝ := fun j ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)
   have hf0 : ∀ j, 0 ≤ f j := fun j ↦ by positivity
-  have hsum (N : ℕ) : ∑ j ∈ Finset.range N, f j ≤ C * r ^ (-s) := by
-    calc ∑ j ∈ Finset.range N, f j
-        ≤ ∑ j ∈ Finset.range N,
-            r ^ (-s) * min (b ^ (j : ℤ) * r ^ s) ((b ^ (j : ℤ) * r ^ s) ^ (-δ)) :=
-          Finset.sum_le_sum fun j _ ↦ rpow_mul_one_add_rpow_neg_le_mul_min hs hst hr j
-      _ = r ^ (-s) * ∑ i ∈ (Finset.range N).map (Nat.castEmbedding : ℕ ↪ ℤ),
-            min (b ^ i * r ^ s) ((b ^ i * r ^ s) ^ (-δ)) := by
-          rw [Finset.mul_sum, Finset.sum_map]
-          simp only [Nat.castEmbedding_apply, zpow_natCast]
-      _ ≤ r ^ (-s) * C :=
-          mul_le_mul_of_nonneg_left (sum_min_zpow_mul_rpow_neg_le hb hδ _ _) (by positivity)
-      _ = C * r ^ (-s) := mul_comm _ _
-  exact ⟨summable_of_sum_range_le hf0 hsum, Real.tsum_le_of_sum_range_le hf0 hsum⟩
-
-/-- **Two-sided dyadic sums with polynomial decay.** For `0 < s < t` there is `C ≥ 0` such that for
-every `r > 0` the series `∑ⱼ (2^j)^s (1 + 2^j r)^(-t)` over `j ∈ ℤ` converges, with sum at most
-`C r^(-s)`. -/
-theorem exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (hst : s < t) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 0 < r →
-      Summable (fun j : ℤ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) ∧
-        ∑' j : ℤ, ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) ≤ C * r ^ (-s) := by
-  obtain ⟨C, hC, h⟩ := exists_tsum_rpow_mul_one_add_rpow_neg_le hs hst
-  refine ⟨C, hC, fun r hr ↦ ?_⟩
-  set f : ℤ → ℝ := fun j ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) with hf
-  have hf0 (j : ℤ) : 0 ≤ f j := by
-    simp only [hf]
-    positivity
   have hsum (T : Finset ℤ) : ∑ j ∈ T, f j ≤ C * r ^ (-s) := by
-    -- With `m` below `T`, the sum over `T` is part of the sum over `j = m + i`, `i ∈ ℕ`.
-    obtain ⟨m, hm⟩ := T.bddBelow
-    have he (j : ℤ) (hj : j ∈ T) : m + ((j - m).toNat : ℤ) = j := by
-      have : m ≤ j := hm (mem_coe.2 hj)
-      omega
-    have hinj : Set.InjOn (fun j : ℤ ↦ (j - m).toNat) (T : Set ℤ) := fun j hj j' hj' hjj' ↦ by
-      rw [← he j (mem_coe.1 hj), ← he j' (mem_coe.1 hj')]
-      exact congrArg (fun i : ℕ ↦ m + (i : ℤ)) hjj'
-    have hterm (i : ℕ) : f (m + i) =
-        ((2 : ℝ) ^ m) ^ s * (((2 : ℝ) ^ i) ^ s * (1 + 2 ^ i * (2 ^ m * r)) ^ (-t)) := by
-      have hi : (2 : ℝ) ^ (m + (i : ℤ)) = 2 ^ m * 2 ^ i := by
-        rw [zpow_add₀ two_ne_zero, zpow_natCast]
-      have hir : (2 : ℝ) ^ m * 2 ^ i * r = 2 ^ i * (2 ^ m * r) := by ring
-      simp only [hf]
-      rw [hi, hir, Real.mul_rpow (by positivity) (by positivity), mul_assoc]
-    obtain ⟨hs', hle⟩ := h (2 ^ m * r) (by positivity)
-    have hc : ((2 : ℝ) ^ m) ^ s * ((2 : ℝ) ^ m) ^ (-s) = 1 := by
-      rw [← Real.rpow_add (by positivity), add_neg_cancel, Real.rpow_zero]
-    calc ∑ j ∈ T, f j = ∑ j ∈ T, f (m + ((j - m).toNat : ℤ)) :=
-          sum_congr rfl fun j hj ↦ by rw [he j hj]
-      _ = ∑ i ∈ T.image (fun j ↦ (j - m).toNat), f (m + (i : ℤ)) := by
-          rw [sum_image hinj]
-      _ = ((2 : ℝ) ^ m) ^ s * ∑ i ∈ T.image (fun j ↦ (j - m).toNat),
-            ((2 : ℝ) ^ i) ^ s * (1 + 2 ^ i * (2 ^ m * r)) ^ (-t) := by
-          rw [mul_sum]
-          exact sum_congr rfl fun i _ ↦ hterm i
-      _ ≤ ((2 : ℝ) ^ m) ^ s * (C * (2 ^ m * r) ^ (-s)) :=
-          mul_le_mul_of_nonneg_left ((hs'.sum_le_tsum _ fun i _ ↦ by positivity).trans hle)
-            (by positivity)
-      _ = C * r ^ (-s) := by
-          rw [Real.mul_rpow (by positivity) hr.le]
-          linear_combination (C * r ^ (-s)) * hc
-  exact ⟨summable_of_sum_le (fun j ↦ hf0 j) hsum, Real.tsum_le_of_sum_le (fun j ↦ hf0 j) hsum⟩
+    calc ∑ j ∈ T, f j
+        ≤ ∑ j ∈ T, r ^ (-s) * min (b ^ j * r ^ s) ((b ^ j * r ^ s) ^ (-δ)) :=
+          sum_le_sum fun j _ ↦ rpow_mul_one_add_rpow_neg_le_mul_min hs hst hr j
+      _ = r ^ (-s) * ∑ j ∈ T, min (b ^ j * r ^ s) ((b ^ j * r ^ s) ^ (-δ)) :=
+          (mul_sum _ _ _).symm
+      _ ≤ r ^ (-s) * C :=
+          mul_le_mul_of_nonneg_left (sum_min_zpow_mul_rpow_neg_le hb hδ _ T) (by positivity)
+      _ = C * r ^ (-s) := mul_comm _ _
+  exact ⟨summable_of_sum_le hf0 hsum, Real.tsum_le_of_sum_le hf0 hsum⟩
+
+/-- **Dyadic sums with polynomial decay.** For `0 < s < t` there is `C ≥ 0` such that for every
+`r > 0` the series `∑ⱼ (2^j)^s (1 + 2^j r)^(-t)` over `j ∈ ℕ` converges, with sum at most
+`C r^(-s)`. -/
+theorem exists_tsum_rpow_mul_one_add_rpow_neg_le {s t : ℝ} (hs : 0 < s) (hst : s < t) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ r : ℝ, 0 < r →
+      Summable (fun j : ℕ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) ∧
+        ∑' j : ℕ, ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t) ≤ C * r ^ (-s) := by
+  -- The sum over `ℕ` is the sum over `ℤ` restricted along `ℕ ↪ ℤ`.
+  obtain ⟨C, hC, h⟩ := exists_tsum_zpow_rpow_mul_one_add_rpow_neg_le hs hst
+  refine ⟨C, hC, fun r hr ↦ ?_⟩
+  obtain ⟨hsum, hle⟩ := h r hr
+  have he : (fun j : ℕ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) =
+      (fun j : ℤ ↦ ((2 : ℝ) ^ j) ^ s * (1 + 2 ^ j * r) ^ (-t)) ∘ ((↑) : ℕ → ℤ) := by
+    funext j
+    simp only [Function.comp_apply, zpow_natCast]
+  rw [he]
+  exact ⟨hsum.comp_injective Nat.cast_injective,
+    (tsum_comp_le_tsum_of_inj hsum (fun j ↦ by positivity) Nat.cast_injective).trans hle⟩
 
 /-- **Summing two dyadic bounds.** For `0 < α < 1` there is `C ≥ 0` such that every nonnegative
 sequence with `2^{jα} gⱼ ≤ a` and `2^{jα} gⱼ ≤ b 2^j d` for all `j`, where `a, b, d ≥ 0`, is
