@@ -10,25 +10,27 @@ public import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
-# The compactified unstable cell of the quartic is a truncated cube
+# The compactified unstable cell of the quartic is an omnitruncated cube
 
 The origin is the critical point of maximal index of the Euclidean quartic
 `∑ i, (yᵢ² - 1)² / 4` on `ι → ℝ`. Its compactified unstable cell
 `TauCeti.quarticCompactifiedCell ι` consists of the pairs `(y, D)` of a point `y` of the closed cube
 `[-1, 1]^ι` and a matrix `D` of extended real numbers, the separations of the times at which the
 coordinates arrive at `±1`. This file shows that, for `n = #ι`, it is homeomorphic to the
-**truncated cube**
+**omnitruncated cube**
 
-`TauCeti.truncatedCube ι = {a | ∑ i ∈ S, |a i| ≤ #S (2 n - #S) for every S}`,
+`TauCeti.omnitruncatedCube ι = {a | ∑ i ∈ S, |a i| ≤ #S (2 n - #S) for every S}`,
 
-in every finite dimension (`TauCeti.quarticCompactifiedCellHomeomorphTruncatedCube`). The sets `S`
-with one element cut out a cube, those with `n` elements truncate its vertices, and the others
-truncate its faces of intermediate dimension. In the plane it is an octagon
-(`TauCeti.mem_truncatedCube_fin_two_iff`). In three dimensions it is the cube `|a i| ≤ 5` truncated
-at its vertices by `|a 0| + |a 1| + |a 2| ≤ 9` and at its edges by `|a i| + |a j| ≤ 8`
-(`TauCeti.mem_truncatedCube_fin_three_iff`), with six octagons, twelve quadrilaterals and eight
-hexagons as faces; the faces are described in
-`TauCeti.Analysis.Calculus.Morse.Quartic.TruncatedCube.Faces`.
+in every finite dimension (`TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`). The
+sets `S` with one element cut out a cube, those with `n` elements truncate its vertices, and the
+others truncate its faces of intermediate dimension; this is the cube truncated at all its faces of
+codimension at least two, also known as the permutohedron of type `B`. In the plane it is an octagon
+(`TauCeti.mem_omnitruncatedCube_fin_two_iff`). In three dimensions it is the cube `|a i| ≤ 5`
+truncated at its vertices by `|a 0| + |a 1| + |a 2| ≤ 9` and at its edges by `|a i| + |a j| ≤ 8`
+(`TauCeti.mem_omnitruncatedCube_fin_three_iff`): the truncated cuboctahedron, with six octagons,
+twelve quadrilaterals and eight hexagons as faces. It is not the Archimedean truncated cube, which
+truncates only the vertices. The faces are described in
+`TauCeti.Analysis.Calculus.Morse.Quartic.OmnitruncatedCube.Faces`.
 
 **The map.** The truncation map (`TauCeti.quarticTruncationMap`) sends `(y, D)` to the point with
 coordinates
@@ -64,18 +66,18 @@ onto an octagon, which is the identity near the origin.
 
 ## Main definitions
 
-* `TauCeti.truncatedCube ι`: the cube truncated at all its faces of codimension at least two.
+* `TauCeti.omnitruncatedCube ι`: the cube truncated at all its faces of codimension at least two.
 * `TauCeti.quarticTruncationMap`: the truncation map.
-* `TauCeti.quarticCompactifiedCellHomeomorphTruncatedCube`: the compactified unstable cell is
-  homeomorphic to the truncated cube.
+* `TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`: the compactified unstable cell is
+  homeomorphic to the omnitruncated cube.
 
 ## Main results
 
-* `TauCeti.quarticTruncationMap_mem_truncatedCube`,
+* `TauCeti.quarticTruncationMap_mem_omnitruncatedCube`,
   `TauCeti.sum_abs_quarticTruncationMap_eq_iff`: the inequalities, with the case of equality.
 * `TauCeti.injOn_quarticTruncationMap`,
   `TauCeti.image_quarticTruncationMap_quarticCompactifiedCell`: the truncation map is a bijection
-  from the compactified cell onto the truncated cube.
+  from the compactified cell onto the omnitruncated cube.
 * `TauCeti.forall_sum_abs_quarticTruncationMap_lt_iff`: the open cell corresponds to the points
   satisfying all inequalities strictly.
 
@@ -99,35 +101,35 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### The truncated cube -/
+/-! ### The omnitruncated cube -/
 
 variable (ι) in
-/-- The **truncated cube** in `ι → ℝ`, for `n = #ι`: the points `a` with
+/-- The **omnitruncated cube** in `ι → ℝ`, for `n = #ι`: the points `a` with
 `∑ i ∈ S, |a i| ≤ #S (2 n - #S)` for every set `S` of coordinates. The sets `S` with one element cut
 out the cube `|a i| ≤ 2 n - 1`, and those with `k ≥ 2` elements truncate its faces of
-codimension `k`. -/
-def truncatedCube : Set (ι → ℝ) :=
+codimension `k`. In three dimensions it is the truncated cuboctahedron. -/
+def omnitruncatedCube : Set (ι → ℝ) :=
   {a | ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S)}
 
-theorem mem_truncatedCube_iff {a : ι → ℝ} :
-    a ∈ truncatedCube ι ↔ ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S) :=
+theorem mem_omnitruncatedCube_iff {a : ι → ℝ} :
+    a ∈ omnitruncatedCube ι ↔ ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S) :=
   Iff.rfl
 
 variable (ι) in
-theorem isClosed_truncatedCube : IsClosed (truncatedCube ι) := by
-  rw [truncatedCube, Set.ofPred_forall]
+theorem isClosed_omnitruncatedCube : IsClosed (omnitruncatedCube ι) := by
+  rw [omnitruncatedCube, Set.ofPred_forall]
   exact isClosed_iInter fun S ↦ isClosed_le (by fun_prop) continuous_const
 
-/-- The bound of a nonempty set of coordinates in the truncated cube is positive. -/
+/-- The bound of a nonempty set of coordinates in the omnitruncated cube is positive. -/
 private theorem card_mul_two_mul_card_sub_card_pos {S : Finset ι} (hS : S.Nonempty) :
     (0 : ℝ) < #S * (2 * Fintype.card ι - #S) := by
   have h₁ : (0 : ℝ) < #S := by exact_mod_cast hS.card_pos
   have h₂ : (#S : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ S
   exact mul_pos h₁ (by linarith)
 
-/-- In the plane, the truncated cube is an octagon. -/
-theorem mem_truncatedCube_fin_two_iff {a : Fin 2 → ℝ} :
-    a ∈ truncatedCube (Fin 2) ↔ (∀ i, |a i| ≤ 3) ∧ |a 0| + |a 1| ≤ 4 := by
+/-- In the plane, the omnitruncated cube is an octagon. -/
+theorem mem_omnitruncatedCube_fin_two_iff {a : Fin 2 → ℝ} :
+    a ∈ omnitruncatedCube (Fin 2) ↔ (∀ i, |a i| ≤ 3) ∧ |a 0| + |a 1| ≤ 4 := by
   refine ⟨fun h ↦ ⟨fun i ↦ ?_, ?_⟩, fun ⟨h₁, h₂⟩ S ↦ ?_⟩
   · have := h {i}
     norm_num at this
@@ -137,10 +139,10 @@ theorem mem_truncatedCube_fin_two_iff {a : Fin 2 → ℝ} :
     exact this
   · fin_cases S <;> simp <;> linarith [h₁ 0, h₁ 1, h₂]
 
-/-- In three dimensions, the truncated cube has six faces `a i = ±5`, twelve faces
-`± a i ± a j = 8` for `i ≠ j`, and eight faces `± a 0 ± a 1 ± a 2 = 9`. -/
-theorem mem_truncatedCube_fin_three_iff {a : Fin 3 → ℝ} :
-    a ∈ truncatedCube (Fin 3) ↔
+/-- In three dimensions, the omnitruncated cube is cut out by `|a i| ≤ 5`, by `|a i| + |a j| ≤ 8`
+for `i ≠ j`, and by `|a 0| + |a 1| + |a 2| ≤ 9`. -/
+theorem mem_omnitruncatedCube_fin_three_iff {a : Fin 3 → ℝ} :
+    a ∈ omnitruncatedCube (Fin 3) ↔
       (∀ i, |a i| ≤ 5) ∧ (∀ i j, i ≠ j → |a i| + |a j| ≤ 8) ∧ |a 0| + |a 1| + |a 2| ≤ 9 := by
   refine ⟨fun h ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩, fun ⟨h₁, h₂, h₃⟩ S ↦ ?_⟩
   · have := h {i}
@@ -187,7 +189,8 @@ section Cell
 variable {x x' : (ι → ℝ) × (ι → ι → EReal)}
 
 /-- On the compactified cell the factor of the truncation map is positive. -/
-theorem card_add_sum_tanh_pos (hx : x ∈ quarticCompactifiedCell ι) (i : ι) :
+theorem card_add_sum_tanh_pos_of_mem_quarticCompactifiedCell (hx : x ∈ quarticCompactifiedCell ι)
+    (i : ι) :
     0 < Fintype.card ι + ∑ j, (x.2 i j).tanh := by
   rw [card_add_sum_tanh]
   refine sum_pos' (fun j _ ↦ one_add_tanh_nonneg _) ⟨i, mem_univ i, ?_⟩
@@ -197,12 +200,14 @@ theorem card_add_sum_tanh_pos (hx : x ∈ quarticCompactifiedCell ι) (i : ι) :
 @[simp]
 theorem sign_quarticTruncationMap (hx : x ∈ quarticCompactifiedCell ι) (i : ι) :
     SignType.sign (quarticTruncationMap x i) = SignType.sign (x.1 i) := by
-  rw [quarticTruncationMap_apply, sign_mul, sign_pos (card_add_sum_tanh_pos hx i), mul_one]
+  rw [quarticTruncationMap_apply, sign_mul,
+    sign_pos (card_add_sum_tanh_pos_of_mem_quarticCompactifiedCell hx i), mul_one]
 
 private theorem abs_quarticTruncationMap (hx : x ∈ quarticCompactifiedCell ι) (i : ι) :
     |quarticTruncationMap x i| = ∑ j, |x.1 i| * (1 + (x.2 i j).tanh) := by
-  rw [quarticTruncationMap_apply, abs_mul, abs_of_pos (card_add_sum_tanh_pos hx i),
-    card_add_sum_tanh, mul_sum]
+  rw [quarticTruncationMap_apply, abs_mul,
+    abs_of_pos (card_add_sum_tanh_pos_of_mem_quarticCompactifiedCell hx i), card_add_sum_tanh,
+    mul_sum]
 
 /-! ### Sums over a set of coordinates -/
 
@@ -255,16 +260,32 @@ private theorem pairSum_self (hx : x ∈ quarticCompactifiedCell ι) (i : ι) :
   rw [pairSum, (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx).apply_self]
   simp [two_mul]
 
-/-- Twice the bound of the truncated cube, as a sum over pairs. -/
+/-- **Comparison of sums term by term.** If the terms of `2 * ∑ ∑ a + ∑ ∑ p` are at most those of
+`2 * ∑ ∑ b + ∑ ∑ q`, where `a` and `b` run over the pairs with one element in `S` and `p` and `q`
+over the pairs in `S`, and the totals compare the other way, then the terms of `a` and `b` agree,
+and so do the diagonal terms of `p` and `q`. -/
+private theorem eq_and_eq_of_two_mul_sum_add_sum_le [DecidableEq ι] {S : Finset ι}
+    {a b p q : ι → ι → ℝ} (ha : ∀ i ∈ S, ∀ j ∈ Sᶜ, a i j ≤ b i j)
+    (hp : ∀ i ∈ S, ∀ j ∈ S, p i j ≤ q i j)
+    (h : 2 * ∑ i ∈ S, ∑ j ∈ Sᶜ, b i j + ∑ i ∈ S, ∑ j ∈ S, q i j ≤
+      2 * ∑ i ∈ S, ∑ j ∈ Sᶜ, a i j + ∑ i ∈ S, ∑ j ∈ S, p i j) {i : ι} (hi : i ∈ S) :
+    (∀ j ∈ Sᶜ, a i j = b i j) ∧ p i i = q i i := by
+  have h₂ := fun i hi ↦ sum_le_sum (ha i hi)
+  have h₃ := fun i hi ↦ sum_le_sum (hp i hi)
+  have e₂ := (sum_eq_sum_iff_of_le h₂).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
+  have e₃ := (sum_eq_sum_iff_of_le h₃).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
+  exact ⟨(sum_eq_sum_iff_of_le (ha i hi)).1 e₂, (sum_eq_sum_iff_of_le (hp i hi)).1 e₃ i hi⟩
+
+/-- Twice the bound of the omnitruncated cube, as a sum over pairs. -/
 private theorem two_mul_card_mul (S : Finset ι) [DecidableEq ι] :
     2 * (#S * (2 * Fintype.card ι - #S) : ℝ) =
       2 * ∑ _i ∈ S, ∑ _j ∈ Sᶜ, (2 : ℝ) + ∑ _i ∈ S, ∑ _j ∈ S, (2 : ℝ) := by
   simp only [sum_const, nsmul_eq_mul, card_compl, Nat.cast_sub (card_le_univ S)]
   ring
 
-/-- **The truncation map takes values in the truncated cube.** -/
-theorem quarticTruncationMap_mem_truncatedCube (hx : x ∈ quarticCompactifiedCell ι) :
-    quarticTruncationMap x ∈ truncatedCube ι := by
+/-- **The truncation map takes values in the omnitruncated cube.** -/
+theorem quarticTruncationMap_mem_omnitruncatedCube (hx : x ∈ quarticCompactifiedCell ι) :
+    quarticTruncationMap x ∈ omnitruncatedCube ι := by
   classical
   intro S
   have h := two_mul_sum_abs_quarticTruncationMap hx S
@@ -284,20 +305,15 @@ theorem sum_abs_quarticTruncationMap_eq_iff (hx : x ∈ quarticCompactifiedCell 
   classical
   have h := two_mul_sum_abs_quarticTruncationMap hx S
   have h₁ := two_mul_card_mul S
-  have h₂ : ∀ i ∈ S, ∑ j ∈ Sᶜ, |x.1 i| * (1 + (x.2 i j).tanh) ≤ ∑ _j ∈ Sᶜ, (2 : ℝ) :=
-    fun i _ ↦ sum_le_sum fun j _ ↦ abs_mul_one_add_tanh_le hx i j
-  have h₃ : ∀ i ∈ S, ∑ j ∈ S, pairSum x i j ≤ ∑ _j ∈ S, (2 : ℝ) :=
-    fun i _ ↦ sum_le_sum fun j _ ↦ pairSum_le_two hx i j
   refine ⟨fun heq i hi ↦ ?_, fun hS ↦ ?_⟩
-  · have e₂ := (sum_eq_sum_iff_of_le h₂).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
-    have e₃ := (sum_eq_sum_iff_of_le h₃).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
+  · obtain ⟨e₂, e₃⟩ := eq_and_eq_of_two_mul_sum_add_sum_le (b := fun _ _ ↦ 2) (q := fun _ _ ↦ 2)
+      (fun i _ j _ ↦ abs_mul_one_add_tanh_le hx i j) (fun i _ j _ ↦ pairSum_le_two hx i j)
+      (by linarith) hi
     have hy : |x.1 i| = 1 := by
-      have := (sum_eq_sum_iff_of_le fun j _ ↦ pairSum_le_two hx i j).1 e₃ i hi
-      rw [pairSum_self hx] at this
+      rw [pairSum_self hx] at e₃
       linarith
     refine ⟨hy, fun j hj ↦ EReal.tanh_eq_one_iff.1 ?_⟩
-    have := (sum_eq_sum_iff_of_le fun j _ ↦ abs_mul_one_add_tanh_le hx i j).1 e₂ j
-      (mem_compl.2 hj)
+    have := e₂ j (mem_compl.2 hj)
     rw [hy] at this
     linarith
   · have e₂ : ∑ i ∈ S, ∑ j ∈ Sᶜ, |x.1 i| * (1 + (x.2 i j).tanh) = ∑ _i ∈ S, ∑ _j ∈ Sᶜ, (2 : ℝ) :=
@@ -412,15 +428,10 @@ private theorem eq_of_sum_abs_quarticTruncationMap_le (hx : x ∈ quarticCompact
       gcongr
       exact EReal.tanh_strictMono.monotone (hSc i hi j (mem_compl.1 hj)))
       (one_add_tanh_nonneg _) (abs_nonneg _)
-  have t₃ : ∀ i ∈ S, ∀ j ∈ S, pairSum x i j ≤ pairSum x' i j := fun i hi j hj ↦
-    pairSum_mono hx hx' (hS i hi) (hS j hj)
-  have h₂ := fun i hi ↦ sum_le_sum (t₂ i hi)
-  have h₃ := fun i hi ↦ sum_le_sum (t₃ i hi)
-  have e₂ := (sum_eq_sum_iff_of_le h₂).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
-  have e₃ := (sum_eq_sum_iff_of_le h₃).1 (by linarith [sum_le_sum h₂, sum_le_sum h₃]) i hi
-  refine ⟨?_, fun j hj ↦ (sum_eq_sum_iff_of_le (t₂ i hi)).1 e₂ j (mem_compl.2 hj)⟩
-  have := (sum_eq_sum_iff_of_le (t₃ i hi)).1 e₃ i hi
-  rw [pairSum_self hx, pairSum_self hx'] at this
+  obtain ⟨e₂, e₃⟩ := eq_and_eq_of_two_mul_sum_add_sum_le t₂
+    (fun i hi j hj ↦ pairSum_mono hx hx' (hS i hi) (hS j hj)) (by linarith) hi
+  refine ⟨?_, fun j hj ↦ e₂ j (mem_compl.2 hj)⟩
+  rw [pairSum_self hx, pairSum_self hx'] at e₃
   linarith
 
 omit [Fintype ι] in
@@ -446,6 +457,19 @@ private theorem abs_le_abs_of_apply_lt (hx : x ∈ quarticCompactifiedCell ι)
   have := (quarticCellTime_lt_quarticCellTime_iff hi₁ hi').2 hi
   exact ((quarticCellTime_lt_quarticCellTime_iff hj hj').1 (by linarith)).le
 
+omit [Fintype ι] in
+/-- The coordinate `i` and the coordinates whose separation from `i` decreases from `x` to `x'` are
+closed under decreasing separations: their separations from the other coordinates do not
+decrease. -/
+private theorem apply_le_apply_of_apply_lt (hx : x ∈ quarticCompactifiedCell ι)
+    (hx' : x' ∈ quarticCompactifiedCell ι) {i k l : ι} (hk : k = i ∨ x'.2 i k < x.2 i k)
+    (hl : ¬(l = i ∨ x'.2 i l < x.2 i l)) : x.2 k l ≤ x'.2 k l := by
+  by_contra! hkl
+  rcases hk with rfl | hk
+  · exact hl (.inr hkl)
+  · exact hl (.inr ((isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx').apply_lt_apply_trans
+      (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx) hk hkl))
+
 /-- The truncation map determines the absolute values of the coordinates. -/
 private theorem abs_le_abs_of_quarticTruncationMap_eq (hx : x ∈ quarticCompactifiedCell ι)
     (hx' : x' ∈ quarticCompactifiedCell ι) (h : quarticTruncationMap x = quarticTruncationMap x')
@@ -454,19 +478,13 @@ private theorem abs_le_abs_of_quarticTruncationMap_eq (hx : x ∈ quarticCompact
   -- Otherwise compare the two points on the set of `i` and the coordinates `j` whose separation
   -- from `i` decreases from `x` to `x'`: they grow at least as much as `i`.
   by_contra! hi
-  have hD := isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx
-  have hD' := isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx'
   refine hi.ne (eq_of_sum_abs_quarticTruncationMap_le hx hx'
-    (S := {j | j = i ∨ x'.2 i j < x.2 i j}) (fun j hj ↦ ?_) (fun j hj k hk ↦ ?_) (by rw [h])
-    (by simp)).1
-  · rcases (mem_filter_univ j).1 hj with rfl | hj
-    · exact hi.le
-    · exact abs_le_abs_of_apply_lt hx hx' hi hj
-  · rw [mem_filter_univ] at hj hk
-    by_contra! hjk
-    rcases hj with rfl | hj
-    · exact hk (.inr hjk)
-    · exact hk (.inr (hD'.apply_lt_apply_trans hD hj hjk))
+    (S := {j | j = i ∨ x'.2 i j < x.2 i j}) (fun j hj ↦ ?_)
+    (fun j hj k hk ↦ apply_le_apply_of_apply_lt hx hx' ((mem_filter_univ j).1 hj)
+      (by simpa using hk)) (by rw [h]) (by simp)).1
+  rcases (mem_filter_univ j).1 hj with rfl | hj
+  · exact hi.le
+  · exact abs_le_abs_of_apply_lt hx hx' hi hj
 
 /-- The truncation map determines the separations. -/
 private theorem snd_le_snd_of_quarticTruncationMap_eq (hx : x ∈ quarticCompactifiedCell ι)
@@ -489,15 +507,11 @@ private theorem snd_le_snd_of_quarticTruncationMap_eq (hx : x ∈ quarticCompact
       ← quarticCellTimeEReal_abs (x.1 i), ← quarticCellTimeEReal_abs (x.1 j), habs i, habs j,
       quarticCellTimeEReal_abs, quarticCellTimeEReal_abs]
   have key := (eq_of_sum_abs_quarticTruncationMap_le hx hx'
-    (S := {k | k = i ∨ x'.2 i k < x.2 i k}) (fun k _ ↦ (habs k).le) (fun k hk l hl ↦ ?_)
-    (by rw [h]) (i := i) (by simp)).2 j ?_
+    (S := {k | k = i ∨ x'.2 i k < x.2 i k}) (fun k _ ↦ (habs k).le)
+    (fun k hk l hl ↦ apply_le_apply_of_apply_lt hx hx' ((mem_filter_univ k).1 hk)
+      (by simpa using hl)) (by rw [h]) (i := i) (by simp)).2 j ?_
   · rw [← habs i, hi, one_mul, one_mul, add_right_inj] at key
     exact hij.ne (EReal.tanh_strictMono.injective key)
-  · rw [mem_filter_univ] at hk hl
-    by_contra! hkl
-    rcases hk with rfl | hk
-    · exact hl (.inr hkl)
-    · exact hl (.inr (hD'.apply_lt_apply_trans hD hk hkl))
   · rw [mem_filter_univ]
     rintro (rfl | hj)
     · rw [hD.apply_self, hD'.apply_self] at hij
@@ -521,34 +535,16 @@ theorem injOn_quarticTruncationMap :
 
 /-! ### Surjectivity -/
 
-omit [Fintype ι] in
-/-- If a coordinate of a point of the compactified cell has arrived at `±1`, then some finite
-nonempty set of coordinates has arrived infinitely earlier than all the others: those which are not
-infinitely later than the given one. -/
-theorem exists_finset_nonempty_forall_eq_top [Finite ι] {x : (ι → ℝ) × (ι → ι → EReal)}
-    (hx : x ∈ quarticCompactifiedCell ι) {i : ι} (hi : |x.1 i| = 1) :
-    ∃ S : Finset ι, S.Nonempty ∧ ∀ i ∈ S, |x.1 i| = 1 ∧ ∀ j ∉ S, x.2 i j = ⊤ := by
-  have hD := isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hx
-  refine ⟨(Set.toFinite {j | x.2 i j ≠ ⊤}).toFinset, ⟨i, by simp [hD.apply_self]⟩, fun j hj ↦ ?_⟩
-  rw [Set.Finite.mem_toFinset, Set.mem_ofPred] at hj
-  refine ⟨?_, fun k hk ↦ hD.apply_eq_top_of_ne_bot_of_eq_top
-    (mt hD.apply_eq_bot_iff.1 hj) (by simpa using hk)⟩
-  by_contra hj₁
-  refine hj ?_
-  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr hj₁),
-    quarticCellTimeEReal_of_abs_eq_one hi, quarticCellTimeEReal_of_abs_ne_one hj₁,
-    EReal.top_sub_coe]
-
-/-- **The open cell maps into the open truncated cube.** The inequalities of the truncated cube
-for nonempty sets of coordinates are all strict exactly at the points of the open cell. -/
+/-- **The open cell maps into the open omnitruncated cube.** The inequalities of the omnitruncated
+cube for nonempty sets of coordinates are all strict exactly at the points of the open cell. -/
 theorem forall_sum_abs_quarticTruncationMap_lt_iff {x : (ι → ℝ) × (ι → ι → EReal)}
     (hx : x ∈ quarticCompactifiedCell ι) :
     (∀ S : Finset ι, S.Nonempty →
       ∑ i ∈ S, |quarticTruncationMap x i| < #S * (2 * Fintype.card ι - #S)) ↔
       ∀ i, |x.1 i| < 1 := by
   refine ⟨fun h i ↦ (abs_le_one_of_mem_quarticCompactifiedCell hx i).lt_of_ne fun hi ↦ ?_,
-    fun h S ⟨i, hi⟩ ↦ (quarticTruncationMap_mem_truncatedCube hx S).lt_of_ne fun hS ↦ ?_⟩
-  · obtain ⟨S, hS, hS'⟩ := exists_finset_nonempty_forall_eq_top hx hi
+    fun h S ⟨i, hi⟩ ↦ (quarticTruncationMap_mem_omnitruncatedCube hx S).lt_of_ne fun hS ↦ ?_⟩
+  · obtain ⟨S, hS, hS'⟩ := exists_finset_nonempty_forall_eq_top_of_mem_quarticCompactifiedCell hx hi
     exact (h S hS).ne ((sum_abs_quarticTruncationMap_eq_iff hx).2 hS')
   · exact (h i).ne ((sum_abs_quarticTruncationMap_eq_iff hx).1 hS i hi).1
 
@@ -588,7 +584,7 @@ private theorem continuousAt_quarticTruncationMap_update [DecidableEq ι] {y : �
   exact continuousAt_id.mul (continuousAt_const.add (tendsto_finsetSum _ fun k _ ↦
     (Real.continuous_tanh.continuousAt.comp (hψ.sub (hψ' k)))))
 
-/-- Every point with nonnegative coordinates of the open truncated cube is the image of a point
+/-- Every point with nonnegative coordinates of the open omnitruncated cube is the image of a point
 with nonnegative coordinates of the open cell. -/
 private theorem exists_quarticTruncationMap_eq_of_nonneg {b : ι → ℝ} (hb₀ : ∀ i, 0 ≤ b i)
     (hb : ∀ S : Finset ι, S.Nonempty → ∑ i ∈ S, b i < #S * (2 * Fintype.card ι - #S)) :
@@ -611,7 +607,7 @@ private theorem exists_quarticTruncationMap_eq_of_nonneg {b : ι → ℝ} (hb₀
   have hlt : ∀ i, |x.1 i| < 1 := (forall_sum_abs_quarticTruncationMap_lt_iff hx).1 fun S hS ↦ by
     refine (sum_le_sum fun i _ ↦ ?_).trans_lt (hb S hS)
     rw [quarticTruncationMap_apply, abs_of_nonneg (mul_nonneg (hxC i).1
-      (card_add_sum_tanh_pos hx i).le), ← quarticTruncationMap_apply]
+      (card_add_sum_tanh_pos_of_mem_quarticCompactifiedCell hx i).le), ← quarticTruncationMap_apply]
     exact (hxC i).2
   obtain ⟨y, hy, rfl⟩ : x ∈ quarticCellPoint '' Set.univ.pi fun _ ↦ Set.Ioo (-1 : ℝ) 1 :=
     image_quarticCellPoint_eq_inter.symm ▸ ⟨hx, fun i _ ↦ abs_lt.1 (hlt i)⟩
@@ -625,7 +621,7 @@ private theorem exists_quarticTruncationMap_eq_of_nonneg {b : ι → ℝ} (hb₀
     nhdsWithin_le_nhds ((eventually_lt_nhds (hy₁ i)).and
       ((continuousAt_quarticTruncationMap_update (hlt' i)).eventually_lt_const (by simpa using hi)))
   obtain ⟨s, ⟨hs₁, hsb⟩, hs⟩ := (hev.and self_mem_nhdsWithin).exists
-  have hs : y i < s := hs
+  have hs : y i < s := Set.mem_Ioi.1 hs
   have hmem : quarticCellPoint (Function.update y i s) ∈ C := by
     refine ⟨quarticCellPoint_mem_quarticCompactifiedCell fun j _ ↦ ?_, fun j ↦ ?_⟩ <;>
       rcases eq_or_ne j i with rfl | hj
@@ -639,7 +635,7 @@ private theorem exists_quarticTruncationMap_eq_of_nonneg {b : ι → ℝ} (hb₀
   exact sum_lt_sum (fun j _ ↦ (le_update_iff.2 ⟨hs.le, fun _ _ ↦ le_rfl⟩ :
     y ≤ Function.update y i s) j) ⟨i, mem_univ i, by simpa using hs⟩
 
-/-- **The truncation map maps the open cell onto the open truncated cube.** -/
+/-- **The truncation map maps the open cell onto the open omnitruncated cube.** -/
 theorem exists_quarticTruncationMap_quarticCellPoint_eq {a : ι → ℝ}
     (ha : ∀ S : Finset ι, S.Nonempty → ∑ i ∈ S, |a i| < #S * (2 * Fintype.card ι - #S)) :
     ∃ y : ι → ℝ, (∀ i, |y i| < 1) ∧ quarticTruncationMap (quarticCellPoint y) = a := by
@@ -651,7 +647,8 @@ theorem exists_quarticTruncationMap_quarticCellPoint_eq {a : ι → ℝ}
     rcases eq_or_ne (a i) 0 with h | h
     · have h₁ := congrFun hya i
       rw [h, abs_zero, quarticTruncationMap_apply, mul_eq_zero,
-        or_iff_left (card_add_sum_tanh_pos hcell i).ne', quarticCellPoint_fst] at h₁
+        or_iff_left (card_add_sum_tanh_pos_of_mem_quarticCompactifiedCell hcell i).ne',
+        quarticCellPoint_fst] at h₁
       simp [h₁]
     · rcases h.lt_or_gt with h | h <;> simp [h]
   refine ⟨fun i ↦ SignType.sign (a i) * y i, fun i ↦ ?_, funext fun i ↦ ?_⟩
@@ -665,11 +662,11 @@ theorem exists_quarticTruncationMap_quarticCellPoint_eq {a : ι → ℝ}
     rw [quarticTruncationMap_apply, quarticCellPoint_fst, quarticCellPoint_snd, hψ, mul_assoc, h₁,
       sign_mul_abs]
 
-/-- **The truncation map maps the compactified cell onto the truncated cube.** -/
+/-- **The truncation map maps the compactified cell onto the omnitruncated cube.** -/
 theorem image_quarticTruncationMap_quarticCompactifiedCell :
-    quarticTruncationMap '' quarticCompactifiedCell ι = truncatedCube ι := by
+    quarticTruncationMap '' quarticCompactifiedCell ι = omnitruncatedCube ι := by
   refine Set.Subset.antisymm (Set.image_subset_iff.2 fun x hx ↦
-    quarticTruncationMap_mem_truncatedCube hx) fun a ha ↦ ?_
+    quarticTruncationMap_mem_omnitruncatedCube hx) fun a ha ↦ ?_
   -- The multiples `c a` for `c < 1` lie in the image of the open cell, and the image is closed.
   have hclosed : IsClosed (quarticTruncationMap '' quarticCompactifiedCell ι) :=
     (isCompact_quarticCompactifiedCell.image continuous_quarticTruncationMap).isClosed
@@ -688,21 +685,23 @@ theorem image_quarticTruncationMap_quarticCompactifiedCell :
 /-! ### The homeomorphism -/
 
 variable (ι) in
-/-- **The compactified unstable cell of the quartic is a truncated cube**: the truncation map is a
-homeomorphism from the compactified unstable cell of the origin onto the truncated cube, in every
-finite dimension. -/
-def quarticCompactifiedCellHomeomorphTruncatedCube :
-    quarticCompactifiedCell ι ≃ₜ truncatedCube ι :=
+/-- **The compactified unstable cell of the quartic is an omnitruncated cube**: the truncation map
+is a homeomorphism from the compactified unstable cell of the origin onto the omnitruncated cube, in
+every finite dimension. -/
+def quarticCompactifiedCellHomeomorphOmnitruncatedCube :
+    quarticCompactifiedCell ι ≃ₜ omnitruncatedCube ι :=
   haveI : CompactSpace (quarticCompactifiedCell ι) :=
     isCompact_iff_compactSpace.1 isCompact_quarticCompactifiedCell
   Continuous.homeoOfEquivCompactToT2
-    (f := (Set.BijOn.mk (fun _ ↦ quarticTruncationMap_mem_truncatedCube) injOn_quarticTruncationMap
+    (f := (Set.BijOn.mk (fun _ ↦ quarticTruncationMap_mem_omnitruncatedCube)
+      injOn_quarticTruncationMap
       image_quarticTruncationMap_quarticCompactifiedCell.superset).equiv _)
     ((continuous_quarticTruncationMap.comp continuous_subtypeVal).subtype_mk _)
 
 @[simp]
-theorem quarticCompactifiedCellHomeomorphTruncatedCube_apply_coe (x : quarticCompactifiedCell ι) :
-    (quarticCompactifiedCellHomeomorphTruncatedCube ι x : ι → ℝ) = quarticTruncationMap x :=
+theorem coe_quarticCompactifiedCellHomeomorphOmnitruncatedCube_apply
+    (x : quarticCompactifiedCell ι) :
+    (quarticCompactifiedCellHomeomorphOmnitruncatedCube ι x : ι → ℝ) = quarticTruncationMap x :=
   (rfl)
 
 end TauCeti

@@ -5,26 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.Quartic.TruncatedCube.Basic
+public import TauCeti.Analysis.Calculus.Morse.Quartic.UnstableCell
 public import TauCeti.Data.SignType.Specializes
 import TauCeti.Data.SignType.Basic
 
 /-!
-# The faces of the truncated cube are labelled by the breaks
+# The faces of the compactified unstable cell of the quartic
 
 The compactified unstable cell of the origin for the Euclidean quartic on `ι → ℝ`
 (`TauCeti.quarticCompactifiedCell`) consists of the half-trajectories from the origin, with the
-broken ones. The truncation map identifies it with the truncated cube
-(`TauCeti.quarticCompactifiedCellHomeomorphTruncatedCube`). This file describes the faces of
-codimension one on both sides and matches them.
+broken ones. This file describes its faces of codimension one, labelled by the critical points at
+which the half-trajectories break.
 
 **The faces.** The critical points of the quartic are the sign vectors `r : ι → SignType`. A point
 `(y, D)` of the compactified cell is broken at `r ≠ 0` when the coordinates `i` with `r i ≠ 0` have
 arrived at `r i`, infinitely earlier than the other coordinates. These points form the face
-`TauCeti.quarticCellFace r`. Under the truncation map it corresponds to the face
-`∑ i, r i * a i = k (2 n - k)` of the truncated cube, where `k` is the number of nonzero coordinates
-of `r` and `n = #ι` (`TauCeti.quarticTruncationMap_mem_truncatedCubeFace_iff`,
-`TauCeti.image_quarticTruncationMap_quarticCellFace`).
+`TauCeti.quarticCellFace r`. The union of the faces with `r ≠ 0` is the part of the compactified
+cell over the boundary of the cube (`TauCeti.exists_mem_quarticCellFace_iff`).
 
 **Each face is a product.** The face of `r` is homeomorphic to the product of the extended
 separation matrices of the coordinates in the support of `r`, which form the compactified space of
@@ -38,32 +35,34 @@ order `TauCeti.SignSpecializes`
 sign vectors is the exact set of breaks of some point
 (`TauCeti.exists_forall_mem_quarticCellFace_iff`). So a family of faces has a common point exactly
 when its labels form a chain, and distinct chains give distinct intersections of faces. The chains
-are counted in `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`. The union of the faces with `r ≠ 0`
-is the part of the compactified cell over the boundary of the cube
-(`TauCeti.exists_mem_quarticCellFace_iff`).
+are counted in `TauCeti.Analysis.Calculus.Morse.Quartic.Faces`.
 
 **Dimension three.** The `26` nonzero sign vectors on three coordinates label `6 + 12 + 8` faces.
 
-* If `r` has one nonzero coordinate, a point is the only separation matrix on its support, and the
-  face is a copy of the compactified cell in the plane, an octagon
-  (`TauCeti.mem_truncatedCube_fin_two_iff`).
+* If `r` has one nonzero coordinate, the separation matrices on its support form a single point,
+  and the face is a copy of the compactified cell on the other two coordinates, an octagon
+  (`TauCeti.quarticCompactifiedCellHomeomorphTruncatedSquare`).
 * If `r` has two nonzero coordinates, the face is the product of the segment `[-∞, ∞]`
   (`TauCeti.isSeparationMatrixHomeomorphEReal`) with the compactified cell on the line, a
   quadrilateral.
 * If `r` has three nonzero coordinates, the face is the space of separation matrices on three
   coordinates, a hexagon (`TauCeti.isSeparationMatrixHomeomorphSeparationPolytope`).
 
-This file does not orient the faces.
+The matching faces of the omnitruncated cube are in
+`TauCeti.Analysis.Calculus.Morse.Quartic.OmnitruncatedCube.Faces`. This file does not orient the
+faces.
 
 ## Main definitions
 
 * `TauCeti.quarticCellFace r`: the points of the compactified cell broken at `r`.
-* `TauCeti.truncatedCubeFace r`: the corresponding face of the truncated cube.
 * `TauCeti.quarticCellFaceHomeomorph r`: the face of `r` as a product.
 
 ## Main results
 
-* `TauCeti.quarticTruncationMap_mem_truncatedCubeFace_iff`: the truncation map respects the labels.
+* `TauCeti.exists_mem_quarticCellFace_iff`: the boundary of the compactified cell is the union of
+  its faces.
+* `TauCeti.signSpecializes_or_signSpecializes_of_mem_quarticCellFace`: the faces through a point
+  form a chain.
 * `TauCeti.exists_forall_mem_quarticCellFace_iff`: every chain is the set of breaks of a point.
 
 ## References
@@ -80,7 +79,7 @@ public section
 
 noncomputable section
 
-open Finset Topology
+open Topology
 
 namespace TauCeti
 
@@ -120,9 +119,6 @@ theorem isCompact_quarticCellFace (r : ι → SignType) : IsCompact (quarticCell
   isCompact_quarticCompactifiedCell.of_isClosed_subset (isClosed_quarticCellFace r)
     (quarticCellFace_subset r)
 
-private theorem abs_coe_signType_of_ne_zero {s : SignType} (h : s ≠ 0) : |(s : ℝ)| = 1 := by
-  cases s <;> simp_all
-
 /-- **The boundary of the compactified cell is the union of its faces.** A point of the compactified
 cell lies over the boundary of the cube exactly when it lies in the face of some critical point
 `r ≠ 0`. -/
@@ -132,8 +128,9 @@ theorem exists_mem_quarticCellFace_iff [Finite ι] {x : (ι → ℝ) × (ι → 
   classical
   refine ⟨fun ⟨r, hr, hxr⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hr
-    exact ⟨i, by rw [(hxr.2 i hi).1, abs_coe_signType_of_ne_zero hi]⟩
-  · obtain ⟨S, ⟨j, hj⟩, hS⟩ := exists_finset_nonempty_forall_eq_top hx hi
+    exact ⟨i, by rw [(hxr.2 i hi).1, SignType.abs_coe_of_ne_zero hi]⟩
+  · obtain ⟨S, ⟨j, hj⟩, hS⟩ :=
+      exists_finset_nonempty_forall_eq_top_of_mem_quarticCompactifiedCell hx hi
     have hne {i : ι} (hi : i ∈ S) : SignType.sign (x.1 i) ≠ 0 :=
       sign_ne_zero.2 (abs_ne_zero.1 ((hS i hi).1.trans_ne one_ne_zero))
     have hr (i : ι) : (if i ∈ S then SignType.sign (x.1 i) else 0) ≠ 0 ↔ i ∈ S := by
@@ -242,7 +239,7 @@ private theorem coe_rankMatrix_mem_quarticCompactifiedCell (hs : IsChain SignSpe
     by_contra h
     exact (hσ₀ i).2 ⟨r, hr, h⟩ hi
   have hone (i : ι) : |(σ i : ℝ)| = 1 ↔ σ i ≠ 0 :=
-    ⟨fun h h₀ ↦ by simp [h₀] at h, abs_coe_signType_of_ne_zero⟩
+    ⟨fun h h₀ ↦ by simp [h₀] at h, SignType.abs_coe_of_ne_zero⟩
   refine mem_quarticCompactifiedCell_iff.2 ⟨⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun i j hij ↦ ?_,
     (isSeparationMatrix_rankMatrix _).comp _⟩
   · cases h : σ i <;> simp [h]
@@ -354,7 +351,7 @@ private theorem faceCoord_faceMatrix_mem [Finite ι]
   have hy (i : ι) : |faceCoord r z.1 i| ≤ 1 := by
     by_cases hi : r i = 0
     · simpa [faceCoord, hi] using abs_le_one_of_mem_quarticCompactifiedCell hz ⟨i, hi⟩
-    · simp [faceCoord, hi, abs_coe_signType_of_ne_zero hi]
+    · simp [faceCoord, hi, SignType.abs_coe_of_ne_zero hi]
   refine ⟨mem_quarticCompactifiedCell_iff.2 ⟨⟨fun i ↦ (abs_le.1 (hy i)).1, fun i ↦
     (abs_le.1 (hy i)).2⟩, fun i j hij ↦ ?_, (isSeparationMatrix_faceMatrix hE
       (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hz)).comp _⟩,
@@ -362,11 +359,11 @@ private theorem faceCoord_faceMatrix_mem [Finite ι]
   by_cases hi : r i = 0 <;> by_cases hj : r j = 0 <;>
     simp only [faceCoord, faceMatrix, hi, hj, dite_true, dite_false] at hij ⊢
   · exact apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hz hij
-  · rw [quarticCellTimeEReal_of_abs_eq_one (abs_coe_signType_of_ne_zero hj), EReal.sub_top]
-  · rw [quarticCellTimeEReal_of_abs_eq_one (abs_coe_signType_of_ne_zero hi),
+  · rw [quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hj), EReal.sub_top]
+  · rw [quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hi),
       quarticCellTimeEReal_of_abs_ne_one (hij.resolve_left (by
-        simp [abs_coe_signType_of_ne_zero hi])), EReal.top_sub_coe]
-  · simp [abs_coe_signType_of_ne_zero hi, abs_coe_signType_of_ne_zero hj] at hij
+        simp [SignType.abs_coe_of_ne_zero hi])), EReal.top_sub_coe]
+  · simp [SignType.abs_coe_of_ne_zero hi, SignType.abs_coe_of_ne_zero hj] at hij
 
 /-- **Each face is the product of a compactified trajectory space with a compactified unstable
 cell.** A point `(y, D)` of the face of the critical point `r` corresponds to the pair of the
@@ -420,103 +417,28 @@ theorem quarticCellFaceHomeomorph_apply_snd_coe [Finite ι] (x : quarticCellFace
       ((fun i : {i // r i = 0} ↦ x.val.1 i), fun i j : {i // r i = 0} ↦ x.val.2 i j) :=
   (rfl)
 
+/-- The coordinates of the point of the face of `r` with a given trajectory part and cell part:
+`r i` on the support of `r`, and the coordinates of the cell part off it. -/
+@[simp]
+theorem quarticCellFaceHomeomorph_symm_apply_coe_fst [Finite ι]
+    (p : {E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal // IsSeparationMatrix E} ×
+      quarticCompactifiedCell {i // r i = 0}) (i : ι) :
+    ((quarticCellFaceHomeomorph r).symm p).val.1 i =
+      if hi : r i = 0 then p.2.val.1 ⟨i, hi⟩ else r i :=
+  (rfl)
+
+/-- The separations of the point of the face of `r` with a given trajectory part and cell part:
+those of the trajectory part on the support of `r`, those of the cell part off it, and `⊤` from the
+support to the other coordinates. -/
+@[simp]
+theorem quarticCellFaceHomeomorph_symm_apply_coe_snd [Finite ι]
+    (p : {E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal // IsSeparationMatrix E} ×
+      quarticCompactifiedCell {i // r i = 0}) (i j : ι) :
+    ((quarticCellFaceHomeomorph r).symm p).val.2 i j =
+      if hi : r i = 0 then if hj : r j = 0 then p.2.val.2 ⟨i, hi⟩ ⟨j, hj⟩ else ⊥
+      else if hj : r j = 0 then ⊤ else p.1.val ⟨i, hi⟩ ⟨j, hj⟩ :=
+  (rfl)
+
 end Product
-
-/-! ### The faces of the truncated cube -/
-
-variable [Fintype ι]
-
-/-- The **face of the truncated cube** at the sign vector `r`, for `k` the number of nonzero
-coordinates of `r`: the points `a` of the truncated cube on the supporting hyperplane
-`∑ i, r i * a i = k (2 n - k)`, where `n = #ι`. -/
-def truncatedCubeFace (r : ι → SignType) : Set (ι → ℝ) :=
-  {a ∈ truncatedCube ι |
-    ∑ i, (r i : ℝ) * a i = #(signSupport r) * (2 * Fintype.card ι - #(signSupport r))}
-
-theorem mem_truncatedCubeFace_iff {r : ι → SignType} {a : ι → ℝ} :
-    a ∈ truncatedCubeFace r ↔ a ∈ truncatedCube ι ∧
-      ∑ i, (r i : ℝ) * a i = #(signSupport r) * (2 * Fintype.card ι - #(signSupport r)) :=
-  Iff.rfl
-
-theorem truncatedCubeFace_subset (r : ι → SignType) : truncatedCubeFace r ⊆ truncatedCube ι :=
-  fun _ ha ↦ ha.1
-
-private theorem coe_mul_le_abs (s : SignType) (a : ℝ) : (s : ℝ) * a ≤ |a| := by
-  cases s
-  · simp
-  · simpa using neg_le_abs a
-  · simpa using le_abs_self a
-
-private theorem sum_coe_mul_eq_sum_signSupport (r : ι → SignType) (a : ι → ℝ) :
-    ∑ i, (r i : ℝ) * a i = ∑ i ∈ signSupport r, (r i : ℝ) * a i :=
-  (sum_subset (subset_univ _) fun i _ hi ↦ by
-    rw [mem_signSupport, not_not] at hi
-    simp [hi]).symm
-
-/-- The hyperplane of the face of `r` supports the truncated cube. -/
-theorem sum_coe_mul_le_of_mem_truncatedCube {a : ι → ℝ} (ha : a ∈ truncatedCube ι)
-    (r : ι → SignType) :
-    ∑ i, (r i : ℝ) * a i ≤ #(signSupport r) * (2 * Fintype.card ι - #(signSupport r)) := by
-  rw [sum_coe_mul_eq_sum_signSupport]
-  exact (sum_le_sum fun i _ ↦ coe_mul_le_abs _ _).trans (mem_truncatedCube_iff.1 ha _)
-
-/-- **The truncation map respects the labels of the faces**: a point of the compactified cell is
-broken at `r` exactly when its image lies on the face of the truncated cube at `r`. -/
-theorem quarticTruncationMap_mem_truncatedCubeFace_iff {x : (ι → ℝ) × (ι → ι → EReal)}
-    (hx : x ∈ quarticCompactifiedCell ι) {r : ι → SignType} :
-    quarticTruncationMap x ∈ truncatedCubeFace r ↔ x ∈ quarticCellFace r := by
-  have ha := quarticTruncationMap_mem_truncatedCube hx
-  rw [mem_truncatedCubeFace_iff, mem_quarticCellFace_iff, and_iff_right ha, and_iff_right hx,
-    sum_coe_mul_eq_sum_signSupport]
-  have hle : ∀ i ∈ signSupport r, (r i : ℝ) * quarticTruncationMap x i ≤
-      |quarticTruncationMap x i| := fun i _ ↦ coe_mul_le_abs _ _
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hS := (mem_truncatedCube_iff.1 ha (signSupport r)).antisymm
-      (h.symm.trans_le (sum_le_sum hle))
-    have hface := (sum_abs_quarticTruncationMap_eq_iff hx).1 hS
-    have heq := (sum_eq_sum_iff_of_le hle).1 (h.trans hS.symm)
-    intro i hi
-    have hi' : i ∈ signSupport r := mem_signSupport.2 hi
-    refine ⟨?_, fun j hj ↦ (hface i hi').2 j (by simp [hj])⟩
-    -- The sign of `y i` is that of the coordinate `i` of the image, which is `r i`.
-    have hpos : 0 < |quarticTruncationMap x i| := by
-      rw [quarticTruncationMap_apply, abs_mul, (hface i hi').1, one_mul]
-      exact abs_pos.2 (card_add_sum_tanh_pos hx i).ne'
-    rw [← sign_mul_abs (x.1 i), (hface i hi').1, mul_one, ← sign_quarticTruncationMap hx]
-    have h₁ := heq i hi'
-    congr 1
-    cases hr : r i
-    · exact absurd hr hi
-    · refine sign_neg ?_
-      rw [hr] at h₁
-      simp only [SignType.coe_neg_one, neg_one_mul] at h₁
-      linarith
-    · refine sign_pos ?_
-      rw [hr] at h₁
-      simp only [SignType.coe_one, one_mul] at h₁
-      linarith
-  · have hS : ∑ i ∈ signSupport r, |quarticTruncationMap x i| =
-        #(signSupport r) * (2 * Fintype.card ι - #(signSupport r)) :=
-      (sum_abs_quarticTruncationMap_eq_iff hx).2 fun i hi ↦ by
-        rw [mem_signSupport] at hi
-        exact ⟨by rw [(h i hi).1, abs_coe_signType_of_ne_zero hi], fun j hj ↦
-          (h i hi).2 j (by simpa using hj)⟩
-    rw [← hS]
-    refine sum_congr rfl fun i hi ↦ ?_
-    rw [mem_signSupport] at hi
-    rw [quarticTruncationMap_apply, (h i hi).1, abs_mul, abs_of_pos (card_add_sum_tanh_pos hx i),
-      abs_coe_signType_of_ne_zero hi, ← mul_assoc]
-    congr 1
-    cases hr : r i <;> simp_all
-
-/-- The truncation map carries the face of the compactified cell at `r` onto the face of the
-truncated cube at `r`. -/
-theorem image_quarticTruncationMap_quarticCellFace (r : ι → SignType) :
-    quarticTruncationMap '' quarticCellFace r = truncatedCubeFace r := by
-  refine Set.Subset.antisymm (Set.image_subset_iff.2 fun x hx ↦
-    (quarticTruncationMap_mem_truncatedCubeFace_iff hx.1).2 hx) fun a ha ↦ ?_
-  obtain ⟨x, hx, rfl⟩ :=
-    image_quarticTruncationMap_quarticCompactifiedCell.superset (truncatedCubeFace_subset r ha)
-  exact ⟨x, (quarticTruncationMap_mem_truncatedCubeFace_iff hx).1 ha, rfl⟩
 
 end TauCeti
