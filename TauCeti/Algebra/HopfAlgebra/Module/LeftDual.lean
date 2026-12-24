@@ -214,29 +214,6 @@ variable (R H M : Type*) [CommSemiring R] [Semiring H] [HopfAlgebra R H]
   [AddCommMonoid M] [Module R M] [Module H M] [IsScalarTower R H M]
   (hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H))
 
-/-- The underlying linear equivalence `ψ ↦ (m ↦ ψ(g⁻¹ m))` of `unitLeftDualEquivDual`. -/
-private noncomputable def unitLeftDualLinearEquiv (g : Hˣ) :
-    LeftDual R H M hS ≃ₗ[R] Dual R H M :=
-  .ofLinearMap
-    ((dualEquiv R H M).symm.toLinearMap ∘ₗ (Algebra.lsmul R R M (↑g⁻¹ : H)).dualMap ∘ₗ
-      (leftDualEquiv R H M hS).toLinearMap)
-    ((leftDualEquiv R H M hS).symm.toLinearMap ∘ₗ (Algebra.lsmul R R M (g : H)).dualMap ∘ₗ
-      (dualEquiv R H M).toLinearMap)
-    (by ext φ m; simp [Algebra.lsmul_coe, smul_smul])
-    (by ext ψ m; simp [Algebra.lsmul_coe, smul_smul])
-
-private theorem dualEquiv_unitLeftDualLinearEquiv_apply (g : Hˣ) (ψ : LeftDual R H M hS)
-    (m : M) :
-    dualEquiv R H M (unitLeftDualLinearEquiv R H M hS g ψ) m =
-      leftDualEquiv R H M hS ψ ((↑g⁻¹ : H) • m) := by
-  simp [unitLeftDualLinearEquiv, Algebra.lsmul_coe]
-
-private theorem leftDualEquiv_unitLeftDualLinearEquiv_symm_apply (g : Hˣ) (φ : Dual R H M)
-    (m : M) :
-    leftDualEquiv R H M hS ((unitLeftDualLinearEquiv R H M hS g).symm φ) m =
-      dualEquiv R H M φ ((g : H) • m) := by
-  simp [unitLeftDualLinearEquiv, Algebra.lsmul_coe]
-
 /-- If the unit `g` implements the square of the antipode, `S²(a) = g a g⁻¹`, then
 `S⁻¹(a) = g⁻¹ S(a) g`, and `ψ ↦ (m ↦ ψ(g⁻¹ m))` is an `H`-linear equivalence from the
 inverse-antipode contragredient `LeftDual R H M hS` to the contragredient `Dual R H M`. Its inverse
@@ -244,12 +221,18 @@ is `φ ↦ (m ↦ φ(g m))`. -/
 noncomputable def unitLeftDualEquivDual (g : Hˣ)
     (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹) :
     LeftDual R H M hS ≃ₗ[H] Dual R H M :=
-  { unitLeftDualLinearEquiv R H M hS g with
+  { (leftDualEquiv R H M hS).trans
+      ((DistribMulAction.toLinearEquiv R M g⁻¹).dualMap.trans (dualEquiv R H M).symm) with
     map_smul' a ψ := by
       ext m
       simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
-        RingHom.id_apply, dualEquiv_smul_apply, dualEquiv_unitLeftDualLinearEquiv_apply,
-        leftDualEquiv_smul_apply, inverseAntipode_eq_of_antipode_antipode hS hg, smul_smul]
+        RingHom.id_apply, dualEquiv_smul_apply, LinearEquiv.trans_apply,
+        LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply, leftDualEquiv_smul_apply,
+        DistribMulAction.toLinearEquiv_apply]
+      rw [inverseAntipode_eq_of_antipode_antipode hS hg]
+      simp only [Units.smul_def]
+      rw [← mul_smul (↑g⁻¹ * HopfAlgebra.antipode R a * (g : H)) (↑g⁻¹ : H) m,
+        ← mul_smul (↑g⁻¹ : H) (HopfAlgebra.antipode R a) m]
       simp [mul_assoc] }
 
 /-- The comparison sends `ψ` to the functional `m ↦ ψ(g⁻¹ m)`. -/
@@ -258,8 +241,8 @@ theorem dualEquiv_unitLeftDualEquivDual_apply (g : Hˣ)
     (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹)
     (ψ : LeftDual R H M hS) (m : M) :
     dualEquiv R H M (unitLeftDualEquivDual R H M hS g hg ψ) m =
-      leftDualEquiv R H M hS ψ ((↑g⁻¹ : H) • m) :=
-  dualEquiv_unitLeftDualLinearEquiv_apply R H M hS g ψ m
+      leftDualEquiv R H M hS ψ ((↑g⁻¹ : H) • m) := by
+  simp [unitLeftDualEquivDual, Units.smul_def]
 
 /-- The inverse comparison sends `φ` to the functional `m ↦ φ(g m)`. -/
 @[simp]
@@ -267,8 +250,8 @@ theorem leftDualEquiv_unitLeftDualEquivDual_symm_apply (g : Hˣ)
     (hg : ∀ a : H, HopfAlgebra.antipode R (HopfAlgebra.antipode R a) = g * a * ↑g⁻¹)
     (φ : Dual R H M) (m : M) :
     leftDualEquiv R H M hS ((unitLeftDualEquivDual R H M hS g hg).symm φ) m =
-      dualEquiv R H M φ ((g : H) • m) :=
-  leftDualEquiv_unitLeftDualLinearEquiv_symm_apply R H M hS g φ m
+      dualEquiv R H M φ ((g : H) • m) := by
+  simp [unitLeftDualEquivDual, Units.smul_def]
 
 end Pivot
 

@@ -56,8 +56,8 @@ namespace LadderModule
 variable {m : ℕ} {ε : ℤˣ}
 
 /-- The signed simple module is isomorphic to its inverse-antipode contragredient: the
-isomorphism `hopfDualEquiv` onto the antipode contragredient, followed by the pivotal comparison
-`unitLeftDualEquivDual` for `K⁻¹`. -/
+isomorphism `hopfDualEquiv` onto the antipode contragredient, followed by the inverse of the
+pivotal comparison `unitLeftDualEquivDual` for `K⁻¹`. -/
 def hopfLeftDualEquiv (hq : IsGenericQuantumParameter q) :
     LadderModule q m ε ≃ₗ[UqSl2 q]
       LeftDual ℂ (UqSl2 q) (LadderModule q m ε) (antipode_bijective q) :=
@@ -75,11 +75,23 @@ theorem unitLeftDualEquivDual_hopfLeftDualEquiv (hq : IsGenericQuantumParameter 
 
 /-- The functional attached to `v` by the left self-duality is `w ↦ C(v)(K⁻¹ w)`, for the
 contragredient isomorphism `C = contragredientEquiv`. -/
+@[simp]
 theorem leftDualEquiv_hopfLeftDualEquiv_apply (hq : IsGenericQuantumParameter q)
     (v w : LadderModule q m ε) :
     leftDualEquiv ℂ (UqSl2 q) _ (antipode_bijective q) (hopfLeftDualEquiv hq v) w =
       contragredientEquiv hq v (kInv q • w) := by
   simp [hopfLeftDualEquiv]
+
+/-- The inverse left self-duality is the pivotal comparison followed by the inverse right
+self-duality. -/
+@[simp]
+theorem hopfLeftDualEquiv_symm_apply (hq : IsGenericQuantumParameter q)
+    (ψ : LeftDual ℂ (UqSl2 q) (LadderModule q m ε) (antipode_bijective q)) :
+    (hopfLeftDualEquiv hq).symm ψ =
+      (hopfDualEquiv hq).symm
+        (unitLeftDualEquivDual ℂ (UqSl2 q) _ (antipode_bijective q) (kUnit q)⁻¹
+          (antipode_antipode_eq_kUnit_inv_conj q) ψ) := by
+  rfl
 
 /-- On ladder vectors the left self-duality is the right one rescaled by the weight of `K⁻¹`:
 `C_left(v_j)(v_i) = ε q^(2i - m) C(v_j)(v_i)`. -/
