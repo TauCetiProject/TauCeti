@@ -32,8 +32,9 @@ For a family `a` of points of `ℂ₊` satisfying the **Blaschke condition**
 `∑ Im aᵢ / (1 + |aᵢ|²) < ∞`, the product `B` of these factors
 (`TauCeti.upperHalfPlaneBlaschkeProduct`) converges locally uniformly on the complement of the
 closure of the points `conj aᵢ`, by the bound
-`TauCeti.norm_one_sub_upperHalfPlaneBlaschkeFactor_le`. The complement contains `ℂ₊`, and it
-contains all of `ℝ` when the `aᵢ` have no real accumulation point.
+`TauCeti.norm_one_sub_upperHalfPlaneBlaschkeFactor_le`. The complement contains `ℂ₊`
+(`TauCeti.notMem_closure_range_conj_of_im_nonneg`), and it contains all of `ℝ` when the `aᵢ` have
+no real accumulation point.
 
 ## Main results
 
@@ -300,7 +301,8 @@ theorem upperHalfPlaneBlaschkeProduct_I (ha : ∀ i, 0 < (a i).im) :
     upperHalfPlaneBlaschkeProduct a I = (∏' i, ‖a i - I‖ / ‖a i + I‖ : ℝ) := by
   rw [upperHalfPlaneBlaschkeProduct_def,
     tprod_congr fun i ↦ upperHalfPlaneBlaschkeFactor_I (ha i)]
-  exact (isometry_ofReal.isClosedEmbedding.map_tprod _ (g := ofRealHom)).symm
+  simpa only [ofRealHom_eq_coe] using
+    (isometry_ofReal.isClosedEmbedding.map_tprod _ (g := ofRealHom)).symm
 
 /-- The value of a Blaschke product at `i` is real. -/
 theorem upperHalfPlaneBlaschkeProduct_I_im (ha : ∀ i, 0 < (a i).im) :
@@ -312,16 +314,6 @@ theorem upperHalfPlaneBlaschkeProduct_I_re_nonneg (ha : ∀ i, 0 < (a i).im) :
     0 ≤ (upperHalfPlaneBlaschkeProduct a I).re := by
   rw [upperHalfPlaneBlaschkeProduct_I ha, ofReal_re]
   exact tprod_nonneg fun i ↦ by positivity
-
-/-- The closure of the conjugates of points of the closed upper half-plane does not meet the open
-upper half-plane. -/
-theorem notMem_closure_range_conj_of_im_nonneg (ha : ∀ i, 0 ≤ (a i).im) (hz : 0 < z.im) :
-    z ∉ closure (range fun i ↦ conj (a i)) := by
-  intro h
-  have hc : IsClosed {w : ℂ | w.im ≤ 0} := isClosed_le continuous_im continuous_const
-  have := closure_minimal (t := {w : ℂ | w.im ≤ 0})
-    (range_subset_iff.2 fun i ↦ by simpa using ha i) hc h
-  exact absurd hz (not_lt.2 this)
 
 /-- A Blaschke product is bounded by `1` on the closed upper half-plane. No Blaschke condition is
 needed: where the product diverges, its value is `1` by convention. -/
@@ -436,7 +428,7 @@ theorem upperHalfPlaneBlaschkeProduct_eq_zero_iff
   rw [← not_iff_not, ← ne_eq, ← hB.analyticOrderAt_eq_zero,
     analyticOrderAt_upperHalfPlaneBlaschkeProduct ha hs hz, encard_eq_zero,
     eq_empty_iff_forall_notMem, not_exists]
-  rfl
+  simp only [mem_ofPred_eq]
 
 /-- **The logarithmic derivative of a Blaschke product**: at each `z` off the closure of the poles
 that is not one of the zeros `aᵢ`, the series `∑ (1 / (z - aᵢ) - 1 / (z - conj aᵢ))` converges to
@@ -446,12 +438,12 @@ theorem hasSum_logDeriv_upperHalfPlaneBlaschkeProduct
     HasSum (fun i ↦ (z - a i)⁻¹ - (z - conj (a i))⁻¹)
       (logDeriv (upperHalfPlaneBlaschkeProduct a) z) := by
   have hp (i : ι) : z ≠ conj (a i) := fun h ↦ hz (subset_closure ⟨i, h.symm⟩)
-  simp only [← fun i ↦ logDeriv_upperHalfPlaneBlaschkeFactor (ha i) (hz' i).symm (hp i)]
-  exact (hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasSum_logDeriv
+  refine ((hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct ha hs).hasSum_logDeriv
     isClosed_closure.isOpen_compl
     (fun i ↦ by simpa using (differentiableOn_factor_sub_one i).add_const 1) hz
     (fun i ↦ (upperHalfPlaneBlaschkeFactor_eq_zero_iff (ha i) (hp i)).not.2 (hz' i).symm)
-    ((upperHalfPlaneBlaschkeProduct_eq_zero_iff ha hs hz).not.2 (not_exists.2 hz'))
+    ((upperHalfPlaneBlaschkeProduct_eq_zero_iff ha hs hz).not.2 (not_exists.2 hz'))).congr_fun
+    fun i ↦ (logDeriv_upperHalfPlaneBlaschkeFactor (ha i) (hz' i).symm (hp i)).symm
 
 /-- The logarithmic derivative of a Blaschke product at a real point off the closure of the poles
 is the sum of those of its factors. -/
