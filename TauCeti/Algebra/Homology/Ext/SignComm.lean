@@ -61,6 +61,29 @@ theorem Ext.extClass_sign_comm_mk₀ {X Y : 𝒜} (f : X ⟶ Y) :
   rw [Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀]
   exact ((hS X).extClass_naturality (hS Y) (S.mapNatTrans ((evaluation 𝒜 ℬ).map f))).symm
 
+/-- Degree-one sign commutation: the connecting class of a short exact sequence `T` of `𝒜`
+anticommutes with the connecting classes `(hS _).extClass`. -/
+private theorem Ext.extClass_sign_comm_extClass {T : ShortComplex 𝒜} (hT : T.ShortExact) :
+    (hT.extClass.mapExactFunctor S.X₃).comp (hS T.X₁).extClass rfl =
+      (-1 : ℤ) ^ 1 • (hS T.X₃).extClass.comp (hT.extClass.mapExactFunctor S.X₁) (add_comm 1 1) := by
+  rw [Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_extClass, hT.extClass_anticomm S hS,
+    pow_one, neg_one_zsmul]
+
+/-- Sign commutation is multiplicative: if `x ∈ Extᵃ(X, Y)` and `x' ∈ Extᵃ'(Y, Z)` commute with the
+connecting classes `(hS _).extClass` up to the signs `(-1)^a` and `(-1)^a'`, then their Yoneda
+product commutes with them up to `(-1)^(a + a')`. -/
+private theorem Ext.extClass_sign_comm_comp {X Y Z : 𝒜} {a a' b : ℕ} (x : Ext.{w} X Y a)
+    (x' : Ext.{w} Y Z a') (h : a + a' = b)
+    (hx : (x.mapExactFunctor S.X₃).comp (hS Y).extClass rfl =
+      (-1 : ℤ) ^ a • (hS X).extClass.comp (x.mapExactFunctor S.X₁) (add_comm 1 a))
+    (hx' : (x'.mapExactFunctor S.X₃).comp (hS Z).extClass rfl =
+      (-1 : ℤ) ^ a' • (hS Y).extClass.comp (x'.mapExactFunctor S.X₁) (add_comm 1 a')) :
+    ((x.comp x' h).mapExactFunctor S.X₃).comp (hS Z).extClass rfl =
+      (-1 : ℤ) ^ b • (hS X).extClass.comp ((x.comp x' h).mapExactFunctor S.X₁) (add_comm 1 b) := by
+  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp, Ext.comp_assoc _ _ _ h rfl (by omega),
+    hx', Ext.comp_zsmul, ← Ext.comp_assoc _ _ _ rfl (add_comm 1 a') (by omega), hx, Ext.zsmul_comp,
+    Ext.comp_assoc _ _ _ (add_comm 1 a) h (by omega), smul_smul, ← pow_add, add_comm a' a, h]
+
 /-- Sign commutation of `Extᵃ` classes with the `Ext¹` connecting classes of an objectwise short
 exact sequence of functors `S`. No injective or projective objects are needed: a positive-degree
 class is killed by a monomorphism out of its target, so it factors through the class of the
@@ -75,27 +98,10 @@ theorem Ext.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
     exact Ext.extClass_sign_comm_mk₀ S hS f
   | succ n ih =>
     obtain ⟨Z, i, _, hi⟩ := x.exists_mono_comp_mk₀_eq_zero
-    let T := ShortComplex.cokernelSequence i
-    have hT : T.ShortExact := TauCeti.cokernelSequence_shortExact i
+    have hT := TauCeti.cokernelSequence_shortExact i
     obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ X hT x hi rfl
-    -- Expand functoriality, reassociate, commute past `hT` with a sign, and apply `ih`.
-    calc ((y.comp hT.extClass rfl).mapExactFunctor S.X₃).comp (hS T.X₁).extClass rfl
-      _ = ((y.mapExactFunctor S.X₃).comp (hT.map_of_exact S.X₃).extClass rfl).comp
-            (hS T.X₁).extClass rfl := by
-          rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
-      _ = (y.mapExactFunctor S.X₃).comp
-            ((hT.map_of_exact S.X₃).extClass.comp (hS T.X₁).extClass rfl) rfl :=
-          Ext.comp_assoc _ _ _ rfl rfl rfl
-      _ = -(((y.mapExactFunctor S.X₃).comp (hS T.X₃).extClass rfl).comp
-            (hT.map_of_exact S.X₁).extClass (by omega)) := by
-          rw [hT.extClass_anticomm S hS, Ext.comp_neg, Ext.comp_assoc _ _ _ rfl rfl (by omega)]
-      _ = (-1 : ℤ) ^ (n + 1) • ((hS X).extClass.comp (y.mapExactFunctor S.X₁) (add_comm 1 n)).comp
-            (hT.map_of_exact S.X₁).extClass (by omega) := by
-          rw [ih, Ext.zsmul_comp, ← neg_smul, ← neg_one_mul, ← pow_succ']
-      _ = (-1 : ℤ) ^ (n + 1) • (hS X).extClass.comp
-            ((y.comp hT.extClass rfl).mapExactFunctor S.X₁) (add_comm 1 (n + 1)) := by
-          rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-            Ext.comp_assoc _ _ _ (add_comm 1 n) rfl (by omega)]
+    exact Ext.extClass_sign_comm_comp S hS y hT.extClass rfl (ih y)
+      (Ext.extClass_sign_comm_extClass S hS hT)
 
 /-- Sign commutation in `TotalExt` for `S`. -/
 theorem TotalExt.extClass_sign_comm {X Y : 𝒜} {a : ℕ} (x : Ext.{w} X Y a) :
