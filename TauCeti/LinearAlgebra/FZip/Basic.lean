@@ -5,40 +5,43 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Frobenius
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.Algebra.Module.Projective
+public import TauCeti.RingTheory.TensorProduct.SemilinearBaseChange
 
 /-!
 # Linear-algebraic `F`-zips and opposite-flag transversality
 
 Let `R` be a commutative ring with an endomorphism `σ : R →+* R` (for example the Frobenius
-endomorphism `frobenius R p` in characteristic `p`). Given an `R`-module `M` and a `σ`-pullback
-module `M'` equipped with a `σ`-semilinear map `fr : M →ₛₗ[σ] M'`, a **`σ`-zip** (an `F`-zip
-when `σ = frobenius R p`) consists of:
+endomorphism `frobenius R p` in characteristic `p`), and let `M` be a finite projective `R`-module
+with pullback `fr : M →ₛₗ[σ] M'` along `σ`: the linearization `R ⊗[R, σ] M → M'` of `fr` is an
+isomorphism (`LinearMap.IsSemilinearBaseChange`). A **`σ`-zip** (an `F`-zip when
+`σ = frobenius R p`) consists of:
 
-* a descending filtration `C : ℤ → Submodule R M'` (`Antitone C`),
-* an ascending filtration `D : ℤ → Submodule R M` (`Monotone D`),
-* `R`-linear graded isomorphisms
-  `φ i : (C i ⧸ C (i + 1)) ≃ₗ[R] (D i ⧸ D (i - 1))`.
+* a descending filtration `C : ℤ → Submodule R M'` of the pullback,
+* an ascending filtration `D : ℤ → Submodule R M`,
+* `R`-linear graded isomorphisms `φ i : (C i ⧸ C (i + 1)) ≃ₗ[R] (D i ⧸ D (i - 1))`,
+
+where both filtrations are finite, exhaustive and separated, by direct summands. A morphism of
+`σ`-zips is a linear map `f : M₁ → M₂` preserving `D` whose pullback `M₁' → M₂'` preserves `C`, such
+that the induced graded maps commute with the `φ i`.
 
 A `σ`-zip is **ordinary** if `IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)` for every
 `i : ℤ`. When `σ` is a ring automorphism and `fr` is a `σ`-semilinear equivalence (for instance
 over a perfect field of characteristic `p`), transporting submodules along `fr` preserves and
-reflects `IsCompl` (`FZip.isCompl_iff_map_semilinearEquiv`), so ordinarity implies opposite-flag
-transversality before Frobenius pullback (`FZip.isCompl_of_isOrdinary_of_semilinearEquiv`,
-Wedhorn, Definition 1.12).
+reflects `IsCompl`, so ordinarity implies opposite-flag transversality before Frobenius pullback
+(`TauCeti.FZip.isCompl_of_isOrdinary_of_semilinearEquiv`, Wedhorn, Definition 1.12).
 
 ## Main definitions
 
 * `TauCeti.FZip`: a `σ`-zip `(C, D, φ)` on `(M, M', fr)`.
-* `TauCeti.FZip.Hom`: morphisms of `σ`-zips, with identity and composition.
+* `TauCeti.FZip.Hom`: morphisms of `σ`-zips, with identity and composition. The map on pullbacks is
+  the base change `TauCeti.FZip.Hom.pullbackMap` of the underlying linear map, not extra data.
 * `TauCeti.FZip.IsOrdinary`: ordinarity `∀ i, IsCompl (Submodule.span R (fr '' D (i - 1))) (C i)`.
 
 ## Main results
 
-* `TauCeti.FZip.isCompl_iff_map_semilinearEquiv`: a semilinear equivalence preserves and reflects
-  complementary submodules.
 * `TauCeti.FZip.isCompl_of_isOrdinary_of_semilinearEquiv`: over a semilinear equivalence (such as
   Frobenius pullback over a perfect field), ordinarity implies `IsCompl (D (i - 1)) (F i)`.
 
@@ -52,128 +55,199 @@ public section
 
 namespace TauCeti
 
+section MapGraded
+
+variable {R M₁ M₂ M₃ : Type*} [Ring R] [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M₃] [Module R M₃] {A₁ B₁ : Submodule R M₁} {A₂ B₂ : Submodule R M₂}
+  {A₃ B₃ : Submodule R M₃}
+
+/-- The `i`-th graded piece `C i / C (i + 1)` of a descending filtration `C`. -/
+abbrev descGraded (C : ℤ → Submodule R M₁) (i : ℤ) :=
+  C i ⧸ (C (i + 1)).comap (C i).subtype
+
+/-- The `i`-th graded piece `D i / D (i - 1)` of an ascending filtration `D`. -/
+abbrev ascGraded (D : ℤ → Submodule R M₁) (i : ℤ) :=
+  D i ⧸ (D (i - 1)).comap (D i).subtype
+
+/-- The map `A₁ / B₁ → A₂ / B₂` of subquotients induced by a linear map `f` with `f A₁ ≤ A₂` and
+`f B₁ ≤ B₂`. -/
+def mapGraded (f : M₁ →ₗ[R] M₂) (hA : A₁.map f ≤ A₂) (hB : B₁.map f ≤ B₂) :
+    (A₁ ⧸ B₁.comap A₁.subtype) →ₗ[R] (A₂ ⧸ B₂.comap A₂.subtype) :=
+  Submodule.mapQ _ _ (f.restrict (Submodule.map_le_iff_le_comap.mp hA))
+    fun _ hx ↦ hB (Submodule.mem_map_of_mem hx)
+
+@[simp]
+theorem mapGraded_mk (f : M₁ →ₗ[R] M₂) (hA : A₁.map f ≤ A₂) (hB : B₁.map f ≤ B₂) (x : A₁) :
+    mapGraded f hA hB (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ⟨f x, hA (Submodule.mem_map_of_mem x.2)⟩ := by
+  rfl
+
+/-- A map equal to the identity induces the identity on subquotients. -/
+theorem mapGraded_eq_id {f : M₁ →ₗ[R] M₁} (hf : f = LinearMap.id) (hA : A₁.map f ≤ A₁)
+    (hB : B₁.map f ≤ B₁) : mapGraded f hA hB = LinearMap.id := by
+  subst hf
+  refine LinearMap.ext fun q ↦ ?_
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  rfl
+
+/-- A map equal to a composite induces the composite on subquotients. -/
+theorem mapGraded_eq_comp {k : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₃} {f : M₁ →ₗ[R] M₂}
+    (hk : k = g.comp f) (hA : A₁.map f ≤ A₂) (hB : B₁.map f ≤ B₂) (hA' : A₂.map g ≤ A₃)
+    (hB' : B₂.map g ≤ B₃) (hkA : A₁.map k ≤ A₃) (hkB : B₁.map k ≤ B₃) :
+    mapGraded k hkA hkB = (mapGraded g hA' hB').comp (mapGraded f hA hB) := by
+  subst hk
+  refine LinearMap.ext fun q ↦ ?_
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  rfl
+
+end MapGraded
+
 section FZipDef
 
 variable {R : Type*} [CommRing R] {σ : R →+* R}
   {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
 
-/-- The `i`-th graded piece `C i / C (i + 1)` of a descending filtration `C`. -/
-abbrev descGraded (C : ℤ → Submodule R M') (i : ℤ) :=
-  C i ⧸ (C (i + 1)).comap (C i).subtype
-
-/-- The `i`-th graded piece `D i / D (i - 1)` of an ascending filtration `D`. -/
-abbrev ascGraded (D : ℤ → Submodule R M) (i : ℤ) :=
-  D i ⧸ (D (i - 1)).comap (D i).subtype
-
-/-- A linear-algebraic `F`-zip (more generally, a `σ`-zip) on an `R`-module `M` with `σ`-pullback
-`fr : M →ₛₗ[σ] M'`: a descending filtration `C` on `M'`, an ascending filtration `D` on `M`, and
-`R`-linear graded isomorphisms `φ i : descGraded C i ≃ₗ[R] ascGraded D i`. -/
-structure FZip (fr : M →ₛₗ[σ] M') where
+/-- A linear-algebraic `F`-zip (more generally, a `σ`-zip) on a finite projective `R`-module `M`
+with pullback `fr : M →ₛₗ[σ] M'` along `σ` (Wedhorn, Definitions 1.7 and 1.13): a descending
+filtration `C` on `M'` and an ascending filtration `D` on `M`, both finite, exhaustive and separated
+by direct summands, and `R`-linear graded isomorphisms `φ i : descGraded C i ≃ₗ[R] ascGraded D i`. -/
+structure FZip [Module.Finite R M] [Module.Projective R M] (fr : M →ₛₗ[σ] M') where
+  /-- `fr` exhibits `M'` as the pullback of `M` along `σ`. -/
+  isPullback : fr.IsSemilinearBaseChange
   /-- Descending filtration on the pullback module `M'`. -/
   C : ℤ → Submodule R M'
   /-- Antitonicity of `C`. -/
   antitone_C : Antitone C
+  /-- `C` is exhaustive and bounded below. -/
+  exists_C_eq_top : ∃ i, C i = ⊤
+  /-- `C` is separated and bounded above. -/
+  exists_C_eq_bot : ∃ i, C i = ⊥
+  /-- The steps of `C` are direct summands. -/
+  isComplemented_C : ∀ i, IsComplemented (C i)
   /-- Ascending filtration on `M`. -/
   D : ℤ → Submodule R M
   /-- Monotonicity of `D`. -/
   monotone_D : Monotone D
+  /-- `D` is exhaustive and bounded above. -/
+  exists_D_eq_top : ∃ i, D i = ⊤
+  /-- `D` is separated and bounded below. -/
+  exists_D_eq_bot : ∃ i, D i = ⊥
+  /-- The steps of `D` are direct summands. -/
+  isComplemented_D : ∀ i, IsComplemented (D i)
   /-- Graded `R`-linear isomorphisms `gr^i_C ≃ gr_i^D`. -/
   φ : ∀ i : ℤ, descGraded C i ≃ₗ[R] ascGraded D i
 
 namespace FZip
 
-/-- The `R`-submodule of `M'` generated by the image of a submodule `N ≤ M` under `fr`. -/
+/-- The `R`-submodule of `M'` generated by the image of a submodule `N ≤ M` under `fr`. If `fr`
+exhibits `M'` as the pullback of `M`, this is the image of the pullback of `N`. -/
 def imageSpan (fr : M →ₛₗ[σ] M') (N : Submodule R M) : Submodule R M' :=
   Submodule.span R (fr '' (N : Set M))
 
-/-- An `F`-zip is **ordinary** if `fr(D_{i-1})` and `C^i` are complementary submodules of `M'`
-for every `i : ℤ`. -/
-def IsOrdinary {fr : M →ₛₗ[σ] M'} (Z : FZip fr) : Prop :=
+/-- An `F`-zip is **ordinary** if the pullback of `D (i - 1)` and `C i` are complementary submodules
+of `M'` for every `i : ℤ`. -/
+def IsOrdinary [Module.Finite R M] [Module.Projective R M] {fr : M →ₛₗ[σ] M'} (Z : FZip fr) :
+    Prop :=
   ∀ i : ℤ, IsCompl (imageSpan fr (Z.D (i - 1))) (Z.C i)
 
-/-- The induced map on `i`-th ascending graded pieces `D₁ i / D₁ (i - 1) → D₂ i / D₂ (i - 1)`. -/
-def mapAscGraded {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁]
-    [AddCommGroup M₂] [Module R M₂] {D₁ : ℤ → Submodule R M₁} {D₂ : ℤ → Submodule R M₂}
-    (f : M₁ →ₗ[R] M₂) (hf : ∀ j, (D₁ j).map f ≤ D₂ j) (i : ℤ) :
-    ascGraded D₁ i →ₗ[R] ascGraded D₂ i :=
-  Submodule.mapQ ((D₁ (i - 1)).comap (D₁ i).subtype) ((D₂ (i - 1)).comap (D₂ i).subtype)
-    (f.restrict fun _ hm ↦ hf i ⟨_, hm, rfl⟩)
-    (fun ⟨_, _⟩ hx' ↦ by
-      rw [Submodule.mem_comap, Submodule.mem_comap]
-      exact hf (i - 1) ⟨_, hx', rfl⟩)
+section Hom
 
-@[simp]
-theorem mapAscGraded_mk {M₁ M₂ : Type*} [AddCommGroup M₁] [Module R M₁]
-    [AddCommGroup M₂] [Module R M₂] {D₁ : ℤ → Submodule R M₁} {D₂ : ℤ → Submodule R M₂}
-    (f : M₁ →ₗ[R] M₂) (hf : ∀ j, (D₁ j).map f ≤ D₂ j) (i : ℤ) (x : D₁ i) :
-    mapAscGraded f hf i (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ⟨f x.val, hf i ⟨_, x.property, rfl⟩⟩ := by
-  rfl
+variable {M₁ M₁' M₂ M₂' M₃ M₃' M₄ M₄' : Type*}
+  [AddCommGroup M₁] [Module R M₁] [Module.Finite R M₁] [Module.Projective R M₁]
+  [AddCommGroup M₂] [Module R M₂] [Module.Finite R M₂] [Module.Projective R M₂]
+  [AddCommGroup M₃] [Module R M₃] [Module.Finite R M₃] [Module.Projective R M₃]
+  [AddCommGroup M₄] [Module R M₄] [Module.Finite R M₄] [Module.Projective R M₄]
+  [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂'] [Module R M₂']
+  [AddCommGroup M₃'] [Module R M₃'] [AddCommGroup M₄'] [Module R M₄']
+  {fr₁ : M₁ →ₛₗ[σ] M₁'} {fr₂ : M₂ →ₛₗ[σ] M₂'} {fr₃ : M₃ →ₛₗ[σ] M₃'} {fr₄ : M₄ →ₛₗ[σ] M₄'}
+  {Z₁ : FZip fr₁} {Z₂ : FZip fr₂} {Z₃ : FZip fr₃} {Z₄ : FZip fr₄}
 
-/-- A morphism of `σ`-zips between `Z₁` and `Z₂`: `R`-linear maps `f : M₁ →ₗ[R] M₂` and
-`f' : M₁' →ₗ[R] M₂'` compatible with `fr₁, fr₂`, preserving `D` and `C`, and intertwining the
+/-- A morphism of `σ`-zips from `Z₁` to `Z₂`: an `R`-linear map `f : M₁ →ₗ[R] M₂` that preserves
+`D`, whose pullback `M₁' →ₗ[R] M₂'` preserves `C`, and whose induced graded maps commute with the
 graded isomorphisms `φ`. -/
-structure Hom {M₁ M₁' M₂ M₂' : Type*} [AddCommGroup M₁] [Module R M₁]
-    [AddCommGroup M₁'] [Module R M₁'] [AddCommGroup M₂] [Module R M₂]
-    [AddCommGroup M₂'] [Module R M₂']
-    {fr₁ : M₁ →ₛₗ[σ] M₁'} {fr₂ : M₂ →ₛₗ[σ] M₂'} (Z₁ : FZip fr₁) (Z₂ : FZip fr₂) where
+@[ext]
+structure Hom (Z₁ : FZip fr₁) (Z₂ : FZip fr₂) where
   /-- Underlying `R`-linear map on `M`. -/
   toLinearMap : M₁ →ₗ[R] M₂
-  /-- Underlying `R`-linear map on `M'`. -/
-  pullbackMap : M₁' →ₗ[R] M₂'
-  /-- Compatibility with the semilinear maps `fr₁` and `fr₂`. -/
-  comm_fr : ∀ m, pullbackMap (fr₁ m) = fr₂ (toLinearMap m)
-  /-- Preservation of the descending filtration `C`. -/
-  map_C_le : ∀ i, (Z₁.C i).map pullbackMap ≤ Z₂.C i
   /-- Preservation of the ascending filtration `D`. -/
   map_D_le : ∀ i, (Z₁.D i).map toLinearMap ≤ Z₂.D i
+  /-- Preservation of the descending filtration `C` by the pullback of the underlying map. -/
+  map_C_le : ∀ i, (Z₁.C i).map (Z₁.isPullback.map fr₂ toLinearMap) ≤ Z₂.C i
   /-- Compatibility with the graded isomorphisms `φ`. -/
-  comm_φ : ∀ i (x : Z₁.C i),
-    mapAscGraded toLinearMap map_D_le i (Z₁.φ i (Submodule.Quotient.mk x)) =
-      Z₂.φ i (Submodule.Quotient.mk ⟨pullbackMap x.val, map_C_le i ⟨_, x.property, rfl⟩⟩)
+  comm_φ : ∀ i, (mapGraded toLinearMap (map_D_le i) (map_D_le (i - 1))).comp (Z₁.φ i).toLinearMap =
+    (Z₂.φ i).toLinearMap.comp
+      (mapGraded (Z₁.isPullback.map fr₂ toLinearMap) (map_C_le i) (map_C_le (i + 1)))
+
+namespace Hom
+
+/-- The map on pullbacks underlying a morphism of `σ`-zips: the base change along `σ` of the
+underlying linear map. -/
+noncomputable def pullbackMap (f : Hom Z₁ Z₂) : M₁' →ₗ[R] M₂' :=
+  Z₁.isPullback.map fr₂ f.toLinearMap
+
+@[simp]
+theorem pullbackMap_apply (f : Hom Z₁ Z₂) (m : M₁) :
+    f.pullbackMap (fr₁ m) = fr₂ (f.toLinearMap m) :=
+  Z₁.isPullback.map_apply fr₂ f.toLinearMap m
 
 /-- Identity morphism of a `σ`-zip. -/
-def Hom.id {fr : M →ₛₗ[σ] M'} (Z : FZip fr) : Hom Z Z where
+def id (Z : FZip fr₁) : Hom Z Z where
   toLinearMap := LinearMap.id
-  pullbackMap := LinearMap.id
-  comm_fr _ := rfl
-  map_C_le _ := by simp
   map_D_le _ := by simp
-  comm_φ i x := by
-    obtain ⟨y, hy⟩ := Submodule.Quotient.mk_surjective _ (Z.φ i (Submodule.Quotient.mk x))
-    rw [← hy, mapAscGraded_mk]
-    simpa only [LinearMap.id_apply] using hy
+  map_C_le _ := by simp
+  comm_φ i := by
+    rw [mapGraded_eq_id rfl, mapGraded_eq_id Z.isPullback.map_id, LinearMap.id_comp,
+      LinearMap.comp_id]
+
+@[simp]
+theorem id_toLinearMap (Z : FZip fr₁) : (id Z).toLinearMap = LinearMap.id := by
+  rfl
 
 /-- Composition of morphisms of `σ`-zips. -/
-def Hom.comp {M₁ M₁' M₂ M₂' M₃ M₃' : Type*}
-    [AddCommGroup M₁] [Module R M₁] [AddCommGroup M₁'] [Module R M₁']
-    [AddCommGroup M₂] [Module R M₂] [AddCommGroup M₂'] [Module R M₂']
-    [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₃'] [Module R M₃']
-    {fr₁ : M₁ →ₛₗ[σ] M₁'} {fr₂ : M₂ →ₛₗ[σ] M₂'} {fr₃ : M₃ →ₛₗ[σ] M₃'}
-    {Z₁ : FZip fr₁} {Z₂ : FZip fr₂} {Z₃ : FZip fr₃}
-    (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) : Hom Z₁ Z₃ where
+def comp (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) : Hom Z₁ Z₃ where
   toLinearMap := g.toLinearMap.comp f.toLinearMap
-  pullbackMap := g.pullbackMap.comp f.pullbackMap
-  comm_fr m := by rw [LinearMap.comp_apply, LinearMap.comp_apply, f.comm_fr, g.comm_fr]
-  map_C_le i := by
-    rw [Submodule.map_comp]
-    exact (Submodule.map_mono (f.map_C_le i)).trans (g.map_C_le i)
   map_D_le i := by
     rw [Submodule.map_comp]
     exact (Submodule.map_mono (f.map_D_le i)).trans (g.map_D_le i)
-  comm_φ i x := by
-    have hD : ∀ j, (Z₁.D j).map (g.toLinearMap.comp f.toLinearMap) ≤ Z₃.D j := fun j ↦ by
-      rw [Submodule.map_comp]
-      exact (Submodule.map_mono (f.map_D_le j)).trans (g.map_D_le j)
-    have hcomp : ∀ q : ascGraded Z₁.D i,
-        mapAscGraded (g.toLinearMap.comp f.toLinearMap) hD i q =
-        mapAscGraded g.toLinearMap g.map_D_le i
-          (mapAscGraded f.toLinearMap f.map_D_le i q) := by
-      intro q
-      obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      rfl
-    rw [hcomp, f.comm_φ i x, g.comm_φ i]
-    rfl
+  map_C_le i := by
+    rw [Z₁.isPullback.map_comp Z₂.isPullback, Submodule.map_comp]
+    exact (Submodule.map_mono (f.map_C_le i)).trans (g.map_C_le i)
+  comm_φ i := by
+    rw [mapGraded_eq_comp rfl (f.map_D_le i) (f.map_D_le (i - 1)) (g.map_D_le i)
+        (g.map_D_le (i - 1)),
+      mapGraded_eq_comp (Z₁.isPullback.map_comp Z₂.isPullback fr₃ g.toLinearMap f.toLinearMap)
+        (f.map_C_le i) (f.map_C_le (i + 1)) (g.map_C_le i) (g.map_C_le (i + 1)),
+      LinearMap.comp_assoc, f.comm_φ, ← LinearMap.comp_assoc, g.comm_φ, LinearMap.comp_assoc]
+
+@[simp]
+theorem comp_toLinearMap (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) :
+    (g.comp f).toLinearMap = g.toLinearMap.comp f.toLinearMap := by
+  rfl
+
+@[simp]
+theorem pullbackMap_id (Z : FZip fr₁) : (id Z).pullbackMap = LinearMap.id :=
+  Z.isPullback.map_id
+
+@[simp]
+theorem pullbackMap_comp (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) :
+    (g.comp f).pullbackMap = g.pullbackMap.comp f.pullbackMap :=
+  Z₁.isPullback.map_comp Z₂.isPullback fr₃ g.toLinearMap f.toLinearMap
+
+@[simp]
+theorem id_comp (f : Hom Z₁ Z₂) : (id Z₂).comp f = f :=
+  Hom.ext (LinearMap.id_comp _)
+
+@[simp]
+theorem comp_id (f : Hom Z₁ Z₂) : f.comp (id Z₁) = f :=
+  Hom.ext (LinearMap.comp_id _)
+
+theorem comp_assoc (h : Hom Z₃ Z₄) (g : Hom Z₂ Z₃) (f : Hom Z₁ Z₂) :
+    (h.comp g).comp f = h.comp (g.comp f) :=
+  Hom.ext (LinearMap.comp_assoc _ _ _)
+
+end Hom
+
+end Hom
 
 end FZip
 
@@ -188,58 +262,20 @@ variable {R : Type*} [CommRing R] {σ σ' : R →+* R} [RingHomInvPair σ σ'] [
 `N.map e.toLinearMap`. -/
 theorem FZip.imageSpan_eq_map (e : M ≃ₛₗ[σ] M') (N : Submodule R M) :
     FZip.imageSpan e.toLinearMap N = N.map e.toLinearMap := by
-  rw [FZip.imageSpan]
-  refine le_antisymm (Submodule.span_le.mpr ?_) ?_
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨x, hx, rfl⟩
-  · rintro _ ⟨x, hx, rfl⟩
-    exact Submodule.subset_span ⟨x, hx, rfl⟩
-
-/-- A semilinear equivalence preserves and reflects complementary submodules. -/
-theorem FZip.isCompl_iff_map_semilinearEquiv (e : M ≃ₛₗ[σ] M') (A B : Submodule R M) :
-    IsCompl (A.map e.toLinearMap) (B.map e.toLinearMap) ↔ IsCompl A B := by
-  have hinj : Function.Injective e.toLinearMap := e.injective
-  have hsurj : Function.Surjective e.toLinearMap := e.surjective
-  rw [isCompl_iff, isCompl_iff, disjoint_iff, disjoint_iff, codisjoint_iff, codisjoint_iff]
-  constructor
-  · rintro ⟨hinf, hsup⟩
-    refine ⟨?_, ?_⟩
-    · rw [eq_bot_iff]
-      intro x ⟨hxA, hxB⟩
-      have hx : e x ∈ A.map e.toLinearMap ⊓ B.map e.toLinearMap :=
-        ⟨⟨x, hxA, rfl⟩, ⟨x, hxB, rfl⟩⟩
-      rw [hinf, Submodule.mem_bot] at hx
-      exact hinj (hx.trans (map_zero e).symm)
-    · rw [eq_top_iff]
-      intro x _
-      have hx : e x ∈ A.map e.toLinearMap ⊔ B.map e.toLinearMap :=
-        hsup.symm ▸ Submodule.mem_top
-      rw [← Submodule.map_sup] at hx
-      obtain ⟨y, hy, hyx⟩ := hx
-      exact hinj hyx ▸ hy
-  · rintro ⟨hinf, hsup⟩
-    refine ⟨?_, ?_⟩
-    · rw [eq_bot_iff]
-      rintro _ ⟨⟨a, ha, rfl⟩, ⟨b, hb, hba⟩⟩
-      have hab : a = b := hinj hba.symm
-      subst hab
-      have ha0 : a = 0 := hinf.le ⟨ha, hb⟩
-      simp [ha0]
-    · rw [← Submodule.map_sup, hsup, Submodule.map_top,
-        LinearMap.range_eq_top.mpr hsurj]
+  rw [FZip.imageSpan, ← Submodule.map_coe, Submodule.span_eq]
 
 /-- **Opposite-flag transversality over a semilinear equivalence** (Wedhorn, Definition 1.12).
 If `Z` is an ordinary `σ`-zip along a semilinear equivalence `e : M ≃ₛₗ[σ] M'` whose descending
 filtration `C` is the transport `F i ↦ (F i).map e` of a filtration `F` on `M` (as happens for
 Frobenius pullback over a perfect field), then `D (i - 1)` and `F i` are complementary in `M`
 for every `i : ℤ`. -/
-theorem FZip.isCompl_of_isOrdinary_of_semilinearEquiv (e : M ≃ₛₗ[σ] M')
-    (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
+theorem FZip.isCompl_of_isOrdinary_of_semilinearEquiv [Module.Finite R M] [Module.Projective R M]
+    (e : M ≃ₛₗ[σ] M') (Z : FZip e.toLinearMap) (F : ℤ → Submodule R M)
     (hC : ∀ i, Z.C i = (F i).map e.toLinearMap) (hord : Z.IsOrdinary) (i : ℤ) :
     IsCompl (Z.D (i - 1)) (F i) := by
   have hi := hord i
   rw [FZip.imageSpan_eq_map, hC i] at hi
-  exact (FZip.isCompl_iff_map_semilinearEquiv e (Z.D (i - 1)) (F i)).mp hi
+  exact (Submodule.orderIsoMapComap e).isCompl_iff.mpr hi
 
 end SemilinearEquiv
 
