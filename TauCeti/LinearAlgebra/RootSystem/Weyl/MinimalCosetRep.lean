@@ -255,10 +255,10 @@ theorem inversions_eq_setOf_isPos_and_root'_neg_iff {w : P.weylGroup} {x : N} :
         ∀ i ∈ inversions P b w, P.root' i x ≠ 0 := by
   have := b.isReduced
   have := b.flip.isReduced
-  have hroot (i : ι) : P.flip.coroot' i = P.root' i := by rw [← flip_root', RootPairing.flip_flip]
-  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, weylGroupFlipEquiv_smul, hroot]
-    using inversions_eq_setOf_isPos_and_coroot'_neg_iff (b := b.flip)
-      (w := P.weylGroupFlipEquiv w) (x := x)
+  simpa only [inversions_weylGroupFlipEquiv, Base.isPos_flip_iff, weylGroupFlipEquiv_smul,
+    ← P.flip.flip_root', RootPairing.flip_flip] using
+    inversions_eq_setOf_isPos_and_coroot'_neg_iff (b := b.flip) (w := P.weylGroupFlipEquiv w)
+      (x := x)
 
 variable (P b) in
 /-- **For every coweight `x` there is a unique Weyl-group element whose inversions are the positive
@@ -268,9 +268,8 @@ theorem existsUnique_inversions_eq_setOf_isPos_and_root'_neg (x : N) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.root' i x < 0} := by
   have := b.isReduced
   have := b.flip.isReduced
-  have hroot (i : ι) : P.flip.coroot' i = P.root' i := by rw [← flip_root', RootPairing.flip_flip]
   simpa only [P.weylGroupFlipEquiv.bijective.existsUnique_iff, inversions_weylGroupFlipEquiv,
-    Base.isPos_flip_iff, hroot] using
+    Base.isPos_flip_iff, ← P.flip.flip_root', RootPairing.flip_flip] using
     existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg P.flip b.flip x
 
 end ToDominant
