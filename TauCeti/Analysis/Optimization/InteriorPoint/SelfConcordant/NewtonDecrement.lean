@@ -136,21 +136,11 @@ theorem dualLocalNorm_smul (c : ℝ) (s : E →L[ℝ] ℝ) :
 theorem dualLocalNorm_neg (s : E →L[ℝ] ℝ) : dualLocalNorm f x (-s) = dualLocalNorm f x s := by
   rw [← neg_one_smul ℝ s, dualLocalNorm_smul, abs_neg, abs_one, one_mul]
 
-/-- `s[D²f(x)⁻¹ s] = D²f(x)[w, w]` with `w = D²f(x)⁻¹ s`. If the Hessian is not invertible, both
-sides are `0`, the inverse being `0` by convention. -/
-private theorem apply_inverse_eq (s : E →L[ℝ] ℝ) :
-    s ((fderiv ℝ (fderiv ℝ f) x).inverse s) =
-      fderiv ℝ (fderiv ℝ f) x ((fderiv ℝ (fderiv ℝ f) x).inverse s)
-        ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-  by_cases hH : (fderiv ℝ (fderiv ℝ f) x).IsInvertible
-  · rw [hH.self_apply_inverse]
-  · simp [ContinuousLinearMap.inverse_of_not_isInvertible hH]
-
 /-- The dual local norm of `s` is the local norm of the vector `D²f(x)⁻¹ s` representing it. If the
 Hessian is not invertible, both sides are `0`. -/
 theorem dualLocalNorm_eq_localNorm (s : E →L[ℝ] ℝ) :
     dualLocalNorm f x s = localNorm f x ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-  rw [dualLocalNorm_def, localNorm_def, apply_inverse_eq]
+  rw [dualLocalNorm_def, localNorm_def, ContinuousLinearMap.apply_inverse_self_eq]
 
 /-- The Newton decrement is nonnegative. -/
 @[simp]
@@ -179,7 +169,7 @@ variable {f : E → ℝ} {x : E}
 theorem sq_dualLocalNorm (hnn : ∀ v, 0 ≤ fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
     dualLocalNorm f x s ^ 2 = s ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
   rw [dualLocalNorm_def, Real.sq_sqrt]
-  rw [apply_inverse_eq]
+  rw [ContinuousLinearMap.apply_inverse_self_eq]
   exact hnn _
 
 /-- **The triangle inequality for the dual local norm.** If the Hessian is nonnegative on the
