@@ -41,7 +41,7 @@ In the namespace `AlgebraicGeometry.Scheme`:
   indeterminacy locus of `f` has pure codimension one;
 * `RationalMap.domain_eq_top_of_forall_codimensionOnePoint_of_grpObj`: a rational map defined at
   every codimension-one point is defined everywhere;
-* `RationalMap.domain_eq_top_of_grpObj`: a `K`-rational map from `X` into a proper group scheme
+* `RationalMap.domain_eq_top_of_grpObj_of_universallyClosed`: a `K`-rational map from `X` into a proper group scheme
   over `K` is defined everywhere.
 
 ## Implementation notes
@@ -184,13 +184,13 @@ private lemma divPartialMap_hom_diagonalRes [IrreducibleSpace ↥(pullback sX sX
 /-- The corestriction of the difference map to an open `W` of `G` is defined at every diagonal
 point `(u, u)` that the difference map sends into `W`. -/
 private lemma diagonal_mem_corestrict_domain [IrreducibleSpace ↥(pullback sX sX)] {W : G.left.Opens}
-    {p : (divPartialMap sX f).domain.toScheme} (hp : (divPartialMap sX f).hom p ∈ W)
+    (hW : ∃ p, (divPartialMap sX f).hom p ∈ W)
     (u : f.domain.toScheme) (hu : (divPartialMap sX f).hom (diagonalRes sX f u) ∈ W) :
-    pullback.diagonal sX (f.domain.ι u) ∈ (corestrict (divPartialMap sX f) W hp).domain := by
+    pullback.diagonal sX (f.domain.ι u) ∈ (corestrict (divPartialMap sX f) W hW).domain := by
   have h : (diagonalRes sX f ≫ (divDomain sX f).ι) u = (f.domain.ι ≫ pullback.diagonal sX) u := by
     rw [diagonalRes_ι]
   rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at h
-  exact h ▸ (mem_corestrict_domain_iff _ W hp).mpr hu
+  exact h ▸ (mem_corestrict_domain_iff _ W hW).mpr hu
 
 section Descent
 
@@ -291,16 +291,18 @@ private lemma descMap_ι :
   IsOpenImmersion.lift_fac (descImage sX f g).ι _ _
 
 private instance : Smooth (descMap sX f g) :=
-  -- Instance search does not find this `HasOfPostcompProperty` instance, so it is named.
-  (instHasOfPostcompPropertySchemeIsOpenImmersionOfIsStableUnderBaseChange @Smooth).of_postcomp
-    _ (descImage sX f g).ι inferInstance (by rw [descMap_ι]; infer_instance)
+  -- Instance search cannot unify `@Smooth` with a `MorphismProperty` metavariable, so the
+  -- `HasOfPostcompProperty` instance for monomorphisms (open immersions) is applied by name.
+  (MorphismProperty.IsStableUnderBaseChange.hasOfPostcompProperty_monomorphisms
+    (P := @Smooth)).of_postcomp _ (descImage sX f g).ι (inferInstanceAs (Mono _))
+    (by rw [descMap_ι]; infer_instance)
 
 private instance : Surjective (descMap sX f g) := by
   refine ⟨fun y ↦ ?_⟩
   obtain ⟨d, hd⟩ := y.property
   refine ⟨d, (descImage sX f g).ι.isOpenEmbedding.injective ?_⟩
   rw [← Scheme.Hom.comp_apply, descMap_ι, hd]
-  rfl
+  exact (Scheme.Opens.ι_apply _ _).symm
 
 /-- The morphism `descHom` is constant on the fibres of `descMap`: its two pullbacks to the kernel
 pair of `descMap` agree. -/
@@ -409,7 +411,7 @@ theorem RationalMap.mem_domain_of_forall_codimensionOnePoint_of_grpObj (f : X �
     rw [Scheme.Opens.range_ι]
     exact f'.genericPoint_mem_domain
   -- The corestriction `Ψ` of `Φ` to `W` is defined on the diagonal of `dom f`.
-  let Ψ := PartialMap.corestrict Φ W (hΔW u₀)
+  let Ψ := PartialMap.corestrict Φ W ⟨_, hΔW u₀⟩
   have hΨ (u : f'.domain.toScheme) :
       pullback.diagonal sX (f'.domain.ι u) ∈ Ψ.toRationalMap.domain :=
     Ψ.le_domain_toRationalMap (PartialMap.diagonal_mem_corestrict_domain sX f' _ u (hΔW u))
@@ -419,7 +421,7 @@ theorem RationalMap.mem_domain_of_forall_codimensionOnePoint_of_grpObj (f : X �
     obtain ⟨ψ, hψ, hψΨ⟩ := RationalMap.mem_domain.mp h
     have hg : (ψ.compHom (Scheme.Opens.ι W)).toRationalMap = Φ.toRationalMap := by
       rw [RationalMap.compHom_toRationalMap, hψΨ]
-      exact PartialMap.toRationalMap_corestrict_compHom Φ W _
+      exact PartialMap.corestrict_toRationalMap_compHom Φ W _
     have : (ψ.compHom (Scheme.Opens.ι W)).IsOver (pullback.fst sX sX ≫ sX) G.hom :=
       PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp (by rw [hg]; infer_instance)
     refine hx ?_
@@ -457,7 +459,7 @@ theorem RationalMap.domain_eq_top_of_forall_codimensionOnePoint_of_grpObj (f : X
 /-- **Rational maps into proper group schemes are morphisms.** Let `X` be smooth and geometrically
 irreducible over a field `K` and `G` a proper group scheme over `K`, for instance an abelian
 variety. Then every `K`-rational map `f : X ⤏ G` is defined everywhere. -/
-theorem RationalMap.domain_eq_top_of_grpObj [UniversallyClosed G.hom] [LocallyOfFiniteType G.hom]
+theorem RationalMap.domain_eq_top_of_grpObj_of_universallyClosed [UniversallyClosed G.hom] [LocallyOfFiniteType G.hom]
     (f : X ⤏ G.left) [f.IsOver sX G.hom] : f.domain = ⊤ := by
   have : IrreducibleSpace X := GeometricallyIrreducible.irreducibleSpace_of_subsingleton sX
   have : IsRegular X := IsRegular.of_smooth sX

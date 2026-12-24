@@ -90,27 +90,42 @@ theorem comp_domain_le (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap
   rw [comp_domain]
   exact F.domain.ι_image_le _
 
-/-- The restriction of `F` to the domain of `F.comp G`, as a morphism into the domain of `G`. -/
+omit [PreirreducibleSpace X] in
+/-- A dominant partial map `F` meets the dense domain of any partial map `G`. -/
+private theorem exists_hom_mem_domain (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
+    ∃ p, F.hom p ∈ G.domain := by
+  obtain ⟨_, hp, ⟨p, rfl⟩⟩ :=
+    F.hom.denseRange.inter_open_nonempty _ G.domain.isOpen G.dense_domain.nonempty
+  exact ⟨p, hp⟩
+
+/-- The domain of `F.comp G` is the domain of the corestriction of `F` to the domain of `G`. -/
+private theorem comp_domain_eq_corestrict_domain (F : X.PartialMap Y) [IsDominant F.hom]
+    (G : Y.PartialMap Z) :
+    (F.comp G).domain = (F.corestrict G.domain (exists_hom_mem_domain F G)).domain := by
+  rw [comp_domain, corestrict_domain]
+
+/-- The restriction of `F` to the domain of `F.comp G`, as a morphism into the domain of `G`: the
+corestriction of `F` to the domain of `G`. -/
 noncomputable def compDomainRestrict (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     (F.comp G).domain.toScheme ⟶ G.domain.toScheme :=
-  (F.domain.ι.isoImage (F.hom ⁻¹ᵁ G.domain)).inv ≫ F.hom ∣_ G.domain
-
-/-- `compDomainRestrict F G` followed by `G` is the composite `F.comp G`. -/
-theorem compDomainRestrict_hom (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
-    compDomainRestrict F G ≫ G.hom = (F.comp G).hom := by
-  rw [comp_hom, compDomainRestrict]
-  -- the domain of `F.comp G` is the image of `F.hom ⁻¹ᵁ G.domain` only up to unfolding, so the
-  -- motive of a `Category.assoc` rewrite is not type-correct: apply it as a term instead
-  exact Category.assoc _ _ _
+  X.homOfLE (comp_domain_eq_corestrict_domain F G).le ≫
+    (F.corestrict G.domain (exists_hom_mem_domain F G)).hom
 
 /-- `compDomainRestrict F G`, read in `Y`, is `F` on the domain of `F.comp G`. -/
 theorem compDomainRestrict_ι (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     compDomainRestrict F G ≫ G.domain.ι = X.homOfLE (comp_domain_le F G) ≫ F.hom := by
-  rw [compDomainRestrict]
-  -- `Category.assoc` is applied as a term for the same reason as in `compDomainRestrict_hom`
-  refine (Category.assoc _ _ _).trans ?_
-  rw [morphismRestrict_ι]
-  exact Opens.isoImage_ι_inv_ι_assoc _ _ _
+  rw [compDomainRestrict, Category.assoc, corestrict_hom_ι, homOfLE_homOfLE_assoc]
+
+/-- `compDomainRestrict F G` followed by `G` is the composite `F.comp G`. -/
+theorem compDomainRestrict_hom (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
+    compDomainRestrict F G ≫ G.hom = (F.comp G).hom := by
+  rw [comp_hom]
+  -- the domain of `F.comp G` is the image of `F.hom ⁻¹ᵁ G.domain` only up to unfolding, so the
+  -- motive of a `Category.assoc` rewrite is not type-correct: apply it as a term instead
+  refine Eq.trans ?_ (Category.assoc _ _ _)
+  congr 1
+  rw [← cancel_mono G.domain.ι, compDomainRestrict_ι, Category.assoc, morphismRestrict_ι]
+  exact (Opens.isoImage_ι_inv_ι_assoc _ _ _).symm
 
 /-- **A composite that is the identity rational map is the inclusion of its domain.** If
 `F.comp G` is the identity as a rational map, its underlying morphism is the inclusion of its
