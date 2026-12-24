@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Topology.ContinuousMap.ContinuousSqrt
 import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
 /-!
@@ -169,8 +171,6 @@ private theorem exists_positiveLinearMap_affine [CompactSpace K] (x : K) (h : C(
   have hA (f : C(K, ℝ)) : ∃ a : A, f ≤ a :=
     ⟨⟨.const K ‖f‖, 0, ‖f‖, by simp⟩,
       ContinuousMap.le_def.2 fun y ↦ (le_abs_self _).trans (f.norm_coe_le_norm y)⟩
-  have : PosSMulMono ℝ C(K, ℝ) := ⟨fun _ hr _ _ hfg ↦ ContinuousMap.le_def.2 fun y ↦
-    smul_le_smul_of_nonneg_left (ContinuousMap.le_def.1 hfg y) hr⟩
   obtain ⟨L, hLA, hLh⟩ := TauCeti.exists_positiveLinearMap_extension_apply_eq_sInf hA ℓ h
   refine ⟨L, fun f φ c hf ↦ ?_, fun ε hε ↦ ?_⟩
   · rw [← hf x, ← hℓ ⟨f, φ, c, hf⟩, ← hLA]
@@ -216,7 +216,7 @@ private theorem measure_notMem_extremePoints_eq_zero [CompactSpace K] [Measurabl
           mul_le_mul_of_nonneg_left (measureReal_mono fun y hy ↦ hy φ c hφ) hn.le
       _ ≤ ∫ y : K, (φ y + c - h y) ∂μ :=
           mul_meas_ge_le_integral_of_nonneg (.of_forall fun y ↦ sub_nonneg.2 (hφ y))
-            (hcont.integrable_of_hasCompactSupport (.of_compactSpace _)) _
+            hcont.integrable_of_compactSpace _
       _ ≤ 0 + ε := by rw [zero_add]; exact hint.le
 
 /-- **Choquet's theorem.** Let `K` be a compact metrizable set in a space whose continuous linear
@@ -232,21 +232,17 @@ theorem IsCompact.exists_probabilityMeasure_barycenter_extremePoints [Separating
   refine ⟨hK.isGδ_extremePoints.measurableSet, ?_⟩
   obtain ⟨h, hconv⟩ := hK.exists_continuousMap_lt_of_openSegment
   obtain ⟨L, hL, happ⟩ := exists_positiveLinearMap_affine x h
-  obtain ⟨μ, hreg, hμ'⟩ := LinearMap.exists_regular_integral_eq L.toLinearMap
-    fun f hf ↦ map_nonneg L hf
-  -- `μ` is regular, hence finite on the compact space `K`.
-  have : IsFiniteMeasure μ := by
-    have := hreg
-    infer_instance
+  have hL1 : L 1 = 1 := by simpa using hL 1 0 1 (by simp)
+  obtain ⟨μ, hprob, -, hμ'⟩ := LinearMap.exists_isProbabilityMeasure_integral_eq_div
+    L.toLinearMap (by simp [hL1]) fun f hf ↦ map_nonneg L hf
   have hμ (f : C(K, ℝ)) : ∫ y, f y ∂μ = L f := by
-    rw [hμ', PositiveLinearMap.coe_toLinearMap]
+    simpa [hL1] using hμ' f
   have haff (φ : StrongDual ℝ V) (c : ℝ) : ∫ y : K, (φ y + c) ∂μ = φ x + c :=
     (hμ ⟨fun y ↦ φ y + c, by fun_prop⟩).trans (hL _ φ c fun _ ↦ rfl)
-  refine ⟨μ, isProbabilityMeasure_iff_real.2 (by simpa using haff 0 1),
-    measure_notMem_extremePoints_eq_zero hconv fun ε hε ↦ ?_, fun φ ↦ by simpa using haff φ 0⟩
+  refine ⟨μ, hprob, measure_notMem_extremePoints_eq_zero hconv fun ε hε ↦ ?_,
+    fun φ ↦ by simpa using haff φ 0⟩
   obtain ⟨φ, c, hφ, hlt⟩ := happ ε hε
   refine ⟨φ, c, hφ, ?_⟩
-  have hint {f : K → ℝ} (hf : Continuous f) : Integrable f μ :=
-    hf.integrable_of_hasCompactSupport (.of_compactSpace f)
-  rw [integral_sub (hint (by fun_prop)) (hint (by fun_prop)), haff, hμ]
+  rw [integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
+    (Continuous.integrable_of_compactSpace (by fun_prop)), haff, hμ]
   linarith
