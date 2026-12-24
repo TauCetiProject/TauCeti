@@ -99,6 +99,7 @@ theorem quotientDetPoly_eq_projectiveDetPoly {Q : Type*} [AddCommGroup Q] [Modul
   exact (LinearMap.congr_fun (hψ k) x).symm
 
 /-- **The formation of `quotientDetPoly` commutes with base change.** -/
+@[simp]
 theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : κ → Module.End R M)
     (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A)) :
     quotientDetPoly (map f N) φ (fun k ↦ mem_invtSubmodule_map (hN k) f) =
@@ -117,6 +118,7 @@ theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : 
 
 /-- On the quotient by any point of quotient rank `d`, a family of scalars `c k` has determinant
 polynomial `(∑ k, c k X k) ^ d`. -/
+@[simp]
 theorem quotientDetPoly_smul_one (N : G(d, A ⊗[R] M; A)) (c : κ → R)
     (hN : ∀ k, N.toSubmodule ∈
       Module.End.invtSubmodule ((c k • (1 : Module.End R M)).baseChange A)) :
@@ -157,6 +159,7 @@ theorem determinantLocus_eq_bot_iff (N : G(d, A ⊗[R] M; A)) (φ : κ → Modul
   simp [determinantLocus_def, MvPolynomial.ext_iff, sub_eq_zero, coeff_map]
 
 /-- **The formation of `determinantLocus` commutes with base change.** -/
+@[simp]
 theorem determinantLocus_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : κ → Module.End R M)
     (hN : ∀ k, N.toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A))
     (P : MvPolynomial κ R) :
