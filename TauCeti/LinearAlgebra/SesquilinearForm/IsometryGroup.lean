@@ -53,6 +53,7 @@ similitude group `GU(0)` is `Sˣ` rather than trivial.
 * `LinearMap.similitudeToLinearEquiv`, `LinearMap.similitudeMultiplier`: the action and the
   multiplier of a similitude, as group homomorphisms.
 * `LinearMap.isometryToSimilitude`: an isometry is a similitude of multiplier `1`.
+* `LinearEquiv.isometryGroupCongrOfSMul`: conjugation when the forms agree up to a unit.
 * `LinearMap.isometryGroupCongr`: conjugation by a linear equivalence carrying `B` to `B'`, an
   isomorphism of isometry groups (`LinearMap.map_isometryGroup_autCongr`). It respects identities,
   inverses and composites (`LinearMap.isometryGroupCongr_refl`, `LinearMap.isometryGroupCongr_symm`,
@@ -325,6 +326,34 @@ theorem coe_isometryGroupCongr_symm_apply (e : M ≃ₗ[R] M') (h : ∀ x y, B' 
     (g : B'.isometryGroup) (x : M) :
     ((isometryGroupCongr e h).symm g : M ≃ₗ[R] M) x = e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
   simp [isometryGroupCongr, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply]
+
+section Similitude
+
+variable {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
+  (e : M ≃ₗ[R] M') (c : Sˣ) (h : ∀ x y, B' (e x) (e y) = (c : S) • B x y)
+
+/-- Conjugation by a linear equivalence carrying one form to a unit multiple of the other. -/
+def _root_.LinearEquiv.isometryGroupCongrOfSMul (h : ∀ x y, B' (e x) (e y) = (c : S) • B x y) :
+    B.isometryGroup ≃* B'.isometryGroup :=
+  (MulEquiv.subgroupCongr (B.isometryGroup_smul c.isUnit).symm).trans
+    (isometryGroupCongr (B := (c : S) • B) e h)
+
+/-- The multiplier does not enter the action of the conjugate. -/
+@[simp]
+theorem _root_.LinearEquiv.coe_isometryGroupCongrOfSMul_apply
+    (g : B.isometryGroup) (x : M') :
+    (e.isometryGroupCongrOfSMul c h g : M' ≃ₗ[R] M') x = e ((g : M ≃ₗ[R] M) (e.symm x)) := by
+  simp [LinearEquiv.isometryGroupCongrOfSMul]
+
+/-- Inverse transport acts by conjugation by the inverse equivalence. -/
+@[simp]
+theorem _root_.LinearEquiv.coe_isometryGroupCongrOfSMul_symm_apply
+    (g : B'.isometryGroup) (x : M) :
+    ((e.isometryGroupCongrOfSMul c h).symm g : M ≃ₗ[R] M) x =
+      e.symm ((g : M' ≃ₗ[R] M') (e x)) := by
+  simp [LinearEquiv.isometryGroupCongrOfSMul]
+
+end Similitude
 
 variable (B) in
 /-- Conjugation by the identity is the identity of the isometry group. -/
