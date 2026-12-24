@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.BoundaryTime
 import TauCeti.Geometry.Contact.Flat
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.RegularValue
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reeb.Liouville
@@ -412,16 +411,10 @@ theorem exists_periodic_hamiltonianVectorField_iff_reebVectorField [FiniteDimens
     have hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField :=
       isMIntegralCurve_globalFlow _ _ s₀
     -- Integral curves of `X_ρ` in the flow-out are unique, since `ρ` is smooth there.
-    have heq : δ = fun u ↦ flowOf Z (Real.log c) (ι (γ (-u))) := by
-      refine funext fun u ↦ ((isMIntegralCurve_iff_isMIntegralCurveOn.1 hδ).eqOn_of_isPreconnected
-        (isMIntegralCurve_iff_isMIntegralCurveOn.1 (hcurve hγ)) isPreconnected_univ (mem_univ 0)
-        (fun u _ ↦ ?_) (by simp only [neg_zero, γ, Flow.map_zero_apply, hs₀])) (mem_univ u)
-      have hH : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (1 + 1)
-          (Function.uncurry fun _ : ℝ ↦ liouvilleFlowOutRadius Z V) ((0 : ℝ), δ u) :=
-        ((h.contMDiffAt_liouvilleFlowOutRadius hZ hc hι hιs hιV hdim (hδc u).1).of_le
-          (by simp)).comp ((0 : ℝ), δ u) contMDiffAt_snd
-      exact (h.isNondegenerate.contMDiffAt_hamiltonianVectorField_uncurry (by simp) hH).comp (δ u)
-        (contMDiffAt_const.prodMk contMDiffAt_id)
+    have heq : δ = fun u ↦ flowOf Z (Real.log c) (ι (γ (-u))) :=
+      h.isNondegenerate.eq_of_isMIntegralCurve_hamiltonianVectorField (t₀ := 0)
+        (fun u ↦ (h.contMDiffAt_liouvilleFlowOutRadius hZ hc hι hιs hιV hdim (hδc u).1).of_le
+          (by simp)) hδ (hcurve hγ) (by simp only [neg_zero, γ, Flow.map_zero_apply, hs₀])
     refine ⟨γ, hγ, fun u ↦ ?_⟩
     -- `(t, s) ↦ ψ_t(ι s)` is injective, so the periodicity of `δ` passes to `γ`.
     have hu := hδT (-(u + T))

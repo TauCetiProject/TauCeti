@@ -190,7 +190,9 @@ theorem mul_deriv_sub_liouvilleSlopeProfile_le (hR : R₀ < R) (ha : 0 ≤ a) {s
     rw [deriv_liouvilleSlopeProfile]
     exact mul_le_mul_of_nonneg_left (mul_le_of_le_one_right ha (Real.smoothTransition.le_one _)) hs
   rcases le_total s R with hsR | hsR
-  · have := liouvilleSlopeProfile_def (R₀ := R₀) (R := R) (a := a) s ▸ hG _
+  · have : 0 ≤ liouvilleSlopeProfile R₀ R a s := by
+      rw [liouvilleSlopeProfile_def]
+      exact hG _
     nlinarith
   · rw [liouvilleSlopeProfile_of_ge hR hsR]
     linarith [hG 1]
