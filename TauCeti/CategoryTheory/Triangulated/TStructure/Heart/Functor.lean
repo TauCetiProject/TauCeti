@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
-public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.HomEquiv
+public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Basic
 public import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 
 /-!
@@ -206,6 +206,9 @@ variable (T₁ : C ⥤ D) (T₂ : D ⥤ E) [T₁.CommShift ℤ] [T₁.IsTriangul
 induced by the canonical morphism `T₁ X ⟶ H⁰ (T₁ X)`. -/
 noncomputable def heartFunctorCompIsoOfRightTExact [T₁.RightTExact t₁ t₂] [T₂.RightTExact t₂ t₃] :
     (T₁ ⋙ T₂).heartFunctor t₁ t₃ ≅ T₁.heartFunctor t₁ t₂ ⋙ T₂.heartFunctor t₂ t₃ :=
+  -- The two sides agree with this whiskered isomorphism up to definitional equality:
+  -- `(t₂.le 0).lift F _ ⋙ (t₂.le 0).ι` unfolds to `F`, and composition of functors is
+  -- associative by `rfl`.
   isoWhiskerLeft ((t₂.le 0).lift (t₁.heart.ι ⋙ T₁) fun X ↦ (T₁.isLE_obj t₁ t₂ X.obj 0).le)
     (T₂.homologyZeroCompIsoOfRightTExact t₂ t₃)
 
@@ -221,6 +224,9 @@ lemma heartFunctorCompIsoOfRightTExact_hom_app [T₁.RightTExact t₁ t₂] [T�
 induced by the canonical morphism `H⁰ (T₁ X) ⟶ T₁ X`. -/
 noncomputable def heartFunctorCompIsoOfLeftTExact [T₁.LeftTExact t₁ t₂] [T₂.LeftTExact t₂ t₃] :
     T₁.heartFunctor t₁ t₂ ⋙ T₂.heartFunctor t₂ t₃ ≅ (T₁ ⋙ T₂).heartFunctor t₁ t₃ :=
+  -- The two sides agree with this whiskered isomorphism up to definitional equality:
+  -- `(t₂.ge 0).lift F _ ⋙ (t₂.ge 0).ι` unfolds to `F`, and composition of functors is
+  -- associative by `rfl`.
   isoWhiskerLeft ((t₂.ge 0).lift (t₁.heart.ι ⋙ T₁) fun X ↦ (T₁.isGE_obj t₁ t₂ X.obj 0).ge)
     (T₂.homologyZeroCompIsoOfLeftTExact t₂ t₃)
 
