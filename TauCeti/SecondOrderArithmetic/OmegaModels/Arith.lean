@@ -156,9 +156,9 @@ theorem union_mem_ARITH {X Y : Set ℕ} (hX : X ∈ ARITH) (hY : Y ∈ ARITH) : 
   mem_ARITH_of_turingReducible (join_mem_ARITH hX hY) Set.union_turingReducible_join
 
 /-- `ARITH` is closed under binary intersection. -/
-theorem inter_mem_ARITH {X Y : Set ℕ} (hX : X ∈ ARITH) (hY : Y ∈ ARITH) : X ∩ Y ∈ ARITH := by
-  simpa [Set.compl_union] using
-    compl_mem_ARITH_iff.2 (union_mem_ARITH (compl_mem_ARITH_iff.2 hX) (compl_mem_ARITH_iff.2 hY))
+theorem inter_mem_ARITH {X Y : Set ℕ} (hX : X ∈ ARITH) (hY : Y ∈ ARITH) : X ∩ Y ∈ ARITH :=
+  mem_ARITH_of_turingReducible (join_mem_ARITH hX hY)
+    (Set.turingReducible_join_left.inter_oracle Set.turingReducible_join_right)
 
 /-- By Post's theorem, `X ∈ ARITH` iff `X` is `Δ⁰ₙ` for some `n : ℕ`. -/
 theorem mem_ARITH_iff_exists_isDelta {X : Set ℕ} :
