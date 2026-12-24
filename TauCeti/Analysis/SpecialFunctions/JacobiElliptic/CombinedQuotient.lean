@@ -130,6 +130,13 @@ theorem theta_undef (p : JacobiLetter) {τ : ℂ} (hτ : τ.im ≤ 0) (z : ℂ) 
   · exact jacobiThetaThree_undef z hτ
   · exact jacobiThetaFour_undef z hτ
 
+/-- The normalizing constants vanish for `τ.im ≤ 0`. -/
+theorem thetaConst_undef (p : JacobiLetter) {τ : ℂ} (hτ : τ.im ≤ 0) : p.thetaConst τ = 0 := by
+  by_cases hp : p = .s
+  · subst p
+    simp [jacobiThetaOne_undef _ hτ]
+  · rw [thetaConst_of_ne_s hp, theta_undef p hτ]
+
 end JacobiLetter
 
 /-- **Carlson's combined theta function** (DLMF 20.11.6–20.11.8),
@@ -144,6 +151,11 @@ theorem combinedTheta_def (p q : JacobiLetter) (z τ : ℂ) : combinedTheta p q 
   (rfl)
 
 variable {z τ : ℂ}
+
+/-- Carlson's combined theta function vanishes for `τ.im ≤ 0`. -/
+theorem combinedTheta_undef (p q : JacobiLetter) (hτ : τ.im ≤ 0) (z : ℂ) :
+    combinedTheta p q z τ = 0 := by
+  rw [combinedTheta_def, q.thetaConst_undef hτ, zero_mul, zero_div]
 
 /-- `φ_{p,q} = 1/φ_{q,p}` (DLMF 20.11.9), including at the zeros of the theta functions. -/
 theorem combinedTheta_swap (p q : JacobiLetter) (z τ : ℂ) :
@@ -218,7 +230,7 @@ theorem jacobiGlaisherTau_jacobiThetaThree_zero_sq_mul (p q : JacobiLetter) (τ 
 @[simp] theorem combinedTheta_n_s_pi_div_two (τ : ℂ) :
     combinedTheta .n .s (π / 2) τ = jacobiThetaThree 0 τ ^ 2 := by
   rcases le_or_gt τ.im 0 with hτ | hτ
-  · simp [combinedTheta_def, jacobiThetaThree_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  · rw [combinedTheta_undef _ _ hτ, jacobiThetaThree_undef _ hτ, zero_pow (by decide)]
   have h2 := jacobiThetaTwo_zero_ne_zero hτ
   have h4 := jacobiThetaFour_zero_ne_zero hτ
   simp only [combinedTheta_def, JacobiLetter.thetaConst_s, JacobiLetter.thetaConst_n,
