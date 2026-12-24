@@ -173,6 +173,13 @@ theorem pullCount_succ :
     pullCount a (t + 1) ω = pullCount a t ω + if (ω t).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, pullCount_eq_phaseCount, phaseCount_succ (Nat.zero_le t)]
 
+variable (a ω) in
+/-- The pull count does not decrease from one round to a later one. -/
+theorem pullCount_mono : Monotone fun t ↦ pullCount a t ω :=
+  monotone_nat_of_le_succ fun t ↦ by
+    rw [pullCount_succ]
+    exact Nat.le_add_right _ _
+
 /-- The pull count is the number of rounds `s < t` that play the arm `a`. -/
 theorem pullCount_eq_sum : pullCount a t ω = ∑ s ∈ range t, if (ω s).1 = a then 1 else 0 := by
   rw [pullCount_eq_phaseCount, phaseCount_def, card_filter, range_eq_Ico]
