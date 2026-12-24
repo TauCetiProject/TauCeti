@@ -56,9 +56,10 @@ variable {G ι : Type*} (X : Type u) [Group G] [MulAction G X] [TopologicalSpace
   {H : ι → Subgroup G}
 
 /-- **A space with a continuous group action is the inverse limit of its orbit spaces.** Let `G`
-act continuously on a T0 space `X`, and let `H` be a monotone codirected family of open subgroups of
-`G`, at least one of them compact, such that every neighbourhood of `1` contains one. Then `X` is
-the limit of the tower of the orbit spaces `X ⧸ H i`. -/
+have separately continuous multiplication and act continuously on a T0 space `X`, and let `H` be a
+monotone codirected family of open subgroups of `G`, at least one of them compact, such that every
+neighbourhood of `1` contains one. Then `X` is the limit of the tower of the orbit spaces
+`X ⧸ H i`. -/
 noncomputable def isLimitLevelTowerCone [IsCodirectedOrder ι] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [ContinuousSMul G X] [T0Space X] (hmono : Monotone H)
     (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))

@@ -63,9 +63,9 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
-/-- **The topology of a group is induced from its coset spaces by small subgroups.** If every
-neighbourhood of `1` contains one of the subgroups `H i`, then the map from `G` to the product of
-the coset spaces `G ⧸ H i` is inducing. -/
+/-- **The topology of a group is induced from its coset spaces by small subgroups.** If the
+multiplication of `G` is continuous and every neighbourhood of `1` contains one of the subgroups
+`H i`, then the map from `G` to the product of the coset spaces `G ⧸ H i` is inducing. -/
 theorem isInducing_pi_quotientGroupMk [ContinuousMul G] {ι : Type*} {H : ι → Subgroup G}
     (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) :
     IsInducing fun (g : G) i ↦ (g : G ⧸ H i) := by
@@ -88,10 +88,11 @@ section Family
 
 variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
 
-/-- **Compatible cosets come from a group element.** Let `H` be a monotone codirected family of open
-subgroups of `G`, at least one of them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a
-representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Neither
-compactness of `G` nor normality of the subgroups is assumed. -/
+/-- **Compatible cosets come from a group element.** Let the multiplication of `G` be separately
+continuous, and let `H` be a monotone codirected family of open subgroups of `G`, at least one of
+them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a representative of `x i`
+represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Neither compactness of `G` nor
+normality of the subgroups is assumed. -/
 theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
     (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
     (x : ∀ i, G ⧸ H i)
@@ -108,8 +109,8 @@ theorem exists_forall_quotientGroupMk_eq [SeparatelyContinuousMul G] (hmono : Mo
   exact (Setoid.map_of_le_mk _ g).trans (hx hij g hg)
 
 /-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
-family of open subgroups of a T0 group `G`, at least one of them compact, such that every
-neighbourhood of `1` contains one. Then every compatible family of continuous maps
+family of open subgroups of a T0 group `G` with continuous multiplication, at least one of them
+compact, such that every neighbourhood of `1` contains one. Then every compatible family of continuous maps
 `φ i : S → G ⧸ H i` comes from a unique continuous map `S → G`. -/
 theorem existsUnique_continuousMap_forall_quotientGroupMk_eq [ContinuousMul G] [T0Space G]
     (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι}

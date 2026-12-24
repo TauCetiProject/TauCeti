@@ -96,10 +96,10 @@ end Points
 
 variable [Preorder ι] [IsCodirectedOrder ι]
 
-/-- **A compatible family of orbits comes from a point.** Let `H` be a monotone codirected family
-of open subgroups of `G`, at least one of them compact. Then every family of orbits
-`φ i ∈ X ⧸ H i` compatible with the projections is the family of orbits of some point of `X`. There
-is no topology on `X`. -/
+/-- **A compatible family of orbits comes from a point.** Let the multiplication of `G` be separately
+continuous, and let `H` be a monotone codirected family of open subgroups of `G`, at least one of
+them compact. Then every family of orbits `φ i ∈ X ⧸ H i` compatible with the projections is the
+family of orbits of some point of `X`. There is no topology on `X`. -/
 theorem exists_forall_mk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
     (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G))
     (φ : ∀ i, MulAction.orbitRel.Quotient (H i) X)
@@ -139,10 +139,11 @@ theorem exists_forall_mk_eq [SeparatelyContinuousMul G] (hmono : Monotone H)
 
 variable [TopologicalSpace X]
 
-/-- **The universal property of the tower of orbit spaces.** Let `G` act continuously on a T0 space
-`X`, and let `H` be a monotone codirected family of open subgroups of `G`, at least one of them
-compact, such that every neighbourhood of `1` contains one. Then every compatible family of
-continuous maps `φ i : S → X ⧸ H i` comes from a unique continuous map `S → X`. -/
+/-- **The universal property of the tower of orbit spaces.** Let `G` have separately continuous
+multiplication and act continuously on a T0 space `X`, and let `H` be a monotone codirected family
+of open subgroups of `G`, at least one of them compact, such that every neighbourhood of `1`
+contains one. Then every compatible family of continuous maps `φ i : S → X ⧸ H i` comes from a
+unique continuous map `S → X`. -/
 theorem existsUnique_continuousMap_forall_mk_eq [SeparatelyContinuousMul G] [ContinuousSMul G X]
     [T0Space X] (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι}
     (hcomp : IsCompact (H i₀ : Set G)) (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s)

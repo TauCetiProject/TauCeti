@@ -22,12 +22,14 @@ of the levels `g (H i) g⁻¹`.
 Two results on the tower need further hypotheses, which are stated there:
 
 * `TauCeti.isLimitLevelTowerCone`, in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit`: the
-  cone is a limit cone if the action is continuous, `X` is T0, and the levels are a codirected
-  family of open subgroups, one of them compact, which is a neighbourhood basis of `1`.
+  cone is a limit cone if `G` has separately continuous multiplication, the action is continuous,
+  `X` is T0, and the levels are a codirected family of open subgroups, one of them compact, which is
+  a neighbourhood basis of `1`.
 * `TauCeti.isFiniteCover_levelTower_map`, in
   `TauCeti.Topology.Algebra.GroupAction.LevelTower.Covering`: a transition map `X ⧸ H i → X ⧸ H j`
-  is a finite cover if `X` is Hausdorff, `H j` is compact and acts continuously, and `H i` is open
-  in `H j` and contains the stabilizers in `H j` of all points.
+  is a finite cover if `X` is Hausdorff, `H j` is compact with separately continuous multiplication
+  and acts continuously, and `H i` is open in `H j` and contains the stabilizers in `H j` of all
+  points.
 
 ## Main definitions
 
