@@ -984,6 +984,17 @@ lemma corners_def (τ : Δ[1] ⊗ Δ[1] ⟶ C) :
     corners τ = boundary.descOne (vertex τ 1 0) (vertex τ 0 1) :=
   (rfl)
 
+/-- The corners of a square are `a` and `b` exactly when its vertices `(1, 0)` and `(0, 1)` are. -/
+lemma corners_eq_descOne_iff {τ : Δ[1] ⊗ Δ[1] ⟶ C} {a b : C _⦋0⦌} :
+    corners τ = boundary.descOne a b ↔ vertex τ 1 0 = a ∧ vertex τ 0 1 = b := by
+  refine ⟨fun h ↦ ?_, fun ⟨ha, hb⟩ ↦ by rw [corners_def, ha, hb]⟩
+  rw [corners_def] at h
+  have h₁ := congr(boundary.ι 1 ≫ $h)
+  have h₀ := congr(boundary.ι 0 ≫ $h)
+  rw [boundary.ι_one_comp_descOne, boundary.ι_one_comp_descOne] at h₁
+  rw [boundary.ι_zero_comp_descOne, boundary.ι_zero_comp_descOne] at h₀
+  exact ⟨yonedaEquiv.symm.injective h₁, yonedaEquiv.symm.injective h₀⟩
+
 /-! ### The diagonal square of an edge -/
 
 /-- The *diagonal square* `(a, b) ↦ f (a ⊓ b)` of an edge `f : y ⟶ x`, the composite of `f` with

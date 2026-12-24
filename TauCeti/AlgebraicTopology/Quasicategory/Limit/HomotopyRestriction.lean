@@ -13,11 +13,11 @@ import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 # Natural transformations to a limit cone
 
 Let `C` be a quasicategory. A natural transformation between maps `K ⟶ C` is a homotopy, and two of
-them have the same class when they define the same morphism in the homotopy category of
-`Fun(K, C)`. This file shows that the class of a natural transformation whose target is a limit cone
-is determined by its restriction to the diagram: restriction has the right lifting property against
-`∂Δ[2] ⟶ Δ[2]`, for triangles with the given endpoints, and so an equality of classes lifts
-(`SSet.HomotopyCategory.homMk_eq_of_lift`).
+them have the same class when they define the same morphism in the homotopy category of `Fun(K, C)`.
+This file shows that the class of a natural transformation whose target is a limit cone is
+determined by the class of its restriction to the diagram: restriction has the right lifting
+property against `∂Δ[2] ⟶ Δ[2]`, for triangles with the given endpoints, and so an equality of
+classes lifts (`SSet.HomotopyCategory.homMk_eq_of_lift`).
 
 ## Main results
 
@@ -40,8 +40,8 @@ open HomotopyCategory Subcomplex
 
 variable {K C : SSet.{u}}
 
-/-- **A natural transformation to a limit cone is determined by its restriction to the diagram.**
--/
+/-- **The class of a natural transformation to a limit cone is determined by the class of its
+restriction to the diagram.** -/
 theorem slice.IsLimit.toHom_eq_of_precomp_inr [Quasicategory C] {q : K ⟶ C} {d : (slice q) _⦋0⦌}
     (hd : slice.IsLimit q d) {f g : join Δ[0] K ⟶ C} (hg : (slice.objEquiv d).val = g)
     {H H' : Homotopy f g}

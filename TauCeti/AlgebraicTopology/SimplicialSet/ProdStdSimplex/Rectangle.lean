@@ -105,6 +105,16 @@ lemma vertex_face_one_one {C : SSet.{u}} (p : Δ[2] ⊗ Δ[1] ⟶ C) (b : Fin 2)
   have h : (1 : Fin 3).succAbove 1 = (0 : Fin 3).succAbove 1 := by decide
   rw [vertex_face, vertex_face, h]
 
+/-- The outer and the left square of the rectangle `Δ[2] ⊗ Δ[1]` have the same left points. -/
+lemma face_one_app_point_zero (b : Fin 2) :
+    (face.{u} 1).app _ (square.point 0 b) = (face 2).app _ (square.point 0 b) := by
+  simpa only [Category.comp_id, ← square.app_point] using vertex_face_one_zero (𝟙 _) b
+
+/-- The outer and the right square of the rectangle `Δ[2] ⊗ Δ[1]` have the same right points. -/
+lemma face_one_app_point_one (b : Fin 2) :
+    (face.{u} 1).app _ (square.point 1 b) = (face 0).app _ (square.point 1 b) := by
+  simpa only [Category.comp_id, ← square.app_point] using vertex_face_one_one (𝟙 _) b
+
 /-- If the right square of a rectangle is the transpose of `τ`, its outer square has the same final
 vertex as `τ`. -/
 lemma vertex_face_one_one_one {C : SSet.{u}} {p : Δ[2] ⊗ Δ[1] ⟶ C} {τ : Δ[1] ⊗ Δ[1] ⟶ C}

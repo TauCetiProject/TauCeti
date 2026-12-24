@@ -12,12 +12,12 @@ import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 /-!
 # Natural transformations out of initial vertices
 
-A natural transformation between maps `K ⟶ C` of simplicial sets is a homotopy, and two of them
-have the same class when they define the same morphism in the homotopy category of `Fun(K, C)`. For
-a quasicategory `C`, this file shows that the class of a natural transformation is determined by its
-restriction to a subcomplex if its source sends the first vertex of every other simplex to an
-initial vertex: restriction has the right lifting property against `∂Δ[2] ⟶ Δ[2]`, for triangles
-with the given endpoints, and so an equality of classes lifts
+A natural transformation between maps `K ⟶ C` of simplicial sets is a homotopy, and two of them have
+the same class when they define the same morphism in the homotopy category of `Fun(K, C)`. For a
+quasicategory `C`, this file shows that the class of a natural transformation is determined by the
+class of its restriction to a subcomplex if its source sends the first vertex of every other simplex
+to an initial vertex: restriction has the right lifting property against `∂Δ[2] ⟶ Δ[2]`, for
+triangles with the given endpoints, and so an equality of classes lifts
 (`SSet.HomotopyCategory.homMk_eq_of_lift`).
 
 ## Main results
@@ -44,9 +44,9 @@ open HomotopyCategory Subcomplex
 
 variable {K C : SSet.{u}}
 
-/-- A natural transformation `f ⟶ g` of maps `K ⟶ C` is determined by its restriction to a
-subcomplex `S` of `K` when `f` sends the first vertex of every simplex outside `S` to an initial
-vertex. -/
+/-- The class of a natural transformation `f ⟶ g` of maps `K ⟶ C` is determined by the class of its
+restriction to a subcomplex `S` of `K` when `f` sends the first vertex of every simplex outside `S`
+to an initial vertex. -/
 theorem Homotopy.toHom_eq_of_precomp_ι [Quasicategory C] (S : K.Subcomplex)
     {f g : K ⟶ C}
     (hS : ∀ ⦃n : ℕ⦄ (σ : K _⦋n⦌), σ ∉ S.obj _ →
@@ -86,9 +86,9 @@ theorem Homotopy.toHom_eq_of_isTerminal (hK : Limits.IsTerminal K) (v : K _⦋0�
   have : (mapHomotopyCategory (evalAt v C)).Faithful := Functor.Faithful.of_comp_eq hF
   exact (mapHomotopyCategory (evalAt v C)).map_injective ((homMk_component_eq_iff H H' v).1 h)
 
-/-- A natural transformation `f ⟶ g` of maps `K ⟶ C` is determined by its component at a vertex `v`
-when `f` sends the first vertex of every simplex, other than the degenerate simplices at `v`, to an
-initial vertex. -/
+/-- The class of a natural transformation `f ⟶ g` of maps `K ⟶ C` is determined by the class of its
+component at a vertex `v` when `f` sends the first vertex of every simplex, other than the
+degenerate simplices at `v`, to an initial vertex. -/
 theorem Homotopy.toHom_eq_of_homMk_component_eq [Quasicategory C] (v : K _⦋0⦌) {f g : K ⟶ C}
     (hv : ∀ ⦃n : ℕ⦄ (σ : K _⦋n⦌), σ ≠ K.map (SimplexCategory.const ⦋n⦌ ⦋0⦌ 0).op v →
       C.IsInitialVertex (f.app _ (K.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ 0).op σ)))

@@ -234,6 +234,17 @@ noncomputable def suspensionIsoOfIsPushoutSquare {τ : Δ[1] ⊗ Δ[1] ⟶ C}
     suspensionObjIso ho ((square.isInitialVertex_toUnder_iff h).2 hτ) ≪≫
       eqToIso (by rw [square.π_toUnder h])
 
+/-- The suspension isomorphism of a pushout square `τ` with both corners `o` is the isomorphism
+`SSet.HomotopyCategory.suspensionObjIso` of the cocone underlying `τ`, up to the equalities between
+the vertices of `τ` and those of its cone and cocone. -/
+lemma suspensionIsoOfIsPushoutSquare_def {τ : Δ[1] ⊗ Δ[1] ⟶ C}
+    (h : square.corners τ = boundary.descOne o o) (hτ : IsPushoutSquare τ) :
+    suspensionIsoOfIsPushoutSquare ho h hτ =
+      eqToIso (by rw [square.π_toSlice h]) ≪≫
+        suspensionObjIso ho ((square.isInitialVertex_toUnder_iff h).2 hτ) ≪≫
+          eqToIso (by rw [square.π_toUnder h]) :=
+  (rfl)
+
 /-- A pullback square with both corners `o` exhibits its vertex `(0, 0)` as the loop object of its
 vertex `(1, 1)`. -/
 noncomputable def loopIsoOfIsPullbackSquare {τ : Δ[1] ⊗ Δ[1] ⟶ C}

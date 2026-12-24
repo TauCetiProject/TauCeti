@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Pasting
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Square
-import all TauCeti.AlgebraicTopology.Quasicategory.Stable.Suspension
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.SquareHomotopy
 import TauCeti.CategoryTheory.EqToHom
 
@@ -54,15 +53,6 @@ variable {C : SSet.{u}}
 
 /-! ### Natural transformations and the suspension -/
 
-private lemma vertex_eq_of_corners {τ : Δ[1] ⊗ Δ[1] ⟶ C} {a b : C _⦋0⦌}
-    (h : corners τ = boundary.descOne a b) : vertex τ 1 0 = a ∧ vertex τ 0 1 = b := by
-  rw [corners_def] at h
-  have h₁ := congr(boundary.ι 1 ≫ $h)
-  have h₀ := congr(boundary.ι 0 ≫ $h)
-  rw [boundary.ι_one_comp_descOne, boundary.ι_one_comp_descOne] at h₁
-  rw [boundary.ι_zero_comp_descOne, boundary.ι_zero_comp_descOne] at h₀
-  exact ⟨yonedaEquiv.symm.injective h₁, yonedaEquiv.symm.injective h₀⟩
-
 namespace HomotopyCategory
 
 variable [Quasicategory C] [IsStable C] {o : C _⦋0⦌} (ho : C.IsZeroVertex o)
@@ -91,7 +81,7 @@ theorem suspension_map_comp_suspensionIsoOfIsPushoutSquare_hom {τ τ' : Δ[1] �
   have h₁' : homMk (H'.vertexComponent 1 1) = homMk (H.vertexComponent 1 1) := by
     rw [h₁, hψ]
     exact TauCeti.eqToHom_conjugate_cancel _ _ _
-  obtain ⟨hv₁, hv₀⟩ := vertex_eq_of_corners h
+  obtain ⟨hv₁, hv₀⟩ := corners_eq_descOne_iff.1 h
   have h₀' := hp'.homMk_vertexComponent_eq (hv₁ ▸ ho.isInitialVertex) (hv₀ ▸ ho.isInitialVertex)
     h₁' 0 0
   rw [← h₀', ← h₁', h₀, h₁]
@@ -100,6 +90,8 @@ theorem suspension_map_comp_suspensionIsoOfIsPushoutSquare_hom {τ τ' : Δ[1] �
   have e := (suspension ho).eqToHom_conjugate_map_conjugate (congrArg mk (π_toSlice h).symm)
     (congrArg mk (π_toSlice h').symm) rfl rfl ((mapHomotopyCategory (slice.π _)).map φ)
   rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id] at e
+  rw [suspensionIsoOfIsPushoutSquare_def, suspensionIsoOfIsPushoutSquare_def]
+  simp only [Iso.trans_hom, eqToIso.hom]
   exact (congrArg (· ≫ _) e).trans ((TauCeti.eqToHom_conjugate_square _
     (congrArg (suspension ho).obj (congrArg mk (π_toSlice h').symm))
     (congrArg mk (π_toUnder h').symm) (congrArg mk (π_toUnder h).symm) _ _ _ _).2 key)
@@ -125,17 +117,6 @@ theorem exists_homotopy [Quasicategory C] (hs : IsCofiberSquare f σ)
     (h₀ ▸ hs.isZeroVertex.isTerminalVertex) hs.edgeFst_zero_edge hf' h₀ h₀' K
 
 variable [Quasicategory C] [IsStable C] {τ τ' : Δ[1] ⊗ Δ[1] ⟶ C}
-
-/-- The three squares of a rectangle share their extreme points. -/
-private lemma rectangle_face_app_point :
-    (rectangle.face.{u} 1).app _ (point 0 0) = (rectangle.face 2).app _ (point 0 0) ∧
-      (rectangle.face.{u} 1).app _ (point 1 1) = (rectangle.face 0).app _ (point 1 1) := by
-  have h (a b : Fin 2) (i : Fin 3) : (rectangle.face.{u} i).app _ (point a b) =
-      yonedaEquiv (lift (stdSimplex.δ a.rev ≫ stdSimplex.δ i) (stdSimplex.δ b.rev)) := by
-    rw [← yonedaEquiv_lift_δ_rev, ← yonedaEquiv_comp, rectangle.face_def, lift_map,
-      Category.comp_id]
-  refine ⟨?_, ?_⟩ <;> rw [h, h] <;> congr 2
-  exact (stdSimplex.δ_comp_δ (i := (1 : Fin 2)) (j := 1) le_rfl).symm
 
 omit [IsStable C] in
 /-- Natural transformations `H` and `T` of the left squares and of the transposed right squares of
@@ -169,11 +150,11 @@ private lemma exists_homotopy_outer {p p' : Δ[2] ⊗ Δ[1] ⟶ C} (hp₁ : rect
   refine ⟨O, ?_, ?_⟩
   · rw [O.vertexComponent_edge, H.vertexComponent_edge,
       ← R.component_edge_eq_of_whiskerRight_comp O _ (R.precomp_h _).symm rfl,
-      R.component_edge_eq_of_whiskerRight_comp H₂ _ hR₂ rectangle_face_app_point.1.symm,
+      R.component_edge_eq_of_whiskerRight_comp H₂ _ hR₂ (rectangle.face_one_app_point_zero 0).symm,
       Homotopy.component_edge, Homotopy.component_edge, Homotopy.mk'_h]
   · rw [O.vertexComponent_edge, T.vertexComponent_edge,
       ← R.component_edge_eq_of_whiskerRight_comp O _ (R.precomp_h _).symm rfl,
-      R.component_edge_eq_of_whiskerRight_comp H₀ _ hR₀ rectangle_face_app_point.2.symm]
+      R.component_edge_eq_of_whiskerRight_comp H₀ _ hR₀ (rectangle.face_one_app_point_one 1).symm]
     exact (T.component_edge_eq_of_whiskerRight_comp H₀ (β_ _ _).hom (T.precomp_h _).symm
       (w := point 1 1) (by rw [point_def]; rfl)).symm
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.CompatibleHomotopy
-public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Square
+public import TauCeti.AlgebraicTopology.Quasicategory.Stable
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Square
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Rectangle
 import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
@@ -194,8 +194,8 @@ theorem IsPushoutSquare.exists_homotopy_of_isTerminalVertex {x y x' y' o : C _�
     .mk' L.h (L.h₀.trans (he' σ)) (L.h₁.trans (he' σ'))
   obtain ⟨H, hH, hH'⟩ := hσ.exists_homotopy K' L' (by
     refine (K'.whiskerRight_comp_h (stdSimplex.δ 1)).trans (Eq.trans ?_ hL₀.symm)
-    have hδ : yonedaEquiv (stdSimplex.δ.{u} (1 : Fin 2)) = stdSimplex.obj₀Equiv.symm 0 := by
-      rw [stdSimplex.δ_one_eq_const, yonedaEquiv_const, stdSimplex.obj₀Equiv_symm_apply]
+    have hδ : yonedaEquiv (stdSimplex.δ.{u} (1 : Fin 2)) = stdSimplex.obj₀Equiv.symm 0 :=
+      yonedaEquiv_δ_rev 0
     rw [hδ, ha])
   refine ⟨H, hH, (H.vertexComponent_edge 0 1).trans ?_⟩
   rw [H.component_edge_eq_of_whiskerRight_comp L' _ hH' (lift_const_id_app_vertex 0 1),

@@ -34,8 +34,8 @@ transport along equalities of vertices.
   `SSet.Homotopy.component_edge_of_whiskerRight_comp`: the components of a homotopy are read off
   from its restrictions.
 * `SSet.Homotopy.homMk_map_comp_homMk_component`: the classes of the components are natural.
-* `SSet.Homotopy.homMk_component_eq_iff`: the class of a component is the image of the class of the
-  homotopy under evaluation.
+* `SSet.Homotopy.homMk_component_eq_iff`: the components of two homotopies at `v` have the same
+  class exactly when evaluation at `v` identifies the classes of the homotopies.
 
 ## References
 
@@ -111,6 +111,13 @@ lemma component_edge_of_h_eq (H : Homotopy f f) (h : H.h = fst _ _ ≫ f) (v : K
 lemma component_precomp (H : Homotopy f g) (e : L ⟶ K) (v : L _⦋0⦌) :
     (H.precomp e).component v = H.component (e.app _ v) :=
   Edge.ext (by rw [component_edge, component_edge, precomp_h, lift_whiskerRight_assoc, const_comp])
+
+/-- Composing a homotopy with a map `e : C ⟶ D` applies `e` to its components. -/
+@[simp]
+lemma component_postcomp {D : SSet.{u}} (H : Homotopy f g) (e : C ⟶ D) (v : K _⦋0⦌) :
+    (H.postcomp e).component v = (H.component v).map e :=
+  Edge.ext (by rw [Edge.map_edge, component_edge, component_edge, postcomp_h, ← Category.assoc,
+    yonedaEquiv_comp])
 
 /-- If a homotopy `H` restricts along `j` to the homotopy `H'`, then the components of `H'` are
 those of `H` at the images under `j`. -/
