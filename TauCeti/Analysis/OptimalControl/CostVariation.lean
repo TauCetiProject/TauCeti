@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.OptimalControl.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.CompactControl
 import TauCeti.Topology.MetricSpace.Equicontinuity
 
@@ -138,9 +139,9 @@ theorem exists_pos_abs_cost_sub_cost_sub_le (hU : IsCompact P.U)
   have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := τ) (b := P.T) fun r hr ↦
     hrem r (by rw [uIoc_of_le hτ] at hr; exact Ioc_subset_Icc_self hr)
   have hiz := (hzL.mono_set (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hT)).intervalIntegrable (μ := volume)
-  have hiD := ((integrableOn_Icc_clm_apply_apply hU hDL h.measurable h.mem h.continuousOn
-    (w := fun r ↦ z r - y r) (hz.sub h.continuousOn)).mono_set
-      (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hT)).intervalIntegrable (μ := volume)
+  have hiD := (((integrableOn_Icc_apply_apply hU hDL h.measurable h.mem
+    h.continuousOn).clm_apply_continuousOn (f := fun r ↦ z r - y r) (hz.sub h.continuousOn)
+      isCompact_Icc).mono_set (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hT)).intervalIntegrable (μ := volume)
   rw [intervalIntegral.integral_sub (hiz.sub (h.intervalIntegrable_L ⟨le_rfl, hτ⟩ hT)) hiD,
     intervalIntegral.integral_sub hiz (h.intervalIntegrable_L ⟨le_rfl, hτ⟩ hT),
     abs_of_nonneg (sub_nonneg.2 hτ)] at hI
@@ -257,8 +258,9 @@ private theorem abs_integral_add_sub_mul_le (hU : IsCompact P.U)
       ε * (Dg (ξ P.T) + ∫ r in s..P.T, DL (y r) (α r) (ξ r))| ≤ (C * (P.T - s) + ‖Dg‖) * b := by
   have hT : P.T ∈ Icc s P.T := ⟨hsT, le_rfl⟩
   have hi {w : ℝ → EuclideanSpace ℝ (Fin n)} (hw : ContinuousOn w (Icc s P.T)) :=
-    ((integrableOn_Icc_clm_apply_apply hU hDL h.measurable h.mem h.continuousOn hw).mono_set
-      (uIcc_subset_Icc ⟨le_rfl, hsT⟩ hT)).intervalIntegrable (μ := volume)
+    (((integrableOn_Icc_apply_apply hU hDL h.measurable h.mem
+      h.continuousOn).clm_apply_continuousOn hw isCompact_Icc).mono_set
+        (uIcc_subset_Icc ⟨le_rfl, hsT⟩ hT)).intervalIntegrable (μ := volume)
   have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := s) (b := P.T)
     (f := fun r ↦ DL (y r) (α r) (z r - y r - ε • ξ r)) (C := C * b) fun r hr ↦ by
       rw [uIoc_of_le hsT] at hr
