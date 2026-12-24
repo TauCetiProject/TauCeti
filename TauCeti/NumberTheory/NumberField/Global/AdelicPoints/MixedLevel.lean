@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ProductLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Mixed
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Mixed GL₂ levels on finite adelic points
@@ -38,6 +39,6 @@ theorem comap_mixedLevel_pointsMulEquiv :
   ext x
   simp only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
     mem_mixedLevel_iff, mem_productLevel, finiteLocalProjection_def, pointsMulEquiv_mapValue,
-    coe_proj_toAlgHom]
+    ContinuousAlgHom.toAlgHom_toRingHom]
 
 end IsDedekindDomain.FiniteAdeleRing

@@ -103,14 +103,6 @@ def proj (v : HeightOneSpectrum R) : FiniteAdeleRing R K →A[K] v.adicCompletio
 theorem proj_apply (v : HeightOneSpectrum R) (a : FiniteAdeleRing R K) : proj K v a = a v :=
   (rfl)
 
-/-- Forgetting the algebra structure of the projection gives the same ring homomorphism
-as coercing the continuous algebra homomorphism directly. -/
-theorem coe_proj_toAlgHom (v : HeightOneSpectrum R) :
-    ((proj K v).toAlgHom : FiniteAdeleRing R K →+* v.adicCompletion K) =
-      (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) := by
-  ext x
-  simp only [RingHom.coe_coe, ContinuousAlgHom.coe_coe]
-
 /-- The component at a finite place `v` of the diagonal image of `x ∈ K` in the finite adeles is
 the image of `x` in the completion at `v`. -/
 theorem algebraMap_apply_eq_algebraMap (x : K) (v : HeightOneSpectrum R) :

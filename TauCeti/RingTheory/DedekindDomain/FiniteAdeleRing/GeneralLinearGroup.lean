@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Matrices over the finite adeles, place by place
@@ -111,7 +112,7 @@ theorem commute_of_forall_commute_map_proj {x y : GL ι (FiniteAdeleRing R K)}
       Commute (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) x)
         (GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K) y)) : Commute x y :=
   generalLinearGroup_ext fun v ↦ by
-    rw [AlgHom.toRingHom_eq_coe, coe_proj_toAlgHom, map_mul, map_mul]
+    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom, map_mul, map_mul]
     exact (h v).eq
 
 /-- Two elements of `GL_n(𝔸ᶠ)` **commute when at every place one of them has component `1`**,
@@ -290,7 +291,7 @@ theorem range_ofAdicCompletionGL (v : HeightOneSpectrum R) :
     generalLinearGroup_ext fun u ↦ ?_⟩⟩
   · rintro ⟨g, rfl⟩ u hu
     exact map_proj_ofAdicCompletionGL_of_ne hu g
-  · rw [AlgHom.toRingHom_eq_coe, coe_proj_toAlgHom]
+  · rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom]
     rcases eq_or_ne u v with rfl | hu
     · exact map_proj_ofAdicCompletionGL_self u _
     · rw [map_proj_ofAdicCompletionGL_of_ne hu, hx u hu]

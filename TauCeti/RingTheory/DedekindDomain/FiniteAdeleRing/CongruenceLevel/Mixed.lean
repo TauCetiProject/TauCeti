@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Mixed K₀ and K₁ levels of GL₂ over the finite adeles
@@ -226,7 +227,8 @@ theorem map_pi_mixedLevelFactor :
     simp only [Subgroup.mem_map] at h
     choose k hk he using h
     refine ⟨k, (Subgroup.mem_pi _).mpr fun v _ ↦ hk v, generalLinearGroup_ext fun v ↦ ?_⟩
-    rw [AlgHom.toRingHom_eq_coe, coe_proj_toAlgHom, map_proj_ofLocalIntegralGL, he v]
+    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom,
+      map_proj_ofLocalIntegralGL, he v]
 
 variable {K S₀ S₁ n}
 
