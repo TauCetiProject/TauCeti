@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Measures with log-concave densities: stability, decay and moments
@@ -200,8 +201,7 @@ private theorem exists_forall_le_of_ball_subset (hf : LogConcave f)
     rw [ENNReal.le_div_iff_mul_le (.inl hc) (.inr htop), ← mul_assoc]
     exact hmid
   calc f y = (f y ^ (2⁻¹ : ℝ)) ^ 2 := by
-        rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-        norm_num
+        exact_mod_cast (ENNReal.rpow_inv_natCast_pow two_ne_zero (f y)).symm
     _ ≤ _ := by gcongr
 
 /-- A strict superlevel set `{t < f}`, `t ≠ 0`, of a log-concave function with finite integral is
@@ -213,8 +213,7 @@ private theorem exists_setOf_lt_subset_closedBall (hf : LogConcave f)
   have hfin : μ {x | t < f x} ≠ ∞ := by
     have h := (mul_measure_le_setLIntegral₀ (hS.nullMeasurableSet μ)
       fun x (hx : t < f x) ↦ hx.le).trans (setLIntegral_le_lintegral _ f)
-    exact ((ENNReal.le_div_iff_mul_le (.inl ht) (.inr htop)).2 (by rwa [mul_comm])).trans_lt
-      (ENNReal.div_lt_top htop ht) |>.ne
+    exact (ENNReal.lt_top_of_mul_ne_top_right (ne_top_of_le_ne_top htop h) ht).ne
   have hint : (interior {x | t < f x}).Nonempty :=
     ⟨x₀, interior_mono hball (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)⟩
   exact (isBounded_iff_subset_closedBall x₀).1
@@ -404,8 +403,7 @@ theorem HasLogConcaveDensity.map_affineMap (hμ : μ.HasLogConcaveDensity ρ)
 theorem HasLogConcaveDensity.exists_integrable_exp_mul_norm [IsFiniteMeasure μ]
     (hμ : μ.HasLogConcaveDensity ρ) : ∃ c, 0 < c ∧ Integrable (fun x ↦ Real.exp (c * ‖x‖)) μ := by
   obtain ⟨f, hf, hfc, rfl⟩ := hμ
-  have htop : ∫⁻ x, f x ∂ρ ≠ ∞ := by
-    simpa [withDensity_apply _ MeasurableSet.univ] using measure_ne_top (ρ.withDensity f) .univ
+  have htop : ∫⁻ x, f x ∂ρ ≠ ∞ := isFiniteMeasure_withDensity_iff.1 inferInstance
   rcases eq_or_ne (∫⁻ x, f x ∂ρ) 0 with h0 | h0
   · rw [lintegral_eq_zero_iff hf] at h0
     rw [withDensity_congr_ae h0, withDensity_zero]
@@ -423,18 +421,17 @@ theorem HasLogConcaveDensity.exists_integrable_exp_mul_norm [IsFiniteMeasure μ]
     _ < ∞ := ((integrable_exp_neg_mul_norm ρ (half_pos hb)).const_mul A).lintegral_lt_top
 
 /-- **A finite measure with a log-concave Haar density has moments of every order**: the identity
-is in `Lᵖ` for every finite `p`. -/
+is in `Lᵖ` for every finite `p`.
+
+The proof adapts Mathlib's `ProbabilityTheory.IsGaussian.memLp_id`
+(`Mathlib/Probability/Distributions/Gaussian/Fernique.lean`), with the exponential moment of `‖x‖`
+in place of that of `‖x‖ ^ 2`. -/
 theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConcaveDensity ρ)
     (p : ℝ≥0∞) (hp : p ≠ ∞) : MemLp id p μ := by
   obtain ⟨c, hc, hint⟩ := hμ.exists_integrable_exp_mul_norm
-  have hneg : Integrable (fun x ↦ Real.exp (-c * ‖x‖)) μ := by
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
-    nlinarith [norm_nonneg x]
-  have h0 : (0 : ℝ) ∈ interior (ProbabilityTheory.integrableExpSet (fun x : E ↦ ‖x‖) μ) := by
-    refine interior_mono (fun s hs ↦ ?_) (by rw [isOpen_Ioo.interior_eq]; exact ⟨by linarith, hc⟩ :
-      (0 : ℝ) ∈ interior (Set.Ioo (-c) c))
-    exact ProbabilityTheory.integrable_exp_mul_of_le_of_le hneg hint hs.1.le hs.2.le
+  have hneg := integrable_exp_mul_of_ge (μ := μ) (X := fun x : E ↦ ‖x‖) (-c) 0 (by linarith)
+    (by fun_prop) (.of_forall fun x ↦ norm_nonneg x)
+  have h0 := hneg.Ioo_subset_interior_integrableExpSet hint ⟨neg_lt_zero.2 hc, hc⟩
   lift p to NNReal using hp
   exact (memLp_norm_iff aestronglyMeasurable_id).1
     (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
