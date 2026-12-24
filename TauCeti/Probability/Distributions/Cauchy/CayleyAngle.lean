@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Probability.Distributions.Cauchy
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.MeasureTheory.Measure.CayleyAngle
 
 /-!
 # The Cayley angle of a standard Cauchy variable is uniform
@@ -60,20 +60,21 @@ theorem measurePreserving_coe_cayleyAngle :
     rw [volume_eq_smul_haarAddCircle, smul_smul, ENNReal.inv_mul_cancel hT ENNReal.ofReal_ne_top,
       one_smul]
   have hvol : ∫⁻ θ : AddCircle (2 * π), g θ =
-      ∫⁻ x, ENNReal.ofReal |2 * (1 + x ^ 2)⁻¹| * g (cayleyAngle x) := by
+      ∫⁻ x, ENNReal.ofReal (2 * (1 + x ^ 2)⁻¹) * g (cayleyAngle x) := by
     rw [← (AddCircle.measurePreserving_mk (2 * π) 0).lintegral_comp hg, zero_add,
-      ← restrict_Ioo_eq_restrict_Ioc, ← range_cayleyAngle, ← image_univ,
-      lintegral_image_eq_lintegral_abs_deriv_mul .univ
-        (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn,
-      Measure.restrict_univ]
+      ← restrict_Ioo_eq_restrict_Ioc,
+      ← measurePreserving_cayleyAngle.lintegral_comp (f := fun a : ℝ ↦ g a)
+        (hg.comp (AddCircle.continuous_mk' _).measurable),
+      lintegral_withDensity_eq_lintegral_mul (g := fun x ↦ g (cayleyAngle x)) _ (by fun_prop)
+        (hg.comp hmeas)]
+    simp only [Pi.mul_apply]
   rw [lintegral_map hg hmeas, cauchyMeasure_of_scale_ne_zero 0 one_ne_zero,
     lintegral_withDensity_eq_lintegral_mul (g := fun x ↦ g (cayleyAngle x)) _
       (measurable_cauchyPDF 0 1) (hg.comp hmeas), hhaar, lintegral_smul_measure, hvol, smul_eq_mul,
     ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hT)]
   refine lintegral_congr fun x ↦ ?_
   rw [Pi.mul_apply, ← mul_assoc, ← ENNReal.ofReal_inv_of_pos Real.two_pi_pos,
-    ← ENNReal.ofReal_mul (by positivity), cauchyPDF_def, cauchyPDFReal_def,
-    abs_of_pos (by positivity)]
+    ← ENNReal.ofReal_mul (by positivity), cauchyPDF_def, cauchyPDFReal_def]
   congr 2
   rw [sub_zero, NNReal.coe_one]
   field_simp
