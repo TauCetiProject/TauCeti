@@ -36,9 +36,8 @@ theorem comp_eq_zero_of_commSq
     (h : CommSq (fst G.X N.X) (rightTranslationAlong i.hom.hom) q.hom.hom q.hom.hom) :
     i ≫ q = 0 := by
   apply Grp.hom_ext
-  have hw := congrArg (lift (1 : N.X ⟶ G.X) (𝟙 N.X) ≫ ·) h.w
-  simp only [← Category.assoc, lift_fst, lift_comp_rightTranslationAlong, one_mul] at hw
-  simpa [Hom.one_def] using hw.symm
+  simpa [Hom.one_def] using
+    comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i.hom.hom q.hom.hom h.w.symm
 
 /-- The subgroup in a torsor kernel-pair square is the categorical kernel of the
 projection. -/

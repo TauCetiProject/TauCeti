@@ -39,12 +39,12 @@ change: the pullback of a quotient is a quotient of the pulled-back curve
 (`SubgroupQuotient.baseChange`), and every quotient of the pulled-back curve is uniquely isomorphic
 to it (`SubgroupQuotient.baseChangeIso`).
 
-If `C` is a finite locally free closed subgroup scheme killed by some `N > 0`, a quotient exists
-(`quotientOfSubgroup`): the multiplication map `[N]` is finite and invariant under translation by
+If `C` is a finite locally free closed subgroup scheme killed by some `n ≠ 0`, a quotient exists
+(`quotientOfSubgroup`): the multiplication map `[n]` is finite and invariant under translation by
 `C`, and the invariant functions relative to its target give the quotient scheme. By Deligne's
-theorem (`TauCeti.GroupScheme.pow_eq_one_of_finrank_of_mono`) such an `N` always exists when `C` has
-constant rank, namely the rank itself. Multiplication by any `N` that kills `C` factors through the
-quotient (`SubgroupQuotient.factorMulBy`), and where `N` is invertible the projection is étale
+theorem (`TauCeti.GroupScheme.pow_eq_one_of_finrank_of_mono`) such an `n` always exists when `C` has
+constant rank, namely the rank itself. Multiplication by any `n` that kills `C` factors through the
+quotient (`SubgroupQuotient.factorMulBy`), and where `n` is invertible the projection is étale
 (`SubgroupQuotient.etale_π`).
 
 ## References
@@ -68,7 +68,7 @@ variable {S : Scheme.{u}} (E : EllipticCurveGeom S) (I : E.carrier.IdealSheafDat
 /-- An fppf quotient, over the base, of an elliptic curve by translations along the closed subscheme
 cut out by `I`: a finite locally free surjection whose kernel pair is the translation relation. It
 is unique up to unique isomorphism (`SubgroupQuotient.existsUnique_iso`), and it exists when `I`
-cuts out a finite locally free subgroup scheme killed by some `N > 0` (`quotientOfSubgroup`). -/
+cuts out a finite locally free subgroup scheme killed by some `n ≠ 0` (`quotientOfSubgroup`). -/
 structure SubgroupQuotient where
   /-- The scheme of cosets. -/
   carrier : Scheme.{u}
@@ -95,20 +95,25 @@ attribute [instance] SubgroupQuotient.isFinite SubgroupQuotient.flat SubgroupQuo
 
 attribute [reassoc (attr := simp)] SubgroupQuotient.π_structureMap
 
-variable {E I} {N : ℕ}
+variable {E I} {n : ℤ}
 
-/-- A chosen scheme of orbits of a finite locally free closed subgroup scheme killed by `N > 0`:
+/-- A chosen scheme of orbits of a finite locally free closed subgroup scheme killed by `n ≠ 0`:
 the quotient of `TauCeti.GroupScheme.exists_quotient_of_comp_eq_one` for the finite homomorphism
-`[N]`. -/
-noncomputable def quotientOfSubgroup [NeZero N]
+`[n]`. -/
+noncomputable def quotientOfSubgroup [NeZero n]
     (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk I.subschemeι :
         Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
-    [IsFinite (I.subschemeι ≫ E.structureMap)] [Flat (I.subschemeι ≫ E.structureMap)]
+    [Flat (I.subschemeι ≫ E.structureMap)]
     [LocallyOfFinitePresentation (I.subschemeι ≫ E.structureMap)]
-    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     E.SubgroupQuotient I := by
-  have := E.isFinite_mulBy_left (Int.natCast_ne_zero.mpr (NeZero.ne N))
+  have := E.isFinite_mulBy_left (NeZero.ne n)
+  -- `C ⟶ S` is finite, since followed by the zero section it is the restriction of `[n]` to `C`
+  have : IsFinite ((I.subschemeι ≫ E.structureMap) ≫ E.zero) := by
+    rw [Category.assoc, ← h]
+    infer_instance
+  have : IsFinite (I.subschemeι ≫ E.structureMap) := .of_comp _ E.zero
   let i : Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap :=
     Over.homMk I.subschemeι
   have : Mono i := Over.mono_of_mono_left i
@@ -120,7 +125,7 @@ noncomputable def quotientOfSubgroup [NeZero N]
   apply Classical.choice
   obtain ⟨grp, hi⟩ := hI
   obtain ⟨Q, p, -, -, -, hk, hf, hfl, hs, hl⟩ := GroupScheme.exists_quotient_of_comp_eq_one i
-    (E.mulBy N) (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hN)
+    (E.mulBy n) (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr h)
   refine ⟨⟨Q.left, p.left, Q.hom, Over.w p, ?_, hf, hfl, hs, hl⟩⟩
   simpa only [Over.forget_map, Over.fst_left, Over.mk_hom, subschemeTranslation_def, i] using
     hk.map (Over.forget S)
@@ -267,73 +272,73 @@ section FactorMulBy
 
 /-! ### An integer killing the subgroup
 
-If `N` kills the closed subscheme, then multiplication by `N` factors through the quotient. -/
+If `n` kills the closed subscheme, then multiplication by `n` factors through the quotient. -/
 
-variable (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero)
+variable (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero)
 
-/-- The map from the quotient to the curve through which multiplication by `N`, an integer killing
+/-- The map from the quotient to the curve through which multiplication by `n`, an integer killing
 the subgroup, factors. -/
 noncomputable def factorMulBy : Q.carrier ⟶ E.carrier :=
-  Cofork.IsColimit.desc Q.isColimitQuotientCofork (E.mulBy N).left
-    (subschemeTranslation_mulBy hN).symm
+  Cofork.IsColimit.desc Q.isColimitQuotientCofork (E.mulBy n).left
+    (subschemeTranslation_mulBy h).symm
 
-/-- The projection followed by the factoring map is multiplication by `N`. -/
+/-- The projection followed by the factoring map is multiplication by `n`. -/
 @[reassoc (attr := simp)]
-theorem π_factorMulBy : Q.π ≫ Q.factorMulBy hN = (E.mulBy N).left :=
+theorem π_factorMulBy : Q.π ≫ Q.factorMulBy h = (E.mulBy n).left :=
   Cofork.IsColimit.π_desc' Q.isColimitQuotientCofork _ _
 
-/-- The map through which multiplication by `N` factors lies over the base. -/
+/-- The map through which multiplication by `n` factors lies over the base. -/
 @[reassoc (attr := simp)]
-theorem factorMulBy_structureMap : Q.factorMulBy hN ≫ E.structureMap = Q.structureMap := by
+theorem factorMulBy_structureMap : Q.factorMulBy h ≫ E.structureMap = Q.structureMap := by
   apply (cancel_epi Q.π).mp
   rw [π_factorMulBy_assoc, π_structureMap]
-  exact Over.w (E.mulBy N)
+  exact Over.w (E.mulBy n)
 
-/-- The map through which multiplication by `N` factors sends the origin of the quotient to the
+/-- The map through which multiplication by `n` factors sends the origin of the quotient to the
 origin of the curve. -/
 @[reassoc (attr := simp)]
-theorem zero_factorMulBy : Q.zero ≫ Q.factorMulBy hN = E.zero := by
+theorem zero_factorMulBy : Q.zero ≫ Q.factorMulBy h = E.zero := by
   rw [← zero_π, Category.assoc, π_factorMulBy, E.zero_mulBy_left]
 
-/-- For `N > 0`, the map through which multiplication by `N` factors is finite. -/
-instance isFinite_factorMulBy [NeZero N] : IsFinite (Q.factorMulBy hN) := by
-  have := E.isFinite_mulBy_left (Int.natCast_ne_zero.mpr (NeZero.ne N))
-  have : IsFinite (Q.π ≫ Q.factorMulBy hN) := by rwa [π_factorMulBy]
-  have : IsProper (Q.factorMulBy hN ≫ E.structureMap) := by
+/-- For `n ≠ 0`, the map through which multiplication by `n` factors is finite. -/
+instance isFinite_factorMulBy [NeZero n] : IsFinite (Q.factorMulBy h) := by
+  have := E.isFinite_mulBy_left (NeZero.ne n)
+  have : IsFinite (Q.π ≫ Q.factorMulBy h) := by rwa [π_factorMulBy]
+  have : IsProper (Q.factorMulBy h ≫ E.structureMap) := by
     rw [factorMulBy_structureMap]
     infer_instance
-  have : IsProper (Q.factorMulBy hN) := .of_comp _ E.structureMap
-  exact .of_surjective_of_isIntegralHom_comp Q.π (Q.factorMulBy hN)
+  have : IsProper (Q.factorMulBy h) := .of_comp _ E.structureMap
+  exact .of_surjective_of_isIntegralHom_comp Q.π (Q.factorMulBy h)
 
 /-- If the closed subscheme is killed by `1`, the projection is an isomorphism. -/
 theorem isIso_π_of_subschemeι_comp_mulBy_one
-    (h : I.subschemeι ≫ (E.mulBy (1 : ℕ)).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (h : I.subschemeι ≫ (E.mulBy 1).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     IsIso Q.π := by
   -- the projection is a flat surjection, hence an epimorphism, and `factorMulBy` is a left inverse
   have : IsSplitMono Q.π := .mk' ⟨Q.factorMulBy h, by simp⟩
   have : Epi Q.π := Flat.epi_of_flat_of_surjective _
   exact isIso_of_epi_of_isSplitMono Q.π
 
-include hN
+include h
 
-/-- Away from the residue characteristics dividing an integer `N` that kills the subgroup, the
+/-- Away from the residue characteristics dividing an integer `n` that kills the subgroup, the
 quotient projection is étale. -/
-theorem etale_π (hn : ∀ s : S, (N : S.residueField s) ≠ 0) : Etale Q.π := by
+theorem etale_π (hn : ∀ s : S, (n : S.residueField s) ≠ 0) : Etale Q.π := by
   have := Q.flat_subschemeι_structureMap
   have := Q.locallyOfFinitePresentation_subschemeι_structureMap
-  have := E.etale_subscheme_of_ker_torsionι_le I (n := (N : ℤ)) (fun s ↦ by simpa using hn s)
-    (ker_torsionι_le_of_subschemeι_comp_mulBy hN)
+  have := E.etale_subscheme_of_ker_torsionι_le I hn
+    (ker_torsionι_le_of_subschemeι_comp_mulBy h)
   exact MorphismProperty.of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
     Q.isKernelPair ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ inferInstance
 
-/-- For a family over a field of characteristic zero and a subgroup killed by some `N > 0`, the
+/-- For a family over a field of characteristic zero and a subgroup killed by some `n ≠ 0`, the
 quotient projection is étale. -/
-theorem etale_π_of_charZero [NeZero N] {k : Type u} [Field k] [CharZero k]
+theorem etale_π_of_charZero [NeZero n] {k : Type u} [Field k] [CharZero k]
     (b : S ⟶ Spec (.of k)) : Etale Q.π := by
-  apply Q.etale_π hN
+  apply Q.etale_π h
   intro s
   let φ := (Spec.preimage (S.fromSpecResidueField s ≫ b)).hom
-  exact (map_natCast φ N) ▸ ((map_ne_zero (f := φ)).mpr (NeZero.ne _))
+  exact (map_intCast φ n) ▸ (map_ne_zero (f := φ)).mpr (Int.cast_ne_zero.mpr (NeZero.ne n))
 
 end FactorMulBy
 
@@ -389,20 +394,20 @@ theorem baseChangeIso_hom_snd : (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.sn
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_snd, π_structureMap]
 
-/-- The comparison carries the map through which multiplication by `N` factors on the quotient of
+/-- The comparison carries the map through which multiplication by `n` factors on the quotient of
 the base change to the base change of that map on the original quotient. -/
 @[reassoc]
 theorem baseChangeIso_hom_fst_factorMulBy
-    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
-    (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ ≫ Q.factorMulBy hN =
-      Q'.factorMulBy (comap_subschemeι_comp_mulBy hg h₀ hN) ≫ g := by
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ ≫ Q.factorMulBy h =
+      Q'.factorMulBy (comap_subschemeι_comp_mulBy hg h₀ h) ≫ g := by
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_fst_assoc, Category.assoc, π_factorMulBy,
     π_factorMulBy_assoc, mulBy_left_comp_of_isPullback hg h₀]
 
 /-- The comparison of quotient schemes carries the zero section of the new family to the
 pullback of the original zero section. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem zero_baseChangeIso_hom :
     Q'.zero ≫ (Q.baseChangeIso hg h₀ Q').hom =
       pullback.lift (f ≫ Q.zero) (𝟙 S') (by simp) := by

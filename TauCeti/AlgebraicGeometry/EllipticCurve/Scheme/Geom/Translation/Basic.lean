@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.MulBy
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
 # The translation relation of a closed subgroup
@@ -15,8 +16,8 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Quotient
 For a closed subscheme `C` of an elliptic curve `E`, translation `E ×ₛ C ⟶ E`, `(x, c) ↦ x + c`, is
 `TauCeti.rightTranslationAlong` for the inclusion of `C`, as a morphism over the base. With the
 first projection it is an equivalence relation when `C` is a subgroup scheme
-(`isEquivalenceRelation_subschemeTranslation`), and when `[N]` kills `C` both arrows lie over
-multiplication by `N` (`subschemeTranslation_mulBy`). A cyclic subgroup of order `N` is both.
+(`isEquivalenceRelation_subschemeTranslation`), and when `[n]` kills `C` both arrows lie over
+multiplication by `n` (`subschemeTranslation_mulBy`). A cyclic subgroup of order `N` is both.
 
 A morphism over the base whose kernel pair, as schemes, is the translation relation has the
 translation along the inclusion of `C` as kernel pair in schemes over the base
@@ -66,7 +67,7 @@ theorem subschemeTranslation_structureMap :
   Over.w (rightTranslationAlong (Over.homMk I.subschemeι :
     Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
 
-variable {E I} {N : ℕ}
+variable {E I} {n : ℤ}
 
 /-- Projection and translation along a closed subgroup scheme form an equivalence relation on the
 elliptic curve as a scheme. -/
@@ -83,16 +84,16 @@ theorem isEquivalenceRelation_subschemeTranslation
     (Over.homMk I.subschemeι rfl :
       Over.mk (I.subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap))
 
-/-- Multiplication by `N` is constant along translations by a closed subscheme that `[N]` kills.
-So the translation relation lies over the target of `[N]`, a finite morphism when `N > 0`. -/
+/-- Multiplication by `n` is constant along translations by a closed subscheme that `[n]` kills.
+So the translation relation lies over the target of `[n]`, a finite morphism when `n ≠ 0`. -/
 @[reassoc]
 theorem subschemeTranslation_mulBy
-    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
-    E.subschemeTranslation I ≫ (E.mulBy N).left =
-      pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap) ≫ (E.mulBy N).left := by
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    E.subschemeTranslation I ≫ (E.mulBy n).left =
+      pullback.fst E.structureMap (I.subschemeι ≫ E.structureMap) ≫ (E.mulBy n).left := by
   simpa only [subschemeTranslation_def, Over.comp_left, Over.fst_left, Over.mk_hom] using
-    congrArg Over.Hom.left (rightTranslationAlong_comp_of_comp_eq_one _ (E.mulBy N)
-      (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr hN))
+    congrArg Over.Hom.left (rightTranslationAlong_comp_of_comp_eq_one _ (E.mulBy n)
+      (homMk_subschemeι_comp_mulBy_eq_one_iff.mpr h))
 
 section KernelPair
 

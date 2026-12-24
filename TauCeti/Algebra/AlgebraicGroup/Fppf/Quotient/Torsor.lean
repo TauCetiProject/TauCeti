@@ -216,14 +216,6 @@ noncomputable def fppfQuotientTorsorAction
     (CartesianMonoidalCategory.snd _ _ ≫
       (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom)
 
-/-- The quotient torsor action is translation along the subgroup inclusion: it multiplies an
-ambient point by a subgroup point. -/
-theorem fppfQuotientTorsorAction_def
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
-    fppfQuotientTorsorAction H I =
-      rightTranslationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom :=
-  (rightTranslationAlong_def _).symm
-
 end TauCeti.CommHopfAlgCat
 
 namespace CommHopfAlgCat
@@ -231,6 +223,14 @@ namespace CommHopfAlgCat
 open TauCeti TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
+
+/-- The quotient torsor action is translation along the subgroup inclusion: it multiplies an
+ambient point by a subgroup point. -/
+theorem fppfQuotientTorsorAction_eq_rightTranslationAlong
+    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
+    fppfQuotientTorsorAction H I =
+      rightTranslationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom :=
+  (rightTranslationAlong_def _).symm
 
 /-- Sheafification identifies the first projection of the pointwise torsor product
 with the first projection of the product of fppf point sheaves. -/

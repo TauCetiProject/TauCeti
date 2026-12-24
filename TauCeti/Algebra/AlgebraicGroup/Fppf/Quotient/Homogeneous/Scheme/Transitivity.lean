@@ -130,16 +130,19 @@ private theorem exists_surjective_quotient_pullback
     let f := fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ
     ∃ w : G ⊗ Z ⟶ pullback qJ f, Surjective w.left ∧ w ≫ pullback.fst qJ f = fst G Z := by
   let G := (Spec (.of H)).asOver (Spec (.of R))
-  let qI := representedQuotientProjection H I eI
-  let qJ := representedQuotientProjection H J eJ
-  let qZ := representedQuotientProjection (quotient H K) _ eZ
   let P := (Spec (.of (quotient H J))).asOver (Spec (.of R))
   let P' := (Spec (.of (quotient H K))).asOver (Spec (.of R))
+  let qI : G ⟶ X := representedQuotientProjection H I eI
+  let qJ : G ⟶ Y := representedQuotientProjection H J eJ
+  let qZ : P' ⟶ Z := representedQuotientProjection (quotient H K) _ eZ
   let i : P' ⟶ P := (quotientSpecMapOfLe H hJK).hom.hom
   let inclusion (L : HopfIdeal R H) :=
     (Spec.map (CommRingCat.ofHom (mkQuotient H L).hom.toAlgHom.toRingHom)).asOver (Spec (.of R))
   let f := fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ
-  obtain ⟨v, hv, hvfst, hvsnd⟩ := exists_surjective_pullback_from_torsor (hJK.trans hKI) eI eJ
+  obtain ⟨v, hv, hvfst, hvsnd⟩ : ∃ v : G ⊗ P ⟶ pullback qJ f, Surjective v.left ∧
+      v ≫ pullback.fst qJ f = fst G P ∧
+      v ≫ pullback.snd qJ f = rightTranslationAlong (inclusion J) ≫ qI :=
+    exists_surjective_pullback_from_torsor (hJK.trans hKI) eI eJ
   obtain ⟨j, hj'⟩ : ∃ j : Z ⟶ X, qZ ≫ j = inclusion K ≫ qI := exists_comp_projection_of_map eI eZ
   let : ModObj G X := representedQuotientModObj H I eI
   let : ModObj G Y := representedQuotientModObj H J eJ
@@ -160,20 +163,16 @@ private theorem exists_surjective_quotient_pullback
       exact quotientSpecι_hom_hom_comp_representedQuotientProjection H J eJ
     rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
       toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
-  obtain ⟨w, hwfst, hwsnd⟩ := exists_lift_to_quotient_pullback eJ f j hbase
-  have hact : (G ◁ i) ≫ rightTranslationAlong (inclusion J) =
-      rightTranslationAlong (inclusion K) := by
-    rw [← lift_comp_fst_snd (G ◁ i), whiskerLeft_fst, whiskerLeft_snd,
-      lift_comp_rightTranslationAlong, Category.assoc, rightTranslationAlong_def]
-    exact congrArg (fun a ↦ fst G P' * (snd G P' ≫ a)) hi
+  obtain ⟨w, hwfst, hwsnd⟩ : ∃ w : G ⊗ Z ⟶ pullback qJ f,
+      w ≫ pullback.fst qJ f = fst G Z ∧ w ≫ pullback.snd qJ f = fst G Z • (snd G Z ≫ j) :=
+    exists_lift_to_quotient_pullback eJ f j hbase
   have hw : (G ◁ qZ) ≫ w = (G ◁ i) ≫ v := by
     apply pullback.hom_ext
-    · rw [Category.assoc, hwfst, Category.assoc, hvfst]
-      exact (whiskerLeft_fst G qZ).trans (whiskerLeft_fst G i).symm
-    · rw [Category.assoc, hwsnd, Category.assoc, hvsnd, ← Category.assoc (G ◁ i),
-        hact, rightTranslationAlong_def, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc,
-        hj', ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
-        TauCeti.ModObj.regular_smul_eq_mul]
+    · simp only [Category.assoc, hwfst, hvfst, whiskerLeft_fst]
+    · -- both sides are `(g, p) ↦ g • qI p`, since `qI` is equivariant
+      simp only [Category.assoc, hwsnd, hvsnd, comp_rightTranslationAlong_assoc, ModObj.comp_smul,
+        whiskerLeft_fst, whiskerLeft_snd_assoc, hi, hj']
+      rw [← Category.assoc, ← IsModHom.map_smul qI, TauCeti.ModObj.regular_smul_eq_mul]
   have : Surjective ((G ◁ qZ).left ≫ w.left) := by
     rw [← Over.comp_left, hw, Over.comp_left]
     exact ⟨hv.surj.comp (MorphismProperty.of_isPullback (P := @Surjective)

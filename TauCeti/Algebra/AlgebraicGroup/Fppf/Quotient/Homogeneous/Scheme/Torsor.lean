@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
 # The kernel pair of a represented homogeneous quotient
@@ -86,38 +87,9 @@ theorem quotientSpecι_hom_hom_comp_representedQuotientProjection :
     (quotientSpecι H I).hom.hom ≫ representedQuotientProjection H I e =
       toUnit _ ≫ η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
         representedQuotientProjection H I e := by
-  let N := (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R))
-  have h := congrArg (lift (1 : N ⟶ _) (𝟙 N) ≫ ·)
-    (rightTranslationAlong_comp_representedQuotientProjection H I e)
-  -- Naming the subgroup object `N`, whose coordinate ring `H ⧸ I` is the carrier of
-  -- `quotient H I`, lets `lift_fst_assoc` match the product in `h`.
-  rw [lift_comp_rightTranslationAlong_assoc, Category.id_comp, _root_.one_mul,
-    lift_fst_assoc (Y := N), CategoryTheory.Hom.one_def, Category.assoc] at h
   rw [quotientSpecι_hom_hom]
-  exact h
-
-private theorem rightAction_hom_ext {T : Over (Spec (CommRingCat.of R))}
-    {p p' : T ⟶ (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⊗
-      (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R))}
-    (hfst : p ≫ fst _ _ = p' ≫ fst _ _)
-    (hact : p ≫ rightTranslationAlong ((Spec.map
-        (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-        (Spec (CommRingCat.of R))) =
-      p' ≫ rightTranslationAlong ((Spec.map
-        (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-        (Spec (CommRingCat.of R)))) : p = p' := by
-  apply CartesianMonoidalCategory.hom_ext _ _ hfst
-  have : Mono ((Spec.map
-      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-      (Spec (CommRingCat.of R))) := by
-    rw [← quotientSpecι_hom_hom]
-    exact quotientSpecι_hom_mono H I
-  apply (cancel_mono ((Spec.map
-    (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-    (Spec (CommRingCat.of R)))).1
-  simp only [comp_rightTranslationAlong, ← Category.assoc] at hact
-  rw [hfst] at hact
-  exact mul_left_cancel hact
+  exact comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq _ _
+    (rightTranslationAlong_comp_representedQuotientProjection H I e)
 
 /-- The kernel pair of the quotient projection is `G × N`, with maps `(g,n) ↦ g` and
 `(g,n) ↦ gn`. This is a pullback in schemes over the ground ring. -/
@@ -127,6 +99,14 @@ theorem isPullback_representedQuotientTorsor :
         (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
         (Spec (CommRingCat.of R))))
       (representedQuotientProjection H I e) (representedQuotientProjection H I e) := by
+  have : Mono ((Spec.map
+      (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+      (Spec (CommRingCat.of R))) := by
+    rw [← quotientSpecι_hom_hom]
+    exact quotientSpecι_hom_mono H I
+  have := jointlyMono₂_rightTranslationAlong ((Spec.map
+    (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+    (Spec (CommRingCat.of R)))
   let F := CommAlgCat.pointsSheafFunctor R ⋙
     sheafToPresheaf (CommAlgCat.fppfTopology R) (Type (u + 1))
   apply IsPullback.of_map_of_faithful F
@@ -150,8 +130,8 @@ theorem isPullback_representedQuotientTorsor :
     exact ULift.ext (congrArg (fun f ↦ p.down ≫ f)
       (rightTranslationAlong_comp_representedQuotientProjection H I e).symm)
   · rintro ⟨p⟩ ⟨p'⟩ ⟨hp, ha⟩
-    exact ULift.ext (rightAction_hom_ext H I
-      (congrArg ULift.down hp) (congrArg ULift.down ha))
+    exact ULift.ext (JointlyMono₂.right_cancellation _ _ (congrArg ULift.down hp)
+      (congrArg ULift.down ha))
   · rintro ⟨g : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩
       ⟨g' : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩ h
     let x := Spec.mapMulEquiv.symm g

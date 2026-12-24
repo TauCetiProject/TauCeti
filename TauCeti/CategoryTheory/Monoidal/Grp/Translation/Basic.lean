@@ -245,6 +245,16 @@ theorem rightTranslationAlong_comp_of_comp_eq_one {G' : C} [MonObj G'] (φ : G �
   rw [rightTranslationAlong_def, MonObj.mul_comp, Category.assoc, h, MonObj.comp_one,
     _root_.mul_one]
 
+/-- If a morphism `p` out of a monoid object is constant along right translations by `i`, then `p`
+sends `i` to the image of the unit. The target needs no group law. -/
+@[reassoc]
+theorem comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq {Q : C} (p : G ⟶ Q)
+    (h : rightTranslationAlong i ≫ p = fst G H ≫ p) : i ≫ p = toUnit H ≫ η[G] ≫ p := by
+  -- evaluate at the points `(1, c)`
+  have h₁ := lift (1 : H ⟶ G) (𝟙 H) ≫= h
+  rw [lift_comp_rightTranslationAlong_assoc, lift_fst_assoc, _root_.one_mul, Category.id_comp] at h₁
+  rw [h₁, Hom.one_def, Category.assoc]
+
 end Along
 
 section Prod

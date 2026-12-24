@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EquivalenceRelation
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
@@ -27,7 +28,10 @@ translation along `i`, `(g, k) ↦ g * i(k)`, form the kernel pair of `q` exactl
 `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` do
 (`TauCeti.isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong`). This converts a right
 translation action to a left action. When they do, `i` is a monomorphism
-(`TauCeti.mono_of_isKernelPair_rightTranslationAlong`).
+(`TauCeti.mono_of_isKernelPair_rightTranslationAlong`) and the fibre of `q` over the image of the
+unit (`TauCeti.isPullback_one_of_isKernelPair_rightTranslationAlong`), and `q` identifies two points
+exactly when they differ by a point of `K`
+(`TauCeti.comp_eq_iff_exists_rightTranslationAlong`). These facts need only a monoid object `G`.
 -/
 
 public section
@@ -64,6 +68,43 @@ theorem mono_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M] (i : K �
   ⟨fun {T} a b hab ↦ by
     have he : lift (1 : T ⟶ M) a = lift (1 : T ⟶ M) b := h.hom_ext (by simp) (by simpa using hab)
     simpa using congrArg (· ≫ snd M K) he⟩
+
+/-- Two generalized points of a monoid object `M` have the same image under a morphism whose kernel
+pair is right translation along `i : K ⟶ M` precisely when one is a translate of the other by a
+point of `K`. -/
+theorem comp_eq_iff_exists_rightTranslationAlong {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
+    (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) {T : C} (a b : T ⟶ M) :
+    a ≫ q = b ≫ q ↔ ∃ c : T ⟶ K, a * (c ≫ i) = b := by
+  constructor
+  · intro e
+    refine ⟨h.lift a b e ≫ snd M K, ?_⟩
+    simpa [h.lift_fst] using h.lift_snd a b e
+  · rintro ⟨c, rfl⟩
+    rw [← lift_comp_rightTranslationAlong, Category.assoc, ← h.w, lift_fst_assoc]
+
+/-- If the kernel pair of `q` is right translation along `i`, then `i` is the fibre of `q` over the
+image of the unit. The target of `q` needs no group law. -/
+theorem isPullback_one_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M] (i : K ⟶ M)
+    (q : M ⟶ X) (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) :
+    IsPullback i (toUnit K) q (η[M] ≫ q) := by
+  have : Mono i := mono_of_isKernelPair_rightTranslationAlong i q h
+  refine IsPullback.of_isLimit'
+    ⟨comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq i q h.w.symm⟩ ?_
+  have hl (s : PullbackCone q (η[M] ≫ q)) : ∃ c : s.pt ⟶ K, c ≫ i = s.fst := by
+    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_rightTranslationAlong i q h 1 s.fst).1
+      (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
+    exact ⟨c, by simpa using hc⟩
+  exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
+    (fun s ↦ Subsingleton.elim _ _) fun s m hm _ ↦
+      (cancel_mono i).mp (hm.trans (hl s).choose_spec.symm)
+
+/-- The first projection and right translation along a monomorphism into a group object are jointly
+monic. -/
+theorem jointlyMono₂_rightTranslationAlong (i : K ⟶ G) [Mono i] :
+    JointlyMono₂ (fst G K) (rightTranslationAlong i) := by
+  refine ⟨fun _ f g h₁ h₂ ↦ CartesianMonoidalCategory.hom_ext _ _ h₁ ?_⟩
+  simpa only [comp_rightTranslationAlong, h₁, mul_right_inj, ← Category.assoc,
+    cancel_mono] using h₂
 
 /-- The square with maps `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` is a kernel pair of `q : G ⟶ X` if
 and only if the first projection and translation along `i` form one. -/

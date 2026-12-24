@@ -31,7 +31,6 @@ variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {I : E.carrier.IdealSheafDat
 finite locally free subgroup scheme killed by `N` (`quotientOfSubgroup`). -/
 noncomputable def IsCyclicSubgroup.quotient [NeZero N] (h : E.IsCyclicSubgroup I N) :
     E.SubgroupQuotient I :=
-  have := h.isFinite
   have := h.flat
   have := h.locallyOfFinitePresentation
   quotientOfSubgroup h.exists_grpObj_isMonHom h.subschemeι_comp_mulBy

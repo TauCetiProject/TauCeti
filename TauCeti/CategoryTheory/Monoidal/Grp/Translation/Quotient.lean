@@ -26,10 +26,9 @@ translation along `i` is the morphism `G ⊗ H ⟶ G`, `(x, c) ↦ x · i c`
 objects and `i` is a monomorphism and a homomorphism; the fibre product it needs is `(G ⊗ H) ⊗ H`,
 the pullback of the first projection `G ⊗ H ⟶ G` along translation.
 
-Let `p : G ⟶ Q` have this translation relation as kernel pair. Then `i` is a monomorphism and the
-fibre of `p` over the image of the unit. If `G` is a commutative group object, the square of `p` is
-an effective epimorphism and its cube an epimorphism, then the commutative group structure descends
-to `Q`; no group structure on `H` is needed.
+Let `p : G ⟶ Q` have this translation relation as kernel pair. If `G` is a commutative group object,
+the square of `p` is an effective epimorphism and its cube an epimorphism, then the commutative
+group structure descends to `Q`; no group structure on `H` is needed.
 -/
 
 public section
@@ -59,36 +58,6 @@ theorem ofPairHom_rightTranslationAlong_iff {T : C} {a b : T ⟶ G} :
   · rintro ⟨c, rfl⟩
     exact ⟨lift a c, lift_fst _ _, lift_comp_rightTranslationAlong i a c⟩
 
-variable (p : G ⟶ Q) (h : IsKernelPair p (fst G H) (rightTranslationAlong i))
-
-include h in
-/-- Two generalized points of `G` have the same image precisely when one is a translate of the
-other by a point of `H`. -/
-theorem comp_eq_iff_exists_rightTranslationAlong {T : C} (a b : T ⟶ G) :
-    a ≫ p = b ≫ p ↔ ∃ c : T ⟶ H, a * (c ≫ i) = b := by
-  refine ⟨fun e ↦ ofPairHom_rightTranslationAlong_iff.1 (CategoryTheory.Rel.ofPairHom_iff.2
-    ⟨h.lift a b e, h.lift_fst _ _ _, h.lift_snd _ _ _⟩), ?_⟩
-  rintro ⟨c, rfl⟩
-  rw [← lift_comp_rightTranslationAlong, Category.assoc, ← h.w, lift_fst_assoc]
-
-include h in
-/-- The map `i` is the fibre of `p` over the image of the unit, regardless of whether the target
-has already been given a group law. -/
-theorem isPullback_one_of_isKernelPair_rightTranslationAlong :
-    IsPullback i (toUnit H) p (η[G] ≫ p) := by
-  have : Mono i := mono_of_isKernelPair_rightTranslationAlong i p h
-  have hi : i ≫ p = toUnit H ≫ η[G] ≫ p := by
-    rw [← Category.assoc, ← Hom.one_def]
-    exact ((comp_eq_iff_exists_rightTranslationAlong i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
-  refine IsPullback.of_isLimit' ⟨hi⟩ ?_
-  have hl (s : PullbackCone p (η[G] ≫ p)) : ∃ c : s.pt ⟶ H, c ≫ i = s.fst := by
-    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h 1 s.fst).1
-      (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
-    exact ⟨c, by simpa using hc⟩
-  exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
-    (fun s ↦ Subsingleton.elim _ _) fun s m hm _ ↦
-      (cancel_mono i).mp (hm.trans (hl s).choose_spec.symm)
-
 end Translation
 
 section EquivalenceRelation
@@ -101,18 +70,15 @@ theorem isEquivalenceRelation_rightTranslationAlong :
     IsEquivalenceRelation (fst G H) (rightTranslationAlong i) := by
   have : HasPullback (rightTranslationAlong i) (fst G H) :=
     (isPullback_fst_whiskerRight (rightTranslationAlong i) H).hasPullback
-  refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨⟨fun _ f g h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
-  · refine CartesianMonoidalCategory.hom_ext _ _ h₁ ?_
-    simpa only [comp_rightTranslationAlong, h₁, mul_right_inj, ← Category.assoc,
-      cancel_mono] using h₂
-  · refine ⟨fun a ↦ ofPairHom_rightTranslationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
-      fun hab hbd ↦ ?_⟩
-    · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
-      exact ofPairHom_rightTranslationAlong_iff.2 ⟨c⁻¹, by simp [GrpObj.inv_comp]⟩
-    · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
-      obtain ⟨c', rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hbd
-      exact ofPairHom_rightTranslationAlong_iff.2
-        ⟨c * c', by simp [MonObj.mul_comp, _root_.mul_assoc]⟩
+  refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨jointlyMono₂_rightTranslationAlong i,
+    fun T ↦ ⟨fun a ↦ ofPairHom_rightTranslationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
+      fun hab hbd ↦ ?_⟩⟩
+  · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
+    exact ofPairHom_rightTranslationAlong_iff.2 ⟨c⁻¹, by simp [GrpObj.inv_comp]⟩
+  · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
+    obtain ⟨c', rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hbd
+    exact ofPairHom_rightTranslationAlong_iff.2
+      ⟨c * c', by simp [MonObj.mul_comp, _root_.mul_assoc]⟩
 
 end EquivalenceRelation
 
