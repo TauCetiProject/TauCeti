@@ -31,7 +31,7 @@ theorem restrictColors_map {J : Type*} [Fintype J] [DecidableEq J]
     {Λ' : J → ℕ} (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
     (f : J ↪ I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
     (hΛ : ∀ j, Λ (f j) = Λ' j) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
-    restrictColors f (Parameters.map_Q_comp_eq g hP hQ f h) hΛ (map g hP x) =
+    restrictColors f (Parameters.Q_comp_eq_of_map_eq g hP hQ f h) hΛ (map g hP x) =
       map g hQ (restrictColors f h hΛ x) := by
   obtain ⟨w, rfl⟩ := mkAlgHom_surjective x
   simp only [map_mkAlgHom, restrictColors_mkAlgHom]

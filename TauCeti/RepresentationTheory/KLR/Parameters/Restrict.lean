@@ -84,7 +84,7 @@ theorem restrict_map (f : J ↪ I) (φ : k →+* k') :
   ext <;> simp only [restrict_t, restrict_s, map_t, map_s]
 
 /-- Restriction preserves a specified equality after coefficient change. -/
-theorem restrict_map_of_map_eq {P' : Parameters A k'} (φ : k →+* k')
+theorem map_restrict_of_map_eq {P' : Parameters A k'} (φ : k →+* k')
     (hP : P.map φ = P') (f : J ↪ I) :
     (P.restrict f).map φ = P'.restrict f :=
   (P.restrict_map f φ).symm.trans (congrArg (fun Q => Q.restrict f) hP)

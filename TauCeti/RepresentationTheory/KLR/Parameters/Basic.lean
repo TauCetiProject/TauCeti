@@ -260,7 +260,7 @@ theorem Q_map (f : k →+* k') (i j : I) : (P.map f).Q i j = MvPolynomial.map f 
   split_ifs <;> simp
 
 /-- Equality of parameter polynomials along a colour map persists under coefficient change. -/
-theorem map_Q_comp_eq {P : Parameters A k} {J : Type*} {B : SymmetrizableDatum J}
+theorem Q_comp_eq_of_map_eq {P : Parameters A k} {J : Type*} {B : SymmetrizableDatum J}
     {P' : Parameters A k'} {Q : Parameters B k} {Q' : Parameters B k'}
     (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
     (f : J → I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j) (i j : J) :

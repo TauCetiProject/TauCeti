@@ -42,7 +42,7 @@ def baseChangeAlgEquiv :
     k' ⊗[k] ContentCyclotomicQuiverHeckeAlgebra P Λ ν ≃ₐ[k']
       ContentCyclotomicQuiverHeckeAlgebra P' Λ ν :=
   CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv
-    (P.restrict_map_of_map_eq (algebraMap k k') hP _)
+    (P.map_restrict_of_map_eq (algebraMap k k') hP _)
     (ν.subtypeDomain (· ∈ ν.support))
 
 /-- In the ambient support algebra, the comparison tensors the corner inclusion
@@ -51,7 +51,7 @@ and then applies scalar extension. -/
 theorem val_baseChangeAlgEquiv_apply (x : k' ⊗[k] ContentCyclotomicQuiverHeckeAlgebra P Λ ν) :
     (baseChangeAlgEquiv hP ν x).val =
       CyclotomicQuiverHeckeAlgebra.baseChangeAlgEquiv
-        (P.restrict_map_of_map_eq (algebraMap k k') hP _)
+        (P.map_restrict_of_map_eq (algebraMap k k') hP _)
         ((IsIdempotentElem.cornerValLinearMap (R := k)
           (isIdempotentElem_mkAlgHom_contentIdempotent
             (ν.subtypeDomain (· ∈ ν.support)))).baseChange k' x) :=
@@ -62,7 +62,7 @@ theorem val_baseChangeAlgEquiv_apply (x : k' ⊗[k] ContentCyclotomicQuiverHecke
 theorem val_baseChangeAlgEquiv_tmul (a : k') (x : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) :
     (baseChangeAlgEquiv hP ν (a ⊗ₜ[k] x)).val =
       a • CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
-        (P.restrict_map_of_map_eq (algebraMap k k') hP _)
+        (P.map_restrict_of_map_eq (algebraMap k k') hP _)
         x.val :=
   CyclotomicQuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_tmul _ _ _ _
 
@@ -76,7 +76,7 @@ theorem baseChangeAlgEquiv_tmul_compress (a : k')
           (ν.subtypeDomain (· ∈ ν.support))).compress z) =
       a • (isIdempotentElem_mkAlgHom_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
         (CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
-          (P.restrict_map_of_map_eq (algebraMap k k') hP _) z) :=
+          (P.map_restrict_of_map_eq (algebraMap k k') hP _) z) :=
   CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_tmul_compress _ _ _ _
 
 /-- The inverse comparison sends a compressed coefficient image to its original pure tensor. -/
@@ -87,7 +87,7 @@ theorem baseChangeAlgEquiv_symm_compress_map
     (baseChangeAlgEquiv hP ν).symm
         ((isIdempotentElem_mkAlgHom_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
           (CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
-            (P.restrict_map_of_map_eq (algebraMap k k') hP _) z)) =
+            (P.map_restrict_of_map_eq (algebraMap k k') hP _) z)) =
       1 ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
         (ν.subtypeDomain (· ∈ ν.support))).compress z :=
   CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_compress_map _ _ _
@@ -99,7 +99,7 @@ theorem baseChangeAlgEquiv_symm_apply (x : ContentCyclotomicQuiverHeckeAlgebra P
       (isIdempotentElem_mkAlgHom_contentIdempotent
         (ν.subtypeDomain (· ∈ ν.support))).compressLinearMap (R := k).baseChange k'
         ((CyclotomicQuiverHeckeAlgebra.baseChangeAlgEquiv
-          (P.restrict_map_of_map_eq (algebraMap k k') hP _)).symm
+          (P.map_restrict_of_map_eq (algebraMap k k') hP _)).symm
           x.val) :=
   CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_apply _ _ _
 
@@ -115,7 +115,7 @@ theorem baseChangeAlgEquiv_contentMkAlgHom (x : k' ⊗[k] ContentQuiverHeckeAlge
         (ContentQuiverHeckeAlgebra.baseChangeAlgEquiv hP ν x) := by
   have hx : ContentQuiverHeckeAlgebra.baseChangeAlgEquiv hP ν x =
       QuiverHeckeAlgebra.contentBaseChangeAlgEquiv
-        (P.restrict_map_of_map_eq (algebraMap k k') hP _)
+        (P.map_restrict_of_map_eq (algebraMap k k') hP _)
         (ν.subtypeDomain (· ∈ ν.support)) x := by
     apply Subtype.ext
     rw [ContentQuiverHeckeAlgebra.val_baseChangeAlgEquiv_apply,
@@ -137,7 +137,7 @@ theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
     (x : k' ⊗[k]
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := Q) (n := ν.degree)
         (Λ := Λ') μ).Corner) :
-    (algEquivOfEmbedding f (Parameters.map_Q_comp_eq (algebraMap k k') hP hQ f h)
+    (algEquivOfEmbedding f (Parameters.Q_comp_eq_of_map_eq (algebraMap k k') hP hQ f h)
       hΛ hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
       baseChangeAlgEquiv hP ν
         (Algebra.TensorProduct.map (AlgHom.id k' k')
@@ -146,7 +146,7 @@ theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
   let : IsScalarTower k k' (ContentCyclotomicQuiverHeckeAlgebra P' Λ ν) :=
     IsScalarTower.of_compHom k k' _
   apply LinearMap.congr_fun (TensorProduct.AlgebraTensorModule.ext
-    (g := (algEquivOfEmbedding f (Parameters.map_Q_comp_eq (algebraMap k k') hP hQ f h)
+    (g := (algEquivOfEmbedding f (Parameters.Q_comp_eq_of_map_eq (algebraMap k k') hP hQ f h)
         hΛ hμ).symm.toLinearMap.comp
       (contentBaseChangeAlgEquiv hQ μ).toLinearMap)
     (h := (baseChangeAlgEquiv hP ν).toLinearMap.comp

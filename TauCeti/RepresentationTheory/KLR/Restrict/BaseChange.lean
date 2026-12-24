@@ -28,10 +28,10 @@ variable {I J k k' : Type*} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq
 theorem restrictColors_map (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
     (f : J ↪ I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
     (x : QuiverHeckeAlgebra P n) :
-    restrictColors f (Parameters.map_Q_comp_eq g hP hQ f h) (map g hP x) =
+    restrictColors f (Parameters.Q_comp_eq_of_map_eq g hP hQ f h) (map g hP x) =
       map g hQ (restrictColors f h x) := by
   refine RingHom.congr_fun
-    (f := (restrictColors f (Parameters.map_Q_comp_eq g hP hQ f h)).toRingHom.comp (map g hP))
+    (f := (restrictColors f (Parameters.Q_comp_eq_of_map_eq g hP hQ f h)).toRingHom.comp (map g hP))
     (g := (map g hQ).comp (restrictColors f h).toRingHom) ?_ x
   refine ringHom_ext (by simp) (fun i => ?_) (by simp) (by simp)
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_e]
