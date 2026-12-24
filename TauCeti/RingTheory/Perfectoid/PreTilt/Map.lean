@@ -124,6 +124,19 @@ theorem mapAddMonoidHom_mk (f : A →+ B) (a : A) :
   -- `Ideal.Quotient.mk` is the quotient map of the underlying additive groups
   (rfl)
 
+@[simp]
+theorem mapAddMonoidHom_id :
+    mapAddMonoidHom p (AddMonoidHom.id A) = AddMonoidHom.id (ModP A p) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
+
+theorem mapAddMonoidHom_comp (g : B →+ C) (f : A →+ B) :
+    mapAddMonoidHom p (g.comp f) = (mapAddMonoidHom p g).comp (mapAddMonoidHom p f) :=
+  AddMonoidHom.ext fun x ↦ by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+    simp
+
 end ModP
 
 namespace PreTilt

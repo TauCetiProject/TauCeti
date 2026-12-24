@@ -93,6 +93,10 @@ namespace TruncatedWittVector
 variable {p : ℕ} [hp : Fact p.Prime]
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
+/-- There is only one truncated Witt vector of length `0`. -/
+instance subsingleton_zero : Subsingleton (TruncatedWittVector p 0 A) :=
+  ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
+
 /-- The coordinates of the lift `x.out` beyond the truncation length vanish. -/
 theorem coeff_out_eq_zero_of_le {n : ℕ} (x : TruncatedWittVector p n A) {i : ℕ} (hi : n ≤ i) :
     x.out.coeff i = 0 := by

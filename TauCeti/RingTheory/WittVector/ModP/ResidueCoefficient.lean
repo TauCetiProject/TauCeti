@@ -24,8 +24,8 @@ homomorphism with the inverse of the Frobenius of `k` gives ring homomorphisms
 `x ^ (1 / p)`. They make `W_n(R) / p` a `k`-algebra, lift the structure map `k → R / p` through the
 zeroth coordinate, and satisfy `R ρ_(n+1) = ρ_n` and `F ρ_(n+1)(x) = ρ_n(x ^ p)`. For a ring
 homomorphism `W(k) → R`, such as the coefficient map of a complete discrete valuation ring with
-residue field `k`, the `k`-algebra structure on `R / p` is `WittVector.residueAlgebra`, and this is
-the residue coefficient map of Hesselholt and Madsen.
+residue field `k`, the `k`-algebra structure on `R / p` is `TauCeti.WittVector.residueAlgebra`, and
+this is the residue coefficient map of Hesselholt and Madsen.
 
 ## Main definitions
 
@@ -56,22 +56,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
 local notation "𝕎" => WittVector p
 
-/-- If `p` divides `a`, then the Teichmüller representative `[a]` is a Verschiebung modulo `p`. -/
-theorem exists_verschiebungModP_eq_teichmuller {a : R} (ha : (p : R) ∣ a) :
-    ∃ x, verschiebungModP x = (Ideal.Quotient.mk _ (teichmuller p a) : ModP (𝕎 R) p) := by
-  obtain ⟨b, rfl⟩ := ha
-  -- `[p b] - p [b]` has zeroth coordinate `0`, so it is a Verschiebung.
-  have h : teichmuller p ((p : R) * b) - (p : 𝕎 R) * teichmuller p b =
-      verschiebung (shift (teichmuller p ((p : R) * b) - (p : 𝕎 R) * teichmuller p b) 1) := by
-    refine eq_iterate_verschiebung (n := 1) fun i hi ↦ ?_
-    rw [Nat.lt_one_iff.mp hi, ← constantCoeff_apply, map_sub, map_mul _ (p : 𝕎 R), map_natCast,
-      constantCoeff_apply, constantCoeff_apply, teichmuller_coeff_zero, teichmuller_coeff_zero,
-      sub_self]
-  refine ⟨Ideal.Quotient.mk _
-    (shift (teichmuller p ((p : R) * b) - (p : 𝕎 R) * teichmuller p b) 1), ?_⟩
-  rw [verschiebungModP_mk, ← h, Ideal.Quotient.mk_eq_mk_iff_sub_mem, sub_sub_cancel_left]
-  exact neg_mem (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
-
 variable (p R) in
 /-- **The `p`-th power of the Teichmüller map modulo `p`**, as a ring homomorphism
 `R / p → W(R) / p` sending the class of `a` to the class of `[a] ^ p`. -/
@@ -85,7 +69,11 @@ def teichmullerPowModP : ModP R p →+* ModP (𝕎 R) p :=
         rw [← map_add, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton]
         exact natCast_dvd_teichmuller_add_pow_sub a b }
     fun a ha ↦ by
-      obtain ⟨x, hx⟩ := exists_verschiebungModP_eq_teichmuller (Ideal.mem_span_singleton.mp ha)
+      -- `[a]` is a Verschiebung modulo `p`, because `p` divides its zeroth coordinate `a`.
+      obtain ⟨x, hx⟩ := map_constantCoeff_modP_eq_zero_iff_exists_verschiebungModP.mp
+        (show ModP.map p constantCoeff (Ideal.Quotient.mk _ (teichmuller p a)) = 0 by
+          rwa [ModP.map_mk, constantCoeff_apply, teichmuller_coeff_zero,
+            Ideal.Quotient.eq_zero_iff_mem])
       rw [RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, map_pow, ← hx]
       exact pow_eq_zero_of_le hp.out.two_le
         (by rw [sq, verschiebungModP_mul_verschiebungModP])
@@ -162,13 +150,6 @@ theorem map_residueCoeffHom [Algebra k (ModP S p)] (n : ℕ) (f : R →+* S)
   rw [frobeniusEquiv_apply, frobenius_def, residueCoeffHom_pow n ha, residueCoeffHom_pow n ha',
     map_pow, ModP.map_mk, map_teichmuller]
 
-/-- Scalars pass through the Verschiebung by the Frobenius: `ρ_(n+1)(x) V(a) = V(ρ_n(x ^ p) a)`. -/
-theorem residueCoeffHom_mul_verschiebungModP (n : ℕ) (x : k)
-    (a : ModP (TruncatedWittVector p n R) p) :
-    residueCoeffHom p R k (n + 1) x * verschiebungModP n a =
-      verschiebungModP n (residueCoeffHom p R k n (x ^ p) * a) := by
-  rw [mul_verschiebungModP, map_frobenius_residueCoeffHom]
-
 variable (p R k) in
 /-- The `k`-algebra structure on `W_n(R) / p` given by the residue coefficient map `ρ_n`. It is a
 definition and not an instance, because the structure map is not the obvious one: it sends `x` to
@@ -185,15 +166,34 @@ theorem algebraMap_residueCoeffAlgebra (n : ℕ) :
     algebraMap k (ModP (TruncatedWittVector p n R) p) = residueCoeffHom p R k n :=
   (rfl)
 
+variable {n : ℕ} in
+/-- The action of `k` on `W_n(R) / p` is multiplication by the values of `ρ_n`. -/
+theorem residueCoeffAlgebra_smul_def (x : k) (a : ModP (TruncatedWittVector p n R) p) :
+    letI := residueCoeffAlgebra p R k n
+    x • a = residueCoeffHom p R k n x * a := by
+  let := residueCoeffAlgebra p R k n
+  rw [Algebra.smul_def, algebraMap_residueCoeffAlgebra]
+
 /-- **The residue coefficient map of a `W(k)`-algebra** `R`: if `z : W(k)` has zeroth coordinate
 `y`, then `ρ_n(y ^ p) = [f(z)] ^ p`, where `f : W(k) → R` is the structure map. In particular the
 right-hand side only depends on `y`. -/
 theorem residueCoeffHom_residueAlgebra_pow (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p]
     [Algebra (WittVector p k) R] (n : ℕ) (z : WittVector p k) :
-    letI := WittVector.residueAlgebra (p := p) R k
+    letI := TauCeti.WittVector.residueAlgebra (p := p) R k
     residueCoeffHom p R k n (z.coeff 0 ^ p) =
       Ideal.Quotient.mk _ (teichmuller p n (algebraMap (WittVector p k) R z)) ^ p :=
-  letI := WittVector.residueAlgebra (p := p) R k
-  residueCoeffHom_pow n (WittVector.algebraMap_residueAlgebra_coeff_zero R z).symm
+  letI := TauCeti.WittVector.residueAlgebra (p := p) R k
+  residueCoeffHom_pow n (TauCeti.WittVector.algebraMap_residueAlgebra_coeff_zero R z).symm
+
+/-- The residue coefficient map is natural in the `W(k)`-algebra `R`. -/
+theorem map_residueCoeffHom_residueAlgebra {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+    [Algebra (WittVector p k) R] [Algebra (WittVector p k) S] (n : ℕ)
+    (f : R →ₐ[WittVector p k] S) (x : k) :
+    letI := TauCeti.WittVector.residueAlgebra (p := p) R k
+    letI := TauCeti.WittVector.residueAlgebra (p := p) S k
+    ModP.map p (map n (f : R →+* S)) (residueCoeffHom p R k n x) = residueCoeffHom p S k n x :=
+  letI := TauCeti.WittVector.residueAlgebra (p := p) R k
+  letI := TauCeti.WittVector.residueAlgebra (p := p) S k
+  map_residueCoeffHom n (f : R →+* S) (TauCeti.WittVector.map_comp_algebraMap_residueAlgebra f) x
 
 end TruncatedWittVector

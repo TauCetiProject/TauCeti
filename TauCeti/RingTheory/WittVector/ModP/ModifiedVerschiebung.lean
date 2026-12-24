@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.ModP.Basic
-public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
+public import TauCeti.RingTheory.WittVector.ModP.ResidueCoefficient
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Congruence
 
@@ -22,7 +21,8 @@ uniformizer `π` of a ring of mixed characteristic with Eisenstein equation `π 
 Modulo `p` a product `x V(a)` only depends on `a` and on the zeroth coordinate of `x`. So
 `T(a) = U V(a)` for every `U` with zeroth coordinate `v`
 (`TruncatedWittVector.modifiedVerschiebung_eq_mul`). Hesselholt and Madsen write `v = θ(π)` for a
-polynomial `θ` with coefficients in the Witt vectors of the residue field, and use `U = θ([π])`.
+polynomial `θ` with coefficients in the Witt vectors of the residue field, and use `U = θ([π])`
+(`TruncatedWittVector.modifiedVerschiebung_aeval`).
 
 The `s`-fold iterates satisfy `x T^s(a) = T^s(x ^ (p ^ s) a)`, and `T^s(a) T^t(b) = 0` for
 `s, t > 0`. They agree with the iterates of `V` up to the explicit coefficient
@@ -45,6 +45,8 @@ The `s`-fold iterates satisfy `x T^s(a) = T^s(x ^ (p ^ s) a)`, and `T^s(a) T^t(b
 * `WittVector.modifiedVerschiebung_one`: `T(1) = [π] ^ e` if `π ^ e = -p v`, for odd `p`.
 * `WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add`:
   `T^s([π] ^ (e + i)) = T^(s+1)([π] ^ (p i))`.
+* `TruncatedWittVector.modifiedVerschiebung_aeval`: `T(a) = θ([π]) V(a)` for `v = θ(π)`.
+* `TruncatedWittVector.isUnit_eval₂_residueCoeffHom`: `θ([π])` is a unit when `θ(π)` is.
 
 ## References
 
@@ -56,6 +58,7 @@ public section
 
 noncomputable section
 
+open Polynomial
 open scoped nonZeroDivisors
 
 namespace WittVector
@@ -83,15 +86,6 @@ theorem mul_modifiedVerschiebung (v : R) (x a : ModP (𝕎 R) p) :
     x * modifiedVerschiebung v a = modifiedVerschiebung v (x ^ p * a) := by
   rw [modifiedVerschiebung_apply, modifiedVerschiebung_apply, mul_left_comm, mul_verschiebungModP]
 
-/-- `x T^s(a) = T^s(x ^ (p ^ s) a)`. -/
-theorem mul_iterate_modifiedVerschiebung (v : R) (s : ℕ) (x a : ModP (𝕎 R) p) :
-    x * (modifiedVerschiebung v)^[s] a = (modifiedVerschiebung v)^[s] (x ^ p ^ s * a) := by
-  induction s generalizing x with
-  | zero => simp
-  | succ s ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', mul_modifiedVerschiebung, ih,
-      ← pow_mul, ← pow_succ']
-
 /-- Products of two iterates of the modified Verschiebung, both with a positive number of steps,
 vanish modulo `p`. -/
 theorem iterate_modifiedVerschiebung_mul_iterate (v : R) {s t : ℕ} (hs : s ≠ 0) (ht : t ≠ 0)
@@ -113,6 +107,12 @@ theorem iterate_modifiedVerschiebung_eq (v : R) (s : ℕ) (a : ModP (𝕎 R) p) 
     rw [Function.iterate_succ_apply', ih, modifiedVerschiebung_apply,
       ← Function.iterate_succ_apply' (f := verschiebungModP), mul_iterate_verschiebungModP,
       ← mul_assoc, ← pow_add, Finset.sum_range_succ, add_comm]
+
+/-- `x T^s(a) = T^s(x ^ (p ^ s) a)`. -/
+theorem mul_iterate_modifiedVerschiebung (v : R) (s : ℕ) (x a : ModP (𝕎 R) p) :
+    x * (modifiedVerschiebung v)^[s] a = (modifiedVerschiebung v)^[s] (x ^ p ^ s * a) := by
+  rw [iterate_modifiedVerschiebung_eq, iterate_modifiedVerschiebung_eq,
+    mul_iterate_verschiebungModP, mul_left_comm]
 
 /-- **The value at `1`.** If `π ^ e = -p v` and `p` is odd, then `T(1) = [π] ^ e` modulo `p`. For
 `p = 2` this fails in Witt vectors of length `3` over `ℤ`, for `π = -2`, `v = 1` and `e = 1`. -/
@@ -221,16 +221,17 @@ theorem constantCoeffModP_eq_zero_iff_exists_modifiedVerschiebung {v : R} (hv : 
   refine ⟨fun h ↦ ?_, fun ⟨a, ha⟩ ↦ ha ▸ constantCoeffModP_modifiedVerschiebung v a⟩
   obtain ⟨u, hu⟩ := (hv.map (teichmuller p (n + 1))).map
     (Ideal.Quotient.mk (Ideal.span {(p : TruncatedWittVector p (n + 1) R)}))
-  obtain ⟨a, ha⟩ := constantCoeffModP_eq_zero_iff.mp
+  obtain ⟨a, ha⟩ := constantCoeffModP_eq_zero_iff_exists_verschiebungModP.mp
     (show constantCoeffModP n (↑u⁻¹ * x) = 0 by rw [map_mul, h, mul_zero])
   exact ⟨a, by rw [modifiedVerschiebung_apply, ha, ← hu, u.mul_inv_cancel_left]⟩
 
 /-- The modified Verschiebung is injective modulo `p` when `v` is a unit and `p` is a
 nonzerodivisor of `R`. -/
 theorem modifiedVerschiebung_injective (hp : (p : R) ∈ R⁰) {v : R} (hv : IsUnit v) (n : ℕ) :
-    Function.Injective (modifiedVerschiebung (p := p) v n) :=
-  ((hv.map (teichmuller p (n + 1))).map (Ideal.Quotient.mk _)).mul_right_injective.comp
-    (verschiebungModP_injective hp n)
+    Function.Injective (modifiedVerschiebung (p := p) v n) := fun a b h ↦ by
+  rw [modifiedVerschiebung_apply, modifiedVerschiebung_apply] at h
+  exact verschiebungModP_injective hp n
+    (((hv.map (teichmuller p (n + 1))).map (Ideal.Quotient.mk _)).mul_right_injective h)
 
 /-- The iterated modified Verschiebung `W_n(R) / p → W_(n+s)(R) / p`, which raises the length one
 step at a time. -/
@@ -262,6 +263,43 @@ theorem iterateModifiedVerschiebung_map_wittVector_truncate (v : R) (n s : ℕ)
       Function.iterate_succ_apply']
     exact (map_wittVector_truncate_modifiedVerschiebung v _).symm
 
+/-- `x T^s(a) = T^s(x ^ (p ^ s) a)`, with `x` restricted to length `n` on the right-hand side. -/
+theorem mul_iterateModifiedVerschiebung (v : R) (n s : ℕ)
+    (x : ModP (TruncatedWittVector p (n + s) R) p) (a : ModP (TruncatedWittVector p n R) p) :
+    x * iterateModifiedVerschiebung v n s a =
+      iterateModifiedVerschiebung v n s
+        (ModP.map p (truncate (Nat.le_add_right n s)) x ^ p ^ s * a) := by
+  obtain ⟨x, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) x
+  obtain ⟨a, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) a
+  rw [map_truncate_map_wittVector_truncate, ← map_pow, ← map_mul,
+    iterateModifiedVerschiebung_map_wittVector_truncate,
+    iterateModifiedVerschiebung_map_wittVector_truncate,
+    ← WittVector.mul_iterate_modifiedVerschiebung, map_mul]
+
+/-- Restriction commutes with the iterated modified Verschiebung. -/
+@[simp]
+theorem map_truncate_iterateModifiedVerschiebung (v : R) {m n : ℕ} (s : ℕ) (h : n + s ≤ m + s)
+    (a : ModP (TruncatedWittVector p m R) p) :
+    ModP.map p (truncate h) (iterateModifiedVerschiebung v m s a) =
+      iterateModifiedVerschiebung v n s
+        (ModP.map p (truncate (Nat.le_of_add_le_add_right h)) a) := by
+  obtain ⟨a, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) a
+  simp only [iterateModifiedVerschiebung_map_wittVector_truncate,
+    map_truncate_map_wittVector_truncate]
+
+/-- The iterated modified Verschiebung is natural in the ring `R`. -/
+@[simp]
+theorem map_map_iterateModifiedVerschiebung (f : R →+* S) (v : R) (n s : ℕ)
+    (a : ModP (TruncatedWittVector p n R) p) :
+    ModP.map p (map (n + s) f) (iterateModifiedVerschiebung v n s a) =
+      iterateModifiedVerschiebung (f v) n s (ModP.map p (map n f) a) := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    rw [iterateModifiedVerschiebung_succ, iterateModifiedVerschiebung_succ,
+      AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, ← ih]
+    exact map_map_modifiedVerschiebung f v _
+
 /-- **The iterates of the modified Verschiebung at finite length**, for `s + 1` steps starting
 from `W_n(R) / p`: `T^(s+1)(a) = [v] V^(s+1)([v] ^ (p + p ^ 2 + ⋯ + p ^ s) a)`. As `F` is the
 `p`-th power of the restriction modulo `p`, the coefficient of `a` is the product of the
@@ -290,5 +328,43 @@ theorem map_wittVector_truncate_iterate_modifiedVerschiebung_eq_zero (v : R) {n 
     obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt h)
     rw [Function.iterate_succ_apply', map_wittVector_truncate_modifiedVerschiebung,
       ih (Nat.le_of_succ_le_succ h), map_zero]
+
+section EisensteinUnit
+
+variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
+variable {R : Type*} [CommRing R] [Algebra (WittVector p k) R]
+
+attribute [local instance] TauCeti.WittVector.residueAlgebra
+
+/-- The element `θ([π])` of `W_(n+1)(R) / p`, for a polynomial `θ` over `W(k)` whose coefficients
+act through the residue coefficient map, has zeroth coordinate `θ(π)`. -/
+theorem constantCoeffModP_eval₂_residueCoeffHom (n : ℕ) (θ : (WittVector p k)[X]) (π : R) :
+    constantCoeffModP n (θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
+      (Ideal.Quotient.mk _ (teichmuller p (n + 1) π))) = Ideal.Quotient.mk _ (aeval π θ) := by
+  rw [hom_eval₂, aeval_def, hom_eval₂, constantCoeffModP_mk, teichmuller_coeff,
+    ite_eq_left (Fin.val_zero _)]
+  congr 1
+  ext z
+  simp [WittVector.constantCoeff_apply, TauCeti.WittVector.algebraMap_residueAlgebra_coeff_zero]
+
+/-- **The modified Verschiebung of an Eisenstein polynomial**: for `v = θ(π)`, the modified
+Verschiebung is `T(a) = θ([π]) V(a)`, where the coefficients of the polynomial `θ` over `W(k)` act
+through the residue coefficient map. -/
+theorem modifiedVerschiebung_aeval (n : ℕ) (θ : (WittVector p k)[X]) (π : R)
+    (a : ModP (TruncatedWittVector p n R) p) :
+    modifiedVerschiebung (aeval π θ) n a =
+      θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
+        (Ideal.Quotient.mk _ (teichmuller p (n + 1) π)) * verschiebungModP n a :=
+  modifiedVerschiebung_eq_mul (constantCoeffModP_eval₂_residueCoeffHom n θ π) a
+
+/-- If `θ(π)` is a unit of `R`, then `θ([π])` is a unit of `W_(n+1)(R) / p`. -/
+theorem isUnit_eval₂_residueCoeffHom (n : ℕ) {θ : (WittVector p k)[X]} {π : R}
+    (h : IsUnit (aeval π θ)) :
+    IsUnit (θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
+      (Ideal.Quotient.mk _ (teichmuller p (n + 1) π))) := by
+  rw [isUnit_iff_isUnit_constantCoeffModP, constantCoeffModP_eval₂_residueCoeffHom]
+  exact h.map _
+
+end EisensteinUnit
 
 end TruncatedWittVector

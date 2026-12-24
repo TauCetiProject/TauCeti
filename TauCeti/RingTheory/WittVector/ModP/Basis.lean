@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.ModP.ModifiedVerschiebung
-public import TauCeti.RingTheory.WittVector.ModP.ResidueCoefficient
 
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -26,7 +25,8 @@ zeroth coordinate is `k`-linear, and `T` is semilinear for the inverse of the Fr
 which is an automorphism because `k` is perfect.
 
 If `R` is a `W(k)`-algebra with a basis over `W(k)`, then `R / p` is a `k`-algebra through
-`WittVector.residueAlgebra`, with basis the reduction `WittVector.residueBasis` of that basis.
+`TauCeti.WittVector.residueAlgebra`, with basis the reduction `TauCeti.WittVector.residueBasis` of
+that basis.
 
 ## Main definitions
 
@@ -52,10 +52,6 @@ variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] [Algebra k (ModP
 
 attribute [local instance] residueCoeffAlgebra
 
-private theorem smul_def {n : ℕ} (x : k) (a : ModP (TruncatedWittVector p n R) p) :
-    x • a = residueCoeffHom p R k n x * a := by
-  rw [Algebra.smul_def, algebraMap_residueCoeffAlgebra]
-
 /-- The zeroth coordinate `W_(n+1)(R) / p → R / p`, as a `k`-linear map. -/
 private def constantCoeffModPₗ (n : ℕ) :
     ModP (TruncatedWittVector p (n + 1) R) p →ₗ[k] ModP R p where
@@ -71,17 +67,10 @@ private theorem coe_constantCoeffModPₗ (n : ℕ) :
 theorem smul_modifiedVerschiebung (v : R) {n : ℕ} (x : k)
     (a : ModP (TruncatedWittVector p n R) p) :
     x • modifiedVerschiebung v n a = modifiedVerschiebung v n (x ^ p • a) := by
-  rw [smul_def, smul_def, mul_modifiedVerschiebung, map_frobenius_residueCoeffHom]
+  rw [residueCoeffAlgebra_smul_def, residueCoeffAlgebra_smul_def, mul_modifiedVerschiebung,
+    map_frobenius_residueCoeffHom]
 
-private theorem ringHomInvPair_frobeniusEquiv :
-    RingHomInvPair (frobeniusEquiv k p : k →+* k) (frobeniusEquiv k p).symm :=
-  .of_ringEquiv _
-
-private theorem ringHomInvPair_frobeniusEquiv_symm :
-    RingHomInvPair ((frobeniusEquiv k p).symm : k →+* k) (frobeniusEquiv k p) :=
-  .of_ringEquiv_symm _
-
-attribute [local instance] ringHomInvPair_frobeniusEquiv ringHomInvPair_frobeniusEquiv_symm
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- The modified Verschiebung, as a semilinear map. -/
 private def modifiedVerschiebungₛₗ (v : R) (n : ℕ) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Perfection
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.AdicLift
 
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -21,8 +22,10 @@ the classes of its elements form a basis of `R / p` over `k`.
 
 ## Main definitions
 
-* `WittVector.residueAlgebra`: the `k`-algebra structure on `R / p` for a `W(k)`-algebra `R`.
-* `WittVector.residueBasis`: the reduction modulo `p` of a basis over `W(k)`, as a basis over `k`.
+* `TauCeti.WittVector.residueAlgebra`: the `k`-algebra structure on `R / p` for a `W(k)`-algebra
+  `R`.
+* `TauCeti.WittVector.residueBasis`: the reduction modulo `p` of a basis over `W(k)`, as a basis
+  over `k`.
 -/
 
 public section
@@ -30,8 +33,9 @@ public section
 noncomputable section
 
 open Module
+open _root_.WittVector
 
-namespace WittVector
+namespace TauCeti.WittVector
 
 variable {p : ℕ} [Fact p.Prime] (R : Type*) [CommRing R]
 variable (k : Type*) [CommRing k] [CharP k p] [PerfectRing k p]
@@ -41,20 +45,20 @@ an algebra over `k = W(k) / p`. This is a definition and not an instance, becaus
 already carry a `k`-algebra structure. -/
 @[implicit_reducible]
 def residueAlgebra [Algebra (WittVector p k) R] : Algebra k (ModP R p) :=
-  (TauCeti.WittVector.residueHom (Ideal.mem_span_singleton_self (p : R))
+  (residueHom (Ideal.mem_span_singleton_self (p : R))
     (algebraMap (WittVector p k) R)).toAlgebra
 
 variable {k} [Algebra (WittVector p k) R]
 
 attribute [local instance] residueAlgebra
 
-/-- The structure map of `WittVector.residueAlgebra` sends the zeroth coordinate of `z : W(k)` to
-the class of the image of `z` in `R`. -/
+/-- The structure map of `TauCeti.WittVector.residueAlgebra` sends the zeroth coordinate of
+`z : W(k)` to the class of the image of `z` in `R`. -/
 theorem algebraMap_residueAlgebra_coeff_zero (z : WittVector p k) :
     algebraMap k (ModP R p) (z.coeff 0) =
-      Ideal.Quotient.mk _ (algebraMap (WittVector p k) R z) :=
-  RingHom.congr_fun (TauCeti.WittVector.residueHom_comp_constantCoeff
-    (Ideal.mem_span_singleton_self (p : R)) (algebraMap (WittVector p k) R)) z
+      Ideal.Quotient.mk _ (algebraMap (WittVector p k) R z) := by
+  rw [RingHom.algebraMap_toAlgebra, ← constantCoeff_apply, ← RingHom.comp_apply,
+    residueHom_comp_constantCoeff, RingHom.comp_apply]
 
 variable {R}
 
@@ -63,6 +67,16 @@ zeroth coordinate of `z`. -/
 theorem mk_smul_eq_coeff_zero_smul (z : WittVector p k) (a : R) :
     (Ideal.Quotient.mk _ (z • a) : ModP R p) = z.coeff 0 • Ideal.Quotient.mk _ a := by
   rw [Algebra.smul_def, Algebra.smul_def, map_mul, algebraMap_residueAlgebra_coeff_zero]
+
+/-- For a homomorphism `f : R → S` of `W(k)`-algebras, the reduction `R / p → S / p` is compatible
+with the `k`-algebra structures. -/
+theorem map_comp_algebraMap_residueAlgebra {S : Type*} [CommRing S] [Algebra (WittVector p k) S]
+    (f : R →ₐ[WittVector p k] S) :
+    (ModP.map p (f : R →+* S)).comp (algebraMap k (ModP R p)) = algebraMap k (ModP S p) :=
+  RingHom.ext fun x ↦ by
+    obtain ⟨z, rfl⟩ := constantCoeff_surjective p x
+    rw [RingHom.comp_apply, constantCoeff_apply, algebraMap_residueAlgebra_coeff_zero,
+      algebraMap_residueAlgebra_coeff_zero, ModP.map_mk, RingHom.coe_coe, f.commutes]
 
 variable {ι : Type*}
 
@@ -79,7 +93,9 @@ def residueBasis (b : Basis ι (WittVector p k) R) : Basis ι k (ModP R p) :=
       map_smul' := fun z a ↦ by
         obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
         obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-        have hz : quotientPEquiv (Ideal.Quotient.mk _ z) = z.coeff 0 := quotientPEquiv_mk z
+        -- `quotientPEquiv_mk` is stated with `Quot.mk`, to which `Ideal.Quotient.mk` unfolds.
+        have hz : quotientPEquiv (Ideal.Quotient.mk _ z) = z.coeff 0 :=
+          (quotientPEquiv_mk z).trans (constantCoeff_apply z)
         rw [Ideal.Quotient.mk_smul_mk_quotient_map_quotient, ← Algebra.smul_def]
         simp [Ideal.quotEquivOfEq_mk, mk_smul_eq_coeff_zero_smul, hz] }
 
@@ -88,4 +104,4 @@ theorem residueBasis_apply (b : Basis ι (WittVector p k) R) (i : ι) :
     residueBasis b i = Ideal.Quotient.mk _ (b i) := by
   simp [residueBasis, Ideal.quotEquivOfEq_mk]
 
-end WittVector
+end TauCeti.WittVector

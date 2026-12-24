@@ -12,18 +12,20 @@ public import TauCeti.RingTheory.WittVector.ModP.Basis
 # Witt vectors modulo `p` of a discrete valuation ring of mixed characteristic
 
 Let `k` be a perfect field of characteristic `p`, and let `A` be a discrete valuation ring in which
-`p ≠ 0`, with a ring homomorphism `W(k) → A` such that `W(k)` maps onto the residue field of `A`.
+`p ≠ 0`, with a local ring homomorphism `W(k) → A` such that `W(k)` maps onto the residue field of
+`A`.
 For example `A` can be any complete discrete valuation ring of mixed characteristic with residue
 field `k`, by `TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`. Let `π` be a uniformizer of
 `A`, and let `e` be the absolute ramification index, so that `p` is a unit times `π ^ e`.
 
-This file computes `W_n(A) / p` as a `k`-algebra, where `k` acts through the residue coefficient map
+This file gives a basis of `W_n(A) / p` over `k`, which acts through the residue coefficient map
 `ρ_n`. Writing `T(a) = [v] V(a)` for the modified Verschiebung of a unit `v` of `A`, the elements
 `T^s([π] ^ i)`, for `s < n` and `i < e`, form a basis, so `W_n(A) / p` has dimension `n e`.
 
-The unit to use is `v = θ(π)`, where `X ^ e + p θ(X)` is the minimal polynomial of `π` over `W(k)`.
-Then `π ^ e = -p v` (`WittVector.exists_minpoly_eq_X_pow_add_C_natCast_mul`), and for odd `p` the
-products of basis elements are given by
+For odd `p`, the products of basis elements can be described for the unit `v = θ(π)`, where
+`X ^ e + p θ(X)` is the minimal polynomial of `π` over `W(k)`.
+Then `π ^ e = -p v` (`TauCeti.WittVector.exists_minpoly_eq_X_pow_add_C_natCast_mul`), and the
+products are given by
 `WittVector.teichmuller_pow_mul_iterate_modifiedVerschiebung`,
 `WittVector.iterate_modifiedVerschiebung_mul_iterate`,
 `WittVector.iterate_modifiedVerschiebung_teichmuller_pow_add` and
@@ -44,8 +46,6 @@ Verschiebung used by Hesselholt and Madsen.
 ## Main results
 
 * `TruncatedWittVector.rank_modP_eq_mul_ramificationIdx`: `W_n(A) / p` has dimension `n e`.
-* `TruncatedWittVector.modifiedVerschiebung_aeval`: `T(a) = θ([π]) V(a)`.
-* `TruncatedWittVector.isUnit_eval₂_residueCoeffHom`: `θ([π])` is a unit when `θ(π)` is.
 
 ## References
 
@@ -64,54 +64,16 @@ namespace TruncatedWittVector
 
 variable {p : ℕ} [Fact p.Prime]
 
-section EisensteinUnit
-
-variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
-variable {R : Type*} [CommRing R] [Algebra (WittVector p k) R]
-
-attribute [local instance] WittVector.residueAlgebra
-
-/-- The element `θ([π])` of `W_(n+1)(R) / p`, for a polynomial `θ` over `W(k)` whose coefficients
-act through the residue coefficient map, has zeroth coordinate `θ(π)`. -/
-theorem constantCoeffModP_eval₂_residueCoeffHom (n : ℕ) (θ : (WittVector p k)[X]) (π : R) :
-    constantCoeffModP n (θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
-      (Ideal.Quotient.mk _ (teichmuller p (n + 1) π))) = Ideal.Quotient.mk _ (aeval π θ) := by
-  rw [hom_eval₂, aeval_def, hom_eval₂, constantCoeffModP_mk, teichmuller_coeff,
-    ite_eq_left (Fin.val_zero _)]
-  congr 1
-  ext z
-  simp [WittVector.constantCoeff_apply, WittVector.algebraMap_residueAlgebra_coeff_zero]
-
-/-- **The modified Verschiebung of an Eisenstein polynomial**: for `v = θ(π)`, the modified
-Verschiebung is `T(a) = θ([π]) V(a)`, where the coefficients of the polynomial `θ` over `W(k)` act
-through the residue coefficient map. -/
-theorem modifiedVerschiebung_aeval (n : ℕ) (θ : (WittVector p k)[X]) (π : R)
-    (a : ModP (TruncatedWittVector p n R) p) :
-    modifiedVerschiebung (aeval π θ) n a =
-      θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
-        (Ideal.Quotient.mk _ (teichmuller p (n + 1) π)) * verschiebungModP n a :=
-  modifiedVerschiebung_eq_mul (constantCoeffModP_eval₂_residueCoeffHom n θ π) a
-
-/-- If `θ(π)` is a unit of `R`, then `θ([π])` is a unit of `W_(n+1)(R) / p`. -/
-theorem isUnit_eval₂_residueCoeffHom (n : ℕ) {θ : (WittVector p k)[X]} {π : R}
-    (h : IsUnit (aeval π θ)) :
-    IsUnit (θ.eval₂ ((residueCoeffHom p R k (n + 1)).comp WittVector.constantCoeff)
-      (Ideal.Quotient.mk _ (teichmuller p (n + 1) π))) := by
-  rw [isUnit_iff_isUnit_constantCoeffModP, constantCoeffModP_eval₂_residueCoeffHom]
-  exact h.map _
-
-end EisensteinUnit
-
 section DiscreteValuationRing
 
 variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 variable {A : Type*} [CommRing A] [IsDomain A] [IsDiscreteValuationRing A]
-  [Algebra (WittVector p k) A]
+  [Algebra (WittVector p k) A] [IsLocalHom (algebraMap (WittVector p k) A)]
 
-attribute [local instance] WittVector.residueAlgebra residueCoeffAlgebra
+attribute [local instance] TauCeti.WittVector.residueAlgebra residueCoeffAlgebra
 
 variable (hp : (p : A) ≠ 0)
-  (hres : Function.Surjective (algebraMap (WittVector p k) (ResidueField A)))
+  (hres : Function.Surjective (algebraMap (ResidueField (WittVector p k)) (ResidueField A)))
   {π : A} (hπ : Irreducible π)
 
 /-- **The basis of `W_n(A) / p` attached to a uniformizer.** Let `A` be a discrete valuation ring in
@@ -123,8 +85,8 @@ def uniformizerBasis {v : A} (hv : IsUnit v) (n : ℕ) :
     Basis (Fin n × Fin ((maximalIdeal A).ramificationIdx (WittVector p k))) k
       (ModP (TruncatedWittVector p n A) p) :=
   modPBasis (mem_nonZeroDivisors_of_ne_zero hp) hv
-    (WittVector.uniformizerResidueBasis hp hres hπ)
-    (fun i ↦ (WittVector.uniformizerResidueBasis_apply hp hres hπ i).symm) n
+    (TauCeti.WittVector.uniformizerResidueBasis hp hres hπ)
+    (fun i ↦ (TauCeti.WittVector.uniformizerResidueBasis_apply hp hres hπ i).symm) n
 
 @[simp]
 theorem uniformizerBasis_apply {v : A} (hv : IsUnit v) (n : ℕ) (s : Fin n)

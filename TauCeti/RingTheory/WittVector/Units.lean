@@ -302,6 +302,14 @@ theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field
   TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map φ
     (WittVector.irreducible p) (by simpa [map_natCast] using hp)
 
+/-- If `p ≠ 0` in a reduced algebra `A` over `𝕎 k`, for a perfect field `k` of characteristic `p`,
+then `𝕎 k → A` is injective. -/
+theorem faithfulSMul_of_natCast_ne_zero {k A : Type*} [Field k] [CharP k p] [PerfectRing k p]
+    [CommSemiring A] [IsReduced A] [Algebra (𝕎 k) A] (hp : (p : A) ≠ 0) :
+    FaithfulSMul (𝕎 k) A :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr
+    (RingHom.injective_of_not_isNilpotent_natCast _ (isNilpotent_iff_eq_zero.not.mpr hp))
+
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/
 theorem prime_p_iff_isDomain [PerfectRing R p] : Prime (p : 𝕎 R) ↔ IsDomain R := by

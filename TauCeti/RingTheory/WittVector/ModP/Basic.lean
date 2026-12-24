@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -33,8 +34,8 @@ coordinate is. If `p` is a nonzerodivisor of `R`, then `V` is still injective mo
 ## Main results
 
 * `WittVector.mul_iterate_verschiebungModP`: `x V^s(y) = V^s(x ^ (p ^ s) y)`.
-* `TruncatedWittVector.constantCoeffModP_eq_zero_iff`: the kernel of the zeroth coordinate is the
-  image of the Verschiebung.
+* `TruncatedWittVector.constantCoeffModP_eq_zero_iff_exists_verschiebungModP`: the kernel of the
+  zeroth coordinate is the image of the Verschiebung.
 * `TruncatedWittVector.verschiebungModP_injective`: the Verschiebung is injective modulo `p` when
   `p` is a nonzerodivisor of `R`.
 * `TruncatedWittVector.isUnit_iff_isUnit_constantCoeffModP`: units are detected by the zeroth
@@ -73,6 +74,12 @@ theorem verschiebungModP_mk (x : 𝕎 R) :
     verschiebungModP (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (verschiebung x) :=
   ModP.mapAddMonoidHom_mk ..
 
+@[simp]
+theorem iterate_verschiebungModP_mk (s : ℕ) (x : 𝕎 R) :
+    verschiebungModP^[s] (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (verschiebung^[s] x) :=
+  (Function.Semiconj.iterate_right (f := Ideal.Quotient.mk _)
+    (fun x ↦ (verschiebungModP_mk x).symm) s x).symm
+
 /-- The projection formula modulo `p`: `x V(y) = V(x ^ p y)`. -/
 theorem mul_verschiebungModP (x y : ModP (𝕎 R) p) :
     x * verschiebungModP y = verschiebungModP (x ^ p * y) := by
@@ -101,6 +108,26 @@ theorem verschiebungModP_mul_verschiebungModP (x y : ModP (𝕎 R) p) :
     Ideal.Quotient.eq_zero_iff_mem]
   exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
+/-- The kernel of the zeroth coordinate `W(R) / p → R / p` is the image of the Verschiebung. -/
+theorem map_constantCoeff_modP_eq_zero_iff_exists_verschiebungModP {x : ModP (𝕎 R) p} :
+    ModP.map p constantCoeff x = 0 ↔ ∃ y, verschiebungModP y = x := by
+  constructor
+  · intro hx
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [ModP.map_mk, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hx
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, rfl⟩ := constantCoeff_surjective p a
+    -- `x - p b` has zeroth coordinate `0`, so it is a Verschiebung.
+    have h : x - (p : 𝕎 R) * b = verschiebung (shift (x - (p : 𝕎 R) * b) 1) := by
+      refine eq_iterate_verschiebung (n := 1) fun i hi ↦ ?_
+      rw [Nat.lt_one_iff.mp hi, ← constantCoeff_apply, map_sub, map_mul, map_natCast, ha, sub_self]
+    refine ⟨Ideal.Quotient.mk _ (shift (x - (p : 𝕎 R) * b) 1), ?_⟩
+    rw [verschiebungModP_mk, ← h, Ideal.Quotient.mk_eq_mk_iff_sub_mem, sub_sub_cancel_left]
+    exact neg_mem (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
+  · rintro ⟨y, rfl⟩
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+    simp [constantCoeff_apply]
+
 end WittVector
 
 namespace TruncatedWittVector
@@ -117,15 +144,19 @@ theorem verschiebungModP_mk (x : TruncatedWittVector p n R) :
     verschiebungModP n (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (verschiebung n x) :=
   ModP.mapAddMonoidHom_mk ..
 
-instance subsingleton_modP_zero : Subsingleton (ModP (TruncatedWittVector p 0 R) p) :=
-  have : Subsingleton (TruncatedWittVector p 0 R) := ⟨fun _ _ ↦ ext fun i ↦ i.elim0⟩
-  Ideal.Quotient.mk_surjective.subsingleton
-
 /-- Truncation commutes with the Verschiebung modulo `p`. -/
 @[simp]
 theorem map_wittVector_truncate_verschiebungModP (x : ModP (WittVector p R) p) :
     ModP.map p (WittVector.truncate (n + 1)) (WittVector.verschiebungModP x) =
       verschiebungModP n (ModP.map p (WittVector.truncate n) x) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp
+
+/-- Restricting the truncation of an element of `W(R) / p` gives its truncation. -/
+@[simp]
+theorem map_truncate_map_wittVector_truncate {m : ℕ} (h : n ≤ m) (x : ModP (WittVector p R) p) :
+    ModP.map p (truncate h) (ModP.map p (WittVector.truncate m) x) =
+      ModP.map p (WittVector.truncate n) x := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp
 
@@ -152,13 +183,28 @@ theorem mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate (n s : ℕ)
     (a : ModP (WittVector p R) p) :
     ModP.mapAddMonoidHom p (iterateVerschiebung n s) (ModP.map p (WittVector.truncate n) a) =
       ModP.map p (WittVector.truncate (n + s)) (WittVector.verschiebungModP^[s] a) := by
-  have h (x : WittVector p R) : WittVector.verschiebungModP^[s] (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (WittVector.verschiebung^[s] x) :=
-    (Function.Semiconj.iterate_right (f := Ideal.Quotient.mk _)
-      (fun x ↦ (WittVector.verschiebungModP_mk x).symm) s x).symm
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [h, ModP.map_mk, ModP.mapAddMonoidHom_mk, iterateVerschiebung_wittVector_truncate,
-    ModP.map_mk]
+  simp
+
+/-- One more iteration applies the Verschiebung modulo `p` at the current length. -/
+theorem mapAddMonoidHom_iterateVerschiebung_succ (n s : ℕ) :
+    ModP.mapAddMonoidHom p (iterateVerschiebung (R := R) n (s + 1)) =
+      (verschiebungModP (n + s)).comp (ModP.mapAddMonoidHom p (iterateVerschiebung n s)) := by
+  rw [iterateVerschiebung_succ, ModP.mapAddMonoidHom_comp, verschiebungModP]
+
+/-- The iterated projection formula at finite length modulo `p`:
+`x V^s(y) = V^s(x ^ (p ^ s) y)`, with `x` restricted on the right-hand side. -/
+theorem mul_mapAddMonoidHom_iterateVerschiebung (s : ℕ)
+    (x : ModP (TruncatedWittVector p (n + s) R) p) (y : ModP (TruncatedWittVector p n R) p) :
+    x * ModP.mapAddMonoidHom p (iterateVerschiebung n s) y =
+      ModP.mapAddMonoidHom p (iterateVerschiebung n s)
+        (ModP.map p (truncate (Nat.le_add_right n s)) x ^ p ^ s * y) := by
+  obtain ⟨x, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) x
+  obtain ⟨y, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) y
+  rw [map_truncate_map_wittVector_truncate, ← map_pow, ← map_mul,
+    mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate,
+    mapAddMonoidHom_iterateVerschiebung_map_wittVector_truncate,
+    ← WittVector.mul_iterate_verschiebungModP, map_mul]
 
 /-- Modulo `p`, the Frobenius `W_(n+1)(R) → W_n(R)` is the `p`-th power of the truncation. -/
 theorem map_frobenius_modP (x : ModP (TruncatedWittVector p (n + 1) R) p) :
@@ -200,23 +246,40 @@ theorem constantCoeffModP_mk (x : TruncatedWittVector p (n + 1) R) :
     constantCoeffModP n (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (x.coeff 0) := by
   rw [constantCoeffModP, ModP.map_mk, constantCoeff_apply]
 
+/-- The zeroth coordinate modulo `p` is natural in the ring `R`. -/
+@[simp]
+theorem constantCoeffModP_map_map (f : R →+* S) (x : ModP (TruncatedWittVector p (n + 1) R) p) :
+    constantCoeffModP n (ModP.map p (map (n + 1) f) x) = ModP.map p f (constantCoeffModP n x) := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp
+
+/-- Restriction preserves the zeroth coordinate modulo `p`. -/
+@[simp]
+theorem constantCoeffModP_map_truncate {m : ℕ} (h : n + 1 ≤ m + 1)
+    (x : ModP (TruncatedWittVector p (m + 1) R) p) :
+    constantCoeffModP n (ModP.map p (truncate h) x) = constantCoeffModP m x := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp
+
+/-- Truncation preserves the zeroth coordinate modulo `p`. -/
+@[simp]
+theorem constantCoeffModP_map_wittVector_truncate (x : ModP (WittVector p R) p) :
+    constantCoeffModP n (ModP.map p (WittVector.truncate (n + 1)) x) =
+      ModP.map p WittVector.constantCoeff x := by
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  simp [WittVector.constantCoeff_apply]
+
 /-- **The kernel of the zeroth coordinate modulo `p`** is the image of the Verschiebung. -/
-theorem constantCoeffModP_eq_zero_iff {x : ModP (TruncatedWittVector p (n + 1) R) p} :
+theorem constantCoeffModP_eq_zero_iff_exists_verschiebungModP
+    {x : ModP (TruncatedWittVector p (n + 1) R) p} :
     constantCoeffModP n x = 0 ↔ ∃ y, verschiebungModP n y = x := by
   constructor
   · intro hx
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [constantCoeffModP_mk, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hx
-    obtain ⟨a, ha⟩ := hx
-    obtain ⟨b, rfl⟩ := constantCoeff_surjective (p := p) (n := n + 1) a
-    -- `x - p b` has zeroth coordinate `0`, so it is a Verschiebung.
-    obtain ⟨y, hy⟩ := coeff_zero_eq_zero_iff_exists_verschiebung.mp
-      (show (x - (p : TruncatedWittVector p (n + 1) R) * b).coeff 0 = 0 by
-        rw [← constantCoeff_apply, map_sub, map_mul, map_natCast, constantCoeff_apply x, ha,
-          sub_self])
-    refine ⟨Ideal.Quotient.mk _ y, ?_⟩
-    rw [verschiebungModP_mk, hy, Ideal.Quotient.mk_eq_mk_iff_sub_mem, sub_sub_cancel_left]
-    exact neg_mem (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))
+    obtain ⟨x, rfl⟩ := ModP.map_surjective p (WittVector.truncate_surjective p _ R) x
+    rw [constantCoeffModP_map_wittVector_truncate] at hx
+    obtain ⟨y, rfl⟩ :=
+      WittVector.map_constantCoeff_modP_eq_zero_iff_exists_verschiebungModP.mp hx
+    exact ⟨_, (map_wittVector_truncate_verschiebungModP y).symm⟩
   · rintro ⟨y, rfl⟩
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
     simp
@@ -224,7 +287,7 @@ theorem constantCoeffModP_eq_zero_iff {x : ModP (TruncatedWittVector p (n + 1) R
 @[simp]
 theorem constantCoeffModP_verschiebungModP (x : ModP (TruncatedWittVector p n R) p) :
     constantCoeffModP n (verschiebungModP n x) = 0 :=
-  constantCoeffModP_eq_zero_iff.mpr ⟨x, rfl⟩
+  constantCoeffModP_eq_zero_iff_exists_verschiebungModP.mpr ⟨x, rfl⟩
 
 theorem constantCoeffModP_surjective (n : ℕ) :
     Function.Surjective (constantCoeffModP (p := p) (R := R) n) :=
@@ -255,8 +318,8 @@ theorem verschiebungModP_injective (hp : (p : R) ∈ R⁰) (n : ℕ) :
 theorem map_frobenius_modP_congr {x x' : ModP (TruncatedWittVector p (n + 1) R) p}
     (h : constantCoeffModP n x = constantCoeffModP n x') :
     ModP.map p (frobenius n) x = ModP.map p (frobenius n) x' := by
-  obtain ⟨z, hz⟩ := constantCoeffModP_eq_zero_iff.mp (by rw [map_sub, h, sub_self] :
-    constantCoeffModP n (x - x') = 0)
+  obtain ⟨z, hz⟩ := constantCoeffModP_eq_zero_iff_exists_verschiebungModP.mp
+    (show constantCoeffModP n (x - x') = 0 by rw [map_sub, h, sub_self])
   rw [← sub_eq_zero, ← map_sub, ← hz, map_frobenius_verschiebungModP]
 
 /-- Modulo `p`, a product `x V(y)` only depends on `y` and on the zeroth coordinate of `x`. -/
@@ -270,12 +333,10 @@ theorem mul_verschiebungModP_congr {x x' : ModP (TruncatedWittVector p (n + 1) R
 zeroth coordinate has square zero. -/
 theorem isUnit_iff_isUnit_constantCoeffModP {x : ModP (TruncatedWittVector p (n + 1) R) p} :
     IsUnit x ↔ IsUnit (constantCoeffModP n x) := by
-  refine ⟨fun h ↦ h.map _, fun h ↦ ?_⟩
-  obtain ⟨b, hb⟩ := h.exists_right_inv
-  obtain ⟨y, rfl⟩ := constantCoeffModP_surjective n b
-  obtain ⟨z, hz⟩ := constantCoeffModP_eq_zero_iff.mp (by rw [map_sub, map_mul, hb, map_one,
-    sub_self] : constantCoeffModP n (x * y - 1) = 0)
-  refine .of_mul_eq_one (y * (1 - verschiebungModP n z)) ?_
-  linear_combination (verschiebungModP n z - 1) * hz - verschiebungModP_mul_verschiebungModP z z
+  have := (constantCoeffModP (p := p) (R := R) n).isLocalHom_of_surjective_of_isNilpotent_ker
+    (constantCoeffModP_surjective n) fun x hx ↦ by
+      obtain ⟨y, rfl⟩ := constantCoeffModP_eq_zero_iff_exists_verschiebungModP.mp hx
+      exact ⟨2, by rw [sq, verschiebungModP_mul_verschiebungModP]⟩
+  exact (isUnit_map_iff (constantCoeffModP n) x).symm
 
 end TruncatedWittVector
