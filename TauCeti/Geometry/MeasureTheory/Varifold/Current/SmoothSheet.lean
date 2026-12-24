@@ -31,8 +31,7 @@ open scoped ContDiff Distributions ENNReal InnerProductSpace Manifold NNReal Top
 
 namespace Distribution
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] [BorelSpace V] {k : ℕ}
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
 local notation "C" => 𝓓((⊤ : Opens V), V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ
@@ -57,6 +56,7 @@ theorem mass_comp_pullbackCLM_eq_riemannianVolume
       hp.isCompact_inter_preimage_top : C) =
       riemannianVolume 𝓘D (WithMetric (g.pullback (G ∘ f) hC hD))
         (WithMetric.ofWithMetric ⁻¹' s) := by
+  borelize V
   rw [mass_comp_pullbackCLM_eq_euclideanHausdorffMeasure hs hU hsU hf hT hG hp hi
     fun x _ ↦ injective_mfderiv_iff_injective_fderiv.1 (hD x)]
   simpa only [finrank_euclideanSpace_fin] using

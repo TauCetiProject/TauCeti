@@ -86,13 +86,14 @@ theorem relativeVolume_self : relativeVolume g g = 0 := by
 
 /-- If the relative volume density is one outside a compact set, the relative volume is the
 difference of the two volumes of that set. -/
-theorem relativeVolume_eq_sub_of_isCompact [T2Space M] [MeasurableSpace M] [BorelSpace M]
-    {K : Set M} (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
+theorem relativeVolume_eq_sub_of_isCompact [T2Space M] {K : Set M}
+    (g₀ : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (g₁ : ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
     (hK : IsCompact K) (hJ : ∀ x ∉ K, relativeVolumeDensity g₀ g₁ x = 1) :
     relativeVolume g₀ g₁ =
       (riemannianVolume I (WithMetric g₁)).real (WithMetric.ofWithMetric ⁻¹' K) -
         (riemannianVolume I (WithMetric g₀)).real (WithMetric.ofWithMetric ⁻¹' K) := by
+  borelize M
   let K₀ : Set (WithMetric g₀) := WithMetric.ofWithMetric ⁻¹' K
   let μ₀ := riemannianVolume I (WithMetric g₀)
   let F (x : WithMetric g₀) := relativeVolumeDensity g₀ g₁ x.ofWithMetric
