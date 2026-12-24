@@ -8,19 +8,18 @@ module
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.NormSq
-import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.Sign
 
 /-!
 # The conjugate Poisson kernel of the upper half-plane
 
 The conjugate Poisson kernel `Q_y (x) = x / (π (x² + y²))`
 (`TauCeti.conjugatePoissonKernel`) is the companion of the Poisson kernel `P_y`: the Cauchy
-kernel splits as `1 / (t - (x + i y)) = π (-Q_y (x - t) + i P (x + i y, t))`
-(`TauCeti.inv_ofReal_sub_eq_conjugatePoissonKernel`). Hence, for a real function `f ∈ Lᵖ`,
-`1 ≤ p < ∞`, the imaginary part of the normalized Schwarz integral
-`(π i)⁻¹ ∫ f (t) / (t - z) dt` at `z = x + i y` with `y > 0` is the conjugate Poisson integral
+kernel splits as `1 / (t - (x + i y)) = π (-Q_y (x - t) + i P (x + i y, t))`.
+For a real function integrable against the Poisson measure, the imaginary part of
+`(π i)⁻¹ ∫ f (t) / (t - z) dt` at `z = x + i y` is the conjugate Poisson integral
 `(Q_y ∗ f) (x)` (`TauCeti.im_upperHalfPlaneSchwarzIntegralFunNormalized`).
 
 For `y > 0` the kernel is square integrable, and its `L²` Fourier transform is
@@ -34,7 +33,8 @@ Fourier inversion on `L²`.
 
 ## Main results
 
-* `TauCeti.inv_ofReal_sub_eq_conjugatePoissonKernel`: the splitting of the Cauchy kernel.
+* `inv_ofReal_sub_eq_pi_mul_neg_conjugatePoissonKernel_add_I_mul_upperHalfPlanePoissonKernel`:
+  the splitting of the Cauchy kernel.
 * `TauCeti.im_upperHalfPlaneSchwarzIntegralFunNormalized`: the imaginary part of the Cauchy
   integral equals the integral against `Q_y` under Lean’s integral convention.
 * `TauCeti.fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel`:
@@ -56,7 +56,7 @@ public section
 noncomputable section
 
 open MeasureTheory Complex
-open scoped Real NNReal ENNReal FourierTransform
+open scoped Real NNReal FourierTransform
 
 namespace TauCeti
 
@@ -97,37 +97,36 @@ theorem measurable_conjugatePoissonKernel (y : ℝ) : Measurable (conjugatePoiss
 
 /-- **The Cauchy kernel splits into the two Poisson kernels**:
 `1 / (t - (x + i y)) = π (-Q_y (x - t) + i P (x + i y, t))` for real `x`, `y`, `t`. -/
-theorem inv_ofReal_sub_eq_conjugatePoissonKernel (x y t : ℝ) :
+theorem inv_ofReal_sub_eq_pi_mul_neg_conjugatePoissonKernel_add_I_mul_upperHalfPlanePoissonKernel
+    (x y t : ℝ) :
     ((t : ℂ) - (x + y * I))⁻¹ = π * (-(conjugatePoissonKernel y (x - t) : ℂ) +
       I * (upperHalfPlanePoissonKernel (x + y * I) t : ℂ)) := by
   rw [sub_add_eq_sub_sub, ← ofReal_sub, inv_ofReal_sub_ofReal_mul_I,
-    conjugatePoissonKernel_def, upperHalfPlanePoissonKernel_eq, normSq_ofReal_sub]
-  simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
-    zero_add, add_re, mul_re, sub_self]
+    conjugatePoissonKernel_def, upperHalfPlanePoissonKernel_add_mul_I_eq]
   push_cast
   rw [← neg_sub (t : ℂ) x, neg_sq]
   field_simp
 
-/-- **The imaginary part of the Cauchy integral**: for a real function `f ∈ Lᵖ`, `1 ≤ p`, the
-imaginary part of the normalized Schwarz integral `(π i)⁻¹ ∫ f (t) / (t - z) dt` at
-`z = x + i y` equals the integral against `Q_y`. This identity includes `p = ∞` and
-`y = 0`, where both integrals may be undefined and hence zero by convention. -/
-theorem im_upperHalfPlaneSchwarzIntegralFunNormalized {f : ℝ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hf : MemLp f p) (y : ℝ≥0) (x : ℝ) :
+/-- **The imaginary part of the Cauchy integral** for real data integrable against the
+Poisson measure equals the integral against `Q_y` at any real height. This includes
+`f ∈ Lᵖ` for `1 ≤ p ≤ ∞` by `integrable_upperHalfPlanePoissonMeasure_of_memLp`.
+When the integrals are undefined, both sides vanish by convention. -/
+theorem im_upperHalfPlaneSchwarzIntegralFunNormalized {f : ℝ → ℝ}
+    (hf : Integrable f upperHalfPlanePoissonMeasure) (y x : ℝ) :
     (upperHalfPlaneSchwarzIntegralFunNormalized (fun t ↦ (f t : ℂ)) (x + y * I)).im =
       ∫ t, conjugatePoissonKernel y (x - t) * f t := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have hg (t : ℝ) : (f t : ℂ) / ((t : ℂ) - (x + y * I)) =
       π * (-((conjugatePoissonKernel y (x - t) * f t : ℝ) : ℂ) +
         I * ((upperHalfPlanePoissonKernel (x + y * I) t * f t : ℝ) : ℂ)) := by
-    rw [div_eq_mul_inv, inv_ofReal_sub_eq_conjugatePoissonKernel]
+    rw [div_eq_mul_inv,
+      inv_ofReal_sub_eq_pi_mul_neg_conjugatePoissonKernel_add_I_mul_upperHalfPlanePoissonKernel]
     push_cast
     ring
   rw [upperHalfPlaneSchwarzIntegralFunNormalized_def]
   by_cases hQ : Integrable fun t ↦ conjugatePoissonKernel y (x - t) * f t
   · have hP : Integrable fun t ↦ ((upperHalfPlanePoissonKernel (x + y * I) t * f t : ℝ) : ℂ) :=
-      ((x + y * I).integrable_upperHalfPlanePoissonKernel_ofReal_mul hp hf.ofReal).congr
-        (.of_forall fun t ↦ by simp)
+      (integrable_upperHalfPlanePoissonKernel_smul hf (x + y * I)).ofReal
     simp_rw [hg]
     have hQ' : Integrable fun t ↦ -((conjugatePoissonKernel y (x - t) * f t : ℝ) : ℂ) :=
       hQ.ofReal.neg
@@ -155,16 +154,14 @@ theorem fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel {y : ℝ} (h
     𝓕⁻ (fun ξ : ℝ ↦ -I * Real.sign ξ * cexp (-(2 * π * y * |ξ|))) x =
       conjugatePoissonKernel y x := by
   have ha : 0 < 2 * π * y := by positivity
-  rw [Real.fourierInv_eq']
-  have hphase (ξ : ℝ) : ((2 * π * inner ℝ ξ x : ℝ) : ℂ) = ((2 * π * x : ℝ) : ℂ) * ξ := by
-    rw [Real.inner_apply, ← ofReal_mul, mul_comm ξ x, ← mul_assoc]
-  have he (ξ : ℝ) : cexp (-(2 * π * y * |ξ|)) = (Real.exp (-(2 * π * y * |ξ|)) : ℂ) := by
-    simp [ofReal_exp]
-  simp_rw [he, mul_assoc (-I), ← ofReal_mul, hphase, smul_eq_mul, mul_left_comm _ (-I)]
-  rw [integral_const_mul, integral_exp_mul_I_mul_sign_mul_exp_neg_mul_abs ha,
-    conjugatePoissonKernel_def]
+  have hsym : (fun ξ : ℝ ↦ -I * Real.sign ξ * cexp (-(2 * π * y * |ξ|))) =
+      -I • fun ξ : ℝ ↦ ((Real.sign ξ * Real.exp (-(2 * π * y * |ξ|)) : ℝ) : ℂ) := by
+    ext1 ξ
+    simp [ofReal_exp, mul_assoc]
+  rw [hsym, Real.fourierInv_const_smul, Pi.smul_apply, Real.fourierInv_eq_fourier_neg,
+    fourier_sign_mul_exp_neg_mul_abs ha, smul_eq_mul, conjugatePoissonKernel_def]
   have cancel (z : ℂ) : -I * (z * I) = z := by linear_combination -z * I_sq
-  rw [cancel]
+  rw [cancel, ← ofReal_neg]
   congr 1
   field_simp
   ring
@@ -186,10 +183,9 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
     simp_rw [← ofReal_mul]
     exact (integrable_sign_mul_exp_neg_mul_abs ha).ofReal.const_mul _
   have hg₂ : MemLp g 2 := by
-    refine ((memLp_exp_neg_mul_abs ha 2 two_ne_zero).ofReal (K := ℂ)).of_le
-      hg.aestronglyMeasurable (.of_forall fun ξ ↦ ?_)
     rw [hge]
-    rcases Real.sign_apply_eq ξ with hs | hs | hs <;> simp [hs]
+    exact ((memLp_top_ofReal_sign volume).mul (r := 2)
+      ((memLp_exp_neg_mul_abs ha 2 two_ne_zero).ofReal (K := ℂ))).const_mul (-I)
   have hinv : ⇑(𝓕⁻ (hg₂.toLp g) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
       fun x ↦ (conjugatePoissonKernel y x : ℂ) := by
     filter_upwards [hg.coeFn_fourierInv_toLp hg₂] with x hx
