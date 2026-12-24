@@ -70,6 +70,10 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
   gauge transformations between two connections on the disc are the elements of `G(R)`.
 * `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_powerSeries`: over a `ℚ`-algebra, any two connections
   on the disc are isomorphic.
+* `TauCeti.HopfAlgebra.isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg`: so are their restrictions
+  to the punctured disc.
+* `TauCeti.HopfAlgebra.nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg`: the automorphism group of
+  such a restriction is isomorphic to `G(R)`.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
 * `TauCeti.HopfAlgebra.full_regularToPuncturedGaugeGroupoid` and
@@ -412,6 +416,35 @@ theorem regularGaugeGroupoidFiber_map_map {S : Type*} [CommRing S] [Algebra k S]
       AlgHom.mapValue φ ((regularGaugeGroupoidFiber k H R).map f) := by
   rw [regularGaugeGroupoidFiber_map, Derivation.GaugeGroupoid.gauge_map,
     positiveLoopEvalZero_naturality, regularGaugeGroupoidFiber_map]
+
+/-- The restrictions to the punctured disc of any two connections on the formal disc over a
+`ℚ`-algebra `R` are isomorphic. -/
+theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    IsIsomorphic
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))
+      (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A')) := by
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries A A'
+  have j := (regularToPuncturedGaugeGroupoid k H R).mapIso i
+  rw [regularToPuncturedGaugeGroupoid_obj_objEquiv,
+    regularToPuncturedGaugeGroupoid_obj_objEquiv] at j
+  exact ⟨j⟩
+
+/-- **The automorphisms of a connection on the punctured formal disc which extends to the disc**,
+over a `ℚ`-algebra `R`, form a group isomorphic to `G(R)`: the connection is isomorphic to the
+trivial one, whose automorphisms are the constant loops. The isomorphism depends on the choice of
+such a trivialization. -/
+theorem nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg [Algebra ℚ R]
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+    Nonempty (WithConv (H →ₐ[k] R) ≃*
+      Aut (Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k R)
+        (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) A))) := by
+  have := HasUniqueDiv.of_module_rat R
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg 0 A
+  rw [map_zero] at i
+  exact ⟨(constantLoopMulEquivAutZero R).trans (Aut.autMulEquivOfIso i)⟩
 
 /-- Restriction to the punctured disc commutes with base change along a `k`-algebra map
 `φ : R → S`. -/
