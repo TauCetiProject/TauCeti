@@ -36,6 +36,8 @@ angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`)
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
+For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π / 2`, is smallest at the
+endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
 A combination `a cos t + b sin t` is bounded by `|a| + |b|`
 (`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
@@ -82,6 +84,25 @@ open Real
 theorem Real.abs_cos_sub_cos_le_two (a b : ℝ) : |cos a - cos b| ≤ 2 :=
   abs_le.2
     ⟨by linarith [neg_one_le_cos a, cos_le_one b], by linarith [cos_le_one a, neg_one_le_cos b]⟩
+
+/-- On the interval `[a, π - a]`, where `a ≥ -π / 2`, the sine is at least its value `sin a` at the
+endpoints. -/
+theorem Real.sin_le_sin_of_mem_Icc {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x ∈ Set.Icc a (π - a)) :
+    sin a ≤ sin x := by
+  obtain ⟨h₁, h₂⟩ := hx
+  rw [← sub_nonneg, sin_sub_sin]
+  exact mul_nonneg
+    (mul_nonneg zero_le_two (sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)))
+    (cos_nonneg_of_neg_pi_div_two_le_of_le (by linarith) (by linarith))
+
+/-- On the open interval `(a, π - a)`, where `a ≥ -π / 2`, the sine is greater than its value
+`sin a` at the endpoints. -/
+theorem Real.sin_lt_sin_of_mem_Ioo {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x ∈ Set.Ioo a (π - a)) :
+    sin a < sin x := by
+  obtain ⟨h₁, h₂⟩ := hx
+  rw [← sub_pos, sin_sub_sin]
+  exact mul_pos (mul_pos zero_lt_two (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)))
+    (cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
 
 /-- A circle of positive perimeter `2πR` has positive radius `R`. This recovers the radius from
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/

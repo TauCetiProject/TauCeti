@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.Topology.Algebra.Module.BasisCoordinates
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 import Mathlib.Analysis.InnerProductSpace.PiL2
 
@@ -104,17 +105,6 @@ variable {V F X : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ 
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F] [ContinuousSMul ℝ F]
   [T1Space F] [TopologicalSpace X]
 
-omit [FiniteDimensional ℝ V] [T1Space F] in
-/-- In coordinates for a finite basis `b` of `V`, a family of linear maps `L x : V →ₗ[ℝ] F`
-depending continuously on `x` at every point of `V` is jointly continuous. -/
-private theorem continuous_uncurry_comp_equivFun_symm {ι : Type*} [Finite ι]
-    (b : Module.Basis ι ℝ V) {L : X → V →ₗ[ℝ] F} (hL : ∀ v, Continuous fun x ↦ L x v) :
-    Continuous fun p : X × (ι → ℝ) ↦ L p.1 (b.equivFun.symm p.2) := by
-  have := Fintype.ofFinite ι
-  simp_rw [b.equivFun_symm_apply, map_sum, map_smul]
-  exact continuous_finsetSum _ fun i _ ↦
-    ((continuous_apply i).comp continuous_snd).smul ((hL (b i)).comp continuous_fst)
-
 /-- **Negative definiteness on the kernel is an open condition.** For a quadratic form `Q` on a
 finite-dimensional real vector space `V` and a family of linear maps `L x : V →ₗ[ℝ] F` into a
 Hausdorff real topological vector space, depending continuously on `x` at every point of `V`, the
@@ -125,7 +115,6 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
   -- Work in coordinates `e : V ≃ₗ[ℝ] ℝⁿ`, where the unit sphere is compact.
   let b := Module.finBasis ℝ V
   let e := b.equivFun
-  have hG := continuous_uncurry_comp_equivFun_symm b hL
   -- The unit vectors on which `Q` is nonnegative.
   let K := Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)}
   have hK : IsCompact K := isCompact_sphere_inter Q e
@@ -140,30 +129,32 @@ theorem isOpen_setOf_negDef_on_ker (Q : QuadraticForm ℝ V) {L : X → V →ₗ
       exact h _ (norm_inv_smul_mem_sphere_inter Q e hv₀ hQ) (by simp [hv])
   rw [key, isOpen_iff_mem_nhds]
   exact fun x hx ↦ hK.eventually_forall_of_forall_eventually fun c hc ↦
-    hG.continuousAt.eventually_ne (hx c hc)
+    (b.continuousAt_apply_equivFun_symm (fun i ↦ (hL (b i)).continuousAt) c).eventually_ne
+      (hx c hc)
 
 end Openness
 
 /-- **Relative closeness on the cone where `Q ≥ 0`.** Let `Q` be a quadratic form on a
 finite-dimensional real vector space `V` and `L x : V →ₗ[ℝ] F` a family of linear maps into a normed
-space, depending continuously on `x` at every point of `V`. If `Q` is negative definite on the
+space, such that `x ↦ L x v` is continuous at `x₀` for every `v`. If `Q` is negative definite on the
 kernel of `L x₀`, then for every `r > 0` and every `x` near `x₀`,
 `‖L x v - L x₀ v‖ ≤ r ‖L x₀ v‖` for all `v` with `Q v ≥ 0`. -/
 theorem eventually_norm_sub_le_mul_norm {V F X : Type*} [AddCommGroup V] [Module ℝ V]
     [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace X]
-    (Q : QuadraticForm ℝ V) {L : X → V →ₗ[ℝ] F} (hL : ∀ v, Continuous fun x ↦ L x v) {x₀ : X}
+    (Q : QuadraticForm ℝ V) {L : X → V →ₗ[ℝ] F} {x₀ : X}
+    (hL : ∀ v, ContinuousAt (fun x ↦ L x v) x₀)
     (hQ : ∀ v, L x₀ v = 0 → v ≠ 0 → Q v < 0) {r : ℝ} (hr : 0 < r) :
     ∀ᶠ x in 𝓝 x₀, ∀ v, 0 ≤ Q v → ‖L x v - L x₀ v‖ ≤ r * ‖L x₀ v‖ := by
   let b := Module.finBasis ℝ V
   let e := b.equivFun
-  have hG := continuous_uncurry_comp_equivFun_symm b hL
+  have hG := b.continuousAt_apply_equivFun_symm fun i ↦ hL (b i)
   have hG₀ : Continuous fun p : X × (Fin (Module.finrank ℝ V) → ℝ) ↦ L x₀ (e.symm p.2) :=
-    hG.comp (continuous_const.prodMk continuous_snd)
+    (L x₀ ∘ₗ e.symm.toLinearMap).continuous_of_finiteDimensional.comp continuous_snd
   -- The strict bound holds at `x₀` on the compact set of unit vectors on which `Q` is nonnegative.
   have key : ∀ᶠ x in 𝓝 x₀, ∀ c ∈ Metric.sphere 0 1 ∩ {c | 0 ≤ Q (e.symm c)},
       ‖L x (e.symm c) - L x₀ (e.symm c)‖ < r * ‖L x₀ (e.symm c)‖ :=
     (isCompact_sphere_inter Q e).eventually_forall_of_forall_eventually fun c ⟨hc₁, hc₂⟩ ↦
-      (hG.sub hG₀).norm.continuousAt.eventually_lt (hG₀.norm.const_mul r).continuousAt <| by
+      ((hG c).sub hG₀.continuousAt).norm.eventually_lt (hG₀.norm.const_mul r).continuousAt <| by
         have hc : e.symm c ≠ 0 :=
           e.symm.map_ne_zero_iff.2 (ne_zero_of_mem_unit_sphere ⟨c, hc₁⟩)
         simpa only [Pi.sub_apply, e, sub_self, norm_zero] using
@@ -176,11 +167,11 @@ theorem eventually_norm_sub_le_mul_norm {V F X : Type*} [AddCommGroup V] [Module
   simpa [← smul_sub, norm_smul, mul_left_comm r, hv'] using this
 
 /-- **A strict bound on the cone where `Q ≥ 0` can be improved.** Let `Q` be a quadratic form on a
-finite-dimensional real vector space `V`, and `S`, `T` linear maps from `V` to normed spaces. If
+finite-dimensional real vector space `V`, and `S`, `T` linear maps from `V` to seminormed spaces. If
 `‖S v‖ < r ‖T v‖` for every nonzero `v` with `Q v ≥ 0`, where `r > 0`, then `‖S v‖ ≤ r' ‖T v‖` for
 these `v` with some `r'` in `[0, r)`. -/
 theorem exists_norm_le_mul_norm_of_norm_lt {V F G : Type*} [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
+    [FiniteDimensional ℝ V] [SeminormedAddCommGroup F] [NormedSpace ℝ F] [SeminormedAddCommGroup G]
     [NormedSpace ℝ G] (Q : QuadraticForm ℝ V) {S : V →ₗ[ℝ] F} {T : V →ₗ[ℝ] G} {r : ℝ} (hr : 0 < r)
     (h : ∀ v, v ≠ 0 → 0 ≤ Q v → ‖S v‖ < r * ‖T v‖) :
     ∃ r' ∈ Set.Ico 0 r, ∀ v, 0 ≤ Q v → ‖S v‖ ≤ r' * ‖T v‖ := by

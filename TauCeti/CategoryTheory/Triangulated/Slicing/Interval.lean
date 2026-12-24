@@ -22,11 +22,12 @@ phases above `a` and at most `a`, is the decomposition needed for the t-structur
 Only this decomposition uses the octahedral axiom, through associativity of the extension
 product.
 
-For two slicings `s` and `t`, an object `E` of `s.P φ` whose largest `t`-phase exceeds `a` has a
-step in its filtration for `t` made of the factors of phase above `a`; under bounds on the phases of
-`s` against those of `t`, the `s`-phases of that step are at most `φ`
-(`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). This is the comparison step in Bridgeland's
-Lemma 6.4 and in Bayer's Lemma 2.9.
+For two slicings `s` and `t` with bounds on the phases of `s` against those of `t`, an object `E` of
+`s.P φ` whose largest `t`-phase exceeds `a` gives a nonzero object `A` with `t`-phases above `a` and
+`s`-phases at most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). The proof takes for
+`A` the step of the filtration of `E` for `t` made of the factors of phase above `a`; the statement
+does not record this. This is the comparison step in Bridgeland's Lemma 6.4 and in Bayer's
+Lemma 2.9.
 
 ## References
 
@@ -288,9 +289,9 @@ theorem hom_eq_zero_of_interval {A B : C} (h : ∀ x ∈ I, ∀ y ∈ J, y < x)
 /-- Let `E` lie in the slice `s.P φ`, and suppose that its largest phase `φ⁺_t(E)` for a second
 slicing `t` exceeds `a`. If the slices `s.P χ` with `φ < χ ≤ b` have `t`-phases above `a - 1`, and
 the objects with `t`-phases in `(a, φ⁺_t(E)]` have `s`-phases at most `b`, then some nonzero object
-`A` has all its `t`-phases in `(a, φ⁺_t(E)]` and all its `s`-phases at most `φ`. The object `A` is
-the step of the filtration of `E` for `t` made of the factors of phase above `a`; when `E` and `A`
-lie in a common heart, `A` is a subobject of the object `E` of `s.P φ`. -/
+`A` has all its `t`-phases in `(a, φ⁺_t(E)]` and all its `s`-phases at most `φ`. The proof
+takes for `A` the step of the filtration of `E` for `t` made of the factors of phase above `a`, but
+the statement does not record this, nor any map from `A` to `E`. -/
 theorem exists_interval_Ioc_of_lt_phiPlus (t : Slicing C) {φ a b : ℝ} (hE : s.P φ E)
     (hE₀ : ¬ IsZero E) (ha : a < t.phiPlus E)
     (hs : ∀ χ ∈ Ioc φ b, s.P χ ≤ t.interval (Ioi (a - 1)))

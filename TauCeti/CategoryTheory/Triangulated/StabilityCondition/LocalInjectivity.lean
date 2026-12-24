@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
 /-!
@@ -32,12 +33,13 @@ strictly to the left of the line through `exp (iπφ)` when `E` is nonzero with 
 It follows that the central charge controls the slicing. Let `σ = (Z, P)` and `τ = (W, P')` be
 pre-stability conditions with this bound for `W` and `Z`, whose slicings are at distance
 `d(P, P') < 1 - ε`. Then `d(P, P') ≤ ε`. Suppose that a nonzero `E ∈ P φ` has largest `P'`-phase
-above `φ + ε`. The step `A` of its `P'`-filtration made of the factors of phase above `φ + ε` has
-`P`-phases at most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`). So `W(v[A])` lies
-strictly to the left of the line through `exp (iπ(φ + ε))` by the phases of `A` for `τ`, and on or
-to the right of it by those for `σ`: a contradiction. The same argument bounds the largest `P`-phase
-of an object of `P' φ`, and the two bounds together bound the distance. This is the case of Bayer's
-Lemma 2.9 in which the slicings are assumed to be close; Bayer assumes `d(P, P') < 1/4`.
+above `φ + ε`. Then there is a nonzero object `A` with `P'`-phases above `φ + ε` and `P`-phases at
+most `φ` (`TauCeti.Slicing.exists_interval_Ioc_of_lt_phiPlus`; its proof takes for `A` a step of the
+`P'`-filtration of `E`, which the statement does not record). So `W(v[A])` lies strictly to the left
+of the line through `exp (iπ(φ + ε))` by the phases of `A` for `τ`, and on or to the right of it by
+those for `σ`: a contradiction. The same argument bounds the largest `P`-phase of an object of
+`P' φ`, and the two bounds together bound the distance. This is the case of Bayer's Lemma 2.9 in
+which the slicings are assumed to be close; Bayer assumes `d(P, P') < 1/4`.
 
 For `W = Z` and `ε = 0`, two pre-stability conditions with the same central charge whose slicings
 are at distance less than `1` are equal (Bridgeland, Lemma 6.4). Bridgeland states the lemma for
@@ -92,24 +94,6 @@ private theorem mul_sin_nonpos {r ψ φ : ℝ} (hr : 0 ≤ r) (hψ : ψ ∈ Icc 
   mul_nonpos_of_nonneg_of_nonpos hr (Real.sin_nonpos_of_nonpos_of_neg_pi_le
     (by nlinarith [Real.pi_pos, hψ.2]) (by nlinarith [Real.pi_pos, hψ.1]))
 
-/-- `sin (πε) ≤ sin (πθ)` for `0 ≤ ε ≤ θ ≤ 1 - ε`. -/
-private theorem sin_pi_mul_le {ε θ : ℝ} (hε : 0 ≤ ε) (h : θ ∈ Icc ε (1 - ε)) :
-    Real.sin (Real.pi * ε) ≤ Real.sin (Real.pi * θ) := by
-  rw [← sub_nonneg, Real.sin_sub_sin]
-  have h₁ := h.1
-  have h₂ := h.2
-  refine mul_nonneg (mul_nonneg zero_le_two (Real.sin_nonneg_of_nonneg_of_le_pi ?_ ?_))
-    (Real.cos_nonneg_of_neg_pi_div_two_le_of_le ?_ ?_) <;> nlinarith [Real.pi_pos]
-
-/-- `sin (πε) < sin (πθ)` for `0 ≤ ε < θ < 1 - ε`. -/
-private theorem sin_pi_mul_lt {ε θ : ℝ} (hε : 0 ≤ ε) (h : θ ∈ Ioo ε (1 - ε)) :
-    Real.sin (Real.pi * ε) < Real.sin (Real.pi * θ) := by
-  rw [← sub_pos, Real.sin_sub_sin]
-  have h₁ := h.1
-  have h₂ := h.2
-  refine mul_pos (mul_pos zero_lt_two (Real.sin_pos_of_pos_of_lt_pi ?_ ?_))
-    (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩) <;> nlinarith [Real.pi_pos]
-
 section Perturbation
 
 variable {W : Λ →+ ℂ} {r : ℝ}
@@ -145,8 +129,9 @@ theorem im_map_mul_exp_pos_of_interval_Ioo (hE : ¬ IsZero E)
   rw [F.map_map_of_eq_sum_factor W v, Finset.sum_mul, Complex.im_sum]
   refine Finset.sum_pos (fun i _ ↦ ?_) Finset.univ_nonempty
   have hZ := norm_pos_iff.2 (σ.Z_ne_zero_of_mem (F.mem_factor i) (F.not_isZero_factor i))
-  have hsin := sin_pi_mul_lt hε (θ := F.phase i - φ)
-    ⟨by linarith [(hF i).1], by linarith [(hF i).2]⟩
+  have hsin := Real.sin_lt_sin_of_mem_Ioo (a := Real.pi * ε) (x := Real.pi * (F.phase i - φ))
+    (by nlinarith [Real.pi_pos])
+    ⟨by nlinarith [Real.pi_pos, (hF i).1], by nlinarith [Real.pi_pos, (hF i).2]⟩
   have := abs_le.1 (σ.abs_im_map_mul_exp_sub_le (F.mem_factor i) (hW (F.mem_factor i)) φ)
   nlinarith [mul_lt_mul_of_pos_left hsin hZ, this.1]
 
@@ -159,8 +144,9 @@ theorem im_map_mul_exp_nonpos_of_interval_Icc
   obtain ⟨F, hF⟩ := σ.slicing.interval_iff.1 h
   rw [F.map_map_of_eq_sum_factor W v, Finset.sum_mul, Complex.im_sum]
   refine Finset.sum_nonpos fun i _ ↦ ?_
-  have hsin := sin_pi_mul_le hε (θ := φ - F.phase i)
-    ⟨by linarith [(hF i).2], by linarith [(hF i).1]⟩
+  have hsin := Real.sin_le_sin_of_mem_Icc (a := Real.pi * ε) (x := Real.pi * (φ - F.phase i))
+    (by nlinarith [Real.pi_pos])
+    ⟨by nlinarith [Real.pi_pos, (hF i).2], by nlinarith [Real.pi_pos, (hF i).1]⟩
   rw [← neg_sub (F.phase i), mul_neg, Real.sin_neg] at hsin
   have := abs_le.1 (σ.abs_im_map_mul_exp_sub_le (F.mem_factor i) (hW (F.mem_factor i)) φ)
   nlinarith [mul_le_mul_of_nonneg_left hsin
@@ -207,7 +193,7 @@ theorem P_of_interval_Ioc_of_im_nonneg {φ : ℝ} (h : σ.slicing.interval (Ioc 
 
 omit [EssentiallySmall.{w} C] in
 /-- For two slicings `s` and `t` at distance at most `δ`, where `δ + ε < 1`, an object of a slice
-`s.P φ` whose largest `t`-phase exceeds `φ + ε` has a nonzero piece `A` with `s`-phases in
+`s.P φ` whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with `s`-phases in
 `[φ + ε - δ, φ]` and `t`-phases in `(φ + ε, φ + δ]`. -/
 private theorem exists_interval_Ioc_of_edist_le {s t : Slicing C} {δ ε : ℝ≥0}
     (hδε : (δ : ℝ) + ε < 1) (h : edist s t ≤ δ) {φ : ℝ} (hE : s.P φ E) (hE₀ : ¬ IsZero E)

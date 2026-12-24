@@ -222,7 +222,7 @@ theorem tendsto_nhds_of_tendsto_Z {α : Type*} {l : Filter α} {f : α → Stabi
     Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
   -- near `Z`, the charges are relatively close to `Z` on the cone `Q ≥ 0`
   filter_upwards [h, hZ.eventually (Q.eventually_norm_sub_le_mul_norm
-    (continuous_toIntLinearMap_liftBaseChange_apply ℝ)
+    (fun x ↦ (continuous_toIntLinearMap_liftBaseChange_apply ℝ x).continuousAt)
     (mem_negDefKernelCharges.1 hQ.Z_mem_negDefKernelCharges) hsin)]
     with a ha hW
   rw [Metric.mem_closedEBall, edist_comm]

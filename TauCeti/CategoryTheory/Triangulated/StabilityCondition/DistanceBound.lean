@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
 import TauCeti.Topology.Algebra.QuadraticForm.NegDefKernel
@@ -75,40 +76,9 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
 
 section Heart
 
-/-- The imaginary parts of the rotations of `w` by three angles satisfy a linear relation. -/
-private theorem sin_mul_im_mul_exp (w : ℂ) (a b x : ℝ) :
-    Real.sin (Real.pi * (b - a)) * (w * Complex.exp ((-(Real.pi * x) : ℝ) * Complex.I)).im =
-      Real.sin (Real.pi * (b - x)) * (w * Complex.exp ((-(Real.pi * a) : ℝ) * Complex.I)).im +
-        Real.sin (Real.pi * (x - a)) * (w * Complex.exp ((-(Real.pi * b) : ℝ) * Complex.I)).im := by
-  simp only [Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, Real.cos_neg,
-    Real.sin_neg, mul_sub, Real.sin_sub]
-  ring
-
-/-- If `w` is on or to the left of the lines through `exp (iπa)` and `exp (iπb)`, where
-`a < b < a + 1`, then it is on or to the left of the line through `exp (iπx)` for `x ∈ [a, b]`. -/
-private theorem im_mul_exp_nonneg {w : ℂ} {a b x : ℝ} (hab : a < b) (hab' : b < a + 1)
-    (hx : x ∈ Icc a b) (ha : 0 ≤ (w * Complex.exp ((-(Real.pi * a) : ℝ) * Complex.I)).im)
-    (hb : 0 ≤ (w * Complex.exp ((-(Real.pi * b) : ℝ) * Complex.I)).im) :
-    0 ≤ (w * Complex.exp ((-(Real.pi * x) : ℝ) * Complex.I)).im := by
-  obtain ⟨hax, hxb⟩ := hx
-  refine nonneg_of_mul_nonneg_right (a := Real.sin (Real.pi * (b - a))) ?_
-    (Real.sin_pos_of_pos_of_lt_pi ?_ ?_)
-  · rw [sin_mul_im_mul_exp]
-    refine add_nonneg (mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi ?_ ?_) ha)
-      (mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi ?_ ?_) hb) <;> nlinarith [Real.pi_pos]
-  all_goals nlinarith [Real.pi_pos]
-
-/-- Rotation by a further half turn changes the sign of the imaginary part. -/
-private theorem im_mul_exp_add_one (w : ℂ) (x : ℝ) :
-    (w * Complex.exp ((-(Real.pi * (x + 1)) : ℝ) * Complex.I)).im =
-      -(w * Complex.exp ((-(Real.pi * x) : ℝ) * Complex.I)).im := by
-  simp only [Complex.mul_im, Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im, Real.cos_neg,
-    Real.sin_neg, mul_add, mul_one, Real.sin_add_pi, Real.cos_add_pi]
-  ring
-
 omit [EssentiallySmall.{w} C] in
 /-- For two slicings `s` and `t` with a common heart `P((c, c + 1])`, an object of a slice `s.P φ`
-of the heart whose largest `t`-phase exceeds `φ + ε` has a nonzero piece `A` with `s`-phases in
+of the heart whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with `s`-phases in
 `(c, φ]` and `t`-phases in `(φ + ε, c + 1]`. -/
 private theorem exists_interval_Ioc_of_interval_eq {s t : Slicing C} {c φ : ℝ} {ε : ℝ≥0} {E : C}
     (hst : s.interval (Ioc c (c + 1)) = t.interval (Ioc c (c + 1))) (hφ : φ ∈ Ioc c (c + 1))
@@ -138,7 +108,7 @@ private theorem im_Z_mul_exp_nonneg_of_interval_eq
     0 ≤ (τ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * c) : ℝ) * Complex.I)).im := by
   have := τ.im_Z_mul_exp_nonpos_of_interval_Icc (E := E) (φ := c + 1) (τ.slicing.interval_mono
     (Ioc_subset_Icc_self.trans (by simp)) _ (h ▸ σ.slicing.P_le_interval hφ E hE))
-  rwa [im_mul_exp_add_one, neg_nonpos] at this
+  rwa [mul_add_one, Complex.im_mul_exp_add_pi, neg_nonpos] at this
 
 variable (h : σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1)))
   (hW : ∀ {θ : ℝ} {A : C}, σ.slicing.P θ A →
@@ -165,11 +135,12 @@ private theorem phiPlus_right_le_of_interval_eq (hφ : φ ∈ Ioc c (c + 1)) (hE
   rw [sub_add_cancel_left, mul_neg, Real.sin_neg] at h₂
   have h₃ := σ.im_Z_mul_exp_nonneg_of_interval_eq h ⟨(hF i).1, (hF i).2.trans hφ.2⟩ (F.mem_factor i)
   -- `W(v[Aᵢ])` lies to the right of the lines through the phases `φᵢ + ε` and `c + 1`.
-  have := im_mul_exp_nonneg (w := -τ.Z (v (TriangulatedK0.of (F.factor i))))
-    (a := F.phase i + ε) (b := c + 1) (x := φ + ε) (by linarith [(hF i).2])
-    (by linarith [(hF i).1]) ⟨by linarith [(hF i).2], hφ'.le⟩
+  have := Complex.im_mul_exp_nonneg_of_mem_Icc (w := -τ.Z (v (TriangulatedK0.of (F.factor i))))
+    (a := Real.pi * (F.phase i + ε)) (b := Real.pi * (c + 1)) (x := Real.pi * (φ + ε))
+    (by nlinarith [Real.pi_pos, (hF i).1])
+    ⟨by nlinarith [Real.pi_pos, (hF i).2], by nlinarith [Real.pi_pos]⟩
     (by rw [neg_mul, Complex.neg_im]; linarith)
-    (by rwa [neg_mul, Complex.neg_im, im_mul_exp_add_one, neg_neg])
+    (by rwa [neg_mul, Complex.neg_im, mul_add_one, Complex.im_mul_exp_add_pi, neg_neg])
   rwa [neg_mul, Complex.neg_im, neg_nonneg] at this
 
 /-- For a common heart and `ε > 0`, a semistable object of `τ` of phase `φ` in the heart has largest
@@ -187,7 +158,8 @@ private theorem phiPlus_left_le_of_interval_eq (hε : 0 < ε) (hφ : φ ∈ Ioc 
   have hsub : Ioc c φ ⊆ Ioo (β - 1) (β - 1 + 1) := fun x hx ↦
     ⟨by linarith [hx.1, hmem.2], by linarith [hx.2]⟩
   have h₁ := τ.im_Z_mul_exp_pos_of_interval_Ioo hA₀ (τ.slicing.interval_mono hsub _ hAτ)
-  rw [← neg_neg (Complex.im _), ← im_mul_exp_add_one, sub_add_cancel, neg_pos] at h₁
+  rw [← neg_neg (Complex.im _), ← Complex.im_mul_exp_add_pi, ← mul_add_one, sub_add_cancel,
+    neg_pos] at h₁
   let F := σ.slicing.hnFiltration A
   have hF := (σ.slicing.interval_iff_forall_phase_mem F).1 hAσ
   rw [F.map_map_of_eq_sum_factor τ.Z v, Finset.sum_mul, Complex.im_sum] at h₁
@@ -197,8 +169,9 @@ private theorem phiPlus_left_le_of_interval_eq (hε : 0 < ε) (hφ : φ ∈ Ioc 
   rw [sub_sub_cancel] at h₂
   have := (σ.slicing.phase_mem_Icc F i).1
   -- `W(v[Aᵢ])` lies to the left of the lines through the phases `c` and `φᵢ - ε`.
-  exact im_mul_exp_nonneg (a := c) (b := F.phase i - ε) (by linarith [hφ.1])
-    (by linarith [(hF i).2]) ⟨by linarith [hφ.1], by linarith⟩
+  exact Complex.im_mul_exp_nonneg_of_mem_Icc (a := Real.pi * c) (b := Real.pi * (F.phase i - ε))
+    (by nlinarith [Real.pi_pos, (hF i).2])
+    ⟨by nlinarith [Real.pi_pos, hφ.1], by nlinarith [Real.pi_pos]⟩
     (σ.im_Z_mul_exp_nonneg_of_interval_eq h ⟨by linarith [(hF i).1, hφ.1], (hF i).2⟩
       (F.mem_factor i)) (by linarith)
 
