@@ -143,6 +143,10 @@ theorem dgMorseStrictSuperlevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLoca
       (hX₀.dgMorseStrictSuperlevelCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀ a).map
         ((DGLocalSystem.pullback R g hg).map ψ) := by
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def, dgMorseStrictSuperlevelCochainPullbackHom_def]
+  -- The goal is stated through the coefficient functors and `(DGLocalSystem.pullback R g hg).map`,
+  -- the lemmas through `twistedCochainComplexMap` and `(DGRightModuleCat.restrictScalars _).map`;
+  -- the two agree only after unfolding the functors, so `rw` cannot rewrite with the lemmas in
+  -- the goal, and the steps are chained as terms.
   refine (continuationHom_twistedCochainComplexMap_assoc _ _ _ ψ _).symm.trans
     ((whisker_eq _ (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality
       _ _ ψ)).trans ?_)
@@ -182,6 +186,10 @@ theorem dgMorseSublevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLocalSystem 
       (hX₀.dgMorseSublevelCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀ a).map
         ((DGLocalSystem.pullback R g hg).map ψ) := by
   rw [dgMorseSublevelCochainPullbackHom_def, dgMorseSublevelCochainPullbackHom_def]
+  -- The goal is stated through the coefficient functors and `(DGLocalSystem.pullback R g hg).map`,
+  -- the lemmas through `twistedCochainComplexMap` and `(DGRightModuleCat.restrictScalars _).map`;
+  -- the two agree only after unfolding the functors, so `rw` cannot rewrite with the lemmas in
+  -- the goal, and the steps are chained as terms.
   refine (continuationHom_twistedCochainComplexMap_assoc _ _ _ ψ _).symm.trans
     ((whisker_eq _ (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_naturality
       _ _ ψ)).trans ?_)
