@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.IsometricAction
-import TauCeti.Geometry.Manifold.VectorBundle.Prod
+public import TauCeti.Geometry.Manifold.VectorBundle.IsometricAction
 
 /-!
 # Smooth families of tensor products of fibre maps
@@ -32,6 +32,9 @@ ending at the given point
 (`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod`) and starting at it
 (`TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'`). The smoothness of
 the moved base point on `M × N` is `TauCeti.contMDiff_prodMk_uncurry_prodEuclideanChartedSpace`.
+For isometric actions the statement is that the external tensor product of two smooth actions
+(`TauCeti.IsometricBundleAction.IsContMDiff`) is smooth
+(`TauCeti.IsometricBundleAction.IsContMDiff.externalTensor`).
 
 The same holds for the componentwise action on Whitney sums `V₀ ⊠ W₀ ⊕ V₁ ⊠ W₁` of external tensor
 products (`TauCeti.IsometricBundleAction.prod`), between which the external product of two
@@ -46,6 +49,8 @@ when the factors are
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod` and
   `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'`: the product of two
   actions smooth in trivializations is smooth in trivializations.
+* `TauCeti.IsometricBundleAction.IsContMDiff.externalTensor`: the external tensor product of two
+  smooth isometric actions is smooth.
 * `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL` and
   `TauCeti.ExternalTensor.contMDiffOn_continuousLinearMapAt_prodMap_mapL_symmL'`: componentwise
   tensor products of families of fibre maps smooth in trivializations are smooth in the
@@ -63,7 +68,7 @@ public section
 noncomputable section
 
 open Bundle Set
-open scoped Manifold ContDiff TensorProduct
+open scoped Manifold ContDiff TensorProduct TauCeti.IndependentProd
 
 namespace TauCeti
 
@@ -272,6 +277,51 @@ theorem contMDiffOn_continuousLinearMapAt_mapL_symmL_prod'
 end Action
 
 end ExternalTensor
+
+section IsContMDiff
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
+  [ChartedSpace (EuclideanSpace ℝ (Fin n)) M] [ChartedSpace (EuclideanSpace ℝ (Fin m)) N]
+  {V : M → Type*} [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace 𝕜 (V x)]
+  [∀ x, FiniteDimensional 𝕜 (V x)]
+  {W : N → Type*} [∀ y, NormedAddCommGroup (W y)] [∀ y, InnerProductSpace 𝕜 (W y)]
+  [∀ y, FiniteDimensional 𝕜 (W y)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedSpace ℝ F] [IsScalarTower ℝ 𝕜 F]
+  [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] [VectorBundle 𝕜 F V]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+  [NormedSpace ℝ F'] [IsScalarTower ℝ 𝕜 F']
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle 𝕜 F' W]
+  [NormedSpace ℝ (ProjectiveTensor 𝕜 F F')] [IsScalarTower ℝ 𝕜 (ProjectiveTensor 𝕜 F F')]
+  {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+  {IG : ModelWithCorners ℝ EG HG} {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  [MulAction G M]
+  {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners ℝ EH HH} {H : Type*} [Group H] [TopologicalSpace H] [ChartedSpace HH H]
+  [MulAction H N] {k : ℕ∞ω}
+  {Φ : IsometricBundleAction 𝕜 F V G} {Ψ : IsometricBundleAction 𝕜 F' W H}
+
+/-- **The external tensor product of smooth isometric actions is smooth.** If the actions `Φ` of
+`G` on `V → M` and `Ψ` of `H` on `W → N` are `C^k` in trivializations, jointly in the group element
+and the point, then so is the action `Φ g x ⊗ Ψ h y` of `G × H` on `V ⊠ W → M × N`, for `M × N`
+charted by products of charts. -/
+theorem IsometricBundleAction.IsContMDiff.externalTensor
+    (hΦ : Φ.IsContMDiff IG 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) k)
+    (hΨ : Ψ.IsContMDiff IH 𝓘(ℝ, EuclideanSpace ℝ (Fin m)) k) :
+    letI := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+    (Φ.externalTensor Ψ).IsContMDiff (IG.prod IH) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + m))) k := by
+  let := prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := m) (M := M) (N := N)
+  refine isContMDiff_iff.2 fun e _ e' _ z ↦
+    (ExternalTensor.contMDiffOn_continuousLinearMapAt_mapL_symmL_prod
+    (u := fun g x ↦ g⁻¹ • x) (u' := fun h y ↦ h⁻¹ • y)
+    (Φ := fun g x ↦ (Φ g x).toContinuousLinearMap) (Ψ := fun h y ↦ (Ψ h y).toContinuousLinearMap)
+    (isContMDiff_iff.1 hΦ) (isContMDiff_iff.1 hΨ) e e' z).congr fun p _ ↦ ?_
+  rw [IsometricBundleAction.externalTensor_apply]
+  exact congrArg (e'.continuousLinearMapAt 𝕜 p.2) (DFunLike.congr_fun
+    (ExternalTensor.toContinuousLinearMap_mapIsometry (p := (p.1.1⁻¹ • p.2.1, p.1.2⁻¹ • p.2.2))
+      (q := p.2) (Φ p.1.1 p.2.1) (Ψ p.1.2 p.2.2)) (e.symmL 𝕜 (p.1⁻¹ • p.2) z))
+
+end IsContMDiff
 
 /-! ### Componentwise actions on sums of external tensor products -/
 

@@ -450,7 +450,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I n) in
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` group action. Its inverse is
 scalar multiplication by the inverse group element. -/
-@[to_additive
+-- The body is exposed: fibre maps `E (g⁻¹ • x) → E x` of a group action on a bundle are only maps
+-- from the fibre at the inverse of this diffeomorphism when its value at `x` reduces to `g⁻¹ • x`.
+@[expose, to_additive
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` additive group action. Its
 inverse is addition by the negated group element. -/]
 def constSmul : M ≃ₘ^n⟮I, I⟯ M where

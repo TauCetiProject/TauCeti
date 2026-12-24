@@ -113,7 +113,7 @@ omit [CompactSpace M₁] [CompactSpace M₂] [NeZero (n₁ + n₂)] in
 `TauCeti.sectionExternalProductCotangentSymbol_adjoint_mem_sectionHomogeneousCotangentSymbols`
 for the real smooth structures of the external tensor products restricted from their complex ones;
 the statement does not involve these structures. -/
-private theorem mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint
+theorem mem_sectionHomogeneousCotangentSymbols_sectionExternalProductCotangentSymbol_adjoint
     (χ : ConicCutoff) {q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ}
     {q₂ : (y : M₂) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₂) y →L[ℝ] ℝ) → ℝ}
     {a : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → E₀ x →ₗ[ℂ] E₁ x}
