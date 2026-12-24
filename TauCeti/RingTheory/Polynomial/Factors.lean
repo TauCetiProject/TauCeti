@@ -522,7 +522,8 @@ field, are the roots of its distinct prime factors. By
 theorem aroots_eq_sum_primeFactors {P : K[X]} (hP : Squarefree P) :
     P.aroots S = ∑ q ∈ primeFactors P, q.aroots S := by
   rw [aroots_eq_bind_normalizedFactors, ← primeFactors_val_eq_normalizedFactors hP.isRadical,
-    Multiset.bind, Multiset.join, Finset.sum]
+    Finset.sum_eq_multiset_sum]
+  simp [Multiset.bind, Multiset.join]
 
 end Domain
 

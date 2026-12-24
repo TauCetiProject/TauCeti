@@ -34,7 +34,8 @@ disjoint cycles whose sizes, the degrees of its factors over `K⸨X⸩`, add up 
   degree `d` lies in level `n` exactly when `d ∣ n`.
 * `TauCeti.puiseuxField.aroots_eq_map_range_levelKummer`: the roots of an irreducible polynomial
   are the images of one of them under powers of a Kummer automorphism.
-* `TauCeti.puiseuxField.nodup_aroots_of_irreducible`: they are simple.
+* `TauCeti.LaurentSeries.nodup_aroots_of_irreducible`: in characteristic zero, the roots of an
+  irreducible polynomial over `K⸨X⸩` are simple.
 * `TauCeti.puiseuxField.exists_aroots_eq_sum_map_range_levelKummer`: the roots of a squarefree
   polynomial that splits over the Puiseux field form one cycle for each irreducible factor.
 * `TauCeti.puiseuxField.exists_aroots_ratFunc_eq_sum_map_range_levelKummer`: the case of a
@@ -60,7 +61,18 @@ public section
 open IntermediateField Polynomial UniqueFactorizationMonoid
 open scoped LaurentSeries RatFunc
 
-namespace TauCeti.puiseuxField
+namespace TauCeti
+
+/-- In characteristic zero, the roots of an irreducible polynomial over `K⸨X⸩` in any domain over
+`K⸨X⸩`, for instance in the Puiseux field, are simple. This applies whenever `K` contains a
+primitive `n`-th root of unity for every `n > 0`, since then `K` has characteristic zero. -/
+theorem LaurentSeries.nodup_aroots_of_irreducible {K : Type*} [Field K] [CharZero K]
+    {P : K⸨X⸩[X]} (hP : Irreducible P) {L : Type*} [CommRing L] [IsDomain L] [Algebra K⸨X⸩ L] :
+    (P.aroots L).Nodup :=
+  have : CharZero K⸨X⸩ := HahnSeries.charZero
+  nodup_roots hP.separable.map
+
+namespace puiseuxField
 
 variable {K : Type*} [Field K]
 
@@ -115,21 +127,14 @@ polynomial of degree `d` over `K⸨X⸩` lies in level `d`. -/
 theorem mem_level_natDegree : η ∈ level K P.natDegree.toPNat' :=
   (mem_level_iff_natDegree_dvd hP hη).mpr (by rw [PNat.toPNat'_coe hP.natDegree_pos])
 
-/-- If `K` contains all roots of unity, then the roots in the Puiseux field of an irreducible
-polynomial over `K⸨X⸩` that has a root there are simple. -/
-theorem nodup_aroots_of_irreducible : (P.aroots (puiseuxField K)).Nodup :=
-  nodup_roots (separable_of_aeval_level_eq_zero hP
-    ((aeval_algebraMap_eq_zero_iff (puiseuxField K)
-      (⟨η, mem_level_natDegree hP hη⟩ : level K P.natDegree.toPNat') P).mp hη)).map
-
 end Irreducible
 
 /-- **Cycles of roots.** Suppose that `K` contains all roots of unity, and let `P` be a squarefree
-polynomial over `K⸨X⸩` that splits over the Puiseux field. Choose a root `η Q` of each irreducible
-factor `Q` of `P`; it lies in the level given by the degree of `Q`. For any primitive roots of unity
-`ζ Q` of order `Q.natDegree`, the roots of `P` in the Puiseux field are the images of the `η Q`
-under the Kummer automorphisms attached to `ζ Q ^ j`, `0 ≤ j < Q.natDegree`, and the roots coming
-from different factors are different. -/
+polynomial over `K⸨X⸩` that splits over the Puiseux field. Then there is a choice of a root `η Q` of
+each irreducible factor `Q` of `P`, in the level given by the degree of `Q`, with the following
+property: for any primitive roots of unity `ζ Q` of order `Q.natDegree`, the roots of `P` in the
+Puiseux field are the images of the `η Q` under the Kummer automorphisms attached to `ζ Q ^ j`,
+`0 ≤ j < Q.natDegree`, and the roots coming from different factors are different. -/
 theorem exists_aroots_eq_sum_map_range_levelKummer [∀ n : ℕ+, HasEnoughRootsOfUnity K n]
     [DecidableEq K⸨X⸩] {P : K⸨X⸩[X]} (hP : Squarefree P)
     (hs : (P.map (algebraMap K⸨X⸩ (puiseuxField K))).Splits) :
@@ -171,9 +176,10 @@ theorem exists_aroots_eq_sum_map_range_levelKummer [∀ n : ℕ+, HasEnoughRoots
 zero, and let `P` be a separable polynomial over `K⟮X⟯`, for instance the minimal polynomial of a
 Laurent series algebraic over `K⟮X⟯`. The degrees of the irreducible factors `Q` of `P` over `K⸨X⸩`
 add up to the degree of `P`, and the roots of `P` in the Puiseux field form pairwise disjoint
-cycles, one of size `Q.natDegree` for each factor `Q`: the images of a root `η Q` of `Q` in level
-`Q.natDegree` under the Kummer automorphisms attached to the powers of a primitive root of unity
-`ζ Q` of order `Q.natDegree`. -/
+cycles, one of size `Q.natDegree` for each factor `Q`: there is a choice of a root `η Q` of each `Q`
+in level `Q.natDegree` such that, for any primitive roots of unity `ζ Q` of order `Q.natDegree`, the
+cycle of `Q` consists of the images of `η Q` under the Kummer automorphisms attached to the powers
+of `ζ Q`. -/
 theorem exists_aroots_ratFunc_eq_sum_map_range_levelKummer [IsAlgClosed K] [CharZero K]
     [DecidableEq K⸨X⸩] {P : K⟮X⟯[X]} (hP : P.Separable) :
     ∑ Q ∈ primeFactors (P.map (algebraMap K⟮X⟯ K⸨X⸩)), Q.natDegree = P.natDegree ∧
@@ -194,4 +200,6 @@ theorem exists_aroots_ratFunc_eq_sum_map_range_levelKummer [IsAlgClosed K] [Char
   · rw [← aroots_map (puiseuxField K) K⸨X⸩]
     exact exists_aroots_eq_sum_map_range_levelKummer hsq (IsAlgClosed.splits _)
 
-end TauCeti.puiseuxField
+end puiseuxField
+
+end TauCeti

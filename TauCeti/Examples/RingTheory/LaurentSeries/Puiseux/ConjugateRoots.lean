@@ -21,7 +21,8 @@ Write `t` for the parameter of `K⸨X⸩` and `Y` for the variable of a polynomi
 * The roots `± t ^ (1 / 2)` of `(Y ^ 2 - t) ^ 2` are double: the roots of a reducible polynomial
   need not be simple.
 * `Y ^ 2 - (1 + t)` is irreducible over `K⟮X⟯`, but in characteristic other than two it is the
-  product of two distinct linear factors over `K⸨X⸩`, so its two roots form two cycles of size one.
+  product of two distinct linear factors over `K⸨X⸩`, so its two roots
+  `± (1 + t) ^ (1 / 2)` form two cycles of size one.
 * `Y ^ 2 - (t + t ^ 2)` is irreducible over `K⸨X⸩`, and its roots
   `± t ^ (1 / 2) (1 + t) ^ (1 / 2)` form one cycle.
 -/
@@ -98,11 +99,14 @@ private theorem ne_zero_of_sq_eq_one_add_single {s : K⸨X⸩}
   simpa using congrArg (HahnSeries.coeff · 0) hs
 
 /-- In characteristic other than two, `Y ^ 2 - (1 + t)` has over `K⸨X⸩` the two distinct
-irreducible factors `Y ∓ s`, where `s ^ 2 = 1 + t`. Its roots form two cycles of size one. -/
+irreducible factors `Y ∓ s`, where `s ^ 2 = 1 + t`. Its roots in the Puiseux field are `s` and `-s`,
+one for each factor, so they form two cycles of size one. -/
 example [DecidableEq K⸨X⸩] (h2 : (2 : K) ≠ 0) :
-    ∃ s : K⸨X⸩, s ≠ -s ∧
+    ∃ s : K⸨X⸩, s ^ 2 = 1 + HahnSeries.single 1 1 ∧ s ≠ -s ∧
       primeFactors ((X ^ 2 - C (1 + RatFunc.X) : K⟮X⟯[X]).map (algebraMap K⟮X⟯ K⸨X⸩)) =
-        {X - C s, X - C (-s)} := by
+        {X - C s, X - C (-s)} ∧
+      (X ^ 2 - C (1 + RatFunc.X) : K⟮X⟯[X]).aroots (puiseuxField K) =
+        {algebraMap K⸨X⸩ (puiseuxField K) s, algebraMap K⸨X⸩ (puiseuxField K) (-s)} := by
   obtain ⟨s, hs⟩ := exists_sq_eq_one_add_single h2
   have hs0 : s ≠ 0 := ne_zero_of_sq_eq_one_add_single hs
   have hmap : (X ^ 2 - C (1 + RatFunc.X) : K⟮X⟯[X]).map (algebraMap K⟮X⟯ K⸨X⸩) =
@@ -111,7 +115,7 @@ example [DecidableEq K⸨X⸩] (h2 : (2 : K) ≠ 0) :
     rw [Polynomial.map_sub, Polynomial.map_pow, map_X, Polynomial.map_C, map_add, map_one, this,
       ← hs, map_pow, map_neg]
     ring
-  refine ⟨s, fun h ↦ hs0 ?_, ?_⟩
+  refine ⟨s, hs, fun h ↦ hs0 ?_, ?_, ?_⟩
   · have h2' : (2 : K⸨X⸩) ≠ 0 := by
       rw [← map_ofNat (algebraMap K K⸨X⸩) 2]
       exact (_root_.map_ne_zero _).mpr h2
@@ -121,6 +125,9 @@ example [DecidableEq K⸨X⸩] (h2 : (2 : K) ≠ 0) :
         (monic_X_sub_C a).normalize_eq_self, Multiset.toFinset_singleton]
     rw [hmap, primeFactors_mul_eq_union (X_sub_C_ne_zero s) (X_sub_C_ne_zero (-s)), hlin, hlin,
       Finset.insert_eq]
+  · rw [← aroots_map (puiseuxField K) K⸨X⸩, hmap,
+      aroots_mul (mul_ne_zero (X_sub_C_ne_zero s) (X_sub_C_ne_zero (-s))), aroots_X_sub_C,
+      aroots_X_sub_C, Multiset.singleton_add, Multiset.insert_eq_cons]
 
 /-- In characteristic other than two, `Y ^ 2 - (t + t ^ 2)` is irreducible over `K⸨X⸩`, and its
 roots `± t ^ (1 / 2) s`, where `s ^ 2 = 1 + t`, form one cycle. -/
@@ -158,17 +165,17 @@ example (h2 : (2 : K) ≠ 0) :
       norm_num
     rw [map_sub, map_pow, aeval_X, aeval_C, hηp, mul_pow, hsq, hts, map_mul, map_pow, sub_self]
   have hζ : IsPrimitiveRoot (-1 : K) 2 := IsPrimitiveRoot.neg_one_iff.2 h2
-  let ζ : rootsOfUnity (2 : ℕ+) K := IsPrimitiveRoot.toRootsOfUnity (n := (2 : ℕ+)) hζ
+  obtain ⟨ζ, hζ1⟩ : ∃ ζ : rootsOfUnity (2 : ℕ+) K, ((ζ : Kˣ) : K) = -1 :=
+    ⟨IsPrimitiveRoot.toRootsOfUnity (n := (2 : ℕ+)) hζ, hζ.val_toRootsOfUnity_coe⟩
   have hconj (j : ℕ) : (levelKummer K 2 (ζ ^ j) η : puiseuxField K) =
       (-1) ^ j * (single K (1 / 2) 1 * algebraMap K⸨X⸩ (puiseuxField K) s) := by
     have hζj : (((ζ ^ j : rootsOfUnity (2 : ℕ+) K) : Kˣ) : K) = (-1) ^ j := by
-      rw [SubmonoidClass.coe_pow, Units.val_pow_eq_pow_val,
-        show ((ζ : Kˣ) : K) = -1 from IsPrimitiveRoot.val_toRootsOfUnity_coe _]
+      rw [SubmonoidClass.coe_pow, Units.val_pow_eq_pow_val, hζ1]
     rw [map_mul, AlgEquiv.commutes, levelKummer_levelParameter, hζj, mul_assoc,
       MulMemClass.coe_mul, hηp]
     simp
   have h := aroots_eq_map_range_levelKummer hirr (ζ := ζ)
-    (IsPrimitiveRoot.coe_units_iff.mp hζ) hroot
+    (IsPrimitiveRoot.coe_units_iff.mp (hζ1 ▸ hζ)) hroot
   rw [h, natDegree_X_pow_sub_C, Multiset.map_congr rfl fun j _ ↦ hconj j, Multiset.pair_comm]
   simp [Multiset.range_succ]
 
