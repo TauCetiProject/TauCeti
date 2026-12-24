@@ -28,7 +28,8 @@ de Rham–Witt complex.
 
 * `TauCeti.DieudonneComplex.IsSaturated`: saturation of a Dieudonné complex.
 * `TauCeti.DieudonneComplex.IsSaturated.V`: the Verschiebung of a saturated Dieudonné complex.
-* `TauCeti.DieudonneComplex.Saturated`: the full subcategory of saturated Dieudonné complexes.
+* `TauCeti.DieudonneComplex.Saturated`: the full subcategory of saturated Dieudonné complexes, and
+  `TauCeti.DieudonneComplex.saturatedInclusion`: its inclusion into all Dieudonné complexes.
 
 ## Main results
 
@@ -320,6 +321,11 @@ variable (p) in
 /-- The full subcategory of saturated Dieudonné complexes. -/
 abbrev Saturated : Type (u + 1) :=
   ObjectProperty.FullSubcategory (IsSaturated (M := ·) : ObjectProperty (DieudonneComplex.{u} p))
+
+variable (p) in
+/-- The inclusion of saturated Dieudonné complexes into all Dieudonné complexes. -/
+abbrev saturatedInclusion : Saturated.{u} p ⥤ DieudonneComplex.{u} p :=
+  ObjectProperty.ι _
 
 end DieudonneComplex
 
