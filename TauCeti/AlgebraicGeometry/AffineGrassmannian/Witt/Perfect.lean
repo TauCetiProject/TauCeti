@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
+public import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -24,6 +25,8 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor p n`: the functor of `W(A)`-lattices in
   `W(A)[1/p]ⁿ` on perfect rings with `p = 0`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctor_map_apply`: ring maps act by base change.
+
+Over the zero ring there is exactly one lattice, by an instance of `Unique`.
 
 ## References
 
@@ -69,5 +72,15 @@ theorem perfectWittLatticeFunctor_map_apply {n : ℕ}
     (perfectWittLatticeFunctor p n).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map f.hom.hom) :=
   (rfl)
+
+/-- Over the zero ring there is exactly one lattice. -/
+noncomputable instance (n : ℕ) (A : (isPerfectFpAlgebra.{u} p).FullSubcategory)
+    [Subsingleton A.obj] : Unique ((perfectWittLatticeFunctor p n).obj A) :=
+  have : Subsingleton (Localization.Away (p : WittVector p A.obj)) :=
+    Module.subsingleton (WittVector p A.obj) _
+  -- By definition, the functor sends `A` to the lattices in the zero module over `W(A)`.
+  inferInstanceAs (Unique (ProjectiveLattice (WittVector p A.obj)
+    (Localization.Away (p : WittVector p A.obj))
+    (Fin n → Localization.Away (p : WittVector p A.obj))))
 
 end TauCeti.AffineGrassmannian
