@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.QuotSMulTop
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Elementary modifications of a submodule
@@ -164,8 +166,8 @@ theorem ker_upperModificationResidue (ht : (LinearMap.lsmul R M t).ker ≤ L) :
     (L.upperModificationResidue t D).ker = L.submoduleOf (L.upperModification t D) := by
   ext x
   have hm (y : L) : y ∈ t • (⊤ : Submodule R L) ↔ y.val ∈ t • L := by
-    have e := comap_map_eq_of_injective L.subtype_injective (t • (⊤ : Submodule R L))
-    rw [map_pointwise_smul, map_subtype_top] at e
+    have e : (t • L).comap L.subtype = t • (⊤ : Submodule R L) := by
+      rw [← ideal_span_singleton_smul, ← ideal_span_singleton_smul, comap_subtype_smul]
     rw [← e]
     exact Submodule.mem_comap
   simp only [LinearMap.mem_ker, Subtype.ext_iff, coe_upperModificationResidue_apply,
@@ -183,7 +185,7 @@ noncomputable def upperModificationQuotientEquiv
       (L.upperModificationResidue_surjective t D hr))
 
 /-- The lower modification inside its original lattice is the preimage under reduction. -/
-theorem lowerModification_submoduleOf :
+theorem submoduleOf_lowerModification :
     (L.lowerModification t D).submoduleOf L = D.comap (t • (⊤ : Submodule R L)).mkQ := by
   rw [submoduleOf, lowerModification_def]
   exact comap_map_eq_of_injective L.subtype_injective _
@@ -191,7 +193,7 @@ theorem lowerModification_submoduleOf :
 /-- Reduction of a lower modification recovers the chosen submodule of the fibre. -/
 @[simp] theorem map_mkQ_submoduleOf_lowerModification :
     ((L.lowerModification t D).submoduleOf L).map (t • (⊤ : Submodule R L)).mkQ = D := by
-  rw [lowerModification_submoduleOf]
+  rw [submoduleOf_lowerModification]
   exact map_comap_eq_of_surjective (mkQ_surjective _) D
 
 /-- The modified lattice determines the submodule used to modify it. -/
@@ -203,7 +205,7 @@ theorem lowerModification_injective : Function.Injective (L.lowerModification t)
 /-- The quotient removed by a lower modification is the complementary quotient of the fibre. -/
 noncomputable def lowerModificationQuotientEquiv :
     (L ⧸ (L.lowerModification t D).submoduleOf L) ≃ₗ[R] (QuotSMulTop t L ⧸ D) :=
-  (quotEquivOfEq _ _ (L.lowerModification_submoduleOf t D)).trans
+  (quotEquivOfEq _ _ (L.submoduleOf_lowerModification t D)).trans
     ((t • (⊤ : Submodule R L)).mkQ.quotientComapEquivOfSupEqTop D (by simp))
 
 /-- The upper quotient identification takes a representative to its scaled residue. -/

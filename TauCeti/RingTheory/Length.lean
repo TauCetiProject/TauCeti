@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
-public import TauCeti.Algebra.Module.Submodule.Map
+public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.LinearAlgebra.Pi.Detection
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
