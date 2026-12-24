@@ -13,7 +13,8 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 This file packages the canonical inclusions into and projections out of a tensor product of
 bialgebras as bialgebra morphisms, and records their action on pure tensors. The projections are
-obtained by applying the counit to the other tensor factor.
+obtained by applying the counit to the other tensor factor. They retract the inclusions, which are
+therefore injective.
 
 Tensor products of bialgebra maps compose factorwise. They commute with the inclusions, and compose
 to the identity exactly when both factors do, which is the input for transporting isomorphisms along
@@ -119,6 +120,18 @@ theorem projectRight_comp_includeRight :
     (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).comp includeRight = BialgHom.id R H₂ := by
   ext y
   simp
+
+/-- The left inclusion is injective, since the left projection retracts it. -/
+theorem includeLeft_injective :
+    Function.Injective (includeLeft (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectLeft)
+    (DFunLike.congr_fun projectLeft_comp_includeLeft)
+
+/-- The right inclusion is injective, since the right projection retracts it. -/
+theorem includeRight_injective :
+    Function.Injective (includeRight (R := R) (H₁ := H₁) (H₂ := H₂)) :=
+  Function.LeftInverse.injective (g := projectRight)
+    (DFunLike.congr_fun projectRight_comp_includeRight)
 
 /-- The left projection is `rid ∘ (id ⊗ ε)` as a linear map. -/
 theorem projectLeft_toLinearMap :
