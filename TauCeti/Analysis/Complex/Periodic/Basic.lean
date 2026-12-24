@@ -89,6 +89,15 @@ theorem qParam_zpow (z : ℂ) (n : ℤ) : 𝕢 h z ^ n = exp (2 * π * I * n * z
   congr 1
   ring
 
+/-- An integral exponent difference produces the corresponding integral cusp power. -/
+theorem exp_scalar_eq_mul_qParam_zpow {r s : ℂ} {m : ℤ}
+    (hm : r - s = (m : ℂ)) (w : ℝ) (τ : ℂ) :
+    Complex.exp ((2 * Real.pi * Complex.I) * r * τ / (w : ℂ)) =
+      Complex.exp ((2 * Real.pi * Complex.I) * s * τ / (w : ℂ))
+          * Function.Periodic.qParam w τ ^ m := by
+  rw [TauCeti.Periodic.qParam_zpow, ← Complex.exp_add, sub_eq_iff_eq_add'.mp hm]
+  ring_nf
+
 /-- Translation by `j` in the argument of `qParam` corresponds to multiplication by
 `exp (-2 π I j / h)`. -/
 theorem qParam_sub (z j : ℂ) : 𝕢 h (z - j) = 𝕢 h z * exp (-2 * π * I * j / h) := by
@@ -322,6 +331,7 @@ theorem analyticAt_cuspFunction_iff {h : ℝ} (hh : h ≠ 0) {g : ℂ → ℂ} {
     exact analyticAt_of_comp_invQParam hh hq (hg.congr heq)
   · intro hg
     exact (hg.comp (analyticAt_invQParam hq)).congr heq.symm
+
 
 end TauCeti.Periodic
 
