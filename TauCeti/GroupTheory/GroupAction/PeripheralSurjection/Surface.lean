@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.GroupTheory.FreeGroup.Basis
 public import TauCeti.GroupTheory.GroupAction.PeripheralSurjection.Basic
+import TauCeti.Algebra.Group.Conj
 
 /-!
 # Peripheral surjections in a surface basis
@@ -45,13 +46,7 @@ theorem mem_surfacePeripheralSet_iff {γ : Γ} :
 theorem forall_surfacePeripheralSet_map_ne_one_iff (f : Γ →* G) :
     (∀ γ ∈ b.surfacePeripheralSet, f γ ≠ 1) ↔
       commutatorProduct g (fun i ↦ (f (b (.inl i)), f (b (.inr i)))) ≠ 1 := by
-  rw [← map_commutatorProduct f (fun i ↦ (b (.inl i), b (.inr i)))]
-  constructor
-  · exact fun h ↦ h _ ConjClasses.mem_carrier_mk
-  · intro h γ hγ he
-    have hc := f.map_isConj (b.mem_surfacePeripheralSet_iff.mp hγ)
-    rw [he, isConj_one_right] at hc
-    exact h hc
+  rw [surfacePeripheralSet, f.forall_mem_conjClasses_mk_map_ne_one_iff, map_commutatorProduct]
 
 /-- Evaluating on the pairs of a free basis identifies peripheral surjections with generating
 families of pairs having nontrivial commutator product. -/
@@ -71,8 +66,7 @@ def peripheralSurjectionEquiv (G : Type*) [Group G] :
   apply and_congr
   · simpa only [funext (Equiv.sumArrowEquivArrowProd_apply (f ∘ b)), Function.comp_apply] using
       b.forall_surfacePeripheralSet_map_ne_one_iff f
-  · simp only [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top,
-      ← MonoidHom.range_eq_map, MonoidHom.range_eq_top]
+  · exact b.surjective_iff_closure_range_eq_top f
 
 /-- The two entries at index `i` are the images of the corresponding generators. -/
 @[simp]
@@ -82,6 +76,16 @@ theorem peripheralSurjectionEquiv_apply (φ : PeripheralSurjection b.surfacePeri
   simp only [peripheralSurjectionEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
     Equiv.sumArrowEquivArrowProd_apply, Equiv.coe_fn_mk, lift_symm_apply,
     ← b.repr_apply_coe, MulEquiv.symm_apply_apply]
+
+/-- Changing the marking conjugates every basis image by the inverse of the marking element. -/
+@[simp]
+theorem peripheralSurjectionEquiv_op_smul_val (a : Gᵐᵒᵖ)
+    (φ : PeripheralSurjection b.surfacePeripheralSet G) :
+    (b.peripheralSurjectionEquiv G (a • φ)).val =
+      ConjAct.toConjAct a.unop⁻¹ • (b.peripheralSurjectionEquiv G φ).val := by
+  funext i
+  simp only [Pi.smul_apply, peripheralSurjectionEquiv_apply, Prod.smul_mk,
+    ConjAct.toConjAct_inv_smul, PeripheralSurjection.hom_op_smul_apply]
 
 variable (x : {x : Fin g → G × G // commutatorProduct g x ≠ 1 ∧ pairedSubgroup x = ⊤})
 

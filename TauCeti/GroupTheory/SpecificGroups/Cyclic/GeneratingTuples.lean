@@ -7,8 +7,10 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
+import Mathlib.Basic.Finite.Sum
 import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
@@ -129,8 +131,8 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
 
 end ZMod
 
-/-- The number of generating families in a finite cyclic group depends only on its order and
-on the number of entries, without a choice of generator in the statement. -/
+/-- A finite cyclic group of order `n` has `J_k(n)` generating families indexed by a finite
+type of cardinality `k`, where `J_k` is Jordan's totient function. -/
 theorem IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient {G : Type*} [Group G] [Finite G]
     [IsCyclic G] (ι : Type*) [Finite ι] :
     (Nat.card {y : ι → G // Subgroup.closure (Set.range y) = ⊤} : ℤ) =
@@ -148,3 +150,20 @@ theorem IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient {G : Type*} [Grou
     simp
   rw [hy]
   simp
+
+open TauCeti
+
+/-- A finite cyclic group of order `n` has `J_{2k}(n)` generating families of pairs indexed by
+a finite type of cardinality `k`. -/
+theorem IsCyclic.natCard_pairedSubgroup_eq_top_eq_jordanTotient {G : Type*} [Group G] [Finite G]
+    [IsCyclic G] (ι : Type*) [Finite ι] :
+    (Nat.card {u : ι → G × G // pairedSubgroup u = ⊤} : ℤ) =
+      jordanTotient (2 * Nat.card ι) (Nat.card G) := by
+  have h := IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient (G := G) (ι ⊕ ι)
+  rw [Nat.card_sum, ← two_mul] at h
+  rw [← h]
+  congr 1
+  symm
+  apply Nat.card_congr
+  exact (Equiv.sumArrowEquivArrowProd ι G).subtypeEquiv fun u ↦ by
+    rw [pairedSubgroup_sumArrowEquivArrowProd]

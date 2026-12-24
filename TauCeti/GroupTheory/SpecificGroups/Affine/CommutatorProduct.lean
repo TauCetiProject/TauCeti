@@ -103,6 +103,14 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- Simultaneous conjugation of the affine pairs leaves their multipliers unchanged. -/
+@[simp]
+theorem linearParts_conjAct_smul (u : ConjAct (AffineGroup R))
+    (x : ι → AffineGroup R × AffineGroup R) : linearParts (u • x) = linearParts x := by
+  funext i
+  simp only [linearParts_apply, Pi.smul_apply, Prod.smul_fst, Prod.smul_snd,
+    ConjAct.smul_def, mul_mul_inv_right]
+
 /-- With multipliers fixed, the translation parameter of the product of commutators as a
 linear functional of all the translation parameters. -/
 def commutatorForm (u : Fin s → Rˣ × Rˣ) : (Fin s → R × R) →ₗ[R] R where
