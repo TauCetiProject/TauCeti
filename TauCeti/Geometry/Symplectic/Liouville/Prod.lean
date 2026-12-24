@@ -154,8 +154,11 @@ theorem prod_setOf_add_le (h : IsLiouvilleCompletion ω α W) (h' : IsLiouvilleC
     (hgV : ∀ y ∈ V, g y = 0) (hgY : ∀ y, 0 < g y → 0 < mvfderiv J g y (Y y)) :
     IsLiouvilleCompletion (ω.prod τ) (SmoothForm.mpullback Prod.fst contMDiff_fst α +
         SmoothForm.mpullback Prod.snd contMDiff_snd β) {p | f p.1 + g p.2 ≤ c} := by
-  have hfg : ContMDiff (I.prod J) 𝓘(ℝ) (⊤ : ℕ∞) (f ∘ Prod.fst + g ∘ Prod.snd) :=
-    (hf.comp contMDiff_fst).add (hg.comp contMDiff_snd)
+  have hadd : (fun p : M × N ↦ f p.1 + g p.2) = f ∘ Prod.fst + g ∘ Prod.snd := by
+    ext
+    simp
+  have hfg : ContMDiff (I.prod J) 𝓘(ℝ) (⊤ : ℕ∞) fun p : M × N ↦ f p.1 + g p.2 :=
+    hadd ▸ (hf.comp contMDiff_fst).add (hg.comp contMDiff_snd)
   have hXY := SmoothTwoForm.interior_prodVectorField_prod_of_interior_eq hX hY
   have hXs := h.contMDiff_of_interior_eq hX
   have hYs := h'.contMDiff_of_interior_eq hY
@@ -173,7 +176,7 @@ theorem prod_setOf_add_le (h : IsLiouvilleCompletion ω α W) (h' : IsLiouvilleC
     exists_liouville_outward := by
       refine ⟨_, Manifold.contMDiff_prodVectorField hXs hYs, hXY, _, c, hfg.continuous, rfl,
         fun p hp ↦ ⟨hfg.contMDiffAt, ?_⟩⟩
-      rw [mvfderiv_comp_fst_add_comp_snd_apply (hf.mdifferentiable (by simp) _)
+      rw [hadd, mvfderiv_comp_fst_add_comp_snd_apply (hf.mdifferentiable (by simp) _)
         (hg.mdifferentiable (by simp) _), Manifold.prodVectorField_fst,
         Manifold.prodVectorField_snd]
       -- On the level `c > 0` one of the summands is positive. The other is positive too, or it is
@@ -215,9 +218,11 @@ theorem exists_prod [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   obtain ⟨g, hg, hg₀, hgc, hgV, hgY⟩ := h'.exists_contMDiff_isCompact_setOf_le hY
   refine ⟨{p | f p.1 + g p.2 ≤ 1}, fun p hp ↦ ?_, h.prod_setOf_add_le h' hX hY one_pos
     hf hf₀ (hfc 1) hfW hfX hg hg₀ (hgc 1) hgV hgY⟩
-  refine lt_subset_interior_le ((hf.continuous.comp continuous_fst).add
-    (hg.continuous.comp continuous_snd)) continuous_const (?_ : f p.1 + g p.2 < 1)
-  rw [hfW _ hp.1, hgV _ hp.2, add_zero]
+  have hfc' := hf.continuous
+  have hgc' := hg.continuous
+  have hfg : Continuous fun p : M × N ↦ f p.1 + g p.2 := by fun_prop
+  refine lt_subset_interior_le hfg continuous_const ?_
+  rw [mem_ofPred_eq, hfW _ hp.1, hgV _ hp.2, add_zero]
   exact one_pos
 
 end IsLiouvilleCompletion
