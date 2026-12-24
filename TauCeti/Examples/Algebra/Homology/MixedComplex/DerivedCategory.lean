@@ -170,7 +170,8 @@ theorem isZero_Q_obj_acyclicMixedComplex [(quasiIso (ModuleCat.{0} k)).HasLocali
 /-- It is not zero as a mixed complex. -/
 theorem not_isZero_acyclicMixedComplex [Nontrivial k] : ¬ IsZero (acyclicMixedComplex k) := by
   intro h
-  have h₀ := (HomologicalComplex.eval _ _ 0).map_isZero ((TauCeti.MixedComplex.forget _).map_isZero h)
+  have h₀ := (HomologicalComplex.eval _ _ 0).map_isZero
+    ((TauCeti.MixedComplex.forget _).map_isZero h)
   rw [TauCeti.MixedComplex.forget_obj, ofComplex_obj_complex, HomologicalComplex.eval_obj] at h₀
   exact not_isZero_twoTermComplex_X_zero k (𝟙 _) h₀
 

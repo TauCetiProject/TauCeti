@@ -104,7 +104,7 @@ is the derived category of the exterior algebra on a generator of homological de
 The localized category is the one chosen by `[(quasiIso C).HasLocalization.{w}]`, with morphisms in
 `Type w`; `MorphismProperty.HasLocalization.standard` provides one with morphisms in a possibly
 larger universe. -/
-abbrev DerivedCategory := (quasiIso C).Localization'
+abbrev DerivedCategory : Type max v u := (quasiIso C).Localization'
 
 namespace DerivedCategory
 
