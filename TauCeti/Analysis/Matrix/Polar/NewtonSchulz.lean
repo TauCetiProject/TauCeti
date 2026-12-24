@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.NewtonSchulz
 public import TauCeti.Analysis.Matrix.Polar.Rectangular
+public import TauCeti.LinearAlgebra.Matrix.NewtonSchulz
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -47,6 +48,8 @@ factor is a question about the scalar orbits of the singular values, which
   its iterates are the odd polynomial step and iterates of the Euclidean linear map.
 * `Matrix.oddStep_eq_sum_pow_mul`: `oddStep c X = ∑ⱼ cⱼ (X Xᴴ)ʲ X`.
 * `Matrix.oddStep_fin_three`: the three-term form `a X + b (X Xᴴ) X + c (X Xᴴ)² X`.
+* `Matrix.oddStep_cubicCoeffs`: over `ℝ`, the cubic step is the rectangular Newton–Schulz step
+  `Matrix.newtonSchulz`.
 * `Matrix.oddStep_iterate_eq_polarFactor_mul_cfc`: the spectral form `U p^[i](√(Xᴴ X))` of the
   iterates.
 * `Matrix.conjTranspose_oddStep_iterate_mul_self`: the Gram matrix `(p^[i](√t))²` of `Xᴴ X` of
@@ -127,6 +130,21 @@ theorem oddStep_fin_three (c : Fin 3 → ℝ) (X : Matrix m n 𝕜) :
       (c 2 : 𝕜) • (X * Xᴴ * (X * Xᴴ) * X) := by
   classical
   simp [oddStep_eq_sum_pow_mul, Fin.sum_univ_three, pow_two, add_assoc]
+
+/-- Over `ℝ`, the odd polynomial step with the cubic coefficients `(3/2, -1/2)` is the
+rectangular Newton–Schulz step `A ↦ ½ A (3 - Aᵀ A)`. -/
+theorem oddStep_cubicCoeffs :
+    oddStep (m := m) (n := n) (𝕜 := ℝ) TauCeti.cubicCoeffs = newtonSchulz := by
+  ext1 A
+  rw [oddStep_def, newtonSchulz_def, Fin.sum_univ_two, TauCeti.cubicCoeffs_def,
+    conjTranspose_eq_transpose_of_trivial, invOf_eq_inv, Matrix.mul_sub]
+  simp only [Fin.val_zero, Fin.val_one, pow_zero, pow_one, Matrix.mul_one, Matrix.cons_val_zero,
+    Matrix.cons_val_one, RCLike.ofReal_real_eq_id, id_eq, smul_sub]
+  rw [show A * (3 : Matrix n n ℝ) = (3 : ℝ) • A by
+    rw [← diagonal_ofNat']
+    ext
+    simp [mul_diagonal, mul_comm]]
+  module
 
 /-! ### The spectral form -/
 
