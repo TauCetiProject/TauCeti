@@ -84,16 +84,18 @@ theorem stieltjesMeasureOfMono_toReal_tsum_Iic_of_eq_zero_on_botSet
   rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ]
   refine Measure.restrict_eq_self_of_ae_mem (compl_mem_ae_iff.2 ?_)
   rw [← setLIntegral_one, setLIntegral_sum_smul_dirac _ _ _ measurableSet_botSet]
-  exact tsum_eq_zero_iff.2 fun b ↦ by simp [hbot _ b.property]
+  refine tsum_eq_zero_iff.2 fun ⟨b, hb⟩ ↦ ?_
+  have hb' : IsBot b := by simpa [botSet] using hb
+  simp [hbot b hb']
 
 /-- The Stieltjes measure of the cumulative sum of a family `φ` with finite sums on every `Iic t`
 gives mass `φ s` to each point `s` which is not a bottom element. -/
 theorem stieltjesMeasureOfMono_toReal_tsum_Iic_singleton (hφ : ∀ T : ι, ∑' s : Iic T, φ s ≠ ∞)
     {s : ι} (hs : ¬ IsBot s) :
     stieltjesMeasureOfMono (fun t : ι ↦ (∑' s : Iic t, φ s).toReal) {s} = φ s := by
+  have hs' : s ∈ botSetᶜ := by simpa [botSet] using hs
   rw [stieltjesMeasureOfMono_toReal_tsum_Iic hφ, Measure.restrict_apply (measurableSet_singleton s),
-    inter_eq_left.2 (singleton_subset_iff.2 hs),
-    Measure.sum_smul_dirac_singleton]
+    inter_eq_left.2 (singleton_subset_iff.2 hs'), Measure.sum_smul_dirac_singleton]
 
 /-- The integral over `(a, b]` of any function `f` against the Stieltjes measure of the cumulative
 sum of `φ` is the sum of `φ s * f s` over `(a, b]`. -/
