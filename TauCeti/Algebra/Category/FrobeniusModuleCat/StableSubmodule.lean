@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
-import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
 import Mathlib.Algebra.Category.ModuleCat.Descent
 

@@ -128,7 +128,7 @@ theorem valuation_apply (x : Level K d) :
     valuation K d x = Valued.v (ringEquivLaurentSeries K d x) := (rfl)
 
 /-- The order on the level is the additive form of its normalized valuation. -/
-@[simp] theorem valuation_addVal : (valuation K d).addVal = addVal d := by
+@[simp] theorem addVal_valuation : (valuation K d).addVal = addVal d := by
   ext x
   rw [Valuation.addVal_apply, valuation_apply, addVal_apply]
   by_cases h : ringEquivLaurentSeries K d x = 0
@@ -140,7 +140,7 @@ variable {K d} in
 /-- Additive and multiplicative cutoffs describe the same filtration, including zero. -/
 theorem valuation_le_exp_neg_iff (x : Level K d) (n : ℤ) :
     valuation K d x ≤ WithZero.exp (-n) ↔ ↑n ≤ addVal d x := by
-  rw [← valuation_addVal, Valuation.addVal_apply, ← WithZero.negLog_le_negLog,
+  rw [← addVal_valuation, Valuation.addVal_apply, ← WithZero.negLog_le_negLog,
     WithZero.negLog_exp, neg_neg]
 
 variable {K d} in
