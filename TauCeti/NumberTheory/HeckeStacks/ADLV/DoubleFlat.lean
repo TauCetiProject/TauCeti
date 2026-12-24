@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Automorphism
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
+public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Coinvariants
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Dominance.LeastDominant
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
@@ -62,7 +62,7 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 * `RootPairing.Base.doubleFlat_rootLE_dominantRepresentative`: `λ^♭♭` lies below the dominant
   representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group.
 * `RootPairing.Base.doubleFlat_sub_mem_corootSpan`: `λ^♭♭` is `λ + σ⁻¹ r - r` modulo `Q^∨`.
-* `RootPairing.Base.coweightCoinvariants_mk_doubleFlat` and
+* `RootPairing.Base.coweightCoinvariantsMk_doubleFlat` and
   `RootPairing.Base.hodgeSharp_doubleFlat`: `λ^♭♭` and `λ` have the same class in the
   coinvariants.
 * `RootPairing.Base.doubleFlat_rootLE_self_iff`: `λ^♭♭ ≤ λ` exactly when `r + η` is a natural
@@ -227,18 +227,23 @@ theorem doubleFlat_sub_mem_corootSpan (lam : N) {r : N} (hr : r ∈ P.coweightLa
     b.doubleFlat σ lam r - (lam - r - b.twistedDual σ r) -
       (b.twistedDual σ r + σ.coweightEquiv r) by abel]
 
-/-- **The double-flat coweight and `λ` have the same image in the `σ`-coinvariants of
-`P^∨ / Q^∨`.** -/
-theorem coweightCoinvariants_mk_doubleFlat {lam r : N} (hlam : lam ∈ P.coweightLattice)
-    (hr : r ∈ P.coweightLattice) :
-    CoweightCoinvariants.mk P σ
-        ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
-      CoweightCoinvariants.mk P σ ⟨lam, hlam⟩ := by
-  -- The difference is `σ⁻¹ r - r = (σ - 1) (-σ⁻¹ r)` modulo `Q^∨`.
-  refine CoweightCoinvariants.mk_eq_mk_iff.mpr
-    ⟨-⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩, ?_⟩
-  rw [NegMemClass.coe_neg, map_neg, LinearEquiv.symm_apply_apply, neg_sub_neg, sub_sub]
-  exact b.doubleFlat_sub_mem_corootSpan σ lam hr
+/-- **The double-flat coweight and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`**
+under every action `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the
+`σ`-coinvariants take the inclusion of `Subgroup.zpowers σ`. -/
+theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
+    {lam r : N} (hlam : lam ∈ P.coweightLattice) (hr : r ∈ P.coweightLattice) :
+    P.coweightCoinvariantsMk μ
+        ⟨b.doubleFlat (μ γ) lam r, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ =
+      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ := by
+  let r' : P.coweightLattice := ⟨_, (μ γ).coweightEquiv_apply_mem_coweightLattice hr⟩
+  -- The class of `σ⁻¹ r` is that of `r`.
+  have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
+    rw [← P.coweightCoinvariantsMk_coweightEquiv_symm μ γ r']
+    simp [r']
+  have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
+    (x := ⟨_, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
+    (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan (μ γ) lam hr)
+  rwa [map_sub, map_add, map_sub, hr', sub_self, add_zero, sub_eq_zero] at h
 
 variable {b σ} in
 /-- **The double-flat coweight lies below a dominant `λ` exactly when the correction `r + η` is a
@@ -316,12 +321,42 @@ theorem doubleFlatOfWeyl_mem_coweightLattice {lam : N} (hlam : lam ∈ P.coweigh
     b.doubleFlatOfWeyl σ y lam ∈ P.coweightLattice :=
   b.doubleFlat_mem_coweightLattice σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
-/-- **`λ_w^♭♭` and `λ` have the same image in the `σ`-coinvariants of `P^∨ / Q^∨`.** -/
-theorem coweightCoinvariants_mk_doubleFlatOfWeyl {lam : N} (hlam : lam ∈ P.coweightLattice) :
-    CoweightCoinvariants.mk P σ
-        ⟨b.doubleFlatOfWeyl σ y lam, b.doubleFlatOfWeyl_mem_coweightLattice σ y hlam⟩ =
-      CoweightCoinvariants.mk P σ ⟨lam, hlam⟩ :=
-  b.coweightCoinvariants_mk_doubleFlat σ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
+/-- **`λ_w^♭♭` and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`** under every action
+`μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the `σ`-coinvariants take
+the inclusion of `Subgroup.zpowers σ`. -/
+theorem coweightCoinvariantsMk_doubleFlatOfWeyl {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
+    {lam : N} (hlam : lam ∈ P.coweightLattice) :
+    P.coweightCoinvariantsMk μ
+        ⟨b.doubleFlatOfWeyl (μ γ) y lam, b.doubleFlatOfWeyl_mem_coweightLattice (μ γ) y hlam⟩ =
+      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ :=
+  b.coweightCoinvariantsMk_doubleFlat μ γ hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
+
+/-- The coweight `λ_w^♭♭` lies above `λ - ρ_J^∨ - η_J^∨`. -/
+@[simp]
+theorem sub_sub_twistedDual_rootLE_doubleFlatOfWeyl (lam : N) :
+    P.flip.rootLE b.flip (lam - b.fundamentalCoweightSum (b.leftDescents y) -
+      b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)))
+      (b.doubleFlatOfWeyl σ y lam) :=
+  b.sub_sub_twistedDual_rootLE_doubleFlat σ _ _
+
+variable {b σ y} in
+/-- **The universal property of `λ_w^♭♭`**: a dominant coweight `z` lies above `λ_w^♭♭` exactly when
+`λ ≤ z + (ρ_J^∨ + η_J^∨)`. -/
+theorem doubleFlatOfWeyl_rootLE_iff {lam z : N} (hz : z ∈ dominantChamber P.flip b.flip) :
+    P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) z ↔
+      P.flip.rootLE b.flip lam (z + (b.fundamentalCoweightSum (b.leftDescents y) +
+        b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)))) :=
+  doubleFlat_rootLE_iff hz
+
+variable {b σ y} in
+/-- **`λ_w^♭♭` lies below a dominant `λ` exactly when `ρ_J^∨ + η_J^∨` is a natural combination of
+simple coroots.** -/
+theorem doubleFlatOfWeyl_rootLE_self_iff {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
+    P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) lam ↔
+      b.fundamentalCoweightSum (b.leftDescents y) +
+        b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)) ∈
+          posRootCone P.flip b.flip :=
+  doubleFlat_rootLE_self_iff hlam
 
 /-- **`λ_w^♭♭ ≤ λ` if `ρ_J^∨ + η_J^∨` lies in the coroot lattice.** -/
 theorem doubleFlatOfWeyl_rootLE_self {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
@@ -335,6 +370,17 @@ theorem doubleFlatOfWeyl_one_rootLE_self {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl 1 y lam) lam :=
   b.doubleFlat_one_rootLE_self hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
+
+/-- **`λ_w^♭♭` is bounded by Weyl translates**: it lies below the dominant representative of
+`λ - ρ_J^∨ + u σ⁻¹ ρ_J^∨` for every `u` in the Weyl group. -/
+theorem doubleFlatOfWeyl_rootLE_dominantRepresentative {lam : N} (hlam : lam ∈ P.coweightLattice)
+    (u : P.flip.weylGroup) :
+    P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam)
+      (P.flip.dominantRepresentative b.flip
+        (lam - b.fundamentalCoweightSum (b.leftDescents y) +
+          u • σ.coweightEquiv (b.fundamentalCoweightSum (b.leftDescents y)))) :=
+  b.doubleFlat_rootLE_dominantRepresentative σ hlam
+    (b.fundamentalCoweightSum_mem_coweightLattice _) u
 
 end Weyl
 
