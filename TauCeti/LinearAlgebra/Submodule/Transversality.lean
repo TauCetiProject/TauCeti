@@ -74,15 +74,15 @@ theorem range_mkQ_comp_subtype : LinearMap.range (F.mkQ.comp G.subtype) = (F ⊔
 
 /-- `G ↪ M ↠ M ⧸ F` is injective if and only if `F` and `G` are disjoint. -/
 theorem injective_mkQ_comp_subtype_iff :
-    Function.Injective (F.mkQ.comp G.subtype) ↔ Disjoint F G := by
-  rw [disjoint_comm, ← F.ker_mkQ]
-  exact LinearMap.injective_domRestrict_iff
+    Function.Injective (F.mkQ.comp G.subtype) ↔ Disjoint F G :=
+  (LinearMap.injective_domRestrict_iff (f := F.mkQ) (S := G)).trans
+    (by rw [ker_mkQ, disjoint_comm])
 
 /-- `G ↪ M ↠ M ⧸ F` is surjective if and only if `F ⊔ G = ⊤`. -/
 theorem surjective_mkQ_comp_subtype_iff :
-    Function.Surjective (F.mkQ.comp G.subtype) ↔ Codisjoint F G := by
-  rw [codisjoint_comm, ← F.ker_mkQ]
-  exact LinearMap.surjective_domRestrict_iff F.mkQ_surjective
+    Function.Surjective (F.mkQ.comp G.subtype) ↔ Codisjoint F G :=
+  (LinearMap.surjective_domRestrict_iff (S := G) F.mkQ_surjective).trans
+    (by rw [ker_mkQ, codisjoint_comm])
 
 /-- **Transversality criterion.** `G ↪ M ↠ M ⧸ F` is bijective iff `IsCompl F G`. -/
 theorem bijective_mkQ_comp_subtype_iff :
@@ -102,7 +102,8 @@ noncomputable def higherTransversalityMap (h : IsCompl F G) :
     (G' ⧸ G.comap G'.subtype) →ₗ[R] (F ⧸ F'.comap F.subtype) :=
   (G.comap G'.subtype).mapQ (F'.comap F.subtype) ((F.projectionOnto G h).domRestrict G')
     fun x hx ↦ by
-      rw [mem_comap, LinearMap.domRestrict_apply, projectionOnto_apply_of_mem_right h hx]
+      have hxG : (x : M) ∈ G := hx
+      rw [mem_comap, LinearMap.domRestrict_apply, projectionOnto_apply_of_mem_right h hxG]
       exact zero_mem _
 
 @[simp]
@@ -120,8 +121,9 @@ theorem injective_higherTransversalityMap_iff (hF : F' ≤ F) (hG : G ≤ G') (h
     simpa [projectionOnto_apply_of_mem_left h (hF hxF')] using hxF'
   · -- `x - π x ∈ G ≤ G'` puts the projection `π x ∈ F'` of `x` in `G'` as well.
     have hsub := sub_projection_mem h (x : M)
-    have hmem : F.projection G h x ∈ G' := (sub_mem_iff_right G' x.2).mp (hG hsub)
-    rw [H _ hx hmem, sub_zero] at hsub
+    have hmem : F.projection G h x ∈ G' := (sub_mem_iff_right G' x.property).mp (hG hsub)
+    have hzero : F.projection G h x = 0 := H _ hx hmem
+    rw [hzero, sub_zero] at hsub
     exact hsub
 
 /-- `higherTransversalityMap` is surjective if and only if `Codisjoint F' G'`. -/
