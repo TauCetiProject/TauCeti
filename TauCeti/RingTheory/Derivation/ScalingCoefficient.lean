@@ -91,6 +91,10 @@ private theorem smul_iterate_pred_self_of_unit (p : ℕ) [Fact p.Prime] [CharP A
     exact hmul
   exact Polynomial.C_injective hC
 
+private theorem coe_smul_eq_mul (D : Derivation R A A) (g : A) :
+    ⇑(g • D) = fun a ↦ g * D a :=
+  funext fun a ↦ by rw [_root_.smul_apply, smul_eq_mul]
+
 /-- A ring homomorphism intertwining two maps carries the difference of the two sides of Deligne's
 formula for the first map at `b` to that for the second at the image of `b`. -/
 private theorem map_deligne {B C : Type*} [CommRing B] [CommRing C] (φ : B →+* C) {f : B → B}
@@ -107,14 +111,11 @@ private theorem map_deligne {B C : Type*} [CommRing B] [CommRing C] (φ : B →+
 `(g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1))`. -/
 theorem smul_iterate_pred_self (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A) (g : A) :
     (g • D)^[p - 1] g = -g * D^[p - 1] (g ^ (p - 1)) := by
-  have hcoe {S B : Type*} [CommSemiring S] [CommRing B] [Algebra S B] (E : Derivation S B B)
-      (b : B) : ⇑(b • E) = fun a ↦ b * E a :=
-    funext fun a ↦ by rw [_root_.smul_apply, smul_eq_mul]
-  rw [← sub_eq_zero, hcoe]
+  rw [← sub_eq_zero, coe_smul_eq_mul]
   refine eq_zero_of_forall_unit p
     (fun B _ f b ↦ (fun a ↦ b * f a)^[p - 1] b - -b * f^[p - 1] (b ^ (p - 1)))
     (fun φ _ _ h b ↦ map_deligne φ h p b) (fun E u ↦ ?_) D g
-  rw [← hcoe, sub_eq_zero]
+  rw [← coe_smul_eq_mul, sub_eq_zero]
   exact smul_iterate_pred_self_of_unit p E u
 
 /-- Rewriting `Derivation.pPow_smul` with Deligne's coefficient ([Kat70, Proposition 5.3], with the
