@@ -150,7 +150,9 @@ theorem aeval_weilLift {A : Type*} [CommSemiring A] [Algebra R A] {q : R} {g : �
   ring
 
 /-- The form of `aeval_weilLift` in the coefficient ring: for `deg h ≤ g` and `x * y = q`, the Weil
-lift takes the value `x ^ g * h(x + y)` at `x`. -/
+lift takes the value `x ^ g * h(x + y)` at `x`.
+The hypothesis `x * y = q` is needed: for `g = q = 1`, `h = X` and `x = y = 0`, the lift
+`X ^ 2 + 1` takes the value `1` at `x`. -/
 theorem eval_weilLift {q : R} {g : ℕ} {h : R[X]} (hg : h.natDegree ≤ g) {x y : R}
     (hxy : x * y = q) : (weilLift q g h).eval x = x ^ g * h.eval (x + y) := by
   rw [← coe_aeval_eq_eval x, ← coe_aeval_eq_eval (x + y)]

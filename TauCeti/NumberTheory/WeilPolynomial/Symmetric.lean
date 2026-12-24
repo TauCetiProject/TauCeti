@@ -217,7 +217,8 @@ theorem realWeilPolynomial_spec (hq : 0 < q) (hP : IsWeilSymmetric q g P) :
     (by rw [hxy, map_natCast])]
 
 /-- For `0 < q` and any commutative ring `R`, the image of a symmetric `P` over `R` is the Weil lift
-of the image of its real Weil polynomial. -/
+of the image of its real Weil polynomial.
+The hypothesis `0 < q` is needed: for `q = 0`, `g = 2` and `P = X ^ 4 + X`, the lift is `X ^ 4`. -/
 theorem IsWeilSymmetric.map_algebraMap_eq_weilLift (hP : IsWeilSymmetric q g P) (hq : 0 < q)
     (R : Type*) [CommRing R] : P.map (algebraMap ℤ R) =
       weilLift (q : R) g ((realWeilPolynomial q g P).map (algebraMap ℤ R)) := by
