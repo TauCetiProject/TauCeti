@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.Determinant.LatticeNorm
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Local lattices of exterior powers
@@ -57,6 +55,19 @@ def exteriorPowerGenericFiberEquiv (n : ℕ) :
     Function.comp_def]
   simp only [genericStalkEquiv_germ]
 
+private theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
+    ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
+      B.genericStalkEquiv.toLinearMap ∘ₗ
+        PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
+  ext x
+  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
+  -- The second composite is over the stalk at the generic point, definitionally the
+  -- function field. This identification keeps comp_apply from rewriting both sides.
+  change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
+    B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
+  rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
+  exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+
 /-- The generic fiber comparison commutes with the exterior power of a bundle map. -/
 theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
     (f : E ⟶ F) (n : ℕ) :
@@ -64,23 +75,14 @@ theorem exteriorPowerGenericFiberEquiv_naturality {E F : FiniteLocallyFreeSheaf 
         ((genericFiber X).map ((exteriorPower X n).map f)).hom.hom =
       _root_.exteriorPower.map n ((genericFiber X).map f).hom.hom ∘ₗ
         (E.exteriorPowerGenericFiberEquiv n).toLinearMap := by
-  have nat {A B : FiniteLocallyFreeSheaf X} (g : A ⟶ B) :
-      ((genericFiber X).map g).hom.hom ∘ₗ A.genericStalkEquiv.toLinearMap =
-        B.genericStalkEquiv.toLinearMap ∘ₗ
-          PresheafOfModules.stalkMapCommRing (S := X.presheaf) (genericPoint X) g.hom.val := by
-    ext x
-    rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing]
-    change ((genericFiber X).map g).hom.hom (A.genericStalkEquiv x) =
-      B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
-    rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
-    exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
   apply (LinearMap.cancel_right ((exteriorPower X n).obj E).genericStalkEquiv.surjective).mp
   simp only [exteriorPowerGenericFiberEquiv, LinearEquiv.coe_trans,
-    LinearEquiv.exteriorPower_toLinearMap, LinearMap.comp_assoc, nat,
+    LinearEquiv.exteriorPower_toLinearMap, LinearMap.comp_assoc, genericStalkEquiv_naturality,
     LinearEquiv.symm_comp, LinearMap.comp_id]
   -- At the generic point the stalk of X.sheaf.obj is the function field.
   -- Use this identification when composing the exterior powers of the stalk maps.
-  conv_rhs => erw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp, nat,
+  conv_rhs => erw [← LinearMap.comp_assoc, ← _root_.exteriorPower.map_comp,
+    genericStalkEquiv_naturality,
     _root_.exteriorPower.map_comp, LinearMap.comp_assoc]
   erw [← LinearMap.comp_assoc _ _ ((exteriorPower X n).obj F).genericStalkEquiv.symm.toLinearMap,
     LinearEquiv.symm_comp, LinearMap.id_comp, exteriorPowerStalkEquiv_naturality]

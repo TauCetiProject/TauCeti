@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
 public import Mathlib.Algebra.Module.Lattice.Full
