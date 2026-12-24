@@ -18,7 +18,8 @@ every point `x : X`, and in dimension at most one it suffices to check codimensi
 local lattice conditions on `E.connectionIso` also translate directly to conditions on the
 semilinear operator `Φ = A⁻¹ ∘ σ_X` of `E.toFrobeniusModule`.
 
-On a Noetherian space the singular set in codimension one is finite.
+On a Noetherian space, Frobenius sends the lattice at `σ.hom x` onto the lattice at `x`
+except at finitely many codimension-one points, called singular points.
 -/
 
 public section
@@ -138,9 +139,9 @@ theorem connectionIso_map_localLattice_eq_iff_image_frobenius_eq
   exact and_congr (mapsTo_connectionIso_localLattice_iff_surjOn_frobenius E x)
     (mapsTo_connectionIso_inv_localLattice_iff_mapsTo_frobenius E x)
 
-/-- The singular points of a rational difference connection in codimension one form a
-finite set. This detects a failure in either direction, including when the determinant
-has order zero. -/
+/-- Frobenius maps the lattice at `σ.hom x` onto the lattice at `x` at all but finitely
+many codimension-one points `x`. At these singular points either inclusion may fail,
+even when the determinant has order zero. -/
 theorem finite_setOfPred_image_frobenius_ne [NoetherianSpace X]
     (E : RationalDifferenceConnection σ) :
     {x : CodimensionOnePoint X |

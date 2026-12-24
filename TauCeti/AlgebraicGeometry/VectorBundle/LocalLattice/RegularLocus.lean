@@ -44,8 +44,8 @@ theorem isOpen_setOfPred_mem_localLattice (v : ((genericFiber X).obj E).obj) :
   exact Filter.mem_of_superset (U.isOpen.mem_nhds hxU) fun y hy ↦
     E.sectionsToGenericFiber_mem_localLattice hy s
 
-/-- Testing a rational map against a family of submodules with open membership loci is
-an open condition on the source lattices. -/
+/-- If each vector belongs to `L x` on an open set of points `x`, then the set of points
+where the rational map `f` sends `E.localLattice x` into `L x` is open. -/
 theorem isOpen_setOfPred_mapsTo_localLattice_of_isOpen {V : Type*} [AddCommMonoid V]
     [Module X.functionField V] (L : ∀ x : X, Submodule (X.stalkSubring x) V)
     (hL : ∀ v, IsOpen {x : X | v ∈ L x})
