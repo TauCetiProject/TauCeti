@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Elementary real-measure identities and maps
@@ -317,10 +319,8 @@ omit [Fintype A] in
 measure sum to its total real mass. -/
 theorem hasSum_measureReal_singleton [Countable Ω] [MeasurableSingletonClass Ω]
     (μ : Measure Ω) [IsFiniteMeasure μ] : HasSum (fun x ↦ μ.real {x}) (μ.real univ) := by
-  have h := μ.tsum_indicator_apply_singleton univ .univ
-  simp only [indicator_univ] at h
-  rw [measureReal_def, ← h, ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top μ _]
-  exact (ENNReal.summable_toReal (h ▸ measure_ne_top μ _)).hasSum
+  simpa only [measureReal_def] using
+    (CompleteLattice.summable.hasSum_iff.2 μ.tsum_apply_singleton).toReal (measure_ne_top μ _)
 
 end MeasureTheory
 

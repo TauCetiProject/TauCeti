@@ -347,7 +347,7 @@ theorem tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min [IsFiniteMeasure μ]
   have h := ((hasSum_measureReal_singleton μ).add (hasSum_measureReal_singleton ν)).sub
     (summable_abs_measureReal_singleton_sub (μ := μ) (ν := ν)).hasSum
   have hmin (a b : ℝ) : a + b - |a - b| = 2 * min a b := by
-    linarith [min_add_max a b, max_sub_min_eq_abs' a b]
+    rw [abs_sub_comm, ← two_nsmul_inf_eq_add_sub_abs_sub, nsmul_eq_mul, Nat.cast_ofNat]
   simp only [hmin] at h
   rw [tvDist_eq_tsum_abs_singleton, ← tsum_mul_left, h.tsum_eq]
   ring
