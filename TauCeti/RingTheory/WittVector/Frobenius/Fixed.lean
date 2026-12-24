@@ -11,8 +11,13 @@ public import Mathlib.RingTheory.WittVector.Basic
 /-!
 # The residue detects the action on Witt vectors of Frobenius-fixed constants
 
-An endomorphism of a characteristic-`p` domain that fixes the image under a residue map to a
-nontrivial ring fixes each Frobenius-fixed field of constants and its Witt vectors.
+An endomorphism of a characteristic-`p` domain that is trivial after a residue map to a nontrivial
+ring fixes the Witt vectors of each Frobenius-fixed field of constants. This is the coordinatewise
+form of `TauCeti.map_eq_of_mem_frobeniusFixedSubring_of_residue_comp_eq`.
+
+The Witt vectors of these finite fields are the scalars that occur as ratios of crystalline periods.
+A group element acting trivially on the residue ring therefore fixes those scalars, which is what
+makes the operators it induces on periods linear over them.
 
 Adapted from the scalar-fixing step of New.Period.IsWeilPair.smul_eq_of_fixed_nearOne in the
 community Riemann Hypothesis repository at bc0e48a9c6 (Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -34,17 +39,8 @@ theorem map_frobeniusFixedSubring_eq_of_residue_comp_eq (r : A →+* k) (f : A �
     (w : WittVector p (frobeniusFixedSubring A p d)) :
     map f (map (frobeniusFixedSubring A p d).subtype w) =
       map (frobeniusFixedSubring A p d).subtype w := by
-  let S := frobeniusFixedSubring A p d
-  let : Field S := (isField_frobeniusFixedSubring (A := A) (p := p) hd).toField
-  have hfixed (a : S) : f (a : A) = (a : A) := by
-    have hfa : f (a : A) ∈ S := by
-      apply mem_frobeniusFixedSubring.2
-      rw [← map_pow, mem_frobeniusFixedSubring.1 a.property]
-    let b : S := ⟨f a, hfa⟩
-    have heq : b = a := (r.comp S.subtype).injective <|
-      DFunLike.congr_fun hr (a : A)
-    exact congrArg Subtype.val heq
   ext i
-  simpa only [map_coeff, Subring.subtype_apply] using hfixed (w.coeff i)
+  simpa only [map_coeff, Subring.subtype_apply] using
+    map_eq_of_mem_frobeniusFixedSubring_of_residue_comp_eq r f hr hd (w.coeff i).property
 
 end WittVector
