@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.FixedBasis
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
 public import TauCeti.RingTheory.WittVector.Truncated.FixedBasis
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Jacobson.Ideal
@@ -86,7 +86,7 @@ theorem exists_etale_lift_fixedBasis {p a m n : ℕ} [hp : Fact p.Prime]
   obtain ⟨S, _, _, _, _, _, _, Y, hY, hAY, htY⟩ :=
     Matrix.exists_etale_lift_frobeniusFixedBasis ha hm h ((M.systemMatrix b)⁻¹).val
       (bm.toMatrix b₀) (@isUnit_of_invertible _ _ _ (bm.invertibleToMatrix b₀))
-      ((M.forall_extendScalars_frobenius_eq_self_iff b t (τ := map m (iterateFrobenius R p a))
+      ((M.forall_extendScalars_frobenius_eq_self_iff b t (σ' := map m (iterateFrobenius R p a))
         (by ext x i; simp [t]) b₀).mp hfix)
   refine ⟨S, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
     inferInstance, ?_⟩
@@ -102,7 +102,7 @@ theorem exists_etale_lift_fixedBasis {p a m n : ℕ} [hp : Fact p.Prime]
     rw [hcoe, ← LinearMap.toMatrix_eq_basisToMatrix, LinearMap.toMatrix_toLin]
   refine ⟨c, ?_, fun i ↦ ?_⟩
   · apply (M.forall_extendScalars_frobenius_eq_self_iff b f
-      (τ := map n (iterateFrobenius S p a))
+      (σ' := map n (iterateFrobenius S p a))
       (by ext x i; simp [f, iterateFrobenius_def]) c).mpr
     rw [hc]
     simpa only [f, RingHom.mapMatrix_apply] using hAY
