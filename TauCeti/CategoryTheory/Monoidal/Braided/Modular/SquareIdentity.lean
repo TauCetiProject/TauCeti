@@ -119,13 +119,9 @@ theorem _root_.IsUnit.sMatrix_mul_sMatrix (hS : IsUnit (sMatrix k C)) :
           rw [sMatrix_comm b i]; ring
     _ = (endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) • dualMatrix k C) j m := by
         simp only [hS.sum_simpleDim_mul_sMatrix, mul_ite, mul_zero, Finset.sum_ite_eq',
-          Finset.mem_univ, ite_true, fusionCoeff_classOf_unit, Matrix.smul_apply, smul_eq_mul]
-        by_cases h : j = m.dual
-        · rw [ite_eq_left h, dualMatrix_apply_of_iso C ((SimpleClasses.eq_dual_iff m j).1 h),
-            Nat.cast_one, one_mul, mul_one]
-        · rw [ite_eq_right h,
-            dualMatrix_apply_of_not_iso C (mt (SimpleClasses.eq_dual_iff m j).2 h),
-            Nat.cast_zero, zero_mul, mul_zero]
+          Finset.mem_univ, ite_true, fusionCoeff_classOf_unit, Matrix.smul_apply, smul_eq_mul,
+          dualMatrix_apply, ← SimpleClasses.eq_dual_iff]
+        split_ifs <;> simp
 
 /-- The global dimension of a braided spherical fusion category with invertible S-matrix is
 nonzero. -/
@@ -144,12 +140,8 @@ theorem _root_.IsUnit.sMatrix_mul_sMatrix_mul_dualMatrix (hS : IsUnit (sMatrix k
       endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) • 1 := by
   rw [hS.sMatrix_mul_sMatrix, mul_dualMatrix]
   ext i j
-  rw [Matrix.submatrix_apply, id, Matrix.smul_apply, Matrix.smul_apply, Matrix.one_apply]
-  by_cases h : i = j
-  · rw [ite_eq_left h, dualMatrix_apply_of_iso C
-      ((SimpleClasses.eq_dual_iff j.dual i).1 (by rw [h, SimpleClasses.dual_dual]))]
-  · rw [ite_eq_right h, dualMatrix_apply_of_not_iso C
-      (mt (SimpleClasses.eq_dual_iff j.dual i).2 (by rw [SimpleClasses.dual_dual]; exact h))]
+  simp only [Matrix.submatrix_apply, id, Matrix.smul_apply, Matrix.one_apply,
+    dualMatrix_apply, ← SimpleClasses.eq_dual_iff, SimpleClasses.dual_dual]
 
 /-- **The inverse of the S-matrix**: if the S-matrix of a braided spherical fusion category is
 invertible, then `S⁻¹ = D⁻¹ • (E * S)`, where `D` is the global dimension and `E` is the duality

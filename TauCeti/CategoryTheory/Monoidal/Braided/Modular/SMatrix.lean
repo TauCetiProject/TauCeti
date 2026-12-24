@@ -109,15 +109,13 @@ theorem mul_dualMatrix {m : Type*} (A : Matrix m (SimpleClasses C) k) :
 theorem dualMatrix_mul [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
     {n : Type*} (A : Matrix (SimpleClasses C) n k) :
     dualMatrix k C * A = A.submatrix SimpleClasses.dual id := by
+  classical
   ext i j
-  rw [Matrix.mul_apply, Matrix.submatrix_apply, id, Finset.sum_eq_single i.dual]
-  · rw [dualMatrix_apply_of_iso C
-      ((SimpleClasses.eq_dual_iff _ _).1 (SimpleClasses.dual_dual i).symm), one_mul]
-  · intro l _ hl
-    rw [dualMatrix_apply_of_not_iso C
-      (mt (SimpleClasses.eq_dual_iff _ _).2 fun h ↦ hl (by rw [h, SimpleClasses.dual_dual])),
-      zero_mul]
-  · exact fun h ↦ absurd (Finset.mem_univ _) h
+  have hiff (l : SimpleClasses C) : i = l.dual ↔ l = i.dual :=
+    ⟨fun h ↦ by rw [h, SimpleClasses.dual_dual], fun h ↦ by rw [h, SimpleClasses.dual_dual]⟩
+  simp only [Matrix.mul_apply, dualMatrix_apply, ← SimpleClasses.eq_dual_iff, hiff,
+    ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    Matrix.submatrix_apply, id]
 
 end DualityMul
 

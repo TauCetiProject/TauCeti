@@ -380,14 +380,11 @@ theorem endAlgEquivOfSimple_globalDim_eq_sum_sq_simpleDim :
     endAlgEquivOfSimple k (𝟙_ C) (End.of (globalDim C)) =
       ∑ i : SimpleClasses C, simpleDim k C i ^ 2 := by
   have h : End.of (globalDim C) = ∑ i : SimpleClasses C, End.of (leftDim i.repr) ^ 2 := by
-    rw [globalDim_eq_sum_leftDim_comp_rightDim]
-    let f : (𝟙_ C ⟶ 𝟙_ C) →+ End (𝟙_ C) :=
-      { toFun := End.of, map_zero' := End.of_zero, map_add' := End.of_add }
-    change f _ = _
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change End.of _ = _
-    rw [← leftDim_eq_rightDim, End.of_comp, sq]
+    ext
+    dsimp only
+    rw [globalDim_eq_sum_leftDim_comp_rightDim, End.sum_asHom]
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [sq, End.mul_asHom, ← leftDim_eq_rightDim]
   rw [h, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [map_pow, simpleDim_def]
 
