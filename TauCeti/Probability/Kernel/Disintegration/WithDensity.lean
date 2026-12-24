@@ -187,7 +187,8 @@ theorem exists_isMarkovKernel_compProd_eq_of_absolutelyContinuous_compProd [None
   -- Replace the reference measure `μ ⊗ₘ η` by a finite one, and take a density `f` against it.
   obtain ⟨η₀, _, hη₀⟩ := η.exists_isFiniteKernel_forall_absolutelyContinuous
   have hP₀ : P ≪ P.fst.toFinite ⊗ₘ η₀ :=
-    hP.fst_compProd.trans (.compProd (absolutelyContinuous_toFinite _) (ae_of_all _ hη₀))
+    hP.fst_compProd.trans
+      (.compProd (absolutelyContinuous_toFinite _) (ae_of_all _ fun a ↦ (hη₀ a).1))
   set f := P.rnDeriv (P.fst.toFinite ⊗ₘ η₀)
   have hf : Measurable f := measurable_rnDeriv _ _
   -- The normalized sections of `f` form a finite kernel `K` that disintegrates `P`.
