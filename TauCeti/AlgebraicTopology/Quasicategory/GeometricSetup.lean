@@ -232,8 +232,9 @@ private lemma exists_diagonal (hE : IsGeometricSetup C E) {x y : C _⦋0⦌} {f 
   let D := square.diagonal (yonedaEquiv.symm f.edge)
   have hD₁ : (square.edgeFst D 1).edge = f.edge := by simp [D]
   have hD₁' : (square.edgeSnd D 1).edge = f.edge := by simp [D]
-  obtain ⟨σ, hσ, hP⟩ := hE.exists_isPullbackSquare (square.cospan D)
-    (by rw [square.ι_zero_comp_cospan, ← square.edgeFst_edge, hD₁]; exact hf)
+  obtain ⟨σ, h₂, h₁, hP⟩ := hE.exists_isPullbackSquare_of_mem f f hf
+  have hσ : square.cospan σ = square.cospan D :=
+    square.cospan_eq_of_edge_eq (h₁.trans hD₁.symm) (h₂.trans hD₁'.symm)
   -- The pullback square `σ`, as a limit cone over the cospan of the diagonal square.
   let c : (slice (square.cospan D)) _⦋0⦌ :=
     slice.objEquiv.symm ⟨square.coneIso.hom ≫ σ, (square.cospan_def σ).symm.trans hσ⟩
@@ -246,26 +247,13 @@ private lemma exists_diagonal (hE : IsGeometricSetup C E) {x y : C _⦋0⦌} {f 
     rw [square.edgeFst_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq, Edge.id_edge]
   have hu' : (square.edgeSnd D 0).edge = (Edge.id y).edge := by
     rw [square.edgeSnd_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq, Edge.id_edge]
-  have hy₀ : (square.cospan D).app _ (horn.const 0 2 0 _) = y := by
-    rw [← (slice.leg (square.cone D) (horn.const 0 2 0 _)).tgt_eq,
-      square.leg_horn_const_zero_edge (square.objEquiv_cone D), hu]
-    exact (Edge.id y).tgt_eq
-  have hy₁ : (square.cospan D).app _ (horn.const 0 2 1 _) = y := by
-    rw [← (slice.leg (square.cone D) (horn.const 0 2 1 _)).tgt_eq,
-      square.leg_horn_const_one_edge (square.objEquiv_cone D), hu']
-    exact (Edge.id y).tgt_eq
-  let t := (slice.leg c (horn.const 0 2 0 _)).ofEq rfl hy₀
-  let l := (slice.leg c (horn.const 0 2 1 _)).ofEq rfl hy₁
-  have ht : (square.edgeFst σ 0).edge = t.edge := (square.leg_horn_const_zero_edge hc).symm
-  have hl : (square.edgeSnd σ 0).edge = l.edge := (square.leg_horn_const_one_edge hc).symm
+  let t := (square.edgeFst σ 0).ofEq rfl (by rw [← (square.edgeSnd σ 1).src_eq, h₂, f.src_eq])
+  let l := (square.edgeSnd σ 0).ofEq rfl (by rw [← (square.edgeFst σ 1).src_eq, h₁, f.src_eq])
   obtain ⟨δ, hδ, ⟨st⟩, ⟨sl⟩⟩ :=
-    square.exists_compStruct_of_edge η hc (square.objEquiv_cone D) hu hu' ht hl
-  refine ⟨_, σ, δ, t, l, hP, ht, hl, ?_, ?_, hδ ▸ hE.diagonal_mem hf hlim η,
+    square.exists_compStruct_of_edge η hc (square.objEquiv_cone D) hu hu' (p := t) (p' := l)
+      rfl rfl
+  exact ⟨_, σ, δ, t, l, hP, rfl, rfl, h₁, h₂, hδ ▸ hE.diagonal_mem hf hlim η,
     by rw [homMk_comp_homMk st, homMk_id], by rw [homMk_comp_homMk sl, homMk_id]⟩
-  · rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hσ, square.ι_zero_comp_cospan,
-      ← square.edgeFst_edge, hD₁]
-  · rw [square.edgeSnd_edge, ← square.ι_one_comp_cospan, hσ, square.ι_one_comp_cospan,
-      ← square.edgeSnd_edge, hD₁']
 
 variable [Quasicategory C]
 
@@ -274,22 +262,26 @@ and `g`, and let `δ : y ⟶ w` be an edge of `E` which is a section of `t` in t
 There is an edge `e : z ⟶ σ(0, 0)` of `E` whose composite with the edge
 `k : σ(0, 0) ⟶ w` of `σ` is homotopic to `δ ∘ g`. -/
 private lemma exists_mem_of_isPullbackSquare (hE : IsGeometricSetup C E) {y z w v : C _⦋0⦌}
-    {g : C.Edge z y} {δ : C.Edge y w} {t : C.Edge w y} {a : C.Edge v z} {k : C.Edge v w}
-    {σ : Δ[1] ⊗ Δ[1] ⟶ C} (hσ : IsPullbackSquare σ) (ha : (square.edgeFst σ 0).edge = a.edge)
-    (hk : (square.edgeSnd σ 0).edge = k.edge) (ht : (square.edgeFst σ 1).edge = t.edge)
-    (hg : (square.edgeSnd σ 1).edge = g.edge) (hδ : δ.edge ∈ E) (hδt : homMk δ ≫ homMk t = 𝟙 _) :
+    {g : C.Edge z y} {δ : C.Edge y w} {t : C.Edge w y} {k : C.Edge v w}
+    {σ : Δ[1] ⊗ Δ[1] ⟶ C} (hσ : IsPullbackSquare σ) (hk : (square.edgeSnd σ 0).edge = k.edge)
+    (ht : (square.edgeFst σ 1).edge = t.edge) (hg : (square.edgeSnd σ 1).edge = g.edge)
+    (hδ : δ.edge ∈ E) (hδt : homMk δ ≫ homMk t = 𝟙 _) :
     ∃ e : C.Edge z v, e.edge ∈ E ∧ homMk e ≫ homMk k = homMk g ≫ homMk δ := by
+  let a : C.Edge v z := (square.edgeFst σ 0).ofEq
+    (by rw [← (square.edgeSnd σ 0).src_eq, hk, k.src_eq])
+    (by rw [← (square.edgeSnd σ 1).src_eq, hg, g.src_eq])
   obtain ⟨d, ⟨s₁⟩⟩ := g.exists_compStruct δ
   obtain ⟨s₂⟩ := (homMk_comp_homMk_eq_iff d t g).1
     (by rw [← homMk_comp_homMk s₁, Category.assoc, hδt, Category.comp_id])
   -- The square with edges `id z`, `g`, `d` and `t` is a cone over the cospan of `σ`.
   obtain ⟨τ, -, -, h₁, h₂, h₃, h₄⟩ := (Edge.CompStruct.idComp g).exists_square s₂
-  obtain ⟨e, ⟨sa⟩, ⟨sk⟩⟩ := hσ.exists_compStruct (h₄.trans ht.symm) (h₂.trans hg.symm) h₁ h₃ ha hk
+  obtain ⟨e, ⟨sa⟩, ⟨sk⟩⟩ :=
+    hσ.exists_compStruct (h₄.trans ht.symm) (h₂.trans hg.symm) h₁ h₃ (p := a) rfl hk
   -- The square on `e`, `k`, `g` and `δ` is the left square of a rectangle with `σ` on its right,
   -- whose horizontal composites are homotopic to identities.
   obtain ⟨L, -, -, hL₁, hL₂, -, hL₄⟩ := sk.exists_square s₁
   obtain ⟨p, hp₂, hp₀, hs⟩ :=
-    rectangle.exists_of_squares_of_compStruct L σ (hL₂.trans hk.symm) hL₁ ha sa
+    rectangle.exists_of_squares_of_compStruct L σ (hL₂.trans hk.symm) hL₁ rfl sa
   let r : C.Edge y y := (square.edgeFst (rectangle.face 1 ≫ p) 1).ofEq
     (by rw [rectangle.vertex_face_one_zero, hp₂, ← (square.edgeFst L 1).src_eq, hL₄, δ.src_eq])
     (by rw [rectangle.vertex_face_one_one, hp₀, ← (square.edgeFst σ 1).tgt_eq, ht, t.tgt_eq])
@@ -311,17 +303,16 @@ private lemma exists_mem_of_isPullbackSquare (hE : IsGeometricSetup C E) {y z w 
   exact hE.mem_of_isPullbackSquare hL (by rw [hL₄]; exact hδ)
 
 /-- Base change of a composite: let `σ` be a pullback square on the cospan `w ⟶ y ⟵ z` with edges
-`t` and `g`, and `τ` a pullback square on the cospan `y ⟶ x ⟵ y` with edges `f` and `f` whose edge
-from `(0, 0)` to `(1, 0)` is `t`. If a composite of `g` and `f` lies in `E`, so does the composite
+`t` and `g`, and `τ` a pullback square whose edge from `(0, 0)` to `(1, 0)` is `t` and whose edge
+from `(1, 0)` to `(1, 1)` is `f`. If a composite of `g` and `f` lies in `E`, so does the composite
 `σ(0, 0) ⟶ w ⟶ y` of the remaining edges, a base change of it. -/
 private lemma exists_mem_homMk_eq (hE : IsGeometricSetup C E) {x y z w v : C _⦋0⦌}
     {g : C.Edge z y} {f : C.Edge y x} {h : C.Edge z x} (s : Edge.CompStruct g f h)
-    (hh : h.edge ∈ E) {a : C.Edge v z} {k : C.Edge v w} {t l : C.Edge w y}
-    {σ τ : Δ[1] ⊗ Δ[1] ⟶ C} (hσ : IsPullbackSquare σ) (ha : (square.edgeFst σ 0).edge = a.edge)
-    (hk : (square.edgeSnd σ 0).edge = k.edge) (ht : (square.edgeFst σ 1).edge = t.edge)
-    (hg : (square.edgeSnd σ 1).edge = g.edge) (hτ : IsPullbackSquare τ)
-    (ht' : (square.edgeFst τ 0).edge = t.edge) (hl : (square.edgeSnd τ 0).edge = l.edge)
-    (hf : (square.edgeFst τ 1).edge = f.edge) (hf' : (square.edgeSnd τ 1).edge = f.edge) :
+    (hh : h.edge ∈ E) {k : C.Edge v w} {t l : C.Edge w y}
+    {σ τ : Δ[1] ⊗ Δ[1] ⟶ C} (hσ : IsPullbackSquare σ) (hk : (square.edgeSnd σ 0).edge = k.edge)
+    (ht : (square.edgeFst σ 1).edge = t.edge) (hg : (square.edgeSnd σ 1).edge = g.edge)
+    (hτ : IsPullbackSquare τ) (ht' : (square.edgeFst τ 0).edge = t.edge)
+    (hl : (square.edgeSnd τ 0).edge = l.edge) (hf : (square.edgeSnd τ 1).edge = f.edge) :
     ∃ b : C.Edge v y, b.edge ∈ E ∧ homMk b = homMk k ≫ homMk l := by
   obtain ⟨b, ⟨sb⟩⟩ := k.exists_compStruct l
   -- Paste the transposes of `σ` and `τ` vertically, with the row `0` given by `sb`.
@@ -335,12 +326,12 @@ private lemma exists_mem_homMk_eq (hE : IsGeometricSetup C E) {x y z w v : C _�
   -- The row `1` of the outer square is homotopic to `h`, so it lies in `E`.
   let r : C.Edge z x := (square.edgeFst (rectangle.face 1 ≫ p) 1).ofEq
     (by rw [rectangle.vertex_face_one_zero, hp₂, square.vertex_flip,
-      ← (square.edgeFst σ 0).tgt_eq, ha, a.tgt_eq])
+      ← (square.edgeSnd σ 1).src_eq, hg, g.src_eq])
     (by rw [rectangle.vertex_face_one_one, hp₀, square.vertex_flip,
-      ← (square.edgeFst τ 1).tgt_eq, hf, f.tgt_eq])
+      ← (square.edgeSnd τ 1).tgt_eq, hf, f.tgt_eq])
   have hr : homMk h = homMk r := by
     rw [← homMk_comp_homMk (rectangle.compStruct p 1 (f := g) (g := f) (h := r)
-      (by rw [hp₂, square.edgeFst_flip_edge, hg]) (by rw [hp₀, square.edgeFst_flip_edge, hf']) rfl),
+      (by rw [hp₂, square.edgeFst_flip_edge, hg]) (by rw [hp₀, square.edgeFst_flip_edge, hf]) rfl),
       homMk_comp_homMk s]
   refine ⟨b, ?_, (homMk_comp_homMk sb).symm⟩
   have hrE : r.edge ∈ E := hE.mem_of_homMk_eq hr hh
@@ -356,14 +347,12 @@ theorem mem_of_postcomp (hE : IsGeometricSetup C E) {x y z : C _⦋0⦌} {g : C.
   -- The projection `t` is a base change of `f`; pull it back along `g`.
   have htE : t.edge ∈ E := ht ▸ hE.mem_of_isPullbackSquare hτ (hf₁ ▸ hf)
   obtain ⟨σ, hg, ht', hσ⟩ := hE.exists_isPullbackSquare_of_mem g t htE
-  let a : C.Edge _ z := (square.edgeFst σ 0).ofEq rfl
-    (by rw [← (square.edgeSnd σ 1).src_eq, hg, g.src_eq])
   let k : C.Edge _ w := (square.edgeSnd σ 0).ofEq rfl
     (by rw [← (square.edgeFst σ 1).src_eq, ht', t.src_eq])
   obtain ⟨e, he, hek⟩ :=
-    exists_mem_of_isPullbackSquare hE (a := a) (k := k) hσ rfl rfl ht' hg hδ hδt
+    exists_mem_of_isPullbackSquare hE (k := k) hσ rfl ht' hg hδ hδt
   obtain ⟨b, hb, hbkl⟩ :=
-    exists_mem_homMk_eq hE s hh (a := a) (k := k) hσ rfl rfl ht' hg hτ ht hl hf₁ hf₁'
+    exists_mem_homMk_eq hE s hh (k := k) hσ rfl ht' hg hτ ht hl hf₁'
   -- `g` is homotopic to the composite of `e` and `b`.
   obtain ⟨g', ⟨s'⟩⟩ := e.exists_compStruct b
   refine hE.mem_of_homMk_eq ?_ (hE.mem_of_compStruct s' he hb)
