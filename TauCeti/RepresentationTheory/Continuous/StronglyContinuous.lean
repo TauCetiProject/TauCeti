@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Topology.Baire.Lemmas
+import TauCeti.Analysis.Normed.Operator.Dense
 
 /-!
 # Strong continuity of continuous representations
@@ -49,6 +51,8 @@ continuous representations.
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
   over a Baire topological group with a possibly incomplete normed target.
+* `ContRepresentation.continuous_apply_of_dense`: a representation of a locally compact Baire
+  group is strongly continuous as soon as the orbits of a dense invariant subspace are continuous.
 
 ## Attribution
 
@@ -275,6 +279,39 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
       (Finset.single_le_sum (fun z _ ↦ hc z) hg) (norm_nonneg v)
 
 end BaireGroupBound
+
+section Dense
+
+variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [WeaklyLocallyCompactSpace G] [BaireSpace G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  {π : ContRepresentation 𝕜 G V}
+
+open Topology in
+/-- **Strong continuity from a dense invariant subspace.** Let `π` be a representation of a locally
+compact Baire group, such as a locally compact Hausdorff group, on a normed space. If the orbits of
+the vectors of a dense invariant subspace `W` are continuous, then every orbit is continuous. The
+space `W` need not be complete: the operators `π g` are uniformly bounded on `W` for `g` in a
+compact set by `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`, hence also on its
+closure. -/
+theorem continuous_apply_of_dense {W : Submodule 𝕜 V} (hWd : Dense (W : Set V))
+    (hW : ∀ g, ∀ w ∈ W, π g w ∈ W) (hπ : ∀ w ∈ W, Continuous fun g ↦ π g w) (v : V) :
+    Continuous fun g ↦ π g v := by
+  let : NormedSpace ℝ W := .restrictScalars ℝ 𝕜 W
+  refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
+  obtain ⟨K, hK, hKg⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_apply_le_of_isCompact_of_baire
+    (π := π.subrepresentation W hW)
+    (fun w ↦ Topology.IsInducing.subtypeVal.continuous_iff.2 <| by
+      simpa only [Function.comp_def, coe_subrepresentation_apply] using hπ w w.property) hK
+  refine ContinuousLinearMap.tendsto_apply_of_dense hWd (C := C) ?_
+    (fun w hw ↦ (hπ w hw).tendsto g₀) v
+  filter_upwards [hKg] with g hg
+  -- The bound on `W` extends to its closure, which is `V`.
+  refine ContinuousLinearMap.opNorm_le_bound _ hC₀ fun x ↦ ?_
+  exact hWd.induction (P := fun x ↦ ‖π g x‖ ≤ C * ‖x‖) (fun w hw ↦ by simpa using hC g hg ⟨w, hw⟩)
+    (isClosed_le (π g).continuous.norm (continuous_const.mul continuous_norm)) x
+
+end Dense
 
 section FiniteDimensional
 
