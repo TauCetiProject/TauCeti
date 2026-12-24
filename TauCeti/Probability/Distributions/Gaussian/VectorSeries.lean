@@ -11,19 +11,19 @@ public import Mathlib.Probability.ProductMeasure
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.CharFun
-import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Probability.Distributions.Gaussian.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Gaussian series with coefficients in a Hilbert space
 
 Let `H` be a real Hilbert space and `vᵢ ∈ H` a countable family with
-`∑ ‖vᵢ‖² < ∞`. Under the law of independent standard normal coordinates on `ι → ℝ`, the partial
-sums of `∑ xᵢ vᵢ` are orthogonal series, so they converge in `L²` and, along a sequence of finite
-sets of indices, almost surely. This gives one measurable map `Φ : (ι → ℝ) → H`, the sum of the
-series.
+`∑ ‖vᵢ‖² < ∞`. Under the law of independent standard normal coordinates on `ι → ℝ`, the random
+vectors `xᵢ • vᵢ` are pairwise orthogonal in `L²`, so the partial sums of `∑ xᵢ vᵢ` converge in `L²`
+and, along a sequence of finite sets of indices, almost surely. This gives one measurable map
+`Φ : (ι → ℝ) → H`, the sum of the series.
 
 The same map `Φ` then sums the series under every law of independent coordinates `N(dᵢ, wᵢ)` that
 is absolutely continuous with respect to the standard one, and its law is determined by the limits
@@ -48,28 +48,6 @@ variable {ι H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Comple
 
 namespace TauCeti
 
-/-- The second moments of independent standard normal coordinates. -/
-private theorem integral_eval_mul_eval [DecidableEq ι] (i j : ι) :
-    ∫ x, x i * x j ∂(Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1) = if i = j then 1 else 0 := by
-  set γ := Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1
-  have hmap (i : ι) : γ.map (fun x ↦ x i) = gaussianReal 0 1 := Measure.infinitePi_map_eval _ i
-  have hmean (i : ι) : ∫ x, x i ∂γ = 0 := by
-    have h := integral_map (φ := fun x : ι → ℝ ↦ x i) (f := id) (μ := γ)
-      (measurable_pi_apply i).aemeasurable (by fun_prop)
-    simpa [hmap] using h.symm
-  split_ifs with hij
-  · subst hij
-    have h := variance_id_gaussianReal (μ := 0) (v := 1)
-    rw [← hmap i, variance_map aemeasurable_id (measurable_pi_apply i).aemeasurable,
-      variance_of_integral_eq_zero (measurable_pi_apply i).aemeasurable
-        (by simpa using hmean i)] at h
-    simpa [sq] using h
-  · have hi : iIndepFun (fun i (x : ι → ℝ) ↦ x i) γ :=
-      iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
-    rw [IndepFun.integral_fun_mul_eq_mul_integral (hi.indepFun hij)
-      (measurable_pi_apply i).aestronglyMeasurable (measurable_pi_apply j).aestronglyMeasurable,
-      hmean, zero_mul]
-
 /-- **Gaussian series in a Hilbert space.** For a countable family `vᵢ` with `∑ ‖vᵢ‖² < ∞`, there
 are a measurable map `Φ : (ι → ℝ) → H` and a sequence of finite sets of indices exhausting `ι`
 along which the partial sums of `∑ xᵢ vᵢ` converge to `Φ x` for almost every `x`, under the law
@@ -80,11 +58,9 @@ theorem exists_measurable_ae_tendsto_sum_smul [Countable ι] (hv : Summable fun 
         Tendsto (fun n ↦ ∑ i ∈ S n, x i • v i) atTop (𝓝 (Φ x)) := by
   classical
   set γ := Measure.infinitePi fun _ : ι ↦ gaussianReal 0 1
-  have hmap (i : ι) : γ.map (fun x ↦ x i) = gaussianReal 0 1 := Measure.infinitePi_map_eval _ i
-  have hcoord (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 γ := by
-    have h := memLp_id_gaussianReal (μ := 0) (v := 1) 2
-    rw [← hmap i, ENNReal.coe_ofNat] at h
-    exact h.comp_of_map (measurable_pi_apply i).aemeasurable
+  have hcoord (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 γ :=
+    (measurePreserving_eval_infinitePi (fun _ ↦ gaussianReal 0 1) i).hasLaw.memLp
+      (memLp_id_gaussianReal' 2 ENNReal.ofNat_ne_top)
   have hterm (i : ι) : MemLp (fun x : ι → ℝ ↦ x i • v i) 2 γ :=
     (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' (hcoord i)
   let f (i : ι) : Lp H 2 γ := (hterm i).toLp
@@ -94,10 +70,9 @@ theorem exists_measurable_ae_tendsto_sum_smul [Countable ι] (hv : Summable fun 
       refine integral_congr_ae ?_
       filter_upwards [(hterm i).coeFn_toLp, (hterm j).coeFn_toLp] with x hi hj
       rw [hi, hj, real_inner_smul_left, real_inner_smul_right, mul_assoc]
-    rw [this, integral_mul_const, integral_eval_mul_eval]
-    split_ifs with hij
-    · rw [hij, one_mul, real_inner_self_eq_norm_sq]
-    · rw [zero_mul]
+    rw [this, integral_mul_const,
+      integral_eval_mul_eval_infinitePi_gaussianReal (fun _ ↦ 0) fun _ ↦ 1]
+    split_ifs with hij <;> simp [hij]
   have hsum : Summable f := by
     refine (summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℝ)
       fun i j hij ↦ (hinner i j).trans (ite_eq_right hij)).2 (hv.congr fun i ↦ ?_)
@@ -125,10 +100,9 @@ private theorem integral_exp_inner_add_sum_smul (d : ι → ℝ) (w : ι → ℝ
       Complex.exp ((⟪h, a⟫ + ∑ i ∈ F, d i * ⟪h, v i⟫ : ℝ) * Complex.I -
         (∑ i ∈ F, w i * ⟪h, v i⟫ ^ 2 : ℝ) / 2) := by
   set ρ := Measure.infinitePi fun i ↦ gaussianReal (d i) (w i)
-  have hi : iIndepFun (fun i (x : ι → ℝ) ↦ x i) ρ :=
-    iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id
+  have hi : iIndepFun (fun i (x : ι → ℝ) ↦ x i) ρ := Probability.iIndepFun_eval_infinitePi _
   have hlaw (i : ι) : HasLaw (fun x : ι → ℝ ↦ x i) (gaussianReal (d i) (w i)) ρ :=
-    ⟨(measurable_pi_apply i).aemeasurable, Measure.infinitePi_map_eval _ i⟩
+    (measurePreserving_eval_infinitePi (fun i ↦ gaussianReal (d i) (w i)) i).hasLaw
   have hs := (hi.restrict F).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hlaw i)
     fun i ↦ ⟪h, v i⟫
   have hcf := congrArg (fun κ ↦ charFun κ 1) hs.map_eq
@@ -161,19 +135,22 @@ the law of independent coordinates `N(dᵢ, wᵢ)`, the partial sums of `∑ x�
 with `⟪h, m - a⟫ = ∑ dᵢ ⟪h, vᵢ⟫` and covariance form with
 `covarianceBilin ν h h = ∑ wᵢ ⟪h, vᵢ⟫²` for every `h`, then `ν` is the law of `a + Φ x`. -/
 theorem infinitePi_map_const_add_eq (ν : Measure H) [IsGaussian ν] {d : ι → ℝ} {w : ι → ℝ≥0}
-    {Φ : (ι → ℝ) → H} (hΦ : Measurable Φ) {S : ℕ → Finset ι} (hS : Tendsto S atTop atTop)
+    {Φ : (ι → ℝ) → H} {S : ℕ → Finset ι} (hS : Tendsto S atTop atTop)
     (hlim : ∀ᵐ x ∂Measure.infinitePi fun i ↦ gaussianReal (d i) (w i),
       Tendsto (fun n ↦ ∑ i ∈ S n, x i • v i) atTop (𝓝 (Φ x))) (a : H)
     (hmean : ∀ h, HasSum (fun i ↦ d i * ⟪h, v i⟫) ⟪h, ∫ x, x ∂ν - a⟫)
     (hcov : ∀ h, HasSum (fun i ↦ w i * ⟪h, v i⟫ ^ 2) (covarianceBilin ν h h)) :
     (Measure.infinitePi fun i ↦ gaussianReal (d i) (w i)).map (fun x ↦ a + Φ x) = ν := by
   set ρ := Measure.infinitePi fun i ↦ gaussianReal (d i) (w i)
-  have : IsProbabilityMeasure (ρ.map fun x ↦ a + Φ x) :=
-    (Measure.isProbabilityMeasure_map_iff (hΦ.const_add a).aemeasurable).2 inferInstance
   have hsm (n : ℕ) : Measurable fun x : ι → ℝ ↦ a + ∑ i ∈ S n, x i • v i :=
     (Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).smul_const _).const_add a
+  have hΦ : AEMeasurable (fun x ↦ a + Φ x) ρ :=
+    aemeasurable_of_tendsto_metrizable_ae' (fun n ↦ (hsm n).aemeasurable)
+      (hlim.mono fun _ hx ↦ hx.const_add a)
+  have : IsProbabilityMeasure (ρ.map fun x ↦ a + Φ x) :=
+    (Measure.isProbabilityMeasure_map_iff hΦ).2 inferInstance
   refine Measure.ext_of_charFun (funext fun h ↦ ?_)
-  rw [charFun_eq' (μ := ν), charFun_apply, integral_map (by fun_prop) (by fun_prop)]
+  rw [charFun_eq' (μ := ν), charFun_apply, integral_map hΦ (by fun_prop)]
   -- Both sides are the limit of the characteristic functions of the partial sums.
   refine tendsto_nhds_unique (f := fun n ↦
     ∫ x, Complex.exp (⟪a + ∑ i ∈ S n, x i • v i, h⟫ * Complex.I) ∂ρ) (l := atTop) ?_ ?_

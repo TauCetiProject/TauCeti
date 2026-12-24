@@ -83,8 +83,8 @@ theorem equivalent_or_mutuallySingular (μ ν : Measure H) [IsGaussian μ] [IsGa
     (μ ≪ ν ∧ ν ≪ μ) ∨ μ ⟂ₘ ν := by
   refine or_iff_not_imp_right.2 fun h ↦ ?_
   obtain ⟨_, b, -⟩ := exists_hilbertBasis ℝ H
-  obtain ⟨hrange, hmean, S, hS, hSker, hHS⟩ := feldmanHajek_of_not_mutuallySingular h b
-  exact equivalent_of_hilbertSchmidtEnergy_ne_top hrange.le hmean hS hSker hHS
+  obtain ⟨hrange, hmean, S, hS, -, hHS⟩ := feldmanHajek_of_not_mutuallySingular h b
+  exact equivalent_of_hilbertSchmidtEnergy_ne_top hrange.le hmean hS hHS
 
 /-- **The Feldman–Hájek criterion.** Let `R₁` and `R₂` be the square roots of the covariance
 operators of the Gaussian measures `μ` and `ν` on a separable real Hilbert space. The measures are
@@ -104,8 +104,8 @@ theorem equivalent_iff_feldmanHajek (μ ν : Measure H) [IsGaussian μ] [IsGauss
         (S ∘L adjoint S - (cfc Real.sqrt (centeredCovariance μ id)).kerᗮ.starProjection :
           H →L[ℝ] H).hilbertSchmidtEnergy b ≠ ∞ := by
   refine ⟨fun h ↦ feldmanHajek_of_not_mutuallySingular (fun hs ↦ ?_) b,
-    fun ⟨hrange, hmean, S, hS, hSker, hHS⟩ ↦
-      equivalent_of_hilbertSchmidtEnergy_ne_top hrange.le hmean hS hSker hHS⟩
+    fun ⟨hrange, hmean, _, hS, _, hHS⟩ ↦
+      equivalent_of_hilbertSchmidtEnergy_ne_top hrange.le hmean hS hHS⟩
   exact IsProbabilityMeasure.ne_zero μ (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular
     h.1 hs)
 
