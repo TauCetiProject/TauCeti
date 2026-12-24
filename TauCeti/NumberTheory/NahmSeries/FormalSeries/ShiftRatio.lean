@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
@@ -430,13 +431,12 @@ theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m 
       hA.nahmShiftRatioUnit q (m • a) * hA.nahmShiftRatioUnit q (m • b) :=
     Units.ext (by
       simpa only [Units.val_mul, val_nahmShiftRatioUnit] using nahmShiftRatio_nsmul_add hA hq a b)
-  let f : (ι → ℤ) →+ Additive (MvPowerSeries ι R)ˣ := AddMonoidHom.mk'
-    (fun a ↦ Additive.ofMul (hA.nahmShiftRatioUnit q (m • a)))
-    fun a b ↦ by rw [hadd, ofMul_mul]
-  have h : f a = ∑ i, a i • f (Pi.single i 1) := by
-    conv_lhs => rw [pi_eq_sum_univ' a, map_sum]
-    simp only [map_zsmul]
-  simpa [f, toMul_sum, toMul_zsmul] using congrArg Additive.toMul h
+  -- A character of `ι → ℤ` is the product of the powers of its values at the unit vectors.
+  let χ : Multiplicative (ι → ℤ) →* (MvPowerSeries ι R)ˣ := MonoidHom.mk'
+    (fun a ↦ hA.nahmShiftRatioUnit q (m • a.toAdd)) fun a b ↦ by rw [toAdd_mul, hadd]
+  have h := DFunLike.congr_fun (freeAbelianPiCharEquiv.symm_apply_apply χ) (.ofAdd a)
+  rw [freeAbelianPiCharEquiv_symm_apply_ofAdd] at h
+  simpa [χ] using h.symm
 
 /-- **The orbit products solve the deformed signed Nahm equations.** At a primitive `m`-th root of
 unity `q` in a ring without zero divisors the units `U_i = R_{m e_i}` satisfy
