@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.LocalRing.Length
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+public import TauCeti.Algebra.Module.Submodule.Map
 public import TauCeti.LinearAlgebra.Pi.Detection
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Data.ENat.BigOperators
@@ -563,14 +564,6 @@ section CommSemiring
 open scoped Pointwise
 
 variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
-
-/-- `aN`, written as the image of the submodule `N` under multiplication by `a`, is the pointwise
-scalar multiple `a • N`. This is the only bridge between the two readings of `aN`; the rest of
-this file meets Mathlib's pointwise API through it. -/
-theorem map_lsmul_eq_smul (N : Submodule A M) (a : A) :
-    N.map (LinearMap.lsmul A M a) = a • N := by
-  rw [Submodule.pointwise_smul_def]
-  exact congrArg (fun f : M →ₗ[A] M => Submodule.map f N) (LinearMap.ext fun _ => rfl)
 
 /-- `aM`, written as the range of multiplication by `a`, is the pointwise scalar multiple
 `a • ⊤` that Mathlib's `QuotSMulTop` quotients by. -/

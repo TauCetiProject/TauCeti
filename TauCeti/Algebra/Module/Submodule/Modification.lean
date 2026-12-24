@@ -87,14 +87,10 @@ theorem upperModification_mono : Monotone (L.upperModification t) :=
     L.upperModification t ⊤ = L.comap (LinearMap.lsmul R M t) := by
   rw [upperModification_def, lowerModification_top]
 
-private theorem smul_eq_map_lsmul :
-    t • L = L.map (LinearMap.lsmul R M t) := by
-  rw [pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]
-
 /-- At the zero residue submodule the only extra vectors come from parameter torsion. -/
 @[simp] theorem upperModification_bot :
     L.upperModification t ⊥ = L ⊔ (LinearMap.lsmul R M t).ker := by
-  rw [upperModification_def, lowerModification_bot, smul_eq_map_lsmul]
+  rw [upperModification_def, lowerModification_bot, ← TauCeti.map_lsmul_eq_smul]
   exact comap_map_eq (LinearMap.lsmul R M t) L
 
 /-- The lower modification is contained in the original lattice. -/
@@ -106,11 +102,11 @@ theorem smul_le_lowerModification : t • L ≤ L.lowerModification t D :=
 
 /-- The upper modification contains the original lattice. -/
 theorem le_upperModification : L ≤ L.upperModification t D := by
-  rw [upperModification_def, ← map_le_iff_le_comap, ← smul_eq_map_lsmul]
+  rw [upperModification_def, ← map_le_iff_le_comap, TauCeti.map_lsmul_eq_smul]
   exact L.smul_le_lowerModification t D
 
 theorem smul_upperModification_le : t • L.upperModification t D ≤ L := by
-  rw [smul_eq_map_lsmul, upperModification_def]
+  rw [← TauCeti.map_lsmul_eq_smul, upperModification_def]
   exact (map_comap_le (LinearMap.lsmul R M t) _).trans (L.lowerModification_le t D)
 
 theorem smul_mem_of_mem_upperModification {x : M} (hx : x ∈ L.upperModification t D) :
@@ -126,7 +122,7 @@ theorem upperModification_span_singleton (ht : Injective (t • · : M → M))
       (t • (⊤ : Submodule R L)).mkQ ⟨t • x, hx⟩ := rfl
   rw [upperModification_def, lowerModification_def, he, ← map_span_singleton,
     comap_map_mkQ, map_sup, map_pointwise_smul, map_subtype_top,
-    map_subtype_span_singleton, smul_eq_map_lsmul]
+    map_subtype_span_singleton, ← TauCeti.map_lsmul_eq_smul]
   have hs : R ∙ (t • x) = (R ∙ x).map (LinearMap.lsmul R M t) := by
     rw [map_span_singleton, LinearMap.lsmul_apply]
   rw [hs, ← map_sup, comap_map_eq_of_injective ht]
@@ -221,7 +217,7 @@ theorem lowerModification_map_mkQ (N : Submodule R M) (hN : N ≤ L) (ht : t •
       (((t • L).submoduleOf (L.lowerModification t D)).map
         (t • (⊤ : Submodule R (L.lowerModification t D))).mkQ) = L := by
   rw [upperModification_def, lowerModification_map_mkQ _ _ _ (L.smul_le_lowerModification t D)
-    (smul_mono_right _ (L.lowerModification_le t D)), smul_eq_map_lsmul]
+    (smul_mono_right _ (L.lowerModification_le t D)), ← TauCeti.map_lsmul_eq_smul]
   exact comap_map_eq_of_injective (f := LinearMap.lsmul R M t) ht L
 
 variable {P : Type*} [AddCommGroup P] [Module R P] (N : Submodule R P) (f : M →ₗ[R] P)
