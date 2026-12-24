@@ -16,8 +16,7 @@ import TauCeti.Examples.Analysis.Complex.BoundaryFunctionChecks
 * The Hermite–Biehler function `z + i` gives the Blaschke factor `(z - i) / (z + i)`.
 * `e^{-iz}` is not inner, since it is unbounded on the upper half-plane.
 * `e^{-i/z}` is inner but not meromorphic inner: its meromorphic extension in normal form would be
-  continuous at `0` with a value of modulus `1`, while `e^{-i/z} → 0` as `z → 0` along the
-  imaginary axis.
+  continuous at `0`, while `e^{-i/z}` has no limit at `0` within the upper half-plane.
 -/
 
 public section
@@ -62,19 +61,8 @@ theorem not_isMeromorphicInner_cexp_neg_I_div :
   intro h
   obtain ⟨Θ, ⟨hΘ, hθΘ⟩, -⟩ := h.existsUnique_meromorphicNFOn
   have hi := hθΘ.isUpperHalfPlaneInner_iff.1 h.isUpperHalfPlaneInner
-  -- Along `z = iy`, `y → 0⁺`, the extension tends to `0`, but it is continuous at `0`.
-  have hc : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 1) := by
-    have h0 : ContinuousAt (fun y : ℝ ↦ ‖Θ (y * I)‖) 0 :=
-      (ContinuousAt.comp (f := fun y : ℝ ↦ (y : ℂ) * I)
-        (by simpa using (hi.analyticAt_of_meromorphicNFOn hΘ (z := 0) (by simp)).continuousAt)
-        (by fun_prop)).norm
-    have h1 : ‖Θ 0‖ = 1 := by simpa using hi.norm_ofReal_eq_one hΘ 0
-    simpa [h1] using h0.tendsto.mono_left nhdsWithin_le_nhds
-  have hz : Tendsto (fun y : ℝ ↦ ‖Θ (y * I)‖) (𝓝[>] 0) (𝓝 0) := by
-    refine (Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_inv_nhdsGT_zero).congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with y (hy : 0 < y)
-    rw [← hθΘ (x := (y : ℂ) * I) (by simpa using hy), BoundaryFunction.norm_exp_neg_I_div]
-    simp
-  exact one_ne_zero (tendsto_nhds_unique hc hz)
+  have h0 := (hi.analyticAt_of_meromorphicNFOn hΘ (z := 0) (by simp)).continuousAt
+  exact BoundaryFunction.not_tendsto_exp_neg_I_div_zero (Θ 0)
+    ((h0.tendsto.mono_left nhdsWithin_le_nhds).congr' hθΘ.symm.eventuallyEq_nhdsWithin)
 
 end TauCeti.Examples.MeromorphicInner
