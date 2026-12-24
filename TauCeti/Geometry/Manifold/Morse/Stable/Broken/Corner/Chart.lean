@@ -185,17 +185,6 @@ private theorem continuous_levels (D : MorseBoxChain hX n) :
     (continuous_subtypeVal.prodMk continuous_const) fun w ↦
       ⟨(mem_morseBrokenTrajectorySpace.1 w.property).2, mem_univ _⟩
 
-include hf hc in
-/-- The unbroken trajectories are dense in `L(p, r)` for distinct `p` and `r`. -/
-private theorem dense_notMem (hMS : hX.IsMorseSmale) [Countable ι] (hpr : (p : M) ≠ r) :
-    Dense {w : hX.morseBrokenTrajectorySpace c p r |
-      w ∉ hX.morseBrokenTrajectorySpaceBoundary c p r} := by
-  refine IsInducing.subtypeVal.dense_iff.2 fun w ↦ ?_
-  have hL := Set.ext_iff.1 (hMS.morseBrokenTrajectorySpace_eq_closure hf hc hpr)
-  refine closure_mono (fun v hv ↦ ?_) ((hL _).1 w.property)
-  have hvL : v ∈ hX.morseBrokenTrajectorySpace c p r := (hL v).2 (subset_closure hv)
-  exact ⟨⟨v, hvL⟩, notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
-
 namespace Follows
 
 variable {hc} {w : hX.morseBrokenTrajectorySpace c p r}
@@ -277,7 +266,7 @@ include hf hdense in
 /-- **The trajectories near `w` solve the gluing equations** with nonnegative parameters: the
 unbroken ones do with positive parameters, and they are dense. -/
 private theorem eventually_isGlued {D : MorseBoxChain hX n} (h : Follows hc D w)
-    (hMS : hX.IsMorseSmale) [Countable ι] :
+    (hMS : hX.IsMorseSmale) :
     ∀ᶠ w' in 𝓝 w, D.IsNear (levels D w') ∧ (∀ j, 0 ≤ D.param (levels D w') j) ∧
       D.IsGlued (D.param (levels D w')) (levels D w') := by
   have hcont := continuous_levels hf hdense (p := p) (r := r) D
@@ -288,7 +277,7 @@ private theorem eventually_isGlued {D : MorseBoxChain hX n} (h : Follows hc D w)
   -- Unbroken trajectories near `w'` solve them, and they are dense.
   refine mem_closure_of_frequently_of_tendsto ?_ (hcont.tendsto w')
   have hfr := mem_closure_iff_frequently.1
-    (dense_notMem hf hc hMS (mem_morseBrokenTrajectorySpace.1 w.property).1 w')
+    (hMS.dense_compl_morseBrokenTrajectorySpaceBoundary hf p r w')
   exact (hfr.and_eventually hw').mono fun w'' ⟨hub, hw''⟩ ↦
     hw'' (h.levels_mem hf hdense hub).1 (h.levels_mem hf hdense hub).2
 
@@ -354,21 +343,6 @@ private theorem exists_equiv {D : MorseBoxChain hX n} (h : Follows hc D w) :
     exact Fin.castSucc_injective _ (Fin.succ_injective _ (hanti.injective (congrArg f this)))
   · obtain ⟨j, hj⟩ := (h.mem_range_iff q).1 q.property
     exact ⟨j, Subtype.ext (Subtype.ext hj)⟩
-
-/-- Each break lowers the index. -/
-private theorem index_add_le {D : MorseBoxChain hX n} (h : Follows hc D w) (hf : IsMorse 𝓘(ℝ, E) f)
-    (hMS : hX.IsMorseSmale) :
-    n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f r ≤ manifoldMorseIndex 𝓘(ℝ, E) f p := by
-  have hanti := hMS.strictAnti_manifoldMorseIndex_of_chain hf D.ne D.mem
-  have (j : Fin (n + 2)) : j + manifoldMorseIndex 𝓘(ℝ, E) f (D.x j) ≤
-      manifoldMorseIndex 𝓘(ℝ, E) f (D.x 0) := by
-    induction j using Fin.induction with
-    | zero => simp
-    | succ i ih =>
-      have := hanti (Fin.castSucc_lt_succ (i := i))
-      simp only [Fin.val_succ, Fin.val_castSucc] at ih this ⊢
-      omega
-  simpa [h.x_zero, h.x_last] using this (Fin.last (n + 1))
 
 end Follows
 
@@ -472,7 +446,7 @@ theorem exists_homeomorph_cornerBall_morseBrokenTrajectorySpace (h : hX.IsMorseS
   obtain ⟨n, D, hD⟩ := exists_follows hf hc hdense w
   obtain ⟨e, he⟩ := hD.exists_equiv
   have hcard := (Nat.card_congr e).symm.trans (Nat.card_fin n)
-  have hle := hD.index_add_le hf h
+  have hle := h.add_manifoldMorseIndex_le_of_chain hf hD.x_zero hD.x_last D.ne D.mem
   obtain ⟨m, hm⟩ : ∃ m, m + n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f r =
       manifoldMorseIndex 𝓘(ℝ, E) f p :=
     ⟨manifoldMorseIndex 𝓘(ℝ, E) f p - (n + 1 + manifoldMorseIndex 𝓘(ℝ, E) f r), by omega⟩

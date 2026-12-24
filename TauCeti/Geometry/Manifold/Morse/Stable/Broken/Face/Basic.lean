@@ -119,7 +119,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isClosed_range_morseBrokenTrajectorySpaceComp`: the faces are closed.
 * `IsMorseSmale.isOpenEmbedding_morseBrokenTrajectorySpaceComp_compl_prod_compl`: the interiors
   of the faces are open in the boundary.
-* `IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`: they are dense in it.
+* `IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`: the unbroken trajectories are
+  dense in the space of broken trajectories.
+* `IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`: the interiors of the faces are dense
+  in the boundary.
 * `IsMorseSmale.exists_isOpen_forall_mem_image_corner`: near a corner, the boundary lies near the
   corner in the two faces through it.
 * `IsMorseSmale.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two`: in index difference at
@@ -638,29 +641,37 @@ theorem finite_morseBrokenTrajectorySpaceBoundary [Countable ι]
   exact (h.isClosed_morseBrokenTrajectorySpaceBoundary hf hc hdense x y).isCompact.finite
     ⟨h.discreteTopology_morseBrokenTrajectorySpaceBoundary hc hf hdense hxy⟩
 
+include h hf in
+/-- **The unbroken trajectories are dense in `L(x, y)`.** Every broken trajectory is a limit of
+unbroken ones by gluing
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
+theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : criticalPoints 𝓘(ℝ, E) f) :
+    Dense (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
+  intro b
+  obtain ⟨hxy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
+  rw [closure_subtype]
+  refine closure_mono (fun v hv ↦ ?_)
+    (h.morseBrokenTrajectoryRecords_subset_closure hf hxy (fun i ↦ i.property) hb)
+  exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hxy,
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy _ hv⟩⟩,
+    notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
+
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken trajectory is the
 concatenation of an unbroken trajectory and a broken one at its first break, and the broken
-factor is a limit of unbroken trajectories by gluing
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
+factor is a limit of unbroken trajectories
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dense_compl_morseBrokenTrajectorySpaceBoundary`). -/
 theorem dense_morseBrokenTrajectorySpaceFaceInterior (x y : criticalPoints 𝓘(ℝ, E) f) :
     Dense (hX.morseBrokenTrajectorySpaceFaceInterior hc x y) := by
   refine Subtype.dense_iff.2 fun w hw ↦ ?_
   obtain ⟨z, a, b, ha, rfl⟩ :=
     hX.exists_morseBrokenTrajectorySpaceComp_eq_of_mem_morseBrokenTrajectorySpaceBoundary hc hw
-  obtain ⟨hzy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
   -- The second factor is a limit of unbroken trajectories.
-  have hbcl : b ∈ closure (hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ := by
-    rw [closure_subtype]
-    refine closure_mono (fun v hv ↦ ?_)
-      (h.morseBrokenTrajectoryRecords_subset_closure hf hzy (fun i ↦ i.property) hb)
-    exact ⟨⟨v, mem_morseBrokenTrajectorySpace.2 ⟨hzy,
-      hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hzy _ hv⟩⟩,
-      notMem_morseBrokenTrajectorySpaceBoundary.2 hv, rfl⟩
   refine map_mem_closure (f := fun b' ↦ hX.morseBrokenTrajectorySpaceComp hc x z y (a, b'))
-    ((map_continuous _).comp (Continuous.prodMk_right a)) hbcl fun b' hb' ↦ ?_
+    ((map_continuous _).comp (Continuous.prodMk_right a))
+    (h.dense_compl_morseBrokenTrajectorySpaceBoundary hf z y b) fun b' hb' ↦ ?_
   exact ⟨⟨_, hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
     x z y _⟩, ⟨z, (a, b'), ⟨ha, hb'⟩, rfl⟩, rfl⟩
 
