@@ -271,8 +271,8 @@ theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subrin
   -- Multiplication by `F a` does not leave `S` in degree `n` if `F a` has its coefficient in `S`.
   have hmul {a : σ → ℤ} (ha : coeff n (F a) ∈ S) (b : σ → ℤ) :
       coeff n ((F a - 1) * torusScale q a (F b)) ∈ S := by
-    refine coeff_mul_mem_of_degree_lt (by simp [hc]) (fun m hm ↦ ?_)
-      fun m hm ↦ coeff_torusScale_mem hq hq' a (ih m hm b)
+    refine coeff_mul_mem_of_lt (by simp [hc]) (fun m hm ↦ ?_)
+      fun m hm ↦ coeff_torusScale_mem hq hq' a (ih m (Finsupp.degree_strictMono hm) b)
     rw [map_sub]
     obtain rfl | hlt := hm.eq_or_lt
     · exact sub_mem ha (hone _)
@@ -297,7 +297,8 @@ theorem coeff_mem_of_torusScale_cocycle [Finite σ] [DecidableEq σ] {S : Subrin
   change coeff n (F (Pi.single j 1)) ∈ S
   rw [← sub_sub_cancel 1 (F _), h1, map_sub]
   exact sub_mem (hone n)
-    (coeff_mul_mem_of_degree_lt (hs0 j) (fun m _ ↦ hs j m) fun m hm ↦ ih m hm _)
+    (coeff_mul_mem_of_lt (hs0 j) (fun m _ ↦ hs j m) fun m hm ↦
+      ih m (Finsupp.degree_strictMono hm) _)
 
 /-- **Uniqueness of a cocycle.** A multiplicative cocycle `F` for the `q`-shifts is determined by
 the equations `1 - F e_j = s_j * F (v_j)` at the unit vectors `e_j`, where the series `s_j` have no

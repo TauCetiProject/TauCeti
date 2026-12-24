@@ -256,7 +256,7 @@ theorem nahmShiftRatio_nsmul (a : ι → ℤ) (m : ℕ) :
   | succ m ih => rw [succ_nsmul, nahmShiftRatio_add, ih, Finset.prod_range_succ]
 
 /-- Inversion of `q` exchanges the matrices `A` and `1 - A` and reverses the shift. -/
-theorem nahmShiftRatio_inv [DecidableEq ι] (a : ι → ℤ) :
+theorem nahmShiftRatio_inv_left [DecidableEq ι] (a : ι → ℤ) :
     hA.nahmShiftRatio q⁻¹ a = (isSymm_one.sub hA).nahmShiftRatio q (-a) := by
   have hB : (1 - A).IsSymm := isSymm_one.sub hA
   refine (congrFun ((eq_nahmShiftRatio_iff hA (G := fun a ↦ hB.nahmShiftRatio q (-a))).2

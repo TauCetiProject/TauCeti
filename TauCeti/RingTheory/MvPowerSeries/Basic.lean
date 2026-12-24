@@ -42,9 +42,9 @@ and `MvPowerSeries.constantCoeffAlgHom A` is the constant coefficient as an `A`-
 homomorphism.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule, and
-`MvPowerSeries.coeff_mul_mem_of_degree_lt` that the coefficient of `f * g` at `n` lies in a
-subsemiring if `f` has no constant term and the coefficients of `f` up to `n` and those of `g` in
-degrees less than the degree of `n` do.
+`MvPowerSeries.coeff_mul_mem_of_lt` that the coefficient of `f * g` at `n` lies in a non-unital
+subsemiring if `f` has no constant term and the coefficients of `f` at all `m ≤ n` and those of `g`
+at all `m < n` do.
 `MvPowerSeries.map_injective` and `MvPowerSeries.mem_range_map_iff` say that a change of
 coefficients along an injective homomorphism is injective, and that its range consists of the power
 series whose coefficients all come from the smaller semiring.
@@ -221,13 +221,12 @@ theorem coeff_map_mul_mem {σ R A : Type*} [CommSemiring R] [Semiring A] [Algebr
   rw [coeff_map, ← Algebra.smul_def]
   exact E.smul_mem _ (hU uv.2)
 
-/-- If `f` has no constant term and coefficients in a subsemiring `s` up to `n`, and the
-coefficients of `g` in degrees less than that of `n` lie in `s`, then so does the coefficient of
-`f * g` at `n`.
-This is the step of an induction on the degree for an equation `g = c + f * g`. -/
-theorem coeff_mul_mem_of_degree_lt {σ S : Type*} [SetLike S R] [SubsemiringClass S R] {s : S}
+/-- If `f` has no constant term, and the coefficients of `f` at all `m ≤ n` and those of `g` at all
+`m < n` lie in a non-unital subsemiring `s`, then so does the coefficient of `f * g` at `n`.
+This is the step of an induction on `n` for an equation `g = c + f * g`. -/
+theorem coeff_mul_mem_of_lt {σ S : Type*} [SetLike S R] [NonUnitalSubsemiringClass S R] {s : S}
     {f g : MvPowerSeries σ R} {n : σ →₀ ℕ} (hf0 : constantCoeff f = 0)
-    (hf : ∀ m ≤ n, coeff m f ∈ s) (hg : ∀ m, m.degree < n.degree → coeff m g ∈ s) :
+    (hf : ∀ m ≤ n, coeff m f ∈ s) (hg : ∀ m < n, coeff m g ∈ s) :
     coeff n (f * g) ∈ s := by
   classical
   rw [coeff_mul]
@@ -235,10 +234,8 @@ theorem coeff_mul_mem_of_degree_lt {σ S : Type*} [SetLike S R] [SubsemiringClas
   rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
   by_cases h0 : p.1 = 0
   · simp [h0, hf0]
-  · refine mul_mem (hf _ (hp ▸ le_self_add)) (hg _ ?_)
-    have : p.1.degree ≠ 0 := mt (Finsupp.degree_eq_zero_iff _).1 h0
-    rw [← hp, map_add]
-    omega
+  · exact mul_mem (hf _ (hp ▸ le_self_add))
+      (hg _ (hp ▸ lt_add_of_pos_left _ (pos_iff_ne_zero.2 h0)))
 
 section ConstantCoeff
 
