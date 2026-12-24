@@ -305,9 +305,8 @@ private theorem pairSum_eq_of_abs_lt_one (hx : x ∈ quarticCompactifiedCell ι)
     (hi : |x.1 i| < 1) (hj : |x.1 j| < 1) :
     pairSum x i j = 2 * ((|x.1 i| + |x.1 j|) * (1 - |x.1 i| * |x.1 j|) /
       (2 - |x.1 i| ^ 2 - |x.1 j| ^ 2)) := by
-  rw [pairSum, apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl hi.ne),
-    quarticCellTimeEReal_of_abs_ne_one hi.ne, quarticCellTimeEReal_of_abs_ne_one hj.ne,
-    ← EReal.coe_sub, EReal.tanh_coe, tanh_quarticCellTime_sub hi hj]
+  rw [pairSum, apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx hi.ne hj.ne, EReal.tanh_coe,
+    tanh_quarticCellTime_sub hi hj]
   have : 2 - |x.1 i| ^ 2 - |x.1 j| ^ 2 ≠ 0 := by
     nlinarith [abs_nonneg (x.1 i), abs_nonneg (x.1 j)]
   field_simp
@@ -382,15 +381,13 @@ private theorem abs_le_abs_of_apply_lt (hx : x ∈ quarticCompactifiedCell ι)
   have hi₁ : |x.1 i| < 1 := hi.trans_le (hle' i)
   rcases (hle' j).eq_or_lt with hj' | hj'
   · exact (hle j).trans_eq hj'.symm
-  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl hi₁.ne),
-    apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx' (.inr hj'.ne),
-    quarticCellTimeEReal_of_abs_ne_one hi₁.ne, quarticCellTimeEReal_of_abs_ne_one hj'.ne] at hij
   rcases (hle j).eq_or_lt with hj | hj
-  · simp [quarticCellTimeEReal_of_abs_eq_one hj] at hij
+  · simp [apply_eq_bot_of_mem_quarticCompactifiedCell hx hi₁.ne hj] at hij
   rcases (hle' i).eq_or_lt with hi' | hi'
-  · simp [quarticCellTimeEReal_of_abs_eq_one hi'] at hij
-  rw [quarticCellTimeEReal_of_abs_ne_one hj.ne, quarticCellTimeEReal_of_abs_ne_one hi'.ne,
-    ← EReal.coe_sub, ← EReal.coe_sub, EReal.coe_lt_coe_iff] at hij
+  · simp [apply_eq_top_of_mem_quarticCompactifiedCell hx' hi' hj'.ne] at hij
+  rw [apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx hi₁.ne hj.ne,
+    apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx' hi'.ne hj'.ne,
+    EReal.coe_lt_coe_iff] at hij
   have := (quarticCellTime_lt_quarticCellTime_iff hi₁ hi').2 hi
   exact ((quarticCellTime_lt_quarticCellTime_iff hj hj').1 (by linarith)).le
 

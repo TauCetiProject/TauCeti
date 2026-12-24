@@ -235,14 +235,6 @@ theorem quarticCellWeight_one_eq_zero_iff {x : (Fin 2 → ℝ) × (Fin 2 → Fin
   rw [quarticCellWeight_one, sub_eq_zero, eq_comm, quarticCellWeight_zero_eq_share,
     share_eq_one_iff (weightFactor_pos x.1)]
 
-/-- Where `|y₀| ≠ 1` and `|y₁| ≠ 1`, the entry `D 0 1` of a point of the compactified cell is the
-difference `ψ(y₀) - ψ(y₁)` of the arrival times. -/
-private theorem apply_zero_one_eq_coe_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
-    (hx : x ∈ quarticCompactifiedCell (Fin 2)) (h₀ : |x.1 0| ≠ 1) (h₁ : |x.1 1| ≠ 1) :
-    x.2 0 1 = ((quarticCellTime (x.1 0) - quarticCellTime (x.1 1) : ℝ) : EReal) := by
-  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀),
-    quarticCellTimeEReal_of_abs_ne_one h₀, quarticCellTimeEReal_of_abs_ne_one h₁, EReal.coe_sub]
-
 /-- On the open square, `e^{2 (ψ(y₀) - ψ(y₁))}` times the weight factor is the ratio
 `(1 - |y₁|) / (1 - |y₀|)` of the distances to the sides. -/
 private theorem exp_sub_quarticCellTime_sq_mul_weightFactor {y : Fin 2 → ℝ} (h₀ : |y 0| < 1)
@@ -265,7 +257,7 @@ private theorem one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt
   obtain ⟨y, D⟩ := x
   dsimp only at h₀ h₁ ⊢
   have hD : D 0 1 = ((quarticCellTime (y 0) - quarticCellTime (y 1) : ℝ) : EReal) :=
-    apply_zero_one_eq_coe_of_mem hx h₀.ne h₁.ne
+    apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx h₀.ne h₁.ne
   rw [quarticCellWeight_zero_eq_share]
   dsimp only
   rw [hD, share_coe _ (weightFactor_pos y).le,
@@ -731,9 +723,9 @@ theorem abs_quarticOctagonMap_lt_one_and_abs_add_abs_lt_iff
     exact hD₀ (apply_eq_top_of_mem_quarticCompactifiedCell hx hy₀ hy₁)
   · have hy₀ : |x.1 0| ≠ 1 := fun hy₀ ↦ hv ⟨hy₀, hy₁⟩
     exact hD₁ (apply_eq_bot_of_mem_quarticCompactifiedCell hx hy₀ hy₁)
-  · rw [apply_zero_one_eq_coe_of_mem hx hy₀ hy₁]
+  · rw [apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx hy₀ hy₁]
     exact EReal.coe_ne_top _
-  · rw [apply_zero_one_eq_coe_of_mem hx hy₀ hy₁]
+  · rw [apply_eq_coe_sub_of_mem_quarticCompactifiedCell hx hy₀ hy₁]
     exact EReal.coe_ne_bot _
   · exact fun h ↦ hy₀ h.1
 

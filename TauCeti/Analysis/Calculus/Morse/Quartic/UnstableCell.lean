@@ -372,6 +372,14 @@ theorem apply_eq_bot_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι →
   rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell h (.inl hi),
     quarticCellTimeEReal_of_abs_eq_one hj, EReal.sub_top]
 
+/-- At a point `(y, D)` of the compactified unstable cell, the entry of `D` between two coordinates
+not at `±1` is the difference of their arrival times. -/
+theorem apply_eq_coe_sub_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
+    (h : (y, D) ∈ quarticCompactifiedCell ι) {i j : ι} (hi : |y i| ≠ 1) (hj : |y j| ≠ 1) :
+    D i j = ((quarticCellTime (y i) - quarticCellTime (y j) : ℝ) : EReal) := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell h (.inl hi),
+    quarticCellTimeEReal_of_abs_ne_one hi, quarticCellTimeEReal_of_abs_ne_one hj, EReal.coe_sub]
+
 /-- At a point `(y, D)` of the compactified unstable cell, the whole matrix `D` is an extended
 separation matrix. -/
 theorem isSeparationMatrix_snd_of_mem_quarticCompactifiedCell {x : (ι → ℝ) × (ι → ι → EReal)}
