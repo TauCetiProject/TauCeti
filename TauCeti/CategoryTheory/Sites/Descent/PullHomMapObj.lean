@@ -43,7 +43,6 @@ family or cover in the statement.
 * `CategoryTheory.Pseudofunctor.pullHomMapObjIso`: the same construction for an isomorphism `φ`.
 * `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`: restricting it further along `h` is
   restricting `φ` along `h ≫ k`.
-* `CategoryTheory.Pseudofunctor.pullHom_congr`: `pullHom φ g` depends on `g` only up to equality.
 -/
 
 public section
@@ -140,15 +139,5 @@ def pullHomMapObjIso
       (F.map b.op.toLoc).toFunctor.obj ((F.map g.op.toLoc).toFunctor.obj N) where
   hom := pullHomMapObj g e.hom k a b ha hb
   inv := pullHomMapObj g e.inv k b a hb ha
-
-/-- `pullHom φ g gf₁ gf₂` depends on `g` only up to equality. -/
-lemma pullHom_congr ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
-    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) ⦃Y' : C⦄
-    {g₁ g₂ : Y' ⟶ Y} (h : g₁ = g₂) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (h₁ : g₁ ≫ f₁ = gf₁)
-    (h₂ : g₁ ≫ f₂ = gf₂) :
-    pullHom φ g₁ gf₁ gf₂ h₁ h₂ = pullHom φ g₂ gf₁ gf₂ (h ▸ h₁) (h ▸ h₂) := by
-  subst h
-  rfl
 
 end CategoryTheory.Pseudofunctor
