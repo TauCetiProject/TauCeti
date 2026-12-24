@@ -56,26 +56,6 @@ namespace TauCeti.SymplecticForm
 
 open StripSobolev (jet stripMeasure)
 
-/-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
-`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/
-private theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Continuous f)
-    {κ C R : ℝ} (hκ : 0 ≤ κ)
-    (h : ∀ s, R ≤ |s| → ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C * Real.exp (-(κ * |s|))) :
-    ∃ C', ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C' * Real.exp (-(κ * |s|)) := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc.prod isCompact_Icc : IsCompact (Icc (-R) R ×ˢ Icc (0 : ℝ) 1))
-    |>.exists_bound_of_continuousOn hf.continuousOn
-  refine ⟨max C (|M| * Real.exp (κ * R)), fun s t ht ↦ ?_⟩
-  rcases le_total R |s| with hs | hs
-  · exact (h s hs t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
-  · calc f (s, t) ≤ |M| := (le_abs_self _).trans
-          ((hM _ ⟨abs_le.1 hs, ht⟩).trans (le_abs_self M))
-      _ ≤ |M| * (Real.exp (κ * R) * Real.exp (-(κ * |s|))) := by
-          rw [← Real.exp_add]
-          exact le_mul_of_one_le_right (abs_nonneg _) (Real.one_le_exp (by nlinarith))
-      _ ≤ _ := by
-          rw [← mul_assoc]
-          exact mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_pos _).le
-
 namespace IsConnectingTrajectory
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -144,7 +124,8 @@ private theorem exists_pos_forall_le_exp_atBot (h : ω.IsConnectingTrajectory H 
     exact ((hT s' (hs'.2.trans hT0)).1 t).le
   · rw [abs_of_nonpos (show s ≤ 0 by linarith [abs_nonneg T]), mul_assoc, ← Real.exp_add,
       show s - (2 * s + |T|) = -|T| - s by ring, min_self]
-    ring_nf
+    congr 2
+    ring
 
 /-- A connecting trajectory converges exponentially to its positive end. -/
 private theorem exists_pos_forall_le_exp_atTop (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
@@ -175,13 +156,8 @@ private theorem exists_pos_forall_le_exp_atTop (h : ω.IsConnectingTrajectory H 
     exact ((hT s' (hT0.trans hs'.1)).1 t).le
   · rw [abs_of_nonneg (show 0 ≤ s by linarith [abs_nonneg T]), mul_assoc, ← Real.exp_add,
       show 2 * s - |T| - s = s - |T| by ring, min_self]
-    ring_nf
-
-/-- Lowering the rate and taking the absolute value of the constant weakens an exponential bound. -/
-private theorem mul_exp_neg_mul_abs_le {κ κ' C s : ℝ} (hκ : κ ≤ κ') :
-    C * Real.exp (-(κ' * |s|)) ≤ |C| * Real.exp (-(κ * |s|)) :=
-  mul_le_mul (le_abs_self _) (Real.exp_le_exp.2
-    (neg_le_neg (mul_le_mul_of_nonneg_right hκ (abs_nonneg s)))) (Real.exp_pos _).le (abs_nonneg _)
+    congr 2
+    ring
 
 /-- **Connecting trajectories converge exponentially at both ends.** Let `u` be a connecting
 trajectory in the compact set `K` between the nondegenerate one-periodic orbits `x₀` and `x₁`. There
@@ -212,10 +188,10 @@ theorem exists_pos_norm_sub_add_norm_fderiv_sub_le_exp
   refine ⟨min κ₀ κ₁, lt_min hκ₀ hκ₁, max |C₀| |C₁|, max R₀ R₁, fun s t ht ↦
     ⟨fun hs ↦ ?_, fun hs ↦ ?_⟩⟩
   · exact ((h₀ s (by linarith [le_max_left R₀ R₁]) t ht).trans
-      (mul_exp_neg_mul_abs_le (min_le_left _ _))).trans
+      (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
   · exact ((h₁ s ((le_max_right _ _).trans hs) t ht).trans
-      (mul_exp_neg_mul_abs_le (min_le_right _ _))).trans
+      (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _))).trans
         (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.exp_pos _).le)
 
 /-- **The derivative `∂_s u` of a connecting trajectory decays exponentially**: it is at most
@@ -238,8 +214,8 @@ theorem exists_pos_norm_fderiv_apply_one_zero_le_exp
   have hle (A : ℝ × ℝ →L[ℝ] V) (w : V) :
       ‖A (1, 0)‖ ≤ ‖A - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight w‖ := by
     simpa using (A - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight w).unit_le_opNorm (1, 0) (by simp)
-  refine ⟨κ, hκ, exists_forall_le_mul_exp_of_le_abs (R := R) (C := C)
-    (((h.contDiff_nat 1).continuous_fderiv (by simp)).clm_apply continuous_const).norm hκ.le
+  refine ⟨κ, hκ, StripSobolev.exists_forall_le_mul_exp_of_le_abs (R := R) (C := C)
+    (((h.contDiff_nat 1).continuous_fderiv (by simp)).clm_apply continuous_const).norm
     fun s hs t ht ↦ ?_⟩
   rcases le_abs'.1 hs with hs | hs
   · exact ((hle _ _).trans (le_add_of_nonneg_left (norm_nonneg _))).trans ((hdec s t ht).1 hs)
@@ -305,20 +281,20 @@ theorem exists_pos_norm_jet_sub_le_exp
     have := norm_nonneg (fderiv ℝ u z - A)
     rw [StripSobolev.jet_apply]
     exact norm_prod_le_iff.2 ⟨by linarith, norm_prod_le_iff.2 ⟨by linarith, by linarith⟩⟩
-  refine ⟨κ, hκ, exists_forall_le_mul_exp_of_le_abs (R := max R₁ R₂) (C := |C₂| + |C₁|)
-    (StripSobolev.continuous_jet (hv1.sub hu1)).norm hκ.le fun s hs t ht ↦ ?_⟩
+  refine ⟨κ, hκ, StripSobolev.exists_forall_le_mul_exp_of_le_abs (R := max R₁ R₂) (C := |C₂| + |C₁|)
+    (StripSobolev.continuous_jet (hv1.sub hu1)).norm fun s hs t ht ↦ ?_⟩
   rw [add_mul]
   rcases le_abs'.1 hs with hs | hs
   · exact (hjet _ _ _).trans (add_le_add
       (((hdv s t ht).1 (by linarith [le_max_right R₁ R₂])).trans
-        (mul_exp_neg_mul_abs_le (min_le_right _ _)))
+        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _)))
       (((hdu s t ht).1 (by linarith [le_max_left R₁ R₂])).trans
-        (mul_exp_neg_mul_abs_le (min_le_left _ _))))
+        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))))
   · exact (hjet _ _ _).trans (add_le_add
       (((hdv s t ht).2 ((le_max_right _ _).trans hs)).trans
-        (mul_exp_neg_mul_abs_le (min_le_right _ _)))
+        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_right _ _)))
       (((hdu s t ht).2 ((le_max_left _ _).trans hs)).trans
-        (mul_exp_neg_mul_abs_le (min_le_left _ _))))
+        (StripSobolev.mul_exp_neg_mul_abs_le (min_le_left _ _))))
 
 /-- The infinitesimal translation `∂_s u` of a nonstationary connecting trajectory does not vanish
 almost everywhere on the strip `ℝ × [0, 1]`. -/

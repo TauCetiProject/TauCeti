@@ -27,7 +27,10 @@ window `|a| ≤ T` an `ε`-bound is a bound by `ε e^{κ T / 2} e^{-κ |a| / 2}`
 (`TauCeti.StripSobolev.le_mul_add_of_le_of_abs_le`), beyond it `e^{-κ a}` gains the factor
 `e^{-κ T / 2}` (`TauCeti.StripSobolev.exp_neg_mul_le_of_le`), and the window size `T` can be chosen
 so that this factor beats any constant
-(`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`).
+(`TauCeti.StripSobolev.exists_le_and_mul_exp_neg_le`). A bound by a multiple of `e^{-κ |s|}` near
+the ends of the strip extends to the whole strip for a continuous function
+(`TauCeti.StripSobolev.exists_forall_le_mul_exp_of_le_abs`), and it persists when the rate `κ` is
+lowered (`TauCeti.StripSobolev.mul_exp_neg_mul_abs_le`).
 -/
 
 public section
@@ -120,6 +123,33 @@ theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     linarith [mul_nonneg hC (exp_pos (-(κ * (s + R)))).le]
   · rw [hs, sub_neg_eq_add, add_comm R]
     linarith [mul_nonneg hC (exp_pos (-(κ * (R - s)))).le]
+
+/-- Lowering the rate and taking the absolute value of the constant weakens an exponential bound. -/
+theorem mul_exp_neg_mul_abs_le {κ κ' C s : ℝ} (hκ : κ ≤ κ') :
+    C * exp (-(κ' * |s|)) ≤ |C| * exp (-(κ * |s|)) :=
+  mul_le_mul (le_abs_self _) (exp_le_exp.2
+    (neg_le_neg (mul_le_mul_of_nonneg_right hκ (abs_nonneg s)))) (exp_pos _).le (abs_nonneg _)
+
+/-- A continuous function on the plane that is at most `C e^{-κ |s|}` on the strip `ℝ × [0, 1]` for
+`|s| ≥ R` is at most `C' e^{-κ |s|}` on the whole strip, for some `C'`. -/
+theorem exists_forall_le_mul_exp_of_le_abs {f : ℝ × ℝ → ℝ} (hf : Continuous f) {κ C R : ℝ}
+    (h : ∀ s, R ≤ |s| → ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C * exp (-(κ * |s|))) :
+    ∃ C', ∀ s, ∀ t ∈ Icc (0 : ℝ) 1, f (s, t) ≤ C' * exp (-(κ * |s|)) := by
+  obtain ⟨M, hM⟩ := (isCompact_Icc.prod isCompact_Icc : IsCompact (Icc (-R) R ×ˢ Icc (0 : ℝ) 1))
+    |>.exists_bound_of_continuousOn hf.continuousOn
+  refine ⟨max C (|M| * exp (|κ| * R)), fun s t ht ↦ ?_⟩
+  rcases le_total R |s| with hs | hs
+  · exact (h s hs t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (exp_pos _).le)
+  · have hκ : κ * |s| ≤ |κ| * R :=
+      mul_le_mul (le_abs_self κ) hs (abs_nonneg s) (abs_nonneg κ)
+    calc f (s, t) ≤ |M| := (le_abs_self _).trans
+          ((hM _ ⟨abs_le.1 hs, ht⟩).trans (le_abs_self M))
+      _ ≤ |M| * (exp (|κ| * R) * exp (-(κ * |s|))) := by
+          rw [← exp_add]
+          exact le_mul_of_one_le_right (abs_nonneg _) (one_le_exp (by linarith))
+      _ ≤ _ := by
+          rw [← mul_assoc]
+          exact mul_le_mul_of_nonneg_right (le_max_right _ _) (exp_pos _).le
 
 /-- **The weight bound on the windows.** If `J ≤ ε` and `|a| ≤ T` or `|b| ≤ T`, then `J` is at
 most `(ε e^{κ T / 2} + K e^{-κ T / 2}) (e^{-κ |a| / 2} + e^{-κ |b| / 2})` for `κ, ε, K ≥ 0`. -/

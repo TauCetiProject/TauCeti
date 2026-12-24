@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
-import TauCeti.Analysis.Sobolev.Strip.Translation
+import TauCeti.Analysis.Sobolev.Strip.Jet
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 
 /-!

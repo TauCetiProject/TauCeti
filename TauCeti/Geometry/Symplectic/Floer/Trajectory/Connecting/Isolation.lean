@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Analysis.Normed.Operator.ClosedRange.Transversal
-import TauCeti.Analysis.Sobolev.Strip.ExpWeight
+import TauCeti.Analysis.Calculus.ContDiff.Translation
+import TauCeti.Analysis.Fredholm.OrthogonalSplitting
 import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -59,16 +59,6 @@ open StripSobolev (jet stripMeasure)
 namespace Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- A map of the plane whose derivative is bounded by `M` moves by at most `M |c|` under the
-translation by `c` in the `s` direction. -/
-private theorem norm_comp_add_sub_le_mul_abs {u : ℝ × ℝ → V} (hu : ContDiff ℝ 1 u) {M : ℝ}
-    (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) (z : ℝ × ℝ) (c : ℝ) : ‖u (z + (c, 0)) - u z‖ ≤ M * |c| := by
-  have h := Convex.norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (s := univ)
-    (fun x _ ↦ hu.differentiable one_ne_zero x) (fun x _ ↦ hM x) convex_univ
-    (mem_univ z) (mem_univ (z + (c, 0)))
-  rwa [add_sub_cancel_left, Prod.norm_mk, norm_zero, max_eq_left (norm_nonneg c),
-    Real.norm_eq_abs] at h
 
 /-- **Translation moves the `L²` pairing with `∂_s u`.** The integral of
 `⟪∂_s u(z), u(z + (c, 0)) - u(z)⟫` over the strip has derivative `∫ ‖∂_s u‖²` at `c = 0`. -/
@@ -141,9 +131,12 @@ private theorem norm_inner_comp_add_sub_le {u v : ℝ × ℝ → V} (hu : ContDi
   refine (norm_inner_le_norm _ _).trans ?_
   rw [mul_comm]
   refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+  have hshift : ‖u (z + (c, 0)) - u z‖ ≤ M * |c| := by
+    simpa using ContDiff.norm_iteratedFDeriv_sub_comp_add_right_le (k := 0) (by simpa using hu)
+      (by simpa using hM) (c, 0) z
   calc _ ≤ ‖v (z + (c, 0)) - u (z + (c, 0))‖ + ‖u (z + (c, 0)) - u z‖ :=
         norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ ≤ _ := add_le_add (hvu _) ((norm_comp_add_sub_le_mul_abs hu hM z c).trans
+    _ ≤ _ := add_le_add (hvu _) (hshift.trans
         (mul_le_mul_of_nonneg_left hc ((norm_nonneg _).trans (hM 0))))
 
 /-- **The slice condition can be achieved by a small translation.** Let `u` be a `C¹` map of the
@@ -252,23 +245,28 @@ private theorem exists_pos_forall_norm_le_mul_norm_floerSobolevOperator
     (fun t ↦ hJc _ _ (h.left_mem hcl t)) (fun t ↦ hJc _ _ (h.right_mem hcl t)) hu1
     (fun z ↦ hJc _ _ (h.mem z)) h.tendstoUniformly_atBot.tendstoUniformlyOn
     h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀ hδ₁
-  -- The pairing with `∂_s u` in `L²`, which does not vanish on `∂_s u` itself.
+  generalize ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
+    (fun _ _ ↦ 0) (fun w ↦ H w.2) u = D at hker hx hclosed ⊢
+  -- The kernel is the line spanned by `x`, whose image in `L²` is `∂_s u`.
   set W := hw.toLp fun z ↦ fderiv ℝ u z (1, 0)
-  set ℓ : W1p V 2 →L[ℝ] ℝ := (innerSL ℝ W).comp (valueL 2)
-  have hℓ (y : W1p V 2) : ℓ y = ∫ z, ⟪fderiv ℝ u z (1, 0), valueL 2 y z⟫ ∂stripMeasure := by
-    refine (L2.inner_def _ _).trans (integral_congr_ae ?_)
-    filter_upwards [hw.coeFn_toLp] with z hz
-    rw [hz]
-    rfl
   have hW : W ≠ 0 := fun hW ↦ h.not_fderiv_apply_one_zero_ae_eq_zero hns
     (hw.coeFn_toLp.symm.trans ((Lp.eq_zero_iff_ae_eq_zero).1 hW))
-  have hℓx : ℓ x ≠ 0 := by
-    change ⟪W, valueL 2 x⟫ ≠ 0
-    rw [hxv]
-    exact inner_self_ne_zero.2 hW
-  obtain ⟨C, hC, hCx⟩ := ContinuousLinearMap.exists_norm_le_mul_norm_of_finrank_ker_eq_one _
-    hclosed hker hx hℓx
-  exact ⟨C, hC, fun y hy ↦ hCx y ((hℓ y).trans hy)⟩
+  have hx0 : x ≠ 0 := fun hx0 ↦ hW (by rw [← hxv, hx0, map_zero])
+  have hspan := eq_span_singleton_of_mem_of_finrank_eq_one hker hx hx0
+  have : FiniteDimensional ℝ D.ker := by
+    rw [hspan]
+    infer_instance
+  obtain ⟨C, hC, hCx⟩ := ContinuousLinearMap.exists_norm_le_mul_norm_of_forall_inner_eq_zero
+    (E := W1p V 2) (ι := valueL 2) valueL_injective hclosed
+  refine ⟨C, hC, fun y hy ↦ hCx y fun k hk ↦ ?_⟩
+  rw [hspan] at hk
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hk
+  have hWy : ⟪W, valueL 2 y⟫ = 0 := by
+    rw [L2.inner_def, ← hy]
+    refine integral_congr_ae ?_
+    filter_upwards [hw.coeFn_toLp] with z hz
+    rw [hz]
+  rw [map_smul, hxv, inner_smul_right, real_inner_comm, hWy, mul_zero]
 
 /-- The defect `∂_t u - X_{H_t}(u)` of a connecting trajectory in a compact set is bounded on the
 strip `ℝ × [0, 1]`. -/
@@ -453,8 +451,11 @@ theorem exists_pos_forall_exists_comp_add_eq
     calc M * |c| ≤ (M + 1) * (ε / (2 * (M + 1))) :=
           mul_le_mul (by linarith) hc (abs_nonneg _) (by linarith)
       _ = ε / 2 := by field_simp
+  have hshift : ‖u (z + (c, 0)) - u z‖ ≤ M * |c| := by
+    simpa using ContDiff.norm_iteratedFDeriv_sub_comp_add_right_le (k := 0) (by simpa using hu1)
+      (by simpa using hM) (c, 0) z
   linarith [norm_sub_le_norm_sub_add_norm_sub (v (z + (c, 0))) (u (z + (c, 0))) (u z),
-    (hvu (z + (c, 0))).trans (min_le_right _ _), Floer.norm_comp_add_sub_le_mul_abs hu1 hM z c]
+    (hvu (z + (c, 0))).trans (min_le_right _ _)]
 
 end SymplecticForm.IsConnectingTrajectory
 

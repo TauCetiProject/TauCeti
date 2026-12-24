@@ -17,9 +17,9 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
 /-!
 # Compactness of connecting trajectories that cannot break
 
-A sequence of connecting trajectories `u_k` of the Floer equation between the same orbits `x₀` and
-`x₁`, in a compact set in which all one-periodic orbits are nondegenerate, has a subsequence that
-converges to a broken trajectory, a chain of nonstationary connecting trajectories
+A sequence of nonstationary connecting trajectories `u_k` of the Floer equation between the same
+orbits `x₀` and `x₁`, in a compact set in which all one-periodic orbits are nondegenerate, has a
+subsequence that converges to a broken trajectory, a chain of nonstationary connecting trajectories
 `x₀ = y₀ → y₁ → ⋯ → y_{ℓ + 1} = x₁`
 (`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). This file
 treats the case in which an index excludes breaking.
