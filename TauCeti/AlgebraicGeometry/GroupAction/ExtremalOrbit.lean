@@ -81,9 +81,9 @@ theorem isClosed_orbit_of_forall_smul_eq (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
   rw [← hg, orbit_smul] at h₂
   exact (topologicalKrullDim_orbit_le_of_forall_smul_eq G (y ≫ p) y h).trans h₂
 
-/-- **Compatibility of extensions.** Let the image of `y'` under an equivariant morphism have a
-closed orbit, and let the stabilizer of this image fix `y'`. If `y` lies in the closure of the orbit
-of `y'`, then `y'` is a translate of `y`. -/
+/-- **A point in the orbit closure of `y'` lies in the orbit of `y'`** under two conditions. Let
+the image of `y'` under an equivariant morphism have a closed orbit, and let the stabilizer of this
+image fix `y'`. If `y` lies in the closure of the orbit of `y'`, then `y'` is a translate of `y`. -/
 theorem exists_smul_eq_of_forall_smul_eq (y y' : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
     {a : (𝟙_ (Over (Spec (.of k)))).left} (hc : IsClosed (orbit G (y' ≫ p)))
     (hstab : ∀ f : 𝟙_ (Over (Spec (.of k))) ⟶ G, f • (y' ≫ p) = y' ≫ p → f • y' = y')

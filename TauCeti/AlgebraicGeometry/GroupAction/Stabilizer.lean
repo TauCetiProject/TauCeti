@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.AlgebraicGeometry.Group.Cartier
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Geometry of scheme-theoretic stabilizers
@@ -30,6 +31,9 @@ its defining pullback square. The isomorphism
 over every translate of the base section. This supplies smooth fibres for the
 characteristic-zero study of orbit maps; it does not assert that an arbitrary
 orbit map to the ambient scheme is smooth.
+
+Over any base scheme, the points of the stabilizer of a section `x` are the points that the orbit
+morphism sends to the image of `x` (`TauCeti.SchemeAction.range_stabilizer_incl`).
 
 ## References
 
@@ -78,6 +82,13 @@ instance locallyOfFiniteType_orbitFiber [LocallyOfFiniteType (orbitMap G x).left
   simpa only [Over.toUnit_left] using this
 
 end Fibers
+
+/-- The points of the stabilizer of `x` are the points of `G` that the orbit morphism sends to the
+image of `x`. -/
+theorem range_stabilizer_incl {S : Scheme.{u}} (G : Over S) {X : Over S} [GrpObj G] [ModObj G X]
+    (x : 𝟙_ (Over S) ⟶ X) :
+    Set.range (stabilizer.incl G x).left = (orbitMap G x).left ⁻¹' Set.range x.left :=
+  Scheme.Pullback.range_fst_of_isPullback ((orbitFiber.isPullback G x x).map (Over.forget S))
 
 section BaseChange
 

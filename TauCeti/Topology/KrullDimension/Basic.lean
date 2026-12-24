@@ -57,8 +57,8 @@ closed, since a proper specialization of such a point would have codimension at 
 * `TauCeti.topologicalKrullDim_lt_of_add_one_le`: if
   `topologicalKrullDim X + 1 ≤ topologicalKrullDim Y`, `Y` is nonempty and
   `topologicalKrullDim X` is finite, then `topologicalKrullDim X < topologicalKrullDim Y`.
-* `TauCeti.exists_topologicalKrullDim_eq_natCast`: a nonempty space of finite Krull dimension has
-  the Krull dimension of a natural number.
+* `TauCeti.exists_topologicalKrullDim_eq_natCast`: the Krull dimension of a nonempty space is a
+  natural number if it is finite.
 * `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
   zero.
 * `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of a map has the Krull dimension

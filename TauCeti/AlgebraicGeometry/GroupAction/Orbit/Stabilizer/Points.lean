@@ -9,9 +9,6 @@ public import TauCeti.AlgebraicGeometry.GroupAction.LocallyClosed
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
-import TauCeti.AlgebraicGeometry.RationalPoint.Over
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
-import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Rational points of stabilizers and the dimension of orbits
@@ -31,13 +28,8 @@ The stabilizer is not assumed to be reduced: only its underlying closed subset i
   the stabilizer of `x` exactly when it fixes `x`.
 * `TauCeti.SchemeAction.range_stabilizer_incl_subset_iff`: inclusions of stabilizers are tested on
   rational points.
-* `TauCeti.SchemeAction.topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le`: over
-  any field, a stabilizer of at most the same dimension gives an orbit of at least the same
-  dimension.
-* `TauCeti.SchemeAction.topologicalKrullDim_orbit_le_of_forall_smul_eq`: the same comparison with a
-  test on rational points.
-* `TauCeti.SchemeAction.topologicalKrullDim_orbit_comp_le`: over any field, an equivariant morphism
-  does not increase the dimension of an orbit.
+* `TauCeti.SchemeAction.topologicalKrullDim_orbit_le_of_forall_smul_eq`: if each rational point that
+  fixes `x` also fixes `y`, then the orbit of `y` has at most the dimension of the orbit of `x`.
 
 ## References
 
@@ -75,8 +67,7 @@ theorem left_apply_mem_range_stabilizer_incl_iff (x : 𝟙_ (Over (Spec (.of k))
 change of it, is a closed immersion too. -/
 private theorem isClosedImmersion_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     IsClosedImmersion (stabilizer.incl G x).left := by
-  have : IsClosedImmersion x.left :=
-    isClosedImmersion_of_comp_eq_id (Y := Spec (.of k)) X.hom x.left (Over.w x)
+  have := isClosedImmersion_section x
   infer_instance
 
 /-- The stabilizer of a rational point is closed. -/
@@ -84,50 +75,6 @@ theorem isClosed_range_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
     IsClosed (Set.range (stabilizer.incl G x).left) :=
   have := isClosedImmersion_stabilizer_incl G x
   (stabilizer.incl G x).left.isClosedEmbedding.isClosed_range
-
-variable [LocallyOfFiniteType G.hom] [CompactSpace G.left] [LocallyOfFiniteType X.hom]
-  [CompactSpace X.left]
-
-/-- The dimension of an orbit and the dimension of the closed subset that underlies the stabilizer
-add up to the dimension of the group. -/
-theorem topologicalKrullDim_orbit_add_range_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
-    topologicalKrullDim (orbit G x) + topologicalKrullDim (Set.range (stabilizer.incl G x).left) =
-      topologicalKrullDim G.left := by
-  have := isClosedImmersion_stabilizer_incl G x
-  rw [← range_orbitι, TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
-    TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
-    topologicalKrullDim_orbitScheme_add_stabilizer]
-
-variable [LocallyOfFiniteType Y.hom] [CompactSpace Y.left]
-
-/-- If the stabilizer of `x` has at most the dimension of the stabilizer of `y`, then the orbit of
-`y` has at most the dimension of the orbit of `x`. The two points can lie on different schemes. -/
-theorem topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le
-    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
-    (h : topologicalKrullDim (Set.range (stabilizer.incl G x).left) ≤
-      topologicalKrullDim (Set.range (stabilizer.incl G y).left)) :
-    topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x) := by
-  have : Nonempty (Set.range (stabilizer.incl G x).left) :=
-    ⟨⟨(1 : 𝟙_ (Over (Spec (.of k))) ⟶ G).left (IsLocalRing.closedPoint k),
-      (left_apply_mem_range_stabilizer_incl_iff G x 1 _).mpr (one_smul _ x)⟩⟩
-  -- The stabilizer has finite dimension, so it cancels in the two sums.
-  obtain ⟨n, hn⟩ := exists_topologicalKrullDim_eq_natCast (ne_top_of_le_ne_top
-    (TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType G.hom)
-    (topologicalKrullDim_subspace_le G.left (Set.range (stabilizer.incl G x).left)))
-  rw [← ENat.WithBot.add_le_add_natCast_right_iff (c := n), ← hn,
-    topologicalKrullDim_orbit_add_range_stabilizer_incl G x,
-    ← topologicalKrullDim_orbit_add_range_stabilizer_incl G y]
-  exact add_le_add_right h _
-
-/-- An equivariant morphism does not increase the dimension of an orbit. -/
-theorem topologicalKrullDim_orbit_comp_le (p : Y ⟶ X) [IsModHom G p]
-    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
-    topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G y) := by
-  refine topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G y (y ≫ p)
-    (IsEmbedding.inclusion ?_).isInducing.topologicalKrullDim_le
-  rw [range_stabilizer_incl, range_stabilizer_incl, ← orbitMap_comp]
-  rintro c ⟨b, hb⟩
-  exact ⟨b, by simp only [Over.comp_left, Scheme.Hom.comp_apply, hb]⟩
 
 end Field
 
