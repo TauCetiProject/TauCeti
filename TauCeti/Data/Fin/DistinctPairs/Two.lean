@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Fin.DistinctPairs
-public import Mathlib.Logic.Equiv.Prod
 
 /-!
 # The two ordered pairs of distinct elements of `Fin 2`

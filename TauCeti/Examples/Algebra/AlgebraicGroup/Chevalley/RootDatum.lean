@@ -54,8 +54,14 @@ example (P : RootPairing Empty ℤ ℤ ℤ) :
 section GeneralLinearTwo
 
 /-- The two coordinate characters of the diagonal torus of `GL₂`. -/
-@[expose] noncomputable def glTwoWeight (a : Fin 2) : ULift.{0} (Fin 2) →₀ ℤ :=
+noncomputable def glTwoWeight (a : Fin 2) : ULift.{0} (Fin 2) →₀ ℤ :=
   Finsupp.single (ULift.up a) 1
+
+/-- The coordinates of the coordinate characters. -/
+@[simp]
+theorem glTwoWeight_apply (a : Fin 2) (b : ULift.{0} (Fin 2)) :
+    glTwoWeight a b = if a = b.down then 1 else 0 := by
+  simp [glTwoWeight, Finsupp.single_apply, ULift.ext_iff, eq_comm]
 
 theorem glTwo_root : (GeneralLinear.diagonalRootDatum 2).root (glTwoRoots 0) =
     glTwoWeight 0 - glTwoWeight 1 := by
@@ -99,7 +105,11 @@ example (A : Type) [CommRing A] (t : Fin 2 → Aˣ) (u : A) :
   rw [Realization.torusPoints_conj_rootSubgroupPoints, h]
 
 /-- The determinant character of `GL₂`. -/
-@[expose] noncomputable def glTwoDet : ULift.{0} (Fin 2) →₀ ℤ := glTwoWeight 0 + glTwoWeight 1
+noncomputable def glTwoDet : ULift.{0} (Fin 2) →₀ ℤ := glTwoWeight 0 + glTwoWeight 1
+
+/-- The determinant is the sum of the two coordinate characters. -/
+theorem glTwoDet_def : glTwoDet = glTwoWeight 0 + glTwoWeight 1 :=
+  (rfl)
 
 theorem glTwoDet_coroot (i : GeneralLinear.DiagonalRootIndex.{0} 2) :
     (GeneralLinear.diagonalRootDatum 2).toLinearMap glTwoDet
@@ -119,13 +129,10 @@ example (a : Fin 2) :
 
 /-- The determinant alone does not generate the character lattice of `GL₂`. -/
 theorem weightLattice_glTwoDeterminant_ne_top : (glTwoDeterminant c).weightLattice ≠ ⊤ := by
-  rw [weightLattice_characterRealization]
   intro h
-  obtain ⟨n, hn⟩ := Submodule.mem_span_singleton.1 (h ▸ Submodule.mem_top : glTwoWeight 0 ∈ _)
-  have h0 := DFunLike.congr_fun hn (ULift.up 0)
-  have h1 := DFunLike.congr_fun hn (ULift.up 1)
-  simp [glTwoDet, glTwoWeight] at h0 h1
-  omega
+  obtain ⟨a, ha⟩ := Realization.exists_toLinearMap_weight_coroot_ne_zero
+    (Realization.span_tmul_weight_eq_top h) (glTwoRoots 0)
+  exact ha (by rw [weight_characterRealization, glTwoDet_coroot])
 
 -- Together with the standard module the determinant generates the character lattice.
 example : ((glTwoDeterminant c).prod (glTwoStandard c)).weightLattice = ⊤ := by

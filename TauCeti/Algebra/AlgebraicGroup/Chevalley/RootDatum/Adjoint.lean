@@ -31,6 +31,8 @@ powers preserve the lattice.
 
 ## Main results
 
+* `RootPairing.ChevalleyConstants.mem_adjointRealization_lattice`: the lattice of the adjoint module
+  is the integral Chevalley Lie algebra.
 * `RootPairing.ChevalleyConstants.weightLattice_adjointRealization`: the weight lattice is the root
   lattice.
 * `RootPairing.ChevalleyConstants.exists_toLinearMap_weight_adjointRealization_ne_zero`: every
@@ -92,16 +94,12 @@ private theorem adjoint_cases (a : Fin (r + 2)) :
         Fin.append (0 : Fin r → X) (P.root ∘ s) a = P.root i := by
   refine Fin.addCases (fun a ↦ .inl ⟨bY a, ?_, ?_⟩) (fun a ↦ .inr ⟨s a, ?_, ?_⟩) a <;> simp
 
-/-- The integral Chevalley Lie algebra lies in the integral span of the adjoint basis. -/
-private theorem tmul_mem_span_adjointBasis (x : ChevalleyLieAlgebra c) :
-    (1 : ℚ) ⊗ₜ[ℤ] x ∈ Submodule.span ℤ (Set.range (c.adjointBasis s bY)) := by
-  have h : Set.range (c.adjointBasis s bY) =
-      Set.range
-        (TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1 ∘ ChevalleyLieAlgebra.basis c bY) := by
-    rw [adjointBasis, Basis.range_reindex]
-    exact congrArg Set.range (funext fun a ↦ Basis.baseChange_apply ..)
-  rw [h, ← (ChevalleyLieAlgebra.basis c bY).range_eq_span_comp]
-  exact LinearMap.mem_range_self (TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1) x
+/-- The integral span of the adjoint basis is the integral Chevalley Lie algebra: it consists of the
+pure tensors `1 ⊗ x`. -/
+theorem span_range_adjointBasis :
+    Submodule.span ℤ (Set.range (c.adjointBasis s bY)) =
+      LinearMap.range (TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1) := by
+  rw [adjointBasis, Basis.range_reindex, ← Basis.range_mk_one_eq_span]
 
 include s in
 /-- For a Cartan vector or a root vector `x`, the double bracket `⁅e i, ⁅e i, x⁆⁆` with the root
@@ -133,15 +131,15 @@ theorem dividedPower_adjointLieHom_mem (i : ι) (k : ℕ) (a : Fin (r + 2)) :
     rw [pow_two, _root_.mul_apply_eq_comp, adjointLieHom_apply_tmul, adjointLieHom_apply_tmul, hn,
       TensorProduct.tmul_smul, ← Int.cast_smul_eq_zsmul ℚ]
     norm_num
-  rw [hx]
+  rw [hx, span_range_adjointBasis]
   match k with
-  | 0 => simpa using tmul_mem_span_adjointBasis c s bY x
+  | 0 => simp
   | 1 =>
     rw [Associative.dividedPower_one, adjointLieHom_apply_tmul]
-    exact tmul_mem_span_adjointBasis c s bY _
+    exact ⟨_, rfl⟩
   | 2 =>
     rw [Associative.dividedPower_def, LinearMap.smul_apply, h2, smul_smul]
-    simpa using tmul_mem_span_adjointBasis c s bY (n • ChevalleyLieAlgebra.root c i)
+    exact ⟨n • ChevalleyLieAlgebra.root c i, by simp⟩
   | k + 3 =>
     have h3 : (c.adjointLieHom (ChevalleyLieAlgebra.root c i) ^ 3) (1 ⊗ₜ x) = 0 := by
       rw [pow_succ' _ 2]
@@ -163,6 +161,15 @@ theorem adjointRealization_representation_ι (x : ChevalleyLieAlgebra c) :
     (c.adjointRealization s bY).representation
       (_root_.UniversalEnvelopingAlgebra.ι ℚ ((1 : ℚ) ⊗ₜ[ℤ] x)) = c.adjointLieHom x :=
   Realization.ofBasis_representation_ι ..
+
+/-- **The lattice of the adjoint module** is the integral Chevalley Lie algebra: it consists of the
+pure tensors `1 ⊗ x`. -/
+@[simp]
+theorem mem_adjointRealization_lattice {w : ℚ ⊗[ℤ] ChevalleyLieAlgebra c} :
+    w ∈ (c.adjointRealization s bY).lattice ↔ ∃ x : ChevalleyLieAlgebra c, 1 ⊗ₜ x = w :=
+  (Realization.mem_ofBasis_lattice ..).trans <| by
+    rw [span_range_adjointBasis, LinearMap.mem_range]
+    simp only [TensorProduct.mk_apply]
 
 /-- The basis of the adjoint module consists of the Cartan vectors of `bY` and the two root
 vectors. -/

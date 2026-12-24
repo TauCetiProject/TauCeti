@@ -239,14 +239,6 @@ theorem representation_cartan_coroot_ne_zero {i : ι}
     (fun h0 ↦ D.basis.ne_zero a (Subtype.ext h0)) ?_
   rw [Int.cast_smul_eq_zsmul, ← D.representation_cartan_basis, h, LinearMap.zero_apply]
 
-/-- **A root vector acts by a nonzero operator** if its coroot has a nonzero pairing with some
-weight. -/
-theorem representation_root_ne_zero {i : ι}
-    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
-    D.representation (ιU (E i)) ≠ 0 := fun h ↦
-  representation_cartan_coroot_ne_zero hi <| by
-    rw [← lie_representation_root_reflectionPerm, h, zero_lie]
-
 /-- **The `sl₂` triple of a root.** If the coroot has a nonzero pairing with some weight, then the
 operators of the coroot, of the root vector and of the opposite root vector form an `sl₂` triple. -/
 theorem isSl2Triple_representation_root {i : ι}
@@ -260,6 +252,13 @@ theorem isSl2Triple_representation_root {i : ι}
   lie_h_f_nsmul := by
     rw [lie_map_ι, ChevalleyLieAlgebra.tmul_cartan_coroot_lie_tmul_root_reflectionPerm, map_neg,
       map_neg, map_nsmul, map_nsmul]
+
+/-- **A root vector acts by a nonzero operator** if its coroot has a nonzero pairing with some
+weight. -/
+theorem representation_root_ne_zero {i : ι}
+    (hi : ∃ a, P.toLinearMap (D.weight a) (P.coroot i) ≠ 0) :
+    D.representation (ιU (E i)) ≠ 0 :=
+  (isSl2Triple_representation_root hi).e_ne_zero
 
 end
 
