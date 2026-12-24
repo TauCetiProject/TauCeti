@@ -25,7 +25,7 @@ complement automorphism and the index/sign characters commute with it. This is t
 star structure on which positive traces at unit-circle parameters are stated; no positivity or
 C*-completion is asserted.
 
-The real-parameter involution of `TauCeti.Algebra.TypeAHeckeAlgebra.Star`, in which the
+The real-parameter involution of `TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic`, in which the
 generators are self-adjoint, is a different structure on a different parameter fiber. The two
 fibers meet only where `q = q⁻¹`; there `T i⁻¹ = T i`, so both involutions fix the generators
 and agree. To keep the two APIs apart, the declarations here live in the namespace

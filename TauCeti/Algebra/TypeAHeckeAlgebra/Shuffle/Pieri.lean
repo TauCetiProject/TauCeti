@@ -163,48 +163,6 @@ section Real
 
 variable {k n : ℕ}
 
-private theorem shuffleRep_zero_rest_eq_index {R U : Type*} [CommRing R]
-    [AddCommGroup U] [Module R U]
-    (q : Rˣ) (ρ : TypeAHeckeAlgebra R q 0 →ₐ[R] Module.End R U) :
-    shuffleRep k ρ =
-      (Algebra.ofId R _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter R q).comp
-        (toInfinite R q (k + 0))) := by
-  apply hom_ext
-  intro i
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
-    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
-    Module.algebraMap_end_eq_smul_id]
-  apply LinearMap.ext
-  intro f
-  funext S
-  have hS : S.val = Finset.univ :=
-    Finset.eq_univ_of_card S.val (by simpa using S.property)
-  exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp [hS]) (by simp [hS]) f
-
-private theorem seminormalBlockRep_indiscrete_eq_index {K : Type*} [Field K] (q : Kˣ)
-    (hn : ∀ d : ℕ, 0 < d → d ≤ k → additiveContent ((q : K) ^ 2) d ≠ 0) :
-    seminormalBlockRep hn (Nat.Partition.indiscrete k) =
-      (Algebra.ofId K _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter K q).comp
-        (toInfinite K q k)) := by
-  classical
-  let p := Nat.Partition.indiscrete k
-  let t := StandardYoungTableau.rowSuperstandard (ofPartition p)
-  let : Subsingleton (StandardYoungTableau (ofPartition p)) :=
-    StandardYoungTableau.subsingleton_of_colLen_le_one (colLen_ofPartition_indiscrete_le_one k)
-  apply hom_ext
-  intro i
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
-    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
-    Module.algebraMap_end_eq_smul_id]
-  apply LinearMap.ext
-  intro f
-  have hf : f = f t • Pi.single t 1 := by
-    funext u
-    rw [Subsingleton.elim u t]
-    simp
-  rw [hf, map_smul, map_smul, seminormalBlockRep_T_single_rowSuperstandard hn p
-    (by simp [p]), LinearMap.smul_apply, LinearMap.id_apply]
-
 open scoped Classical in
 private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero
     (q : ℝˣ) (hq : 0 < (q : ℝ)) (ν : Nat.Partition 0) (Λ : k.Partition) :
@@ -218,13 +176,14 @@ private theorem finrank_range_shuffleRep_seminormalCentralIdempotent_zero
   let χ := (InfiniteTypeAHeckeAlgebra.indexCharacter ℝ q).comp (toInfinite ℝ q k)
   have hχ : χ z = if Λ = Nat.Partition.indiscrete k then 1 else 0 := by
     have hmap := congrArg (fun ρ => ρ z)
-      (seminormalBlockRep_indiscrete_eq_index (k := k) q (additiveContent_sq_ne_zero hq))
+      (seminormalBlockRep_indiscrete_eq_indexCharacter (n := k) q (additiveContent_sq_ne_zero hq))
     rw [seminormalBlockRep_seminormalCentralIdempotent] at hmap
     have h := congrFun (LinearMap.congr_fun hmap (fun _ => 1))
       (StandardYoungTableau.rowSuperstandard _)
     by_cases hΛ : Λ = Nat.Partition.indiscrete k <;>
       simpa [χ, AlgHom.comp_apply, Module.algebraMap_end_eq_smul_id, hΛ] using h.symm
-  rw [shuffleRep_zero_rest_eq_index, AlgHom.comp_apply, interlacedBy_ofPartition_zero_iff]
+  rw [shuffleRep_zero_rest_eq_indexCharacter, AlgHom.comp_apply, interlacedBy_ofPartition_zero_iff]
+  -- Nat addition reduces k + 0 to k definitionally; unfold χ and AlgHom.comp here.
   have hfun : (InfiniteTypeAHeckeAlgebra.indexCharacter ℝ q)
       (toInfinite ℝ q (k + 0) z) = χ z := rfl
   rw [AlgHom.comp_apply, hfun]

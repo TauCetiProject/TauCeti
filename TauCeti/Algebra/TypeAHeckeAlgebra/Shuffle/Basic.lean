@@ -1006,6 +1006,25 @@ theorem shuffleRep_hom_ext {N : Type*} [AddCommGroup N] [Module R N]
     rw [← LinearMap.comp_apply, hF, LinearMap.comp_apply, h, ← LinearMap.comp_apply, ← hF',
       LinearMap.comp_apply]
 
+/-- With no rest strands, the shuffle action is the index character. -/
+theorem shuffleRep_zero_rest_eq_indexCharacter {R U : Type*} [CommRing R]
+    [AddCommGroup U] [Module R U]
+    (q : Rˣ) (ρ : TypeAHeckeAlgebra R q 0 →ₐ[R] Module.End R U) :
+    shuffleRep k ρ =
+      (Algebra.ofId R _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter R q).comp
+        (toInfinite R q (k + 0))) := by
+  apply hom_ext
+  intro i
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
+    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
+    Module.algebraMap_end_eq_smul_id]
+  apply LinearMap.ext
+  intro f
+  funext S
+  have hS : S.val = Finset.univ :=
+    Finset.eq_univ_of_card S.val (by simpa using S.property)
+  exact shuffleRep_T_apply_of_mem_of_mem ρ (i := i) (S := S) (by simp [hS]) (by simp [hS]) f
+
 end Rep
 
 end TauCeti.TypeAHeckeAlgebra

@@ -111,6 +111,32 @@ theorem seminormalBlockRep_T_single_rowSuperstandard
   simp only [Fin.val_cast, hax, seminormalDiag_one, Units.val_inv_eq_inv_val]
   rw [inv_mul_eq_div, pow_two, mul_div_cancel_left₀ _ q.ne_zero]
 
+/-- The one-row seminormal block affords the index character. -/
+theorem seminormalBlockRep_indiscrete_eq_indexCharacter {K : Type*} [Field K] (q : Kˣ)
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    seminormalBlockRep hn (Nat.Partition.indiscrete n) =
+      (Algebra.ofId K _).comp ((InfiniteTypeAHeckeAlgebra.indexCharacter K q).comp
+        (toInfinite K q n)) := by
+  classical
+  let p := Nat.Partition.indiscrete n
+  let t := StandardYoungTableau.rowSuperstandard (ofPartition p)
+  let : Subsingleton (StandardYoungTableau (ofPartition p)) :=
+    StandardYoungTableau.subsingleton_of_colLen_le_one
+      (YoungDiagram.colLen_ofPartition_indiscrete_le_one n)
+  apply hom_ext
+  intro i
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, toInfinite_T,
+    InfiniteTypeAHeckeAlgebra.indexCharacter_T, Algebra.ofId_apply,
+    Module.algebraMap_end_eq_smul_id]
+  apply LinearMap.ext
+  intro f
+  have hf : f = f t • Pi.single t 1 := by
+    funext u
+    rw [Subsingleton.elim u t]
+    simp
+  rw [hf, map_smul, map_smul, seminormalBlockRep_T_single_rowSuperstandard hn p
+    (by simp [p]), LinearMap.smul_apply, LinearMap.id_apply]
+
 /-- **The Young symmetrizer on the row-reading vector.** In the seminormal module of a partition
 `p`, the Young `q`-symmetrizer `x_p` acts on the vector of the row-reading tableau by
 `∏_i [p_i]_Q!`, the product over the parts of `p` of their quantum factorials at `Q = q²`. -/
