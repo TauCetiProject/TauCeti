@@ -27,6 +27,12 @@ For an integral scheme `X` and finite locally free sheaf `E`, `stalkToGenericFib
 `localLattice E x`. Generic-fiber morphisms and isomorphisms extend uniquely iff they map local
 lattices into/onto target ones (codimension-one points suffice in dimension `≤ 1`), and dominant
 pullbacks push local lattices forward (isomorphisms preserve them).
+
+For a generic isomorphism `g : E_η ≅ F_η`, the inverse image `modifiedLattice g x` of the
+target lattice is full in `E_η`. The comparison `g.symm ≪≫ k` of two modifications extends
+uniquely to a regular isomorphism exactly when their modified lattices agree at every point.
+In dimension at most one it suffices to check codimension-one points. In particular,
+modifications with disjoint supports commute up to this unique isomorphism.
 -/
 
 public section
@@ -416,7 +422,8 @@ section Modification
 variable {E F H : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
 
-/-- The modified lattice, expressed in the original generic fiber. -/
+/-- The target lattice `F.localLattice x` transported by `g.inv` to the source generic fiber.
+It consists of the vectors whose images under `g.hom` belong to `F.localLattice x`. -/
 def modifiedLattice (x : X) :
     Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj :=
   (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x))
@@ -483,7 +490,7 @@ theorem map_localLattice_eq_iff_modifiedLattice_eq (x : X) :
 
 /-- Two modifications are regularly isomorphic via the rational comparison exactly
 when they prescribe the same lattices in the source generic fiber. -/
-theorem existsUnique_genericFiber_mapIso_eq_iff_modifiedLattice_eq :
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq :
     (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
       ∀ x : X, modifiedLattice g x = modifiedLattice k x := by
   rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
@@ -511,7 +518,7 @@ theorem existsUnique_genericFiber_mapIso_eq_of_disjoint
       if x ∈ S then L x else if x ∈ T then M x else E.localLattice x) :
     ∃! φ : F ≅ H,
       (genericFiber X).mapIso φ = g.symm ≪≫ h := by
-  apply (existsUnique_genericFiber_mapIso_eq_iff_modifiedLattice_eq g h).mpr
+  apply (existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq g h).mpr
   intro x
   rw [hg, hh]
   apply ite_ite_comm

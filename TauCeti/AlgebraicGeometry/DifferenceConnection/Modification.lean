@@ -81,7 +81,7 @@ theorem modify_trans (h : (genericFiber X).obj F ≅ (genericFiber X).obj H) :
   simp
 
 /-- Transport along the inverse recovers the original connection. -/
-@[simp] theorem modify_symm : (E.modify g).modify g.symm = E := by
+@[simp] theorem modify_modify_symm : (E.modify g).modify g.symm = E := by
   rw [modify_trans, Iso.self_symm_id, modify_refl]
 
 @[simp] theorem fiberMap_modifyIso_hom :
@@ -121,14 +121,14 @@ theorem fiberIso_modifyIso_symm_trans
 
 /-- The rational comparison extends uniquely exactly when the two modifications
 prescribe the same lattices inside the original generic fiber. -/
-theorem existsUnique_toWithRationalHom_mapIso_eq_iff_modifiedLattice_eq
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_modifiedLattice_eq
     (h : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj H) :
     (∃! φ : E.modify g ≅ E.modify h,
       (toWithRationalHom σ).mapIso φ = (E.modifyIso g).symm ≪≫ E.modifyIso h) ↔
       ∀ x : X, modifiedLattice g x = modifiedLattice h x := by
   rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
     fiberIso_modifyIso_symm_trans]
-  exact existsUnique_genericFiber_mapIso_eq_iff_modifiedLattice_eq g h
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_modifiedLattice_eq g h
 
 /-- In dimension at most one the rational comparison extends to a unique regular
 horizontal isomorphism iff the modified lattices agree at codimension-one points. -/
