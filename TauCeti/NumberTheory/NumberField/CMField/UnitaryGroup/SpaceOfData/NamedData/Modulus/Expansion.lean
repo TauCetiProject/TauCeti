@@ -16,11 +16,12 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 Let `E` be a CM field with Weil data `W`, `𝔪` a conjugation-free modulus with support `S`,
 represented by a finite idele `t`, `R_𝔪 = Ô / 𝔪 Ô` its residues, `ψ_𝔪` the primitive character of
 `R_𝔪`, and `D_a = modDatum (δ_a) vac` the datum modulo `𝔪` of the point mass `δ_a` at `a ∈ R_𝔪ⁿ`
-and the Fock vacuum. A finite translate `ϱ_f(x) vac` of the vacuum with `t x^*` integral and `x`
-integral away from the conjugates of the places of `S` is `∑_a c_a D_a`, with coefficients that
-are units for every valuation of `ℂ`: up to an integral translation, which moves the vacuum by a
-unit, `x` is the conjugate of the part above `S` of `t⁻¹ u` for an integral `u`, whose translate
-of the vacuum is the datum of the character `x ↦ ψ_𝔪(x·u)`.
+and the Fock vacuum. A finite translate `ϱ_f(x) vac` of the vacuum with `t x^*` integral is
+`∑_a c_a D_a`, with coefficients that are units for every valuation of `ℂ`. As `t` is a local unit
+away from `S`, `x` is integral away from the conjugates of the places of `S`, so up to an integral
+translation, which moves the vacuum by a unit, `x` is the conjugate of the part above `S` of
+`t⁻¹ u` for an integral `u`, whose translate of the vacuum is the datum of the character
+`x ↦ ψ_𝔪(x·u)`.
 
 Combined with Fourier inversion on the standard space of data
 (`TauCeti.WeilData.exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp`) and the integrality of
@@ -75,6 +76,25 @@ include ht in
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
   rw [completedIdealAddChar_mk, valuation_selfDualAddChar]
 
+omit [IsCMField E] in
+include ht in
+/-- Away from the support of `𝔪` the representative `t` is a local unit, so `y` is integral there
+as soon as `t y` is integral. -/
+private theorem one_sub_indicatorOne_mul_mem_integralAdeles {y : 𝔸ᶠ[E]}
+    (hy : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * y ∈ integralAdeles (𝓞 E) E) :
+    (1 - indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))) * y ∈
+      integralAdeles (𝓞 E) E := by
+  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
+  intro v hv
+  have hu : Valued.v (((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) v) = 1 := by
+    rw [← adicOrd_eq_zero_iff, ← count_coe_toFractionalIdeal, ht, FractionalIdeal.coe_mk0,
+      FractionalIdeal.count_coeIdeal E v 𝔪.finitePart_ne_zero, ← Modulus.exponent_def,
+      Modulus.exponent_eq_zero_of_notMem_support hv, Nat.cast_zero]
+  have h := IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles.1 hy v
+  rw [IsDedekindDomain.FiniteAdeleRing.mul_apply, HeightOneSpectrum.mem_adicCompletionIntegers,
+    map_mul, hu, one_mul] at h
+  exact h
+
 variable [DecidableEq (InfinitePlace E)] (h𝔪 : 𝔪.IsConjFree)
   {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
   [DecidableEq (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
@@ -95,18 +115,21 @@ theorem dataHeisenbergRep_finVec_dataVacuum_eq_sum (u : ι → integralAdeles (�
   rw [← W.modDatum_completedIdealAddChar_dotProduct_vacuum h𝔪 ht, modDatum_eq_sum_single]
 
 include ht in
-/-- A finite translate `ϱ_f(x) vac` of the vacuum, where `t x^*` is integral and `x` is integral
-away from the conjugates of the places of `𝔪`, is a combination of the data of the point masses
-modulo `𝔪` with coefficients that are units for every valuation. -/
+/-- A finite translate `ϱ_f(x) vac` of the vacuum, where `t x^*` is integral, is a combination of
+the data of the point masses modulo `𝔪` with coefficients that are units for every valuation.
+Since `t` is a local unit away from the support of `𝔪`, `x` is integral away from the conjugates
+of those places. -/
 theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
     (v : Valuation ℂ Γ₀) (x : ι → 𝔸ᶠ[E])
-    (hx : ∀ i, ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * star (x i) ∈ integralAdeles (𝓞 E) E)
-    (hw : ∀ i, (1 - star (indicatorOne (K := E) (𝔪.support : Set _))) * x i ∈
-      integralAdeles (𝓞 E) E) :
+    (hx : ∀ i, ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * star (x i) ∈ integralAdeles (𝓞 E) E) :
     ∃ c : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ, (∀ a, v (c a) = 1) ∧
       W.finHeisenbergOp ε x (W.dataVacuum ε) =
         ∑ a, c a • W.modDatum (ε := ε) h𝔪 (Pi.single a 1) ReproducingModel.vacuum := by
   set e := indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
+  have hw (i : ι) : (1 - star e) * x i ∈ integralAdeles (𝓞 E) E := by
+    have h := NumberField.IsCMField.star_mem_integralAdeles_iff.2
+      (one_sub_indicatorOne_mul_mem_integralAdeles ht (hx i))
+    rwa [star_mul, star_star, star_sub, star_one, mul_comm] at h
   let u : ι → integralAdeles (𝓞 E) E := fun i ↦ ⟨_, hx i⟩
   set z := star (projectPlaces (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
     fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (u i : 𝔸ᶠ[E])) with hz
@@ -137,31 +160,22 @@ theorem exists_finHeisenbergOp_dataVacuum_eq_sum {Γ₀ : Type*} [LinearOrderedC
     rw [smul_smul, smul_smul]
 
 include ht in
-/-- A translate `ϱ(finVec(α⁻¹ y)) vac` of the vacuum, where `δ y ∈ 𝔞₀ⁿ`, `t = star δ` and `δ` is a
-unit away from the conjugates of the places of `𝔪`, is a combination of the data of the point
-masses modulo `𝔪` with coefficients that are units for every valuation. -/
+/-- A translate `ϱ(finVec(α⁻¹ y)) vac` of the vacuum, where `δ y ∈ 𝔞₀ⁿ` and `t = star δ`, is a
+combination of the data of the point masses modulo `𝔪` with coefficients that are units for every
+valuation. -/
 theorem exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum {Γ₀ : Type*}
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation ℂ Γ₀) {δ : E}
     (htδ : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = star (algebraMap E 𝔸ᶠ[E] δ))
-    (hδu : (1 - star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))))) *
-      algebraMap E 𝔸ᶠ[E] δ⁻¹ ∈ integralAdeles (𝓞 E) E)
     {Y : ι → E} (hY : δ • Y ∈ W.idealLattice ι) :
     ∃ d : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ,
       (∀ a, v (d a) = 1) ∧ W.dataHeisenbergRep 1 (W.finVec (W.finImage Y)) (W.dataVacuum 1) =
         ∑ a, d a • W.modDatum (ε := 1) h𝔪 (Pi.single a 1) ReproducingModel.vacuum := by
-  have hδ0 : δ ≠ 0 := by
-    rintro rfl
-    exact t.ne_zero (by rw [htδ, map_zero, star_zero])
   have hδY := (W.mem_idealLattice.1 hY)
   rw [finImage_smul, mem_piIntegralAdeles] at hδY
   obtain ⟨d, hd, heq⟩ := W.exists_finHeisenbergOp_dataVacuum_eq_sum ht h𝔪 v (W.finImage Y)
     (fun j ↦ by
       rw [htδ, ← star_mul, NumberField.IsCMField.star_mem_integralAdeles_iff, mul_comm]
       exact hδY j)
-    (fun j ↦ by
-      have h := mul_mem hδu (hδY j)
-      rwa [Pi.smul_apply, smul_eq_mul, ← mul_assoc, mul_assoc _ (algebraMap E _ δ⁻¹),
-        ← map_mul, inv_mul_cancel₀ hδ0, map_one, mul_one] at h)
   refine ⟨fun a ↦ (((W.semichar (W.finImage Y))⁻¹ : Circle) : ℂ) * d a, fun a ↦ ?_, ?_⟩
   · rw [map_mul, valuation_semichar_inv, hd, one_mul]
   · rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, heq, Finset.smul_sum]
@@ -170,12 +184,11 @@ theorem exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum {Γ₀ : Type
 end Fintype
 
 include ht in
-/-- **A residue datum dominates a periodic vector.** Let `δ ∈ E` be finite-integral with
-`δ * star δ = N`, let `θ` be a lattice-invariant form with `W.entireThetaHom θ` injective, and let
-`Θ_φ` be entire and fixed by the signed translations along `star δ • 𝔞₀ⁿ`. Let `𝔪` be represented
-by `t = star δ`, with `δ` a unit away from the conjugates of the places of `𝔪`, and let the
-finite-point values `ev(ϱ(finVec x) φ)` be integral for a valuation `v`. Then for every linear
-form `L` and every `y` there is a residue class `a` with
+/-- **A residue datum dominates a periodic vector.** Let `δ ∈ E` with `δ * star δ = N`, let `θ` be
+a lattice-invariant form with `W.entireThetaHom θ` injective, and let `Θ_φ` be entire and fixed by
+the signed translations along `star δ • 𝔞₀ⁿ`. Let `𝔪` be represented by `t = star δ` (so `δ` is
+finite-integral), and let the finite-point values `ev(ϱ(finVec x) φ)` be integral for a valuation
+`v`. Then for every linear form `L` and every `y` there is a residue class `a` with
 `v(N ^ r L(φ) ev(ϱ(finVec y) vac)) ≤ v(L(modDatum (δ_a) vac))`, where `r = #(InfinitePlace E × n)`
 and `δ_a` is the point mass at `a`. -/
 theorem exists_valuation_le_valuation_modDatum {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
@@ -185,10 +198,7 @@ theorem exists_valuation_le_valuation_modDatum {Γ₀ : Type*} [LinearOrderedCom
       (FramedHermitianSpace.standard E ι).rationalVectors θ)
     (hinj : Function.Injective (W.entireThetaHom θ))
     {δ : E} {N : ℕ}
-    (hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E) (hN : δ * star δ = N)
-    (htδ : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = star (algebraMap E 𝔸ᶠ[E] δ))
-    (hδu : (1 - star (indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))))) *
-      algebraMap E 𝔸ᶠ[E] δ⁻¹ ∈ integralAdeles (𝓞 E) E)
+    (hN : δ * star δ = N) (htδ : ((t : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = star (algebraMap E 𝔸ᶠ[E] δ))
     {φ : W.spaceOfData 1} (hφ_diff : Differentiable ℂ (W.entireTheta θ φ))
     (hφ_inv : ∀ z ∈ star δ • W.idealLattice ι,
       (W.semichar (W.finImage z) : ℂ) •
@@ -203,9 +213,12 @@ theorem exists_valuation_le_valuation_modDatum {Γ₀ : Type*} [LinearOrderedCom
         v (L (W.modDatum (ε := 1) h𝔪 (Pi.single a 1) ReproducingModel.vacuum)) := by
   have := finite_quotient_completedIdeal E 𝔪.finitePart_ne_bot
   let := Fintype.ofFinite (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)
+  have hδ : algebraMap E 𝔸ᶠ[E] δ ∈ integralAdeles (𝓞 E) E := by
+    have h := coe_mem_integralAdeles_of_toFractionalIdeal_eq 𝔪.finitePart_ne_bot ht
+    rwa [htδ, NumberField.IsCMField.star_mem_integralAdeles_iff] at h
   obtain ⟨Y, Γ, c, hY, -, hc, hsum⟩ :=
     W.exists_fin_smul_dataVacuum_eq_sum_finHeisenbergOp hθ hinj hδ hN hφ_diff hφ_inv
-  have hx (i) := W.exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum ht h𝔪 v htδ hδu
+  have hx (i) := W.exists_dataHeisenbergRep_finVec_finImage_dataVacuum_eq_sum ht h𝔪 v htδ
     (hY i)
   choose d hd hdx using hx
   -- The coefficients of the expansion of the vacuum are integral against `ev(ϱ(finVec y) vac)`.
