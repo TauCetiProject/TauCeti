@@ -15,7 +15,9 @@ import TauCeti.Topology.Compactness.Compact
 
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
-`Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
+`Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set. A cluster point of an antitone
+map along `atTop` is the greatest lower bound of its values
+(`MapClusterPt.isGLB_range_of_antitone`).
 For a map eventually taking values in a compact set,
 `IsCompact.exists_mapClusterPt_of_comp` lifts cluster points through continuous postcomposition.
 If a relation `p x i` frequently holds along a filter for some point `x` of a compact set `K`,
@@ -49,6 +51,17 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
+
+/-- A cluster point of an antitone map along `atTop`, in a space whose closed intervals are
+closed, is the greatest lower bound of its values. No lower bound is assumed: the cluster point
+supplies it. -/
+theorem MapClusterPt.isGLB_range_of_antitone {ι Y : Type*} [Preorder ι] [Preorder Y]
+    [TopologicalSpace Y] [ClosedIicTopology Y] [ClosedIciTopology Y] {v : ι → Y} {y : Y}
+    (hy : MapClusterPt y atTop v) (hv : Antitone v) : IsGLB (range v) y := by
+  refine ⟨?_, fun b hb ↦ ?_⟩
+  · rintro _ ⟨t, rfl⟩
+    exact isClosed_Iic.mem_of_mapClusterPt hy ((eventually_ge_atTop t).mono fun s hs ↦ hv hs)
+  · exact isClosed_Ici.mem_of_mapClusterPt hy (.of_forall fun s ↦ hb ⟨s, rfl⟩)
 
 /-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
 provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/

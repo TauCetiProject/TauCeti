@@ -35,11 +35,12 @@ the original family weighted by those multiplicities.
 A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
 `μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
 and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
-then so do `x` and `∑ z`. If `∑ a` diverges and `∑ a i * b i` converges, then `|b i| < ε`
-for infinitely many `i`, for every `ε > 0`. A summable real family times a bounded one is
-summable, so a summable real family is square summable. Mixing families `ν i`, each
-nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a family
-summing to `A`.
+then so do `x` and `∑ z`. If a sequence `e` bounded below by `m` drops by at least `a n ≥ 0`
+at each step, then `a` is summable with `∑ a ≤ e 0 - m`. If `∑ a` diverges and `∑ a i * b i`
+converges, then `|b i| < ε` for infinitely many `i`, for every `ε > 0`. A summable real family
+times a bounded one is summable, so a summable real family is square summable. Mixing families
+`ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a
+family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -440,6 +441,17 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
   have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
+
+/-- If a sequence `e` bounded below by `m` decreases at each step by at least `a n ≥ 0`, that is
+`e (n + 1) + a n ≤ e n`, then the decrements are summable with `∑ a ≤ e 0 - m`. -/
+theorem summable_and_tsum_le_sub_of_add_le {e a : ℕ → ℝ} {m : ℝ} (ha : ∀ n, 0 ≤ a n)
+    (h : ∀ n, e (n + 1) + a n ≤ e n) (hm : ∀ n, m ≤ e n) :
+    Summable a ∧ ∑' n, a n ≤ e 0 - m := by
+  have hsum (n : ℕ) : ∑ i ∈ range n, a i ≤ e 0 - m := by
+    have := sum_le_sum fun i (_ : i ∈ range n) ↦ le_sub_iff_add_le'.2 (h i)
+    rw [sum_range_sub'] at this
+    linarith [hm n]
+  exact ⟨summable_of_sum_range_le ha hsum, Real.tsum_le_of_sum_range_le ha hsum⟩
 
 /-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
