@@ -28,7 +28,8 @@ H --conj#--> H ⊗ H --(g ⊗ id)--> H.
 
 * `CommHopfAlgCat.innerConjugationIso`: the corresponding coordinate Hopf-algebra
   automorphism.
-* `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula.
+* `CommHopfAlgCat.innerConjugationIso_hom_toAlgHom`: its explicit coordinate formula, and
+  `CommHopfAlgCat.innerConjugationIso_hom_hom`: its underlying bialgebra morphism.
 * `CommHopfAlgCat.innerAut`: the action of the group of `R`-valued points by inner automorphisms.
 * `CommHopfAlgCat.Hom.innerConjugationIso_hom_comp`: naturality in the coordinate algebra,
   from `BialgHom.comp_pointConjugationAlgHom_mapDomain`.
@@ -64,20 +65,23 @@ noncomputable def innerConjugationIso
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) : H ≅ H :=
   _root_.CommHopfAlgCat.isoMk (HopfAlgebra.pointConjugationBialgEquiv g)
 
-/-- The coordinate Hopf-algebra map of inner conjugation is that of point conjugation. -/
-theorem innerConjugationIso_hom_hom
-    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
-    (innerConjugationIso H g).hom.hom =
-      (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom := by
-  rw [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
-
 /-- The coordinate algebra map of inner conjugation is the point-conjugation algebra map. -/
 @[simp]
 theorem innerConjugationIso_hom_toAlgHom
     (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
     (innerConjugationIso H g).hom.hom.toAlgHom =
       HopfAlgebra.pointConjugationAlgHom g := by
-  rw [innerConjugationIso_hom_hom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+  simp only [innerConjugationIso, _root_.CommHopfAlgCat.isoMk_hom,
+    _root_.CommHopfAlgCat.hom_ofHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
+
+/-- The coordinate bialgebra morphism of inner conjugation is the point-conjugation bialgebra
+equivalence. -/
+theorem innerConjugationIso_hom_hom
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    (innerConjugationIso H g).hom.hom =
+      (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [innerConjugationIso_hom_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
 
 /-- Conjugation by the identity point is the identity coordinate Hopf-algebra automorphism. -/
 @[simp]
