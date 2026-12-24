@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 
 /-!
 # The multi-place Gram polynomial map
@@ -27,6 +28,15 @@ with these coordinates. For one place it is `TauCeti.DualWeylModule.gramPoly`.
   equation `TauCeti.DualWeylModule.prodGramPoly_def`, membership lemma
   `TauCeti.DualWeylModule.prodGramPoly_mem_multiDualWeylModule`, and expansion
   `TauCeti.DualWeylModule.prodGramPoly_apply`.
+
+## Main results
+
+* `TauCeti.DualWeylModule.prodGramPoly_kroneckerPi_schurMatrix_mulVec`: `prodGramPoly` turns the
+  Schur action `ξ ↦ kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ` of rectangular matrices
+  `z τ` into the substitution `prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`.
+* `TauCeti.DualWeylModule.range_prodGramPoly_of_isUnit` and
+  `TauCeti.DualWeylModule.range_prodGramPoly_complex`: when `prodGramMatrix R N μ` is invertible,
+  for instance over `ℂ`, the range of `prodGramPoly` is the multi-place dual Weyl module.
 
 ## Provenance
 
@@ -77,5 +87,43 @@ theorem prodGramPoly_apply (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).col
   simp only [prodGramPoly_def, LinearMap.comp_apply, mulVecLin_apply, LinearEquiv.coe_toLinearMap,
     Module.Basis.equivFun_symm_apply, Submodule.subtype_apply, Submodule.coe_sum,
     Submodule.coe_smul, coe_multiStandardBasis]
+
+/-- **Equivariance of `prodGramPoly`.** For rectangular matrices `z τ` with `N' τ` rows and `N τ`
+columns, `prodGramPoly` turns the Schur action `ξ ↦ kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ))
+*ᵥ ξ` into the substitution `prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`, by
+`prodGramMatrix_mul_kroneckerPi_schurMatrix`. -/
+theorem prodGramPoly_kroneckerPi_schurMatrix_mulVec {N' : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (ξ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    prodGramPoly R N' μ hμ (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ) =
+      prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ) (prodGramPoly R N μ hμ ξ) := by
+  simp only [prodGramPoly_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    mulVecLin_apply, Submodule.coe_subtype]
+  rw [prodMvPolynomialMulLeft_multiStandardBasis_equivFun_symm, mulVec_mulVec,
+    prodGramMatrix_mul_kroneckerPi_schurMatrix, ← mulVec_mulVec, mulVec_transpose,
+    prodSchurMatrix_def]
+
+/-- If the multi-place Gram matrix is invertible, the range of `prodGramPoly` is the multi-place
+dual Weyl module. -/
+theorem range_prodGramPoly_of_isUnit (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (hG : IsUnit (prodGramMatrix R N μ)) :
+    LinearMap.range (prodGramPoly R N μ hμ) =
+      multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s := by
+  refine le_antisymm ?_ fun x hx ↦ ?_
+  · rintro _ ⟨ξ, rfl⟩
+    exact prodGramPoly_mem_multiDualWeylModule μ hμ ξ
+  · obtain ⟨ξ, hξ⟩ :=
+      mulVec_surjective_iff_isUnit.mpr hG ((multiStandardBasis R N hμ).equivFun ⟨x, hx⟩)
+    exact ⟨ξ, by simp [prodGramPoly_def, hξ]⟩
+
+open scoped ComplexOrder in
+/-- Over `ℂ`, the range of `prodGramPoly` is the multi-place dual Weyl module, since the
+multi-place Gram matrix is positive definite (`posDef_prodGramMatrix_complex`). -/
+theorem range_prodGramPoly_complex (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
+    LinearMap.range (prodGramPoly ℂ N μ hμ) =
+      multiDualWeylModule (n := n) ℂ N fun τ s ↦ (μ τ).rowLen s := by
+  classical
+  exact range_prodGramPoly_of_isUnit μ hμ (posDef_prodGramMatrix_complex μ).isUnit
 
 end TauCeti.DualWeylModule
