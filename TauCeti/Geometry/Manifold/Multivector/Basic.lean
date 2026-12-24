@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.DoubleDual
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Multivector fields
@@ -29,6 +31,10 @@ alternating map `α ↦ α v` of one covector, and in finite dimension every suc
 unique `v` (`TauCeti.MultivectorField.degreeOneEquiv`). The wedge of two vector fields `X`, `Y`
 takes two covectors `α`, `β` to the determinant `α(X) β(Y) - β(X) α(Y)`, by
 `ContMDiffSection.wedge_apply_one_one` and `TauCeti.MultivectorField.degreeOneEquiv_symm_apply`.
+
+A multivector field whose degree exceeds the dimension of the model space vanishes
+(`TauCeti.MultivectorField.eq_zero_of_finrank_lt`), as do the alternating forms of that degree on
+each cotangent space.
 
 ## References
 
@@ -83,6 +89,15 @@ theorem apply_degreeOneEquiv_apply (P : MultivectorField I M 1) (x : M)
     (α : TangentSpace I x →L[ℝ] ℝ) :
     α (degreeOneEquiv I M P x) = P x ![α] := by
   simp [degreeOneEquiv, Matrix.vec_single_eq_const]
+
+/-- A multivector field whose degree exceeds the dimension of the model space vanishes. -/
+theorem eq_zero_of_finrank_lt {k : ℕ} (h : Module.finrank ℝ E < k) (P : MultivectorField I M k) :
+    P = 0 := by
+  ext x v
+  have hdual : Module.finrank ℝ (TangentSpace I x →L[ℝ] ℝ) = Module.finrank ℝ E :=
+    ContinuousLinearMap.dual_finrank_eq (𝕜 := ℝ) (E := E)
+  rw [(P x).eq_zero_of_finrank_lt (by rwa [hdual, Fintype.card_fin])]
+  simp
 
 end MultivectorField
 

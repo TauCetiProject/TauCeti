@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
 public import TauCeti.RingTheory.Derivation.Multiderivation
 import TauCeti.Data.Finset.Update
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
-import TauCeti.Geometry.Manifold.ContMDiffMap.ExtChartAt
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Covector
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
@@ -36,8 +36,9 @@ No continuity of the multiderivation is assumed. Its value at a point only depen
 differentials of the functions there (`TauCeti.MultivectorField.apply_eq_of_mvfderiv_eq`): in each
 argument it is a derivation, so it differentiates along a vector field
 (`Derivation.mvfderiv_vectorField`). The multivector field is then read off from the values of the
-multiderivation on the functions `w ∘ F`, where `w` is a model covector and `F` a globally smooth
-map with the germ of an extended chart, and these functions also show that it is smooth.
+multiderivation on the functions `SmoothBumpFunction.bumpCovector β w`, `y ↦ w (β y • φ y)` for a
+model covector `w`, a smooth bump function `β` and the extended chart `φ` at a point, and these
+functions also show that it is smooth.
 
 ## Main definitions
 
@@ -65,9 +66,11 @@ The proofs adapt existing Tau Ceti proofs for sections and vector fields.
   in each argument; here each step is a derivation, which differentiates along the vector field of
   `Derivation.mvfderiv_vectorField`.
 * The smoothness of `AlternatingMap.toMultivectorField` follows the proof for
-  `ContMDiffSection.ofAlternating`, with the functions `w ∘ F` in place of its sections.
-* The differentials of the functions `w ∘ F` near a point are computed as in the coordinate step of
-  `Derivation.contMDiff_vectorField`, through
+  `ContMDiffSection.ofAlternating`, with the functions `SmoothBumpFunction.bumpCovector β w` in
+  place of its sections.
+* Near the centre of `β` these functions are `w ∘ φ`
+  (`SmoothBumpFunction.bumpCovector_eventuallyEq`), and their differentials there are computed as
+  in the coordinate step of `Derivation.contMDiff_vectorField`, through
   `Filter.EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt` and
   `TauCeti.CotangentBundle.symmL_trivializationAt_apply`.
 
@@ -149,58 +152,34 @@ end Tensoriality
 
 /-! ### The multivector field of a multiderivation -/
 
-section ChartLift
+section BumpCovector
 
 variable [FiniteDimensional ℝ E] [T2Space M]
 
-variable (I)
-
-/-- A globally smooth map with the germ of the extended chart at `x`. -/
-private def chartMap (x : M) : C^∞⟮I, M; 𝓘(ℝ, E), E⟯ :=
-  (exists_contMDiffMap_eventuallyEq_extChartAt (I := I) x).choose
-
-private theorem chartMap_eventuallyEq (x : M) :
-    (chartMap I x : M → E) =ᶠ[𝓝 x] extChartAt I x :=
-  (exists_contMDiffMap_eventuallyEq_extChartAt (I := I) x).choose_spec
-
-/-- Model covectors as smooth functions: `w ↦ w ∘ F`, where `F` has the germ of the extended chart
-at `x`. -/
-private def chartLift (x : M) : (E →L[ℝ] ℝ) →ₗ[ℝ] C^∞⟮I, M; ℝ⟯ where
-  toFun w := ⟨w ∘ chartMap I x, w.contMDiff.comp (chartMap I x).contMDiff⟩
-  -- Both sides are `y ↦ (w + w') (F y)` and `y ↦ c • w (F y)`, as smooth functions are added and
-  -- scaled pointwise.
-  map_add' w w' := ContMDiffMap.ext fun y ↦ w.add_apply w' (chartMap I x y)
-  map_smul' c w := ContMDiffMap.ext fun y ↦ w.smul_apply c (chartMap I x y)
-
-private theorem coe_chartLift (x : M) (w : E →L[ℝ] ℝ) :
-    (chartLift I x w : M → ℝ) = w ∘ chartMap I x :=
-  (rfl)
-
-/-- Near `x₀`, the differential of `w ∘ F` is `w` read through the tangent trivialization. -/
-private theorem eventually_mvfderiv_chartLift (x₀ : M) :
-    ∀ᶠ y in 𝓝 x₀, ∀ w : E →L[ℝ] ℝ, mvfderiv I (chartLift I x₀ w) y =
+/-- Near `x₀`, the differential of `bumpCovector β w`, the function `y ↦ w (β y • φ y)` for a
+smooth bump function `β` and the extended chart `φ` at `x₀`, is `w` read through the tangent
+trivialization: near `x₀` the function is `w ∘ φ`. -/
+private theorem eventually_mvfderiv_bumpCovector {x₀ : M} (β : SmoothBumpFunction I x₀)
+    (w : E →L[ℝ] ℝ) :
+    ∀ᶠ y in 𝓝 x₀, mvfderiv I (β.bumpCovector (n := ⊤) w) y =
       w ∘L (trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y := by
-  filter_upwards [(chartMap_eventuallyEq I x₀).eventually_mvfderiv_eq_continuousLinearMapAt]
-    with y hy w
-  rw [coe_chartLift, w.mvfderiv_comp ((chartMap I x₀).contMDiff.mdifferentiable (by simp) y), hy]
-
-/-- At `x₀`, the differential of `w ∘ F` is `w`. -/
-private theorem mvfderiv_chartLift_self (x₀ : M) (w : E →L[ℝ] ℝ) (v : TangentSpace I x₀) :
-    mvfderiv I (chartLift I x₀ w) x₀ v = w v := by
-  rw [(eventually_mvfderiv_chartLift I x₀).self_of_nhds w, ContinuousLinearMap.comp_apply,
-    Manifold.continuousLinearMapAt_trivializationAt_self]
+  filter_upwards [(β.bumpCovector_eventuallyEq (n := ⊤) w).eventuallyEq_nhds,
+    EventuallyEq.eventually_mvfderiv_eq_continuousLinearMapAt (I := I) EventuallyEq.rfl,
+    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hd hs
+  rw [hy.mvfderiv_eq, w.mvfderiv_comp (mdifferentiableAt_extChartAt hs), hd]
 
 /-- Near `x₀`, the cotangent trivialization at `x₀` reads a model covector `w` as the differential
-of `w ∘ F`. -/
-private theorem eventually_symmL_eq_mvfderiv_chartLift (x₀ : M) :
-    ∀ᶠ y in 𝓝 x₀, ∀ w : E →L[ℝ] ℝ,
+of `bumpCovector β w`. -/
+private theorem eventually_symmL_eq_mvfderiv_bumpCovector {x₀ : M} (β : SmoothBumpFunction I x₀)
+    (w : E →L[ℝ] ℝ) :
+    ∀ᶠ y in 𝓝 x₀,
       (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x₀).symmL ℝ y w =
-        mvfderiv I (chartLift I x₀ w) y := by
-  filter_upwards [eventually_mvfderiv_chartLift I x₀,
-    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hs w
-  rw [CotangentBundle.symmL_trivializationAt_apply hs, hy w]
+        mvfderiv I (β.bumpCovector (n := ⊤) w) y := by
+  filter_upwards [eventually_mvfderiv_bumpCovector β w,
+    (chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀)] with y hy hs
+  rw [CotangentBundle.symmL_trivializationAt_apply hs, hy]
 
-end ChartLift
+end BumpCovector
 
 section Reconstruction
 
@@ -209,11 +188,14 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 variable (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin k]→ₗ[ℝ] C^∞⟮I, M; ℝ⟯)
 
 /-- The value at `x` of the multivector field of a multiderivation `D`: a model covector `w` is
-sent to the function `w ∘ F`, whose differential at `x` is `w`. -/
+sent to the function `bumpCovector β w` for a smooth bump function `β` at `x`, whose differential at
+`x` is `w`. -/
 private def fibreMap (x : M) : (TangentSpace I x →L[ℝ] ℝ) [⋀^Fin k]→L[ℝ] ℝ :=
   (AlternatingMap.toContinuousAlternatingMap
     (((ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ).toLinearMap.compAlternatingMap
-      D).compLinearMap (chartLift I x))).compContinuousLinearMap
+      D).compLinearMap
+        ((Classical.arbitrary (SmoothBumpFunction I x)).bumpCovectorCLM (n := ⊤) (F := ℝ) :
+          (E →L[ℝ] ℝ) →ₗ[ℝ] C^∞⟮I, M; ℝ⟯))).compContinuousLinearMap
     ((trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x).continuousLinearMapAt
       ℝ x)
 
@@ -221,21 +203,20 @@ variable {D}
 
 omit [BoundarylessManifold I M] in
 private theorem fibreMap_apply (x : M) (α : Fin k → TangentSpace I x →L[ℝ] ℝ) :
-    fibreMap D x α = D (fun i ↦ chartLift I x (Trivialization.continuousLinearMapAt ℝ
-      (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) x (α i))) x := by
+    fibreMap D x α = D (fun i ↦ (Classical.arbitrary (SmoothBumpFunction I x)).bumpCovector
+      (Trivialization.continuousLinearMapAt ℝ
+        (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x) x (α i))) x := by
   simp only [fibreMap, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     AlternatingMap.coe_toContinuousAlternatingMap, AlternatingMap.compLinearMap_apply,
     LinearMap.compAlternatingMap_apply, AlgHom.toLinearMap_apply, ContMDiffMap.evalAlgHom_apply,
-    Function.comp_def]
+    ContinuousLinearMap.coe_coe, SmoothBumpFunction.bumpCovectorCLM_apply, Function.comp_def]
 
 private theorem fibreMap_apply_mvfderiv (hD : D ∈ Der[k]) (f : Fin k → C^∞⟮I, M; ℝ⟯) (x : M) :
     fibreMap D x (fun i ↦ mvfderiv I (f i) x) = D f x := by
   rw [fibreMap_apply]
   refine apply_eq_of_mvfderiv_eq hD fun i ↦ ?_
-  ext v
-  rw [mvfderiv_chartLift_self, CotangentBundle.continuousLinearMapAt_trivializationAt_self]
-  -- The two sides differ only in reading the cotangent space at `x` as the model dual `E →L[ℝ] ℝ`.
-  rfl
+  rw [SmoothBumpFunction.mvfderiv_bumpCovector,
+    CotangentBundle.continuousLinearMapAt_trivializationAt_self]
 
 /-- The multivector field of an alternating multiderivation `D` of `C^∞(M)`: at each point `x` it
 takes the differentials of `f₁, …, fₖ` to `D(f₁, …, fₖ)(x)`
@@ -246,12 +227,15 @@ def _root_.AlternatingMap.toMultivectorField (D : C^∞⟮I, M; ℝ⟯ [⋀^Fin 
   contMDiff_toFun x₀ := by
     rw [contMDiffAt_continuousAlternatingMap_bundle]
     refine ⟨contMDiffAt_id, TauCeti.contMDiffAt_continuousAlternatingMap_apply.2 fun w ↦ ?_⟩
-    -- In the trivialization at `x₀`, the coordinates are the values of `D` on functions `w ∘ F`.
-    refine (D fun i ↦ chartLift I x₀ (w i)).contMDiff.contMDiffAt.congr_of_eventuallyEq ?_
-    filter_upwards [eventually_symmL_eq_mvfderiv_chartLift I x₀] with y hy
+    -- In the trivialization at `x₀`, the coordinates are the values of `D` on the functions
+    -- `bumpCovector β (w i)`, for a smooth bump function `β` at `x₀`.
+    obtain ⟨β⟩ : Nonempty (SmoothBumpFunction I x₀) := inferInstance
+    refine (D fun i ↦ β.bumpCovector (w i)).contMDiff.contMDiffAt.congr_of_eventuallyEq ?_
+    filter_upwards [eventually_all.2 fun i ↦ eventually_symmL_eq_mvfderiv_bumpCovector β (w i)]
+      with y hy
     have hw : (fun i ↦ (trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-        x₀).symmL ℝ y (w i)) = fun i ↦ mvfderiv I (chartLift I x₀ (w i)) y :=
-      funext fun i ↦ hy (w i)
+        x₀).symmL ℝ y (w i)) = fun i ↦ mvfderiv I (β.bumpCovector (w i)) y :=
+      funext hy
     simp [ContinuousAlternatingMap.inCoordinates, Function.comp_def, hw,
       fibreMap_apply_mvfderiv hD]
 

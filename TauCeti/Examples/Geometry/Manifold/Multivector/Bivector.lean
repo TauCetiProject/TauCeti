@@ -70,10 +70,11 @@ theorem isPoisson_sum_smul_constWedge {ι : Type*} (s : Finset ι) (c : ι → �
       simp [constWedge]⟩
 
 /-- The constant bivector field `∂_u ∧ ∂_v` is Poisson. -/
-theorem isPoisson_constWedge (u v : E) : (constWedge u v).IsPoisson :=
-  isPoisson_of_poissonBracket_eq_algebraMap _ fun ℓ₁ ℓ₂ ↦ ⟨ℓ₁ u * ℓ₂ v - ℓ₂ u * ℓ₁ v, by
-    ext z
-    simp [constWedge]⟩
+theorem isPoisson_constWedge (u v : E) : (constWedge u v).IsPoisson := by
+  convert isPoisson_sum_smul_constWedge {()} (fun _ ↦ 1) (fun _ ↦ u) (fun _ ↦ v) using 1
+  rw [Finset.sum_singleton]
+  -- `simp` does not apply `one_smul` to the scalar action on sections, so it is given explicitly.
+  exact (one_smul ℝ (constWedge u v)).symm
 
 /-! ### The canonical bivector field `∂_x ∧ ∂_p` on the plane -/
 
