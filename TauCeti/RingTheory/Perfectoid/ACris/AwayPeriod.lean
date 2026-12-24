@@ -176,11 +176,10 @@ theorem mulSemiringActionComp_smul_def (γ : Γ) (x : BCrisAwayPeriod p ε) :
 theorem smulCommClass_mulSemiringActionComp_padic :
     letI := mulSemiringActionComp hker ht j
     SMulCommClass Γ ℚ_[p] (BCrisAwayPeriod p ε) :=
+  letI := mulSemiringAction hker ht
+  haveI := smulCommClass_padic hker ht
   letI := mulSemiringActionComp hker ht j
-  ⟨fun γ c x ↦ by
-    have h (y : BCrisAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
-    rw [mulSemiringActionComp_smul_def, mulSemiringActionComp_smul_def, h, h, map_mul,
-      mapMonoidHom_algebraMap_padic]⟩
+  ⟨fun γ ↦ smul_comm (j γ)⟩
 
 end Comp
 

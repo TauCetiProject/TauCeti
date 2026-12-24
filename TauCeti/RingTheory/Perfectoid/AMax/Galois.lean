@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.PreTilt
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
@@ -89,13 +88,8 @@ theorem AMax.mapMonoidHom_toAMax [Algebra ℤ_[p] (WittVector p (PreTilt O p))] 
       toAMax p ε (((WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G O g))
         ).mapPeriodPDEnvelope (ACris.dvd_map_generator p hker hker _)
         ).mapPeriodPDEnvelopeCompletion x) := by
-  -- `g` acts on `W(O♭)` by the Witt vector map of its action on the tilt.
-  have h : MulSemiringAction.toRingHom G (WittVector p (PreTilt O p)) g =
-      WittVector.map (PreTilt.map p (MulSemiringAction.toRingHom G O g)) := by
-    ext1 x
-    rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map]
   rw [mapMonoidHom_apply, toAMax_mapPeriodPDEnvelopeCompletion]
-  simp only [h]
+  simp only [PreTilt.toRingHom_wittVector_eq_map]
 
 /-- The comparison map `A_cris → A_max` is equivariant. -/
 @[simp]

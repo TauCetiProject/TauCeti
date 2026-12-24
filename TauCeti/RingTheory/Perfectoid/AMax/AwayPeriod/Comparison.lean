@@ -42,9 +42,6 @@ primitive `p`-power roots of unity.
 
 ## Main results
 
-* `TauCeti.Perfectoid.toBMaxPlus_algebraMap_padic`,
-  `TauCeti.Perfectoid.frobeniusToBCrisPlus_algebraMap_padic`: the maps `B⁺_cris → B⁺_max` and
-  `B⁺_max → B⁺_cris` fix `ℚ_p`.
 * `TauCeti.Perfectoid.BCrisAwayPeriod.bCrisAwayFrobenius_mapMonoidHom`: the action on
   `B⁺_cris[1/t]` commutes with Frobenius.
 * `TauCeti.Perfectoid.awayMap_toBMaxPlus_mapMonoidHom`,
@@ -79,27 +76,6 @@ section AlgebraMaps
 
 variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Fact ¬IsUnit (p : O)]
   {ε : PreTilt O p}
-
-/-- The comparison map `B⁺_cris → B⁺_max` fixes the image of `ℚ_p`. -/
-@[simp]
-theorem toBMaxPlus_algebraMap_padic (c : ℚ_[p]) :
-    toBMaxPlus p ε (algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c) =
-      algebraMap ℚ_[p] (BMaxPlus p ε) c :=
-  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := toBMaxPlus p ε, commutes' := toBMaxPlus_algebraMap_padicInt p ε } :
-      BCrisPlus p (xi p ε) →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
-    (Submonoid.powers (p : ℤ_[p]))).commutes c
-
-/-- The Frobenius factorization `B⁺_max → B⁺_cris` fixes the image of `ℚ_p`. -/
-@[simp]
-theorem frobeniusToBCrisPlus_algebraMap_padic (c : ℚ_[p]) :
-    frobeniusToBCrisPlus p ε (algebraMap ℚ_[p] (BMaxPlus p ε) c) =
-      algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c :=
-  -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := frobeniusToBCrisPlus p ε,
-      commutes' := frobeniusToBCrisPlus_algebraMap_padicInt p ε } :
-      BMaxPlus p ε →ₐ[ℤ_[p]] BCrisPlus p (xi p ε)).extendScalarsOfIsLocalization ℚ_[p]
-    (Submonoid.powers (p : ℤ_[p]))).commutes c
 
 variable (p ε) in
 /-- The comparison map `B⁺_cris[1/t] → B_max`, as a map of `ℚ_p`-algebras. -/
