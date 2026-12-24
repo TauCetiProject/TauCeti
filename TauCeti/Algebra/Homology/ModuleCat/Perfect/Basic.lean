@@ -242,7 +242,8 @@ instance : ObjectProperty.ContainsZero (IsPerfect A) := by
   exact ⟨⟨_, (singleFunctor (ModuleCat A) 0).map_isZero hM, ModuleCat.isPerfect_single M 0⟩⟩
 
 /-- Perfect complexes form a triangulated subcategory, giving two out of three for every
-vertex of a distinguished triangle. This does not assert closure under arbitrary retracts. -/
+vertex of a distinguished triangle. Closure under retracts, which makes it thick, is
+`TauCeti.DerivedDeRham.IsPerfect.of_retract`. -/
 instance : ObjectProperty.IsTriangulated (IsPerfect A) where
   toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃
 

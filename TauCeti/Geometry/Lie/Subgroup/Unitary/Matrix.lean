@@ -333,7 +333,7 @@ private theorem forall_exp_mem_iff (G : ClosedSubgroup (Matrix.unitaryGroup n �
     (∀ t : ℝ, ∃ g ∈ G, (g : Matrix n n 𝕜) = NormedSpace.exp (t • X)) ↔
       (unitsLieAlgebraLieEquiv (R := Matrix n n 𝕜)).symm X ∈
         lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G) := by
-  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff (isClosed_toGL G)]
+  rw [unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff]
   refine forall_congr' fun t ↦ Iff.trans ?_ mem_toGL.symm
   simp only [Units.ext_iff, Unitary.val_toUnits_apply, expUnit_coe]
   -- Membership in `G` is elaborated for the entrywise and for the operator-norm topology on
