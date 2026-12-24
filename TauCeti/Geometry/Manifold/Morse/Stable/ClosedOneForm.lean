@@ -543,7 +543,7 @@ private theorem exists_forall_isPrimitiveNear_of_lt (h : hX.IsMorseSmale) (hf : 
           (if hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q' = 0 ∧ f q' = f m then κ q' hq.1 hq.2 else v q') =
             v q' := dite_eq_right fun h' ↦ hq'.ne h'.2
       rcases (hmax hq hqc).lt_or_eq with hlt | heq
-      · obtain ⟨U, hqU, hU⟩ := hv q hq hlt
+      · obtain ⟨U, hqU, hU⟩ := isPrimitiveNear_iff_exists.1 (hv q hq hlt)
         refine (hU.isPrimitiveNear_iff hqU).2 ⟨0, ?_⟩
         exact (flowPrimitive_eventuallyEq (hX := hX) (fun q' _ hq' ↦ hagree q' hq') hlt).mono
           fun y hy ↦ hy.trans (add_zero _).symm
@@ -585,11 +585,10 @@ theorem IsMorseSmale.exists_mextDerivₗ_eq_of_forall_sub_orbitIntegral_eq (h : 
     exact ((hg x).add contMDiffAt_const).congr_of_eventuallyEq hc
   let G : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ := ⟨_, hsmooth⟩
   refine ⟨SmoothForm.ofFunction G, Subtype.ext (funext fun x ↦ ?_), fun q hq hq0 ↦ ?_⟩
-  · obtain ⟨U, hxU, hU⟩ := hnear x
-    rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
-    exact hU.mextDeriv_eq x hxU
+  · rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
+    exact (hnear x).mextDeriv_eq
   · -- At a critical point the integral over the constant orbit vanishes.
-    obtain ⟨U, hqU, hU⟩ := hcrit q hq
+    obtain ⟨U, hqU, hU⟩ := isPrimitiveNear_iff_exists.1 (hcrit q hq)
     have hqs := hX.mem_stableSet_self (mem_criticalPoints_iff_mfderiv_eq_zero.2 hq)
     have h0 := integral_Ioi_orbitIntegrand_of_isPrimitiveOn (hX := hX) hf hU hqU hqs
       fun s _ ↦ by rwa [hX.flow_apply_of_mfderiv_eq_zero hq]

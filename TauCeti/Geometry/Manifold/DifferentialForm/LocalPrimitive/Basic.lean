@@ -51,7 +51,8 @@ exactness of closed `1`-forms on simply connected manifolds and the period homom
   back along a local diffeomorphism descends along its local inverse.
 * `TauCeti.isPrimitiveOn_of_forall_eventuallyEq_add_const`: a function locally equal to translates
   of primitives of `φ` is a primitive of `φ`.
-* `TauCeti.IsPrimitiveNear φ g x`: `g` is a primitive of `φ` on an open set containing `x`.
+* `TauCeti.IsPrimitiveNear φ g x`: `g` is a primitive of `φ` on an open set containing `x`
+  (`TauCeti.isPrimitiveNear_iff_exists`).
 * `TauCeti.IsPrimitiveOn.isPrimitiveNear_iff`: near a point of the domain of a primitive `h` of
   `φ`, the primitives of `φ` are the translates of `h`.
 * `TauCeti.IsPrimitiveOn.sub_eq_sub_of_isPreconnected`: a function which is a primitive of `φ` near
@@ -318,13 +319,29 @@ theorem isPrimitiveOn_of_forall_eventuallyEq_add_const {f : M → F} (hV : IsOpe
   · rw [mextDeriv_ofFunction_eq_of_eventuallyEq_add_const hc, hg.mextDeriv_eq x hxU]
 
 /-- `g` is a primitive of the `1`-form `φ` near `x`: on some open set containing `x`. -/
-@[expose] def IsPrimitiveNear (φ : RoughForm I M F 1) (g : M → F) (x : M) : Prop :=
+def IsPrimitiveNear (φ : RoughForm I M F 1) (g : M → F) (x : M) : Prop :=
   ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U
+
+/-- `g` is a primitive of `φ` near `x` exactly when it is one on some open set containing `x`. -/
+theorem isPrimitiveNear_iff_exists {x : M} :
+    IsPrimitiveNear φ g x ↔ ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U :=
+  Iff.rfl
+
+/-- A primitive of `φ` on `U` is a primitive of `φ` near every point of `U`. -/
+theorem IsPrimitiveOn.isPrimitiveNear (hg : IsPrimitiveOn φ g U) {x : M} (hx : x ∈ U) :
+    IsPrimitiveNear φ g x :=
+  ⟨U, hx, hg⟩
+
+/-- The differential at `x` of a primitive of `φ` near `x` is the value of `φ` at `x`. -/
+theorem IsPrimitiveNear.mextDeriv_eq {x : M} (hg : IsPrimitiveNear φ g x) :
+    mextDeriv (RoughForm.ofFunction I g) x = φ x :=
+  let ⟨_, hx, hU⟩ := hg
+  hU.mextDeriv_eq x hx
 
 variable (φ g) in
 /-- The points near which `g` is a primitive of `φ` form an open set. -/
 theorem isOpen_setOf_isPrimitiveNear : IsOpen {x | IsPrimitiveNear φ g x} :=
-  isOpen_iff_forall_mem_open.2 fun _ ⟨U, hx, hU⟩ ↦ ⟨U, fun _ hy ↦ ⟨U, hy, hU⟩, hU.isOpen, hx⟩
+  isOpen_iff_forall_mem_open.2 fun _ ⟨U, hx, hU⟩ ↦ ⟨U, fun _ ↦ hU.isPrimitiveNear, hU.isOpen, hx⟩
 
 /-- Near a point where `φ` has a primitive `h`, a function is a primitive of `φ` exactly when it
 differs from `h` by a constant. -/
