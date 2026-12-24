@@ -61,6 +61,8 @@ need not agree.
 * `TauCeti.natCard_torsionBy_eq_pow_finrank_of_exact`: for a short exact sequence
   `0 → M₁ → M₂ → M₃ → 0` with `M₁` finite free and multiplication by `r` bijective on `M₂`,
   `#M₃[r] = #(R ⧸ (r)) ^ rank M₁`.
+* `TauCeti.natCard_eq_natCard_quotSMulTop_mul_natCard_torsionBy`: the count
+  `#N = #(M ⧸ rM) #P[r]` for an exact sequence `0 → M ⧸ rM → N → P[r] → 0`.
 * `TauCeti.finite_torsionBy_iff_of_finite_ker_of_finite_coker`,
   `TauCeti.finite_quotSMulTop_iff_of_finite_ker_of_finite_coker` and
   `TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_eq_of_finite_ker_of_finite_coker`: a linear
@@ -272,6 +274,16 @@ theorem natCard_torsionBy_eq_pow_finrank_of_exact [Module.Free R M₁] [Module.F
     (hr : Bijective fun x : M₂ ↦ r • x) :
     Nat.card (torsionBy R M₃ r) = Nat.card (R ⧸ Ideal.span {r}) ^ Module.finrank R M₁ := by
   rw [Nat.card_congr (torsionByδEquiv r hfg hf hg hr).toEquiv, QuotSMulTop.natCard_eq_pow_finrank]
+
+/-- **The count of an extension of `P[r]` by `M ⧸ rM`.** If `M → N → P` is exact, the kernel of
+`M → N` is `rM` and the image of `N → P` is `P[r]`, then `#N = #(M ⧸ rM) #P[r]`. In a long exact
+sequence such an `N` stands between two multiplications by `r`. No finiteness is assumed: if `N` is
+infinite, both sides are `0`. -/
+theorem natCard_eq_natCard_quotSMulTop_mul_natCard_torsionBy (hfg : Exact f g)
+    (hf : LinearMap.ker f = r • ⊤) (hg : LinearMap.range g = torsionBy R M₃ r) :
+    Nat.card M₂ = Nat.card (QuotSMulTop r M₁) * Nat.card (torsionBy R M₃ r) := by
+  rw [LinearMap.card_eq_card_range_mul_card_ker g, hg, hfg.linearMap_ker_eq, mul_comm,
+    ← Nat.card_congr f.quotKerEquivRange.toEquiv, hf]
 
 end Exact
 
