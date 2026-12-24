@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.RingTheory.MilnorK.Transfer.Splits
+public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
@@ -237,9 +238,9 @@ theorem coe_towerTransfer_map_algebraMap_mul_ofUnit (h : adjoin F {b | b ∈ l} 
     (x : degree F i) (u : Eˣ) (z : degree E (i + 1))
     (hz : (z : MilnorK E) = map (algebraMap F E) (x : MilnorK F) * ofUnit u) :
     (towerTransfer h (i + 1) z : MilnorK F) =
-      x * ofUnit (Units.map (Algebra.norm F : E →* F) u) := by
+      x * ofUnit (Algebra.normUnits F u) := by
   rw [coe_towerTransfer_map_algebraMap_mul h x (degreeOneEquiv (Additive.ofMul u)) z (by simp [hz]),
-    towerTransfer_degreeOneEquiv]
+    towerTransfer_degreeOneEquiv, Algebra.unitsMap_norm_eq_normUnits]
   simp
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/

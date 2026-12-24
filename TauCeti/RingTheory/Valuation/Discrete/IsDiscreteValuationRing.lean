@@ -50,8 +50,7 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   along a ring homomorphism of fields is a discrete valuation ring is proper.
 * `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
   irreducible elements of its valuation ring are its uniformisers.
-* `Valuation.surjective_iff_exists_ord_eq_one`, `Valuation.irreducible_iff_ord_eq_one`: a
-  `ℤᵐ⁰`-valued valuation is surjective exactly when some element has order one, and then the
+* `Valuation.irreducible_iff_ord_eq_one`: for a surjective `ℤᵐ⁰`-valued valuation on a field, the
   irreducible elements of its valuation ring are those of order one.
 -/
 
@@ -178,14 +177,6 @@ theorem irreducible_iff_isUniformizer (v : Valuation K Γ₀) [v.IsRankOneDiscre
     fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 h.is_generator⟩
 
 open scoped WithZero
-
-/-- A `ℤᵐ⁰`-valued valuation on a field is surjective exactly when some unit has order one. -/
-theorem surjective_iff_exists_ord_eq_one (v : Valuation K ℤᵐ⁰) :
-    Function.Surjective v ↔ ∃ t : Kˣ, v.ord (t : K) = 1 := by
-  refine ⟨fun hv ↦ ?_, fun ⟨t, ht⟩ ↦ v.surjective_of_map_eq_exp_neg_one
-    ((v.ord_eq_iff_valuation_eq_exp_neg (v.ne_zero_iff.2 t.ne_zero)).1 ht)⟩
-  obtain ⟨t, ht⟩ := v.ord_surjective hv 1
-  exact ⟨.mk0 t (v.ne_zero_iff.1 (v.valuation_ne_zero_of_ord_ne_zero (by simp [ht]))), ht⟩
 
 /-- For a surjective `ℤᵐ⁰`-valued valuation on a field, an element of the valuation ring is
 irreducible exactly when it has order one. -/

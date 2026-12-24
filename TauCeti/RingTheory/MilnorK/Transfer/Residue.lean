@@ -9,9 +9,7 @@ public import TauCeti.RingTheory.MilnorK.Residue
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.MilnorK.Ramification
-import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.Discrete.Extension
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Discrete.Norm
 import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Norm
 
@@ -91,10 +89,6 @@ theorem degreeMilnorResidue_towerTransfer_of_eq_map_mul_ofUnit {n : ℕ} (z : de
   have hw := w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩
   set g := w.tameSymbol y (Units.map (algebraMap F E : F →* E) t)
   let ι := algebraMap (ResidueField v.valuationSubring) (ResidueField w.valuationSubring)
-  have hnorm {K L : Type u} [Field K] [Field L] [Algebra K L] (u : Lˣ) :
-      Units.map (Algebra.norm K : L →* K) u = Algebra.normUnits K u := by
-    ext
-    simp
   let a : degree (ResidueField v.valuationSubring) n :=
     ⟨v.milnorSpecialization t ht z, v.milnorSpecialization_mem_degree t ht z.property⟩
   have hres := v.milnorResidue_map_algebraMap_mul_ofUnit w t ht s hs z y
@@ -125,9 +119,9 @@ theorem degreeMilnorResidue_towerTransfer_of_eq_map_mul_ofUnit {n : ℕ} (z : de
           AddSubgroupClass.coe_zsmul, coe_degreeMap])
       rw [this, _root_.map_sub, map_zsmul, towerTransfer_degreeMap_algebraMap,
         AddSubgroupClass.coe_sub, coe_towerTransfer_map_algebraMap_mul_ofUnit h' b g q rfl,
-        AddSubgroupClass.coe_zsmul, AddSubmonoidClass.coe_nsmul, hnorm]
+        AddSubgroupClass.coe_zsmul, AddSubmonoidClass.coe_nsmul]
   apply Subtype.ext
-  rw [coe_degreeMilnorResidue_apply, coe_towerTransfer_map_algebraMap_mul_ofUnit h z y x hx, hnorm,
+  rw [coe_degreeMilnorResidue_apply, coe_towerTransfer_map_algebraMap_mul_ofUnit h z y x hx,
     milnorResidue_mul_ofUnit, Algebra.coe_normUnits, HasExtension.ord_norm v w hv hw,
     tameSymbol_normUnits v w hv hw, hR, mul_smul, smul_comm]
   simp [a, g]
@@ -147,10 +141,11 @@ theorem degreeMilnorResidue_towerTransfer_of_mem_span {n : ℕ} (x : degree E (n
   suffices hle : _ ⊆ ((LinearMap.eqLocus A B).map (degree E (n + 1)).subtype : Set (MilnorK E)) by
     obtain ⟨x', hx', hxx'⟩ := Submodule.span_le.2 hle hx
     obtain rfl : x' = x := Subtype.ext hxx'
-    exact hx'
+    simpa only [A, B, SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.comp_apply] using hx'
   rintro _ ⟨y, -, l, ⟨rfl, hlF⟩, rfl⟩
   obtain ⟨l, rfl⟩ := (Set.range_list_map _).ge hlF
   refine ⟨⟨symbol (y :: l.map _), symbol_mem_degree (y :: l.map _)⟩, ?_, rfl⟩
+  simp only [A, B, SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.comp_apply]
   -- `{y, a₁, …, aₙ} = res((-1) ^ n {a₁, …, aₙ}) · {y}`.
   refine degreeMilnorResidue_towerTransfer_of_eq_map_mul_ofUnit v w t ht s hs h h'
     ((-1 : ℤ) ^ (l.map (Units.map (algebraMap F E : F →* E))).length • ⟨symbol l, by

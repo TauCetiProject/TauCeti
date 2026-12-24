@@ -15,6 +15,7 @@ import TauCeti.RingTheory.Valuation.Discrete.HasExtension
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.UnitGroup
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Orders and unit parts of norms
@@ -42,7 +43,8 @@ Neither `E / F` nor `l / k` needs to be separable. These are the field-level for
 
 * `Valuation.HasExtension.norm_coe_valuationSubring`: the norm of `E / F` restricts to the norm of
   the valuation rings.
-* `Valuation.HasExtension.normUnits_mem_unitGroup`: the norm of a unit of the valuation ring is one.
+* `Valuation.HasExtension.normUnits_mem_unitGroup`: the norm of a unit of the valuation ring
+  of `w` is a unit of the valuation ring of `v`.
 * `Valuation.HasExtension.unitGroupToResidueFieldUnits_normUnits`: `res(N u) = N_{l/k}(res u) ^ e`.
 * `Valuation.HasExtension.ord_norm`: `ord_v(N y) = f · ord_w y`.
 * `Valuation.HasExtension.unitPartResidue_normUnits`: the reduced unit part of a norm.
@@ -68,18 +70,10 @@ variable {F E Γ₀ Γ₁ : Type*} [Field F] [Field E] [Algebra F E]
   [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁] (v : Valuation F Γ₀)
   (w : Valuation E Γ₁) [v.HasExtension w] [Module.Finite v.valuationSubring w.valuationSubring]
 
-/-- The valuation ring of `w` is free over that of `v`, being finite and torsion-free. -/
-private theorem free_valuationSubring :
-    Module.Free v.valuationSubring w.valuationSubring :=
-  have : Module.IsTorsionFree v.valuationSubring w.valuationSubring :=
-    HasExtension.instIsTorsionFreeInteger
-  inferInstance
-
 /-- The norm of `E / F` on the valuation ring of `w` is the norm of that ring over the valuation
 ring of `v`. -/
 theorem norm_coe_valuationSubring (x : w.valuationSubring) :
     Algebra.norm F (x : E) = (Algebra.norm v.valuationSubring x : F) := by
-  have := HasExtension.free_valuationSubring v w
   rw [← Algebra.fractionNorm_eq_norm v.valuationSubring w.valuationSubring F E]
   exact Algebra.fractionNorm_algebraMap v.valuationSubring w.valuationSubring F E x
 
@@ -93,15 +87,6 @@ theorem normUnits_mem_unitGroup {u : Eˣ} (hu : u ∈ w.valuationSubring.unitGro
     simp [u', ← norm_coe_valuationSubring v w]
   exact this ▸ SetLike.coe_mem _
 
-/-- If the valuation ring of `w` is a finite module over that of `v`, and `v` is rank-one discrete,
-then so is `w`. -/
-private theorem isRankOneDiscrete [v.IsRankOneDiscrete] : w.IsRankOneDiscrete :=
-  have : Module.IsTorsionFree v.valuationSubring w.valuationSubring :=
-    HasExtension.instIsTorsionFreeInteger
-  have : FiniteDimensional F E := Module.Finite.of_isLocalization v.valuationSubring
-    w.valuationSubring (nonZeroDivisors v.valuationSubring)
-  .of_finite v w
-
 /-- **The residue of the norm of a unit** `u` of the valuation ring of `w` is
 `N_{l/k}(res u) ^ e`, where `l / k` is the extension of residue fields and `e` is the ramification
 index, for a rank-one discrete valuation `v`. -/
@@ -111,8 +96,7 @@ theorem unitGroupToResidueFieldUnits_normUnits [v.IsRankOneDiscrete] {u : Eˣ}
         ⟨Algebra.normUnits F u, normUnits_mem_unitGroup v w hu⟩ =
       Algebra.normUnits (ResidueField v.valuationSubring)
         (w.valuationSubring.unitGroupToResidueFieldUnits ⟨u, hu⟩) ^ w.ramificationIdx F := by
-  have := isRankOneDiscrete v w
-  have := free_valuationSubring v w
+  have := IsRankOneDiscrete.of_moduleFinite_valuationSubring v w
   ext
   rw [ramificationIdx_eq_ideal_ramificationIdx v w, Units.val_pow_eq_pow_val,
     Algebra.coe_normUnits, ValuationSubring.coe_unitGroupToResidueFieldUnits_apply,
@@ -142,7 +126,6 @@ private theorem exists_norm_eq_pow_mul (t : Fˣ) (ht : v.ord (t : F) = 1) (s : E
   have hw := w.surjective_iff_exists_ord_eq_one.2 ⟨s, hs⟩
   have := IsRankOneDiscrete.of_surjective hv
   have := IsRankOneDiscrete.of_surjective hw
-  have := free_valuationSubring v w
   set t' := Units.map (algebraMap F E : F →* E) t
   let π : v.valuationSubring := ⟨t, v.mem_valuationSubring_iff_ord_nonneg.2 (by simp [ht])⟩
   let ϖ : w.valuationSubring := ⟨s, w.mem_valuationSubring_iff_ord_nonneg.2 (by simp [hs])⟩
@@ -207,7 +190,6 @@ theorem ord_norm (hv : Function.Surjective v) (hw : Function.Surjective w) (y : 
     v.ord (Algebra.norm F y) =
       Module.finrank (ResidueField v.valuationSubring) (ResidueField w.valuationSubring) *
         w.ord y := by
-  have := free_valuationSubring v w
   rcases eq_or_ne y 0 with rfl | hy
   · have h := norm_coe_valuationSubring v w 0
     rw [Algebra.norm_zero] at h

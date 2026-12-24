@@ -90,8 +90,7 @@ theorem Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod {ι : Type*} [Fintype 
     simp only [M, Algebra.leftMulMatrix_eq_repr_mul, submatrix_apply, of_apply,
       Equiv.symm_apply_apply, _root_.id]
   have hsign : Equiv.Perm.sign σ = (-1) ^ (m * Fintype.card ι) := by
-    refine (Equiv.Perm.sign_prodCongrLeft fun _ : ι ↦ finRotate (m + 1)).trans ?_
-    simp [← pow_mul]
+    simp [σ, Equiv.prodCongr_refl_right, Equiv.Perm.sign_prodCongrLeft, ← pow_mul]
   have hσsucc (i : Fin m) (j : ι) : σ.symm (i.succ, j) = (i.castSucc, j) := by
     rw [Equiv.symm_apply_eq]
     simp [σ]
@@ -108,13 +107,15 @@ theorem Algebra.norm_eq_neg_one_pow_mul_det_of_basis_prod {ι : Type*} [Fintype 
     rw [← toBlock_one_self]
     ext p q
     exact hM _ q.property
-  let ε : ι ≃ {p : Fin (m + 1) × ι // p.1 = 0} := (Equiv.prodSubtypeFstEquivSubtypeProd.trans
-    (Equiv.uniqueProd ι {a : Fin (m + 1) // a = 0})).symm
-  have hε (j : ι) : (ε j : Fin (m + 1) × ι) = (0, j) := rfl
+  let ε : ι ≃ {p : Fin (m + 1) × ι // p.1 = 0} :=
+    { toFun j := ⟨(0, j), rfl⟩
+      invFun p := p.val.2
+      left_inv _ := rfl
+      right_inv p := Subtype.ext (Prod.ext p.property.symm rfl) }
   have h₀ : (M.toBlock (·.1 = 0) (·.1 = 0)).submatrix ε ε =
       .of fun i j ↦ b.repr (x * b (Fin.last m, j)) (0, i) := by
     ext i j
-    simp only [M, submatrix_apply, of_apply, hε, hσ0]
+    simp only [M, ε, submatrix_apply, of_apply, Equiv.coe_fn_mk, hσ0]
   rw [Algebra.norm_eq_matrix_det b, hσ, det_permute', hsign,
     M.twoBlockTriangular_det' (·.1 = 0) fun p hp q hq ↦ by
       rw [hM p hq, one_apply_ne (by rintro rfl; exact hq hp)],

@@ -16,6 +16,7 @@ import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.Valuation.Denominator
 import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.FiniteExtension
 import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -45,6 +46,8 @@ finite extension the converse holds.
 
 * `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex` and `Valuation.IsRankOneDiscrete.of_finite`:
   transfer of discreteness along finite-index and finite extensions.
+  `Valuation.IsRankOneDiscrete.of_moduleFinite_valuationSubring` is the case of a valuation ring
+  which is a finite module over that of `v`.
 * `ValuationSubring.isDiscreteValuationRing_comap_algebraMap` and
   `ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`: a valuation subring
   of an algebraic field extension `L / K` restricts to a discrete valuation ring of `K` when it is
@@ -107,6 +110,15 @@ theorem IsRankOneDiscrete.of_finite [Field K] [DivisionRing L] [Algebra K L] [Mo
     (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w] :
     w.IsRankOneDiscrete :=
   of_isFiniteRelIndex v w
+
+/-- **Discreteness passes to finite extensions of valuation rings.** If `w` extends a rank-one
+discrete valuation `v` along a field extension and the valuation ring of `w` is a finite module over
+that of `v`, then `w` is rank-one discrete. -/
+theorem IsRankOneDiscrete.of_moduleFinite_valuationSubring [Field K] [Field L] [Algebra K L]
+    (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w]
+    [Module.Finite v.valuationSubring w.valuationSubring] : w.IsRankOneDiscrete :=
+  have := v.moduleFinite_of_moduleFinite_valuationSubring w
+  of_finite v w
 
 end Discreteness
 

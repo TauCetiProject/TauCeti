@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 import TauCeti.RingTheory.Norm.Basic
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Discrete.Norm
 
 /-!

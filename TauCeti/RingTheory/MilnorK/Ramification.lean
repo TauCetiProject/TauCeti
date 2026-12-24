@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.RingTheory.Valuation.Discrete.HasExtension
-import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
 # Residues of Milnor K-theory along a ramified extension
