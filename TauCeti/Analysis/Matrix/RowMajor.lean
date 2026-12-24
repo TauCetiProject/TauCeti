@@ -84,4 +84,12 @@ theorem continuous_toMatrix [TopologicalSpace 𝕜] :
     Continuous ⇑(toMatrix : EuclideanSpace 𝕜 (m × n) ≃ Matrix m n 𝕜) :=
   continuous_pi fun i ↦ continuous_pi fun j ↦ PiLp.continuous_apply 2 _ (i, j)
 
+/-- Applying a reshaped matrix to a fixed vector depends continuously on the entries. -/
+@[fun_prop]
+theorem continuous_toEuclideanLin_toMatrix [RCLike 𝕜] [Fintype n] [DecidableEq n]
+    (a : EuclideanSpace 𝕜 n) :
+    Continuous (fun x : EuclideanSpace 𝕜 (m × n) ↦ (toMatrix x).toEuclideanLin a) := by
+  simp only [Matrix.toLpLin_apply]
+  fun_prop
+
 end EuclideanSpace

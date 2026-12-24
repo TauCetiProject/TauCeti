@@ -520,6 +520,17 @@ theorem models_sigma0kCA_zero_of_models_delta0kCA {k : ℕ} (h : M ⊨ delta0kCA
 theorem models_sigma0kCA_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kCA 0 :=
   models_sigma0kCA_zero_of_models_delta0kCA (models_RCA0_iff.mp hM).2.2
 
+/-- Induction along a `Σ⁰ₖ` formula in a model of `Σ⁰ₖ` induction, for a predicate `P` on `N`
+that the formula defines with number parameters `ρ` and set parameters `σ`: if `P 0` holds and
+`P` is preserved by successor, then `P` holds everywhere. -/
+theorem induction_of_models_sigma0kInd {k : ℕ} (hI : M ⊨ sigma0kInd k) {n s : ℕ}
+    (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 k) (ρ : Fin n → N)
+    (σ : Fin s → CodedSet M) {P : N → Prop} (hP : ∀ x, φ.Realize M (Fin.snoc ρ x) σ ↔ P x)
+    (h0 : P L2.zero) (hs : ∀ x, P x → P (L2.add x L2.one)) : ∀ x, P x := by
+  have h := (M.satisfies_indInstance φ).mp (models_sigma0kInd_iff.mp hI n s φ hφ) ρ σ
+  simp only [hP] at h
+  exact h h0 hs
+
 /-- Every model of `RCA₀` satisfies `Σ⁰₀` induction. -/
 theorem models_sigma0kInd_zero_of_models_RCA0 (hM : M ⊨ RCA0) : M ⊨ sigma0kInd 0 :=
   (models_RCA0_iff.mp hM).2.1.mono (sigma0kInd_mono zero_le_one)

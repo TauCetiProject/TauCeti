@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 
 /-!
 # Linearised sheaves of modules
@@ -42,7 +44,11 @@ sheaves of modules on `G × G × X` and on `X`. For a group scheme acting on `X`
   with it;
 * `TauCeti.SchemeAction.LinearizedInvertibleSheaf G X`: the full subcategory of linearised sheaves
   whose underlying sheaf is invertible, with its forgetful functor to `InvertibleSheaf X.left`.
-  Its isomorphisms are the isomorphisms of `G`-linearised invertible sheaves.
+  Its isomorphisms are the isomorphisms of `G`-linearised invertible sheaves;
+* `TauCeti.SchemeAction.LinearizedQuasicoherentSheaf G X` and
+  `TauCeti.SchemeAction.LinearizedFiniteLocallyFreeSheaf G X`: the full subcategories of
+  linearised sheaves whose underlying sheaf is quasi-coherent or finite locally free, with their
+  forgetful functors and the structure sheaf with its trivial linearisation.
 
 ## References
 
@@ -326,6 +332,24 @@ abbrev LinearizedModules.isInvertible : ObjectProperty (LinearizedModules G X) :
   (AlgebraicGeometry.SheafOfModules.isInvertible X.left).inverseImage
     (LinearizedModules.forget G X)
 
+/-- The linearised sheaves of modules whose underlying sheaf of modules is quasi-coherent. -/
+abbrev LinearizedModules.isQuasicoherent : ObjectProperty (LinearizedModules G X) :=
+  (Scheme.Modules.isQuasicoherent X.left).inverseImage (LinearizedModules.forget G X)
+
+/-- The linearised sheaves of modules whose underlying sheaf of modules is finite locally free. -/
+abbrev LinearizedModules.isFiniteLocallyFree : ObjectProperty (LinearizedModules G X) :=
+  (Scheme.Modules.isFiniteLocallyFree X.left).inverseImage (LinearizedModules.forget G X)
+
+/-- The category of `G`-linearised quasi-coherent sheaves on `X`, a full subcategory of the
+`G`-linearised sheaves of modules. -/
+abbrev LinearizedQuasicoherentSheaf : Type _ :=
+  (LinearizedModules.isQuasicoherent G X).FullSubcategory
+
+/-- The category of `G`-linearised finite locally free sheaves on `X`, a full subcategory of the
+`G`-linearised sheaves of modules. -/
+abbrev LinearizedFiniteLocallyFreeSheaf : Type _ :=
+  (LinearizedModules.isFiniteLocallyFree G X).FullSubcategory
+
 /-- The category of `G`-linearised invertible sheaves on `X`, a full subcategory of the
 `G`-linearised sheaves of modules. Its isomorphisms are the isomorphisms of invertible sheaves
 compatible with the linearisations. -/
@@ -338,6 +362,7 @@ variable {G X}
 
 variable (G X) in
 /-- The structure sheaf with its trivial linearisation, as a linearised invertible sheaf. -/
+@[expose]
 def trivial : LinearizedInvertibleSheaf G X :=
   ⟨LinearizedModules.trivial G X, AlgebraicGeometry.SheafOfModules.isInvertible_tensorUnit X.left⟩
 
@@ -345,7 +370,7 @@ def trivial : LinearizedInvertibleSheaf G X :=
 linearised sheaf. -/
 @[simp]
 lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
-  (rfl)
+  rfl
 
 variable (G X) in
 /-- The forgetful functor from linearised invertible sheaves to invertible sheaves. -/
@@ -362,5 +387,78 @@ instance : (forget G X).ReflectsIsomorphisms :=
   reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
 
 end LinearizedInvertibleSheaf
+
+namespace LinearizedQuasicoherentSheaf
+
+variable {G X}
+
+variable (G X) in
+/-- The structure sheaf with its trivial linearisation, as a linearised quasi-coherent sheaf. -/
+@[expose]
+def trivial : LinearizedQuasicoherentSheaf G X :=
+  ⟨LinearizedModules.trivial G X, AlgebraicGeometry.isQuasicoherent_unit X.left⟩
+
+/-- The underlying linearised sheaf of the trivial linearised quasi-coherent sheaf is the trivial
+linearised sheaf. -/
+@[simp]
+lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
+  rfl
+
+variable (G X) in
+/-- The forgetful functor from linearised quasi-coherent sheaves to quasi-coherent sheaves. -/
+@[expose, simps!]
+def forget : LinearizedQuasicoherentSheaf G X ⥤ AlgebraicGeometry.QuasicoherentSheaf X.left :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
+
+-- The modules underlying `QuasicoherentSheaf X.left` lie in `SheafOfModules X.left.ringCatSheaf`.
+-- Typeclass search does not identify its category structure with that of `X.left.Modules`.
+instance : (forget G X).Faithful :=
+  have : (forget G X ⋙ ObjectProperty.ι _).Faithful :=
+    inferInstanceAs ((LinearizedModules.isQuasicoherent G X).ι ⋙
+      LinearizedModules.forget G X).Faithful
+  Functor.Faithful.of_comp _ (ObjectProperty.ι _)
+
+instance : (forget G X).ReflectsIsomorphisms :=
+  have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
+    inferInstanceAs ((LinearizedModules.isQuasicoherent G X).ι ⋙
+      LinearizedModules.forget G X).ReflectsIsomorphisms
+  reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
+
+end LinearizedQuasicoherentSheaf
+
+namespace LinearizedFiniteLocallyFreeSheaf
+
+variable {G X}
+
+variable (G X) in
+/-- The structure sheaf with its trivial linearisation, as a linearised finite locally free
+sheaf. -/
+@[expose]
+def trivial : LinearizedFiniteLocallyFreeSheaf G X :=
+  ⟨LinearizedModules.trivial G X, ObjectProperty.prop_unit _⟩
+
+/-- The underlying linearised sheaf of the trivial linearised finite locally free sheaf is the
+trivial linearised sheaf. -/
+@[simp]
+lemma trivial_obj : (trivial G X).obj = LinearizedModules.trivial G X :=
+  rfl
+
+variable (G X) in
+/-- The forgetful functor from linearised finite locally free sheaves to finite locally free
+sheaves. -/
+@[expose, simps!]
+def forget :
+    LinearizedFiniteLocallyFreeSheaf G X ⥤ AlgebraicGeometry.FiniteLocallyFreeSheaf X.left :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ LinearizedModules.forget G X) fun A ↦ A.property
+
+instance : (forget G X).Faithful :=
+  ObjectProperty.instFaithfulFullSubcategoryLift _ _ _
+
+instance : (forget G X).ReflectsIsomorphisms :=
+  have : (forget G X ⋙ ObjectProperty.ι _).ReflectsIsomorphisms :=
+    reflectsIsomorphisms_of_iso (ObjectProperty.liftCompιIso _ _ _).symm
+  reflectsIsomorphisms_of_comp _ (ObjectProperty.ι _)
+
+end LinearizedFiniteLocallyFreeSheaf
 
 end TauCeti.SchemeAction
