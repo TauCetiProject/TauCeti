@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.Limits
+public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Homology.HomologicalComplex
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
@@ -45,6 +47,8 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsLift`: the morphism into `X^{hC₂}` with given coefficients.
 * `ChainComplex.homotopyFixedPointsMap`: the chain map induced by an equivariant chain map.
 * `ChainComplex.homotopyFixedPointsπ`: the chain map `X^{hC₂} ⟶ X` taking `φ` to `φ₀`.
+* `ChainComplex.homotopyFixedPointsι`: the morphism `x ↦ (x, 0, 0, …)` from `X_n` to degree `n` of
+  `X^{hC₂}`.
 
 ## Main results
 
@@ -55,6 +59,8 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsMap_id`, `ChainComplex.homotopyFixedPointsMap_comp`:
   functoriality.
 * `ChainComplex.homotopyFixedPointsMap_comp_homotopyFixedPointsπ`: naturality of `φ ↦ φ₀`.
+* `ChainComplex.comp_homotopyFixedPointsι_d`: on elements fixed by the involution,
+  `x ↦ (x, 0, 0, …)` commutes with the differentials.
 
 ## References
 
@@ -339,5 +345,72 @@ lemma homotopyFixedPointsMap_comp_homotopyFixedPointsπ (f : X ⟶ Y) (hf : T �
       X.homotopyFixedPointsπ T hT ≫ f := by
   ext n : 1
   simp [HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-! ### Invariant cycles -/
+
+variable (X T hT) in
+/-- The morphism `X_n ⟶ (X^{hC₂})_n` sending `x` to the family `(x, 0, 0, …)`. On elements fixed by
+the involution it is compatible with the differentials
+(`ChainComplex.comp_homotopyFixedPointsι_d`), so it sends invariant cycles to cycles. -/
+noncomputable def homotopyFixedPointsι (n : ℤ) : X.X n ⟶ (X.homotopyFixedPoints T hT).X n :=
+  X.homotopyFixedPointsLift T hT n fun
+    | 0 => (X.XIsoOfEq (by simp)).hom
+    | _ + 1 => 0
+
+/-- The coefficient `φ₀` of `(x, 0, 0, …)` is `x`. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsι_coeff_zero (n : ℤ) :
+    X.homotopyFixedPointsι T hT n ≫ X.homotopyFixedPointsCoeff T hT n 0 =
+      (X.XIsoOfEq (by simp)).hom :=
+  X.homotopyFixedPointsLift_coeff T hT n _ 0
+
+/-- The coefficients of `(x, 0, 0, …)` in positive positions vanish. -/
+@[reassoc (attr := simp)]
+lemma homotopyFixedPointsι_coeff_succ (n : ℤ) (s : ℕ) :
+    X.homotopyFixedPointsι T hT n ≫ X.homotopyFixedPointsCoeff T hT n (s + 1) = 0 :=
+  X.homotopyFixedPointsLift_coeff T hT n _ (s + 1)
+
+/-- The chain map `X^{hC₂} ⟶ X` sends `(x, 0, 0, …)` to `x`. -/
+@[reassoc]
+lemma homotopyFixedPointsι_homotopyFixedPointsπ_f (n : ℤ) :
+    X.homotopyFixedPointsι T hT n ≫ (X.homotopyFixedPointsπ T hT).f n = 𝟙 _ := by
+  simp
+
+/-- On a morphism `f` into `X_n` fixed by the involution, the differential of `X^{hC₂}` sends
+`(f, 0, 0, …)` to `(d f, 0, 0, …)`. -/
+lemma comp_homotopyFixedPointsι_d {n m : ℤ} {A : C} (f : A ⟶ X.X n) (hf : f ≫ T.f n = f) :
+    f ≫ X.homotopyFixedPointsι T hT n ≫ (X.homotopyFixedPoints T hT).d n m =
+      f ≫ X.d n m ≫ X.homotopyFixedPointsι T hT m := by
+  by_cases h : (ComplexShape.down ℤ).Rel n m
+  · simp only [ComplexShape.down_Rel] at h
+    ext s
+    rcases s with _ | _ | s
+    · simp
+    · -- The coefficient in position `1` is `± (f - T f) = 0`.
+      simp only [zero_add, Category.assoc, homotopyFixedPoints_d_coeff_succ _ _ _ h,
+        Preadditive.comp_add, homotopyFixedPointsι_coeff_succ_assoc, zero_comp, comp_zero,
+        Linear.comp_units_smul, homotopyFixedPointsι_coeff_zero_assoc,
+        homotopyFixedPointsι_coeff_succ, HomologicalComplex.XIsoOfEq_hom_comp_XIsoOfEq_hom_assoc]
+      simp [← HomologicalComplex.XIsoOfEq_hom_naturality, reassoc_of% hf]
+    · simp [homotopyFixedPoints_d_coeff_succ _ _ _ h]
+  · rw [(X.homotopyFixedPoints T hT).shape _ _ h, X.shape _ _ h]
+    simp
+
+end ChainComplex
+
+namespace ChainComplex
+
+variable {X : ChainComplex AddCommGrpCat.{v} ℤ} {T : X ⟶ X} (hT : T ≫ T = 𝟙 X)
+
+/-- In a complex of abelian groups, the differential of `X^{hC₂}` sends the family `(x, 0, 0, …)` of
+an element `x` fixed by the involution to `(d x, 0, 0, …)`. -/
+lemma addCommGrpCat_d_homotopyFixedPointsι_apply {n m : ℤ} {x : X.X n}
+    (hx : (T.f n).hom x = x) :
+    ((X.homotopyFixedPoints T hT).d n m).hom ((X.homotopyFixedPointsι T hT n).hom x) =
+      (X.homotopyFixedPointsι T hT m).hom ((X.d n m).hom x) := by
+  have key := comp_homotopyFixedPointsι_d (m := m) (hT := hT)
+    (AddCommGrpCat.ofHom ((T.f n).hom.eqLocus (AddMonoidHom.id _)).subtype)
+    (AddCommGrpCat.hom_ext (AddMonoidHom.ext fun a ↦ a.property))
+  exact congr(($key).hom ⟨x, hx⟩)
 
 end ChainComplex
