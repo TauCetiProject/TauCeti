@@ -18,7 +18,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut.Trace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Auxiliary
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Parahoric
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LineParahoric
 
 /-!
 # Traces for cuspidal test functions from traces with simple zeros at a split place
@@ -81,9 +81,7 @@ variable {v : HeightOneSpectrum (𝓞 E)}
 /-- The stabiliser of the line of `eᵢ` modulo `v`, as an open subgroup of `GL_n(E_v)`. -/
 private noncomputable def lineOpenSubgroup (v : HeightOneSpectrum (𝓞 E)) (i : ι) :
     OpenSubgroup (GL ι (v.adicCompletion E)) :=
-  ⟨lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i, by
-    simp only [lineParahoric_def]
-    exact isOpen_map_parahoricSubgroup _⟩
+  ⟨lineParahoric (v.adicCompletionIntegers E) (v.adicCompletion E) i, isOpen_lineParahoric i⟩
 
 /-- Let `K` be a compact open subgroup, `J` the stabiliser of the line of `eᵢ` modulo `v` and `u`
 the sum of elements `r c` of the double coset of `diag(1, …, ϖ, …, 1)` for `J`. For `m ≠ 0`,
