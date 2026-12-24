@@ -65,7 +65,7 @@ the result of acting on `x` by the arrow `(g, μ(x))` (`TauCeti.GroupoidAction.t
 multiplicative for the action of `T*G` exactly when `A^* σ = (id × μ)^* (-d⟨a, θ⟩) + pr_P^* σ` on
 `G × P`. On two vectors tangent to `{g} × P` this identity says that `g` preserves `σ`
 (`TauCeti.SmoothTwoForm.mpullback_const_smul_eq_of_mpullback_smul_eq`), and at `(1, x)`, on a vector
-tangent to `G × {x}` and one tangent to `{1} × P`, it is the moment equation `ι_{ξ_P} σ = d⟨μ, ξ⟩`
+tangent to `G × {x}` and one tangent to `{1} × P`, it is the equation `ι_{ξ_P} σ = d⟨μ, ξ⟩`
 (`TauCeti.SmoothTwoForm.isMomentMap_of_mpullback_smul_eq`). So the symplectic actions of `T*G` are
 the Hamiltonian actions of `G` with an equivariant momentum map
 (`TauCeti.CotangentGroupoid.isSymplecticGroupoidAction_iff_toMulAction`), for every Lie group `G`,
@@ -198,7 +198,6 @@ theorem toContinuousLinearMap_momentumMap {P : Type*}
   ContinuousLinearMap.ext fun X ↦ toContinuousLinearMap_dual_apply (momentumMap p x) X
 
 /-- The momentum map of the anchor `TauCeti.CotangentGroupoid.momentHom` of `μ` is `μ`. -/
-@[simp]
 theorem momentumMap_momentHom
     (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
     momentumMap (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G) (momentHom μ hμ x)) =
@@ -209,7 +208,8 @@ theorem momentumMap_momentHom
   -- The point of the object of a covector is that covector.
   exact (congrArg (fun a : CoadjointModule I G ↦ CoadjointModule.of.symm a X)
     (ActionCategory.coe_back _)).trans ((congrArg (fun φ : E →L[ℝ] ℝ ↦ φ X)
-      (ContinuousLinearEquiv.symm_apply_apply _ _)).trans (toContinuousLinearMap_dual_apply (μ x) X))
+      (ContinuousLinearEquiv.symm_apply_apply _ _)).trans
+        (toContinuousLinearMap_dual_apply (μ x) X))
 
 omit [FiniteDimensional ℝ E] in
 /-- When the arrows of the cotangent groupoid act on `p` through their labels, for an action of `G`
@@ -342,6 +342,7 @@ private theorem mpullback_smul_eq_iff_forall_eval₂
           mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u' ξ -
             mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u η +
             μ x ⁅ξ, η⁆ + σ.eval₂ x u u' := by
+  -- The left side on tangent vectors with components `(ξ, u)` and `(η, u')`.
   have hl (g : G) (x : P) (v w : TangentSpace (I.prod IP) (g, x)) (ξ η : GroupLieAlgebra I G)
       (u u' : TangentSpace IP x) (hξ : mfderiv I I (g⁻¹ * ·) g v.1 = ξ)
       (hη : mfderiv I I (g⁻¹ * ·) g w.1 = η) (hu : v.2 = u) (hu' : w.2 = u') :=
@@ -389,8 +390,8 @@ theorem IsEquivariantMomentMap.mpullback_smul_eq_mpullback_prodMap_add [Complete
     (congrArg (fun φ : E →L[ℝ] ℝ ↦ φ Z)
       (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply x w)).trans
       (toContinuousLinearMap_dual_apply (h.toIsMomentMap.differential x w) Z)
-  -- The pointwise shifting identity evaluates `σ` through the moment equation and infinitesimal
-  -- equivariance.
+  -- The pointwise shifting identity evaluates `σ` through the equation `ι_{ξ_P} σ = d⟨μ, ξ⟩` of the
+  -- momentum map and infinitesimal equivariance.
   linear_combination h.toIsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g)
     (h.momentCocycle_eq_zero x) ξ η u u' - hdμ u' ξ + hdμ u η
 
@@ -424,7 +425,7 @@ theorem mpullback_const_smul_eq_of_mpullback_smul_eq (g : G) :
   simpa only [fundamentalVectorField_zero, Pi.zero_apply, zero_add, map_zero, lie_self,
     sub_self, h0] using key
 
-/-- **The moment equation from the action map.** If the action map `(g, x) ↦ g • x` pulls `σ` back
+/-- **The momentum map from the action map.** If the action map `(g, x) ↦ g • x` pulls `σ` back
 to `(id × μ)^* ω + pr_P^* σ`, for the canonical symplectic form `ω` of `T*G` in the left
 trivialization, then `μ` is a momentum map of the action: `d⟨μ, ξ⟩ = ι_{ξ_P} σ`. -/
 theorem isMomentMap_of_mpullback_smul_eq [CompleteSpace EP] :
