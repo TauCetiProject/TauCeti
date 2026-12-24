@@ -69,6 +69,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   below the product of the whole word.
 * `CoxeterSystem.bruhatLE_iff_exists_sublist_wordProd_eq`: the full subword characterization of
   Bruhat order.
+* `CoxeterSystem.BruhatLE.mem_parabolic`: a standard parabolic subgroup is a lower set for the
+  Bruhat order.
 * `CoxeterSystem.bruhatLE_map_iff`: a group isomorphism carries the Bruhat order of a Coxeter system
   to that of the transported system.
 * `CoxeterSystem.finite_setOf_bruhatLE` and `CoxeterSystem.interval_finite`: principal lower sets
@@ -524,6 +526,23 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · exact fun h => h.exists_sublist_wordProd_eq ω rfl
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
+
+variable {cs} in
+/-- **A standard parabolic subgroup is a lower set for the Bruhat order**: an element below an
+element of `cs.parabolic J` lies in `cs.parabolic J`. A reduced word for the upper element has all
+its letters in the parabolic subgroup, and so has the subword spelling the lower one. -/
+theorem BruhatLE.mem_parabolic {J : Set B} (h : cs.BruhatLE u w) (hw : w ∈ cs.parabolic J) :
+    u ∈ cs.parabolic J := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  obtain ⟨σ, hσ, rfl⟩ := h.exists_sublist_wordProd_eq ω rfl
+  have hs : ∀ i ∈ σ, cs.simple i ∈ cs.parabolic J := fun i hi ↦
+    cs.simple_mem_parabolic_of_isReduced ω hω hw i (hσ.subset hi)
+  clear hσ h
+  induction σ with
+  | nil => simp
+  | cons i σ ih =>
+    rw [cs.wordProd_cons]
+    exact mul_mem (hs i List.mem_cons_self) (ih fun j hj ↦ hs j (List.mem_cons_of_mem i hj))
 
 /-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
 @[simp]
