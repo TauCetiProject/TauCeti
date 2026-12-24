@@ -14,6 +14,7 @@ import TauCeti.Basic.Complex.Basic
 import TauCeti.Basic.Complex.OfRealSub
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Erfc
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Integral representations of the error functions
@@ -38,7 +39,6 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
-* `TauCeti.integrable_cexp_neg_sq_div_sub`: `e^{−t²}/(t − z)` is integrable on `ℝ` for `Im z ≠ 0`.
 * `TauCeti.faddeeva_eq_integral`, `TauCeti.faddeeva_eq_integral_Ioi`: DLMF 7.7.2, both forms.
 * `TauCeti.Complex.erfc_eq_mul_integral`: DLMF 7.7.1.
 
@@ -52,7 +52,7 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
 The proofs of 7.7.2 and of the boundary case of 7.7.1 are adapted from B. Braams, `lean-DLMF`
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/ErrorFunctions/Integrals/GaussianTools.lean`
 (`ErrorFunctionIntegrals.faddeeva_cauchy`, `ErrorFunctionIntegrals.faddeeva_cauchy_both`,
-`ErrorFunctionIntegrals.integrable_gauss_div`, `erfc_rational_gaussian_integral`), here built on
+`erfc_rational_gaussian_integral`), here built on
 Tau Ceti's repeated Gaussian integral and incomplete Gamma function.
 -/
 
@@ -102,18 +102,6 @@ theorem integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva (z : ℂ) :
           (cexp (-z ^ 2) * Complex.erfc (-I * z)) * hπ -
           ((√2 : ℂ) * ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ 0 * cexp (-(1 / 2) * (t : ℂ) ^ 2 - w * t)) * hE
 
-/-- For `Im z ≠ 0`, the Cauchy kernel against the Gaussian, `t ↦ e^{−t²}/(t − z)`, is integrable
-on `ℝ`. -/
-theorem integrable_cexp_neg_sq_div_sub {z : ℂ} (hz : z.im ≠ 0) :
-    Integrable fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) / (t - z) := by
-  refine ((integrable_exp_neg_mul_sq one_pos).div_const |z.im|).mono'
-    ((Continuous.div (by fun_prop) (by fun_prop)
-      (ofReal_sub_ne_zero_of_im_ne_zero hz)).aestronglyMeasurable)
-    (Eventually.of_forall fun t ↦ ?_)
-  have hle : |z.im| ≤ ‖(t : ℂ) - z‖ := by simpa using abs_im_le_norm ((t : ℂ) - z)
-  rw [norm_div, Complex.norm_exp, show (-(t : ℂ) ^ 2).re = -1 * t ^ 2 by simp [← ofReal_pow]]
-  gcongr
-
 /-- **The Cauchy integral of the Faddeeva function** (DLMF 7.7.2): for `Im z > 0`,
 `w(z) = (πi)⁻¹ ∫_{−∞}^{∞} e^{−t²}/(t − z) dt`. -/
 theorem faddeeva_eq_integral {z : ℂ} (hz : 0 < z.im) :
@@ -160,7 +148,9 @@ theorem faddeeva_eq_integral_Ioi {z : ℂ} (hz : 0 < z.im) :
   have hne := ofReal_sub_ne_zero_of_im_ne_zero hz.ne'
   have hne' (t : ℝ) : (t : ℂ) + z ≠ 0 := fun h ↦ hz.ne' (by simpa using congrArg im h)
   set g : ℝ → ℂ := fun t ↦ cexp (-(t : ℂ) ^ 2) / (t - z) with hg
-  have hgi : Integrable g := integrable_cexp_neg_sq_div_sub hz.ne'
+  have hgauss : Integrable fun t : ℝ ↦ cexp (-(t : ℂ) ^ 2) := by
+    simpa using integrable_cexp_neg_mul_sq (b := 1) (by simp)
+  have hgi : Integrable g := integrable_div_ofReal_sub hgauss hz.ne'
   -- the reflection `t ↦ -t` turns `e^{−t²}/(t + z)` into `-g`
   have hrefl (t : ℝ) : cexp (-(t : ℂ) ^ 2) / (t + z) = -g (-t) := by
     simp only [hg]
