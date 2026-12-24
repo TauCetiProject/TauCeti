@@ -17,11 +17,12 @@ import TauCeti.RingTheory.Spectrum.Prime.Point
 /-!
 # Properness of the space of places
 
-Let `Z` be a functor on commutative rings proper over `E` (`CategoryTheory.Functor.IsProperOver`),
-let `ξ ∈ Z(P)` have structure map `α : E →+* P`, and let `z` be a point of `Z` over the product
-`prodValuationRing α` of the valuation rings of all residue places of `α` that agrees with `ξ`
-over the product of the residue fields. If all residue fields of `P` are algebraically closed,
-the space of places `placeSpace Z α z` is proper over `E` through `placeSpaceMap Z α z`.
+Let `Z` be a separated functor on commutative rings over `E`, for instance one proper over `E`
+(`CategoryTheory.Functor.IsProperOver`), let `ξ ∈ Z(P)` have structure map `α : E →+* P`, and let
+`z` be a point of `Z` over the product `prodValuationRing α` of the valuation rings of all residue
+places of `α` that agrees with `ξ` over the product of the residue fields. If all residue fields of
+`P` are algebraically closed, the space of places `placeSpace Z α z` is proper over `E` through
+`placeSpaceMap Z α z`.
 
 Such `P`, `ξ` and `z` exist with `placeSpaceMap Z α z` surjective on points over algebraically
 closed fields: `P` is the product of the algebraic closures of the residue fields of the ring `T`
@@ -32,7 +33,8 @@ point `z` comes from `a` by the valuative criterion.
 
 * `TauCeti.ResiduePlace.structureMap_mem_placeGraph`: a point of the space of places gives `α e`
   the value that its structure map gives `e`.
-* `TauCeti.ResiduePlace.isProperOver_placeSpace`: the space of places is proper over `E`.
+* `TauCeti.ResiduePlace.isProperOver_placeSpace`: the space of places of a separated functor is
+  proper over `E`.
 * `TauCeti.ResiduePlace.map_mem_range_placeSpaceMap`: every image of `ξ` in `Z(L)`, for a field
   `L`, is an image of a point of the space of places.
 * `TauCeti.ResiduePlace.placeSpaceMap_app_surjective`: `placeSpaceMap Z α z` is surjective on
@@ -107,12 +109,14 @@ theorem structureMap_mem_placeGraph {ξ : Z.obj (CommRingCat.of P)} {α : E →+
     ValuationSubring.mem_fractionGraph_of_forall_mem
     (fun j : ResiduePlace (s.app _ ξ).down.hom ↦ j.valuationSubring) f.hom h_mem
 
-/-- Let `Z` be proper over `E` and let `z` be a point of `Z` over the product of the valuation
-rings of all residue places of the structure map of `ξ ∈ Z(P)` that agrees with `ξ` over the
-product of the residue fields. If all residue fields of `P` are algebraically closed, the space of
-places of `z` is proper over `E`. -/
-theorem isProperOver_placeSpace (hZ : Z.IsProperOver s) {ξ : Z.obj (CommRingCat.of P)}
-    [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField] {α : E →+* P}
+/-- Let `Z` be separated over `E`, for instance proper over `E`, and let `z` be a point of `Z` over
+the product of the valuation rings of all residue places of the structure map of `ξ ∈ Z(P)` that
+agrees with `ξ` over the product of the residue fields. If all residue fields of `P` are
+algebraically closed, the space of places of `z` is proper over `E`: properness of the space of
+places does not need properness of `Z`. -/
+theorem isProperOver_placeSpace (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
+    {ξ : Z.obj (CommRingCat.of P)} [∀ q : PrimeSpectrum P, IsAlgClosed q.asIdeal.ResidueField]
+    {α : E →+* P}
     (hα : (s.app _ ξ).down.hom = α) {z : Z.obj (prodValuationRing α)}
     (hmap : Z.map (toFieldProd α) z =
       Z.map (CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
@@ -124,7 +128,7 @@ theorem isProperOver_placeSpace (hZ : Z.IsProperOver s) {ξ : Z.obj (CommRingCat
     rintro C ⟨x⟩ ⟨y⟩
     induction x using Quotient.inductionOn with | h f => ?_
     induction y using Quotient.inductionOn with | h g => ?_
-    obtain ⟨I, hI⟩ := Functor.isSeparated_iff.1 hZ.isSeparated (Z.map f z) (Z.map g z)
+    obtain ⟨I, hI⟩ := Functor.isSeparated_iff.1 hZ (Z.map f z) (Z.map g z)
     let r (t : P) : C := f.hom (numerator α t) * g.hom (denominator α t) -
       g.hom (numerator α t) * f.hom (denominator α t)
     refine ⟨I ⊔ (⨆ t : P, Ideal.span ({r t} : Set C)), fun C' k ↦ ?_⟩
@@ -138,7 +142,7 @@ theorem isProperOver_placeSpace (hZ : Z.IsProperOver s) {ξ : Z.obj (CommRingCat
   -- `j` with the pullback of `O` along `φ` gives the lift
   have hinj {L : Type u} [Field L] [IsAlgClosed L] (U : ValuationSubring L) :
       Function.Injective (Z.map (CommRingCat.ofHom U.subtype)) :=
-    hZ.isSeparated.map_injective_of_injective _ Subtype.val_injective
+    hZ.map_injective_of_injective _ Subtype.val_injective
   obtain ⟨x⟩ := x
   obtain ⟨j, φ, hφ, hx_eq⟩ := exists_isLocalHom_eq_projHom_comp hinj hmap x
   let O' := j.valuationSubring.comapResidue (O.comap (IsLocalRing.ResidueField.lift φ))
