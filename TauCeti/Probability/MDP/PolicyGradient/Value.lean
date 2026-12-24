@@ -159,6 +159,34 @@ theorem sum_mul_policyQ (γ : ℝ≥0) (π' π : S → A → ℝ) (s : S) :
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- At discount `0` the value of a weight table is its mean reward. -/
+@[simp]
+theorem policyValue_zero_discount (π : S → A → ℝ) : M.policyValue 0 π = M.meanReward π := by
+  simp [policyValue_def]
+
+/-- At discount `0` the Q-function of a weight table is the reward. -/
+@[simp]
+theorem policyQ_zero_discount (π : S → A → ℝ) : M.policyQ 0 π = M.reward := by
+  ext s a
+  simp [policyQ_apply]
+
+/-- At discount `0` the visitation vector of a weight table is the weight vector. -/
+@[simp]
+theorem visitation_zero_discount (μ : S → ℝ) (π : S → A → ℝ) : M.visitation 0 μ π = μ := by
+  simp [visitation_def]
+
+/-- At discount `0` the advantage of a weight table is the reward minus the mean reward. -/
+@[simp]
+theorem advantage_zero_discount (π : S → A → ℝ) (s : S) (a : A) :
+    M.advantage 0 π s a = M.reward s a - M.meanReward π s := by
+  simp [advantage_apply]
+
+/-- At discount `0` the averaged value of a weight table is its averaged mean reward. -/
+@[simp]
+theorem objective_zero_discount (μ : S → ℝ) (π : S → A → ℝ) :
+    M.objective 0 μ π = ∑ s, μ s * M.meanReward π s := by
+  simp [objective_def]
+
 /-! ### Identities at policies -/
 
 variable {M}
