@@ -18,6 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Moduli spaces of Floer trajectories in a closed weakly exact manifold
@@ -141,37 +142,6 @@ structure IsFloerTrajectory (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
 variable {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
 
-/-- Maps `u(s, ·)` of period one in `t` that converge to a loop `x` along `l`, locally uniformly in
-`t`, converge to it uniformly after a continuous map `e` to a uniform space. -/
-private theorem tendstoUniformly_of_tendsto_prod [T2Space M] [RegularSpace M] {F : Type*}
-    [UniformSpace F] {e : M → F} (he : Continuous e) {l : Filter ℝ} [l.NeBot] {x : ℝ → M}
-    (hper : ∀ s t, u (s, t + 1) = u (s, t)) (h : ∀ t, Tendsto u (l ×ˢ 𝓝 t) (𝓝 (x t))) :
-    TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) l := by
-  have hpt (t : ℝ) : Tendsto (fun s ↦ u (s, t)) l (𝓝 (x t)) :=
-    (h t).comp (tendsto_id.prodMk tendsto_const_nhds)
-  -- The limit loop is continuous, since `M` is regular, and of period one.
-  have hx : Continuous x := continuous_iff_continuousAt.2 fun t ↦
-    (closed_nhds_basis (x t)).tendsto_right_iff.2 fun C ⟨hC, hCc⟩ ↦ by
-      obtain ⟨p, hp, q, hq, hpq⟩ := eventually_prod_iff.1 ((h t).eventually_mem hC)
-      filter_upwards [hq] with t' ht'
-      exact hCc.mem_of_tendsto (hpt t') (hp.mono fun s hs ↦ hpq hs ht')
-  have hxper : Periodic x 1 := fun t ↦
-    tendsto_nhds_unique (hpt (t + 1)) ((hpt t).congr fun s ↦ (hper s t).symm)
-  have hloc : TendstoLocallyUniformly (fun s t ↦ e (u (s, t))) (e ∘ x) l :=
-    tendstoLocallyUniformly_iff_forall_tendsto.2 fun t ↦
-      ((((he.comp hx).tendsto t).comp tendsto_snd).prodMk_nhds
-        ((he.tendsto _).comp (h t))).mono_right (nhds_le_uniformity _)
-  -- Uniform convergence on `[0, 1]` extends to `ℝ` by periodicity.
-  intro V hV
-  filter_upwards [hloc.tendstoUniformlyOn isCompact_Icc V hV] with s hs t
-  have hx₁ : x (Int.fract t) = x t := by
-    rw [← Int.self_sub_floor, ← mul_one (⌊t⌋ : ℝ)]
-    exact hxper.sub_int_mul_eq ⌊t⌋
-  have hu₁ : u (s, Int.fract t) = u (s, t) := by
-    rw [← Int.self_sub_floor, ← mul_one (⌊t⌋ : ℝ)]
-    exact (show Periodic (fun t ↦ u (s, t)) 1 from hper s).sub_int_mul_eq ⌊t⌋
-  simpa [hx₁, hu₁] using hs (Int.fract t) ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
-
 namespace IsFloerTrajectory
 
 /-- The loops of a Floer trajectory converge pointwise to `x₀` as `s → -∞`. -/
@@ -186,17 +156,21 @@ theorem tendsto_apply_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ
 
 /-- The loops of a Floer trajectory converge to `x₀` uniformly as `s → -∞`, after any continuous
 map `e` to a uniform space. -/
-theorem tendstoUniformly_atBot [T2Space M] [RegularSpace M] (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+theorem tendstoUniformly_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u)
     {F : Type*} [UniformSpace F] {e : M → F} (he : Continuous e) :
     TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x₀) atBot :=
-  tendstoUniformly_of_tendsto_prod he hu.apply_add_one hu.tendsto_atBot
+  tendstoUniformly_of_forall_tendsto_prod (u := e ∘ u) one_pos
+    (fun s t ↦ congrArg e (hu.apply_add_one s t))
+    fun t ↦ (he.tendsto _).comp (hu.tendsto_atBot t)
 
 /-- The loops of a Floer trajectory converge to `x₁` uniformly as `s → ∞`, after any continuous
 map `e` to a uniform space. -/
-theorem tendstoUniformly_atTop [T2Space M] [RegularSpace M] (hu : IsFloerTrajectory ω H J x₀ x₁ u)
+theorem tendstoUniformly_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u)
     {F : Type*} [UniformSpace F] {e : M → F} (he : Continuous e) :
     TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x₁) atTop :=
-  tendstoUniformly_of_tendsto_prod he hu.apply_add_one hu.tendsto_atTop
+  tendstoUniformly_of_forall_tendsto_prod (u := e ∘ u) one_pos
+    (fun s t ↦ congrArg e (hu.apply_add_one s t))
+    fun t ↦ (he.tendsto _).comp (hu.tendsto_atTop t)
 
 /-- The translates `(s, t) ↦ u (s + c, t)` of a Floer trajectory are Floer trajectories between the
 same loops, since the data do not depend on `s`. -/
@@ -342,6 +316,37 @@ variable [T2Space M] [CompactSpace M] (hω : ω.IsNondegenerate) (hωe : IsWeakl
 
 include hω hωe hH hHper hJ hJper hJt hJ₀
 
+/-- Let `u k` be Floer trajectories from `x₀` to `x₁` of bounded energy, whose translates by `σ k`
+converge pointwise to a map `v`. Then `v` is a `C²` solution of the Floer equation of period one in
+`t` with contractible loops, and along a subsequence the actions of the loops of the translates tend
+to those of the loops of `v`, at every height. -/
+private theorem exists_subseq_tendsto_contractibleLoopAction_comp_add {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, IsFloerTrajectory ω H J x₀ x₁ (u k)) {E₀ : ℝ}
+    (hE : ∀ k, ∫ z in univ ×ˢ Ico 0 1,
+      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z ≤ E₀)
+    {σ : ℕ → ℝ} {v : ℝ × ℝ → M}
+    (hσ : ∀ z, Tendsto (fun k ↦ u k (z + (σ k, 0))) atTop (𝓝 (v z))) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 v ∧ (∀ s t, v (s, t + 1) = v (s, t)) ∧
+      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (v z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) v z).toLinearMap) ∧
+      (∀ s, ∃ w, IsCap I w fun t ↦ v (s, t)) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ s, Tendsto (fun n ↦ contractibleLoopAction ω.val H
+        fun t ↦ u (φ n) (σ (φ n) + s, t)) atTop
+          (𝓝 (contractibleLoopAction ω.val H fun t ↦ v (s, t))) := by
+  obtain ⟨N, e, he, hemb, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
+  have hsm (k : ℕ) := (hu k).contMDiff hω hH hJ
+  obtain ⟨φ, v', hφ, hv, hvper, hconv, hpt, hd, hvfl, -, -⟩ :=
+    hω.exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact hωe
+      (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀
+      (he.of_le (by simp)) hemb.injective hsm (fun k ↦ (hu k).apply_add_one)
+      (fun k ↦ (hu k).isComplexLinearMap) (fun k ↦ (hu k).integrableOn) hE σ
+  obtain rfl : v' = v := funext fun z ↦
+    tendsto_nhds_unique (hpt z) ((hσ z).comp hφ.tendsto_atTop)
+  have hA := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
+    hH.continuous hemb.continuous hemb.injective (fun n ↦ (hsm (φ n)).of_le (by simp))
+    (fun n ↦ (hu (φ n)).apply_add_one) (fun n ↦ (hu (φ n)).exists_isCap) hv hvper hconv hd
+  exact ⟨hv, hvper, hvfl, fun s ↦ (hA s).1, φ, hφ, fun s ↦ (hA s).2⟩
+
 /-- If the translates of a Floer trajectory `u` by `σ k` converge pointwise to a loop `x`, then `x`
 is a contractible one-periodic orbit, and along a subsequence the actions of the loops `u(σ k, ·)`
 tend to that of `x`. -/
@@ -352,25 +357,11 @@ private theorem IsFloerTrajectory.exists_isCap_and_tendsto_of_tendsto
       ∃ φ : ℕ → ℕ, StrictMono φ ∧
         Tendsto (fun n ↦ contractibleLoopAction ω.val H fun t ↦ u (σ (φ n), t)) atTop
           (𝓝 (contractibleLoopAction ω.val H x)) := by
-  obtain ⟨N, e, he, hemb, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  have hsm := hu.contMDiff hω hH hJ
-  obtain ⟨φ, v, hφ, hv, hvper, hconv, hpt, hd, hvfl, -, -⟩ :=
-    hω.exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact hωe
-      (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀
-      (he.of_le (by simp)) hemb.injective (u := fun _ ↦ u) (fun _ ↦ hsm)
-      (fun _ ↦ hu.apply_add_one) (fun _ ↦ hu.isComplexLinearMap) (fun _ ↦ hu.integrableOn)
-      (fun _ ↦ le_rfl) σ
-  have hvx (s t : ℝ) : v (s, t) = x t := tendsto_nhds_unique (hpt (s, t))
-    (by simpa [Function.comp_def] using (hσ s t).comp hφ.tendsto_atTop)
-  have h0 : (fun t ↦ v (0, t)) = x := funext (hvx 0)
-  obtain ⟨hcap, hA⟩ :=
-    exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly hωe
-      hH.continuous hemb.continuous hemb.injective (u := fun _ ↦ u) (σ := fun n ↦ σ (φ n))
-      (fun _ ↦ hsm.of_le (by simp)) (fun _ ↦ hu.apply_add_one) (fun _ ↦ hu.exists_isCap) hv hvper
-      hconv hd 0
-  refine ⟨h0 ▸ mem_periodicSolutions_of_forall_apply_eq (hv.mdifferentiable two_ne_zero) hvper hvfl
-    fun s t ↦ (hvx s t).trans (hvx 0 t).symm, h0 ▸ hcap, φ, hφ, ?_⟩
-  simpa [h0] using hA
+  obtain ⟨hv, hvper, hvfl, hcap, φ, hφ, hA⟩ :=
+    exists_subseq_tendsto_contractibleLoopAction_comp_add hω hωe hH hHper hJ hJper hJt hJ₀
+      (fun _ ↦ hu) (fun _ ↦ le_rfl) (σ := σ) (v := fun z ↦ x z.2) fun ⟨s, t⟩ ↦ by simpa using hσ s t
+  exact ⟨mem_periodicSolutions_of_forall_apply_eq (hv.mdifferentiable two_ne_zero) hvper hvfl
+    fun _ _ ↦ rfl, hcap 0, φ, hφ, by simpa using hA 0⟩
 
 namespace IsFloerTrajectory
 
@@ -502,27 +493,17 @@ theorem continuousOn_contractibleLoopAction_floerTrajectorySpace (s : ℝ) :
     ContinuousOn (fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t))
       (floerTrajectorySpace ω H J x₀ x₁) := by
   have : MetrizableSpace M := Manifold.metrizableSpace I M
-  obtain ⟨N, e, he, hemb, -⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
   intro u
   refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
   have hu (k : ℕ) : IsFloerTrajectory ω H J x₀ x₁ (ns k) := (ns k).property
-  have hsm (k : ℕ) := (hu k).contMDiff hω hH hJ
-  obtain ⟨φ, v, hφ, hv, hvper, hconv, hpt, hd, -, -, -⟩ :=
-    hω.exists_tendstoLocallyUniformly_comp_add_subseq_of_isWeaklyExact hωe
-      (hH.of_le (by norm_num)) hHper (fun α ↦ (hJ α).of_le (by norm_num)) hJper hJt hJ₀
-      (he.of_le (by simp)) hemb.injective hsm (fun k ↦ (hu k).apply_add_one)
-      (fun k ↦ (hu k).isComplexLinearMap) (fun k ↦ (hu k).integrableOn)
+  obtain ⟨-, -, -, -, φ, -, hA⟩ :=
+    exists_subseq_tendsto_contractibleLoopAction_comp_add hω hωe hH hHper hJ hJper hJt hJ₀ hu
       (fun k ↦ ((hu k).setIntegral_floerEnergyDensity hω hωe hH hHper hJ hJper hJt hJ₀).le)
-      fun _ ↦ 0
-  have hvu : v = u.val := funext fun z ↦ tendsto_nhds_unique
-    (by simpa [Function.comp_def, Prod.mk_zero_zero] using hpt z)
-    ((((continuous_eval_const z).comp continuous_subtypeVal).tendsto u).comp
-      (hns.comp hφ.tendsto_atTop))
-  obtain ⟨-, hA⟩ := exists_isCap_and_tendsto_contractibleLoopAction_add_of_tendstoLocallyUniformly
-    hωe hH.continuous hemb.continuous hemb.injective (fun n ↦ (hsm (φ n)).of_le (by simp))
-    (fun n ↦ (hu (φ n)).apply_add_one) (fun n ↦ (hu (φ n)).exists_isCap) hv hvper hconv hd s
-  exact ⟨φ, by simpa [hvu, Function.comp_def, domRestrict] using hA⟩
+      (σ := fun _ ↦ 0) (v := u.val) fun z ↦ by
+        simpa [Function.comp_def, Prod.mk_zero_zero] using
+          (((continuous_eval_const z).comp continuous_subtypeVal).tendsto u).comp hns
+  exact ⟨φ, by simpa [Function.comp_def, domRestrict] using hA s⟩
 
 /-- There is at most one Floer trajectory from `x₀` to `x₁` when `A_H(x₀) ≤ A_H(x₁)`, since the
 action would drop along a trajectory that depends on `s`. -/
