@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
+import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -76,11 +77,12 @@ theorem isClosed_flagLoweringSubgroup [T2Space K] :
 subgroup of `Matrix.unitaryGroupOf J` for any matrix `v : Matrix n (Fin (d + 1)) K`. -/
 theorem isClosed_positionGroup [StarRing K] [T2Space K] {J : Matrix n n K} :
     IsClosed (positionGroup J v : Set (unitaryGroupOf J)) := by
-  have h_eq : (positionGroup J v : Set (unitaryGroupOf J)) =
-      Subtype.val ⁻¹' (flagLoweringSubgroup v : Set (GL n K)) :=
-    Set.ext fun g ↦ by simp
+  have h_eq : positionGroup J v = (flagLoweringSubgroup v).subgroupOf (unitaryGroupOf J) := by
+    ext g
+    rw [mem_positionGroup_iff, Subgroup.mem_subgroupOf, mem_flagLoweringSubgroup_iff]
+  have := isClosed_flagLoweringSubgroup (v := v)
   rw [h_eq]
-  exact (isClosed_flagLoweringSubgroup (v := v)).preimage continuous_subtypeVal
+  exact Subgroup.isClosed_subgroupOf (flagLoweringSubgroup v) (unitaryGroupOf J)
 
 end DivisionRing
 

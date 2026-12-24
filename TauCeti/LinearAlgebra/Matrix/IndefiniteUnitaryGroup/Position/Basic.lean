@@ -137,10 +137,7 @@ theorem exists_lowersFlag_iff_col_mem_span {v : Matrix n (Fin (d + 1)) R} {Y : M
   simp only [lowersFlag_iff]
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨_, N, h_tri, h_mul, -⟩ b
-    have hcol : (v.submatrix id Fin.castSucc * N).col b =
-        ∑ a : Fin d, MulOpposite.op (N a b) • v.col a.castSucc := by
-      ext i; simp [Matrix.mul_apply]
-    rw [h_mul, hcol]
+    rw [h_mul, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
     refine Submodule.sum_mem _ fun a _ ↦ ?_
     by_cases hab : b.val ≤ a.val
     · simp [h_tri a b hab]
@@ -153,7 +150,9 @@ theorem exists_lowersFlag_iff_col_mem_span {v : Matrix n (Fin (d + 1)) R} {Y : M
       simp [← hcb, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
     choose N hN_tri hN_col using hcol
     refine ⟨_, Matrix.of (fun a b ↦ (N b a).unop), fun a b hab ↦ by simp [hN_tri b a hab], ?_, rfl⟩
-    ext i b; simpa [Matrix.mul_apply, MulOpposite.smul_eq_mul_unop] using congrFun (hN_col b) i
+    refine Matrix.ext_col fun b ↦ ?_
+    rw [hN_col, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ by ext; simp
 
 /-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the right span of
 the first `d` columns `v₁, …, v_d` of `v`. -/

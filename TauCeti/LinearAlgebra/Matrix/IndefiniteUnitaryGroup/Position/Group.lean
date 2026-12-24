@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -362,11 +363,13 @@ theorem exists_positionSum_eq_linearMap_add (J : Matrix n n K) (v : Matrix n (Fi
     refine ⟨ψ, 0, fun g ↦ ?_⟩
     obtain ⟨N, hN, hmul, hσ⟩ := lowersFlag_iff.mp (lowersFlag_positionSum g)
     rw [← hσ, hmul, add_zero, ← hφ ⟨N, hN⟩, ← hψ, LinearMap.comp_apply, hf]
-  · obtain ⟨M, hM, hM0⟩ := not_le_iff_exists_mem_notMem.mp hker
+  · have hs := LinearMap.surjective_iff_ne_zero.mpr
+      (LinearMap.le_ker_iff_comp_subtype_eq_zero.not.mp hker)
     have h0 (τ : K) : LowersFlag v 0 τ := by
-      refine lowersFlag_iff.mpr ⟨(τ / φ M) • M.val, P.smul_mem _ M.property, ?_, ?_⟩
-      · rw [Matrix.zero_mul, Matrix.mul_smul, ← hf, LinearMap.mem_ker.mp hM, smul_zero]
-      · simpa [← Finset.mul_sum, ← hφ] using div_mul_cancel₀ τ (LinearMap.mem_ker.not.mp hM0)
+      obtain ⟨M, hM⟩ := hs τ
+      refine lowersFlag_iff.mpr ⟨M.val.val, M.val.property, ?_, ?_⟩
+      · rw [Matrix.zero_mul, ← hf, LinearMap.mem_ker.mp M.property]
+      · simpa only [LinearMap.comp_apply, Submodule.subtype_apply, hφ] using hM
     have hall (g : positionGroup J v) (σ : K) :
         LowersFlag v (((g.val : GL n K) : Matrix n n K) - 1) σ := by
       simpa using (lowersFlag_positionSum g).add (h0 (σ - positionSum g))
