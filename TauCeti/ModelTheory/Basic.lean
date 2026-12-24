@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Fintype.Sum
 public import Mathlib.ModelTheory.Basic
 import Mathlib.Basic.Countable.Basic
+import Mathlib.Logic.Equiv.Sum
 
 /-!
 # Basic facts about first-order languages
@@ -21,6 +23,8 @@ Additions to Mathlib's `Mathlib.ModelTheory.Basic`.
   function or relation symbols in total has countably many of each arity.
 * `FirstOrder.Language.Countable.countable_relations`: a language with countably many symbols
   has countably many relation symbols in total, complementing Mathlib's function-symbol instance.
+* `FirstOrder.Language.fintypeSymbolsSum`: the sum of two languages with finitely many symbols
+  has finitely many symbols.
 * `FirstOrder.Language.nonempty_structure_of_nonempty`,
   `FirstOrder.Language.nonempty_structure_of_isRelational`: a type carries some `L`-structure
   when it is nonempty, and over any type when `L` is relational. On the empty type a constant
@@ -66,6 +70,13 @@ instance countable_relations_sum {L' : Language} [Countable (Σ n, L.Relations n
 instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, L.Relations n) :=
   Function.Injective.countable
     (f := (Sum.inr : (Σ n, L.Relations n) → L.Symbols)) Sum.inr_injective
+
+/-- The sum of two languages with finitely many symbols has finitely many symbols. -/
+instance fintypeSymbolsSum {L' : Language} [Fintype L.Symbols] [Fintype L'.Symbols] :
+    Fintype (L.sum L').Symbols :=
+  Fintype.ofEquiv (L.Symbols ⊕ L'.Symbols)
+    ((Equiv.sumCongr (Equiv.sigmaSumDistrib _ _) (Equiv.sigmaSumDistrib _ _)).trans
+      (Equiv.sumSumSumComm _ _ _ _)).symm
 
 /-- A nonempty type carries some `L`-structure: Mathlib's `Inhabited.trivialStructure` for a
 chosen element. -/

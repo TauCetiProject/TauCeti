@@ -25,9 +25,9 @@ and universal number quantification `∀ⁿ φ`.
   `TauCeti.SecondOrder.Sentence`: parameter-only, parameter-free, and closed formula
   specializations.
 * `TauCeti.SecondOrder.Theory`: sets of second-order sentences.
-* `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
-  `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
-  `exs`: variable-management combinators and quantifier closures.
+* `TauCeti.SecondOrder.BoundedFormula.relabel`, `exists_relabel_fin`, `toBareFormula`, `subst`,
+  `substBoundN`, `substLast`, `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`,
+  `alls`, `exsN`, `exsS`, and `exs`: variable-management combinators and quantifier closures.
 * `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
   containing no set quantifiers (allowing free and bound set variables).
 * `FirstOrder.Language.BoundedFormula.toSecondOrder` and `FirstOrder.Language.Theory.toSecondOrder`:
@@ -363,6 +363,87 @@ theorem exists_relabel_fin {n s : ℕ} (φ : BoundedFormula L α β n s) :
       show Fin.append g₁ g₂ ∘ Fin.natAdd l₁ = g₂ from funext (Fin.append_right g₁ g₂)]
   | allN _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allN ψ, by simp⟩
   | allS _ ih => obtain ⟨k, l, f, g, ψ, rfl⟩ := ih; exact ⟨k, l, f, g, .allS ψ, by simp⟩
+
+/-- Convert a bounded formula with finitely many free variables (`Fin k` and `Fin l`) into a
+`BareFormula L (k + n) (l + s)` by absorbing the free variables as leading bound variables via
+`finSumFinEquiv`. -/
+def toBareFormula {k l : ℕ} :
+    {n s : ℕ} → BoundedFormula L (Fin k) (Fin l) n s → BareFormula L (k + n) (l + s)
+  | _, _, .falsum => .falsum
+  | _, _, .equal t₁ t₂ =>
+    .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv)) (t₂.relabel (Sum.inr ∘ finSumFinEquiv))
+  | _, _, .rel R ts =>
+    .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv)
+  | _, _, .mem t X =>
+    .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X))
+  | _, _, .imp φ ψ => .imp φ.toBareFormula ψ.toBareFormula
+  | _, _, .allN φ => .allN φ.toBareFormula
+  | _, _, .allS φ => .allS φ.toBareFormula
+
+section ToBareFormulaSimp
+
+@[simp] theorem toBareFormula_falsum {k l n s : ℕ} :
+    (.falsum : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula = .falsum := (rfl)
+
+@[simp] theorem toBareFormula_bot {k l n s : ℕ} :
+    (⊥ : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula = ⊥ := (rfl)
+
+@[simp] theorem toBareFormula_equal {k l n s : ℕ}
+    (t₁ t₂ : L.Term (Fin k ⊕ Fin n)) :
+    (.equal t₁ t₂ : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula =
+      .equal (t₁.relabel (Sum.inr ∘ finSumFinEquiv))
+        (t₂.relabel (Sum.inr ∘ finSumFinEquiv)) := (rfl)
+
+@[simp] theorem toBareFormula_rel {k l n s m : ℕ} (R : L.Relations m)
+    (ts : Fin m → L.Term (Fin k ⊕ Fin n)) :
+    (.rel R ts : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula =
+      .rel R fun i => (ts i).relabel (Sum.inr ∘ finSumFinEquiv) := (rfl)
+
+@[simp] theorem toBareFormula_mem {k l n s : ℕ}
+    (t : L.Term (Fin k ⊕ Fin n)) (X : Fin l ⊕ Fin s) :
+    (.mem t X : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula =
+      .mem (t.relabel (Sum.inr ∘ finSumFinEquiv)) (Sum.inr (finSumFinEquiv X)) := (rfl)
+
+@[simp] theorem toBareFormula_imp {k l n s : ℕ}
+    (φ ψ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (φ ⟹ ψ).toBareFormula = φ.toBareFormula ⟹ ψ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_allN {k l n s : ℕ}
+    (φ : BoundedFormula L (Fin k) (Fin l) (n + 1) s) :
+    (∀ⁿ φ).toBareFormula = ∀ⁿ φ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_allS {k l n s : ℕ}
+    (φ : BoundedFormula L (Fin k) (Fin l) n (s + 1)) :
+    (∀ˢ φ).toBareFormula = ∀ˢ φ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_not {k l n s : ℕ}
+    (φ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (∼φ).toBareFormula = ∼φ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_top {k l n s : ℕ} :
+    (⊤ : BoundedFormula L (Fin k) (Fin l) n s).toBareFormula = ⊤ := (rfl)
+
+@[simp] theorem toBareFormula_inf {k l n s : ℕ}
+    (φ ψ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (φ ⊓ ψ).toBareFormula = φ.toBareFormula ⊓ ψ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_sup {k l n s : ℕ}
+    (φ ψ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (φ ⊔ ψ).toBareFormula = φ.toBareFormula ⊔ ψ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_iff {k l n s : ℕ}
+    (φ ψ : BoundedFormula L (Fin k) (Fin l) n s) :
+    (φ ⇔ ψ).toBareFormula = (φ.toBareFormula ⇔ ψ.toBareFormula) := (rfl)
+
+@[simp] theorem toBareFormula_exN {k l n s : ℕ}
+    (φ : BoundedFormula L (Fin k) (Fin l) (n + 1) s) :
+    (∃ⁿ φ).toBareFormula = ∃ⁿ φ.toBareFormula := (rfl)
+
+@[simp] theorem toBareFormula_exS {k l n s : ℕ}
+    (φ : BoundedFormula L (Fin k) (Fin l) n (s + 1)) :
+    (∃ˢ φ).toBareFormula = ∃ˢ φ.toBareFormula := (rfl)
+
+end ToBareFormulaSimp
 
 /-- Substitute free number variables along `σ : α → L.Term α'`, leaving bound variables and free
 set variables unchanged. -/

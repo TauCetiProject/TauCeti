@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.Basic
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 public import Mathlib.ModelTheory.Satisfiability
 import Mathlib.Data.Fintype.Card
@@ -82,9 +83,10 @@ instance : Fintype sortLanguage.Symbols :=
 
 @[simp] theorem card_sortLanguage : sortLanguage.card = 3 := by
   open scoped Cardinal in
-  rw [FirstOrder.Language.card]
-  change #((Σ _ : ℕ, Empty) ⊕ (Σ n, SortRel n)) = 3
-  rw [Cardinal.mk_congr (Equiv.emptySum (Σ _ : ℕ, Empty) (Σ n, SortRel n)), Cardinal.mk_fintype]
+  rw [FirstOrder.Language.card_eq_card_functions_add_card_relations]
+  simp only [sortLanguage, Cardinal.lift_id, ← Cardinal.mk_sigma]
+  have : IsEmpty (Σ _ : ℕ, Empty) := ⟨fun ⟨_, e⟩ => e.elim⟩
+  rw [Cardinal.mk_eq_zero, zero_add, Cardinal.mk_fintype]
   norm_cast
 
 end TauCeti.SecondOrder.OneSorted
@@ -128,23 +130,10 @@ theorem oneSortedIsMem_def {L : Language.{u, v}} {A : Type w} [L.oneSorted.Struc
     L.OneSortedIsMem A x X ↔ Structure.RelMap (L := L.oneSorted) L.oneSortedMemRel ![x, X] :=
   (Iff.rfl)
 
-instance {L : Language.{u, v}} [Fintype L.Symbols] : Fintype L.oneSorted.Symbols :=
-  Fintype.ofEquiv (L.Symbols ⊕ sortLanguage.Symbols)
-    ((Equiv.sumCongr (Equiv.sigmaSumDistrib _ _) (Equiv.sigmaSumDistrib _ _)).trans
-      (Equiv.sumSumSumComm _ _ _ _)).symm
-
-/-- Adding the three sort/membership relation symbols increases the language cardinality by `3`. -/
-theorem card_oneSorted (L : Language.{u, v}) :
-    L.oneSorted.card = L.card + 3 := by
-  rw [oneSorted, Language.card_sum, card_sortLanguage,
-    Cardinal.lift_id'.{0, max u v}, Cardinal.lift_ofNat]
-
-instance {L : Language.{u, v}} [Countable L.Symbols] : Countable L.oneSorted.Symbols := by
-  open scoped Cardinal in
-  refine Cardinal.mk_le_aleph0_iff.mp ?_
-  change L.oneSorted.card ≤ Cardinal.aleph0
-  rw [card_oneSorted, Cardinal.add_le_aleph0]
-  exact ⟨Cardinal.mk_le_aleph0_iff.mpr inferInstance, Cardinal.ofNat_le_aleph0⟩
+/-- The cardinality of `L.oneSorted` is `L.card + 3`. -/
+theorem card_oneSorted (L : Language.{u, v}) : L.oneSorted.card = L.card + 3 := by
+  rw [oneSorted, Language.card_sum, card_sortLanguage, Cardinal.lift_id'.{0, max u v},
+    Cardinal.lift_ofNat]
 
 /-- For an infinite cardinal `κ`, `L.oneSorted` has cardinality at most `κ` whenever `L` does. -/
 theorem card_oneSorted_le_of_aleph0_le {L : Language.{u, v}} {κ : Cardinal.{w}}
@@ -162,43 +151,36 @@ open scoped FirstOrder
 
 namespace Term
 
+variable {L : Language.{u, v}} {α : Type u'} {n : ℕ}
+
 /-- Formula asserting that a term belongs to the number sort of `L.oneSorted`. -/
-def oneSortedNumFormula {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
+def oneSortedNumFormula (t : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
   L.oneSortedNumRel.boundedFormula₁ t
 
 /-- Formula asserting that a term belongs to the set sort of `L.oneSorted`. -/
-def oneSortedSetFormula {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
+def oneSortedSetFormula (t : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
   L.oneSortedSetRel.boundedFormula₁ t
 
 /-- Formula asserting membership `t₁ ∈ t₂` in `L.oneSorted`. -/
-def oneSortedMemFormula {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
+def oneSortedMemFormula (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n)) : L.oneSorted.BoundedFormula α n :=
   L.oneSortedMemRel.boundedFormula₂ t₁ t₂
 
-theorem oneSortedNumFormula_def {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t : L.oneSorted.Term (α ⊕ Fin n)) :
+theorem oneSortedNumFormula_def (t : L.oneSorted.Term (α ⊕ Fin n)) :
     t.oneSortedNumFormula = L.oneSortedNumRel.boundedFormula₁ t := (rfl)
-theorem oneSortedSetFormula_def {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t : L.oneSorted.Term (α ⊕ Fin n)) :
+theorem oneSortedSetFormula_def (t : L.oneSorted.Term (α ⊕ Fin n)) :
     t.oneSortedSetFormula = L.oneSortedSetRel.boundedFormula₁ t := (rfl)
-theorem oneSortedMemFormula_def {L : Language.{u, v}} {α : Type u'} {n : ℕ}
-    (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n)) :
+theorem oneSortedMemFormula_def (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n)) :
     t₁.oneSortedMemFormula t₂ = L.oneSortedMemRel.boundedFormula₂ t₁ t₂ := (rfl)
-@[simp] theorem realize_oneSortedNumFormula {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] {α : Type u'} {n : ℕ} (t : L.oneSorted.Term (α ⊕ Fin n))
-    (v : α → A) (xs : Fin n → A) :
+@[simp] theorem realize_oneSortedNumFormula {A : Type w} [L.oneSorted.Structure A]
+    (t : L.oneSorted.Term (α ⊕ Fin n)) (v : α → A) (xs : Fin n → A) :
     t.oneSortedNumFormula.Realize v xs ↔ L.OneSortedIsNum A (t.realize (Sum.elim v xs)) := by
   simp [oneSortedNumFormula, oneSortedIsNum_def]
-@[simp] theorem realize_oneSortedSetFormula {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] {α : Type u'} {n : ℕ} (t : L.oneSorted.Term (α ⊕ Fin n))
-    (v : α → A) (xs : Fin n → A) :
+@[simp] theorem realize_oneSortedSetFormula {A : Type w} [L.oneSorted.Structure A]
+    (t : L.oneSorted.Term (α ⊕ Fin n)) (v : α → A) (xs : Fin n → A) :
     t.oneSortedSetFormula.Realize v xs ↔ L.OneSortedIsSet A (t.realize (Sum.elim v xs)) := by
   simp [oneSortedSetFormula, oneSortedIsSet_def]
-@[simp] theorem realize_oneSortedMemFormula {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] {α : Type u'} {n : ℕ} (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n))
-    (v : α → A) (xs : Fin n → A) :
+@[simp] theorem realize_oneSortedMemFormula {A : Type w} [L.oneSorted.Structure A]
+    (t₁ t₂ : L.oneSorted.Term (α ⊕ Fin n)) (v : α → A) (xs : Fin n → A) :
     (t₁.oneSortedMemFormula t₂).Realize v xs ↔
       L.OneSortedIsMem A (t₁.realize (Sum.elim v xs)) (t₂.realize (Sum.elim v xs)) := by
   simp [oneSortedMemFormula, oneSortedIsMem_def]
@@ -240,7 +222,10 @@ def oneSortedFunClosedSentence {L : Language.{u, v}} {l : ℕ} (f : L.Functions 
         L.OneSortedIsNum A (Structure.funMap (L := L.oneSorted) (Sum.inl f) xs) := by
   simp only [oneSortedFunClosedSentence, BoundedFormula.realize_allOneSortedNumGuard,
     Term.realize_oneSortedNumFormula]
-  rfl
+  refine forall_congr' fun xs => imp_congr_right fun _ => iff_of_eq (congrArg _ ?_)
+  exact (Term.realize_func (L := L.oneSorted) (Sum.elim Empty.elim xs)
+    ((LHom.sumInl : L →ᴸ L.oneSorted).onFunction f) fun i => &i).trans <| by
+    simp only [LHom.sumInl_onFunction, Function.comp_apply, Term.realize_var, Sum.elim_inr]
 
 end Functions
 
@@ -281,24 +266,23 @@ theorem mem_oneSortedSortTheory_iff {L : Language.{u, v}} {φ : L.oneSorted.Sent
       ∃ (l : ℕ) (f : L.Functions l), f.oneSortedFunClosedSentence = φ := by
   simp [oneSortedSortTheory, or_assoc]
 
-@[simp] theorem realize_oneSortedPartitionSentence {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] :
-    A ⊨ L.oneSortedPartitionSentence ↔
-      ∀ a : A, L.OneSortedIsNum A a ↔ ¬ L.OneSortedIsSet A a := by
+section SortRealize
+
+variable {L : Language.{u, v}} {A : Type w} [L.oneSorted.Structure A]
+
+@[simp] theorem realize_oneSortedPartitionSentence :
+    A ⊨ L.oneSortedPartitionSentence ↔ ∀ a : A, L.OneSortedIsNum A a ↔ ¬ L.OneSortedIsSet A a := by
   simp [oneSortedPartitionSentence, Sentence.Realize, Formula.Realize,
     Subsingleton.elim (default : Fin 0 → A) ![], Matrix.Fin.snoc_vecEmpty]
-@[simp] theorem realize_oneSortedNonemptyNumSentence {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] :
+@[simp] theorem realize_oneSortedNonemptyNumSentence :
     A ⊨ L.oneSortedNonemptyNumSentence ↔ ∃ a : A, L.OneSortedIsNum A a := by
   simp [oneSortedNonemptyNumSentence, Sentence.Realize, Formula.Realize,
     Subsingleton.elim (default : Fin 0 → A) ![], Matrix.Fin.snoc_vecEmpty]
-@[simp] theorem realize_oneSortedNonemptySetSentence {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] :
+@[simp] theorem realize_oneSortedNonemptySetSentence :
     A ⊨ L.oneSortedNonemptySetSentence ↔ ∃ a : A, L.OneSortedIsSet A a := by
   simp [oneSortedNonemptySetSentence, Sentence.Realize, Formula.Realize,
     Subsingleton.elim (default : Fin 0 → A) ![], Matrix.Fin.snoc_vecEmpty]
-@[simp] theorem realize_oneSortedSetExtSentence {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] :
+@[simp] theorem realize_oneSortedSetExtSentence :
     A ⊨ L.oneSortedSetExtSentence ↔
       ∀ a b : A, L.OneSortedIsSet A a → L.OneSortedIsSet A b →
         (∀ x : A, L.OneSortedIsNum A x →
@@ -312,8 +296,7 @@ theorem mem_oneSortedSortTheory_iff {L : Language.{u, v}} {φ : L.oneSorted.Sent
   exact ⟨fun h a b ha hb hmem => h a ha b hb hmem, fun h a ha b hb hmem => h a b ha hb hmem⟩
 
 /-- Semantic characterization of models of `L.oneSortedSortTheory`. -/
-theorem model_oneSortedSortTheory_iff {L : Language.{u, v}} {A : Type w}
-    [L.oneSorted.Structure A] :
+theorem model_oneSortedSortTheory_iff :
     A ⊨ L.oneSortedSortTheory ↔
       (∀ a : A, L.OneSortedIsNum A a ↔ ¬ L.OneSortedIsSet A a) ∧
       (∃ a : A, L.OneSortedIsNum A a) ∧
@@ -330,6 +313,8 @@ theorem model_oneSortedSortTheory_iff {L : Language.{u, v}} {A : Type w}
     realize_oneSortedNonemptySetSentence, realize_oneSortedSetExtSentence,
     Theory.model_iff, Set.forall_mem_range, Sigma.forall,
     Functions.realize_oneSortedFunClosedSentence, and_assoc]
+
+end SortRealize
 
 end SortAxioms
 
@@ -458,20 +443,19 @@ variable {L : FirstOrder.Language.{u, v}} {α : Type u'} {β : Type v'} {n s : �
 @[simp] theorem BoundedFormula.toOneSorted_equal (t₁ t₂ : L.Term (α ⊕ Fin n)) :
     (t₁ =' t₂ : BoundedFormula L α β n s).toOneSorted =
       ((LHom.sumInl : L →ᴸ L.oneSorted).onTerm
-          (t₁.relabel (Sum.map Sum.inl (Fin.castAdd s)))).bdEqual
-        ((LHom.sumInl : L →ᴸ L.oneSorted).onTerm
-          (t₂.relabel (Sum.map Sum.inl (Fin.castAdd s)))) := (rfl)
+        (t₁.relabel (Sum.map Sum.inl (Fin.castAdd s)))).bdEqual
+      ((LHom.sumInl : L →ᴸ L.oneSorted).onTerm
+        (t₂.relabel (Sum.map Sum.inl (Fin.castAdd s)))) := (rfl)
 @[simp] theorem BoundedFormula.toOneSorted_rel {l : ℕ} (R : L.Relations l)
     (ts : Fin l → L.Term (α ⊕ Fin n)) :
     (.rel R ts : BoundedFormula L α β n s).toOneSorted =
-      .rel (Sum.inl R) fun i =>
-        (LHom.sumInl : L →ᴸ L.oneSorted).onTerm
-          ((ts i).relabel (Sum.map Sum.inl (Fin.castAdd s))) := (rfl)
+      .rel (Sum.inl R) fun i => (LHom.sumInl : L →ᴸ L.oneSorted).onTerm
+        ((ts i).relabel (Sum.map Sum.inl (Fin.castAdd s))) := (rfl)
 @[simp] theorem BoundedFormula.toOneSorted_mem (t : L.Term (α ⊕ Fin n)) (X : β ⊕ Fin s) :
     (.mem t X : BoundedFormula L α β n s).toOneSorted =
       ((LHom.sumInl : L →ᴸ L.oneSorted).onTerm
-          (t.relabel (Sum.map Sum.inl (Fin.castAdd s)))).oneSortedMemFormula
-        (.var (Sum.map Sum.inr (Fin.natAdd n) X)) := (rfl)
+        (t.relabel (Sum.map Sum.inl (Fin.castAdd s)))).oneSortedMemFormula
+          (.var (Sum.map Sum.inr (Fin.natAdd n) X)) := (rfl)
 @[simp] theorem BoundedFormula.toOneSorted_imp (φ ψ : BoundedFormula L α β n s) :
     (φ ⟹ ψ).toOneSorted = φ.toOneSorted ⟹ ψ.toOneSorted := (rfl)
 @[simp] theorem BoundedFormula.toOneSorted_allN (φ : BoundedFormula L α β (n + 1) s) :
@@ -500,8 +484,7 @@ variable {L : FirstOrder.Language.{u, v}} {α : Type u'} {β : Type v'} {n s : �
           (Fin.castSucc ∘ Fin.natAdd n)))) := (rfl)
 @[simp] theorem BoundedFormula.toOneSorted_exS (φ : BoundedFormula L α β n (s + 1)) :
     (∃ˢ φ).toOneSorted =
-      ∼(∀' ((&(Fin.last (n + s)) : L.oneSorted.Term _).oneSortedSetFormula ⟹
-        ∼φ.toOneSorted)) := by
+      ∼(∀' ((&(Fin.last (n + s)) : L.oneSorted.Term _).oneSortedSetFormula ⟹ ∼φ.toOneSorted)) := by
   rw [exS_def, toOneSorted_not, toOneSorted_allS, toOneSorted_not]
 @[simp] theorem BoundedFormula.toOneSorted_top :
     (⊤ : BoundedFormula L α β n s).toOneSorted = ⊤ := BoundedFormula.toOneSortedAux_top
@@ -526,8 +509,8 @@ section SentenceToOneSortedSimp
 
 variable {L : FirstOrder.Language.{u, v}}
 
-@[simp] theorem Sentence.toOneSorted_falsum : Sentence.toOneSorted (.falsum : Sentence L) = ⊥ :=
-  (rfl)
+@[simp] theorem Sentence.toOneSorted_falsum :
+    Sentence.toOneSorted (.falsum : Sentence L) = ⊥ := (rfl)
 @[simp] theorem Sentence.toOneSorted_bot : Sentence.toOneSorted (⊥ : Sentence L) = ⊥ := (rfl)
 @[simp] theorem Sentence.toOneSorted_equal (t₁ t₂ : L.Term (Empty ⊕ Fin 0)) :
     Sentence.toOneSorted (t₁ =' t₂ : Sentence L) =
@@ -551,20 +534,20 @@ variable {L : FirstOrder.Language.{u, v}}
     Sentence.toOneSorted (∀ⁿ φ) =
       ∀' ((&0 : L.oneSorted.Term _).oneSortedNumFormula ⟹
         φ.toOneSortedAux id id (fun _ => 0) Fin.elim0) := by
-  rw [Sentence.toOneSorted_def, BoundedFormula.toOneSortedAux_allN]
-  have hS : (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0) : Fin 0 → Fin 1) = Fin.elim0 :=
-    funext fun i => i.elim0
-  rw [show Fin.snoc (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0)) (Fin.last 0) =
-    (fun _ : Fin 1 => (0 : Fin 1)) from funext fun i => by rw [Fin.eq_zero i]; rfl, hS]; rfl
+  rw [Sentence.toOneSorted_def, BoundedFormula.toOneSortedAux_allN,
+    show Fin.snoc (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0)) (Fin.last 0) =
+      (fun _ : Fin 1 => (0 : Fin 1)) from funext fun i => by rw [Fin.eq_zero i]; rfl,
+    show (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0) : Fin 0 → Fin 1) = Fin.elim0 from
+      funext fun i => i.elim0]; rfl
 @[simp] theorem Sentence.toOneSorted_allS (φ : BareFormula L 0 1) :
     Sentence.toOneSorted (∀ˢ φ) =
       ∀' ((&0 : L.oneSorted.Term _).oneSortedSetFormula ⟹
         φ.toOneSortedAux id id Fin.elim0 (fun _ => 0)) := by
-  rw [Sentence.toOneSorted_def, BoundedFormula.toOneSortedAux_allS]
-  have hN : (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0) : Fin 0 → Fin 1) = Fin.elim0 :=
-    funext fun i => i.elim0
-  rw [show Fin.snoc (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0)) (Fin.last 0) =
-    (fun _ : Fin 1 => (0 : Fin 1)) from funext fun i => by rw [Fin.eq_zero i]; rfl, hN]; rfl
+  rw [Sentence.toOneSorted_def, BoundedFormula.toOneSortedAux_allS,
+    show Fin.snoc (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0)) (Fin.last 0) =
+      (fun _ : Fin 1 => (0 : Fin 1)) from funext fun i => by rw [Fin.eq_zero i]; rfl,
+    show (Fin.castSucc ∘ (Fin.elim0 : Fin 0 → Fin 0) : Fin 0 → Fin 1) = Fin.elim0 from
+      funext fun i => i.elim0]; rfl
 @[simp] theorem Sentence.toOneSorted_exN (φ : BareFormula L 1 0) :
     Sentence.toOneSorted (∃ⁿ φ) =
       ∼(∀' ((&0 : L.oneSorted.Term _).oneSortedNumFormula ⟹
@@ -582,7 +565,6 @@ variable {L : FirstOrder.Language.{u, v}}
 @[simp] theorem Sentence.toOneSorted_inf (φ ψ : Sentence L) :
     Sentence.toOneSorted (φ ⊓ ψ) = Sentence.toOneSorted φ ⊓ Sentence.toOneSorted ψ :=
   BoundedFormula.toOneSortedAux_inf φ ψ
-
 @[simp] theorem Sentence.toOneSorted_sup (φ ψ : Sentence L) :
     Sentence.toOneSorted (φ ⊔ ψ) = Sentence.toOneSorted φ ⊔ Sentence.toOneSorted ψ :=
   BoundedFormula.toOneSortedAux_sup φ ψ
@@ -594,33 +576,36 @@ end SentenceToOneSortedSimp
 
 /-- Translate a second-order theory into the one-sorted theory consisting of `L.oneSortedSortTheory`
 together with the translations of all sentences in `T`. -/
-def Theory.toOneSorted {L : FirstOrder.Language.{u, v}} (T : Theory L) :
-    L.oneSorted.Theory :=
+def Theory.toOneSorted {L : FirstOrder.Language.{u, v}} (T : Theory L) : L.oneSorted.Theory :=
   L.oneSortedSortTheory ∪ Sentence.toOneSorted '' T
 
-theorem Theory.mem_toOneSorted_iff {L : FirstOrder.Language.{u, v}} {T : Theory L}
-    {ψ : L.oneSorted.Sentence} :
+section TheoryToOneSorted
+
+variable {L : FirstOrder.Language.{u, v}}
+
+theorem Theory.mem_toOneSorted_iff {T : Theory L} {ψ : L.oneSorted.Sentence} :
     ψ ∈ T.toOneSorted ↔ ψ ∈ L.oneSortedSortTheory ∨ ∃ φ ∈ T, φ.toOneSorted = ψ := (Iff.rfl)
-theorem Theory.oneSortedSortTheory_subset_toOneSorted {L : FirstOrder.Language.{u, v}}
-    (T : Theory L) : L.oneSortedSortTheory ⊆ T.toOneSorted :=
-  Set.subset_union_left
+theorem Theory.oneSortedSortTheory_subset_toOneSorted (T : Theory L) :
+    L.oneSortedSortTheory ⊆ T.toOneSorted := Set.subset_union_left
+@[simp] theorem Theory.toOneSorted_insert (φ : Sentence L) (T : Theory L) :
+    (insert φ T).toOneSorted = insert φ.toOneSorted T.toOneSorted := by
+  ext ψ; simp [Theory.toOneSorted, or_left_comm]
+@[simp] theorem Theory.toOneSorted_union (T₁ T₂ : Theory L) :
+    (T₁ ∪ T₂).toOneSorted = T₁.toOneSorted ∪ T₂.toOneSorted := by
+  ext ψ; simp only [Theory.toOneSorted, Set.mem_union, Set.image_union]; tauto
+
+end TheoryToOneSorted
+
 @[simp] theorem Theory.toOneSorted_empty (L : FirstOrder.Language.{u, v}) :
     (∅ : Theory L).toOneSorted = L.oneSortedSortTheory := by
   simp [Theory.toOneSorted]
-@[simp] theorem Theory.toOneSorted_insert {L : FirstOrder.Language.{u, v}} (φ : Sentence L)
-    (T : Theory L) :
-    (insert φ T).toOneSorted = insert φ.toOneSorted T.toOneSorted := by
-  ext ψ; simp [Theory.toOneSorted, or_left_comm]
-@[simp] theorem Theory.toOneSorted_union {L : FirstOrder.Language.{u, v}} (T₁ T₂ : Theory L) :
-    (T₁ ∪ T₂).toOneSorted = T₁.toOneSorted ∪ T₂.toOneSorted := by
-  ext ψ
-  simp only [Theory.toOneSorted, Set.mem_union, Set.image_union]
-  tauto
 
-private theorem realize_onTerm_relabel_sumInl {L : FirstOrder.Language.{u, v}}
-    {A : Type w₁} [L.oneSorted.Structure A] [L.Structure A]
-    [(LHom.sumInl : L →ᴸ L.oneSorted).IsExpansionOn A]
-    {N : Type w₂} [L.Structure N] (emb : N ↪[L] A)
+section RealizeAux
+
+variable {L : FirstOrder.Language.{u, v}} {A : Type w₁} [L.oneSorted.Structure A] [L.Structure A]
+  [(LHom.sumInl : L →ᴸ L.oneSorted).IsExpansionOn A] {N : Type w₂} [L.Structure N]
+
+private theorem realize_onTerm_relabel_sumInl (emb : N ↪[L] A)
     {α : Type u'} {γ : Type u''} {n k : ℕ} {ρFreeN : α → γ} {ρN : Fin n → Fin k}
     {w : γ → A} {zs : Fin k → A} {v : α → N} {xs : Fin n → N}
     (hfreeN : w ∘ ρFreeN = emb ∘ v) (hbdN : zs ∘ ρN = emb ∘ xs) (t : L.Term (α ⊕ Fin n)) :
@@ -633,10 +618,7 @@ private theorem realize_onTerm_relabel_sumInl {L : FirstOrder.Language.{u, v}}
 
 /-- General satisfaction correspondence for `BoundedFormula.toOneSortedAux` with respect to an
 arbitrary `L`-embedding into the number sort and a map into the set sort. -/
-theorem BoundedFormula.realize_toOneSortedAux {L : FirstOrder.Language.{u, v}}
-    {A : Type w₁} [L.oneSorted.Structure A] [L.Structure A]
-    [(LHom.sumInl : L →ᴸ L.oneSorted).IsExpansionOn A]
-    {N : Type w₂} [L.Structure N] {M : Model N}
+theorem BoundedFormula.realize_toOneSortedAux {M : Model N}
     (eN : N ↪[L] A) (eS : CodedSet M → A)
     (heN_range : ∀ a : A, L.OneSortedIsNum A a ↔ ∃ x : N, eN x = a)
     (heS_range : ∀ a : A, L.OneSortedIsSet A a ↔ ∃ X : CodedSet M, eS X = a)
@@ -696,6 +678,41 @@ theorem BoundedFormula.realize_toOneSortedAux {L : FirstOrder.Language.{u, v}}
     exact ⟨fun h X => (hih X).mp (h (eS X) ((heS_range (eS X)).mpr ⟨X, rfl⟩)),
       fun h a ha => let ⟨X, hX⟩ := (heS_range a).mp ha; hX ▸ (hih X).mpr (h X)⟩
 
+/-- General sentence satisfaction correspondence for `Sentence.toOneSorted` with respect to an
+arbitrary `L`-embedding into the number sort and a map into the set sort. -/
+theorem Sentence.realize_toOneSorted {M : SecondOrder.Model N}
+    (eN : N ↪[L] A) (eS : CodedSet M → A)
+    (heN_range : ∀ a : A, L.OneSortedIsNum A a ↔ ∃ x : N, eN x = a)
+    (heS_range : ∀ a : A, L.OneSortedIsSet A a ↔ ∃ X : CodedSet M, eS X = a)
+    (he_mem : ∀ x X, L.OneSortedIsMem A (eN x) (eS X) ↔ x ∈ X)
+    (φ : Sentence L) :
+    FirstOrder.Language.Sentence.Realize A φ.toOneSorted ↔ Sentence.Realize M φ := by
+  rw [Sentence.realize_def, FirstOrder.Language.Sentence.Realize,
+    FirstOrder.Language.Formula.Realize,
+    Subsingleton.elim (default : Fin 0 → A) Fin.elim0,
+    Subsingleton.elim (default : Empty → A) Empty.elim]
+  exact BoundedFormula.realize_toOneSortedAux eN eS heN_range heS_range he_mem
+    id id Fin.elim0 Fin.elim0 Empty.elim Fin.elim0 Empty.elim Fin.elim0 Empty.elim Fin.elim0
+    (funext fun a => a.elim) (funext fun a => a.elim)
+    (funext fun i => i.elim0) (funext fun i => i.elim0) φ
+
+/-- General theory satisfaction correspondence for `Theory.toOneSorted` when `A` models
+`L.oneSortedSortTheory`. -/
+theorem Theory.model_toOneSorted_iff [FirstOrder.Language.Theory.Model A L.oneSortedSortTheory]
+    {M : SecondOrder.Model N} (eN : N ↪[L] A) (eS : CodedSet M → A)
+    (heN_range : ∀ a : A, L.OneSortedIsNum A a ↔ ∃ x : N, eN x = a)
+    (heS_range : ∀ a : A, L.OneSortedIsSet A a ↔ ∃ X : CodedSet M, eS X = a)
+    (he_mem : ∀ x X, L.OneSortedIsMem A (eN x) (eS X) ↔ x ∈ X) (T : Theory L) :
+    FirstOrder.Language.Theory.Model A T.toOneSorted ↔
+      TauCeti.SecondOrder.Theory.Model M T := by
+  rw [Theory.toOneSorted, FirstOrder.Language.Theory.model_union_iff]
+  simp only [(inferInstance : FirstOrder.Language.Theory.Model A L.oneSortedSortTheory), true_and,
+    FirstOrder.Language.Theory.model_iff, Set.forall_mem_image,
+    Sentence.realize_toOneSorted eN eS heN_range heS_range he_mem,
+    TauCeti.SecondOrder.Theory.model_iff]
+
+end RealizeAux
+
 end Translation
 
 namespace OneSorted
@@ -722,9 +739,8 @@ fixed element of `N` outside the number sort (with relations false outside `Sum.
 Combined with `sumSortStructure` via `FirstOrder.Language.sumStructure`, this equips
 `N ⊕ CodedSet M` with its `L.oneSorted`-structure. -/
 noncomputable scoped instance sumLStructure (M : Model N) : L.Structure (N ⊕ CodedSet M) where
-  funMap {l} f xs := by
-    classical
-    exact if h : ∀ i, (xs i).isLeft then
+  funMap f xs :=
+    if h : ∀ i, (xs i).isLeft then
       Sum.inl (Structure.funMap (L := L) f fun i => (xs i).getLeft (h i))
     else
       Sum.inl (Classical.choice M.nonempty_carrier)
@@ -735,24 +751,29 @@ noncomputable scoped instance sumLStructure (M : Model N) : L.Structure (N ⊕ C
     L.OneSortedIsNum (N ⊕ CodedSet M) a ↔ a.isLeft := (Iff.rfl)
 @[simp] theorem oneSortedIsSet_sum_iff (M : Model N) (a : N ⊕ CodedSet M) :
     L.OneSortedIsSet (N ⊕ CodedSet M) a ↔ a.isRight := (Iff.rfl)
-@[simp] theorem oneSortedIsMem_sum_inl_inr_iff (M : Model N) (x : N) (X : CodedSet M) :
-    L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inl x) (Sum.inr X) ↔ x ∈ X := (Iff.rfl)
-@[simp] theorem not_oneSortedIsMem_sum_inr_left (M : Model N) (X : CodedSet M)
-    (b : N ⊕ CodedSet M) :
-    ¬ L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inr X) b := by
-  change ¬ (match (Sum.inr X : N ⊕ CodedSet M), b with | .inl x, .inr Y => x ∈ Y | _, _ => False)
-  simp
-@[simp] theorem not_oneSortedIsMem_sum_inl_right (M : Model N) (a : N ⊕ CodedSet M) (x : N) :
-    ¬ L.OneSortedIsMem (N ⊕ CodedSet M) a (Sum.inl x) := by
-  cases a <;> · change ¬ False; simp
 theorem oneSortedIsMem_sum_iff (M : Model N) (a b : N ⊕ CodedSet M) :
     L.OneSortedIsMem (N ⊕ CodedSet M) a b ↔
       ∃ (x : N) (X : CodedSet M), a = Sum.inl x ∧ b = Sum.inr X ∧ x ∈ X := by
-  cases a <;> cases b <;> simp
+  rw [oneSortedIsMem_def, oneSortedMemRel_def]
+  have h := LHom.map_onRelation (ϕ := (LHom.sumInr : sortLanguage →ᴸ L.oneSorted))
+    (R := (SortRel.mem : sortLanguage.Relations 2)) ![a, b]
+  dsimp only [LHom.sumInr] at h
+  rw [h]
+  cases a <;> cases b <;> simp [Structure.RelMap]
+@[simp] theorem oneSortedIsMem_sum_inl_inr_iff (M : Model N) (x : N) (X : CodedSet M) :
+    L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inl x) (Sum.inr X) ↔ x ∈ X := by
+  simp [oneSortedIsMem_sum_iff]
+@[simp] theorem not_oneSortedIsMem_sum_inr_left (M : Model N) (X : CodedSet M)
+    (b : N ⊕ CodedSet M) :
+    ¬ L.OneSortedIsMem (N ⊕ CodedSet M) (Sum.inr X) b := by
+  simp [oneSortedIsMem_sum_iff]
+@[simp] theorem not_oneSortedIsMem_sum_inl_right (M : Model N) (a : N ⊕ CodedSet M) (x : N) :
+    ¬ L.OneSortedIsMem (N ⊕ CodedSet M) a (Sum.inl x) := by
+  simp [oneSortedIsMem_sum_iff]
 @[simp] theorem funMap_sum_inl (M : Model N) {l : ℕ} (f : L.Functions l) (xs : Fin l → N) :
     Structure.funMap (L := L) (M := N ⊕ CodedSet M) f (Sum.inl ∘ xs) =
-      Sum.inl (Structure.funMap (L := L) f xs) := by
-  classical simp [Structure.funMap]
+      Sum.inl (Structure.funMap (L := L) f xs) :=
+  dite_eq_left (fun _ => rfl)
 theorem relMap_sum_iff (M : Model N) {l : ℕ} (R : L.Relations l) (ys : Fin l → N ⊕ CodedSet M) :
     Structure.RelMap (L := L) (M := N ⊕ CodedSet M) R ys ↔
       ∃ xs : Fin l → N, ys = Sum.inl ∘ xs ∧ Structure.RelMap (L := L) R xs := (Iff.rfl)
@@ -793,10 +814,12 @@ theorem model_oneSortedSortTheory_sum (M : Model N) :
         congr 1
         exact CodedSet.ext fun x => by
           simpa using hmem (Sum.inl x) (by simp)
-  · intro l f xs _
-    classical
-    simp only [oneSortedIsNum_sum_iff, Structure.funMap, Sum.elim_inl]
-    split_ifs <;> rfl
+  · intro l f xs hxs
+    have hxs' : ∀ i, (xs i).isLeft := fun i => (oneSortedIsNum_sum_iff M (xs i)).mp (hxs i)
+    have heq : xs = Sum.inl ∘ fun i => (xs i).getLeft (hxs' i) :=
+      funext fun i => (Sum.inl_getLeft (xs i) (hxs' i)).symm
+    rw [LHom.funMap_sumInl, heq, funMap_sum_inl]
+    simp
 
 end SumStructure
 
@@ -808,22 +831,15 @@ open scoped OneSorted
 
 variable {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Structure N] {M : SecondOrder.Model N}
 
-private theorem realize_toOneSortedAux_sum {α : Type u'} {β : Type v'} {γ : Type u''}
-    (ρFreeN : α → γ) (ρFreeS : β → γ)
-    {n s k : ℕ} (ρN : Fin n → Fin k) (ρS : Fin s → Fin k)
-    (w : γ → N ⊕ CodedSet M) (zs : Fin k → N ⊕ CodedSet M)
-    (v : α → N) (xs : Fin n → N) (V : β → CodedSet M) (Xs : Fin s → CodedSet M)
-    (hfreeN : w ∘ ρFreeN = Sum.inl ∘ v) (hfreeS : w ∘ ρFreeS = Sum.inr ∘ V)
-    (hbdN : zs ∘ ρN = Sum.inl ∘ xs) (hbdS : zs ∘ ρS = Sum.inr ∘ Xs)
-    (φ : BoundedFormula L α β n s) :
-    (φ.toOneSortedAux ρFreeN ρFreeS ρN ρS).Realize w zs ↔ φ.Realize M v xs V Xs :=
-  BoundedFormula.realize_toOneSortedAux (OneSorted.sumInlEmb (L := L) M) Sum.inr
-    (by simpa only [OneSorted.oneSortedIsNum_sum_iff, OneSorted.sumInlEmb_apply,
-      Set.mem_ofPred_eq, Set.mem_range] using
-      Set.ext_iff.mp (Set.range_inl (α := N) (β := CodedSet M)).symm)
-    (Set.ext_iff.mp (Set.range_inr (α := N) (β := CodedSet M)).symm)
-    (OneSorted.oneSortedIsMem_sum_inl_inr_iff M) ρFreeN ρFreeS ρN ρS w zs v xs V Xs
-    hfreeN hfreeS hbdN hbdS φ
+private theorem oneSortedIsNum_sum_range (M : Model N) (a : N ⊕ CodedSet M) :
+    L.OneSortedIsNum (N ⊕ CodedSet M) a ↔ ∃ x : N, OneSorted.sumInlEmb (L := L) M x = a := by
+  simpa only [OneSorted.oneSortedIsNum_sum_iff, OneSorted.sumInlEmb_apply,
+    Set.mem_ofPred_eq, Set.mem_range] using
+    Set.ext_iff.mp (Set.range_inl (α := N) (β := CodedSet M)).symm a
+
+private theorem oneSortedIsSet_sum_range (M : Model N) (a : N ⊕ CodedSet M) :
+    L.OneSortedIsSet (N ⊕ CodedSet M) a ↔ ∃ X : CodedSet M, Sum.inr X = a :=
+  Set.ext_iff.mp (Set.range_inr (α := N) (β := CodedSet M)).symm a
 
 /-- Realization of a translated bounded formula in `N ⊕ CodedSet M` agrees with second-order
 realization in `M`. -/
@@ -832,30 +848,28 @@ realization in `M`. -/
     (φ : BoundedFormula L α β n s) :
     φ.toOneSorted.Realize (Sum.elim (Sum.inl ∘ v) (Sum.inr ∘ V))
       (Fin.append (Sum.inl ∘ xs) (Sum.inr ∘ Xs)) ↔ φ.Realize M v xs V Xs :=
-  realize_toOneSortedAux_sum Sum.inl Sum.inr (Fin.castAdd s) (Fin.natAdd n)
+  BoundedFormula.realize_toOneSortedAux (OneSorted.sumInlEmb (L := L) M) Sum.inr
+    (oneSortedIsNum_sum_range M) (oneSortedIsSet_sum_range M)
+    (OneSorted.oneSortedIsMem_sum_inl_inr_iff M) Sum.inl Sum.inr (Fin.castAdd s) (Fin.natAdd n)
     _ _ v xs V Xs rfl rfl (funext (Fin.append_left _ _)) (funext (Fin.append_right _ _)) φ
 
 /-- Satisfaction of a translated sentence in `N ⊕ CodedSet M` agrees with satisfaction in `M`. -/
 @[simp] theorem Sentence.realize_toOneSorted_sum (φ : Sentence L) :
     FirstOrder.Language.Sentence.Realize (N ⊕ CodedSet M) φ.toOneSorted ↔
-      Sentence.Realize M φ := by
-  rw [Sentence.realize_def, FirstOrder.Language.Sentence.Realize,
-    FirstOrder.Language.Formula.Realize,
-    Subsingleton.elim (default : Fin 0 → N ⊕ CodedSet M) Fin.elim0,
-    Subsingleton.elim (default : Empty → N ⊕ CodedSet M) Empty.elim]
-  exact realize_toOneSortedAux_sum id id Fin.elim0 Fin.elim0
-    Empty.elim Fin.elim0 Empty.elim Fin.elim0 Empty.elim Fin.elim0
-    (funext fun a => a.elim) (funext fun a => a.elim)
-    (funext fun i => i.elim0) (funext fun i => i.elim0) φ
+      Sentence.Realize M φ :=
+  Sentence.realize_toOneSorted (OneSorted.sumInlEmb (L := L) M) Sum.inr
+    (oneSortedIsNum_sum_range M) (oneSortedIsSet_sum_range M)
+    (OneSorted.oneSortedIsMem_sum_inl_inr_iff M) φ
 
 /-- `N ⊕ CodedSet M` satisfies `T.toOneSorted` iff `M` satisfies `T`. -/
 @[simp] theorem Theory.model_toOneSorted_sum_iff (T : Theory L) :
     FirstOrder.Language.Theory.Model (N ⊕ CodedSet M) T.toOneSorted ↔
-      TauCeti.SecondOrder.Theory.Model M T := by
-  rw [Theory.toOneSorted, FirstOrder.Language.Theory.model_union_iff]
-  simp only [OneSorted.model_oneSortedSortTheory_sum M, true_and,
-    FirstOrder.Language.Theory.model_iff, Set.forall_mem_image,
-    Sentence.realize_toOneSorted_sum, TauCeti.SecondOrder.Theory.model_iff]
+      TauCeti.SecondOrder.Theory.Model M T :=
+  letI : FirstOrder.Language.Theory.Model (N ⊕ CodedSet M) L.oneSortedSortTheory :=
+    OneSorted.model_oneSortedSortTheory_sum M
+  Theory.model_toOneSorted_iff (OneSorted.sumInlEmb (L := L) M) Sum.inr
+    (oneSortedIsNum_sum_range M) (oneSortedIsSet_sum_range M)
+    (OneSorted.oneSortedIsMem_sum_inl_inr_iff M) T
 
 end ForwardSatisfaction
 
@@ -881,14 +895,12 @@ variable [Theory.Model A L.oneSortedSortTheory]
 
 /-- The number sort of a model `A` of `L.oneSortedSortTheory`, viewed as an `L`-substructure of the
 reduct `(LHom.sumInl : L →ᴸ L.oneSorted).reduct A`. -/
-@[expose] def oneSortedNumSubstructure :
+def oneSortedNumSubstructure :
     @Substructure L A ((LHom.sumInl : L →ᴸ L.oneSorted).reduct A) :=
   letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
   { carrier := {a : A | L.OneSortedIsNum A a}
     fun_mem := fun f xs hxs => by
-      change L.OneSortedIsNum A (Structure.funMap (L := L.oneSorted)
-        ((LHom.sumInl : L →ᴸ L.oneSorted).onFunction f) xs)
-      rw [LHom.sumInl_onFunction]
+      rw [← LHom.funMap_sumInl (L := L) (L' := TauCeti.SecondOrder.OneSorted.sortLanguage)]
       exact (model_oneSortedSortTheory_iff.mp inferInstance).2.2.2.2 f xs hxs }
 
 @[simp] theorem mem_oneSortedNumSubstructure_iff {a : A} :
@@ -896,9 +908,15 @@ reduct `(LHom.sumInl : L →ᴸ L.oneSorted).reduct A`. -/
 
 /-- The `L`-structure on the number sort `{a : A // L.OneSortedIsNum A a}` extracted from a model
 `A` of `L.oneSortedSortTheory`, induced from `(LHom.sumInl : L →ᴸ L.oneSorted).reduct A`. -/
-scoped instance oneSortedExtractStructure : L.Structure {a : A // L.OneSortedIsNum A a} :=
+@[instance_reducible]
+def oneSortedExtractStructure : L.Structure {a : A // L.OneSortedIsNum A a} :=
   letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
   Substructure.inducedStructure (S := L.oneSortedNumSubstructure A)
+
+scoped[TauCeti.SecondOrder.OneSorted] attribute [instance]
+  FirstOrder.Language.oneSortedExtractStructure
+
+open scoped TauCeti.SecondOrder.OneSorted
 
 @[simp] theorem coe_funMap_oneSortedExtractStructure {l : ℕ} (f : L.Functions l)
     (xs : Fin l → {a : A // L.OneSortedIsNum A a}) :
@@ -987,34 +1005,23 @@ open FirstOrder.Language
 
 section BackwardSatisfaction
 
-open scoped FirstOrder.Language
+open scoped OneSorted
 
 variable {L : FirstOrder.Language.{u, v}} {A : Type w}
   [L.oneSorted.Structure A] [FirstOrder.Language.Theory.Model A L.oneSortedSortTheory]
 
-private theorem realize_toOneSortedAux_extract {α : Type u'} {β : Type v'} {γ : Type u''}
-    (ρFreeN : α → γ) (ρFreeS : β → γ)
-    {n s k : ℕ} (ρN : Fin n → Fin k) (ρS : Fin s → Fin k)
-    (w : γ → A) (zs : Fin k → A)
-    (v : α → {a : A // L.OneSortedIsNum A a}) (xs : Fin n → {a : A // L.OneSortedIsNum A a})
-    (V : β → CodedSet (L.oneSortedExtractModel A))
-    (Xs : Fin s → CodedSet (L.oneSortedExtractModel A))
-    (hfreeN : w ∘ ρFreeN = Subtype.val ∘ v)
-    (hfreeS : w ∘ ρFreeS = (fun X => (L.oneSortedCodedSetEquivSetSort A X).val) ∘ V)
-    (hbdN : zs ∘ ρN = Subtype.val ∘ xs)
-    (hbdS : zs ∘ ρS = (fun X => (L.oneSortedCodedSetEquivSetSort A X).val) ∘ Xs)
-    (φ : BoundedFormula L α β n s) :
-    (φ.toOneSortedAux ρFreeN ρFreeS ρN ρS).Realize w zs ↔
-      φ.Realize (L.oneSortedExtractModel A) v xs V Xs := by
-  let : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
-  exact BoundedFormula.realize_toOneSortedAux (L.oneSortedNumSubstructure A).subtype
-    (fun X => (L.oneSortedCodedSetEquivSetSort A X).val)
-    (fun a => ⟨fun ha => ⟨⟨a, ha⟩, rfl⟩, fun ⟨x, hx⟩ => hx ▸ x.property⟩)
-    (Set.ext_iff.mp
-      ((EquivLike.range_comp Subtype.val (L.oneSortedCodedSetEquivSetSort A)).trans
-        (Subtype.range_val_subtype (p := L.OneSortedIsSet A))).symm)
-    (L.oneSortedIsMem_oneSortedCodedSetEquivSetSort_iff A)
-    ρFreeN ρFreeS ρN ρS w zs v xs V Xs hfreeN hfreeS hbdN hbdS φ
+private theorem oneSortedIsNum_extract_range (a : A) :
+    letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
+    L.OneSortedIsNum A a ↔ ∃ x : {a : A // L.OneSortedIsNum A a},
+      (L.oneSortedNumSubstructure A).subtype x = a :=
+  ⟨fun ha => ⟨⟨a, ha⟩, rfl⟩, fun ⟨x, hx⟩ => hx ▸ x.property⟩
+
+private theorem oneSortedIsSet_extract_range (a : A) :
+    L.OneSortedIsSet A a ↔ ∃ X : CodedSet (L.oneSortedExtractModel A),
+      (L.oneSortedCodedSetEquivSetSort A X).val = a :=
+  Set.ext_iff.mp
+    ((EquivLike.range_comp Subtype.val (L.oneSortedCodedSetEquivSetSort A)).trans
+      (Subtype.range_val_subtype (p := L.OneSortedIsSet A))).symm a
 
 /-- Realization of a translated bounded formula in `A ⊨ L.oneSortedSortTheory` agrees with
 second-order realization in the extracted model `L.oneSortedExtractModel A`. -/
@@ -1027,31 +1034,35 @@ second-order realization in the extracted model `L.oneSortedExtractModel A`. -/
       (Sum.elim (Subtype.val ∘ v) (fun b => (L.oneSortedCodedSetEquivSetSort A (V b)).val))
       (Fin.append (Subtype.val ∘ xs) (fun i => (L.oneSortedCodedSetEquivSetSort A (Xs i)).val)) ↔
       φ.Realize (L.oneSortedExtractModel A) v xs V Xs :=
-  realize_toOneSortedAux_extract Sum.inl Sum.inr (Fin.castAdd s) (Fin.natAdd n)
+  letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
+  BoundedFormula.realize_toOneSortedAux (L.oneSortedNumSubstructure A).subtype
+    (fun X => (L.oneSortedCodedSetEquivSetSort A X).val)
+    oneSortedIsNum_extract_range oneSortedIsSet_extract_range
+    (L.oneSortedIsMem_oneSortedCodedSetEquivSetSort_iff A)
+    Sum.inl Sum.inr (Fin.castAdd s) (Fin.natAdd n)
     _ _ v xs V Xs rfl rfl (funext (Fin.append_left _ _)) (funext (Fin.append_right _ _)) φ
 
 /-- Satisfaction of a translated sentence in `A ⊨ L.oneSortedSortTheory` agrees with satisfaction
 in the extracted model `L.oneSortedExtractModel A`. -/
 @[simp] theorem Sentence.realize_toOneSorted_extract (φ : Sentence L) :
     FirstOrder.Language.Sentence.Realize A φ.toOneSorted ↔
-      Sentence.Realize (L.oneSortedExtractModel A) φ := by
-  rw [Sentence.realize_def, FirstOrder.Language.Sentence.Realize,
-    FirstOrder.Language.Formula.Realize, Subsingleton.elim (default : Fin 0 → A) Fin.elim0,
-    Subsingleton.elim (default : Empty → A) Empty.elim]
-  exact realize_toOneSortedAux_extract id id Fin.elim0 Fin.elim0
-    Empty.elim Fin.elim0 Empty.elim Fin.elim0 Empty.elim Fin.elim0
-    (funext fun a => a.elim) (funext fun a => a.elim)
-    (funext fun i => i.elim0) (funext fun i => i.elim0) φ
+      Sentence.Realize (L.oneSortedExtractModel A) φ :=
+  letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
+  Sentence.realize_toOneSorted (L.oneSortedNumSubstructure A).subtype
+    (fun X => (L.oneSortedCodedSetEquivSetSort A X).val)
+    oneSortedIsNum_extract_range oneSortedIsSet_extract_range
+    (L.oneSortedIsMem_oneSortedCodedSetEquivSetSort_iff A) φ
 
 /-- A model `A` of `L.oneSortedSortTheory` satisfies `T.toOneSorted` iff the extracted model
 `L.oneSortedExtractModel A` satisfies `T`. -/
 @[simp] theorem Theory.model_toOneSorted_extract_iff (T : Theory L) :
     FirstOrder.Language.Theory.Model A T.toOneSorted ↔
-      TauCeti.SecondOrder.Theory.Model (L.oneSortedExtractModel A) T := by
-  rw [Theory.toOneSorted, FirstOrder.Language.Theory.model_union_iff]
-  simp only [(inferInstance : FirstOrder.Language.Theory.Model A L.oneSortedSortTheory), true_and,
-    FirstOrder.Language.Theory.model_iff, Set.forall_mem_image,
-    Sentence.realize_toOneSorted_extract, TauCeti.SecondOrder.Theory.model_iff]
+      TauCeti.SecondOrder.Theory.Model (L.oneSortedExtractModel A) T :=
+  letI : L.Structure A := (LHom.sumInl : L →ᴸ L.oneSorted).reduct A
+  Theory.model_toOneSorted_iff (L.oneSortedNumSubstructure A).subtype
+    (fun X => (L.oneSortedCodedSetEquivSetSort A X).val)
+    oneSortedIsNum_extract_range oneSortedIsSet_extract_range
+    (L.oneSortedIsMem_oneSortedCodedSetEquivSetSort_iff A) T
 
 end BackwardSatisfaction
 
@@ -1061,7 +1072,7 @@ open scoped Cardinal FirstOrder TauCeti.SecondOrder
 
 section ExtractHelper
 
-open scoped OneSorted FirstOrder.Language
+open scoped OneSorted
 
 private theorem extract_of_elementaryEmbedding {L : FirstOrder.Language.{u, v}}
     {N : Type w₁} [L.Structure N] (M : Model N)
@@ -1126,7 +1137,7 @@ theorem Theory.Model.isSatisfiable_toOneSorted {L : FirstOrder.Language.{u, v}} 
 satisfiable. -/
 theorem Theory.isSatisfiable_toOneSorted_iff {L : FirstOrder.Language.{u, v}} (T : Theory L) :
     T.toOneSorted.IsSatisfiable ↔ T.IsSatisfiable := by
-  open scoped FirstOrder.Language in
+  open scoped OneSorted in
   rw [Theory.isSatisfiable_def]
   constructor
   · rintro ⟨A⟩
@@ -1138,7 +1149,7 @@ theorem Theory.isSatisfiable_toOneSorted_iff {L : FirstOrder.Language.{u, v}} (T
     exact hM.isSatisfiable_toOneSorted
 
 /-- Any extensional model `M ⊨ T` in an arbitrary universe `w` witnesses `T.IsSatisfiable` in the
-minimal universe `max u v` (via downward Löwenheim–Skolem on the one-sorted translation). -/
+minimal universe `max u v`. -/
 theorem Theory.Model.isSatisfiable {L : FirstOrder.Language.{u, v}} {N : Type w} [L.Structure N]
     {M : SecondOrder.Model N} {T : Theory L} (hM : M ⊨ T) : T.IsSatisfiable :=
   (Theory.isSatisfiable_toOneSorted_iff T).mp hM.isSatisfiable_toOneSorted
@@ -1181,7 +1192,7 @@ theorem Model.exists_elementaryEmbedding_card_eq_of_le {L : FirstOrder.Language.
     (hM : Cardinal.lift.{w₁} κ ≤ Cardinal.lift.{w₂} #(N ⊕ CodedSet M)) :
     ∃ (N' : Type w₂) (_ : L.Structure N') (M' : Model N'),
       Nonempty (ElementaryEmbedding L M' M) ∧ #(N' ⊕ CodedSet M') = κ := by
-  open scoped OneSorted FirstOrder.Language in
+  open scoped OneSorted in
   obtain ⟨A, ⟨f⟩, hA⟩ :=
     FirstOrder.Language.exists_elementaryEmbedding_card_eq_of_le L.oneSorted
       (N ⊕ CodedSet M) κ hκ (L.card_oneSorted_le_of_aleph0_le hκ hL) hM
@@ -1200,7 +1211,7 @@ theorem Model.exists_countable_elementaryEmbedding {L : FirstOrder.Language.{u, 
       Countable N' ∧ Countable (CodedSet M') ∧ Nonempty (ElementaryEmbedding L M' M) := by
   classical
   by_cases hfin : Finite (N ⊕ CodedSet M)
-  · open scoped OneSorted FirstOrder.Language in
+  · open scoped OneSorted in
     have : Countable (N ⊕ CodedSet M) := Finite.to_countable
     have : Small.{0} (N ⊕ CodedSet M) := Countable.toSmall _
     let e := equivShrink.{0} (N ⊕ CodedSet M)
