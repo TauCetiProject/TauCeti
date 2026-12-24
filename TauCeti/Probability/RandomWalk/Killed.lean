@@ -10,6 +10,7 @@ public import TauCeti.Data.Nat.RevPrefix
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Kernel.Composition.Power
+public import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.ProductMeasure
 
@@ -111,6 +112,13 @@ increments. -/
 theorem position_succ' (x : ℝ) (n : ℕ) (w : ℕ → ℝ) :
     position (x + w 0) n (fun i ↦ w (i + 1)) = position x (n + 1) w := by
   simp [position_eq_add_sum, Finset.sum_range_succ', add_assoc, add_comm (w 0)]
+
+/-- The displacement of the walk over the `n` steps after time `m` is the position at time `n` of
+the walk started at zero whose increments are those from time `m` on. -/
+theorem position_add_sub_position (x : ℝ) (m n : ℕ) (w : ℕ → ℝ) :
+    position x (m + n) w - position x m w = position 0 n ((shift ℝ)^[m] w) := by
+  simp only [position_eq_add_sum, sum_range_add_eq_add_sum_shift_iterate]
+  ring
 
 /-- The position is jointly measurable in the start and the increments. -/
 @[fun_prop]
