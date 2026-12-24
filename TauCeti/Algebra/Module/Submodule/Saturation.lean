@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Index
+public import Mathlib.RingTheory.Spectrum.Maximal.Defs
+import TauCeti.Algebra.Module.Submodule.LocalGlobal
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -26,6 +28,7 @@ submonoid `M : Submonoid R`, the saturation `saturation M P` consists of all `x 
 ## Main results
 
 * `Submodule.mem_saturation_iff`: `x ∈ saturation M P ↔ ∃ r ∈ M, r • x ∈ P`.
+* `Submodule.iInf_saturation_primeCompl`: recovery from saturations at maximal ideals.
 * `Submodule.isClosed_saturation_iff`: the closed submodules of `saturation M` are those closed
   under cancelling scalar multiplication by elements of `M`.
 * `Submodule.saturation_mono_left`: monotonicity in `M`.
@@ -189,6 +192,14 @@ theorem saturation_induction {P : Submodule R X} {s : Set R} {motive : X → Pro
   induction hr using Submonoid.closure_induction_right generalizing x with
   | one => exact h₀ x (by simpa using hrx)
   | mul_right _ _ t ht ih => exact h₁ t ht x (ih (by simpa [mul_smul] using hrx))
+
+/-- A submodule can be recovered by intersecting its saturations at maximal ideals. -/
+theorem iInf_saturation_primeCompl (B : Submodule R X) :
+    (⨅ p : MaximalSpectrum R, saturation p.asIdeal.primeCompl B) = B := by
+  refine le_antisymm ?_ (le_iInf fun _ ↦ (saturation _).le_closure _)
+  intro x hx
+  exact mem_of_forall_maximal_exists_smul_mem B x fun q hq ↦
+    mem_saturation_iff.mp ((mem_iInf _).mp hx ⟨q, hq⟩)
 
 end CommSemiring
 
