@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.CircleMethod.PrimeExpSum
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # The three-primes counts and their integral representation
@@ -74,24 +75,13 @@ theorem threePrimeCount_def (N : ℕ) :
 
 /-! ### The weighted count -/
 
-/-- Summing over the third entry `c` of a triple of positive integers with `a + b + c = N` leaves
-the term at `c = N - a - b`, which is present exactly when `a + b < N`. -/
-private theorem sum_Icc_ite_add_eq {M : Type*} [AddCommMonoid M] (N a b : ℕ) (g : ℕ → M) :
-    ∑ c ∈ Icc 1 N, (if a + b + c = N then g c else 0) =
-      if a + b < N then g (N - a - b) else 0 := by
-  split_ifs with h
-  · rw [sum_eq_single (N - a - b) (fun c _ hc ↦ ite_eq_right (by omega))
-      (fun hmem ↦ absurd (mem_Icc.2 ⟨by omega, by omega⟩) hmem)]
-    exact ite_eq_left (by omega)
-  · exact sum_eq_zero fun c hc ↦ ite_eq_right (by have := (mem_Icc.1 hc).1; omega)
-
 /-- `r(N)` is the sum of `Λ(n₁) Λ(n₂) Λ(n₃)` over the ordered triples of positive integers with
 `n₁ + n₂ + n₃ = N`. -/
 theorem threePrimeWeight_eq_sum_filter (N : ℕ) :
     threePrimeWeight N =
       ∑ x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N with x.1 + x.2.1 + x.2.2 = N,
         Λ x.1 * Λ x.2.1 * Λ x.2.2 := by
-  simp only [threePrimeWeight_def, sum_filter, sum_product, sum_Icc_ite_add_eq]
+  simp only [threePrimeWeight_def, sum_filter, sum_product, Finset.Nat.sum_Icc_ite_add_eq]
 
 theorem threePrimeWeight_nonneg (N : ℕ) : 0 ≤ threePrimeWeight N := by
   rw [threePrimeWeight_def]
@@ -144,27 +134,14 @@ theorem threePrimeCount_eq_card (N : ℕ) :
       #{x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N |
         x.1.Prime ∧ x.2.1.Prime ∧ x.2.2.Prime ∧ x.1 + x.2.1 + x.2.2 = N} := by
   rw [threePrimeCount_def]
-  refine card_nbij' (fun x ↦ (x.1, x.2, N - x.1 - x.2)) (fun x ↦ (x.1, x.2.1)) ?_ ?_ ?_ ?_
-  · rintro ⟨a, b⟩ h
-    simp only [coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at h ⊢
-    obtain ⟨-, ha, hb, hlt, hc⟩ := h
-    have := ha.two_le
-    have := hb.two_le
-    exact ⟨⟨by omega, by omega, by omega⟩, ha, hb, hc, by omega⟩
-  · rintro ⟨a, b, c⟩ h
-    simp only [coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at h ⊢
-    obtain ⟨-, ha, hb, hc, rfl⟩ := h
-    have := ha.two_le
-    have := hb.two_le
-    have := hc.two_le
-    exact ⟨⟨by omega, by omega⟩, ha, hb, by omega, by rwa [show a + b + c - a - b = c by omega]⟩
-  · rintro ⟨a, b⟩ -
-    rfl
-  · rintro ⟨a, b, c⟩ h
-    simp only [coe_filter, mem_product, mem_Icc, Set.mem_ofPred_eq] at h
-    obtain ⟨-, -, -, -, rfl⟩ := h
-    simp only [Prod.mk.injEq, true_and]
-    omega
+  simp only [card_filter, sum_product]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
+  rw [sum_congr rfl fun c _ ↦ show (if a.Prime ∧ b.Prime ∧ c.Prime ∧ a + b + c = N then 1 else 0) =
+      if a + b + c = N then (if a.Prime ∧ b.Prime ∧ c.Prime then 1 else 0) else 0 by
+    rw [← ite_and]
+    exact if_congr (by tauto) rfl rfl,
+    Finset.Nat.sum_Icc_ite_add_eq, ← ite_and]
+  exact if_congr (by tauto) rfl rfl
 
 /-- `R(N) > 0` exactly when `N` is a sum of three primes. -/
 theorem threePrimeCount_pos_iff {N : ℕ} :

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -47,6 +48,8 @@ equations of a formal inverse, the first part is `e`.
   `a + b + c = n`.
 * `Finset.Nat.prod_antidiagonal_prod_antidiagonal_fst_swap`: commutativity of the last two indices
   of a product over the triples `(a + b) + c = n`.
+* `Finset.Nat.sum_Icc_ite_add_eq`: the sum over `c ∈ [1, N]` of the terms with `a + b + c = N`
+  as the term at `c = N - a - b`.
 * `Finset.Nat.sum_antidiagonal_mul`: a sum over `i + j = n k` supported on `n ∣ i` as a sum over
   `i + j = k`.
 * `Finset.Nat.sum_antidiagonal_eq_sum_range_two_mul`: a sum over `i + j = n` supported on even `j`
@@ -111,6 +114,17 @@ theorem prod_antidiagonal_prod_antidiagonal_fst_swap [CommMonoid M] (n : ℕ) (f
   rw [prod_antidiagonal_prod_antidiagonal_fst n f,
     prod_antidiagonal_prod_antidiagonal_fst n fun a b c ↦ f a c b]
   exact (prod_antidiagonal_prod_antidiagonal_swap n f).symm
+
+/-- Summing over the third entry `c` of a triple of positive integers with `a + b + c = N` leaves
+the term at `c = N - a - b`, which is present exactly when `a + b < N`. -/
+theorem sum_Icc_ite_add_eq [AddCommMonoid M] (N a b : ℕ) (g : ℕ → M) :
+    ∑ c ∈ Icc 1 N, (if a + b + c = N then g c else 0) =
+      if a + b < N then g (N - a - b) else 0 := by
+  split_ifs with h
+  · rw [sum_eq_single (N - a - b) (fun c _ hc ↦ ite_eq_right (by omega))
+      (fun hmem ↦ absurd (mem_Icc.2 ⟨by omega, by omega⟩) hmem)]
+    exact ite_eq_left (by omega)
+  · exact sum_eq_zero fun c hc ↦ ite_eq_right (by have := (mem_Icc.1 hc).1; omega)
 
 /-- **A sum over `i + j = n k` whose terms vanish unless `n ∣ i`** is the sum over `i + j = k` of
 the terms at `(n i, n j)`. -/
