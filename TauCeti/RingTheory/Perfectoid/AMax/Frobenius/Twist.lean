@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.Perfectoid.FontaineTheta
 import TauCeti.RingTheory.Perfectoid.Untilt
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
@@ -27,7 +26,7 @@ in `A_max`. In particular, `frobeniusTwistHom p ε k` sends `ξ` into `(p)` and 
 `(p ^ (k + 1))` (hence into `(p ^ 3)` once `2 ≤ k`). When `S = PreTilt A p` for a `p`-adically
 complete ring `A` with `¬IsUnit (p : A)` and Fontaine's map `θ : W(A♭) →+* A` surjective with
 `ker θ ≤ (ξ)`, the composite `W(A♭) → A_max → A_max ⧸ factorialDvdPowIdeal (A_max)` factors
-uniquely through `θ` (`WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta`). If
+uniquely through `θ` (`TauCeti.toQuotFactorialDvdPowIdealOfFontaineTheta`). If
 moreover `A` is integral perfectoid, then for any `y : A` with `p ∣ y ^ N` this quotient map
 kills `y` whenever `N ≤ p ^ k`.
 
@@ -44,8 +43,9 @@ kills `y` whenever `N ≤ p ^ k`.
   `frobeniusTwistHom p ε k`.
 * `TauCeti.Perfectoid.AMax.natCast_pow_dvd_frobeniusTwistHom_mu`: `p ^ (k + 1)` divides the image
   of `μ` under `frobeniusTwistHom p ε k`.
-* `TauCeti.Perfectoid.AMax.toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero`:
-  for integral perfectoid `A`, if `p ∣ y ^ N` and `N ≤ p ^ k`, then the map
+* `toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero_of_dvd_pow` (in the
+  namespace `TauCeti.Perfectoid.AMax`): for integral perfectoid `A`, if `p ∣ y ^ N` and
+  `N ≤ p ^ k`, then the map
   `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by `frobeniusTwistHom p ε k` kills `y`.
 
 ## Provenance
@@ -172,36 +172,26 @@ variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A
 /-- If `A` is integral perfectoid, `ker θ ≤ (ξ)`, and `p ∣ y ^ N` in `A`, then the map
 `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by `frobeniusTwistHom p ε k` kills `y`
 whenever `N ≤ p ^ k`. -/
-theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero
+theorem toQuotFactorialDvdPowIdealOfFontaineTheta_frobeniusTwistHom_eq_zero_of_dvd_pow
     [IsIntegralPerfectoid p A] (k N : ℕ) (hk : N ≤ p ^ k)
     (hker : RingHom.ker (WittVector.fontaineTheta A p) ≤ Ideal.span {xi p ε})
     {y : A} (hy : (p : A) ∣ y ^ N) :
-    WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
-      IsIntegralPerfectoid.surjective_fontaineTheta hker
-      (natCast_dvd_frobeniusTwistHom_xi p ε k) y = 0 := by
-  -- `ξ₀♯ ∣ g₀♯ ∣ p` for a distinguished generator `g` of `ker θ`, which `ξ` divides.
-  have hξ₀ : ((xi p ε).coeff 0).untilt ∣ (p : A) := by
-    obtain ⟨g, -, hg⟩ := IsIntegralPerfectoid.exists_isDistinguished_ker_fontaineTheta_eq_span
-      (p := p) (A := A)
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hker (hg ▸ Ideal.mem_span_singleton_self g))
-    refine dvd_trans ⟨(c.coeff 0).untilt, ?_⟩
-      (IsIntegralPerfectoid.associated_untilt_coeff_zero hg).dvd
-    rw [hc, WittVector.mul_coeff_zero, map_mul]
-  -- Write `y = θ x`; then `y ≡ t♯` modulo `p` for `t = x₀`, and `p` dies in the quotient.
-  obtain ⟨x, rfl⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) y
-  set t := x.coeff 0
-  have hpt : (p : A) ∣ WittVector.fontaineTheta A p x - t.untilt :=
-    WittVector.natCast_dvd_fontaineTheta_sub_untilt x
+    toQuotFactorialDvdPowIdealOfFontaineTheta p (frobeniusTwistHom p ε k)
+      IsIntegralPerfectoid.surjective_fontaineTheta
+      (ker_fontaineTheta_le_comap_factorialDvdPowIdeal _ hker
+        (natCast_dvd_frobeniusTwistHom_xi p ε k)) y = 0 := by
+  have hξ₀ := IsIntegralPerfectoid.untilt_coeff_zero_dvd_natCast hker
+  -- `y ≡ t♯` modulo `p` for some `t`, and `p` dies in the quotient.
+  obtain ⟨t, hpt⟩ := IsIntegralPerfectoid.exists_natCast_dvd_sub_untilt (p := p) y
   have hyt : (p : A) ∣ t.untilt ^ N := by
     simpa only [sub_sub_cancel] using dvd_sub hy (hpt.trans (sub_dvd_pow_sub_pow _ _ N))
   have hp : (p : AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε)) = 0 := by
     simpa only [map_natCast] using
       TauCeti.mk_factorialDvdPowIdeal_eq_zero_of_natCast_dvd (dvd_refl (p : AMax p ε))
   obtain ⟨c, hc⟩ := hpt
-  rw [← sub_add_cancel (WittVector.fontaineTheta A p x) t.untilt, hc, map_add, map_mul,
-    map_natCast, hp, zero_mul, zero_add,
-    WittVector.toQuotFactorialDvdPowIdealOfFontaineTheta_untilt,
-    frobeniusTwistHom_teichmuller, ← map_pow, ← map_pow]
+  rw [← sub_add_cancel y t.untilt, hc, map_add, map_mul, map_natCast, hp, zero_mul, zero_add,
+    toQuotFactorialDvdPowIdealOfFontaineTheta_untilt, frobeniusTwistHom_teichmuller, ← map_pow,
+    ← map_pow]
   have hdvd_untilt : ((xi p ε).coeff 0).untilt ∣ (t ^ p ^ k).untilt := by
     rw [map_pow]
     exact hξ₀.trans (hyt.trans (pow_dvd_pow _ hk))
