@@ -244,15 +244,14 @@ theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] {μ : Γ →*
     P.coweightCoinvariantsMk μ
         ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
       P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ := by
-  obtain ⟨γ, rfl⟩ := hσ
-  let r' : P.coweightLattice := ⟨_, (μ γ).coweightEquiv_apply_mem_coweightLattice hr⟩
+  let r' : P.coweightLattice := ⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩
   -- The class of `σ⁻¹ r` is that of `r`.
   have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
-    rw [← P.coweightCoinvariantsMk_coweightLatticeHom μ γ r']
+    rw [← P.coweightCoinvariantsMk_coweightLatticeHom hσ r']
     exact congrArg _ (Subtype.ext (by simp [r']))
   have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
-    (x := ⟨_, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
-    (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan (μ γ) lam hr)
+    (x := ⟨_, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
+    (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan σ lam hr)
   rwa [map_sub, map_add, map_sub, hr', sub_self, add_zero, sub_eq_zero] at h
 
 variable {b σ} in

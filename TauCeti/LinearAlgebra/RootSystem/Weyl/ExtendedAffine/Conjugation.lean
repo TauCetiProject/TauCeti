@@ -189,6 +189,8 @@ theorem fundamentalAlcoveStabilizerToQuotient_conjFundamentalAlcoveStabilizer (�
       .ofAdd (P.coweightQuotientHom δ (P.fundamentalAlcoveStabilizerToQuotient b ω).toAdd) := by
   simp only [fundamentalAlcoveStabilizerToQuotient_apply, toAdd_ofAdd, coweightQuotientHom_mk,
     Base.conjFundamentalAlcoveStabilizer_apply_zero]
+  refine congrArg Multiplicative.ofAdd (congrArg Submodule.Quotient.mk (Subtype.ext ?_))
+  rw [coe_coweightLatticeHom_apply]
 
 end Alcove
 

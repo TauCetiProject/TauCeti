@@ -208,8 +208,7 @@ noncomputable def coweightQuotientHom : P.Aut →*
 @[simp]
 lemma coweightQuotientHom_mk (g : P.Aut) (x : P.coweightLattice) :
     P.coweightQuotientHom g (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk
-        ⟨g.coweightEquiv.symm x, g.coweightEquiv_symm_apply_mem_coweightLattice x.property⟩ :=
+      Submodule.Quotient.mk (P.coweightLatticeHom g x) :=
   (rfl)
 
 /-- **The Weyl group acts trivially on `P∨ / (P∨ ∩ Q∨)`**: it moves each coweight by an element
@@ -223,7 +222,7 @@ theorem weylGroup_le_ker_coweightQuotientHom : P.weylGroup ≤ P.coweightQuotien
   rw [coweightAffineHom_apply, LinearEquiv.coe_toAffineEquiv] at h
   rw [coweightQuotientHom_mk, FunLike.coe_one_eq_id, id, Submodule.Quotient.eq,
     Submodule.mem_comap]
-  simp only [Submodule.subtype_apply, Submodule.coe_sub, h]
+  simp only [Submodule.subtype_apply, Submodule.coe_sub, coe_coweightLatticeHom_apply, h]
   exact P.sub_mem_corootSpan_of_mem_closure_range_coreflection
     (Subgroup.subset_closure (mem_range_self i)) x.property
 

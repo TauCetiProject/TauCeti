@@ -91,14 +91,17 @@ representative. -/
 theorem coweightQuotientRepresentation_mk (γ : Γ) (x : P.coweightLattice) :
     P.coweightQuotientRepresentation μ γ (Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (P.coweightLatticeRepresentation μ γ x) := by
-  rw [coweightQuotientRepresentation_apply, coweightQuotientHom_mk]
-  exact congrArg _ <| Subtype.ext <| by
-    rw [coweightLatticeRepresentation_apply, coe_coweightLatticeHom_apply]
+  rw [coweightQuotientRepresentation_apply, coweightQuotientHom_mk,
+    coweightLatticeRepresentation_apply]
 
-/-- The action of `Γ` does not change the class of a coweight in the coinvariants. -/
+variable {μ} in
+/-- An automorphism `g` that is the action of an element of `Γ` does not change the class of a
+coweight in the coinvariants. -/
 @[simp]
-theorem coweightCoinvariantsMk_coweightLatticeHom (γ : Γ) (x : P.coweightLattice) :
-    P.coweightCoinvariantsMk μ (P.coweightLatticeHom (μ γ) x) = P.coweightCoinvariantsMk μ x := by
+theorem coweightCoinvariantsMk_coweightLatticeHom {g : P.Aut} (hg : g ∈ MonoidHom.mrange μ)
+    (x : P.coweightLattice) :
+    P.coweightCoinvariantsMk μ (P.coweightLatticeHom g x) = P.coweightCoinvariantsMk μ x := by
+  obtain ⟨γ, rfl⟩ := hg
   rw [← coweightLatticeRepresentation_apply, coweightCoinvariantsMk_apply,
     ← coweightQuotientRepresentation_mk, Coinvariants.mk_self_apply, coweightCoinvariantsMk_apply]
 
