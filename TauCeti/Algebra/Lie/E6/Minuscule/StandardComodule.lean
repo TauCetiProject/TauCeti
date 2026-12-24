@@ -42,7 +42,7 @@ simple-root elements then move a coordinate vector across the connected minuscul
 
 The corestriction and point-action interface follows
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule` and is adapted from
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`; the specialized point
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`; the specialized point
 identification uses `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.BaseChange`.
 The proof of simplicity follows the parallel type-`E₇` construction in
 `TauCeti.Algebra.Lie.E7.Minuscule.StandardComodule`.

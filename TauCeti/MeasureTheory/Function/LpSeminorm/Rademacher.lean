@@ -8,6 +8,9 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 public import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Data.Fin.Extend
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
@@ -273,9 +276,8 @@ theorem rademacherELpNorm_extend_zero {κ : Type*} [Fintype κ] (e : ι ↪ κ) 
     rademacherELpNorm (Function.extend e d 0) p μ = rademacherELpNorm d p μ := by
   have hsum (ε : κ → ℤˣ) (ω : Ω) :
       ∑ i, ε (e i) • d i ω = ∑ j, ε j • Function.extend e d 0 j ω := by
-    refine Fintype.sum_of_injective e e.injective _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
-    · simp [Function.extend_apply' _ _ _ hj]
-    · rw [e.injective.extend_apply]
+    simpa only [Finset.sum_apply, Pi.smul_apply] using
+      congrFun (e.injective.sum_smul_extend_zero ε d).symm ω
   simpa only [rademacherELpNorm_def, Finset.sum_fn, Pi.smul_apply, hsum] using
     eLpNorm_sum_units_smul_comp_embedding p e (fun f : Ω → E ↦ eLpNorm f p μ) d
 
@@ -284,13 +286,8 @@ unchanged, at every extended exponent. -/
 @[simp]
 theorem rademacherELpNorm_fin_cons_zero {n : ℕ} (d : Fin n → Ω → E) :
     rademacherELpNorm (Fin.cons 0 d) p μ = rademacherELpNorm d p μ := by
-  have hext : Function.extend (Fin.succEmb n) d 0 = Fin.cons 0 d := by
-    funext i
-    refine Fin.cases ?_ (fun j ↦ ?_) i
-    · simp [Function.extend_apply', Fin.coe_succEmb]
-    · simpa only [Fin.coe_succEmb, Fin.cons_succ] using
-        (Fin.succEmb n).injective.extend_apply d 0 j
-  rw [← hext, rademacherELpNorm_extend_zero]
+  simpa only [Fin.coe_succEmb, Fin.extend_succ, Pi.zero_apply] using
+    rademacherELpNorm_extend_zero d p μ (Fin.succEmb n)
 
 /-- In a real seminormed space, restricting a finite family along a coordinate embedding
 decreases its randomized seminorm for `1 ≤ p`, without any integrability or finiteness
@@ -413,14 +410,8 @@ theorem eLpNorm_sum_units_smul_comp_eq {κ : Type*} [Finite κ]
   let e : S ↪ ι := Function.Embedding.subtype _
   let f : S ↪ κ := ⟨fun i ↦ φ i, fun i j h ↦ Subtype.ext (hφ i.property j.property h)⟩
   have hs (a : ι → ℤˣ) : ∑ i : S, a i • y i = ∑ i, a i • y i := by
-    apply Fintype.sum_of_injective Subtype.val Subtype.val_injective
-    · intro i hi
-      have hy : y i = 0 := by
-        by_contra h
-        exact hi ⟨⟨i, h⟩, rfl⟩
-      simp [hy]
-    · intro i
-      rfl
+    exact Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun _ _ ↦ Finset.mem_univ _)
+      (fun i ↦ a i • y i) (fun i _ hi ↦ by simp [Function.notMem_support.mp hi])
   have h₁ := eLpNorm_sum_units_smul_comp_embedding p e id (fun i : S ↦ y i)
   have h₂ := eLpNorm_sum_units_smul_comp_embedding p f id (fun i : S ↦ y i)
   have hsum₁ (ε : ι → ℤˣ) : (∑ i : S, (ε ∘ e) i • y i) = ∑ i, ε i • y i := hs ε

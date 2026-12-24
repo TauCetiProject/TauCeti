@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Nuclear.Maximizers
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -39,6 +40,8 @@ orthogonality is `⟪Δ₁, Δ₂⟫_𝕜 = 0`).
 * `Matrix.exists_l2_opNorm_le_one_trace_conjTranspose_mul_eq_nuclear`,
   `Matrix.exists_nuclear_le_one_trace_conjTranspose_mul_eq_l2_opNorm`:
   attainment of matrix trace duality for both the nuclear norm and the `ℓ²` operator norm.
+* `Matrix.isGreatest_re_trace_conjTranspose_mul`: the nuclear norm is the greatest real trace
+  pairing over the operator-norm unit ball.
 * `Matrix.nuclear_toEuclideanLin_add_of_twoSidedOrthogonal`:
   `‖A + B‖₁ = ‖A‖₁ + ‖B‖₁` whenever `Aᴴ * B = 0` and `A * Bᴴ = 0`.
 * `Matrix.exists_lowRank_decomposition`:
@@ -144,6 +147,15 @@ theorem exists_nuclear_le_one_trace_conjTranspose_mul_eq_l2_opNorm (A : Matrix m
     exact hB_norm
   · rw [← trace_adjoint_comp_toEuclideanLin, toEuclideanLin.apply_symm_apply, hB_tr,
       opNorm_toEuclideanLin]
+
+/-- **Operator–nuclear trace duality for matrices**: the nuclear norm of `A` is the greatest real
+trace pairing `re (tr (Dᴴ A))` over matrices `D` of `ℓ²` operator norm at most one. -/
+theorem isGreatest_re_trace_conjTranspose_mul (A : Matrix m n 𝕜) :
+    IsGreatest {r : ℝ | ∃ D : Matrix m n 𝕜, ‖D‖ ≤ 1 ∧ RCLike.re (Dᴴ * A).trace = r}
+      (nuclear 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m) A.toEuclideanLin) := by
+  simpa only [(toEuclideanLin (m := m) (n := n) (𝕜 := 𝕜)).surjective.exists,
+    opNorm_toEuclideanLin, trace_adjoint_comp_toEuclideanLin] using
+    A.toEuclideanLin.isGreatest_re_trace_adjoint_comp
 
 end TraceDuality
 

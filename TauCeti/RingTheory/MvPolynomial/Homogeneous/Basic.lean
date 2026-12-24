@@ -48,14 +48,17 @@ this to the dehomogenization `F(X, 1)`), `hp.homogeneousComponent_mul_right` rec
 multiplying on the right by a homogeneous polynomial of degree `d` shifts homogeneous components
 by `d`, and `hp.not_dvd_X` records that without zero divisors a homogeneous polynomial of degree at
 least two divides no variable. Without zero divisors, the factors of a homogeneous product are
-homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`), and mapping
+homogeneous when the other factor is nonzero (`hp.of_mul_left`, `hp.of_mul_right`), of degrees
+adding up to that of a nonzero product (`hp.exists_add_eq_of_mul`), and mapping
 coefficients along an additive monoid homomorphism preserves homogeneity
 (`hp.addMonoidAlgebra_map`).
 `TauCeti.eval_coe_homogeneousSubmodule_eq_sum` restates the expansion of values for `eval` on
 elements of `homogeneousSubmodule`.
 
 At the tuple `(C (g i) * X)` of a polynomial ring over an algebra, a form of degree `n` takes the
-value `C (p(g)) * X ^ n` (`hp.aeval_C_mul_X`).
+value `C (p(g)) * X ^ n` (`hp.aeval_C_mul_X`). If `θ t z = s * q t` for a family of functions
+`θ` and every variable `t`, a form of degree `n` has `aeval θ p z = s ^ n * p (q)`
+(`hp.aeval_apply_eq_pow_mul`).
 
 The file also records `MvPolynomial.isHomogeneous_coeff_prod_X_sub_C`: the coefficients of a
 product of linear factors `X - C Ψ` with homogeneous `Ψ` of degree `m` are homogeneous, and
@@ -159,6 +162,20 @@ theorem aeval_C_mul_X {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebr
   congr 1
   simpa [Polynomial.algebraMap_eq, Function.comp_def] using
     _root_.MvPolynomial.aeval_algebraMap_apply (Polynomial A) g p
+
+/-- If `θ t z = s * q t` for every variable `t`, then a homogeneous polynomial `p` of degree `n`
+has `aeval θ p z = s ^ n * p (q)`. -/
+theorem aeval_apply_eq_pow_mul {σ R A V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n) {θ : σ → V → A} {z : V} {s : A}
+    {q : σ → R} (hq : ∀ t, θ t z = s * algebraMap R A (q t)) :
+    _root_.MvPolynomial.aeval θ p z =
+      s ^ n * algebraMap R A (_root_.MvPolynomial.eval q p) := by
+  have h1 := _root_.MvPolynomial.comp_aeval_apply (Pi.evalAlgHom R (fun _ : V ↦ A) z) (f := θ) p
+  have h2 : (fun t ↦ θ t z) = s • fun t ↦ algebraMap R A (q t) := _root_.funext hq
+  have h3 := _root_.MvPolynomial.comp_aeval_apply (Algebra.ofId R A) (f := q) p
+  simp only [Pi.evalAlgHom_apply] at h1
+  simp only [Algebra.ofId_apply] at h3
+  rw [h1, h2, hp.aeval_smul_of_algebra, smul_eq_mul, ← h3, _root_.MvPolynomial.aeval_eq_eval]
 
 /-- At `-x`, a homogeneous polynomial of degree `n` takes `(-1) ^ n` times its value at `x`. -/
 theorem eval_neg {σ R : Type*} [CommRing R] {p : MvPolynomial σ R} {n : ℕ}
@@ -338,6 +355,15 @@ homogeneous, of degree its total degree. -/
 theorem of_mul_right {σ R : Type*} [CommSemiring R] [NoZeroDivisors R] {p q : MvPolynomial σ R}
     {n : ℕ} (h : (p * q).IsHomogeneous n) (hp : p ≠ 0) : q.IsHomogeneous q.totalDegree :=
   of_mul_left (mul_comm p q ▸ h) hp
+
+/-- Without zero divisors, the factors of a nonzero homogeneous product are homogeneous, and their
+degrees add up to the degree of the product. -/
+theorem exists_add_eq_of_mul {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
+    {p q : MvPolynomial σ R} {n : ℕ} (h : (p * q).IsHomogeneous n) (h0 : p * q ≠ 0) :
+    ∃ a b, p.IsHomogeneous a ∧ q.IsHomogeneous b ∧ a + b = n :=
+  have hp := h.of_mul_left (right_ne_zero_of_mul h0)
+  have hq := h.of_mul_right (left_ne_zero_of_mul h0)
+  ⟨_, _, hp, hq, (hp.mul hq).inj_right h h0⟩
 
 /-- Mapping coefficients along an additive monoid homomorphism preserves homogeneity. -/
 protected theorem addMonoidAlgebra_map {σ R S : Type*} [CommSemiring R] [CommSemiring S]
