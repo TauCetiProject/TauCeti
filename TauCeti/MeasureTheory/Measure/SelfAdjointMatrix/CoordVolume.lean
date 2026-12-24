@@ -11,6 +11,8 @@ public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Basic
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosDef
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Congruence
 import TauCeti.RingTheory.Norm.RCLike
@@ -111,10 +113,9 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
       rw [← hre]
       exact (RingHom.map_det _ C).symm
     have hnorm : |RCLike.re C.det| = ‖C.det‖ := by
-      rw [← RCLike.norm_ofReal (K := 𝕜)]
-      -- Since `I = 0`, `det C` is the coercion of its real part.
-      congr 1
-      simpa [h] using RCLike.re_add_im C.det
+      -- The real part is the isometry `RCLike.realLinearIsometryEquiv h`, by `hre`.
+      rw [← Real.norm_eq_abs]
+      exact (RCLike.realLinearIsometryEquiv h).norm_map C.det
     rw [← LinearMap.det_conj _ (selfAdjointRealEquiv h), hconj, det_symmetricCongruenceLinearMap,
       hdet, abs_pow, hnorm, hd]
     congr 1
@@ -319,28 +320,28 @@ theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (h
       ρ X = ENNReal.ofReal (‖C.det‖ ^ (2 * dimDivRank 𝕜 m)) *
         ρ (Matrix.selfAdjointConjugate ℝ C X) := by
     have hdet : 0 ≤ RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det :=
-      (RCLike.pos_iff.1 hX.det_pos).1.le
+      Matrix.PosSemidef.re_det_nonneg (Matrix.PosDef.posSemidef hX)
     simp only [ρ, Matrix.re_det_coe_selfAdjointConjugate_apply]
     rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hdet, ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
   have hPm : MeasurableSet P :=
     (Matrix.isOpen_setOfPred_posDef_selfAdjoint (n := Fin m) (𝕜 := 𝕜)).measurableSet
-  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
-  rw [lintegral_map hf (LinearMap.continuous_of_finiteDimensional _).measurable,
-    lintegral_invMeasure, lintegral_invMeasure, ← lintegral_indicator hPm,
-    ← lintegral_indicator hPm]
-  have hind : P.indicator (fun X ↦ ρ X * f (Matrix.selfAdjointConjugate ℝ C X)) =
-      fun X ↦ ENNReal.ofReal (‖C.det‖ ^ (2 * dimDivRank 𝕜 m)) *
-        P.indicator (fun Y ↦ ρ Y * f Y) (Matrix.selfAdjointConjugate ℝ C X) := by
-    ext X
-    by_cases hX : X ∈ P
-    · rw [Set.indicator_of_mem hX, Set.indicator_of_mem ((hP X).2 hX), hρ X hX, mul_assoc]
-    · rw [Set.indicator_of_notMem hX, Set.indicator_of_notMem (mt (hP X).1 hX), mul_zero]
-  rw [hind, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_comp_selfAdjointConjugate_coordVolume hC, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hpos, add_neg_cancel, Real.rpow_zero,
-    ENNReal.ofReal_one, one_mul]
+  -- The congruence is a linear bijection whose derivative is itself.
+  have habs := Matrix.abs_det_selfAdjointConjugate C
+  set L := Matrix.selfAdjointConjugate ℝ C
+  have hne : LinearMap.det L ≠ 0 := by
+    rw [← abs_ne_zero, habs]
+    exact pow_ne_zero _ hpos.ne'
+  rw [invMeasure_def, ← withDensity_indicator hPm]
+  refine (LinearMap.toContinuousLinearMap L).differentiable.map_withDensity_eq_withDensity _
+    (LinearMap.equivOfDetNeZero L hne).bijective fun X ↦ ?_
+  rw [ContinuousLinearMap.fderiv, ContinuousLinearMap.det, LinearMap.coe_toContinuousLinearMap,
+    LinearMap.coe_toContinuousLinearMap', habs, ← norm_det_rpow_two_mul_dimDivRank]
+  by_cases hX : X ∈ P
+  · rw [Set.indicator_of_mem hX, Set.indicator_of_mem ((hP X).2 hX)]
+    exact hρ X hX
+  · rw [Set.indicator_of_notMem hX, Set.indicator_of_notMem (mt (hP X).1 hX), mul_zero]
 
 end Measure
 

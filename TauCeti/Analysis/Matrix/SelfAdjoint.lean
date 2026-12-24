@@ -167,7 +167,7 @@ variable {𝕜 ι : Type*} [RCLike 𝕜]
 
 /-- When `RCLike.I = 0`, so that `𝕜` is a copy of `ℝ`, reading the real parts of the entries
 identifies the self-adjoint matrices over `𝕜` with the real symmetric matrices. -/
-@[expose] def selfAdjointRealEquiv (h : (RCLike.I : 𝕜) = 0) :
+def selfAdjointRealEquiv (h : (RCLike.I : 𝕜) = 0) :
     selfAdjoint.submodule ℝ (Matrix ι ι 𝕜) ≃ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix ι ι ℝ) where
   toFun A := ⟨(A : Matrix ι ι 𝕜).map RCLike.re, isHermitian_iff_isSelfAdjoint.1 <|
     (isHermitian_iff_isSelfAdjoint.2 A.property).map _ fun z ↦ by
@@ -194,14 +194,14 @@ identifies the self-adjoint matrices over `𝕜` with the real symmetric matrice
 theorem coe_selfAdjointRealEquiv_apply (h : (RCLike.I : 𝕜) = 0)
     (A : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
     (selfAdjointRealEquiv h A : Matrix ι ι ℝ) = (A : Matrix ι ι 𝕜).map RCLike.re :=
-  rfl
+  (rfl)
 
 /-- The inverse of `Matrix.selfAdjointRealEquiv` coerces the entries into `𝕜`. -/
 @[simp]
 theorem coe_selfAdjointRealEquiv_symm_apply (h : (RCLike.I : 𝕜) = 0)
     (B : selfAdjoint.submodule ℝ (Matrix ι ι ℝ)) :
     ((selfAdjointRealEquiv h).symm B : Matrix ι ι 𝕜) = (B : Matrix ι ι ℝ).map (↑) :=
-  rfl
+  (rfl)
 
 end Matrix
 
