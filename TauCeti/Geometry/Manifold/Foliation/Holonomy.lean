@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.Germ.Basic
-public import TauCeti.Geometry.Manifold.Foliation.Sliding
+public import TauCeti.Geometry.Manifold.Foliation.Sliding.Basic
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!

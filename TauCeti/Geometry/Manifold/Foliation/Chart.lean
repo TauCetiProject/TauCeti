@@ -51,6 +51,8 @@ through every point do have a ball, centred at the image of the point, as target
 * `TauCeti.Foliation.IsFoliationChart.snd_eq_of_mdifferentiableOn_of_tangent`: a curve tangent to
   `F` which stays in the domain of a foliation chart keeps a constant transverse coordinate, so it
   stays in one plaque (`TauCeti.Foliation.IsFoliationChart.mapsTo_plaque_of_tangent`).
+* `TauCeti.Foliation.IsFoliationChart.curveVelocityWithin_symm_comp_mk_mem`: conversely, a curve
+  with constant transverse coordinate in a foliation chart is tangent to `F`.
 * `TauCeti.Foliation.exists_isFoliationChart_of_map_mfderiv_eq_ker_snd`: a chart flattening `F`
   onto the horizontal subspace restricts to a foliation chart about any point of its domain.
 * `TauCeti.Foliation.exists_isFoliationChart`: on a finite-dimensional manifold with
@@ -159,6 +161,20 @@ theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P �
     (hA.prod (convex_singleton _)).segment_subset
       ⟨ha.1, rfl⟩ ⟨hb.1, mem_singleton_iff.2 h.symm⟩
   exact hseg.trans (prod_mono subset_rfl (singleton_subset_iff.2 ha.2))
+
+/-- A curve `u ↦ φ.symm (p u, w)` that is horizontal in a foliation chart has velocity tangent to
+the foliation wherever its horizontal coordinate `p` is differentiable. -/
+theorem curveVelocityWithin_symm_comp_mk_mem (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    {p : ℝ → P} {w : Q} {s : Set ℝ} {t : ℝ} (hp : DifferentiableWithinAt ℝ p s t)
+    (hs : UniqueDiffWithinAt ℝ s t) (ht : (p t, w) ∈ φ.target) :
+    curveVelocityWithin I (fun u ↦ φ.symm (p u, w)) s t ∈ F.distribution (φ.symm (p t, w)) := by
+  have hd : HasDerivWithinAt (fun u ↦ (p u, w)) (derivWithin p s t, 0) s t :=
+    hp.hasDerivWithinAt.prodMk (hasDerivWithinAt_const t s w)
+  have hc : (fun u ↦ φ.symm (p u, w)) = φ.symm ∘ fun u ↦ (p u, w) := rfl
+  rw [hc, curveVelocityWithin_map (φ.symm.mdifferentiableAt hm ht) hs
+    hd.differentiableWithinAt.mdifferentiableWithinAt, curveVelocityWithin_eq_derivWithin,
+    hd.derivWithin hs]
+  exact hφ.mfderiv_symm_apply_mem hm ht rfl
 
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same
 transverse coordinate lie on the same leaf. -/
