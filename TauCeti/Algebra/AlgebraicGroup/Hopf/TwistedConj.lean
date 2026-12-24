@@ -103,22 +103,9 @@ variable {σ} [Coalgebra.IsCocomm R H] [Coalgebra.IsCocomm R H']
 
 /-- The `σ`-conjugacy classes of the points of a commutative affine group form a commutative group.
 This is `MonoidHom.TwistedConjClasses.instCommGroup`, which is not found by unification over rings
-with several paths to their ring structure, such as completions. The lemmas on it below are
-restated from there for the same reason. -/
+with several paths to their ring structure, such as completions. -/
 noncomputable instance instCommGroup : CommGroup (σ.TwistedConjClasses H) :=
   inferInstance
-
-theorem mk_mul (a b : WithConv (H →ₐ[R] A)) :
-    (.mk _ (a * b) : σ.TwistedConjClasses H) = .mk _ a * .mk _ b :=
-  MonoidHom.TwistedConjClasses.mk_mul a b
-
-variable (σ H) in
-theorem mk_one : (.mk _ 1 : σ.TwistedConjClasses H) = 1 :=
-  MonoidHom.TwistedConjClasses.mk_one
-
-theorem mk_inv (a : WithConv (H →ₐ[R] A)) :
-    (.mk _ a⁻¹ : σ.TwistedConjClasses H) = (.mk _ a)⁻¹ :=
-  MonoidHom.TwistedConjClasses.mk_inv a
 
 variable (σ) in
 /-- For commutative affine groups, the map on `σ`-conjugacy classes of points induced by a morphism
