@@ -124,6 +124,8 @@ current; it exceeds the signed variance by the integral of `‖P‖²` against t
 
 * `TauCeti.SeibergWitten.exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero`: local
   factorization of a holomorphic section at its zeros.
+* `TauCeti.SeibergWitten.contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity`: a holomorphic
+  section with a zero divisor is `C²`.
 * `TauCeti.SeibergWitten.integral_laplacian_mul_log_norm_sq_of_covariantDBar_eq_zero`:
   `Δ log |α|² = 2 db(1, i) + 4π ∑_{a ∈ D} δ_a`.
 * `TauCeti.SeibergWitten.cutoffCurrent_apply_one_I_eq_neg_add_laplacian`:
@@ -210,9 +212,11 @@ theorem exists_contDiffAt_eq_pow_mul_of_covariantDBar_eq_zero_of_continuousAt {k
     (contDiffOn_connectionZeroOneForm_apply hb.contDiffOn 1).neg hα.differentiableOn
     (fun w _ ↦ conjWirtingerDeriv_apply_one_eq_neg_mul (hdbar w)) (mem_univ z) hn
 
-/-- A differentiable section holomorphic for a `C²` connection, with a zero multiplicity function,
-is `C²`: near every point it is a power of `w - z` times a `C²` factor. -/
-private theorem contDiff_of_isZeroMultiplicity (hb : ContDiff ℝ 2 b) (hα : Differentiable ℝ α)
+/-- **Regularity of a holomorphic section.** A differentiable section holomorphic for a `C²`
+connection, with a zero multiplicity function, is `C²`: near every point it is a power of `w - z`
+times a `C²` factor. -/
+theorem contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity (hb : ContDiff ℝ 2 b)
+    (hα : Differentiable ℝ α)
     (hdbar : ∀ w, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α w = 0)
     {n : ℂ → ℕ} (hn : IsZeroMultiplicity α n) : ContDiff ℝ 2 α :=
   contDiff_iff_contDiffAt.2 fun z ↦ by
@@ -250,7 +254,7 @@ theorem integral_laplacian_mul_log_norm_sq_of_covariantDBar_eq_zero (hb : ContDi
     (φ : 𝓓((⊤ : TopologicalSpace.Opens ℂ), ℝ)) :
     ∫ z, Δ (φ : ℂ → ℝ) z * Real.log (‖α z‖ ^ 2) =
       2 * (∫ z, φ z * extDeriv b z ![1, I]) + 4 * π * ∑ᶠ z, (n z : ℝ) * φ z := by
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hn
+  have hα₂ := contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hn
   have hL : Continuous fun z ↦ 2 * extDeriv b z ![1, I] :=
     continuous_const.mul ((continuous_eval_const _).comp
       (contDiff_extDeriv (r := 0) hb (by norm_num)).continuous)
@@ -372,7 +376,7 @@ private theorem integrable_modulusPotential_sub_log_smul {E : Type*} [NormedAddC
     (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ} (hc : c < 1) (hχ₁ : EqOn χ 1 (Ioi c))
     (hvac : ∀ᶠ z in cocompact ℂ, c < normSq (α z)) {p : ℂ → E} (hp : Continuous p) :
     Integrable fun z ↦ (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • p z := by
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
+  have hα₂ := contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD
   obtain ⟨ρ, hρ₀, -, hG⟩ := exists_pos_forall_modulusPotential_sub_log_eq_zero hχ₀ hc hχ₁ hvac
   have hloc : LocallyIntegrable fun z ↦
       modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) :=
@@ -405,7 +409,8 @@ private theorem integral_laplacian_mul_modulusPotential_eq_add (hb : ContDiff �
         ∫ z, Δ g z * (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) := by
   have hΔc : Continuous (Δ φ) := hφ.continuous_laplacian
   have hint₁ : Integrable fun z ↦ Δ φ z * modulusPotential χ (normSq (α z)) :=
-    (hΔc.mul (contDiff_modulusPotential_normSq (contDiff_of_isZeroMultiplicity hb hα hdbar hD) hχ
+    (hΔc.mul (contDiff_modulusPotential_normSq
+      (contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD) hχ
       hχ₀).continuous).integrable_of_hasCompactSupport
         (hφc.mono' ((subset_tsupport _).trans (tsupport_laplacian_subset _))).mul_right
   have hint₂ : Integrable fun z ↦ Δ φ z * Real.log (‖α z‖ ^ 2) :=
@@ -448,7 +453,7 @@ theorem integral_mul_cutoffCurrent_apply_one_I_eq_add (hb : ContDiff ℝ 2 b)
       2 * π * (D.map g).sum +
         2⁻¹ * ∫ z, Δ g z * (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) := by
   have hc₀ := nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
+  have hα₂ := contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD
   -- Outside the disc of radius `ρ`, `|α|² > c`, the cutoff current vanishes and
   -- `H(|α|²) = log |α|²`.
   obtain ⟨ρ, hρ₀, hρ, hG⟩ := exists_pos_forall_modulusPotential_sub_log_eq_zero hχ₀ hc hχ₁ hvac
@@ -530,7 +535,7 @@ theorem integral_cutoffCurrent_apply_one_I_smul_eq_add (hb : ContDiff ℝ 2 b)
     ∫ z, cutoffCurrent χ b α z ![1, I] • h z =
       2 * π * (D.map h).sum +
         2⁻¹ * ∫ z, (modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2)) • Δ h z := by
-  have hα₂ := contDiff_of_isZeroMultiplicity hb hα hdbar hD
+  have hα₂ := contDiff_of_covariantDBar_eq_zero_of_isZeroMultiplicity hb hα hdbar hD
   set Θ : ℂ → ℝ := fun z ↦ cutoffCurrent χ b α z ![1, I] with hΘ
   set G : ℂ → ℝ := fun z ↦ modulusPotential χ (normSq (α z)) - Real.log (‖α z‖ ^ 2) with hG
   have hΘc : HasCompactSupport Θ :=
