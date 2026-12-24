@@ -54,6 +54,8 @@ Coherent families over the isomonodromy groupoid therefore descend to the gauge 
   over a field in which `2` is invertible, with a nonzero derivation.
 * `TauCeti.ProjectiveGeneralLinear.operTangentIsomonodromyGroupoidFunctor k`: the isomonodromy
   groupoids on the punctured formal disc, as a functor of the coefficient algebra.
+* `TauCeti.ProjectiveGeneralLinear.operTangentIsomonodromyGroupoidToGauge k`: the comparison of this
+  functor with the gauge groupoid functor.
 
 ## Main results
 
@@ -181,12 +183,12 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 /-- **The isomonodromy groupoids of `PGL₂`-opers** in canonical form on the punctured formal disc,
 as a functor from commutative `k`-algebras to groupoids: the objects over `S` are the Laurent series
-`q ∈ S⸨t⸩`, and the arrows are loops in `PGL₂(S⸨t⸩)`. -/
+`q ∈ S⸨t⸩`, and the arrows are loops in `PGL₂(S⸨t⸩)`. The comparison with the gauge groupoid is
+`TauCeti.ProjectiveGeneralLinear.operTangentIsomonodromyGroupoidToGauge`. -/
 @[expose] noncomputable def operTangentIsomonodromyGroupoidFunctor (k : Type u) [CommRing k] :
     CommAlgCat.{max u v} k ⥤ Grpd.{max u v, max u v} :=
   HopfAlgebra.isomonodromyGroupoidFunctor (F := CommAlgCat.laurentSeries k ⋙ forget _)
-    (fun S (q : S⸨X⸩) ↦ operTangent k q) fun {S _} f (q : S⸨X⸩) ↦
-      mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q
+    (fun S (q : S⸨X⸩) ↦ operTangent k q) fun _ _ ↦ mapValue_operTangent _ _
 
 /-- Over `S` the functor takes the value the isomonodromy groupoid of opers in canonical form over
 `S⸨t⸩`. -/
@@ -206,7 +208,7 @@ theorem operTangentIsomonodromyGroupoidFunctor_map_obj_objEquiv {k : Type u} [Co
         (HahnSeries.mapAlgHom f.hom q) :=
   HopfAlgebra.isomonodromyGroupoidFunctor_map_obj_objEquiv
     (F := CommAlgCat.laurentSeries k ⋙ forget _) _
-    (fun {S _} f (q : S⸨X⸩) ↦ mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q) f q
+    (fun _ _ ↦ mapValue_operTangent _ _) f q
 
 /-- Base change along `f : S ⟶ S'` acts on gauge transformations as the loop group functor. -/
 @[simp]
@@ -217,7 +219,48 @@ theorem gauge_operTangentIsomonodromyGroupoidFunctor_map {k : Type u} [CommRing 
       (HopfAlgebra.loopGroup k (coordinateHopfAlgebra 2 k)).map f (IsomonodromyGroupoid.gauge g) :=
   HopfAlgebra.gauge_isomonodromyGroupoidFunctor_map
     (F := CommAlgCat.laurentSeries k ⋙ forget _) _
-    (fun {S _} f (q : S⸨X⸩) ↦ mapValue_operTangent (HahnSeries.mapAlgHom f.hom) q) f g
+    (fun _ _ ↦ mapValue_operTangent _ _) f g
+
+/-- **The comparison of the isomonodromy groupoids of `PGL₂`-opers** in canonical form with the
+gauge groupoids on the punctured formal disc, natural in the coefficient algebra: it sends a
+coordinate `q` to the connection `d + [[0, q], [1, 0]] dt`. -/
+noncomputable def operTangentIsomonodromyGroupoidToGauge (k : Type u) [CommRing k] :
+    operTangentIsomonodromyGroupoidFunctor.{u, v} k ⟶
+      HopfAlgebra.gaugeGroupoidFunctor k (coordinateHopfAlgebra 2 k) :=
+  HopfAlgebra.isomonodromyGroupoidToGauge (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    fun _ _ ↦ mapValue_operTangent _ _
+
+/-- Over `S` the comparison is the fully faithful functor
+`Derivation.IsomonodromyGroupoid.toGaugeGroupoid`. -/
+theorem operTangentIsomonodromyGroupoidToGauge_app (k : Type u) [CommRing k]
+    (S : CommAlgCat.{max u v} k) :
+    (operTangentIsomonodromyGroupoidToGauge.{u, v} k).app S =
+      IsomonodromyGroupoid.toGaugeGroupoid (relativeLaurentSeriesDerivation k S)
+        (operTangent k) :=
+  HopfAlgebra.isomonodromyGroupoidToGauge_app (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    (fun _ _ ↦ mapValue_operTangent _ _) S
+
+/-- The comparison sends a coordinate `q` to the connection `d + [[0, q], [1, 0]] dt`. -/
+@[simp]
+theorem operTangentIsomonodromyGroupoidToGauge_app_obj_objEquiv {k : Type u} [CommRing k]
+    (S : CommAlgCat.{max u v} k) (q : S⸨X⸩) :
+    ((operTangentIsomonodromyGroupoidToGauge.{u, v} k).app S).obj
+        (IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k S) (operTangent k) q) =
+      GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation k S) (operTangent k q) :=
+  HopfAlgebra.isomonodromyGroupoidToGauge_app_obj_objEquiv
+    (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    (fun _ _ ↦ mapValue_operTangent _ _) S q
+
+/-- The comparison does not change the gauge transformations. -/
+@[simp]
+theorem gauge_operTangentIsomonodromyGroupoidToGauge_app_map {k : Type u} [CommRing k]
+    (S : CommAlgCat.{max u v} k)
+    {a b : (operTangentIsomonodromyGroupoidFunctor.{u, v} k).obj S} (g : a ⟶ b) :
+    GaugeGroupoid.gauge (((operTangentIsomonodromyGroupoidToGauge.{u, v} k).app S).map g) =
+      IsomonodromyGroupoid.gauge g :=
+  HopfAlgebra.gauge_isomonodromyGroupoidToGauge_app_map
+    (F := CommAlgCat.laurentSeries k ⋙ forget _) _
+    (fun _ _ ↦ mapValue_operTangent _ _) S g
 
 /-- **The rank-one comparison on the punctured formal disc** over a field `K` in which `2` is
 invertible: the isomonodromy groupoid of `PGL₂`-opers over `K⸨t⸩` is equivalent to the gauge

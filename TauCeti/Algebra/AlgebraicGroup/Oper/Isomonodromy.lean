@@ -45,6 +45,8 @@ equivalent groupoid (`Derivation.normalizedOperEquivalence`).
   of the commutative algebra `R`.
 * `TauCeti.HopfAlgebra.operIsomonodromyGroupoidFunctor e`: their isomonodromy groupoids, as a
   functor of `R`.
+* `TauCeti.HopfAlgebra.operIsomonodromyGroupoidToGauge e`: the comparison of these functors with the
+  gauge groupoid functor.
 
 ## References
 
@@ -155,7 +157,7 @@ theorem coe_operFunctor_map_apply {S S' : CommAlgCat.{y} R} (f : S ⟶ S')
 
 /-- **The isomonodromy groupoids of opers** on the punctured formal disc, as a functor from
 commutative algebras to groupoids. An arrow over `S` is a loop in `G(S⸨t⸩)`, and the comparison with
-the gauge groupoid is `TauCeti.HopfAlgebra.isomonodromyGroupoidToGauge`. -/
+the gauge groupoid is `TauCeti.HopfAlgebra.operIsomonodromyGroupoidToGauge`. -/
 @[expose] noncomputable def operIsomonodromyGroupoidFunctor :
     CommAlgCat.{y} R ⥤ Grpd.{max u y, max u y} :=
   isomonodromyGroupoidFunctor (F := operFunctor e) (fun _ ↦ Subtype.val) fun f A ↦
@@ -187,5 +189,42 @@ theorem gauge_operIsomonodromyGroupoidFunctor_map {S S' : CommAlgCat.{y} R} (f :
       (loopGroup R H).map f (Derivation.IsomonodromyGroupoid.gauge g) :=
   gauge_isomonodromyGroupoidFunctor_map (F := operFunctor e) _
     (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) f g
+
+/-- **The comparison of the isomonodromy groupoids of opers with the gauge groupoids** on the
+punctured formal disc, natural in the coefficient algebra: it sends an oper to its connection. -/
+noncomputable def operIsomonodromyGroupoidToGauge :
+    operIsomonodromyGroupoidFunctor.{u, v, w, x, y} e ⟶ gaugeGroupoidFunctor R H :=
+  isomonodromyGroupoidToGauge (F := operFunctor e) _ fun f A ↦
+    (coe_operFunctor_map_apply e f A).symm
+
+/-- Over `S` the comparison is the fully faithful functor
+`Derivation.IsomonodromyGroupoid.toGaugeGroupoid`. -/
+theorem operIsomonodromyGroupoidToGauge_app (S : CommAlgCat.{y} R) :
+    (operIsomonodromyGroupoidToGauge e).app S =
+      Derivation.IsomonodromyGroupoid.toGaugeGroupoid (relativeLaurentSeriesDerivation R S)
+        (Subtype.val :
+          {A : Derivation R H (Bialgebra.CounitAlgebra R H S⸨X⸩) // Derivation.IsOper e A} → _) :=
+  isomonodromyGroupoidToGauge_app (F := operFunctor e) _
+    (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) S
+
+/-- The comparison sends an oper to its connection. -/
+@[simp]
+theorem operIsomonodromyGroupoidToGauge_app_obj_objEquiv (S : CommAlgCat.{y} R)
+    (A : {A : Derivation R H (Bialgebra.CounitAlgebra R H S⸨X⸩) // Derivation.IsOper e A}) :
+    ((operIsomonodromyGroupoidToGauge e).app S).obj
+        (Derivation.IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
+          Subtype.val A) =
+      Derivation.GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R S) A.val :=
+  isomonodromyGroupoidToGauge_app_obj_objEquiv (F := operFunctor e) _
+    (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) S A
+
+/-- The comparison does not change the gauge transformations. -/
+@[simp]
+theorem gauge_operIsomonodromyGroupoidToGauge_app_map (S : CommAlgCat.{y} R)
+    {a b : (operIsomonodromyGroupoidFunctor e).obj S} (g : a ⟶ b) :
+    Derivation.GaugeGroupoid.gauge (((operIsomonodromyGroupoidToGauge e).app S).map g) =
+      Derivation.IsomonodromyGroupoid.gauge g :=
+  gauge_isomonodromyGroupoidToGauge_app_map (F := operFunctor e) _
+    (fun f A ↦ (coe_operFunctor_map_apply e f A).symm) S g
 
 end TauCeti.HopfAlgebra
