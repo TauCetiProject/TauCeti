@@ -42,8 +42,9 @@ theorem isOfFinOrder_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K] (a
   exact v.map_eq_one_of_pow_eq_one hm.ne' (by rw [← Circle.coe_pow, hpow, Circle.coe_one])
 
 /-- The finite adelic phase has absolute value one after any ring endomorphism of `ℂ`. -/
-@[simp↓] theorem _root_.RingHom.norm_map_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K]
-    (σ : ℂ →+* ℂ) (a : 𝔸ᶠ[K]) : ‖σ (finiteAdeleAddChar K a : ℂ)‖ = 1 := by
+@[simp↓] theorem norm_map_finiteAdeleAddChar {K F : Type*} [Field K] [NumberField K]
+    [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ] (σ : F) (a : 𝔸ᶠ[K]) :
+    ‖σ (finiteAdeleAddChar K a : ℂ)‖ = 1 := by
   obtain ⟨m, hm, hpow⟩ := (isOfFinOrder_finiteAdeleAddChar a).exists_pow_eq_one
   exact Complex.norm_eq_one_of_pow_eq_one
     (by rw [← map_pow, ← Circle.coe_pow, hpow, Circle.coe_one, map_one]) hm.ne'

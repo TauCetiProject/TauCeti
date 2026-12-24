@@ -87,7 +87,7 @@ theorem exists_isVacuumScale_of_forall_norm_le
       ‖σ (c * θ (W.dataHeisenbergRep 1 (W.finVec x) (W.dataVacuum 1)))‖ ≤
         (N ^ Fintype.card (InfinitePlace E × n) : ℕ) * B := by
     have h := W.norm_map_le_of_eq_sum_semichar_smul (W.dataHeisenbergRep 1) θ.toLinearMap
-      σ.toRingHom Finset.univ a (fun _ ↦ b) (hB σ) hsum x
+      σ Finset.univ a (fun _ ↦ b) (hB σ) hsum x
     simpa [hval] using h
   refine ⟨c, hc, fun x ↦ ?_, fun σ x ↦ (hnorm σ x).trans hC⟩
   refine Complex.isIntegral_of_forall_norm_padicAlgCl_le_one fun p _ ι ↦ ?_

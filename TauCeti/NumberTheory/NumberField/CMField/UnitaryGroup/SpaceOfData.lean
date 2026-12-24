@@ -98,6 +98,9 @@ span of the translates of the vacuum by representatives are ported from
 `New.Space.Splitting.IsAdapted.omega_projReal_of_isMixedLaw` and
 `New.Space.Splitting.IsAdapted.map_apply_omega_projReal_eq_integral` in
 `src/Lib/Weil/MixedModel/RealTheta.lean` of the community repository at `bc0e48a9c6`.
+`finitePart_le_span_dataHeisenbergRep_finVec` is adapted from
+`New.Parameters.finitePart_le_span_translates` in `src/New/Derivatives/Vacuum/IntegralVacuum.lean`
+of the community repository at `bc0e48a9c6`.
 
 ## References
 

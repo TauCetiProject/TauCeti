@@ -61,9 +61,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
 
 /-- The factor used to sign a finite translation has absolute value `1` after any ring
 endomorphism of `ℂ`. -/
-@[simp↓] theorem norm_map_semichar (σ : ℂ →+* ℂ) (a : n → 𝔸ᶠ[E]) :
-    ‖σ (W.semichar a : ℂ)‖ = 1 := by
-  rw [W.semichar_eq_finiteAdeleAddChar, σ.norm_map_finiteAdeleAddChar]
+@[simp↓] theorem norm_map_semichar {F : Type*} [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ] (σ : F)
+    (a : n → 𝔸ᶠ[E]) : ‖σ (W.semichar a : ℂ)‖ = 1 := by
+  rw [W.semichar_eq_finiteAdeleAddChar, norm_map_finiteAdeleAddChar]
 
 variable [DecidableEq n] {s : n → ℤˣ}
 
@@ -88,8 +88,8 @@ independently of the signature at infinity. -/
 
 /-- Between finite vectors the adelic Heisenberg phase has absolute value `1` after any ring
 endomorphism of `ℂ`, independently of the signature at infinity. -/
-@[simp↓] theorem norm_map_adelicHeisenbergDatum_finVec_finVec (σ : ℂ →+* ℂ) (s : n → ℤˣ)
-    (x a : n → 𝔸ᶠ[E]) :
+@[simp↓] theorem norm_map_adelicHeisenbergDatum_finVec_finVec {F : Type*} [FunLike F ℂ ℂ]
+    [RingHomClass F ℂ ℂ] (σ : F) (s : n → ℤˣ) (x a : n → 𝔸ᶠ[E]) :
     ‖σ (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
       (W.finVec x) (W.finVec a) : ℂ)‖ = 1 := by
   simp [W.finVec_apply, dotProduct]
@@ -121,7 +121,8 @@ theorem valuation_le_one_of_eq_sum_semichar_smul {ι : Type*} (S : Finset ι)
 
 /-- After a ring endomorphism `σ` of `ℂ`, the absolute value of the theta value of a finite
 translate at `x` is that of the original theta value at `x + a`. -/
-@[simp↓] theorem norm_map_apply_finVec_apply_finVec (σ : ℂ →+* ℂ) (f : M) (x a : n → 𝔸ᶠ[E]) :
+@[simp↓] theorem norm_map_apply_finVec_apply_finVec {F : Type*} [FunLike F ℂ ℂ]
+    [RingHomClass F ℂ ℂ] (σ : F) (f : M) (x a : n → 𝔸ᶠ[E]) :
     ‖σ (θ (ρ (W.finVec x) (ρ (W.finVec a) f)))‖ = ‖σ (θ (ρ (W.finVec (x + a)) f))‖ := by
   rw [ρ.apply_apply, ← W.finVec_add, map_smul]
   simp only [smul_eq_mul, map_mul, norm_mul, W.norm_map_adelicHeisenbergDatum_finVec_finVec,
@@ -130,7 +131,8 @@ translate at `x` is that of the original theta value at `x + a`. -/
 /-- A finite sum of `#S` signed Heisenberg translates of a vector whose finite-point theta values
 have conjugates under `σ` of absolute value at most `B` has finite-point theta values whose
 conjugates have absolute value at most `#S * B`. -/
-theorem norm_map_le_of_eq_sum_semichar_smul (σ : ℂ →+* ℂ) {ι : Type*} (S : Finset ι)
+theorem norm_map_le_of_eq_sum_semichar_smul {F : Type*} [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ]
+    (σ : F) {ι : Type*} (S : Finset ι)
     (a b : ι → n → 𝔸ᶠ[E]) {f g : M} {B : ℝ} (hf : ∀ x, ‖σ (θ (ρ (W.finVec x) f))‖ ≤ B)
     (hg : g = ∑ i ∈ S, (W.semichar (a i) : ℂ) • ρ (W.finVec (a i)) (ρ (W.finVec (b i)) f))
     (x : n → 𝔸ᶠ[E]) : ‖σ (θ (ρ (W.finVec x) g))‖ ≤ S.card * B := by
