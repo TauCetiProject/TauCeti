@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
-public import Mathlib.RingTheory.TensorProduct.Free
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
+import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
 # Torsion-free modules at primes of height at most one
@@ -46,7 +48,7 @@ variable [IsNoetherianRing R] [IsIntegrallyClosed R] [Module.Finite R M] [IsTors
 closed domain at a prime of height at most one is free. -/
 theorem free_tensorProduct_of_height_le_one (S : Type*) [CommRing S] [Algebra R S] (p : Ideal R)
     [p.IsPrime] [IsLocalization.AtPrime S p] (hp : p.height ≤ 1) : Module.Free S (S ⊗[R] M) := by
-  have := IsLocalization.isDomain_of_le_nonZeroDivisors S p.primeCompl_le_nonZeroDivisors
+  have := IsLocalization.isDomain_of_atPrime S p
   have := IsLocalization.AtPrime.isPrincipalIdealRing_of_height_le_one hp S
   have : IsTorsionFree S (S ⊗[R] M) :=
     IsLocalizedModule.isTorsionFree (TensorProduct.mk R S M 1) p.primeCompl
@@ -61,12 +63,8 @@ theorem finrank_tensorProduct_of_height_ker_le_one (k : Type*) [Field k] [Algebr
   have : p.IsPrime := RingHom.ker_isPrime _
   let S := Localization.AtPrime p
   have := free_tensorProduct_of_height_le_one M S p hk
-  have := IsLocalization.isDomain_of_le_nonZeroDivisors S p.primeCompl_le_nonZeroDivisors
-  have : FaithfulSMul R S := (faithfulSMul_iff_algebraMap_injective R S).mpr
-    (IsLocalization.injective S p.primeCompl_le_nonZeroDivisors)
-  let _ : Algebra S k := (IsLocalization.lift (M := p.primeCompl) (S := S) (g := algebraMap R k)
-    fun y ↦ IsUnit.mk0 _ y.property).toAlgebra
-  have : IsScalarTower R S k := .of_algebraMap_eq fun x ↦ (IsLocalization.lift_eq _ x).symm
+  obtain ⟨_, _, _⟩ :=
+    IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom (S := S) p k rfl
   rw [← (TensorProduct.AlgebraTensorModule.cancelBaseChange R S k k M).finrank_eq,
     finrank_baseChange, (TensorProduct.isBaseChange R M S).finrank_eq]
 

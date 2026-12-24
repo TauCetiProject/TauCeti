@@ -54,9 +54,9 @@ one, with `⟨λ, hᵢ⟩ = n ≥ 0`, `V_A(λ)` is free over `A` with basis `F�
 every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`), with examples for `A₁` on
 `X = ℤω` and on `X = ℤω ⊕ ℤ`.
 
-Freeness of `V_A(λ)` and its rank `dim V(λ)` in general finite type are not proved here: they need
-the upper bound on the fibre dimensions at every maximal ideal of `A`, for instance from global
-bases.
+Freeness of `V_A(λ)` in general finite type is not proved here: it needs the upper bound on the
+fibre dimensions at every maximal ideal of `A`, for instance from global bases. The ranks of the
+weight pieces are computed in `Module/WeylLattice/Rank.lean` (`finrank_weylLatticeGrading_piece`).
 
 ## References
 

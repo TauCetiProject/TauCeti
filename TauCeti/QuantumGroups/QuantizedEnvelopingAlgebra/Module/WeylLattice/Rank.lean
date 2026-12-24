@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Basic
-public import TauCeti.Algebra.Module.GradedModule.BaseChange
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Ideal.Height
 import Mathlib.Algebra.Module.Lattice.Basic
@@ -55,7 +54,7 @@ of `V_A(λ)_μ` near a maximal ideal of `A`, which is not proved here.
 public section
 
 open LaurentPolynomial Module
-open scoped TensorProduct nonZeroDivisors
+open scoped TensorProduct
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
