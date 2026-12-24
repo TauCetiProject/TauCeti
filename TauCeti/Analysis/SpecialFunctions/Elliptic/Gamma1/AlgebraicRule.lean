@@ -16,7 +16,7 @@ import TauCeti.NumberTheory.ModularForms.WeakForm.FunctionField
 
 Let `N ≥ 4`. A rule of weight `k` assigns to every complex elliptic curve `E`, given by a
 Weierstrass equation, with a point `P` of exact order `N` a complex number `s(E, P)`, such that a
-change of variables `C = (u, r, s, t)` multiplies it by `u⁻ᵏ`. Such a rule is the same as a function
+change of variables with scale `u` multiplies it by `u⁻ᵏ`. Such a rule is the same as a function
 `(E, P) ↦ s(E, P) ω_E ^ k` with values in the `k`-th power of the line of invariant differentials,
 compatible with isomorphisms, for `ω_E = dx / (2y + a₁x + a₃)` the differential of the equation. It
 is **algebraic** when it is given by a regular function on the moduli scheme `Y₁(N)_ℂ`: every pair
@@ -86,9 +86,10 @@ variable {N : ℕ}
 /-! ### Algebraic rules of weight `k` -/
 
 /-- The **algebraic rules of weight `k`** on complex elliptic curves with a point of exact order
-`N`, for `N ≥ 4`: the functions `s(E, P)` with `s(C • (E, P)) = u⁻ᵏ s(E, P)` for every change of
-variables `C = (u, r, s, t)` whose value at the Tate normal form `Y² + aXY + bY = X³ + bX²` with
-the point `(0, 0)` is a regular function of the point `(a, b)` of the scheme `Y₁(N)_ℂ`. -/
+`N`, for `N ≥ 4`: the functions `s` of weight `k`, that is, `s(C • (E, P)) = u⁻ᵏ s(E, P)` for every
+change of variables `C` with scale `u`, such that the value of `s` at the Tate normal form
+`Y² + aXY + bY = X³ + bX²` with the point `(0, 0)` is a regular function of the point `(a, b)` of
+the scheme `Y₁(N)_ℂ`. -/
 def complexYOneAlgebraicRules (hN : 4 ≤ N) (k : ℤ) : Submodule ℂ (exactOrder ℂ N → ℂ) where
   carrier := {s | WeierstrassCurve.HasWeight k s ∧ ∃ t : Γ(complexYOne N, ⊤),
     ∀ p : tateNormalFormExactOrder ℂ N, s (exactOrderOfTateNormalForm p) =
