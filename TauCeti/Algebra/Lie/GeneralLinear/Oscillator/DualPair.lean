@@ -72,12 +72,19 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
   `TauCeti.fockColHom_single_mem_homogeneousSubmodule`: `𝔨` and `𝔨'` preserve the degree.
 * `TauCeti.fockRowHom_single_of_ne`, `TauCeti.fockColHom_single_of_ne`: the decomposition of the
   noncompact matrix units into a degree-raising and a degree-lowering part.
+* `TauCeti.fockRowLower_eq_neg_sum`, `TauCeti.fockColLower_eq_neg_sum`: the Laplacians as sums
+  of oscillator operators.
+* `TauCeti.fockRowHom_single_mul_fockRowLower_sub`,
+  `TauCeti.fockColHom_single_mul_fockColLower_sub`: the compact matrix units act on the
+  Laplacians as on matrix units, `[E x z, Δ a b] = δ z a Δ x b - δ b x Δ a z`.
 * `TauCeti.sum_abs_le_of_fockRowHom_single_self`, `TauCeti.sum_abs_le_of_fockColHom_single_self`:
   a weight vector of degree `d` whose weight differs from that of the vacuum by `ν` has
   `∑ |ν| ≤ d`; so a `K`-type of highest weight `μ` occurs only in degrees at least
   `∑_{a ∈ I₊} |μ a - (r - s) / 2| + ∑_{a ∈ I₋} |μ a + (r - s) / 2|`.
 * `TauCeti.rename_swap_fockColHom`, `TauCeti.rename_swap_fockRowHom`: exchanging the two members
-  of the pair, by renaming `z a c` as `z c a`, exchanges the two actions.
+  of the pair, by renaming `z a c` as `z c a`, exchanges the two actions;
+  `TauCeti.rename_swap_fockColLower` and `TauCeti.rename_swap_fockRowLower` do the same for the
+  Laplacians.
 
 ## References
 
@@ -93,6 +100,10 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
   oscillator operators from `New.Fock.raiseOp` and `New.Fock.lowerOp` in
   `src/Lib/Weil/Fock/Basic.lean`; there the column action is the contragredient of the one here
   and the pair carries a free global sign and free shifts.
+* `TauCeti.fockRowHom_single_mul_fockRowLower_sub` is adapted from
+  `New.FockDualPair.oscRowsUnit_fockLaplacian_commutator` in
+  `src/Lib/DiscreteSeries/Theta/FockDualPair.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -231,6 +242,54 @@ theorem fockColLower_mem_homogeneousSubmodule [Fintype I] (c d : I') {e : ℕ}
   exact sum_mem fun a _ ↦ by
     simpa [Nat.sub_sub] using
       (IsHomogeneous.pderiv (IsHomogeneous.pderiv ((mem_homogeneousSubmodule _ _).1 hP)))
+
+/-- For `ε a ≠ ε b`, the Laplacian of the rows is `-∑ R (a, c) L (b, c)` over the columns `c`
+with `ε a ≠ ε' c`. -/
+theorem fockRowLower_eq_neg_sum [Fintype I'] {a b : I} (hab : ε a ≠ ε b) :
+    fockRowLower K ε ε' a b = -∑ c with ε a ≠ ε' c,
+      oscRaise K (IsEvenPair ε ε') (a, c) * oscLower K (IsEvenPair ε ε') (b, c) := by
+  refine LinearMap.ext fun P ↦ ?_
+  rw [fockRowLower_apply, LinearMap.neg_apply, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun c hc ↦ ?_
+  have ha : ¬IsEvenPair ε ε' (a, c) := by
+    rw [isEvenPair_iff]
+    exact (mem_filter.1 hc).2
+  have hb : IsEvenPair ε ε' (b, c) := (not_iff.1 (not_isEvenPair_iff_of_ne hab c)).1 ha
+  simp [ha, hb]
+
+/-- For `ε' c ≠ ε' d`, the Laplacian of the columns is `-∑ R (a, c) L (a, d)` over the rows `a`
+with `ε a ≠ ε' c`. -/
+theorem fockColLower_eq_neg_sum [Fintype I] {c d : I'} (hcd : ε' c ≠ ε' d) :
+    fockColLower K ε ε' c d = -∑ a with ε a ≠ ε' c,
+      oscRaise K (IsEvenPair ε ε') (a, c) * oscLower K (IsEvenPair ε ε') (a, d) := by
+  refine LinearMap.ext fun P ↦ ?_
+  rw [fockColLower_apply, LinearMap.neg_apply, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun a ha' ↦ ?_
+  have ha : ¬IsEvenPair ε ε' (a, c) := by
+    rw [isEvenPair_iff]
+    exact (mem_filter.1 ha').2
+  have hd : IsEvenPair ε ε' (a, d) := (not_iff.1 (not_isEvenPair_iff_of_ne' hcd a)).1 ha
+  simp [ha, hd]
+
+/-- Exchanging the two members of the pair, by renaming `z a c` as `z c a`, turns the Laplacian
+`fockColLower c d` of the columns into the Laplacian `fockRowLower c d` of the rows. -/
+theorem rename_swap_fockColLower [Fintype I] (c d : I') (P : MvPolynomial (I × I') K) :
+    rename Prod.swap (fockColLower K ε ε' c d P) =
+      fockRowLower K ε' ε c d (rename Prod.swap P) := by
+  rw [fockColLower_apply, fockRowLower_apply, map_sum]
+  refine sum_congr (filter_congr fun _ _ ↦ ne_comm) fun a _ ↦ ?_
+  rw [← pderiv_rename Prod.swap_injective, ← pderiv_rename Prod.swap_injective]
+  rfl
+
+/-- Exchanging the two members of the pair, by renaming `z a c` as `z c a`, turns the Laplacian
+`fockRowLower a b` of the rows into the Laplacian `fockColLower a b` of the columns. -/
+theorem rename_swap_fockRowLower [Fintype I'] (a b : I) (P : MvPolynomial (I × I') K) :
+    rename Prod.swap (fockRowLower K ε ε' a b P) =
+      fockColLower K ε' ε a b (rename Prod.swap P) := by
+  -- Apply `TauCeti.rename_swap_fockColLower` to the exchanged pair.
+  have h := rename_swap_fockColLower (ε := ε') (ε' := ε) a b (rename Prod.swap P)
+  rw [rename_rename, Prod.swap_swap_eq, rename_id_apply] at h
+  rw [← h, rename_rename, Prod.swap_swap_eq, rename_id_apply]
 
 end RaiseLower
 
@@ -537,6 +596,67 @@ theorem fockColHom_single_of_ne {c d : I'} (h : ε' c ≠ ε' d) (P : MvPolynomi
   refine sum_congr rfl fun a _ ↦ ?_
   rw [oscRaise_mul_oscLower_of_not_iff (not_isEvenPair_iff_of_ne' h a)]
   simp [isEvenPair_iff]
+
+/-- The scalar part of a diagonal matrix unit drops out of commutators: `⁅E x z, L⁆` is the sum
+of the commutators `⁅R (x, c) L (z, c), L⁆`. -/
+private theorem lie_fockRowHom_single (x z : I) (L : Module.End K (MvPolynomial (I × I') K)) :
+    ⁅fockRowHom K ε ε' (single x z 1), L⁆ =
+      ∑ c', ⁅oscRaise K (IsEvenPair ε ε') (x, c') * oscLower K (IsEvenPair ε ε') (z, c'), L⁆ := by
+  rw [fockRowHom_single, add_lie, ← sum_lie]
+  split_ifs
+  · rw [Ring.lie_def (_ • 1), smul_mul_assoc, one_mul, mul_smul_comm, mul_one, sub_self,
+      add_zero]
+  · rw [zero_lie, add_zero]
+
+/-- **The compact matrix units act on the Laplacians as on matrix units.** For `ε x = ε z` and
+`ε a ≠ ε b`, `[E x z, fockRowLower a b] = δ z a fockRowLower x b - δ b x fockRowLower a z`. -/
+theorem fockRowHom_single_mul_fockRowLower_sub {x z a b : I} (hxz : ε x = ε z)
+    (hab : ε a ≠ ε b) :
+    fockRowHom K ε ε' (single x z 1) * fockRowLower K ε ε' a b -
+        fockRowLower K ε ε' a b * fockRowHom K ε ε' (single x z 1) =
+      (if z = a then fockRowLower K ε ε' x b else 0) -
+        if b = x then fockRowLower K ε ε' a z else 0 := by
+  rw [← Ring.lie_def, lie_fockRowHom_single, fockRowLower_eq_neg_sum hab]
+  simp only [lie_neg, lie_sum, sum_neg_distrib]
+  rw [sum_comm]
+  simp only [Ring.lie_def, oscRaise_mul_oscLower_commutator, Prod.mk.injEq]
+  have hsum (c : I') : ∑ c' : I',
+      ((if z = a ∧ c' = c then oscRaise K (IsEvenPair ε ε') (x, c') *
+        oscLower K (IsEvenPair ε ε') (b, c) else 0) -
+      if x = b ∧ c' = c then oscRaise K (IsEvenPair ε ε') (a, c) *
+        oscLower K (IsEvenPair ε ε') (z, c') else 0) =
+      (if z = a then oscRaise K (IsEvenPair ε ε') (x, c) *
+        oscLower K (IsEvenPair ε ε') (b, c) else 0) -
+      if x = b then oscRaise K (IsEvenPair ε ε') (a, c) *
+        oscLower K (IsEvenPair ε ε') (z, c) else 0 := by
+    by_cases hza : z = a <;> by_cases hxb : x = b <;> simp [hza, hxb]
+  simp only [hsum]
+  by_cases hza : z = a <;> by_cases hbx : b = x
+  · exact absurd (by rw [← hza, hbx]; exact hxz.symm) hab
+  · subst hza
+    rw [fockRowLower_eq_neg_sum (hxz ▸ hab : ε x ≠ ε b)]
+    simp [hbx, Ne.symm hbx, hxz]
+  · subst hbx
+    rw [fockRowLower_eq_neg_sum (hxz ▸ hab : ε a ≠ ε z)]
+    simp [hza]
+  · simp [hza, hbx, Ne.symm hbx]
+
+/-- **The compact matrix units of the columns act on their Laplacians as on matrix units.** For
+`ε' x = ε' z` and `ε' c ≠ ε' d`,
+`[E x z, fockColLower c d] = δ z c fockColLower x d - δ d x fockColLower c z`. -/
+theorem fockColHom_single_mul_fockColLower_sub {x z c d : I'} (hxz : ε' x = ε' z)
+    (hcd : ε' c ≠ ε' d) :
+    fockColHom K ε ε' (single x z 1) * fockColLower K ε ε' c d -
+        fockColLower K ε ε' c d * fockColHom K ε ε' (single x z 1) =
+      (if z = c then fockColLower K ε ε' x d else 0) -
+        if d = x then fockColLower K ε ε' c z else 0 := by
+  refine LinearMap.ext fun P ↦ rename_injective _ Prod.swap_injective ?_
+  have h := LinearMap.congr_fun
+    (fockRowHom_single_mul_fockRowLower_sub (ε := ε') (ε' := ε) hxz hcd) (rename Prod.swap P)
+  simp only [LinearMap.sub_apply, mul_apply_eq_comp] at h ⊢
+  rw [map_sub, rename_swap_fockColHom, rename_swap_fockColLower, rename_swap_fockColLower,
+    rename_swap_fockColHom, h]
+  split_ifs <;> simp [rename_swap_fockColLower]
 
 variable (K ε ε') in
 /-- **The action of `gl I × gl I'` on the Fock module**: `(A, B)` acts by the sum of the two
