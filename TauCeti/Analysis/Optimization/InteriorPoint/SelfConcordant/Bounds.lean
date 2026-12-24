@@ -57,19 +57,6 @@ private theorem hasDerivAt_mul_sub_log (a : ℝ) {s : ℝ} (hs : 1 + s * a ≠ 0
   rw [div_pow]
   ring
 
-/-- If `u'' ≤ v''` on `(0, 1)`, then `v - u` is at least its tangent at `0`, evaluated at `1`. -/
-private theorem sub_add_sub_le_sub {u u' u'' v v' v'' : ℝ → ℝ}
-    (hu : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt u (u' s) s ∧ HasDerivAt u' (u'' s) s)
-    (hv : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt v (v' s) s ∧ HasDerivAt v' (v'' s) s)
-    (h : ∀ s ∈ Ioo (0 : ℝ) 1, u'' s ≤ v'' s) : v 0 - u 0 + (v' 0 - u' 0) ≤ v 1 - u 1 := by
-  have h1 (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) := (hv s hs).1.fun_sub (hu s hs).1
-  have h2 (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) := (hv s hs).2.fun_sub (hu s hs).2
-  have hI : Ioo (0 : ℝ) 1 ⊆ Icc 0 1 := Ioo_subset_Icc_self
-  simpa using add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg zero_le_one
-    (fun s hs ↦ (h1 s hs).continuousAt.continuousWithinAt)
-    (fun s hs ↦ (h2 s hs).continuousAt.continuousWithinAt) (fun s hs ↦ h1 s (hI hs))
-    (fun s hs ↦ h2 s (hI hs)) fun s hs ↦ sub_nonneg.2 (h s hs)
-
 /-- **Bounds on a self-concordant function** (Nemirovski, §2.2, (2.4)–(2.5); Nesterov,
 Theorems 5.1.8 and 5.1.9). If `f` is self-concordant on `U`, `x, x + h ∈ U` and `r = |h|ₓ`, then
 `f(x) + Df(x)[h] + r - log (1 + r) ≤ f(x + h)`, and, if moreover `r < 1`,
@@ -87,12 +74,19 @@ theorem SelfConcordantOn.bounds {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     ((hf.contDiffOn.contDiffAt (hf.isOpen.mem_nhds (hU hs))).of_le
       (by norm_num)).hasDerivAt_comp_add_smul_and_fderiv_apply.imp_left
         Filter.Eventually.self_of_nhds
+  have hI {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) : s ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hs
+  have hc := HasDerivAt.continuousOn fun s hs ↦ (hd s hs).1
+  have hc' := HasDerivAt.continuousOn fun s hs ↦ (hd s hs).2
   constructor
   · have hpos {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : 0 < 1 + s * r := by
       linarith [mul_nonneg hs.1 hr0]
-    have key := sub_add_sub_le_sub (fun s hs ↦ hasDerivAt_mul_sub_log r (hpos hs).ne') hd
+    have hm (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) := hasDerivAt_mul_sub_log r (hpos hs).ne'
+    have key := sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le zero_le_one
+      (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).1)
+      (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).2) hc hc' (fun s hs ↦ (hm s (hI hs)).1)
+      (fun s hs ↦ (hm s (hI hs)).2) (fun s hs ↦ (hd s (hI hs)).1) (fun s hs ↦ (hd s (hI hs)).2)
       fun s hs ↦ by
-        have hs := Ioo_subset_Icc_self hs
+        have hs := hI hs
         rw [← hf.sq_localNorm (hU hs)]
         exact pow_le_pow_left₀ (div_nonneg hr0 (hpos hs).le)
           (hf.le_localNorm_add_smul hx hs.1 (hU hs)) 2
@@ -103,9 +97,13 @@ theorem SelfConcordantOn.bounds {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     have hsr {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : s * r < 1 :=
       (mul_le_of_le_one_left hr0 hs.2).trans_lt hr
     have hpos {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) : 0 < 1 + s * -r := by linarith [hsr hs]
-    have key := sub_add_sub_le_sub hd (fun s hs ↦ hasDerivAt_mul_sub_log (-r) (hpos hs).ne')
+    have hm (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) := hasDerivAt_mul_sub_log (-r) (hpos hs).ne'
+    have key := sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le zero_le_one hc hc'
+      (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).1)
+      (HasDerivAt.continuousOn fun s hs ↦ (hm s hs).2) (fun s hs ↦ (hd s (hI hs)).1)
+      (fun s hs ↦ (hd s (hI hs)).2) (fun s hs ↦ (hm s (hI hs)).1) (fun s hs ↦ (hm s (hI hs)).2)
       fun s hs ↦ by
-        have hs := Ioo_subset_Icc_self hs
+        have hs := hI hs
         rw [← hf.sq_localNorm (hU hs), neg_div, neg_sq, mul_neg, ← sub_eq_add_neg]
         exact pow_le_pow_left₀ (localNorm_nonneg _ _ _)
           (hf.localNorm_add_smul_le hx hs.1 (hU hs) (hsr hs)) 2
