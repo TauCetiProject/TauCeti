@@ -70,7 +70,7 @@ theorem Convex.differentiableWithinAt_measureReal_stdGaussian_cthickening
   have hg := hd.log (by simpa [k] using hreal.ne')
   have hf : DifferentiableWithinAt ℝ
       (fun r ↦ Real.log ((stdGaussian E).real {x | infDist x C ≤ r})) (Ici 0) 0 := by
-    apply hc.differentiableWithinAt_Ici_of_eventuallyLE hg.hasDerivWithinAt
+    apply hc.differentiableWithinAt_Ici_of_eventuallyLE self_mem_nhdsWithin hg.hasDerivWithinAt
     · simp [k, hzero]
     · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
       rw [← heq r hr.le]

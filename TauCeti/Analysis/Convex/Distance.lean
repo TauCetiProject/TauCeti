@@ -33,12 +33,9 @@ theorem Convex.convexOn_infDist {E : Type*} [SeminormedAddCommGroup E] [NormedSp
   calc
     infDist (a • x + b • y) s ≤ dist (a • x + b • y) (a • u + b • v) :=
       infDist_le_dist_of_mem (hs hu hv ha hb hab)
-    _ ≤ a * dist x u + b * dist y v := by
-      have heq : (a • x + b • y) - (a • u + b • v) =
-          a • (x - u) + b • (y - v) := by module
-      rw [dist_eq_norm, heq]
-      simpa only [norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb, dist_eq_norm] using
-        norm_add_le (a • (x - u)) (b • (y - v))
+    _ ≤ a * dist x u + b * dist y v :=
+      (dist_add_add_le _ _ _ _).trans_eq (by
+        rw [dist_smul₀, dist_smul₀, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb])
     _ ≤ a * (infDist x s + ε) + b * (infDist y s + ε) := by gcongr
     _ = a • infDist x s + b • infDist y s + ε := by
       simp only [smul_eq_mul]
