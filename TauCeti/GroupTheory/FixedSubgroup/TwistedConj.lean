@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.GroupTheory.FixedSubgroup
-public import TauCeti.GroupTheory.TwistedConjClasses
+public import TauCeti.GroupTheory.TwistedConjClasses.Basic
 
 /-!
 # Twisted conjugacy on a fixed subgroup

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
-public import TauCeti.GroupTheory.TwistedConjClasses
+public import TauCeti.GroupTheory.TwistedConjClasses.Basic
 
 /-!
 # Reduction by twisted conjugations that do not increase a length

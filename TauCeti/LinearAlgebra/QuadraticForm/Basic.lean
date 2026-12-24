@@ -36,6 +36,8 @@ This file records elementary consequences of the quadratic-map axioms.
   its polar form.
 * `QuadraticMap.apply_sub_smul_of_apply_eq_zero`: translation along an isotropic direction
   changes the value by the polar term alone.
+* `QuadraticMap.apply_sub_smul_of_polar_eq_smul`: a reflection `x ↦ x - c • v`, for `c` with
+  `polar Q x v = c • Q v`, preserves `Q`.
 * `QuadraticMap.isSymm_polarBilin`: the polar bilinear form of a scalar-valued quadratic map is
   symmetric.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
@@ -190,6 +192,15 @@ theorem apply_sub_smul_of_apply_eq_zero {R M N : Type*} [CommSemiring R]
   have htx : polar Q t x = B t x := by simp [polar, hB, hx]
   apply eq_sub_iff_add_eq.mpr
   simpa [htx, Q.map_smul, hx, hxx] using (hB (t - c • x) (c • x)).symm
+
+/-- **Reflections preserve a quadratic map.** If `polar Q x v = c • Q v`, then `Q` takes the same
+value at `x` and at its image `x - c • v` under the reflection in `v`. -/
+theorem apply_sub_smul_of_polar_eq_smul {R M N : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    {Q : QuadraticMap R M N} {x v : M} {c : R} (h : polar Q x v = c • Q v) :
+    Q (x - c • v) = Q x := by
+  rw [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add Q, Q.map_smul, polar_smul_right, h]
+  module
 
 /-- The polar bilinear form of a scalar-valued quadratic map is symmetric. -/
 theorem isSymm_polarBilin {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]

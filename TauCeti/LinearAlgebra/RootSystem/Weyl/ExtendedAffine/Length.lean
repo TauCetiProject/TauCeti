@@ -278,25 +278,34 @@ noncomputable def extendedAffineSimple (k : Option b.support) : P.extendedAffine
     (b.affineWeylCoxeterSystem.simple k)
 
 omit [Archimedean R] in
+/-- The affine simple reflections of the extended affine Weyl group are the images of the simple
+generators of the Coxeter system of the affine Weyl group. -/
+theorem extendedAffineSimple_def (k : Option b.support) :
+    b.extendedAffineSimple k =
+      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup
+        (b.affineWeylCoxeterSystem.simple k) :=
+  (rfl)
+
+omit [Archimedean R] in
 /-- The element `RootPairing.Base.extendedAffineSimple` acts as the reflection in a wall of the
 fundamental alcove. -/
 @[simp]
 theorem coe_extendedAffineSimple (k : Option b.support) :
-    (b.extendedAffineSimple k : N ≃ᵃ[R] N) = b.affineSimpleReflection k :=
-  b.coe_affineWeylCoxeterSystem_simple k
+    (b.extendedAffineSimple k : N ≃ᵃ[R] N) = b.affineSimpleReflection k := by
+  rw [extendedAffineSimple_def, Subgroup.coe_inclusion, coe_affineWeylCoxeterSystem_simple]
 
 omit [Archimedean R] in
 /-- An affine simple reflection is its own inverse. -/
 @[simp]
 theorem extendedAffineSimple_inv (k : Option b.support) :
     (b.extendedAffineSimple k)⁻¹ = b.extendedAffineSimple k := by
-  rw [extendedAffineSimple, ← map_inv, CoxeterSystem.inv_simple]
+  rw [extendedAffineSimple_def, ← map_inv, CoxeterSystem.inv_simple]
 
 /-- An affine simple reflection has length one. -/
 @[simp]
 theorem extendedAffineLength_extendedAffineSimple (k : Option b.support) :
     b.extendedAffineLength (b.extendedAffineSimple k) = 1 := by
-  rw [extendedAffineSimple, extendedAffineLength_inclusion_affineWeylGroup,
+  rw [extendedAffineSimple_def, extendedAffineLength_inclusion_affineWeylGroup,
     CoxeterSystem.length_simple]
 
 /-- **Reflecting in a wall that separates the fundamental alcove `A` from `f(A)` lowers the length

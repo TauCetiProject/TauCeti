@@ -61,13 +61,20 @@ theorem isStraight_iff : τ.IsStraight ℓ w ↔ ∀ n, ℓ (τ.twistedNorm n w)
 
 /-- For the identity endomorphism, `w` is straight when `ℓ (wⁿ) = n ℓ w` for every `n`. -/
 theorem isStraight_id_iff : (MonoidHom.id G).IsStraight ℓ w ↔ ∀ n, ℓ (w ^ n) = n * ℓ w := by
-  refine forall_congr' fun n ↦ ?_
-  rw [show (MonoidHom.id G).twistedNorm n w = w ^ n from
-    map_twistedNorm_eq_pow (MonoidHom.id G) (fun _ ↦ rfl) n w]
+  have h (n : ℕ) : (MonoidHom.id G).twistedNorm n w = w ^ n := by
+    simpa using map_twistedNorm_eq_pow (MonoidHom.id G) (τ := MonoidHom.id G) (fun _ ↦ by simp) n w
+  simp only [isStraight_iff, h]
 
 /-- The identity is straight when it has length zero. -/
 theorem isStraight_one (h : ℓ 1 = 0) : τ.IsStraight ℓ 1 := fun n ↦ by
   rw [twistedNorm_one, h, mul_zero]
+
+/-- A `τ`-invariant length is invariant under the iterates of `τ`. -/
+private lemma length_iterate (hτ : ∀ x, ℓ (τ x) = ℓ x) (n : ℕ) (x : G) :
+    ℓ ((⇑τ)^[n] x) = ℓ x := by
+  induction n with
+  | zero => rw [Function.iterate_zero_apply]
+  | succ n ih => rw [Function.iterate_succ_apply', hτ, ih]
 
 /-- The length of the `n`-th twisted norm of `w` is at most `n ℓ w`. -/
 theorem length_twistedNorm_le (h1 : ℓ 1 = 0) (hmul : ∀ x y, ℓ (x * y) ≤ ℓ x + ℓ y)
@@ -98,7 +105,7 @@ theorem length_twistedNorm_le_length_twistedNorm_twistedConj_add
   rw [h]
   have h1 := hmul (g⁻¹ * τ.twistedNorm n (g * w * (τ g)⁻¹)) ((⇑τ)^[n] g)
   have h2 := hmul g⁻¹ (τ.twistedNorm n (g * w * (τ g)⁻¹))
-  rw [show ℓ ((⇑τ)^[n] g) = ℓ g from congrFun (Function.iterate_invariant (funext hτ) n) g] at h1
+  rw [length_iterate hτ] at h1
   omega
 
 namespace IsStraight
@@ -132,8 +139,7 @@ theorem of_length_le (hw : τ.IsStraight ℓ w) (hmul : ∀ x y, ℓ (x * y) ≤
     | succ r ih =>
       rw [Nat.mul_succ, twistedNorm_add]
       have := hmul (τ.twistedNorm (n * r) v) ((⇑τ)^[n * r] (τ.twistedNorm n v))
-      rw [show ℓ ((⇑τ)^[n * r] (τ.twistedNorm n v)) = ℓ (τ.twistedNorm n v) from
-        congrFun (Function.iterate_invariant (funext hτ) (n * r)) _] at this
+      rw [length_iterate hτ] at this
       nlinarith
   have h := length_twistedNorm_le_length_twistedNorm_twistedConj_add hmul hτ g w
     (n * (ℓ g⁻¹ + ℓ g + 1))

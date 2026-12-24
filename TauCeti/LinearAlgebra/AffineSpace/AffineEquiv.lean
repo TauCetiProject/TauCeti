@@ -54,6 +54,8 @@ module `V` itself and `a = 0`, the stabilizer consists of the maps `e.toAffineEq
   followed by the translation by the image of `0`.
 * `AffineEquiv.map_add_eq_add_linear`: `f (x + v) = f x + f.linear v` for an affine equivalence `f`
   between modules.
+* `AffineEquiv.linear_sub_inv_apply`: `h.linear (p - h⁻¹ p) = h p - p` for an affine automorphism
+  `h` of a module.
 * `AffineEquiv.linear_mul`: the linear part of a product is the product of the linear parts.
 * `AffineEquiv.toAffineEquiv_linear_eq_self_iff`: an affine equivalence `g` between modules is
   `g.linear.toAffineEquiv` if and only if `g 0 = 0`.
@@ -113,7 +115,15 @@ theorem apply_eq_linear_add (f : V₁ ≃ᵃ[k] V₂) (x : V₁) : f x = f.linea
 theorem map_add_eq_add_linear (f : V₁ ≃ᵃ[k] V₂) (x v : V₁) : f (x + v) = f x + f.linear v := by
   rw [add_comm, ← vadd_eq_add, f.map_vadd, vadd_eq_add, add_comm]
 
+/-- The linear part of an affine automorphism `h` of a module carries the displacement `p - h⁻¹ p`
+of `h⁻¹ p` to the displacement `h p - p` of `p`. -/
+theorem linear_sub_inv_apply (h : V₁ ≃ᵃ[k] V₁) (p : V₁) : h.linear (p - h⁻¹ p) = h p - p := by
+  have h₁ := h.map_add_eq_add_linear (h⁻¹ p) (p - h⁻¹ p)
+  rw [add_sub_cancel, inv_def, h.apply_symm_apply] at h₁
+  exact eq_sub_of_add_eq' h₁.symm
+
 /-- The linear part of a product of affine automorphisms is the product of the linear parts. -/
+@[simp]
 theorem linear_mul {P₁ : Type*} [AddTorsor V₁ P₁] (f g : P₁ ≃ᵃ[k] P₁) :
     (f * g).linear = f.linear * g.linear := by
   simpa only [linearHom_apply] using map_mul linearHom f g
@@ -476,7 +486,7 @@ noncomputable def toGL : (R ≃ᵃ[R] R) →* GL (Fin 2) R where
       rw [coe_mul, Function.comp_apply, apply_eq_linear_one_mul_add f]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [linear_mul_apply_one, h0, Matrix.mul_apply, Fin.sum_univ_two]
+      simp [linear_apply_eq_linear_one_mul f (g.linear 1), h0, Matrix.mul_apply, Fin.sum_univ_two]
 
 /-- The matrix of an affine self-equivalence `x ↦ a * x + b` is `!![a, b; 0, 1]`. -/
 @[simp]

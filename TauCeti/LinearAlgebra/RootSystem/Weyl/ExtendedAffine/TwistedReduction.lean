@@ -186,6 +186,7 @@ theorem exists_twistedReduces_linear_apply_sub_eq (hδ : δ ∈ b.basedAut)
       linarith [h.1, h.2]
     refine ⟨_, hg.conj k hle, ?_⟩
     simp [σ, mul_assoc]
+  -- The coroots and the coroot form are by definition the roots and the root form of `P.flip`.
   obtain ⟨_, ⟨g, hg, rfl⟩, p, hp, hgp⟩ := exists_mem_polyhedron_linear_apply_sub_eq
     (Q := P.CorootForm.toQuadraticMap) P.flip.rootForm_posDef (f := φ)
     (v := fun k ↦ P.coroot (b.affineSimpleRootIndex k)) (z := z) (fun k ↦ P.flip.ne_zero _)

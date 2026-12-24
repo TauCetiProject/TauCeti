@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.MulAction
 
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # Invariant forms under morphisms of root pairings
@@ -66,13 +67,14 @@ theorem rootForm_weightMap (f : P.Hom Q) (x y : M) :
   rw [← f.indexEquiv.sum_comp]
   simp only [coroot'_weightMap]
 
-/-- A morphism of finite root pairings preserves the canonical coroot form on coweights. -/
+/-- A morphism of finite root pairings preserves the canonical coroot form on coweights. This is
+`RootPairing.Hom.rootForm_weightMap` for the flipped morphism. -/
 @[simp]
 theorem corootForm_coweightMap (f : P.Hom Q) (x y : N₂) :
     P.CorootForm (f.coweightMap x) (f.coweightMap y) = Q.CorootForm x y := by
-  simp only [RootPairing.corootForm_apply_apply]
-  rw [← f.indexEquiv.sum_comp]
-  simp only [root'_coweightMap]
+  rw [← f.flip_weightMap]
+  -- The coroot form of a root pairing is by definition the root form of its flip.
+  exact f.flip.rootForm_weightMap x y
 
 end RootPairing.Hom
 
