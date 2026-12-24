@@ -7,19 +7,18 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Bell
 public import Mathlib.Order.Partition.Finpartition
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
-import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.MarkedPart
 
 /-!
 # Partitions with prescribed block sizes
 
 Mathlib's `Multiset.bell m` is defined by a closed formula, equal to
-`m.sum ! / (∏ i ∈ m, i ! * ∏ j, (m.count j)!)` (`Multiset.bell_eq`), and is described as the
-number of partitions of a set of `m.sum` elements whose blocks have the sizes listed in `m`.
-This file proves that description: a finite set `s` has exactly `Multiset.bell m` finite
-partitions whose multiset of block sizes is `m`, provided the entries of `m` are positive and sum
-to `#s` (`Finpartition.card_filter_map_card_parts_eq_bell`). The entries must be positive, since
-no partition has an empty block while `Multiset.bell {0} = 1`.
+`m.sum ! / ((m.map (· !)).prod * ∏ j ∈ m.toFinset.erase 0, (m.count j)!)` (`Multiset.bell_eq`),
+and is described as the number of partitions of a set of `m.sum` elements whose blocks have the
+sizes listed in `m`. This file proves that description: a finite set `s` has exactly
+`Multiset.bell m` finite partitions whose multiset of block sizes is `m`, provided the entries of
+`m` are positive and sum to `#s` (`Finpartition.card_filter_map_card_parts_eq_bell`). The entries
+must be positive, since no partition has an empty block while `Multiset.bell {0} = 1`.
 
 This is the orbit count behind block-size statistics of random partitions: a law on the
 partitions of `s` that is invariant under relabelling gives the same mass to each of the
@@ -27,9 +26,9 @@ partitions of `s` that is invariant under relabelling gives the same mass to eac
 
 The proof counts in two ways the pairs of a partition with block sizes `a ::ₘ m` and one of its
 blocks of size `a`. Removing the block gives a partition of the rest of `s` with block sizes `m`,
-and conversely any `a`-element subset of `s` can be added to such a partition as a new block.
-Hence `#{P} * count a (a ::ₘ m) = (#s choose a) * #{Q}`, which is the recursion of
-`Multiset.bell` (`Multiset.bell_cons_mul_count`).
+and conversely any `a`-element subset of `s` can be added to such a partition as a new block
+(`Finset.sum_finpartition_sum_parts`). Hence `#{P} * count a (a ::ₘ m) = (#s choose a) * #{Q}`,
+which is the recursion of `Multiset.bell` (`Multiset.bell_cons_mul_count`).
 
 ## Main statements
 
@@ -99,36 +98,6 @@ namespace Finpartition
 
 variable {α : Type*} [DecidableEq α]
 
-/-- Removing a nonempty block `B` from the partitions of `s` that contain it, with block sizes
-`#B ::ₘ m`, is a bijection onto the partitions of `s \ B` with block sizes `m`. -/
-private theorem card_filter_mem_parts_map_card_cons {s B : Finset α} (hBs : B ⊆ s)
-    (hB : B.Nonempty) (m : Multiset ℕ) :
-    #{P : Finpartition s | B ∈ P.parts ∧ P.parts.val.map card = #B ::ₘ m} =
-      #{Q : Finpartition (s \ B) | Q.parts.val.map card = m} := by
-  have hdisj : Disjoint (s \ B) B := sdiff_disjoint
-  have hsup : s \ B ⊔ B = s := sdiff_union_of_subset hBs
-  have hdisj' : Disjoint B (s \ B) := disjoint_sdiff
-  have hsup' : B ⊔ (s \ B) = s := union_sdiff_of_subset hBs
-  have hnot (Q : Finpartition (s \ B)) : B ∉ Q.parts := fun h =>
-    hB.ne_empty (hdisj.symm.eq_bot_of_le (Q.le h))
-  refine card_nbij' (fun P => P.restrict sdiff_subset)
-    (fun Q => Q.extend hB.ne_empty hdisj hsup) ?_ ?_ ?_ ?_
-  · intro P hP
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hP ⊢
-    rw [parts_restrict_of_disjoint_sup hP.1 hdisj' hsup']
-    rw [← insert_erase hP.1, insert_val_of_notMem (notMem_erase _ _), Multiset.map_cons] at hP
-    exact (Multiset.cons_inj_right _).1 hP.2
-  · intro Q hQ
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hQ ⊢
-    rw [extend_parts, insert_val_of_notMem (hnot Q), Multiset.map_cons, hQ]
-    exact ⟨mem_insert_self _ _, rfl⟩
-  · intro P hP
-    simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hP
-    ext C
-    rw [extend_parts, parts_restrict_of_disjoint_sup hP.1 hdisj' hsup', insert_erase hP.1]
-  · intro Q _
-    exact restrict_extend Q hB.ne_empty hdisj hsup
-
 /-- **Partitions with given block sizes.** If `m` is a multiset of positive integers with sum
 `#s`, then the finite set `s` has exactly `Multiset.bell m` partitions whose multiset of block
 sizes is `m`. -/
@@ -145,34 +114,39 @@ theorem card_filter_map_card_parts_eq_bell (s : Finset α) {m : Multiset ℕ} (h
     have ha : a ≠ 0 := fun h => hm (h ▸ Multiset.mem_cons_self _ _)
     have hm' : 0 ∉ m := fun h => hm (Multiset.mem_cons_of_mem h)
     rw [Multiset.sum_cons] at hs
-    set T : Finset (Finpartition s) := {P | P.parts.val.map card = a ::ₘ m}
-    -- Count the pairs `(P, B)` of a partition `P ∈ T` and a block `B ∈ P.parts` of size `a`.
-    have hcount := sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
-      (s := T) (t := s.powersetCard a) (r := fun P B => B ∈ P.parts)
-    -- Each partition in `T` has `count a (a ::ₘ m)` blocks of size `a`.
-    have habove : ∀ P ∈ T, #((s.powersetCard a).bipartiteAbove (fun P B => B ∈ P.parts) P) =
-        (a ::ₘ m).count a := by
-      intro P hP
-      rw [(mem_filter.1 hP).2.symm, Multiset.count_map, ← filter_val, ← card_def]
-      congr 1
-      ext B
-      simp only [bipartiteAbove, mem_filter, mem_powersetCard]
-      exact ⟨fun h => ⟨h.2, h.1.2.symm⟩, fun h => ⟨⟨P.le h.1, h.2.symm⟩, h.1⟩⟩
-    -- Each `a`-element subset `B` of `s` is a block of `m.bell` partitions in `T`.
-    have hbelow : ∀ B ∈ s.powersetCard a,
-        #(T.bipartiteBelow (fun P B => B ∈ P.parts) B) = m.bell := by
-      intro B hB
-      obtain ⟨hBs, hBa⟩ := mem_powersetCard.1 hB
-      have hBne : B.Nonempty := card_pos.1 (hBa ▸ Nat.pos_of_ne_zero ha)
-      rw [← ih (s \ B) hm' (by rw [card_sdiff_of_subset hBs]; omega),
-        ← card_filter_mem_parts_map_card_cons hBs hBne m, hBa]
-      congr 1
-      ext P
-      simp [bipartiteBelow, T, and_comm]
-    rw [sum_congr rfl habove, sum_congr rfl hbelow, sum_const, sum_const, card_powersetCard,
-      smul_eq_mul, smul_eq_mul, ← hs, add_comm a, ← Multiset.bell_cons_mul_count m ha,
-      mul_comm] at hcount
+    -- Count the pairs `(P, B)` of a partition `P` of `s` with block sizes `a ::ₘ m` and a block
+    -- `B` of `P` of size `a`, by splitting `B` off (`Finset.sum_finpartition_sum_parts`).
+    have hcount := sum_finpartition_sum_parts s
+      fun B Q => if #B = a ∧ Q.val.map card = m then 1 else 0
+    -- Each partition with block sizes `a ::ₘ m` has `count a (a ::ₘ m)` blocks of size `a`, and
+    -- the other partitions contribute nothing.
+    have hP (P : Finpartition s) : (∑ B ∈ P.parts,
+        if #B = a ∧ (P.parts.erase B).val.map card = m then 1 else 0) =
+        if P.parts.val.map card = a ::ₘ m then (a ::ₘ m).count a else 0 := by
+      have key : ∀ B ∈ P.parts, #B = a →
+          ((P.parts.erase B).val.map card = m ↔ P.parts.val.map card = a ::ₘ m) := by
+        intro B hB hBa
+        rw [← Multiset.cons_erase hB, Multiset.map_cons, hBa, Multiset.cons_inj_right,
+          erase_val]
+      split_ifs with h
+      · rw [← h, Multiset.count_map, ← filter_val, ← card_def, card_filter]
+        exact sum_congr rfl fun B hB => if_congr
+          ⟨fun h' => h'.1.symm, fun h' => ⟨h'.symm, (key B hB h'.symm).2 h⟩⟩ rfl rfl
+      · exact sum_eq_zero fun B hB => ite_eq_right fun h' => h ((key B hB h'.1).1 h'.2)
+    -- Each `a`-element subset `B` of `s` is a block of `m.bell` of these partitions.
+    have hB (B : Finset α) (hB : B ∈ s.powerset) : (if B.Nonempty then
+        ∑ Q : Finpartition (s \ B), (if #B = a ∧ Q.parts.val.map card = m then 1 else 0) else 0) =
+        if #B = a then m.bell else 0 := by
+      by_cases hBa : #B = a
+      · have hBs := mem_powerset.1 hB
+        rw [ite_eq_left (card_pos.1 (hBa ▸ Nat.pos_of_ne_zero ha)), ite_eq_left hBa,
+          ← ih (s \ B) hm' (by rw [card_sdiff_of_subset hBs]; omega), card_filter]
+        simp only [hBa, true_and]
+      · simp [hBa]
+    rw [sum_congr rfl fun P _ => hP P, ← sum_filter, sum_const, smul_eq_mul, sum_filter,
+      sum_congr rfl hB, ← sum_filter, ← powersetCard_eq_filter, sum_const, card_powersetCard,
+      smul_eq_mul, ← hs, add_comm a, ← Multiset.bell_cons_mul_count m ha] at hcount
     exact Nat.eq_of_mul_eq_mul_right
-      (Multiset.count_pos.2 (Multiset.mem_cons_self _ _)) (by linarith)
+      (Multiset.count_pos.2 (Multiset.mem_cons_self _ _)) hcount
 
 end Finpartition
