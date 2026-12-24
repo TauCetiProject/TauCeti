@@ -123,6 +123,7 @@ theorem jetLaurentQuotientEquiv_quotientsπ (n : ℕ) (s : orderGE a b) :
   rw [jetLaurentQuotientEquiv, quotientsLiftEquiv_quotientsπ]
 
 /-- Reducing a germ jet to lower precision agrees with reducing its formal expansion. -/
+@[simp]
 theorem jetLaurentQuotientEquiv_transitionOfLE {n m : ℕ} (h : n ≤ m)
     (x : (jetTower a b).obj (Opposite.op m)) :
     jetLaurentQuotientEquiv a b n ((jetTower a b).transitionOfLE h x) =
@@ -149,12 +150,8 @@ def jetLaurentTowerIso (a : K) (b : ℤ) :
     intro x
     rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
       map_hom_eq_transitionOfLE _ f, map_hom_eq_transitionOfLE _ f]
-    let h := f.unop.le
-    let e := quotientsObjEquiv _ (isCompleteFiltration_lattice_comap K K b).antitone
-    change (e n).symm
-      (jetLaurentQuotientEquiv a b n ((jetTower a b).transitionOfLE h x)) =
-        (quotients _ (isCompleteFiltration_lattice_comap K K b).antitone).transitionOfLE h
-          ((e m).symm (jetLaurentQuotientEquiv a b m x))
+    simp only [LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.trans_apply, unop_op]
     rw [jetLaurentQuotientEquiv_transitionOfLE, transitionOfLE_quotientsObjEquiv_symm])
 
 @[simp]
@@ -162,8 +159,19 @@ theorem jetLaurentTowerIso_hom_app (n : ℕ) (x : (jetTower a b).obj (op n)) :
     ((jetLaurentTowerIso a b).hom.app (op n)).hom x =
       (quotientsObjEquiv _ (isCompleteFiltration_lattice_comap K K b).antitone n).symm
         (jetLaurentQuotientEquiv a b n x) := by
-  simp only [jetLaurentTowerIso, NatIso.ofComponents_hom_app]
-  rfl
+  simp only [jetLaurentTowerIso, NatIso.ofComponents_hom_app,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, unop_op]
+
+@[simp]
+theorem jetLaurentTowerIso_inv_app (n : ℕ)
+    (y : (quotients _ (isCompleteFiltration_lattice_comap K K b).antitone).obj (op n)) :
+    ((jetLaurentTowerIso a b).inv.app (op n)).hom y =
+      (jetLaurentQuotientEquiv a b n).symm
+        (quotientsObjEquiv _ (isCompleteFiltration_lattice_comap K K b).antitone n y) := by
+  simp only [jetLaurentTowerIso, NatIso.ofComponents_inv_app,
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm, unop_op]
 
 /-- Passage to the limit identifies completed germs with the formal Laurent lattice. -/
 def jetLaurentEquiv (a : K) (b : ℤ) :
@@ -173,6 +181,7 @@ def jetLaurentEquiv (a : K) (b : ℤ) :
       (isCompleteFiltration_lattice_comap K K b).toLimQuotients_bijective).symm
 
 /-- The finite comparison is reduction of the completed comparison. -/
+@[simp↓]
 theorem jetLaurentQuotientEquiv_limπ (n : ℕ) (x : (jetTower a b).lim) :
     jetLaurentQuotientEquiv a b n ((jetTower a b).limπ n x) =
       Submodule.Quotient.mk (jetLaurentEquiv a b x) := by
@@ -195,6 +204,14 @@ theorem jetLaurentQuotientEquiv_limπ (n : ℕ) (x : (jetTower a b).lim) :
 /-- Laurent expansion on the inverse limit of finite jets. -/
 def jetLaurentSeries (a : K) (b : ℤ) : (jetTower a b).lim →ₗ[K] K⸨X⸩ :=
   (LaurentSeries.lattice K K b).subtype ∘ₗ (jetLaurentEquiv a b).toLinearMap
+
+theorem jetLaurentSeries_injective : Function.Injective (jetLaurentSeries a b) :=
+  Subtype.val_injective.comp (jetLaurentEquiv a b).injective
+
+@[simp]
+theorem jetLaurentSeries_inj {x y : (jetTower a b).lim} :
+    jetLaurentSeries a b x = jetLaurentSeries a b y ↔ x = y :=
+  jetLaurentSeries_injective.eq_iff
 
 @[simp]
 theorem jetLaurentEquiv_apply (x : (jetTower a b).lim) :
@@ -247,15 +264,6 @@ theorem exists_forall_jetLaurentSeries_eq {ι : Type*} [Finite ι] (a : K) (f : 
   rw [jetLaurentSeries_jetLaurentEquiv_symm]
 
 variable (q : Kˣ) (b : ℤ)
-
-/-- Dilation of germs restricted to a fixed order bound. -/
-def rescaleOrderGE : Module.End K (orderGE (0 : K) b) :=
-  (rescale q).toLinearMap.restrict fun x hx ↦ by
-    simpa only [AlgEquiv.toLinearMap_apply, mem_orderGE, order_rescale] using hx
-
-@[simp]
-theorem rescaleOrderGE_apply (x : orderGE (0 : K) b) :
-    (rescaleOrderGE q b x).val = rescale q x.val := by rfl
 
 theorem jetFiltration_le_comap_rescaleOrderGE (n : ℕ) :
     jetFiltration (0 : K) b n ≤ (jetFiltration 0 b n).comap (rescaleOrderGE q b) := by
