@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 public import TauCeti.LinearAlgebra.Coevaluation
+import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 
 /-!
 # Coevaluation of finite projective comodules
@@ -71,21 +72,6 @@ private theorem evalDual_injective [Module.Finite R M] [Module.Projective R M] :
 
 variable [Comodule R H M]
 
-/-- Multiplying the coefficients of the iterated coaction, after the antipode on the second one,
-gives the trivial coefficient. -/
-private theorem lTensor_mul_map_coact_antipode_coact (x : M) :
-    (LinearMap.mul' R H).lTensor M (TensorProduct.assoc R M H H
-      (TensorProduct.map (coact (R := R) (C := H) (M := M)) (HopfAlgebra.antipode R)
-        (coact (R := R) (C := H) x))) = x ⊗ₜ[R] (1 : H) := by
-  have h (z : (M ⊗[R] H) ⊗[R] H) :
-      TensorProduct.assoc R M H H ((HopfAlgebra.antipode R).lTensor (M ⊗[R] H) z) =
-        ((HopfAlgebra.antipode R).lTensor H).lTensor M (TensorProduct.assoc R M H H z) := by
-    simp [LinearMap.lTensor_tensor]
-  rw [← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, h, coassoc_apply,
-    ← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc,
-    HopfAlgebra.mul_antipode_lTensor_comul, LinearMap.lTensor_comp_apply, lTensor_counit_coact]
-  simp
-
 variable [Module.Finite R M] [Module.Projective R M]
 
 attribute [local instance] dual
@@ -106,17 +92,28 @@ private theorem evalDual_tensorCoact (t : M ⊗[R] Module.Dual R M) (x : M) :
     | add y z hy hz => simp only [map_add, tmul_add, hy, hz]
     | tmul y c => simp [← TensorProduct.smul_tmul']
 
+/-- The coaction of the coevaluation tensor, read as a linear map, is `x ↦ x₀ ⊗ x₁ S(x₂)`. -/
+private theorem evalDual_tensorCoact_coevaluationTensor (x : M) :
+    evalDual (tensorCoact (R := R) (C := H) (coevaluationTensor R M)) x =
+      (LinearMap.mul' R H).lTensor M (TensorProduct.assoc R M H H
+        (TensorProduct.map (coact (R := R) (C := H) (M := M)) (HopfAlgebra.antipode R)
+          (coact (R := R) (C := H) x))) := by
+  simp only [evalDual_tensorCoact, dualTensorHom_comm_coevaluationTensor, LinearMap.rTensor_id,
+    LinearMap.id_apply]
+
 variable (R H M) in
 /-- The coevaluation tensor of a finite projective comodule is coinvariant for the diagonal
 coaction on `M ⊗ Mᵛ`. -/
+@[simp]
 theorem tensorCoact_coevaluationTensor :
     tensorCoact (R := R) (C := H) (coevaluationTensor R M) =
       coevaluationTensor R M ⊗ₜ[R] (1 : H) := by
-  apply evalDual_injective
-  ext x
-  rw [evalDual_tensorCoact, evalDual_tmul, dualTensorHom_comm_coevaluationTensor,
-    LinearMap.rTensor_id, LinearMap.id_apply, LinearMap.id_apply,
-    lTensor_mul_map_coact_antipode_coact]
+  refine evalDual_injective (LinearMap.ext fun x ↦ ?_)
+  calc evalDual (tensorCoact (R := R) (C := H) (coevaluationTensor R M)) x
+      = x ⊗ₜ[R] (1 : H) := by
+        rw [evalDual_tensorCoact_coevaluationTensor, lTensor_mul_map_coact_antipode_coact]
+    _ = evalDual (coevaluationTensor R M ⊗ₜ[R] (1 : H)) x := by
+        rw [evalDual_tmul, dualTensorHom_comm_coevaluationTensor, LinearMap.id_apply]
 
 attribute [local instance] tensor
 

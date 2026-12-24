@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Coevaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.Contraction
 
 /-!
-# Right rigidity of finite-dimensional comodules
+# Right rigidity of finite projective comodules
 
 Let `H` be a Hopf algebra over a commutative semiring `k`. In the monoidal category
 `FGComoduleCat.{u,v,u} k H`, a comodule whose underlying module is projective has a right dual,
@@ -31,6 +31,7 @@ antipode need not be bijective.
 * `TauCeti.FGComoduleCat.dualCoevaluation`: coevaluation as a finite-comodule morphism.
 * `TauCeti.FGComoduleCat.instExactPairingDual`: the exact pairing of a finite projective comodule
   with its dual.
+* `TauCeti.FGComoduleCat.instHasRightDual`: a finite projective comodule has a right dual.
 * `TauCeti.FGComoduleCat.instRightRigidCategory`: finite-dimensional comodules form a
   right rigid monoidal category.
 
@@ -97,6 +98,7 @@ theorem dualCoevaluation_toLinearMap_eq_toSpanSingleton (M : FGComoduleCat.{u, v
   Comodule.Hom.coevaluation_toLinearMap (R := k) (H := H)
 
 /-- Coevaluation sends `r` to `r • coevaluationTensor k M`. -/
+@[simp]
 theorem dualCoevaluation_apply (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] (r : k) :
     dualCoevaluation k H M r = r • coevaluationTensor k M :=
   Comodule.Hom.coevaluation_apply (R := k) (H := H) r
@@ -137,6 +139,29 @@ noncomputable instance instExactPairingDual
       exact contractLeft_assoc_coevaluationTensor' k M
     exact hom_ext_toLinearMap h
 
+-- The next two lemmas are not `simp` lemmas: they would rewrite the left sides of the `simp` lemmas
+-- `ExactPairing.coevaluation_evaluation` and `ExactPairing.evaluation_coevaluation`.
+/-- The evaluation of the exact pairing of `M` with its dual is `dualEvaluation`. -/
+theorem evaluation_dual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
+    ε_ M (dual k H M) = dualEvaluation k H M :=
+  (rfl)
+
+/-- The coevaluation of the exact pairing of `M` with its dual is `dualCoevaluation`. -/
+theorem coevaluation_dual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
+    η_ M (dual k H M) = dualCoevaluation k H M :=
+  (rfl)
+
+/-- Every finite projective comodule has the antipode-twisted linear dual as a right dual. -/
+noncomputable instance instHasRightDual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
+    HasRightDual M :=
+  ⟨dual k H M⟩
+
+/-- The chosen right dual of a finite projective comodule is its antipode-twisted linear dual. -/
+@[simp]
+theorem rightDual_eq_dual (M : FGComoduleCat.{u, v, u} k H) [Module.Projective k M] :
+    Mᘁ = dual k H M :=
+  (rfl)
+
 end Projective
 
 section Field
@@ -159,10 +184,6 @@ theorem dualCoevaluation_apply_one (M : FGComoduleCat.{u, v, u} k H) :
         (Module.Basis.ofVectorSpace k M) i ⊗ₜ[k]
           (Module.Basis.ofVectorSpace k M).coord i :=
   (LinearMap.congr_fun (dualCoevaluation_toLinearMap k H M) 1).trans (coevaluation_apply_one k M)
-
-/-- Every finite-dimensional comodule has the antipode-twisted linear dual as a right dual. -/
-noncomputable instance instHasRightDual (M : FGComoduleCat.{u, v, u} k H) : HasRightDual M :=
-  ⟨dual k H M⟩
 
 /-- Finite-dimensional comodules over a Hopf algebra form a right rigid monoidal category. -/
 noncomputable instance instRightRigidCategory :

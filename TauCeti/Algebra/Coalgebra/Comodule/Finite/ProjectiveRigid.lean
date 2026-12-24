@@ -63,6 +63,13 @@ noncomputable abbrev projectiveDual (M : (isProjective.{u, v, u} R H).FullSubcat
   ⟨dual R H M.obj, (isProjective_iff _).mpr (inferInstanceAs
     (Module.Projective R (Module.Dual R M.obj)))⟩
 
+/-- The comodule underlying the dual of a finite projective comodule is the antipode-twisted linear
+dual. -/
+@[simp]
+theorem projectiveDual_obj (M : (isProjective.{u, v, u} R H).FullSubcategory) :
+    (projectiveDual M).obj = dual R H M.obj :=
+  (rfl)
+
 /-- The right dual of a finite projective comodule is its antipode-twisted linear dual. -/
 noncomputable instance instHasRightDualProjective
     (M : (isProjective.{u, v, u} R H).FullSubcategory) : HasRightDual M :=
@@ -84,13 +91,15 @@ theorem rightDual_eq_projectiveDual (M : (isProjective.{u, v, u} R H).FullSubcat
 comodules. -/
 theorem evaluation_projectiveDual_hom (M : (isProjective.{u, v, u} R H).FullSubcategory) :
     (ε_ M (projectiveDual M)).hom = dualEvaluation R H M.obj :=
-  ObjectProperty.exactPairingFullSubcategory_evaluation_hom M (projectiveDual M)
+  (ObjectProperty.exactPairingFullSubcategory_evaluation_hom M (projectiveDual M)).trans
+    (evaluation_dual R H M.obj)
 
 /-- The coevaluation of a finite projective comodule is `r ↦ r • coevaluationTensor R M`, as a
 morphism of finite comodules. -/
 theorem coevaluation_projectiveDual_hom (M : (isProjective.{u, v, u} R H).FullSubcategory) :
     (η_ M (projectiveDual M)).hom = dualCoevaluation R H M.obj :=
-  ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M (projectiveDual M)
+  (ObjectProperty.exactPairingFullSubcategory_coevaluation_hom M (projectiveDual M)).trans
+    (coevaluation_dual R H M.obj)
 
 end HopfAlgebra
 
