@@ -60,6 +60,9 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   vectors by at most `C ≠ 0` is `C`-Lipschitz from the Riemannian distance.
 * `TauCeti.Manifold.norm_sub_le_mul_toReal_riemannianEDist`: the same bound in real numbers for
   points at finite Riemannian distance, where `C = 0` is allowed.
+* `TauCeti.Manifold.min_edist_le_riemannianEDist`: a `C¹` map whose differential has norm at most
+  one on an open set `U` bounds the Riemannian distance from `x` below, up to the distance from `x`
+  to the complement of `U`.
 * `TauCeti.Manifold.norm_sub_le_mul_dist_of_mem_ball`: a uniform differential bound on a ball
   controls distances from its center.
 * `TauCeti.Manifold.exists_open_lipschitzOnWith_extChartAt` and
@@ -264,6 +267,36 @@ theorem norm_sub_le_mul_toReal_riemannianEDist {f : M → F}
     rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
     nlinarith
   linarith
+
+/-- **A lower bound for the distance.** If `‖du‖ ≤ 1` on an open set `U`, then the
+Riemannian distance from `x` to any point `y` is at least the smaller of `dist (u x) (u y)` and the
+distance from `x` to the complement of `U`: a curve from `x` to `y` either stays in `U`, or first
+reaches the complement. No completeness is assumed. -/
+theorem min_edist_le_riemannianEDist {u : M → F} {U : Set M} (hU : IsOpen U)
+    (hu : ContMDiffOn I 𝓘(ℝ, F) 1 u U)
+    (hdu : ∀ x ∈ U, ∀ v : TangentSpace I x, ‖mvfderiv I u x v‖ ≤ ‖v‖) (x y : M) :
+    min (edist (u x) (u y)) (⨅ z ∈ Uᶜ, riemannianEDist I x z) ≤ riemannianEDist I x y := by
+  refine le_riemannianEDist_of_forall_le_pathELength fun γ h0 h1 hγ ↦ ?_
+  by_cases hmaps : MapsTo γ (Icc 0 1) U
+  · refine (min_le_left _ _).trans ?_
+    have h := enorm_sub_le_mul_pathELength zero_le_one (hγ.mdifferentiableOn one_ne_zero)
+      (hu.comp hγ hmaps)
+      (fun t ht ↦ (hu.contMDiffAt (hU.mem_nhds (hmaps ht))).mdifferentiableAt one_ne_zero)
+      (C := 1) (fun t ht ↦ by
+        have hv := hdu _ (hmaps ht) (mfderiv[Icc 0 1] γ t 1)
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hv
+        rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm]
+        -- The norm on `TangentSpace 𝓘(ℝ, F) (u (γ t))` is by definition the norm of `F`, so
+        -- `fromTangentSpace` preserves it definitionally.
+        exact ENNReal.ofReal_le_ofReal hv)
+    rwa [h0, h1, ← eDist_eq_eNorm_sub, edist_comm, ENNReal.coe_one, one_mul] at h
+  · simp only [MapsTo, not_forall] at hmaps
+    obtain ⟨t, ht, hγt⟩ := hmaps
+    calc min (edist (u x) (u y)) (⨅ z ∈ Uᶜ, riemannianEDist I x z)
+        ≤ riemannianEDist I x (γ t) := (min_le_right _ _).trans (iInf₂_le (γ t) hγt)
+      _ ≤ pathELength I γ 0 t :=
+        riemannianEDist_le_pathELength (hγ.mono (Icc_subset_Icc le_rfl ht.2)) h0 rfl ht.1
+      _ ≤ pathELength I γ 0 1 := pathELength_mono le_rfl ht.2
 
 end Path
 

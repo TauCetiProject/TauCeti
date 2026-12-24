@@ -61,7 +61,9 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 
 ## Main results
 
-* `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
+* `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition, and
+  `Subgroup.existsUnique_mul_expUnit_of_star_mem`: the same for a transpose-stable subgroup
+  containing the exponential lines through its symmetric exponentials.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_star_mem`: `𝔤 = 𝔭 ⊕ 𝔨`.
 * `Subgroup.transpose_mem_linearLieSubalgebra_l2_opNorm`,
   `Subgroup.sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup`: for transpose-stable `G` and
@@ -86,7 +88,7 @@ noncomputable section
 
 open Matrix Matrix.GeneralLinearGroup TauCeti
 
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator MatrixOrder
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRatOfReal
 
@@ -163,6 +165,31 @@ theorem sub_transpose_mem_linearLieSubalgebra_inf_unitarySubgroup (hG : ∀ g �
       (sub_mem hX (transpose_mem_linearLieSubalgebra_l2_opNorm hG hX)), by
       rw [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, transpose_sub,
         transpose_transpose, neg_sub]⟩)
+
+/-- **The polar decomposition of a transpose-stable subgroup of `GL m ℝ`** containing the line
+`t ↦ exp (t x)` through every symmetric `x` with `exp x ∈ G` (which holds when `G` is closed with
+finitely many connected components, `Subgroup.expUnit_smul_mem_of_isClosed`): every `g ∈ G` is
+uniquely `k * exp X` with `k ∈ G ∩ O(m)` and `X` a symmetric element of the Lie algebra of `G`. -/
+theorem existsUnique_mul_expUnit_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G)
+    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → expUnit x ∈ G → ∀ t : ℝ, expUnit (t • x) ∈ G)
+    {g : GL m ℝ} (hg : g ∈ G) :
+    ∃! p : GL m ℝ × Matrix m m ℝ, p.1 ∈ G ⊓ unitarySubgroup (GL m ℝ) ∧
+      p.2 ∈ G.linearLieAlgebra ∧ p.2.IsSymm ∧ g = p.1 * expUnit p.2 := by
+  have hsymm (X : Matrix m m ℝ) : IsSelfAdjoint X ↔ X.IsSymm :=
+    isHermitian_iff_isSelfAdjoint.symm.trans isHermitian_iff_isSymm
+  obtain ⟨⟨k, X⟩, hkX, huniq⟩ := G.existsUnique_unitary_mul_exp hstar hexp hg
+  refine ⟨(Unitary.toUnits (k : unitary (Matrix m m ℝ)), X),
+    ⟨⟨k.property, mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 k.val.property⟩,
+      mem_linearLieAlgebra_iff.2 X.property, (hsymm _).1 X.val.property, Units.ext ?_⟩, ?_⟩
+  · simpa using hkX
+  · rintro ⟨k', X'⟩ ⟨hk', hX', hs, h⟩
+    let u : unitary (Matrix m m ℝ) := ⟨k', mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk'.2⟩
+    have hu : Unitary.toUnits u = k' := Units.ext (Unitary.val_toUnits_apply u)
+    have := huniq (⟨u, hu ▸ hk'.1⟩, ⟨⟨X', (hsymm _).2 hs⟩, mem_linearLieAlgebra_iff.1 hX'⟩)
+      (by simpa using congrArg Units.val h)
+    rw [Prod.ext_iff] at this
+    refine Prod.ext (Units.ext ?_) (congrArg (fun Y ↦ (Y.val : Matrix m m ℝ)) this.2)
+    simpa [u] using congrArg Subtype.val (congrArg Subtype.val this.1)
 
 /-- **The Lie algebra of a transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
 is its centre. For the `ℓ∞` operator norm on matrices this is
@@ -244,27 +271,9 @@ theorem maximal_isCompact_unitarySubgroup_subgroupOf :
 `k * exp X` with `k ∈ G ∩ O(m)` and `X` a symmetric element of the Lie algebra of `G`. -/
 theorem existsUnique_mul_expUnit {g : GL m ℝ} (hg : g ∈ G) :
     ∃! p : GL m ℝ × Matrix m m ℝ, p.1 ∈ G ⊓ unitarySubgroup (GL m ℝ) ∧
-      p.2 ∈ G.linearLieAlgebra ∧ p.2.IsSymm ∧ g = p.1 * expUnit p.2 := by
-  have hsymm (X : Matrix m m ℝ) : IsSelfAdjoint X ↔ X.IsSymm :=
-    isHermitian_iff_isSelfAdjoint.symm.trans isHermitian_iff_isSymm
-  obtain ⟨⟨k, X⟩, hkX, huniq⟩ := G.existsUnique_unitary_mul_exp_of_isClosed hG.isClosed
-    hG.star_mem hG.finite_connectedComponents hg
-  have hX := mem_hermitianLieSubmodule.1 X.property
-  refine ⟨(Unitary.toUnits (k : unitary (Matrix m m ℝ)), X),
-    ⟨⟨mem_unitaryPart.1 k.property, ?_⟩, mem_linearLieSubalgebra_iff.1 hX.2,
-      (hsymm _).1 hX.1, Units.ext ?_⟩, ?_⟩
-  · exact mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 k.val.property
-  · simpa using hkX
-  · rintro ⟨k', X'⟩ ⟨hk', hX', hs, h⟩
-    let u : unitary (Matrix m m ℝ) := ⟨k', mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk'.2⟩
-    have hu : Unitary.toUnits u = k' := Units.ext (Unitary.val_toUnits_apply u)
-    have := huniq (⟨u, mem_unitaryPart.2 (hu ▸ hk'.1)⟩,
-      ⟨X', mem_hermitianLieSubmodule.2
-        ⟨(hsymm _).2 hs, mem_linearLieSubalgebra_iff.2 hX'⟩⟩)
-      (by simpa using congrArg Units.val h)
-    rw [Prod.ext_iff] at this
-    refine Prod.ext (Units.ext ?_) (congrArg Subtype.val this.2)
-    simpa [u] using congrArg Subtype.val (congrArg Subtype.val this.1)
+      p.2 ∈ G.linearLieAlgebra ∧ p.2.IsSymm ∧ g = p.1 * expUnit p.2 :=
+  existsUnique_mul_expUnit_of_star_mem hG.star_mem
+    (expUnit_smul_mem_of_isClosed hG.isClosed hG.star_mem hG.finite_connectedComponents) hg
 
 /-! ### The Lie algebra -/
 
