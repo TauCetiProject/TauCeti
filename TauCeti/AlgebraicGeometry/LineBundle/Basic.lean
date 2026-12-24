@@ -315,6 +315,14 @@ theorem trivializationCoordinate_apply (M : X.Modules) {U W : X.Opens}
       (trivializationCoordinateIso M e).hom.val.app (op (Over.mk i)) s := by
   rfl
 
+/-- The inverse coordinate on a smaller open is the component of the inverse isomorphism. -/
+theorem trivializationCoordinate_symm_apply (M : X.Modules) {U W : X.Opens}
+    (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U) (i : W ⟶ U)
+    (r : Γ(X, W)) :
+    (trivializationCoordinate M e i).symm r =
+      (trivializationCoordinateIso M e).inv.val.app (op (Over.mk i)) r := by
+  rfl
+
 /-- The coordinate of a free rank-one trivialization commutes with restriction to a smaller open
 subset. -/
 @[simp]
@@ -350,10 +358,8 @@ theorem trivializationGenerator_freePUnitIsoUnit_trans (M : X.Modules) {U : X.Op
     (f : SheafOfModules.unit (X.ringCatSheaf.over U) ≅ M.over U) :
     trivializationGenerator M (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f) =
       f.hom.val.app (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) := by
-  change (trivializationCoordinateIso M
-    (TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f)).inv.val.app
-      (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) = _
-  rw [trivializationCoordinateIso_freePUnitIsoUnit_trans]
+  rw [trivializationGenerator, trivializationCoordinate_symm_apply,
+    trivializationCoordinateIso_freePUnitIsoUnit_trans]
   rfl
 
 /-- The chosen trivialization reads the restriction of its basis section to any open subset

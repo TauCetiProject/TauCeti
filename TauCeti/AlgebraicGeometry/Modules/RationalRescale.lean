@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.RationalEmbedding
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 
 /-!
@@ -23,24 +22,48 @@ open CategoryTheory Opposite Set TopologicalSpace TauCeti.AlgebraicGeometry
 universe u
 namespace AlgebraicGeometry.Scheme.Modules
 variable {X : Scheme.{u}} [IsIntegral X] (M : X.Modules)
-  [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
   {U : X.Opens} (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
   (hU : Dense (U : Set X))
 
 omit [IsIntegral X] in
-/-- A nowhere vanishing section is the generator of a local trivialization. -/
-theorem exists_trivializationGenerator_eq_of_nonvanishingLocus_eq (s : Γ(M, U))
-    (hs : M.nonvanishingLocus s = U) :
-    ∃ t : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U,
-      trivializationGenerator M t = s := by
-  let f := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul s
-    (bijective_smul_of_nonvanishingLocus_eq hs)
+/-- Multiplication by a regular unit on a smaller open gives another local basis. -/
+theorem exists_trivializationGenerator_eq_smul {W : X.Opens} (i : W ⟶ U)
+    (b : Γ(X, W)) (hb : IsUnit b) :
+    ∃ t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ M.over W,
+      trivializationGenerator M t = b • M.presheaf.map i.op (trivializationGenerator M e) := by
+  let s := b • M.presheaf.map i.op (trivializationGenerator M e)
+  have hs (T : X.Opens) (j : T ⟶ W) :
+      Function.Bijective fun a : Γ(X, T) ↦ a • M.presheaf.map j.op s := by
+    let l := trivializationCoordinate M e (j ≫ i)
+    apply (Function.Bijective.of_comp_iff' l.bijective _).mp
+    have hu := hb.map (X.presheaf.map j.op).hom
+    simpa only [Function.comp_def, l, s, LinearEquiv.map_smul, M.map_smul,
+      ← Functor.map_comp_apply, ← op_comp, trivializationCoordinate_map_trivializationGenerator,
+      smul_eq_mul, mul_one] using (IsUnit.isUnit_iff_mulRight_bijective.mp hu)
+  let f := TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul s hs
   refine ⟨TauCeti.SheafOfModules.freePUnitIsoUnit _ ≪≫ f, ?_⟩
   rw [trivializationGenerator_freePUnitIsoUnit_trans]
-  rw [show f.hom.val.app (op (Over.mk (𝟙 U))) (1 : Γ(X, U)) =
-      (1 : Γ(X, U)) • M.presheaf.map (𝟙 U).op s from
-    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app s _ (Over.mk (𝟙 U)) 1]
-  simp
+  -- The sheaf on the slice uses M.val.map. On underlying sections over T this
+  -- is the same restriction as M.presheaf.map, with the module action forgotten.
+  rw [show f.hom.val.app (op (Over.mk (𝟙 W))) (1 : Γ(X, W)) =
+      (1 : Γ(X, W)) • M.presheaf.map (𝟙 W).op s from
+    TauCeti.SheafOfModules.unitOverIsoOfBijectiveSMul_hom_val_app s hs (Over.mk (𝟙 W)) 1]
+  simp [s]
+
+omit [IsIntegral X] in
+include hU in
+/-- On the common domain, a section is a multiple of the restricted basis section. -/
+theorem exists_restrict_eq_smul_trivializationGenerator {V : X.Opens} [Nonempty V]
+    (s : Γ(M, V)) :
+    ∃ (W : X.Opens) (_ : Nonempty W) (i : W ⟶ V) (j : W ⟶ U) (r : Γ(X, W)),
+      M.presheaf.map i.op s = r • M.presheaf.map j.op (trivializationGenerator M e) := by
+  have h : Nonempty (V ⊓ U : X.Opens) := Opens.nonempty_coeSort.mpr
+    (hU.inter_open_nonempty V V.isOpen (Opens.nonempty_coeSort.mp ‹_›))
+  let i : V ⊓ U ⟶ V := homOfLE inf_le_left
+  let j : V ⊓ U ⟶ U := homOfLE inf_le_right
+  obtain ⟨r, hr, -⟩ := existsUnique_eq_smul_map_trivializationGenerator M e j
+    (M.presheaf.map i.op s)
+  exact ⟨_, h, i, j, r, hr⟩
 
 /-- A prescribed nonzero rational function occurs as the coordinate of a local basis. -/
 theorem exists_trivializationGenerator_rationalFunction_eq (c : X.functionFieldˣ) :
@@ -55,15 +78,8 @@ theorem exists_trivializationGenerator_rationalFunction_eq (c : X.functionField�
   let i : W ⟶ U := homOfLE inf_le_right
   let j : W ⟶ V := homOfLE inf_le_left
   let b : Γ(X, W) := X.presheaf.map j.op a
-  let s := b • M.presheaf.map i.op (trivializationGenerator M e)
-  have hs : M.nonvanishingLocus s = W := by
-    rw [nonvanishingLocus_eq_basicOpen e i]
-    simp only [s, LinearEquiv.map_smul, trivializationCoordinate_map_trivializationGenerator,
-      smul_eq_mul, mul_one]
-    exact le_antisymm (X.basicOpen_le _) fun x hx ↦
-      (X.mem_basicOpen b x hx).mpr ((hunit.map (X.presheaf.map j.op).hom).map
-        (X.presheaf.germ W x hx).hom)
-  obtain ⟨t, ht⟩ := exists_trivializationGenerator_eq_of_nonvanishingLocus_eq M s hs
+  obtain ⟨t, ht⟩ := M.exists_trivializationGenerator_eq_smul e i b
+    (hunit.map (X.presheaf.map j.op).hom)
   refine ⟨W, inferInstance, t, ?_⟩
   rw [ht, rationalFunction_smul, rationalFunction_map, rationalFunction_trivializationGenerator,
     mul_one]
@@ -78,13 +94,10 @@ theorem exists_rationalFunction_eq_mul_rationalFunction (c : X.functionFieldˣ) 
   obtain ⟨W, h, t, ht⟩ := M.exists_trivializationGenerator_rationalFunction_eq e hU c⁻¹
   have hW := W.isOpen.dense (Opens.nonempty_coeSort.mp h)
   refine ⟨W, t, hW, fun V hV s ↦ ?_⟩
-  have : Nonempty (V ⊓ W : X.Opens) := Opens.nonempty_coeSort.mpr
-    (hW.inter_open_nonempty V V.isOpen (Opens.nonempty_coeSort.mp hV))
-  let i : V ⊓ W ⟶ V := homOfLE inf_le_left
-  let j : V ⊓ W ⟶ W := homOfLE inf_le_right
-  rw [← rationalFunction_map M t hW i, ← rationalFunction_map M e hU i,
-    eq_trivializationCoordinate_smul_map_trivializationGenerator M t j (M.presheaf.map i.op s),
-    rationalFunction_smul, rationalFunction_smul, rationalFunction_map, rationalFunction_map,
-    rationalFunction_trivializationGenerator, ht, mul_one, mul_left_comm, Units.mul_inv, mul_one]
+  obtain ⟨T, _, i, j, r, hr⟩ := M.exists_restrict_eq_smul_trivializationGenerator t hW s
+  rw [← rationalFunction_map M t hW i, ← rationalFunction_map M e hU i, hr]
+  simp only [rationalFunction_smul, rationalFunction_map, rationalFunction_trivializationGenerator,
+    ht, mul_one]
+  rw [mul_left_comm, Units.mul_inv, mul_one]
 
 end AlgebraicGeometry.Scheme.Modules

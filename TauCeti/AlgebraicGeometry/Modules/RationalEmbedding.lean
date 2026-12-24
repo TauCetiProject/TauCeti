@@ -79,7 +79,7 @@ private lemma rationalFunction_apply (M : X.Modules) {U : X.Opens}
   rfl
 
 /-- The rational coordinate of the chosen basis section is one. -/
-theorem rationalFunction_trivializationGenerator (M : X.Modules) {U : X.Opens}
+@[simp] theorem rationalFunction_trivializationGenerator (M : X.Modules) {U : X.Opens}
     (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅ M.over U)
     (hU : Dense (U : Set X)) [Nonempty U] :
     rationalFunction M e hU U (trivializationGenerator M e) = 1 := by

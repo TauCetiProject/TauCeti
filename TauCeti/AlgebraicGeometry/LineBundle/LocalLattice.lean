@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Idele
+import TauCeti.AlgebraicGeometry.Modules.RationalRescale
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice
 import TauCeti.FieldTheory.FunctionField.Place.PrincipalLattice
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
@@ -55,15 +56,11 @@ theorem rationalFunction_smul_sectionsToGenericFiber [Nonempty U] [Nonempty V]
     rationalFunction E.obj e hU V s • E.sectionsToGenericFiber U (trivializationGenerator E.obj e) =
       rationalFunction E.obj e hU U (trivializationGenerator E.obj e) •
         E.sectionsToGenericFiber V s := by
-  have : Nonempty (V ⊓ U : X.Opens) := Opens.nonempty_coeSort.mpr
-    (hU.inter_open_nonempty V V.isOpen (Opens.nonempty_coeSort.mp ‹_›))
-  let i : V ⊓ U ⟶ V := homOfLE inf_le_left
-  let j : V ⊓ U ⟶ U := homOfLE inf_le_right
-  obtain ⟨r, hr, -⟩ := existsUnique_eq_smul_map_trivializationGenerator E.obj e j
-    (E.obj.presheaf.map i.op s)
-  rw [← rationalFunction_map E.obj e hU i s, ← sectionsToGenericFiber_restrict E i s,
-    hr, rationalFunction_smul, rationalFunction_map, map_smulₛₗ, sectionsToGenericFiber_restrict,
-    mul_comm, mul_smul]
+  obtain ⟨W, _, i, j, r, hr⟩ := E.obj.exists_restrict_eq_smul_trivializationGenerator e hU s
+  rw [← rationalFunction_map E.obj e hU i s, ← sectionsToGenericFiber_restrict E i s, hr]
+  simp only [rationalFunction_smul, rationalFunction_map, map_smulₛₗ,
+    sectionsToGenericFiber_restrict,
+    rationalFunction_trivializationGenerator, mul_one, one_smul]
 
 /-- Any generic coordinate differs from the rational function by a fixed scalar. -/
 theorem exists_mul_rationalFunction

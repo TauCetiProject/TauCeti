@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Modules.RationalRescale
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Picard
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
@@ -90,7 +91,7 @@ theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
   exact neg_eq_iff_eq_neg.mpr (hD V t y hy)
 
 /-- It suffices to check one local generator at each codimension-one point. -/
-theorem isFrameIdele_iff_exists_generator [IsNoetherian X] (z : IdeleGroup k X.functionField) :
+theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
     IsFrameIdele L e hU z ↔ ∀ y : CodimensionOnePoint X, ∃ (V : X.Opens) (hy : (y : X) ∈ V)
       (t : SheafOfModules.free (R := X.ringCatSheaf.over V) PUnit ≅ L.obj.over V),
       letI : Nonempty V := ⟨⟨y, hy⟩⟩
@@ -103,11 +104,26 @@ theorem isFrameIdele_iff_exists_generator [IsNoetherian X] (z : IdeleGroup k X.f
     have : Nonempty V := ⟨⟨y, hy⟩⟩
     exact ⟨V, hy, t, hz.coeff_divisor t hy⟩
   · intro h V _ t y hy
-    obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
     obtain ⟨W, hw, s, hs⟩ := h y
     have : Nonempty W := ⟨⟨y, hw⟩⟩
-    rw [hs, CodimensionOnePoint.toPlace_ord, CodimensionOnePoint.toPlace_ord]
-    exact neg_injective ((hD W s y hw).symm.trans (hD V t y hy))
+    have hy' : (y : X) ∈ (W ⊓ V : X.Opens) := ⟨hw, hy⟩
+    have : Nonempty (W ⊓ V : X.Opens) := ⟨⟨y, hy'⟩⟩
+    obtain ⟨r, hr⟩ := L.obj.exists_rationalFunction_trivializationGenerator_eq_mul e hU s t
+      (homOfLE (inf_le_left : W ⊓ V ≤ W)) (homOfLE inf_le_right)
+    simp only [rationalFunction_map] at hr
+    have hr0 := (r.isUnit.map (X.germToFunctionField (W ⊓ V)).hom).ne_zero
+    have hu : (X.toPlace (k := k) (y : X)).ord (X.germToFunctionField (W ⊓ V) r) = 0 := by
+      rw [← X.algebraMap_germ_eq_germToFunctionField hy',
+        ← X.coe_stalkToPlaceIntegersAlgEquiv (k := k)]
+      apply (Place.isUnit_iff_ord_eq_zero _ ?_).mp
+      · exact (r.isUnit.map (X.presheaf.germ _ _ hy').hom).map
+          (X.stalkToPlaceIntegersAlgEquiv (k := k) (y : X))
+      · rw [X.coe_stalkToPlaceIntegersAlgEquiv, X.algebraMap_germ_eq_germToFunctionField hy']
+        exact hr0
+    rw [hs, coe_trivializationGeneratorRationalUnit, coe_trivializationGeneratorRationalUnit,
+      hr,
+      Place.ord_mul _ hr0 (isUnit_rationalFunction_trivializationGenerator L.obj e hU t).ne_zero,
+      hu, zero_add]
 
 end Integral
 
@@ -196,6 +212,33 @@ theorem nonempty_iso_iff (hx : IsFrameIdele L e hU x) {M : InvertibleSheaf X}
       (Scheme.IsCurveOver.isFunctionField (k := k))]
   simp only [d, AddEquiv.apply_symm_apply, ← WeilDivisor.OrderSystem.divisorClass_eq_iff,
     map_neg, neg_inj, IdeleGroup.divisorClassHom_apply, Multiplicative.ofAdd.injective.eq_iff]
+
+/-- The ideles representing a given line bundle as the rational frame varies
+are exactly the fibre of its frame idele under the divisor class map. -/
+theorem exists_iff_divisorClassHom_eq (h : IsFrameIdele L e hU x)
+    (z : IdeleGroup k X.functionField) :
+    (∃ (W : X.Opens)
+      (t : SheafOfModules.free (R := X.ringCatSheaf.over W) PUnit ≅ L.obj.over W)
+      (hW : Dense (W : Set X)), IsFrameIdele L t hW z) ↔
+      IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) z =
+        IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) x := by
+  constructor
+  · intro hz
+    obtain ⟨_, _, _, h'⟩ := hz
+    exact (h'.nonempty_iso_iff h).mp ⟨Iso.refl _⟩
+  · intro hz
+    rw [IdeleGroup.divisorClassHom_apply, IdeleGroup.divisorClassHom_apply,
+      Multiplicative.ofAdd.injective.eq_iff, ← sub_eq_zero, ← map_sub,
+      Divisor.divisorClass_eq_zero_iff] at hz
+    obtain ⟨c, hc⟩ := hz
+    obtain ⟨W, t, hW, ht⟩ := L.obj.exists_rationalFunction_eq_mul_rationalFunction e hU c
+    refine ⟨W, t, hW, ?_⟩
+    apply (InvertibleSheaf.isFrameIdele_iff L t hW z).mpr
+    intro V _ u y hy
+    rw [← eq_sub_iff_add_eq.mp hc, WeilDivisor.coeff_add, Divisor.coeff_principal,
+      h.coeff_divisor u hy, Scheme.Modules.coe_trivializationGeneratorRationalUnit,
+      Scheme.Modules.coe_trivializationGeneratorRationalUnit, ht, Place.ord_mul _ c.ne_zero]
+    exact (Scheme.Modules.isUnit_rationalFunction_trivializationGenerator L.obj e hU u).ne_zero
 
 /-- The degree is the negative sum of local generator orders weighted by residue degrees. -/
 theorem eulerDegree_eq_neg_degree_divisor (hx : IsFrameIdele L e hU x) :
