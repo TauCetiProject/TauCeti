@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Fourier.Kronecker
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Measure.AddCircle
@@ -36,7 +37,7 @@ without changing the limiting norms of either side of the inequality.
 public noncomputable section
 
 open MeasureTheory Filter Set
-open scoped Topology ENNReal
+open scoped Topology ENNReal NNReal
 
 namespace TauCeti.UnitAddTorus
 
@@ -61,15 +62,8 @@ private theorem frequencyAverage_mFourier (hr : ∀ i, r i ≠ 0) (k : Fin d →
   classical
   have hchar (N : ℕ) (t : UnitAddCircle) :
       mFourier k (fun i ↦ (r i * (N : ℤ) ^ (i : ℕ)) • t) =
-        AddCircle.fourier (∑ i, k i * (r i * (N : ℤ) ^ (i : ℕ))) t := by
-    simp only [mFourier, ContinuousMap.coe_mk]
-    have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
-      simp only [AddCircle.fourier_apply, mul_smul]
-    simp_rw [he]
-    induction Finset.univ (α := Fin d) using Finset.induction_on with
-    | empty => simp
-    | @insert i s hi ih =>
-      rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
+        AddCircle.fourier (∑ i, k i * (r i * (N : ℤ) ^ (i : ℕ))) t :=
+    mFourier_apply_zsmul k _ t
   simp_rw [frequencyAverage_apply, hchar]
   rw [integral_mFourier]
   simp only [TauCeti.UnitAddCircle.volume_eq_haarAddCircle,
@@ -150,5 +144,27 @@ theorem tendsto_lpNorm_comp_mul_pow_zsmul {E : Type*} [NormedAddCommGroup E]
   simpa only [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf,
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (hm _)] using
       h.rpow_const (p := p.toReal⁻¹) (Or.inr (by positivity))
+
+/-- A bound between the `Lᵖ` norms of the restrictions of two continuous functions to the
+separated circles `t ↦ (rᵢ Nⁱ • t)ᵢ`, holding for all large `N`, passes to their `Lᵖ` norms on
+the torus. This transfers inequalities from one circle to a product of circles. -/
+theorem eLpNorm_le_of_eventually_lpNorm_comp_mul_pow_zsmul_le {E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] (hr : ∀ i, r i ≠ 0) {p : ℝ≥0∞}
+    (hp : p ≠ ∞) (f : C(UnitAddTorus (Fin d), E)) (g : C(UnitAddTorus (Fin d), F)) (C : ℝ≥0)
+    (h : ∀ᶠ N : ℕ in atTop,
+      lpNorm (fun t : UnitAddCircle ↦ g (fun i ↦ (r i * (N : ℤ) ^ (i : ℕ)) • t)) p volume ≤
+        C * lpNorm (fun t : UnitAddCircle ↦ f (fun i ↦ (r i * (N : ℤ) ^ (i : ℕ)) • t))
+          p volume) :
+    eLpNorm g p volume ≤ C * eLpNorm f p volume := by
+  have hlim : lpNorm g p volume ≤ C * lpNorm f p volume :=
+    le_of_tendsto_of_tendsto (tendsto_lpNorm_comp_mul_pow_zsmul r hr g hp)
+      ((tendsto_lpNorm_comp_mul_pow_zsmul r hr f hp).const_mul (C : ℝ)) h
+  have hg : MemLp g p volume := (g.continuous.memLp_top_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _) volume).mono_exponent le_top
+  have hf : MemLp f p volume := (f.continuous.memLp_top_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _) volume).mono_exponent le_top
+  rw [← ofReal_lpNorm hg, ← ofReal_lpNorm hf, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul C.coe_nonneg]
+  exact ENNReal.ofReal_le_ofReal hlim
 
 end TauCeti.UnitAddTorus

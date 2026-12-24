@@ -41,6 +41,10 @@ restriction, and conjugation transport properties.
   intermediate field exactly when its restriction does.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
+* `IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply`: the restriction `σ|_H` is
+  intertwined with `σ` by the algebra map `H → L`. For `H = L` it is `σ` itself
+  (`IntermediateField.restrictRestrictAlgEquivMapHom_self_apply`), so restriction is injective
+  (`IntermediateField.restrictRestrictAlgEquivMapHom_self_injective`).
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
   intermediate field intertwines restriction with the action on units.
 * `AlgHom.restrictNormalHom_comp`: precomposing the embedding with an automorphism conjugates
@@ -326,6 +330,32 @@ theorem IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal (σ :
   AlgEquiv.ext fun x ↦ (algebraMap H L).injective <| by
     simp [IntermediateField.restrictRestrictAlgEquivMapHom, AlgEquiv.restrictNormal_commutes,
       AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.smul_def]
+
+/-- **The restriction `σ|_H` acts on `H` as `σ` acts on its image in `L`.** -/
+@[simp]
+theorem IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (σ : L ≃ₐ[K] L)
+    (x : H) :
+    algebraMap H L (IntermediateField.restrictRestrictAlgEquivMapHom F H K L σ x) =
+      σ (algebraMap H L x) := by
+  rw [IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal]
+  exact AlgEquiv.restrictNormal_commutes (σ.restrictScalars F) H x
+
+omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
+/-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` only forgets that an automorphism fixes
+`K`. -/
+@[simp]
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_apply [Normal F L]
+    (σ : L ≃ₐ[K] L) (x : L) :
+    IntermediateField.restrictRestrictAlgEquivMapHom F L K L σ x = σ x :=
+  IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := F) (H := L) σ x
+
+omit [Algebra F H] [Algebra H L] [IsScalarTower F H L] [Normal F H] in
+/-- For `H = L`, the restriction `Gal(L/K) → Gal(L/F)` is injective. -/
+theorem IntermediateField.restrictRestrictAlgEquivMapHom_self_injective [Normal F L] :
+    Function.Injective (IntermediateField.restrictRestrictAlgEquivMapHom F L K L) := fun σ τ h ↦
+  AlgEquiv.ext fun x ↦ by
+    rw [← IntermediateField.restrictRestrictAlgEquivMapHom_self_apply (F := F), h,
+      IntermediateField.restrictRestrictAlgEquivMapHom_self_apply]
 
 end RestrictRestrict
 
