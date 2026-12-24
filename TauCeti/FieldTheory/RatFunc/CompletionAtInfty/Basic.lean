@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Expansion.Laurent.Basic
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Valuation
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -27,9 +28,7 @@ Through this isomorphism, every element `x : RatFunc.CompletionAtInfty K` has we
 `T^d`-coefficients `RatFunc.CompletionAtInfty.coeff x d` for `d : ℤ`, only finitely many of which
 with `d ≥ 0` are nonzero. Splitting at `d = 0` gives the polynomial part
 `RatFunc.CompletionAtInfty.polyPart x : K[X]` and strictly-negative Laurent part
-`RatFunc.CompletionAtInfty.negPart x : RatFunc.CompletionAtInfty K` with `Valued.v (negPart x) < 1`,
-together with the constant-coefficient ring homomorphism
-`RatFunc.CompletionAtInfty.constantCoeff` on the valuation subring `𝒪_∞`.
+`RatFunc.CompletionAtInfty.negPart x : RatFunc.CompletionAtInfty K` with `Valued.v (negPart x) < 1`.
 
 ## Main definitions
 
@@ -38,8 +37,6 @@ together with the constant-coefficient ring homomorphism
   `RatFunc.CompletionAtInfty K ≃+* LaurentSeries K` sending `T` to `X⁻¹`.
 * `RatFunc.CompletionAtInfty.coeff`: the `T^d`-coefficient (`d : ℤ`) of an element of
   `RatFunc.CompletionAtInfty K`.
-* `RatFunc.CompletionAtInfty.constantCoeff`: the `T⁰`-coefficient ring homomorphism on the
-  valuation subring of `RatFunc.CompletionAtInfty K`.
 * `RatFunc.CompletionAtInfty.polyPart`: the polynomial part `∑_{d ≥ 0} (coeff x d) T^d`.
 * `RatFunc.CompletionAtInfty.negPart`: the strictly negative Laurent part `x - polyPart x`.
 
@@ -47,12 +44,17 @@ together with the constant-coefficient ring homomorphism
 
 * `RatFunc.CompletionAtInfty.valuation_algebraMap_polynomial`:
   `Valued.v (p : K_∞) = exp p.natDegree` for `p ≠ 0`.
+* `RatFunc.CompletionAtInfty.card_polynomial_valuation_lt_exp`,
+  `RatFunc.CompletionAtInfty.finite_polynomial_valuation_lt_exp`: cardinality and finiteness of
+  strict polynomial balls `{p : K[X] // Valued.v (p : K_∞) < exp m}`.
 * `RatFunc.CompletionAtInfty.valuation_le_exp_iff`,
   `RatFunc.CompletionAtInfty.valuation_lt_exp_iff`: valuation bounds in terms of vanishing of
   coefficients `coeff x m`.
 * `RatFunc.CompletionAtInfty.valuation_negPart_lt_one`: `Valued.v (negPart x) < 1`.
-* `RatFunc.CompletionAtInfty.valuation_negPart_lt_exp_iff`: for `c ≥ 0`,
-  `Valued.v (negPart x) < exp (-c)` iff there exists `y : K[X]` with `Valued.v (x + y) < exp (-c)`.
+* `RatFunc.CompletionAtInfty.valuation_negPart_le_valuation_add`:
+  `Valued.v (negPart x) ≤ Valued.v (x + y)` for every `y : K[X]`.
+* `RatFunc.CompletionAtInfty.valuation_negPart_lt_iff`:
+  `Valued.v (negPart x) < r` iff there exists `y : K[X]` with `Valued.v (x + y) < r`.
 -/
 
 public section
@@ -127,6 +129,38 @@ theorem eq_zero_of_valuation_algebraMap_polynomial_lt_exp {p : K[X]} {m : ℤ} (
   have hle : WithZero.exp m ≤ (1 : ℤᵐ⁰) := by
     simpa [← WithZero.exp_zero, WithZero.exp_le_exp] using hm
   exact valuation_algebraMap_polynomial_lt_one_iff.mp (hp.trans_le hle)
+
+/-- The strict ball `{p : K[X] // Valued.v (p : K_∞) < exp m}` has cardinality
+`Nat.card K ^ m.toNat` (and in particular equals `1`, containing only `0`, when `m ≤ 0`). -/
+theorem card_polynomial_valuation_lt_exp (m : ℤ) :
+    Nat.card {p : K[X] //
+        Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < WithZero.exp m} =
+      Nat.card K ^ m.toNat := by
+  classical
+  by_cases hm : 0 ≤ m
+  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm
+    have heq : {p : K[X] //
+          Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < WithZero.exp (n : ℤ)} ≃
+        Polynomial.degreeLT K n :=
+      Equiv.subtypeEquivRight fun p => by
+        rw [valuation_algebraMap_polynomial_lt_exp_iff, ← Polynomial.mem_degreeLT]
+    rw [Int.toNat_natCast, Nat.card_congr heq, Polynomial.natCard_degreeLT]
+  · rw [Int.toNat_of_nonpos (le_of_not_ge hm), pow_zero]
+    have huniv : Subsingleton {p : K[X] //
+        Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < WithZero.exp m} :=
+      ⟨fun a b => Subtype.ext <|
+        (eq_zero_of_valuation_algebraMap_polynomial_lt_exp (le_of_not_ge hm) a.property).trans
+          (eq_zero_of_valuation_algebraMap_polynomial_lt_exp (le_of_not_ge hm) b.property).symm⟩
+    exact @Nat.card_unique _ ⟨⟨(0 : K[X]), by simp [WithZero.exp_pos]⟩⟩ huniv
+
+/-- Over a finite field, every strict polynomial ball `{p : K[X] // Valued.v (p : K_∞) < exp m}`
+is finite. -/
+theorem finite_polynomial_valuation_lt_exp [Finite K] (m : ℤ) :
+    Finite {p : K[X] //
+      Valued.v (algebraMap K[X] (CompletionAtInfty K) p) < WithZero.exp m} := by
+  refine Nat.finite_of_card_ne_zero ?_
+  rw [card_polynomial_valuation_lt_exp]
+  exact pow_ne_zero _ Nat.card_pos.ne'
 
 -- Not a simp lemma: `valuation_algebraMap_ratFunc` and `inftyValuation.X` already prove this.
 theorem valuation_algebraMap_X :
@@ -246,6 +280,15 @@ private theorem completionAtInftyEquivPlaceCompletion_coe (a : RatFunc K) :
     CompletionAtInfty.algebraMap_ratFunc_eq_completionCoe]
   exact h.trans (UniformSpace.Completion.map_coe (inftyUniformEquiv K).symm.uniformContinuous a)
 
+private theorem isClopen_setOf_valuation_le_one (R : Type*) {Γ₀ : Type*} [Ring R]
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued R Γ₀] :
+    IsClopen {x : R | (Valued.v x : Γ₀) ≤ 1} := by
+  have hEq : {x : R | (Valued.v x : Γ₀) ≤ 1} = {x : R | Valued.v.restrict x ≤ 1} := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Valuation.restrict_le_one_iff]
+  rw [hEq]
+  exact Valued.isClopen_closedBall _ (r := 1) one_ne_zero
+
 private theorem isEquiv_comap_completionAtInftyEquivPlaceCompletion :
     ((infty K).completionPlace.valuation.comap
       (completionAtInftyEquivPlaceCompletion K).toRingHom).IsEquiv
@@ -256,22 +299,11 @@ private theorem isEquiv_comap_completionAtInftyEquivPlaceCompletion :
   have hw_clopen : IsClopen {z : RatFunc.CompletionAtInfty K | w z ≤ 1} := by
     have hball : IsClopen {y : (infty K).Completion |
         (infty K).completionPlace.valuation y ≤ (1 : ℤᵐ⁰)} := by
-      have hEq : {y : (infty K).Completion |
-          (infty K).completionPlace.valuation y ≤ (1 : ℤᵐ⁰)} =
-          {y : (infty K).Completion | Valued.v.restrict y ≤ 1} := by
-        ext y
-        simp only [Set.mem_ofPred_eq, TauCeti.Place.completionPlace_valuation,
-          Valuation.restrict_le_one_iff]
-      rw [hEq]
-      exact Valued.isClopen_closedBall _ (r := 1) one_ne_zero
+      simpa only [TauCeti.Place.completionPlace_valuation] using
+        isClopen_setOf_valuation_le_one (infty K).Completion (Γ₀ := ℤᵐ⁰)
     exact hball.preimage (continuous_completionAtInftyEquivPlaceCompletion K)
-  have hv_clopen : IsClopen {z : RatFunc.CompletionAtInfty K | Valued.v z ≤ (1 : ℤᵐ⁰)} := by
-    have hEq : {z : RatFunc.CompletionAtInfty K | Valued.v z ≤ (1 : ℤᵐ⁰)} =
-        {z : RatFunc.CompletionAtInfty K | Valued.v.restrict z ≤ 1} := by
-      ext z
-      simp only [Set.mem_ofPred_eq, Valuation.restrict_le_one_iff]
-    rw [hEq]
-    exact Valued.isClopen_closedBall _ (r := 1) one_ne_zero
+  have hv_clopen : IsClopen {z : RatFunc.CompletionAtInfty K | Valued.v z ≤ (1 : ℤᵐ⁰)} :=
+    isClopen_setOf_valuation_le_one (RatFunc.CompletionAtInfty K) (Γ₀ := ℤᵐ⁰)
   have hcl : IsClosed {z : RatFunc.CompletionAtInfty K | w z ≤ 1 ↔ Valued.v z ≤ 1} :=
     (Homeomorph.refl _).isClosed_setOfPred_iff hw_clopen hv_clopen
   intro z
@@ -488,53 +520,6 @@ theorem valuation_lt_exp_of_le_of_coeff_eq_zero {x : CompletionAtInfty K} {d : �
   · exact hc
   · exact valuation_le_exp_iff.mp hle m hlt
 
-/-- The constant-coefficient ring homomorphism `x ↦ coeff x 0` on the valuation subring
-`𝒪_∞` of `RatFunc.CompletionAtInfty K`. -/
-noncomputable def constantCoeff (K : Type*) [Field K] [DecidableEq (RatFunc K)] :
-    (Valued.v : Valuation (CompletionAtInfty K) ℤᵐ⁰).valuationSubring →+* K where
-  toFun a := coeff (a : CompletionAtInfty K) 0
-  map_one' := by
-    have : ((1 : (Valued.v : Valuation (CompletionAtInfty K) ℤᵐ⁰).valuationSubring) :
-        CompletionAtInfty K) = algebraMap K (CompletionAtInfty K) 1 := by simp
-    rw [this, ← mul_one (algebraMap K (CompletionAtInfty K) 1), coeff_algebraMap_base_mul]
-    simp [coeff]
-  map_mul' a b := by
-    have ha' : Valued.v (completionAtInftyEquivLaurentSeries K (a : CompletionAtInfty K)) ≤ 1 := by
-      rw [valuation_completionAtInftyEquivLaurentSeries]
-      exact a.property
-    have hb' : Valued.v (completionAtInftyEquivLaurentSeries K (b : CompletionAtInfty K)) ≤ 1 := by
-      rw [valuation_completionAtInftyEquivLaurentSeries]
-      exact b.property
-    obtain ⟨fa, hfa⟩ := (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mp ha'
-    obtain ⟨fb, hfb⟩ := (_root_.LaurentSeries.val_le_one_iff_eq_coe K _).mp hb'
-    simp only [coeff, neg_zero]
-    rw [MulMemClass.coe_mul, map_mul, ← hfa, ← hfb, ← map_mul, ← Nat.cast_zero,
-      HahnSeries.ofPowerSeries_apply_coeff, HahnSeries.ofPowerSeries_apply_coeff,
-      HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_zero_eq_constantCoeff, map_mul]
-  map_zero' := by simp
-  map_add' a b := by simp
-
-@[simp]
-theorem constantCoeff_apply
-    (a : (Valued.v : Valuation (CompletionAtInfty K) ℤᵐ⁰).valuationSubring) :
-    constantCoeff K a = coeff (a : CompletionAtInfty K) 0 := by
-  rw [constantCoeff, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
-
-theorem valuation_eq_one_iff_constantCoeff_ne_zero
-    (a : (Valued.v : Valuation (CompletionAtInfty K) ℤᵐ⁰).valuationSubring) :
-    Valued.v (a : CompletionAtInfty K) = 1 ↔ constantCoeff K a ≠ 0 := by
-  have ha : Valued.v (a : CompletionAtInfty K) ≤ 1 := a.property
-  constructor
-  · intro hv hc
-    have hlt : Valued.v (a : CompletionAtInfty K) < 1 := by
-      simpa [← WithZero.exp_zero] using
-        valuation_lt_exp_of_le_of_coeff_eq_zero (by simpa using ha) hc
-    exact hlt.ne hv
-  · intro hc
-    refine le_antisymm ha (not_lt.mp fun hlt => hc ?_)
-    rw [constantCoeff_apply]
-    exact coeff_eq_zero_of_valuation_lt (by simpa using hlt)
-
 /-- The polynomial part `∑_{d ≥ 0} (coeff x d) T^d` of `x : RatFunc.CompletionAtInfty K`. -/
 noncomputable def polyPart (x : CompletionAtInfty K) : K[X] :=
   letI := Classical.decEq (CompletionAtInfty K)
@@ -682,29 +667,35 @@ theorem eq_polyPart_and_negPart_of_add {x r : CompletionAtInfty K} {p : K[X]}
   rw [sub_self, map_zero, eq_comm, sub_eq_zero] at hdiff
   exact hdiff
 
-theorem eq_neg_polyPart_of_valuation_add_lt {x : CompletionAtInfty K} {y : K[X]} {c : ℤ}
-    (hc : 0 ≤ c) (h : Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < WithZero.exp (-c)) :
+/-- If `x + y` has valuation strictly less than `1` for a polynomial `y`, then `y = -polyPart x`. -/
+theorem eq_neg_polyPart_of_valuation_add_lt_one {x : CompletionAtInfty K} {y : K[X]}
+    (h : Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < 1) :
     y = -polyPart x := by
-  have hlt1 : Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < 1 :=
-    h.trans_le (by simpa [← WithZero.exp_zero, WithZero.exp_le_exp] using neg_nonpos.mpr hc)
   have hx : x = algebraMap K[X] (CompletionAtInfty K) (-y) +
       (x + algebraMap K[X] (CompletionAtInfty K) y) := by
     rw [map_neg]
     ring
-  have h1 := (eq_polyPart_and_negPart_of_add hx hlt1).1
-  exact neg_eq_iff_eq_neg.mp h1
+  exact neg_eq_iff_eq_neg.mp (eq_polyPart_and_negPart_of_add hx h).1
 
-theorem valuation_negPart_lt_exp_iff {x : CompletionAtInfty K} {c : ℤ} (hc : 0 ≤ c) :
-    Valued.v (negPart x) < WithZero.exp (-c) ↔
-      ∃ y : K[X], Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < WithZero.exp (-c) := by
+/-- `negPart x` minimizes `Valued.v (x + y)` over all polynomials `y : K[X]`. -/
+theorem valuation_negPart_le_valuation_add (x : CompletionAtInfty K) (y : K[X]) :
+    Valued.v (negPart x) ≤ Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) := by
+  by_cases hlt : Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < 1
+  · have hy := eq_neg_polyPart_of_valuation_add_lt_one hlt
+    subst hy
+    simp [negPart_def, sub_eq_add_neg, map_neg]
+  · exact (valuation_negPart_lt_one x).le.trans (not_lt.mp hlt)
+
+/-- There exists a polynomial `y` with `Valued.v (x + y) < r` iff `Valued.v (negPart x) < r`. -/
+theorem valuation_negPart_lt_iff {x : CompletionAtInfty K} {r : ℤᵐ⁰} :
+    Valued.v (negPart x) < r ↔
+      ∃ y : K[X], Valued.v (x + algebraMap K[X] (CompletionAtInfty K) y) < r := by
   constructor
   · intro h
     refine ⟨-polyPart x, ?_⟩
     simpa [negPart_def, sub_eq_add_neg, map_neg] using h
   · rintro ⟨y, hy⟩
-    have hy_eq := eq_neg_polyPart_of_valuation_add_lt hc hy
-    subst hy_eq
-    simpa [negPart_def, sub_eq_add_neg, map_neg] using hy
+    exact (valuation_negPart_le_valuation_add x y).trans_lt hy
 
 end CompletionAtInfty
 

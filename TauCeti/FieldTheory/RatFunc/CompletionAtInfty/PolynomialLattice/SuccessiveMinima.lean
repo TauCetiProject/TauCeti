@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty.PolynomialLattice.Ba
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Rev
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
@@ -435,16 +434,9 @@ theorem exists_orthogonal_basis (M : GL (Fin N) (RatFunc.CompletionAtInfty k)) :
     (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)).col
   have hv_norm (j : Fin N) : inftyVecVal (v j) = WithZero.exp (e j) :=
     inftyVecVal_col_map_mul_diagonal U e j
-  have hli_A : LinearIndependent k[X] v := by
-    rw [Fintype.linearIndependent_iff]
-    intro p hp j
-    have hpK : ∑ r : Fin N, algebraMap k[X] (RatFunc.CompletionAtInfty k) (p r) • v r = 0 := by
-      ext i
-      have := congrFun hp i
-      simpa [Algebra.smul_def] using this
-    exact algebraMap_polynomial_injective
-      (by simpa using (Fintype.linearIndependent_iff.mp
-        (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit)) _ hpK j)
+  have hli_A : LinearIndependent k[X] v :=
+    (Matrix.linearIndependent_col_iff_isUnit.mpr D.isUnit).restrict_scalars
+      (by simpa [Algebra.smul_def] using algebraMap_polynomial_injective)
   refine ⟨v, hli_A, ?_, fun c => ?_, fun j => ?_⟩
   · rw [span_range_col_eq_coefficientLattice D, ← coefficientLattice_eq_of_factorization hM]
   · have hsum : ∑ j : Fin N, c j • v j =
@@ -459,37 +451,6 @@ end SuccessiveMinima
 section BallCounts
 
 variable {k : Type*} [Field k] [DecidableEq (RatFunc k)] {N : ℕ}
-
-private noncomputable def polyBallEquivFin (m : ℕ) :
-    {p : k[X] //
-        Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) p) < WithZero.exp (m : ℤ)} ≃
-      (Fin m → k) :=
-  (Equiv.subtypeEquivRight fun p => by
-    rw [valuation_algebraMap_polynomial_lt_exp_iff, ← Polynomial.mem_degreeLT]).trans
-    (Polynomial.degreeLTEquiv k m).toEquiv
-
-private theorem card_polynomial_valuation_lt_exp (m : ℤ) :
-    Nat.card {p : k[X] //
-        Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) p) < WithZero.exp m} =
-      Nat.card k ^ m.toNat := by
-  classical
-  by_cases hm : 0 ≤ m
-  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hm
-    rw [Int.toNat_natCast, Nat.card_congr (polyBallEquivFin n), Nat.card_fun, Nat.card_fin]
-  · rw [Int.toNat_of_nonpos (le_of_not_ge hm), pow_zero]
-    have huniv : Subsingleton {p : k[X] //
-        Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) p) < WithZero.exp m} :=
-      ⟨fun a b => Subtype.ext <|
-        (eq_zero_of_valuation_algebraMap_polynomial_lt_exp (le_of_not_ge hm) a.property).trans
-          (eq_zero_of_valuation_algebraMap_polynomial_lt_exp (le_of_not_ge hm) b.property).symm⟩
-    exact @Nat.card_unique _ ⟨⟨(0 : k[X]), by simp [WithZero.exp_pos]⟩⟩ huniv
-
-private theorem finite_polynomial_valuation_lt_exp [Finite k] (m : ℤ) :
-    Finite {p : k[X] //
-      Valued.v (algebraMap k[X] (RatFunc.CompletionAtInfty k) p) < WithZero.exp m} := by
-  refine Nat.finite_of_card_ne_zero ?_
-  rw [card_polynomial_valuation_lt_exp]
-  exact pow_ne_zero _ Nat.card_pos.ne'
 
 private theorem factorization_mulVec_ball_iff
     {U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring}
@@ -525,36 +486,18 @@ private noncomputable def latticeBallEquivProd
   let D : GL (Fin N) (RatFunc.CompletionAtInfty k) :=
     GeneralLinearGroup.map (algebraMap _ _) U *
       GeneralLinearGroup.diagonal (fun j => unitX k ^ e j)
+  let eCoeff := (D.coefficientLatticeEquiv algebraMap_polynomial_injective).toEquiv
   have hΛ : (coefficientLattice (R := k[X]) M : Submodule k[X] _) =
       coefficientLattice (R := k[X]) D :=
     coefficientLattice_eq_of_factorization hM
-  have hmem (v : Fin N → RatFunc.CompletionAtInfty k) :
-      v ∈ (coefficientLattice (R := k[X]) M : Submodule k[X] _) ↔
-        ∃ c : Fin N → k[X],
-          (D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-            (algebraMap k[X] _ ∘ c) = v := by
-    rw [hΛ, mem_coefficientLattice_iff]
-  { toFun := fun c =>
-      ⟨(D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-          (algebraMap k[X] _ ∘ fun i => (c i).val),
-        ⟨(hmem _).mpr ⟨fun i => (c i).val, rfl⟩,
-          (factorization_mulVec_ball_iff (fun i => (c i).val) s).mpr fun i => (c i).property⟩⟩
-    invFun := fun v => fun i =>
-      ⟨((hmem v.val).mp v.property.1).choose i, by
-        have hv_lt : inftyVecVal
-            ((D : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) *ᵥ
-              (algebraMap k[X] _ ∘ ((hmem v.val).mp v.property.1).choose)) <
-            WithZero.exp (-s) := by
-          rw [((hmem v.val).mp v.property.1).choose_spec]
-          exact v.property.2
-        exact (factorization_mulVec_ball_iff _ s).mp hv_lt i⟩
-    left_inv := fun c => funext fun i => Subtype.ext <| by
-      have hmem_c := (hmem _).mpr ⟨fun j => (c j).val, rfl⟩
-      exact congrFun
-        (D.mulVec_algebraMap_injective algebraMap_polynomial_injective
-          ((hmem _).mp hmem_c).choose_spec) i
-    right_inv := fun v => Subtype.ext
-      ((hmem v.val).mp v.property.1).choose_spec }
+  Equiv.subtypePiEquivPi.symm.trans <|
+    (eCoeff.subtypeEquiv fun c => by
+      simpa only [eCoeff, LinearEquiv.coe_toEquiv, coe_coefficientLatticeEquiv_apply] using
+        (factorization_mulVec_ball_iff c s).symm).trans <|
+    (Equiv.subtypeSubtypeEquivSubtypeInter
+      (fun v => v ∈ (coefficientLattice (R := k[X]) D : Submodule k[X] _))
+      (fun v => inftyVecVal v < WithZero.exp (-s))).trans <|
+    Equiv.subtypeEquivRight fun v => by rw [hΛ]
 
 /-- Over a finite field, every open ball `{v | inftyVecVal v < r}` meets `Λ_M` in a finite
 set. -/

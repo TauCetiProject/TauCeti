@@ -29,6 +29,8 @@ Basic valuation criteria relating `GL m A` and `GL m K` for a valuation subring 
   under equivalent valuations.
 * `ValuationSubring.matrix_sub_one_apply_mem_maximalIdeal_iff`: entrywise maximal-ideal
   criterion for `M - 1` via `A.valuation`.
+* `ValuationSubring.exists_mem_ker_residue_map_eq_of_valuation_sub_one_lt_one`: a matrix over `K`
+  entrywise congruent to `1` modulo valuation `< 1` lifts to `ker (GL_m(A) → GL_m(k))`.
 * `ValuationSubring.mem_map_ker_residue_iff`: valuation criterion for membership in the
   principal congruence subgroup `ker (GL_m(A) → GL_m(k))` inside `GL_m(K)`.
 -/
@@ -78,6 +80,38 @@ theorem matrix_sub_one_apply_mem_maximalIdeal_iff {m : Type*} [DecidableEq m]
   rw [A.valuation_lt_one_iff]
   simp [Matrix.one_apply, apply_ite Subtype.val]
 
+/-- A matrix over `K` entrywise congruent to `1` modulo valuation `< 1` lifts to an element of
+`ker (GL_m(A) → GL_m(k))` (in particular, to `GL_m(A)`). -/
+theorem exists_mem_ker_residue_map_eq_of_valuation_sub_one_lt_one
+    {m : Type*} [Fintype m] [DecidableEq m] {M : Matrix m m K}
+    (hM : ∀ i j : m, A.valuation (M i j - (1 : Matrix m m K) i j) < 1) :
+    ∃ k : GL m A,
+      k ∈ (GeneralLinearGroup.map (n := m) (IsLocalRing.residue A)).ker ∧
+        ((GeneralLinearGroup.map (algebraMap A K) k : GL m K) : Matrix m m K) = M := by
+  have h1 (i j : m) : A.valuation (M i j) ≤ 1 := by
+    have hone : A.valuation ((1 : Matrix m m K) i j) ≤ 1 := by
+      simp only [Matrix.one_apply]; split_ifs <;> simp
+    simpa using (A.valuation.map_add (M i j - (1 : Matrix m m K) i j)
+      ((1 : Matrix m m K) i j)).trans (max_le (hM i j).le hone)
+  obtain ⟨M', hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
+  have hM' (i j : m) : (M' i j : K) = M i j := by
+    simpa using congr_fun₂ hM_map i j
+  have hmem (i j : m) : (M' - 1) i j ∈ IsLocalRing.maximalIdeal A :=
+    (A.matrix_sub_one_apply_mem_maximalIdeal_iff M' i j).mpr (by simpa [hM'] using hM i j)
+  have hresM : (IsLocalRing.residue A).mapMatrix M' = 1 := by
+    ext i j
+    rw [RingHom.mapMatrix_apply, Matrix.map_apply, ← sub_eq_zero]
+    simpa [Matrix.one_apply, apply_ite (IsLocalRing.residue A)] using
+      (IsLocalRing.residue_eq_zero_iff _).mpr (hmem i j)
+  have hunit : IsUnit M'.det := IsLocalRing.notMem_maximalIdeal.mp <| by
+    rw [← IsLocalRing.residue_eq_zero_iff, RingHom.map_det, hresM, Matrix.det_one]
+    exact one_ne_zero
+  refine ⟨GeneralLinearGroup.mk'' M' hunit,
+    (GeneralLinearGroup.mem_ker_map_iff _).mpr fun i j ↦ ?_, ?_⟩
+  · simpa [IsLocalRing.ker_residue] using hmem i j
+  · ext i j
+    simp [GeneralLinearGroup.map_apply, hM']
+
 /-- **Valuation criterion for the principal congruence subgroup `ker (GL_m(A) → GL_m(k))`.**
 An invertible matrix `g : GL m K` lies in the image of `ker (GL_m(A) → GL_m(k))` if and only if
 every entry of `g - 1` has valuation strictly less than `1` (equivalently, `g` is entrywise
@@ -93,29 +127,8 @@ theorem mem_map_ker_residue_iff {m : Type*} [Fintype m] [DecidableEq m] {g : GL 
       simpa [IsLocalRing.ker_residue] using (GeneralLinearGroup.mem_ker_map_iff _).mp hk i j
     simpa [GeneralLinearGroup.map_apply] using
       (A.matrix_sub_one_apply_mem_maximalIdeal_iff (k : Matrix m m A) i j).mp hmem
-  · have h1 (i j : m) : A.valuation ((g : Matrix m m K) i j) ≤ 1 := by
-      have hone : A.valuation ((1 : Matrix m m K) i j) ≤ 1 := by
-        simp only [Matrix.one_apply]; split_ifs <;> simp
-      simpa using (A.valuation.map_add ((g : Matrix m m K) i j - (1 : Matrix m m K) i j)
-        ((1 : Matrix m m K) i j)).trans (max_le (hlt i j).le hone)
-    obtain ⟨M, hM_map⟩ := A.exists_map_matrix_eq_of_valuation_le_one h1
-    have hM (i j : m) : (M i j : K) = (g : Matrix m m K) i j := by
-      simpa using congr_fun₂ hM_map i j
-    have hmem (i j : m) : (M - 1) i j ∈ IsLocalRing.maximalIdeal A :=
-      (A.matrix_sub_one_apply_mem_maximalIdeal_iff M i j).mpr (by simpa [hM] using hlt i j)
-    have hresM : (IsLocalRing.residue A).mapMatrix M = 1 := by
-      ext i j
-      rw [RingHom.mapMatrix_apply, Matrix.map_apply, ← sub_eq_zero]
-      simpa [Matrix.one_apply, apply_ite (IsLocalRing.residue A)] using
-        (IsLocalRing.residue_eq_zero_iff _).mpr (hmem i j)
-    have hunit : IsUnit M.det := IsLocalRing.notMem_maximalIdeal.mp <| by
-      rw [← IsLocalRing.residue_eq_zero_iff, RingHom.map_det, hresM, Matrix.det_one]
-      exact one_ne_zero
-    refine Subgroup.mem_map.mpr ⟨GeneralLinearGroup.mk'' M hunit,
-      (GeneralLinearGroup.mem_ker_map_iff _).mpr fun i j ↦ ?_, ?_⟩
-    · simpa [IsLocalRing.ker_residue] using hmem i j
-    · ext i j
-      simp [GeneralLinearGroup.map_apply, hM]
+  · obtain ⟨k, hk, hmap⟩ := A.exists_mem_ker_residue_map_eq_of_valuation_sub_one_lt_one hlt
+    exact Subgroup.mem_map.mpr ⟨k, hk, Units.ext hmap⟩
 
 end ValuationSubring
 

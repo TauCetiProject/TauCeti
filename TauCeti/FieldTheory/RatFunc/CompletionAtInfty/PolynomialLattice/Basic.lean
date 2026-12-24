@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty
+public import TauCeti.FieldTheory.RatFunc.CompletionAtInfty.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CoefficientLattice
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RingTheory.Valuation.SupVec
@@ -129,25 +129,38 @@ theorem inftyNegVecVal_add_algebraMap (v : ι → RatFunc.CompletionAtInfty k) (
       inftyNegVecVal v := by
   simp [inftyNegVecVal, inftyVecVal, Valuation.supVec_def]
 
-theorem inftyNegVecVal_lt_exp_iff {v : ι → RatFunc.CompletionAtInfty k} {c : ℤ} (hc : 0 ≤ c) :
-    inftyNegVecVal v < WithZero.exp (-c) ↔
-      ∃ y : ι → k[X], inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) <
-        WithZero.exp (-c) := by
-  simp only [inftyNegVecVal, inftyVecVal,
-    Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
-      WithZero.exp_pos,
-    Pi.add_apply, Function.comp_apply, valuation_negPart_lt_exp_iff hc]
-  exact Classical.skolem
-
-theorem eq_neg_polyPart_of_inftyVecVal_add_lt {v : ι → RatFunc.CompletionAtInfty k}
-    {y : ι → k[X]} {c : ℤ} (hc : 0 ≤ c)
-    (h : inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) <
-      WithZero.exp (-c)) :
+/-- If `v + y` has supremum valuation strictly less than `1` for a polynomial vector `y`, then
+`y i = -polyPart (v i)` for every coordinate `i`. -/
+theorem eq_neg_polyPart_of_inftyVecVal_add_lt_one {v : ι → RatFunc.CompletionAtInfty k}
+    {y : ι → k[X]}
+    (h : inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) < 1) :
     y = fun i => -polyPart (v i) := by
   funext i
-  exact eq_neg_polyPart_of_valuation_add_lt hc
+  exact eq_neg_polyPart_of_valuation_add_lt_one
     ((Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
-      WithZero.exp_pos).mp h i)
+      one_pos).mp h i)
+
+/-- `inftyNegVecVal v` minimizes `inftyVecVal (v + y)` over all polynomial vectors `y`. -/
+theorem inftyNegVecVal_le_inftyVecVal_add (v : ι → RatFunc.CompletionAtInfty k) (y : ι → k[X]) :
+    inftyNegVecVal v ≤ inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) := by
+  rw [inftyNegVecVal_le_iff]
+  intro i
+  exact (valuation_negPart_le_valuation_add (v i) (y i)).trans
+    (Valuation.le_supVec (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+      (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) i)
+
+/-- There exists a polynomial vector `y` with `inftyVecVal (v + y) < r` iff
+`inftyNegVecVal v < r`. -/
+theorem inftyNegVecVal_lt_iff {v : ι → RatFunc.CompletionAtInfty k} {r : ℤᵐ⁰} :
+    inftyNegVecVal v < r ↔
+      ∃ y : ι → k[X], inftyVecVal (v + algebraMap k[X] (RatFunc.CompletionAtInfty k) ∘ y) < r := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  · have hr_pos : (0 : ℤᵐ⁰) < r := pos_iff_ne_zero.mpr hr
+    simp only [inftyNegVecVal, inftyVecVal,
+      Valuation.supVec_lt_iff (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰) hr_pos,
+      Pi.add_apply, Function.comp_apply, valuation_negPart_lt_iff]
+    exact Classical.skolem
 
 end VecVal
 
@@ -184,46 +197,6 @@ private theorem exists_ratFunc_valuation_sub_lt (x : RatFunc.CompletionAtInfty k
   rw [hdiff, Valuation.map_neg, map_mul, valuation_algebraMap_X_zpow]
   simpa [mul_one] using mul_lt_mul_of_pos_left (valuation_negPart_lt_one (t ^ (-m) * x))
     (WithZero.exp_pos (a := m))
-
-/-- A matrix over `K_∞` entrywise within valuation `< 1` of the identity lifts to `GL_N(𝒪_∞)`. -/
-private theorem exists_map_valuationSubring_of_sub_one_lt_one
-    (W : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k))
-    (hW_sub_lt : ∀ i j : Fin N,
-      Valued.v (W i j - (1 : Matrix (Fin N) (Fin N) _) i j) < 1) :
-    ∃ U : GL (Fin N) (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring,
-      ((GeneralLinearGroup.map (algebraMap _ _) U :
-          GL (Fin N) (RatFunc.CompletionAtInfty k)) :
-        Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) = W := by
-  let O := (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
-  have hW_le (i j : Fin N) : Valued.v (W i j) ≤ 1 := by
-    have hone : Valued.v ((1 : Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) i j) ≤ 1 := by
-      simp only [Matrix.one_apply]; split_ifs <;> simp
-    simpa [sub_add_cancel] using (Valued.v.map_add
-      (W i j - (1 : Matrix (Fin N) (Fin N) _) i j) ((1 : Matrix (Fin N) (Fin N) _) i j)).trans
-      (max_le (hW_sub_lt i j).le hone)
-  let W₀ : Matrix (Fin N) (Fin N) O := Matrix.of fun i j => ⟨W i j, hW_le i j⟩
-  have hres : (constantCoeff k).mapMatrix W₀ = 1 := by
-    ext i j
-    rw [RingHom.mapMatrix_apply, Matrix.map_apply, constantCoeff_apply, ← sub_eq_zero]
-    have hcoeff : coeff (W i j - (1 : Matrix (Fin N) (Fin N) _) i j) 0 = 0 :=
-      coeff_eq_zero_of_valuation_lt (by simpa [WithZero.exp_zero] using hW_sub_lt i j)
-    have h1 : coeff (1 : RatFunc.CompletionAtInfty k) 0 = 1 := by
-      simp [coeff_def]
-    rw [coeff_sub] at hcoeff
-    by_cases hij : i = j
-    · subst hij; simpa [W₀, h1] using hcoeff
-    · simpa [W₀, hij] using hcoeff
-  have hW₀_det : IsUnit W₀.det := by
-    have hc : constantCoeff k W₀.det ≠ 0 := by
-      rw [RingHom.map_det, hres, Matrix.det_one]
-      exact one_ne_zero
-    have hv1 : Valued.v (W₀.det : RatFunc.CompletionAtInfty k) = 1 :=
-      (valuation_eq_one_iff_constantCoeff_ne_zero W₀.det).mpr hc
-    exact (O.valuation_eq_one_iff W₀.det).mpr <|
-      (Valuation.isEquiv_valuation_valuationSubring
-        (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)).eq_one_iff_eq_one.mp hv1
-  refine ⟨GeneralLinearGroup.mk'' W₀ hW₀_det, ?_⟩
-  ext i j; simp [W₀, GeneralLinearGroup.map_apply]
 
 /-- Every `M ∈ GL_N(K_∞)` is left-equivalent over `GL_N(𝒪_∞)` to an invertible matrix over
 `k(T)`. -/
@@ -262,7 +235,11 @@ private theorem exists_ratFunc_matrix_eq_map_mul (M : GL (Fin N) (RatFunc.Comple
       _ < WithZero.exp (-d) * WithZero.exp d :=
           mul_lt_mul_of_pos_right (hT i r) (WithZero.exp_pos (a := d))
       _ = 1 := by rw [← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero]
-  obtain ⟨U, hUM⟩ := exists_map_valuationSubring_of_sub_one_lt_one W hW_sub_lt
+  let O := (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰).valuationSubring
+  have heq_val := Valuation.isEquiv_valuation_valuationSubring
+    (Valued.v : Valuation (RatFunc.CompletionAtInfty k) ℤᵐ⁰)
+  obtain ⟨U, _, hUM⟩ := O.exists_mem_ker_residue_map_eq_of_valuation_sub_one_lt_one
+    fun i j => heq_val.lt_one_iff_lt_one.mp (hW_sub_lt i j)
   have hT'_eq : T' = ((GeneralLinearGroup.map (algebraMap _ _) U * M :
       GL (Fin N) (RatFunc.CompletionAtInfty k)) :
       Matrix (Fin N) (Fin N) (RatFunc.CompletionAtInfty k)) := by

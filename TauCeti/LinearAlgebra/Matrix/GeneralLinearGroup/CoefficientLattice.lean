@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 -- `Matrix.GeneralLinearGroup.innerAut` describes the stabilizer of a coefficient lattice.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import Mathlib.Algebra.Module.Submodule.Equiv
 import TauCeti.Data.Matrix.Mul
 
 /-!
@@ -31,7 +32,8 @@ with entries in `R` (`Matrix.GeneralLinearGroup.mem_map_innerAut_bot_matrix_iff`
 the columns of `M : GL n K` is `coefficientLattice M`
 (`Matrix.GeneralLinearGroup.span_range_col_eq_coefficientLattice`). Left multiplication by
 `D : GL n K` on `R`-valued vectors is injective whenever `algebraMap R K` is injective
-(`Matrix.GeneralLinearGroup.mulVec_algebraMap_injective`).
+(`Matrix.GeneralLinearGroup.mulVec_algebraMap_injective`), yielding an `R`-linear equivalence
+`Matrix.GeneralLinearGroup.coefficientLatticeEquiv` between `n → R` and `coefficientLattice M`.
 -/
 
 public section
@@ -206,5 +208,29 @@ injective whenever `algebraMap R K` is injective. -/
 theorem mulVec_algebraMap_injective (D : GL n K) (h : Function.Injective (algebraMap R K)) :
     Function.Injective fun c : n → R => (D : Matrix n n K) *ᵥ (algebraMap R K ∘ c) :=
   (Matrix.mulVec_injective_of_isUnit D.isUnit).comp h.comp_left
+
+/-- When `algebraMap R K` is injective, left multiplication by `M : GL n K` identifies `n → R`
+`R`-linearly with `coefficientLattice M`. -/
+noncomputable def coefficientLatticeEquiv (M : GL n K)
+    (h : Function.Injective (algebraMap R K)) :
+    (n → R) ≃ₗ[R] (coefficientLattice (R := R) M : Submodule R (n → K)) :=
+  LinearEquiv.ofInjective
+    (((M : Matrix n n K).mulVecLin.restrictScalars R).comp (Pi.algebraMap n R K))
+    (M.mulVec_algebraMap_injective h)
+
+@[simp]
+theorem coe_coefficientLatticeEquiv_apply (M : GL n K)
+    (h : Function.Injective (algebraMap R K)) (c : n → R) :
+    ((M.coefficientLatticeEquiv h c : (coefficientLattice (R := R) M : Submodule R (n → K))) :
+        n → K) =
+      (M : Matrix n n K) *ᵥ (algebraMap R K ∘ c) := by
+  rfl
+
+@[simp]
+theorem mulVec_algebraMap_coefficientLatticeEquiv_symm (M : GL n K)
+    (h : Function.Injective (algebraMap R K))
+    (v : (coefficientLattice (R := R) M : Submodule R (n → K))) :
+    (M : Matrix n n K) *ᵥ (algebraMap R K ∘ (M.coefficientLatticeEquiv h).symm v) = v := by
+  rw [← coe_coefficientLatticeEquiv_apply M h, LinearEquiv.apply_symm_apply]
 
 end Matrix.GeneralLinearGroup
