@@ -49,6 +49,8 @@ made here.
   jointly continuous.
 * `TauCeti.BinRel.isClosed_linearOrders`: the linear orders form a closed subset.
 * `TauCeti.BinRel.mem_orbitClosure_iff`: the orbit closure is described by finite restrictions.
+* `TauCeti.BinRel.orbitClosure_subset_linearOrders`: the orbit closure of a linear order consists of
+  linear orders.
 * `TauCeti.BinRel.orbitClosure_eq_linearOrders`: the orbit closure of a linear order is the space
   of linear orders when every linear order agrees on every finite set with one of its translates.
 
@@ -279,19 +281,25 @@ theorem mem_orbitClosure_iff {H : Subgroup (Equiv.Perm M)} {r s : BinRel M} :
     exact ⟨g, fun p hp => hg _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp)) _
       (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp))⟩
 
+/-- The orbit closure of a linear order, under any group of permutations, consists of linear
+orders. -/
+theorem orbitClosure_subset_linearOrders {H : Subgroup (Equiv.Perm M)} {r : BinRel M}
+    (hr : r ∈ linearOrders M) : (orbitClosure H r : Set (BinRel M)) ⊆ linearOrders M := by
+  -- the linear orders, as an `H`-invariant subset
+  let S : SubMulAction H (BinRel M) :=
+    { carrier := linearOrders M
+      smul_mem' := fun g _ hs => (linearOrders M).smul_mem (g : Equiv.Perm M) hs }
+  have hS : IsClosed (S : Set (BinRel M)) := isClosed_linearOrders
+  exact (orbitClosure_le_iff hS).2 hr
+
 /-- **The orbit closure of a linear order is the space of linear orders** when every linear order
 agrees on every finite set with a translate of it. -/
 theorem orbitClosure_eq_linearOrders {H : Subgroup (Equiv.Perm M)} {r : BinRel M}
     (hr : r ∈ linearOrders M)
     (hall : ∀ (F : Finset M) (s : BinRel M), s ∈ linearOrders M →
       ∃ g : H, ∀ x ∈ F, ∀ y ∈ F, ((g : Equiv.Perm M) • r) x y = s x y) :
-    (orbitClosure H r : Set (BinRel M)) = linearOrders M := by
-  -- the linear orders, as an `H`-invariant subset
-  let S : SubMulAction H (BinRel M) :=
-    { carrier := linearOrders M
-      smul_mem' := fun g _ hs => (linearOrders M).smul_mem (g : Equiv.Perm M) hs }
-  have hS : IsClosed (S : Set (BinRel M)) := isClosed_linearOrders
-  exact Set.Subset.antisymm ((orbitClosure_le_iff hS).2 hr) fun s hs =>
+    (orbitClosure H r : Set (BinRel M)) = linearOrders M :=
+  Set.Subset.antisymm (orbitClosure_subset_linearOrders hr) fun s hs =>
     mem_orbitClosure_iff.2 fun F => hall F s hs
 
 end BinRel
