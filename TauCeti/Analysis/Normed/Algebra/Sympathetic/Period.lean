@@ -321,7 +321,9 @@ instance isIso_bDeRhamPlusQuotientPowTheta_one :
   refine (NatTrans.isIso_iff_isIso_app _).mpr fun Λ ↦
     (ConcreteCategory.isIso_iff_bijective _).mpr ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero _).mpr <| Ideal.Quotient.mk_surjective.forall.mpr fun x h ↦ ?_
-    rw [Ideal.Quotient.eq_zero_iff_mem, pow_one, ← ker_bDeRhamPlusResidue _ p Λ]
+    rw [Ideal.Quotient.eq_zero_iff_mem, pow_one, ← ker_bDeRhamPlusResidue _ p Λ,
+      RingHom.mem_ker]
+    -- The zero of `𝕍¹(Λ)` is the zero tuple by definition.
     exact congrFun ((bDeRhamPlusQuotientPowTheta_app_mk p C 1 one_ne_zero Λ x).symm.trans h) 0
   · obtain ⟨x, hx⟩ := bDeRhamPlusTheta_app_surjective p C Λ y
     exact ⟨Ideal.Quotient.mk _ x, (bDeRhamPlusQuotientPowTheta_app_mk p C 1 one_ne_zero Λ x).trans
@@ -540,8 +542,8 @@ include ht in
 private theorem ker_pow_eq_span (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ) :
     RingHom.ker (fontaineThetaBDeRhamPlus (powerBoundedSubring Λ) p) ^ m =
       span {bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)} := by
-  rw [IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_map p (powerBoundedAlgebraMap Λ) ht,
-    span_singleton_pow, map_pow]
+  rw [IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p
+    (powerBoundedAlgebraMap Λ) ht, span_singleton_pow, map_pow]
 
 include ht in
 /-- The powers of `t` are nonzerodivisors of `B_dR⁺(Λ)`. -/
@@ -549,7 +551,7 @@ private theorem isRegular_map_pow (Λ : SympatheticAlgebra.{u, v} p C) (m : ℕ)
     IsRegular (bDeRhamPlusMap p (powerBoundedAlgebraMap Λ) (t ^ m)) := by
   rw [map_pow]
   exact (IsIntegralPerfectoid.isRegular_of_ker_fontaineThetaBDeRhamPlus_eq_span
-    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_map p _ ht)).pow m
+    (IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap p _ ht)).pow m
 
 /-- **`0 ⟶ B_dR⁺ ⟶ B_dR⁺ ⟶ B_n ⟶ 0` is a short exact sequence of Vector Spaces**, the first map
 being multiplication by `t ^ n` for a generator `t` of the kernel of `θ` on `B_dR⁺(C)`. -/

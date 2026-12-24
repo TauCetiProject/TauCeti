@@ -37,8 +37,6 @@ canonical Witt-vector map `TauCeti.WittVector.padicIntHom` recovers
 
 ## Main results
 
-* `TauCeti.Perfectoid.isPseudoUniformizer_natCast_padicComplex`: `p` is a pseudouniformiser of
-  `ℂ_p`.
 * `TauCeti.Perfectoid.isPerfectoidField_padicComplex`: `ℂ_p` is a perfectoid field.
 * `TauCeti.Perfectoid.not_pow_dvd_padic`: no pseudouniformiser `ϖ` of `ℚ_p` has `ϖ ^ p ∣ p` in
   `ℤ_p`.
@@ -64,11 +62,6 @@ open TauCeti.Huber
 namespace TauCeti.Perfectoid
 
 variable (p : ℕ) [Fact p.Prime]
-
-/-- `p` is a pseudouniformiser of `ℂ_p`, as `0 < ‖p‖ < 1`. -/
-theorem isPseudoUniformizer_natCast_padicComplex : IsPseudoUniformizer (p : ℂ_[p]) :=
-  isPseudoUniformizer_iff_norm_lt_one.mpr
-    ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero, PadicComplex.norm_p_lt_one p⟩
 
 /-- **`ℂ_p` is a perfectoid field.** -/
 instance isPerfectoidField_padicComplex : IsPerfectoidField p ℂ_[p] :=

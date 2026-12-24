@@ -46,9 +46,10 @@ does for a ring isomorphism, `bDeRhamPlusMap p f` extends to
 * `TauCeti.bDeRhamPlusMapEquiv`, `TauCeti.bDeRhamPlusMapAut`: ring isomorphisms induce ring
   isomorphisms, giving a group homomorphism `RingAut R →* RingAut (BDeRhamPlus R p)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.map_ker_fontaineThetaInvertP`,
-  `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_map`: every ring
-  homomorphism of nonzero integral perfectoid rings carries the kernel of `θ` onto generators of the
-  kernel of `θ`, on `W(R♭)[1/p]` and on `BDeRhamPlus`, so it induces a map on `BDeRham`.
+  `TauCeti.Perfectoid.IsIntegralPerfectoid.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap`:
+  every ring homomorphism of nonzero integral perfectoid rings carries the kernel of `θ` onto
+  generators of the kernel of `θ`, on `W(R♭)[1/p]` and on `BDeRhamPlus`, so it induces a map on
+  `BDeRham`.
 
 ## Provenance
 
@@ -389,7 +390,7 @@ theorem map_ker_fontaineThetaInvertP (f : A →+* B) :
 /-- For a ring homomorphism `f : A →+* B` of nonzero integral perfectoid rings, the image under
 `B_dR⁺(f)` of a generator of the kernel of `θ` on `B_dR⁺(A)` generates the kernel of `θ` on
 `B_dR⁺(B)`. -/
-theorem ker_fontaineThetaBDeRhamPlus_eq_span_map (f : A →+* B) {t : BDeRhamPlus A p}
+theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamPlusMap (f : A →+* B) {t : BDeRhamPlus A p}
     (ht : RingHom.ker (fontaineThetaBDeRhamPlus A p) = span {t}) :
     RingHom.ker (fontaineThetaBDeRhamPlus B p) = span {bDeRhamPlusMap p f t} := by
   obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (p := p) (A := A)

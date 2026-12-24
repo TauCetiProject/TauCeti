@@ -38,9 +38,8 @@ maximalIdeal ℤ_[p]` typechecks against the expected `Ideal ↥(PadicInt.subrin
   `TauCeti.Huber.Padic.mem_pairOfDefinition_idealOfDefinition`: the two projections of the pair.
   The ring of definition is pinned down by an equation, the ideal of definition by the
   membership form `‖x‖ < 1` — see the note on that lemma for why.
-* `TauCeti.Huber.Padic.isPseudoUniformizer_p`: `p` is a pseudouniformiser of `ℚ_[p]`.
 * `TauCeti.Huber.Padic.isPseudoUniformizer_natCast`: `p` is a pseudouniformiser of every normed
-  `ℚ_[p]`-algebra `A` with `‖1‖ = 1`.
+  `ℚ_[p]`-algebra `A` with `‖1‖ = 1`, in particular of `ℚ_[p]`.
 * `TauCeti.Huber.Padic.isLocalization_away_natCast_powerBoundedSubring`: if moreover `A` is
   commutative and ultrametric, then `A = A°[1/p]`.
 * `TauCeti.Huber.Padic.fact_not_isUnit_natCast_powerBoundedSubring`: `p` is not a unit of `C°` for
@@ -71,10 +70,13 @@ private theorem isOpen_padicIntSubring :
   have h := (_root_.PadicInt.isOpenEmbedding_coe (p := p)).isOpen_range
   rwa [Subtype.range_coe_subtype] at h
 
-/-- `p` is a pseudouniformiser of `ℚ_[p]`: it is a unit, and its powers have norm `p⁻ⁿ → 0`. -/
-theorem isPseudoUniformizer_p : IsPseudoUniformizer (p : ℚ_[p]) :=
-  isPseudoUniformizer_iff_norm_lt_one.mpr
-    ⟨by exact_mod_cast (Fact.out : p.Prime).ne_zero, _root_.Padic.norm_p_lt_one⟩
+/-- `p` is a pseudouniformiser of a normed `ℚ_[p]`-algebra with `‖1‖ = 1`, such as `ℚ_[p]` and
+`ℂ_[p]`. -/
+theorem isPseudoUniformizer_natCast (A : Type*) [SeminormedRing A] [NormOneClass A]
+    [NormedAlgebra ℚ_[p] A] : IsPseudoUniformizer (p : A) :=
+  .of_norm_lt_one
+    (by simpa using (IsUnit.mk0 (p : ℚ_[p]) (NeZero.ne _)).map (algebraMap ℚ_[p] A))
+    norm_natCast_p_lt_one
 
 /-- The pair of definition `(ℤ_[p], (p))` exhibiting `ℚ_[p]` as a Huber ring. -/
 noncomputable def pairOfDefinition : PairOfDefinition ℚ_[p] where
@@ -125,23 +127,6 @@ instance isAdicHom_algebraMap : IsAdicHom (algebraMap ℤ_[p] ℚ_[p]) := by
   rw [(Ideal.eq_bot_or_top (I.map (algebraMap ℤ_[p] ℚ_[p]))).resolve_left hmap]
   exact isOpen_univ
 
-section NormedAlgebra
-
-variable (A : Type*) [SeminormedRing A] [NormOneClass A] [NormedAlgebra ℚ_[p] A]
-
-/-- `‖p‖ < 1` in a normed `ℚ_[p]`-algebra with `‖1‖ = 1`. -/
-theorem norm_natCast_lt_one : ‖(p : A)‖ < 1 := by
-  rw [TauCeti.norm_natCast_p]
-  exact inv_lt_one_of_one_lt₀ TauCeti.one_lt_natCast_p
-
-/-- `p` is a pseudouniformiser of a normed `ℚ_[p]`-algebra with `‖1‖ = 1`. -/
-theorem isPseudoUniformizer_natCast : IsPseudoUniformizer (p : A) :=
-  .of_norm_lt_one
-    (by simpa using (IsUnit.mk0 (p : ℚ_[p]) (NeZero.ne _)).map (algebraMap ℚ_[p] A))
-    (norm_natCast_lt_one A)
-
-end NormedAlgebra
-
 /-- An ultrametric commutative normed `ℚ_[p]`-algebra `A` with `‖1‖ = 1` is recovered from its
 power-bounded subring `A°` by inverting `p`. -/
 instance isLocalization_away_natCast_powerBoundedSubring (A : Type*) [SeminormedCommRing A]
@@ -158,7 +143,7 @@ instance fact_not_isUnit_natCast_powerBoundedSubring {C : Type*} [NormedField C]
     [IsUltrametricDist C] [NormedAlgebra ℚ_[p] C] : Fact ¬IsUnit (p : powerBoundedSubring C) where
   out h := by
     have h1 := powerBoundedSubring.isUnit_iff_norm_eq_one.mp h
-    exact (norm_natCast_lt_one C).ne (by simpa using h1)
+    exact norm_natCast_p_lt_one.ne (by simpa using h1)
 
 end Padic
 

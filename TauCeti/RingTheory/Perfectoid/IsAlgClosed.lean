@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Basic
-import TauCeti.RingTheory.Huber.Padic.Field
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Perfection
 
 /-!
@@ -95,6 +95,6 @@ perfectoid Tate ring at `p`. -/
 instance isPerfectoidTateRing_of_isAlgClosed_of_normedAlgebra_padic {K : Type*}
     [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K] [IsAlgClosed K]
     {p : ℕ} [Fact p.Prime] [NormedAlgebra ℚ_[p] K] : IsPerfectoidTateRing p K :=
-  isPerfectoidTateRing_of_isAlgClosed (Huber.Padic.norm_natCast_lt_one K)
+  isPerfectoidTateRing_of_isAlgClosed norm_natCast_p_lt_one
 
 end TauCeti.Perfectoid

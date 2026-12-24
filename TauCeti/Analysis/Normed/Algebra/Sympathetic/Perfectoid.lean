@@ -14,14 +14,15 @@ public import TauCeti.RingTheory.Perfectoid.Pair
 
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.Perfectoid.PrincipalUnits
 
 /-!
 # Sympathetic algebras are perfectoid
 
 Let `Λ` be a sympathetic algebra over a nontrivially normed ultrametric field `C`. The norm of `Λ`
-is power-multiplicative and at most `1` on the integers, so it is ultrametric, `Λ` is a uniform Tate
-ring, and its subring `Λ°` of power-bounded elements is the closed unit ball. A morphism of
+is power-multiplicative and at most `1` on the integers, so it is ultrametric, `Λ` is a Tate ring,
+and its subring `Λ°` of power-bounded elements is the closed unit ball. A morphism of
 sympathetic algebras restricts to the subrings `Λ°`.
 
 These results apply to every normed extension `C` of `ℚ_p`, over which `p` is a pseudouniformiser of
@@ -88,8 +89,7 @@ theorem isPowerBounded_iff_norm_le_one {Λ : SympatheticAlgebra.{u, v} p C} [IsT
 
 section Map
 
-variable {Λ Λ' Λ'' : SympatheticAlgebra.{u, v} p C} [IsUltrametricDist Λ] [IsTateRing Λ]
-  [IsUltrametricDist Λ']
+variable {Λ Λ' Λ'' : SympatheticAlgebra.{u, v} p C} [IsTateRing Λ] [IsUltrametricDist Λ']
 
 /-- The ring homomorphism `Λ° →+* Λ'°` between the closed unit balls induced by a morphism
 `Λ ⟶ Λ'` of sympathetic algebras. -/
@@ -103,7 +103,8 @@ theorem coe_powerBoundedMap (f : Λ ⟶ Λ') (x : powerBoundedSubring Λ) :
   RingHom.coe_powerBoundedSubringMap _ _ x
 
 @[simp]
-theorem powerBoundedMap_id : powerBoundedMap (𝟙 Λ) = RingHom.id (powerBoundedSubring Λ) :=
+theorem powerBoundedMap_id [IsUltrametricDist Λ] :
+    powerBoundedMap (𝟙 Λ) = RingHom.id (powerBoundedSubring Λ) :=
   RingHom.ext fun x ↦ Subtype.ext (by simp)
 
 /-- `powerBoundedMap` respects composition. -/
@@ -171,7 +172,7 @@ instance isLocalization_away_natCast : IsLocalization.Away (p : powerBoundedSubr
 /-- **Sympathetic algebras over a normed extension of `ℚ_p` are perfectoid Tate rings at `p`.** -/
 instance isPerfectoidTateRing : IsPerfectoidTateRing p Λ :=
   isPerfectoidTateRing_of_isPowMul_of_forall_exists_pow_eq Λ.isSympathetic.isPowMul_norm
-    (letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ; Padic.norm_natCast_lt_one Λ)
+    (letI := NormedAlgebra.restrictScalars ℚ_[p] C Λ; norm_natCast_p_lt_one)
     Λ.isSympathetic.exists_pow_eq
 
 end Padic
