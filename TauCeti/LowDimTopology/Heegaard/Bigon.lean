@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.HatDifferential
-import Mathlib.Tactic.Linarith
 
 /-!
 # Bigon regions of a Heegaard diagram
@@ -18,9 +17,9 @@ contribution to the hat differential.
 
 **The sides of the bigon.** The two corners of `R` are those at the two ends `p` and `p⁺` of the
 `α`-arc. So the `β`-arc also starts at `p`
-(`TauCeti.HeegaardRegionSystem.eq_of_alphaLeft_eq_of_betaRight_eq`) and ends at `p⁺`
-(`TauCeti.HeegaardRegionSystem.betaNext_eq_alphaNext_of_cornerCount_eq_two`), and `R` lies on no
-other side of any arc.
+(`TauCeti.HeegaardRegionSystem.eq_of_cornerCount_eq_two_of_alphaLeft_eq_of_betaRight_eq`) and ends
+at `p⁺` (`TauCeti.HeegaardRegionSystem.betaNext_eq_alphaNext_of_cornerCount_eq_two`), and `R` lies
+on no other side of any arc.
 
 **The bigon as a domain.** The region `R`, with multiplicity one, is a domain from a generator `x`
 using `p` to the generator which uses `p⁺` instead and agrees with `x` elsewhere
@@ -34,9 +33,10 @@ admissible at the target, it is the only counted domain covering `R`
 
 **Counted domains through the bigon.** In a nice diagram, a counted domain which covers `R` and
 neither of the two regions across its sides is `R` itself, when the diagram is weakly admissible at
-the target (`TauCeti.HeegaardRegionSystem.IsNice.eq_single_of_mem_hatDomains`): the corner
-condition at `p` forces the source to use `p`, and removing `R` leaves a nonnegative domain of
-Maslov index zero.
+the target
+(`TauCeti.HeegaardRegionSystem.IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two`): the
+corner condition at `p` forces the source to use `p`, and removing `R` leaves a nonnegative domain
+of Maslov index zero.
 
 ## Main results
 
@@ -46,10 +46,10 @@ Maslov index zero.
   characteristic one and without basepoints is counted by the hat differential.
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_eq_one_of_cornerCount_eq_two`: the coefficient of
   such a bigon, when every counted domain covers it.
-* `TauCeti.HeegaardRegionSystem.IsNice.eq_single_of_mem_hatDomains`: in a nice diagram, a counted
-  domain covering a bigon and none of its neighbours is the bigon.
-* `TauCeti.HeegaardRegionSystem.IsNice.hatCoefficient_eq_ite`: the resulting coefficients of the
-  hat differential between generators which differ at the ends of a bigon.
+* `TauCeti.HeegaardRegionSystem.IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two`: in a nice
+  diagram, a counted domain covering a bigon and none of its neighbours is the bigon.
+* `TauCeti.HeegaardRegionSystem.IsNice.hatCoefficient_eq_ite_of_cornerCount_eq_two`: the resulting
+  coefficients of the hat differential between generators which differ at the ends of a bigon.
 
 ## References
 
@@ -104,8 +104,8 @@ theorem alphaRight_ne_of_cornerCount_eq_two (hr : H.cornerCount r = 2) (hp : H.a
 
 /-- **The two sides of a bigon start at the same point**, when the bigon is to the left of an
 `α`-arc and to the right of a `β`-arc. -/
-theorem eq_of_alphaLeft_eq_of_betaRight_eq (hr : H.cornerCount r = 2) (hp : H.alphaLeft p = r)
-    (hq : H.betaRight q = r) : q = p := by
+theorem eq_of_cornerCount_eq_two_of_alphaLeft_eq_of_betaRight_eq (hr : H.cornerCount r = 2)
+    (hp : H.alphaLeft p = r) (hq : H.betaRight q = r) : q = p := by
   rcases isCrossingCompatible_iff.mp (H.crossingCompatible q) with ⟨-, -, h, -⟩ | ⟨-, h, -, -⟩
   · exact (alphaLeft_eq_iff_of_cornerCount_eq_two hr hp).mp (h.trans hq)
   · exact absurd (h.trans hq) (alphaRight_ne_of_cornerCount_eq_two hr hp _)
@@ -150,7 +150,7 @@ theorem betaBoundary_single_of_cornerCount_eq_two [DecidableEq Point] (hr : H.co
     H.betaBoundary (Pi.single r 1) = -Pi.single p 1 := by
   ext q
   have hq : H.betaRight q = r ↔ q = p :=
-    ⟨eq_of_alphaLeft_eq_of_betaRight_eq hr hα, fun h => h ▸ hβ⟩
+    ⟨eq_of_cornerCount_eq_two_of_alphaLeft_eq_of_betaRight_eq hr hα, fun h => h ▸ hβ⟩
   simp [Pi.single_apply, hq, betaLeft_ne_of_cornerCount_eq_two hr hα hβ]
 
 /-- **A bigon is a domain** from a generator using the start of its sides to the generator using
@@ -230,14 +230,8 @@ theorem single_mem_hatDomains_of_cornerCount_eq_two (hχ : χ r = 1) (hr : H.cor
 diagram weakly admissible at `y`. -/
 private theorem eq_single_of_mem_hatDomains_of_ne_zero (hW : H.WeaklyAdmissibleAt χ y)
     (hB : Pi.single r 1 ∈ H.hatDomains χ x y) {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y)
-    (hDr : D r ≠ 0) : D = Pi.single r 1 := by
-  classical
-  have hD0 := (mem_hatDomains_iff.mp hD).2.2.1
-  refine hW.eq_of_mem_hatDomains_of_le hD hB fun s => ?_
-  by_cases hs : s = r
-  · subst hs
-    simpa using Int.add_one_le_iff.mpr (lt_of_le_of_ne (hD0 s) (Ne.symm hDr))
-  · simpa [hs] using hD0 s
+    (hDr : D r ≠ 0) : D = Pi.single r 1 :=
+  hW.eq_of_mem_hatDomains_of_le hD hB (single_le_of_mem_hatDomains hD hDr)
 
 /-- **The coefficient of a bigon.** Let `x` use the start `p` of the sides of a bigon `r` without
 basepoints and with Euler characteristic one, and let `y` use their end instead. If the diagram is
@@ -259,28 +253,28 @@ diagram weakly admissible at `y`, let `D` be a domain counted by the hat differe
 `y` which is nonzero on the bigon `r` to the left of the `α`-arc and to the right of the `β`-arc
 starting at `p`, and zero on the regions across these two arcs. Then `D` is `r`, the generator `x`
 uses `p`, and `y` uses the other end of the two arcs instead. -/
-theorem IsNice.eq_single_of_mem_hatDomains (h : H.IsNice χ) (hW : H.WeaklyAdmissibleAt χ y)
-    (hr : H.cornerCount r = 2) (hα : H.alphaLeft p = r) (hβ : H.betaRight p = r)
-    {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hDr : D r ≠ 0)
+theorem IsNice.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (h : H.IsNice χ)
+    (hW : H.WeaklyAdmissibleAt χ y) (hr : H.cornerCount r = 2) (hα : H.alphaLeft p = r)
+    (hβ : H.betaRight p = r) {D : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hDr : D r ≠ 0)
     (hDα : D (H.alphaRight p) = 0) (hDβ : D (H.betaLeft p) = 0) :
     D = Pi.single r 1 ∧ H.point x (H.alpha p) = p ∧
       H.point y = Function.update (H.point x) (H.alpha p) (H.alphaNext p) := by
   classical
   have hDm := hD
-  obtain ⟨hD, hDz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hD, hDz, hD0, -⟩ := mem_hatDomains_iff.mp hD
   have hz (z : Basepoint) : H.basepoint z ≠ r := fun hz => hDr (hz ▸ hDz z)
-  have hDr1 : 1 ≤ D r := lt_of_le_of_ne (hD0 r) (Ne.symm hDr)
   -- The corner condition at `p` forces `x` to use `p`.
   have hx : H.point x (H.alpha p) = p := by
     by_contra hx
     have hc := congrFun (isDomainBetween_iff.mp hD).1 p
     have h1 := hD0 (H.alphaRight (H.alphaNext.symm p))
     have h2 := H.generatorChain_eq_zero_or_eq_one y p
+    have h3 := hD0 r
     simp only [alphaArcBoundary_apply, alphaBoundary_apply,
       alphaLeft_alphaNext_symm_eq_betaLeft hr hα hβ, hα, hDα, hDβ, Pi.sub_apply,
-      H.generatorChain_apply x p, ite_eq_right hx, Pi.zero_apply] at hc h1
+      H.generatorChain_apply x p, ite_eq_right hx, Pi.zero_apply] at hc h1 h3
     omega
-  -- Remove the bigon: what is left has Maslov index zero, so it ends where it starts.
+  -- The bigon is a counted domain from `x` below `D`, so the two end at the same generator.
   obtain ⟨z, hz'⟩ := H.exists_point_eq_update x (q := H.alphaNext p) (by
     rw [← betaNext_eq_alphaNext_of_cornerCount_eq_two hr hα hβ, beta_betaNext,
       betaNext_eq_alphaNext_of_cornerCount_eq_two hr hα hβ, alpha_alphaNext, ← H.beta_coe,
@@ -288,15 +282,8 @@ theorem IsNice.eq_single_of_mem_hatDomains (h : H.IsNice χ) (hW : H.WeaklyAdmis
   rw [alpha_alphaNext] at hz'
   have hBm := single_mem_hatDomains_of_cornerCount_eq_two (χ := χ) (isNice_iff.mp h r hz).1 hr hz
     hα hβ hx hz'
-  obtain ⟨hB, hBz, -, hBμ⟩ := mem_hatDomains_iff.mp hBm
-  have hEμ := hB.neg.maslovIndex_add χ hD
-  rw [maslovIndex_neg, hBμ, hμ, neg_add_cancel] at hEμ
-  obtain rfl : z = y := h.eq_of_maslovIndex_nonpos (hB.neg.add hD) (fun s => by
-      by_cases hs : s = r
-      · subst hs
-        simpa using hDr1
-      · simpa [hs] using hD0 s)
-    (fun b => by rw [Pi.add_apply, Pi.neg_apply, hBz b, hDz b, neg_zero, add_zero]) hEμ.le
+  obtain rfl : z = y :=
+    h.right_eq_of_mem_hatDomains_of_le hDm hBm (single_le_of_mem_hatDomains hDm hDr)
   exact ⟨eq_single_of_mem_hatDomains_of_ne_zero hW hBm hDm hDr, hx, hz'⟩
 
 /-- **The coefficients at the two ends of a bigon.** In a nice diagram weakly admissible at `y`,
@@ -304,9 +291,9 @@ let every domain counted from `x` to `y` cover the bigon `r`, to the left of the
 right of the `β`-arc starting at `p`, and neither of the regions across these two arcs. Then the
 coefficient of `y` in the hat differential of `x` is one if `x` uses `p` and `y` uses the other end
 of the two arcs instead, and zero otherwise. -/
-theorem IsNice.hatCoefficient_eq_ite (h : H.IsNice χ) (hW : H.WeaklyAdmissibleAt χ y)
-    (hr : H.cornerCount r = 2) (hz : ∀ z, H.basepoint z ≠ r) (hα : H.alphaLeft p = r)
-    (hβ : H.betaRight p = r)
+theorem IsNice.hatCoefficient_eq_ite_of_cornerCount_eq_two (h : H.IsNice χ)
+    (hW : H.WeaklyAdmissibleAt χ y) (hr : H.cornerCount r = 2) (hz : ∀ z, H.basepoint z ≠ r)
+    (hα : H.alphaLeft p = r) (hβ : H.betaRight p = r)
     (hD : ∀ D ∈ H.hatDomains χ x y,
       D r ≠ 0 ∧ D (H.alphaRight p) = 0 ∧ D (H.betaLeft p) = 0) :
     H.hatCoefficient χ x y = open scoped Classical in
@@ -318,7 +305,7 @@ theorem IsNice.hatCoefficient_eq_ite (h : H.IsNice χ) (hW : H.WeaklyAdmissibleA
   · by_contra hne
     obtain ⟨D, hDm⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
     obtain ⟨hr', hα', hβ'⟩ := hD D hDm
-    exact hxy (h.eq_single_of_mem_hatDomains hW hr hα hβ hDm hr' hα' hβ').2
+    exact hxy (h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two hW hr hα hβ hDm hr' hα' hβ').2
 
 end Domain
 

@@ -25,16 +25,19 @@ the finger starts. The identification is proved for a weakly admissible diagram 
 
 * **`R` contains a basepoint.** A counted domain from a generator using the second new point to an
   old generator would have to cover `R`, so there is none
-  (`TauCeti.HeegaardRegionSystem.hatDomains_fingerMove_eq_empty_of_mem_range_basepoint`), and the
-  correction term of the cancellation vanishes. Neither diagram has to be nice.
-* **`R` is a bigon, and both diagrams are nice.** A counted domain between distinct generators of a
-  nice diagram then has total multiplicity at most one on the regions with two corners
+  (`TauCeti.HeegaardRegionSystem.hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range`),
+  and the correction term of the cancellation vanishes. Neither diagram has to be nice.
+* **`R` is a bigon, and the new diagram is nice.** Then the original diagram is nice too
+  (`TauCeti.HeegaardRegionSystem.IsNice.of_fingerMove`). A counted domain between distinct
+  generators of a nice diagram has total multiplicity at most one on the regions with two corners
   (`TauCeti.HeegaardRegionSystem.IsNice.sum_cornerCount_eq_two_le_one_of_ne`), among them the two
   pieces of `R` cut by the finger. The domain `R` of the original diagram is cut by the finger, so
   it is no longer counted directly, and the correction term of the cancellation restores exactly
   this domain.
 
-These are the regions in which the finger of a nice isotopy may end. The finger considered here
+These conditions are on the region `R` which the finger leaves into, not on the region beyond the
+`β`-arc where it ends. The case where `R` is a square without basepoints, which a nice isotopy
+allows, is not treated here. The finger considered here
 crosses a single arc of a `β`-curve; both possible sides of that arc are treated, the second one by
 reversing the `β`-curves.
 
@@ -56,9 +59,11 @@ equivalence induces is `TauCeti.LinearHomotopyEquiv.homologyEquiv`.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.domLCongr_comp_hatDifferential_fingerMove`: the
-  reduced differential of the cancellation is the hat differential of the original diagram.
-* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDifferential_comp_self_of_fingerMove`: the hat
-  differential of the original diagram squares to zero if that of the new diagram does.
+  reduced differential of the cancellation is the hat differential of the original diagram, which is
+  weakly admissible, in the two cases above.
+* `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatDifferential_comp_self_eq_zero_of_fingerMove`:
+  the hat differential of the original, weakly admissible diagram squares to zero if that of the new
+  diagram does, in the two cases above.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatStableObject_fingerMove` and
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatStableClass_fingerMove`: the stable object and
   the stable hat invariant are unchanged by the finger move; the versions for a finger on the left
@@ -99,7 +104,8 @@ omit [Fintype Region] in
 include hP hc in
 /-- The two arcs of a finger through a bigon start at the same point. -/
 private theorem betaStart_eq : P.betaStart = P.alphaStart :=
-  eq_of_alphaLeft_eq_of_betaRight_eq hc rfl hP.alphaLeft_alphaStart_eq_betaRight_betaStart.symm
+  eq_of_cornerCount_eq_two_of_alphaLeft_eq_of_betaRight_eq hc rfl
+    hP.alphaLeft_alphaStart_eq_betaRight_betaStart.symm
 
 omit [Fintype Region] in
 include hP hc in
@@ -212,8 +218,9 @@ private theorem hatCoefficient_old_tip (x : H.Generator) {g : (H.fingerMove hP).
   have hβ : (H.fingerMove hP).betaRight (Sum.inl P.alphaStart) = Sum.inr 0 := by
     rw [← betaStart_eq (hP := hP) hc]
     simp [hP.betaStart_mem_betaRightCut]
-  rw [h'.hatCoefficient_eq_ite ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ g)
-    (cornerCount_pieces h' hc hz).1 (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
+  rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
+    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ g) (cornerCount_pieces h' hc hz).1
+    (by simp) hα hβ fun D hD => covers_cut h' hW hc hz hg hD,
     point_fingerMoveGenerator]
   simp
 
@@ -231,8 +238,9 @@ private theorem hatCoefficient_tip_old {g : (H.fingerMove hP).Generator}
     simp
   have hβ : (H.fingerMove hP).betaRight (Sum.inr 1) = Sum.inl (H.alphaLeft P.alphaStart) := by
     simp [hP.alphaLeft_alphaStart_eq_betaRight_betaStart]
-  rw [h'.hatCoefficient_eq_ite ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ _)
-    (cornerCount_pieces h' hc hz).2 (by simpa using hz) hα hβ
+  rw [h'.hatCoefficient_eq_ite_of_cornerCount_eq_two
+    ((WeaklyAdmissible.fingerMove H hP hW).weaklyAdmissibleAt _ _) (cornerCount_pieces h' hc hz).2
+    (by simpa using hz) hα hβ
     fun D hD => covers_rest h' hW hc hz hg hD, point_fingerMoveGenerator]
   simp [mem_fingerMoveTipGenerators.mp hg]
 
@@ -244,25 +252,16 @@ private theorem eq_of_hatCoefficient_tip_tip_ne_zero {g g' : H.fingerMoveTipGene
       (H.fingerMoveTipEquiv hP 1 0 g') ≠ 0) : g = g' := by
   obtain ⟨D, hD⟩ := nonempty_hatDomains_of_hatCoefficient_ne_zero hne
   obtain ⟨h0, h1, hsum, hcut, hR, -, hS, hR'⟩ := multiplicities_le h' hW hc hz hD
-  obtain ⟨hD, hDz, hD0, hμ⟩ := mem_hatDomains_iff.mp hD
   rw [generatorChain_inr_of_mem_fingerMoveTipGenerators g.property,
     generatorChain_inr_of_mem_fingerMoveTipGenerators
       (H.fingerMoveTipEquiv hP 1 0 g').property] at h0 h1
   simp only [ite_true, one_ne_zero, zero_ne_one, ite_false] at h0 h1
-  have ht : 1 ≤ D (Sum.inr 1) := by omega
-  -- Remove the tip: what is left is a nonnegative domain of Maslov index zero.
+  have ht : D (Sum.inr 1) ≠ 0 := by omega
+  -- The tip is a counted domain to the same generator below `D`, so the two start at the same one.
   have hT := single_inr_one_mem_hatDomains_fingerMove (hP := hP) (y := g')
     (hy := fst_alpha_of_mem_fingerMoveTipGenerators g'.property) χ e
   rw [fingerMoveTipGenerator_eq_self g'.property, ← coe_fingerMoveTipEquiv_apply] at hT
-  obtain ⟨hT, hTz, -, hTμ⟩ := mem_hatDomains_iff.mp hT
-  have hEμ := hD.maslovIndex_add (H.fingerMoveEuler P χ e) hT.neg
-  rw [maslovIndex_neg, hTμ, hμ, add_neg_cancel] at hEμ
-  refine Subtype.ext (h'.eq_of_maslovIndex_nonpos (hD.add hT.neg) (fun r => ?_)
-    (fun z => by rw [Pi.add_apply, Pi.neg_apply, hDz z, hTz z, neg_zero, add_zero]) hEμ.le)
-  by_cases hr : r = Sum.inr 1
-  · subst hr
-    simpa using ht
-  · simpa [hr] using hD0 r
+  exact Subtype.ext (h'.left_eq_of_mem_hatDomains_of_le hD hT (single_le_of_mem_hatDomains hD ht))
 
 include h hW hc hz in
 /-- **The counted domain lost by the finger move.** The coefficients of the hat differential of the
@@ -301,8 +300,8 @@ private theorem hatCoefficient_eq_add (x y : H.Generator) :
     have hS : 0 ≤ D (H.alphaRight P.alphaStart) := hD0 _
     have hR' : 0 ≤ D (H.betaLeft P.alphaStart) := hD0 _
     rw [alphaBoundary_apply] at hlt
-    exact h.eq_single_of_mem_hatDomains (hW.weaklyAdmissibleAt χ y) hc rfl hβ hD (by omega)
-      (by omega) (by omega)
+    exact h.eq_single_of_mem_hatDomains_of_cornerCount_eq_two (hW.weaklyAdmissibleAt χ y) hc rfl
+      hβ hD (by omega) (by omega) (by omega)
   rw [hab]
   split_ifs with hxy
   · rw [show H.hatDomains χ x y \
@@ -333,7 +332,8 @@ private theorem hatDifferential_mapDomain_eq_zero
   refine Finset.sum_eq_zero fun g _ => ?_
   dsimp only
   rw [hatCoefficient_eq_zero_of_hatDomains_eq_empty
-    (hatDomains_fingerMove_eq_empty_of_mem_range_basepoint hR χ' g.property y), mul_zero]
+    (hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range hR χ' g.property y),
+    mul_zero]
 
 /-- The inverse of the pivot block sends the coefficients at the first new point of the boundary of
 an old generator `x` using the start of a bigon to the partner of `x` using the second one. -/
@@ -370,12 +370,12 @@ private theorem symm_pivot_single (h' : (H.fingerMove hP).IsNice (H.fingerMoveEu
 
 variable (hP) in
 /-- **The reduced differential of a finger move is the old hat differential.** Let the finger leave
-into a region which contains a basepoint, or which is a bigon when both diagrams are nice. Then
+into a region which contains a basepoint, or which is a bigon when the new diagram is nice. Then
 the Schur complements of the pivot block at the new generators are the coefficients of the hat
 differential of the original, weakly admissible diagram. -/
 theorem WeaklyAdmissible.blockElimination_fingerMove_single_apply (hW : H.WeaklyAdmissible)
     (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint ∨
-      H.IsNice χ ∧ (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
+      (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
         H.cornerCount (H.alphaLeft P.alphaStart) = 2) (x y : H.Generator) :
     LinearMap.blockElimination (hW.bijective_blockEliminationPivot_fingerMove hP χ e)
         (Finsupp.single (H.fingerMoveGeneratorComplEquiv hP x) 1)
@@ -385,7 +385,8 @@ theorem WeaklyAdmissible.blockElimination_fingerMove_single_apply (hW : H.Weakly
   by_cases hb : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint
   · rw [hatDifferential_mapDomain_eq_zero hb, sub_zero,
       hatCoefficient_fingerMove_of_mem_range_basepoint hP e hb]
-  obtain ⟨h, h', hc⟩ := hR.resolve_left hb
+  obtain ⟨h', hc⟩ := hR.resolve_left hb
+  have h : H.IsNice χ := h'.of_fingerMove hP fun _ => .inl hc
   have hz (z : Basepoint) : H.basepoint z ≠ H.alphaLeft P.alphaStart := fun hz => hb ⟨z, hz⟩
   rw [hatCoefficient_eq_add (hP := hP) h hW hc hz, sub_eq_add_neg, ZModModule.neg_eq_self]
   congr 1
@@ -415,11 +416,13 @@ theorem WeaklyAdmissible.blockElimination_fingerMove_single_apply (hW : H.Weakly
       ite_eq_right fun hxy => hx hxy.1]
 
 variable (hP) in
-/-- The identification of the old generators with the generators using neither new point carries the
-hat differential of the original diagram to the reduced differential of the finger move. -/
+/-- For a weakly admissible diagram and a finger leaving into a region which contains a basepoint,
+or which is a bigon when the new diagram is nice, the identification of the old generators with the
+generators using neither new point carries the hat differential of the original diagram to the
+reduced differential of the finger move. -/
 theorem WeaklyAdmissible.domLCongr_comp_hatDifferential_fingerMove (hW : H.WeaklyAdmissible)
     (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint ∨
-      H.IsNice χ ∧ (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
+      (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
         H.cornerCount (H.alphaLeft P.alphaStart) = 2) :
     (Finsupp.domLCongr (R := ZMod 2) (M := ZMod 2)
         (H.fingerMoveGeneratorComplEquiv hP)).toLinearMap ∘ₗ H.hatDifferential χ =
@@ -439,22 +442,23 @@ section Invariance
 
 variable (hP) (hW : H.WeaklyAdmissible)
   (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint ∨
-    H.IsNice χ ∧ (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
+    (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
       H.cornerCount (H.alphaLeft P.alphaStart) = 2)
   (hd : (H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ
     (H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) = 0)
 
 include hW hR hd in
-/-- If the hat differential of the diagram after the finger move squares to zero, so does that of
-the original diagram. -/
-theorem WeaklyAdmissible.hatDifferential_comp_self_of_fingerMove :
+/-- For a weakly admissible diagram and a finger leaving into a region which contains a basepoint,
+or which is a bigon when the new diagram is nice, if the hat differential after the finger move
+squares to zero, so does that of the original diagram. -/
+theorem WeaklyAdmissible.hatDifferential_comp_self_eq_zero_of_fingerMove :
     H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0 :=
   (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _
     (hW.domLCongr_comp_hatDifferential_fingerMove hP hR)).mp
       ((hW.fingerMoveTipContraction hP χ e hd).dN_comp_dN_eq_zero hd)
 
 /-- **A finger move is a chain homotopy equivalence of hat complexes.** For a finger leaving into a
-region which contains a basepoint, or which is a bigon when both diagrams are nice, the hat complex
+region which contains a basepoint, or which is a bigon when the new diagram is nice, the hat complex
 of the original, weakly admissible diagram is identified with the reduced complex of the
 cancellation of the new generators, whose inclusion is a chain homotopy equivalence. -/
 noncomputable def WeaklyAdmissible.hatHomotopyEquivFingerMove :
@@ -500,18 +504,18 @@ theorem WeaklyAdmissible.hatHomotopyEquivFingerMove_homotopyInvHomId :
   simp [hatHomotopyEquivFingerMove]
 
 /-- **The stable object is unchanged by a finger move** leaving into a region which contains a
-basepoint, or which is a bigon when both diagrams are nice. -/
+basepoint, or which is a bigon when the new diagram is nice. -/
 theorem WeaklyAdmissible.hatStableObject_fingerMove [Fintype Basepoint] :
     (H.fingerMove hP).hatStableObject (H.fingerMoveEuler P χ e) hd =
-      H.hatStableObject χ (hW.hatDifferential_comp_self_of_fingerMove hP hR hd) := by
+      H.hatStableObject χ (hW.hatDifferential_comp_self_eq_zero_of_fingerMove hP hR hd) := by
   rw [hatStableObject_def, hatStableObject_def, eq_comm, StableObject.mk_eq_mk_iff]
   exact ⟨.ofLinearHomotopyEquiv (hW.hatHomotopyEquivFingerMove hP hR hd) _⟩
 
 /-- **The stable hat invariant is unchanged by a finger move** leaving into a region which contains
-a basepoint, or which is a bigon when both diagrams are nice. -/
+a basepoint, or which is a bigon when the new diagram is nice. -/
 theorem WeaklyAdmissible.hatStableClass_fingerMove [Fintype Basepoint] :
     (H.fingerMove hP).hatStableClass (H.fingerMoveEuler P χ e) hd =
-      H.hatStableClass χ (hW.hatDifferential_comp_self_of_fingerMove hP hR hd) := by
+      H.hatStableClass χ (hW.hatDifferential_comp_self_eq_zero_of_fingerMove hP hR hd) := by
   rw [← stableClass_hatStableObject, ← stableClass_hatStableObject,
     hW.hatStableObject_fingerMove hP hR hd]
 
@@ -523,7 +527,7 @@ section Left
 
 variable (hP : H.reverseBeta.IsFingerPath P) (hW : H.WeaklyAdmissible)
   (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint ∨
-    H.IsNice χ ∧ (H.leftFingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
+    (H.leftFingerMove hP).IsNice (H.fingerMoveEuler P χ e) ∧
       H.cornerCount (H.alphaLeft P.alphaStart) = 2)
   (hd : (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ
     (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) = 0)
@@ -534,27 +538,28 @@ include hR in
 reversed. -/
 private theorem reverseBeta_region_condition :
     H.reverseBeta.alphaLeft P.alphaStart ∈ Set.range H.reverseBeta.basepoint ∨
-      H.reverseBeta.IsNice χ ∧
-        (H.reverseBeta.fingerMove hP).IsNice (H.reverseBeta.fingerMoveEuler P χ e) ∧
-          H.reverseBeta.cornerCount (H.reverseBeta.alphaLeft P.alphaStart) = 2 := by
+      (H.reverseBeta.fingerMove hP).IsNice (H.reverseBeta.fingerMoveEuler P χ e) ∧
+        H.reverseBeta.cornerCount (H.reverseBeta.alphaLeft P.alphaStart) = 2 := by
   rw [leftFingerMove_def] at hR
   simpa using hR
 
 include hW hR hd in
-/-- If the hat differential of the diagram after a finger move across a `β`-arc having the finger on
-its left squares to zero, so does that of the original diagram. -/
-theorem WeaklyAdmissible.hatDifferential_comp_self_of_leftFingerMove :
+/-- For a weakly admissible diagram and a finger across a `β`-arc having the finger on its left,
+leaving into a region which contains a basepoint, or which is a bigon when the new diagram is nice,
+if the hat differential after the finger move squares to zero, so does that of the original
+diagram. -/
+theorem WeaklyAdmissible.hatDifferential_comp_self_eq_zero_of_leftFingerMove :
     H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0 :=
   (LinearEquiv.comp_self_eq_zero_iff_of_comp_eq _
     (H.reverseBetaGeneratorEquiv.domLCongr_comp_hatDifferential
       (H.hatCoefficient_reverseBeta χ))).mp
-    (((weaklyAdmissible_reverseBeta H).mpr hW).hatDifferential_comp_self_of_fingerMove hP
+    (((weaklyAdmissible_reverseBeta H).mpr hW).hatDifferential_comp_self_eq_zero_of_fingerMove hP
       (reverseBeta_region_condition hP hR)
-      (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd))
+      (H.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero hP hd))
 
 /-- **A finger move across a `β`-arc having the finger on its left is a chain homotopy equivalence
 of hat complexes**, for a finger leaving into a region which contains a basepoint, or which is a
-bigon when both diagrams are nice. It is the chain homotopy equivalence
+bigon when the new diagram is nice. It is the chain homotopy equivalence
 `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatHomotopyEquivFingerMove` of the diagram with the
 `β`-curves reversed. -/
 noncomputable def WeaklyAdmissible.hatHomotopyEquivLeftFingerMove :
@@ -565,7 +570,7 @@ noncomputable def WeaklyAdmissible.hatHomotopyEquivLeftFingerMove :
       (H.hatCoefficient_reverseBeta χ))).trans
     (((weaklyAdmissible_reverseBeta H).mpr hW).hatHomotopyEquivFingerMove hP
       (reverseBeta_region_condition hP hR)
-      (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd))).trans
+      (H.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero hP hd))).trans
     (LinearHomotopyEquiv.ofLinearEquiv (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP))
       (fingerMoveEuler_reverseBeta (H := H) P ▸
         H.domLCongr_comp_hatDifferential_leftFingerMove hP _))
@@ -577,7 +582,7 @@ theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_hom :
     (hW.hatHomotopyEquivLeftFingerMove hP hR hd).hom =
       (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).toLinearMap ∘ₗ
         (((weaklyAdmissible_reverseBeta H).mpr hW).fingerMoveTipContraction hP χ e
-          (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd)).incl ∘ₗ
+          (H.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero hP hd)).incl ∘ₗ
         (Finsupp.domLCongr (H.reverseBeta.fingerMoveGeneratorComplEquiv hP)).toLinearMap ∘ₗ
         (Finsupp.domLCongr H.reverseBetaGeneratorEquiv).toLinearMap := by
   simp only [hatHomotopyEquivLeftFingerMove, LinearHomotopyEquiv.trans_hom,
@@ -591,7 +596,7 @@ theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_inv :
       (Finsupp.domLCongr H.reverseBetaGeneratorEquiv).symm.toLinearMap ∘ₗ
         (Finsupp.domLCongr (H.reverseBeta.fingerMoveGeneratorComplEquiv hP)).symm.toLinearMap ∘ₗ
         (((weaklyAdmissible_reverseBeta H).mpr hW).fingerMoveTipContraction hP χ e
-          (H.hatDifferential_reverseBeta_fingerMove_comp_self hP hd)).proj ∘ₗ
+          (H.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero hP hd)).proj ∘ₗ
         (Finsupp.domLCongr (H.leftFingerMoveGeneratorEquiv hP)).symm.toLinearMap := by
   simp only [hatHomotopyEquivLeftFingerMove, LinearHomotopyEquiv.trans_inv,
     LinearHomotopyEquiv.ofLinearEquiv_inv, hatHomotopyEquivFingerMove_inv, LinearMap.comp_assoc]
@@ -617,20 +622,20 @@ theorem WeaklyAdmissible.hatHomotopyEquivLeftFingerMove_homotopyInvHomId :
   simp [hatHomotopyEquivLeftFingerMove]
 
 /-- **The stable object is unchanged by a finger move across a `β`-arc having the finger on its
-left**, leaving into a region which contains a basepoint, or which is a bigon when both diagrams
-are nice. -/
+left**, leaving into a region which contains a basepoint, or which is a bigon when the new
+diagram is nice. -/
 theorem WeaklyAdmissible.hatStableObject_leftFingerMove [Fintype Basepoint] :
     (H.leftFingerMove hP).hatStableObject (H.fingerMoveEuler P χ e) hd =
-      H.hatStableObject χ (hW.hatDifferential_comp_self_of_leftFingerMove hP hR hd) := by
+      H.hatStableObject χ (hW.hatDifferential_comp_self_eq_zero_of_leftFingerMove hP hR hd) := by
   rw [hatStableObject_def, hatStableObject_def, eq_comm, StableObject.mk_eq_mk_iff]
   exact ⟨.ofLinearHomotopyEquiv (hW.hatHomotopyEquivLeftFingerMove hP hR hd) _⟩
 
 /-- **The stable hat invariant is unchanged by a finger move across a `β`-arc having the finger on
-its left**, leaving into a region which contains a basepoint, or which is a bigon when both
-diagrams are nice. -/
+its left**, leaving into a region which contains a basepoint, or which is a bigon when the
+new diagram is nice. -/
 theorem WeaklyAdmissible.hatStableClass_leftFingerMove [Fintype Basepoint] :
     (H.leftFingerMove hP).hatStableClass (H.fingerMoveEuler P χ e) hd =
-      H.hatStableClass χ (hW.hatDifferential_comp_self_of_leftFingerMove hP hR hd) := by
+      H.hatStableClass χ (hW.hatDifferential_comp_self_eq_zero_of_leftFingerMove hP hR hd) := by
   rw [← stableClass_hatStableObject, ← stableClass_hatStableObject,
     hW.hatStableObject_leftFingerMove hP hR hd]
 

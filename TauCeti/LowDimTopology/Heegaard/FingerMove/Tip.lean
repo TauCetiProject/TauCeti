@@ -98,9 +98,9 @@ the hat differential joins them with coefficient one in that direction and zero 
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_one_zero`
   and their counterparts `…_zero_one`: the hat differential joins the two generators of a pair
   with coefficient one in one direction and zero in the other.
-* `TauCeti.HeegaardRegionSystem.hatDomains_fingerMove_eq_empty_of_mem_range_basepoint`: when the
-  finger leaves into a region containing a basepoint, no domain is counted from a generator using
-  the second new point to an old generator.
+* `TauCeti.HeegaardRegionSystem.hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range`:
+  when the finger leaves into a region containing a basepoint, no domain is counted from a generator
+  using the second new point to an old generator.
 * `TauCeti.HeegaardRegionSystem.exists_eq_leftFingerMoveGenerator_or_eq_leftFingerMoveTipGenerator`,
   `TauCeti.HeegaardRegionSystem.isDomainBetween_leftFingerMove_single_inr_one`,
   `TauCeti.HeegaardRegionSystem.maslovIndex_leftFingerMove_single_inr_one`,
@@ -600,7 +600,7 @@ theorem WeaklyAdmissible.hatCoefficient_fingerMoveTipGenerator_zero_one
 /-- When the finger leaves into a region containing a basepoint, no domain is counted from a
 generator using the second new point to an old generator: such a domain covers the rest of the
 region of the finger, which contains the basepoint. -/
-theorem hatDomains_fingerMove_eq_empty_of_mem_range_basepoint
+theorem hatDomains_eq_empty_of_mem_fingerMoveTipGenerators_of_mem_range
     (hR : H.alphaLeft P.alphaStart ∈ Set.range H.basepoint) (χ' : Region ⊕ Fin 2 → ℤ)
     {g : (H.fingerMove hP).Generator} (hg : g ∈ H.fingerMoveTipGenerators hP 1)
     (y : H.Generator) :

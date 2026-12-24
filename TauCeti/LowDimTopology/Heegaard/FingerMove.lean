@@ -1036,7 +1036,7 @@ variable {H hP} in
 /-- **The corner conditions at the new points.** For a domain `D` of the new diagram from `g` to
 `g'`, the corner conditions at the two new points, read along the `α`-curve of the finger: the
 jumps of `D` across the `α`-arcs ending at `Sum.inr 0` and `Sum.inr 1`, minus those across the
-`β`-arc through them, are the changes of the `0`-chains of the generators there. -/
+`α`-arcs starting there, are the changes of the `0`-chains of the generators there. -/
 theorem IsDomainBetween.fingerMove_corner_eq {g g' : (H.fingerMove hP).Generator}
     {D : Region ⊕ Fin 2 → ℤ} (hD : (H.fingerMove hP).IsDomainBetween g g' D) :
     D (Sum.inr 0) - D (Sum.inl (H.alphaRight P.alphaStart)) -

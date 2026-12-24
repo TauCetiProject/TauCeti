@@ -65,8 +65,8 @@ This is done in the modules `TauCeti.LowDimTopology.Heegaard.FingerMove.Cancella
   hat differential of the finger move across a `β`-arc having the finger on its left, between any
   two of its generators, is that of the finger move of the diagram with the `β`-curves reversed.
 * `TauCeti.HeegaardRegionSystem.domLCongr_comp_hatDifferential_leftFingerMove` and
-  `TauCeti.HeegaardRegionSystem.hatDifferential_reverseBeta_fingerMove_comp_self`: the resulting
-  identification of the two hat differentials, and of whether they square to zero.
+  `TauCeti.HeegaardRegionSystem.hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero`: the
+  resulting identification of the two hat differentials, and of whether they square to zero.
 
 ## References
 
@@ -211,7 +211,7 @@ theorem domLCongr_comp_hatDifferential_leftFingerMove (χ' : Region ⊕ Fin 2 �
 
 /-- If the hat differential after a finger move across a `β`-arc having the finger on its left
 squares to zero, so does the hat differential after the finger move of the reversed diagram. -/
-theorem hatDifferential_reverseBeta_fingerMove_comp_self {χ : Region → ℤ} {e : ℤ}
+theorem hatDifferential_reverseBeta_fingerMove_comp_self_eq_zero {χ : Region → ℤ} {e : ℤ}
     (hd : (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) ∘ₗ
       (H.leftFingerMove hP).hatDifferential (H.fingerMoveEuler P χ e) = 0) :
     (H.reverseBeta.fingerMove hP).hatDifferential (H.reverseBeta.fingerMoveEuler P χ e) ∘ₗ

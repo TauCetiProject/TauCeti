@@ -175,12 +175,40 @@ theorem WeaklyAdmissibleAt.eq_of_mem_hatDomains_of_le (hW : H.WeaklyAdmissibleAt
     D = E := by
   obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
   obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have h := hE.sub_mem_periodicDomains_inf_ker_maslovIndex hD (fun z => by rw [hDz z, hEz z])
+    (hDμ.trans hEμ.symm)
+  exact sub_eq_zero.mp (weaklyAdmissibleAt_iff.mp hW _ h.1 h.2 (sub_nonneg.mpr hle))
+
+/-- In a nice diagram, two comparable domains counted by the hat differential from the same
+generator end at the same generator: their difference is a nonnegative domain of Maslov index
+zero. -/
+theorem IsNice.right_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {z : H.Generator}
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x z) (hle : E ≤ D) :
+    z = y := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
   have hμ := hE.neg.maslovIndex_add χ hD
   rw [maslovIndex_neg, hEμ, hDμ, neg_add_cancel] at hμ
-  have h0 := weaklyAdmissibleAt_iff.mp hW _ (isDomainBetween_self_iff.mp ⟨hE.neg.add hD,
-    fun z => by rw [Pi.add_apply, Pi.neg_apply, hDz z, hEz z, neg_zero, add_zero]⟩) hμ
-    fun r => by simpa using hle r
-  exact (neg_add_eq_zero.mp h0).symm
+  exact h.eq_of_maslovIndex_nonpos (hE.neg.add hD) (fun r => by simpa using hle r)
+    (fun b => by simp [hDz b, hEz b]) hμ.le
+
+/-- In a nice diagram, two comparable domains counted by the hat differential to the same generator
+start at the same generator: their difference is a nonnegative domain of Maslov index zero. -/
+theorem IsNice.left_eq_of_mem_hatDomains_of_le (h : H.IsNice χ) {x' : H.Generator}
+    {E : Region → ℤ} (hD : D ∈ H.hatDomains χ x y) (hE : E ∈ H.hatDomains χ x' y) (hle : E ≤ D) :
+    x = x' := by
+  obtain ⟨hD, hDz, -, hDμ⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨hE, hEz, -, hEμ⟩ := mem_hatDomains_iff.mp hE
+  have hμ := hD.maslovIndex_add χ hE.neg
+  rw [maslovIndex_neg, hEμ, hDμ, add_neg_cancel] at hμ
+  exact h.eq_of_maslovIndex_nonpos (hD.add hE.neg) (fun r => by simpa using hle r)
+    (fun b => by simp [hDz b, hEz b]) hμ.le
+
+/-- A domain counted by the hat differential which covers the region `r` is at least `r`. -/
+theorem single_le_of_mem_hatDomains {r : Region} (hD : D ∈ H.hatDomains χ x y) (hr : D r ≠ 0) :
+    Pi.single r 1 ≤ D := by
+  have hD0 := (mem_hatDomains_iff.mp hD).2.2.1
+  exact update_le_iff.mpr ⟨Int.add_one_le_iff.mpr ((hD0 r).lt_of_ne' hr), fun s _ => hD0 s⟩
 
 /-- In a diagram without nonzero periodic domains at most one domain is counted by the hat
 differential between two generators: two of them differ by a periodic domain. -/
