@@ -12,6 +12,7 @@ import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 
 /-!
@@ -36,7 +37,10 @@ coefficient of `q⁻ʲ` is the coefficient of `q^(m - j)` in `U⁻ᵐ`. It depen
 `τ(1), …, τ(m - j + 1)` (the truncation results `PowerSeries.trunc_inv_eq_of_trunc_eq` and
 `PowerSeries.trunc_pow_eq_of_trunc_eq`), and the coefficients of `U⁻¹` follow the triangular
 recurrence `PowerSeries.coeff_inv` coming from `Δ · Δ⁻¹ = 1`. From
-`U⁻¹ = 1 + 24 q + 324 q² + ⋯`, the negative part of `Δ⁻³` is `q⁻³ + 72 q⁻² + 2700 q⁻¹`.
+`U⁻¹ = 1 + 24 q + 324 q² + ⋯`, the negative part of `Δ⁻³` is `q⁻³ + 72 q⁻² + 2700 q⁻¹`. With
+`τ(4) = -1472`, which `TauCeti.ModularForm.discriminant_qExpansion_coeff_four` derives from the
+Hecke recurrence, the recurrence gives the coefficient `3200` of `q²` in `Δ⁻¹`, and the constant
+term of `Δ⁻³`, which needs exactly `τ(1), …, τ(4)`, is `70080`.
 
 ## Main results
 
@@ -66,6 +70,11 @@ recurrence `PowerSeries.coeff_inv` coming from `Δ · Δ⁻¹ = 1`. From
   principal coefficients as coefficients of `U⁻ᵐ`, and their dependence on finitely many `τ(n)`.
 * `TauCeti.ModularForm.principalPart_inv_discriminant_cube`: the negative part
   `q⁻³ + 72 q⁻² + 2700 q⁻¹` of `Δ⁻³`.
+* `TauCeti.ModularForm.laurentQExpansion_one_inv_discriminant_coeff_two`: the coefficient `3200`.
+* `TauCeti.ModularForm.principalPart_inv_discriminant_cube_zero`,
+  `TauCeti.ModularForm.principalPart_inv_discriminant_cube_eq`,
+  `TauCeti.ModularForm.weakFormPrincipalMap_inv_discriminant_cube`: the constant term `70080` and
+  the principal part `q⁻³ + 72 q⁻² + 2700 q⁻¹ + 70080` of `Δ⁻³`.
 
 ## References
 
@@ -551,5 +560,101 @@ theorem principalPart_inv_discriminant_cube :
   · rw [principalPart_inv_discriminant_pow_eq_coeff (by norm_num), hW _ (by norm_num)]
     simp [W, pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ]
     norm_num
+
+/-! ### The constant term of `Δ⁻³` -/
+
+/-- The coefficients of `U` are `τ(n + 1)`. -/
+private theorem coeff_divXPowOrder_qExpansion_discriminant (n : ℕ) :
+    PowerSeries.coeff n (qExpansion 1 discriminant).divXPowOrder =
+      (qExpansion 1 discriminant).coeff (n + 1) := by
+  rw [PowerSeries.coeff_divXPowOrder, order_qExpansion_one_discriminant]
+  rfl
+
+/-- The coefficients of `U⁻¹` below `q³` are `1, 24, 324`. -/
+private theorem coeff_divXPowOrder_inv_of_lt {k : ℕ} (hk : k < 3) :
+    PowerSeries.coeff k ((qExpansion 1 discriminant).divXPowOrder⁻¹) =
+      if k = 0 then 1 else if k = 1 then 24 else if k = 2 then 324 else 0 := by
+  have h := congrArg (fun p : Polynomial ℂ ↦ p.coeff k) trunc_divXPowOrder_inv
+  simpa only [PowerSeries.coeff_trunc, hk, ite_true, PowerSeries.coeff_mk] using h
+
+/-- **The coefficient of `q³` in `U⁻¹` is `3200`**, from the recurrence `U U⁻¹ = 1` and
+`τ(4) = -1472`. Equivalently, the coefficient of `q²` in `Δ⁻¹` is `3200`. -/
+private theorem coeff_three_divXPowOrder_inv :
+    PowerSeries.coeff 3 ((qExpansion 1 discriminant).divXPowOrder⁻¹) = 3200 := by
+  have hU : PowerSeries.constantCoeff (qExpansion 1 discriminant).divXPowOrder ≠ 0 := by
+    rw [constantCoeff_divXPowOrder_qExpansion_discriminant]
+    exact one_ne_zero
+  have h := congrArg (PowerSeries.coeff 3)
+    (PowerSeries.mul_inv_cancel (qExpansion 1 discriminant).divXPowOrder hU)
+  simp only [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_succ, Finset.Nat.antidiagonal_zero,
+    Finset.sum_singleton, PowerSeries.coeff_one, zero_add, Nat.reduceAdd] at h
+  simp only [coeff_divXPowOrder_qExpansion_discriminant,
+    coeff_divXPowOrder_inv_of_lt (show (0 : ℕ) < 3 by norm_num),
+    coeff_divXPowOrder_inv_of_lt (show (1 : ℕ) < 3 by norm_num),
+    coeff_divXPowOrder_inv_of_lt (show (2 : ℕ) < 3 by norm_num)] at h
+  norm_num [ModularForm.discriminant_qExpansion_coeff_one, discriminant_qExpansion_coeff_two,
+    discriminant_qExpansion_coeff_three, discriminant_qExpansion_coeff_four] at h
+  linear_combination h
+
+/-- **The coefficient of `q²` in `Δ⁻¹` at period `1` is `3200`.** -/
+theorem laurentQExpansion_one_inv_discriminant_coeff_two :
+    (laurentQExpansion 1 discriminant⁻¹).coeff 2 = 3200 := by
+  simpa using (coeff_divXPowOrder_inv 3).symm.trans coeff_three_divXPowOrder_inv
+
+/-- **The constant term of `Δ⁻³`** at period `1` is `70080`. It needs exactly `τ(1), …, τ(4)`:
+by `principalPart_inv_discriminant_pow_eq_of_trunc_eq` it is the coefficient of `q³` in `U⁻³`,
+which only depends on `trunc 4 U`. -/
+theorem principalPart_inv_discriminant_cube_zero :
+    principalPart 1 (discriminant⁻¹ ^ 3) 0 = 70080 := by
+  set W : PowerSeries ℂ := PowerSeries.mk fun n ↦
+    if n = 0 then (1 : ℂ) else if n = 1 then 24 else if n = 2 then 324 else if n = 3 then 3200
+      else 0
+  have htr : PowerSeries.trunc 4 ((qExpansion 1 discriminant).divXPowOrder⁻¹) =
+      PowerSeries.trunc 4 W := by
+    rw [PowerSeries.trunc_eq_trunc_iff]
+    intro n hn
+    interval_cases n
+    · rw [coeff_divXPowOrder_inv_of_lt (by norm_num)]
+      simp [W]
+    · rw [coeff_divXPowOrder_inv_of_lt (by norm_num)]
+      simp [W]
+    · rw [coeff_divXPowOrder_inv_of_lt (by norm_num)]
+      simp [W]
+    · rw [coeff_three_divXPowOrder_inv]
+      simp [W]
+  have hW : PowerSeries.coeff 3 ((qExpansion 1 discriminant).divXPowOrder⁻¹ ^ 3) =
+      PowerSeries.coeff 3 (W ^ 3) := by
+    have h := congrArg (fun p : Polynomial ℂ ↦ p.coeff 3)
+      (PowerSeries.trunc_pow_eq_of_trunc_eq htr 3)
+    simpa only [PowerSeries.coeff_trunc, show (3 : ℕ) < 4 by norm_num, ite_true] using h
+  rw [principalPart_inv_discriminant_pow_eq_coeff (by norm_num), hW]
+  simp [W, pow_succ, PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ]
+  norm_num
+
+/-- **The principal part of `Δ⁻³`** at period `1` is `q⁻³ + 72 q⁻² + 2700 q⁻¹ + 70080`. -/
+theorem principalPart_inv_discriminant_cube_eq :
+    principalPart 1 (discriminant⁻¹ ^ 3) = Finsupp.single 3 1 + Finsupp.single 2 72 +
+      Finsupp.single 1 2700 + Finsupp.single 0 70080 := by
+  obtain ⟨h3, h2, h1⟩ := principalPart_inv_discriminant_cube
+  ext n
+  rcases n with _ | _ | _ | _ | n
+  · simpa using principalPart_inv_discriminant_cube_zero
+  · simpa using h1
+  · simpa using h2
+  · simpa using h3
+  · rw [principalPart_inv_discriminant_pow_of_lt (by omega)]
+    simp
+
+/-- **The principal map of the weak forms of weight `-36` on `SL(2, ℤ)` sends `Δ⁻³` to
+`q⁻³ + 72 q⁻² + 2700 q⁻¹ + 70080`.** -/
+theorem weakFormPrincipalMap_inv_discriminant_cube :
+    weakFormPrincipalMap ⊤ ((3 : ℕ) * -12)
+        ⟨discriminant⁻¹ ^ 3, (mem_weakFormCarrier_iff _ _ _).mpr
+          (isWeakForm_inv_discriminant.pow 3)⟩ =
+      Finsupp.single 3 1 + Finsupp.single 2 72 + Finsupp.single 1 2700 +
+        Finsupp.single 0 70080 := by
+  rw [← principalPart_inv_discriminant_cube_eq]
+  ext n
+  rw [weakFormPrincipalMap_apply, principalPart_apply, Subgroup.strictLevel_top, Nat.cast_one]
 
 end TauCeti.ModularForm
