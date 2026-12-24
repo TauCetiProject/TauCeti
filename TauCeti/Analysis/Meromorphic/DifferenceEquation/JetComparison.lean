@@ -28,7 +28,7 @@ variable [Fintype ι] [Fintype κ]
 /-- The formal horizontal equation holds exactly when it holds to every precision
 on the meromorphic representatives. A common order bound `b` is used for the two systems
 and an independent bound `c` for the rectangular horizontal map. -/
-theorem horizontal_iff_forall_jets
+theorem horizontal_map_jetLaurentSeries_iff
     (A : Matrix ι ι (jetTower (0 : K) b).lim) (B : Matrix κ κ (jetTower (0 : K) b).lim)
     (G : Matrix ι κ (jetTower (0 : K) c).lim) :
     A.map (jetLaurentSeries 0 b) * G.map (jetLaurentSeries 0 c) =
