@@ -45,6 +45,7 @@ The proofs read Tau Ceti's Fourier inversion for measures,
 * `TauCeti.spectralDensity_eq_charFunDensity`: on `ℝ` it is the inversion density
   `MeasureTheory.Measure.charFunDensity` of the measure with characteristic function `C`.
 * `TauCeti.spectralDensity_of_not_integrable`: the function is `0` when `C` is not integrable.
+* `TauCeti.spectralDensity_const_mul`: the density of `c C` is `c` times the density of `C`.
 * `TauCeti.continuous_spectralDensity`, `TauCeti.spectralDensity_nonneg` and
   `TauCeti.integrable_spectralDensity`: the density is continuous, and nonnegative and integrable
   for a continuous positive definite `C`.
@@ -57,9 +58,11 @@ The proofs read Tau Ceti's Fourier inversion for measures,
   ordinary-frequency measure `F.map (ω ↦ ω / (2π))` has the density `(2π)^d f(2πξ)`.
 * `MeasureTheory.Measure.map_inv_two_pi_smul_eq_withDensity_re_fourier`: for integrable `C` that
   density is `Re 𝓕 C`.
-* `TauCeti.spectralDensity_exp_neg_abs` and `TauCeti.spectralDensity_exp_neg_sq_norm`: the
-  exponential covariance `e^{-|h|}` on `ℝ` has the Cauchy density `1 / (π(1 + ω²))`, and the
-  Gaussian covariance `e^{-‖h‖²}` on `E` has the density `(4π)^{-d/2} e^{-‖ω‖²/4}`.
+* `TauCeti.spectralDensity_exp_neg_mul_abs` and `TauCeti.spectralDensity_exp_neg_mul_sq_norm`:
+  for `a > 0` the exponential covariance `e^{-a|h|}` on `ℝ` has the Cauchy density
+  `a / (π(a² + ω²))`, and the Gaussian covariance `e^{-a‖h‖²}` on `E` has the density
+  `(4πa)^{-d/2} e^{-‖ω‖²/(4a)}`; `TauCeti.spectralDensity_exp_neg_abs` and
+  `TauCeti.spectralDensity_exp_neg_sq_norm` are the cases `a = 1`.
 
 ## References
 
@@ -131,6 +134,14 @@ theorem spectralDensity_of_not_integrable {C : E → ℝ} (hC : ¬Integrable C) 
   funext ω
   rw [spectralDensity_eq_re_fourierInv, Real.fourierInv_eq_zero_of_not_integrable hC']
   simp
+
+/-- The spectral density is linear in a constant factor of the covariance: the density of
+`c C` is `c` times the density of `C`. -/
+theorem spectralDensity_const_mul (c : ℝ) (C : E → ℝ) (ω : E) :
+    spectralDensity (fun h ↦ c * C h) ω = c * spectralDensity C ω := by
+  simp_rw [spectralDensity_def, ofReal_mul, mul_left_comm _ (c : ℂ), integral_const_mul,
+    re_ofReal_mul]
+  ring
 
 /-- The spectral density of every real function is continuous. -/
 theorem continuous_spectralDensity (C : E → ℝ) : Continuous (spectralDensity C) := by
@@ -252,27 +263,38 @@ theorem IsSecondOrderStationary.stationaryCov_eq_integral_cos_inner_mul_spectral
 
 /-! ### Examples -/
 
+/-- The exponential covariance `e^{-a|h|}` on `ℝ` with `a > 0` has the Cauchy spectral density
+`a / (π(a² + ω²))`. -/
+theorem spectralDensity_exp_neg_mul_abs {a : ℝ} (ha : 0 < a) (ω : ℝ) :
+    spectralDensity (fun h : ℝ ↦ Real.exp (-(a * |h|))) ω = a / (π * (a ^ 2 + ω ^ 2)) := by
+  rw [spectralDensity_eq_re_fourier, fourier_exp_neg_mul_abs ha, ofReal_re, Module.finrank_self,
+    pow_one, smul_eq_mul]
+  field_simp
+
 /-- The exponential covariance `e^{-|h|}` on `ℝ` has the Cauchy spectral density
 `1 / (π(1 + ω²))`. -/
 theorem spectralDensity_exp_neg_abs (ω : ℝ) :
     spectralDensity (fun h : ℝ ↦ Real.exp (-|h|)) ω = (π * (1 + ω ^ 2))⁻¹ := by
-  have h := fourier_exp_neg_mul_abs one_pos ((2 * π)⁻¹ • ω)
-  simp only [one_mul] at h
-  rw [spectralDensity_eq_re_fourier, h, ofReal_re, Module.finrank_self, pow_one, smul_eq_mul]
-  field_simp
+  simpa using spectralDensity_exp_neg_mul_abs one_pos ω
+
+/-- The Gaussian covariance `e^{-a‖h‖²}` with `a > 0` on a real inner product space of dimension
+`d` has the spectral density `(4πa)^{-d/2} e^{-‖ω‖²/(4a)}`. -/
+theorem spectralDensity_exp_neg_mul_sq_norm {a : ℝ} (ha : 0 < a) (ω : E) :
+    spectralDensity (fun h : E ↦ Real.exp (-(a * ‖h‖ ^ 2))) ω =
+      (4 * π * a) ^ (-(Module.finrank ℝ E / 2 : ℝ)) * Real.exp (-‖ω‖ ^ 2 / (4 * a)) := by
+  have hfun : (fun v : E ↦ ((Real.exp (-(a * ‖(-2 * π) • v‖ ^ 2)) : ℝ) : ℂ)) =
+      fun v ↦ ((Real.exp (-(4 * π ^ 2 * a * ‖v‖ ^ 2)) : ℝ) : ℂ) := by
+    funext v
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    ring_nf
+  rw [spectralDensity_eq_re_fourierInv, hfun, fourierInv_exp_neg_mul_norm_sq ha, ofReal_re,
+    heatKernel_apply, neg_div]
 
 /-- The Gaussian covariance `e^{-‖h‖²}` on a real inner product space of dimension `d` has the
 spectral density `(4π)^{-d/2} e^{-‖ω‖²/4}`. -/
 theorem spectralDensity_exp_neg_sq_norm (ω : E) :
     spectralDensity (fun h : E ↦ Real.exp (-‖h‖ ^ 2)) ω =
       (4 * π) ^ (-(Module.finrank ℝ E / 2 : ℝ)) * Real.exp (-‖ω‖ ^ 2 / 4) := by
-  have hfun : (fun v : E ↦ ((Real.exp (-‖(-2 * π) • v‖ ^ 2) : ℝ) : ℂ)) =
-      fun v ↦ ((Real.exp (-(4 * π ^ 2 * 1 * ‖v‖ ^ 2)) : ℝ) : ℂ) := by
-    funext v
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-    ring_nf
-  rw [spectralDensity_eq_re_fourierInv, hfun, fourierInv_exp_neg_mul_norm_sq one_pos, ofReal_re,
-    heatKernel_apply, neg_div]
-  simp only [mul_one]
+  simpa using spectralDensity_exp_neg_mul_sq_norm one_pos ω
 
 end TauCeti
