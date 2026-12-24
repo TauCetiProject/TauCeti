@@ -57,9 +57,7 @@ private theorem mu_bot_edge (hm : 2 ≤ m) (i : Fin m) : mu 𝕜 ⊥ (edge i) = 
   simp [hi]
 
 private theorem mu_vertex_top (hm : 2 ≤ m) (i : Fin m) : mu 𝕜 (vertex i) ⊤ = 1 := by
-  have hi : i ≠ i - 1 := by
-    rw [ne_eq, eq_sub_iff_add_eq]
-    exact add_one_ne_self hm i
+  have hi : i ≠ i - 1 := (sub_one_ne_self hm i).symm
   rw [mu_eq_neg_sum_Ico_of_ne (vertex_ne_top i), Ico_vertex_top]
   simp [hi]
 
