@@ -96,8 +96,9 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   an integrable, almost everywhere nonnegative real density.
 * `ProbabilityTheory.Kernel.IsReversible.comp_restrict`: under detailed balance, the part of `π` on
   a set `A` moves to the law with density `x ↦ κ x A`.
-* `ProbabilityTheory.Kernel.IsReversible.setLIntegral_comp_self`: under detailed balance, the mass
-  returning to `A` after two steps is the integral of `κ x A ^ 2`.
+* `ProbabilityTheory.Kernel.IsReversible.setLIntegral_comp`: under detailed balance, the mass
+  moving from `A` into `B` by a step of `κ` and then a step of `η` is the integral of
+  `κ x A * η x B`.
 * `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
   detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
@@ -337,16 +338,18 @@ theorem IsReversible.comp_restrict {κ : Kernel α α} {π : Measure α} (h : κ
   ext B hB
   rw [Measure.bind_apply hB κ.aemeasurable, withDensity_apply _ hB, h hA hB]
 
-/-- Under detailed balance with respect to `π`, the mass of the two-step transitions from a
-measurable set `A` back to itself is the integral of `κ x A ^ 2`. -/
-theorem IsReversible.setLIntegral_comp_self {κ : Kernel α α} {π : Measure α}
-    (h : κ.IsReversible π) {A : Set α} (hA : MeasurableSet A) :
-    ∫⁻ x in A, (κ ∘ₖ κ) x A ∂π = ∫⁻ x, κ x A ^ 2 ∂π := by
-  have hκA := κ.measurable_coe hA
-  simp_rw [Kernel.comp_apply' _ _ _ hA]
-  rw [← Measure.lintegral_bind κ.aemeasurable hκA.aemeasurable, h.comp_restrict hA,
-    lintegral_withDensity_eq_lintegral_mul _ hκA hκA]
-  simp_rw [Pi.mul_apply, sq]
+/-- Under detailed balance of `κ` with respect to `π`, the mass moving from a measurable set `A`
+into a measurable set `B` by a step of `κ` followed by a step of any kernel `η` is the integral of
+`κ x A * η x B` over the intermediate state `x`. -/
+theorem IsReversible.setLIntegral_comp {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {π : Measure α} (h : κ.IsReversible π) (η : Kernel α β) {A : Set α} {B : Set β}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    ∫⁻ x in A, (η ∘ₖ κ) x B ∂π = ∫⁻ x, κ x A * η x B ∂π := by
+  have hηB := η.measurable_coe hB
+  simp_rw [Kernel.comp_apply' _ _ _ hB]
+  rw [← Measure.lintegral_bind κ.aemeasurable hηB.aemeasurable, h.comp_restrict hA,
+    lintegral_withDensity_eq_lintegral_mul _ (κ.measurable_coe hA) hηB]
+  simp_rw [Pi.mul_apply]
 
 /-- Under a Markov kernel satisfying detailed balance with respect to a finite measure `π`, the
 law `h · π`, for an integrable `h` that is almost everywhere nonnegative, moves to

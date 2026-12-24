@@ -305,8 +305,8 @@ theorem IsReversible.ae_apply_preimage_eq_of_map_markovChainLaw_eq (hrev : κ.Is
       (map_prodMap_compProd_pow_of_map_markovChainLaw_eq hf h 2)
     rw [Measure.map_apply (hf.prodMap hf) (hA.prod hA), hpre,
       Measure.compProd_apply_prod (hf hA) (hf hA), Measure.compProd_apply_prod hA hA, pow_two,
-      pow_two, mul_def, mul_def, hrev.setLIntegral_comp_self (hf hA),
-      hη.setLIntegral_comp_self hA] at htwo
+      pow_two, mul_def, mul_def, hrev.setLIntegral_comp κ (hf hA) (hf hA),
+      hη.setLIntegral_comp η hA hA] at htwo
     simpa only [sq] using htwo
   · -- Both sides are the integral of `η t A` over the observed transitions from `t` into `A`.
     have hw : Measurable fun p : T × T ↦ η p.1 A := hηA.comp measurable_fst
