@@ -73,17 +73,6 @@ theorem mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U} :
 
 variable (D K)
 
-/-- Over the ring `A`, the pieces of `U_v` multiply like those over the field. -/
-instance : SetLike.GradedMonoid fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹] where
-  one_mem := (Submodule.restrictScalars_mem _ _ _).2 SetLike.GradedOne.one_mem
-  mul_mem _ _ _ _ hx hy := (Submodule.restrictScalars_mem _ _ _).2 <|
-    SetLike.mul_mem_graded ((Submodule.restrictScalars_mem _ _ _).1 hx)
-      ((Submodule.restrictScalars_mem _ _ _).1 hy)
-
-/-- The grading of `U_v` by the root lattice, over the ring `A`. -/
-noncomputable instance : GradedAlgebra fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹] :=
-  { Decomposition.restrictScalars (R := ℤ[T;T⁻¹]) (gradedPiece D v) with }
-
 /-- The pieces of `U_A^+` multiply like those of `U_v`. -/
 instance : SetLike.GradedMonoid (integralFormPositivePiece D K) where
   one_mem := mem_integralFormPositivePiece.2 ⟨one_mem _, SetLike.GradedOne.one_mem⟩
