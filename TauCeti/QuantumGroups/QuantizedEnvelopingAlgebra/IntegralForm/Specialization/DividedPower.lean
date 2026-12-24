@@ -55,30 +55,31 @@ private theorem one_tmul_dividedPower_mul (i : ι) {u : U₀}
     (hu : ∀ n, quantumDividedPower (laurentParameter K₀ ^ D.symmetrizer i) u n ∈ integralForm D K₀)
     (a b : ℕ) :
     (1 ⊗ₜ ⟨_, hu a⟩ * 1 ⊗ₜ ⟨_, hu b⟩ : IntegralFormBaseChange D R) =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a)) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) • 1 ⊗ₜ ⟨_, hu (a + b)⟩ := by
   rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, algebraMap_smul, ← TensorProduct.tmul_smul]
   refine congrArg _ (Subtype.ext ?_)
   rw [Subalgebra.coe_mul, Subalgebra.coe_smul, ← algebraMap_smul K₀,
-    algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial]
+    algebraMap_laurentQuantumBinomialAt]
   exact quantumDividedPower_mul_quantumDividedPower u (quantumFactorial_ne_zero
-    ((isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)) (a + b))
+    (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀ i) (a + b))
 
 variable (D R) in
-/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`. -/
+/-- `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at the image of `vᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
 theorem specializedDividedE_mul_specializedDividedE (i : ι) (a b : ℕ) :
     specializedDividedE D R i a * specializedDividedE D R i b =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a)) • specializedDividedE D R i (a + b) := by
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedE D R i (a + b) := by
   simpa only [specializedDividedE_def] using
     one_tmul_dividedPower_mul i (quantumDividedPower_e_mem_integralForm i) a b
 
 variable (D R) in
-/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. -/
+/-- `Fᵢ^(a) Fᵢ^(b) = [a + b choose a]ᵢ Fᵢ^(a+b)` in `U_R`. Over a field the coefficient is the
+binomial at the image of `vᵢ`, by `algebraMap_laurentQuantumBinomialAt`. -/
 theorem specializedDividedF_mul_specializedDividedF (i : ι) (a b : ℕ) :
     specializedDividedF D R i a * specializedDividedF D R i b =
-      algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ D.symmetrizer i)
-        (laurentQuantumBinomial (a + b) a)) • specializedDividedF D R i (a + b) := by
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i (a + b) a) •
+        specializedDividedF D R i (a + b) := by
   simpa only [specializedDividedF_def] using
     one_tmul_dividedPower_mul i (quantumDividedPower_f_mem_integralForm i) a b
 
@@ -92,8 +93,7 @@ theorem specializedDividedE_mul_eq_quantumBinomial_smul (i : ι) (a b : ℕ) :
     specializedDividedE D k i a * specializedDividedE D k i b =
       quantumBinomial (laurentParameter k ^ D.symmetrizer i) (a + b) a •
         specializedDividedE D k i (a + b) := by
-  rw [specializedDividedE_mul_specializedDividedE,
-    algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial]
+  rw [specializedDividedE_mul_specializedDividedE, algebraMap_laurentQuantumBinomialAt]
 
 /-- Over a field `k`, `Fᵢ^(a) Fᵢ^(b)` is `Fᵢ^(a+b)` times the Gaussian binomial
 `[a + b choose a]` at the image of `vᵢ` in `k`. -/
@@ -101,8 +101,7 @@ theorem specializedDividedF_mul_eq_quantumBinomial_smul (i : ι) (a b : ℕ) :
     specializedDividedF D k i a * specializedDividedF D k i b =
       quantumBinomial (laurentParameter k ^ D.symmetrizer i) (a + b) a •
         specializedDividedF D k i (a + b) := by
-  rw [specializedDividedF_mul_specializedDividedF,
-    algebraMap_laurentEval_genericUnit_pow_laurentQuantumBinomial]
+  rw [specializedDividedF_mul_specializedDividedF, algebraMap_laurentQuantumBinomialAt]
 
 end Field
 

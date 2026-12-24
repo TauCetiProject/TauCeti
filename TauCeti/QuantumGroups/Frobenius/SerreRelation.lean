@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Spec
 
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity.Serre
 
 /-!
@@ -117,8 +118,7 @@ theorem sum_specializedDividedE_frobeniusOrder_eq_zero (hL : 0 < L)
           (D.frobeniusOrder L i * ((D.modifiedDatum L hL).serreLength i j - s)) *
         specializedDividedE D k j (D.frobeniusOrder L j) *
         specializedDividedE D k i (D.frobeniusOrder L i * s)) = 0 := by
-  have hv (i : ι) : IsGenericQuantumParameter (laurentParameter K₀ ^ D.symmetrizer i) :=
-    (isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀
   refine sum_frobeniusOrder_eq_zero hL hζ hij
     (specializedDividedE_mul_eq_quantumBinomial_smul D k i) fun m hm n hn => ?_
   have h : qCommString (laurentParameter K₀ ^ D.symmetrizer i) (D.cartan i j)
@@ -138,14 +138,13 @@ theorem sum_specializedDividedF_frobeniusOrder_eq_zero (hL : 0 < L)
           (D.frobeniusOrder L i * ((D.modifiedDatum L hL).serreLength i j - s)) *
         specializedDividedF D k j (D.frobeniusOrder L j) *
         specializedDividedF D k i (D.frobeniusOrder L i * s)) = 0 := by
-  have hv (i : ι) : IsGenericQuantumParameter (laurentParameter K₀ ^ D.symmetrizer i) :=
-    (isGenericQuantumParameter_laurentParameter _).pow (D.symmetrizer_pos i)
+  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀
   refine sum_frobeniusOrder_eq_zero hL hζ hij
     (specializedDividedF_mul_eq_quantumBinomial_smul D k i) fun m hm n hn => ?_
   have h : qCommString (laurentParameter K₀ ^ D.symmetrizer i) (D.cartan i j)
       (f D (laurentParameter K₀) i) (f D (laurentParameter K₀) j) (m + 1) = 0 := by
-    rw [← adStringF_def, ← chevalleyInvolution_adStringE, ← serreLength_eq_of_cartan_eq hij hm,
-      adStringE_serreLength_eq_zero hij (quantumFactorial_ne_zero (hv i) _), map_zero]
+    rw [← serreLength_eq_of_cartan_eq hij hm, qCommString_serreLength,
+      serreF_eq_zero D _ hij (quantumFactorial_ne_zero (hv i) _), smul_zero]
   rw [specializedDividedF_def D k j]
   exact sum_specializedDividedF_mul_tmul_mul_eq_zero i _
     (qCommString_quantumDividedPower_eq_zero _ h _ (quantumFactorial_ne_zero (hv i) n) hn)
