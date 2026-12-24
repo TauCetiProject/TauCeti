@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.Data.Finsupp.RowSymmetric
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.LinearAlgebra.Eigenspace.Commute
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Split
 
 /-!
@@ -61,7 +63,8 @@ array has the row margin `n_{h+y}` and the column margin `n_h` only if `J` is em
   weight multiplicities of `h`, and its value `1`.
 * `TauCeti.IsHyperbolicShift.eq_empty_of_mapDomain_eq`: if the multiplicities of `h + y` and `h` are
   the row and column margins of an array with rows symmetric about the diagonal, then `J` is empty.
-* `TauCeti.IsHyperbolicShift.lie_eq_zero`: a hyperbolic shift for `J = ∅` acts by zero.
+* `TauCeti.IsHyperbolicShift.lie_eq_zero_of_notMem` and `TauCeti.IsHyperbolicShift.lie_eq_zero`: a
+  hyperbolic shift kills the primitive vectors of the weights `n ∉ J`, and acts by zero if `J = ∅`.
 
 ## References
 
@@ -112,47 +115,10 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
   {h e f y : L} {J : Finset ℕ}
 
-/-- Commuting elements of `L` have commuting actions on `M`. -/
-private theorem lie_lie_comm {x : L} (hx : ⁅x, y⁆ = 0) (m : M) : ⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆ := by
-  rw [leibniz_lie x y m, hx, zero_lie, zero_add]
-
 /-- A hyperbolic shift commutes with the neutral element `h = ⁅e, f⁆`. -/
 theorem lie_h (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f) :
     ⁅h, y⁆ = 0 := by
   rw [← t.lie_e_f, lie_lie, s.lie_e, s.lie_f, lie_zero, lie_zero, sub_zero]
-
-/-- If `Y` kills `P`, then a nonzero scalar `c` is not an eigenvalue of `Y` on `P`. -/
-private theorem finrank_inf_eigenspace_eq_zero {P : Submodule K M} {Y : End K M} {c : K}
-    (hc : c ≠ 0) (hY : ∀ p ∈ P, Y p = 0) : finrank K ↥(P ⊓ Y.eigenspace c) = 0 := by
-  suffices h : P ⊓ Y.eigenspace c = ⊥ by rw [h, finrank_bot]
-  refine (Submodule.eq_bot_iff _).mpr fun p hp ↦ ?_
-  have hpc := End.mem_eigenspace_iff.mp hp.2
-  rw [hY p hp.1] at hpc
-  exact (smul_eq_zero.mp hpc.symm).resolve_left hc
-
-/-- If `Y u = c u` and `Y v = -c v` with `c ≠ 0`, and `Y` maps `P` into the span of `u` and `v`,
-then the eigenspace of `Y` at `c` on `P` is the line of `u`. -/
-private theorem finrank_inf_eigenspace_eq_one [NeZero (2 : K)] {P : Submodule K M} {Y : End K M}
-    {u v : M} {c : K} (hc : c ≠ 0) (huP : u ∈ P) (hu0 : u ≠ 0) (hu : Y u = c • u)
-    (hv : Y v = -c • v) (hY : ∀ p ∈ P, Y p ∈ Submodule.span K {u, v}) :
-    finrank K ↥(P ⊓ Y.eigenspace c) = 1 := by
-  suffices h : P ⊓ Y.eigenspace c = K ∙ u by rw [h, finrank_span_singleton hu0]
-  refine le_antisymm (fun p hp ↦ ?_) ?_
-  · obtain ⟨hpP, hpc⟩ := Submodule.mem_inf.mp hp
-    rw [End.mem_eigenspace_iff] at hpc
-    obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.mp (hY p hpP)
-    rw [hpc] at hab
-    -- `Y (a u + b v) = c (a u + b v)`, as `a u + b v = c p`, so `c a u - c b v = c a u + c b v`.
-    have h : a • c • u + b • -c • v = c • (a • u + b • v) := by
-      rw [← hu, ← hv, ← map_smul, ← map_smul, ← map_add, hab, map_smul, hpc]
-    have h2 : (2 * c) • b • v = 0 := by
-      rw [← sub_eq_zero.mpr h.symm]
-      module
-    have hbv := (smul_eq_zero.mp h2).resolve_left (mul_ne_zero two_ne_zero hc)
-    rw [Submodule.mem_span_singleton]
-    exact ⟨c⁻¹ * a, by rw [mul_smul, inv_smul_eq_iff₀ hc, ← hab, hbv, add_zero]⟩
-  · rw [Submodule.span_singleton_le_iff_mem]
-    exact ⟨huP, End.mem_eigenspace_iff.mpr hu⟩
 
 variable [CharZero K] [FiniteDimensional K M]
 
@@ -185,15 +151,17 @@ theorem of_forall_lie_mem_span (t : IsSl2TripleOrZero h e f) (hey : ⁅e, y⁆ =
   finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one n := by
     split_ifs with hn
     · obtain ⟨u, huP, v, -, hu0, -, hu, hv, hY⟩ := hJ n hn
-      exact finrank_inf_eigenspace_eq_one one_ne_zero huP hu0 (by simpa using hu)
-        (by simpa using hv) hY
-    · exact finrank_inf_eigenspace_eq_zero one_ne_zero (hJ' n hn)
+      rw [End.inf_eigenspace_eq_span_singleton one_ne_zero (neg_ne_self.mpr one_ne_zero) huP
+        (by simpa using hu) (by simpa using hv) hY, finrank_span_singleton hu0]
+    · rw [End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero one_ne_zero (hJ' n hn), finrank_bot]
   finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one n := by
     split_ifs with hn
     · obtain ⟨u, -, v, hvP, -, hv0, hu, hv, hY⟩ := hJ n hn
-      exact finrank_inf_eigenspace_eq_one (neg_ne_zero.mpr one_ne_zero) hvP hv0
-        (by simpa using hv) (by simpa using hu) fun p hp ↦ Set.pair_comm u v ▸ hY p hp
-    · exact finrank_inf_eigenspace_eq_zero (neg_ne_zero.mpr one_ne_zero) (hJ' n hn)
+      rw [End.inf_eigenspace_eq_span_singleton (neg_ne_zero.mpr one_ne_zero)
+        (self_ne_neg.mpr one_ne_zero) hvP (by simpa using hv) (by simpa using hu)
+        fun p hp ↦ Set.pair_comm u v ▸ hY p hp, finrank_span_singleton hv0]
+    · rw [End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero (neg_ne_zero.mpr one_ne_zero)
+        (hJ' n hn), finrank_bot]
 
 /-- A hyperbolic shift satisfies `y³ = y` on the whole module, since it does so on the kernel of
 `e`, which generates the module under `f`. -/
@@ -206,7 +174,7 @@ theorem lie_lie_lie (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero
       simpa [pow_succ, sub_eq_zero] using s.lie_lie_lie_of_lie_e_eq_zero m (by simpa using hm))
     (fun m hm ↦ by
       have hm : ⁅y, ⁅y, ⁅y, m⁆⁆⁆ = ⁅y, m⁆ := by simpa [pow_succ, sub_eq_zero] using hm
-      simp [pow_succ, ← lie_lie_comm s.lie_f, hm])
+      simp [pow_succ, ← lie_lie_comm_of_lie_eq_zero s.lie_f, hm])
   have hm : m ∈ LinearMap.ker (toEnd K L M y ^ 3 - toEnd K L M y) := htop ▸ Submodule.mem_top
   simpa [pow_succ, sub_eq_zero] using hm
 
@@ -265,7 +233,7 @@ private theorem finrank_inf_eigenspace_eq_card (s : IsHyperbolicShift K M h e f 
   have hstable {x : L} (hx : ⁅x, y⁆ = 0) (m : M) (hm : m ∈ (toEnd K L M y).eigenspace c) :
       ⁅x, m⁆ ∈ (toEnd K L M y).eigenspace c := by
     rw [End.mem_eigenspace_iff, toEnd_apply_apply] at hm ⊢
-    rw [← lie_smul, ← hm, lie_lie_comm hx]
+    rw [← lie_smul, ← hm, lie_lie_comm_of_lie_eq_zero hx]
   rw [inf_comm, t.finrank_inf_eigenspace_intCast_eq_finsum (hstable s.lie_e) (hstable s.lie_f),
     finsum_congr fun k ↦ (congrArg (fun p : Submodule K M ↦ finrank K p)
       (inf_comm _ _)).trans (hc (i.natAbs + 2 * k))]
@@ -314,7 +282,7 @@ theorem finrank_eigenspace_add_add_two_mul_card (s : IsHyperbolicShift K M h e f
         #{n ∈ J | (i - 1).natAbs ≤ n ∧ Even (n + (i - 1).natAbs)} +
         #{n ∈ J | (i + 1).natAbs ≤ n ∧ Even (n + (i + 1).natAbs)} := by
   have hcomm : Commute (toEnd K L M h) (toEnd K L M y) :=
-    LinearMap.ext fun m ↦ by simp [lie_lie_comm (s.lie_h t)]
+    LieModule.commute_toEnd_of_lie_eq_zero M (s.lie_h t)
   have htop := s.iSup_eigenspace_toEnd_eq_top t
   have h₀ := (Module.End.finrank_eq_finsum_finrank_inf_eigenspace
     (p := (toEnd K L M h).eigenspace (i : K)) htop
@@ -408,6 +376,32 @@ theorem eq_empty_of_mapDomain_eq (s : IsHyperbolicShift K M h e f y J)
   rw [hfst, hsnd, s.finrank_eigenspace_add_eq_add_one t hn₀] at hlt
   omega
 
+/-- A hyperbolic shift for `J` kills the primitive vectors of every weight `n ∉ J`. -/
+theorem lie_eq_zero_of_notMem (s : IsHyperbolicShift K M h e f y J) (t : IsSl2TripleOrZero h e f)
+    {n : ℕ} (hn : n ∉ J) {p : M}
+    (hp : p ∈ LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)) : ⁅y, p⁆ = 0 := by
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply] at hp
+  have hy := s.lie_lie_lie_of_lie_e_eq_zero p hp.1
+  -- As `y³ p = y p`, the vectors `y² p ± y p` are eigenvectors of `y` for `±1`, so they vanish.
+  have hbot {c : K} (hc : finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓
+      (toEnd K L M h).eigenspace (n : K) ⊓ (toEnd K L M y).eigenspace c) = 0)
+      (hcy : ⁅y, ⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆⁆ = c • (⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆)) :
+      ⁅y, ⁅y, p⁆⁆ + c • ⁅y, p⁆ = 0 := by
+    refine (Submodule.eq_bot_iff _).mp (Submodule.finrank_eq_zero.mp hc) _ ?_
+    simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff, toEnd_apply_apply]
+    refine ⟨⟨?_, ?_⟩, hcy⟩ <;>
+      simp [lie_lie_comm_of_lie_eq_zero s.lie_e, lie_lie_comm_of_lie_eq_zero (s.lie_h t), hp.1,
+        hp.2, smul_comm c (n : K)]
+  have h₁ := hbot (c := 1)
+    (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one, hn]) (by simp [hy, add_comm])
+  have h₂ := hbot (c := -1)
+    (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one, hn])
+    (by simp [hy, add_comm])
+  have h : (2 : K) • ⁅y, p⁆ = 0 := by
+    rw [← sub_eq_zero.mpr (h₁.trans h₂.symm)]
+    module
+  exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+
 /-- A hyperbolic shift for the empty set acts on the module by zero, so `h + y` acts as `h`. -/
 theorem lie_eq_zero (s : IsHyperbolicShift K M h e f y ∅) (t : IsSl2TripleOrZero h e f) (m : M) :
     ⁅y, m⁆ = 0 := by
@@ -416,28 +410,9 @@ theorem lie_eq_zero (s : IsHyperbolicShift K M h e f y ∅) (t : IsSl2TripleOrZe
     simpa using h.ge (Submodule.mem_top (x := m))
   refine t.eq_top_of_ker_toEnd_e_le ?_ fun m hm ↦ ?_
   · rw [t.ker_toEnd_e_eq_iSup_inf_eigenspace, iSup_le_iff]
-    intro n m hm
-    have hbot {c : K} (hc : finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓
-        (toEnd K L M h).eigenspace (n : K) ⊓ (toEnd K L M y).eigenspace c) = 0)
-        (hcy : ⁅y, ⁅y, ⁅y, m⁆⁆ + c • ⁅y, m⁆⁆ = c • (⁅y, ⁅y, m⁆⁆ + c • ⁅y, m⁆)) :
-        ⁅y, ⁅y, m⁆⁆ + c • ⁅y, m⁆ = 0 := by
-      refine (Submodule.eq_bot_iff _).mp (Submodule.finrank_eq_zero.mp hc) _ ?_
-      simp only [Submodule.mem_inf, LinearMap.mem_ker, End.mem_eigenspace_iff,
-        toEnd_apply_apply] at hm ⊢
-      refine ⟨⟨?_, ?_⟩, hcy⟩ <;>
-        simp [lie_lie_comm s.lie_e, lie_lie_comm (s.lie_h t), hm.1, hm.2, smul_comm c (n : K)]
-    have h₁ := hbot (c := 1) (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one])
-      (by simp [s.lie_lie_lie t, add_comm])
-    have h₂ := hbot (c := -1)
-      (by simp [s.finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one])
-      (by simp [s.lie_lie_lie t, add_comm])
-    rw [LinearMap.mem_ker, toEnd_apply_apply]
-    have h : (2 : K) • ⁅y, m⁆ = 0 := by
-      rw [← sub_eq_zero.mpr (h₁.trans h₂.symm)]
-      module
-    exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+    exact fun n p hp ↦ by simpa using s.lie_eq_zero_of_notMem t (Finset.notMem_empty n) hp
   · rw [LinearMap.mem_ker, toEnd_apply_apply] at hm ⊢
-    rw [← lie_lie_comm s.lie_f, hm, lie_zero]
+    rw [← lie_lie_comm_of_lie_eq_zero s.lie_f, hm, lie_zero]
 
 end IsHyperbolicShift
 

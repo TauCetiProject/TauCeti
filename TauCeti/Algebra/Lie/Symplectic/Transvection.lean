@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Transvection.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.QuarterTurn
 
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
@@ -63,7 +64,9 @@ for `v ∈ V` span the skew-adjoint endomorphisms
   alternating, the skew-adjoint endomorphism `a ∧ b : x ↦ B x b • a - (ε * B x a) • b`, bilinear in
   `a` and `b`; `LinearMap.BilinForm.lie_skewAdjointWedge` is its equivariance
   `⁅X, a ∧ b⁆ = X a ∧ b + a ∧ X b` for skew-adjoint `X`. For alternating `B` it is the polarization
-  `transvectionPolar B a b` (`LinearMap.BilinForm.coe_skewAdjointWedge_eq_transvectionPolar`).
+  `transvectionPolar B a b` (`LinearMap.BilinForm.coe_skewAdjointWedge_eq_transvectionPolar`), and
+  for symmetric `B` the quarter turn `quarterTurn B b a`
+  (`LinearMap.BilinForm.coe_skewAdjointWedge_eq_quarterTurn`).
 * `LinearMap.lie_smulRight_lie_smulRight`: bracketing twice with `N(u)`
   extracts a scalar multiple of `N(u)` from an arbitrary endomorphism.
 * `LinearMap.BilinForm.IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra`: a nonzero alternating
@@ -382,6 +385,12 @@ theorem coe_skewAdjointWedge_eq_transvectionPolar (hB : ∀ x y, B y x = -1 * B 
     (skewAdjointWedge hB a b : Module.End R V) = transvectionPolar B a b := by
   ext x
   simp
+
+/-- For a symmetric form, `a ∧ b` is the quarter turn of the pair `(b, a)`. -/
+theorem coe_skewAdjointWedge_eq_quarterTurn (hB : ∀ x y, B y x = 1 * B x y) (a b : V) :
+    (skewAdjointWedge hB a b : Module.End R V) = quarterTurn B b a := by
+  ext x
+  simp [hB x]
 
 /-- **Equivariance of `a ∧ b`.** A skew-adjoint endomorphism `X` acts on `a ∧ b` as a derivation:
 `⁅X, a ∧ b⁆ = X a ∧ b + a ∧ X b`. -/

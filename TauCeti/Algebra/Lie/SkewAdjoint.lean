@@ -72,7 +72,7 @@ composite is not built here.
   `J⁻¹ * Aᵀ * J = -A`.
 * `skewAdjointLieSubalgebra.apply_left`: a skew-adjoint endomorphism moves across its
   form with a sign change, `B (A u) w = -B u (A w)`.
-* `skewAdjointLieSubalgebra.lieInvariant`: a bilinear form is invariant under its skew-adjoint
+* `LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra`: a bilinear form is invariant under its skew-adjoint
   endomorphisms.
 * `skewAdjointLieSubalgebra.exists_apply_self_ne_zero`: a nonzero skew-adjoint endomorphism
   of a nondegenerate alternating form has a nonzero diagonal pairing when two is regular.
@@ -207,8 +207,9 @@ theorem skewAdjointLieSubalgebra.apply_left {R M : Type*} [CommRing R] [AddCommG
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- A bilinear form is invariant under the Lie algebra of its skew-adjoint endomorphisms. -/
-theorem skewAdjointLieSubalgebra.lieInvariant {R M : Type*} [CommRing R] [AddCommGroup M]
-    [Module R M] (B : BilinForm R M) : B.lieInvariant (skewAdjointLieSubalgebra B) := fun X u w ↦ by
+theorem LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] (B : BilinForm R M) :
+    B.lieInvariant (skewAdjointLieSubalgebra B) := fun X u w ↦ by
   simpa only [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply] using
     skewAdjointLieSubalgebra.apply_left X u w
 

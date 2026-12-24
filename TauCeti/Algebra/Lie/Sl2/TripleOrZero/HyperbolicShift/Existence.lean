@@ -135,7 +135,7 @@ private theorem shift_lie {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ}
     ⁅shift hB f n u v, p⁆ =
       B p ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) v) • u -
         ((-1) ^ n * (ε * B p ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) u))) • v := by
-  have hinv := skewAdjointLieSubalgebra.lieInvariant B
+  have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   -- Only the extreme terms of the two halves of the sum survive.
   simp only [shift, sum_lie, smul_lie, LinearMap.BilinForm.skewAdjointWedge_lie, smul_sub,
     Finset.sum_sub_distrib]
@@ -157,7 +157,7 @@ private theorem shift_lie_eq_zero {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n
     (hp : p ∈ LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
       (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (m : K)) (hmn : m ≠ n) :
     ⁅shift hB f n u v, p⁆ = 0 := by
-  have hinv := skewAdjointLieSubalgebra.lieInvariant B
+  have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   rw [shift_lie hB t hu hv hp, t.apply_toEnd_f_pow_apply_eq_zero hinv hp hv le_rfl (by tauto),
     t.apply_toEnd_f_pow_apply_eq_zero hinv hp hu le_rfl (by tauto)]
   simp
@@ -212,7 +212,7 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift (t : IsSl2TripleOrZero h e f)
           ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) (u n : M))) = 1 := by
         refine Eq.trans ?_ (huv n hn)
         rw [hBε _ (u n : M), LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant
-          (skewAdjointLieSubalgebra.lieInvariant B), mul_left_comm]
+          B.lieInvariant_skewAdjointLieSubalgebra, mul_left_comm]
       rw [hy hn (v n).property, shift_lie hBε t (hu n) (hv n) (v n).property, hvv n hn, hc,
         zero_smul, zero_sub, one_smul]
     · rw [hy hn hp, shift_lie hBε t (hu n) (hv n) hp]
@@ -232,7 +232,7 @@ theorem IsSl2TripleOrZero.exists_isHyperbolicShift_of_two_le_finrank [IsSepClose
     (hJ : ∀ n ∈ J, 2 ≤ finrank K ↥(LinearMap.ker (toEnd K (skewAdjointLieSubalgebra B) M e) ⊓
       (toEnd K (skewAdjointLieSubalgebra B) M h).eigenspace (n : K))) :
     ∃ y : skewAdjointLieSubalgebra B, IsHyperbolicShift K M h e f y J := by
-  have hinv := skewAdjointLieSubalgebra.lieInvariant B
+  have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   refine t.exists_isHyperbolicShift hB fun n hn ↦ ?_
   have hγ := t.nondegenerate_primitiveForm hinv hnd n
   have hsymm (hs : (B.primitiveForm h e f n).IsSymm) :=

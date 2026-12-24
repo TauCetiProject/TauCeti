@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Invariant forms on a module restricted along a triple
@@ -47,7 +48,7 @@ single Jordan block of size `n + 1`, over such an algebraically closed field the
 and in `sp(V)` every odd one does.
 
 The nondegeneracy of `γ_n` needs no decomposition of `M` into irreducible modules. The form `B`
-pairs `M_n` only with `M_(-n)` (`LinearMap.BilinForm.apply_eq_zero_of_mem_eigenspace_toEnd`),
+pairs `M_n` only with `M_(-n)` (`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_genEigenspace`),
 `fⁿ` maps `M_n` onto `M_(-n)`
 (`TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace`), and `M_n = U_n + f M_(n+2)`
 (`TauCeti.IsSl2TripleOrZero.eigenspace_eq_ker_toEnd_e_inf_eigenspace_sup_map_toEnd_f`). A vector
@@ -186,8 +187,8 @@ theorem apply_toEnd_f_pow_apply_eq_zero (t : IsSl2TripleOrZero h e f) (hB : B.li
     rw [← LinearMap.flip_apply B, apply_toEnd_pow_apply_of_lieInvariant (lieInvariant_flip hB),
       LinearMap.flip_apply, hfu, map_zero, LinearMap.zero_apply, mul_zero]
   · -- Otherwise the weights `m` and `n - 2j` do not add up to zero.
-    refine apply_eq_zero_of_mem_eigenspace_toEnd hB (Submodule.mem_inf.mp hu).2
-      (t.toEnd_f_pow_apply_mem_eigenspace hv j) ?_
+    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (Ne.isUnit ?_)
+      (Submodule.mem_inf.mp hu).2 (t.toEnd_f_pow_apply_mem_eigenspace hv j)
     rw [← add_sub_assoc, sub_ne_zero]
     exact_mod_cast (by omega : m + n ≠ 2 * j)
 
@@ -218,7 +219,8 @@ theorem separatingLeft_primitiveForm (t : IsSl2TripleOrZero h e f) (hB : B.lieIn
       rw [t.toEnd_f_pow_succ_apply_eq_zero hu, map_zero, LinearMap.zero_apply, eq_comm] at this
       exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     · -- `B` pairs `M_n` with `M_j` trivially.
-      exact apply_eq_zero_of_mem_eigenspace_toEnd hB hun hz (by exact_mod_cast hj)
+      exact (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
+        (Ne.isUnit (by exact_mod_cast hj)) hun hz
   -- These eigenspaces span `M`, so `B u = 0` and `u = 0`.
   have htop := iSup_le key
   rw [t.iSup_eigenspace_toEnd_intCast_eq_top] at htop
