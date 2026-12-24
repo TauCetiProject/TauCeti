@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
+import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 import TauCeti.LinearAlgebra.RootSystem.Flip
 
@@ -46,7 +47,7 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
 * `RootPairing.exists_mem_affineWeylGroup_levelPairing_apply_eq_smul_add`: the map `x ↦ w x + t`
   lies in `W_ℓ` for `w ∈ W` and `t ∈ M_ℓ`.
-* `RootPairing.Base.relIndex_span_rootLevel_smul_root_ne_zero`: `M_ℓ` has finite index in the
+* `RootPairing.relIndex_span_rootLevel_smul_root_ne_zero`: `M_ℓ` has finite index in the
   lattice of integral weights.
 * `RootPairing.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` moves a weight
   that is integral on every coroot by an element of the root lattice.
@@ -186,14 +187,13 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
     (P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx))
   simpa only [flip_root'] using P.flip.mem_coweightLattice.mp hfx j
 
-omit [P.IsReduced] in
-variable {P} in
 /-- **`M_ℓ` has finite index in the lattice of integral weights**, the coweight lattice of
 `P.flip`. -/
-theorem Base.relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (b : P.Base) (d : ι → ℕ) :
+theorem relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (d : ι → ℕ) :
     (span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)).toAddSubgroup.relIndex
       P.flip.coweightLattice.toAddSubgroup ≠ 0 := by
   classical
+  obtain ⟨b⟩ := P.nonempty_base
   set T := span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)
   have hQ : (P.flip.corootSpan ℤ).toAddSubgroup.relIndex
       P.flip.coweightLattice.toAddSubgroup ≠ 0 := by

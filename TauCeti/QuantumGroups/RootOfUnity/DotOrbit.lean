@@ -52,9 +52,9 @@ then.
 * `RootPairing.Base.existsUnique_dotAction_forall_coroot'_add_weylVector_lt`: **a regular integral
   dot orbit contains exactly one dominant integral weight `μ` with `⟨μ + ρ, β^∨⟩ < ℓ_β` for every
   positive root `β`**, without irreducibility.
-* `RootPairing.Base.exists_eq_smul_add_weylVector_add`: a regular integral weight is
-  `w (z + ρ + t)` with `w ∈ W`, `t` in the translation lattice of `W_ℓ`, and `z` dominant integral
-  with `⟨z + ρ, β^∨⟩ < ℓ_β` for every positive root `β`, without irreducibility.
+* `RootPairing.Base.exists_eq_smul_add_weylVector_add`: an integral weight `y` that lies on no wall
+  of `W_ℓ` is `w (z + ρ + t)` with `w ∈ W`, `t` in the translation lattice of `W_ℓ`, and `z`
+  dominant integral with `⟨z + ρ, β^∨⟩ < ℓ_β` for every positive root `β`, without irreducibility.
 * `RootPairing.Base.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing`: for
   an irreducible root pairing, a regular integral dot orbit contains exactly one dominant integral
   weight `μ` with `μ + ρ` in the fundamental alcove of `P_ℓ`.
@@ -168,9 +168,10 @@ theorem existsUnique_dotAction_forall_coroot'_add_weylVector_lt {x : M}
     rw [AffineEquiv.dotAction_apply, mul_inv_eq_one.mp hgf]
 
 include hd in
-/-- A regular integral weight `y` is `w (z + ρ + t)`, with `w ∈ W`, `t` in the lattice spanned by
-the `ℓ_β β`, and `z` dominant integral with `⟨z + ρ, β^∨⟩ < ℓ_β` for every positive root `β`. The
-root pairing need not be irreducible. -/
+/-- An integral weight `y` that lies on no wall of `W_ℓ`, that is `⟨y, β^∨⟩ ∉ ℓ_β ℤ` for every root
+`β`, is `w (z + ρ + t)`, with `w ∈ W`, `t` in the lattice spanned by the `ℓ_β β`, and `z` dominant
+integral with `⟨z + ρ, β^∨⟩ < ℓ_β` for every positive root `β`. The root pairing need not be
+irreducible. -/
 theorem exists_eq_smul_add_weylVector_add {y : M}
     (hy : ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i y = n)
     (hreg : ∀ j (n : ℤ), P.coroot' j y ≠ n * rootLevel d ℓ j) :
@@ -188,10 +189,10 @@ theorem exists_eq_smul_add_weylVector_add {y : M}
   obtain ⟨hlin, h0⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
   rw [← range_weylGroup_weightHom] at hlin
   obtain ⟨w, hw⟩ := hlin
-  refine ⟨w⁻¹, z, -f 0, hz, neg_mem h0, ?_⟩
-  rw [hzf, AffineEquiv.dotAction_apply, sub_add_cancel, sub_add_cancel,
-    AffineEquiv.apply_eq_linear_add f y, ← hw, MonoidHom.domRestrict_apply,
-    Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, add_neg_cancel_right, inv_smul_smul]
+  have hwy : f.linear y = w • y := by
+    rw [← hw, MonoidHom.domRestrict_apply, Equiv.weightHom_apply_eq_smul, Subgroup.smul_def]
+  have hfy : f y = w • y + f 0 := by rw [AffineEquiv.apply_eq_linear_add f y, hwy]
+  exact ⟨w⁻¹, z, -f 0, hz, neg_mem h0, by simp [hzf, AffineEquiv.dotAction_apply, hfy]⟩
 
 end Reducible
 

@@ -40,11 +40,11 @@ theorem pow_natCard_eq_one {A M : Type*} [AddGroup A] [Monoid M] (ψ : AddChar A
   rw [← map_nsmul_eq_pow, card_nsmul_eq_zero', map_zero_eq_one]
 
 /-- The order of a finite additive group `A` is not zero in a domain `S` if the characters of `A`
-with values in `S` separate the points of `A`. Otherwise the characteristic `p` of `S` divides the
-order, and Cauchy's theorem gives an element `a` of order `p`. Every `ψ a` is then a `p`-th root of
-`1`, hence `1` by the injectivity of the Frobenius map. -/
+with values in `S` separate the points of `A`. -/
 theorem natCast_card_ne_zero_of_separates {A S : Type*} [AddGroup A] [Finite A] [CommRing S]
     [IsDomain S] (hsep : ∀ a : A, a ≠ 0 → ∃ ψ : AddChar A S, ψ a ≠ 1) : (Nat.card A : S) ≠ 0 := by
+  -- Otherwise the characteristic `p` divides the order, and there is an `a` of order `p`. Every
+  -- `ψ a` is a `p`-th root of `1`, hence `1` by the injectivity of the Frobenius map.
   intro h0
   have hdvd := (ringChar.spec S _).mp h0
   have hp : (ringChar S).Prime := (CharP.char_is_prime_or_zero S (ringChar S)).resolve_right
