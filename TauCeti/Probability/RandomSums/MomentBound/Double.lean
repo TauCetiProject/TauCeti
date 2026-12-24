@@ -32,7 +32,8 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [SigmaFinite ν]
   {p q : ℝ≥0∞} {K : ℝ≥0}
 
