@@ -20,7 +20,8 @@ Over a ring this amounts to torsion of the kernel and cokernel of `i` for these
 denominators.
 
 Under this condition, maps out of `M` into any module on which the denominators
-act invertibly extend uniquely along `i`. In particular a generic fibre computed
+act invertibly extend uniquely along `i`. This also holds for semilinear maps
+when the images of the denominators act invertibly. In particular a generic fibre computed
 from a lattice can also be computed from any modification with torsion quotient.
 -/
 
@@ -62,6 +63,29 @@ theorem bijective_precomp_of_bijective_localizedMap
     rw [← lift_comp S j g hP, ← lift_comp S j g' hP, he]
   · intro g
     exact ⟨lift S (j ∘ₗ i) g hP ∘ₗ j, lift_comp S (j ∘ₗ i) g hP⟩
+
+/-- Semilinear maps extend uniquely across a map that becomes bijective after
+localization, provided the images of the denominators act invertibly on the target. -/
+theorem bijective_semilinearPrecomp_of_bijective_localizedMap
+    {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W] (σ : R →+* A)
+    (hi : Function.Bijective (LocalizedModule.map S i))
+    (hW : ∀ s : S.map σ, IsUnit (algebraMap A (Module.End A W) s)) :
+    Function.Bijective (fun g : N →ₛₗ[σ] W ↦ g.comp i) := by
+  let := Module.compHom W σ
+  have hw (s : S) : IsUnit (algebraMap R (Module.End R W) s) := by
+    have h := hW ⟨σ s, Submonoid.mem_map_of_mem σ s.property⟩
+    rw [Module.End.isUnit_iff] at h ⊢
+    exact h
+  have hb := bijective_precomp_of_bijective_localizedMap S i hi hw
+  constructor
+  · intro g g' h
+    let l : N →ₗ[R] W := ⟨g.toAddHom, g.map_smulₛₗ⟩
+    let l' : N →ₗ[R] W := ⟨g'.toAddHom, g'.map_smulₛₗ⟩
+    have he : l = l' := hb.injective (LinearMap.ext fun x ↦ DFunLike.congr_fun h x)
+    exact LinearMap.ext fun x ↦ DFunLike.congr_fun he x
+  · intro g
+    obtain ⟨l, hl⟩ := hb.surjective ⟨g.toAddHom, g.map_smulₛₗ⟩
+    exact ⟨⟨l.toAddHom, l.map_smul⟩, LinearMap.ext fun x ↦ DFunLike.congr_fun hl x⟩
 
 /-- A map that becomes bijective after localization can be removed from the
 source of a localization without changing the target. -/
