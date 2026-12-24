@@ -150,28 +150,6 @@ theorem finrank_isometryLink [FiniteDimensional K V] {τ : K ≃+* K}
   -- The dimension of the intersection `E` cancels between the source and kernel dimensions.
   omega
 
-/-- If `r` realizes `Aᗮ/A` as `X` and carries a left-separating form `B` to the form `C`, then `C`
-is left-separating: a vector of `Aᗮ` orthogonal to `Aᗮ` lies in `A`. -/
-private theorem separatingLeft_of_ker_eq_comap [FiniteDimensional K V] {τ : K ≃+* K}
-    {B : V →ₛₗ[τ.toRingHom] V →ₗ[K] K} {A : Submodule K V}
-    {r : A.orthogonalBilin B →ₗ[K] X} {C : X →ₛₗ[τ.toRingHom] X →ₗ[K] K}
-    (hB : B.SeparatingLeft) (hr : Function.Surjective r)
-    (hker : r.ker = A.comap (A.orthogonalBilin B).subtype)
-    (hform : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) : C.SeparatingLeft := by
-  intro z hz
-  obtain ⟨x, rfl⟩ := hr z
-  have hle : A.orthogonalBilin B ≤ (A ⊔ K ∙ (x : V)).orthogonalBilin B := by
-    rw [orthogonalBilin_sup]
-    refine le_inf le_rfl fun y hy v hv ↦ ?_
-    obtain ⟨c, rfl⟩ := mem_span_singleton.1 hv
-    rw [map_smulₛₗ, LinearMap.smul_apply, ← hform x ⟨y, hy⟩, hz, smul_zero]
-  have h₁ := A.finrank_add_finrank_orthogonalBilin hB
-  have h₂ := (A ⊔ K ∙ (x : V)).finrank_add_finrank_orthogonalBilin hB
-  have h₃ := finrank_mono hle
-  have hx : A = A ⊔ K ∙ (x : V) := eq_of_le_of_finrank_le le_sup_left (by omega)
-  rw [← LinearMap.mem_ker, hker, mem_comap, coe_subtype]
-  exact hx.ge (mem_sup_right (mem_span_singleton_self _))
-
 /-- **The link is a Lagrangian.** For a left-separating form `B` and an isotropic subspace `A`, if
 `r` realizes `Aᗮ/A` as `X` and carries `B` to the form `C`, the link is its own orthogonal for the
 double of `C`. -/
@@ -185,7 +163,7 @@ theorem isometryLink_eq_orthogonalBilin_doubled [FiniteDimensional K V] {τ : K 
   have : FiniteDimensional K X := FiniteDimensional.of_surjective r hr
   refine eq_of_le_of_finrank_eq (B.isometryLink_le_orthogonalBilin_doubled r g hform) ?_
   have h := (B.isometryLink A r g.val).finrank_add_finrank_orthogonalBilin
-    (C.separatingLeft_doubled_iff.2 (separatingLeft_of_ker_eq_comap hB hr hker hform))
+    (C.separatingLeft_doubled_iff.2 (hB.of_orthogonalBilin_reduction hr hker.ge hform))
   rw [finrank_prod, B.finrank_isometryLink r g hB hA hr hker] at h
   rw [B.finrank_isometryLink r g hB hA hr hker]
   omega

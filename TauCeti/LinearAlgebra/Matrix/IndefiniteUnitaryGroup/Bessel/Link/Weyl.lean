@@ -22,8 +22,6 @@ of `w_p σ` are `TauCeti.frameGram_splitWeylElement_mul` and
 
 ## Main results
 
-* `TauCeti.eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup`: an element of `H_ϱ` is
-  determined by its middle block.
 * `TauCeti.mem_splitLink_splitWeylElement_mul_iff`: `(y, y')` is in the link of `w_p σ` exactly
   when `y = σ₀ y'`.
 * `TauCeti.splitLink_splitWeylElement_mul_eq_iff`: for `σ, τ ∈ H_ϱ`, the links of `w_p σ` and
@@ -44,27 +42,6 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {σ τ : unitaryGroupOf (splitGram ϱ T)}
-
-/-- An element of `H_ϱ` is determined by its middle block: it is `diag(1, σ₀, 1)`. -/
-theorem eq_iff_toBlocks₂₂_toBlocks₁₁_eq_of_mem_floorFixingSubgroup
-    (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (hτ : τ ∈ floorFixingSubgroup ϱ T ϱ) :
-    σ = τ ↔ ((σ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ =
-      ((τ : GL (BesselIndex ϱ κ) R) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).toBlocks₂₂.toBlocks₁₁ := by
-  refine ⟨fun h ↦ h ▸ rfl, fun hmid ↦ Subtype.ext <| Units.ext ?_⟩
-  ext i j
-  rcases i with a | i | a
-  · rw [apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt,
-      apply_inl_row_of_mem_floorFixingSubgroup hτ a.isLt]
-  · rcases j with b | j | b
-    · rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inl b) (by simp),
-        (mem_floorFixingSubgroup ϱ T).1 hτ _ (.inl b) (by simp)]
-    · exact congrFun₂ hmid i j
-    · rw [(mem_floorFixingSubgroup ϱ T).1 hσ _ (.inr (.inr b)) (by simp),
-        (mem_floorFixingSubgroup ϱ T).1 hτ _ (.inr (.inr b)) (by simp)]
-  · rw [apply_eStar_of_mem_floorFixingSubgroup hσ a.isLt,
-      apply_eStar_of_mem_floorFixingSubgroup hτ a.isLt]
 
 /-- **The link of `w_p σ`.** For `σ ∈ H_ϱ` and the Weyl element `w_p` of all `ϱ` hyperbolic
 pairs, a pair `(y, y')` lies in the link of `w_p σ` exactly when `y = σ₀ y'`, for the middle block

@@ -320,10 +320,7 @@ private theorem mem_splitLink_iff_mem_isometryLink_equivIsometryGroup
         (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)).isometryLink
           (splitIsotropicFrameSpan R ϱ μ) (splitClass T)
           (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
-  have h : (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val = matrixLinearEquiv γ⁻¹ :=
-    LinearEquiv.ext fun v ↦ (unitaryGroupOf.equivIsometryGroup_apply _ _ v).trans
-      (matrixGeneralLinearEquiv_apply _ v).symm
-  rw [mem_splitLink_iff_mem_isometryLink, h]
+  rw [mem_splitLink_iff_mem_isometryLink, unitaryGroupOf.coe_equivIsometryGroup]
 
 /-- **The link is isotropic.** For pairs `p`, `q` in the link of `γ`, the products by `T` of their
 first halves and of their second halves agree. -/
@@ -343,16 +340,15 @@ end Split
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ] {N : R} {γ : GL (BesselIndex ϱ κ) R}
 
-/-- The link of `γ` read through the classes `(y₀, λ)` of `TauCeti.besselClass`. -/
+/-- The link of an invertible `γ`, for any middle block `T`, read through the classes `(y₀, λ)` of
+`TauCeti.besselClass`. -/
 theorem mem_splitLink_iff_besselPairEquiv_mem_isometryLink
-    (hγ : γ ∈ unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
-    {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R} :
-    p ∈ splitLink (middleGram N) γ ↔
+    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {p : (κ ⊕ Unit) ⊕ (κ ⊕ Unit) → R} :
+    p ∈ splitLink T γ ↔
       besselPairEquiv R κ p ∈
-        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ (middleGram N))).isometryLink
-          (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)) (besselClass R κ)
-          (unitaryGroupOf.equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩).val := by
-  rw [mem_splitLink_iff_mem_isometryLink_equivIsometryGroup hγ, LinearMap.mem_isometryLink_iff,
+        (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T)).isometryLink
+          (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)) (besselClass R κ) (matrixLinearEquiv γ⁻¹) := by
+  rw [mem_splitLink_iff_mem_isometryLink, LinearMap.mem_isometryLink_iff,
     LinearMap.mem_isometryLink_iff]
   refine exists₂_congr fun x y ↦ and_congr_right fun _ ↦ ?_
   simp only [besselClass_apply, besselPairEquiv_apply, splitClass_apply, Prod.mk.injEq,
@@ -496,7 +492,8 @@ theorem existsUnique_besselLinkIsometry
   rw [← Prod.forall', (besselPairEquiv K κ).surjective.forall]
   refine forall_congr' fun p ↦ ?_
   -- `e` carries the source and target of `p` to the exchanged classes of `p`
-  rw [mem_splitLink_iff_besselPairEquiv_mem_isometryLink hγ,
+  rw [mem_splitLink_iff_besselPairEquiv_mem_isometryLink,
+    ← unitaryGroupOf.coe_equivIsometryGroup _ ⟨γ⁻¹, inv_mem hγ⟩,
     ← sumUnitArrowEquivProd_besselLinkSource, ← sumUnitArrowEquivProd_besselLinkTarget,
     MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, LinearMap.coe_isometryGroupCongr_apply,
     LinearEquiv.symm_apply_apply, e.injective.eq_iff]
@@ -504,7 +501,8 @@ theorem existsUnique_besselLinkIsometry
 open Classical in
 /-- The link isometry `Υ_γ` of `X₀ ⊥ E z⁺`: for a pair `(y₀ + λ' z_N, y₀' + λ z_N)` in the link of
 `γ`, it sends `y₀ + λ z⁺` to `y₀' + λ' z⁺` (`TauCeti.mem_splitLink_iff_besselLinkIsometry`). It is
-the identity when the form of `X₀ ⊥ E z⁺` is isotropic. -/
+the identity when the form of `X₀ ⊥ E z⁺` is isotropic
+(`TauCeti.besselLinkIsometry_of_not_anisotropic`). -/
 noncomputable def besselLinkIsometry (N : K)
     (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
     (toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) (middleGram (κ := κ) (-N))).isometryGroup :=
@@ -522,6 +520,12 @@ theorem mem_splitLink_iff_besselLinkIsometry
   rw [besselLinkIsometry, dite_eq_left hpos]
   exact (existsUnique_besselLinkIsometry hpos γ.property).exists.choose_spec p
 
+/-- If the form of `X₀ ⊥ E z⁺` is not anisotropic, `Υ_γ` is the identity by convention. -/
+theorem besselLinkIsometry_of_not_anisotropic
+    (h : ¬ ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
+    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) : besselLinkIsometry N γ = 1 :=
+  dite_eq_right h
+
 /-- Two isometries with the same link have the same link isometry. -/
 theorem besselLinkIsometry_eq_of_splitLink_eq
     {γ γ' : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
@@ -532,7 +536,7 @@ theorem besselLinkIsometry_eq_of_splitLink_eq
   · exact (existsUnique_besselLinkIsometry hpos γ.property).unique
       (fun _ ↦ mem_splitLink_iff_besselLinkIsometry hpos γ)
       (fun _ ↦ h ▸ mem_splitLink_iff_besselLinkIsometry hpos γ')
-  · simp only [besselLinkIsometry, hpos, ↓reduceDIte]
+  · rw [besselLinkIsometry_of_not_anisotropic hpos, besselLinkIsometry_of_not_anisotropic hpos]
 
 /-- **The link isometry is stable under `U`**: for `u`, `u'` in the unipotent Bessel group,
 `Υ_{u⁻¹ γ u'} = Υ_γ`. -/
