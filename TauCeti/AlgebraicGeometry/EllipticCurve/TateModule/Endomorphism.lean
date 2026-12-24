@@ -135,9 +135,9 @@ def tateModuleRepresentation (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
     Hom W W →+* Module.End ℤ_[ℓ] (TateModule ℓ W.Point) where
   toFun f := f.tateModuleMap ℓ
   map_zero' := tateModuleMap_zero ℓ
-  map_one' := tateModuleMap_id ℓ
+  map_one' := by rw [one_def, tateModuleMap_id, Module.End.one_eq_id]
   map_add' f g := tateModuleMap_add ℓ f g
-  map_mul' f g := tateModuleMap_comp ℓ f g
+  map_mul' f g := by rw [mul_def, Module.End.mul_eq_comp, tateModuleMap_comp]
 
 @[simp]
 theorem tateModuleRepresentation_apply (W : WeierstrassCurve.Affine K) [W.IsElliptic]

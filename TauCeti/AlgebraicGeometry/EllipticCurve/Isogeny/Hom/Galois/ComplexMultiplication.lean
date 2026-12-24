@@ -148,13 +148,10 @@ theorem index_ker_galoisAction_eq_two [IsGalois F K] {f : Hom (W⁄K).toAffine (
   obtain ⟨σ₀, hσ₀⟩ := hf
   have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
     hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
-  refine Subgroup.index_eq_two_iff.mpr ⟨σ₀, fun σ ↦ ?_⟩
-  by_cases hσ : σ ∈ (galoisAction K W).ker
-  · refine .inr ⟨hσ, fun h ↦ hσ₀H ?_⟩
-    simpa using (galoisAction K W).ker.mul_mem ((galoisAction K W).ker.inv_mem hσ) h
-  · refine .inl ⟨(mem_ker_galoisAction W).mpr fun g ↦ ?_, hσ⟩
-    rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hσ₀H,
-      galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
+  refine Subgroup.index_eq_two_iff_exists_notMem_and.mpr ⟨σ₀, hσ₀H, fun σ ↦
+    or_iff_not_imp_right.mpr fun hσ ↦ (mem_ker_galoisAction W).mpr fun g ↦ ?_⟩
+  rw [← galoisConj_galoisConj, galoisConj_eq_dual_of_notMem_ker W hσ₀H,
+    galoisConj_eq_dual_of_notMem_ker W hσ, dual_dual]
 
 /-- **Over a formally real field, geometric complex multiplication gives an index-two subgroup**:
 if `K / F` is Galois, `F` is formally real (for instance a totally real number field) and some
