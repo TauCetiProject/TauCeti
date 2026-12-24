@@ -12,7 +12,6 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.Multilinear.Curry
 import TauCeti.RingTheory.CyclicCohomology.Cochain
-import TauCeti.RingTheory.CyclicCohomology.Cochain
 
 /-!
 # Antisymmetrized Hochschild chains
@@ -240,8 +239,10 @@ noncomputable def hochschildCommAntisymmetrizedCycle {n : ℕ} (r₀ : R) (a : F
       cases n with
       | zero => rw [HomologicalComplex.shape _ _ _ (by simp)]; rfl
       | succ n =>
-        rw [ChainComplex.next_nat_succ, hochschildCommChainComplex_d]
-        exact (hochschildCommBoundary_apply n _).trans
+        rw [ChainComplex.next_nat_succ]
+        -- The two sides live in `(hochschildCommChainComplex k R R).X n` and in
+        -- `hochschildChains k R R n`, which agree by unfolding, hence `exact` and not `rw`.
+        exact (hochschildCommChainComplex_d_apply n _).trans
           (hochschildBoundary_antisymmetrizedHochschildChain n r₀ a)
 
 /-- The underlying chain of `hochschildCommAntisymmetrizedCycle k r₀ a` is the antisymmetrized
@@ -251,6 +252,45 @@ theorem iCycles_hochschildCommAntisymmetrizedCycle {n : ℕ} (r₀ : R) (a : Fin
     (hochschildCommChainComplex k R R).iCycles n (hochschildCommAntisymmetrizedCycle k r₀ a) =
       antisymmetrizedHochschildChain k R R n r₀ a :=
   HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _
+
+/-- The action of `r` on a cycle is the action of `r` on the coefficient. -/
+theorem smul_hochschildCommAntisymmetrizedCycle {n : ℕ} (r r₀ : R) (a : Fin n → R) :
+    r • hochschildCommAntisymmetrizedCycle k r₀ a =
+      hochschildCommAntisymmetrizedCycle k (r * r₀) a := by
+  refine HomologicalComplex.moduleCat_iCycles_injective _ _ ?_
+  rw [map_smul, iCycles_hochschildCommAntisymmetrizedCycle,
+    iCycles_hochschildCommAntisymmetrizedCycle]
+  exact smul_antisymmetrizedHochschildChain r r₀ a
+
+/-- **The Leibniz rule for antisymmetrized classes** in every argument after the coefficient. -/
+theorem homologyπ_hochschildCommAntisymmetrizedCycle_update_mul {n : ℕ} (r₀ x y : R)
+    (a : Fin n → R) (i : Fin n) :
+    (hochschildCommChainComplex k R R).homologyπ n
+        (hochschildCommAntisymmetrizedCycle k r₀ (update a i (x * y))) =
+      x • (hochschildCommChainComplex k R R).homologyπ n
+          (hochschildCommAntisymmetrizedCycle k r₀ (update a i y)) +
+        y • (hochschildCommChainComplex k R R).homologyπ n
+          (hochschildCommAntisymmetrizedCycle k r₀ (update a i x)) := by
+  rw [← map_smul, ← map_smul, ← map_add,
+    (hochschildCommChainComplex k R R).moduleCat_homologyπ_eq_iff (ChainComplex.prev ℕ n)]
+  obtain ⟨c, hc⟩ := antisymmetrizedHochschildChain_update_mul_sub_mem_range (k := k) r₀ x y a i
+  refine ⟨c, ?_⟩
+  rw [hochschildCommChainComplex_d_apply, hc, map_add, map_smul, map_smul,
+    iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommAntisymmetrizedCycle,
+    iCycles_hochschildCommAntisymmetrizedCycle]
+  exact sub_sub _ _ _
+
+/-- In degree one the antisymmetrized cycle is the cycle `r₀ ⊗ r`. -/
+theorem hochschildCommAntisymmetrizedCycle_one (r₀ : R) (a : Fin 1 → R) :
+    hochschildCommAntisymmetrizedCycle k r₀ a = hochschildCommTmulCycle k r₀ (a 0) := by
+  have ha : a = ![a 0] := by
+    ext j
+    fin_cases j
+    rfl
+  refine HomologicalComplex.moduleCat_iCycles_injective _ _ ?_
+  rw [iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommTmulCycle,
+    antisymmetrizedHochschildChain_of_le_one le_rfl]
+  exact congrArg (fun b ↦ r₀ ⊗ₜ[k] tprod k b) ha
 
 end Commutative
 
