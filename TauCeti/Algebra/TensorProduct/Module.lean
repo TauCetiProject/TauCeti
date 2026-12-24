@@ -272,6 +272,18 @@ theorem comm_tensorPairAction_one_tmul (b : B) (x : M ⊗[R] N) :
   rw [tensorPairAction_one_tmul, ← LinearMap.rTensor_comm,
     TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor]
 
+/-- Swapping the factors intertwines the action of `t : A ⊗[R] B` on `M ⊗[R] N` with the action
+of the swapped element `Algebra.TensorProduct.comm R A B t` on `N ⊗[R] M`. -/
+theorem comm_tensorPairAction (t : A ⊗[R] B) (x : M ⊗[R] N) :
+    TensorProduct.comm R M N (tensorPairAction R M N t x) =
+      tensorPairAction R N M (Algebra.TensorProduct.comm R A B t) (TensorProduct.comm R M N x) := by
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp only [map_add, LinearMap.add_apply, ht, hu]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, hx, hy]
+    | tmul m n => simp
+
 variable {M' N' : Type*}
 variable [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
 variable [AddCommMonoid N'] [Module R N'] [Module B N'] [IsScalarTower R B N']

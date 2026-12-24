@@ -417,7 +417,7 @@ variable (R H M N P : Type*) [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 /-- The left-nested coproduct action on a pure triple tensor, reassociated, is the action of
 the reassociated iterated coproduct. -/
-private theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
+theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
     TensorProduct.assoc R M N P
         (TensorProduct.congr (tensorEquiv R H M N) (LinearEquiv.refl R P)
           (tensorPairAction R (Tensor R H M N) P t (tmul R H m n ⊗ₜ[R] p))) =
@@ -436,7 +436,7 @@ private theorem assoc_tensorPairAction_left (m : M) (n : N) (p : P) (t : H ⊗[R
 
 /-- The right-nested coproduct action on a pure triple tensor is the action of the iterated
 coproduct. -/
-private theorem tensorPairAction_right (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
+theorem tensorPairAction_right (m : M) (n : N) (p : P) (t : H ⊗[R] H) :
     TensorProduct.congr (LinearEquiv.refl R M) (tensorEquiv R H N P)
         (tensorPairAction R M (Tensor R H N P) t (m ⊗ₜ[R] tmul R H n p)) =
       TensorProduct.map ((LinearMap.toSpanSingleton H M m).restrictScalars R)
