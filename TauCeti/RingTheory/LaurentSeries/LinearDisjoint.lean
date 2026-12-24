@@ -69,8 +69,8 @@ theorem linearDisjoint_coeffIntermediateField : (coeffIntermediateField K).Linea
   refine .of_basis_right' b (linearIndependent_iff'.mpr fun s F hF i hi ↦ Subtype.ext ?_)
   ext n
   -- the coefficients at `n` of the relation `∑ Fᵢ bᵢ = 0` form a relation over `K` between the `bᵢ`
-  have hn : ∑ j ∈ s,
-      (⟨_, mem_coeffSubfield.mp (mem_coeffIntermediateField.mp (F j).property) n⟩ : K) • b j = 0 := by
+  have hn : ∑ j ∈ s, (⟨_, mem_coeffSubfield.mp
+      (mem_coeffIntermediateField.mp (F j).property) n⟩ : K) • b j = 0 := by
     simpa [IntermediateField.smul_def, Subfield.smul_def, LaurentSeries.algebraMap_apply,
       HahnSeries.coeff_sum] using congrArg (fun G : L⸨X⸩ ↦ G.coeff n) hF
   exact congrArg Subtype.val (linearIndependent_iff'.mp b.linearIndependent s _ hn i hi)

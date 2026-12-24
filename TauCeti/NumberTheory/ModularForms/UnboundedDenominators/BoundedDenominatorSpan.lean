@@ -313,7 +313,8 @@ theorem mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan {N : ℕ+} {x : Laur
   have hle : boundedDenominatorSpan N ≤ (Subfield.extendScalars
       (lambdaField_le_coeffSubfield_bot N)).toSubalgebra.toSubmodule :=
     boundedDenominatorSpan_le_iff.mpr fun _ hf ↦ by
-      rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, Subfield.mem_extendScalars]
+      rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra,
+        Subfield.mem_extendScalars]
       exact hf.laurentQExpansion_mem_coeffSubfield_bot
   have h := hle hx
   rwa [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra,

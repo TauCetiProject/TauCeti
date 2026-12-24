@@ -152,7 +152,8 @@ private theorem isCongruenceGenerator_of_eq_sum_mul {d : ℕ+} {ι : Type*} {s :
   have h1 : F ∣[(0 : ℤ)] γ = ∑ j ∈ s, (g j ∣[(0 : ℤ)] γ) * f j := by
     rw [h, SlashAction.sum_slash]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    simpa only [add_zero, (hHf j hj).slash_eq γ hγ] using ModularForm.mul_slash_SL2 0 0 γ (g j) (f j)
+    simpa only [add_zero, (hHf j hj).slash_eq γ hγ] using
+      ModularForm.mul_slash_SL2 0 0 γ (g j) (f j)
   refine sub_eq_zero.mp (eq_zero_of_sum_mul_eq_zero (N := d * N)
     (u := fun j ↦ g j ∣[(0 : ℤ)] γ - g j)
     (fun j hj ↦ ((hgw j hj).slash_of_normal γ).sub (hgw j hj))
@@ -347,7 +348,8 @@ theorem relfinrank_congruenceField_sup (N d : ℕ+) :
     Subfield.relfinrank (congruenceField (d * N)).toSubfield
         ((congruenceField (d * N)).toSubfield ⊔
           (boundedDenominatorField N).toSubfield.map (LaurentSeries.expand ℂ d).toRingHom) =
-      Subfield.relfinrank (congruenceField N).toSubfield (boundedDenominatorField N).toSubfield := by
+      Subfield.relfinrank (congruenceField N).toSubfield
+        (boundedDenominatorField N).toSubfield := by
   rw [Subfield.relfinrank_eq_toNat_relrank, Subfield.relfinrank_eq_toNat_relrank,
     relrank_congruenceField_sup]
 
