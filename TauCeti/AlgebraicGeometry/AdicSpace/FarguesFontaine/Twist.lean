@@ -87,6 +87,8 @@ variable {p : ℕ} [Fact p.Prime] {R : Type v} [CommRing R] [TopologicalSpace (W
 /-- `𝒪_𝒳` is the sheaf of Frobenius-invariant sections of `q_* 𝒪_𝒴`. -/
 theorem isFixedSubsheaf_spaXRingSheafι :
     IsFixedSubsheaf (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h) where
+  -- the sections of `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are by definition those of
+  -- `spaXPresheaf` and of the direct image of `spaYPresheaf`
   injective U := by
     rw [funext (spaXRingSheafι_hom_app_apply P hI h)]
     exact (isClosedEmbedding_spaXPresheafι_app P hI U).injective
@@ -121,7 +123,9 @@ theorem isEigensection_natCastUnit_zpow_iff {n : ℤ} {U : (Opens (spaX hI))ᵒ�
     ((spaXRingSheafι P hI h).hom.app U).hom.comp
       ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from U.unop).op).hom
   have hψ : Units.map ψ.toMonoidHom (natCastUnit P hI h) =
-      (isUnit_natCast_pushforwardSpaYRingSheaf U).unit := Units.ext (map_natCast ψ p)
+      (isUnit_natCast_pushforwardSpaYRingSheaf U).unit := Units.ext <| by
+    rw [Units.coe_map, coe_natCastUnit, IsUnit.unit_spec]
+    exact map_natCast ψ p
   rw [isEigensection_iff, ← hψ, ← map_zpow]
   -- the two sides involve `ψ (pⁿ)`, as a composite and through `Units.map ψ`
   rfl
@@ -158,6 +162,8 @@ theorem exists_isUnit_isEigensection_spaXRingSheafι
       IsEigensection (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
         isTerminalTop (c : (spaXRingSheaf P hI h).obj.obj (op ⊤)) u ∧
       pushforwardSpaYRingSheafRestrict P hI h V u = 1 := by
+  -- the sections of `spaXRingSheaf` and `pushforwardSpaYRingSheaf` are by definition those of
+  -- `spaXPresheaf` and of the direct image of `spaYPresheaf`
   obtain ⟨u, hu, hφ, hu1⟩ := exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul P hI h hV
     (c.isUnit.map ((spaXRingSheaf P hI h).obj.map (isTerminalTop.from _).op).hom)
   exact ⟨u, hu, isEigensection_iff.mpr <|
@@ -253,9 +259,8 @@ theorem twistTensorIso_hom (m n : ℤ) : (twistTensorIso P hI h m n).hom =
         (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop
         ↑(natCastUnit P hI h ^ m) ↑(natCastUnit P hI h ^ n) ≫
       (eigensheafCongr.{v} _ _ _ _
-        (congrArg Units.val (zpow_add (natCastUnit P hI h) m n)).symm).hom :=
-  congrArg (· ≫ _) (eigensheafTensorIso_hom.{v} (isFixedSubsheaf_spaXRingSheafι P hI h)
-    (hasLocalEigenunits_spaXRingSheafι (natCastUnit P hI h ^ m)))
+        (congrArg Units.val (zpow_add (natCastUnit P hI h) m n)).symm).hom := by
+  rw [twistTensorIso, Iso.trans_hom, eigensheafTensorIso_hom.{v}]
 
 /-- **`twistTensorIso` multiplies functions**: the image in `𝒪(m) ⊗ 𝒪(n)` of an elementary tensor
 `s ⊗ t` of sections is sent to `s * t`. -/
@@ -272,6 +277,7 @@ theorem coe_twistTensorIso_hom_app_forget_μ_app_tmul {m n : ℤ} {U : (Opens (s
           (pushforwardSpaYRingSheafFrobenius P hI h) (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
           isTerminalTop ↑(natCastUnit P hI h ^ m) ↑(natCastUnit P hI h ^ n)).val.app U x) := by
     rw [twistTensorIso_hom]
+    -- the composite is evaluated on sections one morphism at a time, by definition
     exact coe_eigensheafCongr_hom_app.{v} _ _
   (h₁ _).trans (coe_eigensheafMul_app_forget_μ_app_tmul _ _ _ _ s t)
 
@@ -331,13 +337,16 @@ theorem map_twistRestrict (n : ℤ) {V V' : Opens (spaY p ϖ)} (i : V' ⟶ V)
     congrArg (pushforwardSpaYRingSheafRestrict P hI h V')
       (eigensheaf.coe_map.{v} (W.map i).op s)).symm
   rw [twistRestrict_apply, pushforwardSpaYRingSheafRestrict_apply]
-  refine Eq.trans ?_ (pushforwardSpaYRingSheafRestrict_apply P hI h V' _).symm
+  refine Eq.trans ?_ ((pushforwardSpaYRingSheafRestrict_apply P hI h V' _).trans <|
+    congrArg ((spaYPresheaf P ϖ).map (adj.unit.app V').op).hom.val
+      (pushforwardSpaYRingSheaf_map_apply P hI h (W.map i).op _)).symm
   -- both sides restrict a function on `q⁻¹(q V)` to `V'`
   have e : (spaYPresheaf P ϖ).map (adj.unit.app V).op ≫ (spaYPresheaf P ϖ).map i.op =
       (spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map (W.map i)).op ≫
         (spaYPresheaf P ϖ).map (adj.unit.app V').op := by
     rw [← Functor.map_comp, ← Functor.map_comp]
     exact congrArg _ (Subsingleton.elim _ _)
+  -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
   exact congrArg (fun m ↦ m.hom.val (eigensheaf.coe.{v} s)) e
 
 /-- **Local triviality of `𝒪(n)` on opens of `𝒴`**: when `V ⊆ 𝒴` meets none of its nontrivial

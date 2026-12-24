@@ -108,6 +108,7 @@ theorem isUnit_toPresentationLimit_iff (hP : P.ringOfDefinition ≤ Aplus)
     rw [← ObjectProperty.FullSubcategory.comp_hom, toPresentationLimit_comp_πToPresentation,
       Presentation.toCompletionLocObjHom_hom, Presentation.toCompletionLocTopHom_eq,
       eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
   exact congrArg (fun m ↦ m.val a) h
 
 end Complete

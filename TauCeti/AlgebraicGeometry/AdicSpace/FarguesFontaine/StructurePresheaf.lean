@@ -416,6 +416,7 @@ theorem isUnit_spaXPresheafι_app_iff (U : (Opens (spaX hI))ᵒᵖ)
   have he : Function.Bijective (ι.codRestrict (φ.eqLocus (RingHom.id _)) hι) :=
     ⟨fun y z h ↦ (isClosedEmbedding_spaXPresheafι_app P hI U).injective (congrArg Subtype.val h),
       fun s ↦ ((range_spaXPresheafι_app P hI U).ge s.property).imp fun _ ↦ Subtype.ext⟩
+  -- by definition this isomorphism sends `x` to `ι x`, as an element of the subring
   exact (φ.isUnit_eqLocus_mk_iff (RingHom.id _) (hι x)).symm.trans
     (isUnit_map_iff (RingEquiv.ofBijective _ he) x)
 
@@ -424,6 +425,7 @@ variable {P} in
 theorem isUnit_natCast_spaX (U : Opens (spaX hI)) :
     IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
   rw [← isUnit_spaXPresheafι_app_iff, map_natCast]
+  -- by definition the sections of `q_* 𝒪_𝒴` over `U` are the ring `𝒪_𝒴(q⁻¹U)`
   exact isUnit_natCast_spaY hI _
 
 /-- **`𝒪_𝒳` is a sheaf when `𝒪_𝒴` is**: pushforwards and equalizers of sheaves are sheaves. -/
@@ -456,6 +458,15 @@ for the pre-adic space `TauCeti.FarguesFontaine.spaXPreAdicSpace`, which is buil
   ⟨(TopCat.Presheaf.pushforward _ (quotientTopHom hI)).obj (spaYPresheaf P ϖ) ⋙
       TopCommRingCat.isCompleteSeparated.ι ⋙ forget₂ _root_.TopCommRingCat CommRingCat,
     Presheaf.isSheaf_comp_of_isSheaf _ _ _ (TopCat.Sheaf.pushforward_sheaf_of_sheaf _ h)⟩
+
+/-- The restriction maps of `pushforwardSpaYRingSheaf` are those of `𝒪_𝒴` between the preimages
+under `q : 𝒴 → 𝒳`. -/
+theorem pushforwardSpaYRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
+    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj U) :
+    (pushforwardSpaYRingSheaf P hI h).obj.map f s =
+      ((spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map f.unop).op).hom.val s :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
 
 /-- The inclusion of `𝒪_𝒳` into `q_* 𝒪_𝒴`. -/
 def spaXRingSheafι : spaXRingSheaf P hI h ⟶ pushforwardSpaYRingSheaf P hI h :=

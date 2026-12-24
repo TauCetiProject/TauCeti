@@ -74,7 +74,10 @@ def eigenpresheafMul :
       (eigensheaf ι φ hφ hT (a * b)).val :=
   PresheafOfModulesOfCommRing.homMk (R := A.obj) (M₂ := (eigensheaf ι φ hφ hT (a * b)).val)
     (fun U ↦ ModuleCat.ofHom (TensorProduct.lift (eigensheaf.mulₗ ι φ hφ hT a b U)))
-    (fun f ↦ ModuleCat.MonoidalCategory.tensor_ext fun s t ↦ (eigensheaf.map_mulₗ f s t).symm)
+    (fun f ↦ ModuleCat.MonoidalCategory.tensor_ext fun s t ↦
+      -- the restriction maps of the sectionwise tensor product restrict both factors of `s ⊗ t`, by
+      -- definition (`PresheafOfModulesOfCommRing.Monoidal.tensorObj_map_tmul`)
+      (eigensheaf.map_mulₗ f s t).symm)
 
 variable {a b} in
 /-- `eigenpresheafMul` multiplies sections. -/
@@ -85,6 +88,8 @@ theorem coe_eigenpresheafMul_app_tmul {U : Cᵒᵖ} (s : (eigensheaf ι φ hφ h
     (t : (eigensheaf ι φ hφ hT b).val.obj U) :
     eigensheaf.coe (hφ := hφ) ((eigenpresheafMul ι φ hφ hT a b).app U (s ⊗ₜ[A.obj.obj U] t)) =
       eigensheaf.coe s * eigensheaf.coe t :=
+  -- the component over `U` is `TensorProduct.lift` of `eigensheaf.mulₗ`, whose value on `s ⊗ t` is
+  -- `eigensheaf.mulₗ s t` by definition
   eigensheaf.coe_mulₗ s t
 
 variable {ι φ hφ hT a b} in
@@ -98,6 +103,8 @@ theorem bijective_eigenpresheafMul_app (hfix : IsFixedSubsheaf ι φ) {U : Cᵒ�
   let e : (eigensheaf.{u} ι φ hφ hT a).val.obj U := eigensheaf.mk (hφ := hφ) u hu
   have key (x : ((eigensheaf.{u} ι φ hφ hT a).val ⊗ (eigensheaf.{u} ι φ hφ hT b).val).obj U) :
       ∃ t : (eigensheaf.{u} ι φ hφ hT b).val.obj U, e ⊗ₜ[A.obj.obj U] t = x := by
+    -- by definition the sections of the sectionwise tensor product are the tensor product of the
+    -- modules of sections
     refine TensorProduct.inductionOn
       (motive := fun x ↦ ∃ t : (eigensheaf.{u} ι φ hφ hT b).val.obj U, e ⊗ₜ[A.obj.obj U] t = x) x
       (fun s t ↦ ?_) ?_
@@ -160,6 +167,13 @@ theorem braiding_hom_comp_eigensheafMul :
         (eigensheafCongr ι φ hφ hT (mul_comm a b)).hom.val := by
     ext1 U
     refine ModuleCat.MonoidalCategory.tensor_ext fun s t ↦ eigensheaf.ext ?_
+    have hβ : (β_ (eigensheaf.{u} ι φ hφ hT a).val (eigensheaf.{u} ι φ hφ hT b).val).hom.app U
+        (s ⊗ₜ[A.obj.obj U] t) = t ⊗ₜ[A.obj.obj U] s :=
+      (ConcreteCategory.congr_hom (PresheafOfModulesOfCommRing.braiding_hom_app _ _ U) _).trans
+        (ModuleCat.MonoidalCategory.braiding_hom_apply s t)
+    -- both composites are evaluated on `s ⊗ t` one morphism at a time, by definition
+    refine (congrArg (fun x ↦ eigensheaf.coe ((eigenpresheafMul ι φ hφ hT b a).app U x))
+      hβ).trans ?_
     refine (coe_eigenpresheafMul_app_tmul ι φ hφ hT t s).trans ((mul_comm _ _).trans ?_)
     exact ((coe_eigensheafCongr_hom_app (hφ := hφ) (mul_comm a b) _).trans
       (coe_eigenpresheafMul_app_tmul ι φ hφ hT s t)).symm

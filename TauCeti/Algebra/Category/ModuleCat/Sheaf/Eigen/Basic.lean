@@ -103,9 +103,9 @@ theorem isEigensection_one_iff : IsEigensection ι φ hT 1 s ↔ φ.hom.app U s 
 
 /-- The sections in the image of `A` are eigensections for the eigenvalue `1`. -/
 theorem isEigensection_app (hφ : ι ≫ φ = ι) (r : A.obj.obj U) :
-    IsEigensection ι φ hT 1 (ι.hom.app U r) :=
-  isEigensection_one_iff.mpr <|
-    ConcreteCategory.congr_hom (congrArg (fun ψ : A ⟶ B ↦ ψ.hom.app U) hφ) r
+    IsEigensection ι φ hT 1 (ι.hom.app U r) := by
+  rw [isEigensection_one_iff, ← CommRingCat.comp_apply, ← NatTrans.comp_app,
+    ← ObjectProperty.FullSubcategory.comp_hom, hφ]
 
 namespace IsEigensection
 
@@ -204,6 +204,7 @@ variable {ι φ hT} {a b : A.obj.obj (op T)}
 /-- The inclusion of the fixed subsheaf is `φ`-invariant. -/
 theorem IsFixedSubsheaf.comp_eq (h : IsFixedSubsheaf ι φ) : ι ≫ φ = ι := by
   ext U r
+  -- the composite is evaluated on sections one morphism at a time, by definition
   exact (h.range_eq U).le ⟨r, rfl⟩
 
 /-- Eigenunits over the members of a cover are local eigenunits. -/
@@ -268,6 +269,8 @@ variable (ι : A ⟶ B) (φ : B ⟶ B) (hφ : ι ≫ φ = ι) {T : C} (hT : IsTe
 
 /-- The eigensections of `φ` for the eigenvalue `a`, as a submodule of the sheaf of `A`-modules
 `B`. -/
+-- By definition the sections and restriction maps of `restrictedUnit ι` are those of `B`, and a
+-- section `r` of `A` acts on them as multiplication by its image under `ι`.
 def eigenSubmodule (a : A.obj.obj (op T)) : (restrictedUnit ι).Submodule where
   obj U :=
     { carrier := {s : B.obj.obj U | IsEigensection ι φ hT a s}
@@ -385,12 +388,14 @@ def eigensheafCongr (h : a = b) : eigensheaf ι φ hφ hT a ≅ eigensheaf ι φ
 theorem coe_eigensheafCongr_hom_app (h : a = b) (s : (eigensheaf ι φ hφ hT a).val.obj U) :
     eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).hom.val.app U s) = eigensheaf.coe s := by
   subst h
+  -- `eqToIso rfl` is the identity, whose components are the identity maps by definition
   rfl
 
 /-- The inverse of `eigensheafCongr` does not change the underlying section of `B`. -/
 theorem coe_eigensheafCongr_inv_app (h : a = b) (s : (eigensheaf ι φ hφ hT b).val.obj U) :
     eigensheaf.coe ((eigensheafCongr ι φ hφ hT h).inv.val.app U s) = eigensheaf.coe s := by
   subst h
+  -- `eqToIso rfl` is the identity, whose components are the identity maps by definition
   rfl
 
 /-! ### Unit eigensections and the eigenvalue `1` -/
@@ -415,6 +420,7 @@ def unitIsoEigensheafOne (hfix : IsFixedSubsheaf ι φ) :
   let e : (eigensheaf ι φ hφ hT 1).sections := PresheafOfModules.sectionsMk
     (fun _ ↦ eigensheaf.mk 1 .one) fun _ _ f ↦ eigensheaf.ext <| by
       rw [eigensheaf.coe_map, eigensheaf.coe_mk, eigensheaf.coe_mk, map_one]
+  -- by definition the value of `e` over each object is `eigensheaf.mk 1 .one`
   have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigensheaf_mk hfix isUnit_one .one
   asIso ((eigensheaf ι φ hφ hT 1).unitHomEquiv.symm e)
 
@@ -422,7 +428,10 @@ theorem coe_unitIsoEigensheafOne_hom_app (hfix : IsFixedSubsheaf ι φ) (r : A.o
     eigensheaf.coe ((unitIsoEigensheafOne hφ hT hfix).hom.val.app U r) = ι.hom.app U r := by
   unfold unitIsoEigensheafOne
   refine (congrArg eigensheaf.coe (unitHomEquiv_symm_val_app _ U r)).trans ?_
-  exact (eigensheaf.coe_smul r _).trans (mul_one _)
+  -- the global section defining the isomorphism has the value `eigensheaf.mk 1 .one` over `U`, by
+  -- definition of `PresheafOfModules.sectionsMk`
+  refine (eigensheaf.coe_smul r (eigensheaf.mk 1 .one)).trans ?_
+  rw [eigensheaf.coe_mk, mul_one]
 
 /-- The inverse of `unitIsoEigensheafOne` sends an invariant section of `B` to the section of `A` it
 comes from. -/
@@ -444,6 +453,8 @@ theorem isInvertible_eigensheaf [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGr
   .of_bijective_smul
     (fun V : {V : C // ∃ u : B.obj.obj (op V), IsUnit u ∧ IsEigensection ι φ hT a u} ↦ V.val) ha
     (fun V ↦ eigensheaf.mk V.property.choose V.property.choose_spec.right) fun V _ f ↦
+      -- by `eigensheaf.coe_map`, which holds by definition, the section given by an eigenunit
+      -- restricts along `f` to the section given by the restriction of the eigenunit
       bijective_smul_eigensheaf_mk hfix (V.property.choose_spec.left.map (B.obj.map f.op).hom)
         (V.property.choose_spec.right.map f.op)
 

@@ -326,6 +326,7 @@ theorem exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul (h : (spaYPresheaf
       ((spaYPresheaf P ϖ).map ((IsOpenMap.adjunction (f := quotientTopHom hI)
         (isOpenQuotientMap_quotientMap hI).isOpenMap).unit.app V).op).hom.val u = 1 := by
   obtain ⟨c, rfl⟩ := hc
+  -- by definition the sections of `q_* 𝒪_𝒴` over `q V` are the ring `𝒪_𝒴(q⁻¹(q V))`
   let φ : ((spaYPresheaf P ϖ).obj (op (saturation hI V))).obj →+*
       ((spaYPresheaf P ϖ).obj (op (saturation hI V))).obj :=
     ((pushforwardSpaYPresheafFrobenius P hI).app (op (quotientImage hI V))).hom.val

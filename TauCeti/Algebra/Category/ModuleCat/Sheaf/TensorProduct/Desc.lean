@@ -70,6 +70,8 @@ theorem tensorDesc_val_app_forget_μ_app (f : M.val ⊗ N.val ⟶ P.val) (U : C�
     (x : (M.val ⊗ N.val).obj U) :
     (tensorDesc f).val.app U ((Functor.LaxMonoidal.μ
       (_root_.SheafOfModules.forget (ringCatSheaf R)) M N).app U x) = f.app U x :=
+  -- a composite of morphisms of presheaves of modules is evaluated on sections one morphism at a
+  -- time, by definition
   congrArg (fun g : M.val ⊗ N.val ⟶ P.val ↦ g.app U x) (forget_μ_comp_tensorDesc_val f)
 
 /-- A morphism out of `M ⊗ N` is `tensorDesc` of its restriction to the sectionwise tensor
