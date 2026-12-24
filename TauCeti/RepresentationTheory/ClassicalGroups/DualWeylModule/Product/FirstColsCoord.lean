@@ -226,7 +226,10 @@ theorem firstColsJetPairing_def {R Φ L : Type*} [CommRing R] [Fintype Φ]
   rfl
 
 /-- `firstColsJetPairing` is `R`-linear in scalar multiplication on `F`. -/
-@[simp]
+-- `nolint simpNF`: the simp normal form of the left-hand side unfolds
+-- `firstColsJetPairing` (via `firstColsJetPairing_def` and `map_smul`), so the
+-- characteristic smul law is deliberately stated in the folded form.
+@[simp, nolint simpNF]
 theorem firstColsJetPairing_smul {R Φ L : Type*} [CommRing R] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
     (s : R) (F : MvPolynomial (Φ × Fin N × (Fin p ⊕ L)) R)
@@ -336,7 +339,11 @@ theorem firstColsCoord_def {K Φ L : Type*} [Field K] [Fintype Φ]
   rfl
 
 /-- `firstColsCoord` is `K`-linear in scalar multiplication on `F`. -/
-@[simp]
+-- `nolint simpNF`: the simp normal form of the left-hand side unfolds
+-- `firstColsCoord` (via `firstColsCoord_def`, `firstColsJetPairing_def` and
+-- `map_smul`), so the characteristic smul law is deliberately stated in the
+-- folded form.
+@[simp, nolint simpNF]
 theorem firstColsCoord_smul {K Φ L : Type*} [Field K] [Fintype Φ]
     {N p : ℕ} (μ : Φ → YoungDiagram) (hN : ∀ τ, (μ τ).colLen 0 ≤ N)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ p)
