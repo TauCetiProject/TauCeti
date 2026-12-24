@@ -6,22 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.Algebra.Polynomial.AlgebraMap
-import TauCeti.Algebra.Polynomial.Semiconj
+import TauCeti.RepresentationTheory.KLR.Scalars
 
 /-!
 # The cyclotomic polynomial in affine dot coordinates
 
 For each colour `c`, take a scalar `a c` and a unit `b c`. The affine dot acts on a sequence
-with colour `c` at that position as `a c + b c • y`. If the differences between distinct
-scalars are units, the single Hecke polynomial `∏ c, (X - C (a c)) ^ Λ c` at the first affine
+with colour `c` at that position as `a c + b c • y`. If `a c - a d` is a unit for all
+distinct colours `c ≠ d`, the single Hecke polynomial `∏ c, (X - C (a c)) ^ Λ c` at the first affine
 dot is equivalent, on representations with nilpotent first KLR dot, to the sequencewise
 cyclotomic relations. This handles both additive and multiplicative choices of dot coordinates
 in the Brundan–Kleshchev comparison.
 
-The polynomial relation holds in the cyclotomic quotient. Conversely, together with a power
-relation making the first dot nilpotent, it presents that quotient.
+The polynomial relation holds in the cyclotomic quotient. Under the unit hypotheses above,
+it presents that quotient together with `y₁ ^ N = 0` for any `N ≥ ∑ c, Λ c`.
 
 ## References
 
@@ -37,45 +38,90 @@ open Polynomial
 open scoped BigOperators
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
+open BraidGroup
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {n : ℕ}
 
+private def affineDotFamily (r : Fin n) (a b : I → k) (i : Fin n → I) :
+    MvPolynomial (Fin n) k :=
+  MvPolynomial.C (a (i r)) + MvPolynomial.C (b (i r)) * MvPolynomial.X r
+
 /-- The dot with affine coordinate `a c + b c • y` on the sequences of colour `c` at `r`.
 The same expression also makes sense for nonunit slopes. -/
 def affineDot (P : Parameters A k) (r : Fin n) (a b : I → k) : QuiverHeckeAlgebra P n :=
-  ∑ i : Fin n → I, (algebraMap k _ (a (i r)) + b (i r) • y r) * e i
+  polynomialFamilyMap P n (affineDotFamily r a b)
+
+private theorem orderedProdEval_affineDotFamily (r : Fin n) (a b : I → k) (i : Fin n → I) :
+    orderedProdEval (y (P := P)) (affineDotFamily r a b i) =
+      algebraMap k _ (a (i r)) + b (i r) • y r := by
+  simp only [affineDotFamily, map_add, orderedProdEval_y_mul, orderedProdEval_C,
+    orderedProdEval_X, Algebra.smul_def]
 
 /-- The affine dot is the sum of its affine expressions on the sequence idempotents. -/
 theorem affineDot_def (r : Fin n) (a b : I → k) :
     affineDot P r a b =
-      ∑ i : Fin n → I, (algebraMap k _ (a (i r)) + b (i r) • y r) * e i := (rfl)
+      ∑ i : Fin n → I, (algebraMap k _ (a (i r)) + b (i r) • y r) * e i := by
+  simp only [affineDot, polynomialFamilyMap_apply, orderedProdEval_affineDotFamily]
 
 /-- The affine dot restricted to a sequence idempotent is the affine function of the ordinary dot
 for that sequence's colour. -/
 @[simp]
 theorem affineDot_mul_e (r : Fin n) (a b : I → k) (i : Fin n → I) :
     affineDot P r a b * e i = (algebraMap k _ (a (i r)) + b (i r) • y r) * e i := by
-  rw [affineDot, Finset.sum_mul, Finset.sum_eq_single i]
-  · simp [mul_assoc, e_mul_e]
-  · intro j _ hj
-    simp [mul_assoc, e_mul_e, hj]
-  · simp
+  rw [affineDot, polynomialFamilyMap_mul_e, orderedProdEval_affineDotFamily]
 
-private theorem aeval_affineDot_mul_e {B : Type*} [Ring B] [Algebra k B]
+/-- Affine dots commute with sequence idempotents. -/
+theorem commute_affineDot_e (r : Fin n) (a b : I → k) (i : Fin n → I) :
+    Commute (affineDot P r a b) (e i) :=
+  commute_polynomialFamilyMap_e _ i
+
+/-- Left multiplication by a sequence idempotent restricts the affine dot to that sequence. -/
+@[simp]
+theorem e_mul_affineDot (r : Fin n) (a b : I → k) (i : Fin n → I) :
+    e i * affineDot P r a b = (algebraMap k _ (a (i r)) + b (i r) • y r) * e i := by
+  rw [← (commute_affineDot_e r a b i).eq, affineDot_mul_e]
+
+/-- Affine dots commute with ordinary dots on every strand. -/
+theorem commute_affineDot_y (r s : Fin n) (a b : I → k) :
+    Commute (affineDot P r a b) (y s) :=
+  commute_polynomialFamilyMap_y _ s
+
+/-- Affine dots for arbitrary strands and coefficient families commute. -/
+theorem commute_affineDot_affineDot (r s : Fin n) (a b a' b' : I → k) :
+    Commute (affineDot P r a b) (affineDot P s a' b') :=
+  (Commute.all (affineDotFamily r a b) (affineDotFamily s a' b')).map (polynomialFamilyMap P n)
+
+/-- A crossing commutes with the affine dot on a strand disjoint from the crossing. -/
+theorem commute_psi_affineDot (s : Fin (n - 1)) (r : Fin n) (a b : I → k)
+    (h₀ : r ≠ strand s) (h₁ : r ≠ strandSucc s) :
+    Commute (psi s) (affineDot P r a b) := by
+  have hs := Equiv.swap_apply_of_ne_of_ne h₀ h₁
+  have hdem (i : Fin n → I) :
+      demazure k (strand_ne_strandSucc s) (affineDotFamily r a b i) = 0 := by
+    apply (demazure_eq_zero_iff _).mpr
+    simp [affineDotFamily, hs]
+  rw [commute_iff_eq, affineDot, psi_mul_polynomialFamilyMap]
+  simp only [hdem, ite_self, ← Pi.zero_def, map_zero, sub_zero]
+  congr 2
+  funext i
+  simp [affineDotFamily, hs]
+
+/-- On each sequence idempotent, a polynomial in the affine dot evaluates at the affine
+coordinate of that sequence's colour. This also holds after applying an algebra homomorphism. -/
+theorem aeval_affineDot_mul_e {B : Type*} [Ring B] [Algebra k B]
     (f : QuiverHeckeAlgebra P n →ₐ[k] B) (r : Fin n) (a b : I → k) (i : Fin n → I)
     (p : k[X]) :
     aeval (f (affineDot P r a b)) p * f (e i) =
       aeval (algebraMap k B (a (i r)) + b (i r) • f (y r)) p * f (e i) := by
-  have h : Commute (algebraMap k B (a (i r)) + b (i r) • f (y r)) (f (e i)) :=
-    Commute.add_left (Algebra.commutes _ _) (((commute_y_e r i).map f).smul_left _)
-  have hs : SemiconjBy (f (e i)) (algebraMap k B (a (i r)) + b (i r) • f (y r))
-      (f (affineDot P r a b)) := by
-    rw [SemiconjBy, ← h.eq, ← map_mul, affineDot_mul_e, map_mul, map_add, map_smul,
-      AlgHom.commutes]
-  have hp := (Polynomial.smeval_commute_left k p h).eq.symm
-  rw [← aeval_eq_smeval] at hp
-  simpa only [← aeval_eq_smeval, hp] using (hs.smeval_right p).eq.symm
+  let g := MvPolynomial.aevalOfCommute (R := k) (y (P := P) (n := n)) commute_y
+  rw [affineDot, aeval_algHom_apply, ← map_mul, aeval_algHom_apply,
+    polynomialFamilyMap_mul_e, ← aevalOfCommute_y]
+  have hcoord : aeval (affineDotFamily r a b) p i = aeval (affineDotFamily r a b i) p :=
+    (aeval_algHom_apply (Pi.evalAlgHom k _ i) (affineDotFamily r a b) p).symm
+  rw [hcoord, ← aeval_algHom_apply g, map_mul, ← aeval_algHom_apply f]
+  simp only [g, aevalOfCommute_y, orderedProdEval_affineDotFamily, map_add, AlgHom.commutes,
+    map_smul]
 
 private theorem aeval_prod_X_sub_C_pow_mul_e {B : Type*} [Ring B] [Algebra k B]
     (f : QuiverHeckeAlgebra P n →ₐ[k] B) (r : Fin n) (a b : I → k) (Λ : I → ℕ)
@@ -102,8 +148,8 @@ theorem aeval_affineDot_eq_zero_of_cyclotomicIdeal_le_ker {B : Type*} [Ring B] [
     smul_zero, mul_zero]
 
 /-- On a representation with nilpotent first dot, the Hecke polynomial in the first affine dot
-cuts out the cyclotomic relations when the slopes and the differences of distinct scalars
-are units. -/
+cuts out the cyclotomic relations if every slope `b c` is a unit and `a c - a d` is a unit
+for all distinct colours `c ≠ d`. -/
 theorem cyclotomicIdeal_le_ker_of_aeval_affineDot_eq_zero {B : Type*} [Ring B] [Algebra k B]
     (f : QuiverHeckeAlgebra P (n + 1) →ₐ[k] B) (a b : I → k) {Λ : I → ℕ}
     (ha : Pairwise fun c d ↦ IsUnit (a c - a d)) (hb : ∀ c, IsUnit (b c))
@@ -138,8 +184,9 @@ theorem _root_.TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.aeval_mkAlgHom_affineDot
   intro x hx
   exact (TwoSidedIdeal.mem_ker _).mpr ((CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff x).mpr hx)
 
-/-- On the first strand, the cyclotomic ideal is generated by the Hecke polynomial in the
-affine dot and any power of the ordinary dot with exponent at least the total weight. -/
+/-- If every slope `b c` is a unit and `a c - a d` is a unit for all distinct colours
+`c ≠ d`, the cyclotomic ideal is generated by the Hecke polynomial in the first affine dot
+and any power of the first ordinary dot with exponent at least the total weight. -/
 theorem cyclotomicIdeal_eq_span_aeval_affineDot
     (Λ : I → ℕ) (a b : I → k)
     (ha : Pairwise fun c d ↦ IsUnit (a c - a d)) (hb : ∀ c, IsUnit (b c))
