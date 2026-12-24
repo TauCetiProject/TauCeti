@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
@@ -37,10 +37,15 @@ contains all of `ℝ` when the `aᵢ` have no real accumulation point.
 
 ## Main results
 
+* `TauCeti.hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct`: the finite products converge
+  to `B` locally uniformly off the closure of the points `conj aᵢ`.
 * `TauCeti.differentiableOn_upperHalfPlaneBlaschkeProduct`: `B` is holomorphic off the closure of
   the points `conj aᵢ`.
-* `TauCeti.analyticOrderAt_upperHalfPlaneBlaschkeProduct`: the order of `B` at a point `z` is the
-  number of indices with `aᵢ = z`.
+* `TauCeti.analyticOrderAt_upperHalfPlaneBlaschkeProduct`: the order of `B` at a point `z` off
+  the closure of the points `conj aᵢ`, in particular at any `z` in `ℂ₊`, is the number of indices
+  with `aᵢ = z`.
+* `TauCeti.upperHalfPlaneBlaschkeProduct_eq_zero_iff`: off the closure of the points `conj aᵢ`,
+  `B` vanishes exactly at the points `aᵢ`.
 * `TauCeti.norm_upperHalfPlaneBlaschkeProduct_le_one`,
   `TauCeti.norm_upperHalfPlaneBlaschkeProduct_ofReal`: `|B| ≤ 1` on `ℂ₊`, and `|B| = 1` on `ℝ`.
 * `TauCeti.logDeriv_upperHalfPlaneBlaschkeProduct_ofReal`: at a real point `x` that is not an
@@ -179,11 +184,6 @@ theorem logDeriv_upperHalfPlaneBlaschkeFactor_ofReal (hl : 0 < l.im) (x : ℝ) :
   field_simp
   linear_combination h4
 
-private theorem norm_I_sub_conj (l : ℂ) : ‖I - conj l‖ = ‖l + I‖ := by
-  rw [← RCLike.norm_conj, map_sub, conj_conj, conj_I, ← norm_neg]
-  congr 1
-  ring
-
 /-- The distance of a normalized Blaschke factor from `1` at the point `i`. -/
 private theorem norm_one_sub_blaschkeFactor_I_le (hl : 0 < l.im) :
     ‖1 - upperHalfPlaneBlaschkeFactor l I‖ ≤ 4 * (l.im / ‖l + I‖ ^ 2) := by
@@ -275,14 +275,14 @@ theorem upperHalfPlaneBlaschkeProduct_of_isEmpty [IsEmpty ι] (a : ι → ℂ) :
   ext z
   simp [upperHalfPlaneBlaschkeProduct_def]
 
-/-- The closure of the conjugates of points of the upper half-plane lies in the closed lower
-half-plane. -/
-theorem notMem_closure_range_conj_of_im_pos (ha : ∀ i, 0 < (a i).im) (hz : 0 < z.im) :
+/-- The closure of the conjugates of points of the closed upper half-plane does not meet the open
+upper half-plane. -/
+theorem notMem_closure_range_conj_of_im_nonneg (ha : ∀ i, 0 ≤ (a i).im) (hz : 0 < z.im) :
     z ∉ closure (range fun i ↦ conj (a i)) := by
   intro h
   have hc : IsClosed {w : ℂ | w.im ≤ 0} := isClosed_le continuous_im continuous_const
   have := closure_minimal (t := {w : ℂ | w.im ≤ 0})
-    (range_subset_iff.2 fun i ↦ by simpa using (ha i).le) hc h
+    (range_subset_iff.2 fun i ↦ by simpa using ha i) hc h
   exact absurd hz (not_lt.2 this)
 
 /-- A Blaschke product is bounded by `1` on the upper half-plane. No Blaschke condition is needed:
@@ -336,6 +336,16 @@ private theorem differentiableOn_factor_sub_one (i : ι) :
   ((differentiableAt_upperHalfPlaneBlaschkeFactor fun h ↦
     hz (subset_closure ⟨i, h.symm⟩)).sub_const 1).differentiableWithinAt
 
+/-- **Locally uniform convergence of a Blaschke product** off the closure of its poles, in
+particular on the upper half-plane. -/
+theorem hasProdLocallyUniformlyOn_upperHalfPlaneBlaschkeProduct :
+    HasProdLocallyUniformlyOn (fun i z ↦ upperHalfPlaneBlaschkeFactor (a i) z)
+      (upperHalfPlaneBlaschkeProduct a) (closure (range fun i ↦ conj (a i)))ᶜ := by
+  simpa [funext (upperHalfPlaneBlaschkeProduct_def a)] using
+    hasProdLocallyUniformlyOn_one_add_of_forall_isCompact isClosed_closure.isOpen_compl
+      (fun _ ↦ summableUniformlyOn_norm_factor_sub_one ha hs)
+      fun i ↦ (differentiableOn_factor_sub_one i).continuousOn
+
 /-- **Convergence of a Blaschke product** off the closure of its poles. -/
 theorem hasProd_upperHalfPlaneBlaschkeProduct (hz : z ∉ closure (range fun i ↦ conj (a i))) :
     HasProd (fun i ↦ upperHalfPlaneBlaschkeFactor (a i) z) (upperHalfPlaneBlaschkeProduct a z) := by
@@ -377,6 +387,18 @@ theorem analyticOrderAt_upperHalfPlaneBlaschkeProduct
     hfin.encard_eq_coe_toFinset_card, Finset.sum_congr rfl fun i hi ↦
       ite_eq_left (by simpa using hi)]
   simp
+
+/-- A Blaschke product vanishes, off the closure of its poles, exactly at the points `aᵢ`. -/
+theorem upperHalfPlaneBlaschkeProduct_eq_zero_iff
+    (hz : z ∉ closure (range fun i ↦ conj (a i))) :
+    upperHalfPlaneBlaschkeProduct a z = 0 ↔ ∃ i, a i = z := by
+  have hB : AnalyticAt ℂ (upperHalfPlaneBlaschkeProduct a) z :=
+    (differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).analyticAt
+      (isClosed_closure.isOpen_compl.mem_nhds hz)
+  rw [← not_iff_not, ← ne_eq, ← hB.analyticOrderAt_eq_zero,
+    analyticOrderAt_upperHalfPlaneBlaschkeProduct ha hs hz, encard_eq_zero,
+    eq_empty_iff_forall_notMem, not_exists]
+  rfl
 
 /-- **The logarithmic derivative of a Blaschke product on the real line**:
 `B'(x) / B(x) = i ∑ 2 Im aᵢ / |x - aᵢ|²` at each real `x` off the closure of the poles. -/
