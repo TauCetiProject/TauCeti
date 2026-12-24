@@ -55,10 +55,10 @@ the brackets of the coordinates vanish when both pole orders are high, and also 
 is fixed and the pole order of the other is high. -/
 structure HasPolarDecay (π : PoissonBracket k (MvPolynomial (ι × ℤ) k)) : Prop where
   /-- In every stage, two coordinates of high pole order have zero bracket. -/
-  exists_forall_forall (N : ℕ) : ∃ M : ℕ, ∀ p q : ι × ℤ, p.2 < -(M : ℤ) → q.2 < -(M : ℤ) →
+  exists_proj_X_X_eq_zero (N : ℕ) : ∃ M : ℕ, ∀ p q : ι × ℤ, p.2 < -(M : ℤ) → q.2 < -(M : ℤ) →
     proj N (ofMvPolynomial ι k (π (X p) (X q))) = 0
   /-- In every stage, a fixed coordinate has zero bracket with those of high pole order. -/
-  exists_forall (p : ι × ℤ) (N : ℕ) : ∃ M : ℕ, ∀ q : ι × ℤ, q.2 < -(M : ℤ) →
+  exists_proj_X_eq_zero (p : ι × ℤ) (N : ℕ) : ∃ M : ℕ, ∀ q : ι × ℤ, q.2 < -(M : ℤ) →
     proj N (ofMvPolynomial ι k (π (X p) (X q))) = 0
 
 /-- A derivation of the polynomial algebra which sends the coordinates of pole order above `M` to
@@ -84,7 +84,7 @@ include hπ
 theorem exists_proj_apply_apply_eq_zero (N : ℕ) : ∃ M : ℕ, ∀ f g : MvPolynomial (ι × ℤ) k,
     proj M (ofMvPolynomial ι k f) = 0 → proj M (ofMvPolynomial ι k g) = 0 →
       proj N (ofMvPolynomial ι k (π f g)) = 0 := by
-  obtain ⟨M, hM⟩ := hπ.exists_forall_forall N
+  obtain ⟨M, hM⟩ := hπ.exists_proj_X_X_eq_zero N
   refine ⟨max M N, fun f g hf hg ↦ ?_⟩
   refine proj_derivation_eq_zero (le_max_right M N) (π f) (fun q hq ↦ ?_) hg
   rw [← π.apply_skew, map_neg, map_neg, neg_eq_zero]
@@ -106,7 +106,7 @@ theorem exists_proj_apply_eq_zero (f : MvPolynomial (ι × ℤ) k) (N : ℕ) :
         h₂ g (proj_eq_zero_of_le (le_max_right _ _) hg)]⟩
   | mul_X f p hf =>
     obtain ⟨M₁, h₁⟩ := hf
-    obtain ⟨M₂, h₂⟩ := hπ.exists_forall p N
+    obtain ⟨M₂, h₂⟩ := hπ.exists_proj_X_eq_zero p N
     refine ⟨max M₁ (max M₂ N), fun g hg ↦ ?_⟩
     have h := proj_derivation_eq_zero (N := N) (by omega) (π (X p))
       (fun q hq ↦ h₂ q (by omega)) hg

@@ -250,9 +250,9 @@ private theorem proj_polynomialAffinePoisson_X_X {N : ℕ} {p q : ι × ℤ}
 
 private theorem hasPolarDecay_polynomialAffinePoisson :
     HasPolarDecay (polynomialAffinePoisson b hκ hκs) where
-  exists_forall_forall N := ⟨N + 1, fun p q hp hq ↦
+  exists_proj_X_X_eq_zero N := ⟨N + 1, fun p q hp hq ↦
     proj_polynomialAffinePoisson_X_X b hκ hκs (by push_cast at hp hq; omega)⟩
-  exists_forall p N := ⟨(N + 2 + p.2).toNat, fun q hq ↦
+  exists_proj_X_eq_zero p N := ⟨(N + 2 + p.2).toNat, fun q hq ↦
     proj_polynomialAffinePoisson_X_X b hκ hκs (by omega)⟩
 
 /-- **The affine Poisson bracket** of an invariant symmetric form `κ` on the coordinate algebra of
