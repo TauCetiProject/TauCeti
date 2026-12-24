@@ -54,6 +54,8 @@ it is also zero for a measure that is not finite, whose characteristic function 
   `MeasureTheory.Measure.abs_measureReal_Icc_sub_integral_charFunDensity_le`: the mass of a set as
   an integral of the inversion density, and the comparison of the masses of an interval with the
   integral of another inversion density.
+* `MeasureTheory.Measure.charFunDensity_of_not_absolutelyContinuous`: the inversion density of a
+  measure that is not absolutely continuous with respect to Lebesgue measure is zero.
 * `MeasureTheory.Measure.charFunDensity_nonneg`, `MeasureTheory.Measure.continuous_charFunDensity`
   and `MeasureTheory.Measure.charFunDensity_le`: nonnegativity, continuity and the uniform bound.
 * `MeasureTheory.Measure.tendsto_charFunDensity_cocompact` and
@@ -276,5 +278,17 @@ theorem abs_measureReal_Icc_sub_integral_charFunDensity_le [IsFiniteMeasure μ] 
     ← abs_of_nonneg (sub_nonneg.2 huv)]
   exact intervalIntegral.norm_integral_le_of_norm_le_const fun x _ ↦
     abs_charFunDensity_sub_le hμ hμ' x
+
+/-- The inversion density of a measure that is not absolutely continuous with respect to Lebesgue
+measure vanishes. If the measure is finite, its characteristic function is not integrable, since
+otherwise the inversion theorem would give it a density; if it is not finite, its characteristic
+function and its inversion density are zero by convention. -/
+@[simp]
+theorem charFunDensity_of_not_absolutelyContinuous (hμ : ¬ μ ≪ volume) : charFunDensity μ = 0 := by
+  by_cases hfin : IsFiniteMeasure μ
+  · refine funext (charFunDensity_of_not_integrable fun h ↦ hμ ?_)
+    rw [eq_withDensity_charFunDensity h]
+    exact withDensity_absolutelyContinuous _ _
+  · exact charFunDensity_of_not_isFiniteMeasure hfin
 
 end MeasureTheory.Measure
