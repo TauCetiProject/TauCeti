@@ -83,6 +83,28 @@ private theorem conj_inl_left_of_one {N : Type*} [Group N] (g : N)
     (MulAut.conj (SemidirectProduct.inl g) y).left = g * y.left * g⁻¹ := by
   simp
 
+/-- The matrix of the normal coordinate is natural in the value algebra. -/
+private theorem pointsMulEquiv_points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
+    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R) :
+    pointsMulEquiv d
+        ((points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map f y).left =
+      Matrix.GeneralLinearGroup.map (f.hom : R →+* S) (pointsMulEquiv d y.left) :=
+  -- A term, because `rw` cannot see that the objects of `points` are semidirect products.
+  (congrArg (pointsMulEquiv d) (points_map_left f y)).trans
+    (pointsMulEquiv_mapValue d f.hom y.left)
+
+/-- Conjugation by a point of the normal factor conjugates the matrix of the normal coordinate. -/
+private theorem pointsMulEquiv_conj_inl_left {R : CommAlgCat.{a} k}
+    (g : (pointsFunctor (H := coordinateHopfAlgebra k d)).obj R)
+    (y : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).obj R) :
+    pointsMulEquiv d (MulAut.conj (SemidirectProduct.inl g) y).left =
+      pointsMulEquiv d g * pointsMulEquiv d y.left * (pointsMulEquiv d g)⁻¹ := by
+  -- `refine`, because `y` belongs to the semidirect product only after unfolding the `GrpCat`
+  -- carrier of `points`.
+  refine (congrArg (pointsMulEquiv d) (conj_inl_left_of_one g y)).trans ?_
+  exact (map_mul (pointsMulEquiv d) _ _).trans
+    (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _))
+
 /-- The trace of the matrix of a point of `GL_d ⋊ Q`, as an invariant function on `1`-tuples. The
 group `Q` acts trivially. -/
 def traceInvariant :
@@ -91,12 +113,9 @@ def traceInvariant :
     refine mem_invariants.mpr ⟨fun {R S} f x ↦ ?_, fun R g x ↦ ?_⟩
     · refine (AddMonoidHom.map_trace f.hom _).trans (congrArg Matrix.trace ?_)
       exact (Matrix.GeneralLinearGroup.val_map_apply _ _).symm.trans
-        (congrArg Units.val ((pointsMulEquiv_mapValue d f.hom (x 0).left).symm.trans
-          (congrArg (pointsMulEquiv d) (points_map_left f (x 0)).symm)))
-    · refine (congrArg (fun y ↦ (pointsMulEquiv d y).val.trace)
-        (conj_inl_left_of_one g (x 0))).trans ?_
-      refine (congrArg (fun y : GL (Fin d) R ↦ y.val.trace) ((map_mul (pointsMulEquiv d) _ _).trans
-        (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))).trans ?_
+        (congrArg Units.val (pointsMulEquiv_points_map_left hφ f (x 0)).symm)
+    · refine (congrArg (fun y : GL (Fin d) R ↦ y.val.trace)
+        (pointsMulEquiv_conj_inl_left hφ g (x 0))).trans ?_
       exact Matrix.trace_units_conj _ _⟩
 
 @[simp]
@@ -127,6 +146,7 @@ theorem wordTrace_apply (w : FreeGroup (Fin n)) (R : CommAlgCat.{a} k)
     (pointsMulEquiv d).toMonoidHom.comp
       ((MonoidHom.fst _ Q).comp SemidirectProduct.mulEquivProd.toMonoidHom)
   rw [wordTrace_def, substitute_apply]
+  -- `exact`, because the tuple belongs to the semidirect product only after unfolding `obj R`.
   exact congrArg (fun g ↦ g.val.trace) (FreeGroup.hom_map_lift l x w)
 
 /-- The class of the trace of the word `w` at `γ` is the class of the trace at the value of `w`
@@ -146,15 +166,8 @@ private theorem map_pointsMulEquiv_eq_conj {R : CommAlgCat.{a} k} {θ : R ⟶ R}
     (h : (points (pointsFunctor (H := coordinateHopfAlgebra k d)) (fun _ ↦ 1) hφ).map θ y =
       MulAut.conj (SemidirectProduct.inl p) y) :
     Matrix.GeneralLinearGroup.map (θ.hom : R →+* R) (pointsMulEquiv d y.left) =
-      pointsMulEquiv d p * pointsMulEquiv d y.left * (pointsMulEquiv d p)⁻¹ :=
-  (pointsMulEquiv_mapValue d θ.hom y.left).symm.trans <|
-    (congrArg (pointsMulEquiv d)
-      ((points_map_left θ y).symm.trans (congrArg SemidirectProduct.left h))).trans <|
-      (by
-        refine (congrArg (pointsMulEquiv d)
-          (conj_inl_left_of_one p y)).trans ?_
-        exact (map_mul (pointsMulEquiv d) _ _).trans
-          (congrArg₂ (· * ·) (map_mul _ _ _) (map_inv _ _)))
+      pointsMulEquiv d p * pointsMulEquiv d y.left * (pointsMulEquiv d p)⁻¹ := by
+  rw [← pointsMulEquiv_points_map_left hφ θ y, h, pointsMulEquiv_conj_inl_left]
 
 end Trace
 
@@ -233,12 +246,13 @@ theorem exists_mem_adjoin_range_wordTrace_eq
     · refine MonoidHom.map_eq_conj_of_forall_of ((Units.coeHom _).comp (FreeGroup.lift X))
         FreeGroup.of FreeGroup.ext_hom ((θ g).hom : A →+* A) (algebraMap ℚ A) g (fun l ↦ ?_) w
       rw [MonoidHom.comp_apply, FreeGroup.lift_apply_of, Units.coeHom_apply]
-      refine (Matrix.GeneralLinearGroup.val_map_apply _ _).symm.trans
-        ((congrArg Units.val (map_pointsMulEquiv_eq_conj (congrFun (hθ g) l))).trans ?_)
+      rw [← Matrix.GeneralLinearGroup.val_map_apply,
+        map_pointsMulEquiv_eq_conj (congrFun (hθ g) l)]
       simp only [p, c, X, MulEquiv.apply_symm_apply, Units.val_mul, ← map_inv, inv_inv,
         Matrix.GeneralLinearGroup.val_map_apply]
     · exact ⟨_, Algebra.subset_adjoin ⟨w, rfl⟩, wordTrace_apply hφ w A t⟩
-    · exact ((mem_invariants.mp f.property).1 (θ g) t).trans
+    · -- `exact`, because `ev f` is the value of `f` at `t` only after unfolding `ev`.
+      exact ((mem_invariants.mp f.property).1 (θ g) t).trans
         ((congrArg (f.val A) (hθ g)).trans ((mem_invariants.mp f.property).2 A (p g) t))
   obtain ⟨h, hh, e⟩ := hm
   exact ⟨h, hh, fun R x hx ↦ eq_of_genericTuple_eq (mem_invariants.mp f.property).1

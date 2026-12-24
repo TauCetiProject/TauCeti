@@ -77,9 +77,9 @@ image of its normal coordinate. -/
 theorem points_map_left {R S : CommAlgCat.{a} k} (f : R ⟶ S)
     (y : (points (pointsFunctor (H := H)) φ hφ).obj R) :
     ((points (pointsFunctor (H := H)) φ hφ).map f y).left = AlgHom.mapValue f.hom y.left := by
-  refine (congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)).trans ?_
-  rw [HopfAlgebra.pointsFunctor_map]
-  exact (HopfAlgebra.mapPoints_apply _ _).trans (AlgHom.mapValue_apply _ _).symm
+  -- A term, because `rw` cannot see through the `GrpCat` carrier of `points`.
+  exact (congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)).trans
+    (HopfAlgebra.pointsFunctor_map_eq_mapValue f y.left)
 
 /-- Each tuple is the image of the generic tuple with the same component in `Q`. -/
 theorem exists_map_genericTuple_eq {R : CommAlgCat.{a} k} {s : ι → Q}
