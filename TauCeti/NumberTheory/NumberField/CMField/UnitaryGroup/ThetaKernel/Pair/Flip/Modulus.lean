@@ -100,7 +100,7 @@ theorem pairFlip_map_dataHeisenbergRep_neg_projectPlaces (w : n' × n → integr
     push_cast
     linear_combination (-(indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
       ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (w p : 𝔸ᶠ[E]))) * h
-  rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum hc]
+  rw [hy, ← CoordChange.equiv_finVec, CoordChange.map_dataHeisenbergRep, CoordChange.map_dataVacuum]
 
 end TauCeti.WeilData
 

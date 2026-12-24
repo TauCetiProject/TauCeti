@@ -27,7 +27,7 @@ For a conjugation-free modulus `𝔪`, a generator `t` of `𝔪` (`Modulus.gener
 generator `z = t / conj t` (`Modulus.unitaryGenerator`), equal to `t` above the support of `𝔪`.
 With the flip scalar `f = (conj α / α) z⁻¹` of rank one (`TauCeti.WeilData.lineFlipScalar`), the
 kernels modulo `𝔪` of `(L_r, S)` at `(k, h)` and of `(S, L_{-r})` at `(h, k f)` are related by a
-discrete Fourier transform, for any characters `b` and `a′`
+sum over residues against some additive character `ψ` of `R_𝔪`, for any characters `b` and `a′`
 (`TauCeti.WeilData.exists_modKernel_line_eq_mul_modKernel_line`).
 
 ## Main results
@@ -109,7 +109,7 @@ to a unit `ν` of `Ô` with `conj ν · ν = -1`, and `S` a space of signs `s` a
 functionals `θ` of `Hom(L_r, S)` and `θ′` of `Hom(S, L_{-r})`, characters `b`, `a′` and
 `k ∈ G_f(1)`, there are an additive character `ψ` of `R_𝔪 = Ô / 𝔪 Ô` and `C` with
 `|C|² · #(R_𝔪^n) = 1` such that `θ^𝔪_{1,b}[Ψ, P](k, h) = C θ′^𝔪_{a′,υ₁}[Ψ̂, P′](h, k f)` for all
-`Ψ`, `P` and `h`, where `Ψ̂(y) = Σ_x Ψ(x) ψ(y · x)`, `P′` is the signed transpose of `P` and `f` is
+`Ψ`, `P` and `h`, where `Ψ̂(y) = Σ_x Ψ(x) ψ(y · xᵀ)`, `P′` is the signed transpose of `P` and `f` is
 the flip scalar `lineFlipScalar` of `𝔪`. -/
 theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
     (S : FramedHermitianSpace E s)
