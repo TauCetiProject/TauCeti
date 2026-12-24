@@ -359,7 +359,8 @@ theorem valuation_w_sub_lt_one {a b : F} (hab : (curve u).Nonsingular a b)
     ((curve u).pointEquivDegreeOnePlace (.some a b hab)).val.valuation
       ((w u : (curve u).FunctionField) -
         algebraMap F _ ((u * (a + 1) - b) / (u * (a + 1) + b))) < 1 :=
-  valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ hab (C (C u) * (C X + 1) - Y) (C (C u) * (C X + 1) + Y)
+  valuation_pointEquivDegreeOnePlace_some_sub_lt_one _ hab
+    (C (C u) * (C X + 1) - Y) (C (C u) * (C X + 1) + Y)
     (by simp only [coe_w, map_sub, map_add, map_mul, map_one, ← genericX_def, ← genericY_def,
       algebraMap_mk_C_C])
     (by simpa [evalEval_C] using hb) (by simp [evalEval_C, hb])

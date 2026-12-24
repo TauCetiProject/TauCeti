@@ -53,7 +53,8 @@ the normalized adic place of the maximal ideal `(X - x, Y - y)`.
   equality of sets.
 * `TauCeti.Place.degree_infinity`: the place at infinity has degree one.
 * `WeierstrassCurve.Affine.valuation_pointEquivDegreeOnePlace_some_sub_lt_one`: the value at a
-  rational point of a quotient of polynomials in `x` and `y` whose denominator does not vanish there.
+  rational point of a quotient of polynomials in `x` and `y` whose denominator does not vanish
+  there.
 * `WeierstrassCurve.Affine.coeff_ofPoint_pointEquivDegreeOnePlace`: the coefficient of the divisor
   `(P)` at the place of `R`, for points `P` and `R`.
 
