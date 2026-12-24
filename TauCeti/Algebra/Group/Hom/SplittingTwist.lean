@@ -26,7 +26,10 @@ only if `res χ = res υ ^ k` (`MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq
 `n` to parity (`MonoidHom.map_mul_pow_div_two_mul_inv_pow_eq_ite`), and in a commutative target `G`
 the twisted images are multiplicative and invert via `ν ↦ ν⁻¹ * u ^ k`
 (`MonoidHom.map_mul_mul_inv_pow_add`, `MonoidHom.map_inv_mul_pow_mul_inv_pow_eq_inv`,
-`MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite`).
+`MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite`), and for injective `b` and even
+`k + l` the twisted images of `ν` at rank `k` and `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly
+when `ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`
+(`MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff`).
 
 ## Provenance
 
@@ -35,7 +38,11 @@ Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/Splitting
 `New.AutChar.spaceChar_eq_iff`, `New.HeckeChar.isSplitting_iff`, `New.AutChar.spaceChar_mul`,
 `New.AutChar.spaceChar_inv_mul_upsilonU1_pow`, `New.AutChar.spaceChar_add_two_mul`,
 `New.AutChar.spaceChar_stdChar`, `New.AutChar.spaceChar_rankTwist_eq_ite`, and
-`New.AutChar.inv_spaceChar_rankTwist_inv`.
+`New.AutChar.inv_spaceChar_rankTwist_inv`. The criterion for a product of twisted images to be
+`(b μ)⁻¹` is adapted from `New.Exchange.spaceChar_mul_spaceChar_eq_iff` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -131,6 +138,16 @@ theorem inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite {u : U} {υ : G} (hu : b 
   split_ifs
   · rw [inv_inv]
   · rw [mul_inv, inv_inv, inv_inv]
+
+/-- If `b` is injective, `b u = υ ^ 2` and `k + l` is even, then the twisted images of `ν` at rank
+`k` and of `ν'` at rank `l` multiply to `(b μ)⁻¹` exactly when
+`ν * ν' = μ⁻¹ * u ^ ((k + l) / 2)`. -/
+theorem map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff (hb : Function.Injective b) {u : U} {υ : G}
+    (hu : b u = υ ^ 2) (ν ν' μ : U) {k l : ℕ} (hkl : Even (k + l)) :
+    (b ν * υ⁻¹ ^ k) * (b ν' * υ⁻¹ ^ l) = (b μ)⁻¹ ↔ ν * ν' = μ⁻¹ * u ^ ((k + l) / 2) := by
+  have h := map_mul_pow_div_two_mul_inv_pow_eq_ite b hu μ⁻¹ (k + l)
+  rw [ite_eq_left hkl, map_inv] at h
+  rw [← map_mul_mul_inv_pow_add, ← h, mul_left_inj, hb.eq_iff]
 
 end CommGroupTarget
 

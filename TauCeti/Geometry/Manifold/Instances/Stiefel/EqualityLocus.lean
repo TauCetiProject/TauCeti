@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.CalibratedFrame
-public import TauCeti.Topology.Grassmannian.Oriented.InnerProductSpace
+public import TauCeti.Topology.Grassmannian.Oriented.AlternatingMap
 import TauCeti.Geometry.Manifold.Instances.Stiefel.CalibratedFrame
 
 /-!
@@ -39,6 +39,8 @@ the span of `e` with the orientation of `e`.
 
 * `ContinuousAlternatingMap.ofStiefel_mem_equalityLocus_iff`: the oriented span of an orthonormal
   frame `v` is an equality plane of `φ` exactly when `φ v = 1`.
+* `ContinuousAlternatingMap.equalityLocus_eq_preimage_orientedValue`: in positive degree, the
+  equality planes are the oriented planes on which the value of `φ` is one.
 * `ContinuousAlternatingMap.isClosed_equalityLocus` and
   `ContinuousAlternatingMap.isCompact_equalityLocus`: the equality locus is closed, and compact in
   finite dimension.
@@ -75,12 +77,6 @@ theorem mem_equalityLocus_iff :
     p ∈ φ.equalityLocus ↔ ∃ v : stiefel E k, φ v = 1 ∧ ofStiefel v = p :=
   Iff.rfl
 
-/-- A form takes the same value on two orthonormal frames spanning the same oriented plane. -/
-theorem apply_eq_apply_of_ofStiefel_eq (φ : E [⋀^Fin k]→L[ℝ] ℝ) {v w : stiefel E k}
-    (h : ofStiefel w = ofStiefel v) : φ w = φ v := by
-  simpa using congr(alternatingMapLinearEquiv φ.toAlternatingMap
-    $(ofStiefel_eq_ofStiefel_iff_ιMulti_eq.1 h))
-
 /-- The oriented span of an orthonormal frame `v` is an equality plane of `φ` exactly when
 `φ v = 1`. -/
 @[simp]
@@ -94,6 +90,14 @@ theorem ofStiefel_mem_equalityLocus_iff_isCalibratedFrame {v : stiefel E k} :
     ofStiefel v ∈ φ.equalityLocus ↔ φ.IsCalibratedFrame v := by
   rw [ofStiefel_mem_equalityLocus_iff, isCalibratedFrame_iff,
     and_iff_right (mem_stiefel_iff.1 v.property)]
+
+/-- In positive degree, the equality locus is the set of oriented planes on which the value of
+the form is one. -/
+theorem equalityLocus_eq_preimage_orientedValue [NeZero k] (φ : E [⋀^Fin k]→L[ℝ] ℝ) :
+    φ.equalityLocus = φ.orientedValue ⁻¹' {1} := by
+  ext p
+  obtain ⟨v, rfl⟩ := ofStiefel_surjective p
+  simp
 
 /-- The equality locus is the image of the orthonormal frames on which the form is one. -/
 theorem equalityLocus_eq_image (φ : E [⋀^Fin k]→L[ℝ] ℝ) :

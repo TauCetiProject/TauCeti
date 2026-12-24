@@ -39,8 +39,9 @@ needs nothing beyond the definition of `gaussianReal`.
   form `e^{x²/2} √(2π) = (gaussianPDFReal 0 1 x)⁻¹`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
   `gaussianPDFReal m v x = φ ((x - m) / √v) / √v` with `φ = gaussianPDFReal 0 1`.
-* `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: the density of `N(m, c² v)` at `x`
-  is `gaussianPDFReal 0 v ((x - m) / c) / |c|`.
+* `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: `gaussianPDFReal m (c² v) x` is
+  `gaussianPDFReal 0 v ((x - m) / c) / |c|`; `gaussianPDFReal_zero_toNNReal_sq_mul_mul` is
+  its centred form at `c x`, with a real parameter `v`. At `v = 0` both sides are `0`.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
   reflection `gaussianPDFReal m v (-x) = gaussianPDFReal (-m) v x` and evenness at zero mean.
 * `TauCeti.Probability.antitoneOn_gaussianPDFReal` — the density decreases to the right of the
@@ -137,6 +138,16 @@ theorem gaussianPDFReal_mk_sq_mul {c : ℝ} (hc : c ≠ 0) (m : ℝ) (v : ℝ≥
       gaussianPDFReal 0 v ((x - m) / c) / |c| := by
   rw [div_eq_inv_mul (x - m), gaussianPDFReal_inv_mul hc, gaussianPDFReal_sub]
   simp [abs_ne_zero.2 hc]
+
+/-- Rescaling `gaussianPDFReal` at mean `0` by `c > 0`: its value at `c x` for the parameter `c² v`
+is `c⁻¹` times its value at `x` for the parameter `v`, both parameters being truncated at `0`. For
+`v > 0` these are the densities of `N(0, c² v)` and `N(0, v)`; for `v ≤ 0` both sides are `0`. -/
+theorem gaussianPDFReal_zero_toNNReal_sq_mul_mul {c : ℝ} (hc : 0 < c) (v x : ℝ) :
+    gaussianPDFReal 0 (c ^ 2 * v).toNNReal (c * x) = c⁻¹ * gaussianPDFReal 0 v.toNNReal x := by
+  have hv : (c ^ 2 * v).toNNReal = .mk (c ^ 2) (sq_nonneg c) * v.toNNReal := by
+    rw [Real.toNNReal_mul (sq_nonneg c), Real.toNNReal_of_nonneg (sq_nonneg c)]
+  rw [hv, gaussianPDFReal_mk_sq_mul hc.ne']
+  simp [abs_of_pos hc, hc.ne', div_eq_inv_mul]
 
 /-- Negating the argument of `gaussianPDFReal` negates the mean parameter. -/
 theorem gaussianPDFReal_neg (m : ℝ) (v : ℝ≥0) (x : ℝ) :
@@ -253,6 +264,13 @@ theorem integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul {E : Type*}
     MeasureTheory.integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF μ v)
       (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top)]
   simp only [toReal_gaussianPDF]
+
+/-- The first moment of the Gaussian density at positive variance is its mean. -/
+theorem integral_mul_gaussianPDFReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    ∫ x, x * gaussianPDFReal μ v x = μ := by
+  have h := integral_id_gaussianReal (μ := μ) (v := v)
+  rw [integral_gaussianReal_eq_integral_smul hv] at h
+  simpa only [smul_eq_mul, mul_comm (gaussianPDFReal μ v _)] using h
 
 /-- At positive variance, a set integral against `gaussianReal μ v` is the Lebesgue set integral
 of the function weighted by the Gaussian density: the set-integral form of Mathlib's

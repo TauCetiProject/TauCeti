@@ -54,6 +54,9 @@ morphism between them.
   `TauCeti.CrossedModule.map_continuousBoundary_map`, `TauCeti.CrossedModule.H1.map_ofH1`: the
   induced maps commute with the maps `Hᴳ → H⁰(G, T → H)`, `H⁰(G, T → H) → H¹(G, T)`,
   `H¹(G, T) → H¹(G, H)` and `H¹(G, H) → H¹(G, T → H)`.
+* `TauCeti.CrossedModule.OneCocycle.map_twist`, `TauCeti.CrossedModule.OneCocycle.map_gauge`: the
+  map induced on `1`-cocycles sends the twist by `a` to the twist by `f.right a`, and the gauge by
+  `v` to the gauge by `f.left ∘ v ∘ ψ`.
 
 ## References
 
@@ -248,6 +251,26 @@ module. -/
 theorem map_ofCocycle (c : Cocycle G H) :
     map ψ f hl hr hc (ofCocycle c) = ofCocycle (c.map ψ ⟨f.right, hc⟩ hr) := by
   ext <;> simp
+
+/-- A compatible pair sends the twist of a `1`-cocycle by `a` to the twist of its image by
+`f.right a`. -/
+@[simp]
+theorem map_twist [DiscreteTopology T'] [M.IsEquivariant G] [M'.IsEquivariant G'] [ContinuousMul H]
+    [ContinuousSMul G H] [ContinuousMul H'] [ContinuousSMul G' H'] (z : OneCocycle G M) (a : H) :
+    (z.twist a).map ψ f hl hr hc = (z.map ψ f hl hr hc).twist (f.right a) := by
+  ext <;> simp [hr]
+
+/-- A compatible pair sends the gauge of a `1`-cocycle by `v` to the gauge of its image by
+`f.left ∘ v ∘ ψ`. -/
+@[simp]
+theorem map_gauge [DiscreteTopology T'] [M.IsEquivariant G] [M'.IsEquivariant G'] [ContinuousMul H]
+    [ContinuousSMul G T] [ContinuousMul G] [ContinuousMul H'] [ContinuousSMul G' T']
+    [ContinuousMul G'] (hM : Continuous fun q : H × T ↦ M.act q.1 q.2)
+    (hM' : Continuous fun q : H' × T' ↦ M'.act q.1 q.2) (z : OneCocycle G M) (v : C(G, T)) :
+    (z.gauge hM v).map ψ f hl hr hc =
+      (z.map ψ f hl hr hc).gauge hM' ⟨fun g ↦ f.left (v (ψ g)),
+        continuous_of_discreteTopology.comp (v.continuous.comp ψ.continuous)⟩ := by
+  ext <;> simp [hl]
 
 /-- The identity pair induces the identity on `1`-cocycles. -/
 @[simp]

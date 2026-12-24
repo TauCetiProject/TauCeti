@@ -116,7 +116,59 @@ instance : Group (Isometry L L) where
 
 theorem one_def : (1 : Isometry L L) = refl L := (rfl)
 
+@[simp] theorem carrierEquiv_one_apply (x : L) : (1 : Isometry L L).carrierEquiv x = x := by
+  rw [one_def, carrierEquiv_refl, LinearEquiv.refl_apply]
+
 theorem mul_def (f g : Isometry L L) : f * g = g.trans f := (rfl)
+
+@[simp]
+theorem carrierEquiv_mul_apply (f g : Isometry L L) (x : L) :
+    (f * g).carrierEquiv x = f.carrierEquiv (g.carrierEquiv x) := by
+  rw [mul_def, carrierEquiv_trans, LinearEquiv.trans_apply]
+
+/-- Products preserve the property of moving every vector by an element of `P`. -/
+theorem carrierEquiv_mul_sub_mem {P : Submodule ℤ L} {f g : Isometry L L}
+    (hf : ∀ x, f.carrierEquiv x - x ∈ P) (hg : ∀ x, g.carrierEquiv x - x ∈ P) (x : L) :
+    (f * g).carrierEquiv x - x ∈ P := by
+  rw [carrierEquiv_mul_apply, ← sub_add_sub_cancel _ (g.carrierEquiv x) x]
+  exact P.add_mem (hf _) (hg x)
+
+/-- The submonoid of isometries acting trivially modulo a submodule. -/
+def trivialMod (P : Submodule ℤ L) : Submonoid (Isometry L L) where
+  carrier := {f | ∀ x, f.carrierEquiv x - x ∈ P}
+  one_mem' := fun x ↦ by simp
+  mul_mem' := fun hf hg ↦ carrierEquiv_mul_sub_mem hf hg
+
+@[simp] theorem mem_trivialMod {P : Submodule ℤ L} {f : Isometry L L} :
+    f ∈ trivialMod P ↔ ∀ x, f.carrierEquiv x - x ∈ P := Iff.rfl
+
+/-- A product moves each vector into the same coset if each factor does. -/
+theorem carrierEquiv_prod_sub_mem {P : Submodule ℤ L} {l : List (Isometry L L)}
+    (h : ∀ f ∈ l, ∀ x, f.carrierEquiv x - x ∈ P) (x : L) :
+    l.prod.carrierEquiv x - x ∈ P :=
+  mem_trivialMod.mp ((trivialMod P).list_prod_mem fun f hf ↦ mem_trivialMod.mpr (h f hf)) x
+
+/-- Powers preserve the property of moving every vector by an element of `P`. -/
+theorem carrierEquiv_pow_sub_mem {P : Submodule ℤ L} {f : Isometry L L}
+    (hf : ∀ x, f.carrierEquiv x - x ∈ P) (m : ℕ) (x : L) :
+    (f ^ m).carrierEquiv x - x ∈ P :=
+  mem_trivialMod.mp ((trivialMod P).pow_mem (mem_trivialMod.mpr hf) m) x
+
+/-- A product fixes a vector fixed by every factor. -/
+theorem carrierEquiv_prod_apply_of_forall_eq {l : List (Isometry L L)} {x : L}
+    (h : ∀ f ∈ l, f.carrierEquiv x = x) : l.prod.carrierEquiv x = x := by
+  induction l with
+  | nil => simp
+  | cons f l ih =>
+    rw [List.prod_cons, carrierEquiv_mul_apply, ih (fun g hg ↦ h g (List.mem_cons_of_mem _ hg))]
+    exact h f List.mem_cons_self
+
+/-- Powers preserve a fixed vector. -/
+theorem carrierEquiv_pow_apply_of_eq {f : Isometry L L} {x : L}
+    (h : f.carrierEquiv x = x) (m : ℕ) : (f ^ m).carrierEquiv x = x := by
+  induction m with
+  | zero => simp
+  | succ m ih => rw [pow_succ, carrierEquiv_mul_apply, h, ih]
 
 theorem inv_def (f : Isometry L L) : f⁻¹ = f.symm := (rfl)
 
@@ -152,6 +204,11 @@ def carrierEquivHom (L : IntegralLattice V) : Isometry L L →* (L ≃ₗ[ℤ] L
 
 @[simp]
 theorem carrierEquivHom_apply (e : Isometry L L) : carrierEquivHom L e = e.carrierEquiv := (rfl)
+
+/-- The inverse isometry restricts to the inverse linear equivalence of the carrier. -/
+@[simp]
+theorem carrierEquiv_inv (g : Isometry L L) : g⁻¹.carrierEquiv = g.carrierEquiv.symm := by
+  rw [inv_def, carrierEquiv_symm]
 
 /-- A self-isometry is determined by its restriction to the carrier. -/
 theorem carrierEquivHom_injective (L : IntegralLattice V) :
@@ -315,6 +372,27 @@ theorem symm_unitsSMul (u : ℤˣ) (L : IntegralLattice V) :
   rw [← inv_def, inv_eq_iff_mul_eq_one, ← unitsSMul_mul, Int.units_mul_self, unitsSMul_one]
 
 end Isometry
+
+section
+
+variable (δ : L)
+
+/-- The integral isometries fixing a specified lattice vector. -/
+def vectorStabilizer : Subgroup (Isometry L L) :=
+  (MulAction.stabilizer (L ≃ₗ[ℤ] L) δ).comap (Isometry.carrierEquivHom L)
+
+/-- An isometry belongs to the stabilizer exactly when it fixes the vector. -/
+@[simp] theorem mem_vectorStabilizer_iff (g : Isometry L L) :
+    g ∈ vectorStabilizer δ ↔ g.carrierEquiv δ = δ := by
+  rw [vectorStabilizer, Subgroup.mem_comap, MulAction.mem_stabilizer_iff,
+    Isometry.carrierEquivHom_apply, LinearEquiv.smul_def]
+
+/-- Every element of the stabilizer fixes the specified vector. -/
+@[simp] theorem vectorStabilizer_carrierEquiv_self (g : vectorStabilizer δ) :
+    g.val.carrierEquiv δ = δ :=
+  (mem_vectorStabilizer_iff δ g.val).mp g.property
+
+end
 
 /-- The special isometry group `SO(L)`: the subgroup of the isometry group `O(L) = Isometry L L`
 of self-isometries of determinant one. -/

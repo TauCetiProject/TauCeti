@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Finiteness.Basic
+public import TauCeti.Algebra.Category.ModuleCat.Basic
 
 /-!
 # Semilinear maps, finite generation and projectivity under restriction of scalars
@@ -39,6 +40,10 @@ and lets `b` act as `f b`. So an additive isomorphism `g : Z ≃ W` onto a `B`-m
 surjective homomorphism of `R`-algebras `σ : Γ → Γ'`, restriction of scalars does not change which
 additive endomorphisms of a `Γ'`-module are linear, so it keeps the endomorphism algebra.
 
+For a functor `Φ : C ⥤ ModuleCat S` and `f : S' →+* S`, restricting scalars does not change the
+underlying abelian-group functor (`CategoryTheory.Functor.moduleCoeff_comp_restrictScalars`), and
+`s : S'` acts on it as `f s` (`CategoryTheory.Functor.moduleScalarAction_comp_restrictScalars`).
+
 The API is dot notation on the ring homomorphism, respectively the ring isomorphism: use
 `f.finite_restrictScalars_iff hf M` and `e.projective_restrictScalars_iff M`.
 
@@ -63,6 +68,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
   restriction of scalars of an `S`-module along `algebraMap R S` form a scalar tower.
 * `ModuleCat.restrictScalarsAlgebraMapIso`: restricting the scalars of an `S`-module along
   `algebraMap R S` gives back its compatible `R`-module structure.
+* `ModuleCat.ofHomRestrictScalarsAlgebraMap`: an `R`-linear map between `S`-modules, as a morphism
+  of their restrictions of scalars along `algebraMap R S`.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
   `Aᵐᵒᵖᵐᵒᵖ`-module `Aᵐᵒᵖ` to the regular module `A`.
 * `RingHom.restrictScalarsIsoOfAddEquiv`: an equivariant additive isomorphism, as an isomorphism
@@ -382,6 +389,30 @@ instance isScalarTower_restrictScalars_algebraMap (N : ModuleCat.{v} S) :
     IsScalarTower R S ((restrictScalars (algebraMap R S)).obj N) :=
   IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
 
+namespace RestrictedAction
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- The original coefficient action on the carrier of a restricted module. -/
+scoped instance module (V : ModuleCat.{v} L) :
+    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
+instance synthesis does not unify that action with the one in the global statement. -/
+scoped instance (V : ModuleCat.{v} L) :
+    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
+scoped instance (V : ModuleCat.{v} L) :
+    SMulCommClass L K ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ⟨fun a c x ↦ by
+    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
+    exact smul_comm a (algebraMap K L c) (x : V)⟩
+
+end RestrictedAction
+
 /-- For an `S`-module `M` whose `R`-module structure factors through `algebraMap R S`,
 restricting the scalars of `M` along `algebraMap R S` gives back `M` as an `R`-module. -/
 noncomputable def restrictScalarsAlgebraMapIso (M : Type v) [AddCommGroup M] [Module R M]
@@ -414,6 +445,23 @@ theorem restrictScalarsAlgebraMapIso_hom_apply (M : Type v) [AddCommGroup M] [Mo
 theorem restrictScalarsAlgebraMapIso_inv_apply (M : Type v) [AddCommGroup M] [Module R M]
     [Module S M] [IsScalarTower R S M] (m : M) :
     (restrictScalarsAlgebraMapIso (R := R) (S := S) M).inv m = m :=
+  (rfl)
+
+variable (S) in
+/-- An `R`-linear map between `S`-modules whose `R`-module structures factor through
+`algebraMap R S`, as a morphism of their restrictions of scalars along `algebraMap R S`. -/
+noncomputable def ofHomRestrictScalarsAlgebraMap {M N : Type v} [AddCommGroup M] [Module R M]
+    [Module S M] [IsScalarTower R S M] [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[R] N) :
+    (restrictScalars.{v} (algebraMap R S)).obj (of S M) ⟶
+      (restrictScalars.{v} (algebraMap R S)).obj (of S N) :=
+  (restrictScalarsAlgebraMapIso M).hom ≫ ofHom f ≫ (restrictScalarsAlgebraMapIso N).inv
+
+@[simp]
+theorem ofHomRestrictScalarsAlgebraMap_hom_apply {M N : Type v} [AddCommGroup M] [Module R M]
+    [Module S M] [IsScalarTower R S M] [AddCommGroup N] [Module R N] [Module S N]
+    [IsScalarTower R S N] (f : M →ₗ[R] N) (m : M) :
+    (ofHomRestrictScalarsAlgebraMap S f).hom m = f m :=
   (rfl)
 
 end Algebra
@@ -545,3 +593,29 @@ theorem moduleEndRestrictScalarsAlgEquiv_symm_apply (ψ : Module.End Γ' W) (w :
 end AlgHom
 
 end Iso
+
+namespace CategoryTheory.Functor
+
+universe w v' u'
+
+variable {C : Type u'} [Category.{v'} C] {S S' : Type*} [Ring S] [Ring S']
+
+/-- Restricting scalars does not change the underlying abelian-group functor. -/
+@[simp]
+theorem moduleCoeff_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S) :
+    moduleCoeff (Φ ⋙ ModuleCat.restrictScalars.{w} f) = moduleCoeff Φ :=
+  -- `ModuleCat.restrictScalars f` keeps the underlying abelian group of each module
+  (rfl)
+
+/-- The scalar action restricted along `f` is the scalar action of `Φ` composed with `f`. -/
+@[simp]
+theorem moduleScalarAction_comp_restrictScalars (Φ : C ⥤ ModuleCat.{w} S) (f : S' →+* S)
+    (s : S') :
+    moduleScalarAction (Φ ⋙ ModuleCat.restrictScalars.{w} f) s = moduleScalarAction Φ (f s) :=
+  End.ext (by
+    ext c x
+    exact (moduleScalarAction_app_apply _ s c x).trans
+      ((ModuleCat.restrictScalars.smul_def f (M := Φ.obj c) s x).trans
+        (moduleScalarAction_app_apply Φ (f s) c x).symm))
+
+end CategoryTheory.Functor

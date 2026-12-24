@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 public import TauCeti.Topology.Category.TopCat.Cech.OpenCoverNerve
+public import TauCeti.Topology.Sheaves.Cech.Pullback
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
 
 /-!
@@ -28,6 +29,23 @@ values the Čech differential is the alternating sum over the faces of a simplex
 complex of the locally constant sheaf is isomorphic, as a cochain complex of abelian groups, to the
 cochains of the nerve (`TauCeti.TopCat.cechComplexLocallyConstantIsoNerveCochains`).
 
+The values are natural in maps of families. A refinement `φ` of `U` by a family `V`, with
+`V k ⊆ U (φ.f k)`, acts on components by restriction
+(`TauCeti.TopCat.cechLocallyConstantComponent_cechComplexMap`), and pullback along a continuous
+map `f : X ⟶ Y` acts by composition with `f`
+(`TauCeti.TopCat.cechLocallyConstantComponent_cechComplexPullbackAlong`). On values, both become
+precomposition with the map of nerves `σ ↦ φ.f ∘ σ`
+(`TauCeti.TopCat.cechLocallyConstantValues_cechComplexMap`,
+`TauCeti.TopCat.cechLocallyConstantValues_cechComplexMap_cechComplexPullbackAlong`); only the
+intersections of the coarser family need to be preconnected. These are the chain maps through which
+`TauCeti.SmoothGoodCover.transitionClass_refine` and
+`TauCeti.SmoothGoodCover.transitionClass_refine_comap` move transition classes of circle bundles
+between good covers. When both families have preconnected tuple intersections, the identifications
+with the nerve cochains therefore carry these chain maps to the pullback of cochains along the map
+of nerves (`TauCeti.TopCat.cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom`,
+`TauCeti.TopCat.`
+`cechComplexPullbackAlong_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom`).
+
 Combined with the nerve theorem, this identifies the Čech cohomology of a good cover with
 coefficients in `R_X` with singular cohomology; see
 `TauCeti.TopCat.cechHomologyLocallyConstantIsoSingularCohomology`.
@@ -43,6 +61,13 @@ coefficients in `R_X` with singular cohomology; see
   values identify the Čech cochains with the functions on nerve simplices.
 * `TauCeti.TopCat.cechComplexLocallyConstantIsoNerveCochains`: the Čech complex of `R_X` is the
   complex of cochains of the nerve.
+* `TauCeti.TopCat.cechLocallyConstantValues_cechComplexMap` and
+  `TauCeti.TopCat.cechLocallyConstantValues_cechComplexMap_cechComplexPullbackAlong`:
+  refinement and pullback act on values by precomposition with the map of nerves.
+* `TauCeti.TopCat.cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom` and
+  `TauCeti.TopCat.`
+  `cechComplexPullbackAlong_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom`
+  the comparison with the nerve cochains is natural in refinements and in pullbacks.
 
 ## References
 
@@ -130,7 +155,7 @@ theorem cechLocallyConstantComponent_d {n : ℕ} (k : Fin (n + 2) → ι)
     (N := (X.locallyConstantAddCommGrpSheaf R).obj.obj (op (∏ᶜ fun j ↦ U (k j))))) _ _)).trans ?_
   -- Each summand is the restriction map of the sheaf of locally constant functions, which is
   -- `LocallyConstant.comap` along the inclusion of opens by definition.
-  exact (AddMonoidHom.finsetSum_apply _ _ _).trans (Finset.sum_congr rfl fun m _ ↦ rfl)
+  exact (sum_apply _ _ _).trans (Finset.sum_congr rfl fun m _ ↦ rfl)
 
 /-- On a preconnected tuple intersection, the component of a Čech cochain at a simplex of the
 nerve is the constant function with the value of the cochain at that simplex. -/
@@ -238,6 +263,109 @@ theorem cechLocallyConstantComponent_cechLocallyConstantValuesEquiv_symm {n : �
 
 end Values
 
+section Naturality
+
+variable {X : _root_.TopCat.{u}} {ι κ : Type u} {U : ι → Opens X} (R : Type u) [Ring R]
+
+/-- **Refinement in components.** For a refinement `φ` of the family `U` by the family `V`, the
+component of the refined Čech cochain at a tuple `a` is the component of the original cochain at
+the tuple `φ.f ∘ a`, restricted to the smaller intersection. -/
+@[simp]
+theorem cechLocallyConstantComponent_cechComplexMap {V : κ → Opens X}
+    (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U) {n : ℕ} (a : Fin (n + 1) → κ)
+    (x : ((cechComplexFunctor U).obj (X.locallyConstantAddCommGrpSheaf R).obj).X n) :
+    cechLocallyConstantComponent V R a
+        ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n x) =
+      (cechLocallyConstantComponent U R (φ.f ∘ a) x).comap
+        ⟨Set.inclusion (leOfHom (Limits.Pi.map fun j ↦ φ.φ (a j) :
+          (∏ᶜ fun j ↦ V (a j) : Opens X) ⟶ ∏ᶜ fun j ↦ U (φ.f (a j)))), continuous_inclusion _⟩ := by
+  have h := congr($(cechComplexMap_f_comp_cechXIso_hom_π
+    (X.locallyConstantAddCommGrpSheaf R).obj φ n a).hom x)
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h
+  rw [cechLocallyConstantComponent_apply, h, cechLocallyConstantComponent_apply]
+  exact TopCat.locallyConstantAddCommGrpSheaf_obj_map_apply ..
+
+/-- **Refinement in nerve coordinates.** Let `φ` refine the family `U` by the family `V`, and let
+the tuple intersections of `U` be preconnected. Then the value of the refined Čech cochain at a
+simplex `σ` of the nerve of `V` is the value of the original cochain at the simplex `τ` of the
+nerve of `U` with tuple `φ.f ∘ σ`: in the coordinates of
+`TauCeti.TopCat.cechLocallyConstantValuesEquiv`, refinement is precomposition with the map of
+nerves `σ ↦ φ.f ∘ σ`. -/
+theorem cechLocallyConstantValues_cechComplexMap {V : κ → Opens X}
+    (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U) {n : ℕ}
+    (hU : ∀ a : Fin (n + 1) → ι, IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X))
+    (x : ((cechComplexFunctor U).obj (X.locallyConstantAddCommGrpSheaf R).obj).X n)
+    (σ : (openCoverNerve V) _⦋n⦌) (τ : (openCoverNerve U) _⦋n⦌) (hτ : τ.val = φ.f ∘ σ.val) :
+    cechLocallyConstantValues V R n
+        ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n x) σ =
+      cechLocallyConstantValues U R n x τ := by
+  obtain ⟨τ, hτ'⟩ := τ
+  subst hτ
+  refine (LocallyConstant.congr_fun (cechLocallyConstantComponent_cechComplexMap R φ σ.val x)
+    (nerveSimplexPoint V σ)).trans ?_
+  exact cechLocallyConstantComponent_apply_eq_cechLocallyConstantValues R hU x ⟨φ.f ∘ σ.val, hτ'⟩ _
+
+variable {Y : _root_.TopCat.{u}} (f : X ⟶ Y) {U : ι → Opens Y} {W : κ → Opens X}
+
+/-- **Pullback in components.** For a continuous map `f : X ⟶ Y` and a family `U` of opens of `Y`,
+the component of the pullback of a Čech cochain of `R_Y` at a tuple `a` of the inverse-image family
+`f⁻¹(U)` is the component of the original cochain at `a`, composed with `f`. -/
+@[simp]
+theorem cechLocallyConstantComponent_cechComplexPullbackAlong {n : ℕ} (a : Fin (n + 1) → ι)
+    (x : ((cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj).X n) :
+    cechLocallyConstantComponent (fun i ↦ (Opens.map f).obj (U i)) R a
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U
+          (X.locallyConstantAddCommGrpSheaf R).obj (fun _ _ ↦ inferInstance)
+          (f.locallyConstantAddCommGrpComap R)).f n x) =
+      (cechLocallyConstantComponent U R a x).comap
+        ((f.hom.restrictPreimage ((∏ᶜ fun j ↦ U (a j) : Opens Y) : Set Y)).comp
+          ⟨Set.inclusion (leOfHom (inv (piComparison (Opens.map f) fun j ↦ U (a j)) :
+            (∏ᶜ fun j ↦ (Opens.map f).obj (U (a j)) : Opens X) ⟶
+              (Opens.map f).obj (∏ᶜ fun j ↦ U (a j)))), continuous_inclusion _⟩) := by
+  -- Compose the factor equation of the pullback with the product coordinates on both sides, as
+  -- terms: the native tuple projections and the product coordinates agree only after unfolding.
+  have h := (_ ≫= cechXIso_hom_π (fun i ↦ (Opens.map f).obj (U i))
+    (X.locallyConstantAddCommGrpSheaf R).obj n a).trans
+      ((Functor.cechComplexPullbackAlong_f_π (Opens.map f) U
+        (X.locallyConstantAddCommGrpSheaf R).obj (fun _ _ ↦ inferInstance)
+        (f.locallyConstantAddCommGrpComap R) n a).trans
+        (cechXIso_hom_π_assoc U (Y.locallyConstantAddCommGrpSheaf R).obj n a _).symm)
+  have h' := congr($(h).hom x)
+  simp only [AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply] at h'
+  rw [cechLocallyConstantComponent_apply, h', cechLocallyConstantComponent_apply]
+  -- The restriction acts on locally constant functions by `LocallyConstant.comap`; so does the
+  -- coefficient map. The restriction morphism is named, since the composite hides it.
+  refine (TopCat.locallyConstantAddCommGrpSheaf_obj_map_apply
+    (i := (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op) ..).trans ?_
+  exact congrArg (LocallyConstant.comap _) (TopCat.Hom.locallyConstantAddCommGrpComap_app_apply ..)
+
+/-- **Pullback and refinement in nerve coordinates.** Let `f : X ⟶ Y` be continuous, `U` a
+family of opens of `Y` with preconnected tuple intersections, and `φ` a refinement of the
+inverse-image family `f⁻¹(U)` by a family `W` of opens of `X`. Then the value of the pulled back
+and refined Čech cochain at a simplex `σ` of the nerve of `W` is the value of the original cochain
+at the simplex `τ` of the nerve of `U` with tuple `φ.f ∘ σ`. No condition is imposed on the
+intersections of `f⁻¹(U)` or of `W`. -/
+theorem cechLocallyConstantValues_cechComplexMap_cechComplexPullbackAlong
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
+    {n : ℕ}
+    (hU : ∀ a : Fin (n + 1) → ι, IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens Y) : Set Y))
+    (x : ((cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj).X n)
+    (σ : (openCoverNerve W) _⦋n⦌) (τ : (openCoverNerve U) _⦋n⦌) (hτ : τ.val = φ.f ∘ σ.val) :
+    cechLocallyConstantValues W R n ((cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ).f n
+        ((Functor.cechComplexPullbackAlong (Opens.map f) U
+          (X.locallyConstantAddCommGrpSheaf R).obj (fun _ _ ↦ inferInstance)
+          (f.locallyConstantAddCommGrpComap R)).f n x)) σ =
+      cechLocallyConstantValues U R n x τ := by
+  obtain ⟨τ, hτ'⟩ := τ
+  subst hτ
+  refine (LocallyConstant.congr_fun ((cechLocallyConstantComponent_cechComplexMap R φ σ.val _).trans
+    (congrArg (LocallyConstant.comap _)
+      (cechLocallyConstantComponent_cechComplexPullbackAlong R f (φ.f ∘ σ.val) x)))
+    (nerveSimplexPoint W σ)).trans ?_
+  exact cechLocallyConstantComponent_apply_eq_cechLocallyConstantValues R hU x ⟨φ.f ∘ σ.val, hτ'⟩ _
+
+end Naturality
+
 section Comparison
 
 variable {X : _root_.TopCat.{0}} {ι : Type} {U : ι → Opens X} (R : Type) [Ring R]
@@ -294,6 +422,90 @@ theorem cechLocallyConstantValues_cechComplexLocallyConstantIsoNerveCochains_inv
         ((cechComplexLocallyConstantIsoNerveCochains R hU).inv.f n φ)) =
       cochainValuesEquiv ℤ (ModuleCat.of ℤ R) (openCoverNerve U) n φ :=
   (cechLocallyConstantValuesEquiv R (hU n)).apply_symm_apply _
+
+variable {κ : Type} {V : κ → Opens X}
+
+/-- A map of Čech complexes of locally constant sheaves which acts on the values of cochains by
+precomposition with a map of nerves `m` is carried by the identifications with the nerve cochains
+to the pullback of cochains along `m`. -/
+private theorem comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values
+    {Y : _root_.TopCat.{0}} {U : ι → Opens Y} {W : κ → Opens X}
+    (hU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens Y) : Set Y))
+    (hW : ∀ (n : ℕ) (a : Fin (n + 1) → κ),
+      IsPreconnected ((∏ᶜ fun j ↦ W (a j) : Opens X) : Set X))
+    (m : openCoverNerve W ⟶ openCoverNerve U)
+    (g : (cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj ⟶
+      (cechComplexFunctor W).obj (X.locallyConstantAddCommGrpSheaf R).obj)
+    (hg : ∀ (n : ℕ) (x : ((cechComplexFunctor U).obj (Y.locallyConstantAddCommGrpSheaf R).obj).X n)
+      (σ : (openCoverNerve W) _⦋n⦌),
+      cechLocallyConstantValues W R n (g.f n x) σ = cechLocallyConstantValues U R n x (m.app _ σ)) :
+    g ≫ (cechComplexLocallyConstantIsoNerveCochains R hW).hom =
+      (cechComplexLocallyConstantIsoNerveCochains R hU).hom ≫
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
+          ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+            (SSet.chainComplexMap m (ModuleCat.of ℤ ℤ)).op) := by
+  ext n x
+  apply (cochainValuesEquiv ℤ (ModuleCat.of ℤ R) (openCoverNerve W) n).injective
+  funext σ
+  have h₁ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hW n
+    (g.f n x)) σ
+  have h₃ := congrFun (cochainValuesEquiv_cechComplexLocallyConstantIsoNerveCochains_hom_f R hU n
+    x) (m.app _ σ)
+  have h₄ := cochainValuesEquiv_chainComplexMap ℤ (ModuleCat.of ℤ R) (openCoverNerve W) m n
+    ((cechComplexLocallyConstantIsoNerveCochains R hU).hom.f n x) σ
+  exact h₁.trans ((hg n x σ).trans (h₃.symm.trans h₄.symm))
+
+/-- **The comparison with the nerve cochains is natural in refinements.** For a refinement `φ` of
+a family `U` by a family `V` of opens of `X`, both with preconnected tuple intersections, the
+identifications of their Čech complexes of `R_X` with the cochains of their nerves carry the
+refinement map of Čech complexes to the pullback of cochains along the map of nerves
+`σ ↦ φ.f ∘ σ`. -/
+@[reassoc]
+theorem cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
+    (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ U)
+    (hU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens X) : Set X))
+    (hV : ∀ (n : ℕ) (a : Fin (n + 1) → κ),
+      IsPreconnected ((∏ᶜ fun j ↦ V (a j) : Opens X) : Set X)) :
+    cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ ≫
+        (cechComplexLocallyConstantIsoNerveCochains R hV).hom =
+      (cechComplexLocallyConstantIsoNerveCochains R hU).hom ≫
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
+          ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+            (SSet.chainComplexMap (openCoverNerveMap V U (𝟙 X) φ.f
+              fun k _ hx ↦ leOfHom (φ.φ k) hx) (ModuleCat.of ℤ ℤ)).op) :=
+  comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values R hU hV _ _ fun n x σ ↦
+    cechLocallyConstantValues_cechComplexMap R φ (hU n) x σ _ (openCoverNerveMap_app_coe ..)
+
+/-- **The comparison with the nerve cochains is natural in pullbacks.** Let `f : X ⟶ Y` be
+continuous, `U` a family of opens of `Y` and `φ` a refinement of the inverse-image family `f⁻¹(U)`
+by a family `W` of opens of `X`, with `U` and `W` having preconnected tuple intersections. Then the
+identifications of the Čech complexes of `R_Y` on `U` and of `R_X` on `W` with the cochains of
+their nerves carry the pullback along `f` followed by the refinement along `φ` to the pullback of
+cochains along the map of nerves `σ ↦ φ.f ∘ σ` induced by `f`. -/
+@[reassoc]
+theorem
+    cechComplexPullbackAlong_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
+    {Y : _root_.TopCat.{0}} (f : X ⟶ Y) {U : ι → Opens Y} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
+    (hU : ∀ (n : ℕ) (a : Fin (n + 1) → ι),
+      IsPreconnected ((∏ᶜ fun j ↦ U (a j) : Opens Y) : Set Y))
+    (hW : ∀ (n : ℕ) (a : Fin (n + 1) → κ),
+      IsPreconnected ((∏ᶜ fun j ↦ W (a j) : Opens X) : Set X)) :
+    Functor.cechComplexPullbackAlong (Opens.map f) U (X.locallyConstantAddCommGrpSheaf R).obj
+        (fun _ _ ↦ inferInstance) (f.locallyConstantAddCommGrpComap R) ≫
+        cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ ≫
+          (cechComplexLocallyConstantIsoNerveCochains R hW).hom =
+      (cechComplexLocallyConstantIsoNerveCochains R hU).hom ≫
+        ((forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).mapHomologicalComplex _).map
+          ((ChainComplex.linearYonedaFunctor ℤ (ModuleCat.of ℤ R)).map
+            (SSet.chainComplexMap (openCoverNerveMap W U f φ.f
+              fun k _ hx ↦ leOfHom (φ.φ k) hx) (ModuleCat.of ℤ ℤ)).op) := by
+  rw [← Category.assoc]
+  exact comp_cechComplexLocallyConstantIsoNerveCochains_hom_of_values R hU hW _ _ fun n x σ ↦
+    cechLocallyConstantValues_cechComplexMap_cechComplexPullbackAlong R f φ (hU n) x σ _
+      (openCoverNerveMap_app_coe ..)
 
 end Comparison
 

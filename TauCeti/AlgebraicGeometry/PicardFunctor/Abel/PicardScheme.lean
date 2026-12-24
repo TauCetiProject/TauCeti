@@ -62,12 +62,6 @@ noncomputable section
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
-variable {f} in
-/-- The class of the line bundle `𝒪(Γₓ)` on `T ×_S X` of the graph of a `T`-point `x`. -/
-private def graphClass {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
-  (LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-    (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹
-
 /-- **The Abel map on points**: the natural transformation from the functor of points of `X`
 over `S` to the relative Picard fppf sheaf sending a `T`-point `x` to the class of the line
 bundle `𝒪(Γₓ)` of its graph (`abelMapToPicFppf_app_apply`). It is the graph divisor followed by
@@ -95,12 +89,14 @@ theorem abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul {T : Over S}
   (rfl)
 
 variable {f} in
-private lemma abelMapToPicFppf_app_graphClass {T : Over S} (x : T ⟶ Over.mk f) :
-    (abelMapToPicFppf f).app (op T) (ULift.up x) =
-      (relativePicardToFppfSheaf f).app (op T)
-        (relativePicardAddPresheafMk f (op T) (graphClass x)) := by
-  rw [abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMap_app_graphDivisor,
-    relativePicardToFppfSheafOfMul_app_mk, graphClass]
+/-- **Naturality of the Abel map on points**: the class of the graph of the restricted point
+`φ.unop ≫ x` is the restriction along `φ` of the class of the graph of `x`. -/
+theorem abelMapToPicFppf_app_comp {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') (x : T.unop ⟶ Over.mk f) :
+    (abelMapToPicFppf f).app T' ⟨φ.unop ≫ x⟩ =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ
+        ((abelMapToPicFppf f).app T ⟨x⟩) :=
+  NatTrans.naturality_apply (abelMapToPicFppf f) φ
+    (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
 
 -- The source and target of `(abelMapToPicFppf f).app (op T)` are spelled out in their
 -- simp-normal form, so that the left-hand side passes the `simpNF` linter.
@@ -112,10 +108,11 @@ lemma abelMapToPicFppf_app_apply {T : Over S} (x : T ⟶ Over.mk f) :
       (Y := ToType ((relativePicardFppfSheaf f).obj.obj (op T)))
       ((abelMapToPicFppf f).app (op T)) (ULift.up x) =
       (relativePicardToFppfSheaf f).app (op T) (relativePicardAddPresheafMk f (op T)
-        (LineBundleClass.mk
-          (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
-            (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹) :=
-  abelMapToPicFppf_app_graphClass x
+        (graphDivisorIdealClass f x)⁻¹) := by
+  -- Use functor application in the proof to match the graph and sheafification formulas.
+  change (abelMapToPicFppf f).app (op T) (ULift.up x) = _
+  rw [abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMap_app_graphDivisor,
+    relativePicardToFppfSheafOfMul_app_mk]
 
 variable [HasPicardScheme f]
 

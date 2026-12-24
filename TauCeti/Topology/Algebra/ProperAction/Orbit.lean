@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.NhdsSet
 public import Mathlib.Topology.Algebra.Support
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
 # Orbit maps of proper actions
@@ -85,13 +86,9 @@ of `x`. -/
 `x` is trivial, the orbit map `g ↦ g +ᵥ x` of a proper additive action is a closed embedding of `G`
 onto the orbit of `x`. -/]
 theorem isClosedEmbedding_smul_const {x : X} (hx : MulAction.stabilizer G x = ⊥) :
-    IsClosedEmbedding fun g : G ↦ g • x := by
-  refine .of_continuous_injective_isClosedMap (isProperMap_smul_const x).continuous
-    (fun g h hgh ↦ ?_) (isProperMap_smul_const x).isClosedMap
-  have hmem : h⁻¹ * g ∈ MulAction.stabilizer G x := by
-    simp only [MulAction.mem_stabilizer_iff, mul_smul, hgh, inv_smul_smul]
-  rw [hx, Subgroup.mem_bot, inv_mul_eq_one] at hmem
-  exact hmem.symm
+    IsClosedEmbedding fun g : G ↦ g • x :=
+  .of_continuous_injective_isClosedMap (isProperMap_smul_const x).continuous
+    (MulAction.smul_left_injective_of_stabilizer_eq_bot hx) (isProperMap_smul_const x).isClosedMap
 
 /-- **Orbit maps of proper actions are proper on `G ⧸ G_x`.** For a proper action, the map
 `[g] ↦ g • x` (`MulAction.ofQuotientStabilizer G x`) out of the coset space `G ⧸ G_x` is proper: its

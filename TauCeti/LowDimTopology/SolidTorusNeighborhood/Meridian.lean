@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
 public import TauCeti.AlgebraicTopology.Singular.Torus.FirstHomology
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Basic
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+import TauCeti.AlgebraicTopology.Singular.Sphere
+import TauCeti.Analysis.Convex.Contractible
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 /-!
 # The meridian of a solid torus generates the kernel on first homology
@@ -45,6 +48,8 @@ circles `α` and `β` of the Heegaard diagram.
   `(p, q)` curve of the boundary torus is null-homologous in the solid torus exactly when `q = 0`.
 * `TauCeti.SolidTorus.ker_singularHomologyMap_boundaryInclusion`: the kernel of
   `H₁(∂V) → H₁(V)` is spanned by the meridian.
+* `TauCeti.SolidTorus.isZero_singularHomology_of_two_le`: the solid torus has no singular homology
+  in degrees at least two.
 * `TauCeti.SolidTorus.coe_mem_frontier_iff_norm_eq_one`: a homeomorphism from a subset of a
   `3`-manifold onto the solid torus matches the frontier with the boundary torus.
 * `TauCeti.SolidTorus.frontierHomeomorph`: the resulting parametrization of the frontier by
@@ -149,6 +154,17 @@ theorem ker_singularHomologyMap_boundaryInclusion :
   have hk' := (int_smul_eq_zsmul _ k _).symm.trans hk
   rw [zsmul_torusClass, torusClass_inj] at hk'
   simpa using hk'.2.symm
+
+open CategoryTheory Limits AlgebraicTopology in
+/-- **The solid torus has no higher homology.** The solid torus `D² × S¹` has no singular homology
+in degrees `k ≥ 2`, with coefficients in any object of an abelian category with coproducts: it is
+homotopy equivalent to its core circle, since the disc factor is contractible. -/
+theorem isZero_singularHomology_of_two_le {C : Type*} [Category C] [HasCoproducts.{0} C]
+    [Abelian C] (R : C) {k : ℕ} (hk : 2 ≤ k) :
+    IsZero (((singularHomologyFunctor C k).obj R).obj (TopCat.of SolidTorus)) :=
+  (isZero_singularHomology_circle_of_two_le R hk).of_iso
+    (((Homeomorph.prodComm _ _).toHomotopyEquiv.trans
+      (ContinuousMap.HomotopyEquiv.prodContractible Circle _)).singularHomologyIso R k)
 
 /-! ### Solid tori in a `3`-manifold -/
 

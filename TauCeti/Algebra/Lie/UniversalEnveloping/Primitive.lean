@@ -100,6 +100,11 @@ algebra. -/
 @[simp]
 theorem coe_primitiveEquiv_apply (x : L) : (primitiveEquiv R L x : U) = ι x := (rfl)
 
+/-- Over a commutative rational algebra, `ι : L → U(L)` is injective. -/
+theorem ι_injective_of_rat : Function.Injective (ι : L → U) := fun _ _ h =>
+  (primitiveEquiv R L).injective (Subtype.ext <| by simpa only [coe_primitiveEquiv_apply])
+
+
 /-- Recovering a Lie element from its primitive image returns that element. -/
 theorem primitiveEquiv_symm_ι (x : L) (h : Bialgebra.IsPrimitiveElem R (ι x)) :
     (primitiveEquiv R L).symm ⟨ι x, h⟩ = x := by

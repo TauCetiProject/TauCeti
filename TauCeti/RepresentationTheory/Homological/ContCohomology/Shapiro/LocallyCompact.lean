@@ -25,7 +25,7 @@ whose quotient `H → H ⧸ J` has a continuous section `s : H ⧸ J → H`, suc
 The compatible pair `(φ, TopRep.coindEvalOne φ X)` induces the Shapiro cochain map
 
 ```text
-ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) :
+ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) :
   TopRep.homogeneousCochains (TopRep.coind φ X) ⟶ TopRep.homogeneousCochains X,
 ```
 
@@ -44,7 +44,7 @@ shift `τ(x, h) = x⁻¹ * φ (w (x * h))`, the Alexander–Spanier prism homoto
 `TopRep.homogeneousCochains (TopRep.coind φ X)` onto `Φ ≫ ψ`, yielding a homotopy equivalence of
 cochain complexes (`TauCeti.ContinuousCohomology.coindShapiroHomotopyEquivOfEquivariantMap`).
 
-Consequently, the Shapiro map `ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n` on
+Consequently, the Shapiro map `ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n` on
 continuous cohomology is an isomorphism of topological `k`-modules in every degree `n`
 (`TauCeti.ContinuousCohomology.isIso_map_coindEvalOne` for a subgroup `J ≤ H`, packaged as
 `TauCeti.ContinuousCohomology.coindShapiroIso`). No termwise isomorphism of cochain complexes is
@@ -239,7 +239,7 @@ private theorem coindShapiroInvComponent_apply_val (n : ℕ)
     ((coindShapiroInvComponent φ w hw X n) G).val = coindInvMapV φ w hw X n G :=
   rfl
 
-/-- The homotopy inverse to the Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)`,
+/-- The homotopy inverse to the Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)`,
 constructed from a continuous `J`-equivariant map `w : C(H, J)` with `w (φ j * h) = j * w h`. -/
 noncomputable def coindShapiroInvCochainMap :
     homogeneousCochains X ⟶ homogeneousCochains (TopRep.coind φ X) where
@@ -268,25 +268,25 @@ theorem resolutionEval_coindShapiroInvCochainMap_apply_val (n : ℕ)
   resolutionEval_coindInvMapV_apply_val φ w hw X n G a x
 
 omit [LocallyCompactSpace J] in
-/-- Evaluating the Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` at a tuple `j`
+/-- Evaluating the Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)` at a tuple `j`
 recovers `F` at `φ ∘ j`, evaluated at `1`. -/
 theorem resolutionEval_cochainsMap_coindEvalOne_apply (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X n) (j : Fin (n + 1) → J) :
     resolutionEval X (n + 1)
-      (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)).f n) F).val j =
+      (((_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)).f n) F).val j =
       (resolutionEval (TopRep.coind φ X) (n + 1) F.val (φ ∘ j)).val 1 := by
-  rw [_root_.ContinuousCohomology.cochainsMap_f]
+  rw [cochainsResMap_f_eq]
   dsimp only [invariantsResMap]
   rw [ConcreteCategory.hom_ofHom, ContIntertwiningMap.mapInvariantsOfRes_apply,
     resolutionEval_resolutionMap, TopRep.coindEvalOne_apply, Function.comp_def]
 
 include hw1 in
 /-- The cochain map `coindShapiroInvCochainMap` is a strict right inverse to the Shapiro cochain
-map `ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)`. -/
+map `ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)`. -/
 @[reassoc (attr := simp)]
 theorem coindShapiroInvCochainMap_comp_cochainsMap :
     coindShapiroInvCochainMap φ w hw X ≫
-      _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) =
+      _root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) =
         𝟙 (homogeneousCochains X) := by
   ext n : 1
   refine ConcreteCategory.hom_ext _ _ fun G ↦ Subtype.ext <|
@@ -303,7 +303,7 @@ theorem coindShapiroInvCochainMap_comp_cochainsMap :
 private theorem cochainsMap_comp_coindShapiroInv_apply_val (n : ℕ)
     (F : (homogeneousCochains (TopRep.coind φ X)).X n) (a : Fin (n + 1) → H) (x : H) :
     (resolutionEval (TopRep.coind φ X) (n + 1)
-      (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
+      (((_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) ≫
         coindShapiroInvCochainMap φ w hw X).f n) F).val a).val x =
       (resolutionEval (TopRep.coind φ X) (n + 1) F.val
         (fun k ↦ τ (φ : J →* H) w x (a k))).val x := by
@@ -443,7 +443,7 @@ private theorem coindHomotopyIdToComp_zero
         ((coindHomotopyComponent φ w hw X 0)
           (((homogeneousCochains (TopRep.coind φ X)).d 0 1) F)).val a).val x +
         (resolutionEval (TopRep.coind φ X) 1
-          (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
+          (((_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) ≫
             coindShapiroInvCochainMap φ w hw X).f 0) F).val a).val x := by
   -- Reduces to `prism_zero_apply_coboundary` on `ψ b = (resolutionEval … 1 F.val b).val x`.
   rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
@@ -466,7 +466,7 @@ private theorem coindHomotopyIdToComp_succ (n : ℕ)
           (((homogeneousCochains (TopRep.coind φ X)).d n (n + 1))
             ((coindHomotopyComponent φ w hw X n) F)).val a).val x +
           (resolutionEval (TopRep.coind φ X) (n + 2)
-            (((_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
+            (((_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) ≫
               coindShapiroInvCochainMap φ w hw X).f (n + 1)) F).val a).val x := by
   -- Reduces to `coboundary_prism_add_prism_coboundary_apply` on `ψ b = (resolutionEval …).val x`.
   rw [coindHomotopyComponent_apply_val, resolutionEval_coindHomotopyMapV_apply_val,
@@ -496,7 +496,7 @@ private theorem coindHomotopyIdToComp_succ (n : ℕ)
 
 private noncomputable def coindHomotopyIdToComp :
     Homotopy (𝟙 (homogeneousCochains (TopRep.coind φ X)))
-      (_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) ≫
+      (_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) ≫
         coindShapiroInvCochainMap φ w hw X) where
   hom i j :=
     if h : j + 1 = i then
@@ -533,13 +533,13 @@ end LocallyCompactJ
 given `φ : J →ₜ* H` into a locally compact group `H` and a continuous `J`-equivariant map
 `w : C(H, J)` with `w (φ j * h) = j * w h` and `w 1 = 1` (which automatically forces `J` to be
 locally compact), the Shapiro cochain map
-`ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)` is part of a homotopy equivalence
+`ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)` is part of a homotopy equivalence
 of homogeneous cochain complexes. -/
 noncomputable def coindShapiroHomotopyEquivOfEquivariantMap (hw1 : w 1 = 1) :
     HomotopyEquiv (homogeneousCochains (TopRep.coind φ X)) (homogeneousCochains X) :=
   haveI : LocallyCompactSpace J :=
     TauCeti.locallyCompactSpace_of_equivariant_map φ.continuous w.continuous hw
-  { hom := _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)
+  { hom := _root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)
     inv := coindShapiroInvCochainMap φ w hw X
     homotopyHomInvId := (coindHomotopyIdToComp φ w hw X).symm
     homotopyInvHomId := Homotopy.ofEq (coindShapiroInvCochainMap_comp_cochainsMap φ w hw hw1 X) }
@@ -548,7 +548,7 @@ noncomputable def coindShapiroHomotopyEquivOfEquivariantMap (hw1 : w 1 = 1) :
 @[simp]
 theorem coindShapiroHomotopyEquivOfEquivariantMap_hom (hw1 : w 1 = 1) :
     (coindShapiroHomotopyEquivOfEquivariantMap φ w hw X hw1).hom =
-      _root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X) :=
+      _root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X) :=
   (rfl)
 
 /-- The inverse map of `coindShapiroHomotopyEquivOfEquivariantMap` is
@@ -560,36 +560,36 @@ theorem coindShapiroHomotopyEquivOfEquivariantMap_inv [LocallyCompactSpace J] (h
   (rfl)
 
 include w hw in
-/-- The Shapiro cochain map `cochainsMap φ (TopRep.coindEvalOne φ X)` is a quasi-isomorphism when
+/-- The Shapiro cochain map `cochainsResMap φ (TopRep.coindEvalOne φ X)` is a quasi-isomorphism when
 `φ` admits a continuous `J`-equivariant map `w : C(H, J)`. -/
 theorem quasiIso_cochainsMap_coindEvalOne_of_equivariant_map :
-    QuasiIso (_root_.ContinuousCohomology.cochainsMap φ (TopRep.coindEvalOne φ X)) :=
+    QuasiIso (_root_.ContinuousCohomology.cochainsResMap φ (TopRep.coindEvalOne φ X)) :=
   (coindShapiroHomotopyEquivOfEquivariantMap φ
     ⟨fun h ↦ w h * (w 1)⁻¹, w.continuous.mul continuous_const⟩
     (fun j h ↦ by simp [hw j h, mul_assoc]) X (mul_inv_cancel _)).quasiIso_hom
 
 include w hw in
 /-- **Shapiro's lemma for continuous coinduction (from a general equivariant map)**: the map
-`ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n` is an isomorphism in `TopModuleCat k` for
-every degree `n`. -/
+`ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n` is an isomorphism in `TopModuleCat k`
+for every degree `n`. -/
 theorem isIso_map_coindEvalOne_of_equivariant_map (n : ℕ) :
-    IsIso (_root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n) :=
+    IsIso (_root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n) :=
   have := quasiIso_cochainsMap_coindEvalOne_of_equivariant_map φ w hw X
-  inferInstance
+  inferInstanceAs (IsIso (HomologicalComplex.homologyMap _ n))
 
 /-- The Shapiro isomorphism `Hⁿ(H, Coind_φ X) ≅ Hⁿ(J, X)` in `TopModuleCat k` induced by a
 continuous `J`-equivariant map `w : C(H, J)`. -/
 noncomputable def coindShapiroIsoOfEquivariantMap (n : ℕ) :
     continuousCohomology n (TopRep.coind φ X) ≅ continuousCohomology n X :=
   haveI := isIso_map_coindEvalOne_of_equivariant_map φ w hw X n
-  asIso (_root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n)
+  asIso (_root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n)
 
 /-- The forward morphism of `coindShapiroIsoOfEquivariantMap` is
-`ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n`. -/
+`ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n`. -/
 @[simp]
 theorem coindShapiroIsoOfEquivariantMap_hom (n : ℕ) :
     (coindShapiroIsoOfEquivariantMap φ w hw X n).hom =
-      _root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n :=
+      _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n :=
   (rfl)
 
 end HomotopyEquiv
@@ -608,13 +608,13 @@ variable {k : Type u} {H : Type v} [Ring k] [TopologicalSpace k]
 
 /-- **Shapiro's lemma on homogeneous cochain complexes**: for a subgroup `J ≤ H` of a locally
 compact group `H` such that `H → H ⧸ J` admits a continuous section, the Shapiro cochain map
-`cochainsMap (subgroupSubtype J) (TopRep.coindEvalOne (subgroupSubtype J) X)` is a
+`cochainsResMap (subgroupSubtype J) (TopRep.coindEvalOne (subgroupSubtype J) X)` is a
 quasi-isomorphism. -/
 theorem quasiIso_cochainsMap_coindEvalOne
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) :
-    QuasiIso (_root_.ContinuousCohomology.cochainsMap
+    QuasiIso (_root_.ContinuousCohomology.cochainsResMap
       (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
       (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X)) := by
   obtain ⟨w, -, hw, -, -, hwm, -, -⟩ :=
@@ -630,11 +630,11 @@ theorem isIso_map_coindEvalOne
     (s : H ⧸ J → H) (hs : Continuous s)
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) (n : ℕ) :
-    IsIso (_root_.ContinuousCohomology.map
+    IsIso (_root_.ContinuousCohomology.resMap
       (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
       (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n) :=
   have := quasiIso_cochainsMap_coindEvalOne J s hs hsec X
-  inferInstance
+  inferInstanceAs (IsIso (HomologicalComplex.homologyMap _ n))
 
 /-- **Shapiro's lemma for continuous coinduction**, packaged as an isomorphism
 `continuousCohomology n (TopRep.coind (subgroupSubtype J) X) ≅ continuousCohomology n X` in
@@ -646,11 +646,11 @@ noncomputable def coindShapiroIso
     continuousCohomology n (TopRep.coind (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) ≅
       continuousCohomology n X :=
   haveI := isIso_map_coindEvalOne J s hs hsec X n
-  asIso (_root_.ContinuousCohomology.map
+  asIso (_root_.ContinuousCohomology.resMap
     (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
     (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n)
 
-/-- The forward morphism of `coindShapiroIso` is `ContinuousCohomology.map` along
+/-- The forward morphism of `coindShapiroIso` is `ContinuousCohomology.resMap` along
 the subgroup inclusion and evaluation at `1`. -/
 @[simp]
 theorem coindShapiroIso_hom
@@ -658,7 +658,7 @@ theorem coindShapiroIso_hom
     (hsec : ∀ x : H ⧸ J, (QuotientGroup.mk (s x) : H ⧸ J) = x)
     (X : TopRep.{max v w} k J) (n : ℕ) :
     (coindShapiroIso J s hs hsec X n).hom =
-      _root_.ContinuousCohomology.map
+      _root_.ContinuousCohomology.resMap
         (TauCeti.ContinuousMonoidHom.subgroupSubtype J)
         (TopRep.coindEvalOne (TauCeti.ContinuousMonoidHom.subgroupSubtype J) X) n :=
   (rfl)
@@ -675,13 +675,14 @@ variable {k : Type u} {J H : Type v} [Ring k] [TopologicalSpace k]
   [Group J] [TopologicalSpace J] [IsTopologicalGroup J]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
-/-- The Shapiro map `ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n` is natural in `X`
+/-- The Shapiro map `ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n` is natural in `X`
 with respect to morphisms in `TopRep k J`, without compactness or section hypotheses. -/
 theorem map_coindEvalOne_naturality (φ : J →ₜ* H) {X Y : TopRep.{max v w} k J} (f : X ⟶ Y)
     (n : ℕ) :
-    coeffMap ((TopRep.coindFunctor k φ).map f) n ≫
-        _root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ Y) n =
-      _root_.ContinuousCohomology.map φ (TopRep.coindEvalOne φ X) n ≫ coeffMap f n :=
+    (continuousCohomologyFunctor _ _ n).map ((TopRep.coindFunctor k φ).map f) ≫
+        _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ Y) n =
+      _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n ≫
+        (continuousCohomologyFunctor _ _ n).map f :=
   (map_comp_coeffMap φ (TopRep.coindEvalOne φ X) (TopRep.coindEvalOne φ Y)
     ((TopRep.coindFunctor k φ).map f) f
     (TopRep.res_coindFunctor_map_comp_coindEvalOne φ f) n).symm

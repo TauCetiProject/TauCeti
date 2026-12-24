@@ -74,6 +74,17 @@ theorem relativePicardFppfSheafDegree_sub (σ τ : (relativePicardFppfSheaf f).o
 
 end Additive
 
+/-- Base change preserves the degree function on the underlying points of the test scheme. -/
+@[simp]
+theorem relativePicardFppfSheafDegree_baseChangeIso_hom_app {S' : Scheme.{u}} (g : S' ⟶ S)
+    {T' : (Over S')ᵒᵖ}
+    (σ : (relativePicardFppfSheaf (pullback.fst g f)).obj.obj T') (t : T'.unop.left) :
+    relativePicardFppfSheafDegree f (T := (Over.map g).op.obj T')
+        ((relativePicardFppfSheafBaseChangeIso f g).hom.hom.app T' σ) t =
+      relativePicardFppfSheafDegree (pullback.fst g f) σ t :=
+  relativePicardFppfSheafFiberDegree_baseChangeIso_hom_app f g
+    (T := T') (T'.unop.left.fromSpecAlgebraicClosure t) σ
+
 variable [QuasiCompact f] [QuasiSeparated f]
 
 /-- Extending the field of a geometric point leaves the fibre degree unchanged. -/
@@ -147,17 +158,32 @@ theorem relativePicardFppfSheafDegree_map {T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     ← relativePicardFppfSheafDegree_apply_geometricPoint]
   rw [Scheme.Hom.comp_apply, Scheme.fromSpecAlgebraicClosure_apply]
 
-omit [QuasiSeparated f] in
-/-- Base change preserves the degree function on the underlying points of the test scheme. -/
-@[simp]
-theorem relativePicardFppfSheafDegree_baseChangeIso_hom_app {S' : Scheme.{u}} (g : S' ⟶ S)
-    [IsSeparated f] {T' : (Over S')ᵒᵖ}
-    (σ : (relativePicardFppfSheaf (pullback.fst g f)).obj.obj T') (t : T'.unop.left) :
-    relativePicardFppfSheafDegree f (T := (Over.map g).op.obj T')
-        ((relativePicardFppfSheafBaseChangeIso f g).hom.hom.app T' σ) t =
-      relativePicardFppfSheafDegree (pullback.fst g f) σ t := by
-  exact relativePicardFppfSheafFiberDegree_baseChangeIso_hom_app f g
-    (T := T') (T'.unop.left.fromSpecAlgebraicClosure t) σ
+/-- A function is the degree of a Picard section exactly when it agrees with fibre degree
+on every line bundle representing a restriction of the section. The field of a test
+point need not be algebraically closed. -/
+theorem relativePicardFppfSheafDegree_eq_iff {T : Over S}
+    (σ : (relativePicardFppfSheaf f).obj.obj (op T)) (d : T.left → ℤ) :
+    relativePicardFppfSheafDegree f σ = d ↔
+      ∀ (U : Over S) (g : U ⟶ T) (a : LineBundleClass (pullback U.hom f)),
+        (relativePicardToFppfSheaf f).app (op U) (relativePicardAddPresheafMk f (op U) a) =
+          (relativePicardFppfSheaf f).obj.map g.op σ →
+        ∀ (K : Type u) [Field K] (ξ : Spec (.of K) ⟶ U.left) (p : Spec (.of K)),
+          relativePicardFiberDegree f (T := op U) ξ (QuotientGroup.mk a) = d (g.left (ξ p)) := by
+  constructor
+  · rintro rfl U g a ha K _ ξ p
+    rw [Subsingleton.elim p default, ← relativePicardFppfSheafDegree_toFppfSheaf f ξ a,
+      ha, relativePicardFppfSheafDegree_map, Quiver.Hom.unop_op]
+  · intro h
+    funext t
+    -- A geometric point above t already admits an actual representative.
+    let ξ := T.left.fromSpecAlgebraicClosure t
+    let g : Over.mk (ξ ≫ T.hom) ⟶ T := Over.homMk ξ
+    obtain ⟨a, ha⟩ := exists_relativePicardToFppfSheaf_app_eq_of_isAlgClosed f (ξ ≫ T.hom)
+      ((relativePicardFppfSheaf f).obj.map g.op σ)
+    rw [← T.left.fromSpecAlgebraicClosure_apply t default,
+      relativePicardFppfSheafDegree_apply_geometricPoint f ξ,
+      relativePicardFppfSheafFiberDegree_eq_of_restrict_eq f ξ σ a ha]
+    exact h _ g a ha _ (𝟙 _) default
 
 /-- Membership in the degree-`d` subfunctor means that the pointwise degree is constantly `d`. -/
 theorem mem_relativePicardDegreeFppfSubfunctor_obj_iff_degree_eq {d : ℤ}

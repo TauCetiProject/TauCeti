@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Inequalities in ordered rings
@@ -55,7 +57,25 @@ do not have the sign opposite to that of a nonzero `b` do not have opposite sign
 This is the transitivity of not changing sign through a vertex where a function is nonzero, used
 for the nodal domains of graph eigenvectors.
 
+In an ordered commutative ring, mixing two ordered pairs `0 ≤ b ≤ a` and `0 ≤ b' ≤ a'` with
+weights `l, m ∈ [0, 1]` and multiplying gives at least the mixture of the products with weight
+`l m`: `l m a a' + (1 - l m) b b' ≤ (l a + (1 - l) b) (m a' + (1 - m) b')`. With the pivotal
+decomposition of a reliability function, this is the induction step of the product inequality.
+
+In a linearly ordered ring, a monotone map `f` satisfies `f c * a ≤ f t * a` whenever
+`(t - c) * a ≥ 0`: the multiplier `a` has the sign of `t - c`. This is the pointwise step of a
+Neyman–Pearson comparison, with `f` the exponential and `a` the difference of two tests.
+
+A strict convex combination of two scalars can vanish with a nonzero endpoint only when the
+endpoints have opposite signs. Conversely, in a linearly ordered semiring with `ExistsAddOfLE`, such
+as a linearly ordered ring, a combination `s * a + t * b` with nonnegative weights, not both zero,
+of two elements of the same sign is nonzero.
+
 ## Main results
+
+* `TauCeti.opposite_signs_of_convex_combination_eq_zero` gives the scalar sign criterion.
+* `TauCeti.mul_add_mul_ne_zero_of_mul_pos`: a nonnegative combination, with weights not both
+  zero, of two elements of the same sign is nonzero.
 
 * `TauCeti.ite_inv_zpow_ite_mul_pos`: nonzero rescaling of a nonzero scalar preserves its
   sign-dependent group power when negative scaling inverts the base.
@@ -80,6 +100,10 @@ for the nodal domains of graph eigenvectors.
   its scaled variant `TauCeti.max_mul_two_mul_max_lt_of_mul_two_mul_lt`.
 * `TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg`: `0 ≤ a c` from `0 ≤ a b`, `0 ≤ b c` and
   `b ≠ 0`.
+* `TauCeti.mul_add_mul_le_mul`: `l m a a' + (1 - l m) b b'` is at most
+  `(l a + (1 - l) b) (m a' + (1 - m) b')` for `0 ≤ b ≤ a`, `0 ≤ b' ≤ a'` and `l, m ∈ [0, 1]`.
+* `Monotone.mul_le_mul_of_sub_mul_nonneg`: `f c * a ≤ f t * a` for monotone `f` when
+  `(t - c) * a ≥ 0`.
 -/
 
 public section
@@ -273,4 +297,65 @@ theorem mul_nonneg_of_mul_nonneg_of_mul_nonneg {α : Type*} [Semiring α] [Linea
       (nonpos_of_mul_nonneg_right hbc hb)
   · exact mul_nonneg (nonneg_of_mul_nonneg_left hab hb) (nonneg_of_mul_nonneg_right hbc hb)
 
+/-- Mixing two ordered pairs `0 ≤ b ≤ a` and `0 ≤ b' ≤ a'` with weights `l, m ∈ [0, 1]`: for
+`A = l a + (1 - l) b` and `A' = m a' + (1 - m) b'`, the product `A A'` is at least
+`l m a a' + (1 - l m) b b'`. The difference is `l (1 - m) b' (a - b) + (1 - l) m b (a' - b')`. -/
+theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    {a b a' b' l m : R} (hb : 0 ≤ b) (hba : b ≤ a) (hb' : 0 ≤ b') (hba' : b' ≤ a')
+    (hl : l ∈ Set.Icc 0 1) (hm : m ∈ Set.Icc 0 1) :
+    l * m * (a * a') + (1 - l * m) * (b * b') ≤
+      (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') := by
+  have e : (l * a + (1 - l) * b) * (m * a' + (1 - m) * b') -
+      (l * m * (a * a') + (1 - l * m) * (b * b')) =
+      l * (1 - m) * b' * (a - b) + (1 - l) * m * b * (a' - b') := by ring
+  have h₁ : 0 ≤ l * (1 - m) * b' * (a - b) :=
+    mul_nonneg (mul_nonneg (mul_nonneg hl.1 (sub_nonneg.2 hm.2)) hb') (sub_nonneg.2 hba)
+  have h₂ : 0 ≤ (1 - l) * m * b * (a' - b') :=
+    mul_nonneg (mul_nonneg (mul_nonneg (sub_nonneg.2 hl.2) hm.1) hb) (sub_nonneg.2 hba')
+  rw [← sub_nonneg, e]
+  exact add_nonneg h₁ h₂
+
+/-- If a strict convex combination of two scalars is zero and one endpoint is nonzero,
+the endpoints have opposite signs. -/
+theorem opposite_signs_of_convex_combination_eq_zero {K : Type*} [CommRing K] [LinearOrder K]
+    [IsStrictOrderedRing K] {r x y : K} (hr : r ∈ Set.Ioo 0 1) (hx : x ≠ 0)
+    (hz : (1 - r) * x + r * y = 0) : (x < 0 ∧ 0 < y) ∨ (0 < x ∧ y < 0) := by
+  rcases hx.lt_or_gt with h | h
+  · exact Or.inl ⟨h, by nlinarith [hr.1, hr.2]⟩
+  · exact Or.inr ⟨h, by nlinarith [hr.1, hr.2]⟩
+
+/-- A combination `s * a + t * b` with nonnegative weights, not both zero, of two elements `a`
+and `b` of the same sign is nonzero. -/
+theorem mul_add_mul_ne_zero_of_mul_pos {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {a b s t : R} (hab : 0 < a * b) (hs : 0 ≤ s)
+    (ht : 0 ≤ t) (hst : 0 < s + t) : s * a + t * b ≠ 0 := by
+  have hst' : 0 < s ∨ 0 < t := by
+    by_contra! h
+    exact hst.not_ge (add_nonpos h.1 h.2)
+  rcases mul_pos_iff.1 hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · refine ne_of_gt ?_
+    rcases hst' with hs' | ht'
+    · exact add_pos_of_pos_of_nonneg (mul_pos hs' ha) (mul_nonneg ht hb.le)
+    · exact add_pos_of_nonneg_of_pos (mul_nonneg hs ha.le) (mul_pos ht' hb)
+  · refine ne_of_lt ?_
+    rcases hst' with hs' | ht'
+    · exact add_neg_of_neg_of_nonpos (mul_neg_of_pos_of_neg hs' ha)
+        (mul_nonpos_of_nonneg_of_nonpos ht hb.le)
+    · exact add_neg_of_nonpos_of_neg (mul_nonpos_of_nonneg_of_nonpos hs ha.le)
+        (mul_neg_of_pos_of_neg ht' hb)
+
 end TauCeti
+
+namespace Monotone
+
+/-- A monotone map respects the sign of a multiplier: if `(t - c) * a ≥ 0`, then
+`f c * a ≤ f t * a`. -/
+theorem mul_le_mul_of_sub_mul_nonneg {α : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {f : α → α} (hf : Monotone f) {t c a : α} (h : 0 ≤ (t - c) * a) : f c * a ≤ f t * a := by
+  rcases lt_trichotomy c t with hct | rfl | hct
+  · exact mul_le_mul_of_nonneg_right (hf hct.le) (nonneg_of_mul_nonneg_right h (sub_pos.2 hct))
+  · exact le_rfl
+  · refine mul_le_mul_of_nonpos_right (hf hct.le) (le_of_not_gt fun ha ↦ ?_)
+    exact (mul_neg_of_neg_of_pos (sub_neg.2 hct) ha).not_ge h
+
+end Monotone

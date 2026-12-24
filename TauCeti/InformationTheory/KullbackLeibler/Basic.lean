@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.InformationTheory.KullbackLeibler.KLFun
 import TauCeti.MeasureTheory.Integral.Entropy.Basic
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # Basic properties of Kullback–Leibler divergence
@@ -38,6 +39,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
   log-likelihood ratio is at most `log c` `μ`-almost everywhere, and for finite measures the
   relative entropy `klDiv μ ν` is finite.
+* `TauCeti.klDiv_inv_smul_ne_top`: for finite measures `μ ≪ ν` with `llr ν μ` integrable under
+  `μ`, the relative entropy of `μ` from the scaled measure `(ν univ)⁻¹ • ν` is finite.
 * `TauCeti.klDiv_le_ofReal_log_of_le_smul`: for probability measures with `μ ≤ c • ν`, the
   relative entropy `klDiv μ ν` is at most `log c`.
 * `TauCeti.integral_klFun_comp`: under a finite measure, `∫ klFun ∘ h` is
@@ -171,6 +174,14 @@ theorem klDiv_ne_top_of_le_smul [IsFiniteMeasure μ] [IsFiniteMeasure ν] {c : �
   have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
   klDiv_ne_top hac
     (integrable_llr_of_ae_le hac (integrable_const (log c)) (ae_llr_le_log_of_le_smul h))
+
+/-- For finite measures `μ ≪ ν` with `llr ν μ` integrable under `μ`, the relative entropy of `μ`
+from the scaled measure `(ν univ)⁻¹ • ν` is finite. When `μ ≠ 0`, this scaled measure is the
+probability measure proportional to `ν`. -/
+theorem klDiv_inv_smul_ne_top [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν)
+    (h : Integrable (llr ν μ) μ) : klDiv μ ((ν Set.univ)⁻¹ • ν) ≠ ∞ :=
+  klDiv_ne_top (hμν.smul_right (ENNReal.inv_ne_zero.2 (measure_ne_top ν _)))
+    ((integrable_congr (llr_inv_smul_ae_eq hμν)).2 ((integrable_const _).sub h))
 
 /-- **Relative entropy of a dominated law.** If the probability measure `μ` is at most `c • ν`
 for a probability measure `ν`, then `dμ/dν ≤ c`, so `klDiv μ ν ≤ log c`. For instance each

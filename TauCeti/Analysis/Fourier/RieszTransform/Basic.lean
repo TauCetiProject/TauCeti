@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.HessianMultiplier
+public import TauCeti.Analysis.Fourier.HessianMultiplier.Basic
 public import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Fourier.Postcomposition
@@ -34,7 +34,9 @@ the origin. Hence:
   symbol `⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` (`TauCeti.hessianSymbolLp`). On Schwartz functions this is the
   classical identity `∂_v ∂_w u = -R_v R_w Δu`, through which `Lᵖ` bounds for the Riesz transforms
   give the Calderón–Zygmund estimate `‖D²u‖_p ≤ C ‖Δu‖_p`.
-* `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` for every orthonormal basis.
+* `∑ⱼ Rⱼ² = -1` and `∑ⱼ ‖Rⱼ f‖² = ‖f‖²` for every orthonormal basis. In dimension one the
+  Hilbert symbol squares to `-1` off the origin, so its odd powers are the symbol up to sign
+  (`TauCeti.rieszSymbol_one_pow_of_odd`).
 * By the Mihlin–Hörmander theorem, `R_v` is bounded in every `Lᵖ` norm, `1 < p < ∞`:
   `‖R_v f‖_p ≤ C ‖v‖ ‖f‖_p` with `C` depending only on `E` and `p`.
 
@@ -144,6 +146,16 @@ theorem rieszSymbol_mul_rieszSymbol (v w ξ : E) :
   have hI : -Complex.I * -Complex.I = -1 := by simp
   rw [rieszSymbol, rieszSymbol, hessianSymbol_apply, mul_mul_mul_comm, hI, ← Complex.ofReal_mul,
     div_mul_div_comm, ← sq, neg_one_mul]
+
+/-- On the line, an odd power of the Hilbert symbol `-i sgn t` is the symbol itself up to the
+sign `(-1) ^ (k / 2)`: its square is `-1` off the origin, and it vanishes at the origin. -/
+theorem rieszSymbol_one_pow_of_odd {k : ℕ} (hk : Odd k) (t : ℝ) :
+    rieszSymbol (1 : ℝ) t ^ k = (-1) ^ (k / 2) * rieszSymbol (1 : ℝ) t := by
+  obtain ⟨j, rfl⟩ := hk
+  rw [show (2 * j + 1) / 2 = j by omega, pow_succ, pow_mul, sq, rieszSymbol_mul_rieszSymbol]
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  · simp [hessianSymbol_apply, ← sq, ht]
 
 /-- For an orthonormal basis `eⱼ`, the squares of the symbols `-i ξⱼ / ‖ξ‖` sum to `-1` away
 from the origin. -/

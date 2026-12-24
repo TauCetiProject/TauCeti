@@ -74,8 +74,8 @@ theorem obj_d_hom_apply (X : CosimplicialObject AddCommGrpCat.{u}) (n : ℕ) (x 
   -- its underlying map `Hom.hom` as the additive equivalence `homAddEquiv`, which is additive in
   -- the morphism.
   change AddCommGrpCat.homAddEquiv (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • X.δ i) x = _
-  rw [map_sum, AddMonoidHom.finsetSum_apply]
-  simp only [map_zsmul, AddCommGrpCat.homAddEquiv_apply, AddMonoidHom.zsmul_apply]
+  rw [map_sum, sum_apply]
+  simp only [map_zsmul, AddCommGrpCat.homAddEquiv_apply, smul_apply]
 
 /-- The alternating sums of a family of coface maps satisfying the first cosimplicial identity
 compose to zero. Here `d n i : K n ⟶ K (n + 1)`, for `i : Fin (n + 2)`, need not come from a

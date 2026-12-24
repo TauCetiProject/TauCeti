@@ -47,6 +47,11 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   different base rings, with the same underlying set.
 * `Subalgebra.coe_ringEquivOfSetEq_apply` and `Subalgebra.coe_ringEquivOfSetEq_symm_apply`: the
   isomorphism and its inverse commute with the inclusions into `A`.
+* `Subalgebra.coe_toSubmoduleEquiv_apply` and `Subalgebra.coe_toSubmoduleEquiv_symm_apply`:
+  Mathlib's identification of a subalgebra with its underlying submodule, and its inverse, commute
+  with the inclusions into `A`.
+* `Subalgebra.inclusion_comp_inclusion`: successive subalgebra inclusions compose to the
+  inclusion given by transitivity.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
   exactly when it contains `t`.
 * `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
@@ -64,6 +69,26 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
 public section
 
 namespace Subalgebra
+
+/-- The identification of the underlying submodule of a subalgebra with the subalgebra preserves
+the element of the ambient algebra. -/
+@[simp]
+theorem coe_toSubmoduleEquiv_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Subalgebra R A) (x : S.toSubmodule) : (S.toSubmoduleEquiv x : A) = x := (rfl)
+
+/-- The identification of a subalgebra with its underlying submodule preserves the element of the
+ambient algebra. -/
+@[simp]
+theorem coe_toSubmoduleEquiv_symm_apply {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (S : Subalgebra R A) (x : S) : (S.toSubmoduleEquiv.symm x : A) = x := (rfl)
+
+/-- Two subalgebra inclusions compose to the inclusion given by transitivity. -/
+@[simp]
+theorem inclusion_comp_inclusion {R B : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] {A C D : Subalgebra R B} (hAC : A ≤ C) (hCD : C ≤ D) :
+    (Subalgebra.inclusion hCD).comp (Subalgebra.inclusion hAC) =
+      Subalgebra.inclusion (hAC.trans hCD) :=
+  AlgHom.ext (Subalgebra.inclusion_inclusion hAC hCD)
 
 section Transport
 

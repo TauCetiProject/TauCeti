@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
+public import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -33,7 +34,9 @@ automorphism by the same element, so its class in `ContinuousOut G` is trivial.
 
 More generally, conjugation by `g` restricts to a continuous automorphism of every normal subgroup
 `N`, which gives `ContinuousAut.conjNormal : G →* ContinuousAut N`, lifting `MulAut.conjNormal`,
-with kernel the centralizer of `N`.
+with kernel the centralizer of `N`. For an arbitrary subgroup `H` the elements of the normalizer of
+`H` act in the same way, which gives `Subgroup.normalizerConjHom H`, a homomorphism from the
+normalizer of `H` to `ContinuousAut H`.
 
 For a profinite group an abstract automorphism need not be continuous, so `ContinuousAut G` can be
 a proper subgroup of `MulAut G`. It is the group on which the congruence topology of a
@@ -48,6 +51,7 @@ outer Galois action on a profinite fundamental group.
 * `TauCeti.ContinuousAut.conj`: the inner automorphisms, `conj g x = g * x * g⁻¹`.
 * `TauCeti.ContinuousAut.conjNormal`: conjugation on a normal subgroup,
   `conjNormal g n = g * n * g⁻¹`.
+* `Subgroup.normalizerConjHom`: conjugation on a subgroup by the elements of its normalizer.
 * `TauCeti.ContinuousOut G`: the quotient of `ContinuousAut G` by the inner automorphisms, with
   quotient map `TauCeti.ContinuousOut.mk`.
 * `TauCeti.ContinuousOut.mulEquivOfIsMulCommutative`: for commutative `G`, the outer automorphism
@@ -194,6 +198,14 @@ def conj : G →* ContinuousAut G where
 theorem conj_apply (g x : G) : conj g x = g * x * g⁻¹ :=
   (rfl)
 
+/-- Iterating conjugation is conjugation by the corresponding power. -/
+@[simp] theorem iterate_conj (s g : G) (n : ℕ) : (conj s)^[n] g = s ^ n * g * (s ^ n)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, conj_apply, pow_succ', mul_inv_rev]
+    simp only [mul_assoc]
+
 @[simp]
 theorem conj_symm_apply (g x : G) : (conj g).symm x = g⁻¹ * x * g :=
   (rfl)
@@ -299,6 +311,30 @@ theorem ker_conjNormal :
     MulAut.ker_conjNormal]
 
 end Normal
+
+section Normalizer
+
+variable (H : Subgroup G)
+
+/-- Conjugation on a subgroup `H` by the elements of its normalizer, as a homomorphism to the
+continuous automorphisms of `H`. It sends `g` to `H.normalizerConj g`, and lifts
+`Subgroup.normalizerMonoidHom` along `ContinuousAut.toMulAut`
+(`Subgroup.toMulAut_normalizerConjHom`). -/
+def _root_.Subgroup.normalizerConjHom : Subgroup.normalizer (H : Set G) →* ContinuousAut H where
+  toFun := H.normalizerConj
+  map_one' := by rw [Subgroup.normalizerConj_one, one_def]
+  map_mul' a b := by rw [Subgroup.normalizerConj_mul, mul_def]
+
+@[simp]
+theorem _root_.Subgroup.normalizerConjHom_apply (g : Subgroup.normalizer (H : Set G)) :
+    H.normalizerConjHom g = H.normalizerConj g :=
+  (rfl)
+
+theorem _root_.Subgroup.toMulAut_normalizerConjHom (g : Subgroup.normalizer (H : Set G)) :
+    toMulAut (H.normalizerConjHom g) = H.normalizerMonoidHom g :=
+  H.toMulEquiv_normalizerConj g
+
+end Normalizer
 
 end Group
 

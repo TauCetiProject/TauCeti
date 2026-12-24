@@ -52,10 +52,7 @@ theorem exists_inner_sub_lt_mul_norm_sub
   set ℓ := e.linearIsometryEquiv
   have hℓ : ∀ x, ℓ (x - ξ) = e x := fun x ↦ by simpa [heξ] using e.map_vsub x ξ
   -- The graph passes through the centre of the chart.
-  have hγ0 : γ 0 = 0 := by
-    have := hc.fst_apply_eq_of_mem_frontier hξ
-      (heξ ▸ zero_mem_normalCylinder hc.height_pos hc.radius_pos)
-    simpa [heξ] using this.symm
+  have hγ0 : γ 0 = 0 := hc.apply_zero_of_mem_frontier hξ heξ
   -- The axis `v` is the downward normal direction `(-1, 0)` of the chart.
   set v := ℓ.symm (WithLp.toLp 2 ((-1 : ℝ), (0 : G)))
   have hv : ‖v‖ = 1 := by

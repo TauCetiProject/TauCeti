@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Pointwise.Finset
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 public import Mathlib.Logic.Function.DependsOn
@@ -13,6 +14,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.Probability.Gibbs.Quasilocal
 import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Potentials and their Hamiltonians
@@ -51,6 +53,8 @@ criteria for potentials with an unbounded self-energy are stated with.
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
   (`TauCeti.Potential.dependsOn_hamiltonian_sub_hamiltonian`). This is the identity behind the
   consistency of the Gibbs distributions of a potential.
+* `TauCeti.Potential.hamiltonian_smul_finset`: the Hamiltonians of a potential invariant under a
+  group acting on the sites are covariant.
 * `TauCeti.Potential.IsAbsSummable.isQuasilocalFun_hamiltonian`: the Hamiltonian of an
   absolutely summable potential with bounded energies is quasilocal (`TauCeti.IsQuasilocalFun`):
   for every `ε > 0` there is a finite `Δ` such that `H_Λ` moves by at most `ε` between
@@ -325,6 +329,27 @@ theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
 
 variable {Φ}
 
+open scoped Pointwise in
+/-- For a potential invariant under a site transformation `g`, `Φ_{g • B}(g • x) = Φ_B(x)`
+with `(g • x) i = x (g⁻¹ • i)`, the Hamiltonians are covariant:
+`H_{g • Λ}(g • x) = H_Λ(x)`. -/
+theorem hamiltonian_smul_finset {Γ : Type*} [Group Γ] [MulAction Γ I] [DecidableEq I]
+    (g : Γ) (hinv : ∀ (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x)
+    (Λ : Finset I) (x : I → S) :
+    Φ.hamiltonian (g • Λ) (fun i ↦ x (g⁻¹ • i)) = Φ.hamiltonian Λ x := by
+  have hdisj (B : Finset I) : ¬Disjoint B Λ ↔ ¬Disjoint (g • B) (g • Λ) := by
+    simp only [Finset.disjoint_iff_inter_eq_empty, ← Finset.smul_finset_inter,
+      Finset.smul_finset_eq_empty]
+  -- Translating the sets that meet `Λ` by `g` gives the sets that meet `g • Λ`.
+  let e : {B : Finset I | ¬Disjoint B Λ} ≃ {B : Finset I | ¬Disjoint B (g • Λ)} :=
+    (MulAction.toPerm g).subtypeEquiv hdisj
+  rw [hamiltonian_def, hamiltonian_def, ← e.tsum_eq]
+  refine tsum_congr fun B ↦ ?_
+  have he : (e B).val = g • B.val :=
+    (congrArg Subtype.val (Equiv.subtypeEquiv_apply _ hdisj B)).trans
+      (MulAction.toPerm_apply g B.val)
+  rw [he, hinv B.val x]
+
 /-- The sum over `i ∈ Λ` of the sup norms of the energies of the sets containing `i`, as a function
 of the set, dominates the sup norms of the sets meeting `Λ`. -/
 private theorem summable_sum_indicator_supNorm (hΦ : Φ.IsAbsSummable) (Λ : Finset I) :
@@ -383,6 +408,38 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
     _ = ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, Φ.supNorm B := by
         rw [Summable.tsum_finsetSum fun i _ ↦ summable_subtype_iff_indicator.mp (hΦ i)]
         simp_rw [tsum_subtype]
+
+/-- **Hamiltonians of nearby potentials.** For absolutely summable potentials `Φ` and `Ψ` with
+bounded energies, the Hamiltonians in a finite volume `Λ` differ by at most
+`∑_{i ∈ Λ} ∑_{B ∋ i} sup_ω |Φ_B(ω) - Ψ_B(ω)|`. -/
+theorem IsAbsSummable.abs_hamiltonian_sub_le {Ψ : Potential I S} (hΦ : Φ.IsAbsSummable)
+    (hΨ : Ψ.IsAbsSummable) (hbΦ : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|))
+    (hbΨ : ∀ B, BddAbove (range fun ω ↦ |Ψ B ω|)) (Λ : Finset I) (ω : I → S) :
+    |Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω| ≤
+      ∑ i ∈ Λ, ∑' B : {B : Finset I | i ∈ B}, ⨆ x, |Φ B x - Ψ B x| := by
+  -- the energies `Φ_B - Ψ_B` form a potential `D`, absolutely summable with bounded energies
+  let D : Potential I S :=
+    ⟨fun B x ↦ Φ B x - Ψ B x, fun B x y h ↦ by beta_reduce; rw [Φ.dependsOn B h, Ψ.dependsOn B h],
+      by funext x; simp [apply_empty]⟩
+  have hD (B : Finset I) (x : I → S) : D B x = Φ B x - Ψ B x :=
+    congrFun (congrFun (coe_mk _ _ _) B) x
+  have hDle (B : Finset I) (x : I → S) : |D B x| ≤ Φ.supNorm B + Ψ.supNorm B := by
+    rw [hD]
+    exact (abs_sub _ _).trans (add_le_add (Φ.abs_apply_le_supNorm (hbΦ B) x)
+      (Ψ.abs_apply_le_supNorm (hbΨ B) x))
+  have hDb (B : Finset I) : BddAbove (range fun x ↦ |D B x|) :=
+    ⟨_, forall_mem_range.2 (hDle B)⟩
+  have hDs : D.IsAbsSummable := D.isAbsSummable_iff.2 fun i ↦ Summable.of_nonneg_of_le
+    (fun B ↦ D.supNorm_nonneg _)
+    (fun B ↦ D.supNorm_le (add_nonneg (Φ.supNorm_nonneg _) (Ψ.supNorm_nonneg _)) (hDle B))
+    ((Φ.isAbsSummable_iff.1 hΦ i).add (Ψ.isAbsSummable_iff.1 hΨ i))
+  have hH : D.hamiltonian Λ ω = Φ.hamiltonian Λ ω - Ψ.hamiltonian Λ ω := by
+    rw [D.hamiltonian_def]
+    simp only [hD]
+    exact ((hΦ.hasSum_hamiltonian Λ (fun B _ ↦ hbΦ B) ω).sub
+      (hΨ.hasSum_hamiltonian Λ (fun B _ ↦ hbΨ B) ω)).tsum_eq
+  rw [← hH]
+  simpa only [supNorm_def, hD] using hDs.abs_hamiltonian_le hDb Λ ω
 
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
 summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
@@ -538,10 +595,8 @@ variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since
 it is a function of the finitely many spins in its set. -/
 theorem measurable_apply [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
-    (B : Finset I) : Measurable (Φ B) := by
-  obtain ⟨g, hg⟩ := dependsOn_iff_exists_comp.mp (Φ.dependsOn B)
-  rw [hg]
-  exact (measurable_of_countable g).comp (Set.measurable_restrict _)
+    (B : Finset I) : Measurable (Φ B) :=
+  (Φ.dependsOn B).measurable B.finite_toSet
 
 /-- On countably many sites, the Hamiltonian of a potential with measurable energies is measurable
 when its series converges at every configuration. -/

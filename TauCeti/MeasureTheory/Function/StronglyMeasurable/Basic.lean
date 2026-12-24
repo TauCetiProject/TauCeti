@@ -25,10 +25,15 @@ Finite-support approximation transfers between strongly measurable functions whe
 convergence of the constant zero sequence to the first implies convergence to the second. A
 function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
 
+Following the member of a countable family of strongly measurable functions that is selected by a
+measurable index gives a strongly measurable function.
+
 ## Main results
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
   lies in a compact set is strongly measurable.
+* `Continuous.stronglyMeasurable_comp_of_range_subset_isCompact`: so is its composite with a
+  function continuous on that compact set.
 * `Continuous.stronglyMeasurable_of_sigmaCompactSpace`: a continuous function out of a σ-compact
   space is strongly measurable.
 * `IsLocalHomeomorph.stronglyMeasurable_comp_iff`: `g ∘ f` is strongly measurable exactly when
@@ -40,6 +45,8 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
   approximation using convergence of constant zero sequences.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
   strongly measurable for a finite σ-algebra has finite range.
+* `MeasureTheory.stronglyMeasurable_eval_of_countable`: `ω ↦ h (Y ω) ω` is strongly measurable for
+  a measurable countable index `Y` and strongly measurable branches `h y`.
 -/
 
 public section
@@ -57,6 +64,16 @@ theorem Continuous.stronglyMeasurable_of_range_subset_isCompact {X Z : Type*}
   borelize Z
   refine stronglyMeasurable_iff_measurable_separable.2 ⟨hu.measurable, ?_⟩
   exact (hs.isSeparable).mono (Set.range_subset_iff.2 hus)
+
+/-- If `u` is continuous with values in a compact set `s` and `h` is continuous on `s`, then
+`h ∘ u` is strongly measurable, without any countability assumption on the domain. -/
+theorem Continuous.stronglyMeasurable_comp_of_range_subset_isCompact {X Y Z : Type*}
+    [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
+    [TopologicalSpace Z] [PseudoMetrizableSpace Z] {u : X → Y} (hu : Continuous u) {s : Set Y}
+    (hs : IsCompact s) (hus : ∀ x, u x ∈ s) {h : Y → Z} (hh : ContinuousOn h s) :
+    StronglyMeasurable fun x ↦ h (u x) :=
+  (hh.comp_continuous hu hus).stronglyMeasurable_of_range_subset_isCompact
+    (hs.image_of_continuousOn hh) fun x ↦ ⟨u x, hus x, rfl⟩
 
 /-- A continuous function out of a σ-compact space is strongly measurable, without any
 countability assumption on the domain: its range is σ-compact, hence separable. -/
@@ -154,6 +171,14 @@ theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
     exact hf.measurableSet_eq_fun stronglyMeasurable_const
   · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
     simpa using (Set.ext_iff.1 h x).1 (by simp)
+
+/-- Following the branch `h y` selected by a measurable countable index `Y` preserves strong
+measurability. -/
+theorem stronglyMeasurable_eval_of_countable {Ω β F : Type*} {_ : MeasurableSpace Ω}
+    [MeasurableSpace β] [Countable β] [MeasurableSingletonClass β] [TopologicalSpace F]
+    {Y : Ω → β} (hY : Measurable Y) {h : β → Ω → F} (hh : ∀ y, StronglyMeasurable (h y)) :
+    StronglyMeasurable fun ω ↦ h (Y ω) ω :=
+  (stronglyMeasurable_uncurry_of_countable hh).comp_measurable (hY.prodMk measurable_id)
 
 end MeasureTheory
 

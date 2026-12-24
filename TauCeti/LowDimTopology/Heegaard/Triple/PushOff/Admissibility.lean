@@ -35,6 +35,13 @@ admissibility from `H`, by describing its periodic domains.
   (`TauCeti.HeegaardRegionSystem.eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple`). So
   every triply periodic domain is a sum of doubly periodic domains
   (`TauCeti.HeegaardRegionSystem.pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains`).
+* **Triangle domains with two common corners.** Two triangle domains of the push-off triple with
+  corners `x`, `y`, `w` and `x`, `y`, `w'` differ by a domain of `(α, γ)` from `w'` to `w` plus a
+  periodic domain of `(β, γ)`
+  (`exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`):
+  the `β`-boundary of their difference is a sum of whole `β`-curves, which a sum of thin annuli
+  removes, since the thin annulus along `βⱼ` has `β`-boundary `-βⱼ`
+  (`pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon`).
 * **Weak admissibility.** The thin annulus between `βⱼ` and `γⱼ` has multiplicity `-1` on the
   bigon of the finger and `1` on the other pieces, so it has both signs. Hence the push-off triple
   is weakly admissible exactly when `H` is
@@ -59,6 +66,9 @@ admissibility from `H`, by describing its periodic domains.
   the decomposition of a triply periodic domain into a periodic domain of `H` and thin annuli.
 * `TauCeti.HeegaardRegionSystem.pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains`:
   every triply periodic domain of the push-off triple is a sum of doubly periodic domains.
+* `exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple`:
+  two triangle domains with the same corners `x` and `y` differ by a domain of `(α, γ)` up to a
+  periodic domain of `(β, γ)`.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_pushOffTriple_iff`: the push-off triple is weakly
   admissible exactly when `H` is.
 
@@ -224,7 +234,62 @@ theorem sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one (j : Fin n) :
       c j := by
   simp
 
+/-- The `β`-boundary of the `j`-th thin annulus is `-βⱼ`, so on every `β`-arc of the push-off
+triple, along `βⱼ`, a sum of thin annuli has `β`-boundary minus the coefficient of the `j`-th
+annulus. -/
+theorem pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon {p : Fin n → Point}
+    {hp : ∀ j, H.beta (p j) = j} (y : Point ⊕ Fin n × Fin 2) :
+    (H.pushOffTriple p hp).betaBoundary
+        (∑ j, c j • (H.pushOffStrip j - pushOffBigon Point Region j)) y =
+      -c (Sum.elim H.beta Prod.fst y) := by
+  rcases y with q | ⟨j, k⟩
+  · simp
+  · rcases Fin.exists_fin_two.mp ⟨k, rfl⟩ with rfl | rfl <;> simp
+
 end Annulus
+
+/-! ### Triangle domains with two common corners -/
+
+section Domain
+
+variable {p : Fin n → Point} {hp : ∀ j, H.beta (p j) = j}
+  {x : (H.pushOffTriple p hp).alphaBeta.Generator}
+  {y : (H.pushOffTriple p hp).betaGamma.Generator}
+  {w w' : (H.pushOffTriple p hp).alphaGamma.Generator} {E E' : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
+
+/-- **Triangle domains with the same corners `x` and `y`.** If `E` and `E'` are triangle domains of
+the push-off triple with corners `x`, `y`, `w` and `x`, `y`, `w'`, then `E - E'` is a domain `D` of
+`(α, γ)` from `w'` to `w` plus a periodic domain of `(β, γ)`. -/
+theorem exists_isAlphaGammaDomainBetween_of_isTriangleDomain_pushOffTriple
+    (hE : (H.pushOffTriple p hp).IsTriangleDomain x y w E)
+    (hE' : (H.pushOffTriple p hp).IsTriangleDomain x y w' E') :
+    ∃ D, (H.pushOffTriple p hp).IsAlphaGammaDomainBetween w' w D ∧
+      E - (E' + D) ∈ (H.pushOffTriple p hp).betaGammaPeriodicDomains := by
+  -- The `β`-boundary of `E - E'` is a sum `∑ⱼ bⱼ βⱼ` of whole curves; adding `bⱼ` copies of the
+  -- thin annulus along `βⱼ`, whose `β`-boundary is `-βⱼ`, removes it.
+  obtain ⟨hEα, hEβ, hEγ⟩ := HeegaardTripleRegionSystem.isTriangleDomain_iff.1 hE
+  obtain ⟨hE'α, hE'β, hE'γ⟩ := HeegaardTripleRegionSystem.isTriangleDomain_iff.1 hE'
+  obtain ⟨b, hb⟩ := (HeegaardTripleRegionSystem.betaArcBoundary_eq_zero_iff _ _).1
+    (show (H.pushOffTriple p hp).betaArcBoundary
+        ((H.pushOffTriple p hp).betaBoundary (E - E')) = 0 by
+      rw [map_sub, map_sub, hEβ, hE'β, sub_self])
+  have hA : ∑ j, b j • (H.pushOffStrip j - pushOffBigon Point Region j) ∈
+      (H.pushOffTriple p hp).betaGammaPeriodicDomains :=
+    sum_mem fun j _ => zsmul_mem (pushOffStrip_sub_pushOffBigon_mem_betaGammaPeriodicDomains j) _
+  obtain ⟨-, hAα, -, hAγ⟩ := HeegaardTripleRegionSystem.mem_betaGammaPeriodicDomains_iff.1 hA
+  refine ⟨E - E' + ∑ j, b j • (H.pushOffStrip j - pushOffBigon Point Region j),
+    HeegaardTripleRegionSystem.isAlphaGammaDomainBetween_iff.2 ⟨?_, funext fun y => ?_, ?_⟩, ?_⟩
+  · rw [map_add, hAα, add_zero, map_sub, map_sub, hEα, hE'α]
+    ext (q | q) <;> simp
+  · rw [map_add, Pi.add_apply, hb y,
+      pushOffTriple_betaBoundary_sum_smul_pushOffStrip_sub_pushOffBigon]
+    rcases y with q | q <;> simp
+  · rw [map_add, map_add, hAγ, add_zero, map_sub, map_sub, hEγ, hE'γ]
+    ext (q | q) <;> simp [neg_add_eq_sub]
+  · convert neg_mem hA using 1
+    abel
+
+end Domain
 
 /-! ### Restriction of triply periodic domains -/
 
@@ -321,24 +386,23 @@ section Admissible
 
 variable {p : Fin n → Point} {hp : ∀ j, H.beta (p j) = j}
 
-/-- A nonnegative triply periodic domain of the push-off triple which vanishes on the regions of
-`H` is zero: it is a sum of thin annuli, and the `j`-th annulus has multiplicity `-1` on the bigon
-of its finger and `1` on the piece starting at `θⱼ¹`. -/
+/-- **A triply periodic domain of the push-off triple vanishes** when its restriction to the
+regions of `H` does and it is nonnegative on the bigons and on the pieces starting at the points
+`θⱼ¹`: what is left is a sum of thin annuli, and the coefficient of the `j`-th annulus is the
+multiplicity on the piece starting at `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`. -/
 theorem eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple
     {P : Region ⊕ (Point ⊕ Fin n × Fin 2) → ℤ}
     (hP : P ∈ (H.pushOffTriple p hp).triplyPeriodicDomains) (hinl : P ∘ Sum.inl = 0)
-    (hnonneg : ∀ R, 0 ≤ P R) : P = 0 := by
+    (h₀ : ∀ j, 0 ≤ P (.inr (.inr (j, 0)))) (h₁ : ∀ j, 0 ≤ P (.inr (.inr (j, 1)))) : P = 0 := by
   have hdec := eq_comp_add_sum_of_mem_triplyPeriodicDomains_pushOffTriple hP
   rw [hinl] at hdec
-  -- The coefficient of the `j`-th annulus is the multiplicity of `P` on the piece starting at
-  -- `θⱼ¹` and minus that on the bigon starting at `θⱼ⁰`, so it vanishes.
   have hc (j : Fin n) : (H.pushOffTriple p hp).gammaBoundary P (.inl (j, 1)) = 0 := by
-    have h₀ := congrFun hdec (.inr (.inr (j, 0)))
-    have h₁ := congrFun hdec (.inr (.inr (j, 1)))
+    have e₀ := congrFun hdec (.inr (.inr (j, 0)))
+    have e₁ := congrFun hdec (.inr (.inr (j, 1)))
     simp only [Pi.add_apply, Function.comp_apply, Pi.zero_apply, zero_add,
       sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_zero,
-      sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at h₀ h₁
-    linarith [hnonneg (.inr (.inr (j, 0))), hnonneg (.inr (.inr (j, 1)))]
+      sum_smul_pushOffStrip_sub_pushOffBigon_inr_inr_one] at e₀ e₁
+    linarith [h₀ j, h₁ j]
   simpa [hc] using hdec
 
 /-- **The push-off triple is weakly admissible exactly when `H` is.** A nonnegative triply
@@ -360,7 +424,8 @@ theorem weaklyAdmissible_pushOffTriple_iff :
     rw [pushOffTriple_doublyPeriodicDomains_eq_triplyPeriodicDomains] at hP
     exact eq_zero_of_mem_triplyPeriodicDomains_pushOffTriple hP
       (h _ (comp_inl_mem_periodicDomains_of_mem_triplyPeriodicDomains_pushOffTriple hP) fun r =>
-        hnonneg (.inl r)) hnonneg
+        hnonneg (.inl r))
+      (fun _ => hnonneg _) fun _ => hnonneg _
 
 end Admissible
 

@@ -17,8 +17,11 @@ Every pair `(p, q)` of Hölder conjugate exponents has `2 ≤ max p q`, since `p
 
 The maximum of `p` and its conjugate exponent is the conjugate exponent for `1 < p ≤ 2`
 and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
-`Real.max_conjExponent_of_two_le`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
-(`Real.conjExponent_sub_one`).
+`Real.max_conjExponent_of_two_le`). The conjugate exponent is strictly below `2` if `p > 2`
+(`Real.conjExponent_lt_two`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
+(`Real.conjExponent_sub_one`). For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are
+conjugate (`Real.HolderConjugate.div_two_div_sub_two`); this is the pair that pairs a potential
+in `L^{n/2}` with the square of a function in the critical Sobolev space `L^{2n/(n-2)}`.
 
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
 Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_of_natCast`,
@@ -26,7 +29,9 @@ Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_o
 the Sobolev exponent `n / (n - 1)` of the Gagliardo–Nirenberg–Sobolev inequality.
 
 Finally, an exponent `p` in `ℝ≥0∞` with `1 / 2 < 1 / p < 1` has `1 < p` and Hölder conjugate
-exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`).
+exponent `2 < q` (`ENNReal.one_lt_toNNReal_and_two_lt_conjExponent`), and the conjugate exponent
+`1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one (`ENNReal.one_le_conjExponent`),
+registered as the instance `ENNReal.fact_one_le_conjExponent`.
 -/
 
 public section
@@ -64,6 +69,11 @@ theorem Real.max_conjExponent_of_two_le {p : ℝ} (h₂ : 2 ≤ p) :
   rw [Real.conjExponent, div_le_iff₀ (by linarith : 0 < p - 1)]
   nlinarith
 
+/-- The conjugate exponent of a real exponent strictly above two is strictly below two. -/
+theorem Real.conjExponent_lt_two {p : ℝ} (hp : 2 < p) : conjExponent p < 2 := by
+  rw [Real.conjExponent, div_lt_iff₀ (by linarith)]
+  linarith
+
 /-- The conjugate exponent minus one is the reciprocal of the original exponent minus one. -/
 theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
     Real.conjExponent p - 1 = (p - 1)⁻¹ := by
@@ -71,6 +81,11 @@ theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
   rw [inv_eq_one_div]
   apply (eq_div_iff (by linarith : p - 1 ≠ 0)).2
   nlinarith
+
+/-- For `n > 2`, the exponents `n / 2` and `n / (n - 2)` are Hölder conjugate. -/
+theorem Real.HolderConjugate.div_two_div_sub_two {n : ℝ} (hn : 2 < n) :
+    (n / 2).HolderConjugate (n / (n - 2)) :=
+  (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
 
 /-- For `1 < p < ∞` in `ℝ≥0∞`, at least one of `p.toReal` and `p.toReal / (p.toReal - 1)` is at
 least `2`. -/
@@ -104,3 +119,13 @@ theorem ENNReal.one_lt_toNNReal_and_two_lt_conjExponent {p : ℝ≥0∞} (hp₁ 
   have hq_pos : (0 : ℝ) < (p.toNNReal.conjExponent : ℝ) := by exact_mod_cast hconj.symm.pos
   have : ((p.toNNReal.conjExponent : ℝ≥0) : ℝ)⁻¹ < 2⁻¹ := by rw [hq_inv]; linarith
   exact ⟨hp₀, by exact_mod_cast (inv_lt_inv₀ hq_pos (by norm_num)).mp this⟩
+
+/-- The conjugate exponent `1 + (p - 1)⁻¹` of every `p` in `ℝ≥0∞` is at least one. -/
+theorem ENNReal.one_le_conjExponent (p : ℝ≥0∞) : 1 ≤ p.conjExponent := by
+  rw [ENNReal.conjExponent]
+  exact le_self_add
+
+/-- The conjugate exponent of every `p` in `ℝ≥0∞` is at least one, as a `Fact` instance, so that
+`PiLp p.conjExponent` and `lp _ p.conjExponent` are normed spaces. -/
+instance ENNReal.fact_one_le_conjExponent (p : ℝ≥0∞) : Fact (1 ≤ p.conjExponent) :=
+  ⟨ENNReal.one_le_conjExponent p⟩

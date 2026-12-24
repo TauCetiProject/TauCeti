@@ -17,6 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
+* `Real.log_prod_natCast_le_card_mul_log`: `log (∏ i ∈ s, f i) ≤ #s * log N` for natural numbers
+  `f i ≤ N`.
 * `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
   `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
   `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
@@ -31,6 +33,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   `log y - log x ≤ (y - x) / x` for positive `x`, `y`, strict for `y ≠ x`.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
+* `Real.eq_of_sub_mul_log_sub_log_eq_zero`: for positive `a` and `b`, the product
+  `(a - b) * (log a - log b)` vanishes only for `a = b`.
 
 ## Upper boundedness of `Real.log` on bounded and compact sets
 
@@ -61,6 +65,13 @@ theorem log_natCast_le_log_natCast {m n : ℕ} (h : m ≤ n) : log m ≤ log n :
   rcases m.eq_zero_or_pos with rfl | hm
   · simpa using log_natCast_nonneg n
   · exact log_le_log (Nat.cast_pos.2 hm) (Nat.cast_le.2 h)
+
+/-- For natural numbers `f i ≤ N` indexed by a finset `s`, the logarithm of their product is at
+most `#s * log N`, including when some factor is zero. -/
+theorem log_prod_natCast_le_card_mul_log {ι : Type*} {s : Finset ι} {f : ι → ℕ} {N : ℕ}
+    (h : ∀ i ∈ s, f i ≤ N) : log (∏ i ∈ s, (f i : ℝ)) ≤ s.card * log N := by
+  have h' := log_natCast_le_log_natCast (Finset.prod_le_pow_card s f N h)
+  rwa [Nat.cast_prod, Nat.cast_pow, log_pow] at h'
 
 /-- `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0` (where both sides vanish
 by `Real.log_zero`). -/
@@ -95,6 +106,13 @@ theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 �
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+/-- For positive `a` and `b`, the product `(a - b) * (log a - log b)` vanishes only for `a = b`. -/
+theorem eq_of_sub_mul_log_sub_log_eq_zero {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (h : (a - b) * (log a - log b) = 0) : a = b := by
+  rcases mul_eq_zero.1 h with h | h
+  · linarith
+  · exact log_injOn_pos ha hb (by linarith)
 
 /-- The tangent-line bound for `log` at a positive `x`: `log y - log x ≤ (y - x) / x` for
 positive `y`. -/

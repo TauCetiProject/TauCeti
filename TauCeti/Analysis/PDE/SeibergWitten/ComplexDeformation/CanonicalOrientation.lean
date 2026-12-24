@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealRealization
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Real.Congr
 
 /-!
 # The canonical orientation of `δ₀` transported from `δ_ω`
@@ -56,6 +56,18 @@ real Sobolev spaces of the two bundles.
   line is in turn `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the
   harmonic model on which the canonical orientation is intended to be compared with a homology
   orientation.
+* **Across Sobolev orders.** For `s ≤ u` the inclusions `H^u ⊆ H^s` and
+  `H^(u - 1) ⊆ H^(s - 1)` commute with the realizations of every `δ_t`, and by elliptic regularity
+  an element of `H^s` that a realization maps into `H^(u - 1)` lies in `H^u`. The operators on the
+  segment from the realization of `δ_ω` to that of `δ₀` are realizations of `δ_t` themselves. These
+  are the inputs for showing that the canonical orientation, read on smooth sections, does not
+  depend on `s`.
+* **Across chart and frame data.** The isomorphisms between the real Sobolev spaces of two
+  families of chart and frame data (`TauCeti.sectionChartRealSobolevSpaceCongr`) commute with the
+  realizations of every `δ_t`
+  (`TauCeti.SeibergWitten.deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr`):
+  the input for showing that the canonical orientation, read on smooth sections, does not depend
+  on these data either.
 
 The path `δ_t` is read here on the section spaces of the model `ℝⁿ`
 (`TauCeti.SeibergWitten.deformationHomotopyCoordSection`), the spaces on which the Sobolev
@@ -71,11 +83,25 @@ spaces of sections are built.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_toSectionChartRealSobolevSpace`,
+  `TauCeti.SeibergWitten.`
+  `exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq`:
+  the realizations of `δ_t` and `δ_t` on smooth sections form regularity squares.
 * `TauCeti.SeibergWitten.isFredholm_deformationHomotopyRealSobolev`: the realizations are Fredholm.
 * `TauCeti.SeibergWitten.isCompactOperator_deformationHomotopyRealSobolev_sub`: they differ by
   compact operators.
 * `TauCeti.SeibergWitten.isComplexLinearMap_deformationHomotopyRealSobolev_one`: the realization of
   `δ_ω` is complex linear.
+* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_add_smul_sub`,
+  `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_one_sub`: the realizations of `δ_t` form
+  a segment; in particular the segment from the realization of `δ_ω` to that of `δ₀` consists of
+  the realizations of `δ_t`.
+* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_sectionChartRealSobolevInclusion`,
+  `TauCeti.SeibergWitten.`
+  `exists_sectionChartRealSobolevInclusion_eq_of_deformationHomotopyRealSobolev_eq`: the
+  realizations of `δ_t` at two Sobolev orders and the inclusions form regularity squares.
+* `TauCeti.SeibergWitten.deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr`: the
+  realizations of `δ_t` for two families of chart and frame data are conjugate.
 
 ## References
 
@@ -138,6 +164,16 @@ def deformationHomotopyCoordSection (t : ℝ) : Γ¹ →ₗ[ℝ] Γ⁰⁺ :=
 theorem deformationHomotopyCoordSection_apply (t : ℝ) (u : Γ¹) :
     deformationHomotopyCoordSection o J hJo t u = deformationHomotopySection o J hJo t u :=
   (rfl)
+
+/-- `δ_t = δ₀ + t (δ_ω - δ₀)` on the smooth sections of the model. -/
+theorem deformationHomotopyCoordSection_apply_eq_add_smul_sub (t : ℝ) (u : Γ¹) :
+    deformationHomotopyCoordSection o J hJo t u =
+      deformationHomotopyCoordSection o J hJo 0 u +
+        t • (deformationHomotopyCoordSection o J hJo 1 u -
+          deformationHomotopyCoordSection o J hJo 0 u) := by
+  simp only [deformationHomotopyCoordSection_apply, deformationHomotopySection_apply,
+    deformationHomotopy_eq_add_smul_sub, zero_smul, add_zero, one_smul, add_sub_cancel,
+    LinearMap.add_apply, LinearMap.smul_apply, LinearMap.sub_apply, map_add, map_smul, map_sub]
 
 /-- **`δ_ω` on sections is complex linear** for `J₁` and `J′`. -/
 theorem isComplexLinearMap_deformationHomotopyCoordSection_one :
@@ -237,6 +273,116 @@ theorem coe_deformationHomotopyRealSobolev_apply (t s : ℝ)
           (complexifyLinearMap (deformationHomotopyCoordSection o J hJo t)) s (s - 1) x :=
   coe_sectionChartRealSobolevExtension_apply _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ x
 
+/-- **The realization of `δ_t` agrees with `δ_t` on smooth sections**
+(`TauCeti.sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace`). -/
+@[simp]
+theorem deformationHomotopyRealSobolev_toSectionChartRealSobolevSpace (t s : ℝ) (u : Γ¹) :
+    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s
+        (toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb s u) =
+      toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)
+        (deformationHomotopyCoordSection o J hJo t u) :=
+  sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb he' φ τ' χ hχ
+    b' hb' (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ s u
+
+/-- **The realizations of `δ_t` form a segment**: for times `t₀`, `t₁` and `t`, the realization
+of `δ_(t₀ + t (t₁ - t₀))` is the corresponding affine combination of the realizations of `δ_t₀`
+and `δ_t₁`, since `δ_t` is affine in `t` and both sides are continuous and agree on the dense
+subspace of smooth sections. -/
+theorem deformationHomotopyRealSobolev_add_smul_sub (t₀ t₁ t s : ℝ) :
+    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t₀ s +
+        t • (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t₁
+            s -
+          deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t₀
+            s) =
+      deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ
+        (t₀ + t * (t₁ - t₀)) s :=
+  DFunLike.coe_injective <| (denseRange_toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb s).equalizer
+    (map_continuous _) (map_continuous _) <| funext fun u ↦ by
+      simp only [Function.comp_apply, IsAddApply.add_apply, IsSMulApply.smul_apply,
+        IsSubApply.sub_apply, deformationHomotopyRealSobolev_toSectionChartRealSobolevSpace]
+      rw [← LinearMap.map_sub, ← map_smul, ← map_add,
+        deformationHomotopyCoordSection_apply_eq_add_smul_sub o J hJo t₀ u,
+        deformationHomotopyCoordSection_apply_eq_add_smul_sub o J hJo t₁ u,
+        deformationHomotopyCoordSection_apply_eq_add_smul_sub o J hJo (t₀ + t * (t₁ - t₀)) u]
+      congr 1
+      module
+
+/-- **The segment from the realization of `δ_ω` to that of `δ₀` is the path `δ_t`**: the
+operator `A + r (B - A)` between the realizations `A` of `δ_ω` and `B` of `δ₀` on
+`H^s → H^(s - 1)` is the realization of `δ_(1 - r) = δ_ω + r (δ₀ - δ_ω)`. This is the segment along
+which the canonical orientation is transported. -/
+theorem deformationHomotopyRealSobolev_one_sub (r s : ℝ) :
+    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ (1 - r) s =
+      deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 1 s +
+        r • (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 0
+            s -
+          deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ 1
+            s) := by
+  rw [deformationHomotopyRealSobolev_add_smul_sub, show (1 : ℝ) + r * (0 - 1) = 1 - r by ring]
+
+/-- **The realizations of `δ_t` commute with the inclusions** `H^u ⊆ H^s` and
+`H^(u - 1) ⊆ H^(s - 1)` of real Sobolev spaces, for `s ≤ u`. -/
+theorem deformationHomotopyRealSobolev_sectionChartRealSobolevInclusion (t : ℝ) {s u : ℝ}
+    (hsu : s ≤ u) (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb u) :
+    deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s
+        (sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb hsu x) =
+      sectionChartRealSobolevInclusion he' φ τ' χ hχ b' hb' (by linarith : s - 1 ≤ u - 1)
+        (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t u
+          x) :=
+  sectionChartRealSobolevExtension_sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb he' φ τ' χ hχ
+    b' hb' (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hsu
+    (by linarith) le_rfl le_rfl x
+
+section Congr
+
+variable {ι₂ κ₂ ι₂' κ₂' : Type*} [Fintype ι₂] [Fintype κ₂] [Fintype ι₂'] [Fintype κ₂']
+  {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ))
+  (τ₂ : ι₂ → Trivialization (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+    (π (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x)))
+  [∀ i, MemTrivializationAtlas (τ₂ i)] (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (τ₂ i).complexification.baseSet)
+  (b₂ : Module.Basis κ₂ ℂ (Complexification (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)))
+  (hb₂ : ∀ k, Complexification.conj _ (b₂ k) = b₂ k)
+  {e₂' : ι₂' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
+  (τ₂' : ι₂' → Trivialization ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+    (π ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))
+      ((fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
+        (fun x ↦ selfDualSubspace o x))))
+  [∀ j, MemTrivializationAtlas (τ₂' j)] (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+  (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (τ₂' j).complexification.baseSet)
+  (b₂' : Module.Basis κ₂' ℂ
+    (Complexification ((CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ))))
+  (hb₂' : ∀ k, Complexification.conj _ (b₂' k) = b₂' k)
+  (hψ₂ : ∀ x, ∑ i, (e₂ i).cutoffPullback (he₂ i) (ψ₂ i) 1 x = 1)
+  (hρψ₂ : ∀ i, ∀ y ∈ tsupport (ψ₂ i), ρ₂ i ((e₂ i).symm y) = 1)
+  (hφ₂ : ∀ x, ∑ j, (e₂' j).cutoffPullback (he₂' j) (φ₂ j) 1 x = 1)
+  (hχφ₂ : ∀ j, ∀ y ∈ tsupport (φ₂ j), χ₂ j ((e₂' j).symm y) = 1)
+
+/-- **The realizations of `δ_t` do not depend on the chart and frame data**: the isomorphisms
+`H^s ≃ H^s` and `H^(s - 1) ≃ H^(s - 1)` between the real Sobolev spaces of two families of chart
+and frame data for `Λ¹ T*M` and for `Λ⁰ T*M ⊕ Λ⁺` (`TauCeti.sectionChartRealSobolevSpaceCongr`)
+intertwine the realizations of `δ_t` built from the two families. -/
+theorem deformationHomotopyRealSobolev_sectionChartRealSobolevSpaceCongr (t s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) :
+    deformationHomotopyRealSobolev o J hJo he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hψ₂
+        hρψ₂ t s
+        (sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂ hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂
+          s x) =
+      sectionChartRealSobolevSpaceCongr he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂
+        hχφ₂ (s - 1)
+        (deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s
+          x) :=
+  sectionChartRealSobolevExtension_sectionChartRealSobolevSpaceCongr he ψ τ ρ hρ b hb he₂ ψ₂ τ₂ ρ₂
+    hρ₂ b₂ hb₂ hψ hρψ hψ₂ hρψ₂ he' φ τ' χ hχ b' hb' he₂' φ₂ τ₂' χ₂ hχ₂ b₂' hb₂' hφ hχφ hφ₂ hχφ₂
+    (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) le_rfl x
+
+end Congr
+
 variable [CompactSpace M]
 
 include hφ hχφ in
@@ -248,6 +394,36 @@ theorem isFredholm_deformationHomotopyRealSobolev (t s : ℝ) :
     ((isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo t
       ).isFredholm_sectionChartSobolevExtension
       (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hφ hχφ s)
+
+include hφ hχφ in
+/-- **Elliptic regularity for the realization of `δ_t`.** An element of `H^s(M; Λ¹ T*M)` that the
+realization of `δ_t` maps to a smooth section of `Λ⁰ T*M ⊕ Λ⁺` is a smooth section. -/
+theorem exists_toSectionChartRealSobolevSpace_eq_of_deformationHomotopyRealSobolev_eq (t s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s) (f : Γ⁰⁺)
+    (h : deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s x =
+      toSectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1) f) :
+    ∃ u, toSectionChartRealSobolevSpace he ψ τ ρ hρ b hb s u = x :=
+  (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
+      t).exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ τ ρ hρ b hb he' φ τ' χ hχ b'
+      hb' (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hφ hχφ s x f
+      (Subtype.ext (by
+        rw [coe_sectionChartRealSobolevExtension_apply,
+          ← coe_deformationHomotopyRealSobolev_apply o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+            hψ hρψ, h]))
+
+include hφ hχφ in
+/-- **Elliptic regularity for the realizations of `δ_t` on the Sobolev scale.** For `s ≤ u`, an
+element of `H^s(M; Λ¹ T*M)` that the realization of `δ_t` maps into
+`H^(u - 1)(M; Λ⁰ T*M ⊕ Λ⁺) ⊆ H^(s - 1)(M; Λ⁰ T*M ⊕ Λ⁺)` lies in `H^u(M; Λ¹ T*M)`. -/
+theorem exists_sectionChartRealSobolevInclusion_eq_of_deformationHomotopyRealSobolev_eq (t : ℝ)
+    {s u : ℝ} (hsu : s ≤ u) (x : sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s)
+    (y : sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (u - 1))
+    (h : deformationHomotopyRealSobolev o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ t s x =
+      sectionChartRealSobolevInclusion he' φ τ' χ hχ b' hb' (by linarith : s - 1 ≤ u - 1) y) :
+    ∃ x', sectionChartRealSobolevInclusion he ψ τ ρ hρ b hb hsu x' = x :=
+  (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
+      t).exists_sectionChartRealSobolevInclusion_eq he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+    (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo t) hψ hρψ hφ hχφ hsu x y h
 
 omit [CompactSpace M] in
 /-- **The realizations of `δ_t` differ by compact operators**: `δ_t' - δ_t` has order `0`, so the

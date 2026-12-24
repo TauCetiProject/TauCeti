@@ -129,6 +129,8 @@ pseudodifferential operators between bundles applies to elliptic differential op
   the principal symbol, whatever the order of the operator.
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_zero_iff`: the principal symbol of an operator of
   order `m` vanishes exactly when the operator has order `m - 1`.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_of_sub_mem_sub_one`: operators differing by an
+  operator of order `m - 1` have the same principal symbol of order `m`.
 * `TauCeti.sectionClassicalPrincipalSymbol_zero_covector`,
   `TauCeti.sectionClassicalPrincipalSymbol_smul_covector`: homogeneity in the covector.
 * `TauCeti.sectionClassicalPrincipalSymbol_id`, `TauCeti.isSectionClassicalElliptic_id`: the
@@ -845,6 +847,16 @@ theorem sectionClassicalPrincipalSymbol_add_of_mem_sub_one
       hP (by simpa using sub_mem h hQm)
     rw [sectionClassicalPrincipalSymbol_of_notMem hP, sectionClassicalPrincipalSymbol_of_notMem hPQ]
 
+/-- Two operators that differ by an operator of order `m - 1` have the same principal symbol of
+order `m`. This is the converse of
+`TauCeti.sub_mem_sectionClassicalPseudodifferentialOperators_of_sectionClassicalPrincipalSymbol_eq`,
+and holds whether or not the operators have order `m`. -/
+theorem sectionClassicalPrincipalSymbol_eq_of_sub_mem_sub_one
+    (h : P - Q ∈ sectionClassicalPseudodifferentialOperators (m - 1)) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m P x ξ = sectionClassicalPrincipalSymbol m Q x ξ := by
+  simpa using sectionClassicalPrincipalSymbol_add_of_mem_sub_one (P := Q) h x ξ
+
 /-! ### Homogeneity -/
 
 /-- The principal symbol vanishes at the zero covector. -/
@@ -1000,6 +1012,14 @@ theorem isSectionClassicalElliptic_iff :
     IsSectionClassicalElliptic m P ↔ ∀ x : M, IsSectionClassicalEllipticAt m P x :=
   Iff.rfl
 
+/-- At a point where `P` is elliptic, the principal symbol `σ_m(P)(x, ξ)` at a nonzero covector
+`ξ` sends nonzero vectors to nonzero vectors, since it is injective. -/
+theorem IsSectionClassicalEllipticAt.sectionClassicalPrincipalSymbol_apply_ne_zero {x : M}
+    (hPx : IsSectionClassicalEllipticAt m P x)
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) {v : E x} (hv : v ≠ 0) :
+    sectionClassicalPrincipalSymbol m P x ξ v ≠ 0 :=
+  ((isSectionClassicalEllipticAt_iff.1 hPx ξ hξ).1.ne_iff' (map_zero _)).2 hv
+
 /-- **Ellipticity only sees the principal symbol.** Adding an operator of order `m - 1` does not
 change ellipticity at a point. -/
 theorem isSectionClassicalEllipticAt_add_iff
@@ -1014,6 +1034,16 @@ theorem isSectionClassicalElliptic_add_iff
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (m - 1)) :
     IsSectionClassicalElliptic m (P + Q) ↔ IsSectionClassicalElliptic m P :=
   forall_congr' fun _ ↦ isSectionClassicalEllipticAt_add_iff hQ
+
+/-- **`1 + P` is elliptic.** If `P : Γ(E) → Γ(E)` is elliptic of order `m` and `m` is a positive
+natural number, then `1 + P` is elliptic of order `m`: the identity has order `0 ≤ m - 1`. -/
+theorem IsSectionClassicalElliptic.id_add
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hPe : IsSectionClassicalElliptic m P) {k : ℕ} (hk : m = k + 1) :
+    IsSectionClassicalElliptic m (LinearMap.id + P) := by
+  rw [add_comm, isSectionClassicalElliptic_add_iff (sectionClassicalPseudodifferentialOperators_le k
+    (by rw [hk]; ring) id_mem_sectionClassicalPseudodifferentialOperators)]
+  exact hPe
 
 /-- Multiplying by a nonzero complex number does not change ellipticity at a point. -/
 @[simp]

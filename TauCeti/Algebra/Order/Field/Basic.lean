@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import Mathlib.Data.Nat.Cast.Order.Ring
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -73,7 +74,8 @@ It also records how to bound a sum `U + Y` from `U ≤ 2 Z + 2 M² Y` and `c / 2
 solve the second estimate for `Y` and substitute it into the first.
 
 It also records that the normalized position `(c - a) / (b - a)` of a point `c ∈ [a, b]` lies in
-`[0, 1]`, also when the interval is degenerate, and that for a finite family of nonnegative
+`[0, 1]`, also when the interval is degenerate, that `x (1 - y) / (1 - x y)` lies in `(0, 1)` for
+`x ∈ (0, 1)` and `y < 1`, and that for a finite family of nonnegative
 elements the sum `1 + ∑ i ∈ s, (x i)⁻¹` is positive and bounds each reciprocal `(x j)⁻¹`.
 Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 ≤ A`, and for
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
@@ -122,6 +124,8 @@ radius `ε`.
 * `TauCeti.sub_mul_mul_one_add_sq_neg_of_lt`: the strict inequality
   `r - ε * (c * (1 + n ^ 2)) < 0` for `r ≤ M`, `0 < ε`, `1 ≤ c` and `M / ε < n`.
 * `TauCeti.sub_div_sub_mem_Icc`: `(c - a) / (b - a) ∈ [0, 1]` for `c ∈ [a, b]`.
+* `TauCeti.mul_one_sub_div_one_sub_mul_mem_Ioo`: `x (1 - y) / (1 - x y) ∈ (0, 1)` for
+  `x ∈ (0, 1)` and `y < 1`.
 * `TauCeti.one_add_sum_inv_pos`, `TauCeti.inv_le_one_add_sum_inv`: for nonnegative `x i`,
   `0 < 1 + ∑ i ∈ s, (x i)⁻¹` and `(x j)⁻¹ ≤ 1 + ∑ i ∈ s, (x i)⁻¹` for `j ∈ s`.
 * `TauCeti.nonneg_of_le_div_pow`: `0 ≤ A` from `0 ≤ a` and `a ≤ A / t ^ k` with `0 < t`.
@@ -167,6 +171,9 @@ radius `ε`.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 * `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
   natural number `n`.
+
+It records that if `P * q` is a positive natural number, then `1 / P ≤ q`
+(`TauCeti.one_div_le_of_pos_of_mul_eq_natCast`).
 -/
 
 public section
@@ -401,6 +408,16 @@ theorem sub_div_sub_mem_Icc {α : Type*} [Field α] [LinearOrder α] [IsStrictOr
     {a b c : α} (hc : c ∈ Set.Icc a b) : (c - a) / (b - a) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (sub_nonneg.2 hc.1) (sub_nonneg.2 (hc.1.trans hc.2)),
     div_le_one_of_le₀ (sub_le_sub_right hc.2 a) (sub_nonneg.2 (hc.1.trans hc.2))⟩
+
+/-- For `x ∈ (0, 1)` and `y < 1`, the quotient `x (1 - y) / (1 - x y)` lies in `(0, 1)`. This is
+the shape of the arguments in the five-term relation of the dilogarithm. -/
+theorem mul_one_sub_div_one_sub_mul_mem_Ioo {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {x y : α} (hx : x ∈ Set.Ioo 0 1) (hy : y < 1) :
+    x * (1 - y) / (1 - x * y) ∈ Set.Ioo 0 1 := by
+  have hxy : x * y < 1 := (mul_lt_of_lt_one_right hx.1 hy).trans hx.2
+  have hden : 0 < 1 - x * y := by linarith
+  refine ⟨div_pos (mul_pos hx.1 (by linarith)) hden, (div_lt_one hden).2 ?_⟩
+  nlinarith [hx.2]
 
 /-- If `0 ≤ c` and `a` lies in `[0, (k * c)⁻¹]`, then `k * a` lies in `[0, c⁻¹]`. The factor `k`
 may have any sign: for `k * c ≤ 0` the first interval contains no nonzero element. -/
@@ -775,6 +792,17 @@ theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStr
     {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
   ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
     by linarith [min_le_right 1 ((r - s) / 2)]⟩
+
+/-- If `P * q` is a positive natural number in an ordered field, then `q` is at least `1 / P`.
+Positivity of `P` is derived from the hypotheses. -/
+theorem one_div_le_of_pos_of_mul_eq_natCast {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] (P t : ℕ) (q : K) (ht : 0 < t)
+    (h : (P : K) * q = t) : (1 : K) / P ≤ q := by
+  have hP : (0 : K) < P := Nat.cast_pos.2 <|
+    Nat.pos_of_ne_zero <| by
+      exact_mod_cast left_ne_zero_of_mul (h ▸ Nat.cast_ne_zero.2 ht.ne' : (P : K) * q ≠ 0)
+  rw [one_div, inv_le_iff_one_le_mul₀' hP, h]
+  exact Nat.one_le_cast.2 ht
 
 end TauCeti
 

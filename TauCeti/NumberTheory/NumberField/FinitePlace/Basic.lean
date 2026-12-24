@@ -10,7 +10,9 @@ public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
+public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Algebra.Order.Hom.Lattice
+import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
@@ -44,7 +46,7 @@ place.
 
 The residue field at a finite place has nonzero cardinality,
 `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_ne_zero`, read off from Mathlib's
-`NumberField.HeightOneSpectrum.one_lt_absNorm`.
+`Ideal.one_lt_absNorm`.
 
 When `K` contains a primitive `n`-th root of unity, the algebra map to the completion induces
 `IsDedekindDomain.HeightOneSpectrum.adicCompletionRootsOfUnityEquiv`, identifying the `n`-th
@@ -81,6 +83,11 @@ well. These follow Ralf Stephan's `DiophantineApproximation/FinitePlaceValues.le
 `rwst/Subspace-Theorems`, snapshot `c26d909dc48cf7fe` (Apache 2.0). Globally,
 `NumberField.FinitePlace.exists_ne_zero_smul_apply_le_one` scales any finite tuple over `K` by a
 nonzero scalar so that its coordinates are at most `1` at every finite place simultaneously.
+
+When an embedding `σ` of `K` into a normed division ring satisfies `w(z) ^ ρ ≤ ‖σ z‖` for a
+finite place `w`, `NumberField.FinitePlace.pos_of_forall_rpow_le_norm` shows that `ρ > 0`, and
+`NumberField.FinitePlace.neg_mul_le_log_norm_of_neg_log_le` turns a bound `-log w(D y) ≤ B` from
+Liouville's inequality into the lower bound `-ρ B ≤ log ‖σ y‖`.
 -/
 
 public section
@@ -108,11 +115,23 @@ namespace IsDedekindDomain.HeightOneSpectrum
 
 /-- The residue field at a finite place `w` of a number field is finite and nonempty: its
 cardinality `N(w)` is nonzero, as it exceeds `1`
-(`NumberField.HeightOneSpectrum.one_lt_absNorm`). -/
+(`Ideal.one_lt_absNorm`). -/
 theorem natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
     (w : HeightOneSpectrum (𝓞 K)) : Nat.card (𝓞 K ⧸ w.asIdeal) ≠ 0 := by
   rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-  exact Nat.ne_zero_of_lt (NumberField.HeightOneSpectrum.one_lt_absNorm w)
+  exact Nat.ne_zero_of_lt (Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top)
+
+/-- The square root of the residue cardinality of a finite place is nonzero. -/
+theorem sqrt_natCard_quotient_ne_zero {K : Type*} [Field K] [NumberField K]
+    (w : HeightOneSpectrum (𝓞 K)) : (Real.sqrt (Nat.card (𝓞 K ⧸ w.asIdeal)) : ℂ) ≠ 0 :=
+  Complex.ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr
+    (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))
+
+/-- The residue cardinality of a finite place is the square of its square root. -/
+theorem natCard_quotient_eq_sqrt_sq {K : Type*} [Field K]
+    (w : HeightOneSpectrum (𝓞 K)) :
+    (Nat.card (𝓞 K ⧸ w.asIdeal) : ℂ) = (Real.sqrt (Nat.card (𝓞 K ⧸ w.asIdeal)) : ℂ) ^ 2 := by
+  rw [← Complex.ofReal_pow, Real.sq_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast]
 
 variable {K : Type*} [Field K] [NumberField K] {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity K n]
   (v : HeightOneSpectrum (𝓞 K))
@@ -153,7 +172,7 @@ variable {K : Type*} [Field K] [NumberField K]
 theorem prod_absNorm_pow_pos (S : Finset (FinitePlace K)) (n : ℕ) :
     0 < ∏ v ∈ S, (v.maximalIdeal.asIdeal.absNorm : ℝ) ^ n :=
   Finset.prod_pos fun v _ ↦ pow_pos (by
-    exact_mod_cast (HeightOneSpectrum.one_lt_absNorm v.maximalIdeal).pos) _
+    exact_mod_cast (Ideal.one_lt_absNorm v.maximalIdeal.ne_bot v.maximalIdeal.isPrime.ne_top).pos) _
 
 /-- Every nonzero finite-place value is an integer power of the norm of its prime. -/
 theorem apply_eq_absNorm_zpow (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
@@ -201,7 +220,7 @@ theorem mk_apply_eq_one_iff (v : HeightOneSpectrum (𝓞 K)) (x : K) :
     mk v x = 1 ↔ v.valuation K x = 1 := by
   rw [mk_apply, norm_embedding, HeightOneSpectrum.adicAbv_def]
   norm_cast
-  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero v)
+  exact WithZeroMulInt.toNNReal_eq_one_iff _ (HeightOneSpectrum.absNorm_ne_zero_nnreal v)
     (HeightOneSpectrum.one_lt_absNorm_nnreal v).ne'
 
 /-- The norm on the adic completion `K_v` of an element of `K` is its absolute value at the finite
@@ -397,6 +416,68 @@ theorem exists_ne_zero_smul_apply_le_one {ι : Type*} [Finite ι] (x : ι → K)
   have hbi : (b : K) * x i = (y i : K) := by simpa [Algebra.smul_def] using (hy i).symm
   rw [Pi.smul_apply, smul_eq_mul, hbi]
   exact v.apply_le_one (y i)
+
+/-- **Comparing a finite place with a norm.** If `w(z) ^ ρ ≤ ‖σ z‖` for every `z`, where `σ`
+embeds `K` into a normed division ring, then `ρ > 0`. This fixes the sign of the exponent in
+any such comparison of `w` with `‖σ ·‖`. -/
+theorem pos_of_forall_rpow_le_norm {L : Type*} [NormedDivisionRing L] (w : FinitePlace K)
+    (σ : K →+* L) {ρ : ℝ} (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) : 0 < ρ := by
+  -- At `z = 0` the inequality excludes `ρ = 0`. If `ρ < 0`, pick a nonzero `d` with
+  -- `w(d) ^ ρ ≥ 3`; then `w(1 + d) = 1`, so the inequality at `(1 + d)⁻¹` gives
+  -- `‖σ (1 + d)‖ ≤ 1`, and `‖σ d‖ ≤ 2` contradicts the inequality at `d`.
+  rcases lt_trichotomy ρ 0 with hρ | rfl | hρ
+  · obtain ⟨d, hd0, hd⟩ := exists_ne_zero_forall_apply_le {w} (ε := fun _ ↦ (3 : ℝ) ^ ρ⁻¹)
+      fun _ _ ↦ by positivity
+    have hdw : w (d : K) ≤ (3 : ℝ) ^ ρ⁻¹ := hd w (Finset.mem_singleton_self w)
+    have hdpos : 0 < w (d : K) := pos_iff.2 (by exact_mod_cast hd0)
+    have hd1 : w (d : K) < 1 :=
+      hdw.trans_lt (Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (inv_lt_zero.2 hρ))
+    have h3 : 3 ≤ w (d : K) ^ ρ := by
+      calc (3 : ℝ) = ((3 : ℝ) ^ ρ⁻¹) ^ ρ := by
+            rw [← Real.rpow_mul (by norm_num), inv_mul_cancel₀ hρ.ne, Real.rpow_one]
+        _ ≤ w (d : K) ^ ρ := Real.rpow_le_rpow_of_nonpos hdpos hdw hρ.le
+    -- `w(1 + d) = 1`, read as `1 ≤ w(1 + d)`, since `w(d) < 1`.
+    have hw1 : 1 ≤ w (1 + d : K) := by
+      have := w.add_le (1 + d : K) (-d)
+      rw [add_neg_cancel_right, map_one, map_neg_eq_map] at this
+      exact le_of_not_gt fun h ↦ (max_lt h hd1).not_ge this
+    have hne : (1 + d : K) ≠ 0 := pos_iff.1 (zero_lt_one.trans_le hw1)
+    have hσ1 : ‖σ (1 + d : K)‖ ≤ 1 := by
+      have h := hσ (1 + d : K)⁻¹
+      rw [map_inv₀, map_inv₀, norm_inv] at h
+      have h1 : 1 ≤ (w (1 + d : K))⁻¹ ^ ρ :=
+        Real.one_le_rpow_of_pos_of_le_one_of_nonpos (by positivity) (inv_le_one_of_one_le₀ hw1)
+          hρ.le
+      have hpos : 0 < ‖σ (1 + d : K)‖ := norm_pos_iff.2 ((map_ne_zero σ).2 hne)
+      exact (one_le_inv₀ hpos).1 (h1.trans h)
+    have hσd : ‖σ (d : K)‖ ≤ 2 := by
+      calc ‖σ (d : K)‖ = ‖σ (1 + d : K) - 1‖ := by rw [map_add, map_one, add_sub_cancel_left]
+        _ ≤ ‖σ (1 + d : K)‖ + ‖(1 : L)‖ := norm_sub_le _ _
+        _ ≤ 2 := by rw [norm_one]; linarith
+    linarith [h3.trans (hσ d)]
+  · have h := hσ 0
+    norm_num at h
+  · exact hρ
+
+/-- **Liouville's inequality through an embedding.** Let `σ` embed `K` into a normed division ring
+with `w(z) ^ ρ ≤ ‖σ z‖` for every `z`. If `-log w(D y) ≤ B` for a natural number `D ≠ 0`,
+then `-ρ B ≤ log ‖σ y‖`, since `w(D) ≤ 1`. -/
+theorem neg_mul_le_log_norm_of_neg_log_le {L : Type*} [NormedDivisionRing L]
+    (w : FinitePlace K) (σ : K →+* L) {ρ : ℝ} (hσ : ∀ z, w z ^ ρ ≤ ‖σ z‖) {D : ℕ} (hD : D ≠ 0)
+    {y : K} {B : ℝ} (hB : -Real.log (w ((D : K) * y)) ≤ B) : -(ρ * B) ≤ Real.log ‖σ y‖ := by
+  have hρ := w.pos_of_forall_rpow_le_norm σ hσ
+  rcases eq_or_ne y 0 with rfl | hy
+  · have hB0 : 0 ≤ B := by simpa using hB
+    simpa using mul_nonneg hρ.le hB0
+  have hwy : 0 < w y := pos_iff.2 hy
+  have hle : -Real.log (w y) ≤ B := by
+    refine le_trans ?_ hB
+    rw [neg_le_neg_iff, map_mul]
+    refine Real.log_le_log (mul_pos (pos_iff.2 (Nat.cast_ne_zero.2 hD)) hwy) ?_
+    exact mul_le_of_le_one_left (apply_nonneg w y) (by simpa using apply_le_one w D)
+  refine le_trans ?_ (Real.log_le_log (Real.rpow_pos_of_pos hwy ρ) (hσ y))
+  rw [Real.log_rpow hwy, neg_mul_eq_mul_neg]
+  exact mul_le_mul_of_nonneg_left (neg_le.1 hle) hρ.le
 
 end NumberField.FinitePlace
 

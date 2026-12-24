@@ -154,7 +154,7 @@ namespace SmoothTwoForm
 open Floer
 
 variable {E E' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace E']
-  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I ⊤ M]
+  {I : ModelWithCorners ℝ E E'} [TopologicalSpace M] [ChartedSpace E' M] [IsManifold I (⊤ : ℕ∞) M]
   {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {k : Fin 3 → ℝ → ℝ} {kout kG kG' : ℝ → ℝ}
   {L : ℝ}
 

@@ -306,7 +306,7 @@ theorem kostantRootSubgroupPoints_mul_of_lie_lie_eq {i j k l : ι} {c d : ℤ}
   refine Units.ext ?_
   simp only [Units.val_mul, kostantRootSubgroupPoints_val]
   rw [hp, hq]
-  exact baseChangeExp_mul_baseChangeExp_of_lie_lie_eq ρ M hij hiij hil hjk hi hj hk hl
+  exact baseChangeExp_mul_baseChangeExp_of_lie_lie_eq ρ M hij hiij hil hjk hk hl
     _ _ _ _ _ _
 
 /-- The Chevalley commutator relation for the chain `β`, `α + β`, `2α + β`, with the two extra

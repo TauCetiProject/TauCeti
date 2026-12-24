@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -284,19 +285,15 @@ private theorem approximatesLinearOn_exchangeMap (hc : |c| ≤ 1) :
   rw [h]
   simpa using (lipschitzWith_exchangeShift hc).prodMk (LipschitzWith.const (0 : ℝ))
 
-private theorem one_half_lt_inv_nnnorm_refl :
-    (1 / 2 : ℝ≥0) < ‖((ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)).symm : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖₊⁻¹ := by
-  rw [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
-    ContinuousLinearMap.nnNorm_id, inv_one]
-  norm_num
-
 /-- For `|c| ≤ 1` the map `Φ_c` is injective. -/
 theorem injective_exchangeMap (hc : |c| ≤ 1) : Injective (exchangeMap c) :=
-  injOn_univ.1 <| (approximatesLinearOn_exchangeMap hc).injOn (Or.inr one_half_lt_inv_nnnorm_refl)
+  injOn_univ.1 <| (approximatesLinearOn_exchangeMap hc).injOn
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the map `Φ_c` is surjective. -/
 theorem surjective_exchangeMap (hc : |c| ≤ 1) : Surjective (exchangeMap c) :=
-  (approximatesLinearOn_exchangeMap hc).surjective (Or.inr one_half_lt_inv_nnnorm_refl)
+  (approximatesLinearOn_exchangeMap hc).surjective
+    (subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the diffeomorphism `Φ_c` preserves orientation: its Jacobian determinant is
 `1 + ∂_s` of the displacement, which is at least `1/2`. -/
@@ -859,7 +856,7 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 variable {K₁ K₀ : ℂ → M → ℂ →L[ℝ] ℝ}
 
-variable [IsManifold I ⊤ M] {ω : SmoothTwoForm I M}
+variable [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M}
 
 /-- **Pulling back along `Φ_c` multiplies the energy density by the Jacobian.** Let `K₁` be a
 datum which is `C¹` over `S` and whose pullback along `Φ_c` is `K₀`, as in

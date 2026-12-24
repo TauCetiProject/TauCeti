@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RootPairing
+public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Basic
 public import Mathlib.LinearAlgebra.RootSystem.BaseExists
@@ -35,7 +36,10 @@ it by the general results `RootPairing.isReduced_of_pairing_eq_delta`, `RootPair
 
 * `TauCeti.specialLinearRestrictedRootPairing`: the restricted root pairing of `𝔰𝔩_{r+1}(ℝ)`.
 * `TauCeti.specialLinearRestrictedRootIndex`: the restricted root `e_i - e_j` as an index.
-* `TauCeti.specialLinearRestrictedRootBase`: the base of simple roots `e_k - e_{k+1}`.
+* `TauCeti.specialLinearRestrictedRootBase`: the base of simple roots `e_k - e_{k+1}`;
+  `TauCeti.specialLinearIndivisibleRestrictedRootBase` is the same base of the indivisible
+  restricted roots, with simple roots indexed by
+  `TauCeti.specialLinearSimpleRestrictedRootSupportIndex`.
 
 ## Main results
 
@@ -52,7 +56,7 @@ it by the general results `RootPairing.isReduced_of_pairing_eq_delta`, `RootPair
 
 public section
 
-open LieAlgebra LieAlgebra.SpecialLinear Module Submodule Set
+open LieAlgebra LieAlgebra.SpecialLinear LieEquiv.IsCartanInvolution Module Submodule Set
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -66,7 +70,7 @@ trace-zero diagonal matrices `𝔞`. -/
 noncomputable abbrev specialLinearRestrictedRootPairing :
     RootPairing (specialLinearDiagonal r ℝ).restrictedRoots ℝ
       (Dual ℝ (specialLinearDiagonal r ℝ)) (specialLinearDiagonal r ℝ) :=
-  (isCartanInvolution_specialLinearNegTranspose r).restrictedRootPairing
+  isCartanInvolution_cartanInvolution.restrictedRootPairing
     isMaximalAbelianInP_specialLinearDiagonal
 
 variable (r) in
@@ -96,7 +100,7 @@ theorem specialLinearRestrictedRootPairing_coroot {i j : Fin (r + 1)} (hij : i �
   -- `E_ij` spans `𝔤_{e_i - e_j}`, so the `𝔰𝔩₂` triple `(H', E_ij, F)` of the restricted root
   -- has `F = c E_ji`, hence `H' = [E_ij, F] = c (E_ii - E_jj)`, and `(e_i - e_j)(H') = 2`
   -- forces `c = 1`.
-  have hθ := isCartanInvolution_specialLinearNegTranspose r
+  have hθ := isCartanInvolution_cartanInvolution (n := Fin (r + 1)) (K := ℝ)
   have h𝔞 := isMaximalAbelianInP_specialLinearDiagonal (r := r)
   have hμ : specialLinearRestrictedRoot r ℝ i j ≠ 0 :=
     (Submodule.mem_restrictedRoots.mp (specialLinearRestrictedRootIndex r i j hij).property).1
@@ -137,7 +141,8 @@ theorem specialLinearRestrictedRootPairing_pairing {i j k l : Fin (r + 1)} (hij 
 /-- The restricted roots of `𝔰𝔩_{r+1}(ℝ)` form a finite set. -/
 instance finite_restrictedRoots_specialLinearDiagonal :
     Finite (specialLinearDiagonal r ℝ).restrictedRoots :=
-  ((isCartanInvolution_specialLinearNegTranspose r).finite_restrictedRoots _).to_subtype
+  ((isCartanInvolution_cartanInvolution (n := Fin (r + 1)) (K := ℝ)).finite_restrictedRoots
+    _).to_subtype
 
 /-- **The restricted root system of `𝔰𝔩_{r+1}(ℝ)` is reduced**: the only restricted roots
 proportional to a restricted root `α` are `±α`. -/
@@ -217,5 +222,59 @@ theorem finrank_restrictedRootSpace_specialLinearDiagonal
   obtain ⟨i, j, hij, rfl⟩ := exists_eq_specialLinearRestrictedRootIndex μ
   rw [coe_specialLinearRestrictedRootIndex, restrictedRootSpace_specialLinearRestrictedRoot hij,
     finrank_span_singleton (isSl2Triple_single (R := ℝ) hij).e_ne_zero]
+
+/-! ### The base of the indivisible restricted roots -/
+
+variable (r) in
+/-- The base of simple restricted roots `e_k - e_{k+1}` of `𝔰𝔩_{r+1}(ℝ)`, as a base of the
+indivisible restricted roots; every restricted root of `𝔰𝔩_{r+1}(ℝ)` is indivisible. -/
+noncomputable def specialLinearIndivisibleRestrictedRootBase :
+    (specialLinearRestrictedRootPairing r).indivisible.Base :=
+  have : HasUniqueDiv (Dual ℝ (specialLinearDiagonal r ℝ)) := .of_isTorsionFree ℝ _
+  (specialLinearRestrictedRootBase r).indivisible
+    (specialLinearRestrictedRootPairing r).isIndivisible_of_isReduced
+
+theorem mem_support_specialLinearIndivisibleRestrictedRootBase
+    {i : {i // (specialLinearRestrictedRootPairing r).IsIndivisible i}} :
+    i ∈ (specialLinearIndivisibleRestrictedRootBase r).support ↔
+      ∃ k, specialLinearSimpleRestrictedRootIndex r k = i := by
+  rw [specialLinearIndivisibleRestrictedRootBase, RootPairing.Base.mem_support_indivisible,
+    specialLinearRestrictedRootBase_support, mem_simpleSupport]
+
+variable (r) in
+/-- The simple root `e_k - e_{k+1}`, `k < r`, as an element of the support of
+`TauCeti.specialLinearIndivisibleRestrictedRootBase`. -/
+def specialLinearSimpleRestrictedRootSupportIndex (k : Fin r) :
+    (specialLinearIndivisibleRestrictedRootBase r).support :=
+  have : HasUniqueDiv (Dual ℝ (specialLinearDiagonal r ℝ)) := .of_isTorsionFree ℝ _
+  ⟨⟨specialLinearSimpleRestrictedRootIndex r k,
+    (specialLinearRestrictedRootPairing r).isIndivisible_of_isReduced _⟩,
+    mem_support_specialLinearIndivisibleRestrictedRootBase.mpr ⟨k, rfl⟩⟩
+
+/-- As a restricted root index, `TauCeti.specialLinearSimpleRestrictedRootSupportIndex r k` is
+`TauCeti.specialLinearSimpleRestrictedRootIndex r k`. -/
+@[simp]
+theorem coe_coe_specialLinearSimpleRestrictedRootSupportIndex (k : Fin r) :
+    (specialLinearSimpleRestrictedRootSupportIndex r k).val.val =
+      specialLinearSimpleRestrictedRootIndex r k :=
+  (rfl)
+
+/-- The restricted root indexed by `TauCeti.specialLinearSimpleRestrictedRootSupportIndex r k` is
+`e_k - e_{k+1}`. -/
+theorem root_specialLinearSimpleRestrictedRootSupportIndex (k : Fin r) :
+    (specialLinearRestrictedRootPairing r).indivisible.root
+        (specialLinearSimpleRestrictedRootSupportIndex r k) =
+      specialLinearRestrictedRoot r ℝ k.castSucc k.succ := by
+  rw [RootPairing.indivisible_root, restrictedRootPairing_root,
+    coe_coe_specialLinearSimpleRestrictedRootSupportIndex,
+    specialLinearSimpleRestrictedRootIndex_def, coe_specialLinearRestrictedRootIndex]
+
+/-- The simple roots of `𝔰𝔩_{r+1}(ℝ)` are the `e_k - e_{k+1}`, `k < r`, without repetition. -/
+theorem specialLinearSimpleRestrictedRootSupportIndex_bijective :
+    Function.Bijective (specialLinearSimpleRestrictedRootSupportIndex r) := by
+  refine ⟨fun k l h ↦ specialLinearSimpleRestrictedRootIndex_injective ?_, fun j ↦ ?_⟩
+  · exact congrArg (fun j : (specialLinearIndivisibleRestrictedRootBase r).support ↦ j.val.val) h
+  · obtain ⟨k, hk⟩ := mem_support_specialLinearIndivisibleRestrictedRootBase.mp j.property
+    exact ⟨k, Subtype.ext (Subtype.ext hk)⟩
 
 end TauCeti

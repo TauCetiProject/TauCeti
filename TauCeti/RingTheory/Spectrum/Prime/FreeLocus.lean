@@ -9,14 +9,17 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 public import Mathlib.RingTheory.Flat.Localization
+public import Mathlib.RingTheory.Localization.Free
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
 import Mathlib.RingTheory.Flat.Rank
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
+import Mathlib.RingTheory.Localization.BaseChange
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
 
@@ -45,9 +48,17 @@ rank loci uniformly.
 At a maximal ideal `P`, the rank of a finite flat module is the dimension of its reduction modulo
 `P`, the form in which Mathlib's freeness criterion over semilocal rings,
 `Module.free_of_flat_of_finrank_eq`, takes its hypothesis.
+Over a ring whose total ring of fractions is semilocal, for instance a Noetherian ring, it follows
+that a finitely generated projective module of constant rank `r` becomes free of rank `r` after
+inverting a single non-zero-divisor: its basis over the total ring of fractions spreads out by
+`Module.FinitePresentation.exists_basis_localizedModule_powers`.
 
 ## Main declarations
 
+* `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
+  after inverting any one of finitely many elements generating the unit ideal.
+* `Module.exists_forall_isUnit_nonempty_basis_tensorProduct`: around a field-valued point, a finite
+  projective module is free of rank the dimension of its fibre there.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
@@ -69,12 +80,19 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   most `n` is a direct factor of a module of constant rank `n`.
 * `Module.finrank_quotient_tensorProduct_eq_rankAtStalk`: the rank of a finite flat module at a
   maximal ideal `P` is the dimension of its reduction modulo `P`.
+* `Module.finrank_quotient_tensorProduct_eq_finrank`: over a domain, that rank is `finrank R M`.
 * `TauCeti.Module.finrank_eq_of_rankAtStalk_eq`: a free module of constant rank `n` over a
   nontrivial ring has `Module.finrank` equal to `n`.
 * `TauCeti.Module.finrank_tensorProduct_eq_of_rankAtStalk_eq`: a finite flat module of constant rank
   `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
+* `TauCeti.exists_mem_nonZeroDivisors_basis_of_isLocalizedModule`: over a ring whose total ring
+  of fractions is semilocal, a finite projective module of constant rank `r` is free of rank `r`
+  after inverting some non-zero-divisor.
+* `PrimeSpectrum.flat_of_isLocalizedModule_of_comap_mem_freeLocus`: for an `R`-algebra `S` and an
+  `S`-module `N`, the localization `N_q` at a prime `q` of `S` is flat over `R` whenever `N` is
+  free over `R` at the prime of `R` below `q`.
 
 ## References
 
@@ -130,6 +148,58 @@ theorem exists_free_tensor_away {ι : Type*} (s : Finset ι) (M : ι → Type*)
   let j : s := ⟨i, hi⟩
   let : Module.Free (Localization.Away (r j)) (LocalizedModule.Away (r j) (M i)) := hfree j
   exact free_tensor_away_of_dvd (M i) (Finset.dvd_prod_of_mem r (Finset.mem_attach s j))
+
+/-- **Finitely presented flat modules are Zariski-locally free.** There are finitely many elements
+of `R` generating the unit ideal such that `M` becomes free after inverting any one of them. -/
+theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧
+      ∀ r ∈ s, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) := by
+  have hlocal (p : PrimeSpectrum R) : ∃ f ∉ p.asIdeal,
+      Module.Free (Localization.Away f) (Localization.Away f ⊗[R] M) := by
+    obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M) p
+      fun _ _ ↦ ⟨inferInstance, by simp [Module.freeLocus_eq_univ]⟩
+    exact ⟨f, hf, hfree () (Finset.mem_singleton_self _)⟩
+  choose f hf hfree using hlocal
+  -- The chosen elements lie in no maximal ideal, so they generate the unit ideal.
+  have hspan : Ideal.span (Set.range f) = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    exact hf ⟨m, hm.isPrime⟩ (hle (Ideal.subset_span ⟨_, rfl⟩))
+  obtain ⟨s, hs, hs'⟩ := (Ideal.span_eq_top_iff_finite _).mp hspan
+  refine ⟨s, hs', fun r hr ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := hs hr
+  exact hfree p
+
+/-- **A finite projective module is free around a field-valued point**, of rank the dimension of its
+fibre there: some `f : R` which is nonzero at the point `R → K` works for every `R`-algebra `L` in
+which `f` is invertible. -/
+theorem exists_forall_isUnit_nonempty_basis_tensorProduct {M : Type*} (K : Type*)
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] [Field K]
+    [Algebra R K] :
+    ∃ f : R, algebraMap R K f ≠ 0 ∧ ∀ (L : Type*) [CommRing L] [Algebra R L],
+      IsUnit (algebraMap R L f) →
+        Nonempty (Module.Basis (Fin (Module.finrank K (K ⊗[R] M))) L (L ⊗[R] M)) := by
+  obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M)
+    (PrimeSpectrum.comap (algebraMap R K) ⊥) fun _ _ ↦
+      ⟨Module.finitePresentation_of_projective R M, by simp [Module.freeLocus_eq_univ]⟩
+  have hf : algebraMap R K f ≠ 0 := by simpa using hf
+  let A := Localization.Away f
+  have : Module.Free A (A ⊗[R] M) := hfree () (Finset.mem_singleton_self _)
+  -- An algebra in which `f` is invertible is an algebra over `A = R[1/f]`.
+  let : Algebra A K := (IsLocalization.Away.lift (S := A) f hf.isUnit).toAlgebra
+  have : IsScalarTower R A K :=
+    .of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := A) f hf.isUnit).symm
+  have : Nontrivial A := (algebraMap A K).domain_nontrivial
+  have hrank : Module.finrank A (A ⊗[R] M) = Module.finrank K (K ⊗[R] M) := by
+    rw [← Module.finrank_baseChange (R := K),
+      (TensorProduct.AlgebraTensorModule.cancelBaseChange R A K K M).finrank_eq]
+  refine ⟨f, hf, fun L _ _ hL ↦ ?_⟩
+  let : Algebra A L := (IsLocalization.Away.lift (S := A) f hL).toAlgebra
+  have : IsScalarTower R A L :=
+    .of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := A) f hL).symm
+  exact ⟨(((Module.finBasis A (A ⊗[R] M)).reindex (finCongr hrank)).baseChange L).map
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange R A L L M)⟩
 
 end SimultaneousFreeness
 
@@ -346,6 +416,15 @@ theorem finrank_quotient_tensorProduct_eq_rankAtStalk {R : Type*} (M : Type*) [C
   rw [← hP, ← rankAtStalk_baseChange, rankAtStalk_eq_finrank_of_free, Pi.natCast_apply,
     Nat.cast_id]
 
+open scoped TensorProduct in
+/-- Over a domain `R`, the reduction of a finite flat module `M` modulo a maximal ideal `P` has
+dimension `finrank R M` over `R ⧸ P`. -/
+theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
+    [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
+  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans <| by
+    rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
+
 end Module
 
 namespace TauCeti.Module
@@ -385,45 +464,94 @@ theorem finrank_tensorProduct_eq_of_rankAtStalk_eq {R T M : Type*} [CommRing R] 
 
 end TauCeti.Module
 
+namespace TauCeti
+
+open TensorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- **A projective module of constant rank is free after inverting a non-zero-divisor.** Over a
+ring `R` whose total ring of fractions is semilocal, for instance a Noetherian ring, a finitely
+generated projective module `P` of constant rank `r` becomes free of rank `r` after inverting
+some non-zero-divisor `a`: every localization `M` of `P` at the powers of `a`, over any
+localization `A` of `R` at the powers of `a`, has a basis indexed by `Fin r`. Over the semilocal
+total ring of fractions `P` is free, and its basis spreads out to the localization at a single
+element. -/
+theorem exists_mem_nonZeroDivisors_basis_of_isLocalizedModule
+    [Finite (MaximalSpectrum (FractionRing R))]
+    (P : Type*) [AddCommGroup P] [Module R P] [Module.Finite R P]
+    [Module.Projective R P] {r : ℕ} (hP : ∀ p, Module.rankAtStalk (R := R) P p = r) :
+    ∃ a ∈ nonZeroDivisors R, ∀ (A : Type*) [CommRing A] [Algebra R A] [IsLocalization.Away a A]
+      (M : Type*) [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+      (f : P →ₗ[R] M) [IsLocalizedModule.Away a f], Nonempty (Module.Basis (Fin r) A M) := by
+  let Q := FractionRing R
+  -- Over the semilocal ring `Q`, the module `Q ⊗ P` of constant rank `r` is `Q^r`.
+  obtain ⟨b⟩ := Module.nonempty_basis_of_flat_of_finrank_eq Q (Q ⊗[R] P) r fun p ↦ by
+    rw [Module.finrank_quotient_tensorProduct_eq_rankAtStalk, Module.rankAtStalk_baseChange, hP]
+  have : Module.FinitePresentation R P := Module.finitePresentation_of_projective R P
+  obtain ⟨a, ha, b', -⟩ := Module.FinitePresentation.exists_basis_localizedModule_powers
+    (nonZeroDivisors R) (TensorProduct.mk R Q P 1) Q b
+  refine ⟨a, ha, fun A _ _ _ M _ _ _ _ f _ ↦ ?_⟩
+  -- Transport the basis `b'` of `L ⊗ P`, for `L` the standard localization, to
+  -- `M ≅ A ⊗[L] (L ⊗ P)`.
+  let L := Localization.Away a
+  let eA : L ≃ₐ[R] A := IsLocalization.algEquiv (.powers a) L A
+  let _ : Algebra L A := eA.toRingHom.toAlgebra
+  have : IsScalarTower R L A := .of_algebraMap_eq fun x ↦ (eA.commutes x).symm
+  have hcomp := (IsLocalizedModule.isBaseChange (.powers a) L
+    (LocalizedModule.mkLinearMap (.powers a) P)).comp
+    (TensorProduct.isBaseChange L (LocalizedModule.Away a P) A)
+  exact ⟨(b'.baseChange A).map (hcomp.equiv.symm.trans
+    (IsLocalizedModule.isBaseChange (.powers a) A f).equiv)⟩
+
+end TauCeti
+
 namespace PrimeSpectrum
 
 open Module
+open scoped TensorProduct
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R : Type*} [CommRing R]
 
-/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
-over the base after localizing at any prime above it. -/
-theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
-    (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
-    Flat R (Localization.AtPrime q.asIdeal) := by
+/-- Let `S` be an `R`-algebra, `N` an `S`-module and `q` a prime of `S` lying over the prime `p`
+of `R`. If `N` is free over `R` at `p`, then its localization `N_q` (any `S`-module `P` with an
+`S`-linear localization map `N → P` at `q`) is flat over `R`. -/
+theorem flat_of_isLocalizedModule_of_comap_mem_freeLocus {S N P : Type*} [CommSemiring S]
+    [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    [AddCommMonoid P] [Module R P] [Module S P] [IsScalarTower R S P] (q : PrimeSpectrum S)
+    (g : N →ₗ[S] P) [IsLocalizedModule q.asIdeal.primeCompl g]
+    (hq : q.comap (algebraMap R S) ∈ freeLocus R N) :
+    Flat R P := by
   let p := q.comap (algebraMap R S)
   let U := Algebra.algebraMapSubmonoid S p.asIdeal.primeCompl
-  let B := Localization U
   have hU : U ≤ q.asIdeal.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  let : Algebra B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localizationAlgebraOfSubmonoidLe _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower S B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localization_isScalarTower_of_submonoid_le _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower R B (Localization.AtPrime q.asIdeal) :=
-    IsScalarTower.of_algebraMap_eq' (by
-      rw [IsScalarTower.algebraMap_eq R S B, ← RingHom.comp_assoc,
-        ← IsScalarTower.algebraMap_eq S B (Localization.AtPrime q.asIdeal),
-        ← IsScalarTower.algebraMap_eq R S (Localization.AtPrime q.asIdeal)])
-  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl S) := hq
-  have : Flat R (Localization.AtPrime p.asIdeal) :=
-    IsLocalization.flat _ p.asIdeal.primeCompl
-  have : Flat R (LocalizedModule p.asIdeal.primeCompl S) :=
+  -- `N_U` is the localization of `N` at `p` over `R`, hence flat over `R`.
+  let f₁ := LocalizedModule.mkLinearMap U N
+  have := IsLocalizedModule.restrictScalars (R := R) p.asIdeal.primeCompl f₁
+  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl N) :=
+    mem_freeLocus.mp hq
+  have : Flat R (LocalizedModule p.asIdeal.primeCompl N) :=
     Flat.trans R (Localization.AtPrime p.asIdeal) _
-  have : Flat R B := Flat.of_linearEquiv
-    (IsLocalizedModule.iso p.asIdeal.primeCompl (IsScalarTower.toAlgHom R S B).toLinearMap).symm
-  have : IsLocalization (q.asIdeal.primeCompl.map (algebraMap S B))
-      (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.isLocalization_of_submonoid_le B _ U q.asIdeal.primeCompl hU
-  have : Flat B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.flat _ (q.asIdeal.primeCompl.map (algebraMap S B))
-  exact Flat.trans R B _
+  have : Flat R (LocalizedModule U N) := Flat.of_linearEquiv
+    (IsLocalizedModule.iso p.asIdeal.primeCompl (f₁.restrictScalars R)).symm
+  -- `P` is the further localization `S_q ⊗[S] N_U`, flat over `R` since `S_q` is flat over `S`.
+  let C := Localization.AtPrime q.asIdeal
+  have : Flat R (C ⊗[S] LocalizedModule U N) := Flat.tensorProduct_of_flat C
+  have : IsLocalizedModule q.asIdeal.primeCompl (TensorProduct.mk S C (LocalizedModule U N) 1) :=
+    (isLocalizedModule_iff_isBaseChange q.asIdeal.primeCompl C _).mpr
+      (TensorProduct.isBaseChange S _ C)
+  exact Flat.of_linearEquiv ((IsLocalizedModule.linearEquiv q.asIdeal.primeCompl
+    (TensorProduct.mk S C (LocalizedModule U N) 1)
+    (IsLocalizedModule.liftOfLE U q.asIdeal.primeCompl hU f₁ g)).symm.restrictScalars R)
+
+/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
+over the base after localizing at any prime above it. -/
+theorem flat_localization_of_comap_mem_freeLocus {S : Type*} [CommRing S] [Algebra R S]
+    (q : PrimeSpectrum S) (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
+    Flat R (Localization.AtPrime q.asIdeal) :=
+  flat_of_isLocalizedModule_of_comap_mem_freeLocus q (Algebra.linearMap S _) hq
 
 end PrimeSpectrum
 

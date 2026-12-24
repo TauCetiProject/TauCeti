@@ -25,12 +25,16 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 
 ## Main results
 
+* `TauCeti.TendstoInProbability.of_dist_le`: domination by a family that converges in probability.
 * `TauCeti.TendstoInProbability.continuousAt_comp`: continuous mapping at a constant.
 * `TauCeti.TendstoInProbability.prodMk`, `TauCeti.TendstoInProbability.add`,
   `TauCeti.TendstoInProbability.const_smul`: pairs, sums and constant multiples.
 * `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
   `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
   norms, and families that converge in probability, are bounded in probability.
+* `TauCeti.isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le`: an almost surely bounded
+  family of maps with almost everywhere measurable norms on one finite measure space is bounded
+  in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
   for finite measures, sums and constant scalar multiples preserve boundedness in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
@@ -55,6 +59,17 @@ namespace TauCeti
 
 variable {ι : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
   {l : Filter ι}
+
+/-- **Domination.** If `Y i → b` in probability and, eventually along `l`, almost surely `X i` is
+at most as far from `a` as `Y i` is from `b`, then `X i → a` in probability. -/
+theorem TendstoInProbability.of_dist_le {E F : Type*} [Dist E] [Dist F] {X : ∀ i, Ω i → E}
+    {Y : ∀ i, Ω i → F} {a : E} {b : F} (hY : TendstoInProbability μ Y l b)
+    (h : ∀ᶠ i in l, ∀ᵐ ω ∂μ i, dist (X i ω) a ≤ dist (Y i ω) b) :
+    TendstoInProbability μ X l a :=
+  tendstoInProbability_iff_dist.2 fun ε hε ↦
+    tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+      (tendstoInProbability_iff_dist.1 hY ε hε) (.of_forall fun _ ↦ bot_le)
+      (h.mono fun _ hi ↦ measure_mono_ae (hi.mono fun _ hω hε ↦ hε.trans hω))
 
 section TendstoInProbability
 
@@ -189,6 +204,37 @@ theorem isBoundedInProbabilityAlong_of_norm_le {E : Type*} [SeminormedAddCommGro
     exact not_lt_of_ge (hω.trans (by linarith [le_abs_self C]))
   rw [measureReal_def, hzero, ENNReal.toReal_zero]
   exact hε.le
+
+/-- A family of maps with almost everywhere measurable norms on one finite measure space that is
+almost surely bounded, with a random bound, is bounded in probability along every filter. The
+index set may be uncountable. -/
+theorem isBoundedInProbabilityAlong_of_ae_exists_forall_norm_le {α E : Type*} [MeasurableSpace α]
+    {ν : Measure α} [IsFiniteMeasure ν] [SeminormedAddCommGroup E] {X : ι → α → E}
+    (hX : ∀ i, AEMeasurable (fun ω ↦ ‖X i ω‖) ν) (h : ∀ᵐ ω ∂ν, ∃ M, ∀ i, ‖X i ω‖ ≤ M) :
+    IsBoundedInProbabilityAlong (fun _ ↦ ν) X l := by
+  -- It suffices to find one bound for every index.
+  refine IsBoundedInProbabilityAlong.mono_left (fun ε hε ↦ ?_) le_top
+  simp only [eventually_top]
+  by_contra! hcon
+  -- Otherwise some `X (t n)` exceeds `n + 1` with probability greater than `ε`, for each `n`.
+  choose t ht using fun n : ℕ ↦ hcon (n + 1) (by positivity)
+  -- `B n`: some `X (t m)` exceeds `n` in norm. These events decrease to a null set.
+  let B (n : ℕ) : Set α := ⋃ m, {ω | (n : ℝ) < ‖X (t m) ω‖}
+  have hB : Antitone B := fun n m hnm ω hω ↦ by
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 hω
+    exact Set.mem_iUnion.2 ⟨i, Set.mem_ofPred.2 ((Nat.cast_le.2 hnm).trans_lt hi)⟩
+  have hnull : ν (⋂ n, B n) = 0 := by
+    refine measure_mono_null (fun ω hω ↦ Set.mem_ofPred.2 fun ⟨M, hM⟩ ↦ ?_) (ae_iff.1 h)
+    obtain ⟨n, hn⟩ := exists_nat_gt M
+    obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (Set.mem_iInter.1 hω n)
+    exact (hM _).not_gt (hn.trans (Set.mem_ofPred.1 hi))
+  have hlim := tendsto_measure_iInter_atTop (fun n ↦ .iUnion fun m ↦
+    nullMeasurableSet_lt aemeasurable_const (hX (t m))) hB ⟨0, measure_ne_top ν _⟩
+  rw [hnull] at hlim
+  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
+  refine (ht n).not_ge (ENNReal.toReal_le_of_le_ofReal hε.le ?_)
+  exact (measure_mono fun ω hω ↦ Set.mem_iUnion.2
+    ⟨n, Set.mem_ofPred.2 ((lt_add_one (n : ℝ)).trans hω)⟩).trans hn.le
 
 /-- A family that converges in probability to a constant is bounded in probability. -/
 theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [SeminormedAddCommGroup E]

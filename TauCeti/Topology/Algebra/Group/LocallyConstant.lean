@@ -16,19 +16,19 @@ import TauCeti.Topology.ContinuousMap.LocallyConstant
 /-!
 # Locally constant functions on topological groups
 
-The kernel of a homomorphism from a group with separately continuous multiplication is open
-exactly when the homomorphism is `1` near `1` (`MonoidHom.isOpen_ker_iff_eventually_eq_one`,
-with its additive form). Such a homomorphism whose kernel is open is locally constant, even when
-its codomain is only a `MulOneClass`
-(`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open kernels are preserved
-by taking integer multiples of additive homomorphisms into an additive commutative group. On a
-compact group a homomorphism with open kernel has finite range
+The kernel of a homomorphism from a group with separately continuous multiplication is open exactly
+when the homomorphism is `1` near `1` (`MonoidHom.isOpen_ker_iff_eventually_eq_one`, with its
+additive form). Such a homomorphism whose kernel is open is locally constant, even when its codomain
+is only a `MulOneClass` (`MonoidHom.isLocallyConstant_of_isOpen_ker`, with its additive form). Open
+kernels are preserved by taking integer multiples of additive homomorphisms into an additive
+commutative group. On a compact group a homomorphism with open kernel has finite range
 (`MonoidHom.finite_range_of_isOpen_ker`), and when its codomain is a commutative monoid it has
-finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). Conversely, a continuous homomorphism to a
-`T₁` space with finite range has open kernel (`MonoidHom.isOpen_ker_of_finite_range`), so on a
-compact group the kernel is open exactly when the range is finite
-(`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms. The pointwise
-inverse of a locally constant homomorphism to a commutative group is locally constant
+finite order (`MonoidHom.isOfFinOrder_of_isOpen_ker`). The image of a compact subgroup is finite
+when the kernel is open relative to it (`MonoidHom.finite_image_of_isOpen_preimage_ker`).
+Conversely, a continuous homomorphism to a `T₁` space with finite range has open kernel
+(`MonoidHom.isOpen_ker_of_finite_range`), so on a compact group the kernel is open exactly when the
+range is finite (`MonoidHom.isOpen_ker_iff_finite_range`). These criteria also have additive forms.
+The pointwise inverse of a locally constant homomorphism to a commutative group is locally constant
 (`IsLocallyConstant.monoidHom_inv`).
 
 A locally constant function `f : G → A` on a topological group is constant near each point, but
@@ -105,6 +105,22 @@ theorem finite_range_of_isOpen_ker [CompactSpace G] [MulOneClass A] (χ : G →*
     (hχ : IsOpen (χ.ker : Set G)) : (Set.range χ).Finite :=
   (χ.isLocallyConstant_of_isOpen_ker hχ).range_finite
 
+/-- Let `I` be a compact subgroup of a group with separately continuous multiplication. If the
+kernel of a homomorphism is open relative to `I`, then the image of `I` is finite. -/
+@[to_additive /-- Let `I` be a compact additive subgroup of an additive group with separately
+continuous addition. If the kernel of an additive homomorphism is open relative to `I`, then the
+image of `I` is finite. -/]
+theorem finite_image_of_isOpen_preimage_ker [MulOneClass A] (χ : G →* A)
+    {I : Subgroup G} (hI : IsCompact (I : Set G))
+    (hχ : IsOpen (((↑) : I → G) ⁻¹' (χ.ker : Set G))) : (χ '' (I : Set G)).Finite := by
+  have : CompactSpace I := isCompact_iff_compactSpace.1 hI
+  have : SeparatelyContinuousMul I := I.toSubmonoid.separatelyContinuousMul
+  have hker : IsOpen ((χ.domRestrict I).ker : Set I) := by
+    rwa [ker_domRestrict, Subgroup.coe_subgroupOf, Subgroup.coe_subtype]
+  refine ((χ.domRestrict I).finite_range_of_isOpen_ker hker).subset ?_
+  rintro _ ⟨g, hg, rfl⟩
+  exact ⟨⟨g, hg⟩, by simp⟩
+
 /-- A homomorphism with open kernel from a compact group into a commutative monoid has finite
 order. -/
 @[to_additive /-- An additive homomorphism with open kernel from a compact additive group into an
@@ -155,7 +171,7 @@ end AddMonoidHom
 /-- The inverse of a locally constant homomorphism to a commutative group is locally constant. -/
 theorem IsLocallyConstant.monoidHom_inv {G M : Type*} [Monoid G] [TopologicalSpace G]
     [CommGroup M] {μ : G →* M} (hμ : IsLocallyConstant μ) : IsLocallyConstant ⇑(μ⁻¹) := by
-  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext μ.inv_apply]
+  rw [show ⇑μ⁻¹ = (⇑μ)⁻¹ from funext (inv_apply μ)]
   exact hμ.inv
 
 namespace IsLocallyConstant

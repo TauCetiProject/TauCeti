@@ -33,9 +33,15 @@ moment map of the whole group.
   finite-dimensional space preserves convexity charts
   (`TauCeti.IsConvexChart.continuousLinearMap_comp`).
 * **Preconnectedness.** A convexity chart is preconnected
-  (`TauCeti.IsConvexChart.isPreconnected`), being the preimage of its convex image.
+  (`TauCeti.IsConvexChart.isPreconnected`), being the preimage of its convex image, and so are its
+  points over any convex set (`TauCeti.IsConvexChart.isPreconnected_inter_preimage_of_convex`).
+* **Density.** If the points of the image lying in a set `C` are dense in the image, the points of
+  the chart mapped into `C` are dense in the chart
+  (`TauCeti.IsConvexChart.subset_closure_inter_preimage`).
 * **Embeddings.** A convexity chart contained in the image of an embedding `e` pulls back to a
   convexity chart of `f ∘ e` (`TauCeti.IsConvexChart.comp_isEmbedding`).
+* **Open maps.** A convexity chart `U` of `f ∘ π` pushes forward to the convexity chart `π '' U`
+  of `f` along a continuous open map `π` (`TauCeti.IsConvexChart.image_of_isOpenMap`).
 * **Saturation.** Let a preconnected group `G` act continuously on `X`, let `f` be invariant, and
   let `ι : S → X` be continuous. If `V` is a convexity chart of `f ∘ ι` whose saturation
   `G • ι(V)` is open, then that saturation is a convexity chart of `f`
@@ -146,6 +152,27 @@ theorem isPreconnected (hU : IsConvexChart f U) : IsPreconnected U := by
   simpa [inter_eq_left.mpr (subset_preimage_image f U)] using
     hU.isPreconnected_inter_preimage hU.convex_image.isPreconnected subset_rfl
 
+/-- In a convexity chart `U` of `f`, the points mapped into a convex set `C` form a preconnected
+set: they lie over the convex part `f '' U ∩ C` of the image. -/
+theorem isPreconnected_inter_preimage_of_convex (hU : IsConvexChart f U) {C : Set E}
+    (hC : Convex ℝ C) : IsPreconnected (U ∩ f ⁻¹' C) := by
+  have h := hU.isPreconnected_inter_preimage (hU.convex_image.inter hC).isPreconnected
+    inter_subset_left
+  rwa [preimage_inter, ← inter_assoc, inter_eq_left.2 (subset_preimage_image f U)] at h
+
+/-- **Preimages of dense parts of the image are dense.** In a convexity chart `U` of `f`, if the
+points of `f '' U` lying in `C` are dense in `f '' U`, then the points of `U` mapped into `C` are
+dense in `U`, since `f` maps the open subsets of `U` onto relatively open subsets of `f '' U`. -/
+theorem subset_closure_inter_preimage (hU : IsConvexChart f U) {C : Set E}
+    (hC : f '' U ⊆ closure (f '' U ∩ C)) : U ⊆ closure (U ∩ f ⁻¹' C) := by
+  refine fun x hx ↦ mem_closure_iff.2 fun W hWo hxW ↦ ?_
+  have hW := hU.image_mem_nhdsWithin (W ∩ U) inter_subset_right (hWo.inter hU.isOpen) x ⟨hxW, hx⟩
+  -- A point of `f '' U ∩ C` near `f x` lies in the relative neighbourhood `f '' (W ∩ U)`.
+  have := mem_closure_iff_nhdsWithin_neBot.1 (hC (mem_image_of_mem f hx))
+  obtain ⟨_, ⟨y, ⟨hyW, hyU⟩, rfl⟩, -, hyC⟩ := nonempty_of_mem (f := 𝓝[f '' U ∩ C] (f x))
+    (inter_mem (nhdsWithin_mono _ inter_subset_left hW) self_mem_nhdsWithin)
+  exact ⟨y, hyW, hyU, hyC⟩
+
 /-- **Pulling back along an embedding.** If `e : Y → X` is an embedding and the convexity chart
 `U` of `f` lies in the image of `e`, then `e ⁻¹' U` is a convexity chart of `f ∘ e`. The image of
 `e` need not be open. -/
@@ -169,6 +196,33 @@ theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : Is
     rw [preimage_comp, ← preimage_inter, ← he.isInducing.isPreconnected_image,
       image_preimage_eq_of_subset (inter_subset_left.trans hUe)]
     exact hU.isPreconnected_inter_preimage_singleton v
+
+/-- **Pushing forward along an open map.** If `π : Y → X` is continuous and open and `U` is a
+convexity chart of `f ∘ π`, then `π '' U` is a convexity chart of `f`: it has the same image, and
+its fibres are the images of those of `f ∘ π` in `U`. This carries convexity charts from a space of
+representatives to a quotient, such as a balanced product. -/
+theorem image_of_isOpenMap {Y : Type*} [TopologicalSpace Y] {π : Y → X} (hπc : Continuous π)
+    (hπ : IsOpenMap π) {U : Set Y} (hU : IsConvexChart (f ∘ π) U) : IsConvexChart f (π '' U) where
+  isOpen := hπ U hU.isOpen
+  convex_image := by
+    rw [← image_comp]
+    exact hU.convex_image
+  image_mem_nhdsWithin W hW hWo x hx := by
+    -- `f` maps `W` onto the image under `f ∘ π` of the open set `U ∩ π⁻¹(W)`.
+    have himage : f '' W = (f ∘ π) '' (U ∩ π ⁻¹' W) := by
+      refine subset_antisymm ?_ ?_
+      · rintro _ ⟨y, hy, rfl⟩
+        obtain ⟨u, hu, rfl⟩ := hW hy
+        exact ⟨u, ⟨hu, hy⟩, rfl⟩
+      · rintro _ ⟨u, ⟨-, hu⟩, rfl⟩
+        exact ⟨π u, hu, rfl⟩
+    obtain ⟨u, hu, rfl⟩ := hW hx
+    rw [himage, ← image_comp]
+    exact hU.image_mem_nhdsWithin _ inter_subset_left (hU.isOpen.inter (hWo.preimage hπc)) u
+      ⟨hu, hx⟩
+  isPreconnected_inter_preimage_singleton v := by
+    rw [← image_inter_preimage, ← preimage_comp]
+    exact (hU.isPreconnected_inter_preimage_singleton v).image _ hπc.continuousOn
 
 section Saturation
 

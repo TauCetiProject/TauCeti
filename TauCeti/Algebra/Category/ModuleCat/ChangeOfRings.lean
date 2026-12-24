@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -17,8 +19,12 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Change of rings
@@ -31,7 +37,7 @@ It also records three facts about Mathlib's extension of scalars `ModuleCat.exte
 
 * Extension of scalars is additive.
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
-  (`ModuleCat.extendScalars_map_smul_id`). This transports the curvature equations of a
+  (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
   factorization has the image potential.
 * Extension of scalars to a localization `T⁻¹R` is localization: for an `R`-module `M`,
@@ -70,6 +76,11 @@ when its adjoint `S ⊗[R] M → N` is bijective; in that case the adjoint morph
 isomorphism
 (`ModuleCat.isIso_extendRestrictScalarsAdj_homEquiv_symm_of_isBaseChange`).
 
+Restriction of scalars is exact, so it commutes with homology, and on homology classes the
+comparison sends the class of a cycle to the class of the same element in the restricted complex
+(`HomologicalComplex.homologyMap_restrictScalars_homologyπ`, stated after a further chain map out of
+the restricted complex).
+
 Extension of scalars along `f : R →+* S` of the free module `ι →₀ R` is the free module
 `ι →₀ S`, by `s ⊗ c ↦ s • f(c)` (`ModuleCat.extendScalarsFinsuppIso`).
 
@@ -81,8 +92,10 @@ its extension of scalars (`ModuleCat.ExtendScalars.basis`, `ModuleCat.ExtendScal
 on which extended maps act by the matrix of the original map with entries mapped by `f`
 (`ModuleCat.ExtendScalars.map_basis`).
 Extension of scalars of a morphism `g` acts by `1 ⊗ m ↦ 1 ⊗ g m`
-(`ModuleCat.ExtendScalars.map_oneTmul`). For a direct sum decomposition `M = P ⊕ Q`, the extension
-of scalars is the direct sum of the spans of `1 ⊗ P` and `1 ⊗ Q`
+(`ModuleCat.ExtendScalars.map_oneTmul`), so if `g` has image in `I N` and `f I ⊆ I'`, its
+extension has image in `I' (S ⊗_{R,f} N)` (`ModuleCat.ExtendScalars.range_map_le_smul_top`).
+For a direct sum decomposition `M = P ⊕ Q`, the extension of scalars is the direct sum of the
+spans of `1 ⊗ P` and `1 ⊗ Q`
 (`ModuleCat.ExtendScalars.isCompl_span_image_oneTmul`), and a basis `(bᵢ)` of `P` gives the basis
 `1 ⊗ bᵢ` of the span of `1 ⊗ P` (`ModuleCat.ExtendScalars.basisSpanImageOneTmul`). The
 identifications `R ⊗_R M ≅ M` and `R₃ ⊗_{R₁} M ≅ R₃ ⊗_{R₂} (R₂ ⊗_{R₁} M)` send `1 ⊗ m` to `m` and
@@ -90,7 +103,10 @@ to `1 ⊗ (1 ⊗ m)` (`ModuleCat.extendScalarsId_hom_app_oneTmul`,
 `ModuleCat.extendScalarsComp_hom_app_oneTmul`).
 
 Morphisms `S ⊗_{R,f} M ⟶ N` out of an extension of scalars are the `f`-semilinear maps
-`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). This
+`M → N`, by restriction to `1 ⊗ M` (`ModuleCat.extendScalarsHomEquivSemilinearMap`). The
+inverse of Mathlib's adjunction equivalence sends `1 ⊗ m` to `g m`, for `g` from `M` to the
+restriction of scalars of `N`
+(`ModuleCat.extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul`). The semilinear form
 describes a linearization `S ⊗_{S,σ} M ≅ M` of a Frobenius module by its semilinear Frobenius.
 The inverse equivalence agrees with the original map on `1 ⊗ m`
 (`ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul`), and commutation of
@@ -154,17 +170,16 @@ end Additive
 
 section SMul
 
-variable {S : Type u} {T : Type v} [CommRing S] [CommRing T] {w : S}
-
-/-- Scalar extension sends multiplication by a scalar to multiplication by its image. -/
-@[simp] theorem extendScalars_map_smul_id (f : S →+* T) (M : ModuleCat.{u} S) :
-    (extendScalars f).map (w • 𝟙 M) = f w • 𝟙 _ := by
+/-- Extending scalars transports scalar multiples of morphisms along the ring map. -/
+@[simp] theorem extendScalars_map_smul {S : Type u} {T : Type v} [CommRing S] [CommRing T]
+    (f : S →+* T) {N P : ModuleCat.{w} S} (r : S) (g : N ⟶ P) :
+    (extendScalars f).map (r • g) = f r • (extendScalars f).map g := by
   let _ : Algebra S T := f.toAlgebra
   apply hom_ext
-  -- Expose the underlying base-changed linear map after forgetting the category wrapper.
-  change (w • (LinearMap.id : M →ₗ[S] M)).baseChange T =
-    (f w) • (LinearMap.id : TensorProduct S T M →ₗ[T] TensorProduct S T M)
-  rw [LinearMap.baseChange_smul, LinearMap.baseChange_id]
+  -- Forget the categorical wrappers to apply the linear base-change formula.
+  change (r • g.hom).baseChange T = f r • g.hom.baseChange T
+  rw [LinearMap.baseChange_smul]
+  -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
 
 end SMul
@@ -308,6 +323,14 @@ theorem extendScalarsAlgebraMapIso_inv_naturality {M N : ModuleCat.{w} R} (g : M
     exact (ExtendScalars.map_tmul (algebraMap R S) g s x).symm
   | add x y hx hy => simp_all
 
+/-- Naturality of the scalar extension identification, evaluated on a pure tensor. -/
+theorem extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul {M N : ModuleCat.{w} R}
+    (g : M ⟶ N) (s : S) (z : M) :
+    (extendScalars (algebraMap R S)).map g ((extendScalarsAlgebraMapIso M).inv (s ⊗ₜ[R] z)) =
+      (extendScalarsAlgebraMapIso N).inv (s ⊗ₜ[R] g z) := by
+  rw [← ModuleCat.comp_apply, ← extendScalarsAlgebraMapIso_inv_naturality,
+    ModuleCat.comp_apply, ModuleCat.ofHom_apply, LinearMap.baseChange_tmul]
+
 /-- `extendScalarsAlgebraMapIso` is natural: it carries the extension of scalars of an `R`-linear
 map `φ` to its base change `S ⊗[R] φ`. -/
 @[reassoc]
@@ -318,6 +341,35 @@ theorem extendScalarsAlgebraMapIso_hom_naturality {M N : ModuleCat.{w} R} (φ : 
     Category.comp_id]
 
 end AlgebraMap
+
+/-- Morphisms between extensions of scalars along a surjective ring map lift if the
+source is projective. -/
+theorem exists_extendScalars_map_eq {R : Type u} {S : Type v} [CommRing R] [CommRing S]
+    (f : R →+* S) (hf : Function.Surjective f)
+    {N P : ModuleCat.{w} R} [Module.Projective R N]
+    (g : (extendScalars f).obj N ⟶ (extendScalars f).obj P) :
+    ∃ g' : N ⟶ P, (extendScalars f).map g' = g := by
+  let _ : Algebra R S := f.toAlgebra
+  let eN := ModuleCat.extendScalarsAlgebraMapIso (S := S) N
+  let eP := ModuleCat.extendScalarsAlgebraMapIso (S := S) P
+  let bN := TauCeti.BalancedExtension.tensorProductEquiv R S N
+  let bP := TauCeti.BalancedExtension.tensorProductEquiv R S P
+  let u := eN.inv ≫ g ≫ eP.hom
+  -- Under f.toAlgebra the structure map algebraMap R S is definitionally f.
+  obtain ⟨l, hl⟩ := TauCeti.BalancedExtension.exists_map_eq_of_surjective
+    (f := algebraMap R S) (show Function.Surjective (algebraMap R S) from hf)
+    (bP.symm.toLinearMap ∘ₗ u.hom ∘ₗ bN.toLinearMap)
+  have he : l.baseChange S = u.hom := by
+    refine LinearMap.ext fun x ↦ ?_
+    obtain ⟨z, rfl⟩ := bN.surjective x
+    rw [← TauCeti.BalancedExtension.tensorProductEquiv_map, hl]
+    exact bP.apply_symm_apply _
+  refine ⟨ModuleCat.ofHom l, (cancel_mono eP.hom).mp ?_⟩
+  refine (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality
+    (S := S) (ModuleCat.ofHom l)).trans ?_
+  rw [ModuleCat.hom_ofHom, he, ModuleCat.ofHom_hom]
+  simp only [u]
+  exact Iso.hom_inv_id_assoc eN (g ≫ eP.hom)
 
 section Finsupp
 
@@ -424,6 +476,25 @@ instance free_extendScalars_obj (M : ModuleCat.{w} R) [Module.Free R M] :
     Module.Free S ((extendScalars f).obj M) := by
   let _ : Algebra R S := f.toAlgebra
   exact Module.Free.of_equiv (extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
+/-- The rank after extension of scalars is pulled back along the map on prime spectra. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj (M : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] (p : PrimeSpectrum S) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) p =
+      Module.rankAtStalk (R := R) M (PrimeSpectrum.comap f p) := by
+  let := f.toAlgebra
+  exact (congrFun (Module.rankAtStalk_eq_of_equiv
+    (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).toLinearEquiv) p).trans
+      (Module.rankAtStalk_baseChange p)
+
+/-- Extension of scalars preserves equality of local rank functions. -/
+theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
+    [Module.Finite R M] [Module.Flat R M] [Module.Finite R N] [Module.Flat R N]
+    (h : Module.rankAtStalk (R := R) M = Module.rankAtStalk N) :
+    Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj M) =
+      Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
+  ext p
+  rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
 
 end FiniteProjective
 
@@ -572,6 +643,18 @@ theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {
       exact Submodule.smul_mem_smul (hf hr) Submodule.mem_top :
     I • ⊤ ≤ (I' • ⊤ : Submodule S _).comap (ExtendScalars.oneTmul f M)) hm
 
+variable {f} in
+/-- For `f I ⊆ I'`, the extension of scalars of a morphism with image in `I N` has image in
+`I' (S ⊗_{R,f} N)`. -/
+theorem ExtendScalars.range_map_le_smul_top {M N : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
+    (hf : I ≤ I'.comap f) {g : M ⟶ N} (hg : LinearMap.range g.hom ≤ I • ⊤) :
+    LinearMap.range ((extendScalars f).map g).hom ≤ I' • ⊤ := by
+  rw [LinearMap.range_eq_map, ← ExtendScalars.span_range_oneTmul f M, Submodule.map_span,
+    Submodule.span_le]
+  rintro _ ⟨_, ⟨m, rfl⟩, rfl⟩
+  rw [SetLike.mem_coe, ExtendScalars.map_oneTmul]
+  exact ExtendScalars.oneTmul_mem_smul_top hf (hg ⟨m, rfl⟩)
+
 /-- The basis `1 ⊗ bᵢ` of the extension of scalars along `f` of a module with basis `(bᵢ)`. -/
 noncomputable def ExtendScalars.basis {M : ModuleCat.{w} R} {ι : Type*}
     (b : Module.Basis ι R M) : Module.Basis ι S ((extendScalars f).obj M) :=
@@ -613,7 +696,7 @@ theorem ExtendScalars.isCompl_span_image_oneTmul {M : ModuleCat.{w} R} {P Q : Su
   let := f.toAlgebra
   rw [ExtendScalars.span_image_oneTmul_eq_baseChange,
     ExtendScalars.span_image_oneTmul_eq_baseChange]
-  exact (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
+  exact h.baseChange S
 
 /-- For a direct summand `P` of `M` with a basis `(bᵢ)`, the elements `1 ⊗ bᵢ` form a basis of the
 submodule of the extension of scalars along `f` spanned by `1 ⊗ P`. -/
@@ -636,6 +719,20 @@ theorem ExtendScalars.coe_basisSpanImageOneTmul_apply {M : ModuleCat.{w} R}
   rw [ExtendScalars.basisSpanImageOneTmul, Module.Basis.map_apply, Module.Basis.baseChange_apply]
   -- `LinearEquiv.ofEq` and `Submodule.toBaseChange` act on `1 ⊗ bᵢ` as the identity of elements.
   rfl
+
+/-- The canonical map into scalar extension is injective for a flat module and a
+faithful scalar action. -/
+theorem ExtendScalars.oneTmul_injective (N : ModuleCat.{w} R) [Algebra R S]
+    [FaithfulSMul R S] [Module.Flat R N] :
+    Function.Injective (ExtendScalars.oneTmul (algebraMap R S) N) := by
+  intro x y he
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply] at he
+  let i := extendScalarsAlgebraMapIso (R := R) (S := S) N
+  apply Module.Flat.tensorProduct_mk_injective R N S
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply]
+  apply (ModuleCat.mono_iff_injective i.inv).mp inferInstance
+  rw [extendScalarsAlgebraMapIso_inv_tmul, extendScalarsAlgebraMapIso_inv_tmul]
+  exact he
 
 end Cyclic
 
@@ -660,6 +757,15 @@ end Comp
 section Semilinear
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] (f : R →+* S)
+
+/-- The inverse equivalence of the adjunction `ModuleCat.extendRestrictScalarsAdj f` sends
+`1 ⊗ m` to the value of the original morphism at `m`. -/
+@[simp]
+theorem extendRestrictScalarsAdj_homEquiv_symm_apply_one_tmul {M : ModuleCat.{max w v} R}
+    {N : ModuleCat.{max w v} S} (g : M ⟶ (restrictScalars f).obj N) (m : M) :
+    ((extendRestrictScalarsAdj f).homEquiv M N).symm g ((1 : S) ⊗ₜ[R,f] m) = g m :=
+  (extendRestrictScalarsAdj_homEquiv_apply _ m).symm.trans
+    (ConcreteCategory.congr_hom (((extendRestrictScalarsAdj f).homEquiv M N).apply_symm_apply g) m)
 
 /-- **Morphisms out of an extension of scalars are semilinear maps.** An `S`-linear map
 `φ : S ⊗_{R,f} M → N` corresponds to the `f`-semilinear map `m ↦ φ (1 ⊗ m)`; conversely an
@@ -727,29 +833,17 @@ scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
 noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
     (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
     (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
-  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
-  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`.
   letI := f.toAlgebra
-  let σR : S →ₛₗ[σ] S :=
-    { toFun := σ'
-      map_add' := map_add σ'
-      map_smul' r s := by
-        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
-        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
-  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
-    { TensorProduct.map σR g with
-      map_smul' s x := by
-        induction x using TensorProduct.inductionOn with
-        | tmul t m => simp [σR, TensorProduct.smul_tmul']
-        | add x y hx hy => simp_all }
-  φ
+  LinearMap.baseChangeₛₗ (A := S) (B := S) (τ := σ') g fun r ↦ RingHom.congr_fun h r
 
 variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
     ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
-  (rfl)
+  letI := f.toAlgebra
+  LinearMap.baseChangeₛₗ_tmul (A := S) (B := S) (τ := σ') g (fun r ↦ RingHom.congr_fun h r) s m
 
 @[simp]
 theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
@@ -906,5 +1000,40 @@ theorem homologyTensorIso_hom_naturality {K L : HomologicalComplex (ModuleCat.{w
     ShortComplex.mapHomologyIso_inv_naturality ((shortComplexFunctor _ _ i).map f) F
   rw [homologyTensorIso_hom, homologyTensorIso_hom, Category.assoc, ← h₁,
     ModuleCat.extendScalarsAlgebraMapIso_inv_naturality_assoc]
+
+variable {R : Type u} {T : Type v} [Ring R] [Ring T] (f : R →+* T)
+
+/-- **Restriction of scalars on homology classes.** Restriction of scalars along `f : R →+* T` is
+exact, so it commutes with homology, and the class of a cycle `z` of a complex `K` of `T`-modules
+goes to the class of `z` in the restricted complex. Followed by the map on homology induced by a
+chain map `e` out of the restricted complex, it goes to the class of any cycle `w` whose underlying
+element is the image of `z` under `e`. -/
+theorem homologyMap_restrictScalars_homologyπ (K : HomologicalComplex (ModuleCat.{w} T) c)
+    {L : HomologicalComplex (ModuleCat.{w} R) c}
+    (e : ((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K ⟶ L) (i : ι)
+    (z : K.cycles i) (w : L.cycles i) (h : L.iCycles i w = e.f i (K.iCycles i z)) :
+    homologyMap e i
+        (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplexCompHomologyFunctorIso c i).inv.app
+          K (K.homologyπ i z)) =
+      L.homologyπ i w := by
+  -- The class of `z` goes to the class of the corresponding cycle of the restricted complex. The
+  -- general lemma has `(restrictScalars f).map (K.homologyπ i) z` on the left, which is
+  -- `K.homologyπ i z` only by `ModuleCat.restrictScalars.map_apply`; that rewrite cannot fire, as
+  -- it would retype the argument of the comparison, so the lemma is restated with this left side.
+  have hπ : ((ModuleCat.restrictScalars.{w} f).mapHomologicalComplexCompHomologyFunctorIso
+      c i).inv.app K (K.homologyπ i z) =
+      (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K).homologyπ i
+        (((K.sc i).mapCyclesIso (ModuleCat.restrictScalars.{w} f)).inv z) :=
+    Functor.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_apply
+      (ModuleCat.restrictScalars.{w} f) c i K z
+  rw [hπ, ← ConcreteCategory.comp_apply, homologyπ_naturality, ConcreteCategory.comp_apply]
+  -- That cycle has underlying element `K.iCycles i z`, restated for the same reason.
+  have hz : (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K).iCycles i
+      (((K.sc i).mapCyclesIso (ModuleCat.restrictScalars.{w} f)).inv z) = K.iCycles i z :=
+    Functor.mapCyclesIso_inv_comp_iCycles_apply (ModuleCat.restrictScalars.{w} f) c i K z
+  -- So `e` sends it to `w`, as both have the same underlying element.
+  congr 1
+  apply moduleCat_iCycles_injective
+  rw [moduleCat_iCycles_cyclesMap_apply, hz, h]
 
 end HomologicalComplex

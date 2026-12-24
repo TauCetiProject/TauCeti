@@ -7,30 +7,39 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
 /-!
-# Extensions of finite locally free sheaves
+# Extensions and kernels of finite locally free sheaves
 
 Let `0 → E → M → G → 0` be a short exact sequence of `𝒪_X`-modules on a scheme `X` whose end terms
 `E` and `G` are finite locally free. Then `M` is finite locally free, and its rank is the sum of the
-ranks of `E` and `G` at every point.
+ranks of `E` and `G` at every point. If instead `M` and `G` are finite locally free, then so is the
+kernel `E`. Pullback along any morphism keeps such a sequence short exact, because the stalks of `G`
+are free, hence flat.
 
 Over an affine open `U`, taking sections gives a short exact sequence
 `0 → Γ(E, U) → Γ(M, U) → Γ(G, U) → 0` of modules over `Γ(X, U)`
 (`AlgebraicGeometry.Scheme.Modules.shortExact_map_sectionsFunctor`), which splits since `Γ(G, U)`
-is projective (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`). So
-`Γ(M, U) ≅ Γ(E, U) × Γ(G, U)` is finitely generated and projective, and the rank of `M` at a point
-of `U`, being the rank of `Γ(M, U)` at the corresponding prime
-(`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`), is the sum of the ranks.
+is projective (`AlgebraicGeometry.Scheme.Modules.nonempty_linearEquiv_prod_sections`). So `Γ(E, U)`
+is a direct summand of `Γ(M, U)`, and is finitely generated and projective if `M` is finite locally
+free. If instead `E` and `G` are finite locally free, then `Γ(M, U) ≅ Γ(E, U) × Γ(G, U)` is finitely
+generated and projective, and the rank of `M` at a point of `U`, being the rank of `Γ(M, U)` at the
+corresponding prime (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`), is
+the sum of the ranks.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.isClosedUnderExtensions_isFiniteLocallyFree`: finite locally
   free `𝒪_X`-modules are closed under extensions;
+* `AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_X₁_of_shortExact`: the kernel of a
+  surjection of finite locally free `𝒪_X`-modules is finite locally free;
+* `AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃`: pullback
+  along any morphism preserves a short exact sequence whose last term is finite locally free;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_apply_of_shortExact`: the rank is additive
   on short exact sequences;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.ofShortExact`: the middle term of an
@@ -39,6 +48,11 @@ of `U`, being the rank of `Γ(M, U)` at the corresponding prime
 ## References
 
 * [R. Hartshorne, *Algebraic Geometry*][hartshorne1977], Chapter II, Exercise 5.16(d)
+
+The statement on pullback generalizes `Grassmannians.FlagProjective.shortExact_map_pullback` in
+Richard Eager's unpublished Lean formalization of Grassmannians, which takes all three terms finite
+locally free and compares ranks over affine opens. The proof here uses flatness of the stalks of
+the last term instead.
 -/
 
 public section
@@ -69,6 +83,40 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isClosedUnderExtensions_isFinit
     obtain ⟨_, _⟩ := S.X₃.isFiniteLocallyFree_iff_forall_isAffineOpen.1 h₃ U hU
     obtain ⟨e⟩ := Scheme.Modules.nonempty_linearEquiv_prod_sections hS hU
     exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+
+/-- **Kernels of surjections of vector bundles.** In a short exact sequence `0 → K → M → G → 0` of
+`𝒪_X`-modules with `M` and `G` finite locally free, `K` is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_X₁_of_shortExact
+    {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (h₂ : Scheme.Modules.isFiniteLocallyFree X S.X₂)
+    (h₃ : Scheme.Modules.isFiniteLocallyFree X S.X₃) :
+    Scheme.Modules.isFiniteLocallyFree X S.X₁ := by
+  have := S.X₂.isQuasicoherent_of_isFiniteLocallyFree h₂
+  have := S.X₃.isQuasicoherent_of_isFiniteLocallyFree h₃
+  have : S.X₁.IsQuasicoherent :=
+    (Scheme.Modules.isQuasicoherent X).prop_of_isLimit_kernelFork hS.fIsKernel ‹_› ‹_›
+  refine S.X₁.isFiniteLocallyFree_iff_forall_isAffineOpen.2 fun U hU ↦ ?_
+  obtain ⟨_, _⟩ := S.X₂.isFiniteLocallyFree_iff_forall_isAffineOpen.1 h₂ U hU
+  obtain ⟨_, _⟩ := S.X₃.isFiniteLocallyFree_iff_forall_isAffineOpen.1 h₃ U hU
+  obtain ⟨e⟩ := Scheme.Modules.nonempty_linearEquiv_prod_sections hS hU
+  have : Module.Finite Γ(X, U) (Γ(S.X₁, U) × Γ(S.X₃, U)) := Module.Finite.equiv e
+  have : Module.Projective Γ(X, U) (Γ(S.X₁, U) × Γ(S.X₃, U)) := Module.Projective.of_equiv e
+  exact ⟨Module.Finite.of_surjective (LinearMap.fst Γ(X, U) Γ(S.X₁, U) Γ(S.X₃, U))
+    LinearMap.fst_surjective, Module.Projective.of_split (LinearMap.inl Γ(X, U) _ Γ(S.X₃, U))
+      (LinearMap.fst Γ(X, U) _ _) (LinearMap.fst_comp_inl _ _ _)⟩
+
+/-- **Pullback of a short exact sequence with finite locally free last term.** Pullback along any
+morphism `f : Y ⟶ X` carries a short exact sequence `0 → M₁ → M₂ → M₃ → 0` of `𝒪_X`-modules with
+`M₃` finite locally free to a short exact sequence `0 → f^* M₁ → f^* M₂ → f^* M₃ → 0`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃
+    {Y : Scheme.{u}} (f : Y ⟶ X) {S : ShortComplex X.Modules} (hS : S.ShortExact)
+    (h₃ : Scheme.Modules.isFiniteLocallyFree X S.X₃) :
+    (S.map (Scheme.Modules.pullback f)).ShortExact :=
+  -- The stalks of a finite locally free sheaf are free, hence flat. The module structures
+  -- `Scheme.Modules.stalkModule` and `SheafOfModules.stalkModule` on them agree by definition.
+  SheafOfModules.shortExact_map_pullback_of_flat_X₃ f.toRingCatSheafHom hS fun y ↦
+    have := FiniteLocallyFreeSheaf.free_stalk ⟨S.X₃, h₃⟩ (f y)
+    Module.Flat.of_free (R := X.presheaf.stalk (f y)) (M := S.X₃.presheaf.stalk (f y))
 
 namespace FiniteLocallyFreeSheaf
 

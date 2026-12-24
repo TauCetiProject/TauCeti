@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.CharP.Reduced
+import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Invertible integers and the residue characteristic of a local ring
@@ -25,6 +28,9 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
+* `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local ring `R` of characteristic `0`
+  and residue characteristic `p`, a nonzero natural number `N` divides `n` in `R` exactly when the
+  `p`-part of `N` divides `n` in `ℕ`.
 * `IsLocalRing.natCast_ringChar_mem_maximalIdeal`: the residue characteristic lies in the
   maximal ideal.
 * `IsLocalRing.charP_residueField_iff`: for a prime `p`, the residue field has characteristic `p`
@@ -47,6 +53,37 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
     {n : ℕ} :
     IsUnit (n : R) ↔ ¬ ringChar (IsLocalRing.ResidueField R) ∣ n := by
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
+
+/-- In a local ring `R` of characteristic `0` whose residue field has characteristic `p`, a
+nonzero natural number `N` divides `n` in `R` exactly when the `p`-part of `N` divides `n` in
+`ℕ`. -/
+theorem natCast_dvd_natCast_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalRing R]
+    [CharZero R] (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] {N n : ℕ} (hN : N ≠ 0) :
+    (N : R) ∣ (n : R) ↔ ordProj[p] N ∣ n := by
+  have hp : p.Prime := Fact.out
+  have hunit (m : ℕ) : IsUnit (m : R) ↔ ¬ p ∣ m := by
+    rw [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
+  have hassoc {m : ℕ} (hm : m ≠ 0) : Associated ((ordProj[p] m : ℕ) : R) (m : R) := by
+    obtain ⟨u, hu⟩ := (hunit (ordCompl[p] m)).2 (Nat.not_dvd_ordCompl hp hm)
+    exact ⟨u, by rw [hu, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self]⟩
+  rw [← (hassoc hN).dvd_iff_dvd_left]
+  refine ⟨fun h ↦ ?_, fun h ↦ Nat.cast_dvd_cast h⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact dvd_zero _
+  rw [← (hassoc hn).dvd_iff_dvd_right] at h
+  by_contra hdvd
+  rw [hp.pow_dvd_iff_le_factorization hn, not_le] at hdvd
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt hdvd
+  obtain ⟨c, hc⟩ := h
+  -- Here `p ^ b = p ^ b * (p ^ (k + 1) * c)` for `b` the multiplicity of `p` in `n`, and
+  -- `1 - p ^ (k + 1) * c` is a unit, so `p ^ b = 0` in `R`.
+  have hmem : (p : R) ^ (k + 1) * c ∈ nonunits R := fun h ↦
+    (hunit p).1 (isUnit_pow_succ_iff.1 (isUnit_of_mul_isUnit_left h)) dvd_rfl
+  refine Nat.cast_ne_zero.2 (pow_ne_zero (n.factorization p) hp.ne_zero)
+    ((isUnit_one_sub_self_of_mem_nonunits _ hmem).mul_left_eq_zero.1 ?_)
+  rw [hk] at hc
+  push_cast at hc ⊢
+  linear_combination hc
 
 variable (R) in
 /-- The residue characteristic of a commutative local ring lies in its maximal ideal. -/

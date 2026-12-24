@@ -66,6 +66,11 @@ indices of the periodic domains, and on the nose when those vanish.
   `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.finite_hatDomains`: in a diagram weakly
   admissible at the terminal generator, in particular in a weakly admissible diagram, only
   finitely many domains are counted.
+* `TauCeti.HeegaardRegionSystem.hatDomains_eq_image_of_isDomainBetween_iff`: when the domains of
+  a second diagram between two generators are the images, under a transport preserving the
+  multiplicities at the basepoints and the Maslov index, of the domains between two generators of
+  `H`, the counted domains of the second diagram are the images of the counted domains of `H`
+  whose image is nonnegative.
 * `TauCeti.HeegaardRegionSystem.WeaklyAdmissible.hatCoefficient_self`: in a weakly admissible
   diagram the differential has no diagonal terms.
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_eq_one_iff_of_periodicDomains_eq_bot`: without
@@ -170,6 +175,47 @@ theorem subsingleton_hatDomains_of_periodicDomains_eq_bot (hP : H.periodicDomain
   have h := hD.sub_mem_periodicDomains_iff.mpr ⟨hD', fun z => by rw [hz z, hz' z]⟩
   rw [hP, AddSubgroup.mem_bot, sub_eq_zero] at h
   exact h.symm
+
+/-- **Transport of the counted domains.** Let `T` send the domains of `H` to the domains of a
+diagram `H'` with the same basepoints so that, for generators `x, y` of `H` and `x', y'` of `H'`,
+every domain of `H'` from `x'` to `y'` is some `T D`, and `T D` is a domain from `x'` to `y'`
+exactly when `D` is a domain from `x` to `y`, with the same multiplicities at the basepoints and
+the same Maslov index, and is nonnegative only if `D` is. Then the domains counted by the hat
+differential of `H'` from `x'` to `y'` are the images of the domains counted from `x` to `y`
+whose image is nonnegative. This is the situation of a Heegaard move whose new regions carry
+multiplicities determined by the old ones. -/
+theorem hatDomains_eq_image_of_isDomainBetween_iff {Point' Region' : Type*} [Fintype Point']
+    [DecidableEq Region'] [Fintype Region'] {H' : HeegaardRegionSystem n Point' Region' Basepoint}
+    {χ' : Region' → ℤ} {x' y' : H'.Generator} (T : (Region → ℤ) → Region' → ℤ)
+    (hT : ∀ D, H'.IsDomainBetween x' y' (T D) ↔ H.IsDomainBetween x y D)
+    (hrange : ∀ D', H'.IsDomainBetween x' y' D' → D' ∈ Set.range T)
+    (hz : ∀ D z, T D (H'.basepoint z) = D (H.basepoint z))
+    (hμ : ∀ D, H.IsDomainBetween x y D → H'.maslovIndex χ' x' y' (T D) = H.maslovIndex χ x y D)
+    (hnonneg : ∀ D, 0 ≤ T D → 0 ≤ D) :
+    H'.hatDomains χ' x' y' = T '' {D ∈ H.hatDomains χ x y | 0 ≤ T D} := by
+  ext D'
+  constructor
+  · rintro ⟨hD', hz', hD'0, hμ'⟩
+    obtain ⟨D, rfl⟩ := hrange D' hD'
+    have hD := (hT D).mp hD'
+    exact ⟨D, ⟨⟨hD, fun z => (hz D z).symm.trans (hz' z), hnonneg D hD'0,
+      (hμ D hD).symm.trans hμ'⟩, hD'0⟩, rfl⟩
+  · rintro ⟨D, ⟨⟨hD, hzD, -, hμD⟩, hD0⟩, rfl⟩
+    exact ⟨(hT D).mpr hD, fun z => (hz D z).trans (hzD z), hD0, (hμ D hD).trans hμD⟩
+
+/-- A domain counted by the hat differential has nonpositive coefficient in its boundary on an
+`α`-arc having a region containing a basepoint to its left, since the domain is nonnegative and
+vanishes on that region; so this coefficient is at most the multiplicity of the domain on any
+region. -/
+theorem alphaBoundary_le_of_mem_hatDomains (hD : D ∈ H.hatDomains χ x y) {p : Point}
+    (hp : H.alphaLeft p ∈ Set.range H.basepoint) (r : Region) : H.alphaBoundary D p ≤ D r := by
+  obtain ⟨-, hz, hD0, -⟩ := mem_hatDomains_iff.mp hD
+  obtain ⟨z, hz'⟩ := hp
+  have h₁ := hD0 (H.alphaRight p)
+  have h₂ := hD0 r
+  simp only [Pi.zero_apply] at h₁ h₂
+  rw [alphaBoundary_apply, ← hz', hz z]
+  omega
 
 end Domains
 

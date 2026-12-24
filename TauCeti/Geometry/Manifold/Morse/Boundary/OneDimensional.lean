@@ -36,17 +36,26 @@ the integral Morse boundary of `p` has coefficients `±1` at `q₀` and `q₁`, 
 the augmentation signs, and `0` elsewhere. On the circle with two maxima and two minima this
 determines the Morse differential up to the orientations of the unstable manifolds.
 
+For a Morse–Smale pseudo-gradient on a compact connected manifold of any dimension, the Morse
+cohomology of degree zero is spanned by the augmentation
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.eq_smul_signedMorseAugmentation`, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.DegreeZero`). In dimension one this applies to every
+adapted pseudo-gradient, through `TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one`.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `isMorseSmale_of_finrank_eq_one`: on a one-dimensional manifold every adapted pseudo-gradient is
   Morse–Smale.
-* `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories leaving a critical
-  point `p` of index `1` both end at `q`, then `p` and `q` are the only critical points.
-* `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: otherwise there is exactly one
-  trajectory from `p` to each of two distinct critical points of index `0`, and none to any other
-  point.
+* `exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one`: every point where `df` does not vanish
+  lies on a trajectory from a critical point of index `1` to one of index `0`.
+* `eq_or_eq_of_mem_unstableSet_inter_stableSet`: if two different trajectories run from `p` to `q`,
+  then `p` and `q` are the only critical points.
+* `exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one`: if `f` has a further critical
+  point of nonzero index, then from a critical point `p` of index `1` there is exactly one
+  trajectory to each of two distinct critical points of index `0`, and none to any other point
+  but `p` itself.
 * `IsMorseSmale.exists_ne_morseBoundary_single_of_finrank_eq_one`: the mod-two Morse boundary of
   `p` is the sum of these two critical points.
 * `exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one`: the integral Morse boundary of `p` has
@@ -85,6 +94,48 @@ theorem isMorseSmale_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f) (hE : finra
     hX.IsMorseSmale :=
   IsMorseSmale.of_manifoldMorseIndex_eq_zero_or_eq_finrank hf fun x _ ↦
     manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f x
+
+/-- In dimension one, a point whose unstable manifold contains a second point is a critical point
+of index `1`: the unstable manifold of a critical point of index `0` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
+    (hE : finrank ℝ E = 1) {p y : M} (hy : y ∈ hX.flow.unstableSet p) (hyp : y ≠ p) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f p = 1 := by
+  have hp := hX.mfderiv_eq_zero_of_mem_unstableSet hy
+  refine ⟨hp, ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f p).resolve_left
+    fun h ↦ hyp ?_).trans hE⟩
+  rwa [hX.unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero hf hp h, mem_singleton_iff] at hy
+
+/-- In dimension one, a point whose stable manifold contains a second point is a critical point of
+index `0`: the stable manifold of a critical point of index `1` is that point alone. -/
+private theorem mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero (hE : finrank ℝ E = 1)
+    {q y : M} (hy : y ∈ hX.flow.stableSet q) (hyq : y ≠ q) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ manifoldMorseIndex 𝓘(ℝ, E) f q = 0 := by
+  have hq := hX.mfderiv_eq_zero_of_mem_stableSet hy
+  exact ⟨hq, by_contra fun h ↦ hyq (hX.eq_of_mem_stableSet_of_finrank_eq_one hE hq h hy)⟩
+
+/-- **Trajectories through the regular points.** In dimension `1`, every point where `df` does not
+vanish lies on a trajectory from a critical point of index `1` to a critical point of index `0`,
+through a point of its middle-level slice. -/
+theorem exists_flow_eq_of_mfderiv_ne_zero_of_finrank_eq_one (hf : IsMorse 𝓘(ℝ, E) f)
+    (hE : finrank ℝ E = 1) {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x ≠ 0) :
+    ∃ (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+      (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}),
+      ∃ y ∈ hX.morseTrajectorySlice p.val.val q.val.val, ∃ s, hX.flow s y = x := by
+  obtain ⟨a, ha, hta⟩ := hX.exists_tendsto_atBot x
+  obtain ⟨b, hb, htb⟩ := hX.exists_tendsto_atTop x
+  have hxu : x ∈ hX.flow.unstableSet a := Flow.mem_unstableSet.2 hta
+  have hxs : x ∈ hX.flow.stableSet b := Flow.mem_stableSet.2 htb
+  have hb0 : manifoldMorseIndex 𝓘(ℝ, E) f b = 0 :=
+    (hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hxs fun h ↦ hx (h ▸ hb)).2
+  have ha1 : manifoldMorseIndex 𝓘(ℝ, E) f a = 1 :=
+    (hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hxu fun h ↦ hx (h ▸ ha)).2
+  obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet
+    (ne_of_manifoldMorseIndex_eq_add_one (by rw [ha1, hb0])) ⟨hxu, hxs⟩
+  refine ⟨⟨⟨a, mem_criticalPoints_iff_mfderiv_eq_zero.2 ha⟩, ha1⟩,
+    ⟨⟨b, mem_criticalPoints_iff_mfderiv_eq_zero.2 hb⟩, hb0⟩, hX.flow s x,
+    hX.mem_morseTrajectorySlice.2 ⟨(Flow.apply_mem_unstableSet_iff _ s).2 hxu,
+      (Flow.apply_mem_stableSet_iff _ s).2 hxs, hs⟩, -s, ?_⟩
+  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
 
 /-- The **other basins** of a pair of critical points `p` and `q`: the union of the unstable
 manifolds of the critical points of index `1` other than `p` and the stable manifolds of the
@@ -173,16 +224,23 @@ private theorem eq_insert_orbit_union_orbit {W : Set M} {x y₁ y₂ : M}
 variable [ConnectedSpace M]
 
 /-- **A pair of trajectories with common ends fills a connected one-dimensional manifold.** Let `p`
-be a critical point of index `1` and `q` one of index `0` on a compact connected manifold of
-dimension `1`. If two points `y₁` and `y₂` on different orbits both lie on trajectories from `p`
-to `q`, then `p` and `q` are the only critical points of `f`. -/
+and `q` be points of a compact connected manifold of dimension `1`. If two points `y₁` and `y₂` on
+different orbits both lie on trajectories from `p` to `q`, then `p` and `q` are the only critical
+points of `f`. -/
 theorem eq_or_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f)
-    (hE : finrank ℝ E = 1) {p q y₁ y₂ : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0)
-    (hqi : manifoldMorseIndex 𝓘(ℝ, E) f q = 0)
+    (hE : finrank ℝ E = 1) {p q y₁ y₂ : M}
     (hy₁ : y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
     (hy₂ : y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (hne : y₂ ∉ hX.flow.orbit y₁)
     {c : M} (hc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0) : c = p ∨ c = q := by
+  -- Since `y₁` and `y₂` differ, one of them is not `p`, and one of them is not `q`.
+  have hex (x : M) : ∃ y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q, y ≠ x := by
+    by_cases h : y₁ = x
+    · exact ⟨y₂, hy₂, fun h₂ ↦ hne (by rw [h₂, h]; exact hX.flow.mem_orbit_self x)⟩
+    · exact ⟨y₁, hy₁, h⟩
+  obtain ⟨u, hu, hup⟩ := hex p
+  obtain ⟨v, hv, hvq⟩ := hex q
+  obtain ⟨hp, hpi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_one hf hE hu.1 hup
+  obtain ⟨hq, hqi⟩ := hX.mfderiv_eq_zero_and_manifoldMorseIndex_eq_zero hE hv.2 hvq
   have hpq : p ≠ q := fun h ↦ by rw [h, hqi] at hpi; exact zero_ne_one hpi
   -- The points of `W^u(p) ∩ W^s(q)` are neither `p` nor `q`.
   have hmem {y : M} (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
@@ -215,6 +273,34 @@ theorem eq_or_eq_of_mem_unstableSet_inter_stableSet (hf : IsMorse 𝓘(ℝ, E) f
   · exact Or.inl (Flow.eq_of_mem_unstableSet (hX.flow_apply_of_mfderiv_eq_zero hc) hcS)
   · exact Or.inr (Flow.eq_of_mem_stableSet (hX.flow_apply_of_mfderiv_eq_zero hc) hcS)
 
+omit [ConnectedSpace M] in
+/-- **The trajectories leaving a maximum with two different ends.** Let `p` be a point of index `1`
+whose trajectory slices are `W(p, q) = w '' {i | b i = q}` for all `q ≠ p`, where `b 0 ≠ b 1` are
+points of index `0`. Then there is exactly one trajectory from `p` to each `b i`, and none from `p`
+to any other point but `p` itself. -/
+private theorem morseTrajectorySlice_eq_singleton_and_eq_empty {p : M}
+    (hpi : manifoldMorseIndex 𝓘(ℝ, E) f p = 1) {w b : Fin 2 → M}
+    (hb : ∀ i, manifoldMorseIndex 𝓘(ℝ, E) f (b i) = 0) (hb01 : b 0 ≠ b 1)
+    (hslice : ∀ q : M, p ≠ q → hX.morseTrajectorySlice p q = w '' {i | b i = q}) :
+    (∀ i, hX.morseTrajectorySlice p (b i) = {w i}) ∧
+      ∀ q : M, q ≠ p → q ≠ b 0 → q ≠ b 1 → hX.morseTrajectorySlice p q = ∅ := by
+  have hbp (i : Fin 2) : p ≠ b i := fun he ↦ by
+    have := hb i
+    rw [← he, hpi] at this
+    exact one_ne_zero this
+  refine ⟨fun i ↦ ?_, fun q hqp hq₀ hq₁ ↦ ?_⟩
+  · rw [hslice _ (hbp i)]
+    fin_cases i
+    · simp [show {j : Fin 2 | b j = b 0} = {0} from
+        Set.ext fun j ↦ by fin_cases j <;> simp [hb01.symm]]
+    · simp [show {j : Fin 2 | b j = b 1} = {1} from
+        Set.ext fun j ↦ by fin_cases j <;> simp [hb01]]
+  rw [hslice q hqp.symm]
+  refine Set.image_eq_empty.2 (Set.eq_empty_of_forall_notMem fun j hj ↦ ?_)
+  fin_cases j
+  · exact hq₀ hj.symm
+  · exact hq₁ hj.symm
+
 /-- **The two trajectories leaving a maximum end at two different minima.** Let `p` be a critical
 point of index `1` on a compact connected manifold of dimension `1`, and suppose that `f` has a
 critical point `c` other than `p` whose index is not `0`. Then there are two distinct critical
@@ -235,31 +321,16 @@ theorem exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one (hf : IsMo
   -- The two ends differ: otherwise `p` and `b 0` would be the only critical points.
   have hb01 : b 0 ≠ b 1 := by
     intro he
-    rcases hX.eq_or_eq_of_mem_unstableSet_inter_stableSet hf hE hp hpi (hb 0).1 (hb 0).2
-      (hwmem 0) (he ▸ hwmem 1) hw1 (mem_criticalPoints_iff_mfderiv_eq_zero.1 c.property)
-      with h' | h'
+    rcases hX.eq_or_eq_of_mem_unstableSet_inter_stableSet hf hE (hwmem 0) (he ▸ hwmem 1) hw1
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 c.property) with h' | h'
     · exact hcp (Subtype.ext h')
     · exact hci (h' ▸ (hb 0).2)
-  have hbp (i : Fin 2) : (p : M) ≠ b i := fun he ↦ by
-    have := (hb i).2
-    rw [← he, hpi] at this
-    exact one_ne_zero this
-  have hslice_eq (i : Fin 2) : hX.morseTrajectorySlice p (b i) = {w i} := by
-    rw [hslice _ (hbp i)]
-    fin_cases i
-    · simp [show {j : Fin 2 | b j = b 0} = {0} from
-        Set.ext fun j ↦ by fin_cases j <;> simp [hb01.symm]]
-    · simp [show {j : Fin 2 | b j = b 1} = {1} from
-        Set.ext fun j ↦ by fin_cases j <;> simp [hb01]]
-  refine ⟨⟨b 0, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 0).1⟩,
+  obtain ⟨hslice_eq, hempty⟩ :=
+    hX.morseTrajectorySlice_eq_singleton_and_eq_empty hpi (fun i ↦ (hb i).2) hb01 hslice
+  exact ⟨⟨b 0, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 0).1⟩,
     ⟨b 1, mem_criticalPoints_iff_mfderiv_eq_zero.2 (hb 1).1⟩,
     fun he ↦ hb01 (congrArg Subtype.val he), (hb 0).2, (hb 1).2, ⟨w 0, hslice_eq 0⟩,
-    ⟨w 1, hslice_eq 1⟩, fun q hqp hq₀ hq₁ ↦ ?_⟩
-  rw [hslice q hqp.symm]
-  refine Set.image_eq_empty.2 (Set.eq_empty_of_forall_notMem fun j hj ↦ ?_)
-  fin_cases j
-  · exact hq₀ hj.symm
-  · exact hq₁ hj.symm
+    ⟨w 1, hslice_eq 1⟩, hempty⟩
 
 namespace IsMorseSmale
 
@@ -317,38 +388,38 @@ theorem exists_ne_signedMorseBoundaryCoeff_of_finrank_eq_one (hf : IsMorse 𝓘(
         -(𝔬.augmentationSign q₀ * hX.signedMorseBoundaryCoeff 𝔬 p q₀) ∧
       ∀ q, q ≠ q₀ → q ≠ q₁ → hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
   classical
-  have h := hX.isMorseSmale_of_finrank_eq_one hf hE
-  obtain ⟨q₀, q₁, hQ, hq₀, hq₁, ⟨y₀, hy₀⟩, -, hempty⟩ :=
+  obtain ⟨q₀, q₁, hQ, hq₀, hq₁, ⟨y₀, hy₀⟩, ⟨y₁, hy₁⟩, -⟩ :=
     hX.exists_ne_morseTrajectorySlice_eq_singleton_of_finrank_eq_one hf hE hpi hcp hci
-  -- Away from `q₀` and `q₁` there is no trajectory, so the coefficient vanishes.
-  have hzero (q : criticalPoints 𝓘(ℝ, E) f) (h₀ : q ≠ q₀) (h₁ : q ≠ q₁) :
-      hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
-    by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
-    · have hqp : (q : M) ≠ p := fun he ↦ by rw [Subtype.ext he] at hpq; omega
-      rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
-        hempty q hqp (fun he ↦ h₀ (Subtype.ext he)) (fun he ↦ h₁ (Subtype.ext he)),
-        finsum_mem_empty]
-    · exact signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one hpq
-  -- At `q₀` there is a single trajectory, of sign `±1`.
-  have hpq₀ : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q₀ + 1 := by
-    rw [hpi, hq₀]
-  have hsign : hX.signedMorseBoundaryCoeff 𝔬 p q₀ = 1 ∨
-      hX.signedMorseBoundaryCoeff 𝔬 p q₀ = -1 := by
-    have hmem : y₀ ∈ hX.morseTrajectorySlice p q₀ := hy₀ ▸ mem_singleton y₀
-    rw [hX.mem_morseTrajectorySlice] at hmem
-    rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq₀, signedTrajectoryCount_def, hy₀,
-      finsum_mem_singleton]
-    exact trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q₀)
-      h hf ⟨hmem.1, hmem.2.1⟩
-  -- The weighted coefficients add up to zero.
-  have hsum := h.finsum_augmentationSign_mul_signedMorseBoundaryCoeff hf 𝔬 p
-  rw [finsum_eq_sum_of_support_subset (s := {q₀, q₁}) _ fun q hq ↦ by
-      by_contra hmem
-      simp only [Finset.coe_insert, Finset.coe_singleton, mem_insert_iff, mem_singleton_iff,
-        not_or] at hmem
-      exact hq (by simp [hzero q hmem.1 hmem.2]),
-    Finset.sum_pair hQ] at hsum
-  exact ⟨q₀, q₁, hQ, hq₀, hq₁, hsign, eq_neg_of_add_eq_zero_right hsum, hzero⟩
+  obtain ⟨b, s, hs, -, hend, hcoeff⟩ := (hX.isMorseSmale_of_finrank_eq_one hf hE)
+    |>.exists_augmentationSign_mul_signedMorseBoundaryCoeff_eq hf 𝔬 hpi
+  -- `q₀` and `q₁` are reached by trajectories from `p`, so they are the two ends `b 0` and `b 1`.
+  have hreach {q : criticalPoints 𝓘(ℝ, E) f} (hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0) {y : M}
+      (hy : hX.morseTrajectorySlice p q = {y}) : q = b 0 ∨ q = b 1 := by
+    have hmem := hX.mem_morseTrajectorySlice.1 (hy ▸ mem_singleton y)
+    exact hend q (fun he ↦ by rw [he, hpi] at hq; exact one_ne_zero hq) ⟨y, hmem.1, hmem.2.1⟩
+  have hc := hX.augmentationSign_mul_augmentationSign_mul_signedMorseBoundaryCoeff 𝔬 hpi
+  -- The conclusion for either order `(a, a')` of the two ends.
+  have key {a a' : criticalPoints 𝓘(ℝ, E) f} {t : ℤ} (ht : t = 1 ∨ t = -1) (haa : a ≠ a')
+      (ha : manifoldMorseIndex 𝓘(ℝ, E) f a = 0)
+      (hta : ∀ q, 𝔬.augmentationSign q * hX.signedMorseBoundaryCoeff 𝔬 p q =
+        t * (Finsupp.single a 1 q - Finsupp.single a' 1 q)) :
+      (hX.signedMorseBoundaryCoeff 𝔬 p a = 1 ∨ hX.signedMorseBoundaryCoeff 𝔬 p a = -1) ∧
+      𝔬.augmentationSign a' * hX.signedMorseBoundaryCoeff 𝔬 p a' =
+        -(𝔬.augmentationSign a * hX.signedMorseBoundaryCoeff 𝔬 p a) ∧
+      ∀ q, q ≠ a → q ≠ a' → hX.signedMorseBoundaryCoeff 𝔬 p q = 0 := by
+    refine ⟨?_, by rw [hta, hta]; simp [haa, haa.symm], fun q h₀ h₁ ↦ ?_⟩
+    · rw [← hc, hta]
+      rcases ht with rfl | rfl <;>
+        rcases 𝔬.augmentationSign_eq_one_or_eq_neg_one ha with h | h <;> simp [h, haa]
+    · rw [← hc, hta]
+      simp [Ne.symm h₀, Ne.symm h₁]
+  refine ⟨q₀, q₁, hQ, hq₀, hq₁, ?_⟩
+  -- The diagonal cases contradict `q₀ ≠ q₁`; the other two are `key` in either order.
+  rcases hreach hq₀ hy₀ with rfl | rfl <;> rcases hreach hq₁ hy₁ with rfl | rfl
+  · exact absurd rfl hQ
+  · exact key hs hQ hq₀ hcoeff
+  · exact key (t := -s) (by omega) hQ hq₀ fun q ↦ by rw [hcoeff]; ring
+  · exact absurd rfl hQ
 
 end IsAdaptedPseudoGradient
 

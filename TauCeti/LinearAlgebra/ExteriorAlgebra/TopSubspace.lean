@@ -88,7 +88,7 @@ variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] [Module.Finite k 
 /-- The top exterior image of a subspace is a line, including when the subspace is zero. -/
 theorem finrank_topExteriorLine (W : Submodule k V) :
     Module.finrank k ↥((W.map (ExteriorAlgebra.ι k)) ^ Module.finrank k W) = 1 := by
-  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq
+  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq (ι := Fin _) (Nat.card_fin _).symm
   rw [← hs, ← hW, b.map_ι_span_pow_eq_span_exteriorAlgebra s]
   exact finrank_span_singleton (b.ExteriorAlgebra.ne_zero s)
 
@@ -98,7 +98,7 @@ theorem nonempty_basis_topExteriorLine_baseChange (W : Submodule k V)
     (A : Type*) [CommRing A] [Algebra k A] :
     Nonempty (Module.Basis Unit A
       ↥(((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank k W)) := by
-  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq
+  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq (ι := Fin _) (Nat.card_fin _).symm
   have hWA : W.baseChange A = span A ((b.baseChange A) '' (s : Set _)) := by
     rw [← hW, Submodule.baseChange_span, Set.image_image]
     congr 1
@@ -120,7 +120,7 @@ theorem map_topExteriorLine_baseChange_eq_iff (W : Submodule k V)
         (ExteriorAlgebra.map f.toLinearMap).toLinearMap =
       ((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ Module.finrank k W ↔
         (W.baseChange A).map f.toLinearMap = W.baseChange A := by
-  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq
+  obtain ⟨b, s, hW, hs⟩ := W.exists_basis_span_image_eq (ι := Fin _) (Nat.card_fin _).symm
   have hWA : W.baseChange A = span A ((b.baseChange A) '' (s : Set _)) := by
     rw [← hW, Submodule.baseChange_span, Set.image_image]
     congr 1
