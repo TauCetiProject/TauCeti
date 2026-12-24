@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Learning.Risk.Hinge
-public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Examples: the hinge loss and the sign classifier
@@ -108,16 +108,13 @@ variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure 
 `uniformOn univ` on `Bool`. -/
 noncomputable abbrev coinLaw : Measure (X × Bool) := μ ⊗ₘ Kernel.const X (uniformOn univ)
 
-/-- The fair coin gives the label `true` probability `1/2`. -/
-theorem uniformOn_univ_real_true : (uniformOn univ : Measure Bool).real {true} = 1 / 2 := by
-  rw [measureReal_def, uniformOn_univ]
-  simp
-
 /-- Under the fair-coin law, the constant `1/2` is a regression function. -/
 theorem isRegressionFunction_coinLaw :
     IsRegressionFunction (coinLaw μ) (fun _ : X ↦ (1 / 2 : ℝ)) := by
+  have hc : (uniformOn univ : Measure Bool).real {true} = 1 / 2 := by
+    simpa using Finset.uniformOn_univ_real_finset ({true} : Finset Bool)
   have h := Measure.isRegressionFunction_compProd μ (Kernel.const X (uniformOn univ))
-  simpa only [Kernel.const_apply, uniformOn_univ_real_true] using h
+  simpa only [Kernel.const_apply, hc] using h
 
 /-- The feature marginal of the fair-coin law is `μ`. -/
 theorem map_fst_coinLaw : (coinLaw μ).map Prod.fst = μ := by
@@ -168,13 +165,9 @@ theorem not_ofReal_measureReal_labelSign_mul_zero_nonpos_sub_le_coinLaw :
 tie, errs exactly on the label `true`, with probability `1/2`. -/
 theorem classificationError_signClassifier_zero_coinLaw :
     classificationError (coinLaw μ) (signClassifier (0 : X → ℝ)) = 1 / 2 := by
-  have hset : {z : X × Bool | signClassifier (0 : X → ℝ) z.1 ≠ z.2} = univ ×ˢ {true} := by
-    ext ⟨x, b⟩
-    cases b <;> simp [signClassifier_apply]
-  rw [classificationError_def, hset,
-    (isRegressionFunction_coinLaw μ).measureReal_prod_true MeasurableSet.univ,
-    Measure.restrict_univ, map_fst_coinLaw]
-  norm_num
+  rw [(isRegressionFunction_coinLaw μ).classificationError_eq_integral
+    measurable_zero.signClassifier, map_fst_coinLaw]
+  simp [signClassifier_apply]
 
 /-- **The sign classifier at a tie.** Under the fair-coin law the sign classifier of the zero score
 has excess misclassification risk `0`, the excess hinge risk of the zero score, so the comparison
