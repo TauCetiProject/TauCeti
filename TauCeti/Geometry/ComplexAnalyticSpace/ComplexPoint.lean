@@ -12,13 +12,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Topology.Algebra.PointTopology.Scheme.SectionValue
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.PointTopology.Scheme.FiniteType
 import TauCeti.FieldTheory.IsAlgClosed.ULift
-import TauCeti.Algebra.Algebra.ULift
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -267,20 +265,12 @@ variable {n : ℕ} (I : Ideal (MvPolynomial (Fin n) ℂ))
 
 attribute [local instance] ULift.algebra'
 
-/-- The structure morphism of `Spec (ℂ[X] ⧸ I)` given by the algebra structure over `ULift ℂ` is the
-one in `Ideal.toSpecQuotient`. -/
-theorem specAlgebraMap_toLRSHom :
-    (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
-      Spec.locallyRingedSpaceMap
-        (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
-  rw [Spec.algebraMap, ULift.algebraMap_ulift, Spec.map_toLRSHom]
-
 /-- The comparison of the affine analytic model of `I` with `Spec (ℂ[X] ⧸ I)`, with the structure
 morphism of the target written through the algebra structure over `ULift ℂ`. -/
 private def affineComparison : (I.toComplexAnalyticSpace.{u}).obj ⟶
     Over.mk (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom :=
   Over.homMk (I.toSpecQuotient).left
-    ((congrArg ((I.toSpecQuotient).left ≫ ·) (specAlgebraMap_toLRSHom I)).trans
+    ((congrArg ((I.toSpecQuotient).left ≫ ·) (Ideal.specAlgebraMap_quotient_toLRSHom I)).trans
       (Over.w I.toSpecQuotient))
 
 private theorem affineComparison_left :

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.ComplexPoint
 
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.Algebra.Algebra.ULift
 import TauCeti.RingTheory.FiniteType.ULift
 
 /-!
@@ -91,7 +90,7 @@ private theorem rightAdjointObjIsDefined_spec_of_finiteType (A : Type u) [CommRi
   -- `Spec A` is isomorphic over `Spec ℂ` to `Spec (ℂ[X] ⧸ I)`, which has an analytification.
   let ψ : ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I) →+* A := e
   have hS := Ideal.rightAdjointObjIsDefined_specQuotient I
-  rw [← specAlgebraMap_toLRSHom I] at hS
+  rw [← Ideal.specAlgebraMap_quotient_toLRSHom I] at hS
   have hw : (Spec.map (CommRingCat.ofHom ψ)).toLRSHom ≫
       (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))).toLRSHom =
       (Spec.algebraMap (ULift.{u} ℂ) A).toLRSHom := by

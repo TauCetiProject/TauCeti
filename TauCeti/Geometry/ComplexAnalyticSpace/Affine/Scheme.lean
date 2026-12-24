@@ -11,6 +11,7 @@ public import Mathlib.Topology.JacobsonSpace
 public import Mathlib.Algebra.Field.ULift
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 import TauCeti.Algebra.Algebra.ULift
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import TauCeti.FieldTheory.IsAlgClosed.ULift
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
@@ -313,6 +314,13 @@ theorem toComplexAnalyticSpaceStalkEquiv_stalkMap_toStalk (I : Ideal 𝒫)
       (polynomialToHolomorphic n p) ⟨z, Opens.mem_top _⟩)
 
 attribute [local instance] ULift.algebra'
+
+/-- The structure morphism of `Spec (ℂ[X] ⧸ I)` given by the algebra structure over `ULift ℂ` is the
+one in `Ideal.toSpecQuotient`. -/
+theorem specAlgebraMap_quotient_toLRSHom (I : Ideal 𝒫) :
+    (Spec.algebraMap (ULift.{u} ℂ) (ULift.{u} (𝒫 ⧸ I))).toLRSHom =
+      Spec.locallyRingedSpaceMap (CommRingCat.ofHom (algebraMap ℂ (𝒫 ⧸ I)).ulift) := by
+  rw [Spec.algebraMap, ULift.algebraMap_ulift, Spec.map_toLRSHom]
 
 private def evalAtPointAlgHom (I : Ideal 𝒫) (x : (toComplexAnalyticSpace.{u} I).obj.left) :
     ULift.{u} (𝒫 ⧸ I) →ₐ[ULift.{u} ℂ] ULift.{u} ℂ :=
