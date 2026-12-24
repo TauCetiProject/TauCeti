@@ -14,7 +14,7 @@ import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
@@ -450,8 +450,8 @@ theorem pow_mul_pow_sub_eq_of_mul_eq_pow {R : Type*} [CommRing R] {u a b : R} {n
       _ = _ := by rw [hab, ← pow_mul, pow_add]; ring
   have h2 : (r + m - 1) * r + 2 * m.choose 2 =
       (r + m).choose 2 + (r.choose 2 + m.choose 2) := by
-    have h3 := Nat.add_choose_two r m
-    have h4 := (Nat.two_mul_choose_two_add_mul r m).trans (mul_comm _ _)
+    have h3 := Nat.add_choose_two_add_choose_two m r
+    rw [Nat.add_comm m r] at h3
     omega
   have h5 : u ^ ((r + m - 1) * r) = u ^ ((r + m - 1) * r + 2 * m.choose 2) := by
     rw [pow_add, pow_mul u 2, hu, one_pow, mul_one]

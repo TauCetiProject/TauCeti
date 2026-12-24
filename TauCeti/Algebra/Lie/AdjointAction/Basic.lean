@@ -13,6 +13,8 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.Semisimple
 
+import TauCeti.Algebra.Algebra.Bilinear
+
 /-!
 # The iterated adjoint action of an associative algebra
 
@@ -42,8 +44,6 @@ For an ideal, adjoint nilpotence also passes back to the ambient Lie algebra
 
 ## Main statements
 
-* `LinearMap.mulLeft_sub_smul_mulRight_pow_apply`: the binomial expansion of the iterated twisted
-  commutator `b ↦ a * b - v • (b * a)`, for any scalar `v`.
 * `TauCeti.LieAlgebra.ad_pow_eq_sum` and `TauCeti.LieAlgebra.ad_pow_apply`: the
   iterated-commutator expansion of `ad R A a ^ n`, at operator level and evaluated.
 * `TauCeti.LieAlgebra.ad_eq_zero_iff_mem_center`: `ad R A a` vanishes exactly on the centre.
@@ -76,22 +76,6 @@ namespace TauCeti.LieAlgebra
 open Finset
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-
-/-- **The iterated twisted commutator.** For a scalar `v`, the `n`-th power of the operator
-`b ↦ a * b - v • (b * a)` sends `b` to the sum of the products `a ^ m * b * a ^ (n - m)` with the
-coefficients `n.choose m * (-v) ^ (n - m)`. -/
-theorem _root_.LinearMap.mulLeft_sub_smul_mulRight_pow_apply (v : R) (a b : A) (n : ℕ) :
-    ((LinearMap.mulLeft R a - v • LinearMap.mulRight R a) ^ n) b =
-      ∑ m ∈ range (n + 1),
-        ((n.choose m : R) * (-v) ^ (n - m)) • (a ^ m * b * a ^ (n - m)) := by
-  have hcomm : Commute (LinearMap.mulLeft R a) ((-v) • LinearMap.mulRight R a) :=
-    (LinearMap.commute_mulLeft_right a a).smul_right _
-  rw [sub_eq_add_neg, ← neg_smul, hcomm.add_pow, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  rw [← Nat.cast_comm, ← nsmul_eq_mul]
-  simp only [smul_pow, LinearMap.pow_mulLeft, LinearMap.pow_mulRight, LinearMap.smul_apply,
-    mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.mulRight_apply, mul_smul_comm,
-    mul_smul, Nat.cast_smul_eq_nsmul, mul_assoc]
 
 /-- **The iterated-commutator expansion, at operator level.**  Left and right multiplication by
 `a` commute by associativity, so the `n`-fold commutator with `a` is their binomial expansion.

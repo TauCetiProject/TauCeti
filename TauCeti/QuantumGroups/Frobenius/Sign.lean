@@ -37,10 +37,12 @@ namespace TauCeti.SymmetrizableDatum
 variable {I M : Type*} {A : SymmetrizableDatum I} {L : ℕ} [Monoid M] {ζ : M}
 
 /-- The sign `(ζ ^ d*ᵢ) ^ (-a*ᵢⱼ)` as a power of `ζ ^ dᵢ`. -/
-private theorem pow_modifiedDatum_symmetrizer_pow (hL : 0 < L) {i j : I} (hij : i ≠ j) :
+private theorem pow_modifiedDatum_symmetrizer_pow (hL : 0 < L) (i j : I) :
     (ζ ^ (A.modifiedDatum L hL).symmetrizer i) ^ (-(A.modifiedDatum L hL).cartan i j).toNat =
       (ζ ^ A.symmetrizer i) ^
         (A.frobeniusOrder L i * (A.frobeniusOrder L j * (-A.cartan i j).toNat)) := by
+  rcases eq_or_ne i j with rfl | hij
+  · simp
   have h1 := A.isGeneralizedCartan.offDiag_nonpos i j hij
   have h2 := (A.modifiedDatum L hL).isGeneralizedCartan.offDiag_nonpos i j hij
   have h3 := A.frobeniusOrder_mul_modifiedDatum_cartan L hL i j
@@ -51,9 +53,11 @@ private theorem pow_modifiedDatum_symmetrizer_pow (hL : 0 < L) {i j : I} (hij : 
   linear_combination (-(A.frobeniusOrder L i : ℤ) * A.symmetrizer i) * h3
 
 /-- If `aᵢⱼ` and `aⱼᵢ` are odd, then `ℓᵢ` and `ℓⱼ` have the same parity. -/
-private theorem even_frobeniusOrder_iff {i j : I} (hij : i ≠ j) (h1 : Odd (-A.cartan i j).toNat)
+private theorem even_frobeniusOrder_iff {i j : I} (h1 : Odd (-A.cartan i j).toNat)
     (h2 : Odd (-A.cartan j i).toNat) :
     Even (A.frobeniusOrder L j) ↔ Even (A.frobeniusOrder L i) := by
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
   have hdvd (i j : I) (hij : i ≠ j) :
       A.frobeniusOrder L i ∣ A.frobeniusOrder L j * (-A.cartan i j).toNat := by
     have h := A.frobeniusOrder_dvd_frobeniusOrder_mul_cartan L i j
@@ -67,11 +71,16 @@ private theorem even_frobeniusOrder_iff {i j : I} (hij : i ≠ j) (h1 : Odd (-A.
   · exact (Nat.even_mul.1 (h.trans_dvd (hdvd i j hij))).resolve_right
       (Nat.not_even_iff_odd.2 h1)
 
-/-- Let `q²` have order `ℓ ≥ 1`, let `a` be odd and let `ℓ` and `ℓ'` have the same parity. Then
+/-- Let `q²` have order `ℓ`, let `a` be odd and let `ℓ` and `ℓ'` have the same parity. Then
 `q ^ (ℓ ℓ' a) = 1` unless the order of `q` is `2` modulo `4`. -/
-private theorem pow_eq_one_iff_of_odd {M : Type*} [Monoid M] {q : M} {ℓ ℓ' a : ℕ} (hpos : 0 < ℓ)
+private theorem pow_eq_one_iff_of_odd {M : Type*} [Monoid M] {q : M} {ℓ ℓ' a : ℕ}
     (hi : orderOf (q ^ 2) = ℓ) (ha : Odd a) (hpar : Even ℓ' ↔ Even ℓ) :
     q ^ (ℓ * (ℓ' * a)) = 1 ↔ ¬ orderOf q % 4 = 2 := by
+  rcases ℓ.eq_zero_or_pos with rfl | hpos
+  · have hq : orderOf q = 0 := by
+      rwa [orderOf_eq_zero_iff, isOfFinOrder_pow, or_iff_left two_ne_zero,
+        ← orderOf_eq_zero_iff] at hi
+    simp [hq]
   rw [← orderOf_dvd_iff_pow_eq_one]
   rw [orderOf_pow' q two_ne_zero] at hi
   rcases Nat.even_or_odd (orderOf q) with ⟨r, hr⟩ | hq
@@ -98,8 +107,7 @@ theorem pow_modifiedDatum_symmetrizer_pow_eq_one_iff (hL : 0 < L)
   · have h2 : ¬ Odd (2 : ℤ) := by decide
     simp [h2]
   have hord (i : I) : orderOf ((ζ ^ A.symmetrizer i) ^ 2) = A.frobeniusOrder L i := by
-    rw [← pow_mul, mul_comm, pow_mul, orderOf_pow' _ (A.symmetrizer_ne_zero i), hζ,
-      frobeniusOrder_def]
+    rw [← pow_mul, mul_comm, A.orderOf_pow_two_mul_symmetrizer, hζ]
   have hodd (i j : I) (hij : i ≠ j) : Odd (-A.cartan i j).toNat ↔ Odd (A.cartan i j) := by
     have h1 := A.isGeneralizedCartan.offDiag_nonpos i j hij
     rw [← Int.odd_natCast, Int.toNat_of_nonneg (by omega), odd_neg]
@@ -122,15 +130,14 @@ theorem pow_modifiedDatum_symmetrizer_pow_eq_one_iff (hL : 0 < L)
     zify
     rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega)]
     linear_combination (-(A.frobeniusOrder L i : ℤ) * A.frobeniusOrder L j) * h3
-  rw [pow_modifiedDatum_symmetrizer_pow hL hij, ← hodd i j hij, ← hodd j i hij.symm]
+  rw [pow_modifiedDatum_symmetrizer_pow hL, ← hodd i j hij, ← hodd j i hij.symm]
   by_cases h1 : Odd (-A.cartan i j).toNat
   swap
   · simp [heven i j h1, h1]
   by_cases h2 : Odd (-A.cartan j i).toNat
   swap
   · simp [hsymm, heven j i h2, h2]
-  rw [pow_eq_one_iff_of_odd (A.frobeniusOrder_pos hL i) (hord i) h1
-    (even_frobeniusOrder_iff hij h1 h2)]
+  rw [pow_eq_one_iff_of_odd (hord i) h1 (even_frobeniusOrder_iff h1 h2)]
   simp [h1, h2]
 
 end TauCeti.SymmetrizableDatum

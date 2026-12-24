@@ -12,10 +12,12 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
 Let `D` be a Cartan datum and `uᵢ` signs with `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. The Serre algebra
 with coefficients `uᵢ^(r(r - 1)/2) cᵢ(r)` is a twist of the one with coefficients `cᵢ(r)`, for any
-`cᵢ(r)` in any field: there are signs `σᵢⱼ` with `σᵢᵢ = 1` and `σᵢⱼ σⱼᵢ = uᵢ^(-aᵢⱼ)` for `i ≠ j`,
-and the operators `x ↦ θᵢ Pᵢ x`, where `Pᵢ` is the automorphism `θⱼ ↦ σᵢⱼ θⱼ`, satisfy the relations
-with coefficients `cᵢ(r)`. Applied to `1` they give a linear map that sends words to nonzero
-multiples of words. So the graded pieces of the twisted algebra are not larger.
+`cᵢ(r)` in any commutative ring: there are signs `σᵢⱼ` with `σᵢᵢ = 1` and `σᵢⱼ σⱼᵢ = uᵢ^(-aᵢⱼ)` for
+`i ≠ j`, and the operators `x ↦ θᵢ Pᵢ x`, where `Pᵢ` is the automorphism `θⱼ ↦ σᵢⱼ θⱼ`, satisfy the
+relations with coefficients `cᵢ(r)`. Applied to `1` they give a linear map that sends every
+word to a multiple of the same word by a scalar whose square is `1`. The assumptions are symmetric
+in the two families of coefficients, so over a field the graded pieces of the two algebras have the
+same dimension.
 
 For `cᵢ(r) = 1 / r!` in characteristic zero, the coefficients `uᵢ^(r(r - 1)/2) / r!` are the values
 at `v = uᵢ` of `1 / [r]!`, where `[r]!` is the quantum factorial as a Laurent polynomial in `v`. The
@@ -26,7 +28,7 @@ Relations of this kind define the target of the quantum Frobenius map on positiv
 ## Main results
 
 * `TauCeti.SerrePresentation.exists_linearMap_twist`: the linear map.
-* `TauCeti.SerrePresentation.finrank_gradedPiece_le_of_twist`: the comparison of dimensions.
+* `TauCeti.SerrePresentation.finrank_gradedPiece_eq_of_twist`: the equality of dimensions.
 
 ## References
 
@@ -41,11 +43,11 @@ open TauCeti.QuantizedEnvelopingAlgebra
 
 namespace TauCeti.SerrePresentation
 
-variable {ι X Y k : Type*} [AddCommGroup X] [AddCommGroup Y] [Field k] {D : CartanDatum ι X Y}
+variable {ι X Y k : Type*} [AddCommGroup X] [AddCommGroup Y] [CommRing k] {D : CartanDatum ι X Y}
 
 /-- There are signs `σᵢⱼ` with `σᵢᵢ = 1` and prescribed symmetric products `σᵢⱼ σⱼᵢ = sᵢⱼ`. -/
-private theorem exists_signs {s : ι → ι → k} (hs : ∀ i j, s i j ^ 2 = 1)
-    (hsym : ∀ i j, i ≠ j → s i j = s j i) : ∃ σ : ι → ι → k, (∀ i, σ i i = 1) ∧
+private theorem exists_signs {M : Type*} [Monoid M] {s : ι → ι → M} (hs : ∀ i j, s i j ^ 2 = 1)
+    (hsym : ∀ i j, i ≠ j → s i j = s j i) : ∃ σ : ι → ι → M, (∀ i, σ i i = 1) ∧
       (∀ i j, σ i j ^ 2 = 1) ∧ ∀ i j, i ≠ j → σ i j * σ j i = s i j := by
   classical
   let r : ι → ι → Prop := WellOrderingRel
@@ -120,13 +122,13 @@ private theorem serreSumWithCoefficients_twist (hu : ∀ i, u i ^ 2 = 1)
   rw [key, h, zero_mul, smul_zero, LinearMap.zero_apply]
 
 /-- **Twisting the Serre relations by signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for
-`i ≠ j`. The Serre algebra with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` is, as a graded space, a
-quotient of the one with coefficients `c₁ᵢ(n)`: there is a linear map that sends every word in the
-generators to a nonzero multiple of the same word. -/
+`i ≠ j`. There is a linear map from the Serre algebra with coefficients `c₁ᵢ(n)` to the one with
+coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` that sends every word in the generators to a multiple `t` of
+the same word with `t² = 1`. -/
 theorem exists_linearMap_twist (hu : ∀ i, u i ^ 2 = 1)
     (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
     (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) :
-    ∃ E : HalfSerre D c₁ →ₗ[k] HalfSerre D c, ∀ l : List ι, ∃ t : k, t ≠ 0 ∧
+    ∃ E : HalfSerre D c₁ →ₗ[k] HalfSerre D c, ∀ l : List ι, ∃ t : k, t ^ 2 = 1 ∧
       E (l.map (generator D c₁)).prod = t • (l.map (generator D c)).prod := by
   obtain ⟨σ, hσ1, hσ2, hσ⟩ := exists_signs (s := fun i j => u i ^ (-D.cartan i j).toNat)
     (fun i j => by rw [← pow_mul, mul_comm, pow_mul, hu, one_pow]) hsym
@@ -141,30 +143,31 @@ theorem exists_linearMap_twist (hu : ∀ i, u i ^ 2 = 1)
   have hserre := serreSumWithCoefficients_twist hu hc hσ1 hσ2 hσ hP
   let Ψ : HalfSerre D c₁ →ₐ[k] Module.End k (HalfSerre D c) := lift D c₁ Q hserre
   refine ⟨LinearMap.applyₗ (1 : HalfSerre D c) ∘ₗ Ψ.toLinearMap, fun l => ?_⟩
-  have hPl (i : ι) (l : List ι) : ∃ t : k, t ≠ 0 ∧
+  have hPl (i : ι) (l : List ι) : ∃ t : k, t ^ 2 = 1 ∧
       P i (l.map (generator D c)).prod = t • (l.map (generator D c)).prod := by
     induction l with
-    | nil => exact ⟨1, one_ne_zero, by simp⟩
+    | nil => exact ⟨1, one_pow 2, by simp⟩
     | cons j l ih =>
       obtain ⟨t, ht, h⟩ := ih
-      refine ⟨σ i j * t, mul_ne_zero (fun h0 => ?_) ht, ?_⟩
-      · simpa [h0] using hσ2 i j
-      · rw [List.map_cons, List.prod_cons, map_mul, hP, h, smul_mul_smul_comm]
+      refine ⟨σ i j * t, by rw [mul_pow, hσ2, ht, one_mul], ?_⟩
+      rw [List.map_cons, List.prod_cons, map_mul, hP, h, smul_mul_smul_comm]
   simp only [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply]
   induction l with
-  | nil => exact ⟨1, one_ne_zero, by simp⟩
+  | nil => exact ⟨1, one_pow 2, by simp⟩
   | cons i l ih =>
     obtain ⟨t, ht, h⟩ := ih
     obtain ⟨t', ht', h'⟩ := hPl i l
-    refine ⟨t * t', mul_ne_zero ht ht', ?_⟩
+    refine ⟨t * t', by rw [mul_pow, ht, ht', one_mul], ?_⟩
     have hi : Ψ (generator D c₁ i) = Q i := lift_generator _ _ _ _ i
     simp only [List.map_cons, List.prod_cons, map_mul, mul_apply_eq_comp, h, map_smul, hi, hQ, h',
       mul_smul_comm, smul_smul]
 
-/-- Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. The graded pieces of the Serre algebra
-with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` have at most the dimension of those of the Serre algebra
-with coefficients `c₁ᵢ(n)`. -/
-theorem finrank_gradedPiece_le_of_twist (hu : ∀ i, u i ^ 2 = 1)
+section Field
+
+variable {k : Type*} [Field k] {c c₁ : ι → ℕ → k} {u : ι → k}
+
+/-- One inequality of `finrank_gradedPiece_eq_of_twist`. -/
+private theorem finrank_gradedPiece_le_of_twist (hu : ∀ i, u i ^ 2 = 1)
     (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
     (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) (ν : ι →₀ ℕ) :
     Module.finrank k (gradedPiece D c ν) ≤ Module.finrank k (gradedPiece D c₁ ν) := by
@@ -172,9 +175,23 @@ theorem finrank_gradedPiece_le_of_twist (hu : ∀ i, u i ^ 2 = 1)
   have hle : gradedPiece D c ν ≤ (gradedPiece D c₁ ν).map E := by
     refine (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => ?_
     obtain ⟨t, ht, h⟩ := hE l
-    exact ⟨t⁻¹ • (l.map (generator D c₁)).prod,
+    exact ⟨t • (l.map (generator D c₁)).prod,
       Submodule.smul_mem _ _ (GradedAlgebra.prod_mem_wordSpan_of_eq hl),
-      by rw [map_smul, h, inv_smul_smul₀ ht]⟩
+      by rw [map_smul, h, smul_smul, ← pow_two, ht, one_smul]⟩
   exact (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le E _)
+
+/-- **The dimensions at signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. Over a
+field, the graded pieces of the Serre algebra with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)` have the
+same dimension as those of the Serre algebra with coefficients `c₁ᵢ(n)`. -/
+theorem finrank_gradedPiece_eq_of_twist (hu : ∀ i, u i ^ 2 = 1)
+    (hsym : ∀ i j, i ≠ j → u i ^ (-D.cartan i j).toNat = u j ^ (-D.cartan j i).toNat)
+    (hc : ∀ i n, c i n = u i ^ n.choose 2 * c₁ i n) (ν : ι →₀ ℕ) :
+    Module.finrank k (gradedPiece D c ν) = Module.finrank k (gradedPiece D c₁ ν) := by
+  have hc' (i : ι) (n : ℕ) : c₁ i n = u i ^ n.choose 2 * c i n := by
+    rw [hc, ← mul_assoc, ← mul_pow, ← pow_two, hu, one_pow, one_mul]
+  exact (finrank_gradedPiece_le_of_twist hu hsym hc ν).antisymm
+    (finrank_gradedPiece_le_of_twist hu hsym hc' ν)
+
+end Field
 
 end TauCeti.SerrePresentation
