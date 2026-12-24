@@ -30,8 +30,7 @@ duality for the central local system `𝔷_P`
   (`TauCeti.PrincipalBundle.eventually_sum_baseFormSMul_ofFunction_val_eq`).
 * **Decomposition.** A tensorial form `c` whose values expand in the frames `ζ^i_{e_j}`, with
   coefficients `κ(c, ζ^i_{e'_j})`, is `c = Σ_i Σ_j (π^* (ρ_i κ(c, ζ^i_{e'_j}))) ζ^i_{e_j}`
-  (`TauCeti.PrincipalBundle.eq_sum_sum_baseFormSMul`), where the inner sum is `ρ_i c`
-  (`TauCeti.PrincipalBundle.sum_baseFormSMul_funSMulₗ_adPairing_apply`).
+  (`TauCeti.PrincipalBundle.eq_sum_sum_baseFormSMul`), the inner sum being `ρ_i c`.
 * **Local form of a functional.** A linear functional `λ` on the tensorial top forms that kills
   `(π^* f) ζ_v` whenever `f` is supported in `U` and `∫_B f = 0` sends `(π^* f) ζ_v` to
   `(∫_B f) κ(w, v)` for one vector `w`, when `κ` is nondegenerate
@@ -112,7 +111,7 @@ variable [IB.Boundaryless] [IG.Boundaryless]
 `ρ` vanishes, or where the values of a tensorial form `c` expand as
 `c = Σ_j κ(c, ζ_{e'_j}) ζ_{e_j}`, the form `Σ_j (π^* (ρ κ(c, ζ_{e'_j}))) ζ_{e_j}` takes the values
 of `ρ c`. -/
-theorem sum_baseFormSMul_funSMulₗ_adPairing_apply (ρ : C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯)
+private theorem sum_baseFormSMul_funSMulₗ_adPairing_apply (ρ : C^∞⟮IB, B; 𝓘(ℝ), ℝ⟯)
     (Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0) {m : Type*} [Fintype m] (e e' : m → EG)
     {k : ℕ} (c : adTensorialForms G P IB IG k) (x : ManifoldTotalSpace G P)
     (v : Fin k → TangentSpace (IB.prod IG) x)

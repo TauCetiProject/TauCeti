@@ -69,8 +69,10 @@ action, even where it is nowhere flat.
   `h` on the base, `d_A ((π^* h) ζ) = (π^* dh) ζ` holds at every point where `ζ` is parallel
   (`TauCeti.PrincipalBundle.gaugeCovariantDeriv_baseFormSMul_apply`).
 
-Over a surface these frames and products reduce Poincaré duality for the deformation complex of a
-connection whose curvature takes values fixed by the adjoint action to that of real forms, in
+These frames and products give the local exactness of `d_A` on one-forms, in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Exact`. Over a
+surface they reduce Poincaré duality for the deformation complex of a connection whose curvature
+takes values fixed by the adjoint action to that of real forms, in
 `TauCeti.Geometry.Symplectic.AtiyahBott.TwoFormFunctional`.
 
 ## Main results
